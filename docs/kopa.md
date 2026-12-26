@@ -27,9 +27,11 @@ Atverot spēli bez saites uz vietu vai istabu, vispirms ir sākuma lapa (`#front
 
 Ja pārlūks sevi piesaka kā Xbox, Windows Edge rāda rupju rādītāju bez skārienpunktiem vai saitē ir `?xbox`, spēle izmanto pults vadību bez telefona stūrēšanas izvēles. Automātiskā grafika sāk ar līmeni “Viegla”. Spēlētāja izvēle un saitē prasītais līmenis joprojām ir spēkā. Atpazīšana ir `src/xbox.js`, pogas un izvēlnes aprakstītas [vadiba.md](vadiba.md).
 
-Pēc “Spēlēt” Xbox atbrīvo sākuma lapas attēlus, tad būvē to pašu 3D pilsētu kā datorā. Ja Edge atsaka prasītos WebGL 2 iestatījumus, spēle mēģina vēlreiz ar pārlūka noklusētajiem iestatījumiem. Ja 3D skats pazūd ielādējoties, spēle vienreiz pārlādējas ar grafiku “Ātra”. Bez WebGL 2 spēli palaist nevar.
+Pēc “Spēlēt” Xbox atbrīvo sākuma lapas attēlus, tad būvē to pašu 3D pilsētu kā datorā. Ja Edge atsaka prasītos WebGL 2 iestatījumus, spēle mēģina vēlreiz ar pārlūka noklusētajiem iestatījumiem. Ja 3D skats pazūd ielādējoties, spēle vienreiz pārlādējas ar grafiku “Ātra”.
 
-Xbox režīmā `src/loader.js` izvēlas `/manifest.webmanifest?xbox`. Ja pārlūks atļauj instalēt tīmekļa lietotni, tā atver `/?xbox` un prasa pilnekrānu. Abiem manifestiem ir viens lietotnes identifikators. Pārlūka pārbaude `?xbox` izmanto imitētu pulti un instalēšanas piedāvājumu. Tā arī pārbauda braukšanu, ja pārlūks atsaka pilnekrānu un pirmo WebGL 2 pieprasījumu.
+Ja abi WebGL 2 pieprasījumi neizdodas, tikai Xbox režīmā ieslēdzas `src/basic-renderer.js`. Tas izmanto tās pašas pilsētas un auto ģeometriju un braucēja kameru. `src/webgl1-renderer.js` zīmē ar WebGL 1. Ja arī šādu kontekstu nevar iegūt, `src/software-renderer.js` zīmē trijstūrus ar dziļuma buferi un izvada attēlu caur Canvas 2D. Skata tālums ir 135 m, kokiem ir vienkāršāki vainagi, sacīkšu zīme un aplis ir vienā attēlā. Nav spoguļu atspīdumu, pēcapstrādes un filmu. Izvēlnes un instrumenti saglabā ekrāna izšķirtspēju.
+
+Xbox režīmā `src/loader.js` izvēlas `/manifest.webmanifest?xbox`. Ja pārlūks atļauj instalēt tīmekļa lietotni, tā atver `/?xbox` un prasa pilnekrānu. Abiem manifestiem ir viens lietotnes identifikators. Pārlūka pārbaude `?xbox` izmanto imitētu pulti un instalēšanas piedāvājumu. Tā arī pārbauda braukšanu, ja pārlūks atsaka pilnekrānu un pirmo WebGL 2 pieprasījumu. Pārbaude `?xbox&atrs` atstāj tikai WebGL 1, bet `?xbox=1&atrs=1` testa laikā liedz abus WebGL kontekstus un salīdzina attēlu pirms un pēc gāzes nospiešanas.
 
 ## Veiktspējas žurnāls
 

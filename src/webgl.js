@@ -8,6 +8,6 @@ export function gameContext(canvas,{antialias,xbox}){
    if(gl)return gl;
   }catch{} // Some browsers throw instead of returning null.
  }
- if(xbox)throw Error('Xbox Edge neizdevās ieslēgt WebGL 2. Aizver citas cilnes un pārstartē Edge. Bez WebGL 2 šī 3D spēle nedarbojas.');
+ if(xbox)return null; // try WebGL 1 or draw into ImageData
  throw Error('WebGL context unavailable');
 }
