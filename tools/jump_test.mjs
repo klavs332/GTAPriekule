@@ -87,16 +87,28 @@ test('Vecpils crest launches a fast car, lands on the downslope and keeps race t
  function cross(kmh){
   const dir=.509,f=Math.sin(dir),g=-Math.cos(dir),view=leapView();
   const c={kind:'golf3',x:-2688-23*f,z:709-23*g,dir,speed:kmh/3.6,turn:0,steer:0,spin:0,slip:0,km:0,blows:[]};
-  let high=0,far=0;
+  let high=0,far=0,extended=0,compressed=0,first=false,landed=false,last;
   for(let i=0;i<800&&c.z>681;i++){
    drive(.01,idle,undefined,false,c);
    assert.equal(view.step(.01,c),false);
-   high=Math.max(high,aloft(c)?.y||0);far=Math.max(far,c.leap?.metres||0);
+   const a=aloft(c);
+   if(a){
+    const angle=a.hill+a.pitch+a.lean;
+    if(last!=null)assert.ok(Math.abs(angle-last)<.04,'smooth pitch');last=angle;
+    if(a.flying)extended=Math.max(extended,a.sag);
+    if(c.leap){
+     first||=!!a.front.free!==!!a.rear.free;
+     landed||=!a.front.free&&!a.rear.free;
+     compressed=Math.min(compressed,a.sag);
+    }
+   }
+   high=Math.max(high,a?.y||0);far=Math.max(far,c.leap?.metres||0);
   }
   assert.ok(c.z<=681&&!aloft(c)?.flying);
-  return {high,far};
+  return {high,far,extended,compressed,first,landed};
  }
  const slow=cross(45),fast=cross(85);
+ assert.ok(fast.extended>.04&&fast.compressed<-.04&&fast.first&&fast.landed);
  assert.ok(slow.far<.5&&slow.high<.01);assert.ok(fast.high>.5&&fast.far>15&&fast.far<30);
 });
 test('The level road stays level, a car put elsewhere stands on it, and everybody else drives round',()=>{
