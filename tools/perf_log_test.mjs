@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {perfLog,hitches,windows} from '../src/perf-log.js';
 import {study,report} from './zurnals.mjs';
+import {askedLog,logs} from '../src/perf-link.js';
 /** A graphics card and a clock that do only what they are told. */
 function bench({timer=true}={}){
  let t=0;const spent=ms=>{t+=ms},results=[];let cost=4;
@@ -57,3 +58,6 @@ test('long work that the browser reports later goes to the frame it held up',()=
  tell({getEntries:()=>[{startTime:1605,duration:90},{startTime:-50,duration:60}]});log.stop();
  const data=log.data();assert.deepEqual(data.events.map(e=>[e[1],e[2]]),[[100,'garš darbs']]);
  assert.deepEqual(study(data).list.map(h=>[h.i,h.cause]),[[100,'cits darbs galvenajā pavedienā']])});
+test('the address shows the switch, wherever the word stands in it',()=>{
+ for(const [href,want] of [['https://a/?zurnals','ja'],['https://a/?ziema&zurnals#x','ja'],['https://a/?zurnals=','ja'],['https://a/#zurnals','ja'],['https://a/?zurnals=nav','nav'],['https://a/',''],['https://a/?zurnalsx','']])assert.equal(askedLog(href),want,href);
+ assert.deepEqual(['ja','sāk','nav',null].map(logs),[true,true,false,false])});

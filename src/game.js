@@ -290,7 +290,7 @@ async function run(){
  const setRate=kind=>{showRate(kind);save('fps',rateKind)},switchRate=()=>setRate(rateKinds[(rateKinds.indexOf(rateKind)+1)%3]);
  showRate(read('fps'));$('showFps').onclick=()=>setRate(fps?'nē':'ja');$('showFpsAll').onclick=()=>setRate(rateKind==='viss'?'ja':'viss');
  // Where the time of every frame goes, saved as a file for those who work on it.
- const recorder=perfPanel({find:$,read,save,query:location.search,say:notify,info:()=>({versija:updates[0].version,grafika:ultra?'ultra':poor?'poor':level,ziema:winter,telefons:touch,ekranaHz:hertz,kadruIzvele:rate,videokarte:cardName(),
+ const recorder=perfPanel({find:$,read,save,address:location.href,say:notify,info:()=>({versija:updates[0].version,grafika:ultra?'ultra':poor?'poor':level,ziema:winter,telefons:touch,ekranaHz:hertz,kadruIzvele:rate,videokarte:cardName(),
    parluks:navigator.userAgent,kodoli:navigator.hardwareConcurrency||0,atminaGB:navigator.deviceMemory||0,ekrans:[globalThis.screen.width,globalThis.screen.height,devicePixelRatio],attels:[$('scene').width,$('scene').height]})});
  // How strong the opponents of the career are, see difficulty.js. A race that is on keeps what it began with.
  let difficulty=Object.hasOwn(levels,read('grutiba'))?read('grutiba'):NORMAL;
