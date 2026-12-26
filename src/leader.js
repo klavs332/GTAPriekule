@@ -4,10 +4,12 @@ import {clamp} from './height.js';
 import {rivals,rivalSpec,driverOf,body,bump} from './rivals.js';
 import {follower} from './police.js';
 import {roam,onStreet} from './roam.js';
-// Follow the leader: two cars, no course and no checkpoints. Whoever is in front chooses the way and gets points for the
-// gap behind him. Whoever has GOAL points first wins, and so does a leader who is FAR metres away. Without any drawing.
-/** Metres of a gap that win at once, points that win, points for every metre and second of the gap, and seconds until the better one has won. */
-export const DUEL={far:200,goal:1000,rate:.1,time:120};
+// Follow the leader: two cars, no course and no checkpoints. Whoever is in front chooses the way. In the first run the
+// opponent starts in front and gets points for the gap behind him. In the second one the player does, and his gap burns
+// those points: the opponent has lost when none are left, and won when time is up before. A leader who gets away wins
+// at once, in either run. The one who starts behind may overtake: until he is overtaken himself nothing is won or burnt.
+/** Metres of a gap that win at once, points for every metre and second of the gap, seconds of a run, and those between the two. */
+export const DUEL={far:200,rate:.1,time:120,rest:4};
 const STEP=2,HEADSTART=14; // metres between the points of the trail, and from the player to the opponent at the start
 /** Where a duel begins. The way from here is anybody's choice. */
 export const arenas={};
@@ -42,17 +44,18 @@ export function trail(first){
  return t;
 }
 
-/** The same calls as a race of rivals.js. `duel` is what the screen shows: {gap,leads,points,theirs,goal,far,left}. */
+/** The same calls as a race of rivals.js. `duel` is what the screen shows: {run,gap,leads,points,most,far,left}:
+ * the `points` of the opponent and how many they were after the first run. Before the second one `grid` is another place and `run` 2. */
 export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',seed=Math.random()*1e9|0,level}){
  const place=arenas[id],[mine,his]=place.grid(),[b]=rivals(id),random=dice(seed),him=driverOf(b,against,snow,level),car=body(b.kind,rivalSpec(b.id,against,snow,level),his);
  const c={id:b.id,name:b.name,kind:b.kind,color:b.color,plate:b.plate,tune:b.tune,car,react:.12+random()*.25};
- // Both are {me,points}; `front` leads.
- const me={me:true,name:'Tu',points:0},he={me:false,name:b.name,points:0};
- let front=he,way=trail(his),plan=null,pilot=null,ahead=0,passing=0,rest=2,gap=HEADSTART,last=mine,moved=false;
+ // `front` leads.
+ const me={me:true,name:'Tu'},he={me:false,name:b.name};let run=1,points=0,most=0,total=0,pause=0;
+ let front=he,way=trail(his),plan=null,pilot=null,ahead=0,passing=0,rest=2,gap=HEADSTART,moved=false;
  const s={id,free:true,drag:false,lights:null,foul:false,route:place,grid:mine,state:'countdown',count:3,time:0,wrong:false,place:2,result:null,sprint:null,top:0,flash:null,cars:[c],
   gate:null,left:Infinity,knock:null,table:null,radar:null,armed:false,
   get field(){return [me,he].sort((a,b)=>(b===front)-(a===front))},
-  get duel(){return {gap,leads:front===me,points:Math.floor(me.points),theirs:Math.floor(he.points),goal:DUEL.goal,far:DUEL.far,left:Math.max(0,DUEL.time-s.time)}},
+  get duel(){return {run,gap,leads:front===me,points:Math.ceil(points),most:Math.ceil(most),far:DUEL.far,left:Math.max(0,DUEL.time-s.time)}},
   skip(){},
   /** Back on the street: the leader where he is, the other one where he last was on the trail. */
   back(player){
@@ -69,22 +72,31 @@ export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',s
    ride(dt,player);
    const hit=bump(player,car);
    if(s.state==='done')return hit;
+   if(s.state==='break'){if((pause-=dt)<=0)second();return hit}
+   total+=dt;
    if(away(player,mine)>3)moved=true;
-   const first=front===me?player:car,second=front===me?car:player;
-   way.mark(first);way.find(second);
+   const first=front===me?player:car,last=front===me?car:player;
+   way.mark(first);way.find(last);
    // Along the trail, but driving in circles does not make it longer.
-   const straight=away(first,second);
+   const straight=away(first,last);
    gap=Math.max(straight,Math.min((way.points.length-1-way.at)*STEP,straight*1.6+10));
-   overtaken(dt,first,second);
-   if(gap>6)front.points+=gap*DUEL.rate*dt; // side by side nobody leads
+   overtaken(dt,first,last);
+   // Side by side nobody leads.
+   if(gap>6&&front===(run===1?he:me))points=Math.max(0,points+(run===1?1:-1)*gap*DUEL.rate*dt);
    s.place=front===me?1:2;
-   if(gap>=DUEL.far)finish(front,true);
-   else if(front.points>=DUEL.goal)finish(front);
-   else if(s.time>=DUEL.time)finish(me.points>he.points?me:he);
+   if(gap>=DUEL.far)finish(front,'far');
+   else if(run===2&&points<=0)finish(me,'burnt');
+   else if(s.time>=DUEL.time){if(run===2)finish(he,'left');else{s.state='break';pause=DUEL.rest;most=points}}
    return hit;
   },
   others:()=>[{id:'rival-'+c.id,name:c.name,kind:c.kind,color:c.color,plate:c.plate,x:car.x,z:car.z,dir:car.dir,speed:car.speed,steer:car.steer,slip:car.slip,braking:car.braking,hand:car.locked,spin:car.spin,gas:car.gas,engine:car.engine,spec:car.spec,tune:c.tune,real:car}]
  };
+ /** The other way round: the player in front, both standing where it began. */
+ function second(){
+  run=2;const [back,fore]=place.grid();
+  Object.assign(car,{x:back.x,z:back.z,dir:back.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});
+  front=me;way=trail(fore);plan=pilot=null;passing=ahead=0;rest=4;gap=HEADSTART;Object.assign(s,{grid:fore,state:'countdown',count:3,time:0,place:1});
+ }
  /** The second one is past the first and goes the same way: now he chooses. */
  function overtaken(dt,first,second){
   const dir=way.dir,along=(second.x-first.x)*Math.sin(dir)-(second.z-first.z)*Math.cos(dir);
@@ -99,16 +111,16 @@ export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',s
    if(!plan){plan=roam(car.x,car.z,car.dir,random).grow(600);pilot=follower(car,plan.points,{snow})}
    if(plan.points.length-pilot.at<150)plan.grow(400);
   }else if(!pilot||pilot.trail!==way.points){pilot=follower(car,way.points,{snow,at:way.at});pilot.trail=way.points}
-  // Behind a slower car on a straight road he pulls out and goes past.
+  // Behind a slower car on a straight road, or one that stands, he pulls out and goes past.
   const f=Math.sin(car.dir),g=-Math.cos(car.dir),dx=player.x-car.x,dz=player.z-car.z,along=dx*f+dz*g,side=dz*f-dx*g;
   rest-=dt;
   if(passing>0){passing-=dt;if(passing<=0||Math.abs(side)>9||gap>45){passing=0;plan=null;rest=3;return ride(0,player)}}
-  else if(!leads&&rest<0&&along>4&&along<16&&speed>5&&Math.cos(player.dir-car.dir)>.9&&straight(player)){passing=7;plan=null;return ride(dt,player)}
+  else if(!leads&&rest<0&&along>4&&along<16&&(speed>5||Math.abs(player.speed)<2)&&Math.cos(player.dir-car.dir)>.9&&straight(player)){passing=7;plan=null;ride(0,player);if(speed<1&&along<9)pilot.reverse=1.4;return ride(dt,player)}
   // Well ahead he waits for the player, behind him he dares more, or one overtaking would decide it all.
   const lead=leads?gap:-gap,pace=him.pace*(lead>40?1-Math.min(.16,(lead-40)/600):1+Math.min(.14,Math.max(0,-lead-15)/400));
   const blockedBy=along>0&&along<9+speed*.8&&Math.abs(side)<1.9&&Math.cos(player.dir-car.dir)>-.2;
   pilot.side=passing>0&&along>-6?(side>0?-1:1)*2.4:0;
-  const input=go?pilot.step(dt,pace,!leads&&passing<=0&&gap<40||blockedBy&&along<7?player:null,5.5):{forward:false,back:car.speed>1.5,left:0,right:0,hand:speed<=1.5};
+  const input=go?pilot.step(dt,pace,!leads&&passing<=0&&gap<40||blockedBy&&passing<=0&&along<7?player:null,5.5):{forward:false,back:car.speed>1.5,left:0,right:0,hand:speed<=1.5};
   if(!dt)return;
   if(leads&&gap>60&&input.forward)input.forward=clamp(1-(gap-60)/160,.45,1); // and not flat out on the straights
   if(pilot.tries>2){
@@ -121,9 +133,10 @@ export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',s
   const q=roam(car.x,car.z,car.dir,random).grow(90).points,turn=(i,j)=>Math.atan2(q[j][0]-q[i][0],q[i][1]-q[j][1]),a=turn(0,5);
   return [10,20,30,40].every(i=>Math.abs(wrap(turn(i,i+4)-a))<.25);
  }
- function finish(who,far=false){
+ /** `why`: 'far' somebody got away, 'burnt' or 'left' for the points. */
+ function finish(who,why){
   s.state='done';s.place=who===me?1:2;
-  s.result={won:who===me,place:s.place,time:moved?s.time:0,far,points:Math.floor(me.points),order:[who,who===me?he:me].map(o=>({me:o.me,name:o.name,points:Math.floor(o.points),time:s.time}))};
+  s.result={won:who===me,place:s.place,time:moved?total:0,why,points:Math.ceil(points),most:Math.ceil(run===1?points:most),order:[who,who===me?he:me].map(o=>({me:o.me,name:o.name,time:total}))};
  }
  return s;
 }

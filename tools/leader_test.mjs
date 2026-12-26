@@ -20,29 +20,43 @@ test('The gap is measured along the way of the leader, and circles do not make i
  assert.ok(Math.abs((t.points.length-1)*2-100)<=2);assert.ok(Math.abs(t.dir-Math.PI/2)<.01);
  assert.equal(t.find({x:1,z:-20}),10);assert.equal(t.find({x:-60,z:-20}),10,'off the trail he stays where he was');assert.equal(t.find({x:40,z:-49}),45,'a short cut that comes back counts');
 });
-test('The one who leads gets the points, more for a bigger gap, and 200 m win at once',()=>{
- const [r,me,his]=begin();assert.equal(r.state,'run');assert.ok(!r.duel.leads&&r.place===2);
- // He stays on the grid: the other one drives away.
+const put=(me,his,d,extra=0)=>Object.assign(me,{x:his.x-Math.sin(his.dir)*d,z:his.z+Math.cos(his.dir)*d,dir:his.dir,speed:his.speed+extra,slip:0});
+test('Who gets away by 200 m in the first run has won, and there is no second one',()=>{
+ const [r,me,his]=begin();assert.equal(r.state,'run');assert.ok(!r.duel.leads&&r.place===2&&r.duel.run===1);
+ // The player stays on the grid: the other one drives away.
  while(r.state==='run'&&r.time<100)on(r,me);
- assert.ok(r.result.far&&!r.result.won&&r.result.place===2&&r.result.time===0,'nobody is paid for standing');assert.ok(Math.hypot(his.x-me.x,his.z-me.z)<=DUEL.far*1.05);
- assert.equal(r.result.points,0);assert.ok(r.result.order[0].points>50&&!r.result.order[0].me);
+ assert.ok(r.state==='done'&&r.duel.run===1&&r.result.why==='far'&&!r.result.won&&r.result.place===2&&r.result.time===0,'nobody is paid for standing');
+ assert.ok(Math.hypot(his.x-me.x,his.z-me.z)<=DUEL.far*1.05&&r.result.points>50);
 });
-test('Whoever overtakes leads from there on, and then the gap pays him',()=>{
- const [r,me,his]=begin();for(let i=0;i<500;i++){Object.assign(me,{x:his.x-Math.sin(his.dir)*20,z:his.z+Math.cos(his.dir)*20,dir:his.dir,speed:his.speed});on(r,me)}
- const theirs=r.duel.theirs;assert.ok(theirs>=5&&r.duel.points===0&&!r.duel.leads);
- for(let i=0;i<100;i++){Object.assign(me,{x:his.x+Math.sin(his.dir)*12,z:his.z-Math.cos(his.dir)*12,dir:his.dir,speed:his.speed+1});on(r,me)}
- assert.ok(r.duel.leads&&r.place===1&&r.field[0].me);
- for(let i=0;i<100;i++){Object.assign(me,{x:his.x+Math.sin(his.dir)*60,z:his.z-Math.cos(his.dir)*60,dir:his.dir,speed:20});on(r,me)}
- assert.ok(r.duel.points>=5&&r.duel.theirs<=theirs+2,'only the leader collects: '+r.duel.points);
- Object.assign(me,{x:his.x+Math.sin(his.dir)*230,z:his.z-Math.cos(his.dir)*230});on(r,me);
- assert.ok(r.state==='done'&&r.result.won&&r.result.far&&r.result.time>0);
+test('Whoever overtakes in the first run stops the points, and may get away himself',()=>{
+ const [r,me,his]=begin();for(let i=0;i<500;i++){put(me,his,20);on(r,me)}
+ const n=r.duel.points;assert.ok(n>=5&&!r.duel.leads);
+ for(let i=0;i<100;i++){put(me,his,-12,1);on(r,me)}
+ assert.ok(r.duel.leads&&r.place===1&&r.field[0].me);const kept=r.duel.points;
+ for(let i=0;i<100;i++){put(me,his,-60);on(r,me)}
+ assert.ok(kept<=n+3&&r.duel.points===kept);
+ put(me,his,-230);on(r,me);assert.ok(r.state==='done'&&r.result.won&&r.result.why==='far'&&r.result.time>0);
 });
-test('Enough points win as well, and the clock ends what nobody has won',()=>{
- for(const [gap,name] of [[100,'points'],[20,'time']]){
-  const [r,me,his]=begin();while(r.state==='run'&&r.time<DUEL.time+5){Object.assign(me,{x:his.x-Math.sin(his.dir)*gap,z:his.z+Math.cos(his.dir)*gap,dir:his.dir,speed:his.speed,slip:0});on(r,me)}
-  assert.equal(r.state,'done',name);assert.ok(!r.result.won&&!r.result.far);
-  if(name==='points')assert.equal(r.result.order[0].points,DUEL.goal);else assert.ok(r.time>=DUEL.time&&r.result.order[0].points<DUEL.goal);
- }
+/** The first run to its end, so many metres behind him, and the second one ready to go. */
+const first=(gap,seed)=>{
+ const [r,me,his]=begin(seed);while(r.state==='run'){put(me,his,gap);on(r,me)}
+ assert.equal(r.state,'break');assert.ok(Math.abs(r.time-DUEL.time)<.02);const n=r.duel.points;assert.ok(n>gap*DUEL.rate*DUEL.time*.9,n+' points');
+ while(r.state==='break')on(r,me);assert.equal(r.state,'countdown');assert.ok(r.duel.run===2&&r.duel.points===n&&r.duel.most===n&&r.duel.leads&&r.place===1);
+ const g=r.grid;assert.ok((g.x-his.x)*Math.sin(g.dir)-(g.z-his.z)*Math.cos(g.dir)>10&&his.speed===0,'now the player stands in front');Object.assign(me,g,{speed:0});
+ while(r.state==='countdown')on(r,me);return [r,me,his,n];
+};
+test('When the time of the first run is up the second one burns the points, and with the last one the player has won',()=>{
+ const [r,me,his,n]=first(40);let before=n;
+ while(r.state==='run'){put(me,his,-90);on(r,me);assert.ok(r.duel.points<=before);before=r.duel.points}
+ assert.ok(r.result.won&&r.result.why==='burnt'&&r.result.points===0&&r.result.most===n&&r.time<DUEL.time&&r.result.time>DUEL.time);
+});
+test('Points that are left when the second run ends win for the opponent',()=>{
+ const [r,me,his,n]=first(60);while(r.state==='run'){put(me,his,-30);on(r,me)}
+ assert.ok(!r.result.won&&r.result.why==='left'&&r.result.points>0&&r.result.points<n&&!r.result.order[0].me);
+});
+test('In the second run, too, a leader who gets away wins at once',()=>{
+ {const [r,me,his]=first(60);put(me,his,-230);on(r,me);assert.ok(r.state==='done'&&r.result.won&&r.result.why==='far'&&r.result.points>0)}
+ {const [r,me]=first(60);while(r.state==='run')on(r,me);assert.ok(!r.result.won&&r.result.why==='far','he drives past a player who stands: '+r.result.why+' '+r.time.toFixed(0)+' s')}
 });
 test('In summer and on snow he leads through the town on his own and does not stop',()=>{
  for(const snow of [false,true])for(const seed of [3,8,21]){
