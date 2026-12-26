@@ -232,15 +232,16 @@ widenRoads(town);
 const {roads,buildings,trees,streams,zones,bounds}=town;
 const poolsAtLigo=(x,z)=>x>1990&&x<2260&&z<-1380&&z>-1560&&pools.some(p=>inside(x,z,p));
 // The streets that the pictures of the town show unpaved, or paved where the map says otherwise. `loose` is where
-// along z they are gravel. The races were balanced on asphalt, so the streets they run on keep its grip.
-const RACED=new Set([251816347,251816372,251816377,251816383,683805939,873164210,873164211,873164212,873164213,873164214,873164215,912168646,912168649,944265919,1315470131]);
+// along z they are gravel. The races were balanced on asphalt, so the streets they run on keep its grip,
+// and so do two gravel drives at the corners of Dambja iela and Dzirnavu iela, which the racing line cuts.
+const RACED=new Set([251816335,970020177,1209153224,251816347,251816372,251816377,251816383,683805939,873164210,873164211,873164212,873164213,873164214,873164215,912168646,912168649,944265919,1315470131]);
 for(const r of roads){
+ r.raced=RACED.has(r.i);
  if(!r.name||r.outside||r.k==='raceway')continue;
  const street=streetStyle(r.name),style={...street,...street.sections?.[r.i]},{gravelNorth:north,gravelSouth:south}=style;
  if(r.w<3.4&&!style.track)continue;
  r.loose=north!==undefined&&r.p.some(p=>p[1]<=north)?[-1e9,north]:south!==undefined&&r.p.some(p=>p[1]>=south)?[south,1e9]:(style.dirt??r.dirt)?[-1e9,1e9]:[0,-1];
  if(style.track)r.bed=3.2; // two wheel ruts and their trodden edges, however wide the street is on the map
- r.raced=RACED.has(r.i);
 }
 for(const [k,p] of zones)if(k==='parking')lay(p,0,LAND);
 // The bed of the old rails, except across the lawn of Aizputes 12. And the loose edges of the track at Līgo.
@@ -603,7 +604,7 @@ function groundAt(x,z,r,d){
  const off=!r||d>(r.bed||r.w)/2+.24,bend=off?cornerAt(x,z,.24):null;
  let type=bend?+bend.roads.some(s=>looseAt(s,z)):off?winter&&onPond(x,z)?ICE:soilAt(x,z):+looseAt(r,z),look=type;
  if(type&&pavedAt(x,z))type=look=0;
- if(type===1&&!(bend?bend.dirt:off||r.dirt)){
+ if(type===1&&!(bend?bend.dirt:off||r.dirt&&!r.raced)){
   const hard=bend?.roads.find(s=>s.raced)||(bend?null:r.raced&&r)||hardBy(x,z)?.r;
   if(hard){type=0;if(!looseAt(hard,z))look=0}
  }

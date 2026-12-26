@@ -5,6 +5,88 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.319',date:'27.12.2026.',title:'Audi A4 B6 Avant quattro un trīs buferu komplekti',changes:[
+  ['Audi A4 B6 Avant quattro',
+   'Tumši violets universālis ar 1,8 l turbo motoru, 190 ZS, 240 Nm un sešu pārnesumu manuālo kārbu',
+   'Priekšā ksenona lukturi ar tumšu iekšējo apdari, aizmugurē Avant lukturi ar baltu vidusdaļu',
+   'Pēc uzvaras pār Eduardu to var nopirkt placī “Starp servisiem” par 5900 €',
+   'Krāsotavā pieejami S line, S4 B6 un RS stila buferu komplekti',
+   'Līdz 100 km/h ieskrienas 8,73 sekundē un sasniedz 229 km/h']
+ ]},
+ {version:'1.318',date:'27.12.2026.',title:'iOS 17 un iPadOS 17 atbalsts spēles palaišanai un vēl 2 jaunumi',changes:[
+  ['iOS 17 un iPadOS 17',
+   'Ja Safari atsaka sākotnējos 3D iestatījumus, spēle pati izmēģina citus',
+   'Lai taupītu atmiņu, papildu auto un ainas ielādējas tad, kad tās vajag'],
+  ['Īsā Xbox saite',
+   'Xbox pārlūkā ieraksti priekule.autobums.lv/x, lai atvērtu spēli ar pults vadību un grafiku “Ātra”'],
+  ['Policijas rācija un netrafarētās ekipāžas',
+   'Rācijā dzirdēsi 10 ziņojumus latviski. Zem policijas rādītāja redzēsi arī tekstu',
+   'Otrajā līmenī pievienojas netrafarēts BMW E91, trešajā brīvajā braukšanā arī VW Bora. Meklē zibšņus priekšējā restē un aizmugurē',
+   'No trešā līmeņa policija var taranēt tava auto aizmugurējo stūri',
+   'Brīvajā braukšanā no trešā līmeņa policija uz platām ielām var aizšķērsot vienu joslu. Rācijā redzēsi, kura josla ir bloķēta']
+ ],tip:'rācijas skaļumu regulē ar policijas slīdni.'},
+ {version:'1.317',date:'27.12.2026.',title:'Melnā saraksta jaunais ekrāns un Arvīda četras trases',changes:[
+  ['Melnais saraksts un Arvīda trases',
+   'Izvēlies bosu, un vienā ekrānā redzi cīņu ar viņu, viņa sacīkstes un cik no tām jau uzvarētas',
+   'Arvīdam ir savas četras sacīkstes: Drags 1, Drags 3 naktī, Drags 4 pret Raiti un Dzirnavu līkumi',
+   'Uzvari jebkuras divas, un Arvīds tevi pieņems',
+   'Pārējās sacīkstes ir turpat zem bosu saraksta, pogā Citas sacīkstes',
+   'Pats Arvīds tagad brauc Dzirnavu līkumus pretējā virzienā un Drags 1',
+   'Sprints un Apļi ir divi atsevišķi sacīkšu veidi, katram sava zīme',
+   'Ziemā Arvīds ir vieglāks']
+ ],numbers:[['Pirms Arvīda jāuzvar','1 parasta','2 no viņa 4'],['Arvīda trase','1,3 km','2,3 km']],
+ tip:'atver melno sarakstu un izvēlies Arvīdu.'},
+ {version:'1.316',date:'27.12.2026.',title:'Disku krāsas, iznesums un smalkākas detaļas pie Pulvera',changes:[
+  ['Diski pie Pulvera',
+   'Seši disku dizaini ar pulētām malām, izteiktākiem spieķiem, skrūvēm un perforētiem bremžu diskiem',
+   'Pie Pulvera atver “Diski” un izvēlies kādu no 11 krāsām vai atjauno sākotnējo toni',
+   'Cilnē “Iznesums” vari pabīdīt riteņus līdz 4 cm dziļāk arkās vai uz āru. Krāsu un iznesumu maini bez maksas',
+   'Dizains un izmērs kopā maksā 350 €. Izvēle saglabājas katram auto, un to redz arī citi spēlētāji']
+ ]},
+ {version:'1.315',date:'27.12.2026.',title:'Atjaunoti zemes vaļņi pie Vecpils starta un vēl 1 jaunums',changes:[
+  ['Atjaunoti vaļņi pie Vecpils starta',
+   'Vietā, kur starta taisne pievienojas aplim, abās trases malās atkal ir zemes vaļņi. Iebrauktuve aplī paliek brīva'],
+  ['Gludāk Samsung telefonos',
+   'Telefonos ar 90 Hz ekrānu kadri nāk vienmērīgi: ja telefons netiek līdzi, bilde kļūst nedaudz mīkstāka, nevis raustās',
+   'Ja ar to nepietiek, telefons rāda 45 vienmērīgus kadrus un mazāk karst',
+   'Grafika “Ātra” videokartei ir vieglāka, izskats tāds pats']
+ ]},
+ {version:'1.314',date:'27.12.2026.',title:'Seši jauni disku dizaini pie Pulvera un vēl 1 jaunums',changes:[
+  ['Jauni diski pie Pulvera',
+   'Krāsotavas cilnē “Diski” pielaiko zeltītu sietu ar plauktu, bronzas sešspieķu diskus, dubultos spieķus un vēl trīs dizainus',
+   'Izvēlies izmēru no −2 līdz +2 collām. Dizains un izmērs kopā maksā 350 €. Rūpnīcas komplektu vari uzlikt atpakaļ bez maksas'],
+  ['Neons zem auto',
+   'Lēcienos un uz nelīdzenumiem vairs neredz pašas neona joslas. Uz ceļa joprojām redz izvēlētās krāsas gaismu']
+ ]},
+ {version:'1.313',date:'27.12.2026.',title:'Skats atpakaļ ar taustiņu V un vēl 1 jaunums',changes:[
+  ['Skats atpakaļ',
+   'Turi V, lai redzētu savu auto no priekšas un to, kas notiek aiz tevis',
+   'Atlaid, un uzreiz ir iepriekšējais skats, arī salonā',
+   'Pultij tas ir labās sviras spiediens (RS vai R3)',
+   'Taustiņu un pogu var mainīt iestatījumos, sadaļā Vadība'],
+  ['Auto bojājumi',
+   'Pēc daudzām sadursmēm cieš motors, dzesēšana, eļļa, bremzes, piekare un riepas, un to jūt braucot',
+   'Salabot var pie Svilpes “Hades Garage”, cilnē “Stāvoklis”. Ja naudas nepietiek visam, viņš izdara daļu darba',
+   'Kad notiek pirmais bojājums, spēle pasaka, kur to labot'],
+  ['Jauns spidometrs',
+   'Brīdinājuma lampiņas ir pašā spidometrā: dzeltena brīdina, sarkana mirgo, kad ir nopietni',
+   'Kad lampiņa iedegas, atskan gongs',
+   'Nobraukums ir kilometros ar vienu ciparu aiz komata',
+   'Telefonā ielas nosaukuma vietā ir nauda un laiks, tāpēc ekrāns ir tīrāks'],
+  ['Čipošana',
+   'Gata rezultāts ir atkarīgs no motora: vesels motors dod vairāk un drošāk, slims mazāk un nejaušāk']
+ ],numbers:[['Čips veselam motoram','+4 līdz +15 %','+8 līdz +14 %'],['Stage 2 veselam motoram','+30 līdz +45 %','+38 līdz +44 %']],
+ tip:'sacīkstē uz brīdi piespied V, lai redzētu, cik tuvu ir pretinieks. pirms brauc pie Gata, salabo motoru, dzesēšanu un eļļu pie Svilpes.'},
+ {version:'1.312',date:'27.12.2026.',title:'Xbox Edge spēles palaišana 3D un pilnekrānā',changes:[
+  ['Xbox pilnekrāns un 3D spēles palaišana',
+   'Ja Edge ļauj ieslēgt pilnekrānu, ar kursoru nospied “Spēlēt pilnekrānā”',
+   'Xbox labāk atpazīst pulti un sākumā ielādē pilsētu pa daļām',
+   'Ja Edge atsaka prasītos 3D iestatījumus, spēle pamēģina pārlūka noklusētos iestatījumus. Vajadzīgs WebGL 2']
+ ]},
+ {version:'1.311',date:'27.12.2026.',title:'Kartē poga saucas “Teleportēties”',changes:[
+  ['Karte',
+   'Izvēloties vietu kartē, poga “Braukt uzreiz” tagad saucas “Teleportēties”']
+ ]},
  {version:'1.310',date:'27.12.2026.',title:'Atkal redzami punkti slīdes laikā drifta sacensībās',changes:[
   ['Drifta punkti slīdes laikā',
    'Drifta sacensībās blakus ieskaitītajiem punktiem zaļā krāsā redzi, cik punktu krājas pašreizējā slīdē un kāds ir reizinātājs',

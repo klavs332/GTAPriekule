@@ -5,7 +5,7 @@ const out=await build({stdin:{resolveDir:'src',contents:"export {move} from './d
 const {move,specs,tuned,stock,peak}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const DT=.01,DEG=180/Math.PI,trace=process.argv[2]==='trace',none={forward:false,back:false,left:false,right:false,hand:false};
 const big={...stock(),hibrids:true,lielsprauslas:true,stage2:40};
-const cars={'golf 4Motion':tuned(specs.golf,{...stock(),pilnpiedzina:true}),'golf 4Motion Stage 1':tuned(specs.golf,{...stock(),turbo:true,sprauslas:true,ecu:15,pilnpiedzina:true}),'golf 4Motion Stage 2':tuned(specs.golf,{...big,pilnpiedzina:true}),'bora 4Motion Stage 2':tuned(specs.bora,{...big,pilnpiedzina:true}),'s4':specs.s4,'s4 Stage 2':tuned(specs.s4,big)};
+const cars={'golf 4Motion':tuned(specs.golf,{...stock(),pilnpiedzina:true}),'golf 4Motion Stage 1':tuned(specs.golf,{...stock(),turbo:true,sprauslas:true,ecu:15,pilnpiedzina:true}),'golf 4Motion Stage 2':tuned(specs.golf,{...big,pilnpiedzina:true}),'bora 4Motion Stage 2':tuned(specs.bora,{...big,pilnpiedzina:true}),'a4':specs.a4,'s4':specs.s4,'s4 Stage 2':tuned(specs.s4,big)};
 for(const [name,spec] of Object.entries(cars)){
  console.log(`\n${name}, ${peak(spec).ps.toFixed(0)} PS, cut ${spec.engine.limiter.cut}`);
  for(const [ground,type,snow] of [['dry',0,false],['gravel',1,false],['snow',0,true],['snowy gravel',1,true]])for(const start of [0,30,50,70,90,130]){

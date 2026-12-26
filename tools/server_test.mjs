@@ -45,12 +45,24 @@ test('Serves the game compressed, cached and nothing else',async()=>{
   assert.equal((await fetch('http://'+host+'/',{method:'POST',body:'x'})).status,405);
   assert.equal((await (await fetch('http://'+host+'/health')).json()).ok,true);
 });
+test('Short Xbox links open the game with the lightest graphics',async()=>{
+  const at='http://'+host;
+  for(const path of ['/x','/xbox','/X/','/Xbox/']){
+    const r=await fetch(at+path,{method:'HEAD',redirect:'manual'});
+    assert.equal(r.status,302);
+    assert.equal(r.headers.get('location'),'/?xbox=1&atrs=1');
+  }
+  const gamePage=await fetch(at+'/x');
+  assert.equal(gamePage.url,at+'/?xbox=1&atrs=1');
+  assert.equal(await gamePage.text(),fs.readFileSync(game,'utf8'));
+  assert.equal((await fetch(at+'/xbox/test')).status,404);
+});
 test('Adds up the long frames that pages report',async()=>{
   const at='http://'+host,url=at+'/api/ravieni',h=Array(HITCH.columns).fill(0);h[5]=6000;
   const sums={versija:'1.276',grafika:'full',telefons:false,ziema:false,karte:'Apple M2',s:100,n:6000,h,c:[['satiksme',2,60,48]],p:[[60,-120,2,60]]};
   const post=(m,origin=at)=>fetch(url,{method:'POST',headers:{origin},body:typeof m==='string'?m:JSON.stringify(m)}).then(r=>r.status);
   assert.deepEqual([await post(sums),await post(sums,'http://cits.lv'),await post('{'),await post('x'.repeat(HITCH.body+1))],[200,403,400,413]);
-  const {rows}=await (await fetch(url)).json();assert.equal(rows.length,1);assert.deepEqual([rows[0].s,rows[0].c,rows[0].k],[100,[['satiksme',[2,60,48]]],[['Apple M2',[100,2,60]]]]);
+  const {rows}=await (await fetch(url)).json();assert.equal(rows.length,1);assert.deepEqual([rows[0].s,rows[0].c,rows[0].k],[100,[['satiksme',[2,60,48]]],[['Apple M2',[100,2,60,0,0,0,0,0]]]]);
   await post(sums);await post(sums);assert.equal(await post(sums),429,'more than one page can ever send')});
 test('Counts everyone who has the game open',async()=>{
   const at='http://'+host,here=(q,headers={origin:at},method='POST')=>fetch(at+'/api/klat?'+q,{method,headers}),n=async q=>(await (await here(q)).json()).n;

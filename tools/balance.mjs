@@ -12,13 +12,13 @@
 // The strangers of the ordinary races need no row: they come in cars as quick as the player's, see src/field.js.
 import fs from 'node:fs';
 import {spawn} from 'node:child_process';
-const GOAL={arvids2:1,velta2:.995,anda2:.99,ligonis2:.98,gatis2:.975,barons2:.97},SNOW={gatis2:1.04,barons2:1.03}; // SNOW: upgrades help little on snow, so there he gives a little away
+const GOAL={arvids2:1,velta2:.995,anda2:.99,ligonis2:.98,gatis2:.975,barons2:.97},SNOW={arvids:1.04,arvids2:1.08,gatis2:1.04,barons2:1.03}; // SNOW: upgrades help little on snow, so there he gives a little away. Arvīds meets somebody new on bare tyres, for whom studs are still too dear
 const one={turbo:true,sprauslas:true},two={hibrids:true,lielsprauslas:true,stage2:37};
 const AIM={arvids:['golf3',{},1.05],velta:['golf3',{...one,ecu:12},1.04],eduards:['bora',{...one,ecu:10},1.08],anda:['golf',{...one,ecu:10},1.02],eriks:['e91',{ecu:10},1.01],tomass:['e91',{ecu:10},1.015],
  gatis:['e46t',two,1.005],klavs:['s4',{...one,ecu:15},.985],barons:['s4',{...one,ecu:15},.985]},OWN=.15,WHITE=.5,CLUMSY=.62; // CLUMSY: how much more careful than his own pace he may get, his strong car makes up for it
 // Every boss has studs on snow. The first two are met before the player can pay for his own, from then on the goal is his time with them.
 const BARE=['arvids','velta'],studded=(T,spec,name)=>BARE.includes(name)?spec:T.tune(spec,spec.id,{grip:T.tyres.radzes.snow[0]});
-const kinds=['t5','golf3','golf3t','xc60','e91','e46t','bmw','golf','bora','cls500','s4','audi80','passat','b6','tt','superb','e36','e39','e90','m4','g63'];
+const kinds=['t5','golf3','golf3t','xc60','e91','e46t','bmw','golf','bora','cls500','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63'];
 const file='src/balance.js',only=kinds.includes(process.argv[2])?process.argv[2]:null,chosen=process.argv.slice(2).filter(a=>a in GOAL||a in AIM);
 if(only){
  const {lap,tools:T}=await import('./race_check.mjs');
@@ -46,7 +46,7 @@ if(only){
    for(let p=low;p<=high;p+=step){const t=his(p,snow);if(t<quickest[0])quickest=[t,p];if(t<=goal)return before?before[1]+(p-before[1])*(before[0]-goal)/(before[0]-t):p;before=[t,p]}
    return quickest[1];
   };
-  const goal=aim(false,OWN),pace=first(goal,false,CLUMSY,1.25,.07),white=aim(true,WHITE),snow=first(white,true,.38,1.35,.12);
+  const goal=aim(false,OWN),pace=first(goal,false,CLUMSY,1.25,.07),white=aim(true,WHITE)*(SNOW[who]??1),snow=first(white,true,.38,1.35,.12);
   rows[who]=[1,pace,snow].map(v=>Math.round(v*1000)/1000);
   console.log('#',only,who,rows[who].join(' '),'goal',goal.toFixed(1),'has',his(pace,false).toFixed(1),'snow',white.toFixed(1),his(snow,true).toFixed(1));
  }

@@ -28,7 +28,7 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {turn} from './rinda.mjs';
 import {plainCaches} from './three-caches.mjs';
-const phone=process.argv[2]==='telefons',query=[phone&&!/videjs|pilns/.test(process.argv[3])&&'viegls',process.argv[3]].filter(Boolean).join('&'),seconds=Number(process.env.SECONDS||14);
+const phone=process.argv[2]==='telefons',query=[phone&&!/videjs|pilns|atrs/.test(process.argv[3])&&'viegls',process.argv[3]].filter(Boolean).join('&'),seconds=Number(process.env.SECONDS||14);
 const SPEED=Number(process.env.SPEED||14);
 const software=process.platform!=='win32';
 const {wallImages}=await import(pathToFileURL(path.resolve('tools/wall-images.mjs')));

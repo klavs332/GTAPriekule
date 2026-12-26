@@ -29,7 +29,8 @@ import {buildG63,g63Color} from './g63.js';
 import {estateBody,estatePart} from './estate.js';
 import {buildE91} from './touring.js';
 import {avus,s4Body,s4Deck,s4Emblem,s4Roof,s4Side,s4Trim,s4Wall} from './audi-s4.js';
-import {audi80Interior,s4Interior,superbInterior} from './audi-interior.js';
+import {a4Body,a4Deck,a4Side,a4Trim,a4Wall} from './audi-a4.js';
+import {a4Interior,audi80Interior,s4Interior,superbInterior} from './audi-interior.js';
 import {audi80Body,audi80Deck,audi80Emblem,audi80Roof,audi80Side,audi80Trim,audi80Wall,audi80Wheel} from './audi80.js';
 import {audi80rBody,audi80rDeck,audi80rRoof,audi80rSide,audi80rTrim,audi80rWall,audi80rWheel} from './audi80r.js';
 import {vwDash} from './dash-vw.js';
@@ -56,6 +57,7 @@ export const garage=[
  {id:'audi80',name:'Audi 80 quattro',detail:'Ķiršsarkans sedans · 2,3 benzīns · 133 ZS · quattro',color:audi80Body.color,plate:audi80Body.plate},
  {id:'passat',name:'VW Passat B5.5',detail:'Sudraba sedans · 1.8 T · 150 ZS',color:passatLook.color,plate:passatLook.plate},
  {id:'b6',name:'VW Passat B6',detail:'Sarūsējis universālis · 2.0 TDI · 140 ZS',color:'#7d858c',plate:'RŪSA'},
+ {id:'a4',name:'Audi A4 B6 Avant quattro',detail:'Universālis · 1,8 turbo · 190 ZS · quattro',color:a4Body.color,plate:a4Body.plate},
  {id:'tt',name:'Audi TT 1.9T',detail:'Kupeja · 1,9 turbo · 230 ZS · quattro',color:'#8f959b',plate:'TT 1.9T'},
  {id:'superb',name:'Škoda Superb',detail:'2.0 TSI · 400 ZS · 4x4',color:superbBody.color,plate:superbBody.plate},
  {id:'e36',name:'BMW 328i E36',detail:'Violets sedans · 2,8 l rindas sešnieks · 193 ZS · aizmugures piedziņa',color:e36Color,plate:'BMW 328'},
@@ -220,6 +222,8 @@ const drawn={
  audi80:{...eighty,name:'Audi 80 quattro',spec:audi80Body,wall:audi80Wall,deck:audi80Deck,side:audi80Side,roof:audi80Roof,trim:audi80Trim,seat:0x3f4144,bolster:0x26282b,wheel:audi80Wheel},
  // Only the boss of the Līgo track drives it, so it is never in the garage.
  audi80r:{...eighty,name:'Audi 80 rallijkross',spec:audi80rBody,wall:audi80rWall,deck:audi80rDeck,side:audi80rSide,roof:audi80rRoof,trim:audi80rTrim,seat:0x1c1d1f,bolster:0x26282b,wheel:audi80rWheel},
+ a4:{name:'Audi A4 B6 Avant',spec:a4Body,wall:a4Wall,deck:a4Deck,side:a4Side,roof:s4Roof,trim:a4Trim,seat:0x343338,bolster:0x19191c,
+  cabin:a4Interior,emblem:()=>audi80Emblem(paintedLabel,'A4'),wheel:avus},
  s4:{name:'Audi S4 Avant',spec:s4Body,wall:s4Wall,deck:s4Deck,side:s4Side,roof:s4Roof,trim:s4Trim,seat:0x4b4e52,bolster:0x191a1c,
   cabin:s4Interior,emblem:()=>s4Emblem(paintedLabel),wheel:avus},
  superb:{name:'Škoda Superb',spec:superbBody,wall:superbWall,deck:superbDeck,side:superbSide,roof:superbRoof,trim:superbTrim,seat:0x35383c,bolster:0x222427,
@@ -457,7 +461,6 @@ function*finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,s
  const smear=yield*castWheels(wheels,kind,spec.radius,low),ride={h:0,to:0,under:null,pose:[]},lean=leaner(chassis,ride,spec.axles);
  function settle(h){
   ride.h=group.userData.ride=h;lean(...ride.pose);
-  const tubes=group.children.find(o=>o.userData.tubes);if(tubes)tubes.position.y=h;
  }
  /** Metres for a level of the coilovers, -10 to 10: down to just above the road, whatever the car. */
  function rideOf(level){
@@ -466,7 +469,10 @@ function*finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,s
  }
  const fit=rimSize(wheels);
  /** Rims some inches bigger or smaller in a tyre as much thinner or thicker: the wheel and the car stay as tall as they were. */
- const rims=(level=0)=>fit(Number.isInteger(level)?clamp(level,-INCHES,INCHES):0);
+ let custom=false;
+ function rims(level=0,style,color,offset){
+  custom=fit(Number.isInteger(level)?clamp(level,-INCHES,INCHES):0,style,color,offset);
+ }
  function update(dt,speed,steering,braking,cockpitMode=false,wheelspin=0,headlights=.1,revs,otherSpin=0){
   if(ride.h!==ride.to)settle(ride.h+clamp(ride.to-ride.h,-dt*.09,dt*.09));
   let ahead=0,behind=0;
@@ -479,7 +485,7 @@ function*finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,s
    if(wheel.front)ahead=v;else behind=v;
    wheel.rolling.rotation.x=(wheel.rolling.rotation.x-v*dt/spec.radius)%(pi*2);
   }
-  smear(ahead,behind,cockpitMode);
+  if(!custom)smear(ahead,behind,cockpitMode);
   cabin.visible=!cockpitMode;if(dash)dash.group.visible=!!cockpitMode;
   // The finished model has running lights of its own that follow the headlights.
   if(illuminate)illuminate(braking,headlights,speed<-.08);
@@ -546,7 +552,7 @@ function*finishWhole(kind,remote,phone,color,number){
  * `color` (hex) and `plate` (text) dress a car differently.
  * `neon` (hex) is the light under it, `car.neon(color)` changes it or, without one, puts it out.
  * `height` -10..10 is the level of the coilovers, `car.raise(level)` changes it.
- * `rims` -2..2 is how many inches bigger the rims are, the tyres are thinner by as much, `car.rims(level)` changes it.
+ * `rims` -2..2 is how many inches bigger the rims are, the tyres are thinner by as much, `car.rims(level, rimStyle, rimColor, offset)` changes it.
  * `kit` is the id of a body kit from kits.js. The car is built with it, `car.pipes` are then its new tailpipes.
  * `livery` is the drawing of a boss over his paint, by its name in livery.js.
  * `rust` 0..1 can be changed later on the player's own car and with `ages`: `car.rust.value`.
@@ -562,7 +568,7 @@ export function*carSteps(kind,options={}){
  // three.js would draw the back and the front of such glass apart and look for its shader anew both times, in every frame.
  car.group.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.transparent&&m.side===T.DoubleSide)m.forceSinglePass=true});
  car.neon=underglow(car.group);car.neon(options.neon);yield;if(options.height<0)yield*car.measure();if(options.height)car.raise(options.height,true);
- if(options.rims){yield;car.rims(options.rims)}
+ if(options.rims||options.rimStyle||options.rimColor||options.offset){yield;car.rims(options.rims,options.rimStyle,options.rimColor,options.offset)}
  return car;
 }
 function*assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate,patrol}={}){

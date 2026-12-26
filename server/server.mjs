@@ -15,10 +15,10 @@ import zlib from 'node:zlib';
 import {createHash,randomBytes,scrypt,timingSafeEqual} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 
-const KINDS=new Set(['bmw','golf','bora','golf3','golf3t','xc60','e91','e46t','cls500','t5','s4','audi80','passat','b6','tt','superb','e36','e39','e90','m4','g63']);
+const KINDS=new Set(['bmw','golf','bora','golf3','golf3t','xc60','e91','e46t','cls500','t5','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63']);
 // The server ships without the game's car models or career saves. Validate
 // possible drivetrains here. The garage checks ownership and fitted 4Motion.
-const AWD=new Set(['s4','audi80','tt','superb','g63']),RWD=new Set(['bmw','e91','e46t','cls500','e36','e39','e90','m4']);
+const AWD=new Set(['s4','a4','audi80','tt','superb','g63']),RWD=new Set(['bmw','e91','e46t','cls500','e36','e39','e90','m4']);
 export function raceCar(kind,drive){
  if(!KINDS.has(kind)||kind==='t5')return false;
  if(drive==='AWD'&&(kind==='golf'||kind==='bora'))return true;
@@ -62,8 +62,8 @@ export const cleanTitle=s=>plain(s,24);
 const cleanId=id=>typeof id==='string'&&/^[a-z]{1,12}$/.test(id)?id:null;
 /** After it the height of the air suspension, -10 to 10, the inches the wheels are bigger, -2 to 2 and the id of the body kit. What is as from the factory or unknown is left out. */
 const level=(n,most)=>Number.isInteger(n)&&Math.abs(n)<=most?n||0:0;
-const cleanTail=(neon,height,rims,kit)=>kit?[neon,height,rims,kit]:rims?[neon,height,rims]:height?[neon,height]:neon?[neon]:[];
-export const cleanLook=l=>Array.isArray(l)?[cleanId(l[0]),Number.isInteger(l[1])&&l[1]>=0&&l[1]<=10?l[1]:0,...cleanTail(cleanId(l[2]),level(l[3],10),level(l[4],2),cleanId(l[5]))]:[null,0];
+const cleanTail=(neon,height,rims,kit,style,color,offset)=>offset?[neon,height,rims,kit,style,color,offset]:color?[neon,height,rims,kit,style,color]:style?[neon,height,rims,kit,style]:kit?[neon,height,rims,kit]:rims?[neon,height,rims]:height?[neon,height]:neon?[neon]:[];
+export const cleanLook=l=>Array.isArray(l)?[cleanId(l[0]),Number.isInteger(l[1])&&l[1]>=0&&l[1]<=10?l[1]:0,...cleanTail(cleanId(l[2]),level(l[3],10),level(l[4],2),cleanId(l[5]),cleanId(l[6]),cleanId(l[7]),level(l[8],4))]:[null,0];
 /** What a player has written: one line, no invisible characters except those that hold an emoji together, no towers of accents. '' if nothing is left. */
 export const cleanText=s=>(typeof s==='string'?s:'').normalize('NFC').replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu,' ').replace(/[^\P{C}\u200d]/gu,'').replace(/(\p{M}{2})\p{M}+/gu,'$1').replace(/\s+/g,' ').trim().slice(0,CHAT.length).replace(/[\ud800-\udbff]$/,'').trim();
 export const cleanRoom=s=>typeof s==='string'&&/^[A-Z0-9]{3,8}$/.test(s)?s:null;
@@ -166,7 +166,7 @@ export function hitchSums(folder,{clock=()=>Date.now()}={}){
   function add(map,key,most,values,largest=false){
     if(!map.has(key)&&map.size>=most)key='pārējais';
     const old=map.get(key);
-    map.set(key,old?values.map((v,i)=>largest&&i===values.length-1?Math.max(old[i],v):Math.round((old[i]+v)*10)/10):values);
+    map.set(key,old?values.map((v,i)=>largest&&i===values.length-1?Math.max(old[i],v):Math.round(((old[i]||0)+v)*10)/10):values);
   }
   return {
     flush,show,
@@ -177,12 +177,14 @@ export function hitchSums(folder,{clock=()=>Date.now()}={}){
       if(!Number.isFinite(s)||s<1||s>HITCH.seconds||!whole(n,s*400)||!Array.isArray(h)||h.length!==HITCH.columns||!h.every(v=>whole(v,n))||h.reduce((a,b)=>a+b,0)!==n)return false;
       if(!Array.isArray(c)||c.length>24||!c.every(r=>Array.isArray(r)&&r.length===4&&typeof r[0]==='string'&&/^[\p{Ll}\p{Lu}\d .,-]{1,40}$/u.test(r[0])&&whole(r[1],n)&&whole(r[2],ms)&&whole(r[3],ms)))return false;
       if(!Array.isArray(p)||p.length>12||!p.every(r=>Array.isArray(r)&&r.length===4&&r.slice(0,2).every(v=>Number.isInteger(v)&&Math.abs(v)<=6000)&&whole(r[2],n)&&whole(r[3],ms)))return false;
+      // The game's own milliseconds, and the picture when it was sent: how sharp, how far one sees and whether every second frame is left out, in per cent.
+      const {j=0,b=[]}=m,told=Array.isArray(b)&&b.length===3;if(!whole(j,ms*2)||!Array.isArray(b)||b.length&&!told||!b.every(v=>whole(v,100)))return false;
       const row={diena:day(),versija:m.versija,grafika:m.grafika,telefons:!!m.telefons,ziema:!!m.ziema,parluks:browserOf(agent),lapas:0,s:0,n:0,h:Array(HITCH.columns).fill(0),c:new Map(),p:new Map(),k:new Map()},key=keyOf(row);
       const old=rows.get(key)||row;
       old.lapas++;old.s=Math.round((old.s+s)*10)/10;old.n+=n;h.forEach((v,i)=>{old.h[i]+=v});
       for(const [name,...sums] of c)add(old.c,name,HITCH.names,sums,true);
       for(const [x,z,...sums] of p)add(old.p,x+','+z,HITCH.places,sums);
-      add(old.k,cardFamily(m.karte),HITCH.cards,[s,c.reduce((a,r)=>a+r[1],0),c.reduce((a,r)=>a+r[2],0)]);
+      add(old.k,cardFamily(m.karte),HITCH.cards,[s,c.reduce((a,r)=>a+r[1],0),c.reduce((a,r)=>a+r[2],0),...told?[s,j,...b.map(v=>v*s)]:[0,0,0,0,0]]);
       rows.delete(key);rows.set(key,old); // the oldest are the first to go
       const past=new Date(clock()-HITCH.days*864e5).toISOString().slice(0,10);
       for(const [k,r] of rows)if(r.diena<past||rows.size>HITCH.rows)rows.delete(k);
@@ -556,6 +558,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
       res.end(JSON.stringify(music.list().map(s=>({file:s.file,name:s.name}))));return;
     }
     if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return}
+    if(/^\/x(box)?\/?$/i.test(url)){res.writeHead(302,{Location:'/?xbox=1&atrs=1'}).end();return}
     if(url==='/health'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,players:[...rooms.values()].reduce((n,r)=>n+r.players.size,0),live:live.count(),races:[...rooms.values()].reduce((n,r)=>n+!!r.meet+(r.runs?.size||0),0),konti:!!data,...req.headers['x-forwarded-for']?{}:{serveris:state()}}));return}
     if(url==='/icon.png'&&page.icon){res.setHeader('Cache-Control','max-age=86400');res.setHeader('Content-Type','image/png');res.end(page.icon);return}
     if(url==='/manifest.webmanifest'&&page.icon){res.setHeader('Content-Type','application/manifest+json');res.end(req.url==='/manifest.webmanifest?xbox'?XBOX_MANIFEST:MANIFEST);return}

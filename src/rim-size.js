@@ -1,6 +1,8 @@
 // Rims some inches bigger or smaller inside the same tyre: the rubber gets thinner or thicker by as much as the rim grows or
 // shrinks, and the wheel stays as tall as it was, as on a real car.
 import * as T from 'three';
+import {styleOf,finishOf,validOffset} from './rim-styles.js';
+import {customRim} from './custom-rims.js';
 const STEP=.0127,TREAD=.95; // metres an inch adds to the radius of the rim; from this share of the wheel outwards is the tread, which stays
 const cut=new WeakMap(),into=new T.Matrix4(),back=new T.Matrix4(),v=new T.Vector3(),n=new T.Vector3();
 
@@ -33,18 +35,56 @@ function rubber(source,own,k,bead,edge){
  g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.boundingBox=g.boundingSphere=null;
  made.set(key,g);return g;
 }
-/** For the wheels of one car: set(inches) puts on rims of another size, 0 the factory ones. */
+// A replacement follows the spinning hub. The tread and original wheel positions stay put.
+function measure({pivot,rolling}){
+ const all=reaches(pivot),out=Math.max(...all.map(q=>q[2])),tyre=[],stock=[],side=Math.sign(pivot.position.x)||1;
+ let bead=0,face=0;
+ for(const [o,own,r] of all){
+  if(r<=.92*out){stock.push([o,o.visible]);bead=Math.max(bead,r);continue}
+  tyre.push({o,own,stock:o.geometry});
+  const p=o.geometry.attributes.position;
+  for(let i=0;i<p.count;i++)face=Math.max(face,side*v.fromBufferAttribute(p,i).applyMatrix4(own).x);
+ }
+ const paints=new Map();
+ rolling.traverse(o=>{
+  if(o.name==='spun rim')for(const m of [o.material,o.parent.material])paints.set(m,m.color.clone());
+ });
+ return {pivot,rolling,tyre,stock,paints,bead,face,side,edge:out*TREAD};
+}
 export function rimSize(wheels){
- let parts=null,now=0;
- return inches=>{
-  if(inches===now)return;now=inches;
-  parts??=wheels.map(({pivot})=>{
-   const all=reaches(pivot),out=Math.max(...all.map(q=>q[2])),tyre=all.filter(q=>q[2]>.92*out);
-   return {pivot,edge:out*TREAD,bead:Math.max(...all.filter(q=>q[2]<=.92*out).map(q=>q[2])),tyre:tyre.map(([o,own])=>({o,own,stock:o.geometry}))};
-  });
-  for(const {pivot,edge,bead,tyre} of parts){
+ const centers=wheels.map(w=>w.pivot.position.x);
+ let parts=null,now=0,style,model,finish,shift=0;
+ return (inches,id,color,offset=0)=>{
+  const move=validOffset(offset)?offset:0;
+  if(move!==shift){
+   wheels.forEach(({pivot},i)=>{pivot.position.x=centers[i]+Math.sign(centers[i])*move/100});
+   shift=move;
+  }
+  const next=styleOf(id),tone=finishOf(color);
+  if(inches===now&&next===style&&tone===finish)return !!style;
+  parts??=wheels.map(measure);
+  if(next!==style||tone!==finish){
+   if(model){model.geometry.dispose();model.material.dispose()}
+   model=next?customRim(tone?{...next,color:tone.color}:next):null;
+   for(const p of parts){
+    for(const [m,base] of p.paints)m.color.set(tone?.color||base);
+    if(p.rim)p.rolling.remove(p.rim);
+    for(const [o,visible] of p.stock)o.visible=!next&&visible;
+    p.rim=model?.clone();
+    if(!p.rim)continue;
+    p.rim.name='Pulveris';p.rim.userData.moves=true;
+    p.rim.position.x=p.side*(p.face-.004);
+    p.rim.rotation.y=p.side<0?Math.PI:0;
+    p.rolling.add(p.rim);
+   }
+   style=next;finish=tone;
+  }
+  now=inches;
+  for(const {pivot,edge,bead,tyre,rim} of parts){
    const k=1+inches*STEP/bead;pivot.scale.set(1,k,k);
+   if(rim)rim.scale.setScalar(bead);
    for(const {o,own,stock} of tyre)o.geometry=inches?rubber(stock,own,k,bead,edge):stock;
   }
+  return !!style;
  };
 }

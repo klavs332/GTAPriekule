@@ -217,6 +217,12 @@ function*bumperOf(out,mat,end,look,plateAt,fine){
    for(const c of cells)lay(look.skin||'paint',c);
   }
  }
+ // The replacement bumper covers the stock washer caps.
+ if(look.washers&&fine)for(const side of [-1,1]){
+  const loop=rounded([[.608,.552],[.697,.559],[.697,.517],[.608,.510]],.008,4);
+  const border=d=>[...loop,loop[0]].map(([x,y])=>at(side*(.652+(x-.652)*(1-d/.045)),.534+(y-.534)*(1-d/.021),.0025));
+  out.loft(mat('black'),[border(0),border(.002)]);
+ }
  for(const h of holes){
   yield;
   // The rim: a narrow rounded edge in paint or trim, then a dark wall down to the bottom of the opening.
@@ -283,6 +289,14 @@ function*bumperOf(out,mat,end,look,plateAt,fine){
  const placed=(s,y,off)=>{const p=at(s,y,off),n=normal(s,y);return new T.Matrix4().compose(new T.Vector3(...p),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(...n)),new T.Vector3(1,1,1))};
  for(const o of both(look.lamps)){
   const s=(o.flip?-1:1)*o.at[0]*k,y=level(o.at[1]),m=placed(s,y,-(o.deep??.022)),n=fine?22:10,r=o.r||.040;
+  if(o.projector){
+   // A recessed lens and separate reflector rim behind the rubber surround.
+   out.solid(mat('dark'),new T.CircleGeometry(r*1.15,n).translate(0,0,.003),m);
+   out.solid(mat('black'),new T.TorusGeometry(r*1.05,r*.12,5,n).translate(0,0,.004),m);
+   out.solid(mat('lens'),new T.TorusGeometry(r*.752,r*.154,6,n).translate(0,0,.004),m);
+   out.solid(mat('gloss'),new T.SphereGeometry(r*.607,n,fine?6:3,0,2*pi,0,pi/2).rotateX(pi/2).scale(1,1,.43).translate(0,0,.005),m);
+   continue;
+  }
   out.solid(mat('dark'),new T.CylinderGeometry(r*1.12,r*1.12,.03,n,1,true).rotateX(pi/2),m);
   out.solid(mat('lens'),new T.SphereGeometry(r*2.1,n,fine?5:3,0,2*pi,0,.49).rotateX(pi/2).translate(0,0,-r*1.86),m);
   out.solid(mat(o.ring||'chrome'),new T.TorusGeometry(r,.0035,fine?6:4,n),m);
@@ -373,6 +387,23 @@ const looks={
  b6:{rline:{...rline,roof:{long:.06},badge:['text','R-Line']},r:{...big3,rear:{...big3.rear,holes:[diffuser(.62,.125)],pipes:twin(.42,.058,.036)},roof:{long:.08},badge:['text','R36']}},
  audi80:{rs:{...rs,front:{...rs.front,holes:[{one:true,shape:middle(.44,-.05,1,.02),fill:'comb',deep:.036,cell:26},{shape:box(.52,.77,.0,1.0,.012),fill:'gloss',deep:.02,slats:1}],lamps:[{at:[.645,.5],r:.036}]},boot:{high:.026},badge:['red','RS2']}},
  s4:{rs:{...rs,roof:{long:.07},badge:['red','RS4']}},
+ a4:{
+  sline:{
+   front:{washers:true,gain:.009,drop:-.006,holes:[
+    {one:true,shape:middle(.342,.11,1,-.022),fill:'dark',deep:.036,round:.021,slats:4,slat:'gloss',slatWide:.004,frame:'satin',frameWide:.004},
+    {shape:corner(.393,.744,.08,1.04,-.013),round:.023,fill:'dark',deep:.032,slats:3,slatWide:.005}],
+    lamps:[{at:[.608,.506],r:.039,deep:.009,projector:true}],lip:{out:.023,high:.024,mat:'paint',up:.008}},
+   sills:{out:.020},rear:{gain:.01,holes:[diffuser(.69,.111,{posts:null})],pipes:[{at:[.49,.053],r:.037}],lines:[{mat:'gloss',wide:.004,below:.211}]},badge:['text','S line']},
+  sport:{
+   front:{washers:true,gain:.014,drop:-.007,holes:[
+    {one:true,shape:middle(.342,.03,1.01,-.014),fill:'dark',deep:.041,round:.020,slats:4,slat:'gloss',slatWide:.006},
+    {shape:corner(.404,.759,.057,1.20,-.009),round:.026,fill:'dark',deep:.045,slats:4,slat:'gloss',slatWide:.006}],
+    lamps:[{at:[.607,.52],r:.043,deep:.01,projector:true}],lip:{out:.022,high:.019,mat:'paint',corners:true}},
+   rear:{gain:.016,holes:[diffuser(.705,.127,{posts:null})],pipes:twin(.431,.061,.038),lines:[{mat:'black',wide:.005,below:.219}]},
+   sills:{out:.022},roof:{long:.061},badge:['red','S4']},
+  rs:{...rs,front:{...rs.front,washers:true,holes:comb3(.347,{shape:corner(.423,.772,.016,1.36),cell:27},{cell:28}),lip:{out:.026,high:.021,mat:'carbon'}},
+   rear:{...rs.rear,holes:[diffuser(.706,.137,{fill:'carbon',posts:[.166,.315]})],pipes:[{at:[.518,.066],r:.064,ry:.042}]},
+   roof:{long:.088},sills:{trim:'black'},badge:['red','RS']}},
  tt:{sline:{...rline,front:{...rline.front,holes:comb3(.40),lamps:[],lip:{out:.022,high:.014,mat:'satin'}},sills:{trim:'satin'},rear:{...rline.rear,holes:[diffuser(.50,.11)],pipes:[{at:[.30,.10],r:.040}]},badge:['text','S line']},
   rs:{...rs,rear:{...rs.rear,holes:[diffuser(.58,.13)],pipes:[{at:[.36,.066],r:.058,ry:.044}]},badge:['red','RS']}},
  superb:{sport:{...rline,front:{...rline.front,holes:comb3(.44,{},{}),lamps:[],lip:{out:.026,high:.016,mat:'gloss'}},rear:{...rline.rear,holes:[diffuser(.70,.12)],pipes:[{at:[.55,.055],r:.060,ry:.030}]},boot:{high:.026,mat:'gloss'},badge:['text','Sport']},
@@ -385,7 +416,7 @@ looks.golf3t=looks.golf3;
 export const drawnKits=looks;
 /** Where the badges go: beside the grille and on the boot lid, [x,y] each. */
 const badges={golf3:[[.245,.645],[-.47,.83]],golf:[[.235,.672],[-.42,.79]],bora:[[.23,.66],[-.45,.80]],passat:[[.27,.70],[-.44,.87]],b6:[[.30,.70],[-.33,.86]],bmw:[[.0,0],[-.42,.90]],e46t:[[0,0],[-.42,.90]],e36:[[0,0],[-.44,.89]],e91:[[0,0],[-.44,.95]],e90:[[0,0],[-.44,.93]],e39:[[0,0],[-.44,.92]],m4:[[0,0],[-.44,.93]],
- audi80:[[.185,.640],[-.24,.90]],s4:[[.232,.652],[-.452,.690]],tt:[[-.19,.63],[-.28,.80]],superb:[[-.17,.67],[-.33,.93]],xc60:[[-.25,.85],[-.45,.98]],cls500:[[0,0],[-.46,.86]]};
+ audi80:[[.185,.640],[-.24,.90]],a4:[[.222,.684],[-.42,.703]],s4:[[.232,.652],[-.452,.690]],tt:[[-.19,.63],[-.28,.80]],superb:[[-.17,.67],[-.33,.93]],xc60:[[-.25,.85],[-.45,.98]],cls500:[[0,0],[-.46,.86]]};
 badges.golf3t=badges.golf3;
 
 /**

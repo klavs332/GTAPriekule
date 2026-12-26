@@ -45,6 +45,11 @@ Robežas (tās pārbauda `tools/test.mjs`): ārpuse kopā ar riteņiem zem 140 0
 - Divkrāsu diskiem izmanto virsotņu krāsas (`userData.cast`), oglekļa šķiedrai ēnotāju, kā M4.
 - Tālajam modelim (`remote`) tie paši materiāli, bet bez salona un riepu sīkumiem.
 
+### Lukturi un spārni
+- Atrodi tās pašas paaudzes, virsbūves un lukturu versijas foto no priekšas, aizmugures un ieslīpi. Pārbaudi, vai sakrīt arī bufera versija. Piemēram, B6 Avant aizmuguri salīdzini ar Avant, priekšējo ksenonu ar rūpnīcas ksenonu.
+- Spēlē pieskaņo kameras augstumu un leņķi foto. Vispirms salīdzini luktura siluetu pret resti, pārsega šuvi, spārnu un buferi. Izmēri, cik lielu daļu no auto platuma aizņem lukturis un kur sākas tā stūri. Tad saliec lēcu, reflektoru, pagriezienu un tumšo apdari. Aizmugurē pārbaudi arī segmentu robežas un to, kā tie apliecas ap sānu.
+- Ja virsbūvi veido ar `shell`, atverei, rāmim un stiklam izmanto vienu kontūru. Stiklu ap stūri veido kā virsbūvei piegulošu režģi (`lampKit.cover` failā `src/audi-s4.js`, priekšā `rear:false`). Ja virs luktura lūst atspīdums, pārbaudi virsmas normāles, noapaļojumu un sānu līnijas sākumu. Mainīgu `fillet(z)` izlīdzini pakāpeniski, kā `src/audi-a4.js`. Izmērus piemeklē katram auto pēc foto.
+
 ## 5. Salons `src/<id>-cabin.js`
 `cluster` (mērinstrumenti), `windscreen`, `mirrorGlass`, `wholePicture`, `connectMirrors` ir `src/e90-cabin.js`. Iedod skalu un sarkano zonu kā īstajā. Ekrānu un klimata pulti liec tieši virs modeļa virsmas, vietu izmēri ar staru, neminē. Vadītāja acs ir ap x = -0,37.
 
@@ -94,5 +99,7 @@ node tools/drift_par.mjs m4
 SHOT_NORMAL=1 node tools/shot.mjs tools/studio.js .work/auto "car=m4&angle=37&name=prieksa" "car=m4&angle=215&brake=1&dark&name=nakts" "car=m4&kind=remote&name=talais" "car=m4&cockpit&w=1800&h=1100&rpm=3000&speed=22&name=salons"
 ```
 Meklē: caurumus salonā, virsbūves krāsu caur paneli, lūstošus atspīdumus, mirgojošas virsmas vienu virs otras, riteņus ārpus arkām, atsevišķus trijstūrus. Salabo un skaties vēlreiz.
+
+Lukturu pārbaudei saglabā vienādus kadrus pirms un pēc labojuma. Apskati abus galus taisni, tad tuvplānā no abiem sāniem, no augšas un gandrīz profilā. Skatoties pāri restei, tālākā luktura stiklam un blīvei jāpieguļ spārnam. Pārbaudi, vai pārsega šuve turpinās līdz lukturim un uz spārna pēkšņi nesākas asa kante. Salīdzini visus buferu komplektus vienā leņķī, dienā ar izslēgtām gaismām un tumsā ar ieslēgtām gaismām un bremzēm. Pārbaudi arī `remote` modeli.
 
 Tālāk kā `CLAUDE.md`: zars, PR ar `## Kas jauns`, zaļi testi, izlaišana. Lietotājam parādi attēlus un pasaki izmērītos skaitļus (0-100, maksimālais ātrums, bremzēšana) blakus rūpnīcas skaitļiem un to, ko nevarēji pārbaudīt: FPS bez videokartes un skaņu ar ausīm.
