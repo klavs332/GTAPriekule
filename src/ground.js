@@ -32,6 +32,8 @@ import {light,medium,poor,ultra,pick} from './device.js';
 import {chippings,blocks,glint,CHIPPINGS} from './road-relief.js';
 import {soak,groundWater} from './rain.js';
 import {grass as blades,ditchGrass,lawnColour,lawnBare,clumps} from './grass.js';
+import {treads,paintWorn,wornAt,unworn,FEET,TREAD,MUD,SPILL} from './ground-worn.js';
+import {stones as pebbled} from './ground-stones.js';
 import asphalt from '../data/materials/asphalt_01.jpg';
 import lawn from '../data/materials/lawn.jpg';
 import cobble from '../data/materials/concrete_pavers.jpg';
@@ -308,7 +310,7 @@ const SUMMER=`
     float granules=0.,chips=0.,relief=0.;
     vec2 tilt=vec2(0.);
     color=paint+grain*.21+mottling*.30+patina*.13;
-    ${ultra?FINE_ROAD:''}
+    ${ultra?FINE_ROAD:''}${FEET}
     if(road>.004||sand>.004||stone>.004){
       granules=texture2DGradEXT(asphalt,world*.88,gx*.88,gy*.88).g-.312;
       ${ultra?STONES:`chips=texture2DGradEXT(grit,world*.39,gx*.39,gy*.39).r-.5;
@@ -376,10 +378,10 @@ const SUMMER=`
       // Earth shows between the tufts first: where it is worn thin, seen from
       // the air, and along hard edges, so the lawn ends in tufts, not in a blur.
       float worn=max(lawnBare(aerial)*.55,1.-smoothstep(.022,.082,paint.g-paint.r));
-      vec3 earth=vec3(.435,.41,.335)+patina*.4+grain*.6+height*.10;
-      ${ultra?CRUMBS:''}
+${TREAD}      vec3 earth=vec3(.435,.41,.335)+patina*.4+grain*.6+height*.10;
+      ${ultra?CRUMBS:''}${MUD}
       ${ultra?PATCHY:''}meadow=mix(meadow,earth,smoothstep(-${ultra?'edge,edge,worn-.5-height*.85':'.16,.16,worn-.5-height*.5'}+(texture2D(clumps,world*.063).g-.5)*.45)*${ultra?'.86':'.78'});
-      color=mix(color,meadow,grass);
+${SPILL}      color=mix(color,meadow,grass);
      }
      // Ocher fields have a different hue than pale paving, even when their
      // red values match. Water uses the same grain in world units on all tiles.
@@ -547,12 +549,12 @@ const DAMP=`
     }
 `;
 function surfaceShader(shader){
- Object.assign(shader.uniforms,uniforms,FROZEN&&iceMaps());
+ Object.assign(shader.uniforms,uniforms,FROZEN&&iceMaps(),treads&&{wornMap:this.userData.worn});
  const detail=!!this.defines.AT_GATE;
  if(detail)Object.assign(shader.uniforms,roadOverlay);
  shader.vertexShader='varying vec2 world;\n'+(hollow?'attribute float bank;varying float vBank;\n':'')+shader.vertexShader.replace('#include <begin_vertex>',
    '#include <begin_vertex>\n world=(modelMatrix*vec4(position,1.)).xz;'+(hollow?'vBank=bank;':''));
- shader.fragmentShader=(hollow?'varying float vBank;\n':'')+(detail?'uniform sampler2D junction;\n':'')+(winter?'':'uniform sampler2D grit,stones;\n')+'uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+(winter?(ultra?'uniform sampler2D grit,clumps;\n':'')+(FROZEN?iceDeclare:'')+groundSnowDeclare:lawnColour+lawnBare)+(light||medium?'':PEBBLES)+(ultra?PAVING+glint:'')+shader.fragmentShader.replace('#include <map_fragment>',`
+ shader.fragmentShader=(hollow?'varying float vBank;\n':'')+(detail?'uniform sampler2D junction;\n':'')+(winter?'':'uniform sampler2D grit,stones;\n')+(treads?'uniform sampler2D wornMap;\n':'')+'uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+(winter?(ultra?'uniform sampler2D grit,clumps;\n':'')+(FROZEN?iceDeclare:'')+groundSnowDeclare:lawnColour+lawnBare)+(light||medium?'':PEBBLES)+(ultra?PAVING+glint:'')+shader.fragmentShader.replace('#include <map_fragment>',`
     vec4 terrain=texture2D(map,vMapUv);
     vec3 paint=terrain.rgb;
     ${winter?'float grass=smoothstep(.008,.064,paint.g-paint.r);':plain?EDGED:RAGGED}
@@ -957,6 +959,10 @@ function*painting(X,Z,high,stamp){
    c.restore();
  }
  const tex=new T.CanvasTexture(canvas);tex.anisotropy=pick(2,4,6,8);
+ if(treads&&high){
+   const worn=tex.userData=yield*paintWorn(X,Z,{roads:paintedRoads,walks,corners});
+   tex.addEventListener('dispose',()=>worn.map.dispose());
+ }
  return tex;
 }
 let roadOverlay;
@@ -981,10 +987,12 @@ function refineDitch(geo,x,z){
  if(geo.attributes.bank)patch.setAttribute('bank',new T.Float32BufferAttribute(new Float32Array(position.count).fill(3),1));
  return mergeGeometries([geo,patch]);
 }
+const plainWorn=treads&&unworn();
 let flat; // the grid of every tile, before the heights
 function tile(X,Z,high,tex){
  const x=X*W,z=Z*W;
  const mat=new T.MeshLambertMaterial({map:tex});mat.onBeforeCompile=surfaceShader;mat.defines={NO_SNOW:1};
+ if(treads)mat.userData.worn={value:tex.userData?.map??plainWorn};
  if(!winter&&onJunction(x,z,W)){
    roadOverlay??={junction:{value:junctionTexture(town.roads)}};
    mat.defines.AT_GATE=1;
@@ -1050,10 +1058,22 @@ export function ground(scene){
      const a=n===1?Math.max(0,u-1):n===2?Math.min(last,u+1):u,b=n===3?Math.max(0,v-1):n===4?Math.min(last,v+1):v,k=(b*MASK+a)*4;
      if(data[k+1]-data[k]<=11||data[k+1]-data[k+2]<=24)return false;
    }
+   // Nothing grows where people walk, and beside it the grass stays short.
+   const seen=treads&&m.material.map.userData?.seen;
+   if(seen){const t=wornAt(seen,x/W-i,z/W-j,0)+(Math.sin(x*37.3+z*71.9)*.5+Math.sin(x*5.1-z*3.7))*20;if(t>96)return false;if(t>60)return 1}
    // Parks, pitches and greens on the map are painted a stronger green than the rest.
    const k=(v*MASK+u)*4;
    return data[k+1]-data[k]>=31?1:2;
  }
+ /** Loose stones on grass and earth, see ground-stones.js. */
+ function gravelAt(x,z){
+   const i=Math.floor(x/W),j=Math.floor(z/W),m=tiles.get(key(i,j)),seen=m?.userData.high&&m.material.map.userData?.seen;
+   if(!seen)return null;
+   const k=(Math.floor((z/W-j)*MASK)*MASK+Math.floor((x/W-i)*MASK))*4,data=m.userData.lawn;
+   const [r,g,b]=data.subarray(k,k+3); // a lawn, or the bare strip along a road
+   return g-r>5||r-b>24&&r<172?wornAt(seen,x/W-i,z/W-j,1)/255:0;
+ }
+ const strewn=treads&&pebbled(scene,gravelAt);
  const pavement=sidewalks(scene),banks=reeds(scene),shore=shores(scene);
  gateKerbs(scene,footway());
  const stripes=!winter&&roadMarkings(scene,uniforms);
@@ -1070,7 +1090,7 @@ export function ground(scene){
  function update(x,z){
    verge.visible=(x-getz.x)**2+(z-getz.z)**2<72**2;
    pavement(x,z);water.tick();digAhead(x,z,W);
-   banks(x,z);shore(x,z);
+   banks(x,z);shore(x,z);if(strewn)strewn(x,z);
    if(!winter){stripes(x,z);details(x,z)}
    field.update(x,z);
    const a=Math.floor(x/W),b=Math.floor(z/W);
@@ -1128,6 +1148,7 @@ export function ground(scene){
    if(mesh){
      const old=mesh.material.map;
      mesh.material.map=tex;
+     if(treads)mesh.material.userData.worn.value=tex.userData?.map??plainWorn;
      mesh.userData.high=high;
      if(high&&!mesh.userData.low)mesh.userData.low=old;
      else if(old!==tex)old.dispose();
