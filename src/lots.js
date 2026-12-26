@@ -1,5 +1,5 @@
 // What the cars that are only won, or come with the story, would cost.
-export const worth={golf3:900,t5:2400,audi80:3000,xc60:3400,e46t:3800,s4:7000,cls500:9500};
+export const worth={golf3:900,audi80:3000,xc60:3400,e46t:3800,s4:7000,cls500:9500};
 // The three car lots, plain data. Beating `boss` opens a lot, and each one sells better cars than
 // the one before. `tuned` is what is already fitted to a car, `paint` its colour from paints.js. All of
 // them stand on the lot, one in each of the `bays` of places.js. A car that a boss gives away is
