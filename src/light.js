@@ -185,7 +185,7 @@ T.ShaderChunk.colorspace_fragment=`
 #ifdef RE_Direct
  ${ultra?`{
   // Like film: the shade opens up, and what is very bright turns pale before it turns white.
-  vec3 lit=max(gl_FragColor.rgb,0.)*mix(1.12,1.,nightState[0].x);
+  vec3 lit=max(gl_FragColor.rgb,0.)*mix(1.12,1.22,nightState[0].x);
   float most=max(lit.r,max(lit.g,lit.b));
   vec3 each=min(lit,.36)+.62*(1.-exp(-max(lit-.36,0.)/.62));
   vec3 kept=lit*((min(most,.36)+.62*(1.-exp(-max(most-.36,0.)/.62)))/max(most,1e-4));
@@ -368,13 +368,14 @@ export function lights(scene,renderer){
     // Grazing light needs more room between a surface and its own shadow.
     sun.shadow.normalBias=AWAY+.09*(1-Math.min(1,way.y/sunlight.y));
    }
+   // A camera at night sees the moonlight a little stronger than the eye: with ultra nothing drowns in black.
    let noon=1;
    for(const [lamp,color,dry] of day){
      const [grey,dim]=rainLight.get(lamp),level=lerp(dry,dim,rain);if(lamp===sun)noon=level;
      lamp.color.copy(color).lerp(grey,rain);
      if(lamp===sun)lamp.color.lerp(gold,set*.8);
      lamp.color.lerp(moon,lamp===sun?moonrise:night).lerp(low,warm*(lamp===sun?.8:.28));
-     lamp.intensity=level+((lamp===sun?winter?.20:lerp(.26,.08,rain):winter?.34:lerp(.20,.25,rain))-level)*night;
+     lamp.intensity=level+((lamp===sun?winter?.20:lerp(ultra?.44:.26,.08,rain):winter?.34:lerp(ultra?.36:.20,ultra?.36:.25,rain))-level)*night;
    }
    // The low sun stays strong until it touches the horizon. Then there is only
    // the sky, until the moonlight comes up.

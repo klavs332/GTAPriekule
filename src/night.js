@@ -190,7 +190,12 @@ vec3 nightGloss(vec3 p,vec3 from,vec3 up,float polish){
    if(e>.002){vec3 h=normalize(normalize(nightState[3+i*2].xyz-p)+from);sum+=beamColour(i)*e*(.05+flat_)*2.2*pow(max(0.,dot(h,up)),sharp*.6);}
   }
   vec4 t=nightState[${TAILS}+i];vec3 r=t.xyz-p;float d2=dot(r,r);
-  if(d2<900.){vec3 h=normalize(normalize(r)+from);sum+=vec3(1.,.035,.012)*t.w*(.04+flat_)*pow(max(0.,dot(h,up)),sharp)*8./(1.+d2*.05);}
+  if(d2<900.){
+   // Each lamp on its own, broad on the rough asphalt.
+   vec4 d=nightState[4+i*2];float wide=min(sharp*.3,22.),gleam=0.;
+   for(int k=0;k<2;k++)gleam+=pow(max(0.,dot(normalize(normalize(r+(k==0?d.w:-d.w)*vec3(-d.z,0.,d.x))+from),up)),wide);
+   sum+=vec3(1.,.035,.012)*t.w*(.04+flat_)*gleam*2./(1.+d2*.05);
+  }
  }
  return sum*polish;
 }
