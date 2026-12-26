@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.175',date:'26.12.2026.',title:'Pretinieki turas ciešāk klāt un cīnās par vietu',changes:[
+  ['Pretinieki cīnās par vietu',
+   'Ja seko cieši aiz pretinieka, viņš pirms līkuma aizsedz iekšpusi, un apdzīt ir grūtāk',
+   'Ja viņš ir tev aiz muguras, viņš mēģina iebremzēt iekšpusē vai izejā krustot tavu līniju',
+   'Drosmīgākie bosi uzbrūk un aizsargājas biežāk',
+   'Atpalikuši pretinieki tevi panāk daudz ātrāk un var arī apdzīt, tāpēc viegla uzvara ar jaudīgu auto vairs nav droša']
+ ],numbers:[['Vidējā starpība finišā','4,9 s','1,8 s'],['Pretinieks tuvāk par 30 m','35 % laika','57 % laika']],
+ tip:'ja pretinieks aizsedz iekšpusi, ieej līkumā plašāk un apdzen izejā.'},
  {version:'1.174',date:'26.12.2026.',title:'Līnijas bultas kļūst biežākas līdz bremzēšanas punktam',changes:[
   ['Bultas pasaka, kad bremzēt',
    'Zaļās līnijas bultas ir retas uz brīva ceļa un kļūst biežākas, jo tuvāk bremzēšanas vietai',
