@@ -116,7 +116,7 @@ export function staged(spec){
     if(p.kick&&s===p.kick[1]){const [from,,far,high=.06]=p.kick,u=during(t,from,from+.22,from+.26,from+.62),a=way(t)[2];f={...f,x:f.x+far*u*Math.sin(a),z:f.z+far*u*Math.cos(a),lift:f.lift+high*Math.min(1,u*4),roll:f.roll-.25*u}}
     const deep=-lift(t)[0],k=s>0?rise(deep,.71,.80):rise(deep,.62,.71);if(!k)return f;
     // He draws them under him one after the other. A foot that moves is off the ground, one that lies stays where it is.
-    return {...f,x:f.x-.75*k*Math.sin(f.yaw),z:f.z-.75*k*Math.cos(f.yaw),lift:f.lift*mix(1,.45,k)+.05*Math.sin(Math.PI*k),roll:mix(f.roll,.9,k),drag:k}};
+    const arc=Math.sin(Math.PI*k),out=.26*s*arc,sn=Math.sin(f.yaw),cs=Math.cos(f.yaw);return {...f,x:f.x-.75*k*sn+out*cs,z:f.z-.75*k*cs-out*sn,lift:f.lift*mix(1,.45,k)+.05*arc,roll:mix(f.roll,.9,k),drag:k}};
    return {from:way.from[i],lands,man:(t,o)=>{const m=man(t,o);return {...m,feet:m.feet.map((f,i)=>trail(f,t,i?-1:1))}},feet:(s,t)=>trail(put(s,t),t,s)};
   });
   const part=t=>{let i=feet.length-1;while(i&&t<feet[i].from-1e-6)i--;return feet[i]};

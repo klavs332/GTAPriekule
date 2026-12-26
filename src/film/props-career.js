@@ -71,9 +71,11 @@ export function fire(n=16,size=1){
 export function cover([w,h,l]=[1.78,1.46,4.2]){
  const g=new T.PlaneGeometry(1,1,34,58).rotateX(-Math.PI/2),q=g.attributes.position,home=q.array.slice(),m=new T.MeshStandardMaterial({color:0x101114,roughness:.72,side:T.DoubleSide}),o=new T.Mesh(g,m);o.frustumCulled=false;own(o);
  const top=(x,z)=>{const nose=T.MathUtils.smoothstep(-z,.75,1.35),tail=T.MathUtils.smoothstep(z,1.55,2.0);return h*(1-.38*nose-.28*tail)};
- return {group:o,pull(k){o.visible=k<.995;const a=q.array;for(let i=0;i<q.count;i++){const u=home[i*3],v=home[i*3+2],z=v*(l+.5),wide=w/2+.05,s=u*2.6*wide+0,over=Math.max(0,Math.abs(s)-wide);let x=Math.sign(s)*Math.min(Math.abs(s),wide)+Math.sign(s)*.04*Math.sin(z*7+u*9),y=Math.max(.06,top(x,z)-over*1.05-.05*(Math.abs(s)/wide)**2);const ends=Math.max(0,Math.abs(z)-l/2);y=Math.max(.06,y-ends*3.5);
+ /** Where the bit `u`,`v` of the cloth is, -.5..+.5 across and from the bonnet to the boot. */
+ const place=(k,u,v)=>{const z=v*(l+.5),wide=w/2+.05,s=u*2.6*wide+0,over=Math.max(0,Math.abs(s)-wide);let x=Math.sign(s)*Math.min(Math.abs(s),wide)+Math.sign(s)*.04*Math.sin(z*7+u*9),y=Math.max(.06,top(x,z)-over*1.05-.05*(Math.abs(s)/wide)**2);const ends=Math.max(0,Math.abs(z)-l/2);y=Math.max(.06,y-ends*3.5);
    // It runs off over the bonnet, folding up as it goes.
-   const e=T.MathUtils.smoothstep(k*1.5-(z+l/2)/l*.5,0,1);x*=1-.55*e;const Z=z*(1-e)+(-l/2-1.0+.14*Math.sin(u*9+v*13))*e;y=y*(1-e)+(.10+.24*Math.abs(Math.sin(u*11+v*17)))*e+.5*Math.sin(Math.PI*e);a[i*3]=x;a[i*3+1]=y;a[i*3+2]=Z}q.needsUpdate=true;g.computeVertexNormals()}};
+   const e=T.MathUtils.smoothstep(k*1.5-(z+l/2)/l*.5,0,1);x*=1-.55*e;const Z=z*(1-e)+(-l/2-1.0+.14*Math.sin(u*9+v*13))*e;y=y*(1-e)+(.10+.24*Math.abs(Math.sin(u*11+v*17)))*e+.5*Math.sin(Math.PI*e);return [x,y,Z]};
+ return {group:o,place,pull(k){o.visible=k<.995;const a=q.array;for(let i=0;i<q.count;i++)a.set(place(k,home[i*3],home[i*3+2]),i*3);q.needsUpdate=true;g.computeVertexNormals()}};
 }
 /** A crowbar of light for the inside of a phone: the screen in the hand of an actor. */
 export function screenOn(device,p){const s=device.children[1];s.material=p.material||new T.MeshBasicMaterial({map:p.map});return device}

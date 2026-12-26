@@ -16,7 +16,7 @@ function windowDown(auto,sill){
 }
 // ---------------------------------------------------------------------------------------------------------
 // Everybody sees the whole recording. Sunset, two cars, a projector on the wall.
-let D13,W13,B13,X13,G13,L13,ring13;const ME=[-1.62,0],HE=[1.62,0],WALL=-8.52,SLOT=[.36,.70,-.02];
+let D13,W13,B13,X13,G13,L13,ring13;const ME=[-1.62,0],HE=[1.62,0],WALL=-8.52,SLOT=[.36,.70,-.02],BEER13=(t,stage)=>stage.inCar('cls',-1.30,.96,-.27),DOOR13=(t,stage)=>stage.inCar('cls',-.79,.985,-.06);
 export const skatas=staged({
  id:'visa-priekule',length:27.2,title:'Visa Priekule skatās',place:HANGAR,hour:20.35,clouds:2,lift:.5,
  veil:[[-1,0,0,.6],[26.8,27.15,99,100]],
@@ -30,14 +30,15 @@ export const skatas=staged({
   {t:7.4,eye:[-.2,1.75,-2.4],at:[0,2.55,WALL],fov:38,to:{at:[-1.0,2.3,WALL],fov:20},wait:.7,over:1.1},
   {t:9.7,eye:[-4.9,1.60,-5.4],at:[-6.6,1.45,-2.0],fov:42,to:{fov:38}},
   {t:11.1,eye:[2.75,1.60,-4.9],at:'gatis',fov:30,open:.7,hand:1.1,lift:1.1,to:{fov:27}},
-  {t:13.95,seat:true,left:-1.40,down:.05,x:.10,fov:40,focus:2.0,open:.6,hand:1.1,to:{fov:33}},
+  {t:13.95,seat:true,left:-1.40,down:.05,x:.10,fov:22,focus:2.6,open:.6,hand:.7,to:{fov:18}},
   {t:19.25,seat:true,left:-1.05,down:.62,x:.05,fov:44,focus:.8,hand:1.1,to:{fov:38}},
-  {t:20.7,seat:true,left:-1.40,down:.05,x:.10,fov:33,focus:2.0,open:.6,hand:1.1,to:{fov:27}},
+  {t:20.7,seat:true,left:-1.40,down:.05,x:.10,fov:21,focus:2.6,open:.6,hand:.7,to:{fov:17}},
   {t:25.95,eye:[0,.62,-5.8],at:[0,.95,1.2],fov:46,hand:1.6,to:{eye:[0,.55,-5.4]}}],
  cast:{
-  tomass:{walk:[[0,HE[0]-.36,HE[1]-.22,PI]],sit:{y:.56,out:.62,feet:.05,floor:.24},hands:{left:[[0,'wheel'],[13.9,'reach',()=>[-.30,1.14,.02],.5],[18.9,'lean',[HE[0]-.90,1.02,-.02]],[23.6,'wheel',null,.85]],right:[[0,'wheel'],[8.2,'chin'],[13.8,'wheel']]},
+  tomass:{walk:[[0,HE[0]-.36,HE[1]-.17,PI]],sit:{y:.56,out:.62,feet:.05,floor:.24,wheel:['cls',[-.41,.91,-.36],.185]},hands:{left:[[0,'wheel'],[13.9,'reach',BEER13,.5],[19.25,'edge',DOOR13],[20.95,'wheel',null,.7]],right:[[0,'wheel'],[8.2,'chin'],[13.8,'wheel']]},
    gaze:[[0,[0,2.5,WALL]],[9.5,[-3,1.4,-3]],[10.4,[0,2.5,WALL]],[13.9,'me'],[20.4,[-1.2,.9,0]],[21.2,'me'],[24.6,[0,1.2,-8]]],face:[[0,{press:.3}],[8.2,{browDown:.5,press:.6}],[14.2,{smile:.4,browInner:.3}],[19,{smile:.15,browUp:.4}],[21.4,{browDown:.6,press:.3}],[23,{browDown:1,sneer:.4}]],lean:[[0,0,0],[13.2,0,0],[14.2,.10,.10],[18.8,.10,.10],[19.6,.02,0],[30,0,0]]},
   gatis:{walk:[[0,3.35,-6.9,2.5],[10.9,3.35,-6.9,2.5],[11.1,3.35,-6.9,-.25,'cut'],[30,3.35,-6.9,-.25]],hands:{right:[[0,'hang'],[11,'lean',[3.02,1.02,-6.45]]],left:[[0,'pocket']]},gaze:[[0,[0,2.5,WALL]],[11.1,[0,2.5,WALL]],[11.9,'lens'],[13.2,[1.6,1.1,0]]],face:[[0,{press:.4}],[11.1,{browDown:.35,press:.2}],[13.0,{smile:.3,squint:.4}]]}},
+ touches:[['tomass','Left',1,9,(t,stage)=>stage.inCar('cls',-.58,.97,-.34),.08],['tomass','Left',14.5,19.2,BEER13],['tomass','Left',19.3,20.9,DOOR13]],
  cars:{cls:{kind:'cls500',plate:'BARONS',path:[[0,...HE,0]]}},
  fans:[[-5.6,-3.2,2.6,0],[-6.3,-2.6,2.5,2],[-7.0,-3.4,2.3,5],[-6.0,-1.5,2.6,3],[-7.3,-1.8,2.3,1],[-5.0,-2.0,2.7,6],[5.2,-3.0,-2.6,4],[6.0,-2.2,-2.5,2],[6.8,-3.2,-2.3,1],[5.7,-1.2,-2.6,5]],
  async props(stage){
@@ -59,8 +60,8 @@ export const skatas=staged({
   if(t<7.4)D13.redraw('window',t<3.9?frameOf('window',Math.max(0,t-1.4)):frameOf('window',2.6+(t-3.9)*1.0),0);else D13.redraw('yard',0,+Math.min(2,(t-7.4)).toFixed(1));
   // The crate stands beside him, one place in it is empty.
   const seat=stage.aboard(.36,.66,.05);X13.position.copy(seat);X13.rotation.y=PI/2+.05;X13.visible=t>=13.95&&t<25.95;
-  const g=B13.group,slot=stage.aboard(.36,.66,.05).add(V(.105*Math.cos(.05)+.0,.0,-.152)),hand=t<16.9?null:1;
-  if(!hand){stage.hold('tomass','Left',g,.085,.040);g.quaternion.identity();g.visible=t>=13.9}
+  const g=B13.group,slot=stage.aboard(.36,.66,.05).add(V(.105*Math.cos(.05)+.0,.0,-.152)),hand=t<19.25?null:1;
+  if(!hand){stage.hold('tomass','Left',g);g.quaternion.identity();g.position.y-=.095;g.visible=t>=13.9}
   else{const k=rise(t,19.35,19.75),from=stage.aboard(.36,1.02,-.10);g.visible=t<25.95&&t>19.25;g.position.copy(from).lerp(slot,k);g.quaternion.identity()}
   const up=rise(t,20.85,22.9);G13.position.set(HE[0]-.80,.80+.36*up,.10);G13.visible=t>20.7&&t<25.95;
  }
@@ -68,6 +69,7 @@ export const skatas=staged({
 
 // ---------------------------------------------------------------------------------------------------------
 // After the finish. He cannot leave it at that.
+const RIM14=['cls',[-.41,.91,-.36],.185],EDGE14=[[.40,.985,-63.00],[.40,.985,-62.44]],FLAME14=[.20,1.17,-62.84];
 const END=endOf('barons'),WRECK=[3.0,-64.5],STOP=-43;let F14,G14,L14,X14,plate14,dust14,hot14;
 export const karalis=staged({
  id:'priekules-karalis',length:33.0,title:'Priekules karalis',place:END,hour:19.6,clouds:3,lift:.18,
@@ -81,19 +83,20 @@ export const karalis=staged({
   {t:2.7,eye:t=>[1.5,1.32,carZ(t)-1.55],at:t=>[1.18,1.10,carZ(t)+.35],fov:34,hand:2,open:.6},
   {t:4.45,eye:[7.6,1.1,-42],at:t=>{const [x,z]=chief(t);return [x,1.0,z]},fov:50,hand:2,to:{eye:[8.4,1.0,-49]}},
   {t:9.6,eye:[6.7,.72,-60.4],at:[WRECK[0],.55,WRECK[1]],fov:42,to:{eye:[6.2,.70,-60.9]}},
-  {t:13.6,eye:[4.3,.55,-60.6],at:[WRECK[0]+.05,.40,-62.3],fov:32,to:{fov:28}},
+  {t:13.6,eye:[4.7,.62,-60.0],at:[2.30,.72,-62.2],fov:46,to:{fov:43}},
   {t:15.95,eye:[5.0,1.45,-55.5],at:[1.1,.8,-60.5],fov:46,hand:1.1},
   {t:17.95,seat:true,left:1.36,down:-.03,x:.06,fov:46,focus:1,open:.6,hand:1.1,to:{fov:42}},
-  {t:22.1,eye:[-.30,1.46,-63.95],at:[.12,1.18,-62.75],fov:36,hand:1.2},
+  {t:22.1,eye:[.26,1.44,-64.15],at:[.10,1.24,-62.80],fov:38,hand:1.2},
   {t:24.25,eye:[-3.6,1.5,-57.8],at:[1.9,.85,-63.8],fov:44,to:{eye:[-3.4,1.5,-58.2]}},
-  {t:26.1,eye:t=>[mineAt(t)[0]+.1,1.35,mineAt(t)[1]+2.75],at:t=>[mix(1.8,.2,rise(t,26.1,29)),1.0,-61],fov:44,hand:1.3},
+  {t:26.1,eye:t=>[mix(-1.15,mineAt(t)[0]+.1,rise(t,26.1,27.4)),1.35,Math.min(-66.6,mineAt(t)[1]+2.75)],at:t=>[mix(.9,.2,rise(t,26.1,29)),1.05,-61],fov:44,hand:1.3},
   {t:28.4,eye:[.4,1.25,-64.5],at:[-1.0,1.3,-110],fov:36,hand:.6}],
- cast:{tomass:{show:[[2.7,4.45],[10.4,99]],stance:[.12,.05],walk:[[0,1.02,69.72,PI],[2.7,1.02,34.92,PI,'go'],[4.45,1.02,2.62,PI,'go'],[5.2,.42,-14.48,PI],[4.45,WRECK[0]-.5,-63.7,-.9,'cut'],[11.2,WRECK[0]-.5,-63.7,-.9],[13.4,1.9,-62.5,-1.0],[15.4,1.4,-62.0,-1.1],[17.95,.02,-62.73,1.5708,'cut'],[25.9,.02,-62.73,1.5708],[26.4,-.35,-62.6,1.7],[33,-.35,-62.6,2.6]],
-   sitting:[2.7,4.45],seat:{y:.56,out:.62,feet:.05,floor:.24},high:[[0,0],[4.45,-.86,'cut'],[12.6,-.80],[14.6,-.60],[15.6,-.25],[17.95,-.10,'cut'],[25.8,-.10],[26.5,0],[33,0]],
+ cast:{tomass:{show:[[2.7,4.45],[10.4,99]],stance:[.12,.05],walk:[[0,1.02,69.83,PI],[2.7,1.02,35.03,PI,'go'],[4.45,1.02,2.73,PI,'go'],[5.2,.42,-14.48,PI],[4.45,WRECK[0]-.5,-63.7,-.9,'cut'],[11.2,WRECK[0]-.5,-63.7,-.9],[13.4,1.9,-62.5,-1.0],[15.4,1.4,-62.0,-1.1],[17.95,.02,-62.73,1.5708,'cut'],[25.9,.02,-62.73,1.5708],[26.4,-.35,-62.6,1.7],[33,-.35,-62.6,2.6]],
+   sitting:[2.7,4.45],seat:{y:.56,out:.62,feet:.05,floor:.24,wheel:RIM14},high:[[0,0],[4.45,-.86,'cut'],[12.6,-.80],[14.6,-.60],[15.6,-.25],[17.95,-.10,'cut'],[25.8,-.10],[26.5,0],[33,0]],
    lean:[[0,0,0],[4.45,1.15,.05,'cut'],[12.6,1.05,.05],[14.6,.6,.05],[15.6,.35,0],[17.95,.52,0,'cut'],[21.8,.50,0],[25.8,.42,0],[26.5,.08,0],[33,.04,0]],
-   hands:{left:[[0,'wheel'],[4.45,'reach',()=>[2.0,.12,-62.7]],[13.2,'reach',[1.35,.35,-61.6]],[14.6,'hang'],[17.95,'lean',[.36,.98,-62.42]],[25.9,'hang']],right:[[0,'wheel'],[4.45,'reach',()=>[1.8,.14,-63.1]],[14.2,'hang'],[17.95,'lean',[.36,.98,-63.02]],[21.9,'reach',[.24,1.17,-62.86],.35],[24.55,'point',[3,1.2,-64.5],.18],[25.0,'hang'],[26.6,'fists']]},
+   hands:{left:[[0,'wheel'],[4.45,'reach',()=>[2.0,.12,-62.7]],[13.2,'reach',[1.35,.35,-61.6]],[14.6,'hang'],[17.95,'edge',EDGE14[0]],[25.9,'hang']],right:[[0,'wheel'],[4.45,'reach',()=>[1.8,.14,-63.1]],[14.2,'hang'],[17.95,'edge',EDGE14[1]],[21.75,'reach',FLAME14,.35],[24.55,'point',[3,1.2,-64.5],.18],[25.0,'hang'],[26.6,'fists']]},
    gaze:[[0,[0,1,-40]],[2.7,t=>[-1.4,1.1,carZ(t)-9]],[4.45,[0,.4,-60]],[13.6,[4,.5,-60.5]],[15,[1,1,-55]],[17.95,'me'],[21.9,[.2,1.18,-62.8]],[23.9,'me'],[24.6,[3,.8,-64.5]],[25.9,()=>[-1,1,-90]]],
    face:[[0,{}],[2.7,{browDown:1,sneer:.7,press:.2}],[4.45,{browInner:.5}],[15,{browDown:.3,browInner:.5}],[18,{browInner:.5,press:.5}],[20,{browInner:.8,press:.2}],[22,{browDown:.3,press:.4}],[24.6,{browDown:1,sneer:.5}],[26.4,{browInner:.8,browUp:.4}]]}},
+ touches:[['tomass','Left',3,4.4,(t,stage)=>stage.inCar('cls',-.58,.97,-.34),.08],['tomass','Left',18,25.8,EDGE14[0]],['tomass','Right',18,21.7,EDGE14[1]],['tomass','Right',22.2,24.5,FLAME14]],
  cars:{cls:{kind:'cls500',plate:'BARONS',path:[[0,1.4,70,0],[2.7,1.4,35.2,0,'go'],[4.45,1.4,2.9,0,'go'],[5.2,.8,-14.2,.12,'go'],[6.0,.2,-33.2,.9,'go'],[6.6,.8,-46,1.4,'go'],[7.6,2.2,-59.5,1.35,'go'],[8.6,WRECK[0],WRECK[1],.9]]}},
  props(stage){
   F14=fire(18,1.0);F14.group.position.set(WRECK[0]-1.15,stage.floor(...WRECK)+.15,WRECK[1]-1.05);G14=lighter();G14.group.scale.setScalar(1.15);L14=G14.group;
@@ -115,7 +118,7 @@ export const karalis=staged({
   dust14.forEach((o,i)=>{const s=5.6+i*.2,u=(t-s)/3.4;o.visible=u>0&&u<1;if(!o.visible)return;const b=clamp((s-5.6)/3);o.position.set(mix(.1,WRECK[0],b)+.4*Math.sin(i*2),y+.35+u*1.1,mix(-31,WRECK[1],b)+u);o.scale.setScalar(1.2+u*3.2);o.material.opacity=.62*(1-u)*Math.min(1,u*8)});
   F14.burn(t,t<11.8?0:t<24.9?.62*rise(t,11.8,14.0):mix(.62,1.45,rise(t,24.9,25.5)));
   const f=clamp((t-14.55)/.30);plate14.visible=lie14;plate14.position.set(WRECK[0]+.55+.10*f,stage.floor(3.5,-62)+mix(.62,.03,f*f),-62.25+.25*f);plate14.rotation.set(-1.45*f,.75,PI*(1-f)+.3*f);
-  const u=clamp((t-24.72)/.62);if(t<24.72){stage.hold('tomass','Right',L14,.095,.035,new T.Quaternion().setFromEuler(new T.Euler(0,0,1.4)));L14.visible=t>21.85}else{L14.position.set(mix(.2,3.4,u),1.2+1.5*u-2.4*u*u,mix(-62.9,-64.9,u));L14.rotation.set(u*14,0,u*19);L14.visible=u<1}
+  const u=clamp((t-24.72)/.62);if(t<24.72){stage.hold('tomass','Right',L14);L14.visible=t>22.09}else{L14.position.set(mix(.2,3.4,u),1.2+1.5*u-2.4*u*u,mix(-62.9,-64.9,u));L14.rotation.set(u*14,0,u*19);L14.visible=u<1}
   if(G14.lid)G14.lid.rotation.z=G14.lid.rotation.z;
   for(const [o,clean,m] of stage.dirty){o.material=t>4.45?m:clean;m.color.setRGB(1.5,1.32,1.08)}
  }
@@ -134,10 +137,10 @@ export const titri=staged({
  shots:[
   {t:0,eye:[-3.9,1.35,4.4],at:[.2,.9,-1.6],fov:44,to:{eye:[-3.3,1.35,3.7]}},
   {t:1.75,eye:[-.55,1.62,.95],at:'gatis',fov:33,open:.7,hand:1.1,to:{fov:28}},
-  {t:4.75,eye:[2.98,1.36,-1.40],at:[2.12,1.0,-.52],fov:24,hand:.8,to:{fov:15}}],
- cast:{gatis:{walk:[[0,-.9,-3.6,.1],[1.7,-.55,-1.1,.1],[8,-.55,-1.1,.1]],hands:{right:[[0,'rag'],[2.9,'point',[1.9,1.0,-1.6]],[4.0,'rag']],left:[[0,'rag'],[2.9,'hang'],[4.0,'rag']]},gaze:[[0,'lens'],[3.0,[1.9,1,-1.6]],[4.0,'lens']],face:[[0,{smile:.3}],[3.4,{smile:.55,browUp:.4}]]}},
+  {t:4.75,eye:[2.98,1.40,-1.40],at:[2.12,1.02,-.70],fov:24,hand:.8,to:{fov:15}}],
+ cast:{gatis:{walk:[[0,-.9,-3.6,.1],[1.7,-.55,-1.1,.1],[8,-.55,-1.1,.1]],hands:{right:[[0,'rag'],[2.9,'hang'],[4.0,'rag']],left:[[0,'rag'],[2.9,'point',[1.9,1.0,-1.6]],[4.0,'rag']]},gaze:[[0,'lens'],[3.0,[1.9,1,-1.6]],[4.0,'lens']],face:[[0,{smile:.3}],[3.4,{smile:.55,browUp:.4}]]}},
  cars:{cls:{kind:'cls500',plate:'BARONS',path:[[0,1.75,-1.3,PI]]}},
  props(stage){windowDown(stage.cars.cls,.93);L15=lighter().group;L15.scale.setScalar(1.25);L15.traverse(o=>{if(o.isMesh&&o.material.color){o.material=o.material.clone();o.material.color.multiplyScalar(.28)}});stage.set.add(L15)},
- act(t,stage){const y=stage.floor(1.75,-1.3);L15.position.set(2.12,y+1.005,-.52);L15.rotation.set(-PI/2+.12,0,.6);L15.visible=true}
+ act(t,stage){L15.position.set(...stage.inCar('cls',-.37,.990,-.60));L15.rotation.set(-PI/2,0,.6);L15.visible=true}
 });
 export const last=[skatas,karalis,titri];
