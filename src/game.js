@@ -542,6 +542,7 @@ async function run(){
    if(!name&&newsPending)name='updates';
    if(farewell&&paused==='shop'&&name!=='shop'&&partingScene(name))return;
    if((story.active||film.active)&&!DURING.has(name)){name='';notify(film.scene?.shop?'Vispirms pabeidz darbu darbnīcā vai izlaid ainu':film.active&&!story.active?'Vispirms noskaties ainu. To var izlaist ar pogu':'Vispirms izbrauc sākumu. To var izlaist pauzes izvēlnē',3600)}
+   if(paused==='shop'&&name!=='shop')mode.untried();
    if(fitting&&name!=='shop')fitting.cancelled=true;
    if(name){showWho(false);cats.close()}
    if(paused==='team'&&name!=='team'){closeTeam();closeTeam=null}
@@ -570,7 +571,7 @@ async function run(){
    setStage(name);
  }
  // Behind the pause menu and the blacklist the player's car is seen from all sides. While something is acted or shown, the picture stays as it is.
- const STAGE=new Set(['menu','career','intro']);let staged=false,shot=0,slow=0,resized=false;
+ const STAGE=new Set(['menu','career','intro','shop']);let staged=false,shot=0,slow=0,resized=false;
  /** The part of the screen that the open panel leaves free, for world.stage(). */
  function freeSpace(name){
    const {clientWidth:W,clientHeight:H}=$('scene'),r=$(name==='career'?'careerSpace':name).getBoundingClientRect();
@@ -579,11 +580,13 @@ async function run(){
    return {x:(l+right)/W-1,y:1-(t+b)/H,w:(right-l)/W,h:(b-t)/H};
  }
  function setStage(name){
-   const was=staged;staged=STAGE.has(name)&&!loading&&!film.active&&!story.active&&!mode.testing&&!mode.choosing&&!mode.parked&&!mode.scene&&!sinking(car);
+   const was=staged;staged=STAGE.has(name)&&!(name==='shop'&&mode.selling)&&!loading&&!film.active&&!story.active&&!mode.testing&&!mode.choosing&&!mode.parked&&!mode.scene&&!sinking(car);
    $('overlay').classList.toggle('stage',staged);
    if(!staged)return world.stage(null);
-   world.stage(freeSpace(name));if(!was){shot=0;slow=0}resized=true;
+   world.stage(freeSpace(name),name==='shop');if(!was){shot=0;slow=0}resized=true;
  }
+ // In a workshop the car can be turned by hand, also where the picture otherwise stands still.
+ $('scene').addEventListener('pointermove',e=>{if(staged&&e.buttons)resized=true});$('scene').addEventListener('wheel',()=>{if(staged)resized=true},{passive:true});
  /** One frame of that backdrop: 30 a second. A weak phone, a slow computer and whoever wants no motion get a single picture. */
  function backdrop(now){
    if(!staged)return;
@@ -821,8 +824,11 @@ async function run(){
  // The career. Its rules are in career.js, races and workshops in career-mode.js.
  const mode=careerMode({online:/^https?:$/.test(location.protocol),meet:()=>meets.open(),panel,shopFilm,shopFarewell,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
    choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),season(){showGarage();panel('garage')},key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,errand:()=>race||errand.i>=0,teleport:p=>go({x:p.x,z:p.z,dir:p.dir,name:p.event.name,exact:true}),told:()=>!story.active,act:acted,words:()=>film.subtitles,waiting:()=>story.waiting||film.active,level:()=>difficulty,rolling:()=>story.rolling,
-   repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind));world.reset();panel('');world.inspect()},
-   lit(){const look=looks(car.kind);world.neon(look.neon);net.car(car.kind,shownLook(car.kind));panel('');world.reset(false);world.inspect()},
+   repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind))},
+   lit(){world.neon(looks(car.kind).neon);net.car(car.kind,shownLook(car.kind))},
+   // What he only looks at, on top of what the car has. Nobody else in the room sees it.
+   tryOn(change){world.tryOn({...looks(car.kind),...change});resized=true},
+   framed(){if(staged){world.stage(freeSpace(paused));resized=true}},
    raised(){world.raise(looks(car.kind).height,true);net.car(car.kind,shownLook(car.kind));still()},
    quietGoal(){if(errand.i>=0)stopErrand()},
    leave(){stopErrand();stopRace();endSlide(false);idleSince=0},

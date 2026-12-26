@@ -518,6 +518,14 @@ blockquote{margin:0 0 16px;padding:2px 0 2px 14px;border-left:3px solid var(--go
 #intro dt,#shop dt,#results dt{color:#d0d0d2}
 #intro dd,#shop dd,#results dd{text-align:right;font-weight:600}
 #shop dl{margin:0 0 16px}
+/* In a workshop the panel stands at the side and the camera goes round the car. The street behind takes the finger or the mouse, which turns the car. */
+#overlay.stage:where(:has(#shop:not([hidden]))){justify-content:start;padding-left:calc(env(safe-area-inset-left,0px) + var(--pad));pointer-events:none}
+#overlay.stage>#shop{pointer-events:auto;width:min(500px,46vw);background:var(--mark) 0 0/26px 2px,var(--mark) 0 0/2px 26px,linear-gradient(125deg,#322d2be6,#1d1a19eb 72%)}
+@media(min-width:1250px){body[data-tour=shop] #overlay.stage{padding-left:calc(env(safe-area-inset-left,0px) + var(--pad) + var(--beside) + 12px)}}
+@media(max-aspect-ratio:1/1){
+ #overlay.stage:where(:has(#shop:not([hidden]))){justify-content:center;align-content:end;padding:0 0 calc(env(safe-area-inset-bottom,0px) + 8px)}
+ #overlay.stage>#shop{width:min(560px,calc(100vw - 16px));max-height:58dvh}
+}
 #shopTabs:not([hidden]){display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:0 0 12px}
 #shopTabs button{min-height:44px;padding:6px 4px;justify-content:center;text-align:center;border:1px solid #ffffff22;font:600 15px Bahnschrift,"Segoe UI",sans-serif}
 #shopTabs [aria-pressed=true]{border-color:var(--gold);background:#ff5f1f20;color:var(--gold)}
