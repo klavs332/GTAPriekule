@@ -846,7 +846,7 @@ body{--beside:320px}
  #tour.mute{--said:"text text"}.tourWho{align-self:center}#tourText{font-size:15px}.tourDo button{min-height:34px;padding:0 12px;font-size:13px}#tourNext kbd{display:none}
  body[data-tour=van] #tour{top:calc(env(safe-area-inset-top,0px) + 128px)}
  body[data-tour=race] #tour{top:calc(env(safe-area-inset-top,0px) + 160px)}
- body[data-tour=race] #count{top:44%}body[data-tour=race] #chat{display:none}
+ body[data-tour=race] #count{top:44%}body[data-tour=race] #chat{display:none}body[data-tour=race]:not(:has(#tour[hidden])) #bend{display:none}
  body[data-tour=drive] :is(#drift,#police,#capGot){top:290px}
  body[data-step=missions] #missionButton{display:grid}body[data-step=missions] #lobbyButton{display:none}
  /* Her card lies under the panel here. */
