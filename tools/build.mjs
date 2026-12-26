@@ -1,10 +1,13 @@
 import {build} from 'esbuild';
 import {createHash} from 'node:crypto';
 import fs from 'node:fs';
+import {packGrid} from '../src/map-data.js';
+import {later} from '../src/stream.js';
+import {packSky} from './sky-pack.mjs';
 import {wallImages} from './wall-images.mjs';
 const read=file=>fs.readFileSync(file,'utf8');
 // Models, pictures, sounds and map data stay out of the code: each part is a script of its own in the page, in base64.
-// The server sends them as files that browsers keep, so a new version downloads only the code. window.dati in index.html reads them.
+// The server sends them as files that browsers keep, so a new version downloads only the code. window.dati in src/loader.js reads them.
 const files=new Map();
 const data={name:'dati',setup(b){
  // The shapes of the traffic are one long text inside their file.
@@ -15,6 +18,11 @@ const data={name:'dati',setup(b){
  });
  b.onLoad({filter:/\.(jpg|hdr|bin|mp3|json)$/},({path})=>{
   const name=path.replaceAll('\\','/').replace(process.cwd().replaceAll('\\','/')+'/','');
+  if(name==='data/center.bin'||name.endsWith('.hdr')){
+   const grid=name==='data/center.bin',decode=grid?'unpackGrid':'unpackSky';
+   files.set(name,(grid?packGrid:packSky)(fs.readFileSync(path)));
+   return {resolveDir:process.cwd(),contents:`import {${decode}} from "./src/map-data.js"; export default ${decode}(window.dati(${JSON.stringify(name)}))`};
+  }
   // The same bytes on Windows and Linux: Git changes the line endings of JSON.
   files.set(name,name.endsWith('.json')?Buffer.from(JSON.stringify(JSON.parse(read(path)))):fs.readFileSync(path));
   // A song is asked for when its turn comes, so that nobody waits for the music before driving.
@@ -22,18 +30,25 @@ const data={name:'dati',setup(b){
   return {contents:'export default window.dati('+JSON.stringify(name)+')'};
 })}};
 const out=await build({entryPoints:['src/game.js'],define:wallImages(),bundle:true,plugins:[data],format:'iife',platform:'browser',minify:true,target:'es2020',write:false,legalComments:'inline'});
-// Large files on their own, the small ones of a folder together.
+const loader=await build({entryPoints:['src/loader.js'],bundle:true,format:'iife',minify:true,target:'es2020',write:false});
+// Pair each car with its own ambient occlusion, so switching to one
+// model never downloads the shadows of all the others.
 const parts=new Map();
 for(const name of [...files.keys()].sort()){
-  const key=files.get(name).length>150000?name:name.replace(/[^/]+$/,'');
+  const key=name.startsWith('data/cars/')?name.replace('.ao.bin','.bin'):
+    files.get(name).length>150000?name:name.replace(/[^/]+$/,'');
   parts.set(key,[...parts.get(key)||[],name]);
 }
 const texts=[...parts.values()].map(names=>{
+  if(names.some(n=>later(n)!==later(names[0])))throw Error('Mixed loading stages: '+names);
+  // The model's typed arrays require an aligned start.
+  if(names[0].endsWith('.ao.bin'))names.reverse();
   const bytes=Buffer.concat(names.map(n=>files.get(n))),id=createHash('sha256').update(bytes).digest('base64url').slice(0,20);
   return {text:bytes.toString('base64'),open:`<script type="text/plain" class="dati" data-id="${id}" data-files="${names.map(n=>n+' '+files.get(n).length).join()}">`};
 });
 const game='/*spele*/'+out.outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
 const html=read('src/index.html')
+.replace('/*STREAM*/',()=>loader.outputFiles[0].text)
 .replace('/*CSS*/',()=>read('src/style.css'))
 .replace('/*ICON*/',()=>fs.readFileSync('data/icon.png').toString('base64'))
 .replace('/*TALL*/',()=>fs.readFileSync('data/loading-tall.webp').toString('base64'))

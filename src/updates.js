@@ -5,6 +5,24 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.226',date:'26.12.2026.',title:'Pakāpeniska spēles ielāde un vēl 2 jaunumi',changes:[
+  ['Ātrāks spēles sākums',
+   'Spēle vispirms ielādē pilsētu un pirmajam braucienam vajadzīgos auto. Pārējie auto, tēli un skaņas ielādējas fonā',
+   'Izvēloties auto vai ainu, vajadzīgie faili saņem priekšroku. Grafikas kvalitāte saglabāta'],
+  ['Dzīvīgāki tēli skatā “Mūsu komanda”',
+   'Visiem sešiem tēliem ir dabiskāki ādas toņi, maigākas vaigu aprises un izteiktāki sejas vaibsti',
+   'Skatiens seko kamerai, smaidot paceļas vaigi un elpojot viegli kustas pleci',
+   'Pirksti viegli saliecas un atslābst atkarībā no roku pozas'],
+  ['Stāvošo auto ielāde',
+   'Novērsta kļūda, kuras dēļ spēle varēja apstāties ielādes laikā, kamēr vēl nebija gatavi stāvošo auto modeļi']
+ ],numbers:[['Pirmā ielāde brīvajam braucienam','38,88 MB','15,86 MB'],['Pirmā ielāde ar ievadfilmu','38,88 MB','18,62 MB']]},
+ {version:'1.225',date:'26.12.2026.',title:'Svilpe pārceļas uz Hades Garage Dambja ielā 4',changes:[
+  ['Hades Garage',
+   'Svilpe tagad strādā Dambja ielā 4. Kartē meklē “Hades Garage” vai “Svilpe”',
+   'Pagalmā stāv melns un sudrabains BMW E46. Piebraucot mehāniķis tev pamāj',
+   'Pēc remonta vai uzlabojuma redzēsi 7,5 sekunžu ainu, kurā Svilpe strādā pie tava auto',
+   'Ainu vari izlaist ar Enter un vēlāk noskatīties vēlreiz izvēlnē “Stāsts”']
+ ]},
  {version:'1.224',date:'26.12.2026.',title:'Dzīvāka Priekule, dabiskākas krāsas un tumšāks asfalts',changes:[
   ['Dzīvāka Priekule, dabiskākas krāsas un tumšāks asfalts',
    'Priekules ielās ir vairāk gājēju. Garāmbraucošajiem auto redzami pagriezienu rādītāji un bremžu gaismas',

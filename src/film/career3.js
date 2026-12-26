@@ -1,3 +1,4 @@
+import {asset} from '../stream.js';
 // The last scenes: the film on the wall of the hangar, the crash of the chief, and what stands at the workshop afterwards.
 import {staged,clamp,mix,rise,during,drift,T} from './stage.js';
 import {LOTS} from './career1.js';
@@ -47,7 +48,7 @@ export const skatas=staged({
    g.fillStyle='#69777d';g.fillRect(0,0,W,H);
    if(S.yard)g.drawImage(S.yard,0,0,W,H);
    g.fillStyle='#fff';g.font='bold 24px "Courier New",monospace';g.fillText('02.06.2026  18:43:5'+Math.min(9,Math.floor(k*3)+3)+'  KAMERA 1',30,44)});
-  const yard=await import('./frames/pagalms.jpg');S.yard=await new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=yard.default});
+  const yard=await asset((await import('./frames/pagalms.jpg')).default);S.yard=await new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=yard});
   D13=S;D13.material.color.setScalar(2.1);W13=beam(6.4,3.2,D13);W13.position.set(0,2.55+0,WALL);stage.set.add(W13);
   const stand=new T.Group(),black=enamel(0x17191b,40,0x444444),box=new T.Mesh(new T.BoxGeometry(.36,.14,.28),black);box.position.y=1.02;stand.add(box);const eye=new T.Mesh(new T.CircleGeometry(.035,18),new T.MeshBasicMaterial({color:0xfff6dd}));eye.position.set(-.10,1.03,-.141);eye.rotation.y=PI;stand.add(eye);for(const s of [-1,1]){const o=new T.Mesh(new T.BoxGeometry(.03,.96,.03),black);o.position.set(s*.14,.48,0);stand.add(o)}stand.position.set(2.95,stage.floor(2.95,-6.35),-6.35);stage.set.add(own(stand));
   X13=crate(19);B13=bottle();stage.set.add(X13,B13.group);

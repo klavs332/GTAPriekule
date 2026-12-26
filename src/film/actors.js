@@ -1,3 +1,4 @@
+import {asset} from '../stream.js';
 // The people of the film scenes, built by tools/film_actors.py (sources and licences: src/film/actors/LICENSE.txt).
 //
 // Rest pose: standing, feet on y=0, face to +Z, arms hanging about 40 degrees out from the body with the palms in, elbows a little bent.
@@ -274,7 +275,10 @@ export async function castActor(id,profile){
   if(id==='gatis')y-=.078; // optical centre sits slightly below the equator of his eyeballs
   // Each pupil aims at the same spot. At the window the driver is only half a metre away.
   eyes.forEach(e=>{
-   const azimuth=Math.atan2(Math.sin(x)*distance-e.position.x,Math.cos(x)*distance);
+   // The portrait sockets open farther towards the temples. Offset each
+   // iris about 1 mm outwards from its visual axis (angle kappa).
+   const kappa=profile ? .07*Math.sign(e.position.x) : 0;
+   const azimuth=Math.atan2(Math.sin(x)*distance-e.position.x,Math.cos(x)*distance)+kappa;
    e.rotation.set(-y,azimuth,0);e.userData.turn.value.set(azimuth,y);
   });paint();
  }
@@ -307,7 +311,7 @@ export async function castActor(id,profile){
  return {group,bones,face,look,fibres:profile&&[look3.hair,look3.lash],height:info.height,pose,limb,aim,sit:()=>pose('sit'),dispose(){if(gone)return;gone=true;release(key,made);for(const m of Object.values(look3))m.dispose();glass.dispose();for(const e of eyes)for(const m of e.children){m.geometry.dispose();if(m.material!==glass)m.material.dispose()}skeleton.dispose()}};
 }
 async function source(id){
- const file=(await load[id]()).default,bytes=file instanceof Uint8Array?file:new Uint8Array(file),size=new DataView(bytes.buffer,bytes.byteOffset).getUint32(0,true);
+ const file=await asset((await load[id]()).default),bytes=file instanceof Uint8Array?file:new Uint8Array(file),size=new DataView(bytes.buffer,bytes.byteOffset).getUint32(0,true);
  const info=JSON.parse(new TextDecoder().decode(bytes.subarray(4,4+size)));
  return {bytes,info,body:4+size};
 }

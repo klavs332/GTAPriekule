@@ -1,0 +1,131 @@
+// Online the HTML contains only the directory of /d/ parts. On disk it
+// also carries their bytes. Keep the synchronous path for the city and
+// for the self-contained page, and share a single request per part.
+// The developer tools bundle the same imports as ordinary byte arrays
+// and URLs. Only the server-backed build needs to wait for them.
+export const asset=file=>file?.load?file.load():file;
+
+function decode(text){
+ if(Uint8Array.fromBase64)return Uint8Array.fromBase64(text);
+ const str=atob(text),bytes=new Uint8Array(str.length);
+ for(let i=0;i<str.length;i++)bytes[i]=str.charCodeAt(i);
+ return bytes;
+}
+// The opening can start on the very first tap. Get its voices before
+// unused cars, portraits and videos. The film clock waits for decode().
+const order=name=>name.startsWith('src/film/voices/')&&!name.includes('/sarunas/')?0:
+ name.startsWith('src/voices/')?1:name.startsWith('data/cars/')?2:3;
+const music=name=>name.startsWith('src/music/');
+export const later=name=>name.startsWith('src/film/')||name.endsWith('.mp3')||
+ name.startsWith('data/cars/')&&name.endsWith('.bin');
+
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function idle(){
+ return new Promise(ok=>{
+  if(globalThis.requestIdleCallback)requestIdleCallback(ok,{timeout:1500});
+  else setTimeout(ok,80);
+ });
+}
+
+export function library(parts,fetchFile=fetch){
+ const entries=new Map();
+ for(const part of parts){
+  part.size=part.left=0;
+  for(const file of part.dataset.files.split(',')){
+   const at=file.lastIndexOf(' '),name=file.slice(0,at),length=+file.slice(at+1);
+   entries.set(name,{name,part,offset:part.size,length});
+   part.size+=length;part.left++;
+   part.first??=name;
+  }
+ }
+ const url=part=>'/d/'+part.dataset.id;
+ async function download(part,priority,progress){
+  for(let attempt=0;;attempt++){
+   let got=0;
+   try{
+    const response=await fetchFile(url(part),{priority,cache:attempt?'reload':'default',signal:globalThis.AbortSignal?.timeout?.(90000)});
+    if(!response.ok)throw Object.assign(Error('HTTP '+response.status),{gone:response.status===404});
+    let bytes;
+    if(progress){
+     bytes=new Uint8Array(part.size);
+     const reader=response.body.getReader();
+     for(;;){
+      const {done,value}=await reader.read();if(done)break;
+      bytes.set(value,got);got+=value.length;progress(value.length);
+     }
+    }else{
+     // Native buffering, no parsing or per-chunk work in a driving frame.
+     bytes=new Uint8Array(await response.arrayBuffer());
+    }
+    if(bytes.length!==part.size||progress&&got!==part.size)throw Error('Incomplete file');
+    part.bytes=bytes;
+    return;
+   }catch(error){
+    progress?.(-got);
+    if(error.gone||attempt>=3)throw error;
+    await sleep(500*2**attempt);
+   }
+  }
+ }
+ function get(part,priority='high',progress){
+  if(part.bytes||!part.left)return Promise.resolve();
+  return part.pending??=download(part,priority,progress).finally(()=>{part.pending=null});
+ }
+ function unpack(entry){
+  if(entry.value!==undefined)return entry.value;
+  const {part,offset,length,name}=entry;
+  if(!part.bytes){
+   if(!part.textContent)throw Error('Trūkst faila '+name);
+   part.bytes=decode(part.textContent);
+   part.textContent='';
+  }
+  // A car shares a buffer with its shadows. Avoid a second large
+  // copy when a garage first needs it.
+  const bytes=length===part.size?part.bytes:part.bytes.subarray(offset,offset+length);
+  if(!--part.left)part.bytes=null;
+  const text=()=>new TextDecoder().decode(bytes);
+  return entry.value=name.endsWith('.json')?JSON.parse(text()):name.endsWith('.txt')?text():
+   name.endsWith('.jpg')?URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'})):bytes;
+ }
+ let online=false;
+ function data(name){
+  const entry=entries.get(name),{part,length}=entry;
+  if(!online||!later(name)){
+   const value=unpack(entry);entries.delete(name);return value;
+  }
+  return entry.handle??={
+   length,
+   get ready(){return entry.value!==undefined||!!part.bytes},
+   get value(){return unpack(entry)},
+   async load(){if(entry.value===undefined)await get(part);return unpack(entry)}
+  };
+ }
+ async function start(report=()=>{}){
+  online=true;
+  const core=parts.filter(p=>!later(p.first));
+  const size=core.reduce((n,p)=>n+p.size,0);
+  let have=0;
+  await Promise.all(core.map(p=>get(p,'high',n=>report((have+=n)/size))));
+ }
+ async function background(){
+  if(!online||globalThis.navigator?.connection?.saveData)return;
+  // Leave the network and the main thread available for a car or a film
+  // selected by the player. A failed prefetch does not stop the queue.
+  const queue=parts.filter(p=>later(p.first)&&!music(p.first)).sort((a,b)=>order(a.first)-order(b.first));
+  for(const p of queue){
+   if(p.bytes||!p.left||p.pending)continue;
+   await idle();
+   while(globalThis.document?.hidden)await new Promise(ok=>document.addEventListener('visibilitychange',ok,{once:true}));
+   if(p.bytes||!p.left||p.pending)continue;
+   try{await get(p,'low')}catch{} // demand can retry
+  }
+ }
+ async function song(name){
+  const entry=entries.get(name);
+  if(!online)return unpack(entry);
+  const response=await fetchFile(url(entry.part));
+  if(!response.ok)throw Error('HTTP '+response.status);
+  return new Uint8Array(await response.arrayBuffer());
+ }
+ return {data,start,background,song};
+}

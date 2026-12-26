@@ -1,3 +1,4 @@
+import {available} from './car-assets.js';
 import {addLamp} from './night.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -399,7 +400,19 @@ export function workshops(scene,prepare=()=>()=>true){
   return park(body);
  }
  const enter=(group,cars,body)=>{group.add(body);cars.push(body);body.matrixWorldNeedsUpdate=true};
- let clock=0,next=0,coming=null,spin=0,wanted=0,away=false,lastNight=-1;
+ let clock=0,next=0,coming=null,queued=false,spin=0,wanted=0,away=false,lastNight=-1;
+ // Start before the lot is in view. Leave the driving frame to the
+ // road, then hand the shaders over in small steps in prepare().
+ function queue(site){
+  const {group,cars,wait}=site,first=wait[0];queued=true;
+  const build=()=>{
+   queued=false;
+   if(site.shut||!group.visible||boxes.hold||wait[0]!==first)return;
+   next=.4;const body=nextCar(site);coming={body,group,cars,ready:prepare(body)};
+  };
+  if(globalThis.requestIdleCallback)requestIdleCallback(build,{timeout:300});
+  else build();
+ }
  return {
   sites,
   /** The garages of the player: doors, cars and name plates. */
@@ -424,15 +437,13 @@ export function workshops(scene,prepare=()=>()=>true){
      for(const a of autos){group.remove(a.group);a.dispose()}
      autos.length=cars.length=0;wait.splice(0,Infinity,...sale);
     }
-    // A map jump (or a replay) can start inside the circle before the usual
-    // 110 m approach. Put both BMWs in the first shot, even on a light phone.
+    // A map jump (or a replay) can start inside the circle. The two
+    // BMWs share the same model, normally loaded before the first shot.
     if(shop.id==='turbo'&&d<=shop.r&&wait.length===sale.length&&!boxes.hold){
-     while(wait.length)enter(group,cars,nextCar(site));
+     while(wait.length&&available(wait[0].kind,true))enter(group,cars,nextCar(site));
     }
     // Not while he looks round in his garages: the picture must not stop there.
-    if(wait.length&&!shut&&!coming&&!boxes.hold&&d<110&&(next-=dt)<=0){
-     next=.4;const body=nextCar(site);coming={body,group,cars,ready:prepare(body)};
-    }
+    if(wait.length&&!shut&&!coming&&!queued&&!boxes.hold&&d<(light?205:325)&&(next-=dt)<=0&&available(wait[0].kind,true))queue(site);
     if(ring.visible)ring.material.opacity=active===shop.id?.28:.55+.2*Math.sin(clock*3);
     if(shop.id==='turbo'){
      // Wave once as the driver enters the yard. The film takes over at the counter.
@@ -449,7 +460,7 @@ export function workshops(scene,prepare=()=>()=>true){
    }
   },
   /** Behind the loading screen: puts the cars of the open lots there, one at each step. */
-  *ahead(){for(const s of sites)while(!s.shut&&s.wait.length){enter(s.group,s.cars,nextCar(s));yield}},
+  *ahead(){for(const s of sites)while(!s.shut&&s.wait.length&&available(s.wait[0].kind)){enter(s.group,s.cars,nextCar(s));yield}},
   setDyno(on,speed=0){wanted=on?speed:0},
   setShut(ids){
    for(const s of sites){

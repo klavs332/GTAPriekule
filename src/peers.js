@@ -1,3 +1,4 @@
+import {available,loadCar} from './car-assets.js';
 import * as T from 'three';
 import {clamp} from './height.js';
 import {stance} from './cushion.js';
@@ -81,7 +82,11 @@ export function peers(scene,prepare=()=>()=>true){
    }
    timer=setTimeout(next,40);
   };
-  timer=setTimeout(next,60);
+  // Prepare one at a time after the bytes arrive. A different card
+  // cancels the work, and the Start button can retry a broken request.
+  Promise.all(missing.map(o=>loadCar(o.kind))).then(()=>{
+   if(expected===list)timer=setTimeout(next,60);
+  }).catch(()=>{});
  }
  function drop(id){
   const p=shown.get(id);shown.delete(id);
@@ -98,7 +103,7 @@ export function peers(scene,prepare=()=>()=>true){
    if(!p){
     const key=looks(o);let model=take(key);
     if(!model){
-     if(built)continue; // one new model a frame keeps the game smooth
+     if(built||!available(o.kind,true))continue; // one new model a frame keeps the game smooth
      built=true;model=make(o);
     }
     p={key,kind:o.kind,name:o.name,color:o.color,rust:o.rust,neon:o.neon,v:o.speed,dir:o.dir,fly:{},roll:0,pitch:0,...model,doing:o.doing||0,tag:label(o.name,DOING[o.doing])};

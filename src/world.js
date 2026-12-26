@@ -1,3 +1,4 @@
+import {available} from './car-assets.js';
 import * as T from 'three';
 import {H,clamp,roadHeight} from './height.js';
 import {aloft,mound} from './jump.js';
@@ -637,12 +638,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(!light){track.build();await step(.68)}
   // His cars too, so that the garages open at once. A weak phone has no memory for cars nobody sees.
   if(!light)for(const _ of services.boxes.ahead())await step(.68);
-  // On a computer also whatever else would be built in the middle of a drive: the cars for sale, those in the yard, and one
-  // of every car another player or an opponent may come in.
+  // On a computer warm the cars already here. The other models
+  // use the driving shader budget when a lot or another player needs them.
   const fleet=[];
   if(level==='full'){
    for(const _ of services.ahead())await step(.68);
-   for(const kind of Object.keys(specs)){const auto=makeCar(kind,{remote:true,plate:'BEMBIS'});fleet.push(auto);renderer.compile(auto.group,camera,scene);await step(.68)}
+   for(const kind of Object.keys(specs)){if(!available(kind))continue;const auto=makeCar(kind,{remote:true,plate:'BEMBIS'});fleet.push(auto);renderer.compile(auto.group,camera,scene);await step(.68)}
   }
   saloons.finish(car.x,car.z,level==='full');
   for(const [i,f] of updates.entries()){f(car.x,car.z);await step(.68+.08*(i+1)/updates.length)}

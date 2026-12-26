@@ -1,15 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {wardrobe} from './wardrobe.js';
 
-// Cloth, belt, shoes, sole, cut from knee down and rise of cuff.
-const styles=[
- [0x23252a,0x231e1a,0x251e19,0x161414,.87,.018],
- [0x20232b,0x242222,0x27282c,0x938e86,.74,.035],
- [0x7895b1,0x513524,0x181a20,0x131318,.72,.041],
- [0x2a2a2f,0x32271f,0x39322f,0x262428,.80,.028],
- [0x1d2128,0x141416,0x16171b,0x100f10,.83,.021],
- [0x91836b,0x443020,0x624638,0x35312d,.80,.028]
-];
 const smooth=T.MathUtils.smoothstep;
 
 // Retain the skinned legs of the worksuit and ease the bib into the waistband.
@@ -93,7 +85,7 @@ const cloth=`
    float gap=abs(rip)/(side>0.?13.:7.)+pow2(lateral/48.);
    float fray=(1.-smoothstep(1.05,1.7,gap))*front;
    c=mix(c,vec3(.61,.67,.67),fray*.81);
-   vec3 through=mix(vec3(.26,.093,.058),vec3(.64,.33,.23),smoothstep(-12.,10.,-rip));
+   vec3 through=kneeTint*mix(vec3(.26,.093,.058),vec3(.64,.33,.23),smoothstep(-12.,10.,-rip));
    float thread=smoothstep(.70,.93,sin(y*2.35+.19*sin(q.x*.1)+.09*lateral));
    c=mix(c,mix(through,vec3(.76,.71,.61),thread),front*(1.-smoothstep(.76,1.,gap)));
   #endif
@@ -137,54 +129,59 @@ function finish(m,fragment,values){
 
 // Curved band, belt loops, overlapping end, tongue and brushed metal frame.
 // Each batch is rigidly attached to the pelvis of the existing skeleton.
-function belt(root,skeleton,width,depth,index,dye,hide){
- const matte=[],metal=[];
- function add(part,g,color){
-  const c=new T.Color(color),p=g.attributes.position,rgb=[];
-  for(let i=0;i<p.count;i++)rgb.push(c.r,c.g,c.b);
-  g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));part.push(g);
- }
- function band(a,b,base,h,offset,t,color){
+function belt(root,skeleton,width,depth,{belt:hide,buckle=0xa7a39a}){
+ const loops=[],matte=[],metal=[];
+ function band(a,b,base,h,offset,t,part){
   const g=new T.BoxGeometry(b-a,h,t,Math.max(3,Math.ceil((b-a)*16)),1,1),p=g.attributes.position;
   for(let i=0;i<p.count;i++){
    const angle=p.getX(i)+(b+a)*.5,r=p.getZ(i)+offset;
    p.setXYZ(i,(width+r)*Math.sin(angle),base+p.getY(i),.002+(depth+r)*Math.cos(angle));
   }
-  g.computeVertexNormals();add(matte,g,color);
+  g.computeVertexNormals();part.push(g);
  }
- band(-Math.PI,Math.PI,1.065,.044,-.002,.01,dye);
- band(-Math.PI,Math.PI,1.065,.033,.004,.006,hide);
- band(-.84,.12,1.065,.031,.009,.005,hide);
- for(const a of [-2.57,-1.47,-.44,.44,1.47,2.57])band(a-.04,a+.04,1.065,.045,.009,.009,dye);
- const silver=index===5?0x967649:0xa7a39a;
- const bar=(x,y,w,h,t)=>add(metal,new T.BoxGeometry(w,h,.007).translate(x,1.065+y,depth+t),silver);
+ band(-Math.PI,Math.PI,1.065,.044,-.002,.01,loops);
+ band(-Math.PI,Math.PI,1.065,.033,.004,.006,matte);
+ band(-.84,.12,1.065,.031,.009,.005,matte);
+ for(const a of [-2.57,-1.47,-.44,.44,1.47,2.57])band(a-.04,a+.04,1.065,.045,.009,.009,loops);
+ const bar=(x,y,w,h,t)=>metal.push(new T.BoxGeometry(w,h,.007).translate(x,1.065+y,depth+t));
  for(const s of [-1,1]){bar(s*.026,0,.005,.041,.016);bar(0,s*.018,.051,.005,.016)}
  bar(0,0,.05,.0035,.018);
- for(const [list,shine] of [[matte,0],[metal,.75]]){
+ function attach(list,color,shine=0){
   const g=mergeGeometries(list),n=g.attributes.position.count;
   const weights=new Float32Array(n*4);for(let i=0;i<n;i++)weights[4*i]=1;
   g.setAttribute('skinWeight',new T.BufferAttribute(weights,4));
   g.setAttribute('skinIndex',new T.BufferAttribute(new Uint8Array(n*4),4));
-  const m=new T.MeshStandardMaterial({vertexColors:true,metalness:shine,roughness:shine?.36:.71});
+  const m=new T.MeshStandardMaterial({color,metalness:shine,roughness:shine?.36:.71});
   m.defines.NO_SNOW=1;
   const mesh=new T.SkinnedMesh(g,m);mesh.bind(skeleton,new T.Matrix4());
   mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=mesh.userData.moves=true;
-  root.add(mesh);
+  root.add(mesh);return m.color;
  }
+ attach(matte,hide);attach(metal,buckle,.75);
+ return attach(loops,0xffffff);
 }
 
-export function trousers(index,actor){
+export function trousers(index,actor,style=wardrobe[index]){
  const root=new T.Group(),pants=actor.group.getObjectByName('gatis clothes'),shoes=actor.group.getObjectByName('gatis shoes');
- const [dye,hide,shoe,sole,fit,cuff]=styles[index],tucked=[0,4,5].includes(index);
+ const cutStyle=wardrobe[style.pants],{sole,fit,cuff,roughness,torn}=cutStyle;
+ const {tucked}=wardrobe[style.top];
  const width=tucked?.176:.168,depth=tucked?.129:.121;
  cut(pants.geometry,width,depth,fit,cuff);
- if(index===2)pants.material.defines.TORN_DENIM=1;
+ if(torn)pants.material.defines.TORN_DENIM=1;
  pants.material.roughness=.95;
- pants.material.normalScale.setScalar(index===2?.89:.64);
- finish(pants.material,cloth,{clothDye:new T.Color(dye),cuffAt:(cuff+.097)*1000});
+ pants.material.normalScale.setScalar(torn?.89:.64);
+ // Share the live dye with the waistband and loops. Leather stays separate.
+ const clothDye=belt(root,pants.skeleton,width,depth,cutStyle),shoeDye=new T.Color();
+ const tones={clothDye,cuffAt:(cuff+.097)*1000};
+ if(torn)tones.kneeTint=actor.group.getObjectByName('gatis skin').material.color;
+ finish(pants.material,cloth,tones);
  fitAnkles(shoes.geometry);
- shoes.material.roughness=[.48,.76,.9,.72,.39,.61][index];
- finish(shoes.material,leather,{shoeDye:new T.Color(shoe),soleDye:new T.Color(sole)});
- belt(root,pants.skeleton,width,depth,index,dye,hide);
+ shoes.material.roughness=roughness;
+ finish(shoes.material,leather,{shoeDye,soleDye:new T.Color(sole)});
+ root.userData.recolor=({pantsColor,shoeColor})=>{
+  clothDye.setHex(pantsColor);
+  shoeDye.setHex(shoeColor);
+ };
+ root.userData.recolor(style);
  return root;
 }

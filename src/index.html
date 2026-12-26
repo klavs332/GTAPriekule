@@ -372,7 +372,11 @@
  </div>
  <div id="team" hidden role="dialog" aria-labelledby="teamTitle">
    <div id="teamStage"></div>
-   <div id="teamTop"><svg class="logo"><use href="#gate"/></svg><h1 id="teamTitle">Mūsu komanda</h1><button id="teamBack" aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div id="teamTop">
+     <svg class="logo"><use href="#gate"/></svg><h1 id="teamTitle">Mūsu komanda</h1>
+     <button id="teamEdit" hidden aria-expanded="false" aria-controls="teamEditor">Pielāgot</button>
+     <button id="teamBack" aria-label="Aizvērt"><svg><use href="#close"/></svg></button>
+   </div>
    <div id="teamWho" aria-live="polite"><small id="teamCount"></small><b id="teamName"></b></div>
    <div id="teamBottom">
      <div id="teamTools">
@@ -382,6 +386,17 @@
        <button id="teamOut" aria-label="Attālināt">−</button>
        <button id="teamIn" aria-label="Pietuvināt">+</button>
      </div>
+     <section id="teamEditor" hidden aria-label="Tēla izskats">
+       <div class="teamHeading">
+         <select id="teamPerson" aria-label="Tēls"></select>
+         <button id="teamReset" title="Atjaunot šī tēla sākotnējo izskatu">Atiestatīt</button>
+       </div>
+       <div id="teamTabs" role="group" aria-label="Ko pielāgot">
+         <button>Seja</button><button>Mati un acis</button><button>Apģērbs</button>
+       </div>
+       <div id="teamFields"></div>
+       <small id="teamSaved" role="status"></small>
+     </section>
      <div id="teamList" role="group" aria-label="Izvēlies tēlu"></div>
    </div>
    <span id="teamWait" role="status">Ielādē tēlu…</span>
@@ -600,74 +615,8 @@
   let have=0;for(const s of [...document.querySelectorAll('.dati'),game])for(const piece of s.childNodes)have+=piece.length;
   if(have)loadProgress(.35*have/size);
  },150);
- // The data of the game by file name. On the server the scripts are empty and loadGame has fetched the bytes.
- let files;
- const decode=text=>{
-  if(Uint8Array.fromBase64)return Uint8Array.fromBase64(text);
-  const s=atob(text),b=new Uint8Array(s.length);for(let i=0;i<b.length;i++)b[i]=s.charCodeAt(i);return b;
- };
- const list=part=>part.dataset.files.split(',').map(f=>{const at=f.lastIndexOf(' ');return [f.slice(0,at),+f.slice(at+1)]});
- window.dati=name=>{
-  if(!files){
-   files=new Map();
-   for(const part of document.querySelectorAll('.dati')){let at=0;const all=list(part);part.left=all.length;for(const [file,n] of all){files.set(file,[part,at,n]);at+=n}}
-  }
-  const [part,at,n]=files.get(name);
-  if(!part.bytes){part.bytes=decode(part.textContent);part.textContent=''}
-  const bytes=part.bytes.slice(at,at+n);
-  if(!--part.left)part.bytes=null;
-  const text=()=>new TextDecoder().decode(bytes);
-  return /json$/.test(name)?JSON.parse(text()):/txt$/.test(name)?text():/jpg$/.test(name)?URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'})):bytes;
- };
- // The songs come one by one while the game is on, see music.js. In a page from the disk they are inside.
- const isSong=part=>part.dataset.files.startsWith('src/music/');
- window.song=async name=>{
-  const part=[...document.querySelectorAll('.dati')].find(p=>list(p).some(f=>f[0]===name));
-  if(part.textContent)return decode(part.textContent);
-  const answer=await fetch('/d/'+part.dataset.id);
-  if(!answer.ok)throw Error('HTTP '+answer.status);
-  return new Uint8Array(await answer.arrayBuffer());
- };
- // It can come before the game has loaded, see install.js.
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installOffer=e});
- // Called by the page that server.mjs makes. The files never change, so the browser asks for each only once.
- window.loadGame=async code=>{
-  const parts=[...document.querySelectorAll('.dati')].filter(p=>!isSong(p)),sizes=parts.map(p=>list(p).reduce((n,f)=>n+f[1],0)),total=sizes.reduce((a,b)=>a+b);
-  let have=0;
-  const early=document.createElement('link');early.rel='preload';early.as='script';early.href=code;document.head.append(early);
-  async function get(part,size){
-   for(let attempt=0;;attempt++){
-    let got=0;
-    try{
-     const answer=await fetch('/d/'+part.dataset.id,attempt?{cache:'reload'}:{});
-     if(!answer.ok)throw Object.assign(Error('HTTP '+answer.status),{gone:answer.status===404});
-     const bytes=new Uint8Array(size),reader=answer.body.getReader();
-     for(;;){
-      const {done,value}=await reader.read();if(done)break;
-      bytes.set(value,got);got+=value.length;have+=value.length;loadProgress(.35*have/total);
-     }
-     if(got!==size)throw Error('incomplete');
-     part.bytes=bytes;return;
-    }catch(e){
-     have-=got;
-     if(e.gone||attempt>3)throw e;
-     await new Promise(r=>setTimeout(r,500*2**attempt));
-    }
-   }
-  }
-  try{
-   await Promise.all(parts.map((p,i)=>get(p,sizes[i])));
-   await new Promise((ok,no)=>{const s=document.createElement('script');s.src=code;s.onload=ok;s.onerror=()=>no(Error('code'));document.body.append(s)});
-   try{sessionStorage.removeItem('priekule.velreiz')}catch{}
-  }catch(e){
-   // A new version may have come out in the middle of the download. The page itself is always asked for again.
-   let again=false;try{again=!sessionStorage.getItem('priekule.velreiz');sessionStorage.setItem('priekule.velreiz','1')}catch{}
-   if(again)return location.reload();
-   try{sessionStorage.removeItem('priekule.velreiz')}catch{}
-   document.body.classList.add('failed');
-   status.textContent='Neizdevās ielādēt spēli. Pārbaudi internetu un atver lapu vēlreiz.';
-  }
- };
+ /*STREAM*/
 }
 </script>
 <!--DATI--><script>/*GAME*/</script>

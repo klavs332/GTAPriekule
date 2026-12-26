@@ -1,3 +1,4 @@
+import {loadCar} from '../car-assets.js';
 // The stage for the later scenes of the career. A scene only says who walks where, who looks at whom, what the hands do and from where it
 // is filmed; everything here works that out from the time, as scene01.js to scene03.js do by hand.
 //
@@ -125,6 +126,7 @@ export function staged(spec){
 
  async function build(host){
   const set=new T.Group(),actors={},rigs={},autos={};set.name='Aina · '+title;set.matrixAutoUpdate=false;
+  await Promise.all(Object.values(cars).map(c=>loadCar(c.kind)));
   const names=[...Object.keys(cast)],hold=spec.me?'eduards':null;
   await Promise.all([...names.map(async n=>{actors[n]=await castActor(n)}),...(hold?[castActor(hold).then(a=>{actors.me=a})]:[])]);
   for(const [n,a] of Object.entries(actors)){
