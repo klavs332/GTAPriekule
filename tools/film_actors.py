@@ -314,7 +314,7 @@ MEN.update({
               'mouth-upperlip-volume-incr': .15, 'mouth-lowerlip-volume-incr': .25, 'mouth-angles-up': .35, 'neck-scale-horiz-decr': .5, 'neck-scale-depth-decr': .35, '*-ear-scale-decr': .1, 'measure-shoulder-dist-decr': .5, '*-upperarm-shoulder-muscle-decr': .6,
               'asym-brown-1-r': .18, 'asym-mouth-1-l': .15, 'asym-nose-1-r': .12}),
     'arvids': dict(like='gatis', seed=41, old=.85, height=1.78, body=(.45, .66, .5, .1), slope=SLOPE, beard=0, stache=True, clothes='male_casualsuit01', skin='old_caucasian_male/old_lightskinned_male_diffuse.png', iris=[.40, .46, .50],
-        more={'head-rectangular': .25, 'head-oval': .2, 'nose-scale-horiz-incr': .3, 'nose-hump-incr': .35, 'nose-point-width-incr': .5, 'nose-volume-incr': .25, '*-ear-scale-incr': .4, '*-ear-lobe-incr': .4, 'chin-height-incr': .1, 'eyebrows-trans-down': .3, 'stomach-pregnant-incr': .25,
+        more={'head-rectangular': .25, 'head-oval': .2, 'nose-scale-horiz-incr': .3, 'nose-hump-incr': .35, 'nose-point-width-incr': .5, 'nose-volume-incr': .25, '*-ear-scale-incr': .4, '*-ear-lobe-incr': .4, 'chin-height-incr': .1, 'eyebrows-trans-down': .1, 'stomach-pregnant-incr': .25,
               '*-eye-bag-incr': .4, '*-eye-corner2-down': .3, '*-cheek-volume-decr': .2, 'mouth-angles-up': .3, 'asym-brown-1-r': .25, 'asym-nose-1-r': .2, 'asym-mouth-1-l': .15}),
     'eduards': dict(like='tomass', seed=43, old=.45, height=1.80, body=(.48, .86, .5, .2), slope=SLOPE, beard=0, clothes='male_casualsuit05', skin='middleage_caucasian_male/middleage_lightskinned_male_diffuse.png', iris=[.34, .24, .14],
         more={'head-square': .3, 'head-round': .35, 'head-fat-incr': .55, 'chin-width-incr': .45, 'neck-scale-horiz-incr': .5, 'neck-scale-depth-incr': .4, 'neck-double-incr': .3, 'nose-scale-horiz-incr': .35, 'nose-width1-incr': .3, 'nose-point-width-incr': .6, 'nose-volume-incr': .4, '*-cheek-volume-incr': .4, 'mouth-lowerlip-volume-incr': .35, 'mouth-upperlip-volume-incr': .2,
@@ -323,7 +323,7 @@ MEN.update({
         more={'head-oval': .4, 'head-round': .3, 'chin-bones-incr': .1, 'chin-cleft-incr': .3, 'nose-point-up': .35, 'nose-point-width-incr': .4, 'nose-scale-vert-decr': .15, 'nose-scale-depth-decr': .2, 'mouth-scale-horiz-incr': .45, 'mouth-angles-up': .55, 'mouth-lowerlip-volume-incr': .25, '*-ear-wing-incr': .45, '*-ear-shape-round': .5, 'forehead-scale-vert-incr': .1,
               '*-cheek-volume-incr': .3, '*-eye-scale-incr': .15, 'eyebrows-trans-up': .1, 'asym-nose-1-r': .15, 'asym-mouth-1-l': .25, 'asym-brown-1-r': .2}),
     'klavs': dict(like='tomass', seed=53, old=.05, height=1.83, body=(.66, .44, .55, .6), slope=SLOPE, beard=0, clothes='male_casualsuit06', shoes='shoes05', skin='young_caucasian_male2/young_lightskinned_male_diffuse2.png', iris=[.27, .20, .13],
-        more={'head-diamond': .3, 'head-square': .2, '*-cheek-bones-incr': .5, 'chin-width-incr': .1, 'chin-bones-incr': .3, 'chin-prominent-incr': .25, 'nose-scale-vert-incr': .1, 'nose-hump-incr': .2, 'nose-point-width-incr': .3, 'eyebrows-trans-down': .35, 'eyebrows-trans-forward': .2, '*-eye-height2-decr': .1, 'mouth-lowerlip-volume-incr': .35, 'mouth-upperlip-volume-incr': .1, 'mouth-scale-horiz-incr': .15,
+        more={'head-diamond': .3, 'head-square': .2, '*-cheek-bones-incr': .5, 'chin-width-incr': .1, 'chin-bones-incr': .3, 'chin-prominent-incr': .25, 'nose-scale-vert-incr': .1, 'nose-hump-incr': .2, 'nose-point-width-incr': .3, 'eyebrows-trans-down': .35, 'eyebrows-trans-forward': .2, '*-eye-height2-decr': .1, 'mouth-lowerlip-volume-incr': .35, 'mouth-upperlip-volume-incr': .1, 'mouth-scale-horiz-incr': .15, 'mouth-angles-up': .4,
               'asym-nose-1-l': .15, 'asym-brown-1-l': .25, 'asym-mouth-1-r': .2, 'asym-jaw-3-l': .1}),
 })
 NEUTRAL = lambda: BASE + macro(.5, .5, .5, 0)
@@ -426,7 +426,7 @@ HAIR = {'gatis': dict(top=(.44, .365, .285), side=(.38, .30, .23), beard=(.48, .
         'tomass': dict(top=(.47, .39, .30), side=(.39, .315, .235), beard=(.47, .375, .275), stache=(.53, .425, .315), brow=(.37, .295, .225))}
 
 tones = lambda r, g, b: {n: tuple(k * c for c in (r, g, b)) for n, k in dict(top=1, side=.88, beard=.9, stache=1, brow=.75).items()}
-HAIR.update(vija=tones(.33, .195, .125), velta=tones(.56, .55, .53), arvids={**tones(.66, .645, .62), 'side': (.74, .715, .68), 'brow': (.46, .44, .415)}, eduards=tones(.20, .15, .115), eriks=tones(.62, .485, .31), klavs=tones(.125, .097, .08))
+HAIR.update(vija=tones(.33, .195, .125), velta=tones(.56, .55, .53), arvids={**tones(.66, .645, .62), 'side': (.74, .715, .68), 'brow': (.46, .44, .415)}, eduards=tones(.20, .15, .115), eriks=tones(.60, .515, .385), klavs=tones(.125, .097, .08))
 
 def strand_atlas(lashes='eyelashes01'):
     """512 x 512 of hair clumps drawn root (bottom) to tip (top): eight broad ones above, beard, wisps and brow hair below; lashes on the right half."""
@@ -663,7 +663,7 @@ FOLK = {
                  brow=([.09, .2, .32, .44, .57], [8.372, 8.398, 8.425, 8.432, 8.392], [.013, .018, .0165, .012, .005], .75)),
     'velta': dict(skin=(.880, .735, .660), line=.10, temple=0., fade=0., marks=26, soft=.55, lips=((.70, .42, .40), .75), lash='eyelashes03', frame='#4a1f1c', rest=(.34, .16, .46, .22, .22, .34),
                   brow=([.09, .2, .32, .44, .57], [8.365, 8.388, 8.412, 8.415, 8.375], [.011, .016, .015, .011, .005], .6)),
-    'arvids': dict(skin=(.865, .695, .605), line=.02, temple=.14, fade=0., marks=44, soft=0., lips=((.70, .47, .43), .6), rest=(.55, .34, .60, .30, .28, .46), stubble=.10,
+    'arvids': dict(skin=(.860, .700, .618), line=.02, temple=.14, fade=0., marks=44, soft=0., lips=((.70, .47, .43), .6), rest=(.50, .20, .60, .30, .28, .46), stubble=.10,
                    brow=([.08, .2, .35, .48, .6], [8.33, 8.36, 8.395, 8.39, 8.33], [.022, .034, .034, .027, .013], 1.)),
     'eduards': dict(skin=(.835, .665, .570), line=.05, temple=.10, fade=.25, marks=30, soft=0., lips=((.70, .45, .41), .7), rest=(.32, .28, .34, .18, .16, .34), stubble=.62,
                     brow=([.08, .2, .35, .48, .6], [8.35, 8.375, 8.405, 8.40, 8.345], [.020, .034, .034, .026, .012], 1.)),
@@ -760,11 +760,11 @@ def own_edges(who, faces, uv, q, w, moves, heads):
         d = (rows[0] - n) * [1, 0, 1]; r = np.linalg.norm(d, axis=1); rows[0] = rows[0] + d / np.maximum(r, .01)[:, None] * (.0045 * on * (r < .11) * (rows[0][:, 1] > n[1] - .10))[:, None]
     return rows[0], uv, faces, rows[1], dict(zip(names, rows[2:]))
 
-def own_blouse(wear, cloth, heads):
+def own_blouse(man, wear, cloth, heads):
     """Of a blouse under a jacket only what the neckline shows; the rest would come through."""
-    q, uv, n = cloth[0], wear[0].uv, heads[BONES.index('Neck')]
+    q, uv, n = cloth[0], wear[0].uv, heads[BONES.index('Neck')]; pale = picture('suits01/clothes/' + man['suit'] + '/MHSuitsFem-diff.png', (512, 512)).mean(-1)
     def seen(c):
-        t, p = uv[[t for _, t in c]].mean(0), q[[i for i, _ in c]].mean(0); return not (t[0] > .6 and t[1] > .69) or p[1] > n[1] - .055 or abs(p[0]) < .078 and p[2] > n[2]
+        t, p = uv[[t for _, t in c]].mean(0), q[[i for i, _ in c]].mean(0); blouse = t[0] > .6 and t[1] > .69 and pale[int((1 - t[1]) * 511), int(t[0] * 511)] > .5; return not blouse or p[1] > n[1] - .055 or abs(p[0]) < .078 and p[2] > n[2] and p[1] > n[1] - .325
     wear[0].faces = [c for c in wear[0].faces if seen(c)]
 def own_wig(who, p, eyes):
     """The fringe of the old lady is swept off her eyes."""
@@ -796,30 +796,29 @@ def own_locks(who, F, put, scalp, beard, beardflow, H, NP, wig):
         put(edge, 800, 11, comb, .015, .0034, wisp, top * .95, .12, .10, soft=True, hug=.0025, cap=.007, segments=2); put(edge, 260, 12, comb, .022, .0026, [12, 13], top * 1.1, .18, .14, soft=True, hug=.004, cap=.010, segments=2)
         return
     if who == 'arvids':     # combed back from a high forehead, full at the sides
-        w = way(lambda q: (.35 + 0 * q[:, 0], .25 * fore(q), -1.), .75); grey = lambda k: top * k
-        put(scalp * ytop, 900, 1, w, lambda q: .018 + .012 * crown(q), .012, ribbon, grey(.84), .12, .10, hug=.002, cap=.005, segments=2)
-        put(scalp * ytop, 1100, 2, w, lambda q: .022 + .018 * crown(q), .0095, ribbon + thin_, grey(1.), lambda q: .10 + .20 * crown(q), .10, hug=lambda q: .003 + .004 * crown(q), cap=lambda q: .005 + .006 * crown(q), segments=3, gravity=.12)
-        put(scalp * (1 - ytop) * smooth(7.75, 8.1, y), 1500, 4, w, lambda q: .010 + .009 * smooth(8.2, 8.8, q[:, 1]), .0085, ribbon, grey(.93), .10, .10, hug=.0015, cap=.005, segments=2)
-        put(scalp * (1 - ytop * .8), 1300, 5, w, .010, .0060, wisp, grey(1.05), .14, .12, soft=True, hug=.002, segments=1)
+        w = way(lambda q: (.35 + 0 * q[:, 0], .25 * fore(q), -1.), .75)
+        put(scalp * ytop, 420, 1, w, lambda q: .020 + .012 * crown(q), .015, ribbon, top * .86, .12, .10, hug=.002, cap=.005, segments=2)
+        put(scalp * ytop, 640, 2, w, lambda q: .024 + .018 * crown(q), .0115, ribbon + thin_, top, lambda q: .10 + .20 * crown(q), .10, hug=lambda q: .003 + .004 * crown(q), cap=lambda q: .005 + .006 * crown(q), segments=2, gravity=.12)
+        put(scalp * (1 - ytop * .8), 1500, 4, w, lambda q: .011 + .006 * smooth(8.2, 8.8, q[:, 1]), .0075, thin_ + wisp, top * 1.24, .12, .10, soft=True, hug=.0015, segments=1)
     elif who == 'eduards':  # short and plain, thinner at the temples, grey above the ears
         w = way(lambda q: (.8 + 0 * q[:, 0], .3 * fore(q), .55 - .2 * fore(q)), .30)
-        put(scalp * ytop, 1500, 2, w, lambda q: .011 + .010 * crown(q), .0085, ribbon, top, lambda q: .18 + .25 * crown(q), .16, hug=lambda q: .0015 + .003 * crown(q), cap=lambda q: .004 + .005 * crown(q), segments=2, gravity=.12)
-        put(scalp * (1 - ytop * .8) * smooth(8.0, 8.4, y), 2200, 4, w, lambda q: .0055 + .005 * smooth(8.4, 8.85, q[:, 1]), .0058, wisp, top * 1.1, .12, .16, soft=True, hug=.001, segments=1)
-        put(scalp * (1 - ytop) * smooth(8.0, 8.3, y) * smooth(.95, .5, z), 700, 5, w, .0065, .0045, wisp, (.44, .42, .40), .14, .16, soft=True, hug=.0015, segments=1)
+        put(scalp ** 2 * ytop, 1450, 2, w, lambda q: .012 + .010 * crown(q), .0076, ribbon, top, lambda q: .18 + .25 * crown(q), .16, hug=lambda q: .0015 + .003 * crown(q), cap=lambda q: .004 + .005 * crown(q), segments=2, gravity=.12)
+        put(scalp * (1 - ytop * .8) * smooth(8.0, 8.4, y), 1600, 4, w, lambda q: .006 + .005 * smooth(8.4, 8.85, q[:, 1]), .0066, wisp, top * 1.1, .12, .16, soft=True, hug=.001, segments=1)
+        put(scalp * (1 - ytop) * smooth(8.0, 8.3, y) * smooth(.95, .5, z), 450, 5, w, .0070, .0050, wisp, (.44, .42, .40), .14, .16, soft=True, hug=.0015, segments=1)
     elif who == 'eriks':    # a mop with a fringe pushed up and aside
         w = way(lambda q: (.9 + 0 * q[:, 0], .75 * fore(q), .75 - .45 * fore(q)), .20)
-        put(scalp * ytop, 700, 1, w, lambda q: .018 + .012 * crown(q), .012, ribbon, top * .78, .25, .22, hug=.003, cap=.007, segments=2)
-        put(scalp * ytop, 1150, 2, w, lambda q: .024 + .024 * crown(q), .0100, ribbon + thin_, top, lambda q: .30 + .45 * crown(q) + .2 * fore(q), .26, hug=lambda q: .004 + .010 * crown(q), cap=lambda q: .008 + .017 * crown(q), segments=3, gravity=.25)
-        put(scalp * smooth(8.9, 9.15, y), 320, 3, w, .036, .0065, thin_ + [12, 13], top * 1.25, .55, .30, soft=True, hug=.010, cap=.024, segments=3, gravity=.3)
-        put(scalp * (1 - ytop * .8) * smooth(8.0, 8.4, y), 2100, 4, w, lambda q: .006 + .009 * smooth(8.3, 8.85, q[:, 1]), .0062, wisp, top * .92, .14, .16, soft=True, hug=.001, segments=1)
+        put(scalp * ytop, 430, 1, w, lambda q: .020 + .012 * crown(q), .015, ribbon, top * .78, .25, .22, hug=.003, cap=.007, segments=2)
+        put(scalp * ytop, 960, 2, w, lambda q: .025 + .024 * crown(q), .0092, ribbon + thin_, top, lambda q: .30 + .45 * crown(q) + .2 * fore(q), .26, hug=lambda q: .004 + .010 * crown(q), cap=lambda q: .008 + .017 * crown(q), segments=3, gravity=.25)
+        put(scalp * smooth(8.9, 9.15, y), 180, 3, w, .036, .0070, thin_ + [12, 13], top * 1.25, .55, .30, soft=True, hug=.010, cap=.024, segments=3, gravity=.3)
+        put(scalp * (1 - ytop * .8) * smooth(8.0, 8.4, y), 1350, 4, w, lambda q: .007 + .009 * smooth(8.3, 8.85, q[:, 1]), .0072, wisp, top * .92, .14, .16, soft=True, hug=.001, segments=1)
     else:                   # klavs: long on top and swept back, shaved sides
         w = way(lambda q: (.28 + 0 * q[:, 0], .45 * fore(q), -1.), .45)
-        put(scalp * ytop, 750, 1, w, lambda q: .020 + .012 * crown(q), .012, ribbon, top * .85, .20, .07, hug=.002, cap=.006, segments=2)
-        put(scalp * ytop, 1150, 2, w, lambda q: .030 + .026 * crown(q), .0105, ribbon, top, lambda q: .18 + .30 * crown(q) + .55 * fore(q), .07, hug=lambda q: .004 + .007 * crown(q), cap=lambda q: .007 + .013 * crown(q), segments=3, gravity=.10)
-        put(scalp * smooth(8.95, 9.2, y), 200, 3, w, .046, .006, thin_ + [12], top * 1.3, .35, .12, soft=True, hug=.010, cap=.019, segments=3, gravity=.15)
-        put(scalp * (1 - ytop * .8) * smooth(8.2, 8.7, y), 1700, 4, w, lambda q: .004 + .007 * smooth(8.4, 8.85, q[:, 1]), .0056, wisp, top * 1.05, .1, .1, soft=True, hug=.001, segments=1)
+        put(scalp * ytop, 430, 1, w, lambda q: .022 + .012 * crown(q), .015, ribbon, top * .85, .20, .07, hug=.002, cap=.006, segments=2)
+        put(scalp * ytop, 720, 2, w, lambda q: .031 + .026 * crown(q), .0125, ribbon, top, lambda q: .18 + .30 * crown(q) + .55 * fore(q), .07, hug=lambda q: .004 + .007 * crown(q), cap=lambda q: .007 + .013 * crown(q), segments=3, gravity=.10)
+        put(scalp * smooth(8.95, 9.2, y), 150, 3, w, .046, .0065, thin_ + [12], top * 1.3, .35, .12, soft=True, hug=.010, cap=.019, segments=3, gravity=.15)
+        put(scalp * (1 - ytop * .8) * smooth(8.2, 8.7, y), 1100, 4, w, lambda q: .005 + .007 * smooth(8.4, 8.85, q[:, 1]), .0064, wisp, top * 1.05, .1, .1, soft=True, hug=.001, segments=1)
     if who == 'arvids':
-        lip = beard * (y > 7.5) * (np.abs(x) < .46); put(lip, 900, 7, beardflow, .0105, .0058, wisp, np.array(H['stache']) * .92, .26, .16, soft=True, gravity=.22, twist=.5, segments=2); put(lip, 420, 6, beardflow, .0115, .0070, ribbon, np.array(H['stache']) * .8, .20, .14, gravity=.22, segments=2)
+        lip = beard * (y > 7.5) * (np.abs(x) < .46); put(lip, 700, 7, beardflow, .0105, .0062, wisp, np.array(H['stache']) * [1., .95, .88], .26, .16, soft=True, gravity=.22, twist=.5, segments=1); put(lip, 300, 6, beardflow, .0115, .0080, ribbon, np.array(H['stache']) * [.88, .83, .76], .20, .14, gravity=.22, segments=2)
 
 def build(who):
     man = MEN[who]; like = man.get('like', who); extra = like != who; rng = np.random.default_rng(man.get('seed', 11 if who == 'gatis' else 23)); hairy = man.get('beard', 1.)
@@ -843,7 +842,7 @@ def build(who):
     if who == 'gatis':   # the shirt sits closer around the neck
         q = cloth[0]; axis = v[cube('joint-neck')].mean(0); r = np.linalg.norm((q - axis)[:, [0, 2]], axis=1); high = smooth(axis[1] - .09, axis[1] - .02, q[:, 1]); pull = .15 * high * (1 - smooth(.10, .2, r)); q -= (q - axis) * [1, 0, 1] * pull[:, None]; q[:, 1] += pull * r * .6
     heads, parents, frames, tails = skeleton(v)
-    if extra and 'suit' in man: own_blouse(wear, cloth, heads)
+    if extra and 'suit' in man: own_blouse(man, wear, cloth, heads)
     if like == 'tomass' and 'suit' not in man:  # a slim cut: narrower sleeves and waist
         q, w = cloth[0], wear[0].weights(W)
         for s in ('Left', 'Right'):
@@ -882,7 +881,7 @@ def build(who):
     for f in BODY:
         if any(p in gone for p, _ in f) or max(feet[p] for p, _ in f) >= .3: continue
         if 'suit' in man and max(v[p, 1] for p, _ in f) < v[cube('joint-l-knee')].mean(0)[1] + .03:
-            if max(W[p, [BONES.index('LeftToeBase'), BONES.index('RightToeBase')]].sum() for p, _ in f) < .5: legs.append(f)   # toes are in the shoes
+            if max(W[p, [BONES.index('LeftToeBase'), BONES.index('RightToeBase')]]   .sum() for p, _ in f) < .5 and np.mean([v[p, 1] for p, _ in f]) > .036: legs.append(f)   # toes are in the shoes
             continue
         c = chart_of(*old[[t for _, t in f]].mean(0), abs(v[[p for p, _ in f], 0].mean()) < .25)
         if c < 0: lost += 1; legs.append(f); continue
@@ -944,7 +943,7 @@ def build(who):
     # --- paint the skin
     base = skin_picture('sys/skins/' + man.get('skin', 'young_caucasian_male2/young_lightskinned_male_diffuse2.png')); face_tone = np.array([.80, .635, .53]) if not extra else np.median(base[300:420, 380:640].reshape(-1, 3), 0)
     bald = np.maximum(scalp_mask(NP, .12, -.12, LINE), smooth(8.62, 8.9, y)) * headm; bald = np.clip(blur(bald, 5) * 1.3, 0, 1)[..., None] * (1 - ear[..., None]); fine = base - blur(base, 7)
-    if extra: base = np.where((~headm)[..., None], mix(blur(base, 9), base, .25), base); base = np.clip(base * np.array(F['skin']) / face_tone, 0, 1); face_tone = np.array(F['skin'])
+    if extra: base = np.where((~headm)[..., None], mix(blur(base, 9), base, .25), base); base = mix(base.mean(-1, keepdims=True) / face_tone.mean() * face_tone, base, .55 if who == 'arvids' else .8); base = np.clip(base * np.array(F['skin']) / face_tone, 0, 1); face_tone = np.array(F['skin'])
     base = mix(base, face_tone + fine * .5, bald)
     tone = np.array([1.04, 1.09, 1.16]) if like == 'gatis' else np.array([1.05, 1.08, 1.14]); tone = tone if not extra else np.ones(3); paint = np.clip(base * tone, 0, 1)
     paint = mix(paint, paint.mean(-1, keepdims=True), .1)
@@ -973,6 +972,7 @@ def build(who):
     under_hair = scalp * mix(fade, 1, smooth(8.7, 9.0, y)); wash = np.clip(blur(under_hair, 7), 0, 1) ** 1.25
     paint = mix(paint, np.array(H['side']) * mix(.62, .5, smooth(8.5, 8.9, y))[..., None] * (1 + .1 * n3[..., None]), wash[..., None] * mix(.58, .78, smooth(8.5, 8.9, y))[..., None]); 
     paint = mix(paint, np.array(H['beard']) * .62 * (1 + .1 * n3[..., None]), (blur(beard, 1.3) * (.6 if like == 'gatis' else .5))[..., None]); paint = mix(paint, np.array(H['brow']) * .8, (blur(brow, 1.6) * (.5 if like == 'gatis' else .5))[..., None])
+    if who == 'arvids': paint = mix(paint, np.array([.55, .53, .50]) * (1 + .1 * n3[..., None]), (wash * .8)[..., None])
     stubble(under_hair, 26000, .0042, np.array(H['side']) * .62, 101, comb, 165); stubble(beard, 9000 if like == 'gatis' else 3500, .004, np.array(H['beard']) * .8, 102, beardflow, 150); stubble(brow, 1100, .006, H['brow'], 103, browflow, 190)
     if extra and F.get('stubble'): shade_ = beard_mask(ragged + [0, .03, 0], 'gatis') * headm * (1 - ear); k_ = F['stubble']; paint = mix(paint, np.array(H['beard']) * .8, (blur(shade_, 2.5) * .34 * k_)[..., None]); stubble(shade_, int(16000 * k_), .0016, np.array(H['beard']) * .7, 104, beardflow, 150)
     if like == 'tomass' and not extra: stubble(beard_mask(ragged, 'gatis') * headm * (1 - ear), 5200, .0009, (.42, .33, .27), 104, beardflow, 80)
@@ -1030,7 +1030,7 @@ def build(who):
         if hairy > .5: put(beard * (y < 7.45), 520, 5, beardflow, .0058, .0042, [8, 9, 10, 11, 12], H['beard'], .36, .3, soft=True, twist=.7, segments=1)
         if hairy > .5: put(beard * (y > 7.52) * (ax < .36), 330, 7, beardflow, .0050, .0036, [9, 10, 11, 12, 13], H['stache'], .24, .2, soft=True, twist=.5, segments=1)
     woman = man.get('sex') == 'female'
-    put(brow, 200 if woman else 560 if g else 330, 8, browflow, .0042 if woman else .0058 if g else .0055, .0032, [14, 15], np.array(H['brow']) * 1.25, .06, .07, soft=True, segments=1, twist=.35)
+    put(brow, 200 if woman else 420 if extra else 560 if g else 330, 8, browflow, .0042 if woman else .0058 if g else .0055, .0032, [14, 15], np.array(H['brow']) * 1.25, .06, .07, soft=True, segments=1, twist=.35)
     hair = cards.mesh(); lash = Fitted('sys/eyelashes/eyelashes01')
     up = [f for f in lash.faces if lash.at(v)[[p for p, _ in f], 1].mean() > eyes[0][1]]; lm = Mesh('lash', 'hair').polygons(lash.at(v), np.stack([lash.uv[:, 0] * .5 + .5, lash.uv[:, 1]], 1), up, lash.weights(W), {n: lash.move(m) for n, m in morphs.items()})
     ln, lc = unit(lm.points[lm.pair] - eyes[(lm.points[lm.pair][:, 0] < 0).astype(int)]), np.broadcast_to(np.array([.20, .15, .12, 1]), (len(lm.pair), 4))
@@ -1046,7 +1046,7 @@ def build(who):
     if who == 'gatis': boots(shoes, v, W, heads)
     meshes = [skin, hair, lm, mouth, Mesh('clothes', 'cloth').polygons(*(own_edges(who, wear[0].faces, wear[0].uv, cloth[0], drape[0], drop[1], heads) if extra else (cloth[0], wear[0].uv, wear[0].faces, drape[0], drop[1]))), shoes]
     if not g and not extra: thin(meshes[4], 10500); meshes += [*glasses(eyes, skin.points), ring(heads, tails, v, W)]
-    if extra and len(meshes[4].tris) > 9000: thin(meshes[4], 9000 if 'suit' not in man else 8600)
+    if extra and len(meshes[4].tris) > 7900: thin(meshes[4], 7900 if 'suit' not in man else 8600)
     if man.get('glasses'): meshes += [*glasses(eyes, skin.points, .62)]
     if man['clothes' if extra else 'height'] == 'female_elegantsuit01': meshes.append(Mesh('tights', 'leather').polygons(v, np.full((len(BASE_UV), 2), (.92, .87)), legs, W))
     if man.get('wig'):   # a whole head of hair from the CC0 assets, on the head alone but for its long ends
@@ -1124,21 +1124,22 @@ def own_clothes(who):
     shoe = picture(f"sys/clothes/{man.get('shoes', 'shoes01')}/{man.get('shoes', 'shoes01')}_diffuse.png", (512, 512)); l = shoe.mean(-1, keepdims=True); sy, sx = np.mgrid[0:512, 0:512] / 512
     if 'suit' in man:       # wool with a white blouse
         f = f"suits01/clothes/{man['suit']}/MHSuitsFem-"; c = picture(f + 'diff.png', S, mode='RGBA'); c, al = c[..., :3], c[..., 3:]; l0 = c.mean(-1, keepdims=True); wool = (np.ptp(c, axis=-1, keepdims=True) < .05) & (l0 < .5) & (xx < .69)[..., None]
-        heather = np.array([.335, .255, .300]) * (1 + .07 * n2 + .02 * n30) * (1 + .5 * (blur(l0, .8) - blur(l0, 6)) / .2); c = np.where(wool | (l0 < .06) & (xx < .69)[..., None], heather, c); c = np.where((xx > .6)[..., None] & (yy < .31)[..., None], np.array([.80, .775, .72]) * (1 + .015 * n2), c)
+        heather = np.array([.335, .255, .300]) * (1 + .07 * noise(S, .55, 35)[..., None] + .02 * n30) * (1 + .5 * (blur(l0, .8) - blur(l0, 6)) / .2); c = np.where(wool | (l0 < .06) & (xx < .69)[..., None], heather, c); c = np.where((xx > .6)[..., None] & (yy < .31)[..., None] & ~wool & (l0 > .06), np.array([.80, .775, .72]) * (1 + .015 * n2), c)
         nm = height_normal(blur(picture(f + 'bump.png', S).mean(-1), .8), .5); h = creased(S, 3, 110, 34) * (xx < .69); nm = tilted(nm, h, .5); rough = np.where((xx > .7) & (yy > .55) & (yy < .9), .4, .9)
     else:
         f = f"sys/clothes/{man['clothes']}/{man['clothes']}_"; c = picture(f + 'diffuse.png', S); ao = picture(f + 'ao.png', S); nm = picture(f + 'normal.png', S); nm[..., :2] = .5 + (nm[..., :2] - .5) * 1.5
-        shirt = PATCH.get(man['clothes'], lambda x, y: x < 0)(xx, yy); trim = shirt & (c[..., 0] > c[..., 2] + .12); piece = ao.mean(-1) > .02
-        jeans = {'vija': ((.135, .165, .235), .7), 'klavs': ((.095, .098, .108), .6), 'eriks': ((.235, .300, .385), .8), 'eduards': ((.250, .215, .170), .35)}.get(who); base = c
+        shirt = PATCH.get(man['clothes'], lambda x, y: x < 0)(xx, yy)
+        jeans = {'vija': ((.135, .165, .235), .7), 'klavs': ((.095, .098, .108), .6), 'eriks': ((.235, .300, .385), .8), 'eduards': ((.330, .290, .240), .35)}.get(who); base = c
         if jeans: c = denim(c, *jeans)
         if who in ('vija', 'eriks', 'klavs'):
-            tint, edge = {'vija': ((.150, .300, .215), (.105, .215, .155)), 'eriks': ((.330, .115, .100), (.265, .088, .080)), 'klavs': ((.072, .076, .086), (.058, .060, .070))}[who]
-            c = np.where(shirt[..., None], np.where((trim & (who == 'eriks'))[..., None], np.array(edge), np.array(tint)) * (1 + .05 * n2 + .03 * n30), c)
+            tint = {'vija': (.150, .300, .215), 'eriks': (.330, .115, .100), 'klavs': (.072, .076, .086)}[who]
+            c = np.where(shirt[..., None], np.array(tint) * (1 + .05 * n2 + .03 * n30), c)
             h = creased(S, 5 + len(who), 60, 14) * shirt; nm = tilted(nm, h, {'vija': 3., 'eriks': 2.4, 'klavs': 1.6}[who])
             if who == 'eriks': knit = np.sin(xx * 1024 * 2.2) * np.cos(yy * 1024 * 1.1) * shirt; nm = tilted(nm, knit, .12); c = c * (1 + .10 * (knit * shirt)[..., None]); rough = np.where(shirt, .95, rough)
         if who == 'eduards':
-            stripe = (base[..., 0] > base[..., 1] * 1.35) | (base.mean(-1) < .16) & (blur((base[..., 0] > base[..., 1] * 1.4).astype(float), 8) > .2); stripe &= shirt; jacket = shirt & ~stripe
-            coat = np.array([.215, .185, .150]) * (base.mean(-1, keepdims=True) / .30) ** 1.1 * (1 + .06 * n2 + .08 * n30); c = np.where(jacket[..., None], coat, c); c = np.where(stripe[..., None], np.array([.62, .64, .66]) * (1 + .02 * n2), c)
+            stripe = shirt & (blur((base[..., 0] > base[..., 1] * 1.4).astype(float), 7) > .10); jacket = shirt & ~stripe; line = blur(base[..., :1] - base[..., 1:2], .7)
+            coat = np.array([.345, .275, .205]) * (base.mean(-1, keepdims=True) / .28) ** 1.1 * (1 + .05 * n2 + .05 * n30); c = np.where(jacket[..., None], coat, c)
+            c = np.where(stripe[..., None], np.array([.60, .66, .73]) * (1 - .9 * np.clip(line, 0, .25)) * (1 + .02 * n2), c)
         c = c * (.42 + .58 * ao)
     if man.get('shoes') == 'shoes05':   # plain canvas trainers: no marks of a maker
         sole = (sy < .27) & (sx > .25); up = blur(l, 9); fine = l - blur(l, 3); tint = {'vija': (.52, .50, .47), 'eriks': (.50, .47, .42), 'klavs': (.10, .10, .11)}[who]
