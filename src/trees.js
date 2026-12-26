@@ -27,7 +27,7 @@ const twigs=[[.240,.188,.136],[.236,.190,.142],[.216,.180,.136],[.224,.196,.148]
 
 const declare=`
  varying vec4 vReach;varying vec2 shown;
- vec4 reach;float leafy;vec3 leafNormal;
+ vec4 reach;float leafy;vec3 leafNormal;${july?'float single=0.; // 1 where one sees leaf by leaf':''}
  // The picture of the leaves holds brightness, hue and tilt. Above .9 the hue means wood.
  vec3 foliage(vec3 t,vec3 base,float other){
   ${festive?`if(base.r>base.g){
@@ -54,8 +54,12 @@ const lighting=`
   vec3 leaves=lit*through*front*(.62+.55*with)${festive?'':'+lit*vec3(1.15,1.12,.40)*pow(1.-with,1.6)*(.20+.80*through)*through*1.15'};${july?`
   // Leaves on the outside catch the full sun, one layer deeper it is much less. Their wax mirrors a little of it, nearly white.
   leaves*=.62+.62*through;
+  // Close by each leaf is lit by itself: bright on the side of the sun, against it a glowing yellowish green.
+  vec3 own=dot(leafNormal,geometryViewDir)<0.?-leafNormal:leafNormal;float sunny=dot(own,to);
+  leaves*=mix(vec3(1.),sunny>0.?vec3(.55+.95*sunny):vec3(1.22,1.14,.50)*(.52-.75*sunny),single*.85);
   vec3 halfway=normalize(to+geometryViewDir+vec3(1e-4));
   leaves+=directLight.color*RECIPROCAL_PI*vec3(1.,.99,.86)*pow(max(0.,dot(leafNormal,halfway)),7.)*through*through*.050;
+  leaves+=directLight.color*RECIPROCAL_PI*vec3(1.,.99,.90)*pow(max(0.,dot(own,halfway)),26.)*step(0.,sunny)*through*through*single*.075;
   // The picture for the distance throws no shadow onto itself, as the shapes do.
   #ifdef PICTURE
   leaves*=.20+.75*smoothstep(.30,.95,through);
@@ -87,7 +91,7 @@ function lit(shader){
   .replace('#include <aomap_fragment>',`
    // The sky above the crown, less of it farther inside, where the light has passed through other leaves.
    float open=clamp(reach.w*1.05+dot(reach.xyz,viewMatrix[1].xyz)*.42,0.,1.);
-   reflectedLight.indirectDiffuse*=mix(vec3(1.),mix(${festive?'vec3(.62)':july?'mix(vec3(.54,.62,.44),vec3(.46,.56,.37),leafy)':'vec3(.54,.62,.44)'},vec3(1.12),open),max(leafy,.75));
+   reflectedLight.indirectDiffuse*=mix(vec3(1.),mix(${festive?'vec3(.62)':july?'mix(vec3(.54,.62,.44),vec3(.46,.56,.37),leafy)':'vec3(.54,.62,.44)'},vec3(1.12),open),max(leafy,.75));${july?'\n   reflectedLight.indirectDiffuse*=1.+single*(.30*dot(leafNormal,viewMatrix[1].xyz)-.08);':''}
    ${festive?'':`#if NUM_DIR_LIGHTS > 0
    // Under a crown it is not dark: the sun that falls on it comes down green through many leaves.
    reflectedLight.indirectDiffuse+=directionalLights[0].color*RECIPROCAL_PI*diffuseColor.rgb*vec3(.95,1.10,.42)*leafy*${july?'(.11+.27*open)':'(.13+.20*open)'};
@@ -215,9 +219,11 @@ function shapeMaterial(leaves,bark,thin=false){
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.085,.110,.030)*(.45+.9*rough),moss);`}
     }
     if(leafy>.5){
-     // A spray seen from its edge would be a hard streak.
+${july?`     vec2 atX=dFdx(at),atY=dFdy(at);
+     single=1.-smoothstep(1.2,3.6,.5*log2(max(1e-8,max(dot(atX,atX),dot(atY,atY)))));
+`:''}     // A spray seen from its edge would be a hard streak.
      vec3 flat_=cross(dFdx(vViewPosition),dFdy(vViewPosition));
-     a*=smoothstep(.06,.30,abs(dot(flat_,vViewPosition))*inversesqrt(max(1e-12,dot(flat_,flat_)*dot(vViewPosition,vViewPosition))));${alphaRule(soft,'vLook.w*.618',thin)}
+     a*=smoothstep(${july?'mix(.06,.10+.5*abs(t.b-.5),single),mix(.30,.38+.5*abs(t.b-.5),single)':'.06,.30'},abs(dot(flat_,vViewPosition))*inversesqrt(max(1e-12,dot(flat_,flat_)*dot(vViewPosition,vViewPosition))));${alphaRule(soft,'vLook.w*.618',thin)}
     }
    `)
    .replace('#include <normal_fragment_begin>',`
@@ -225,7 +231,9 @@ function shapeMaterial(leaves,bark,thin=false){
     if(leafy>.5){
      // Every leaf is tilted its own way.
      vec3 aside=normalize(cross(normal,viewMatrix[1].xyz)+vec3(1e-4));
-     normal=normalize(normal+aside*(t.b-.5)*1.7+viewMatrix[1].xyz*(t.r-.6)*.5);
+     normal=normalize(normal+aside*(t.b-.5)*1.7+viewMatrix[1].xyz*(t.r-.6)*.5${july?`
+      // The picture holds one tilt, the other way follows from it.
+      +cross(normal,aside)*sin(t.b*17.+vLook.w)*.55*single+vec3(0.,0.,1e-4)`:''});
     }${light?'':`else{
      vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);vec2 u=dFdx(vBark.xy),v=dFdy(vBark.xy);
      vec3 q=cross(dy,normal),r=cross(normal,dx),T=q*u.x+r*v.x,B=q*u.y+r*v.y;
