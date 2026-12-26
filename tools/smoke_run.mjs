@@ -47,7 +47,7 @@ async function run(query){
 let ok=true;
 await turn();
 // The car lot that the first boss opens goes along with him, the paint shop with Stage 2 and the story of the beginning with the errands.
-// The garages go along with the straight pipe, both by the turbo workshop, and the tyres with the compressor.
+// The garages go along with the straight pipe, and the tyres with the compressor.
 const along={'?ziema#snow':'?decembris#december','#boss':'#placis','#stage2':'#krasotava','#misija':'#sakums','#izputejs':'#garazas','#kompresors':'#riepas'},args=process.argv.slice(2),atOnce=args.find(a=>a.startsWith('--')),asked=args.filter(a=>a!==atOnce);
 if(atOnce&&!/^--reize=[1-9]$/.test(atOnce)){console.error('Lietošana: node tools/smoke_run.mjs --reize=3 "#test" "#boss"');process.exit(1)}
 const list=asked.length?asked.flatMap(q=>[q,along[q]]).filter(Boolean):['#test','?ziema#snow','?decembris#december','#misija','#sakums','#karjera','#boss','#placis','#izputejs','#garazas','#kompresors','#riepas','#stage2','#krasotava','#pults','#sture'];

@@ -1,7 +1,8 @@
 // Extra resolution where five roads, the stone apron and the pedestrian
 // islands meet. Red holds the dry road value, green the amount of paving,
 // blue the road paint. Alpha feathers into the normal terrain at the exits.
-import {BufferGeometry,CanvasTexture,DataTexture,Float32BufferAttribute,Mesh,RedFormat,RepeatWrapping,LinearFilter,LinearMipmapLinearFilter} from 'three';
+import {BufferGeometry,CanvasTexture,Float32BufferAttribute,Mesh} from 'three';
+export {aggregate} from './road-relief.js';
 import {pick,ultra} from './device.js';
 import {island} from './roundabout.js';
 import {roadHeight} from './height.js';
@@ -25,21 +26,6 @@ const corner=[-295.35,93.1,-293.32,85.05,-286.94,83.67,-277.45,86.03];
 const median=f=>[3.78+7.13*f,1.93-1.6*f,.66-.548*f];
 
 export const gateEdges=[verge,grassEdge];
-
-// Two scales of mip-filtered stone chips. Red only, 64 KiB before mipmaps.
-export function aggregate(){
-  const data=new Uint8Array(256*256);
-  let seed=3814;
-  for(let i=0;i<data.length;i++){
-    seed=Math.imul(seed,1664525)+1013904223>>>0;
-    data[i]=seed>>>24;
-  }
-  const map=new DataTexture(data,256,256,RedFormat);
-  map.magFilter=LinearFilter;map.minFilter=LinearMipmapLinearFilter;
-  map.wrapS=map.wrapT=RepeatWrapping;
-  map.generateMipmaps=true;map.needsUpdate=true;
-  return map;
-}
 
 export function junctionTexture(roads){
   const c=document.createElement('canvas'),res=pick(1024,1280,1536);
@@ -257,7 +243,7 @@ export const asphaltDetail=`
     pavement=mix(pavement,vec3(.854,.85,.82)+grain+granules+chips*.09,clamp(chalk*.88,0.,1.));
     ${ultra?`// The same worn stones as on every other street, darker where everybody drives round.
     pavement*=(1.+chips*.75*(1.-chalk*.6))*(1.03-.18*(1.-smoothstep(.02,.42,texture2DGradEXT(grit,world*.5263,gx*.5263,gy*.5263).a)))*.95;
-    trodden=max(trodden,clamp((.5-surf.r)*7.,0.,1.)*surf.a);`:''}
+    `:''}
     if(surf.g>.002){
       ${ultra?`vec2 set;
       pavement=mix(pavement,pavers(world,gx,gy,0.,chips,mottling,set),surf.g);
@@ -265,7 +251,12 @@ export const asphaltDetail=`
       :`vec3 paving=texture2DGradEXT(cobble,world*.41,gx*.41,gy*.41).rgb;
       pavement=mix(pavement,paving*vec3(1.38,1.49,1.61)+granules+mottling*.41,surf.g);`}
     }
-    float fade=(1.-smoothstep(20.,27.,radius))*smoothstep(${apron.toFixed(2)}-.1,${apron.toFixed(2)},radius);
-    color=mix(color,pavement,surf.a*fade);
+    // The finer outline replaces the old road edge for wear and sheen too.
+    float fade=surf.a*(1.-smoothstep(20.,27.,radius))*smoothstep(${apron.toFixed(2)}-.1,${apron.toFixed(2)},radius);
+    color=mix(color,pavement,fade);
+    road=mix(road,(1.-surf.g)*(1.-surf.b),fade);
+    stone=mix(stone,surf.g,fade);
+    paint=mix(paint,vec3(surf.r),fade);
+    trodden=mix(trodden,clamp((.5-surf.r)*7.,0.,1.),fade);
   }
 `;

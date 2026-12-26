@@ -50,7 +50,7 @@ import {carsIn,lookIn,storyIn,FIRST,TOLD,collection} from './career.js';
 import {storyMode,OPENING,DITCH} from './story-mode.js';
 const BEGINNING=new Set([...OPENING,DITCH]); // these have the Getz and the place of the first race around them
 /** The acted scenes in the order of the story. */
-const TALE=['tomasa-leciens','pie-gaismas','getza-logs','gravis','atlikums','atlikums-golfs','septita-vieta','pirma-vizite','veltas-ieraksts','asas-riepas','kurs-filmeja','prieksnieks','tresa-vieta','tresa-vieta-pec','par-gati','klava-noteikums','visa-priekule','priekules-karalis','pec-titriem'];
+const TALE=['tomasa-leciens','pie-gaismas','getza-logs','gravis','atlikums','atlikums-golfs','septita-vieta','pirma-vizite','veltas-ieraksts','hades-garage','asas-riepas','kurs-filmeja','prieksnieks','tresa-vieta','tresa-vieta-pec','par-gati','klava-noteikums','visa-priekule','priekules-karalis','pec-titriem'];
 import {teamView} from './film/team/view.js';
 import {films,scenes} from './film/player.js';
 import {H as groundHeight} from './height.js';
@@ -332,7 +332,7 @@ async function run(){
  function showLeaders(){panel('leaders');leaders.open(race?trial:null)}
  const slideRun={...chain(),best:Number(read('drift'))||0};
  const showers=weather();let hints=true,idleSince=0,lastPaint=-1;
- // The rare car or walker of the town. Nothing of it while anything is raced, timed or played together,
+ // The passing cars and walkers of the town. Nothing of it while anything is raced, timed or played together,
  // or in the scripted tests, which must go the same way every time (tools/smoke.mjs).
  const passing=life(),empty=read('satiksme')==='ne',calmTown=()=>!empty&&!race&&errand.i<0&&!net.room&&!mode.racing&&!mode.testing&&!mode.scene&&!film.active&&!mode.chasing;
  const errand=errands(winter),errandKey=key=>'misija.'+key+(winter?'.ziema':'');
@@ -365,9 +365,9 @@ async function run(){
  $('filmSkip').onclick=()=>film.skip();
  // The order is already saved. Leaving the counter while the actor loads cancels only the picture.
  let fitting=null;
- async function tyreFilm(){
+ async function shopFilm(name){
    if(poor||calm||fitting)return sound.wrench();
-   const job=fitting={cancelled:false},name='asas-riepas',say=$('shopSay'),after=say.textContent;
+   const job=fitting={cancelled:false},say=$('shopSay'),after=say.textContent;
    const waiting='Meistars jau meklē pareizo atslēgu…';say.textContent=waiting;
    const ready=await film.prepare(name);fitting=null;
    if(job.cancelled){if(ready)film.drop(name);return}
@@ -506,7 +506,7 @@ async function run(){
    else if(nameless&&paused==='account'&&!name)name='named';
    else if(nameless&&name!=='named'&&name!=='account'){$('nameSay').textContent='Vispirms ieraksti savu vārdu.';return $('nameInput').focus()}
    if(!name&&newsPending)name='updates';
-   if((story.active||film.active)&&!DURING.has(name)){name='';notify(film.scene?.shop?'Vispirms pabeidz riepu maiņu vai izlaid ainu':film.active&&!story.active?'Vispirms noskaties ainu. To var izlaist ar pogu':'Vispirms izbrauc sākumu. To var izlaist pauzes izvēlnē',3600)}
+   if((story.active||film.active)&&!DURING.has(name)){name='';notify(film.scene?.shop?'Vispirms pabeidz darbu darbnīcā vai izlaid ainu':film.active&&!story.active?'Vispirms noskaties ainu. To var izlaist ar pogu':'Vispirms izbrauc sākumu. To var izlaist pauzes izvēlnē',3600)}
    if(fitting&&name!=='shop')fitting.cancelled=true;
    if(name){showWho(false);cats.close()}
    if(paused==='team'&&name!=='team'){closeTeam();closeTeam=null}
@@ -786,7 +786,7 @@ async function run(){
  }
  restart=()=>reload(winter,net.room?invited:'',december,rainy,true);
  // The career. Its rules are in career.js, races and workshops in career-mode.js.
- const mode=careerMode({online:/^https?:$/.test(location.protocol),meet:()=>meets.open(),panel,tyreFilm,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
+ const mode=careerMode({online:/^https?:$/.test(location.protocol),meet:()=>meets.open(),panel,shopFilm,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
    choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),season(){showGarage();panel('garage')},key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,errand:()=>race||errand.i>=0,teleport:p=>go({x:p.x,z:p.z,dir:p.dir,name:p.event.name,exact:true}),told:()=>!story.active,act:acted,words:()=>film.subtitles,waiting:()=>story.waiting||film.active,level:()=>difficulty,rolling:()=>story.rolling,
    repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind));world.reset();panel('');world.inspect()},
    lit(){const look=looks(car.kind);world.neon(look.neon);net.car(car.kind,shownLook(car.kind));panel('');world.reset(false);world.inspect()},
@@ -831,7 +831,7 @@ async function run(){
      const had=mode.life.seen(id)||mode.told(id),boss=mode.reelOf(id);seen+=had;b.disabled=!had||poor||story.active;
      const now=!had&&!next;if(now)next=true;
      b.className=had?'seen':now?'now':'';b.querySelector('use').setAttribute('href',had?'#play-icon':'#lock-icon');
-     b.querySelector('span').textContent=had?'Noskatīties vēlreiz':id==='asas-riepas'?'Kad pirmo reizi maini riepas':boss?(now?'Nākamā aina · ':'')+boss:'Spēles sākumā';
+     b.querySelector('span').textContent=had?'Noskatīties vēlreiz':id==='asas-riepas'?'Kad pirmo reizi maini riepas':id==='hades-garage'?'Pēc remonta vai uzlabojuma Hades Garage':boss?(now?'Nākamā aina · ':'')+boss:'Spēles sākumā';
    }
    $('storyNext').textContent=mode.lines[0];$('storyBar').style.transform='scaleX('+seen/reels.length+')';$('storyCount').textContent=seen+' no '+reels.length+' ainām';
    $('storySay').hidden=!poor;$('storySay').textContent='Šajā telefonā ainas nerāda, bet stāsts iet uz priekšu tāpat.';
@@ -1133,7 +1133,13 @@ async function run(){
    if(paused||away||!rig.on)letGo();
    if(paused){if(screen.see(now)){save('ekrans',String(screen.rate));if(rate==='140')frames()}fps?.rest();backdrop(now);requestAnimationFrame(frame);return}
    screen.rest();
-   if(idleSince&&now-idleSince>1900&&now-lastPaint<120){fps?.rest();requestAnimationFrame(frame);return}
+   if(idleSince&&now-idleSince>1900){
+    // At rest keep steps and wingbeats smooth without redrawing an entire
+    // stationary town at the refresh rate of a gaming monitor.
+    const birds=!calm&&!poor&&sky.night<.91&&sky.rain<.88;
+    const interval=passing.walking(car)?32:birds?(touch?60:40):120;
+    if(now-lastPaint<interval){fps?.rest();requestAnimationFrame(frame);return}
+   }
    if(rate==='30'){if(now<due-2){requestAnimationFrame(frame);return}due=Math.max(due+1000/CALM,now)}
    lastPaint=now;fps?.frame(now);
    if(refit){refit=false;world.resize()}
@@ -1188,13 +1194,13 @@ async function run(){
    if(hints&&car.km>.007){hints=false;$('controls').style.opacity=0}
    const rivals=mode.others(),others=company().concat(rivals);
    world.caps.show(roaming()?mode.life.state.korki:null);
-   if(world.caps.near(car.x,car.z)||others.length||passing.lively(car)||mood||errand.hold||mode.parked||mode.scene||story.held||film.active||sinking(car)||falling())idleSince=0;
+   if(world.caps.near(car.x,car.z)||others.length||passing.driving(car)||mood||errand.hold||mode.parked||mode.scene||story.held||film.active||sinking(car)||falling())idleSince=0;
    if(film.active)film.step(dt);else{filmed.end();film.tidy(car.x,car.z)}
    music.setActed(film.active);if(!paused&&!film.active){showers(dt,mode.life.state.hour);sound.falling=falling();sound.wet=sky.wet}setHour(film.hour??mode.life.state.hour);errandPaint(dt);mode.paint(dt);if(!film.active)story.step(dt);story.paint();
    if(tin>=0&&!paused&&roaming())capTaken(tin);
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
    // The full driving model knows how hard the tyres slide.
-   sound.update(dt,car,rub*(winter?.16:1),winter?s.look!==0&&s.look!==ICE:s.look,false,story.rolling||!!sinking(car));
+   sound.update(dt,car,rub*(winter?.16:1),winter?s.look!==0&&s.look!==ICE:s.look,false,story.rolling||!!sinking(car),film.active||mode.parked||mode.testing?null:sky);
    sound.others(dt,car,film.active?[]:calmTown()?others.concat(passing.cars):others);
    world.services.setGatis(errand.i!==1&&!mode.away);
    const target=mode.gate||(next&&trial.gates[next]),course=mode.course||(race?trialCourse(trial.path,trial.marks,next):null);

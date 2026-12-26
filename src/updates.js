@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.224',date:'26.12.2026.',title:'Dzīvāka Priekule, dabiskākas krāsas un tumšāks asfalts',changes:[
+  ['Dzīvāka Priekule, dabiskākas krāsas un tumšāks asfalts',
+   'Priekules ielās ir vairāk gājēju. Garāmbraucošajiem auto redzami pagriezienu rādītāji un bremžu gaismas',
+   'Virs jumtiem lido putni, vējā krīt lapas, bet ziemā no skursteņiem ceļas dūmi. Arī stāvot uz vietas, var dzirdēt apkārtnes skaņas',
+   'Krāsas mainās līdz ar gaismu un laikapstākļiem. Vasarā koku lapas ir košākas',
+   'Dienā asfalts ir tumšāks. Tuvumā var saskatīt sīkas šķembas un gludākas riteņu sliedes']
+ ]},
  {version:'1.223',date:'26.12.2026.',title:'Saskarne oranža, sarkans tikai brīdinājumiem',changes:[
   ['Oranžas izvēlnes',
    'Izvēlnes, karte, garāža un spidometrs tagad ir oranži',

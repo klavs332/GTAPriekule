@@ -1,6 +1,7 @@
 import {specs} from './specs.js';
 import {bang} from './bang.js';
-import {rainy,showers} from './season.js';
+import {festive,rainy,showers} from './season.js';
+import {breeze} from './wind.js';
 import {EngineVoice,SimClock,voiced,piped} from './engine-sound.js';
 import {Nearby} from './nearby.js';
 // All audio is synthesized locally. The long loops are made once, on a gesture.
@@ -236,6 +237,10 @@ export class Sound {
         this.grit = loop(ctx, stones(ctx, 3.1, 75, .2), wheels, 420, .5, 1, 'highpass');
         this.stones = loop(ctx, stones(ctx, 7.3, 9, .75), wheels, 260, .5, 1, 'highpass');
         this.wind = loop(ctx, noise, wheels, 850, .55, .81);
+        // The breeze outside is independent of the air at speed around the car.
+        this.rustle = loop(ctx, noise, this.events, 1250, .66, .64);
+        this.garden = ctx.createStereoPanner?.();
+        this.garden?.connect(this.events);
         this.squeal = loop(ctx, noise, wheels, 1200, 22, .97);
         if (showers) this.rain = loop(ctx, noise, wheels, 2700, .45, 1.09);
         this.noise = noise;
@@ -282,7 +287,7 @@ export class Sound {
 
   /** The engine state of the car comes from dynamics.js.
    *  `dirt` is 1 on gravel, 2 on grass, true on snow and false on asphalt and ice. */
-  update(dt, car, slip, dirt, paused, rolling = false) {
+  update(dt, car, slip, dirt, paused, rolling = false, sky = null) {
     if (this.paused !== !!paused) {
       this.paused = !!paused;
       this.fade();
@@ -331,13 +336,35 @@ export class Sound {
     if (showers) smooth(this.rain.gain, .035 * this.falling + (dirt ? .02 : .10) * roll * this.wet);
     smooth(this.squeal.hz, 940 + 262 * drift + 100 * Math.sin(t * 25) + 68 * Math.sin(t * 44));
     smooth(this.squeal.gain, drift * (dirt === true ? .07 : dirt ? 0 : .46), .035);
-    if (!rolling && !this.muted && v < 1.6 && (this.birds -= dt) <= 0) {
-      this.birds = rand(8, 21);
-      const f = rand(1700, 2550);
-      for (let i = 0; i < 3; i++) {
-        const pitch = f * rand(.93, 1.1);
-        tone(this.ctx, this.events, t + i * .213, .19, .018, [pitch, pitch * 1.32, pitch * 1.14, pitch * 1.31]);
+    const outside = sky && !rolling ? 1 - clamp(v / 13) : 0;
+    const gust = outside ? breeze(car.x, car.z) : 0;
+    smooth(this.rustle.hz, (festive ? 370 : 780) + 850 * gust, .34);
+    smooth(this.rustle.gain, outside * (.006 + .021 * gust), .28);
+    if (outside && !this.muted && sky.rain < .48 && (this.birds -= dt * outside) <= 0) {
+      this.gardenSounds(t, sky, outside * (1 - 2 * sky.rain));
+    }
+  }
+
+  /** Different gardens answer one another. Only warm, dry evenings have crickets. */
+  gardenSounds(t, sky, level) {
+    const dest = this.garden || this.events;
+    this.garden?.pan.setTargetAtTime(rand(-.86, .86), t, .045);
+    if (sky.night > .65) {
+      this.birds = rand(2.4, 7);
+      if (festive) return;
+      const hz = rand(3510, 4180), gap = rand(.24, .33);
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) {
+        tone(this.ctx, dest, t + i * gap + j * .029, .028, .004 * level, [hz, hz * 1.028]);
       }
+      return;
+    }
+    const dawn = sky.hour < 10 && sky.hour > 5;
+    this.birds = festive ? rand(14, 30) : dawn ? rand(3, 9) : rand(6, 18);
+    const f = rand(1690, 2660), count = Math.floor(rand(2, 5)), gap = rand(.14, .26);
+    for (let i = 0; i < count; i++) {
+      const pitch = f * rand(.92, 1.09);
+      tone(this.ctx, dest, t + i * gap, gap * .88, level * rand(.009, .017),
+        i === 1 ? [pitch * 1.45, pitch * 1.26, pitch] : [pitch, pitch * 1.32, pitch * 1.14, pitch * 1.31]);
     }
   }
 

@@ -2,6 +2,7 @@ import * as T from 'three';
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
 import hdr from '../data/materials/kloofendal_38d_partly_cloudy_puresky.hdr';
 import {H} from './height.js';
+import {colourGrade,weatherTones} from './colour-grade.js';
 import {inMotion,damageCount} from './impacts.js';
 import {winter,december,showers} from './season.js';
 import {light,pick,poor,ultra,calm} from './device.js';
@@ -152,29 +153,19 @@ vec3 skyLight(vec3 n){
 T.ShaderChunk.lights_fragment_end=T.ShaderChunk.lights_fragment_end.replace('RE_IndirectDiffuse( irradiance,',`RE_IndirectDiffuse( irradiance*mix(${light?summery('vec3(.62,.69,.76)','vec3(.74,.80,.89)','vec3(.74,.80,.89)'):'skyLight(geometryNormal*mat3(viewMatrix))'},vec3(1.),nightState[0].x),`);
 // Film rolls the brightest tones off instead of cutting them. Then retain the
 // intermediate greys in the sunlit paving and shaded foliage.
-// The last step of the colours is the same for the town, the cars and the sky. Greys stay grey, muted
-// colours become livelier and those that are strong already hardly change. Pictures
-// in linear light get it only once, on the screen. Those with the colours of the screen, like the mirrors, have it already.
-T.ShaderChunk.colorspace_pars_fragment+=`
-vec3 townGrade(vec3 c){
- c=clamp(c,0.,1.);
- c=mix(c,c*c*(3.-2.*c),${winter?'.15':'.15'});
- float most=max(c.r,max(c.g,c.b)),hue=most-min(c.r,min(c.g,c.b));
- // Grass and leaves are livelier in the textures than on a photograph: paler, with some blue of the sky in them.
- float leaf=clamp(min(c.g-c.b,(c.g-c.r*.86)*2.4),0.,1.);
- // No plant is as green as a lamp: the green neon under a car stays green.
- leaf*=1.-smoothstep(.2,.4,c.g-max(c.r,c.b));
- float vivid=1.+${winter?'.20':'.26'}*smoothstep(.015,.16,hue)*(1.-.75*smoothstep(.35,.85,hue))-leaf*${winter?'.3':'1.1'};
- c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,vivid);
- return clamp(c,0.,1.);
-}
-`;
+T.ShaderChunk.colorspace_pars_fragment+=colourGrade;
 T.ShaderChunk.colorspace_fragment=`
 #ifdef RE_Direct
  {vec3 over=max(gl_FragColor.rgb-.48,0.);gl_FragColor.rgb=min(gl_FragColor.rgb,.48)+.50*(1.-exp(-over/.50));}
 #endif
 `+T.ShaderChunk.colorspace_fragment+`
- if(linearToOutputTexel(vec4(.25)).r>.3)gl_FragColor.rgb=townGrade(gl_FragColor.rgb);
+ if(linearToOutputTexel(vec4(.25)).r>.3){
+ #ifdef NIGHT_STATE
+  gl_FragColor.rgb=townGrade(gl_FragColor.rgb,${weatherTones});
+ #else
+  gl_FragColor.rgb=townGrade(gl_FragColor.rgb,vec3(0.));
+ #endif
+ }
 `;
 // Haze by the distance itself. three.js takes the depth into the picture, and then things at the
 // sides of it stand out of the haze while they are still being added or left out.
@@ -307,7 +298,7 @@ export function lights(scene,renderer){
     col+=vec3(.10,.13,.19)*exp(-moon*9.)*nightState[2].z;
    }
    gl_FragColor=linearToOutputTexel(vec4(col,1.));
-   if(linearToOutputTexel(vec4(.25)).r>.3)gl_FragColor.rgb=townGrade(gl_FragColor.rgb);
+   if(linearToOutputTexel(vec4(.25)).r>.3)gl_FragColor.rgb=townGrade(gl_FragColor.rgb,${weatherTones});
    ${rich?'gl_FragColor.rgb+=(fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.; // no bands in the wide, smooth blue':''}
  }`
  }));sky.renderOrder=1; // after the solid things, only where they leave it visible

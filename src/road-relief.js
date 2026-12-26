@@ -1,29 +1,28 @@
 // Relief of everything the wheels roll on. Strong computers get slopes for the stones in the asphalt,
 // the blocks of the pavements and the ironwork, so that the sun, the headlights and the street lamps
 // find their edges. The textures are made here from numbers, nothing is downloaded for them.
-import {DataTexture,LinearFilter,LinearMipmapLinearFilter,RepeatWrapping,SRGBColorSpace,NoColorSpace} from 'three';
+import {DataTexture,LinearFilter,LinearMipmapLinearFilter,RepeatWrapping,RedFormat,SRGBColorSpace,NoColorSpace} from 'three';
 import {winter} from './season.js';
 
 /** Metres of road in one copy of `chippings`. */
 export const CHIPPINGS=1.9;
 const byte=v=>v<0?0:v>255?255:Math.round(v);
-function repeating(data,w,h,{colour=false,anisotropy=16,flipY=false}={}){
- const map=new DataTexture(data,w,h);
+function repeating(data,w,h,{colour=false,anisotropy=16,flipY=false,format}={}){
+ const map=new DataTexture(data,w,h,format);
  map.wrapS=map.wrapT=RepeatWrapping;map.magFilter=LinearFilter;map.minFilter=LinearMipmapLinearFilter;
  map.anisotropy=anisotropy;map.generateMipmaps=true;map.flipY=flipY;map.colorSpace=colour?SRGBColorSpace:NoColorSpace;map.needsUpdate=true;
  return map;
 }
 
-/**
- * Worn asphalt seen from above: stones of 3 to 14 mm in dark binder. Shade in red with a mean of one half,
- * slope in green (east) and blue (south), 0.6 at the ends, height in alpha.
- */
-export function chippings(S=1024){
- const height=new Float32Array(S*S),shade=new Float32Array(S*S),px=S/CHIPPINGS;
+// Worn asphalt seen from above. Keep the same density of stones (3 to 14 mm)
+// when making the smaller, single-channel tile for ordinary graphics.
+function stoneField(S,span){
+ const height=new Float32Array(S*S),shade=new Float32Array(S*S),px=S/span;
  let seed=6011;
  const random=()=>(seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296;
  for(let i=0;i<S*S;i++){height[i]=.10+random()*.2;shade[i]=.22+random()*.2}
- for(let k=0;k<118000;k++){
+ const count=Math.round(118000*(span/CHIPPINGS)**2);
+ for(let k=0;k<count;k++){
   const r=(.0017+.0053*random()**2.4)*px,x=random()*S,y=random()*S,a=random()*Math.PI,co=Math.cos(a),si=Math.sin(a);
   // Granite, dark diabase, pale limestone and now and then a reddish one, all ground flat by the tyres.
   const kind=random(),tone=(kind<.5?.44:kind<.72?.27:kind<.94?.66:.84)+(random()-.5)*.16;
@@ -36,6 +35,20 @@ export function chippings(S=1024){
   }
  }
  let mean=0;for(const v of shade)mean+=v/(S*S);
+ return {height,shade,mean,px};
+}
+
+/** A 64 KiB tile with the same middle grey at every distance. */
+export function aggregate(){
+ const S=256,{shade,mean}=stoneField(S,.80);
+ const data=new Uint8Array(S*S);
+ for(let i=0;i<data.length;i++)data[i]=byte((shade[i]-mean+.5)*255);
+ return repeating(data,S,S,{format:RedFormat,anisotropy:4});
+}
+
+/** Shade in red, slope in green (east) and blue (south), 0.6 at the ends, height in alpha. */
+export function chippings(S=1024){
+ const {height,shade,mean,px}=stoneField(S,CHIPPINGS);
  const data=new Uint8Array(S*S*4),steep=.0017/(2/px)/.6*127.5;
  for(let j=0;j<S;j++)for(let i=0;i<S;i++){
   const q=j*S+i,up=(j+S-1)%S*S+i,down=(j+1)%S*S+i,left=j*S+(i+S-1)%S,right=j*S+(i+1)%S;

@@ -1,5 +1,4 @@
-// The little that moves in a quiet town: once in a few minutes a car passes, now and then somebody
-// walks along the pavement. Only rules here, no drawing (life-models.js) and nothing for the other
+// Passing cars and neighbours on the pavements. Only rules here, no drawing (life-models.js) and nothing for the other
 // parts of the game: these cars are no opponents, no friends and nothing the police or the radar know.
 //
 // Nothing of it exists while anything is being raced, timed or played together: see `quiet` in step().
@@ -14,10 +13,12 @@ import {walks,visualRoads} from './sidewalks.js';
 import {crossings} from './road-markings.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {winter} from './season.js';
+import {pick} from './device.js';
 
 export const MOST=2,CAR_SEEN=380,WALK_SEEN=170; // cars at once, metres from which each is drawn
 const LOOK=.2,FRONT=2.15,WHEELS=1.28; // seconds between two decisions; metres from the middle to the bumper and to an axle
-const GAPS={car:[60,130],walk:[80,190],again:[50,110]}; // seconds of empty street
+export const WALKERS=pick(2,3,5,6);
+const GAPS={car:[35,76],walk:[12,26],again:[14,30]}; // seconds between arrivals in daylight
 
 // --- the streets as a graph ----------------------------------------------
 // Paved public streets only: no yards, no lots, no gravel, neither the race track nor the airfield.
@@ -188,25 +189,34 @@ function seen(p,at){
 /** `random` for the tests. step() returns how hard the player's car touched another one, like bump() does. */
 export function life({random=Math.random,snow=winter}={}){
  const cars=[],people=[],between=([a,b])=>a+(b-a)*random();
- const next={car:between(GAPS.car)*.6,walk:between(GAPS.walk)*.4};
+ const next={car:between(GAPS.again),walk:between(GAPS.walk)};
  let clock=0,asleep=false,X=NaN,Z=NaN,ids=0,tries=0;
+ const routes=new WeakMap();
  const l={cars,people,
-  /** Does anything move that the player might see? Otherwise the picture may rest. */
-  lively(p){return cars.some(c=>Math.abs(c.speed)>.05&&Math.hypot(c.x-p.x,c.z-p.z)<CAR_SEEN)||people.some(o=>(o.pace>.02||o.fading)&&Math.hypot(o.x-p.x,o.z-p.z)<WALK_SEEN)},
+  /** Passing traffic still needs the full frame rate when the player parks. */
+  driving(p){return cars.some(c=>Math.abs(c.speed)>.05&&Math.hypot(c.x-p.x,c.z-p.z)<CAR_SEEN)},
+  walking(p){return people.some(o=>Math.hypot(o.x-p.x,o.z-p.z)<WALK_SEEN)},
   /** Everyone is gone at once, and it stays quiet for a good while. */
   clear(gap=GAPS.again){cars.length=people.length=0;next.car=between(gap);next.walk=between(gap)},
   /** `quiet`: the player just drives about. `night` 0 to 1. */
   step(dt,p,{quiet=true,night=0}={}){
    if(!quiet){if(!asleep){asleep=true;l.clear()}return 0}
+   // Only the first frame can start with pedestrians in plain sight.
+   // The camera may already see the street after a race or a reposition.
    if(asleep){asleep=false;l.clear()}
-   // Put somewhere else on the map: there nothing may stand about already.
-   if(Math.hypot(p.x-X,p.z-Z)>25)l.clear([25,80]);
+   else if(Math.hypot(p.x-X,p.z-Z)>25)l.clear();
+   else if(Number.isNaN(X)&&Math.abs(p.speed)<.1&&night<.75){
+    sendWalker(p,night,true);
+    if(WALKERS>2&&night<.35)sendWalker(p,night,true);
+   }
    X=p.x;Z=p.z;clock+=dt;
    const think=clock>=LOOK;
    if(think){
     clock=0;
     if((next.car-=LOOK*(1-.6*night))<=0){if(cars.length<MOST&&sendCar(p)){next.car=between(GAPS.car);tries=0}else next.car=Math.min(20,2+tries++)}
-    if((next.walk-=LOOK*(1-.7*night)*(snow?.8:1))<=0)next.walk=people.length||!sendWalker(p,night)?6:between(GAPS.walk);
+    if((next.walk-=LOOK*(1-.8*night)*(snow?.8:1))<=0){
+     next.walk=people.length>=(night>.7?1:WALKERS)||!sendWalker(p,night)?3:between(GAPS.walk);
+    }
    }
    let hit=0;
    for(let i=cars.length-1;i>=0;i--){
@@ -238,7 +248,9 @@ export function life({random=Math.random,snow=winter}={}){
   const rolling=Math.abs(p.speed)>4,travel=p.dir+(p.speed<0?Math.PI:0);
   const toward=e=>Math.cos(e.dir-travel)<0;
   edges.sort((a,b)=>toward(b)-toward(a));
-  const e=edges[random()<(rolling?.7:.5)?0:edges.length-1],meet=toward(e)||!rolling;
+  // A parked player can block a narrow lane indefinitely. Keep the opposite lane alive.
+  const waiting=!rolling&&cars.some(c=>c.v<.3&&Math.hypot(c.x-p.x,c.z-p.z)<25);
+  const e=edges[waiting||random()<(rolling?.7:.5)?0:edges.length-1],meet=toward(e)||!rolling;
   const way=[...walkOn(e,560,random,true),e,...walkOn(e,rolling?1300:800,random)];
   const cruise=(35+15*random())/3.6*(snow?.85:1),path=line(way,cruise);
   let near=0,d0=1e9;path.forEach((o,i)=>{const d=Math.hypot(o.x-p.x,o.z-p.z);if(d<d0){d0=d;near=i}});
@@ -304,6 +316,13 @@ export function life({random=Math.random,snow=winter}={}){
     }
    }
   }
+  // Indicate before a junction and hold it until the rear axle has cleared it.
+  c.signal=0;
+  for(let j=Math.max(0,i-5);j<=Math.min(c.path.length-1,i+8+c.v*1.6);j++){
+   if(!c.path[j].node)continue;
+   const turn=wrap(c.path[Math.min(c.path.length-1,j+10)].dir-c.path[Math.max(0,j-10)].dir);
+   if(Math.abs(turn)>.55){c.signal=Math.sign(turn);break}
+  }
   const here=c.path[i],brake=c.v*c.v/4.4,reach=12+brake+c.v;
   let goal=Math.min(here.limit,c.path[Math.min(c.path.length-1,i+2)].limit);
   // The very end of the road: he pulls up and stays.
@@ -358,41 +377,73 @@ export function life({random=Math.random,snow=winter}={}){
  }
 
  // --- people
- function sendWalker(p,night){
-  const f=Math.sin(p.dir),g=-Math.cos(p.dir),fast=Math.abs(p.speed)>4,list=[];
-  for(const way of footways()){
-   const at=way[way.length>>1]||way.find(Boolean);if(!at)continue;
-   const u=at[0][0]-p.x,v=at[0][1]-p.z,d=Math.hypot(u,v);if(d>240||d<30)continue;
-   // Somebody the player will pass, not somebody he has left behind.
-   if(fast&&(u*f+v*g)*Math.sign(p.speed)<d*.6)continue;
-   list.push(way);
+ // Sample each path along its length. A long street can pass under the player's
+ // nose even when its midpoint is several blocks away. Only check the best few
+ // paths against fences, walls and the kerb, and keep the result for later.
+ function sendWalker(p,night,arrival=false){
+  if(people.length>=WALKERS)return false;
+  const sign=p.speed<0?-1:1,f=Math.sin(p.dir)*sign,g=-Math.cos(p.dir)*sign,fast=Math.abs(p.speed)>4;
+  const near=arrival?12:58,far=arrival?75:210;
+  const target=arrival?(people.length?44:19):fast?182:80;
+  const score=(x,z)=>{
+   const u=x-p.x,v=z-p.z,d=Math.hypot(u,v),ahead=(u*f+v*g)/Math.max(1,d);
+   if(d<near||d>far||fast&&ahead<.65)return Infinity;
+   return Math.abs(d-target)+(1-ahead)*(arrival?30:fast?110:18);
+  };
+  const list=[];
+  for(const path of footways()){
+   let best=Infinity;
+   for(let i=0;i<path.length;i+=7)if(path[i])best=Math.min(best,score(...path[i][0]));
+   if(best<Infinity)list.push({path,rank:best+random()*9});
   }
-  for(let n=0;n<3&&list.length;n++){
-   const [way]=list.splice(Math.floor(random()*list.length),1),runs=stretches(way);if(!runs.length)continue;
-   const run=runs[Math.floor(random()*runs.length)],from=Math.floor(random()*(run.length-1));
-   for(let k=0;k<run.length;k+=6){
-    const i=(from+k)%(run.length-1),o=run[i],d=Math.hypot(o.x-p.x,o.z-p.z);
-    if(d<55||d>230||d<WALK_SEEN+5&&seen(p,o))continue;
-    // Along the longer part, so that he has somewhere to go.
-    const way=i<run.length/2?1:-1,first=setWalker(run,i,way);
-    if(first.look.dog===undefined&&random()<.3&&run.length>30&&!night)setWalker(run,clamp(i-way*1.1,0,run.length-1),way,first);
-    return true;
+  list.sort((a,b)=>a.rank-b.rank);
+  for(const {path} of list.slice(0,6)){
+   if(!routes.has(path))routes.set(path,stretches(path));
+   let best=Infinity,choice;
+   for(const run of routes.get(path)){
+    if(people.some(o=>o.run===run))continue;
+    for(let i=2;i<run.length-2;i+=4){
+     const o=run[i],rank=score(o.x,o.z)+random()*4;
+     if(rank>=best||people.some(a=>Math.hypot(a.x-o.x,a.z-o.z)<18))continue;
+     const d=Math.hypot(o.x-p.x,o.z-p.z);
+     if(arrival?!open(p,o):d<WALK_SEEN+5&&seen(p,o))continue;
+     best=rank;choice={run,i};
+    }
    }
+   if(!choice)continue;
+   const {run,i}=choice,way=i<run.length/2?1:-1,first=setWalker(run,i,way);
+   if(!first.look.dog&&people.length<WALKERS&&run.length>30&&!night&&random()<.3){
+    const friend=setWalker(run,i-way*1.1,way,first);
+    // The pair can straddle the corner of a house.
+    if(!arrival&&Math.hypot(friend.x-p.x,friend.z-p.z)<WALK_SEEN+5&&seen(p,friend))people.pop();
+   }
+   return true;
   }
   return false;
  }
  function setWalker(run,s,way,friend=null){
   const kinds=['coat','jacket','jacket','granny','bag','coat'],kind=friend?'jacket':kinds[Math.floor(random()*kinds.length)];
   const o={id:'gajejs-'+(++ids),run,s,way,up:.01,walk:friend?friend.walk:(kind==='granny'?.85:1.2+.25*random())*(snow?.9:1),pace:0,far:random()*2,x:0,z:0,dir:0,ax:0,az:0,wait:0,shown:1,fading:false,
-   look:{kind,seed:Math.floor(random()*1e6),tall:kind==='granny'?.92:.95+.12*random(),...(kind==='jacket'&&!friend&&random()<.25?{dog:true}:{})}};
-  const a=run[Math.floor(clamp(s,0,run.length-1.01))],b=run[Math.floor(clamp(s,0,run.length-1.01))+1];
-  o.dir=Math.atan2((b.x-a.x)*way,(a.z-b.z)*way);o.x=a.x;o.z=a.z;o.up=a.up;o.pace=o.walk;people.push(o);return o;
+   look:{kind,seed:Math.floor(random()*1e6),tall:kind==='granny'?.92:.95+.12*random(),...(kind==='jacket'&&!friend&&!people.some(a=>a.look.dog)&&random()<.25?{dog:true}:{})}};
+  const i=Math.floor(clamp(s,0,run.length-1.01)),a=run[i],b=run[i+1],t=s-i;
+  o.dir=Math.atan2((b.x-a.x)*way,(a.z-b.z)*way);
+  o.x=a.x+t*(b.x-a.x);o.z=a.z+t*(b.z-a.z);o.up=a.up+t*(b.up-a.up);
+  o.pace=o.walk;people.push(o);return o;
  }
  /** False when he is gone. */
  function stroll(o,dt,p,think){
   const dx=o.x-p.x,dz=o.z-p.z,d=Math.hypot(dx,dz);
   if(think){
    if(d>WALK_SEEN+50)return false;
+   // A short glance at a passing car, then back to the pavement. No staring at
+   // a parked player, and no new glance until the car has gone past.
+   if(d>25)o.noticed=false;
+   if(!o.noticed&&d<16&&Math.abs(p.speed)>2){
+    o.noticed=true;o.attention=1.1+o.look.tall*.3;
+   }
+   if(o.attention>0)o.attention-=LOOK;
+   const turn=wrap(Math.atan2(-dx,dz)-o.dir);
+   o.lookAt=o.attention>0&&Math.abs(turn)<2.35?-clamp(turn,-1.05,1.05):0;
    if(d>100){if((o.gone=(o.gone||0)+LOOK)>4){o.gone=2;if(!seen(p,o))return false}}else o.gone=0;
    // Will the car come here? Then away from its way, but never onto the asphalt.
    o.flee=0;

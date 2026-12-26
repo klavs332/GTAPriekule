@@ -8,6 +8,13 @@ import {calm,light} from './device.js';
 export const windTime={value:0};
 export const blow=()=>{if(!calm)windTime.value=performance.now()/1000%6283};
 /** gusts(place in metres, time) is 0 in a lull and 1 in a gust. The crests are some 50 m apart and run downwind at 6 m/s. */
+export function breeze(x,z,time=windTime.value){
+ const a=.8*x+.6*z,b=-.6*x+.8*z;
+ const wave=Math.sin(a*.13-time*.8+1.6*Math.sin(b*.045+time*.11));
+ const s=light?wave:.62*wave+.38*Math.sin(a*.047+b*.031-time*.31);
+ const t=Math.max(0,Math.min(1,(s+.7)/1.65));
+ return t*t*(3-2*t);
+}
 export const gusts=`
  float gusts(vec2 p,float time){
   float a=dot(p,vec2(.80,.60)),b=dot(p,vec2(-.60,.80));

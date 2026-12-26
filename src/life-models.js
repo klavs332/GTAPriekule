@@ -2,11 +2,12 @@
 // a person is one mesh with a small skeleton, so walking costs one draw call.
 import * as T from 'three';
 import {clamp,roadHeight} from './height.js';
-import {parkedCar} from './parked.js';
+import {parkedCar,trafficFinish} from './parked.js';
 import {contactShadow} from './car.js';
-import {CAR_SEEN,WALK_SEEN,footing,prepare} from './life.js';
+import {CAR_SEEN,WALK_SEEN,WALKERS,footing,prepare} from './life.js';
 import {wrap} from './town.js';
 import {festive,winter} from './season.js';
+import {sky} from './night.js';
 import {level,ultra} from './device.js';
 
 const TAU=Math.PI*2,NEAR=55,SHADOW=28; // metres: detailed wheels, and the reach of the sharp sun shadow
@@ -32,18 +33,17 @@ function pieces(seed){
  bodies.set(type,made);return made;
 }
 const LOOKS=18,seedOf=look=>5+(look%LOOKS)*7,typeOf=seed=>(Math.floor(seed/4)+Math.floor(seed/29))%3;
+// Keep at most one spare finish per colour. A second car of the same colour
+// needs its own material only as long as both are in view.
 const coats=new Map();
-/** Nothing lies on a car that is being driven. */
 function finish(seed){
- if(!coats.has(seed)){
-  const m=parkedCar(seed,true).material;let own=m;
-  if(winter){own=m.clone();own.onBeforeCompile=m.onBeforeCompile;own.customProgramCacheKey=()=>'moving';own.defines={...m.defines,NO_SNOW:1}}
-  coats.set(seed,own);
- }
- return coats.get(seed);
+ const bulbs={value:new T.Vector4()},material=trafficFinish(seed,bulbs);
+ if(winter)material.defines={...material.defines,NO_SNOW:1};
+ return {material,bulbs};
 }
 function makeCar(look,ground){
- const seed=seedOf(look),{body,wheels,far,axles}=pieces(seed),material=finish(seed),group=new T.Group(),lean=new T.Group();
+ const seed=seedOf(look),{body,wheels,far,axles}=pieces(seed),paint=coats.get(seed)??finish(seed),{material,bulbs}=paint,group=new T.Group(),lean=new T.Group();
+ coats.delete(seed);
  const mesh=g=>{const m=new T.Mesh(g,material);m.receiveShadow=m.castShadow=m.userData.moves=true;return m};
  const shell=mesh(body),low=new T.Mesh(far,material);low.receiveShadow=true;low.userData.moves=true;lean.add(shell,low);group.add(lean);
  const turning=axles.flatMap((z,front)=>[-1,1].map((s,i)=>{
@@ -55,7 +55,12 @@ function makeCar(look,ground){
  contactShadow(group,[-2.05,2.05],.84,{axles:[axles[0],axles[1]],track:.75});
  group.name='Garāmbraucējs';group.rotation.order='YXZ';
  let spin=0,pitch=0,roll=0,v=null,dir=0,steer=0;
- return {group,update(dt,c,away){
+ let blink=0,signal=0;
+ return {group,release(){if(coats.has(seed))material.dispose();else coats.set(seed,paint)},update(dt,c,away){
+  const turn=c.loose?2:c.signal||0,dim=Math.max(sky.night,sky.rain*.65);
+  blink=turn===signal?(blink+dt)%.72:0;signal=turn;
+  const on=blink<.36?1:0;
+  bulbs.value.set(c.braking?1.9:.055+.38*dim,.52+1.9*dim,turn===-1||turn===2?on:0,turn>0?on:0);
   const f=Math.sin(c.dir),g=-Math.cos(c.dir),y=(a,b)=>ground(c.x+f*a-g*b,c.z+g*a+f*b);
   const a=y(1.27,0),b=y(-1.27,0),l=y(0,-.76),r=y(0,.76);
   group.position.set(c.x,(a+b)/2+.004,c.z);group.rotation.set(-Math.atan((a-b)/2.54),Math.PI-c.dir,Math.atan((l-r)/1.52));
@@ -139,8 +144,8 @@ const COATS=['#4a4f58','#6b4a3a','#39495a','#5b5f4c','#7a3b3a','#8a8478','#2f333
 const dim=(color,k)=>new T.Color(color).multiplyScalar(k);
 /** The spectators sometimes stand just behind a speaking actor. Keep the features
  * on the same mesh as the coat, even at the lighter settings. */
-function spectatorHead(s,seed,face){
- const hair=HAIR[Math.floor(seed/5)%HAIR.length],beard=seed%4===2,shades=seed%4===0,long=seed%2===1;
+function spectatorHead(s,seed,face,mechanic=false){
+ const hair=mechanic?'#231e1c':HAIR[Math.floor(seed/5)%HAIR.length],beard=mechanic||seed%4===2,shades=!mechanic&&seed%4===0,long=!mechanic&&seed%2===1;
  const width=.073+(seed%3)*.004,jaw=long?.054:beard?.067:.06,chin=beard?.42:1;
  const ring=(y,z,w,d,k=1)=>[0,y,z,w,d,HEAD,HEAD,0,k];
  const oval=(x,y,z,w,h,d,color,sides,from)=>s.ball(x,y,z,w,h,d,color,HEAD,sides,from,1,full?6:4);
@@ -171,7 +176,14 @@ function spectatorHead(s,seed,face){
  if(shades)s.box(0,1.629,.103,.02,.006,.008,'#262424',HEAD);
  oval(0,1.649,-.019,width+.009,.098,.104,hair,10,-.51);
  if(long)s.skin([ring(1.46,-.064,.066,.032),ring(1.57,-.047,.091,.065),ring(1.67,-.026,.088,.087)],hair,9);
- if(festive||seed%3===0){
+ if(mechanic){
+  // The workshop's long beard and backwards cap, on the same skeleton as the other people in town.
+  s.skin([ring(1.425,.064,.021,.022),ring(1.473,.049,.059,.059),ring(1.518,.035,.075,.069),ring(1.546,.014,.078,.078)],hair,12);
+  for(const u of [-1,1])oval(u*.064,1.555,.034,.013,.047,.034,hair,8,-1);
+  s.ball(0,1.66,-.006,.095,.105,.117,'#17191e',HEAD,12,-.06,1);
+  s.ball(0,1.655,-.15,.087,.007,.072,'#17191e',HEAD,12);
+  s.box(-.018,1.661,.112,.016,.014,.003,'#71777c',HEAD);
+ }else if(festive||seed%3===0){
   const cap=['#30343c','#7c3432','#56605a','#a7a296'][Math.floor(seed/5)%4];
   oval(0,1.66,-.003,.094,.108,.11,cap,10,0);
   s.skin([ring(1.655,-.003,.096,.112),ring(1.685,-.003,.095,.111)],dim(cap,.8),12,false);
@@ -220,7 +232,7 @@ export function personShape({kind,seed,wear={},spectator=false}){
   s.skin([[0,1.448,-.004,.108,.090,CHEST],[0,1.476,-.008,.078,.076,CHEST],[0,1.503,-.016,.071,.072,CHEST]],dim(top,.88),12,false,.02);
  }
  s.skin([[0,1.44,0,.052,.054,CHEST],[0,1.53,.008,.049,.052,HEAD]],granny||festive?of(SCARVES,3):face,9);
- if(spectator){spectatorHead(s,seed,face);return s.done()}
+ if(spectator||kind==='mechanic'){spectatorHead(s,seed,face,kind==='mechanic');return s.done()}
  // The skull narrows to the jaw and the chin.
  if(full){
   s.skin([[0,1.497,.030,.026,.030,HEAD],[0,1.512,.028,.044,.055,HEAD],[0,1.545,.018,.060,.076,HEAD],[0,1.59,.012,.071,.088,HEAD],[0,1.64,.008,.077,.093,HEAD],[0,1.69,.002,.070,.085,HEAD],[0,1.725,-.004,.045,.056,HEAD],[0,1.737,-.006,.012,.016,HEAD]],face,12);
@@ -279,8 +291,9 @@ export function bystander(look){
   const breath=Math.sin(t*1.7);
   for(const i of [0,1]){
    const k=i?-1:1,up=i?0:wave*(1-hold);
-   b[ARM[i]].rotation.set(.03-.38*hold,0,k*(.07-.05*hold)+up*2.45);
-   b[FORE[i]].rotation.set(-.2-1.0*hold,0,(up?.35*Math.sin(t*7)*up:0)-k*.18*hold);
+   const elbow=look.kind==='mechanic'?.98*up:0;
+   b[ARM[i]].rotation.set(.03-.38*hold,0,k*(.07-.05*hold)+up*2.45-elbow);
+   b[FORE[i]].rotation.set(-.2-1.0*hold,0,elbow+(up?.35*Math.sin(t*7)*up:0)-k*.18*hold);
   }
   b[1].rotation.set(.02+.012*breath,.05*Math.sin(t*.6),0);b[2].rotation.set(.12*hold-.02,.10*Math.sin(t*.8),.03*Math.sin(t*.5));
   b[0].rotation.z=.02*Math.sin(t*.45);
@@ -292,13 +305,14 @@ export function passersBy(scene){
  const ground=roadHeight(),cars=new Map(),cloth=new T.MeshLambertMaterial({vertexColors:true,defines:{NO_SNOW:1}});
  const veil=()=>new T.MeshLambertMaterial({vertexColors:true,transparent:true,defines:{NO_SNOW:1}});
  // Made with the town, so that nothing stops when the first one appears.
- const people=[0,1].map(i=>figure(BONES,personShape({kind:i?'jacket':'coat',seed:i}),cloth,veil())),dog=figure(DOG,dogShape(0),cloth,people[0].ghost);
+ const people=Array.from({length:WALKERS},(_,i)=>figure(BONES,personShape({kind:i?'jacket':'coat',seed:i}),cloth,veil())),dog=figure(DOG,dogShape(0),cloth,people[0].ghost);
  // The other kind of cloth is only seen for a moment. Its shader has to be ready as well.
  const spare=figure(BONES,people[0].mesh.geometry,people[0].ghost,null).mesh;
  const lead=new T.Mesh(new T.CylinderGeometry(.006,.006,1,4),new T.MeshLambertMaterial({color:0x2a2420,defines:{NO_SNOW:1}}));lead.visible=false;lead.userData.moves=true;
  for(const f of [...people,dog])scene.add(f.mesh);scene.add(spare,lead);
  for(let look=0;look<LOOKS;look++)pieces(seedOf(look));
- if(winter){const m=new T.Mesh(pieces(seedOf(0)).far,finish(seedOf(0)));m.visible=false;scene.add(m)}
+ const first=seedOf(0),paint=finish(first),sample=new T.Mesh(pieces(first).far,paint.material);
+ sample.visible=false;scene.add(sample);coats.set(first,paint);
  const hand=new T.Vector3(),collar=new T.Vector3(),up=new T.Vector3(0,1,0),beside={x:0,z:0,ax:.55,az:.25,look:0,ready:false};
  /** Arms, legs and the slight rise of every step, from the metres walked. */
  function walk(f,o,dt){
@@ -321,7 +335,14 @@ export function passersBy(scene){
   b[0].position.y=f.home[0].y-.84*(1-Math.cos(s*sin))-.005;
   // The weight goes over the leg that stands.
   b[0].position.x=-.022*s*cos*2;
-  b[0].rotation.set(stoop?.08:0,.10*s*sin,-.07*s*cos);b[1].rotation.set((stoop?.20:.02)+.05*Math.max(0,pace-1.5),-.22*s*sin,.06*s*cos);b[2].rotation.set(stoop?-.18:-.02,.12*s*sin,0);
+  // Shift weight at a stop, breathe, and let the shoulders follow a glance.
+  f.time+=dt;
+  f.gaze+=((o.lookAt||0)-f.gaze)*(1-Math.exp(-dt*6));
+  const idle=Math.max(0,1-pace),shift=idle*Math.sin(f.time*1.22),breath=Math.sin(1.7*f.time);
+  b[0].position.x+=.018*shift;
+  b[0].rotation.set(stoop?.08:0,.10*s*sin,-.07*s*cos+.018*shift);
+  b[1].rotation.set((stoop?.20:.02)+.05*Math.max(0,pace-1.5)+.011*breath,-.22*s*sin+.23*f.gaze,.06*s*cos);
+  b[2].rotation.set((stoop?-.18:-.02)+.012*breath,.12*s*sin+.77*f.gaze+.18*idle*Math.sin(.93*f.time),.03*shift);
  }
  function leash(o,owner,dt){
   const f=Math.sin(o.dir),g=-Math.cos(o.dir),m=dog.mesh;
@@ -341,7 +362,7 @@ export function passersBy(scene){
  /** `life` is null while there is nobody. */
  function update(dt,life,eye){
   const list=life?.cars||[];
-  for(const [id,c] of cars)if(!list.some(o=>o.id===id)){scene.remove(c.group);c.shade.geometry.dispose();c.shade.material.map.dispose();c.shade.material.dispose();cars.delete(id)}
+  for(const [id,c] of cars)if(!list.some(o=>o.id===id)){scene.remove(c.group);c.shade.geometry.dispose();c.shade.material.map.dispose();c.shade.material.dispose();c.release();cars.delete(id)}
   for(const o of list){
    const away=Math.hypot(o.x-eye.x,o.z-eye.z);let c=cars.get(o.id);
    if(!c){c=makeCar(o.look,ground);c.shade=c.group.children.find(m=>m.userData.contactShadow);scene.add(c.group);cars.set(o.id,c)}
@@ -353,7 +374,7 @@ export function passersBy(scene){
    let f=people.find(f=>f.id===o.id);
    if(!f){
     f=people.find(f=>!f.id);if(!f)continue;
-    f.id=o.id;f.far=o.far;f.phase=o.far;f.swing=undefined;f.mesh.geometry!==spare.geometry&&f.mesh.geometry.dispose();f.mesh.geometry=personShape(o.look);f.mesh.scale.setScalar(o.look.tall);if(o.look.dog)beside.ready=false;
+    f.id=o.id;f.far=o.far;f.phase=o.far;f.gaze=0;f.time=o.look.seed%40;f.swing=undefined;f.mesh.geometry!==spare.geometry&&f.mesh.geometry.dispose();f.mesh.geometry=personShape(o.look);f.mesh.scale.setScalar(o.look.tall);if(o.look.dog)beside.ready=false;
    }
    const away=Math.hypot(o.x-eye.x,o.z-eye.z),m=f.mesh;m.visible=away<WALK_SEEN;if(!m.visible)continue;
    m.position.set(o.x,ground(o.x,o.z)+o.up,o.z);m.rotation.y=Math.PI-o.dir;m.castShadow=away<SHADOW;
