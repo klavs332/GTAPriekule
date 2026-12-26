@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.229',date:'26.12.2026.',title:'Garāža — studijas gaismas un auto atspīdums uz grīdas',changes:[
+  ['Auto studija',
+   'Garāžā nospied “Studija”, lai savu auto apskatītu zilā un oranžā gaismā ar atspīdumu uz tumšas grīdas',
+   'Nospied vēlreiz vai pārslēdzies uz citu auto, lai atgrieztos garāžā']
+ ]},
  {version:'1.228',date:'26.12.2026.',title:'Trīs liepu vainagu formas, dabiskāki zari, krūmi un dzīvžogi',changes:[
   ['Koki un krūmi Priekulē',
    'Pie Aizputes ielas dīķa līdzās kuplām, apaļām liepām aug vēja liektas liepas un liepas ar gaisīgu vainagu',
