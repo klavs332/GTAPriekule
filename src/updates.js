@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.301',date:'27.12.2026.',title:'Koši laima zaļa zāle visā Priekulē',changes:[
+  ['Laima zaļa zāle',
+   'Vasarā mauriņi, pļavas un ceļmalas visā Priekulē ir koši laima zaļas',
+   'Jauno toni redzēsi arī Līgo trasē un ātrajā grafikā']
+ ]},
  {version:'1.300',date:'26.12.2026.',title:'Vairāk dziļuma visos grafikas līmeņos',changes:[
   ['Vairāk dziļuma Priekules ielās',
    'Ēku saulainā puse labāk izceļas pret ēnā esošo pusi',
