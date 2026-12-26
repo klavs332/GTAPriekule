@@ -5,6 +5,22 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.180',date:'26.12.2026.',title:'Grāvis: Gatis un Tomass sataisa, ka tu brauci pilnā',changes:[
+  ['Ko viņi izdarīja grāvī',
+   'Aina pēc kūleņa ir garāka: Tomass un Gatis izdomā, kā tevi padarīt par vainīgo',
+   'Tagad saprotams, kāpēc visa Priekule domā, ka tu brauci pilnā']
+ ],tip:'pauzes izvēlnē atver “Saglabātās spēles” un noskaties ainu “Grāvis”.'},
+ {version:'1.179',date:'26.12.2026.',title:'Golf 3 precīzāks: īsta virsbūve abiem',changes:[
+  ['Golf 3 izskatās kā īsts',
+   'Abiem Golf 3 ir jauna virsbūve ar pareizu formu, lukturiem, resti un bamperiem',
+   'Aizmugurē ir īstie lukturi, kuros atsevišķi deg bremzes un atpakaļgaita',
+   'Pirmajam ir melni spoguļi un TDI uzraksts, otram melnas arkas, stikla lūka un spoileris']
+ ],tip:'garāžā apskati Golf 3 no visām pusēm.'},
+ {version:'1.178',date:'26.12.2026.',title:'T5 ir tikai aizņemts un garāžā nepaliek',changes:[
+  ['VW T5 bija tikai aizņemts',
+   'Pēc alus kravas T5 vairs nepaliek tavā garāžā, arī jau iesāktā spēlē',
+   'Ja biji T5 ielicis detaļas, neonu vai krāsu, nauda par tām ir atpakaļ tavā makā']
+ ]},
  {version:'1.177',date:'26.12.2026.',title:'Vasarā reizēm uznāk lietus, un slapjā ceļā atspīd laternas',changes:[
   ['Lietus un slapjš ceļš',
    'Vasarā reizēm uznāk lietus: katrā spēles stundā ir 10 % iespēja',
