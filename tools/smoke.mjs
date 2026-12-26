@@ -26,7 +26,9 @@ const prep=`<script>
 let captured;const opened=location.hash; // #sakums does not stay in the address
 localStorage.setItem('priekule.versija',location.hash==='#test'?'1.0':${JSON.stringify(updates[0].version)});
 // A new game has no name yet, and #sakums is asked for it.
-if(location.hash!=='#sakums'&&location.search!=='?xbox')localStorage.setItem('priekule.name','Tests');
+const software=location.search==='?xbox=1&atrs=1',legacy=location.search==='?xbox&atrs';
+const consoleStart=location.search==='?xbox'||software||legacy;
+if(location.hash!=='#sakums'&&!consoleStart)localStorage.setItem('priekule.name','Tests');
 // The scripted crash is recorded with the turquoise Golf 3.
 // Every car is needed, so everyone on the blacklist is beaten already.
 if(['#test','#snow','#december'].includes(location.hash))localStorage.setItem('priekule.karjera','{"version":3,"beaten":7,"owned":["golf3t","bora","golf","audi80","passat","b6","e91","bmw","a4","tt","superb","e36","e39","e90","m4","g63"]}');
@@ -84,7 +86,11 @@ async function xboxStart(){
  Object.defineProperty(document,'fullscreenEnabled',{value:true});
  document.documentElement.requestFullscreen=async()=>{requests++;throw Error('Requires activation')};
  const scene=el('scene'),create=scene.getContext.bind(scene);
- scene.getContext=(kind,options)=>options?.powerPreference==='high-performance'?null:create(kind,options);
+ scene.getContext=(kind,options)=>{
+  if(kind==='webgl2'&&(software||legacy||options?.powerPreference==='high-performance'))return null;
+  if(kind==='webgl'&&software)return null;
+  return create(kind,options);
+ };
  await hit(1);await poll(0);
  check(requests===1,'fullscreen on Play');
  check(el('front').hidden&&localStorage.getItem('priekule.name')===guest,'A starts without a keyboard');
@@ -95,7 +101,7 @@ function test(){
   if(window.startPage&&!el('front').hidden){
    if(!el('startHow').textContent.includes('Gatavs')){setTimeout(test,100);return}
    try{
-    if(location.search==='?xbox')return xboxStart().catch(e=>finish(String(e)));
+    if(consoleStart)return xboxStart().catch(e=>finish(String(e)));
     if(location.search==='?ios17'){
      const scene=el('scene'),create=scene.getContext.bind(scene);
      scene.getContext=(kind,options)=>options?.powerPreference?null:create(kind,options);
@@ -135,10 +141,19 @@ function test(){
       gas.dispatchEvent(new PointerEvent('lostpointercapture',{pointerType:'touch'}));
       check(+el('speed').textContent>0&&!gas.classList.contains('on'),'iPhone accelerator and release');finish('PASSED');return;
      }
-     if(location.search==='?xbox'){
-      check(el('overlay').hidden&&localStorage.getItem('priekule-grafika-pedeja')==='viegla','light graphics, ready to drive');
+     if(consoleStart){
+      check(el('overlay').hidden&&localStorage.getItem('priekule-grafika-pedeja')===(software||legacy?'atra':'viegla'),'light graphics, ready to drive');
+      const sample=()=>{
+       const c=el('scene'),ctx=c.getContext('2d');
+       check(ctx&&c.width>100&&c.height>100,'software 3D canvas');
+       return ctx.getImageData(0,Math.floor(c.height*.65),c.width,1).data;
+      };
+      const before=software&&sample();
+      if(software)check(new Set(before).size>16,'a road and a car, not a blank sky');
       const pad=navigator.getGamepads()[0];pad.buttons[0]={pressed:false,value:0};pad.buttons[7]={pressed:true,value:1};
       for(let i=1;i<=21;i++)captured(i*48);
+      if(legacy)check(el('scene').getContext('webgl')?.getError()===0,'WebGL 1 draws without errors');
+      if(software)check(sample().some((v,i)=>v!==before[i]),'the picture moves when driving without WebGL');
       check(+el('speed').textContent>0,'RT drives from the Xbox start page');finish('PASSED');return;
      }
      check(window.startPage&&localStorage.getItem('priekule.name')==='Lapa'&&localStorage.getItem('priekule.grutiba')==='gruti','what was set on the start page');

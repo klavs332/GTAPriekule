@@ -381,7 +381,7 @@ function stand(x,z,height,sample){
  return rest<birches?4+Math.floor(rest/birches*1.999):Math.min(3,Math.floor((rest-birches)/(1-birches)*4));
 }
 
-export function vegetation(scene, trees, trunks, renderer=null) {
+export function vegetation(scene, trees, trunks, renderer=null, simple=null) {
   const random = seeded();
   // Each type has its own meshes, so the three groups can move independently.
   const groups=Array.from({length:3},()=>({cells:new Map(),meshes:[],generation:0})),cellSize=100;
@@ -464,44 +464,55 @@ export function vegetation(scene, trees, trunks, renderer=null) {
     cells.get(id).push(tree);
     if(trunks){trunks[index].tree=tree;trunks[index].pose=pose}
   }
-  const batches=[],leaves=leafAtlas(),bark=barkPictures();
+  const batches=[];
   // The last level is gone at its reach.
-  const limits=[REACH[0],REACH[1],REACH[2]-BLEND/2-SPARE];
-  // The same for every tree of a mesh.
-  const constant=(...v)=>new THREE.InstancedBufferAttribute(new Float32Array(v),v.length,false,1e6);
-  const pairs=kinds.map((_,type)=>treeShapes(type)),shapes=[0,1].map(lod=>pairs.map(p=>p[lod])),target=portraits(renderer,shapes[0],leaves,bark);
-  const solid=shapeMaterial(leaves,bark),flat=plateMaterial(target);
-  // Seen from the contact shadows in post.js a crown of thin twigs is a dark cave, and black would be all in it. So they
-  // are drawn right after those shadows, before the blur of speed, and blended: all are of one colour, so their order does not matter.
-  const late={transparent:true,forceSinglePass:true},thin=festive&&Object.assign(shapeMaterial(leaves,bark,true),late,{depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,customProgramCacheKey:()=>'thin twigs'}),thinFlat=festive&&Object.assign(plateMaterial(target),late);
-  const solidShadow=shadowOf('tree shape',shader=>{shader.vertexShader='attribute vec4 look;varying float wood;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n wood=step(1.5,look.x);'+growth)},
-    {head:'varying float wood;\n',body:'if(wood<.5&&texture2D(map,vMapUv,-.5).a<.40)discard;'});
-  const flatShadow=shadowOf('tree picture',plateVertex(true),{head:'varying vec4 sides;\n',body:'if(texture2D(map,sides.xy).a<.40)discard;'});
-  for(let lod=0;lod<3;lod++)for(let type=0;type<variants;type++){
-    const geometry=lod<2?shapes[lod][type]:new THREE.BufferGeometry(),bare=festive&&!!twigs[kinds[type].leaf];
-    if(lod===2){
-      geometry.setAttribute('position',new THREE.Float32BufferAttribute([-1,0,0,1,0,0,1,1,0,-1,1,0],3));
-      geometry.setAttribute('normal',new THREE.Float32BufferAttribute([0,1,0,0,1,0,0,1,0,0,1,0],3));
-      geometry.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));
-      geometry.setIndex([0,1,2,0,2,3]);geometry.setAttribute('plate',constant(type,shapes[0][type].userData.half));
-    }
-    const from=lod?limits[lod-1]:-2*BLEND,to=limits[lod];
-    geometry.setAttribute('span',constant(from-BLEND/2,from,to,to+BLEND/2));
-    const mesh=new THREE.InstancedMesh(geometry,!bare?lod<2?solid:flat:lod<2?[solid,thin]:thinFlat,counts[type]);
-    if(bare)mesh.renderOrder=1.62-lod*.01; // from far to near
-    mesh.customDepthMaterial=lod<2?solidShadow:flatShadow;
+  const limits=simple?[135]:[REACH[0],REACH[1],REACH[2]-BLEND/2-SPARE];
+  function add(mesh,type){
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(counts[type]*3),3);
     mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
-    // Player-centred streaming handles culling. The sphere always passes the test,
-    // which still sorts the trees into the right shadow map.
-    mesh.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e5);
-    mesh.castShadow=lod!==1; // the middle ones stand beyond the town map, and the far map takes them anyway
-    mesh.receiveShadow=lod===0||lod===1&&!light;
     mesh.name='Priekule · koki';
     mesh.count=0;
     scene.add(mesh);
     batches.push(mesh);groupOf(type).meshes.push(mesh);
+  }
+  if(simple){
+    kinds.forEach((kind,type)=>{
+      const {geometry,material}=simple(kind);
+      add(new THREE.InstancedMesh(geometry,material,counts[type]),type);
+    });
+  }else{
+    const leaves=leafAtlas(),bark=barkPictures();
+    // The same for every tree of a mesh.
+    const constant=(...v)=>new THREE.InstancedBufferAttribute(new Float32Array(v),v.length,false,1e6);
+    const pairs=kinds.map((_,type)=>treeShapes(type)),shapes=[0,1].map(lod=>pairs.map(p=>p[lod])),target=portraits(renderer,shapes[0],leaves,bark);
+    const solid=shapeMaterial(leaves,bark),flat=plateMaterial(target);
+    // Seen from the contact shadows in post.js a crown of thin twigs is a dark cave, and black would be all in it. So they
+    // are drawn right after those shadows, before the blur of speed, and blended: all are of one colour, so their order does not matter.
+    const late={transparent:true,forceSinglePass:true},thin=festive&&Object.assign(shapeMaterial(leaves,bark,true),late,{depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,customProgramCacheKey:()=>'thin twigs'}),thinFlat=festive&&Object.assign(plateMaterial(target),late);
+    const solidShadow=shadowOf('tree shape',shader=>{shader.vertexShader='attribute vec4 look;varying float wood;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n wood=step(1.5,look.x);'+growth)},
+      {head:'varying float wood;\n',body:'if(wood<.5&&texture2D(map,vMapUv,-.5).a<.40)discard;'});
+    const flatShadow=shadowOf('tree picture',plateVertex(true),{head:'varying vec4 sides;\n',body:'if(texture2D(map,sides.xy).a<.40)discard;'});
+    for(let lod=0;lod<3;lod++)for(let type=0;type<variants;type++){
+      const geometry=lod<2?shapes[lod][type]:new THREE.BufferGeometry(),bare=festive&&!!twigs[kinds[type].leaf];
+      if(lod===2){
+        geometry.setAttribute('position',new THREE.Float32BufferAttribute([-1,0,0,1,0,0,1,1,0,-1,1,0],3));
+        geometry.setAttribute('normal',new THREE.Float32BufferAttribute([0,1,0,0,1,0,0,1,0,0,1,0],3));
+        geometry.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));
+        geometry.setIndex([0,1,2,0,2,3]);geometry.setAttribute('plate',constant(type,shapes[0][type].userData.half));
+      }
+      const from=lod?limits[lod-1]:-2*BLEND,to=limits[lod];
+      geometry.setAttribute('span',constant(from-BLEND/2,from,to,to+BLEND/2));
+      const mesh=new THREE.InstancedMesh(geometry,!bare?lod<2?solid:flat:lod<2?[solid,thin]:thinFlat,counts[type]);
+      if(bare)mesh.renderOrder=1.62-lod*.01; // from far to near
+      mesh.customDepthMaterial=lod<2?solidShadow:flatShadow;
+      // Player-centred streaming handles culling. The sphere always passes the test,
+      // which still sorts the trees into the right shadow map.
+      mesh.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e5);
+      mesh.castShadow=lod!==1; // the middle ones stand beyond the town map, and the far map takes them anyway
+      mesh.receiveShadow=lod===0||lod===1&&!light;
+      add(mesh,type);
+    }
   }
   function refill(group,x,z){
     const {cells,meshes}=group,generation=++group.generation;
@@ -515,7 +526,7 @@ export function vegetation(scene, trees, trunks, renderer=null) {
         if (d > far*far) continue;
         const away=Math.sqrt(d),room=BLEND/2+SPARE;
         tree.generation=generation;tree.count=0;const drawn=tree.drawn??=[];
-        for(let lod=0;lod<3;lod++) {
+        for(let lod=0;lod<limits.length;lod++) {
           if(lod&&away<limits[lod-1]-room||away>limits[lod]+room)continue;
           const mesh=batches[tree.type+variants*lod];
           drawn[tree.count++]=mesh;drawn[tree.count++]=mesh.count; // in pairs

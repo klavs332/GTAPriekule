@@ -33,6 +33,7 @@ import {fineReady} from './fine.js';
 import {winter} from './season.js';
 import {xbox} from './xbox.js';
 import {ios17} from './graphics-choice.js';
+import {basicRenderer,simpleTree} from './basic-renderer.js';
 import {gameContext} from './webgl.js';
 import {level,light,medium,pick,poor,rememberSlow,slowWatch,touch,ultra,plus} from './device.js';
 import {peers} from './peers.js';
@@ -134,11 +135,16 @@ function gates(scene){
 }
 export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=false,look:dressed=()=>({}),onHeavy=()=>{},onGlass}={}){
  const context=xbox||ios17?gameContext(canvas,{antialias:!light,xbox}):null;
- const renderer=new T.WebGLRenderer({canvas,context,antialias:!light,powerPreference:'high-performance'});
- quietShaders(renderer.getContext());
- perf.attach(renderer);
- renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error('WebGLShader: '+gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
+ const basicView=xbox&&!context;
+ const renderer=basicView?basicRenderer(canvas):new T.WebGLRenderer({canvas,context,antialias:!light,powerPreference:'high-performance'});
+ if(basicView)canvas=renderer.domElement;
+ else{
+  quietShaders(renderer.getContext());
+  perf.attach(renderer);
+  renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error('WebGLShader: '+gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
+ }
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1,.05,705);
+ if(basicView)scene.fog=new T.Fog(0xc8d7dc,55,135);
  scene.matrixAutoUpdate=false; // it never moves, and otherwise every matrix below it is multiplied again in every frame
  // What is hidden finds its place when it is shown again. Hundreds of parts wait like that: workshops, other cars, people.
  scene.updateMatrixWorld=force=>{const {children}=scene;for(let i=0;i<children.length;i++)if(children[i].visible||force)children[i].updateMatrixWorld(force)};
@@ -152,19 +158,20 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  // False behind the loading screen, true once somebody is driving.
  let gentle=false;
- const prepare=shaderWork({renderer,scene,camera,upload,driving:()=>gentle});
+ const prepare=basicView?()=>()=>true:shaderWork({renderer,scene,camera,upload,driving:()=>gentle});
  const sites=[],excluded=new Set([kings.store,kings.canopy]);
  // Most of the town is merged into nameless meshes. Remember which module made each, for look().
  let tagged=0;const madeBy=new Map();
  const from=(file,made)=>{const first=tagged;for(;tagged<scene.children.length;tagged++)scene.children[tagged].userData.source='src/'+file+'.js';if(typeof made==='function')madeBy.set(made,file+'.js');early(scene.children.slice(first));return made};
  /** The browser builds the shaders of what already stands in the background, while the rest of the town is made. warm() only waits for what is left. */
  function early(things){
+  if(basicView)return;
   const all={traverse:f=>{for(const o of things)o.traverse(f)},traverseVisible(){}}; // not a group: the lights would count twice
   if(ultra&&renderer.extensions.has('EXT_color_buffer_float'))all.traverse(o=>{for(const m of [].concat(o.material||[]))soften(m)});
   renderer.compile(all,camera,scene);
  }
  // The lights and the haze come first, every shader depends on them.
- const updates=[from('light',lights(scene,renderer))];
+ const updates=basicView?[]:[from('light',lights(scene,renderer))];
  /** The car he looks at in his garages, finished before he takes it. `null` lets go of it. The first one is that of the start: its pictures unpack in the meantime. */
  let studio=null,trial=null;const lookOf=kind=>trial??dressed(kind);
  let spare={...build(car.kind),key:keyOf(car.kind)};early([spare.auto.group]);
@@ -182,7 +189,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  await step(.51);
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
  const land=from('ground',ground(scene));
- {
+ if(!basicView){
   // One corner pixel of a canvas goes to the graphics card, so that what was drawn on it is carried out now, see step() in ground.js.
   const gl=renderer.getContext(),speck=gl.createTexture();let ready=false;
   land.sheet=groundSheets(renderer,pick(2,6,6));
@@ -195,7 +202,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const track=from('ligo-scene',ligoScene(scene));updates.push(land,track);
  let bays,heaps,saloons;
  // In parts, so that the loading bar moves and the page keeps answering.
- for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks,renderer))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>centre],[.55,()=>yards],
+ for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks,renderer,basicView?simpleTree:null))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>centre],[.55,()=>yards],
     [.56,()=>bays=from('parked',parked(scene))],[.62,()=>from('buildings',architecture(scene,town,excluded))],[.63,()=>from('wall-photos',photoWalls(scene,town))],[.65,()=>from('props',props(scene,town))],[.66,()=>from('schoolyard',schoolyard(scene))],
     [.66,()=>from('holiday',decorations(scene))],
     // Each books its room before the next one looks for some, so the order matters.
@@ -214,14 +221,14 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  // compiled again when the driver's place is shown for the first time, and the game stands still for seconds.
  reflected.isXRRenderTarget=true;reflected.texture.internalFormat='RGBA8';
  const asphaltHeight=roadHeight(),surfaceAt=(x,z)=>asphaltHeight(x,z)+mound(x,z);
- const post=postEffects(renderer,scene,level==='full'),speedFx=speedView(scene,post),envelope=speedEnvelope();
+ const post=basicView?{enable(){},render:camera=>renderer.render(scene,camera)}:postEffects(renderer,scene,level==='full'),speedFx=speedView(scene,post),envelope=speedEnvelope();
  let auto,body,settleShadow,size,damage,mask=()=>{};
  // The screen and the seat, see view-fit.js. `shape` is the width of the picture by its height; the camera itself
  // has another one while the picture is bent for a curved screen. `tall` is the height for things drawn as points.
  const seat={field:1,up:0,back:0,curve:0},shown=onScreen(1,1),lens={uniforms:{lensBend:{value:shown.bend}},glsl:LENS},neck=headMovement();
  let shape=1,tall=0;
  const airLife=outdoors(scene,town,trunks,reducedMotion);
- const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene,prepare),starts=raceRings(scene,land.glance,groundSheets(renderer,0)),waiting=streetFigure(scene,prepare),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post);
+ const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene,prepare),starts=raceRings(scene,land.glance,basicView?null:groundSheets(renderer,0)),waiting=streetFigure(scene,prepare),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis,ultra?beamHaze(scene):null);
  const smoke=exhaust(scene),fire=flames(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),crowd=driftCrowd(scene),passers=passersBy(scene),tins=capField(scene,caps,surfaceAt);
  const stock=new Map();let colour,dress=null;
@@ -313,7 +320,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  // Capture the neighbourhood once when parked, reusing the normal shadow
  // maps. Driving, remote cars and light mode use just the shared panorama.
  // With ultra graphics street-mirror.js does it all the time.
- const mirrored=ultra?streetMirror(renderer,scene):null;
+ const mirrored=ultra&&!basicView?streetMirror(renderer,scene):null;
  let neighbourhood;
  function reflectStreet(){
   const {street}=auto;
@@ -509,6 +516,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  // Smoke, snow and the halos of lamps are points, their size belongs to the big picture.
  let dots=null;
  function mirrors(){
+  if(basicView)return;
   rear.position.set(0,auto.cockpit.y-.025,auto.rearView).applyQuaternion(body.quaternion).add(body.position);
   rear.quaternion.copy(body.quaternion);rear.rotateY(Math.PI);rear.rotateX(-.067);
   dots??=scene.children.filter(o=>o.isPoints&&o.material.uniforms?.scale).map(o=>o.material.uniforms.scale);
@@ -691,6 +699,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   perf.to('satiksmes auto un laiks');flakes(dt,camera,tall);tins.update(dt,x,z);passers.update(dt,life,camera.position);dark(camera,tall,car,pitch,life?.cars.length?others.concat(life.cars):others,!rolling);
   rain(dt,camera,tall,car,others);lawn(camera,x,z);
   if(studio)return studio.draw(shape);
+  if(basicView)return renderer.render(scene,camera);
   perf.to('ūdens spogulis');water.reflect(renderer,scene,camera,dt);perf.to('zīmēšana');
   mask(inside&&post.masks);
   // From the driver's seat a phone goes without the blur: little of it is seen there, and the car can be drawn first.
@@ -714,7 +723,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    shown.bend.fill(0);
    camera.updateProjectionMatrix();flakes(0,camera,h);
    dark(camera,renderer.domElement.height,life?.cars.length?camera.position:null,0,life?.cars,false);
-   rain(0,camera,h,car,[],false);lawn(camera,x,z);water.reflect(renderer,scene,camera,0);post.render(camera);
+   rain(0,camera,h,car,[],false);lawn(camera,x,z);if(!basicView)water.reflect(renderer,scene,camera,0);post.render(camera);
    target.width=canvas.width;target.height=canvas.height;
    target.getContext('2d').drawImage(canvas,0,0);
    body.visible=true;setHour(now);
@@ -754,7 +763,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   do await step(.98,true);while(gl.getSyncParameter(done,gl.SYNC_STATUS)!==gl.SIGNALED&&!gl.isContextLost()&&performance.now()-from<15000);
   gl.deleteSync(done);
  }
- const blind=!renderer.extensions.has('KHR_parallel_shader_compile'); // see fleet()
+ const blind=basicView||!renderer.extensions.has('KHR_parallel_shader_compile'); // see fleet()
  /** What would only make him wait before the first drive, a car at each step. `true` after a small step, the next may follow in the next frame. A weak phone has no memory for cars nobody sees. */
  let chores=null,quiet=0,last=0;
  function*errands(){
@@ -862,6 +871,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   chores=errands();quiet=performance.now()+4000;
   saloons.finish(car.x,car.z);
   for(const [i,f] of updates.entries()){f(car.x,car.z);await step(.68+.08*(i+1)/updates.length)}
+  if(basicView){unveiled=true;land.gently(gentle=true);await step(.98);return took}
   const handing=performance.now(); // the shaders begin here
   if(touch||xbox)await compileParts(renderer,scene,camera,part=>step(.76+.02*part,true));
   else renderer.compile(scene,camera);
@@ -900,7 +910,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   reel=next;orbit=lift=0;drag=null;inspecting=showing=false;mirrorTime=Infinity;post.lens=next?next.lens:seat.curve?lens:null;
  }
  let before=0;
- return {/** Below 1 a leap is shown in slow motion. */get rate(){return leap.rate},film,bend:shown.bend,seat:()=>auto,peer:id=>company.shape(id),
+ return {basicView,/** Below 1 a leap is shown in slow motion. */get rate(){return leap.rate},film,bend:shown.bend,seat:()=>auto,peer:id=>company.shape(id),
   /** Into the driver's seat for the race after a scene, and out of it again to the view the player had. */
   sit(on){if(on)mode=1;else if(before!==null)mode=before;if(!on)before=null},
   crash,overturn,crashHits:accident.hits,crashRunUp:accident.runUp,get crashing(){return accident.progress},wreck,
