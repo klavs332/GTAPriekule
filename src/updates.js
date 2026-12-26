@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.245',date:'26.12.2026.',title:'Gludāka braukšana telefonā un datorā',changes:[
+  ['Gludāka braukšana telefonā un datorā',
+   'Ātri braucot pa pilsētu, kadri nāk vienmērīgāk, jo ēnas vairs netiek pārzīmētas vienā rāvienā',
+   'No vadītāja vietas spēlei ir daudz mazāk darba, tāpēc salonā tā iet vieglāk',
+   'Telefons tagad tiecas uz 60 kadriem sekundē, un 120 Hz ekrānā kustība ir vienmērīgāka',
+   'Pilsēta, auto un ēnas izskatās tikpat smuki kā iepriekš']
+ ],numbers:[['Darbs smagākajā kadrā, vidēja grafika','100 %','66 %'],['Darbs smagākajā kadrā, pilna grafika','100 %','72 %'],['Salona kadrs, vidēja grafika','100 %','ap 70 %']],
+ tip:'izbrauc cauri pilsētai no vadītāja vietas.'},
  {version:'1.244',date:'26.12.2026.',title:'Godīgāki bosi un trešais placis pēc Gata',changes:[
   ['Godīgāki bosi un lētāki auto',
    'Boss pilsētas gonkā vairs neatgūst visu, ko esi nopelnījis: palīdzība ir uz pusi mazāka un sākas tikai tad, kad viņš tiešām ir aiz tevis',
