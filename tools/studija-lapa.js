@@ -34,8 +34,8 @@ function stand(o={}){
  const hand=o.poza==='rokas'?show:hang;
  rig.pose({chest:P.turned(0,.02),hips:P.turned(0),head:P.turned(0),at:v(0,rig.hipHeight-.012,0),held:0,feet:[{x:.12,z:.03,yaw:.16,lift:0,roll:0},{x:-.12,z:-.03,yaw:-.16,lift:0,roll:0}],floor:()=>0,left:hand(1),right:hand(-1)});
 }
-function draw(skats){
- const [far,round,up,down,fov]=VIEWS[skats]||VIEWS.puse,eye=rig.eyes(),near=far<3?eye:v(0,eye.y,0);
+function draw(skats,follow=false){
+ const [far,round,up,down,fov]=VIEWS[skats]||VIEWS.puse,eye=rig.eyes(),near=far<3?eye:follow?v(eye.x,eye.y,eye.z):v(0,eye.y,0);
  scene.updateMatrixWorld(true);const a=round,p=v(near.x+Math.sin(a)*far,near.y+up,near.z+Math.cos(a)*far),q=v(near.x,near.y-down,near.z);
  camera.position.copy(p).applyMatrix4(set.matrixWorld);camera.fov=fov;camera.updateProjectionMatrix();camera.lookAt(q.applyMatrix4(set.matrixWorld));camera.updateMatrixWorld(true);
  uniforms.lensFocus.value.set(far,far<2?.35:0,1,1);light(X,Z);post.render(camera);return renderer.domElement.toDataURL('image/png');
@@ -46,5 +46,5 @@ window.studio={open,
   actor.look(Math.max(-.5,Math.min(.5,look[1])),0,look[0]);actor.face(face);draw(skats);return draw(skats); // the second time with the shadows of the first
  },
  motionLength(name){const m=kit.MOTIONS?.[name];if(!m)throw Error('Nav kustības '+name+'. Ir: '+Object.keys(kit.MOTIONS||{}).join(', '));return m.length||4},
- motion({name,t,skats}){kit.MOTIONS[name].pose(t,{rig,actor,floor:()=>0});return draw(skats)}
+ motion({name,t,skats,seko}){kit.MOTIONS[name].pose(t,{rig,actor,floor:()=>0});draw(skats,seko);return draw(skats,seko)}
 };
