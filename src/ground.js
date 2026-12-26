@@ -1,3 +1,4 @@
+import {perf} from './perf-log.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {H,roadHeight} from './height.js';
@@ -1105,7 +1106,7 @@ export function ground(scene){
    queue.pop();
    if(!q.high&&tiles.get(q.id)?.userData.low)show(q,paint(q));else begin(q);
  }
- function begin(q){job={...q,tex:null,mesh:null,ready:false,canvas:null};job.work=making(job)}
+ function begin(q){perf.event('zeme sāk',q.id+(q.high?' smalki':''));job={...q,tex:null,mesh:null,ready:false,canvas:null};job.work=making(job)}
  /** Paints a tile and, where there is none yet, makes its mesh. */
  function*making(o){
    if(painter?.ready&&update.sheet){
@@ -1148,6 +1149,7 @@ export function ground(scene){
  /** The plain version of a tile is kept while the detailed one is shown. */
  function paint({i,j,id,high}){return !high&&tiles.get(id)?.userData.low||surface(i,j,high,stamp)}
  function show({i,j,id,high},tex,made=null){
+   perf.event('zeme gatava',id+(high?' smalki':''));
    const mesh=tiles.get(id);
    if(mesh){
      const old=mesh.material.map;

@@ -50,7 +50,7 @@ export const graphicsChoice=kept('priekule-grafika-datoram');
 /** What the player of a phone has chosen in the settings: 'atra', 'viegla', 'videja' or ''. */
 export const phoneChoice=kept('priekule-grafika-telefonam');
 let asked;
-function cardName(){
+export function cardName(){
  if(asked!==undefined)return asked;
  try{
   const gl=document.createElement('canvas').getContext('webgl2',{powerPreference:'high-performance'}),info=gl.getExtension('WEBGL_debug_renderer_info');

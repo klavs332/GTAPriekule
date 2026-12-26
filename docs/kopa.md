@@ -2,13 +2,21 @@
 
 **Faili**
 - Istabas `src/net.js` un `src/peers.js`, tāls auto `src/far-car.js`, atvērto istabu saraksts `src/room-list.js`, čats `src/world-chat.js`, kas spēlē `src/live.js`, serveris `server/server.mjs`
-- Grafikas līmeņi `src/device.js`, izšķirtspēja `src/quality.js`, Ultra `src/fine.js` un `src/post-fine.js`, kadri sekundē `src/fps.js`
+- Grafikas līmeņi `src/device.js`, izšķirtspēja `src/quality.js`, Ultra `src/fine.js` un `src/post-fine.js`, kadri sekundē `src/fps.js`, veiktspējas žurnāls `src/perf-log.js` un `src/perf-panel.js`
 - Atmiņa `src/memory.js`, šeideri braucot `src/shader-work.js`, ielādes josla `src/loading.js`, failu ielāde `src/loader.js` un `src/stream.js`
 - Telefona stūrēšana ir [vadiba.md](vadiba.md)
 
 **Pārbaude:** ātrdarbībai `node tools/fps.mjs` un `node tools/fps.mjs telefons`, pamīšus ar veco versiju. `PLAYERS=15` pieliek 15 citus auto, `NODRAW=1` izlaiž zīmēšanu un saskaita zīmējumus un trijstūrus, ar to var salīdzināt arī bez videokartes. Serverim `npm run test:server` (vajag Node 22), tīkla vienmērīgumam `node tools/testi.mjs net_test`.
 
-**Testi:** `node tools/testi.mjs <vārds>`, vārdi `device`, `quality`, `ultra`, `fps`, `shader_work`, `stream`, `ground_painter`.
+**Testi:** `node tools/testi.mjs <vārds>`, vārdi `device`, `quality`, `ultra`, `fps`, `perf_log`, `shader_work`, `stream`, `ground_painter`.
+
+## Veiktspējas žurnāls
+
+Izstrādātājiem, lai saprastu, kāpēc rausta. Vienreiz atver spēli ar `?zurnals`, un pārlūks to atceras (`?zurnals=nav` paslēpj). **Iestatījumi** → **Grafika** → **Veiktspējas žurnāls** sāk ierakstu, **F4** vai sarkanā poga pie pulksteņa atzīmē rāvienu, un tas pats slēdzis beidz un lejupielādē `priekule-zurnals-*.json`. Serverim neko nesūta, un vārda, istabas un čata tajā nav. Garākais ieraksts ir 10 minūtes, un, pārlādējot spēli, nesaglabātais pazūd. Žurnālus repozitorijā neliek.
+
+`node tools/zurnals.mjs <fails> [<fails>...]` sadala rāvienus pēc iemesla un parāda smagākās daļas. Videokartes laiku dod tikai pārlūki ar `EXT_disjoint_timer_query_webgl2` (Chrome un Edge datorā). "Ārpus spēles koda" ir tas, kas paliek pāri: pārlūks, draiveris, atmiņas tīrīšana vai cita programma.
+
+Galvenais pavediens vienmēr ir vienā daļā: `perf.to('nosaukums')` aizver iepriekšējo un atver nākamo. Jaunam smagam darbam `draw` vai `frame` ciklā pieliek savu `perf.to`, notikumam `perf.event`. Kas ir `updates` sarakstā (`src/world.js`), to skaita pats ar faila vārdu.
 
 ## Pakāpeniska ielāde
 

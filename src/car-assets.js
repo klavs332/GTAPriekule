@@ -1,3 +1,4 @@
+import {perf} from './perf-log.js';
 import golf from '../data/cars/golf.bin';
 import golfVisibility from '../data/cars/golf.ao.bin';
 import bora from '../data/cars/bora.bin';
@@ -45,7 +46,7 @@ export function available(kind,request=false){
  const file=model(kind);
  if(!file?.raw?.load)return true;
  if(file.raw.ready&&file.visibility.ready){
-  file.raw=file.raw.value;file.visibility=file.visibility.value;
+  perf.event('auto dati',kind);file.raw=file.raw.value;file.visibility=file.visibility.value;
   return true;
  }
  if(request&&!file.pending&&(!file.retry||performance.now()>=file.retry)){
