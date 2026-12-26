@@ -64,6 +64,10 @@ const FEATHER={off:.45};
 // would never break the tyres loose. He then gives the engine what it needs, from `hold` of the pedal in a slide and from `start`
 // before it, fully `over` later, once the stick is `turn` of the way over, or a real wheel `wheel` of what the tyres can use. The wheels spin less for it, down to `least` of the full pedal's.
 const PART={hold:.42,start:.52,over:.12,turn:.75,wheel:.5,least:.6,rise:.12};
+// A real wheel has no seat to feel the tail with, so with rear-wheel drive he is helped a little. Once the tail is, or in `feel` seconds
+// will be, farther out than `from` radians (slow, faster than `ring` m/s), the front wheels turn `steer` of the rest towards the slide by
+// themselves, `most` radians at the utmost, and he eases off the throttle: over `over` radians more the wheelspin falls to `least` of it.
+const CATCH={feel:.3,from:[.8,.2],ring:7,steer:.5,most:.2,over:.5,least:.25};
 const watts=new WeakMap();
 /** Peak engine power per kilo of car, W/kg. */
 function punch(spec){
@@ -214,8 +218,12 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const caught=clamp(beyond*(turn?spec.steering.castorHeld+(care?care.save*clamp((going*Math.sign(slipping)-.1-.2*p.hold)/.25,0,1):0):spec.steering.castor+(play?p.hold*(play.castor-spec.steering.castor):0)),-.6,.6);
  // Past that angle he unwinds the wheel and meets the tail before it comes round.
  const over=burn&&turn*slipping<0?sings*clamp((going*Math.sign(slipping)-angle)/burn.save,0,1):0;
- // A real wheel is turned by the player alone: its angle is the angle of the front wheels.
- const target=own?clamp(turn*.61,-.61,.61):clamp((turn*lock+caught)*(1-over)+clamp(going,-.66,.66)*over,-.66,.66);
+ // A real wheel sets the angle of the front wheels, but for the little help of CATCH. Thrown round on purpose, by the handbrake, there is none.
+ const helped=own&&spec.drive==='rear'&&!input.racing&&!input.hand&&speed>4&&u>0;
+ const tail=helped?slipping+CATCH.feel*clamp(p.ay/speed-r,-1.5,1.5):0;
+ const wide=tail*slipping>0?Math.max(0,Math.abs(tail)-CATCH.from[1]-(CATCH.from[0]-CATCH.from[1])*clamp((CATCH.ring-speed)/3,0,1)):0;
+ const saved=1-(1-CATCH.least)*clamp(wide/CATCH.over,0,1);
+ const target=own?clamp(turn*.61+Math.sign(tail)*Math.min(CATCH.most,wide*CATCH.steer),-.61,.61):clamp((turn*lock+caught)*(1-over)+clamp(going,-.66,.66)*over,-.66,.66);
  c.steer+=(target-c.steer)*(1-Math.exp(-dt*(own?25:turn?spec.steering.quick/(1+speed/45):spec.steering.quick*1.4)));
 
  /** The player's lever. A gear that does not fit the speed yet leaves the clutch open until it does. */
@@ -277,7 +285,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   // With the wheels spinning up he eases off. Steering into it means he wants the
   // slide: then much later, unless the angle grows too large.
   // Holding a slide with four driven wheels he keeps his foot down: `rev` m/s more, so the engine revs out.
-  const D=play||spec.driver,free=meant*(p.flung?D.fling*(1+ground.soft)/2+Math.max(0,-u):
+  const D=play||spec.driver,free=meant*saved*(p.flung?D.fling*(1+ground.soft)/2+Math.max(0,-u):
    sings?(D.slide+(burn.rev-D.slide)*sings+T.along*Math.abs(u)*1.2)*clamp(1-(Math.abs(slipping)-1)/.4,burn.floor,1):((turn?D.slide+(play?play.rev*p.hold:0):sideways?D.slide*.2:D.spin)+T.along*Math.abs(u)*1.2)*(1+ground.soft)/2*clamp(1.75-Math.abs(slipping)*2,.12+(digs?SLIDE.foot*clamp((SLIDE.far-Math.abs(slipping))/.25,0,1):0),1));
   // After revving far too high at the lights he has no feel for the wheels until they grip.
   const start=p.start,wild=start?.how==='red';
@@ -343,7 +351,9 @@ export function move(c,dt,input,type,slope,spec,snow=false){
    const q=Math.hypot(kx,ky),k=g.mu*N*(q>1e-6?hold(q,T.slide*Math.min(1.12,ground.slide))/q:1.5);
    // An open differential passes on only what the unladen inner wheel can hold.
    const open=power&&kx*u>0?1-B.open*g.d/(N/2):1;
-   return {fx:k*kx*open,fy:-k*ky,stiff:k*open/(fast*T.along*ground.soft)*W.radius};
+   // ABS already limits wheel torque. Apply the extra longitudinal force only under pedal braking.
+   const longitudinal=K.boost&&p.brake&&kx*u<0&&!input.hand?open*(1+K.boost*p.brake):open;
+   return {fx:k*kx*longitudinal,fy:-k*ky,stiff:k*longitudinal/(fast*T.along*ground.soft)*W.radius};
   };
   const f=axle(p.wf,p.af,peakF,groundF,Nf,F,spec.drive==='front'),q=axle(p.wr,p.ar,peakR,groundR,Nr,R,spec.drive==='rear'||!!spec.coupling);
   // --- wheels. Solved implicitly, the tyre is far stiffer than the time step.

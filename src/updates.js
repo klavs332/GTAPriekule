@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.283',date:'26.12.2026.',title:'BMW E36 M priekšējā bufera stiprinājums',changes:[
+  ['BMW E36 M buferis',
+   'Aizvērta sprauga virs priekšējās numurzīmes un pie lukturiem. Standarta buferis paliek nemainīts']
+ ]},
+ {version:'1.282',date:'26.12.2026.',title:'Citu spēlētāju auto vairs netrīc blakus tavējam',changes:[
+  ['Citi auto brauc gludāk',
+   'Citu spēlētāju auto vairs netrīc un neraustās, kad brauc tiem blakus']
+ ]},
  {version:'1.281',date:'26.12.2026.',title:'Izpūtēju arkas līdz bufera apakšmalai',changes:[
   ['Aizmugures buferi',
    'Tūninga buferu izgriezumi tagad ir atvērti uz leju. Zem izpūtēju galiem vairs nav plastmasas joslas']
