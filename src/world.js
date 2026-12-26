@@ -73,6 +73,7 @@ import {greenery} from './greenery.js';
 import {juduKapi} from './judu-kapi.js';
 import {CALM,effectSwitch,pictureFor,pictureQuality,viewShare} from './quality.js';
 import {postEffects} from './post.js';
+import {soften} from './post-fine.js';
 import {passersBy} from './life-models.js';
 import {outdoors} from './outdoors.js';
 import {driftWalls} from './drift-walls.js';
@@ -150,7 +151,18 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const sites=[],excluded=new Set([kings.store,kings.canopy]);
  // Most of the town is merged into nameless meshes. Remember which module made each, for look().
  let tagged=0;const madeBy=new Map();
- const from=(file,made)=>{for(;tagged<scene.children.length;tagged++)scene.children[tagged].userData.source='src/'+file+'.js';if(typeof made==='function')madeBy.set(made,file+'.js');return made};
+ const from=(file,made)=>{const first=tagged;for(;tagged<scene.children.length;tagged++)scene.children[tagged].userData.source='src/'+file+'.js';if(typeof made==='function')madeBy.set(made,file+'.js');early(scene.children.slice(first));return made};
+ /** The browser builds the shaders of what already stands in the background, while the rest of the town is made. warm() only waits for what is left. */
+ function early(things){
+  const all={traverse:f=>{for(const o of things)o.traverse(f)},traverseVisible(){}}; // not a group: the lights would count twice
+  if(ultra&&renderer.extensions.has('EXT_color_buffer_float'))all.traverse(o=>{for(const m of [].concat(o.material||[]))soften(m)});
+  renderer.compile(all,camera,scene);
+ }
+ // The lights and the haze come first, every shader depends on them.
+ const updates=[from('light',lights(scene,renderer))];
+ /** The car he looks at in his garages, finished before he takes it. `null` lets go of it. The first one is that of the start: its pictures unpack in the meantime. */
+ let studio=null,trial=null;const lookOf=kind=>trial??dressed(kind);
+ let spare={...build(car.kind),key:keyOf(car.kind)};early([spare.auto.group]);
  for(const b of town.buildings){
   const m=landmarkOf(b);
   if(!m)continue;
@@ -175,7 +187,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,canvas);
   };
  }
- const track=from('ligo-scene',ligoScene(scene)),updates=[from('light',lights(scene,renderer)),land,track];
+ const track=from('ligo-scene',ligoScene(scene));updates.push(land,track);
  let bays,heaps,saloons;
  // In parts, so that the loading bar moves and the page keeps answering.
  for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks,renderer))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>centre],[.55,()=>yards],
@@ -207,13 +219,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene,prepare),starts=raceRings(scene,land.glance),waiting=streetFigure(scene,prepare),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis,ultra?beamHaze(scene):null);
  const smoke=exhaust(scene),fire=flames(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),crowd=driftCrowd(scene),passers=passersBy(scene),tins=capField(scene,caps,surfaceAt);
- /** The car he looks at in his garages, finished before he takes it. `null` lets go of it. */
- let spare=null,studio=null,trial=null;const lookOf=kind=>trial??dressed(kind),stock=new Map();let colour,dress=null;
+ const stock=new Map();let colour,dress=null;
  function studioCar(kind){
   studio?.dispose();studio=null;
   if(kind)studio=garageStudio(renderer,kind,dressed(kind));
  }
- const keyOf=kind=>kind+JSON.stringify(lookOf(kind)??0);
+ function keyOf(kind){return kind+JSON.stringify(lookOf(kind)??0)}
  function ahead(kind){
   if(spare&&(!kind||spare.key!==keyOf(kind))){spare.auto.dispose();spare=null}
   if(!kind||spare)return;
@@ -287,6 +298,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  let mirrorTime=Infinity;
  let unveiled=false; // the first picture from the driver's place, behind the loading screen, does not wait for the daylight in there
+ early(scene.children.slice(tagged));
  setCar(car.kind);
  await texturesReady(car.kind);await fineReady();
  await step(.68);
