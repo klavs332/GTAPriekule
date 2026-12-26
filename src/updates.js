@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.219',date:'26.12.2026.',title:'Karte tumši sarkanajā stilā, bez sākuma sarakstiem',changes:[
+  ['Karte tumši sarkanajā stilā',
+   'Lielā un mazā karte ir tādās pašās krāsās kā izvēlnes',
+   'Ceļš līdz mērķim ir sarkana līnija',
+   'Kartē palika tikai vajadzīgais: ielu atrodi, ierakstot tās nosaukumu meklētājā']
+ ]},
  {version:'1.218',date:'26.12.2026.',title:'Gatis tuvplānā ar detalizētu ādu, izteiksmīgām acīm un darba apģērbu',changes:[
   ['Gatis tuvplānā',
    'Kad Gatis pienāk pie Getza loga, redzami bārdas sariņi, sīkas ādas rievas un gaismas atspīdumi acīs',
