@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.206',date:'26.12.2026.',title:'Grants ceļi ap pilsētu: Knīveru krustojums, Dobeļu dīķis un Judu kapi',changes:[
+  ['Grants ceļi ap Priekuli',
+   'Izbrauc no pilsētas: karte tagad turpinās uz ziemeļiem un rietumiem',
+   'Brauc pa granti līdz Knīveru krustojumam un gar Dobeļu dīķi',
+   'Pa Durbes ceļu un caur mežu var aizbraukt līdz Judu kapiem',
+   'Kartē ir trīs jaunas apskates vietas, un ar mīnusu var redzēt visu apkārtni']
+ ],numbers:[['Karte uz ziemeļiem','2,5 km','4,1 km'],['Karte uz rietumiem','1,5 km','3,7 km']],
+ tip:'atver karti ar M un izvēlies Knīveru krustojumu.'},
  {version:'1.205',date:'26.12.2026.',title:'Lietus, nakts gaismas un sausa zāle izskatās labāk',changes:[
   ['Lietus, nakts un zāle izskatās labāk',
    'Lietū slapjais asfalts spoguļo gludi, bez punktiņu raksta, un peļķēs redzami koki un debesis',
