@@ -371,6 +371,10 @@ const looks={
  b6:{rline:{...rline,roof:{long:.06},badge:['text','R-Line']},r:{...big3,rear:{...big3.rear,holes:[diffuser(.62,.125)],pipes:twin(.42,.058,.036)},roof:{long:.08},badge:['text','R36']}},
  audi80:{rs:{...rs,front:{...rs.front,holes:[{one:true,shape:middle(.44,-.05,1,.02),fill:'comb',deep:.036,cell:26},{shape:box(.52,.77,.0,1.0,.012),fill:'gloss',deep:.02,slats:1}],lamps:[{at:[.645,.5],r:.036}]},boot:{high:.026},badge:['red','RS2']}},
  s4:{rs:{...rs,roof:{long:.07},badge:['red','RS4']}},
+ a4:{
+  sline:{...rline,front:{...rline.front,lamps:[{at:[.64,.52],r:.036,deep:.009}],lip:{out:.019,high:.018,mat:'paint'}},sills:{},rear:{gain:.01,holes:[diffuser(.61,.104,{posts:null})],pipes:[{at:[.49,.053],r:.037}]},badge:['text','S line']},
+  sport:{front:{...big3.front,lamps:[{at:[.625,.50],r:.041,deep:.008}]},rear:{gain:.014,holes:[diffuser(.665,.119,{posts:null})],pipes:twin(.425,.058,.037)},sills:{},roof:{long:.065},badge:['red','S4']},
+  rs:{...rs,roof:{long:.088},sills:{trim:'black'},badge:['red','RS']}},
  tt:{sline:{...rline,front:{...rline.front,holes:comb3(.40),lamps:[],lip:{out:.022,high:.014,mat:'satin'}},sills:{trim:'satin'},rear:{...rline.rear,holes:[diffuser(.50,.11)],pipes:[{at:[.30,.10],r:.040}]},badge:['text','S line']},
   rs:{...rs,rear:{...rs.rear,holes:[diffuser(.58,.13)],pipes:[{at:[.36,.066],r:.058,ry:.044}]},badge:['red','RS']}},
  superb:{sport:{...rline,front:{...rline.front,holes:comb3(.44,{},{}),lamps:[],lip:{out:.026,high:.016,mat:'gloss'}},rear:{...rline.rear,holes:[diffuser(.70,.12)],pipes:[{at:[.55,.055],r:.060,ry:.030}]},boot:{high:.026,mat:'gloss'},badge:['text','Sport']},
@@ -383,7 +387,7 @@ looks.golf3t=looks.golf3;
 export const drawnKits=looks;
 /** Where the badges go: beside the grille and on the boot lid, [x,y] each. */
 const badges={golf3:[[.245,.645],[-.47,.83]],golf:[[.235,.672],[-.42,.79]],bora:[[.23,.66],[-.45,.80]],passat:[[.27,.70],[-.44,.87]],b6:[[.30,.70],[-.33,.86]],bmw:[[.0,0],[-.42,.90]],e46t:[[0,0],[-.42,.90]],e36:[[0,0],[-.44,.89]],e91:[[0,0],[-.44,.95]],e90:[[0,0],[-.44,.93]],e39:[[0,0],[-.44,.92]],m4:[[0,0],[-.44,.93]],
- audi80:[[.185,.640],[-.24,.90]],s4:[[.232,.652],[-.452,.690]],tt:[[-.19,.63],[-.28,.80]],superb:[[-.17,.67],[-.33,.93]],xc60:[[-.25,.85],[-.45,.98]],cls500:[[0,0],[-.46,.86]]};
+ audi80:[[.185,.640],[-.24,.90]],a4:[[.235,.68],[-.42,.82]],s4:[[.232,.652],[-.452,.690]],tt:[[-.19,.63],[-.28,.80]],superb:[[-.17,.67],[-.33,.93]],xc60:[[-.25,.85],[-.45,.98]],cls500:[[0,0],[-.46,.86]]};
 badges.golf3t=badges.golf3;
 
 /**

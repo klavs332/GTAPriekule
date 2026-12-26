@@ -568,12 +568,6 @@ export function s4Trim({lights,parts,mats,body,band,decal,plate,roofEdge,sides,o
  const {sz:S,length:L}=body,{F}=ruler(body),paint=mats.paint,{box}=parts,{low,frame,moulding,grip,mirror}=trimKit(parts,over,body,roofEdge);
  // Satin aluminium: rails, mirror caps, window frames.
  mats.rail.color.set(0xb9bfc3);finish(mats.rail,'alloy');finish(mats.mirror,'mirror');
- const stop=mats.tailstrip,before=stop.onBeforeCompile;
- stop.customProgramCacheKey=()=>'s4-stop';
- stop.onBeforeCompile=(sh,r)=>{
-  before.call(stop,sh,r);sh.uniforms.s4Lights=lights;
-  sh.fragmentShader='uniform vec3 s4Lights;\n'+sh.fragmentShader.replace('#include <opaque_fragment>','outgoingLight+=vec3(1.7,.036,.011)*smoothstep(.25,1.,s4Lights.x);\n#include <opaque_fragment>');
- };
  s4Lamps(parts,mats,body,lights);
  for(const sign of [-1,1]){
   mirror(mats,mats.rail,[.962,.990,-.590],[.104,.068],sign);
@@ -585,10 +579,6 @@ export function s4Trim({lights,parts,mats,body,band,decal,plate,roofEdge,sides,o
   band(paint,S(-.90),S(.90),.198,.244,.016,sign);
   // Headlamp washers in the bumper.
   box(paint,(p=>[sign*p[0],p[1],p[2]])(body.surf(F(.50),.530,-.002)),[.084,.030,.018],.008,[0,-sign*.24,-sign*.05]);
-  const rail=[];
-  for(let i=0;i<=16;i++){const e=roofEdge(3.0+i*.242),lift=Math.min(1,i/1.6,(16-i)/1.6);rail.push(new T.Vector3(sign*(e.x-.030),e.ye+.006+.040*Math.sin(lift*pi/2),e.ze))}
-  over.add(new T.TubeGeometry(new T.CatmullRomCurve3(rail),sides(56),.0155,sides(10)<7?5:9),mats.rail);
-  for(const q of [3.08,4.95,6.80]){const e=roofEdge(q),mid=q>4&&q<6;over.box(mats.rail,[sign*(e.x-.030),e.ye+(mid?.016:.004),e.ze],mid?[.026,.044,.11]:[.030,.022,.15],.010)}
   // Twin round tailpipes in a cut-out on the left, rolled at the end and black inside.
   const pipe=[outlet.pipes[sign<0?0:1],outlet.height];
   parts.add(new T.CylinderGeometry(.0385,.0385,.20,sides(36),1,true),mats.steel,[...pipe,2.112],[pi/2,0,0]);
@@ -602,6 +592,24 @@ export function s4Trim({lights,parts,mats,body,band,decal,plate,roofEdge,sides,o
  decal(mats.emblem,true,-.452,.690,.112,.050,.004,picture.s4);
  for(let i=0;i<4;i++){const x=(i-1.5)*.0418,p=body.surf(L-Math.abs(x),.913,.005);parts.add(new T.TorusGeometry(.0230,.0040,sides(8)<8?4:7,sides(36)),mats.chrome,[x,p[1],p[2]],[-.34,0,0])}
  s4Bumper(parts,mats,body);
+ avantRoof({lights,parts,mats,roofEdge,sides,over});
+}
+
+/** Roof rails, wiper, high stop light and trailing edge follow the Avant roof profile. */
+export function avantRoof({lights,parts,mats,roofEdge,sides,over,aerial=true}){
+ const paint=mats.paint;
+ for(const sign of [-1,1]){
+  const rail=[];
+  for(let i=0;i<=16;i++){const e=roofEdge(3.0+i*.242),lift=Math.min(1,i/1.6,(16-i)/1.6);rail.push(new T.Vector3(sign*(e.x-.030),e.ye+.006+.040*Math.sin(lift*pi/2),e.ze))}
+  over.add(new T.TubeGeometry(new T.CatmullRomCurve3(rail),sides(56),.0155,sides(10)<7?5:9),mats.rail);
+  for(const q of [3.08,4.95,6.80]){const e=roofEdge(q),mid=q>4&&q<6;over.box(mats.rail,[sign*(e.x-.030),e.ye+(mid?.016:.004),e.ze],mid?[.026,.044,.11]:[.030,.022,.15],.010)}
+ }
+ const stop=mats.tailstrip,before=stop.onBeforeCompile;
+ stop.customProgramCacheKey=()=>'s4-stop';
+ stop.onBeforeCompile=(sh,r)=>{
+  before.call(stop,sh,r);sh.uniforms.s4Lights=lights;
+  sh.fragmentShader='uniform vec3 s4Lights;\n'+sh.fragmentShader.replace('#include <opaque_fragment>','outgoingLight+=vec3(1.7,.036,.011)*smoothstep(.25,1.,s4Lights.x);\n#include <opaque_fragment>');
+ };
  // The roof goes with the cabin: from the driver's seat nothing of it shows.
  // Spoiler: the roof skin runs on over the glass and ends in a rolled lip with the high brake lamp.
  const n=sides(48),skin=(q,t,up=0,back=0)=>{
@@ -613,8 +621,10 @@ export function s4Trim({lights,parts,mats,body,band,decal,plate,roofEdge,sides,o
  const lamp=(q)=>Array.from({length:9},(_,i)=>{const p=skin(q,.27*(i/4-1));return [p[0],p[1]+.003,p[2]+.003]});
  over.strip(stop,lamp(7.36),lamp(7.50));
  // Roof aerial: a thick rubber foot and a thin whip leaning back.
- over.rod(mats.dark,[0,1.366,1.585],[0,1.452,1.650],.0062,6);over.rod(mats.dark,[0,1.450,1.648],[0,1.605,1.765],.0026,5);
- over.add(new T.CylinderGeometry(.008,.019,.024,sides(18)),mats.black,[0,1.374,1.588]);
+ if(aerial){
+  over.rod(mats.dark,[0,1.366,1.585],[0,1.452,1.650],.0062,6);over.rod(mats.dark,[0,1.450,1.648],[0,1.605,1.765],.0026,5);
+  over.add(new T.CylinderGeometry(.008,.019,.024,sides(18)),mats.black,[0,1.374,1.588]);
+ }
  // The wiper rests along the foot of the glass, its spindle in the middle.
  const foot=(t,q,out)=>{const p=skin(q,t);return [p[0],p[1]+out,p[2]+out]};
  const spindle=foot(.0,9.62,.012),elbow=foot(-.36,9.72,.017);
