@@ -54,7 +54,7 @@ const axis=new T.Vector3(),fall=new T.Quaternion(),turn=new T.Quaternion(),euler
  * `lod` metres where they change, `reach` metres where the kind disappears, `shadow` metres with a sun shadow (or 0).
  * Returns {put,update,count}. Call update(x,z) every frame.
  */
-export function instances(scene,{name,near,far=null,material=null,lod=45,reach=150,shadow=0}){
+export function instances(scene,{name,near,far=null,material=null,depthMaterial,lod=45,reach=150,shadow=0}){
  const cells=new Map(),items=[],bent=new Set(),layers=[];
  // Every kind has a distance of its own, or all of them would be filled again in the same frame.
  const again=(MOVED-2.6*(++made*.618%1))**2;
@@ -80,6 +80,7 @@ export function instances(scene,{name,near,far=null,material=null,lod=45,reach=1
   const tinted=items.some(o=>o.color),stuff=material||plainMaterial(tinted?'tinted':'many');
   const layer=(g,from,to,cast,suffix)=>{
    const mesh=new T.InstancedMesh(g,stuff,most(to+MOVED));
+   if(depthMaterial)mesh.customDepthMaterial=depthMaterial;
    mesh.name='Priekule · '+name+suffix;mesh.castShadow=cast;mesh.receiveShadow=true;mesh.count=0;mesh.matrixAutoUpdate=false;
    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
    if(tinted)mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*3).fill(1),3).setUsage(T.DynamicDrawUsage);

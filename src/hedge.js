@@ -6,6 +6,7 @@ import * as T from 'three';
 import {H} from './height.js';
 import {foliage,WALL,HORNBEAM,SPRUCE,LILAC,STEMS,TIPS} from './foliage.js';
 import {pick,light} from './device.js';
+import {festive} from './season.js';
 import {gusts,windTime,blow} from './wind.js';
 export {HORNBEAM,SPRUCE,LILAC};
 
@@ -29,9 +30,10 @@ function patch(cards){
  for(let i=0;i<faces;i++){const [a,,b]=outline[i],[c,,d]=outline[i+1];lengths.push(Math.hypot((c-a)*1.15,(d-b)*.5)+(i===4?.18:0))}
  const total=lengths.reduce((a,b)=>a+b);
  for(let i=0;i<cards;i++){
-  const own=(i+.5)/cards; // the first ones stay longest
+  // Keep the first shoots identical when switching to the smaller patch.
+  const own=(i+.5)/CARDS;
   let q=hash(i*3+1)*total,k=0;while(k<faces-1&&q>lengths[k])q-=lengths[k++];
-  const s=Math.min(1,q/lengths[k]),mix=(a,b)=>a+(b-a)*s,A=outline[k],B=outline[k+1],n=anchor.length/4,t=hash(i*3+2)*1.1-.05,spin=hash(i*3+3);
+  const s=Math.min(1,q/lengths[k]),mix=(a,b)=>a+(b-a)*s,A=outline[k],B=outline[k+1],n=anchor.length/4,t=hash(i*3+2),spin=hash(i*3+3);
   const u=mix(across[k][0],across[k+1][0]),v=mix(across[k][1],across[k+1][1]);
   for(const [x,y] of [[-1,0],[1,0],[1,1],[-1,1]]){
    anchor.push(t,mix(A[0],B[0]),mix(A[1],B[1]),mix(A[2],B[2]));bit.push(x,y,own,spin);face.push(u,v,mix(A[3],B[3]));
@@ -44,12 +46,18 @@ function patch(cards){
  g.setIndex(index);return g;
 }
 
-// Leaves let some of the light through: seen against the sun they glow.
-const THROUGH=`
+// A shoot's soft highlights follow the sun. Transmission is strongest at the young tips.
+const THROUGH=festive||light?'':`
  #if NUM_DIR_LIGHTS > 0
  {
-  float against=max(0.,-dot(geometryViewDir,directionalLights[0].direction));
-  reflectedLight.directDiffuse*=1.+vec3(1.05,1.15,.45)*against*against*leafy;
+  vec3 sun=directionalLights[0].direction;
+  float against=max(0.,-dot(geometryViewDir,sun));
+  float edge=against*against*leafy;
+  reflectedLight.directDiffuse*=1.+vec3(1.05,1.15,.45)*edge;
+  reflectedLight.indirectDiffuse+=directionalLights[0].color*RECIPROCAL_PI*diffuseColor.rgb*vec3(.85,.96,.29)*(.08*leafy+.42*edge);
+  vec3 halfway=normalize(sun+geometryViewDir+vec3(.0001));
+  float shine=pow(max(0.,dot(normal,halfway)),18.)*leafy;
+  reflectedLight.directDiffuse+=reflectedLight.directDiffuse.g*vec3(.16,.18,.21)*shine;
  }
  #endif`;
 function material(picture,time,middle,tips){
@@ -65,7 +73,9 @@ function material(picture,time,middle,tips){
   shader.fragmentShader='uniform highp sampler2DArray foliage;varying vec3 leafUv;\n'+(tips?'varying vec3 tone;varying float leafy;\n':'')+shader.fragmentShader;
   if(tips)shader.vertexShader=shader.vertexShader.replace('#include <beginnormal_vertex>',`
    vec3 up=m2.xyz,side=m3.xyz,along=normalize(m1.xyz);
-   float t=anchor.x,high=mix(m0.w,m1.w,t),wide=mix(m2.w,m3.w,t),foot=tint.w,wild=fract(look.x);
+   float t=fract(anchor.x+look.y)*1.10-.05,high=mix(m0.w,m1.w,t),wide=mix(m2.w,m3.w,t),foot=tint.w,wild=fract(look.x);
+   // Untrimmed shrubs have wider shoulders and a rounded crown, as in section().
+   wide*=1.+wild*(.10-.34*anchor.y*anchor.y);
    vec3 spot=m0.xyz+m1.xyz*t+up*(mix(foot,high,anchor.y)-min(.23,(high-foot)*.28)*anchor.z)+side*(wide*anchor.w);
    float own=fract(bit.z*61.7+look.y*7.3),away=distance(middle,spot.xz);
    // Further off there are fewer and larger ones. Each shrinks into the body before it goes.
@@ -73,36 +83,49 @@ function material(picture,time,middle,tips){
    float size=mix(.25,.44,wild)*(.78+.5*own)*mix(1.,1.38,thin)*(1.-smoothstep(share*.82,share,bit.z))*(1.-smoothstep(${(REACH*.7).toFixed(1)},${(REACH*.97).toFixed(1)},away));
    vec3 outward=normalize(up*face.x+side*face.y);
    float spin=6.2832*fract(bit.w+look.y*.61);
-   vec3 way=normalize(outward*mix(.30,.62,wild)+up*mix(.42,.60,wild)+along*sin(spin)*.85+side*cos(spin)*.38);
+   vec3 way=normalize(outward*mix(.39,.65,wild)+up*mix(.42,.58,wild)+along*sin(spin)*.85+side*cos(spin)*.38);
    vec3 flat_=normalize(cross(way,outward)+along*.001);
-   // Some shoots have grown out since the last cut.
-   size*=1.+step(.90,own)*(.25+.45*wild);
+   // Some shoots have grown out since the last cut. Others sag at the foot.
+   float longTip=smoothstep(.86,1.,own);
+   size*=1.+longTip*(.24+.38*wild);
    float gust=.2+1.1*gusts(spot.xz,time);
-   vec3 place=spot+flat_*(bit.x*.5*size)+way*((bit.y-mix(.42,.30,wild))*size);
+   vec3 place=spot+flat_*(bit.x*(.52-.07*bit.y)*size)+way*((bit.y-mix(.35,.25,wild))*size);
+   place+=size*bit.y*(flat_*.16*cos(spin*3.)+outward*bit.x*.14*sin(spin*2.)-up*.38*(1.-smoothstep(.0,.32,anchor.y)));
    place+=vec3(.8,.12,.6)*(size*bit.y*gust*(.03+.07*sin(time*2.2+dot(spot,vec3(1.7,2.3,1.1))+own*6.)));
    if(size<.012)place=vec3(0.,-1e4,0.);
    leafUv=vec3((own>.5?bit.x:-bit.x)*.49+.5,1.-bit.y*.985-.005,floor(look.x)+${TIPS}.);
    // Dark where they leave the hedge, and in its lower half.
-   tone=tint.rgb*face.z*mix(.52,1.10,bit.y)*(.84+.32*fract(own*7.7));
+   tone=tint.rgb*face.z*mix(.38,1.42,bit.y)*(.71+.54*fract(own*7.7));
+   ${festive?'':'tone*=mix(vec3(.81,.94,1.04),vec3(1.25,1.08,.77),own);'}
    leafy=bit.y*.8;
-   vec3 objectNormal=normalize(outward*.8+up*.38+way*.40);`)
+   vec3 objectNormal=normalize(outward*.68+up*.28+way*.48+flat_*bit.x*.51);`)
    .replace('#include <begin_vertex>','vec3 transformed=place;');
   else shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nleafUv=leaf;');
   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',tips?`
     vec4 leaves=texture(foliage,leafUv);
     diffuseColor.rgb=leaves.rgb*tone;
-    diffuseColor.a=min(1.,leaves.a*(1.+.03*vViewPosition.z));`:`
-    vec3 wall=texture(foliage,leafUv).rgb;
+    diffuseColor.a=min(1.,leaves.a*(1.+min(.41,.026*vViewPosition.z)));`:`
+    vec4 wall=texture(foliage,leafUv);
     // A second, turned and larger copy takes over in patches and hides the repeat.
     vec2 other=mat2(.66,.34,-.34,.66)*leafUv.xy;
-    if(leafUv.z<2.5)wall=mix(wall,texture(foliage,vec3(other,leafUv.z)).rgb,smoothstep(-.25,.25,sin(leafUv.x*1.7+sin(leafUv.y*2.3+1.))+sin(leafUv.y*1.9-leafUv.x*.6)));
-    diffuseColor.rgb*=wall;`)
-   .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')
+    if(leafUv.z<2.5)wall=mix(wall,texture(foliage,vec3(other,leafUv.z)),smoothstep(-.25,.25,sin(leafUv.x*1.7+sin(leafUv.y*2.3+1.))+sin(leafUv.y*1.9-leafUv.x*.6)));
+    else if(wall.a<.42)discard;
+    diffuseColor.rgb*=wall.rgb;`)
+   .replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
+    normal=normalize(vNormal);
+    ${light||festive?'':`// Lighter, warmer leaves turn towards the sky and out of the cluster.
+    vec3 pigment=${tips?'leaves':'wall'}.rgb;
+    vec3 vertical=viewMatrix[1].xyz;
+    float tilt=clamp((pigment.g-.095)*2.5,-.22,.42);
+    float yaw=clamp((pigment.r-.62*pigment.g)*7.,-.37,.37);
+    normal=normalize(normal+vertical*tilt+cross(normal,vertical)*yaw);`}`)
    .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+(tips?THROUGH:''));
  };
  return m;
 }
 
+// Garden fences and apartment courtyards use exactly the same seven pictures.
+const atlases=new WeakMap();
 /**
  * All hedges of the town. `bay` adds the part between two posts and returns the function that
  * moves it when a car runs into it; `finish` puts the meshes into the scene and returns their update(x,z).
@@ -120,7 +143,7 @@ export function hedges(scene){
   * `first` and `last` tell whether the hedge ends there. `wild` is 0 for a clipped one, up to 1 where nobody cuts it.
   */
  function bay({X,Z,pt,from,to,height,width,foot=0,kind=HORNBEAM,colour=0xffffff,wild=0,seed=0,first=false,last=false}){
-  const b=body(X,Z),start=b.xyz.length,mine=[],length=Math.abs(to-from),sign=Math.sign(to-from),gap=foot?0:Math.min(.16,height*.12);
+  const b=body(X,Z),start=b.xyz.length,mine=[],length=Math.abs(to-from),sign=Math.sign(to-from),gap=foot?0:Math.min(.13,height*.11);
   const n=Math.max(1,Math.round(length*(2*(height-foot)+1.6*width)/AREA*pick(.45,.45,1,1)));
   tint.setHex(colour);
   const ground=s=>H(...pt(s));
@@ -134,11 +157,12 @@ export function hedges(scene){
   const quad=()=>{const i=b.xyz.length/3-4;b.index.push(i,i+1,i+2,i,i+2,i+3)};
   /** The points of the outline at one place, with the way out of the hedge. */
   function section(s){
-   const [h,w]=shape(s),d=shoulder(h,foot),[a,c]=pt(s),[e,f]=pt(s,1),P=[];let v=0;
+   const [h,w]=shape(s),d=shoulder(h,foot),[a,c]=pt(s),[e,f]=pt(s,1),P=[],tone=.91+.16*wave(s*1.13,seed+21);let v=0;
    outline.forEach(([y,k,side,light],i)=>{
-    const q=foot+gap+y*(h-foot-gap)-k*d,p=point(s,q,side*w),[up,out]=across[i];
+    const q=foot+gap+y*(h-foot-gap)-k*d,p=point(s,q,side*w*(1+wild*(.10-.34*y*y))),[up,out]=across[i];
     if(i){const l=P[i-1].p;v+=Math.hypot(p[0]-l[0],p[1]-l[1],p[2]-l[2])}
-    P.push({p,n:[(e-a)*out,up,(f-c)*out],v:v/WALL,light:light*(.93+.14*hash(Math.round(s*37)+i*71+seed))});
+    const shade=tone+.12*wave(s*.76,seed+i);
+    P.push({p,n:[(e-a)*out,up+wild*.27*y,(f-c)*out],v:v/WALL,light:light*shade});
    });
    return {s,h,w,P,floor:point(s,0,0)};
   }
@@ -153,7 +177,7 @@ export function hedges(scene){
    // Under the leaves the bare stems stand in the shade.
    if(!foot)for(const side of [-1,1]){
     const j=side<0?0:outline.length-1,out=A.P[j].n;
-    for(const [c,y,w,light] of [[A,-.12,.50,.5],[B,-.12,.50,.5],[B,gap+.05,.62,.3],[A,gap+.05,.62,.3]])push(point(c.s,y,side*w*c.w),out,light,u(c.s)*1.4,y,STEMS);
+    for(const [c,y,w,light] of [[A,-.12,.50,.65],[B,-.12,.50,.65],[B,gap+.05,.62,.46],[A,gap+.05,.62,.46]])push(point(c.s,y,side*w*c.w),out,light,side*u(c.s),.99-.98*(y+.12)/(gap+.17),STEMS);
     quad();
    }
    const [x,z]=pt(A.s),[p,q]=pt(B.s),[e,f]=pt(A.s,1),dark=.90+.2*hash(seed+Math.round(A.s*53));
@@ -199,7 +223,8 @@ export function hedges(scene){
  }
  function finish(){
   if(!pieces.length)return {update(){},meshes:[]};
-  picture.value=foliage();
+  if(!atlases.has(scene))atlases.set(scene,foliage());
+  picture.value=atlases.get(scene);
   const meshes=[],plain=material(picture,time,middle,false);
   for(const b of bodies.values()){
    const geo=b.geo=new T.BufferGeometry();

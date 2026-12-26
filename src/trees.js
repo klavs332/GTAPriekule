@@ -6,8 +6,9 @@ import * as THREE from 'three';
 import {H} from './height.js';
 import {winter,festive} from './season.js';
 import {pick,light,poor} from './device.js';
+import {RAIN} from './gloom.js';
 import {gusts,windTime,blow} from './wind.js';
-import {kinds,POLLARD,seeded,treeShapes} from './tree-shapes.js';
+import {kinds,AIRY,LEANING,ROUND,POLLARD,seeded,treeShapes} from './tree-shapes.js';
 import {barkPictures,leafAtlas} from './tree-pictures.js';
 // Where the detailed tree, the simpler one and the picture of it end, in metres. The last lies
 // beyond the end of the haze in light.js. Over BLEND metres one dissolves into the next.
@@ -17,7 +18,7 @@ const TAU=Math.PI*2,variants=kinds.length;
 const VIEWS=4,TILE=pick(96,128,192,256),GRID=8; // pictures of each tree from so many sides
 
 /** Leaves in summer, linear light: linden, maple, oak, ash, birch, spruce, pine, apple. */
-const summer=[[.104,.168,.052],[.100,.154,.045],[.090,.136,.042],[.116,.172,.062],[.122,.176,.058],[.056,.092,.042],[.082,.120,.060],[.108,.156,.058]];
+const summer=[[.123,.207,.047],[.107,.184,.042],[.079,.152,.048],[.118,.202,.064],[.148,.228,.054],[.042,.105,.063],[.071,.142,.077],[.112,.185,.054]];
 /** Twigs without leaves have the colour of young bark: grey-brown, those of a birch reddish. */
 const twigs=[[.240,.188,.136],[.236,.190,.142],[.216,.180,.136],[.224,.196,.148],[.215,.146,.126],null,null,[.232,.172,.130]];
 
@@ -25,7 +26,7 @@ const twigs=[[.240,.188,.136],[.236,.190,.142],[.216,.180,.136],[.224,.196,.148]
 
 const declare=`
  varying vec4 vReach;varying vec2 shown;
- vec4 reach;float leafy;vec3 leafNormal;
+ vec4 reach;float leafy;
  // The picture of the leaves holds brightness, hue and tilt. Above .9 the hue means wood.
  vec3 foliage(vec3 t,vec3 base,float other){
   ${festive?`if(base.r>base.g){
@@ -37,18 +38,31 @@ const declare=`
   ${winter?`vec3 wood=vec3(1.,.95,.88)*l*l*1.1,snow=vec3(.66,.72,.80)*(.55+.55*l);
   float up=smoothstep(-.25,.6,dot(reach.xyz,viewMatrix[1].xyz)+.2*reach.w);
   return mix(mix(wood,base*l*1.3,other),snow,min(1.,t.g*mix(1.,.35+1.25*up,other)));`
-  :`float wood=smoothstep(.80,.93,t.g),warm=(t.g-.46)*1.5;
-  vec3 leaf=base*max(vec3(0.),vec3(1.+warm,1.+warm*.16,1.-warm*.8))*l*1.75;
+  :`float wood=smoothstep(.80,.93,t.g),warm=(t.g-.46)*1.45;
+  // Young leaves at the tips are warmer. Cool reflected sky colours the older leaves below.
+  vec3 age=mix(vec3(.78,.89,1.22),vec3(1.13,1.07,.87),smoothstep(.20,.87,l));
+  vec3 leaf=base*age*max(vec3(0.),vec3(1.+warm,1.+warm*.20,1.-warm*.88))*l*1.72;
   return mix(leaf,l*l*mix(vec3(1.,.93,.84),vec3(1.30,.72,.40),other),wood);`}
  }`;
 const lighting=`
  void RE_Direct_Tree(const in IncidentLight directLight,const in vec3 geometryPosition,const in vec3 geometryNormal,const in vec3 geometryViewDir,const in vec3 geometryClearcoatNormal,const in LambertMaterial material,inout ReflectedLight reflectedLight){
   vec3 to=directLight.direction,lit=directLight.color*RECIPROCAL_PI*material.diffuseColor;
-  float through=clamp(reach.w+dot(reach.xyz,to),0.,1.),facing=dot(leafNormal,to);
+  float through=clamp(reach.w+dot(reach.xyz,to),0.,1.),facing=dot(geometryNormal,to);
   // Wood is lit from one side only, leaves on both: against the light they glow yellowish green.
   vec3 wood=lit*max(0.,facing)*sqrt(through);
-  float with=.5+.5*dot(geometryViewDir,to),front=smoothstep(-.75,1.,facing);
-  vec3 leaves=lit*through*front*(.62+.55*with)${festive?'':'+lit*vec3(1.15,1.12,.40)*pow(1.-with,1.6)*(.20+.80*through)*through*1.15'};
+  float with=clamp(.5+.5*dot(geometryViewDir,to),0.,1.),front=smoothstep(-.75,1.,facing);
+  vec3 leaves=lit*through*front*(.62+.55*with);
+  ${festive?'':`
+  // The sun filters through thin leaves, strongest around gaps in the canopy.
+  float rim=(1.-with)*(1.-with),scatter=(.23+.82*rim+.32*max(0.,-facing));
+  leaves+=lit*vec3(1.22,1.16,.45)*scatter*through*(.28+.86*through);
+  ${light?'':`
+  // The waxy upper surface catches small glints. Fade them before individual
+  // leaves become subpixel, and broaden the reflection on wet foliage.
+  float gloss=max(0.,dot(geometryNormal,normalize(geometryViewDir+to+vec3(1e-5))));
+  float wet=nightState[${RAIN}].y;
+  leaves+=directLight.color*(.043+.064*wet)*pow(gloss,23.-8.*wet)*through*(1.-smoothstep(12.,52.,-geometryPosition.z));`}
+  `}
   reflectedLight.directDiffuse+=mix(wood,leaves,leafy);
  }
  #undef RE_Direct
@@ -58,6 +72,9 @@ const lighting=`
 function lit(shader){
  // Leaves must not shade themselves and their neighbours by the coarse shadow maps, that is known better already.
  const lights=THREE.ShaderChunk.lights_fragment_begin
+  // Check both sides in the shadow map without turning the leaf towards
+  // the sun for the hemisphere light, street lamps and headlights.
+  .replace('dot(geometryNormal,directLight.direction)>0.','(leafy>.5||dot(geometryNormal,directLight.direction)>0.)')
   .replace('geometryNormal*.3-vViewPosition','geometryNormal*.3+directLight.direction*leafy*2.2-vViewPosition')
   // The wide soft shadow of ultra reads 64 texels. On thousands of leaves nobody would see it, so they take the short way.
   .replace('softShadow(','sunShadow(').replace('vDirectionalShadowCoord[0],shadowLean,','vDirectionalShadowCoord[0],')
@@ -66,24 +83,19 @@ function lit(shader){
  shader.fragmentShader=declare+shader.fragmentShader
   .replace('#include <color_fragment>','')
   .replace('#include <lights_lambert_pars_fragment>','#include <lights_lambert_pars_fragment>\n'+lighting)
-  .replace('#include <normal_fragment_maps>',`
-   leafNormal=normal;
-   #if NUM_DIR_LIGHTS > 0
-   // What the shadow maps ask about is whether the surface looks at the sun. A leaf always does.
-   if(leafy>.5)normal=directionalLights[0].direction;
-   #endif`)
+  .replace('#include <normal_fragment_maps>','')
   .replace('#include <lights_fragment_begin>',lights)
   .replace('#include <aomap_fragment>',`
    // The sky above the crown, less of it farther inside, where the light has passed through other leaves.
    float open=clamp(reach.w*1.05+dot(reach.xyz,viewMatrix[1].xyz)*.42,0.,1.);
-   reflectedLight.indirectDiffuse*=mix(vec3(1.),mix(${festive?'vec3(.62)':'vec3(.54,.62,.44)'},vec3(1.12),open),max(leafy,.75));
+   reflectedLight.indirectDiffuse*=mix(vec3(1.),mix(${festive?'vec3(.62)':'vec3(.47,.59,.65)'},vec3(1.12),open),max(leafy,.75));
    ${festive?'':`#if NUM_DIR_LIGHTS > 0
    // Under a crown it is not dark: the sun that falls on it comes down green through many leaves.
-   reflectedLight.indirectDiffuse+=directionalLights[0].color*RECIPROCAL_PI*diffuseColor.rgb*vec3(.95,1.10,.42)*leafy*(.13+.20*open);
+   reflectedLight.indirectDiffuse+=directionalLights[0].color*RECIPROCAL_PI*diffuseColor.rgb*vec3(.95,1.04,.58)*leafy*(.09+.20*open);
    #endif`}
    #if NUM_HEMI_LIGHTS > 0
    // Smooth leaves mirror a little of the sky.
-   reflectedLight.indirectDiffuse+=hemisphereLights[0].skyColor*.006*open*leafy;
+   reflectedLight.indirectDiffuse+=hemisphereLights[0].skyColor*.007*open*leafy;
    #endif`);
 }
 const alphaRule=(soft,layer='0.',blend=false)=>`
@@ -107,6 +119,13 @@ const grain=`
 const fading=`
   float away=distance(instanceMatrix[3].xz,eye);
   shown=vec2(smoothstep(span.x,span.y,away),smoothstep(span.z,span.w,away));`;
+// Individual trees of a species share their mesh. Vary the reach and
+// droop of whole limbs continuously, including their leaves and shadows.
+const growth=light?'':`
+  float seed=dot(instanceMatrix[3].xz,vec2(.73,.41));
+  float lobe=sin(seed+dot(position,vec3(4.,8.,-6.)));
+  transformed.xz*=1.+.068*lobe;
+  transformed.y+=.135*lobe*dot(position.xz,position.xz);`;
 // Gusts travel over the town from the south-west. The crown leans with them, more towards the top.
 const wind=`
   vec2 from=instanceMatrix[3].xz;
@@ -155,14 +174,15 @@ function shapeMaterial(leaves,bark,thin=false){
     if(look.x>1.5){
      // Bark repeats every .7 by 1.4 metres. Each stem has a grey or a brown of its own.
      float layer=floor(look.x),thick=fract(look.x)/18.*grown.x;
-     vBark=vec3(uv.x*max(1.,floor(6.283*thick/.7+.5)),uv.y*grown.y/1.4,layer-2.);
      float own=fract(sin(dot(instanceMatrix[3].xz,vec2(12.99,78.23)))*4375.85),brown=fract(own*17.3);
+     vBark=vec3(uv.x*max(1.,floor(6.283*thick/.7+.5))+own,uv.y*grown.y/1.4+brown,layer-2.);
      vLook.yzw*=mix(vec3(.94,1.,1.05),vec3(1.10,.99,.86),brown)*(.78+.44*own);
     }
     #endif`)
    .replace('#include <begin_vertex>',`#include <begin_vertex>
     #ifdef USE_INSTANCING
     {
+     ${growth}
      ${wind}
      // Boughs rock, more at their ends, and the tips of the leaves tremble. It follows from the place
      // in the tree, so every level of detail moves alike. The roots stay put.
@@ -192,21 +212,34 @@ function shapeMaterial(leaves,bark,thin=false){
      float foot=vBark.z>.5&&vBark.z<1.5?1.-smoothstep(.15,.55,vSpot.y*.42-(skin.r-.5)*.5+skin.a*.25):0.;
      ${light?'':'if(foot>0.)skin=mix(skin,textureGrad(bark,vec3(vBark.xy,0.),barkX,barkY),foot);'}
      float rough=skin.r*1.62;
-     diffuseColor.rgb=mix(vLook.yzw,vec3(.13,.12,.105),foot)*rough*1.25;
+     ${light?'':`// Mottling over several metres breaks up the repeating furrows.
+     vec4 coarse=textureGrad(bark,vec3(vBark.xy*vec2(1.,.34),vBark.z),barkX*vec2(1.,.34),barkY*vec2(1.,.34));
+     rough*=clamp(.65+.58*coarse.r,.65,1.22);
+     skin.a=min(1.,skin.a*.76+coarse.a*.62);`}
+     diffuseColor.rgb=mix(vLook.yzw,vec3(.13,.12,.105),foot)*max(.08,rough*1.24-.24)*1.25;
      ${light?'':'slope=(skin.gb-.5)*2.;'}
      ${winter?`// Snow lies on the limbs and the wind has pressed some of it into the bark on one side of the trunk.
      float lies=dot(normalize(vNormal),viewMatrix[1].xyz),blown=.5+.5*dot(normalize(vSpot.xz+vec2(1e-4)),vec2(.45,-.89));
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.72,.80),max(.85*smoothstep(.30,.80,lies+(rough-.7)*.25),.50*smoothstep(.62,1.05,blown+(.7-rough)*.35)));`:`
      // Grey lichen in patches higher up, moss at the foot, mostly on one side and in the clefts.
      float side=.5+.5*dot(normalize(vSpot.xz+vec2(1e-4)),vec2(.45,-.89));
-     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.25,.27,.20)*rough,skin.a*.42*smoothstep(.4,2.5,vSpot.y));
-     float moss=(1.-smoothstep(.0,.35+1.9*side*side,vSpot.y+.5*(rough-.6)))*(.30+.70*side)*(vBark.z>.5&&vBark.z<1.5?.45:.85);
-     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.085,.110,.030)*(.45+.9*rough),moss);`}
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.32,.33,.24)*rough,skin.a*.64*smoothstep(.4,2.5,vSpot.y));
+     float moss=(1.-smoothstep(.0,.28+1.65*side*side,vSpot.y+.64*(rough-.6)-.48*skin.a))*(.30+.70*side)*(vBark.z>.5&&vBark.z<1.5?.45:.90);
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.090,.127,.034)*(.34+.99*rough),moss);`}
+     diffuseColor.rgb*=.58+.42*smoothstep(.0,.48,vSpot.y);
     }
     if(leafy>.5){
      // A spray seen from its edge would be a hard streak.
      vec3 flat_=cross(dFdx(vViewPosition),dFdy(vViewPosition));
-     a*=smoothstep(.06,.30,abs(dot(flat_,vViewPosition))*inversesqrt(max(1e-12,dot(flat_,flat_)*dot(vViewPosition,vViewPosition))));${alphaRule(soft,'vLook.w*.618',thin)}
+     float angle=abs(dot(flat_,vViewPosition))*inversesqrt(max(1e-12,dot(flat_,flat_)*dot(vViewPosition,vViewPosition)));
+     ${light||festive?'':`// Close broad leaves show the distortion first. A far crown needs its full cover.
+     if(vLook.x<.5){
+      float close=1.-smoothstep(12.,34.,vViewPosition.z);
+      angle*=1.-.32*close;
+      // A thin twig must still join the leaves to the wood behind them.
+      a*=1.+.82*close*smoothstep(.67,.92,t.g);
+     }`}
+     a*=smoothstep(.06,.30,angle);${alphaRule(soft,'vLook.w*.618',thin)}
     }
    `)
    .replace('#include <normal_fragment_begin>',`
@@ -266,6 +299,9 @@ function portraits(renderer,shapes,leaves,bark){
   const {autoClear}=renderer,alpha=renderer.getClearAlpha(),clear=renderer.getClearColor(new THREE.Color());
   renderer.setClearColor(0,0);renderer.autoClear=false;
   renderer.setRenderTarget(target);renderer.clear();
+  // Both atlases are only sampled once they are complete. Three otherwise
+  // rebuilds the entire mip chain after every single view.
+  for(const t of target.textures)t.generateMipmaps=false;
   shapes.forEach((shape,type)=>{
    mesh.geometry=shape;const {half}=shape.userData;
    Object.assign(camera,{left:-half,right:half,bottom:-.03,top:1.12,near:.1,far:9});camera.updateProjectionMatrix();
@@ -274,6 +310,7 @@ function portraits(renderer,shapes,leaves,bark){
     camera.position.set(Math.cos(a)*4,0,Math.sin(a)*4);camera.lookAt(0,0,0);
     renderer.setRenderTarget(large);renderer.clear();renderer.render(scene,camera);
     target.viewport.set(x,y,S,S);target.scissor.set(x,y,S,S);target.scissorTest=true;shrink.uniforms.corner.value.set(x,y);
+    if(k===shapes.length*VIEWS-1)for(const t of target.textures)t.generateMipmaps=true;
     renderer.setRenderTarget(target);renderer.render(stage,camera);
    }
   });
@@ -383,24 +420,33 @@ export function vegetation(scene, trees, trunks, renderer=null) {
     }
     // Both sides of Galvenā are lined with deciduous trees. The open
     // lawns by the ponds have a mix of birches and lower spreading crowns.
-    if(avenue)type=birchRow?14:sample>.13?13:12;
-    if(z> -690&&z< -450&&x> -208&&x< -172)type=sample>.78&&x!==-185.2?14:12;
-    if(x> -201&&x< -190&&z> -840&&z< -807)type=sample>.32?12:14;
+    const pond=z> -690&&z< -450&&x> -208&&x< -172;
+    if(avenue)type=birchRow?14:sample>.13?13:ROUND;
+    if(pond)type=sample>.78&&x!==-185.2?14:ROUND;
+    if(x> -201&&x< -190&&z> -840&&z< -807)type=sample>.32?ROUND:14;
     const grove=(x+307)**2+(z-77)**2<63**2;
     // Low trees with a round crown in the yards are apples and cherries.
     if(measured&&height<7.5&&type<12&&type!==6&&sample<.6||!measured&&height<6&&type<4&&sample<.3)type=11;
     if(grove&&height>10){
       // Narrow, high branches around the brick tower. Broader, lower
       // spreading crowns opposite the school, interspersed with birch.
-      type=z<51?13:z>111&&z<119?14:sample<.85?12:14;
+      type=z<51?13:z>111&&z<119?14:sample<.85?ROUND:14;
     }
     if(treePoint.pollard)type=POLLARD;
     if(treePoint.spruce)type=6;
-    if(treePoint.kind>=0)type=treePoint.kind;
-    counts[type]++;
+    const preset=treePoint.kind>=0;
+    if(preset)type=treePoint.kind;
     const fallback=(.77 + .38*random()) * height*(columnar?.49:avenue||treePoint.pollard?.82:type===6?.80:1);
+    // Choose the outline from the available width. Use the same estimate
+    // where there is no survey, without rerolling the rest of the town.
+    let diameter=measured?.[0];
+    if(!preset&&(type===AIRY||type===LEANING||pond&&type===ROUND)){
+      diameter??=fallback*(pond?kinds[ROUND].across:.757);
+      type=diameter<.64*height?LEANING:diameter<.75*height?AIRY:ROUND;
+    }
+    counts[type]++;
     const proportion=kinds[type].across;
-    const width=measured?THREE.MathUtils.clamp(measured[0]/proportion,height*.44,height*1.6):fallback;
+    const width=diameter!=null?THREE.MathUtils.clamp(diameter/proportion,height*.44,height*1.6):fallback;
     matrix.makeRotationY(random()*TAU).scale(scale.set(width,height,width*(.82+.31*random())));
     matrix.setPosition(x,H(x,z)-.06,z);
     const early=random()<.012&&type%8<6;
@@ -424,7 +470,7 @@ export function vegetation(scene, trees, trunks, renderer=null) {
   // Seen from the contact shadows in post.js a crown of thin twigs is a dark cave, and black would be all in it. So they
   // are drawn right after those shadows, before the blur of speed, and blended: all are of one colour, so their order does not matter.
   const late={transparent:true,forceSinglePass:true},thin=festive&&Object.assign(shapeMaterial(leaves,bark,true),late,{depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,customProgramCacheKey:()=>'thin twigs'}),thinFlat=festive&&Object.assign(plateMaterial(target),late);
-  const solidShadow=shadowOf('tree shape',shader=>{shader.vertexShader='attribute vec4 look;varying float wood;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n wood=step(1.5,look.x);')},
+  const solidShadow=shadowOf('tree shape',shader=>{shader.vertexShader='attribute vec4 look;varying float wood;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n wood=step(1.5,look.x);'+growth)},
     {head:'varying float wood;\n',body:'if(wood<.5&&texture2D(map,vMapUv,-.5).a<.40)discard;'});
   const flatShadow=shadowOf('tree picture',plateVertex(true),{head:'varying vec4 sides;\n',body:'if(texture2D(map,sides.xy).a<.40)discard;'});
   for(let lod=0;lod<3;lod++)for(let type=0;type<variants;type++){
