@@ -57,6 +57,10 @@ export const bosses={
   intro:['Trīs apļi, četri auto. Kas pēdējais pār līniju, tas brauc mājās.','Te nevajag būt pirmajam. Vajag nebūt pēdējam. Līdz trešajam aplim.','Depo vilcieni vairs nestāv. Toties pēdējais te vienmēr izkāpj.'],
   win:['Visi izkrita, tu paliki. Nauda tava.','Labi, tu esi pēdējais. Šoreiz tas skaitās labi.'],
   lose:['Pēdējais vagons atkabināts.','Tev bija jāapdzen tikai viens. Tikai viens!','Pietura “Izkrišana”. Lūdzu, izkāpiet.']},
+ lideris:{
+  intro:['Trases nav. Kur es griežu, tur tu brauc. Ja redzi.','Ja esi priekšā, ceļu izvēlies tu. Ja aizmugurē, tad es.','Karti vari mest ārā. Skaties uz maniem lukturiem.'],
+  win:['Labi, tu brauc, es sekoju. Nauda tava.','Kur tu pazudi? Es vēl meklēju to pagriezienu.'],
+  lose:['Es pagriezos, tu ne. Tā arī viss beidzās.','Spogulī tevi vairs neredzēju. Pat gaismas ne.','Nākamreiz ņem līdzi navigāciju.']},
  drifti:{
   intro:['Te neviens nesteidzas. Te visi brauc sāņus.','Punktus dod par dūmiem pie sienas. Par sienu punktus nedod.','Riepas vecas? Labi. Pēc šitā būs vēl vecākas.'],
   win:['Labi, nauda tava. Man tāpat jābrauc pēc riepām.','Tu brauc sāņus labāk nekā es taisni.','Skaisti! Siena vēl kūp, un tiesnesis arī.'],
