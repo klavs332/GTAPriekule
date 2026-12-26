@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.211',date:'26.12.2026.',title:'Konts ar e-pastu un paroli: progress līdzi uz citu ierīci',changes:[
+  ['Konts: progress līdzi uz citu ierīci',
+   'Izveido kontu ar e-pastu un paroli un turpini savu karjeru citā datorā vai telefonā',
+   'Jauns konts sāk ar tavu tagadējo progresu: naudu, auto, bosiem un rekordiem',
+   'Bez konta vari spēlēt kā viesis, tāpat kā līdz šim',
+   'Paroli pieraksti, jo aizmirstu atjaunot nevar']
+ ],tip:'pauzē atver “Vēl” un “Konts”.'},
  {version:'1.210',date:'26.12.2026.',title:'Kopīgā Priekule: visi uzreiz spēlē kopā',changes:[
   ['Kopīgā Priekule',
    'Atver spēli, un pārējie spēlētāji jau brauc tepat pa pilsētu',
