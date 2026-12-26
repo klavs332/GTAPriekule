@@ -378,7 +378,9 @@ function test(){
      hit('up');check(!el('career').hidden&&aim()===el('events').children[0],'career');
      hit('a');check(!el('intro').hidden&&aim()===el('introGo'),'introduction');
      hit('b');check(!el('career').hidden&&el('intro').hidden,'one step back');
-     hit('a','a');check(!el('race').hidden&&!el('count').hidden,'countdown');
+     // Always the same race: with other dice an opponent now and then pushes the car off the road, and nobody steers here.
+     const dice=Math.random;Math.random=()=>.5;
+     hit('a','a');Math.random=dice;check(!el('race').hidden&&!el('count').hidden,'countdown');
      set('rt',1);run(20);check(text('speed')==='0','held on the grid');
      for(let i=0;i<400&&el('results').hidden;i++)run(1);set('rt',0);
      check(!el('results').hidden&&text('resultsOrder').includes('Tu')&&!text('resultsOrder').includes('nefinišēja'),'finished the race');
