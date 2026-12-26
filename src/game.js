@@ -828,13 +828,14 @@ async function run(){
    lit(){world.neon(looks(car.kind).neon);net.car(car.kind,shownLook(car.kind))},
    // What he only looks at, on top of what the car has. Nobody else in the room sees it.
    tryOn(change){world.tryOn({...looks(car.kind),...change});resized=true},
+   turn(way){world.turnTo(way);resized=true},
    framed(){if(staged){world.stage(freeSpace(paused));resized=true}},
    raised(){world.raise(looks(car.kind).height,true);net.car(car.kind,shownLook(car.kind));still()},
    quietGoal(){if(errand.i>=0)stopErrand()},
    leave(){stopErrand();stopRace();endSlide(false);idleSince=0},
    place(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});world.reset(false)}});
  looks=kind=>mode.life.look(kind);
- const shownLook=kind=>[mode.life.car(kind)?.krasa??null,Math.round(looks(kind).rust*RUST_STEPS),mode.life.car(kind)?.neonkrasa??null,looks(kind).height||0,looks(kind).rims||0,mode.powerOf(kind)];
+ const shownLook=kind=>[mode.life.car(kind)?.krasa??null,Math.round(looks(kind).rust*RUST_STEPS),mode.life.car(kind)?.neonkrasa??null,looks(kind).height||0,looks(kind).rims||0,mode.powerOf(kind),mode.life.car(kind)?.buferi??null];
  // Whatever a workshop has done to the car, the others hear of it.
  let lookSent='';const tellLook=()=>{const now=car.kind+shownLook(car.kind);if(now!==lookSent){lookSent=now;net.car(car.kind,shownLook(car.kind))}};
  const story=storyMode({mode,world,map,sound,film,act:acted,notify,metres,panel,
@@ -1036,8 +1037,7 @@ async function run(){
            save(bestKey(trial),lap);save(bestKey(trial)+'.auto',car.kind);const board=bestKey(trial);
            leaders.sync(true).then(t=>{const b=t?.boards[board];if(b?.place)tell('Līderu tabulā tu esi '+b.place+'. vietā no '+b.count,5000)});
          }
-         const key=binds.label('trial')&&(trial===trials[1]?'Shift+':'')+binds.label('trial');
-         stopRace();sound.win();notify((record?'Jauns rekords! ':'Finišs! ')+clock(lap)+(key?' · '+key+' vēlreiz':''),6000);return;
+         stopRace();sound.win();notify((record?'Jauns rekords! ':'Finišs! ')+clock(lap),6000);return;
        }
      }else next++;
    }
@@ -1128,7 +1128,6 @@ async function run(){
     if(act==='career')return mode.toggle();
     if(act==='news')return toggleUpdates();
    if(act==='mute')return mute();
-   if(act==='trial')return start(trials[e.shiftKey&&!k.startsWith('Shift')?1:0]);
    if(act==='reset')return reset();
    if(!paused||paused==='menu'||paused==='settings'){
      if(act==='rebuild')return rebuild();
@@ -1300,7 +1299,7 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
  await world.warm();
  const home=()=>{location.hash='';location.reload()};
  if(reel){if(!film.play(reel,{done:home}))return home();globalThis.filmTool?.(film,()=>{setHour(film.hour);world.draw(1/24,surface().type,null,0,0,mode.others())})}else story.open();
- loading=false;$('hud').inert=false;frame(0);simulation.reset();
+ loading=false;$('hud').inert=false;frame(0);simulation.reset();$('loadTime').textContent='. Ielāde: '+Math.round(performance.now()/1000)+' s';
  globalThis.loadBackground?.();
  const fell=graphicsNames[takeFall()];if(fell)waiting.unshift([`Spēle iepriekš nokrita, tāpēc grafika tagad ir “${fell}”. Mainīt var iestatījumos`,8000]);
  if(waiting.length)notify(...waiting.shift());

@@ -208,6 +208,9 @@ export function cartography(go,host){
    if(way!==course)return; // another race has begun meanwhile
    [base,spare]=[spare,base];mx=x;mz=z;
  }
+ // The letter of the north is written once: looking up its font took longer than all the rest of the small map.
+ const north=document.createElement('canvas');north.width=north.height=80;
+ {const c=north.getContext('2d');c.scale(2,2);c.textAlign='center';c.font='bold 24px Segoe UI';c.fillStyle='#fff';c.fillText('Z',20,28)}
  function radar(next,others=[],force=others.length>0){
    const {x,z,dir}=car,scale=1.86;
    const shift=Math.hypot(x-mx,z-mz);
@@ -250,7 +253,7 @@ export function cartography(go,host){
     c.beginPath();c.arc(dx*k,dz*k,k<1?8:11,0,Math.PI*2);c.fillStyle=DOING[o.doing]?.color||'#57c7ff';c.fill();c.strokeStyle='#1e1e21';c.lineWidth=3;c.stroke();
    }
    c.translate(0,-176);c.rotate(dir);c.fillStyle='#17171acc';c.beginPath();c.arc(0,0,23,0,Math.PI*2);c.fill();
-   c.textAlign='center';c.font='bold 24px Segoe UI';c.fillStyle='#fff';c.fillText('Z',0,8);c.restore();
+   c.drawImage(north,-20,-20,40,40);c.restore();
    c.save();c.scale(2,2);player(c,106,106,0);c.restore();
  }
  let x=500,z=-575,zoom=1,scale=1,w=0,h=0,drag=null;

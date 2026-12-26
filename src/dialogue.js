@@ -168,6 +168,8 @@ export const shops={
   rotten:['Gatis: Ak, Passat! Krāsot varu, bet rūsai krāsa garšo.','Gatis: Lēnām ver durvis. Citādi paliks rokā.','Gatis: Tev te drīz būs pastāvīgā klienta atlaide. Joks, nebūs.'],
   again:['Gatis: Gatavs! Nofotografē šodien, rīt atkal būs brūns.','Gatis: Izgriezu rūsu, un palika stūre un numurs. Pārējo uzmetināju.','Gatis: Šis Passat rūsē ātrāk, nekā es metinu. Rīt tiekamies!'],
   back:['Passat atkal ir sarūsējis! Gatis jau silda metināmo','Pagāja diena, un Passat atkal ir sarūsējis','Kaut kas nokrita. Passat atkal ir sarūsējis!'],
+  kit:['Gatis: Buferi vietā! Vecos atdevu kaimiņam žogam.','Gatis: Jauna seja! Tagad pat pie veikala skatīsies.','Gatis: Trīs skrūves palika pāri. Tā tam jābūt.'],
+  plain:['Gatis: Rūpnīcas buferi atkal vietā. Tavus nolieku plauktā.'],
   bigger:['Gatis: Lielie diski iekšā! Gumijas palika tik, cik sviesta uz maizes.','Gatis: Smuki! Tikai bedrēm brauc apkārt.'],
   smaller:['Gatis: Mazie diski iekšā. Gumijas tagad pietiks visām bedrēm.','Gatis: Mazs disks, bieza riepa. Mīksti kā dīvānā.'],
   usual:['Gatis: Vecos diskus nopūtu no putekļiem un uzliku atpakaļ.'],

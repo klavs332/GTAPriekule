@@ -75,7 +75,7 @@ function test(){
    if(mode==='snow'){
      // Winter build of the world: accelerate, throw the car sideways, score.
      garages();check(el('cars').querySelector('[data-car=bmw]').getAttribute('aria-pressed')==='true','the BMW is used');check(el('winter').getAttribute('aria-pressed')==='true','winter is on');press('KeyK');
-     press('KeyT');let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)};
+     el('start').click();let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)};
      run(1);key('KeyW');run(110);key('KeyD');key('Space');run(14);release('Space');run(26);
      const before=Number(el('speed').textContent);check(before>5,'moving on snow');
      check(!el('drift').hidden&&Number(el('driftPoints').textContent)>=25,'drift points');
@@ -296,15 +296,20 @@ function test(){
    if(mode==='krasotava'){
      // The rusty Golf 3 at the paint shop.
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},saved=()=>JSON.parse(localStorage.getItem('priekule.karjera')),offer=name=>[...el('offers').children].find(b=>b.textContent.startsWith(name));
-     run(2);press('KeyE');check(!el('shop').hidden&&el('shopName').textContent.includes('Pulveris')&&el('shopFacts').textContent.includes('25 %'),'the paint shop opens');
-     const card=name=>el('offers').querySelector('[aria-label="'+name+'"]');check(offer('Pārkrāsot').disabled&&card('Rūpnīcas krāsa').getAttribute('aria-pressed')==='true','no colour chosen yet');
-     offer('Salabot virsbūvi').click();run(2);check(saved().money===4850&&saved().cars.golf3t.rusa<.1&&!el('shop').hidden&&el('overlay').classList.contains('stage'),'rust repaired beside the car '+saved().money);
-     check(offer('Salabot virsbūvi').disabled,'nothing left to repair');card('Laima zaļš').click();check(!offer('Pārkrāsot').disabled&&offer('Pārkrāsot').textContent.includes('Laima zaļš'),'a colour is chosen');check(!saved().cars.golf3t.krasa&&saved().money===4850,'trying a colour is free');
-     offer('Pārkrāsot').click();run(2);check(saved().money===4550&&saved().cars.golf3t.krasa==='laims'&&!saved().cars.golf.krasa&&!el('shop').hidden&&offer('Pārkrāsot').disabled,'painted');
-     check(offer('Uzlikt neonu').disabled,'no neon chosen yet');card('Neons: violets').click();offer('Uzlikt neonu').click();run(2);check(saved().money===4150&&saved().cars.golf3t.neonkrasa==='violets'&&!el('shop').hidden,'neon fitted '+saved().money);
-     card('Neons: zils').click();offer('Mainīt neonu').click();run(2);check(saved().money===4150&&saved().cars.golf3t.neonkrasa==='zils','another colour is free');
-     check(offer('Mainīt disku izmēru').disabled,'no other wheels chosen yet');card('Diski: +2 collas').click();offer('Mainīt disku izmēru').click();run(2);check(saved().money===3800&&saved().cars.golf3t.diski===2&&!el('shop').hidden,'bigger wheels fitted '+saved().money);
-     card('Laima zaļš').click();card('Rūpnīcas krāsa').click();press('KeyE');run(2);check(el('shop').hidden&&saved().cars.golf3t.krasa==='laims'&&saved().money===3800,'leaves without paying for what he only tried');
+     run(2);press('KeyE');check(!el('shop').hidden&&el('shopName').textContent.includes('Pulveris')&&el('shopTabs').children.length===5&&el('shopBuy').hidden,'the paint shop opens');
+     const card=name=>el('offers').querySelector('[aria-label="'+name+'"]'),tab=name=>[...el('shopTabs').children].find(b=>b.textContent===name).click(),pay=()=>{el('shopPay').click();run(2)};
+     check(card('Rūpnīcas krāsa').getAttribute('aria-pressed')==='true','no colour chosen yet');
+     tab('Remonts');check(el('shopFacts').textContent.includes('25 %'),'the rust is told');offer('Salabot virsbūvi').click();run(2);check(saved().money===4850&&saved().cars.golf3t.rusa<.1&&!el('shop').hidden&&el('overlay').classList.contains('stage'),'rust repaired beside the car '+saved().money);
+     check(offer('Salabot virsbūvi').disabled,'nothing left to repair');tab('Krāsa');card('Laima zaļš').click();check(!el('shopBuy').hidden&&el('shopBill').textContent.includes('Laima zaļš')&&!saved().cars.golf3t.krasa&&saved().money===4850,'trying a colour is free');
+     // Tried in one tab, it stays while he looks at the next one, and all of it is paid for together.
+     tab('Buferi');check(card('Buferi: Rūpnīcas').getAttribute('aria-pressed')==='true'&&card('Buferi: R'),'the kits of a Golf 3');card('Buferi: GTI').click();run(2);check(el('shopBill').children.length===2&&el('shopPay').textContent.includes('1000')&&!saved().cars.golf3t.buferi,'the bill '+el('shopPay').textContent);
+     pay();check(saved().money===3850&&saved().cars.golf3t.krasa==='laims'&&saved().cars.golf3t.buferi==='gti'&&!saved().cars.golf.krasa&&!el('shop').hidden&&el('shopBuy').hidden,'painted and dressed '+saved().money);
+     card('Buferi: Rūpnīcas').click();pay();check(saved().cars.golf3t.buferi===null&&card('Buferi: GTI').textContent.includes('Tavs'),'the factory bumpers again');card('Buferi: GTI').click();pay();check(saved().money===3850&&saved().cars.golf3t.buferi==='gti','a kit is paid for once');
+     tab('Neons');card('Neons: violets').click();pay();check(saved().money===3450&&saved().cars.golf3t.neonkrasa==='violets'&&!el('shop').hidden,'neon fitted '+saved().money);
+     card('Neons: zils').click();pay();check(saved().money===3450&&saved().cars.golf3t.neonkrasa==='zils','another colour is free');
+     tab('Diski');card('Diski: +2 collas').click();pay();check(saved().money===3100&&saved().cars.golf3t.diski===2&&!el('shop').hidden,'bigger wheels fitted '+saved().money);
+     card('Diski: rūpnīcas').click();el('shopUndo').click();check(el('shopBuy').hidden&&card('Diski: +2 collas').getAttribute('aria-pressed')==='true','taken back');
+     tab('Krāsa');card('Rūpnīcas krāsa').click();press('KeyE');run(2);check(el('shop').hidden&&saved().cars.golf3t.krasa==='laims'&&saved().money===3100,'leaves without paying for what he only tried');
      let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'drives on '+top);
      finish('PASSED');return;
    }
@@ -462,7 +467,7 @@ function test(){
      check(text('teachName').startsWith('1. pārnesums'),'asks for the lever');el('teachSkip').click();run(1);check(text('teachName')==='Rokasbremze','no lever, no more gears');el('teachSkip').click();run(1);
      check(!el('wheelList').hidden&&text('gearState')==='Manuālā'&&localStorage.getItem('priekule.sture').includes('"b":12'),'remembered, manual gearbox on');
      base.axes[0]=-.5;run(1);check(el('wheelParts').querySelector('u').style.transform.includes('-25'),'the bar follows the wheel');base.axes[0]=0;
-     check(text('forceGo')==='Ieslēgt spēku'&&el('forceRow').hidden,'force is off at first');press('Escape');press('KeyT');base.axes[2]=1;run(50);check(text('gear')==='1'&&Number(text('speed'))>5,'drives in first '+text('speed'));
+     check(text('forceGo')==='Ieslēgt spēku'&&el('forceRow').hidden,'force is off at first');press('Escape');el('start').click();base.axes[2]=1;run(50);check(text('gear')==='1'&&Number(text('speed'))>5,'drives in first '+text('speed'));
      push(12,1);run(2);push(12,0);run(12);check(text('gear')==='2','paddle up '+text('gear'));
      push(13,1);run(2);push(13,0);run(12);check(text('gear')==='1','paddle down '+text('gear'));
      plugged=false;run(1);check(!el('menu').hidden&&!el('padLost').hidden,'unplugged: pause');
@@ -586,7 +591,7 @@ function test(){
    el('goSettings').click();el('rebuild').click();check(el('overlay').hidden,'resume');
    press('KeyJ');check(el('distance').textContent==='0 m','zero trip');
    press('KeyR');captured(700);check(Number(el('speed').textContent)===0,'reset');
-   press('KeyC');press('KeyT');captured(800);check(!el('clock').hidden&&el('street').textContent.includes('Līgo'),'race');
+   press('KeyC');el('start').click();captured(800);check(!el('clock').hidden&&el('street').textContent.includes('Līgo'),'race');
    check(el('timer').textContent==='0:00,00'&&el('record').textContent.includes('Pamataplis'),'stationary grid');
    key('KeyW');captured(1100);captured(1400);release('KeyW'); // allow the clutch to engage on the uphill grid
    check(Number(el('speed').textContent)>0&&el('timer').textContent!=='0:00,00','timer follows motion');

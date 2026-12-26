@@ -23,6 +23,7 @@ import {onStreet} from './roam.js';
 import {fansOf} from './drift-fans.js';
 import {specs} from './specs.js';
 import {paints,paintOf,neons,neonOf} from './paints.js';
+import {kitsOf,kitOf} from './kits.js';
 import {garage} from './cars.js';
 import {winter} from './season.js';
 import {sky} from './night.js';
@@ -43,7 +44,7 @@ const euro=n=>Math.round(n).toLocaleString('lv')+' €',litres=n=>n.toFixed(n<10
 const percent=n=>'+'+Math.round(n*100)+' %';
 const DYNO=30;
 export const DARK=.5;
-const jobs={turbo:['Dambja iela 4 · Turbīnas un sprauslas',''],gatis:['Čipošana un jaudas stends',''],degviela:['Degvielas uzpilde',''],placis:['Auto placis',''],krasotava:['Krāsošana un rūsas labošana',''],garazas:['Garāžas taviem auto',''],riepas:['Riepu montāža','']};
+const jobs={turbo:['Dambja iela 4 · Turbīnas un sprauslas',''],gatis:['Čipošana un jaudas stends',''],degviela:['Degvielas uzpilde',''],placis:['Auto placis',''],krasotava:['Krāsa, buferi, diski, neons un rūsa',''],garazas:['Garāžas taviem auto',''],riepas:['Riepu montāža','']};
 const type=shop=>shop.id.replace(/\d+$/,''),lotAt=shop=>lots.find(l=>l.id===shop.id),placeOf=lot=>shops.find(p=>p.id===lot.id),whoOpens=shop=>ladder.find(e=>e.id===lotAt(shop).boss).whom;
 
 /** `host`: {panel,paused,notify,clock,sound,map,world,read,save,leave,place,choose,busy,level}. */
@@ -334,13 +335,13 @@ export function careerMode(host){
   for(const [tag,value] of [['b',title],['span',text],['em',side]]){const x=document.createElement(tag);x.textContent=value;b.append(x)}
   b.disabled=disabled;b.classList.toggle('won',won);b.onclick=act;box.append(b);
  }
- // The categories of the turbo workshop. The others have a single list.
+ // The categories of the turbo workshop and of the paint shop. The others have a single list.
  const kilos=n=>Math.round(n).toLocaleString('lv')+' kg';let tab='motors',words='';
  function tabs(k){
-  const row=$('shopTabs'),list=k==='turbo'?[['motors','Motors'],...(fits(car.kind,'pilnpiedzina')?[['piedzina','Piedziņa']]:[]),['svars','Svars'],['piekare','Piekare']]:[];
-  if(!list.some(([id])=>id===tab))tab='motors';
-  row.hidden=!list.length;row.replaceChildren(...list.map(([id,name])=>{
-   const b=document.createElement('button');b.textContent=name;b.dataset.tab=id;b.setAttribute('aria-pressed',String(id===tab));
+  const row=$('shopTabs'),list=k==='turbo'?[['motors','Motors'],...(fits(car.kind,'pilnpiedzina')?[['piedzina','Piedziņa']]:[]),['svars','Svars'],['piekare','Piekare']]:k==='krasotava'?[['krasa','Krāsa','paint-icon'],['buferi','Buferi','bumper-icon'],['diski','Diski','riepas-icon'],['neons','Neons','neon-icon'],['remonts','Remonts','wrench-icon',life.rustCost(car.kind)||life.repairCost(car.kind)]]:[];
+  if(!list.some(([id])=>id===tab))tab=list[0]?.[0]||'motors';
+  row.hidden=!list.length;row.replaceChildren(...list.map(([id,name,icon,due])=>{
+   const b=document.createElement('button');if(icon)b.innerHTML='<svg viewBox="0 0 24 24"><use href="#'+icon+'"/></svg>';b.append(name);b.classList.toggle('due',!!due);b.dataset.tab=id;b.setAttribute('aria-pressed',String(id===tab));
    b.onclick=()=>{tab=id;counter(words);row.querySelector('[data-tab='+id+']').focus({preventScroll:true})};return b;
   }));
  }
@@ -372,7 +373,7 @@ export function careerMode(host){
  }
  /** The cars for sale. Whoever buys one drives off in it. */
  function sale(lot,say){
-  tabs('placis');
+  tabs('placis');$('shopBuy').hidden=true;
   const box=$('offers');$('shopKind').textContent=jobs.placis[0];$('shopName').textContent=placeOf(lot).short;$('shopSay').textContent=say;box.replaceChildren();
   for(const c of lot.cars){
    const have=life.owns(c.kind),room=life.full?Math.max(...life.cars.map(life.resale)):0,power=specs[c.kind]?Math.round(peak(specs[c.kind]).ps*(1+gain({...c.tuned},specs[c.kind])))+' ZS · ':'';
@@ -429,68 +430,94 @@ export function careerMode(host){
   host.quietGoal();
   map.mark({x:p.x,z:p.z,address:p.name,p:Array.from({length:20},(_,i)=>[p.x+p.r*Math.sin(i*.31416),p.z-p.r*Math.cos(i*.31416)])});if(!told)notify('Zilganais punkts kartē: '+p.name,3600);
  }
- // What he picks is on the car beside the panel at once. Unpaid it comes off again when the counter is filled anew or he leaves.
- let tried=null;
- function tryOn(change){tried={...tried,...change};host.tryOn(tried)}
- function untried(){if(tried){tried=null;host.tryOn({})}}
- /** The paint shop: rust out, a new colour on, other wheels and neon, all to be seen on the car before it is paid for. */
- function bodyShop(box,rows){
-  const t=own(),cost=life.rustCost(car.kind);let tone=t.krasa;
-  rows.push(['Rūsa',Math.round(t.rusa)+' %'],['Krāsa',paintOf(t.krasa)?.name||'rūpnīcas']);
-  const done=lines=>{sound.spray();host.repainted();counter(pick(lines))};
-  choice(box,{title:'Salabot virsbūvi no rūsas',text:life.rustsBack(car.kind)?(cost?'Izgriezt, iemetināt, nošpaktelēt. Bet godīgi: pēc vienas dienas ('+DAY/60+' min braukšanas) šis auto atkal būs sarūsējis':'Rūsas nav, bet pēc dienas tā būs atpakaļ'):cost?'Izgriezt, iemetināt, nošpaktelēt. Rūsa pazūd un vairs neatgriežas, ātrums nemainās':t.bezrusas?'Rūsas nav un vairs nebūs':'Rūsas vēl nav. Ziemā sāls to atradīs',side:cost?euro(cost):'✓',disabled:!cost||s.money<cost,
-   act(){if(life.derust(car.kind)==='ok')done(talk.krasotava[life.rustsBack(car.kind)?'again':'rust'])}});
-  const row=document.createElement('div');row.className='swatches';
-  for(const p of [{id:null,name:'Rūpnīcas krāsa'},...paints]){
-   const b=document.createElement('button');b.title=p.name;b.setAttribute('aria-label',p.name);b.setAttribute('aria-pressed',String(p.id===tone));
-   if(p.color)b.style.background=p.color;else b.textContent='Rūpn.';
-   b.onclick=()=>{tone=p.id;tryOn({color:p.color});for(const x of row.children)x.setAttribute('aria-pressed',String(x===b));offer()};row.append(b);
-  }
-  box.append(row);
-  choice(box,{title:'Pārkrāsot',text:'',side:euro(RESPRAY),act(){if(life.respray(car.kind,tone)==='ok')done(talk.krasotava.sold)}});
-  const buy=box.lastChild,offer=()=>{
-   const same=tone===t.krasa;buy.disabled=same||s.money<RESPRAY;
-   buy.children[1].textContent=same?'Izvēlies krāsu. Tagad ir: '+(paintOf(tone)?.name||'rūpnīcas krāsa'):(paintOf(tone)?.name||'Rūpnīcas krāsa')+(t.rusa>=1?'. Rūsa paliek, to labo atsevišķi':'');
-  };
-  offer();rimShop(box,rows);neonShop(box,rows);
+ // In the paint shop everything he picks is on the car beside the panel at once and stays there from one tab to the next.
+ // A single button at the bottom pays for all of it. Unpaid it comes off again when he leaves.
+ let tried=false,plan=null;
+ const bare=()=>{if(tried){tried=false;host.tryOn({})}},untried=()=>{plan=null;bare()};
+ const wears=()=>{const t=own();return {krasa:t.krasa,buferi:t.buferi,diski:t.diski,neons:t.neonkrasa}};
+ /** Puts the plan on the car, and writes under the list what it costs. */
+ function wear(){
+  const now=wears();
+  if(Object.keys(now).some(k=>now[k]!==plan[k])){
+   tried=true;host.tryOn({color:paintOf(plan.krasa)?.color,kit:plan.buferi||undefined,rims:plan.diski,neon:neonOf(plan.neons)?.color});
+  }else bare();
+  bill();
  }
- /** Rims of another size, the tyre is thinner or thicker by as much. The factory ones go back on for nothing. */
- function rimShop(box,rows){
-  const t=own(),inches=n=>n?(n>0?'+':'−')+Math.abs(n)+(Math.abs(n)===1?' colla':' collas'):'kā no rūpnīcas',rubber=n=>n?'gumija par '+Math.round(Math.abs(n)*12.7)+' mm '+(n>0?'plānāka':'biezāka'):'gumija kā no rūpnīcas';let size=t.diski;
-  rows.push(['Diski',inches(t.diski)]);
-  const row=document.createElement('div');row.className='swatches sizes';
-  for(let n=-INCHES;n<=INCHES;n++){
-   const b=document.createElement('button');b.title='Diski: '+inches(n);b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(n===size));
-   b.textContent=n?(n>0?'+':'−')+Math.abs(n)+'″':'Rūpn.';
-   b.onclick=()=>{size=n;tryOn({rims:n});for(const x of row.children)x.setAttribute('aria-pressed',String(x===b));offer()};row.append(b);
-  }
-  choice(box,{title:'Mainīt disku izmēru',text:'',side:'',act(){
-   if(life.rims(car.kind,size)!=='ok')return;
-   fit();sound.wrench();host.repainted();counter(pick(talk.krasotava[size>0?'bigger':size<0?'smaller':'usual']))}});
-  const buy=box.lastChild,offer=()=>{
-   const same=size===t.diski;buy.disabled=same||!!size&&s.money<WHEELS;buy.children[2].textContent=euro(size?WHEELS:0);
-   buy.children[1].textContent=same?'Lielākam diskam riepa ir plānāka, mazākam biezāka. Tagad: '+inches(size)+', '+rubber(size):'Diski '+inches(size)+', '+rubber(size)+'. Viss ritenis un auto augstums paliek tāds pats';
-  };
-  box.insertBefore(row,buy);offer();
+ const paintName=id=>paintOf(id)?.name||'rūpnīcas krāsa',kitName=id=>kitOf(car.kind,id)?.name||'rūpnīcas',neonName=id=>neonOf(id)?.name||'izslēgts';
+ const inches=n=>n?(n>0?'+':'−')+Math.abs(n)+(Math.abs(n)===1?' colla':' collas'):'rūpnīcas';
+ /** What the plan changes: [tab, words, euros]. */
+ function changes(){
+  const t=own(),list=[];if(!plan||!t)return list;
+  if(plan.krasa!==t.krasa)list.push(['krasa','Krāsa: '+paintName(plan.krasa),RESPRAY]);
+  if(plan.buferi!==t.buferi)list.push(['buferi','Buferi: '+kitName(plan.buferi),life.kitPrice(car.kind,plan.buferi)]);
+  if(plan.diski!==t.diski)list.push(['diski','Diski: '+inches(plan.diski),plan.diski?WHEELS:0]);
+  if(plan.neons!==t.neonkrasa)list.push(['neons','Neons: '+neonName(plan.neons),t.neons?0:NEON]);
+  return list;
  }
- /** Neon under the car, in the paint shop too: the tubes are bought once, then their colour changes free of charge. */
- function neonShop(box,rows){
-  const t=own(),now=neonOf(t.neonkrasa);let tone=t.neonkrasa;
-  rows.push(['Neons',now?.name||(t.neons?'izslēgts':'nav')]);
-  const row=document.createElement('div');row.className='swatches';
-  for(const n of [...(t.neons?[{id:null}]:[]),...neons]){
-   const b=document.createElement('button');b.title=n.id?'Neons: '+n.name:'Neons izslēgts';b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(n.id===tone));
-   if(n.id){b.style.background=n.color;b.style.boxShadow='0 0 12px '+n.color}else b.textContent='Izsl.';
-   b.onclick=()=>{tone=n.id;tryOn({neon:n.color});for(const x of row.children)x.setAttribute('aria-pressed',String(x===b));offer()};row.append(b);
+ function bill(){
+  const list=changes(),sum=list.reduce((n,x)=>n+x[2],0),short=sum-s.money,line=$('shopBill');
+  $('shopBuy').hidden=!list.length;
+  line.replaceChildren(...list.map(([,text,price])=>{const li=document.createElement('li'),b=document.createElement('b');li.textContent=text;b.textContent=euro(price);li.append(b);return li}));
+  $('shopPay').textContent=short>0?'Trūkst '+euro(short):(list.length>1?'Uzlikt visu · ':'Uzlikt · ')+euro(sum);$('shopPay').disabled=short>0;
+  for(const b of $('shopTabs').children)b.classList.toggle('changed',list.some(([id])=>id===b.dataset.tab));
+ }
+ $('shopUndo').onclick=()=>{untried();counter(words);$('shopTabs').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})};
+ $('shopPay').onclick=()=>{
+  const list=changes(),done=new Set(list.map(([id])=>id)),kind=car.kind,{krasa,buferi,diski,neons:light}=plan||{};
+  if(!list.length||list.reduce((n,x)=>n+x[2],0)>s.money)return;
+  if(done.has('krasa'))life.respray(kind,krasa);if(done.has('buferi'))life.dress(kind,buferi);
+  if(done.has('diski'))life.rims(kind,diski);if(done.has('neons'))life.light(kind,light);
+  // The car already looks like this, only the others in the room and the shop have to hear of it.
+  const say=talk.krasotava,lines=done.has('buferi')?buferi?say.kit:say.plain:done.has('krasa')?say.sold:done.has('diski')?say[diski>0?'bigger':diski<0?'smaller':'usual']:light?say.neon:['Neons izslēgts'];
+  plan=null;tried=false;if(done.has('diski'))fit();
+  if(done.has('krasa'))sound.spray();else sound.wrench();
+  if(done.size===1&&done.has('neons'))host.lit();else host.repainted();
+  counter(pick(lines));$('shopTabs').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+ };
+ /** A row of things to pick from: `list` of {id,name,...}, `fill` dresses each button. */
+ function picks(box,style,list,key,fill,after=()=>{}){
+  const row=document.createElement('div');row.className=style;
+  for(const o of list){
+   const b=document.createElement('button');b.setAttribute('aria-label',o.label);b.title=o.label;b.setAttribute('aria-pressed',String(o.id===plan[key]));fill(b,o);
+   b.onclick=()=>{plan[key]=o.id;for(const x of row.children)x.setAttribute('aria-pressed',String(x===b));wear();after()};row.append(b);
   }
-  choice(box,{title:t.neons?'Mainīt neonu':'Uzlikt neonu',text:'',side:euro(t.neons?0:NEON),act(){
-   if(life.light(car.kind,tone)!=='ok')return;
-   sound.wrench();host.lit();counter(tone?pick(talk.krasotava.neon):'Neons izslēgts')}});
-  const buy=box.lastChild,offer=()=>{
-   const same=tone===t.neonkrasa;buy.disabled=same||!t.neons&&s.money<NEON;
-   buy.children[1].textContent=same?(t.neons?'Izvēlies krāsu, maiņa neko nemaksā. Tagad: '+(now?.name||'izslēgts'):'Gaisma zem auto, naktī redzama pa gabalu. Izvēlies krāsu'):tone?'Krāsa: '+neonOf(tone).name:'Izslēgt gaismu zem auto';
-  };
-  box.insertBefore(row,buy);offer();
+  box.append(row);return row;
+ }
+ const note=box=>{const p=document.createElement('p');p.className='note';box.append(p);return p};
+ /** The paint shop: colour, bumpers, wheels and neon to be tried on for nothing, and the rust. */
+ function bodyShop(box,rows,repair){
+  const t=own(),kind=car.kind;plan??=wears();
+  if(tab==='krasa'){
+   rows.push(['Krāsa tagad',paintName(t.krasa)]);
+   const say=()=>{text.textContent=plan.krasa===t.krasa?'Spied krāsu, un auto to uzreiz pielaiko. Pārkrāsot maksā '+euro(RESPRAY)+'.':paintName(plan.krasa)[0].toUpperCase()+paintName(plan.krasa).slice(1)+(t.rusa>=1?'. Rūsa paliek, to labo cilnē “Remonts”.':'.')};
+   picks(box,'swatches big',[{id:null,label:'Rūpnīcas krāsa'},...paints.map(p=>({...p,label:p.name}))],'krasa',(b,o)=>{if(o.color)b.style.background=o.color;else b.textContent='Rūpn.'},()=>say());
+   const text=note(box);say();
+  }else if(tab==='buferi'){
+   const list=kitsOf(kind);rows.push(['Buferi tagad',kitName(t.buferi)]);
+   if(!list.length){note(box).textContent=kind==='g63'?'Šim jau ir pilns Brabus komplekts. Vairāk tur nav kur skrūvēt.':'Šim auto citu buferu nav.';return}
+   const ways=document.createElement('div');ways.className='ways';
+   ['Priekša','Sāns','Aizmugure'].forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>host.turn(i);ways.append(b)});box.append(ways);
+   picks(box,'kits',[{id:null,name:'Rūpnīcas',text:'Kā auto nāca no rūpnīcas'},...list].map(o=>({...o,label:'Buferi: '+o.name})),'buferi',(b,o)=>{
+    const price=life.kitPrice(kind,o.id);
+    for(const [tag,value] of [['b',o.name],['span',o.text],['em',o.id===t.buferi?'Uzlikts':price?euro(price):o.id?'Tavs, 0 €':'0 €']]){const x=document.createElement(tag);x.textContent=value;b.append(x)}
+   });
+   note(box).textContent='Maina tikai izskatu. Reiz nopirktu komplektu pēc tam uzliek par velti.';
+  }else if(tab==='diski'){
+   const rubber=n=>n?'gumija par '+Math.round(Math.abs(n)*12.7)+' mm '+(n>0?'plānāka':'biezāka'):'gumija kā no rūpnīcas';rows.push(['Diski tagad',inches(t.diski)]);
+   const say=()=>{text.textContent=plan.diski===t.diski?'Lielākam diskam riepa ir plānāka, mazākam biezāka. Cits izmērs maksā '+euro(WHEELS)+', rūpnīcas uzliek par velti.':'Diski '+inches(plan.diski)+', '+rubber(plan.diski)+'. Viss ritenis un auto augstums paliek tāds pats.'};
+   picks(box,'swatches sizes',Array.from({length:2*INCHES+1},(_,i)=>({id:i-INCHES,label:'Diski: '+inches(i-INCHES)})),'diski',(b,o)=>{b.textContent=o.id?(o.id>0?'+':'−')+Math.abs(o.id)+'″':'Rūpn.'},()=>say());
+   const text=note(box);say();
+  }else if(tab==='neons'){
+   rows.push(['Neons tagad',t.neons?neonName(t.neonkrasa):'nav']);
+   picks(box,'swatches big',[{id:null,label:'Neons izslēgts'},...neons.map(n=>({...n,label:'Neons: '+n.name}))],'neons',(b,o)=>{if(o.id){b.style.background=o.color;b.style.boxShadow='0 0 12px '+o.color}else b.textContent=t.neons?'Izsl.':'Bez'});
+   note(box).textContent=t.neons?'Lampas jau ir tavas, krāsu maini par velti.':'Gaisma zem auto, naktī redzama pa gabalu. Lampas maksā '+euro(NEON)+' vienreiz, krāsu pēc tam maini par velti.';
+  }else{
+   const cost=life.rustCost(kind),back=life.rustsBack(kind);
+   rows.push(['Rūsa',Math.round(t.rusa)+' %']);
+   choice(box,{title:'Salabot virsbūvi no rūsas',text:back?(cost?'Izgriezt, iemetināt, nošpaktelēt. Bet godīgi: pēc vienas dienas ('+DAY/60+' min braukšanas) šis auto atkal būs sarūsējis':'Rūsas nav, bet pēc dienas tā būs atpakaļ'):cost?'Izgriezt, iemetināt, nošpaktelēt. Rūsa pazūd un vairs neatgriežas, ātrums nemainās':t.bezrusas?'Rūsas nav un vairs nebūs':'Rūsas vēl nav. Ziemā sāls to atradīs',side:cost?euro(cost):'✓',disabled:!cost||s.money<cost,
+    act(){if(life.derust(kind)==='ok'){tried=false;sound.spray();host.repainted();counter(pick(talk.krasotava[back?'again':'rust']))}}});
+   repair();
+  }
  }
  /** The tyre workshop: three sets to buy. The summer ones can be changed for one another later, free of charge. */
  function tyreShop(box,rows){
@@ -534,9 +561,9 @@ export function careerMode(host){
   }
  /** Fills in the counter of the shop where the car stands. */
  function counter(say){
-  const k=type(shop),t=own(),box=$('offers'),cost=life.repairCost(car.kind);words=say;untried();
+  const k=type(shop),t=own(),box=$('offers'),cost=life.repairCost(car.kind);words=say;if(k!=='krasotava')untried();
   $('shopKind').textContent=k==='turbo'?'Dambja iela 4 · Mehāniķis Svilpe':jobs[k][0];
-  $('shopName').textContent=k==='turbo'?shop.short:shop.name;$('shopSay').textContent=say;box.replaceChildren();tabs(k);
+  $('shopName').textContent=k==='turbo'?shop.short:shop.name;$('shopSay').textContent=say;box.replaceChildren();tabs(k);$('shopBuy').hidden=true;
   const rows=[['Tavā makā',euro(s.money)]];
   const repair=()=>choice(box,{title:'Apkope un sadauzītā labošana',text:cost?'Auto stāvoklis '+Math.round(t.shape)+' %. Jauda nemainās, bet Gatim patīk vesels auto':'Auto ir kārtībā',side:cost?euro(cost):'✓',disabled:!cost||s.money<cost,
    act:()=>{if(life.repair(car.kind)==='ok'){world.straighten();serviced('Gatavs. Nākamreiz skaties, kur brauc.')}}});
@@ -579,7 +606,7 @@ export function careerMode(host){
      fit();serviced(pick(talk.izputejs[piped(t)?'sold':'off']));
     }});
   }else if(k==='krasotava'){
-   bodyShop(box,rows);if(own())repair();
+   bodyShop(box,rows,repair);wear();
   }else if(k==='riepas'){
    tyreShop(box,rows);
   }else if(k==='gatis'){

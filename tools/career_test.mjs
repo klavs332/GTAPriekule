@@ -784,6 +784,16 @@ test('Bigger or smaller rims leave the wheel as tall as it was, and the factory 
  for(const list of ['bigger','smaller','usual'])assert.ok(shops.krasotava[list].every(l=>l.length<80));
 });
 
+test('A body kit is bought once for a car, and only one that is made for it',()=>{
+ let text='';const c=career({saved:'{"money":4000}',save:t=>text=t}),before=c.resale('bmw');
+ assert.equal(c.look('bmw').kit,undefined);assert.equal(c.dress('bmw','gti'),'none');assert.equal(c.dress('bmw','constructor'),'none');assert.equal(c.dress('g63','m'),'none');assert.equal(c.dress('bmw',null),'have');
+ assert.equal(c.kitPrice('bmw','m'),1600);assert.equal(c.dress('bmw','m'),'ok');assert.equal(c.state.money,2400);assert.equal(c.look('bmw').kit,'m');assert.equal(c.resale('bmw'),before+640);
+ assert.equal(c.dress('bmw','csl'),'ok');assert.equal(c.state.money,0);assert.equal(c.kitPrice('bmw','m'),0);assert.equal(c.dress('bmw','m'),'ok');assert.equal(c.dress('golf','r'),'money');
+ assert.deepEqual(career({saved:text}).state,c.state);assert.equal(c.dress('bmw',null),'ok');assert.equal(c.look('bmw').kit,undefined);assert.deepEqual(c.car('bmw').buferiir,['m','csl']);
+ const bad=career({saved:'{"cars":{"golf":{"buferi":"r"},"golf3":{"buferi":"<b>","buferiir":["<b>","m","gti","gti",5]}}}'});assert.equal(bad.car('golf').buferi,null);assert.equal(bad.car('golf3').buferi,null);assert.deepEqual(bad.car('golf3').buferiir,['gti']);
+ for(const list of ['kit','plain'])assert.ok(shops.krasotava[list].every(l=>l.length<80));
+});
+
 test('The coilovers are bought once and stay within its limits',()=>{
  let text='';const c=career({saved:'{"money":1000}',save:t=>text=t});
  assert.equal(c.raise('golf3',5),null);assert.equal(c.look('golf3').height,undefined);

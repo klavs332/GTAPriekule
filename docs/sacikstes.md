@@ -37,7 +37,7 @@ Jaunam sacīkšu veidam vajag arī vietu brīvajā braukšanā, skaties CLAUDE.m
 
 ## Autotrase “Līgo”
 
-Spied **T** vai atver [pamatbraucienu](../Priekule.html#ligo). Ar **Shift + T** var sākt [braucienu pa Džokera loku](../Priekule.html#dzokers). Abi starti pieejami arī kartē ar **M**. Laiks sākas līdz ar auto kustību. Izbrauc 12 kontrolpunktus secīgi. Seko bultām un dzeltenajiem karogiem. Pie sadalījuma pamataplis ved pa kreisi, Džokers turpinās pa ārējo loku. Spied **R**, lai atsāktu izvēlēto braucienu. Katram maršrutam, gadalaikam un saglabātajai spēlei ir savs rekords.
+Abi braucieni sākas kartē (**M**) sadaļā **Vairāk**: pamataplis vai ar Džokera loku. Taustiņa tiem nav, lai nejauši neaizmestu uz trasi. Tieši tos atver saites [#ligo](../Priekule.html#ligo) un [#dzokers](../Priekule.html#dzokers). Laiks sākas līdz ar auto kustību. Izbrauc 12 kontrolpunktus secīgi. Seko bultām un dzeltenajiem karogiem. Pie sadalījuma pamataplis ved pa kreisi, Džokers turpinās pa ārējo loku. Spied **R**, lai atsāktu izvēlēto braucienu. Katram maršrutam, gadalaikam un saglabātajai spēlei ir savs rekords.
 
 Dārza ielā 24 starta taisne pievienojas trasei aiz finiša. Slēgtā apļa ass spēlē ir 871 m, no starta vietas līdz rūtotajai līnijai ir 930 m. Ar ārējo loku kopējā distance pieaug par 90 m. Iepriekš spēlē atzīmētais grants aplis tālāk uz ziemeļiem paliek brīvi izbraucams.
 
