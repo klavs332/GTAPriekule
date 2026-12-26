@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.314',date:'27.12.2026.',title:'Seši jauni disku dizaini pie Pulvera un vēl 1 jaunums',changes:[
+  ['Jauni diski pie Pulvera',
+   'Krāsotavas cilnē “Diski” pielaiko zeltītu sietu ar plauktu, bronzas sešspieķu diskus, dubultos spieķus un vēl trīs dizainus',
+   'Izvēlies izmēru no −2 līdz +2 collām. Dizains un izmērs kopā maksā 350 €. Rūpnīcas komplektu vari uzlikt atpakaļ bez maksas'],
+  ['Neons zem auto',
+   'Lēcienos un uz nelīdzenumiem vairs neredz pašas neona joslas. Uz ceļa joprojām redz izvēlētās krāsas gaismu']
+ ]},
  {version:'1.313',date:'27.12.2026.',title:'Skats atpakaļ ar taustiņu V un vēl 1 jaunums',changes:[
   ['Skats atpakaļ',
    'Turi V, lai redzētu savu auto no priekšas un to, kas notiek aiz tevis',
