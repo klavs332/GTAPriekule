@@ -177,6 +177,28 @@ export function yards(scene,town,excluded){
    return false;
   }
   let green=0;
+  function tunnel(x,z,a,c){
+   green++;const p=lay(x,z,a,c,...TUNNEL);things.tunnel.put({...p,roll:0});rigid(x,z,a,c,...TUNNEL);book(x,z,a,c,...TUNNEL);
+  }
+  function currants(x,z,a,c,n){
+   green++;book(x,z,a,c,1.3,n*1.5);
+   for(let i=0;i<n;i++){
+    const s=(i-(n-1)/2)*1.5+(rand()-.5)*.2,X=x+a*s,Z=z+c*s,k=.85+rand()*.45;
+    things.currant.put({x:X,z:Z,yaw:rand()*6,scale:k,color:[0xffffff,0xe9f2d6,0xf6eedb,0xdcebdd][Math.floor(rand()*4)],solid:{kind:'hedge',radius:.42*k,height:k}});
+   }
+  }
+  function clothesline(x,z,a,c){
+   things.line.put({...lay(x,z,a,c,LINE,1.3),pitch:0,solid:bar(x,z,a,c,LINE/2,.06,1.9)});book(x,z,a,c,LINE+.2,1.3);
+  }
+  // Baznīcas iela 16. Keep the greenhouse and leave room between the washing and the currants
+  // for the saloon on blocks (e46-yard.js). Re-rolling this yard would put a shed by the car.
+  if(b.i===659613552){
+   tunnel(58.51,-348.23,dz,-dx);
+   currants(59.56,-353.04,dz,-dx,2);
+   currants(64.42,-353.85,dz,-dx,2);
+   clothesline(59.50,-358.95,-dx,-dz);
+   counts.gardens++;continue;
+  }
   if(rand()<.62){
    // Beds lie side by side like in a real kitchen garden, one path between each two.
    const n=2+Math.floor(rand()*3),wide=n*1.75;
@@ -186,19 +208,13 @@ export function yards(scene,town,excluded){
     for(let i=0;i<n;i++){const s=(i-(n-1)/2)*1.75,full=rand()<.45;if(!festive)(full?things.potatoes:things.greens).put(lay(x+c*s,z-a*s,a,c,...BED))} // under the snow in winter
    },{air:.3,drop:.5});
   }
-  if(rand()<.3)seek(...TUNNEL,(x,z,a,c)=>{green++;const p=lay(x,z,a,c,...TUNNEL);things.tunnel.put({...p,roll:0});rigid(x,z,a,c,...TUNNEL);book(x,z,a,c,...TUNNEL)},{drop:.35});
+  if(rand()<.3)seek(...TUNNEL,tunnel,{drop:.35});
   if(rand()<.66){
-   const n=2+Math.floor(rand()*4),L=n*1.5;
-   seek(1.3,L,(x,z,a,c)=>{
-    green++;book(x,z,a,c,1.3,L);
-    for(let i=0;i<n;i++){
-     const s=(i-(n-1)/2)*1.5+(rand()-.5)*.2,X=x+a*s,Z=z+c*s,k=.85+rand()*.45;
-     things.currant.put({x:X,z:Z,yaw:rand()*6,scale:k,color:[0xffffff,0xe9f2d6,0xf6eedb,0xdcebdd][Math.floor(rand()*4)],solid:{kind:'hedge',radius:.42*k,height:k}});
-    }
-   },{drop:.7});
+   const n=2+Math.floor(rand()*4);
+   seek(1.3,n*1.5,(x,z,a,c)=>currants(x,z,a,c,n),{drop:.7});
   }
   if(rand()<.24)seek(...SHED,(x,z,a,c)=>{things.shed.put({x,z,y:H(x+a,z+c),yaw:Math.atan2(a,c),color:[0xffffff,0xd9e2dc,0xe6d3c0][Math.floor(rand()*3)]});rigid(x,z,a,c,...SHED);book(x,z,a,c,...SHED,.4)},{drop:.3,deep:9});
-  if(rand()<.3)seek(LINE+.2,1.3,(x,z,a,c)=>{things.line.put({...lay(x,z,a,c,LINE,1.3),pitch:0,solid:bar(x,z,a,c,LINE/2,.06,1.9)});book(x,z,a,c,LINE+.2,1.3)},{drop:.3});
+  if(rand()<.3)seek(LINE+.2,1.3,clothesline,{drop:.3});
   if(rand()<.24)seek(1.15,1.15,(x,z,a,c)=>{things.compost.put({x,z,yaw:Math.atan2(a,c),solid:{kind:'fence',radius:.55,height:1}});book(x,z,a,c,1.15,1.15)},{back:6});
   if(rand()<.1)seek(1.9,1.9,(x,z,a,c)=>{things.sandbox.put({...lay(x,z,a,c,1.8,1.8),solid:{kind:'fence',radius:.88,height:.3}});book(x,z,a,c,1.9,1.9)});
   if(rand()<.2)seek(.8,1.8,(x,z,a,c)=>{things.barrow.put({x,z,yaw:Math.atan2(a,c),color:[0xffffff,0xffc9a8,0xc9d6ff][Math.floor(rand()*3)],solid:{kind:'sign',radius:.32,height:.6}});book(x,z,a,c,.8,1.8)},{deep:8});

@@ -1,9 +1,11 @@
 // Three BMW E46 in the drive of Baznīcas iela 16: a black saloon, a blue saloon and a touring as grey as
 // a zinc bucket, one behind the other, as the drive is only 3.7 m wide. Close by they are the finished models of cars.js, put
 // together anew: whatever never moves on a car is one mesh a material, and all share shapes and materials.
-// Farther away the shapes of the other cars in the yards stand in for them.
+// Farther away the shapes of the other cars in the yards stand in for them. The stripped saloon
+// behind the house uses their panels but has its own visibility range, even on a phone.
 import * as T from 'three';
 import {makeCar} from './cars.js';
+import {strippedE46} from './e46-shell.js';
 import {bmwPlate} from './bmw-details.js';
 import {homeCar,homeFinish} from './parked.js';
 import {stance} from './cushion.js';
@@ -22,9 +24,14 @@ export const e46Cars=[
  {kind:'e46t',color:ZINC,plate:'E46-3',along:20.9,west:.5,turn:Math.PI+.015}
 ].map(({along,west,turn,...c})=>{
  const x=X+Math.sin(WAY)*along+Math.cos(WAY)*west,z=Z-Math.cos(WAY)*along+Math.sin(WAY)*west,dir=WAY+turn;
- const rear=c.kind==='e46t'?2.418:2.36,f=Math.sin(dir),g=-Math.cos(dir),at=(s,a)=>[x-g*s+f*a,z+f*s+g*a];
- return {...c,x,z,dir,outline:[at(-HALF,FRONT),at(HALF,FRONT),at(HALF,-rear),at(-HALF,-rear)],front:FRONT,rear};
+ return parked({...c,x,z,dir},FRONT,c.kind==='e46t'?2.418:2.36);
 });
+// Behind the house, nose towards the washing line. Both bumpers are gone.
+const donor=parked({x:60.68,z:-355.58,dir:-.54,color:'#c0251d'},1.91,2.25);
+function parked({x,z,dir,...c},front,rear){
+ const f=Math.sin(dir),g=-Math.cos(dir),at=(s,a)=>[x-g*s+f*a,z+f*s+g*a];
+ return {...c,x,z,dir,outline:[at(-HALF,front),at(HALF,front),at(HALF,-rear),at(-HALF,-rear)],front,rear};
+}
 const middle=e46Cars[1],SEEN=pick(110,150,200),NEAR=poor?16:pick(26,45,60,80),FINE=pick(8,14,18,26),AHEAD=45; // metres; AHEAD of being seen they are built
 
 /** One geometry of many: [[geometry,matrix,colour]]. Missing attributes become zero, as cars.js expects of them. */
@@ -124,7 +131,7 @@ function assemble(car,{body,rolling}){
  * Returns update(x,z) for every frame; update.finish(x,z) builds the models at once if they can be seen from there.
  */
 export function yardE46(scene,prepare=()=>()=>true){
- for(const {x,z,dir,outline:p,front,rear} of e46Cars){
+ for(const {x,z,dir,outline:p,front,rear} of [...e46Cars,donor]){
   // Firm, or the drive would open a gap in them as it does in fences. The barrier itself is 5.5 cm thick.
   const inner=p.map(([a,b])=>{const u=a-x,v=b-z,l=Math.hypot(u,v);return [a-u/l*.07,b-v/l*.07]});
   registerFences([[...inner,inner[0]]],true);
@@ -135,20 +142,27 @@ export function yardE46(scene,prepare=()=>()=>true){
   cars.forEach((c,i)=>{m.setMatrixAt(i,stand({...c,dir:c.dir+Math.PI}));m.setColorAt(i,new T.Color(c.color))});
   m.name='BMW E46 tālumā';m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;m.computeBoundingSphere();scene.add(m);return m;
  });
- const near=new T.Group(),small=[],made={};near.name='BMW E46 pagalmā';near.visible=near.matrixAutoUpdate=false;
+ const yard=new T.Group(),near=new T.Group(),small=[],made={};near.name='BMW E46 pagalmā';near.matrixAutoUpdate=false;
+ yard.add(near);yard.matrixAutoUpdate=false;let shell;
  // One step a frame, so that the picture never stops for all of them.
  let ready=null,step=0;
  const steps=[()=>{made.bmw=pieces('bmw',BLACK)},()=>{made.e46t=pieces('e46t',BLACK)},
-  ()=>{for(const c of e46Cars){const {group,small:s}=assemble(c,made[c.kind]);near.add(group);small.push(...s)}near.updateMatrixWorld(true);made.bmw=made.e46t=null}];
- const enter=()=>{scene.add(near);step++};
+  ()=>{
+   const {geometry,material}=made.bmw.body.find(p=>p.material.name==='paint');
+   shell=strippedE46(geometry,repaint(material,donor.color));
+   shell.matrix.copy(stand(donor));shell.matrixAutoUpdate=false;yard.add(shell);
+  },
+  ()=>{for(const c of e46Cars){const {group,small:s}=assemble(c,made[c.kind]);near.add(group);small.push(...s)}yard.updateMatrixWorld(true);made.bmw=made.e46t=null}];
+ const enter=()=>{scene.add(yard);step++};
  function build(){
   if(step<steps.length){steps[step++]();return}
-  ready??=prepare(near);if(ready())enter();
+  ready??=prepare(yard);if(ready())enter();
  }
  function update(x,z){
   const d=Math.hypot(middle.x-x,middle.z-z);
   if(step<=steps.length&&d<NEAR+AHEAD)build();
   near.visible=step>steps.length&&d<NEAR;
+  if(shell)shell.visible=Math.hypot(donor.x-x,donor.z-z)<NEAR+20;
   for(const m of far)m.visible=d<SEEN&&!near.visible;
   if(near.visible)for(const m of small)m.visible=d<FINE+6;
  }
