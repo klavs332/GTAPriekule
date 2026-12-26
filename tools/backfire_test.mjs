@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:'src',contents:`export * from './backfire.js';export * from './tuning.js';export * from './dyno.js';export {move} from './dynamics.js';export * from './bang.js';export {career} from './career.js';export {specs} from './specs.js';
- export {flames} from './flames.js';export {Scene,PerspectiveCamera,Object3D} from 'three'`},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.jpg':'dataurl','.hdr':'binary'}});
-const {bang,career,characters,characterOf,backfire,spits,tuned,stock,soot,dyno,move,specs,flames,Scene,PerspectiveCamera,Object3D}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+ export {flames} from './flames.js';export {exhaust} from './smoke.js';export {Scene,PerspectiveCamera,Object3D} from 'three'`},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.jpg':'dataurl','.hdr':'binary'}});
+const {bang,career,characters,characterOf,backfire,spits,tuned,stock,soot,dyno,move,specs,flames,exhaust,Scene,PerspectiveCamera,Object3D}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const chip={...stock(),ecu:10},two={...stock(),stage2:40},petrol=['s4','audi80','passat','tt','superb','e36','e39','cls500','m4','g63'],diesel=['golf','bora','b6','golf3','golf3t','bmw','e91','e46t','xc60','t5','e90'];
 const keys={forward:false,back:false,left:false,right:false,hand:false},fresh=()=>({speed:0,slip:0,steer:0,turn:0,dir:0});
 let seed=7;const random=()=>(seed=seed*16807%2147483647)/2147483647;
@@ -112,4 +112,21 @@ test('The flame burns at the tailpipe itself, moves and leans with the car and g
  assert.ok(Math.abs(local.y-.279)<.01&&Math.abs(local.z-2.212)<.01,'on the pipe of the model');
  for(let i=0;i<60;i++)draw(1/60,[{...c,bang:0}],camera,750);assert.equal(count(),0);assert.ok(!dots.visible,'sparks are gone, too');
  draw(1/60,[{...c,kind:'golf'}],camera,750);draw(1/60,[{...c,x:900}],camera,750);assert.equal(count(),0,'no diesels, nothing far away');
+});
+
+test('Each exhaust pulse starts at all fitted tips, even on a lowered car',()=>{
+ for(const xs of [[-.43,-.35],[-.45,.45],[-.49,-.40,.40,.49]]){
+  const scene=new Scene(),draw=exhaust(scene),camera=new PerspectiveCamera(),body=new Object3D();
+  body.position.set(1,-.06,2);
+  const car={id:'me',kind:'bmw',x:1,z:2,speed:0,dir:0,soot:1};
+  const tips=xs.map(x=>[x,.22,2.3,.032,.032]);
+  for(let i=0;i<10&&!scene.children[0].visible;i++)draw(.01,[car],camera,720,()=>tips,()=>body);
+  const g=scene.children[0].geometry,p=g.attributes.position;
+  assert.ok(g.drawRange.count>=xs.length);
+  assert.equal(g.drawRange.count%xs.length,0);
+  for(let i=g.drawRange.count-xs.length;i<g.drawRange.count;i++){
+   assert.ok(Math.abs(p.getX(i)-1-xs[i%xs.length])<.01);
+   assert.ok(Math.abs(p.getY(i)-.16)<.012);
+  }
+ }
 });

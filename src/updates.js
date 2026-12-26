@@ -5,6 +5,104 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.291',date:'26.12.2026.',title:'Citu spēlētāju auto būvē pa daļām, bilde vairs neapstājas',changes:[
+  ['Mazāk raustās, kad apkārt ir citi spēlētāji',
+   'Kad pretī brauc cits spēlētājs, bilde vairs neapstājas, kamēr spēle uztaisa viņa auto',
+   'Tas pats attiecas uz pretiniekiem un policiju']
+ ]},
+ {version:'1.290',date:'26.12.2026.',title:'Līgo gonka: līdz 8 spēlētāji, 5 apļi, Džokers, sadursmes un līderu tabula',changes:[
+  ['Līgo gonka ar draugiem',
+   'Līdz 8 spēlētāji brauc 5 apļus pa Līgo trasi, un auto saduras',
+   'Vienā no apļiem katram jāizbrauc Džokers. Kurā, to izvēlies pats',
+   'Piecu apļu laiks nonāk kopīgā līderu tabulā, vasarai un ziemai atsevišķi',
+   'Jauna zīme ar Džokera cepuri kartē un pie iebrauktuves Līgo trasē']
+ ],tip:'piebrauc pie Džokera zīmes pie Līgo trases un aicini citus.'},
+ {version:'1.289',date:'26.12.2026.',title:'Baznīcas iela 16: īstie logi',changes:[
+  ['Īstie logi Baznīcas ielā 16',
+   'Logi ir iedziļināti sienā, ar baltiem rāmjiem un skārda palodzēm',
+   'Logā pret ielu ir svītraina žalūzija',
+   'Caur verandas stikliem redz pagalmu']
+ ],tip:'piebrauc pie verandas un paskaties cauri logiem.'},
+ {version:'1.288',date:'26.12.2026.',title:'Driftā ar stūri pilna gāze atkal tur augstus apgriezienus',changes:[
+  ['Drifts ar stūri',
+   'Driftā ar pilnu gāzi motors atkal griežas augstos apgriezienos',
+   'Palīgs vairāk pretstūrē, bet gāzi pieklusina tikai tad, kad auto tiešām sāk griezties apkārt']
+ ],numbers:[['Apgriezieni driftā, no sarkanās robežas','78 %','86 %']]},
+ {version:'1.287',date:'26.12.2026.',title:'BMW M4 salons, E36 lukturi un RS4 zīme',changes:[
+  ['BMW M4 salons',
+   'Pa kreisi un pa labi pie jumta vairs nav cauruma, pa kuru redzēja debesis',
+   'Motora pārsegs aiz stikla ir vesels, bez robainas malas',
+   'Spoguļa kāts ir šaurāks un mazāk aizsedz ceļu'],
+  ['BMW E36 lukturi',
+   'Aizmugures lukturiem un priekšējiem pagriezieniem ir rievots stikls, aiz kura redz spuldzi un atstarotāju',
+   'Izpūtējs iznāk no bufera, nevis karājas zem tā'],
+  ['Audi RS4 zīme',
+   'Ar RS4 buferiem uz auto vairs nav vecās S4 zīmes']
+ ],tip:'apskati BMW E36 no aizmugures dienas gaismā.'},
+ {version:'1.286',date:'26.12.2026.',title:'Baznīcas iela 16: māja un garāža kā dzīvē',changes:[
+  ['Baznīcas iela 16 kā dzīvē',
+   'Mājai ir stiklota veranda, sarkans zelmiņis, ķieģeļu skurstenis un vecs šīfera jumts',
+   'Pagalma galā stāv īstā koka garāža ar divviru vārtiem, siena lūku un nojumi sānā',
+   'Gar ielu ir betona stabu žogs ar stieplēm']
+ ],numbers:[['mājas dziļums','6,9 m','8,6 m'],['garāžas garums','9,9 m','14,5 m']],
+ tip:'kartē ieraksti Baznīcas 16 un piebrauc apskatīt pagalmu.'},
+ {version:'1.285',date:'26.12.2026.',title:'Dūmi no visiem modificētā bufera izpūtējiem un vēl 2 jaunumi',changes:[
+  ['Tūninga izpūtēji',
+   'Dūmi un tvaiks nāk no visiem tūninga bufera izpūtēju galiem un seko virsbūves kustībām',
+   'Pie slodzes dīzeļiem redzami kvēpi, bet bez kvēpiem redzama viegla izplūdes dūmaka'],
+  ['Bremzes darbnīcā “Hades Garage”',
+   'Sporta bremžu kluči par 500 € palielina bremzēšanas spēku par 6 %, lielie bremžu diski par 1200 € vēl par 10 %',
+   'Vari uzlikt abus uzlabojumus vai izvēlēties tikai vienu. Rokasbremze darbojas kā agrāk',
+   'Ar abiem uzlabojumiem Golfam no 100 km/h uz sausa asfalta pietiek ar 35,8 m agrāko 40,8 m vietā'],
+  ['Drifta palīgs stūrei',
+   'Ar USB stūri aizmugures piedziņas auto vairs tik viegli neapgriežas',
+   'Kad pakaļa aiziet par tālu, auto pats mazliet pretstūrē un pieklusina gāzi',
+   'Driftot un griezt virpuļus var tāpat kā iepriekš']
+ ],numbers:[['Apgriežas uz asfalta','6,4 %','0 %'],['Apgriežas ar ļoti tūnētu auto','44 %','6 %']],
+ tip:'slīdē turi gāzi un mierīgi stūrē turp, kur slīd auto.'},
+ {version:'1.284',date:'26.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'1.283',date:'26.12.2026.',title:'BMW E36 M priekšējā bufera stiprinājums',changes:[
+  ['BMW E36 M buferis',
+   'Aizvērta sprauga virs priekšējās numurzīmes un pie lukturiem. Standarta buferis paliek nemainīts']
+ ]},
+ {version:'1.282',date:'26.12.2026.',title:'Citu spēlētāju auto vairs netrīc blakus tavējam',changes:[
+  ['Citi auto brauc gludāk',
+   'Citu spēlētāju auto vairs netrīc un neraustās, kad brauc tiem blakus']
+ ]},
+ {version:'1.281',date:'26.12.2026.',title:'Izpūtēju arkas līdz bufera apakšmalai',changes:[
+  ['Aizmugures buferi',
+   'Tūninga buferu izgriezumi tagad ir atvērti uz leju. Zem izpūtēju galiem vairs nav plastmasas joslas']
+ ]},
+ {version:'1.280',date:'26.12.2026.',title:'Rāvienu skaitītājs vienmēr ieslēgts visiem',changes:[
+  ['Skaitām, kur spēle raustās',
+   'Spēle no visiem spēlētājiem bez vārda saskaita, kur un kāpēc tā raustās, lai mēs zinātu, ko labot',
+   'Slēdža “Palīdzēt uzlabot ātrumu” iestatījumos vairs nav: skaitītājs ir ieslēgts vienmēr']
+ ]},
+ {version:'1.279',date:'26.12.2026.',title:'BMW oranžais nakts apgaismojums un vēl 1 jaunums',changes:[
+  ['BMW saloni',
+   'Krēslā mērinstrumenti un pogas iedegas siltā oranžā krāsā. Paneļa gaisma atspīd arī ap stūri',
+   'Katram BMW saglabāts tā salona dizains'],
+  ['Tūninga buferi',
+   'Izpūtēju galiem ir atstarojošas tērauda malas un tumša iekšpuse',
+   'Difuzorā ir izgriezumi atbilstoši apaļajiem un ovālajiem uzgaļiem. Blakus esošiem izpūtēju galiem ir kopīgs izgriezums']
+ ]},
+ {version:'1.278',date:'26.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'1.277',date:'26.12.2026.',title:'VW Golf 4 zilais paneļa un radio apgaismojums',changes:[
+  ['VW Golf 4',
+   'Tumsā skalas spīd koši zilā krāsā, bet bultiņas un pogas paliek sarkanas',
+   'Radio ir zils displejs ar gaišiem burtiem']
+ ]},
+ {version:'1.276',date:'26.12.2026.',title:'Rāvienu skaitītājs: kur un kāpēc spēle raustās',changes:[
+  ['Palīdzi padarīt spēli gludāku',
+   'Spēle bez vārda saskaita, kur un kāpēc tā raustās, lai mēs zinātu, ko labot',
+   'To var izslēgt iestatījumos']
+ ],tip:'Iestatījumi, Grafika, “Palīdzēt uzlabot ātrumu”.'},
  {version:'1.275',date:'26.12.2026.',title:'MOZA sajūga pedālis arī ar automātisko kārbu',changes:[
   ['MOZA sajūga pedālis',
    'Sajūgs darbojas arī ar automātisko kārbu. Izspied pedāli, lai uzgāzētu uz vietas, un pakāpeniski atlaid, lai sāktu braukt',

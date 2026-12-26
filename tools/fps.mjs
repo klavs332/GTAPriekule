@@ -6,6 +6,7 @@
 // PROFILE=1 also lists the functions that take the most time while driving. SECONDS sets the length of the drive.
 // RACE=1 drives the same way as a time trial, with the arrows on the road.
 // PLAYERS=15 adds that many cars of other players, spread along the same way.
+// MEET=1 together with PLAYERS lets them come the other way along the whole route: they appear, pass by and go out of sight, as in the real town.
 // NODRAW=1 leaves out the drawing itself: only the processor's part, fast also without a graphics card. It counts what would have been drawn.
 // SPEED=34 drives faster than the usual 14 m/s. NODRAW=1 PROFILE=1 also takes the ten longest frames apart: what they did.
 // GL=1 lists what goes to the graphics card in the middle of the drive: new shaders, and pictures of 256 x 256 or more.
@@ -36,7 +37,7 @@ const pilot=`;{const route=pilotRoute;let from=0;const legs=[];let all=0;for(let
  window.__pilot=now=>{if(!window.__go)return;if(!from||window.__hold)from=now;const at=(now-from)/1000*${SPEED}%all,[s,n,a,b,c,d]=legs.findLast(l=>l[0]<=at),k=(at-s)/n;
   car.x=a+(c-a)*k;car.z=b+(d-b)*k;car.dir=Math.atan2(c-a,b-d);car.speed=${SPEED}};
  const kinds=['bmw','golf','s4','golf3','audi80','passat','bora','e46t','b6','superb'],spot=m=>{const at=(m%all+all)%all,[s,n,a,b,c,d]=legs.findLast(l=>l[0]<=at),k=(at-s)/n;return [a+(c-a)*k,b+(d-b)*k,Math.atan2(c-a,b-d)]};
- window.__others=()=>{const now=performance.now(),m=from?(now-from)/1000*${SPEED}:0;return Array.from({length:${Number(process.env.PLAYERS||0)}},(_,i)=>{const [x,z,dir]=spot(m+(i%2?-1:1)*(9+(i>>1)*11));return {id:1000+i,name:'Bots '+i,kind:kinds[i%kinds.length],color:undefined,rust:0,neon:undefined,height:0,doing:0,x,z,dir,speed:${SPEED},steer:.02,slip:0,braking:false,hand:false,popping:false}})};
+ window.__others=()=>{const now=performance.now(),m=from?(now-from)/1000*${SPEED}:0;return Array.from({length:${Number(process.env.PLAYERS||0)}},(_,i)=>{const [x,z,dir]=${process.env.MEET?`spot(i*all/${Number(process.env.PLAYERS||1)}+60-m)`:'spot(m+(i%2?-1:1)*(9+(i>>1)*11))'};return {id:1000+i,name:'Bots '+i,kind:kinds[i%kinds.length],color:undefined,rust:0,neon:undefined,height:0,doing:0,x,z,dir:dir${process.env.MEET?'+Math.PI':''},speed:${SPEED},steer:.02,slip:0,braking:false,hand:false,popping:false}})};
  window.__object=()=>'';window.__watch=world=>{window.__watch=null;const r=world.debug.renderer,f=r.renderBufferDirect;let now=null;r.renderBufferDirect=function(c,s,g,m,o,group){now=[o,m];try{return f.call(this,c,s,g,m,o,group)}finally{now=null}};
  window.__object=()=>{if(!now)return '';let [o,m]=now;const n=[],mat=m.name+' '+m.type;for(;o&&!o.isScene;o=o.parent)n.push(o.name||o.type+(o.userData.source?' '+o.userData.source:''));return ' @ '+n.slice(0,5).join(' < ')+' ['+mat+']'}};
  window.__seen=()=>window.__others().filter(o=>window.__peer(o.id)?.group.visible).length}`;
@@ -76,7 +77,7 @@ const load=(Date.now()-t0)/1000;await sleep(300);
 const freeze=await js('Math.max(0,...__long)');
 console.log(`${phone?'telefons':'dators'} ${query}  ielāde ${load.toFixed(1)} s, garākais sastingums ${(freeze/1000).toFixed(1)} s`);
 await sleep(300);const shut=()=>js("(()=>{for(let i=0;i<3&&!document.getElementById('overlay').hidden;i++)[...document.getElementById('overlay').children].find(e=>!e.hidden)?.querySelector('[data-close],#newsDone,.gold')?.click();return document.getElementById('overlay').hidden||[...document.getElementById('overlay').children].find(e=>!e.hidden)?.id})()");console.log('  panelis aizvērts: '+await shut());
-if(process.env.PLAYERS){await js("window.__hold=window.__go=true;document.getElementById('install')?.hidden===false&&document.querySelector('[data-close]').click()");const from=Date.now();let seen=0;while(Date.now()-from<40000&&(seen=await js('__seen()'))<Number(process.env.PLAYERS))await sleep(200);console.log(`  citu auto redzami ${seen}, pēc ${((Date.now()-from)/1000).toFixed(1)} s`)}
+if(process.env.PLAYERS){await js("window.__hold=window.__go=true;document.getElementById('install')?.hidden===false&&document.querySelector('[data-close]').click()");const from=Date.now();let seen=0;while(Date.now()-from<(process.env.MEET?1:40000)&&(seen=await js('__seen()'))<Number(process.env.PLAYERS))await sleep(200);console.log(`  citu auto redzami ${seen}, pēc ${((Date.now()-from)/1000).toFixed(1)} s`)}
 const heap=async()=>{await c('HeapProfiler.collectGarbage');const {usedSize,backingStorageSize}=await c('Runtime.getHeapUsage');return {usedSize,backingStorageSize}};
 let ready;
 if(process.env.PROFILE){ready=await heap();await c('Profiler.enable');await c('Profiler.setSamplingInterval',{interval:500});await c('Profiler.start');

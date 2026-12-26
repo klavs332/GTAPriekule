@@ -19,7 +19,8 @@ import {packNormals,packSky,standStill} from './memory.js';
 import {hazeEnd,sight} from './haze.js';
 import {bladeView} from './in-view.js';
 import {landmarkOf} from './ahead.js';
-import {makeCar} from './cars.js';
+import {carSteps,makeCar} from './cars.js';
+import {gradual,left} from './steps.js';
 import {scuffPaint} from './scuffs.js';
 import {cabinWork,later} from './cabin-finish.js';
 import {quietShaders,shaderWork,compileParts} from './shader-work.js';
@@ -510,6 +511,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   body.visible=true;
   for(const s of dots)s.value/=smaller;
  }
+ const chassisOf=id=>id==='me'?auto.chassis:company.shape(id)?.chassis;
  const pipesOf=id=>(id==='me'?auto:company.shape(id))?.pipes;
  const sources=[];
  function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[],course=null,drift=null,life=null){
@@ -527,7 +529,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    perf.event('izšķirtspēja',quality.value.toFixed(2));resize();land.grass(quality.value);post.enable(effects(quality.value));
    try{localStorage.setItem(sizeKey,quality.value.toFixed(2))}catch{}
   }
-  if(perf.on)for(let i=0;i<updates.length;i++){perf.to(sources[i]??=madeBy.get(updates[i])||'world.js '+i);updates[i](x,z)}
+  if(perf.parts)for(let i=0;i<updates.length;i++){perf.to(sources[i]??=madeBy.get(updates[i])||'world.js '+i);updates[i](x,z)}
   else for(const f of updates)f(x,z);
   perf.to('kamera un auto');
   for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
@@ -589,7 +591,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   perf.to('salons');cabinWork(inside&&unveiled?Infinity:2);perf.to('citi auto un cilvēki');
   const folk=task.races?.folk;company.update(dt,folk?others.concat(folk.car):others,camera);waiting.update(dt,folk,camera.position);if(reel)company.film({x:Infinity,z:0}); // no names in a scene
   errand.update(dt,task.i,task.act,car,tall,task.cargo);tray.update(auto,task.cargo);services.update(dt,x,z,sky.night,task.shop||'');starts.update(dt,x,z,sky.night,task.races?.list,task.races?.active,task.races?.goal);
-  perf.to('dūmi un pēdas');patrol(dt,others,sky.night);smoke(dt,smoking,camera,tall,pipesOf);fire(dt,smoking,camera,tall,sky.night,id=>id==='me'?auto.chassis:company.shape(id)?.chassis,pipesOf);
+  perf.to('dūmi un pēdas');patrol(dt,others,sky.night);smoke(dt,smoking,camera,tall,pipesOf,chassisOf);fire(dt,smoking,camera,tall,sky.night,chassisOf,pipesOf);
   marks.others?.(dt,others,company.shape,camera,tall);
   burn(dt,car,auto,others,company.shape,camera,tall,sky.night);
   tornitis.paint(dt,tall);splash(dt,car,tall);envelope.update(dt,speed,inside);
@@ -741,16 +743,17 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(light)return;
   const kinds=level==='full'&&!blind?Object.keys(specs).filter(kind=>available(kind)):[];
   // His own, so that the garages open at once.
-  for(const _ of services.boxes.ahead()){yield;while(!services.boxes.finish())yield true}
+  for(const small of services.boxes.ahead())if(small)yield true;else{yield;while(!services.boxes.finish())yield true}
   // The shaders of the others: they stay, the cars themselves have then done their part.
   for(const kind of kinds){
-   const auto=makeCar(kind,{remote:true,plate:'BEMBIS'}),ready=prepare(auto.group,false);
+   const work=gradual(carSteps(kind,{remote:true,plate:'BEMBIS'}));while(!work.work(left()))yield true;
+   const auto=work.made,ready=prepare(auto.group,false);
    yield;while(!ready())yield true;
    auto.dispose();yield;
   }
  }
  /**
-  * Call it in every frame: a car takes a part of a second to build, and the picture stops for it. `behind` a menu nobody sees that,
+  * Call it in every frame: a car takes a part of a second to build, in small steps. `behind` a menu one follows the other,
   * while he only stands (`resting`) it is done seldom, and never while he looks round.
   */
  function rest(resting,behind=false){

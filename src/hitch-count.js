@@ -1,0 +1,88 @@
+// Counts the long frames of everybody who plays, and what they were busy with, so that the next work on the speed goes where it is felt.
+// Always on and therefore light: perf.to() costs one look at the clock, and nothing here leaves garbage while the car is driven.
+// The sums go to the server without a name or an id (`stutters` in server/server.mjs), and `node tools/ravieni.mjs` reads them.
+// The whole record of one drive is perf-log.js. While that one runs, this one waits: it holds the frames up itself.
+import {idle} from './idle.js';
+const SECTIONS=96,NEAR=120,FIRST=20,SPOT=60,ASLEEP=10000; // sections, frames that make the usual one, frames before the first verdict, metres of a place, and what is no frame any more
+/** The upper ends of the columns of the frame times, in milliseconds. One more column holds the rest. The server knows how many there are. */
+export const EDGES=[6,8,10,13,15,18,21,26,35,50,75,120,250];
+export function hitchCount({clock=()=>performance.now()}={}){
+ const names=[''],ids=new Map([['',0]]),spent=new Float64Array(SECTIONS),usual=new Float64Array(SECTIONS),near=new Float32Array(NEAR),sorted=new Float32Array(NEAR);
+ const columns=new Uint32Array(EDGES.length+1),causes=new Map(),spots=new Map();
+ let info=null,card='',open=false,last=null,since=0,now=0,cpu=0,seen=0,middle=0,late=0,mine=0,frames=0,time=0,x=0,z=0;
+ let programs=0,textures=0,shader=0,picture=false; // what the card has got; `shader` is 2 in the frame of a new one and 1 in the next
+ const id=name=>{let i=ids.get(name);if(i===undefined){i=Math.min(names.length,SECTIONS-1);if(i===names.length)names.push(i===SECTIONS-1?'pārējais':name);ids.set(name,i)}return i};
+ function to(name){
+  if(!open)return null;
+  const t=clock();spent[now]+=t-since;since=t;now=id(name);return null;
+ }
+ function end(){
+  if(!open)return;
+  to('');open=false;cpu=0;for(let i=1;i<names.length;i++)cpu+=spent[i];
+  if(shader)shader--;picture=false;
+  if(info){const p=info.programs?.length||0,t=info.memory.textures;if(p>programs)shader=2;picture=t>textures;programs=p;textures=t}
+ }
+ function cause(over,waited){
+  let extra=cpu,most=0,which=0;
+  for(let i=1;i<names.length;i++){const more=spent[i]-usual[i];extra-=usual[i];if(more>most){most=more;which=i}}
+  // The browser may stop for a new shader in the frame it came in or in the next one, wherever something waits for the card.
+  if(shader&&over>30)return 'jauns šeideris';
+  if(extra>=over*.4)return names[which]+(picture?', jauns attēls':'');
+  return waited-late>=over*.4?'cits darbs pārlūkā':'ārpus koda';
+ }
+ function add(map,key,over,dt){const c=map.get(key);if(c){c.n++;c.lost+=over;c.worst=Math.max(c.worst,dt)}else map.set(key,{n:1,lost:over,worst:dt})}
+ /** The frame that is over took `dt`. The browser let it wait `mine` milliseconds before its work began, and the next one `next`. */
+ function judge(dt,next){
+  const waited=Math.max(mine,next);
+  if(!(dt>0)||dt>ASLEEP)return;
+  let k=0;while(k<EDGES.length&&dt>EDGES[k])k++;
+  columns[k]++;frames++;time+=dt;
+  if(middle&&dt>Math.max(middle*1.7,middle+8)){
+   const over=dt-middle;add(causes,cause(over,waited),over,dt);add(spots,Math.round(x/SPOT)*SPOT+','+Math.round(z/SPOT)*SPOT,over,dt);
+  }else{
+   const share=seen<FIRST?.3:.03;late+=(waited-late)*share;
+   for(let i=1;i<names.length;i++)usual[i]+=(spent[i]-usual[i])*share;
+  }
+  near[seen++%NEAR]=dt;
+  if(seen===FIRST||seen%60===0){const n=Math.min(seen,NEAR);sorted.fill(Infinity);for(let i=0;i<n;i++)sorted[i]=near[i];sorted.sort();middle=sorted[n>>1]}
+ }
+ return {
+  get seconds(){return time/1000},
+  get card(){return card},
+  /** The name of the card is asked here, while loading: later the question itself could hold a frame up. */
+  attach(renderer){
+   info=renderer?.info||null;programs=info?.programs?.length||0;textures=info?.memory.textures||0;
+   try{const gl=renderer.getContext(),names=gl.getExtension('WEBGL_debug_renderer_info');card=String(gl.getParameter(names?names.UNMASKED_RENDERER_WEBGL:gl.RENDERER))}catch{}
+  },
+  to,end,
+  /** As in perf-log.js: `stamp` is what requestAnimationFrame told, `came` when its work began. */
+  begin(stamp,came=clock()){
+   end();if(last!==null)judge(stamp-last,came-stamp);
+   mine=came-stamp;spent.fill(0);last=stamp;since=came;now=id('vadība');open=true;
+  },
+  where(atX,atZ){x=atX;z=atZ},
+  rest(){end();last=null},
+  /** The sums since the last time, or null when there was hardly any driving. They begin again from nothing. */
+  take(least=20){
+   if(time<least*1000)return null;
+   const list=(map,most,row)=>[...map].sort((a,b)=>b[1].lost-a[1].lost).slice(0,most).map(row),r=Math.round;
+   const sums={s:r(time/100)/10,n:frames,h:[...columns],c:list(causes,24,([k,c])=>[k,c.n,r(c.lost),r(c.worst)]),p:list(spots,12,([k,c])=>[...k.split(',').map(Number),c.n,r(c.lost)])};
+   columns.fill(0);causes.clear();spots.clear();frames=time=0;return sums;
+  }
+ };
+}
+const EVERY=120; // seconds of driving in one report
+/**
+ * Sends the sums of `counter` every two minutes of driving and when the page is left. `info` tells of the game.
+ * Returns what sends at once.
+ */
+export function sendHitches(counter,info,{page=document,screen=globalThis,nav=navigator,place=location,every=f=>setInterval(f,15000)}={}){
+ if(!/^https?:$/.test(place.protocol)||!nav.sendBeacon)return null;
+ const send=least=>{
+  const sums=counter.take(least);if(!sums)return false;
+  try{return nav.sendBeacon('/api/ravieni',JSON.stringify({...info(),...sums}))}catch{return false}
+ };
+ every(()=>{if(counter.seconds>=EVERY)idle(()=>send(EVERY))});
+ page.addEventListener('visibilitychange',()=>{if(page.hidden)send(20)});screen.addEventListener('pagehide',()=>send(20));
+ return send;
+}

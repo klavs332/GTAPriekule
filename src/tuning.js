@@ -22,12 +22,15 @@ export const parts={turbo:{gain:.07,price:900,diesel:true},sprauslas:{gain:.05,p
  blokets:{gain:0,price:600,only:['golf','bora'],needs:'pilnpiedzina'},
  // Off with the weight: `kg` each, they add up. Only the turbo workshop does it, and the suspension below.
  salons:{gain:0,price:400,kg:45},kausi:{gain:0,price:900,kg:30},stikli:{gain:0,price:1100,kg:20},karbons:{gain:0,price:1800,kg:25},
+ kluci:{gain:0,price:500,braking:6},bremzuDiski:{gain:0,price:1200,braking:10},
  // Suspension: how many times the factory's `roll`, `pitch` and `delay` of the weight are left, how many metres the
  // centre of mass comes down (`low`), and what the tyres gain on asphalt as they stand upright in a bend (`grip`).
  atsperes:{gain:0,price:450,ride:{roll:.8,pitch:.85,delay:.9,low:.02,grip:1.01}},
  amortizatori:{gain:0,price:1600,instead:'atsperes',ride:{roll:.62,pitch:.7,delay:.75,low:.035,grip:1.03}},
  stabilizatori:{gain:0,price:700,ride:{roll:.75,pitch:1,delay:.95,low:0,grip:1.01}}};
-/** The parts of the two categories of the turbo workshop beside its motors, in the order of the counter. */
+/** The parts of the categories of the turbo workshop beside its motors, in the order of the counter. */
+export const brakeParts=Object.keys(parts).filter(p=>parts[p].braking);
+export const braking=t=>brakeParts.reduce((sum,p)=>sum+(t?.[p]?parts[p].braking:0),0);
 export const lighter=Object.keys(parts).filter(p=>parts[p].kg),rides=Object.keys(parts).filter(p=>parts[p].ride);
 /** Kilos taken out of this car. */
 export const shed=t=>lighter.reduce((sum,p)=>sum+(t?.[p]?parts[p].kg:0),0);
@@ -73,7 +76,7 @@ export const characterOf=(spec,t)=>!spec||!t||!program(t)?null:characters(spec).
 // Without the hard cut the fuel is eased off evenly. With it a petrol car's driver holds the beats as long as a diesel's.
 const limiter=(spec,t)=>characterOf(spec,t)==='hardcut'?{...spec.engine.limiter,hold:Math.max(.15,spec.engine.limiter.hold)}:{...spec.engine.limiter,soft:true};
 export const stock=()=>({turbo:false,sprauslas:false,ecu:0,izputejs:false,klusais:false,konuss:false,pilnpiedzina:false,blokets:false,kompresors:false,hibrids:false,lielsprauslas:false,stage2:0,raksturs:null,
- ...Object.fromEntries([...lighter,...rides].map(p=>[p,false])),
+ ...Object.fromEntries([...lighter,...rides,...brakeParts].map(p=>[p,false])),
  sporta:false,trases:false,radzes:false,riepas:null}); // the sets he owns, and the summer one that is on
 const factory=new WeakMap(),stockPs=spec=>{if(!factory.has(spec))factory.set(spec,peak(spec).ps);return factory.get(spec)};
 /** Added power as a share: .07 + .05 + a Stage 1 remap, .27 at the very most.
@@ -92,7 +95,7 @@ function fourWheels(spec,locked){
 export const INCHES=2;
 const made=new Map();
 // Asked for in every step of the drive, so the last answer for a tune waits with all it was made of.
-const ASKED=['diski','turbo','sprauslas','ecu','pilnpiedzina','blokets','kompresors','hibrids','lielsprauslas','konuss','izputejs','klusais','stage2','riepas','radzes','raksturs',...lighter,...rides],answers=new WeakMap();
+const ASKED=['diski','turbo','sprauslas','ecu','pilnpiedzina','blokets','kompresors','hibrids','lielsprauslas','konuss','izputejs','klusais','stage2','riepas','radzes','raksturs',...lighter,...rides,...brakeParts],answers=new WeakMap();
 /** The spec of this very car. The same tune gives the same object, so it can be compared. */
 export function tuned(spec,t,empty=false){
  const last=answers.get(t);
@@ -100,7 +103,7 @@ export function tuned(spec,t,empty=false){
  const result=make(spec,t,empty);answers.set(t,{spec,empty,had:ASKED.map(p=>t[p]),result});return result;
 }
 function make(spec,t,empty){
- const key=[spec.id,t.diski||0,+!!t.turbo,+!!t.sprauslas,t.ecu||0,+empty,+!!t.pilnpiedzina,+!!t.blokets,+!!t.kompresors,+!!t.hibrids,+!!t.lielsprauslas,+!!t.konuss,+piped(t),t.stage2||0,t.riepas||'',+!!t.radzes,characterOf(spec,t),...[...lighter,...rides].map(p=>+!!t[p])].join();
+ const key=[spec.id,t.diski||0,+!!t.turbo,+!!t.sprauslas,t.ecu||0,+empty,+!!t.pilnpiedzina,+!!t.blokets,+!!t.kompresors,+!!t.hibrids,+!!t.lielsprauslas,+!!t.konuss,+piped(t),t.stage2||0,t.riepas||'',+!!t.radzes,characterOf(spec,t),...[...lighter,...rides,...brakeParts].map(p=>+!!t[p])].join();
  if(made.has(key))return made.get(key);
  const K=t.kompresors&&spec.kompresors,E=K?{...spec.engine,boost:K.boost,spool:K.spool,breathe:K.breathe,coast:K.coast}:spec.engine,all=gain(t,spec),turbo=t.hibrids?parts.hibrids.gain:t.turbo?parts.turbo.gain:0;
  // A larger turbo has little to give before it is awake; the rest works everywhere.
@@ -125,6 +128,8 @@ function make(spec,t,empty){
   result.wheel={...W,inertia:W.inertia*(1+.05*t.diski)};result.tyre={...Y,relax:Y.relax*(1-.07*t.diski)};
  }
  const M=result.mass,less=shed(t),R=ride(t);
+ const boost=braking(t)/100;
+ if(boost)result.brakes={...spec.brakes,force:spec.brakes.force*(1+boost),boost};
  if(less)result.mass={...M,kg:M.kg-less,yaw:M.yaw*(1-less/M.kg)};
  if(rides.some(p=>t[p])){
   const S=spec.suspension,on=result.tyre.on;

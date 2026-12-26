@@ -19,7 +19,7 @@ const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),n=>'ABCDEF
 /** The player's own records, as the server takes them: {board: [result, car]}. The car of an old record is not known. */
 export const own=(keys,read)=>Object.fromEntries(keys.map(k=>[k,[Number(read(k)),read(k+'.auto')||null]]).filter(([,[v]])=>v>0));
 
-/** `host`: {read, save, trials, winter, clock(seconds), carName(id), start(trial)}. */
+/** `host`: {read, save, trials, winter, clock(seconds), carName(id), start(trial)}. A trial with `laps` is the race with other players, for which `start` invites them. */
 export function leaderPanel({read,save,trials,winter,clock,carName,start}){
  const keys=trials.flatMap(t=>['','.ziema'].map(s=>'ligo.'+t.key+s));
  let trial=trials[0],snow=winter,table=null,turn=0;
@@ -47,8 +47,8 @@ export function leaderPanel({read,save,trials,winter,clock,carName,start}){
   $('leaderSay').textContent=!online()?'Tabula ir redzama, kad spēle atvērta no servera, nevis no faila datorā.'
    :!board?state||'Serveris neatbild. Tavs rekords ir saglabāts un tabulā nonāks vēlāk.'
    :!board.count?'Te vēl neviena nav. Esi pirmais!'
-   :!board.place?'Tevis te vēl nav. Izbrauc apli!':'';
-  $('leaderName').hidden=!online();$('leaderGo').textContent='Braukt · '+trial.name;$('leaderGo').disabled=snow!==winter;
+   :!board.place?trial.laps?'Tevis te vēl nav. Pabeidz gonku!':'Tevis te vēl nav. Izbrauc apli!':'';
+  $('leaderName').hidden=!online();$('leaderGo').textContent=trial.laps?'Aicināt uz gonku':'Braukt · '+trial.name;$('leaderGo').disabled=snow!==winter||!!trial.laps&&!online();
  }
  const pick=(box,key,text,go)=>{const b=put($(box),'button',text);b.dataset.key=key;b.onclick=()=>{go();draw()}};
  for(const t of trials)pick('leaderTracks',t.key,t.name,()=>{trial=t});

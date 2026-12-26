@@ -13,7 +13,7 @@ export default [
       659613531:{fence:'hedge',height:1.42,paint:'#4a6734'},
       659613554:{fence:'mesh',height:1.08,paint:'#4a584b'},
       659613551:{fence:'hedge',height:.86,paint:'#58773b'},
-      659613552:{fence:'mesh',height:1.12,paint:'#6a6356'},
+      659613552:{fence:'mesh',wire:true,height:1.12,paint:'#a19c91'},
       659613544:{fence:'hedge',height:1.06,paint:'#4f723a'},
       659613540:{fence:'mesh',height:1.09,paint:'#2e5b4b'},
       659613538:{fence:'hedge',height:.81,paint:'#547c37'}
