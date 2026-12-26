@@ -128,9 +128,11 @@ const sliders=[
 const trapped=[{id:'radars1',route:'radars1',rivals:['ilze','ivo','zane']},{id:'radars2',route:'radars2',rivals:['ilze','ivo','zane']}];
 /** The knock-out: `out`, the last one of every lap leaves the race. */
 const knockouts=[{id:'izkrit1',route:'izkrit1',rivals:['lauksaimnieks','ilze','maiznieks'],out:true}];
-events.push(...seconds,...strangers,...trapped,...knockouts,...sliders,{id:'sakums',rivals:['spainis'],story:true,lead:6},{id:'ligo',rivals:['ligonis'],track:ligoRoute}); // lead: the Golf stands where film/scene02.js needs it
-/** Everything that is driven on a route; drift contests have none. */
-export const races=events.filter(e=>!e.drift&&!e.story&&!e.track);
+/** Follow the leader: no route at all, see leader.js. */
+const duels=[{id:'lideris1',rivals:['zane'],duel:true}];
+events.push(...seconds,...strangers,...trapped,...knockouts,...duels,...sliders,{id:'sakums',rivals:['spainis'],story:true,lead:6},{id:'ligo',rivals:['ligonis'],track:ligoRoute}); // lead: the Golf stands where film/scene02.js needs it
+/** Everything that is driven on a route; drift contests and duels have none. */
+export const races=events.filter(e=>!e.drift&&!e.story&&!e.track&&!e.duel);
 export const rivals=id=>{const e=events.find(e=>e.id===id);return e.rivals.map(key=>({id:key,...bosses[key],...e.drag&&dragCar(key)}))};
 /** What he brings to a drag when it is another car: `drag` above, as soon as the game has that car. */
 export const dragCar=id=>{const d=bosses[id].drag;return d&&d.kind in specs?d:null};

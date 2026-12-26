@@ -139,7 +139,8 @@ test('The bosses change their tyres: studs on snow, slicks for a drag, the facto
   if(id!=='arvids')near(road,specs[rivals(ladder.find(e=>rivals(e.id).some(r=>r.id===id)).id).find(r=>r.id===id).kind].tyre.grip,'a course');
   assert.deepEqual([brings(id).shod,brings(id,true).shod],[{},{riepas:'trases'}]);
  }
- assert.equal(rivalSpec('maiznieks','bmw',true).tyre.grip,rivalSpec('maiznieks','bmw',false).tyre.grip,'strangers keep theirs');
+ // A stranger comes on the same tyres as the player: no studs against a car without them. The rest is in field_test.mjs.
+ for(const snow of [false,true])assert.ok(!rivalSpec('maiznieks','bmw',snow).tyre.on?.snow,'no studs of his own');
 });
 test('Drags against strangers open along the way, count as ordinary races and want no boss',()=>{
  const list=events.filter(e=>e.type==='drags'&&!e.boss),c=career();assert.ok(list.length>=5&&list.some(e=>e.night)&&list.some(e=>!e.night));
