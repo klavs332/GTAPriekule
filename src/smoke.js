@@ -1,3 +1,4 @@
+import {Vector3} from 'three';
 import {H} from './height.js';
 import {light,pick} from './device.js';
 import {festive} from './season.js';
@@ -9,31 +10,51 @@ const NEAR=140;
 export function exhaust(scene){
  const limit=pick(110,180,300,420),owed=new Map(),how={drag:2.1,lift:.18,grow:.75,fade:1.5,soon:18,rise:0,largest:260};
  const soot=puffCloud(scene,{name:'Priekule · izplūdes dūmi',limit,tint:[.085,.08,.077],dark:[.014,.014,.014],...how});
- const breath=festive?puffCloud(scene,{name:'Priekule · izplūdes tvaiks',limit:pick(50,90,160,240),tint:[.88,.905,.94],dark:[.10,.11,.135],solid:.35,...how,largest:320}):null;
+ const point=new Vector3();
+ const vapor=()=>puffCloud(scene,{name:'Priekule · izplūdes tvaiks',limit:pick(50,90,160,240),tint:[.88,.905,.94],dark:[.10,.11,.135],solid:.35,...how,largest:320});
+ let breath=festive?vapor():null;
  /** `cars`: [{id,kind,x,z,dir,speed,soot}], soot from tuning.js. `pipesOf(id)`: the tailpipes of a body kit, if there is one. */
- return (dt,cars,camera,height,pipesOf=()=>null)=>{
+ return (dt,cars,camera,height,pipesOf=()=>null,chassisOf=()=>null)=>{
   for(const c of cars){
-   const at=pipesOf(c.id)?.[0]||pipes[c.kind],near=at&&Math.hypot(c.x-camera.position.x,c.z-camera.position.z)<NEAR;
-   if(!near||!(c.soot>.02||festive)){owed.delete(c.id);continue}
-   const f=Math.sin(c.dir),g=-Math.cos(c.dir),back=at[2],much=light?.45:1;
-   if(festive&&dt>0){
-    // It hangs behind a standing car and is torn away at speed.
-    const v=Math.abs(c.speed);let n=dt*(9+3*Math.min(6,v))*much;
-    for(;Math.random()<n;n--){
-     const late=Math.random()*dt*c.speed,x=c.x-f*(back+late)-g*at[0],z=c.z-g*(back+late)+f*at[0],out=.7+Math.random()*.8;
-     breath.add(x,H(x,z)+at[1],z,f*(c.speed*.3-out)+(Math.random()-.5)*.4,.12+Math.random()*.25,g*(c.speed*.3-out)+(Math.random()-.5)*.4,
-      .9+Math.random()*1.5,.12+Math.random()*.08,.8+Math.random()*.9,.20/(1+v*.035));
+   const kit=pipesOf(c.id),count=kit?.length||1,stock=pipes[c.kind],black=c.soot>.02;
+   if(c.ghost||(!kit?.length&&(!stock||!(black||festive)))||Math.hypot(c.x-camera.position.x,c.z-camera.position.z)>=NEAR){
+    owed.delete(c.id);continue;
+   }
+   const f=Math.sin(c.dir),g=-Math.cos(c.dir),v=Math.abs(c.speed);
+   // One pulse feeds every outlet together. Share the density and frequency
+   // so four tips do not make four times as much smoke.
+   const share=1/Math.sqrt(count),rate=dt*(light?.45:1)*share;
+   const due=black?Math.min(6,(owed.get(c.id)||0)+rate*(14+70*c.soot)):0;
+   if(black)owed.set(c.id,due%1);else owed.delete(c.id);
+   // A warm petrol exhaust is much fainter and shorter lived than winter steam.
+   const mist=rate*(festive?9+3*Math.min(6,v):black?0:16);
+   const steam=Math.floor(mist)+(mist>0&&Math.random()<mist%1?1:0),pulses=steam+Math.floor(due);
+   if(!pulses)continue;
+   if(steam)breath??=vapor();
+   const body=kit?.length&&chassisOf(c.id),size=kit?.length?.55:1;
+   if(body)body.updateWorldMatrix(true,false);
+   for(let n=0;n<pulses;n++){
+    const late=Math.random()*dt*c.speed;
+    for(let i=0;i<count;i++){
+     const at=kit?.[i]||stock;
+     if(body){
+      point.fromArray(at).applyMatrix4(body.matrixWorld);
+      point.x-=f*late;point.z-=g*late;
+     }else{
+      const x=c.x-f*(at[2]+late)-g*at[0],z=c.z-g*(at[2]+late)+f*at[0];
+      point.set(x,H(x,z)+at[1],z);
+     }
+     if(n<steam){
+      const speed=c.speed*.3-.7-Math.random()*.8;
+      breath.add(point.x,point.y,point.z,f*speed+(Math.random()-.5)*.4,.12+Math.random()*.25,g*speed+(Math.random()-.5)*.4,
+       festive?.9+Math.random()*1.5:.52,size*(.12+Math.random()*.08),festive?.8+Math.random()*.9:.65,share*(festive?.20:.18)/(1+v*.035));
+     }else{
+      const speed=c.speed*.3-1.4-Math.random()*1.3-c.soot*2.2;
+      soot.add(point.x,point.y,point.z,f*speed+(Math.random()-.5)*.8,.25+Math.random()*.55,g*speed+(Math.random()-.5)*.8,
+       .7+Math.random()*.8+c.soot*1.3,size*(.16+Math.random()*.14),1.1+c.soot*2.4,share*Math.min(.8,.16+c.soot*.95));
+     }
     }
    }
-   if(!(c.soot>.02))continue;
-   let due=Math.min(6,(owed.get(c.id)||0)+dt*(14+70*c.soot)*much);
-   for(;due>=1;due--){
-    // Spread over the distance driven since the last frame, or fast cars leave gaps.
-    const late=Math.random()*dt*c.speed,x=c.x-f*(back+late)-g*at[0],z=c.z-g*(back+late)+f*at[0],out=1.4+Math.random()*1.3+c.soot*2.2;
-    soot.add(x,H(x,z)+at[1],z,f*(c.speed*.30-out)+(Math.random()-.5)*.8,.25+Math.random()*.55,g*(c.speed*.30-out)+(Math.random()-.5)*.8,
-     .7+Math.random()*.8+c.soot*1.3,.16+Math.random()*.14,1.1+c.soot*2.4,Math.min(.8,.16+c.soot*.95));
-   }
-   owed.set(c.id,due);
   }
   soot.update(dt,height);breath?.update(dt,height);
  };
