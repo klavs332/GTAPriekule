@@ -5,10 +5,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`export {carry,quickest,network} from './net.js';export {contacts} from './group-contact.js';
+const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`export {carry,quickest,network,trail} from './net.js';export {contacts} from './group-contact.js';
  export {drive,blocked,carBlocked,specs,airfieldBox,onAirfield} from './town.js';export {overlap,massOf,world,setWorld} from './contact.js';export {bump} from './rivals.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {carry,quickest,network,contacts,drive,blocked,carBlocked,specs,airfieldBox,onAirfield,overlap,massOf,world,setWorld,bump}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {carry,quickest,network,trail,contacts,drive,blocked,carBlocked,specs,airfieldBox,onAirfield,overlap,massOf,world,setWorld,bump}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const numbers=process.argv[2]==='numbers',idle={forward:false,back:false,left:0,right:0,hand:false};
 const make=(kind,x,z,dir,speed)=>({x,z,dir,speed,slip:0,steer:0,turn:0,spin:0,km:0,kind,spec:specs[kind],blows:[]});
 const random=seed=>()=>(seed=seed*16807%2147483647)/2147483647;
@@ -147,6 +147,22 @@ test('With predict() the other car is where it really is by now, on a straight a
  }
  // Two connections that are not alike put him half of the difference beside the truth.
  const r=shown(25,0,true,{way:[15,90]});assert.ok(r.mean<1.3,r.mean+' m');
+});
+test('In a race of bends, with gas, brakes and messages that come late, he stays on his line and runs evenly',()=>{
+ // The way he drives: every .01 s [x,z,dir,speed], 8 to 25 m/s with up to 1.2 rad/s.
+ const way=[[0,0,0,16]],leg=40;for(let i=1;i<4000;i++){let [x,z,dir,v]=way.at(-1);const t=i/100;dir+=.012*Math.sin(t*1.3)*Math.sin(t*.31);v=Math.max(8,Math.min(25,v+.07*Math.sin(t*1.1)));way.push([x+Math.sin(dir)*v*.01,z-Math.cos(dir)*v*.01,dir,v])}
+ const at=ms=>{const i=Math.min(way.length-2,Math.floor(ms/10)),f=ms/10-i;return way[i].map((v,k)=>v+(way[i+1][k]-v)*f)};
+ const rnd=random(41),mail=[];let last=0;
+ for(let t=0;t<39000;t+=66){const [x,z,dir,v]=at(t);last=Math.max(last,t+2*leg+rnd()*30+(rnd()<.02?200:0));mail.push([last,[t,x,z,dir,v,0,0,0]])}
+ const he=trail(),far=[],uneven=[];let was=null;
+ for(let t=100;t<38000;t+=1000/60){
+  while(mail[0][0]<=t)he.add(mail[0][1],mail.shift()[0]-2*leg);
+  const p=he.at(t-2*leg,2*leg),r=at(t);if(t<3000)continue;
+  far.push(Math.hypot(p[1]-r[0],p[2]-r[1]));if(was)uneven.push(Math.abs(Math.hypot(p[1]-was[1],p[2]-was[2])*60-r[3]));was=p;
+ }
+ const part=(list,k)=>list.sort((a,b)=>a-b)[Math.floor(list.length*k)],what=[part(far,.5),part(far,.95),part(far,1-1e-9),part(uneven,.95),part(uneven,1-1e-9)].map(v=>v.toFixed(2)).join(' ');
+ if(process.env.SHOW)console.log(what);
+ assert.ok(part(far,.95)<.35&&part(far,1-1e-9)<1.2,'beside his line '+what);assert.ok(part(uneven,.95)<1.5,'jerks '+what);
 });
 test('Into the tail of another: the chaser loses what the leader wins, on both pages and at any frame rate',()=>{
  for(const o of [{},{fast:25},{fast:12},{kinds:['bmw','t5']},{off:.9},{way:[15,20]},{way:[70,110],shake:20},{legs:[15,110]},{legs:[110,15]}]){
