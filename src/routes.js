@@ -131,18 +131,18 @@ function lay(plan,list){
 }
 /** The paved streets as junctions and bends {p:[x,z],to:[[the next one,cost,width],…]}, for whoever finds his own way, see leader.js. */
 export const streets=graph();
-let every=null;
+let every=null,open=null,lost=null; // every road, those that are among them, and the last two stretches between which there was no way
 /** The way by road from one place to another, on any road there is: points [x,z], or null. For the map. */
 export function wayTo(from,to){
- every??=graph(true,true);
- const known=r=>r.w>=2&&every.has(key(r.p[0])),snap=(p,out)=>{
+ every??=graph(true,true);open??=new Set(town.roads.filter(r=>r.w>=2&&every.has(key(r.p[0]))));
+ const known=r=>open.has(r),snap=(p,out)=>{
   const q=closest(p.x,p.z,true,known);if(!q.s)return null;
   const n={p:[q.x,q.z],to:[],s:q.s},ends=[every.get(key(q.s.a)),every.get(key(q.s.b))].filter(Boolean);
   for(const e of ends){const d=Math.hypot(e.p[0]-q.x,e.p[1]-q.z);if(out)n.to.push([e,d,5]);else e.to.push([n,d,5])}
   n.ends=ends;return n;
  };
  const a=snap(from,true),b=snap(to,false);if(!a||!b)return null;
- try{return a.s===b.s?[a.p,b.p]:[a.p,...way(a,b).map(([n])=>n.p)]}catch{return null}finally{for(const e of b.ends)e.to.pop()}
+ try{return a.s===b.s?[a.p,b.p]:lost?.a===a.s&&lost.b===b.s?null:[a.p,...way(a,b).map(([n])=>n.p)]}catch{lost={a:a.s,b:b.s};return null}finally{for(const e of b.ends)e.to.pop()}
 }
 const nodes=streets,lapLength=oval.slice(1).reduce((s,q,i)=>s+Math.hypot(q[0]-oval[i][0],q[1]-oval[i][1]),0);
 /** `laps` rounds of the track at Līgo, from its grid. `lapAt` tells which one it is with `left` metres to the finish. Not among the routes of the town, as the story's is not: it runs on gravel. */

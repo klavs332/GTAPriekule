@@ -13,7 +13,7 @@ export const bendMetres=left=>left<8?'Tagad':Math.max(10,Math.round(left/10)*10)
 export function bendNote($){
  const box=$('bend');let was=null,said='';
  return {paint(course,car){
-  const b=nextBend(course,car);box.hidden=!b;if(!b){was=null;return}
+  const b=nextBend(course,car,true);box.hidden=!b;if(!b){was=null;return}
   if(b.apex!==was){
    was=b.apex;box.dataset.level=b.level;$('bendArrow').setAttribute('d',arrowPath(b.angle));
    $('bendIcon').style.transform=b.way<0?'scaleX(-1)':'';$('bendText').textContent=bendText(b);

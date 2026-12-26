@@ -8,7 +8,7 @@
 - Zīmes un starti brīvajā braukšanā: `src/race-kinds.js`, `src/race-rings.js`, `src/race-spots.js`
 - Ielas drags: cilvēki un balvas `src/street-racers.js`, kur viņi stāv `src/street-stand.js`, zīmē `src/street-folk.js`
 - Kopīgās sacīkstes ar citiem spēlētājiem: `src/together.js`, servera puse `begin()` un `racing()` failā `server/server.mjs`
-- Bultas un līkumu norādes `src/guide.js`, `src/bend-note.js`, spoks `src/ghost.js`
+- Bultas un līkumu norādes `src/guide.js`, `src/bend-note.js`, spoks `src/ghost.js`. Lēnais darbs (brauciena līnija, bultas, zīmes) iet pa gabaliem starp kadriem: `prepare()` to sāk, kamēr vaļā sacīkstes kartīte vai cilvēks pieteicies kopīgajām sacīkstēm, pārējo pabeidz `update()`. Jaunu lēnu aprēķinu tur raksti tāpat, kā ģeneratoru ar vārdu uz `-Bits`
 
 Jaunam sacīkšu veidam vajag arī vietu brīvajā braukšanā, skaties CLAUDE.md "Noteikumi".
 
