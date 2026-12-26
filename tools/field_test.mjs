@@ -7,7 +7,7 @@ const out=await build({stdin:{resolveDir:'src',contents:`export {rating} from '.
 const {rating,field,fit,FAIR,specs,tuned,fits,parts,lineup,rivals,race,rivalSpec,powerOf,events}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const mild={turbo:true,sprauslas:true,ecu:10},wild={hibrids:true,lielsprauslas:true,stage2:40,amortizatori:true};
 const full=t=>!!t.stage2;
-const ordinary=events.filter(e=>!e.boss&&e.id!=='ligo'),cars=['golf3','golf3t','bora','b6','xc60','audi80','passat','golf','e91','e46t','bmw','s4','tt','cls500','e39','e90','m4'];
+const ordinary=events.filter(e=>!e.boss&&e.id!=='ligo'),cars=['golf3','golf3t','bora','b6','xc60','audi80','passat','golf','e91','e46t','bmw','s4','tt','cls500','e39','e90','m4','g63'];
 
 test('The rating follows what is done to a car: power, tyres and less weight make it quicker',()=>{
  for(const kind of cars)for(const drag of [false,true]){

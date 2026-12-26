@@ -349,6 +349,10 @@ export const badges={
   c.fillStyle='#d5dade';c.beginPath();c.arc(0,0,100,0,2*pi);c.fill();c.fillStyle='#15171a';c.beginPath();c.arc(0,0,86,0,2*pi);c.fill();
   c.fillStyle='#dde2e5';for(let i=0;i<3;i++){c.save();c.rotate(i*2*pi/3);c.beginPath();c.moveTo(-13,-8);c.lineTo(0,-88);c.lineTo(13,-8);c.lineTo(0,8);c.closePath();c.fill();c.restore()}
  },
+ brabus(c){
+  c.fillStyle='#dfe4e8';c.beginPath();c.arc(0,0,100,0,2*pi);c.fill();c.fillStyle='#0a0b0c';c.beginPath();c.arc(0,0,88,0,2*pi);c.fill();
+  c.textAlign='center';c.textBaseline='middle';c.fillStyle='#e9edf0';c.font='900 148px Georgia, "Times New Roman", serif';c.fillText('B',0,6);
+ },
  hyundai(c){
   c.fillStyle='#cfd4d8';c.beginPath();c.ellipse(0,0,100,62,0,0,2*pi);c.fill();c.fillStyle='#15171a';c.beginPath();c.ellipse(0,0,86,48,0,0,2*pi);c.fill();
   c.strokeStyle='#e0e4e7';c.lineWidth=15;c.beginPath();c.moveTo(-42,38);c.bezierCurveTo(-34,8,-24,-10,-16,-40);c.moveTo(42,-38);c.bezierCurveTo(34,-8,24,10,16,40);c.moveTo(-40,8);c.bezierCurveTo(-10,-12,14,12,40,-8);c.stroke();

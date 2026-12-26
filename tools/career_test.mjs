@@ -322,7 +322,7 @@ test('Each car is offered only what goes on it',()=>{
  const every=['amortizatori','atsperes','karbons','kausi','salons','stabilizatori','stikli'];for(const id of Object.keys(tanks))assert.ok(every.every(p=>fits(id,p)),id);
  const offers=kind=>Object.keys(parts).filter(p=>fits(kind,p)&&!every.includes(p)).sort().join();
  for(const id of eights)assert.equal(offers(id),'izputejs,kompresors,konuss,lielsprauslas');for(const id of ['golf','bora'])assert.equal(offers(id),'blokets,hibrids,izputejs,konuss,lielsprauslas,pilnpiedzina,sprauslas,turbo');
- for(const id of ['bmw','t5','xc60','e91','e46t','s4','audi80','passat','b6','tt','superb','e90','m4'])assert.equal(offers(id),'hibrids,izputejs,konuss,lielsprauslas,sprauslas,turbo');
+ for(const id of ['bmw','t5','xc60','e91','e46t','s4','audi80','passat','b6','tt','superb','e90','m4','g63'])assert.equal(offers(id),'hibrids,izputejs,konuss,lielsprauslas,sprauslas,turbo');
  assert.equal(offers('nav'),'');
 });
 test('The open air filter gives every car five horsepower and is kept',()=>{
@@ -414,7 +414,7 @@ test('Only the M4 keeps up with the Superb: 400 PS of petrol on four wheels',t=>
  const plain=specs.superb,p=peak(plain),c=rich(),dry=sprint(plain);t.diagnostic('0-100 '+dry.toFixed(2)+' s');
  assert.ok(Math.abs(p.ps-400)<2&&p.nm===540&&lotWith('superb').boss==='klavs');
  assert.equal(c.price('superb'),c.price('cls500'),'petrol');assert.equal(c.buy('superb','pilnpiedzina'),'none');
- for(const id in specs)if(id!=='superb'&&id!=='m4')assert.ok(sprint(specs[id])>dry+.8,id);
+ for(const id in specs)if(id!=='superb'&&id!=='m4'&&id!=='g63')assert.ok(sprint(specs[id])>dry+.8,id);
  assert.ok(dry>4.3&&dry<4.9&&dry<sprint({...plain,coupling:undefined})-.5);
 });
 for(const own of ['s4','tt'])test('Quattro on the '+own+': steering in on the throttle throws the tail out soon and far, a tap does not, and it straightens again',t=>{
@@ -517,8 +517,8 @@ for(const own of ['golf','bora'])test('4Motion on the '+own+' costs once, adds g
 });
 test('Every upgrade is felt in power, torque and acceleration',()=>{
  for(const id in specs){
-  // Up to 100 km/h the tyres of the 335d and the M4 are the limit, not their engines, so they are timed further.
-  const to=id==='e90'||id==='m4'?160:100,spec=specs[id],base=peak(spec),slow=sprint(spec,to);
+  // Up to 100 km/h the tyres of the 335d, the M4 and the G63 are the limit, not their engines, so they are timed further.
+  const to=id==='e90'||id==='m4'||id==='g63'?160:100,spec=specs[id],base=peak(spec),slow=sprint(spec,to);
   for(const [t,want] of [[{...stock(),turbo:true},.07],[{...stock(),sprauslas:true},.05],[{...stock(),ecu:8},.08],[{turbo:true,sprauslas:true,ecu:15},.27]]){
    const p=peak(tuned(spec,t));
    assert.ok(Math.abs(gain(t)-want)<1e-9&&Math.abs(p.kw/base.kw-1-want)<.001&&Math.abs(p.nm/base.nm-1-want)<.002,id+JSON.stringify(t));
@@ -550,8 +550,8 @@ test('Weight and suspension: lighter is quicker, stiffer corners harder, and bot
  const set=list=>({...stock(),...Object.fromEntries(list.map(p=>[p,true]))});
  const corner=spec=>{const c={speed:22,slip:0,steer:0,turn:0,dir:0};let g=0,n=0;for(let i=0;i<300;i++){move(c,.01,{...keys,right:true},0,0,spec);if(i>=60&&i<160){g+=Math.abs(c.phys.ay)/9.81;n++}}return g/n};
  for(const id in specs)if(id in tanks){
-  // The M4 and the 335d are held back by their tyres up to 100 km/h, not by their weight: there they gain only a little.
-  const to=id==='m4'||id==='e90'?160:100,plain=tuned(specs[id],stock()),light=tuned(specs[id],set(kg)),low=tuned(specs[id],set(stiff));
+  // The M4, the 335d and the G63 are held back by their tyres up to 100 km/h, not by their weight: there they gain only a little.
+  const to=id==='m4'||id==='e90'||id==='g63'?160:100,plain=tuned(specs[id],stock()),light=tuned(specs[id],set(kg)),low=tuned(specs[id],set(stiff));
   assert.equal(plain.mass.kg-light.mass.kg,120,id);assert.ok(peak(light).ps===peak(plain).ps&&sprint(light,to)<sprint(plain,to)-.1&&sprint(light)<sprint(plain)-.02,id+' is quicker');
   const a=corner(plain),b=corner(low);assert.ok(b>a*1.01&&b<a*1.12,id+' corners at '+a.toFixed(3)+' and '+b.toFixed(3)+' g');
   assert.deepEqual(tuned(specs[id],set(['atsperes','amortizatori'])).suspension,tuned(specs[id],set(['amortizatori'])).suspension,'the bigger part counts alone');
@@ -592,7 +592,7 @@ test('Every Stage 2 there is makes every car quicker, whatever the time step',()
   const plain=sprint(specs[id],100,dt),times=[];
   for(let n=stage2.low;n<=stage2.high;n++){const t=sprint(tuned(specs[id],{...stock(),[big(id)]:true,lielsprauslas:true,stage2:n}),100,dt);times.push(t);assert.ok(t<plain-.05,id+' with '+n+' per cent: '+t.toFixed(2)+' s, from the factory '+plain.toFixed(2)+' s')}
   // Where the tyres are the limit more power changes nothing, but it is no lottery either.
-  if(id==='m4'||id==='e90')assert.ok(Math.max(...times)-Math.min(...times)<.05,id+' pulls away by luck: '+times.map(t=>t.toFixed(2)).join(' '));
+  if(id==='m4'||id==='e90'||id==='g63')assert.ok(Math.max(...times)-Math.min(...times)<.05,id+' pulls away by luck: '+times.map(t=>t.toFixed(2)).join(' '));
  }
 });
 test('The prizes of the bosses never undo a Stage 2',()=>{
@@ -625,7 +625,8 @@ test('Fuel is burnt by driving, faster with a keen remap, and can always be had'
   const plain=minute(stock()),keen=minute({turbo:true,sprauslas:true,ecu:15});
   // The petrol S4 and the 540i with their factory tanks are the thirstiest: about ten minutes with the throttle wide open.
   // The police Superb pays for its 400 PS: about seven. The 335d gets 377 PS out of 61 litres: about eight. The M4 has 431 PS and 60 litres: five and a half.
-  assert.ok(keen>plain*1.2&&tanks[id]/plain>(id==='superb'?6.4:id==='m4'?5.3:id==='e90'?7.7:id==='s4'||id==='e39'?9.6:10.2)&&tanks[id]/keen>(id==='superb'?5.1:id==='m4'?4.2:id==='e90'?5.6:7.7),id+' '+plain.toFixed(1)+' '+keen.toFixed(1)+' l/min flat out');
+  // The G63 empties its 100 litres with 800 PS in five.
+  assert.ok(keen>plain*1.2&&tanks[id]/plain>(id==='superb'?6.4:id==='m4'?5.3:id==='g63'?5:id==='e90'?7.7:id==='s4'||id==='e39'?9.6:10.2)&&tanks[id]/keen>(id==='superb'?5.1:id==='m4'?4.2:id==='g63'?4:id==='e90'?5.6:7.7),id+' '+plain.toFixed(1)+' '+keen.toFixed(1)+' l/min flat out');
  }
  const c=career(),t=c.car('golf');t.fuel=0;c.state.money=0;
  const weak={speed:0,slip:0,steer:0,turn:0,dir:0};for(let i=0;i<3000;i++)move(weak,.01,keys,0,0,c.spec('golf'));

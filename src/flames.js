@@ -4,13 +4,14 @@ import {pick} from './device.js';
 // Flames from the exhaust of a petrol car, see backfire.js. Each one is a small volume of burning gas that the shader
 // walks through, so it has depth from every side, also from straight behind, where the player sees it.
 // Rims of the tailpipes as measured on the models: sideways, height, back from the middle, then half the width and height
-// of the opening. Under some bumpers the pipe ends out of sight: `lip` is how far the bumper reaches behind the rim, and
+// of the opening, and, where it does not point back, how far it is turned to the side in radians. Under some bumpers the pipe ends out of sight: `lip` is how far the bumper reaches behind the rim, and
 // how high its lower edge is above the middle of the pipe.
 const round=.033,pipes={
  s4:[[-.456,.279,2.212,round,round],[-.374,.279,2.212,round,round]],
  audi80:[[-.42,.222,2.29,.027,.027]],audi80r:[[.22,.262,2.373,.042,.042]],passat:[[-.46,.268,2.24,.027,.027]],
  superb:[[-.504,.260,2.495,.062,.017],[.504,.260,2.495,.062,.017]],tt:[[-.298,.285,1.921,.040,.040],[.298,.285,1.921,.040,.040]],
  m4:[[-.380,.317,2.478,.036,.036],[-.290,.317,2.478,.036,.036],[.290,.317,2.478,.036,.036],[.380,.317,2.478,.036,.036]],
+ g63:[[-1.034,.40,.669,.045,.045,-1.4],[-1.034,.40,.801,.045,.045,-1.4],[1.034,.40,.669,.045,.045,1.4],[1.034,.40,.801,.045,.045,1.4]],
  e39:[[-.505,.262,2.415,.031,.031],[-.425,.262,2.415,.031,.031]],cls500:[[-.61,.213,2.35,.066,.030],[.61,.213,2.35,.066,.030]]};
 const lips={audi80:[.05,.03],passat:[.03,.03]};
 const NEAR=160,MOST=10,INSIDE=.07,WIDE=.27; // INSIDE: it already burns that deep in the pipe
@@ -110,7 +111,7 @@ export function flames(scene){
   vertexShader:'attribute float lit;varying vec3 v;void main(){v=vec3(uv*2.-1.,lit);gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}',
   fragmentShader:'varying vec3 v;void main(){float d=length(v.xy);if(d>1.)discard;gl_FragColor=vec4(vec3(1.,.40,.10)*pow(1.-d,2.)*v.z,0.);}'}),MOST),'Priekule · liesmu gaisma uz ceļa',2);
 
- const body=new T.Matrix4(),m=new T.Matrix4(),turn=new T.Euler(0,0,0,'YXZ'),p=new T.Vector3(),out=new T.Vector3();
+ const body=new T.Matrix4(),m=new T.Matrix4(),turn=new T.Euler(0,0,0,'YXZ'),p=new T.Vector3(),out=new T.Vector3(),up=new T.Vector3(0,1,0);
  /** Where the body of the car is. The model itself leans, dives and is lowered, and its pipes with it. */
  const stand=(c,chassis)=>{
   if(chassis){chassis.updateWorldMatrix(true,false);return body.copy(chassis.matrixWorld)}
@@ -132,7 +133,7 @@ export function flames(scene){
     const f=Math.sin(c.dir),g=-Math.cos(c.dir),v=c.speed||0;
     for(let n=Math.round(SPARKS*.13*c.bang*(.4+Math.random()));n>0;n--){
      if(sparks.length>=SPARKS)sparks.shift();
-     p.set(at[0],at[1],at[2]+.03).applyMatrix4(body);out.set((Math.random()-.5)*.55,(Math.random()-.35)*.45,1).transformDirection(body).multiplyScalar(3+6*Math.random()*c.bang);
+     const turn=at[5]||0;p.set(at[0],at[1],at[2]+.03).applyMatrix4(body);out.set((Math.random()-.5)*.55,(Math.random()-.35)*.45,1).applyAxisAngle(up,turn).transformDirection(body).multiplyScalar(3+6*Math.random()*c.bang);
      sparks.push({x:p.x,y:p.y,z:p.z,vx:out.x+f*v*.8,vy:out.y,vz:out.z+g*v*.8,age:0,life:.18+.38*Math.random(),big:.010+.010*Math.random()});
     }
    });
@@ -140,12 +141,12 @@ export function flames(scene){
   let n=0,k=0;
   for(const o of live){
    const c=cars.find(c=>c.id===o.id&&c.kind===o.kind),q=o.age/o.life;if(!c||q>=1)continue;live[k]=o;
-   const [x,y,z,rx,ry]=o.at,fade=(1-q)**.7,flick=.8+.4*Math.random();stand(c,chassisOf(c.id));
-   m.makeTranslation(x,y,z).premultiply(body);fire.setMatrixAt(k,m);
+   const [x,y,z,rx,ry,turn=0]=o.at,side=Math.sin(turn),back=Math.cos(turn),fade=(1-q)**.7,flick=.8+.4*Math.random();stand(c,chassisOf(c.id));
+   m.makeRotationY(turn).setPosition(x,y,z).premultiply(body);fire.setMatrixAt(k,m);
    size.setXYZW(k,o.long,WIDE,o.lip?o.lip[1]:9,o.lip?o.lip[0]:-9);burn.setXYZW(k,q,o.age,o.seed,o.power);nozzle.setXYZ(k,rx,ry,o.bend);
-   p.set(x,y,z+.10+o.long*.25).applyMatrix4(body);p.toArray(pos,n*3);
+   p.set(x+side*(.10+o.long*.25),y,z+back*(.10+o.long*.25)).applyMatrix4(body);p.toArray(pos,n*3);
    data[n*3]=1.1+1.3*o.power;data[n*3+1]=-1;data[n*3+2]=(.10+.07*night)*fade*o.power*flick;n++;
-   const wide=2.2+1.8*o.power;p.set(x,y,z+.15+o.long*.3).applyMatrix4(body);
+   const wide=2.2+1.8*o.power;p.set(x+side*(.15+o.long*.3),y,z+back*(.15+o.long*.3)).applyMatrix4(body);
    m.makeRotationY(-c.dir).scale(out.set(wide,1,wide)).setPosition(p.x,H(p.x,p.z)+.035+(c.up||0),p.z);road.setMatrixAt(k,m);lit.setX(k,(.05+.17*night)*fade*o.power*flick);
    o.age+=dt;k++;
   }

@@ -29,7 +29,8 @@ export const plans=[
   {kind:'e39',price:8900},
   {kind:'e90',price:14900},
   {kind:'superb',price:16900},
-  {kind:'m4',price:21900}]}
+  {kind:'m4',price:21900},
+  {kind:'g63',price:34900}]}
 ];
 /** Which cars stand on the lot when there is no room for all: one of every kind first, then the cheapest others. */
 export const standing=(cars,room)=>{
