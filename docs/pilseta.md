@@ -18,6 +18,8 @@
 
 **Ultra pagalmi**: pie privātmājām ir arī velosipēdi, atkritumu tvertnes, pastkastītes pie vārtiem, malka zem pārklāja, puķpodi, šļūtenes, kāpnes, lejkannas, rotaļlietas un dārza galdi: formas ir `src/yard-life-things.js`, vietas izlozē `src/yard-life.js` pēc mājas numura kartē. Tiem nav sadursmju, un tos liek pēdējos, tikai brīvajās vietās.
 
+**Ultra zeme** (`src/ground-worn.js`): iemītas takas pie durvīm, vārtiņiem un pieturām, riteņu pēdas ielu malās, mitra zeme pie sienām un kokiem un izbirusi grants tiek zīmēta pēc kartes otrā attēlā katram zemes gabalam. Augstumu un fiziku tas nemaina, ziemā un decembrī tā nav.
+
 **Ultra ielas sīkumi**: apmales ir atsevišķi akmeņi, un netīrumus, sūnas un smiltis pie tām zīmē `worn` failā `src/sidewalks.js`. Zāles kušķus, lapas un akmentiņus pie apmales liek `src/street-litter.js`, tie nav šķēršļi. Rūsu, izbalējušu krāsu un dubļus stabu un solu apakšā zīmē `ageing` failā `src/street-surface.js` pēc augstuma virs zemes.
 
 Datu precizitāte un avoti ir [avoti.md](avoti.md), datu pārrēķins ir [dati.md](dati.md).
