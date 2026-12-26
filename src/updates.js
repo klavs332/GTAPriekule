@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.276',date:'26.12.2026.',title:'Rāvienu skaitītājs: kur un kāpēc spēle raustās',changes:[
+  ['Palīdzi padarīt spēli gludāku',
+   'Spēle bez vārda saskaita, kur un kāpēc tā raustās, lai mēs zinātu, ko labot',
+   'To var izslēgt iestatījumos']
+ ],tip:'Iestatījumi, Grafika, “Palīdzēt uzlabot ātrumu”.'},
  {version:'1.275',date:'26.12.2026.',title:'MOZA sajūga pedālis arī ar automātisko kārbu',changes:[
   ['MOZA sajūga pedālis',
    'Sajūgs darbojas arī ar automātisko kārbu. Izspied pedāli, lai uzgāzētu uz vietas, un pakāpeniski atlaid, lai sāktu braukt',
