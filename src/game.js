@@ -1351,7 +1351,7 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
  // The click on the start page counts as the tap that lets a page play sounds.
  if(front)wakeSound();
  if(reel){if(!film.play(reel,{done:home}))return home();globalThis.filmTool?.(film,()=>{setHour(film.hour);world.draw(1/24,surface().type,null,0,0,mode.others())})}else story.open();
- loading=false;$('hud').inert=false;frame(0);simulation.reset();$('loadTime').textContent=loadSays(performance.now()-began,{...took,town:took.began-began,hidden:unseen.time(),before:front?.ready});
+ loading=false;$('hud').inert=false;frame(0);simulation.reset();$('loadTime').textContent=loadSays(performance.now()-began,{...took,town:took.began-began,hidden:unseen.time(),before:front?.ready,unseen:front?.unseen});
  globalThis.loadBackground?.();front?.done();
  const fell=graphicsNames[takeFall()];if(fell)waiting.unshift([`Spēle iepriekš nokrita, tāpēc grafika tagad ir “${fell}”. Mainīt var iestatījumos`,8000]);
  if(waiting.length)notify(...waiting.shift());

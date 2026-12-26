@@ -17,7 +17,7 @@ Atverot spēli bez saites uz vietu vai istabu, vispirms ir sākuma lapa (`#front
 - Lapa nāk kopā ar HTML pirms spēles, tāpēc `src/start-page.js` nedrīkst importēt `three`, `town.js`, `career.js`, `cars.js` vai `device.js`. Auto nosaukumus un jaunumus ieliek `tools/start-facts.mjs`.
 - Iestatījumi ir tie paši, kas spēlē, ar tām pašām atslēgām. Ja pieliec jaunu, kas jāzina pirms braukšanas, pieliec arī te. `run()` tos lasa tikai pēc klikšķa. Izņēmums ir auto un tā izskats, ko prasa `makeWorld`: tāpēc saglabātās spēles maiņa vai dzēšana pēc būves sākuma lapu pārlādē (`built`), un `choose()` pēc klikšķa auto pārbauda vēlreiz.
 - Gadalaiks, grafika un saglabātās spēles vieta ir fiksēta, kad spēles kods ir palaists. Pēc tam `renew()` lapu ielādē no jauna no pārlūka krātuves, un sadaļa un vārds paliek.
-- Solis failā `src/ahead.js` nedrīkst prasīt ainu vai videokarti un nedrīkst paļauties uz to, ko vēl var mainīt. Katrs sākas tikai tad, kad spēlētājs 0,7 s neko nedara. Ja solis nepaspēj, pilsēta to izdara pati (`once`).
+- Solis failā `src/ahead.js` nedrīkst prasīt ainu vai videokarti un nedrīkst paļauties uz to, ko vēl var mainīt. Katrs sākas tikai tad, kad spēlētājs 0,7 s neko nedara. Ja solis nepaspēj, pilsēta to izdara pati (`once`). Paslēptā cilnē pārlūks taimerus palaiž reizi minūtē, tāpēc tur starp soļiem gaida ar `breath()` (`src/breath.js`), nevis `setTimeout`.
 - Ja spēle pati pārlādē lapu, vispirms izsauc `straight()`, citādi spēlētājs atkal nonāk sākuma lapā.
 - Fona karti `data/start-map.webp` un `data/start-houses.webp` taisa `node tools/start_map.mjs`.
 
