@@ -27,7 +27,7 @@ export const audi80Body={
  // The grille stands proud of the nose, two ridges run back from it. The panel with the number plate lies deeper than the lamps.
  relief(x,z,y){
   if(z<-1.95)return .024*(1-step(x,.32,.40))*step(y,.550,.590);
-  if(z>2.1)return -.010*(1-step(x,.335,.350))*step(y,.625,.640)*(1-step(y,.850,.865));
+  if(z>2.1)return -.010*(1-step(x,.335,.350))*step(y,.638,.653)*(1-step(y,.834,.849));
   return waist(z,y);
  }
 };
@@ -36,11 +36,12 @@ export const audi80Body={
 function openings(body){
  const {F,R,Z,B}=ruler(body),mirrored=l=>[...l,...l.toReversed().map(([x,y,r])=>[-x,y,r])];
  return {
-  head:rounded([[F(.352),.562],[F(.345),.712],[F(.60),.726],[Z(-2.02),.731],[Z(-1.925),.724],[Z(-1.955),.572],[F(.69),.562]],.010),
+  // The outer end slants: the lamp reaches further round the corner at its foot than at its top.
+  head:rounded([[F(.374),.582],[F(.366),.700],[F(.60),.708],[F(.69),.709],[Z(-2.002),.706],[Z(-1.944),.590],[F(.69),.582]],.010),
   grille:rounded(mirrored([[.318,.742,.024],[.290,.572,.030]]),.012),
   mouth:rounded(mirrored([[.300,.350],[.286,.284]]),.014),
   slot:rounded([[F(.345),.285],[F(.350),.350],[F(.655),.350],[F(.640),.290]],.014),
-  tail:rounded([[R(.352),.638],[R(.352),.856],[R(.70),.858],[B(2.02),.852],[B(1.985),.846],[B(1.992),.646],[B(2.03),.636],[R(.70),.634]],.012)
+  tail:rounded([[R(.352),.652],[R(.352),.838],[R(.70),.840],[B(2.02),.834],[B(1.985),.828],[B(1.992),.661],[B(2.03),.651],[R(.70),.649]],.012)
  };
 }
 
@@ -67,10 +68,10 @@ export function audi80Wall(body){
  for(const [e,tint] of [[.004,'#15181b'],[0,'#d98a2a']])fill(rounded([[-1.00-e,.700-e],[-.935+e,.702-e],[-.935+e,.724+e],[-1.00-e,.722+e]],.008).map(([a,y])=>[Z(a),y]),tint,.5);
  const flap=rounded([[1.50,.745],[1.67,.750],[1.67,.880],[1.50,.874]],.03).map(([a,y])=>[Z(a),y]);gap(flap,true,true);
  // The boot lid shuts inside the outer third of the lamps and down to the bumper.
- gap(r([[.640,.982],[.634,.930],[.630,.862]]));gap(r([[.630,.630],[.628,.560]]));
+ gap(r([[.640,.982],[.634,.930],[.630,.844]]));gap(r([[.630,.645],[.628,.560]]));
  // Between the lamps lies one black panel with the number plate.
- const panel=r([[0,.634],[.356,.634],[.356,.860],[0,.860]]);
- fill(panel,'#0c0d0f',.30);line(r([[0,.860],[.356,.860]]),'#00000060',.008,.3);
+ const panel=r([[0,.648],[.356,.648],[.356,.842],[0,.842]]);
+ fill(panel,'#0c0d0f',.30);line(r([[0,.842],[.356,.842]]),'#00000060',.008,.3);
  // The lamps, the grille and the intakes are openings: what is behind them is real.
  for(const [name,back] of [['head'],['grille'],['mouth'],['slot'],['tail',true]]){
   const p=open[name].map(([s,y])=>[back?L-s:Math.max(-.02,s),y]);
@@ -137,7 +138,7 @@ const picture={rings:[0,.32,.5,.68],eighty:[.62,.54,.88,.96],quattro:[.55,.10,.9
 // reflector in the outer part, and a smoked reversing lamp as an upright strip at its inner end.
 const headGlass=`
     float soft=max(fwidth(p.x),.0008),turn=smoothstep(.668-soft,.668+soft,p.x),dip=smoothstep(.495-soft,.495+soft,p.x);
-    vec2 c=p-vec2(mix(.425,.580,dip),.642),half_=vec2(mix(.066,.080,dip),.062);
+    vec2 c=p-vec2(mix(.425,.580,dip),.642),half_=vec2(mix(.062,.080,dip),.057);
     // Upright flutes in the glass, coarser in the main beam; far away they melt into an even grey.
     float pitch=mix(190.,300.,dip),flute=mix(.5,.5+.5*cos(p.x*pitch*3.14),1.-smoothstep(.002,.007,fwidth(p.x)));
     vec2 q=abs(c)/half_;float square=max(q.x,q.y),rim=1.-smoothstep(.90,1.0,square);
