@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import zlib from 'node:zlib';
-import {cleanName,cleanPose,cleanRoom,cleanText,createServer,presence,split} from '../server/server.mjs';
+import {cleanName,cleanPose,cleanRoom,cleanText,cleanTitle,createServer,presence,split} from '../server/server.mjs';
 
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-')),game=path.join(dir,'game.html');
 fs.writeFileSync(game,'<!DOCTYPE html><title>Priekule</title>'+'x'.repeat(5000));
@@ -214,6 +214,23 @@ test('Two players see each other, a third room does not',async()=>{
   assert.deepEqual(await b.get(is('-')),{t:'-',id:hi.id,host:hb.id});
   assert.equal(c.log.length,0,'rooms are separate');
   b.ws.close();c.ws.close();
+});
+test('Open rooms are listed for everyone, the others stay a secret',async()=>{
+  const list=async()=>(await (await fetch('http://'+host+'/api/istabas')).json()).rooms.filter(r=>['VISIEM','SLEPENA','VECA'].includes(r.code));
+  const a=player({room:'VISIEM',name:'Anna',kind:'bmw',snow:true,title:' Drifts <b>pie Kiwi ',open:true}),hi=await a.get(is('hi'));
+  assert.deepEqual([hi.title,hi.open],['Drifts bpie Kiwi',true]);
+  const s=player({room:'SLEPENA',name:'S',kind:'bmw',snow:false,title:'Mana',open:false});await s.get(is('hi'));
+  const old=player({room:'VECA',name:'V',kind:'bmw',snow:false});assert.equal((await old.get(is('hi'))).title,'');
+  assert.deepEqual(await list(),[{code:'VISIEM',title:'Drifts bpie Kiwi',snow:true,players:1,most:16,host:'Anna'}]);
+  // A guest cannot rename a room or open one that is closed.
+  const b=player({room:'VISIEM',name:'Jānis',kind:'golf',snow:true,title:'Cits',open:false}),c=player({room:'SLEPENA',name:'C',kind:'golf',snow:false,open:true});
+  assert.equal((await b.get(is('hi'))).title,'Drifts bpie Kiwi');assert.equal((await c.get(is('hi'))).open,false);
+  assert.deepEqual((await list()).map(r=>[r.code,r.players]),[['VISIEM',2]]);
+  a.ws.close();await b.get(is('-'));assert.equal((await list())[0].host,'Jānis');
+  b.ws.close();await b.closed;await new Promise(r=>setTimeout(r,50));assert.deepEqual(await list(),[],'an empty room is not shown');
+  assert.equal((await fetch('http://'+host+'/api/istabas',{method:'POST'})).status,405);
+  assert.equal(cleanTitle('x'.repeat(50)).length,24);assert.equal(cleanTitle(null),'');
+  s.ws.close();c.ws.close();old.ws.close();
 });
 test('A guest with the other season is told, a full room refuses',async()=>{
   const all=Array.from({length:16},(_,i)=>player({room:'PILNA',name:'S'+i,kind:'bmw',snow:false}));

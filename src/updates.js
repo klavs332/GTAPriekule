@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.207',date:'26.12.2026.',title:'Atvērto istabu saraksts: iebraukt ar vienu klikšķi',changes:[
+  ['Atvērtās istabas',
+   'Spied L un redzi, kurās istabās tagad brauc citi',
+   'Iebrauc ar vienu klikšķi, bez saites un koda',
+   'Izveido savu Priekuli: dod tai nosaukumu un izvēlies, vai to redz visi']
+ ],tip:'izveido istabu un pagaidi, kas piebrauks.'},
  {version:'1.206',date:'26.12.2026.',title:'Grants ceļi ap pilsētu: Knīveru krustojums, Dobeļu dīķis un Judu kapi',changes:[
   ['Grants ceļi ap Priekuli',
    'Izbrauc no pilsētas: karte tagad turpinās uz ziemeļiem un rietumiem',

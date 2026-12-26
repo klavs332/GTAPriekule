@@ -33,11 +33,11 @@ export function seen(look){
 }
 export function network({state,onPlayers,onSeason,onNotice,onErrand}){
  const players=new Map();
- let socket=null,me=0,host=0,room='',wanted=null,offset=null,retry=0,timer=0;
+ let socket=null,me=0,host=0,room='',title='',wanted=null,offset=null,retry=0,timer=0;
  const available=typeof location!=='undefined'&&/^https?:$/.test(location.protocol);
  const send=message=>{if(socket?.readyState===1&&socket.bufferedAmount<20000)socket.send(JSON.stringify(message))};
  const add=([id,name,kind,look])=>players.set(id,{id,name,kind,...seen(look),poses:[],seen:performance.now()});
- function changed(){onPlayers([...players.values()],{me,host,room,online:!!me})}
+ function changed(){onPlayers([...players.values()],{me,host,room,title,online:!!me})}
  function forget(){players.clear();me=host=0;offset=null;changed()}
  function receive(m){
   if(m.t==='s'){
@@ -51,8 +51,10 @@ export function network({state,onPlayers,onSeason,onNotice,onErrand}){
    }
   }else if(m.t==='hi'){
    if(m.snow!==wanted.snow){leave();return onSeason(m.snow,m.room)}
-   players.clear();me=m.id;host=m.host;room=m.room;retry=0;offset=null;
-   m.players.forEach(add);changed();onNotice('Istaba '+room+' · spēlētāji: '+players.size);
+   players.clear();me=m.id;host=m.host;room=m.room;title=m.title||'';
+   // Whoever comes back first after a restart of the server makes the room anew, just as it was.
+   Object.assign(wanted,{title,open:m.open===true});retry=0;offset=null;
+   m.players.forEach(add);changed();onNotice((title||'Istaba '+room)+' · spēlētāji: '+players.size);
   }else if(m.t==='+'){add(m.p);changed();onNotice(m.p[1]+' pievienojās')}
   else if(m.t==='-'){const p=players.get(m.id);players.delete(m.id);host=m.host;changed();if(p)onNotice(p.name+' aizbrauca')}
   else if(m.t==='k'){const p=players.get(m.id);if(p){Object.assign(p,{kind:m.kind},seen(m.look));changed()}}
@@ -74,7 +76,8 @@ export function network({state,onPlayers,onSeason,onNotice,onErrand}){
    timer=setTimeout(connect,Math.min(8000,500*2**retry));
   };
  }
- function join(code,name,kind,snow,look){leave();wanted={room:roomCode(code),name,kind,snow,look};retry=0;connect()}
+ /** `made`: {title, open} of a room that this player makes. */
+ function join(code,name,kind,snow,look,made){leave();wanted={room:roomCode(code),name,kind,snow,look,...made};retry=0;connect()}
  function leave(){
   wanted=null;clearTimeout(timer);const s=socket;socket=null;s?.close();room='';if(me)forget();
  }

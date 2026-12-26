@@ -11,7 +11,7 @@ import {createHash} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 
 const KINDS=new Set(['bmw','golf','bora','golf3','golf3t','xc60','e91','e46t','cls500','t5','s4','audi80','passat','b6','tt','superb','e39','e90','m4']);
-const LIMIT={room:16,rooms:200,sockets:800,address:48,message:1024,rate:40,flood:1000,quiet:30000,empty:600000,mission:3000};
+const LIMIT={room:16,rooms:200,listed:50,sockets:800,address:48,message:1024,rate:40,flood:1000,quiet:30000,empty:600000,mission:3000};
 /** Every leaderboard, by the key under which the page keeps the player's own record (src/leaders.js). A result outside from..to
  * did not come from the game. `more`: the bigger result is the better one, otherwise it is a time and the smaller one is. */
 export const BOARDS=Object.fromEntries(['ligo.main','ligo.joker'].flatMap(k=>[k,k+'.ziema']).map(k=>[k,{from:25,to:3600}]));
@@ -28,7 +28,10 @@ export function cleanPose(p){
   if(Math.abs(x)>6000||Math.abs(z)>6000||Math.abs(speed)>130||Math.abs(dir)>100||Math.abs(steer)>2||Math.abs(slip)>4)return null;
   return [round(x,100),round(z,100),round(dir,1000),round(speed,100),round(steer,100),round(slip,1000),flags&7];
 }
-export const cleanName=s=>(typeof s==='string'?s:'').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim().slice(0,16)||'Viesis';
+const plain=(s,length)=>(typeof s==='string'?s:'').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim().slice(0,length).trim();
+export const cleanName=s=>plain(s,16)||'Viesis';
+/** What a room is called in the list. '' when its maker gave no name. */
+export const cleanTitle=s=>plain(s,24);
 /** Colour id, tenths of rust and, when there is light under the car, its id. The page knows the colours; an unknown one is the factory colour there. */
 const cleanId=id=>typeof id==='string'&&/^[a-z]{1,12}$/.test(id)?id:null;
 /** After it the height of the air suspension, -10 to 10. What is as from the factory is left out. */
@@ -268,6 +271,13 @@ export function createServer({game,data='',trustProxy=false,tick=66}){
       });
       return;
     }
+    // Only rooms whose maker opened them to everyone, and only while somebody is there. The code of any other room stays a secret.
+    if(url==='/api/istabas'){
+      if(req.method!=='GET'){res.writeHead(405).end();return}
+      const open=[...rooms.values()].filter(r=>r.open&&r.players.size).sort((a,b)=>b.players.size-a.players.size).slice(0,LIMIT.listed);
+      res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');
+      res.end(JSON.stringify({rooms:open.map(r=>({code:r.code,title:r.title,snow:r.snow,players:r.players.size,most:LIMIT.room,host:r.players.get(hostOf(r)).name}))}));return;
+    }
     if(url==='/api/muzika'){
       res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-cache');
       res.end(JSON.stringify(music.list().map(s=>({file:s.file,name:s.name}))));return;
@@ -321,13 +331,13 @@ export function createServer({game,data='',trustProxy=false,tick=66}){
       let room=rooms.get(code);
       if(!room){
         if(rooms.size>=LIMIT.rooms)return refuse(c,'Serverī ir par daudz istabu');
-        rooms.set(code,room={code,snow:m.snow===true,players:new Map(),empty:Date.now()});
+        rooms.set(code,room={code,title:cleanTitle(m.title),open:m.open===true,snow:m.snow===true,players:new Map(),empty:Date.now()});
       }
       if(room.players.size>=LIMIT.room)return refuse(c,'Istaba ir pilna');
       c.name=cleanName(m.name);c.kind=KINDS.has(m.kind)?m.kind:'bmw';c.look=cleanLook(m.look);
       if((m.snow===true)!==room.snow){send(c,{t:'hi',id:0,room:code,snow:room.snow,host:0,players:[]});return}
       c.room=room;room.players.set(c.id,c);
-      send(c,{t:'hi',id:c.id,room:code,snow:room.snow,host:hostOf(room),players:[...room.players.values()].map(p=>[p.id,p.name,p.kind,p.look])});
+      send(c,{t:'hi',id:c.id,room:code,title:room.title,open:room.open,snow:room.snow,host:hostOf(room),players:[...room.players.values()].map(p=>[p.id,p.name,p.kind,p.look])});
       all(room,{t:'+',p:[c.id,c.name,c.kind,c.look]},c);
     }
     else if(m.t==='car'&&c.room&&KINDS.has(m.kind)){
