@@ -32,7 +32,8 @@ async function open(who,w,h,sun){
  // The sun stands to the south west: he turns to it, away from it, or stands beside it.
  const at=v(-98,0,58);spin=Math.atan2(at.x,at.z)+({saule:-.55,ena:2.4,pretim:Math.PI})[sun];set.rotation.y=spin;scene.updateMatrixWorld(true);
 }
-const hang=q=>({at:[q*.27,.93,.06],pole:[q*.42,1.05,-.6],f:[-q*.1,-1,.12],palm:[-q,-.1,-.1],curl:.36});
+const tall=()=>Math.min(1,actor.height/1.8); // the short ones hang their hands lower
+const hang=q=>({at:[q*.27*tall(),.93*tall(),.06],pole:[q*.42,1.05,-.6],f:[-q*.1,-1,.12],palm:[-q,-.1,-.1],curl:.36});
 const show=q=>({at:[q*.17,1.06,.36],pole:[q*.55,.7,-.2],f:[-q*.12,.5,.86],palm:[-q*.35,.8,-.45],curl:q>0?[.1,.12,.16,.2,.26]:[.7,.8,.85,.9,.9]});
 function stand(o={}){
  const hand=o.poza==='rokas'?show:hang;
