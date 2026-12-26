@@ -568,6 +568,17 @@ const laneOffset=r=>!r.one&&r.w>=5&&r.k!=='raceway'&&r.k!=='airfield'?r.w*.21:0;
 export function spawn(place,head){
  const [u,v]=place.start||[place.x,place.z];
  let q=closest(u,v,true,place===places[6]?r=>r.k==='raceway':null);
+ // A pond near a sheet edge can be closest to the clipped tip of a road.
+ // Tow the car along that road to a point where both axles fit on the map.
+ if(!onLand(q.x,q.z,10)&&!atVecpils(q.x,q.z)){
+   const {x,z,s}=q;
+   for(let d=4;d<=48;d+=4){
+     const t=d*Math.sqrt(s.inv),a=closest(x+s.dx*t,z+s.dz*t,true,r=>r===s.r),
+       b=closest(x-s.dx*t,z-s.dz*t,true,r=>r===s.r);
+     const safe=[a,b].find(p=>onLand(p.x,p.z,10)&&!carBlocked(p.x,p.z,p.s.dir,car.kind));
+     if(safe){q=safe;break}
+   }
+ }
  let {x,z}=q,dir=place.dir??q.s.dir;
  if(head!=null&&!q.s.r.one&&Math.abs(wrap(head-dir))>Math.PI/2)dir+=Math.PI;
  const side=laneOffset(q.s.r);

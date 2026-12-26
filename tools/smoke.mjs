@@ -651,7 +651,7 @@ function test(){
    let link='';window.open=url=>link=url;press('KeyG');press('KeyV');
    check(!link&&el('overlay').hidden&&!document.querySelector('iframe'),'no Google view');
    press('KeyM');check(!el('map').hidden,'map');
-   check(el('destinations').children.length===11,'landmarks');
+   check(el('destinations').children.length===12,'landmarks');
    el('destinations').children[7].click();el('racePop').lastChild.click();captured(.6);
    check(el('overlay').hidden&&el('street').textContent==='Priekules lidlauks','start on the runway');
    checkBlur();

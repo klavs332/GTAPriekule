@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
+import {onLand} from '../src/extent.js';
 import fs from 'node:fs';
 import {Vector2,Vector4} from 'three';
 import {speedEnvelope,vanishingPoint} from '../src/speed-view.js';
@@ -353,7 +354,7 @@ test('Video locations have a clear approach and street furniture stays off the r
   }
 });
 test('Special buildings, front gardens and fence collisions',t=>{
-  assert.equal(excluded.size,34+designs.size);
+  assert.equal(excluded.size,35+designs.size);
   assert.ok(sites[663360213]);
   const shop=addresses.get('Aizputes iela 14B');
   assert.equal(shops.get(shop.i)[0],shop.address);
@@ -1792,7 +1793,7 @@ test('Roads are wider than surveyed, except beside houses, on bridges and at the
     const [x,z]=r.p[i-1],[u,v]=r.p[i],n=Math.hypot(u-x,v-z);
     for(let d=1;d<n;d+=3)for(const s of [-1,1]){
       const X=x+(u-x)*d/n,Z=z+(v-z)*d/n,at=w=>[X-(v-z)/n*s*(w/2-1.05),Z+(u-x)/n*s*(w/2-1.05)];
-      if(X<town.bounds[0]+12||X>town.bounds[2]-12||Z<town.bounds[1]+12||Z>town.bounds[3]-12||blocked(...at(r.real)))continue;
+      if(!onLand(X,Z,12)||blocked(...at(r.real)))continue;
       assert.ok(!blocked(...at(r.w)),(r.name||r.k)+' '+at(r.w));
     }
   }
