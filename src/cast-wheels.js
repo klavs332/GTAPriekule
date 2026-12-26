@@ -14,7 +14,7 @@ function*measure(g){
  let radius=0;for(let i=0;i<p.count;i++)radius=Math.max(radius,Math.hypot(p.getY(i),p.getZ(i)));
  const high=new Float32Array(CELLS*CELLS).fill(-1),tone=new Float32Array(CELLS*CELLS),k=CELLS/2/radius;
  for(let i=0;i<count;i+=3){
-  if(i%6000===5997)yield;
+  if(i%3000===2997)yield;
   const I=at(i),J=at(i+1),K=at(i+2);
   a.fromBufferAttribute(p,I);b.fromBufferAttribute(p,J);c.fromBufferAttribute(p,K);
   if(Math.max(a.x,b.x,c.x)<0)continue;
