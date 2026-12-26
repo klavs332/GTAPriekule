@@ -7,6 +7,7 @@ import {skins} from './house-skins.js';
 import {litWindow,paneNumber} from './night.js';
 import {townFinish} from './facade-light.js';
 import {winter,december} from './season.js';
+import {ultra} from './device.js';
 
 const vec=a=>`vec${a.length}(${a.map(v=>Number(v).toFixed(4)).join(',')})`;
 /** The layer of a tile of the mesh, -1 for plain paint, doors and glass. */
@@ -37,7 +38,8 @@ vec3 houseRoom(vec2 g,vec3 ray,vec2 size,float seed,float foot,out float dark){
    else if(abs(q.x-1.1)<.26&&abs(q.y-.86)<.19)room=vec3(.20,.22,.18);
   }
  }
- room*=.20/(1.+at.z*at.z*.20)+.030;
+${ultra?` // By day a room is dark behind the glass: light falls on its floor and is soon gone.
+ room*=.15*(1.25-.5*clamp(at.y/max(.5,size.y),0.,1.))/(1.+at.z*at.z*.24)+.014;`:` room*=.20/(1.+at.z*at.z*.20)+.030;`}
  dark=1.;
  // On the sill inside.
  vec2 f=g+per*.07;
@@ -244,7 +246,14 @@ export function houseFinish(sheet){
     else if(slot<16.5)col=mix(col,mix(vec3(.42,.43,.31),vec3(.40,.33,.14),step(.8,mid_)),m*(.25+.45*age));
     else if(slot<17.5)col*=1.-.16*m;
     else if(slot<18.5)col=mix(col,vec3(.46,.45,.42)*(.55+.65*luma),m*.75);
-    col*=skin.z*1.07;
+    col*=skin.z*1.07;${ultra?`
+    #if NUM_DIR_LIGHTS > 0
+    {
+     // Low sun does not reach into the joints and under the laps.
+     float climb=dot(directionalLights[0].direction*mat3(viewMatrix),N),pit=slot>2.5&&slot<3.5||slot>17.5&&slot<18.5?m:smoothstep(.80,.45,skin.z);
+     houseShade=1.-.6*pit*(1.-smoothstep(.15,.8,climb))*(1.-smoothstep(.012,.05,foot));
+    }
+    #endif`:''}
     if(N.y<.5){
      // Rain has washed the wall in streaks, splashed earth on its foot and greened the shady side.
      float above=houseAbout.x*.1-.55,under=houseAbout.y*.1,rag=streaks.x,thin=streaks.y;
@@ -257,11 +266,32 @@ export function houseFinish(sheet){
      if(houseAbout.w>.5){
       float d=townNoise(vec2(houseUv.x*13.+home*30.,houseUv.y*.7))*.6+townNoise(vec2(houseUv.x*37.+home*70.,houseUv.y*1.3))*.4;
       col*=1.-(.12+.34*age)*(1.-smoothstep(.045,.085,foot))*(1.-houseUv.y)*smoothstep(.30,.75,d)*smoothstep(0.,.06,houseUv.x)*smoothstep(1.,.94,houseUv.x);
-     }
+     }${ultra?`
+     // Damp has risen from the ground, the strip under the eaves stays dry and clean, and below it dirty water has run.
+     float wear=.5+.5*age,damp=1.-smoothstep(.12,.30+.5*rag+.35*mid_,above),dry=1.-smoothstep(.12,.32+.2*thin,under);
+     col*=mix(vec3(1.),vec3(.69,.67,.62),damp*wear);
+     col*=1.+.05*dry-.12*wear*(1.-dry)*smoothstep(.42,.72,thin*.55+rag*.45)*(1.-smoothstep(.5,2.2+2.*big,under));
+     // One end of a wall has faded more than the other.
+     float fade=townNoise(lay*vec2(.15,.24)+home*23.);
+     col*=mix(vec3(1.06,1.05,1.03),vec3(.88,.89,.90),smoothstep(.2,.85,fade));
+     if(slot<1.5){
+      // Mended places: newer render in a slightly other tone.
+      vec2 at=lay*vec2(.45,.6)+home*vec2(37.,19.);
+      float blot=townNoise(at)+.16*(townNoise(at*5.3)-.5)+.05*(townNoise(at*17.)-.5),mend=smoothstep(.745-foot*.4,.755+foot*.4,blot);
+      col*=mix(vec3(1.),home<.5?vec3(1.07,1.07,1.08):vec3(.90,.905,.92),mend*wear);
+     }`:''}
     }else{
      float run=streaks.x,shady=smoothstep(-.1,.5,-N.z);
      col*=1.-.22*run*(.4+.6*age);
-     if(slot>3.5&&slot<4.5||slot>15.5)col=mix(col,vec3(.085,.105,.04)*(.5+luma),shady*smoothstep(.45,.85,big*.55+mid_*.45)*(.18+.42*age));
+     if(slot>3.5&&slot<4.5||slot>15.5)col=mix(col,vec3(.085,.105,.04)*(.5+luma),shady*smoothstep(.45,.85,big*.55+mid_*.45)*(.18+.42*age));${ultra?`
+     // Every roof has aged in broad patches. Moss sits in the shade and holds on near the gutter, lichen is pale.
+     float spread=townNoise(lay*vec2(.21,.34)+home*29.);
+     col*=mix(vec3(1.10,1.08,1.04),vec3(.80,.82,.85),smoothstep(.15,.85,spread*.65+mid_*.35));
+     if(slot>3.5&&slot<4.5||slot>15.5&&slot<16.5){
+      float grain=townNoise(lay*7.)*.6+townNoise(lay*19.)*.4*(1.-smoothstep(.02,.06,foot))+.2*smoothstep(.02,.06,foot);
+      col=mix(col,vec3(.075,.095,.03)*(.6+luma),smoothstep(.62,.80,mid_*.45+grain*.40+streaks.y*.15+.12*shady)*(.25+.45*age)*(.35+.65*shady)${winter?'*.4':''});
+      col=mix(col,vec3(.36,.365,.30)*(.6+luma),smoothstep(.70,.84,big*.35+grain*.65)*(.12+.25*age));
+     }`:''}
     }
     diffuseColor.rgb=col;
    }else if(slot<.5){
@@ -297,5 +327,5 @@ export function houseFinish(sheet){
    // On a grey morning a lamp burns in some of the rooms by day too.
    if(nightState[2].y<=0.&&fract(pane*571.3)<.24)totalEmissiveRadiance+=houseGlass*vec3(1.,.66,.32)*(.05+.45*pow(dot(diffuseColor.rgb,vec3(.33)),.6))*(1.+1.4*houseRoomy);`:''));
  };
- return townFinish(material,{key:'houses-fine',uv:'houseUv',glass:'houseGlass',clean:true,tilt:'houseTilt',metal:'slot>4.5&&slot<5.5?1.:0.'});
+ return townFinish(material,{key:'houses-fine',uv:'houseUv',glass:'houseGlass',clean:true,tilt:'houseTilt',metal:ultra?'slot>4.5&&slot<5.5?1.:slot>3.5&&slot<4.5?.40:slot>15.5&&slot<16.5?.25:0.':'slot>4.5&&slot<5.5?1.:0.'});
 }
