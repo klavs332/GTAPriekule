@@ -141,14 +141,14 @@ export async function build(host){
  };
  return stage;
 }
-const m4=new T.Matrix4(),q4=new T.Quaternion(),q5=new T.Quaternion(),s3=v(1,1,1),p3=v(0,0,0);
+const m4=new T.Matrix4(),q4=new T.Quaternion(),s3=v(1,1,1),p3=v(0,0,0);
 export function pose(t,stage){
  const {rig,actor,fire,mobile,glass,beer,flow,wet,lamp,roof}=stage,here=t>2.8&&t<BLACK+.1;actor.group.visible=here;stage.mow();
  // Crumbs of glass and the lighter come down on the lining of the roof.
  glass.at.forEach(({x,z,late,turn,size},i)=>{const born=late*2.4,u=Math.max(0,t-born),X=.02+x*.58,Z=-.52+z*.38,down=roof.on(X,Z)+.004*size,y=Math.max(down,.62-4.9*u*u);p3.set(X,u?y:-2,Z);q4.setFromEuler(new T.Euler(turn+u*9*(y>down),turn*2,u*7*(y>down)));m4.compose(p3,q4,s3.setScalar(size));glass.mesh.setMatrixAt(i,m4)});glass.mesh.instanceMatrix.needsUpdate=true;
  {const u=clamp((t-.12)/.33),b=clamp((t-.45)/.26);fire.group.position.set(mix(.30,.13,u)-.05*b,mix(.80,roof.on(.08,-.59)+.008,u*u)+.13*b*(1-b),mix(-.10,-.52,u)-.07*b);fire.group.rotation.set(-PI/2+(1-u)*7+b*(1-b)*5,(1-u)*3,.6+(1-u)*4)}
  mobile.visible=beer.group.visible=here;lamp.visible=here&&show(t)>.9;flow.mesh.visible=wet.mesh.visible=false;if(!here)return;
- const [x,z]=spot(t),[yaw]=facing(t),k=low(t),ground=stage.floor(x,z),me=own(t,ground),{to}=me,p=pour(t),film=show(t),g=watch(t,{ground}),eyes=PLAYER;
+ const [x,z]=spot(t),[yaw]=facing(t),k=low(t),ground=stage.floor(x,z),me=own(t,ground),p=pour(t),film=show(t),g=watch(t,{ground}),eyes=PLAYER;
  // Crouched, his head is far from where a standing man has it.
  const face=v(...me.at(0,mix(1.6,.86,k),(.30+.10*p)*k)),man=gatis(t,{gaze:{head:(e,yaw)=>g.head(face,yaw),chest:(e,yaw)=>g.chest(face,yaw)}});
  const at={x:man.at.x-Math.sin(yaw)*.05*k,z:man.at.z-Math.cos(yaw)*.05*k};
@@ -170,3 +170,8 @@ export function pose(t,stage){
   wet.mesh.visible=t>POUR[0]+.25&&t<33;if(wet.mesh.visible){const c=view(t);wet.run(v(...c.eye),v(...c.at),t-POUR[0]-.25,c.roll)}
  }
 }
+/** For tools/film_test.mjs: what a hand holds is really in it. */
+export const touches=[
+ {who:'gatis',side:'Left',from:7.1,to:31.2,at:(t,{mobile})=>mobile.position,far:.045},
+ {who:'gatis',side:'Right',from:7.2,to:TOSS-.05,at:(t,{beer})=>v(0,-.022,0).applyQuaternion(beer.group.quaternion).add(beer.group.position)}
+];
