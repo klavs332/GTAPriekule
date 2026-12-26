@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.171',date:'26.12.2026.',title:'Līkumu zīmes un paziņojums par nākamo līkumu',changes:[
+  ['Līkumi sacīkstēs',
+   'Līkuma ārmalā stāv bultu zīmes: sarkanas asam līkumam, dzeltenas pārējiem',
+   'Ekrānā redzams, uz kuru pusi ir nākamais līkums, cik tas ass un cik metru līdz tam',
+   'Zaļā līnija uz ceļa redzama tālāk un agrāk kļūst dzeltena']
+ ],numbers:[['Līnija redzama, 100 km/h','168 m','203 m'],['Dzeltens pirms līkuma, 100 km/h','63 m','80 m']],
+ tip:'ja zīmes ir sarkanas, bremzē laikus.'},
  {version:'1.170',date:'26.12.2026.',title:'Tomasa lēciens no airBaltic lidmašīnas pie ALKO LATS',changes:[
   ['Tomasa lēciens',
    'Pašā spēles sākumā Tomass izlec no airBaltic lidmašīnas un ar izpletni nolaižas pie veikala ALKO LATS',
