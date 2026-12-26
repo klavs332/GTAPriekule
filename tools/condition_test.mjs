@@ -81,6 +81,7 @@ test('Repairs have one price, and who cannot pay it gets a part for half of the 
  Object.assign(t.stavoklis,ruin());assert.equal(c.mend('bmw'),'money','nothing is for nothing');
  for(const money of [40,250,full-1]){Object.assign(t.stavoklis,ruin());c.state.money=money;assert.equal(c.mend('bmw'),'part');assert.equal(c.state.money,money-Math.floor(money/2));assert.ok(Math.abs(full-c.mendCost('bmw')-Math.floor(money/2))<=3)}
  let text='';const d=career({save:x=>text=x});d.car('bmw').stavoklis.ella=33;d.store();assert.equal(career({saved:text}).car('bmw').stavoklis.ella,33);
+ assert.equal(d.state.remonts,false);d.state.remonts=true;d.store();assert.equal(career({saved:text}).state.remonts,true,'told once for good');
  for(const junk of [undefined,null,7,'x',{motors:'a',riepas:3,temp:NaN},{motors:-5,riepas:[1e9]}])assert.ok(Number.isFinite(costOf(restored(junk),'motors')+costOf(restored(junk),'riepas')));
  assert.equal(career({saved:'{"cars":{"bmw":{"shape":10}}}'}).mendCost('bmw'),0,'a car from before has no faults');
 });

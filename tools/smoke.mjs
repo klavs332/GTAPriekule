@@ -19,7 +19,7 @@ localStorage.setItem('priekule.car',location.hash==='#test'?'golf3t':'bmw');
 if(location.hash==='#test')localStorage.setItem('priekule.motionBlur','55');
 // The scenes between the races are built while the page goes on by itself, and here the frames come one after another without a pause.
 // They count as seen, so that what comes after them is tested; the scenes have tools/film_test.mjs.
-{const k='priekule.karjera',old=JSON.parse(localStorage.getItem(k)||(opened==='#sakums'?'{"version":${VERSION},"story":0}':opened?'null':'{"version":${VERSION},"story":2}'));if(old)localStorage.setItem(k,JSON.stringify({...old,films:${JSON.stringify(ACTED)}}))}
+{const k='priekule.karjera',old=JSON.parse(localStorage.getItem(k)||(opened==='#sakums'?'{"version":${VERSION},"story":0}':opened?'null':'{"version":${VERSION},"story":2}'));if(opened==='#pults')old.cars={bmw:{stavoklis:{dzese:59}}};if(old)localStorage.setItem(k,JSON.stringify({...old,films:${JSON.stringify(ACTED)}}))}
 // Nobody unexpected in the way.
  localStorage.setItem('priekule.satiksme','ne');
  window.requestAnimationFrame=f=>{captured=f;return 1};
@@ -430,10 +430,14 @@ function test(){
      const dice=Math.random;Math.random=()=>.5;
      hit('a','a');Math.random=dice;check(!el('race').hidden&&!el('count').hidden,'countdown');
      set('rt',1);run(20);check(text('speed')==='0','held on the grid');
+     // The car has a leak from the start. Where it is repaired is told once, but not in a race.
+     const free=()=>{el('toast').classList.remove('visible');run(2);return text('toast').includes('Pirmais bojājums')},told=()=>JSON.parse(localStorage.getItem('priekule.karjera')).remonts===true;
+     check(el('lamps').querySelector('.warn')&&!told()&&!free()&&!told(),'no word about the fault in a race');
      for(let i=0;i<400&&el('results').hidden;i++)run(1);set('rt',0);
      check(!el('results').hidden&&text('resultsOrder').includes('Tu')&&!text('resultsOrder').includes('nefinišēja'),'finished the race '+el('results').hidden+text('resultsTitle')+text('resultsOrder')+text('raceTimer')+' '+text('speed')+text('raceInfo')+text('distance'));
      run(1);check(aim()?.textContent==='Braukt tālāk','results');
      hit('left');check(aim()===el('resultsCareer'),'to the left');hit('a');check(!el('career').hidden,'career from the results');hit('b');check(el('overlay').hidden,'closed');
+     run(200);check(free()&&!told(),'after it he hears where it is repaired: '+text('toast'));el('toast').textContent='';run(210);check(free(),'again when something took its place');run(70);check(told(),'he has read it');el('toast').textContent='';run(210);check(!free(),'only once');
      hit('menu');check(!el('menu').hidden&&aim().matches('[data-close]'),'pause on resume');
      for(let i=0;i<6&&aim()!==el('goSettings');i++)hit('down');check(aim()===el('goSettings'),'settings with the pad');
      hit('a');check(!el('settings').hidden&&el('padHelp').open&&el('padHelp').getClientRects().length>0,'pad help is open');

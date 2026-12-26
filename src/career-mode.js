@@ -595,6 +595,15 @@ export function careerMode(host){
   for(const b of bulbs){const l=list.find(l=>l.id===b.dataset.lamp);b.setAttribute('class',l?l.bad?'bad':'warn':'')}
   $('lamps').setAttribute('aria-label',list.map(l=>l.text).join('. '));
  }
+ const LESSON='Pirmais bojājums! Salabo to pie Svilpes “Hades Garage”, Dambja ielā 4, cilnē “Stāvoklis”. Vietu atradīsi kartē';let seen=0,again=0;
+ /** The first fault ever: once, how it is repaired. At once when he is `free`, after a race or an errand otherwise. Another
+  *  notice can take its place, so it counts as told when it has stood there for three seconds, and is tried again until then. */
+ function firstFault(dt,free){
+  const toast=$('toast'),shows=toast.classList.contains('visible');again-=dt;
+  if(shows&&toast.textContent===LESSON){if((seen+=dt)>3){s.remonts=true;life.store()}return}
+  seen=0;
+  if(free&&!shows&&again<=0&&own()&&lamps(own().stavoklis).length){again=10;notify(LESSON,9000)}
+ }
  /** Fills in the counter of the shop where the car stands. */
  function counter(say){
   const k=type(shop),t=own(),box=$('offers'),cost=life.repairCost(car.kind);words=say;if(k!=='krasotava')untried();
@@ -966,6 +975,7 @@ export function careerMode(host){
    if(host.told()&&s.prize&&!scene&&!race&&!test&&!patrol.chasing&&!host.waiting()&&!host.act(AFTER[s.prize]||[]))handOver();
    const busy=!host.told()||race||scene||patrol.chasing||boxes.moving,box=busy?null:boxes.prompt();
    if(rotted&&!busy&&!test){rotted=false;notify(pick(talk.krasotava.back),5200)}
+   if(!s.remonts)firstFault(dt,!busy&&!test&&!host.paused()&&!host.errand());
    lock();shop=busy?null:box?.shop||nearShop(car.x,car.z)||!nearRace(car.x,car.z)&&barred()||null;
    const ok=ready();
    openRaces();{const near=known&&!shop?nearRace(car.x,car.z):null;ring=near&&spots.includes(near)?near:null}

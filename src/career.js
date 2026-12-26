@@ -189,7 +189,8 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   drift:number(old.drift,0,DRIFT.day,0), // euros earned by drifting today
   korki:known(old.korki), // the caps he has collected, see caps.js
   favours:{}, // the best grade of each errand that pays
-  busy:number(old.busy,0,300,0),mood:number(old.mood,0,1,random()),refused:old.refused===true
+  busy:number(old.busy,0,300,0),mood:number(old.mood,0,1,random()),refused:old.refused===true,
+  remonts:old.remonts===true // he has been told once where faults are repaired
  };
  for(const e of all){
   s.wins[e.id]=Math.floor(number(old.wins?.[e.id],0,1e6,0));
