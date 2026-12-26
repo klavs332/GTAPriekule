@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.241',date:'26.12.2026.',title:'Krāsotavā var mainīt disku izmēru',changes:[
+  ['Disku izmērs krāsotavā “Pulveris”',
+   'Diskus var uzlikt lielākus vai mazākus, līdz 2 collām uz katru pusi',
+   'Līdzi mainās arī riepa, un auto stāv augstāk vai zemāk',
+   'Komplekts maksā 350 €, rūpnīcas diskus Gatis uzliek atpakaļ par brīvu',
+   'Jaunos diskus redz arī draugi, ar kuriem brauc kopā']
+ ],tip:'aizbrauc uz Gata krāsotavu un pielaiko +2 collas.'},
  {version:'1.240',date:'26.12.2026.',title:'Spēlē vairs nav Google skata',changes:[
   ['Karte bez liekā',
    'Google skats no spēles ir izņemts: V un G to vairs neatver',
