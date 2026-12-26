@@ -5,6 +5,15 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.296',date:'26.12.2026.',title:'No Judu kapiem uz Priekules–Paplakas ceļu pa granti un vēl 1 jaunums',changes:[
+  ['No Judu kapiem līdz Paplakas ceļam',
+   'Brauc gar Judu kapiem un pēc 1,54 km izbrauksi uz Priekules–Paplakas ceļa. Pa kreisi ir Priekule, pa labi var braukt Paplakas virzienā līdz kartes malai',
+   'Pēc pagrieziena uz Priekuli jau pēc 167 m vari nogriezties pa kreisi un pa otru grants ceļu atgriezties uz Durbes ceļa'],
+  ['Ultra+ grafika datoriem',
+   'Auto virsbūvē un uz slapjas ielas skaidrāk atspīd apkārtne',
+   'Ēnas pie ēkām ir smalkākas, un vakarā gaismas mirdz spožāk',
+   'Spēle apvieno vairākus kadrus, lai izlīdzinātu smalkas malas']
+ ],tip:'datora iestatījumos atver “Grafika” un izvēlies “Ultra+”. Ja spēle bremzē, pārslēdzies uz “Ultra”.'},
  {version:'1.295',date:'26.12.2026.',title:'Izlaišana pagaida, kamēr beidzas spēlētāju gonka',changes:[
   ['Atjauninājums vairs nepārtrauc gonku',
    'Ja brauc kopīgās sacīkstēs vai dragā, jaunā versija pagaida, līdz esat finišā']
