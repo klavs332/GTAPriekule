@@ -10,9 +10,9 @@ const EARTH='#808762',GRASS='#9db35f',GRAVEL='#cbac8d',MUD='#9d7d5f',TAR='#5c5a5
 const tone={asfalts:'#94918c',grants:GRAVEL,zeme:'#a98a6b',betons:'#b7af99',smiltis:'#d3b392',zale:GRASS};
 // [x,z,along x,along z,width]
 const ends=[[-275,-839.2,1,0,4.6],[-252.8,-801,.93,-.36,4],[-415.4,-999,.03,-1,4],[-360.6,-1031.6,.98,-.2,4.6],[-411,-745,-.2,1,3.6],[-507,-1021,-.05,1,3],[-431,-1109,.75,-.66,4.6]];
-/** All that is drawn: the outlines as x, z, x, z in one long list, a box around each, and what to do with it. As pairs of numbers they took 17 MB, too much for a phone. */
+/** All that is drawn: the outlines as x, z, x, z in one long list, a box around each, and what to do with it. As pairs of numbers they took 16 MB, too much for a phone. A tenth of a millimetre is close enough. */
 let plan=null,drafting=null;
-const longer=list=>{const more=new Float64Array(list.length*2);more.set(list);return more};
+const longer=list=>{const more=new Float32Array(list.length*2);more.set(list);return more};
 const boxOf=(p,pad)=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const [x,z] of p){a=Math.min(a,x);b=Math.min(b,z);c=Math.max(c,x);d=Math.max(d,z)}return [a-pad,b-pad,c+pad,d+pad]};
 
 /** A generator: all of it at once stopped the picture for a quarter of a second on a computer. */
@@ -20,7 +20,7 @@ function*draft(){
  const r=dice(80211),span=(a,b)=>a+(b-a)*r();
  /** `fine` is left out of the plain tiles far away. */
  const fill=(p,color,fine=0)=>keep(p,color,0,fine),line=(p,color,w,fine=0)=>keep(p,color,w,fine);
- let dots=new Float64Array(400000),boxes=new Float64Array(80000),used=0;const looks=[]; // enough for all there is now
+ let dots=new Float32Array(400000),boxes=new Float32Array(80000),used=0;const looks=[]; // enough for all there is now
  function keep(p,color,w,fine){
   if(used+p.length*2>dots.length)dots=longer(dots);if(looks.length*4+4>boxes.length)boxes=longer(boxes);
   boxes.set(boxOf(p,w),looks.length*4);looks.push({color,w,fine,from:used,to:used+p.length*2});

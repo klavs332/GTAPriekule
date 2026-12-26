@@ -18,6 +18,7 @@ import {paintBaznicas} from './baznicas.js';
 import {roadDetails} from './road-details.js';
 import {groundPatches} from './clear.js';
 import {paintYards,yardPlan} from './liepajas-ground.js';
+import {gradual,left} from './steps.js';
 import {strip,kindOf,WALK} from './soil.js';
 import {squares,asphaltLots,gravelYards} from './forecourts.js';
 import {crossings,roadMarkings} from './road-markings.js';
@@ -1023,7 +1024,7 @@ export function ground(scene){
  let centerX,centerZ,px=Infinity,pz=Infinity;
  let soft=false,visiting=false;
  const NEAR=60**2; // around the garages: all that is seen from their forecourt
- let plans=winter?null:yardPlan();
+ let plans=winter?null:gradual(yardPlan());
  let job=null,rest=0; // a tile takes several frames: find the lawns, paint, show
  const painter=groundPainter([stamp]),WAIT={}; // WAIT: nothing more to do in this frame
  function plan(a,b,x,z){
@@ -1129,7 +1130,7 @@ export function ground(scene){
  /** Nothing to paint: the yards of Liepājas iela are drawn up before he comes near enough to see them. */
  function yards(x,z){
    if(!plans||(x+400)**2+(z+950)**2>1100**2)return;
-   for(const end=performance.now()+1;performance.now()<end;)if(plans.next().done){plans=null;return}
+   const ms=Math.min(1,left());if(ms>0&&plans.work(ms))plans=null;
  }
  function begin(q){perf.event('zeme sāk',q.id+(q.high?' smalki':''));job={...q,tex:null,mesh:null,ready:false,canvas:null};job.work=making(job)}
  /** Paints a tile and, where there is none yet, makes its mesh. */
