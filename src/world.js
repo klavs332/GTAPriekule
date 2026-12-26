@@ -69,6 +69,7 @@ import {juduKapi} from './judu-kapi.js';
 import {CALM,effectSwitch,pictureFor,pictureQuality} from './quality.js';
 import {postEffects} from './post.js';
 import {passersBy} from './life-models.js';
+import {outdoors} from './outdoors.js';
 import {driftWalls} from './drift-walls.js';
 import {driftCrowd} from './drift-crowd.js';
 import {speedEnvelope,speedView} from './speed-view.js';
@@ -183,6 +184,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  // has another one while the picture is bent for a curved screen. `tall` is the height for things drawn as points.
  const seat={field:1,up:0,back:0,curve:0},shown=onScreen(1,1),lens={uniforms:{lensBend:{value:shown.bend}},glsl:LENS},neck=headMovement();
  let shape=1,tall=0;
+ const airLife=outdoors(scene,town,trunks,reducedMotion);
  const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene,prepare),starts=raceRings(scene),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis,ultra?beamHaze(scene):null);
  const smoke=exhaust(scene),fire=flames(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),crowd=driftCrowd(scene),passers=passersBy(scene),tins=capField(scene,caps,surfaceAt);
@@ -466,6 +468,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   else if(fall.upright)marks.add({...car,slip:fall.slide*.24,phys:null},auto,type,dt); // four furrows in the gravel
   const ploughs=!(air?.flying||rolling),snow=ploughs?heaps.press(car,sizeOf(car)):null,heap=snow?.sunk||0;
   if(ploughs&&!under)wade(car,snow);
+  airLife(dt,car,others,life,tall);
   powder(dt,rolling||under||air?.flying?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,soil.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460,heap);
   if(winter)for(const o of others)if(Math.abs(o.speed)>.5&&Math.hypot(o.x-x,o.z-z)<120){const snow=heaps.press(o,sizeOf(o));if(o.real)wade(o.real,snow)} // friends slow down on their own screens
   if(inspecting&&v>.15&&!staged)recentre();
@@ -580,11 +583,14 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
    thin(x,z);
    body.visible=false;company.hide(true);if(life)passers.update(0,life,{x,z});else passers.hide();errand.hide();arrows.hide();barriers(null);crowd(null);services.update(0,x,z,0);services.hide();starts.hide();checkpoint(0);
+   airLife(0,{x,z,dir,speed:0},[],life,h);
    camera.position.set(x,H(x,z)+lift,z);
    camera.rotation.set(pitch,-dir,0,'YXZ');
    camera.fov=clamp(2*Math.atan(.94/camera.aspect/zoom)*180/Math.PI,21,106);
    shown.bend.fill(0);
-   camera.updateProjectionMatrix();flakes(0,camera,h);dark(camera,renderer.domElement.height);rain(0,camera,h,car,[],false);lawn(camera,x,z);water.reflect(renderer,scene,camera,0);post.render(camera);
+   camera.updateProjectionMatrix();flakes(0,camera,h);
+   dark(camera,renderer.domElement.height,life?.cars.length?camera.position:null,0,life?.cars,false);
+   rain(0,camera,h,car,[],false);lawn(camera,x,z);water.reflect(renderer,scene,camera,0);post.render(camera);
    target.width=canvas.width;target.height=canvas.height;
    target.getContext('2d').drawImage(canvas,0,0);
    body.visible=true;setHour(now);

@@ -42,10 +42,11 @@ export function flecks(scene){
    vec2 c=(gl_PointCoord-.5)*2.;c.y=-c.y;
    float s=dot(c,along),t=dot(c,vec2(-along.y,along.x));
    if(v.x>1.5&&v.x<2.5){ // a leaf, turning over
-    float a=v.z*41.+v.w*0.,b=abs(sin(v.z*23.));s=dot(c,vec2(cos(a),sin(a)))/v.y;t=dot(c,vec2(-sin(a),cos(a)))/(v.y*(.22+.42*b));
+    float a=v.z*41.,b=abs(sin(v.z*23.));s=dot(c,vec2(cos(a),sin(a)))/v.y;t=dot(c,vec2(-sin(a),cos(a)))/(v.y*(.22+.42*b));
     if(s*s+t*t>1.)discard;
    }else{s=max(0.,abs(s)-(1.-v.y));if(s*s+t*t>v.y*v.y)discard;}
-   float pick_=fract(v.z*7.);
+   // The fractional part of a leaf's kind keeps its colour as it turns.
+   float pick_=v.x>1.5&&v.x<2.5?fract(v.x)*2.5:fract(v.z*7.);
    if(v.x==1.){vec3 hot=mix(vec3(1.,.42,.10),vec3(1.,.86,.55),v.w);gl_FragColor=vec4(hot*v.w,0.);return;}
    vec3 col=v.x>2.5?vec3(.90,.94,.98)*(.86+.12*pick_):v.x>1.5?(${december?'mix(vec3(.24,.17,.10),vec3(.42,.32,.19),pick_)':'pick_<.35?vec3(.62,.66,.30):pick_<.7?vec3(.78,.74,.48):vec3(.45,.50,.23)'}):mix(vec3(.40,.37,.33),vec3(.66,.62,.56),pick_);
    gl_FragColor=vec4(col*min(vec3(1.15),lit)*v.w,v.w);
@@ -70,13 +71,13 @@ export function flecks(scene){
     const a=n*STRIDE;if(a!==o)live.copyWithin(a,o,o+STRIDE);
     live[a+6]=age;const kind=live[a+9],leaf=kind===LEAF,k=Math.exp(-dt*(leaf?1.6:.5));
     live[a+3]*=k;live[a+5]*=k;live[a+4]=leaf?live[a+4]*k-dt*1.5:live[a+4]-dt*9.81;
-    if(leaf){const w=live[a+10]*40+age*5;live[a+3]+=Math.sin(w)*dt*5;live[a+5]+=Math.cos(w*1.3)*dt*5;live[a+10]+=dt*.09}
+    if(leaf){const w=live[a+10]*40+age*8.6;live[a+3]+=(1.04+Math.sin(w)*5)*dt;live[a+5]+=(.78+Math.cos(w*1.3)*5)*dt}
     live[a]+=live[a+3]*dt;live[a+1]+=live[a+4]*dt;live[a+2]+=live[a+5]*dt;
     const low=H(live[a],live[a+2])+.02;
     if(live[a+1]<low){live[a+1]=low;live[a+4]=Math.abs(live[a+4])*(kind===CRUMB?.05:.34);if(!leaf){live[a+3]*=.6;live[a+5]*=.6}}
     const left=1-age/live[a+7];
     pos[n*3]=live[a];pos[n*3+1]=live[a+1];pos[n*3+2]=live[a+2];way[n*3]=live[a+3];way[n*3+1]=live[a+4];way[n*3+2]=live[a+5];
-    look[n*4]=kind;look[n*4+1]=live[a+8];look[n*4+2]=live[a+10];look[n*4+3]=Math.min(1,left*(kind===SPARK?1.6:4));n++;
+    look[n*4]=leaf?kind+.4*live[a+10]:kind;look[n*4+1]=live[a+8];look[n*4+2]=live[a+10]+(leaf?age*.09:0);look[n*4+3]=Math.min(1,left*(kind===SPARK?1.6:4));n++;
    }
    count=n;geo.setDrawRange(0,n);cloud.visible=n>0;material.uniforms.scale.value=height*1.05;
    if(n)geo.attributes.position.needsUpdate=geo.attributes.way.needsUpdate=geo.attributes.look.needsUpdate=true;

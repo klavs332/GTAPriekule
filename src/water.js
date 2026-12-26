@@ -3,6 +3,7 @@
 // banks is in water-bed.js. Strong computers draw the town once more, upside down, for the pond in
 // front of the camera; everywhere else the sky and a dark line of trees stand in for it.
 import * as T from 'three';
+import {weatherTones} from './colour-grade.js';
 import {hollow,hollowTile,wetTile,ponds} from './water-bed.js';
 import {H} from './height.js';
 import {skyShader,radiance} from './light.js';
@@ -118,7 +119,7 @@ function surface(){
     float shore=1.-smoothstep(top*(.72-blur),top*(1.12+blur*2.),bounce.y+(texture2D(waves,vec2(turned*7.,bounce.y*2.)).b-.5)*.07);
     vec3 trees=mix(vec3(.030,.042,.017),vec3(.055,.068,.026),texture2D(waves,vec2(turned*4.,bounce.y*4.)).b)*(.06+.94*nightState[0].w);
     image=mix(image,mix(trees,image,.10),shore);
-    if(screen)image=townGrade(linearToOutputTexel(vec4(image,1.)).rgb);
+    if(screen)image=townGrade(linearToOutputTexel(vec4(image,1.)).rgb,${weatherTones});
     ${ultra?`if(screen&&mirrored.y>0.&&pond>.5&&abs(spot.y-mirrored.x)<.03){
      // Follow the bent ray some way and look that spot up in the mirror. Ripples smear it upwards.
      vec4 sum=vec4(0.);float in_=1.;
@@ -130,7 +131,7 @@ function surface(){
      sum*=.25;
      // The leaves of the trees leave no alpha behind (trees.js), so their colour has to tell that they hide the sky.
      sum.a=max(sum.a,min(1.,max(sum.r,max(sum.g,sum.b))*5.));
-     vec3 above=townGrade(linearToOutputTexel(vec4(outdoors(up),1.)).rgb);
+     vec3 above=townGrade(linearToOutputTexel(vec4(outdoors(up),1.)).rgb,${weatherTones});
      image=mix(image,above*(1.-sum.a)+sum.rgb,in_*mirrored.y);
     }`:''}
     #ifdef USE_FOG

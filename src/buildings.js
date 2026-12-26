@@ -13,6 +13,7 @@ import {houseSkins} from './house-skins.js';
 import {houseFinish} from './house-finish.js';
 import {trims} from './house-trims.js';
 import {light,medium,ultra} from './device.js';
+import {festive} from './season.js';
 
 /** Computers get surfaces and windows worked out in the shader, with finer joinery. Phones keep the atlas. */
 const rich=!light&&!medium;
@@ -1225,6 +1226,11 @@ function house(b,roads,[shell,facade,near,tiny]){
       }
     }
   }
+  // One stove per house. Keep the actual top of its modelled flue, including
+  // roof pitch and the local ground height, for the winter smoke.
+  const stove=(x,z,y)=>{
+    if(festive&&!b.stove&&(dwelling||role==='house')&&!flats&&!shed)b.stove={x,y,z};
+  };
   b.appliedStacks=0;
   if(b.stacks?.length){
     for(const [x,z,rise] of b.stacks){
@@ -1232,6 +1238,7 @@ function house(b,roads,[shell,facade,near,tiny]){
       b.appliedStacks++;
       const axis=frame([x-ca*.5,z-sa*.5],[x+ca*.5,z+sa*.5]);
       const peak=height([x,z])+.145+rise;
+      stove(x,z,peak+.05);
       axis.box(shell,.5,peak-rise-.92,-.235,.61,rise+.9,.47,prewar?0x984f35:0x9d7760,true,rich?3:0);
       if(rich)extras.stack(axis,peak-.03,.61,.47,prewar?0x984f35:0x9d7760);
       else axis.box(facade,.5,peak-.03,-.302,.744,.096,.604,metal,true);
@@ -1240,6 +1247,7 @@ function house(b,roads,[shell,facade,near,tiny]){
     // Two capped flues flanking the porch and a wider stack by the garage.
     for(const [u,v,w,rise] of [[4.83,-2.16,.47,1.71],[-.46,-2.16,.47,1.71],[-3.97,-.72,1.06,.87]]){
       const axis=frame(point(u-.5,v),point(u+.5,v)),y=height(point(u,v));
+      stove(...point(u,v),y+rise+.25);
       axis.box(shell,.5,y-.93,-.24,w,rise+.93,.48,0xb96c4b,true,rich?3:0);
       axis.box(facade,.5,y+rise,-.31,w+.13,.116,.62,0x563832,true);
       if(w<.5)axis.box(near,.5,y+rise+.112,-.22,.37,.14,.44,0x383335,true);
@@ -1256,6 +1264,7 @@ function house(b,roads,[shell,facade,near,tiny]){
       if(!simple&&!inside(...point(u,v),p))continue;
       const bottom=height(point(u,v))-.75,brickTint=pick([0x9b523a,0xd0b398,0x835540]);
       const axis=frame(point(u-.5,v),point(u+.5,v));
+      stove(...point(u,v),bottom+1.98);
       axis.box(shell,.5,bottom,-.27,.64,1.88,.54,brickTint,true,rich?3:0);
       if(rich)extras.stack(axis,bottom+1.88,.64,.54,brickTint);
       else axis.box(facade,.5,bottom+1.88,-.34,.78,.104,.68,metal,true);

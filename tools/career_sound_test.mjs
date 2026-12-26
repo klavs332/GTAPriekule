@@ -34,6 +34,21 @@ const reaches=(node,goal)=>node===goal||node.to.some(n=>n instanceof Node&&reach
 const shots={wrench:s=>s.wrench(),pump:s=>s.pump(40),laptop:s=>s.laptop(),refuse:s=>s.refuse(),cash:s=>s.cash(),win:s=>s.win()};
 const axle=s=>s.snap();
 
+test('outdoor sounds follow the hour, rain and road speed through the effects channel',()=>{
+ const s=fresh(),car={kind:'getz',x:142,z:-214,speed:0,engine:{events:[],time:1,rpm:900,gear:0,load:0,boost:0}};
+ const listen=(night,rain)=>{
+  s.birds=0;live=[];
+  s.update(.016,car,0,false,false,false,{hour:night?23:7,rain,night});
+  return live.filter(n=>n.kind==='Oscillator'&&reaches(n,s.events));
+ };
+ const morning=listen(0,0);
+ assert.ok(morning.length>=2&&morning.length<=4&&s.birds>=3&&s.birds<=9);
+ assert.ok(s.rustle.gain.goal>0);
+ assert.equal(listen(1,0).length,12);
+ assert.equal(listen(0,1).length,0);
+ car.speed=18;assert.equal(listen(0,0).length,0);assert.equal(s.rustle.gain.goal,0);
+});
+
 test('Words and noises of an acted scene are loud all the way to the loudspeaker',()=>{
  const s=fresh(),loud=(node,goal)=>node===goal?1:Math.max(0,...node.to.map(n=>(node.kind==='Gain'?node.gain.goal||node.gain.value:1)*loud(n,goal)));
  s.update(0,{speed:0,kind:'getz'},0,false,false);live=[];
@@ -72,7 +87,10 @@ test('The volume slider turns everything down, also when it was set before the f
 test('Every kind of sound goes through its own slider and no other, set before or after the first sound',()=>{
  live=[];const s=new Sound();s.setChannel('motors',.5);s.unlock();const loops=live;live=[];assert.equal(s.channels.motors[0].gain.value,.25);
  const own=(node,name)=>{for(const k in s.channels)assert.equal(s.channels[k].some(c=>reaches(node,c)),k===name,name+' and '+k)};
- own(s.diesel,'motors');assert.ok(loops.length>=5);for(const n of loops)own(n,'cels');
+ own(s.diesel,'motors');
+ const breeze=loops.find(n=>n.playbackRate===s.rustle.rate);
+ assert.ok(breeze&&loops.length>=6);
+ for(const n of loops)own(n,n===breeze?'efekti':'cels');
  own(s.events,'efekti');own(s.tools,'efekti');own(s.police,'policija');own(s.alarm,'policija');own(s.actors,'balsis');own(s.guide,'balsis');
  for(const k in s.channels){s.setChannel(k,1.5);for(const c of s.channels[k]){assert.equal(c.gain.goal,2.25);assert.ok(reaches(c,s.master))}s.setChannel(k,9);assert.equal(s.mix[k],1.5)}
  s.paused=false;s.siren({distance:5,on:true});own(live[0],'policija');live=[];s.win();for(const n of live)own(n,'efekti');

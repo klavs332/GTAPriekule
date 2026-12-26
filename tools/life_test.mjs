@@ -6,9 +6,9 @@ import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
- export * from './life.js';export {foot,cornerAt} from './corners.js';export {town,blocked,onAirfield} from './town.js'`},
+ export * from './life.js';export {startled} from './birds.js';export {foot,cornerAt} from './corners.js';export {town,blocked,onAirfield} from './town.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {life,line,lane,walkOn,streets,footways,stretches,MOST,CAR_SEEN,WALK_SEEN,foot,cornerAt,town,blocked,onAirfield}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {life,line,lane,walkOn,streets,footways,stretches,MOST,WALKERS,CAR_SEEN,WALK_SEEN,foot,cornerAt,town,blocked,onAirfield,startled}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const show=process.argv[2]==='show',dice=seed=>()=>(seed=(seed*16807)%2147483647)/2147483647;
 
 // The asphalt, measured here again and not with the functions the game uses.
@@ -80,16 +80,51 @@ test('nobody walks on asphalt',()=>{
  if(show)console.log(n+' gājēju posmi, '+metres+' m');assert.ok(n>100);
 });
 
+test('a pavement is already in use at arrival by day, without a crowd after a race',()=>{
+ const p={x:-191.7,z:-531,dir:3.23,speed:0,turn:0,slip:0,kind:'golf'};
+ const l=life({random:dice(17),snow:false});
+ l.step(.01,p);
+ assert.ok(l.people.some(o=>Math.hypot(o.x-p.x,o.z-p.z)<60&&open(p,o)));
+ for(const o of l.people)assert.ok(edge(o.x,o.z)>.35);
+ l.step(.01,p,{quiet:false});
+ for(let i=0;i<200;i++)l.step(.05,p);
+ assert.equal(l.people.length+l.cars.length,0);
+ const late=life({random:dice(17),snow:false});
+ late.step(.01,p,{night:1});assert.equal(late.people.length,0);
+ const moved=life({random:dice(17),snow:false});
+ moved.step(.01,{...p,z:p.z-40,speed:5});
+ moved.step(.01,p);
+ assert.equal(moved.people.length,0,'no walkers pop into sight after a sudden stop elsewhere');
+});
+test('birds notice a car backing up, but ignore one passing on the next street',()=>{
+ const p={x:0,z:0,dir:0,speed:12},ahead={x:2,z:-16},behind={x:2,z:16};
+ assert.ok(startled(ahead,p)&&!startled(behind,p));
+ p.speed=-12;assert.ok(startled(behind,p)&&!startled(ahead,p));
+ assert.ok(!startled({x:12,z:16},p));
+ p.speed=0;assert.ok(!startled(behind,p));
+});
+test('a walker glances at a passing car and looks away even if the driver stops',()=>{
+ const l=life({random:dice(29)}),run=footways().flatMap(stretches).find(r=>r.length>40);
+ const w=l.debug.setWalker(run,10,1);
+ const p={x:w.x+9*Math.cos(w.dir),z:w.z+9*Math.sin(w.dir),dir:w.dir,speed:5,turn:0,slip:0,kind:'golf'};
+ l.step(.2,p);assert.ok(w.lookAt<-.8);
+ p.speed=0;
+ for(let i=0;i<50;i++)l.step(.05,p);
+ assert.equal(w.lookAt,0);
+});
+
 /** Watches a town for so many hours. */
 function watch(hours,{seed=3,night=0,quiet=()=>true}={}){
  const random=dice(seed),l=life({random,snow:false}),p=wanderer(random),dt=.05,known=new Map(),r={met:0,walked:0,car:0,walk:0,most:0,hits:0,top:0,time:0,stops:0,meets:[]};
- let before={x:p.x,z:p.z},stood=0,stands=0;
+ let before={x:p.x,z:p.z},stood=0,stands=0;r.signals=new Set();
  for(let t=0;t<hours*3600;t+=dt){
   p.step(dt,l.cars);const jumped=Math.hypot(p.x-before.x,p.z-before.z)>25;before={x:p.x,z:p.z};
   const was=[...l.cars,...l.people],on=quiet(t),hit=l.step(dt,p,{quiet:on,night});r.time+=dt;if(hit)r.hits++;stood=p.speed<.05?stood+dt:0;if(!l.cars.some(c=>c.rest>0))stands=stood;
   assert.ok(!(hit&&stands>3),'a standing car is never struck');
   if(!on){assert.equal(l.cars.length+l.people.length,0,'empty while racing');known.clear();continue}
   r.most=Math.max(r.most,l.cars.length);assert.ok(l.cars.length<=MOST);
+  assert.ok(l.people.length<=WALKERS&&l.people.filter(o=>o.look.dog).length<=1);
+  for(const c of l.cars)if(c.signal)r.signals.add(c.signal);
   for(const [list,limit,key] of [[l.cars,CAR_SEEN,'met'],[l.people,WALK_SEEN,'walked']])for(const o of list){
    const d=Math.hypot(o.x-p.x,o.z-p.z);
    if(!known.has(o.id)){known.set(o.id,{near:false});if(d<Math.min(300,limit))assert.ok(!open(p,o),`${o.id} appears in view at ${d.toFixed()} m`);assert.ok(d>50)}
@@ -108,12 +143,13 @@ function watch(hours,{seed=3,night=0,quiet=()=>true}={}){
  }
  return r;
 }
-test('the streets are nearly always empty, and what comes behaves',()=>{
+test('small-town traffic by day, fewer people and cars by night',()=>{
  const day=watch(5),night=watch(4,{seed:8,night:1});
  if(show)for(const [name,r] of [['Diena',day],['Nakts',night]])console.log(`${name}: ${(r.time/3600).toFixed()} h, auto redzams reizi ${(r.time/60/r.met).toFixed(1)} min, 200 m tuvumā ${(r.car/r.time*100).toFixed()} % laika, gājējs reizi ${(r.time/60/r.walked).toFixed(1)} min, 200 m tuvumā ${(r.walk/r.time*100).toFixed()} %, reizē ne vairāk par ${r.most}, ātrākais ${(r.top*3.6).toFixed()} km/h, sadursmes ${r.hits}`);
  const every=r=>r.time/60/r.met;
- assert.ok(every(day)>1.8&&every(day)<5,'a car every '+every(day).toFixed(1)+' min');
- assert.ok(day.time/60/day.walked>2&&day.time/60/day.walked<12,'a walker every '+(day.time/60/day.walked).toFixed(1)+' min');
+ assert.ok(every(day)>.8&&every(day)<1.9,'a car every '+every(day).toFixed(1)+' min');
+ assert.ok(day.time/60/day.walked>.45&&day.time/60/day.walked<1.6,'a walker every '+(day.time/60/day.walked).toFixed(1)+' min');
+ assert.deepEqual(day.signals,new Set([-1,1]));
  assert.ok(every(night)>every(day)&&night.walked/night.time<day.walked/day.time,'quieter at night');
  assert.ok(day.top*3.6<51);
 });

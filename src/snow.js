@@ -103,7 +103,7 @@ export function spray(scene){
    bits.add(winter?CRUMB:STONE,x,H(x,Z)+.10,Z,tx*.55-fx*back-fz*out,.6+Math.random()*(1.4+energy*1.8),tz*.55-fz*back+fx*out,.5+Math.random()*.7,winter?.012+Math.random()*.035:.008+Math.random()*Math.random()*.022);
   }
   if(!winter&&v>10&&!gravel&&!dirt){
-   leaves+=dt*rate*(v-9)*(type===2?.9:.32);
+   leaves+=dt*rate*(v-9)*(type===2?.9:.32)*(1-sky.wet);
    for(;leaves>=1;leaves--){
     const b=(shape.axles[1]||1.3)+Math.random()*1.4,s=(Math.random()-.5)*2.6,x=car.x-fx*b-fz*s,Z=car.z-fz*b+fx*s;
     bits.add(LEAF,x,H(x,Z)+.05,Z,tx*(.25+.3*Math.random())-fz*s*.8,.9+Math.random()*1.5,tz*(.25+.3*Math.random())+fx*s*.8,1.6+Math.random()*1.6,.022+Math.random()*.03);

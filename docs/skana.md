@@ -8,6 +8,8 @@
 
 **Testi:** `node tools/testi.mjs <vārds>`, vārdi `sound` (motori un karjeras skaņas), `nearby`, `music`, `backfire`.
 
+Apstājoties dzirdama vēja šalkoņa, dienā putni un sausās vasaras naktīs circeņi. Šīs skaņas veido `src/audio.js`, to skaļumu regulē ar efektu slīdni. Vēja stiprumu tajā pašā vietā kokiem un skaņai aprēķina `src/wind.js`. Uzņemot ātrumu, apkārtnes skaņas pakāpeniski noklust.
+
 BMW, Golfa, Volvo, Mercedes un T5 dzinēju skaņu sintezē `src/engine-core.js`. Ierakstus tās vietā var norādīt auto failā ar `sound.samples`, formāts aprakstīts `src/engine-layers.js`. Rūpnīcas izpūtējs ir klusināts (`sound.exhaust`), taisnā izpūtēja balss ir katra auto `sound.straight`, bet Mercedes kompresora gaudoņa `sound.kompresors`. Skaņu pārbauda `node tools/sound_check.mjs`.
 
 - **Mūzika:** fonā visu laiku jauktā secībā skan sešas oriģinālas roka dziesmas, četras ar vokālu un divas bez (saraksts `songs` failā `src/music.js`, faili `src/music/`, stereo MP3 ar 128 kb/s, izveidotas ar ElevenLabs Music). Lapa tās ielādē pa vienai, kad spēle jau iet. Svešas dziesmas neliek, jo repozitorijs ir publisks. Pārbaude: `node tools/testi.mjs music`.

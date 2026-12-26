@@ -118,7 +118,7 @@ const wind=`
 /** `soft` blends the edges of the leaves over the samples of a pixel instead of cutting them. */
 function material(map,soft,more){
  const m=new THREE.MeshLambertMaterial({map,side:THREE.DoubleSide,...more});
- m.defines={NO_SNOW:1};
+ m.defines={NO_SNOW:1,TREE_CANOPY:!festive};
  if(soft){
   // The transparency only says how many samples a leaf covers. What the canvas holds stays opaque.
   Object.assign(m,{alphaToCoverage:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.ZeroFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor});
