@@ -149,6 +149,18 @@ vec3 skyLight(vec3 n){
 }
 #endif
 `;
+// With ultra graphics the shade takes its light from the sky as it is at this hour, and sunny ground throws warm light
+// under the eaves and onto the walls across the street. Rough things mirror some of the sky at a low angle, too: it is
+// what makes a road in the distance and the top of a hedge pale on a photograph.
+const mirrors=ultra&&rich;
+if(mirrors)T.ShaderChunk.lights_pars_begin=T.ShaderChunk.lights_pars_begin.replace('day*=(1.+',`{
+  vec3 above=mix(skyAir[1].rgb,skyAir[0].rgb,.45),around=mix(skyAir[2].rgb,skyAir[3].rgb,.5+.5*side),sky=mix(around,above,max(0.,n.y)*.7);
+  float grey=max(.02,dot(sky,vec3(.3,.59,.11)));
+  day*=mix(vec3(1.),sky/grey,.10*(1.-nightState[2].x));
+  float down=1.-max(0.,n.y),sunny=(1.-nightState[0].x)*(1.-nightState[2].x)*(1.-${gloom});
+  day+=vec3(.23,.19,.115)*down*sunny*${winter||december?'.35':'1.'};
+ }
+ day*=(1.+`);
 T.ShaderChunk.lights_fragment_end=T.ShaderChunk.lights_fragment_end.replace('RE_IndirectDiffuse( irradiance,',`RE_IndirectDiffuse( irradiance*mix(${light?summery('vec3(.62,.69,.76)','vec3(.74,.80,.89)','vec3(.74,.80,.89)'):'skyLight(geometryNormal*mat3(viewMatrix))'},vec3(1.),nightState[0].x),`);
 // Film rolls the brightest tones off instead of cutting them. Then retain the
 // intermediate greys in the sunlit paving and shaded foliage.
@@ -158,24 +170,42 @@ T.ShaderChunk.lights_fragment_end=T.ShaderChunk.lights_fragment_end.replace('RE_
 T.ShaderChunk.colorspace_pars_fragment+=`
 vec3 townGrade(vec3 c){
  c=clamp(c,0.,1.);
- c=mix(c,c*c*(3.-2.*c),${winter?'.15':'.15'});
+ c=mix(c,c*c*(3.-2.*c),${ultra?'.10':'.15'});
  float most=max(c.r,max(c.g,c.b)),hue=most-min(c.r,min(c.g,c.b));
  // Grass and leaves are livelier in the textures than on a photograph: paler, with some blue of the sky in them.
  float leaf=clamp(min(c.g-c.b,(c.g-c.r*.86)*2.4),0.,1.);
  // No plant is as green as a lamp: the green neon under a car stays green.
  leaf*=1.-smoothstep(.2,.4,c.g-max(c.r,c.b));
- float vivid=1.+${winter?'.20':'.26'}*smoothstep(.015,.16,hue)*(1.-.75*smoothstep(.35,.85,hue))-leaf*${winter?'.3':'1.1'};
+ float vivid=1.+${ultra?'.10':winter?'.20':'.26'}*smoothstep(.015,.16,hue)*(1.-.75*smoothstep(.35,.85,hue))-leaf*${winter?'.3':ultra?'.62':'1.1'};
  c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,vivid);
  return clamp(c,0.,1.);
 }
 `;
 T.ShaderChunk.colorspace_fragment=`
 #ifdef RE_Direct
- {vec3 over=max(gl_FragColor.rgb-.48,0.);gl_FragColor.rgb=min(gl_FragColor.rgb,.48)+.50*(1.-exp(-over/.50));}
+ ${ultra?`{
+  // Like film: the shade opens up, and what is very bright turns pale before it turns white.
+  vec3 lit=max(gl_FragColor.rgb,0.)*mix(1.12,1.,nightState[0].x);
+  float most=max(lit.r,max(lit.g,lit.b));
+  vec3 each=min(lit,.36)+.62*(1.-exp(-max(lit-.36,0.)/.62));
+  vec3 kept=lit*((min(most,.36)+.62*(1.-exp(-max(most-.36,0.)/.62)))/max(most,1e-4));
+  gl_FragColor.rgb=mix(each,kept,.35);
+ }`:`{vec3 over=max(gl_FragColor.rgb-.48,0.);gl_FragColor.rgb=min(gl_FragColor.rgb,.48)+.50*(1.-exp(-over/.50));}`}
 #endif
 `+T.ShaderChunk.colorspace_fragment+`
  if(linearToOutputTexel(vec4(.25)).r>.3)gl_FragColor.rgb=townGrade(gl_FragColor.rgb);
 `;
+if(mirrors)T.ShaderLib.lambert.fragmentShader=T.ShaderLib.lambert.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
+ #ifndef NO_SKY_SHEEN
+ {
+  vec3 upright=geometryNormal*mat3(viewMatrix),away=-geometryViewDir*mat3(viewMatrix),back=reflect(away,upright);
+  float flat_=1.-clamp(dot(geometryNormal,geometryViewDir),0.,1.);flat_*=flat_;
+  // What looks down mirrors the ground, and that is dark.
+  // Most of the low sky is white with haze and cloud, and a camera balances its blue away.
+  vec3 low=clearSky(normalize(vec3(back.x,abs(back.y)+.1,back.z)));
+  reflectedLight.indirectDiffuse+=mix(low,vec3(dot(low,vec3(.36,.55,.09))),.75)*.13*flat_*flat_*smoothstep(-.25,.35,back.y);
+ }
+ #endif`);
 // Haze by the distance itself. three.js takes the depth into the picture, and then things at the
 // sides of it stand out of the haze while they are still being added or left out.
 T.ShaderChunk.fog_pars_vertex=T.ShaderChunk.fog_pars_vertex.replace('varying float vFogDepth;','varying vec3 vFogSpot;');
@@ -276,7 +306,7 @@ export function lights(scene,renderer){
  const {near:NEAR,far:END}=scene.fog,rainEnd=pick(215,280,330,360);
  const dome=december?new T.HemisphereLight(0xcedbf4,0xb6adb2,1.83):
    winter?new T.HemisphereLight(0xe3ecfa,0xb9c3cf,2.25):new T.HemisphereLight(0xe4eeff,0xb5b3ab,2.05);scene.add(dome);
- const sun=new T.DirectionalLight(december?0xdfe7ee:winter?0xffe9d0:0xffebd0,december?.49:winter?1.95:3.55),near=new T.DirectionalLight(0,1);
+ const sun=new T.DirectionalLight(december?0xdfe7ee:winter?0xffe9d0:ultra?0xffe6c4:0xffebd0,december?.49:winter?1.95:ultra?4.7:3.55),near=new T.DirectionalLight(0,1);
  scene.add(sun,sun.target,near,near.target);
  sun.castShadow=true;sun.shadow.mapSize.setScalar(SIZE);
  near.castShadow=true;near.shadow.mapSize.setScalar(pick(512,1024,1024,2048));

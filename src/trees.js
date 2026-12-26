@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import {H} from './height.js';
 import {winter,festive} from './season.js';
-import {pick,light,poor} from './device.js';
+import {pick,light,poor,ultra} from './device.js';
 import {gusts,windTime,blow} from './wind.js';
 import {kinds,POLLARD,seeded,treeShapes} from './tree-shapes.js';
 import {barkPictures,leafAtlas} from './tree-pictures.js';
@@ -39,6 +39,7 @@ const declare=`
   return mix(mix(wood,base*l*1.3,other),snow,min(1.,t.g*mix(1.,.35+1.25*up,other)));`
   :`float wood=smoothstep(.80,.93,t.g),warm=(t.g-.46)*1.5;
   vec3 leaf=base*max(vec3(0.),vec3(1.+warm,1.+warm*.16,1.-warm*.8))*l*1.75;
+  ${ultra?'// Paler and yellower than the light alone would have them, as on a photograph of July.\n  leaf*=vec3(1.34,1.22,1.08);':''}
   return mix(leaf,l*l*mix(vec3(1.,.93,.84),vec3(1.30,.72,.40),other),wood);`}
  }`;
 const lighting=`
@@ -63,7 +64,7 @@ function lit(shader){
   .replace('softShadow(','sunShadow(').replace('vDirectionalShadowCoord[0],shadowLean,','vDirectionalShadowCoord[0],')
   .replace('vDirectionalShadowCoord[0],beyond','vDirectionalShadowCoord[0]-vec4(0.,0.,leafy*.0042,0.),beyond');
  if(!lights.includes('leafy*.0042')||!lights.includes('leafy*2.2'))console.error('trees.js: the shadows in light.js have changed, leaves shade themselves');
- shader.fragmentShader=declare+shader.fragmentShader
+ shader.fragmentShader='#define NO_SKY_SHEEN\n'+declare+shader.fragmentShader
   .replace('#include <color_fragment>','')
   .replace('#include <lights_lambert_pars_fragment>','#include <lights_lambert_pars_fragment>\n'+lighting)
   .replace('#include <normal_fragment_maps>',`
