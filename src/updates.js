@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.192',date:'26.12.2026.',title:'Paziņojums uz ekrāna, ja spēlē vecāku versiju',changes:[
+  ['Paziņojums par jaunāku versiju',
+   'Ja spēlē vecāku versiju, uz ekrāna visu laiku ir paziņojums ar pogu “Atjaunot”',
+   'Pēc atjaunošanas auto paliek tur, kur to atstāji']
+ ]},
  {version:'1.191',date:'26.12.2026.',title:'Citu auto motori dzirdami, no muguras arvien skaļāk',changes:[
   ['Dzirdi citus auto',
    'Pretinieku, draugu, policijas un garāmbraucēju motori tagad ir dzirdami, katrs no savas puses',
