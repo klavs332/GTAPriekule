@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.196',date:'26.12.2026.',title:'Izvēlnes kā Most Wanted',changes:[
+  ['Izvēlnes kā Most Wanted',
+   'Augšējās pogu joslas vairs nav, viss ir izvēlnē: spied Esc vai pauzes pogu telefonā',
+   'Melnais saraksts, boss un viņa sacīkstes tagad ir katrs savā ekrānā',
+   'Pie bosa redzi balvu un cik sacīkstes vēl jāuzvar, lai viņu izaicinātu',
+   'Fonā visu laiku redzams tavs auto',
+   'No saraksta ar vienu pogu tiec garāžā un pie darbnīcām']
+ ],tip:'nospied O un izvēlies nākamo bosu.'},
  {version:'1.195',date:'26.12.2026.',title:'Auto aiz muguras skan skaļāk',changes:[
   ['Auto aiz muguras skan skaļāk',
    'Pretinieku, kas brauc tev aizmugurē, tagad skaidri dzird pāri tavam motoram',
