@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.181',date:'26.12.2026.',title:'Golf 3: pelēkas arkas pāri spārniem',changes:[
+  ['VW Golf 3',
+   'Golfam 3 no placa “Pie Kvantas” riteņu arkas tagad ir pelēkas, ne melnas']
+ ],tip:'garāžā apskati VW Golf 3 ar pelēkajām arkām.'},
  {version:'1.180',date:'26.12.2026.',title:'Grāvis: Gatis un Tomass sataisa, ka tu brauci pilnā',changes:[
   ['Ko viņi izdarīja grāvī',
    'Aina pēc kūleņa ir garāka: Tomass un Gatis izdomā, kā tevi padarīt par vainīgo',
