@@ -10,7 +10,7 @@ input,#roomName,#spotText{-webkit-user-select:text;user-select:text}
 #hud{pointer-events:none;width:auto;height:auto;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 #hud::before{content:"";position:fixed;inset:0;background:linear-gradient(transparent 74%,#0b15221a 84%,#0b152257)}
 #hud.clean::before{display:none}
-#hud.clean>:not(#touch,.credits,#toast,#spotButton,#who){display:none}
+#hud.clean>:not(#touch,.credits,#toast,#spotButton,#who,#cats.open){display:none}
 button{color:inherit;border:0;background:#ffffff0e;padding:0;cursor:pointer;font:inherit;pointer-events:auto;transition:background .15s;border-radius:8px;display:grid;place-items:center}
 button:hover,button:focus-visible,button.on{background:#ffffff25}
 button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
@@ -406,6 +406,21 @@ button.live::after{content:"";position:absolute;inset:-12px -8px}
 #whoRows .me b{color:var(--gold)}#whoSay{margin:8px 0 4px;color:#c3d3db;font-size:14px}
 @media(pointer:coarse){.whoTop kbd{display:none}}
 @media(max-width:660px){#who{top:104px}}
+/* The chat with everyone, src/world-chat.js. Closed, it only shows what has just been said, above the round map. */
+#catsButton:not([hidden])::before{display:none}#catsButton svg{width:16px;height:16px;vertical-align:-3px}#catsButton i{font-style:normal;margin-left:4px}#catsButton i:empty{display:none}#catsButton.news{color:var(--gold)}
+#cats{position:absolute;left:var(--pad);bottom:calc(var(--pad) + clamp(155px,15vw,260px) + 24px);width:min(32vw,340px);font-size:15px;line-height:1.35;pointer-events:none}
+#cats ol{list-style:none;margin:0;padding:0;display:grid;gap:4px;justify-items:start}
+#cats li{max-width:100%;padding:4px 10px;border-radius:8px;background:var(--glass);overflow-wrap:anywhere}#cats li b{color:#8fdcf0;margin-right:6px}#cats li.me b{color:var(--gold)}#cats time{float:right;margin:2px 0 0 10px;font-size:12px;color:#aebcc4}
+#cats:not(.open) :is(.catsTop,form,time,li:not(.fresh)){display:none}
+#cats.open{z-index:3;pointer-events:auto;padding:10px 12px;border-radius:12px;background:#0f1e28f2;box-shadow:0 8px 30px #0006,inset 0 0 0 1px #ffffff18}
+#cats.open ol{max-height:min(30vh,240px);overflow-y:auto;justify-items:stretch;overscroll-behavior:contain}#cats.open li{padding:2px 0;background:none}
+.catsTop{display:flex;align-items:center;gap:8px;margin-bottom:6px}.catsTop b{flex:1;font:600 16px Bahnschrift,"Segoe UI",sans-serif}.catsTop button{min-height:30px;padding:0 9px;font-size:13px}.catsTop svg{width:16px;height:16px}
+#catsForm{display:flex;gap:6px;margin-top:8px}#catsForm input{flex:1;min-width:0;min-height:38px;padding:0 10px;font:inherit;font-size:16px;color:#fff;background:#ffffff14;border:1px solid #ffffff3a;border-radius:8px}#catsForm input::placeholder{color:#aebcc4}#catsForm input:focus{outline:2px solid var(--gold);outline-offset:-1px}#catsForm button{min-height:38px;padding:0 14px}
+@media(max-height:590px){#cats:not(.open) li:not(:last-child){display:none}}
+@media(max-width:1450px){#controls .catsKey{display:none}}
+#chat:not([hidden])~#cats:not(.open),body:has(#tour:not([hidden])) #cats:not(.open){display:none}
+@media(pointer:coarse){#cats{bottom:calc(108px + min(28vw,24vh));width:min(60vw,340px)}body[data-steer=sture]:not(.pad) #cats{bottom:calc(var(--rim) + 32px)}@media(max-width:660px){body[data-steer=sture]:not(.pad) #cats{bottom:calc(var(--rim) + 46px + min(28vw,24vh))}}
+ #cats.open#cats{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto;transform:translateX(-50%);width:min(94vw,460px)}#cats.open ol{max-height:22vh}}
 #menu #menuLive{width:auto;height:auto}
 #menuLive{letter-spacing:0;text-transform:none}#menu .city span:first-child{margin-right:8px}#menuLive[hidden]{display:none}
 #race{position:absolute;top:var(--pad);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;padding:9px 18px;border-radius:12px;background:var(--glass);box-shadow:0 3px 14px #0001,inset 0 0 0 1px #ffffff18;font-variant-numeric:tabular-nums;white-space:nowrap}

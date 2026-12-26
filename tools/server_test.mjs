@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import zlib from 'node:zlib';
-import {cleanName,cleanPose,cleanRoom,createServer,presence,split} from '../server/server.mjs';
+import {cleanName,cleanPose,cleanRoom,cleanText,createServer,presence,split} from '../server/server.mjs';
 
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-')),game=path.join(dir,'game.html');
 fs.writeFileSync(game,'<!DOCTYPE html><title>Priekule</title>'+'x'.repeat(5000));
@@ -286,4 +286,23 @@ test('Unmasked and split frames',async()=>{
   const answer=new Promise(r=>slow.once('data',r)); // zero mask leaves the text as it is
   for(const byte of Buffer.concat([Buffer.from([0x81,0x80|body.length,0,0,0,0]),body]))slow.write(Buffer.from([byte]));
   assert.match((await answer).toString(),/"room":"LENA"/);slow.destroy();
+});
+test('The chat reaches everyone, in any room and in none',async()=>{
+  const listen=async()=>{const p=player();await new Promise(r=>p.ws.addEventListener('open',r));p.send({t:'cats'});p.old=(await p.get(is('cats'))).s;return p};
+  const room=player({room:'CATS',name:'Istabā',kind:'bmw',snow:false});await room.get(is('hi'));
+  const a=await listen(),b=await listen();assert.deepEqual(a.old,[]);
+  room.send({t:'c',name:'X',s:'nav čatā'});
+  a.send({t:'c',name:' Anna<b> ',s:'  Kurš uz\n Līgo apli? \u202e'});
+  const own=await a.get(is('c')),got=await b.get(is('c'));
+  assert.deepEqual(got.s.slice(1),['Annab','Kurš uz Līgo apli?']);assert.equal(got.me,undefined);assert.equal(own.me,1);assert.deepEqual(own.s,got.s);
+  for(const s of ['',' \u200b ',5,null])a.send({t:'c',name:'Anna',s});
+  for(let i=0;i<6;i++)b.send({t:'c',name:'Jānis',s:'ziņa '+i});
+  await b.get(is('lenak'));
+  assert.equal((await a.get(is('c'))).s[2],'ziņa 0','empty ones are dropped');
+  const late=await listen();assert.equal(late.old[0][2],'Kurš uz Līgo apli?','whoever comes later sees what was said');
+  assert.ok(late.old.every((s,i)=>!i||s[0]>late.old[i-1][0]),'every message has a number of its own');
+  assert.equal(room.log.filter(m=>m.t==='c').length,0,'the car connection does not carry the chat');
+  assert.equal(cleanText('x'.repeat(500)).length,160);assert.equal(cleanText('👨‍👩‍👧 ā'),'👨‍👩‍👧 ā');assert.equal(cleanText('a'+'\u0336'.repeat(50)).length,3);
+  assert.equal(cleanText('x'.repeat(159)+'😀'),'x'.repeat(159),'no half of an emoji');
+  for(const p of [room,a,b,late]){assert.equal(p.ws.readyState,1);p.ws.close()}
 });

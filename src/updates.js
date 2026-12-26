@@ -5,6 +5,34 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.186',date:'26.12.2026.',title:'Taisnais izpūtējs dod +8 ZS',changes:[
+  ['Taisnais izpūtējs dod zirgus',
+   'Taisnais izpūtējs tagad ir ne tikai skaļāks, bet dod arī +8 ZS jebkuram auto',
+   'Ja tev tas jau ir uzlikts, zirgus dabū uzreiz un bez maksas',
+   'Ar kluso izpūtēju jauda ir kā iepriekš']
+ ],numbers:[['Golf jauda ar taisno izpūtēju','150 ZS','158 ZS'],['Golf 0-100 km/h','8,7 s','8,4 s']],
+ tip:'taisno izpūtēju par 500 € uzliek turbo darbnīcā “Svilpe”.'},
+ {version:'1.185',date:'26.12.2026.',title:'Auto plači ir aiz žoga, līdz uzvarēts to boss',changes:[
+  ['Slēgtie auto plači',
+   'Auto placis ir aiz žoga, un auto ir zem pārvalkiem, līdz uzvari tā bosu',
+   'Uz vārtiem rakstīts, kurš boss jāuzvar',
+   'Pēc uzvaras žogs pazūd, iedegas gaismas un redzami visi auto',
+   'Kartē slēgtam placim ir zīme ar atslēgu']
+ ],tip:'aizbrauc līdz “Ziemeļu vārtiem” un paskaties, kas slēpjas aiz žoga.'},
+ {version:'1.184',date:'26.12.2026.',title:'E.Z melnajā sarakstā 4. vietā, kopā deviņi bosi',changes:[
+  ['E.Z melnajā sarakstā',
+   'Melnajā sarakstā tagad ir deviņi bosi, un E.Z ir 4. vietā, tieši pirms Gata',
+   'Viņu jāuzvar divreiz: trīs apļi pa Līgo granti un drags pa Durbes ceļu',
+   'E.Z līkumos brauc lēnāk nekā agrāk, tāpēc viņu var pārspēt',
+   'Par abām uzvarām ir 3600 € un viena no divām slēgtām balvām',
+   'Ja Gati jau esi pārspējis, E.Z skaitās uzvarēts']
+ ],tip:'grants aplim ņem auto ar pilnpiedziņu.'},
+ {version:'1.183',date:'26.12.2026.',title:'Kopējs čats visiem spēlētājiem',changes:[
+  ['Kopējs čats',
+   'Raksti visiem, kas tagad spēlē, arī ja esat dažādās istabās vai brauc viens',
+   'Datorā spied Enter, telefonā pieskaries čata pogai pie naudas',
+   'Jaunās ziņas redzamas virs mazās kartes, un tās var izslēgt čata logā']
+ ],tip:'nospied Enter un pasveicini pārējos.'},
  {version:'1.182',date:'26.12.2026.',title:'Seko līderim: jauns duelis bez trases',changes:[
   ['Seko līderim',
    'Jauns duelis bez trases: kurš priekšā, tas izvēlas ceļu',
