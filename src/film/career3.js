@@ -16,7 +16,7 @@ function windowDown(auto,sill){
 }
 // ---------------------------------------------------------------------------------------------------------
 // Everybody sees the whole recording. Sunset, two cars, a projector on the wall.
-let D13,W13,B13,X13,G13,L13,ring13;const ME=[-1.62,0],HE=[1.62,0],WALL=-8.52,SLOT=[.36,.70,-.02],BEER13=(t,stage)=>stage.inCar('cls',-1.30,.96,-.27),DOOR13=(t,stage)=>stage.inCar('cls',-.79,.985,-.06);
+let D13,W13,B13,X13,G13,L13,ring13;const ME=[-1.62,0],HE=[1.62,0],WALL=-8.52,SLOT=[.36,.70,-.02],BEER13=(t,stage)=>stage.inCar('cls',-1.15,.96,-.25),DOOR13=(t,stage)=>stage.inCar('cls',-.79,.985,-.06);
 export const skatas=staged({
  id:'visa-priekule',length:27.2,title:'Visa Priekule skatās',place:HANGAR,hour:20.35,clouds:2,lift:.5,
  veil:[[-1,0,0,.6],[26.8,27.15,99,100]],
