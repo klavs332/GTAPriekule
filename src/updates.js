@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.251',date:'26.12.2026.',title:'Audi TT un Passat 1.8T skan pēc motora, nevis šņākoņas',changes:[
+  ['Audi TT un Passat 1.8T skan pēc motora',
+   'Šņākoņas vietā aizsmacis četrcilindru rūciens ar burbuļošanu',
+   'Virs motora dzirdama turbīnas svilpe, bet, atlaižot gāzi, īss “pššt”',
+   'Taisnais izpūtējs un atvērtais gaisa filtrs arī skan pa jaunam']
+ ],tip:'ieslēdz taisno izpūtēju un izgriez motoru līdz galam.'},
  {version:'1.250',date:'26.12.2026.',title:'Ielas dragi: izaicini cilvēkus ielas malā',changes:[
   ['Ielas drags',
    'Astoņi cilvēki stāv ielas malā pie sava auto, un viņus var izaicināt uz 402 metriem',
