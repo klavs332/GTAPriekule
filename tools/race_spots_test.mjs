@@ -9,8 +9,8 @@ const out=await build({stdin:{resolveDir:'src',contents:`export {raceSpots,nearR
 const G=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const spots=G.raceSpots(),far=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 if(process.argv.includes('--vietas'))console.log(JSON.stringify(spots.map(({id,kind,x,z,dir,wide})=>({id,kind,x,z,dir,wide}))));
-test('Every race that is not a boss waits somewhere, on a road or on the airfield',()=>{
- assert.deepEqual(spots.map(s=>s.id),G.events.filter(e=>!e.boss).map(e=>e.id));assert.ok(spots.length>=18);
+test('Every race that is not a boss, and E.Z on his track, waits somewhere, on a road or on the airfield',()=>{
+ assert.deepEqual(spots.map(s=>s.id),G.events.filter(e=>!e.boss||e.id==='ligo').map(e=>e.id));assert.ok(spots.length>=18);
  for(const s of spots){
   const q=G.closest(s.x,s.z,true);
   assert.ok(G.onAirfield(s.x,s.z)||q.d<q.s.r.w/2,s.id+' is '+q.d.toFixed(1)+' m from the road');
