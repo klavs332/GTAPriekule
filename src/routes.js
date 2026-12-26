@@ -16,7 +16,7 @@ export const plans=[
  {id:'eduards',name:'Cauri aplim',about:'Uzvaras iela, aplis un Aizputes iela',via:[[79,612],[-206,374],[-257,-87],[-190,-612],[-167,-1300]],length:1500},
  {id:'anda',name:'Skolas aplis',about:'Raiņa, Dārza, Parka un Brīvības iela',via:[[1080,-317],[863,-249],[-187,-714],[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169]]},
  // Laps: the line is on the straight of Galvenā iela, so that nobody starts or finishes in a bend.
- {id:'dubults',name:'Centra aplis',about:'Galvenā, Parka, Brīvības un Ķieģeļu iela',via:[[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779],[635,-606]],skip:40,length:1750,laps:3},
+ {id:'dubults',name:'Centra aplis',about:'Galvenā, Parka, Brīvības un Ķieģeļu iela',via:[[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779],[635,-606]],skip:40,length:1752,laps:3},
  // The same streets once, from Aizputes iela and back there: only for the races with other players.
  {id:'centrs',name:'Caur centru un atpakaļ',about:'Galvenā, Parka un Brīvības iela',via:[[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779],[-184,-857]]},
  {id:'klavs',name:'Austrumu cilpa',about:'Ķieģeļu, Ganību, Parka un Zāļu iela',via:[[36,-626],[257,-887],[402,-1169],[601,-1452],[979,-1160],[781,-879],[635,-606],[168,-779],[257,-887],[1022,-606]]},

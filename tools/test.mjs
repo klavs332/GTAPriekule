@@ -2352,9 +2352,10 @@ test(`${name}: a ${{audi80:'saloon',passat:'saloon',superb:'liftback'}[kind]||'t
   model.update(.02,12,.3,true,false,0,1);model.dispose();
 });
 test('Race routes run on open paved road and have room for everyone',()=>{
-  assert.deepEqual(Object.keys(routes),races.map(r=>r.route));
+  // 'centrs' is only for the races with other players, together.js: nobody of the career drives it.
+  const shared=['centrs'];assert.deepEqual(Object.keys(routes).filter(id=>!shared.includes(id)),races.map(r=>r.route));
   for(const r of Object.values(routes)){
-    const drag=races.find(x=>x.route===r.id).drag;
+    const drag=races.find(x=>x.route===r.id)?.drag;
     assert.ok(drag?r.length===402:r.length>=1200&&r.length<=5600,r.id+' '+r.length);
     // Straight, and a drag needs as much road again to stop.
     if(drag)for(let i=r.first;i<r.track.length;i++)assert.ok(Math.abs(wrap(r.heading(i)-r.heading(r.first)))<.12,r.id+' bends at '+i);
@@ -2371,7 +2372,7 @@ test('Race routes run on open paved road and have room for everyone',()=>{
       for(const b of grid.slice(0,i))assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>3);
     });
   }
-  assert.equal(new Set(Object.values(routes).map(r=>r.p[0].join()+r.p.at(-1).join())).size,races.length);
+  assert.equal(new Set(Object.values(routes).map(r=>r.p[0].join()+r.p.at(-1).join())).size,races.length+shared.length);
 });
 const far=()=>({...car,x:-1400,z:-2400,speed:0,slip:0,dir:0,spec:specs.bmw,kind:'bmw'});
 test('Every opponent finishes every route by himself, in summer and in winter',t=>{
@@ -2492,9 +2493,9 @@ test('Knock-out: three laps of one road, the last one over the line is out, and 
   [r]=go(0);assert.deepEqual([r.state,r.result.place,r.result.laps],['done',4,0]);
 });
 test('Laps: three rounds of the centre from a line on the straight, and the race with other players keeps the old road',()=>{
-  const road=routes.dubults,N=875;assert.deepEqual([road.laps,road.length,road.gates.length],[3,5250,30]);assert.deepEqual([5250,3501,3500,1750,0].map(road.lapAt),[1,1,2,3,3]);
+  const road=routes.dubults,N=876;assert.deepEqual([road.laps,road.length,road.gates.length],[3,5256,30]);assert.deepEqual([5256,3505,3504,1752,0].map(road.lapAt),[1,1,2,3,3]);
   for(let i=road.first;i+N<road.track.length;i++)assert.equal(road.track[i],road.track[i+N]);
-  const [a,b]=[road.track[road.first+N-1],road.track[road.first]];assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])<3,'the lap closes');
+  const [a,b]=[road.track[road.first+N-1],road.track[road.first]];assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])<2.01,'the lap closes');
   assert.ok(Math.abs(road.heading(road.first-8)-road.heading(road.first+8))<.05,'no bend at the line');assert.equal(road.grid(3).length,3);
   assert.equal(routes.centrs.laps,undefined);assert.equal(routes.centrs.length,2372);
 });
