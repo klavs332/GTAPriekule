@@ -31,6 +31,8 @@ function drawing(kind,size,sign){
  if(kind==='izkrisana'){for(let i=0;i<3;i++)arc(5.5,6,(i-1.5)*q/4+.1,(i-.5)*q/4-.1);for(let i=0;i<7;i++)arc(5.5,6,q*3/8+.14+i*.19,q*3/8+.22+i*.19)}
  // Two in turn, each with a tail behind him.
  if(kind==='lideris')for(let s=0;s<2;s++)for(let i=0;i<16;i++)arc(5.8-.022*i,5.82+.022*i,s*q/2+i*.17,s*q/2+i*.17+.13);
+ // Everybody in his own piece of the ring, side by side.
+ if(kind==='kopa')for(let i=0;i<8;i++){arc(5.3,5.7,i*q/8+.06,(i+1)*q/8-.06);arc(5.9,6.1,i*q/8+.22,(i+1)*q/8-.22)}
  return canvas;
 }
 export function raceRings(scene){
