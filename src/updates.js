@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.225',date:'26.12.2026.',title:'Svilpe pārceļas uz Hades Garage Dambja ielā 4',changes:[
+  ['Hades Garage',
+   'Svilpe tagad strādā Dambja ielā 4. Kartē meklē “Hades Garage” vai “Svilpe”',
+   'Pagalmā stāv melns un sudrabains BMW E46. Piebraucot mehāniķis tev pamāj',
+   'Pēc remonta vai uzlabojuma redzēsi 7,5 sekunžu ainu, kurā Svilpe strādā pie tava auto',
+   'Ainu vari izlaist ar Enter un vēlāk noskatīties vēlreiz izvēlnē “Stāsts”']
+ ]},
  {version:'1.224',date:'26.12.2026.',title:'Dzīvāka Priekule, dabiskākas krāsas un tumšāks asfalts',changes:[
   ['Dzīvāka Priekule, dabiskākas krāsas un tumšāks asfalts',
    'Priekules ielās ir vairāk gājēju. Garāmbraucošajiem auto redzami pagriezienu rādītāji un bremžu gaismas',
