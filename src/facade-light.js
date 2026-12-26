@@ -149,7 +149,7 @@ export function townFinish(material,{key,uv='vMapUv',tap=p=>`textureGrad(map,${p
      float share=sheet*(.03+.22*rim);
      // White sashes, curtains and blinds stay clear in front of or behind the reflection.
      if(glazing>0.){
-      ${clean?ultra?`share=glazing*(.13+.85*rim);`:`share=glazing*(.17+.78*rim);`:`float clear=glazing*(1.-.8*smoothstep(.22,.55,dot(diffuseColor.rgb,vec3(.33))));
+      ${clean?ultra?`share=glazing*(.20+.78*rim);`:`share=glazing*(.17+.78*rim);`:`float clear=glazing*(1.-.8*smoothstep(.22,.55,dot(diffuseColor.rgb,vec3(.33))));
       share=clear*(.20+.62*rim);
       // The painted room is dimmer than the street. A lit lamp in it is not.
       outgoingLight-=${ultra?'.72':'.55'}*clear*(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse);`}

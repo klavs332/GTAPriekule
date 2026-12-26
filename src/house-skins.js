@@ -3,7 +3,18 @@
 // slope (red, green), the brightness (blue) and a mask (alpha) of what is not painted in the
 // colour of the house: mortar, bare wood, rust, lichen. No picture is downloaded.
 import * as T from 'three';
-import {pick} from './device.js';
+import {pick,ultra} from './device.js';
+import {fine} from './fine.js';
+import plasterV from '../data/materials/sk_apmetums_v.jpg';
+import plasterR from '../data/materials/sk_apmetums_r.jpg';
+import boardsV from '../data/materials/sk_deli_v.jpg';
+import boardsR from '../data/materials/sk_deli_r.jpg';
+import brickV from '../data/materials/sk_kiegelis_v.jpg';
+import brickR from '../data/materials/sk_kiegelis_r.jpg';
+import tilesV from '../data/materials/sk_dakstins_v.jpg';
+import tilesR from '../data/materials/sk_dakstins_r.jpg';
+import planksV from '../data/materials/sk_stavdeli_v.jpg';
+import planksR from '../data/materials/sk_stavdeli_r.jpg';
 
 /** Width and height in metres of one repeat, in the order of the layers. */
 export const skins=[
@@ -12,6 +23,11 @@ export const skins=[
  // No surface: large and small patches, wide and narrow streaks for the weather on all the others.
  ['weather',1,1]
 ];
+/** With ultra graphics these layers are scans of real walls and roofs (tools/house_scans.py): layer, metres, the pictures of
+ * how the colour varies and of the relief. The first pictures become layers of their own behind all the others. */
+export const scans=ultra?[[0,2,plasterV,plasterR],[1,1.57,boardsV,boardsR],[2,1.4,brickV,brickR],[3,3.5,tilesV,tilesR],[5,2,planksV,planksR]]:[];
+for(const [k,size] of scans)skins[k].splice(1,2,size,size);
+export const LAYERS=skins.length+scans.length;
 
 const smooth=(a,b,x)=>{const t=x<=a?0:x>=b?1:(x-a)/(b-a);return t*t*(3-2*t)};
 const {floor,abs,min,max,cos,sin,PI,sqrt}=Math;
@@ -37,7 +53,7 @@ function noise(S,nx,ny,seed){
 }
 /** Draws all layers. `S` is the size of the square picture of one layer. */
 export function drawSkins(S){
- const data=new Uint8Array(S*S*4*skins.length),n=S*S,h=new Float32Array(n),lum=new Float32Array(n),mask=new Float32Array(n);
+ const data=new Uint8Array(S*S*4*LAYERS),n=S*S,h=new Float32Array(n),lum=new Float32Array(n),mask=new Float32Array(n);
  // A few sheets of noise serve every layer.
  const grit=noise(S,S>>1,S>>1,1),sand=noise(S,S>>2,S>>2,2),lump=noise(S,64,64,3),patch=noise(S,24,24,4),broad=noise(S,7,7,5),wide=noise(S,3,3,6);
  const grainX=noise(S,24,S>>1,7),grainY=noise(S,S>>1,24,8),longX=noise(S,9,S>>3,9),longY=noise(S,S>>3,9,10),drip=noise(S,96,5,11);
@@ -154,10 +170,29 @@ export function drawSkins(S){
  for(let i=0;i<n;i++){data[o+i*4]=few[i]*255;data[o+i*4+1]=some[i]*255;data[o+i*4+2]=rag[i]*255;data[o+i*4+3]=thin[i]*255}
  return data;
 }
+/** Puts a scan into its layer as soon as the picture is there. Relief: slope, hollows and for bricks the mortar. */
+function scanned(texture,S,layer,url,relief){
+ fine(url,{ready(image){
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=S;
+  const c=canvas.getContext('2d',{willReadFrequently:true});c.drawImage(image,0,0,S,S);
+  const {data}=c.getImageData(0,0,S,S),out=texture.image.data,start=layer*S*S*4;
+  for(let i=0;i<S*S*4;i+=4){
+   let light=data[i+2],mask=0;
+   if(relief){
+    if(layer===2){mask=light<128?255:0;light=mask?light*2.38:(light-148)*2.38}
+    // Hollows are dark in the picture of the colours already.
+    light=max(0,min(255,light))*.35+155;
+   }else mask=255;
+   out[start+i]=data[i];out[start+i+1]=data[i+1];out[start+i+2]=light;out[start+i+3]=mask;
+  }
+  texture.needsUpdate=true;
+ }});
+}
 /** The layers as one texture, or null on phones: they keep the small drawn atlas. */
 export function houseSkins(){
  const S=pick(0,0,512,1024);if(!S)return null;
- const texture=new T.DataArrayTexture(drawSkins(S),S,S,skins.length);
+ const texture=new T.DataArrayTexture(drawSkins(S),S,S,LAYERS);
+ scans.forEach(([k,,v,r],i)=>{scanned(texture,S,k,r,true);scanned(texture,S,skins.length+i,v)});
  texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearMipmapLinearFilter;
  texture.generateMipmaps=true;texture.anisotropy=pick(1,1,8,16);texture.needsUpdate=true;
  return texture;

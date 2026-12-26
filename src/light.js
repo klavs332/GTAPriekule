@@ -189,7 +189,7 @@ T.ShaderChunk.colorspace_fragment=`
   float most=max(lit.r,max(lit.g,lit.b));
   vec3 each=min(lit,.36)+.62*(1.-exp(-max(lit-.36,0.)/.62));
   vec3 kept=lit*((min(most,.36)+.62*(1.-exp(-max(most-.36,0.)/.62)))/max(most,1e-4));
-  gl_FragColor.rgb=mix(each,kept,.35);
+  gl_FragColor.rgb=mix(each,kept,.6);
  }`:`{vec3 over=max(gl_FragColor.rgb-.48,0.);gl_FragColor.rgb=min(gl_FragColor.rgb,.48)+.50*(1.-exp(-over/.50));}`}
 #endif
 `+T.ShaderChunk.colorspace_fragment+`

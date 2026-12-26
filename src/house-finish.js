@@ -3,7 +3,7 @@
 // is one flat rectangle in the mesh: its reveal, sashes, curtains and the room behind them are
 // worked out for every pixel from where the eye looks through it.
 import * as T from 'three';
-import {skins} from './house-skins.js';
+import {skins,scans} from './house-skins.js';
 import {litWindow,paneNumber} from './night.js';
 import {townFinish} from './facade-light.js';
 import {winter,december} from './season.js';
@@ -67,7 +67,7 @@ ${ultra?` // By day a room is dark behind the glass: light falls on its floor an
  }
  cloth.a*=step(-.02,c.y);
  dark=1.-cloth.a;
- return mix(room,cloth.rgb*.62,cloth.a);
+ return mix(room,cloth.rgb*${ultra?".44":".62"},cloth.a);
 }
 /** Paints an opening. Returns the colour, with the share of clear glass in front of it in w. */
 vec4 houseWindow(vec2 p,vec2 size,vec3 ray,float deep,float sash,float seed,vec3 paint,float foot,vec3 sun,out vec3 lean,out float tilt,out float room){
@@ -233,13 +233,13 @@ export function houseFinish(sheet){
     else if(slot<3.5){
      float row=floor(put.y*24.),near_=1.-smoothstep(.01,.035,foot);
      vec2 brick=vec2(floor(put.x*8.+mod(row,2.)*.5),row);
-     float hue=townHash(mod(brick,64.))-.5;
+     float hue=${ultra?'0.':'townHash(mod(brick,64.))-.5'};
      // Fired clay is browner than its paint: strong reds are held back.
      col=mix(vec3(dot(col,vec3(.42,.40,.18))),col,1.-.26*smoothstep(.35,.85,1.-paint.b/max(.01,paint.r)));
      col*=1.+near_*hue*vec3(.10,.0,-.12);
      col=mix(col,vec3(.50,.475,.43)*(.50+.72*luma),m*.88);
     }else if(slot<4.5){
-     col*=1.+.09*(townHash(floor(put*vec2(12.,8.)))-.5)*(1.-smoothstep(.03,.12,foot));
+     ${ultra?'':'col*=1.+.09*(townHash(floor(put*vec2(12.,8.)))-.5)*(1.-smoothstep(.03,.12,foot));'}
      col=mix(col,vec3(.10,.115,.055),m*(.25+.5*age));
     }else if(slot<5.5)col=mix(col,vec3(.20,.095,.045),m*.62*smoothstep(.45,1.,age));
     else if(slot<6.5)col=mix(col,vec3(luma)*vec3(1.08,1.,.90)+vec3(.012,.010,.007),m*(.2+.45*age)*(1.-.6*smoothstep(.3,.8,1.-min(paint.r,min(paint.g,paint.b))/max(.01,max(paint.r,max(paint.g,paint.b))))));
@@ -247,6 +247,9 @@ export function houseFinish(sheet){
     else if(slot<17.5)col*=1.-.16*m;
     else if(slot<18.5)col=mix(col,vec3(.46,.45,.42)*(.55+.65*luma),m*.75);
     col*=skin.z*1.07;${ultra?`
+    // The scan knows how one brick or board differs from the next.
+    float scan=${scans.map(([k],i)=>`k==${k}?${skins.length+i}.:`).join('')}-1.;
+    if(scan>0.)col*=textureGrad(houseSkin,vec3(put,scan),layX/size,layY/size).rgb*2.217;
     #if NUM_DIR_LIGHTS > 0
     {
      // Low sun does not reach into the joints and under the laps.
