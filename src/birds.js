@@ -64,23 +64,27 @@ export function birds(scene,roads){
  mesh.name='Priekule · krauķi';mesh.frustumCulled=mesh.visible=false;mesh.userData.moves=mesh.castShadow=true;scene.add(mesh);
  const away=new Set();
  let time=0,count=0;
- function bird(x,y,z,f,g,size,phase,flight,beat,bank){
+ // The corners of one bird, sideways, up and ahead: the body never changes, its head and wings are set for every bird in bird().
+ const corners=new Float64Array(vertices*3),HEAD=8*3,WINGS=12*3;
+ corners.set([0,0,-.16, -.067,0,0, 0,.084,.025, .067,0,0, 0,-.065,.01, 0,.015,.145, -.067,.02,-.29, .067,.02,-.29,
+  0,0,.155, -.048,0,.17, .048,0,.17, 0,0,.254]);
+ /** What bird() draws next. One object for all of them: twenty times ten numbers handed on one by one are garbage in every frame. */
+ const next={x:0,y:0,z:0,f:0,g:0,size:0,phase:0,flight:0,beat:0,bank:0};
+ function bird(){
+  const {x,y,z,f,g,size,phase,flight,beat,bank}=next,to=positions.array;
   if(size<.015||count>=limit)return;
-  let n=count++*vertices;
-  const point=(side,up,ahead)=>{
-   positions.setXYZ(n++,x+size*(f*ahead-g*side),y+size*(up+bank*side),z+size*(g*ahead+f*side));
-  };
-  const peck=(1-flight)*Math.max(0,Math.sin(phase*.21))**6;
-  point(0,0,-.16);point(-.067,0,0);point(0,.084,.025);point(.067,0,0);point(0,-.065,.01);
-  point(0,.015,.145);point(-.067,.02,-.29);point(.067,.02,-.29);
-  const h=.053+(1-flight)*.09-peck*.14;
-  point(0,h+.053,.155);point(-.048,h-.018,.17);point(.048,h-.018,.17);point(0,h-.012-.071*peck,.254);
-  for(const s of [-1,1]){
-   const wrist=.12+beat*.88*Math.sin(phase),tips=wrist-.24-beat*.45*Math.cos(phase);
-   const edge=.068+.21*Math.cos(wrist)*flight,high=.018+.21*Math.sin(wrist)*flight;
-   const tip=edge+.23*Math.cos(tips)*flight,end=high+.23*Math.sin(tips)*flight;
-   point(s*edge,high,.09*flight);point(s*edge,high-.014,-.085);
-   point(s*tip,end,-.16+.13*flight);point(s*(tip-.04*flight),end,-.18);
+  const peck=(1-flight)*Math.max(0,Math.sin(phase*.21))**6,h=.053+(1-flight)*.09-peck*.14;
+  corners[HEAD+1]=h+.053;corners[HEAD+4]=corners[HEAD+7]=h-.018;corners[HEAD+10]=h-.012-.071*peck;
+  const wrist=.12+beat*.88*Math.sin(phase),tips=wrist-.24-beat*.45*Math.cos(phase);
+  const edge=.068+.21*Math.cos(wrist)*flight,high=.018+.21*Math.sin(wrist)*flight;
+  const tip=edge+.23*Math.cos(tips)*flight,end=high+.23*Math.sin(tips)*flight;
+  for(let s=-1,k=WINGS;s<2;s+=2,k+=12){
+   corners[k]=corners[k+3]=s*edge;corners[k+1]=high;corners[k+2]=.09*flight;corners[k+4]=high-.014;corners[k+5]=-.085;
+   corners[k+6]=s*tip;corners[k+7]=corners[k+10]=end;corners[k+8]=-.16+.13*flight;corners[k+9]=s*(tip-.04*flight);corners[k+11]=-.18;
+  }
+  for(let i=0,n=count++*vertices*3;i<corners.length;i+=3,n+=3){
+   const side=corners[i],up=corners[i+1],ahead=corners[i+2];
+   to[n]=x+size*(f*ahead-g*side);to[n+1]=y+size*(up+bank*side);to[n+2]=z+size*(g*ahead+f*side);
   }
  }
  return (dt,car,others,life)=>{
@@ -105,7 +109,8 @@ export function birds(scene,roads){
      const spot=group[k],along=6*t*flight,side=.35*(k-1)*t;
      const rise=.10+4*t-.27*t*t+.043*Math.sin(phase)*flight;
      const size=daylight*(1-smooth(5,6.8,t))*(1-smooth(63,84,d));
-     bird(spot.x+along*f-side*g,spot.y+rise,spot.z+along*g+side*f,f,g,size,phase,flight,1,0);
+     next.x=spot.x+along*f-side*g;next.y=spot.y+rise;next.z=spot.z+along*g+side*f;next.f=f;next.g=g;
+     next.size=size;next.phase=phase;next.flight=flight;next.beat=1;next.bank=0;bird();
     }
    }
    // Loose circles over the roofs. Each flock banks into its own turn, then
@@ -120,8 +125,8 @@ export function birds(scene,roads){
     for(let k=0;k<3+Math.floor(seed*.24);k++){
      const phase=time*(26+k*.32)+seed+k*2.7;
      const angle=a-.086*k,offset=r+2.7*Math.sin(k*4+seed);
-     bird((i+.5)*cell+offset*Math.sin(angle),y+Math.sin(k*4+a*3)+.043*Math.sin(phase),
-      (j+.5)*cell-offset*Math.cos(angle),Math.cos(angle),Math.sin(angle),scale,phase,1,smooth(-.3,.5,Math.sin(a*8+k*.7)),.18);
+     next.x=(i+.5)*cell+offset*Math.sin(angle);next.y=y+Math.sin(k*4+a*3)+.043*Math.sin(phase);next.z=(j+.5)*cell-offset*Math.cos(angle);
+     next.f=Math.cos(angle);next.g=Math.sin(angle);next.size=scale;next.phase=phase;next.flight=1;next.beat=smooth(-.3,.5,Math.sin(a*8+k*.7));next.bank=.18;bird();
     }
    }
   }

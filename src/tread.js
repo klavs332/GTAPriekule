@@ -1,15 +1,9 @@
 // What a tyre does to the ground under it, without anything drawn: marks.js draws it, feel.js, gamepad.js and
 // audio.js let it be felt and heard. Types as in surface(): 0 paved, 1 gravel, 2 grass and earth, 3 ice.
-import {surface} from './town.js';
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v;
 
-const spot={x:0,z:0};
 /** The ground that is seen under one wheel, and .5 more on the red gravel of the race track. */
-export function footing(x,z){
- spot.x=x;spot.z=z;
- const {look,r}=surface(spot);
- return look===1&&r?.k==='raceway'?1.5:look;
-}
+export {lookAt as footing} from './town.js';
 
 /**
  * How fast the treads of both axles rub over the ground, m/s: [along, across] in front, then behind.

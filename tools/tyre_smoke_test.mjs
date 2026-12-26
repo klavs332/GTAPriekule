@@ -24,4 +24,8 @@ Object.assign(car,{speed:12,slip:.6,spin:4,gas:1});run(60);check(count()>30,'smo
 Object.assign(car,{speed:0,slip:0,spin:0,gas:0});run(300);check(count()===0,'it goes away');
 run(30,[{...car,id:'1',speed:12,slip:.6}]);check(count()>10,'other cars smoke');
 run(300);run(30,[{...car,id:'2',speed:12,slip:.6,ghost:true}]);check(count()===0,'the ghost does not');
+{ // One slides, the next in the list stands still 30 m away.
+ const z=car.z-30,at=cloud.geometry.attributes.position.array;run(30,[{...car,id:'3',speed:12,slip:.6},{...car,id:'4',z,speed:0,slip:0}]);
+ check(count()>10,'one of two smokes');for(let i=0;i<count();i++)check(Math.abs(at[i*3+2]-z)>12,'and not the one beside it');
+}
 console.log('Tyre smoke: braking, corners, drift, handbrake, wheelspin, other cars');

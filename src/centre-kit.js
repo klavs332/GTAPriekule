@@ -209,7 +209,7 @@ export function blocks(scene,town,excluded,designs){
   });
   set.push({b,meshes});excluded.add(id);
  }
- return (x,z)=>{for(const {b,meshes:[main,near]} of set){
-  const d=Math.hypot(x-b.x,z-b.z)-b.l*.56;main.visible=d<435;main.castShadow=d<114;near.visible=d<105;near.castShadow=d<32;
+ return (x,z)=>{for(const {b,meshes} of set){
+  const main=meshes[0],near=meshes[1],d=Math.sqrt((x-b.x)**2+(z-b.z)**2)-b.l*.56;main.visible=d<435;main.castShadow=d<114;near.visible=d<105;near.castShadow=d<32;
  }};
 }

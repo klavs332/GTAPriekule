@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.320',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'1.319',date:'27.12.2026.',title:'Audi A4 B6 Avant quattro un trīs buferu komplekti',changes:[
   ['Audi A4 B6 Avant quattro',
    'Tumši violets universālis ar 1,8 l turbo motoru, 190 ZS, 240 Nm un sešu pārnesumu manuālo kārbu',
