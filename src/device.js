@@ -6,8 +6,9 @@
 // sharp as the screen, larger shadows and finer surfaces. An old computer gets the middle, and the player of any computer
 // can choose every level. After a crash the next one down is chosen, see `watchCrash`. ?atrs (poor), ?viegls, ?videjs, ?pilns
 // and ?ultra force a level.
+import {touch,graphicsChoice,phoneChoice,lastGraphics} from './graphics-choice.js';
+export {touch,graphicsChoice,phoneChoice};
 const query=typeof location==='undefined'?'':location.search;
-export const touch=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
 /** The visitor asked their system for less motion: nothing sways in the wind. */
 export const calm=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 // Not "priekule.…": those keys tell game.js that somebody has played here before.
@@ -40,15 +41,6 @@ export function poorFor({query='',level='light',touch=false,agent='',memory,core
  return now-slow<WEEK||/Android/.test(agent)&&((memory??4)<=2||cores>0&&cores<=4||weakCard(card()));
 }
 function tooSlowAt(key=KEY){try{return Number(localStorage.getItem(key))||0}catch{return 0}}
-/** A choice kept by this browser. '' means that the device decides. */
-const kept=key=>({
- get value(){try{return localStorage.getItem(key)||''}catch{return ''}},
- set value(v){try{if(v)localStorage.setItem(key,v);else localStorage.removeItem(key)}catch{}}
-});
-/** What the player of a computer has chosen: 'atra', 'viegla', 'videja', 'pilna', 'ultra' or '' for the computer to decide. */
-export const graphicsChoice=kept('priekule-grafika-datoram');
-/** What the player of a phone has chosen in the settings: 'atra', 'viegla', 'videja' or ''. */
-export const phoneChoice=kept('priekule-grafika-telefonam');
 let asked;
 export function cardName(){
  if(asked!==undefined)return asked;
@@ -144,7 +136,7 @@ export function sceneWatch(store,page){
 if(!touch&&typeof document!=='undefined'&&document.getElementById?.('settings'))watchCrash();
 export const {level}=decided;
 // For the next start: src/loader.js asks for the pictures of this level before the game runs.
-try{localStorage.setItem('priekule-grafika-pedeja',nameOf(decided))}catch{}
+lastGraphics.value=nameOf(decided);
 export const light=level==='light',medium=level==='medium';
 /** The cheapest graphics. `light` is true as well, so only what is cheaper still has to ask for it. */
 export const {poor,ultra}=decided;

@@ -5,6 +5,7 @@ import {packGrid} from '../src/map-data.js';
 import {later,levelled} from '../src/stream.js';
 import {packSky} from './sky-pack.mjs';
 import {wallImages} from './wall-images.mjs';
+import {startFacts} from './start-facts.mjs';
 const read=file=>fs.readFileSync(file,'utf8');
 // Models, pictures, sounds and map data stay out of the code: each part is a script of its own in the page, in base64.
 // The server sends them as files that browsers keep, so a new version downloads only the code. window.dati in src/loader.js reads them.
@@ -40,7 +41,7 @@ const data={name:'dati',setup(b){
   return {contents:'export default window.dati('+JSON.stringify(name)+')'};
 })}};
 const out=await build({entryPoints:['src/game.js'],define:wallImages(),bundle:true,plugins:[data],format:'iife',platform:'browser',minify:true,target:'es2020',write:false,legalComments:'inline'});
-const loader=await build({entryPoints:['src/loader.js'],bundle:true,format:'iife',minify:true,target:'es2020',write:false});
+const loader=await build({entryPoints:['src/loader.js'],define:{START_FACTS:JSON.stringify(startFacts())},bundle:true,format:'iife',minify:true,target:'es2020',write:false});
 // Pair each car with its own ambient occlusion, so switching to one
 // model never downloads the shadows of all the others.
 const parts=new Map();
@@ -58,8 +59,11 @@ const texts=[...parts.values()].map(names=>{
 });
 const game='/*spele*/'+out.outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
 const html=read('src/index.html')
-.replace('/*STREAM*/',()=>loader.outputFiles[0].text)
+.replace('/*STREAM*/',()=>loader.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'))
 .replace('/*CSS*/',()=>read('src/style.css'))
+.replace('/*START*/',()=>read('src/start.css'))
+.replace('/*MAP*/',()=>fs.readFileSync('data/start-map.webp').toString('base64'))
+.replace('/*HOUSES*/',()=>fs.readFileSync('data/start-houses.webp').toString('base64'))
 .replace('/*ICON*/',()=>fs.readFileSync('data/icon.png').toString('base64'))
 .replace('/*TALL*/',()=>fs.readFileSync('data/loading-tall.webp').toString('base64'))
 .replace('/*WIDE*/',()=>fs.readFileSync('data/loading-wide.webp').toString('base64'))

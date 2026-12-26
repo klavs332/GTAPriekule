@@ -4,6 +4,7 @@
 // colour of the house: mortar, bare wood, rust, lichen. No picture is downloaded.
 import * as T from 'three';
 import {pick} from './device.js';
+import {once} from './once.js';
 
 /** Width and height in metres of one repeat, in the order of the layers. */
 export const skins=[
@@ -155,10 +156,10 @@ export function drawSkins(S){
  return data;
 }
 /** The layers as one texture, or null on phones: they keep the small drawn atlas. */
-export function houseSkins(){
+export const houseSkins=once(()=>{
  const S=pick(0,0,512,1024);if(!S)return null;
  const texture=new T.DataArrayTexture(drawSkins(S),S,S,skins.length);
  texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearMipmapLinearFilter;
  texture.generateMipmaps=true;texture.anisotropy=pick(1,1,8,16);texture.needsUpdate=true;
  return texture;
-}
+});

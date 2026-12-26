@@ -11,6 +11,7 @@ import {H} from './height.js';
 import {light} from './device.js';
 import {tileSheet} from './tile-sheet.js';
 import {festive} from './season.js';
+import {once} from './once.js';
 
 const COLS=8,ROWS=4,PAD=8,CELL=256,IN=CELL-2*PAD;
 // Name, slot in the atlas and metres that one tile covers across and up.
@@ -28,7 +29,7 @@ function random(seed){
   return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 }
 
-function atlas(){
+export const blockAtlas=once(()=>{
   const k=light?.5:1,r=random(7411),{sheet,c,g,put}=tileSheet(COLS*CELL*k,ROWS*CELL*k,CELL*k);
   g.scale(k,k);
   const rect=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
@@ -122,11 +123,11 @@ function atlas(){
   }
   const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace;map.anisotropy=light?1:4;
   return map;
-}
+});
 
 /** One material for all the blocks. */
 export function blockMaterial(){
-  const material=new T.MeshLambertMaterial({map:atlas(),vertexColors:true,side:T.DoubleSide});
+  const material=new T.MeshLambertMaterial({map:blockAtlas(),vertexColors:true,side:T.DoubleSide});
   const size=`vec2(${COLS*CELL}.,${ROWS*CELL}.)`,ratio=`vec2(${IN}./${COLS*CELL}.,${IN}./${ROWS*CELL}.)`;
   const at=p=>`(origin+(${PAD}.+${IN}.*fract(${p}))/${size})`,clip=v=>`clamp(${v}*${ratio},-7./${size},7./${size})`;
   material.onBeforeCompile=s=>{
