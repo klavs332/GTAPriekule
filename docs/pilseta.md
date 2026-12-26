@@ -10,6 +10,8 @@
 - Gaisma un laiks: `src/light.js`, `src/night.js`, `src/heaven.js`, `src/weather.js`, `src/rain.js`, `src/season.js`, `src/holiday.js`
 - Lidlauks `src/airfield*.js`, karte `src/map.js`, garāmbraucēji un cilvēki `src/life.js`
 
+**Ultra gaisma** (`src/light.js`, citos līmeņos nekas no tā nav): stiprāka saule, ēnas gaisma no debesu krāsas un no saulainas zemes, bālāka toņu līkne un neliels debess spīdums slīpā leņķī. Koki šo spīdumu izslēdz ar `NO_SKY_SHEEN`, jo tiem ir savs. Ja maini gaismu, apskati dienu, `hour=20`, `hour=22`, `season=rainultra` un `season=winterultra`.
+
 Datu precizitāte un avoti ir [avoti.md](avoti.md), datu pārrēķins ir [dati.md](dati.md).
 
 **Pārbaude:** apskati attēlu, piemēram, `node tools/shot.mjs tools/scenes.js .work/iela "name=diena&x=-191.7&z=-531&head=185&pitch=-0.16"`.

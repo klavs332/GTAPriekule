@@ -160,7 +160,10 @@ export function roadMarkings(scene,{asphalt,grit}){
       // through in broad patches, as well as right at the edges.
       float worn=step(-225.,p.x)*step(p.x,-160.)*step(-865.,p.y)*step(p.y,-280.);
       use=min(1.,use+.12*worn);
-      float limit=mix(-.095,.028,use);
+${ultra?`      // Rubber and dust have dulled it, most where the tyres cross it. Nothing on a road stays white for long.
+      use=min(1.,use+.03);
+      diffuseColor.rgb*=mix(vec3(.86,.845,.815),vec3(.96,.955,.93),smoothstep(-.10,.12,wear+.2*chip));
+`:''}      float limit=mix(-.095,.028,use);
       float fleck=smoothstep(limit,limit+.085,wear+.16*chip-.055*edge);
       float opacity=mix(.42,.05,use)+mix(.48,.66,use)*fleck;
       diffuseColor.a=opacity*(1.-smoothstep(${range-70}.,${range}.,length(cameraPosition.xz-p)));
