@@ -22,8 +22,8 @@
 
 Spied **U** un izvēlies misiju vai **Abas pēc kārtas**. Brauc uz zilgano staru, apstājies aplī un pagaidi.
 
-1. **Brāļu kapi.** Aizbrauc uzpīpēt.
-2. **Pie Gata.** Aizbrauc uz aliem.
+1. **Klusuma brīdis.** Aizbrauc uz Brāļu kapiem uzpīpēt.
+2. **Vakars pie Gata.** Aizbrauc uz aliem.
 
 Katra misija sākas tur, kur beidzas iepriekšējā. Labākie laiki glabājas šajā pārlūkā, vasarai un ziemai atsevišķi. Ja brauc istabā, draugi saņem paziņojumu par izpildītu misiju.
 
