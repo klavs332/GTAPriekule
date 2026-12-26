@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.306',date:'27.12.2026.',title:'Piedziņas klase, garāžas auto un uzpilde pirms Līgo un Vecpils kopīgā…',changes:[
+  ['Izvēlies klasi un auto pirms kopīgajām sacīkstēm',
+   'Līgo gonkā un Vecpils autokrosā aicinātājs izvēlas AWD, RWD vai FWD',
+   'Kad visi pieteikušies, tev ir 15 sekundes, lai izvēlētos atbilstošu auto no savas garāžas. Der arī pārbūve uz 4Motion',
+   'Vari uzreiz uzpildīt izvēlēto auto par degvielas stacijas cenu. Ja neko nenospiedīsi, startēsi ar atzīmēto auto']
+ ]},
  {version:'1.305',date:'27.12.2026.',title:'Lielāks lēciens un nedaudz brīvāka sānslīde Vecpilī',changes:[
   ['Vecpils autokross',
    'Aiz asā labā līkuma tagad ir lielāks lēciens. Jo ātrāk uzbrauksi kalnā, jo tālāk aizlidosi',
