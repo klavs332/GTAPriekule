@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.297',date:'26.12.2026.',title:'Smalkāks bruģis ar tumšākām šuvēm',changes:[
+  ['Smalkāks bruģis',
+   'Uz ietvēm, pie veikaliem un pagalmos bruģakmeņi ir mazāki un tumšās šuves starp tiem redzamas skaidrāk',
+   'Tuvumā var saskatīt akmeņu slīpās malas un nelielus robus']
+ ]},
  {version:'1.296',date:'26.12.2026.',title:'No Judu kapiem uz Priekules–Paplakas ceļu pa granti un vēl 1 jaunums',changes:[
   ['No Judu kapiem līdz Paplakas ceļam',
    'Brauc gar Judu kapiem un pēc 1,54 km izbrauksi uz Priekules–Paplakas ceļa. Pa kreisi ir Priekule, pa labi var braukt Paplakas virzienā līdz kartes malai',

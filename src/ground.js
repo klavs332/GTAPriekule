@@ -262,14 +262,23 @@ const FINE_ROAD=`
       earth*=1.+(crumb.r-.5)*.62;
       slope+=grass*smoothstep(.3,.8,worn)*((crumb.gb-.5)*.75+(texture2D(clumps,world*.41).rg-.5)*.10);
 `,PAVING=winter?'':`
+ // Seven interlocking blocks across the photo. Keep the same pitch and
+ // mip level through the transition to the detailed roundabout surface.
+ vec4 pavingSample(vec2 p,vec2 gx,vec2 gy){
+  const float scale=.56;
+  vec4 slab=texture2DGradEXT(cobble,p*scale,gx*scale,gy*scale);
+  ${ultra?'':'slab.rgb*=.55+.45*smoothstep(.20,.36,slab.g);'}
+  return slab;
+ }
+`,PAVING_RELIEF=winter?'':`
  // Block paving, see blocks(). One block is browner than the next. Sand lies in the joints, and moss where few people walk.
  vec3 pavers(vec2 p,vec2 gx,vec2 gy,float clay,float chips,float mottling,out vec2 lean){
-  vec4 slab=texture2DGradEXT(cobble,p*.41,gx*.41,gy*.41);
-  float joint=1.-smoothstep(.04,.30,slab.a);
+  vec4 slab=pavingSample(p,gx,gy);
+  float joint=1.-smoothstep(.08,.38,slab.a);
   vec3 c=slab.r*mix(vec3(1.585,1.55,1.475),vec3(1.60,1.12,.96),clay)+(slab.a-.62)*vec3(.075,.010,-.055)*(1.-joint);
   c*=.95+chips*.42+mottling*.45;
   float moss=smoothstep(.52,.86,texture2D(clumps,p*.053).g+(texture2D(clumps,p.yx*.9).r-.5)*.25);
-  vec3 seam=mix(vec3(.385,.362,.318),vec3(.295,.305,.20),moss)*(.86+chips*.9);
+  vec3 seam=mix(vec3(.27,.25,.22),vec3(.20,.22,.15),moss)*(.86+chips*.9);
   lean=(slab.gb-.5)*1.15+(texture2D(clumps,p*.21).rg-.5)*.028;
   return mix(c,seam,joint*.86);
  }
@@ -311,7 +320,7 @@ const SUMMER=`
       color=mix(color,vec3(tone)*${ultra?'vec3(.953,.950,.943),.78':'vec3(1.004,1.,.988),.62'}*road)*(1.+batch*road);
       ${ultra?WORN:'relief=granules*2.1+chips*.8;'}
       if(stone>.004){
-        ${ultra?PAVERS:`vec3 blocks=texture2DGradEXT(cobble,world*.41,gx*.41,gy*.41).rgb;
+        ${ultra?PAVERS:`vec3 blocks=pavingSample(world,gx,gy).rgb;
         float clay=smoothstep(.148,.185,paint.r-paint.b);
         blocks*=mix(vec3(1.45,1.55,1.67),vec3(1.46,1.12,1.09),clay);
         color=mix(color,blocks+mottling*.31+granules*.51,stone);
@@ -400,7 +409,7 @@ const PLAIN=`
       color+=granules*.42;
       color=mix(color,vec3(dot(color,vec3(.34,.5,.16)))*vec3(1.004,1.,.988),.62*road)*(1.+grain*.35*road);
       if(stone>.004){
-        vec3 blocks=texture2DGradEXT(cobble,world*.41,gx*.41,gy*.41).rgb*mix(vec3(1.45,1.55,1.67),vec3(1.46,1.12,1.09),smoothstep(.148,.185,paint.r-paint.b));
+        vec3 blocks=pavingSample(world,gx,gy).rgb*mix(vec3(1.45,1.55,1.67),vec3(1.46,1.12,1.09),smoothstep(.148,.185,paint.r-paint.b));
         color=mix(color,blocks+mottling*.31+granules*.3,stone);
       }
       if(sand>.004){
@@ -540,7 +549,7 @@ function surfaceShader(shader){
  if(detail)Object.assign(shader.uniforms,roadOverlay);
  shader.vertexShader='varying vec2 world;\n'+(hollow?'attribute float bank;varying float vBank;\n':'')+shader.vertexShader.replace('#include <begin_vertex>',
    '#include <begin_vertex>\n world=(modelMatrix*vec4(position,1.)).xz;'+(hollow?'vBank=bank;':''));
- shader.fragmentShader=(hollow?'varying float vBank;\n':'')+(detail?'uniform sampler2D junction;\n':'')+(winter?'':'uniform sampler2D grit,stones;\n')+'uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+(winter?(ultra?'uniform sampler2D grit,clumps;\n':'')+(FROZEN?iceDeclare:'')+groundSnowDeclare:lawnColour+lawnBare)+(light||medium?'':PEBBLES)+(ultra?PAVING+glint:'')+shader.fragmentShader.replace('#include <map_fragment>',`
+ shader.fragmentShader=(hollow?'varying float vBank;\n':'')+(detail?'uniform sampler2D junction;\n':'')+(winter?'':'uniform sampler2D grit,stones;\n')+'uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+(winter?(ultra?'uniform sampler2D grit,clumps;\n':'')+(FROZEN?iceDeclare:'')+groundSnowDeclare:lawnColour+lawnBare)+(light||medium?'':PEBBLES)+PAVING+(ultra?PAVING_RELIEF+glint:'')+shader.fragmentShader.replace('#include <map_fragment>',`
     vec4 terrain=texture2D(map,vMapUv);
     vec3 paint=terrain.rgb;
     ${winter?'float grass=smoothstep(.008,.064,paint.g-paint.r);':plain?EDGED:RAGGED}
