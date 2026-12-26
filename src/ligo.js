@@ -124,7 +124,8 @@ for(const {p,w} of tracks)for(const side of [-1,1]){
  }
 }
 // Height of the banks at each point of their line, for the picture and for the wheels.
-for(const e of edges)e.tops=e.line.map(([x,z],i)=>.89+.23*Math.abs(Math.sin(x*12.9+z*78.2))+.21*Math.sin(i*.48));
+export const bankTops=line=>line.map(([x,z],i)=>.89+.23*Math.abs(Math.sin(x*12.9+z*78.2))+.21*Math.sin(i*.48));
+for(const e of edges)e.tops=bankTops(e.line);
 // Positions of the two humps from the club diagram. Heights and gradients
 // are approximate. These broad crests affect suspension, shadows and grip.
 const hump=(x,z,a,b,c,s)=>Math.exp(-(((x-a)*c+(z-b)*s)**2/98+((x-a)*s-(z-b)*c)**2/156));

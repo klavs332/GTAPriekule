@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:'src',contents:"export {gripOn} from './dynamics.js';export {CLAY} from './vecpils.js';export {surface,wheelGround,blocked,closest} from './town.js';export {race} from './rivals.js';export {courses,straights,straightNear,nudge,gridOf,groupRace,meeting,meetSpot} from './together.js';export {sharedTree,SLOW} from './drag.js';export {career} from './career.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
+const out=await build({stdin:{resolveDir:'src',contents:"export {gripOn} from './dynamics.js';export {CLAY,lanes,vecpilsTrees} from './vecpils.js';export {berm} from './cushion.js';export {beside,closeTo} from './ligo.js';export {surface,wheelGround,blocked,closest} from './town.js';export {race} from './rivals.js';export {courses,straights,straightNear,nudge,gridOf,groupRace,meeting,meetSpot} from './together.js';export {sharedTree,SLOW} from './drag.js';export {career} from './career.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const G=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 test('Every course has a free place for all eight',()=>{
  for(const r of G.courses){
@@ -21,6 +21,22 @@ function drive(route,v,drivers,pause=0){
  }
  return {s,told,t};
 }
+test('Earth banks on both sides leave the full track and the starting lane clear',()=>{
+ assert.deepEqual(G.lanes.map(t=>t.w),[13,15]);
+ const trees=G.vecpilsTrees();
+ assert.ok(trees.length>0);
+ for(const {p,w} of G.lanes){
+  for(const tree of trees)assert.ok(!G.closeTo(tree,p,w/2+17));
+  for(let i=0;i<p.length;i++){
+   for(const side of [-.5,0,.5])assert.equal(G.berm(...G.beside(p,i,side*w)),0);
+  }
+ }
+ const {p,w}=G.lanes[0];
+ for(const side of [-1,1]){
+  const bank=p.filter((_,i)=>G.berm(...G.beside(p,i,side*(w/2+1.3)))>.4);
+  assert.ok(bank.length>p.length*.8);
+ }
+});
 test('Vecpils is a clockwise clay circuit with a separate start for both the career and a group, with no free-drive destination',()=>{
  const r=G.courses.find(r=>r.id==='vecpils'),solo=G.race({id:r.id,seed:1,against:'golf3'});
  assert.ok(r.away&&r.solid&&r.loose&&!r.joker&&G.career().open(r.id));
