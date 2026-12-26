@@ -217,7 +217,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  function ahead(kind){
   if(spare&&(!kind||spare.key!==keyOf(kind))){spare.auto.dispose();spare=null}
   if(!kind||spare)return;
-  spare={...built(kind),key:keyOf(kind)};
+  spare=Object.assign(built(kind),{key:keyOf(kind)}); // the same object: ready() replaces itself on it
  }
  /** A car whose shaders are begun in the next frame and not all at once: ready() works on them until it says true. */
  function built(kind){
