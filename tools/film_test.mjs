@@ -1,13 +1,14 @@
 // Tests of the acted scenes: the time line, the steps, skipping, putting everything back, and seeing one again without a reward.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {decode} from '../src/film/mix.js';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
- export * as jump from './film/scene00.js';export * as scene from './film/scene02.js';export * as yard from './film/scene01.js';export * as ditch from './film/scene03.js';export {films} from './film/player.js';export * from './film/puppet.js';export * as T from 'three';
+ export * as jump from './film/scene00.js';export * as scene from './film/scene02.js';export * as yard from './film/scene01.js';export * as ditch from './film/scene03.js';export {films} from './film/player.js';export * from './film/puppet.js';export * as kit from './film/kit.js';export {all} from './film/scenes.js';export * as T from 'three';
  export {career,fresh,TOLD} from './career.js'`},bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl','.png':'dataurl','.webp':'dataurl','.mp3':'binary','.glb':'binary'},
- plugins:[{name:'nobody',setup(b){b.onLoad({filter:/film[\\/]actors\.js$/},()=>({contents:'export const castActor=async()=>null'}));b.onResolve({filter:/\/actors\.js$/},()=>({path:'/film/actors.js'}))}}]});
+ plugins:[{name:'nobody',setup(b){b.onLoad({filter:/film[\\/]actors\.js$/},()=>({contents:'export const castActor=async id=>globalThis.castFor?.(id)??null'}));b.onResolve({filter:/\/actors\.js$/},()=>({path:'/film/actors.js'}))}}]});
 const M=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64')),{scene,films,T,yard,ditch,jump}=M;
 
 test('Words and noises follow each other inside the scene',()=>{
@@ -114,6 +115,73 @@ test('Turning away, looking back and passing the bottle never flip a head or a w
  }
 });
 
+// --- the men as they really are: the bones of the .bin files, without skin
+const books={};
+function man(id){
+ const {bones:rows,eyes}=books[id]||=(b=>JSON.parse(b.subarray(4,4+b.readUInt32LE(0))))(fs.readFileSync(new URL('../src/film/actors/'+id+'.bin',import.meta.url)));
+ const group=new T.Group(),out={},list=[],actor={id,group,bones:out,face(w){actor.mien={...w}},look(...a){actor.gaze=a},dispose(){}};
+ for(const [name,parent,x,y,z,...q] of rows){const b=out[name]=new T.Bone();b.position.set(x,y,z);b.quaternion.fromArray(q);list.push(b);(parent<0?group:list[parent]).add(b)}
+ for(const [x,y,z] of eyes){const e=new T.Group();e.position.set(x,y,z);e.userData.turn={};out.Head.add(e)}
+ return actor;
+}
+const JOINTS=['Hips','Spine2','Head',...['Left','Right'].flatMap(s=>['Arm','ForeArm','Hand','HandIndex3','Leg','Foot','ToeBase'].map(n=>s+n))];
+const seen=actor=>{actor.group.updateWorldMatrix(true,true);return Object.fromEntries(JOINTS.map(n=>[n,{p:actor.bones[n].getWorldPosition(new T.Vector3()),q:actor.bones[n].getWorldQuaternion(new T.Quaternion())}]))};
+const FACE=new Set('jaw closed round wide bite tongue smile press sneer browDown browUp browInner squint blink smileLeft smileRight frown eyeWide puff cheek browLeft browRight lipIn chin'.split(' '));
+/** Between two frames of the film nothing may jerk: [metres a joint may leave its course by, radians it may turn]. A hand may be thrown, a head may not. */
+const CALM={Hips:[.07,.27],Spine2:[.07,.30],Head:[.07,.36]},QUICK=[.25,.80];
+/** Watches the men of a scene through every frame. `at(t)` poses them, `cuts` are the seconds, or [from,to], at which they may jump. */
+function watch(title,length,at,men,{cuts=[],plan}={}){
+ const rest=men.map(a=>{const r=man(a.id);return seen(r)}),keep=[],wrong=[],need=(ok,what)=>{if(!ok)wrong.push(what)};let a=null,b=null;
+ for(let i=0;i<length*24-1;i++){
+  const t=i/24;at(t);
+  const now=men.map(m=>m.group.visible===false?null:seen(m)),cut=cuts.some(c=>{const [from,to]=Array.isArray(c)?c:[c,c];return t>=from-.001&&t<to+2.1/24});
+  now.forEach((s,k)=>{
+   if(!s)return;const who=title+', '+men[k].id+' at '+t.toFixed(2);
+   for(const n of JOINTS)assert.ok(Number.isFinite(s[n].p.x+s[n].q.w),n+' is lost: '+who);
+   const turn=(n,m)=>{const of=x=>s[x].q.clone().multiply(rest[k][x].q.clone().invert());return of(n).angleTo(of(m))};
+   need(turn('Head','Spine2')<1.45,'the neck, '+who);need(turn('Hips','Spine2')<1.1,'the back, '+who);
+   for(const side of ['Left','Right']){
+    const p=n=>s[side+n].p,fore=p('Hand').clone().sub(p('ForeArm')).normalize(),r=rest[k],fingers=(x,o)=>o.p.clone().sub(x.p).normalize();
+    need(Math.abs(turn(side+'Hand',side+'ForeArm'))<2.2,side+' wrist '+turn(side+'Hand',side+'ForeArm').toFixed(2)+', '+who);
+    need(p('Arm').distanceTo(p('Hand'))<r[side+'Arm'].p.distanceTo(r[side+'ForeArm'].p)+r[side+'ForeArm'].p.distanceTo(r[side+'Hand'].p)+1e-4,'the arm, '+who);
+   }
+   const w=men[k].mien;for(const n in w)need(FACE.has(n)&&w[n]>=0&&w[n]<=1,n+' '+w[n]+' of the face, '+who);
+   if(cut||!a?.[k]||!b?.[k])return;
+   for(const n of JOINTS){
+    const [far,round]=CALM[n]||QUICK,off=s[n].p.clone().addScaledVector(b[k][n].p,-2).add(a[k][n].p).length(),turned=s[n].q.angleTo(b[k][n].q);
+    need(off<far,n+' jerks '+(off*1000).toFixed(0)+' mm, '+who);need(turned<round,n+' turns '+turned.toFixed(2)+', '+who);
+   }
+   if(plan&&!k)for(const side of [1,-1]){ // what the sole stands on does not move, neither under the toes nor under the heel
+    const f=plan(side,t),g=plan(side,t-1/24),n=(side>0?'Left':'Right')+'ToeBase';
+    if(!f.lift&&!g.lift&&f.roll>=0&&g.roll>=0&&s[n].p.y<.06)need(s[n].p.distanceTo(b[k][n].p)<.012,n+' slides '+(s[n].p.distanceTo(b[k][n].p)*1000).toFixed(0)+' mm, '+who);
+   }
+  });
+  if(i%97===50)keep.push([t,now.map(s=>s&&JOINTS.map(n=>[...s[n].p.toArray(),...s[n].q.toArray()])),men.map(m=>m.mien)]);
+  a=b;b=now;
+ }
+ assert.equal(wrong.slice(0,+process.env.FAULTS||12).join('\n'),'',wrong.length+' faults');
+ for(const [t,was,mien] of keep.reverse()){at(t);assert.deepEqual(men.map(m=>m.group.visible===false?null:(s=>JOINTS.map(n=>[...s[n].p.toArray(),...s[n].q.toArray()]))(seen(m))),was,title+' is another picture when seeking back to '+t.toFixed(2));mien.forEach((w,k)=>w&&assert.deepEqual(men[k].mien,w))}
+}
+/** A page without a canvas: whatever is drawn, nothing happens. */
+async function blind(work){
+ const had=globalThis.document,any=()=>new Proxy(function(){},{get:(_,k)=>k===Symbol.toPrimitive?()=>0:k==='data'?new Uint8ClampedArray(4<<22):k==='width'?100:any(),apply:()=>any(),set:()=>true});
+ globalThis.document={createElement:()=>({width:0,height:0,style:{},getContext:any,toDataURL:()=>''}),fonts:{load:async()=>{}}};
+ try{await work()}finally{globalThis.document=had}
+}
+for(const s of Object.values(M.all))test('In “'+s.title+'” nobody jerks, slides, breaks a joint or depends on the frame before',()=>blind(async()=>{
+ const men=[],place={group:new T.Group()};globalThis.castFor=id=>{const m=man(id);men.push(m);return m};
+ try{
+  const stage=await s.build({seat:()=>place,golf:()=>null,floor:()=>0,renderer:null,scene:new T.Scene()});stage.fix?.(new T.Matrix4());
+  assert.ok(men.length,'somebody plays');
+  watch(s.title,s.length,t=>s.pose(t,stage,s.view(t)),men,{cuts:s.cuts,plan:s.feet&&((side,t)=>s.feet(side,s.shown?s.shown(t):t))});
+ }finally{globalThis.castFor=null}
+}));
+
+// --- the kit
+const {kit}=M;
+test('The motions of the kit are smooth for both men',()=>{
+ for(const [name,{length,pose}] of Object.entries(kit.MOTIONS))if(name!=='rokas')for(const id of ['gatis','tomass']){const actor=man(id),rig=M.puppet(actor);watch(name,length,t=>pose(t,{rig,actor,floor:()=>0}),[actor])}
+});
 /** As much of a page and of the world as the player of films touches. */
 function theatre({fits=true,breaks=false,ctx=true}={}){
  const el={},make=()=>({hidden:true,style:{setProperty(){},filter:''},textContent:'',clientWidth:1280,clientHeight:720,classList:{toggle(){}},replaceChildren(){}}),$=id=>el[id]||=make(),body=new Set();

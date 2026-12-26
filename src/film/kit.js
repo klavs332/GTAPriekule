@@ -274,7 +274,7 @@ export function between(a,b,u,{start=a,end=b,easy=0}={}){
   const j=v(...(b.joint||a.joint)),way=v(...at).sub(j).normalize(),p=elbow(a,j,way),q=elbow(b,j,way),turn=Math.atan2(p.clone().cross(q).dot(way),p.dot(q));
   pole=p.applyAxisAngle(way,turn*lead).add(j).addScaledVector(way,.2).toArray();
  }else pole=line(a.pole,b.pole,lead);
- return {at,pole,joint:b.joint||a.joint,f:X.clone().applyQuaternion(Q).toArray(),palm:Y.clone().applyQuaternion(Q).toArray(),
+ return {at,pole,joint:b.joint||a.joint,turns:[start,end,turn],f:X.clone().applyQuaternion(Q).toArray(),palm:Y.clone().applyQuaternion(Q).toArray(),
   curl:ca.map((c,i)=>{const p=three(c),q=three(cb[i]);return [mix(p[0],q[0],grip),mix(p[1],q[1],grip),mix(p[2],q[2],grip)]}),
   spread:some('spread',grip),thumb:some('thumb',grip),shrug:some('shrug',lead),reach:some('reach',lead),hang:some('hang',k)};
 }
@@ -328,7 +328,7 @@ export function talk({glances:places=[[0,[0,1.6,4]]],hands:plan,poses,speech=[],
 export function stroll({from=[0,0],to=[0,3],start=.6,every=.52,step=.70,yaw=Math.atan2(to[0]-from[0],to[1]-from[1])}={}){
  const far=Math.hypot(to[0]-from[0],to[1]-from[1]),n=Math.max(1,Math.round(far/step)),end=start+every*n,lands=[-2,-1];for(let i=1;i<=n;i++)lands.push(start+every*i);lands.push(end+every*.8);
  // Up to speed within the first step, and out of it within the last.
- const soften=.55*every,T0=end-start,V=1/(T0-soften),go=t=>{const u=clamp(t-start,0,T0),a=Math.min(u,soften),b=clamp(u-(T0-soften),0,soften);return V*(a*a/(2*soften)+Math.max(0,Math.min(u,T0-soften)-soften)+b-b*b/(2*soften))};
+ const soften=every*(.55+.7*clamp(step/every-1.5)),T0=end-start,V=1/(T0-soften),go=t=>{const u=clamp(t-start,0,T0),a=Math.min(u,soften),b=clamp(u-(T0-soften),0,soften);return V*(a*a/(2*soften)+Math.max(0,Math.min(u,T0-soften)-soften)+b-b*b/(2*soften))};
  return {path:t=>{const k=go(t);return [mix(from[0],to[0],k),mix(from[1],to[1],k),yaw]},lands,end};
 }
 const say=(mouthing=>(who,t)=>mouthing(t))(t=>{ // words of no language, for the studio
@@ -346,7 +346,7 @@ export const MOTIONS={
   return (t,s)=>{play(t,s)}}),
  'dusmojas':motion(6,()=>talk({seed:11,energy:1.5,who:'x',mouth:say,until:6,feelings:[[0,'miers'],[.4,'dusmas']],lean:keyed([[0,0,0,0],[.5,0,0,0],[1.1,.10,0,0],[6,.10,0,0]]),path:keyed([[0,0,0,0],[2.35,0,0,0],[2.85,.03,.30,0]]),lands:[-2,-1,2.8,3.15],hands:{right:[[.3,.7,'pirksts gaisā'],[2.45,2.8,'rādīt'],[4.7,5.2,'dūre']],left:[[.5,1.0,'sakostas dūres']]}})),
  iet:motion(4.4,()=>{const w=stroll({from:[0,-2.0],to:[0,1.4],start:.5,every:.50,step:.68});return talk({seed:3,...w})}),
- skrien:motion(2.6,()=>{const w=stroll({from:[0,-3.2],to:[0,1.6],start:.2,every:.33,step:.96});return talk({seed:3,energy:1.5,lean:[.14,0,0],...w})}),
+ skrien:motion(2.6,()=>{const w=stroll({from:[0,-3.2],to:[0,1.6],start:.2,every:.35,step:.86});return talk({seed:3,energy:1.5,lean:[.14,0,0],...w})}),
  'apgriežas':motion(4.5,()=>talk({seed:4,path:[0,0],facing:keyed([[0,0],[1.05,0],[1.75,1.7,'go'],[2.45,PI]]),lands:[-2,-1,1.45,1.8,2.15,2.5],glances:[[0,FRONT],[.8,[3,1.5,-1.2]],[1.7,[0,1.6,-4]]]})),
  'rāda':motion(5,()=>talk({seed:6,glances:[[0,FRONT],[.7,[2.6,1.3,3]],[2.6,FRONT]],lean:keyed([[0,0,0],[.7,0,0],[1.2,.05,.12],[3.6,.05,.12],[4.3,0,0]]),hands:{left:[[.85,1.4,pointAt([2.6,1.3,3])],[3.5,4.2,'brīvi']]}})),
  'māj':motion(4,()=>talk({seed:8,feelings:[[0,'smaids',.8]],hands:{right:[[.4,1.0,'mājiens'],[3,3.6,'brīvi']]}})),

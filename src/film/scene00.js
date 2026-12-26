@@ -20,6 +20,8 @@ const X=-182.75,Z=-815.25,PI=Math.PI,v=(...a)=>new T.Vector3(...a);
 const JUMP=2.1,PULL=4.05,OPEN=4.85,FLARE=7.5,LAND=8.25;
 /** The cuts of the second half: along the Getz, at its boot, over the crate. */
 export const CAR=10.4,BOOT=14.6,CRATE=16.2;
+/** Where the picture and the man in it may jump, for film_test.mjs. */
+export const cuts=[[JUMP,JUMP+.3],CAR,BOOT,CRATE];
 // The room of scene 01, half a turn round: its [x,z] in the metres of this one.
 const yard=(x,z)=>[-.35-x,-16.25-z],GETZ=-3.29,HINGE=[1.42,1.43],LID=1.32;
 const ground=[-4.25,3.55],steps=[8.99,9.45,9.91,10.37,10.83],around=[10.88,11.36,11.84,12.32,12.78,13.22,13.64,14.04,14.4,14.74,16.45,16.72];
@@ -155,7 +157,7 @@ const lifting=(t,side,{base,local,angle})=>({at:local(-.45,base+HINGE[0]-.52*Mat
  pole:[-.55,1,-.36],f:[.1,.1,.86],palm:[.95,-.28,-.12],curl:.84,reach:.3});
 /** Both take the crate by its short sides. */
 const taking=(t,side,{base,local})=>{const s=side==='Left'?1:-1,[bx,bz]=yard(0,-1.72);return {at:local(bx+s*.235,base+.79,bz-.03),pole:[s*.62,.75,-.25],f:[-s*.18,-.35,.92],palm:[-s,-.1,-.05],curl:.84,reach:.3}};
-const reaching=hands({left:[[-1,0,flight],[8.3,8.95,'brīvi'],[16.38,17,taking]],right:[[-1,0,flight],[8.26,8.9,'brīvi'],[15.08,15.42,lifting],[16.2,16.95,taking]]},{},{seed:6});
+const reaching=hands({left:[[-1,0,flight],[8.3,9.12,'brīvi'],[16.38,17,taking]],right:[[-1,0,flight],[8.26,9.06,'brīvi'],[15.08,15.42,lifting],[16.2,16.95,taking]]},{},{seed:6});
 // First the way, then the shop door and the street: nobody is looking.
 const sight=glances([[0,[-3.4,1.2,-4]],[9.2,[-5.4,1.7,-7.4]],[9.9,[-2.0,1.3,-14]],[11.5,[-.5,1.15,-13.4]],[12.35,[-1.7,1.1,-17]],[13.2,[-.45,1.0,-14.9]],[14.42,[-6.5,1.6,-13.6]],[14.98,[-.45,.95,-14.9]],[15.55,[-.42,1.3,-15]],[16.1,[-.35,.85,-14.5]],[16.92,[3.4,1.4,-9]],[17.62,[-.35,.85,-14.5]]]
  .map(([t,p])=>[t,(_,to)=>to?to.local(...p):p]),{seed:6});

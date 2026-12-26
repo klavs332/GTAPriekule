@@ -66,14 +66,14 @@ const C=[-.735,.985,.065],HOLD=[unit([.80,-.04,-.6]),unit([-.6,0,-.8])];
 const GIVE=[-3.22,1.14,-2.22],GAVE=[unit([-.95,.04,-.30]),unit([-.30,0,.95])],TOOK=[unit([.90,.08,.42]),unit([.42,0,-.90])];
 const left={
  roof:()=>({at:[-4.36,1.44,-5.62],pole:[-5.2,1.1,-5.4],f:unit([.9,-.1,-.2]),palm:unit([.1,-1,0]),curl:.12,shrug:.2}),
- sill:t=>({at:[-.772+.004*drift(t,3),SILL+.052,-.165],pole:[-.80,.60,-.95],f:unit([.34,-.36,.92]),palm:unit([.18,-.95,-.4]),curl:[.2,.22+.05*drift(t*1.7,4),.28,.34,.4],shrug:.10}),
+ sill:t=>({at:[-.772+.004*drift(t,3),SILL+.052,-.165],pole:[-.95,.62,-.90],f:unit([.34,-.36,.92]),palm:unit([.06,-.97,-.4]),curl:[.2,.22+.05*drift(t*1.7,4),.28,.34,.4],shrug:.10}),
  // In through the window, over the end of the dashboard.
  dash:()=>({at:[DASH.x-.115,DASH.y+.070,DASH.z+.060],pole:[-1.1,.6,-.9],f:unit([.80,-.36,-.46]),palm:unit([-.30,-.93,.12]),curl:[.42,.42,.50,.62,.70],shrug:.1,reach:.35}),
  lift:()=>({at:[-.84,1.075,-.28],pole:[-1.1,.6,-.95],f:unit([.62,.10,.45]),palm:unit([.2,-.75,.5]),curl:[.55,.6,.66,.8,.85],shrug:.05}),
  // The edge of the lighter under the cap, the forefinger of the other hand is the fulcrum.
  cap:()=>({at:[-.751,1.138,-.098],pole:[-1.05,.70,-.85],f:unit([.15,-.05,.95]),palm:unit([-.45,-.88,-.1]),curl:[.62,.68,.74,.85,.9]}),
  pop:()=>({at:[-.765,1.195,-.115],pole:[-1.05,.75,-.85],f:unit([.12,.30,.92]),palm:unit([-.50,-.80,.25]),curl:[.62,.68,.74,.85,.9]}),
- aim:()=>({at:[-.80,1.02,-.10],pole:[-1.15,.6,-.8],f:unit([.85,.05,.35]),palm:unit([.1,.75,-.6]),curl:[.5,.55,.6,.75,.8]}),
+ aim:()=>({at:[-.80,1.02,-.10],pole:[-1.15,.6,-.8],f:unit([.85,.05,.35]),palm:unit([.25,.8,-.5]),curl:[.5,.55,.6,.75,.8]}),
  toss:()=>({at:[-.68,1.05,-.04],pole:[-1.1,.6,-.7],f:unit([.92,-.05,.35]),palm:unit([.2,.85,-.4]),curl:[.05,.1,.15,.2,.3]}),
  // "The whole crate": an open hand towards the Golf.
  crate:t=>({at:[-1.13+.01*drift(t*2,6),1.10+.02*Math.sin(t*5),-.60],pole:[-1.35,.75,-.35],f:unit([-.35,.18,-.9]),palm:unit([.35,.90,.1]),curl:[.05,.12,.16,.22,.3],shrug:.12}),
@@ -82,7 +82,7 @@ const left={
 };
 const right={
  carry,
- seat:()=>({at:[-4.05,.86,-5.60],pole:[-4.7,1.2,-5.1],f:unit([.7,-.6,-.2]),palm:unit([.3,-.6,-.7]),curl:.3}),
+ seat:()=>({at:[-4.05,.86,-5.60],pole:[-4.6,.5,-6.1],f:unit([.7,-.6,-.2]),palm:unit([.3,-.6,-.7]),curl:.3}),
  wheel:()=>({at:[-3.95,.95,-6.12],pole:[-3.4,.6,-5.9],f:unit([.1,.2,-1]),palm:unit([0,-1,-.2]),curl:.7}),
  // The bottle stands on the edge of the door while he looks for something to open it with.
  show:t=>({at:round([-.80,.99,.115+.003*drift(t,8)],...HOLD),pole:[-1.25,.55,.55],f:HOLD[0],palm:HOLD[1],curl:[.55,.58,.60,.62,.66]}),
@@ -95,8 +95,8 @@ const right={
 /** [begins, arrives, pose] */
 const FREE='brīvi',named=(own,list)=>list.map(([a,b,name])=>[a,b,own[name]||name]);
 const arms=hands({left:named(left,[[-1,-.5,'roof'],[1.15,1.6,FREE],[4.40,5.05,'sill'],[7.15,7.88,'dash'],[8.15,8.85,'lift'],[9.15,9.5,'cap'],[10.02,10.11,'pop'],[10.45,10.82,'aim'],[10.96,11.10,'toss'],[11.32,11.9,'sill'],
-  [12.6,13.15,'crate'],[14.6,15.2,'sill'],[22.02,22.27,'ready'],[22.30,22.40,'slap'],[22.43,22.86,FREE],[26.35,26.75,'roof'],[27.0,27.5,FREE]]),
- right:named(right,[[-1,-.5,'seat'],[.60,1.44,'carry'],[4.40,5.15,'show'],[8.75,9.3,'hold'],[11.1,11.8,'rest'],[22.32,22.71,'bring'],[23.55,23.98,'give'],[24.12,24.24,'let'],[24.28,24.7,FREE],[26.4,26.9,'wheel']])},{},{seed:1});
+  [12.6,13.15,'crate'],[14.6,15.2,'sill'],[22.02,22.27,'ready'],[22.30,22.40,'slap'],[22.43,22.86,FREE]]),
+ right:named(right,[[-1,-.5,'seat'],[.60,1.44,'carry'],[4.40,5.15,'show'],[8.75,9.3,'hold'],[11.1,11.8,'rest'],[22.32,22.71,'bring'],[23.55,23.98,'give'],[24.10,24.28,'let'],[24.28,24.7,FREE],[26.4,26.9,'wheel']])},{},{seed:1});
 const HANDOVER=24.10;
 /** Hands that are lifted over the edge of the door do not go through it. */
 const over=(h,t,a,b,up)=>{const k=Math.sin(PI*clamp((t-a)/(b-a)));return k>0?{...h,at:[h.at[0],h.at[1]+up*k,h.at[2]]}:h};
@@ -120,7 +120,8 @@ const cocked=keyed([[0,0],[4.8,0],[5.5,.09],[7.4,-.10],[9.2,.14],[10.6,.02],[12.
 const crouch=t=>-hipsHigh(t)[0];
 const gatisBody=standing({path,lands:LANDS,seed:1,low:crouch,fold:t=>mix(.36,.78,low(t)),energy:t=>1-.85*during(t,16,16.4,21.6,22),
  lean,tilt:t=>[0,nod(t)[0]+.6*mien.nod(t),cocked(t)[0]]});
-export const feet=gatisBody.feet;
+// On the seat his feet are not where he would stand.
+export const feet=(s,t)=>{const f=gatisBody.feet(s,t);return seated(t)>0?{...f,lift:Math.max(f.lift,.001)}:f};
 
 // --- Tomass in his suit. He waits with folded hands until there is a beer in it for him.
 const TAKE=[23.4,23.95,25.4,26.2],taking=t=>{const back=rise(t,24.12,24.7);return {at:round([mix(GIVE[0],GIVE[0]-.13,back),GIVE[1]+.05*back,mix(GIVE[2],GIVE[2]-.05,back)],...TOOK),pole:[-3.35,.75,-1.85],f:TOOK[0],palm:TOOK[1],curl:mix(.12,.6,rise(t,23.98,24.10))}};

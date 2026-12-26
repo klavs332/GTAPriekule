@@ -31,6 +31,7 @@ export const id='pie-gaismas',length=19,title='Pie veikala Gaisma',clouds=4;
 const PI=Math.PI,v=(x,y,z)=>new T.Vector3(x,y,z),PLACE=[-182.4,-799];
 /** The cuts: the phone in his hand, out of the shop, the key. */
 export const HAND=4.3,OUT=12.7,KEY=17.1;
+export const cuts=[HAND,OUT,KEY];
 // The video begins again and is stopped before the finish.
 export const AGAIN=3.0,STOP=4.05,film=t=>t<AGAIN?t:Math.min(t,STOP)-AGAIN+1.12,HALT=film(STOP);
 
@@ -38,7 +39,7 @@ export const clips={video,garam,pizgi,cits,kaste,nolikt,gredzens,aizbrauc,starte
 export const where={tomass:0,gatis:-70,golf:-30,getz:30,dash:0};
 const steps=(list,gain,at)=>list.map((t,i)=>({t:t-.06,clip:'solis'+(1+i%4),gain,at}));
 /** When the soles of Tomass come down, left and right in turn. */
-export const LANDS=[-2,-1,6.95,7.4,7.85,8.3,8.7,9.0,13.9,14.15,14.4,14.65,15.45,15.8];
+export const LANDS=[-2,-1,6.95,7.4,7.85,8.3,8.7,9.0,13.9,14.15,14.4,14.65,15.45,15.8,16.2];
 export const cues=[{t:0,clip:'garam',gain:.8,at:'dash'},{t:STOP,clip:'klikskis',gain:.7,at:'dash'},
  {t:5.05,clip:'drebes',gain:.6,at:'tomass'},{t:5.75,clip:'kaste',gain:.8,at:'getz'},...steps(LANDS.slice(2,8),.5,'tomass'),{t:9.25,clip:'nolikt',gain:.8,at:'golf'},
  {t:OUT+.05,clip:'durvis',gain:.4,at:'gatis'},...steps([13.0,13.55,14.1,14.65],.45,'dash'),{t:13.0,clip:'kaste',gain:.35,at:'golf'},{t:14.72,clip:'gredzens',gain:.9,at:'golf'},{t:15.42,clip:'cirtiens',gain:.9,at:'golf'},{t:15.55,clip:'aizbrauc',gain:.8,at:'golf'},
@@ -85,20 +86,20 @@ const hold=(t,q)=>{ // a hand under the rim of the short side
 const palmUp=t=>({on:'chest',at:[.14,-.33+.02*Math.sin(t*5.2),.32],pole:[.45,-.8,-.25],f:[.02,.12,.95],palm:[-.12,.95,.05],curl:[.1,[.08,.18,.10],[.14,.22,.14],[.20,.28,.16],[.28,.32,.2]],spread:.35,beats:1.6});
 const ROOF=[.60,1.47,2.02];
 const knock=t=>{let k=0;for(const b of [14.80,15.02])k=Math.max(k,1-Math.abs(t-b)/.085);return clamp(k)};
-const over=t=>({at:[ROOF[0]+.10,ROOF[1]+.13-.075*knock(t),ROOF[2]-.13],pole:[1.5,1.1,.9],f:unit([-.55,-.25,.75]),palm:unit([-.1,-.97,-.2]),curl:[.4,.62,.7,.72,.74],shrug:.25,reach:.2});
+const over=t=>({at:[ROOF[0]+.10,ROOF[1]+.13-.075*knock(t),ROOF[2]-.13],pole:[.50,.95,.70],f:unit([-.55,-.25,.75]),palm:unit([-.1,-.97,-.2]),curl:[.4,.62,.7,.72,.74],shrug:.25,reach:.2});
 const lidEdge=t=>{const a=lidGolf(t),y0=1.42,z0=GAP+GOLF_REAR-1.50,r=.72,q=a+.42;return [.36,y0-r*Math.cos(q)+.02,z0-r*Math.sin(q)-.04]}; // the lower edge of the lid of the Golf, which looks the other way
-const slam=t=>({at:lidEdge(Math.min(t,15.44)),pole:[1.4,1.2,.4],f:unit([-.75,.2,.5]),palm:unit([.05,-.5,.86]),curl:[.1,.2,.2,.22,.25],shrug:.3,reach:.35});
+const slam=t=>({at:lidEdge(Math.min(t,15.44)),pole:[.45,.85,.75],f:unit([-.75,.2,.5]),palm:unit([.05,-.5,.86]),curl:[.1,.2,.2,.22,.25],shrug:.3,reach:.35});
 const under=t=>{const [x,y,z]=crateAt(t);return {at:[x+.02,y-.165,z-.20],pole:[.75,.7,.5],f:unit([.05,.1,.98]),palm:unit([0,1,-.1]),curl:.12}};
 const both=(t,side)=>hold(t,side==='Left'?1:-1);
 /** [begins, arrives, pose] */
 const arms=beat=>hands({left:[[-1,0,both],[12.7,12.95,under],[13.6,13.85,both],[13.85,14.25,'brīvi'],[15.75,16.35,'rokas kabatās']],
- right:[[-1,0,both],[9.88,10.35,palmUp],[11.42,11.75,'plaukstas uz augšu'],[12.12,12.6,both],[13.85,14.2,'brīvi'],[14.35,14.72,over],[15.06,15.2,slam],[15.46,16.0,'brīvi']]},{},{seed:4,beat});
+ right:[[-1,0,both],[9.88,10.35,palmUp],[11.42,11.75,'plaukstas uz augšu'],[12.12,12.6,both],[13.85,14.2,'brīvi'],[14.35,14.72,over],[15.03,15.25,slam],[15.46,16.0,'brīvi']]},{},{seed:4,beat});
 const EYES=[2.05,1.66,.35],DOOR=[[7.6,1.72,.75],[5.3,1.70,.55]];
 const out=t=>{const k=rise(t,OUT-.3,15.0),b=1-rise(t,14.7,15.1);return [mix(DOOR[0][0],DOOR[1][0],k),DOOR[0][1]+.022*b*Math.sin((t-OUT)*11.4),mix(DOOR[0][2],DOOR[1][2],k)]};
 const LOOK={GATIS:EYES};
 const mien=acting({who:'tomass',mouth,seed:4,jaw:.45,blinks:[5.2,7.4,9.2,10.9,12.5,13.6,15.3,16.6],
  feelings:[[0,'viltība',.5],[6.4,'miers'],[9.2,'viltība',.9],[10.1,'šaubas',.45],[11.35,'viltība',1],[12.7,'lepnums'],[13.3,'smaids',.75],[14.3,'miers'],[15.4,'viltība',.95]]});
-const watch=glances([[0,[0,.8,-1.7]],[4.95,[-1.6,1.3,-6]],[5.45,[0,.8,-1.7]],[6.3,[.6,1.0,0]],[7.3,[0,1.0,1.7]],[9.35,LOOK.GATIS],[11.05,[0,.85,1.7],{head:.4}],[11.42,LOOK.GATIS],[12.8,[0,.8,1.7]],[13.05,out],[14.5,ROOF],[14.78,out],[15.12,[.3,1.6,1.0]],[15.5,out],[16.35,t=>[leaving(t)[0],1.1,leaving(t)[1]]],[16.8,out]],{seed:4});
+const watch=glances([[0,[0,.8,-1.7]],[4.95,[-1.6,1.3,-6]],[5.45,[0,.8,-1.7]],[6.3,[.6,1.0,0]],[7.3,[0,1.0,1.7]],[9.35,LOOK.GATIS],[11.05,[0,.85,1.7],{head:.4}],[11.42,LOOK.GATIS],[12.8,[0,.8,1.7]],[13.05,out],[14.5,ROOF],[14.78,out],[15.12,[.3,1.6,1.0]],[15.62,out],[16.35,t=>[leaving(t)[0],1.1,leaving(t)[1]]],[16.8,out]],{seed:4});
 const tomass=body({path,lands:LANDS,seed:4,lean:t=>[lean(t)[0],0,0],tilt:t=>[0,0,.05*during(t,9.4,9.9,12.2,12.7)]}),handsOf=arms(mien.beat);
 export const feet=tomass.feet;
 

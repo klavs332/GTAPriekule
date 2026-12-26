@@ -32,11 +32,13 @@ export const turned=(yaw,pitch=0,roll=0,q=new T.Quaternion())=>q.setFromEuler(ne
  * where the path will be in the middle of its stance, so it never slides.
  */
 export function footwork(path,lands){
- const swingOf=(t,next)=>Math.min(.46,(next-t)*(.42+.22*clamp(1-(next-t),0,.4))); // while walking both soles are down for a moment in every step
+ // While walking both soles are down for a moment in every step, while running neither is.
+ const swingOf=(t,next)=>Math.min(.46,(next-t)*(.42+.22*clamp(1-(next-t),0,.4)+.17*clamp((.82-next+t)/.16)));
  const side=[1,-1].map(s=>{
   const mine=lands.filter((t,i)=>(i%2?-1:1)===s),spot=(t,next)=>{
-   const at=t+Math.min(next-t>1.4?.45:.27,(next-t-swingOf(t,next))/2), // the last one goes to where he will stand
-    [x,z,yaw,wide=.1,apart=0]=path(at),p=path(at-.1),fast=clamp(Math.hypot(x-p[0],z-p[1])/.13)*(1-clamp(Math.abs(yaw-p[2])/.22));
+   // The last one goes to where he will stand, but no farther ahead than a leg can reach.
+   let late=.27;if(next-t>1.4){const o=path(t);late=.45;while(late>.21){const q=path(t+late);if(Math.hypot(q[0]-o[0],q[1]-o[1])<.38)break;late-=.04}}
+   const at=t+Math.min(late,(next-t-swingOf(t,next))/2),[x,z,yaw,wide=.1,apart=0]=path(at),p=path(at-.1),fast=clamp(Math.hypot(x-p[0],z-p[1])/.13)*(1-clamp(Math.abs(yaw-p[2])/.22));
    // Who walks sets his feet closer to one line.
    const S=Math.sin(yaw),C=Math.cos(yaw),w=wide*s*(1-.34*fast),a=apart/2*s;return [x+C*w+S*a,z-S*w+C*a,yaw+s*mix(.17,.10,fast)];
   };
@@ -91,17 +93,17 @@ export function puppet(actor){
   limbs[side+'Leg']={a:side+'UpLeg',b:side+'Leg',c:side+'Foot',bend:Z.clone().negate()};
  }
  for(const l of Object.values(limbs)){l.d1=to(l.a,l.b);l.d2=to(l.b,l.c);l.n=l.d1.clone().cross(l.bend).normalize();l.l1=l.d1.length();l.l2=l.d2.length()}
- /** The middle joint points to `pole`. Returns how many metres were missing. */
- function limb(l,goal,pole){
+ /** The middle joint points to `pole`: which way the two bones go, how far the limb reaches and how many metres were missing. */
+ function solve(l,goal,pole){
   const from=place(l.a),way=goal.clone().sub(from),want=way.length(),d=clamp(want,Math.abs(l.l1-l.l2)+.02,(l.l1+l.l2)*.997);
   way.normalize();
   const out=pole.clone().sub(from);out.addScaledVector(way,-out.dot(way));if(out.lengthSq()<1e-6)out.copy(Y);out.normalize();
   const along=(l.l1**2-l.l2**2+d*d)/(2*d),high=Math.sqrt(Math.max(0,l.l1**2-along**2));
   const joint=from.clone().addScaledVector(way,along).addScaledVector(out,high),end=from.clone().addScaledVector(way,d);
   const u=joint.clone().sub(from),v=end.sub(joint),n=way.clone().cross(out).negate(); // the same for a straight limb
-  by(l.a,between(l.d1,l.n,u,n));by(l.b,between(l.d2,l.n,v,n));
-  return {short:want-d,v,n};
+  return {short:want-d,u,v,n};
  }
+ function limb(l,goal,pole){const s=solve(l,goal,pole);by(l.a,between(l.d1,l.n,s.u,s.n));by(l.b,between(l.d2,l.n,s.v,s.n));return s}
  const palms={},BEND=[.95,1.35,.95];
  for(const side of ['Left','Right']){
   const s=side==='Left'?-1:1,w=rest[side+'Hand'].p,f=to(side+'Hand',side+'HandMiddle1'),a=rest[side+'HandIndex1'].p.clone().sub(w),b=rest[side+'HandPinky1'].p.clone().sub(w);
@@ -128,6 +130,16 @@ export function puppet(actor){
   // The thumb comes round across the palm.
   const c=of(0),each=Array.isArray(c),{across,inward}=palms[side];let sum=0;turnB.setFromAxisAngle(f,inward*.8*thumb);
   for(let k=1;k<=3;k++){sum+=(each?c[k-1]:c)*(k===1?.40:.78);const id=side+'HandThumb'+k;if(B[id])by(id,turnA.setFromAxisAngle(across,sum).premultiply(turnB).premultiply(q))}
+ }
+ const facing=(side,f,palm)=>between(palms[side].f,palms[side].palm,new T.Vector3(...f),new T.Vector3(...palm));
+ /** On the way from one pose to another the wrist turns with the forearm as a real one does, never round the back. [from,to,0..1] */
+ function handBetween(side,[a,b,k],fore,axis){
+  const [A,B]=[a,b].map(h=>{
+   const arm=limbs[side+'Arm'],s=solve(arm,new T.Vector3(...h.at),new T.Vector3(...h.pole)),his=between(arm.d2,arm.n,s.v,s.n); // measured where the arm is in that pose
+   const r=fore.clone().multiply(his.clone().invert()).multiply(facing(side,h.f,h.palm)).multiply(fore.clone().invert()),l=new T.Vector3(r.x,r.y,r.z).dot(axis);let angle=2*Math.atan2(l,r.w);angle-=2*Math.PI*Math.round(angle/(2*Math.PI));
+   return {angle,bend:r.multiply(new T.Quaternion().setFromAxisAngle(axis,-angle))};
+  });
+  return A.bend.slerp(B.bend,k).multiply(new T.Quaternion().setFromAxisAngle(axis,mix(A.angle,B.angle,k))).multiply(fore);
  }
  const missed={};
  const BENT=[.44,.76],WOUND=[.22,.6],unturned=new T.Quaternion();
@@ -191,6 +203,11 @@ export function puppet(actor){
    // A foot that is left behind lifts its heel instead of pulling the hips down.
    const behind=ease((sy*(top.x-f.x)+cy*(top.z-f.z)-.02)/.16);
    if(want>0&&behind>0&&r>=0){const most=Math.max(r,1.0*behind);for(let n=0;n<4&&want>.0005;n++){r=Math.min(most,r+want*behind/(ball.far+.06));put();want=short()}}
+   // A foot in the air comes no farther than the leg is long. Only the one that lands takes the hips down.
+   if(want>0&&f.lift>0){
+    const x=goal.x-top.x,z=goal.z-top.z,across=Math.hypot(x,z),k=ease(f.lift/.05)*Math.max(0,1-Math.sqrt(Math.max(0,reach*reach-(top.y-goal.y)**2))/Math.max(.01,across));
+    goal.x-=x*k;goal.z-=z*k;want=short();
+   }
    lower=Math.max(lower,want);return {...f,y,goal,roll:r};
   });
   at.y-=api.lower=lower;torso(at);
@@ -209,9 +226,8 @@ export function puppet(actor){
    const up=.30*ease((way.y+.25)/1.2)*ease((long-.35)/.4),ahead=.24*Math.max(0,way.z)*ease((long-.55)/.5)-.16*Math.max(0,-way.z)*ease((long-.5)/.5),both=(a,b)=>a+b-Math.sign(a)*Math.max(0,a*b)/.5;
    by(side+'Shoulder',chest.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(0,-s*both(ahead,h.reach||0),s*(both(up,h.shrug||0)+.035*(o.breath||0))))));
    const {short,v}=limb(l,goal,pole);missed[side+'Arm']=short;
-   const f=new T.Vector3(...(h.f||v.clone().normalize().toArray())),p=new T.Vector3(...h.palm),q=between(palms[side].f,palms[side].palm,f,p);
    // Half of what the hand turns about the forearm is turned by the forearm itself.
-   const fore=now[side+'ForeArm'].q.clone().multiply(rest[side+'ForeArm'].q.clone().invert()),axis=v.clone().normalize(),twist=q.clone().multiply(fore.clone().invert());
+   const fore=now[side+'ForeArm'].q.clone().multiply(rest[side+'ForeArm'].q.clone().invert()),axis=v.clone().normalize(),q=h.turns?.[0].f&&h.turns[1].f?handBetween(side,h.turns,fore,axis):facing(side,h.f||axis.toArray(),h.palm),twist=q.clone().multiply(fore.clone().invert());
    const along=new T.Vector3(twist.x,twist.y,twist.z).dot(axis);let angle=2*Math.atan2(along,twist.w);if(angle>Math.PI)angle-=2*Math.PI;if(angle<-Math.PI)angle+=2*Math.PI;api.twist[side]=[angle];
    const most=Math.abs(angle);if(most>2.2)angle*=1-ease((most-2.2)/(Math.PI-2.2)); // past what a wrist can do: no flip of the forearm
    by(side+'ForeArm',new T.Quaternion().setFromAxisAngle(axis,angle*.5).multiply(fore));
