@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.302',date:'27.12.2026.',title:'Vecpils autokross pēc aerofoto ar ciešāku saķeri uz māla',changes:[
+  ['Vecpils autokross',
+   'Tagad brauc pa īstās trases līkumiem pulksteņrādītāja virzienā. No atsevišķās starta taisnes dodies lejup uz S līkumu un aso labo pagriezienu',
+   'Uz blīva māla riepas turas labāk, līkumos auto mazāk slīd un bremzēšanas ceļš ir īsāks',
+   'Kāpumi un kritumi veidoti pēc Vecpils reljefa mērījumiem']
+ ],numbers:[['Pilns aplis','1206 m','980 m'],['Golf 3 bremzēšana no 80 km/h uz līdzena, sausa seguma','42,4 m','34,0 m']]},
  {version:'1.301',date:'27.12.2026.',title:'Koši laima zaļa zāle visā Priekulē',changes:[
   ['Laima zaļa zāle',
    'Vasarā mauriņi, pļavas un ceļmalas visā Priekulē ir koši laima zaļas',
