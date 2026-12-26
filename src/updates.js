@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.249',date:'26.12.2026.',title:'Lielākam diskam plānāka riepa, visiem auto',changes:[
+  ['Lielākam diskam plānāka riepa',
+   'Pulverī lielāks disks tagad nāk ar plānāku gumiju, mazāks ar biezāku',
+   'Viss ritenis un auto augstums paliek tāds pats, kā dzīvē',
+   'Strādā visiem auto, arī tiem, kam diski jau nomainīti']
+ ],numbers:[['diski −2 collas','81 mm','113 mm'],['kā no rūpnīcas','88 mm','88 mm'],['diski +2 collas','95 mm','63 mm']],
+ tip:'Pulverī uzspied +2″ un paskaties, kā mainās riepa.'},
  {version:'1.248',date:'26.12.2026.',title:'BMW 328i E36 un vēl 1 jaunums',changes:[
   ['BMW 328i E36',
    'Violets sedans ar 2,8 litru rindas sešinieku bez turbīnas, 193 ZS un aizmugures piedziņa',
