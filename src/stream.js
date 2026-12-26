@@ -127,7 +127,8 @@ export function library(parts,fetchFile=fetch){
    for(let p;p=queue.shift();)await get(p,'high',n=>report((have+=n)/size)).catch(e=>{if(!later(p.first)){queue.length=0;throw e}});
   }));
  }
- async function background(){
+ /** Without `keep` the bytes stay only in the cache of the browser: a phone has no memory for what may never be shown. */
+ async function background(keep=true){
   if(!online||globalThis.navigator?.connection?.saveData)return;
   // Leave the network and the main thread available for a car or a film
   // selected by the player. A failed prefetch does not stop the queue.
@@ -137,6 +138,7 @@ export function library(parts,fetchFile=fetch){
    await idle();
    while(globalThis.document?.hidden)await new Promise(ok=>document.addEventListener('visibilitychange',ok,{once:true}));
    if(p.bytes||!p.left||p.pending)continue;
+   if(!keep){try{const r=await fetchFile(url(p),{priority:'low'});if(r.ok)await r.arrayBuffer()}catch{}continue}
    try{await get(p,'low')}catch{} // demand can retry
   }
  }

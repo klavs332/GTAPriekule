@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {handOver} from './memory.js';
 import {H,roadHeight} from './height.js';
 import {getz,atGetz} from './ditch.js';
 import {parking} from './parking.js';
@@ -37,7 +38,7 @@ function registrations(){
   for(const x of [49,370]){c.beginPath();c.arc(x,48,3,0,2*Math.PI);c.fill()}
   c.translate(0,96);
  }
- const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
+ const t=handOver(new T.CanvasTexture(canvas));t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
  return t;
 }
 

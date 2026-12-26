@@ -8,7 +8,7 @@ export function looker(scene,camera,skip,aim){
  let pixel;
  function hole(material,uv){
   const {map}=material,image=map?.image;
-  if(!material.alphaTest||!uv||!(image?.width>0))return false;
+  if(!material.alphaTest||!uv||!(image?.width>0)||image.data===null)return false; // a phone no longer has the picture, see handOver() in memory.js
   const p=map.transformUv(uv.clone()),u=Math.min(image.width-1,Math.floor(p.x*image.width)),v=Math.min(image.height-1,Math.floor(p.y*image.height));
   if(image.data)return image.data.length===image.width*image.height*4&&image.data[(v*image.width+u)*4+3]<255*material.alphaTest;
   pixel??=Object.assign(document.createElement('canvas'),{width:1,height:1}).getContext('2d',{willReadFrequently:true});

@@ -1,6 +1,7 @@
 // Prefer surveyed planes, cadastral structure and sampled roof colours.
 // The decorative treatment of unobserved facades is an approximation.
 import * as T from 'three';
+import {handOver} from './memory.js';
 import {litWindow,paneNumber} from './night.js';
 import {townFinish} from './facade-light.js';
 import {H} from './height.js';
@@ -211,7 +212,7 @@ function surfaces(){
     }
     put(slot%4*256,(slot>>2)*256);
   }
-  const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace;
+  const map=handOver(new T.CanvasTexture(sheet));map.colorSpace=T.SRGBColorSpace;
   const mat=new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide});
   mat.onBeforeCompile=s=>{
     s.vertexShader='attribute float tile; varying float cell; flat varying float pane;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\ncell=tile;pane='+paneNumber+';');

@@ -1,5 +1,20 @@
 // What the town keeps in memory, made smaller without a visible difference. Safari closes heavy pages.
 import * as T from 'three';
+import {light,touch} from './device.js';
+
+/**
+ * A phone keeps a picture only on the graphics card: as soon as it is there, the canvas, the photograph or the bytes behind it
+ * are given back. For pictures that are painted once and read by nobody afterwards. If the card loses them, the page is loaded anew.
+ */
+export function handOver(texture){
+ if(!light&&!touch)return texture;
+ texture.onUpdate=()=>{
+  const from=texture.image,{width=1,height=1}=from||{};
+  texture.onUpdate=null;texture.image={data:null,width,height};
+  if(from?.getContext)from.width=from.height=0; // Safari would keep the pixels until it tidies up
+ };
+ return texture;
+}
 
 /**
  * The sky has no transparency and needs no four half floats a pixel: three channels with one common
@@ -14,7 +29,7 @@ export function packSky(texture){
   const r=from[k]>>15?0:from[k],g=from[k+1]>>15?0:from[k+1],b=from[k+2]>>15?0:from[k+2],e=Math.min(30,Math.max(r,g,b)>>10||1);
   data[i]=(e+1<<27|bits(b,e)<<18|bits(g,e)<<9|bits(r,e))>>>0;
  }
- texture.image={data,width,height};texture.format=T.RGBFormat;texture.type=T.UnsignedInt5999Type;texture.needsUpdate=true;
+ texture.image={data,width,height};handOver(texture);texture.format=T.RGBFormat;texture.type=T.UnsignedInt5999Type;texture.needsUpdate=true;
  return texture;
 }
 /** These never move as a whole: what falls over there bends its geometry. Spares hundreds of matrices in every frame. */

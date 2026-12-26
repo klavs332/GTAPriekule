@@ -1,6 +1,7 @@
 // The walls of a drift contest: painted concrete barriers with boards between them, and stacks of tyres
 // where cars run wide. A few draw calls in all. Where they stand is in drift-tracks.js.
 import * as T from 'three';
+import {handOver} from './memory.js';
 import {roadHeight} from './height.js';
 import {pick,ultra} from './device.js';
 import {tread,tyre} from './tyres.js';
@@ -48,7 +49,7 @@ function picture(){
   c.fillStyle='#1c1a18b0';c.fillRect(0,0,7,256);c.fillRect(1017,0,7,256);
   c.restore();
  });
- const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=pick(2,4,8,16);return map;
+ const map=handOver(new T.CanvasTexture(canvas));map.colorSpace=T.SRGBColorSpace;map.anisotropy=pick(2,4,8,16);return map;
 }
 const TALL=4,HIGH=.225; // tyres in a stack, metres each
 /** Four tyres on top of each other, turned from one outline. */

@@ -2,6 +2,7 @@
 // branches cut out around their leaves. All of them are layers of one texture, so that one
 // material draws every kind of hedge.
 import * as T from 'three';
+import {handOver} from './memory.js';
 import {winter,festive} from './season.js';
 import {pick} from './device.js';
 import {once} from './once.js';
@@ -151,7 +152,7 @@ export const foliage=once(()=>{
   }
   data.set(d,n*size*size*4);
  });
- const map=new T.DataArrayTexture(data,size,size,LAYERS);
+ const map=handOver(new T.DataArrayTexture(data,size,size,LAYERS));
  map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;
  map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true;map.anisotropy=pick(1,2,4,8);map.needsUpdate=true;
  return map;

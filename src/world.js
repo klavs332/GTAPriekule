@@ -168,7 +168,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  {
   // One corner pixel of a canvas goes to the graphics card, so that what was drawn on it is carried out now, see step() in ground.js.
   const gl=renderer.getContext(),speck=gl.createTexture();let ready=false;
-  land.sheet=groundSheets(renderer);
+  land.sheet=groundSheets(renderer,pick(2,6,6));
   land.glance=canvas=>{
    renderer.state.activeTexture(gl.TEXTURE0);renderer.state.bindTexture(gl.TEXTURE_2D,speck);
    if(!ready){ready=true;gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null)}

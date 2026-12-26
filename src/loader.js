@@ -1,5 +1,6 @@
 import './old-browser.js';
 import {guess,library} from './stream.js';
+import {touch} from './graphics-choice.js';
 import {skipStart,startPage} from './start-page.js';
 
 // tools/build.mjs puts the facts here. The page is null when the game starts at once, see start-page.js.
@@ -27,7 +28,7 @@ window.loadGame=async code=>{
   await catalog().start(f=>window.loadProgress(.35*f),soon());
   window.loadBackground=()=>{
    try{sessionStorage.removeItem('priekule.velreiz')}catch{}
-   return files.background();
+   return files.background(!touch);
   };
   // Running the code holds the page up for a moment, so not while the player is typing.
   await start?.quiet();start?.running();
