@@ -105,9 +105,9 @@ export function wheel({list=()=>navigator.getGamepads?.()||[],saved=null,save=()
    for(const {id,kind} of actions){
     if(!map[id])continue;
     const v=value(id);
-    if(v===null){if(on&&last[id]!=null&&!waking&&['steer','gas','brake'].includes(id))out.lost=true;last[id]=null;continue}
+    if(v===null){if(on&&last[id]!=null&&!waking&&kind==='axis')out.lost=true;last[id]=null;continue}
     // Turning the wheel or a pedal takes over from the keys. A shifter works beside any of them.
-    if(last[id]==null)last[id]=was[id]=v;else if(Math.abs(v-last[id])>.06){last[id]=v;if(['steer','gas','brake'].includes(id)){out.took||=!on;on=true}}
+    if(last[id]==null)last[id]=was[id]=v;else if(Math.abs(v-last[id])>.06){last[id]=v;if(kind==='axis'){out.took||=!on;on=true}}
     if(kind)continue;
     if(v&&!was[id])out.pressed.add(id);was[id]=v;
    }
