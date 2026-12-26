@@ -514,24 +514,31 @@
   <div class="head"><div><div class="city">Karte</div><h1>Priekule</h1></div>
    <form id="find" role="search"><svg><use href="#search-icon"/></svg>
     <input id="address" type="search" autocomplete="off" placeholder="Meklē ielu, adresi, darbnīcu vai sacīksti" aria-label="Meklēt kartē" aria-controls="hits">
-    <button type="submit" class="gold" aria-label="Braukt uz pirmo atrasto" title="Braukt uz pirmo atrasto">→</button>
+    <button type="submit" class="gold" aria-label="Parādīt pirmo atrasto" title="Parādīt pirmo atrasto">→</button>
     <div id="hits" hidden></div><datalist id="houses"></datalist>
    </form>
    <button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
   <div class="layout"><div id="plan"><canvas id="full"></canvas><div id="rings"></div><div id="mapTip" hidden></div>
-    <div id="layers" role="group" aria-label="Ko rādīt kartē"><button data-layer="races" aria-pressed="true">Sacīkstes</button><button data-layer="shops" aria-pressed="true">Darbnīcas</button><button data-layer="places" aria-pressed="true">Vietas</button></div>
-    <div id="racePop" hidden></div><div class="zoom"><button id="plus" aria-label="Tuvināt">+</button><button id="minus" aria-label="Tālināt">−</button><button id="locate" aria-label="Rādīt manu auto" title="Rādīt manu auto"><svg><use href="#locate-icon"/></svg></button></div></div>
-  <div class="stops"><p>Uzspied uz ceļa, un auto uzreiz būs tur.</p>
-   <select id="sections" aria-label="Izvēlies brauciena sākumu"><option value="">Baznīcas iela vai centrs → aplis</option></select>
-   <select id="races" aria-label="Izvēlies sacīksti" hidden></select>
-   <select id="streets" aria-label="Izvēlies ielu" title="VZD reģistrētais garums ar atzariem"><option value="">Iela · VZD garums ar atzariem</option></select>
-   <div id="destinations"></div>
+    <i id="aimX" hidden></i><i id="aimY" hidden></i>
+    <div id="mapCard" hidden><div id="mapStep"><button id="stepBack" aria-label="Iepriekšējā">‹</button><span></span><button id="stepOn" aria-label="Nākamā">›</button></div><div id="racePop" hidden></div></div><div class="zoom"><button id="plus" aria-label="Tuvināt">+</button><button id="minus" aria-label="Tālināt">−</button><button id="locate" aria-label="Rādīt manu auto" title="Rādīt manu auto"><svg><use href="#locate-icon"/></svg></button></div></div>
+  <div class="stops"><p>Klikšķis izvēlas vietu, dubultklikšķis uzreiz aizved turp.</p>
+   <div id="legend">
+    <details data-kind="races"><summary><svg><use href="#flag-icon"/></svg><span>Sacīkstes</span><em></em></summary><div id="raceItems" class="items"></div></details>
+    <details data-kind="shops"><summary><svg><use href="#turbo-icon"/></svg><span>Darbnīcas</span><em></em></summary><div id="shopItems" class="items"></div></details>
+    <details data-kind="placis"><summary><svg><use href="#placis-icon"/></svg><span>Auto plači</span><em></em></summary><div id="lotItems" class="items"></div></details>
+    <details data-kind="garazas"><summary><svg><use href="#garazas-icon"/></svg><span>Garāžas</span><em></em></summary><div id="garageItems" class="items"></div></details>
+    <details data-kind="degviela"><summary><svg><use href="#degviela-icon"/></svg><span>Degviela</span><em></em></summary><div id="fuelItems" class="items"></div></details>
+    <details data-kind="places"><summary><svg><use href="#spot-icon"/></svg><span>Vietas</span><em></em></summary><div id="destinations" class="items"></div></details>
+    <details id="mapMore"><summary><svg><use href="#settings-icon"/></svg><span>Vairāk</span></summary><div class="more">
+   <select id="sections" aria-label="Izvēlies brauciena sākumu"><option value="">Sākt braucienu: centrs → aplis</option></select>
+   <select id="streets" aria-label="Izvēlies ielu" title="VZD reģistrētais garums ar atzariem"><option value="">Sākt uz ielas · VZD garums</option></select>
    <div class="trial"><b>Autotrase “Līgo”</b><small id="best"></small>
     <button id="start" class="gold">Pamataplis · 930 m<kbd>T</kbd></button>
     <button id="joker">Ar Džokeru · 1020 m</button><button id="exitRace" hidden>Beigt laika braucienu</button>
     <button id="mapLeaders">Līderi</button></div>
    <button id="mapCompare">Salīdzināt ar Street View</button>
-   <button id="mapCurrent">Auto vieta Google Maps ↗</button></div>
+   <button id="mapCurrent">Auto vieta Google Maps ↗</button></div></details>
+   </div></div>
   </div>
   <footer><details><summary>Karte © OpenStreetMap contributors · LĢIA · VZD · visi autori un licences</summary>Karte © <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) · Pielāgoti reljefa, lāzerskenēšanas un ortofoto dati © <a href="https://www.lgia.gov.lv/lv/atvertie-dati" target="_blank" rel="noopener">LĢIA</a> · Pielāgoti kadastra dati © <a href="https://data.gov.lv/dati/dataset/kadastra-informacijas-sistemas-atvertie-dati" target="_blank" rel="noopener">Valsts zemes dienests</a> (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · Tekstūras <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a> · BMW modelis © <a href="https://sketchfab.com/3d-models/none-614c2f1660474178a1d4717b7492d1c7" target="_blank" rel="noopener">Ricy (ngon_3d)</a>, pielāgots (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
    · VW Golf 4 virsbūve pielāgota no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/volkswagen-golf-4-custom-fff6e25cc4f44fb9bfce09568cfd3d64">Volkswagen Golf 4 Custom</a> © Tahminayeasminmony (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)

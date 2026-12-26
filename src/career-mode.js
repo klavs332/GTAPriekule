@@ -723,6 +723,8 @@ export function careerMode(host){
   get scene(){return !!scene},
   get chasing(){return patrol.chasing},get heat(){return patrol.heat},
   /** The way to the shop with this id, for the guide of tour-mode.js. */
+  /** A goal he has chosen on the map himself: it goes away when he gets there. */
+  aim(p){panel('');lead(p,true);map.goal.mine=true;notify('Mērķis: '+p.name+'. Seko dzeltenajai līnijai',3600)},
   lead(id){lead(shops.find(p=>p.id===id),true)},
   /** The word has been typed, see cheat.js. An open counter shows at once what he can pay for now. */
   cheat(){

@@ -35,7 +35,7 @@ Taustiņus var mainīt: **Iestatījumi** → **Vadība** → **Tastatūra un pel
 | U | Stāsts: kur tajā esi un ainas pēc kārtas, redzētās var noskatīties vēlreiz |
 | I | Kas jauns: atjauninājumu saraksts |
 | L | Spēlēt kopā: iebraukt atvērtā istabā, izveidot savu vai uzaicināt draugus |
-| M | Karte pa visu ekrānu, vasaras nakts krāsās (krāsas `src/map.js`, izkārtojums `src/style.css` pie `#map`), ar 43 izvēlamām ielām, 520 adresēm, 13 posmu startiem un 11 apskates vietām. Augšā vienā laukā meklē ielu, adresi, darbnīcu vai sacīksti. Pogas uz kartes paslēpj sacīkstes, darbnīcas vai vietas. Noklikšķini uz ceļa, un auto uzreiz ir tur; ar peli virsū redz nosaukumu. Tuvini ar peles ritenīti vai diviem pirkstiem, pārvieto velkot, tēmekļa poga atgriež pie auto. |
+| M | Karte pa visu ekrānu, vasaras nakts krāsās (krāsas `src/map.js`, izkārtojums `src/style.css` pie `#map`), ar 43 izvēlamām ielām, 520 adresēm, 13 posmu startiem un 11 apskates vietām. Klikšķis izvēlas vietu vai ceļu un atver kartīti (`pick()`): attālums pa ceļu, **Atzīmēt kā mērķi** un **Braukt uzreiz**; dubultklikšķis uzreiz aizved turp. Līdz mērķim lielajā un mazajā kartē ir dzeltena līnija (`wayTo()` failā `src/routes.js`), un paša izvēlēts mērķis pazūd, kad esi klāt. Leģendā atver veidu (sacīkstes, darbnīcas, vietas…), tad kartē ir tikai tas, un ar ‹ › kartītē pāriet uz nākamo. Augšā meklē ielu, adresi, darbnīcu vai sacīksti. Tuvini ar peles ritenīti vai diviem pirkstiem, pārvieto velkot, tēmekļa poga atgriež pie auto. |
 | V | Salīdzināt spēli ar Google Street View kādā no 69 skatiem |
 | G | Atvērt Google Maps jaunā cilnē pie auto pašreizējās vietas. Ja gribi apskatīt ielas malu, pagriez kameru ar peli un, turot nospiestu peles pogu, spied G. |
 | R | Atgriezties uz ceļa vai atsākt apli |

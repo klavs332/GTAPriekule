@@ -5,7 +5,8 @@ import {grid,joker} from './ligo.js';
 import {clamp} from './height.js';
 import {extent} from './extent.js';
 import {calm} from './device.js';
-import {drawSign} from './race-kinds.js';
+import {drawSign,signSVG} from './race-kinds.js';
+import {wayTo} from './routes.js';
 const $=id=>document.getElementById(id);
 // At zoom 1 the map shows the town, at ALL also the country round it.
 const [X0,Z0,X1,Z1]=extent,ALL=Math.min(4200/(X1-X0+200),4050/(Z1-Z0+200));
@@ -87,7 +88,8 @@ function player(c,x,z,ang){
 }
 /** What the panel beside the big map covers of it, in pixels. */
 const covered=()=>{const s=document.querySelector('.stops');return s.offsetWidth&&getComputedStyle(s).position==='absolute'?s.offsetWidth+14:0};
-export function cartography(go){
+/** `host`: {aim(place): makes it the goal, there(name): he has come to the goal he chose, focus(button): the mark of the pad goes there}. */
+export function cartography(go,host){
  const mini=$('mini'),big=$('full'),base=document.createElement('canvas');
  base.width=base.height=832;
  let mx=Infinity,mz=Infinity,lastX=Infinity,lastZ=Infinity,angle=-12,marked=-1;
@@ -105,7 +107,9 @@ export function cartography(go){
    c.restore();
  }
  // The races to be driven from here, their signs on both maps, and the one whose card is open.
- let races=[],chosen=null,signsAt=[];const pop=$('racePop'),raceList=$('races');let told=null;
+ let races=[],chosen=null,signsAt=[];const pop=$('racePop'),card=$('mapCard');let told=null;
+ // What he has picked on the map, {kind,name,what,x,z,spot,run}, and the way there from the car.
+ let picked=null,preview=null;
  /** Where their signs stand on the big map: beside each other, and clear of the workshops and the places in `fixed`. */
  function beside(fixed,gap){
    const at=races.map(p=>[(p.x-x)*scale,(p.z-z)*scale]);
@@ -119,25 +123,40 @@ export function cartography(go){
    }
    return at;
  }
- /** Opens the card of a race on the map, or closes it with null. */
- function choose(spot){
-   chosen=spot;pop.hidden=!spot;raceList.value=spot?.id||'';
-   if(spot)told(spot,pop);
-   // On a narrow map the sign stands between the search and the card along the lower edge.
-   if(spot&&w<=520){fly=null;z=clamp(spot.z+h*.05/scale,Z0,Z1)}
+/** What there is to pick, by the lines of the legend. */
+ const groups={turbo:'shops',gatis:'shops',riepas:'shops',krasotava:'shops'},titles={races:'Sacīkste',shops:'Darbnīca',placis:'Auto placis',garazas:'Garāža',degviela:'Degviela',places:'Vieta'};
+ const items=kind=>kind==='places'?places.map(p=>({kind,name:p.name,x:p.x,z:p.z,run:()=>go(p)}))
+   :kind==='races'?races.map(p=>({kind,name:p.event.name,x:p.x,z:p.z,shut:p.shut,spot:p}))
+   :pins.filter(p=>(groups[p.type]||p.type)===kind).map(p=>({kind,name:p.name,x:p.x,z:p.z,shut:p.shut,type:p.type,r:p.r,run:()=>go(near(p))}));
+ const far2=p=>Math.hypot(p.x-car.x,p.z-car.z),byWay=list=>[...list].sort((a,b)=>far2(a)-far2(b)),metres=d=>d<950?Math.round(d/10)*10+' m':(d/1000).toFixed(1).replace('.',',')+' km';
+ const long=p=>p.slice(1).reduce((n,q,i)=>n+Math.hypot(q[0]-p[i][0],q[1]-p[i][1]),0);
+ /** Opens the card of one place, or closes it with null. `come`: the map flies there. */
+ function pick(t,come=false){
+   picked=t;chosen=t?.spot||null;card.hidden=pop.hidden=!t;preview=t?wayTo(car,t):null;
+   if(t){
+     if(t.spot)told(t.spot,pop);else tell(t);
+     const list=t.kind?byWay(items(t.kind)):[],i=list.findIndex(o=>o.name===t.name&&o.x===t.x);
+     $('mapStep').hidden=list.length<2;$('mapStep').children[1].textContent=titles[t.kind]+' '+(i+1)+' no '+list.length;
+     $('stepBack').onclick=()=>pick(list[(i+list.length-1)%list.length],true);$('stepOn').onclick=()=>pick(list[(i+1)%list.length],true);
+     const low=card.classList.toggle('low',big.clientWidth<=520);
+     if(come||low){
+       const to=Math.max(zoom,3),v=aside({x:t.x,z:t.z,zoom:to}),one=to*Math.min(big.clientWidth/4200,big.clientHeight/4050)||1;
+       fly={...v,x:clamp(v.x-(low?0:120/one),X0-900,X1+900),z:clamp(t.z+(low?big.clientHeight*.07/one:0),Z0-900,Z1+900)};
+     }
+   }
    paint();
  }
- raceList.onchange=()=>{
-   const s=races.find(s=>s.id===raceList.value)||null;
-   if(s){followed=null;shown.races=true;chips[0].setAttribute('aria-pressed','true');zoom=Math.max(zoom,3);scale=zoom*Math.min(w/4200,h/4050);({x,z}=aside({...s,zoom}))}
-   choose(s);
- };
- /** Beside its sign, and inside the map. On a narrow map it lies along the lower edge. */
- function placePop(a,b){
-   const wide=w>520;pop.classList.toggle('low',!wide);
-   if(!wide)return void(pop.style.transform='');
-   const W=pop.offsetWidth,Z=pop.offsetHeight,u=w/2+a,v=h/2+b,W0=w-covered(),left=u+34+W<W0-60?u+34:u-34-W;
-   pop.style.transform='translate('+Math.round(clamp(left,10,W0-W-10))+'px,'+Math.round(clamp(v-Z/2,10,h-Z-10))+'px)';
+ /** The card of a place that is no race. */
+ function tell(t){
+   const el=(tag,text,cls='')=>{const e=document.createElement(tag);e.textContent=text;e.className=cls;return e};
+   const head=el('div','','raceHead'),words=el('div',''),d=preview&&long(preview),dl=document.createElement('dl');
+   head.innerHTML='<i class="tile"><svg><use href="#'+(t.shut?'lock':t.type||'spot')+'-icon"/></svg></i>';if(t.type&&!t.shut)head.firstChild.style.background=signs[t.type];
+   words.append(el('b',t.name),el('small',t.what||titles[t.kind]));head.append(words);dl.append(el('dt',d?'Pa ceļu':'Taisnā līnijā'),el('dd',metres(d||far2(t))));pop.replaceChildren(head,dl);
+   if(t.shut)pop.append(el('p','Vēl slēgts. Atvērsies karjerā.'));
+   const button=(text,run,cls)=>{const b=el('button',text,cls);b.onclick=run;pop.append(b)};
+   if(goal?.mine&&goal.x===t.x&&goal.z===t.z)button('Noņemt mērķi',()=>{mark(null);pick(null)},'gold');
+   else button('Atzīmēt kā mērķi',()=>host.aim({x:t.x,z:t.z,r:t.r||12,name:t.name}),'gold');
+   button('Braukt uzreiz',t.run);
  }
  /** Where the pins stand on the big map, in pixels: neighbours move aside until none covers another. */
  function apart(gap){
@@ -153,8 +172,23 @@ export function cartography(go){
    return at;
  }
  const line=(c,scale)=>{if(course){stroke(c,course,'#17171a',Math.max(9/scale,8));stroke(c,course,'#fff04a',Math.max(5/scale,5))}};
+ let trace=null,tried=0;
+ /** The way to the goal: shorter as he drives, and looked for again when he has left it. */
+ function lead(){
+   if(!goal||course)return trace=null;
+   if(goal.mine&&Math.hypot(goal.x-car.x,goal.z-car.z)<22){const {address}=goal;mark(null);host.there(address);return}
+   if(trace){
+     let best=0,least=Infinity,at=null;
+     for(let i=1;i<Math.min(trace.length,14);i++){
+       const [a,b]=trace[i-1],u=trace[i][0]-a,v=trace[i][1]-b,t=clamp(((car.x-a)*u+(car.z-b)*v)/(u*u+v*v||1),0,1),d=Math.hypot(a+u*t-car.x,b+v*t-car.z);
+       if(d<least-.01){least=d;best=i;at=[a+u*t,b+v*t]}
+     }
+     if(least<30){trace=[at,...trace.slice(best)];return}
+   }
+   const now=performance.now();if(trace===null||now-tried>1500){tried=now;trace=wayTo(car,goal)||[]}
+ }
  function mark(b){
-   goal=b||null;
+   goal=b||null;trace=null;
    marked=-1;
  }
  function pin(c,x,z,r){
@@ -177,6 +211,8 @@ export function cartography(go){
    const c=mini.getContext('2d');
    c.save();c.translate(212,212);c.rotate(-dir);
    c.drawImage(base,(mx-x)*scale-416,(mz-z)*scale-416);
+   if(!next)lead();
+   if(trace?.length>1&&!next){const p=trace.map(([u,v])=>[(u-x)*scale,(v-z)*scale]);c.lineJoin=c.lineCap='round';stroke(c,p,ink,13);stroke(c,p,'#fff04a',7)}
    for(const p of pins){
     const dx=(p.x-x)*scale,dz=(p.z-z)*scale;
     if(Math.hypot(dx,dz)<192)shopPin(c,dx,dz,21,p.type,dir,p.shut);
@@ -206,13 +242,17 @@ export function cartography(go){
    c.save();c.scale(2,2);player(c,106,106,0);c.restore();
  }
  let x=500,z=-575,zoom=1,scale=1,w=0,h=0,drag=null;
- // What the big map shows: the chips above it. The guide and a new opening bring everything back.
- const shown={races:true,shops:true,places:true},chips=[...$('layers').children];let standAt=[];
+ // What the big map shows: everything, or only the kind that is open in the legend.
+ let only=null,standAt=[],pinsNow=[],racesNow=[];
  function paint(){
    if($('map').hidden)return;
-   const all=[pins,races];if(!followed){if(!shown.shops)pins=[];if(!shown.races)races=[]}
-   try{draw()}finally{[pins,races]=all}
+   const all=[pins,races];
+   if(only&&!followed){pins=pins.filter(p=>(groups[p.type]||p.type)===only);if(only!=='races')races=chosen?[chosen]:[]}
+   try{draw();pinsNow=pins;racesNow=races}finally{[pins,races]=all}
+   if(picked)cross((picked.x-x)*scale+w/2,(picked.z-z)*scale+h/2);else cross();
  }
+ /** Thin lines across the whole map that meet at this point of it. */
+ function cross(u,v){const a=$('aimX'),b=$('aimY');a.hidden=b.hidden=u===undefined;if(u!==undefined){a.style.transform='translateX('+u.toFixed(1)+'px)';b.style.transform='translateY('+v.toFixed(1)+'px)'}}
  function draw(){
    const dpr=Math.min(devicePixelRatio,2);
    w=big.clientWidth;h=big.clientHeight;
@@ -224,6 +264,8 @@ export function cartography(go){
    c.fillStyle=far;c.fillRect(x-w/scale,z-h/scale,2*w/scale,2*h/scale);c.fillStyle=land;c.fillRect(X0,Z0,X1-X0,Z1-Z0);
    {const g=scale>.6?100:500,a=x-w/2/scale,b=z-h/2/scale;c.fillStyle='#ff8fd012';for(let q=Math.ceil(a/g)*g;q<a+w/scale;q+=g)c.fillRect(q,b,1/scale,h/scale);for(let q=Math.ceil(b/g)*g;q<b+h/scale;q+=g)c.fillRect(a,q,w/scale,1/scale)}
    roads(c,x,z,w/(2*scale),h/(2*scale),scale,true);line(c,scale);
+   if(trace?.length>1&&!course){stroke(c,trace,ink,9/scale);stroke(c,trace,'#fff04a',5/scale)}
+   if(preview&&picked){c.setLineDash([2/scale,11/scale]);stroke(c,preview,'#fff',5/scale);c.setLineDash([])}
    // Where the land ends it sinks into the dark, without an edge.
    for(const [a,b,A,B] of [[X0,0,X0+500,0],[X1,0,X1-500,0],[0,Z0,0,Z0+500],[0,Z1,0,Z1-500]]){
      const g=c.createLinearGradient(a,b,A,B);g.addColorStop(0,far);g.addColorStop(1,far+'00');c.fillStyle=g;
@@ -244,7 +286,7 @@ export function cartography(go){
        c.strokeText(r.name,u,v);c.fillText(r.name,u,v);named.add(r.name);taken.push([u,v]);
      }
    }
-   if(shown.places||followed)for(let i=0;i<places.length;i++){
+   if(!only||only==='places'||followed)for(let i=0;i<places.length;i++){
      const [a,b]=taken[i];
      c.beginPath();c.arc(a,b,zoom<1.6?9:11,0,Math.PI*2);
      c.fillStyle='#ff2e7e';c.strokeStyle='#fff';c.lineWidth=2;c.fill();c.stroke();
@@ -252,7 +294,8 @@ export function cartography(go){
    }
    pins.forEach((p,i)=>shopPin(c,...stand[i],size,p.type,0,p.shut));
    around.forEach(([u,v],i)=>{if(races[i]!==chosen)drawSign(c,u,v,size*1.22,races[i].kind,races[i])});
-   {const i=around.length?races.indexOf(chosen):-1;if(i>=0){drawSign(c,...around[i],size*1.75,chosen.kind,{...chosen,chosen:true});placePop(...around[i])}}
+   {const i=around.length?races.indexOf(chosen):-1;if(i>=0){drawSign(c,...around[i],size*1.75,chosen.kind,{...chosen,chosen:true})}}
+   if(picked&&!chosen){const u=(picked.x-x)*scale,v=(picked.z-z)*scale;c.beginPath();c.arc(u,v,20,0,7);c.strokeStyle=ink;c.lineWidth=7;c.stroke();c.strokeStyle='#fff';c.lineWidth=3;c.stroke();if(!picked.kind){c.beginPath();c.arc(u,v,6,0,7);c.fillStyle='#fff';c.fill()}}
    if(zoom>1.5&&!followed){
      c.textAlign='center';c.font='600 12px Segoe UI';c.lineWidth=3.5;c.strokeStyle=ink;c.fillStyle='#fff';
      // A name that would run over another name or a pin waits until the map is nearer.
@@ -316,39 +359,54 @@ export function cartography(go){
  /** The finger that stays goes on moving the map from where it is. */
  const lift=e=>{fingers.delete(e.pointerId);pinch=null;const rest=[...fingers.values()][0];if(rest)drag={u:rest[0],v:rest[1],x,z,pan:true};return !!rest};
  big.onpointercancel=e=>{if(!lift(e))drag=null};
- big.onpointerleave=()=>{tip.hidden=true};
- /** What lies under the mouse, in words beside it. */
+ big.onpointerleave=()=>{tip.hidden=true;if(picked)paint();else cross()};
+ /** What lies at this point of the map, as an item for pick(), or null. */
+ function under(a,b,finger){
+   const best=(list,far)=>{let i=-1;list.forEach(([u,v],k)=>{const d=Math.hypot(u-a,v-b);if(d<far){far=d;i=k}});return i},more=finger?7:0;
+   const r=best(signsAt,18+more),p=best(standAt,16+more),q=!only||only==='places'?best(places.map(p=>[(p.x-x)*scale,(p.z-z)*scale]),12+more):-1,u=x+a/scale,v=z+b/scale;
+   if(r>=0)return items('races').find(t=>t.spot===racesNow[r]);
+   if(p>=0){const o=pinsNow[p];return items(groups[o.type]||o.type).find(t=>t.x===o.x&&t.z===o.z)}
+   if(q>=0)return items('places')[q];
+   if(onAirfield(u,v))return {name:airfieldStart.name,what:'Lidlauks',x:u,z:v,run:()=>go({x:u,z:v,name:airfieldStart.name})};
+   const c=closest(u,v,true);
+   return c.d*scale<(finger?26:16)?{name:c.s?.r?.name||'Ceļš',what:'Vieta uz ceļa',x:c.x,z:c.z,run:()=>go({x:c.x,z:c.z})}:null;
+ }
+ /** Its name beside the mouse. */
  function hover(e){
    if(e.pointerType==='touch')return;
-   const a=e.offsetX-w/2,b=e.offsetY-h/2,near=(list,far)=>{let i=-1;list.forEach(([u,v],k)=>{const d=Math.hypot(u-a,v-b);if(d<far){far=d;i=k}});return i};
-   const r=shown.races?near(signsAt,18):-1,p=near(standAt,16),q=shown.places?near(places.map(p=>[(p.x-x)*scale,(p.z-z)*scale]),11):-1;
-   let name='',what='';
-   if(r>=0){name=races[r].event.name;what=races[r].shut?'Sacīkste, vēl slēgta':'Sacīkste'}
-   else if(p>=0&&shown.shops){name=pins[p].name;what=pins[p].shut?'Vēl slēgts':'Braukt turp'}
-   else if(q>=0){name=places[q].name;what='Braukt turp'}
-   else{const c=closest(x+a/scale,z+b/scale,true);if(c.d*scale<14){name=c.s?.r?.name||'Ceļš';what='Sākt šeit'}}
-   tip.hidden=!name;big.style.cursor=name?'pointer':'';if(!name)return;
-   tip.innerHTML='<b></b><small></small>';tip.firstChild.textContent=name;tip.lastChild.textContent=what;
+   const t=under(e.offsetX-w/2,e.offsetY-h/2);cross(e.offsetX,e.offsetY);
+   tip.hidden=!t;big.style.cursor=t?'pointer':'';if(!t)return;
+   tip.innerHTML='<b></b><small></small>';tip.firstChild.textContent=t.name;tip.lastChild.textContent=(t.what||titles[t.kind])+(t.shut?', vēl slēgta':'');
    tip.style.transform='translate('+Math.round(clamp(e.offsetX+16,6,w-tip.offsetWidth-6))+'px,'+Math.round(clamp(e.offsetY+18,6,h-tip.offsetHeight-6))+'px)';
  }
- for(const b of chips)b.onclick=()=>{const k=b.dataset.layer;shown[k]=!shown[k];b.setAttribute('aria-pressed',String(shown[k]));if(k==='races'&&chosen)choose(null);else paint()};
- const layersOn=()=>{for(const b of chips){shown[b.dataset.layer]=true;b.setAttribute('aria-pressed','true')}};
+ // The legend: one kind open at a time, then the map shows only that one and all of it.
+ const legend=[...$('legend').children],kinds=legend.filter(d=>d.dataset.kind);
+ function fold(){for(const d of legend)d.open=false;only=null}
+ function fill(d){
+   const kind=d.dataset.kind,list=items(kind),box=d.lastElementChild,order=byWay(list),free=list.filter(t=>!t.shut).length;
+   d.hidden=!list.length;d.querySelector('em').textContent=free<list.length?free+' / '+list.length:list.length;
+   box.replaceChildren(...list.map(t=>{
+     const b=document.createElement('button'),n=document.createElement('b'),m=document.createElement('em');n.textContent=t.name;m.textContent=metres(far2(t));
+     if(t.spot){b.innerHTML=signSVG(t.spot.kind,{shut:t.shut,night:t.spot.night,won:t.spot.won});b.dataset.id=t.spot.id}
+     else{b.innerHTML='<i class="tile"><svg><use href="#'+(t.shut?'lock':t.type||'spot')+'-icon"/></svg></i>';if(t.type&&!t.shut)b.firstChild.style.background=signs[t.type]}
+     b.classList.toggle('shut',!!t.shut);b.style.order=order.indexOf(t);b.append(n,m);b.onclick=()=>{pick(t,true);host.focus(pop.querySelector('button')||$('stepOn'))};return b;
+   }));
+ }
+ for(const d of legend)d.ontoggle=()=>{
+   if(d.open){for(const o of legend)if(o!==d)o.open=false;only=d.dataset.kind||null}else if(only===d.dataset.kind)only=null;else return;
+   if(picked&&picked.kind!==only)pick(null);
+   if(d.open&&only&&!picked){const [a,b,A,B]=aabb(items(only).map(p=>[p.x,p.z])),W=big.clientWidth-covered(),H=big.clientHeight,one=Math.min(big.clientWidth/4200,H/4050);if(one)fly=aside({x:(a+A)/2,z:(b+B)/2,zoom:clamp(Math.min(W*.8/(A-a+1),(H-150)*.85/(B-b+1))/one,ALL,4)})}
+   paint();
+ };
  $('locate').onclick=()=>{fly=null;x=clamp(car.x,X0,X1);z=clamp(car.z,Z0,Z1);zoom=Math.max(zoom,4);paint()};
+ let tapped=0,tapAt=[0,0];
  big.onpointerup=e=>{
    if(!drag||lift(e))return;
    const pan=drag.pan;drag=null;if(pan)return;
-   // The nearest sign under the finger. With a card open a click elsewhere only closes it.
-   {
-     const a=e.offsetX-w/2,b=e.offsetY-h/2;let near=null,least=e.pointerType==='touch'?24:18;
-     signsAt.forEach(([u,v],i)=>{const d=Math.hypot(u-a,v-b);if(d<least){least=d;near=races[i]}});
-     if(near||chosen)return choose(near===chosen?null:near);
-   }
-   const u=x+(e.offsetX-w/2)/scale,v=z+(e.offsetY-h/2)/scale;
-   const spot=shown.places&&places.find(p=>Math.hypot(p.x-u,p.z-v)<11/scale);
-   if(spot)return go(spot);
-   if(onAirfield(u,v))return go({x:u,z:v,name:airfieldStart.name});
-   const q=closest(u,v,true);
-   if(q.d*scale<28)go({x:q.x,z:q.z});else enlarge(1.65,e.offsetX-w/2,e.offsetY-h/2);
+   // One click picks, two take him there at once.
+   const now=performance.now(),twice=picked&&now-tapped<380&&Math.hypot(e.offsetX-tapAt[0],e.offsetY-tapAt[1])<24;tapped=now;tapAt=[e.offsetX,e.offsetY];
+   if(twice){tapped=0;return void(pop.querySelectorAll('button')[1]||pop).click()}
+   pick(under(e.offsetX-w/2,e.offsetY-h/2,e.pointerType==='touch'));
  };
  const names=Object.keys(streetLengths);
  const select=$('streets');
@@ -369,11 +427,9 @@ export function cartography(go){
  const hits=$('hits'),near=p=>{const q=closest(p.x,p.z,true);return {x:q.x,z:q.z}};
  function search(text){
    const want=normalize(text);if(!want)return [];
-   const found=[],add=(name,kind,run)=>{const n=normalize(name),i=n.indexOf(want);if(i>=0)found.push({name,kind,run,rank:i===0?0:n[i-1]===' '?1:2})};
-   for(const p of places)add(p.name,'Vieta',()=>go(p));
-   for(const p of pins)add(p.name,p.shut?'Darbnīca, slēgta':'Darbnīca',()=>go(near(p)));
-   for(const s of races)add(s.event.name,s.shut?'Sacīkste, slēgta':'Sacīkste',()=>{raceList.value=s.id;raceList.onchange()});
-   for(const name of names)if(streetStart(name))add(name,'Iela',()=>go(streetStart(name)));
+   const found=[],add=(t,run)=>{const n=normalize(t.name),i=n.indexOf(want);if(i>=0)found.push({name:t.name,kind:(t.what||titles[t.kind])+(t.shut?', slēgta':''),run:run||(()=>pick(t,true)),rank:i===0?0:n[i-1]===' '?1:2})};
+   for(const kind of Object.keys(titles))for(const t of items(kind))add(t);
+   for(const name of names)if(streetStart(name)){const p=streetStart(name);add({name,what:'Iela',x:p.x,z:p.z,run:()=>go(p)})}
    found.sort((a,b)=>a.rank-b.rank);
    if(/\d/.test(want)||found.length<7)for(const [n,name] of namesByKey)if(n.startsWith(want)&&found.length<40)found.push({name,kind:'Adrese',run:()=>drive(name)});
    return found.slice(0,7);
@@ -386,7 +442,7 @@ export function cartography(go){
  $('find').onsubmit=e=>{
    e.preventDefault();
    const name=namesByKey.get(normalize(address.value)),first=name?null:search(address.value)[0];
-   if(first){address.value='';hits.hidden=true;return first.run()}
+   if(first){address.value='';hits.hidden=true;address.blur();return first.run()}
    drive(name);
  };
  function drive(name){
@@ -395,13 +451,8 @@ export function cartography(go){
      address.setCustomValidity(name?'Tuvumā nav drošas starta vietas.':'Tāda nav. Pamēģini, piemēram, Aizputes iela 16.');
      address.reportValidity();return;
    }
-   address.value='';hits.hidden=true;go(spot);
+   address.value='';hits.hidden=true;address.blur();pick({name,what:'Adrese',x:spot.x,z:spot.z,run:()=>go(spot)},true);
  }
- places.forEach((p,i)=>{
-   const b=document.createElement('button');
-   b.innerHTML='<span>'+(i+1)+'</span><b>'+p.name+'</b><em></em>';
-   b.onclick=()=>go(p);$('destinations').append(b);
- });
  /** A small picture of a race course that fills the canvas, or of the streets round a single point. `start` is for an outline, which has no ends. */
  function sketch(canvas,p,start=null){
    const c=canvas.getContext('2d'),W=canvas.width,Z=canvas.height,[a,b,A,B]=p.length>1?aabb(p):[p[0][0]-420,p[0][1]-420,p[0][0]+420,p[0][1]+420],scale=Math.min((W-70)/(A-a),(Z-70)/(B-b),1.6);
@@ -437,15 +488,13 @@ export function cartography(go){
    if(Math.hypot(fly.x-x,fly.z-z)*zoom*Math.min(w/4200,h/4050)<.5&&Math.abs(Math.log(fly.zoom/zoom))<.004){({x,z,zoom}=fly);fly=null}
    paint();
  }
- return {radar,paint,mark,sketch,follow,get goal(){return goal},pins(list){pins=list;marked=-1},
+ return {radar,paint,mark,/** Closes the card if one is open. */back(){if(!picked)return false;const {kind}=picked;pick(null);host.focus(kinds.find(d=>d.dataset.kind===kind&&d.open)?.querySelector('.items button')||legend[0].firstElementChild);return true},sketch,follow,get goal(){return goal},pins(list){pins=list;marked=-1},
  /** The races, spots of race-spots.js with {shut,won}, and `tell(spot,box)`, which fills the card of one. */
  races(list,tell){
    races=list;told=tell;marked=-1;
-   raceList.hidden=!list.length;raceList.replaceChildren(new Option('Sacīkstes · '+list.filter(s=>!s.shut).length+' no '+list.length+' vaļā',''),...list.map(s=>new Option(s.event.name+(s.shut?' · slēgta':s.won?' · uzvarēta':''),s.id)));
  },course(p){course=p;mx=Infinity;marked=-1},open(){
-   ({x,z,zoom}=whole());followed=fly=chosen=drag=pinch=null;fingers.clear();layersOn();address.value='';address.setCustomValidity('');hits.hidden=tip.hidden=true;
-   [...$('destinations').children].forEach((b,i)=>{const d=Math.hypot(places[i].x-car.x,places[i].z-car.z);b.querySelector('em').textContent=d<950?Math.round(d/10)*10+' m':(d/1000).toFixed(1).replace('.',',')+' km'});
-   pop.hidden=true;raceList.value='';rings.replaceChildren();
+   ({x,z,zoom}=whole());followed=fly=chosen=picked=preview=drag=pinch=null;fingers.clear();fold();for(const d of kinds)fill(d);address.value='';address.setCustomValidity('');hits.hidden=tip.hidden=true;
+   card.hidden=pop.hidden=true;rings.replaceChildren();
    paint();
  }};
 }
