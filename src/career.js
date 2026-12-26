@@ -35,7 +35,7 @@ const S4='s4' in specs; // until the Audi is in the game Gatis gives his Golf
 /**
  * The blacklist: bosses in this order, the last one is number 1. A boss races only someone
  * who has beaten the one before and since then won as many ordinary races as `need` says. A boss with races of his own, those
- * with `by`, wants `need.races` different ones of them, any, and no other race counts for him. So far only Arvīds and Velta have them.
+ * with `by`, wants `need.races` different ones of them, any, and no other race counts for him. So far only Mārtiņš and Velta have them. His id is still `arvids`, his name before: saved games, records and ghosts know him by it.
  * Beating him wins a car, `wins`, with what he had done
  * to it, `tuned`, or opens a car lot, see lots.js, and Gatis does both. Only E.Z and Klāvs have neither: they pay more. `whom` is his name as the object of "beat".
  * Ordinary races open along the way (`after` = bosses beaten) unless ALL_OPEN, those with `night` run only
@@ -43,7 +43,7 @@ const S4='s4' in specs; // until the Audi is in the game Gatis gives his Golf
  * order unless `first` names the type that comes first: then the other waits for it. `prize` is paid once, `again` for every later win, `lost` for turning up.
  */
 export const events=[
- {id:'arvids',boss:true,name:'Arvīds',whom:'Arvīdu',car:'VW Golf 3',likes:'Drags',need:{races:2},type:'sprints',level:'Iesācējam',talk:'arvids',prize:400,again:160,lost:50},
+ {id:'arvids',boss:true,place:10,name:'Mārtiņš',whom:'Mārtiņu',car:'VW Golf 3',likes:'Drags',need:{races:2},type:'sprints',level:'Iesācējam',talk:'arvids',prize:400,again:160,lost:50},
  {id:'velta',boss:true,name:'Velta',whom:'Veltu',car:'Volvo XC60 D4',wins:'xc60',likes:'Sprints',need:{races:3},type:'sprints',level:'Viegls',talk:'velta',prize:500,again:180,lost:60},
  {id:'eduards',boss:true,name:'Eduards',whom:'Eduardu',car:'BMW E91',need:{races:2},level:'Viegls',talk:'eduards',prize:600,again:220,lost:60},
  {id:'anda',boss:true,name:'Anda',whom:'Andu',wins:'audi80',tuned:given('anda'),need:{races:2},car:'Audi 80 quattro',level:'Vidējs',talk:'anda',prize:800,again:280,lost:70},
@@ -111,8 +111,8 @@ export const byPoints=e=>e.type==='drifts'||e.type==='radars';
 const all=[...events,...ladder.map(e=>e.second)],find=id=>all.find(e=>e.id===id);
 /** Whose race this is, or undefined for an ordinary one. */
 export const bossOf=e=>e.boss?e:ladder.find(b=>b.id===e.of);
-/** Number on the blacklist, 1 for the last boss. */
-export const rank=e=>ladder.length-ladder.indexOf(e);
+/** Number on the blacklist, 1 for the last boss. `place` is a number of his own: Mārtiņš is tenth, and the ninth is free for now. */
+export const rank=e=>e.place||ladder.length-ladder.indexOf(e);
 /** The car lots, without the cars that can only be won. */
 export const lots=plans.map(l=>({...l,cars:l.cars.filter(c=>!ladder.some(e=>e.wins===c.kind))}));
 /** The lot this boss opens, undefined when he opens none, and the one that sells this car. */
@@ -145,7 +145,7 @@ const RED='classic',REFUND=700;
 // Before version 4 there was no Anda: whoever had got past Eduards keeps his place, and she and her car count as won.
 // Before version 3 every boss gave his car, Klāvs came before Gatis and the Bora was free. Before
 // version 2 the first two bosses were missing. Such a save keeps every car and every boss.
-// Before version 6 Arvīds took any ordinary race and drove on other roads: whoever had won one may still race him, and only the old times are gone.
+// Before version 6 Mārtiņš took any ordinary race and drove on other roads: whoever had won one may still race him, and only the old times are gone.
 // Before version 7 the same goes for Velta.
 const VERSION=7,EIGHT=8,SEVEN=7,ANDA=3,EZ=5,BEFORE=[RED,'xc60','e91','e46t','bmw','golf','cls500'];
 /** {beaten,owned,red,anda,ez,klavs,golf} of a stored career; `red`: had the red coupe; `klavs`: beaten, but Gatis comes first now; `golf`: Gatis' own, to be fitted. */

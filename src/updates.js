@@ -5,6 +5,19 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.322',date:'27.12.2026.',title:'Reālistiskāki diski un bremžu suporti pie Pulvera',changes:[
+  ['Seši pārveidoti diski pie Pulvera',
+   'Apaļa aploce, plakana spieķu priekšpuse, pulētas malas un metāla atspīdumi',
+   '“Sietam” ir 16 krustenisku spieķu pāri, “Turbīnai” ir deviņas liektas lāpstiņas. “Muskulim” spieķos ir izgriezumi, bet “Duetam” platam spieķim blakus ir tievs',
+   'Aiz spieķiem redzami urbti bremžu diski un sarkani suporti, kas paliek uz vietas, kad ritenis griežas']
+ ],tip:'pie Pulvera atver cilni Diski un pagriez auto mazliet iesāņus.'},
+ {version:'1.321',date:'27.12.2026.',title:'Visas citas sacīkstes ir vaļā no pirmās dienas',changes:[
+  ['Visas citas sacīkstes ir vaļā',
+   'Visas 20 sacīkstes zem pogas “Citas sacīkstes” var braukt uzreiz, bosi pirms tam nav jāuzvar',
+   'Tās pašas sacīkstes ir atvērtas arī kartē un uz ielas',
+   'Nakts sacīkstes joprojām notiek tikai tumsā']
+ ],numbers:[['Atvērtas sacīkstes jaunā karjerā','8 no 20','20 no 20']],
+ tip:'atver melno sarakstu un spied “Citas sacīkstes”.'},
  {version:'1.320',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
@@ -29,17 +42,17 @@ export const updates=[
    'No trešā līmeņa policija var taranēt tava auto aizmugurējo stūri',
    'Brīvajā braukšanā no trešā līmeņa policija uz platām ielām var aizšķērsot vienu joslu. Rācijā redzēsi, kura josla ir bloķēta']
  ],tip:'rācijas skaļumu regulē ar policijas slīdni.'},
- {version:'1.317',date:'27.12.2026.',title:'Melnā saraksta jaunais ekrāns un Arvīda četras trases',changes:[
-  ['Melnais saraksts un Arvīda trases',
+ {version:'1.317',date:'27.12.2026.',title:'Melnā saraksta jaunais ekrāns un Mārtiņa četras trases',changes:[
+  ['Melnais saraksts un Mārtiņa trases',
    'Izvēlies bosu, un vienā ekrānā redzi cīņu ar viņu, viņa sacīkstes un cik no tām jau uzvarētas',
-   'Arvīdam ir savas četras sacīkstes: Drags 1, Drags 3 naktī, Drags 4 pret Raiti un Dzirnavu līkumi',
-   'Uzvari jebkuras divas, un Arvīds tevi pieņems',
+   'Mārtiņam ir savas četras sacīkstes: Drags 1, Drags 3 naktī, Drags 4 pret Raiti un Dzirnavu līkumi',
+   'Uzvari jebkuras divas, un Mārtiņš tevi pieņems',
    'Pārējās sacīkstes ir turpat zem bosu saraksta, pogā Citas sacīkstes',
-   'Pats Arvīds tagad brauc Dzirnavu līkumus pretējā virzienā un Drags 1',
+   'Pats Mārtiņš tagad brauc Dzirnavu līkumus pretējā virzienā un Drags 1',
    'Sprints un Apļi ir divi atsevišķi sacīkšu veidi, katram sava zīme',
-   'Ziemā Arvīds ir vieglāks']
- ],numbers:[['Pirms Arvīda jāuzvar','1 parasta','2 no viņa 4'],['Arvīda trase','1,3 km','2,3 km']],
- tip:'atver melno sarakstu un izvēlies Arvīdu.'},
+   'Ziemā Mārtiņš ir vieglāks']
+ ],numbers:[['Pirms Mārtiņa jāuzvar','1 parasta','2 no viņa 4'],['Mārtiņa trase','1,3 km','2,3 km']],
+ tip:'atver melno sarakstu un izvēlies Mārtiņu.'},
  {version:'1.316',date:'27.12.2026.',title:'Disku krāsas, iznesums un smalkākas detaļas pie Pulvera',changes:[
   ['Diski pie Pulvera',
    'Seši disku dizaini ar pulētām malām, izteiktākiem spieķiem, skrūvēm un perforētiem bremžu diskiem',
@@ -817,7 +830,7 @@ export const updates=[
  {version:'1.193',date:'26.12.2026.',title:'Katram bosam savs zīmējums uz auto',changes:[
   ['Bosiem savi auto zīmējumi',
    'Katram melnā saraksta bosam uz auto tagad ir savs zīmējums',
-   'Arvīdam retro svītras, Veltai rozes, Eduardam egļu mežs, Andai ķiršu ziedi',
+   'Mārtiņam retro svītras, Veltai rozes, Eduardam egļu mežs, Andai ķiršu ziedi',
    'Ērikam un Tomasam viens raksts divās krāsās, lai redz, ka viņi ir komanda',
    'Gatim vara celiņi kā čipam, Klāvam līkumu karte, Baronam zelta līnija un kronis',
    'E.Z Audi paliek tāds, kāds bija']
@@ -1161,7 +1174,7 @@ export const updates=[
   ['VW Passat B6 universālis',
    'Sarūsējis universālis ar 2.0 TDI, 140 ZS un sešiem pārnesumiem',
    'Sliekšņi un riteņu arkas izrūsējuši cauri, diski arī brūni',
-   'Pēc uzvaras pār Arvīdu to var nopirkt par 1700 €',
+   'Pēc uzvaras pār Mārtiņu to var nopirkt par 1700 €',
    'Krāsotavā rūsu var izgriezt, bet pēc vienas dienas Passat atkal ir sarūsējis']
  ],tip:'aizbrauc uz krāsotavu un paklausies, ko par to saka Gatis.'},
  {version:'1.141',date:'26.12.2026.',title:'Pils tornītis sabrūk, ja tajā iebrauc',changes:[
@@ -1368,11 +1381,11 @@ export const updates=[
    'Līgo trases bosu tagad sauc Zīvijs',
    'Zīvija rallijkrosa Audi ir melna priekša visā platumā un dzeltena mala pār motora pārsegu']
  ]},
- {version:'1.119',date:'25.12.2026.',title:'Sarkanais auto izņemts, Arvīds brauc ar Golfu 3',changes:[
+ {version:'1.119',date:'25.12.2026.',title:'Sarkanais auto izņemts, Mārtiņš brauc ar Golfu 3',changes:[
   ['Sarkanais auto ir prom',
    'Vecais sarkanais auto no spēles ir izņemts, placī to vairs nepārdod',
    'Ja tev tāds bija, karjerā saņem atpakaļ 700 €, kā arī naudu par tā izpūtēju un neonu',
-   'Arvīds tagad brauc ar tirkīzzaļu Golfu 3, un vasarā viņu ir vieglāk uzvarēt']
+   'Mārtiņš tagad brauc ar tirkīzzaļu Golfu 3, un vasarā viņu ir vieglāk uzvarēt']
  ],tip:'tādu pašu tirkīzzaļo Golfu 3 pārdod placī “Pie Kvantas” par 900 €.'},
  {version:'1.118',date:'25.12.2026.',title:'Audi S4: īstie priekšējie lukturi un buferis',changes:[
   ['Audi S4',
@@ -1569,7 +1582,7 @@ export const updates=[
  {version:'1.94',date:'25.12.2026.',title:'tirkīzzaļš VW Golf 3 1.9 TDI, Ziņot par vietu un vēl 3 jaunumi',changes:[
   ['Tirkīzzaļais VW Golf 3',
    'Piecdurvju Golf 3 ar melnām arkām un līstēm, caurspīdīgiem lukturiem, piecu spieķu diskiem, lūku un jumta spoileri',
-   'Pēc uzvaras pār Arvīdu to var nopirkt placī “Pie Kvantas” par 900 €',
+   'Pēc uzvaras pār Mārtiņu to var nopirkt placī “Pie Kvantas” par 900 €',
    '1.9 TDI ar 90 ZS, brauc tāpat kā zaļais Golf 3, un der tie paši uzlabojumi'],
   ['Buktes un skrambas',
    'Pēc spēcīgas sadursmes tavam auto ieliecas durvis, saburzās motora pārsegs vai bagāžnieka vāks',
@@ -1701,9 +1714,9 @@ export const updates=[
   ['Pretinieki vairs nav vāji',
    '90 ZS auto vairs tik viegli neapdzen 150 ZS auto: pretinieks brauc gandrīz ar visu sava auto īsto jaudu',
    'Dragos pretinieks pats uzgāzē un slēdz pārnesumus, un reizēm kļūdās: sabojā startu vai pārslēdz sarkanajā',
-   'Jo augstāk sarakstā, jo retāk kļūdās: Arvīds bieži, Barons gandrīz nekad',
+   'Jo augstāk sarakstā, jo retāk kļūdās: Mārtiņš bieži, Barons gandrīz nekad',
    'Trasē viņi ir agresīvāki: brauc ciešāk, vēlāk bremzē un aizsedz malu, no kuras tu nāc']
- ],numbers:[['Arvīda jauda pret Golf 3 dragā','82 ZS','106 ZS'],['Golf 3 bez uzlabojumiem uzvar Arvīdu dragā','20 no 20','9 no 20'],['Golf 4 ar Stage 2 uzvar Gati dragā','20 no 20','8 no 20']],
+ ],numbers:[['Mārtiņa jauda pret Golf 3 dragā','82 ZS','106 ZS'],['Golf 3 bez uzlabojumiem uzvar Mārtiņu dragā','20 no 20','9 no 20'],['Golf 4 ar Stage 2 uzvar Gati dragā','20 no 20','8 no 20']],
  tip:'pēc draga rezultātos redzi, ko pretinieks sabojāja.'},
  {version:'1.81',date:'25.12.2026.',title:'Liesmas: jo lielāki apgriezieni, jo vairāk sprakšķu',changes:[
   ['Liesmas pēc apgriezieniem',
@@ -1913,7 +1926,7 @@ export const updates=[
    'Tad ar T5 jāaizved krava no apļa uz veikalu Gaisma. Samaksāt tur nav ar ko, tāpēc iedod zaļu Golf 3',
    'Sākumu var izlaist. Vēlreiz to izbrauc no Saglabātajām spēlēm'],
   ['Karjera',
-   'Pirmais auto tagad ir Golf 3 ar 90 ZS, un T5 jaunā spēlē nāk pēc uzvaras pret Arvīdu',
+   'Pirmais auto tagad ir Golf 3 ar 90 ZS, un T5 jaunā spēlē nāk pēc uzvaras pret Mārtiņu',
    'Iesāktā spēlē T5 paliek, un klāt nāk Golf 3']
  ],numbers:[['Golf 3, 0-100 km/h','–','12,4 s'],['Golf 3, maksimālais ātrums','–','179 km/h']],
  tip:'Saglabātajās spēlēs izvēlies sākumu un izbrauc to.'},
@@ -1996,7 +2009,7 @@ export const updates=[
  {version:'1.46',date:'25.12.2026.',title:'Trīs auto plači, un Audi S4 jālaimē no Gata',changes:[
   ['Auto plači',
    'Karjerā ir trīs auto plači, kur auto pērk par naudu. Tie ir atzīmēti kartē, un uz auto redzamas cenas',
-   'Pirmo atver Arvīds, otro Eduards, trešo Klāvs. Jo vēlāks placis, jo ātrāki auto. Daļa auto tur jau ir sataisīti'],
+   'Pirmo atver Mārtiņš, otro Eduards, trešo Klāvs. Jo vēlāks placis, jo ātrāki auto. Daļa auto tur jau ir sataisīti'],
   ['Bosi',
    'Gatis tagad ir 3. vietā un Klāvs 2. vietā. Dragā Gatis brauc ar Audi S4, un viņu uzvarot S4 ir tavs, jau sataisīts',
    'Daži bosi auto vairs neatdod, bet atver auto placi'],
@@ -2004,7 +2017,7 @@ export const updates=[
    'Audi S4 vairs nav brīvs no sākuma. Jauna spēle sākas ar T5, un Boru var nopirkt pirmajā placī',
    'Iesāktā spēlē paliek nauda, uzvaras un iepriekš iegūtie auto']
  ],numbers:[['Auto plači','0','3']],
- tip:'uzvari Arvīdu un aizbrauc uz placi pie Kvantas.'},
+ tip:'uzvari Mārtiņu un aizbrauc uz placi pie Kvantas.'},
  {version:'1.45',date:'25.12.2026.',title:'Jauns auto: Audi S4 B5 universālis ar quattro',changes:[
   ['Audi S4 garāžā',
    'Tumši zils Audi S4 B5 universālis stāv garāžā jau no paša sākuma, un nevienam bosam tas nav jāatņem',
@@ -2128,7 +2141,7 @@ export const updates=[
  {version:'1.30',date:'25.12.2026.',title:'Katram bosam divas gonkas: aplis un drifts vai drags',changes:[
   ['Bosi',
    'Bosa auto iegūsti, kad uzvarētas abas viņa gonkas. Secība brīva, un vecās karjeras saglabā pārspētos bosus un auto',
-   'Arvīds, Velta, Gatis un Barons brauc apli un dragu: 402 metri pa taisni, katrs savā joslā. Ja iegriez pretiniekam priekšā, ir diskvalifikācija',
+   'Mārtiņš, Velta, Gatis un Barons brauc apli un dragu: 402 metri pa taisni, katrs savā joslā. Ja iegriez pretiniekam priekšā, ir diskvalifikācija',
    'Eduards, Ēriks ar Tomasu un Klāvs brauc apli un driftu: 60 sekundes uz lidlauka skrejceļa. Ja nobrauc no asfalta vai atsities, iesāktais drifts pazūd'],
   ['Policija',
    'Brīvajā braukšanā policiju izsauc tikai notriekti koki, trīs īsā laikā. Par ātrumu, zīmēm un žogiem vairs ne',
