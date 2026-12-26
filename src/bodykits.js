@@ -156,7 +156,7 @@ function bumperOf(out,mat,end,look,plateAt,fine){
   return Math.sign(x)*(a+b)/2;
  }
  for(const o of both(look.pipes)){
-  const x=(o.flip?-1:1)*o.at[0],rx=o.r||.036,ry=o.ry||rx,y=under+Math.max(o.at[1]??.055,ry+.026);
+  const x=(o.flip?-1:1)*o.at[0],rx=o.r||.036,ry=o.ry||rx,y=under+ry-.008;
   const z=at(unroll(x,y),y,-diffuser.deep)[2]+(o.out??.046),n=fine?32:10;
   // Roll the polished lip back into a soot-darkened bore. The slight slash
   // cut lets the upper edge follow the slope of the bumper.
@@ -177,19 +177,26 @@ function bumperOf(out,mat,end,look,plateAt,fine){
   else ports.push({left:x,right:x,y,rx,ry});
  }
  const cuts=ports.map(({left,right,y,rx,ry})=>{
-  const p=[],n=fine?12:4;
+  // The cut reaches the lower edge. Its closing segment is only for clipping.
+  const p=[],n=fine?6:3;
   for(const side of [1,-1])for(let i=0;i<=n;i++){
-   const a=pi*(i/n-.5),x=(side>0?right:left)+side*(rx+.018)*Math.cos(a),v=y+side*(ry+.017)*Math.sin(a);
+   if(left===right&&side<0&&i===0)continue;
+   const a=pi*.5*(side>0?i/n:1-i/n),x=(side>0?right:left)+side*(rx+.020)*Math.cos(a),v=y+(ry+.019)*Math.sin(a);
    p.push([unroll(x,v),v]);
   }
+  p.unshift([p[0][0]+.005,under]);
+  p.push([p.at(-1)[0]-.005,under]);
   return {p,box:bounds(p),deep:.12,fill:'dark',rim:'black',port:true};
  });
  if(cuts.length){
   // Leave room for the rolled edge and keep the vertical fins clear.
   const width=Math.max(...cuts.flatMap(c=>[-c.box[0],c.box[1]]))+.025;
   const high=Math.max(...cuts.map(c=>c.box[3]))+.016;
-  const [a,b,,top]=diffuser.box;
-  diffuser.p=diffuser.p.map(([x,y])=>[x*Math.max(1,width/(b-.07)),y+Math.max(0,high-top)*(y-under)/(top-under)]);
+  const [,b,bottom,top]=diffuser.box;
+  diffuser.p=diffuser.p.map(([x,y])=>[x*Math.max(1,width/(b-.07)),under+(y-bottom)*(Math.max(high,top)-under)/(top-bottom)]);
+  // Start at the right end of the bottom edge and finish at the left.
+  const start=diffuser.p.findIndex(([x,y])=>y===under&&x>0);
+  diffuser.p.push(...diffuser.p.splice(0,start));
   diffuser.box=bounds(diffuser.p);
   holes.unshift(...cuts);
  }
@@ -208,8 +215,17 @@ function bumperOf(out,mat,end,look,plateAt,fine){
  for(const h of holes){
   // The rim: a narrow rounded edge in paint or trim, then a dark wall down to the bottom of the opening.
   const [s0,s1,y0,y1]=h.box,ms=(s0+s1)/2,my=(y0+y1)/2,ring=[];
-  h.p.forEach((a,i)=>{const b=h.p[(i+1)%h.p.length],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/(fine?.045:.10)));for(let q=0;q<n;q++)ring.push([mix(a[0],b[0],q/n),mix(a[1],b[1],q/n)])});ring.push(ring[0]);
-  const inset=(d,off)=>ring.map(([s,y])=>{const w=(s1-s0)/2,v=(y1-y0)/2;return at(ms+(s-ms)*(1-d/w),my+(y-my)*(1-d/v),off)});
+  const open=h.port||(h===diffuser&&cuts.length>0);
+  h.p.forEach((a,i)=>{
+   if(open&&i===h.p.length-1)return;
+   const b=h.p[(i+1)%h.p.length],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/(fine?.045:.10)));
+   for(let q=0;q<n;q++)ring.push([mix(a[0],b[0],q/n),mix(a[1],b[1],q/n)]);
+  });
+  ring.push(open?h.p.at(-1):ring[0]);
+  const inset=(d,off)=>ring.map(([s,y])=>{
+   const w=(s1-s0)/2,base=open?under:my;
+   return at(ms+(s-ms)*(1-d/w),base+(y-base)*(1-d/(y1-base)),off);
+  });
   if(h.port){
    const d=-diffuser.deep;
    if(fine)out.loft(mat('black'),[inset(-.003,d-.002),inset(-.001,d+.002),inset(.002,d+.003),inset(.004,d)]);
@@ -232,11 +248,16 @@ function bumperOf(out,mat,end,look,plateAt,fine){
    const col=(dx,off)=>[0,.25,.5,.75,1].map(q=>at(x+dx,mix(y0+.004,y1-.004,q),off));out.loft(mat(h.slat||'black'),[col(-.004,-h.deep),col(-.004,h.stand||-.008),col(.004,h.stand||-.008),col(.004,-h.deep)],true);
   }
  }
- const steps=fine?44:20,sweep=(from,to,call)=>Array.from({length:steps+1},(_,i)=>call(mix(from,to,i/steps)));
+ const steps=fine?44:20,sweep=(from,to,call,n=cuts.length?Math.ceil(steps*(to-from)/(2*L)):steps)=>Array.from({length:n+1},(_,i)=>call(mix(from,to,i/n)));
+ // Split the undertray and lower lip at the same two sides of each arch.
+ const spans=reach=>[...cuts.map(c=>c.box[0]),reach].map((right,i)=>[i?cuts[i-1].box[1]:-reach,right]);
  if(!look.keep){
   // Closed below, along the seam above and in both arches.
   const pull=(s,y,d)=>at(s,y,-d);
-  out.loft(mat('dark'),[sweep(-L,L,s=>at(s,under)),sweep(-L,L,s=>pull(s,under+.012,.05)),sweep(-L,L,s=>pull(s,under+.03,.34))]);
+  for(const [a,b] of spans(L)){
+   const row=(dy,d)=>sweep(a,b,s=>pull(s,under+dy,d));
+   out.loft(mat('dark'),[row(0,0),row(.012,.05),row(.03,.34)]);
+  }
   out.loft(mat(look.skin||'paint'),[sweep(-L,L,s=>at(s,highest(s))),sweep(-L,L,s=>pull(s,highest(s)+.002,.018))]);
   for(const m of [-1,1]){const col=d=>Array.from({length:9},(_,i)=>{const p=at(m*L,mix(under,highest(L),i/8));return [p[0]-m*d,p[1],p[2]]});out.loft(mat('dark'),[col(0),col(.10)])}
  }
@@ -244,8 +265,10 @@ function bumperOf(out,mat,end,look,plateAt,fine){
  if(lip){
   // A blade along the lower edge, deepest in the middle or, with `corners`, at both ends.
   const reach=L*(lip.reach??.94),grow=s=>(1-smooth(Math.abs(s)/reach,.86,1))*(lip.corners?mix(.35,1,smooth(Math.abs(s),.30,.62)):1),h=lip.high??.016,y=under+(lip.up??0);
-  const edge=(dy,off)=>sweep(-reach,reach,s=>{const g=grow(s),p=at(s,Math.max(under,y+.02),0),n=normal(s,y+.06),l=Math.hypot(n[0],n[2])||1,o=mix(-.012,off,g);return [p[0]+n[0]/l*o,y+dy*mix(.4,1,g),p[2]+n[2]/l*o]});
-  out.loft(mat(lip.mat||'black'),[edge(h+.022,-.012),edge(h+.004,lip.out*.55),edge(h*.8,lip.out*.92),edge(h*.45,lip.out),edge(0,lip.out*.9),edge(-.002,-.05)]);
+  for(const [a,b] of spans(reach)){
+   const edge=(dy,off)=>sweep(a,b,s=>{const g=grow(s),p=at(s,Math.max(under,y+.02),0),n=normal(s,y+.06),l=Math.hypot(n[0],n[2])||1,o=mix(-.012,off,g);return [p[0]+n[0]/l*o,y+dy*mix(.4,1,g),p[2]+n[2]/l*o]});
+   out.loft(mat(lip.mat||'black'),[edge(h+.022,-.012),edge(h+.004,lip.out*.55),edge(h*.8,lip.out*.92),edge(h*.45,lip.out),edge(0,lip.out*.9),edge(-.002,-.05)]);
+  }
  }
  for(const o of look.lines||[]){
   const y=s=>o.above!=null?level(o.above)+(o.climb||0)*smooth(Math.abs(s),.3,.8):highest(s)-o.below,reach=L*(o.reach??.97),row=(dy,off)=>sweep(-reach,reach,s=>{const e=1-smooth(Math.abs(s)/reach,.97,1);return at(s,y(s)+dy*mix(.5,1,e),off*e-.001)});
