@@ -792,7 +792,7 @@ def own_collar(uv, faces, rows, rim, n):
     """A collar that stands up from the neckline and folds back inside."""
     q = rows[0]; mid = q[rim].mean(0); rim = rim[np.argsort(np.arctan2(q[rim, 0] - mid[0], q[rim, 2] - mid[2]))]; k, base = len(rim), len(q); d = unit((q[rim] - mid) * [1, 0, 1]); ys = q[rim]; ys = [ys := (ys * 2 + np.roll(ys, 1, 0) + np.roll(ys, -1, 0)) / 4 for _ in range(6)][-1]; front = smooth(.2, .9, d[:, 2]); top = q[rim, 1].max()
     def level(up):   # in front it closes: higher, and back towards the neck
-        k_ = min(1, up / .026); e = mix(q[rim], ys, k_); rise = (top - e[:, 1]) * .88 * k_; return np.stack([e[:, 0] * (1 - .8 * rise), e[:, 1] + up + rise, e[:, 2] - rise * .42], 1)
+        k_ = min(1, up / .026); e = mix(q[rim], ys, k_); rise = (top - e[:, 1]) * .88 * k_; return np.stack([e[:, 0], e[:, 1] + up + rise, e[:, 2] + rise * .06], 1)
     rings = [level(.012) + d * .002, level(.026) + d * .0005, level(.038) - d * (.002 + .002 * front)[:, None], level(.040) - d * (.005 + .002 * front)[:, None], level(.026) - d * .007]
     rows = [np.concatenate([a, *([np.concatenate(rings)] if j == 0 else [a[rim]] * len(rings))]) for j, a in enumerate(rows)]
     at = len(uv); t = np.linspace(0, 1, k + 1); uv = np.concatenate([uv, np.stack([np.tile(.16 + .07 * t, 6), np.repeat(.80 + .004 * np.arange(6), k + 1)], 1)]); ids = lambda r, i: rim[i % k] if r == 0 else base + (r - 1) * k + i % k
