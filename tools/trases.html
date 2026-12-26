@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="lv"><head><meta charset="utf-8">
 <title>Trašu zīmētājs</title>
-<meta name="claude:search" content="Zīmēšanas lapa spēles trasēm uz Priekules kartes. Izvēlas režīmu (radari, sacīkste, izkrišana, drags, drifts Līgo aplis vai collectible punkti), ieslēdz Ikara svētkus ar slēgtām ielām un skatītājiem, ar pieskārieniem saliek ceļu, radarus, barjeras, riepas un savācamo lietu vietas, redz garumu un kļūdas un nokopē kodu. Zaļa karte ar pelēkām ielām. Track editor, route planner, level editor for race, drag, drift and speed trap modes.">
+<meta name="claude:search" content="Zīmēšanas lapa spēles trasēm uz Priekules kartes. Izvēlas režīmu (radari, sprints, apļi, izkrišana, drags, drifts, Līgo aplis vai collectible punkti), ieslēdz Ikara svētkus ar slēgtām ielām un skatītājiem, ar pieskārieniem saliek ceļu, radarus, barjeras, riepas un savācamo lietu vietas, redz garumu un kļūdas un nokopē kodu. Zaļa karte ar pelēkām ielām. Track editor, route planner, level editor for race, drag, drift and speed trap modes.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@400;600&display=swap">
 <style>
@@ -44,16 +44,16 @@ label{display:flex;gap:8px;align-items:center}#more{display:contents}#copy{flex:
 <p id="tip"></p></main>
 <canvas id="graph" role="img" aria-label="Aptuvenais ātrums visas trases garumā"></canvas>
 <footer><p id="state" role="status"></p>
-<div id="more"><label id="when" data-m="aplis izkrisana drags drifts lideris">Kad <select id="night"><option value="">dienā un naktī</option><option value="1">tikai naktī</option></select></label>
+<div id="more"><label id="when" data-m="sprints aplis izkrisana drags drifts lideris">Kad <select id="night"><option value="">dienā un naktī</option><option value="1">tikai naktī</option></select></label>
 <label id="rounds" data-m="ligo">Apļi <select id="laps"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option></select></label>
 <label data-m="ligo">Ārējais loks <select id="joker"><option value="0">nē</option><option value="1">vienā aplī</option><option value="2">visos apļos</option></select></label>
 <label data-m="drifts">Laiks <select id="time"><option value="60">60 s</option><option value="90">90 s</option><option value="100">100 s</option><option value="120">120 s</option></select></label>
 <label data-m="drifts">Boss <select id="boss"><option>Vienalga</option><option>Eduards</option><option>Ēriks un Tomass</option><option>Klāvs</option></select></label>
 <label data-m="radari">Radari <select id="count"><option>6</option><option>7</option><option>8</option><option>9</option><option selected>10</option><option>12</option></select></label>
 <label data-m="radari">Taisnēs / līkumos <select id="share"><option value=".3">70/30</option><option value=".4" selected>60/40</option><option value=".5">50/50</option></select></label>
-<button id="join" data-m="izkrisana">Noslēgt apli</button>
+<button id="join" data-m="aplis izkrisana">Noslēgt apli</button>
 <button id="auto" data-m="radari">Salikt pašam</button>
-<label data-m="starti">Rādīt <select id="shown"><option value="">visus</option><option value="others">bez bosiem</option><option value="boss">tikai bosus</option><option value="aplis">Aplis</option><option value="drags">Drags</option><option value="drifts">Drifts</option><option value="radars">Radari</option><option value="izkrisana">Izkrišana</option><option value="ligo">Līgo</option></select></label>
+<label data-m="starti">Rādīt <select id="shown"><option value="">visus</option><option value="others">bez bosiem</option><option value="boss">tikai bosus</option><option value="sprints">Sprints</option><option value="aplis">Apļi</option><option value="drags">Drags</option><option value="drifts">Drifts</option><option value="radars">Radari</option><option value="izkrisana">Izkrišana</option><option value="ligo">Līgo</option></select></label>
 <label><span id="from">Sākt no</span> <select id="preset"></select></label>
 <button id="flip" aria-pressed="false">Pretēji</button>
 <input id="name" maxlength="40" placeholder="Trases nosaukums" aria-label="Trases nosaukums" size="16">
@@ -227,8 +227,12 @@ const carTop='M-10-13q0-8 10-8t10 8v26q0 6-6 6h-8q-6 0-6-6zM-7-8h14l-2 7H-5zM-5.
 const wreath=()=>{let p='';for(let i=0;i<96;i++){const a=i/96*Math.PI*2,r=43+4.5*Math.cos(a*9);p+=(i?'L':'M')+(Math.sin(a)*r).toFixed(1)+' '+(-Math.cos(a)*r).toFixed(1)}return p+'Z'};
 /** `glyph`: [path, {w: width of a line instead of a filled shape, at: [x,y,scale,degrees], cut: drawn in the colour of the ground}]. */
 const kinds={
- aplis:{name:'Aplis',line:'#e9a06c',fill:'#8a4a1c',shape:'M0-46 40-23V23L0 46-40 23V-23Z',glyph:[
-  [block(-19,-25,5,50)+block(-12,-23,10,9)+block(8,-23,10,9)+block(-2,-14,10,9)+block(-12,-5,10,9)+block(8,-5,10,9),{at:[0,3,1.08,0]}],['M-12-23h31v27h-31z',{w:2.6,at:[0,3,1.08,0]}]]},
+ // From a place to the flag, once. The flag stands where the way ends.
+ sprints:{name:'Sprints',line:'#e9a06c',fill:'#8a4a1c',shape:'M0-46 40-23V23L0 46-40 23V-23Z',glyph:[
+  [dot(-17,24,6.5),{at:[-2.5,2,.88,0]}],['M-17 24C-17 4 3 22 3 2',{w:5.5,at:[-2.5,2,.88,0]}],[block(1,-30,4,33)+block(5,-29,7,6)+block(19,-29,7,6)+block(12,-23,7,6)+block(5,-17,7,6)+block(19,-17,7,6),{at:[-2.5,2,.88,0]}],['M5-29h21v18h-21z',{w:2.2,at:[-2.5,2,.88,0]}]]},
+ // Round and round: the way comes back to its flag.
+ aplis:{name:'Apļi',line:'#a9aef8',fill:'#34368f',shape:'M0-46A46 46 0 1 1 0 46A46 46 0 1 1 0-46Z',glyph:[
+  ['M15-23A27.5 27.5 0 1 1-17-21.5',{w:5.5}],['M-8.4-28.3-12.7-12.9-24.5-27.7Z'],[block(-10,-12,3.6,27)+block(-6.4,-11,6,5.4)+block(5.6,-11,6,5.4)+block(-.4,-5.6,6,5.4)+block(-6.4,-.2,6,5.4)+block(5.6,-.2,6,5.4)],['M-6.4-11h18v16.2h-18z',{w:2}]]},
  drags:{name:'Drags',line:'#e58a90',fill:'#83262f',shape:'M0-46 38-20V42H-38V-20Z',glyph:[
   [block(-2.5,-25,5,60)+[-12,5,22].map(y=>dot(-15,y,7.6)+dot(15,y,7.6)).join('')]]},
  drifts:{name:'Drifts',line:'#c79add',fill:'#68307c',shape:'M-20-38H46L20 38H-46Z',glyph:[
@@ -246,8 +250,8 @@ const kinds={
   [carTop,{at:[0,-20,.8,0]}],[carTop,{at:[0,17,.8,0]}],['M-22-20V17M22-20V17M-27-20h10M-27 17h10M17-20h10M17 17h10',{w:3.4}]]}
 };
 const SHUT={line:'#8b9aa3',fill:'#33444f'},CHOSEN='#fff1e8';
-/** Which sign a race has: 'aplis', 'drags', 'drifts', 'radars', 'ligo', 'izkrisana' or 'lideris'. */
-const kindOf=e=>e.id==='ligo'?'ligo':e.type in kinds?e.type:'aplis';
+/** Which sign a race has: 'sprints', 'aplis', 'drags', 'drifts', 'radars', 'ligo', 'izkrisana' or 'lideris'. */
+const kindOf=e=>e.id==='ligo'?'ligo':e.type in kinds?e.type:'sprints';
 /** The badges in the corners: [x, y, path, colour, width of the line or 0 for a filled one]. */
 const badges={night:[30,-30,'M7 4A9 9 0 1 1-3-9 7.5 7.5 0 0 0 7 4z','#d9c78c',0],won:[30,30,'M-7 0l5 5L7-6','#9fd6ae',4.5],shut:[30,30,'M-6-1h12v9H-6zM-4-1v-3a4 4 0 0 1 8 0v3','#a9b6be',3]};
 /** How strong the ground, the line and the picture are: like tinted glass, and solid when chosen. */
@@ -283,10 +287,13 @@ function drawSign(c,x,z,r,kind,o={},turn=0){
 return {kinds,drawSign}})();
 /** Every race in the game and where it starts: n name, k kind, b a boss, g at night only, p [x, z, direction]. */
 const STARTS=[{"n":"Arvīds · Aplis","k":"aplis","b":1,"p":[-190.3,-588.1,-3.118]},{"n":"Arvīds · Drags","k":"drags","b":1,"p":[-183.2,-909.1,0.016]},{"n":"Velta · Aplis","k":"aplis","b":1,"p":[1087,-832,-1.473]},{"n":"Velta · Drags","k":"drags","b":1,"p":[1325.7,157.8,-1.614]},{"n":"Eduards · Aplis","k":"aplis","b":1,"p":[60,597.2,-0.88]},{"n":"Eduards · Drifts","k":"drifts","b":1,"p":[-729.1,957.5,2.294]},{"n":"Anda · Aplis","k":"aplis","b":1,"p":[1066.5,-297.2,-2.531]},{"n":"Anda · Drags","k":"drags","b":1,"p":[-165.6,-1745.1,0.012]},{"n":"Ēriks un Tomass · Aplis","k":"aplis","b":1,"p":[-160.3,-855.5,1.653]},{"n":"Ēriks un Tomass · Drifts","k":"drifts","b":1,"p":[-714.1,1001.7,2.443]},{"n":"Gatis · Aplis","k":"aplis","b":1,"p":[1404.2,157.5,-1.511]},{"n":"Gatis · Drags","k":"drags","b":1,"p":[532,193.5,1.526]},{"n":"Klāvs · Aplis","k":"aplis","b":1,"p":[53.8,-642.7,0.735]},{"n":"Klāvs · Drifts","k":"drifts","b":1,"p":[-705,1015.7,2.684]},{"n":"Barons · Aplis","k":"aplis","b":1,"p":[959.6,-1175,-0.915]},{"n":"Barons · Drags","k":"drags","b":1,"p":[1671,183.2,1.686]},{"n":"Maizes brauciens","k":"aplis","p":[346.5,-524.9,1.65]},{"n":"Pa apli un ārā","k":"aplis","p":[-175.3,-1303,-3.111]},{"n":"Pusnakts pa centru","k":"aplis","g":1,"p":[1538.5,-1077.2,-2.669]},{"n":"Klusā iela vairs nav klusa","k":"aplis","g":1,"p":[1066.5,-297.2,-2.531]},{"n":"Pēdējais dīzelis","k":"aplis","g":1,"p":[769.4,1286.6,-0.716]},{"n":"Līgo trases boss","k":"ligo","p":[2023,-1307.4,0.829]},{"n":"Ciemiņš no Durbes","k":"drags","p":[-675.9,-1384.1,-0.738]},{"n":"Pusnakts četrsimt","k":"drags","g":1,"p":[-90.1,-1619.2,2.322]},{"n":"Lietuvas taisne","k":"drags","p":[371.2,858.9,-0.874]},{"n":"Rīgas numuri","k":"drags","g":1,"p":[2436.4,271.5,-1.457]},{"n":"Svešais S4","k":"drags","p":[-160.1,-2196.2,-3.129]},{"n":"Radaru skrējiens","k":"radars","p":[1347.9,-961.6,-1.738]},{"n":"Radaru skrējiens (R)","k":"radars","p":[-278.7,244.4,-0.297]},{"n":"Izkrišana - Apkārt depo","k":"izkrisana","p":[-31.6,-837.5,1.76]},{"n":"Pirmie dūmi","k":"drifts","p":[-574.9,1127.7,2.261]},{"n":"Pusnakts astotnieks","k":"drifts","g":1,"p":[-549.4,1035.7,2.491]},{"n":"Svešais Eduarda līkločos","k":"drifts","p":[-729.1,957.5,2.294]},{"n":"Dūmi tumsā","k":"drifts","g":1,"p":[-714.1,1001.7,2.443]},{"n":"Lidlauka fināls","k":"drifts","p":[-703.9,983.7,2.242]}];
+// Draft: what the game calls "Aplis" is driven once from start to finish, so it is a sprint here. Only the centre loop, which begins and ends at one place, is proposed as laps.
+for(const q of STARTS)if(q.k==='aplis'&&!q.n.startsWith('Ēriks')){q.k='sprints';q.n=q.n.replace('· Aplis','· Sprints')}else if(q.k==='aplis')q.n=q.n.replace('· Aplis','· Apļi');
 /** What can be built, as the modes of the game. `head` is the first line of the code, `tools` are [id, name, hint]. */
 const MODES={
  radari:{name:'Radari',head:'RADARU TRASE 1',tools:[['way','Ceļš',WAY+FREE],['T','Radars taisnē','Pieskaries trasei, lai noliktu radaru. Velc, lai pārbīdītu.'],['L','Radars pēc līkuma','Pieskaries trasei aiz līkuma. Šis radars dod punktus ×1,25.'],BAR,TYRE,['erase','Dzēst','Pieskaries radaram, ceļa punktam vai barjerai.'],PAN]},
- aplis:{name:'Sacīkste (aplis)',head:'SACĪKSTES TRASE 1',tools:[['way','Ceļš',WAY+'Pieskaries startam, lai noslēgtu apli. '+FREE],BAR,TYRE,['erase','Dzēst','Pieskaries ceļa punktam vai barjerai.'],PAN]},
+ sprints:{name:'Sprints',head:'SPRINTA TRASE 1',tools:[['way','Ceļš',WAY+'Brauc vienu reizi, finišs ir citā vietā nekā starts. '+FREE],BAR,TYRE,['erase','Dzēst','Pieskaries ceļa punktam vai barjerai.'],PAN]},
+ aplis:{name:'Apļi',head:'APĻU TRASE 1',tools:[['way','Ceļš','Starts un finišs ir vienā vietā, un trasi brauc vairākas reizes. Pieskaries ielām apkārt, tad pieskaries startam vai spied "Noslēgt apli".'],BAR,TYRE,['erase','Dzēst','Pieskaries ceļa punktam vai barjerai.'],PAN]},
  izkrisana:{name:'Izkrišana',head:'IZKRIŠANAS TRASE 1',tools:[['way','Ceļš','Četri braucēji, un katrā aplī izkrīt tas, kurš finiša līniju šķērso pēdējais. Pieskaries ielām apkārt, tad pieskaries startam vai spied "Noslēgt apli".'],BAR,TYRE,['erase','Dzēst','Pieskaries ceļa punktam vai barjerai.'],PAN]},
  drags:{name:'Drags',head:'DRAGA TRASE 1',tools:[['way','Starts','Pieskaries ielai, kur jāstartē, un tad tajā pašā ielā uz to pusi, kur jābrauc. Finišs vienmēr ir pēc 402 m, oranžā līnija ir vieta bremzēšanai. Velc startu, lai pārbīdītu.'],BAR,TYRE,['erase','Dzēst','Pieskaries startam vai barjerai.'],PAN]},
  lideris:{name:'Seko līderim',head:'SEKO LĪDERIM 1',tools:[['start','Starts','Pieskaries ielai, kur jāsākas duelim. Velc startu, lai to pārbīdītu. "Pretēji" pagriež abus auto uz otru pusi. Trases nav: tālāk ceļu izvēlas līderis. Blāvās zīmes ir citu sacensību starti.'],PAN]},
@@ -299,9 +306,9 @@ const duel=()=>mode==='lideris',starts=()=>mode==='starti';
 // The proposal to start from: 6 in plain sight, 6 a little aside, 12 hidden. Each was reached by a car in the game itself.
 const OFFER=[[-293,68],[-150,-862],[97,616],[-86,-482],[446,-474],[75,-945],[40,-712],[2000,-1302],[-640,1050],[1240,-1390],[885,-412],[-112,-167],[-535,-796],[-398,-797],[-252,-493],[-128,222],[598,-197],[578,47],[-469,-1109],[148,126],[978,-324],[1228,-100],[128,-694],[-693,-370]],OFFERED='Piedāvājums: 1.–6. viegli atrast, 7.–12. mazliet nomaļus, 13.–24. paslēpti. Velc punktu, lai to pārbīdītu. Kad der, spied "Kopēt punktus".';
 const finds=()=>!!MODES[mode].finds;
-let mode='radari';const road=()=>mode==='radari'||laps()||mode==='drags',laps=()=>mode==='aplis'||mode==='izkrisana',tools=()=>MODES[mode].tools;
+let mode='radari';const road=()=>mode==='radari'||laps()||mode==='drags',laps=()=>mode==='sprints'||mode==='aplis'||mode==='izkrisana',tools=()=>MODES[mode].tools;
 /** The festival of the town: any race on the streets of the town, but every side street is shut. S.fest. */
-const fest=()=>road()&&S.fest,turns=()=>fest()&&(mode==='aplis'||mode==='radari'),rounds=()=>turns()&&R.lap==='yes'?S.laps:1;
+const fest=()=>road()&&S.fest,turns=()=>mode==='aplis'||fest()&&mode==='radari',rounds=()=>turns()&&R.lap==='yes'?S.laps:1;
 /** The races of the festival as they are proposed for the game. */
 const FESTIVAL=[{m:'aplis',name:'Svētku loks',laps:2,len:1752,skip:0,via:[[249,-747.1],[635,-605.5],[782.3,-869.4],[401.8,-1169],[257.3,-887.4],[249,-747.1],[635,-605.5],[701.8,-723.2]]},
  {m:'radari',name:'Svētku radari',laps:2,len:1752,skip:0,radars:[[240,'T'],[522,'L'],[984,'L'],[1230,'T'],[1470,'L']],via:[[635,-605.5],[249,-747.1],[257.3,-887.4],[401.8,-1169],[782.3,-869.4],[635,-605.5],[635,-605.5],[249,-747.1]]},
@@ -311,6 +318,9 @@ const FESTIVAL=[{m:'aplis',name:'Svētku loks',laps:2,len:1752,skip:0,via:[[249,
 const FOUR=4,ROUNDS=FOUR-1;
 // `lap`: seconds a middling driver in the stock Golf needs for a lap, driven with the physics of the game.
 EXTRA.plans.izkrisana=[{name:'Centra kvartāls',lap:42,via:[[265.2,-742.4],[384.15,-698.24],[432.14,-822.09],[167.88,-778.53],[265.2,-742.4]]},{name:'Parka kvartāls',lap:47,via:[[553.5,-777.59],[701.83,-723.19],[384.15,-698.24],[432.14,-822.09],[553.5,-777.59]]},{name:'Skolas kvartāls',lap:47,via:[[865.53,-660.45],[701.83,-723.19],[748.85,-808.64],[1054.17,-685.3],[1021.88,-606.47],[865.53,-660.45]]},{name:'Bānīša kvartāls',lap:50,via:[[263.96,-1018.95],[166.95,-1046.75],[277.04,-1276.69],[343.34,-996.21],[263.96,-1018.95]]},{name:'Parka un Brīvības iela',via:[[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887]]},{name:'Raiņa un Parka iela',via:[[323,-527],[863,-249],[1022,-606],[782,-869],[635,-606]]},{name:'Lielais centra loks',via:[[-184,-857],[168,-779],[635,-606],[863,-249],[323,-527]]}];
+{const all=EXTRA.plans.aplis;EXTRA.plans.sprints=all.filter(p=>!p.name.startsWith('Ēriks'));
+// Laps to begin from. The first is the race of Ēriks un Tomass without the way there and back.
+EXTRA.plans.aplis=[{name:'Ēriks un Tomass · Centra aplis',laps:3,via:[[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887]]},{name:'Skolas kvartāls',laps:4,via:[[865.53,-660.45],[701.83,-723.19],[748.85,-808.64],[1054.17,-685.3],[1021.88,-606.47]]},{name:'Raiņa un Parka iela',laps:2,via:[[323,-527],[863,-249],[1022,-606],[782,-869],[635,-606]]},{name:'Lielais centra loks',laps:2,via:[[-184,-857],[168,-779],[635,-606],[863,-249],[323,-527]]}]}
 EXTRA.plans.lideris=[{name:'Brīvs ceļš pa pilsētu',duel:[80,-812.4,1.938]}];EXTRA.plans.starti=[];
 const MILE=402,FIELD=EXTRA.field,LAP=EXTRA.ligo;
 const blank=()=>({rev:false,via:[],skip:0,len:0,radars:[],items:[],night:false,way:[],closed:false,time:90,boss:'Vienalga',laps:3,joker:0,finds:[],fest:false,duel:null}); // len 0: as far as the road goes
@@ -341,7 +351,7 @@ function work(quick){
  // Radars stay where they stand on the ground when the road before them changes.
  S.radars=S.radars.filter(r=>{const old=R.first+Math.round(r.m/STEP);let best=1e9,at=-1;for(let i=R.first+5;i<=R.last;i++){const d=hyp(t.all[i],r.p)+Math.abs(i-old)*.004;if(d<best){best=d;at=i}}if(at<0||hyp(t.all[at],r.p)>12)return !!quick;r.m=(at-R.first)*STEP;return true}).sort((a,b)=>a.m-b.m);
  R.v=speeds(t.all,R.first,R.last);for(let i=R.first+1;i<=R.last;i++)R.time+=STEP*3.6/Math.max(5,(R.v[i]+R.v[i-1])/2);
- if(mode==='izkrisana'||turns())R.lap=circle();if(fest()&&!quick)R.shut=shut();
+ if(laps()||turns())R.lap=circle();if(fest()&&!quick)R.shut=shut();
  if(laps()){const n=Math.max(4,Math.round((R.last-R.first)*STEP/180));R.gates=Array.from({length:n},(_,k)=>Math.round(R.first+(R.last-R.first)*(k+1)/n))}
  if(mode==='drags')strip(t);
  if(quick)return;
@@ -407,11 +417,13 @@ function check(){work();
  if(R.broken>=0)bad.push('līdz '+(R.broken+1)+'. punktam ceļa nav, pārbīdi to');if(R.tight.length)bad.push('barjera uz ceļa');if(R.near.length)bad.push(R.near.length===1?'divi radari ir tuvāk par 240 m':'vairāki radari ir tuvāk par 240 m');
  if(mode==='drags'&&R.ok){const {room,bend,wide}=R.strip;if(len<MILE)bad.push('iela par īsu, vajag 402 m un vēl vietu bremzēšanai');if(bend>2.5)bad.push('ceļš nav taisns');if(wide<7)bad.push('iela ir par šauru diviem auto');if(len>=MILE&&room<100)bad.push('aiz finiša maz vietas bremzēšanai')}
  if(mode==='izkrisana'&&R.ok){if(R.lap!=='yes')bad.push(R.lap==='back'?'finišā ceļš atgriežas no otras puses':'aplis nav noslēgts');else if(len<600)bad.push('īss aplis, četriem auto vajag vismaz 600 m')}
- if(mode==='aplis'&&R.ok&&len<1000)bad.push('īsa trase, sacīkstei vajag vismaz 1 km');
+ if(mode==='sprints'&&R.ok){if(R.lap==='yes')bad.push('starts un finišs ir vienā vietā, tam ir režīms Apļi');else if(len<1000)bad.push('īsa trase, sprintam vajag vismaz 1 km')}
+ if(mode==='aplis'&&R.ok){if(R.lap!=='yes')bad.push(R.lap==='back'?'finišā ceļš atgriežas no otras puses':'aplis nav noslēgts');else if(len<600)bad.push('īss aplis, vajag vismaz 600 m')}
+ const km=m=>(m/1000).toFixed(2).replace('.',','),clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
  const min=Math.floor(R.time/60),sec=String(Math.floor(R.time%60)).padStart(2,'0');
- $('state').innerHTML=!R.ok?'<b>Trases vēl nav</b> <span>'+(mode==='drags'?S.via.length===1?'tagad pieskaries tajā pašā ielā uz to pusi, kur jābrauc':S.via.length?'te nav vietas 402 metriem, pamēģini citur':'pieskaries ielai, kur jāstartē':S.via.length?'pagarini to, jābūt vismaz 300 m':'pieskaries ielai, kur jāsākas')+'</span>'+(bad.length?' <span class="bad">'+bad.join(', ')+'</span>':''):mode==='drags'?'<b>'+len+' m</b> <span>finišā ap '+Math.round(R.v[R.last])+' km/h · bremzēšanai '+(R.strip.room>=MILE?'402 m vai vairāk':R.strip.room+' m')+'</span>'+(bad.length?' <span class="bad">'+bad.join(', ')+'</span>':''):mode==='izkrisana'?'<b>'+(len/1000).toFixed(2).replace('.',',')+' km</b> <span>'+(R.lap==='yes'?'aplis · '+ROUNDS+' apļi kopā '+(len*ROUNDS/1000).toFixed(1).replace('.',',')+' km, ap '+Math.floor(R.time*ROUNDS/60)+':'+String(Math.floor(R.time*ROUNDS%60)).padStart(2,'0')+' min · braucēji 4 → 3 → 2 → uzvarētājs':'')+'</span>'+(bad.length?' <span class="bad">'+bad.join(', ')+'</span>':''):mode==='aplis'?'<b>'+(len/1000).toFixed(2).replace('.',',')+' km</b> <span>ap '+min+':'+sec+' min · karogu pāri: '+R.gates.length+(hyp(R.all[R.first],R.all[R.last])<30?' · aplis':'')+'</span>'+(bad.length?' <span class="bad">'+bad.join(', ')+'</span>':''):'<b>'+(len/1000).toFixed(2).replace('.',',')+' km</b> <span>ap '+min+':'+sec+' min · radari: '+fast+' taisnēs, '+bend+' pēc līkumiem · labam braucējam ap '+sum+' punktiem</span>'+(bad.length?' <span class="bad">'+bad.join(', ')+'</span>':'');
- if(fest()&&R.ok){const n=R.shut?.length||0;$('state').insertAdjacentHTML('beforeend',' <span>· Ikara svētki: '+(rounds()>1?S.laps+' apļi kopā '+(len*S.laps/1000).toFixed(1).replace('.',',')+' km, ':'')+(n===1?'1 sāniela':n+' sānielas')+' ciet ar riepām'+(turns()&&R.lap!=='yes'?', viens brauciens bez apļiem':'')+'</span>')}
- $('flip').setAttribute('aria-pressed',!!S.rev);$('undo').disabled=!past.length;$('redo').disabled=!next.length;$('flip').disabled=S.via.length<2;$('auto').disabled=$('copy').disabled=!R.ok;$('join').disabled=S.via.length<3||R.lap==='yes';if(mode==='izkrisana'&&R.lap!=='yes')$('copy').disabled=true;save()}
+ $('state').innerHTML=!R.ok?'<b>Trases vēl nav</b> <span>'+(mode==='drags'?S.via.length===1?'tagad pieskaries tajā pašā ielā uz to pusi, kur jābrauc':S.via.length?'te nav vietas 402 metriem, pamēģini citur':'pieskaries ielai, kur jāstartē':S.via.length?'pagarini to, jābūt vismaz 300 m':'pieskaries ielai, kur jāsākas')+'</span>'+(bad.length?' <span class="bad">'+bad.join(', ')+'</span>':''):mode==='drags'?'<b>'+len+' m</b> <span>finišā ap '+Math.round(R.v[R.last])+' km/h · bremzēšanai '+(R.strip.room>=MILE?'402 m vai vairāk':R.strip.room+' m')+'</span>'+(bad.length?' <span class="bad">'+bad.join(', ')+'</span>':''):mode==='izkrisana'?'<b>'+(len/1000).toFixed(2).replace('.',',')+' km</b> <span>'+(R.lap==='yes'?'aplis · '+ROUNDS+' apļi kopā '+(len*ROUNDS/1000).toFixed(1).replace('.',',')+' km, ap '+Math.floor(R.time*ROUNDS/60)+':'+String(Math.floor(R.time*ROUNDS%60)).padStart(2,'0')+' min · braucēji 4 → 3 → 2 → uzvarētājs':'')+'</span>'+(bad.length?' <span class="bad">'+bad.join(', ')+'</span>':''):mode==='aplis'?'<b>'+km(len)+' km</b> <span>'+(R.lap==='yes'?'aplis, ap '+clock(R.time)+' min · '+S.laps+' apļi kopā '+km(len*S.laps)+' km, ap '+clock(R.time*S.laps)+' min · karogu pāri aplī: '+R.gates.length:'')+'</span>'+(bad.length?' <span class="bad">'+bad.join(', ')+'</span>':''):mode==='sprints'?'<b>'+km(len)+' km</b> <span>no starta līdz finišam ap '+min+':'+sec+' min · karogu pāri: '+R.gates.length+'</span>'+(bad.length?' <span class="bad">'+bad.join(', ')+'</span>':''):'<b>'+(len/1000).toFixed(2).replace('.',',')+' km</b> <span>ap '+min+':'+sec+' min · radari: '+fast+' taisnēs, '+bend+' pēc līkumiem · labam braucējam ap '+sum+' punktiem</span>'+(bad.length?' <span class="bad">'+bad.join(', ')+'</span>':'');
+ if(fest()&&R.ok){const n=R.shut?.length||0;$('state').insertAdjacentHTML('beforeend',' <span>· Ikara svētki: '+(rounds()>1&&mode!=='aplis'?S.laps+' apļi kopā '+(len*S.laps/1000).toFixed(1).replace('.',',')+' km, ':'')+(n===1?'1 sāniela':n+' sānielas')+' ciet ar riepām'+(turns()&&mode!=='aplis'&&R.lap!=='yes'?', viens brauciens bez apļiem':'')+'</span>')}
+ $('flip').setAttribute('aria-pressed',!!S.rev);$('undo').disabled=!past.length;$('redo').disabled=!next.length;$('flip').disabled=S.via.length<2;$('auto').disabled=$('copy').disabled=!R.ok;$('join').disabled=S.via.length<3||R.lap==='yes';if((mode==='izkrisana'||mode==='aplis')&&R.lap!=='yes')$('copy').disabled=true;save()}
 /** The line under the map for the airfield and for Līgo. */
 function told(){
  if(finds())return counted();
@@ -431,11 +443,11 @@ function counted(){
  $('state').innerHTML=(n?'<b>'+n+(n%10===1&&n%100!==11?' punkts':' punkti')+'</b>':'<b>Punktu vēl nav</b> <span>pieskaries kartei, kur jāstāv pirmajam</span>')+(home.length?' <span class="bad">mājā iekšā: '+home.join(', ')+'. punkts</span>':'');
  $('undo').disabled=!past.length;$('redo').disabled=!next.length;$('copy').disabled=!n;save()}
 function sync(){
- const f=fest();$('fest').hidden=!road();$('fest').setAttribute('aria-pressed',f);$('when').hidden=f||!$('when').dataset.m.split(' ').includes(mode);$('rounds').hidden=mode!=='ligo'&&!(turns()&&R.lap==='yes');$('join').hidden=mode!=='izkrisana'&&!turns();$('night').value=S.night?'1':'';$('laps').value=S.laps;$('joker').value=S.joker;$('time').value=S.time;$('boss').value=S.boss}
+ const f=fest();$('fest').hidden=!road();$('fest').setAttribute('aria-pressed',f);$('when').hidden=f||!$('when').dataset.m.split(' ').includes(mode);$('rounds').hidden=mode!=='ligo'&&!(turns()&&R.lap==='yes');$('join').hidden=mode!=='izkrisana'&&!turns();$('night').value=S.night?'1':'';$('laps').options[0].disabled=mode==='aplis';if(mode==='aplis')S.laps=Math.max(2,S.laps);$('laps').value=S.laps;$('joker').value=S.joker;$('time').value=S.time;$('boss').value=S.boss}
 /** Every mode keeps its own drawing, name, view and steps back. */
 const store={},park=()=>{store[mode]={S,name:$('name').value,view,past,next}};
 const save=()=>{try{localStorage.setItem('trases',JSON.stringify(keep()))}catch{}};
-const keep=()=>{park();return {v:3,mode,count:$('count').value,share:$('share').value,store:Object.fromEntries(Object.entries(store).map(([k,{S,name,view}])=>[k,{S,name,view}]))}},copyOf=()=>JSON.stringify(S);
+const keep=()=>{park();return {v:4,mode,count:$('count').value,share:$('share').value,store:Object.fromEntries(Object.entries(store).map(([k,{S,name,view}])=>[k,{S,name,view}]))}},copyOf=()=>JSON.stringify(S);
 function noted(was){if(copyOf()!==was){past.push(was);if(past.length>200)past.shift();next=[]}check();draw()}
 function change(f){const was=copyOf();f();noted(was)}
 function auto(){work();if(R.ok)S.radars=spread(R.v,R.first,R.last,+$('count').value,+$('share').value,300).map(r=>place(R.first+r.m/STEP,r.k))}
@@ -599,7 +611,7 @@ function drop(q,moved){
  if(h.what!=='radar'&&!moved){ // a tap always carries the way on, also where it already runs
   S=JSON.parse(was);const p=spot(q).p,last=S.via.length-1;
   if(mode==='drags'){if(h.what==='via')return noted(was);if(last>0)S.via=[]} // a tap elsewhere begins a new one
-  if(h.what==='via'&&h.k===0){if(mode==='izkrisana')closing();else if(last>1){S.via.push(S.via[0].slice());ends()}return noted(was)} // a tap on the first point closes the lap
+  if(h.what==='via'&&h.k===0){if(mode==='izkrisana'||mode==='aplis')closing();else if(mode==='sprints')hint('Sprintam finišs ir citur. Ja jābrauc apkārt vairākas reizes, izvēlies režīmu Apļi.');else if(last>1){S.via.push(S.via[0].slice());ends()}return noted(was)} // a tap on the first point closes the lap
   if(h.what==='via'&&h.k===last){if(hyp(p,spot(S.via[last]).p)>1){S.via[last]=p;ends()}return noted(was)} // a little past the finish: the finish moves there
   h.what='add'}
  if(h.what==='add'){S=JSON.parse(was);const p=spot(q).p;hint(hyp(p,q)>Math.max(12,16/view.s)?'Te trase iet nevar: ceļš ir par šauru vai ar granti. Punkts ir uz tuvākās tumši pelēkās ielas.':'');if(!S.via.length||hyp(p,S.via.at(-1))>1){S.via.push(p);ends();tidy()}return noted(was)}
@@ -679,7 +691,7 @@ const text=()=>{
  if(mode==='drifts')return [...top,'Boss: '+S.boss,'Laiks: '+S.time+' s',when,'Garums: '+Math.round(R.len)+' m, '+(S.closed?'noslēgta':'nav noslēgta'),'C '+words(over(S.way)),...things(over)].join('\n');
  if(mode==='ligo')return [...top,'Garums: '+Math.round(R.len)+' m',...back,'Apļi: '+S.laps,'Ārējais loks: '+$('joker').selectedOptions[0].text,...things(same)].join('\n');
  const o=forGame(R.list,R.far,R.first,R.last),len=(R.last-R.first)*STEP;
- return [...top,'Garums: '+len+' m'+(mode==='izkrisana'?' viens aplis':''),...(mode==='izkrisana'?['Braucēji: '+FOUR,'Apļi: '+ROUNDS]:[]),...(rounds()>1?['Apļi: '+S.laps]:[]),...back,...(mode==='radari'&&!fest()?[]:[when]),'V '+words(o.via),'S '+o.skip,'G '+len,...(mode==='radari'?['T '+meters('T'),'L '+meters('L')]:[]),...things(same)].join('\n')};
+ return [...top,'Garums: '+len+' m'+(mode==='izkrisana'||mode==='aplis'?' viens aplis':''),...(mode==='izkrisana'?['Braucēji: '+FOUR,'Apļi: '+ROUNDS]:[]),...(rounds()>1?['Apļi: '+S.laps]:[]),...back,...(mode==='radari'&&!fest()?[]:[when]),'V '+words(o.via),'S '+o.skip,'G '+len,...(mode==='radari'?['T '+meters('T'),'L '+meters('L')]:[]),...things(same)].join('\n')};
 /** Puts a road into S exactly as the game would drive it. */
 function lay(via,skip,len,radars=[]){
  const p=fromGame({via,skip,len});if(p){S.via=p.map(round2);ends();if(len&&mode!=='drags')S.len=len}else{S.via=via;S.skip=skip;S.len=len}
@@ -688,6 +700,7 @@ function read(s){const n=blank(),pts=l=>l.trim().split(/\s+/).map(a=>a.split(','
  let m=Object.keys(MODES).find(k=>s.includes(MODES[k].head));
  for(const l of s.split('\n').map(l=>l.trim())){let k;if(/^V /.test(l))n.via=pts(l.slice(2));else if(/^P /.test(l))n.finds=pts(l.slice(2));else if(/^D /.test(l)){const d=l.slice(2).split(',').map(Number);if(d.length===3&&d.every(Number.isFinite))n.duel=d}else if(/^C /.test(l))n.way=over(pts(l.slice(2)));else if(/^S \d/.test(l))n.skip=+l.slice(2)||0;else if(/^G \d/.test(l))n.len=+l.slice(2)||0;else if(k=l.match(/^([TL]) (.+)/))for(const x of k[2].split(/\s+/).map(Number))Number.isFinite(x)&&ms.push([x,k[1]]);
   else if(k=l.match(/^([BR]) (.*)/)){const p=pts(k[2]);if(p.length>1)n.items.push({k:k[1].toLowerCase(),p})}else if(k=l.match(/^O([\d.]+) (.*)/)){const p=pts(k[2]);if(p.length)n.items.push({k:'o',p:[p[0]],r:+k[1]||1.6})}}
+ if(!m&&s.includes('SACĪKSTES TRASE 1'))m=/^\s*Apļi:/m.test(s)?'aplis':'sprints'; // written before the two were told apart
  m??=n.duel?'lideris':n.via.length?ms.length||!road()?'radari':mode:n.way.length?'drifts':null;if(!m||m==='starti'||(m==='lideris'?!n.duel:MODES[m].finds?!n.finds.length:m==='drifts'?n.way.length<2:m!=='ligo'&&n.via.length<2))return false;
  if(m==='drifts'){for(const i of n.items)i.p=over(i.p);n.closed=/, noslēgta/.test(s)}
  const pick1=(id,v,to=x=>x)=>{const o=[...$(id).options].find(o=>o.value===v||o.text===v);return o?to(o.value):undefined};
@@ -731,7 +744,7 @@ $('in').onclick=()=>zoom(1.5);$('out').onclick=()=>zoom(1/1.5);$('all').onclick=
 for(const [id,to] of [['night',v=>!!v],['laps',Number],['joker',Number],['time',Number],['boss',v=>v]])$(id).onchange=e=>change(()=>{S[id]=to(e.target.value)});
 /** What a mode can start from: its races that are in the game already. */
 const samples=()=>mode==='drifts'?EXTRA.drifts:EXTRA.plans[mode]||[];
-function sample(k){const on=S.fest;S=blank();S.fest=on;const o=samples()[k];if(!o)return;if(mode==='drifts')Object.assign(S,JSON.parse(JSON.stringify({way:o.way,closed:o.closed,items:o.items,time:o.time})));else if(duel())S.duel=o.duel.slice();else if(mode==='izkrisana'){S.via=o.via.map(p=>p.slice());ends();join()}else{S.night=o.night;lay(o.via,o.skip,o.len,o.radars)}}
+function sample(k){const on=S.fest;S=blank();S.fest=on;const o=samples()[k];if(!o)return;if(mode==='drifts')Object.assign(S,JSON.parse(JSON.stringify({way:o.way,closed:o.closed,items:o.items,time:o.time})));else if(duel())S.duel=o.duel.slice();else if(mode==='izkrisana'||mode==='aplis'){S.via=o.via.map(p=>p.slice());if(o.laps)S.laps=o.laps;ends();join()}else{S.night=o.night;lay(o.via,o.skip,o.len,o.radars)}}
 function loks(){S=blank();S.via=LOKS.map(p=>p.slice());ends();auto()}
 $('preset').onchange=e=>{const v=e.target.value;e.target.value='';e.target.blur();if(!v)return;
  if(v==='offer'){change(()=>{S=blank();S.finds=OFFER.map(p=>p.slice())});save();fit();return hint(OFFERED)}
@@ -739,12 +752,12 @@ $('preset').onchange=e=>{const v=e.target.value;e.target.value='';e.target.blur(
  const [k,i]=v.split(' ');
  if(k==='starts'){chosen=STARTS[i];if(!listed().includes(chosen))$('shown').value='';view={x:chosen.p[0],z:chosen.p[1],s:Math.max(view.s,.7)};check();return draw()}
  if(k==='fest'){const f=FESTIVAL[i];turnTo(f.m,true);$('name').value=f.name;change(()=>{S=blank();S.fest=true;S.laps=f.laps;lay(f.via,f.skip,f.len,f.radars)});fit();save();return hint(FESTIVE+' Šī trase ir sagatavota, bet spēlē vēl nav.')}
- turnTo(k,true);const o=k==='ligo'?null:samples()[i];$('name').value=(o?.name||'Autotrase “Līgo”').slice(0,40);change(()=>sample(+i));hint(k==='lideris'?'Šis starts ir sagatavots, bet spēlē vēl nav. Pārbīdi to vai izvēlies citu ielu un nokopē kodu.':k==='izkrisana'?'Paraugs, no kura sākt'+(o.lap?': ar parastu Golf aplis ir ap '+o.lap+' s':'')+'. Uzzīmē savu apli un nokopē kodu.':'Šī trase jau ir spēlē: '+(o?.name||'Autotrase “Līgo”')+'. Apskati vai pārveido to, spēlē tā no tā nemainās. Tavs iepriekšējais zīmējums ir zem "Atpakaļ".');fit();save()};
+ turnTo(k,true);const o=k==='ligo'?null:samples()[i];$('name').value=(o?.name||'Autotrase “Līgo”').slice(0,40);change(()=>sample(+i));hint(k==='lideris'?'Šis starts ir sagatavots, bet spēlē vēl nav. Pārbīdi to vai izvēlies citu ielu un nokopē kodu.':k==='izkrisana'||k==='aplis'?'Paraugs, no kura sākt'+(o.lap?': ar parastu Golf aplis ir ap '+o.lap+' s':'')+'. Uzzīmē savu apli un nokopē kodu.':'Šī trase jau ir spēlē: '+(o?.name||'Autotrase “Līgo”')+'. Apskati vai pārveido to, spēlē tā no tā nemainās. Tavs iepriekšējais zīmējums ir zem "Atpakaļ".');fit();save()};
 /** Every race of the game, those of this mode first. */
 function races(){
  if(finds()){$('preset').innerHTML='<option value="">izvēlies…</option><option value="offer">piedāvājums: 24 korķi, kā spēlē</option><option value="-">tukša karte</option>';return}
  if(starts()){$('preset').innerHTML='<option value="">izvēlies…</option>'+Object.entries(SIGN.kinds).map(([k,m])=>[m.name,STARTS.map((s,i)=>[s,i]).filter(([s])=>s.k===k)]).filter(([,l])=>l.length).map(([n,l])=>'<optgroup label="'+n+'">'+l.map(([s,i])=>'<option value="starts '+i+'">'+s.n+'</option>').join('')+'</optgroup>').join('');return}
- const group=k=>'<optgroup label="'+(k==='lideris'?'Sagatavots: ':k==='izkrisana'?'Paraugi: ':'Spēlē tagad: ')+MODES[k].name+'">'+(k==='ligo'?[{name:'Autotrase “Līgo”'}]:k==='drifts'?EXTRA.drifts:EXTRA.plans[k]).map((p,i)=>'<option value="'+k+' '+i+'">'+p.name+(k!=='izkrisana'?'':p.lap?' · iesācējiem, aplis ap '+p.lap+' s':' · garāks')+'</option>').join('')+'</optgroup>';
+ const group=k=>'<optgroup label="'+(k==='lideris'?'Sagatavots: ':k==='izkrisana'||k==='aplis'?'Paraugi: ':'Spēlē tagad: ')+MODES[k].name+'">'+(k==='ligo'?[{name:'Autotrase “Līgo”'}]:k==='drifts'?EXTRA.drifts:EXTRA.plans[k]).map((p,i)=>'<option value="'+k+' '+i+'">'+p.name+(k==='aplis'?' · '+p.laps+' apļi':k!=='izkrisana'?'':p.lap?' · iesācējiem, aplis ap '+p.lap+' s':' · garāks')+'</option>').join('')+'</optgroup>';
  $('preset').innerHTML='<option value="">spēles trases…</option>'+[mode,...Object.keys(MODES).filter(k=>k!==mode)].filter(k=>!MODES[k].finds&&k!=='starti').map(group).join('')+'<optgroup label="Ikara svētki: sagatavots">'+FESTIVAL.map((f,i)=>'<option value="fest '+i+'">'+f.name+'</option>').join('')+'</optgroup><optgroup label="Cits"><option value="-">'+(mode==='ligo'?'bez barjerām':'tukša karte')+'</option>'+(mode==='radari'?'<option value="loks">paraugs “Radaru loks”</option>':'')+'</optgroup>'}
 function pick(t){tool=t;for(const b of $('tools').children)b.setAttribute('aria-pressed',b.dataset.t===t);hint();rest();if(R)draw()}
 $('tools').onclick=e=>e.target.dataset.t&&pick(e.target.dataset.t);
@@ -768,7 +781,9 @@ const size=new ResizeObserver(()=>{const was=[W,H];measure();if(was[0]!==W||was[
 function start(d){
  const old=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{}},o=[d,old('trases'),old('radaru-trase')].find(o=>o?.store||o?.S?.via);let was='radari';
  for(const k of ['count','share'])if(o?.[k])$(k).value=o[k];
- if(o?.store){for(const k in o.store)if(MODES[k]&&o.store[k]?.S)store[k]=o.store[k];if(MODES[o.mode])was=o.mode}
+ if(o?.store){for(const k in o.store)if(MODES[k]&&o.store[k]?.S)store[k]=o.store[k];if(MODES[o.mode])was=o.mode;
+  // Until version 4 both kinds of race were one mode: what does not come back to its start is a sprint.
+  const a=store.aplis,v=a?.S.via;if(!(o.v>=4)&&a&&!(v?.length>2&&hyp(v[0],v.at(-1))<3)){store.sprints=a;delete store.aplis;if(was==='aplis')was='sprints'}}
  else if(o){store.radari={S:o.S,name:o.name,view:o.view};if(o.v!==2&&o.S.via.length>1){S={...blank(),...o.S};ends();store.radari.S=S}}
  measure();mode=was;turnTo(was);size.observe(m)}
 const themes=new MutationObserver(()=>draw());themes.observe(document.documentElement,{attributes:true});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>draw());document.fonts?.ready.then(()=>R&&draw());
