@@ -1,13 +1,15 @@
 import * as T from 'three';
 import {roadHeight} from './height.js';
-import {edges,grid,route,ligoStart,beside,tracks,closeTo} from './ligo.js';
+import {atVecpils,circuit,walls} from './vecpils.js';
+import {edges as ligoEdges,grid,route as oval,ligoStart,beside,tracks as ligoTracks,closeTo} from './ligo.js';
 import {light,medium,pick} from './device.js';
 import {ligoDetails} from './ligo-details.js';
 
 const PLAIN=pick(18,28,38); // metres to a piece of the tyre wall, beyond which all of it is plain
 // Repeated shapes are instanced. Only the nearby sections need individual
 // tyre profiles. A continuous dark core remains visible from across the field.
-function build(group){
+function build(group,cross=false){
+ const route=cross?circuit.p:oval,tracks=cross?[circuit]:ligoTracks,edges=cross?walls:ligoEdges;
  const y=roadHeight(),cube=new T.BoxGeometry(),round=new T.CylinderGeometry(.5,.5,1,8);
  const rubber=new T.LatheGeometry([[.20,-.12],[.36,-.12],[.42,-.082],[.42,.082],[.36,.12],[.20,.12],[.20,-.12]].map(p=>new T.Vector2(...p)),light?8:14);
  // From some way off a tyre is only its outline. Most of them are that far.
@@ -111,20 +113,20 @@ function build(group){
  }
  const steel=0x5d6160,cream=0xe6e1d3,dark=0x282e31,red=0xab202d,wood=0x806344;
  // Two boards flank the start. The race ends to its left, at the chequered line.
- for(const side of [-1,1]){
+ if(!cross)for(const side of [-1,1]){
   const [x,z]=beside(grid,7,side*9.5),{box,sign}=frame(x,z,ligoStart.dir);
   box(0,2.1,0,.115,5.2,.115,steel);
   box(side*.69,4.19,0,1.35,.76,.045,red);box(side*.69,4.19,-.01,1.36,.16,.058,cream);
   box(0,1.55,-.14,2.6,.9,.09,dark);sign(0,1.55,-.19,2.57,.87,'LĪGO','#981d2b');
  }
- const dir=Math.atan2(route[1][0]-route[0][0],route[0][1]-route[1][1]);
- const finish=frame(...route[0],dir);
+ const heading=Math.atan2(route[1][0]-route[0][0],route[0][1]-route[1][1]);
+ const finish=frame(...route[0],heading);
  for(const side of [-1,1]){
   finish.box(side*7,2.05,0,.17,5.3,.17,steel);
   for(let k=0;k<9;k++)finish.box(side*7,.21+k*.45,0,.23,.45,.23,k%2?red:cream);
  }
  finish.box(0,4.78,0,14.4,1.21,.2,dark);
- finish.sign(0,4.78,-.108,6.45,1.16,'LĪGO   /   FINIŠS','#21272a');
+ finish.sign(0,4.78,-.108,6.45,1.16,cross?'VECPILS   /   FINIŠS':'LĪGO   /   FINIŠS','#21272a');
  for(const s of [-1,1])for(let i=0;i<10;i++)for(let j=0;j<3;j++)
   if((i+j)%2===0)finish.box(s*(3.46+.39*i),4.39+j*.39,-.11,.39,.39,.04,cream);
 
@@ -143,17 +145,21 @@ function build(group){
   box(u,b+1.712*scale,v,.266,.17,.27,rand()<.6?dark:wood,head);
  }
  // Put the fork marker on the island, to the left of the longer route.
- const fork=frame(2197,-1208,2.43);
- for(const side of [-1,1])fork.box(side*1.17,.92,0,.09,2.6,.09,steel);
- fork.box(0,1.96,0,3.8,1.54,.12,dark);
- fork.sign(0,2.32,-.07,3.72,.72,'←   APLIS','#764213');
- fork.sign(0,1.58,-.07,3.72,.72,'DŽOKERS  ↑','#105a71');
-
+ if(!cross){
+  const fork=frame(2197,-1208,2.43);
+  for(const side of [-1,1])fork.box(side*1.17,.92,0,.09,2.6,.09,steel);
+  fork.box(0,1.96,0,3.8,1.54,.12,dark);
+  fork.sign(0,2.32,-.07,3.72,.72,'←   APLIS','#764213');
+  fork.sign(0,1.58,-.07,3.72,.72,'DŽOKERS  ↑','#105a71');
+ }
  // Elevated marshal platforms and the white timing hut seen on the first bend.
- for(const [i,[x,z,a]] of [
+ const [x0,z0]=route[0],local=(x,z,a,...rest)=>[x0+x,z0+z,a,...rest];
+ const posts=cross?[local(62,-15,0),local(152,-44,-1.5),local(95,-151,1.9),local(26,-191,-2.1),
+  local(-126,-190,3),local(-100,-95,2.7),local(-111,-42,3.2),local(-56,-14,0)]:[
   [2116,-1360,3.55],[2180,-1240,.65],[2214,-1199,2.8],[2189,-1340,4.1],
   [2123,-1395,2.1],[2038,-1434,0],[1928,-1377,1.2],[2040,-1342,.2]
- ].entries()){
+ ];
+ for(const [i,[x,z,a]] of posts.entries()){
   const F=frame(x,z,a),{box,sign}=F;
   for(const u of [-1,1])for(const v of [-.78,.78])box(u,.97,v,.11,2.98,.11,wood);
   box(0,1.17,0,2.32,.19,1.8,wood);
@@ -163,17 +169,17 @@ function build(group){
   sign(0,1.86,-.91,1.14,.64,'T '+(i+1),'#ffa329','#191d20');
   person(F,0,1.26,.15,0xfc7824);
  }
- const hut=frame(2095,-1330,Math.PI+.19);
+ const hut=cross?frame(...local(18,-17,0)):frame(2095,-1330,Math.PI+.19);
  hut.box(0,1,0,6.4,2.75,3.4,cream);hut.box(0,2.57,0,6.45,.38,3.42,dark);
  for(const s of [-1,1])hut.box(s*3.1,2.92,0,.13,1.52,3.42,steel);
  hut.box(0,3.96,0,7.3,.18,4.04,0xa9aea9);
  for(let i=-1;i<=1;i++)hut.box(i*2.08,3.19,0,.093,1.6,3.45,steel);
- hut.sign(0,1.7,-1.72,5.9,.94,'PRIEKULE  •  LĪGO','#85202b');
+ hut.sign(0,1.7,-1.72,5.9,.94,cross?'VECPILS':'PRIEKULE  •  LĪGO','#85202b');
  person(hut,1.1,2.69,.2,0xf3ae29);person(hut,-1,2.69,.2,0x35527a);
 
  // Spectators behind taped boundaries, the pink parasol at the S and two pit tents.
  const shirts=[0xd5d1ba,0x27323a,0x475782,0x638445,0xb93321,0xc0ad40,0x607590];
- for(const [x,z,dir,count] of [[2037,-1301,ligoStart.dir,23],[2128,-1399,1.52,18],[1981,-1450,1.01,12],[2141,-1320,2.1,14],[2070,-1330,1.63,10]]){
+ for(const [x,z,dir,count] of cross?[local(-9,15,heading,43),local(61,15,heading,37),local(110,-237,-1.24,21),local(-165,-158,Math.PI,22)]:[[2037,-1301,ligoStart.dir,23],[2128,-1399,1.52,18],[1981,-1450,1.01,12],[2141,-1320,2.1,14],[2070,-1330,1.63,10]]){
   const F=frame(x,z,dir);
   for(let i=0;i<count;i++){
    const u=rand()*2.75,v=(i-count/2)*1.13+(rand()-.5)*.49;
@@ -183,14 +189,25 @@ function build(group){
    if(!light||i%2)person(F,u,y(a,b)-F.h,v,shirts[Math.floor(rand()*shirts.length)]);
   }
  }
- const parasol=frame(2124,-1398,0);
+ const parasol=cross?frame(...local(42,19,0)):frame(2124,-1398,0);
  parasol.box(0,1.1,0,.07,2.35,.07,steel);
  parasol.box(0,2.45,0,1,.62,1,0xd9759f,new T.CylinderGeometry(.13,1.63,1,8));
- for(const [x,z,dir,col] of [[2090,-1292,.9,0x395d92],[2114,-1264,.9,cream],[2041,-1288,ligoStart.dir,red]]){
+ for(const [x,z,dir,col] of cross?[local(-16,-23,heading,red),local(-9,-23,heading,cream),local(-2,-23,heading,0x395d92)]:[[2090,-1292,.9,0x395d92],[2114,-1264,.9,cream],[2041,-1288,ligoStart.dir,red]]){
   const {box}=frame(x,z,dir);
   for(const a of [-2,2])for(const b of [-2,2])box(a,.97,b,.065,2.66,.065,steel);
   box(0,2.29,0,4.38,.33,4.38,col);
   box(0,2.84,0,1,.85,1,col,new T.CylinderGeometry(.37,3.09,1,4).rotateY(Math.PI/4));
+ }
+ if(cross){
+  // A tree line behind the spectators, with gaps on the straights.
+  const crown=new T.IcosahedronGeometry(.5,1);
+  for(let i=0;i<320;i++){
+   const a=rand()*Math.PI*2,x=x0+Math.cos(a)*(190+rand()*39),z=z0-110+Math.sin(a)*(151+rand()*32);
+   if(closeTo([x,z],route,26))continue;
+   const h=y(x,z),size=5+rand()*9;
+   place(round,x,h+size*.22,z,.34,size*.55,.34,a,wood);
+   for(let j=0;j<3;j++)place(crown,x+rand()*4-2,h+size*(.55+.12*j),z+rand()*4-2,size*.55,size*.65,size*.55,a,[0x485c28,0x687d36,0x81904a][j]);
+  }
  }
  for(const {geo,rows} of batches.values()){
   const mesh=new T.InstancedMesh(geo,geo===pebble?stony:material,rows.length);
@@ -209,17 +226,23 @@ function build(group){
  }
 }
 export function ligoScene(scene){
+ const cross=new T.Group();cross.name='Vecpils';cross.visible=false;scene.add(cross);
  const group=new T.Group(),here=new T.Vector2();group.name='Līgo';scene.add(group);let details=null;
  /** Ahead of time, while loading: otherwise the first drive there freezes the picture. */
  update.build=()=>{if(group.children.length)return;if(light||medium)build(group);else details=ligoDetails(group)};
  return update;
  function update(x,z){
   group.visible=x>1360&&x<2790&&z< -650&&z> -2000;
-  if(!group.visible)return;
-  update.build();
-  if(details){details(x,z);return}
+  cross.visible=atVecpils(x,z);
+  if(cross.visible){
+   if(!cross.children.length)build(cross,true);
+  }else{
+   if(!group.visible)return;
+   update.build();
+   if(details){details(x,z);return}
+  }
   here.set(x,z);
-  for(const m of group.children)if(m.userData.seen){
+  for(const m of (cross.visible?cross:group).children)if(m.userData.seen){
    const {center,radius}=m.boundingSphere;
    const {far,box,seen}=m.userData,shown=Math.hypot(center.x-x,center.z-z)<radius+seen;
    m.visible=shown&&(!far||box.distanceToPoint(here)<PLAIN);if(far)far.visible=shown&&!m.visible;

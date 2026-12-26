@@ -1,6 +1,7 @@
 import {loadCar} from './car-assets.js';
 import {town,car,lineUp,places,drive,surface,wheelGround,ICE,onPond,blocked,carBlocked,spawn,closest,addresses,addressStart,wrap} from './town.js';
 import {plunge,sink,sinking,TOW} from './sink.js';
+import {atVecpils} from './vecpils.js';
 import {gonka,ligoStart,trials} from './ligo.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {Sound,ahead as waves} from './audio.js';
@@ -880,8 +881,12 @@ async function run(){
    if(!snow&&!morning)rememberRain(rain);
    reload(snow,net.available?invited:'',morning,rain);
  }
+ function savePosition(){
+   const {x,z,dir}=mode.returnTo||car;
+   save('resume',JSON.stringify([x,z,dir]));
+ }
  function reload(snow,room,morning=false,rain=false,choice=false){
-   if(!loading)save('resume',JSON.stringify([car.x,car.z,car.dir]));
+   if(!loading)savePosition();
    straight();const url=new URL(seasonLink(snow,'',morning,rain),location.href);
    if(choice)for(const key of ['atrs','viegls','videjs','ultra','ultraplus','pilns'])url.searchParams.delete(key); // or the address would decide instead of the player
    if(room)url.searchParams.set('istaba',room);else url.searchParams.delete('istaba');
@@ -927,7 +932,7 @@ async function run(){
  $('replayStory').onclick=()=>{location.hash='sakums';location.reload()};
  $('goLeaders').onclick=$('mapLeaders').onclick=showLeaders;
  // From the spot where he is now into the scene and back again.
- const rerun=id=>BEGINNING.has(id)||scenes[id].shop?(save('resume',JSON.stringify([car.x,car.z,car.dir])),location.hash='aina='+id,location.reload()):roaming()&&!mode.chasing?acted([id],null,true):notify('Vispirms pabeidz iesākto',3200);
+ const rerun=id=>BEGINNING.has(id)||scenes[id].shop?(savePosition(),location.hash='aina='+id,location.reload()):roaming()&&!mode.chasing?acted([id],null,true):notify('Vispirms pabeidz iesākto',3200);
  // The story: its acted scenes in their order, those he has seen can be watched again, the others say when they come.
  const reels=TALE.filter(id=>scenes[id]).map((id,i)=>{
    const li=document.createElement('li'),b=document.createElement('button');
@@ -1336,7 +1341,7 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
  else if(addresses.has(selected))go(addressStart(selected));
  else if(reported){
    const [x,z,dir]=reported;
-   if(blocked(x,z,1.1,false,true,winter)||dimensions[car.kind]&&carBlocked(x,z,dir,car.kind)){
+   if(atVecpils(x,z)||blocked(x,z,1.1,false,true,winter)||dimensions[car.kind]&&carBlocked(x,z,dir,car.kind)){
      go({x,z},dir);notify('Tajā vietā auto nevar stāvēt. Tas ir uz tuvākā ceļa',4200);
    }else{spawn(places[0]);Object.assign(car,{x,z,dir});world.reset(false)}
  }
@@ -1349,7 +1354,7 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
    let at=null;
    try{at=JSON.parse(read('resume'))}catch{}
    const known=Array.isArray(at)&&at.length===3&&at.every(Number.isFinite);
-   if(known&&!blocked(at[0],at[1],1.1,false,true,winter)&&(!dimensions[car.kind]||!carBlocked(...at,car.kind))){
+   if(known&&!atVecpils(at[0],at[1])&&!blocked(at[0],at[1],1.1,false,true,winter)&&(!dimensions[car.kind]||!carBlocked(...at,car.kind))){
      [car.x,car.z,car.dir]=at;world.reset(false);
    }else if(known&&onPond(at[0],at[1])){ // the ice has melted: carry on from the nearest road
      spawn({x:at[0],z:at[1]},at[2]);world.reset(false);
@@ -1409,7 +1414,7 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
    $('outdatedClose').onclick=()=>$('outdated').classList.add('small'); // one line stays on the screen
    $('outdatedMore').onclick=()=>$('outdated').classList.remove('small');
    // The car comes back to the same place.
-   $('refreshGame').onclick=$('outdatedGo').onclick=()=>{if(!story.active&&!film.active)save('resume',JSON.stringify([car.x,car.z,car.dir]));home()};
+   $('refreshGame').onclick=$('outdatedGo').onclick=()=>{if(!story.active&&!film.active)savePosition();home()};
  });
 }
 function fail(error){

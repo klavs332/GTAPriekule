@@ -13,7 +13,7 @@ const gonkaSpot={id:'gonka',kind:'gonka',event:{id:'gonka',type:'gonka',together
 let made;
 /** [{id,kind,event,x,z,dir,night,loose,wide}, …]: `dir` is the way the race goes, `loose` gravel, `wide` the metres of road. */
 export function raceSpots(){
- return made??=events.filter(e=>!e.boss||e.id===ligoRoute.id).map(e=>{
+ return made??=events.filter(e=>!e.away&&(!e.boss||e.id===ligoRoute.id)).map(e=>{
   const drift=e.type==='drifts',loose=e.id===ligoRoute.id,{x,z,dir}=drift?trackOf(e.id).grid()[0]:(loose?ligoRoute:arenas[e.id]||routes[e.route||e.id]).start;
   return {id:e.id,kind:kindOf(e),event:e,x,z,dir,night:!!e.night,loose,wide:drift?9:Math.min(9,closest(x,z,true).s?.r.w||7)};
  }).concat(meetSpot,gonkaSpot);

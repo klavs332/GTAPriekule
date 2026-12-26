@@ -3,6 +3,7 @@
 // so that everyone has room to brake.
 import {town,blocked,closest} from './town.js';
 import {route as oval,trials,tracks,gonka} from './ligo.js';
+import {circuit} from './vecpils.js';
 import {racers} from './street-racers.js';
 const BEND=1.25; // points for a km/h at a radar after a bend
 const STEP=2,OUT=80; // metres between points, and from the finish to the end of the road used
@@ -192,6 +193,16 @@ export const gonkaRoute=(laps=>{
  for(const r of every)Object.assign(r.joker,{routes:every,on,/** The gate on the piece between the forks: the lap it belongs to, or 0. */lapOf:gate=>gate%per===GATE-1?(gate-GATE+1)/per+1:0});
  return every.at(-1);
 })(gonka.laps);
+// One closed lap with a straight run-up for the grid. Keep this out of routes,
+// which is the list of races on public roads.
+export const vecpilsRoute=(laps=>{
+ const {p,w,name}=circuit,loop=dense(p.map(p=>({p,w})));
+ const length=STEP*Math.round(p.slice(1).reduce((s,[x,z],i)=>s+Math.hypot(x-p[i][0],z-p[i][1]),0)/STEP);
+ loop.length=length/STEP;
+ const denseLap=[...loop.slice(-12),...loop],about=laps+' apļi pa granti · auto saduras';
+ const at=Array.from({length:12*laps},(_,k)=>12+Math.round(loop.length*(k+1)/12));
+ return {...lay({id:'vecpils',name,about,laps,length,at,dense:denseLap}),loose:true,solid:true,away:true};
+})(3);
 export const routes=Object.fromEntries(plans.map(p=>[p.id,make(p,nodes)]));
 /** The race of the story: from the shop through the circle and past the school to the ditch where the Getz still lies. */
 export const storyRoute=make({id:'sakums',name:'No Gaismas uz Kalētiem',about:'Aizputes iela, aplis un ceļš gar skolu',via:[[-184,-857],[-190,-612],[-257,-87],[-784,610]],length:1320},graph(true));

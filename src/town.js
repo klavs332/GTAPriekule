@@ -3,6 +3,7 @@ import {cushion,cushioned} from './cushion.js';
 import town from '../data/town.json';
 import north from '../data/north.json';
 import paplaka from '../data/paplaka.json';
+import {atVecpils,circuit} from './vecpils.js';
 import {extent,onLand} from './extent.js';
 import survey from '../data/survey.json';
 import roofs from '../data/roof_colors.json';
@@ -287,14 +288,14 @@ function segment(a,b,r){
  const dx=b[0]-a[0],dz=b[1]-a[1];
  return {a,b,r,dx,dz,inv:1/Math.max(.0001,dx*dx+dz*dz),dir:Math.atan2(dx,-dz)};
 }
-for(const r of [...roads,...airfieldAxes]){
+for(const r of [...roads,...airfieldAxes,circuit]){
  r.box=aabb(r.p);
  if(r.i===251816350)r.dirt=true;
  if(r.w<2)continue;
  for(let i=1;i<r.p.length;i++){
    const s=segment(r.p[i-1],r.p[i],r);
    lanes.add([s.a,s.b],s,24);
-   segments.push(s);
+   if(r!==circuit)segments.push(s); // town-wide searches include teleport destinations
  }
 }
 for(const b of buildings){
@@ -475,7 +476,7 @@ function wallAt(x,z,dir,kind){
  *  `soft` counts the tyres and banks at Līgo, which a moving car may touch, see cushion.js, and the island of the
  *  roundabout, which it may drive over, see jump.js. */
 export function blocked(x,z,r=.88,camera=false,includeMoving=true,ice=false,soft=true){
- if(!onLand(x,z,6))return true;
+ if(!onLand(x,z,6)&&!atVecpils(x,z))return true;
  if(soft&&!camera&&(x+298.6)**2+(z-73)**2<(4.42+r)**2)return true;
  if(camera&&(inRow(x,z)||inHall(x,z)))return true;
  if(includeMoving&&occupied(x,z,r,camera))return true;
