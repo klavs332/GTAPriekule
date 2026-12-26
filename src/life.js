@@ -18,7 +18,11 @@ import {pick} from './device.js';
 export const MOST=2,CAR_SEEN=380,WALK_SEEN=170; // cars at once, metres from which each is drawn
 const LOOK=.2,FRONT=2.15,WHEELS=1.28; // seconds between two decisions; metres from the middle to the bumper and to an axle
 export const WALKERS=pick(2,3,5,6);
+const BUDGET=1,FRAME=8; // milliseconds of searching per frame, and the least time from one frame to the next
 const GAPS={car:[35,76],walk:[12,26],again:[14,30]}; // seconds between arrivals in daylight
+
+/** Does all of a job at once. The long searches are generators, so that step() can spread them over many frames. */
+export function drain(job){let r;do r=job.next();while(!r.done);return r.value}
 
 // --- the streets as a graph ----------------------------------------------
 // Paved public streets only: no yards, no lots, no gravel, neither the race track nor the airfield.
@@ -81,35 +85,38 @@ function walkOn(edge,metres,random,back=false){
 /** How far right of the middle one drives. */
 export const lane=r=>r.one?0:Math.max(0,Math.min(r.w*.23,r.w/2-1.2));
 /** A point every metre in the right-hand lane: {x,z,dir,w,limit,node}. */
-export function line(edges,cruise=12){
+export const line=(edges,cruise)=>drain(lining(edges,cruise));
+function*lining(edges,cruise=12){
  const mid=[];let left=0;
  for(const e of edges){
-  const [a,b]=e.a.p,[c,d]=e.b.p;let t=left;
-  for(;t<e.len;t++)mid.push({x:a+(c-a)*t/e.len,z:b+(d-b)*t/e.len,o:lane(e.r),w:e.r.w,node:t<1&&e.a.arms>2,e});
-  left=t-e.len;
+  const [a,b]=e.a.p,[c,d]=e.b.p,o=lane(e.r);let t=left;
+  for(;t<e.len;t++)mid.push({x:a+(c-a)*t/e.len,z:b+(d-b)*t/e.len,o,w:e.r.w,node:t<1&&e.a.arms>2,e});
+  left=t-e.len;yield;
  }
  // Three passes of a moving average round the corners like a driver does.
- for(let pass=0;pass<3;pass++)for(const k of ['x','z','o']){
-  const v=mid.map(p=>p[k]),K=4;
-  for(let i=1;i<v.length-1;i++){const n=Math.min(K,i,v.length-1-i);let s=0;for(let j=i-n;j<=i+n;j++)s+=v[j];mid[i][k]=s/(2*n+1)}
+ const m=mid.length,[X,Z,O]=['x','z','o'].map(k=>Float64Array.from(mid,p=>p[k])),v=new Float64Array(m);
+ for(const row of [X,Z,O])for(let pass=0;pass<3;pass++){
+  v.set(row);
+  for(let i=1;i<m-1;i++){const n=Math.min(4,i,m-1-i);let s=0;for(let j=i-n;j<=i+n;j++)s+=v[j];row[i]=s/(2*n+1);if(i%256===0)yield}
  }
- const side=mid.map((p,i)=>{
-  const a=mid[Math.max(0,i-1)],b=mid[Math.min(mid.length-1,i+1)],d=Math.hypot(b.x-a.x,b.z-a.z)||1;
-  return {...p,x:p.x-(b.z-a.z)/d*p.o,z:p.z+(b.x-a.x)/d*p.o};
- });
+ yield;
+ for(let i=0;i<m;i++){
+  const a=Math.max(0,i-1),b=Math.min(m-1,i+1),u=X[b]-X[a],w=Z[b]-Z[a],d=Math.sqrt(u*u+w*w)||1,p=mid[i];
+  p.x=X[i]-w/d*O[i];p.z=Z[i]+u/d*O[i];p.o=O[i];if(i%256===255)yield;
+ }
  const out=[];let rest=0;
- for(let i=1;i<side.length;i++){
-  const a=side[i-1],b=side[i],d=Math.hypot(b.x-a.x,b.z-a.z);let t=rest;
-  for(;t<d;t++)out.push({x:a.x+(b.x-a.x)*t/d,z:a.z+(b.z-a.z)*t/d,w:a.w,o:a.o,e:a.e,node:false});
-  if(a.node&&out.length)out.at(-1).node=true;
-  rest=t-d;
+ for(let i=1;i<m;i++){
+  const a=mid[i-1],b=mid[i],u=b.x-a.x,w=b.z-a.z,d=Math.sqrt(u*u+w*w);let t=rest;
+  for(;t<d;t++)out.push({x:a.x+u*t/d,z:a.z+w*t/d,w:a.w,o:a.o,e:a.e,node:false,dir:0,bend:0,limit:0});
+  if(a.node&&out.length)out[out.length-1].node=true;
+  rest=t-d;if(i%128===0)yield;
  }
  const n=out.length;
- out.forEach((p,i)=>{const a=out[Math.max(0,i-1)],b=out[Math.min(n-1,i+1)];p.dir=Math.atan2(b.x-a.x,a.z-b.z)});
- out.forEach((p,i)=>{
-  const a=out[Math.max(0,i-3)],b=out[Math.min(n-1,i+3)];
-  p.bend=Math.abs(wrap(b.dir-a.dir))/6;p.limit=Math.min(cruise,Math.sqrt(1.9/Math.max(p.bend,.002)));
- });
+ for(let i=0;i<n;i++){const a=out[Math.max(0,i-1)],b=out[Math.min(n-1,i+1)];out[i].dir=Math.atan2(b.x-a.x,a.z-b.z);if(i%256===255)yield}
+ for(let i=0;i<n;i++){
+  const p=out[i],a=out[Math.max(0,i-3)],b=out[Math.min(n-1,i+3)];
+  p.bend=Math.abs(wrap(b.dir-a.dir))/6;p.limit=Math.min(cruise,Math.sqrt(1.9/Math.max(p.bend,.002)));if(i%256===255)yield;
+ }
  // Slower across every junction; from a side street into a bigger one almost to a stop.
  for(let i=0;i<n;i++)if(out[i].node){
   const wide=Math.max(...[...out[i].e.a.out,...out[i].e.a.in].map(e=>e.r.w)),from=out[Math.max(0,i-15)].w;
@@ -131,7 +138,8 @@ let ways;
 function raised([x,z],[u,v],i,n){
  let level=Math.min(i,n-1-i)*.5;
  for(const [a,b,angle,w] of crossings){const dx=x-a,dz=z-b;if(dx*dx+dz*dz<(w/2+5)**2)level=Math.min(level,(Math.abs(dx*Math.sin(angle)-dz*Math.cos(angle))-1.75)/1.5)}
- const X=(x+u)/2,Z=(z+v)/2;for(const [a,b,w] of drops)level=Math.min(level,(Math.hypot(X-a,Z-b)-w)/1.5);
+ // Only a drop at hand counts, there are hundreds of them.
+ const X=(x+u)/2,Z=(z+v)/2;for(const [a,b,w] of drops){const dx=X-a,dz=Z-b,r=w+1.5;if(dx<r&&dx>-r&&dz<r&&dz>-r)level=Math.min(level,(Math.sqrt(dx*dx+dz*dz)-w)/1.5)}
  return .025+.082*clamp(level,0,1);
 }
 const drops=[];
@@ -151,60 +159,70 @@ function footways(){
    for(let k=0;k<n;k++){const x=a+(c-a)*k/n,z=b+(d-b)*k/n;list.push([[x+u,z-v],[x-u,z+v],.5])}}
   ways.push(list);
  }
+ // The corners of each one, to leave out at once whatever is far away.
+ for(const way of ways){const b=way.box=[Infinity,Infinity,-Infinity,-Infinity];for(const row of way)if(row){const [x,z]=row[0];b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],z);b[2]=Math.max(b[2],x);b[3]=Math.max(b[3],z)}}
  return ways;
 }
 /** The unbroken stretches of a footway, a point about every metre. They end where a street crosses. */
-export function stretches(way){
+export const stretches=way=>drain(stretching(way));
+function*stretching(way){
  const done=[];let run=[];
- const end=()=>{if(run.length>=22){
-  for(let pass=0;pass<2;pass++)for(let i=1;i<run.length-1;i++){const a=run[i-1],b=run[i],c=run[i+1],x=(a.x+2*b.x+c.x)/4,z=(a.z+2*b.z+c.z)/4;if(footing(x,z))Object.assign(b,{x,z})}
-  done.push(run)}run=[]};
+ function*end(){if(run.length>=22){
+  for(let pass=0;pass<2;pass++)for(let i=1;i<run.length-1;i++){const a=run[i-1],b=run[i],c=run[i+1],x=(a.x+2*b.x+c.x)/4,z=(a.z+2*b.z+c.z)/4;if(footing(x,z)){b.x=x;b.z=z}yield}
+  done.push(run)}run=[]}
  for(const row of way){
-  if(!row){end();continue}
-  const [a,b,middle,high,i,n]=row,at=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
-  const t=[middle,.75,.4].find(t=>footing(...at(t)));
-  if(t===undefined){end();continue}
-  const [x,z]=at(t),last=run.at(-1);
-  if(last){const d=Math.hypot(x-last.x,z-last.z);if(d<.4)continue;if(d>2.2)end()}
+  yield;
+  if(!row){yield*end();continue}
+  const [a,b,middle,high,i,n]=row;let x,z,free=false;
+  for(let k=0;k<3&&!free;k++){const t=k?k>1?.4:.75:middle;x=a[0]+(b[0]-a[0])*t;z=a[1]+(b[1]-a[1])*t;free=footing(x,z)}
+  if(!free){yield*end();continue}
+  const last=run.at(-1);
+  if(last){const d=Math.sqrt((x-last.x)**2+(z-last.z)**2);if(d<.4)continue;if(d>2.2)yield*end()}
   run.push({x,z,up:high?high(a,b,i,n):.01});
  }
- end();return done;
+ yield*end();return done;
 }
 
 // --- what the player can see ---------------------------------------------------
 const ease=(a,b,s)=>{const t=clamp((s-a)/(b-a),0,1);return t*t*(3-2*t)};
-/** Is there no house between the two? Trees, fences and hills do not count. */
-function open(a,b){
- const d=Math.hypot(b.x-a.x,b.z-a.z),n=Math.ceil(d/2.5);
- for(let i=1;i<n;i++)if(blocked(a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n,.1,true,false))return false;
+/** Is there no house between the two points? Trees, fences and hills do not count. */
+function open(x,z,X,Z){
+ const u=X-x,v=Z-z,n=Math.ceil(Math.sqrt(u*u+v*v)/2.5);
+ for(let i=1;i<n;i++)if(blocked(x+u*i/n,z+v*i/n,.1,true,false))return false;
  return true;
 }
 /** From the driver's seat and from the camera behind and above, which can also look around; `at` is as long as a car. */
-function seen(p,at){
- const f=Math.sin(p.dir)*9,g=-Math.cos(p.dir)*9,u=Math.sin(at.dir||0)*2.6,v=-Math.cos(at.dir||0)*2.6;
- for(const [a,b] of [[0,0],[-f,-g],[g,-f],[-g,f]])for(const k of [0,1,-1])if(open({x:p.x+a,z:p.z+b},{x:at.x+u*k,z:at.z+v*k}))return true;
+const seen=(p,at)=>drain(seeing(p,at));
+function*seeing(p,at){
+ const f=Math.sin(p.dir)*9,g=-Math.cos(p.dir)*9,u=Math.sin(at.dir||0)*2.6,v=-Math.cos(at.dir||0)*2.6,{x,z}=p,{x:X,z:Z}=at;
+ for(let i=0;i<4;i++){
+  const a=i?i<2?-f:i<3?g:-g:0,b=i?i<2?-g:i<3?-f:f:0;
+  for(let k=0;k<3;k++){const s=k?3-2*k:0;if(open(x+a,z+b,X+u*s,Z+v*s))return true;yield}
+ }
  return false;
 }
+const near=(a,b,d)=>(a.x-b.x)**2+(a.z-b.z)**2<d*d;
 
-/** `random` for the tests. step() returns how hard the player's car touched another one, like bump() does. */
-export function life({random=Math.random,snow=winter}={}){
+/** `random` for the tests, which also get every search done at once. `turns`: so many bits of a search per step instead
+ * of as many as fit into the time, 0 is by the clock. step() returns how hard the player's car touched another one, like bump() does. */
+export function life({random=Math.random,snow=winter,turns=random===Math.random?0:Infinity}={}){
  const cars=[],people=[],between=([a,b])=>a+(b-a)*random();
  const next={car:between(GAPS.again),walk:between(GAPS.walk)};
  let clock=0,asleep=false,X=NaN,Z=NaN,ids=0,tries=0;
- const routes=new WeakMap();
+ const routes=new WeakMap(),jobs=[],busy={car:false,walk:false},point=[0,0];let since=-1e9,left=0;
  const l={cars,people,
   /** Passing traffic still needs the full frame rate when the player parks. */
-  driving(p){return cars.some(c=>Math.abs(c.speed)>.05&&Math.hypot(c.x-p.x,c.z-p.z)<CAR_SEEN)},
-  walking(p){return people.some(o=>Math.hypot(o.x-p.x,o.z-p.z)<WALK_SEEN)},
+  driving(p){for(const c of cars)if(Math.abs(c.speed)>.05&&near(c,p,CAR_SEEN))return true;return false},
+  walking(p){for(const o of people)if(near(o,p,WALK_SEEN))return true;return false},
   /** Everyone is gone at once, and it stays quiet for a good while. */
-  clear(gap=GAPS.again){cars.length=people.length=0;next.car=between(gap);next.walk=between(gap)},
+  clear(gap=GAPS.again){cars.length=people.length=jobs.length=0;busy.car=busy.walk=false;next.car=between(gap);next.walk=between(gap)},
   /** `quiet`: the player just drives about. `night` 0 to 1. */
   step(dt,p,{quiet=true,night=0}={}){
    if(!quiet){if(!asleep){asleep=true;l.clear()}return 0}
    // Only the first frame can start with pedestrians in plain sight.
    // The camera may already see the street after a race or a reposition.
    if(asleep){asleep=false;l.clear()}
-   else if(Math.hypot(p.x-X,p.z-Z)>25)l.clear();
+   else if((p.x-X)**2+(p.z-Z)**2>625)l.clear();
    else if(Number.isNaN(X)&&Math.abs(p.speed)<.1&&night<.75){
     sendWalker(p,night,true);
     if(WALKERS>2&&night<.35)sendWalker(p,night,true);
@@ -213,11 +231,16 @@ export function life({random=Math.random,snow=winter}={}){
    const think=clock>=LOOK;
    if(think){
     clock=0;
-    if((next.car-=LOOK*(1-.6*night))<=0){if(cars.length<MOST&&sendCar(p)){next.car=between(GAPS.car);tries=0}else next.car=Math.min(20,2+tries++)}
-    if((next.walk-=LOOK*(1-.8*night)*(snow?.8:1))<=0){
-     next.walk=people.length>=(night>.7?1:WALKERS)||!sendWalker(p,night)?3:between(GAPS.walk);
+    if((next.car-=LOOK*(1-.6*night))<=0&&!busy.car){
+     const then=came=>{busy.car=false;if(came){next.car+=between(GAPS.car);tries=0}else next.car=Math.min(20,2+tries++)};
+     next.car=0;busy.car=true;if(cars.length<MOST)begin(seekCar(p),then);else then(false);
+    }
+    if((next.walk-=LOOK*(1-.8*night)*(snow?.8:1))<=0&&!busy.walk){
+     const then=came=>{busy.walk=false;next.walk=came?next.walk+between(GAPS.walk):3};
+     next.walk=0;busy.walk=true;if(people.length<(night>.7?1:WALKERS))begin(seekWalker(p,night),then);else then(false);
     }
    }
+   if(jobs.length)work();
    let hit=0;
    for(let i=cars.length-1;i>=0;i--){
     const c=cars[i];if(think&&leave(c,p)){cars.splice(i,1);continue}
@@ -230,50 +253,74 @@ export function life({random=Math.random,snow=winter}={}){
    return hit;
   },
   /** For pictures and tests. */
-  debug:{sendCar,sendWalker,setCar:put,setWalker}
+  debug:{sendCar:p=>drain(seekCar(p)),sendWalker,setCar:put,setWalker}
  };
  return l;
 
+ // --- searches, a bit in every frame
+ function begin(job,then){if(turns===Infinity)then(drain(job));else jobs.push({job,then})}
+ function turn(){const {job,then}=jobs[0],r=job.next();if(r.done){jobs.shift();then(r.value)}}
+ /** A frame has several steps, which share its time. However slow it is, one bit gets done. */
+ function work(){
+  if(turns){for(let n=turns;n-->0&&jobs.length;)turn();return}
+  const from=performance.now();if(from-since>FRAME){since=from;left=BUDGET}
+  if(left<=0)return;
+  let took;do{turn();took=performance.now()-from}while(jobs.length&&took<left);
+  left-=took;
+ }
+
  // --- cars
- function sendCar(p){
+ function*seekCar(p){
   graph();
-  const q=closest(p.x,p.z,true,street);if(!q.s||q.d>160)return false;
   // The street the player is on, or the nearest one, in either direction.
-  let edges=[],best=1e9;
-  for(const n of nodes)for(const e of n.out){
-   const [a,b]=e.a.p,[c,d]=e.b.p,t=clamp(((p.x-a)*(c-a)+(p.z-b)*(d-b))/e.len**2,0,1),off=Math.hypot(a+(c-a)*t-p.x,b+(d-b)*t-p.z);
-   if(off<best-.01){best=off;edges=[]}if(off<best+.01)edges.push(e);
+  let edges=[],best=1e9,n=0;const {x:X,z:Z}=p;
+  for(const node of nodes){
+   for(const e of node.out){
+    const [a,b]=e.a.p,[c,d]=e.b.p,t=clamp(((X-a)*(c-a)+(Z-b)*(d-b))/(e.len*e.len),0,1),u=a+(c-a)*t-X,v=b+(d-b)*t-Z,s=u*u+v*v;
+    if(s>(best+.01)**2)continue;
+    const off=Math.sqrt(s);if(off<best-.01){best=off;edges=[]}if(off<best+.01)edges.push(e);
+   }
+   if(++n%64===0)yield;
   }
   if(!edges.length||best>160)return false;
   const rolling=Math.abs(p.speed)>4,travel=p.dir+(p.speed<0?Math.PI:0);
   const toward=e=>Math.cos(e.dir-travel)<0;
   edges.sort((a,b)=>toward(b)-toward(a));
   // A parked player can block a narrow lane indefinitely. Keep the opposite lane alive.
-  const waiting=!rolling&&cars.some(c=>c.v<.3&&Math.hypot(c.x-p.x,c.z-p.z)<25);
+  const waiting=!rolling&&cars.some(c=>c.v<.3&&near(c,p,25));
   const e=edges[waiting||random()<(rolling?.7:.5)?0:edges.length-1],meet=toward(e)||!rolling;
   const way=[...walkOn(e,560,random,true),e,...walkOn(e,rolling?1300:800,random)];
-  const cruise=(35+15*random())/3.6*(snow?.85:1),path=line(way,cruise);
-  let near=0,d0=1e9;path.forEach((o,i)=>{const d=Math.hypot(o.x-p.x,o.z-p.z);if(d<d0){d0=d;near=i}});
+  const cruise=(35+15*random())/3.6*(snow?.85:1);yield;
+  const path=yield*lining(way,cruise);yield;
+  const from=nearest(path,p.x,p.z);
   // Out of sight: behind a house, or so far that it is no more than a dot. A car that the player
   // is to meet comes towards him; one going his way must be in front, or he would never see it.
+  const room=o=>!near(o,p,100)&&!blocked(o.x,o.z,1)&&!cars.some(c=>near(c,o,60));
   for(let k=100;k<560;k+=12){
-   const i=meet?near-k:near+k;if(i<6||i>path.length-160)break;
-   const o=path[i],d=Math.hypot(o.x-p.x,o.z-p.z);
-   if(d<100||blocked(o.x,o.z,1)||d<CAR_SEEN+15&&seen(p,o)||cars.some(c=>Math.hypot(c.x-o.x,c.z-o.z)<60))continue;
+   const i=meet?from-k:from+k;if(i<6||i>path.length-160)break;
+   const o=path[i],{x,z,dir}=p;yield;
+   if(!room(o)||near(o,p,CAR_SEEN+15)&&(yield*seeing(p,o)))continue;
+   // The player has driven on in the meantime: one more look.
+   if((p.x!==x||p.z!==z||p.dir!==dir)&&(!room(o)||near(o,p,CAR_SEEN+15)&&seen(p,o)))continue;
    return !!put(way,path,i,cruise);
   }
   return false;
+ }
+ function nearest(path,x,z){
+  let best=1e18,at=0;for(let i=0;i<path.length;i++){const u=path[i].x-x,v=path[i].z-z,d=u*u+v*v;if(d<best){best=d;at=i}}
+  return at;
  }
  function put(way,path,i,cruise=11){
   const c={id:'garam-'+(++ids),kind:'',look:Math.floor(random()*1e4),way,path,s:i,v:path[i].limit,goal:path[i].limit,cruise,round:null,off:null,wait:0,
    x:0,z:0,dir:0,speed:0,slip:0,turn:0,steer:0,braking:false,spec:{mass:{kg:1250}},loose:false,rest:0};
   pose(c);cars.push(c);return c;
  }
+ /** Always the same array: take it apart at once. */
  function spot(c,s){
   const side=c.round?c.round.left*ease(c.round.from,c.round.from+c.round.over,s)*(1-ease(c.round.to,c.round.to+9,s)):0;
   const i=clamp(s,0,c.path.length-1.001),k=Math.floor(i),t=i-k,a=c.path[k],b=c.path[k+1];
   // Left of its lane only when going round somebody.
-  return [a.x+(b.x-a.x)*t-Math.cos(a.dir)*side,a.z+(b.z-a.z)*t-Math.sin(a.dir)*side];
+  point[0]=a.x+(b.x-a.x)*t-Math.cos(a.dir)*side;point[1]=a.z+(b.z-a.z)*t-Math.sin(a.dir)*side;return point;
  }
  /** Both axles on the line: that is how a car goes round a corner. */
  function pose(c){
@@ -297,25 +344,23 @@ export function life({random=Math.random,snow=winter}={}){
   for(let k=1;k<reach;k++){
    if(c.s+k>c.path.length-2)return Infinity;
    const [x,z]=spot(c,c.s+k),u=x-o.x,v=z-o.z,t=clamp(u*f+v*g,-b,a);
-   if(Math.hypot(u-f*t,v-g*t)<1.95)return Math.max(0,k-FRONT);
+   if((u-f*t)**2+(v-g*t)**2<1.95*1.95)return Math.max(0,k-FRONT);
   }
   return Infinity;
  }
+ function*further(c){
+  const more=walkOn(c.way.at(-1),700,random);if(!more.length)return;
+  const now=c.path[Math.floor(c.s)].e,way=c.way.slice(Math.max(0,c.way.indexOf(now)-14)).concat(more),path=yield*lining(way,c.cruise);yield;
+  if(c.round)return;
+  c.way=way;
+  const [x,z]=spot(c,c.s),k=nearest(path,x,z),o=path[k];
+  // The part of a metre between two points counts, or the car would jerk.
+  if((o.x-x)**2+(o.z-z)**2<1.44){c.path=path;c.s=k+clamp((x-o.x)*Math.sin(o.dir)-(z-o.z)*Math.cos(o.dir),-.5,.5)}
+ }
  function decide(c,p){
-  const {path}=c;let i=Math.floor(c.s);
-  if(path.length-i<170&&!c.round){
-   // Think of where to go next, long before the end of the line.
-   const more=walkOn(c.way.at(-1),700,random);
-   if(more.length){
-    const now=path[i].e,from=Math.max(0,c.way.indexOf(now)-14);
-    c.way=c.way.slice(from).concat(more);const fresh=line(c.way,c.cruise),[x,z]=spot(c,c.s);
-    let best=1e9,at=0;fresh.forEach((o,k)=>{const d=Math.hypot(o.x-x,o.z-z);if(d<best){best=d;at=k}});
-    if(best<1.2){
-     // The part of a metre between two points counts, or the car would jerk.
-     const o=fresh[at];c.path=fresh;c.s=at+clamp((x-o.x)*Math.sin(o.dir)-(z-o.z)*Math.cos(o.dir),-.5,.5);i=Math.floor(c.s);
-    }
-   }
-  }
+  // Think of where to go next, long before the end of the line.
+  if(!c.thinking&&!c.round&&c.path.length-Math.floor(c.s)<170){c.thinking=true;begin(further(c),()=>c.thinking=false)}
+  const i=Math.floor(c.s);
   // Indicate before a junction and hold it until the rear axle has cleared it.
   c.signal=0;
   for(let j=Math.max(0,i-5);j<=Math.min(c.path.length-1,i+8+c.v*1.6);j++){
@@ -380,50 +425,58 @@ export function life({random=Math.random,snow=winter}={}){
  // Sample each path along its length. A long street can pass under the player's
  // nose even when its midpoint is several blocks away. Only check the best few
  // paths against fences, walls and the kerb, and keep the result for later.
- function sendWalker(p,night,arrival=false){
+ function sendWalker(p,night,arrival=false){return drain(seekWalker(p,night,arrival))}
+ function*seekWalker(p,night,arrival=false){
   if(people.length>=WALKERS)return false;
-  const sign=p.speed<0?-1:1,f=Math.sin(p.dir)*sign,g=-Math.cos(p.dir)*sign,fast=Math.abs(p.speed)>4;
-  const near=arrival?12:58,far=arrival?75:210;
-  const target=arrival?(people.length?44:19):fast?182:80;
+  let f,g,fast;const least=arrival?12:58,far=arrival?75:210;
+  // He drives on while the search lasts, so his place is always the present one.
+  const aim=()=>{const sign=p.speed<0?-1:1;f=Math.sin(p.dir)*sign;g=-Math.cos(p.dir)*sign;fast=Math.abs(p.speed)>4};
   const score=(x,z)=>{
-   const u=x-p.x,v=z-p.z,d=Math.hypot(u,v),ahead=(u*f+v*g)/Math.max(1,d);
-   if(d<near||d>far||fast&&ahead<.65)return Infinity;
-   return Math.abs(d-target)+(1-ahead)*(arrival?30:fast?110:18);
+   const u=x-p.x,v=z-p.z,d=Math.sqrt(u*u+v*v);if(d<least||d>far)return Infinity;
+   const ahead=(u*f+v*g)/Math.max(1,d);if(fast&&ahead<.65)return Infinity;
+   return Math.abs(d-(arrival?(people.length?44:19):fast?182:80))+(1-ahead)*(arrival?30:fast?110:18);
   };
-  const list=[];
+  const list=[];let n=0;aim();
   for(const path of footways()){
+   if(++n%64===0){yield;aim()}
+   const [a,b,c,d]=path.box;if(a-p.x>far||p.x-c>far||b-p.z>far||p.z-d>far)continue;
    let best=Infinity;
-   for(let i=0;i<path.length;i+=7)if(path[i])best=Math.min(best,score(...path[i][0]));
+   for(let i=0;i<path.length;i+=7)if(path[i])best=Math.min(best,score(path[i][0][0],path[i][0][1]));
    if(best<Infinity)list.push({path,rank:best+random()*9});
   }
   list.sort((a,b)=>a.rank-b.rank);
   for(const {path} of list.slice(0,6)){
-   if(!routes.has(path))routes.set(path,stretches(path));
-   let best=Infinity,choice;
+   yield;
+   if(!routes.has(path))routes.set(path,yield*stretching(path));
+   // The best place comes first: most of them need no look through the houses at all.
+   const spots=[];aim();
    for(const run of routes.get(path)){
     if(people.some(o=>o.run===run))continue;
     for(let i=2;i<run.length-2;i+=4){
-     const o=run[i],rank=score(o.x,o.z)+random()*4;
-     if(rank>=best||people.some(a=>Math.hypot(a.x-o.x,a.z-o.z)<18))continue;
-     const d=Math.hypot(o.x-p.x,o.z-p.z);
-     if(arrival?!open(p,o):d<WALK_SEEN+5&&seen(p,o))continue;
-     best=rank;choice={run,i};
+     const o=run[i],rank=score(o.x,o.z);
+     if(rank<Infinity&&!people.some(a=>near(a,o,18)))spots.push({run,i,rank:rank+random()*4});
     }
    }
-   if(!choice)continue;
-   const {run,i}=choice,way=i<run.length/2?1:-1,first=setWalker(run,i,way);
-   if(!first.look.dog&&people.length<WALKERS&&run.length>30&&!night&&random()<.3){
-    const friend=setWalker(run,i-way*1.1,way,first);
-    // The pair can straddle the corner of a house.
-    if(!arrival&&Math.hypot(friend.x-p.x,friend.z-p.z)<WALK_SEEN+5&&seen(p,friend))people.pop();
+   spots.sort((a,b)=>a.rank-b.rank);
+   for(const {run,i} of spots){
+    const o=run[i],{x,z,dir}=p;yield;
+    if(arrival?!open(p.x,p.z,o.x,o.z):near(o,p,WALK_SEEN+5)&&(yield*seeing(p,o)))continue;
+    // The player has driven on in the meantime: one more look.
+    if(p.x!==x||p.z!==z||p.dir!==dir){aim();if(score(o.x,o.z)===Infinity||near(o,p,WALK_SEEN+5)&&seen(p,o))continue}
+    const way=i<run.length/2?1:-1,first=setWalker(run,i,way);first.present=arrival;
+    if(!first.look.dog&&people.length<WALKERS&&run.length>30&&!night&&random()<.3){
+     const friend=setWalker(run,i-way*1.1,way,first);friend.present=arrival;
+     // The pair can straddle the corner of a house.
+     if(!arrival&&near(friend,p,WALK_SEEN+5)&&seen(p,friend))people.pop();
+    }
+    return true;
    }
-   return true;
   }
   return false;
  }
  function setWalker(run,s,way,friend=null){
   const kinds=['coat','jacket','jacket','granny','bag','coat'],kind=friend?'jacket':kinds[Math.floor(random()*kinds.length)];
-  const o={id:'gajejs-'+(++ids),run,s,way,up:.01,walk:friend?friend.walk:(kind==='granny'?.85:1.2+.25*random())*(snow?.9:1),pace:0,far:random()*2,x:0,z:0,dir:0,ax:0,az:0,wait:0,shown:1,fading:false,
+  const o={id:'gajejs-'+(++ids),run,s,way,up:.01,walk:friend?friend.walk:(kind==='granny'?.85:1.2+.25*random())*(snow?.9:1),pace:0,far:random()*2,x:0,z:0,dir:0,ax:0,az:0,wait:0,shown:1,fading:false,present:false,
    look:{kind,seed:Math.floor(random()*1e6),tall:kind==='granny'?.92:.95+.12*random(),...(kind==='jacket'&&!friend&&!people.some(a=>a.look.dog)&&random()<.25?{dog:true}:{})}};
   const i=Math.floor(clamp(s,0,run.length-1.01)),a=run[i],b=run[i+1],t=s-i;
   o.dir=Math.atan2((b.x-a.x)*way,(a.z-b.z)*way);
@@ -432,7 +485,7 @@ export function life({random=Math.random,snow=winter}={}){
  }
  /** False when he is gone. */
  function stroll(o,dt,p,think){
-  const dx=o.x-p.x,dz=o.z-p.z,d=Math.hypot(dx,dz);
+  const dx=o.x-p.x,dz=o.z-p.z,d=Math.sqrt(dx*dx+dz*dz);
   if(think){
    if(d>WALK_SEEN+50)return false;
    // A short glance at a passing car, then back to the pavement. No staring at
@@ -471,17 +524,20 @@ export function life({random=Math.random,snow=winter}={}){
   }
   if(o.wait>0){o.wait-=dt;o.pace=Math.max(0,o.pace-dt*3);return true}
   o.pace+=(o.walk-o.pace)*(1-Math.exp(-4*dt));
-  const k=Math.floor(clamp(o.s,0,o.run.length-1.001)),a=o.run[k],b=o.run[k+1],len=Math.hypot(b.x-a.x,b.z-a.z)||1;
+  const k=Math.floor(clamp(o.s,0,o.run.length-1.001)),a=o.run[k],b=o.run[k+1],len=Math.sqrt((b.x-a.x)**2+(b.z-a.z)**2)||1;
   const heading=Math.atan2((b.x-a.x)*o.way,(a.z-b.z)*o.way),turn=Math.abs(wrap(heading-o.dir));
   face(o,heading,dt);
   // On the spot while turning round, so that nobody walks backwards.
   const step=o.pace*dt*(turn>1?0:1);o.s+=o.way*step/len;o.far+=turn>1?o.pace*dt*.4:step;
   // After stepping aside he comes back to the path bit by bit.
-  const back=Math.exp(-step/2.5),bx=o.ax*back,bz=o.az*back;
-  if(footing(a.x+bx,a.z+bz)){o.ax=bx;o.az=bz}else{o.ax*=.98;o.az*=.98}
+  if(o.ax||o.az){
+   const back=Math.exp(-step/2.5),bx=o.ax*back,bz=o.az*back;
+   if(footing(a.x+bx,a.z+bz)){o.ax=bx;o.az=bz}else{o.ax*=.98;o.az*=.98}
+   if(o.ax*o.ax+o.az*o.az<1e-6)o.ax=o.az=0;
+  }
   if(o.s<=0||o.s>=o.run.length-1.001){o.s=clamp(o.s,0,o.run.length-1.001);o.way=-o.way;o.wait=2+5*random();return true}
   const i=Math.floor(o.s),e=o.s-i,u=o.run[i],v=o.run[i+1];
-  o.up=(u.up+(v.up-u.up)*e)*Math.max(0,1-Math.hypot(o.ax,o.az)*1.3);o.x=u.x+(v.x-u.x)*e+o.ax;o.z=u.z+(v.z-u.z)*e+o.az;
+  o.up=(u.up+(v.up-u.up)*e)*Math.max(0,1-Math.sqrt(o.ax*o.ax+o.az*o.az)*1.3);o.x=u.x+(v.x-u.x)*e+o.ax;o.z=u.z+(v.z-u.z)*e+o.az;
   return true;
  }
  function face(o,dir,dt){const w=wrap(dir-o.dir);o.dir=wrap(o.dir+clamp(w,-3.2*dt,3.2*dt))}
