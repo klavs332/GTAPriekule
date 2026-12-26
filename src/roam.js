@@ -25,11 +25,12 @@ export function onStreet(x,z,dir){
  }
  return best;
 }
-/** `points` [x,z] every two metres, from the street beside the car on. grow() adds so many metres. */
+/** `points` [x,z] every two metres, from the street beside the car on. grow() adds so many metres. Without `random` it goes straight on. */
 export function roam(x,z,dir,random=Math.random){
  const start=onStreet(x,z,dir),raw=[[start.x,start.z]],seen=new Map(),points=[];let arc=start.arc,left=STEP,[px,pz]=raw[0];
  /** Where he turns at the end of a stretch: mostly on, seldom sharply back, rather somewhere new and not out of town. */
  const turn=()=>{
+  if(!random){const off=q=>Math.abs(wrap(q.dir-arc.dir));arc=arc.on.reduce((a,b)=>off(b)<off(a)?b:a);return}
   const worth=arc.on.map(q=>{const a=Math.abs(wrap(q.dir-arc.dir)),d=Math.hypot(q.b.p[0]-start.x,q.b.p[1]-start.z);
    return Math.max(1e-6,(a>2.1?.01:a<.35?1:.8)*Math.min(1,(q.half/3)**2)/(1+4*(seen.get(q)||0))*(d>FAR&&d>Math.hypot(q.a.p[0]-start.x,q.a.p[1]-start.z)?.02:1))});
   let r=random()*worth.reduce((a,b)=>a+b,0),k=0;while(k<worth.length-1&&(r-=worth[k])>0)k++;

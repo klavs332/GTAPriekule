@@ -7,10 +7,11 @@ import {roam,onStreet} from './roam.js';
 // Follow the leader: two cars, no course and no checkpoints. Whoever is in front chooses the way. A lot decides
 // who starts in front in the first run: he gets points for the gap behind him. In the second one the other one does, and
 // his gap burns those points: he has won when none are left, and lost when time is up before. A leader who gets away
-// wins at once, in either run. The one who starts behind may overtake: in the
+// wins at once, in either run. Both runs begin rolling: during the countdown both cars go straight on at the same speed. The one who starts behind may overtake: in the
 // first run his own gap then burns the points, PASSED times as fast, in the second one they stand still, and when he stays in front for HOLD seconds he has won.
-/** Metres of a gap that win at once, points for every metre and second of the gap, seconds of a run, those between the two, those the one who overtook has to stay in front, and how much faster his gap counts. */
-export const DUEL={far:200,rate:.1,time:120,rest:4,hold:10,passed:1.5};
+/** Metres of a gap that win at once, points for every metre and second of the gap, seconds of a run, those between the two, those the one who overtook has to stay in front, how much faster his gap counts, and the metres per second of the rolling start. */
+export const DUEL={far:200,rate:.1,time:120,rest:4,hold:10,passed:1.5,roll:50/3.6};
+const COUNT=3,CRUISE={forward:.35,back:0,left:0,right:0,hand:false}; // seconds of the countdown, and the pedals during it
 const STEP=2,HEADSTART=14; // metres between the points of the trail, and from the player to the opponent at the start
 /** Where a duel begins. The way from here is anybody's choice. */
 export const arenas={};
@@ -51,11 +52,12 @@ export function trail(first){
  * has won, or null. `first` says who leads first, without it the lot does. */
 export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',seed=Math.random()*1e9|0,level,first}){
  const place=arenas[id],[b]=rivals(id),random=dice(seed),starts=first?first==='me':random()<.5,[mine,his]=starts?place.grid().reverse():place.grid(),him=driverOf(b,against,snow,level),car=body(b.kind,rivalSpec(b.id,against,snow,level),his);
- const c={id:b.id,name:b.name,kind:b.kind,color:b.color,plate:b.plate,tune:b.tune,car,react:.12+random()*.25};
+ const c={id:b.id,name:b.name,kind:b.kind,color:b.color,plate:b.plate,tune:b.tune,car};
  // `front` leads.
  const me={me:true,name:'Tu'},he={me:false,name:b.name},owner=starts?me:he,other=starts?he:me;let run=1,points=0,most=0,total=0,pause=0,held=0;
- let front=owner,way=trail(starts?mine:his),plan=null,pilot=null,ahead=0,passing=0,rest=starts?4:2,gap=HEADSTART,moved=false;
- const s={id,free:true,drag:false,lights:null,foul:false,route:place,grid:mine,state:'countdown',count:3,time:0,wrong:false,place:starts?1:2,result:null,sprint:null,top:0,flash:null,cars:[c],
+ let front=owner,way=trail(starts?mine:his),plan=null,pilot=null,ahead=0,passing=0,rest=starts?4:2,gap=HEADSTART,moved=false,from=mine;
+ let street=null; // straight on from the start
+ const s={id,free:true,drag:false,lights:null,foul:false,route:place,grid:mine,state:'countdown',count:COUNT,time:0,wrong:false,place:starts?1:2,result:null,sprint:null,top:0,flash:null,cars:[c],
   gate:null,left:Infinity,knock:null,table:null,radar:null,armed:false,
   get field(){return [me,he].sort((a,b)=>(b===front)-(a===front))},
   get duel(){return {run,mine:starts,gap,leads:front===me,points:Math.ceil(points),most:Math.ceil(most),far:DUEL.far,left:Math.max(0,DUEL.time-s.time),hold:front===leading()||s.state==='countdown'?null:Math.max(0,DUEL.hold-held)}},
@@ -69,15 +71,17 @@ export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',s
    }
    return [s.grid.x,s.grid.z,s.grid.dir];
   },
+  /** What the player's pedals do while he rolls up to the start. */
+  get rolling(){return s.state==='countdown'?CRUISE:null},
   step(dt,player){
-   if(s.state==='countdown'){s.count=Math.max(0,s.count-dt);if(s.count<1e-9){s.count=0;s.state='run'}return 0}
+   if(s.state==='countdown'){s.count=Math.max(0,s.count-dt);if(s.count<1e-9)s.count=0;roll(dt,player);if(!s.count)go(player);return 0}
    s.time+=dt;s.top=Math.max(s.top,player.speed);
    ride(dt,player);
    const hit=bump(player,car);
    if(s.state==='done')return hit;
    if(s.state==='break'){if((pause-=dt)<=0)second();return hit}
    total+=dt;
-   if(away(player,mine)>3)moved=true;
+   if(away(player,from)>3)moved=true;
    const first=front===me?player:car,last=front===me?car:player;
    way.mark(first);way.find(last);
    // Along the trail, but driving in circles does not make it longer.
@@ -96,12 +100,27 @@ export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',s
   },
   others:()=>[{id:'rival-'+c.id,name:c.name,kind:c.kind,color:c.color,plate:c.plate,x:car.x,z:car.z,dir:car.dir,speed:car.speed,steer:car.steer,slip:car.slip,braking:car.braking,hand:car.locked,spin:car.spin,gas:car.gas,engine:car.engine,spec:car.spec,tune:c.tune,real:car}]
  };
+ /** The countdown: along the middle of the street, HEADSTART apart, however the road or the ground is. */
+ function roll(dt,player){
+  street??=roam(place.start.x,place.start.z,place.start.dir,null).grow((COUNT+1)*DUEL.roll+HEADSTART+20).points;
+  drive(dt,CRUISE,undefined,snow,car);
+  const gone=(COUNT-s.count)*DUEL.roll;
+  for(const [c,m] of [[player,front===me?HEADSTART+gone:gone],[car,front===me?gone:HEADSTART+gone]]){
+   const k=m/STEP,i=Math.floor(k),[x,z]=street[i],[u,v]=street[i+1];
+   Object.assign(c,{x:x+(u-x)*(k-i),z:z+(v-z)*(k-i),dir:Math.atan2(u-x,z-v),speed:DUEL.roll,slip:0,turn:0,steer:0});
+  }
+ }
+ /** From here on everybody drives himself. The trail begins at the one behind. */
+ function go(player){
+  s.state='run';from={x:player.x,z:player.z};const [first,last]=front===me?[player,car]:[car,player];
+  way=trail(last);way.mark(first);
+ }
  /** Who has to stay in front in this run. */
  function leading(){return run===1?owner:other}
- /** The other way round, both standing where it began. */
+ /** The other way round, both back where it began. */
  function second(){
   run=2;Object.assign(car,{x:mine.x,z:mine.z,dir:mine.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});
-  front=other;way=trail(starts?mine:his);plan=pilot=null;passing=ahead=held=0;rest=starts?2:4;gap=HEADSTART;Object.assign(s,{grid:his,state:'countdown',count:3,time:0,place:starts?2:1});
+  front=other;plan=pilot=null;passing=ahead=held=0;rest=starts?2:4;gap=HEADSTART;Object.assign(s,{grid:his,state:'countdown',count:COUNT,time:0,place:starts?2:1});
  }
  /** The second one is past the first and goes the same way: now he chooses. */
  function overtaken(dt,first,second){
@@ -112,7 +131,7 @@ export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',s
  }
  /** The opponent: ahead of the player on a way of his own, behind him on the player's. */
  function ride(dt,player){
-  const leads=front===he,go=s.time>=c.react&&s.state==='run',speed=Math.abs(car.speed);
+  const leads=front===he,go=s.state==='run',speed=Math.abs(car.speed);
   if(leads||passing>0){
    if(!plan){plan=roam(car.x,car.z,car.dir,random).grow(600);pilot=follower(car,plan.points,{snow})}
    if(plan.points.length-pilot.at<150)plan.grow(400);

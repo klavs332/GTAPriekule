@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:'src',contents:`export * from './leader.js';export * from './roam.js';export {car,closest,blocked,wrap,specs} from './town.js';export {rivals} from './rivals.js';
+const out=await build({stdin:{resolveDir:'src',contents:`export * from './leader.js';export * from './roam.js';export {car,drive,closest,blocked,wrap,specs} from './town.js';export {rivals} from './rivals.js';
  export {events,byPoints} from './career.js';export {restoreObjects,takeHits,advanceImpacts} from './impacts.js'`},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const G=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const dice=n=>()=>(n=n*16807%2147483647)/2147483647,{DUEL}=G;
@@ -21,6 +21,18 @@ test('The gap is measured along the way of the leader, and circles do not make i
  assert.equal(t.find({x:1,z:-20}),10);assert.equal(t.find({x:-60,z:-20}),10,'off the trail he stays where he was');assert.equal(t.find({x:40,z:-49}),45,'a short cut that comes back counts');
 });
 const put=(me,his,d,extra=0)=>Object.assign(me,{x:his.x-Math.sin(his.dir)*d,z:his.z+Math.cos(his.dir)*d,dir:his.dir,speed:his.speed+extra,slip:0});
+test('Both runs begin rolling: 50 km/h, one behind the other on the street, and nothing counts before the start',()=>{
+ for(const lead of ['he','me'])for(const snow of [false,true]){
+  G.restoreObjects();const r=G.leader({id:'lideris1',snow,seed:5,first:lead}),me={...G.car,...r.grid,speed:0,slip:0,kind:'golf3',spec:G.specs.golf3,phys:null},his=r.cars[0].car,start={x:me.x,z:me.z};let n=0;
+  const check=()=>{while(r.state==='countdown'){assert.ok(r.rolling);G.drive(.01,r.rolling,undefined,snow,me);on(r,me);n++;
+    for(const c of [me,his])assert.ok(Math.abs(c.speed*3.6-50)<.1&&!G.blocked(c.x,c.z,1)&&G.closest(c.x,c.z,true).d<1,lead+' '+n);
+    assert.ok(Math.abs(Math.hypot(me.x-his.x,me.z-his.z)-14)<.3&&r.duel.points===0||r.duel.run===2)}
+   assert.ok(r.rolling===null&&Math.abs(Math.hypot(me.x-start.x,me.z-start.z)-50/3.6*3)<1.5);
+   assert.ok(me.engine.gear>0&&me.engine.rpm>1000&&me.engine.rpm<5000,'in a gear that fits: '+me.engine.gear+' '+me.engine.rpm);
+   for(let i=0;i<50;i++){G.drive(.01,{forward:1,back:0,left:0,right:0,hand:false},undefined,snow,me);on(r,me)}assert.ok(me.speed*3.6>50&&his.speed*3.6>45,'nobody brakes: '+me.speed*3.6+' '+his.speed*3.6)};
+  check();while(r.state==='run'){put(me,his,lead==='he'?30:-30);on(r,me)}while(r.state==='break')on(r,me);Object.assign(start,{x:r.grid.x,z:r.grid.z});Object.assign(me,r.grid,{speed:0});check();assert.equal(r.duel.run,2);
+ }
+});
 test('Who gets away by 200 m in the first run has won, and there is no second one',()=>{
  const [r,me,his]=begin();assert.equal(r.state,'run');assert.ok(!r.duel.leads&&r.place===2&&r.duel.run===1);
  // The player stays on the grid: the other one drives away.
@@ -81,7 +93,7 @@ test('The lot gives the first run to either of them about as often',()=>{
 });
 /** The player leads the first run, so many metres ahead of him, and stands behind when the second one begins. */
 const mine=gap=>{
- const [r,me,his]=begin(5,false,'me');assert.ok(r.duel.mine&&r.duel.leads&&r.place===1);assert.ok((r.grid.x-his.x)*Math.sin(r.grid.dir)-(r.grid.z-his.z)*Math.cos(r.grid.dir)>10,'he starts behind');
+ const [r,me,his]=begin(5,false,'me');assert.ok(r.duel.mine&&r.duel.leads&&r.place===1);assert.ok((me.x-his.x)*Math.sin(me.dir)-(me.z-his.z)*Math.cos(me.dir)>10,'he starts behind');
  while(r.state==='run'){put(me,his,-gap);on(r,me)}
  const n=r.duel.points;assert.ok(r.state==='break'&&n>100);while(r.state==='break')on(r,me);
  const g=r.grid;assert.ok(r.duel.run===2&&!r.duel.leads&&r.place===2&&(g.x-his.x)*Math.sin(g.dir)-(g.z-his.z)*Math.cos(g.dir)<-10);Object.assign(me,g,{speed:0});
