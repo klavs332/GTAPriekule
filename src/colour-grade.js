@@ -22,10 +22,19 @@ vec3 townGrade(vec3 c,vec3 weather){
  // leaves. Exclude the much stronger greens of luminous signs and underglow.
  float leaf=smoothstep(.018,.15,min(c.g-c.b,2.*(c.g-.89*c.r)))
            *(1.-smoothstep(.24,.42,c.g-max(c.r,c.b)));
+ #ifdef TREE_CANOPY
+ // Leaves already reflect skylight in trees.js. Keep their sunlit greens
+ // through the grade, fading back to the cool cast at night and in rain.
+ float canopy=leaf*(1.-dark)*(1.-.7*rain);
+ leaf-=canopy;
+ #endif
  float vivid=1.+(.135-.10*rain-.06*dark)*smoothstep(.01,.17,chroma)
               *(1.-smoothstep(.28,.65,chroma))-${winter?'.10':'.24'}*leaf;
  c=mix(vec3(y),c,vivid);
  c.b+=leaf*.028*middle;
+ #ifdef TREE_CANOPY
+ c+=vec3(.024,.031,.0)*canopy*middle;
+ #endif
  // Cool sky in the shade and warm light on the sunny side. Protect saturated
  // paint and brake lights. Overcast days have almost no warm key light.
  float clear=(1.-rain)*(1.-dark);
