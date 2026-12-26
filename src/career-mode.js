@@ -1,7 +1,7 @@
 import {available,loadCar} from './car-assets.js';
 import {car,surface,spawn,lotFences} from './town.js';
 import {career,DAY,RESPRAY,NEON,AIR,WHEELS,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,keeper,rounds,bossOf,typeName,byPoints,isDrag} from './career.js';
-import {parts,tyres,remap,stage2,tanks,gain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,ride,tuned,INCHES,wheelScale} from './tuning.js';
+import {parts,tyres,remap,stage2,tanks,gain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,ride,tuned,INCHES} from './tuning.js';
 import {backfire} from './backfire.js';
 import {engineWord} from './engine-word.js';
 import {aloft} from './jump.js';
@@ -454,9 +454,9 @@ export function careerMode(host){
   };
   offer();rimShop(box,rows);neonShop(box,rows);
  }
- /** Wheels of another size, rim and tyre together. The factory ones go back on for nothing. */
+ /** Rims of another size, the tyre is thinner or thicker by as much. The factory ones go back on for nothing. */
  function rimShop(box,rows){
-  const t=own(),inches=n=>n?(n>0?'+':'−')+Math.abs(n)+(Math.abs(n)===1?' colla':' collas'):'kā no rūpnīcas',across=n=>Math.round(specs[car.kind].wheel.radius*200*wheelScale(n))+' cm';let size=t.diski;
+  const t=own(),inches=n=>n?(n>0?'+':'−')+Math.abs(n)+(Math.abs(n)===1?' colla':' collas'):'kā no rūpnīcas',rubber=n=>n?'gumija par '+Math.round(Math.abs(n)*12.7)+' mm '+(n>0?'plānāka':'biezāka'):'gumija kā no rūpnīcas';let size=t.diski;
   rows.push(['Diski',inches(t.diski)]);
   const row=document.createElement('div');row.className='swatches sizes';
   for(let n=-INCHES;n<=INCHES;n++){
@@ -469,7 +469,7 @@ export function careerMode(host){
    fit();sound.wrench();host.repainted();counter(pick(talk.krasotava[size>0?'bigger':size<0?'smaller':'usual']))}});
   const buy=box.lastChild,offer=()=>{
    const same=size===t.diski;buy.disabled=same||!!size&&s.money<WHEELS;buy.children[2].textContent=euro(size?WHEELS:0);
-   buy.children[1].textContent=same?'Lielāki vai mazāki diski ar atbilstošu riepu. Tagad: '+inches(size)+', viss ritenis '+across(size):'Diski '+inches(size)+', viss ritenis '+across(t.diski)+' → '+across(size)+'. '+'Auto stāvēs '+(size>t.diski?'augstāk':'zemāk')+', ātrums gandrīz nemainās';
+   buy.children[1].textContent=same?'Lielākam diskam riepa ir plānāka, mazākam biezāka. Tagad: '+inches(size)+', '+rubber(size):'Diski '+inches(size)+', '+rubber(size)+'. Viss ritenis un auto augstums paliek tāds pats';
   };
   box.insertBefore(row,buy);offer();
  }
