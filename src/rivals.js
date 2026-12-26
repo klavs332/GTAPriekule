@@ -237,7 +237,7 @@ const holds=(spec,route,snow)=>route.loose?gripOn(spec.tyre,1,snow):spec.tyre.gr
 export const COMEBACK={behind:[-20,60],ahead:[25,120],rate:1,home:40}; // metres where it begins and where it is all there, below 0 on the other side of the player, change a second, metres to the finish in which it fades
 export function pushOf(lead,left){
  const {behind:[a,b],ahead:[c,d],home}=COMEBACK;
- return (lead<0?clamp((-lead-a)/(b-a),0,1):-clamp((lead-c)/(d-c),0,1))*clamp(left/home,0,1);
+ return (lead<-a?clamp((-lead-a)/(b-a),0,1):-clamp((lead-c)/(d-c),0,1))*clamp(left/home,0,1);
 }
 /** His own spec with the engine and the tyres of that moment. Every opponent has his own copy, see tune(). */
 function strengthen(spec){
@@ -633,7 +633,7 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
    }
    // In a drag, in the story and at Līgo there is no comeback, only a little sympathy: up to 4 % slower when well ahead and 2 % quicker when behind, the bold ones 4 %.
    const lead=track.metres-me.metres;
-   if(!plain)c.pilot.help(dt,home||me.time!==null?0:pushOf(traps?ahead(c,lead)+25:lead,road.length-Math.max(me.metres,track.metres)));
+   if(!plain)c.pilot.help(dt,home||me.time!==null?0:pushOf(traps?ahead(c,lead)+45:lead,road.length-Math.max(me.metres,track.metres)));
    const pace=home?.6:!plain?1:lead>40?1-Math.min(.04,(lead-40)/3000)*(1-.8*c.bold):1+Math.min(.02,Math.max(0,-lead-60)/6000)*(1+c.bold);
    const near=[player];for(const o of cars)if(o!==c&&!o.gone)near.push(o.car);
    const off=s.time>=c.react;let input=c.pilot.step(dt,pace,near,off&&!(home&&c.pilot.index>=road.last+20));
