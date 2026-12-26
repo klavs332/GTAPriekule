@@ -3,7 +3,7 @@ import {cushion,cushioned} from './cushion.js';
 import town from '../data/town.json';
 import north from '../data/north.json';
 import paplaka from '../data/paplaka.json';
-import {atVecpils,lanes as vecpils,CLAY} from './vecpils.js';
+import {atVecpils,lanes as vecpils,vecpilsTrees,CLAY} from './vecpils.js';
 import {extent,onLand} from './extent.js';
 import survey from '../data/survey.json';
 import roofs from '../data/roof_colors.json';
@@ -365,6 +365,7 @@ town.trees=town.trees.filter(([x,z])=>!pavedAt(x,z,.9)&&!yardFirm(x,z,.35)&&clea
 town.streetYards.shrubs=town.streetYards.shrubs.filter(([x,z,,r])=>!pavedAt(x,z,r));
 town.lowPlants.rows=town.lowPlants.rows.filter(([x,z,u,v])=>!pavedAt(x,z,.4)&&!pavedAt(u,v,.4)&&!pavedAt((x+u)/2,(z+v)/2,.4)
  &&!yardFirm((x+u)/2,(z+v)/2,.3));
+town.trees.push(...vecpilsTrees());
 export const trunks=town.trees.map(([x,z,height])=>addObstacle({
   kind:'tree',x,z,height,radius:clamp(height*.0135,.069,.48)
 }));

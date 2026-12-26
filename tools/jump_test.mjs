@@ -83,6 +83,34 @@ test('A leap is seen in slow motion from a free spot beside the road, a hop is n
  let room=0;for(const dir of ways){const at=besides(island.x,island.z,dir,20);if(at){room++;assert.ok(!blocked(...at,.4,true))}}
  assert.ok(room>ways.length*.6,room+' of '+ways.length);
 });
+test('Vecpils crest launches a fast car, lands on the downslope and keeps race time running',()=>{
+ function cross(kmh){
+  const dir=.509,f=Math.sin(dir),g=-Math.cos(dir),view=leapView();
+  const c={kind:'golf3',x:-2688-23*f,z:709-23*g,dir,speed:kmh/3.6,turn:0,steer:0,spin:0,slip:0,km:0,blows:[]};
+  let high=0,far=0,extended=0,compressed=0,first=false,landed=false,last;
+  for(let i=0;i<800&&c.z>681;i++){
+   drive(.01,idle,undefined,false,c);
+   assert.equal(view.step(.01,c),false);
+   const a=aloft(c);
+   if(a){
+    const angle=a.hill+a.pitch+a.lean;
+    if(last!=null)assert.ok(Math.abs(angle-last)<.04,'smooth pitch');last=angle;
+    if(a.flying)extended=Math.max(extended,a.sag);
+    if(c.leap){
+     first||=!!a.front.free!==!!a.rear.free;
+     landed||=!a.front.free&&!a.rear.free;
+     compressed=Math.min(compressed,a.sag);
+    }
+   }
+   high=Math.max(high,a?.y||0);far=Math.max(far,c.leap?.metres||0);
+  }
+  assert.ok(c.z<=681&&!aloft(c)?.flying);
+  return {high,far,extended,compressed,first,landed};
+ }
+ const slow=cross(45),fast=cross(85);
+ assert.ok(fast.extended>.04&&fast.compressed<-.04&&fast.first&&fast.landed);
+ assert.ok(slow.far<.5&&slow.high<.01);assert.ok(fast.high>.5&&fast.far>15&&fast.far<30);
+});
 test('The level road stays level, a car put elsewhere stands on it, and everybody else drives round',()=>{
  assert.ok(mound(island.x+island.kerb,island.z)<1e-9);assert.equal(mound(0,0),0);
  const c={x:0,z:0,dir:0,speed:20,air:{x:island.x,z:island.z,y:2,flying:true}};

@@ -23,6 +23,12 @@ Atverot spēli bez saites uz vietu vai istabu, vispirms ir sākuma lapa (`#front
 - Ko vecāks Safari (līdz iOS 16) neprot, pieliek `src/old-browser.js`.
 - Fona karti `data/start-map.webp` un `data/start-houses.webp` taisa `node tools/start_map.mjs`.
 
+### Xbox pārlūkā Edge
+
+Ja pārlūks sevi piesaka kā Xbox vai saitē ir `?xbox`, spēle izmanto pults vadību bez telefona stūrēšanas izvēles. Automātiskā grafika sāk ar līmeni “Viegla”. Spēlētāja izvēle un saitē prasītais līmenis joprojām ir spēkā. Atpazīšana ir `src/xbox.js`, pogas un izvēlnes aprakstītas [vadiba.md](vadiba.md).
+
+Xbox režīmā `src/loader.js` izvēlas `/manifest.webmanifest?xbox`. Ja pārlūks atļauj instalēt tīmekļa lietotni, tā atver `/?xbox` un prasa pilnekrānu. Abiem manifestiem ir viens lietotnes identifikators. Pārlūka pārbaude `?xbox` izmanto imitētu pulti un instalēšanas piedāvājumu.
+
 ## Veiktspējas žurnāls
 
 Izstrādātājiem, lai saprastu, kāpēc rausta. Vienreiz atver spēli ar `?zurnals`, un pārlūks to atceras (`?zurnals=nav` paslēpj). Sākuma lapā pie Grafikas var izvēlēties, lai ieraksts sākas līdz ar braukšanu. **Iestatījumi** → **Grafika** → **Veiktspējas žurnāls** sāk ierakstu, **F4** atzīmē rāvienu, un tas pats slēdzis beidz un lejupielādē `priekule-zurnals-*.json`. Serverim šo failu nesūta, un vārda, istabas un čata tajā nav. Garākais ieraksts ir 10 minūtes, un, pārlādējot spēli, nesaglabātais pazūd. Žurnālus repozitorijā neliek.
@@ -57,6 +63,8 @@ Pēc pirmā kadra vai kad sākuma lapas soļi ir pabeigti, `library.background()
 
 `tools/build.mjs` iepako centra reljefa rindu starpības un HDR debesis (`tools/sky-pack.mjs`). `src/map-data.js` atjauno sākotnējos augstumus un pikseļus. Debesīm zem apvāršņa rindas neglabā, jo tur šeideris rāda tikai miglu (`HORIZON`). Mērot sākuma apjomu, pieskaita lapu, vienu ielādes attēlu, kodu un saspiestās daļas līdz pirmajam kadram. Jauniem failiem serveris vispirms lieto Brotli 5, vēlāk 11. Aptuveno apjomu ar Golf 3 var izmērīt pēc `node tools/build.mjs` ar `node tools/ielade.mjs 5` un `node tools/ielade.mjs 11` (galā var pielikt `viegla`, `pilna` vai `ultra`).
 
+**Ielādes ekrāns spēles vidū** ir `src/cover.js`. Pēc teleportācijas vai starta, kas ir tālāk par 250 m, tas stāv 0,45 līdz 2,5 s, līdz trīs kadri pēc kārtas ir ātrāki par 70 ms. Tikmēr auto un sacīkstes laiks stāv. Kopīgajās sacīkstēs tā nav, jo tur visi startē pēc viena pulksteņa. Tests: `node tools/testi.mjs cover`.
+
 ## Telefona atmiņa
 
 Safari aizver lapu, kas aizņem par daudz: skaita JS, audeklus (canvas), attēlus, skaņas un videokartes atmiņu kopā, arī īsus lēcienus. Tāpēc:
@@ -74,11 +82,12 @@ Raustīšanos rada nevis vidējais kadrs, bet atsevišķi gari. Tāpēc darbu, k
 - Divi materiāli ar citu `customProgramCacheKey`, bet to pašu šeidera tekstu lieto vienu programmu: `tools/build.mjs` to pieliek three.js funkcijā `acquireProgram`.
 - Mainot auto vai izmēģinot izskatu braukšanas laikā, `setCar()` (`src/world.js`) veco auto rāda jaunā vietā, līdz jaunā šeideri ir gatavi (`changing()`). Garāžas durvis tikmēr gaida aizvērtas. Pirms tam attēls apstājās līdz 5,5 s.
 - Ēnu ēnotājus ielādē sagatavo `update.prime()` failā `src/light.js` (tie jāzīmē īstā kadrā, jo three.js atslēgā ir arī gaismu skaits). Jaunam priekšmetu veidam, kas parādās tikai braucot, jābūt ainā jau ielādē, citādi tā pirmais kadrs iestrēgst. To rāda `GL=1 node tools/fps.mjs`. `quietShaders()` (`src/shader-work.js`) neļauj three.js prasīt videokartei žurnālus, kurus neviens nelasa.
-- Sacīkšu apli sāk zīmēt 80 m, pirms to redz (`src/race-rings.js`), un tā šeiderus sagatavo ielādē.
+- Sacīkšu apli sāk zīmēt 80 m, pirms to redz (`src/race-rings.js`), un tā šeiderus sagatavo ielādē. Arī abas gatavās tekstūras videokarte saņem jau tuvojoties, pa vienai joslai līdz 1 MiB kadrā (`groundSheets`). Citādi vienā kadrā, kad aplis pirmoreiz nonāk skatā, jānosūta līdz 5 MiB.
 - Mazo karti zīmē līdz 30 reizēm sekundē, un ielas tālāk uz priekšu krāso otrā audeklā (`renew()` failā `src/map.js`).
 - Tekstu, kas mainās braucot, raksta ar `write()` (`src/text.js`), nevis `textContent=`. Jauns teksta mezgls, arī ar tiem pašiem vārdiem, liek pārlūkam pārrēķināt visus `:has` no `src/style.css`: ap 0,7 ms datorā un vairākas telefonā.
 - Spidometra skala ir atsevišķs, nemainīgs slānis ar ēnu. Rādītājam un cipariem, kas mainās katrā kadrā, `filter` neliek.
 - Skaņas viļņus pirmajam pieskārienam un pirmajiem izpūtēja sprakšķiem pa 2 ms sagatavo `ahead()` (`src/audio.js`). Darbs, kas var pagaidīt (karjeras saglabāšana ik pa 8 s, konta kopija), iet caur `idle()` (`src/idle.js`).
+- `src/trees.js` sadala koku veidus trīs grupās. Pēc katra nobrauktā metra atjauno nākamo grupu, tāpēc trīs metros atjaunojas visas. Pārceļoties uz citu vietu, visas grupas atjaunojas uzreiz. Arī krītoša koka kustība negaida savu kārtu.
 - `src/instances.js` katram lietu veidam ir savs pārkārtošanas attālums, lai visi nepārkārtotos vienā kadrā.
 - Pilsētas ēnu karti pārzīmē ik pēc 7-9 m un tālo ik pēc 30 m. Visos līmeņos to dara fonā, pa vienai no 4 daļām kadrā (`PARTS` failā `src/light.js`, dalījums pēc trijstūriem `src/shadow-parts.js`), un gatavo apmaina ar redzamo. Tāpēc katrai ir divas tekstūras.
 - Telefonā ar 120 Hz ekrānu, kas netiek līdzi, `evenPace()` (`src/quality.js`) rāda katru otro kadru: vienmērīgi 60 ir gludāki nekā 60-120 pamīšus. Vieglajā un vidējā līmenī telefons tiecas uz 60 kadriem un tāpēc izšķirtspēju drīkst samazināt līdz 70 %. Ātrajā arī mērķis ir 60, un zemākā izšķirtspēja ir 55 %.

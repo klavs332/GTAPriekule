@@ -40,7 +40,7 @@ function*drawing(kind,size,sign){
  return canvas;
 }
 /** `glance(canvas)` has the graphics card carry out what was drawn so far. */
-export function raceRings(scene,glance=()=>{}){
+export function raceRings(scene,glance,allocate){
  const ground=roadHeight(),size=light?256:512,fine=light?256:medium?512:1024,sheets=new Map(),shown=new Map(),colour=new T.Color();
  /** Both pictures of a kind. They are painted when the first one of it comes near. */
  const sheet=(kind,sign)=>{
@@ -52,7 +52,14 @@ export function raceRings(scene,glance=()=>{}){
   const key=kind+(sign?'+':'');if(sheets.has(key))return;
   const work=drawing(kind,sign?fine:size,sign);let step;
   while(!(step=work.next()).done){glance(step.value);yield}
-  const map=new T.CanvasTexture(step.value);map.anisotropy=light?2:8;sheets.set(key,map);
+  // Finish the upload on the approach. Otherwise both canvases go to the card on the first visible frame.
+  const canvas=step.value,width=canvas.width,rows=Math.min(width,262144/width);
+  const texture=allocate(width,light?2:8);
+  for(let from=0;from<width;from+=rows){
+   yield;
+   texture.put({canvas,from,rows,last:from+rows===width});
+  }
+  sheets.set(key,texture.map);
  }
  /** The next ring on the way is made a little in every frame, one at a time. */
  let job=null;

@@ -4,7 +4,7 @@ import {atVecpils,circuit,walls,lanes,local} from './vecpils.js';
 import {edges as ligoEdges,grid,route as oval,ligoStart,beside,tracks as ligoTracks,closeTo} from './ligo.js';
 import {light,medium,pick} from './device.js';
 import {festive} from './season.js';
-import {ligoDetails} from './ligo-details.js';
+import {ligoDetails,earthBanks} from './ligo-details.js';
 
 const PLAIN=pick(18,28,38); // metres to a piece of the tyre wall, beyond which all of it is plain
 // Repeated shapes are instanced. Only the nearby sections need individual
@@ -27,6 +27,7 @@ function build(group,cross=false){
   if(!batches.has(id))batches.set(id,{geo,rows:[]});
   batches.get(id).rows.push([obj.matrix.clone(),paint]);
  }
+ const banks=cross?earthBanks(group,y,rand):null;
  const soil=[],tones=[];
  function triangle(a,b,c,shade){
   soil.push(...a,...b,...c);
@@ -48,7 +49,7 @@ function build(group,cross=false){
   }
  }
  for(const {line,bank,tops,side} of edges){
-  if(bank){earth(line,side,tops);continue}
+  if(bank){if(banks)banks.add(line,side,tops);else earth(line,side,tops);continue}
   let along=.39;
   for(let i=1;i<line.length;i++){
    const [a,b]=line[i-1],[u,v]=line[i],dx=u-a,dz=v-b,len=Math.hypot(dx,dz);
@@ -74,20 +75,23 @@ function build(group,cross=false){
    place(pebble,x,y(x,z)+size*.28,z,size*(1+rand()*.6),size*(.55+rand()*.4),size,rand()*6,[0xccc5bb,0xe6dac8,0xb0aaa3,0xf6ecdb,0xd8c4ab][Math.floor(rand()*5)],rand()*.7,rand()*.7);
   }
  }
- const bank=new T.BufferGeometry();
- bank.setAttribute('position',new T.Float32BufferAttribute(soil,3));bank.setAttribute('color',new T.Float32BufferAttribute(tones,3));bank.computeVertexNormals();
- const soilMaterial=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
- soilMaterial.onBeforeCompile=shader=>{
-  shader.vertexShader='varying vec3 bankPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nbankPos=position;');
-  shader.fragmentShader='varying vec3 bankPos;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
-   #include <color_fragment>
-   vec3 sand=fract((bankPos+vec3(3.2,0.,.42))*vec3(4.01,2.31,7.1));
-   float grit=fract((sand.x+sand.y*1.71)*sand.z*131.54);
-   diffuseColor.rgb*=.74+.52*grit;
-  `);
- };
- const earthworks=new T.Mesh(bank,soilMaterial);
- earthworks.receiveShadow=earthworks.castShadow=true;group.add(earthworks);
+ if(banks)banks.finish('Vecpils');
+ else{
+  const bank=new T.BufferGeometry();
+  bank.setAttribute('position',new T.Float32BufferAttribute(soil,3));bank.setAttribute('color',new T.Float32BufferAttribute(tones,3));bank.computeVertexNormals();
+  const soilMaterial=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  soilMaterial.onBeforeCompile=shader=>{
+   shader.vertexShader='varying vec3 bankPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nbankPos=position;');
+   shader.fragmentShader='varying vec3 bankPos;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+    #include <color_fragment>
+    vec3 sand=fract((bankPos+vec3(3.2,0.,.42))*vec3(4.01,2.31,7.1));
+    float grit=fract((sand.x+sand.y*1.71)*sand.z*131.54);
+    diffuseColor.rgb*=.74+.52*grit;
+   `);
+  };
+  const earthworks=new T.Mesh(bank,soilMaterial);
+  earthworks.receiveShadow=earthworks.castShadow=true;group.add(earthworks);
+ }
 
  // Local coordinates: across the road, height above the base, forward.
  function frame(x,z,dir){
@@ -198,17 +202,6 @@ function build(group,cross=false){
   box(0,2.29,0,4.38,.33,4.38,col);
   box(0,2.84,0,1,.85,1,col,new T.CylinderGeometry(.37,3.09,1,4).rotateY(Math.PI/4));
  }
- if(cross){
-  // A tree line behind the spectators, with gaps on the straights.
-  const crown=new T.IcosahedronGeometry(.5,1);
-  for(let i=0;i<320;i++){
-   const a=rand()*Math.PI*2,[x,z]=local(Math.cos(a)*(121+rand()*32),Math.sin(a)*(200+rand()*27));
-   if(tracks.some(t=>closeTo([x,z],t.p,26)))continue;
-   const h=y(x,z),size=5+rand()*9;
-   place(round,x,h+size*.22,z,.34,size*.55,.34,a,wood);
-   for(let j=0;j<3;j++)place(crown,x+rand()*4-2,h+size*(.55+.12*j),z+rand()*4-2,size*.55,size*.65,size*.55,a,[0x485c28,0x687d36,0x81904a][j]);
-  }
- }
  for(const {geo,rows} of batches.values()){
   const mesh=new T.InstancedMesh(geo,geo===pebble?stony:material,rows.length);
   for(const [i,[matrix,paint]] of rows.entries()){
@@ -224,8 +217,10 @@ function build(group,cross=false){
   far.receiveShadow=far.castShadow=true;far.visible=false;group.add(far);
   Object.assign(mesh.userData,{far,box:new T.Box2().setFromPoints(rows.map(([{elements:e}])=>new T.Vector2(e[12],e[14])))});
  }
+ return banks?.update;
 }
 export function ligoScene(scene){
+ let verge;
  const cross=new T.Group();cross.name='Vecpils';cross.visible=false;scene.add(cross);
  const group=new T.Group(),here=new T.Vector2();group.name='Līgo';scene.add(group);let details=null;
  /** Ahead of time, while loading: otherwise the first drive there freezes the picture. */
@@ -235,7 +230,8 @@ export function ligoScene(scene){
   group.visible=x>1360&&x<2790&&z< -650&&z> -2000;
   cross.visible=atVecpils(x,z);
   if(cross.visible){
-   if(!cross.children.length)build(cross,true);
+   if(!cross.children.length)verge=build(cross,true);
+   verge?.(x,z);
   }else{
    if(!group.visible)return;
    update.build();

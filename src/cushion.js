@@ -1,5 +1,6 @@
 // What gives way beside the Līgo track. A tyre wall throws the car back a little and lets it slide on.
 // An earth bank can be driven halfway up: the slope and the loose soil slow the car, and its crest holds it.
+import {near as grid} from './corners.js';
 import {walls,atVecpils} from './vecpils.js';
 import {edges} from './ligo.js';
 import {scrape} from './drift-tracks.js';
@@ -20,7 +21,11 @@ const strips=edges.concat(walls).map(({line,bank,side,tops})=>{
   const nx=-s.dz/s.len*side,nz=s.dx/s.len*side;return wall([x,z],[x+nx*1.3,z+nz*1.3]);
  });
  const xs=line.map(p=>p[0]),zs=line.map(p=>p[1]);
- return {bank,side,tops,segs,caps,total,box:[Math.min(...xs)-6,Math.min(...zs)-6,Math.max(...xs)+6,Math.max(...zs)+6]};
+ // A continuous bank can wrap around most of the circuit. Only query
+ // nearby segments, without introducing false ends along the slope.
+ const cells=bank&&segs.length>48?grid(12):null;
+ if(cells)segs.forEach((s,i)=>cells.add(line[i],line[i+1],BACK,i));
+ return {bank,side,tops,segs,cells,caps,total,box:[Math.min(...xs)-6,Math.min(...zs)-6,Math.max(...xs)+6,Math.max(...zs)+6]};
 });
 // Every set of strips a place can be near has one object, found from the one without its last strip: so `next` leads from set to set.
 const set=strips=>({strips,solid:strips.flatMap(s=>s.bank?s.caps:s.segs),next:new Map()}),none=set([]);
@@ -38,10 +43,10 @@ function around(x,z){
 const place=()=>({u:0,nx:0,nz:0,end:0,top:0}),here=place(),there=place();
 /** Place on a bank: metres across it, the direction away from the track, metres to its nearer end, height of its crest. It fills `out`. */
 function across(strip,x,z,out){
- const {segs,side}=strip;let near=-1,least=BACK*BACK,share=0;
+ const {segs,side,cells}=strip,ids=cells?.at(x,z);let near=-1,least=BACK*BACK,share=0;
  // Called for every wheel in every step of the physics, so nothing is allocated on the way.
- for(let i=0;i<segs.length;i++){
-  const s=segs[i],raw=((x-s.x)*s.dx+(z-s.z)*s.dz)*s.inv;
+ for(let j=0,n=ids?ids.length:segs.length;j<n;j++){
+  const i=ids?ids[j]:j,s=segs[i],raw=((x-s.x)*s.dx+(z-s.z)*s.dz)*s.inv;
   if(raw<0&&!i||raw>1&&i===segs.length-1)continue; // past the end
   const t=clamp(raw,0,1),a=x-s.x-t*s.dx,b=z-s.z-t*s.dz,d=a*a+b*b;
   if(d<least){least=d;near=i;share=t}

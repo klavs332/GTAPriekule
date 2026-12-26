@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import zlib from 'node:zlib';
-import {HITCH,KEPT,cleanName,cleanPose,cleanRoom,cleanText,cleanTitle,createServer,presence,split} from '../server/server.mjs';
+import {MEET,raceCar,HITCH,KEPT,cleanName,cleanPose,cleanRoom,cleanText,cleanTitle,createServer,presence,split} from '../server/server.mjs';
 
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-')),game=path.join(dir,'game.html');
 fs.writeFileSync(game,'<!DOCTYPE html><title>Priekule</title>'+'x'.repeat(5000));
@@ -79,7 +79,9 @@ test('Icon and manifest for the home screen come out of the page',async()=>{
   const s=createServer({game:file});await new Promise(r=>s.listen(0,'127.0.0.1',r));const at='http://127.0.0.1:'+s.address().port;
   try{
     const r=await fetch(at+'/icon.png');assert.equal(r.headers.get('content-type'),'image/png');assert.deepEqual(Buffer.from(await r.arrayBuffer()),png);
-    const m=await (await fetch(at+'/manifest.webmanifest')).json();assert.equal(m.display,'standalone');assert.equal(m.icons[0].src,'/icon.png');
+    const m=await (await fetch(at+'/manifest.webmanifest')).json();assert.equal(m.display,'standalone');assert.equal(m.icons[0].src,'/icon.png');assert.equal(m.start_url,'/');
+    const xbox=await (await fetch(at+'/manifest.webmanifest?xbox')).json();
+    assert.deepEqual(xbox,{...m,start_url:'/?xbox',display:'fullscreen'});
   }finally{await s.stop()}
   assert.equal((await fetch('http://'+host+'/icon.png')).status,404,'a page without an icon');
 });
@@ -321,6 +323,33 @@ test('A race with each other: one calls, others join, all start at once and the 
     // Alone there is no race, and a call goes on without the one who made it.
     c.send({t:'rn',r:'velta'});const next=await b.get(m=>m.t==='rn'&&m.no!==call.no);b.send({t:'rj',no:next.no});await a.get(m=>m.no===next.no&&m.in.length===2);
     c.ws.close();assert.equal((await a.get(m=>m.no===next.no&&m.by===b.id)).name,'Jānis');b.send({t:'rq',no:next.no});await a.get(m=>m.t==='rx'&&m.no===next.no);
+  }finally{await s.stop()}
+});
+test('Track races lock the class and give everyone the same garage deadline before the countdown',async()=>{
+  assert.equal(MEET.pick,15000);
+  assert.ok(raceCar('golf','AWD')&&raceCar('golf','FWD')&&raceCar('bmw','RWD')&&!raceCar('m4','AWD'));
+  const s=createServer({game,meet:{...MEET,gather:60000,pick:650}});await new Promise(r=>s.listen(0,'127.0.0.1',r));
+  const come=async name=>{const at='127.0.0.1:'+s.address().port,p=player({town:true,name,kind:'bmw',snow:false},'http://'+at,at);p.id=(await p.get(is('hi'))).id;return p};
+  try{
+    const a=await come('Aija'),b=await come('Gatis'),c=await come('Jānis');
+    a.send({t:'rn',r:'vecpils',drive:'FWD',kind:'s4'});
+    a.send({t:'rn',r:'vecpils',drive:'AWD',kind:'s4'});
+    const {no,drive}=await b.get(is('rn'));assert.equal(drive,'AWD');
+    b.send({t:'rj',no,kind:'bmw'});b.send({t:'rj',no,kind:'tt'});
+    await a.get(m=>m.t==='rn'&&m.in.length===2);
+    a.send({t:'rg',no});const pick=await b.get(m=>m.t==='rn'&&m.pick);
+    assert.deepEqual(pick.cars,['s4','tt']);assert.ok(pick.left>0&&pick.left<=650);
+    c.send({t:'rj',no,kind:'s4'});a.send({t:'rg',no});
+    b.send({t:'rv',no,kind:'audi80'});b.send({t:'rv',no,kind:'bmw'});
+    assert.equal((await b.get(is('rv'))).kind,'audi80');
+    const start=await a.get(is('rs'));assert.equal(start.drive,'AWD');
+    assert.deepEqual(start.in.map(p=>p[2]).sort(),['audi80','s4']);assert.equal(start.n,(await b.get(is('rs'))).n);
+    a.send({t:'rq',no});b.send({t:'rq',no});await a.get(m=>m.t==='rr'&&m.end);
+    a.send({t:'rn',r:'ligo5',drive:'RWD',kind:'bmw'});
+    const other=await b.get(m=>m.t==='rn'&&m.r==='ligo5');
+    b.send({t:'rj',no:other.no,kind:'m4'});await a.get(m=>m.no===other.no&&m.in.length===2);
+    a.send({t:'rg',no:other.no});await b.get(m=>m.no===other.no&&m.pick);b.ws.close();
+    assert.equal((await a.get(is('rx'))).no,other.no);
   }finally{await s.stop()}
 });
 test('A drag of two: they agree on a stake, the first one home ends it, and nobody else hears of it',async()=>{

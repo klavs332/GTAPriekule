@@ -164,7 +164,7 @@ export function peers(scene,prepare=()=>()=>true){
     // Only poses come over the network, so the lean follows from how they change.
     const k=1-Math.exp(-dt*6),side=o.speed*wrap(dir-p.dir)/dt,push=(o.speed-p.v)/dt;
     p.roll+=(clamp(-side*.008,-.08,.08)-p.roll)*k;p.pitch+=(clamp(push*.0045,-.045,.03)-p.pitch)*k;
-    p.v=o.speed;p.dir=dir;p.auto.lean(p.roll,p.pitch,0);
+    p.v=o.speed;p.dir=dir;p.auto.lean(p.roll,p.pitch+(p.fly.air?.lean||0),p.fly.air?.sag||0);
    }
    p.auto.update(dt,o.speed,o.steer,o.braking,false,o.hand?-o.speed:0,lampGlass());
    const size=clamp(away*.036,.3,4);

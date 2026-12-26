@@ -155,7 +155,8 @@ export function careerMode(host){
  let returnTo=null;
  function grid(r){
   if(r.away)returnTo={x:car.x,z:car.z,dir:car.dir};
-  host.place(race.grid);map.course(r.free?null:r.p);
+  // Together all start by the same clock, there nothing may stand still.
+  host.place(race.grid,group?'':'Dodamies uz startu…');map.course(r.free?null:r.p);
  }
  function stop(){
   if(!race)return false;
@@ -164,7 +165,7 @@ export function careerMode(host){
   $('lights').hidden=$('shifts').hidden=$('trap').hidden=true;mark=null;caughtBy=null;
   const quit=group;group=null;
   how=null;race=event=null;$('race').hidden=$('board').hidden=$('count').hidden=true;map.course(null);
-  if(returnTo){host.place(returnTo);returnTo=null}
+  if(returnTo){host.place(returnTo,'Pārceļamies…');returnTo=null}
   quit?.left();return true;
  }
  /** Who starts and in what: the strangers in cars about as quick as this one, whatever is in its tank. Other ones after every win. */
@@ -202,6 +203,10 @@ export function careerMode(host){
   if(patrol.chasing){panel('');return notify('Vispirms tiec vaļā no policijas',3200)}
   const first=(BEFORE[e.id]||[]).filter(([,when])=>!s.wins[e.id]&&when(s)).map(([name])=>name);
   if(first.length&&host.act(first,()=>start(e)))return;
+  launch(e);
+ }
+ // Restart the active event directly, even if dawn has broken since the start.
+ function launch(e){
   boxes.cancel();starting=true;host.leave();starting=false;stop();
   event=e;finished=0;dropped=null;
   const r=route(e),snow=winter,level=e.story?undefined:host.level(); // the story goes its own way
@@ -843,6 +848,7 @@ export function careerMode(host){
   reelOf(id){const e=ladder.find(e=>e.id===REELS[id]);return e&&(id==='pirma-vizite'?'pirmajā reizē pie Gata':Object.values(AFTER).some(l=>l.includes(id))?'pēc uzvaras pār '+(e.whom||e.name):'pirms izaicinājuma: '+e.name)},
   told:id=>id==='asas-riepas'||id==='hades-garage'?false:id in REELS?ladder.findIndex(x=>x.id===REELS[id])<s.beaten:s.story>=2,
   prepare,rescue,fit,together,
+  restartRace(){if(race&&!group&&!event.story)launch(event)},
   /** The numbers of those he races against together, or null. */
   get group(){return group?.race.group||null},quit:stop,garages:boxes.open,
   /** He looks round in his garages, see garage-mode.js: every key and button goes there. */

@@ -48,7 +48,7 @@ Taustiņus var mainīt: **Iestatījumi** → **Vadība** → **Tastatūra un pel
 | F2 | Ziņot par vietu, kas nav labi |
 | Tab | Kas tagad spēlē: īsi nospiežot, saraksts paliek, turot tas redzams, kamēr tur |
 | Enter | Raksti čatā visiem, kas spēlē, arī citās istabās. Enter nosūta, Esc aizver |
-| Esc vai P | Pauze un vadības izvēlne |
+| Esc vai P | Pauze un vadības izvēlne. Sacīkstēs un laika braucienos vari sākt no jauna vai iziet no gonkas. Kopīgā gonkā vari iziet, pārējie turpina. |
 | HESOYAM | Uzraksti spēles laikā: makā +15 000 € (`src/cheat.js`) |
 
 ### Dīķi
@@ -60,6 +60,14 @@ Vasarā dīķī var iebraukt: auto dažas sekundes grimst, tad atkal stāv uz tu
 Ja pilsētā kaut kas nav labi, spied **F2** vai spraudītes pogu augšā pa labi. Spēle apstājas un parāda bildi. Apvelc ar peli vai pirkstu to, kas nav labi, vai pieskaries punktam. Tuvini ar ritenīti, diviem pirkstiem vai **+** (līdz 10×, bildi zīmē no jauna, tāpēc tā paliek asa), bīdi ar labo peles pogu vai diviem pirkstiem. Vienā ziņojumā der sešas atzīmes, katrai ir savs numurs, krāsa un piezīme. **Atsaukt** vai **Ctrl+Z** noņem pēdējo. Ar **Nosūtīt** ziņojums nonāk Draudzības lapā (`draudziba/`), kur saimnieks to ar pogu “Salabot” nodod Claude. Bildi un datus var arī saglabāt vai nokopēt. Kamēr nav nospiests **Nosūtīt**, spēle neko nesūta, un no datora faila atvērtai spēlei šīs pogas nav.
 
 Zem bildes ir katras atzīmes tuvplāns. Datu sākumā ir saraksts **KO LABOT**: piezīme, fails, kas to zīmē, un precīza vieta. Tālāk katrai atzīmei ir izmērs metros, apvilktā mala koordinātās, kas tajā atrodas, ēka ar sienu un augstumu, šķēršļi apkārt, komanda `tools/shot.mjs`, kas uzzīmē to pašu skatu, un saite `#skats=x,z,virziens`, kas noliek auto tajā pašā vietā. Zīmējuma nozīmi nosaka `src/place-marks.js`, tekstu `src/place-report.js`, un `src/look.js` atrod, kas ir zem zīmējuma.
+
+### Xbox konsole
+
+Xbox pārlūkā Microsoft Edge atver [priekule.autobums.lv/?xbox](https://priekule.autobums.lv/?xbox). Ja svira kustina kursoru, turi nospiestu **Menu ☰** un ieslēdz spēles vadību (**Use game controls**). Vajadzīgs WebGL 2 un pārlūka piekļuve pultij.
+
+Sākuma lapā ar **LB** un **RB** pārslēdz sadaļas, ar kreiso sviru vai krustu pārvietojies, ar **A** izvēlies, ar **B** atgriezies pie “Spēlēt”. Labā svira ritina. Pirmajā reizē vari uzreiz sākt ar piedāvāto viesvārdu vai to nomainīt. Savu pogu sarakstu redzēsi sadaļā **Vadība**.
+
+Ja Edge piedāvā tīmekļa lietotnes instalēšanu, sākuma lapā spied **Instalēt spēli**. Ja šīs iespējas nav, ar zvaigznīti Edge adreses joslā saglabā saiti izlasē. Izlase ir saīsne pārlūkā. Atsevišķas spēles Xbox veikalā nav.
 
 ### Spēļu pults
 
