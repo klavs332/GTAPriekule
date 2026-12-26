@@ -314,6 +314,14 @@ export function createServer({game,data='',trustProxy=false,tick=66}){
   };
   const send=(c,m)=>write(c,frame(JSON.stringify(m)));
   const all=(room,m,except)=>{const data=frame(JSON.stringify(m));for(const c of room.players.values())if(c!==except)write(c,data)};
+  /** The common town of a season: the fullest one with a free place, so that people meet, or a new one. Its code is nothing that a player could type. */
+  function townOf(snow){
+    let best=null,n=1;
+    for(const r of rooms.values())if(r.town&&r.snow===snow&&r.players.size<LIMIT.room&&(!best||r.players.size>best.players.size))best=r;
+    if(best||rooms.size>=LIMIT.rooms)return best;
+    while(rooms.has('pilseta '+n))n++;
+    best={code:'pilseta '+n,title:'',open:false,town:true,snow,players:new Map(),empty:Date.now()};rooms.set(best.code,best);return best;
+  }
   const hostOf=room=>room.players.keys().next().value??0;
 
   function leave(c){
@@ -326,7 +334,8 @@ export function createServer({game,data='',trustProxy=false,tick=66}){
     if(!m||typeof m!=='object')return;
     if(m.t==='p'){const pose=c.room&&cleanPose(m.p);if(pose){c.pose=pose;c.fresh=true}}
     else if(m.t==='join'&&!c.room){
-      const code=cleanRoom(m.room);
+      const town=m.town===true?townOf(m.snow===true):null,code=town?town.code:cleanRoom(m.room);
+      if(m.town===true&&!town)return refuse(c,'Serverī ir par daudz istabu');
       if(!code)return refuse(c,'Istabas kodam jābūt 3–8 burtiem vai cipariem');
       let room=rooms.get(code);
       if(!room){
@@ -337,13 +346,15 @@ export function createServer({game,data='',trustProxy=false,tick=66}){
       c.name=cleanName(m.name);c.kind=KINDS.has(m.kind)?m.kind:'bmw';c.look=cleanLook(m.look);
       if((m.snow===true)!==room.snow){send(c,{t:'hi',id:0,room:code,snow:room.snow,host:0,players:[]});return}
       c.room=room;room.players.set(c.id,c);
-      send(c,{t:'hi',id:c.id,room:code,title:room.title,open:room.open,snow:room.snow,host:hostOf(room),players:[...room.players.values()].map(p=>[p.id,p.name,p.kind,p.look])});
+      send(c,{t:'hi',id:c.id,room:code,title:room.title,open:room.open,...town&&{town:true},snow:room.snow,host:hostOf(room),players:[...room.players.values()].map(p=>[p.id,p.name,p.kind,p.look,...p.doing?[p.doing]:[]])});
       all(room,{t:'+',p:[c.id,c.name,c.kind,c.look]},c);
     }
     else if(m.t==='car'&&c.room&&KINDS.has(m.kind)){
       const look=cleanLook(m.look);if(m.kind===c.kind&&look.join()===c.look.join())return;
       c.kind=m.kind;c.look=look;all(c.room,{t:'k',id:c.id,kind:c.kind,look});
     }
+    // What the player is busy with, a number from DOING in src/net.js. The others see it over the car.
+    else if(m.t==='d'&&c.room&&Number.isInteger(m.d)&&m.d>=0&&m.d<=9&&m.d!==c.doing){c.doing=m.d;all(c.room,{t:'d',id:c.id,d:m.d},c)}
     else if(m.t==='m'&&c.room&&Number.isInteger(m.i)&&m.i>=0&&m.i<=2&&Number.isFinite(m.s)&&m.s>=1&&m.s<=36000){
       const now=performance.now();if(now-c.mission<LIMIT.mission)return;
       c.mission=now;all(c.room,{t:'m',id:c.id,i:m.i,s:round(m.s,10)},c);
@@ -365,7 +376,7 @@ export function createServer({game,data='',trustProxy=false,tick=66}){
       for(const o of clients)if(o.chat&&o!==c)write(o,data);
       send(c,{t:'c',s:line,me:1});
     }
-    else if(m.t==='season'&&c.room&&hostOf(c.room)===c.id&&(m.snow===true)!==c.room.snow){c.room.snow=m.snow===true;all(c.room,{t:'season',snow:c.room.snow})}
+    else if(m.t==='season'&&c.room&&!c.room.town&&hostOf(c.room)===c.id&&(m.snow===true)!==c.room.snow){c.room.snow=m.snow===true;all(c.room,{t:'season',snow:c.room.snow})}
   }
 
   function read(c,chunk){
@@ -406,7 +417,7 @@ export function createServer({game,data='',trustProxy=false,tick=66}){
     socket.setNoDelay(true);socket.setTimeout(0);
     socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+
       createHash('sha1').update(key+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64')+'\r\n\r\n');
-    const c={id:nextId++,socket,address,chat:false,said:0,buffer:Buffer.alloc(0),heard:Date.now(),count:0,room:null,pose:null,fresh:false,mission:-Infinity};
+    const c={id:nextId++,socket,address,chat:false,said:0,buffer:Buffer.alloc(0),heard:Date.now(),count:0,room:null,pose:null,fresh:false,doing:0,mission:-Infinity};
     clients.add(c);
     socket.on('data',chunk=>read(c,chunk));
     socket.on('end',()=>socket.end());
