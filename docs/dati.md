@@ -14,7 +14,7 @@ Zeme zem riteņiem nāk no `src/soil.js`: kas zemei uzkrāso laukumu, piebrauktu
 
 Detalizēto datu atkārtotai izveidei pēc sākotnējo datu sagatavošanas izmanto `python tools/cadastre.py`, `python tools/roof_fit.py`, `python tools/aerial.py` un `python tools/annexes.py`. Pēdējais rīks izmanto atsevišķu darba mapi papildu ēku mērījumiem. Ja visi izejas kopsavilkumi saglabāti, var izmantot `--cached`. Pēc tam pārbūvē spēli. `node tools/audit.mjs` izveido tabulu `docs/parskati/Eku_parbaude.csv`.
 
-Datu koordinātas ir LKS-92 TM, x = E − 351300 un z = 257600 − N. Datubāzi sagatavo `tools/extract.py` un `tools/city.py`. Reljefu apstrādā `tools/terrain.py` un `tools/center.py`. Ortofoto toņus aprēķina `tools/ortho.py`.
+Priekules datu koordinātas ir LKS-92 TM, x = E − 351300 un z = 257600 − N. Datubāzi sagatavo `tools/extract.py` un `tools/city.py`. Reljefu apstrādā `tools/terrain.py` un `tools/center.py`. Ortofoto toņus aprēķina `tools/ortho.py`.
 
 Paplakas ceļa posmus, mežu, kokus un Virgu uz dienvidiem no Judu kapiem sagatavo `python tools/paplaka.py` no OpenStreetMap un LĢIA datiem. Rīks izmanto `data/town.json` un `data/north.json` ceļu galus. Tas izveido `data/paplaka.json` un rietumu ortofoto `priekule_rietumi.jpg` (2200 × 2600 m, no z = −2500 līdz 100). Pēc tam ar `python tools/web_images.py` atjauno arī WebP kopiju.
 
@@ -27,3 +27,15 @@ Adrešu failu `data/addresses.json` no tā paša OpenStreetMap izgriezuma izveid
 Pēc iepriekš aprakstītās datu sagatavošanas no projekta saknes palaid `python tools/facade_survey.py`, `python tools/entrances.py` un `python tools/chimneys.py`. Zemās veģetācijas atjaunošanai `python tools/low_plants.py` izmanto saglabāto reljefu un atkārtoti lejupielādē nepieciešamos LĢIA punktu mākoņus pa vienam. Pēc tam palaid `python tools/plant_rows.py`. Ēku apdares avoti un individuālās korekcijas glabājas `data/visual_matches.json`. Pārskatu atjauno ar `node tools/audit.mjs`, spēli ar `npm run build` un testus ar `npm test`.
 
 Vietējām fotogrāfijām izmanto `tools/photos.py` un mapi `foto`. Būvēšanas laikā `tools/wall-images.mjs` nolasa tikai apstrādātos failus no `data/photos.json`. Tie tiks iekļauti pašā HTML, tāpēc ar šādu failu jāapietas tāpat kā ar pašām fotogrāfijām. Pēc noklusējuma saraksts ir tukšs. Attēls tiek centrēts un apgriezts atbilstoši sienas proporcijai. Atsevišķajiem arhitektūras modeļiem attēla plakne tiek pieskaņota aptuveni.
+
+## Vaiņode
+
+Abu apdzīvoto vietu mērogs ir 1:1. Vaiņodes LKS-92 TM koordinātām x = E − 362200 un z = 255200 − N. `src/compare.js` pārrēķina abu karšu koordinātas Google Street View saitēm. Saīsinātajā posmā starp x = 2500 un 3800 saites rāda tikai aptuvenu atrašanās vietu.
+
+No projekta saknes šādā secībā palaiž Python rīkus ar Priekules datu apstrādes bibliotēkām (arī laspy, scipy, shapely 2, pyproj un Pillow). Starpdati glabājas `.work/vainode/` un `.work/cadastre/`.
+
+1. `python tools/vainode.py` sagatavo OpenStreetMap ceļus, apkaimes un koordinātu pārrēķinu.
+2. `python tools/vainode_land.py terrain` no 16 LĢIA LAS lapām izveido reljefu ar 8 m soli.
+3. `python tools/vainode_photo.py` saliek ortofoto, sagatavo 2 m attēlu spēlei un 1 m attēlu jumtu krāsām.
+4. `python tools/vainode_houses.py` savieno ēkas ar kadastru, izmēra jumtus un atlasa kontūras.
+5. `python tools/vainode_land.py trees` atlasa kokus, ņemot vērā ceļus un ēkas.
