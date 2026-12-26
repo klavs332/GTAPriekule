@@ -14,7 +14,7 @@ localStorage.setItem('priekule.versija',location.hash==='#test'?'1.0':${JSON.str
 if(location.hash!=='#sakums')localStorage.setItem('priekule.name','Tests');
 // The scripted crash is recorded with the turquoise Golf 3.
 // Every car is needed, so everyone on the blacklist is beaten already.
-if(['#test','#snow','#december'].includes(location.hash))localStorage.setItem('priekule.karjera','{"version":3,"beaten":7,"owned":["golf3t","bora","golf","audi80","passat","b6","e91","bmw","tt","superb","e39","e90"]}');
+if(['#test','#snow','#december'].includes(location.hash))localStorage.setItem('priekule.karjera','{"version":3,"beaten":7,"owned":["golf3t","bora","golf","audi80","passat","b6","e91","bmw","tt","superb","e39","e90","m4"]}');
 localStorage.setItem('priekule.car',location.hash==='#test'?'golf3t':'bmw');
 if(location.hash==='#test')localStorage.setItem('priekule.motionBlur','55');
 // The scenes between the races are built while the page goes on by itself, and here the frames come one after another without a pause.
@@ -92,21 +92,21 @@ function test(){
      // Both errands, moved to one spot a short drive from the start.
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},info=()=>el('missionInfo').textContent;
      run(1);press('KeyU');check(!el('missions').hidden&&el('errands').children.length===3,'errand list');
-     el('allMissions').click();run(1);check(!el('mission').hidden&&el('missionName').textContent==='Brāļu kapi','first errand');
+     el('allMissions').click();run(1);check(!el('mission').hidden&&el('missionName').textContent==='Klusuma brīdis','first errand');
      key('KeyW');for(let i=0;i<120&&info()!=='Apstājies aplī';i++)run(1);release('KeyW');check(info()==='Apstājies aplī','arrive');
      key('Space');run(40);release('Space');check(!el('action').hidden&&el('actionText').textContent==='Uzpīpē','action');
-     run(120);check(el('missionName').textContent==='Pie Gata','second errand');
+     run(120);check(el('missionName').textContent==='Vakars pie Gata','second errand');
      check(Number(localStorage.getItem('priekule.misija.0'))>0,'errand record');
      run(170);check(el('mission').hidden&&el('action').hidden&&!el('haze').hidden&&el('toast').textContent.includes('abas kopā'),'round finished');
      press('KeyU');check(el('stopMission').hidden&&el('roundBest').textContent.length>9,'round record');press('KeyU');
      run(480);check(el('haze').hidden,'haze clears');
-     press('KeyU');el('errands').children[1].click();run(1);check(el('missionName').textContent==='Pie Gata','single errand');
+     press('KeyU');el('errands').children[1].click();run(1);check(el('missionName').textContent==='Vakars pie Gata','single errand');
      press('KeyU');el('stopMission').click();run(1);check(el('mission').hidden,'stop errand');
      // Eggs for Velta: load them, brake hard on the way back, and what is left is kept and paid.
      const eggs=()=>Number(el('eggsLeft').textContent),purse=()=>JSON.parse(localStorage.getItem('priekule.karjera')).money;
      press('KeyU');el('errands').children[2].click();run(1);check(el('missionName').textContent==='Kiwi Market'&&el('cargo').hidden&&el('missionTime').textContent==='2:20','to the shop '+el('missionTime').textContent);
      key('KeyW');for(let i=0;i<120&&info()!=='Apstājies aplī';i++)run(1);release('KeyW');key('Space');run(130);release('Space');
-     check(!el('cargo').hidden&&eggs()===30&&el('missionName').textContent==='Olas Veltai','thirty eggs '+eggs());
+     check(!el('cargo').hidden&&eggs()===30&&el('missionName').textContent==='Piegāde Veltai','thirty eggs '+eggs());
      key('KeyS');for(let i=0;i<200&&info()!=='Apstājies aplī';i++)run(1);release('KeyS');key('Space');run(20);press('KeyR');run(1);release('Space');key('Space');
      const before=purse();for(let i=0;i<200&&!el('mission').hidden;i++)run(1);release('Space');
      const kept=/^(\\d+) [\\d.]+$/.exec(localStorage.getItem('priekule.misija.olas'));
@@ -178,26 +178,26 @@ function test(){
      offer('Jaudas stends').click();run(120);check(!el('dyno').hidden&&text('dynoState')==='Mēra','dyno runs');
      run(130);const ps=Number(/(\\d+) ZS/.exec(text('dynoPower'))[1]);check(Math.abs(ps-90*(1+tune/100))<3&&text('dynoSay').startsWith('Gatis'),'dyno result '+ps);
      el('dynoClose').click();run(1);check(el('dyno').hidden,'dyno closes');
-     garages();const cars=[...el('cars').children];check(cars.length===17&&cars[0].dataset.car==='golf3'&&!cars[0].disabled&&cars[0].getAttribute('aria-pressed')==='true'&&cars.slice(1).every(b=>b.disabled&&b.classList.contains('locked')),'an old game has the Golf 3 and no T5');
+     garages();const cars=[...el('cars').children];check(cars.length===18&&cars[0].dataset.car==='golf3'&&!cars[0].disabled&&cars[0].getAttribute('aria-pressed')==='true'&&cars.slice(1).every(b=>b.disabled&&b.classList.contains('locked')),'an old game has the Golf 3 and no T5');
      check(cars[1].textContent.includes('Kvantas')&&cars[1].textContent.includes('Arvīdu')&&cars[3].dataset.car==='b6'&&cars[3].textContent.includes('Arvīdu')&&cars[4].textContent.includes('Uzvari: Velta'),'who has the key');press('KeyK');
      {const seen=id=>el(id).getClientRects().length>0;press('KeyO');el('blacklist').children[0].click();el('goRaces').click();check(seen('events')&&!seen('blacklist'),'one screen at a time');press('Escape');check(seen('nextBoss')&&!seen('events'),'back to the boss');press('Escape');check(seen('blacklist'),'back to the nine')}
      check(!el('career').hidden&&el('blacklist').children.length===9&&[...el('blacklist').children].every(b=>{b.click();return el('bossGo').disabled})&&(el('blacklist').children[0].click(),el('events').children.length===7)&&[...el('events').children].every(b=>!b.disabled),'no boss before he is impressed');
      check(text('nextRaces')==='0 / 1','what he wants');
-     el('events').children[0].click();check(!el('intro').hidden&&text('introName')==='Maizes brauciens'&&text('introSay').length>9,'introduction');
+     el('events').children[0].click();check(!el('intro').hidden&&text('introName')==='Pirmais izaicinājums'&&text('introSay').length>9,'introduction');
      el('introGo').click();run(2);check(!el('race').hidden&&!el('count').hidden,'countdown');
      key('KeyW');run(20);check(text('speed')==='0','held on the grid');run(120);release('KeyW');
      check(Number(text('speed'))>5&&text('raceTimer')!=='0:00,00','race runs');press('KeyR');run(1);check(!el('race').hidden,'R keeps the race');
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'quit the race');
-     press('KeyO');el('blacklist').children[1].click();check([...el('events').children].find(b=>b.textContent.startsWith('Pusnakts pa centru')).disabled,'night races come later');press('KeyO');
+     press('KeyO');el('blacklist').children[1].click();check([...el('events').children].find(b=>b.textContent.startsWith('Pusnakts sprints')).disabled,'night races come later');press('KeyO');
      const word=()=>{for(const l of 'HESOYAM')press('Key'+l)},purse=saved().money,clean=el('hud').classList.contains('clean');word();run(1);
      check(saved().money===purse+15000&&text('toast').includes('HESOYAM')&&el('hud').classList.contains('clean')===clean&&el('career').hidden&&el('overlay').hidden,'the cheat word and nothing else: '+saved().money);
      press('Escape');word();check(saved().money===purse+30000&&!el('menu').hidden,'also in the menu');press('Escape');
      // The same race from the free drive: its card on the map, the goal, the jump to its ring and E.
      const pickRace=id=>{press('KeyM');run(1);el('races').value=id;el('races').dispatchEvent(new Event('change'))},pop=()=>[...el('racePop').querySelectorAll('button')];
      pickRace('drags2');check(!el('racePop').hidden&&!pop().length&&el('racePop').textContent.includes('Atvērsies pēc 1 uzvarēta bosa'),'a race that is still shut');press('KeyM');
-     pickRace('diena1');check(pop().length===2&&el('racePop').textContent.includes('Maizes brauciens'),'card of a race');pop()[0].click();run(2);check(el('overlay').hidden&&el('race').hidden,'marked as the goal');
-     pickRace('diena1');pop()[1].click();run(2);check(!el('prompt').hidden&&text('promptText')==='Maizes brauciens'&&el('race').hidden,'in the ring: '+text('promptText'));
-     press('KeyE');check(!el('intro').hidden&&text('introName')==='Maizes brauciens','E opens the race');el('introBack').click();run(1);check(el('overlay').hidden,'back to the street, not to the menu');
+     pickRace('diena1');check(pop().length===2&&el('racePop').textContent.includes('Pirmais izaicinājums'),'card of a race');pop()[0].click();run(2);check(el('overlay').hidden&&el('race').hidden,'marked as the goal');
+     pickRace('diena1');pop()[1].click();run(2);check(!el('prompt').hidden&&text('promptText')==='Pirmais izaicinājums'&&el('race').hidden,'in the ring: '+text('promptText'));
+     press('KeyE');check(!el('intro').hidden&&text('introName')==='Pirmais izaicinājums','E opens the race');el('introBack').click();run(1);check(el('overlay').hidden,'back to the street, not to the menu');
      press('KeyM');run(1);press('KeyM');
      press('Escape');el('goSaves').click();const games=()=>[...el('saveList').children];check(!el('saves').hidden&&games().length===3&&games()[0].className==='save mine'&&games()[1].textContent.includes('Tukša')&&el('saveFromRow').hidden,'saved games');
      const kept=localStorage.getItem('priekule.karjera'),again=()=>games()[0].querySelector('button');again().click();check(again().textContent==='Tiešām dzēst progresu?'&&localStorage.getItem('priekule.karjera')===kept,'asks before clearing');
@@ -230,7 +230,7 @@ function test(){
      press('KeyQ');run(2);check(text('shiftText')==='Precīzi!','a good change '+text('shiftText'));run(12);check(text('gear')==='2','second');
      press('KeyQ');run(2);check(el('shifts').dataset.mark==='early','too soon');release('KeyW');
      press('KeyO');el('quitRace').click();run(1);check(el('lights').hidden&&el('shifts').hidden,'the lights are gone');
-     press('KeyO');[...el('events').children].find(b=>b.textContent.startsWith('Pusnakts pa centru')).click();check(el('introGo').hidden&&!el('introWait').hidden,'night race by day');
+     press('KeyO');[...el('events').children].find(b=>b.textContent.startsWith('Pusnakts sprints')).click();check(el('introGo').hidden&&!el('introWait').hidden,'night race by day');
      el('introWait').click();check(!el('introGo').hidden,'after dark');el('introGo').click();run(90);check(!el('race').hidden,'night race');
      finish('PASSED');return;
    }
@@ -429,8 +429,8 @@ function test(){
      keysTo('Enter');check(!el('stalls').hidden&&el('overlay').hidden,'Enter opens the garages');
      keysTo('KeyG');check(!el('garage').hidden&&aim()?.dataset.car==='golf3','the list of cars');
      keysTo('Backspace');check(el('garage').hidden&&!el('stalls').hidden,'Backspace goes one step back');keysTo('Backspace');check(el('stalls').hidden,'and out');keysTo('Escape');
-     el('goSettings').click();run(1);for(let i=0;i<11&&aim()!==el('motionBlur');i++)keysTo('ArrowDown');
-     const blurred=el('motionBlur').valueAsNumber;keysTo('ArrowLeft');check(aim()===el('motionBlur')&&el('motionBlur').valueAsNumber===blurred-5,'arrows change a slider');keysTo('ArrowRight');
+     el('goSettings').click();run(1);for(let i=0;i<13&&aim()!==el('motionBlur');i++)keysTo('ArrowDown');
+     const blurred=el('motionBlur').valueAsNumber;keysTo('ArrowLeft');check(aim()===el('motionBlur')&&el('motionBlur').valueAsNumber===blurred-5,'arrows change a slider, the mark is on '+(aim()?.id||aim()?.textContent));keysTo('ArrowRight');
      keysTo('Escape','Escape');check(el('overlay').hidden,'Escape closes');
      keysTo('KeyM');for(let i=0;i<9&&aim()!==el('streets');i++)keysTo('ArrowUp');
      keysTo('Enter','ArrowDown','ArrowDown');check(el('streets').selectedIndex===2,'arrows choose in a list');
@@ -492,12 +492,12 @@ function test(){
    press('KeyB');check(el('toast').textContent.startsWith('Atjaunoti ceļmalas objekti'),'real collision and reset');
    press('KeyB');check(el('toast').textContent.startsWith('Visi ceļmalas objekti'),'no ghost collision');
    press('KeyJ');check(el('distance').textContent==='0 m','trip reset after collision');
-   const ids=['golf3','golf3t','bora','b6','xc60','golf','passat','e91','bmw','tt','audi80','e46t','s4','e39','e90','superb','cls500'];
+   const ids=['golf3','golf3t','bora','b6','xc60','golf','passat','e91','bmw','tt','audi80','e46t','s4','e39','e90','superb','m4','cls500'];
    garages();check(!el('garage').hidden&&el('cars').children.length===ids.length,'garage');
    check(el('cars').children[1].getAttribute('aria-pressed')==='true','saved car is used');
    // Only four at a time: each one that waits outside takes the place of the one driven before it.
    const boxes=()=>JSON.parse(localStorage.getItem('priekule.karjera')).boxes?.map(b=>b?.kind)||[last];let last='golf3t';
-   for(const i of [1,0,2,3,4,5,6,7,9,10,11,12,13,14,15,16,8]){
+   for(const i of [1,0,2,3,4,5,6,7,9,10,11,12,13,14,15,16,17,8]){
      if(el('garage').hidden)garages();
      el('cars').children[i].click();captured(2310+i);
      check(el('overlay').hidden&&el('stalls').dataset.car===ids[i],'look at car '+i+' '+el('stalls').dataset.car);
@@ -535,7 +535,7 @@ function test(){
    el('driveHere').click();captured(.5);
    check(el('overlay').hidden&&el('street').textContent==='Galvenā iela','start driving at fire station');
    press('KeyM');check(!el('map').hidden,'map');
-   check(el('destinations').children.length===8,'landmarks');
+   check(el('destinations').children.length===11,'landmarks');
    el('destinations').children[7].click();captured(.6);
    check(el('overlay').hidden&&el('street').textContent==='Priekules lidlauks','start on the runway');
    checkBlur();
@@ -575,7 +575,7 @@ function test(){
    }
    const chosen=()=>[...el('levels').children].filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.textContent).join();
    check(chosen()==='Normāli','the usual opponents');el('levels').children[2].click();check(chosen()==='Grūti'&&el('levelSay').textContent.includes('uz robežas')&&localStorage.getItem('priekule.grutiba')==='gruti','harder ones');el('levels').children[1].click();
-   el('settingsHowto').click();check(!el('howto').hidden&&el('howCars').children.length===17&&el('howTitle').textContent.length>9,'how to get every car');press('Escape');press('Escape');el('goSettings').click();
+   el('settingsHowto').click();check(!el('howto').hidden&&el('howCars').children.length===18&&el('howTitle').textContent.length>9,'how to get every car');press('Escape');press('Escape');el('goSettings').click();
    el('keyHelp').querySelector('summary').click();check(el('keyHelp').open,'keyboard guide');
    const slot=(id,n=0)=>el('keyList').querySelector('[data-action='+id+']').querySelectorAll('button')[n],chip=()=>document.querySelector('#goMap kbd').textContent;
    slot('map').click();check(slot('map').textContent==='…','waits for a key');press('F5');check(slot('map').textContent==='…'&&el('keySay').textContent.includes('Nospied citu'),'not a key of the browser');
@@ -614,22 +614,22 @@ function test(){
      // The last of the contests against strangers: three of them, on the same field the other way round.
      // Every boss has his own races on his screen. Once all are beaten, the first on the list has them all.
      check(!el('career').hidden&&el('nextTitle').textContent==='E.Z','back at his screen');el('blacklist').children[8].click();
-     [...el('events').children].find(b=>b.textContent.startsWith('Lidlauka fināls')).click();
+     [...el('events').children].find(b=>b.textContent.startsWith('Lielais fināls')).click();
      check(['Marks','Sintija','Donāts','otrādi'].every(x=>el('introCar').textContent.includes(x))&&el('introFacts').textContent.includes('Jāpārspēj'),'three to beat');
      el('introGo').click();run(70);check(!el('race').hidden&&el('racePlace').textContent==='4/4','the final');
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'the final is off');
      // The radars: the next one in the bar, points instead of the clock, and the card only once a radar has caught him.
-     press('KeyO');[...el('events').children].find(b=>b.textContent.startsWith('Radaru skrējiens')).click();
+     press('KeyO');[...el('events').children].find(b=>b.textContent.startsWith('Radaru zona')).click();
      check(['5 taisnēs, 4 pēc līkumiem','×1,25','−5 punkti'].every(x=>el('introFacts').textContent.includes(x)),'the rules of the radars');
      el('introGo').click();run(90);check(el('racePlace').textContent.endsWith('/4')&&el('raceTimer').textContent==='0 p.'&&el('raceInfo').textContent.startsWith('Radars 1 no 9')&&el('trap').hidden&&!el('board').hidden&&el('board').children.length===4&&!el('raceOrder').children.length,'the radars '+el('raceInfo').textContent);
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden&&el('board').hidden,'the radars are off');
      // The knock-out: the laps, the line instead of the finish, and all four on the board.
-     press('KeyO');[...el('events').children].find(b=>b.textContent.startsWith('Izkrišana - Apkārt depo')).click();
+     press('KeyO');[...el('events').children].find(b=>b.textContent.startsWith('Pēdējais paliek ārā')).click();
      check(['3, katrs 952 m','izkrīt'].every(x=>el('introFacts').textContent.includes(x)),'the rules of the knock-out');
      el('introGo').click();run(90);check(el('racePlace').textContent.endsWith('/4')&&el('raceLap').textContent==='Aplis 1/3'&&el('raceInfo').textContent.startsWith('Līdz līnijai')&&el('raceOrder').children.length===4&&el('board').hidden&&getComputedStyle(el('race')).right!=='auto'&&el('race').getBoundingClientRect().right>innerWidth*.8,'the knock-out '+el('raceInfo').textContent);
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden&&el('board').hidden,'the knock-out is off');
      // Follow the leader: no course and no checkpoint, only the gap and the points of both.
-     press('KeyO');[...el('events').children].find(b=>b.textContent.startsWith('Seko līderim')).click();
+     press('KeyO');[...el('events').children].find(b=>b.textContent.startsWith('Līdera duelis')).click();
      check(['nav','izlozē','dedzina','200 m'].every(x=>el('introFacts').textContent.includes(x))&&el('ghostChoice').hidden,'the rules of the duel '+el('introFacts').textContent);
      el('introGo').click();run(90);const lead=el('racePlace').textContent==='1/2',rows=[...el('raceOrder').children].map(o=>o.textContent);check(/^[12]\\/2$/.test(el('racePlace').textContent)&&/^\\d+ m$/.test(el('raceTimer').textContent)&&/^1:5\\d$/.test(el('raceLap').textContent)&&el('raceInfo').textContent==='1. brauciens · '+(lead?'krāj!':'seko!')&&rows.length===2&&!el('duelBar').hidden&&/p\\.$/.test(rows[0])&&(lead?rows[0].startsWith('1. Tu')&&!/p\\.$/.test(rows[1]):rows[1]==='2. Tu'),'the duel '+el('race').textContent);
      press('KeyR');run(3);check(!el('race').hidden,'put back in a duel');
@@ -716,6 +716,6 @@ fs.writeFileSync('.work/smoke-garazas.html',career.replace('{"version":3,"money"
 fs.writeFileSync('.work/smoke-izputejs.html',turboPage(career,'golf','{"version":2,"beaten":6,"money":3600}'));
 fs.writeFileSync('.work/smoke-kompresors.html',turboPage(career,'cls500','{"version":2,"beaten":7,"money":7800,"cars":{"cls500":{"ecu":0}},"boxes":[null,{"kind":"golf"}]}'));
 // The gamepad: the same page as the career, with the first race cut down to a straight.
-let cut=0;const short=career.replace(/id:"diena1",name:"Maizes loks"/g,s=>{cut++;return s+',length:60'});
+let cut=0;const short=career.replace(/id:"diena1",name:"Parka loks"/g,s=>{cut++;return s+',length:60'});
 if(cut!==1)throw Error('Race data changed: update tools/smoke.mjs');
 fs.writeFileSync('.work/smoke-pults.html',short);

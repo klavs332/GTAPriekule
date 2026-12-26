@@ -31,7 +31,6 @@ import {groundSnow,groundSnowDeclare,groundSnowNormal,iceGloss} from './frost.js
 import {light,medium,poor,ultra,pick} from './device.js';
 import {chippings,blocks,glint,CHIPPINGS} from './road-relief.js';
 import {soak,groundWater} from './rain.js';
-import {shrink} from './memory.js';
 import {grass as blades,ditchGrass,lawnColour,lawnBare,clumps} from './grass.js';
 import asphalt from '../data/materials/asphalt_01.jpg';
 import lawn from '../data/materials/lawn.jpg';
@@ -39,6 +38,9 @@ import cobble from '../data/materials/concrete_pavers.jpg';
 import cobbleHeight from '../data/materials/concrete_pavers_height.jpg';
 import dirt from '../data/materials/gravel_road.jpg';
 import photo from '../data/materials/priekule_2016_2018.jpg';
+import north from '../data/materials/priekule_ziemeli.jpg';
+import west from '../data/materials/priekule_rietumi.jpg';
+import {onPhoto,photoStep,joinPhotos} from './extent.js';
 const W=160,kingsBounds=aabb(kings.lot);
 const hasDitch=(x,z)=>getz.x>=x&&getz.x<x+W&&getz.z>=z&&getz.z<z+W;
 const key=(x,z)=>1000*x+z;
@@ -151,8 +153,8 @@ export const ready=Promise.all(Object.entries({asphalt,lawn,cobble,dirt,photo}).
   const tex=await new T.TextureLoader().loadAsync(url);
   tex.wrapS=tex.wrapT=name==='photo'?T.ClampToEdgeWrapping:T.RepeatWrapping;
   tex.anisotropy=pick(poor?name==='photo'?1:2:4,4,4,name==='photo'?4:16);
-  // At one pixel a metre the view from the air takes 78 MB, a third of all the textures on a phone.
-  if(name==='photo'&&!winter&&!ultra)tex.image=shrink(tex.image,pick(poor?1200:2000,2800,4000));
+  // At one pixel a metre the view from the air would take 180 MB, so only the strongest computers get that.
+  if(name==='photo')tex.image=joinPhotos(tex.image,...(await Promise.all([north,west].map(u=>new T.TextureLoader().loadAsync(u)))).map(t=>t.image),ultra?1:pick(poor?.3:.42,.6,.66));
   uniforms[name]=groundMaps[name]={value:tex};
   // The blocks get their edges from a second picture. Both go into one texture.
   if(name==='cobble'&&ultra&&!winter)uniforms.cobble.value=blocks(tex.image,(await new T.TextureLoader().loadAsync(cobbleHeight)).image);
@@ -357,8 +359,8 @@ const SUMMER=`
     if(grass>.004||field>.004){
      // LĢIA sixth flight cycle. Preserve mapped surfaces and the close-up
      // grass blades while taking the variation between plots from the air.
-     vec2 uv=vec2((world.x+1500.)/4000.,(1350.-world.y)/3850.);
-     vec3 aerial=texture2DGradEXT(photo,uv,gx/4000.,gy/3850.).rgb;
+     vec2 uv=${onPhoto('world.x','world.y')};
+     vec3 aerial=texture2DGradEXT(photo,uv,${photoStep}).rgb;
      vec3 local=clamp((aerial-vec3(.18,.20,.25))*1.28+vec3(.24,.34,.12),.10,.83);
      if(grass>.004){
       // Blades seen from above, as a share of their average colour. A second,
@@ -429,7 +431,7 @@ const PLAIN=`
     bank=(1.-pale)*smoothstep(.052,.088,paint.g-paint.b+(tufts.g-.5)*.03+1.6*max(0.,paint.r-paint.g-.035))*(1.-grass)*(1.-field)*(1.-sand)*(1.-stone)*(1.-wet);
     color=mix(color,vec3(.495,.475,.43)+mottling*.4+granules*.6,bank);
     if(grass>.004||field>.004){
-     vec3 aerial=texture2DGradEXT(photo,vec2((world.x+1500.)/4000.,(1350.-world.y)/3850.),gx/4000.,gy/3850.).rgb;
+     vec3 aerial=texture2DGradEXT(photo,${onPhoto('world.x','world.y')},${photoStep}).rgb;
      vec3 local=clamp((aerial-vec3(.18,.20,.25))*1.28+vec3(.24,.34,.12),.10,.83);
      if(grass>.004){
       vec3 sward=texture2DGradEXT(lawn,world*.417,gx*.417,gy*.417).rgb/vec3(.36,.42,.20);

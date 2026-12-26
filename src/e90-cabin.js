@@ -34,9 +34,10 @@ function face(top,step,small,unit,red){
  }));
 }
 
-function cluster(parent,m,spec){
+/** Two dials with the display between them. `tint` is how much green and blue they lose at night, `glow` the colour of the display. */
+export function cluster(parent,m,spec,{at=DIAL,lean=LEAN,scale=1,red=4.9,step=20,small=10,tint=[.62,.86],glow=amber,letter='D',back='#140b06',name='E90 dials'}={}){
  const base=assembly(parent),{group,add,rod}=base,needle=glowing(plain(0xff5a22)),faces=[];
- group.position.set(...DIAL);group.rotation.x=-LEAN;group.name='E90 dials';
+ group.position.set(...at);group.rotation.x=-lean;group.scale.setScalar(scale);group.name=name;
  const gauge=(x,label)=>{
   faces.push(label);
   add(new T.CircleGeometry(.0615,56),label,[x,0,.0035]);add(new T.TorusGeometry(.0625,.0016,7,56),m.satin,[x,0,.004]);
@@ -44,7 +45,7 @@ function cluster(parent,m,spec){
   p.strip(needle,[[-.0017,-.012,.005],[-.0006,.055,.005]],[[.0017,-.012,.005],[.0006,.055,.005]]);
   p.rod(m.black,[0,0,.002],[0,0,.009],.0095,22);return p.finish();
  };
- const speed=gauge(-.088,face(spec.dial,20,10,'km/h')),rpm=gauge(.088,face(spec.revs/1000,1,.25,'1/min × 1000',4.9));
+ const speed=gauge(-.088,face(spec.dial,step,small,'km/h')),rpm=gauge(.088,face(spec.revs/1000,1,.25,'1/min × 1000',red));
  // Fuel gauge at the foot of the speedometer and the display between the dials.
  const tank=glowing(paintedLabel(160,64,c=>{
   c.fillStyle='#0b0c0e';c.fillRect(0,0,160,64);text(c,'0',14,44,24);text(c,'1',146,44,24);
@@ -56,13 +57,13 @@ function cluster(parent,m,spec){
  rod(m.black,[0,-.018,.0015],[0,-.018,.003],.001,6);
  base.finish();let last='';
  return {needles:[rpm,speed],update(car,night){
-  for(const f of faces)f.color.setRGB(1,1-.62*night,1-.86*night);
+  for(const f of faces)f.color.setRGB(1,1-tint[0]*night,1-tint[1]*night);
   needle.color.setRGB(1,.35-.12*night,.13-.08*night);
   fuel.position.x=-.088-.0165+.033*T.MathUtils.clamp(car.fuelFraction??1,0,1);
-  const n=currentGear(car),gear=n===0?'P':n<0?'R':'D'+n,trip=car.km.toFixed(1).replace('.',','),key=trip+gear+car.abs;
+  const n=currentGear(car),gear=n===0?'P':n<0?'R':letter+n,trip=car.km.toFixed(1).replace('.',','),key=trip+gear+car.abs;
   if(!lcd.map||key===last)return;last=key;
-  const c=lcd.map.image.getContext('2d');c.fillStyle='#140b06';c.fillRect(0,0,160,256);
-  text(c,gear,80,70,74,amber);text(c,trip,80,162,40,amber,150);text(c,'km',80,200,26,amber);if(car.abs)text(c,'ABS',80,234,28,'#ffb545');
+  const c=lcd.map.image.getContext('2d');c.fillStyle=back;c.fillRect(0,0,160,256);
+  text(c,gear,80,70,74,glow);text(c,trip,80,162,40,glow,150);text(c,'km',80,200,26,glow);if(car.abs)text(c,'ABS',80,234,28,'#ffb545');
   lcd.map.needsUpdate=true;
  }};
 }
@@ -100,19 +101,46 @@ const vent=()=>paintedLabel(512,128,c=>{
  c.fillStyle='#a7abb0';c.fillRect(120,58,26,8);c.fillRect(366,58,26,8);
 });
 
-/** Takes the panels of the model by role from `inside`. */
-export function e90Cabin(parent,{inside,paint,spec,emblem,medal}){
- const lens=inside('lens').toNonIndexed(),{position:p}=lens.attributes,uv=new Float32Array(p.count*2);
- // Every mirror shows the whole picture, whatever its outline.
+/** Every mirror of `lens` shows the whole picture, whatever its outline. */
+export function wholePicture(lens){
+ const {position:p}=lens.attributes,uv=new Float32Array(p.count*2);
  for(const at of [-1,0,1]){
   const mine=i=>(Math.abs(p.getX(i))<.3?0:Math.sign(p.getX(i)))===at,box=new T.Box2(),q=new T.Vector2();
   for(let i=0;i<p.count;i++)if(mine(i))box.expandByPoint(q.set(p.getX(i),p.getY(i)));
   for(let i=0;i<p.count;i++)if(mine(i)){const u=(p.getX(i)-box.min.x)/(box.max.x-box.min.x);uv[i*2]=at>0?1-u:u;uv[i*2+1]=(p.getY(i)-box.min.y)/(box.max.y-box.min.y)}
  }
  lens.setAttribute('uv',new T.BufferAttribute(uv,2));lens.deleteAttribute('cavity');
+ return lens;
+}
+/** Until a camera shows the road behind, for the viewer of single cars. */
+export const mirrorGlass=()=>glowing(paintedLabel(64,32,c=>{const g=c.createLinearGradient(0,0,0,32);g.addColorStop(0,'#6d92ae');g.addColorStop(.5,'#dbe7ec');g.addColorStop(.56,'#5e6b4d');g.addColorStop(1,'#4b4f50');c.fillStyle=g;c.fillRect(0,0,64,32)}));
+/** The windscreen from inside: the dashboard mirrored in it and a little dust. `half`: its width to one side, below and above. */
+export function windscreen(look,shell,color,half=[.80,.60]){
+ const [y0,z0,y1,z1]=shell.screen,pane=new T.Mesh(new T.PlaneGeometry(1,1,14,6),look.windscreen(color)),q=pane.geometry.attributes.position;
+ for(let j=0;j<=6;j++)for(let i=0;i<=14;i++){const k=1-j/6,y=T.MathUtils.lerp(y0,y1,k);q.setXYZ(j*15+i,(i/7-1)*(T.MathUtils.lerp(half[0],half[1],k)),y,T.MathUtils.lerp(z0,z1,k)+.012)}
+ pane.geometry.computeVertexNormals();pane.name='Vējstikls';pane.renderOrder=6;pane.raycast=()=>{};return pane;
+}
+/** All mirrors sample the same rear camera, the left and the right one different parts of it. */
+export function connectMirrors(glasses,texture){
+ const mirror=glasses.material;
+ const {position,uv}=glasses.geometry.attributes;
+ for(let i=0;i<position.count;i++){
+  const x=position.getX(i),left=x<0;
+  if(Math.abs(x)<.3){uv.setX(i,.96-.92*uv.getX(i));continue}
+  uv.setX(i,(left?1:.56)-(left?uv.getX(i):1-uv.getX(i))*.56);
+ }
+ uv.needsUpdate=true;mirror.map?.dispose();mirror.map=texture;mirror.color.setRGB(.894,.941,1);
+ // The picture already has the colours of the screen (see world.js), so they are not converted once more.
+ mirror.customProgramCacheKey=()=>'spogulis';
+ mirror.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <colorspace_fragment>','')};
+ mirror.needsUpdate=true;
+}
+
+/** Takes the panels of the model by role from `inside`. */
+export function e90Cabin(parent,{inside,paint,spec,emblem,medal}){
+ const lens=wholePicture(inside('lens').toNonIndexed());
  const look=cabinFinish(shell),m=cabinMaterials(look,{charcoal:0x2b2c2e,leather:0x252527,black:0x1c1d1f,trim:0x242527,pillar:0x98989a,satin:0x94989c}),dash=assembly(parent),{group}=dash;
- // Until a camera shows the road behind, for the viewer of single cars.
- const mirror=glowing(paintedLabel(64,32,c=>{const g=c.createLinearGradient(0,0,0,32);g.addColorStop(0,'#6d92ae');g.addColorStop(.5,'#dbe7ec');g.addColorStop(.56,'#5e6b4d');g.addColorStop(1,'#4b4f50');c.fillStyle=g;c.fillRect(0,0,64,32)}));
+ const mirror=mirrorGlass();
  dash.add(lens,mirror);
  const put=(role,mat,to=group)=>{const o=new T.Mesh(inside(role),mat);o.name='E90 '+role;to.add(o);return o};
  put('dash',m.charcoal);put('inlay',m.satin);put('door',m.leather);put('leather',m.leather);put('carpet',m.black);put('lining',m.pillar);put('frame',m.black);put('housing',paint);
@@ -138,27 +166,8 @@ export function e90Cabin(parent,{inside,paint,spec,emblem,medal}){
  const dials=cluster(group,m,spec);
  dash.finish();group.name='E90';group.userData.cabin=true;
  const glasses=group.children.find(o=>o.material===mirror),screen=group.children.find(o=>o.material===nav.display);
- if(!light){
-  // The windscreen from inside: the dashboard mirrored in it and a little dust.
-  const [y0,z0,y1,z1]=shell.screen,pane=new T.Mesh(new T.PlaneGeometry(1,1,14,6),look.windscreen(m.charcoal.color)),q=pane.geometry.attributes.position;
-  for(let j=0;j<=6;j++)for(let i=0;i<=14;i++){const k=1-j/6,y=T.MathUtils.lerp(y0,y1,k);q.setXYZ(j*15+i,(i/7-1)*(T.MathUtils.lerp(.80,.60,k)),y,T.MathUtils.lerp(z0,z1,k)+.012)}
-  pane.geometry.computeVertexNormals();pane.name='Vējstikls';pane.renderOrder=6;pane.raycast=()=>{};group.add(pane);
- }
- /** All mirrors sample the same rear camera, the left and the right one different parts of it. */
- function connectMirrors(texture){
-  const {position,uv}=glasses.geometry.attributes;
-  for(let i=0;i<position.count;i++){
-   const x=position.getX(i),left=x<0;
-   if(Math.abs(x)<.3){uv.setX(i,.96-.92*uv.getX(i));continue}
-   uv.setX(i,(left?1:.56)-(left?uv.getX(i):1-uv.getX(i))*.56);
-  }
-  uv.needsUpdate=true;mirror.map?.dispose();mirror.map=texture;mirror.color.setRGB(.894,.941,1);
-  // The picture already has the colours of the screen (see world.js), so they are not converted once more.
-  mirror.customProgramCacheKey=()=>'spogulis';
-  mirror.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <colorspace_fragment>','')};
-  mirror.needsUpdate=true;
- }
+ if(!light)group.add(windscreen(look,shell,m.charcoal.color));
  look.settle(group,o=>o===glasses);
- return {group,wheel:turn,needles:dials.needles,connectMirrors,monitor:{screen,toggle:nav.toggle},eye:new T.Vector3(-.371,1.165,.33),tilt:.13,
+ return {group,wheel:turn,needles:dials.needles,connectMirrors:texture=>connectMirrors(glasses,texture),monitor:{screen,toggle:nav.toggle},eye:new T.Vector3(-.371,1.165,.33),tilt:.13,
   instruments(dt,car,sky,radar){dials.update(car,sky.night);followWheel(turn,car);front.color.setRGB(1,1-.4*sky.night,1-.62*sky.night);nav.update(dt,car,sky,radar)}};
 }

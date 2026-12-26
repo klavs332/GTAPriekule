@@ -1,6 +1,7 @@
 // Drops the triangles nobody can see from outside: the insides of closed doors, doubled panels.
 // Depth pictures from many directions, down to a little below the horizon; glass hides nothing.
-import {Vector3} from 'three';
+import {BufferAttribute,BufferGeometry,Triangle,Vector3} from 'three';
+import {inv,nearest,ray,tree} from './car_rays.mjs';
 const CELL=.004,NEAR=.006;
 /** `list` is [{g,clear}], geometries in metres. Each index is cut down to what some view shows. */
 export function seenOnly(list,views=90){
@@ -53,4 +54,38 @@ export function seenOnly(list,views=90){
   before+=x.length/3;after+=out.length/3;o.g.setIndex(out);
  }
  console.log('seen from outside',after,'of',before,'triangles');
+}
+/** The same for the driver: what no eye in `eyes` can see goes, and what stays is turned to face him. Single sheets such as
+ * the roof lining often face the street in the source. Gives new geometries for `list`, null where nothing is left. */
+export function seenByDriver(list,eyes){
+ const all=[],faces=list.map(g=>{
+  const p=g.attributes.position,x=g.index.array,r=[];
+  for(let i=0;i<x.length;i+=3){const t=new Triangle(...[0,1,2].map(k=>new Vector3().fromBufferAttribute(p,x[i+k])));t.at=i;if(t.getArea()>1e-10){r.push(t);all.push(t)}}
+  return r;
+ }),root=tree([...all]),spot=new Vector3(),n=new Vector3();let after=0;
+ const result=list.map((g,j)=>{
+  const {position:p,normal:q}=g.attributes,x=g.index.array,slot=new Map(),pos=[],nor=[],idx=[];
+  for(const t of faces[j]){
+   let front=0,seen=false;t.getNormal(n);
+   for(const eye of eyes){
+    for(const [u,v] of [[.333,.333],[.08,.08],[.84,.08],[.08,.84]]){
+     spot.copy(t.a).multiplyScalar(1-u-v).addScaledVector(t.b,u).addScaledVector(t.c,v);
+     const d=ray.direction.copy(spot).sub(ray.origin.copy(eye)),far=d.length();d.divideScalar(far);inv.set(1/d.x,1/d.y,1/d.z);
+     if(nearest(root,far)<far-.003)continue;
+     seen=true;front-=n.dot(d);break;
+    }
+   }
+   if(!seen)continue;
+   const away=front<0;after++;
+   for(const k of away?[0,2,1]:[0,1,2]){
+    const v=x[t.at+k],turn=q.getX(v)*n.x+q.getY(v)*n.y+q.getZ(v)*n.z>0===away,key=v*2+turn;
+    if(!slot.has(key)){const s=turn?-1:1;slot.set(key,pos.length/3);pos.push(p.getX(v),p.getY(v),p.getZ(v));nor.push(s*q.getX(v),s*q.getY(v),s*q.getZ(v))}
+    idx.push(slot.get(key));
+   }
+  }
+  if(!idx.length)return null;
+  const r=new BufferGeometry();r.setAttribute('position',new BufferAttribute(new Float32Array(pos),3));r.setAttribute('normal',new BufferAttribute(new Float32Array(nor),3));
+  r.setAttribute('uv',new BufferAttribute(new Float32Array(pos.length/3*2),2));r.setIndex(idx);return r;
+ });
+ console.log('seen by the driver',after,'of',all.length,'triangles');return result;
 }

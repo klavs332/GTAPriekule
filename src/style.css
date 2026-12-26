@@ -214,7 +214,7 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #levels [aria-pressed=true],#graphics [aria-pressed=true],#steers [aria-pressed=true]{color:#fff;background:#d81f35;border-color:#ff6570}
 #levels .aim,#graphics .aim,#steers .aim{box-shadow:0 0 0 7px #ffffff30}
 #levelSay{margin:9px 0 0;font-size:14px;line-height:1.45;min-height:2.9em;color:#d4dde2}
-#saves p{font-size:14px;line-height:1.5;color:#d4dde2;margin:0 0 14px}
+#account{width:min(92vw,460px)}#account p,#saves p{font-size:14px;line-height:1.5;color:#d4dde2;margin:0 0 14px}
 #saveFromRow{display:grid;gap:6px;font-size:13px;color:#c3d3db;margin-bottom:14px}
 #saveFromRow[hidden]{display:none}
 #saveFrom{font:600 15px "Segoe UI",sans-serif;width:100%;height:44px;padding:0 10px;color:#fff;background:#1f3542;border:1px solid #ffffff36;border-radius:8px}
@@ -224,7 +224,10 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 .save b{font:600 17px Bahnschrift,"Segoe UI",sans-serif}
 .save span{font-size:13px;color:#c3d3db}
 .save .actions{margin-top:9px}
-.save .sure{color:#fff;background:#d81f35}
+#accountForm{display:grid;gap:7px}#accountForm[hidden],#nameAccount[hidden]{display:none}#accountForm label{font-size:13px;color:#c3d3db}#accountForm p{margin:8px 0 0}
+#accountForm input{font:600 17px "Segoe UI",sans-serif;min-width:0;width:100%;height:46px;padding:0 12px;color:#fff;background:#1f3542;border:1px solid #ffffff36;border-radius:8px;user-select:text}#accountForm input:read-only{color:#c3d3db}
+#accountForm .actions{margin-top:7px}#accountSay{margin:12px 0 0!important}#accountSay:empty{display:none}#accountChoice{display:grid;gap:10px}#nameAccount{margin-top:12px;width:100%;min-height:46px;font-size:15px}
+:is(#accountLeave,.save .sure).sure,.save .sure{color:#fff;background:#d81f35}
 body.pad :is(#menu button:not(.gold),.settingsGrid) kbd{display:none}
 @media(pointer:coarse),(max-width:570px){#menu .onkey,#menu button:not(.gold) kbd,.settingsGrid kbd{display:none}}
 @media(max-width:570px),(max-height:620px){
@@ -297,9 +300,15 @@ body.pad :is(#menu button:not(.gold),.settingsGrid) kbd{display:none}
 #lobby input{font:600 17px "Segoe UI",sans-serif;min-width:0;width:100%;height:46px;padding:0 12px;color:#fff;background:#1f3542;border:1px solid #ffffff36;border-radius:8px;user-select:text}
 #roomInput{text-transform:uppercase}
 #roomInput::placeholder{text-transform:none}
-#createRoom{width:100%;height:48px;font-weight:600;margin:14px 0 20px}
-#joinForm{display:flex;gap:8px;align-items:end;margin:0}
-#joinForm button{height:46px;padding:0 16px;font-weight:600}
+#lobby h2{margin:18px 0 6px;font-size:16px}
+#rooms{list-style:none;margin:0;padding:0;max-height:30vh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+#rooms li{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid #ffffff19}
+#rooms div{flex:1;min-width:0;display:grid;gap:2px}#rooms b,#rooms small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rooms small{color:#c3d3db}
+#rooms button{min-height:44px;padding:0 16px;font-weight:600}#rooms button:disabled{opacity:.5}
+#lobby .roomOpen{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 0 10px;font-size:14px}#lobby .roomOpen input{width:20px;height:20px;flex:none;accent-color:var(--gold)}
+#makeForm{margin:16px 0 0}
+:is(#joinForm,#makeForm){display:flex;gap:8px;align-items:end}
+:is(#joinForm,#makeForm) button{height:46px;padding:0 16px;font-weight:600}
 #roomName{color:var(--gold);font-size:24px;letter-spacing:3px;margin-left:6px;user-select:text}
 #players{list-style:none;margin:0;padding:0;font-size:15px;max-height:34vh;overflow:auto}
 #players li{padding:9px 0;border-top:1px solid #ffffff19;color:#c3d3db}

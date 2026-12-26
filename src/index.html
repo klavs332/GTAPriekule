@@ -179,6 +179,7 @@
     <div>
      <button id="goUpdates">Kas jauns<span id="menuVersion"></span></button>
      <button id="goLeaders">Līderi</button>
+     <button id="goAccount" hidden>Konts<span id="accountState"></span></button>
      <button id="goSaves">Saglabātās spēles</button>
      <button id="goHowto">Kā dabūt auto</button>
      <button id="goTour"><span id="goTourText">Zvanīt Martai</span></button>
@@ -201,6 +202,7 @@
    <p>Šo vārdu citi redzēs līderu tabulā un virs tava auto.</p>
    <form id="nameForm"><input id="nameInput" maxlength="16" autocomplete="nickname" enterkeyhint="go" placeholder="Tavs vārds" aria-label="Tavs vārds"><button type="submit" class="gold">Braukt</button></form>
    <p id="nameSay" role="status"></p>
+   <button id="nameAccount" hidden>Man ir konts vai gribu to izveidot</button>
  </div>
  <div id="leaders" hidden class="card" role="dialog" aria-labelledby="leadersTitle">
    <div class="head"><div><div class="city">Autotrase “Līgo”</div><h1 id="leadersTitle">Līderi</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
@@ -209,6 +211,19 @@
    <ol id="leaderRows"></ol>
    <p id="leaderSay" role="status"></p>
    <div class="actions"><button id="leaderName">Mainīt vārdu</button><button id="leaderGo" class="gold">Braukt</button></div>
+ </div>
+ <div id="account" hidden class="card" role="dialog" aria-labelledby="accountTitle">
+   <div class="head"><div><div class="city">NFS Priekule</div><h1 id="accountTitle">Konts</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <p id="accountText"></p>
+   <form id="accountForm">
+    <label for="accountEmail">E-pasts</label><input id="accountEmail" type="email" maxlength="254" autocomplete="username" required>
+    <label for="accountPassword">Parole, vismaz 8 zīmes</label><input id="accountPassword" type="password" maxlength="200" autocomplete="current-password" required>
+    <div class="actions"><button type="submit" class="gold">Ieiet</button><button type="button" id="accountNew">Izveidot kontu</button></div>
+    <p>E-pastu nepārbaudām un neko uz to nesūtām. Aizmirstu paroli atjaunot nevar, tāpēc pieraksti to.</p>
+   </form>
+   <div id="accountChoice"></div>
+   <p id="accountSay" role="status"></p>
+   <div class="actions"><button id="accountGuest">Spēlēt kā viesim</button><button id="accountSave" class="gold">Saglabāt tagad</button><button id="accountLeave">Iziet no konta</button></div>
  </div>
  <div id="saves" hidden class="card">
    <div class="head"><div><div class="city">NFS Priekule</div><h1>Saglabātās spēles</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
@@ -244,6 +259,7 @@
     <button id="fastFrames" aria-pressed="false">Kadri sekundē <b id="fastState"></b></button>
     <button id="showFps" data-tip="fps" aria-pressed="false" title="Rādīt vai slēpt (F3)">FPS un grafikas līmenis <b id="fpsState"></b></button>
     <button id="subtitles" aria-pressed="true">Subtitri ainās <b id="subtitlesState"></b></button>
+    <button id="single" aria-pressed="false">Braukt vienam <b id="singleState"></b></button>
     <button id="goInstall" hidden>Pievienot sākuma ekrānam</button>
    </div>
    <div class="blur-setting">
@@ -321,12 +337,16 @@
    <p id="offline">Kopā var spēlēt, kad spēle atvērta no servera, nevis no faila datorā.</p>
    <div id="online">
     <div id="joinRoom">
+     <p id="townSay" hidden></p>
      <label>Tavs vārds<input id="playerName" maxlength="16" autocomplete="nickname" placeholder="Vārds virs auto"></label>
-     <button id="createRoom" class="gold">Izveidot jaunu istabu</button>
+     <h2>Atvērtās istabas</h2>
+     <ul id="rooms"></ul><p id="roomsSay">Meklēju…</p>
+     <form id="makeForm"><label>Izveido savu Priekuli<input id="roomTitleInput" maxlength="24" autocomplete="off" placeholder="Nosaukums"></label><button id="createRoom" type="submit" class="gold">Izveidot</button></form>
+     <label class="roomOpen"><input type="checkbox" id="roomOpen" checked> Redzama visiem sarakstā</label>
      <form id="joinForm"><label>Vai pievienojies ar kodu<input id="roomInput" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="Istabas kods"></label><button type="submit">Pievienoties</button></form>
     </div>
     <div id="inRoom" hidden>
-     <p>Istaba <strong id="roomName"></strong></p>
+     <p><span id="roomTitle">Istaba</span> <strong id="roomName"></strong></p>
      <ul id="players"></ul>
      <div class="actions"><button id="leaveRoom">Iziet</button><button id="invite" class="gold">Uzaicināt draugus</button></div>
     </div>
@@ -482,6 +502,7 @@
    · VW Bora virsbūve, salons un diski pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/volkswagen-borajetta-mk4-2005-cd7b81c9b9434216ab27d1ea198f236e">Volkswagen Bora/Jetta MK4 2005</a> © Merc_TV (szymonpasterczyk734) (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
    · Audi TT virsbūve un diski pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/3d-audi-tt-2001-dcc020506cc1410f8c9f55797fa85db8">3D AUDI TT 2001</a> © ngmodels (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
    · BMW E90 virsbūve, salons un diski pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/bmw-3-series-e90-2004-2012-e14e0b434bfc4fa5ae28c10fe9379fb4">BMW 3 Series (E90) 2004-2012</a> © DEMON_SCARY1235 (szymonpasterczyk734) (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
+   · BMW M4 virsbūve, salons un diski pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/bmw-m4-f82-5d392c37794441d19c65fb1a5acbb19e">Bmw M4 F82</a> © 3D Cars Studio (3DC_STUDIO) (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
    · VW Golf 3 virsbūve, lukturi un salons aiz stikliem pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/volkswagen-golf-3-52d725e512c240bc8841a701d2bc2237">Volkswagen Golf 3</a> © DR1KING100K (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
    · VW Passat B5.5 virsbūve, lukturi un salons aiz stikliem pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/volkswagen-passat-v-b5-2001-2005-88c18e2c5cd34a908cf61e859a48d106">Volkswagen Passat V (B5) 2001-2005</a> © szymonpasterczyk (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
    · VW Passat B6 virsbūve, lukturi un salons aiz stikliem pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/vw-passat-variant-b6-2005-2010-699ea7722c7a4bb3963994201126e593">VW Passat Variant (B6) 2005-2010</a> © Mercedesiarz_2025 (szymonpasterczyk) (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)

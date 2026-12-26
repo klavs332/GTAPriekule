@@ -3,6 +3,7 @@
 // parts of the game: these cars are no opponents, no friends and nothing the police or the radar know.
 //
 // Nothing of it exists while anything is being raced, timed or played together: see `quiet` in step().
+import {onLand} from './extent.js';
 import {town,closest,blocked,wrap,onAirfield} from './town.js';
 import {clamp} from './height.js';
 import {bump} from './rivals.js';
@@ -41,7 +42,7 @@ function graph(){
   join(a,b);if(!r.one)join(b,a);
  }
  // Nobody can turn round in a dead end, so only the roads that leave the map may end.
- const [X,Z,U,V]=town.bounds,leaves=n=>n.p[0]<X+70||n.p[0]>U-70||n.p[1]<Z+70||n.p[1]>V-70;
+ const leaves=n=>!onLand(...n.p,70);
  const around=n=>new Set([...n.out.map(e=>e.b),...n.in.map(e=>e.a)]);
  let list=[...all.values()];
  for(let cut=true;cut;){

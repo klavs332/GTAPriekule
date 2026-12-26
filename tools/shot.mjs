@@ -1,6 +1,7 @@
 // Renders pictures of the real game code in one headless browser session.
 //   node tools/shot.mjs tools/studio.js out-folder "car=bmw&angle=35" "car=golf&angle=200"
 //   node tools/shot.mjs tools/scenes.js out-folder "x=1&z=2&head=90" ...  (add season=winter as the first argument's query)
+//   node tools/shot.mjs tools/car_look.js out-folder "model=.work/m4/m4.glb" "zebra=m4"
 // The page module exports `render(query) -> canvas`; every query is one PNG.
 import {build} from 'esbuild';
 import {spawn} from 'node:child_process';
@@ -52,6 +53,9 @@ const server=http.createServer((req,res)=>{
       res.setHeader('content-type','text/html; charset=utf-8');
       return res.end('<!doctype html><body style="margin:0"><script>onerror=(m,f,l,c,e)=>fetch("/fail",{method:"POST",body:String(e&&e.stack||m)})</script><script src="/page.js"></script>');
     }
+    // Downloaded and converted models for tools/car_look.js.
+    const wanted=/^\/file\/((?:\.work|data\/cars)\/[\w./-]+)$/.exec(req.url)?.[1];
+    if(wanted&&!wanted.includes('..')&&fs.existsSync(wanted))return res.end(fs.readFileSync(wanted));
     res.statusCode=404;return res.end();
   }
   const parts=[];

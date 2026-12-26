@@ -5,6 +5,54 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.212',date:'26.12.2026.',title:'Martai jauna balss, braucieniem nopietnāki nosaukumi',changes:[
+  ['Martai jauna balss, braucieniem jauni nosaukumi',
+   'Marta pamācībā, zvanos un balss ziņās runā citā balsī',
+   '19 braucieniem un 3 misijām ir jauni, nopietnāki nosaukumi',
+   'Uzvaras un rekordi paliek']
+ ],numbers:[['Sacīkste dienā','Maizes brauciens','Pirmais izaicinājums'],['Nakts sacīkste','Klusā iela vairs nav klusa','Komandantstunda'],['Drags','Rīgas numuri','Galvaspilsētas izaicinājums'],['Drifts','Pusnakts astotnieks','Melnais astotnieks'],['Duelis','Seko līderim','Līdera duelis']],
+ tip:'Martu vari noklausīties pauzē, spied “Zvanīt Martai”.'},
+ {version:'1.211',date:'26.12.2026.',title:'Konts ar e-pastu un paroli: progress līdzi uz citu ierīci',changes:[
+  ['Konts: progress līdzi uz citu ierīci',
+   'Izveido kontu ar e-pastu un paroli un turpini savu karjeru citā datorā vai telefonā',
+   'Jauns konts sāk ar tavu tagadējo progresu: naudu, auto, bosiem un rekordiem',
+   'Bez konta vari spēlēt kā viesis, tāpat kā līdz šim',
+   'Paroli pieraksti, jo aizmirstu atjaunot nevar']
+ ],tip:'pauzē atver “Vēl” un “Konts”.'},
+ {version:'1.210',date:'26.12.2026.',title:'Kopīgā Priekule: visi uzreiz spēlē kopā',changes:[
+  ['Kopīgā Priekule',
+   'Atver spēli, un pārējie spēlētāji jau brauc tepat pa pilsētu',
+   'Karjera un misijas strādā kā līdz šim, sacīkstēs citi netraucē',
+   'Ja gribi mieru, iestatījumos ieslēdz “Braukt vienam”'],
+  ['Kurš ko dara',
+   'Virs auto redzi, vai spēlētājs ir misijā, sacīkstēs, bēg no policijas vai skatās ainu',
+   'Tajā pašā krāsā ir viņa punkts mazajā kartē']
+ ],tip:'spied L un redzi, cik spēlētāju ir tavā Priekulē.'},
+ {version:'1.209',date:'26.12.2026.',title:'BMW M4 F82 ar savu skaņu un prasme jauniem auto',changes:[
+  ['BMW M4',
+   'Zils BMW M4 ar 431 ZS: 0-100 km/h 4,8 sekundēs, maksimālais ātrums 303 km/h',
+   'Sava dzinēja skaņa: rindas sešinieks ar divām turbīnām',
+   'Savs salons ar mērinstrumentiem, ekrānu un klimata pulti',
+   'Pērkams placī “Ziemeļu vārti” par 21 900 €']
+ ],tip:'ar taisno izpūtēju M4 skan vēl skaļāk.'},
+ {version:'1.208',date:'26.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'1.207',date:'26.12.2026.',title:'Atvērto istabu saraksts: iebraukt ar vienu klikšķi',changes:[
+  ['Atvērtās istabas',
+   'Spied L un redzi, kurās istabās tagad brauc citi',
+   'Iebrauc ar vienu klikšķi, bez saites un koda',
+   'Izveido savu Priekuli: dod tai nosaukumu un izvēlies, vai to redz visi']
+ ],tip:'izveido istabu un pagaidi, kas piebrauks.'},
+ {version:'1.206',date:'26.12.2026.',title:'Grants ceļi ap pilsētu: Knīveru krustojums, Dobeļu dīķis un Judu kapi',changes:[
+  ['Grants ceļi ap Priekuli',
+   'Izbrauc no pilsētas: karte tagad turpinās uz ziemeļiem un rietumiem',
+   'Brauc pa granti līdz Knīveru krustojumam un gar Dobeļu dīķi',
+   'Pa Durbes ceļu un caur mežu var aizbraukt līdz Judu kapiem',
+   'Kartē ir trīs jaunas apskates vietas, un ar mīnusu var redzēt visu apkārtni']
+ ],numbers:[['Karte uz ziemeļiem','2,5 km','4,1 km'],['Karte uz rietumiem','1,5 km','3,7 km']],
+ tip:'atver karti ar M un izvēlies Knīveru krustojumu.'},
  {version:'1.205',date:'26.12.2026.',title:'Lietus, nakts gaismas un sausa zāle izskatās labāk',changes:[
   ['Lietus, nakts un zāle izskatās labāk',
    'Lietū slapjais asfalts spoguļo gludi, bez punktiņu raksta, un peļķēs redzami koki un debesis',
