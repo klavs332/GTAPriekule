@@ -1,6 +1,7 @@
 // Tests of the career: money, workshops, the remap, fuel, smoke and the dyno.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {styles,rimIcon} from '../src/rim-styles.js';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
@@ -822,6 +823,16 @@ test('Neon is bought once for a car, then its colour changes free of charge',()=
  const bad=career({saved:'{"cars":{"golf3":{"neons":true,"neonkrasa":"<b>"},"golf":{"neonkrasa":"zils"}}}'});assert.ok(bad.car('golf3').neons&&bad.car('golf3').neonkrasa===null&&bad.car('golf').neonkrasa===null);
 });
 
+test('All rim styles have a network-safe unique ID, a preview and a saved purchase',()=>{
+ const ids=new Set();
+ for(const style of styles){
+  assert.match(style.id,/^[a-z]{1,12}$/);assert.ok(!ids.has(style.id));ids.add(style.id);
+  assert.doesNotMatch(rimIcon(style),/NaN|undefined/);
+  let text='';const c=rich({save:v=>text=v});
+  assert.equal(c.rims('golf3',1,style.id),'ok');
+  assert.equal(career({saved:text}).look('golf3').rimStyle,style.id);
+ }
+});
 test('A rim design and size cost one set together, persist per car and reset for free',()=>{
  let text='';const c=career({saved:'{"money":350}',save:v=>text=v});
  assert.equal(c.rims('golf3',1,'unknown'),'none');

@@ -2,6 +2,23 @@
 
 Šo lasi, kad vajag zināt, no kurienes ir kāda ēka, karte vai materiāls. Jaunu avotu ar licenci ieraksti šeit. Auto modeļu autori ir [auto.md](auto.md).
 
+## Diski pie Pulvera
+
+Spēles disku formas veidotas ar kodu (`src/rim-collection.js`). Izmantoti Sketchfab modeļu priekšskati kā vizuāli paraugi, bez modeļu failiem, tekstūrām vai logotipiem. Nosaukumi saīsināti. Katrs disks pielāgots spēles riepām un plakanai spieķu priekšpusei. Avotu norādītā licence ir [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+- 1. [BBS LM](https://sketchfab.com/3d-models/none-d34bdc17f28847b2969ca7ca53e9020b) — Socksthecat
+- 3. [Rotiform CCV](https://sketchfab.com/3d-models/none-827bfe4138d447c28888c6c22a47609b) — jonver87
+- 5. [BBS CI-R](https://sketchfab.com/3d-models/none-2e13f099eecd48899ec2031b644b0bc6) — kcnst
+- 6. [BBS CH-R + Goodyear Eagle F1 Supercar 3](https://sketchfab.com/3d-models/none-2acc32fc79684a2c8b7df9faaa5a5c35) — MozzarellaARC
+- 9. [Enkei - TS10](https://sketchfab.com/3d-models/none-02beb42455864505afc99e5a31b353ff) — mrDiG
+- 12. [WORK VS-XX](https://sketchfab.com/3d-models/none-6a1c8ab8df444530a2a0ac93487cf3bd) — jonver87
+- 19. [BBS LM](https://sketchfab.com/3d-models/none-93fbcf56ebab4be99f00b8b1246b6010) — Lexyc16
+- 20. [Enkei Nt03+m Wheels](https://sketchfab.com/3d-models/none-6d31c56557b945a5abd4015884461dc4) — flathat3d
+- 23. [Rotiform OZR](https://sketchfab.com/3d-models/none-72e5ee8f6e6b46799c00f732f414d41f) — jonver87
+- 30. [18 WHEELS MODELS IN ONE PACK!](https://sketchfab.com/3d-models/none-8e58ae84aea642a3b7c0b34216e61327) — OFFGRID™
+- 32. [3D Vossen LC104T](https://sketchfab.com/3d-models/none-aa0f85f015d741a5958dc70fea79d863) — jonver87
+- 48. [BMW CS/CSL Rim](https://sketchfab.com/3d-models/none-48dd2d121ce14a419fb55262f777df3a) — pira.midale
+
 ## Precizitāte
 
 Priekules pilsētas robežās atrodas 1204 ēku kontūru centri. 224 no tiem ir pievienoti no Valsts zemes dienesta (VZD) datiem un apstiprināti ar neatkarīgu lāzera mērījumu. 967 pilsētas kontūrām piesaistīti kadastra dati, bet 1105 ir izmērīts augstums. Atsevišķus vienas ēkas korpusus skaitām kā atsevišķas kontūras.
