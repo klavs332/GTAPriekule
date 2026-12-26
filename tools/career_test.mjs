@@ -10,7 +10,7 @@ const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.
 const {standing,typeName,byPoints,rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,keeper,carsIn,stage2,missing,covered,program,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance,liveries,race,ROOM,bays,paintOf}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const eights=['cls500','e39'];
 const {bmw,golf}=specs,keys={forward:true,back:false,left:false,right:false,hand:false};
-const sprint=(spec,to=100)=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let t=0;while(c.speed*3.6<to&&t<60){move(c,.01,keys,0,0,spec);t+=.01}return t};
+const sprint=(spec,to=100,dt=.01)=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let t=0;while(c.speed*3.6<to&&t<60){move(c,dt,keys,0,0,spec);t+=dt}return t};
 const rich=(o={})=>{const c=career(o);c.state.money=1e6;return c};
 /** Does what the next boss asks for: ordinary races. */
 const prove=c=>{const n=c.next().need;for(let i=0;i<n.races;i++)c.finish('diena1',true,200)};
@@ -550,28 +550,29 @@ test('Weight and suspension: lighter is quicker, stiffer corners harder, and bot
  const set=list=>({...stock(),...Object.fromEntries(list.map(p=>[p,true]))});
  const corner=spec=>{const c={speed:22,slip:0,steer:0,turn:0,dir:0};let g=0,n=0;for(let i=0;i<300;i++){move(c,.01,{...keys,right:true},0,0,spec);if(i>=60&&i<160){g+=Math.abs(c.phys.ay)/9.81;n++}}return g/n};
  for(const id in specs)if(id in tanks){
-  // The M4 is held back by its tyres up to 100 km/h, not by its weight.
-  const to=id==='m4'?160:100,plain=tuned(specs[id],stock()),light=tuned(specs[id],set(kg)),low=tuned(specs[id],set(stiff));
-  assert.equal(plain.mass.kg-light.mass.kg,120,id);assert.ok(peak(light).ps===peak(plain).ps&&sprint(light,to)<sprint(plain,to)-.1,id+' is quicker');
+  // The M4 and the 335d are held back by their tyres up to 100 km/h, not by their weight: there they gain only a little.
+  const to=id==='m4'||id==='e90'?160:100,plain=tuned(specs[id],stock()),light=tuned(specs[id],set(kg)),low=tuned(specs[id],set(stiff));
+  assert.equal(plain.mass.kg-light.mass.kg,120,id);assert.ok(peak(light).ps===peak(plain).ps&&sprint(light,to)<sprint(plain,to)-.1&&sprint(light)<sprint(plain)-.02,id+' is quicker');
   const a=corner(plain),b=corner(low);assert.ok(b>a*1.01&&b<a*1.12,id+' corners at '+a.toFixed(3)+' and '+b.toFixed(3)+' g');
   assert.deepEqual(tuned(specs[id],set(['atsperes','amortizatori'])).suspension,tuned(specs[id],set(['amortizatori'])).suspension,'the bigger part counts alone');
   assert.ok(tuned(specs[id],{...set(stiff),trases:true,riepas:'trases'}).tyre.on.dry[0]>1.16,'on top of the tyres');
  }
 });
 test('Stage 2 needs both big parts, gives 30 to 45 per cent by luck alone and never stacks',()=>{
- let text=null;
+ // The luck is given here, so each run is the same: the worst Stage 2 first, then the best in its place.
+ let text=null,luck=0;
  for(const id of collection){
-  const c=rich({save:s=>text=s}),t=c.car(id);
+  luck=0;const c=rich({save:s=>text=s,random:()=>luck}),t=c.car(id);
   assert.equal(c.stage2(id).result,'none');c.buy(id,big(id));assert.equal(c.stage2(id).result,'none');
   const other=rich();other.buy(id,'lielsprauslas');assert.equal(other.stage2(id).result,'none');
   c.buy(id,'lielsprauslas');assert.deepEqual(missing(id,t),[]);
   t.ecu=12;const money=c.state.money,mood=c.state.mood,r=c.stage2(id),own=parts[big(id)].gain+parts.lielsprauslas.gain;
-  assert.ok(r.result==='ok'&&r.before===12&&t.ecu===0&&t.stage2===r.n&&c.state.money===money-stage2.price&&c.state.mood===mood,id);
+  assert.ok(r.result==='ok'&&r.n===stage2.low&&r.before===12&&t.ecu===0&&t.stage2===r.n&&c.state.money===money-stage2.price&&c.state.mood===mood,id);
   assert.ok(Math.abs(gain(t)-own-r.n/100)<1e-9,'the Stage 1 is gone');
   const back=career({saved:text});assert.equal(back.car(id).stage2,r.n);assert.ok(Object.keys(tanks).every(k=>k===id||!back.car(k).stage2),'only this car');
   assert.ok(Math.abs(peak(c.spec(id)).ps/peak(specs[id]).ps-1-own-r.n/100)<.002,'the engine has it');
   assert.ok(sprint(c.spec(id))<sprint(specs[id]),id+' is quicker');
-  const again=c.stage2(id);assert.ok(again.before===r.n&&Math.abs(gain(t)-own-again.n/100)<1e-9,'a new one replaces it');
+  luck=1-1e-9;const again=c.stage2(id);assert.ok(again.n===stage2.high&&again.before===r.n&&Math.abs(gain(t)-own-again.n/100)<1e-9,'a new one replaces it');
   // A Stage 1 afterwards replaces it too, and is what it always was.
   let one;do{c.state.busy=0;one=c.remap(id)}while(one.result!=='ok');
   assert.ok(one.n>=4&&one.n<=15&&one.before===again.n&&t.stage2===0&&t.ecu===one.n);
@@ -584,6 +585,15 @@ test('Stage 2 needs both big parts, gives 30 to 45 per cent by luck alone and ne
  const load=o=>career({saved:JSON.stringify({cars:{bmw:o}})}).car('bmw');
  for(const v of [29,46,900,31.5,'40',null])assert.ok(load({hibrids:true,lielsprauslas:true,stage2:v,ecu:9}).stage2===0&&load({hibrids:true,lielsprauslas:true,stage2:v,ecu:9}).ecu===9);
  assert.equal(load({hibrids:true,stage2:40}).stage2,0);assert.deepEqual([load({hibrids:true,lielsprauslas:true,stage2:40,ecu:9})].map(t=>[t.stage2,t.ecu])[0],[40,0]);
+});
+test('Every Stage 2 there is makes every car quicker, whatever the time step',()=>{
+ // The slipping clutch used to throw the wheels past the engine and tear them back, so an M4 with 42 per cent was slower than from the factory.
+ for(const dt of [.01,1/60])for(const id of collection){
+  const plain=sprint(specs[id],100,dt),times=[];
+  for(let n=stage2.low;n<=stage2.high;n++){const t=sprint(tuned(specs[id],{...stock(),[big(id)]:true,lielsprauslas:true,stage2:n}),100,dt);times.push(t);assert.ok(t<plain-.05,id+' with '+n+' per cent: '+t.toFixed(2)+' s, from the factory '+plain.toFixed(2)+' s')}
+  // Where the tyres are the limit more power changes nothing, but it is no lottery either.
+  if(id==='m4'||id==='e90')assert.ok(Math.max(...times)-Math.min(...times)<.05,id+' pulls away by luck: '+times.map(t=>t.toFixed(2)).join(' '));
+ }
 });
 test('The prizes of the bosses never undo a Stage 2',()=>{
  const c=rich({random:()=>.1}),cars=['bmw','golf','e91','bora'];for(const k of cars){c.buy(k,'hibrids');c.buy(k,'lielsprauslas');assert.equal(c.stage2(k).result,'ok')}
