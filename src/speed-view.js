@@ -98,16 +98,16 @@ export function speedView(scene,post){
      // breaks up repeated silhouettes without flicker or extra frame history.
      float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
      float count=clamp(pixels*.55,2.,float(TAPS));
-     vec3 sum=texture2D(frame,uvScreen).rgb;
-     float weight=1.;
+     // The outline of the cabin is empty, so on its smoothed rim the fourth channel tells how much of a point is town.
+     vec4 sum=texture2D(frame,uvScreen);
+     if(sum.a<.01)discard; // the cabin will cover this
      for(int i=0;i<TAPS;i++){
        float t=(float(i)+jitter)/count;
        if(t>=1.) break;
-       sum+=texture2D(frame,uvScreen-span*t).rgb*(1.-t);
-       weight+=1.-t;
+       sum+=texture2D(frame,uvScreen-span*t)*(1.-t);
      }
      // The framebuffer already contains the game's display colour transform.
-     gl_FragColor=vec4(sum/weight,1.);
+     gl_FragColor=vec4(sum.rgb/sum.a,1.);
    }`
  }));
  const plain=pass.material,distances={value:null},travel={value:0};
@@ -134,21 +134,33 @@ export function speedView(scene,post){
   renderer.copyFramebufferToTexture(own);
  };
  let intensity=1;
+ /**
+  * With nothing to put between the town and the car, the car goes first: from the driver's seat it covers more than half
+  * of the picture, and the card then skips the town behind it. The cabin goes before the body, which it hides as well.
+  */
+ function early(body,cabin,first){
+  if(body.userData.first===first)return;
+  body.userData.first=first;
+  body.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.renderOrder=first?-.8:3});
+  if(first)cabin?.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.renderOrder=-.9});
+ }
  return {
   setIntensity(value){
    intensity=clamp(value,0,1);
    if(!intensity){own?.dispose();own=frame.value=null}
   },
   protect(body){
-   body.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.renderOrder=3});
+   body.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.renderOrder=3});body.userData.first=false;
   },
-  render(renderer,camera,amount,heading,pitch){
+  /** `body` is the player's car and `cabin` what is inside it. */
+  render(renderer,camera,amount,heading,pitch,body=null,cabin=null){
    stretch.value=.13*amount*intensity;
    pass.material=deep&&post.deep?deep:plain;
    if(pass.material===deep){travel.value=1.15*amount*intensity;stretch.value=.15*Math.min(1,amount*2.2)*intensity}
    // Skip the copy and the draw for subpixel streaks and leave the mesh
    // hidden for both the rear-view mirrors and the comparison camera.
    pass.visible=stretch.value*Math.max(renderer.domElement.width,renderer.domElement.height)>.25;
+   if(body)early(body,cabin,!pass.visible&&!post.active);
    if(pass.visible)direction.set(Math.sin(heading),Math.tan(pitch),-Math.cos(heading),0);
    post.render(camera);
    pass.visible=false;

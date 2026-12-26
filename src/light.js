@@ -2,6 +2,7 @@ import * as T from 'three';
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
 import hdr from '../data/materials/kloofendal_38d_partly_cloudy_puresky.hdr';
 import {H} from './height.js';
+import {Casters,boundless} from './shadow-parts.js';
 import {colourGrade,weatherTones} from './colour-grade.js';
 import {inMotion,damageCount} from './impacts.js';
 import {winter,december,showers} from './season.js';
@@ -29,6 +30,8 @@ const REACH=pick(poor?30:36,46,56,72),SIZE=pick(poor?768:1024,2048,2048,4096),DE
 
 // Metres between a surface and its own shadow. Four looks at larger texels show stripes sooner than nine.
 const AWAY=poor?.07:.026;
+// How many frames share the work of one map.
+const PARTS=4;
 
 // The town throws its shadow into one large map that is redrawn only after some
 // metres of driving. Cars have a small, sharp map of their own in every frame.
@@ -36,8 +39,8 @@ const AWAY=poor?.07:.026;
 // Beyond the town map a coarse one covers the rest of the view. Only the scenery
 // (Lambert) samples it, so the cars keep their texture units. Weak phones go without.
 const FAR=pick(0,170,235,340),FAR_SIZE=pick(1,1024,2048,4096);
-// Only the depth counts. Strong cards draw it in the background first, see lights().
-const farTarget=()=>new T.WebGLRenderTarget(FAR_SIZE,FAR_SIZE,ultra?{format:T.RedFormat,depthTexture:new T.DepthTexture(FAR_SIZE,FAR_SIZE,T.UnsignedShortType)}:{depthTexture:new T.DepthTexture(FAR_SIZE,FAR_SIZE,T.UnsignedIntType)});
+// Only the depth counts. It is drawn in the background first, see lights().
+const farTarget=()=>new T.WebGLRenderTarget(FAR_SIZE,FAR_SIZE,{format:T.RedFormat,depthTexture:new T.DepthTexture(FAR_SIZE,FAR_SIZE,ultra?T.UnsignedShortType:T.UnsignedIntType)});
 const farMap=farTarget();
 farMap.depthTexture.compareFunction=T.LessEqualCompare; // the card blends four samples itself
 farMap.depthTexture.magFilter=farMap.depthTexture.minFilter=T.LinearFilter;
@@ -199,16 +202,6 @@ if(rich){
 #else
  gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);
 #endif`);
-/** Shadow casters are either the moving ones or everything else, and that may be drawn a part at a time. */
-class Casters extends T.Frustum{
- constructor(moving){super();this.moving=moving;this.parts=1;this.part=0}
- intersectsObject(o){
-  return !!o.userData.moves===this.moving&&(this.parts===1||o.id%this.parts===this.part)&&(boundless.has(o)||super.intersectsObject(o));
- }
-}
-/** Meshes that are never left out, because their instances may be anywhere. three.js would draw them into every map. */
-const boundless=new Set();
-
 const skyData=new HDRLoader().parse(hdr.buffer);
 export const radiance=new T.DataTexture(skyData.data,skyData.width,skyData.height,T.RGBAFormat,T.HalfFloatType);
 radiance.flipY=true;
@@ -344,10 +337,11 @@ export function lights(scene,renderer){
    dome.groundColor.copy(earth).lerp(rainEarth,rain).lerp(soil,night);
  }
 
- // All maps are drawn inside renderer.render. Strong cards have large ones: they draw the next town map and the
- // next coarse map in the background, a part in each frame, so that no single frame takes longer than the rest.
- const {shadowMap}=renderer,drawShadows=shadowMap.render,clear=renderer.clear,extra=[],casting=new WeakSet();
- const plate=()=>new T.WebGLRenderTarget(SIZE,SIZE,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthTexture:new T.DepthTexture(SIZE,SIZE,T.UnsignedShortType)});
+ // All maps are drawn inside renderer.render. The next town map and the next coarse map are drawn in the background,
+ // a part in each frame, so that no single frame takes longer than the rest. In one piece they doubled the
+ // triangles of a frame, several times a second at speed.
+ const {shadowMap}=renderer,drawShadows=shadowMap.render,clear=renderer.clear,extra=[],casters=[],casting=new WeakSet();
+ const plate=()=>new T.WebGLRenderTarget(SIZE,SIZE,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,...ultra?{depthTexture:new T.DepthTexture(SIZE,SIZE,T.UnsignedShortType)}:{}});
  const background=(parts,like,map,finish)=>{
   const light=new T.DirectionalLight(),{shadow}=light;
   Object.assign(shadow.camera,like);shadow.camera.updateProjectionMatrix();shadow.mapSize.setScalar(map.width);shadow.map=map;
@@ -360,21 +354,18 @@ export function lights(scene,renderer){
    }};
  };
  const box=r=>({left:-r,right:r,top:r,bottom:-r});
- let next=null,distant=null;
- if(ultra){
-  sun.shadow.map=plate();
-  next=background(4,{...box(REACH),near:.5,far:300},plate(),()=>{
-   const {shadow}=next.light,shown=sun.shadow.map;
-   sun.shadow.map=shadow.map;shadow.map=shown;sun.shadow.matrix.copy(shadow.matrix);
-   sun.target.position.copy(next.light.target.position);sun.position.copy(next.light.position);
-  });
- }
+ let distant=null;
+ sun.shadow.map=plate();
+ const next=background(PARTS,{...box(REACH),near:.5,far:300},plate(),()=>{
+  const {shadow}=next.light,shown=sun.shadow.map;
+  sun.shadow.map=shadow.map;shadow.map=shown;sun.shadow.matrix.copy(shadow.matrix);
+  sun.target.position.copy(next.light.target.position);sun.position.copy(next.light.position);
+ });
  if(FAR){
   renderer.initRenderTarget(farMap); // the mirrors may ask for it before the first shadows are drawn
-  const hidden=ultra?farTarget():farMap;
-  distant=background(ultra?8:1,{...box(FAR),near:1,far:1100},hidden,()=>{
+  const hidden=farTarget();
+  distant=background(ultra?8:PARTS,{...box(FAR),near:1,far:1100},hidden,()=>{
    distant.light.shadow.matrix.toArray(farMatrix);
-   if(hidden===farMap)return;
    const {state,properties}=renderer,gl=renderer.getContext(),target=renderer.getRenderTarget();
    state.bindFramebuffer(gl.READ_FRAMEBUFFER,properties.get(hidden).__webglFramebuffer);
    state.bindFramebuffer(gl.DRAW_FRAMEBUFFER,properties.get(farMap).__webglFramebuffer);
@@ -385,13 +376,16 @@ export function lights(scene,renderer){
  /** What stands too far away to throw a shadow into the town map belongs into the coarse one: everything
   * made of a material that throws a shadow somewhere. The larger town map of strong cards takes it, too. */
  function gather(world){
-  boundless.clear();extra.length=0;
+  boundless.clear();extra.length=casters.length=0;
   world.traverse(o=>{
    if(!o.isMesh)return;
    if(!o.frustumCulled)boundless.add(o);
    if(o.castShadow&&!o.userData.moves)casting.add(o.material);
   });
-  if(FAR)world.traverseVisible(o=>{if(o.isMesh&&!o.castShadow&&!o.userData.moves&&casting.has(o.material))extra.push(o)});
+  world.traverseVisible(o=>{
+   if(!o.isMesh||o.userData.moves)return;
+   if(o.castShadow)casters.push(o);else if(FAR&&casting.has(o.material))extra.push(o);
+  });
  }
  function draw(lamps,world,camera,all){
   for(const o of boundless)o.frustumCulled=true;
@@ -402,14 +396,15 @@ export function lights(scene,renderer){
  }
  shadowMap.render=(lamps,world,camera)=>{
   if(!shadowMap.autoUpdate||!lamps.length)return;
-  const {needsUpdate}=sun.shadow,job=next?.part>=0?next:distant?.part>=0?distant:null;
+  const {needsUpdate}=sun.shadow,job=next.part>=0?next:distant?.part>=0?distant:null;
   if(needsUpdate||job?.part===0)gather(world);
   draw(lamps,world,camera,ultra&&needsUpdate);
   if(!job||needsUpdate&&!job.whole)return;
-  const casters=job.light.shadow._frustum;
-  casters.parts=job.whole?1:job.parts;casters.part=job.part;
+  const {shadow}=job.light,all=ultra||job===distant;
+  if(!job.part&&!job.whole){shadow.updateMatrices(job.light);shadow._frustum.divide(all?casters.concat(extra):casters,job.parts)}
+  shadow._frustum.parts=job.whole?1:job.parts;shadow._frustum.part=job.part;
   if(job.part>0)renderer.clear=()=>{};
-  draw([job.light],world,camera,true);
+  draw([job.light],world,camera,all);
   renderer.clear=clear;
   if(job.whole||++job.part===job.parts){job.part=-1;job.finish()}
  };
@@ -427,23 +422,23 @@ export function lights(scene,renderer){
    stirred=fallen; // something falls, settles or is put back
    near.target.position.set(x,y,z);near.position.copy(near.target.position).addScaledVector(way,143);
    // A map that is still being drawn is finished first, or a slow computer would never get to see one.
-   if(strays>(ultra?9:7)&&!(next?.part>=0&&strays<40&&!stirs)){
+   if(strays>(ultra?9:7)&&!(next.part>=0&&strays<40&&!stirs)){
      X=x;Z=z;snap(x,y,z,texel);
-     if(next&&strays<40&&!stirs)next.place(spot,143);
+     if(strays<40&&!stirs)next.place(spot,143);
      else{
       sun.target.position.copy(spot);sun.position.copy(spot).addScaledVector(way,143);
-      sun.shadow.needsUpdate=true;if(next)next.part=-1;
+      sun.shadow.needsUpdate=true;next.part=-1;
      }
    }else if(stirs){
      sun.shadow.needsUpdate=true;
      // The map in the background would show how things stood a moment ago.
-     if(next?.part>=0){next.part=-1;sun.target.position.copy(next.light.target.position);sun.position.copy(next.light.position)}
+     if(next.part>=0){next.part=-1;sun.target.position.copy(next.light.target.position);sun.position.copy(next.light.position)}
    }
    // Rarely, and not in the same frame as the town map unless the view has jumped.
    const strayed=Math.hypot(farX-x,farZ-z);
    if(FAR&&strayed>30&&(strayed>60||distant.part<0&&!sun.shadow.needsUpdate)){
      farX=x;farZ=z;distant.place(snap(x,y,z,farTexel),550);
-     distant.whole=!ultra||strayed>60;
+     distant.whole=strayed>60;
    }
  }
 }

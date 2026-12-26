@@ -129,6 +129,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error(gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1,.05,705);
  scene.matrixAutoUpdate=false; // it never moves, and otherwise every matrix below it is multiplied again in every frame
+ // What is hidden finds its place when it is shown again. Hundreds of parts wait like that: workshops, other cars, people.
+ scene.updateMatrixWorld=force=>{const {children}=scene;for(let i=0;i<children.length;i++)if(children[i].visible||force)children[i].updateMatrixWorld(force)};
  await ready;packSky(radiance);
  await step(.40);
  attachPhotos(town);
@@ -231,7 +233,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   settleShadow=terrainShadow(body,surfaceAt);settleNeon();
   if(kind==='bmw'&&previewPaint)auto.paint.set(previewPaint);
   speedFx.protect(body);
-  if(ultra)mask=cabinMask(auto.cabinGroup);
+  if(level==='full')mask=cabinMask(auto.cabinGroup);
   auto.connectMirrors(reflected.texture);
   body.rotation.order='YXZ';scene.add(body);
   marks.reset();mirrorTime=Infinity;
@@ -586,7 +588,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(studio)return studio.draw(shape);
   water.reflect(renderer,scene,camera,dt);
   mask(inside&&post.masks);
-  speedFx.render(renderer,camera,filmed||staged?0:envelope.blur,dir+car.slip,pitch);
+  // From the driver's seat a phone goes without the blur: little of it is seen there, and the car can be drawn first.
+  speedFx.render(renderer,camera,filmed||staged||inside&&level!=='full'?0:envelope.blur,dir+car.slip,pitch,body,auto.cabinGroup);
   mask(false);
   if(mirrored)mirrored(body,dt,inside);else if(inspecting&&!staged)reflectStreet();
  }
