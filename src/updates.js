@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.266',date:'26.12.2026.',title:'Zeme vairs neatpaliek no auto',changes:[
+  ['Zeme vairs neatpaliek no auto',
+   'Ātri braucot, ielas un zāle parādās laikus, nevis pēc vairākām sekundēm',
+   'Ja kaut kur zemes vēl nav, to aizpilda vispirms']
+ ]},
  {version:'1.265',date:'26.12.2026.',title:'Sākuma lapa gatavo spēli arī paslēptā cilnē',changes:[
   ['Ielāde arī citā cilnē',
    'Spēle sagatavojas arī tad, ja pa to laiku pārslēdzies uz citu cilni']
