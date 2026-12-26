@@ -44,6 +44,15 @@ for(const road of lanes)for(const side of [-1,1]){
 }
 for(const wall of walls)wall.tops=wall.line.map(([x,z])=>1.2+.15*Math.sin(.28*x+.16*z));
 
+// The crest on the climb after the southern hairpin. Positive along goes
+// downhill towards the left turn. Keep the lip level across the racing line.
+const cx=X+12,cz=Z+69,s=.487,c=.8734;
+export const nearCrest=(x,z)=>Math.abs(x-cx)<25&&Math.abs(z-cz)<28&&Math.abs((x-cx)*c+(z-cz)*s)<12;
+function lip(x,z){
+ const along=(x-cx)*s-(z-cz)*c,across=(x-cx)*c+(z-cz)*s;
+ return 1.25*Math.exp(-along*along/82-(across/12)**6);
+}
+
 // Ground from the laser survey, see tools/vecpils.py. Blend back into the
 // surrounding map beyond the banks. The road mesh uses this same 4 m lattice.
 export function relief(x,z,base){
@@ -51,5 +60,5 @@ export function relief(x,z,base){
  const a=i%1,b=j%1;
  const rise=((heights[k]*(1-a)+heights[k+1]*a)*(1-b)+(heights[k+89]*(1-a)+heights[k+90]*a)*b)*.05-5;
  const fade=Math.min(1,(176-Math.abs(u))/48,(256-Math.abs(v))/40);
- return base+(rise-base)*fade*fade*(3-2*fade);
+ return base+(rise+lip(x,z)-base)*fade*fade*(3-2*fade);
 }
