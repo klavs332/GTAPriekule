@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.275',date:'26.12.2026.',title:'MOZA sajūga pedālis arī ar automātisko kārbu',changes:[
+  ['MOZA sajūga pedālis',
+   'Sajūgs darbojas arī ar automātisko kārbu. Izspied pedāli, lai uzgāzētu uz vietas, un pakāpeniski atlaid, lai sāktu braukt',
+   'Stūres vadību tagad aktivizē arī sajūga nospiešana. Ja braucot atvieno atsevišķu USB sajūga pedāli, spēle apstājas pauzē']
+ ]},
  {version:'1.274',date:'26.12.2026.',title:'Firefox: mazāk rāvienu braucot',changes:[
   ['Firefox: mazāk rāvienu braucot',
    'Attēls vairs neapstājas, kad blakus pirmoreiz parādās cits auto',
