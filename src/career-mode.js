@@ -730,11 +730,13 @@ export function careerMode(host){
  // The career is one screen after another: the blacklist, the chosen boss with his races. The workshops are a side step.
  let chosen=null,screen='list'; // the boss whose screen it is, and which one is open
  const prizeOf=e=>e.wins?nameOf(e.wins):lotOf(e)?placeOf(lotOf(e)).name:euro(e.prize+e.second.prize);
- const before={boss:'list',shops:'list'},titles={list:'Melnais saraksts',boss:'Izaicinājums',shops:'Darbnīcas'};
+ const before={boss:'list',races:'list',shops:'list'},titles={list:'Melnais saraksts',boss:'Izaicinājums',races:'Citas sacīkstes',shops:'Darbnīcas'};
  function leaf(to){
   screen=to;$('career').dataset.screen=to;$('careerTitle').textContent=titles[to];$('careerBack').hidden=!before[to];$('careerSide').scrollTop=0;
   if(to==='list')$('blacklist').children[ladder.indexOf(chosen)].scrollIntoView({block:'nearest'});
  }
+ /** The races of no boss, from the list or from the screen of a boss who asks for them. */
+ const races=from=>{before.races=from;leaf('races')};
  /** One screen back. False at the first one. */
  function stepBack(){if(!before[screen])return false;leaf(before[screen]);return true}
  /** `back`: from the card of a race to the screen it was opened from. */
@@ -759,7 +761,7 @@ export function careerMode(host){
    choice($('shopList'),{icon:shut?'lock-icon':k+'-icon',title:p.name,text:shut?'Atver: uzvari '+whoOpens(p):lot?[...new Set(lot.cars.map(c=>nameOf(c.kind)))].join(', ')+' · rādīt kartē':jobs[k][0]+' · rādīt kartē',
     side:host.metres(Math.hypot(p.x-car.x,p.z-car.z)),disabled:shut,act(){panel('');if(!race)lead(p)}});
   }
-  paintBoss();panel('career');leaf(screen);
+  paintBoss();paintOthers();panel('career');leaf(screen);
  }
  /** One race on the screen of a boss: its sign, what kind it is, its name, and the best result or the prize. */
  function raceRow(x,{name,kind=typeName(x),open,note=''}){
@@ -778,16 +780,21 @@ export function careerMode(host){
   $('bossRounds').replaceChildren(...his.map(x=>{const wait=life.before(x.id);return raceRow(x,{name:route(x).name,open:life.open(x.id)&&!wait,note:wait?' · pēc '+PAST[wait.type]:''})}));
   const go=$('bossGo');go.disabled=!!race||!life.open(e.id);go.onclick=()=>show(life.round(e));
   go.textContent=beaten?'Braukt vēlreiz':!next?'Vispirms uzvari '+ladder[i-1].whom:left?'Uzvari vēl '+left+(left===1?' sacīksti':' sacīkstes'):'Izaicināt '+e.whom;
-  // A boss without races of his own takes any ordinary one, so all that are open stand under him: the new ones first. Under the others are those of their
-  // own stage. Those open from the first day belong to the first one of these bosses, and can be driven for the money before it is his turn.
-  const every=next||life.done&&i===ladder.length-1,first=ladder.findIndex(b=>!racesOf(b).length),list=of?racesOf(e):events.filter(x=>common(x)&&(every?x.after<=s.beaten:Math.max(first,x.after)===i));
-  if(next&&!of)list.sort((a,b)=>(s.wins[a.id]>0)-(s.wins[b.id]>0)||b.after-a.after);
-  $('racesHead').hidden=!list.length;$('nextRaces').textContent=of?have+' no '+of+' uzvarētas':next?have+' no '+need:'';$('nextRaces').classList.toggle('all',have>=need);
+  // A boss without races of his own takes any of the others, which have a screen to themselves: see paintOthers().
+  const list=racesOf(e);$('racesHead').hidden=!of&&!next;$('toRaces').hidden=!!of||!next;
+  $('nextRaces').textContent=of?have+' no '+of+' uzvarētas':next?have+' no '+need:'';$('nextRaces').classList.toggle('all',have>=need);
   const parts=of||need;$('bossNeed').hidden=!of&&!next;$('bossNeed').classList.toggle('all',have>=need);
   $('bossNeed').replaceChildren(...Array.from({length:parts},(_,k)=>{const u=document.createElement('u');u.className=k<have?'done':k<need?'must':'';return u}));
-  $('eventsTitle').hidden=!list.length;
-  $('eventsTitle').textContent=beaten?'Var braukt arī tālāk, par naudu':next&&!left?'Pietiek, lai izaicinātu '+e.whom:of?'Lai izaicinātu '+e.whom+', uzvari jebkuras '+need+' no '+of:next?'Lai izaicinātu '+e.whom+', uzvari '+(left===1?'vienu':left)+' no šīm':list.some(x=>life.open(x.id))?'Pagaidām tikai par naudu':'Šīs vēl atvērsies';
+  $('eventsTitle').hidden=!of&&!next;
+  $('eventsTitle').textContent=beaten?'Var braukt arī tālāk, par naudu':next&&!left?'Pietiek, lai izaicinātu '+e.whom:of?'Lai izaicinātu '+e.whom+', uzvari jebkuras '+need+' no '+of:'Lai izaicinātu '+e.whom+', uzvari '+(left===1?'vienu':left)+' no citām sacīkstēm';
   $('events').replaceChildren(...list.map(x=>{const open=life.open(x.id);return raceRow(x,{name:x.name,open,note:open?'':' · atvērsies '+waits(x)})}));
+ }
+ /** The ordinary races that belong to no boss: what can be driven now and is not won yet on top, what is still shut at the end. */
+ function paintOthers(){
+  const e=life.next(),asks=e&&!racesOf(e).length&&life.asks(e),order=x=>!life.open(x.id)?2+x.after:s.wins[x.id]>0?1:0,list=events.filter(common).sort((a,b)=>order(a)-order(b)),open=list.filter(x=>life.open(x.id)).length;
+  $('othersOpen').textContent=open+' vaļā';
+  $('othersTitle').textContent=asks?.left?'Uzvari '+(asks.left===1?'vienu':'vēl '+asks.left)+', un '+e.name+' tevi pieņems':'Brauc par naudu, kad gribi';
+  $('others').replaceChildren(...list.map(x=>{const free=life.open(x.id);return raceRow(x,{name:x.name,open:free,note:free?'':' · atvērsies '+waits(x)})}));
  }
  /** How to get every car: the next step on top, then all of them with the way there. */
  function guide(){
@@ -795,7 +802,7 @@ export function careerMode(host){
   const free=!race&&!test&&host.told()&&!patrol.chasing,{title,text,go}=nextStep(life,nameOf);
   $('howTitle').textContent=title;$('howText').textContent=text;
   $('howGo').hidden=!go||!free;$('howGo').textContent=go==='boss'?'Uz sacīksti':'Izvēlēties sacīksti';
-  $('howGo').onclick=go==='boss'?()=>show(life.round(life.next())):()=>{toggle();leaf('boss');$('racesHead').scrollIntoView({block:'start'})};
+  $('howGo').onclick=go==='boss'?()=>show(life.round(life.next())):()=>{toggle();if(racesOf(chosen).length){leaf('boss');$('racesHead').scrollIntoView({block:'start'})}else races('list')};
   $('howCars').replaceChildren();
   for(const w of waysTo(life)){
    const act={buy:()=>{panel('');lead(placeOf(w.lot))},boss:life.ready&&(()=>show(life.round(w.boss)))}[w.state];
@@ -805,7 +812,7 @@ export function careerMode(host){
   panel('howto');$('howto').scrollTop=0;
  }
  $('goHowto').onclick=$('settingsHowto').onclick=guide;
- $('goCareer').onclick=toggle;$('careerBack').onclick=stepBack;$('goShops').onclick=()=>leaf('shops');$('careerGarage').onclick=()=>host.garage();
+ $('goCareer').onclick=toggle;$('careerBack').onclick=stepBack;$('goShops').onclick=()=>leaf('shops');$('goRaces').onclick=()=>races('list');$('toRaces').onclick=()=>races('boss');$('careerGarage').onclick=()=>host.garage();
  $('prompt').onclick=enter;$('dynoClose').onclick=endTest;
  $('introBack').onclick=()=>{const back=!street;panel('');if(back)toggle(true)};
  $('ghostOn').onchange=()=>{ghost.on=$('ghostOn').checked};
