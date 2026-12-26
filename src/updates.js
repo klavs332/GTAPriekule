@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.281',date:'26.12.2026.',title:'Izpūtēju arkas līdz bufera apakšmalai',changes:[
+  ['Aizmugures buferi',
+   'Tūninga buferu izgriezumi tagad ir atvērti uz leju. Zem izpūtēju galiem vairs nav plastmasas joslas']
+ ]},
  {version:'1.280',date:'26.12.2026.',title:'Rāvienu skaitītājs vienmēr ieslēgts visiem',changes:[
   ['Skaitām, kur spēle raustās',
    'Spēle no visiem spēlētājiem bez vārda saskaita, kur un kāpēc tā raustās, lai mēs zinātu, ko labot',
