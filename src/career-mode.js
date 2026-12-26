@@ -142,7 +142,7 @@ export function careerMode(host){
  const starters=e=>e.story?undefined:lineup(e.id,specs[car.kind]&&(own()?tuned(specs[car.kind],own()):specs[car.kind]),{snow:winter,turn:s.wins[e.id]||0});
  /** Everything slow about a start is done while its card is being read, so that the lights do not stutter. */
  function getReady(e){
-  const drift=e.type==='drifts',list=drift?[]:starters(e).map(({kind,color,plate})=>({kind,color,plate}));
+  const drift=e.type==='drifts',list=drift?[]:starters(e).map(({kind,color,plate,livery})=>({kind,color,plate,livery}));
   if(e.night&&!drift)list.push(patrolCar);
   if(!drift&&!route(e).free&&ghost.on&&own()&&ghost.has(e.id,car.kind,winter,route(e).length))list.push({kind:car.kind,ghost:true});
   world.expect(list);

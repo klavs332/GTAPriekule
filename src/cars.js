@@ -24,7 +24,8 @@ import {estateBody,estatePart} from './estate.js';
 import {buildE91} from './touring.js';
 import {avus,s4Body,s4Deck,s4Emblem,s4Roof,s4Side,s4Trim,s4Wall} from './audi-s4.js';
 import {audi80Interior,s4Interior,superbInterior} from './audi-interior.js';
-import {audi80Body,audi80Deck,audi80Emblem,audi80Roof,audi80Side,audi80Trim,audi80Wall,audi80Wheel,audi80rBody,audi80rWheel} from './audi80.js';
+import {audi80Body,audi80Deck,audi80Emblem,audi80Roof,audi80Side,audi80Trim,audi80Wall,audi80Wheel} from './audi80.js';
+import {audi80rBody,audi80rDeck,audi80rRoof,audi80rSide,audi80rTrim,audi80rWall,audi80rWheel} from './audi80r.js';
 import {vwDash} from './dash-vw.js';
 import {buildPassat,passatLook} from './passat.js';
 import {superbBody,superbDeck,superbEmblem,superbRoof,superbSide,superbTrim,superbWall,superbWheel} from './superb.js';
@@ -33,6 +34,7 @@ import {paints} from './paints.js';
 import {underglow} from './underglow.js';
 import {rusty,rotten} from './rust.js';
 import {bumperEnds} from './bumpers.js';
+import {dress} from './livery.js';
 
 const pi=Math.PI,clamp=T.MathUtils.clamp;
 // Round parts of the simplified model need far fewer sides.
@@ -190,11 +192,11 @@ function wheelAt(parent,kind,side,z,spec,mats,own){
 
 // Cars drawn from a plan outline instead of a finished model, each from its own file. Those with a
 // `cabin` of their own are front-driven petrol cars with their own badges and wheels as well.
-const eighty={wall:audi80Wall,deck:audi80Deck,side:audi80Side,roof:audi80Roof,trim:audi80Trim,cabin:audi80Interior,emblem:()=>audi80Emblem(paintedLabel)};
+const eighty={cabin:audi80Interior,emblem:()=>audi80Emblem(paintedLabel)};
 const drawn={
- audi80:{...eighty,name:'Audi 80 quattro',spec:audi80Body,seat:0x3f4144,bolster:0x26282b,wheel:audi80Wheel},
+ audi80:{...eighty,name:'Audi 80 quattro',spec:audi80Body,wall:audi80Wall,deck:audi80Deck,side:audi80Side,roof:audi80Roof,trim:audi80Trim,seat:0x3f4144,bolster:0x26282b,wheel:audi80Wheel},
  // Only the boss of the Līgo track drives it, so it is never in the garage.
- audi80r:{...eighty,name:'Audi 80 rallijkross',spec:audi80rBody,seat:0x1c1d1f,bolster:0x26282b,wheel:audi80rWheel},
+ audi80r:{...eighty,name:'Audi 80 rallijkross',spec:audi80rBody,wall:audi80rWall,deck:audi80rDeck,side:audi80rSide,roof:audi80rRoof,trim:audi80rTrim,seat:0x1c1d1f,bolster:0x26282b,wheel:audi80rWheel},
  s4:{name:'Audi S4 Avant',spec:s4Body,wall:s4Wall,deck:s4Deck,side:s4Side,roof:s4Roof,trim:s4Trim,seat:0x4b4e52,bolster:0x191a1c,
   cabin:s4Interior,emblem:()=>s4Emblem(paintedLabel),wheel:avus},
  superb:{name:'Škoda Superb',spec:superbBody,wall:superbWall,deck:superbDeck,side:superbSide,roof:superbRoof,trim:superbTrim,seat:0x35383c,bolster:0x222427,
@@ -491,11 +493,13 @@ function finishWhole(kind,remote,phone,color,number){
  * `color` (hex) and `plate` (text) dress a car differently.
  * `neon` (hex) is the light under it, `car.neon(color)` changes it or, without one, puts it out.
  * `height` -10..10 is the level of the coilovers, `car.raise(level)` changes it.
+ * `livery` is the drawing of a boss over his paint, by its name in livery.js.
  * `rust` 0..1 can be changed later on the player's own car and with `ages`: `car.rust.value`.
  */
 export function makeCar(kind,options={}){
  const car=assemble(kind,options),rust=car.rust={value:options.rust||0};
  if(!options.remote||options.ages||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles),new T.Vector4(...bumperEnds(kind,car.axles)),rotten(kind));
+ if(options.livery){const undress=dress(car.group,options.livery,car.paint||new T.Color(options.color??garage.find(g=>g.id===kind)?.color)),dispose=car.dispose;car.dispose=()=>{undress();dispose()}}
  car.neon=underglow(car.group);car.neon(options.neon);if(options.height)car.raise(options.height,true);
  return car;
 }
