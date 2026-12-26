@@ -304,7 +304,7 @@ test('Gallery route pictures correspond to the 13 named starting positions',()=>
   assert.equal(pictures.length,sections.length);
   for(const [i,[,name]] of pictures.entries()){
     assert.equal(name,i<7?'Baznicas-'+(i+1):'Centrs-'+(i-6));
-    assert.ok(fs.statSync(name+'.png').size>10000);
+    assert.ok(fs.statSync('bildes/'+name+'.png').size>10000);
   }
   assert.ok(html.includes('Priekule.html#posms='));
 });
@@ -313,7 +313,7 @@ test('All gallery photographs lead to a drivable address',()=>{
   const shots=[...html.matchAll(/^ \['([a-zA-Z0-9]+)','([^']+)'/gm)];
   assert.equal(shots.length,13);
   for(const [,name,address] of shots){
-    assert.ok(fs.statSync(name+'.png').size>10000);
+    assert.ok(fs.statSync('bildes/'+name+'.png').size>10000);
     const url=new URL('file:///Priekule.html#adrese='+encodeURIComponent(address));
     const key=new URLSearchParams(url.hash.slice(1)).get('adrese');
     assert.ok(addresses.has(key));

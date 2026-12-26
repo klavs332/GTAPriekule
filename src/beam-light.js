@@ -22,13 +22,15 @@ float headlight(vec3 p,int i){
  for(int k=0;k<2;k++){
   float u=(s+(k==0?d.w:-d.w))/f;
   // Level on the left, where oncoming drivers are, and rising by fifteen degrees on the right.
-  float edge=v+.0105-clamp(u-.004,0.,.17)*.27;
+  float edge=v+.0105-clamp(u-.004,0.,.42)*.27;
   float soft=.0035+.05/(f+1.),cut=1.-smoothstep(-soft,soft+.05/f,edge);
   float wide=exp(-u*u*(u<0.?4.6:3.6)),near=smoothstep(-.62,-.10,v);
   float streaks=1.+.10*sin(u*41.+2.*sin(u*17.+float(k)*2.4))*near;
   float carpet=wide*mix(.34,1.,near)*streaks;
+  // The dim light far to both sides, more of it on the verge.
+  float spill=.17/(1.+u*u*(u<0.?3.2:1.7));
   float spot=.8*exp(-(u-.035)*(u-.035)*62.-(v+.017)*(v+.017)*1050.)+.40*exp(-(u-.02)*(u-.02)*15.-(v+.045)*(v+.045)*260.);
-  sum+=(carpet*.54+spot*1.75)*cut+.010*exp(-u*u*2.6-max(0.,v)*3.);
+  sum+=(carpet*.48+spill+spot*1.75)*cut+spill*.14*exp(-max(0.,v)*3.);
   beamRim+=spot*exp(-edge*edge/(soft*soft*6.));
  }
  return a.w*sum/(1.+f*f*.0017)*(1.-smoothstep(80.,135.,f));
@@ -44,9 +46,11 @@ vec3 carGlow(vec3 p,vec3 face){
   if(i>=cars)break;
   vec4 t=nightState[${tails}+i];vec3 r=p-t.xyz;float d2=dot(r,r);
   if(d2<150.){
-   // Only behind the car: the lamps look back.
-   float back=dot(r.xz,-nightState[${3+1}+i*2].xz)/sqrt(d2+.05);
-   sum+=vec3(1.,.035,.012)*t.w*smoothstep(-.05,.75,back)/(1.+d2*.55)*(1.-smoothstep(60.,150.,d2));
+   // One pool behind each lamp. They look back, and what faces them gets the most.
+   vec4 d=nightState[${3+1}+i*2];
+   vec2 q=d2+d.w*(d.w+vec2(2.,-2.)*dot(r.xz,vec2(-d.z,d.x))),near=inversesqrt(q+.05);
+   vec2 pool=smoothstep(-.75,1.05,-dot(r.xz,d.xz)*near)*(.12+.88*max(0.,-dot(r,face))*near)/(.8+q*1.1);
+   sum+=vec3(1.,.035,.012)*t.w*(pool.x+pool.y)*(1.-smoothstep(60.,150.,d2));
   }
  }
  for(int i=0;i<2;i++){

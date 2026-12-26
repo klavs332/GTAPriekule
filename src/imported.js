@@ -1,4 +1,4 @@
-// Cars modelled by others, converted by tools/car_model.mjs. The authors are named in the menu and README.
+// Cars modelled by others, converted by tools/car_model.mjs. The authors are named in the menu and docs/auto.md.
 import * as T from 'three';
 import {enamel} from './car.js';
 import {finish,probeReady} from './car-finish.js';

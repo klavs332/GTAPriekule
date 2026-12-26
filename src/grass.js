@@ -274,18 +274,26 @@ export function grass(scene,lawn,uniforms){
  const stand=(wide,corners)=>`
      // Height varies in clumps as well as from tuft to tuft.
      float clump=texture2D(clumps,spot.xz*.11).r-.5,sweep=texture2D(clumps,spot.zx*.019).g-.5;
-     tall=mix(.055+.07*r,.20+.27*r,meadow)*(1.+1.1*clump)*(1.+meadow*1.25*sweep)*reach*step(bare,.25+.6*r);
+     tall=mix(.055+.07*r,.20+.27*r,meadow)*(1.+1.1*clump)*(1.+meadow*1.25*sweep)*reach;
+     // Dry grass is as pale from the air as gravel, but warmer. It is short and thin between loose tussocks,
+     // and leaves the patches free where the ground shows its earth.
+     float dry=smoothstep(.2,.5,bare)*smoothstep(.02,.07,aerial.r-aerial.b);
+     float soil=smoothstep(-.16,.16,bare*.55-.5+(texture2D(clumps,spot.xz*.063).g-.5)*.45);
+     float tussock=smoothstep(-.06,.42,(texture2D(clumps,spot.zx*.23).r-.5)*.75+(texture2D(clumps,spot.xz*.61).g-.5)*.8);
+     tall*=step(mix(bare,.42+.55*soil-.45*tussock,dry),.25+.6*r)*mix(1.,.62+1.55*tussock*(1.-.7*meadow),dry);
      // Here and there a coarser grass has shot up above the rest.
      tall*=1.+.65*step(.86,fract(r*43.7))*(.25+.75*meadow);
      transformed=vec3(position.x*cs-position.z*sn,0.,position.x*sn+position.z*cs);
-     transformed.xz*=(${wide}+.5*meadow)*step(.012,tall);transformed.xz+=spot.xz;
+     transformed.xz*=(${wide}+.5*meadow)*(1.-.18*dry)*step(.012,tall);transformed.xz+=spot.xz;
      float one=fract(r*17.9+floor(float(gl_VertexID)/${corners}.)*.37);
      // Long blades hang over, each its own way.
      transformed.xz+=vec2(cos(one*40.),sin(one*40.))*y*y*tall*(.25+.45*meadow);
      // The roots sit in the shade. Some blades are bleached at the tip.
      float straw=smoothstep(.72,1.,one)*(.35+.45*meadow);
      vec3 stem=mix(tone*(.92+.34*one),vec3(.64,.59,.40),straw*position.y);
-     blade=pow(stem*(.72+.56*position.y),vec3(2.2));`;
+     // Dry tufts are straw with a little green left, dark at the foot, and no two are alike.
+     stem=mix(stem,vec3(.66,.60,.41),dry*(.22+.50*step(.4,fract(one*7.3))))*mix(1.,.92+.30*fract(r*61.3),dry);
+     blade=pow(stem*mix(.72+.56*position.y,.56+.90*position.y,dry),vec3(2.2));`;
  const fine=ultra?layer(132,.172,tuft(11,.13,.0040,.05,2),stand('.95',5)):layer(96,.215,tuft(9,.15,.0052,.06,2),stand('.9',5));
  const coarse=ultra?layer(148,.56,tuft(9,.38,.011,.11,1),stand('1.',3),11.35):layer(120,.58,tuft(9,.40,.013,.10,1),stand('1.',3),10.3);
  // Dandelions, white clover and daisies in mown lawns. Ox-eye daisies, buttercups, red clover, cornflowers

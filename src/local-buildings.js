@@ -1,5 +1,5 @@
 // Independent street elevations. Widths in the LĢIA grid, heights relative
-// to the base of each wing. Reference photos are listed in Eku_parbaude.csv.
+// to the base of each wing. Reference photos are listed in docs/parskati/Eku_parbaude.csv.
 const pi=Math.PI,both=[-1,1],pale=0xfffbea,iron=0x343d3c,glass=0x344354;
 const claret=0x80302e,zinc=0x67696b,cement=0xb6aea1;
 
