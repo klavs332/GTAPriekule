@@ -407,9 +407,10 @@ function load(game,folder){
 }
 const accepts=(header,name)=>(header||'').split(',').some(e=>{const [n,q]=e.split(';').map(s=>s.trim());return n.toLowerCase()===name&&!/^q=0(\.0*)?$/i.test(q||'')});
 
-// Lets phones keep the game on the home screen and open it without the browser around it.
-const MANIFEST=JSON.stringify({id:'/',start_url:'/',scope:'/',name:'NFS Priekule',short_name:'NFS Priekule',lang:'lv',display:'standalone',background_color:'#131417',theme_color:'#131417',
+// The same app, including when Edge needs the explicit console link on every launch.
+const manifest=(start_url,display)=>JSON.stringify({id:'/',start_url,scope:'/',name:'NFS Priekule',short_name:'NFS Priekule',lang:'lv',display,background_color:'#131417',theme_color:'#131417',
   icons:[{src:'/icon.png',sizes:'512x512',type:'image/png',purpose:'any'}]});
+const MANIFEST=manifest('/','standalone'),XBOX_MANIFEST=manifest('/?xbox','fullscreen');
 
 /** The MP3 files in `muzika/` next to the game. Rescanned every minute, so new files appear without a restart. */
 function muzika(game){
@@ -557,7 +558,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
     if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return}
     if(url==='/health'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,players:[...rooms.values()].reduce((n,r)=>n+r.players.size,0),live:live.count(),races:[...rooms.values()].reduce((n,r)=>n+!!r.meet+(r.runs?.size||0),0),konti:!!data,...req.headers['x-forwarded-for']?{}:{serveris:state()}}));return}
     if(url==='/icon.png'&&page.icon){res.setHeader('Cache-Control','max-age=86400');res.setHeader('Content-Type','image/png');res.end(page.icon);return}
-    if(url==='/manifest.webmanifest'&&page.icon){res.setHeader('Content-Type','application/manifest+json');res.end(MANIFEST);return}
+    if(url==='/manifest.webmanifest'&&page.icon){res.setHeader('Content-Type','application/manifest+json');res.end(req.url==='/manifest.webmanifest?xbox'?XBOX_MANIFEST:MANIFEST);return}
     const file=page.files?.get(url);
     if(file){
       if(!accepts(req.headers['accept-encoding'],'br')){res.writeHead(406).end();return}

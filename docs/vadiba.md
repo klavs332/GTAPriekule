@@ -61,6 +61,14 @@ Ja pilsētā kaut kas nav labi, spied **F2** vai spraudītes pogu augšā pa lab
 
 Zem bildes ir katras atzīmes tuvplāns. Datu sākumā ir saraksts **KO LABOT**: piezīme, fails, kas to zīmē, un precīza vieta. Tālāk katrai atzīmei ir izmērs metros, apvilktā mala koordinātās, kas tajā atrodas, ēka ar sienu un augstumu, šķēršļi apkārt, komanda `tools/shot.mjs`, kas uzzīmē to pašu skatu, un saite `#skats=x,z,virziens`, kas noliek auto tajā pašā vietā. Zīmējuma nozīmi nosaka `src/place-marks.js`, tekstu `src/place-report.js`, un `src/look.js` atrod, kas ir zem zīmējuma.
 
+### Xbox konsole
+
+Xbox pārlūkā Microsoft Edge atver [priekule.autobums.lv/?xbox](https://priekule.autobums.lv/?xbox). Ja svira kustina kursoru, turi nospiestu **Menu ☰** un ieslēdz spēles vadību (**Use game controls**). Vajadzīgs WebGL 2 un pārlūka piekļuve pultij.
+
+Sākuma lapā ar **LB** un **RB** pārslēdz sadaļas, ar kreiso sviru vai krustu pārvietojies, ar **A** izvēlies, ar **B** atgriezies pie “Spēlēt”. Labā svira ritina. Pirmajā reizē vari uzreiz sākt ar piedāvāto viesvārdu vai to nomainīt. Savu pogu sarakstu redzēsi sadaļā **Vadība**.
+
+Ja Edge piedāvā tīmekļa lietotnes instalēšanu, sākuma lapā spied **Instalēt spēli**. Ja šīs iespējas nav, ar zvaigznīti Edge adreses joslā saglabā saiti izlasē. Izlase ir saīsne pārlūkā. Atsevišķas spēles Xbox veikalā nav.
+
 ### Spēļu pults
 
 Pievieno pulti un nospied jebkuru pogu. Der Xbox, PlayStation un citas pultis, kurām pārlūks zina standarta izkārtojumu. Pulti var pievienot un atvienot arī spēles laikā. Ja tā atvienojas braucot, gāze un stūre tiek atlaista un spēle apstājas pauzē. Ekrānā redzamie pogu nosaukumi pielāgojas pultij, un tas pats saraksts ir pauzes izvēlnē.
