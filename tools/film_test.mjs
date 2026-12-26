@@ -4,11 +4,69 @@ import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {decode} from '../src/film/mix.js';
+import {team} from '../src/film/team/profiles.js';
+import {original,sameModel,sculpt,shapes} from '../src/film/team/appearance.js';
+import {motion} from '../src/film/team/motion.js';
+import {fingers} from '../src/film/team/fingers.js';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
  export * as tyres from './film/scene04.js';export * as jump from './film/scene00.js';export * as scene from './film/scene02.js';export * as yard from './film/scene01.js';export * as ditch from './film/scene03.js';export {films} from './film/player.js';export * from './film/puppet.js';export {career as scenes} from './film/scenes-career.js';export {AFTER,BEFORE} from './career-mode.js';export {script,said} from './calls.js';export * as T from 'three';
  export {career,fresh,TOLD,ladder} from './career.js'`},bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl','.png':'dataurl','.webp':'dataurl','.mp3':'binary','.glb':'binary'},
  plugins:[{name:'nobody',setup(b){b.onLoad({filter:/film[\\/]actors\.js$/},()=>({contents:'export const castActor=async()=>null'}));b.onResolve({filter:/\/actors\.js$/},()=>({path:'/film/actors.js'}))}}]});
 const M=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64')),{scene,films,T,yard,ditch,jump}=M;
+
+test('Trying on a different face or outfit leaves the original profiles intact',()=>{
+ for(const [index,profile] of team.entries()){
+  const style=original(index),base=structuredClone(profile.shape);
+  assert.deepEqual(sculpt(style),base);
+  for(let form=1;form<shapes.length;form++){
+   const other={...style,form};
+   assert(!sameModel(style,other));
+   assert.notDeepEqual(sculpt(other),base);
+  }
+  assert.deepEqual(profile.shape,base);
+  const next=(index+1)%team.length;
+  for(const field of ['face','hair','top','pants'])assert(!sameModel(style,{...style,[field]:next}));
+  assert(sameModel(style,{...style,skin:0,eyes:1,hairColor:0,topColor:0,pantsColor:0,shoeColor:0}));
+ }
+});
+
+test('Portraits blink fully, keep breathing and look away from a camera behind them',()=>{
+ const group=new T.Group(),Head=new T.Bone(),Spine2=new T.Bone(),shirt=new T.Group();
+ group.add(Spine2);Spine2.add(Head);
+ for(const side of [-1,1]){
+  const eye=new T.Group();eye.position.x=.032*side;eye.userData.turn={};Head.add(eye);
+ }
+ let expression,gaze;
+ const actor={group,bones:{Spine2,Head},pose(){},face:w=>expression=w,look:(...v)=>gaze=v};
+ const animate=motion(0,actor,shirt,0,team[0],()=>{}),lens=new T.Vector3(0,0,1);
+ animate(0,0,0,0,lens);
+ const height=Spine2.position.y,rest=expression.smile;
+ assert.equal(expression.blink,0);
+ animate(2.16,0,0,1,lens);
+ assert.equal(expression.blink,1);assert(expression.smile>rest);
+ assert.notEqual(Spine2.position.y,height);
+ animate(2.5,Math.PI,0,0,lens);
+ assert.equal(expression.blink,0);assert(Math.abs(gaze[0])<.02);
+ animate(0,0,0,0,lens);
+ assert.equal(Spine2.position.y,height);
+});
+
+test('Finger flexion respects hand contact and never accumulates across frames',()=>{
+ const bones={LeftHand:new T.Bone()};
+ for(const name of ['Thumb','Index','Middle','Ring','Pinky']){
+  for(let n=1;n<=3;n++)bones['LeftHand'+name+n]=new T.Bone();
+ }
+ const [free,folded,pocket]=['free','folded','pocket'].map(p=>fingers(bones,'Left',p));
+ const joint=bones.LeftHandIndex2,rest=joint.quaternion.clone();
+ free(1.9,0);
+ const curled=joint.quaternion.clone(),angle=curled.angleTo(rest);
+ assert(angle>.07);
+ free(5.75,0);assert(joint.quaternion.angleTo(curled)>angle);
+ free(1.9,0);assert.deepEqual(joint.quaternion.toArray(),curled.toArray());
+ for(const move of [folded,pocket]){
+  move(1.9,0);assert(joint.quaternion.angleTo(rest)<angle*.4);
+ }
+});
 
 test('Words and noises follow each other inside the scene',()=>{
  assert.equal(scene.length,29);let last=0;

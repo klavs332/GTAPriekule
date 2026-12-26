@@ -3,67 +3,67 @@
 export const team=[
  {
   name:'Gatis',map:()=>import('./gatis.jpg'),fit:[1,.99],
-  iris:[.71,.36,.19],face:{press:.065,browInner:.085,squint:.035},turn:.16,lean:-.077,pitch:.01,
+  skin:2,eyes:1,face:{smile:.19,press:.025,browInner:.055,squint:.05},turn:.16,lean:-.077,pitch:.01,
   hair:{line:60,side:1.9,top:8.5,comb:1,part:-.47,tone:0x665344},
   shape:{
-   lift:[1.6,2.1,4.2],outline:[-2.35,-7.3,-13.6,-7.8],cheek:[3.6,0.65,-2.1,3.8],
-   contour:[1.45,3.6,3.7,1.9,6.3,9.3],
-   nose:[-1,-1.05,.8,1.15,-.65,.6],lips:[-1.85,-1.2,-.55,.05,.65,-.25],slant:0.003,
+   lift:[1.6,2.1,4.2],outline:[-3.1,-6.8,-11.8,-6.9],cheek:[1.35,1.55,-.58,3.1],
+   contour:[.52,.83,2.7,1.8,6.3,9.3],
+   nose:[-1,-1.05,.8,1.15,-.65,.6],lips:[-1.35,-.73,-.35,.85,.65,-.25],slant:0.003,
    brow:[1.65,-.48,-1.6],skull:[.65,1.55,-.65],detail:[.65,-.35,.8]
   }
  },
  {
   name:'Eduards',map:()=>import('./eduards.jpg'),fit:[.92,1],
-  iris:[.58,.73,.77],face:{smile:.215,browUp:.075,squint:.07},turn:0.165,lean:-0.014,pitch:0.014,
+  skin:1,eyes:5,face:{smile:.215,browUp:.075,squint:.07},turn:0.165,lean:-0.014,pitch:0.014,
   hair:{line:64,side:1.3,top:21,comb:1,part:-.61,tone:0x907760},
   shape:{
-   lift:[2.6,3.8,8],outline:[-5.7,-10.7,-16.3,-11.65],cheek:[3.45,2.15,-1.7,1.9],
-   contour:[1.7,2.45,2.4,0.45,9.5,10.6],
-   nose:[-2.15,-2.35,-1.35,-2.1,1.05,-.35],lips:[-.75,-1.9,-1.25,1.1,-.3,.14],slant:0.038,
+   lift:[2.6,3.8,8],outline:[-5.8,-9.6,-14.5,-9.8],cheek:[1.1,2.08,-.21,2.4],
+   contour:[.35,.44,1.9,.85,9.5,10.6],
+   nose:[-2.15,-2.35,-1.35,-2.1,1.05,-.35],lips:[-.35,-1.1,-.7,.85,.1,.14],slant:0.038,
    brow:[.7,-1.3,-2.2],skull:[-1.15,-1.25,.55],detail:[-.25,.65,.25]
   }
  },
  {
   name:'Kristiāns',map:()=>import('./kristians.jpg'),fit:[.98,.96],
-  iris:[.73,.39,.22],face:{press:.07,browInner:.08,smile:.055,squint:.037},turn:0.024,lean:-0.036,pitch:-.039,
+  skin:2,eyes:1,face:{press:.03,browInner:.06,smile:.22,squint:.045},turn:0.024,lean:-0.036,pitch:-.039,
   hair:{line:55,side:13,top:21,comb:0,part:-.145,tone:0x49332a},
   shape:{
-   lift:[4.1,5.6,10.2],outline:[0.6,-3.3,-8.6,-5.7],cheek:[2.65,2.2,-0.8,2.35],
-   contour:[1.25,2.85,3.25,1.4,5.8,8.4],
-   nose:[.2,.3,-1.9,-2.8,1.15,.42],lips:[-.75,-.4,.35,.55,.72,.28],slant:-0.022,
+   lift:[4.1,5.6,9.2],outline:[-1.2,-4.75,-9.4,-5.8],cheek:[.88,1.55,-.35,2.75],
+   contour:[.38,.68,2.3,1.35,5.8,8.4],
+   nose:[.2,.3,-1.9,-2.8,1.15,.42],lips:[-.35,-.4,.35,.95,.72,.28],slant:-0.022,
    brow:[2.2,-.55,-1.6],skull:[1.2,-1.65,1.2],detail:[.18,.35,.35]
   }
  },
  {
   name:'Klāvs',map:()=>import('./klavs.jpg'),fit:[.94,.985],
-  iris:[.58,.73,.82],face:{press:.045,round:.044,squint:.045,browUp:.055},turn:-0.14,lean:0.018,pitch:-0.009,
+  skin:1,eyes:4,face:{smile:.23,press:.02,squint:.065,browUp:.042},turn:-0.14,lean:0.018,pitch:-0.009,
   hair:{line:57,side:14,top:20,comb:0,part:-.115,tone:0x916f54},
   shape:{
-   lift:[1.1,1.8,4.3],outline:[-5.2,-11.8,-14.9,-11.85],cheek:[3.4,1.1,-1.7,2.6],
-   contour:[2.15,3.5,3.1,0.75,9.8,10.9],
-   nose:[-2.6,-2.35,.2,.9,-.85,-.75],lips:[-3.1,-.15,.67,-.32,1.7,-.12],slant:0.013,
+   lift:[1.1,1.8,4.3],outline:[-5.45,-9.7,-13.6,-9.65],cheek:[1.35,1.95,-.38,2.6],
+   contour:[.54,.6,2.15,1.05,9.8,10.9],
+   nose:[-2.6,-2.35,.2,.9,-.85,-.75],lips:[-1.55,-.38,.22,.93,.9,-.12],slant:0.013,
    brow:[1.45,.65,-1.85],skull:[-1.6,-2.1,1.85],detail:[.48,-.35,.65]
   }
  },
  {
   name:'Ēriks',map:()=>import('./eriks.jpg'),fit:[1.025,1.025],
-  iris:[.67,.35,.19],face:{press:.055,squint:.035},turn:-.283,lean:0.026,pitch:-0.018,
+  skin:2,eyes:0,face:{smile:.16,press:.025,squint:.05},turn:-.283,lean:0.026,pitch:-0.018,
   hair:{line:59,side:5.7,top:18.8,comb:-1,part:.52,tone:0x402c24},
   shape:{
-   lift:[3.8,4.7,8.2],outline:[-2,-6.5,-9.6,-7.75],cheek:[2.62,1.5,-1.1,2.9],
-   contour:[1.65,3.15,3.9,2,6.85,9.45],
-   nose:[-1.85,-1.7,-.55,-2.25,-.28,.45],lips:[-.65,-1.2,-.68,.04,.22,-.23],slant:0.018,
+   lift:[3.8,4.7,8.2],outline:[-2.85,-6.15,-10.3,-7.3],cheek:[1.15,1.45,-.58,2.9],
+   contour:[.65,.91,2.85,1.75,6.85,9.45],
+   nose:[-1.85,-1.7,-.55,-2.25,-.28,.45],lips:[-.42,-.75,-.44,.95,.22,-.23],slant:0.018,
    brow:[1.55,-.45,-1.55],skull:[-.55,-.95,.85],detail:[.34,.42,.18]
   }
  },
  {
   name:'Tomass',map:()=>import('./tomass.jpg'),fit:[.91,.944],
-  iris:[.66,.77,.8],face:{smile:.215,squint:.092,browUp:.035},turn:0.005,lean:-0.012,pitch:0.021,
+  skin:1,eyes:4,face:{smile:.215,squint:.092,browUp:.035},turn:0.005,lean:-0.012,pitch:0.021,
   hair:{line:69,side:1.75,top:13.6,comb:-1,part:.61,tone:0x8c7059},
   shape:{
-   lift:[3.4,5.55,10.8],outline:[-2.7,-6.35,-13.9,-8.9],cheek:[2.95,3.4,-0.38,1.1],
-   contour:[1.1,1.6,1.95,0.53,8.4,8.95],
-   nose:[-1.38,-2.35,-1.5,-2.85,.26,-.32],lips:[-1.28,-1.65,-1.14,.14,.12,.02],slant:-0.018,
+   lift:[3.4,5.55,10.2],outline:[-3.65,-6.6,-12.1,-8.7],cheek:[.68,2.45,-.12,1.8],
+   contour:[.26,.36,1.65,.78,8.4,8.95],
+   nose:[-1.38,-2.35,-1.5,-2.85,.26,-.32],lips:[-.85,-1.15,-.74,.35,.12,.02],slant:-0.018,
    brow:[.48,1.18,-1.25],skull:[.35,1.16,.52],detail:[.42,-.22,.74]
   }
  }
