@@ -523,7 +523,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    perf.event('izšķirtspēja',quality.value.toFixed(2));resize();land.grass(quality.value);post.enable(effects(quality.value));
    try{localStorage.setItem(sizeKey,quality.value.toFixed(2))}catch{}
   }
-  if(perf.on)for(let i=0;i<updates.length;i++){perf.to(sources[i]??=madeBy.get(updates[i])||'world.js '+i);updates[i](x,z)}
+  if(perf.parts)for(let i=0;i<updates.length;i++){perf.to(sources[i]??=madeBy.get(updates[i])||'world.js '+i);updates[i](x,z)}
   else for(const f of updates)f(x,z);
   perf.to('kamera un auto');
   for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;

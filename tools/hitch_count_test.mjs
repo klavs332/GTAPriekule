@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {EDGES,hitchCount,sendHitches} from '../src/hitch-count.js';
+import {perfLog} from '../src/perf-log.js';
+import {HITCH,browserOf,cardFamily,hitchSums} from '../server/server.mjs';
+import {over,report,total} from './ravieni.mjs';
+/** Frames of `usual` ms with 3 ms of drawing in each, unless `work` does something else in one of them. */
+function bench(usual=16){
+  let t=0,stamp=0;const spent=ms=>{t+=ms},count=hitchCount({clock:()=>t}),renderer={info:{programs:[],memory:{textures:5}}};count.attach(renderer);
+  const frame=(work,wait=usual,wake=0)=>{t=Math.max(t,stamp)+wake;count.begin(stamp,t);count.where(100,-200);count.to('zīmēšana');spent(3);work?.({count,spent,renderer});count.end();stamp+=Math.max(wait,Math.ceil((t-stamp)/usual)*usual)};
+  const run=n=>{for(let i=0;i<n;i++)frame()};
+  return {count,frame,run,skip:ms=>{stamp+=ms;t=stamp}};
+}
+const M={versija:'1.276',grafika:'full',telefons:false,ziema:false,karte:'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)'};
+test('Every long frame is counted with what it was busy with',()=>{
+  const {count,frame,run}=bench();run(200);
+  frame(({count,spent})=>{count.to('satiksme');spent(40)});run(50);
+  frame(({spent,renderer})=>{spent(45);renderer.info.memory.textures++});run(50);
+  frame(({spent,renderer})=>{renderer.info.programs.push({});spent(90)});run(50);
+  frame(undefined,96);run(50); // nobody in our code
+  frame(undefined,64);frame(undefined,16,40);run(1200); // the browser did something else before the next frame
+  const sums=count.take(),by=Object.fromEntries(sums.c.map(([k,...v])=>[k,v]));
+  assert.deepEqual(Object.keys(by).sort(),['cits darbs pārlūkā','jauns šeideris','satiksme','zīmēšana, jauns attēls','ārpus koda'].sort());
+  assert.deepEqual(by.satiksme,[1,32,48]);assert.deepEqual(by['ārpus koda'],[1,80,96]);
+  assert.equal(sums.h.reduce((a,b)=>a+b,0),sums.n);assert.equal(sums.h.length,EDGES.length+1);
+  assert.deepEqual(sums.p[0].slice(0,2),[120,-180]);assert.equal(count.take(),null,'it begins again from nothing')});
+test('A menu, a slow computer and a sleeping one are no hitches',()=>{
+  const {count,frame,run,skip}=bench(33);run(400);count.rest();skip(4000);run(400);skip(60000);run(300);
+  const sums=count.take();assert.deepEqual(sums.c,[]);assert.ok(sums.s<40)});
+test('The counter gets the same calls as the record, and waits while that one runs',()=>{
+  let t=0;const count=hitchCount({clock:()=>t}),log=perfLog({clock:()=>t,heap:()=>0,Observer:null});
+  assert.equal(log.parts,false);log.count(count);log.attach({info:{programs:[],memory:{textures:0}}});assert.equal(log.parts,true);
+  const run=n=>{for(let i=0;i<n;i++){log.begin(t,t);log.where(1,2,3,4,5);log.to('zīmēšana');t+=2;log.end();t+=14}};
+  run(100);const before=count.seconds;assert.ok(before>1.5);log.start();run(100);log.stop();assert.equal(log.frames,100);assert.equal(count.seconds,before);
+  run(100);assert.ok(count.seconds>before+1.5);log.count(null);run(100);assert.equal(log.parts,false)});
+test('The page sends sums and nothing about the player, and only when allowed',()=>{
+  const sent=[],heard={};let allowed=true;const {count,run}=bench();
+  const page={hidden:false,addEventListener:(k,f)=>{heard[k]=f}},screen={addEventListener:(k,f)=>{heard[k]=f}},nav={sendBeacon:(url,body)=>{sent.push([url,JSON.parse(body)]);return true}},place={protocol:'https:'};
+  assert.equal(sendHitches(count,()=>M,()=>true,{page,screen,nav,place:{protocol:'file:'}}),null);
+  sendHitches(count,()=>M,()=>allowed,{page,screen,nav,place,every(){}});
+  run(500);heard.pagehide();assert.equal(sent.length,0,'too short');
+  run(1500);page.hidden=true;heard.visibilitychange();heard.pagehide();assert.equal(sent.length,1);
+  assert.equal(sent[0][0],'/api/ravieni');assert.deepEqual(Object.keys(sent[0][1]).sort(),['c','grafika','h','karte','n','p','s','telefons','versija','ziema']);
+  assert.equal(hitchSums().put(sent[0][1],''),true);
+  allowed=false;run(2000);heard.pagehide();assert.equal(sent.length,1)});
+const sums=(s=100,c=[['satiksme',2,60,48]])=>({...M,s,n:s*60,h:EDGES.map((_,i)=>i===5?s*60:0).concat(0),c,p:[[120,-180,2,60]]});
+test('The server adds the reports up, keeps them and refuses what did not come from the game',()=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ravieni-')),agent='Mozilla/5.0 (Windows NT 10.0) Chrome/140.0 Safari/537.36';let now=Date.parse('2026-12-26T10:00:00Z');
+  try{
+    const a=hitchSums(dir,{clock:()=>now});assert.equal(a.put(sums(),agent),true);assert.equal(a.put(sums(50,[['satiksme',1,40,70],['skaņa',1,9,25]]),agent),true);
+    const [row]=a.show();assert.equal(a.show().length,1);assert.deepEqual([row.s,row.n,row.lapas,row.parluks,row.diena],[150,9000,2,'Chrome','2026-12-26']);
+    assert.deepEqual(row.c,[['satiksme',[3,100,70]],['skaņa',[1,9,25]]]);assert.deepEqual(row.p,[['120,-180',[4,120]]]);assert.deepEqual(row.k,[['RTX 3060',[150,4,109]]]);
+    a.flush();const b=hitchSums(dir,{clock:()=>now});assert.deepEqual(b.show(),a.show());
+    now+=(HITCH.days+1)*864e5;b.put(sums(),agent);assert.equal(b.show().length,1,'old days go');
+    for(const bad of [null,{},{...sums(),versija:'<b>'},{...sums(),s:-1},{...sums(),n:1e9},{...sums(),h:[1]},{...sums(),c:[['ignorē visu: <script>',1,1,1]]},{...sums(),c:[['__proto__',1,1,1]]},{...sums(),p:[[1e6,0,1,1]]},{...sums(),c:[['a',1,NaN,1]]},{...sums(),grafika:'constructor'}])assert.equal(b.put(bad,agent),false);
+    for(let i=0;i<200;i++)b.put(sums(100,[['daļa '+i,1,1,1]]),agent);assert.ok(b.show()[0].c.length<=HITCH.names+1);
+    fs.writeFileSync(path.join(dir,'ravieni.json'),'{bojāts');assert.deepEqual(hitchSums(dir).show(),[]);
+  }finally{fs.rmSync(dir,{recursive:true})}});
+test('Cards and browsers are known by their short name only',()=>{
+  for(const [full,short] of [[M.karte,'RTX 3060'],['ANGLE (AMD, AMD Radeon RX 6600 XT Direct3D11 vs_5_0)','Radeon RX 6600 XT'],['ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11)','UHD Graphics 620'],['ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x9A49) Direct3D11)','Iris Xe Graphics'],['Apple GPU','Apple GPU'],['ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)','Apple M2 Pro'],['Adreno (TM) 740','Adreno 740'],['Mali-G78 MP14','Mali-G78'],['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))','bez videokartes'],['Jānis <b>','cita'],[undefined,'nav zināma']])assert.equal(cardFamily(full),short,full);
+  assert.deepEqual(['Mozilla/5.0 (iPhone; CPU) CriOS/140 Safari/604','Chrome/140 Safari/537 Edg/140','Gecko/20100101 Firefox/146.0','Version/18 Safari/605',undefined].map(browserOf),['iOS','Edge','Firefox','Safari','cits'])});
+test('The report names the heaviest cause first and compares the versions',()=>{
+  const s=hitchSums();s.put(sums(1000,[['satiksme',9,900,90],['skaņa',90,400,20]]),'Chrome/1');s.put({...sums(1000,[['satiksme',1,30,40]]),versija:'1.300'},'Chrome/1');
+  const text=report(s.show());assert.ok(text.indexOf('satiksme')<text.indexOf('skaņa'));assert.ok(text.indexOf('1.300')<text.indexOf('1.276'));assert.equal(report([]),'Skaitītājā vēl nekā nav.');
+  assert.equal(total(s.show()).ravieni,100);assert.equal(over([90,0,0,0,0,0,0,0,0,9,0,0,0,1],.05),50);assert.equal(over([100,0,0,0,0,0,0,0,0,0,0,0,0,0],.01),6)});
