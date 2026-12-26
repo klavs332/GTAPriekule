@@ -58,7 +58,7 @@ vec3 houseRoom(vec2 g,vec3 ray,vec2 size,float seed,float foot,out float dark){
  if(kind<.28)cloth=vec4(vec3(.60,.59,.55)*(.66+.34*fold),.80-.16*fold); // a net curtain
  else if(kind<.46)cloth=vec4(vec3(.62,.60,.55)*(.66+.34*fold),(.86-.12*fold)*houseEdge(size.y*.56+.012*fold-c.y,foot)); // half of the window
  else if(kind<.74){ // drapes drawn to the sides
-  float open=size.x*(.16+.13*tone)*(1.-.32*(1.-smoothstep(.2,max(.3,size.y*.62),c.y)));
+  float open=size.x*(.16+.13*tone)*(1.-.32*smoothstep(size.y*.62,.2,c.y));
   vec3 dye=more<.25?vec3(.34,.12,.09):more<.5?vec3(.50,.40,.24):more<.75?vec3(.22,.28,.24):vec3(.56,.53,.47);
   cloth=vec4(dye*(.5+.5*fold),houseEdge(open-min(c.x,size.x-c.x),foot));
  }else if(kind<.86){ // a blind let down some way

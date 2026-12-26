@@ -11,7 +11,7 @@ const steel=0x7f8382,white=0xe6e5df;
 export function extras({b,facade,tiny,ridges,height,ground,top,slope,flat,simple,lived,flats,wood,home,cellar,roofTint,roofSlot,baseStone,prewar,p,inside,random}){
  const own=random(b.i^0x51ab7e3d),ordinary=lived&&!flats;
  const service=ordinary&&own()<.62,serviceFront=own()<.5,serviceBox=own()<.6,vents=ordinary&&!cellar&&own()<.6,grille=ordinary&&!wood&&own()<.35,
-  pump=ordinary&&!prewar&&own()<.13,flue=ordinary&&!flat&&!b.dormers?.length&&own()<.45,settled=own();
+  pump=ordinary&&!prewar&&own()<.13,flue=ordinary&&!flat&&!b.dormers?.length&&own()<.45,settled=own(),stones=own()<.5;
  const worn=bleached(roofTint);
  let served=false,pumped=false,taken=[];
  /** Nothing may stand in front of a window, a door or the number of the house. */
@@ -28,8 +28,8 @@ export function extras({b,facade,tiny,ridges,height,ground,top,slope,flat,simple
   },
   /** The edge of the roof along `rim` from x to X, where it is y and Y high. */
   edge(rim,x,X,y,Y,from){
-   if(flat||X-x<.3)return;
-   const level=Math.abs(Y-y)<.06,wide=level?roofSlot===16?1.05:roofSlot===4?.9:1.2:1.6,n=Math.max(1,Math.round((X-x)/(lived?wide:wide*2))),thick=roofSlot===4?.028:.013;
+   if(flat||!lived||X-x<.3)return;
+   const level=Math.abs(Y-y)<.06,wide=level?roofSlot===16?1.05:roofSlot===4?.9:1.2:3,n=Math.max(1,Math.round((X-x)/wide)),thick=roofSlot===4?.028:.013;
    tiny.site.stain=level?2:0;
    let drop=0;
    for(let k=0;k<n;k++){
@@ -66,8 +66,8 @@ export function extras({b,facade,tiny,ridges,height,ground,top,slope,flat,simple
     tiny.face([q(-1,...k),q(1,...k),q(1,...a),q(-1,...a)],0,col,.95);
     tiny.face([q(-1,...c),q(1,...c),q(1,...k),q(-1,...k)],0,0x1d1f1f);
     for(const s of [-1,1]){const f=[q(s,...o),q(s,...c),q(s,...k),q(s,...a)];tiny.face(s<0?f:f.reverse(),0,col,.75)}
-    box(tiny,x,y+.02,0,.094,.03,.10,shaded(col,.75));
    }
+   if(!stones)return;
    // Two raised edges and the wet trough between them.
    const d=kicked?.30:.17,far=.56,wet=shaded(baseStone,.62);
    for(const s of [-1,1])box(tiny,x+s*.145,g-.10,d,.05,.155,far,shaded(baseStone,.92));
