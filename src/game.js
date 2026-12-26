@@ -187,7 +187,7 @@ function dial(kind){
 const trip=km=>(Math.floor(km*10+1e-6)/10).toFixed(1).replace('.',',')+' km';
 function meters(s,sound){
  const speed=Math.abs(car.speed)*3.6;
- const locality=car.x>=4445.26?'Vaiņode':'Priekule';
+ const locality=car.x>=4428.7?'Vaiņode':'Priekule';
  setText('locality',locality);
  const label=s.r?.k==='raceway'?'Autotrase “Līgo”':sinking(car)?'Dīķis':s.type===ICE?'Dīķa ledus':s.type===2?'Ārpus ceļa':s.r?.name||((s.type===1)?'Grants ceļš':locality);
  const ref=s.type<2&&s.r?.ref;

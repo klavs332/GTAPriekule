@@ -13,15 +13,15 @@ export function vainodeSigns({signpost,box,free,reserve,print}){
    print(x,y+2.25,z,3.27,.79,yaw,text,1,.04,face);
   });
  }
- board(496,195.1,-.045,1,'Vaiņode   4');
- board(496,195.1,-.045,-1,'PRIEKULE');
+ board(479,195.86,-.045,1,'Vaiņode   4');
+ board(479,195.86,-.045,-1,'PRIEKULE');
  for(const [i,east,west] of [[0,'Vaiņode   2','Priekule   2'],[74,'Vaiņode   1','Priekule   3']]){
   const slope=(highway[i+1][1]-highway[i][1])/13;
   board(...highway[i],slope,1,east);
   board(...highway[i],slope,-1,west);
  }
- board(4445.26,395.14,.236,1,'VAIŅODE');
- board(4445.26,395.14,.236,-1,'Priekule   4');
+ board(4428.7,391.24,.236,1,'VAIŅODE');
+ board(4428.7,391.24,.236,-1,'Priekule   4');
  // Black-banded delineators trace the bends. Amber faces the driver on
  // the right shoulder and white faces the oncoming driver.
  for(let i=3;i<highway.length-1;i+=3){
