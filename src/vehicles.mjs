@@ -2559,7 +2559,13 @@ function material(name,paint){
  return {rgb:[1,3,5].map(i=>parseInt(data[0].slice(i,i+2),16)/255),code:data[1],metal:data[2],rough:data[3]}
 }
 
+// The shape of a model is the same for every car of its kind and takes a tenth of a second, so a street full of them works it out once.
+const grouped=new Map();
 function groupedModel(id,lod=0){
+ const key=id+' '+lod;if(!grouped.has(key))grouped.set(key,group(id,lod));
+ const {info,groups}=grouped.get(key);return {info:{...info},groups};
+}
+function group(id,lod){
  const car=carModel(id,lod),groups=new Map();
  const linear=c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4;
  const simplified={opticGlass:'opticGlass',facet:'facet',reflector:'reflector',led:'led',redLens:'redLens',projector:'projector',clear:'clear',bumper:'bumper',rubber:'rubber',chrome:'chrome',silver:'alloy',disc:'alloy',mirror:'chrome',wind:'windscreen',glass:'glass',tinted:'tinted',paint:'paint',tail:'tail',lamp:'lamp',amber:'lens',red:'lens'};

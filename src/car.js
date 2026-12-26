@@ -107,7 +107,9 @@ export function plate(number='PR-1905') {
     ctx.font='bold 34px Arial'; ctx.fillStyle='#fff'; ctx.fillText('LV',33,94);
     ctx.font='bold 96px Arial'; ctx.fillStyle='#15212d'; ctx.fillText(number,289,89,405);
   });
-  return ultra && label.map ? pressed(label.map) : label;
+  const made = ultra && label.map ? pressed(label.map) : label;
+  made.userData.plate = true; // far-car.js gives it a plain colour
+  return made;
 }
 /** The plate as pressed sheet metal: it stands in the light and shade of the street, its raised letters
  * and rim catch the sun, and at night the small lamp over the rear one is lit. */
@@ -132,10 +134,10 @@ function pressed(map) {
   return m;
 }
 
-/** Darkness under the car: black between the sills and where the tyres stand, gone a hand's width
- * outside the body. `model` tells where the wheels are: {axles:[z,z],track}. */
-export function contactShadow(parent,[front,rear],half,{axles,track}) {
-  const edge=.34,w=2*(half+edge),l=rear-front+2*edge,m=128,n=m*2,data=new Uint8Array(m*n*4),smooth=T.MathUtils.smoothstep;
+const underneath=new Map(); // one picture for all cars of a size
+function shadowPicture(front,rear,half,axles,track,w,l){
+  const key=[front,rear,half,...axles,track].join();if(underneath.has(key))return underneath.get(key);
+  const m=128,n=m*2,data=new Uint8Array(m*n*4),smooth=T.MathUtils.smoothstep;
   for(let j=0;j<n;j++)for(let i=0;i<m;i++){
     // The plane's V axis points towards the nose once it lies on the road.
     const u=Math.abs((i+.5)/m-.5)*w,v=(front+rear)/2+(.5-(j+.5)/n)*l;
@@ -151,7 +153,13 @@ export function contactShadow(parent,[front,rear],half,{axles,track}) {
   }
   const map=new T.DataTexture(data,m,n);
   map.colorSpace=T.SRGBColorSpace;map.magFilter=map.minFilter=T.LinearFilter;map.needsUpdate=true;
-  const mat=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false});
+  map.userData.shared=true;underneath.set(key,map);return map;
+}
+/** Darkness under the car: black between the sills and where the tyres stand, gone a hand's width
+ * outside the body. `model` tells where the wheels are: {axles:[z,z],track}. */
+export function contactShadow(parent,[front,rear],half,{axles,track}) {
+  const edge=.34,w=2*(half+edge),l=rear-front+2*edge;
+  const mat=new T.MeshBasicMaterial({map:shadowPicture(front,rear,half,axles,track,w,l),transparent:true,depthWrite:false});
   const plane=new T.Mesh(new T.PlaneGeometry(w,l),mat);
   plane.rotation.x=-pi/2;plane.position.set(0,.012,(front+rear)/2);
   plane.userData.contactShadow=true;plane.userData.outline={front,rear,half,axles};

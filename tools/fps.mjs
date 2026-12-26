@@ -5,6 +5,8 @@
 //   node tools/fps.mjs dators ziema        a query for the page may follow
 // PROFILE=1 also lists the functions that take the most time while driving. SECONDS sets the length of the drive.
 // RACE=1 drives the same way as a time trial, with the arrows on the road.
+// PLAYERS=15 adds that many cars of other players, spread along the same way.
+// NODRAW=1 leaves out the drawing itself: only the processor's part, fast also without a graphics card. It counts what would have been drawn.
 // It measures the sources of the current folder, so another checkout can be compared with the same script.
 // Headless Chrome itself shows about 56 frames a second here, even of an empty page, so 56 is full speed.
 // The graphics card is that of this computer, also for the phone.
@@ -25,12 +27,16 @@ const {wallImages}=await import(pathToFileURL(path.resolve('tools/wall-images.mj
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // The car follows the race route by the clock, so every version sees the same streets.
 const pilot=`;{const route=pilotRoute;let from=0;const legs=[];let all=0;for(let i=1;i<route.length;i++){const [a,b]=route[i-1],[c,d]=route[i],n=Math.hypot(c-a,d-b);legs.push([all,n,a,b,c,d]);all+=n}
- window.__pilot=now=>{if(!window.__go)return;from||=now;const at=(now-from)/1000*14%all,[s,n,a,b,c,d]=legs.findLast(l=>l[0]<=at),k=(at-s)/n;
-  car.x=a+(c-a)*k;car.z=b+(d-b)*k;car.dir=Math.atan2(c-a,b-d);car.speed=14}}`;
+ window.__pilot=now=>{if(!window.__go)return;if(!from||window.__hold)from=now;const at=(now-from)/1000*14%all,[s,n,a,b,c,d]=legs.findLast(l=>l[0]<=at),k=(at-s)/n;
+  car.x=a+(c-a)*k;car.z=b+(d-b)*k;car.dir=Math.atan2(c-a,b-d);car.speed=14};
+ const kinds=['bmw','golf','s4','golf3','audi80','passat','bora','e46t','b6','superb'],spot=m=>{const at=(m%all+all)%all,[s,n,a,b,c,d]=legs.findLast(l=>l[0]<=at),k=(at-s)/n;return [a+(c-a)*k,b+(d-b)*k,Math.atan2(c-a,b-d)]};
+ window.__others=()=>{const now=performance.now(),m=from?(now-from)/1000*14:0;return Array.from({length:${Number(process.env.PLAYERS||0)}},(_,i)=>{const [x,z,dir]=spot(m+(i%2?-1:1)*(9+(i>>1)*11));return {id:1000+i,name:'Bots '+i,kind:kinds[i%kinds.length],color:undefined,rust:0,neon:undefined,height:0,doing:0,x,z,dir,speed:14,steer:.02,slip:0,braking:false,hand:false,popping:false}})};
+ window.__seen=()=>window.__others().filter(o=>window.__peer(o.id)?.group.visible).length}`;
 const out=await build({entryPoints:['src/game.js'],define:wallImages(),bundle:true,loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary','.mp3':'binary'},format:'iife',platform:'browser',target:'es2022',write:false,
   plugins:[{name:'pilot',setup:b=>b.onLoad({filter:/[\\/]src[\\/]game\.js$/},a=>{
     const s=fs.readFileSync(a.path,'utf8'),mark='let s=surface(),hit=0;';if(!s.includes(mark))throw Error('fps.mjs: '+mark+' is gone from game.js');
-    return {contents:"import {route as pilotRoute} from './town.js';"+s.replace(mark,'window.__pilot(now);'+mark)+pilot,loader:'js'}})}]});
+    const those='const around=()=>';if(!s.includes(those))throw Error('fps.mjs: '+those+' is gone from game.js');
+    return {contents:"import {route as pilotRoute} from './town.js';"+s.replace(mark,'window.__pilot(now);'+mark).replace(those,process.env.PLAYERS?'window.__peer=id=>world.peer(id);'+those+'window.__others?window.__others():':those)+pilot,loader:'js'}})}]});
 const html=fs.readFileSync('src/index.html','utf8').replace('/*CSS*/',()=>fs.readFileSync('src/style.css','utf8')).replace('/*GAME*/',()=>out.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
 await turn();
 const server=http.createServer((q,r)=>{r.setHeader('content-type','text/html; charset=utf-8');r.end(q.url.startsWith('/page')?html:'')});await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -49,18 +55,22 @@ const c=(m,p)=>call(m,p,sessionId),js=async e=>(await c('Runtime.evaluate',{expr
 await c('Page.enable');
 await c('Emulation.setDeviceMetricsOverride',phone?{width:844,height:390,deviceScaleFactor:software?.5:3,mobile:true}:{width:software?480:1600,height:software?270:900,deviceScaleFactor:1,mobile:false});
 if(phone&&!software)await c('Emulation.setCPUThrottlingRate',{rate:4});
-await c('Page.addScriptToEvaluateOnNewDocument',{source:`try{localStorage.setItem('priekule.sturesana','pogas');localStorage.setItem('priekule.name','Tests')}catch{}window.__long=[];${software?`let last,time=0;const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>raf(now=>{if(now!==last){last=now;time+=1000/60}f(time)});`:''}new PerformanceObserver(l=>{for(const e of l.getEntries())__long.push(e.duration)}).observe({type:'longtask',buffered:true})`});
-const t0=Date.now();await c('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/page?'+query});
+await c('Page.addScriptToEvaluateOnNewDocument',{source:`try{localStorage.setItem('priekule.sturesana','pogas');localStorage.setItem('priekule.name','Tests');localStorage.setItem('priekule.ekrans','redzets')}catch{}window.__long=[];${process.env.NODRAW?`window.__calls=0;window.__tri=0;for(const [k,at] of [['drawElements',1],['drawArrays',2],['drawElementsInstanced',1],['drawArraysInstanced',2]])WebGL2RenderingContext.prototype[k]=function(...a){__calls++;__tri+=a[at]/3*(k.endsWith('Instanced')?a.at(-1):1)};`:''}${software?`let last,time=0;const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>raf(now=>{if(now!==last){last=now;time+=1000/60}f(time)});`:''}new PerformanceObserver(l=>{for(const e of l.getEntries())__long.push(e.duration)}).observe({type:'longtask',buffered:true})`});
+const t0=Date.now();await c('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/page?'+query+'#brauc'});
 while(!await js("document.getElementById('load')?.hidden===true"))await sleep(100);
+// An address with something behind # skips the opening scenes of a new player: they would be measured instead of the drive.
 const load=(Date.now()-t0)/1000;await sleep(300);
 const freeze=await js('Math.max(0,...__long)');
 console.log(`${phone?'telefons':'dators'} ${query}  ielāde ${load.toFixed(1)} s, garākais sastingums ${(freeze/1000).toFixed(1)} s`);
+await sleep(300);const shut=()=>js("(()=>{for(let i=0;i<3&&!document.getElementById('overlay').hidden;i++)[...document.getElementById('overlay').children].find(e=>!e.hidden)?.querySelector('[data-close],#newsDone,.gold')?.click();return document.getElementById('overlay').hidden||[...document.getElementById('overlay').children].find(e=>!e.hidden)?.id})()");console.log('  panelis aizvērts: '+await shut());
+if(process.env.PLAYERS){await js("window.__hold=window.__go=true;document.getElementById('install')?.hidden===false&&document.querySelector('[data-close]').click()");const from=Date.now();let seen=0;while(Date.now()-from<40000&&(seen=await js('__seen()'))<Number(process.env.PLAYERS))await sleep(200);console.log(`  citu auto redzami ${seen}, pēc ${((Date.now()-from)/1000).toFixed(1)} s`)}
 const heap=async()=>{await c('HeapProfiler.collectGarbage');const {usedSize,backingStorageSize}=await c('Runtime.getHeapUsage');return {usedSize,backingStorageSize}};
 let ready;
 if(process.env.PROFILE){ready=await heap();await c('Profiler.enable');await c('Profiler.setSamplingInterval',{interval:500});await c('Profiler.start');
  await c('HeapProfiler.startSampling',{samplingInterval:4096,includeObjectsCollectedByMajorGC:true,includeObjectsCollectedByMinorGC:true})}
-const r=await js(`new Promise(done=>{window.__go=true;document.getElementById('install')?.hidden===false&&document.querySelector('[data-close]').click();${process.env.RACE?"dispatchEvent(new KeyboardEvent('keydown',{code:'KeyT'}));":''}
+const r=await js(`new Promise(done=>{window.__go=true;window.__hold=false;window.__c0=window.__calls;window.__t0=window.__tri;document.getElementById('install')?.hidden===false&&document.querySelector('[data-close]').click();${process.env.RACE?"dispatchEvent(new KeyboardEvent('keydown',{code:'KeyT'}));":''}
  const t=[],size=[],scene=document.getElementById('scene');const f=now=>{t.push(now);size[Math.floor((now-t[0])/1000)]=scene.width;if(now-t[0]<${seconds*1000})requestAnimationFrame(f);else{const c=document.getElementById('scene');done({t,size,w:c.width,h:c.height,paused:!document.getElementById('overlay').hidden})}};requestAnimationFrame(f)})`);
+if(process.env.NODRAW)console.log('  kadrā '+await js(`Math.round((__calls-__c0)/${r.t.length})+' zīmējumi, '+Math.round((__tri-__t0)/${r.t.length}/1000)+' tūkst. trijstūru'`));
 const show=(name,t)=>{const d=t.slice(1).map((x,i)=>x-t[i]).sort((a,b)=>a-b),all=d.reduce((a,b)=>a+b,0);
  console.log(`  ${name}: ${(d.length/all*1000).toFixed(0)} FPS, lēnākais 1 % ${(1000/d[Math.floor(d.length*.99)]).toFixed(0)} FPS, kadri virs 20 ms ${(100*d.filter(x=>x>20).length/d.length).toFixed(0)} %, ilgākais ${d.at(-1).toFixed(0)} ms`)};
 const half=r.t[0]+seconds*500;

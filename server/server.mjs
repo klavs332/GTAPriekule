@@ -11,7 +11,7 @@ import {createHash,randomBytes,scrypt,timingSafeEqual} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 
 const KINDS=new Set(['bmw','golf','bora','golf3','golf3t','xc60','e91','e46t','cls500','t5','s4','audi80','passat','b6','tt','superb','e39','e90','m4','g63']);
-const LIMIT={room:16,rooms:200,listed:50,grid:8,sockets:800,address:48,message:1024,rate:40,flood:1000,quiet:30000,empty:600000,mission:3000};
+const LIMIT={room:16,rooms:200,listed:50,grid:8,sockets:800,address:48,message:1024,late:4096,rate:40,flood:1000,quiet:30000,empty:600000,mission:3000};
 /** Every leaderboard, by the key under which the page keeps the player's own record (src/leaders.js). A result outside from..to
  * did not come from the game. `more`: the bigger result is the better one, otherwise it is a time and the smaller one is. */
 export const BOARDS=Object.fromEntries(['ligo.main','ligo.joker'].flatMap(k=>[k,k+'.ziema']).map(k=>[k,{from:25,to:3600}]));
@@ -22,6 +22,15 @@ export const CHAT={length:160,keep:40,age:3600000,each:5,address:20};
 export const MEET={gather:20000,count:5000,late:60000,most:900000};
 const TOP=20,SHOWN=100,BODY=4096,PLAYERS=5000,POSTS=30;
 const round=(v,n)=>Math.round(v*n)/n;
+/** The smallest delay of the last five to ten seconds, which marks how far apart two clocks are (also in src/net.js). A phone that slept has another one. */
+function quickest(){
+  let from=-Infinity,now=Infinity,before=Infinity;
+  return (lag,at)=>{
+    if(Math.abs(lag-Math.min(now,before))>1500)from=-Infinity,now=before=Infinity;
+    if(at-from>5000){before=now;now=lag;from=at}else now=Math.min(now,lag);
+    return Math.min(now,before);
+  };
+}
 
 /** Cleans a pose, or returns null when it could not come from the game. */
 export function cleanPose(p){
@@ -467,7 +476,16 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
   function refuse(c,why){send(c,{t:'no',why});c.socket.end(frame(Buffer.alloc(0),8))}
   function handle(c,m){
     if(!m||typeof m!=='object')return;
-    if(m.t==='p'){const pose=c.room&&cleanPose(m.p);if(pose){c.pose=pose;c.fresh=true}}
+    if(m.t==='p'){
+      const pose=c.room&&cleanPose(m.p);if(!pose)return;
+      // The page tells its own time. The quickest message so far shows how its clock differs from this one, so the others learn
+      // when the car was there, whatever the network and the beat of the relay did to the message. An older page tells none.
+      const now=performance.now()-started;c.when=now;
+      if(Number.isFinite(m.at)){
+        c.when=m.at+(c.clock??=quickest())(now-m.at,now);
+      }
+      c.pose=pose;c.fresh=true;
+    }
     else if(m.t==='join'&&!c.room){
       const town=m.town===true?townOf(m.snow===true):null,code=town?town.code:cleanRoom(m.room);
       if(m.town===true&&!town)return refuse(c,'Serverī ir par daudz istabu');
@@ -572,8 +590,10 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
       for(const g of room.runs||[])if(performance.now()>=g.end){for(const p of g.in.values())if(p.time===undefined){p.time=null;if(p.c.meet===g)p.c.meet=null}standings(g)}
       if(room.players.size<2)continue;
       const p=[];
-      for(const c of room.players.values())if(c.fresh&&c.pose){p.push([c.id,...c.pose]);c.fresh=false}
-      if(p.length)all(room,{t:'s',n,p});
+      for(const c of room.players.values())if(c.fresh&&c.pose){p.push([c.id,...c.pose,Math.max(0,Math.round(n-c.when))]);c.fresh=false}
+      if(!p.length)continue;
+      // Where the last positions still wait, more of them would only arrive too late.
+      const data=frame(JSON.stringify({t:'s',n,p}));for(const c of room.players.values())if(c.socket.writableLength<LIMIT.late)write(c,data);
     }
   },tick);
   let beat=0;

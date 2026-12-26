@@ -9,6 +9,7 @@ import {lampGlass} from './night.js';
 import {wrap} from './town.js';
 import {pick} from './device.js';
 import {DOING} from './net.js';
+import {farCar,isFar} from './far-car.js';
 
 /** The name over a car, and above it in a colour of its own what the player is busy with ({text,color}). */
 export function label(name,doing=null){
@@ -61,7 +62,7 @@ export function peers(scene,prepare=()=>()=>true){
  /** Throws away the oldest models that nobody waits for. */
  function trim(){
   const wanted=new Set(expected.map(looks));let n=0;for(const list of spare.values())n+=list.length;
-  for(const key of [...spare.keys()])while(n>KEEP&&spare.has(key)&&!wanted.has(key)){take(key).auto.dispose();n--}
+  for(const key of [...spare.keys()])while(n>KEEP&&spare.has(key)&&!wanted.has(key)){const old=take(key);old.far?.dispose();old.auto.dispose();n--}
  }
  /** Cars that will soon be on the road, {kind,color,plate,livery,rust,ghost}: built one by one while a menu is open. */
  function expect(list){
@@ -91,7 +92,7 @@ export function peers(scene,prepare=()=>()=>true){
  function drop(id){
   const p=shown.get(id);shown.delete(id);
   scene.remove(p.auto.group,p.tag);p.tag.material.map.dispose();p.tag.material.dispose();
-  put(p.key,{auto:p.auto,ready:p.ready});trim();
+  p.far?.show(false);put(p.key,{auto:p.auto,ready:p.ready,far:p.far,farReady:p.farReady});trim();
  }
  function update(dt,list,camera){
   const present=new Set(list.map(p=>p.id));
@@ -124,6 +125,13 @@ export function peers(scene,prepare=()=>()=>true){
    if(p.ready?.())p.ready=null;
    body.visible=away<300&&!p.ready;p.tag.visible=away<220&&away>5;
    if(away>=300)continue;
+   // Its far shape is made when it is first needed, a millisecond in a frame. A ghost is see-through, there every part would show.
+   if(!o.ghost&&!p.ready){
+    const far=isFar(away,camera.fov,p.far?.shown);
+    if(far&&!p.far?.mesh&&!built){built=true;p.far??=farCar(p.auto);if(p.far.work())p.farReady=prepare(p.far.mesh)}
+    if(p.farReady?.())p.farReady=null;
+    p.far?.show(far&&!p.farReady);
+   }
    body.position.set(x,y+.027+up,z);
    body.rotation.set(pitch+(p.fly.air?.pitch||0),-dir,bank,'YXZ');
    if(dt>0){
