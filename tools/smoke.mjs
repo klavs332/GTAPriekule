@@ -609,8 +609,8 @@ function test(){
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden&&el('board').hidden,'the knock-out is off');
      // Follow the leader: no course and no checkpoint, only the gap and the points of both.
      press('KeyO');[...el('events').children].find(b=>b.textContent.startsWith('Seko līderim')).click();
-     check(['nav','krāj punktus','dedzini','200 m'].every(x=>el('introFacts').textContent.includes(x))&&el('ghostChoice').hidden,'the rules of the duel '+el('introFacts').textContent);
-     el('introGo').click();run(90);check(el('racePlace').textContent==='2/2'&&/^\\d+ m$/.test(el('raceTimer').textContent)&&/^1:5\\d$/.test(el('raceLap').textContent)&&el('raceInfo').textContent==='1. brauciens · seko!'&&el('raceOrder').children.length===2&&!el('duelBar').hidden&&/p\\.$/.test(el('raceOrder').children[0].textContent)&&el('raceOrder').children[1].textContent==='2. Tu','the duel '+el('race').textContent);
+     check(['nav','izlozē','dedzina','200 m'].every(x=>el('introFacts').textContent.includes(x))&&el('ghostChoice').hidden,'the rules of the duel '+el('introFacts').textContent);
+     el('introGo').click();run(90);const lead=el('racePlace').textContent==='1/2',rows=[...el('raceOrder').children].map(o=>o.textContent);check(/^[12]\\/2$/.test(el('racePlace').textContent)&&/^\\d+ m$/.test(el('raceTimer').textContent)&&/^1:5\\d$/.test(el('raceLap').textContent)&&el('raceInfo').textContent==='1. brauciens · '+(lead?'krāj!':'seko!')&&rows.length===2&&!el('duelBar').hidden&&/p\\.$/.test(rows[0])&&(lead?rows[0].startsWith('1. Tu')&&!/p\\.$/.test(rows[1]):rows[1]==='2. Tu'),'the duel '+el('race').textContent);
      press('KeyR');run(3);check(!el('race').hidden,'put back in a duel');
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'the duel is off');
    }

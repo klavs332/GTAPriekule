@@ -6,7 +6,7 @@ const out=await build({stdin:{resolveDir:'src',contents:`export * from './leader
  export {events,byPoints} from './career.js';export {restoreObjects,takeHits,advanceImpacts} from './impacts.js'`},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const G=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const dice=n=>()=>(n=n*16807%2147483647)/2147483647,{DUEL}=G;
-const begin=(seed=5,snow=false)=>{G.restoreObjects();const r=G.leader({id:'lideris1',snow,seed}),me={...G.car,...r.grid,speed:0,slip:0,kind:'bmw',spec:G.specs.bmw};for(let i=0;i<301;i++)r.step(.01,me);return [r,me,r.cars[0].car]};
+const begin=(seed=5,snow=false,first='he')=>{G.restoreObjects();const r=G.leader({id:'lideris1',snow,seed,first}),me={...G.car,...r.grid,speed:0,slip:0,kind:'bmw',spec:G.specs.bmw};for(let i=0;i<301;i++)r.step(.01,me);return [r,me,r.cars[0].car]};
 const on=(r,me)=>{r.step(.01,me);G.advanceImpacts(.01);G.takeHits()};
 test('A way nobody has planned stays on the paved streets and never ends',()=>{
  for(let s=1;s<=12;s++){
@@ -39,7 +39,7 @@ test('Whoever overtakes in the first run stops the points, and may get away hims
 });
 /** The first run to its end, so many metres behind him, and the second one ready to go. */
 const first=(gap,seed)=>{
- const [r,me,his]=begin(seed);while(r.state==='run'){put(me,his,gap);on(r,me)}
+ const [r,me,his]=begin(seed);assert.equal(r.duel.mine,false);while(r.state==='run'){put(me,his,gap);on(r,me)}
  assert.equal(r.state,'break');assert.ok(Math.abs(r.time-DUEL.time)<.02);const n=r.duel.points;assert.ok(n>gap*DUEL.rate*DUEL.time*.9,n+' points');
  while(r.state==='break')on(r,me);assert.equal(r.state,'countdown');assert.ok(r.duel.run===2&&r.duel.points===n&&r.duel.most===n&&r.duel.leads&&r.place===1);
  const g=r.grid;assert.ok((g.x-his.x)*Math.sin(g.dir)-(g.z-his.z)*Math.cos(g.dir)>10&&his.speed===0,'now the player stands in front');Object.assign(me,g,{speed:0});
@@ -57,6 +57,24 @@ test('Points that are left when the second run ends win for the opponent',()=>{
 test('In the second run, too, a leader who gets away wins at once',()=>{
  {const [r,me,his]=first(60);put(me,his,-230);on(r,me);assert.ok(r.state==='done'&&r.result.won&&r.result.why==='far'&&r.result.points>0)}
  {const [r,me]=first(60);while(r.state==='run')on(r,me);assert.ok(!r.result.won&&r.result.why==='far','he drives past a player who stands: '+r.result.why+' '+r.time.toFixed(0)+' s')}
+});
+test('The lot gives the first run to either of them about as often',()=>{
+ let n=0;for(let i=1;i<=400;i++)n+=G.leader({id:'lideris1',snow:false,seed:i*7919}).duel.mine;assert.ok(n>160&&n<240,n+' of 400');
+});
+/** The player leads the first run, so many metres ahead of him, and stands behind when the second one begins. */
+const mine=gap=>{
+ const [r,me,his]=begin(5,false,'me');assert.ok(r.duel.mine&&r.duel.leads&&r.place===1);assert.ok((r.grid.x-his.x)*Math.sin(r.grid.dir)-(r.grid.z-his.z)*Math.cos(r.grid.dir)>10,'he starts behind');
+ while(r.state==='run'){put(me,his,-gap);on(r,me)}
+ const n=r.duel.points;assert.ok(r.state==='break'&&n>100);while(r.state==='break')on(r,me);
+ const g=r.grid;assert.ok(r.duel.run===2&&!r.duel.leads&&r.place===2&&(g.x-his.x)*Math.sin(g.dir)-(g.z-his.z)*Math.cos(g.dir)<-10);Object.assign(me,g,{speed:0});
+ while(r.state==='countdown')on(r,me);return [r,me,his,n];
+};
+test('With the player in front first it is his points the opponent burns',()=>{
+ {const [r,me,his,n]=mine(60);while(r.state==='run'){put(me,his,15);on(r,me)}
+  assert.ok(r.result.won&&r.result.mine&&r.result.why==='left'&&r.result.points>0&&r.result.points<n)}
+ {const [r,me,his]=mine(30);while(r.state==='run'){put(me,his,100);on(r,me)}
+  assert.ok(!r.result.won&&r.result.why==='burnt'&&r.result.points===0)}
+ {const [r,me]=mine(60);while(r.state==='run')on(r,me);assert.ok(!r.result.won&&r.result.why==='far','he gets away from a player who stands')}
 });
 test('In summer and on snow he leads through the town on his own and does not stop',()=>{
  for(const snow of [false,true])for(const seed of [3,8,21]){

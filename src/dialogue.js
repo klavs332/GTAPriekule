@@ -58,7 +58,7 @@ export const bosses={
   win:['Visi izkrita, tu paliki. Nauda tava.','Labi, tu esi pēdējais. Šoreiz tas skaitās labi.'],
   lose:['Pēdējais vagons atkabināts.','Tev bija jāapdzen tikai viens. Tikai viens!','Pietura “Izkrišana”. Lūdzu, izkāpiet.']},
  lideris:{
-  intro:['Trases nav. Kur es griežu, tur tu brauc. Ja redzi.','Vispirms vedu es, tad tu. Ko es sakrāju, to tev būs jāsadedzina.','Karti vari mest ārā. Skaties uz maniem lukturiem.'],
+  intro:['Trases nav. Kur es griežu, tur tu brauc. Ja redzi.','Kurš ved pirmais, to izlozēsim. Ko viens sakrāj, to otrs dedzina.','Karti vari mest ārā. Skaties uz maniem lukturiem.'],
   win:['Labi, tu brauc, es sekoju. Nauda tava.','Kur tu pazudi? Es vēl meklēju to pagriezienu.'],
   lose:['Es pagriezos, tu ne. Tā arī viss beidzās.','Spogulī tevi vairs neredzēju. Pat gaismas ne.','Nākamreiz ņem līdzi navigāciju.']},
  drifti:{
