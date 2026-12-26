@@ -152,7 +152,7 @@ export function bootLid(auto,{line,wide=.58,deep=.13,tall=.30}){
  return {hinge,open(angle){hinge.rotation.x=-angle}};
 }
 /** Split a panel along its outline, retaining the paint, normals and UVs on both sides of each cut. */
-export function cutPanel(o,hinge,m,walls,skip,omit){
+export function cutPanel(o,hinge,m,walls,skip){
   const a=new T.Vector3();
   const g=o.geometry,names=Object.keys(g.attributes),sizes=names.map(k=>g.attributes[k].itemSize),p=g.attributes.position,n=g.index?g.index.count:p.count,stay=[],go=[];
   // A corner is its place in the car and then everything the mesh knows about it.
@@ -166,7 +166,7 @@ export function cutPanel(o,hinge,m,walls,skip,omit){
     q.forEach((c,k)=>{const d=q[(k+1)%q.length],u=side(c),w=side(d);(u>=0?inn:out).push(c);if(u>=0!==w>=0){const f=u/(u-w),e=c.map((v,h)=>v+(d[h]-v)*f);inn.push(e);out.push(e)}});
     if(out.length>2)fan(stay,out);q=inn;if(q.length<3)break;
    }
-   if(q.length>2&&!omit?.(g.index?g.index.getX(i):i))fan(go,q);
+   if(q.length>2)fan(go,q);
   }
   if(!go.length)return;
   const cut=list=>{const q=new T.BufferGeometry();let from=3;names.forEach((k,u)=>{const size=sizes[u],to=new Float32Array(list.length*size);list.forEach((c,h)=>{for(let w=0;w<size;w++)to[h*size+w]=c[from+w]});from+=size;q.setAttribute(k,new T.BufferAttribute(to,size))});return q};

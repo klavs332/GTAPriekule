@@ -728,7 +728,7 @@ export function careerMode(host){
     const traps=race.table?paintTraps(dt):race.knock?paintKnock():race.duel?paintDuel():null;
     $('racePlace').textContent=place+'/'+(race.field.length);$('raceTimer').textContent=race.drift?points(race.points):race.table?points(race.table.find(o=>o.me).points):race.duel?Math.round(race.duel.gap)+' m':clock(time);
     const {laps,lapAt}=race.route;$('raceLap').hidden=!laps&&!race.duel;if(race.duel){const n=Math.ceil(race.duel.left);$('raceLap').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}if(laps)$('raceLap').textContent='Aplis '+lapAt(race.left)+'/'+laps;
-    $('race').classList.toggle('wrong',race.wrong);$('raceInfo').textContent=traps&&!race.wrong?traps:race.wrong?'Griezies apkārt!':race.drift?'Vēl '+Math.ceil(race.route.time-time)+' s · jāpārspēj '+points(Math.max(...race.cars.map(c=>c.points))):'Līdz finišam '+host.metres(race.left);
+    $('race').classList.toggle('wrong',race.wrong||!!race.missed);$('raceInfo').textContent=race.missed?'Palaidi garām karogus!':traps&&!race.wrong?traps:race.wrong?'Griezies apkārt!':race.drift?'Vēl '+Math.ceil(race.route.time-time)+' s · jāpārspēj '+points(Math.max(...race.cars.map(c=>c.points))):'Līdz finišam '+host.metres(race.left);
     const gap=state==='run'?ghost.gap(time,race.left):null;
     if(gap!==null&&!race.table&&!race.duel&&!race.knock?.last){$('raceGap').textContent=gapText(gap);$('raceGap').classList.toggle('good',gap<0)}
     if((bubble-=dt)<=0)$('chat').hidden=true;

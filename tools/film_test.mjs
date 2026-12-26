@@ -58,10 +58,10 @@ test('Hands and feet get where they are sent, however the body leans',()=>{
  const eye=rig.eyes();assert.ok(eye.distanceTo(new T.Vector3(...e))<.01,'the eyes '+eye.toArray());
 });
 
-test('Tomass lands, walks to the driver’s door, gets in and only then drives off',()=>{
- const actor={...bones(),face(){},look(){}},rig=M.puppet(actor),group=()=>new T.Group(),car={group:group(),chassis:group(),wheels:[{rolling:group()}]};
- let angle=0,open=0;
- const stage={actor,rig,car,man:group(),jet:group(),shadow:{position:new T.Vector3(),material:{}},floor:()=>0,leaf:a=>angle=a,chute:{group:group(),show(_,t,k){open=k}}};
+test('Tomass lands, walks to the boot of the Getz and opens it, and the Getz stays where it stands',()=>{
+ const actor={...bones(),face(){},look(){}},rig=M.puppet(actor),group=()=>new T.Group(),car={group:group(),chassis:group(),wheels:[]};
+ car.group.position.set(-.35,0,-12.96);let angle=0,open=0;
+ const stage={actor,rig,car,man:group(),jet:group(),shadow:{position:new T.Vector3(),material:{}},floor:()=>0,boot:{open:a=>angle=a},chute:{group:group(),show(_,t,k){open=k}}};
  const frame=t=>{
   jump.pose(t,stage);
   const {eye,at,fov,away}=jump.view(t);
@@ -74,14 +74,19 @@ test('Tomass lands, walks to the driver’s door, gets in and only then drives o
   if(t>2.6&&t<4)assert.ok(stage.man.position.y>20&&open===0);
   if(t>=5&&t<8)assert.ok(stage.man.position.y>0&&open===1);
   if(t>8.3&&t<11.2)assert.equal(stage.man.position.y,0);
-  if(t>12.1&&t<13)assert.ok(angle>1);
-  if(t<14.4)assert.ok(car.group.position.z===0);
-  else{
-   assert.equal(angle,0);assert.ok(!stage.chute.group.visible);
-   assert.ok(Math.abs(stage.man.position.z-car.group.position.z)<.25&&Math.abs(stage.man.position.x+.37)<.02);
-  }
+  if(t<15.4)assert.equal(angle,0);
+  if(t>16.2)assert.ok(angle>1.3);
+  assert.deepEqual(car.group.position.toArray(),[-.35,0,-12.96]);
+  const [x,,z]=stage.man.position.toArray();
+  if(t>=jump.CAR)assert.ok(Math.abs(x+.35)>1.2||z< -15.1,'beside the car, never through it, at '+t);
  }
- assert.ok(car.group.position.z< -9&&car.wheels[0].rolling.rotation.x<0);
+ // Scene 01 has him at the same place, looking the other way round.
+ const [x,z,yaw]=[stage.man.position.x,stage.man.position.z,stage.man.rotation.y];
+ assert.ok(Math.hypot(x+.35,z+15.27)<.02&&Math.abs(yaw)<.01);
+ for(const side of [1,-1])for(let t=8.7;t<jump.length;t+=.02){
+  if(Math.abs(t-jump.CAR)<.03)continue;
+  const p=jump.feet(side,t),q=jump.feet(side,t+.02);if(!p.lift&&!q.lift)assert.ok(Math.hypot(p.x-q.x,p.z-q.z)<.03,'slides at '+t.toFixed(2));
+ }
  assert.deepEqual(frame(5),descent,'the same picture when seeking backwards');
  const speed=t=>(jump.journey(t-.01).y-jump.journey(t).y)*100;
  assert.ok(speed(4)>speed(5)&&speed(5)>speed(8.2),'deployment and flare brake the fall');

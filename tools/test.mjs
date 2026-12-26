@@ -2276,8 +2276,8 @@ test('Opponents cut the rounded corners: their line stays on the asphalt, never 
     assert.ok(d>8,id+' '+d);
   }
 });
-test('A rival drives by how the player does: far behind he gets engine, grip and calm, far ahead he waits, close to him nothing',()=>{
-  assert.deepEqual([0,-8,-50,-400,25,120].map(m=>Math.abs(pushOf(m,1000))),[0,0,1,1,0,1]);assert.ok(pushOf(-400,1000)>0&&pushOf(400,1000)<0);
+test('A rival drives by how the player does: far behind he gets engine, grip and calm, far ahead he waits, and beside him he keeps a little of it',()=>{
+  assert.deepEqual([0,-60,-400,20,25,120].map(m=>Math.abs(pushOf(m,1000))),[.25,1,1,0,0,1]);assert.ok(pushOf(-400,1000)>0&&pushOf(400,1000)<0);
   assert.equal(pushOf(-400,0),0,'the finish is decided without help');assert.ok(pushOf(400,0)>-1e-9);
   const power=c=>Math.max(...c.spec.engine.torque.map(q=>q[1]));
   // The player is carried along the road at a steady distance from the opponent.
@@ -2290,6 +2290,22 @@ test('A rival drives by how the player does: far behind he gets engine, grip and
   for(const level of ['viegli','normali','gruti']){const {chase}=levels[level];near(at('barons',100,level),[1+chase.power,1+chase.grip,1])}
   assert.ok(at('barons',-200,'normali')[0]<1);near(at('barons',-200,'gruti').slice(0,2),[1,1]);
   near(at('ligo',100,'normali'),[1,1,0]);restoreObjects();
+});
+test('A rival fights for his place: he closes the inside of a bend, dives into it himself, and alone he keeps to his line',()=>{
+  // Another car is carried along the road at a steady distance from the opponent; what does he do, and to which side?
+  const moves=(id,metres,snow=false)=>{
+    restoreObjects();const r=race({id,snow,seed:7,player:car}),p={...car,...r.grid,speed:0},c=r.cars[0],seen=new Set();let steps=0;
+    for(let i=0;i<9000&&r.state!=='done';i++){
+      const k=Math.max(r.route.first,Math.min(r.route.last,c.pilot.index+Math.round(metres/2))),[x,z]=r.route.track[k];
+      if(r.state==='run')Object.assign(p,{x,z,dir:r.route.heading(k),speed:c.car.speed});
+      r.step(.01,p);takeHits();if(c.pilot.move){seen.add(c.pilot.move);steps++}
+    }
+    return {seen,steps};
+  };
+  assert.ok(moves('barons',-12).seen.has('guard'),'he covers the inside with somebody behind him');
+  const attack=moves('barons',14).seen;assert.ok(attack.has('dive')||attack.has('cross'),'he attacks whoever is in front of him');
+  assert.equal(moves('barons',-200).steps,0,'nobody near, nothing to fight for');assert.equal(moves('ligo',-12).steps,0,'not at Līgo');
+  restoreObjects();
 });
 test('Race rules: countdown, checkpoints in order, wrong way, double boss and time limit',()=>{
   // A ghost carried along the route point by point.
