@@ -38,13 +38,13 @@ export function yards(scene,town,excluded){
  const cars=[0,1,2].map(t=>instances(scene,{name:'auto pagalmā '+t,near:homeCar(t,false),far:homeCar(t,true),material:homeFinish(),lod:pick(14,22,34,46),reach:pick(110,150,200),shadow:light?0:pick(14,22,34,46)}));
 
  const trees=near(64);for(const t of town.trees)trees.add(t,t,45,t);
- const doors=town.buildings.filter(b=>b.doorPoint).map(b=>b.doorPoint);
+ const doors=near(16);for(const {doorPoint:p} of town.buildings)if(p)doors.add(p,p,12.1,p);
  // A thing `w` wide and `d` long, its front looking along (dx,dz).
  const corners=(x,z,dx,dz,w,d)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[x+dz*i*w/2+dx*j*d/2,z-dx*i*w/2+dz*j*d/2]);
  /** Is the whole footprint free, with `air` around it, and level within `drop` metres? Discs along it, then its two square ends. */
  function room(x,z,dx,dz,w,d,air=.25,drop=.4,allow=''){
   // The steps in front of a door are not solid for `free`.
-  for(const [a,b] of doors){if(Math.abs(a-x)+Math.abs(b-z)>12)continue;const p=Math.abs((a-x)*dz-(b-z)*dx)-w/2,q=Math.abs((a-x)*dx+(b-z)*dz)-d/2;if(Math.max(p,q)<1.45)return false}
+  for(const [a,b] of doors.at(x,z)){if(Math.abs(a-x)+Math.abs(b-z)>12)continue;const p=Math.abs((a-x)*dz-(b-z)*dx)-w/2,q=Math.abs((a-x)*dx+(b-z)*dz)-d/2;if(Math.max(p,q)<1.45)return false}
   const levels=corners(x,z,dx,dz,w,d).map(q=>H(...q));
   if(Math.max(...levels)-Math.min(...levels)>drop)return false;
   const half=Math.min(w,d)/2+air,long=Math.max(w,d)/2+air,[u,v]=d>=w?[dx,dz]:[dz,-dx],end=long-half;

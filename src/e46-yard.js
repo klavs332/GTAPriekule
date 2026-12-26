@@ -128,7 +128,7 @@ function assemble(car,{body,rolling}){
 
 /**
  * `prepare(group)` starts building the shaders of the models and returns a function that tells whether they are there.
- * Returns update(x,z) for every frame; update.finish(x,z,anyway) builds the models at once if they can be seen from there, or `anyway`.
+ * Returns update(x,z) for every frame; update.finish(x,z) builds the models at once if they can be seen from there.
  */
 export function yardE46(scene,prepare=()=>()=>true){
  for(const {x,z,dir,outline:p,front,rear} of [...e46Cars,donor]){
@@ -168,8 +168,8 @@ export function yardE46(scene,prepare=()=>()=>true){
   for(const m of far)m.visible=d<SEEN&&!near.visible;
   if(near.visible)for(const m of small)m.visible=d<FINE+6;
  }
- update.finish=(x,z,anyway=false)=>{
-  if(there||!anyway&&Math.hypot(middle.x-x,middle.z-z)>=NEAR+AHEAD)return;
+ update.finish=(x,z)=>{
+  if(there||Math.hypot(middle.x-x,middle.z-z)>=NEAR+AHEAD)return;
   while(!built)built=work.next().done;enter();
  };
  return update;
