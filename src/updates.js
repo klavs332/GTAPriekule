@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.232',date:'26.12.2026.',title:'Mercedes-Benz G63 Brabus',changes:[
+  ['Mercedes-Benz G63 Brabus',
+   'Tumši pelēks džips ar 800 ZS un pilnpiedziņu',
+   'Līdz simtam 4,0 sekundēs, bet līkumos jūti, ka tas sver divarpus tonnas',
+   'Gaismas josla uz jumta, izpūtēji sānos un sarkans ādas salons ar navigāciju',
+   'Pēc uzvaras pār Klāvu to var nopirkt placī “Ziemeļu vārti” par 34 900 €']
+ ],tip:'uzliec taisno izpūtēju un paklausies, kā dārd V8.'},
  {version:'1.231',date:'26.12.2026.',title:'Vienmērīgi kadri: mazāk raustīšanās braucot',changes:[
   ['Vienmērīgāka braukšana',
    'Spēle mazāk raustās, kad ātri brauc pa pilsētu',
