@@ -7,7 +7,7 @@ import {roam,onStreet} from './roam.js';
 // Follow the leader: two cars, no course and no checkpoints. Whoever is in front chooses the way and gets points for the
 // gap behind him. Whoever has GOAL points first wins, and so does a leader who is FAR metres away. Without any drawing.
 /** Metres of a gap that win at once, points that win, points for every metre and second of the gap, and seconds until the better one has won. */
-export const DUEL={far:200,goal:1000,rate:.1,time:240};
+export const DUEL={far:200,goal:1000,rate:.1,time:120};
 const STEP=2,HEADSTART=14; // metres between the points of the trail, and from the player to the opponent at the start
 /** Where a duel begins. The way from here is anybody's choice. */
 export const arenas={};
