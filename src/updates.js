@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.298',date:'26.12.2026.',title:'Mazāks drifta panelis telefonā un brīvs skats sacīkstēs',changes:[
+  ['Mazāk uzrakstu braucot',
+   'Sacīkstēs un misijās vairs neparādās brīvās braukšanas drifta punkti un prēmijas',
+   'Drifta sacensību rezultāts paliek sacīkšu joslā',
+   'Telefonā brīvajā braukšanā drifta punkti aizņem vienu rindu']
+ ]},
  {version:'1.297',date:'26.12.2026.',title:'Smalkāks bruģis ar tumšākām šuvēm',changes:[
   ['Smalkāks bruģis',
    'Uz ietvēm, pie veikaliem un pagalmos bruģakmeņi ir mazāki un tumšās šuves starp tiem redzamas skaidrāk',
