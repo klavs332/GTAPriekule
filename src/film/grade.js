@@ -24,7 +24,7 @@ export const GRADE=LENS+`
   float off=filmDice(gl_FragCoord.xy+.5),z=-p.z,dark=0.;p+=n*.0012*z;
   for(int i=0;i<30;i++){
    float s=(float(i)+.25+.5*off)/30.;s=.0015*z+s*s*.24;vec3 q=p+lensSun.xyz*s;vec2 b=q.xy/(lensPlate*-q.z)*.5+.5;
-   float under=-q.z-filmFar(b);dark=max(dark,smoothstep(-.0006,.0030+.03*s,under)*(1.-smoothstep(.17,.26,under))*(1.-smoothstep(.13,.24,s)));
+   float under=-q.z-filmFar(b);dark=max(dark,smoothstep(-.0006,.0030+.03*s,under)*(1.-smoothstep(.17,.26,under))*(1.-smoothstep(.13,.24,s))*smoothstep(.005,.018,s)); // nearer than that it is one strand of hair on another
   }
   return dark*smoothstep(.02,.45,lit)*(1.-smoothstep(lensSun.w*.7,lensSun.w,z));
  }

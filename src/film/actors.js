@@ -158,6 +158,8 @@ function grainPicture(){
  }
  const t=grainMade=new T.DataTexture(data,N,N,T.RedFormat);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t;
 }
+// A strand covers its edge points in part, as leaves do (post-fine.js). Without it the hair is cut in squares.
+const FINE={alphaToCoverage:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.ZeroFactor,blendSrcAlpha:T.OneFactor,blendDstAlpha:T.OneFactor};
 // Both faces of a hair ribbon take the light of the head beneath.
 const bothSides=s=>{
  // A strand shines along a line across it: a pale one from its surface and, deeper towards the tip, one in its own colour.
@@ -192,10 +194,10 @@ function materials(pic,info,face){
   // The mesh is in metres. Only a fraction of a millimetre separates the pores from the skin.
   skin:own(new T.MeshPhysicalMaterial({map:pic.skin,vertexColors:true,bumpMap:pic.detail,bumpScale:.0009,roughnessMap:pic.detail,roughness:1.08,specularIntensity:.7,envMapIntensity:.82}),'skin',skinLook(face)),
   ...(pic.hand?{hands:own(new T.MeshPhysicalMaterial({map:pic.hand,vertexColors:true,normalMap:pic.handn,roughness:1.08,specularIntensity:.55,envMapIntensity:.82}),'hands',palm)}:{}),
-  hair:std({map:pic.hair,vertexColors:true,side:T.DoubleSide,alphaTest:.5,roughness:.6,envMapIntensity:.6},'hair',bothSides),
+  hair:std({...FINE,map:pic.hair,vertexColors:true,side:T.DoubleSide,alphaTest:.5,roughness:.6,envMapIntensity:.6},'hair',bothSides),
   // the soft ends of the hair, blended over the solid part; lashes are all soft
   lash:std({map:pic.hair,vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,depthFunc:T.LessDepth,alphaTest:.02,roughness:.6,envMapIntensity:.6},'lash',s=>{bothSides(s);s.uniforms.shut=face.shut;lidded(s,face,'.044+.07*shut');s.vertexShader='uniform float shut;\n'+s.vertexShader}),
-  ...(pic.wig?{wig:std({map:pic.wig,side:T.DoubleSide,alphaTest:.42,roughness:.62,envMapIntensity:.6},'hair',bothSides)}:{}),
+  ...(pic.wig?{wig:std({...FINE,map:pic.wig,side:T.DoubleSide,alphaTest:.42,roughness:.62,envMapIntensity:.6},'hair',bothSides)}:{}),
   // What light gets in here has come through lips and cheeks, not straight from a blue sky.
   mouth:std({map:pic.mouth,vertexColors:true,side:T.DoubleSide,roughness:.26,color:0xd8d0cc,envMapIntensity:.35},'mouth',s=>chunk(s,'lights_fragment_end',c=>c+'\n reflectedLight.directSpecular*=.6*vColor.r*vColor.r;reflectedLight.indirectSpecular*=.45*vColor.r*vColor.r;reflectedLight.indirectDiffuse*=vec3(1.24,1.,.80);')),
   cloth:std({map:pic.cloth,normalMap:pic.clothn,roughness:1,side:T.DoubleSide},'cloth',seam),
