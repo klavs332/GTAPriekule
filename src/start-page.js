@@ -108,10 +108,12 @@ export function startPage(facts){
  const keyList=()=>{const binds=keyBinds({saved:read('taustini')});return ['gas','brake','left','right','hand','camera','map','career','garage','reset'].map(id=>{const a=binds.keys(id).filter(Boolean).map(binds.name);return `<span>${KEYS[id]}</span><b>${a.map(k=>`<kbd>${esc(k)}</kbd>`).join(' ')||'nav'}</b>`}).join('')};
  const KEYS={gas:'Gāze',brake:'Bremzes un atpakaļgaita',left:'Stūre pa kreisi',right:'Stūre pa labi',hand:'Rokasbremze',camera:'Kamera',map:'Karte',career:'Karjera un sacīkstes',garage:'Garāžas un gadalaiks',reset:'Atpakaļ uz ceļa'};
  const steering=()=>block('Stūrēšana',pick('sturesana',ways.map(w=>[w.id,w.name]),read('sturesana')||'')+`<p>${esc(ways.find(w=>w.id===read('sturesana'))?.how||'Izvēlies, kā gribi stūrēt. Vēlāk to var mainīt.')}</p>`);
+ const fullAtStart=()=>xbox&&document.fullscreenEnabled&&!document.fullscreenElement;
+ const playLabel=()=>fullAtStart()?'Spēlēt pilnekrānā':'Spēlēt';
  const sections={
   play:['Spēlēt',()=>{const s=slot(),several=Array.from({length:SLOTS},(_,i)=>store.career(i+1)).filter(c=>c!==null).length;return `<div id="startPlay"><div>
    <h2 id="startHow"><span></span><span></span></h2><div id="startBar"><i></i></div>
-   <form id="startForm"><label>Tavs vārds<input id="startName" maxlength="16" autocomplete="nickname" enterkeyhint="go" value="${esc(draft)}" placeholder="Citi to redzēs virs tava auto"></label><small id="startSay" role="status"></small><button id="startGo" class="gold">Spēlēt<kbd>${xbox?'A':'Enter'}</kbd></button></form>
+   <form id="startForm"><label>Tavs vārds<input id="startName" maxlength="16" autocomplete="nickname" enterkeyhint="go" value="${esc(draft)}" placeholder="Citi to redzēs virs tava auto"></label><small id="startSay" role="status"></small><button id="startGo" class="gold"><span>${playLabel()}</span><kbd>${xbox?'A':'Enter'}</kbd></button></form>
    ${block('Laiks',pick('laiks',[['vasara','Vasara'],['lietus','Lietus'],['decembris','Decembris'],['ziema','Ziema']],season()))}
    ${newHands?steering():''}
    <div class="box">${row(esc(s.title),(several>1||store.active>1?store.active+'. spēle · ':'')+esc(s.text),konts.conflict?button('Izvēlies progresu','data-tab="konts"'):s.begun?button('Mainīt','data-tab="saves"'):konts.available&&!signed()?button('Man ir konts','data-tab="konts"'):button('Mainīt','data-tab="saves"'))}</div></div>
@@ -141,6 +143,14 @@ export function startPage(facts){
   <div id="startTabs" role="tablist" aria-label="Sadaļas">${side.map(k=>`<button type="button" role="tab" data-tab="${k}">${sections[k][0]}</button>`).join('')}</div><section id="startBody" role="tabpanel"></section>`;
  $('startDock').innerHTML='<h1>NFS<br>PRIEKULE</h1><button type="button" id="startDockGo" class="gold"><span>Spēlēt</span><small></small><i></i></button>';
  $('startMenu').innerHTML=Object.keys(ICONS).map(k=>`<button type="button" role="tab" data-tab="${k}"><svg viewBox="0 0 24 24"><path d="${ICONS[k]}"/></svg>${k==='kopa'?'Kopā':sections[k][0]}</button>`).join('');
+ function fullLabel(){
+  if(gone)return;
+  const toggle=root.querySelector('[data-do="full"]');
+  if(toggle)toggle.textContent=document.fullscreenElement?'Iziet no pilnekrāna':'Pilnekrāns';
+  if($('startGo'))$('startGo').firstElementChild.textContent=playLabel();
+  $('startDockGo').firstElementChild.textContent=playLabel();
+ }
+ if(xbox){fullLabel();document.addEventListener('fullscreenchange',fullLabel)}
  function head(){if($('startWho'))$('startWho').textContent=signed()?konts.email.split('@')[0].slice(0,18):konts.expired?'Jāieiet kontā':'Viesis'}
  function paint(){
   const done=part>=1,n=Math.floor(part*100)+' %',what=done?'Gatavs braukšanai':part<.75?'Lejupielādē spēli':'Sagatavo spēli',how=$('startHow');
@@ -228,6 +238,9 @@ export function startPage(facts){
   gone=true;clickedAt=performance.now();skipStart(); // until the town is there: if the page has to load itself again, it goes on by itself
   // Only a click lets a page play sounds, and by the time the game is there it is long past.
   try{const Audio=window.AudioContext||window.webkitAudioContext;window.startAudio=new Audio({latencyHint:'interactive'});window.startAudio.resume().catch(()=>{})}catch{}
+  // A real click can grant fullscreen now. An emulated gamepad click may be denied, so keep playing in the window.
+  if(fullAtStart())document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
+  document.removeEventListener('fullscreenchange',fullLabel);
   clearInterval(asks);clearInterval(pads);root.hidden=true;$('startFrame').replaceChildren();$('load').hidden=false;
   for(const i of root.querySelectorAll('img'))i.removeAttribute('src'); // the map and its houses are 30 MB once unpacked
   setTimeout(release,40); // the loading screen is drawn first

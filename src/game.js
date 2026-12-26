@@ -125,6 +125,21 @@ function straight(){if(!front?.open)globalThis.skipStart?.()}
 let recovering=false,back=-Infinity,sweptAway=false; // back: when the player came back to the page
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)back=performance.now()});
 function pictureLost(){
+ if(xbox){
+  if(recovering)return;
+  recovering=true;
+  // Retry a failed load just once. Don't overwrite the player's chosen graphics.
+  if(loading&&!poor){
+   straight();const url=new URL(location.href);
+   for(const key of ['viegls','videjs','ultra','ultraplus','pilns'])url.searchParams.delete(key);
+   url.searchParams.set('xbox','');url.searchParams.set('atrs','');
+   location.replace(url);return;
+  }
+  if(!loading&&stepDown())return restart();
+  document.body.classList.add('failed');$('load').hidden=false;
+  $('status').textContent='Xbox zaudēja 3D skatu. Aizver citas Edge cilnes un atjauno lapu.';
+  return;
+ }
  if(touch){
   if(recovering)return;
   // Phones take the picture of a page nobody sees. That is no fault of the graphics: when he is back the game goes on as it was.
@@ -231,7 +246,8 @@ async function run(){
  // While the start page is open the light work is done, see ahead.js. A computer then goes on with the town and its shaders:
  // those take the graphics card half a minute. A phone would stop answering, so there the town waits for the click.
  let world=null,sits='';
- if(front){await front.opened(ahead([...new Set(['golf','bmw',read('car')||FIRST])]),touch?null:async()=>{await choose();await build()});front.handOver(ofAccount)}
+ if(xbox)$('touch').hidden=true;
+ if(front){await front.opened(ahead([...new Set(['golf','bmw',read('car')||FIRST])]),touch||xbox?null:async()=>{await choose();await build()});front.handOver(ofAccount)}
  const began=front?.clicked??0,unseen=hiddenTime(); // the time on the loading screen, without the start page
  try{await choose()}
  catch(error){if(globalThis.loadFailure)return globalThis.loadFailure();throw error}
@@ -965,7 +981,7 @@ async function run(){
      b.querySelector('span').textContent=had?'Noskatīties vēlreiz':id==='asas-riepas'?'Kad pirmo reizi maini riepas':id==='hades-garage'?'Kad pēc remonta vai uzlabojuma izej no Hades Garage':boss?(now?'Nākamā aina · ':'')+boss:'Spēles sākumā';
    }
    $('storyNext').textContent=mode.lines[0];$('storyBar').style.transform='scaleX('+seen/reels.length+')';$('storyCount').textContent=seen+' no '+reels.length+' ainām';
-   $('storySay').hidden=!poor;$('storySay').textContent='Šajā telefonā ainas nerāda, bet stāsts iet uz priekšu tāpat.';
+   $('storySay').hidden=!poor;$('storySay').textContent='Ar grafiku “Ātra” ainas nerāda, bet stāsts iet uz priekšu tāpat.';
    panel('story');
  }
  $('openTeam').onclick=()=>panel('team');
@@ -1145,7 +1161,7 @@ async function run(){
  function camera(){if(!story.held&&!film.active){views++;notify(world.cycle())}}
  function fullscreen(){
    const action=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
-   action?.catch(()=>notify('Pilnekrāna režīmam izmanto F11'));
+   action?.catch(()=>notify(xbox?'Pilnekrānam nospied pogu ar Edge kursoru':'Pilnekrāna režīmam izmanto F11'));
  }
  // Something in the town looks wrong: a picture of it and where it is, see place-panel.js.
  const spot=placePanel({world,car,to:inbox(location.hostname),facts:()=>({version:updates[0].version,hour:mode.life.state.hour,winter,level,origin:location.origin==='null'||location.protocol==='file:'?'':location.origin+location.pathname})});
@@ -1285,6 +1301,7 @@ async function run(){
    const turned=!touch||pad.active||rig.on?0:steer.turn(now);
    const input=controls({forward:down('gas'),back:down('brake'),left:down('left')||Math.max(0,-turned),right:down('right')||Math.max(0,turned),hand:down('hand')});
    car.wheel=input.wheel; // a real wheel: the one in the cabin turns with the player's hands
+   world.lookBack(!story.held&&!film.active&&(down('behind')||pad.holds('behind')||(rig.value('behind')||0)>.5));
    const v=car.speed;
    let s=surface(),hit=0;let gone=false,tin=-1;
    let material;
@@ -1455,12 +1472,12 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
 function fail(error){
  // A picture that does not come tells an event without a message.
  const text=error?.message||'';
- if(touch&&(recovering||error instanceof RangeError||/shaderSource|WebGLShader|WebGL context|WebGLProgram|out of memory/i.test(text))){
+ if((touch||xbox)&&(recovering||error instanceof RangeError||/shaderSource|WebGLShader|WebGL context|WebGLProgram|out of memory/i.test(text))){
   console.error(error);
   return pictureLost();
  }
  document.body.classList.add('failed');
- $('load').hidden=false;$('status').textContent=(touch?'Telefonā neizdevās palaist spēli. Aizver citas cilnes un atver lapu vēlreiz. Ja tā ir atvērta Facebook vai Messenger, atver to Safari vai Chrome. '
+ $('load').hidden=false;$('status').textContent=(xbox?'':touch?'Telefonā neizdevās palaist spēli. Aizver citas cilnes un atver lapu vēlreiz. Ja tā ir atvērta Facebook vai Messenger, atver to Safari vai Chrome. '
   :'Neizdevās palaist 3D skatu. Atver failu pārlūkā Chrome vai Edge ar ieslēgtu grafikas paātrinājumu. ')+text;
  console.error(error);
 }

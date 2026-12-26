@@ -13,7 +13,7 @@ const sound=b=>{const all=actions.flatMap(a=>b.keys(a.id).filter(Boolean).map(co
 
 test('Without changes everything is where it always was',()=>{
  const b=fresh(null);sound(b);
- for(const [code,id] of Object.entries({KeyW:'gas',ArrowUp:'gas',KeyS:'brake',ArrowLeft:'left',KeyD:'right',Space:'hand',KeyQ:'up',KeyZ:'down',KeyE:'enter',KeyM:'map',KeyO:'career',KeyP:'pause',F2:'spot',F3:'fps'}))assert.equal(b.action(code),id);
+ for(const [code,id] of Object.entries({KeyW:'gas',ArrowUp:'gas',KeyS:'brake',ArrowLeft:'left',KeyD:'right',Space:'hand',KeyQ:'up',KeyZ:'down',KeyE:'enter',KeyV:'behind',KeyM:'map',KeyO:'career',KeyP:'pause',F2:'spot',F3:'fps'}))assert.equal(b.action(code),id);
  assert.ok(!b.changed);assert.equal(b.action('Escape'),undefined);assert.equal(b.action('KeyT'),undefined,'no key throws the car onto the race track');for(const a of actions)assert.ok(free(a.keys[0]),a.id);
 });
 test('A key that is in use changes places, one put into an empty place is taken away',()=>{
@@ -73,12 +73,13 @@ test('The car is driven with the chosen buttons',()=>{
  set('rt',1);assert.equal(pad.drive(none,10).forward,0);set('a',1);assert.equal(pad.drive(none,10).forward,1);assert.equal(pad.drive(none,10).hand,b.keys('hand').includes('rt'));
  pad.release();assert.equal(pad.drive(none,10).forward,0,'held since a panel');set('a',0);set('rt',0);
  set('b',1);assert.equal(pad.drive(none,10).back,1);set('b',0);set('ls',1);assert.ok(pad.drive(none,10).hand);set('ls',0);
- b.reset();set('rb',1);assert.ok(pad.drive(none,10).hand&&!pad.drive(none,10,true).hand,'with the manual gearbox it is a gear');set('rb',0);
+ b.reset();assert.ok(!pad.holds('behind'));set('rs',1);assert.ok(pad.holds('behind'),'looks back while held');set('rs',0);assert.ok(!pad.holds('behind'));
+ set('rb',1);assert.ok(pad.drive(none,10).hand&&!pad.drive(none,10,true).hand,'with the manual gearbox it is a gear');set('rb',0);
  b.set('up',0,'a');set('a',1);assert.ok(pad.drive(none,10).hand&&!pad.drive(none,10,true).hand);
 });
 test('Every action of the gamepad is used in the game and every one named on the page exists',()=>{
  const game=file('src/game.js'),html=file('src/index.html'),ids=new Set(padActions.map(a=>a.id));
- for(const {id} of padActions)assert.ok(['gas','brake','hand'].includes(id)||game.includes("does('"+id+"')")||game.includes("padBinds.keys('"+id+"')"),id);
+ for(const {id} of padActions)assert.ok(['gas','brake','hand'].includes(id)||game.includes("pad.holds('"+id+"')")||game.includes("does('"+id+"')")||game.includes("padBinds.keys('"+id+"')"),id);
  for(const [,id,text] of html.matchAll(/data-button="([^"]*)"[^>]*>([^<]*)</g)){assert.ok(ids.has(id),id);assert.equal(text,labels()[padActions.find(a=>a.id===id).keys[0]])}
  for(const [,list,text] of html.matchAll(/data-pad="([^"]*)"[^>]*>([^<]*)</g))assert.equal(text,list.split(' ').map(n=>labels()[n]).join(' / '));
 });
