@@ -27,7 +27,7 @@ function materials(color,street,lights){
  finish(m.trim,'matte');finish(m.rim,'wheel');finish(m.housing,'hardware');finish(m.pipe,'alloy');
  finishBrake(finish(m.rotor,'rotor'),'rotor');finishBrake(finish(m.caliper,'caliper'),'caliper');
  const beam='float beam=smoothstep(.12,.98,boraLights.y);',brake='float brake=smoothstep(.35,1.,boraLights.x);',day='float day=clamp(irradiance.g*.53,.034,1.);';
- const lamp=(name,c,shine,spec,role,code)=>m[name]=lit(finish(std(c,shine,spec),role),name,lights,beam+brake+day+code);
+ const lamp=(name,c,shine,spec,role,code)=>m[name]=lit(finish(std(c,shine,spec),role),'e36-'+name,lights,beam+brake+day+code);
  lamp('reflector',0xaab0b5,130,0x8a8a8a,'alloy',`
   // Only the bowls shine, the housing around them is dark.
   vec2 bowl=vec2(abs(carPoint.x),carPoint.y)-vec2(abs(carPoint.x)>.49?.565:.416,.603);

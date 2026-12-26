@@ -1056,6 +1056,14 @@ test('M4 has the factory size, a steering wheel on the left and lamps that follo
     assert.ok(Math.abs(hi[1]-1.382)<.02&&lo[1]>.1,'height');
     assert.ok(Math.abs(car.axles[1]-car.axles[0]-specs.m4.mass.length)<1e-6);
     car.group.traverse(o=>{if(o.name==='M4 rim')rims++;if(/^m4-(tail|strip|reverse|headlight|carbon)$/.test(o.material?.name))lamps.set(o.material.name,o.material)});
+    assert.equal(rims,4);assert.equal(lamps.size,5);assert.equal(!!car.street,!remoteCar);
+    const wheel=car.group.getObjectByName('M4 wheel');assert.equal(!!wheel,!remoteCar);if(wheel)assert.ok(wheel.position.x<-.3);
+    const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'void main() {\n#include <opaque_fragment>\n}'};
+    lamps.get('m4-tail').onBeforeCompile(shader);const v=shader.uniforms.boraLights.value;
+    car.update(.01,-1,.2,true,false,0,1);assert.deepEqual(v.toArray(),[1.15,1,1]);
+    car.update(.01,0,0,false);assert.deepEqual(v.toArray(),[.22,.1,0]);
+  }
+});
 test('E36 has the factory size, a steering wheel on the left and lamps that follow the driver',()=>{
   for(const [car,remoteCar] of [[fleet.find(([id])=>id==='e36')[1],false],[remote.find(([id])=>id==='e36')[1],true]]){
     const lo=[9,9,9],hi=[-9,-9,-9],lamps=new Map();let rims=0;
@@ -1064,14 +1072,14 @@ test('E36 has the factory size, a steering wheel on the left and lamps that foll
       for(const [k,a] of ['x','y','z'].entries()){if(name==='body paint'||k===1){lo[k]=Math.min(lo[k],g.boundingBox.min[a]);hi[k]=Math.max(hi[k],g.boundingBox.max[a])}}
       assert.equal(car.group.getObjectByName(name).material.color,car.paint);
     }
-    assert.ok(Math.abs(hi[2]-lo[2]-4.70)<.02&&Math.abs(hi[0]-lo[0]-1.875)<.03,'length and width '+[hi[2]-lo[2],hi[0]-lo[0]]);
-    assert.ok(Math.abs(hi[1]-1.382)<.02&&lo[1]>.1,'height');
+    assert.ok(Math.abs(hi[2]-lo[2]-4.43)<.02&&Math.abs(hi[0]-lo[0]-1.698)<.03,'length and width '+[hi[2]-lo[2],hi[0]-lo[0]]);
+    assert.ok(Math.abs(hi[1]-1.374)<.02&&lo[1]>.1,'height');
     assert.ok(Math.abs(car.axles[1]-car.axles[0]-specs.e36.mass.length)<1e-6);
     car.group.traverse(o=>{if(o.name==='E36 rim')rims++;if(/^e36-(tail|turn|reverse|lens|reflector)$/.test(o.material?.name))lamps.set(o.material.name,o.material)});
     assert.equal(rims,4);assert.equal(lamps.size,5);assert.equal(!!car.street,!remoteCar);
-    const wheel=car.group.getObjectByName('M4 wheel');assert.equal(!!wheel,!remoteCar);if(wheel)assert.ok(wheel.position.x<-.3);
+    const wheel=car.group.getObjectByName('E36 M');assert.equal(!!wheel,!remoteCar);if(wheel)assert.ok(wheel.parent.position.x<-.3);
     const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'void main() {\n#include <opaque_fragment>\n}'};
-    lamps.get('m4-tail').onBeforeCompile(shader);const v=shader.uniforms.boraLights.value;
+    lamps.get('e36-tail').onBeforeCompile(shader);const v=shader.uniforms.boraLights.value;
     car.update(.01,-1,.2,true,false,0,1);assert.deepEqual(v.toArray(),[1.15,1,1]);
     car.update(.01,0,0,false);assert.deepEqual(v.toArray(),[.22,.1,0]);
   }

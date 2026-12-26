@@ -20,7 +20,7 @@ export const e36={
  mass:{kg:1445,length:2.7,a:1.33,b:1.37,height:.50,track:1.415,yaw:2320},
  wheel:{radius:.316,inertia:1.15},
  // 225/45 R17 on all four.
- tyre:{...bmw.tyre,grip:1.05,balance:[.98,1.02]},
+ tyre:{...bmw.tyre,grip:1.05,balance:[.97,1.05]},
  steering:{...bmw.steering,quick:8.8},
  brakes:{force:20400,front:.65,hand:6300},
  suspension:{roll:.0060,pitch:.0040,hz:1.72,damp:.44,delay:.074,frontRoll:.57},
