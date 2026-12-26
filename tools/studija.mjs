@@ -3,7 +3,7 @@
 //   node tools/studija.mjs gatis --skats=prieks,puse,sans --seja=miers,smaids,dusmas     tabula: rindas ir sejas
 //   node tools/studija.mjs gatis --pret=origin/main               blakus tam, kā bija tur (augšā bija, apakšā ir)
 //   node tools/studija.mjs tomass --kustiba=iet,klausas           kustība no src/film/kit.js (vai cits fails) kā video un kadri
-// --izmers=480x540, --gaisma=saule|ena|pretim, --mape=.work/studija, --nosaukums=mana
+// --izmers=480x540, --gaisma=saule|ena|pretim, --viegls (kā telefonā), --mape=.work/studija, --nosaukums=mana
 import {build} from 'esbuild';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -27,7 +27,7 @@ async function open(browser,src){
  const server=http.createServer((q,r)=>{r.setHeader('content-type','text/html; charset=utf-8');r.end(html)});await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
  const page=await browser.newPage({viewport:{width:W,height:H},deviceScaleFactor:1});let broken='';
  page.on('pageerror',e=>broken=e.message);page.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GPU stall|swiftshader|favicon|toNonIndexed|Failed to load/i.test(m.text()))console.log(m.text().slice(0,900))});
- await page.goto(`http://127.0.0.1:${server.address().port}/?pilns`);
+ await page.goto(`http://127.0.0.1:${server.address().port}/?${opt.viegls?'viegls':'pilns'}`);
  await page.waitForFunction(()=>window.studio||window.studioError,null,{timeout:120000}).catch(()=>{});const bad=await page.evaluate(()=>window.studioError);if(bad||broken)throw Error(bad||broken);
  await page.evaluate(([who,w,h,sun])=>window.studio.open(who,w,h,sun),[who,W,H,opt.gaisma||'saule']);return page;
 }
