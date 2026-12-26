@@ -3,6 +3,7 @@ import {car,surface,spawn,lotFences} from './town.js';
 import {career,DAY,RESPRAY,NEON,AIR,WHEELS,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,keeper,rounds,bossOf,typeName,byPoints,isDrag} from './career.js';
 import {parts,tyres,remap,stage2,tanks,gain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,ride,tuned,INCHES} from './tuning.js';
 import {BAR,HEAT,health,lamps,remapRange,stage2Range,strength,systems} from './condition.js';
+import {warner} from './chime.js';
 import {backfire} from './backfire.js';
 import {engineWord} from './engine-word.js';
 import {aloft} from './jump.js';
@@ -582,12 +583,13 @@ export function careerMode(host){
    const row=box.lastChild;row.classList.add('system');row.classList.toggle('warn',now100<systems[id].warn);row.classList.toggle('bad',now100<systems[id].bad);row.style.setProperty('--state',now100+'%');
   }
  }
- // The lamps in the speedometer. They come on without a word: no notice goes with them. The page is touched only when one of them changes.
- let poured='',glow='';const bulbs=[...document.querySelectorAll('[data-lamp]')];
+ // The lamps in the speedometer. They come on without a word, only with a chime. The page is touched only when one of them changes.
+ let poured='',glow='';const warned=warner(),bulbs=[...document.querySelectorAll('[data-lamp]')];
  function paintLamps(){
   if(host.paused())return;
   const t=own(),list=t?lamps(t.stavoklis):[];
   if(t&&isLow())list.push({id:'degviela',bad:t.fuel<=0,text:t.fuel>0?'Maz degvielas':'Bāka tukša'});
+  if(warned(car.kind,list,performance.now()))sound.chime();
   const now=car.kind+list.map(l=>l.id+l.bad).join();if(now===glow)return;
   glow=now;
   for(const b of bulbs){const l=list.find(l=>l.id===b.dataset.lamp);b.setAttribute('class',l?l.bad?'bad':'warn':'')}

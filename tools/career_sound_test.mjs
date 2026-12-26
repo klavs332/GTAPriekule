@@ -68,6 +68,11 @@ test('Workshop sounds play with a panel open, end by themselves and obey the mut
  const silent=new Sound();for(const play of Object.values(shots))play(silent);
  silent.countdown(3);silent.siren({distance:5,on:true});silent.siren({on:false});silent.rollers(5);silent.rollers(null);silent.tune(null);
 });
+test('The chime of a new lamp goes with the effects, ends by itself and is silent when muted or paused',()=>{
+ const s=fresh(),count=()=>{live=[];s.chime();return live.length};s.paused=false;
+ assert.equal(count(),1);assert.ok(reaches(live[0],s.events)&&live[0].end<s.ctx.currentTime+2.5);
+ s.paused=true;assert.equal(count(),0);s.paused=false;s.setMuted(true);assert.equal(count(),0);new Sound().chime();
+});
 test('The radar and its detector go past the limiter of the engine, the rest steps back for a moment, and both obey the mute button',()=>{
  for(const play of [s=>s.shutter(),s=>s.detector(),s=>s.detector(5)]){
   const s=fresh();play(s);assert.ok(live.length);

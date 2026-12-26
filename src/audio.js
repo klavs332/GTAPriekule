@@ -4,6 +4,7 @@ import {banging} from './bang.js';
 import {idle} from './idle.js';
 import {festive,rainy,showers} from './season.js';
 import {breeze} from './wind.js';
+import {chiming} from './chime.js';
 import {EngineVoice,SimClock,voiced,piped} from './engine-sound.js';
 import {Nearby, glide, shotFrom} from './nearby.js';
 // All audio is synthesized locally. The long loops are made once, on a gesture.
@@ -684,6 +685,23 @@ export class Sound {
     const now = this.ctx.currentTime + .02;
     if (!call) return [1174.7, 1568].forEach((hz, i) => tone(this.ctx, this.guide, now + i * .13, .5, .16, [hz]));
     for (const at of [0, .75]) for (let i = 0; i < 6; i++) tone(this.ctx, this.guide, now + at + i * .08, .12, .15, [i % 2 ? 1318.5 : 1046.5]);
+  }
+
+  /** A lamp in the speedometer has come on. */
+  chime() {
+    const ctx = this.ctx;
+    if (!ctx || this.muted || this.paused) return;
+    if (!this.sign) {
+      const wave = chiming(RATE);
+      this.sign = ctx.createBuffer(1, wave.length, RATE);
+      this.sign.getChannelData(0).set(wave);
+    }
+    const src = ctx.createBufferSource(), gain = volume(ctx, this.events), t = ctx.currentTime;
+    src.buffer = this.sign;
+    gain.gain.value = .3;
+    src.connect(gain);
+    src.start(t);
+    src.stop(t + this.sign.duration);
   }
 
   win() {

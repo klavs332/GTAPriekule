@@ -2,6 +2,7 @@
 
 **Faili**
 - Motors: `src/engine-core.js` (sintēze), `src/engine-layers.js`, `src/engine-sound.js`. Katra auto skaņas skaitļi ir viņa `src/spec-*.js`
+- Lampiņu signāls: `src/chime.js`, tests `chime_test`
 - Izpūtēja šāvieni: `src/backfire.js`, `src/bang.js`
 - Citi auto `src/nearby.js`, visas spēles skaņas `src/audio.js`, slīdņi `src/mixer.js`, mūzika `src/music.js` un `src/music/`
 - Balsis apraksta [stasts.md](stasts.md)
