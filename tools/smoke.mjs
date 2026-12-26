@@ -323,8 +323,8 @@ function test(){
      press('KeyO');check(text('nextTitle').includes('Velta')&&!el('bossGo').disabled&&el('blacklist').children[0].classList.contains('won'),'the next boss waits');
      press('KeyO');boss(1);check(text('introName')==='Velta'&&text('introFacts').includes('Volvo XC60')&&text('introFacts').includes('parastas riepas'),'what can be won, and her tyres');el('introGo').click();run(90);check(!el('race').hidden,'the race against her');
      press('KeyO');el('quitRace').click();run(1);
-     // The drag against her: the handbrake, the lights, and the gears by hand.
-     boss(1);el('introRounds').children[1].click();check(text('introFacts').includes('zaļajā zonā')&&text('introFacts').includes('sliki'),'the rules of a drag, and slicks');el('introGo').click();t=landed(t);run(5);
+     // The drag against Arvīds: the handbrake, the lights, and the gears by hand.
+     boss(0);el('introRounds').children[1].click();check(text('introFacts').includes('zaļajā zonā')&&text('introFacts').includes('sliki'),'the rules of a drag, and slicks');el('introGo').click();t=landed(t);run(5);
      const lamp=()=>el('lights').dataset.on;check(!el('lights').hidden&&lamp()==='wait'&&el('count').hidden,'the lights wait for the handbrake');
      key('Space');run(5);check(lamp()==='red','red');release('Space');run(2);check(lamp()==='wait'&&text('lightsText').includes('Par agru'),'too early');
      key('Space');key('KeyW');for(let i=0;i<100&&lamp()!=='green';i++)run(1);check(lamp()==='green'&&text('speed')==='0'&&!el('shifts').hidden&&el('shifts').dataset.zone==='red','green, still on the handbrake, revs too high');

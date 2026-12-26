@@ -99,6 +99,9 @@ const events=[
  {id:'gatis',route:'gatis',rivals:['gatis']},
  {id:'barons',route:'barons',rivals:['barons']},
  {id:'dzirnavas',route:'dzirnavas',rivals:['maiznieks','vietejais']},
+ {id:'frizieris',route:'frizieris',rivals:['ilze','lauksaimnieks']},
+ {id:'frizieris-n',route:'frizieris-n',rivals:['vietejais','liepajnieks'],night:true},
+ {id:'kiwi',route:'kiwi',rivals:['maiznieks','lauksaimnieks']},
  {id:'diena1',route:'diena1',rivals:['maiznieks','vietejais']},
  {id:'vecpils',track:vecpilsRoute,rivals:['lauksaimnieks','ilze','maiznieks']},
  {id:'diena2',route:'diena2',rivals:['lauksaimnieks','maiznieks']},
@@ -110,7 +113,7 @@ const events=[
 // his lane; its figures in balance.js are under the name with a 2. `drift` is in drift.js.
 const seconds=[
  {id:'arvids2',route:'arvids2',rivals:['arvids'],drag:true},
- {id:'velta2',route:'velta2',rivals:['velta'],drag:true},
+ {id:'velta2',route:'velta2',rivals:['velta']},
  {id:'eduards2',rivals:['eduards'],drift:true},
  {id:'anda2',route:'anda2',rivals:['anda'],drag:true},
  {id:'dubults2',rivals:['eriks','tomass'],drift:true},

@@ -41,14 +41,24 @@ test('Bosses open one after another, each wants only ordinary races won first, a
  for(const e of events)assert.ok(bosses[e.talk].intro.length&&bosses[e.talk].win.length&&bosses[e.talk].lose.length);
 });
 test('Arvīds wants any two different ones of his four races, and nothing else counts for him or theirs for the next one',()=>{
- const own=racesOf(ladder[0]).map(e=>e.id);assert.deepEqual(own,['arvids-drags1','arvids-drags3','dzirnavas','iela1']);assert.ok(ladder.slice(1).every(b=>!racesOf(b).length));
+ const own=racesOf(ladder[0]).map(e=>e.id);assert.deepEqual(own,['arvids-drags1','arvids-drags3','dzirnavas','iela1']);assert.ok(ladder.slice(2).every(b=>!racesOf(b).length));
  for(const a of own)for(const b of own)if(a!==b){
-  const c=career();c.finish('diena1',true,99);c.finish('iela2',true,20);assert.deepEqual(c.asks(ladder[0]),{have:0,need:2,of:4,left:2});
+  const c=career();c.finish('diena1',true,99);c.finish('iela3',true,20);assert.deepEqual(c.asks(ladder[0]),{have:0,need:2,of:4,left:2});
   c.finish(a,true,99);c.finish(a,true,98);assert.ok(!c.ready&&c.asks(ladder[0]).left===1,'the same one twice is one');
   assert.ok(c.finish(b,true,99).unlocked.some(e=>e.id==='arvids')&&c.ready);beat(c,'arvids');
-  assert.deepEqual(c.asks(ladder[0]),{have:2,need:2,of:4,left:0});c.finish(own[0],true,90);c.finish(own[3],true,90);assert.deepEqual(c.asks(ladder[1]),{have:0,need:1,of:null,left:1});
-  c.finish('diena1',true,99);assert.ok(c.ready);
+  assert.deepEqual(c.asks(ladder[0]),{have:2,need:2,of:4,left:0});c.finish(own[0],true,90);c.finish(own[3],true,90);assert.deepEqual(c.asks(ladder[1]),{have:0,need:3,of:4,left:3});
  }
+});
+test('Velta wants any three of her four, and one who could race her before still can',()=>{
+ const own=racesOf(ladder[1]).map(e=>e.id);assert.deepEqual(own,['frizieris','frizieris-n','kiwi','iela2']);assert.deepEqual(rounds(ladder[1]).map(typeName),['Sprints','Apļi']);
+ for(const out of own){
+  const c=career();for(const id of own)if(id!==out){assert.ok(!c.ready);c.finish(id,true,90)}
+  assert.ok(!c.ready&&c.asks(ladder[1]).left===0,'Arvīds comes first');for(const e of racesOf(ladder[0]).slice(1,3))c.finish(e.id,true,90);
+  beat(c,'arvids');assert.ok(c.ready&&c.open('velta')&&c.open('velta2'));beat(c,'velta');assert.deepEqual(c.asks(ladder[2]),{have:0,need:2,of:null,left:2});
+ }
+ const old=career({saved:'{"version":6,"beaten":1,"races":1,"wins":{"velta2":1,"diena1":1},"best":{"velta2":18,"velta":70,"diena1":80}}'});
+ assert.ok(old.ready&&old.open('velta'));assert.deepEqual([old.state.best.velta,old.state.best.velta2,old.state.best.diena1,old.state.wins.velta2],[undefined,undefined,80,1]);
+ assert.ok(!career({saved:'{"version":6,"beaten":1,"races":0}'}).ready&&!career({saved:'{"version":7,"beaten":1,"races":4}'}).ready);
 });
 test('A career from before Arvīds had races of his own loses nothing but the times on his old roads',()=>{
  let text=JSON.stringify({version:5,money:700,beaten:0,races:1,wins:{diena1:1,arvids2:1},best:{diena1:80,arvids2:18}});
@@ -114,9 +124,9 @@ test('Two closed prizes: one holds money, the other a part that fits, and only o
   }
  }
 });
-test('Every boss has two races: a BMW drifts, the others run a drag, and only Gatis wants them in his order',()=>{
+test('Every boss has two races: a BMW drifts, Velta drives laps, the others run a drag, and only Gatis wants them in his order',()=>{
  for(const e of ladder){
-  const [a,b]=e.id==='gatis'?rounds(e).reverse():rounds(e);assert.equal(a,e);assert.equal(b.type,rivals(e.id).every(r=>['e91','e46t','bmw'].includes(r.kind))?'drifts':'drags',e.id);
+  const [a,b]=e.id==='gatis'?rounds(e).reverse():rounds(e);assert.equal(a,e);assert.equal(b.type,rivals(e.id).every(r=>['e91','e46t','bmw'].includes(r.kind))?'drifts':e.id==='velta'?'aplis':'drags',e.id);
   assert.deepEqual(rivals(b.id).map(r=>r.id),rivals(e.id).map(r=>r.id));
  }
  let text=null;const c=career({save:s=>text=s});prove(c);assert.ok(c.open('arvids2')&&!c.open('velta2'));assert.equal(c.round(ladder[0]).id,'arvids');
@@ -872,7 +882,7 @@ test('The guide knows the way to every car at every moment of the career',()=>{
  assert.deepEqual(waysTo(c).map(w=>w.kind),collection);assert.equal(at(c,'golf3').state,'own');
  assert.equal(nextStep(c,name).go,'race');assert.match(nextStep(c,name).title,/^Uzvari vēl 2 no 4 sacīkstēm$/);assert.match(nextStep(c,name).text,/izaicināt Arvīdu.*Pie Kvantas/);
  assert.equal(at(c,'bora').state,'boss');assert.match(at(c,'bora').text,/^Uzvari Arvīdu sprintā un dragā, tad pērc placī “Pie Kvantas”$/);
- assert.equal(at(c,'xc60').state,'locked');assert.match(at(c,'xc60').text,/^Uzvari Veltu sprintā un dragā, un auto ir tavs$/);assert.match(at(c,'s4').text,/^Uzvari Gati dragā un sprintā/);
+ assert.equal(at(c,'xc60').state,'locked');assert.match(at(c,'xc60').text,/^Uzvari Veltu sprintā un apļos, un auto ir tavs$/);assert.match(at(c,'s4').text,/^Uzvari Gati dragā un sprintā/);
  prove(c);assert.equal(nextStep(c,name).go,'boss');assert.equal(nextStep(c,name).title,'Izaicini Arvīdu');
  c.finish('arvids',true,100);assert.match(nextStep(c,name).text,/^Uzvari dragā, un atveras/,'only what is left');
  c.finish('arvids2',true,100);assert.equal(at(c,'bora').state,'buy');

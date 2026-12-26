@@ -13,7 +13,7 @@ const STEP=2,OUT=80; // metres between points, and from the finish to the end of
  * one lap: the road comes back to its start and is driven so many times. */
 export const plans=[
  {id:'arvids',name:'Dzirnavu līkumi (R)',about:'Vaiņodes, Dzirnavu, Dambja un Aizputes iela',via:[[664.64,187.55],[44.16,-152.61],[-288.93,33.01],[-189.91,-606.6]],skip:82,length:2306},
- {id:'velta',name:'Pie friziera',about:'Brīvības, Parka un Galvenā iela',via:[[1111,-830],[782,-869],[635,-606],[168,-779],[-184,-857]]},
+ {id:'velta',name:'Līdz frizierim (R)',about:'Skolas, Galvenā, Parka, Raiņa un Aizputes iela',via:[[-186,-900],[-184.7,-803],[-187,-714],[36,-626],[541,-442],[635,-606],[974,-479],[1111,-830],[782,-869]],skip:0,length:1830},
  {id:'eduards',name:'Cauri aplim',about:'Uzvaras iela, aplis un Aizputes iela',via:[[79,612],[-206,374],[-257,-87],[-190,-612],[-167,-1300]],length:1500},
  {id:'anda',name:'Skolas aplis',about:'Raiņa, Dārza, Parka un Brīvības iela',via:[[1080,-317],[863,-249],[-187,-714],[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169]]},
  {id:'dubults',name:'Centra aplis',about:'Galvenā, Parka un Brīvības iela',via:[[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779],[-184,-857]]},
@@ -21,6 +21,9 @@ export const plans=[
  {id:'gatis',name:'No Vaiņodes šosejas līdz centram',about:'P135 taisne, aplis un cauri visam centram',via:[[1428,159],[508,195],[-288,74],[-257,-87],[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779]]},
  {id:'barons',name:'Pilsētas caurbrauciens',about:'Visa Priekule, aplis un P135 taisne',via:[[979,-1160],[601,-1452],[402,-1169],[782,-869],[635,-606],[168,-779],[-184,-857],[-257,-87],[508,195],[1428,159]],length:4700},
  {id:'dzirnavas',name:'Dzirnavu līkumi',about:'Aizputes, Vaiņodes, Dambja un Dzirnavu iela',via:[[-192.21,-509.82],[-288.91,78.4],[44.16,-152.61],[664.64,187.55]],skip:6,length:2342},
+ {id:'frizieris',name:'Līdz frizierim',about:'Skolas, Galvenā, Parka, Raiņa un Aizputes iela',via:[[1111,-830],[974,-479],[635,-606],[541,-442],[36,-626],[-187,-714],[-184,-857],[-167,-1300]],skip:0,length:1830},
+ {id:'frizieris-n',name:'Līdz frizierim',about:'Skolas, Galvenā, Parka, Raiņa un Aizputes iela',night:true,via:[[1111,-830],[974,-479],[635,-606],[541,-442],[36,-626],[-187,-714],[-184,-857],[-167,-1300]],skip:40,length:1790},
+ {id:'kiwi',name:'Kiwi aplis',about:'Raiņa, Tirgoņu, Galvenā un Ķieģeļu iela',via:[[36.41,-626.16],[134.25,-601.75],[323,-527],[384,-698],[137,-740],[36.41,-626.16],[134.25,-601.75]],skip:0,length:920,laps:3},
  {id:'diena1',name:'Parka loks',about:'Parka un Brīvības iela',via:[[323,-527],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779]]},
  {id:'diena2',name:'Caur apli uz P135',about:'Aizputes iela, aplis un P135',via:[[-167,-1300],[-190,-612],[-257,-87],[508,195],[1022,180]]},
  {id:'nakts1',name:'Brīvības nakts sprints',about:'Brīvības iela no viena gala līdz otram',night:true,via:[[1549,-1099],[1111,-830],[782,-869],[402,-1169],[-167,-1681]]},
@@ -28,7 +31,7 @@ export const plans=[
  {id:'nakts3',name:'Lietuvas šoseja',about:'P114 no robežas puses līdz pilsētas ziemeļiem',night:true,skip:60,via:[[825,1350],[506,984],[79,612],[-206,374],[-257,-87],[-190,-612],[-167,-1681]]},
  // The drags: a quarter of a mile, and as much again to slow down.
  {id:'arvids2',name:'Drags 1',about:'402 metri pa Liepājas ielu',via:[[-192.4,-857.56],[-579.01,-1275.41]],skip:46,length:402},
- {id:'velta2',name:'P135 taisne uz apli',about:'402 metri pilsētas virzienā',via:[[1349,156],[508,195]],length:402},
+ {id:'velta2',name:'Kiwi aplis (R)',about:'Ķieģeļu, Galvenā, Tirgoņu un Raiņa iela',via:[[134.25,-601.75],[36.41,-626.16],[137,-740],[384,-698],[323,-527],[134.25,-601.75],[36.41,-626.16]],skip:0,length:920,laps:3},
  {id:'anda2',name:'Aizputes šoseja no pilsētas',about:'402 metri uz ziemeļiem',skip:40,via:[[-167,-1681],[-152,-2500]],length:402},
  {id:'ligo2',name:'Durbes ceļš uz pilsētu',about:'402 metri Priekules virzienā',skip:20,via:[[-1021,-1764],[-633,-1336]],length:402},
  {id:'gatis2',name:'P135 taisne no apļa',about:'402 metri uz Vaiņodes pusi',via:[[508,195],[1349,156]],length:402},
