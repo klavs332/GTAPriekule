@@ -201,16 +201,13 @@ export function life({random=Math.random,snow=winter}={}){
   /** `quiet`: the player just drives about. `night` 0 to 1. */
   step(dt,p,{quiet=true,night=0}={}){
    if(!quiet){if(!asleep){asleep=true;l.clear()}return 0}
-   // Only populate a street before the first look, never when the finish of a race
-   // puts the player back into free driving on a street already in view.
-   const jump=Math.hypot(p.x-X,p.z-Z)>25;
+   // Only the first frame can start with pedestrians in plain sight.
+   // The camera may already see the street after a race or a reposition.
    if(asleep){asleep=false;l.clear()}
-   else if(jump||Number.isNaN(X)){
-    if(jump)l.clear();
-    if(Math.abs(p.speed)<.1&&night<.75){
-     sendWalker(p,night,true);
-     if(WALKERS>2&&night<.35)sendWalker(p,night,true);
-    }
+   else if(Math.hypot(p.x-X,p.z-Z)>25)l.clear();
+   else if(Number.isNaN(X)&&Math.abs(p.speed)<.1&&night<.75){
+    sendWalker(p,night,true);
+    if(WALKERS>2&&night<.35)sendWalker(p,night,true);
    }
    X=p.x;Z=p.z;clock+=dt;
    const think=clock>=LOOK;

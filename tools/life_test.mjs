@@ -91,6 +91,10 @@ test('a pavement is already in use at arrival by day, without a crowd after a ra
  assert.equal(l.people.length+l.cars.length,0);
  const late=life({random:dice(17),snow:false});
  late.step(.01,p,{night:1});assert.equal(late.people.length,0);
+ const moved=life({random:dice(17),snow:false});
+ moved.step(.01,{...p,z:p.z-40,speed:5});
+ moved.step(.01,p);
+ assert.equal(moved.people.length,0,'no walkers pop into sight after a sudden stop elsewhere');
 });
 test('birds notice a car backing up, but ignore one passing on the next street',()=>{
  const p={x:0,z:0,dir:0,speed:12},ahead={x:2,z:-16},behind={x:2,z:16};
