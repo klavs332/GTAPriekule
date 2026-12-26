@@ -1,6 +1,8 @@
 import {route,points,pools,addLigo,clearOfLigo} from './ligo.js';
 import {cushion,cushioned} from './cushion.js';
 import town from '../data/town.json';
+import north from '../data/north.json';
+import {extent,onLand} from './extent.js';
 import survey from '../data/survey.json';
 import roofs from '../data/roof_colors.json';
 import addressData from '../data/addresses.json';
@@ -119,8 +121,16 @@ town.roads=town.roads.flatMap((r,i)=>{
  if(edit.i!==r.i)throw Error('Atjaunini ielu posmus ar tools/street_labels.py');
  return edit.parts.map(part=>({...r,...part}));
 }).concat(streets.extra);
+// The country round the north of the town: Knīveri, the pond of Dobeļi, Judu kapi and the gravel roads between them, see tools/north.py.
+town.bounds=extent;
+// The old map cut the pond in half and did not know that these roads are gravel. The street name ends at the last houses.
+town.zones.splice(town.zones.findIndex(([k,p])=>k==='water'&&p.some(([x,z])=>x===896.64&&z===-2099.93)),1);
+for(const r of town.roads)if([251816351,256949615,1257222113].includes(r.i)||r.i===251801677&&!r.name)r.dirt=true;
+for(const r of north.roads)if(r.i===251801677)r.name='';
+for(const k of ['roads','buildings','streams'])town[k].push(...north[k]);
+for(const z of north.zones)town.zones.push(z);
 for(const b of town.buildings){
- b.measure=survey.buildings[b.i];
+ b.measure=survey.buildings[b.i]||north.heights[b.i];
  b.roofColor=fineColours[b.i]||roofs[b.i];
  b.cad=registry[b.i];b.fit=surfaces[b.i];
  [b.kind,b.address,b.shop]=addressData.records[b.i]||['yes','',''];
@@ -200,7 +210,7 @@ for(const b of town.buildings){
 }
 if(survey.tiles.length){
  const remaining=town.trees.filter(([x,z])=>!survey.tiles.some(([a,b,c,d])=>x>=a&&x<c&&z>=b&&z<d));
- town.trees=survey.trees.concat(remaining);
+ town.trees=survey.trees.concat(remaining,north.trees);
 }
 // The open terrain data predates the new fire station.
 town.trees=town.trees.filter(([x,z])=>{
@@ -457,7 +467,7 @@ function wallAt(x,z,dir,kind){
  *  `soft` counts the tyres and banks at Līgo, which a moving car may touch, see cushion.js, and the island of the
  *  roundabout, which it may drive over, see jump.js. */
 export function blocked(x,z,r=.88,camera=false,includeMoving=true,ice=false,soft=true){
- if(x<bounds[0]+6||x>bounds[2]-6||z<bounds[1]+6||z>bounds[3]-6)return true;
+ if(!onLand(x,z,6))return true;
  if(soft&&!camera&&(x+298.6)**2+(z-73)**2<(4.42+r)**2)return true;
  if(camera&&inRow(x,z))return true;
  if(includeMoving&&occupied(x,z,r,camera))return true;
@@ -486,7 +496,10 @@ export const places=[
  {name:'Priekules dome',x:78.22,z:-977.5,start:[62.08,-943.72],dir:.337},
  {name:'Vidusskola',x:-416,z:19,start:[-442.30,61.13],dir:.757},
  {name:'Autotrase “Līgo”',x:route[0][0],z:route[0][1],dir:Math.atan2(route[1][0]-route[0][0],route[0][1]-route[1][1])},
- airfieldStart
+ airfieldStart,
+ {name:'Knīveru krustojums',x:-182,z:-3699.7,start:[-110,-3701],dir:-1.571},
+ {name:'Dobeļu dīķis',x:930,z:-2690,start:[1095.8,-2411.6],dir:.554},
+ {name:'Judu kapi',x:-3103,z:-2219.7,start:[-3040,-2070],dir:-1.52}
 ];
 export const car={x:0,z:0,dir:0,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind:'bmw',engine:null,body:null,blows:[]};
 export const addresses=new Map();

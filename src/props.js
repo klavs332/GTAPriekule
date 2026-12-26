@@ -5,6 +5,7 @@ import {island,islandGarden,flatten} from './roundabout.js';
 import {mound} from './jump.js';
 import { level, ultra } from './device.js';
 import { signArt } from './sign-art.js';
+import {knivereSigns} from './north-signs.js';
 import { BOARD, CONCRETE, LOG, PAINT, PLAIN, ZINC, clearPane, grained, grainOf, surfaceOf, weathered } from './street-surface.js';
 import { cutWire, hangWire, wireList, wireMesh } from './wires.js';
 import { netMaterial } from './fence-parts.js';
@@ -506,6 +507,7 @@ export function props(scene,town) {
   gateStops({site,stop,beam});
   gravelStops({site,stop,beam});
   airfieldProps({batch,vec,obstacle});
+  knivereSigns({signpost,sign,nameplate,free,reserve});
   // Both crossings at Galvenā / Aizputes. The backing boards stand
   // beyond the paved apron so a falling post takes both faces with it.
   for(const [x,z,yaw,bright] of [

@@ -1662,8 +1662,8 @@ test('Address search starts on a safe road near the selected house',t=>{
   assert.deepEqual(missing,[]);
 });
 
-test('Eight spawn locations are clear, on roads and drivable',()=>{
-  assert.equal(places.length,8);
+test('Eleven spawn locations are clear, on roads and drivable',()=>{
+  assert.equal(places.length,11);
   for(const place of places) {
     spawn(place);
     assert.equal(car.speed,0,place.name);

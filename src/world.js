@@ -65,6 +65,7 @@ import {yards as gardens} from './yards.js';
 import {liepajasYards} from './liepajas-yards.js';
 import {streetLife} from './street-life.js';
 import {greenery} from './greenery.js';
+import {juduKapi} from './judu-kapi.js';
 import {CALM,effectSwitch,pictureFor,pictureQuality} from './quality.js';
 import {postEffects} from './post.js';
 import {passersBy} from './life-models.js';
@@ -161,7 +162,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     [.56,()=>bays=from('parked',parked(scene))],[.62,()=>from('buildings',architecture(scene,town,excluded))],[.63,()=>from('wall-photos',photoWalls(scene,town))],[.65,()=>from('props',props(scene,town))],[.66,()=>from('schoolyard',schoolyard(scene))],
     [.66,()=>from('holiday',decorations(scene))],
     // Each books its room before the next one looks for some, so the order matters.
-    [.66,()=>saloons=from('e46-yard',yardE46(scene,prepare))],[.66,()=>from('liepajas-yards',liepajasYards(scene))],[.66,()=>from('yards',gardens(scene,town,excluded))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('greenery',greenery(scene,town))],[.67,()=>from('airfield-yard',airfieldYard(scene))],[.67,()=>heaps=from('drifts',drifts(scene))]]){
+    [.66,()=>saloons=from('e46-yard',yardE46(scene,prepare))],[.66,()=>from('liepajas-yards',liepajasYards(scene))],[.66,()=>from('yards',gardens(scene,town,excluded))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('greenery',greenery(scene,town))],[.67,()=>from('judu-kapi',juduKapi(scene))],[.67,()=>from('airfield-yard',airfieldYard(scene))],[.67,()=>heaps=from('drifts',drifts(scene))]]){
   updates.push(make());await step(part);
  }
  packNormals(scene);standStill(scene);const thin=hazeEnd(scene),lawn=bladeView(scene);

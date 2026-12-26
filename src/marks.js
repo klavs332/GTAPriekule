@@ -7,6 +7,7 @@ import {lawnColour} from './grass.js';
 import {footing,rubbing,imprint,carry,TURF} from './tread.js';
 import {clods} from './clods.js';
 import {soak} from './rain.js';
+import {onPhoto} from './extent.js';
 
 // Summer marks of every wheel near the camera: turf pressed flat or torn to the soil, furrows in gravel, rubber
 // and mud on asphalt. All of them are one mesh, a ring of quads in which the newest writes over the oldest.
@@ -37,7 +38,7 @@ const shape=`
   // The crushed stones of the race track, three sizes larger, are the lumps of a torn sward.
   vec4 lumps=texture2D(stones,spot*mat2(.21,.17,-.17,.21)+rough*.02);float crumb=texture2D(grit,spot*1.3).r-.5;
   rise=-.045*dig*smoothstep(bound,bound-.5,edge)+.022*lip+((fine.r+fine.g*.7)*.016+lumps.b*.030+crumb*.012)*soil;
-  vec3 aerial=texture2D(photo,vec2((spot.x+1500.)/4000.,(1350.-spot.y)/3850.)).rgb;
+  vec3 aerial=texture2D(photo,${onPhoto('spot.x','spot.y')}).rgb;
   // Blades bent away from the eye shine, bent towards it they show their dark side, as in a mown lawn.
   vec3 lawn_=lawnColour(spot,aerial)*(1.02+.17*sheen)+vec3(.018,.018,.014);
   lawn_*=mix(vec3(1.),texture2D(lawn,spot*.417).rgb/vec3(.36,.42,.20),.6)*(1.+fine.r*.25);
