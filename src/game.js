@@ -57,6 +57,7 @@ import {saves} from './saves.js';
 import {savesMenu} from './saves-menu.js';
 import {leaderPanel} from './leaders.js';
 import {watchPlayers} from './live.js';
+import {worldChat} from './world-chat.js';
 import {falling,setHour,sky} from './night.js';
 import {weather} from './weather.js';
 import {life} from './life.js';
@@ -393,7 +394,8 @@ async function run(){
    const spec=specs[car.kind]||null,drag=mode.drag&&!!spec;if(drag&&mode.held)shift=0; // first the lights
    const manual=(box.manual||drag)&&!!spec;
    const own=rig.drive(car.speed,manual),input=own?{...own,hand:own.hand||keys.hand}:pad.drive(keys,car.speed,manual),{gear,refused}=(drag?dragBox:box).want(car,spec,shift,rig.lever);
-   shift=0;if(refused)notify('Šim ātrumam pārnesums neder',1200);
+   if(mode.rolling)box.follow(car.phys,(car.engine?.gear??0)+1);
+   shift=0;if(refused&&!mode.rolling)notify('Šim ātrumam pārnesums neder',1200);
    if(!drag){lastGear=1;left=0;return gear===null?input:{...input,gear}}
    // An H-pattern passes neutral: what counts is the engine speed when the old gear was left.
    // After a crash there is no need to change down by hand, and the brake is the way back as usual.
@@ -453,7 +455,7 @@ async function run(){
    else if(nameless&&name!=='named'){$('nameSay').textContent='Vispirms ieraksti savu vārdu.';return $('nameInput').focus()}
    if(!name&&newsPending)name='updates';
    if((story.active||film.active)&&!DURING.has(name)){name='';notify('Vispirms izbrauc sākumu. To var izlaist pauzes izvēlnē',3600)}
-   if(name)showWho(false);
+   if(name){showWho(false);cats.close()}
    if(paused==='compare'&&name!=='compare')pair.close();
    keyList.stop();volumeBox(false);paused=name;film.hold(!!name);release();simulation.reset();smooth.clear();idleSince=0;
    adjust(name==='settings'&&$('seat').open);
@@ -778,6 +780,8 @@ async function run(){
  }
  $('live').onclick=()=>{$('live').blur();showWho($('who').hidden)};
  $('whoClose').onclick=()=>showWho(false);$('menuLive').onclick=()=>{panel('');if(!paused)showWho(true)};
+ // One chat for everyone who plays, in any room or alone. It does not stop the car either.
+ const cats=worldChat({$,available:net.available,name:()=>read('name')||'',read,save,notify,opened(){showWho(false);release()}});
  function toggleLobby(){panel(paused==='lobby'?'':'lobby')}
  $('playerName').value=read('name')||'';$('roomInput').value=invited;
  $('createRoom').classList.toggle('gold',!invited);$('joinForm').querySelector('button').classList.toggle('gold',!!invited);
@@ -964,7 +968,7 @@ async function run(){
    }
    if(act==='enter'&&paused==='shop')return panel('');
    if(paused)return;
-   if((k==='Enter'||k==='NumpadEnter')&&guide.enter())return e.preventDefault();
+   if((k==='Enter'||k==='NumpadEnter')&&(guide.enter()||!e.target.closest?.('#tour')&&cats.open()))return e.preventDefault();
    if(act==='enter')return mode.enter();
    if(act==='camera')return camera();
    if((box.manual||mode.drag)&&(act==='up'||act==='down'))return void(shift=act==='up'?1:-1);
@@ -1011,7 +1015,7 @@ async function run(){
      let struck=0;
      if(mode.parked||story.rolling||gone);
      else if(sinking(car))gone=sink(car,t);
-     else struck=drive(t,mode.held||story.held?mode.drag?{...braked,rev:travel(input.forward)}:braked:input);
+     else struck=drive(t,mode.rolling&&!story.held?mode.rolling:mode.held||story.held?mode.drag?{...braked,rev:travel(input.forward)}:braked:input);
      if(!mode.parked&&!story.rolling&&plunge(car)){
        const hard=Math.min(1,.35+car.sink.speed/22);
        towed=mode.life.tow(TOW);sound.splash(hard);if(!calm)pad.rumble(hard);endSlide(false);
@@ -1143,6 +1147,7 @@ async function run(){
    }
  }
  function watchWho(){
+   cats.start();
    askOften=watchPlayers(()=>({name:read('name')||'',kind:car.kind}),(n,who)=>{playing=[n,who];for(const e of [$('live'),$('menuLive')]){e.hidden=!n;e.textContent=n+' spēlē'}if(!$('who').hidden)drawWho()});
    if(!$('who').hidden)askOften?.(true);
  }

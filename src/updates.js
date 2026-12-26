@@ -5,6 +5,24 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.183',date:'26.12.2026.',title:'Kopējs čats visiem spēlētājiem',changes:[
+  ['Kopējs čats',
+   'Raksti visiem, kas tagad spēlē, arī ja esat dažādās istabās vai brauc viens',
+   'Datorā spied Enter, telefonā pieskaries čata pogai pie naudas',
+   'Jaunās ziņas redzamas virs mazās kartes, un tās var izslēgt čata logā']
+ ],tip:'nospied Enter un pasveicini pārējos.'},
+ {version:'1.182',date:'26.12.2026.',title:'Seko līderim: jauns duelis bez trases',changes:[
+  ['Seko līderim',
+   'Jauns duelis bez trases: kurš priekšā, tas izvēlas ceļu',
+   'Divi braucieni pa 2 minūtēm, abi sākas kustībā ar 50 km/h, un pirmo līderi izlozē',
+   'Pirmajā līderis krāj punktus par starpību, otrajā otrs tos dedzina',
+   'Kurš atraujas par 200 m, tas uzvar uzreiz',
+   'Apdzen līderi un noturies priekšā 10 sekundes, un uzvara ir tava']
+ ],tip:'starts ir Galvenajā ielā, kartē tirkīza zīme ar diviem auto.'},
+ {version:'1.181',date:'26.12.2026.',title:'Golf 3: pelēkas arkas pāri spārniem',changes:[
+  ['VW Golf 3',
+   'Golfam 3 no placa “Pie Kvantas” riteņu arkas tagad ir pelēkas, ne melnas']
+ ],tip:'garāžā apskati VW Golf 3 ar pelēkajām arkām.'},
  {version:'1.180',date:'26.12.2026.',title:'Grāvis: Gatis un Tomass sataisa, ka tu brauci pilnā',changes:[
   ['Ko viņi izdarīja grāvī',
    'Aina pēc kūleņa ir garāka: Tomass un Gatis izdomā, kā tevi padarīt par vainīgo',

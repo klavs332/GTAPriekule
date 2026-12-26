@@ -79,8 +79,8 @@
  </nav>
  <div id="clock" hidden><span id="lap"></span><strong id="timer"></strong><small id="record"></small></div>
  <div id="haze" hidden></div>
- <div id="wallet"><b id="money"></b><span id="time"></span><small id="fps" hidden></small><button id="live" class="live" title="Kas tagad spēlē (Tab)" aria-expanded="false" aria-controls="who" hidden></button></div>
- <div id="race" hidden><strong id="racePlace"></strong><span id="raceLap" hidden></span><div><b><span id="raceTimer"></span> <em id="raceGap"></em></b><span id="raceInfo"></span></div><ol id="raceOrder"></ol></div>
+ <div id="wallet"><b id="money"></b><span id="time"></span><small id="fps" hidden></small><button id="live" class="live" title="Kas tagad spēlē (Tab)" aria-expanded="false" aria-controls="who" hidden></button><button id="catsButton" class="live" title="Čats ar visiem (Enter)" aria-label="Čats ar visiem" aria-expanded="false" aria-controls="cats" hidden><svg><use href="#talk-icon"/></svg><i id="catsNew"></i></button></div>
+ <div id="race" hidden><strong id="racePlace"></strong><span id="raceLap" hidden></span><div><b><span id="raceTimer"></span> <em id="raceGap"></em></b><span id="raceInfo"></span></div><i id="duelBar" hidden><b></b></i><ol id="raceOrder"></ol></div>
  <ol id="board" hidden aria-label="Punkti"></ol>
  <div id="chat" hidden><b id="chatName"></b><span id="chatText"></span></div>
  <div id="count" hidden></div>
@@ -124,10 +124,15 @@
   <div class="whoTop"><b id="whoHead"></b><kbd class="onkey">Tab</kbd><button id="whoClose" aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
   <ol id="whoRows"></ol><p id="whoSay" hidden></p>
  </div>
+ <div id="cats" hidden role="region" aria-label="Čats ar visiem">
+  <div class="catsTop"><b>Čats ar visiem</b><button id="catsQuiet"></button><button id="catsClose" aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+  <ol id="catsRows" aria-live="polite"></ol>
+  <form id="catsForm"><input id="catsInput" maxlength="160" autocomplete="off" enterkeyhint="send" placeholder="Raksti visiem" aria-label="Ziņa visiem"><button class="gold">Sūtīt</button></form>
+ </div>
  <div id="toast" role="status"></div>
  <button id="radar" data-tip="map" aria-label="Atvērt Priekules karti" title="Karte (M)"><canvas id="mini" width="424" height="424"></canvas></button>
  <div class="credits">© OpenStreetMap contributors · © LĢIA · © VZD</div>
- <div id="controls"><div class="onkey"><kbd data-bind="gas">W</kbd><kbd data-bind="left">A</kbd><kbd data-bind="brake">S</kbd><kbd data-bind="right">D</kbd> Braukt</div><div class="onkey"><kbd data-bind="career">O</kbd> Karjera</div><div class="onkey"><kbd data-bind="missions">U</kbd> Misijas</div><div class="onkey"><kbd data-bind="garage">K</kbd> Garāžas</div><div class="onkey"><kbd data-bind="camera">C</kbd> Kamera</div><div class="onkey"><kbd data-bind="map">M</kbd> Karte</div><div class="onkey"><kbd>Tab</kbd> Kas spēlē</div><div class="onpad"><kbd data-button="gas">RT</kbd> Gāze</div><div class="onpad"><kbd data-button="brake">LT</kbd> Bremzes</div><div class="onpad"><kbd data-button="hand">A</kbd> Rokasbremze</div><div class="onpad"><kbd data-button="camera">Y</kbd> Kamera</div><div class="onpad"><kbd data-button="map">View</kbd> Karte</div><div class="onpad"><kbd data-pad="menu">Menu</kbd> Pauze</div></div>
+ <div id="controls"><div class="onkey"><kbd data-bind="gas">W</kbd><kbd data-bind="left">A</kbd><kbd data-bind="brake">S</kbd><kbd data-bind="right">D</kbd> Braukt</div><div class="onkey"><kbd data-bind="career">O</kbd> Karjera</div><div class="onkey"><kbd data-bind="missions">U</kbd> Misijas</div><div class="onkey"><kbd data-bind="garage">K</kbd> Garāžas</div><div class="onkey"><kbd data-bind="camera">C</kbd> Kamera</div><div class="onkey"><kbd data-bind="map">M</kbd> Karte</div><div class="onkey"><kbd>Tab</kbd> Kas spēlē</div><div class="onkey catsKey"><kbd>Enter</kbd> Čats</div><div class="onpad"><kbd data-button="gas">RT</kbd> Gāze</div><div class="onpad"><kbd data-button="brake">LT</kbd> Bremzes</div><div class="onpad"><kbd data-button="hand">A</kbd> Rokasbremze</div><div class="onpad"><kbd data-button="camera">Y</kbd> Kamera</div><div class="onpad"><kbd data-button="map">View</kbd> Karte</div><div class="onpad"><kbd data-pad="menu">Menu</kbd> Pauze</div></div>
  <div id="meter">
   <svg id="dial" viewBox="0 0 220 204"></svg>
   <div id="fuelLamp" hidden><svg><use href="#degviela-icon"/></svg><b id="fuelLampText"></b></div>
