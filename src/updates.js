@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.308',date:'27.12.2026.',title:'Xbox pults sākuma lapā un spēles palaišana no Edge',changes:[
+  ['Xbox pults jau sākuma lapā',
+   'Ar LB un RB pārslēdz sadaļas, ar A izvēlies un ar B atgriezies pie “Spēlēt”',
+   'Xbox pārlūkā Edge vari sākt ar viesvārdu bez tastatūras. Grafika sākumā ir viegla',
+   'Ja Edge piedāvā instalēt spēli, sākuma lapā redzēsi instalēšanas pogu. Citādi saglabā saiti izlasē ar zvaigznīti']
+ ],tip:'Xbox pārlūkā Edge atver priekule.autobums.lv/?xbox. Ja svira kustina kursoru, turi nospiestu Menu un ieslēdz spēles vadību.'},
  {version:'1.307',date:'27.12.2026.',title:'Ielādes ekrāns teleportācijai un ainu gatavošanai',changes:[
   ['Ielādes ekrāni',
    'Teleportējoties tālu vai dodoties uz sacīkstes startu, sastingušas bildes vietā redzams ielādes ekrāns',
