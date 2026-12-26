@@ -64,9 +64,10 @@ export function leafAtlas(){
   }
   if(size>S*.045)line(x,y,x+s*size*.85,y-k*size*.85,size*.035,ink(lum*1.25,hue+.05,tilt));
  }
- const paths=blades.map(b=>b&&bladePaths(b));let base=null,plain=false;
+ const paths=typeof Path2D==='undefined'?[]:blades.map(b=>b&&bladePaths(b));let base=null,plain=false;
  /** The same leaf for ultra. It throws a soft shadow on the ones below, has veins, and some are rolled up or show their pale back. */
  function trueLeaf(kind,x,y,a,size,narrow,lum,hue,turn){
+  if(!paths[kind])return; // outside a browser
   if(plain)lum*=.94;
   const {halves,slim,rolled,whole,rib,ribs}=paths[kind],s=sin(a),k=cos(a),w=size*narrow,fate=R(),back=fate<.08,roll=fate>.80?R()<.5?0:1:-1,tilt=.5+turn*.5+(R()-.5)*.62,fold=.05+.13*R();
   if(back){lum=min(1.1,lum*1.22);hue-=.13}

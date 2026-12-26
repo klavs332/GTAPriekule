@@ -158,9 +158,9 @@ function shapeMaterial(leaves,bark,thin=false){
  const soft=!light&&!thin,m=material(leaves,soft),size=`vec2(${leaves.image.width||4096}.,${leaves.image.height||1024}.)`;
  m.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms,{bark:{value:bark}});
-  shader.vertexShader=gusts+'uniform float time;uniform vec2 eye;attribute vec4 span,look,glow;varying vec4 vReach,vLook;varying vec3 vBark,vSpot;varying vec2 shown;\n'+shader.vertexShader
+  shader.vertexShader=gusts+'uniform float time;uniform vec2 eye;attribute vec4 span,look,glow;varying vec4 vReach,vLook;varying vec3 vBark,vSpot;varying vec2 shown;\n'+(july?'varying float flutter; // how far the leaves turn to and fro in a gust\n':'')+shader.vertexShader
    .replace('#include <color_vertex>',`#include <color_vertex>
-    vLook=vec4(min(look.x,2.),look.yzw);vBark=vec3(0.);shown=vec2(1.,0.);vSpot=position;vReach=glow;
+    vLook=vec4(min(look.x,2.),look.yzw);vBark=vec3(0.);shown=vec2(1.,0.);vSpot=position;vReach=glow;${july?'flutter=0.;':''}
     #ifdef USE_INSTANCING
     ${fading}
     mat3 turned=mat3(instanceMatrix);
@@ -179,7 +179,7 @@ function shapeMaterial(leaves,bark,thin=false){
     #ifdef USE_INSTANCING
     {
      ${wind}
-     // Boughs rock, more at their ends, and the tips of the leaves tremble. It follows from the place
+${july?'     flutter=.15+.60*gust;\n':''}     // Boughs rock, more at their ends, and the tips of the leaves tremble. It follows from the place
      // in the tree, so every level of detail moves alike. The roots stay put.
      float out_=dot(position.xz,position.xz),bough=dot(position,vec3(7.,5.,-6.))+own;
      lean+=vec2(.8,.5)*gust*tall*.028*out_*sin(time*1.7+bough);
@@ -190,7 +190,7 @@ function shapeMaterial(leaves,bark,thin=false){
      if(shown.x<=0.||shown.y>=1.)transformed=vec3(0.); // nothing left of it
     }
     #endif`);
-  shader.fragmentShader='varying vec4 vLook;varying vec3 vBark,vSpot;uniform mediump sampler2DArray bark;\n'+shader.fragmentShader
+  shader.fragmentShader=(july?'uniform float time;varying float flutter;\n':'')+'varying vec4 vLook;varying vec3 vBark,vSpot;uniform mediump sampler2DArray bark;\n'+shader.fragmentShader
    .replace('#include <map_fragment>',`${grain}
     reach=vReach;leafy=step(vLook.x,1.5);
     vec4 t=texture2D(map,vMapUv${winter?',-.3':',-.5'}),skin=texture(bark,vBark);
@@ -233,7 +233,7 @@ ${july?`     vec2 atX=dFdx(at),atY=dFdy(at);
      vec3 aside=normalize(cross(normal,viewMatrix[1].xyz)+vec3(1e-4));
      normal=normalize(normal+aside*(t.b-.5)*1.7+viewMatrix[1].xyz*(t.r-.6)*.5${july?`
       // The picture holds one tilt, the other way follows from it.
-      +cross(normal,aside)*sin(t.b*17.+vLook.w)*.55*single+vec3(0.,0.,1e-4)`:''});
+      +cross(normal,aside)*sin(t.b*17.+vLook.w+flutter*sin(time*(3.+2.*t.b)+vLook.w*1.7))*.55*single+vec3(0.,0.,1e-4)`:''});
     }${light?'':`else{
      vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);vec2 u=dFdx(vBark.xy),v=dFdy(vBark.xy);
      vec3 q=cross(dy,normal),r=cross(normal,dx),T=q*u.x+r*v.x,B=q*u.y+r*v.y;
