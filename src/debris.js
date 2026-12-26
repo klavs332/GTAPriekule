@@ -10,6 +10,8 @@ export function fragments(scene){
  const batch=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),limit);
  batch.frustumCulled=false;batch.visible=false;batch.count=0;
  batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
+ // There from the start, or the shader would be built anew in the frame of the first crash.
+ batch.instanceColor=new T.InstancedBufferAttribute(new Float32Array(limit*3),3);batch.instanceColor.setUsage(T.DynamicDrawUsage);
  scene.add(batch);
  function reset(){live.length=batch.count=0;batch.visible=false}
  // Tempered glass showers outwards from the hole, following the yaw and lean of the body.

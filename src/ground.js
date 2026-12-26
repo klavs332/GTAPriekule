@@ -615,11 +615,13 @@ const MASK=320,lawns=!light&&!medium&&!winter;
 export const surface=(...a)=>whole(painting(...a));
 function whole(work){for(;;){const {done,value}=work.next();if(done)return value}}
 /** The same a part at a time, so that no single frame waits for all of it. */
-function*painting(X,Z,high,stamp){
- const x=X*W,z=Z*W,res=high?pick(768,1024,1536,2048):pick(192,256,320),canvas=document.createElement('canvas');
- canvas.width=canvas.height=res;
+function*painting(X,Z,high,stamp,used=null){
+ const canvas=used||document.createElement('canvas');
+ const x=X*W,z=Z*W,res=high?pick(768,1024,1536,2048):pick(192,256,320);
+ canvas.width=canvas.height=res; // also wipes the last tile off a canvas that is used again
  const c=canvas.getContext('2d',{alpha:true,willReadFrequently:!high&&lawns});
- c.scale(res/W,res/W);c.translate(-x,-z);
+ // For send.js it is painted upside down, as pictures lie in the graphics card. three.js turns the others over itself.
+ if(used){c.scale(res/W,-res/W);c.translate(-x,-z-W)}else{c.scale(res/W,res/W);c.translate(-x,-z)}
  yield canvas; // see step()
  const {areas,streams,roads,buildings,trees,shrubs,walks,fences,wear,corners}=paintCells.get(key(X,Z))||empty;
  const path=p=>{c.beginPath();for(let i=0;i<p.length;i++)c.lineTo(p[i][0],p[i][1])};
@@ -943,6 +945,8 @@ function*painting(X,Z,high,stamp){
    c.restore();
  }
  const tex=new T.CanvasTexture(canvas);tex.anisotropy=pick(2,4,6,8);
+ // The graphics card has it now. Only the plain ones are read again, for the lawns.
+ if(high||!lawns)tex.onUpdate=()=>{canvas.width=canvas.height=0};
  return tex;
 }
 let roadOverlay;
@@ -1000,6 +1004,8 @@ export function ground(scene){
  let centerX,centerZ,px=Infinity,pz=Infinity;
  let soft=false,visiting=false;
  const NEAR=60**2; // around the garages: all that is seen from their forecourt
+ const canvases=[]; // the plain and the detailed one that are painted while driving
+ let blank=Infinity; // milliseconds of one look at an empty canvas, see step()
  let job=null,rest=0; // a tile takes several frames: find the lawns, paint, show
  function plan(a,b,x,z){
    centerX=a;centerZ=b;
@@ -1099,10 +1105,13 @@ export function ground(scene){
    queue.pop();
    if(!q.high&&tiles.get(q.id)?.userData.low)show(q,paint(q));else begin(q);
  }
- function begin(q){job={...q,tex:null,mesh:null,ready:false,canvas:null};job.work=making(job)}
+ function begin(q){job={...q,tex:null,mesh:null,ready:false,canvas:null,parts:0};job.work=making(job)}
  /** Paints a tile and, where there is none yet, makes its mesh. */
  function*making(o){
-   o.tex=yield* painting(o.i,o.j,o.high,stamp);yield;
+   // One canvas of each size serves all of them: a new one for every tile is megabytes to throw away.
+   const own=lawns&&!o.high||!update.send,canvas=own?undefined:canvases[+o.high]??=document.createElement('canvas');
+   o.tex=yield* painting(o.i,o.j,o.high,stamp,canvas);yield;
+   if(!own){const {tex,work}=update.send(o.tex);o.tex=tex;yield* work}
    if(!tiles.has(o.id))o.mesh=yield* tile(o.i,o.j,o.high,o.tex);
  }
  function step(){
@@ -1110,7 +1119,15 @@ export function ground(scene){
    if(value)job.canvas=value;
    // A canvas only writes down what to draw and does it when somebody looks. One look after every part,
    // otherwise all of it is drawn in the single frame that hands the tile to the graphics card.
-   if(!job.tex||!job.seen){job.seen=!!job.tex;if(lawns&&!job.high)job.canvas.getContext('2d').getImageData(0,0,1,1);else update.glance?.(job.canvas)}
+   if(!job.tex||!job.seen){
+     job.seen=!!job.tex;
+     if(lawns&&!job.high)job.canvas.getContext('2d').getImageData(0,0,1,1);
+     // The first look finds nothing painted. Where even that takes long, the browser fetches the whole picture every time: look less often.
+     else if(update.glance&&(!(job.parts++%4)||blank<1.2||job.seen)){
+       const from=performance.now();update.glance(job.canvas);
+       if(job.parts===1)blank=Math.min(blank,performance.now()-from);
+     }
+   }
    job.ready=!!done;
  }
  function drop(){

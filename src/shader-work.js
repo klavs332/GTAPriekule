@@ -5,6 +5,24 @@ const SLICE=3,GAP=5;    // milliseconds of this work in one frame, whoever asks 
 const PATIENCE=8000;    // never waits longer: better one slow frame than a car that nobody sees
 const BLIND=400;        // where the browser cannot tell what is finished: milliseconds it gets after the last one
 
+/**
+ * At the first use of a shader three.js asks for three logs of it, and each question waits for the graphics card.
+ * They are only read when it has failed, so one question about that is enough.
+ */
+export function quietShaders(gl){
+ const program=gl.getProgramInfoLog.bind(gl),shader=gl.getShaderInfoLog.bind(gl);let failed=false;
+ gl.getProgramInfoLog=p=>(failed=!gl.getProgramParameter(p,gl.LINK_STATUS))?program(p):'';
+ gl.getShaderInfoLog=s=>failed?shader(s):'';
+}
+const ROOM={0x1406:1,0x8b50:2,0x8b51:3,0x8b52:4,0x8b5b:9,0x8b5c:16}; // float, vec2, vec3, vec4, mat3, mat4
+/**
+ * three.js remembers the last value of every uniform in an ordinary list, and there each new number is a small object to be thrown away:
+ * thousands in every frame. An array of numbers takes them as they are. It begins with zeros, as the uniforms themselves do.
+ */
+export function plainMemory(program){
+ const visit=list=>{for(const u of list){if(u.seq)visit(u.seq);else if(!u.size&&ROOM[u.type]&&Array.isArray(u.cache)&&!u.cache.length)u.cache=new Float64Array(ROOM[u.type])}};
+ const {seq}=program.getUniforms()||{};if(seq)visit(seq);
+}
 /** The things of a group by their material, as three.js builds shaders for a material and the shape it lies on. */
 export function byMaterial(group){
  const lists=new Map();
@@ -34,7 +52,7 @@ export function shaderWork({renderer,scene,camera,upload,driving,clock=()=>perfo
   const from=clock(),fresh=[...programs].some(p=>!known.has(p)),early=()=>!tells&&driving()&&clock()-last<BLIND&&clock()-from<PATIENCE;
   if(fresh)while(tells?clock()-from<PATIENCE&&![...programs].every(p=>p.isReady()):early())yield true;
   // What three asks about a shader at first use and every picture for the graphics card: now, not all in the frame that shows it.
-  for(const p of programs){while(fresh&&early())yield true;p.getUniforms();yield false}
+  for(const p of programs){while(fresh&&early())yield true;plainMemory(p);yield false}
   for(const _ of upload([...materials]))yield false;
  }
  function prepare(group){

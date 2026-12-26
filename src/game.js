@@ -1161,7 +1161,7 @@ async function run(){
  function frame(now){
    readPad(now);guide.step(now);mode.prepare();
    if(paused||away||!rig.on)letGo();
-   if(paused){if(screen.see(now)){save('ekrans',String(screen.rate));hertz=screen.rate;if(rate==='140')frames()}fps?.rest();steady.rest();backdrop(now);requestAnimationFrame(frame);return}
+   if(paused){if(screen.see(now)){save('ekrans',String(screen.rate));hertz=screen.rate;world.screen(hertz);if(rate==='140')frames()}fps?.rest();steady.rest();backdrop(now);requestAnimationFrame(frame);return}
    screen.rest();
    if(idleSince&&now-idleSince>1900){
     // At rest keep steps and wingbeats smooth without redrawing an entire

@@ -1,9 +1,9 @@
-// Each graphics level remembers its own scale. Phones give up at most a fifth of the width and height for 60 even
+// Each graphics level remembers its own scale. Phones give up at most three tenths of the width and height for 60 even
 // frames: between 45 and 60 every third or fourth one comes late, which is seen sooner than a little less detail.
 export const pictureSettings={
- poor:{key:'priekule.asums.atra',lowest:.6,rate:44},
- light:{key:'priekule.asums',lowest:.8,rate:60},
- medium:{key:'priekule.asums.videja',lowest:.8,rate:60},
+ poor:{key:'priekule.asums.atra',lowest:.55,rate:60},
+ light:{key:'priekule.asums',lowest:.7,rate:60},
+ medium:{key:'priekule.asums.videja',lowest:.7,rate:60},
  full:{key:'priekule.kvalitate',lowest:.55,rate:60},
  ultra:{key:'priekule.kvalitate.ultra',lowest:.5,rate:60}
 };
@@ -76,6 +76,8 @@ export function pictureQuality(lowest,known=1,rate=60){
  let useless=null;                     // fewer pixels did not help: {mean, left}
  return {
   get value(){return value},
+  /** Fewer pixels cannot help any further: it is at the end of its way, or they do not matter. */
+  get spent(){return !!useless||value<=lowest+.001},
   /** Call with the length of every frame while driving. True when the size has changed. */
   frame(dt){
    times.push(dt);if(times.length<WINDOW)return false;
@@ -111,6 +113,39 @@ export function pictureQuality(lowest,known=1,rate=60){
     if(mean<smooth&&rest<=0&&value<1){value=Math.min(1,value+.06);raised=0;rest=3}
    }
    return Math.abs(value-before)>.001;
+  }
+ };
+}
+/**
+ * How far one sees, as a share of the usual way, for a device that is still too slow when fewer pixels do not help: the haze comes nearer,
+ * and houses, trees and signs behind it are not drawn at all. That spares the processor as well.
+ * `rate` is the frames a second to aim at.
+ */
+export function viewShare(rate=60,steps=[1,.88,.77,.68]){
+ const aim=1/rate;let at=0,times=[],sum=0,late=0,fine=0,wait=40,held=Infinity;
+ let before=0,rest=0; // the mean before the first step, and seconds to leave the view alone because it did not help
+ return {
+  get value(){return steps[at]},
+  /** Call with the length of every frame while driving and whether fewer pixels are of no more use, see `spent`. True when the share has changed. */
+  frame(dt,spent){
+   times.push(dt);sum+=dt;if(times.length<90)return false;
+   const usual=times.sort((a,b)=>a-b).slice(0,-4),mean=usual.reduce((a,b)=>a+b,0)/usual.length,total=sum;times=[];sum=0;held+=total;
+   if((rest-=total)>0)return false;
+   if(mean>aim*1.09){
+    fine=0;late=spent?late+1:0;
+    // Twice in a row: not a single busy crossing.
+    if(late<2)return false;
+    if(at===steps.length-1){
+     late=0;if(mean<before*.95)return false;
+     at=0;rest=300;return true;                  // a screen of 30 frames, or something that has nothing to do with the view
+    }
+    if(!at)before=mean;
+    if(held<20)wait=Math.min(320,wait*2);        // the longer view was tried just now and was too much
+    at++;late=0;held=Infinity;return true;
+   }
+   late=0;fine=mean<aim*1.035?fine+total:0;
+   if(!at||fine<wait)return false;
+   at--;fine=held=0;return true;
   }
  };
 }

@@ -7,6 +7,7 @@ import {H} from './height.js';
 import {winter,festive} from './season.js';
 import {pick,light,poor} from './device.js';
 import {RAIN} from './gloom.js';
+import {sight} from './haze.js';
 import {gusts,windTime,blow} from './wind.js';
 import {kinds,AIRY,LEANING,ROUND,POLLARD,seeded,treeShapes} from './tree-shapes.js';
 import {barkPictures,leafAtlas} from './tree-pictures.js';
@@ -517,13 +518,13 @@ export function vegetation(scene, trees, trunks, renderer=null) {
     generation++;dirty.clear();
     px = x; pz = z;
     for (const mesh of batches) mesh.count = 0;
-    const i = Math.floor(x/cellSize), j = Math.floor(z/cellSize);
-    for (let a = i-5; a <= i+5; ++a) for (let b = j-5; b <= j+5; ++b) {
+    const far=REACH[2]*sight.share, around=Math.ceil(far/cellSize), i = Math.floor(x/cellSize), j = Math.floor(z/cellSize);
+    for (let a = i-around; a <= i+around; ++a) for (let b = j-around; b <= j+around; ++b) {
       const cell = cells.get(key(a,b));
       if (!cell) continue;
       for (let c=0;c<cell.length;c++) {
         const tree=cell[c],dx=tree.x-x,dz=tree.z-z,d=dx*dx+dz*dz;
-        if (d > REACH[2]*REACH[2]) continue;
+        if (d > far*far) continue;
         const away=Math.sqrt(d),room=BLEND/2+SPARE;
         tree.generation=generation;tree.count=0;const drawn=tree.drawn??=[];
         for(let lod=0;lod<3;lod++) {
