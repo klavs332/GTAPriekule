@@ -839,3 +839,15 @@ test('The cheat word brings 15 000 every time and never more than a saved game h
  assert.equal(c.cheat(),15000);c.cheat();assert.equal(c.state.money,had+30000);assert.equal(JSON.parse(kept).money,had+30000);
  c.state.money=1e7-5;assert.equal(c.cheat(),5);assert.equal(c.cheat(),0);assert.equal(c.state.money,1e7);
 });
+
+test('What is stored while he drives waits for a free moment, but not the first of a new game',()=>{
+ const run=saved=>{
+  const waiting=[],texts=[],c=career({saved,save:t=>texts.push(t),later:work=>waiting.push(work)});
+  for(let i=0;i<9;i++)c.step(1,'golf3',null);
+  return {waiting,texts,c};
+ };
+ const fresh=run(null);assert.equal(fresh.texts.length,1);assert.equal(fresh.waiting.length,0);
+ const old=run(fresh.texts[0]);assert.equal(old.texts.length,0);assert.equal(old.waiting.length,1);
+ old.waiting[0]();assert.equal(old.texts.length,1);
+ old.c.step(1,'golf3',null);old.c.flush();assert.equal(old.texts.length,2,'closing the page does not wait');
+});

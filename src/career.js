@@ -172,7 +172,7 @@ export function fresh(from=0){
 const workIn=(t,kind)=>Object.entries({...parts,...tyres}).reduce((sum,[id,{price}])=>sum+(t[id]===true?price:0),0)+(t.stage2?stage2.price:t.ecu?remap.price:0)+(t.neons?NEON:0)+(t.gaiss?AIR:0)+(t.diski?WHEELS:0)+t.buferiir.reduce((sum,id)=>sum+kitOf(kind,id).price,0);
 
 /** `saved` is the text from storage, `save` stores a new one, `driving` is the car he sits in, `random` is for the tests.
- *  `later` puts off what is stored now and then while he drives, so that no frame waits for it. */
+ *  `later` puts off what is stored now and then while he drives, so that no frame waits for it. The first of a new game is stored at once. */
 export function career({saved=null,save=()=>{},driving=null,random=Math.random,later=globalThis.document?idle:work=>work()}={}){
  const old=parse(saved),{beaten,owned,red,anda,ez,klavs,golf}=reached(old);
  const s={version:VERSION,story:storyIn(saved),
@@ -239,7 +239,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
  if(golf)deliver('golf',ladder.find(e=>e.id==='gatis').tuned);
  // Also when his car came into the game only after he was beaten.
  for(const e of ladder.slice(0,s.beaten))if(e.wins&&!old.cars?.[e.wins])deliver(e.wins,e.tuned);
- let since=0,changed=false;
+ let since=0,changed=false,kept=!!saved; // kept: something is stored already
  /** Seconds pass for the cars whose rust comes back. Those of the player's that are rotten through again just now. */
  function age(dt){
   const through=[];
@@ -250,7 +250,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   return through;
  }
  const c={state:s,
-  store(){since=0;changed=false;save(JSON.stringify(s))},
+  store(){since=0;changed=false;kept=true;save(JSON.stringify(s))},
   /** This car, or null for one that takes no part in the career. */
   car:kind=>s.cars[kind]||null,
   spec(kind){const t=s.cars[kind];return t?tuned(specs[kind],t,t.fuel<=0):null},
@@ -384,7 +384,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
    s.busy=Math.max(0,s.busy-dt);changed=true;
    const t=s.cars[kind];
    if(t&&engine)t.fuel=Math.max(0,t.fuel-burn(dt,engine,c.spec(kind),t));
-   const through=age(dt);if(through.length)c.store();else if((since+=dt)>8){since=0;later(()=>{if(changed)c.store()})}
+   const through=age(dt);if(through.length||!kept&&since+dt>8)c.store();else if((since+=dt)>8){since=0;later(()=>{if(changed)c.store()})}
    return through;
   },
   /** Waits until this hour, as `step` does without driving. */
