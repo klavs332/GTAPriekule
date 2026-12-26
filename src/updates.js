@@ -5,6 +5,20 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.324',date:'27.12.2026.',title:'Xbox palaiž to pašu 3D pilsētu arī bez WebGL 2 un vēl 2 jaunumi',changes:[
+  ['Xbox var braukt arī bez WebGL 2',
+   'Xbox pārlūkā Edge atver priekule.autobums.lv/x un spied “Spēlēt”',
+   'Ja WebGL 2 nav pieejams, spēle pati izmēģina WebGL 1. Paliek tā pati Priekule, auto un skats aiz tā',
+   'Ja nav pieejama neviena WebGL versija, 3D skatu zīmē konsoles procesors. Attēls ir mazāk ass un var raustīties',
+   'Abos vienkāršotajos režīmos stāsts turpinās bez filmām'],
+  ['Pa P135 uz Vaiņodi',
+   'No Priekules pa Vaiņodes ielu līdz Vaiņodei ir 4 km. Ceļmalā attālumu rāda zilas zīmes',
+   'Izbrauc Tirgoņu un Brīvības ielu līdz bijušajai stacijai. Vaiņodē un tās apkārtnē ir 1268 ēkas un 493 meklējamas adreses',
+   'Spied M un izvēlies “Vaiņodes stacija” vai meklē adresi, piemēram, “Vaiņode, Brīvības iela 2A”'],
+  ['Policijas VW Transporter T5',
+   'No trešā vajāšanas līmeņa brīvajā braukšanā ceļu var aizšķērsot Valsts policijas busiņš ar zilām un sarkanām bākugunīm',
+   'Gar busiņa aizmuguri paliek vismaz 2,5 m plata sprauga. Rācijā uzzināsi, kura josla ir bloķēta']
+ ]},
  {version:'1.323',date:'27.12.2026.',title:'Melnā saraksta pirmais boss tagad ir 10. Mārtiņš un vēl 1 jaunums',changes:[
   ['10. Mārtiņš',
    'Melnā saraksta pirmais boss tagad ir Mārtiņš, un viņš ir 10. vietā',
