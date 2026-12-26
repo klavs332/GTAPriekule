@@ -1,7 +1,7 @@
 // Moving about in the panels with a gamepad or the keyboard. It works on whatever buttons, lists and
 // boxes the open panel has, so new ones need nothing here.
 // Where to begin, if not at the chosen or the golden button. The top of a long panel stays in view.
-const first={menu:'.head button',updates:'#updateGo',install:'.head button',map:'#legend summary',compare:'#subjects',settings:'#levels [aria-pressed=true],[data-on]:not([data-on=spele]) :is(button,input,summary)',story:'#storyGo',career:'#blacklist [aria-pressed=true],#bossGo,#goRaces,#events button'};
+const first={menu:'.head button',updates:'#updateGo',install:'.head button',map:'#legend summary',settings:'#levels [aria-pressed=true],[data-on]:not([data-on=spele]) :is(button,input,summary)',story:'#storyGo',career:'#blacklist [aria-pressed=true],#bossGo,#goRaces,#events button'};
 
 /**
  * The best box to go to from `from`, or -1. Boxes are {left,top,right,bottom}. Prefers what lies
@@ -31,7 +31,7 @@ export function padMenu(host){
  let panel='',page,aim=null,at=null,trail=[],way='',again=0,last=0,list=null,typing=false,fresh=false,since=0;const held=new Set();
  const card=()=>document.getElementById(panel);
  // What is folded away in a closed <details> still has a place on the page in newer browsers.
- const targets=()=>[...card().querySelectorAll('button,select,input,summary,.panoFoot a')].filter(e=>!e.disabled&&e.getClientRects().length&&(e.matches('summary')||!e.closest('details:not([open])')));
+ const targets=()=>[...card().querySelectorAll('button,select,input,summary')].filter(e=>!e.disabled&&e.getClientRects().length&&(e.matches('summary')||!e.closest('details:not([open])')));
  function point(e){
   if(e===aim)return;
   aim?.classList.remove('aim','picking');aim=e;list=null;

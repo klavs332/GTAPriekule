@@ -71,7 +71,7 @@ import {worldChat} from './world-chat.js';
 import {falling,setHour,sky} from './night.js';
 import {weather} from './weather.js';
 import {life} from './life.js';
-import {comparison,mapsLink,azimuth,viewpoint,views,sections,sectionStart} from './compare.js';
+import {viewpoint,views,sections,sectionStart} from './compare.js';
 const $=id=>document.getElementById(id);
 /** Writes only what has changed: the same words anew may still make the browser lay out the line, and these come in every frame. */
 const setText=(id,text)=>{const el=$(id),words=String(text);if(el.textContent!==words)el.textContent=words};
@@ -275,7 +275,7 @@ async function run(){
    b.onclick=()=>{difficulty=id;save('grutiba',id);showLevel();if(mode.racing)notify('Jaunā grūtība sāksies nākamajā sacīkstē',3600)};
  }
  showLevel();
- const keys=new Set(),map=cartography(go,{aim:p=>mode.aim(p),there:name=>notify('Klāt: '+name),focus:e=>menus.at(e)}),pair=comparison(world,go);
+ const keys=new Set(),map=cartography(go,{aim:p=>mode.aim(p),there:name=>notify('Klāt: '+name),focus:e=>menus.at(e)});
  const bend=bendNote($);
  const simulation=simulationClock(),smooth=betweenSteps(),freshHits=onlyFresh();
  let newsPending=false;
@@ -543,7 +543,6 @@ async function run(){
    if(fitting&&name!=='shop')fitting.cancelled=true;
    if(name){showWho(false);cats.close()}
    if(paused==='team'&&name!=='team'){closeTeam();closeTeam=null}
-   if(paused==='compare'&&name!=='compare')pair.close();
    keyList.stop();volumeBox(false);paused=name;film.hold(!!name);release();simulation.reset();smooth.clear();idleSince=0;
    if(!STAGE.has(name))world.stage(null);
    if(name==='settings')settingsTab($('settings').dataset.tab);else adjust(false);
@@ -554,7 +553,6 @@ async function run(){
    $('hud').hidden=!!name;$('padLost').hidden=true;
    if(name==='lobby')lookForRooms();
    if(name==='team')closeTeam??=teamView(()=>panel('story'));
-   if(name==='compare')pair.open();
    if(name==='wheel')setup.open();else setup.close();
    if(name==='map'){
      $('best').textContent=trials.filter(personal).map(t=>t.name+' '+clock(personal(t))).join(' · ');
@@ -1035,13 +1033,6 @@ async function run(){
    $('timer').textContent=clock(lap);
  }
  function toggleMap(){panel(paused==='map'?'':'map')}
- function togglePair(){panel(paused==='compare'?'':'compare')}
- function actualPlace(){
-   if(!paused)panel('menu');
-   window.open(mapsLink(car.x,car.z,azimuth(car.x,car.z,world.lookDirection())),'_blank','noopener,noreferrer');
- }
- $('mapCompare').onclick=togglePair;
- $('mapCurrent').onclick=actualPlace;
  function camera(){if(!story.held&&!film.active){views++;notify(world.cycle())}}
  function fullscreen(){
    const action=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
@@ -1124,8 +1115,6 @@ async function run(){
     if(act==='missions')return toggleStory();
     if(act==='career')return mode.toggle();
     if(act==='news')return toggleUpdates();
-   if(act==='compare')return togglePair();
-   if(act==='place')return actualPlace();
    if(act==='mute')return mute();
    if(act==='trial')return start(trials[e.shiftKey&&!k.startsWith('Shift')?1:0]);
    if(act==='reset')return reset();
@@ -1149,7 +1138,7 @@ async function run(){
  window.addEventListener('blur',()=>{away=true;release();letGo();if(!paused&&Math.abs(car.speed)>.05)panel('menu')});
  document.addEventListener('visibilitychange',()=>{music.setHidden(document.hidden);if(document.hidden)letGo();if(document.hidden&&!paused&&!loading)panel('menu')});
  let refit=false;
- const fit=()=>{refit=true;wake();map.paint();if(paused==='compare')pair.resize();if(adjusting)fitView()};
+ const fit=()=>{refit=true;wake();map.paint();if(adjusting)fitView()};
  window.addEventListener('resize',fit);
  new ResizeObserver(fit).observe($('scene'));
  // Holding a button must not select text or open the phone's own menu.

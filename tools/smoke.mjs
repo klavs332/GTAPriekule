@@ -416,9 +416,10 @@ function test(){
      hit('a');check(el('overlay').hidden&&!el('stalls').hidden&&el('stalls').dataset.car==='golf3','the garages, first the own car');hit('right');const next=el('stalls').dataset.car;hit('left');check(next!=='golf3'&&el('stalls').dataset.car==='golf3','to the next car and back');
      hit('y');check(!el('garage').hidden&&aim().dataset.car==='golf3','the seasons and the list, at the own car');hit('b');check(el('overlay').hidden&&!el('stalls').hidden,'back to the garages');hit('b');check(el('stalls').hidden&&el('overlay').hidden,'resume');
      hit('view');check(!el('map').hidden&&aim()?.matches('#legend summary'),'map');
-     // The list of views is the one list left to walk about in.
-     el('mapCompare').click();run(1);check(!el('compare').hidden,'compare');check(aim()===el('subjects'),'list of views '+(aim()?.outerHTML||'').slice(0,90));
-     {const was=el('subjects').selectedIndex,n=el('subjects').length;hit('a','down','down');check(el('subjects').selectedIndex===(was+2)%n,'chooses in a list');hit('b');check(el('subjects').selectedIndex===was&&!el('compare').hidden,'gives it up')}
+     // No panel of the pause has a list to choose from, so one is put above the legend of the map.
+     const list=document.createElement('select');for(let i=0;i<5;i++)list.add(new Option('Vieta '+i,i));el('legend').before(list);
+     hit('up');check(aim()===list,'a list '+(aim()?.outerHTML||'').slice(0,90));
+     hit('a','down','down');check(list.selectedIndex===2,'chooses in a list');hit('b');check(list.selectedIndex===0&&!el('map').hidden,'gives it up');
      hit('menu');
      hit('view');el('destinations').children[0].click();run(1);check(el('racePop').contains(aim())&&!el('map').hidden,'the mark goes to the card');hit('b');check(el('racePop').hidden&&!el('map').hidden,'B closes the card first');el('destinations').children[0].click();el('racePop').lastChild.click();run(1);set('rt',.6);pad.axes[0]=.3;run(50);const fast=Number(text('speed'));check(fast>5,'drives on part of the throttle '+fast);
      plugged=false;run(1);check(!el('menu').hidden&&!el('padLost').hidden&&!document.body.classList.contains('pad'),'unplugged: pause');
@@ -437,9 +438,9 @@ function test(){
      el('goSettings').click();document.querySelector('#settingsTabs [data-tab=grafika]').click();run(1);for(let i=0;i<13&&aim()!==el('motionBlur');i++)keysTo('ArrowDown');
      const blurred=el('motionBlur').valueAsNumber;keysTo('ArrowLeft');check(aim()===el('motionBlur')&&el('motionBlur').valueAsNumber===blurred-5,'arrows change a slider, the mark is on '+(aim()?.id||aim()?.textContent));keysTo('ArrowRight');
      keysTo('Escape','Escape');check(el('overlay').hidden,'Escape closes');
-     keysTo('KeyM');el('mapCompare').click();run(1);
-     {const was=el('subjects').selectedIndex,n=el('subjects').length;keysTo('Enter','ArrowDown','ArrowDown');check(el('subjects').selectedIndex===(was+2)%n,'arrows choose in a list '+aim()?.id);
-     keysTo('Escape');check(el('subjects').selectedIndex===was&&!el('compare').hidden,'Escape gives the list up')}keysTo('Escape');check(el('overlay').hidden,'closed');
+     keysTo('KeyM','ArrowUp');check(aim()===list,'up to the list '+aim()?.id);
+     keysTo('Enter','ArrowDown','ArrowDown');check(list.selectedIndex===2,'arrows choose in a list '+aim()?.id);
+     keysTo('Escape');check(list.selectedIndex===0&&!el('map').hidden,'Escape gives the list up');list.remove();keysTo('Escape');check(el('overlay').hidden,'closed');
      window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyO'}));run(1);const kept=aim();
      window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp',repeat:true}));run(1);check(kept&&aim()===kept,'a key held since the drive does nothing');keysTo('KeyO');
      finish('PASSED');return;
@@ -524,22 +525,9 @@ function test(){
      }
    }
    press('KeyM');el('destinations').children[0].click();el('racePop').lastChild.click();captured(2401);
-   let link='',pano='';
-   window.open=url=>link=url;
-   Object.defineProperty(el('photo'),'src',{set(url){pano=url}});
-   press('KeyG');check(!el('menu').hidden&&link.startsWith('https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=56.'),'current street view');
-   press('Escape');press('KeyV');
-   check(!el('compare').hidden&&el('subjects').length===69&&el('virtual').width>100,'comparison');
-   check(pano.startsWith('https://www.google.com/maps/embed?pb=')&&pano.includes('QNp-9OR1r_4c7b46QUp5zQ'),'gate panorama');
-   const first=pano;
-   el('nextView').click();check(pano!==first,'next panorama');
-   el('previous').click();check(pano===first,'previous panorama');
-   el('subjects').selectedIndex=66;el('subjects').dispatchEvent(new Event('change'));
-   check(el('photo').title.includes('Kings')&&pano.includes('S4W_nyToam5A3EYHcNWklg'),'Kings from Priekule');
-   el('subjects').selectedIndex=2;el('subjects').dispatchEvent(new Event('change'));
-   check(el('which').textContent==='3 / 69','choose fire station');
-   el('driveHere').click();captured(.5);
-   check(el('overlay').hidden&&el('street').textContent==='Galvenā iela','start driving at fire station');
+   // Google is only for the tools, no key opens it.
+   let link='';window.open=url=>link=url;press('KeyG');press('KeyV');
+   check(!link&&el('overlay').hidden&&!document.querySelector('iframe'),'no Google view');
    press('KeyM');check(!el('map').hidden,'map');
    check(el('destinations').children.length===11,'landmarks');
    el('destinations').children[7].click();el('racePop').lastChild.click();captured(.6);
