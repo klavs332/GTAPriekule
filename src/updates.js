@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.169',date:'26.12.2026.',title:'Ziemā kupenas sabremzē auto',changes:[
+  ['Kupenas ziemā bremzē',
+   'Iebraucot sniega kupenā, auto jūtami zaudē ātrumu, jo sniegs jāstumj pa priekšu',
+   'Ja kupenā iebrauc tikai ar vienu pusi, auto velk uz to pusi',
+   'Kur sniegs jau iebraukts, tas vairs netraucē',
+   'Kupenas bremzē arī pretiniekus un policiju']
+ ],numbers:[['Golf 4 pēc kupenas, iebraucot ar 50 km/h bez gāzes','42 km/h','28 km/h']],
+ tip:'ziemā sacīkstēs turies tālāk no ceļa malas.'},
  {version:'1.168',date:'26.12.2026.',title:'Bez vārda spēlēt nevar',changes:[
   ['Spēlē ar savu vārdu',
    'Pirms braukšanas jāieraksta savs vārds, bez tā spēlēt vairs nevar',
