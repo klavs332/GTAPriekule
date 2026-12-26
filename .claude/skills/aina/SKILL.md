@@ -26,16 +26,19 @@ Karjeras ainas (`career1.js`–`career3.js`) ir citādā pierakstā: `staged({id
 | Jaunas ainas fails | `node tools/aina.mjs jauna --id=… --nosaukums="…" --kas=gatis,tomass --vieta=x,z --ilgi=12` | uzreiz |
 | Visas ainas ar garumu un failu | `node tools/aina.mjs saraksts` | uzreiz |
 | Sacīkšu videozvanu bildes no jauna (kad mainās Gata vai Tomasa izskats) | `node tools/film_zvani.mjs [gatis\|tomass]` | dažas min |
+| Izmērīt bildi (tumšais, gaišais, krāsa), atrast gaismas lēcienu | `python3 tools/kadrs.py bilde.jpg [paraugs.jpg]`, `… k*.jpg --lec` | uzreiz |
 | Balss, lūpu laiki, troksnis | `node tools/balss.mjs saki\|laiki\|troksnis …` | dažas s |
 | Pārbaude | `node --test tools/film_test.mjs` | 3 s |
 
 Turētā pilsēta ir kopīga visām darba mapēm un aģentiem, un tajā iemainās viss no `src/film`. No jauna to ielādē tikai tad, ja mainās `player.js`, `grade.js`, `mix.js` vai kods ārpus `src/film`. Beigās `--aizver`.
 
+**Kamera, optika, montāža un kļūdu saraksts: `kino.md` šajā mapē.** Izlasi pirms kameras likšanas un vēlreiz pirms rādīšanas.
+
 ## Solis pa solim
 1. **Stāsts.** No lietotāja teksta uzraksti sižetu: kas ko grib, kas mainās, 3–6 kadri, katrs teikums. Līdz 20 s, ja nav prasīts citādi. Nejautā par sīkumiem, izvēlies un pasaki.
 2. **Balsis pirmās.** Teikumu garums nosaka ainas laiku. Tomass un Vija ir ElevenLabs, Gatis runā pats (Klavs iedod ierakstu, tad `laiki`). Kamēr ieraksta nav, liec subtitru bez klipa. Zīmju atlikums: `balss.mjs atlikums`.
 3. **Karkass.** `aina.mjs jauna` uztaisa strādājošu ainu ar cilvēkiem, kameru un soļiem. Uzreiz `--lapa=12`.
-4. **Kamera un vietas**, tikai tad **ķermenis**, tad **rokas un lietas**, tad **seja un skatiens**, beigās **skaņa**. Pēc katra soļa lapa un godīgs skats.
+4. **Izskata lapa** (`kino.md`, 5 rindas), tad **kamera un vietas**, tikai tad **ķermenis**, tad **rokas un lietas**, tad **seja un skatiens**, beigās **skaņa**. Pēc katra soļa lapa un godīgs skats, labojumam arī `bija` un `ir` no tās pašas sekundes.
 5. **Kritiķis.** Kad liekas gatavs, laid `ainas-kritikis` ar ainas nosaukumu. Izlabo visu, ko tas atzīmē kā 1 vai 2.
 6. **Pārbaude, PR, izlaišana** kā CLAUDE.md. Lietotājam parādi lapu vai video.
 
