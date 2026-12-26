@@ -837,8 +837,8 @@ test('The guide knows the way to every car at every moment of the career',()=>{
  const c=career();
  assert.deepEqual(waysTo(c).map(w=>w.kind),collection);assert.equal(at(c,'golf3').state,'own');
  assert.equal(nextStep(c,name).go,'race');assert.match(nextStep(c,name).title,/^Uzvari vēl 1 parastā sacīkstē$/);assert.match(nextStep(c,name).text,/izaicināt Arvīdu.*Pie Kvantas/);
- assert.equal(at(c,'bora').state,'boss');assert.match(at(c,'bora').text,/^Uzvari Arvīdu aplī un dragā, tad pērc placī “Pie Kvantas”$/);
- assert.equal(at(c,'xc60').state,'locked');assert.match(at(c,'xc60').text,/^Uzvari Veltu aplī un dragā, un auto ir tavs$/);assert.match(at(c,'s4').text,/^Uzvari Gati dragā un aplī/);
+ assert.equal(at(c,'bora').state,'boss');assert.match(at(c,'bora').text,/^Uzvari Arvīdu sprintā un dragā, tad pērc placī “Pie Kvantas”$/);
+ assert.equal(at(c,'xc60').state,'locked');assert.match(at(c,'xc60').text,/^Uzvari Veltu sprintā un dragā, un auto ir tavs$/);assert.match(at(c,'s4').text,/^Uzvari Gati dragā un sprintā/);
  prove(c);assert.equal(nextStep(c,name).go,'boss');assert.equal(nextStep(c,name).title,'Izaicini Arvīdu');
  c.finish('arvids',true,100);assert.match(nextStep(c,name).text,/^Uzvari dragā, un atveras/,'only what is left');
  c.finish('arvids2',true,100);assert.equal(at(c,'bora').state,'buy');
@@ -863,4 +863,9 @@ test('What is stored while he drives waits for a free moment, but not the first 
  const old=run(fresh.texts[0]);assert.equal(old.texts.length,0);assert.equal(old.waiting.length,1);
  old.waiting[0]();assert.equal(old.texts.length,1);
  old.c.step(1,'golf3',null);old.c.flush();assert.equal(old.texts.length,2,'closing the page does not wait');
+});
+test('A best time from when Ēriks and Tomass were a sprint is forgotten once, the win stays, and a new one is kept',()=>{
+ let text=JSON.stringify({version:5,beaten:5,wins:{dubults:1,velta:1},best:{dubults:95,velta:50,vecpils:140}});
+ const c=career({saved:text,save:t=>{text=t}});assert.deepEqual([c.state.wins.dubults,c.state.best.dubults,c.state.best.velta,c.state.best.vecpils],[1,undefined,50,140]);
+ assert.equal(c.finish('dubults',true,215).record,true);assert.equal(career({saved:text}).state.best.dubults,215);
 });

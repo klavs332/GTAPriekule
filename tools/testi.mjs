@@ -11,7 +11,7 @@ const all=['test','test:sacikstes','izlaid_test','town_test','getz_test','police
 // Lēnāko testu sekundes mākonī. Tikai lai daļas būtu līdzīgas: katrs tests vienmēr ir tieši vienā daļā.
 const slow={ultra_test:47,test:45,'test:sacikstes':45,sound_check:35,police_test:34,town_test:24,olas_test:19,career_test:18,career_sound_test:16,segums_test:15,rain_test:14,wheel_test:12,life_test:11,ligo_boss_test:9,ice_test:9,izlaid_test:6,getz_test:6,ground_steps_test:8};
 // test.mjs viens pats bija garāks par visu pārējo, tāpēc tas iet divās daļās: šie testi un visi, kas nav šie. Arī pārdēvēts tests vienmēr ir vienā no tām.
-const RACES='^(Every opponent finishes|One kilometre of active|In a drag|Radars:|Knock-out:|Līgo |Changing up in the green|Revs at the lights|Race rules)';
+const RACES='^(Every opponent finishes|One kilometre of active|In a drag|Radars:|Knock-out:|Laps:|Līgo |Changing up in the green|Revs at the lights|Race rules)';
 const command=name=>name==='test'?['--test-skip-pattern='+RACES,'tools/test.mjs']:name==='test:sacikstes'?['--test-name-pattern='+RACES,'tools/test.mjs']:['tools/'+name+'.mjs'];
 const cost=t=>slow[t]||3;
 function split(tests,count){

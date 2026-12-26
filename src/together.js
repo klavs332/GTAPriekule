@@ -10,7 +10,7 @@ import {prepare} from './guide.js';
 // at Līgo (`solid` on the route) they collide: every page works out the blow for its own car, see group-contact.js.
 // The server's half is `begin` and `racing` in server/server.mjs.
 /** The courses to choose from, short ones first. */
-export const courses=['velta','diena1','nakts1','dubults','diena2','barons'].map(id=>routes[id]).concat(vecpilsRoute,gonkaRoute);
+export const courses=['velta','diena1','nakts1','centrs','diena2','barons'].map(id=>routes[id]).concat(vecpilsRoute,gonkaRoute);
 /** The straights for a drag of two, the same as against the people of the town. The one nearest to whoever challenges is taken. */
 export const straights=drags.map(id=>routes[id]);
 export const straightNear=(x,z)=>straights.reduce((a,b)=>Math.hypot(b.start.x-x,b.start.z-z)<Math.hypot(a.start.x-x,a.start.z-z)?b:a);
