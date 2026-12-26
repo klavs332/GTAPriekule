@@ -181,6 +181,7 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 .songs button[aria-pressed=true]{background:var(--red)}
 .songs span{grid-column:1/-1;align-self:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .songs .next{grid-column:1/-1}
+#graphics [data-kind=ultraplus]{grid-column:1/-1}
 #graphicsState{color:var(--gold);font-weight:600}
 #graphicsNote{margin:9px 0 0;min-height:2.9em;font-size:13px;line-height:1.45;color:#c4c4c7}
 #graphicsNow{width:100%;min-height:46px;margin-top:10px;font-weight:700}
