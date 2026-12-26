@@ -16,9 +16,11 @@ export const known=list=>Array.isArray(list)?[...new Set(list)].filter(i=>Number
 const REACH=.7; // metres from the body of the car to the middle of a cap
 /** The number of the cap this car touches, -1 for none. `had` are those collected already. */
 export function touched(car,had){
- const size=dimensions[car.kind],f=Math.sin(car.dir),g=-Math.cos(car.dir),r=(size?.half??.88)+REACH;
- return caps.findIndex(([x,z],i)=>{
-  if(Math.abs(x-car.x)>5||Math.abs(z-car.z)>5||had.includes(i))return false;
-  return (size?.offsets??[-1.12,0,1.12]).some(o=>Math.hypot(car.x+f*o-x,car.z+g*o-z)<r);
- });
+ const {x,z}=car;
+ for(let i=0;i<caps.length;i++){ // asked in every step, and hardly ever is one near
+  const u=caps[i][0],v=caps[i][1];if(Math.abs(u-x)>5||Math.abs(v-z)>5||had.includes(i))continue;
+  const size=dimensions[car.kind],f=Math.sin(car.dir),g=-Math.cos(car.dir),r=(size?.half??.88)+REACH;
+  if((size?.offsets??[-1.12,0,1.12]).some(o=>Math.hypot(x+f*o-u,z+g*o-v)<r))return i;
+ }
+ return -1;
 }

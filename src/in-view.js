@@ -61,20 +61,25 @@ export function bladeView(scene){
   }
  }
 }
-const low=new Vector3(),high=new Vector3();
+const box=new Float64Array(7);
+/** The middles and the largest scale of `count` matrices, into `box`. On its own because it only ever meets plain numbers: inside `fit`
+ * every new kind of mesh made the browser throw the compiled loop away, and until it is compiled again each number is an object. */
+function measure(array,count){
+ box.fill(Infinity,0,3).fill(-Infinity,3,6)[6]=0;
+ for(let i=0,k=0;i<count;i++,k+=16){
+  const x=array[k+12],y=array[k+13],z=array[k+14];
+  if(x<box[0])box[0]=x;if(y<box[1])box[1]=y;if(z<box[2])box[2]=z;if(x>box[3])box[3]=x;if(y>box[4])box[4]=y;if(z>box[5])box[5]=z;
+  for(let j=k;j<k+12;j+=4){const x=array[j],y=array[j+1],z=array[j+2],s=x*x+y*y+z*z;if(s>box[6])box[6]=s}
+ }
+}
 /**
  * Fits the bounds of an instanced mesh to what is in it now, so that it is left out of the views it is not in.
  * Above all out of the small map of the moving things, which is drawn in every frame. `spare` is room for
  * whatever falls over or grows.
  */
 export function fit(mesh,spare=4){
- const {array}=mesh.instanceMatrix,{geometry}=mesh;low.setScalar(Infinity);high.setScalar(-Infinity);let most=0;
- for(let i=0,k=0;i<mesh.count;i++,k+=16){
-  const x=array[k+12],y=array[k+13],z=array[k+14];
-  if(x<low.x)low.x=x;if(y<low.y)low.y=y;if(z<low.z)low.z=z;if(x>high.x)high.x=x;if(y>high.y)high.y=y;if(z>high.z)high.z=z;
-  for(let j=0;j<12;j+=4){const s=array[k+j]**2+array[k+j+1]**2+array[k+j+2]**2;if(s>most)most=s}
- }
+ const {geometry}=mesh;measure(mesh.instanceMatrix.array,mesh.count);
  if(!geometry.boundingSphere)geometry.computeBoundingSphere();
- const {center,radius}=geometry.boundingSphere,sphere=mesh.boundingSphere??=new Sphere();
- sphere.center.addVectors(low,high).multiplyScalar(.5);sphere.radius=low.distanceTo(high)/2+(center.length()+radius)*Math.sqrt(most)+spare;
+ const [a,b,c,d,e,f,most]=box,{center,radius}=geometry.boundingSphere,sphere=mesh.boundingSphere??=new Sphere();
+ sphere.center.set(a+d,b+e,c+f).multiplyScalar(.5);sphere.radius=Math.sqrt((d-a)**2+(e-b)**2+(f-c)**2)/2+(center.length()+radius)*Math.sqrt(most)+spare;
 }

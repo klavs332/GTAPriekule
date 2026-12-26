@@ -5,6 +5,30 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.320',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'1.319',date:'27.12.2026.',title:'Audi A4 B6 Avant quattro un trīs buferu komplekti',changes:[
+  ['Audi A4 B6 Avant quattro',
+   'Tumši violets universālis ar 1,8 l turbo motoru, 190 ZS, 240 Nm un sešu pārnesumu manuālo kārbu',
+   'Priekšā ksenona lukturi ar tumšu iekšējo apdari, aizmugurē Avant lukturi ar baltu vidusdaļu',
+   'Pēc uzvaras pār Eduardu to var nopirkt placī “Starp servisiem” par 5900 €',
+   'Krāsotavā pieejami S line, S4 B6 un RS stila buferu komplekti',
+   'Līdz 100 km/h ieskrienas 8,73 sekundē un sasniedz 229 km/h']
+ ]},
+ {version:'1.318',date:'27.12.2026.',title:'iOS 17 un iPadOS 17 atbalsts spēles palaišanai un vēl 2 jaunumi',changes:[
+  ['iOS 17 un iPadOS 17',
+   'Ja Safari atsaka sākotnējos 3D iestatījumus, spēle pati izmēģina citus',
+   'Lai taupītu atmiņu, papildu auto un ainas ielādējas tad, kad tās vajag'],
+  ['Īsā Xbox saite',
+   'Xbox pārlūkā ieraksti priekule.autobums.lv/x, lai atvērtu spēli ar pults vadību un grafiku “Ātra”'],
+  ['Policijas rācija un netrafarētās ekipāžas',
+   'Rācijā dzirdēsi 10 ziņojumus latviski. Zem policijas rādītāja redzēsi arī tekstu',
+   'Otrajā līmenī pievienojas netrafarēts BMW E91, trešajā brīvajā braukšanā arī VW Bora. Meklē zibšņus priekšējā restē un aizmugurē',
+   'No trešā līmeņa policija var taranēt tava auto aizmugurējo stūri',
+   'Brīvajā braukšanā no trešā līmeņa policija uz platām ielām var aizšķērsot vienu joslu. Rācijā redzēsi, kura josla ir bloķēta']
+ ],tip:'rācijas skaļumu regulē ar policijas slīdni.'},
  {version:'1.317',date:'27.12.2026.',title:'Melnā saraksta jaunais ekrāns un Arvīda četras trases',changes:[
   ['Melnais saraksts un Arvīda trases',
    'Izvēlies bosu, un vienā ekrānā redzi cīņu ar viņu, viņa sacīkstes un cik no tām jau uzvarētas',

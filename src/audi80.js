@@ -121,13 +121,13 @@ export function audi80Roof(body,kind,n){
 }
 
 /** The badges on one picture: four rings on the left half, "80" and "quattro" on the right. */
-export function audi80Emblem(label){
+export function audi80Emblem(label,model='80'){
  const m=label(1024,512,c=>{
   c.clearRect(0,0,1024,512);
   const rings=(w,col,dy)=>{c.lineWidth=w;c.strokeStyle=col;for(let i=0;i<4;i++){c.beginPath();c.arc(97+i*106,256+dy,72,0,2*pi);c.stroke()}};
   rings(26,'#50575d',4);rings(20,'#e6eaed',0);rings(5,'#ffffff',-3);
   c.textAlign='center';c.textBaseline='middle';
-  for(const [d,col] of [[5,'#4e565c'],[0,'#dfe5e8']]){c.fillStyle=col;c.font='bold 190px Arial';c.fillText('80',768+d,130+d);c.font='italic bold 104px Arial';c.fillText('quattro',768+d,390+d,390)}
+  for(const [d,col] of [[5,'#4e565c'],[0,'#dfe5e8']]){c.fillStyle=col;c.font='bold 190px Arial';c.fillText(model,768+d,130+d);c.font='italic bold 104px Arial';c.fillText('quattro',768+d,390+d,390)}
  });
  m.transparent=true;m.side=T.DoubleSide;return m;
 }

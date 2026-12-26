@@ -179,9 +179,13 @@ test('The bosses change their tyres: studs on snow, slicks for a drag, the facto
  // A stranger comes on the same tyres as the player: no studs against a car without them. The rest is in field_test.mjs.
  for(const snow of [false,true])assert.ok(!rivalSpec('maiznieks','bmw',snow).tyre.on?.snow,'no studs of his own');
 });
-test('Drags against strangers open along the way, count as ordinary races and want no boss',()=>{
+test('Every ordinary race is open from the first day while the career is rebuilt, but no boss is',()=>{
+ const c=career();assert.ok(events.filter(e=>!e.boss).every(e=>c.open(e.id)));assert.ok(ladder.every(e=>!c.open(e.id)&&!c.open(e.id+'2')));
+ assert.ok(!c.finish('diena1',true,200).unlocked.some(e=>!e.boss));
+});
+test('Drags against strangers count as ordinary races and want no boss',()=>{
  const list=events.filter(e=>e.type==='drags'&&!e.boss&&!e.by),c=career();assert.ok(list.length>=5&&list.some(e=>e.night)&&list.some(e=>!e.night));
- assert.ok(c.open(list[0].id)&&!c.open(list.at(-1).id));assert.equal(new Set(list.map(e=>rivals(e.id)[0].name)).size,list.length);
+ assert.ok(list.every(e=>c.open(e.id)));assert.equal(new Set(list.map(e=>rivals(e.id)[0].name)).size,list.length);
  for(const e of list)assert.equal(rivals(e.id).length,1,'two lanes');
  const won=c.finish(list[0].id,true,20);assert.ok(won.first&&won.record&&!won.left&&!won.beat&&c.state.races===1&&won.money===list[0].prize);
  assert.equal(c.finish(list[0].id,true,19).record,true,'less is better');assert.equal(c.finish(list[0].id,true,21).record,false);
@@ -192,9 +196,9 @@ test('Whoever waits beside the road pays by the power of his car, from the first
  const [e]=list,had=c.state.money;assert.equal(c.finish(e.id,true,20).money,e.prize);assert.equal(c.finish(e.id,true,20).money,e.again);assert.equal(c.finish(e.id,false,20).money,e.lost);
  assert.equal(c.state.money,had+e.prize+e.again+e.lost);assert.equal(c.state.races,0);
 });
-test('Drifts against strangers open along the way, count as ordinary races, and more points are better',()=>{
+test('Drifts against strangers count as ordinary races, and more points are better',()=>{
  const list=events.filter(e=>e.type==='drifts'&&!e.boss),c=career();assert.ok(list.length===5&&list.some(e=>e.night)&&list.some(e=>!e.night));
- assert.ok(c.open(list[0].id)&&!c.open(list.at(-1).id));const names=list.flatMap(e=>rivals(e.id)).map(r=>r.name);assert.equal(new Set(names).size,names.length);
+ assert.ok(list.every(e=>c.open(e.id)));const names=list.flatMap(e=>rivals(e.id)).map(r=>r.name);assert.equal(new Set(names).size,names.length);
  assert.equal(rivals(list.at(-1).id).length,3);for(const [i,e] of list.entries())assert.ok(!i||e.prize>list[i-1].prize&&e.after>list[i-1].after);
  const won=c.finish(list[0].id,true,900);assert.ok(won.first&&won.record&&!won.left&&!won.beat&&c.state.races===1&&won.money===list[0].prize);
  assert.equal(c.finish(list[0].id,true,800).record,false);assert.equal(c.finish(list[0].id,true,1000).record,true);
@@ -357,7 +361,7 @@ test('Each car is offered only what goes on it',()=>{
  const every=['kluci','bremzuDiski','amortizatori','atsperes','karbons','kausi','salons','stabilizatori','stikli'];for(const id of Object.keys(tanks))assert.ok(every.every(p=>fits(id,p)),id);
  const offers=kind=>Object.keys(parts).filter(p=>fits(kind,p)&&!every.includes(p)).sort().join();
  for(const id of eights)assert.equal(offers(id),'izputejs,kompresors,konuss,lielsprauslas');for(const id of ['golf','bora'])assert.equal(offers(id),'blokets,hibrids,izputejs,konuss,lielsprauslas,pilnpiedzina,sprauslas,turbo');
- for(const id of ['bmw','t5','xc60','e91','e46t','s4','audi80','passat','b6','tt','superb','e36','e90','m4','g63'])assert.equal(offers(id),'hibrids,izputejs,konuss,lielsprauslas,sprauslas,turbo');
+ for(const id of ['bmw','t5','xc60','e91','e46t','s4','audi80','passat','b6','a4','tt','superb','e36','e90','m4','g63'])assert.equal(offers(id),'hibrids,izputejs,konuss,lielsprauslas,sprauslas,turbo');
  assert.equal(offers('nav'),'');
 });
 test('The open air filter gives every car five horsepower and is kept',()=>{
@@ -436,6 +440,18 @@ test('The BMW 540i is sold as it left the factory, is as quick as BMW says, and 
  // What the shop says of the Mercedes is not said to the BMW, but there is something for it everywhere.
  for(const shop of Object.values(shops))for(const list of Object.values(shop)){const own=suits(list,plain.engine);assert.ok(own.length);if(own.length<list.length)assert.ok(!own.some(l=>/mersedes|štutgart/i.test(l)))}
  assert.ok(suits(shops.kompresors.hello,plain.engine).length&&!suits(shops.kompresors.hello,plain.engine).some(l=>/Mersedes/.test(l))&&suits(shops.kompresors.hello,specs.cls500.engine).some(l=>/Mersedes/.test(l)));
+});
+test('A4 Avant comes with quattro on the second lot and keeps it through Stage 2',()=>{
+ const lot=lotWith('a4'),offer=lot.cars.find(x=>x.kind==='a4'),c=career({random:()=>.5});
+ assert.equal(lot.boss,'eduards');assert.equal(offer.price,5900);
+ for(const e of ladder.slice(0,3)){prove(c);beat(c,e.id)}
+ c.state.money=1e5;assert.equal(c.buyCar(lot,offer),'ok');
+ const plain=c.spec('a4'),p=peak(plain);
+ assert.ok(Math.abs(p.ps-190)<1&&p.nm===240&&plain.coupling===specs.s4.coupling);
+ assert.equal(plain.gearbox.ratios.length,6);assert.equal(tanks.a4,66);
+ assert.equal(c.price('a4'),c.price('tt'));assert.equal(c.buy('a4','pilnpiedzina'),'none');
+ for(const id of ['turbo','sprauslas','hibrids','lielsprauslas','izputejs'])assert.equal(c.buy('a4',id),'ok',id);
+ assert.equal(c.stage2('a4').result,'ok');assert.ok(peak(c.spec('a4')).ps>p.ps*1.45&&c.spec('a4').coupling===plain.coupling);
 });
 test('The Audi TT 1.9T is sold on the last lot: 230 PS of petrol and four driven wheels from the factory',t=>{
  const plain=specs.tt,p=peak(plain),c=rich();assert.ok(Math.abs(p.ps-230)<1.5&&p.nm===320&&lotWith('tt').boss==='eduards'&&lotWith('bmw').boss==='eduards');
