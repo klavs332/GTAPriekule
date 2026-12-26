@@ -213,6 +213,10 @@ test('Ašās riepas: the wheel comes off, a new one goes on, the old one hits th
   for(let i=0;i<tyres.length*24;i++)frame(i/24);
   frame(4);assert.ok(stage.pivot.visible&&!stage.loose.visible);
   frame(5.45);assert.ok(stage.loose.visible&&stage.loose.position.distanceTo(new T.Vector3(...tyres.view(5.45).eye))<.43);
+  frame(6.31);const start=stage.cap.quaternion.clone();
+  frame(6.75);const nod=stage.cap.quaternion.clone();
+  assert.ok(start.angleTo(nod)>.10,'Gatis turns and nods');
+  frame(7.14);frame(6.75);assert.ok(nod.angleTo(stage.cap.quaternion)<1e-6,'same gesture after seeking');
   assert.deepEqual(frame(tyres.stamp.from),frame(tyres.length-.01));
   assert.deepEqual(frame(2.42),before);
  }

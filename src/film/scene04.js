@@ -160,6 +160,15 @@ export async function build({vehicle,services,floor}){
  return stage;
 }
 
+// Short head turn captured from a single view. Relative yaw, downward
+// pitch and roll in radians, smoothed and timed to "Dzīvs". The shoulders
+// follow a little later. Keep the rig aiming the eyes at the fallen lens.
+const reaction=keyed([
+ [6.16,0,0,0],[6.31,-.015,.004,.008,'go'],[6.44,.084,-.023,.034,'go'],
+ [6.57,.14,.044,.048,'go'],[6.69,.16,.102,-.019,'go'],[6.75,.17,.105,-.054,'go'],
+ [6.85,.19,.012,.005,'go'],[6.96,.122,-.031,.028,'go'],[7.08,.065,-.009,.019,'go'],
+ [STOP,0,0,.053]
+]);
 // His hips stay over the same two boots until the cut to the fallen camera.
 const stance=keyed([[0,.74,.92,.72,-2.36],[1.18,.63,.47,.68,-2.30],[2.12,.64,.48,.64,-2.30],
  [2.54,.59,.47,.81,-1.92],[3.22,.58,.46,.78,-1.94],[3.8,.63,.47,.68,-2.3],
@@ -184,8 +193,10 @@ export function pose(time,stage){
  const [x,y,z,yaw]=fallen?[-.82,1-.49*lean,.19,-.45]:stance(t);
  const bend=fallen?.28+.62*lean:.18+.36*during(t,.48,1.08,4.42,5.1);
  const look=rise(t,4.33,4.85),nod=during(t,6.48,6.64,6.72,7.02);
- const head=fallen?turned(-.51,.94-.15*lean+.075*nod,.11-.18*lean):turned(mix(yaw,-1.16,look),.64-.24*look-.16*startle,-.06);
- const chest=turned(yaw,bend),hips=turned(yaw,bend*.35);
+ const [turn,dip,tilt]=reaction(t);
+ const head=fallen?turned(-.51+turn,.94-.15*lean+dip,.11-.18*lean+tilt):turned(mix(yaw,-1.16,look),.64-.24*look-.16*startle,-.06);
+ const [follow]=reaction(t-.085);
+ const chest=turned(yaw+.24*follow,bend),hips=turned(yaw,bend*.35);
  const shoes=[1,-1].map(s=>fallen?{x:x+s*.26,z:z+.14,yaw:yaw+s*.26,lift:0}:
   {x:.51-s*.21,z:.61+s*.22,yaw:-2.2+s*.43,lift:0,roll:s<0?.36:0});
  // The left hand holds the wrench. The right guides the top of the tyre as he pulls it off and sets the new one on.
