@@ -87,9 +87,13 @@ Spied **M** un izvēlies **8. Priekules lidlauks**. Auto nostāsies skrejceļa d
 
 Seguma kontūras veidotas pēc LĢIA 2016.–2018. gada ortofoto. Skrejceļa garums (400 m) atbilst [vēsturiskajam lidlauka aprakstam](https://lidlauki.wordpress.com/2010/09/03/priekule-1230/). Platums spēlē ir 44 m (īstenībā 30 m) un savienojošais ceļš ir 21 m (īstenībā 8 m), lai drifta trasēs būtu vieta. [Street View salīdzinājums](../Salidzini.html#vieta=32) rāda skatu no ceļa. Angāra vārti un pļava veidoti pēc [2025. gada foto](https://commons.wikimedia.org/wiki/File:Priekules_lidlauka_ang%C4%81rs.jpg). Asfalta plaisas, riepu pēdas un siena ruļļu izvietojums ir ilustratīvi. Baltās joslas kartē apzīmē skrejceļu.
 
+## Uz Vaiņodi
+
+No Priekules pa Vaiņodes ielu turpini braukt pa P135. Līdz Vaiņodei ir 4 km, tālāk pa Tirgoņu un Brīvības ielu var aizbraukt līdz bijušajai stacijai. Spied **M** un izvēlies **12. Vaiņodes stacija**, lai sāktu turpat. Adresi vari meklēt arī bez komata un garumzīmēm, piemēram, **Vainode Brivibas 2A**.
+
 ## Sāc pie konkrētas mājas
 
-Spied **M**, ieraksti ielu un numuru, piemēram, **Aizputes 16**, un spied **Enter** vai bultiņu blakus meklētājam. Var rakstīt bez garumzīmēm. Spēle pazīst 520 atšķirīgas adreses no OpenStreetMap un VZD. Tirkīza atzīme mazajā kartē rāda meklēto ēku. Vēlreiz atverot karti, redzēsi šo vietu tuvplānā. Spēle novieto auto uz tuvumā esoša ceļa. Pie dažām mājām piebraucamais ceļš datos trūkst. Pārbaudītajos startos lielākais attālums līdz ēkas centram ir ap 175 m.
+Spied **M**, ieraksti ielu un numuru, piemēram, **Aizputes 16**, un spied **Enter** vai bultiņu blakus meklētājam. Var rakstīt bez garumzīmēm. Spēle pazīst 1013 atšķirīgas adreses (520 Priekulē un 493 Vaiņodē) no OpenStreetMap un VZD. Tirkīza atzīme mazajā kartē rāda meklēto ēku. Vēlreiz atverot karti, redzēsi šo vietu tuvplānā. Spēle novieto auto uz tuvumā esoša ceļa. Pie dažām mājām piebraucamais ceļš datos trūkst. Priekulē pārbaudītajos startos lielākais attālums līdz ēkas centram ir ap 175 m.
 
 ## Salīdzini ar īsto Priekuli
 

@@ -1,20 +1,31 @@
 // Each spoke runs from the hub to the barrel. Widths and offset are fractions of the rim radius.
 export const styles=[
- {id:'siets',name:'Siets',color:'#e4ae59',count:14,split:.175,root:.038,tip:.026,lip:.17,depth:.19,bolts:28},
- {id:'stars',name:'Stars',color:'#b37a4d',count:6,root:.21,tip:.13,lip:.09,depth:.13},
- {id:'duets',name:'Duets',color:'#d7dce5',count:6,split:.105,root:.065,tip:.065,lip:.08,depth:.07},
- {id:'muskulis',name:'Muskulis',color:'#868991',count:5,root:.29,tip:.16,lip:.18,depth:.21},
- {id:'daksa',name:'Dakša',color:'#656d7b',count:5,split:.32,fork:true,root:.115,tip:.061,lip:.09,depth:.12},
- {id:'turbina',name:'Turbīna',color:'#efeee5',count:11,sweep:.19,root:.12,tip:.075,lip:.12,depth:.1,bolts:22}
+ {id:'siets',name:'Siets',color:'#e4ae59',count:16,split:.245,root:.056,tip:.033,lip:.17,depth:.19,bolts:28},
+ {id:'stars',name:'Stars',color:'#b37a4d',count:6,root:.205,tip:.155,lip:.09,depth:.13},
+ {id:'duets',name:'Duets',color:'#d7dce5',count:7,split:.11,root:.083,tip:.05,lip:.08,depth:.07},
+ {id:'muskulis',name:'Muskulis',color:'#868991',count:5,root:.285,tip:.265,lip:.18,depth:.21},
+ {id:'daksa',name:'Dakša',color:'#656d7b',count:5,split:.34,fork:true,root:.154,tip:.082,lip:.09,depth:.12},
+ {id:'turbina',name:'Turbīna',color:'#efeee5',count:9,sweep:.34,root:.136,tip:.29,lip:.12,depth:.1,bolts:22}
 ];
 export const styleOf=id=>styles.find(s=>s.id===id);
 export function spokes(s,draw){
  for(let i=0;i<s.count;i++){
   const a=i*2*Math.PI/s.count,end=1-s.lip+.025;
+  if(s.id==='muskulis'){
+   // An open window between two rails, closed at the hub and the rim.
+   draw(a,.16,0,.36,0,.245,.224);
+   for(const sign of [-1,1])draw(a,.32,sign*.055,.72,sign*.115,.117,.127);
+   draw(a,.695,0,end,0,.35,.41);
+   continue;
+  }
   if(s.fork)draw(a,.15,0,.51,0,s.root,.09);
   for(const sign of s.split?[-1,1]:[1]){
    const offset=sign*(s.split||0);
-   draw(a,s.fork?.46:.16,s.fork?0:offset*(s.id==='siets'?-.49:.52),end,offset+(s.sweep||0),s.fork?.075:s.root,s.tip);
+   if(s.id==='duets'){
+    draw(a,.16,sign*.042,end,offset+.09,sign<0?.117:.056,sign<0?.112:.042);
+    continue;
+   }
+   draw(a,s.fork?.46:.16,s.fork?0:offset*(s.id==='siets'?-.32:.42),end,offset+(s.sweep||0),s.fork?.075:s.root,s.tip);
   }
  }
 }

@@ -1,75 +1,125 @@
 import * as T from 'three';
 import {spokes} from './rim-styles.js';
+import {finish} from './car-finish.js';
 
-// One vertex-coloured mesh per wheel, axle along X, zero at the polished outer edge.
+const tau=2*Math.PI,silver='#d9e0ea',dark='#191c23';
+// One indexed mesh per wheel, axle along X, zero at the polished outer edge.
 export function customRim(s){
- const pos=[],rgb=[],paint=new T.Color(),tau=2*Math.PI,silver='#dfe6ee',dark='#292b31',r=1-s.lip,d=-s.depth;
- function quad(a,b,c,e,color,light=1){
-  paint.set(color).multiplyScalar(light);
-  for(const p of [a,b,c,a,c,e]){pos.push(...p);rgb.push(paint.r,paint.g,paint.b)}
+ const pos=[],rgb=[],idx=[],paint=new T.Color(),r=1-s.lip,d=-s.depth;
+ const mesh=s.id==='siets',blade=s.id==='turbina',wide=s.id==='muskulis',six=s.id==='stars';
+ const hub=d+.017;
+ function point(x,y,z,color,light=1){
+  pos.push(x,y,z);paint.set(color).multiplyScalar(light);rgb.push(paint.r,paint.g,paint.b);
+  return pos.length/3-1;
  }
- function ring(x1,r1,x2,r2,color,n=56,y=0,z=0){
-  const at=(x,r,i)=>[x,y+r*Math.cos(i*tau/n),z+r*Math.sin(i*tau/n)];
-  for(let i=0;i<n;i++)quad(at(x1,r1,i),at(x2,r2,i),at(x2,r2,i+1),at(x1,r1,i+1),color);
- }
- function studs(count,rad,size,x,color){
-  for(let i=0;i<count;i++){
-   const y=rad*Math.cos(tau*i/count),z=rad*Math.sin(tau*i/count);
-   ring(x,size,x+.013,size*.8,color,6,y,z);ring(x+.013,0,x+.013,size*.8,color,6,y,z);
+ function join(a,b,c,e){idx.push(a,b,c,a,c,e)}
+ // Split the normals at each machined edge, share them around the circumference.
+ function ring(x1,r1,x2,r2,color,n=96,y=0,z=0,light=1){
+  const first=pos.length/3;
+  for(let i=0;i<n;i++){
+   const a=tau*i/n,c=Math.cos(a),q=Math.sin(a);
+   point(x1,y+r1*c,z+r1*q,color,light);
+   point(x2,y+r2*c,z+r2*q,color,light);
+   const j=first+2*i,k=first+2*((i+1)%n);
+   if(r2)idx.push(j,j+1,k+1);
+   if(r1)idx.push(j,k+1,k);
   }
  }
- // Recessed brake disc and barrel, stepped polished lip, inset face.
- ring(-.39,0,-.39,.99,dark);ring(-.38,.29,-.38,.69,'#72757b');
- // Machined rotor bands and two staggered rows of drilled holes.
- for(const radius of [.34,.41,.53,.61,.68])ring(-.379,radius,-.379,radius+.009,'#494c54',40);
- for(let i=0;i<20;i++)for(const radius of [.49,.62]){
-  const a=tau*i/20+radius;
-  ring(-.377,0,-.377,.023,'#17191d',6,radius*Math.cos(a),radius*Math.sin(a));
+ function profile(path,n=96,y=0,z=0){
+  for(let i=1;i<path.length;i++){
+   const [x,r]=path[i-1],[u,v,col,l]=path[i];
+   ring(x,r,u,v,col,n,y,z,l);
+  }
  }
- ring(-.38,.69,-.38,.715,'#878990');ring(-.4,.99,-.01,.99,'#555960');
- ring(-.01,.99,0,.974,silver);ring(0,.974,0,.94,'#fafcff');
- // Turned lip with a narrow highlight, groove and inner fastening flange.
- ring(0,.94,-.014,.93,'#737986');
- ring(-.014,.93,-.027,.93,'#f1f4ff');
- ring(-.027,.93,d+.045,r+.025,'#acb6c4');
- ring(d+.045,r+.025,d+.035,r+.022,'#545863');
- ring(d+.035,r+.022,d+.033,r-.028,silver);
- ring(d+.033,r-.028,d,r-.035,'#737c8e');
- ring(d,r-.035,-.39,r-.035,dark);
- if(s.bolts){
-  studs(s.bolts,r-.003,.021,d+.033,dark);
-  studs(s.bolts,r-.003,.014,d+.046,silver);
+ // Recessed two-piece rotor, hat, wear track and swept rows of drillings.
+ profile([[-.47,0],[-.47,.98,'#101117'],[-.02,.98,dark]]);
+ profile([[-.42,.235],[-.42,.335,'#4e5056'],[-.444,.36,dark],[-.444,.376,'#5e6267'],
+  [-.444,.686,'#999da1'],[-.445,.70,'#646870'],[-.449,.707,silver]]);
+ for(let i=0;i<18;i++)for(let j=0;j<3;j++){
+  const radius=.434+j*.099,a=tau*i/18+j*.053;
+  ring(-.441,0,-.441,.012,dark,7,radius*Math.cos(a),radius*Math.sin(a));
+ }
+ // A rolled bead, a recessed channel and a turned step down to the bolt flange.
+ const lip=mesh||wide||blade?silver:s.color;
+ profile([[-.03,1],[-.009,.993,'#717782'],[0,.978,silver],[0,.961,lip],[-.006,.953,silver],
+  [-.022,.949,dark],[-.031,.941,lip],[-.035,.935,lip,.52],[d+.052,r+.024,lip],
+  [d+.044,r+.02,lip,.45],[d+.04,r+.019,silver],[d+.04,r-.026,lip],
+  [d+.032,r-.035,lip,.56],[d,r-.04,s.color,.45],[-.46,r-.04,'#35373b']]);
+ if(s.bolts)for(let i=0;i<s.bolts;i++){
+  const a=tau*i/s.bolts,y=(r-.003)*Math.cos(a),z=(r-.003)*Math.sin(a);
+  profile([[d+.042,0],[d+.042,.019,dark],[d+.05,.014,'#767a82'],[d+.053,.012,silver],[d+.053,0,'#a4a8ae']],6,y,z);
  }
  spokes(s,(a,start,left,end,right,w1,w2)=>{
-  const c=Math.cos(a),q=Math.sin(a);
-  function section(t){
-   const y=start+(end-start)*t,z=left+(right-left)*t,w=(w1+(w2-w1)*t)/2;
-   const x=d-.065*(1-t)**2+.035*Math.sin(t*Math.PI);
-   const p=(u,v)=>[x+u,y*c-(z+v)*q,y*q+(z+v)*c];
-   const groove=s.root>.1?.012:.004;
-   return [p(-.068,-w),p(-.014,-w),p(0,-w*.76),p(0,-w*.48),p(-groove,-w*.34),
-    p(-groove,w*.34),p(0,w*.48),p(0,w*.76),p(-.014,w),p(-.068,w)];
-  }
-  let prev=section(0);
-  for(let j=1;j<=3;j++){
-   const next=section(j/3);
-   for(let k=0;k<prev.length;k++){
-    const l=(k+1)%prev.length;
-    quad(prev[k],next[k],next[l],prev[l],s.color,[.52,1.45,1.18,.6,.87,1.12,1,.73,.45,.38][k]);
+  const fork=s.fork&&start>.4;
+  // Sections follow the actual radius so both arms meet the Y at the same depth.
+  const steps=blade?10:mesh?2:4;
+  for(let j=0;j<=steps;j++){
+   const t=j/steps,y=start+(end-start)*t,z=blade?0:left+(right-left)*t;
+   const angle=blade?a+s.sweep*t*t:a,c=Math.cos(angle),q=Math.sin(angle);
+   const f=T.MathUtils.clamp((Math.hypot(y,z)-.2)/(r-.2),0,1);
+   const w=(w1+(w2-w1)*t)*.5*(wide?1:(1+(mesh?.16:.36)*f**7+(fork?0:.22)*(1-f)**6));
+   // A flat machined face, rolled shoulders and dark inner walls.
+   const section=[[-1,-.078,.19],[-1,-.018,.3],[-.94,-.006,.6],[-.81,0,1.3],
+    [-.69,0,1],[.69,0,1],[.81,0,1.3],[.94,-.006,.6],[1,-.018,.3],[1,-.078,.19]];
+   const n=section.length;
+   for(const [u,v,l] of section){
+    const shift=z+u*w;
+    // Clip the swept blade to the circular seat behind the lip.
+    const radial=blade?Math.sqrt(Math.min(y,r-.015)**2-shift**2):Math.min(y,Math.sqrt((r-.015)**2-shift**2));
+    const bright=s.fork&&Math.abs(u)===.81||blade&&u<-.68&&u>-.95||wide&&Math.abs(u)===.81;
+    const color=bright?silver:s.color;
+    const k=point(d+.011+v,radial*c-shift*q,radial*q+shift*c,color,l*(.85+.15*Math.sin(Math.PI*f)));
+    if(j&&u!==-1)join(k-n-1,k-1,k,k-n);
+    if(j&&u===1)join(k-n,k-2*n+1,k-n+1,k);
    }
-   prev=next;
   }
  });
- ring(-.38,.24,d-.022,.24,s.color,32);ring(d-.022,.24,d,.21,s.color,32);
- ring(d,0,d,.21,s.color,32);studs(5,.159,.036,d,dark);studs(5,.159,.021,d+.014,silver);
- ring(d,.104,d+.025,.094,silver,24);ring(d+.025,0,d+.025,.094,dark,24);
- ring(d+.026,.066,d+.026,.076,s.color,24);
- ring(d+.026,.021,d+.031,.044,silver,6);
- ring(d+.032,0,d+.032,.022,s.color,6);
- // Valve stem between two spokes.
+ // Domed centre, recessed lug seats, hex heads and a stepped enamel cap.
+ profile([[-.43,.22],[hub-.033,.234,s.color,.42],[hub-.008,.224,s.color,.76],
+  [hub,.202,s.color],[hub+.006,.11,s.color],[hub+.006,0,s.color,.52]],48);
+ for(let i=0;i<5;i++){
+  const a=tau*(i+.5)/5,y=.161*Math.cos(a),z=.161*Math.sin(a);
+  profile([[hub+.007,.047],[hub+.012,.039,s.color,.45],[hub+.012,0,dark]],16,y,z);
+  profile([[hub+.012,.028],[hub+.027,.028,'#727680'],[hub+.032,.022,silver],[hub+.032,0,'#989ca3']],6,y,z);
+ }
+ profile([[hub+.008,0],[hub+.008,.108,dark],[hub+.019,.099,silver],[hub+.019,.091,silver],
+  [hub+.024,.086,dark],[hub+.03,0,'#30333a']],36);
+ ring(hub+.031,.058,hub+.031,.064,six?silver:lip,32);
+ for(let j=-1;j<=1;j++){
+  const p=pos.length/3;
+  for(const [y,z] of [[-.027,-.02],[-.027,-.01],[.027,.02],[.027,.01]])point(hub+.032,y,z+j*.016,silver);
+  join(p,p+1,p+2,p+3);
+ }
  const valve=Math.PI/s.count;
- ring(d+.034,.018,d+.08,.015,dark,8,(r-.01)*Math.cos(valve),(r-.01)*Math.sin(valve));
+ profile([[d+.04,.016],[d+.09,.012,dark],[d+.094,0,'#717682']],8,r*Math.cos(valve),r*Math.sin(valve));
+ const g=new T.BufferGeometry();
+ g.setIndex(idx);g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));g.computeVertexNormals();
+ return new T.Mesh(g,finish(new T.MeshStandardMaterial({vertexColors:true,metalness:.23,roughness:.32,side:T.DoubleSide}),'rim'));
+}
+
+// Caliper stays with the steering pivot while rotor and barrel spin inside it.
+export function caliper(){
+ const pos=[],rgb=[],paint=new T.Color();
+ function casting(x,y,z,w,h,depth,color){
+  const shape=new T.Shape(),b=Math.min(.042,w*.24,h*.24);
+  shape.moveTo(-w/2+b,-h/2);shape.lineTo(w/2-b,-h/2);shape.lineTo(w/2,-h/2+b);
+  shape.lineTo(w/2,h/2-b);shape.lineTo(w/2-b,h/2);shape.lineTo(-w/2+b,h/2);
+  shape.lineTo(-w/2,h/2-b);shape.lineTo(-w/2,-h/2+b);shape.closePath();
+  const g=new T.ExtrudeGeometry(shape,{depth,bevelSegments:1,bevelThickness:b*.28,bevelSize:b*.28});
+  g.rotateY(Math.PI/2).translate(x,y,z);
+  paint.set(color);
+  const a=g.attributes.position;
+  for(let i=0;i<a.count;i++){pos.push(a.getX(i),a.getY(i),a.getZ(i));rgb.push(paint.r,paint.g,paint.b)}
+  g.dispose();
+ }
+ casting(-.435,0,.572,.224,.52,.057,'#8e1013');
+ for(const sign of [-1,1]){
+  casting(-.425,.155*sign,.579,.195,.133,.079,'#d82217');
+  casting(-.416,.227*sign,.527,.051,.041,.067,'#47454a');
+ }
+ casting(-.392,0,.611,.154,.34,.058,'#e22419');
+ for(let i=-1;i<=1;i++)casting(-.322,i*.04,.612,.077,.014,.006,'#ebdfce');
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));g.computeVertexNormals();
- return new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,metalness:.34,roughness:.32,side:T.DoubleSide}));
+ return new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,metalness:.18,roughness:.29}));
 }

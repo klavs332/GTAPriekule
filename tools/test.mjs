@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
+import {onLand} from '../src/extent.js';
 import fs from 'node:fs';
 import {Vector2,Vector4} from 'three';
 import {speedEnvelope,vanishingPoint} from '../src/speed-view.js';
@@ -107,7 +108,9 @@ delete globalThis.document;
 test('Registry joins, independently surveyed extra buildings and finite 3D surfaces',t=>{
   const all=town.buildings,extra=all.filter(b=>b.i<0),old=all.filter(b=>b.i>0);
   assert.equal(new Set(all.map(b=>b.i)).size,all.length);
-  assert.equal(old.length,1017);
+  assert.equal(old.filter(b=>b.x<3800).length,1017);
+  assert.equal(old.filter(b=>b.x>=3800).length,291);
+  assert.equal(all.filter(b=>b.x>=3800).length,1268);
   assert.ok(old.filter(b=>b.cad).length>=760);
   assert.ok(old.filter(b=>b.fit).length>=490);
   assert.ok(extra.length>100);
@@ -217,10 +220,10 @@ test('Measured roof planes, wings and collision polygons are live on both drives
   assert.ok(railing>20);
   mesh.geometry.dispose();
 });
-test('Hospital wings, chapel, bakery, Raiņa shop and hangar are complete 3D meshes',()=>{
+test('Hospital wings, chapel, bakery, Raiņa shop, hangar and Vaiņode station are complete 3D meshes',()=>{
   globalThis.document={createElement:()=>({getContext:()=>context})};
   try{
-    for(const id of [-64150080012001,-64150080012002,-64150030024001,663984062,170649898,663360213]){
+    for(const id of [-64150080012001,-64150080012002,-64150030024001,663984062,170649898,663360213,170648833]){
       const b=town.buildings.find(b=>b.i===id);
       const model=landmark(id,b.measure);
       const geo=model.children[0].geometry;
@@ -351,7 +354,7 @@ test('Video locations have a clear approach and street furniture stays off the r
   }
 });
 test('Special buildings, front gardens and fence collisions',t=>{
-  assert.equal(excluded.size,34+designs.size);
+  assert.equal(excluded.size,35+designs.size);
   assert.ok(sites[663360213]);
   const shop=addresses.get('Aizputes iela 14B');
   assert.equal(shops.get(shop.i)[0],shop.address);
@@ -735,6 +738,7 @@ test('Street View links and safe road starts for each comparison',()=>{
   const [eyeX,eyeZ]=comparisonCamera(gate);
   assert.ok(closest(eyeX,eyeZ).d<.01);
   assert.ok(views[gate][4].includes('!1s'+query.get('pano')+'!'));
+  assert.equal(new URL(mapsLink(5502.47,662.51,310)).searchParams.get('viewpoint'),'56.4168409,21.8554211');
   assert.throws(()=>mapsLink(0,NaN,0),RangeError);
   for(const [i,[name,x,z,head,embed]] of views.entries()){
     const camera=comparisonCamera(i);
@@ -903,8 +907,8 @@ test('Approved bodies keep their axles, driven wheels, lights, cabin and cargo o
         assert.ok(Math.abs(axles[1]-axles[0]-spec.mass.length)<1e-6);
         assert.equal(track*2,spec.mass.track);
         const [front,rear]=['Wheel_FL','Wheel_RL'].map(get);
-        assert.deepEqual(front.position.toArray(),[-track,spec.wheel.radius,axles[0]]);
-        assert.deepEqual(rear.position.toArray(),[-track,spec.wheel.radius,axles[1]]);
+        assert.deepEqual(front.parent.position.toArray(),[-track,spec.wheel.radius,axles[0]]);
+        assert.deepEqual(rear.parent.position.toArray(),[-track,spec.wheel.radius,axles[1]]);
         model.update(0,0,0,false,false,0,.1);
         const lamp=get('lamp').material,tail=get('tail').material,reverse=get('facet').material;
         assert.equal(lamp.emissiveIntensity+tail.emissiveIntensity+reverse.emissiveIntensity,0);
@@ -914,7 +918,7 @@ test('Approved bodies keep their axles, driven wheels, lights, cabin and cargo o
         }
         const x=front.rotation.x,z=rear.rotation.x;
         model.update(.01,10,.23,true,false,4,1.7);
-        assert.equal(front.rotation.y,-.23);assert.equal(rear.rotation.y,0);
+        assert.equal(front.parent.rotation.y,-.23);assert.equal(rear.parent.rotation.y,0);
         assert.ok(Math.abs((x-front.rotation.x)*spec.wheel.radius-(spec.drive==='front'?.14:.10))<1e-6);
         assert.ok(Math.abs((z-rear.rotation.x)*spec.wheel.radius-(spec.drive==='front'?.10:.14))<1e-6);
         assert.ok(lamp.emissiveIntensity>1&&tail.emissiveIntensity>1&&!reverse.emissiveIntensity);
@@ -1403,6 +1407,8 @@ test('Bigger rims get thinner tyres in every car, and the wheel stays as tall',(
       car.wheels.forEach((w,i)=>assert.ok(Math.abs(Math.abs(w.pivot.position.x)-Math.abs(centers[i])-cm/100)<1e-8,id+' offset '+cm));
     }
     for(const w of car.wheels){
+      const brake=w.pivot.getObjectByName('Pulveris caliper');
+      assert.ok(brake&&brake.parent===w.pivot&&!w.rolling.getObjectByName(brake.name),id+' caliper steers but does not spin');
       const rim=w.rolling.getObjectByName('Pulveris');
       assert.ok(rim&&rim.position.x*w.pivot.position.x>0&&rim.scale.x>0,id+' has outward facing custom rims');
     }
@@ -1791,7 +1797,7 @@ test('Roads are wider than surveyed, except beside houses, on bridges and at the
     const [x,z]=r.p[i-1],[u,v]=r.p[i],n=Math.hypot(u-x,v-z);
     for(let d=1;d<n;d+=3)for(const s of [-1,1]){
       const X=x+(u-x)*d/n,Z=z+(v-z)*d/n,at=w=>[X-(v-z)/n*s*(w/2-1.05),Z+(u-x)/n*s*(w/2-1.05)];
-      if(X<town.bounds[0]+12||X>town.bounds[2]-12||Z<town.bounds[1]+12||Z>town.bounds[3]-12||blocked(...at(r.real)))continue;
+      if(!onLand(X,Z,12)||blocked(...at(r.real)))continue;
       assert.ok(!blocked(...at(r.w)),(r.name||r.k)+' '+at(r.w));
     }
   }
@@ -1824,7 +1830,7 @@ test('No tree, lamp, sign or parked car stands on the wider roads',()=>{
   for(const b of parking)if(b.used)for(const [x,z] of b.edges)assert.ok(!on(x,z,0),'parked car '+x.toFixed()+', '+z.toFixed());
 });
 test('Address search starts on a safe road near the selected house',t=>{
-  assert.equal(addresses.size,520);
+  assert.equal(addresses.size,520+493);
   let worst=0,far='';
   const missing=[];
   for(const [name,b] of addresses){
@@ -1839,8 +1845,8 @@ test('Address search starts on a safe road near the selected house',t=>{
   assert.deepEqual(missing,[]);
 });
 
-test('Eleven spawn locations are clear, on roads and drivable',()=>{
-  assert.equal(places.length,11);
+test('Twelve spawn locations are clear, on roads and drivable',()=>{
+  assert.equal(places.length,12);
   for(const place of places) {
     spawn(place);
     assert.equal(car.speed,0,place.name);

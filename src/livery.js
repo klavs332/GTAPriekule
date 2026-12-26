@@ -73,7 +73,7 @@ const tally=(marks,colour)=>g=>{for(let i=0;i<marks;i++)fill(g,[[-.58+i*.12,.50]
 const grey=twins('#17191c','#c98a3a'),black=twins('#828b91','#c98a3a');
 
 export const liveries={
- // Arvīds: the stripes of his youth, straight from a brochure of the seventies.
+ // Mārtiņš: the stripes of his youth, straight from a brochure of the seventies.
  arvids:{
   side(g){
    ['#efe2c0','#d9a441','#a9502b'].forEach((c,i)=>{

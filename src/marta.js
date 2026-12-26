@@ -16,7 +16,7 @@ export const messages=[
  {id:'uzlabot',title:'Kur uzlabot auto',go:['gatis','turbo'],known:n=>n.tuned,
   text:'Te Marta. Ja auto ir par lēnu, sāc pie Gata Čipotāja. Čips maksā četrsimt piecdesmit eiro, un jauda ir uzreiz. Turbīnu, sprauslas un piekari liek “Svilpe”. Riepas maina “Ašās riepas”, ar tām auto labāk turas līkumos.'},
  {id:'pirkt',title:'Kur pirkt auto',go:['placis1'],known:n=>n.cars>1,
-  text:'Gribi citu auto? Priekulē ir trīs auto plači, bet sākumā tie ir ciet. Pirmais ir “Pie Kvantas”, un to atvērsi, kad uzvarēsi Arvīdu. Lētākais auto tur maksā deviņsimt eiro. Dažus auto nopirkt nevar, tos var tikai laimēt no bosiem.'},
+  text:'Gribi citu auto? Priekulē ir trīs auto plači, bet sākumā tie ir ciet. Pirmais ir “Pie Kvantas”. Lētākais auto tur maksā deviņsimt eiro. Dažus auto nopirkt nevar, tos var tikai laimēt no bosiem.'},
  {id:'bosi',call:true,title:'Kā tikt pie bosiem',apt:n=>n.ready,known:n=>n.beaten>0,
   text:'Klau, par bosiem! Uzvari parastās sacīkstēs, un nākamais boss tevi pieņems. Katrs jāuzvar divreiz: vienreiz aplī, otrreiz dragā vai driftā. Ja neiet, uzlabo auto vai iestatījumos izvēlies vieglākus pretiniekus.'},
  {id:'degviela',title:'Kur uzpildīt degvielu',go:['degviela'],apt:n=>n.fuel<.25,

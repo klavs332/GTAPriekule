@@ -38,7 +38,7 @@ test('In summer the player drives into every pond, goes down and comes back on t
    let time=0,deep=0;while(!T.sink(T.car,.01)){time+=.01;deep=Math.max(deep,T.sinking(T.car).depth);assert.ok(T.openWater(T.car.x,T.car.z),'out of the pond');assert.ok(time<9)}
    assert.ok(Math.abs(time-T.DOWN)<.05&&deep>2.5&&Math.abs(T.car.speed)<1,kind+' '+time+' '+deep);
    T.spawn({x:T.car.x,z:T.car.z},T.car.dir);n++;
-   assert.ok(!T.sinking(T.car)&&!T.onPond(T.car.x,T.car.z)&&T.closest(T.car.x,T.car.z).d<4&&!T.carBlocked(T.car.x,T.car.z,T.car.dir,kind),'back on the road');
+   assert.ok(!T.sinking(T.car)&&!T.onPond(T.car.x,T.car.z)&&T.closest(T.car.x,T.car.z).d<4&&!T.carBlocked(T.car.x,T.car.z,T.car.dir,kind),'back on the road '+[T.car.x,T.car.z,kind]);
    break;
   }
  }
