@@ -1,9 +1,11 @@
 import './old-browser.js';
 import {guess,library} from './stream.js';
+import {xbox} from './xbox.js';
 import {touch} from './graphics-choice.js';
 import {skipStart,startPage} from './start-page.js';
 
 // tools/build.mjs puts the facts here. The page is null when the game starts at once, see start-page.js.
+if(xbox)document.querySelector('link[rel=manifest]').href='manifest.webmanifest?xbox';
 const start=startPage(START_FACTS);
 window.skipStart=skipStart;
 if(start){
@@ -20,7 +22,7 @@ window.song=name=>catalog().song(name);
 // Before the game runs nobody knows the graphics and the car for sure: those of the last time, or the usual ones.
 function soon(){
  let grafika='',car='';try{grafika=localStorage.getItem('priekule-grafika-pedeja')||'';car=localStorage.getItem('priekule.car')||''}catch{}
- return guess({grafika:grafika||(matchMedia('(pointer:coarse)').matches?'viegla':'pilna'),cars:['golf','bmw',{golf3t:'golf3',e46t:'bmw'}[car]||car||'golf3']});
+ return guess({grafika:grafika||(touch||xbox?'viegla':'pilna'),cars:['golf','bmw',{golf3t:'golf3',e46t:'bmw'}[car]||car||'golf3']});
 }
 window.loadGame=async code=>{
  const early=document.createElement('link');early.rel='preload';early.as='script';early.href=code;document.head.append(early);

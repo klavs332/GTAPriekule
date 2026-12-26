@@ -170,6 +170,10 @@
    </div>
    <button id="refreshGame" hidden><b>Pieejama jaunāka spēles versija</b><span>Pilnvērtīgai spēlei iesakām atjaunot lapu</span></button>
    <p id="padLost" hidden>Pults vai stūre atvienojās. Pievieno to un nospied jebkuru pogu, vai turpini ar taustiņiem.</p>
+   <div id="raceActions" hidden>
+    <button id="restartRace"><svg><use href="#return-icon"/></svg>Sākt no jauna</button>
+    <button id="leaveRace"><svg><use href="#back-icon"/></svg>Iziet no gonkas</button>
+   </div>
    <div class="menuBig">
     <button id="goCareer"><svg><use href="#cup-icon"/></svg><b>Melnais saraksts</b><small id="menuBoss"></small><kbd data-bind="career">O</kbd></button>
     <button id="goGarage"><svg><use href="#car-icon"/></svg><b>Garāža</b><small id="menuCar"></small><kbd data-bind="garage">K</kbd></button>
@@ -472,8 +476,20 @@
    <h2>Sacīkstes visiem</h2>
    <p id="meetSay"></p>
    <div id="meetCourses" class="choice"></div>
+   <section id="meetClass" hidden>
+    <h2>Piedziņas klase</h2>
+    <div id="meetDrives" class="choice" role="group" aria-label="Piedziņas klase"></div>
+    <p id="meetHint"></p>
+   </section>
    <canvas id="meetMap" width="840" height="190" aria-label="Trase"></canvas>
    <div class="actions"><button data-close>Atpakaļ</button><button id="meetInvite" class="gold">Aicināt visus</button></div>
+ </div>
+ <div id="racePick" hidden class="card">
+   <div class="head"><div><div class="city" id="pickTrack"></div><h1>Izvēlies auto</h1></div><b id="pickClock" role="timer"></b></div>
+   <p id="pickHint"></p>
+   <div id="pickCars" class="choice"></div>
+   <div id="pickFuel"><span id="pickTank" aria-live="polite"></span><button id="pickFill"></button></div>
+   <div class="actions"><button id="pickLeave">Izstāties</button><button class="gold" id="pickDone">Gatavs</button></div>
  </div>
  <div id="bet" hidden class="card">
    <div class="head"><div><div class="city">Drags viens pret vienu</div><h1 id="betWho"></h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
@@ -603,6 +619,7 @@
   <span id="status" role="status">Ielādē pilsētu…</span>
   <span id="loadPercent" aria-hidden="true"></span>
   <div id="loadBar" role="progressbar" aria-label="Ielāde" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+  <small id="loadWhere"></small>
  </div>
 </div>
 <script id="loader">

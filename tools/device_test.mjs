@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {below,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,slowWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
+import {below,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,plusFor,slowWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
 const android={touch:true,agent:'Mozilla/5.0 (Linux; Android 10; K) Chrome/140',memory:8,cores:8,now:1e12};
 test('an ordinary Android phone gets the middle level',()=>{
  assert.equal(levelFor(android),'medium');assert.equal(levelFor({...android,memory:4}),'medium');
@@ -69,3 +69,22 @@ test('a phone whose page has died is told apart from one whose game was swept aw
  assert.equal(phoneDied(mark('b',3600e3),'a',now),'strike','a new tab');assert.equal(phoneDied(mark('b',3600e3),'a',now,now-7200e3),'died','twice in a day');
  assert.equal(phoneDied(mark('b',3600e3),'a',now,now-2*864e5),'strike');assert.equal(phoneDied(mark('b',3000),'a',now),'','a second window');
  for(const odd of [null,undefined,'','{}','[1]'])assert.equal(phoneDied(odd,'a',now),'',String(odd))});
+test('Ultra+ is opt-in on computers and falls back to Ultra',()=>{
+ const choice='ultraplus',query='?lietus&ultraplus';
+ assert(!plusFor({card:()=>'NVIDIA RTX 5060'}));
+ assert(!plusFor({choice,query:'?ultra'}));assert(!plusFor({choice,query:'?pilns'}));
+ assert(!plusFor({...android,query}));assert.equal(levelFor({...android,query}),'medium');
+ for(const device of [{choice},{query,choice:'atra'}]){
+  const level=levelFor(device),ultra=ultraFor({...device,level}),plus=plusFor(device);
+  assert(ultra&&plus);assert.equal(nameOf({level,ultra,plus}),choice);
+ }
+ assert.equal(below(choice),'ultra');
+});
+test('Xbox Edge starts light unless the player picked a level',()=>{
+ const agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64; Xbox; Xbox One) Chrome/133.0 Edg/133.0';
+ assert.equal(levelFor({agent}),'light');
+ assert.equal(levelFor({query:'?ziema&xbox'}),'light');
+ assert.equal(levelFor({query:'?istaba=XBOX'}),'full');
+ assert.equal(levelFor({agent,choice:'videja'}),'medium');
+ assert.equal(levelFor({agent,query:'?xbox&pilns'}),'full');
+});

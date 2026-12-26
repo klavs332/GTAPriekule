@@ -661,7 +661,8 @@ test('Fuel is burnt by driving, faster with a keen remap, and can always be had'
  const weak={speed:0,slip:0,steer:0,turn:0,dir:0};for(let i=0;i<3000;i++)move(weak,.01,keys,0,0,c.spec('golf'));
  assert.ok(weak.speed>5&&sprint(c.spec('golf'))>25,'crawls on an empty tank');
  assert.equal(c.refuel('golf').result,'credit');assert.equal(t.fuel,10);assert.equal(c.refuel('golf').result,'money');
- c.state.money=20;const r=c.refuel('golf');assert.ok(r.cost<=20&&c.state.money===0&&t.fuel>21);
+ c.state.money=20;const offer=c.fuelOffer('golf');assert.equal(t.fuel,10);assert.equal(c.state.money,20);
+ const r=c.refuel('golf');assert.deepEqual(r,offer);assert.ok(r.cost<=20&&c.state.money===0&&t.fuel>21);
  c.state.money=500;c.refuel('golf');assert.equal(t.fuel,tanks.golf);assert.equal(c.refuel('golf').result,'have');
 });
 test('Smoke: more with upgrades, most during spool and at the limiter',()=>{

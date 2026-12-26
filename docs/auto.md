@@ -2,6 +2,7 @@
 
 **Faili**
 - Fizika un vadāmība: `src/dynamics.js`. Visi viena auto skaitļi: `src/spec-*.js`, saraksts `src/specs.js`
+- Lēcieni `src/jump.js`. Vecpils tramplīnā priekšējai un aizmugurējai asij atsevišķi aprēķina atsperi, amortizatoru un kontaktu ar zemi. Abiem riteņu pāriem atraujoties, augstumu nosaka gravitācija, slīpumu nedaudz var ietekmēt ar pedāļiem. Pārbaude `jump`.
 - Izskats kopā: `src/cars.js`, `src/bodywork.js`, krāsa `src/car-paint.js`, atspīdumi `src/car-finish.js`
 - BMW E46 `src/bmw-*.js`, Golfs 4 `src/golf-*.js`, Golfs 3 `src/golf3*.js`, Audi S4 `src/audi-s4.js`, Audi A4 B6 `src/audi-a4.js`. Pārējiem ir fails ar auto vārdu: `src/tt.js`, `src/passat.js`, `src/passat-b6.js`, `src/superb.js`, `src/e90.js`, `src/m4.js`, `src/g63.js`, `src/bmw-e39.js`, `src/e36.js`, `src/bora.js`, `src/getz.js`, `src/audi80.js`
 - Buferu komplekti: saraksts un cenas `src/kits.js`, izskats `src/bodykits.js`, virsbūves mērīšana un vecā bufera nogriešana `src/kit-shape.js`

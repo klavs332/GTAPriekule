@@ -268,18 +268,19 @@ function asked_(){if(running){gl.endQuery(gl.ANY_SAMPLES_PASSED);asked.push(runn
 
 // --- for ground.js and world.js ------------------------------------------
 const dug=new Map(),PARTS=ultra?8:5,TILES=110;
+const triangles=[];
 /** Starts on the tile with its corner at [x,z]. The ground is sampled just as in ground.js. */
 function* dig(x,z,size){
- const n=41,step=size/40,pos=new Float32Array(n*n*3),normal=new Float32Array(n*n*3),index=[],h=new Float32Array(43*43);
  if(!wetTile(x,z))return null;
- for(let j=0;j<43;j++)for(let i=0;i<43;i++)h[j*43+i]=H(x+(i-1)*step,z+(j-1)*step);
- yield;
+ const n=41,step=size/40,pos=new Float32Array(n*n*3),normal=new Float32Array(n*n*3),h=new Float32Array(43*43);
+ for(let j=0;j<43;j++){for(let i=0;i<43;i++)h[j*43+i]=H(x+(i-1)*step,z+(j-1)*step);if(j%6===5)yield}
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
-  const k=(j+1)*43+i+1,o=(j*n+i)*3,a=h[k-1]-h[k+1],b=2*step,c=h[k-43]-h[k+43],l=Math.hypot(a,b,c);
+  const k=(j+1)*43+i+1,o=(j*n+i)*3,a=h[k-1]-h[k+1],b=2*step,c=h[k-43]-h[k+43],l=Math.sqrt(a*a+b*b+c*c);
   pos[o]=i*step-size/2;pos[o+1]=h[k];pos[o+2]=j*step-size/2;normal[o]=a/l;normal[o+1]=b/l;normal[o+2]=c/l;
-  if(i<n-1&&j<n-1){const q=j*n+i;index.push(q,q+n,q+1,q+n,q+n+1,q+1)}
  }
- return yield* hollowTile(pos,normal,index,x,z,PARTS);
+ if(!triangles.length)for(let j=0;j<n-1;j++)for(let i=0;i<n-1;i++){const q=j*n+i;triangles.push(q,q+n,q+1,q+n,q+n+1,q+1)}
+ yield;
+ return yield* hollowTile(pos,normal,triangles,x,z,PARTS);
 }
 function work(x,z,size){
  const id=Math.round(x/size)*4096+Math.round(z/size);
@@ -290,6 +291,7 @@ function work(x,z,size){
  // The last one asked for goes to the end, so that the oldest is thrown away first.
  const w=dug.get(id);dug.delete(id);dug.set(id,w);return w;
 }
+function digOn(w){const {done,value}=w.run.next();if(done){w.done=true;w.tile=value;w.run=null}}
 let resting=null;
 /** Works a little on the tiles around [x,z], the nearest first, before ground.js asks for them. */
 export function digAhead(x,z,size,ms=1.4){
@@ -298,19 +300,17 @@ export function digAhead(x,z,size,ms=1.4){
  const end=performance.now()+ms;
  for(let r=0;r<=4;r++)for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j+=Math.abs(i)===r?1:2*r||1){
   const w=work((a+i)*size,(b+j)*size,size);
-  while(!w.done){
-   const s=w.run.next();if(s.done){w.done=true;w.tile=s.value;w.run=null}
-   if(performance.now()>end)return;
-  }
+  while(!w.done){digOn(w);if(performance.now()>end)return}
  }
  resting=here;
 }
-/** Hollows out a tile of the ground at [x,z] and lays the water into it. */
-export function withWater(geo,x,z,size){
- if(!hollow)return {geo};
+/** The ground of the tile with its corner at [x,z], hollowed out, and the water in it: {geo,water}. Null where all of it is dry.
+ *  A part at a time: he may drive faster than digAhead() digs. */
+export function* withWater(x,z,size){
+ if(!hollow)return null;
  const w=work(x,z,size);
- while(!w.done){const s=w.run.next();if(s.done){w.done=true;w.tile=s.value;w.run=null}}
- const o=w.tile;if(!o)return {geo};
+ while(!w.done){digOn(w);yield}
+ const o=w.tile;if(!o)return null;
  const land=new T.BufferGeometry(),n=o.position.length/3;
  if(!o.uv){
   o.uv=new Float32Array(n*2);for(let i=0;i<n;i++){o.uv[i*2]=(o.position[i*3]+size/2)/size;o.uv[i*2+1]=1-(o.position[i*3+2]+size/2)/size}
@@ -319,7 +319,7 @@ export function withWater(geo,x,z,size){
   for(let i=1;i<o.water.length;i+=3)if(o.water[i]<-1e3)o.water[i]=o.position[1];
  }
  for(const [name,list,k] of [['position',o.position,3],['normal',o.normal,3],['uv',o.uv,2],['bank',o.bank,1]])land.setAttribute(name,new T.BufferAttribute(list,k));
- land.setIndex(new T.BufferAttribute(o.index,1));geo.dispose();
+ land.setIndex(new T.BufferAttribute(o.index,1));
  if(!o.wet.length)return {geo:land};
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.BufferAttribute(o.water,3));g.setAttribute('normal',new T.BufferAttribute(o.up,3));g.setAttribute('flow',new T.BufferAttribute(o.flow,4));g.setIndex(new T.BufferAttribute(o.wet,1));

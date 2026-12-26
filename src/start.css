@@ -45,6 +45,7 @@
 #front #startGo{min-height:54px;font-size:19px;grid-auto-flow:column;justify-content:center;gap:12px}
 #startGo kbd{background:#24100824;box-shadow:none}
 #front .picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;margin:6px 0}
+#front .picks:has([data-value=ultraplus]){grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}
 #front .picks button{padding:0 6px;background:var(--deep);border:1px solid var(--line)}
 #front .picks [aria-pressed=true]{border-color:var(--gold);background:#ff7a4529}
 #front .box{background:var(--deep);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
@@ -99,3 +100,11 @@
  #front #startDockGo{min-height:96px}
 }
 .failed #front{display:none} /* the message is on the loading screen */
+#startXbox{display:grid;gap:12px}
+#startPlay #startXbox h2{justify-content:start;align-items:center;gap:10px}
+#startXbox h2 small{margin-left:auto;font:14px "Segoe UI",Arial,sans-serif}
+#startXbox svg{width:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#startXbox kbd{font-size:14px}
+#startXbox kbd:not(:first-child){margin-left:8px}
+#startApp{border-top:1px solid var(--line);padding-top:10px}
+#startApp b{color:var(--gold)}

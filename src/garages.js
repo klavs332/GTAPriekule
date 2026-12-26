@@ -5,7 +5,8 @@ import {light} from './device.js';
 import {row,atRow,local,spot} from './places.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {H} from './height.js';
-import {garage,makeCar} from './cars.js';
+import {garage,carSteps} from './cars.js';
+import {gradual,left} from './steps.js';
 import * as K from './surfaces.js';
 import {row as richRow} from './workshop-parts.js';
 // The garages by the paint shop: the building with its four doors, its glazed doors and the cars behind them.
@@ -119,14 +120,19 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
  const models=new Map(); // kind -> {auto,key,ready,at}
  let extra=null,outside=null;
  const keyOf=o=>o.kind+','+o.color+','+o.neon+','+(o.height||0)+','+(o.rims||0)+','+(o.kit||''),fresh=o=>{const m=models.get(o.kind);return m?.key===keyOf(o)?m:null};
+ let making=null; // the car being built, {key,o,work}
  function drop(kind){const m=models.get(kind);group.remove(m.auto.group);m.auto.dispose();models.delete(kind)}
- /** The model of this car, built if there is none. */
- function build(o){
-  if(fresh(o)||!available(o.kind,true))return;
+ /** The model of this car, built if there is none, for `ms` at a time. Tells whether that is done. */
+ function build(o,ms=Infinity){
+  if(fresh(o)||!available(o.kind,true))return true;
+  const key=keyOf(o);
+  if(making?.key!==key)making={key,work:gradual(carSteps(o.kind,{remote:true,ages:true,color:o.color,rust:o.rust,neon:o.neon,height:o.height,rims:o.rims,kit:o.kit}))};
+  const {work}=making;if(!work.work(ms))return false;
+  const auto=work.made;making=null;auto.rust.value=o.rust||0;
   if(models.has(o.kind))drop(o.kind);
-  const auto=makeCar(o.kind,{remote:true,ages:true,color:o.color,rust:o.rust,neon:o.neon,height:o.height,rims:o.rims,kit:o.kit});
-  models.set(o.kind,{auto,key:keyOf(o),ready:prepare(auto.group),at:''});
+  models.set(o.kind,{auto,key,ready:prepare(auto.group),at:''});
   for(const kind of [...models.keys()])if(models.size>KEEP&&kind!==extra?.kind&&!list.some(q=>q?.kind===kind))drop(kind);
+  return true;
  }
  /** Puts a model that is ready into its place, or takes it out of the scene. Tells which one stands there. */
  function stand(o,u,seen,was){
@@ -164,17 +170,19 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
   now(i){const o=list[i];if(o&&!o.away)build(o)},
   /** After loading: whatever is ready goes to the graphics card. True when nothing is left. */
   finish(){for(const m of models.values())if(m.ready?.())m.ready=null;return [...models.values()].every(m=>!m.ready)},
-  *ahead(){for(const o of missing())if(available(o.kind)){build(o);yield}},
+  /** All that are missing, `true` after a small step and nothing after a finished car. */
+  *ahead(){for(const o of missing())if(available(o.kind)){while(!build(o,left()))yield true;yield}},
   wait(o){extra=o;if(o){build(o);const m=fresh(o);if(m)m.auto.rust.value=o.rust||0}},
   /** Sets a door without moving it. */
   snap(i,value){amount[i]=wanted[i]=value;pose(i)},
   update(dt,x,z){
    const near=Math.hypot(shop.x-x,shop.z-z);
    settle(near<SHOWN&&local(shop,x,z)[1]<back);
-   if(near>SEEN){if(near>FAR)for(const kind of [...models.keys()])drop(kind);return}
+   if(near>SEEN){if(near>FAR){making=null;for(const kind of [...models.keys()])drop(kind)}return}
    // One at a time, and the next one only when the last has all its shaders.
-   if((wait-=dt)<=0){wait=.25;let busy=false;for(const m of models.values())if(m.ready){if(m.ready())m.ready=null;else busy=true}
-    const [o]=busy?[]:missing();if(o)build(o)}
+   if(making){const o=missing().find(o=>keyOf(o)===making.key);if(o)build(o,left());else making=null}
+   else if((wait-=dt)<=0){wait=.25;let busy=false;for(const m of models.values())if(m.ready){if(m.ready())m.ready=null;else busy=true}
+    const [o]=busy?[]:missing();if(o)build(o,left())}
    const p=api.hold?null:atRow(x,z);
    for(let i=0;i<count;i++){
     // A door opens for a car on its way in, and stays open over one that stands below it. When he looks round

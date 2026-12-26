@@ -37,6 +37,7 @@ const bundle=await build({
     export {dimensions} from './vehicle-dimensions.js';
     export * as nightSky from './night.js';
     export {vegetation} from './trees.js';
+    export {raceRings} from './race-rings.js';
     export {simulationClock} from './timing.js';
     export * from './impacts.js';
     export {Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3} from 'three';
@@ -74,7 +75,7 @@ const {
   baysOf,lotFences,ligoEdges,stance,dimensions,registerFences,frontages,sites,shops,blocks,designs,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
   island,islandGarden,roadHeight,gateKerbs,arms,onJunction,aggregate,chippings,slopes,terrainShadow,
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
-  streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,
+  streetLengths,props,stopNames,verges,vegetation,raceRings,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
   nightSky,kits,kitsOf,kitOf,specs,move,routes,race,races,rivals,bump,warning,racingLine,pushOf,PROUD,levels,contest,score,nearness,cruise,chain,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,nearby,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
@@ -603,6 +604,48 @@ test('Wear follows the same wheel paths on both sides of a tile boundary',()=>{
   assert.ok(tracks.every(m=>m.p[0][1]<160&&m.p.at(-1)[1]>160&&m.p.every(([x])=>Math.abs(x)<r.w/2)));
   assert.ok(roadWear([{...r,dirt:true}]).marks.every(m=>m.edge||m.tracks&&m.dirt));
   assert.deepEqual(roadWear([{...r,circle:true}]),{marks:[],seams:[]});
+});
+test('Tree batches refresh in turns and all at once after a jump',()=>{
+  const trees=scene.children.filter(m=>m.name==='Priekule · koki');
+  const step=(x,z)=>{
+    const before=trees.map(m=>m.instanceMatrix.version);
+    updateTrees(x,z);
+    return trees.filter((m,i)=>m.instanceMatrix.version!==before[i]);
+  };
+  step(1200,-1300);
+  const all=step(0,0);
+  assert.ok(all.length>3&&trees.every(m=>!m.visible||all.includes(m)));
+  assert.equal(step(0,0).length,0);
+  const seen=new Set();
+  for(let x=1;x<=3;x++){
+    const changed=step(x,0);
+    assert.ok(changed.length>0&&changed.length<all.length);
+    for(const m of changed){assert.ok(!seen.has(m));seen.add(m)}
+  }
+  assert.ok(trees.every(m=>!m.visible||seen.has(m)));
+});
+test('Both pictures of a new race are sent in strips before the ring is visible',t=>{
+  const stage=new Scene(),uploads=[],s={id:'a',kind:'drags',x:0,z:0,dir:0,wide:6};
+  globalThis.document={createElement:()=>({getContext:()=>context})};
+  globalThis.Path2D=class{};
+  t.after(()=>{delete globalThis.Path2D;delete globalThis.document});
+  const rings=raceRings(stage,()=>{},size=>({map:{},put:q=>uploads.push({...q,size})}));
+  uploads.length=0; // the sample ring was made while loading
+  for(let i=0;i<60;i++){
+    const n=uploads.length;
+    rings.update(1/60,0,200,0,[s]);
+    assert.ok(uploads.length-n<=1);
+  }
+  let y=0,done=0;
+  for(const {from,rows,size,last} of uploads){
+    assert.equal(from,y);assert.ok(rows>0&&rows*size<=262144);y+=rows;
+    if(last){assert.equal(y,size);y=0;done++}
+  }
+  assert.equal(done,2);assert.equal(y,0);
+  uploads.length=0;
+  rings.update(1/60,0,120,0,[s]);
+  assert.ok(stage.children.some(m=>m.visible&&m.name==='Priekule · sacīkstes gaisma'));
+  assert.equal(uploads.length,0);
 });
 test('Park trees at the gate have finite branch normals and stay attached to their trunks',()=>{
   updateTrees(island.x,island.z);
@@ -2275,7 +2318,7 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
     try{
       yard.update(.1,s.x,s.z,0,s.id);
       if(s.id==='turbo')assert.equal(site.cars.length,2,'both BMWs on arrival from the map');
-      else for(let i=1;i<60;i++)yard.update(.1,s.x,s.z,0,s.id);
+      else for(let i=0;i<9999&&site.cars.length<n;i++)yard.update(.1,s.x,s.z,0,s.id); // each in small steps
     }finally{delete globalThis.document}
     const cars=site.cars;assert.equal(cars.length,n);assert.equal(site.wait.length,0);
     assert.ok(cars.every(o=>o.parent===site.group));
@@ -2286,7 +2329,8 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
 test('A car lot is fenced off with its cars covered until its boss is beaten',t=>{
   const s=services.find(s=>s.id==='placis2'),site=yard.sites.find(x=>x.shop===s),lamps=()=>site.lights.material,lit=lamps(),fence=lotFences.find(f=>f.shop===s);
   globalThis.document={createElement:()=>({getContext:()=>context})};t.after(()=>delete globalThis.document);
-  const has=n=>{for(let i=0;i<60;i++)yard.update(.1,s.x,s.z,0,'');return site.cars.length===n};
+  // Each car is built in small steps.
+  const has=n=>{for(let i=0;i<60||i<9999&&site.cars.length<n;i++)yard.update(.1,s.x,s.z,0,'');return site.cars.length===n};
   yard.setShut(['placis2']);assert.ok(site.barred&&lamps()!==lit&&has(0)&&!site.ring.visible,'covered, dark and without a ring');
   let triangles=0;for(const {geometry:g} of site.barred){assert.ok(g.attributes.position.array.every(Number.isFinite));triangles+=(g.index?.count??g.attributes.position.count)/3}
   t.diagnostic('fence and covers '+triangles);assert.ok(triangles<30000);
@@ -2309,13 +2353,13 @@ test('The four garages let every car in and stop one that is taken',()=>{
     }
     assert.deepEqual([atRow(...spot(s,u,8)).i,inRow(...spot(s,u,8)),inRow(...spot(s,u,2))],[i,true,false]);
   }
-  const {boxes}=yard,look=i=>boxes.cars[i]?.group,run=(n,v)=>{for(let k=0;k<n;k++)yard.update(.1,...spot(s,row.middle(2),v),0,'')};
+  const {boxes}=yard,look=i=>boxes.cars[i]?.group,run=(n,v,...cars)=>{for(let k=0;k<n||k<9999&&!cars.every(look);k++)yard.update(.1,...spot(s,row.middle(2),v),0,'')};
   boxes.set([{kind:'golf',color:'#6da31c',rust:0},{kind:'t5',away:true},null,{kind:'bora',nose:true,rust:0}]);
-  run(20,-14);assert.ok(look(0)&&look(3)&&![1,2].some(look)&&boxes.amount.every(a=>a===0));
+  run(20,-14,0,3);assert.ok(look(0)&&look(3)&&![1,2].some(look)&&boxes.amount.every(a=>a===0));
   for(const [i,kind,nose] of [[0,'golf',false],[3,'bora',true]])assert.ok(Math.abs(-look(i).position.z-seat(kind,nose))<1e-6&&Math.abs(look(i).position.x-row.middle(i))<1e-6);
   run(20,-2);assert.deepEqual([...boxes.amount],[0,0,1,0],'the door ahead opens');
   boxes.hold=[1,0,0,0];run(20,-2);assert.deepEqual([...boxes.amount],[1,0,0,0]);boxes.hold=null;
-  const old=look(0);boxes.set([{kind:'golf',color:'#c23a79',rust:0},null,null,null]);assert.ok(!look(0)&&!look(3));run(20,-14);assert.ok(look(0)&&look(0)!==old,'a new colour, a new car');
+  const old=look(0);boxes.set([{kind:'golf',color:'#c23a79',rust:0},null,null,null]);assert.ok(!look(0)&&!look(3));run(20,-14,0);assert.ok(look(0)&&look(0)!==old,'a new colour, a new car');
   // A visit must not build the cars and their shaders again: that stopped the picture every time.
   const kept=look(0);run(3,-300);assert.ok(!look(0),'out of the scene when nobody can see it');run(3,-14);assert.equal(look(0),kept,'the same model waits');
   run(1,400);assert.ok(!look(0),'nothing is kept far away');
@@ -2592,8 +2636,14 @@ test('A drift contest pays for sliding along the track, more beside a wall, and 
   // The closer the wall, the more.
   const middle=go('dubults2',{seconds:5}),close=go('dubults2',{seconds:5,aside:2.2});assert.ok(close.run.points>middle.run.points*1.15,[middle.run.points,close.run.points].join(' '));
   assert.deepEqual([9,5,0].map(nearness),[1,1,4]);assert.ok(nearness(1)>2.5&&nearness(1)>nearness(2)&&nearness(2)>nearness(3));
+  // The live bonus is separate until the slide ends, then moves into the total exactly once.
+  const gain=middle.pending,banked=middle.points;
+  assert.ok(gain>0);
+  const stopped={...far(),...middle.grid,slip:0,speed:0,turn:0};
+  middle.step(1.3,stopped);assert.equal(middle.pending,0);assert.equal(middle.points,banked+gain);
+  middle.step(.1,stopped,5);assert.equal(middle.points,banked+gain);
   // A knock costs the drift that is going on, and a light touch does not.
-  r=go('dubults2',{seconds:5,hit:t=>t>4.99?5:0});assert.ok(r.run.points<50);r=go('dubults2',{seconds:5,hit:t=>t>4.9?1:0});assert.ok(r.run.points>300);
+  r=go('dubults2',{seconds:5,hit:t=>t>4.99?5:0});assert.ok(r.run.points<50);assert.equal(r.pending,0);r=go('dubults2',{seconds:5,hit:t=>t>4.9?1:0});assert.ok(r.run.points>300);
   r=contest({id:'dubults2',snow:true,player:far()});assert.equal(r.field.length,3);assert.equal(r.place,3);
   const [x,z]=r.back();assert.ok(onAirfield(x,z)&&gapAt(r.route.walls,x,z)>3);
   for(const k of ['t5','golf3','golf3t','bora','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true])for(const id of ['eduards','eriks','tomass','klavs','janka','madara','rolands','justs','marks','sintija','donats'])assert.ok(score(id,k,snow)>=100,id+' '+k);

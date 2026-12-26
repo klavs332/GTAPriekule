@@ -162,7 +162,7 @@ for(const r of visualRoads)if(r.w<2)strip(r.p,r.w,+!!r.dirt,WALK);
 
 // Two 2.4 metre swatches share the space under the kerbstones. Trim
 // the outside course to the path width instead of stretching the bricks.
-const panel=208,tile=panel/12;
+const panel=208,columns=24,rows=14,tile=panel/rows,span=1024/columns;
 
 // Bake the concrete once, with a separate strip for the kerb at the top
 // of the four-metre atlas. No extra texture lookups while driving.
@@ -181,8 +181,8 @@ function paving(){
   }
   function block(x0,y0,width,deep,gray){
     const kerb=y0<96,tone=gray+(rand()-.5)*(kerb?16:23),warmth=rand()*5;
-    const joint=.44+rand()*.47,bevel=1+rand()*1.7;
-    const aspect=kerb?1:51.2/tile;
+    const joint=(kerb?.44:.95)+rand()*.47,bevel=1+rand()*1.7;
+    const aspect=kerb?1:span/tile;
     const left=Math.round(x0*s),right=Math.round((x0+width)*s);
     // Laid by hand and driven over since: each block has sunk or tipped a little.
     const sunk=rand()*.3,tipX=(rand()-.5)*.9,tipY=(rand()-.5)*.9;
@@ -196,12 +196,14 @@ function paving(){
         const grain=(grains=Math.imul(grains,1664525)+1013904223>>>0)/4294967296-.5;
         // Small chips expose the dark bedding. Filter joints over one
         // texel in their own direction, including on the smaller atlases.
-        const rim=Math.min(du,dv)-joint+chip*1.2+grain*.7+Math.min(0,rock+.21)*6;
+        // A clipped corner leaves a little more sand where joints meet.
+        const edge=kerb?Math.min(du,dv):Math.min(du,dv,(du+dv-2.2)*.707);
+        const rim=edge-joint+chip*1.2+grain*.7+Math.min(0,rock+.21)*6;
         const coverage=clamp(.5+rim*s/(du<dv?1:aspect),0,1);
         const lip=((du<dv?u===du:v===dv)?26:-30)*clamp(1-rim/bevel,0,1);
         const grit=chip*28+grain*33+(grain<-.43?-21:grain>.45?17:0);
         const concrete=tone+patch*21+rock*20+lip+grit;
-        const mortar=111+rock*42+patch*27+grit*.6;
+        const mortar=(kerb?111:74)+rock*42+patch*27+grit*.6;
         const dirt=border*clamp(.48+patch*1.35+chip*.64+rock*.73,0,1);
         const moss=dirt*(kerb?.15:1-coverage*.54);
         const light=mortar+(concrete-mortar)*coverage-41*dirt;
@@ -215,14 +217,14 @@ function paving(){
     }
   }
   for(let i=0;i<4;i++)block(256*i,0,256,96,166);
-  // Paired 10 × 20 cm blocks around Aizputes 16. The adjacent square
+  // Paired blocks around Aizputes 16. The adjacent square
   // turns through a right angle. Other footways use running bond.
-  for(let j=0;j<12;j++)for(let i=0;i<20;i++)for(let k=0;k<2;k++){
+  for(let j=0;j<rows;j++)for(let i=0;i<columns;i++)for(let k=0;k<2;k++){
     const along=(i+j)%2;
-    const x=i*51.2,y=96+j*tile;
-    if(along)block(x,y+k*tile/2,51.2,tile/2,172);
-    else block(x+k*25.6,y,25.6,tile,172);
-    block(x-k*25.6,y+panel+k*tile/2,51.2,tile/2,161);
+    const x=i*span,y=96+j*tile;
+    if(along)block(x,y+k*tile/2,span,tile/2,172);
+    else block(x+k*span/2,y,span/2,tile,172);
+    block(x-k*span/2,y+panel+k*tile/2,span,tile/2,161);
   }
   const map=handOver(new T.DataTexture(new Uint8Array(data.buffer),w,h));
   map.flipY=true;map.generateMipmaps=true;map.needsUpdate=true;

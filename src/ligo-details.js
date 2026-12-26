@@ -11,9 +11,10 @@ import {near,foot} from './corners.js';
 import {tread,tyre} from './tyres.js';
 import {COLOURS,POSES,onlookers,plainFigure,standing} from './onlookers.js';
 import {groundMaps} from './ground.js';
+import {grassTint} from './grass.js';
 import {cloud} from './water-bed.js';
 import {ultra,pick} from './device.js';
-import {december} from './season.js';
+import {december,festive} from './season.js';
 
 const TAU=Math.PI*2,steel=0x8b9190,dark=0x2b3033,red=0xa8262c,cream=0xe3ded0,wood=0x8a6f50,plank=0x9a8160;
 const dice=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -177,9 +178,10 @@ function feather(color,edge){
 /** Dry grass and weeds for the backs of the banks, a clump half a metre wide. */
 function weeds(){
  const pos=[],rgb=[],random=dice(404),tint=new T.Color();
+ const greens=festive?[0x6f8440,0x5d7436]:[0x89bd36,0x729f28];
  for(let i=0;i<20;i++){
   const a=random()*TAU,r=.24*Math.sqrt(random()),x=r*Math.cos(a),z=r*Math.sin(a),b=random()*TAU,h=.16+random()*.34,w=.008+random()*.007,lean=h*(.2+random()*.5),c=Math.cos(b),s=Math.sin(b);
-  tint.set(random()<(december?.8:.35)?0xb4a468:random()<.5?0x6f8440:0x5d7436);
+  tint.set(random()<(december?.8:.35)?0xb4a468:greens[random()<.5?0:1]);
   const p=[[x-s*w,-.03,z+c*w,.4],[x+s*w,-.03,z-c*w,.4],[x+c*lean*.35+s*w*.8,h*.6,z+s*lean*.35-c*w*.8,.85],[x+c*lean*.35-s*w*.8,h*.6,z+s*lean*.35+c*w*.8,.85],[x+c*lean,h,z+s*lean,1.15]];
   for(const q of [0,1,2,0,2,3,3,2,4]){pos.push(p[q][0],p[q][1],p[q][2]);rgb.push(tint.r*p[q][3],tint.g*p[q][3],tint.b*p[q][3])}
  }
@@ -193,13 +195,13 @@ function soil(){
  m.onBeforeCompile=s=>{
   s.uniforms.dirt=groundMaps.dirt;s.uniforms.lawn=groundMaps.lawn;
   s.vertexShader='attribute float sod;varying float vSod;varying vec3 clod;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n clod=position;vSod=sod;');
-  s.fragmentShader='uniform sampler2D dirt,lawn;varying float vSod;varying vec3 clod;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+  s.fragmentShader=grassTint+'uniform sampler2D dirt,lawn;varying float vSod;varying vec3 clod;\n'+s.fragmentShader.replace('#include <map_fragment>',`
    // Steep sides are read along the slope, so nothing is stretched.
    vec2 at=clod.xz+vec2(clod.y*.62,clod.y*.48);
    vec3 near_=texture2D(dirt,at*.41).rgb,far_=texture2D(dirt,at*.093+.4).rgb;
    float grain=near_.g-.345,rise=grain*1.6+(far_.g-.345)*1.5;
    vec3 earth=mix(vec3(.385,.325,.255),vec3(.575,.505,.415),smoothstep(-.35,.45,rise))+grain*.95;
-   vec3 turf=texture2D(lawn,at*.43).rgb/vec3(.36,.42,.20)*mix(vec3(${december?'.37,.35,.22':'.36,.40,.19'}),vec3(.47,.45,.27),smoothstep(-.2,.3,far_.g-.345));
+   vec3 turf=texture2D(lawn,at*.43).rgb/vec3(.36,.42,.20)*grassTint(mix(vec3(${december?'.37,.35,.22':'.36,.40,.19'}),vec3(.47,.45,.27),smoothstep(-.2,.3,far_.g-.345)));
    vec3 paint=mix(earth,turf,smoothstep(.36,.64,vSod+rise*.5));
    diffuseColor.rgb*=pow(max(paint,vec3(.02)),vec3(2.2));
   `).replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
@@ -210,6 +212,35 @@ function soil(){
    }`);
  };
  return m;
+}
+
+// The same profile, dirt, turf and distance limits on both circuits.
+export function earthBanks(group,y,random){
+ const wall={p:[],c:[],sod:[],index:[]},grass=instances(group,{name:group.name+' · zāle uz vaļņiem',near:weeds(),reach:pick(22,30,42,75)});
+ function add(line,side,tops){
+   const parts=pick(1,2,2,3),density=pick(.82,.55,.3,.62),PROFILE=[[-.74,-.14,0],[-.42,.24,0],[-.08,.66,0],[.26,1,0],[.72,.99,.45],[1.3,.88,.85],[2.2,.42,1],[3.3,-.20,1]];let last=null;
+   for(let i=0;i<line.length;i++)for(let q=0;q<(i<line.length-1?parts:1);q++){
+    const t=q/parts,row=wall.p.length/3,top=tops[i]+((tops[i+1]??tops[i])-tops[i])*t;
+    PROFILE.forEach(([u,h,sod],k)=>{
+     const A=beside(line,i,side*u),B=i<line.length-1?beside(line,i+1,side*u):A,j=k&&k<7?.09:0,x=A[0]+(B[0]-A[0])*t+(random()-.5)*j*2,z=A[1]+(B[1]-A[1])*t+(random()-.5)*j*2;
+     const height=h<0?h:h*top+(random()-.5)*j*1.1;
+     wall.p.push(x,y(x,z)+height,z);const s=.86+random()*.2-(k<2?.14:0);wall.c.push(s,s,s);wall.sod.push(Math.min(1,sod*.9+(cloud(x,z,2.3)-.5)*.7));
+     if(sod>.4&&k<7&&random()<density)grass.put({x:x+(random()-.5)*.18,z:z+(random()-.5)*.18,y:y(x,z)+height-.04,yaw:random()*6,scale:.75+random()*.8,color:[0xffffff,0xe6dcc0,0xd8e0c0][Math.floor(random()*3)]});
+    });
+    if(last!==null)for(let k=0;k<7;k++){
+     if(side>0)wall.index.push(last+k,row+k+1,row+k,last+k,last+k+1,row+k+1);
+     else wall.index.push(last+k,row+k,row+k+1,last+k,row+k+1,last+k+1);
+    }
+    last=row;
+   }
+ }
+ function finish(name){
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(wall.p,3));g.setAttribute('color',new T.Float32BufferAttribute(wall.c,3));g.setAttribute('sod',new T.Float32BufferAttribute(wall.sod,1));g.setIndex(wall.index);g.computeVertexNormals();
+  const mesh=new T.Mesh(g,soil());mesh.name=name+' · zemes vaļņi';
+  mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);
+ }
+ return {add,finish,update:grass.update};
 }
 
 // --- the place ---------------------------------------------------------------
@@ -238,23 +269,12 @@ export function ligoDetails(group){
  const onLane=(x,z,m,mine)=>lanes.at(x,z).some(([a,b,t])=>{if(t===mine)return false;const [u,v]=foot(x,z,a,b);return Math.hypot(u-x,v-z)<t.w/2+m});
 
  // Banks and tyre walls. The profile of a bank is the one that cars feel, see cushion.js.
- const wall={p:[],c:[],sod:[],index:[]},tyres=many('riepas',tyre(pick(8,10,12,18)),{far:tyre(8,true),lod:pick(20,24,26,42),reach:pick(57,90,126,190),shadow:pick(0,30,40,70),
-  material:new T.MeshLambertMaterial({map:tread()})}),grass=many('zāle uz vaļņiem',weeds(),{reach:pick(0,30,42,75)});
+ const tyres=many('riepas',tyre(pick(8,10,12,18)),{far:tyre(8,true),lod:pick(20,24,26,42),reach:pick(57,90,126,190),shadow:pick(0,30,40,70),
+  material:new T.MeshLambertMaterial({map:tread()})}),banks=earthBanks(group,y,random);updates.push(banks.update);
  const rows=[],core=kit();
  for(const {line,bank,tops,side} of edges){
   if(bank){
-   const parts=ultra?3:2,PROFILE=[[-.74,-.14,0],[-.42,.24,0],[-.08,.66,0],[.26,1,0],[.72,.99,.45],[1.3,.88,.85],[2.2,.42,1],[3.3,-.20,1]];let last=null;
-   for(let i=0;i<line.length;i++)for(let q=0;q<(i<line.length-1?parts:1);q++){
-    const t=q/parts,row=wall.p.length/3,top=tops[i]+((tops[i+1]??tops[i])-tops[i])*t;
-    PROFILE.forEach(([u,h,sod],k)=>{
-     const A=beside(line,i,u),B=i<line.length-1?beside(line,i+1,u):A,j=k&&k<7?.09:0,x=A[0]+(B[0]-A[0])*t+(random()-.5)*j*2,z=A[1]+(B[1]-A[1])*t+(random()-.5)*j*2;
-     const height=h<0?h:h*top+(random()-.5)*j*1.1;
-     wall.p.push(x,y(x,z)+height,z);const s=.86+random()*.2-(k<2?.14:0);wall.c.push(s,s,s);wall.sod.push(Math.min(1,sod*.9+(cloud(x,z,2.3)-.5)*.7));
-     if(sod>.4&&k<7&&random()<(ultra?.62:.3))grass.put({x:x+(random()-.5)*.5,z:z+(random()-.5)*.5,y:y(x,z)+height-.02,yaw:random()*6,scale:.75+random()*.8,color:[0xffffff,0xe6dcc0,0xd8e0c0][Math.floor(random()*3)]});
-    });
-    if(last!==null)for(let k=0;k<7;k++)wall.index.push(last+k,row+k+1,row+k,last+k,last+k+1,row+k+1);
-    last=row;
-   }
+   banks.add(line,side,tops);
    continue;
   }
   let along=.39,n=0;
@@ -274,9 +294,7 @@ export function ligoDetails(group){
   }
   rows.push({line,side});
  }
- const g=new T.BufferGeometry();
- g.setAttribute('position',new T.Float32BufferAttribute(wall.p,3));g.setAttribute('color',new T.Float32BufferAttribute(wall.c,3));g.setAttribute('sod',new T.Float32BufferAttribute(wall.sod,1));g.setIndex(wall.index);g.computeVertexNormals();
- solid(g,soil()).name='Līgo · zemes vaļņi';solid(core.done(),plainMaterial()).name='Līgo · riepu serde';
+ banks.finish('Līgo');solid(core.done(),plainMaterial()).name='Līgo · riepu serde';
 
  // Stones thrown out of the lane lie along both sides of it.
  const pebble=many('šķembas',kit().add(new T.IcosahedronGeometry(.5,0),0xffffff,[0,.1,0],[0,0,0],.55).done(),{reach:pick(0,22,34,48)});
