@@ -36,6 +36,19 @@ function push(c,jx,jz,rx,rz,twist=1){
   p.rollRate=clamp(p.rollRate-(jz*f-jx*g)/m*.11,-1.3,1.3);
  }
 }
+const SNOW={dense:190,firm:1200,half:.86,twist:.3,crawl:1.6}; // kg/m3 of a ploughed bank, J to press a m3 together, half a car, share of the push that turns it, m/s that are always left
+/**
+ * The car ploughs through loose snow: `volume` m3 of it, on average `side` metres to the right of its middle.
+ * The snow is carried along, so it takes speed by its mass, and pressing it together takes a little work as well.
+ * With one side in the bank the car is drawn towards it. Below walking pace it always gets through: nobody stays stuck.
+ */
+export function wade(c,{volume,side}){
+ const v=Math.abs(c.speed);if(!(volume>0)||v<=SNOW.crawl)return 0;
+ const {m}=weigh(c),lost=Math.min(v-SNOW.crawl,v*(1-Math.exp(-volume*SNOW.dense/m))+volume*SNOW.firm/(m*v));
+ const [vx,vz]=world(c),j=-m*lost/v,off=clamp(side,-SNOW.half,SNOW.half);
+ push(c,vx*j,vz*j,Math.cos(c.dir)*off,Math.sin(c.dir)*off,SNOW.twist);
+ return lost;
+}
 /** Only the player's car has a list `blows`, from which dents.js bends the bodywork. In car space, z to the rear. */
 export function dent(c,rx,rz,nx,nz,speed,slide){
  if(!c.blows||speed<1.5||c.blows.length>15)return;
