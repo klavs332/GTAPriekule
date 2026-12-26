@@ -788,7 +788,7 @@ async function run(){
  $('replayStory').onclick=()=>{location.hash='sakums';location.reload()};
  $('goLeaders').onclick=$('mapLeaders').onclick=showLeaders;
  // From the spot where he is now into the scene and back again.
- const rerun=id=>BEGINNING.has(id)?(save('resume',JSON.stringify([car.x,car.z,car.dir])),location.hash='aina='+id,location.reload()):roaming()&&!mode.chasing?acted([id],null,true):notify('Vispirms pabeidz iesākto',3200);
+ const rerun=id=>BEGINNING.has(id)||scenes[id].shop?(save('resume',JSON.stringify([car.x,car.z,car.dir])),location.hash='aina='+id,location.reload()):roaming()&&!mode.chasing?acted([id],null,true):notify('Vispirms pabeidz iesākto',3200);
  const reels=Object.values(scenes).map(({id,title})=>{const b=document.createElement('button');b.textContent='Noskatīties ainu “'+title.replace(/[“”]/g,'')+'”';b.onclick=()=>rerun(id);$('replayFilms').append(b);return [id,b]});
  $('goSaves').onclick=()=>{for(const [id,b] of reels)b.hidden=poor||story.active||!mode.life.seen(id)&&!mode.told(id);showSaves();panel('saves')};
  // Playing together. The address of the page doubles as the invitation.
@@ -1069,7 +1069,7 @@ async function run(){
    let material;
    const dt=simulation.tick(now,t=>{
      // While a scene is acted the car stands on its brakes and nothing else in the town goes on.
-     if(film.active){if(!film.scene.shop)drive(t,{...braked,rev:film.rev});s=surface();return}
+     if(film.active){if(!film.scene?.shop)drive(t,{...braked,rev:film.rev});s=surface();return}
      smooth.before([car],passing.cars,mode.others());
      let struck=0;
      if(mode.parked||story.rolling||gone);

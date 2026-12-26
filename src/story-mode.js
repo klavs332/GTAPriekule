@@ -33,7 +33,7 @@ export function storyMode(host){
   else{goal(false);swap(home());host.chosen(home());host.place(car);world.show(true)}
  }
  /** Vija hands him the load and later the keys. What she says is then heard in the scene, not in the talk. */
- const acted=name=>host.act?.([name],(_,shown)=>{if(shown)s?.pass()},true);
+ const acted=name=>host.act?.([name],(_,shown)=>{if(shown)s?.pass()});
  const filming=()=>!!host.film?.active;
  /** The scene at the window. Whether he saw all of it or not, the race is next. */
  function show(){
