@@ -17,3 +17,10 @@ Hair, beards, brows, eyes, eyelids, glasses, ring, dirt and pores are made by th
 gatis-face.jpg is a separate, generated diffuse detail map for this fictional character.
 Made with OpenAI image generation using the face region of the CC0-based skin atlas
 in gatis.bin as a UV guide. No photograph or third-party likeness was supplied.
+
+The six separate portrait maps in ../team/ were generated with OpenAI image
+generation using the supplied group photograph as a likeness reference and
+the face area of the CC0-based UV atlas as a guide. The original photograph
+is not distributed. Hair, shirts and sleeves are procedural. The trousers and
+shoes adapt the CC0 original garment meshes. The background garage.jpg
+was generated with OpenAI image generation.

@@ -51,6 +51,7 @@ import {storyMode,OPENING,DITCH} from './story-mode.js';
 const BEGINNING=new Set([...OPENING,DITCH]); // these have the Getz and the place of the first race around them
 /** The acted scenes in the order of the story. */
 const TALE=['tomasa-leciens','pie-gaismas','getza-logs','gravis','atlikums','atlikums-golfs','septita-vieta','pirma-vizite','veltas-ieraksts','asas-riepas','kurs-filmeja','prieksnieks','tresa-vieta','tresa-vieta-pec','par-gati','klava-noteikums','visa-priekule','priekules-karalis','pec-titriem'];
+import {teamView} from './film/team/view.js';
 import {films,scenes} from './film/player.js';
 import {H as groundHeight} from './height.js';
 import {ACTS} from './story.js';
@@ -144,6 +145,13 @@ function meters(s,sound){
 }
 async function run(){
  const params=new URLSearchParams(location.hash.slice(1));
+ if(params.has('komanda')){
+   $('load').hidden=$('hud').hidden=true;
+   $('overlay').hidden=false;
+   for(const card of $('overlay').children)card.hidden=card.id!=='team';
+   teamView(()=>{history.replaceState(null,'',location.pathname+location.search);location.reload()},params.get('komanda'));
+   return;
+ }
  const finish=params.get('bmw');
  const preview=bmwPaints.find(p=>p.id===finish);
  const model=garage.find(g=>g.id===params.get('auto'));
@@ -492,6 +500,7 @@ async function run(){
  function release(){
    keys.clear();pad.release();steer.rest();document.querySelectorAll('#touch button').forEach(b=>b.classList.remove('on'));
  }
+ let closeTeam;
  function panel(name){
    if(unsteered){if(name!=='steerPick'&&name!=='steerHold')return}
    else if(nameless&&paused==='account'&&!name)name='named';
@@ -500,6 +509,7 @@ async function run(){
    if((story.active||film.active)&&!DURING.has(name)){name='';notify(film.scene?.shop?'Vispirms pabeidz riepu maiņu vai izlaid ainu':film.active&&!story.active?'Vispirms noskaties ainu. To var izlaist ar pogu':'Vispirms izbrauc sākumu. To var izlaist pauzes izvēlnē',3600)}
    if(fitting&&name!=='shop')fitting.cancelled=true;
    if(name){showWho(false);cats.close()}
+   if(paused==='team'&&name!=='team'){closeTeam();closeTeam=null}
    if(paused==='compare'&&name!=='compare')pair.close();
    keyList.stop();volumeBox(false);paused=name;film.hold(!!name);release();simulation.reset();smooth.clear();idleSince=0;
    if(!STAGE.has(name))world.stage(null);
@@ -510,6 +520,7 @@ async function run(){
    if(name==='menu'||name==='settings')$(name).scrollTop=0;
    $('hud').hidden=!!name;$('padLost').hidden=true;
    if(name==='lobby')lookForRooms();
+   if(name==='team')closeTeam??=teamView(()=>panel('story'));
    if(name==='compare')pair.open();
    if(name==='wheel')setup.open();else setup.close();
    if(name==='map'){
@@ -551,7 +562,7 @@ async function run(){
    const others=company().concat(mode.others());
    world.draw(0,surface().type,mode.gate||(next&&trial.gates[next]),0,0,others,{i:errand.goal??-1,act:'',cargo:errand.cargo,mood:0,shop:mode.shop,races:mode.races},[],mode.course,mode.driftTrack,calmTown()?passing:null);
  }
- const DURING=new Set(['','menu','settings','wheel','install','updates','saves','story','account','spot','howto','named','leaders','steerPick','steerHold']); // open while the story is told
+ const DURING=new Set(['','menu','settings','wheel','install','updates','saves','story','team','account','spot','howto','named','leaders','steerPick','steerHold']); // open while the story is told
  function stopRace(){
    race=running=false;next=0;$('clock').hidden=true;
  }
@@ -826,6 +837,7 @@ async function run(){
    $('storySay').hidden=!poor;$('storySay').textContent='Šajā telefonā ainas nerāda, bet stāsts iet uz priekšu tāpat.';
    panel('story');
  }
+ $('openTeam').onclick=()=>panel('team');
  $('storyGo').onclick=()=>mode.toggle();
  flushCareer=()=>mode.life.flush();
  accountPanel=accountMenu({konts,notify,close:()=>panel(nameless?'named':'')});
@@ -1068,6 +1080,7 @@ async function run(){
    if(k==='Escape'&&!paused&&mode.testing)return mode.cancel();
    if(k==='Escape'&&paused==='career'&&mode.stepBack())return;
    if(k==='Escape'&&paused==='map'&&map.back())return;
+   if(k==='Escape'&&paused==='team')return panel('story');
    if(k==='Escape'&&paused==='settings')return panel('menu');
    if(k==='Escape'||act==='pause')return panel(paused?'':'menu');
    if(act==='spot')return reportPlace();

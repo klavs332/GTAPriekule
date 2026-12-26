@@ -32,7 +32,7 @@ Taustiņus var mainīt: **Iestatījumi** → **Vadība** → **Tastatūra un pel
 | X | Apskatīt stāvošu auto. Velc, lai pagrieztu kameru, un tuvini ar peles ritenīti. Sākot braukt, apskate aizveras |
 | K | Auto (atslēgtie karjeras auto) un gadalaiks (vasara, ziema vai decembra rīts) |
 | O | Atvērt melno sarakstu |
-| U | Stāsts: kur tajā esi un ainas pēc kārtas, redzētās var noskatīties vēlreiz |
+| U | Stāsts, redzēto ainu atkārtojumi un «Mūsu komanda». Tēlu pagriež velkot. Ar pogu «Tuvplāns» var apskatīt seju, ar + un − vai peles ritenīti maina attālumu. Dubultklikšķis atjauno sākuma skatu |
 | I | Kas jauns: atjauninājumu saraksts |
 | L | Spēlēt kopā: iebraukt atvērtā istabā, izveidot savu vai uzaicināt draugus |
 | M | Karte pa visu ekrānu, tumši sarkana kā izvēlnes (krāsas `src/map.js`, izkārtojums `src/style.css` pie `#map`), ar 43 ielām, 520 adresēm un 11 apskates vietām. Klikšķis izvēlas vietu vai ceļu un atver kartīti (`pick()`): attālums pa ceļu, **Atzīmēt kā mērķi** un **Braukt uzreiz**; dubultklikšķis uzreiz aizved turp. Līdz mērķim lielajā un mazajā kartē ir sarkana līnija (`wayTo()` failā `src/routes.js`), un paša izvēlēts mērķis pazūd, kad esi klāt. Leģendā atver veidu (sacīkstes, darbnīcas, vietas…), tad kartē ir tikai tas, un ar ‹ › kartītē pāriet uz nākamo. Augšā meklē ielu, adresi, darbnīcu vai sacīksti. Tuvini ar peles ritenīti vai diviem pirkstiem, pārvieto velkot, tēmekļa poga atgriež pie auto. |

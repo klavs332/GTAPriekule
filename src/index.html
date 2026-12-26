@@ -370,9 +370,26 @@
     </div>
    </div>
  </div>
+ <div id="team" hidden role="dialog" aria-labelledby="teamTitle">
+   <div id="teamStage"></div>
+   <div id="teamTop"><svg class="logo"><use href="#gate"/></svg><h1 id="teamTitle">Mūsu komanda</h1><button id="teamBack" aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div id="teamWho" aria-live="polite"><small id="teamCount"></small><b id="teamName"></b></div>
+   <div id="teamBottom">
+     <div id="teamTools">
+       <span>Velc, lai pagrieztu</span>
+       <button id="teamFrame">Tuvplāns</button>
+       <button id="teamSmile" aria-pressed="false">Smaids</button>
+       <button id="teamOut" aria-label="Attālināt">−</button>
+       <button id="teamIn" aria-label="Pietuvināt">+</button>
+     </div>
+     <div id="teamList" role="group" aria-label="Izvēlies tēlu"></div>
+   </div>
+   <span id="teamWait" role="status">Ielādē tēlu…</span>
+ </div>
  <div id="story" hidden class="card" role="dialog" aria-labelledby="storyTitle">
    <div class="head"><div><div class="city">Priekules karalis</div><h1 id="storyTitle">Stāsts</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
    <div id="storyNow"><small>Tagad</small><b id="storyNext"></b><button id="storyGo" class="gold">Turpināt stāstu</button><i><u id="storyBar"></u></i><span id="storyCount"></span></div>
+   <button id="openTeam"><svg><use href="#people-icon"/></svg>Mūsu komanda<b>3D</b></button>
    <p id="storySay" hidden></p>
    <ol id="storyList"></ol>
    <button id="replayStory">Vēlreiz izbraukt sākumu ar Getzu</button>

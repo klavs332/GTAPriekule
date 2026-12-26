@@ -2,8 +2,8 @@ import {SRGBColorSpace,TextureLoader,Vector3} from 'three';
 
 // Twice the texel density around the features. The patch covers (192,32) to
 // (832,544) in the 1024 px MakeHuman atlas, measured from its upper left.
-export async function faceMap(pic){
- const {default:url}=await import('./actors/gatis-face.jpg');
+export async function faceMap(pic,source){
+ const {default:url}=await (source?source():import('./actors/gatis-face.jpg'));
  const map=await new TextureLoader().loadAsync(url);
  map.colorSpace=SRGBColorSpace;map.anisotropy=4;pic.portrait=map;
 }

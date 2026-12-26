@@ -772,6 +772,46 @@ body:not([data-tour=map]) #overlay>#map{width:100%;height:100%;border:0;border-r
 }
 @media(max-height:590px){body[data-tour=map] #map .zoom{right:14px}body[data-tour=map] #map footer{max-width:calc(100% - 200px)}}
 /* The story: where he is in it, and its scenes in their order. */
+#openTeam{grid-template-columns:24px 1fr auto;justify-items:start;gap:12px;width:100%;margin-bottom:14px;padding:12px 16px;font-weight:600;background:#37383e}
+#openTeam:hover{background:#46474d}#openTeam svg,#openTeam b{color:#ff6570}
+#team{--edge:max(5vw,env(safe-area-inset-left),env(safe-area-inset-right));position:fixed;inset:0;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 68% 32%,#77736d 0,#363a3c 34%,#141519 74%)}
+#team::before{content:"";position:absolute;inset:-1.5%;background:linear-gradient(90deg,#090a0d96 10%,#10121569 33%,transparent 60%),var(--garage,none) 62% 53%/cover;filter:blur(calc(1.4px + 7px*var(--focus)));z-index:-3}
+#teamStage,#teamStage canvas,#team::after{position:absolute;inset:0;width:100%;height:100%}
+#teamStage{z-index:-2;cursor:grab;touch-action:none}#teamStage:active{cursor:grabbing}
+#team::after{content:"";pointer-events:none;z-index:-1;background:linear-gradient(0deg,#0a0a0df7,transparent 31%,transparent 80%,#0a0a0d70)}
+#teamTop,#teamWho,#teamBottom{position:absolute;left:var(--edge);right:var(--edge);pointer-events:none}
+#teamTop{top:max(env(safe-area-inset-top),4vh);display:flex;align-items:center;gap:14px}
+#teamTop .logo{width:44px;height:40px;color:#ff5360}#teamTitle{font:bold italic clamp(18px,2.1vw,32px)/1 Bahnschrift,"Segoe UI",sans-serif;text-transform:uppercase;margin:0}
+#team button{background:#18191ddd;border:1px solid #ffffff3d;border-radius:3px;color:#fff;font-weight:600;min-height:44px}
+#team button:hover{background:#393a3ffa}#team button[aria-pressed=true]{background:var(--red);border-color:#ff6570}
+#teamBack{margin-left:auto;width:44px}
+#teamWho{top:43%;transform:translateY(-50%);text-shadow:0 3px 22px #090a0d80}
+#teamCount{display:flex;align-items:center;gap:12px;font-weight:700;font-size:16px;letter-spacing:3px;font-variant-numeric:tabular-nums}
+#teamCount::before{content:"";width:48px;height:4px;background:var(--red);transform:skewX(-20deg)}
+#teamName{display:block;font:italic 900 min(6.6vw,13vh)/1.2 Bahnschrift,"Segoe UI",sans-serif;letter-spacing:-.04em;text-transform:uppercase;margin:8px 0 0 -.03em}
+#teamBottom{bottom:max(calc(env(safe-area-inset-bottom) + 10px),4.5vh);display:grid;gap:14px}
+#teamTools{display:flex;align-items:center;gap:6px}
+#teamTools span{font-size:15px;margin-right:12px;text-shadow:0 1px 5px #000}
+#teamTools button{width:44px;font:24px/1 sans-serif}#teamTools #teamFrame,#teamTools #teamSmile{width:auto;padding:0 12px;font:600 16px "Segoe UI",sans-serif}
+#teamList{display:grid;gap:6px;grid-template-columns:repeat(6,1fr)}
+#teamList button{min-height:clamp(44px,7vh,72px);font-size:clamp(15px,1.35vw,22px)}
+#teamWait{position:absolute;top:44%;left:64%;transform:translateX(-50%);padding:10px 16px;background:var(--ink);border-left:3px solid var(--red);pointer-events:none}
+@media(max-aspect-ratio:11/10){
+ #team{--edge:4vw}#teamTop{top:max(env(safe-area-inset-top),2vh);gap:10px}#teamTop .logo{width:32px;height:30px}
+ #team::after{background:linear-gradient(0deg,#090a0d 0%,#090a0dc7 22%,transparent 49%,transparent 84%,#090a0d94)}
+ #teamBottom{gap:9px;bottom:max(calc(env(safe-area-inset-bottom) + 6px),2vh)}#teamTools #teamFrame,#teamTools #teamSmile{width:auto;flex:1;padding:0 4px;font-size:14px}#teamTools span{display:none}
+ #teamWho{top:auto;bottom:max(calc(169px + env(safe-area-inset-bottom)),calc(20vh + 36px));transform:none}
+ #teamName{font-size:min(11.5vw,7.5vh);margin:2px 0 0}#teamCount{font-size:12px}
+ #teamList{grid-template-columns:repeat(3,1fr)}#teamList button{min-height:clamp(42px,5.7vh,64px)}
+ #teamWait{left:50%}
+}
+@media(min-aspect-ratio:11/10) and (max-width:980px){#teamTools span{display:none}}
+@media(min-aspect-ratio:11/10) and (max-height:520px){
+ #teamTop{top:max(env(safe-area-inset-top),2vh)}#teamBottom{gap:6px;bottom:max(env(safe-area-inset-bottom),2vh)}
+ #teamTools span{display:none}#teamTop .logo{width:32px;height:30px}
+ #teamWho{top:40%}#teamName{margin-top:0;font-size:min(6.5vw,11vh)}#teamCount{font-size:12px}
+ #teamList button{font-size:clamp(12px,2.3vw,16px)}
+}
 #story{width:min(92vw,620px)}
 #storyNow{display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:center;margin-bottom:14px;padding:14px 16px;background:linear-gradient(90deg,#d81f3580,#15161bd9 75%);border-left:3px solid #fff}
 #storyNow small{font-size:13px;color:#ffdfe2}#storyNext{font:italic 700 21px/1.2 Bahnschrift,"Segoe UI",sans-serif;grid-row:2}#storyGo{grid-area:1/2/3/3;min-height:46px;padding:0 18px;font-weight:600}
