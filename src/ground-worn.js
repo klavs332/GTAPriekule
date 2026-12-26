@@ -157,13 +157,14 @@ export const FEET=treads?`
     vec3 foot=vec3(0.);float rough=0.,soggy=0.,tread=0.;
     if(grass>.004){
       float seen=1.-smoothstep(80.,160.,away);
-      foot=texture2D(wornMap,vMapUv).rgb*seen;
+      vec2 wx=vec2(gx.x,-gx.y)/${W}.,wy=vec2(gy.x,-gy.y)/${W}.; // the tile lies the other way up
+      foot=texture2DGradEXT(wornMap,vMapUv,wx,wy).rgb*seen;
       rough=(tufts.r-.5)*.62+(fine.g-.5)*.46;
       tread=foot.r*(.90+rough);
       soggy=smoothstep(.22,.80,foot.g+rough*.75*step(.02,foot.g));
       // Hummocks, hollows and molehills nobody has levelled. A path lies a little lower than the turf beside it.
       const float STEP=.22;
-      vec2 dip=foot.r-vec2(texture2D(wornMap,vMapUv+vec2(STEP/${W}.,0.)).r,texture2D(wornMap,vMapUv-vec2(0.,STEP/${W}.)).r)*seen;
+      vec2 dip=foot.r-vec2(texture2DGradEXT(wornMap,vMapUv+vec2(STEP/${W}.,0.),wx,wy).r,texture2DGradEXT(wornMap,vMapUv-vec2(0.,STEP/${W}.),wx,wy).r)*seen;
       slope+=grass*(1.-.6*foot.r)*((texture2D(clumps,world*.047).rg-.5)*.40+(tufts.rg-.5)*.38+(fine.rg-.5)*.13*(1.-smoothstep(12.,50.,away)));
       slope+=grass*clamp(dip*.8,-.35,.35)*(1.-smoothstep(25.,80.,away));
     }
