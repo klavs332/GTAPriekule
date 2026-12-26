@@ -50,7 +50,7 @@ const axis=new T.Vector3(),fall=new T.Quaternion(),turn=new T.Quaternion(),euler
  * `lod` metres where they change, `reach` metres where the kind disappears, `shadow` metres with a sun shadow (or 0).
  * Returns {put,update,count}. Call update(x,z) every frame.
  */
-export function instances(scene,{name,near,far=null,material=plainMaterial(),lod=45,reach=150,shadow=0}){
+export function instances(scene,{name,near,far=null,material=plainMaterial(),depthMaterial,lod=45,reach=150,shadow=0}){
  const cells=new Map(),items=[],bent=new Set(),layers=[];
  let X=Infinity,Z=Infinity,dirty=false,built=false;
  /** {x,z,y?,yaw?,pitch?,roll?,scale?,sy?,color?,solid?}. `solid` is an obstacle for impacts.js without x and z, e.g.
@@ -74,6 +74,7 @@ export function instances(scene,{name,near,far=null,material=plainMaterial(),lod
   const tinted=items.some(o=>o.color);
   const layer=(g,from,to,cast,suffix)=>{
    const mesh=new T.InstancedMesh(g,material,most(to+MOVED));
+   if(depthMaterial)mesh.customDepthMaterial=depthMaterial;
    mesh.name='Priekule · '+name+suffix;mesh.castShadow=cast;mesh.receiveShadow=true;mesh.count=0;mesh.matrixAutoUpdate=false;
    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
    if(tinted)mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*3).fill(1),3).setUsage(T.DynamicDrawUsage);
