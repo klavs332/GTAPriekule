@@ -5,8 +5,9 @@ import {H} from './height.js';
 import {townFinish} from './facade-light.js';
 import {winter} from './season.js';
 import {light} from './device.js';
-import {shops,isFuel,isLot,isRow,bays,spot,lampsOf} from './places.js';
+import {shops,isFuel,isLot,isRow,bays,baysOf,spot,lampsOf} from './places.js';
 import {lots,ladder,ROOM} from './career.js';
+import {standing} from './lots.js';
 import {paintOf} from './paints.js';
 import {makeCar} from './cars.js';
 import {paints} from './paints.js';
@@ -67,8 +68,8 @@ const looks={ // `neon` is the colour of the tubes around the board
  riepas:{neon:0xffd23a,wall:0xd6d0c0,trim:0x1d1f22,back:'#ffcf1f',ink:'#17181a',slogan:'KAD CITI JAU GRĀVĪ, TU VĒL LĪKUMĀ',poster:['RIEPAS','montāža','balansēšana','vecās paliek gulbjiem'],strip:'MONTĀŽA · BALANSĒŠANA · RADZES',night:.45,hat:10},
  gatis:{neon:0x5dff74,wall:0x6f7b72,trim:0x2a332d,back:'#17211b',ink:'#8dff9a',slogan:'ČIPOJU VISU, IZŅEMOT KARTUPEĻUS',poster:['JAUDAS','STENDS','ZS un Nm','garantija līdz vārtiem'],strip:'ČIPOŠANA · JAUDAS STENDS · ALI'},
  placis1:{neon:0x8dff7a,wall:0xb7b09c,trim:0x365531,back:'#29482a',ink:'#fbf6e2',slogan:'LĒTI, BET BRAUC',poster:['LĒTI','no '+Math.min(...lots[0].cars.map(c=>c.price))+' €','pirmais auto','rūsa par brīvu'],strip:'PĒRKU · PĀRDODU · IEMAINU'},
- placis2:{neon:0x5a9cff,wall:0xa3adb3,trim:0x1f4e86,back:'#1b3f70',ink:'#f4f9ff',slogan:'NO SERVISA PA TAISNO UZ PLACI',poster:['AUTO','pārbaudīti','abos servisos','gandrīz bez skrāpējumiem'],strip:'PĀRBAUDĪTI AUTO · GARANTIJA LĪDZ APLIM'},
- placis3:{neon:0xffb640,wall:0x3a3f45,trim:0xc79a3a,back:'#16181c',ink:'#f1c866',slogan:'TIKAI TIEM, KAS PROT BRAUKT',poster:['TOP','klase','līdz Stage 2','vājiem nerviem neder'],strip:'JAUDA · STAGE 2 · AIZMUGURES PIEDZIŅA'}
+ placis2:{neon:0x5a9cff,wall:0xa3adb3,trim:0x1f4e86,back:'#1b3f70',ink:'#f4f9ff',slogan:'NO SERVISA PA TAISNO UZ PLACI',poster:['AUTO','pārbaudīti','abos servisos','gandrīz bez skrāpējumiem'],strip:'PĀRBAUDĪTI AUTO · LĪDZ STAGE 2'},
+ placis3:{neon:0xffb640,wall:0x3a3f45,trim:0xc79a3a,back:'#16181c',ink:'#f1c866',slogan:'TIKAI TIEM, KAS PROT BRAUKT',poster:['TOP','klase','līdz 400 ZS','vājiem nerviem neder'],strip:'JAUDA · KOMFORTS · 4X4'}
 };
 function picture(shop){
  const size=light?512:1024,k=size/1024,c=document.createElement('canvas');c.width=c.height=size;
@@ -304,7 +305,7 @@ function stands(b){
 }
 /** A car lot: an office, strings of flags and a price on every car. The cars themselves come later. */
 function carLot(b,shop,look){
- if(K.rich){parts.lot(b,shop,{...look,parts:{MAIN,STRIP,POSTER,SMALL}},bays);totem(b);return}
+ if(K.rich){parts.lot(b,shop,{...look,parts:{MAIN,STRIP,POSTER,SMALL}},bays,baysOf(shop).length);totem(b);return}
  hall(b,5.7,5.7,10.5,9.9,2.7,look.wall,look.trim);
  b.box(0x3b3027,6.6,1.02,5.62,.92,2.04,.06);window_(b,8.8,1.5,5.7,1.9,1.1);b.sign(STRIP,8.1,2.5,5.58,4.4,.37);
  b.box(dark,8.1,3.75,5.75,4.9,1.32,.14);b.sign(MAIN,8.1,3.75,5.67,4.7,1.18);b.sign(POSTER,5.6,1.5,7.8,1.7,1.7,-pi/2);
@@ -315,8 +316,8 @@ function carLot(b,shop,look){
  if(!light)for(let i=0;i<30;i++)b.box(colours[i%5],-10.6+i*.49,3.86,11.3,.24,.3,.02,{rz:.1*Math.sin(i*2.1)});
  for(const u of [-6,-1]){b.box(dark,u,4.2,11.1,.7,.16,.3);b.glow(u,4.1,11,.6,.05,.24)}
  b.sign(MAIN,-3.4,2.9,11.22,6.4,1.5);b.box(dark,-3.4,2.9,11.3,6.6,1.7,.08);
- for(const [u,v] of bays){
-  b.box(0x9a9c95,u,-.03,v,2.5,.12,5.2);
+ for(const [i,[u,v]] of bays.entries()){
+  b.box(0x9a9c95,u,-.03,v,2.5,.12,5.2);if(i>=baysOf(shop).length)continue;
   b.box(dark,u-1.35,.5,v-2.5,.05,1,.05);b.sign(SMALL,u-1.35,1.05,v-2.54,.72,.2);
  }
  tyres(b,11,4.4,4);totem(b);
@@ -369,12 +370,12 @@ export function workshops(scene,prepare=()=>()=>true){
    const he=friend();gatis=he.group;arm=he.arm;gatis.position.set(4.9,b.ground(4.9,-5)+.01,5);gatis.traverse(o=>{o.userData.moves=false});group.add(gatis);
   }
   // The cars for sale are built one by one when someone comes near: at the start nobody sees them.
-  const sale=isLot(shop)?lots.find(l=>l.id===shop.id).cars.slice(0,bays.length).map((c,i)=>[c.kind,...bays[i],0,c.paint]):[],wait=[...sale];
+  const sale=isLot(shop)?standing(lots.find(l=>l.id===shop.id).cars,bays.length).map((c,i)=>[c.kind,...bays[i],0,c.paint]):[],wait=[...sale];
   if(shop.id==='riepas')wait.push(['golf3',-5.3,8.7,LIFT]); // on the lift, with bare hubs in front
   // Lots never move. Each would otherwise have every matrix below it multiplied again in every frame.
   scene.add(group);group.updateMatrix();group.matrixAutoUpdate=false;group.updateMatrixWorld(true);
   // Made when the lot is found shut: who has opened them all never needs it.
-  const fence=()=>{const f=builder(shop);shutLot(f,look,bays,POSTER);return [join(f.solid,paint,true),join(f.print,board,false)]};
+  const fence=()=>{const f=builder(shop);shutLot(f,look,baysOf(shop),POSTER);return [join(f.solid,paint,true),join(f.print,board,false)]};
   sites.push({shop,group,ring,ground:b.ground,wait,sale,cars:[],autos:[],lights,board,fence,shut:false,barred:null});
  }
  let clock=0,next=0,coming=null,spin=0,wanted=0,away=false,lastNight=-1;

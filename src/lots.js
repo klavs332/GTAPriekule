@@ -1,8 +1,8 @@
 // What the cars that are only won, or come with the story, would cost.
 export const worth={golf3:900,audi80:3000,xc60:3400,e46t:3800,s4:7000,cls500:9500};
 // The three car lots, plain data. Beating `boss` opens a lot, and each one sells better cars than
-// the one before. `tuned` is what is already fitted to a car, `paint` its colour from paints.js. All of
-// them stand on the lot, one in each of the `bays` of places.js. A car that a boss gives away is
+// the one before. `tuned` is what is already fitted to a car, `paint` its colour from paints.js. They
+// stand on the lot, one in each of the `bays` of places.js, see `standing`. The last lot still has room for more. A car that a boss gives away is
 // never for sale: career.js takes it off these lists.
 export const plans=[
  {id:'placis1',boss:'arvids',cars:[
@@ -20,13 +20,18 @@ export const plans=[
   {kind:'golf',price:4500,name:'sataisīts',paint:'zils',tuned:{turbo:true,sprauslas:true,ecu:10}},
   {kind:'golf',price:4700,name:'4Motion',paint:'oranzs',tuned:{pilnpiedzina:true}},
   {kind:'passat',price:4900,name:'sataisīts',paint:'zals',tuned:{turbo:true,sprauslas:true,ecu:10}},
-  {kind:'e91',price:5400,name:'sataisīts',paint:'balts',tuned:{turbo:true,sprauslas:true,ecu:10}}]},
- {id:'placis3',boss:'klavs',cars:[
+  {kind:'e91',price:5400,name:'sataisīts',paint:'balts',tuned:{turbo:true,sprauslas:true,ecu:10}},
   {kind:'bmw',price:6500},
   {kind:'tt',price:7600},
   {kind:'bmw',price:8200,name:'sataisīts',paint:'sarkans',tuned:{turbo:true,sprauslas:true,ecu:12}},
+  {kind:'bmw',price:10900,name:'Stage 2',paint:'dzeltens',tuned:{hibrids:true,lielsprauslas:true,stage2:38}}]},
+ {id:'placis3',boss:'klavs',cars:[
   {kind:'e39',price:8900},
-  {kind:'bmw',price:10900,name:'Stage 2',paint:'dzeltens',tuned:{hibrids:true,lielsprauslas:true,stage2:38}},
   {kind:'e90',price:14900},
   {kind:'superb',price:16900}]}
 ];
+/** Which cars stand on the lot when there is no room for all: one of every kind first, then the cheapest others. */
+export const standing=(cars,room)=>{
+ const first=cars.filter((c,i)=>cars.findIndex(o=>o.kind===c.kind)===i),there=[...first,...cars.filter(c=>!first.includes(c))].slice(0,room);
+ return cars.filter(c=>there.includes(c));
+};

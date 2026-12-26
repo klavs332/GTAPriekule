@@ -1,7 +1,7 @@
 import {golf} from './spec-golf.js';
 import {tt} from './spec-tt.js';
 
-// Škoda Superb III 2.0 TSI 4x4 of the State Police, with a workshop's bigger turbo: 400 PS where the
+// Škoda Superb III 2.0 TSI 4x4, the car of the State Police, with a workshop's bigger turbo: 400 PS where the
 // factory gives 280, seven-speed double clutch and four driven wheels. Read by src/dynamics.js and
 // src/engine-sound.js like the other specs, SI units. Size, tank and drag follow the published data of the
 // 280 PS car; the torque curve, ratios, grip, springs and brakes are estimates.

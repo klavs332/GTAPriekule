@@ -7,7 +7,8 @@ import {badges} from './cabin-parts.js';
 import {bezel,lampKit,optics,rounded,ruler,scoop,seams,shoulderLine,trimKit} from './audi-s4.js';
 import {wheelMesh} from './bmw-rims.js';
 
-// Škoda Superb III in the colours of the Latvian State Police: outline, printed panels with the livery,
+// Škoda Superb III, plain white for the player and, with `spec.patrol`, in the colours of the Latvian State
+// Police. Outline, printed panels with the livery,
 // lamps, wheels, trim and the bar on the roof, drawn like the Passat. Factory size 4.869 x 1.864 x 1.469,
 // wheelbase 2.841 m. The livery follows press pictures of November 2022; the tail of a marked car is not on
 // them, so its stripes are the ones of the front bumper.
@@ -18,7 +19,7 @@ const waist=shoulderLine([[-2.0,.800],[-1.2,.842],[-.4,.868],[.4,.886],[1.2,.906
 /** The bar on the roof, metres in the car; police-lights.js makes its ends flash. */
 export const roofBar={z:.20,y:1.533,x:.40,size:[.36,.060,.27]};
 export const superbBody={
- color:'#f2f4f5',flake:0,coat:.07,shine:320,dome:.018,fold:[.40,.26],lip:.05,crown:6,nose:.36,flare:.020,crease:0,plate:'VP-0110',dial:300,badge:'SUPERB',
+ color:'#f2f4f5',flake:0,coat:.07,shine:320,dome:.018,fold:[.40,.26],lip:.05,crown:6,nose:.36,flare:.020,crease:0,plate:'SUPERB',dial:300,badge:'SUPERB',
  axles:[-1.4205,1.4205],radius:.334,arch:.376,track:.792,
  plan:[[0,-2.325],[.35,-2.296],[.58,-2.232],[.72,-2.14],[.812,-1.98],[.872,-1.70],[.905,-1.30],[.924,-.4],[.930,.4],[.928,1.2],[.912,1.8],[.874,2.18],[.80,2.385],[.60,2.495],[.30,2.537],[0,2.544]],
  front:[[.16,.090],[.205,.020],[.24,.004],[.32,.010],[.42,0],[.52,.003],[.62,.014],[.72,.036],[.80,.075]],
@@ -53,6 +54,7 @@ export function superbWall(body){
  const {fill,line,gradient}=A,gap=seams(A),z=l=>l.map(([a,y])=>[Z(a),y]),f=l=>l.map(([x,y])=>[F(x),y]),r=l=>l.map(([x,y])=>[L-R(x),y]);
  // The livery: slanted stripes of reflective film, the lime ones always in front. Lettering is a part of its own, or it would be mirrored.
  const band=(tint,...p)=>fill(p,tint,.5);
+ if(spec.patrol){
  band(LIME,...z([[-1.52,1.06],[-1.24,1.06],[-1.10,.66],[-1.38,.66]]));
  band(GREY,...z([[-1.20,.86],[-1.12,.86],[-1.05,.68],[-1.13,.68]]));
  band(BLUE,...z([[-.63,.945],[-.40,.945],[-.36,.800],[-.59,.800]]));
@@ -63,6 +65,7 @@ export function superbWall(body){
  band(BLUE,...[[.80,.690],[1.02,.690],[.88,.30],[.66,.30]]);
  band(LIME,[L-.38,.765],[L-.57,.765],[L-.49,.33],[L-.30,.33]);
  band(BLUE,[L-.75,.795],[L-.99,.795],[L-.86,.33],[L-.62,.33]);
+ }
  A.ctx.fillStyle=gradient(0,.16,0,1.05,[[0,'#00000078'],[.14,'#00000030'],[.30,'#00000000'],[.72,'#ffffff06'],[.86,'#ffffff12'],[1,'#ffffff08']]);
  A.ctx.fillRect(0,.1,L,1);
  // Black plastic closes the car from below: the sills and a diffuser at the tail, with a bright strip along it.
@@ -100,7 +103,7 @@ export function superbDeck(body){
  for(const m of [1,-1]){
   const f=l=>l.map(([x,z])=>[m*x,z]);
   // The lime stripe climbs over the wing and runs in along the windscreen.
-  fill(f([[1,-1.55],[1,-1.26],[.70,-1.02],[.30,-.98],[.30,-1.13],[.62,-1.20]]),LIME,.5);
+  if(body.spec.patrol)fill(f([[1,-1.55],[1,-1.26],[.70,-1.02],[.30,-.98],[.30,-1.13],[.62,-1.20]]),LIME,.5);
   gap(f([[.40,-2.30],[.435,-2.20],[.60,-2.12],[.72,-2.02],[.790,-1.84],[.822,-1.5],[.832,-1.1],[.818,-.85]]));
   gap(f([[.672,2.50],[.690,2.36],[.705,2.22],[.712,2.08],[.70,2.0]]));
  }
@@ -222,7 +225,7 @@ function superbLamps(parts,mats,body,lights,medal){
  parts.add(new T.TorusGeometry(.0405,.0024,low?5:8,low?20:40),chrome,off(.006),[turn,0,0]);
  parts.add(medal(.0405,low?16:36),mats.emblem,off(.0066),[turn,pi,0,'YXZ']);
  // Two small blue lamps in the lower corners of the grille.
- for(const s of [-1,1]){const p=at(s*.262,.565,.004);parts.box(mats.barBlue,p,[.062,.020,.016],.005,[0,-s*.08,0])}
+ if(body.spec.patrol)for(const s of [-1,1]){const p=at(s*.262,.565,.004);parts.box(mats.barBlue,p,[.062,.020,.016],.005,[0,-s*.08,0])}
 }
 
 /** 235/45 R18 on ten slim spokes in pairs, all leaning one way. */
@@ -285,7 +288,7 @@ export function superbTrim({lights,parts,mats,body,decal,plate,roofEdge,sides,me
   sh.fragmentShader='uniform vec3 s4Lights;\n'+sh.fragmentShader.replace('#include <opaque_fragment>','outgoingLight+=vec3(1.7,.036,.011)*smoothstep(.25,1.,s4Lights.x);\n#include <opaque_fragment>');
  };
  superbLamps(parts,mats,body,lights,medal);
- const print=letters(label);
+ const patrol=body.spec.patrol,print=patrol&&letters(label);
  for(const sign of [-1,1]){
   mirror(mats,paint,[1.045,1.030,-.600],[.112,.072],sign);
   frame(mats.chrome,rounded(glass.frame),.012,.0045,sign);
@@ -293,25 +296,27 @@ export function superbTrim({lights,parts,mats,body,decal,plate,roofEdge,sides,me
   for(const c of [.055,1.035])grip(paint,S(c),.902+.016*(c>.5),sign);
   // It reads towards the nose on the right side and towards the tail on the left one.
   const flank=(z0,z1,y0,y1)=>(u,v)=>{const p=body.surf(S(sign>0?z1+(z0-z1)*u:z0+(z1-z0)*u),y0+(y1-y0)*v,.003);return [sign*p[0],p[1],p[2]]};
-  parts.add(film(flank(-.60,.76,.500,.775),word,low?10:30),print);
-  if(!low)parts.add(film(flank(-.36,.52,.420,.486),motto,20,2),print);
+  if(patrol)parts.add(film(flank(-.60,.76,.500,.775),word,low?10:30),print);
+  if(patrol&&!low)parts.add(film(flank(-.36,.52,.420,.486),motto,20,2),print);
   // Flat exhaust trims at both ends of the diffuser.
   const pipe=[sign*.50,.262,2.440];
   parts.box(mats.chrome,pipe,[.150,.052,.10],.016,[0,sign*.12,0]);parts.box(mats.floor,[pipe[0]-sign*.004,pipe[1],pipe[2]+.012],[.128,.034,.10],.012,[0,sign*.12,0]);
  }
  // Across the bonnet, to be read from the front.
- parts.add(film((u,v)=>{const x=.50-u,z=-1.78+.21*v;return [x,deckHeight(body,x,z)+.004,z]},word,low?10:24),print);
- decal(mats.dark,false,0,.432,.56,.150,.008);decal(plate,false,0,.444,.52,.112,.016);decal(print,false,0,.373,.50,.026,.014,frameText);
+ if(patrol)parts.add(film((u,v)=>{const x=.50-u,z=-1.78+.21*v;return [x,deckHeight(body,x,z)+.004,z]},word,low?10:24),print);
+ decal(mats.dark,false,0,.432,.56,.150,.008);decal(plate,false,0,.444,.52,.112,.016);if(patrol)decal(print,false,0,.373,.50,.026,.014,frameText);
  decal(mats.dark,true,0,.875,.542,.128,.006);decal(plate,true,0,.875,.52,.112,.010);
  decal(mats.emblem,true,0,1.000,.46,.042,.004,picture.maker);decal(mats.emblem,true,-.500,.775,.15,.030,.004,picture.model);decal(mats.emblem,true,.530,.775,.07,.028,.004,picture.four);
- decal(print,true,0,.620,.62,.112,.004,word);
+ if(patrol)decal(print,true,0,.620,.62,.112,.004,word);
  // On the roof, away in the driver's view: the bar with its feet, and the aerial. The high brake lamp stands behind the rear window.
+ if(patrol){
  const {z,y,x,size:[w,h,d]}=roofBar;
  for(const s of [-1,1]){
   over.box(mats.black,[s*.47,y-.062,z],[.09,.070,.10],.012);
   over.box(s<0?mats.barRed:mats.barBlue,[s*x,y,z],[w,h,d],.020);
  }
  over.box(mats.black,[0,y-.034,z],[1.12,.016,d*.92],.006);over.box(mats.barClear,[0,y,z],[2*x-w+.02,h*.94,d*.96],.012);
+ }
  const e=roofEdge(5.75);over.box(mats.black,[0,e.yc+.012,e.zc],[.030,.040,.11],.012);
  const q=roofEdge(8.45);over.box(stop,[0,q.yc+.004,q.zc],[.30,.012,.014],.004,[.45,0,0]);
 }
