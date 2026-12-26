@@ -337,14 +337,27 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const heavy=()=>{rememberSlow();onHeavy()},watch=ultra?slowWatch(heavy,.024):!light||touch&&!poor?slowWatch(heavy):()=>{};
  let spared=false; // the player has asked for fewer pictures, so they do not mean a slow computer
  let sizeKey,quality,effects,farther,shows=0; // shows: how many frames a second the screen is known to show
- /** `screen` is how many frames a second the screen shows, when the player wants them all, or CALM for few. Otherwise 0. */
- function aim(screen=0){
-  const {key,lowest,rate}=pictureFor(poor?'poor':level,screen,ultra,!touch,plus);spared=screen===CALM;
-  let known;try{known=Number(localStorage.getItem(key))||1}catch{}
-  sizeKey=key;quality=pictureQuality(lowest,known,rate);farther=viewShare(Math.min(rate,60));sight.goal=farther.value;effects=effectSwitch(plus?.68:.9);
+ let half=1;const paces=new Map(); // half: the share of 60 frames that a phone means to show, paces: what it has found out about each pace of its screen
+ /** `screen` is how many frames a second the screen shows, when the player wants them all, or CALM for few. Otherwise 0. `every`: see pictureFor(). */
+ function aim(screen=0,every=1){
+  const {key,lowest,rate}=pictureFor(poor?'poor':level,screen,ultra,!touch,plus,every);spared=screen===CALM;
+  let own=touch&&paces.get(key);
+  if(!own){
+   let known;try{known=Number(localStorage.getItem(key))||1}catch{}
+   paces.set(key,own={quality:pictureQuality(lowest,known,rate),farther:viewShare(Math.min(rate,60))});
+  }
+  sizeKey=key;({quality,farther}=own);sight.goal=farther.value;half=touch?Math.min(1,rate/60):1;
+  if(!touch||!effects)effects=effectSwitch(plus?.68:.9);
   post.enable(effects(quality.value));
  }
  aim();
+ let ticks=0,every=1;
+ /** For a phone: how many frames its screen shows just now, and whether it draws every one of them or every second. */
+ function pace(screen,step){
+  if(screen===ticks&&step===every)return;
+  const size=quality.value;ticks=screen;every=step;aim(screen,step);perf.event('kadru solis',screen+' / '+step);
+  if(size!==quality.value)resize();
+ }
  // Inside a garage, and while a car rolls out of one, the camera stands on the forecourt instead.
  let room=0;const stand=new T.Vector3(),gaze=new T.Vector3(),middle=new T.Vector3();
  const cockpit=()=>mode===1&&!services.boxes.filming;
@@ -520,7 +533,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const leaping=leap.step(real,car,!!fall||reducedMotion||!!reel||inspecting||services.boxes.filming),under=fall?null:sinking(car),inside=!!reel||(cockpit()&&!fall||!!fall&&accident.within)&&!leaping&&!under; // it is seen from outside as it goes down
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   camera.aspect=shape;
-  if(Math.abs(speed)>1&&!spared)watch(real,shows);
+  if(Math.abs(speed)>1&&!spared)watch(real*half,shows);
   if(dt>0&&Math.abs(speed)>1&&farther.frame(real,quality.spent))sight.goal=farther.value;
   if(dt>0&&Math.abs(speed)>1&&quality.frame(real)){
    perf.event('izšķirtspēja',quality.value.toFixed(2));post.enable(effects(quality.value));resize();land.grass(quality.value);
@@ -896,5 +909,5 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   },
   studioCar,
   /** The cars of a race that may start soon, see peers.js. */
-  caps:tins,expect:company.expect,ahead,finished,get changing(){return !!change},visit:land.visit,warm,shadersAhead,resize,reset,rest,straighten,cycle,inspect,show,stage,turnStage,turnTo,setCar,neon,tryOn,screen(rate){shows=rate},raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
+  caps:tins,expect:company.expect,ahead,finished,get changing(){return !!change},visit:land.visit,warm,shadersAhead,resize,reset,rest,straighten,cycle,inspect,show,stage,turnStage,turnTo,setCar,neon,tryOn,screen(rate){shows=rate},pace,get spent(){return quality.spent},get sharp(){return quality.value},get far(){return farther.value},raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
 }
