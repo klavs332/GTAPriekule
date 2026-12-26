@@ -23,18 +23,25 @@ export function simulationClock(){
  * therefore drawn between the last two steps. Only the picture: the simulation keeps its own places.
  */
 export function betweenSteps(){
- const was=new Map(),key=o=>o.id??'me';
+ const was=new Map(),key=o=>o.id??'me';let round=0;
  return {
    /** After a jump or a pause there is nothing to blend with. */
    clear(){was.clear()},
    /** Call before every step with everything that moves in it. */
-   before(...lists){was.clear();for(const list of lists)for(const o of list)was.set(key(o),[o.x,o.z,o.dir,o.air?.y,o.air?.pitch])},
+   before(...lists){
+     // A hundred times a second: the notes are kept and written over, so that nothing is left for the garbage collector.
+     round++;if(was.size>99)was.clear();
+     for(const list of lists)for(const o of list){
+       const k=key(o);let n=was.get(k);if(!n)was.set(k,n={x:0,z:0,dir:0,y:null,pitch:0,round:0});
+       n.x=o.x;n.z=o.z;n.dir=o.dir;n.y=o.air?o.air.y:null;n.pitch=o.air?o.air.pitch:0;n.round=round;
+     }
+   },
    /** Moves the objects to where they are drawn. Returns a function that puts them back. */
    show(share,...lists){
      const back=[];
      for(const list of lists)for(const o of list){
-       const from=was.get(key(o));if(!from)continue;
-       const {x,z,dir,air}=o,[a,b,d,h,p]=from,y=air?.y,pitch=air?.pitch;
+       const from=was.get(key(o));if(from?.round!==round)continue;
+       const {x,z,dir,air}=o,{x:a,z:b,dir:d,y:h,pitch:p}=from,y=air?.y,pitch=air?.pitch;
        if(Math.hypot(x-a,z-b)>2)continue; // put somewhere else
        back.push([o,x,z,dir,air,y,pitch]);
        if(air&&h!=null){air.y=h+(y-h)*share;air.pitch=p+(pitch-p)*share}

@@ -4,7 +4,7 @@ import * as T from 'three';
 import {clamp,roadHeight} from './height.js';
 import {parkedCar,trafficFinish} from './parked.js';
 import {contactShadow} from './car.js';
-import {CAR_SEEN,WALK_SEEN,WALKERS,footing,prepare} from './life.js';
+import {CAR_SEEN,WALK_SEEN,WALKERS,footing,prepare,drain} from './life.js';
 import {wrap} from './town.js';
 import {festive,winter} from './season.js';
 import {sky} from './night.js';
@@ -132,12 +132,14 @@ function sculptor(){
     if(i)index.push(first,first+i,first+1+i%10);
    }
   },
-  done(){
+  /** Everything but the shading, which takes as long again. */
+  raw(){
    const g=new T.BufferGeometry();g.setIndex(index);
    g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
    g.setAttribute('skinIndex',new T.Uint16BufferAttribute(bone,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(weight,4));
-   g.computeVertexNormals();g.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),1.5);return g;
-  }
+   g.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),1.5);return g;
+  },
+  done(){const g=s.raw();g.computeVertexNormals();return g}
  };
  return s;
 }
@@ -200,7 +202,9 @@ function spectatorHead(s,seed,face,mechanic=false){
  }
 }
 /** `wear` dresses somebody who has a name: {top,legs,apron,hair,scarf}, everything a colour. */
-export function personShape({kind,seed,wear={},spectator=false}){
+export const personShape=look=>drain(dressing(look));
+/** The same body a piece at a time. */
+function*dressing({kind,seed,wear={},spectator=false}){
  const s=sculptor(),of=(list,n)=>list[Math.floor(seed/n)%list.length],granny=kind==='granny',long=granny||kind==='coat',top=wear.top||of(long?COATS:JACKETS,1),legs=wear.legs||(granny?'#4a4240':of(TROUSERS,7)),face=of(SKIN,11),shoe=of(['#1f1d1c','#3a2c22','#26282c','#d8d6d0'],17),puff=(festive?1.10:1)*(granny?1.09:1);
  for(const i of [0,1]){
   const x=i?-.092:.092,[L,S,A,F,T0]=[LEG[i],SHIN[i],ARM[i],FORE[i],FOOT[i]];
@@ -214,6 +218,7 @@ export function personShape({kind,seed,wear={},spectator=false}){
   const glove=festive?'#2c2a2c':face;
   s.ball(u*.234,.825,.022,.024,.060,.040,glove,F,7);
   if(full){s.skin([[u*.236,.80,.030,.017,.034,F],[u*.235,.765,.036,.015,.030,F],[u*.230,.738,.036,.011,.022,F]],glove,7);s.skin([[u*.226,.845,.052,.012,.013,F],[u*.219,.808,.071,.010,.011,F],[u*.216,.785,.074,.007,.008,F]],glove,7);s.skin([[u*.231,.862,.014,.044*p,.046*p,F],[u*.2315,.892,.013,.044*p,.047*p,F]],dim(top,.78),8,false)}
+  yield;
  }
  // The trunk. A long coat ends below the knees of a granny, above those of the others.
  const w=puff,hem=granny?.40:.60;
@@ -225,6 +230,7 @@ export function personShape({kind,seed,wear={},spectator=false}){
   s.skin(from.reverse(),top,14,false,.03);
  }else s.skin([[0,.86,0,.176*w,.132*w,HIPS],[0,.90,0,.180*w,.136*w,HIPS],...trunk],top,14,true,.03);
  if(kind==='jacket'||kind==='bag')s.skin([[0,.855,0,.170*w,.126*w,HIPS],[0,.88,0,.178*w,.134*w,HIPS]],'#23262b',14,false);
+ yield;
  if(full){
   // Where the front closes: a zip on a jacket, a flap with buttons on a coat. Then pockets and a collar.
   const front=y=>{for(let i=1;i<trunk.length;i++)if(y<=trunk[i][1]){const [a,b]=[trunk[i-1],trunk[i]],t=clamp((y-a[1])/(b[1]-a[1]),0,1);return a[2]+a[4]+(b[2]+b[4]-a[2]-a[4])*t}return .08},line=dim(top,.55);
@@ -233,7 +239,7 @@ export function personShape({kind,seed,wear={},spectator=false}){
   for(const u of [-1,1])s.box(u*.098*w,long?.90:1.0,(long?.146:.114)*w,.075,long?.03:.012,.010,line,HIPS);
   s.skin([[0,1.448,-.004,.108,.090,CHEST],[0,1.476,-.008,.078,.076,CHEST],[0,1.503,-.016,.071,.072,CHEST]],dim(top,.88),12,false,.02);
  }
- s.skin([[0,1.44,0,.052,.054,CHEST],[0,1.53,.008,.049,.052,HEAD]],granny||festive?of(SCARVES,3):face,9);
+ s.skin([[0,1.44,0,.052,.054,CHEST],[0,1.53,.008,.049,.052,HEAD]],granny||festive?of(SCARVES,3):face,9);yield;
  if(spectator||kind==='mechanic'){spectatorHead(s,seed,face,kind==='mechanic');return s.done()}
  // The skull narrows to the jaw and the chin.
  if(full){
@@ -253,7 +259,8 @@ export function personShape({kind,seed,wear={},spectator=false}){
   else s.box(-.238,.60,.02,.10,.27,.30,bag,FORE[1]).box(-.236,.77,.02,.012,.10,.10,'#3a3630',FORE[1]);
  }
  if(wear.apron){s.skin([[0,.62,.105*w,.150,.045,HIPS],[0,.80,.095*w,.150,.050,HIPS],[0,.99,.066*w,.155,.090*w,HIPS],[0,1.12,.066*w,.150,.092*w,HIPS,CHEST,.6],[0,1.24,.070*w,.140,.092*w,CHEST],[0,1.35,.066*w,.115,.086*w,CHEST]],wear.apron,12);s.ball(0,1.0,-.128*w,.055,.04,.02,wear.apron,HIPS,7)}
- return s.done();
+ yield;const g=s.raw();yield;g.computeVertexNormals();
+ return g;
 }
 const DOG=[[-1,0,.36,0],[0,0,.47,.24],[0,.07,.34,.18],[0,-.07,.34,.18],[0,.07,.34,-.2],[0,-.07,.34,-.2],[0,0,.43,-.27]];
 export function dogShape(seed){
@@ -325,7 +332,7 @@ export function passersBy(scene){
   if(swing)f.phase=(f.phase+moved/(3.5*tall*Math.sin(swing))*TAU)%TAU;
   f.swing=(f.swing??swing)+(swing-(f.swing??swing))*(dt?1-Math.exp(-dt*7):1);
   const s=f.swing,sin=Math.sin(f.phase),cos=Math.cos(f.phase);
-  for(const i of [0,1]){
+  for(let i=0;i<2;i++){
    const k=i?-1:1,fore=sin*k,lift=Math.max(0,cos*k);
    b[LEG[i]].rotation.x=-s*fore-.06*lift*s;
    b[SHIN[i]].rotation.x=.05+s*(1.55*lift**1.4+.28*Math.max(0,-fore));
@@ -363,6 +370,7 @@ export function passersBy(scene){
   hand.set(0,-.29,.02).applyMatrix4(owner.bones[FORE[0]].matrixWorld);collar.set(0,.03,.02).applyMatrix4(dog.bones[1].matrixWorld);
   lead.position.copy(hand).add(collar).multiplyScalar(.5);collar.sub(hand);lead.scale.set(1,collar.length(),1);lead.quaternion.setFromUnitVectors(up,collar.normalize());
  }
+ function wear(f,shape){if(f.mesh.geometry!==spare.geometry)f.mesh.geometry.dispose();f.mesh.geometry=shape;f.work=null}
  /** `life` is null while there is nobody. */
  function update(dt,life,eye){
   const list=life?.cars||[];
@@ -372,13 +380,18 @@ export function passersBy(scene){
    if(!c){c=makeCar(o.look,ground);c.shade=c.group.children.find(m=>m.userData.contactShadow);scene.add(c.group);cars.set(o.id,c)}
    if(c.group.visible=away<CAR_SEEN+12)c.update(dt,o,away);
   }
-  const folk=life?.people||[];let walked=null;
-  for(const f of people)if(f.id&&!folk.some(o=>o.id===f.id)){f.id='';f.mesh.visible=false}
+  const folk=life?.people||[];let walked=null,sewn=false;
+  for(const f of people)if(f.id&&!folk.some(o=>o.id===f.id)){f.id='';f.work=null;f.mesh.visible=false}
   for(const o of folk){
    let f=people.find(f=>f.id===o.id);
    if(!f){
     f=people.find(f=>!f.id);if(!f)continue;
-    f.id=o.id;f.far=o.far;f.phase=o.far;f.gaze=0;f.time=o.look.seed%40;f.swing=undefined;f.mesh.geometry!==spare.geometry&&f.mesh.geometry.dispose();f.mesh.geometry=personShape(o.look);f.mesh.scale.setScalar(o.look.tall);if(o.look.dog)beside.ready=false;
+    f.id=o.id;f.far=o.far;f.phase=o.far;f.gaze=0;f.time=o.look.seed%40;f.swing=undefined;f.work=dressing(o.look);f.mesh.scale.setScalar(o.look.tall);if(o.look.dog)beside.ready=false;
+   }
+   if(f.work){
+    // He starts out of sight, so his body is made one piece in a frame, and only one body at a time.
+    // Whoever is in view from the start and everybody in a still picture is there at once.
+    if(dt&&!o.present){if(sewn)continue;sewn=true;const r=f.work.next();if(!r.done)continue;wear(f,r.value)}else wear(f,drain(f.work));
    }
    const away=Math.hypot(o.x-eye.x,o.z-eye.z),m=f.mesh;m.visible=away<WALK_SEEN;if(!m.visible)continue;
    m.position.set(o.x,ground(o.x,o.z)+o.up,o.z);m.rotation.y=Math.PI-o.dir;m.castShadow=away<SHADOW;

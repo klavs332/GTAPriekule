@@ -3,6 +3,8 @@
 import {Box3,Sphere,Vector3} from 'three';
 // Metres of distance for each metre of height.
 const SOURCES={landmarks:10,shops:10,flats:10,buildings:10,props:0,verges:0,schoolyard:0};
+/** `share` is how much of the usual way one sees at the moment, `goal` where it is going, see viewShare() in quality.js. */
+export const sight={share:1,goal:1};
 export const reachOf=(end,height,slope)=>end+12+height*slope;
 export function hazeEnd(scene){
  const list=[],ball=new Sphere(),box=new Box3(),size=new Vector3();

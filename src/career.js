@@ -9,6 +9,7 @@ import {plans,worth} from './lots.js';
 import {given} from './boss-cars.js';
 import {REWARD,caps,known} from './caps.js';
 import {racers,PAY} from './street-racers.js';
+import {idle} from './idle.js';
 // The career without any drawing: money, races won, and the state of each car.
 export const FIRST='golf3'; // the car everyone starts with: the pay for the errand in story.js
 export const BUS='t5'; // the van of that errand is only borrowed: it never stands in his garage
@@ -170,8 +171,9 @@ export function fresh(from=0){
 /** Euros that everything put into a car costs new. */
 const workIn=(t,kind)=>Object.entries({...parts,...tyres}).reduce((sum,[id,{price}])=>sum+(t[id]===true?price:0),0)+(t.stage2?stage2.price:t.ecu?remap.price:0)+(t.neons?NEON:0)+(t.gaiss?AIR:0)+(t.diski?WHEELS:0)+t.buferiir.reduce((sum,id)=>sum+kitOf(kind,id).price,0);
 
-/** `saved` is the text from storage, `save` stores a new one, `driving` is the car he sits in, `random` is for the tests. */
-export function career({saved=null,save=()=>{},driving=null,random=Math.random}={}){
+/** `saved` is the text from storage, `save` stores a new one, `driving` is the car he sits in, `random` is for the tests.
+ *  `later` puts off what is stored now and then while he drives, so that no frame waits for it. The first of a new game is stored at once. */
+export function career({saved=null,save=()=>{},driving=null,random=Math.random,later=globalThis.document?idle:work=>work()}={}){
  const old=parse(saved),{beaten,owned,red,anda,ez,klavs,golf}=reached(old);
  const s={version:VERSION,story:storyIn(saved),
   money:Math.round(number(old.money,0,1e7,START))+(red?REFUND+(old.classic?.izputejs===true?parts.izputejs.price:0)+(old.classic?.neons===true?NEON:0):0),beaten,owned,
@@ -237,7 +239,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
  if(golf)deliver('golf',ladder.find(e=>e.id==='gatis').tuned);
  // Also when his car came into the game only after he was beaten.
  for(const e of ladder.slice(0,s.beaten))if(e.wins&&!old.cars?.[e.wins])deliver(e.wins,e.tuned);
- let since=0,changed=false;
+ let since=0,changed=false,kept=!!saved; // kept: something is stored already
  /** Seconds pass for the cars whose rust comes back. Those of the player's that are rotten through again just now. */
  function age(dt){
   const through=[];
@@ -248,7 +250,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   return through;
  }
  const c={state:s,
-  store(){since=0;changed=false;save(JSON.stringify(s))},
+  store(){since=0;changed=false;kept=true;save(JSON.stringify(s))},
   /** This car, or null for one that takes no part in the career. */
   car:kind=>s.cars[kind]||null,
   spec(kind){const t=s.cars[kind];return t?tuned(specs[kind],t,t.fuel<=0):null},
@@ -382,7 +384,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
    s.busy=Math.max(0,s.busy-dt);changed=true;
    const t=s.cars[kind];
    if(t&&engine)t.fuel=Math.max(0,t.fuel-burn(dt,engine,c.spec(kind),t));
-   const through=age(dt);if((since+=dt)>8||through.length)c.store();
+   const through=age(dt);if(through.length||!kept&&since+dt>8)c.store();else if((since+=dt)>8){since=0;later(()=>{if(changed)c.store()})}
    return through;
   },
   /** Waits until this hour, as `step` does without driving. */

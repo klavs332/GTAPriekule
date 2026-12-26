@@ -7,7 +7,7 @@ import {makeCar} from './cars.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {lampGlass} from './night.js';
 import {wrap} from './town.js';
-import {pick} from './device.js';
+import {pick,poor} from './device.js';
 import {DOING} from './net.js';
 import {farCar,isFar} from './far-car.js';
 
@@ -42,8 +42,9 @@ export function haunt(group){
  });
 }
 const looks=o=>[o.kind,o.color,o.plate,o.rust||0,!!o.ghost,o.neon,o.livery,!!o.police,o.kit].join('|');
-// Finished models kept for the next race. A weak phone has no memory to spare.
-const KEEP=pick(0,3,6);
+// Finished models kept for the next race, and for the car that has just gone out of sight and often comes back.
+// The weakest phone has no memory to spare.
+const KEEP=poor?0:pick(1,3,6);
 /**
  * Simplified cars of the other players, with their names overhead. `prepare(group)` starts building the
  * shaders of a new model and returns a function that tells whether they are there.
@@ -89,15 +90,16 @@ export function peers(scene,prepare=()=>()=>true){
    if(expected===list)timer=setTimeout(next,60);
   }).catch(()=>{});
  }
+ function untag(p){if(!p.tag)return;scene.remove(p.tag);p.tag.material.map.dispose();p.tag.material.dispose();p.tag=null}
  function drop(id){
   const p=shown.get(id);shown.delete(id);
-  scene.remove(p.auto.group,p.tag);p.tag.material.map.dispose();p.tag.material.dispose();
+  scene.remove(p.auto.group);untag(p);
   p.far?.show(false);put(p.key,{auto:p.auto,ready:p.ready,far:p.far,farReady:p.farReady});trim();
  }
  function update(dt,list,camera){
   const present=new Set(list.map(p=>p.id));
   for(const id of [...shown.keys()])if(!present.has(id))drop(id);
-  let built=false;
+  let built=false,named=false;
   for(const o of list){
    let p=shown.get(o.id);
    if(p&&(p.kind!==o.kind||p.name!==o.name||p.color!==o.color||p.rust!==o.rust||p.neon!==o.neon||p.kit!==o.kit)){drop(o.id);p=null}
@@ -107,13 +109,13 @@ export function peers(scene,prepare=()=>()=>true){
      if(built||!available(o.kind,true))continue; // one new model a frame keeps the game smooth
      built=true;model=make(o);
     }
-    p={key,kind:o.kind,name:o.name,color:o.color,rust:o.rust,neon:o.neon,kit:o.kit,v:o.speed,dir:o.dir,fly:{},roll:0,pitch:0,...model,doing:o.doing||0,tag:label(o.name,DOING[o.doing])};
+    p={key,kind:o.kind,name:o.name,color:o.color,rust:o.rust,neon:o.neon,kit:o.kit,v:o.speed,dir:o.dir,fly:{},roll:0,pitch:0,...model,doing:0,tag:null};
     p.height=o.height||0;p.auto.raise(p.height,true);p.auto.rims(p.rims=o.rims||0);
-    scene.add(p.auto.group,p.tag);shown.set(o.id,p);
+    scene.add(p.auto.group);shown.set(o.id,p);
    }
-   if(p.doing!==(o.doing||0)){
-    scene.remove(p.tag);p.tag.material.map.dispose();p.tag.material.dispose();
-    p.doing=o.doing||0;p.tag=label(o.name,DOING[p.doing]);scene.add(p.tag);
+   // One name a frame: each is a picture of its own. A still picture gets all of them.
+   if((!named||!dt)&&(!p.tag||p.doing!==(o.doing||0))){
+    named=true;untag(p);p.doing=o.doing||0;p.tag=label(o.name,DOING[p.doing]);scene.add(p.tag);
    }
    if(p.height!==(o.height||0))p.auto.raise(p.height=o.height||0);
    if(p.rims!==(o.rims||0))p.auto.rims(p.rims=o.rims||0);
@@ -124,7 +126,7 @@ export function peers(scene,prepare=()=>()=>true){
    const away=Math.hypot(x-camera.position.x,z-camera.position.z);
    // Drawn before its shaders are finished, it would stop the whole picture until they are.
    if(p.ready?.())p.ready=null;
-   body.visible=away<300&&!p.ready;p.tag.visible=away<220&&away>5;
+   body.visible=away<300&&!p.ready;if(p.tag)p.tag.visible=away<220&&away>5;
    if(away>=300)continue;
    // Its far shape is made when it is first needed, a millisecond in a frame. A ghost is see-through, there every part would show.
    if(!o.ghost&&!p.ready){
@@ -144,10 +146,10 @@ export function peers(scene,prepare=()=>()=>true){
    p.auto.update(dt,o.speed,o.steer,o.braking,false,o.hand?-o.speed:0,lampGlass());
    const size=clamp(away*.036,.3,4);
    const top=dimensions[o.kind]?.height??1.7;
-   p.tag.position.set(x,y+up+top+size*(.2+p.tag.userData.rows/2),z);p.tag.scale.set(size*p.tag.userData.aspect,size*p.tag.userData.rows,1);
+   if(p.tag){p.tag.position.set(x,y+up+top+size*(.2+p.tag.userData.rows/2),z);p.tag.scale.set(size*p.tag.userData.aspect,size*p.tag.userData.rows,1)}
   }
  }
  return {update,expect,/** The model of a car, once it is built. */shape:id=>shown.get(id)?.auto,/** A film camera beside the road: no names, and nobody drives through the lens. */
-  film(eye){for(const p of shown.values()){p.tag.visible=false;const at=p.auto.group.position;if(Math.hypot(at.x-eye.x,at.z-eye.z)<8)p.auto.group.visible=false}},
-  hide(value){for(const p of shown.values()){p.auto.group.visible=p.tag.visible=!value}}};
+  film(eye){for(const p of shown.values()){if(p.tag)p.tag.visible=false;const at=p.auto.group.position;if(Math.hypot(at.x-eye.x,at.z-eye.z)<8)p.auto.group.visible=false}},
+  hide(value){for(const p of shown.values()){p.auto.group.visible=!value;if(p.tag)p.tag.visible=!value}}};
 }

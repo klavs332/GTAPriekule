@@ -1,10 +1,11 @@
 import {asset} from './stream.js';
 import {specs} from './specs.js';
-import {bang} from './bang.js';
+import {banging} from './bang.js';
+import {idle} from './idle.js';
 import {festive,rainy,showers} from './season.js';
 import {breeze} from './wind.js';
 import {EngineVoice,SimClock,voiced,piped} from './engine-sound.js';
-import {Nearby, shotFrom} from './nearby.js';
+import {Nearby, glide, shotFrom} from './nearby.js';
 // All audio is synthesized locally. The long loops are made once, on a gesture.
 const rand = (low, high) => low + Math.random() * (high - low);
 const clamp = (x, max = 1) => Math.min(max, Math.max(0, x));
@@ -20,7 +21,11 @@ function filter(ctx, type, hz, q = .7) {
 // Stones thrown up by the tyres hit the plastic liners of the wheel arches: a hard tick, then the sheet
 // answers with a few hollow tones that die within milliseconds. Some stones bounce and hit again.
 // `rate` hits a second; the larger the stone (`size`, 0..1), the lower and longer it knocks.
-export function knocks(sr, seconds, rate, size) {
+export function knocks(...how) {
+  return whole(knocking(...how));
+}
+
+function* knocking(sr, seconds, rate, size) {
   const wave = new Float32Array(Math.round(sr * seconds));
   const hit = (at, big, level) => {
     const base = 1250 - 700 * big + rand(-140, 140), ring = .0028 + .0042 * big, hard = rand(3200, 5600);
@@ -38,16 +43,72 @@ export function knocks(sr, seconds, rate, size) {
     let at = rand(0, seconds), level = rand(.3, 1) ** 2;
     hit(at, big, level);
     while (Math.random() < .3) hit(at += rand(.012, .045), big, level *= rand(.35, .65));
+    yield;
   }
   // Two hits at once must not jump out over the engine.
-  for (let i = 0; i < wave.length; i++) wave[i] = Math.tanh(wave[i]);
+  for (let i = 0; i < wave.length; i++) {
+    wave[i] = Math.tanh(wave[i]);
+    if (i % 8192 === 8191) yield;
+  }
   return wave;
 }
 
-function stones(ctx, ...how) {
-  const rate = 24000, wave = knocks(rate, ...how), buf = ctx.createBuffer(1, wave.length, rate);
+// The long waves cost up to a quarter of a second on a phone. At the first tap or the first shot of the exhaust that
+// would be seen, so ahead() makes them a piece at a time while nothing else is to be done. Whatever is asked for
+// before it is ready is finished at once. Echo and noise are for the usual 48 kHz, others are made on the spot.
+const RATE = 24000, USUAL = 48000;
+const waves = {
+  grit: () => knocking(RATE, 3.1, 75, .2),
+  stones: () => knocking(RATE, 7.3, 9, .75),
+  noise: () => hissing(USUAL * 3),
+  echo: () => echoes(USUAL),
+  ...Object.fromEntries([0, 1, 2, 3].map(i => ['bang' + i, () => banging(RATE)])),
+};
+const made = {}; // name: {work, wave}, until it is taken
+
+function piece(m) {
+  const {done, value} = m.work.next();
+  if (done) m.wave = value;
+}
+
+function whole(work) {
+  const m = {work};
+  while (!m.wave) piece(m);
+  return m.wave;
+}
+
+function take(name) {
+  const m = made[name];
+  delete made[name];
+  return m?.wave || whole(m?.work || waves[name]());
+}
+
+/** Makes the waves of the first tap and the first shots, 2 ms at a time. */
+export function ahead() {
+  for (const name in waves) made[name] ||= {work: waves[name]()};
+  const go = () => {
+    const from = performance.now();
+    for (const name in made) while (!made[name].wave) {
+      if (performance.now() - from > 2) return idle(go, 100);
+      piece(made[name]);
+    }
+  };
+  idle(go, 100);
+}
+
+function sampled(ctx, name) {
+  const wave = take(name), buf = ctx.createBuffer(1, wave.length, RATE);
   buf.getChannelData(0).set(wave);
   return buf;
+}
+
+function* hissing(length) {
+  const wave = new Float32Array(length);
+  for (let i = 0; i < length; i++) {
+    wave[i] = rand(-1, 1);
+    if (i % 8192 === 8191) yield;
+  }
+  return wave;
 }
 
 function volume(ctx, output) {
@@ -129,18 +190,26 @@ function thump(ctx, dest, noise, t, hit, span) {
 }
 
 // The road, walls and ground around the car: a few early echoes and a short tail.
-function street(ctx) {
-  const rate = ctx.sampleRate, buf = ctx.createBuffer(2, Math.round(rate * .24), rate);
+function* echoes(rate) {
+  const sides = [];
   for (let side = 0; side < 2; side++) {
-    const d = buf.getChannelData(side);
+    const d = sides[side] = new Float32Array(Math.round(rate * .24));
     let low = 0;
     for (let i = 0; i < d.length; i++) {
       const t = i / rate;
       low += (rand(-1, 1) - low) * .35;
       d[i] = t < .004 ? 0 : low * .2 * Math.exp(-t * 26);
+      if (i % 2048 === 2047) yield;
     }
     for (const [ms, g] of [[5.3, .5], [13.1, -.3], [23.7, .22], [41, .15]]) d[Math.round((ms + side * 1.7) * rate / 1000)] += g;
+    yield;
   }
+  return sides;
+}
+
+function street(ctx) {
+  const rate = ctx.sampleRate, sides = rate === USUAL ? take('echo') : whole(echoes(rate)), buf = ctx.createBuffer(2, sides[0].length, rate);
+  sides.forEach((d, side) => buf.getChannelData(side).set(d));
   const echo = ctx.createConvolver();
   echo.normalize = false;
   echo.buffer = buf;
@@ -218,8 +287,8 @@ export class Sound {
         this.guide = channel('balsis', this.ui);
         const wheels = channel('cels', bus);
         const noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
-        const samples = noise.getChannelData(0);
-        for (let i = 0; i < samples.length; i++) samples[i] = rand(-1, 1);
+        const samples = noise.getChannelData(0), n = samples.length;
+        samples.set(n > USUAL * 3 ? whole(hissing(n)) : take('noise').subarray(0, n));
         const motor = filter(ctx, 'highpass', 38);
         motor.connect(bus);
         this.motor = motor;
@@ -236,8 +305,8 @@ export class Sound {
         this.nearby.own = own;
         this.road = loop(ctx, noise, wheels, 320, .78);
         // Grit that patters all the time and single larger stones. The lengths differ, so the two never repeat together.
-        this.grit = loop(ctx, stones(ctx, 3.1, 75, .2), wheels, 420, .5, 1, 'highpass');
-        this.stones = loop(ctx, stones(ctx, 7.3, 9, .75), wheels, 260, .5, 1, 'highpass');
+        this.grit = loop(ctx, sampled(ctx, 'grit'), wheels, 420, .5, 1, 'highpass');
+        this.stones = loop(ctx, sampled(ctx, 'stones'), wheels, 260, .5, 1, 'highpass');
         this.wind = loop(ctx, noise, wheels, 850, .55, .81);
         // The breeze outside is independent of the air at speed around the car.
         this.rustle = loop(ctx, noise, this.events, 1250, .66, .64);
@@ -302,7 +371,7 @@ export class Sound {
     }
     if (!this.ctx || this.paused || this.ctx.state !== 'running' || !e) return;
     const t = this.ctx.currentTime;
-    const smooth = (param, value, tau = .055) => param.setTargetAtTime(value, t, tau);
+    const smooth = (param, value, tau = .055) => glide(param, value, t, tau);
     // The straight pipe, the supercharger and the open filter make voices of their own, when they are first heard.
     const parts = [this.open && 'straight', this.blown && 'kompresors', this.cone && 'konuss'].filter(p => p && specs[kind].sound[p]);
     const voice = kind + parts.map(p => ({straight: '+', kompresors: 'k', konuss: 'i'})[p]).join('');
@@ -331,16 +400,19 @@ export class Sound {
     smooth(this.road.gain, Math.sqrt(roll) * (grass ? .27 : gravel ? .07 : dirt ? .32 : .18) + plough * (grass ? .20 : .05));
     smooth(this.grit.gain, gravel ? roll * .20 + plough * .12 : 0);
     smooth(this.stones.gain, gravel ? Math.sqrt(roll) * .22 + plough * .12 : 0);
-    smooth(this.grit.rate, .85 + roll * .3);
-    smooth(this.stones.rate, .85 + roll * .3);
+    if (gravel) { // what nobody hears stays as it is
+      smooth(this.grit.rate, .85 + roll * .3);
+      smooth(this.stones.rate, .85 + roll * .3);
+    }
     smooth(this.wind.gain, roll * roll * .135 * (specs[kind].sound.wind ?? 1));
     // The rain itself, and the tyres that hiss through the water.
     if (showers) smooth(this.rain.gain, .035 * this.falling + (dirt ? .02 : .10) * roll * this.wet);
-    smooth(this.squeal.hz, 940 + 262 * drift + 100 * Math.sin(t * 25) + 68 * Math.sin(t * 44));
-    smooth(this.squeal.gain, drift * (dirt === true ? .07 : dirt ? 0 : .46), .035);
+    const squeal = drift * (dirt === true ? .07 : dirt ? 0 : .46);
+    if (squeal) smooth(this.squeal.hz, 940 + 262 * drift + 100 * Math.sin(t * 25) + 68 * Math.sin(t * 44));
+    smooth(this.squeal.gain, squeal, .035);
     const outside = sky && !rolling ? 1 - clamp(v / 13) : 0;
     const gust = outside ? breeze(car.x, car.z) : 0;
-    smooth(this.rustle.hz, (festive ? 370 : 780) + 850 * gust, .34);
+    if (outside) smooth(this.rustle.hz, (festive ? 370 : 780) + 850 * gust, .34);
     smooth(this.rustle.gain, outside * (.006 + .021 * gust), .28);
     if (outside && !this.muted && sky.rain < .48 && (this.birds -= dt * outside) <= 0) {
       this.gardenSounds(t, sky, outside * (1 - 2 * sky.rain));
@@ -485,11 +557,7 @@ export class Sound {
     const hit = clamp(strength), ctx = this.ctx;
     if (!t || this.paused || !hit) return;
     t += from?.late || 0;
-    this.bangs ||= Array.from({length: 4}, () => {
-      const wave = bang(24000), buffer = ctx.createBuffer(1, wave.length, 24000);
-      buffer.getChannelData(0).set(wave);
-      return buffer;
-    });
+    this.bangs ||= [0, 1, 2, 3].map(i => sampled(ctx, 'bang' + i));
     // Never the same one twice in a row.
     this.banged = ((this.banged ?? 0) + 1 + Math.floor(rand(0, 2.99))) % 4;
     const src = ctx.createBufferSource(), gain = volume(ctx, from ? this.nearby.out : this.diesel), rate = rand(1.02, 1.14) - .10 * hit;
@@ -834,8 +902,8 @@ export class Sound {
     });
     if (!v) return;
     const d = Math.max(0, distance), t = ctx.currentTime;
-    v.gain.gain.setTargetAtTime(d > 420 ? 0 : .15 / (1 + (d / 32) ** 1.6), t, .1);
-    v.hz.setTargetAtTime(500 + 2700 / (1 + d / 60), t, .1);
+    glide(v.gain.gain, d > 420 ? 0 : .15 / (1 + (d / 32) ** 1.6), t, .1);
+    glide(v.hz, 500 + 2700 / (1 + d / 60), t, .1);
   }
 
   /** Rollers and fan of the dyno: wheel speed in m/s, null when nobody measures. */

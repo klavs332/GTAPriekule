@@ -42,7 +42,7 @@ export function poorFor({query='',level='light',touch=false,agent='',memory,core
 }
 function tooSlowAt(key=KEY){try{return Number(localStorage.getItem(key))||0}catch{return 0}}
 let asked;
-function cardName(){
+export function cardName(){
  if(asked!==undefined)return asked;
  try{
   const gl=document.createElement('canvas').getContext('webgl2',{powerPreference:'high-performance'}),info=gl.getExtension('WEBGL_debug_renderer_info');
@@ -146,16 +146,17 @@ export const pick=(weak,middle,full,best=full)=>light?weak:medium?middle:ultra?b
 /** Next time one level lower, for a week. */
 export const rememberSlow=()=>{try{localStorage.setItem(touch?light?POOR:KEY:ultra?KEY:medium?LONGER:LONG,Date.now())}catch{}};
 /**
- * Counts driving time under 27 frames a second. After half a minute of it the phone starts with the
- * next lower graphics for a week. Phones that save power at 30 frames are not counted. A computer with
- * ultra graphics goes back to the ordinary ones in the same way, already under 42 frames.
+ * Counts driving time that is not smooth: under 48 frames a second on a screen that is known to show 60, otherwise under 27, as phones
+ * that save power show only 30. After half a minute of it the next start has the next lower graphics, for a week. By then the picture
+ * and the view have already given what they can, see quality.js. Ultra graphics go back to the ordinary ones already under 42.
+ * `screen` is how many frames a second the screen shows, 0 when nobody knows.
  */
 export function slowWatch(remember=rememberSlow,limit=.037){
  let mean=1/60,bad=0,done=false;
- return dt=>{
+ return (dt,screen=0)=>{
   if(done||dt<=0||dt>.5)return;
   mean+=(dt-mean)*Math.min(1,dt);
-  bad=mean>limit?bad+dt:Math.max(0,bad-dt);
+  bad=mean>(screen>50?Math.min(limit,.0208):limit)?bad+dt:Math.max(0,bad-dt);
   if(bad>30){done=true;remember()}
  };
 }

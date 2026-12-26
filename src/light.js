@@ -2,6 +2,7 @@ import * as T from 'three';
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
 import hdr from '../data/materials/kloofendal_38d_partly_cloudy_puresky.hdr';
 import {H} from './height.js';
+import {sight} from './haze.js';
 import {Casters,boundless} from './shadow-parts.js';
 import {colourGrade,weatherTones} from './colour-grade.js';
 import {inMotion,damageCount} from './impacts.js';
@@ -311,7 +312,7 @@ export function lights(scene,renderer){
    if(rich)tintAir(scene.fog.color);else air(scene.fog.color);
    scene.background.copy(scene.fog.color);
    const {rain}=time;
-   scene.fog.near=lerp(NEAR,24,rain);scene.fog.far=lerp(END,rainEnd,rain);
+   scene.fog.near=lerp(NEAR,24,rain)*sight.share;scene.fog.far=lerp(END,rainEnd,rain)*sight.share;
    const {sunset,moonrise}=time,set=Math.min(1,sunset),h=height*(1-sunset);
    // The disc in the sky moves smoothly, the shadows by a degree at a time.
    sunAt(aim,h).toArray(sunState);sunState[3]=warm;
@@ -396,8 +397,10 @@ export function lights(scene,renderer){
   if(all)for(const o of extra)o.castShadow=false;
   for(const o of boundless)o.frustumCulled=false;
  }
+ let first=null; // see prime()
  shadowMap.render=(lamps,world,camera)=>{
   if(!shadowMap.autoUpdate||!lamps.length)return;
+  if(first){const prime=first;first=null;prime(camera)}
   const {needsUpdate}=sun.shadow,job=next.part>=0?next:distant?.part>=0?distant:null;
   if(needsUpdate||job?.part===0)gather(world);
   draw(lamps,world,camera,ultra&&needsUpdate);
@@ -415,7 +418,10 @@ export function lights(scene,renderer){
   spot.set(x,y,z);const a=spot.dot(side),b=spot.dot(up);
   return spot.addScaledVector(side,Math.round(a/texel)*texel-a).addScaledVector(up,Math.round(b/texel)*texel-b);
  };
- return (x,z)=>{
+ const update=(x,z)=>{
+   if(sight.share!==sight.goal){ // slowly, so that nobody sees the haze move
+    const d=sight.goal-sight.share;sight.share=Math.abs(d)<.001?sight.goal:sight.share+Math.sign(d)*.0006;seen=-1;
+   }
    if(seen!==time.version)daylight();
    const now=skyTime.now();drift(now);
    if(!calm)nightUniforms.nightState.value[11]=now*5; // metres the clouds have drifted
@@ -442,5 +448,33 @@ export function lights(scene,renderer){
      farX=x;farZ=z;distant.place(snap(x,y,z,farTexel),550);
      distant.whole=strayed>60;
    }
- }
+ };
+ /**
+  * Builds the shadow shaders of everything that will throw a shadow somewhere, before anybody drives: renderer.compile() leaves them out,
+  * and the first look at each kind of thing would then stop the picture. One thing of every kind is drawn into a tiny map, in the next
+  * picture: only there three.js knows how many lights there are, and with another number it would build other shaders.
+  */
+ update.prime=world=>{
+  const kinds=new Map(),{light}=background(1,box(1),new T.WebGLRenderTarget(4,4),()=>{}),{shadow}=light,old=[];
+  world.traverse(o=>{
+   if(!o.isMesh||!o.castShadow||o.count===0&&!o.instanceMatrix)return;
+   for(const m of [].concat(o.material)){
+    const d=o.customDepthMaterial,cut=m.alphaTest>0||m.alphaToCoverage,key=[d?.uuid,m.shadowSide??m.side,m.visible,!!m.map,!!m.alphaMap,cut,o.isInstancedMesh,!!o.instanceColor,!!o.morphTargetInfluences,o.geometry.isInstancedBufferGeometry,!!o.isSkinnedMesh].join();
+    if(!kinds.has(key))kinds.set(key,o);
+   }
+  });
+  const list=[...new Set(kinds.values())];
+  // They share one material, and three.js looks for its shader again only when the next thing is instanced and the last was not, or the
+  // other way round. So each comes after one of the other sort.
+  const shared=o=>!o.customDepthMaterial&&![].concat(o.material).some(m=>m.alphaTest>0||m.alphaToCoverage),other=[true,false].map(many=>list.find(o=>!!o.isInstancedMesh===many&&shared(o)));
+  const row=list.flatMap(o=>[other[o.isInstancedMesh?1:0],o]).filter(Boolean);
+  first=camera=>{
+   for(const o of list){old.push([o.visible,o.frustumCulled,o.children]);o.visible=true;o.frustumCulled=false;o.children=[]}
+   shadow._frustum={setFromProjectionMatrix(){},intersectsObject:()=>true};
+   try{drawShadows([light],{visible:true,layers:world.layers,children:row},camera)}
+   finally{list.forEach((o,i)=>[o.visible,o.frustumCulled,o.children]=old[i]);shadow.map.dispose()}
+  };
+  return list.length;
+ };
+ return update;
 }

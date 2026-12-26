@@ -3,7 +3,8 @@ import {town,car,lineUp,places,drive,surface,wheelGround,ICE,onPond,blocked,carB
 import {plunge,sink,sinking,TOW} from './sink.js';
 import {ligoStart,trials} from './ligo.js';
 import {dimensions} from './vehicle-dimensions.js';
-import {Sound} from './audio.js';
+import {Sound,ahead as waves} from './audio.js';
+import {write} from './text.js';
 import {Music} from './music.js';
 import {mixer} from './mixer.js';
 import {cartography} from './map.js';
@@ -15,10 +16,12 @@ import {CALM,FAST,evenPace,screenWatch} from './quality.js';
 import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,rainy,rememberRain,seasonLink} from './season.js';
-import {touch,level,poor,ultra,graphicsChoice,phoneChoice,below,nameOf,slept,stepDown,phoneFallback,takeFall,sceneWatch} from './device.js';
+import {touch,level,poor,ultra,graphicsChoice,phoneChoice,below,nameOf,slept,stepDown,phoneFallback,takeFall,sceneWatch,cardName} from './device.js';
 import {graphicsKinds,graphicsNames,graphicsSays} from './graphics-choice.js';
 import {frameMeter,framePanel} from './fps.js';
 import {hiddenTime,loadSays} from './load-time.js';
+import {perf} from './perf-log.js';
+import {perfPanel} from './perf-panel.js';
 import {missions,errands,from,baked,delivery,better,MISSIONS} from './missions.js';
 import {eggs,pick} from './dialogue.js';
 import {updates} from './updates.js';
@@ -77,7 +80,7 @@ import {life} from './life.js';
 import {viewpoint,views,sections,sectionStart} from './compare.js';
 const $=id=>document.getElementById(id);
 /** Writes only what has changed: the same words anew may still make the browser lay out the line, and these come in every frame. */
-const setText=(id,text)=>{const el=$(id),words=String(text);if(el.textContent!==words)el.textContent=words};
+const setText=(id,text)=>write($(id),text);
 function clock(t){
  const cs=Math.round(t*100);
  return Math.floor(cs/6000)+':'+String(Math.floor(cs/100)%60).padStart(2,'0')+','+String(cs%100).padStart(2,'0');
@@ -134,9 +137,9 @@ function tell(s,duration=2600){
  waiting.push([s,duration]);if(waiting.length>4)waiting.shift();
 }
 /** The same scale as in the cabin: every car has its own top and its own fuel cut. */
-let scale=null,scaled='';
+let scale=null,scaled='',turned='';
 function dial(kind){
- scaled=kind;scale=tachometer(kind);
+ scaled=kind;scale=tachometer(kind);turned='';
  const {top,red}=scale,angle=n=>4.68*n/top-2.34;
  const xy=(a,r)=>[110+r*Math.sin(a),110-r*Math.cos(a)].join(' ');
  let svg='';
@@ -146,7 +149,9 @@ function dial(kind){
     if(major)svg+='<text x="'+(110+105*Math.sin(a))+'" y="'+(110-105*Math.cos(a))+'" fill="'+color+'">'+n/1000+'</text>';
  }
  const arc=(from,to)=>'M'+xy(angle(from),81)+' A81 81 0 '+(angle(to)-angle(from)>Math.PI?1:0)+' 1 '+xy(angle(to),81);
- $('dial').innerHTML=svg+'<path stroke="#ffffff40" stroke-width="4" d="'+arc(0,red)+'"/><path stroke="#ff785f99" stroke-width="4" d="'+arc(red,top)+'"/><path id="rev" pathLength="100" stroke="#fff" stroke-width="4" d="'+arc(0,top)+'"/>';
+ $('dial').innerHTML=svg+'<path stroke="#ffffff40" stroke-width="4" d="'+arc(0,red)+'"/><path stroke="#ff785f99" stroke-width="4" d="'+arc(red,top)+'"/>';
+ // The needle lies over the dial in a picture of its own, with its shadow under it, so that the dial itself is drawn only once.
+ $('rev').innerHTML='<path class="dark" pathLength="100" d="'+arc(0,top)+'"/><path pathLength="100" d="'+arc(0,top)+'"/>';
 }
 function meters(s,sound){
  const speed=Math.abs(car.speed)*3.6;
@@ -156,7 +161,8 @@ function meters(s,sound){
  setText('speed',Math.round(speed));setText('gear',car.engine?.manual?car.engine.free?'N':car.engine.gear<0?'R':String(car.engine.gear+1):speed<.3?'N':car.speed<0?'R':String(sound.gear+1));
  $('abs').classList.toggle('on',!!car.abs);
  if(scaled!==car.kind)dial(car.kind);
- $('rev').setAttribute('stroke-dasharray',Math.min(100,sound.rpm/scale.top*100).toFixed(1)+' 100');
+ // A fifth of a hundredth is half a pixel to a pixel and a half of the arc.
+ const part=(Math.round(Math.min(100,sound.rpm/scale.top*100)*5)/5).toFixed(1)+' 100';if(part!==turned)$('rev').setAttribute('stroke-dasharray',turned=part);
  const metres=Math.round(car.km*1000);
  setText('distance',metres<1000?metres+' m':(metres/1000).toFixed(3).replace('.',',')+' km');
 }
@@ -284,6 +290,9 @@ async function run(){
  }
  const setRate=kind=>{showRate(kind);save('fps',rateKind)},switchRate=()=>setRate(rateKinds[(rateKinds.indexOf(rateKind)+1)%3]);
  showRate(read('fps'));$('showFps').onclick=()=>setRate(fps?'nē':'ja');$('showFpsAll').onclick=()=>setRate(rateKind==='viss'?'ja':'viss');
+ // Where the time of every frame goes, saved as a file for those who work on it.
+ const recorder=perfPanel({find:$,read,save,address:location.href,say:notify,info:()=>({versija:updates[0].version,grafika:ultra?'ultra':poor?'poor':level,ziema:winter,telefons:touch,ekranaHz:hertz,kadruIzvele:rate,videokarte:cardName(),
+   parluks:navigator.userAgent,kodoli:navigator.hardwareConcurrency||0,atminaGB:navigator.deviceMemory||0,ekrans:[globalThis.screen.width,globalThis.screen.height,devicePixelRatio],attels:[$('scene').width,$('scene').height]})});
  // How strong the opponents of the career are, see difficulty.js. A race that is on keeps what it began with.
  let difficulty=Object.hasOwn(levels,read('grutiba'))?read('grutiba'):NORMAL;
  function showLevel(){
@@ -803,9 +812,9 @@ async function run(){
  }
  function driftMeter(){
    const s=mode.slide||slideRun;if(s.points<25){if(mode.slide)$('drift').hidden=true;return}
-   $('drift').hidden=false;$('driftPoints').textContent=Math.round(s.points);
+   $('drift').hidden=false;setText('driftPoints',Math.round(s.points));
    const wall=mode.beside;$('drift').classList.toggle('near',!!wall&&wall.worth>=2);
-   $('driftInfo').textContent=Math.round(Math.abs(car.slip)*180/Math.PI)+'° · ×'+s.factor+(wall&&wall.gap<5?' · siena '+wall.gap.toFixed(1).replace('.',',')+' m ×'+wall.worth.toFixed(1).replace('.',','):'')+(!mode.slide&&s.best?' · rekords '+s.best:'');
+   setText('driftInfo',Math.round(Math.abs(car.slip)*180/Math.PI)+'° · ×'+s.factor+(wall&&wall.gap<5?' · siena '+wall.gap.toFixed(1).replace('.',',')+' m ×'+wall.worth.toFixed(1).replace('.',','):'')+(!mode.slide&&s.best?' · rekords '+s.best:''));
  }
  function chooseCar(id,quiet=false){
    if(!mode.life.has(id))return;
@@ -1059,9 +1068,8 @@ async function run(){
        }
      }else next++;
    }
-   $('lap').textContent=next+' / '+(trial.gates.length-1);
-   $('timer').textContent=clock(lap);
  }
+ function timed(){if(race){setText('lap',next+' / '+(trial.gates.length-1));setText('timer',clock(lap))}}
  function toggleMap(){panel(paused==='map'?'':'map')}
  function camera(){if(!story.held&&!film.active){views++;notify(world.cycle())}}
  function fullscreen(){
@@ -1181,20 +1189,20 @@ async function run(){
  const down=id=>keys.has(id)||binds.keys(id).some(code=>keys.has(code));
  function frame(now){
    if(recovering)return;
-   readPad(now);guide.step(now);mode.prepare();
+   const came=perf.on?performance.now():0;readPad(now);guide.step(now);mode.prepare();
    if(paused||away||!rig.on)letGo();
-   if(paused){world.rest((paused==='updates'||paused==='menu')&&!occupied(),true);if(screen.see(now)){save('ekrans',String(screen.rate));hertz=screen.rate;if(rate==='140')frames()}fps?.rest();steady.rest();backdrop(now);requestAnimationFrame(frame);return}
+   if(paused){world.rest((paused==='updates'||paused==='menu')&&!occupied(),true);if(screen.see(now)){save('ekrans',String(screen.rate));hertz=screen.rate;world.screen(hertz);if(rate==='140')frames()}fps?.rest();perf.rest();steady.rest();backdrop(now);requestAnimationFrame(frame);return}
    screen.rest();
    if(idleSince&&now-idleSince>1900){
     // At rest keep steps and wingbeats smooth without redrawing an entire
     // stationary town at the refresh rate of a gaming monitor.
     const birds=!calm&&!poor&&sky.night<.91&&sky.rain<.88;
     const interval=passing.walking(car)?32:birds?(touch?60:40):120;
-    if(now-lastPaint<interval){fps?.rest();steady.rest();requestAnimationFrame(frame);return}
+    if(now-lastPaint<interval){fps?.rest();perf.rest();steady.rest();requestAnimationFrame(frame);return}
    }
    if(rate==='30'){if(now<due-2){requestAnimationFrame(frame);return}due=Math.max(due+1000/CALM,now)}
    else if(touch&&!steady.due(now,hertz)){requestAnimationFrame(frame);return}
-   lastPaint=now;fps?.frame(now);
+   lastPaint=now;perf.begin(now,came);fps?.frame(now);
    if(refit){refit=false;world.resize()}
    const turned=!touch||pad.active||rig.on?0:steer.turn(now);
    const input=controls({forward:down('gas'),back:down('brake'),left:down('left')||Math.max(0,-turned),right:down('right')||Math.max(0,turned),hand:down('hand')});
@@ -1202,6 +1210,7 @@ async function run(){
    const v=car.speed;
    let s=surface(),hit=0;let gone=false,tin=-1;
    let material;
+   perf.to('fizika');
    const dt=simulation.tick(now,t=>{
      // While a scene is acted the car stands on its brakes and nothing else in the town goes on.
      if(film.active){if(!film.scene?.shop)drive(t,{...braked,rev:film.rev});s=surface();return}
@@ -1214,8 +1223,8 @@ async function run(){
        const hard=Math.min(1,.35+car.sink.speed/22);
        towed=mode.life.tow(TOW);sound.splash(hard);if(!calm)pad.rumble(hard);endSlide(false);
      }
-     struck=Math.max(struck,passing.step(t,car,{quiet:calmTown(),night:sky.night}));
-     struck=Math.max(struck,mode.step(t,struck,input.hand));
+     perf.to('satiksme');struck=Math.max(struck,passing.step(t,car,{quiet:calmTown(),night:sky.night}));
+     perf.to('karjera un pretinieki');struck=Math.max(struck,mode.step(t,struck,input.hand));perf.to('fizika');
      hit=Math.max(hit,struck);sliding(t,struck);
      if(tin<0&&roaming()&&!gone&&!sinking(car))tin=touched(car,mode.life.state.korki);
      s=surface();timing(t);if(!mode.choosing)errandStep(t,s.type);advanceImpacts(t);
@@ -1225,6 +1234,7 @@ async function run(){
      material??=hits[0]?.kind;
      world.fragments(t,hits);
    },world.rate);
+   perf.to('spēles gaita');
    net.drawn(now-simulation.share*10);
    if(gone&&!paused){pulledOut(towed);s=surface()}
    const rub=car.engine?car.scrub:Math.abs(car.slip)*2+(input.hand?.42:0);
@@ -1254,15 +1264,17 @@ async function run(){
    if(tin>=0&&!paused&&roaming())capTaken(tin);
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
    // The full driving model knows how hard the tyres slide.
+   perf.to('skaņa');
    sound.update(dt,car,rub*(winter?.16:1),winter?s.look!==0&&s.look!==ICE:s.look,false,story.rolling||!!sinking(car),film.active||mode.parked||mode.testing?null:sky);
    sound.others(dt,car,film.active?[]:calmTown()?others.concat(passing.cars):others);
-   world.services.setGatis(errand.i!==1&&!mode.away);
+   perf.to('spēles gaita');world.services.setGatis(errand.i!==1&&!mode.away);
    const target=mode.gate||(next&&trial.gates[next]),course=mode.course||(race?trialCourse(trial.path,trial.marks,next):null);
    bend.paint(film.active||mode.scene?null:course,car);
    // The accident moves the car while it is drawn, so there the car must not be put back.
    const putBack=smooth.show(simulation.share,story.rolling?[]:[car],passing.cars,rivals);
    try{
-   map.radar(target,net.town?around().concat(rivals):others);
+   if(perf.on)perf.where(car.x,car.z,car.speed,passing.cars.length,others.length);
+   perf.to('mazā karte');map.radar(target,net.town?around().concat(rivals):others);
    world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
      {i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,races:mode.races},mode.smoke(others,film.active),course,mode.driftTrack,calmTown()?passing:null);
    }finally{putBack();car.thud=0}
@@ -1270,9 +1282,9 @@ async function run(){
      sound.rollover(blow);
      if(!calm)pad.rumble(blow.strength);
    }
-   meters(s,sound);driftMeter();
+   perf.to('rādītāji');meters(s,sound);driftMeter();timed();recorder.tick();
    $('load').hidden=true;
-   world.rest(Math.abs(car.speed)<.2&&!car.gas&&!occupied());
+   perf.to('darbi stāvot');world.rest(Math.abs(car.speed)<.2&&!car.gas&&!occupied());perf.end();
    requestAnimationFrame(frame);
  }
  dial(car.kind);
