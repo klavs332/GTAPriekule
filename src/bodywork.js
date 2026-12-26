@@ -162,8 +162,8 @@ export function deckGeometry(body,from,to){
 
 /** Windscreen, roof and rear screen. uv = (position along silhouette, 0 centre..1 edge). */
 export function roofGrid(body){
- const {silhouette,tuck,hatch}=body.spec,n=silhouette.length-1,sub=detail.grid<1?5:9;
- // `tuck` leans the flanks further in towards the tail.
+ const {silhouette,tuck,hatch,bow=9}=body.spec,n=silhouette.length-1,sub=detail.grid<1?5:9;
+ // A lower `bow` rounds the roof further in towards the middle. `tuck` leans the flanks further in towards the tail.
  const lean=z=>body.spec.lean+(tuck?tuck(z):0);
  const lines=[0,1,2,3].map(k=>curve(silhouette.map((p,i)=>[i,p[k]])));
  function edge(q){
@@ -179,7 +179,7 @@ export function roofGrid(body){
   return [f*(z-last.zc-(last.ze-last.zc)*w),f*(body.shoulder(z)-.004-last.yc-(last.ye-last.yc)*(.5*w+.5*a**9))];
  };
  /** Point on the roof or a screen: position along the silhouette, 0 centre..1 edge. */
- function point(q,a){const {zc,yc,ze,ye,x}=edge(q),w=a*a,[dz,dy]=settle(q,a);return [a*x,yc+(ye-yc)*(.5*w+.5*a**9)+dy,zc+(ze-zc)*w+dz]}
+ function point(q,a){const {zc,yc,ze,ye,x}=edge(q),w=a*a,[dz,dy]=settle(q,a);return [a*x,yc+(ye-yc)*(.5*w+.5*a**bow)+dy,zc+(ze-zc)*w+dz]}
  const top=grid(n*sub,cols,(i,j)=>{
   const q=i/sub,t=j/cols*2-1,a=1-(1-Math.abs(t))**1.35,p=point(q,a);
   return [Math.sign(t)*p[0],p[1],p[2],q/n,a];
