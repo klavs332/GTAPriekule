@@ -698,7 +698,7 @@ export class Sound {
     }
     const src = ctx.createBufferSource(), gain = volume(ctx, this.events), t = ctx.currentTime;
     src.buffer = this.sign;
-    gain.gain.value = .3;
+    gain.gain.value = .4;
     src.connect(gain);
     src.start(t);
     src.stop(t + this.sign.duration);

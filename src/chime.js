@@ -1,32 +1,17 @@
 // The sign that a lamp in the speedometer has come on, and when it is given. The lamps are in condition.js.
-const bell=(hz,at,level=1)=>({at,length:1.5,level,parts:[[hz,1,.42],[hz*2,.34,.27],[hz*2.76,.13,.15],[hz*5.4,.05,.045]]}); // Hz, share, seconds to a third
-const beep=at=>({at,length:.095,level:.62,parts:[[1760,1],[3520,.16],[5280,.07]]}); // as loud from start to end
-// A warm one from the speakers of the doors: a soft start, little on top, and two strings a hair apart that make it swim.
-// After the character of the gong in BMWs from the E90 on, by ear and memory: no recording, and the notes are a guess.
-const warm=(hz,at=0,level=1,length=1.9)=>({at,length,level,attack:.009,parts:[[hz*.9985,.55,.5],[hz*1.0015,.55,.46],[hz*2,.3,.3],[hz*3,.1,.16],[hz*4.02,.035,.07]]});
-/** To choose from, made for the game. */
-export const chimes={
- gongs:{name:'Gongs',notes:[bell(587.33,0)]},
- pikstieni:{name:'Trīs pīkstieni',notes:[beep(0),beep(.17),beep(.34)]},
- dingdong:{name:'Ding-dong',notes:[bell(783.99,0,.8),bell(587.33,.3)]},
- silts:{name:'Silts gongs',notes:[warm(523.25)]},
- divi:{name:'Silts gongs divreiz',notes:[warm(523.25,0,.9,1.4),warm(523.25,.55,.9,1.4)]},
- akords:{name:'Silts divskanis',notes:[warm(659.25,0,.75),warm(523.25,.045,.75)]}
-};
-export const CHIME='silts';
-/** The samples of one, up to 1 at the loudest. */
-export function chiming(rate,kind=CHIME){
- const {notes}=chimes[kind],wave=new Float32Array(Math.ceil(Math.max(...notes.map(n=>n.at+n.length))*rate));
- for(const {at,length,level,attack=.004,parts} of notes){
-  const from=Math.round(at*rate),n=Math.floor(length*rate);
-  for(let i=0;i<n&&from+i<wave.length;i++){
-   const t=i/rate,edge=Math.min(1,t/attack,(length-t)/.012);let x=0;
-   for(const [hz,share,fade] of parts)x+=share*Math.sin(2*Math.PI*hz*t)*(fade?Math.exp(-t/fade):1);
-   wave[from+i]+=x*level*edge;
-  }
+// After the gong of BMWs from the E90 on: three pure tones run up into a chord of D major, swim together and die away.
+// The figures are measured, the samples are made here. {hz, from: seconds, level: share}
+const tones=[{hz:366,from:0,level:.68},{hz:441,from:.035,level:.93},{hz:593,from:.07,level:1}];
+const FADE=.4,SWELL={hz:3.63,depth:.31,top:.133},LENGTH=1.95; // seconds to a third; the slow waves, the first at its height after `top`
+/** The samples of the chime, up to 1 at the loudest. */
+export function chiming(rate){
+ const wave=new Float32Array(Math.ceil(LENGTH*rate));
+ for(let i=0;i<wave.length;i++){
+  const t=i/rate,all=Math.exp(-t/FADE)*(1+SWELL.depth*Math.cos(2*Math.PI*SWELL.hz*(t-SWELL.top)))*Math.min(1,(LENGTH-t)/.12);
+  for(const {hz,from,level} of tones)if(t>from)wave[i]+=all*level*Math.min(1,(t-from)/.012)*Math.sin(2*Math.PI*hz*(t-from));
  }
- const top=wave.reduce((m,x)=>Math.max(m,Math.abs(x)),0),peak=Math.max(...notes.map(n=>n.level));
- return wave.map(x=>x/top*peak);
+ const top=wave.reduce((m,x)=>Math.max(m,Math.abs(x)),0);
+ return wave.map(x=>x/top);
 }
 
 /** Milliseconds: faults this close together are one event and the first crunch is over, no second sign so soon after,

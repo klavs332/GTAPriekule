@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:"export * from './chime.js';export * from './condition.js';"},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {chimes,chiming,warner,lamps,strike,whole}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {chiming,warner,lamps,strike,whole}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 /** Rings between `from` and `to` ms at 60 paints a second; `at` gives the lamps of that moment. */
 const listen=(w,from,to,at,kind='bmw')=>{const rang=[];for(let t=from;t<to;t+=16)if(w(kind,at(t),t))rang.push(t);return rang};
 const on=(...ids)=>ids.map(id=>({id,bad:id===id.toUpperCase()})),none=()=>[];
@@ -36,9 +36,9 @@ test('Getting into a car with old faults is silent, new ones in it ring',()=>{
  const w=warner();assert.equal(listen(w,0,5000,()=>on('motors','riepas')).length,0,'from the first moment of the game');
  assert.equal(listen(w,5000,9000,()=>on('ella'),'golf').length,0);assert.equal(listen(w,9000,14000,()=>on('ella','bremzes'),'golf').length,1);
 });
-test('Every sign is short, starts and ends without a click and is never over the top',()=>{
- for(const kind in chimes)for(const rate of [44100,48000]){
-  const d=chiming(rate,kind),top=d.reduce((m,x)=>Math.max(m,Math.abs(x)),0);
-  assert.ok(d.length/rate>.3&&d.length/rate<2.1&&top>.5&&top<=1.0001,kind);assert.ok(Math.abs(d[0])<.001&&Math.abs(d.at(-1))<.01,kind);
+test('The chime is short, starts and ends without a click and is never over the top',()=>{
+ for(const rate of [24000,48000]){
+  const d=chiming(rate),top=d.reduce((m,x)=>Math.max(m,Math.abs(x)),0);
+  assert.ok(d.length/rate<2.1&&top>.99&&top<=1.0001);assert.ok(Math.abs(d[0])<.001&&Math.abs(d.at(-1))<.001);
  }
 });
