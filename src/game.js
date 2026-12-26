@@ -15,7 +15,7 @@ import {garage,bmwPaints} from './cars.js';
 import {winter,december,rainy,rememberRain,seasonLink} from './season.js';
 import {touch,level,poor,ultra,graphicsChoice,phoneChoice,below,nameOf,slept,stepDown,takeFall,sceneWatch} from './device.js';
 import {frameMeter} from './fps.js';
-import {missions,errands,from,baked,delivery,better} from './missions.js';
+import {missions,errands,from,baked,delivery,better,MISSIONS} from './missions.js';
 import {eggs,pick} from './dialogue.js';
 import {updates} from './updates.js';
 import {hasNews,showNews,watchRelease} from './news.js';
@@ -49,6 +49,8 @@ import {parsePlace} from './place-report.js';
 import {carsIn,lookIn,storyIn,FIRST,TOLD,collection} from './career.js';
 import {storyMode,OPENING,DITCH} from './story-mode.js';
 const BEGINNING=new Set([...OPENING,DITCH]); // these have the Getz and the place of the first race around them
+/** The acted scenes in the order of the story. */
+const TALE=['tomasa-leciens','pie-gaismas','getza-logs','gravis','atlikums','atlikums-golfs','septita-vieta','pirma-vizite','veltas-ieraksts','asas-riepas','kurs-filmeja','prieksnieks','tresa-vieta','tresa-vieta-pec','par-gati','klava-noteikums','visa-priekule','priekules-karalis','pec-titriem'];
 import {films,scenes} from './film/player.js';
 import {H as groundHeight} from './height.js';
 import {ACTS} from './story.js';
@@ -229,8 +231,15 @@ async function run(){
  }
  $('curve').onclick=()=>{place.curve=CURVES[(CURVES.indexOf(place.curve)+1)%CURVES.length];save('liekums',place.curve);fitView()};
  $('seatReset').onclick=()=>{Object.assign(place,{field:100,up:0,back:0});for(const [name,,,,key] of sliders)save(key,place[name]);fitView()};
- $('seat').hidden=touch;$('curve').hidden=level!=='full';
- $('seat').ontoggle=()=>adjust($('seat').open&&paused==='settings');
+ $('curve').hidden=level!=='full';
+ // The parts of the settings: one at a time. The one he looked at last is open again until the game is loaded anew.
+ const tabs=[...$('settingsTabs').querySelectorAll('[role=tab]')];tabs.find(b=>b.dataset.tab==='skats').hidden=touch;
+ function settingsTab(id){
+   $('settings').dataset.tab=id;for(const b of tabs)b.setAttribute('aria-selected',String(b.dataset.tab===id));
+   $('settingsBody').scrollTop=0;adjust(paused==='settings'&&id==='skats');
+ }
+ const turnTab=step=>{const list=tabs.filter(b=>!b.hidden),i=list.findIndex(b=>b.dataset.tab===$('settings').dataset.tab);settingsTab(list[(i+step+list.length)%list.length].dataset.tab)};
+ for(const b of tabs)b.onclick=()=>settingsTab(b.dataset.tab);
  fitView();
  // The frame rate and the graphics level beside the clock, off until somebody wants to know.
  let fps=null;
@@ -388,7 +397,7 @@ async function run(){
  const pad=gamepad(undefined,id=>padBinds.keys(id));let away=false,onPad=false;
  const padBinds=keyBinds({saved:read('pultspogas'),save:text=>save('pultspogas',text),list:padActions,ok:padFree,share:padShare,name:n=>labels(pad.id)[n]||''}),keyList=keySetup(binds,padBinds);
  const pressFor=id=>(onPad?padBinds:binds).label(id);
- const menus=padMenu({close:()=>panel(''),back:()=>paused==='career'&&mode.stepBack(),open:name=>name==='career'?mode.toggle():name==='howto'?mode.guide():panel(name),zoom:closer=>$(closer?'plus':'minus').click()});
+ const menus=padMenu({close:()=>panel(''),back:()=>paused==='career'&&mode.stepBack(),open:name=>name==='career'?mode.toggle():name==='howto'?mode.guide():panel(name),zoom:closer=>$(closer?'plus':'minus').click(),tab:turnTab});
  // A steering wheel, pedals and a shifter: wheel.js. The gear lever of the player: gearbox.js.
  const rig=wheel({saved:read('sture'),save:text=>save('sture',text)}),box=gearbox({manual:read('karba')==='manuala',save:on=>save('karba',on?'manuala':'automats')});
  const force=ffb({turned:()=>rig.value('steer'),saved:read('speks'),save:text=>save('speks',text),facing:()=>rig.facing,
@@ -443,7 +452,7 @@ async function run(){
    if(on===onPad)return;
    onPad=on;document.body.classList.toggle('pad',on);
    if(!on)return menus.hide();
-   $('padHelp').open=true;$('padLost').hidden=true;
+   $('padHelp').open=true;if(paused!=='settings')settingsTab('vadiba');$('padLost').hidden=true;
    keyList.paint();$('dynoClose').dataset.hint=labels(pad.id).b;
  }
  function readPad(now){
@@ -471,7 +480,7 @@ async function run(){
      else if(does('enter')){if(!meets.enter()&&(!$('prompt').hidden||!guide.answer()))mode.enter()}
      else if(does('camera'))camera();
      else if(does('career'))mode.toggle();
-     else if(does('missions'))toggleErrands();
+     else if(does('missions'))toggleStory();
      else if(does('garage'))toggleGarage();
      else if(does('reset'))reset();
      else if(does('gears'))shifting();
@@ -494,7 +503,7 @@ async function run(){
    if(paused==='compare'&&name!=='compare')pair.close();
    keyList.stop();volumeBox(false);paused=name;film.hold(!!name);release();simulation.reset();smooth.clear();idleSince=0;
    if(!STAGE.has(name))world.stage(null);
-   adjust(name==='settings'&&$('seat').open);
+   if(name==='settings')settingsTab($('settings').dataset.tab);else adjust(false);
    $('overlay').hidden=!name;
    for(const card of $('overlay').children)card.hidden=card.id!==name;
    if(name==='menu'){guide.menu();[$('menuBoss').textContent,$('menuCar').textContent]=mode.lines;$('menuMore').open=false}
@@ -513,7 +522,7 @@ async function run(){
      showNews();
      if(newsPending){save('versija',updates[0].version);newsPending=false}
    }
-   if(name==='menu'||name==='settings')$(name).querySelector('button:not(.live)').focus({preventScroll:true});
+   if(name==='menu')$(name).querySelector('button:not(.live)').focus({preventScroll:true});
    setStage(name);
  }
  // Behind the pause menu and the blacklist the player's car is seen from all sides. While something is acted or shown, the picture stays as it is.
@@ -542,7 +551,7 @@ async function run(){
    const others=company().concat(mode.others());
    world.draw(0,surface().type,mode.gate||(next&&trial.gates[next]),0,0,others,{i:errand.goal??-1,act:'',cargo:errand.cargo,mood:0,shop:mode.shop,races:mode.races},[],mode.course,mode.driftTrack,calmTown()?passing:null);
  }
- const DURING=new Set(['','menu','settings','wheel','install','updates','saves','account','spot','howto','named','leaders','steerPick','steerHold']); // open while the story is told
+ const DURING=new Set(['','menu','settings','wheel','install','updates','saves','story','account','spot','howto','named','leaders','steerPick','steerHold']); // open while the story is told
  function stopRace(){
    race=running=false;next=0;$('clock').hidden=true;
  }
@@ -798,11 +807,30 @@ async function run(){
  $('goLeaders').onclick=$('mapLeaders').onclick=showLeaders;
  // From the spot where he is now into the scene and back again.
  const rerun=id=>BEGINNING.has(id)||scenes[id].shop?(save('resume',JSON.stringify([car.x,car.z,car.dir])),location.hash='aina='+id,location.reload()):roaming()&&!mode.chasing?acted([id],null,true):notify('Vispirms pabeidz iesākto',3200);
- const reels=Object.values(scenes).map(({id,title})=>{const b=document.createElement('button');b.textContent='Noskatīties ainu “'+title.replace(/[“”]/g,'')+'”';b.onclick=()=>rerun(id);$('replayFilms').append(b);return [id,b]});
+ // The story: its acted scenes in their order, those he has seen can be watched again, the others say when they come.
+ const reels=TALE.filter(id=>scenes[id]).map((id,i)=>{
+   const li=document.createElement('li'),b=document.createElement('button');
+   b.innerHTML='<i>'+String(i+1).padStart(2,'0')+'</i><b></b><span></span><svg><use/></svg>';b.querySelector('b').textContent=scenes[id].title.replace(/[“”]/g,'');
+   b.onclick=()=>rerun(id);li.append(b);$('storyList').append(li);return [id,b];
+ });
+ function toggleStory(){
+   if(paused==='story')return panel('');
+   let seen=0,next=false;
+   for(const [id,b] of reels){
+     const had=mode.life.seen(id)||mode.told(id),boss=mode.reelOf(id);seen+=had;b.disabled=!had||poor||story.active;
+     const now=!had&&!next;if(now)next=true;
+     b.className=had?'seen':now?'now':'';b.querySelector('use').setAttribute('href',had?'#play-icon':'#lock-icon');
+     b.querySelector('span').textContent=had?'Noskatīties vēlreiz':id==='asas-riepas'?'Kad pirmo reizi maini riepas':boss?(now?'Nākamā aina · ':'')+boss:'Spēles sākumā';
+   }
+   $('storyNext').textContent=mode.lines[0];$('storyBar').style.transform='scaleX('+seen/reels.length+')';$('storyCount').textContent=seen+' no '+reels.length+' ainām';
+   $('storySay').hidden=!poor;$('storySay').textContent='Šajā telefonā ainas nerāda, bet stāsts iet uz priekšu tāpat.';
+   panel('story');
+ }
+ $('storyGo').onclick=()=>mode.toggle();
  flushCareer=()=>mode.life.flush();
  accountPanel=accountMenu({konts,notify,close:()=>panel(nameless?'named':'')});
  $('goAccount').onclick=$('nameAccount').onclick=()=>{panel('account');accountPanel.open()};
- $('goSaves').onclick=()=>{for(const [id,b] of reels)b.hidden=poor||story.active||!mode.life.seen(id)&&!mode.told(id);showSaves();panel('saves')};
+ $('goSaves').onclick=()=>{showSaves();panel('saves')};
  // Playing together. The address of the page doubles as the invitation.
  let invited=roomCode(new URLSearchParams(location.search).get('istaba'));
  const net=network({
@@ -933,7 +961,8 @@ async function run(){
  });
  $('allMissions').onclick=()=>startErrand(0,true);
  $('stopMission').onclick=()=>{stopErrand();panel('');notify('Brīvais brauciens')};
- $('goMissions').onclick=toggleErrands;
+ // The errands rest for now, see MISSIONS in missions.js. Their panel stays, also for the tests.
+ $('goErrands').hidden=!MISSIONS;$('goErrands').onclick=toggleErrands;$('goStory').onclick=toggleStory;
  function toggleUpdates(){panel(paused==='updates'?'':'updates')}
  $('goUpdates').onclick=toggleUpdates;
  $('summer').onclick=()=>season(false);$('winter').onclick=()=>season(true);
@@ -1045,7 +1074,7 @@ async function run(){
    if(act==='map')return toggleMap();
    if(act==='garage')return toggleGarage();
    if(act==='lobby')return toggleLobby();
-    if(act==='missions')return toggleErrands();
+    if(act==='missions')return toggleStory();
     if(act==='career')return mode.toggle();
     if(act==='news')return toggleUpdates();
    if(act==='compare')return togglePair();
