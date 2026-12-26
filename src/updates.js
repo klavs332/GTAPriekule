@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.270',date:'26.12.2026.',title:'Serveris vairs neiziet no atmiņas, un ielāde pārdzīvo izlaišanu',changes:[
+  ['Drošāka ielāde',
+   'Spēle vairs nepaliek pusceļā, ja ielādes laikā iznāk jauna versija vai uz brīdi pazūd savienojums',
+   'Ja ielāde neizdodas, pieskaries ekrānam, lai mēģinātu vēlreiz']
+ ]},
  {version:'1.269',date:'26.12.2026.',title:'Jauna NFS Priekule ikona telefonam un datoram',changes:[
   ['Jauna spēles ikona',
    'Telefonā un datorā meklē zilo auto ar uzrakstu “NFS Priekule”']
