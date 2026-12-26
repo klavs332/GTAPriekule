@@ -84,7 +84,7 @@ function valance(parts,m,low){
  parts.add(loft(profile),m.black);
 }
 
-function details(chassis,cabin,m,number,medal,low){
+function*details(chassis,cabin,m,number,medal,low){
  const parts=assembly(chassis),plates=plate(number);
  kidneys(parts,m);valance(parts,m,low);
  for(const [y,z,turn,tilt] of [[.453,-2.14,pi,0],[.789,2.265,0,-.176]]){
@@ -114,7 +114,7 @@ function details(chassis,cabin,m,number,medal,low){
  if(!low)for(const side of [-1,1])for(const [x,z,turn] of [[.21,2.377,.075],[.66,2.302,.44]]){
   parts.add(new T.TorusGeometry(.0105,.0014,5,16),m.dark,[side*x,.51,z],[0,side*turn,0]);
  }
- parts.finish();
+ yield*parts.steps();
  const inside=assembly(cabin);
  // Blades and arms parked against the bottom of the curved windscreen.
  for(const start of [-.635,.008]){
@@ -126,23 +126,26 @@ function details(chassis,cabin,m,number,medal,low){
  inside.add(new T.TorusGeometry(.164,.017,low?5:8,low?22:36),m.trim,[-.363,.915,-.185],[-.34,0,0]);
  inside.box(m.trim,[-.363,.915,-.185],[.31,.048,.045],0,[-.34,0,0]);
  inside.rod(m.trim,[-.363,.915,-.195],[-.363,.845,-.39],.062,low?10:20);
- inside.finish();
+ yield*inside.steps();
 }
 
-export function buildE91({remote,phone,low,color,number,tucked,emblem,medal,wheelAt}){
+export function*buildE91({remote,phone,low,color,number,tucked,emblem,medal,wheelAt}){
  const group=new T.Group(),chassis=new T.Group(),cabin=new T.Group();
  group.name='BMW E91';group.add(chassis);chassis.add(cabin);
  const lights={value:new T.Vector3(.25,0,0)},street=remote||phone?null:{townView:{value:null},useTownView:{value:false}};
  const mats=materials(color,street,lights,emblem);
- const model=e91Panels({chassis,cabin,lod:low?1:0,mats});
+ yield;
+ const model=yield*e91Panels({chassis,cabin,lod:low?1:0,mats});
  const spec={axles:model.axles,track:model.track,radius:model.radius,arch:.357,drive:'rear',revs:6000,dial:260};
  for(const [name,role] of [['rubber','tyre'],['tread','tread']]){
   const m=mats[name]=tucked(enamel(0x484b4e,12,0x171717),spec,chassis);
   m.defines={NO_SNOW:1};finish(m,'rubber');finishRubber(m,role,1);
  }
- const wheels=[-1,1].flatMap(side=>spec.axles.map(z=>wheelAt(group,side,z,spec,mats)));
- details(chassis,cabin,mats,number,medal,low);
+ yield;
+ const wheels=[];for(const side of [-1,1])for(const z of spec.axles)wheels.push(yield*wheelAt(group,side,z,spec,mats));
+ yield*details(chassis,cabin,mats,number,medal,low);
  const dash=remote?null:e91Dash(chassis,spec,{paint:mats.paint});
- contactShadow(group,[-2.137,2.39],.87,model);
- return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.45,paint:mats.paint.color,street};
+ yield;
+ yield*contactShadow(group,[-2.137,2.39],.87,model);
+ yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.45,paint:mats.paint.color,street};
 }

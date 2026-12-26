@@ -1,5 +1,6 @@
 // BMW 328i E36 saloon. Adapted from BMW E36 by Danik Semyvol (daniksemyvol), CC BY 4.0. The conversion is in tools/e36.mjs;
 // lamps, tyres, brakes, badges, plates and the tailpipe are made here.
+import {each} from './steps.js';
 import * as T from 'three';
 import {assembly,contactShadow,enamel,paintedLabel,plain,plate} from './car.js';
 import {rubberMap} from './bmw-tyres.js';
@@ -93,13 +94,14 @@ const lettering=()=>{
 };
 
 /** Everything cars.js needs to finish the car. `badge` is the maker's emblem, `medal` its round plate. */
-export function buildE36({remote,phone,low,color,number,tucked,emblem,medal}){
+export function*buildE36({remote,phone,low,color,number,tucked,emblem,medal}){
  const group=new T.Group(),chassis=new T.Group(),outside=new T.Group(),cabin=new T.Group();
  group.name='BMW 328i';group.add(chassis);chassis.add(outside,cabin);
  const lights={value:new T.Vector3(.25,0,0)};
  const street=remote||phone?null:{townView:{value:null},useTownView:{value:false}};
  const mats=materials(color,street,lights),lod=low?1:0;
- const {model,part}=carPanels('e36',{chassis,cabin,lod,mats});
+ yield;
+ const {model,part}=yield*carPanels('e36',{chassis,cabin,lod,mats});
  const spec={axles:AXLES,radius:RADIUS,arch:ARCH,track:TRACK,drive:'rear',revs:7000,redline:6500,dial:260};
  const rubber=['rubber','tread'].map(k=>{
   const m=tucked(noSnow(enamel(0x434446,k==='tread'?6:8,k==='tread'?0x080808:0x111111)),spec,chassis);
@@ -107,7 +109,7 @@ export function buildE36({remote,phone,low,color,number,tucked,emblem,medal}){
  });
  // 225/45 R17 around the model's own rims.
  const shoe=tyre(low,r=>226+(r-217)*(RADIUS*1000-226)/(305-217),1.10);
- const wheels=[-1,1].flatMap(side=>AXLES.map(z=>{
+ const wheels=yield*each([-1,1].flatMap(side=>AXLES.map(z=>[side,z])),([side,z])=>{
   const rear=z>0,pivot=new T.Group(),wheel=assembly(pivot),turn=[0,side<0?pi:0,0],[wall,crown]=shoe;group.add(pivot);pivot.position.set(side*TRACK,RADIUS,z);
   wheel.add(wall.clone(),rubber[0],null,turn);wheel.add(crown.clone(),rubber[1],null,turn);
   if(!low)wheel.add(medal(.031,24),emblem,[side*CAP,0,0],[0,side*pi/2,0]);
@@ -119,7 +121,8 @@ export function buildE36({remote,phone,low,color,number,tucked,emblem,medal}){
   if(side<0)grip.rotation.x=pi;
   pivot.traverse(o=>{if(o.material?.userData.follow)o.onBeforeRender=o.material.userData.follow});
   return {pivot,rolling,front:!rear};
- }));
+ });
+ yield;
  const parts=assembly(outside),plates=plate(number),n=low?14:30;
  for(const [y,z,turn,tilt] of PLATES){
   parts.box(mats.black,[0,y,z],[.536,.122,.014],.005,[tilt,turn,0,'YXZ']);
@@ -151,9 +154,10 @@ export function buildE36({remote,phone,low,color,number,tucked,emblem,medal}){
   parts.box(mats.floor,[s*.68,.28,0],[.10,.09,1.9]);
  }
  parts.box(mats.floor,[0,.20,0],[1.42,.05,1.95]);parts.box(mats.floor,[0,.30,-1.42],[.84,.2,.9]);parts.box(mats.floor,[0,.32,1.50],[.84,.2,1.2]);
- parts.finish();
+ yield*parts.steps();
  const dash=remote?null:e36Interior(chassis,spec,{paint:mats.paint});
- contactShadow(group,[-2.10,2.34],.85,model);
- return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.40,paint:mats.paint.color,street};
+ yield;
+ yield*contactShadow(group,[-2.10,2.34],.85,model);
+ yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.40,paint:mats.paint.color,street};
 }
 const PIPE=.288,CAP=.092,PLATES=[[.425,-2.105,pi,0],[.70,2.262,0,-.10]],BADGES=[[0,.735,-1.955],[0,.90,2.261],[.44,.892,2.241]];
