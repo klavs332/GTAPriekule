@@ -41,6 +41,7 @@ function finish(seed){
  if(winter)material.defines={...material.defines,NO_SNOW:1};
  return {material,bulbs};
 }
+const shade=(group,axles)=>contactShadow(group,[-2.05,2.05],.84,{axles:[axles[0],axles[1]],track:.75});
 function makeCar(look,ground){
  const seed=seedOf(look),{body,wheels,far,axles}=pieces(seed),paint=coats.get(seed)??finish(seed),{material,bulbs}=paint,group=new T.Group(),lean=new T.Group();
  coats.delete(seed);
@@ -52,7 +53,7 @@ function makeCar(look,ground){
   pivot.position.set(s*.66,HUB,z);w.position.set(-s*.66,-RISE,0);hub.add(w);pivot.add(hub);group.add(pivot);
   return {pivot,hub,steers:front===0};
  }));
- contactShadow(group,[-2.05,2.05],.84,{axles:[axles[0],axles[1]],track:.75});
+ shade(group,axles);
  group.name='Garāmbraucējs';group.rotation.order='YXZ';
  let spin=0,pitch=0,roll=0,v=null,dir=0,steer=0;
  let blink=0,signal=0;
@@ -310,6 +311,8 @@ export function bystander(look){
 
 export function passersBy(scene){
  prepare();
+ // The three kinds of cars and the shade under them, so that the first one does not stop the picture.
+ for(let look=0;look<LOOKS;look++){const {axles}=pieces(seedOf(look)),spare=new T.Group();shade(spare,axles);spare.children[0].geometry.dispose()}
  const ground=roadHeight(),cars=new Map(),cloth=new T.MeshLambertMaterial({vertexColors:true,defines:{NO_SNOW:1}});
  const veil=()=>new T.MeshLambertMaterial({vertexColors:true,transparent:true,defines:{NO_SNOW:1}});
  // Made with the town, so that nothing stops when the first one appears.

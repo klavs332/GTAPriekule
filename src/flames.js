@@ -119,16 +119,16 @@ export function flames(scene){
  };
  /**
   * `cars`: [{id,kind,x,z,dir,speed,bang}], bang is how strong a pop goes off in this frame. `chassisOf(id)` is the
-  * sprung part of that car's model, if there is one.
+  * sprung part of that car's model, if there is one, `pipesOf(id)` its tailpipes when a body kit has brought others.
   */
- return (dt,cars,camera,height,night=0,chassisOf=()=>null)=>{
+ return (dt,cars,camera,height,night=0,chassisOf=()=>null,pipesOf=()=>null)=>{
   for(const c of cars){
-   const ends=pipes[c.kind];if(!ends||!c.bang||Math.hypot(c.x-camera.position.x,c.z-camera.position.z)>NEAR)continue;
+   const own=pipesOf(c.id),ends=own||pipes[c.kind];if(!ends||!c.bang||Math.hypot(c.x-camera.position.x,c.z-camera.position.z)>NEAR)continue;
    // Of two pipes sometimes only one spits.
    const only=ends.length>1&&Math.random()<.35?Math.floor(Math.random()*ends.length):-1;stand(c,chassisOf(c.id));
    ends.forEach((at,i)=>{
     if(only>=0&&i!==only)return;if(live.length>=MOST)live.shift();
-    live.push({id:c.id,kind:c.kind,at,lip:lips[c.kind],age:0,life:.13+.15*c.bang*(.7+.6*Math.random()),long:(.30+.85*c.bang**1.5)*(.85+.3*Math.random()),bend:Math.random()*2-1,seed:Math.random()*90,power:.45+.55*c.bang});
+    live.push({id:c.id,kind:c.kind,at,lip:own?null:lips[c.kind],age:0,life:.13+.15*c.bang*(.7+.6*Math.random()),long:(.30+.85*c.bang**1.5)*(.85+.3*Math.random()),bend:Math.random()*2-1,seed:Math.random()*90,power:.45+.55*c.bang});
     // Burning soot flies out with the first bang and stays behind on the road.
     const f=Math.sin(c.dir),g=-Math.cos(c.dir),v=c.speed||0;
     for(let n=Math.round(SPARKS*.13*c.bang*(.4+Math.random()));n>0;n--){

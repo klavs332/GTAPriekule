@@ -208,6 +208,9 @@ export function cartography(go,host){
    if(way!==course)return; // another race has begun meanwhile
    [base,spare]=[spare,base];mx=x;mz=z;
  }
+ // The letter of the north is written once: looking up its font took longer than all the rest of the small map.
+ const north=document.createElement('canvas');north.width=north.height=80;
+ {const c=north.getContext('2d');c.scale(2,2);c.textAlign='center';c.font='bold 24px Segoe UI';c.fillStyle='#fff';c.fillText('Z',20,28)}
  function radar(next,others=[],force=others.length>0){
    const {x,z,dir}=car,scale=1.86;
    const shift=Math.hypot(x-mx,z-mz);
@@ -259,7 +262,7 @@ export function cartography(go,host){
     c.beginPath();c.arc(dx*k,dz*k,k<1?8:11,0,Math.PI*2);c.fillStyle=DOING[o.doing]?.color||'#57c7ff';c.fill();c.strokeStyle='#1e1e21';c.lineWidth=3;c.stroke();
    }
    c.translate(0,-176);c.rotate(dir);c.fillStyle='#17171acc';c.beginPath();c.arc(0,0,23,0,Math.PI*2);c.fill();
-   c.textAlign='center';c.font='bold 24px Segoe UI';c.fillStyle='#fff';c.fillText('Z',0,8);c.restore();
+   c.drawImage(north,-20,-20,40,40);c.restore();
    c.save();c.scale(2,2);player(c,106,106,0);c.restore();
  }
  let x=500,z=-575,zoom=1,scale=1,w=0,h=0,drag=null;
@@ -408,7 +411,9 @@ export function cartography(go,host){
    d.hidden=!list.length;d.querySelector('em').textContent=free<list.length?free+' / '+list.length:list.length;
    box.replaceChildren(...list.map(t=>{
      const b=document.createElement('button'),n=document.createElement('b'),m=document.createElement('em');n.textContent=t.name;m.textContent=metres(far2(t));
-     if(t.spot){b.innerHTML=signSVG(t.spot.kind,{shut:t.shut,night:t.spot.night,won:t.spot.won});b.dataset.id=t.spot.id}
+     if(t.spot){b.innerHTML=signSVG(t.spot.kind,{shut:t.shut,night:t.spot.night,won:t.spot.won});b.dataset.id=t.spot.id;b.classList.toggle('won',!!t.spot.won&&!t.shut);
+       // What it pays stands on the right, whether it is done and how far it is under the name.
+       const way=m.textContent,line=document.createElement('small');line.textContent=(t.shut?'Slēgta · ':t.spot.won?'✓ Pabeigta · ':'')+way;n.append(line);m.textContent=t.spot.pay}
      else{b.innerHTML='<i class="tile"><svg><use href="#'+(t.shut?'lock':t.type||'spot')+'-icon"/></svg></i>';if(t.type&&!t.shut)b.firstChild.style.cssText='color:#1e1e21;background:'+signs[t.type]}
      b.classList.toggle('shut',!!t.shut);b.style.order=order.indexOf(t);b.append(n,m);b.onclick=()=>{pick(t,true);host.focus(pop.querySelector('button')||$('stepOn'))};return b;
    }));
@@ -502,7 +507,7 @@ export function cartography(go,host){
    paint();
  }
  return {radar,paint,mark,/** Closes the card if one is open. */back(){if(!picked)return false;const {kind}=picked;pick(null);host.focus(kinds.find(d=>d.dataset.kind===kind&&d.open)?.querySelector('.items button')||legend[0].firstElementChild);return true},sketch,follow,get goal(){return goal},pins(list){pins=list;marked=-1},
- /** The races, spots of race-spots.js with {shut,won}, and `tell(spot,box)`, which fills the card of one. */
+ /** The races, spots of race-spots.js with {shut,won,pay}, `pay` what the next win brings, and `tell(spot,box)`, which fills the card of one. */
  races(list,tell){
    races=list;told=tell;marked=-1;
  },course(p){course=p;mx=Infinity;marked=-1},open(){

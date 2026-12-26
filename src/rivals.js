@@ -140,6 +140,8 @@ const knockouts=[{id:'izkrit1',route:'izkrit1',rivals:['lauksaimnieks','ilze','m
 /** Follow the leader: no route at all, see leader.js. */
 const duels=[{id:'lideris1',rivals:['zane'],duel:true}];
 events.push(...seconds,...strangers,...trapped,...knockouts,...street,...duels,...sliders,{id:'sakums',rivals:['spainis'],story:true,lead:6},{id:'ligo',rivals:['ligonis'],track:ligoRoute}); // lead: the Golf stands where film/scene02.js needs it
+/** The routes of all drags. */
+export const drags=events.filter(e=>e.drag).map(e=>e.route);
 /** Everything that is driven on a route; drift contests and duels have none. */
 export const races=events.filter(e=>!e.drift&&!e.story&&!e.track&&!e.duel);
 export const rivals=id=>{const e=events.find(e=>e.id===id);return e.rivals.map(key=>({id:key,...bosses[key],...e.drag&&dragCar(key)}))};
@@ -540,9 +542,9 @@ const dice=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|se
  * A race. Put the player on `grid` and call step(.01,player) after the player's own
  * drive(). The player stands still while `state` is 'countdown'. step() returns how
  * hard the player touched another car, in m/s. The race is 'done' when the player
- * finishes or runs out of time, whatever the others do. Only with radars it is 'home' first, until the others are there too. `level` is the difficulty, `entries` who starts, from lineup(). `sprint` is his 0-100 km/h, null until he has done it, `top` his highest speed in m/s.
+ * finishes or runs out of time, whatever the others do. Only with radars it is 'home' first, until the others are there too. `level` is the difficulty, `entries` who starts, from lineup(), `signal` other lights for a drag, see sharedTree() in drag.js. `sprint` is his 0-100 km/h, null until he has done it, `top` his highest speed in m/s.
  */
-export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,player=null,against=player?.kind||'bmw',seed=Math.random()*1e9|0,level,entries=lineup(id,player?.spec||specs[against],{snow})}){
+export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,player=null,against=player?.kind||'bmw',seed=Math.random()*1e9|0,level,signal=null,entries=lineup(id,player?.spec||specs[against],{snow})}){
  const road=typeof route==='string'?routes[route]:route,random=dice(seed),names=entries,{story,drag:pair,lead=0}=events.find(e=>e.id===id),drag=!!pair,plain=drag||!!story||!!road.loose,places=road.grid(names.length+1).map((p,k)=>k?{...p,x:p.x+lead*Math.sin(p.dir),z:p.z-lead*Math.cos(p.dir)}:p);
  // On his own track the boss starts first, and the player has to find a way past him.
  if(road.loose)places.unshift(road.grid(3)[2]);
@@ -553,7 +555,7 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
  });
  // With radars the sum of the speeds wins, and the race goes on until everybody is home.
  const traps=road.radars?.length?new Map([[null,catcher(road,places[0])],...cars.map(c=>[c,catcher(road,c.car)])]):null;
- const me=tracker(road),knock=events.find(e=>e.id===id).out?knockout():null,lights=drag?tree(random):null;let wrongFor=0,after=0,rest=0;
+ const me=tracker(road),knock=events.find(e=>e.id===id).out?knockout():null,lights=drag?signal||tree(random):null;let wrongFor=0,after=0,rest=0;
  const ranks=()=>[{me:true,name:'Tu',at:me.time??Infinity,far:me.metres},...cars.map(c=>({name:c.name,at:c.track.time??Infinity,far:c.track.metres}))]
   .sort((a,b)=>a.at===b.at?b.far-a.far:a.at-b.at);
  /** With radars the points count: how far ahead he is on those both have passed, and what the clock would take, as if in metres. */

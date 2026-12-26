@@ -28,9 +28,11 @@ const list=[
   road:'P135 taisne',about:'402 metri uz apli',via:[[1377,156],[282,200]],skip:194}
 ];
 const tens=n=>Math.round(n/10)*10;
+/** What a win against a car of `ps` brings, less when he has been beaten `before`. Also against the other players, see together.js. */
+export const stake=(ps,before=false)=>tens(PAY.base+(before?PAY.again:PAY.first)*Math.max(0,Math.min(1200,ps||0)));
 /** All of them, the weakest first, each with {id,ps,prize,again}. */
 export const racers=list.map((r,i)=>{
  const ps=Math.round(peak(tuned(specs[r.kind],r.tune)).ps);
- return {...r,id:'iela'+(i+1),ps,prize:tens(PAY.base+PAY.first*ps),again:tens(PAY.base+PAY.again*ps)};
+ return {...r,id:'iela'+(i+1),ps,prize:stake(ps),again:stake(ps,true)};
 });
 export const racerOf=id=>racers.find(r=>r.id===id);

@@ -27,6 +27,28 @@ export function tree(random=Math.random){
  return s;
 }
 
+/**
+ * The same lights for two real people: `until` gives the seconds to the green they share, less than zero after it. Whoever lets go too
+ * early only has to hold again, but whoever does not hold when it turns green is held back for SLOW seconds and starts from idle.
+ */
+export const SLOW=.6;
+export function sharedTree(until){
+ let held=false;
+ const s={light:'wait',early:0,launched:false,reaction:null,since:0,
+  get left(){return Math.max(0,until())},
+  step(dt,hand){
+   const t=until();
+   if(s.light==='green'){
+    if(!s.launched){s.since=Math.max(0,-t);if(held?!hand:s.since>=SLOW){s.launched=true;s.reaction=s.since}}
+    return false;
+   }
+   if(t<=0){s.light='green';return true}
+   if(held&&!hand)s.early=1;
+   held=!!hand;s.light=!held?'wait':t<=LIGHTS.amber?'amber':'red';return false;
+  }};
+ return s;
+}
+
 // The green part of the revs at the lights, as shares of the way from idle to the fuel cut. Four driven
 // wheels take almost anything, two begin to spin.
 const START={middle:.53,four:.36,rear:.20,front:.17};

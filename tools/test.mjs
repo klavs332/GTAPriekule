@@ -46,7 +46,7 @@ const bundle=await build({
     export {sites as shops} from './shops.js';
     export {blocks} from './flats.js';
     export {designs} from './centre-blocks.js';
-    export {garage,makeCar,bmwPaints} from './cars.js';
+    export {garage,makeCar,bmwPaints} from './cars.js';export {kits,kitsOf,kitOf} from './kits.js';
     export {terrainShadow} from './car.js';
     export {winter} from './season.js';
     export {between,nearby,roomCode} from './net.js';
@@ -76,7 +76,7 @@ const {
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  nightSky,specs,move,routes,race,races,rivals,bump,warning,racingLine,pushOf,PROUD,levels,contest,score,nearness,cruise,chain,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,nearby,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
+  nightSky,kits,kitsOf,kitOf,specs,move,routes,race,races,rivals,bump,warning,racingLine,pushOf,PROUD,levels,contest,score,nearness,cruise,chain,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,nearby,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys(),...designs.keys(),kings.canopy,kings.store]);
@@ -821,6 +821,34 @@ test('Every car in the garage is a finite, light enough model that turns its whe
     for(const cockpit of [false,true])model.update(.02,12,.3,true,cockpit,3,1);
     assert.ok(model.track>.6&&model.axles[0]<-1&&model.axles[1]>1&&model.rearView>1);
   }
+});
+test('Every kit of the paint shop fits its car, near and far, and an unknown one changes nothing',()=>{
+  globalThis.document={createElement:()=>({getContext:()=>context})};
+  try{
+    const count=car=>{let n=0;car.group.traverse(o=>{const g=o.geometry;if(g&&o.isMesh)n+=(g.index?g.index.count:g.attributes.position.count)/3});return n};
+    const span=(car,kit)=>{
+      const lo=[9,9,9],hi=[-9,-9,-9],p=new Vector3();car.group.updateMatrixWorld(true);
+      car.chassis.traverse(o=>{if(!o.isMesh||kit&&!o.name.startsWith('kit '))return;const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++){p.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld).toArray().forEach((v,k)=>{if(kit)assert.ok(Number.isFinite(v),o.name);lo[k]=Math.min(lo[k],v);hi[k]=Math.max(hi[k],v)})}});
+      return {lo,hi};
+    };
+    for(const [kind,list] of Object.entries(kits)){
+      assert.ok(garage.some(g=>g.id===kind),kind);assert.equal(new Set(list.map(k=>k.id)).size,list.length);
+      const far=remote.find(([k])=>k===kind)[1],was=span(far);
+      for(const {id,name,price,text} of list){
+        assert.match(id,/^[a-z]{1,12}$/);assert.ok(name&&text&&price>=500&&price<4000,kind+' '+id);
+        for(const options of [{kit:id},{kit:id,remote:true}]){
+          const car=makeCar(kind,options),{lo,hi}=span(car,true),what=kind+' '+id+(options.remote?' far':'');
+          assert.ok(hi[0]<1.12&&Math.abs(lo[0]+hi[0])<.12,what+' width '+[lo[0],hi[0]]);
+          assert.ok(lo[1]>.08&&hi[1]<was.hi[1]+.1,what+' height '+[lo[1],hi[1],was.hi[1]]);
+          assert.ok(lo[2]>was.lo[2]-.1&&hi[2]<was.hi[2]+.13,what+' length '+[lo[2],hi[2],was.lo[2],was.hi[2]]);
+          for(const p of car.pipes||[])assert.ok(p.every(Number.isFinite)&&Math.abs(p[0])<.95&&p[1]>.1&&p[1]<.5&&p[2]>1.6,what+' pipe '+p);
+          if(options.remote)assert.ok(count(car)-count(far)<6000,what+' adds '+(count(car)-count(far)));
+          car.update(.02,10,.1,true,false,0,1);car.dispose();
+        }
+      }
+    }
+    assert.equal(makeCar('golf',{remote:true,kit:'constructor'}).group.getObjectByName('Kit constructor'),undefined);assert.deepEqual(kitsOf('g63'),[]);assert.equal(kitOf('golf','m'),undefined);
+  }finally{delete globalThis.document}
 });
 test('Approved bodies keep their axles, driven wheels, lights, cabin and cargo on both graphics levels',()=>{
   globalThis.document={createElement:()=>({getContext:()=>context})};
