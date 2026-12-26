@@ -2,10 +2,15 @@
 // Node.js 18 or newer, no packages. PORT, HOST and GAME can be set in the environment.
 // The leaderboards are kept in the folder STATE_DIRECTORY. Without it they live only as long as the server runs,
 // and fill up again as the players come back: every page sends its own records. Accounts need the folder and are off without it.
+import {spawn} from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
+import {monitorEventLoopDelay} from 'node:perf_hooks';
 import {pipeline} from 'node:stream';
+import v8 from 'node:v8';
+import vm from 'node:vm';
 import zlib from 'node:zlib';
 import {createHash,randomBytes,scrypt,timingSafeEqual} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
@@ -207,8 +212,9 @@ function frame(data,opcode=1){
 }
 
 const assetId=bytes=>createHash('sha256').update(bytes).digest('base64url').slice(0,20);
-/** Takes the game page apart: a small page, the code and the data, see tools/build.mjs. Null when it is another kind of page. */
-export function split(page){
+/** Takes the game page apart: a small page, the code and the data, see tools/build.mjs. Null when it is another kind of page.
+ * A file is its bytes, or while the page is big, where they are in it: [from, to, 1 if as base64]. */
+function pieces(page){
   const open='<script type="text/plain" class="dati" data-id="',end='</script>',files=new Map(),pieces=[];
   let at=0;
   for(;;){
@@ -216,12 +222,12 @@ export function split(page){
     const text=page.indexOf('>',from)+1,to=page.indexOf(end,text);
     const id=page.toString('latin1',from+open.length,page.indexOf('"',from+open.length));
     if(!text||to<0||!/^[\w-]{20}$/.test(id))return null;
-    files.set('/d/'+id,Buffer.from(page.toString('latin1',text,to),'base64'));
+    files.set('/d/'+id,[text,to,1]);
     pieces.push(page.subarray(at,text));at=to;
   }
   const game=page.lastIndexOf('<script>/*spele*/'),to=page.indexOf(end,game);
   if(!files.size||game<at||to<0)return null;
-  const code=Buffer.from(page.subarray(game+8,to)),url='/d/'+assetId(code)+'.js';
+  const url='/d/'+assetId(page.subarray(game+8,to))+'.js';
   pieces.push(page.subarray(at,game),Buffer.from('<script>loadGame("'+url+'")'),page.subarray(to));
   // The offline page carries both covers. Online, <picture> fetches just the one that fits and keeps it across releases.
   const shell=Buffer.concat(pieces).toString().replace(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/g,(_,text)=>{
@@ -229,34 +235,114 @@ export function split(page){
     files.set(path,image);
     return path;
   });
-  return {shell:Buffer.from(shell),files:new Map([[url,code],...files])};
+  return {shell:Buffer.from(shell),files:new Map([[url,[game+8,to,0]],...files])};
+}
+const plainBytes=(file,cut)=>!Array.isArray(file)?file:file[2]?Buffer.from(cut(file[0],file[1]).toString('latin1'),'base64'):cut(file[0],file[1]);
+/** The same with the bytes of every file. */
+export function split(page){
+  const apart=pieces(page);if(!apart)return null;
+  return {shell:apart.shell,files:new Map([...apart.files].map(([url,file])=>[url,plainBytes(file,(a,b)=>page.subarray(a,b))]))};
 }
 const brotli=(data,quality)=>new Promise((ok,no)=>zlib.brotliCompress(data,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:quality,[zlib.constants.BROTLI_PARAM_SIZE_HINT]:data.length}},(e,b)=>e?no(e):ok(b)));
-/** The files of a split page, compressed: quickly at first, then thoroughly, one at a time. */
-function compress(files){
-  const packed=new Map();
-  // Two at a time, the code first.
-  const line=[Promise.resolve(),Promise.resolve()];let i=0;
-  for(const [url,data] of files){const k=i++%2;packed.set(url,line[k]=line[k].then(()=>brotli(data,5)))}
-  Promise.all(packed.values()).then(async()=>{for(const [url,data] of files){const best=await brotli(data,11);packed.set(url,Promise.resolve(best));files.delete(url)}}).catch(e=>console.error(e));
-  return packed;
+function cutOf(fd,from,to){
+  const b=Buffer.allocUnsafeSlow(to-from);
+  for(let n=0;n<b.length;){const got=fs.readSync(fd,b,n,b.length-n,from+n);if(!got)throw Error('Priekule.html ir mainīts');n+=got}
+  return b;
+}
+const gains=(data,bytes)=>bytes.length<data.length*.97; // pictures and sounds are packed already, trying harder gives nothing
+/** Never leaves half a file under its real name. */
+async function keep(at,bytes,quick){await fs.promises.writeFile(at+'.jauns',bytes);await fs.promises.rename(at+'.jauns',at);return {path:at,size:bytes.length,quick}}
+/** The name of a file is the checksum of what is in it. Kept files are sent for days, so a wrong one must never get there. */
+const right=(at,data)=>{if(!path.basename(at).startsWith(assetId(data)))throw Error('Faila '+path.basename(at)+' saturs neatbilst nosaukumam');return data};
+/** What the process of `outside` does: the page is its standard input, for every finished file it writes a line. */
+async function packer(quality,jobs){
+  for(const [from,to,text,quickAt,at] of jobs){
+    const data=right(at,plainBytes(text?[from,to,1]:[from,to],(a,b)=>cutOf(0,a,b))),bytes=await brotli(data,quality),quick=quality<11&&gains(data,bytes);
+    await keep(quick?quickAt:at,bytes,quick);process.stdout.write(bytes.length+' '+(quick?1:0)+'\n');
+  }
+}
+/** How long the files of earlier versions stay, in milliseconds, and how much they may take on the disk. */
+export const KEPT={time:3*86400000,size:400e6};
+/** The files of a split page, compressed: quickly at first, then thoroughly, one at a time. With a `folder` they are kept there:
+ * a restart does not compress them again, the memory stays free, and a page that was opened before a release still gets the files
+ * of its own version. Without it they wait in memory. `fd` is the open page, closed here in the end. */
+function shelf(files,fd,folder){
+  const dir=folder&&path.join(folder,'faili'),cut=(from,to)=>cutOf(fd,from,to),ready=new Map(),old=new Map(),names=new Set([...files.keys()].map(url=>url.slice(3)));
+  let stopped=false;const children=new Set();
+  const touch=()=>{const now=new Date();for(const f of ready.values())if(f.path)try{fs.utimesSync(f.path,now,now)}catch{}};
+  if(dir)try{
+    fs.mkdirSync(dir,{recursive:true});
+    // `<name>.br` is final, `<name>.5.br` was made in a hurry.
+    const list=fs.readdirSync(dir).map(f=>{const at=path.join(dir,f),stat=fs.statSync(at),[,name,quick]=/^([\w-]{20}(?:\.js|\.webp)?)(\.5)?\.br$/.exec(f)||[];return {path:at,size:stat.size,at:stat.mtimeMs,name,quick:!!quick}});
+    const best=new Map(list.filter(f=>!f.quick).map(f=>[f.name,f]));let room=KEPT.size;
+    for(const f of list.sort((a,b)=>b.at-a.at)){
+      const own=names.has(f.name),spare=!f.name||!f.size||f.quick&&best.has(f.name);
+      if(spare||!own&&(Date.now()-f.at>KEPT.time||(room-=f.size)<0))fs.rmSync(f.path,{force:true});
+      else(own?ready:old).set('/d/'+f.name,f);
+    }
+    touch();
+  }catch(e){console.error('Saspiesto failu mapi nevar lietot: '+e.message)}
+  const nameOf=(url,quality)=>path.join(dir,url.slice(3)+(quality<11?'.5':'')+'.br');
+  async function pack(url,quality){
+    const data=plainBytes(files.get(url),cut),bytes=await brotli(data,quality),quick=quality<11&&gains(data,bytes);
+    if(dir)try{right(url,data);return await keep(nameOf(url,quick?5:11),bytes,quick)}catch(e){console.error('Saspiesto failu nevar saglabāt: '+e.message)}
+    return {bytes,size:bytes.length,quick};
+  }
+  /** The same in a process of its own that ends right after. The compressor takes up to 150 MB, and inside the server that memory did
+   * not come back: the service went over MemoryMax and was killed again and again. It also lets the players' messages go first. */
+  const outside=(urls,quality,tell)=>new Promise((ok,no)=>{
+    if(stopped||!urls.length)return ok();
+    const jobs=urls.map(url=>[...files.get(url),nameOf(url,5),nameOf(url,11)]);
+    const own=spawn(process.execPath,[fileURLToPath(import.meta.url),'--saspied',String(quality),JSON.stringify(jobs)],{stdio:[fd,'pipe','inherit']});
+    children.add(own);try{os.setPriority(own.pid,quality<11?0:10)}catch{}
+    let text='',n=0;own.stdout.setEncoding('utf8').on('data',s=>{
+      text+=s;for(let at;(at=text.indexOf('\n'))>=0;text=text.slice(at+1)){const [size,quick]=text.slice(0,at).split(' ').map(Number);tell(urls[n],{path:jobs[n][quick?3:4],size,quick:!!quick});n++}
+    });
+    own.on('error',no);own.on('close',code=>{children.delete(own);code||n<urls.length?no(Error('saspiešana beidzās ar '+code)):ok()});
+  });
+  const waiting=new Map(),coming=new Map(),tell=(url,f)=>{ready.set(url,f);waiting.get(url)?.(f)};
+  for(const url of files.keys())if(!ready.has(url))coming.set(url,new Promise(ok=>waiting.set(url,ok)));
+  (async()=>{
+    await null; // first the whole page leaves the memory, see createServer
+    const missing=[...coming.keys()],big=missing.filter(url=>dir&&Array.isArray(files.get(url)));
+    await outside(big,5,tell).catch(e=>{if(!stopped)console.error(e.message)});
+    for(const url of missing)if(!stopped&&!ready.has(url))tell(url,await pack(url,5));
+    for(const url of files.keys())if(!stopped&&ready.get(url).quick){
+      if(ready.get(url).path&&Array.isArray(files.get(url)))await outside([url],11,tell).catch(e=>{if(!stopped)console.error(e.message)}); // the quick copy stays
+      else ready.set(url,await pack(url,11));
+    }
+  })().catch(e=>{if(!stopped)console.error(e)}).finally(()=>fs.closeSync(fd));
+  return {touch,stop(){stopped=true;for(const c of children)c.kill()},get:url=>ready.get(url)||coming.get(url)||old.get(url)};
 }
 
-/** The page as it is sent. Only the compressed copies stay in memory. */
-function load(game){
-  const page=fs.readFileSync(game),apart=split(page);
+/** Gives the memory of the whole page back at once. Node does not know that the service may take only so much, and would keep it for minutes. */
+let tidy=()=>{};try{v8.setFlagsFromString('--expose-gc');tidy=vm.runInNewContext('gc')}catch{} // without it the memory comes back later
+/** The page as it is sent. The page itself is some 90 MB, so it does not stay in memory: `folder` or the memory holds only compressed copies. */
+function load(game,folder){
+  const fd=fs.openSync(game,'r');let page=fs.readFileSync(fd);const apart=pieces(page);
   // Files packed from another build, or damaged ones, are ignored.
   const packed=(ext,unpack)=>{try{const b=fs.readFileSync(game+ext);return unpack(b,{maxOutputLength:page.length}).equals(page)?b:null}catch{return null}};
-  // The end of a gzip file tells the checksum and the length: no need to unpack 37 MB on a small server.
+  const whole=b=>({size:b.length,send:res=>res.end(b)});
+  // The end of a gzip file tells the checksum and the length: no need to unpack it on a small server, or to hold it in memory.
   const gz=()=>{
-    if(!zlib.crc32)return packed('.gz',zlib.gunzipSync);
-    try{const b=fs.readFileSync(game+'.gz');return b.length>18&&b.readUInt16BE(0)===0x1f8b&&b.readUInt32LE(b.length-8)===zlib.crc32(page)&&b.readUInt32LE(b.length-4)===page.length?b:null}catch{return null}
+    if(!zlib.crc32){const b=packed('.gz',zlib.gunzipSync);return b&&whole(b)}
+    let file;
+    try{
+      file=fs.openSync(game+'.gz','r');const {size}=fs.fstatSync(file),ends=Buffer.alloc(10);
+      fs.readSync(file,ends,0,2,0);fs.readSync(file,ends,2,8,Math.max(0,size-8));
+      if(size>18&&ends.readUInt16BE(0)===0x1f8b&&ends.readUInt32LE(2)===zlib.crc32(page)&&ends.readUInt32LE(6)===page.length)
+        return {size,send:to=>pipeline(fs.createReadStream('',{fd:file,autoClose:false,start:0}),to,()=>{})}; // open as long as the server runs
+    }catch{}
+    if(file!==undefined)fs.closeSync(file);return null;
   };
   // The icon lives in the page, so there is no extra file to install.
   const icon=page.toString('latin1',0,200000).match(/rel="icon" href="data:image\/png;base64,([A-Za-z0-9+/=]+)"/);
-  return {icon:icon&&Buffer.from(icon[1],'base64'),size:page.length,hash:assetId(page),
-    // Browsers that take Brotli get the small page and keep the rest. Others, and curl, get everything in one file.
-    files:apart&&compress(apart.files),br:apart?zlib.brotliCompressSync(apart.shell):packed('.br',zlib.brotliDecompressSync),gzip:gz()||zlib.gzipSync(page,{level:9})};
+  const br=apart?zlib.brotliCompressSync(apart.shell):packed('.br',zlib.brotliDecompressSync);
+  let files=null;if(apart)files=shelf(apart.files,fd,folder);else fs.closeSync(fd);
+  // Browsers that take Brotli get the small page and keep the rest. Others, and curl, get everything in one file.
+  const sent={icon:icon&&Buffer.from(icon[1],'base64'),size:page.length,hash:assetId(page),files,br:br&&whole(br),gzip:gz()||whole(zlib.gzipSync(page,{level:9}))};
+  page=null; // the functions above would hold it
+  return sent;
 }
 const accepts=(header,name)=>(header||'').split(',').some(e=>{const [n,q]=e.split(';').map(s=>s.trim());return n.toLowerCase()===name&&!/^q=0(\.0*)?$/i.test(q||'')});
 
@@ -310,9 +396,14 @@ function muzika(game){
 }
 
 export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
-  const page=load(game),leaders=leaderboards(data),live=presence(),konti=accounts(data),posts=new Map(),music=muzika(game);
+  const page=load(game,data);tidy();
+  const leaders=leaderboards(data),live=presence(),konti=accounts(data),posts=new Map(),music=muzika(game);
   const rooms=new Map(),clients=new Set(),addresses=new Map(),started=performance.now();
   let nextId=1,said=[],spoken=new Map();
+  // For /health, only asked on the server itself: seconds since the start, memory in MB, and of the last whole minute the share of one processor core and the longest delay of an answer in ms.
+  const late=monitorEventLoopDelay({resolution:20});late.enable();
+  let used=process.cpuUsage(),minute={cpu:null,aizture:null};
+  const state=()=>({darbojas:Math.round((performance.now()-started)/1000),atmina:Math.round(process.memoryUsage.rss()/1048576),...minute});
 
   const addressOf=req=>trustProxy&&req.headers['x-forwarded-for']?.split(',').pop().trim()||req.socket.remoteAddress;
   // Only pages from this same site.
@@ -385,7 +476,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
       res.end(JSON.stringify(music.list().map(s=>({file:s.file,name:s.name}))));return;
     }
     if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return}
-    if(url==='/health'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,players:[...rooms.values()].reduce((n,r)=>n+r.players.size,0),live:live.count(),konti:!!data}));return}
+    if(url==='/health'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,players:[...rooms.values()].reduce((n,r)=>n+r.players.size,0),live:live.count(),konti:!!data,...req.headers['x-forwarded-for']?{}:{serveris:state()}}));return}
     if(url==='/icon.png'&&page.icon){res.setHeader('Cache-Control','max-age=86400');res.setHeader('Content-Type','image/png');res.end(page.icon);return}
     if(url==='/manifest.webmanifest'&&page.icon){res.setHeader('Content-Type','application/manifest+json');res.end(MANIFEST);return}
     const file=page.files?.get(url);
@@ -393,7 +484,10 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
       if(!accepts(req.headers['accept-encoding'],'br')){res.writeHead(406).end();return}
       res.setHeader('Content-Type',url.endsWith('.js')?'text/javascript; charset=utf-8':url.endsWith('.webp')?'image/webp':'application/octet-stream');
       res.setHeader('Cache-Control','public, max-age=31536000, immutable');res.setHeader('Vary','Accept-Encoding');res.setHeader('Content-Encoding','br');
-      file.then(b=>{res.setHeader('Content-Length',b.length);res.end(req.method==='HEAD'?undefined:b)},()=>res.destroy());return;
+      Promise.resolve(file).then(f=>{
+        res.setHeader('Content-Length',f.size);
+        if(req.method==='HEAD'||f.bytes)res.end(req.method==='HEAD'?undefined:f.bytes);else pipeline(fs.createReadStream(f.path),res,()=>{});
+      }).catch(()=>res.destroy());return;
     }
     if(url.startsWith('/muzika/')&&music.serve(url.slice(8),req,res))return;
     if(url!=='/'&&url!=='/Priekule.html'){res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'}).end('Nav atrasts');return}
@@ -401,10 +495,11 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
     res.setHeader('ETag',etag);res.setHeader('Cache-Control','no-cache');res.setHeader('Vary','Accept-Encoding');
     if(req.headers['if-none-match']?.split(',').some(t=>t.trim().replace(/^W\//,'')===etag)){res.writeHead(304).end();return}
     if(type)res.setHeader('Content-Encoding',type);
-    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Length':type?page[type].length:page.size});
-    if(type||req.method==='HEAD')return res.end(req.method==='HEAD'?undefined:page[type]);
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Length':type?page[type].size:page.size});
+    if(req.method==='HEAD')return res.end();
+    if(type)return page[type].send(res);
     // Hardly any client wants it plain, so it is unpacked on the way out.
-    const plain=zlib.createGunzip();pipeline(plain,res,()=>{});plain.end(page.gzip);
+    const plain=zlib.createGunzip();pipeline(plain,res,()=>{});page.gzip.send(plain);
   });
   server.requestTimeout=120000;server.headersTimeout=15000;
 
@@ -645,9 +740,12 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
   let beat=0;
   const watch=setInterval(()=>{
     const now=Date.now();beat++;
-    if(beat%30===0){posts.clear();konti.minute()}
+    if(beat%30===0){
+      posts.clear();konti.minute();
+      const {user,system}=process.cpuUsage(used);used=process.cpuUsage();minute={cpu:Math.round((user+system)/600000),aizture:Math.round(late.max/1e6)};late.reset();
+    }
     if(beat%300===0)konti.tenMinutes();
-    if(beat%1800===0)konti.hour();
+    if(beat%1800===0){konti.hour();page.files?.touch()}
     if(beat%5===0){spoken.clear();for(const c of clients)c.said=0}
     for(const c of clients){
       c.count=0;
@@ -656,12 +754,14 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
     }
     for(const [code,room] of rooms)if(!room.players.size&&now-room.empty>LIMIT.empty)rooms.delete(code);
   },2000);
-  server.on('close',()=>{clearInterval(relay);clearInterval(watch)});
+  server.on('close',()=>{clearInterval(relay);clearInterval(watch);late.disable();page.files?.stop()});
   server.stop=()=>{leaders.flush();for(const c of clients)c.socket.destroy();server.closeAllConnections?.();return new Promise(r=>server.close(r))};
   return server;
 }
 
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+const started=process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href;
+if(started&&process.argv[2]==='--saspied')await packer(+process.argv[3],JSON.parse(process.argv[4]));
+else if(started){
   const here=path.dirname(fileURLToPath(import.meta.url));
   const game=process.env.GAME||[path.join(here,'Priekule.html'),path.join(here,'..','Priekule.html')].find(f=>fs.existsSync(f));
   if(!game){console.error('Nav atrasts Priekule.html');process.exit(1)}
