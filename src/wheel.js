@@ -16,6 +16,7 @@ export const actions=[
  {id:'hand',name:'Rokasbremze',kind:'any',say:'Pavelc rokasbremzi vai nospied pogu un turi',then:'Tagad atlaid rokasbremzi'},
  {id:'enter',name:'Darbnīca vai uzpilde',say:'Nospied pogu darbnīcai un uzpildei'},
  {id:'camera',name:'Kamera',say:'Nospied pogu kamerai'},
+ {id:'behind',name:'Skats atpakaļ (turēt)',kind:'any',say:'Nospied pogu skatam atpakaļ un turi',then:'Tagad atlaid pogu'},
  {id:'reset',name:'Atpakaļ uz ceļa',say:'Nospied pogu, kas noliek auto uz ceļa'},
  {id:'menu',name:'Pauze',say:'Nospied pogu pauzei'}
 ];

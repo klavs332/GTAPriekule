@@ -25,9 +25,11 @@ Atverot spēli bez saites uz vietu vai istabu, vispirms ir sākuma lapa (`#front
 
 ### Xbox pārlūkā Edge
 
-Ja pārlūks sevi piesaka kā Xbox vai saitē ir `?xbox`, spēle izmanto pults vadību bez telefona stūrēšanas izvēles. Automātiskā grafika sāk ar līmeni “Viegla”. Spēlētāja izvēle un saitē prasītais līmenis joprojām ir spēkā. Atpazīšana ir `src/xbox.js`, pogas un izvēlnes aprakstītas [vadiba.md](vadiba.md).
+Ja pārlūks sevi piesaka kā Xbox, Windows Edge rāda rupju rādītāju bez skārienpunktiem vai saitē ir `?xbox`, spēle izmanto pults vadību bez telefona stūrēšanas izvēles. Automātiskā grafika sāk ar līmeni “Viegla”. Spēlētāja izvēle un saitē prasītais līmenis joprojām ir spēkā. Atpazīšana ir `src/xbox.js`, pogas un izvēlnes aprakstītas [vadiba.md](vadiba.md).
 
-Xbox režīmā `src/loader.js` izvēlas `/manifest.webmanifest?xbox`. Ja pārlūks atļauj instalēt tīmekļa lietotni, tā atver `/?xbox` un prasa pilnekrānu. Abiem manifestiem ir viens lietotnes identifikators. Pārlūka pārbaude `?xbox` izmanto imitētu pulti un instalēšanas piedāvājumu.
+Pēc “Spēlēt” Xbox atbrīvo sākuma lapas attēlus, tad būvē to pašu 3D pilsētu kā datorā. Ja Edge atsaka prasītos WebGL 2 iestatījumus, spēle mēģina vēlreiz ar pārlūka noklusētajiem iestatījumiem. Ja 3D skats pazūd ielādējoties, spēle vienreiz pārlādējas ar grafiku “Ātra”. Bez WebGL 2 spēli palaist nevar.
+
+Xbox režīmā `src/loader.js` izvēlas `/manifest.webmanifest?xbox`. Ja pārlūks atļauj instalēt tīmekļa lietotni, tā atver `/?xbox` un prasa pilnekrānu. Abiem manifestiem ir viens lietotnes identifikators. Pārlūka pārbaude `?xbox` izmanto imitētu pulti un instalēšanas piedāvājumu. Tā arī pārbauda braukšanu, ja pārlūks atsaka pilnekrānu un pirmo WebGL 2 pieprasījumu.
 
 ## Veiktspējas žurnāls
 
