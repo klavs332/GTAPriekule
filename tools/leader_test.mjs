@@ -45,8 +45,8 @@ test('Whoever overtakes the leader and stays in front for ten seconds has won, i
   for(let i=0;i<100;i++){put(me,his,12,-1);on(r,me)}assert.equal(r.duel.hold,null);
   pass(r,me,his,8);assert.equal(r.state,'run');pass(r,me,his,12);assert.ok(r.result.won&&r.result.why==='passed'&&r.duel.run===1)}
  {const [r,me,his]=mine(60);for(let i=0;i<300;i++){put(me,his,20);on(r,me)}pass(r,me,his,12);assert.ok(r.result.won&&r.result.why==='passed'&&r.duel.run===2,'the leader of the first run in the second')}
- {const [r,me,his]=begin(5,false,'me');for(let i=0;i<300;i++){put(me,his,-20);on(r,me)}
-  for(let i=0;i<1200&&r.state==='run';i++){put(me,his,i<60?12:30,i<60?-1:0);on(r,me)}assert.ok(!r.result.won&&r.result.why==='passed','and so does the opponent')}
+ {const [r,me,his]=begin(5,false,'me');while(r.duel.hold===null&&r.state==='run'&&r.time<60)on(r,me); // he drives past, and the player follows too late
+  while(r.state==='run'&&r.time<90){if(r.duel.gap>25)put(me,his,25);on(r,me)}assert.ok(!r.result.won&&r.result.why==='passed','and so does the opponent')}
 });
 /** The first run to its end, so many metres behind him, and the second one ready to go. */
 const first=(gap,seed)=>{
