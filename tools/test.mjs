@@ -2490,6 +2490,13 @@ test('Knock-out: three laps of one road, the last one over the line is out, and 
   // Left standing on the grid he has not done a lap.
   [r]=go(0);assert.deepEqual([r.state,r.result.place,r.result.laps],['done',4,0]);
 });
+test('Laps: three rounds of the centre from a line on the straight, and the race with other players keeps the old road',()=>{
+  const road=routes.dubults,N=875;assert.deepEqual([road.laps,road.length,road.gates.length],[3,5250,30]);assert.deepEqual([5250,3501,3500,1750,0].map(road.lapAt),[1,1,2,3,3]);
+  for(let i=road.first;i+N<road.track.length;i++)assert.equal(road.track[i],road.track[i+N]);
+  const [a,b]=[road.track[road.first+N-1],road.track[road.first]];assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])<3,'the lap closes');
+  assert.ok(Math.abs(road.heading(road.first-8)-road.heading(road.first+8))<.05,'no bend at the line');assert.equal(road.grid(3).length,3);
+  assert.equal(routes.centrs.laps,undefined);assert.equal(routes.centrs.length,2372);
+});
 test('Radars: a km/h is a point, more after a bend, and whoever comes home late loses some',()=>{
   const road=routes.radars1;assert.ok(road.radars.length>=8&&road.radars.every((q,i,a)=>q.i>road.first&&q.i<=road.last&&(!i||q.i-a[i-1].i>50)));
   assert.deepEqual([...new Set(road.radars.map(q=>q.worth))].sort(),[1,1.25]);assert.equal(Object.values(routes).filter(r=>r.radars.length).length,2);
