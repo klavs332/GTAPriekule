@@ -132,46 +132,120 @@ export function crate(bottles=20){
  for(let i=0;i<n;i++){m.makeRotationY(i*1.7).setPosition(-.152+.076*(i%5),.0,-.105+.070*Math.floor(i/5));all.setMatrixAt(i,m);caps.setMatrixAt(i,m)}
  group.add(all,caps);own(group);all.frustumCulled=caps.frustumCulled=false;return group;
 }
+/** A hand under the rim of a short side of the crate, whose middle is at `c`. `q` 1 for the left hand, -1 for the right; to(left,up,ahead) => a direction of the room. */
+export function rimHold(q,c,to){
+ const f=to(-q*.30,-.10,.95),palm=to(-q*.80,.60,.0),out=to(q,0,0),bar=c.map((n,i)=>n+out[i]*.212+(i===1?.070:0));
+ return {at:bar.map((n,i)=>n-f[i]*.085-palm[i]*.030),f,palm,curl:[.35,.62,.66,.70,.72],reach:.3};
+}
+/** Where that hand must be: the bar at the end of the crate. */
+export const rimAt=(q,c,to)=>new T.Vector3(...c.map((n,i)=>n+to(q,0,0)[i]*.196+(i===1?.092:0)));
+
 /**
- * Opens the boot of a car of the scene. `line` [[y,z]...] is the outline of its back from below, seen from the side: what lies less than
- * `deep` before it belongs to the lid. The car keeps geometries of its own afterwards. {open(angle)}: 0 is shut.
+ * The tailgates, in the metres of a car that looks to -Z. `cells`: what lies on the good side of all walls of one of them belongs to the lid, `skin` says
+ * which triangles are painted sheet, cut along the shut line; every other thing (lamp, plate, badge, pane) goes or stays as a whole. `wide` [[y,x]...]
+ * is half the opening from below, `pane` [low,high,share] the window in it, `hinge` [y,z], `room` how the sides of the cabin are lined.
  */
-export function bootLid(auto,{line,wide=.58,deep=.13,tall=.30}){
- const hinge=new T.Group(),m=new T.Matrix4(),[low]=line[0],[high,back]=line.at(-1);
+export const BOOTS={
+ getz:{hinge:[1.415,1.40],skin:(o,role)=>role<2,cells:[
+  [([x])=>.521-x,([x])=>.521+x,([,y])=>y-.533,([,y])=>.955-y,([,,z])=>z-1.55],
+  [([,y])=>y-.955,([,y,z])=>z-1.639+.588*(y-.966),([,,z])=>z-1.386]],
+  wide:[[.538,.517],[.945,.517],[.985,.68],[1.12,.668],[1.27,.630],[1.385,.575]],pane:[1.035,1.352,.90],bed:.605,room:[.70,.575,.93,1.37]},
+ golf:{hinge:[1.42,1.425],skin:o=>/ paint$/.test(o.name),cells:[
+  [([x,y])=>.502+(y-.69)*.173-x,([x,y])=>.502+(y-.69)*.173+x,([x,y])=>y-.19-x,([x,y])=>y-.19+x,([,y])=>y-.646,([,y])=>.910-y,([,,z])=>z-1.6],
+  [([,y])=>y-.910,([,y,z])=>z-1.69+(y-.98)*.675,([,,z])=>z-1.418]],
+  wide:[[.652,.45],[.695,.495],[.905,.535],[.945,.72],[1.08,.675],[1.24,.585],[1.385,.485]],pane:[1.035,1.365,.93],bed:.631}
+};
+/** Opens the boot of a car of the scene, whose back it cuts along the shut line. The car keeps geometries of its own afterwards. {hinge, open(angle)}: 0 is shut. */
+export function bootLid(auto,{cells,skin,hinge:[high,back],wide,pane:[from,to,share],bed,room}){
+ const hinge=new T.Group(),m=new T.Matrix4(),low=wide[0][0],top=wide.at(-1)[0];
  auto.group.updateWorldMatrix(true,true);const home=new T.Matrix4().copy(auto.group.matrixWorld).invert();
- hinge.position.set(0,high,back-.05);auto.group.add(hinge);
- const at=y=>{for(let i=1;i<line.length;i++)if(y<=line[i][0]){const [y0,z0]=line[i-1],[y1,z1]=line[i];return z0+(z1-z0)*(y-y0)/(y1-y0)}return back};
+ hinge.position.set(0,high,back);auto.group.add(hinge);
+ const half=y=>{for(let i=1;i<wide.length;i++)if(y<=wide[i][0]||i===wide.length-1){const [a,p]=wide[i-1],[b,q]=wide[i];return p+(q-p)*Math.max(0,Math.min(1,(y-a)/(b-a)))}};
  const meshes=[];auto.group.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!o.userData.contactShadow&&!Array.isArray(o.material))meshes.push(o)});
- // Clean edges: a triangle across the border is cut in two.
- const walls=[q=>wide-Math.max(0,q[1]-.95)*.16-q[0],q=>wide-Math.max(0,q[1]-.95)*.16+q[0],q=>q[1]-low,q=>high-q[1]];
- for(const o of meshes)cutPanel(o,hinge,m.multiplyMatrices(home,o.matrixWorld),walls,(y,z)=>z<at(y)-deep);
- // The dark inside with its floor.
- const deepIn=.72,front=line[1][1]-.04,cave=new T.Mesh(new T.BoxGeometry(wide*2,tall,deepIn).translate(0,low+(tall)/2-.02,front-deepIn/2),new T.MeshLambertMaterial({color:0x17181a,side:T.BackSide}));
- const mat=new T.Mesh(new T.PlaneGeometry(wide*2,deepIn).rotateX(-Math.PI/2),enamel(0x24262a,6,0x0c0c0c));mat.position.set(0,low-.015,front-deepIn/2);mat.receiveShadow=true;
+ // How far back the outside of the lid reaches, seen from behind in squares of 1 cm.
+ const W=160,H=Math.ceil((top-low)*100)+8,far=new Float32Array(W*H).fill(-9);
+ const seen=q=>{for(let k=2;k<q.length;k++){
+  const [a,b,c]=[q[0],q[k-1],q[k]].map(c=>[c[0]*100+W/2,(c[1]-low)*100+4,c[2]]),d=(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]);if(Math.abs(d)<1e-7)continue;
+  for(let y=Math.max(0,Math.ceil(Math.min(a[1],b[1],c[1])));y<=Math.min(H-1,Math.max(a[1],b[1],c[1]));y++)for(let x=Math.max(0,Math.ceil(Math.min(a[0],b[0],c[0])));x<=Math.min(W-1,Math.max(a[0],b[0],c[0]));x++){
+   const u=((x-a[0])*(c[1]-a[1])-(c[0]-a[0])*(y-a[1]))/d,w=((b[0]-a[0])*(y-a[1])-(x-a[0])*(b[1]-a[1]))/d;if(u>=-1e-6&&w>=-1e-6&&u+w<1.000001)far[y*W+x]=Math.max(far[y*W+x],a[2]+u*(b[2]-a[2])+w*(c[2]-a[2]));
+  }}};
+ for(const o of meshes)cutPanel(o,hinge,m.multiplyMatrices(home,o.matrixWorld),cells,skin,seen);
+ /** The outside at a place of the lid; at its very edge that of the nearest square within. */
+ const outside=(x,y)=>{const Y=Math.max(4,Math.min(H-5,Math.round((y-low)*100)+4));let X=Math.round(x*100)+W/2;for(let i=0;i<14;i++,X-=Math.sign(X-W/2))for(const h of [0,1,-1,2])if(far[(Y+h)*W+X]>0)return far[(Y+h)*W+X];return back};
+ const sheet=(cols,rows,point,color,shine,side=T.DoubleSide)=>{ // point(i,j) => place or null for a hole
+  const at=[],index=[],id=[];for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const p=point(i,j);id.push(p?at.length/3:-1);if(p)at.push(...p)}
+  for(let j=1;j<rows;j++)for(let i=1;i<cols;i++){const a=id[(j-1)*cols+i-1],b=id[(j-1)*cols+i],c=id[j*cols+i-1],d=id[j*cols+i];if(Math.min(a,b,c,d)>=0)index.push(a,b,d,a,d,c)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(at,3));g.setIndex(index);g.computeVertexNormals();
+  const o=new T.Mesh(g,enamel(color,shine,0x1c1c1c));o.material.side=side;o.castShadow=o.receiveShadow=o.userData.moves=true;return o;
+ };
+ // The lining of the lid: a hollow panel below, a padded frame round the window.
+ const u=[-1,-.975,-.95,-.93,-share,-.55,0,.55,share,.93,.95,.975,1],v=[low,low+.018,low+.04,low+.11,low+.13,low+.27,from-.07,from-.03,from,(from+to)/2,to,(to+top)/2,top];
+ const deep=[.004,.028,.034,.034,.022,.022,.034,.034,.008,.034,.008,.030,.010],edge=k=>[.004,.024,.034,.034][Math.min(k,12-k)];
+ const lining=(i,j)=>{const y=v[j],x=u[i]*half(y),window=j>8&&j<10;return [x,y-high,outside(x,y)-Math.min(edge(i)??9,window?(i===4||i===8?.008:.034):deep[j])-back]};
+ const panel=sheet(13,13,lining,0x25272a,16);
+ { // the hole of the window
+  const g=panel.geometry,keep=[];for(let k=0;k<g.index.count;k+=6){const q=k/6,i=q%12,j=Math.floor(q/12);if(!(i>=4&&i<8&&(j===8||j===9)))for(let h=0;h<6;h++)keep.push(g.index.getX(k+h))}g.setIndex(keep);g.computeVertexNormals();
+ }
+ hinge.add(panel);
+ const latch=new T.Mesh(new T.BoxGeometry(.07,.035,.03),enamel(0x8d9094,90,0x666666));latch.position.set(0,low+.03-high,outside(0,low+.03)-.045-back);latch.userData.moves=true;hinge.add(latch);
+ // The jamb round the opening, the dark inside and its floor.
+ const ring=[...wide.map(([y,x])=>[x,y]),...wide.toReversed().map(([y,x])=>[-x,y]),...[-.75,-.5,-.25,0,.25,.5,.75,1].map(k=>[k*wide[0][1],low])],n=ring.length;
+ auto.group.add(sheet(n,3,(i,j)=>{const [x,y]=ring[i],z=outside(x*.985,Math.min(y,top-.02));const lip=y===low;return [x+Math.sign(x)*(j===0?.012:0),lip?[low-.018,Math.max(low,bed-.01),bed+.012][j]:y,z-(lip?[.002,.035,.075]:[.012,.018,.10])[j]]},0x141517,20));
+ const width=wide[1][1]+.03,rear=outside(0,low)-.03,deepIn=.80,tall=.34,cave=new T.Mesh(new T.BoxGeometry(width*2,tall,deepIn,1,5,1).translate(0,bed+tall/2-.005,rear-deepIn/2),new T.MeshLambertMaterial({color:0x17181a,side:T.BackSide}));
+ { // its open end stays within the slope of the back
+  const p=cave.geometry.attributes.position;for(let i=0;i<p.count;i++)if(p.getZ(i)>rear-.01)p.setZ(i,Math.min(rear,outside(half(Math.max(low,p.getY(i)))*.96,Math.max(low,p.getY(i)))-.05));
+ }
+ const mat=new T.Mesh(new T.PlaneGeometry(width*2,deepIn).rotateX(-Math.PI/2),enamel(0x24262a,6,0x0c0c0c));mat.position.set(0,bed,rear-deepIn/2);mat.receiveShadow=true;
  auto.group.add(cave,mat);
+ if(room){ // a cabin that is only paint and glass from outside gets walls, a roof and the back of its seats
+  const [a,b,y0,y1]=room,front=rear-deepIn+.03;
+  auto.group.add(sheet(6,2,(i,j)=>{const s=i<3?1:-1,k=i<3?i:5-i,[x,y]=[[width-.01,bed+tall-.03],[a,y0],[b,y1]][k];return [s*x,y,j?(k===2?back-.02:k?back+.235:rear-.02):front]},0x33353a,8));
+  for(const s of [-1,1]){const o=new T.Mesh(new T.BoxGeometry(.60,.66,.13),enamel(0x2b2d31,6,0x101010));o.position.set(s*.315,.93,front+.02);o.rotation.x=.16;o.receiveShadow=true;const h=new T.Mesh(new T.BoxGeometry(.24,.14,.09),o.material);h.position.set(0,.41,0);o.add(h);auto.group.add(o)}
+  const dark=new T.Mesh(new T.PlaneGeometry(a*2,y1-low),new T.MeshBasicMaterial({color:0x0b0c0d}));dark.position.set(0,(y1+low)/2,front-.03);auto.group.add(dark);
+ }
  return {hinge,open(angle){hinge.rotation.x=-angle}};
 }
-/** Split a panel along its outline, retaining the paint, normals and UVs on both sides of each cut. */
-export function cutPanel(o,hinge,m,walls,skip){
-  const a=new T.Vector3();
-  const g=o.geometry,names=Object.keys(g.attributes),sizes=names.map(k=>g.attributes[k].itemSize),p=g.attributes.position,n=g.index?g.index.count:p.count,stay=[],go=[];
-  // A corner is its place in the car and then everything the mesh knows about it.
-  const corner=k=>{a.fromBufferAttribute(p,k).applyMatrix4(m);const c=[a.x,a.y,a.z];for(let u=0;u<names.length;u++)for(let w=0;w<sizes[u];w++)c.push(g.attributes[names[u]].getComponent(k,w));return c};
-  const fan=(to,q)=>{for(let k=2;k<q.length;k++)to.push(q[0],q[k-1],q[k])};
-  for(let i=0;i<n;i+=3){
-   let q=[0,1,2].map(k=>corner(g.index?g.index.getX(i+k):i+k));const y=(q[0][1]+q[1][1]+q[2][1])/3,z=(q[0][2]+q[1][2]+q[2][2])/3;
-   if(skip(y,z)){fan(stay,q);continue}
-   for(const side of walls){
-    const inn=[],out=[];
-    q.forEach((c,k)=>{const d=q[(k+1)%q.length],u=side(c),w=side(d);(u>=0?inn:out).push(c);if(u>=0!==w>=0){const f=u/(u-w),e=c.map((v,h)=>v+(d[h]-v)*f);inn.push(e);out.push(e)}});
-    if(out.length>2)fan(stay,out);q=inn;if(q.length<3)break;
+/** Splits a mesh between the car and its lid: sheet metal along the walls of the cells, keeping paint, normals and UVs on both sides of each cut, the rest in whole pieces. */
+export function cutPanel(o,hinge,m,cells,skin,seen){
+ const a=new T.Vector3(),g=o.geometry,names=Object.keys(g.attributes),sizes=names.map(k=>g.attributes[k].itemSize),p=g.attributes.position,n=g.index?g.index.count:p.count,role=g.attributes.surface,at=k=>g.index?g.index.getX(k):k;
+ const place=new Float32Array(p.count*3);let last=-9;for(let i=0;i<p.count;i++){a.fromBufferAttribute(p,i).applyMatrix4(m).toArray(place,i*3);last=Math.max(last,a.z)}
+ if(last<1.386)return;
+ // Loose things are found by the corners their triangles share.
+ const shadow=o.material.colorWrite===false,cut=k=>shadow||skin(o,role?role.getX(at(k)):0),up=new Map(),key=k=>role?at(k):[0,1,2].reduce((n,c)=>n*32768+Math.round(place[at(k)*3+c]*5e3)+16384,0),root=k=>{while(up.get(k)!==k)k=up.get(k);return k},near=i=>Math.max(place[at(i)*3+2],place[at(i+1)*3+2],place[at(i+2)*3+2])>1.2,ends=new Map(),name=[];
+ for(let i=0;i<n;i+=3)if(near(i)&&!cut(i)){
+  const q=[0,1,2].map(h=>name[i+h]=key(i+h));for(const k of q)if(!up.has(k))up.set(k,k);for(const k of [q[1],q[2]]){const x=root(k),y=root(q[0]);if(x!==y)up.set(x,y)}
+ }
+ name.forEach((k,i)=>{const r=root(k);let b=ends.get(r);if(!b)ends.set(r,b=[9,9,9,-9,-9,-9]);for(let c=0;c<3;c++){const x=place[at(i)*3+c];b[c]=Math.min(b[c],x);b[c+3]=Math.max(b[c+3],x)}});
+ const goes=new Map([...ends].map(([r,b])=>{const c=[0,1,2].map(i=>(b[i]+b[i+3])/2);return [r,!cells.some(walls=>walls.every(w=>w(c)>0))?0:b[3]-b[0]>.9?2:1]}));
+ // A corner is its place in the car and then everything the mesh knows about it.
+ const corner=k=>{const c=[place[k*3],place[k*3+1],place[k*3+2]];for(let u=0;u<names.length;u++)for(let w=0;w<sizes[u];w++)c.push(g.attributes[names[u]].getComponent(k,w));return c};
+ const stay=[],go=[],fan=(to,q)=>{for(let k=2;k<q.length;k++)to.push(q[0],q[k-1],q[k])};
+ for(let i=0;i<n;i+=3){
+  if(!near(i)){stay.push(at(i),at(i+1),at(i+2));continue}
+  // A pane shapes the lid as the sheet does, a badge does not.
+  if(!cut(i)){const g=goes.get(root(name[i]));(g?go:stay).push(at(i),at(i+1),at(i+2));if(g>1)seen([0,1,2].map(k=>corner(at(i+k))));continue}
+  let rest=[[0,1,2].map(k=>corner(at(i+k)))];
+  for(const walls of cells){
+   const next=[];
+   for(let q of rest){
+    const kept=[];
+    for(const side of walls){
+     const inn=[],out=[];
+     q.forEach((c,k)=>{const d=q[(k+1)%q.length],u=side(c),w=side(d);(u>=0?inn:out).push(c);if(u>=0!==w>=0){const f=u/(u-w),e=c.map((v,h)=>v+(d[h]-v)*f);inn.push(e);out.push(e)}});
+     if(out.length>2)kept.push(out);q=inn;if(q.length<3)break;
+    }
+    if(q.length>2){fan(go,q);if(!shadow)seen(q)}next.push(...kept);
    }
-   if(q.length>2)fan(go,q);
+   rest=next;
   }
-  if(!go.length)return;
-  const cut=list=>{const q=new T.BufferGeometry();let from=3;names.forEach((k,u)=>{const size=sizes[u],to=new Float32Array(list.length*size);list.forEach((c,h)=>{for(let w=0;w<size;w++)to[h*size+w]=c[from+w]});from+=size;q.setAttribute(k,new T.BufferAttribute(to,size))});return q};
-  o.geometry=cut(stay);
-  const leaf=new T.Mesh(cut(go),o.material);leaf.matrixAutoUpdate=false;leaf.matrix.makeTranslation(-hinge.position.x,-hinge.position.y,-hinge.position.z).multiply(m);leaf.renderOrder=o.renderOrder;leaf.castShadow=leaf.receiveShadow=leaf.userData.moves=true;leaf.onBeforeRender=o.onBeforeRender;hinge.add(leaf);
+  for(const q of rest)fan(stay,q);
+ }
+ if(!go.length)return;
+ const made=list=>{const q=new T.BufferGeometry();let from=3;names.forEach((k,u)=>{const size=sizes[u],to=new Float32Array(list.length*size);list.forEach((c,h)=>{for(let w=0;w<size;w++)to[h*size+w]=c.length?c[from+w]:g.attributes[k].getComponent(c,w)});from+=size;q.setAttribute(k,new T.BufferAttribute(to,size))});return q};
+ o.geometry=made(stay);if(shadow)return;
+ const leaf=new T.Mesh(made(go),o.material);leaf.name=o.name;leaf.matrixAutoUpdate=false;leaf.matrix.makeTranslation(-hinge.position.x,-hinge.position.y,-hinge.position.z).multiply(m);leaf.renderOrder=o.renderOrder;leaf.castShadow=o.castShadow;leaf.receiveShadow=leaf.userData.moves=true;
+ if(o.material.transparent&&o.material.side===T.FrontSide){const both=leaf.material=o.material.clone();both.side=T.DoubleSide;both.onBeforeCompile=o.material.onBeforeCompile;both.customProgramCacheKey=o.material.customProgramCacheKey} // an open pane shows its inside
+ leaf.onBeforeRender=o.onBeforeRender;hinge.add(leaf);
 }
 
 /** Crumbs of a side window. */

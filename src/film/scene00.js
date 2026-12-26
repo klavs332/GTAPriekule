@@ -3,7 +3,7 @@
 import * as T from 'three';
 import {castActor} from './actors.js';
 import {aircraft,parachute} from './flight.js';
-import {bootLid,crate,shade} from './props.js';
+import {BOOTS,bootLid,crate,rimAt,rimHold,shade} from './props.js';
 import {drift,during,keyed,mix,puppet,rise,turned} from './puppet.js';
 import {acting,body,glances,hands} from './kit.js';
 import {makeCar} from '../cars.js';
@@ -23,8 +23,8 @@ export const CAR=10.4,BOOT=14.6,CRATE=16.2;
 /** Where the picture and the man in it may jump, for film_test.mjs. */
 export const cuts=[[JUMP,JUMP+.3],CAR,BOOT,CRATE];
 // The room of scene 01, half a turn round: its [x,z] in the metres of this one.
-const yard=(x,z)=>[-.35-x,-16.25-z],GETZ=-3.29,HINGE=[1.42,1.43],LID=1.32;
-const ground=[-4.25,3.55],steps=[8.99,9.45,9.91,10.37,10.83],around=[10.88,11.36,11.84,12.32,12.78,13.22,13.64,14.04,14.4,14.74,16.45,16.72];
+const yard=(x,z)=>[-.35-x,-16.25-z],GETZ=-3.29,CRATED=[0,.73,-1.65],HINGE=BOOTS.getz.hinge,LID=1.66;
+const ground=[-3.2,3.55],steps=[8.99,9.45,9.91,10.37,10.83],around=[10.88,11.36,11.84,12.32,12.78,13.22,13.64,14.04,14.4,14.74,15.66,15.9,16.45,16.72];
 export const speech=[],where={sky:0,tomass:18,getz:-10};
 export const clips={air,klikskis,kaste,drebes,solis1,solis2,solis3,solis4};
 export const cues=[
@@ -63,24 +63,26 @@ const speed=45,forward=5,drag=1.35;
 const travel=s=>forward*s+(speed-forward)*(1-Math.exp(-drag*s))/drag;
 const exit=ground[1]+travel(FLARE-JUMP)+(LAND-FLARE)*forward/2;
 const plane=t=>[1.87,height+.98,exit-11-speed*(t-JUMP)];
-const trail=keyed([[LAND,...ground,2.67],[8.65,...ground,2.67],[9.6,-3.5,2.45,2.5,'go'],[10.5,-2.9,1.3,2.8,'go'],[11.4,-2.6,.1,PI]]);
+const trail=keyed([[LAND,...ground,2.67],[8.65,...ground,2.67],[9.6,-2.85,2.45,2.66,'go'],[10.5,-2.62,1.3,2.9,'go'],[11.4,-2.5,.1,PI]]);
 // Down the kerb side of the Getz, round its corner and, once the lid is up, a step closer.
-const round=keyed([[CAR-.5,-1.88,-10.42,PI],[CAR,-1.88,-11.1,PI,'go'],[12.6,-1.84,-14.15,PI,'go'],[13.45,-1.5,-15.33,2.3,'go'],[14.05,-.86,-15.62,1.2,'go'],[14.6,-.35,-15.55,0],[16.25,-.35,-15.55,0],[16.8,-.35,-15.27,0]]);
+const round=keyed([[CAR-.5,-1.88,-10.42,PI],[CAR,-1.88,-11.1,PI,'go'],[12.6,-1.84,-14.15,PI,'go'],[13.45,-1.5,-15.33,2.3,'go'],[14.05,-.86,-15.62,1.2,'go'],[14.6,-.35,-15.34,0],[15.46,-.35,-15.34,0],[15.88,-.35,-15.74,0],[16.22,-.35,-15.74,0],[16.8,-.35,-15.19,0]]);
 // He sinks into his knees as he lands, reaches for the lid and bends over the crate.
-const sink=t=>during(t,LAND-.1,LAND+.16,LAND+.22,8.85),reach=t=>during(t,15.05,15.4,15.75,16.2),bend=t=>rise(t,16.3,17);
+const sink=t=>during(t,LAND-.1,LAND+.16,LAND+.22,8.85),reach=t=>during(t,14.98,15.36,15.52,15.86),bend=t=>rise(t,16.3,16.92);
 const walks=[[trail,[LAND,LAND+.04,...steps]],[round,[9.92,10.4,...around]]].map(([path,lands])=>({path,man:body({path:t=>[...path(t),.10,.04],lands,seed:6,
- lean:t=>[.02+.47*sink(t)+.27*reach(t)+.5*bend(t),0,0],low:t=>.22*sink(t)+.02*bend(t),fold:t=>mix(.36,.42,bend(t))})}));
+ lean:t=>[.02+.47*sink(t)+.86*reach(t)+.80*bend(t),0,0],low:t=>.22*sink(t)+.10*reach(t)+.05*bend(t),fold:t=>mix(.36,.55,Math.max(reach(t),bend(t)))})}));
 const walk=t=>walks[t<CAR?0:1];
 export const feet=(s,t)=>walk(t).man.feet(s,t);
 /** How far the lid of the boot is up. */
-const lid=t=>LID*rise(t,15.45,16.15);
+const lifted=keyed([[15.42,0],[15.6,.26,'go'],[15.96,1.12,'go'],[16.4,LID]]),lid=t=>t<15.42?0:lifted(t)[0];
+/** A place of the lid, `down` and `back` from its hinge, in this room. */
+const onLid=(t,u,down,back,base)=>{const a=lid(t),c=Math.cos(a),s=Math.sin(a);return [u,base+HINGE[0]-down*c+back*s,yard(0,GETZ)[1]-HINGE[1]-down*s-back*c]};
 export function journey(t){
  if(t>=LAND){
   const [x,z,yaw]=walk(t).path(t);
   return {x,y:0,z,yaw,angle:lid(t)};
  }
  const s=t-JUMP,run=s<0?s*speed:t<FLARE?travel(s):exit-ground[1]-forward*(LAND-t)**2/(2*(LAND-FLARE));
- const x=-.22-5.22*(1-Math.exp(-Math.max(0,s)*1.45))+1.19*rise(t,OPEN,LAND);
+ const x=-.22-5.22*(1-Math.exp(-Math.max(0,s)*1.45))+2.24*rise(t,OPEN,LAND);
  const yaw=mix(1.5*PI,PI-.18,rise(t,JUMP,4.55))-.29*rise(t,5.75,LAND);
  return {x,y:above(t),z:exit-run,yaw,angle:0};
 }
@@ -107,13 +109,13 @@ export function view(t){
   return {...base,eye:[-.42-1.38*walk,1.21+.46*walk,-5.64+.96*walk],at:[x+.55,2.46+.76*y-1.34*walk,z-1.05],fov:55-12*k-14*walk,focus:9};
  }
  if(t<BOOT){
-  // From behind the Getz: he comes along its far side and round to the boot.
+  // From the pavement behind the Getz: he comes along it towards us and round to its boot.
   const k=rise(t,CAR,BOOT);
-  return {...base,eye:[2.75-.5*k,1.62,-19.1+.35*k],at:[mix(-.75,-.45,k),1.0,-14.2-.7*k],fov:39-3*k,focus:5};
+  return {...base,eye:[-3.55+.25*k,1.52,-18.9+.3*k],at:[mix(-1.45,-.75,k),mix(1.12,1.02,k),-14.4-.6*k],fov:40-4*k,focus:mix(7.5,3.9,k)};
  }
  if(t<CRATE){
   const k=rise(t,BOOT,CRATE);
-  return {...base,eye:[-2.75+.1*k,1.52,-16.75],at:[-.42,1.24,-15.2],fov:37-2*k,focus:2.7,open:.17};
+  return {...base,eye:[-2.75+.1*k,1.52,-16.75],at:[-.42,1.24+.12*k,-15.2],fov:40,focus:2.7,open:.17};
  }
  const k=rise(t,CRATE,17.6);
  return {...base,eye:[1.0-.12*k,1.64,-16.15+.1*k],at:[-.32,1.0,-14.85],fov:42-3*k,focus:1.8,open:.2,veil:rise(t,17.55,length)};
@@ -122,14 +124,14 @@ export function view(t){
 export async function build(host){
  const actor=await castActor('tomass'),rig=puppet(actor),set=new T.Group(),man=new T.Group(),jet=aircraft(),chute=parachute();
  const car=makeCar('getz',{remote:true}),shadow=shade(1.35,1.04);
- const boot=bootLid(car,{line:[[.62,1.90],[.95,1.88],[1.1,1.66],[1.42,1.48]]}),box=crate();
+ const boot=bootLid(car,BOOTS.getz),box=crate();
  // The shop paving ends at the kerb, 8.4 cm above the terrain (shops.js).
  const floor=(x,z)=>host.floor(X-x,Z-z)-set.position.y+.084*rise(-x,2.02,2.17);
  set.name='Aina · '+title;set.position.set(X,host.floor(X,Z),Z);set.rotation.y=PI;
  man.add(actor.group);set.add(man,chute.group,jet,car.group,box,shadow);
  {
-  const [x,z]=yard(0,GETZ),[bx,bz]=yard(0,-1.72);
-  car.group.position.set(x,floor(x,z)+.02,z);car.group.rotation.y=box.rotation.y=PI;box.position.set(bx,floor(...yard(0,0))+.76,bz);
+  const [x,z]=yard(0,GETZ),y=floor(x,z)+.02;
+  car.group.position.set(x,y,z);car.group.rotation.y=box.rotation.y=PI;box.position.set(...crated(y));
  }
  let gone=false;
  const stage={set,actor,rig,car,jet,man,chute,boot,floor,shadow,
@@ -152,16 +154,27 @@ function flight(t,side){
  const at=v(s*(.25+.49*spread),.86+.58*spread+.12*flying+gust,.10+.32*flying+gust*.7).lerp(v(.32*s,1.76-.25*rise(t,7.52,8.2)+s*.062*Math.sin(3*t),.15),steer);
  return {at:at.toArray(),pole:[s*.55,1,-.36],f:[s*(spread-.1),-1+1.55*steer+spread,.14+.72*steer],palm:[-s*(1-spread),-.28-.7*spread,-.12],curl:.28+.56*steer-.19*spread,spread:.5*spread,hang:1,shrug:.31*steer};
 }
-/** The right hand takes the lid by its handle and goes up with it. */
-const lifting=(t,side,{base,local,angle})=>({at:local(-.45,base+HINGE[0]-.52*Math.cos(angle)+.46*Math.sin(angle),yard(0,GETZ)[1]-HINGE[1]-.52*Math.sin(angle)-.46*Math.cos(angle)-.05),
- pole:[-.55,1,-.36],f:[.1,.1,.86],palm:[.95,-.28,-.12],curl:.84,reach:.3});
+/** The right hand pulls at the handle over the plate, then goes under the edge that has sprung up and lifts it, as far as the lid does not go on by itself. */
+const EDGE=[-.50,.868,.462],HANDLE=[-.47,.668,.482],under=t=>rise(t,15.5,15.64);
+const held=(t,base)=>{const k=under(t),a=onLid(t,...HANDLE,base),b=onLid(t,...EDGE,base);return a.map((n,i)=>mix(n,b[i],k)-(i===2?.05*Math.sin(PI*k):0))};
+const lifting=(t,side,{base,local})=>{
+ const p=held(t,base),k=rise(lid(t),.5,1.25),f=[.05,mix(.34,.80,k),mix(.94,.60,k)],l=Math.hypot(...f),n=f.map(c=>c/l),palm=[.05,n[2],-n[1]];
+ return {at:local(p[0]+0,p[1],p[2]).map((c,i)=>c-n[i]*.115-palm[i]*.022),pole:[-.62,.92,-.30],f:n,palm,curl:[.2,.30,.32,.36,.40],reach:.3};
+};
 /** Both take the crate by its short sides. */
-const taking=(t,side,{base,local})=>{const s=side==='Left'?1:-1,[bx,bz]=yard(0,-1.72);return {at:local(bx+s*.235,base+.79,bz-.03),pole:[s*.62,.75,-.25],f:[-s*.18,-.35,.92],palm:[-s,-.1,-.05],curl:.84,reach:.3}};
-const reaching=hands({left:[[-1,0,flight],[8.3,9.12,'brīvi'],[16.38,17,taking]],right:[[-1,0,flight],[8.26,9.06,'brīvi'],[15.08,15.42,lifting],[16.2,16.95,taking]]},{},{seed:6});
+const self=(...a)=>{const l=Math.hypot(...a);return a.map(n=>n/l)},crated=base=>{const [x,y,z]=CRATED,[a,b]=yard(x,z);return [a,base+y,b]};
+const taking=(t,side,{base,local})=>{const q=side==='Left'?1:-1;return {...rimHold(q,local(...crated(base)),self),pole:[q*.62,.75,-.25]}};
+const reaching=hands({left:[[-1,0,flight],[8.3,9.12,'brīvi'],[16.36,16.92,taking]],right:[[-1,0,flight],[8.26,9.06,'brīvi'],[15.02,15.36,lifting],[16.02,16.36,'brīvi'],[16.36,16.92,taking]]},{},{seed:6});
 // First the way, then the shop door and the street: nobody is looking.
-const sight=glances([[0,[-3.4,1.2,-4]],[9.2,[-5.4,1.7,-7.4]],[9.9,[-2.0,1.3,-14]],[11.5,[-.5,1.15,-13.4]],[12.35,[-1.7,1.1,-17]],[13.2,[-.45,1.0,-14.9]],[14.42,[-6.5,1.6,-13.6]],[14.98,[-.45,.95,-14.9]],[15.55,[-.42,1.3,-15]],[16.1,[-.35,.85,-14.5]],[16.92,[3.4,1.4,-9]],[17.62,[-.35,.85,-14.5]]]
+const sight=glances([[0,[-3.4,1.2,-4]],[9.2,[-5.4,1.7,-7.4]],[9.9,[-2.0,1.3,-14]],[11.5,[-.5,1.15,-13.4]],[12.35,[-1.7,1.1,-17]],[13.2,[-.45,1.0,-14.9]],[14.42,[-6.5,1.6,-13.6]],[14.98,[-.45,.75,-14.7]],[15.6,[-.42,1.05,-14.1]],[16.1,[-.35,.85,-14.5]],[16.92,[3.4,1.4,-9]],[17.62,[-.35,.85,-14.5]]]
  .map(([t,p])=>[t,(_,to)=>to?to.local(...p):p]),{seed:6});
 const mien=acting({seed:6,blinks:[2.15,4.6,8.35,10.2,12.63,14.62,15.9,17.3],own:t=>({squint:.26*(1-rise(t,8.4,9.4))+.10}),feelings:[[0,'lepnums',.7],[2.02,'pārsteigums',.45],[3.0,'smaids',.5],[4.05,'sāpes',.45],[4.9,'smaids',.6],[7.5,'miers'],[8.2,'sāpes',.35],[8.75,'lepnums',.9],[11.4,'miers'],[14.4,'šaubas',.5],[15.35,'viltība',.5],[15.95,'smaids',.85],[16.95,'viltība',.8]]});
+
+/** What his hands really hold, for film_test.mjs. */
+const carAt=stage=>stage.car.group.position.y;
+export const touches=[
+ {who:'tomass',side:'Right',from:15.37,to:16,at:(t,stage)=>v(...held(t,carAt(stage)))},
+ ...['Left','Right'].map(side=>({who:'tomass',side,from:16.94,to:length,at:(t,stage)=>rimAt(side==='Left'?1:-1,crated(carAt(stage)),self)}))];
 
 export function pose(t,stage){
  const {rig,actor,car,jet,man,chute,boot,floor,shadow}=stage,{x,y,z,yaw,angle}=journey(t);
@@ -193,7 +206,7 @@ export function pose(t,stage){
  if(down>.2){const [a,b,far]=sight(t,{local}).look(rig),k=rise(t,LAND+.2,LAND+.3);actor.look(a*k,mix(-.11,b,k),far)}else actor.look(.05*drift(t*2,3),-.11);
  actor.face(mien(t));
  chute.group.position.copy(man.position);chute.group.rotation.copy(man.rotation);
- if(down>.46){chute.group.position.set(ground[0],floor(...ground),ground[1]);chute.group.rotation.y=2.67}
+ if(down>0){chute.group.position.set(ground[0],floor(...ground),ground[1]);chute.group.rotation.y=2.67}
  chute.show(rig,t,open,down,chest);
  shadow.visible=t>=FLARE;shadow.position.set(x,floor(x,z)+.034,z);shadow.material.opacity=.6*rise(t,FLARE,LAND);
 }
