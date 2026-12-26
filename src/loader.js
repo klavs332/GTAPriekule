@@ -1,3 +1,4 @@
+import './old-browser.js';
 import {guess,library} from './stream.js';
 import {skipStart,startPage} from './start-page.js';
 
@@ -31,13 +32,15 @@ window.loadGame=async code=>{
   // Running the code holds the page up for a moment, so not while the player is typing.
   await start?.quiet();start?.running();
   await new Promise((ok,no)=>{const s=document.createElement('script');s.src=code;s.onload=ok;s.onerror=()=>no(Error('code'));document.body.append(s)});
- }catch{window.loadFailure()}
+  // A browser that cannot read the code is silent about it, and the bar would stand still for ever.
+  if(!window.gameRuns)window.loadFailure('Šī pārlūka versija spēli nevar palaist. Atjauno telefona vai datora sistēmu un pārlūku, tad mēģini vēlreiz.');
+ }catch(e){console.error(e);window.loadFailure()}
 };
-window.loadFailure=()=>{
+window.loadFailure=(why='Neizdevās ielādēt spēli. Pārbaudi internetu un atver lapu vēlreiz.')=>{
  // A new release may have replaced a file while this page was loading.
  let again=false;try{again=!sessionStorage.getItem('priekule.velreiz');sessionStorage.setItem('priekule.velreiz','1')}catch{}
  if(again)return location.reload();
  document.body.classList.add('failed');
  document.getElementById('load').hidden=false; // it waits behind the start page
- document.getElementById('status').textContent='Neizdevās ielādēt spēli. Pārbaudi internetu un atver lapu vēlreiz.';
+ document.getElementById('status').textContent=why;
 };

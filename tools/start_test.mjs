@@ -7,6 +7,8 @@ import {once} from '../src/once.js';
 import {startFacts} from './start-facts.mjs';
 import {hiddenTime,loadSays} from '../src/load-time.js';
 import {updates} from '../src/updates.js';
+import {ownError,retries,within} from '../src/own-error.js';
+import {catchUp} from '../src/old-browser.js';
 
 test('Links and the loadings of the game itself go past the start page',()=>{
  assert(!straight('','',null));assert(!straight('#','?ziema',null));
@@ -42,4 +44,24 @@ test('The time of the loading by its parts, and the time out of sight',()=>{
  assert(loadSays(5000,{town:0,shaders:0,first:0,ready:1,all:1,hidden:0,before:1428000,unseen:1400000}).endsWith('1428 s, no tām cilne nebija redzama 1400 s'));
  let now=0,seen;const page={hidden:false,addEventListener:(_,f)=>{seen=f}},away=hiddenTime(page,()=>now);
  now=5;page.hidden=true;seen();now=3005;assert.equal(away.time(),3000);page.hidden=false;seen();now=9000;assert.equal(away.time(),3000);
+});
+test('Only errors of the game itself count, not those of an app around the page or of a late ResizeObserver',()=>{
+ const file='https://spele.lv/d/abc.js',own=Error('x');own.stack='frame@'+file+':1:200';const other=Error("Can't find variable: _AutofillCallbackHandler");other.stack='global code@https://spele.lv/:1:26';
+ assert(ownError({error:own,filename:file},file));assert(ownError({error:own,filename:'https://spele.lv/'},file));assert(ownError({error:other,filename:'file:///Priekule.html'}));
+ assert(!ownError({error:other,filename:'https://spele.lv/'},file));
+ for(const error of [null,undefined])assert(!ownError({error,message:'ResizeObserver loop completed with undelivered notifications.',filename:file},file));
+});
+test('A broken frame is tried again, but not for ever',()=>{
+ let now=0;const again=retries(3,1000,()=>now);assert(again()&&again()&&again());assert(!again());now=1500;assert(again());
+});
+test('What does not answer is left out after a while',async()=>{
+ assert.equal(await within(new Promise(()=>{}),20,'no'),'no');assert.equal(await within(Promise.resolve(3),20),3);await assert.rejects(within(Promise.reject(Error('x')),20));
+});
+test('An older Safari gets what the game counts on',()=>{
+ class List extends Array{}for(const name of ['at','toReversed'])List.prototype[name]=undefined;
+ class Pen{constructor(){this.said=[]}moveTo(...a){this.said.push(a)}arcTo(...a){this.said.push(a)}closePath(){this.said.push('end')}}
+ const O={};catchUp({Object:O,Array:List,contexts:[Pen,undefined]});
+ const list=List.from([1,2,3]);assert.equal(list.at(-1),3);assert.deepEqual([...list.toReversed()],[3,2,1]);assert.equal(list[0],1);
+ assert(O.hasOwn({a:1},'a')&&!O.hasOwn({},'toString'));
+ const pen=new Pen();pen.roundRect(0,0,100,10,[20,4]);assert.deepEqual(pen.said[1].slice(0,4),[100,0,100,10]);assert.equal(pen.said[4][4],pen.said[0][0]);assert(Math.abs(pen.said[0][0]-20*10/24)<1e-9);assert.equal(pen.said.at(-1),'end');
 });

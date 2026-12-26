@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {below,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,slowWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
+import {below,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,slowWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
 const android={touch:true,agent:'Mozilla/5.0 (Linux; Android 10; K) Chrome/140',memory:8,cores:8,now:1e12};
 test('an ordinary Android phone gets the middle level',()=>{
  assert.equal(levelFor(android),'medium');assert.equal(levelFor({...android,memory:4}),'medium');
@@ -62,3 +62,10 @@ test('a phone that has died in the acted scene does not get it again, one that w
  assert(!sceneWatch(store,page()).begin(),'died in the middle');kept.clear();
  const p=page(),away=sceneWatch(store,p);assert(away.begin());p.turn(true);assert(sceneWatch(store,page()).begin(),'closed in the background');
  assert(sceneWatch({getItem(){throw Error('no')}},page()).begin(),'without storage it is simply shown')});
+test('a phone whose page has died is told apart from one whose game was swept away',()=>{
+ const now=1e12,mark=(who,ago)=>JSON.stringify([who,now-ago,1]);
+ assert.equal(phoneDied(mark('a',7000),'a',now),'died','the browser has started it again');
+ assert.equal(phoneDied(mark('a',3600e3),'a',now),'strike','the same tab, much later');
+ assert.equal(phoneDied(mark('b',3600e3),'a',now),'strike','a new tab');assert.equal(phoneDied(mark('b',3600e3),'a',now,now-7200e3),'died','twice in a day');
+ assert.equal(phoneDied(mark('b',3600e3),'a',now,now-2*864e5),'strike');assert.equal(phoneDied(mark('b',3000),'a',now),'','a second window');
+ for(const odd of [null,undefined,'','{}','[1]'])assert.equal(phoneDied(odd,'a',now),'',String(odd))});

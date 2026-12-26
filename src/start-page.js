@@ -208,7 +208,7 @@ export function startPage(facts){
  async function quiet(){
   if(document.hidden)return breath(); // nobody is there to be disturbed
   while(!gone&&!document.hidden){
-   const left=pressed?200:last+QUIET-performance.now();
+   const left=pressed&&performance.now()-last<5000?200:last+QUIET-performance.now();
    if(!last||left<=0)break;
    await sleep(left);
   }

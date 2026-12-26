@@ -276,6 +276,11 @@ test('A sound that stands still gets a few seconds to begin, then the scene goes
  for(let i=0;i<120;i++)o.film.step(.02);assert.ok(o.film.time>0);
  const p=theatre();p.sound.muted=false;await p.film.prepare('proba');p.film.play('proba');p.film.step(.02);p.film.press();assert.ok(p.film.active);for(let i=0;i<50;i++)p.film.step(.02);p.film.press();assert.ok(!p.film.active,'it can be skipped while it waits');
 });
+test('Recordings that never come do not hold the scene for ever',async()=>{
+ const o=theatre();o.sound.muted=false;o.sound.ctx={state:'running',currentTime:0,decodeAudioData:()=>new Promise(()=>{})};o.play.clips={x:new Uint8Array(4)};
+ await o.film.prepare('proba');o.film.play('proba');for(let i=0;i<300;i++)o.film.step(.02);assert.equal(o.film.time,0);
+ for(let i=0;i<150;i++)o.film.step(.02);assert.ok(o.film.time>0);
+});
 test('A weak phone or a missing model leaves the talk',async()=>{
  for(const how of [{fits:false},{breaks:true}]){const o=theatre(how),{warn}=console;console.warn=()=>{};try{assert.equal(await o.film.prepare('proba'),false)}finally{console.warn=warn}assert.equal(o.film.play('proba'),false);assert.equal(o.world.reel,null)}
 });
