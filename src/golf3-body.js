@@ -31,17 +31,17 @@ const bulbs=`
  float day=clamp(irradiance.g*.5,.03,1.),beam=smoothstep(.12,.98,boraLights.y),x=abs(carPoint.x);
  vec2 low=vec2(x-.545,carPoint.y-.636),high=vec2(x-.392,carPoint.y-.634);
  outgoingLight+=vec3(.16,.17,.18)*day+vec3(1.,.9,.7)*beam*(.22+2.3*exp(-1000.*dot(low,low))+.6*exp(-1000.*dot(high,high)));`;
-// Wide arches of black plastic, with a rounded edge that catches the light.
+// Wide arches of grey plastic over the wings, with a rounded edge that catches the light.
 const arches=`
  float r=min(length(vec2(carPoint.z-1.2375,carPoint.y-HUB)),length(vec2(carPoint.z+1.2375,carPoint.y-HUB))),aa=clamp(fwidth(r),.0004,.006);
  float arch=(1.-smoothstep(.382-aa,.382+aa,r))*step(.70,abs(carPoint.x)),seam=exp(-abs(r-.382)*700.)*step(.70,abs(carPoint.x));
  float shade=.55+.5*smoothstep(.338,.352,r)*(1.-smoothstep(.366,.382,r));
- vec3 plastic=vec3(.020,.021,.023)*(irradiance*.9*shade+.10)+reflectedLight.directSpecular*.05;
+ vec3 plastic=vec3(.080,.083,.087)*(irradiance*.9*shade+.10)+reflectedLight.directSpecular*.05;
  outgoingLight=mix(outgoingLight,plastic,arch)*(1.-.5*seam);
 `.replace(/HUB/g,HUB.toFixed(3));
 
 /** `tucked` hides the part of a steered tyre that would cut the wing, `emblem` is the badge picture: roundel on its
- * left half, the names on the right. `wheel` adds what is inside the tyre, `sporty` is the car with the black arches. */
+ * left half, the names on the right. `wheel` adds what is inside the tyre, `sporty` is the car with the grey arches. */
 export function golf3Body({remote,phone,color,number,tucked,emblem,kind,name,tyre,wheel:hub,sporty=false,spoiler}){
  const low=detail.grid<1,lod=low?1:0,sides=n=>low?Math.max(6,Math.round(n*.3)):n;
  const group=new T.Group(),chassis=new T.Group(),outside=new T.Group(),cabin=new T.Group();
