@@ -13,7 +13,7 @@ export const lines={
   last:['Tūlīt būs grants, turies!','Grants! Te es esmu mājās!'],
   ahead:['Tomas, ej jau pēc kastēm!','Getzs vai gājējs?'],
   behind:['Kas tam Getzam zem pārsega?!','Pagaidi, tur manas kastes aizbrauc!']},
- Arvīds:{
+ Mārtiņš:{
   passed:['Uzmanīgi, tā ir vēsture!','Ei, pagaidi, man vēl sūcējs izvilkts!'],
   passing:['Vecs vilks nāk garām!','Redzi? Karburators nemelo!'],
   crash:['To detaļu vairs neražo!','Uzmanīgi, tur vēl ķīlis tur!'],
