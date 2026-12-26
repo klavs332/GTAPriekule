@@ -8,6 +8,10 @@
 // So: bone.quaternion.copy(bone.userData.rest).multiply(new T.Quaternion().setFromEuler(new T.Euler(bend,twist,side))).
 import * as T from 'three';
 import {light} from '../device.js';
+import {gatisEyes} from './gatis-eyes.js';
+import {workwear} from './gatis-workwear.js';
+import {gatisHair} from './gatis-hair.js';
+import {faceMap,gatisSkin,roundEars} from './gatis-skin.js';
 
 const load={gatis:()=>import('./actors/gatis.bin'),tomass:()=>import('./actors/tomass.bin'),
  vija:()=>import('./actors/vija.bin'),velta:()=>import('./actors/velta.bin'),arvids:()=>import('./actors/arvids.bin'),eduards:()=>import('./actors/eduards.bin'),eriks:()=>import('./actors/eriks.bin'),klavs:()=>import('./actors/klavs.bin')};
@@ -45,6 +49,7 @@ function geometry(row,read,info){
  const pair=read(Uint16Array,v,1,true),st=read(Uint16Array,v,2,true),tris=read(Uint16Array,row.triangles*3,1,true);
  const own=row.normal&&read(Int8Array,v,3),tint=row.color,color=tint&&read(Uint8Array,v,tint);
  const p=new Float32Array(n*3);for(let i=0;i<p.length;i++)p[i]=q[i]/65535*span+at[i%3];
+ if(info.name==='gatis'&&row.material==='skin')roundEars(p,tris,pair);
  const wide=(a,k,Kind=Float32Array)=>{const o=new Kind(v*k);for(let i=0;i<v;i++)for(let j=0;j<k;j++)o[i*k+j]=a[pair[i]*k+j];return o};
  const g=new T.BufferGeometry(),normal=own?null:pointNormals(p,tris,pair);
  g.setAttribute('position',new T.BufferAttribute(wide(p,3),3));
@@ -138,7 +143,7 @@ function materials(pic,info){
   lash:std({map:pic.hair,vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,depthFunc:T.LessDepth,alphaTest:.02,roughness:.6,envMapIntensity:.6},'hair',bothSides),
   ...(pic.wig?{wig:std({map:pic.wig,side:T.DoubleSide,alphaTest:.42,roughness:.62,envMapIntensity:.6},'hair',bothSides)}:{}),
   mouth:std({map:pic.mouth,roughness:.28,color:0xd8d0cc,envMapIntensity:.35}),
-  cloth:std({map:pic.cloth,normalMap:pic.clothn,roughness:1,side:T.DoubleSide,normalScale:new T.Vector2(1.2,1.2)},'cloth',seam),
+  cloth:info.name==='gatis'?workwear(pic,std,seam):std({map:pic.cloth,normalMap:pic.clothn,roughness:1,side:T.DoubleSide,normalScale:new T.Vector2(1.2,1.2)},'cloth',seam),
   leather:std({map:pic.leather,roughness:info.name==='gatis'?.72:.38}),
   frame:std({color:0x08080a,roughness:.22,side:T.DoubleSide}),
   gold:std({color:0xd9a441,metalness:1,roughness:.24}),
@@ -206,6 +211,7 @@ export async function castActor(id){
  let made;try{made=await one.made}catch(e){if(cast[id]===one)delete cast[id];throw e}
  const {info,parts,pic}=made;let gone=false;
  info.headAt={value:1.6};const look3=materials(pic,info),group=new T.Group(),bones={},list=[];group.name=id;
+ if(id==='gatis')gatisHair(look3);
  for(const [name,parent,x,y,z,...q] of info.bones){
   const b=new T.Bone();b.name=name;b.position.set(x,y,z);b.quaternion.fromArray(q);b.userData.rest=b.quaternion.clone();b.userData.at=b.position.clone();
   bones[name]=b;list.push(b);(parent<0?group:list[parent]).add(b);
@@ -215,10 +221,16 @@ export async function castActor(id){
  for(const {row,geometry:g} of parts.flatMap(p=>p.row.name==='hair'?[p,{...p,row:{name:'hair ends',material:'lash',soft:p.row.soft}}]:[p])){
   const m=new T.SkinnedMesh(g,look3[row.material]);m.name=id+' '+row.name;m.bind(skeleton,new T.Matrix4());m.frustumCulled=false;
   m.castShadow=!/lens|lash|hair/.test(row.name);m.receiveShadow=row.name!=='lens';m.userData.moves=true;group.add(m);if(g.userData.shapes){m.userData.shapes=g.userData.shapes;faces.push(m)}
-  if(row.name.startsWith('hair')){const [from,count]=row.name==='hair'?[0,row.soft[1]*3]:[row.soft[0]*3,Infinity];m.onBeforeRender=()=>g.setDrawRange(from,count)} // short hair is only blended, long hair is solid, its outer part both
+  if(row.name.startsWith('hair')){
+   // Gatis also blends the tips of the long locks over the opaque roots.
+   const [from,count]=row.name==='hair'?[0,row.soft[1]*3]:[id==='gatis'?0:row.soft[0]*3,Infinity];
+   m.onBeforeRender=()=>g.setDrawRange(from,count);
+  }
   if(g.userData.shapes?.includes('hangLeft'))m.onBeforeRender=m.onBeforeShadow=()=>hang(m);
  }
  const eyes=info.eyes.map(([x,y,z,r])=>{const e=eyeball(r,pic.iris,glass);e.position.set(x,y,z);e.rotation.order='YXZ';bones.Head.add(e);return e});
+ const lids=id==='gatis'?gatisEyes(eyes):null;
+ const creases=pic.portrait?gatisSkin(look3.skin,pic.portrait):null;
  const now={};let gaze=0;
  // Shoulders of hanging and of raised arms have shapes of their own, faded in by where the arm points from the chest. Works with any way of posing.
  const chestUp=new T.Vector3(),chestSide=new T.Vector3(),armWay=new T.Vector3();
@@ -233,6 +245,7 @@ export async function castActor(id){
   // A small extension of the lid's existing arc opens the resting eye about 1.5 mm.
   // The full blink still closes it, and looking down relaxes the upper lid.
   w.blink-=.13*(1-w.blink)*(1-w.lidDown);
+  lids?.(w);creases?.(w);
   look3.mouth.color.setScalar(.16+.76*clamp(j*2+(w.wide||0)*.6+(w.smile||0)*.5+(w.sneer||0)*.5+(w.tongue||0)*.6-shut*.6)); // little light gets between closed lips
   for(const m of faces)m.userData.shapes.forEach((n,i)=>{if(!/^(hang|raise)/.test(n))m.morphTargetInfluences[i]=w[n]||0});
  }
@@ -240,6 +253,7 @@ export async function castActor(id){
  /** Eye direction in radians: + is the actor's left and up. */
  function look(x=0,y=0,distance=2.7){
   x=clamp(x,-.7,.7);y=clamp(y,-.5,.45);gaze=y;
+  if(id==='gatis')y-=.078; // optical centre sits slightly below the equator of his eyeballs
   // Each pupil aims at the same spot. At the window the driver is only half a metre away.
   eyes.forEach(e=>{
    const azimuth=Math.atan2(Math.sin(x)*distance-e.position.x,Math.cos(x)*distance);
@@ -283,6 +297,7 @@ async function unpack(id){
   const t=new T.Texture(img);t.flipY=false;t.colorSpace=/^(detail|clothn)$/.test(name)?T.NoColorSpace:T.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;pic[name]=t;
   if(light)t.onUpdate=()=>{t.onUpdate=null;img.close()}; // the graphics card has its own copy
  })});
+ if(id==='gatis'&&!light)jobs.push(faceMap(pic));
  const parts=info.meshes.map(row=>({row,geometry:geometry(row,read,info)}));
  await Promise.all(jobs);return {info,parts,pic};
 }
