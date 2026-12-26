@@ -28,6 +28,26 @@ function read(kind){
  return open.get(kind);
 }
 const cut=(d,C,at,n)=>new C(d.data.buffer,d.data.byteOffset+at,n);
+/** The same triangles with only the vertices they use, in their old order. Every car copies, measures and uploads all it has.
+ * A rim also keeps its outermost point, its radius for src/cast-wheels.js. */
+function slim(g,rim){
+ const ix=g.index.array,n=g.attributes.position.count,to=new Uint32Array(n),from=[];
+ for(let i=0;i<ix.length;i++)to[ix[i]]=1;
+ if(rim){
+  const p=g.attributes.position;let far=0,most=-1;
+  for(let i=0;i<n;i++){const r=Math.hypot(p.getY(i),p.getZ(i));if(r>most||r===most&&to[i]){most=r;far=i}}
+  to[far]=1;
+ }
+ for(let i=0;i<n;i++)if(to[i])to[i]=from.push(i)-1;
+ const m=from.length;if(m===n)return g;
+ for(const [name,a] of Object.entries(g.attributes)){
+  const k=a.itemSize,old=a.array,array=new old.constructor(m*k);
+  for(let i=0,o=0;i<m;i++)for(let j=from[i]*k,end=j+k;j<end;)array[o++]=old[j++];
+  g.setAttribute(name,new T.BufferAttribute(array,k,a.normalized));
+ }
+ const index=new (m<65535?Uint16Array:Uint32Array)(ix.length);for(let i=0;i<ix.length;i++)index[i]=to[ix[i]];
+ g.setIndex(new T.BufferAttribute(index,1));return g;
+}
 function shape(d,p,lod){
  const key=d.parts.indexOf(p)+' '+lod;
  if(!d.shapes.has(key)){
@@ -49,7 +69,7 @@ function shape(d,p,lod){
    if(p.role==='paint')shapeFender(g,lod);
    g=fitGrille(g,p.role,lod);
   }
-  d.shapes.set(key,g);
+  d.shapes.set(key,lod?slim(g,p.group==='wheel'):g);
  }
  return d.shapes.get(key).clone();
 }

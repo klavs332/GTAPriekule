@@ -14,13 +14,15 @@ export const bumperEnds=(kind,axles)=>[...axles.map(z=>Math.abs(z)+.30),...seams
 
 // Split triangles at the seam for a clean edge along the boot lid.
 // Both pieces get the same UVs, shading and bent positions along the new edge.
-function split(g,rest,distance){
+// In steps for dents.js. From the first change to the end it is one, so that no half of it is drawn.
+function*split(g,rest,distance){
  const keep=[],loose=[],extra=[],index=g.index?.array,count=index?.length??distance.length;
  function cross(a,b){
   const t=distance[a]/(distance[a]-distance[b]);
   return distance.length+extra.push({a,b,t})-1;
  }
  for(let i=0;i<count;i+=3){
+  if(i%6000===5997)yield;
   let a=index?index[i]:i,b=index?index[i+1]:i+1,c=index?index[i+2]:i+2;
   const A=distance[a]>0,B=distance[b]>0,C=distance[c]>0;
   if(A===B&&B===C){(A?loose:keep).push(a,b,c);continue}
@@ -32,6 +34,7 @@ function split(g,rest,distance){
   (distance[a]>0?keep:loose).push(x,b,c,x,c,y);
  }
  if(!loose.length)return;
+ yield;
  // Release the previous index if this panel was drawn with a dent already.
  g.dispose();
  function extend(src){
@@ -105,7 +108,7 @@ export function bumper({axles,chassis,track},kind,scene,ground,blocked,sign,blow
  let bar,age=0,spin=0,twist=0;
  const near=({center:c,radius:r})=>c.y-r<top+.05&&c.z*sign+r>Math.max(sill,tip-.6);
  // Test the undamaged vertices in car space. The cut runs back towards each wheel arch.
- function take({mesh,into},g,rest){
+ function*take({mesh,into},g,rest){
   if(Array.isArray(mesh.material)||g.drawRange.count!==Infinity)return false;
   const n=rest.position.length/3,distance=new Float32Array(n);
   let any=false;
@@ -117,7 +120,7 @@ export function bumper({axles,chassis,track},kind,scene,ground,blocked,sign,blow
    if(distance[i]>0)any=true;
   }
   if(!any)return false;
-  const skin=split(g,rest,distance);
+  yield;const skin=yield*split(g,rest,distance);
   if(!skin)return false;
   const panel=new T.Mesh(skin,mesh.material);
   panel.matrix.copy(into);panel.matrixAutoUpdate=false;
