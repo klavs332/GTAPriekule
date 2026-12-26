@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.186',date:'26.12.2026.',title:'Taisnais izpūtējs dod +8 ZS',changes:[
+  ['Taisnais izpūtējs dod zirgus',
+   'Taisnais izpūtējs tagad ir ne tikai skaļāks, bet dod arī +8 ZS jebkuram auto',
+   'Ja tev tas jau ir uzlikts, zirgus dabū uzreiz un bez maksas',
+   'Ar kluso izpūtēju jauda ir kā iepriekš']
+ ],numbers:[['Golf jauda ar taisno izpūtēju','150 ZS','158 ZS'],['Golf 0-100 km/h','8,7 s','8,4 s']],
+ tip:'taisno izpūtēju par 500 € uzliek turbo darbnīcā “Svilpe”.'},
  {version:'1.185',date:'26.12.2026.',title:'Auto plači ir aiz žoga, līdz uzvarēts to boss',changes:[
   ['Slēgtie auto plači',
    'Auto placis ir aiz žoga, un auto ir zem pārvalkiem, līdz uzvari tā bosu',
