@@ -141,7 +141,7 @@ Dārza ielā 24 starta taisne pievienojas trasei aiz finiša. Slēgtā apļa ass
 
 Trases kontūras un dīķi pārzīmēti pēc © LĢIA 8. cikla ortofoto (LVM GEO, EPSG:3059). Izmantots [Extempas drona video](https://youtu.be/UH4EWXmnoBU) un [LAF trases apraksts ar 2021. gada shēmu](https://www.laflicences.lv/track/5274). Reljefs balstās uz spēles augstuma datiem. Abu tramplīnu augstumi, vaļņi, riepas, tiesnešu posteņi, finiša vārti un sacensību iekārtojums ir aptuveni modelēti. Video kadri spēlē nav iekļauti.
 
-**Līderi.** Kas spēlē no servera, pirmajā reizē ieraksta savu vārdu. Katra labākais laiks nonāk kopīgā tabulā: pauzē (**Esc**) vai kartē atver **Līderi**. Pamataplim un Džokeram, vasarai un ziemai ir atsevišķas tabulas. Vārdu maina turpat. Serveris rezultātus glabā pēc pārlūka, tāpēc telefonā un datorā tas pats cilvēks ir divās rindās. Laiku izmēra spēlētāja pārlūks, un serveris atmet tikai neiespējamos. Jaunu tabulu pievieno `BOARDS` failā `server/server.mjs` un `src/leaders.js`.
+**Līderi.** Kas spēlē no servera, pirmajā reizē ieraksta savu vārdu. Bez vārda spēlēt nevar, arī tad, ja tabula neatbild. Katra labākais laiks nonāk kopīgā tabulā: pauzē (**Esc**) vai kartē atver **Līderi**. Pamataplim un Džokeram, vasarai un ziemai ir atsevišķas tabulas. Vārdu maina turpat. Serveris rezultātus glabā pēc pārlūka, tāpēc telefonā un datorā tas pats cilvēks ir divās rindās. Laiku izmēra spēlētāja pārlūks, un serveris atmet tikai neiespējamos. Jaunu tabulu pievieno `BOARDS` failā `server/server.mjs` un `src/leaders.js`.
 
 ### Misijas
 
@@ -265,7 +265,7 @@ BMW, Golfs, Volvo, Mercedes un T5 brauc pēc dzinēja griezes momenta, turbīnas
 
 Kopā var spēlēt, kad spēle atvērta no servera. Spied **L**, ieraksti vārdu, izveido istabu un nosūti saiti draugiem. Vienā istabā ir līdz 16 spēlētājiem. Citu auto redzami ar vārdu virs jumta un zilu punktu mazajā kartē. Auto pagaidām brauc cits citam cauri. Gadalaiks istabā ir kopīgs, un to maina istabas saimnieks. No faila atvērta spēle strādā kā līdz šim, bez tīkla.
 
-Kas tagad spēlē, arī citās istabās vai vienatnē, redz ar **Tab**. Telefonā pieskaras skaitlim “3 spēlē” pie naudas vai pauzes izvēlnē. Sarakstā ir vārds un auto. Kas vārdu nav ierakstījis, ir “Viesis”. Kods ir `src/live.js` un `presence` failā `server/server.mjs`.
+Kas tagad spēlē, arī citās istabās vai vienatnē, redz ar **Tab**. Telefonā pieskaras skaitlim “3 spēlē” pie naudas vai pauzes izvēlnē. Sarakstā ir vārds un auto. Kas vārdu vēl raksta, sarakstā nav. Kods ir `src/live.js` un `presence` failā `server/server.mjs`.
 
 Telefonā spēle pirms pirmā brauciena jautā, kā stūrēt: ar divām pogām, ar ekrānā zīmētu stūri vai sverot telefonu. To var mainīt iestatījumos pie “Stūrēšana”. Sverot spēle katrā palaišanas reizē lūdz parādīt, kā telefonu tur, jo iPhone sensoru atļauj tikai pēc pieskāriena; braucot vidu nostāda ar pogu “Vidus”. Sensors strādā tikai https lapā. Kods ir `src/touch-steer.js`, pārbaude `node tools/testi.mjs touch_steer`.
 

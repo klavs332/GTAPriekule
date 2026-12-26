@@ -246,7 +246,8 @@ async function run(){
  let trial=trials[0];
  const bestKey=t=>'ligo.'+t.key+(winter?'.ziema':'');
  const personal=t=>Number(read(bestKey(t)))||0;
- // The shared leaderboard. Whoever plays from the server first says what he is called.
+ // The shared leaderboard. Nobody plays from the server before he has said what he is called, also when the leaderboard does not answer.
+ const isName=name=>/[\p{L}\p{N}]/u.test(name||'');
  let nameless=false,named=null;
  const leaders=leaderPanel({read,save,trials,winter,clock,carName:id=>garage.find(g=>g.id===id)?.name||'',start:t=>start(t)});
  function askName(then){
@@ -256,7 +257,7 @@ async function run(){
  function called(name){save('name',name);$('playerName').value=name;return leaders.sync()}
  $('nameForm').onsubmit=async e=>{
    e.preventDefault();const name=$('nameInput').value.trim();
-   if(!/[\p{L}\p{N}]/u.test(name)){$('nameSay').textContent='Ieraksti savu vārdu, ar burtiem vai cipariem.';return $('nameInput').focus()}
+   if(!isName(name)){$('nameSay').textContent='Ieraksti savu vārdu, ar burtiem vai cipariem.';return $('nameInput').focus()}
    const got=called(name);nameless=false;named?.();if(paused==='named')panel('');
    if((await got)?.same)tell('Tabulā jau ir cits '+name+'. Ja tas neesi tu, pauzē pie “Līderi” nomaini vārdu',7000);
  };
@@ -446,7 +447,7 @@ async function run(){
  }
  function panel(name){
    if(unsteered){if(name!=='steerPick'&&name!=='steerHold')return}
-   else if(nameless&&name!=='named')return $('nameInput').focus();
+   else if(nameless&&name!=='named'){$('nameSay').textContent='Vispirms ieraksti savu vārdu.';return $('nameInput').focus()}
    if(!name&&newsPending)name='updates';
    if((story.active||film.active)&&!DURING.has(name)){name='';notify('Vispirms izbrauc sākumu. To var izlaist pauzes izvēlnē',3600)}
    if(name)showWho(false);
@@ -754,7 +755,7 @@ async function run(){
  });
  function enter(code){
    const name=$('playerName').value.trim();
-   if(!name){$('playerName').focus();return notify('Ieraksti savu vārdu')}
+   if(!isName(name)){$('playerName').focus();return notify('Ieraksti savu vārdu, ar burtiem vai cipariem')}
    if(code.length<3)return notify('Ieraksti istabas kodu');
    if(name!==read('name'))called(name);net.join(code,name,car.kind,winter,shownLook(car.kind));panel('');
  }
@@ -1111,7 +1112,7 @@ async function run(){
  if(preview||model)world.inspect();
  const installable=setupInstall(()=>{if(paused==='install')panel('')});
  $('goInstall').onclick=()=>panel('install');
- nameless=!read('name')&&await leaders.ready;unsteered=touch&&(!steer.way||steer.way==='svere');
+ nameless=net.available&&!reel&&!isName(read('name'));unsteered=touch&&(!steer.way||steer.way==='svere');
  if((act===0||reel)&&location.hash.length<=1){
    world.draw(0,surface().type,null,0,0,mode.others()); // the Golf stands on the grid
    // Every scene keeps its people and cars in memory until its turn comes, so a phone gets one: the talk stands in for the others.
@@ -1137,10 +1138,13 @@ async function run(){
      setTimeout(()=>{if(!paused){save('ekrans','redzets');panel('install')}},200);
    }
  }
- const meet=()=>{if(nameless)askName(opening);else opening()};
+ function watchWho(){
+   askOften=watchPlayers(()=>({name:read('name')||'',kind:car.kind}),(n,who)=>{playing=[n,who];for(const e of [$('live'),$('menuLive')]){e.hidden=!n;e.textContent=n+' spēlē'}if(!$('who').hidden)drawWho()});
+   if(!$('who').hidden)askOften?.(true);
+ }
+ // Whoever is still at the question does not play yet, so the list of players waits as well.
+ const begin=()=>{opening();watchWho()},meet=()=>{if(nameless)askName(begin);else begin()};
  if(!unsteered)meet();else if(steer.way)holdSteer(meet);else askSteer(meet);
- askOften=watchPlayers(()=>({name:read('name')||'',kind:car.kind}),(n,who)=>{playing=[n,who];for(const e of [$('live'),$('menuLive')]){e.hidden=!n;e.textContent=n+' spēlē'}if(!$('who').hidden)drawWho()});
- if(!$('who').hidden)askOften?.(true);
  watchRelease(()=>{
    $('pause').classList.add('news');
    $('refreshGame').hidden=false;
