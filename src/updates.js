@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.316',date:'27.12.2026.',title:'Disku krāsas, iznesums un smalkākas detaļas pie Pulvera',changes:[
+  ['Diski pie Pulvera',
+   'Seši disku dizaini ar pulētām malām, izteiktākiem spieķiem, skrūvēm un perforētiem bremžu diskiem',
+   'Pie Pulvera atver “Diski” un izvēlies kādu no 11 krāsām vai atjauno sākotnējo toni',
+   'Cilnē “Iznesums” vari pabīdīt riteņus līdz 4 cm dziļāk arkās vai uz āru. Krāsu un iznesumu maini bez maksas',
+   'Dizains un izmērs kopā maksā 350 €. Izvēle saglabājas katram auto, un to redz arī citi spēlētāji']
+ ]},
  {version:'1.315',date:'27.12.2026.',title:'Atjaunoti zemes vaļņi pie Vecpils starta un vēl 1 jaunums',changes:[
   ['Atjaunoti vaļņi pie Vecpils starta',
    'Vietā, kur starta taisne pievienojas aplim, abās trases malās atkal ir zemes vaļņi. Iebrauktuve aplī paliek brīva'],

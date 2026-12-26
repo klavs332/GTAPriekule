@@ -66,6 +66,8 @@ export const bosses={
  ligonis:{name:'E.Z',car:'Audi 80 quattro 2.2 turbo',kind:'audi80r',pace:.43,snow:{bmw:1.1},slip:.03,miss:.22,bold:1,plate:'LĪGO 21',fit:'pieci cilindri · grants riepas',tune:{izputejs:true},
   drag:{kind:'audi80',car:'Audi 80 quattro',color:'#e4e6e3',fit:null,tune:built.ligonisDrags}},
  // Strangers who only come for a drag.
+ karlis:{name:'Kārlis no Bunkas',kind:'golf3t',color:'#3c5a8c',pace:.74,slip:.07,miss:.46,bold:.1,plate:'BUNKA'},
+ inga:{name:'Inga no Tadaiķiem',kind:'b6',color:'#c9ccd1',pace:.75,slip:.07,miss:.43,bold:.15,night:true,plate:'INGA'},
  rihards:{name:'Rihards no Durbes',kind:'bora',color:'#1d3f73',pace:.76,slip:.06,miss:.4,bold:.2,plate:'DURBE'},
  lauma:{name:'Lauma no Liepājas',kind:'tt',color:'#8f1a1f',pace:.78,slip:.05,miss:.32,bold:.4,night:true,plate:'LAUMA'},
  vilnis:{name:'Vilnis no Vaiņodes',kind:'passat',color:'#2c4a38',pace:.78,slip:.05,miss:.27,bold:.4,plate:'VILNIS'},
@@ -96,6 +98,7 @@ const events=[
  {id:'klavs',route:'klavs',rivals:['klavs']},
  {id:'gatis',route:'gatis',rivals:['gatis']},
  {id:'barons',route:'barons',rivals:['barons']},
+ {id:'dzirnavas',route:'dzirnavas',rivals:['maiznieks','vietejais']},
  {id:'diena1',route:'diena1',rivals:['maiznieks','vietejais']},
  {id:'vecpils',track:vecpilsRoute,rivals:['lauksaimnieks','ilze','maiznieks']},
  {id:'diena2',route:'diena2',rivals:['lauksaimnieks','maiznieks']},
@@ -118,6 +121,8 @@ const seconds=[
 ];
 /** Drags against strangers, among the ordinary races. */
 const strangers=[
+ {id:'arvids-drags1',route:'arvids-drags1',rivals:['karlis'],drag:true},
+ {id:'arvids-drags3',route:'arvids-drags3',rivals:['inga'],drag:true,night:true},
  {id:'drags1',route:'drags1',rivals:['rihards'],drag:true},
  {id:'drags2',route:'drags2',rivals:['lauma'],drag:true,night:true},
  {id:'drags3',route:'drags3',rivals:['vilnis'],drag:true},
