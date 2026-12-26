@@ -780,10 +780,10 @@ function races(){
 // it takes, `rev` the other way round. `game`: the road is in the game already, a sample of its mode or a plan of routes.js.
 const BOSSES=[
  {id:'arvids',name:'Arvīds',likes:'Drags',need:2,races:[
-  {id:'drags1',m:'drags',as:'Drags',n:'Drags 1'},
-  {id:'drags3',m:'drags',as:'Drags, naktī',n:'Drags 3',night:true},
+  {id:'drags1',m:'drags',as:'Drags',n:'Drags 1',plan:{via:[[-192.4,-857.56],[-579.01,-1275.41]],skip:46,len:402},say:'Liepājas iela no Aizputes ielas prom no centra.'},
+  {id:'drags3',m:'drags',as:'Drags, naktī',n:'Drags 3',night:true,plan:{via:[[1557.31,332.71],[2155.43,638.12]],skip:12,len:402},say:'Tumšs lauku ceļš aiz pilsētas, pie Vaiņodes šosejas.'},
   {id:'raitis',m:'drags',as:'Ielas drags',n:'Raitis',game:{via:[[-198,-388],[-160,-1600]],skip:164,len:402}},
-  {id:'dzirnavas',m:'sprints',as:'Sprints',n:'Dzirnavu līkumi',say:'Baznīcas, Dzirnavu un Vaiņodes iela.'}],fight:[
+  {id:'dzirnavas',m:'sprints',as:'Sprints',n:'Dzirnavu līkumi',plan:{via:[[-192.21,-509.82],[-288.91,78.4],[44.16,-152.61],[664.64,187.55]],skip:6,len:2342},say:'Aizputes iela, aplis, Vaiņodes iela, Dambja iela pa granti, Dzirnavu iela un atkal Vaiņodes iela.'}],fight:[
   {id:'arvids-1',m:'drags',as:'Drags',n:'Drags 1',of:'drags1'},
   {id:'arvids-2',m:'sprints',as:'Sprints',n:'Dzirnavu līkumi (R)',of:'dzirnavas',rev:true}]},
  {id:'velta',name:'Velta',likes:'Pret laiku',need:3,races:[
@@ -853,7 +853,7 @@ const title=r=>r.boss.name+' · '+(r.last?'cīņa ar bosu · ':'')+r.as+' · '+r
 let cur=null,entering=false,zero='',told2='',others=[];const drawn={},copied=o=>({...blank(),...JSON.parse(JSON.stringify(o))});
 function parkRace(){if(entering)return;const name=$('name').value;if(copyOf()===zero&&name===cur.n)delete drawn[cur.id];else drawn[cur.id]={S,name,view,ok:!$('copy').disabled,past,next};if(marksOfAll()!==told2)listing()}
 /** How far a race is: [text, ready]. */
-function stands(r){const d=drawn[r.id];if(d)return d.ok?['uzzīmēta',true]:['iesākta',false];if(r.game!==undefined)return ['ir spēlē',true];if(r.of){const b=raceOf(r.of);return stands(b)[1]?['gatava',true]:['vispirms '+(b.boss===r.boss?'pamattrase':'pie: '+b.boss.name),false]}return ['jāzīmē',false]}
+function stands(r){const d=drawn[r.id];if(d)return d.ok?['uzzīmēta',true]:['iesākta',false];if(r.game!==undefined)return ['ir spēlē',true];if(r.plan)return ['gatava',true];if(r.of){const b=raceOf(r.of);return stands(b)[1]?['gatava',true]:['vispirms '+(b.boss===r.boss?'pamattrase':'pie: '+b.boss.name),false]}return ['jāzīmē',false]}
 const marksOfAll=()=>RACES.map(r=>stands(r)[0]).join();
 /** The same road the other way, for a race that takes the road of another. False when that cannot be. */
 function mirror(){
@@ -869,7 +869,7 @@ function base(r){
   else say='Ceļš ir no “'+b.n+'” un mainās tai līdzi, kamēr te neko nemaini.'}
  else if(mode==='ligo'){S=blank();S.joker=r.joker;say='Līgo trase jau ir spēlē, te var mainīt apļus un barjeras.'}
  else if(r.game!==undefined){if(typeof r.game==='number')sample(r.game);else{S=blank();lay(r.game.via,r.game.skip,r.game.len)}say='Šī trase jau ir spēlē.'}
- else S=blank();
+ else{S=blank();if(r.plan)lay(r.plan.via,r.plan.skip,r.plan.len)} // drawn already, but not in the game yet
  S.fest=false;S.night=!!r.night;if(r.laps)S.laps=r.laps;return say+(r.more||'')}
 /** Takes a race of the list onto the map. */
 function enter(r){
