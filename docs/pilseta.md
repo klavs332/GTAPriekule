@@ -10,7 +10,7 @@
 - Gaisma un laiks: `src/light.js`, `src/night.js`, `src/heaven.js`, `src/weather.js`, `src/rain.js`, `src/season.js`, `src/holiday.js`
 - Lidlauks `src/airfield*.js`, karte `src/map.js`, garāmbraucēji un cilvēki `src/life.js`
 
-**Ultra mājas:** apmetums, dēļi, ķieģeļi un dakstiņi ir skenēti (`scans` failā `src/house-skins.js`), pārējās virsmas zīmē `drawSkins`.
+**Ultra mājas:** apmetums, dēļi, ķieģeļi un dakstiņi ir skenēti (`scans` failā `src/house-skins.js`), pārējās virsmas zīmē `drawSkins`. Istabas aiz logiem zīmē `src/house-rooms.js` (mājām un Liepājas ielas blokiem), debesis un ielu stiklā `townHeaven` un `townStreet` failā `src/facade-light.js`, bet jumta malas, elektrības ievadus un ventilācijas restes liek `src/house-extras.js`.
 
 **Ultra gaisma** (`src/light.js`, citos līmeņos nekas no tā nav): stiprāka saule, ēnas gaisma no debesu krāsas un no saulainas zemes, bālāka toņu līkne un neliels debess spīdums slīpā leņķī. Koki šo spīdumu izslēdz ar `NO_SKY_SHEEN`, jo tiem ir savs. Ja maini gaismu, apskati dienu, `hour=20`, `hour=22`, `season=rainultra` un `season=winterultra`.
 
