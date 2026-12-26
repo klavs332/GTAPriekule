@@ -14,7 +14,7 @@ localStorage.setItem('priekule.versija',location.hash==='#test'?'1.0':${JSON.str
 if(location.hash!=='#sakums')localStorage.setItem('priekule.name','Tests');
 // The scripted crash is recorded with the turquoise Golf 3.
 // Every car is needed, so everyone on the blacklist is beaten already.
-if(['#test','#snow','#december'].includes(location.hash))localStorage.setItem('priekule.karjera','{"version":3,"beaten":7,"owned":["golf3t","bora","golf","audi80","passat","b6","e91","bmw","tt","superb","e39","e90"]}');
+if(['#test','#snow','#december'].includes(location.hash))localStorage.setItem('priekule.karjera','{"version":3,"beaten":7,"owned":["golf3t","bora","golf","audi80","passat","b6","e91","bmw","tt","superb","e39","e90","m4"]}');
 localStorage.setItem('priekule.car',location.hash==='#test'?'golf3t':'bmw');
 if(location.hash==='#test')localStorage.setItem('priekule.motionBlur','55');
 // The scenes between the races are built while the page goes on by itself, and here the frames come one after another without a pause.
@@ -492,7 +492,7 @@ function test(){
    press('KeyB');check(el('toast').textContent.startsWith('Atjaunoti ceļmalas objekti'),'real collision and reset');
    press('KeyB');check(el('toast').textContent.startsWith('Visi ceļmalas objekti'),'no ghost collision');
    press('KeyJ');check(el('distance').textContent==='0 m','trip reset after collision');
-   const ids=['golf3','golf3t','bora','b6','xc60','golf','passat','e91','bmw','tt','audi80','e46t','s4','e39','e90','superb','cls500'];
+   const ids=['golf3','golf3t','bora','b6','xc60','golf','passat','e91','bmw','tt','audi80','e46t','s4','e39','e90','m4','superb','cls500'];
    garages();check(!el('garage').hidden&&el('cars').children.length===ids.length,'garage');
    check(el('cars').children[1].getAttribute('aria-pressed')==='true','saved car is used');
    // Only four at a time: each one that waits outside takes the place of the one driven before it.

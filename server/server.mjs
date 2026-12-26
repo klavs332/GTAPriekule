@@ -10,7 +10,7 @@ import zlib from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 
-const KINDS=new Set(['bmw','golf','bora','golf3','golf3t','xc60','e91','e46t','cls500','t5','s4','audi80','passat','b6','tt','superb','e39','e90']);
+const KINDS=new Set(['bmw','golf','bora','golf3','golf3t','xc60','e91','e46t','cls500','t5','s4','audi80','passat','b6','tt','superb','e39','e90','m4']);
 const LIMIT={room:16,rooms:200,sockets:800,address:48,message:1024,rate:40,flood:1000,quiet:30000,empty:600000,mission:3000};
 /** Every leaderboard, by the key under which the page keeps the player's own record (src/leaders.js). A result outside from..to
  * did not come from the game. `more`: the bigger result is the better one, otherwise it is a time and the smaller one is. */

@@ -20,6 +20,7 @@ Pirms labojuma izlasi tikai tās sadaļas failu, kuru maini. Tur ir vajadzīgie 
 | avotus un licences | `docs/avoti.md` |
 | pašus kartes datus (Python rīki) | `docs/dati.md` |
 
+- Jaunu auto taisi pēc prasmes `jauns-auto` (`.claude/skills/jauns-auto/SKILL.md`). Cits rīks to vienkārši izlasa.
 - Ja labojums maina to, kas tur rakstīts, tajā pašā PR izlabo arī to failu. README.md paliek īss, sīkumus tur neraksta.
 - Dzīvā spēle ir `/opt/priekule` (systemd `priekule`, ports 3090 aiz nginx). Ar roku to nemaina.
 
