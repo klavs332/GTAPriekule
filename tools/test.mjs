@@ -1325,7 +1325,7 @@ test('E46 saloon and Touring have a working M wheel, gauges and 16:9 monitor onl
   }
   for(const [,model] of remote)assert.ok(!model.monitor);
 });
-for(const [kind,label,full,high] of [['s4','S4',8000,280],['audi80','80',8000,240],['passat','Passat',8000,260],['a4','A4',8000,260],['tt','TT',8000,260],['superb','Superb',8000,300]])
+for(const [kind,label,full,high] of [['s4','S4',8000,280],['audi80','80',8000,240],['passat','Passat',8000,260],['a4','A4',6000,260],['tt','TT',8000,260],['superb','Superb',8000,300]])
 test(label+' has its own cabin: a map nothing covers, needles to its own limits and a wheel that turns',()=>{
   const model=fleet.find(([id])=>id===kind)[1],dash=model.group.getObjectByName(label),part=name=>dash.getObjectByName(label+' '+name),{screen,toggle}=model.monitor;
   const state={engine:{gear:5,manual:true,rpm:full/2},speed:20,fuelFraction:.5,km:1.2,dir:0},radar={width:424};
@@ -1539,7 +1539,7 @@ test('XC60, petrol CLS and loaded T5 accelerate, shift, steer, brake and reverse
   }
 });
 test('Golf and BMW reach their real figures from the torque curve, at any frame rate',t=>{
-  const goal={a4:{ps:190,nm:[239,241],sprint:[8.2,9.1],top:[224,236],stop:41},e36:{ps:193,nm:[279,281],sprint:[7.2,7.8],top:[232,244],stop:40},golf:{ps:150,nm:[320,350],sprint:[8,8.8],top:[210,220],stop:42},e90:{ps:377,nm:[740,780],sprint:[5.2,5.8],top:[290,305],stop:39},m4:{ps:431,nm:[540,560],sprint:[4.4,4.9],top:[290,310],stop:37},g63:{ps:800,nm:[990,1010],sprint:[3.9,4.5],top:[275,295],stop:42},bmw:{ps:204,nm:[410,450],sprint:[7,7.6],top:[236,248],stop:40}};
+  const goal={a4:{ps:180,nm:[369,371],sprint:[8.1,9.0],top:[219,230],stop:41},e36:{ps:193,nm:[279,281],sprint:[7.2,7.8],top:[232,244],stop:40},golf:{ps:150,nm:[320,350],sprint:[8,8.8],top:[210,220],stop:42},e90:{ps:377,nm:[740,780],sprint:[5.2,5.8],top:[290,305],stop:39},m4:{ps:431,nm:[540,560],sprint:[4.4,4.9],top:[290,310],stop:37},g63:{ps:800,nm:[990,1010],sprint:[3.9,4.5],top:[275,295],stop:42},bmw:{ps:204,nm:[410,450],sprint:[7,7.6],top:[236,248],stop:40}};
   for(const [kind,g] of Object.entries(goal)){
     const curve=specs[kind].engine.torque,within=(v,[a,b],what)=>assert.ok(v>=a&&v<=b,kind+' '+what+' '+v);
     assert.ok(Math.abs(Math.max(...curve.map(([n,m])=>n*m/9549*1.35962))-g.ps)<2,kind+' power');
