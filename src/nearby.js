@@ -8,18 +8,23 @@ const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 
 export const RANGE=120; // metres
 const FADE=80,HALF=12,AIR=340,LOUD=1.9; // where the end of the range begins to fade, metres that halve the level, speed of sound, and the level against the player's own engine that lets one be heard over it
+// From straight behind there is no side to tell the car by, and the player's own engine covers it. So it carries
+// further from there, and the own engine steps back for one that follows closely.
+const BEHIND={loud:.7,half:12,steep:.2,clear:14},ASIDE=.4;
 const SPARE=4; // silent voices kept for the next car of the same kind
 
-/** How `car` hears the engine of `o`: distance, level 0..3, low-pass in Hz, side -1..1 and pitch (Doppler). */
+/** How `car` hears the engine of `o`: distance, level 0..3, low-pass in Hz, side -1..1, pitch (Doppler),
+ *  and 0..1 how closely it follows. */
 export function heard(car,o){
  const x=o.x-car.x,z=o.z-car.z,d=Math.hypot(x,z),n=Math.max(d,.01),ux=x/n,uz=z/n;
  const ahead=ux*Math.sin(car.dir)-uz*Math.cos(car.dir),right=ux*Math.cos(car.dir)+uz*Math.sin(car.dir);
  const toward=(c,s)=>s*c.speed*(ux*Math.sin(c.dir)-uz*Math.cos(c.dir));
  const near=clamp(d/4); // side by side the direction means little
- const behind=Math.max(0,-ahead)*near;
+ const behind=Math.max(0,-ahead)*near,closing=toward(car,1)+toward(o,-1); // m/s
  return {distance:d,behind,
-  level:LOUD*(1+.5*behind)/(1+(d/HALF)**1.2)*clamp((RANGE-d)/(RANGE-FADE)),
-  hz:900+13000/(1+(d/14)**1.5),
+  level:LOUD*(1+BEHIND.loud*behind)/(1+(d/(HALF+BEHIND.half*behind))**(1.2+BEHIND.steep*behind))*clamp((RANGE-d)/(RANGE-FADE)),
+  hz:900+13000/(1+(d/(14+BEHIND.clear*behind))**1.5),
+  follows:behind*clamp((60-d)/35)*clamp(1+closing/8), // not one that was just passed
   side:clamp(right*near*.85,-1,1),
   pitch:clamp((AIR+toward(car,1))/(AIR-toward(o,-1)),.75,1.35)};
 }
@@ -63,8 +68,8 @@ export function voiceOf(o){
 }
 
 export class Nearby{
- /** `out` is where all of them go, `most` how many are heard at once. */
- constructor(ctx,out,most=pick(2,3,5)){Object.assign(this,{ctx,out,most,on:new Map(),spare:[]})}
+ /** `out` is where all of them go, `most` how many are heard at once. `own` is the gain of the player's engine, if it is to step back. */
+ constructor(ctx,out,most=pick(2,3,5)){Object.assign(this,{ctx,out,most,own:null,on:new Map(),spare:[]})}
  make({key,spec}){
   const i=this.spare.findIndex(v=>v.key===key);if(i>=0)return this.spare.splice(i,1)[0];
   const ctx=this.ctx,air=ctx.createBiquadFilter(),gain=ctx.createGain(),pan=ctx.createStereoPanner?.();
@@ -89,6 +94,7 @@ export class Nearby{
   }
   all.sort((a,b)=>b.rank-a.rank);all.length=Math.min(all.length,this.most);
   const chosen=new Map();for(const a of all){const v=voiceOf(a.o);if(v)chosen.set(a.o.id,{...a,v})}
+  this.own?.gain.setTargetAtTime(1-ASIDE*Math.max(0,...[...chosen.values()].map(c=>c.h.follows)),t,.25);
   for(const [id,s] of [...this.on])if(chosen.get(id)?.v.key!==s.key)this.drop(id);
   for(const [id,{o,h,v}] of chosen){
    let s=this.on.get(id);
