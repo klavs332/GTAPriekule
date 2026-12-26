@@ -819,7 +819,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const kinds=Object.keys(specs).filter(kind=>!navigator.connection?.saveData||available(kind)),{programs}=renderer.info;
   for(const [i,kind] of kinds.entries()){
    const pause=wait=>step((i+1)/kinds.length,wait);
-   if(!enough())await Promise.race([loadCar(kind).catch(()=>{}),new Promise(done=>setTimeout(done,10000))]);
+   // It may take long to come, and he who has clicked does not wait for it.
+   let came=false;loadCar(kind).catch(()=>{}).finally(()=>{came=true});
+   for(const from=performance.now();!came&&!enough()&&performance.now()-from<10000;)await pause(true);
    if(enough())return;
    if(!available(kind))continue;
    const work=gradual(carSteps(kind,{remote:true,plate:'BEMBIS'}));while(!work.work(enough()?Infinity:8))await pause();
@@ -849,7 +851,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    await step(.35+.65*done/programs.length,true);
   }
   // Nobody waits for these, and the page says that all is ready.
-  if(!blind&&!touch&&!enough())meeting=strangers(enough,(part,wait)=>step(1,wait)).catch(e=>console.warn(e));
+  if(!blind&&!touch&&!xbox&&!enough())meeting=strangers(enough,(part,wait)=>step(1,wait)).catch(e=>console.warn(e));
  }
  /** Gets everything ready for the first drive. Tells how long its parts took, in milliseconds: the wait for the shaders and the first drawing with each. */
  async function warm(){
