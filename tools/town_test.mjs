@@ -158,7 +158,7 @@ test('Three BMW E46 stand in the drive of Baznīcas iela 16, clear of everything
  const near=()=>scene.getObjectByName('BMW E46 pagalmā'),far=()=>scene.children.filter(o=>o.name==='BMW E46 tālumā');
  show(cars[1].x-500,cars[1].z);assert.ok(!near()&&far().every(m=>!m.visible));
  show(cars[1].x-120,cars[1].z);assert.ok(!near()&&far().every(m=>m.visible));
- for(let i=0;i<9;i++)show(cars[1].x-10,cars[1].z);
+ for(let i=0;i<60;i++)show(cars[1].x-10,cars[1].z); // a small piece in each frame, within a second
  const shown=near();assert.ok(shown.visible&&far().every(m=>!m.visible));
  assert.deepEqual(shown.children.map(g=>[g.name,g.userData.color]),cars.map(c=>[c.kind==='bmw'?'BMW E46':'BMW E46 Touring',c.color]));
  const weigh=()=>{let calls=0,triangles=0;shown.traverseVisible(o=>{if(o.isMesh){calls++;triangles+=o.geometry.index.count/3}});return {calls,triangles}},close=weigh();

@@ -41,13 +41,13 @@ function skin(source){
  g.setIndex(keep);return g;
 }
 
-export function strippedE46(source,paint){
+export function* strippedE46(source,paint){
  const group=new T.Group(),lift=.205,k=kit(),red=0x93201a,inner=0x541e19,dark=0x221f1f,steel=0x635b50,rust=0x93492b;
  group.name='BMW E46 uz klučiem';
  const add=(g,m)=>{
   const mesh=new T.Mesh(g,m);mesh.position.y=lift;mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);
  };
- add(skin(source),paint);
+ add(skin(source),paint);yield;
  // Bare floor pan, transmission tunnel, seat rails and bulkheads. No seats or dashboard.
  k.as(PAINT).box(1.54,.085,2.14,inner,[0,.235,.08]).box(.28,.16,1.9,0x67221c,[0,.34,.03]);
  k.box(1.48,.60,.09,red,[0,.59,-.666],[-.12,0,0],.36).box(1.43,.54,.08,inner,[0,.67,1.13],[.28,0,0]);
@@ -58,6 +58,7 @@ export function strippedE46(source,paint){
  const axles=[-1.3625,1.3625];
  for(const z of axles)k.box(1.05,.082,.14,dark,[0,.255,z+.15]);
  for(const side of [-1,1]){
+  yield;
   const box=(x,y,z,w,h,d,color,angle=0)=>k.box(w,h,d,color,[side*x,y,z],[0,angle*side,0],.74);
   const axle=(x,y,z,r,len,color,n=16)=>k.rod(r,[side*x,y,z],[side*(x+len),y,z],color,n);
   // Two concrete blocks and a wooden pad under each jacking point.
@@ -124,7 +125,7 @@ export function strippedE46(source,paint){
  }
  k.as(PAINT).box(1.42,.066,.094,red,[0,.604,-1.798]);
  k.as(ZINC).box(1.32,.09,.062,steel,[0,.31,-1.831]);
- add(k.done(),plainMaterial());
+ yield;add(k.done(),plainMaterial());
  contactShadow(group,[-1.88,2.23],.84,{track:.71,axles:[-.80,.82]});
  return group;
 }
