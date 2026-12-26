@@ -1,13 +1,13 @@
 // NFS Priekule: serves the game and relays car positions between players.
 // Node.js 18 or newer, no packages. PORT, HOST and GAME can be set in the environment.
 // The leaderboards are kept in the folder STATE_DIRECTORY. Without it they live only as long as the server runs,
-// and fill up again as the players come back: every page sends its own records.
+// and fill up again as the players come back: every page sends its own records. Accounts need the folder and are off without it.
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import {pipeline} from 'node:stream';
 import zlib from 'node:zlib';
-import {createHash} from 'node:crypto';
+import {createHash,randomBytes,scrypt,timingSafeEqual} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 
 const KINDS=new Set(['bmw','golf','bora','golf3','golf3t','xc60','e91','e46t','cls500','t5','s4','audi80','passat','b6','tt','superb','e39','e90','m4']);
@@ -110,6 +110,79 @@ export function leaderboards(folder){
       }
       const like=s=>s.toLocaleLowerCase('lv'),wanted=name&&like(cleanName(name));
       return {boards,same:!!wanted&&[...players].some(([key,p])=>key!==own&&like(p.name)===wanted)};
+    }
+  };
+}
+
+/** Accounts that carry the progress from one device to another (src/account.js). Nobody checks whose the e-mail is and nothing is
+ * ever sent to it: it is only the name of the account. The file does not hold it either, just its digest and that of the password.
+ * `tries`: how often a minute one address may sign in or up; `fresh`: how many accounts it may open in an hour;
+ * `wrong`: how many wrong passwords one account takes in ten minutes; `calls`: everything one address asks in a minute. */
+export const ACCOUNT={size:220000,most:5000,devices:10,history:20,password:8,tries:12,fresh:12,wrong:20,calls:240,waiting:20};
+export const cleanEmail=s=>{const t=typeof s==='string'?s.normalize('NFC').trim().toLowerCase():'';return t.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)?t:null};
+const digest=s=>createHash('sha256').update(s).digest('hex');
+const same=(a,b)=>{const x=Buffer.from(a,'hex'),y=Buffer.from(b,'hex');return x.length===y.length&&timingSafeEqual(x,y)};
+export function accounts(folder){
+  const dir=folder&&path.join(folder,'konti');let count=0,line=Promise.resolve(),waiting=0;
+  const tries=new Map(),fresh=new Map(),calls=new Map(),wrong=new Map(),more=(map,key)=>{const n=(map.get(key)||0)+1;map.set(key,n);return n};
+  if(dir)try{fs.mkdirSync(dir,{recursive:true,mode:0o700});count=fs.readdirSync(dir).filter(f=>f.endsWith('.json')).length}
+  catch(e){console.error('Kontu mapi nevar atvērt: '+e.message)}
+  const fileOf=key=>path.join(dir,key+'.json');
+  /** Null when there is no such account. A file that cannot be read is an error, not a free place. */
+  const load=key=>{try{return JSON.parse(fs.readFileSync(fileOf(key),'utf8'))}catch(e){if(e.code==='ENOENT')return null;throw e}};
+  const store=(key,a)=>{const f=fileOf(key);fs.writeFileSync(f+'.jauns',JSON.stringify(a),{mode:0o600});fs.renameSync(f+'.jauns',f)};
+  /** One at a time: each takes 16 MB and a while. Null when too many wait already. */
+  function hashed(password,salt){
+    if(waiting>=ACCOUNT.waiting)return null;
+    waiting++;
+    const job=line.then(()=>new Promise((ok,no)=>scrypt(password.normalize('NFC'),salt,32,{N:16384,r:8,p:5},(e,b)=>e?no(e):ok(b.toString('hex')))));
+    line=job.catch(()=>{}).then(()=>{waiting--});return job;
+  }
+  const isMark=m=>typeof m==='string'&&/^[a-z0-9]{8,24}$/.test(m);
+  const cleanData=d=>d&&typeof d==='object'&&!Array.isArray(d)&&Object.keys(d).length<=400&&Object.entries(d).every(([k,v])=>/^[\w.-]{1,60}$/.test(k)&&typeof v==='string')?d:null;
+  const shown=a=>({mark:a.mark,history:a.history,data:a.data});
+  function device(key,a){const secret=randomBytes(32).toString('hex');a.tokens=[...a.tokens,digest(secret)].slice(-ACCOUNT.devices);return key+'.'+secret}
+  function mark(a,m){a.mark=m.mark;a.history=[...a.history,m.mark].slice(-ACCOUNT.history);a.data=m.data;a.at=Date.now()}
+  return {
+    minute(){tries.clear();calls.clear()},tenMinutes(){wrong.clear()},hour(){fresh.clear()},
+    /** Answers [status, body]. */
+    async ask(m,address){
+      if(!dir)return [503,{}];
+      if(!m||typeof m!=='object')return [400,{}];
+      if(more(calls,address)>ACCOUNT.calls)return [429,{}];
+      if(m.do==='jauns'||m.do==='ienakt'){
+        const email=cleanEmail(m.email),password=m.password,anew=m.do==='jauns';
+        if(!email||typeof password!=='string'||password.length>200||anew&&(password.length<ACCOUNT.password||!isMark(m.mark)||!cleanData(m.data)))return [400,{}];
+        if(more(tries,address)>ACCOUNT.tries)return [429,{}];
+        const key=digest(email);
+        if(anew){
+          if(load(key))return [409,{}];
+          if(count>=ACCOUNT.most)return [503,{}];
+          if(more(fresh,address)>ACCOUNT.fresh)return [429,{}];
+          const salt=randomBytes(16).toString('hex'),hash=await hashed(password,salt);if(!hash)return [429,{}];
+          if(load(key))return [409,{}]; // two at once
+          const a={salt,hash,tokens:[],history:[]},token=device(key,a);mark(a,m);store(key,a);count++;
+          return [200,{token,mark:a.mark}];
+        }
+        if((wrong.get(key)||0)>=ACCOUNT.wrong)return [429,{}];
+        // An unknown e-mail takes just as long as a wrong password.
+        const known=load(key),hash=await hashed(password,known?.salt||'00');if(!hash)return [429,{}];
+        if(!known||!same(hash,known.hash)){more(wrong,key);return [403,{}]}
+        const a=load(key),token=device(key,a);store(key,a);
+        return [200,{token,...shown(a)}];
+      }
+      const [,key,secret]=/^([0-9a-f]{64})\.([0-9a-f]{64})$/.exec(typeof m.token==='string'?m.token:'')||[];
+      const a=key&&load(key),own=a&&digest(secret);
+      if(!a||!a.tokens.some(t=>same(t,own)))return [401,{}];
+      if(m.do==='lasit')return [200,shown(a)];
+      if(m.do==='iziet'){a.tokens=a.tokens.filter(t=>t!==own);store(key,a);return [200,{}]}
+      if(m.do==='glabat'){
+        if(!isMark(m.mark)||!cleanData(m.data)||!Array.isArray(m.bases))return [400,{}];
+        // Another device has saved in the meantime: the page decides what to do, nothing is overwritten here.
+        if(!m.bases.includes(a.mark))return [409,shown(a)];
+        mark(a,m);store(key,a);return [200,{mark:a.mark}];
+      }
+      return [400,{}];
     }
   };
 }
@@ -225,7 +298,7 @@ function muzika(game){
 }
 
 export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
-  const page=load(game),leaders=leaderboards(data),live=presence(),posts=new Map(),music=muzika(game);
+  const page=load(game),leaders=leaderboards(data),live=presence(),konti=accounts(data),posts=new Map(),music=muzika(game);
   const rooms=new Map(),clients=new Set(),addresses=new Map(),started=performance.now();
   let nextId=1,said=[],spoken=new Map();
 
@@ -249,12 +322,27 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
     });
   }
 
+  function account(req,res){
+    const answer=(code,body)=>{if(!res.headersSent)res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store',...(code===413?{Connection:'close'}:{})}).end(JSON.stringify(body))};
+    if(req.method!=='POST')return answer(405,{});
+    if(!sameSite(req))return answer(403,{});
+    let size=0;const parts=[];
+    req.on('data',b=>{size+=b.length;if(size<=ACCOUNT.size)parts.push(b);else{parts.length=0;answer(413,{})}});
+    req.on('end',async()=>{
+      if(size>ACCOUNT.size)return;
+      let m;try{m=JSON.parse(Buffer.concat(parts).toString('utf8'))}catch{}
+      try{answer(...await konti.ask(m,addressOf(req)))}
+      catch(e){console.error('Konts: '+e.message);answer(500,{})}
+    });
+  }
+
   const server=http.createServer((req,res)=>{
     const url=req.url.split('?')[0];
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('X-Frame-Options','SAMEORIGIN');
     res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
     if(url==='/api/tabula')return table(req,res);
+    if(url==='/api/konts')return account(req,res);
     if(url==='/api/klat'){
       const answer=(code,body)=>res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(body));
       if(req.method!=='POST')return answer(405,{});
@@ -285,7 +373,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
       res.end(JSON.stringify(music.list().map(s=>({file:s.file,name:s.name}))));return;
     }
     if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return}
-    if(url==='/health'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,players:[...rooms.values()].reduce((n,r)=>n+r.players.size,0),live:live.count()}));return}
+    if(url==='/health'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,players:[...rooms.values()].reduce((n,r)=>n+r.players.size,0),live:live.count(),konti:!!data}));return}
     if(url==='/icon.png'&&page.icon){res.setHeader('Cache-Control','max-age=86400');res.setHeader('Content-Type','image/png');res.end(page.icon);return}
     if(url==='/manifest.webmanifest'&&page.icon){res.setHeader('Content-Type','application/manifest+json');res.end(MANIFEST);return}
     const file=page.files?.get(url);
@@ -491,7 +579,9 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
   let beat=0;
   const watch=setInterval(()=>{
     const now=Date.now();beat++;
-    if(beat%30===0)posts.clear();
+    if(beat%30===0){posts.clear();konti.minute()}
+    if(beat%300===0)konti.tenMinutes();
+    if(beat%1800===0)konti.hour();
     if(beat%5===0){spoken.clear();for(const c of clients)c.said=0}
     for(const c of clients){
       c.count=0;
