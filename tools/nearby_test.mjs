@@ -4,9 +4,9 @@ import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
- export * from './nearby.js';export {specs} from './specs.js';export {straight} from './engine-sound.js';export {race,races} from './rivals.js'`},
+ export * from './nearby.js';export {specs} from './specs.js';export {straight} from './engine-sound.js';export {race,races} from './rivals.js';export * from './engine-word.js';export {tuned,stock} from './tuning.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {heard,guess,voiceOf,Nearby,RANGE,specs,straight,race,races}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {heard,guess,voiceOf,Nearby,RANGE,specs,straight,race,races,engineWord,readWord,tuned,stock}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const me={x:0,z:0,dir:0,speed:30},at=(x,z,more)=>({id:'a',kind:'golf',x,z,dir:0,speed:30,...more}),dB=x=>20*Math.log10(x);
 
 class Param{constructor(){this.goal=0}setValueAtTime(v,t){this.setTargetAtTime(v,t)}setTargetAtTime(v,t){assert.ok(Number.isFinite(v)&&Number.isFinite(t));this.goal=v}cancelScheduledValues(){}}
@@ -54,6 +54,32 @@ test('A voice taken from the shelf in the middle of a fuel cut gets its fuel bac
  const v=s.n.on.get('a');assert.equal(v.said.at(-1)[4].at(-1)[1],1);s.step([]);
  v.said.length=0;s.step([at(0,8,{id:'b',engine:{...e(),cutting:false}})]);assert.deepEqual(v.said[0][4].map(x=>x[1]),[0]);
  v.said.length=0;s.step([]);s.step([at(0,8,{id:'friend'})]);assert.equal(v.said[0][4][0][1],0);s.end();
+});
+test('The engine of a player goes through one number and the server, with the parts that change its sound',async()=>{
+ const {cleanPose}=await import('../server/server.mjs'),over=(word,kind)=>readWord(cleanPose([1,2,0,5,0,0,word|3])[6],kind);
+ for(const [kind,spec] of Object.entries(specs)){
+  const cut=spec.engine.limiter.cut,hard=tuned(spec,{...stock(),ecu:10,raksturs:'hardcut'}),e={rpm:cut-20,load:0,throttle:1,limiting:true};
+  const r=over(engineWord(e,hard,{izputejs:true,konuss:true},{shots:6,force:1}),kind);
+  assert.ok(Math.abs(r.revs.rpm-e.rpm)<=25&&r.revs.cutting&&r.revs.load===1&&r.shots===2&&r.force===1,kind);
+  assert.deepEqual(r.tune,{izputejs:true,kompresors:false,konuss:true});
+  assert.ok(!over(engineWord(e,tuned(spec,stock()),stock()),kind).revs.cutting,kind+' has the soft limiter');
+  assert.ok(!over(engineWord(e,hard,null,{paused:true}),kind).revs.cutting,'not in a menu');
+  assert.equal(engineWord({...e,rpm:spec.engine.idle+20,throttle:0,limiting:false},hard,null),engineWord({...e,rpm:spec.engine.idle,throttle:0,limiting:false},hard,null),'an idling car says the same');
+ }
+ const old=readWord(7,'golf');assert.deepEqual(old,{popping:true});assert.equal(readWord(0xffffff,'nothing').revs,undefined);
+});
+test('A friend on the hard cut is heard beating at the pace of the car, and gets the fuel back',()=>{
+ for(const fps of [30,60,144]){
+  const s=set(1),{off,on}=specs.m4.engine.limiter,f=cutting=>at(0,8,{kind:'m4',revs:{rpm:7450,load:1,cutting}});
+  s.step([f(false)]);const v=s.n.on.get('a');v.said.length=0;
+  for(let i=0;i<fps;i++)s.step([f(true)],me,1/fps);
+  const edges=v.said.flatMap(x=>x[4]),beats=edges.filter(x=>x[1]).length,want=1/(off+on);
+  assert.ok(Math.abs(beats-want)<=2,fps+' fps: '+beats+' of '+want.toFixed(1));
+  assert.ok(edges.every((x,i)=>!i||x[0]>edges[i-1][0]&&x[1]!==edges[i-1][1]));
+  assert.ok(v.said.every(x=>x[1]>7300));
+  v.said.length=0;s.step([f(false)]);s.step([f(false)]);assert.equal(v.off,0);assert.ok(v.said.flatMap(x=>x[4]).length<=1);
+  s.step([f(true)],me,3);assert.ok(v.said.at(-1)[4].length<9,'no flood after a pause');s.end();
+ }
 });
 test('Every car has a voice, with its straight pipe when it is fitted, also one that just passes by',()=>{
  for(const kind in specs)assert.equal(voiceOf({kind}).spec,specs[kind]);

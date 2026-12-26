@@ -29,6 +29,13 @@ export function heard(car,o){
   pitch:clamp((AIR+toward(car,1))/(AIR-toward(o,-1)),.75,1.35)};
 }
 
+const FAR=220; // metres, a shot carries further than an engine
+/** How `car` hears a shot from the exhaust of `o`: level against one of the own car, low-pass in Hz, side, and seconds until it arrives. */
+export function shotFrom(car,o){
+ const {distance:d,side}=heard(car,o);
+ return {level:1.5/(1+(d/22)**1.3)*clamp((FAR-d)/60),hz:900+13000/(1+(d/30)**1.5),side,late:d/AIR};
+}
+
 /** Revs, load and boost of a car of which only the speed is known, as an ordinary driver would have them. */
 export function guess(spec){
  const {engine:E,gearbox:B,mass,wheel}=spec,cut=(E.limiter?.cut||4750),full=spec.sound.turbo.full,out={rpm:E.idle,load:0,boost:0,gear:0};
@@ -113,6 +120,7 @@ export class Nearby{
    s.off=1; // a voice from the shelf may have stopped in the middle of a fuel cut
    if(e)e.events.length=0;
   }
+  if(!e&&o.revs)return this.follow(s,dt,o.revs,pitch,t+.04,fresh);
   if(!e){
    const g=s.guess(dt,o.speed),edges=s.off?[[t,s.off=0]]:[];
    return s.voice.update(t+.04,g.rpm*pitch,g.load,g.boost,edges);
@@ -123,5 +131,18 @@ export class Nearby{
   if(edges.length)s.off=edges[edges.length-1][1];
   else if(s.off&&!e.cutting)edges.push([e.time,s.off=0]);
   s.voice.update(s.clock.at(e.time),e.rpm*pitch,s.held,e.boost,edges.map(([at,off])=>[s.clock.at(at),off]));
+ }
+ /** Another player, whose revs come over the network a few times a second. The cuts of the fuel are too short for that:
+  *  only whether he is on the limiter is sent, and they are beaten out here. `at` is the audio time to be written. */
+ follow(s,dt,{rpm,load,cutting},pitch,at,fresh){
+  const E=s.spec.engine,{off,on}=E.limiter||{off:.045,on:.035},k=time=>1-Math.exp(-dt/time),edges=[];
+  if(fresh||s.rpm===undefined)Object.assign(s,{rpm,load,boost:0,beat:null});
+  s.rpm+=(rpm-s.rpm)*k(.05);s.load+=(load-s.load)*k(.05);
+  s.boost+=(s.load*s.spec.sound.turbo.full*clamp((s.rpm-1000)/1500)-s.boost)*k(.35);
+  if(cutting){
+   if(s.beat===null||s.beat<at-.2)s.beat=at; // the first one, or after a page that stood still
+   for(;s.beat<=at;s.beat+=s.off?off:on)edges.push([s.beat,s.off=s.off?0:1]);
+  }else{s.beat=null;if(s.off)edges.push([at,s.off=0])}
+  s.voice.update(at,s.rpm*pitch,s.load,s.boost,edges);
  }
 }

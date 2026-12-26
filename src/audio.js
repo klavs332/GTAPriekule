@@ -4,7 +4,7 @@ import {bang} from './bang.js';
 import {festive,rainy,showers} from './season.js';
 import {breeze} from './wind.js';
 import {EngineVoice,SimClock,voiced,piped} from './engine-sound.js';
-import {Nearby} from './nearby.js';
+import {Nearby, shotFrom} from './nearby.js';
 // All audio is synthesized locally. The long loops are made once, on a gesture.
 const rand = (low, high) => low + Math.random() * (high - low);
 const clamp = (x, max = 1) => Math.min(max, Math.max(0, x));
@@ -470,8 +470,20 @@ export class Sound {
   /** Petrol going off in the exhaust of the player's car, see bang.js. The stronger, the brighter.
    *  The factory silencer takes off the edge. */
   pop(strength, open) {
-    const t = this.ready(), hit = clamp(strength), ctx = this.ctx;
+    this.fire(strength, open);
+  }
+
+  /** The same from the car `o`, heard from where it is. */
+  shot(car, o, strength, open) {
+    const from = shotFrom(car, o);
+    if (from.level > .01) this.fire(strength, open, from);
+  }
+
+  fire(strength, open, from) {
+    let t = this.ready();
+    const hit = clamp(strength), ctx = this.ctx;
     if (!t || this.paused || !hit) return;
+    t += from?.late || 0;
     this.bangs ||= Array.from({length: 4}, () => {
       const wave = bang(24000), buffer = ctx.createBuffer(1, wave.length, 24000);
       buffer.getChannelData(0).set(wave);
@@ -479,11 +491,14 @@ export class Sound {
     });
     // Never the same one twice in a row.
     this.banged = ((this.banged ?? 0) + 1 + Math.floor(rand(0, 2.99))) % 4;
-    const src = ctx.createBufferSource(), gain = volume(ctx, this.diesel), rate = rand(1.02, 1.14) - .10 * hit;
+    const src = ctx.createBufferSource(), gain = volume(ctx, from ? this.nearby.out : this.diesel), rate = rand(1.02, 1.14) - .10 * hit;
     src.buffer = this.bangs[this.banged];
     src.playbackRate.value = rate;
-    gain.gain.setValueAtTime(hit * (open ? .86 : .58), t);
-    src.connect(filter(ctx, 'lowpass', open ? 3500 + 6000 * hit : 1500 + 1700 * hit)).connect(gain);
+    gain.gain.setValueAtTime(hit * (open ? .86 : .58) * (from?.level ?? 1), t);
+    const tone = src.connect(filter(ctx, 'lowpass', Math.min(from?.hz ?? Infinity, open ? 3500 + 6000 * hit : 1500 + 1700 * hit)));
+    const pan = from && ctx.createStereoPanner?.();
+    if (pan) pan.pan.value = from.side;
+    (pan ? tone.connect(pan) : tone).connect(gain);
     src.start(t);
     src.stop(t + src.buffer.duration / rate);
   }

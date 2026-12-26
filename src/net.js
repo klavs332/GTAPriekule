@@ -3,6 +3,7 @@
 import {wrap} from './town.js';
 import {paintOf,neonOf} from './paints.js';
 import {RUST_STEPS} from './rust.js';
+import {readWord} from './engine-word.js';
 const LOST=4000,EVERY=58; // ms without a word until a car is gone, and the shortest time between two poses sent: every fourth frame of 60
 export const roomCode=text=>String(text||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
 export const newRoom=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>'ABCDEFGHJKLMNPRSTUVZ23456789'[n%28]).join('');
@@ -191,7 +192,7 @@ export function network({state,onPlayers,onSeason,onNotice,onErrand,onAlone=()=>
    list=[];listAt=now;
    for(const p of players.values())if(p.id!==me&&offset!==null&&now-p.seen<LOST){
     const pose=p.trail.at(now-offset);
-    if(pose)list.push({id:p.id,name:p.name,kind:p.kind,color:p.color,rust:p.rust,neon:p.neon,height:p.height,doing:p.doing,x:pose[1],z:pose[2],dir:pose[3],speed:pose[4],steer:pose[5],slip:pose[6],braking:!!(pose[7]&1),hand:!!(pose[7]&2),popping:!!(pose[7]&4)});
+    if(pose)list.push({id:p.id,name:p.name,kind:p.kind,color:p.color,rust:p.rust,neon:p.neon,height:p.height,doing:p.doing,x:pose[1],z:pose[2],dir:pose[3],speed:pose[4],steer:pose[5],slip:pose[6],braking:!!(pose[7]&1),hand:!!(pose[7]&2),...readWord(pose[7],p.kind)});
    }
    return list.slice();
   }
