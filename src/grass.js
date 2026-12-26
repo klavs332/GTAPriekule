@@ -83,7 +83,7 @@ export const lawnBare=`
 
 // People mow around their houses. Further out the meadow stands tall. Metres
 // to the nearest house on a coarse grid, 0 mown to 1 wild between its points.
-const CELL=16;
+const CELL=16,july=ultra&&!december;
 function wilderness(){
  const [x0,z0,x1,z1]=town.bounds,w=Math.ceil((x1-x0)/CELL)+1,h=Math.ceil((z1-z0)/CELL)+1,far=new Float32Array(w*h).fill(99);
  for(const {box:[a,b,c,d]} of town.buildings)
@@ -145,6 +145,19 @@ function tuft(blades,spread,width,lean,parts){
  }
  return {pos,index};
 }
+/** Blades for ultra: narrow at the foot, widest at the middle joint and pointed, two triangles each. Many are short, a few tall, and some hang over.
+ * The fourth is a stalk: thin, nearly straight and widest near its top, where the seeds are. */
+function slender(blades,spread,width,lean){
+ const pos=[],index=[];
+ for(let k=0;k<blades;k++){
+  const a=k*2.4+.4,r=spread*Math.sqrt((k+.4)/blades),turn=a+1.3+k*1.7,x=Math.cos(a)*r,z=Math.sin(a)*r,fx=Math.cos(turn),fz=Math.sin(turn),n=pos.length/3;
+  const u=k*.618%1,high=.42+.58*u*u,bend=k*.37%1,reach=lean*(.4+1.5*bend),w=width*(.65+.7*(k*.83%1)),m=.50+.12*bend;
+  if(k===3){pos.push(x,0,z, x-fz*width*.8,.78,z+fx*width*.8, x+fz*width*.8,.78,z-fx*width*.8, x+fx*lean*.4,.98,z+fz*lean*.4);index.push(n,n+1,n+2, n+1,n+3,n+2);continue}
+  pos.push(x,0,z, x+fx*reach*.18-fz*w,high*m,z+fz*reach*.18+fx*w, x+fx*reach*.18+fz*w,high*m,z+fz*reach*.18-fx*w, x+fx*reach,high*(1-.30*bend),z+fz*reach);
+  index.push(n,n+1,n+2, n+1,n+3,n+2);
+ }
+ return {pos,index};
+}
 /** Three stems with a head each: a low dome with ten points. `head` is 0 on the stem, 1 in the middle and 2 at the rim, plus three for each plant. */
 function flowers(){
  const pos=[],index=[],head=[];
@@ -196,7 +209,7 @@ export function grass(scene,lawn,uniforms){
    shader.vertexShader=`attribute vec4 spot;${head?'attribute vec3 head;':''}uniform sampler2D photo;uniform vec2 middle;uniform float time;uniform vec4 carAt;varying vec3 blade;\n${gusts}${lawnColour}${lawnBare}`+shader.vertexShader.replace('#include <begin_vertex>',`
     float far=distance(spot.xz,middle);
     float reach=(1.-smoothstep(${(HALF*.7).toFixed(1)},${(HALF*.96-STEP*BLOCK).toFixed(1)},far))${near?`*smoothstep(${(near*.6).toFixed(1)},${(near*.85).toFixed(1)},far)`:''}*step(0.,spot.w);
-    vec3 transformed=vec3(0.,-1e4,0.);blade=vec3(0.);
+    vec3 transformed=vec3(0.,-1e4,0.);blade=vec3(0.);${july?'grown=0.;':''}
     if(reach>.02){
      // The whole part tells how wild the place is, the fraction is random.
      float bent=step(16.,spot.w),meadow=(floor(spot.w)-16.*bent)/15.,r=fract(spot.w),turn=r*6.283,cs=cos(turn),sn=sin(turn);
@@ -211,19 +224,19 @@ export function grass(scene,lawn,uniforms){
      tall*=1.-.8*(1.-smoothstep(.9,1.15,off.x))*(1.-smoothstep(2.25,2.6,off.y));
      // A gust bows the blades and runs through them in short ripples. Bowed blades show their paler side.
      float up=y*tall,g=gusts(spot.xz,time),ripple=sin(dot(spot.xz,vec2(1.05,.55))-time*3.9+r*2.);
-     float lean=y*(.05+.42*g+(.05+.22*g)*ripple);
+     float lean=y*(${july?'.05+.50*g+(.06+.26*g)*ripple':'.05+.42*g+(.05+.22*g)*ripple'});
      transformed.xz+=vec2(.8,.6)*lean*up;up*=1.-.35*lean*lean;
-     blade*=1.+y*meadow*(.62*(g-.45)+.26*g*ripple);
+     blade*=1.+y*${july?'(.30+.70*meadow)':'meadow'}*(.62*(g-.45)+.26*g*ripple);
      transformed.y+=spot.y+up;
     }`);
-   shader.vertexShader=shader.vertexShader.replace('uniform vec4 carAt;','uniform vec4 carAt;varying float tip;')
+   shader.vertexShader=shader.vertexShader.replace('uniform vec4 carAt;',`uniform vec4 carAt;varying float tip;${july?'varying float grown;':''}`)
     .replace('#include <project_vertex>','tip=position.y;\n#include <project_vertex>');
-   shader.fragmentShader='varying vec3 blade;varying float tip;\n'+shader.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb=blade;')
+   shader.fragmentShader=`varying vec3 blade;varying float tip;${july?'varying float grown;':''}\n`+shader.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb=blade;')
     .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')
     // Against the sun the light comes through the upper half of the blades.
     .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
      #if NUM_DIR_LIGHTS > 0
-     {float against=max(0.,-dot(geometryViewDir,directionalLights[0].direction));reflectedLight.directDiffuse*=1.+vec3(1.1,1.2,.40)*against*against*min(1.,tip*tip);}
+     {float against=max(0.,-dot(geometryViewDir,directionalLights[0].direction));reflectedLight.directDiffuse*=1.+vec3(1.1,1.2,.40)*${july?'(.16+1.35*against*against)':'against*against'}*min(1.,tip*tip);${july?'\n      // Between tall blades the light goes to and fro, their upper halves are never dark.\n      reflectedLight.indirectDiffuse*=1.+vec3(.62,.66,.34)*grown*min(1.,tip);':''}}
      #endif`);
   };
   const mesh=new T.Mesh(geo,material);mesh.frustumCulled=false;mesh.receiveShadow=true;scene.add(mesh);
@@ -281,26 +294,39 @@ export function grass(scene,lawn,uniforms){
      float soil=smoothstep(-.16,.16,bare*.55-.5+(texture2D(clumps,spot.xz*.063).g-.5)*.45);
      float tussock=smoothstep(-.06,.42,(texture2D(clumps,spot.zx*.23).r-.5)*.75+(texture2D(clumps,spot.xz*.61).g-.5)*.8);
      tall*=step(mix(bare,.42+.55*soil-.45*tussock,dry),.25+.6*r)*mix(1.,.62+1.55*tussock*(1.-.7*meadow),dry);
-     // Here and there a coarser grass has shot up above the rest.
+${july?`     // Many of the slender blades stay short. Cocksfoot stands in tussocks above the rest, and the stalks rise out of both.
+     float tussocky=step(.90,fract(r*53.1))*step(.12,meadow),stalk=step(2.5,floor(float(gl_VertexID)/4.))*step(floor(float(gl_VertexID)/4.),3.5);
+     tall*=(1.25-.10*meadow)*(1.+.42*tussocky)*(1.+.38*stalk*meadow);
+`:''}     // Here and there a coarser grass has shot up above the rest.
      tall*=1.+.65*step(.86,fract(r*43.7))*(.25+.75*meadow);
-     transformed=vec3(position.x*cs-position.z*sn,0.,position.x*sn+position.z*cs);
-     transformed.xz*=(${wide}+.5*meadow)*(1.-.18*dry)*step(.012,tall);transformed.xz+=spot.xz;
+${july?`     // All of that together never makes a wire of a metre.
+     if(tall>.30)tall=.30+.24*(1.-exp((.30-tall)/.24));
+`:''}     transformed=vec3(position.x*cs-position.z*sn,0.,position.x*sn+position.z*cs);
+     transformed.xz*=(${wide}+.5*meadow)*${july?'(1.-.35*tussocky)*':''}(1.-.18*dry)*step(.012,tall);transformed.xz+=spot.xz;
      float one=fract(r*17.9+floor(float(gl_VertexID)/${corners}.)*.37);
      // Long blades hang over, each its own way.
-     transformed.xz+=vec2(cos(one*40.),sin(one*40.))*y*y*tall*(.25+.45*meadow);
+     transformed.xz+=vec2(cos(one*40.),sin(one*40.))*y*y*tall*${july?'(.15+(.30+.45*meadow)*fract(one*13.7));\n     y*=1.-.22*meadow*y*fract(one*13.7)':'(.25+.45*meadow)'};
      // The roots sit in the shade. Some blades are bleached at the tip.
      float straw=smoothstep(.72,1.,one)*(.35+.45*meadow);
      vec3 stem=mix(tone*(.92+.34*one),vec3(.64,.59,.40),straw*position.y);
      // Dry tufts are straw with a little green left, dark at the foot, and no two are alike.
-     stem=mix(stem,vec3(.66,.60,.41),dry*(.22+.50*step(.4,fract(one*7.3))))*mix(1.,.92+.30*fract(r*61.3),dry);
+     stem=mix(stem,vec3(.66,.60,.41),dry*(.22+.50*step(.4,fract(one*7.3))))*mix(1.,.92+.30*fract(r*61.3),dry);${july?`
+     // Tall grass is dark at the foot, fresh and yellowish at the tips, and what has shot up carries ripe heads of seed.
+     // Sorts of grass grow in patches with strangers in them: bluish cocksfoot, yellowish meadow grass, reddish fescue. A few tufts have dried up.
+     float sort=clamp(.5+(texture2D(clumps,spot.xz*.037+.21).r-.5)*1.5+(fract(r*29.3)-.5)*.6,0.,1.),dead=step(.94,fract(r*71.7+one*.11));
+     stem*=mix(mix(vec3(.90,1.,1.05),vec3(1.05,1.03,.86),smoothstep(.15,.60,sort)),vec3(1.09,.97,.90),smoothstep(.72,.95,sort));
+     stem=mix(stem,vec3(.60,.54,.37)*(.85+.3*one),dead*(.35+.35*position.y));
+     float ripe=max(step(.80,fract(r*43.7+one*.31))*smoothstep(.55,.95,position.y),stalk*smoothstep(.45,.78,position.y))*(.25+.75*meadow);
+     stem*=mix(vec3(1.),mix(vec3(.92,.96,.90),vec3(1.29,1.24,1.09),position.y),meadow);
+     stem=mix(stem,vec3(.62,.57,.41)*(.86+.24*one),ripe*.75);grown=meadow;`:''}
      blade=pow(stem*mix(.72+.56*position.y,.56+.90*position.y,dry),vec3(2.2));`;
- const fine=ultra?layer(132,.172,tuft(11,.13,.0040,.05,2),stand('.95',5)):layer(96,.215,tuft(9,.15,.0052,.06,2),stand('.9',5));
- const coarse=ultra?layer(148,.56,tuft(9,.38,.011,.11,1),stand('1.',3),11.35):layer(120,.58,tuft(9,.40,.013,.10,1),stand('1.',3),10.3);
+ const fine=july?layer(132,.172,slender(13,.13,.0033,.06),stand('.95',4)):ultra?layer(132,.172,tuft(11,.13,.0040,.05,2),stand('.95',5)):layer(96,.215,tuft(9,.15,.0052,.06,2),stand('.9',5));
+ const coarse=july?layer(148,.56,slender(9,.36,.0064,.08),stand('1.',4),11.35):ultra?layer(148,.56,tuft(9,.38,.011,.11,1),stand('1.',3),11.35):layer(120,.58,tuft(9,.40,.013,.10,1),stand('1.',3),10.3);
  // Dandelions, white clover and daisies in mown lawns. Ox-eye daisies, buttercups, red clover, cornflowers
  // and seed heads in the meadow. Each kind has its own drifts, with a few strangers in them.
  const bloom=december?null:layer(ultra?72:46,ultra?.68:.9,flowers(),`
      float kind=fract(r*7.13+floor(head.x/3.)*.21),part=mod(head.x,3.),one=step(.5,part),rim_=step(1.5,part),wide,flat_;
-     kind=clamp((texture2D(clumps,spot.xz*.013).g-.26)*2.1+(kind-.5)*.5,0.,.999);
+     kind=clamp((texture2D(clumps,spot.xz*.013).g-.26)*2.1+(kind-.5)*${july?'.16':'.5'},0.,.999);
      vec3 petal,heart=vec3(0.);
      if(meadow<.34){
       if(kind<.46){petal=vec3(.90,.72,.08);heart=vec3(.88,.62,.05);tall=.10;wide=.019;flat_=.006;}
@@ -311,7 +337,8 @@ export function grass(scene,lawn,uniforms){
      else if(kind<.58){petal=vec3(.62,.32,.47);heart=vec3(.70,.42,.56);tall=.30;wide=.013;flat_=.020;}
      else if(kind<.68){petal=vec3(.36,.45,.78);heart=vec3(.27,.30,.62);tall=.42;wide=.017;flat_=.007;}
      else{petal=vec3(.58,.51,.33);heart=vec3(.66,.58,.38);tall=.46;wide=.007;flat_=.085;}
-     tall*=(.75+.5*fract(r*31.7+floor(head.x/3.)*.39))*reach*step(bare,.4);
+     ${july?`wide*=.72;petal=mix(vec3(dot(petal,vec3(.3,.6,.1))),petal,.78)*.94;tall*=.9;
+     `:''}tall*=(.75+.5*fract(r*31.7+floor(head.x/3.)*.39))*reach*step(bare,.4);
      vec2 root=head.yz,rim=(position.xz-head.yz)*mix(1.,wide,one);
      // Each head leans its own way.
      vec2 tilt=vec2(cos(r*91.+head.y*50.),sin(r*91.+head.y*50.))*.45*step(flat_,.03);
@@ -319,6 +346,8 @@ export function grass(scene,lawn,uniforms){
      transformed.xz=transformed.xz*step(.01,tall)+spot.xz;transformed.y*=step(.01,tall);
      y=mix(y,1.,one); // the head sits on top of the stem whatever its height
      blade=pow(mix(tone*.8,mix(heart,petal,rim_),one),vec3(2.2));`,0,
+  // In ultra they stand in groups of a few metres, with next to none between.
+  july?(x,z,r,free)=>{const group=Math.min(1,Math.max(0,(.6*cloud(x+37,z-61,5.2)+.4*cloud(x-83,z+29,1.7)-.55)/.16));return r*37.7%1<.012+group*(.34+.26*free)}:
   (x,z,r,free)=>r*37.7%1<.10+.55*Math.max(0,Math.sin(x*.093+Math.sin(z*.061)*2)*Math.sin(z*.117+Math.sin(x*.047)*2))+.38*free);
  const all=bloom?[fine,coarse,bloom]:[fine,coarse];
  let shown=true;

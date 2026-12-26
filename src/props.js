@@ -805,7 +805,13 @@ export function props(scene,town) {
         level0(cell);
         const {array}=geo.attributes.normal,own=cell.n;
         for(let i=0;i<own.length;i+=3)if(own[i]||own[i+1]||own[i+2]){array[i]=own[i];array[i+1]=own[i+1];array[i+2]=own[i+2]}
-        if(grained)geo.setAttribute('grain',new THREE.Float32BufferAttribute(cell.s,3));
+        if(grained){
+          geo.setAttribute('grain',new THREE.Float32BufferAttribute(cell.s,3));
+          // Metres above the ground, for the soil and the rust at the foot of things.
+          const p=cell.p,foot=new Float32Array(p.length/3);
+          for(let i=0;i<foot.length;i++)foot[i]=p[i*3+1]-H(p[i*3],p[i*3+2])-mound(p[i*3],p[i*3+2]);
+          geo.setAttribute('foot',new THREE.BufferAttribute(foot,1));
+        }
         if(cell.foliage)geo.attributes.normal.array.set(cell.foliage.normals,cell.foliage.offset);
         solid=geo.attributes;
       }

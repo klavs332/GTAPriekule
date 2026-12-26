@@ -14,6 +14,7 @@ import {isYardBlock} from './liepajas-doors.js';
 import * as shape from './yard-things.js';
 import * as more from './yard-more.js';
 import {blockYards} from './block-yard.js';
+import {yardLife} from './yard-life.js';
 import {designs,yardPlans} from './centre-blocks.js';
 
 const {GARAGE,CARPORT,SHED,TUNNEL,BED,LINE,WOOD}=shape;
@@ -282,7 +283,8 @@ export function yards(scene,town,excluded){
   for(let i=Math.floor(rand()*3);i>0;i--)seek(LINE+.2,1.3,(x,z,f,g)=>things.line.put({...lay(x,z,f,g,LINE,1.3),pitch:0,solid:bar(x,z,f,g,LINE/2,.06,1.9)}));
  }
  const all=[...Object.values(things),...cars,...centre.all,centre];
- const update=(x,z)=>{for(const k of all)k.update(x,z)};
+ let life=ultra; // bicycles, bins and the like take the room that is left when the whole town stands
+ const update=(x,z)=>{if(life){life=false;all.push(...yardLife(scene,{town,plans,things,corners,lay}).all)}for(const k of all)k.update(x,z)};
  update.counts=counts;update.plans=plans;
  return update;
 }

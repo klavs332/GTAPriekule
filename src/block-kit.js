@@ -8,7 +8,8 @@ import * as T from 'three';
 import {litWindow} from './night.js';
 import {townFinish} from './facade-light.js';
 import {H} from './height.js';
-import {light} from './device.js';
+import {light,ultra} from './device.js';
+import {roomCode} from './house-rooms.js';
 import {festive} from './season.js';
 
 const COLS=8,ROWS=4,PAD=8,CELL=256,IN=CELL-2*PAD;
@@ -20,6 +21,8 @@ const skins={
 };
 // Behind the glass. The frame is geometry, so any division of the window can be built.
 const panes={dark:16,voile:17,drapes:18,blind:19,roller:20,plants:21,bright:22,stair:23,lace:24,room:25};
+// With ultra graphics a room takes the place of the picture (house-rooms.js): what hangs in the window and stands on its sill.
+const behind={16:[.95,1],17:[.1,1],18:[.6,.5],19:[.8,1],20:[.8,.6],21:[.6,.3],22:[.95,.6],23:[.95,1],24:[.35,.3],25:[.95,.1]};
 const DOORS={planks:28,panel:29,glazed:30},LABELS=31;
 const labels=['1','3','5','5A','5B','7','7A','11A','11B'];
 
@@ -131,13 +134,30 @@ export function blockMaterial(){
   const at=p=>`(origin+(${PAD}.+${IN}.*fract(${p}))/${size})`,clip=v=>`clamp(${v}*${ratio},-7./${size},7./${size})`;
   material.onBeforeCompile=s=>{
     s.vertexShader='attribute vec2 tile;flat varying float surface;flat varying float pane;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nsurface=tile.x;pane=fract(tile.y*.0137+.31);');
+    if(ultra){
+      s.vertexShader='attribute vec2 opening;flat varying vec2 blockSize;\n'+s.vertexShader.replace('surface=tile.x;','surface=tile.x;blockSize=opening*.04;');
+      s.fragmentShader='flat varying vec2 blockSize;vec2 blockBow=vec2(0.);vec3 blockAcross=vec3(0.);float blockRoomy=0.;\n'+s.fragmentShader.replace('#include <clipping_planes_pars_fragment>','#include <clipping_planes_pars_fragment>\n'+roomCode);
+    }
     s.fragmentShader='flat varying float surface;flat varying float pane;\n'+s.fragmentShader.replace('#include <map_fragment>',`
       vec2 uv0=vMapUv;float slot=floor(surface+.5);
       vec2 origin=vec2(mod(slot,${COLS}.)/${COLS}.,(${ROWS-1}.-floor(slot/${COLS}.))/${ROWS}.);
       diffuseColor*=textureGrad(map,${at('uv0')},${clip('dFdx(uv0)')},${clip('dFdy(uv0)')});
-      bool window=slot>15.5&&slot<27.5;`).replace('#include <emissivemap_fragment>',litWindow('pane','window?1.:0.'));
+      bool window=slot>15.5&&slot<27.5;${ultra?`
+      if(window){
+       vec3 N=normalize(vNormal)*mat3(viewMatrix),spot=vViewPosition*mat3(viewMatrix),eye=-spot/max(.01,length(spot));
+       N.y=0.;N/=max(.01,length(N));blockAcross=vec3(N.z,0.,-N.x);
+       vec3 ray=vec3(dot(eye,blockAcross),eye.y,max(.06,-dot(eye,N))),sun=vec3(0.,0.,-1.);
+       #if NUM_DIR_LIGHTS > 0
+        vec3 to=directionalLights[0].direction*mat3(viewMatrix);sun=vec3(dot(to,blockAcross),to.y,dot(to,N));
+       #endif
+       vec2 look=${Object.entries(behind).map(([id,a],i,all)=>(i<all.length-1?`slot<${+id+.5}?`:'')+`vec2(${a.map(v=>v.toFixed(2)).join(',')})`).join(':')};
+       float foot=max(.0012,max(length(dFdx(vViewPosition)),length(dFdy(vViewPosition)))*.75);
+       look.y+=.6*step(.45,fract(pane*5.13)); // not on every sill
+       diffuseColor.rgb=houseRoom(uv0*blockSize/.99+ray.xy/ray.z*.02,ray,blockSize,pane,look,sun,foot,blockRoomy);
+       blockBow=(uv0*2.-1.)*(fract(pane*7.7)<.4?-.012:.009);
+      }`:''}`).replace('#include <emissivemap_fragment>',litWindow('pane',ultra?'window?1.+1.6*blockRoomy:0.':'window?1.:0.'));
   };
-  return townFinish(material,{key:'blocks',uv:'uv0',
+  return townFinish(material,{key:'blocks',uv:'uv0',clean:ultra,bow:'blockAcross*blockBow.x+vec3(0.,blockBow.y,0.)',
     tap:p=>`textureGrad(map,${at(p)},${clip('gx')},${clip('gy')})`,
     depth:'slot<.5||slot>14.5&&slot<27.5||slot>30.5?0.:slot<2.5?.013:slot<4.5?.006:slot<5.5?.035:slot<6.5?.018:slot<7.5?.012:slot<8.5?.035:.008',
     glass:'window?1.:0.',tilt:'pane',metal:'slot>5.5&&slot<6.5?1.:0.',grime:'slot>.5&&slot<14.5?.16:0.'});
@@ -154,13 +174,13 @@ const as=s=>typeof s==='number'?skin('plain',s):s;
 
 /** Starts a building. `b` is its entry in town.buildings. */
 export function kit(b){
-  const pos=[],uv=[],rgb=[],tile=[],index=[],r=random(b.i),pick=a=>a[r()*a.length|0];
+  const pos=[],uv=[],rgb=[],tile=[],opening=[],index=[],r=random(b.i),pick=a=>a[r()*a.length|0];
   const hs=b.p.map(([x,z])=>H(x,z)),grade=Math.max(Math.max(...hs)-.72,H(b.x,b.z));
   // Corners are [x,y,z,u,v] with x,z relative to the building, seen counter-clockwise from the front.
-  function face(p,col,id=0,dim=1,window=0){
+  function face(p,col,id=0,dim=1,window=0,size=[0,0]){
     const k=tile.length/2,c=colour(col),m=255*dim;
     for(const [x,y,z,s=.5,t=.5] of p){
-      pos.push(x,y,z);uv.push(s,t);tile.push(id,window);
+      pos.push(x,y,z);uv.push(s,t);tile.push(id,window);if(ultra)opening.push(Math.min(255,Math.round(size[0]*25)),Math.min(255,Math.round(size[1]*25)));
       rgb.push(Math.min(255,Math.round(c.r*m)),Math.min(255,Math.round(c.g*m)),Math.min(255,Math.round(c.b*m)));
     }
     index.push(k+1,k+2,k);if(p.length===4)index.push(k+2,k+3,k);
@@ -263,7 +283,7 @@ export function kit(b){
         if(vent){const m=Y-h*vent[1];parts.splice(0,1,[y+t,m-t*.6],[m+t*.6,Y-t]);f.panel(a,q,m-t*.6,m+t*.6,frame,D,.96)}
         // One picture behind the whole window, or behind each column of a list.
         const U=u=>Array.isArray(name)?(u-a)/(q-a):(u-l)/w;
-        for(const [e,o] of parts)face([p(a,e,D-.012,U(a)*.99,(e-y)/h*.99),p(q,e,D-.012,U(q)*.99,(e-y)/h*.99),p(q,o,D-.012,U(q)*.99,(o-y)/h*.99),p(a,o,D-.012,U(a)*.99,(o-y)/h*.99)],0xffffff,slot,1,id);
+        for(const [e,o] of parts)face([p(a,e,D-.012,U(a)*.99,(e-y)/h*.99),p(q,e,D-.012,U(q)*.99,(e-y)/h*.99),p(q,o,D-.012,U(q)*.99,(o-y)/h*.99),p(a,o,D-.012,U(a)*.99,(o-y)/h*.99)],0xffffff,slot,1,id,[Array.isArray(name)?q-a:w,h]);
       }
     };
     /** Door in a hole: {x,y,w,h, leaves:1, look:'planks'|'panel'|'glazed', color, frame, reveal, bars}. */
@@ -426,6 +446,7 @@ export function kit(b){
     geo.setAttribute('color',new T.Uint8BufferAttribute(rgb,3,true));
     geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
     geo.setAttribute('tile',new T.Uint8BufferAttribute(tile,2));
+    if(ultra)geo.setAttribute('opening',new T.Uint8BufferAttribute(opening,2));
     geo.computeVertexNormals();
     const m=new T.Mesh(geo,material);
     m.name=name;m.position.set(b.x,0,b.z);m.updateMatrix();m.matrixAutoUpdate=false;m.receiveShadow=true;

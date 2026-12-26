@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import {H} from './height.js';
 import {winter,festive} from './season.js';
-import {pick,light,poor} from './device.js';
+import {pick,light,poor,ultra} from './device.js';
 import {gusts,windTime,blow} from './wind.js';
 import {kinds,POLLARD,seeded,treeShapes} from './tree-shapes.js';
 import {barkPictures,leafAtlas} from './tree-pictures.js';
@@ -13,11 +13,13 @@ import {barkPictures,leafAtlas} from './tree-pictures.js';
 // beyond the end of the haze in light.js. Over BLEND metres one dissolves into the next.
 const REACH=pick(poor?[24,58,200]:[36,88,258],[46,112,366],[56,132,468],[festive?50:60,138,468]),BLEND=pick(10,14,18);
 const STEP=3,SPARE=STEP+1; // the lists are renewed after STEP metres, so they hold a little more
+// Ultra lights the green leaves of summer as on a photograph: deeper shade inside, a gloss outside, more tones.
+const july=ultra&&!festive,HUE=july?'.68':'.5';
 const TAU=Math.PI*2,variants=kinds.length;
 const VIEWS=4,TILE=pick(96,128,192,256),GRID=8; // pictures of each tree from so many sides
 
 /** Leaves in summer, linear light: linden, maple, oak, ash, birch, spruce, pine, apple. */
-const summer=[[.104,.168,.052],[.100,.154,.045],[.090,.136,.042],[.116,.172,.062],[.122,.176,.058],[.056,.092,.042],[.082,.120,.060],[.108,.156,.058]];
+const summer=[[.104,.168,.052],[.100,.154,.045],[.090,.136,.042],[.116,.172,.062],[.122,.176,.058],july?[.080,.127,.055]:[.056,.092,.042],[.082,.120,.060],[.108,.156,.058]];
 /** Twigs without leaves have the colour of young bark: grey-brown, those of a birch reddish. */
 const twigs=[[.240,.188,.136],[.236,.190,.142],[.216,.180,.136],[.224,.196,.148],[.215,.146,.126],null,null,[.232,.172,.130]];
 
@@ -25,7 +27,7 @@ const twigs=[[.240,.188,.136],[.236,.190,.142],[.216,.180,.136],[.224,.196,.148]
 
 const declare=`
  varying vec4 vReach;varying vec2 shown;
- vec4 reach;float leafy;vec3 leafNormal;
+ vec4 reach;float leafy;vec3 leafNormal;${july?'float single=0.; // 1 where one sees leaf by leaf':''}
  // The picture of the leaves holds brightness, hue and tilt. Above .9 the hue means wood.
  vec3 foliage(vec3 t,vec3 base,float other){
   ${festive?`if(base.r>base.g){
@@ -39,6 +41,7 @@ const declare=`
   return mix(mix(wood,base*l*1.3,other),snow,min(1.,t.g*mix(1.,.35+1.25*up,other)));`
   :`float wood=smoothstep(.80,.93,t.g),warm=(t.g-.46)*1.5;
   vec3 leaf=base*max(vec3(0.),vec3(1.+warm,1.+warm*.16,1.-warm*.8))*l*1.75;
+  ${ultra?'// Paler and yellower than the light alone would have them, as on a photograph of July.\n  leaf*='+(july?'vec3(1.35,1.24,1.06)':'vec3(1.34,1.22,1.08)')+';':''}
   return mix(leaf,l*l*mix(vec3(1.,.93,.84),vec3(1.30,.72,.40),other),wood);`}
  }`;
 const lighting=`
@@ -48,7 +51,19 @@ const lighting=`
   // Wood is lit from one side only, leaves on both: against the light they glow yellowish green.
   vec3 wood=lit*max(0.,facing)*sqrt(through);
   float with=.5+.5*dot(geometryViewDir,to),front=smoothstep(-.75,1.,facing);
-  vec3 leaves=lit*through*front*(.62+.55*with)${festive?'':'+lit*vec3(1.15,1.12,.40)*pow(1.-with,1.6)*(.20+.80*through)*through*1.15'};
+  vec3 leaves=lit*through*front*(.62+.55*with)${festive?'':'+lit*vec3(1.15,1.12,.40)*pow(1.-with,1.6)*(.20+.80*through)*through*1.15'};${july?`
+  // Leaves on the outside catch the full sun, one layer deeper it is much less. Their wax mirrors a little of it, nearly white.
+  leaves*=.62+.62*through;
+  // Close by each leaf is lit by itself: bright on the side of the sun, against it a glowing yellowish green.
+  vec3 own=dot(leafNormal,geometryViewDir)<0.?-leafNormal:leafNormal;float sunny=dot(own,to);
+  leaves*=mix(vec3(1.),sunny>0.?vec3(.55+.95*sunny):vec3(1.22,1.14,.50)*(.52-.75*sunny),single*.85);
+  vec3 halfway=normalize(to+geometryViewDir+vec3(1e-4));
+  leaves+=directLight.color*RECIPROCAL_PI*vec3(1.,.99,.86)*pow(max(0.,dot(leafNormal,halfway)),7.)*through*through*.050;
+  leaves+=directLight.color*RECIPROCAL_PI*vec3(1.,.99,.90)*pow(max(0.,dot(own,halfway)),26.)*step(0.,sunny)*through*through*single*.075;
+  // The picture for the distance throws no shadow onto itself, as the shapes do.
+  #ifdef PICTURE
+  leaves*=.20+.75*smoothstep(.30,.95,through);
+  #endif`:''}
   reflectedLight.directDiffuse+=mix(wood,leaves,leafy);
  }
  #undef RE_Direct
@@ -63,7 +78,7 @@ function lit(shader){
   .replace('softShadow(','sunShadow(').replace('vDirectionalShadowCoord[0],shadowLean,','vDirectionalShadowCoord[0],')
   .replace('vDirectionalShadowCoord[0],beyond','vDirectionalShadowCoord[0]-vec4(0.,0.,leafy*.0042,0.),beyond');
  if(!lights.includes('leafy*.0042')||!lights.includes('leafy*2.2'))console.error('trees.js: the shadows in light.js have changed, leaves shade themselves');
- shader.fragmentShader=declare+shader.fragmentShader
+ shader.fragmentShader='#define NO_SKY_SHEEN\n'+declare+shader.fragmentShader
   .replace('#include <color_fragment>','')
   .replace('#include <lights_lambert_pars_fragment>','#include <lights_lambert_pars_fragment>\n'+lighting)
   .replace('#include <normal_fragment_maps>',`
@@ -76,14 +91,14 @@ function lit(shader){
   .replace('#include <aomap_fragment>',`
    // The sky above the crown, less of it farther inside, where the light has passed through other leaves.
    float open=clamp(reach.w*1.05+dot(reach.xyz,viewMatrix[1].xyz)*.42,0.,1.);
-   reflectedLight.indirectDiffuse*=mix(vec3(1.),mix(${festive?'vec3(.62)':'vec3(.54,.62,.44)'},vec3(1.12),open),max(leafy,.75));
+   reflectedLight.indirectDiffuse*=mix(vec3(1.),mix(${festive?'vec3(.62)':july?'mix(vec3(.54,.62,.44),vec3(.46,.56,.37),leafy)':'vec3(.54,.62,.44)'},vec3(1.12),open),max(leafy,.75));${july?'\n   reflectedLight.indirectDiffuse*=1.+single*(.30*dot(leafNormal,viewMatrix[1].xyz)-.08);':''}
    ${festive?'':`#if NUM_DIR_LIGHTS > 0
    // Under a crown it is not dark: the sun that falls on it comes down green through many leaves.
-   reflectedLight.indirectDiffuse+=directionalLights[0].color*RECIPROCAL_PI*diffuseColor.rgb*vec3(.95,1.10,.42)*leafy*(.13+.20*open);
+   reflectedLight.indirectDiffuse+=directionalLights[0].color*RECIPROCAL_PI*diffuseColor.rgb*vec3(.95,1.10,.42)*leafy*${july?'(.11+.27*open)':'(.13+.20*open)'};
    #endif`}
    #if NUM_HEMI_LIGHTS > 0
    // Smooth leaves mirror a little of the sky.
-   reflectedLight.indirectDiffuse+=hemisphereLights[0].skyColor*.006*open*leafy;
+   reflectedLight.indirectDiffuse+=hemisphereLights[0].skyColor*${july?'vec3(1.,.98,.86)*(.004+.014*open*max(0.,dot(leafNormal,viewMatrix[1].xyz)))':'.006'}*open*leafy;
    #endif`);
 }
 const alphaRule=(soft,layer='0.',blend=false)=>`
@@ -143,9 +158,9 @@ function shapeMaterial(leaves,bark,thin=false){
  const soft=!light&&!thin,m=material(leaves,soft),size=`vec2(${leaves.image.width||4096}.,${leaves.image.height||1024}.)`;
  m.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms,{bark:{value:bark}});
-  shader.vertexShader=gusts+'uniform float time;uniform vec2 eye;attribute vec4 span,look,glow;varying vec4 vReach,vLook;varying vec3 vBark,vSpot;varying vec2 shown;\n'+shader.vertexShader
+  shader.vertexShader=gusts+'uniform float time;uniform vec2 eye;attribute vec4 span,look,glow;varying vec4 vReach,vLook;varying vec3 vBark,vSpot;varying vec2 shown;\n'+(july?'varying float flutter; // how far the leaves turn to and fro in a gust\n':'')+shader.vertexShader
    .replace('#include <color_vertex>',`#include <color_vertex>
-    vLook=vec4(min(look.x,2.),look.yzw);vBark=vec3(0.);shown=vec2(1.,0.);vSpot=position;vReach=glow;
+    vLook=vec4(min(look.x,2.),look.yzw);vBark=vec3(0.);shown=vec2(1.,0.);vSpot=position;vReach=glow;${july?'flutter=0.;':''}
     #ifdef USE_INSTANCING
     ${fading}
     mat3 turned=mat3(instanceMatrix);
@@ -164,7 +179,7 @@ function shapeMaterial(leaves,bark,thin=false){
     #ifdef USE_INSTANCING
     {
      ${wind}
-     // Boughs rock, more at their ends, and the tips of the leaves tremble. It follows from the place
+${july?'     flutter=.15+.60*gust;\n':''}     // Boughs rock, more at their ends, and the tips of the leaves tremble. It follows from the place
      // in the tree, so every level of detail moves alike. The roots stay put.
      float out_=dot(position.xz,position.xz),bough=dot(position,vec3(7.,5.,-6.))+own;
      lean+=vec2(.8,.5)*gust*tall*.028*out_*sin(time*1.7+bough);
@@ -175,7 +190,7 @@ function shapeMaterial(leaves,bark,thin=false){
      if(shown.x<=0.||shown.y>=1.)transformed=vec3(0.); // nothing left of it
     }
     #endif`);
-  shader.fragmentShader='varying vec4 vLook;varying vec3 vBark,vSpot;uniform mediump sampler2DArray bark;\n'+shader.fragmentShader
+  shader.fragmentShader=(july?'uniform float time;varying float flutter;\n':'')+'varying vec4 vLook;varying vec3 vBark,vSpot;uniform mediump sampler2DArray bark;\n'+shader.fragmentShader
    .replace('#include <map_fragment>',`${grain}
     reach=vReach;leafy=step(vLook.x,1.5);
     vec4 t=texture2D(map,vMapUv${winter?',-.3':',-.5'}),skin=texture(bark,vBark);
@@ -184,7 +199,7 @@ function shapeMaterial(leaves,bark,thin=false){
     vec2 slope=vec2(0.);
     if(leafy>.5){
      t.rgb/=max(t.a,.06);
-     ${winter?'t.r*=vLook.y;':'if(t.g<.8)t.g=clamp(t.g+vLook.z*.5,0.,.8);t.r*=vLook.y;'}
+     ${winter?'t.r*=vLook.y;':`if(t.g<.8)t.g=clamp(t.g+vLook.z*${HUE},0.,.8);t.r*=vLook.y;`}
      diffuseColor.rgb=foliage(t.rgb,vColor,${winter?'vLook.x':'0.'});
     }`+`else{
      a=1.;
@@ -204,9 +219,11 @@ function shapeMaterial(leaves,bark,thin=false){
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.085,.110,.030)*(.45+.9*rough),moss);`}
     }
     if(leafy>.5){
-     // A spray seen from its edge would be a hard streak.
+${july?`     vec2 atX=dFdx(at),atY=dFdy(at);
+     single=1.-smoothstep(1.2,3.6,.5*log2(max(1e-8,max(dot(atX,atX),dot(atY,atY)))));
+`:''}     // A spray seen from its edge would be a hard streak.
      vec3 flat_=cross(dFdx(vViewPosition),dFdy(vViewPosition));
-     a*=smoothstep(.06,.30,abs(dot(flat_,vViewPosition))*inversesqrt(max(1e-12,dot(flat_,flat_)*dot(vViewPosition,vViewPosition))));${alphaRule(soft,'vLook.w*.618',thin)}
+     a*=smoothstep(${july?'mix(.06,.10+.5*abs(t.b-.5),single),mix(.30,.38+.5*abs(t.b-.5),single)':'.06,.30'},abs(dot(flat_,vViewPosition))*inversesqrt(max(1e-12,dot(flat_,flat_)*dot(vViewPosition,vViewPosition))));${alphaRule(soft,'vLook.w*.618',thin)}
     }
    `)
    .replace('#include <normal_fragment_begin>',`
@@ -214,7 +231,9 @@ function shapeMaterial(leaves,bark,thin=false){
     if(leafy>.5){
      // Every leaf is tilted its own way.
      vec3 aside=normalize(cross(normal,viewMatrix[1].xyz)+vec3(1e-4));
-     normal=normalize(normal+aside*(t.b-.5)*1.7+viewMatrix[1].xyz*(t.r-.6)*.5);
+     normal=normalize(normal+aside*(t.b-.5)*1.7+viewMatrix[1].xyz*(t.r-.6)*.5${july?`
+      // The picture holds one tilt, the other way follows from it.
+      +cross(normal,aside)*sin(t.b*17.+vLook.w+flutter*sin(time*(3.+2.*t.b)+vLook.w*1.7))*.55*single+vec3(0.,0.,1e-4)`:''});
     }${light?'':`else{
      vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);vec2 u=dFdx(vBark.xy),v=dFdy(vBark.xy);
      vec3 q=cross(dy,normal),r=cross(normal,dx),T=q*u.x+r*v.x,B=q*u.y+r*v.y;
@@ -246,7 +265,7 @@ function portraits(renderer,shapes,leaves,bark){
     vec2 q=at*vec2(textureSize(map,0)),X=dFdx(q),Y=dFdy(q);
     ${festive?'bool bare=vLook.x<.5;if(bare&&t.a*1.02<fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+vLook.w*.618))discard;\n    if(!bare)':''}if(t.a*(1.+.12*max(0.,.5*log2(max(dot(X,X),dot(Y,Y)))))<.42)discard;
     t.rgb/=max(t.a,.06);t.r*=vLook.y;
-    ${winter?'':'if(t.g<.8)t.g=clamp(t.g+vLook.z*.5,0.,.8);'}
+    ${winter?'':`if(t.g<.8)t.g=clamp(t.g+vLook.z*${HUE},0.,.8);`}
     one=vec4(min(1.,t.r*.8),t.g,vGlow.w,1.);two=vec4(vGlow.xyz*.4+.5,vLook.x);
    }else{
     vec3 c=vLook.yzw*skin.r*2.;float l=sqrt(dot(c,vec3(.34,.36,.30)));
@@ -314,7 +333,7 @@ function plateMaterial(target){
  m.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms,{second:{value:second}});
   plateVertex(false)(shader);
-  shader.fragmentShader='varying vec4 sides;varying vec3 turn;uniform sampler2D second;\n'+shader.fragmentShader
+  shader.fragmentShader=(july?'\n#define PICTURE\n':'')+'varying vec4 sides;varying vec3 turn;uniform sampler2D second;\n'+shader.fragmentShader
    .replace('#include <map_fragment>',`${grain}
     float other=fract(grain*7.+.31);
     vec2 to=other<turn.z?sides.zw:sides.xy,gx=dFdx(sides.xy),gy=dFdy(sides.xy);
@@ -406,7 +425,7 @@ export function vegetation(scene, trees, trunks, renderer=null) {
     const early=random()<.012&&type%8<6;
     const hue=random(),value=random(),silver=random(),tint=new THREE.Color();
     // Every tree has a tone of its own: some are yellower, some deeper, some already turn in August.
-    const bare=festive&&twigs[kinds[type].leaf],[red,green,blue]=bare||summer[kinds[type].leaf],warm=(early?.55:0)+(hue-.42)*(kinds[type].cone||kinds[type].bare?.14:.30),deep=.80+.34*value;
+    const bare=festive&&twigs[kinds[type].leaf],[red,green,blue]=bare||summer[kinds[type].leaf],warm=(early?.55:0)+(hue-.42)*(kinds[type].cone||kinds[type].bare?.14:july?.42:.30),deep=july?.77+.40*value:.80+.34*value;
     if(bare)tint.setRGB(red*deep*(1+.08*hue),green*deep,blue*deep*(1-.10*hue+.06*silver)); // always more red than green, by that the shaders know them
     else if(winter)tint.setRGB(red*.8,green*.8,blue*.9);
     else tint.setRGB(red*deep*(1+warm),green*deep*(1+warm*.10),blue*deep*(1+.35*silver-.55*warm));

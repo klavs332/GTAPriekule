@@ -6,7 +6,9 @@ import picture from '../data/materials/makoni.jpg';
 import {winter,december,showers} from './season.js';
 import {calm,light,medium,ultra} from './device.js';
 import {fine} from './fine.js';
+import {mirrorClouds} from './facade-light.js';
 import {SUN,gloom,nightDeclare,sky,veer} from './night.js';
+import {DEEP,cloudShade} from './ultra-clouds.js';
 
 export const rich=!light&&!medium;
 /** Degrees that the sun stands above the horizon by day, see light.js. */
@@ -31,7 +33,7 @@ const rainHours=[ // a closed sky in summer, warmer than in December and with ra
  [-5.6,look([.0095,.0125,.0245],[.014,.018,.034],[.021,.028,.052],[.029,.030,.050],[.018,.022,.038],[.0105,.0135,.025],[0,0,0])]
 ]:[ // by the height of the sun in degrees
  [24,winter?look([.23,.37,.61],[.45,.58,.76],[.72,.80,.88],[.82,.86,.89],[.88,.90,.93],[.50,.565,.66],[.34,.31,.26])
-           :look([.092,.215,.47],[.215,.40,.68],[.57,.70,.82],[.73,.80,.86],[.97,.955,.925],[.37,.44,.545],[.55,.51,.44])],
+           :look(ultra?[.108,.222,.425]:[.092,.215,.47],ultra?[.262,.425,.645]:[.215,.40,.68],ultra?[.60,.705,.80]:[.57,.70,.82],[.73,.80,.86],[.97,.955,.925],[.37,.44,.545],[.55,.51,.44])],
  [9,winter?look([.17,.27,.48],[.38,.45,.60],[.58,.62,.72],[.92,.74,.54],[.94,.80,.66],[.36,.39,.49],[.60,.40,.20])
           :look([.062,.155,.40],[.20,.32,.54],[.42,.50,.62],[.92,.70,.44],[1.,.80,.56],[.29,.315,.41],[1.,.66,.33])],
  [2.5,winter?look([.095,.15,.31],[.26,.29,.42],[.40,.38,.48],[.98,.56,.30],[.95,.56,.38],[.22,.22,.31],[.80,.36,.12])
@@ -67,7 +69,7 @@ export const airDeclare=`
 #ifndef SKY_AIR
 #define SKY_AIR
 uniform vec4 skyAir[${names.length}];
-float skyline(float turn,float n){
+${ultra&&!december?cloudShade:''}float skyline(float turn,float n){
  float x=turn*n,i=floor(x),f=x-i;f*=f*(3.-2.*f);
  return mix(fract(sin(mod(i,n)*127.1)*4375.85),fract(sin(mod(i+1.,n)*127.1)*4375.85),f);
 }
@@ -93,9 +95,11 @@ vec3 woods(vec3 back,vec3 v){
 /** What the air does to the colour of a thing that stands at the spot p, seen from the camera. */
 vec3 throughAir(vec3 colour,vec3 p,float shut){
  float away=length(p);vec3 v=p/max(away,.001);
- float veil=1.-(1.-shut)*exp(-max(0.,away-25.)*${winter?'.0017':veer('.0011','.0045')});
+ float veil=1.-(1.-shut)*exp(-max(0.,away-25.)*${winter?'.0017':ultra?veer('.0016','.0048'):veer('.0011','.0045')});
  if(veil<.004)return colour;
- vec3 low=clearSky(vec3(v.x,.02,v.z)),haze=low*${december?'vec3(.97,.98,1.)':winter?'vec3(.82,.88,.94)':veer('vec3(.745,.785,.805)','vec3(.90,.925,.94)')};
+ vec3 low=clearSky(vec3(v.x,.02,v.z)),haze=low*${december?'vec3(.97,.98,1.)':winter?'vec3(.82,.88,.94)':ultra?veer('vec3(.785,.81,.82)','vec3(.90,.925,.94)'):veer('vec3(.745,.785,.805)','vec3(.90,.925,.94)')};${ultra?`
+ // Towards the sun the air itself shines, by day a little and in the evening golden.
+ {float cosine=max(0.,dot(v,nightState[${SUN}].xyz));haze+=skyAir[6].rgb*(.07*cosine+.12*cosine*cosine*cosine*cosine)*(1.-min(haze,1.));}`:''}
  // Far trees end up between the blue and the clouds behind them, or they would stand there as blue shapes.
  if(shut>.75)haze=mix(haze,woods(mix(clearSky(v),skyAir[4].rgb,.45),v),smoothstep(.75,.995,shut));
  return mix(colour,haze,veil);
@@ -106,7 +110,7 @@ vec3 throughAir(vec3 colour,vec3 p,float shut){
 // --- the sky itself -----------------------------------------------------------
 /** The clouds of a photograph: how much of the sky they cover (red) and how brightly they stand in the light (green). */
 export function clouds(){
- const t=fine(picture,{always:true});
+ const t=fine(picture,{always:true});if(ultra)mirrorClouds(picture);
  t.wrapT=T.ClampToEdgeWrapping;t.generateMipmaps=false;t.minFilter=T.LinearFilter;t.anisotropy=1;
  return t;
 }
@@ -128,10 +132,12 @@ ${december||showers?`vec4 closed(vec3 v){
 }`:''}
 ${december?'':`vec4 open(vec3 v){
  vec3 sun=nightState[${SUN}].xyz,col=clearSky(v);
- float cosine=max(0.,dot(v,sun)),off=distance(v,sun),up=max(v.y,0.),hidden=0.;
+ float cosine=max(0.,dot(v,sun)),off=distance(v,sun),up=max(v.y,0.),hidden=0.;${ultra?`
+ // While the shadow of a cloud lies here, the sun is behind it.
+ float covered=cloudShade(cameraPosition,sun,nightState[2].w)*${(1/DEEP).toFixed(2)}*(1.-nightState[0].x);`:''}
  // Bright haze round the sun, wide by day and glowing in the evening.
  col+=skyAir[6].rgb*(.17*pow(cosine,5.)+.45*pow(cosine,40.)+.8*pow(cosine,600.))*(1.-col*.55);
- float disc=(1.-smoothstep(.0050,.0066,off));
+ float disc=(1.-smoothstep(.0050,.0066,off))${ultra?'*(1.-.85*covered)':''};
  vec2 at=vec2(atan(v.z,v.x)*.15915494+${(1230/2048-Math.atan2(sunlight.z,sunlight.x)/(2*Math.PI)).toFixed(6)}+skyAir[0].w*.00006,
   asin(clamp(v.y,-1.,1.))*${(180/Math.PI*PICTURED/NOON/SPAN).toFixed(5)});
  if(v.y>.004&&at.y<1.){
@@ -156,7 +162,7 @@ ${december?'':`vec4 open(vec3 v){
   col=mix(col,colour,body);hidden=body;disc*=1.-body*.55;
  }
  // Its glare lies over the clouds as well.
- col+=skyAir[6].rgb*(.42*pow(cosine,70.)+.9*pow(cosine,900.))*(1.-min(col,1.)*.75)*(1.-.45*hidden);
+ col+=skyAir[6].rgb*(.42*pow(cosine,70.)+.9*pow(cosine,900.))*(1.-min(col,1.)*.75)*(1.-.45*hidden)${ultra?'*(1.-.6*covered)':''};
  col=mix(col,vec3(1.,mix(.72,.97,smoothstep(.0,.35,sun.y)),mix(.36,.88,smoothstep(.0,.35,sun.y))),clamp(disc,0.,1.));
  return vec4(woods(col,v),hidden);
 }`}

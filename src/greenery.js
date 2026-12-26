@@ -13,7 +13,7 @@ import {instances} from './instances.js';
 import {plantAtlas,tile,BUSH,GARDEN,ROWS,U0,V0,DU,DV} from './plant-atlas.js';
 import {bedRuns} from './verges.js';
 import {festive} from './season.js';
-import {light,medium,pick} from './device.js';
+import {light,medium,pick,ultra} from './device.js';
 import {gusts,windTime,blow} from './wind.js';
 
 const KEPT=['pitch','stadium','cemetery','park','grass'],CELL=24,REACH=pick(0,46,82,112),NEAR=pick(0,22,36,44),HOUSE=16,FLOWERS=pick(0,45,70,115);
@@ -98,7 +98,7 @@ function plantMaterial(time){
      // The gusts of the trees, a fast nod of each plant and, in a bush, of each spray.
      float gust=.2+1.1*gusts(from,time),own=dot(from,vec2(.9,1.3));
      float nod=sin(time*mix(2.3,1.5,bush)+own+bush*dot(position,vec3(3.,1.7,-2.6)));
-     vec2 lean=vec2(.8,.6)*high*gust*mix((.05+.10*nod)*min(1.,high),.006+.016*nod,bush);
+     vec2 lean=vec2(.8,.6)*high*gust*mix((.05+.10*nod)*min(1.,high),${ultra&&!festive?'.008+.024*nod':'.006+.016*nod'},bush);
      transformed.x+=dot(lean,instanceMatrix[0].xz)/dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz);
      transformed.z+=dot(lean,instanceMatrix[2].xz)/dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz);
     }
@@ -112,7 +112,7 @@ function plantMaterial(time){
    // Thin leaves and petals glow against the sun.
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
     #if NUM_DIR_LIGHTS > 0
-    {float against=max(0.,-dot(geometryViewDir,directionalLights[0].direction));reflectedLight.directDiffuse*=1.+vec3(.75,.85,.35)*against*against;}
+    {float against=max(0.,-dot(geometryViewDir,directionalLights[0].direction));reflectedLight.directDiffuse*=1.+vec3(.75,.85,.35)*${ultra&&!festive?'(.12+1.4*against*against)':'against*against'};}
     #endif`);
  };
  return material;
@@ -286,6 +286,16 @@ function meadow(scene,town,material){
      // Few plants come up alone.
      if(c<.55){const q=a*40;sow(x+Math.cos(q)*.42,z+Math.sin(q)*.42,c<.2?grass:flower,R,.7+.3*w);if(c<.25)sow(x-Math.sin(q)*.5,z+Math.cos(q)*.5,flower,R,.6+.3*w)}
     }else if(patch>(tight?.46:.36)&&b<.8)sow(x,z,e<.4?grass:flower,R,tight?.55+.35*e:.85);
+   }
+   yield;
+  }
+  // Ultra: families of dandelions, plantain and clover on the lawns as well, away from every edge.
+  if(ultra&&!festive){
+   const R=dice(id^20483),i=Math.floor(id/4096+.5),j=id-i*4096;R();
+   for(let k=0;k<7;k++){
+    const u=(i+R())*CELL,v=(j+R())*CELL,name=low[Math.floor(R()*low.length)],n=2+Math.floor(R()*5);
+    if(cloud(u,v,14)<.40||yard(u,v))continue;
+    for(let m=0;m<n;m++){const a=R()*6.283,l=1.3*R();sow(u+Math.cos(a)*l,v+Math.sin(a)*l,name,R,.55+.40*R())}
    }
    yield;
   }

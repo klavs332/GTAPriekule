@@ -854,6 +854,9 @@ function house(b,roads,[shell,facade,near,tiny]){
   // is world Z. Flip it so the shadow bias lifts away from the roof.
   const ridges=[];
   const sections=simple?[outline]:T.ShapeUtils.triangulateShape(outline.map(([x,z])=>new T.Vector2(x,z)),[]).map(t=>t.reverse().map(i=>outline[i]));
+  // Metres that the roof reaches down the slope past the wall. Sheets and tiles are laid from that edge.
+  const brow=ultra&&simple?(flat?.1:.29)*Math.hypot(slope,1):0;
+  if(ultra&&!flat)shell.site.stain=2;
   for(let i=0;i<planes.length;i++){
     const f=planes[i];
     for(let section of sections){
@@ -862,7 +865,7 @@ function house(b,roads,[shell,facade,near,tiny]){
         // A projecting bay can run past a measured drip line. Don't
         // extrapolate the slope down across the windows or into the soil.
         const apron=clip(section,q=>-f(q));
-        if(apron.length>=3)shell.face(apron.map(q=>[q[0],top+.145,q[1],X(q)/4,Z(q)/4]),5,roofTint);
+        if(apron.length>=3){const laid=shell.site.stain;shell.site.stain=0;shell.face(apron.map(q=>[q[0],top+.145,q[1],X(q)/4,Z(q)/4]),5,roofTint);shell.site.stain=laid}
         section=clip(section,f);
       }
       if(section.length<3)continue;
@@ -872,10 +875,11 @@ function house(b,roads,[shell,facade,near,tiny]){
         if(Math.abs(f(q)-g(q))<.004&&Math.abs(f(u)-g(u))<.004&&Math.hypot(u[0]-q[0],u[1]-q[1])>.3)ridges.push([q,u]);
       });
       shell.face(section.map(q=>[q[0],top+.145+slope*f(q),q[1],
-        (i<2?X(q):Z(q))/(roofTile?3.7:4.5),-f(q)*Math.hypot(slope,1)/4]),
+        (i<2?X(q):Z(q))/(roofTile?3.7:4.5),-f(q)*Math.hypot(slope,1)/4-brow/4]),
         roofSlot,roofTint);
     }
   }
+  shell.site.stain=0;
   // Split gables at plane changes. This also keeps fascia boards flush
   // around nonrectangular footprints with sloping sides.
   function cuts(a,d){
@@ -951,14 +955,18 @@ function house(b,roads,[shell,facade,near,tiny]){
     const farBottom=southEnd?Math.min(base,heights[j]+.32):base;
     // Foundation and recessed shadow strip at the eaves.
     const footing=survey.base==='brick'?3:1,span=L/(footing===3?1.67:3);
-    shell.face([pt(0,low-.6,0,0,1,.28),pt(L,low-.6,0,span,1,.28),
+    // With ultra graphics the walls know how far it is to both of their ends, for the wear on the corners.
+    if(ultra){
+      shell.site.stain=3;
+      shell.face([pt(0,low-.6,0,0,L,.28),pt(L,low-.6,0,L,0,.28),pt(L,farBottom,0,L,0,.91),pt(0,bottom,0,0,L,.91)],footing,baseStone);
+    }else shell.face([pt(0,low-.6,0,0,1,.28),pt(L,low-.6,0,span,1,.28),
       pt(L,farBottom,0,span,0,.91),pt(0,bottom,0,0,0,.91)],footing,baseStone);
     const breaks=cuts(p[i],p[j]);
     for(let k=1;k<breaks.length;k++){
       const a=breaks[k-1]*L,d=breaks[k]*L;
       const A=pt(a,0),D=pt(d,0);
       const y=height([A[0],A[2]]),Y=height([D[0],D[2]]);
-      const vertex=(x,t,ao)=>pt(x,t,0,x/unit,(ground-t)/unit,ao);
+      const vertex=ultra?(x,t,ao)=>pt(x,t,0,x,L-x,ao):(x,t,ao)=>pt(x,t,0,x/unit,(ground-t)/unit,ao);
       const tint=yardSide?0xd4cabc:southEnd?0xd4c9ba:byShelter?0xe7be82:wallTint;
       const band=southEnd?base+2.505:base;
       if(southEnd){
@@ -968,6 +976,7 @@ function house(b,roads,[shell,facade,near,tiny]){
       shell.face([vertex(a,band,.74),vertex(d,band,.74),vertex(d,Y-.31,1),vertex(a,y-.31,1)],material,tint);
       shell.face([vertex(a,y-.31,1),vertex(d,Y-.31,1),vertex(d,Y+.142,.39),vertex(a,y+.142,.39)],material,tint);
     }
+    shell.site.stain=0;
     const rim=frame(outline[i],outline[j]);
     const cap=cuts(outline[i],outline[j]);
     for(let k=1;k<cap.length;k++){
@@ -976,6 +985,7 @@ function house(b,roads,[shell,facade,near,tiny]){
       const y=height([A[0],A[2]]),Y=height([D[0],D[2]]);
       const extension=simple?0:.018;
       shell.face([rim.pt(a,y-.028,extension),rim.pt(d,Y-.028,extension),rim.pt(d,Y+.145,extension),rim.pt(a,y+.145,extension)],0,flat?metal:trim);
+      extras?.more?.edge(rim,a,d,y,Y,extension);
       if(simple)facade.face([rim.pt(a,y-.028),rim.pt(d,Y-.028),pt(L*cap[k],Y-.028),pt(L*cap[k-1],y-.028)],0,trim,.52);
     }
     if(pictures.has(i)){
@@ -996,6 +1006,7 @@ function house(b,roads,[shell,facade,near,tiny]){
           box(near,pos,base+.06,.049,.097,top-base-.41,.118,gutter);
           box(near,pos,top-.4,.044,.116,.13,out+.08,gutter,true);
           box(near,pos,base+.04,.044,.134,.123,.35,gutter,true);
+          extras?.more?.spout(e,pos,base+.04,gutter,true);
           for(let y=base+.54;y<top-.52;y+=1.72)box(near,pos,y,.022,.119,.052,.17,0x444846);
         }
       }
@@ -1069,6 +1080,7 @@ function house(b,roads,[shell,facade,near,tiny]){
     if(L>3 && simple){
       const pipe=wood?trim:metal;
       box(near,.16,base-.17,0,.074,top-base+.13,.088,pipe);
+      if(!flat&&L>4)extras?.more?.spout(e,.16,base-.17,pipe);
       if(wood)panel(facade,L-.072,base,.018,.14,top-base,0,trim);
     }
     const crossed=b.dormers?.some(d=>d.cross);
@@ -1224,6 +1236,7 @@ function house(b,roads,[shell,facade,near,tiny]){
         }
       }
     }
+    extras?.more?.finish(e,i===front);
   }
   b.appliedStacks=0;
   if(b.stacks?.length){

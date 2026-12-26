@@ -40,6 +40,12 @@ export const surfaceShader=`
   return low*low*smoothstep(.12,.85,cloud+low*.35)*${winter?'.62':december?'.45':'.22'};
  }
  const vec3 DUST=${winter?'vec3(.36,.37,.38)':december?'vec3(.20,.185,.165)':'vec3(.235,.205,.165)'};
+ /** The pictures of the street end at white. A real cloud, the haze below it and a sunlit wall are brighter than that,
+  * and it is by them that lacquer and glass look like lacquer and glass. */
+ vec3 vivid(vec3 c){
+  float g=dot(c,vec3(.3,.59,.11)),by=smoothstep(.38,.95,g);
+  return mix(c,vec3(g),.35*by)*(1.+1.9*by*by);
+ }
  /** tint: the colour, lit: the same in the light, p: place on the car in metres, n and v: world directions,
   * shut: how closed in the spot is, 0..1. */
  vec3 paintwork(vec3 tint,vec3 lit,vec3 p,vec3 n,vec3 v,float shut){
@@ -69,12 +75,12 @@ export const surfaceShader=`
     flakes+=tint*near*sunBeam*pow(k,24.)*3.*smoothstep(.55,.95,dot(n,normalize(v+inverseTransformDirection(directionalLights[0].direction,viewMatrix))));
    #endif
   }
-  vec3 colour=lit*mix(1.02,.60,metal)+metal*flakes*flop;
+  vec3 colour=lit*mix(.98,.44,metal)+metal*flakes*flop;
   // The lower edge of the body gets less of the sky than the shoulders.
   colour*=mix(.62,1.,smoothstep(-.55,.15,n.y))*(1.-.62*shut);
   float dust=roadDust(p);
   colour=mix(colour,DUST*daylightHere(n)*(1.-.62*shut),dust);
-  vec3 street=incident(r,.15+2.6*dust);
+  vec3 street=vivid(incident(r,.15+2.6*dust));
   vec3 c=colour*(1.-fresnel)+street*fresnel*open*(1.-.75*dust);
   c+=(sunGlint(coat,v,.022)*.012+sunGlint(coat,v,.10)*.0022)*(1.-.9*dust);
   return c;
@@ -83,7 +89,7 @@ export const surfaceShader=`
  vec4 windowpane(vec3 dye,vec3 n,vec3 v,float through){
   float nv=clamp(abs(dot(n,v)),0.,1.),fresnel=.075+.925*pow(1.-nv,5.);
   vec3 r=reflect(-v,n);
-  vec3 c=dye+incident(r,.2)*fresnel*vec3(.94,1.,.99)+sunGlint(n,v,.02)*.02;
+  vec3 c=dye+vivid(incident(r,.2))*fresnel*vec3(.94,1.,.99)+sunGlint(n,v,.02)*.02;
   float a=1.-through*(1.-fresnel);
   return vec4(c/a,a);
  }

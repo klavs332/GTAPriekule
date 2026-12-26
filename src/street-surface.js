@@ -123,19 +123,50 @@ function paint(){
 }
 let texture;
 const list=LOOK.map(l=>`vec4(${l.map(v=>v.toFixed(3)).join(',')})`).join(',');
-/** Gives a Lambert material with a `grain` attribute its relief, tone and shine. Leaves it alone below ultra. */
+// What the years do to it: `up` is the height above the ground in metres. Splashed soil and damp at the foot, rust where
+// steel meets the ground, paint bleached by the sun, grey wood, dark runs and algae on concrete. One more look at the texture.
+const ageing=`{
+    float up=vFoot,old=texture(streetGrain,vec3(vGrain.xy*vec2(.41,.13)+.27,${CONCRETE}.)).r,skyward=max(0.,dot(normal,viewMatrix[1].xyz));
+    float splash=smoothstep(.42,.0,up+(.5-old)*.7+(.5-grainy.r)*.16),damp=smoothstep(.10,.0,up+(.5-old)*.12);
+    float grey=dot(diffuseColor.rgb,vec3(.3,.59,.11));
+    if(stuff==${PAINT}){
+     float bare=smoothstep(.17,.02,up+(.5-old)*.42+(.5-grainy.r)*.30);
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(grey*1.25+.045),clamp(.14+.5*(old-.38)+.22*skyward,0.,.5));
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.135,.058,.026)*(.5+grainy.r*1.2),bare*${winter?'.6':'.85'});rusty=max(rusty,bare);
+    }else if(stuff==${ZINC}){
+     float bare=smoothstep(.09,.0,up+(.5-old)*.30+(.5-grainy.r)*.12);
+     diffuseColor.rgb*=.90+.24*old;
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.085,.042)*(.5+grainy.r),bare*.6);rusty=max(rusty,bare);
+    }else if(stuff==${CONCRETE}){
+     diffuseColor.rgb*=1.-.34*smoothstep(.56,.38,old)*(1.-skyward);
+     diffuseColor.rgb=mix(diffuseColor.rgb,grey*vec3(.62,.74,.40),.55*smoothstep(.9,.05,up+(old-.5)*1.4));
+    }else if(stuff==${BOARD}||stuff==${LOG}||stuff==${CUT}){
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.15*grey+.06)*vec3(1.,.97,.92),clamp(.16+.6*(old-.4)+.30*skyward,0.,.55));
+     diffuseColor.rgb*=1.-.35*damp;
+    }
+    if(stuff!=${PLAIN}){
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.150,.124,.088)*(.55+.9*grainy.r),splash*.62);
+     diffuseColor.rgb*=1.-.38*damp;rusty=max(rusty,splash*.8);
+    }
+   }`;
+/**
+ * Gives a Lambert material with a `grain` attribute its relief, tone and shine. Leaves it alone below ultra. The height above
+ * the ground comes from the attribute `foot`, but for instances it is their own height, and other shapes do not have any.
+ */
 export function weathered(material,key='street'){
  if(!ultra||typeof document==='undefined')return material;
  material.customProgramCacheKey=()=>'weathered-'+key;
  material.onBeforeCompile=s=>{
   s.uniforms.streetGrain={value:texture??=paint()};
-  s.vertexShader='attribute vec3 grain;varying vec3 vGrain;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  s.vertexShader=`${key==='kit'?'':'attribute float foot;'}attribute vec3 grain;varying vec3 vGrain;varying float vFoot;\n`+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   vFoot=${key==='kit'?'9.':'foot'};
    vGrain=grain;
    #ifdef USE_INSTANCING
+    vFoot=position.y*length(instanceMatrix[1].xyz);
     vGrain.xy+=fract(instanceMatrix[3].xz*.37)*(grain.z>5.5&&grain.z<7.5?0.:1.);
    #endif`);
   s.fragmentShader=s.fragmentShader.replace('#include <clipping_planes_pars_fragment>',`#include <clipping_planes_pars_fragment>
-   varying vec3 vGrain;uniform sampler2DArray streetGrain;
+   varying vec3 vGrain;varying float vFoot;uniform sampler2DArray streetGrain;
    const vec4 STREET[${LOOK.length}]=vec4[${LOOK.length}](${list});`+townAir)
   .replace('#include <color_fragment>',`#include <color_fragment>
    int stuff=int(vGrain.z+.5);vec4 finish=STREET[stuff],grainy=texture(streetGrain,vec3(vGrain.xy,floor(vGrain.z+.5)));
@@ -149,6 +180,7 @@ export function weathered(material,key='street'){
     vec2 slope=grainy.gb*2.-1.;
     normal=normalize(normal+(t*slope.x+u*slope.y)*k);
    }
+   ${ageing}
    #include <normal_fragment_maps>`)
   .replace('#include <opaque_fragment>',`{
     vec3 eye=normalize(-vViewPosition*mat3(viewMatrix)),face=inverseTransformDirection(normal,viewMatrix),mirror=reflect(eye,face);

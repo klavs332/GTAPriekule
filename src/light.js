@@ -103,7 +103,9 @@ export const skyTime={held:null,ahead:0,now:()=>skyTime.held??performance.now()/
 // On a summer day the shadows of single clouds drift over the town, about a hundred metres wide and soft
 // at the edges. A few sines instead of a texture, because the cars have no texture unit to spare.
 // They follow the slope of the light, so that a wall and the street before it darken together.
-const CLOUDS=winter||december||poor?'':`
+const CLOUDS=ultra&&!december?`
+ if(${showers?`${gloom}<1.&&`:''}nightState[0].x<1.)
+  directLight.color*=1.-cloudShade(cameraPosition-vViewPosition*mat3(viewMatrix),nightState[${SUN}].xyz,nightState[2].w)*(1.-nightState[0].x)*(1.-${gloom});`:winter||december||poor?'':`
  ${showers?`if(${gloom}<1.)`:''}{
   vec3 at=cameraPosition-vViewPosition*mat3(viewMatrix),high=nightState[${SUN}].xyz;
   vec2 c=at.xz-at.y*high.xz/max(high.y,.3)-vec2(.86,.5)*nightState[2].w;
@@ -129,7 +131,25 @@ T.ShaderChunk.lights_fragment_begin=T.ShaderChunk.lights_fragment_begin.replace(
   directLight.color*=${ultra?'softShadow':'sunShadow'}(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowBias,vDirectionalShadowCoord[0],${ultra?'shadowLean,':''}beyond)
    *sunShadow(directionalShadowMap[1],directionalLightShadows[1].shadowMapSize,directionalLightShadows[1].shadowBias,vDirectionalShadowCoord[1],1.);
  }
- #endif
+ #endif${ultra?`
+ sunShare=directLight.color.g/max(directionalLights[0].color.g,1e-4)*smoothstep(0.,.3,dot(geometryNormal,directLight.direction));
+ #if defined( FAR_SUN ) && defined( USE_SHADOWMAP ) && ! defined( NO_SKY_SHEEN )
+ {
+  // Eight looks around a spot two metres in front of a wall or below the eaves: is the air there full of sun? Then
+  // the ground near by throws it back. Leaves have their own light and the ground gets it from nowhere.
+  vec3 facing=geometryNormal*mat3(viewMatrix);float far=length(vViewPosition);
+  if(facing.y<.7&&far<150.&&nightState[0].x<1.${showers?`&&${gloom}<1.`:''}){
+   vec3 from=cameraPosition-vViewPosition*mat3(viewMatrix)+facing*2.2+vec3(0.,.4,0.);
+   float turn=6.2832*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),sum=0.;
+   for(int i=0;i<8;i++){
+    float a=turn+float(i)*2.39996,r=.4+.27*float(i);
+    vec3 q=(farMatrix*vec4(from+vec3(cos(a)*r,(float(i&1)-.5)*.9,sin(a)*r),1.)).xyz;
+    sum+=texture(farMap,q);
+   }
+   sunNear=mix(sum*.125,sunNear,smoothstep(110.,150.,far));
+  }
+ }
+ #endif`:''}
  RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
 #elif ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )`);
 const grey=december; // a closed, even layer of cloud. The rain brings one, too
@@ -141,7 +161,9 @@ const summery=(dry,rain,cold)=>grey?rain:winter?cold:veer(dry,rain);
 T.ShaderChunk.lights_pars_begin+=`
 #ifndef SKY_LIGHT
 #define SKY_LIGHT
-vec3 skyLight(vec3 n){
+${ultra?`// How much of the light of the sun arrives here, for post-fine.js, and how sunny it is around.
+float sunShare=0.,sunNear=.6;
+`:''}vec3 skyLight(vec3 n){
  float up=n.y*.5+.5,side=dot(n.xz,normalize(nightState[${SUN}].xz));
  vec3 day=mix(mix(${summery('vec3(.92,.84,.70)','vec3(.67,.70,.74)','vec3(.84,.85,.88)')},${summery('vec3(.74,.765,.80)','vec3(.74,.79,.86)','vec3(.79,.83,.89)')},min(1.,up*2.)),${summery('vec3(.71,.742,.78)','vec3(.78,.83,.90)','vec3(.73,.795,.89)')},max(0.,up*2.-1.));
  day*=(1.+${summery('.15','.04','.15')}*side)*(1.+.3*nightState[2].x); // in the evening a camera opens up, too
@@ -149,6 +171,18 @@ vec3 skyLight(vec3 n){
 }
 #endif
 `;
+// With ultra graphics the shade takes its light from the sky as it is at this hour, and sunny ground throws warm light
+// under the eaves and onto the walls across the street. Rough things mirror some of the sky at a low angle, too: it is
+// what makes a road in the distance and the top of a hedge pale on a photograph.
+const mirrors=ultra&&rich;
+if(mirrors)T.ShaderChunk.lights_pars_begin=T.ShaderChunk.lights_pars_begin.replace('day*=(1.+',`{
+  vec3 above=mix(skyAir[1].rgb,skyAir[0].rgb,.45),around=mix(skyAir[2].rgb,skyAir[3].rgb,.5+.5*side),sky=mix(around,above,max(0.,n.y)*.7);
+  float grey=max(.02,dot(sky,vec3(.3,.59,.11)));
+  day*=mix(vec3(1.),sky/grey,.10*(1.-nightState[2].x));
+  float down=1.-max(0.,n.y),sunny=(1.-nightState[0].x)*(1.-nightState[2].x)*(1.-${gloom})*(.35+1.15*sunNear);
+  day+=vec3(.23,.19,.115)*down*sunny*${winter||december?'.35':'1.'};
+ }
+ day*=(1.+`);
 T.ShaderChunk.lights_fragment_end=T.ShaderChunk.lights_fragment_end.replace('RE_IndirectDiffuse( irradiance,',`RE_IndirectDiffuse( irradiance*mix(${light?summery('vec3(.62,.69,.76)','vec3(.74,.80,.89)','vec3(.74,.80,.89)'):'skyLight(geometryNormal*mat3(viewMatrix))'},vec3(1.),nightState[0].x),`);
 // Film rolls the brightest tones off instead of cutting them. Then retain the
 // intermediate greys in the sunlit paving and shaded foliage.
@@ -158,24 +192,44 @@ T.ShaderChunk.lights_fragment_end=T.ShaderChunk.lights_fragment_end.replace('RE_
 T.ShaderChunk.colorspace_pars_fragment+=`
 vec3 townGrade(vec3 c){
  c=clamp(c,0.,1.);
- c=mix(c,c*c*(3.-2.*c),${winter?'.15':'.15'});
+ c=mix(c,c*c*(3.-2.*c),${ultra?'.10':'.15'});
  float most=max(c.r,max(c.g,c.b)),hue=most-min(c.r,min(c.g,c.b));
  // Grass and leaves are livelier in the textures than on a photograph: paler, with some blue of the sky in them.
  float leaf=clamp(min(c.g-c.b,(c.g-c.r*.86)*2.4),0.,1.);
  // No plant is as green as a lamp: the green neon under a car stays green.
  leaf*=1.-smoothstep(.2,.4,c.g-max(c.r,c.b));
- float vivid=1.+${winter?'.20':'.26'}*smoothstep(.015,.16,hue)*(1.-.75*smoothstep(.35,.85,hue))-leaf*${winter?'.3':'1.1'};
- c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,vivid);
+ float vivid=1.+${ultra?'.10':winter?'.20':'.26'}*smoothstep(.015,.16,hue)*(1.-.75*smoothstep(.35,.85,hue))-leaf*${winter?'.3':ultra?'.62':'1.1'};
+ c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,vivid);${ultra&&!winter&&!december?`
+ // What is bright leans a trace towards the sun, the shade stays neutral.
+ c*=mix(vec3(1.),vec3(1.007,1.001,.986),smoothstep(.35,.85,dot(c,vec3(.3,.59,.11))));`:''}
  return clamp(c,0.,1.);
 }
 `;
 T.ShaderChunk.colorspace_fragment=`
 #ifdef RE_Direct
- {vec3 over=max(gl_FragColor.rgb-.48,0.);gl_FragColor.rgb=min(gl_FragColor.rgb,.48)+.50*(1.-exp(-over/.50));}
+ ${ultra?`{
+  // Like film: the shade opens up, and what is very bright turns pale before it turns white.
+  vec3 lit=max(gl_FragColor.rgb,0.)*mix(1.12,1.22,nightState[0].x);
+  float most=max(lit.r,max(lit.g,lit.b));
+  vec3 each=min(lit,.36)+.62*(1.-exp(-max(lit-.36,0.)/.62));
+  vec3 kept=lit*((min(most,.36)+.62*(1.-exp(-max(most-.36,0.)/.62)))/max(most,1e-4));
+  gl_FragColor.rgb=mix(each,kept,.6);
+ }`:`{vec3 over=max(gl_FragColor.rgb-.48,0.);gl_FragColor.rgb=min(gl_FragColor.rgb,.48)+.50*(1.-exp(-over/.50));}`}
 #endif
 `+T.ShaderChunk.colorspace_fragment+`
  if(linearToOutputTexel(vec4(.25)).r>.3)gl_FragColor.rgb=townGrade(gl_FragColor.rgb);
 `;
+if(mirrors)T.ShaderLib.lambert.fragmentShader=T.ShaderLib.lambert.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
+ #ifndef NO_SKY_SHEEN
+ {
+  vec3 upright=geometryNormal*mat3(viewMatrix),away=-geometryViewDir*mat3(viewMatrix),back=reflect(away,upright);
+  float flat_=1.-clamp(dot(geometryNormal,geometryViewDir),0.,1.);flat_*=flat_;
+  // What looks down mirrors the ground, and that is dark.
+  // Most of the low sky is white with haze and cloud, and a camera balances its blue away.
+  vec3 low=clearSky(normalize(vec3(back.x,abs(back.y)+.1,back.z)));
+  reflectedLight.indirectDiffuse+=mix(low,vec3(dot(low,vec3(.36,.55,.09))),.75)*.13*flat_*flat_*smoothstep(-.25,.35,back.y);
+ }
+ #endif`);
 // Haze by the distance itself. three.js takes the depth into the picture, and then things at the
 // sides of it stand out of the haze while they are still being added or left out.
 T.ShaderChunk.fog_pars_vertex=T.ShaderChunk.fog_pars_vertex.replace('varying float vFogDepth;','varying vec3 vFogSpot;');
@@ -276,7 +330,7 @@ export function lights(scene,renderer){
  const {near:NEAR,far:END}=scene.fog,rainEnd=pick(215,280,330,360);
  const dome=december?new T.HemisphereLight(0xcedbf4,0xb6adb2,1.83):
    winter?new T.HemisphereLight(0xe3ecfa,0xb9c3cf,2.25):new T.HemisphereLight(0xe4eeff,0xb5b3ab,2.05);scene.add(dome);
- const sun=new T.DirectionalLight(december?0xdfe7ee:winter?0xffe9d0:0xffebd0,december?.49:winter?1.95:3.55),near=new T.DirectionalLight(0,1);
+ const sun=new T.DirectionalLight(december?0xdfe7ee:winter?0xffe9d0:ultra?0xffe4c0:0xffebd0,december?.49:winter?1.95:ultra?4.95:3.55),near=new T.DirectionalLight(0,1);
  scene.add(sun,sun.target,near,near.target);
  sun.castShadow=true;sun.shadow.mapSize.setScalar(SIZE);
  near.castShadow=true;near.shadow.mapSize.setScalar(pick(512,1024,1024,2048));
@@ -338,13 +392,14 @@ export function lights(scene,renderer){
     // Grazing light needs more room between a surface and its own shadow.
     sun.shadow.normalBias=AWAY+.09*(1-Math.min(1,way.y/sunlight.y));
    }
+   // A camera at night sees the moonlight a little stronger than the eye: with ultra nothing drowns in black.
    let noon=1;
    for(const [lamp,color,dry] of day){
      const [grey,dim]=rainLight.get(lamp),level=lerp(dry,dim,rain);if(lamp===sun)noon=level;
      lamp.color.copy(color).lerp(grey,rain);
      if(lamp===sun)lamp.color.lerp(gold,set*.8);
      lamp.color.lerp(moon,lamp===sun?moonrise:night).lerp(low,warm*(lamp===sun?.8:.28));
-     lamp.intensity=level+((lamp===sun?winter?.20:lerp(.26,.08,rain):winter?.34:lerp(.20,.25,rain))-level)*night;
+     lamp.intensity=level+((lamp===sun?winter?.20:lerp(ultra?.44:.26,.08,rain):winter?.34:lerp(ultra?.36:.20,ultra?.36:.25,rain))-level)*night;
    }
    // The low sun stays strong until it touches the horizon. Then there is only
    // the sky, until the moonlight comes up.
@@ -430,7 +485,7 @@ export function lights(scene,renderer){
  return (x,z)=>{
    if(seen!==time.version)daylight();
    const now=skyTime.now();drift(now);
-   if(!calm)nightUniforms.nightState.value[11]=now*5; // metres the clouds have drifted
+   if(!calm)nightUniforms.nightState.value[11]=ultra&&skyTime.held!==null?-1:now*5; // metres the clouds have drifted
    sky.position.set(x,H(x,z),z);
    const y=H(x,z),fallen=inMotion()?-1:damageCount(),strays=Math.hypot(X-x,Z-z),stirs=fallen<0||fallen!==stirred;
    stirred=fallen; // something falls, settles or is put back

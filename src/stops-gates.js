@@ -1,3 +1,5 @@
+import {CONCRETE} from './street-surface.js';
+import {ultra} from './device.js';
 // The school shelter stands on its mapped footprint. The two facing
 // Uzvaras iela are set behind the boarding strips, clear of the bays.
 const school=[-399.07,84.57,.40489],west=[-302.43,151.34,1.7145],east=[-281.38,175.45,-1.4271];
@@ -34,6 +36,8 @@ export function gateStops({site,stop,beam}){
       for(const d of [-.88,.88])part(0,top(d)-.014,d,2*w+.34,.079,.053,frameColor);
       for(const u of ribs){
         part(u,1.19,-.56,.068,2.54,.07,frameColor);
+        // The feet are cast in concrete.
+        if(ultra)part(u,.045,-.56,.19,.24,.19,0x99948a,CONCRETE);
         part(u,.065,-.56,.117,.30,.115,frameColor);
         for(let j=0;j<8;j++){
           const d=j*.22-.88,e=d+.22;
