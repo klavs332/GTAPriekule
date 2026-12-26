@@ -239,6 +239,7 @@ export const GESTURES={
  'runā':t=>({on:'chest',at:[.06+.012*drift(t*.9,3),-.325+.014*drift(t*.8,5),.30+.012*drift(t*.7,7)],pole:[.45,-.8,-.2],f:[-.22,.20,.95],palm:[-.62,.72,.12],curl:[.12,[.10,.20,.12],[.16,.26,.16],[.24,.30,.18],[.32,.34,.2]],spread:.25,beats:1.3}),
  'rokas sānos':{on:'hips',at:[.215,.085,.035],pole:[.9,-.55,-.35],f:[-.55,-.42,.72],palm:[-.62,-.40,-.62],curl:[.1,.28,.32,.36,.40],spread:.2},
  'rokas kabatās':{on:'hips',at:[.185,-.045,.045],pole:[.42,-.5,-.75],f:[-.38,-.92,.10],palm:[-.90,.38,-.1],curl:[.1,.2,.22,.25,.3],spread:-.8,thumb:-.3},
+ 'roka kabatā':{on:'hips',at:[.200,-.030,.012],pole:[.55,-.45,-.70],f:[-.10,-.98,-.02],palm:[-.99,.10,.0],curl:[.15,.25,.28,.3,.3],spread:-.8,thumb:-.5}, // one, for slim jeans
  'sakrustotas rokas':(t,side)=>side==='Left'?{on:'chest',at:[-.115,-.235,.255],pole:[.42,-.62,.12],f:[-.93,.22,-.28],palm:[-.22,-.10,-.97],curl:[.1,.35,.38,.42,.46]}:{on:'chest',at:[-.085,-.285,.215],pole:[.42,-.66,.10],f:[-.90,.26,-.18],palm:[-.15,-.25,-.95],curl:[.2,.3,.34,.38,.42]},
  'mājiens':t=>{const a=Math.sin(t*8.6),b=Math.sin(t*8.6-.7);return {on:'chest',at:[.29+.055*a,.10,.23],pole:[.62,-.6,.05],f:[.10+.38*b,1,.10],palm:[-.10,-.08,1],curl:[.05,.05,.07,.10,.14],spread:.7}},
  'pirksts gaisā':{on:'chest',at:[.10,-.09,.31],pole:[.5,-.72,-.1],f:[-.08,.98,.18],palm:[-.55,-.10,.83],curl:[[.6,.7,.6],[.0,.04,.02],[.88,.95,.8],[.92,.98,.8],[.95,1,.8]],thumb:.7,beats:1.2},
@@ -340,6 +341,7 @@ const FRONT=[0,1.55,4],lazy=make=>{let play;return (t,stage)=>(play||=make())(t,
 const motion=(length,make)=>({length,pose:lazy(make)});
 export const MOTIONS={
  'stāv':motion(8,()=>talk({seed:2,glances:[[0,FRONT],[2.6,[2.2,1.2,3]],[4.1,FRONT],[6.4,[-1.4,1.5,3]]]})),
+ 'domā':motion(6,()=>talk({seed:9,feelings:[[0,'šaubas',.35]],glances:[[0,[-1.2,3.1,2.6]]],hands:{left:[[-1,0,'roka kabatā']],right:[[-1,0,'roka pie zoda']]}})),
  'klausās':motion(7,()=>talk({seed:5,feelings:[[0,'miers'],[1.8,'šaubas',.8],[4.2,'miers'],[5,'smaids',.4]],lean:[.03,0,.03],glances:[[0,[.5,1.6,2]],[2.9,[1.2,.9,2]],[3.7,[.5,1.6,2]]],hands:{left:[[-1,0,'sakrustotas rokas']],right:[[-1,0,'sakrustotas rokas'],[1.5,2.2,'roka pie zoda'],[4.6,5.4,'sakrustotas rokas']]}})),
  'runā':motion(6,()=>talk({seed:7,who:'x',mouth:say,until:6,feelings:[[0,'miers'],[2.5,'viltība']],glances:[[0,FRONT],[2.2,[1.5,1.0,2.5]],[2.9,FRONT]],hands:{right:[[.3,.8,'runā'],[2.5,2.95,'plaukstas uz augšu'],[4.8,5.5,'brīvi']],left:[[2.45,2.95,'plaukstas uz augšu'],[4.7,5.4,'brīvi']]}})),
  'smejas':motion(5,()=>{const ha=t=>during(t,.7,1.1,3.2,4.2)*Math.max(0,Math.sin(t*21))**1.5;

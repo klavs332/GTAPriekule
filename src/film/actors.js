@@ -10,12 +10,12 @@ import * as T from 'three';
 import {light} from '../device.js';
 
 const load={gatis:()=>import('./actors/gatis.bin'),tomass:()=>import('./actors/tomass.bin'),
- vija:()=>import('./actors/vija.bin'),velta:()=>import('./actors/velta.bin'),arvids:()=>import('./actors/arvids.bin'),eduards:()=>import('./actors/eduards.bin'),eriks:()=>import('./actors/eriks.bin'),klavs:()=>import('./actors/klavs.bin')};
+ vija:()=>import('./actors/vija.bin'),velta:()=>import('./actors/velta.bin'),arvids:()=>import('./actors/arvids.bin'),eduards:()=>import('./actors/eduards.bin'),eriks:()=>import('./actors/eriks.bin'),klavs:()=>import('./actors/klavs.bin'),domis:()=>import('./actors/domis.bin')};
 /** What face() understands, 0..1 each. Left is his own left. */
 const FACE=['jaw','closed','round','wide','bite','tongue','smile','smileLeft','smileRight','press','lipIn','frown','chin','puff','sneer','browDown','browUp','browLeft','browRight','browInner','eyeWide','cheek','squint','blink'];
 // Nobody smiles or lifts his brows alike on both sides: [left, right] of what a scene asks for.
 const CROOKED={gatis:{smile:[1.16,.86],brow:[.72,1.22]},tomass:{smile:[.88,1.12],brow:[1.16,.82]},vija:{smile:[1.08,.94],brow:[1.1,.92]},velta:{smile:[.9,1.06],brow:[.84,1.14]},
- arvids:{smile:[1.14,.84],brow:[1.2,.8]},eduards:{smile:[.86,1.12],brow:[.9,1.1]},eriks:{smile:[1.18,.86],brow:[.86,1.16]},klavs:{smile:[.82,1.14],brow:[1.2,.76]}};
+ arvids:{smile:[1.14,.84],brow:[1.2,.8]},eduards:{smile:[.86,1.12],brow:[.9,1.1]},eriks:{smile:[1.18,.86],brow:[.86,1.16]},klavs:{smile:[.82,1.14],brow:[1.2,.76]},domis:{smile:[1.12,.88],brow:[.84,1.16]}};
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 
 // --- the file ------------------------------------------------------------------
@@ -81,7 +81,7 @@ function geometry(row,read,info){
 // --- looks ---------------------------------------------------------------------
 // Soft shadows where daylight cannot reach. Paint the rest pose once so the colour
 // follows the moving skin. All distances are relative to the centres of the eyes.
-function complexion(g,eyes,beard){
+function complexion(g,eyes,beard,soft=0){
  if(g.hasAttribute('color'))return;
  const [a,b]=eyes.map(e=>e.getWorldPosition(new T.Vector3())),half=a.distanceTo(b)*.5,mid=a.lerp(b,.5);
  const p=g.attributes.position,rgb=new Uint8Array(p.count*3).fill(255);
@@ -91,7 +91,7 @@ function complexion(g,eyes,beard){
   const spot=(u,v,w,h)=>Math.exp(-(((x-u)/w)**2+((y-v)/h)**2));
   const front=T.MathUtils.smoothstep(z,-1.3,.12),socket=spot(1,.15,.65,.41),nose=spot(.24,-1.54,.35,.15);
   const smile=spot(.78,-2.16,.19,.4),lip=spot(0,-2.69,.55,.19),temple=spot(1.95,.5,.5,1.08);
-  const shade=front*(.25*socket+.41*nose+.14*smile+.21*lip)+.19*temple;
+  const shade=front*(.25*socket+(.41-.12*soft)*nose+(.14-.1*soft)*smile+(.21-.08*soft)*lip)+(.19-.1*soft)*temple;
   const flush=front*(.85*spot(1.28,-.88,.59,.56)+.6*spot(0,-1.26,.39,.33))+.7*spot(2.35,-.67,.31,.66);
   const jaw=beard?front*.31*spot(1.12,-2.97,1.24,.86):0;
   rgb[i*3]=255*clamp(1-shade-jaw);
@@ -123,7 +123,7 @@ const lidded=(s,face,thick='.036')=>{
  }`);
 };
 /** Lids, folds, pores and the shade under the chin. The folds of the picture: red forehead and chin, green between the brows and below the corners of the mouth, blue around the eyes and beside the nose. */
-const skinLook=face=>s=>{
+const skinLook=(face,soft=0)=>s=>{
  for(const n of ['headAt','foldLeft','foldRight','folds','grain'])s.uniforms[n]=face[n];
  lidded(s,face);softEdge(s);
  s.vertexShader='uniform float headAt;uniform vec3 foldLeft[2],foldRight[2];varying float vNeck;varying vec3 vFold;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -132,15 +132,15 @@ const skinLook=face=>s=>{
  vFold=mix(mix(foldRight[1],foldRight[0],up),mix(foldLeft[1],foldLeft[0],up),left)*step(headAt-.02,position.y);}`);
  s.fragmentShader='varying float vNeck;varying vec3 vFold;uniform sampler2D folds,grain;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
  thin=texture2D(bumpMap,vBumpMapUv).b;float fold=dot(texture2D(folds,vec2(vMapUv.x,(vMapUv.y-.375)/.625)).rgb-.5,vFold);
- diffuseColor.rgb*=(.88-.46*vNeck)*(1.+vec3(.58,.92,.96)*clamp(fold,-.42,.1));${light?'':`
- float pore=texture2D(grain,vMapUv*26.).x-.68;diffuseColor.rgb*=1.+vec3(.20,.30,.32)*pore;`}`);
+ diffuseColor.rgb*=(.88-${(.46-.3*soft).toFixed(3)}*vNeck)*(1.+vec3(.58,.92,.96)*clamp(fold,-.42,.1));${light?'':`
+ float pore=texture2D(grain,vMapUv*26.).x-.68;diffuseColor.rgb*=1.+vec3(.20,.30,.32)*${(1-.6*soft).toFixed(3)}*pore;`}`);
  chunk(s,'bumpmap_pars_fragment',c=>c.replace(/vec2 dHdxy_fwd\(\) \{[^}]*\}/,`float reliefAt(vec2 p){return bumpScale*texture2D(bumpMap,p).x+.0017*dot(texture2D(folds,vec2(p.x,(p.y-.375)/.625)).rgb-.5,vFold);}
  vec2 dHdxy_fwd(){
   // Closer than one texel the step stays a texel wide, or the relief would show its squares.
   vec2 a=dFdx(vBumpMapUv),b=dFdy(vBumpMapUv);float m=max(1.,.0011/max(length(a),1e-7)),n=max(1.,.0011/max(length(b),1e-7)),h=reliefAt(vBumpMapUv);
   vec2 d=vec2((reliefAt(vBumpMapUv+a*m)-h)/m,(reliefAt(vBumpMapUv+b*n)-h)/n);
-  ${light?'':`vec2 p=vBumpMapUv*26.;float g=texture2D(grain,p).x;d+=.00020*vec2(texture2D(grain,p+a*26.).x-g,texture2D(grain,p+b*26.).x-g);
-  p*=.37;g=texture2D(grain,p).x;d+=.00022*vec2(texture2D(grain,p+a*9.62).x-g,texture2D(grain,p+b*9.62).x-g);`}
+  ${light?'':`vec2 p=vBumpMapUv*26.;float g=texture2D(grain,p).x;d+=${(.0002*(1-.6*soft)).toFixed(6)}*vec2(texture2D(grain,p+a*26.).x-g,texture2D(grain,p+b*26.).x-g);
+  p*=.37;g=texture2D(grain,p).x;d+=${(.00022*(1-.6*soft)).toFixed(6)}*vec2(texture2D(grain,p+a*9.62).x-g,texture2D(grain,p+b*9.62).x-g);`}
   return d;
  }`).replace(/normalize\( (dFd[xy]\( surf_pos\.xyz \)) \)/g,'$1')); // slopes in metres, as real as the mesh
  chunk(s,'normal_fragment_maps',c=>c.replace('dHdxy_fwd()','dHdxy_fwd()*smoothstep(.12,.5,abs(dot(normalize(vViewPosition),normal)))'));
@@ -192,17 +192,18 @@ function materials(pic,info,face){
  };
  return {
   // The mesh is in metres. Only a fraction of a millimetre separates the pores from the skin.
-  skin:own(new T.MeshPhysicalMaterial({map:pic.skin,vertexColors:true,bumpMap:pic.detail,bumpScale:.0009,roughnessMap:pic.detail,roughness:1.08,specularIntensity:.7,envMapIntensity:.82}),'skin',skinLook(face)),
+  skin:own(new T.MeshPhysicalMaterial({map:pic.skin,vertexColors:true,bumpMap:pic.detail,bumpScale:.0009*(1-.5*(info.look?.soft||0)),roughnessMap:pic.detail,roughness:1.08,specularIntensity:.7,envMapIntensity:.82}),'skin'+(info.look?.soft||''),skinLook(face,info.look?.soft)),
   ...(pic.hand?{hands:own(new T.MeshPhysicalMaterial({map:pic.hand,vertexColors:true,normalMap:pic.handn,roughness:1.08,specularIntensity:.55,envMapIntensity:.82}),'hands',palm)}:{}),
   hair:std({...FINE,map:pic.hair,vertexColors:true,side:T.DoubleSide,alphaTest:.5,roughness:.6,envMapIntensity:.6},'hair',bothSides),
   // the soft ends of the hair, blended over the solid part; lashes are all soft
   lash:std({map:pic.hair,vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,depthFunc:T.LessDepth,alphaTest:.02,roughness:.6,envMapIntensity:.6},'lash',s=>{bothSides(s);s.uniforms.shut=face.shut;lidded(s,face,'.044+.07*shut');s.vertexShader='uniform float shut;\n'+s.vertexShader}),
-  ...(pic.wig?{wig:std({...FINE,map:pic.wig,side:T.DoubleSide,alphaTest:.42,roughness:.62,envMapIntensity:.6},'hair',bothSides)}:{}),
+  // A whole head of hair: solid, and once more only blended, for a soft edge.
+  ...(pic.wig?{wig:std({...FINE,map:pic.wig,side:T.DoubleSide,alphaTest:.6,roughness:.66,envMapIntensity:.5},'hair',bothSides),wigsoft:std({map:pic.wig,side:T.DoubleSide,transparent:true,depthWrite:false,depthFunc:T.LessDepth,alphaTest:.02,roughness:.66,envMapIntensity:.5},'hair',bothSides)}:{}),
   // What light gets in here has come through lips and cheeks, not straight from a blue sky.
   mouth:std({map:pic.mouth,vertexColors:true,side:T.DoubleSide,roughness:.26,color:0xd8d0cc,envMapIntensity:.35},'mouth',s=>chunk(s,'lights_fragment_end',c=>c+'\n reflectedLight.directSpecular*=.6*vColor.r*vColor.r;reflectedLight.indirectSpecular*=.45*vColor.r*vColor.r;reflectedLight.indirectDiffuse*=vec3(1.24,1.,.80);')),
-  cloth:std({map:pic.cloth,normalMap:pic.clothn,roughness:1,side:T.DoubleSide},'cloth',seam),
+  cloth:std({map:pic.cloth,normalMap:pic.clothn,roughness:1,side:T.DoubleSide,...(info.look?{normalScale:new T.Vector2(1.2,1.2)}:{})},'cloth',seam),
   leather:std({map:pic.leather,bumpMap:pic.leather,bumpScale:.0035,roughness:info.name==='gatis'?.6:.34}),
-  frame:std({color:0x08080a,roughness:.22,side:T.DoubleSide}),
+  frame:std({color:info.look?.frame||0x08080a,roughness:.22,side:T.DoubleSide}),
   gold:std({color:0xd9a441,metalness:1,roughness:.24}),
   lens:glint(.55),
  };
@@ -286,10 +287,10 @@ export async function castActor(id){
  const settle=group.updateMatrixWorld;group.updateMatrixWorld=function(force){follow();settle.call(this,force)};
  group.updateMatrixWorld(true);
  const skeleton=new T.Skeleton(list),faces=[],glass=glint(1);
- for(const {row,geometry:g} of parts.flatMap(p=>p.row.name==='hair'?[p,{...p,row:{name:'hair ends',material:'lash',soft:p.row.soft}}]:[p])){
+ for(const {row,geometry:g} of parts.flatMap(p=>p.row.name==='hair'?[p,{...p,row:{name:'hair ends',material:'lash',soft:p.row.soft}}]:p.row.name==='wig'?[p,{...p,row:{name:'wig ends',material:'wigsoft'}}]:[p])){
   if(row.split&&!g.groups.length){g.addGroup(0,row.split*3,0);g.addGroup(row.split*3,Infinity,1)}
   const m=new T.SkinnedMesh(g,row.split?[look3[row.material],look3.hands]:look3[row.material]);m.name=id+' '+row.name;m.bind(skeleton,new T.Matrix4());m.frustumCulled=false;
-  m.castShadow=!/lens|lash|hair/.test(row.name);m.receiveShadow=row.name!=='lens';m.userData.moves=true;group.add(m);if(g.userData.shapes){m.userData.shapes=g.userData.shapes;faces.push(m)}
+  m.castShadow=!/lens|lash|hair|wig ends/.test(row.name);m.receiveShadow=row.name!=='lens';m.userData.moves=true;group.add(m);if(g.userData.shapes){m.userData.shapes=g.userData.shapes;faces.push(m)}
   if(row.name.startsWith('hair')){const [from,count]=row.name==='hair'?[0,row.soft[1]*3]:[row.soft[0]*3,Infinity];m.onBeforeRender=()=>g.setDrawRange(from,count)} // short hair is only blended, long hair is solid, its outer part both
   if(g.userData.shapes?.includes('hangLeft'))m.onBeforeRender=m.onBeforeShadow=()=>hang(m);
  }
@@ -297,10 +298,10 @@ export async function castActor(id){
  group.updateMatrixWorld(true);eyes.forEach((e,i)=>{const p=e.getWorldPosition(new T.Vector3());mien.eyeBall.value[i].set(p.x,p.y,p.z,info.eyes[i][3]);e.userData.way=mien.eyeWay.value[i]});
  /** Skin folds where the muscles push it together. A little of it stays in the resting face. */
  function folds(w){
-  const g=id==='gatis',c=(x,most=1.25)=>Math.min(most,Math.max(0,x)),down=c((g?.32:.12)+w.browDown*1.05+w.browInner*.4+w.sneer*.35);
+  const g=id==='gatis',own=info.look?.rest,r=(i,his,other)=>own?own[i]:g?his:other,c=(x,most=1.25)=>Math.min(most,Math.max(0,x)),down=c(r(1,.32,.12)+w.browDown*1.05+w.browInner*.4+w.sneer*.35);
   [[mien.foldLeft,w.browLeft,w.smileLeft],[mien.foldRight,w.browRight,w.smileRight]].forEach(([f,brow,smile])=>{
-   f.value[0].set(c((g?.30:.14)+brow*.9+w.browInner*.5+w.eyeWide*.25-w.browDown*.2),down,c((g?.30:.16)+smile*.7+w.squint*.7+w.cheek*.8+w.sneer*.3));
-   f.value[1].set(c(.1+w.chin*1.1+w.press*.5+w.frown*.5),c((g?.12:.05)+w.frown*1.1+w.press*.35),c((g?.24:.16)+smile*.88+w.sneer*.8+w.cheek*.4+w.wide*.25-w.puff-w.round*.4,1.2));
+   f.value[0].set(c(r(0,.30,.14)+brow*.9+w.browInner*.5+w.eyeWide*.25-w.browDown*.2),down,c(r(2,.30,.16)+smile*.7+w.squint*.7+w.cheek*.8+w.sneer*.3));
+   f.value[1].set(c(r(3,.1,.1)+w.chin*1.1+w.press*.5+w.frown*.5),c(r(4,.12,.05)+w.frown*1.1+w.press*.35),c(r(5,.24,.16)+smile*.88+w.sneer*.8+w.cheek*.4+w.wide*.25-w.puff-w.round*.4,1.2));
   });
  }
  const now={};let gaze=0;
@@ -364,7 +365,7 @@ export async function castActor(id){
   aim(up,thigh,arm?fold:pole.clone());aim(low,shin,fold.clone());
  }
  group.updateMatrixWorld(true);mien.headAt.value=bones.Head.getWorldPosition(v()).y;
- complexion(parts.find(p=>p.row.material==='skin').geometry,eyes,id==='gatis');face();look();
+ complexion(parts.find(p=>p.row.material==='skin').geometry,eyes,id==='gatis',info.look?.soft);face();look();
  return {group,bones,face,look,height:info.height,pose,limb,aim,sit:()=>pose('sit'),dispose(){if(gone)return;gone=true;release(id,made);for(const m of Object.values(look3))m.dispose();glass.dispose();for(const e of eyes)for(const m of e.children){m.geometry.dispose();if(m.material!==glass)m.material.dispose()}skeleton.dispose()}};
 }
 async function unpack(id){
