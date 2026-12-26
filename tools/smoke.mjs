@@ -99,8 +99,12 @@ function test(){
    if(mode==='snow'){
      // Winter build of the world: accelerate, throw the car sideways, score.
      garages();check(el('cars').querySelector('[data-car=bmw]').getAttribute('aria-pressed')==='true','the BMW is used');check(el('winter').getAttribute('aria-pressed')==='true','winter is on');press('KeyK');
-     el('start').click();let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)};
-     run(1);key('KeyW');run(110);key('KeyD');key('Space');run(14);release('Space');run(26);
+     let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)};
+     const slide=()=>{run(1);key('KeyW');run(110);key('KeyD');key('Space');run(14);release('Space');run(26)};
+     el('start').click();slide();
+     check(!el('clock').hidden&&el('drift').hidden,'no free-drive points during a race');
+     release('KeyW');release('KeyD');
+     el('start').click();el('exitRace').click();slide();
      const before=Number(el('speed').textContent);check(before>5,'moving on snow');
      check(!el('drift').hidden&&Number(el('driftPoints').textContent)>=25,'drift points');
      // The new start straight is lined with tyres. Hold the same slide

@@ -836,7 +836,11 @@ async function run(){
  }
  // Points grow with angle, speed and the length of an unbroken drift.
  function sliding(t,hit){
-   if(mode.slide)return;
+   // Contests score their own drifts. Never carry a free-drive bonus into an event.
+   if(race||mode.racing||errand.i>=0||story.active){
+     if(slideRun.points)endSlide(false);
+     return;
+   }
    if(hit>1.4)return endSlide(false);
    if(cruise(slideRun,t,car))endSlide(true);
  }
@@ -851,10 +855,9 @@ async function run(){
    s.points=s.time=s.rest=0;$('drift').hidden=true;
  }
  function driftMeter(){
-   const s=mode.slide||slideRun;if(s.points<25){if(mode.slide)$('drift').hidden=true;return}
+   const s=slideRun;if(s.points<25)return;
    $('drift').hidden=false;setText('driftPoints',Math.round(s.points));
-   const wall=mode.beside;$('drift').classList.toggle('near',!!wall&&wall.worth>=2);
-   setText('driftInfo',Math.round(Math.abs(car.slip)*180/Math.PI)+'° · ×'+s.factor+(wall&&wall.gap<5?' · siena '+wall.gap.toFixed(1).replace('.',',')+' m ×'+wall.worth.toFixed(1).replace('.',','):'')+(!mode.slide&&s.best?' · rekords '+s.best:''));
+   setText('driftInfo',Math.round(Math.abs(car.slip)*180/Math.PI)+'° · ×'+s.factor+(s.best?' · rekords '+s.best:''));
  }
  function chooseCar(id,quiet=false){
    if(!mode.life.has(id))return;
