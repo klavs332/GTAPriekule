@@ -20,7 +20,7 @@ export function listOn(stage,x=.0,z=-3.86){
 
 let B5,stick5,bit5;
 const ring5=(t,a,b,q=0)=>{const k=clamp((t-a)/(b-a)),w=-2.2+6.5*k;return [.402+(q*.006)+(.144+q*.013)*Math.cos(w),.368+(.054+q*.01)*Math.sin(w)]};
-const mark5=t=>{const [u,w]=t<6.2?ring5(t,3.7,4.75):ring5(t,7.35,8.1,1),p=B5?B5.point(u,w,.006):V(0,1.2,-3.9);return p.toArray()},wipe5=t=>B5?B5.point(.44+.075*Math.sin(t*9.5)*during(t,.3,.5,1.8,2),.905,.004).toArray():[0,.9,-3.8],GIVE5=[.05,1.40,-2.42];
+const mark5=t=>{const [u,w]=t<6.2?ring5(t,3.7,4.75):ring5(t,7.35,8.1,1),p=B5?B5.point(u,w,.006):V(0,1.2,-3.9);return p.toArray()},wipe5=t=>B5?B5.point(.44+.075*Math.sin(t*9.5)*during(t,.3,.5,1.8,2),.905,.004).toArray():[0,.9,-3.8],GIVE5=[.065,1.40,-2.435];
 const septita=staged({
  id:'septita-vieta',length:14.4,title:'Septītā vieta',lift:.32,place:LOTS.garages,clouds:3,
  veil:[[-1,0,0,.35],[14.0,14.38,99,100]],
@@ -100,7 +100,7 @@ const samaksa=staged({
   {t:9.55,eye:[GOLF[0]+1.35,1.05,GOLF[1]-2.75],at:[GOLF[0]-.1,1.0,GOLF[1]+1.4],fov:52,to:{eye:[GOLF[0]+1.25,1.12,GOLF[1]-2.6]}},
   {t:11.45,eye:[GOLF[0]-.75,1.38,GOLF[1]+4.2],at:[GOLF[0],1.05,GOLF[1]+1.8],fov:34,hand:1.2},
   {t:12.9,eye:[GOLF[0]-1.35,1.62,GOLF[1]+4.6],at:'vija',fov:32,open:.7,to:{fov:28}},
-  {t:16.3,eye:[GOLF[0]-.24,1.58,GOLF[1]+3.98],at:[GOLF[0]+.02,1.16,GOLF[1]+3.68],fov:46,hand:1.2},
+  {t:16.3,eye:[GOLF[0]-.215,1.57,GOLF[1]+3.95],at:[GOLF[0]+.02,1.16,GOLF[1]+3.68],fov:46,hand:1.2},
   {t:17.35,eye:[GOLF[0]-.95,.70,GOLF[1]+5.6],at:[GOLF[0]+.02,.78,GOLF[1]+1.6],fov:34,hand:1.3,to:{fov:31}}],
  cast:{vija:{walk:[[0,X4+.42,Z4+.05,-1.57],[9.5,X4+.42,Z4+.05,-1.57],[9.56,GOLF[0]+1.3,GOLF[1]+4.4,3.14,'cut'],[10.4,GOLF[0]+1.25,GOLF[1]+3.9,3.14],[11.4,GOLF[0]+.72,GOLF[1]+2.52,4.02],[12.2,GOLF[0]+.72,GOLF[1]+2.52,4.02],[13.0,GOLF[0]+.54,GOLF[1]+3.24,5.533],[17.2,GOLF[0]+.54,GOLF[1]+3.24,5.533],[17.35,GOLF[0]+1.75,GOLF[1]+4.0,-1.4,'cut'],[25,GOLF[0]+1.75,GOLF[1]+4.0,-1.4]],
   hands:{right:[[0,'hang'],[.8,'phone'],[2.0,'show',SHOW4],[5.15,'phone',null,.3],[7.4,'talk'],[9.5,'reach',()=>[GOLF[0]+1.0,1.9,GOLF[1]+3.6]],[10.3,'hang',null,.6],[11.45,'reach',corner4,.5],[12.3,'hips',null,.7],[15.8,'reach',KEYS4,.4],[17.0,'hang']],left:[[0,'lean',top4(X4+.10,.005,Z4+.32)],[9.5,'hang'],[12.5,'hips'],[17.4,'crossed']]},
