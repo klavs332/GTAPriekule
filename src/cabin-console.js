@@ -34,16 +34,22 @@ export const display=(c,x,y,w,h,back,ink,lines)=>{
  for(const [s,u,v,size,font='bold',color=ink] of lines)text(c,s,x+u,y+v,size,color,w-2,font);
 };
 /** Radio of one slot, 182 by 53 mm. */
-export function radio(dash,m,sheet,s,[u,v],{ink='#ff5038',back=['#2a0705','#1a0403'],name='gamma',shown='PRIEKULE FM',body=['#2c2d30','#1c1d1f','#121315'],cap=m.trim,glow=[1,.14,.07],h=53,tape=true}={}){
+export function radio(dash,m,sheet,s,[u,v],{ink='#ff5038',back=['#2a0705','#1a0403'],displayGlow,name='gamma',shown='PRIEKULE FM',body=['#2c2d30','#1c1d1f','#121315'],cap=m.trim,glow=[1,.14,.07],h=53,tape=true}={}){
+ const screen=(c,x,y)=>display(c,x,y,86,15,back,ink,[[shown,43,7.8,8.2]]);
  const d=unit(dash,m,sheet,s,[u,v,182,h],c=>{
   c.fillStyle=gradient(c,0,h,...body);c.fillRect(0,0,182,h);
-  display(c,48,6,86,15,back,ink,[[shown,43,7.8,8.2]]);
+  if(!displayGlow)screen(c,48,6);
   if(tape){c.fillStyle='#050506';c.beginPath();c.roundRect(44,25,94,9,1.5);c.fill();c.fillStyle='#17181a';c.fillRect(46,29,90,1)}
   for(let i=0;i<6;i++)key(c,44+i*15.8,h-15,14.8,10,String(i+1),5.4);
   for(const [i,t] of ['FM','AM','TP'].entries())key(c,30,6+i*13.5,12,11,t,4.4);
   for(const [i,t] of ['◀▶','CD','SCAN'].entries())key(c,140,6+i*13.5,12,11,t,i===2?3.4:4.4);
   text(c,name,22,h-5.5,3.6,'#8d9094');
  },{glow});
+ // A separately backlit LCD can have a different colour from the keys.
+ if(displayGlow){
+  const cell=sheet.cell(88,17,3,c=>screen(c,1,1));
+  dash.add(sheet.plane(.088,.017,cell,displayGlow),sheet.material,s.mm(u+91,v+13.5,d+.0004),s.rot);
+ }
  for(const [x,label] of [[15,1],[167,2]])knob(dash,m,onFace(s.mm(u+x,v+h/2-2,d),s.rot),s.rot,.0105,.013,{cap,angle:label===1?-.6:.5});
 }
 /** Three rotary controls for warmth, fan and direction. */

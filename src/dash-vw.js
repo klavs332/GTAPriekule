@@ -20,7 +20,7 @@ export function complete(cabin,{name,wheel:{wheel},panel,shift,brake,extra=[],ey
 const blue=[.30,.48,1.0],red=[1.0,.11,.05];
 
 export function vwDash(parent,spec,{kind='golf',revs=6000,redline=4800,paint}={}){
- const bora=kind==='bora',cabin=cabinShell(parent,kind,{paint,glow:[.05,.065,.13],
+ const golf=kind==='golf',bora=kind==='bora',cabin=cabinShell(parent,kind,{paint,glow:golf?[.045,.12,.95]:[.05,.065,.13],
   tints:bora?{cloth:0x3d3b38,pillar:0xa09b90,headliner:0xb3aea2,charcoal:0x242528}:{cloth:0x2d3036,pillar:0x8f9092,headliner:0xaaa9a4},
   dashTop:.915,dashFront:-.335});
  const {dash,m,look}=cabin,sheet=printSheet(look);
@@ -35,7 +35,7 @@ export function vwDash(parent,spec,{kind='golf',revs=6000,redline=4800,paint}={}
  // Row of switches with the red triangle, radio, heater and the lid of the ashtray.
  const row=s.at(103,72)[1];
  keys(dash,m,sheet,s.p,s.rot,[[-.078,row,.034,.020,icons.seat],[-.040,row,.034,.020,'ESP',.36],[0,row,.040,.020,icons.hazard],[.040,row,.034,.020,icons.rear],[.078,row,.034,.020,icons.seat]],red);
- radio(dash,m,sheet,s,[12,91],{name:bora?'beta':'gamma'});
+ radio(dash,m,sheet,s,[12,91],golf?{displayGlow:[.46,.83,1.9],ink:'#effaff',back:['#112bbd','#0b1992']}:{name:bora?'beta':'gamma'});
  heater(dash,m,sheet,s,[12,153],{h:62,ring:bora?m.chrome:null,extra:c=>{key(c,76,2.5,13,7.5,'A/C',3.6);key(c,93,2.5,13,7.5,icons.around)}});
  unit(dash,m,sheet,s,[12,224,182,40],c=>{
   c.fillStyle='#17181a';c.fillRect(0,0,182,40);c.fillStyle='#08090a';c.beginPath();c.roundRect(66,5,50,9,4);c.fill();c.fillStyle='#2c2d30';c.fillRect(68,12.5,46,1.2);
@@ -49,9 +49,10 @@ export function vwDash(parent,spec,{kind='golf',revs=6000,redline=4800,paint}={}
  const pull=handbrake(dash.group,m,deck.on(.0,.285,.012),{length:.18});
  lightSwitch(dash,m,sheet,onFace([-.700,.712,front(-.700,.712)+.006],[-.25,.06,0]),[-.25,.06,0],red,.029);
  column(dash,m,{sheet});pedals(dash,m,{});
- const panel=instrumentPanel(dash.group,look,m,sheet,{name:'VW',at:[driver,.873,-.324],limits:{revs,dial:spec.dial,red:redline},glow:blue,
+ const panel=instrumentPanel(dash.group,look,m,sheet,{name:'VW',at:[driver,.873,-.324],limits:{revs,dial:spec.dial,red:redline},glow:golf?[.045,.24,2.8]:blue,
+  pointer:golf?1.25:1,
   gauges:[['rpm',-.098,-.004,.058],['speed',.098,-.004,.058],['temp',-.0205,.036,.0205],['fuel',.0205,.036,.0205]],rings:bora?m.chrome:m.satin,
-  style:{size:1.02},
+  style:golf?{size:1.09,ticks:[17,10,4,1.9],hot:'#ff1200'}:{size:1.02},
   back:part=>{part.add(plate(.42,.155,.03,.01),m.gloss,[0,-.012,0])},
   lcd:[0,-.026,.050,.040,(c,{gear,trip,abs,w,h})=>{
    c.fillStyle='#160302';c.fillRect(0,0,w,h);text(c,gear,w*.5,h*.35,h*.52,'#ff4a30');text(c,trip+' km',w*.5,h*.80,h*.25,'#ff4a30',w*.92);
