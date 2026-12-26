@@ -3,7 +3,7 @@ import {town,places,car,route,points,closest,overlaps,aabb,onAirfield,airfieldBo
 import {airfieldPads,airfieldStart,runway,runwayWidth,runwayLength} from './airfield.js';
 import {grid,joker} from './ligo.js';
 import {clamp} from './height.js';
-import {extent} from './extent.js';
+import {extent,photoEast} from './extent.js';
 import {calm} from './device.js';
 import {drawSign,signSVG} from './race-kinds.js';
 import {wayTo} from './routes.js';
@@ -436,7 +436,7 @@ export function cartography(go,host){
  };
  const names=Object.keys(streetLengths);
  const address=$('address'),namesByKey=new Map();
- const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+iela\s+/,' ').replace(/\s+/g,' ');
+ const normalize=s=>s.toLowerCase().replace(/,/g,' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+iela\s+/,' ').replace(/\s+/g,' ');
  const sort=new Intl.Collator('lv',{numeric:true});
  for(const name of [...addresses.keys()].sort(sort.compare)){
    $('houses').append(new Option(name,name));namesByKey.set(normalize(name),name);
@@ -482,6 +482,7 @@ export function cartography(go,host){
  }
  /** The whole town, or both the car and the goal. */
  function whole(){
+   if(!goal&&car.x>photoEast)return aside({x:car.x,z:car.z,zoom:1.6});
    if(!goal)return aside(car.z>-2500&&car.x>-1500?{x:500,z:-575,zoom:.9}:{x:(X0+X1)/2,z:(Z0+Z1)/2,zoom:ALL});
    return aside({x:(goal.x+car.x)/2,z:(goal.z+car.z)/2,zoom:clamp(Math.min(4200/(Math.abs(goal.x-car.x)*1.35+1),4050/(Math.abs(goal.z-car.z)*1.35+1)),ALL,7)});
  }

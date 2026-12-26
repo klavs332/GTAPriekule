@@ -66,11 +66,13 @@ Zem bildes ir katras atzīmes tuvplāns. Datu sākumā ir saraksts **KO LABOT**:
 
 Xbox pārlūkā Microsoft Edge atver [priekule.autobums.lv/x](https://priekule.autobums.lv/x). Šī saite un `/xbox` ieslēdz Xbox režīmu ar grafiku “Ātra”. Automātiskai grafikas izvēlei atver [priekule.autobums.lv/?xbox](https://priekule.autobums.lv/?xbox).
 
-Ja svira kustina kursoru, turi nospiestu **Menu ☰** un ieslēdz spēles vadību (**Use game controls**). Vajadzīgs WebGL 2 un pārlūka piekļuve pultij.
+Ja svira kustina kursoru, turi nospiestu **Menu ☰** un ieslēdz spēles vadību (**Use game controls**). Pārlūkam vajag piekļuvi pultij.
 
 Sākuma lapā ar **LB** un **RB** pārslēdz sadaļas, ar kreiso sviru vai krustu pārvietojies, ar **A** izvēlies, ar **B** atgriezies pie “Spēlēt”. Labā svira ritina. Pirmajā reizē vari uzreiz sākt ar piedāvāto viesvārdu vai to nomainīt. Savu pogu sarakstu redzēsi sadaļā **Vadība**.
 
-Ja redzi **Spēlēt pilnekrānā**, nospied šo pogu ar Edge kursoru, pirms ieslēdz spēles vadību. Ja Edge neatļauj pilnekrānu, spēle turpinās logā. Ja pēc palaišanas parādās kļūda par WebGL 2, aizver citas cilnes un pārstartē Edge.
+Ja redzi **Spēlēt pilnekrānā**, nospied šo pogu ar Edge kursoru, pirms ieslēdz spēles vadību. Ja Edge neatļauj pilnekrānu, spēle turpinās logā.
+
+Ja Edge neatļauj WebGL 2, spēle pati izmēģina WebGL 1. Ja arī tas nav pieejams, 3D skatu zīmē konsoles procesors. Tad attēls ir mazāk ass un var raustīties. Abos vienkāršotajos režīmos paliek tā pati pilsēta, auto un vadība. Stāsts turpinās bez filmām.
 
 Ja Edge piedāvā tīmekļa lietotnes instalēšanu, sākuma lapā spied **Instalēt spēli**. Ja šīs iespējas nav, ar zvaigznīti Edge adreses joslā saglabā saiti izlasē. Izlase ir saīsne pārlūkā. Atsevišķas spēles Xbox veikalā nav.
 

@@ -1,5 +1,5 @@
 import addresses from '../data/addresses.json';
-const {geo}=addresses;
+import village from '../data/vainode.json';
 import {closest} from './town.js';
 import {surveys} from './neighbourhoods.js';
 import sections from '../data/drive_views.json';
@@ -95,9 +95,13 @@ export function comparisonLink(i){
    '&heading='+heading+'&pitch='+camera.panoPitch+'&fov=75';
 }
 export function gps(x,z){
+ // Each survey has its own LKS-92 origin. Interpolate only on the fictional link.
+ let t=Math.max(0,Math.min(1,(x-2500)/1300));
+ t=t*t*(3-2*t);
  x/=1000;z/=1000;
  const basis=[1,x,z,x*x,x*z,z*z];
- return [0,1].map(i=>basis.reduce((a,t,j)=>a+t*geo[j][i],0));
+ const fit=(geo,i)=>basis.reduce((a,v,j)=>a+v*geo[j][i],0);
+ return [0,1].map(i=>(1-t)*fit(addresses.geo,i)+t*fit(village.geo,i));
 }
 export function azimuth(x,z,dir){
  const [a,b]=gps(x,z),[c,d]=gps(x+Math.sin(dir),z-Math.cos(dir));

@@ -30,6 +30,8 @@ export const DAY=1440; // seconds of driving in one day of the game
 const RUST={dry:.4,salt:1.2,back:{b6:DAY},first:{b6:100,t5:30,golf:45,golf3t:25,e91:20,e46t:15,e36:10,bora:10,xc60:5,bmw:5,audi80:20,passat:5,e39:15}};
 /** While the career is being rebuilt every ordinary race is open from the first day. False: `after` counts again. */
 export const ALL_OPEN=true;
+/** Until then a race that used to open later pays no more than this, so that nobody starts with the money of the end. */
+export const MIDDLE={prize:350,again:250,lost:40};
 const TEST=100000; // euros of a career that starts further on, for trying things out
 const S4='s4' in specs; // until the Audi is in the game Gatis gives his Golf
 /**
@@ -80,6 +82,7 @@ export const events=[
  {id:'drifts5',type:'drifts',name:'Lielais fināls',level:'Drifts · jāpārspēj visi trīs',talk:'drifti',after:7,prize:1000,again:480,lost:85},
  ...racers.map(({id,name,whom,ps,prize,again,by,track})=>({id,...by&&{by},type:'ielas',name:track||name,whom,ps,level:(track?name:'Ielas drags')+' · dienā un naktī',talk:'ielas',after:0,prize,again,lost:PAY.lost}))
 ];
+if(ALL_OPEN)for(const e of events)if(e.after)for(const k in MIDDLE)e[k]=Math.min(e[k],MIDDLE[k]);
 /** The second race of each boss. Those with a BMW drift, the others run a drag. */
 const seconds={arvids:['drags',200,80,25],velta:['aplis',250,90,30],eduards:['drifts',300,110,30],anda:['drags',400,140,40],dubults:['drifts',500,170,45],ligo:['drags',600,200,50],
  gatis:['drags',750,250,60],klavs:['drifts',1500,400,75],barons:['drags',2500,550,100]};

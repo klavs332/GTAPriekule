@@ -5,6 +5,15 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.323',date:'27.12.2026.',title:'Melnā saraksta pirmais boss tagad ir 10. Mārtiņš un vēl 1 jaunums',changes:[
+  ['10. Mārtiņš',
+   'Melnā saraksta pirmais boss tagad ir Mārtiņš, un viņš ir 10. vietā',
+   'Viņa Golfs 3, trases un balvas paliek tādas pašas',
+   'Tavs progress un rekordi pret viņu ir saglabāti'],
+  ['Ašās riepas',
+   'Riepas tagad maina Klāvs dzeltenajā servisa cepurē',
+   'Pēc servisa kvīts parādās uzraksts “Āšākās riepas Priekulē”']
+ ]},
  {version:'1.322',date:'27.12.2026.',title:'Reālistiskāki diski un bremžu suporti pie Pulvera',changes:[
   ['Seši pārveidoti diski pie Pulvera',
    'Apaļa aploce, plakana spieķu priekšpuse, pulētas malas un metāla atspīdumi',

@@ -181,6 +181,7 @@ test('The bosses change their tyres: studs on snow, slicks for a drag, the facto
 });
 test('Every ordinary race is open from the first day while the career is rebuilt, but no boss is',()=>{
  const c=career();assert.ok(events.filter(e=>!e.boss).every(e=>c.open(e.id)));assert.ok(ladder.every(e=>!c.open(e.id)&&!c.open(e.id+'2')));
+ for(const e of events)if(e.after)assert.ok(e.prize<=350&&e.again<=250&&e.lost<=40,'not the money of the end: '+e.id);
  assert.ok(!c.finish('diena1',true,200).unlocked.some(e=>!e.boss));
 });
 test('Drags against strangers count as ordinary races and want no boss',()=>{
@@ -199,7 +200,7 @@ test('Whoever waits beside the road pays by the power of his car, from the first
 test('Drifts against strangers count as ordinary races, and more points are better',()=>{
  const list=events.filter(e=>e.type==='drifts'&&!e.boss),c=career();assert.ok(list.length===5&&list.some(e=>e.night)&&list.some(e=>!e.night));
  assert.ok(list.every(e=>c.open(e.id)));const names=list.flatMap(e=>rivals(e.id)).map(r=>r.name);assert.equal(new Set(names).size,names.length);
- assert.equal(rivals(list.at(-1).id).length,3);for(const [i,e] of list.entries())assert.ok(!i||e.prize>list[i-1].prize&&e.after>list[i-1].after);
+ assert.equal(rivals(list.at(-1).id).length,3);for(const [i,e] of list.entries())assert.ok(!i||e.prize>=list[i-1].prize&&e.after>list[i-1].after);
  const won=c.finish(list[0].id,true,900);assert.ok(won.first&&won.record&&!won.left&&!won.beat&&c.state.races===1&&won.money===list[0].prize);
  assert.equal(c.finish(list[0].id,true,800).record,false);assert.equal(c.finish(list[0].id,true,1000).record,true);
  assert.equal(c.finish(list[0].id,false,0).money,0,'standing still pays nothing');assert.equal(c.finish(list[0].id,false,300).money,list[0].lost);
