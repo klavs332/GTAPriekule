@@ -82,3 +82,17 @@ test('Height and rims are those of the player, also when a car is used again',()
  assert.ok(ride<-.01,'lowered by '+ride);
  go([]);go([o('b',-30)]);assert.equal(company.shape('b'),car);assert.ok(Math.abs(car.group.userData.ride)<1e-9,'the next one is not lowered');
 });
+test('The police T5 and the longer loaded Doka have independent bodies',()=>{
+ const {company,go}=street();
+ const list=[o('block',-12,{kind:'t5vp',police:true,braking:true}),o('load',-22,{kind:'t5'})];
+ go(list,0);go(list,0);
+ const van=company.shape('block'),truck=company.shape('load');
+ assert.deepEqual(van.axles,[-1.725,1.675]);
+ assert.ok(Math.abs(truck.axles[1]-van.axles[1]-.30)<1e-6);
+ assert.ok(truck.group.getObjectByName('Cargo'));
+ assert.ok(!van.group.getObjectByName('Cargo'));
+ const body=van.group.getObjectByName('paint');
+ assert.ok(body.material.map&&body.geometry.attributes.uv);
+ assert.ok(body.geometry.attributes.uv.array.every(Number.isFinite));
+ assert.ok(van.group.getObjectByName('tail').material.emissiveIntensity>1);
+});

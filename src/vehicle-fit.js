@@ -4,12 +4,14 @@ import {specs,tachometer} from './specs.js';
 import {plate,contactShadow} from './car.js';
 import {clsDash,t5Dash,xc60Dash} from './dash-more.js';
 import {finish} from './car-finish.js';
+import {policeFilm} from './t5-police.js';
 import {dimensions} from './vehicle-dimensions.js';
 
 export const models={
  xc60:{index:0,eye:[1.36,.04],dial:240},
  cls500:{index:1,eye:[1.12,.16],dial:280},
- t5:{index:2,eye:[1.57,-.61],dial:200}
+ t5:{index:2,eye:[1.57,-.61],dial:200},
+ t5vp:{index:3,eye:[1.57,-.61],dial:200,base:'t5'}
 };
 
 // Front and rear prismatic reflectors share a material. Illuminate only the
@@ -25,9 +27,9 @@ function reversingLamps(material){
 }
 
 // Where the painted plates of a model are covered by the name of its owner: height, z, turn, tilt.
-const NAMED={cls500:[[.362,-2.466,Math.PI,-.03],[.684,2.515,0,-.10]]};
+const NAMED={t5vp:[[.444,-2.642,Math.PI,0],[.876,2.592,0,0]],cls500:[[.362,-2.466,Math.PI,-.03],[.684,2.515,0,-.10]]};
 export function*fitVehicle(kind,remote,phone,color,number){
- const {index,eye,dial}=models[kind],{engine,drive}=specs[kind],{front,rear,half}=dimensions[kind];
+ const {index,eye,dial,base=kind}=models[kind],{engine,drive}=specs[base],{front,rear,half}=dimensions[kind];
  const {root:group,nodes,materials,wheels,info,lights}=yield*threeVehicle(T,index,remote?2:phone?1:0);
  yield;
  const chassis=new T.Group(),cabin=new T.Group();
@@ -40,6 +42,10 @@ export function*fitVehicle(kind,remote,phone,color,number){
  for(const [name,role] of Object.entries({paint:'paint',windscreen:'glass',tinted:'glass',glass:'glass',chrome:'alloy',alloy:'alloy',clear:'clear'})){
   if(materials[name])finish(materials[name],role,street);
  }
+ if(kind==='t5vp'){
+  number??=info.plate;
+  yield*policeFilm(T,nodes.Body.getObjectByName('paint'));
+ }
  if(color!=null)materials.paint.color.set(color);
  materials.paint.userData.body='paint';
  reversingLamps(materials.facet);
@@ -48,12 +54,12 @@ export function*fitVehicle(kind,remote,phone,color,number){
   o.castShadow=o.userData.moves=['paint','satin','rubber','cargo','bumper'].includes(o.name);
   if(o.material.transparent)o.material.forceSinglePass=true;
  });
- const spec={track:info.track/2,axles:info.axles,radius:info.wheelRadius,drive,dial,revs:tachometer(kind).top};
+ const spec={track:info.track/2,axles:info.axles,radius:info.wheelRadius,drive,dial,revs:tachometer(base).top};
  yield;yield*contactShadow(group,[-front,rear],half,spec);yield;
  // The supplied cabin is for exterior views. Match the game's working gauges,
  // wheel and mirrors to the driver's eye instead of looking through the seats.
  const cockpit=new T.Vector3(-.355,...eye);
- const dash=remote?null:{xc60:xc60Dash,cls500:clsDash,t5:t5Dash}[kind](chassis,spec,
+ const dash=remote?null:{xc60:xc60Dash,cls500:clsDash,t5:t5Dash}[base](chassis,spec,
   {revs:spec.revs,redline:engine.limiter.cut,paint:materials.paint});
  group.traverse(o=>{
   if(o.material)o.material.defines={...o.material.defines,NO_SNOW:1};

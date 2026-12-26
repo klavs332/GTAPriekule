@@ -1,5 +1,5 @@
 import {roadblock} from './roadblock.js';
-import {blocked,drive,wrap} from './town.js';
+import {blocked,drive,wrap,specs} from './town.js';
 import {clamp} from './height.js';
 import {winter} from './season.js';
 import {bmw} from './spec-bmw.js';
@@ -94,7 +94,9 @@ export const units=[patrolCar,
  {kind:'e91',color:'#26303b',plate:'NK-3726',police:true,unmarked:true},
  {kind:'bora',color:'#a7abad',plate:'HL-8541',police:true,unmarked:true}
 ];
-const barrier={...patrolCar,plate:'VP-0210'};
+const barrier={...patrolCar,kind:'t5vp',plate:'VP-0210'};
+// Long-wheelbase T5 without the Doka's load. Estimated mass and inertia with police equipment.
+const van={...specs.t5,id:barrier.kind,mass:{...specs.t5.mass,kg:2250,length:3.4,a:1.55,b:1.85,height:.73,yaw:5650}};
 const parked={hand:true,forward:false,back:false,left:0,right:0,patrol:true};
 function vehicle({x,z,dir},kind,snow){
  return {x,z,dir,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind,spec:snow?studded:eager,phys:null,engine:null,body:null};
@@ -235,10 +237,10 @@ export function police({snow=winter,bump=()=>0,dispatch=()=>{}}={}){
   if(!p.seen||p.level<3||!p.visible||player.speed<6){ram=null;return}
   if(!p.race&&!p.block&&!ram&&p.time>=nextBlock){
    nextBlock=p.time+1;
-   const spot=roadblock(player,near.concat(cars.map(c=>c.car)),side);
+   const spot=roadblock(player,near.concat(cars.map(c=>c.car)),side,barrier.kind);
    if(spot){
     p.block=vehicle(spot,barrier.kind,snow);
-    p.block.braking=p.block.locked=true;
+    p.block.spec=van;p.block.braking=p.block.locked=true;
     dispatch('block',spot);
     side=-side;nextBlock=p.time+22;nextRam=Math.max(nextRam,p.time+4);
    }
