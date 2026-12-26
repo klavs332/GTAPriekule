@@ -280,6 +280,33 @@ test('A race with each other: one calls, others join, all start at once and the 
     c.ws.close();assert.equal((await a.get(m=>m.no===next.no&&m.by===b.id)).name,'Jānis');b.send({t:'rq',no:next.no});await a.get(m=>m.t==='rx'&&m.no===next.no);
   }finally{await s.stop()}
 });
+test('A drag of two: one challenges, the other says yes or no, and nobody else hears of it',async()=>{
+  const s=createServer({game,meet:{gather:60000,ask:400,again:60000,count:100,late:1500,most:60000}});await new Promise(r=>s.listen(0,'127.0.0.1',r));
+  const come=async (name,ps)=>{const at='127.0.0.1:'+s.address().port,p=player({town:true,name,kind:'bmw',look:[null,0,null,0,0,ps],snow:false},'http://'+at,at);p.hi=await p.get(is('hi'));p.id=p.hi.id;return p};
+  try{
+    const a=await come('Anna',204),b=await come('Jānis',432),c=await come('Zane',99999);
+    assert.deepEqual(c.hi.players.map(p=>p[3]),[[null,0,null,0,0,204],[null,0,null,0,0,432],[null,0]],'everybody knows how strong the cars are, but no nonsense');
+    for(const m of [{to:a.id},{to:999},{to:'x'},{to:b.id,r:'../x'},{to:b.id,r:5}])a.send({t:'rc',r:'drags1',...m});
+    a.send({t:'rc',to:b.id,r:'drags1'});const ask=await b.get(is('rc'));assert.deepEqual([ask.by,ask.to,ask.r,ask.left],[a.id,b.id,'drags1',400]);assert.equal((await a.get(is('rc'))).no,ask.no);
+    c.send({t:'rc',to:b.id,r:'drags1'});assert.deepEqual(await c.get(is('rx')),{t:'rx',no:0,why:'aiznemts'});
+    c.send({t:'ra',no:ask.no});a.send({t:'ra',no:ask.no});
+    b.send({t:'ra',no:ask.no});const go=await Promise.all([a,b].map(p=>p.get(is('rs'))));
+    assert.deepEqual(go[0],go[1]);assert.deepEqual(go[0].in.map(p=>p[0]).sort(),[a.id,b.id].sort());assert.equal(go[0].no,ask.no);
+    await new Promise(r=>setTimeout(r,1250));
+    a.send({t:'rf',no:ask.no,s:1.05});b.send({t:'rf',no:ask.no,s:1.1});const end=await a.get(m=>m.t==='rr'&&m.end);
+    assert.deepEqual(end.in.map(p=>p[2]).sort(),[1.05,1.1]);
+    // No, and then there is peace for a while. Silence is a no as well, but he may be asked again.
+    a.send({t:'rc',to:b.id,r:'drags1'});const no=await b.get(m=>m.t==='rc'&&m.no!==ask.no);b.send({t:'rq',no:no.no});assert.equal((await a.get(m=>m.t==='rx'&&m.no===no.no)).why,'ne');
+    a.send({t:'rc',to:b.id,r:'drags1'});assert.equal((await a.get(m=>m.t==='rx'&&m.no===0)).why,'velak');
+    b.send({t:'rc',to:c.id,r:'drags1'});const mute=await c.get(is('rc'));assert.equal((await b.get(m=>m.t==='rx'&&m.no===mute.no)).why,'laiks');assert.equal((await c.get(m=>m.t==='rx'&&m.no===mute.no)).why,'laiks');
+    // Whoever is busy is not asked, and when one of them goes the other is free again.
+    c.send({t:'d',d:2});await b.get(is('d'));b.send({t:'rc',to:c.id,r:'drags1'});assert.equal((await b.get(m=>m.t==='rx'&&m.no===0)).why,'aiznemts');c.send({t:'d',d:0});
+    await b.get(m=>m.t==='d'&&m.d===0);b.send({t:'rc',to:c.id,r:'drags1'});const last=await c.get(m=>m.t==='rc'&&m.no!==mute.no);b.ws.close();assert.equal((await c.get(m=>m.t==='rx'&&m.no===last.no)).why,'');
+    // Somebody who joins a race of all of them leaves the question open no longer.
+    a.send({t:'rc',to:c.id,r:'drags1'});const open=await c.get(m=>m.t==='rc'&&m.by===a.id);c.send({t:'rn',r:'velta'});assert.equal((await a.get(m=>m.t==='rx'&&m.no===open.no)).why,'aiznemts');
+    assert.equal(c.log.filter(m=>m.t==='rs'||m.t==='rr'||m.t==='rm').length,0);
+  }finally{await s.stop()}
+});
 test('A guest with the other season is told, a full room refuses',async()=>{
   const all=Array.from({length:16},(_,i)=>player({room:'PILNA',name:'S'+i,kind:'bmw',snow:false}));
   await Promise.all(all.map(p=>p.get(is('hi'))));

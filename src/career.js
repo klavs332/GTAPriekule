@@ -7,7 +7,7 @@ import {paintOf,neonOf} from './paints.js';
 import {plans,worth} from './lots.js';
 import {given} from './boss-cars.js';
 import {REWARD,caps,known} from './caps.js';
-import {racers,PAY} from './street-racers.js';
+import {racers,PAY,stake} from './street-racers.js';
 // The career without any drawing: money, races won, and the state of each car.
 export const FIRST='golf3'; // the car everyone starts with: the pay for the errand in story.js
 export const BUS='t5'; // the van of that errand is only borrowed: it never stands in his garage
@@ -504,6 +504,8 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
    if(pay<1)return 0;
    s.money+=pay;s.drift+=pay;c.store();return pay;
   },
+  /** A drag against another player with `ps` is over. Returns the euros for it. */
+  duel(ps,won,before){const pay=won?stake(ps,before):PAY.lost;s.money+=pay;c.store();return pay},
   /** An errand done with this grade, 1 to 3. A better one than ever before adds what is missing to its full pay. */
   favour(id,grade){
    const best=s.favours[id]||0,pay=Math.max(FAVOUR.again[grade],FAVOUR.first[grade]-FAVOUR.first[best]);

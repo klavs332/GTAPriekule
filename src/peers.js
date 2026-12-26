@@ -11,6 +11,8 @@ import {pick} from './device.js';
 import {DOING} from './net.js';
 import {farCar,isFar} from './far-car.js';
 
+/** What stands over the car of another player: his name and how strong the car is. */
+const called=o=>o.ps?o.name+' · '+o.ps+' ZS':o.name;
 /** The name over a car, and above it in a colour of its own what the player is busy with ({text,color}). */
 export function label(name,doing=null){
  const c=document.createElement('canvas'),g=c.getContext('2d'),font='600 52px "Segoe UI",Roboto,sans-serif',small='700 44px "Segoe UI",Roboto,sans-serif',up=doing?76:0;
@@ -107,13 +109,13 @@ export function peers(scene,prepare=()=>()=>true){
      if(built||!available(o.kind,true))continue; // one new model a frame keeps the game smooth
      built=true;model=make(o);
     }
-    p={key,kind:o.kind,name:o.name,color:o.color,rust:o.rust,neon:o.neon,v:o.speed,dir:o.dir,fly:{},roll:0,pitch:0,...model,doing:o.doing||0,tag:label(o.name,DOING[o.doing])};
+    p={key,kind:o.kind,name:o.name,color:o.color,rust:o.rust,neon:o.neon,v:o.speed,dir:o.dir,fly:{},roll:0,pitch:0,...model,doing:o.doing||0,ps:o.ps||0,tag:label(called(o),DOING[o.doing])};
     p.height=o.height||0;p.auto.raise(p.height,true);p.auto.rims(p.rims=o.rims||0);
     scene.add(p.auto.group,p.tag);shown.set(o.id,p);
    }
-   if(p.doing!==(o.doing||0)){
+   if(p.doing!==(o.doing||0)||p.ps!==(o.ps||0)){
     scene.remove(p.tag);p.tag.material.map.dispose();p.tag.material.dispose();
-    p.doing=o.doing||0;p.tag=label(o.name,DOING[p.doing]);scene.add(p.tag);
+    p.doing=o.doing||0;p.ps=o.ps||0;p.tag=label(called(o),DOING[p.doing]);scene.add(p.tag);
    }
    if(p.height!==(o.height||0))p.auto.raise(p.height=o.height||0);
    if(p.rims!==(o.rims||0))p.auto.rims(p.rims=o.rims||0);

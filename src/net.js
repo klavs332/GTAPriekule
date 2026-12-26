@@ -90,10 +90,10 @@ export function trail({least=100,most=450}={}){
  };
 }
 
-/** The look another player sent, [colour id, tenths of rust, neon id, height, inches of the wheels], as makeCar takes it. */
+/** The look another player sent, [colour id, tenths of rust, neon id, height, inches of the wheels, horsepower], as makeCar takes it. `ps` is 0 when he has not told. */
 export function seen(look){
  const p=paintOf(look?.[0]);
- return {color:p?.color,neon:neonOf(look?.[2])?.color,height:Number.isInteger(look?.[3])?Math.max(-10,Math.min(10,look[3])):0,rims:Number.isInteger(look?.[4])?Math.max(-2,Math.min(2,look[4])):0,rust:Math.min(1,Math.max(0,(look?.[1]||0)/RUST_STEPS))};
+ return {color:p?.color,neon:neonOf(look?.[2])?.color,height:Number.isInteger(look?.[3])?Math.max(-10,Math.min(10,look[3])):0,rims:Number.isInteger(look?.[4])?Math.max(-2,Math.min(2,look[4])):0,rust:Math.min(1,Math.max(0,(look?.[1]||0)/RUST_STEPS)),ps:Number.isInteger(look?.[5])?Math.max(0,look[5]):0};
 }
 /** The quickest delivery of the last five to ten seconds marks the clock of the other side. A phone that slept has another one. */
 export function quickest(){
@@ -178,6 +178,8 @@ export function network({state,onPlayers,onSeason,onNotice,onErrand,onAlone=()=>
   car(kind,look){if(wanted)Object.assign(wanted,{kind,look});send({t:'car',kind,look})},
   /** Races with the others, see together.js: what goes to the server, and the number of this player there, 0 without a connection. */
   race:send,
+  /** Another player by his number: {id,name,kind,ps,doing}, or undefined. `mates` are all of them. */
+  player:id=>id===me?undefined:players.get(id),get mates(){return [...players.values()].filter(p=>p.id!==me)},
   /** A moment of the server's clock in that of this page, or null before the first word from there. */
   when:n=>offset===null?null:n+offset,get id(){return me},
   /** Tells the others what this player is busy with, a number from DOING. */
@@ -192,7 +194,7 @@ export function network({state,onPlayers,onSeason,onNotice,onErrand,onAlone=()=>
    list=[];listAt=now;
    for(const p of players.values())if(p.id!==me&&offset!==null&&now-p.seen<LOST){
     const pose=p.trail.at(now-offset);
-    if(pose)list.push({id:p.id,name:p.name,kind:p.kind,color:p.color,rust:p.rust,neon:p.neon,height:p.height,rims:p.rims,doing:p.doing,x:pose[1],z:pose[2],dir:pose[3],speed:pose[4],steer:pose[5],slip:pose[6],braking:!!(pose[7]&1),hand:!!(pose[7]&2),...readWord(pose[7],p.kind)});
+    if(pose)list.push({id:p.id,name:p.name,kind:p.kind,color:p.color,rust:p.rust,neon:p.neon,height:p.height,rims:p.rims,ps:p.ps,doing:p.doing,x:pose[1],z:pose[2],dir:pose[3],speed:pose[4],steer:pose[5],slip:pose[6],braking:!!(pose[7]&1),hand:!!(pose[7]&2),...readWord(pose[7],p.kind)});
    }
    return list.slice();
   }
