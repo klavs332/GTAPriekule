@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.190',date:'26.12.2026.',title:'Seko līderim: pretinieks cīnās par vietu un pielāgojas tev',changes:[
+  ['Seko līderim: pretinieks cīnās',
+   'Kad viņš ved un tu seko cieši aiz viņa, viņš pirms līkuma aizsedz iekšpusi',
+   'Kad viņš seko tev, viņš mēģina iespraukties iekšpusē vai izejā krustot tavu līniju',
+   'Atpalicis viņš spiež stiprāk, tāpēc atrauties ir grūtāk. Tālu priekšā viņš mazliet pagaida',
+   'Ziemā viņš uzbrūk reti']
+ ],tip:'ja viņš ir tev cieši aiz muguras, līkumā neatstāj brīvu iekšpusi.'},
  {version:'1.189',date:'26.12.2026.',title:'Audi TT un BMW E46 jau pēc Eduarda, Superb bez policijas krāsojuma',changes:[
   ['Audi TT un BMW E46 jau pēc Eduarda',
    'Audi TT un BMW E46 tagad pērk placī “Starp servisiem”, tiklīdz uzvari Eduardu',
