@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.269',date:'26.12.2026.',title:'Jauna NFS Priekule ikona telefonam un datoram',changes:[
+  ['Jauna spēles ikona',
+   'Telefonā un datorā meklē zilo auto ar uzrakstu “NFS Priekule”']
+ ]},
  {version:'1.268',date:'26.12.2026.',title:'Auto maiņa bez sastinguša attēla',changes:[
   ['Auto maiņa bez sastinguša attēla',
    'Mainot auto vai tā izskatu, spēle vairs neapstājas uz vairākām sekundēm',
