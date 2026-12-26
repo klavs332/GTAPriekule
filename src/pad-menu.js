@@ -1,7 +1,7 @@
 // Moving about in the panels with a gamepad or the keyboard. It works on whatever buttons, lists and
 // boxes the open panel has, so new ones need nothing here.
 // Where to begin, if not at the chosen or the golden button. The top of a long panel stays in view.
-const first={menu:'.head button',updates:'#updateGo',install:'.head button',map:'#destinations button'};
+const first={menu:'.head button',updates:'#updateGo',install:'.head button',map:'#destinations button',career:'#bossGo,#events button'};
 
 /**
  * The best box to go to from `from`, or -1. Boxes are {left,top,right,bottom}. Prefers what lies
@@ -57,7 +57,7 @@ export function padMenu(host){
   if(known>=0)trail.length=known;else if(['menu','settings','career','map','howto'].includes(from))trail.push(from);
   panel=name;at=null;fresh=true;since=performance.now();held.clear();
  }
- const scroller=()=>panel==='updates'?document.getElementById('updateList'):card();
+ const scroller=()=>document.getElementById({updates:'updateList',career:'careerSide'}[panel]||panel);
  function back(){
   if(list){aim.selectedIndex=list.index;aim.classList.remove('picking');list=null;return}
   if(document.activeElement?.matches('input'))return document.activeElement.blur();

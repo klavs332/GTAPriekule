@@ -331,6 +331,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   intro=start||church;distance=8.8;mirrorTime=Infinity;slant=church?1:0;
   neck.rest();
   yaw=car.dir+(start?-.34:church?.083:0);orbit=lift=impact=bob=acc=0;drag=null;marks.reset();
+  if(staged)Object.assign(staged.back,{inspecting:false,showing:false,orbit:0,lift:0});
  }
  canvas.onpointerdown=e=>{
   canvas.setPointerCapture(e.pointerId);
@@ -367,6 +368,29 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  /** Shows a new car from all sides, slowly turning, or goes back behind it. */
  function show(on){mode=0;recentre();if(on){inspecting=showing=true;orbit=-2.4;zoom=.82}}
+ /**
+  * The backdrop of the pause menu: the car stands beside the panel and the camera goes slowly to and fro. `at` is the free part of the
+  * screen, {x,y} its middle from -1 to 1 and {w,h} its share of the picture; null gives the player his own view back.
+  */
+ let staged=null;
+ function stage(at){
+  if(!at){
+   if(!staged)return;
+   ({mode,inspecting,showing,orbit,lift,zoom}=staged.back);staged=null;drag=null;mirrorTime=Infinity;return;
+  }
+  if(staged){staged.to=at;return}
+  const back={mode,inspecting,showing,orbit,lift,zoom};
+  // The first of the good angles with nothing in the way, or the one with the most room.
+  const room=o=>{const a=car.dir+o;let i=2.7;while(i<8&&!blocked(car.x+Math.sin(a)*i,car.z-Math.cos(a)*i,.25,true))i+=.4;return i};
+  const middle=[-.75,.75,-2.4,2.4].reduce((a,b)=>room(b)>room(a)+.2?b:a);
+  staged={back,to:at,at:{...at},middle,time:0};mode=0;inspecting=true;showing=false;drag=null;orbit=middle;lift=.05;zoom=1;
+ }
+ /** Seconds pass on that stage. Without any the car is at its place at once. */
+ function turnStage(dt){
+  if(!staged)return;
+  const {at,to}=staged,k=dt?1-Math.exp(-dt*6):1;for(const n in to)at[n]+=(to[n]-at[n])*k;
+  staged.time+=dt;if(!drag)orbit+=(wrap(staged.middle+Math.sin(staged.time*.17)*.4-orbit))*(1-Math.exp(-dt*2));
+ }
  function cycle(){
   mode=(mode+1)%3;if(accident.progress===null)recentre(); // the accident goes on
   return ['Skats aiz auto','Vadītāja vieta','Skats no augšas'][mode];
@@ -461,7 +485,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(ploughs&&!under)wade(car,snow);
   powder(dt,rolling||under||air?.flying?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,soil.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460,heap);
   if(winter)for(const o of others)if(Math.abs(o.speed)>.5&&Math.hypot(o.x-x,o.z-z)<120){const snow=heaps.press(o,sizeOf(o));if(o.real)wade(o.real,snow)} // friends slow down on their own screens
-  if(inspecting&&v>.15)recentre();
+  if(inspecting&&v>.15&&!staged)recentre();
   if(showing&&!drag)orbit=wrap(orbit+dt*.28);
   if(!drag&&!inspecting){
    const recenter=Math.exp(-dt*(v>.2?4:2.5));
@@ -498,7 +522,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     const cx=x+dx*d,cz=z+dz*d;
     camera.position.set(cx,Math.max(H(cx,cz)+.32,y+centre+Math.sin(elevation)*6.9*scale),cz);
     camera.lookAt(x,y+centre,z);
-    camera.fov=2*Math.atan(scale*Math.max(1.59,2.95/camera.aspect)/(d*zoom))*180/Math.PI;
+    const {x:aside,y:above,w,h}=staged?.at||{x:0,y:0,w:1,h:1},slope=scale*Math.max(1.59/h,2.95/camera.aspect/w)/(d*zoom);
+    camera.fov=2*Math.atan(slope)*180/Math.PI;
+    if(staged){camera.rotateY(Math.atan(aside*slope*camera.aspect));camera.rotateX(-Math.atan(above*slope))}
   }else if(inside){
     auto.instruments?.(dt,car,sky,radar);
     camera.fov=shape<1?79:66;
@@ -558,9 +584,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   rain(dt,camera,tall,car,others);lawn(camera,x,z);
   water.reflect(renderer,scene,camera,dt);
   mask(inside&&post.masks);
-  speedFx.render(renderer,camera,filmed?0:envelope.blur,dir+car.slip,pitch);
+  speedFx.render(renderer,camera,filmed||staged?0:envelope.blur,dir+car.slip,pitch);
   mask(false);
-  if(mirrored)mirrored(body,dt,inside);else if(inspecting)reflectStreet();
+  if(mirrored)mirrored(body,dt,inside);else if(inspecting&&!staged)reflectStreet();
  }
  let gentle=false;
  function picture(target,x,z,dir,pitch=0,zoom=1,hour=13,life=null,lift=2.45){
@@ -670,5 +696,5 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(!on)peeked=null;
   },
   /** The cars of a race that may start soon, see peers.js. */
-  caps:tins,expect:company.expect,ahead,finished,visit:land.visit,warm,resize,reset,straighten,cycle,inspect,show,setCar,neon,raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
+  caps:tins,expect:company.expect,ahead,finished,visit:land.visit,warm,resize,reset,straighten,cycle,inspect,show,stage,turnStage,setCar,neon,raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

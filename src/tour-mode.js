@@ -26,7 +26,7 @@ export function tourMode(host){
   if(e===lit)return;
   lit?.classList.remove('lit');lit=e||null;
   if(!lit)return;
-  lit.classList.add('lit');
+  lit.classList.add('lit');const fold=lit.closest('details');if(fold)fold.open=true;
   // In a long panel it has to be found first. The button that closes it is at the very top.
   const card=lit.closest('.card'),smooth={behavior:calm?'auto':'smooth'};
   if(card&&seen(lit))lit.matches('[data-close]')?card.scrollTo({top:0,...smooth}):lit.scrollIntoView({block:'start',...smooth});

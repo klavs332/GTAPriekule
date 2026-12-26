@@ -346,7 +346,7 @@ async function run(){
  }
  // The keys go on driving after a slider or a button on the road has been touched.
  $('volumeBox').onpointerup=$('volumeBox').onclick=()=>{if($('volumeBox').contains(document.activeElement))document.activeElement.blur()};
- function volumeBox(open){$('volumeBox').hidden=!open;$('speaker').setAttribute('aria-expanded',String(open))}
+ function volumeBox(open){$('volumeBox').hidden=!open;$('speaker').setAttribute('aria-expanded',String(open));if(open)$('volumeBox').scrollIntoView({block:'nearest'})}
  function mute(){const value=sound.muted?loud:0;setVolume(value);keepVolume(value);notify(value?'Skaņa ieslēgta':'Skaņa izslēgta')}
  // Which key does what: key-binds.js. The list in the settings where the player changes it: key-setup.js.
  const binds=keyBinds({saved:read('taustini'),save:text=>save('taustini',text)});
@@ -458,10 +458,11 @@ async function run(){
    if(name){showWho(false);cats.close()}
    if(paused==='compare'&&name!=='compare')pair.close();
    keyList.stop();volumeBox(false);paused=name;film.hold(!!name);release();simulation.reset();smooth.clear();idleSince=0;
+   if(!STAGE.has(name))world.stage(null);
    adjust(name==='settings'&&$('seat').open);
    $('overlay').hidden=!name;
    for(const card of $('overlay').children)card.hidden=card.id!==name;
-   if(name==='menu')guide.menu();
+   if(name==='menu'){guide.menu();[$('menuBoss').textContent,$('menuCar').textContent]=mode.lines;$('menuMore').open=false}
    if(name==='menu'||name==='settings')$(name).scrollTop=0;
    $('hud').hidden=!!name;$('padLost').hidden=true;
    if(name==='compare')pair.open();
@@ -477,6 +478,33 @@ async function run(){
      if(newsPending){save('versija',updates[0].version);newsPending=false}
    }
    if(name==='menu'||name==='settings')$(name).querySelector('button:not(.live)').focus({preventScroll:true});
+   setStage(name);
+ }
+ // Behind the pause menu and the blacklist the player's car is seen from all sides. While something is acted or shown, the picture stays as it is.
+ const STAGE=new Set(['menu','career','intro']);let staged=false,shot=0,slow=0,resized=false;
+ /** The part of the screen that the open panel leaves free, for world.stage(). */
+ function freeSpace(name){
+   const {clientWidth:W,clientHeight:H}=$('scene'),r=$(name==='career'?'careerSpace':name).getBoundingClientRect();
+   let [l,t,right,b]=name==='career'?[r.left,r.top,r.right,r.bottom]:r.width<W*.7?[r.right,0,W,H]:[0,0,W,r.top];
+   if(right-l<W*.15||b-t<H*.15)return {x:0,y:0,w:.55,h:.7};
+   return {x:(l+right)/W-1,y:1-(t+b)/H,w:(right-l)/W,h:(b-t)/H};
+ }
+ function setStage(name){
+   const was=staged;staged=STAGE.has(name)&&!loading&&!film.active&&!story.active&&!mode.testing&&!mode.choosing&&!mode.parked&&!mode.scene&&!sinking(car);
+   $('overlay').classList.toggle('stage',staged);
+   if(!staged)return world.stage(null);
+   world.stage(freeSpace(name));if(!was){shot=0;slow=0}resized=true;
+ }
+ /** One frame of that backdrop: 30 a second. A weak phone, a slow computer and whoever wants no motion get a single picture. */
+ function backdrop(now){
+   if(!staged)return;
+   if(refit){refit=false;world.resize();world.stage(freeSpace(paused));resized=true}
+   const quiet=poor||calm||empty||slow>3;
+   if(!resized&&(quiet||away||now-shot<30))return;
+   if(shot&&!resized)slow=now-shot>110?slow+1:0;
+   world.turnStage(quiet||!shot?0:Math.min(.1,(now-shot)/1000));shot=now;resized=false;
+   const others=net.others().concat(mode.others());
+   world.draw(0,surface().type,mode.gate||(next&&trial.gates[next]),0,0,others,{i:errand.goal??-1,act:'',cargo:errand.cargo,mood:0,shop:mode.shop,races:mode.races},[],mode.course,mode.driftTrack,calmTown()?passing:null);
  }
  const DURING=new Set(['','menu','settings','wheel','install','updates','saves','spot','howto','named','leaders','steerPick','steerHold']); // open while the story is told
  function stopRace(){
@@ -742,7 +770,7 @@ async function run(){
    onErrand:(name,i,time)=>missions[i]&&tell(name+' '+missions[i].news+' · '+clock(time),4200),
    onPlayers(list,info){
      const joined=info.online&&$('inRoom').hidden;
-     $('lobbyButton').classList.toggle('live',info.online);
+     $('goLobby').classList.toggle('live',info.online);
      $('people').textContent=info.online?list.length:'';
      $('inRoom').hidden=!info.online;$('joinRoom').hidden=info.online;
      slot=info.online?list.findIndex(p=>p.id===info.me):0;
@@ -786,7 +814,7 @@ async function run(){
  $('playerName').value=read('name')||'';$('roomInput').value=invited;
  $('createRoom').classList.toggle('gold',!invited);$('joinForm').querySelector('button').classList.toggle('gold',!!invited);
  $('offline').hidden=net.available;$('online').hidden=!net.available;
- $('lobbyButton').onclick=$('goLobby').onclick=toggleLobby;
+ $('goLobby').onclick=toggleLobby;
  $('createRoom').onclick=()=>enter(newRoom());
  $('joinForm').onsubmit=e=>{e.preventDefault();enter(roomCode($('roomInput').value))};
  $('leaveRoom').onclick=()=>{
@@ -842,12 +870,12 @@ async function run(){
  });
  $('allMissions').onclick=()=>startErrand(0,true);
  $('stopMission').onclick=()=>{stopErrand();panel('');notify('Brīvais brauciens')};
- $('missionButton').onclick=$('goMissions').onclick=toggleErrands;
+ $('goMissions').onclick=toggleErrands;
  function toggleUpdates(){panel(paused==='updates'?'':'updates')}
  $('goUpdates').onclick=toggleUpdates;
  $('summer').onclick=()=>season(false);$('winter').onclick=()=>season(true);
  $('december').onclick=()=>season(false,true);$('rain').onclick=()=>season(false,false,true);
- $('garageButton').onclick=$('goGarage').onclick=toggleGarage;
+ $('goGarage').onclick=toggleGarage;
  function timing(dt){
    if(!race)return;
    if(!running&&Math.abs(car.speed)>.01)running=true;
@@ -875,7 +903,7 @@ async function run(){
    if(!paused)panel('menu');
    window.open(mapsLink(car.x,car.z,azimuth(car.x,car.z,world.lookDirection())),'_blank','noopener,noreferrer');
  }
- $('compareButton').onclick=$('mapCompare').onclick=togglePair;
+ $('mapCompare').onclick=togglePair;
  $('mapCurrent').onclick=actualPlace;
  function camera(){if(!story.held&&!film.active){views++;notify(world.cycle())}}
  function fullscreen(){
@@ -886,7 +914,7 @@ async function run(){
  const spot=placePanel({world,car,to:inbox(location.hostname),facts:()=>({version:updates[0].version,hour:mode.life.state.hour,winter,level,origin:location.origin==='null'||location.protocol==='file:'?'':location.origin+location.pathname})});
  function reportPlace(){if(!paused&&!mode.scene){spot.take();panel('spot')}else if(paused==='spot')panel('')}
  $('spotButton').onclick=reportPlace;
- $('camera').onclick=camera;$('speaker').onclick=()=>volumeBox($('volumeBox').hidden);$('radar').onclick=$('openMap').onclick=$('goMap').onclick=toggleMap;
+ $('camera').onclick=()=>{panel('');camera()};$('speaker').onclick=()=>volumeBox($('volumeBox').hidden);$('radar').onclick=$('goMap').onclick=toggleMap;
  $('menuVersion').textContent='v'+updates[0].version;
  $('goSettings').onclick=()=>panel('settings');
  $('menuFull').hidden=!document.fullscreenEnabled;
@@ -903,7 +931,7 @@ async function run(){
  });
  function wake(){idleSince=0}
  const cheat=typed();let bare=false;
- window.addEventListener('pointerdown',e=>{wake();film.wake();pad.rest();menus.typed(false);wakeSound();if(!e.target.closest?.('#volumeBox,#speaker'))volumeBox(false);keyList.stop()},{capture:true});
+ window.addEventListener('pointerdown',e=>{wake();film.wake();pad.rest();menus.typed(false);wakeSound();keyList.stop()},{capture:true});
  window.addEventListener('pointermove',e=>{if(e.buttons)wake()});
  window.addEventListener('click',wake,{capture:true});
  window.addEventListener('keydown',e=>{
@@ -996,7 +1024,7 @@ async function run(){
  function frame(now){
    readPad(now);guide.step(now);mode.prepare();
    if(paused||away||!rig.on)letGo();
-   if(paused){if(screen.see(now)){save('ekrans',String(screen.rate));if(rate==='140')frames()}fps?.rest();requestAnimationFrame(frame);return}
+   if(paused){if(screen.see(now)){save('ekrans',String(screen.rate));if(rate==='140')frames()}fps?.rest();backdrop(now);requestAnimationFrame(frame);return}
    screen.rest();
    if(idleSince&&now-idleSince>1900&&now-lastPaint<120){fps?.rest();requestAnimationFrame(frame);return}
    if(rate==='30'){if(now<due-2){requestAnimationFrame(frame);return}due=Math.max(due+1000/CALM,now)}
