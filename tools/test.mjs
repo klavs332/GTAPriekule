@@ -935,7 +935,7 @@ test('Both Golf 3 have the factory size, lamps that answer the pedals and a cock
     assert.ok(Math.abs(roof.boundingBox.max.y-1.425)<.01,'height '+roof.boundingBox.max.y);
     assert.ok(Math.abs(car.axles[1]-car.axles[0]-specs[kind].mass.length)<1e-6&&Math.abs(car.track*2-specs[kind].mass.track)<1e-6);
     assert.equal(!!car.connectMirrors,!remoteCar);
-    assert.equal(car.group.getObjectByName('cabin fittings').material.color===car.paint,kind==='golf3t','only the one with black arches has painted mirrors');
+    assert.equal(car.group.getObjectByName('cabin fittings').material.color===car.paint,kind==='golf3t','only the one with grey arches has painted mirrors');
     for(const part of ['body tail','body headlight']){
       const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'void main() {\n#include <opaque_fragment>\n}'};
       car.group.getObjectByName(part).material.onBeforeCompile(shader);const v=shader.uniforms.boraLights.value;

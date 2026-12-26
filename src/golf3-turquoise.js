@@ -1,4 +1,4 @@
-// VW Golf Mk3 1.9 TDI, five doors, turquoise green: black plastic arches, five-spoke wheels, painted mirrors,
+// VW Golf Mk3 1.9 TDI, five doors, turquoise green: grey plastic arches, five-spoke wheels, painted mirrors,
 // a glass sunroof and a small roof spoiler. The body is in golf3-body.js. It drives like the first car, golf3.js.
 import * as T from 'three';
 import {assembly,enamel} from './car.js';
