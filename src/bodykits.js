@@ -100,6 +100,8 @@ const weave=()=>picture('weave',64,64,g=>{
 function materials(paint){
  const std=(name,c,shine,spec,role,map)=>{const m=enamel(c,shine,spec);m.name='kit-'+name;m.defines={NO_SNOW:1};if(map)m.map=map;return finish(m,role)};
  const lazy={
+  steel:()=>std('steel',0x90979c,310,0xd4d8da,'chrome'),
+  soot:()=>std('soot',0x24211f,40,0x35312d,'matte'),
   black:()=>std('black',0x141517,20,0x1e1e1e,'plastic'),gloss:()=>std('gloss',0x060708,260,0x5a5a5a,'hardware'),comb:()=>std('comb',0xffffff,30,0x222222,'matte',comb()),
   carbon:()=>std('carbon',0xffffff,240,0x5a5a5a,'hardware',weave()),chrome:()=>std('chrome',0xb4b9bd,170,0x8a8a8a,'alloy'),satin:()=>std('satin',0x9ba0a4,90,0x6a6a6a,'alloy'),
   red:()=>std('red',0xb3060d,60,0x3a2020,'matte'),glow:()=>std('reflector',0x86070b,150,0x6a6a6a,'tail'),lens:()=>std('lens',0x7d868c,190,0xa8a8a8,'alloy'),dark:()=>{const m=plain(0x050607);m.defines={NO_SNOW:1};return m}
@@ -142,6 +144,55 @@ function bumperOf(out,mat,end,look,plateAt,fine){
   let p=rounded(raw,h.round??.022,fine?4:2);if(h.flip)p=wound(p.map(([s,y])=>[-s,y]));
   return {...h,p,box:bounds(p)};
  });
+ // Exhaust positions are in chassis coordinates. Invert the curved diffuser at each
+ // height so the clearance stays even around oval tips and towards the corners.
+ const pipes=[],ports=[],diffuser=holes[0];
+ function unroll(x,y){
+  let a=0,b=L*.85;
+  for(let i=0;i<15;i++){
+   const mid=(a+b)/2;
+   if(at(mid,y,-diffuser.deep)[0]<Math.abs(x))a=mid;else b=mid;
+  }
+  return Math.sign(x)*(a+b)/2;
+ }
+ for(const o of both(look.pipes)){
+  const x=(o.flip?-1:1)*o.at[0],rx=o.r||.036,ry=o.ry||rx,y=under+Math.max(o.at[1]??.055,ry+.026);
+  const z=at(unroll(x,y),y,-diffuser.deep)[2]+(o.out??.046),n=fine?32:10;
+  // Roll the polished lip back into a soot-darkened bore. The slight slash
+  // cut lets the upper edge follow the slope of the bumper.
+  const ring=(inset,d)=>Array.from({length:n+1},(_,i)=>{
+   const a=2*pi*i/n,v=(ry-inset)*Math.sin(a);
+   return [x+(rx-inset)*Math.cos(a),y+v,z+d+v*.17];
+  });
+  out.loft(mat('steel'),fine?[ring(0,-.15),ring(0,-.003),ring(.0006,-.001),ring(.002,0),ring(.0036,-.001),ring(.004,-.005)]:[ring(0,-.15),ring(0,0),ring(.004,0)]);
+  if(fine)out.loft(mat('soot'),[ring(.004,-.005),ring(.005,-.026),ring(.007,-.055)]);
+  out.loft(mat('dark'),[fine?ring(.007,-.055):ring(.004,0),ring(.009,-.092)]);
+  out.solid(mat('dark'),new T.CircleGeometry(1,n).scale(rx-.008,ry-.008,1).translate(x,y,z-.084));
+  pipes.push([x,y,z,rx-.004,ry-.004]);
+ }
+ // Neighbouring twins share a single rounded opening.
+ for(const [x,y, ,rx,ry] of pipes.slice().sort((a,b)=>a[0]-b[0])){
+  const last=ports.at(-1);
+  if(last&&x-last.right<rx+last.rx+.036)last.right=x;
+  else ports.push({left:x,right:x,y,rx,ry});
+ }
+ const cuts=ports.map(({left,right,y,rx,ry})=>{
+  const p=[],n=fine?12:4;
+  for(const side of [1,-1])for(let i=0;i<=n;i++){
+   const a=pi*(i/n-.5),x=(side>0?right:left)+side*(rx+.018)*Math.cos(a),v=y+side*(ry+.017)*Math.sin(a);
+   p.push([unroll(x,v),v]);
+  }
+  return {p,box:bounds(p),deep:.12,fill:'dark',rim:'black',port:true};
+ });
+ if(cuts.length){
+  // Leave room for the rolled edge and keep the vertical fins clear.
+  const width=Math.max(...cuts.flatMap(c=>[-c.box[0],c.box[1]]))+.025;
+  const high=Math.max(...cuts.map(c=>c.box[3]))+.016;
+  const [a,b,,top]=diffuser.box;
+  diffuser.p=diffuser.p.map(([x,y])=>[x*Math.max(1,width/(b-.07)),y+Math.max(0,high-top)*(y-under)/(top-under)]);
+  diffuser.box=bounds(diffuser.p);
+  holes.unshift(...cuts);
+ }
  if(!look.keep){
   const N=2*Math.ceil(L/(fine?.042:.075)),M=fine?16:9;
   for(let i=0;i<N;i++)for(let j=0;j<M;j++){
@@ -159,6 +210,12 @@ function bumperOf(out,mat,end,look,plateAt,fine){
   const [s0,s1,y0,y1]=h.box,ms=(s0+s1)/2,my=(y0+y1)/2,ring=[];
   h.p.forEach((a,i)=>{const b=h.p[(i+1)%h.p.length],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/(fine?.045:.10)));for(let q=0;q<n;q++)ring.push([mix(a[0],b[0],q/n),mix(a[1],b[1],q/n)])});ring.push(ring[0]);
   const inset=(d,off)=>ring.map(([s,y])=>{const w=(s1-s0)/2,v=(y1-y0)/2;return at(ms+(s-ms)*(1-d/w),my+(y-my)*(1-d/v),off)});
+  if(h.port){
+   const d=-diffuser.deep;
+   if(fine)out.loft(mat('black'),[inset(-.003,d-.002),inset(-.001,d+.002),inset(.002,d+.003),inset(.004,d)]);
+   out.loft(mat('dark'),[inset(fine?.004:0,d),inset(.004,-h.deep)]);
+   continue;
+  }
   const edge=Math.min(.012,h.deep*.6);
   out.loft(mat(h.rim||look.skin||'paint'),[inset(0,0),inset(.004,-edge*.30),inset(.0075,-edge)]);
   if(h.deep>.012)out.loft(mat('dark'),[inset(.0075,-edge),inset(.008,-h.deep)]);
@@ -171,7 +228,7 @@ function bumperOf(out,mat,end,look,plateAt,fine){
    const t=h.slatWide||.007;out.loft(mat(h.slat||'black'),[row(-t,-h.deep),row(-t*.7,-.012),row(t*.5,-.010),row(t,-h.deep)],true);
   }
   for(const s of h.posts||[]){ // upright fins
-   const x=h.flip?-s*k:s*k;if(x<s0+.01||x>s1-.01)continue;
+   const x=h.flip?-s*k:s*k;if(x<s0+.01||x>s1-.01||cuts.some(c=>x>c.box[0]-.01&&x<c.box[1]+.01))continue;
    const col=(dx,off)=>[0,.25,.5,.75,1].map(q=>at(x+dx,mix(y0+.004,y1-.004,q),off));out.loft(mat(h.slat||'black'),[col(-.004,-h.deep),col(-.004,h.stand||-.008),col(.004,h.stand||-.008),col(.004,-h.deep)],true);
   }
  }
@@ -204,15 +261,6 @@ function bumperOf(out,mat,end,look,plateAt,fine){
  for(const o of both(look.marks)){ // small reflectors
   const s=(o.flip?-1:1)*o.at[0]*k,y=o.high!=null?under+o.high:level(o.at[1]),w=(o.wide||.13)/2,t=(o.tall||.018)/2,row=(dy,off)=>Array.from({length:7},(_,i)=>at(s-w+2*w*i/6,y+dy,off));
   out.loft(mat(o.mat||'glow'),[row(-t,-.001),row(-t*.8,.005),row(t*.8,.005),row(t,-.001)]);
- }
- const pipes=[];
- for(const o of both(look.pipes)){
-  const x=(o.flip?-1:1)*o.at[0],y=under+(o.at[1]??.055),rx=o.r||.036,ry=o.ry||rx,p=at(x,y,0),z=p[2]+sign*(o.out??.012),n=fine?28:12;
-  const scale=new T.Matrix4().makeScale(rx,ry,1),to=new T.Matrix4().makeTranslation(x,y,z).multiply(scale);
-  out.solid(mat(o.mat||'chrome'),new T.CylinderGeometry(1,1,.17,n,1,true).rotateX(pi/2).translate(0,0,-.085),to.clone());
-  out.solid(mat(o.mat||'chrome'),new T.CylinderGeometry(.88,.88,.10,n,1,true).rotateX(pi/2).translate(0,0,-.05),to.clone());
-  out.solid(mat(o.mat||'chrome'),new T.RingGeometry(.88,1,n),to.clone());out.solid(mat('dark'),new T.CircleGeometry(.89,n).translate(0,0,-.05),to);
-  pipes.push([x,y,z,rx*.9,ry*.9]);
  }
  /** How far out the bumper stands behind a plate at these heights. */
  const shelf=(y0,y1)=>Math.max(...[-.26,-.13,0,.13,.26].flatMap(s=>[y0,(y0+y1)/2,y1].map(y=>at(s,y)[2]*sign)));
