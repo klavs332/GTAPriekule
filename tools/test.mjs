@@ -2266,6 +2266,10 @@ test('A ghost replay carries no headlights',()=>{
   draw(camera,700,me,0,[{...at(-8),ghost:true}]);assert.equal(state[1],1,'ghost');
   draw(camera,700,me,0,[{...at(-8),ghost:true},at(-20)]);assert.equal(state[1],2);
   assert.ok(Math.abs(state[22]+22.15)<1e-3||Math.abs(state[20+2]+20+2.15)<1e-3,'the real car has the second beam');
+  // The nearest cars light the road, whatever their place in the list, and one that drives away takes its beam along.
+  const rows=()=>Array.from({length:state[1]-1},(_,i)=>Math.round(-state[(5+i*2)*4+2])),crowd=[90,20,70,170,40,60,30,80].map(d=>at(-d));
+  draw(camera,700,me,0,crowd);const lit=rows();assert.deepEqual(lit,[22,32,42,62,72].slice(0,lit.length));assert.ok(lit.length>0);
+  draw(camera,700,me,0,[at(-50)]);assert.deepEqual(rows(),[52]);draw(camera,700,me,0,crowd,false);assert.equal(Math.round(-state[14]),22,'without the lights of the car itself');
   setHour(13);draw(camera,700,me,0,[]);assert.equal(state[1],0);
 });
 test('Kings has two through lanes, open to the T5 from both P114 entrances',()=>{
