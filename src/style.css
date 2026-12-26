@@ -566,31 +566,6 @@ kbd:empty{display:none}
 .stops p{font-size:14px;color:#dbdbdd;line-height:1.45;margin:0}
 #touch,#rim,#steerLevel{display:none}
 body{--rim:min(170px,44vw,46vh)}#rim svg{display:block;width:100%;height:100%;stroke:none}
-#compare{width:96vw;max-width:1800px}
-#compare .head{margin-bottom:10px}
-#compare h1{font-size:26px}
-.panoBar,.panoFoot{display:flex;align-items:center;gap:12px}
-.panoBar{margin:0 0 16px}
-.panoBar button{width:38px;height:38px;font-size:26px;background:#fff2}
-#subjects{font:600 16px 'Segoe UI',sans-serif;min-width:0;max-width:85%;color:#fff;background:#3c3735;padding:8px 12px;border:1px solid #ffffff44;border-radius:4px}
-#which{font-size:14px;color:#c5c5c8}
-#pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-#pair b{display:block;font:600 16px Bahnschrift,"Segoe UI",sans-serif;margin-bottom:8px}
-#pair canvas,#pair iframe{display:block;width:100%;height:clamp(250px,min(53vh,31vw),760px);border:0;border-radius:7px;background:#2a2625}
-#virtual{touch-action:none;cursor:grab}
-#virtual:active{cursor:grabbing}
-.panoFoot{margin-top:17px;font-size:14px}
-.panoFoot p{color:#d3d3d5;line-height:1.4;margin:0 auto 0 0;max-width:56ch}
-.panoFoot a{color:white;white-space:nowrap}
-#driveHere{font-weight:600;white-space:nowrap;padding:12px 16px}
-@media(max-width:820px){
- #pair{grid-template-columns:1fr}
- #pair canvas,#pair iframe{height:clamp(200px,29vh,440px)}
- .panoFoot{flex-wrap:wrap}
- .panoFoot p{display:none}
- #which{display:none}
- #subjects{font-size:14px}
-}
 @media(min-height:950px){.credits{bottom:11px}}
 @media(max-width:850px),(max-height:590px){
  :root{--pad:12px}
@@ -719,7 +694,7 @@ a{color:inherit}
 #mapTip{position:absolute;left:0;top:0;padding:6px 11px;pointer-events:none;background:#131111f2;border-left:3px solid #ff7a45;border-radius:3px;box-shadow:0 5px 18px #0009;white-space:nowrap}#mapTip b{display:block;font-size:14px}#mapTip small{font-size:12px;color:#b7b7ba}
 .stops{display:flex;flex-direction:column;gap:8px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:3px;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}.stops>*{flex:none}
 .trial{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;padding:12px;background:#1a1716d9;border-left:3px solid #ff7a45}.trial>:is(b,small,#start,#exitRace){grid-column:1/-1}.trial small:empty{display:none}.trial small{font-size:13px;color:#c4c4c7}
-#start{grid-auto-flow:column;gap:10px}.trial #joker{font-size:13px}#mapCompare,#mapCurrent{color:#ff9468;font-size:13px}
+#start{grid-auto-flow:column;gap:10px}.trial #joker{font-size:13px}
 footer{flex:none;margin-top:8px;font-size:12px;line-height:1.5;color:#b7b7ba}footer details{max-height:34vh;overflow:auto;touch-action:pan-y}footer summary{cursor:pointer}
 /* It is the whole screen, the map under everything, the rest floats on it. */
 #map{--sun:linear-gradient(100deg,#ee5514,#c93f08);--glass:#1d1a19e6;--line:#ffffff24}
@@ -736,7 +711,7 @@ body:not([data-tour=map]) #overlay>#map{width:100%;height:100%;border:0;border-r
 #find:focus-within{border-color:#ff7a45;box-shadow:0 0 0 3px #d9460a40,0 0 26px #d9460a55}#hits{background:#1d1a19fa;border-color:var(--line);border-radius:4px}.head #hits button{border-radius:4px}.head #hits button:hover{background:#d9460a45}#hits small{color:#b7b7ba}
 .stops{position:absolute;z-index:2;right:calc(env(safe-area-inset-right,0px) + 20px);top:calc(env(safe-area-inset-top,0px) + 88px);max-height:calc(100% - 108px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));width:300px;padding:14px;background:var(--glass);border:1px solid var(--line);border-radius:4px;backdrop-filter:blur(10px)}
 .stops p{margin:0 0 2px;font-size:13px;color:#c4c4c7}
-.trial{background:#2b2726;border:0;border-radius:4px}.trial button,#mapCompare,#mapCurrent{border-radius:4px}.trial #start{background:var(--sun);color:#fff}#mapCompare,#mapCurrent{color:#ff9468;background:#ffffff0f}
+.trial{background:#2b2726;border:0;border-radius:4px}.trial button{border-radius:4px}.trial #start{background:var(--sun);color:#fff}
 .zoom{right:calc(env(safe-area-inset-right,0px) + 334px);bottom:calc(env(safe-area-inset-bottom,0px) + 20px)}.zoom button{border-radius:4px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--line)}.zoom button:hover{background:#3b3634}
 #mapTip{background:#1d1a19f5;border-left:0;border-radius:4px;box-shadow:inset 0 0 0 1px #ff7a4580,0 6px 22px #000a}#mapTip small{color:#ff9468}
 #racePop .gold{background:var(--sun);color:#fff}#racePop button{border-radius:4px}
@@ -1145,8 +1120,8 @@ body{--beside:320px}
 }
 /* A large screen is also further away, so there everything is a fifth larger. The zoom also counts for vh. */
 @media(min-height:1250px) and (min-width:2000px) and (pointer:fine){
- #hud>*,#tour,.card:not(#map,#compare,#spot){zoom:1.2}
- .card:not(#map,#compare,#spot){max-height:calc(93dvh/1.2)}
+ #hud>*,#tour,.card:not(#map,#spot){zoom:1.2}
+ .card:not(#map,#spot){max-height:calc(93dvh/1.2)}
 }
 /* The drawn wheel stands where the small map was: lying down the map moves beside it, upright above it. */
 @media(pointer:coarse){

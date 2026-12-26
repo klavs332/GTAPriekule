@@ -592,7 +592,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  function picture(target,x,z,dir,pitch=0,zoom=1,hour=13,life=null,lift=2.45){
    const now=sky.hour;setHour(hour); // compared with photographs taken by day
-   // A second view of our own geometry. The Google iframe stays completely separate.
+   // A second view of our own geometry.
    const w=Math.max(1,target.clientWidth||target.width),h=Math.max(1,target.clientHeight||target.height);
    resize(w,h,Math.min(1.5,devicePixelRatio));
    land.gently(false);saloons.finish(x,z);for(const f of updates)f(x,z);land.gently(gentle);

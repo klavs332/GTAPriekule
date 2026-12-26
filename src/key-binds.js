@@ -15,7 +15,6 @@ export const groups=[
  ['Pārējais',[
   ['mute','Izslēgt vai ieslēgt skaņu','KeyN'],['full','Pilnekrāns','KeyF'],['clean','Paslēpt rādītājus','KeyH'],
   ['trip','Atiestatīt brauciena skaitītāju','KeyJ'],['rebuild','Atjaunot ceļmalas objektus','KeyB'],
-  ['compare','Salīdzināt ar Street View','KeyV'],['place','Mana vieta Google Street View','KeyG'],
   ['spot','Ziņot par vietu','F2'],['fps','FPS un grafikas līmenis','F3']]]
 ];
 export const actions=groups.flatMap(([,list])=>list).map(([id,name,...keys])=>({id,name,keys:[keys[0],keys[1]??null]}));

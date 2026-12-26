@@ -1,8 +1,6 @@
 import addresses from '../data/addresses.json';
 const {geo}=addresses;
-import {rainy} from './season.js';
-import {setRain,sky} from './night.js';
-import {car,closest} from './town.js';
+import {closest} from './town.js';
 import {surveys} from './neighbourhoods.js';
 import sections from '../data/drive_views.json';
 export {sections};
@@ -20,7 +18,7 @@ export function sectionStart(i){
 
 // The first eight landmarks also have stills in the original comparison
 // gallery. The road views pin the same panoramas and bearings inspected in
-// the browser. The iframe is loaded on demand, no panorama is stored.
+// the browser. Only the tools show them (tools/compare.mjs), players never see Google in the game.
 function streetView(name,x,z,heading,pitch,lat,lon,pano,zoom=.74){
  const embed='https://www.google.com/maps/embed?pb=!6m8!1m7!1s'+pano+
    '!2m2!1d'+lat+'!2d'+lon+'!3f'+heading+'!4f'+pitch+'!5f1';
@@ -96,7 +94,6 @@ export function comparisonLink(i){
  return 'https://www.google.com/maps/@?api=1&map_action=pano&pano='+camera.pano+'&viewpoint='+point+
    '&heading='+heading+'&pitch='+camera.panoPitch+'&fov=75';
 }
-const $=id=>document.getElementById(id);
 export function gps(x,z){
  x/=1000;z/=1000;
  const basis=[1,x,z,x*x,x*z,z*z];
@@ -118,50 +115,4 @@ export function viewpoint(i,heading=views[i][3]){
  const start=i===2?[33.91,-824.82]:i===29?[-1075.25,1047.75]:[x,z];
  const p=closest(...start,true,r=>!!r.name);
  return [{x:p.x,z:p.z,name},(heading-azimuth(x,z,0))*Math.PI/180];
-}
-export function comparison(world,go){
- const select=$('subjects'),screen=$('virtual'),frame=$('photo');
- let x,z,dir,pitch,zoom,drag=null,dirty=false;
- for(const [i,[name]] of views.entries())select.add(new Option(name,i));
- function draw(){
-  dirty=false;if($('compare').hidden)return;
-  const {rain,wet}=sky;if(!rainy)setRain(0,0); // the photographs were taken on dry days
-  world.picture(screen,x,z,dir,pitch,zoom);if(!rainy)setRain(rain,wet);
- }
- function schedule(){
-  if(!dirty){dirty=true;requestAnimationFrame(draw)}
- }
- function choose(){
-  const [name,,,,embed]=views[+select.value];
-  frame.title='Google Street View · '+name;
-  frame.src=embed;
-  $('external').href=comparisonLink(+select.value);
-  [x,z,dir,pitch,zoom]=comparisonCamera(+select.value);
-  $('which').textContent=(+select.value+1)+' / '+views.length;
-  draw();
- }
- function step(delta){select.selectedIndex=(select.selectedIndex+delta+views.length)%views.length;choose()}
- select.onchange=()=>{choose();select.blur()};
- $('previous').onclick=()=>step(-1);$('nextView').onclick=()=>step(1);
- $('driveHere').onclick=()=>go(viewpoint(+select.value)[0],dir);
- screen.onpointerdown=e=>{screen.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,dir,pitch]};
- screen.onpointermove=e=>{
-   if(!drag)return;
-   dir=drag[2]+(drag[0]-e.clientX)*(87*Math.PI/180)/(screen.clientWidth*zoom);
-   pitch=Math.max(-.72,Math.min(.94,drag[3]+(e.clientY-drag[1])*.002/zoom));schedule();
- };
- screen.onlostpointercapture=()=>drag=null;
- screen.onwheel=e=>{e.preventDefault();zoom=Math.max(.56,Math.min(2.4,zoom*Math.exp(-e.deltaY*.001)));schedule()};
- return {
-   open(){
-    let best=Infinity;
-    for(const [i,[,x,z]] of views.entries()){
-     const d=Math.hypot(car.x-x,car.z-z);
-     if(d<best){best=d;select.selectedIndex=i}
-    }
-    choose();
-   },
-   close(){frame.removeAttribute('src');world.resize();drag=null},
-   resize:schedule
- };
 }
