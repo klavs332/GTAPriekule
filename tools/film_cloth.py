@@ -60,9 +60,9 @@ def join(a, pa, b, pb):
 
 def normals(p, tris):
     f = np.cross(p[tris[:, 1]] - p[tris[:, 0]], p[tris[:, 2]] - p[tris[:, 0]]); return unit(sum(add(len(p), tris[:, k], f) for k in range(3)))
-def nearest(p, q, lot=3000):
+def nearest(p, q):
     """Index of the nearest q for every p, and how far it is."""
-    p, q = p.astype('f4'), q.astype('f4'); qq = (q * q).sum(1); i = np.concatenate([(qq - 2 * c @ q.T).argmin(1) for c in np.array_split(p, len(p) // lot + 1)]); return i, np.linalg.norm(p - q[i], axis=1)
+    p, q = p.astype('f4'), q.astype('f4'); qq = (q * q).sum(1); lot = max(40, int(4e7 / len(q))); i = np.concatenate([(qq - 2 * c @ q.T).argmin(1) for c in np.array_split(p, len(p) // lot + 1)]); return i, np.linalg.norm(p - q[i], axis=1)
 def relax(g, v, times, k=.6, soft=None):
     """Smooths values over the mesh; the rims only along themselves."""
     a, b = g.edges.T; rim = g.use != 2; on = np.zeros(len(v), bool); on[g.edges[rim]] = True; ok = rim | ~(on[a] | on[b]); wa, wb = ok | ~on[a], ok | ~on[b]
@@ -116,7 +116,7 @@ def closed(p, n, area, q, m, take=9000, reach=.12, seed=5):
     """How much of the light is kept away from the points p by the surfaces around them (q with normals m and their areas)."""
     rng = np.random.default_rng(seed); w = area / area.sum(); i = rng.choice(len(q), min(take, len(q)), replace=False, p=w) if len(q) > take else np.arange(len(q)); big = area.sum() / len(i)
     q, m = q[i].astype('f4'), m[i].astype('f4'); out = []; p = p + n * .002
-    for c, k in zip(np.array_split(p.astype('f4'), len(p) // 1500 + 1), np.array_split(n.astype('f4'), len(p) // 1500 + 1)):
+    for c, k in zip(np.array_split(p.astype('f4'), len(p) // 600 + 1), np.array_split(n.astype('f4'), len(p) // 600 + 1)):
         d = q[None] - c[:, None]; r2 = (d * d).sum(-1); r = np.sqrt(r2) + 1e-6; near = np.clip(1 - r / reach, 0, 1); up = np.clip((d * k[:, None]).sum(-1) / r, 0, 1); back = np.abs((d * m[None]).sum(-1)) / r
         out.append((up * back * near * big / (r2 * 3.14 + big)).sum(1))
     return np.clip(np.concatenate(out), 0, 1)
@@ -124,7 +124,7 @@ def closed(p, n, area, q, m, take=9000, reach=.12, seed=5):
 # --- pictures -----------------------------------------------------------------
 def fill(uv, tris, size, *values):
     """Like raster() of film_actors.py, for many small triangles: neighbours of one size are done together."""
-    out = [np.zeros((size, size, v.shape[-1])) for v in values]; hit = np.zeros((size, size), bool); p = np.stack([uv[..., 0] * size, (1 - uv[..., 1]) * size], -1)
+    out = [np.zeros((size, size, v.shape[-1]), 'f4') for v in values]; hit = np.zeros((size, size), bool); p = np.stack([uv[..., 0] * size, (1 - uv[..., 1]) * size], -1)
     q = p[tris] if uv.ndim == 2 else p; corner = [v[tris] if v.ndim == 2 else v for v in values]; lo, hi = np.floor(q.min(1) - 1).astype(int), np.ceil(q.max(1) + 1).astype(int); wide = (hi - lo).max(1); order = np.argsort(wide, kind='stable')
     det = (q[:, 1, 0] - q[:, 0, 0]) * (q[:, 2, 1] - q[:, 0, 1]) - (q[:, 2, 0] - q[:, 0, 0]) * (q[:, 1, 1] - q[:, 0, 1]); order = order[np.abs(det[order]) > 1e-7]; at = 0
     while at < len(order):

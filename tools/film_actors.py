@@ -200,7 +200,7 @@ def thin(mesh, triangles):
     """Fewer triangles where the shape does not need them (meshoptimizer from node_modules)."""
     code = """import {MeshoptSimplifier as M} from './node_modules/meshoptimizer/meshopt_simplifier.module.js';let s='';for await(const c of process.stdin)s+=c;const {i,p,u,n}=JSON.parse(s);await M.ready;M.useExperimentalFeatures=true;
     const [r,e]=M.simplifyWithAttributes(new Uint32Array(i),new Float32Array(p),3,new Float32Array(u),2,[.15,.15],null,n,1,[]);console.log(JSON.stringify([...r]));"""
-    r = subprocess.run(['node', '--input-type=module', '-e', code], input=json.dumps(dict(i=mesh.tris.reshape(-1).tolist(), p=mesh.points[mesh.pair].reshape(-1).tolist(), u=mesh.uv.reshape(-1).tolist(), n=triangles * 3)),
+    r = subprocess.run(['node', '--disable-wasm-trap-handler', '--input-type=module', '-e', code], input=json.dumps(dict(i=mesh.tris.reshape(-1).tolist(), p=mesh.points[mesh.pair].reshape(-1).tolist(), u=mesh.uv.reshape(-1).tolist(), n=triangles * 3)),
                        capture_output=True, text=True, check=True, cwd=Path(__file__).resolve().parent.parent)
     mesh.tris = np.array(json.loads(r.stdout)).reshape(-1, 3); keep, mesh.tris = np.unique(mesh.tris, return_inverse=True); mesh.tris = mesh.tris.reshape(-1, 3)
     pts, pair = np.unique(mesh.pair[keep], return_inverse=True); mesh.pair, mesh.uv = pair.reshape(-1), mesh.uv[keep]; mesh.points, mesh.skin = mesh.points[pts], mesh.skin[pts]; mesh.morphs = {k: d[pts] for k, d in mesh.morphs.items()}; return mesh
@@ -212,7 +212,7 @@ def point_normals(p, tris):
 
 def raster(uv, tris, size, *values):
     """Interpolates per-vertex values over the uv layout. Returns the images and a coverage mask."""
-    w, h = size; out = [np.zeros((h, w, v.shape[1])) for v in values]; hit = np.zeros((h, w), bool)
+    w, h = size; out = [np.zeros((h, w, v.shape[1]), 'f4') for v in values]; hit = np.zeros((h, w), bool)
     p = np.stack([uv[:, 0] * w, (1 - uv[:, 1]) * h], 1)
     for t in tris:
         a, b, c = p[t]; x0, y0 = np.floor(np.minimum(np.minimum(a, b), c) - 1).astype(int); x1, y1 = np.ceil(np.maximum(np.maximum(a, b), c) + 1).astype(int)
@@ -294,7 +294,7 @@ MEN = {
     'gatis': dict(height=1.86, body=(.42, 1., .6, .1), slope=((.07, .62), (1, .98, .90, .78, .62, .40, .2, .1)), more={
         'head-scale-horiz-incr': .32, 'head-square': .15, 'head-round': .3, 'head-fat-incr': .62, 'chin-width-incr': .4, 'chin-bones-incr': .1, 'chin-height-incr': .25,
         'neck-scale-horiz-incr': .7, 'neck-scale-depth-incr': .55, 'neck-double-incr': .3, 'torso-vshape-decr': .6, 'torso-scale-depth-incr': .3, 'stomach-tone-decr': .8, 'stomach-pregnant-incr': .38,
-        'measure-waist-circ-incr': .7, 'measure-hips-circ-incr': .25, 'torso-muscle-pectoral-decr': .4, 'torso-muscle-dorsi-decr': .6, '*-upperarm-shoulder-muscle-decr': .9, '*-upperarm-fat-incr': .3, '*-lowerarm-fat-incr': .3,
+        'measure-waist-circ-incr': .7, 'measure-hips-circ-incr': .25, 'torso-muscle-pectoral-decr': .4, 'torso-muscle-dorsi-decr': .6, '*-upperarm-shoulder-muscle-decr': .9, '*-upperarm-fat-incr': .3, '*-lowerarm-fat-incr': .2, '*-hand-fingers-diameter-decr': .6,
         '*-cheek-volume-incr': .6, '*-cheek-bones-decr': .3, 'forehead-scale-vert-decr': .2, 'forehead-temple-incr': .3,
         'nose-scale-horiz-incr': .1, 'nose-point-width-incr': .35, 'nose-volume-incr': .05, 'nose-width2-incr': .1, 'nose-hump-incr': .1, 'nose-base-up': .15,
         'eyebrows-trans-down': .5, 'eyebrows-trans-forward': .2, '*-eye-height2-decr': .4, '*-eye-eyefold-down': .5, '*-eye-corner2-down': .25,
@@ -305,7 +305,7 @@ MEN = {
         'nose-point-width-incr': .65, 'nose-volume-incr': .3, 'nose-scale-horiz-incr': .1, 'nose-width1-decr': .1, 'nose-scale-vert-incr': .08, 'nose-point-up': .2, 'nose-scale-depth-decr': .15,
         '*-eye-height2-decr': .15, '*-eye-eyefold-down': .2, '*-eye-bag-incr': .15, 'eyebrows-trans-down': .3,
         'mouth-scale-horiz-incr': .3, 'mouth-upperlip-volume-decr': .7, 'mouth-lowerlip-volume-decr': .5, 'mouth-lowerlip-height-decr': .2, 'mouth-trans-up': .1, 'mouth-trans-backward': .3, 'mouth-angles-up': .3,
-        '*-ear-wing-incr': .3, '*-ear-scale-decr': .15, '*-ear-shape-round': .6, 'measure-shoulder-dist-decr': .5, 'torso-scale-horiz-decr': .2, 'measure-upperarm-circ-decr': .5, 'torso-muscle-dorsi-decr': .5, '*-upperarm-shoulder-muscle-decr': .7}),
+        '*-ear-wing-incr': .3, '*-ear-scale-decr': .15, '*-ear-shape-round': .6, '*-hand-fingers-diameter-decr': .4, 'measure-shoulder-dist-decr': .5, 'torso-scale-horiz-decr': .2, 'measure-upperarm-circ-decr': .5, 'torso-muscle-dorsi-decr': .5, '*-upperarm-shoulder-muscle-decr': .7}),
 }
 NEUTRAL = lambda: BASE + macro(.5, .5, .5, 0)
 def shape(man):
@@ -717,7 +717,7 @@ def build(who):
     put(brow, 560 if g else 330, 8, browflow, .0058 if g else .0055, .0032, [14, 15], np.array(H['brow']) * 1.25, .06, .07, soft=True, segments=1, twist=.35)
     if g:   # sparse hair on the forearms, more on the outside, lying towards the little finger
         for i, s in enumerate(('Left', 'Right')):
-            fore = frames[BONES.index(s + 'ForeArm')]; t = (P - heads[BONES.index(s + 'ForeArm')]) @ fore[:, 1]; w = (hit & ~headm) * WM[..., BONES.index(s + 'ForeArm')] * np.linalg.norm(np.cross(du, dv), axis=-1) * (np.linalg.norm(du, axis=-1) < .004) * smooth(.02, .09, t) * (1 - smooth(.20, .25, t)) * smooth(-.7, .5, -N @ fore[:, 2]); w = w.reshape(-1); rr = np.random.default_rng(60 + i)
+            fore = frames[BONES.index(s + 'ForeArm')]; t = (P - heads[BONES.index(s + 'ForeArm')]) @ fore[:, 1]; w = (hit & ~headm) * WM[..., BONES.index(s + 'ForeArm')] * np.linalg.norm(np.cross(du, dv), axis=-1) * (np.maximum(np.linalg.norm(du, axis=-1), np.linalg.norm(dv, axis=-1)) < .002) * smooth(.02, .09, t) * (1 - smooth(.20, .25, t)) * smooth(-.7, .5, -N @ fore[:, 2]); w = w.reshape(-1); rr = np.random.default_rng(60 + i)
             q = rr.choice(w.size, 330, p=w / w.sum()); r, c = q // ATLAS, q % ATLAS; cards.grow((r, c), flow(np.array([0, -.55, 0]) + fore[:, 1] * .8 + rr.normal(0, .22, (330, 3)), r, c), rr.uniform(.008, .014, 330), .0068, [6, 7, 12, 13], np.array(H['beard']) * 1.3, .32, full=.4, soft=2, segments=1, seed=62 + i, twist=.9)
     hair = cards.mesh(); lash = Fitted('sys/eyelashes/eyelashes01')
     up = [f for f in lash.faces if lash.at(v)[[p for p, _ in f], 1].mean() > eyes[0][1]]; lm = Mesh('lash', 'hair').polygons(lash.at(v), np.stack([lash.uv[:, 0] * .5 + .5, lash.uv[:, 1]], 1), up, lash.weights(W), {n: lash.move(m) for n, m in morphs.items()})
@@ -759,7 +759,7 @@ def hands(who, m, paint, rough0, heads, tails, frames):
     two = {}; [two.setdefault(k, []).append(i) for i, k in enumerate(m.pair)]; spot = lambda i: paint[int(np.clip((1 - from_[i, 1]) * ATLAS, 3, ATLAS - 4)) - 3:, int(np.clip(from_[i, 0] * ATLAS, 3, ATLAS - 4)) - 3:][:7, :7].reshape(-1, 3).mean(0); step = np.array([(spot(a), spot(b)) for q in two.values() for a in q for b in q if used[a] and not used[b]]); step = step[:, 1].mean(0) / step[:, 0].mean(0)
     at = lambda b: BONES.index('Left' + b); H = heads[at('Hand')]; palm = frames[at('Hand')][:, 2]; back = smooth(-.1, .55, -N @ palm); n1, n3, n12 = noise(S, 1., 71), noise(S, 3.5, 72), noise(S, 16, 73); n40 = noise(S, 40, 74)
     along = unit(heads[at('HandMiddle1')] - H); long = np.linalg.norm(heads[at('HandMiddle1')] - H); across = heads[at('HandPinky1')] - heads[at('HandIndex1')]; across = across - (across @ along) * along; wide = np.linalg.norm(across); across /= wide
-    u, l = ((P - heads[at('HandIndex1')]) @ across) / wide, ((P - H) @ along) / long; skin = skin * step ** smooth(.75, -.05, l)[..., None]; body = W[..., [k for k, i in enumerate(names) if BONES[i] == 'LeftHand']].sum(-1); h = np.zeros(S); red = np.zeros(S); crease = np.zeros(S); shine = np.zeros(S); line = lambda d, w: np.exp(-(d / w) ** 2)
+    u, l = ((P - heads[at('HandIndex1')]) @ across) / wide, ((P - H) @ along) / long; skin = skin * step ** smooth(.75, -.05, l)[..., None]; calm = blur(spread(skin, hit, 40), 14); skin = skin + (calm[hit].mean(0) - calm) * (.6 * smooth(-.05, .5, l))[..., None]; body = W[..., [k for k, i in enumerate(names) if BONES[i] == 'LeftHand']].sum(-1); h = np.zeros(S); red = np.zeros(S); crease = np.zeros(S); shine = np.zeros(S); line = lambda d, w: np.exp(-(d / w) ** 2)
     nail, rim = np.zeros(S), np.zeros(S); keep = np.array([1.12, .80, .68]); g = who == 'gatis'
     for f in ('Thumb', 'Index', 'Middle', 'Ring', 'Pinky'):
         ids = [at(f'Hand{f}{k}') for k in (1, 2, 3)]; own = W[..., [names.index(i) for i in ids]].sum(-1); mask = smooth(.35, .65, own); size = 1.25 if f == 'Thumb' else .82 if f == 'Pinky' else 1.
