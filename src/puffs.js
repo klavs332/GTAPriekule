@@ -6,13 +6,23 @@ import {SUN,nightDeclare,nightUniforms} from './night.js';
 // Smoke, dust, snow and spray: clouds of soft round puffs. All of them share one shader. A puff is lit like a
 // ball of cotton wool, by the sun from its side, by the lamps, headlights and brake lights after dark, and it
 // melts into whatever stands behind it instead of being cut off by the ground.
-/** The depth of the town as far as it is drawn: near, far. near 0 is without it. */
-export const softDepth={softMap:{value:null},softLens:{value:new T.Vector4()}};
-/** Before anything that uses it is drawn. post.js has copied the depth for its contact shadows a moment earlier. */
-export function takeDepth(renderer,scene,camera){
+// Computers know the depth of the town: post.js has copied it for its contact shadows, so that costs nothing more. The
+// player's car, where smoke is seen best, is drawn later. Ultra copies the depth once more for it, all others, also phones,
+// go by a box around that car. Over the bare ground a round puff is thin anyway.
+/** The depth of the town as far as it is drawn: near, far, the depth of the cabin, and 1 with the player's car in it. near 0 is without it. */
+export const softDepth={softMap:{value:null},softLens:{value:new T.Vector4(0,0,0,0)}};
+const carSpace={value:new T.Matrix4()},carBox={value:new T.Vector4(0,0,0,0)};
+/** Where the player's car is: its group in the scene, and its size from contact.js. */
+export function softCar(body,{half,height=1.42,front,rear}){
+ body.updateMatrix();carSpace.value.copy(body.matrix).invert();carBox.value.set(half,height,front,rear);
+}
+/** Before anything that uses it is drawn. post.js has copied the depth for its contact shadows a moment earlier. `whole` asks for the player's car, too. */
+export function takeDepth(renderer,scene,camera,whole=false){
  const map=renderer.getRenderTarget()?.depthTexture,pass=scene.userData.contact??=scene.getObjectByName('Priekule · saskares ēnas');
  softDepth.softMap.value=map&&pass?.visible?map:null;
- softDepth.softLens.value.set(softDepth.softMap.value?camera.near:0,camera.far,masked.near,0);
+ // From the driver's seat only the outline of the cabin is there, and no smoke touches it.
+ const car=whole===true&&softDepth.softMap.value&&!masked.near&&pass.userData.withCar?.();
+ softDepth.softLens.value.set(softDepth.softMap.value?camera.near:0,camera.far,masked.near,car?1:0);
 }
 let wisps=null;
 /** Wisps of smoke, the same every time: two layers of cloud in a repeating picture. */
@@ -33,14 +43,20 @@ function wispMap(){
  wisps.minFilter=T.LinearMipmapLinearFilter;wisps.generateMipmaps=true;wisps.needsUpdate=true;return wisps;
 }
 const vertexShader=nightDeclare+`
-attribute vec4 puff;uniform float scale,largest;uniform vec2 clear;
-varying vec4 v;varying vec3 glow;varying float reach;
+attribute vec4 puff;uniform float scale,largest;uniform vec2 clear;uniform mat4 carSpace;uniform vec4 carBox;
+varying vec4 v,carAt;varying vec3 glow,carRight,carUp;varying float reach;
 void main(){
  vec4 p=modelViewMatrix*vec4(position,1.);float far=max(.1,-p.z);
  // A puff right at the camera would cover the whole picture, so it fades out there.
  v=vec4(puff.y*smoothstep(clear.x,clear.y,far),puff.zw,far);
  gl_Position=projectionMatrix*p;
  float size=puff.x*scale/far;gl_PointSize=v.x<.004?1.:min(largest,size);reach=puff.x*.5*min(1.,largest/max(1.,size));
+ // Where the puff is, seen from the middle of the player's car, and in w its radius in metres if it reaches the car.
+ float radius=gl_PointSize*1.1*far/(scale*projectionMatrix[1][1]);
+ carAt=vec4((carSpace*vec4(position,1.)).xyz-vec3(0.,carBox.y*.5,(carBox.w-carBox.z)*.5),0.);
+ vec3 away=max(abs(carAt.xyz)-vec3(carBox.x,carBox.y*.5,(carBox.z+carBox.w)*.5),0.);
+ if(carBox.x>0.&&length(away)<radius*1.45)carAt.w=radius;
+ mat3 turn=mat3(carSpace)*transpose(mat3(viewMatrix))*radius;carRight=turn[0];carUp=turn[1];
  glow=vec3(0.);
  if(nightState[0].x>.05){
   ${ultra?`vec2 q;vec4 ids;vec3 way;
@@ -52,8 +68,8 @@ void main(){
  }
 }`;
 const fragmentShader=nightDeclare+`
-uniform sampler2D wisps;uniform highp sampler2D softMap;uniform vec4 softLens;uniform vec3 tint,dark;uniform float solid;
-varying vec4 v;varying vec3 glow;varying float reach;
+uniform sampler2D wisps;uniform highp sampler2D softMap;uniform vec4 softLens;uniform vec3 tint,dark;uniform float solid;uniform vec4 carBox;
+varying vec4 v,carAt;varying vec3 glow,carRight,carUp;varying float reach;
 void main(){
  vec2 c=(gl_PointCoord-.5)*2.;c.y=-c.y;
  float r2=dot(c,c);if(r2>1.)discard;
@@ -63,11 +79,17 @@ void main(){
  vec2 curl=texture2D(wisps,at).rg;
  float r=sqrt(r2)+(curl.r-.5)*mix(.75,1.15,v.z);
  float body=smoothstep(1.,mix(.08,-.1,v.z),r)*mix(1.,smoothstep(.22,.72,curl.g),solid*.65+.25*v.z)*(1.-r2*r2);
- ${ultra?`if(softLens.x>0.){
+ ${light||medium?'':`if(softLens.x>0.){
   float d=texelFetch(softMap,ivec2(gl_FragCoord.xy),0).r,behind=softLens.x*softLens.y/(softLens.y-d*(softLens.y-softLens.x));
   if(behind<softLens.z)behind=softLens.y; // the outline of the cabin, not the town
   body*=smoothstep(-.05,.35+reach*.55,behind-v.w+reach*.25*sqrt(1.-r2));
- }`:''}
+ }`}
+ // The car narrows towards the roof.
+ if(carAt.w>0.&&softLens.w<.5){
+  vec3 at_=carAt.xyz+c.x*carRight+c.y*carUp,p=abs(at_)-vec3(carBox.x,carBox.y*.5,(carBox.z+carBox.w)*.5);
+  p.xz+=max(0.,at_.y-carBox.y*.14)*vec2(.4,2.);
+  body*=smoothstep(0.,min(.35,.45*carAt.w),length(max(p,0.))+min(max(p.x,max(p.y,p.z)),0.));
+ }
  float alpha=v.x*body;if(alpha<.004)discard;
  vec3 n=normalize(vec3(c*.9+(curl-.5)*1.5,sqrt(1.-r2)+.25));
  vec3 sun=mat3(viewMatrix)*nightState[${SUN}].xyz,up=viewMatrix[1].xyz;
@@ -89,8 +111,8 @@ export function puffCloud(scene,{name,limit,tint,dark,solid=.5,clear=[.8,3.5],la
  geo.setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage));
  geo.setAttribute('puff',new T.BufferAttribute(data,4).setUsage(T.DynamicDrawUsage));
  const material=new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader,fragmentShader,uniforms:{scale:{value:600},largest:{value:ultra?Math.max(largest,900):largest},clear:{value:new T.Vector2(...clear)},
-  solid:{value:solid},wisps:{value:wispMap()},tint:{value:new T.Vector3(...tint)},dark:{value:new T.Vector3(...dark)},...softDepth,...nightUniforms}});
- const cloud=new T.Points(geo,material);cloud.name=name;cloud.frustumCulled=false;cloud.renderOrder=4;if(ultra)cloud.onBeforeRender=takeDepth;cloud.visible=false;scene.add(cloud);
+  solid:{value:solid},wisps:{value:wispMap()},tint:{value:new T.Vector3(...tint)},dark:{value:new T.Vector3(...dark)},...softDepth,carSpace,carBox,...nightUniforms}});
+ const cloud=new T.Points(geo,material);cloud.name=name;cloud.frustumCulled=false;cloud.renderOrder=4;if(!light&&!medium)cloud.onBeforeRender=(renderer,scene,camera)=>takeDepth(renderer,scene,camera,true);cloud.visible=false;scene.add(cloud);
  geo.setDrawRange(0,0);let count=0;
  return {
   cloud,
