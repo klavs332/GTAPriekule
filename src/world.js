@@ -11,6 +11,7 @@ import {car,specs,town,wrap,wheelGround,blocked,points,route,registerFences,trun
 import {ligoScene} from './ligo-scene.js';
 import {airfieldYard} from './airfield-yard.js';
 import {ground,ready} from './ground.js';
+import {garageStudio} from './garage-studio.js';
 import {lights,radiance} from './light.js';
 import {packNormals,packSky,standStill} from './memory.js';
 import {hazeEnd} from './haze.js';
@@ -190,7 +191,11 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis,ultra?beamHaze(scene):null);
  const smoke=exhaust(scene),fire=flames(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),crowd=driftCrowd(scene),passers=passersBy(scene),tins=capField(scene,caps,surfaceAt);
  /** The car he looks at in his garages, finished before he takes it. `null` lets go of it. */
- let spare=null;
+ let spare=null,studio=null;
+ function studioCar(kind){
+  studio?.dispose();studio=null;
+  if(kind)studio=garageStudio(renderer,kind,dressed(kind));
+ }
  const keyOf=kind=>kind+JSON.stringify(dressed(kind)??0);
  function ahead(kind){
   if(spare&&(!kind||spare.key!==keyOf(kind))){spare.auto.dispose();spare=null}
@@ -569,6 +574,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   else fit(usual*(inside?share(CABIN)*seat.field:filmed||inspecting?1:share(ROAD)),usual);
   flakes(dt,camera,tall);tins.update(dt,x,z);passers.update(dt,life,camera.position);dark(camera,tall,car,pitch,life?.cars.length?others.concat(life.cars):others,!rolling);
   rain(dt,camera,tall,car,others);lawn(camera,x,z);
+  if(studio)return studio.draw(shape);
   water.reflect(renderer,scene,camera,dt);
   mask(inside&&post.masks);
   speedFx.render(renderer,camera,filmed||staged?0:envelope.blur,dir+car.slip,pitch);
@@ -693,6 +699,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(peeked)[mode,inspecting]=on?[1,false]:peeked;
    if(!on)peeked=null;
   },
+  studioCar,
   /** The cars of a race that may start soon, see peers.js. */
   caps:tins,expect:company.expect,ahead,finished,visit:land.visit,warm,resize,reset,straighten,cycle,inspect,show,stage,turnStage,setCar,neon,raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

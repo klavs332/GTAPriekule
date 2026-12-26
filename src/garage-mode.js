@@ -46,7 +46,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
   // The car was changed in the menu while it stood in a garage: that one is taken now.
   const p=atRow(car.x,car.z);if(p&&p.v>1.2&&p.v<back&&taken(top[p.i]))pose(middle(p.i),OUT,false);
  }
- function shut(){if(!show)return;show=null;doors.wait(null);world.ahead(null);world.visit(false);$('stalls').hidden=true;$('hud').classList.remove('scene')}
+ function shut(){if(!show)return;studioOff();show=null;doors.wait(null);world.ahead(null);world.visit(false);$('stalls').hidden=true;$('hud').classList.remove('scene')}
  /** Whatever was on is over; the car stays where it is, or goes where the caller puts it. */
  function cancel(){
   selection++;
@@ -115,8 +115,24 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
   if(own>=0&&top[doorOf(own)]===own)pose(middle(doorOf(own)),seat(car.kind,boxes[own].nose),boxes[own].nose);else pose(0,-11.5,false);
   world.reset(false);
  }
+ const studio=$('stallStudio');
+ function studioOff(){
+  if(!show.studio)return;
+  show.studio=false;world.studioCar(null);
+  studio.setAttribute('aria-pressed','false');
+ }
+ studio.onclick=()=>{
+  studio.blur();
+  if(!show)return;
+  if(show.studio)return studioOff();
+  const kind=kindAt(show.at);
+  if(!kind||!available(kind,true))return;
+  world.studioCar(kind);show.studio=true;
+  studio.setAttribute('aria-pressed','true');
+ };
  /** Opens the door here and shuts the others. */
  function point(){
+  studioOff();
   selection++;
   if(bring()){fill();stand()}
   const n=garageAt(show.at),i=n<0?-1:doorOf(n),kind=kindAt(show.at);
@@ -148,6 +164,8 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
    b.setAttribute('aria-pressed',String(i===at));b.classList.toggle('empty',!k);b.onclick=e=>{e.currentTarget.blur();turn(i-show.at)};return b;
   }));
   const dots=$('stallDots'),lit=dots.children[at];dots.scrollLeft=lit.offsetLeft-(dots.children[0].offsetLeft||0)-dots.clientWidth/2+lit.offsetWidth/2;
+  studio.hidden=!kind;
+  studio.disabled=!!kind&&!available(kind,true);
   $('stalls').dataset.car=kind||'';
  }
  /** The first press asks, the second one within a few seconds sells. */
@@ -262,6 +280,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
  /** One step of the picture; false when the player drives himself. */
  function step(dt){
   if(show){
+   if(studio.disabled&&available(kindAt(show.at),true))studio.disabled=false;
    show.t+=dt;doors.shot=view();
    // The car he stays at is built and its shaders made while nothing on the screen moves.
    const kind=show.t>PAN+READY&&!show.swap&&show.at<boxes.length&&kindAt(show.at);
