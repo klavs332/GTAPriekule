@@ -2,7 +2,7 @@
 // programs of the workshops, see tuning.js, and every figure of theirs follows from them. The player's
 // car changes nothing here. Their tyres change with the race and the season, see `shod` below.
 // `load` is what lies in the boot, in kg: potatoes, as Eduards says himself.
-// `torque` is what no workshop sells: Arvīds' engine is worn, and in his own Golf Gatis has a program he
+// `torque` is what no workshop sells: Mārtiņš's engine is worn, and in his own Golf Gatis has a program he
 // keeps to himself. It is the only car stronger than a player can build it.
 export const built={
  arvids:{torque:.95},

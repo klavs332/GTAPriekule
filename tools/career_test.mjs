@@ -40,7 +40,7 @@ test('Bosses open one after another, each wants only ordinary races won first, a
  assert.ok(c.done&&c.next()===null&&events.every(e=>c.open(e.id)));
  for(const e of events)assert.ok(bosses[e.talk].intro.length&&bosses[e.talk].win.length&&bosses[e.talk].lose.length);
 });
-test('Arvīds wants any two different ones of his four races, and nothing else counts for him or theirs for the next one',()=>{
+test('Mārtiņš wants any two different ones of his four races, and nothing else counts for him or theirs for the next one',()=>{
  const own=racesOf(ladder[0]).map(e=>e.id);assert.deepEqual(own,['arvids-drags1','arvids-drags3','dzirnavas','iela1']);assert.ok(ladder.slice(1).every(b=>!racesOf(b).length));
  for(const a of own)for(const b of own)if(a!==b){
   const c=career();c.finish('diena1',true,99);c.finish('iela2',true,20);assert.deepEqual(c.asks(ladder[0]),{have:0,need:2,of:4,left:2});
@@ -50,7 +50,7 @@ test('Arvīds wants any two different ones of his four races, and nothing else c
   c.finish('diena1',true,99);assert.ok(c.ready);
  }
 });
-test('A career from before Arvīds had races of his own loses nothing but the times on his old roads',()=>{
+test('A career from before Mārtiņš had races of his own loses nothing but the times on his old roads',()=>{
  let text=JSON.stringify({version:5,money:700,beaten:0,races:1,wins:{diena1:1,arvids2:1},best:{diena1:80,arvids2:18}});
  const c=career({saved:text,save:t=>text=t});assert.ok(c.ready&&c.open('arvids')&&c.asks(ladder[0]).left===0&&c.asks(ladder[0]).have===0);assert.deepEqual([c.state.best.diena1,c.state.best.arvids2,c.state.wins.arvids2,c.state.money],[80,undefined,1,700]);
  c.store();const again=career({saved:text});assert.ok(again.ready,'also after a restart');again.finish('arvids2',true,17);assert.ok(again.finish('arvids',true,100).beat&&again.next().id==='velta'&&!again.ready);
@@ -67,7 +67,7 @@ test('It starts with the Golf 3, and every boss but E.Z and Klāvs gives his own
   }else if(['ligo','klavs'].includes(e.id)){const n=c.cars.length+c.waiting.length;assert.equal(lotOf(e),undefined);assert.ok(beat(c,e.id).beat&&c.cars.length+c.waiting.length===n,e.id+' keeps his car')}
   else{const lot=lotOf(e),all=()=>c.cars.length+c.waiting.length,had=all();assert.ok(!c.lotOpen(lot));beat(c,e.id);assert.ok(c.lotOpen(lot)&&all()===had)}
  }
- assert.deepEqual(ladder.map(rank),[9,8,7,6,5,4,3,2,1]);assert.deepEqual([rank(ladder_('gatis')),rank(ladder_('klavs'))],[3,2]);
+ assert.deepEqual(ladder.map(rank),[10,8,7,6,5,4,3,2,1]);assert.deepEqual([rank(ladder_('gatis')),rank(ladder_('klavs'))],[3,2]);
  const g=c.car(ladder_('gatis').wins);assert.ok(g.turbo&&g.sprauslas&&g.ecu===15,'Gatis fits the parts before he hands it over');
  assert.ok(c.car('cls500').kompresors&&c.car('cls500').ecu===15&&c.car('e46t').turbo&&c.car('e46t').ecu===10,'the others come as they were driven');
  assert.deepEqual([...collection].sort(),Object.keys(tanks).filter(k=>k!=='t5').sort(),'every car can be had but the van');assert.ok(!c.owns('t5'),'the van was only borrowed');
@@ -882,10 +882,10 @@ test('The guide knows the way to every car at every moment of the career',()=>{
  const name=k=>'<'+k+'>',at=(c,k)=>waysTo(c).find(w=>w.kind===k);
  const c=career();
  assert.deepEqual(waysTo(c).map(w=>w.kind),collection);assert.equal(at(c,'golf3').state,'own');
- assert.equal(nextStep(c,name).go,'race');assert.match(nextStep(c,name).title,/^Uzvari vēl 2 no 4 sacīkstēm$/);assert.match(nextStep(c,name).text,/izaicināt Arvīdu.*Pie Kvantas/);
- assert.equal(at(c,'bora').state,'boss');assert.match(at(c,'bora').text,/^Uzvari Arvīdu sprintā un dragā, tad pērc placī “Pie Kvantas”$/);
+ assert.equal(nextStep(c,name).go,'race');assert.match(nextStep(c,name).title,/^Uzvari vēl 2 no 4 sacīkstēm$/);assert.match(nextStep(c,name).text,/izaicināt Mārtiņu.*Pie Kvantas/);
+ assert.equal(at(c,'bora').state,'boss');assert.match(at(c,'bora').text,/^Uzvari Mārtiņu sprintā un dragā, tad pērc placī “Pie Kvantas”$/);
  assert.equal(at(c,'xc60').state,'locked');assert.match(at(c,'xc60').text,/^Uzvari Veltu sprintā un dragā, un auto ir tavs$/);assert.match(at(c,'s4').text,/^Uzvari Gati dragā un sprintā/);
- prove(c);assert.equal(nextStep(c,name).go,'boss');assert.equal(nextStep(c,name).title,'Izaicini Arvīdu');
+ prove(c);assert.equal(nextStep(c,name).go,'boss');assert.equal(nextStep(c,name).title,'Izaicini Mārtiņu');
  c.finish('arvids',true,100);assert.match(nextStep(c,name).text,/^Uzvari dragā, un atveras/,'only what is left');
  c.finish('arvids2',true,100);assert.equal(at(c,'bora').state,'buy');
  c.state.money=1000;assert.match(at(c,'bora').text,/Vēl vajag 400/);c.state.money=1400;assert.match(at(c,'bora').text,/Naudas pietiek/);
