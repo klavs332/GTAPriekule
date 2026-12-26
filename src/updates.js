@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.274',date:'26.12.2026.',title:'Firefox: mazāk rāvienu braucot',changes:[
+  ['Firefox: mazāk rāvienu braucot',
+   'Attēls vairs neapstājas, kad blakus pirmoreiz parādās cits auto',
+   'Firefox auto sagatavo pirms braukšanas, tāpēc pirmā ielāde var būt garāka']
+ ],tip:'Firefox pirms Spēlēt mirkli uzkavējies sākuma lapā, tad ielāde būs īsāka.'},
  {version:'1.273',date:'26.12.2026.',title:'Šeideri top vienlaikus ar pilsētas būvēšanu',changes:[
   ['Ātrāka ielāde datorā',
    'Grafiku spēle gatavo jau tad, kad pilsēta vēl tiek būvēta',
