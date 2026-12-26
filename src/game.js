@@ -393,7 +393,8 @@ async function run(){
    const spec=specs[car.kind]||null,drag=mode.drag&&!!spec;if(drag&&mode.held)shift=0; // first the lights
    const manual=(box.manual||drag)&&!!spec;
    const own=rig.drive(car.speed,manual),input=own?{...own,hand:own.hand||keys.hand}:pad.drive(keys,car.speed,manual),{gear,refused}=(drag?dragBox:box).want(car,spec,shift,rig.lever);
-   shift=0;if(refused)notify('Šim ātrumam pārnesums neder',1200);
+   if(mode.rolling)box.follow(car.phys,(car.engine?.gear??0)+1);
+   shift=0;if(refused&&!mode.rolling)notify('Šim ātrumam pārnesums neder',1200);
    if(!drag){lastGear=1;left=0;return gear===null?input:{...input,gear}}
    // An H-pattern passes neutral: what counts is the engine speed when the old gear was left.
    // After a crash there is no need to change down by hand, and the brake is the way back as usual.
@@ -1011,7 +1012,7 @@ async function run(){
      let struck=0;
      if(mode.parked||story.rolling||gone);
      else if(sinking(car))gone=sink(car,t);
-     else struck=drive(t,mode.held||story.held?mode.drag?{...braked,rev:travel(input.forward)}:braked:input);
+     else struck=drive(t,mode.rolling&&!story.held?mode.rolling:mode.held||story.held?mode.drag?{...braked,rev:travel(input.forward)}:braked:input);
      if(!mode.parked&&!story.rolling&&plunge(car)){
        const hard=Math.min(1,.35+car.sink.speed/22);
        towed=mode.life.tow(TOW);sound.splash(hard);if(!calm)pad.rumble(hard);endSlide(false);

@@ -655,6 +655,9 @@ body{--rim:min(170px,44vw,46vh)}#rim svg{display:block;width:100%;height:100%;st
 @keyframes lastText{0%,100%{background:#a3200f}50%{background:#ff4a30}}
 @media(max-width:850px),(max-height:590px){#race.knock{top:calc(var(--pad) + 48px);right:calc(var(--pad) + 50px);padding:4px 9px;min-width:158px;border-radius:9px;gap:0 10px;& #racePlace{font-size:20px}& #raceLap,& #raceTimer{font-size:14px}& #raceInfo{font-size:11px}& #raceOrder{margin-top:2px;padding-top:2px;font-size:12px;line-height:1.35}& #raceGap{font-size:12px}&.last #raceGap{margin-top:3px;padding:3px 6px}}}
 @media(max-width:660px){#race.knock:not([hidden])~#chat{top:236px}}
+/* Follow the leader: the same card, and a bar that is full once the leader has got away. */
+#duelBar{display:none}#race.duel #duelBar{order:2;grid-column:1/-1;display:block;height:6px;margin-top:4px;border-radius:3px;background:#ffffff24;overflow:hidden;& b{display:block;height:100%;border-radius:3px;background:#ff9a86;transform-origin:left;transform:scaleX(0)}}
+#race.duel{min-width:230px;& #raceGap{margin-top:5px}}#race.duel.burn #raceOrder b{color:#ff8a3d;font-weight:600}#race.duel.leads{& #duelBar b{background:#8fe3a4}& #raceGap{color:#8fe3a4}}
 @media(prefers-reduced-motion:reduce){#race.knock.last,#race.knock.last #raceGap{animation:none}#race.knock.last{box-shadow:0 0 0 3px #ff523a}}
 @media(pointer:coarse){#shifts{bottom:96px;width:min(44vw,420px)}#shifts kbd{display:none}}
 @media(max-height:590px){#lights{top:132px;padding:8px 14px}#lights i{width:30px;height:30px}#lights b{font-size:15px}}
