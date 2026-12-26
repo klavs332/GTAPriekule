@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.268',date:'26.12.2026.',title:'Auto maiņa bez sastinguša attēla',changes:[
+  ['Auto maiņa bez sastinguša attēla',
+   'Mainot auto vai tā izskatu, spēle vairs neapstājas uz vairākām sekundēm',
+   'Kamēr jaunais auto top, redzams vecais, un garāžas durvis atveras, kad jaunais ir gatavs']
+ ]},
  {version:'1.267',date:'26.12.2026.',title:'iPhone: spēle vairs nepaliek neatvērta un pēc nokrišanas sāk vieglāk',changes:[
   ['iPhone un citi telefoni',
    'Ja pārslēdzies uz citu lietotni un atgriezies, 3D skats vairs nepaliek melns vai sastindzis',
