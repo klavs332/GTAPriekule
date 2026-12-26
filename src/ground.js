@@ -33,6 +33,7 @@ import {chippings,blocks,glint,CHIPPINGS} from './road-relief.js';
 import {soak,groundWater} from './rain.js';
 import {grass as blades,ditchGrass,lawnColour,lawnBare,clumps} from './grass.js';
 import {asset} from './stream.js';
+import {groundPainter} from './ground-painter.js';
 import asphalt from '../data/materials/asphalt_01.jpg';
 import lawn from '../data/materials/lawn.jpg';
 import cobble from '../data/materials/concrete_pavers.jpg';
@@ -614,11 +615,12 @@ const MASK=320,lawns=!light&&!medium&&!winter;
 /** Paints a tile at once. */
 export const surface=(...a)=>whole(painting(...a));
 function whole(work){for(;;){const {done,value}=work.next();if(done)return value}}
-/** The same a part at a time, so that no single frame waits for all of it. */
-function*painting(X,Z,high,stamp){
- const x=X*W,z=Z*W,res=high?pick(768,1024,1536,2048):pick(192,256,320),canvas=document.createElement('canvas');
- canvas.width=canvas.height=res;
- const c=canvas.getContext('2d',{alpha:true,willReadFrequently:!high&&lawns});
+const sizeOf=high=>high?pick(768,1024,1536,2048):pick(192,256,320);
+/** The same a part at a time, so that no single frame waits for all of it. With a `pen` it is only written down, see ground-painter.js. */
+function*painting(X,Z,high,stamp,pen=null){
+ const x=X*W,z=Z*W,res=sizeOf(high),canvas=pen?null:document.createElement('canvas');
+ if(canvas)canvas.width=canvas.height=res;
+ const c=pen||canvas.getContext('2d',{alpha:true,willReadFrequently:!high&&lawns});
  c.scale(res/W,res/W);c.translate(-x,-z);
  yield canvas; // see step()
  const {areas,streams,roads,buildings,trees,shrubs,walks,fences,wear,corners}=paintCells.get(key(X,Z))||empty;
@@ -942,7 +944,10 @@ function*painting(X,Z,high,stamp){
    c.scale(1.35,2.3);shadow(0,.06,1,.95);
    c.restore();
  }
+ if(pen)return null;
  const tex=new T.CanvasTexture(canvas);tex.anisotropy=pick(2,4,6,8);
+ // The graphics card has it then, and the canvas of a detailed tile takes as much room again.
+ if(high)tex.onUpdate=()=>{tex.onUpdate=null;canvas.width=canvas.height=0};
  return tex;
 }
 let roadOverlay;
@@ -1001,6 +1006,7 @@ export function ground(scene){
  let soft=false,visiting=false;
  const NEAR=60**2; // around the garages: all that is seen from their forecourt
  let job=null,rest=0; // a tile takes several frames: find the lawns, paint, show
+ const painter=groundPainter([stamp]),WAIT={}; // WAIT: nothing more to do in this frame
  function plan(a,b,x,z){
    centerX=a;centerZ=b;
    queue.length=0;
@@ -1085,7 +1091,7 @@ export function ground(scene){
      if(job.ready){show(job,job.tex,job.mesh);job=null;rest=1;return}
      // Some milliseconds in each frame, more for ground that is missing close by.
      const end=performance.now()+(job.priority<100**2&&!tiles.has(job.id)?7:2.5);
-     do step();while(!job.ready&&performance.now()<end);
+     while(step()&&!job.ready&&performance.now()<end);
      return;
    }
    if(rest-->0||!queue.length)return;
@@ -1102,20 +1108,32 @@ export function ground(scene){
  function begin(q){job={...q,tex:null,mesh:null,ready:false,canvas:null};job.work=making(job)}
  /** Paints a tile and, where there is none yet, makes its mesh. */
  function*making(o){
+   if(painter?.ready&&update.sheet){
+     const far=o.far=painter.begin(sizeOf(o.high),!o.high&&lawns);
+     yield* painting(o.i,o.j,o.high,stamp,far.pen);far.finish();
+     const sheet=update.sheet(sizeOf(o.high),pick(2,4,6,8));o.tex=sheet.map;
+     // The worker draws while the mesh is made.
+     if(!tiles.has(o.id))o.mesh=yield* tile(o.i,o.j,o.high,o.tex);
+     for(let last=false;!last&&!far.failed;){const strip=far.strip();if(strip){sheet.put(strip);last=strip.last;if(last){o.tex.userData.pixels=far.pixels;far.drop();return}}yield WAIT}
+     // No answer: as without a worker.
+     o.mesh?.geometry.dispose();o.mesh?.material.dispose();o.mesh?.children[0]?.geometry.dispose();o.tex.dispose();o.far=o.tex=o.mesh=null;
+   }
    o.tex=yield* painting(o.i,o.j,o.high,stamp);yield;
    if(!tiles.has(o.id))o.mesh=yield* tile(o.i,o.j,o.high,o.tex);
  }
+ /** False when the rest has to wait for the next frame. */
  function step(){
    const {done,value}=job.work.next();
-   if(value)job.canvas=value;
+   if(job.far){if(!job.tex)job.far.flush();job.ready=!!done;return value!==WAIT}
+   if(value&&value!==WAIT)job.canvas=value;
    // A canvas only writes down what to draw and does it when somebody looks. One look after every part,
    // otherwise all of it is drawn in the single frame that hands the tile to the graphics card.
    if(!job.tex||!job.seen){job.seen=!!job.tex;if(lawns&&!job.high)job.canvas.getContext('2d').getImageData(0,0,1,1);else update.glance?.(job.canvas)}
-   job.ready=!!done;
+   job.ready=!!done;return true;
  }
  function drop(){
    if(!job)return;
-   job.tex?.dispose();
+   job.far?.drop();job.tex?.dispose();
    if(job.mesh){job.mesh.geometry.dispose();job.mesh.material.dispose();job.mesh.children[0]?.geometry.dispose()}
    job=null;
  }
@@ -1124,7 +1142,7 @@ export function ground(scene){
    if(!q.high||!lawns||tiles.get(q.id)?.userData.lawn)return false;
    if(!tiles.has(q.id))show({...q,high:false},surface(q.i,q.j,false,stamp));
    const m=tiles.get(q.id);
-   m.userData.lawn=m.material.map.image.getContext('2d').getImageData(0,0,MASK,MASK).data;
+   const {map}=m.material;m.userData.lawn=map.userData.pixels||map.image.getContext('2d').getImageData(0,0,MASK,MASK).data;map.userData.pixels=null;
    return true;
  }
  /** The plain version of a tile is kept while the detailed one is shown. */

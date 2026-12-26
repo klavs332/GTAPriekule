@@ -8,7 +8,7 @@
 
 **Pārbaude:** ātrdarbībai `node tools/fps.mjs` un `node tools/fps.mjs telefons`, pamīšus ar veco versiju. `PLAYERS=15` pieliek 15 citus auto, `NODRAW=1` izlaiž zīmēšanu un saskaita zīmējumus un trijstūrus, ar to var salīdzināt arī bez videokartes. Serverim `npm run test:server` (vajag Node 22), tīkla vienmērīgumam `node tools/testi.mjs net_test`.
 
-**Testi:** `node tools/testi.mjs <vārds>`, vārdi `device`, `quality`, `ultra`, `fps`, `shader_work`, `stream`.
+**Testi:** `node tools/testi.mjs <vārds>`, vārdi `device`, `quality`, `ultra`, `fps`, `shader_work`, `stream`, `ground_painter`.
 
 ## Pakāpeniska ielāde
 
@@ -25,7 +25,8 @@ Pēc pirmā kadra `library.background()` brīvā brīdī pieprasa pa vienai daļ
 ## Vienmērīgi kadri
 
 Raustīšanos rada nevis vidējais kadrs, bet atsevišķi gari. Tāpēc darbu, kas rodas braucot, dala pa kadriem:
-- Zemes flīzes krāso un ceļ `making()` failā `src/ground.js`, ap 2,5 ms kadrā. Audekls (canvas) zīmējumu izpilda tikai tad, kad kāds to lasa, tāpēc pēc katras daļas `land.glance` (`src/world.js`) aizsūta videokartei vienu pikseli. Citādi viss zīmējums izpildās vienā kadrā.
+- Zemes flīzes krāso cits procesora pavediens (`src/ground-painter.js`). Spēle tikai pieraksta, ko zīmēt (`making()` failā `src/ground.js`, ap 2,5 ms kadrā), pavediens to uzzīmē, un gatavo attēlu videokarte saņem joslās, ne vairāk kā 1 MB kadrā, tekstūrā, kas jau ir (`groundSheets`). Pildspalvai var tikai pavēlēt, neko nevar prasīt (`measureText`, `getImageData`), un vienīgais attēls ir ēnas zīmogs. Ja pavediena nav vai tas kļūdās, spēle krāso pati: audekls (canvas) zīmējumu izpilda tikai tad, kad kāds to lasa, tāpēc pēc katras daļas `land.glance` (`src/world.js`) aizsūta videokartei vienu pikseli.
+- Videokartes draiveris šeideri pabeidz tikai tad, kad ar to pirmoreiz zīmē. Tāpēc datorā un vidējā līmenī `firstDraws()` (`src/world.js`) ielādē ar katru šeideri uzzīmē vienu mazu lietu neredzamā attēlā. Arī ēnu kartes (`src/light.js`) un garāmbraucēju daļas (`src/life-models.js`) top ielādē.
 - Sacīkšu apli sāk zīmēt 80 m, pirms to redz (`src/race-rings.js`), un tā šeiderus sagatavo ielādē.
 - Mazo karti zīmē līdz 30 reizēm sekundē, un ielas tālāk uz priekšu krāso otrā audeklā (`renew()` failā `src/map.js`).
 - `src/instances.js` katram lietu veidam ir savs pārkārtošanas attālums, lai visi nepārkārtotos vienā kadrā.
