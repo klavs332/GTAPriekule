@@ -220,11 +220,11 @@ function pictureOf(c){const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpa
 function irisPicture([r,g,b]){
  const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d'),rgb=(k,a=1)=>`rgba(${[r,g,b].map(v=>Math.round(clamp(v*k)*255))},${a})`;
  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
- x.fillStyle='#d6cfc9';x.fillRect(0,0,512,256); // sclera below y=96 px, iris above
+ x.fillStyle='#c6bcb4';x.fillRect(0,0,512,256); // sclera below y=96 px, iris above
  for(let i=0;i<70;i++){let a=rnd()*512,y=256;x.strokeStyle=`rgba(190,70,60,${.05+rnd()*.13})`;x.lineWidth=.5+rnd();x.beginPath();x.moveTo(a,y);while(y>125+rnd()*70){y-=9;a+=(rnd()-.5)*12;x.lineTo(a,y)}x.stroke()}
  const pink=x.createLinearGradient(0,256,0,110);pink.addColorStop(0,'rgba(214,130,115,.75)');pink.addColorStop(.5,'rgba(224,165,150,.22)');pink.addColorStop(1,'rgba(230,220,215,0)');x.fillStyle=pink;x.fillRect(0,100,512,156);
- const h=x.createLinearGradient(0,0,0,100);h.addColorStop(0,'#030303');h.addColorStop(.34,'#050505');h.addColorStop(.38,rgb(.55));h.addColorStop(.52,rgb(1.12));h.addColorStop(.8,rgb(.85));h.addColorStop(.93,rgb(.38));h.addColorStop(1,rgb(.45,0));x.fillStyle=h;x.fillRect(0,0,512,100);
- for(let i=0;i<520;i++){const a=rnd()*512,y=36+rnd()*26,l=14+rnd()*34;x.strokeStyle=rnd()<.6?rgb(1.75,.10+rnd()*.32):rgb(.4,.12+rnd()*.3);x.lineWidth=.5+rnd()*1.6;x.beginPath();x.moveTo(a,y);x.lineTo(a+(rnd()-.5)*7,Math.min(92,y+l));x.stroke()}
+ const h=x.createLinearGradient(0,0,0,100);h.addColorStop(0,'#030303');h.addColorStop(.34,'#050505');h.addColorStop(.38,rgb(.55));h.addColorStop(.52,rgb(.92));h.addColorStop(.8,rgb(.70));h.addColorStop(.93,rgb(.24));h.addColorStop(1,rgb(.45,0));x.fillStyle=h;x.fillRect(0,0,512,100);
+ for(let i=0;i<520;i++){const a=rnd()*512,y=36+rnd()*26,l=14+rnd()*34;x.strokeStyle=rnd()<.6?rgb(1.45,.08+rnd()*.26):rgb(.4,.12+rnd()*.3);x.lineWidth=.5+rnd()*1.6;x.beginPath();x.moveTo(a,y);x.lineTo(a+(rnd()-.5)*7,Math.min(92,y+l));x.stroke()}
  return pictureOf(c);
 }
 /** Eyeball with a flat iris behind a bulging cornea. */
