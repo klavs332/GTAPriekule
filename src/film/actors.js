@@ -89,7 +89,7 @@ function complexion(g,eyes,beard){
   const spot=(u,v,w,h)=>Math.exp(-(((x-u)/w)**2+((y-v)/h)**2));
   const front=T.MathUtils.smoothstep(z,-1.3,.12),socket=spot(1,.15,.65,.41),nose=spot(.24,-1.54,.35,.15);
   const smile=spot(.78,-2.16,.19,.4),lip=spot(0,-2.69,.55,.19),temple=spot(1.95,.5,.5,1.08);
-  const shade=front*(.35*socket+.41*nose+.14*smile+.21*lip)+.19*temple;
+  const shade=front*(.25*socket+.41*nose+.14*smile+.21*lip)+.19*temple;
   const flush=front*(.85*spot(1.28,-.88,.59,.56)+.6*spot(0,-1.26,.39,.33))+.7*spot(2.35,-.67,.31,.66);
   const jaw=beard?front*.31*spot(1.12,-2.97,1.24,.86):0;
   rgb[i*3]=255*clamp(1-shade-jaw);
@@ -104,9 +104,9 @@ function own(m,key,edit){m.defines={...m.defines,NO_SNOW:1};if(edit){m.onBeforeC
 // Light creeps a little past the edge of the shadow in skin, and comes out red.
 const softEdge=s=>chunk(s,'lights_physical_pars_fragment',c=>c.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert',
  'float bend=dot(geometryNormal,directLight.direction);reflectedLight.directDiffuse+=mix(vec3(dotNL),clamp((bend+vec3(.34,.13,.09))/(1.+vec3(.34,.13,.09)),0.,1.),.75)*directLight.color*BRDF_Lambert').replace('void RE_Direct_Physical','float thin=0.;\nvoid RE_Direct_Physical')
- .replace(/}\s*void RE_IndirectDiffuse/,' reflectedLight.directDiffuse+=thin*vec3(.30,.055,.022)*directLight.color*clamp(.35-bend,0.,1.);\n}\nvoid RE_IndirectDiffuse')); // the sun shines through an ear
+ .replace(/}\s*void RE_IndirectDiffuse/,' reflectedLight.directDiffuse+=thin*vec3(.085,.020,.009)*directLight.color*clamp(.35-bend,0.,1.);\n}\nvoid RE_IndirectDiffuse')); // the sun shines through an ear
 /** What the shaders have to know about the face of one actor. */
-const mask=()=>({headAt:{value:1.6},eyeBall:{value:[new T.Vector4(),new T.Vector4()]},eyeWay:{value:[new T.Vector3(0,0,1),new T.Vector3(0,0,1)]},foldLeft:{value:[new T.Vector3(),new T.Vector3()]},foldRight:{value:[new T.Vector3(),new T.Vector3()]},folds:{value:null},grain:{value:null}});
+const mask=()=>({headAt:{value:1.6},eyeBall:{value:[new T.Vector4(),new T.Vector4()]},eyeWay:{value:[new T.Vector3(0,0,1),new T.Vector3(0,0,1)]},foldLeft:{value:[new T.Vector3(),new T.Vector3()]},foldRight:{value:[new T.Vector3(),new T.Vector3()]},folds:{value:null},grain:{value:null},shut:{value:0}});
 // Whatever the shapes add up to, lids slide over the ball and over the bulge of the cornea, which moves with the gaze.
 const lidded=(s,face,thick='.036')=>{
  s.uniforms.eyeBall=face.eyeBall;s.uniforms.eyeWay=face.eyeWay;
@@ -131,14 +131,14 @@ const skinLook=face=>s=>{
  s.fragmentShader='varying float vNeck;varying vec3 vFold;uniform sampler2D folds,grain;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
  thin=texture2D(bumpMap,vBumpMapUv).b;float fold=dot(texture2D(folds,vec2(vMapUv.x,(vMapUv.y-.375)/.625)).rgb-.5,vFold);
  diffuseColor.rgb*=(.88-.46*vNeck)*(1.+vec3(.75,1.15,1.2)*clamp(fold,-.42,.1));`);
- chunk(s,'bumpmap_pars_fragment',c=>c.replace(/vec2 dHdxy_fwd\(\) \{[^}]*\}/,`float reliefAt(vec2 p){return bumpScale*texture2D(bumpMap,p).x+.0021*dot(texture2D(folds,vec2(p.x,(p.y-.375)/.625)).rgb-.5,vFold);}
+ chunk(s,'bumpmap_pars_fragment',c=>c.replace(/vec2 dHdxy_fwd\(\) \{[^}]*\}/,`float reliefAt(vec2 p){return bumpScale*texture2D(bumpMap,p).x+.0017*dot(texture2D(folds,vec2(p.x,(p.y-.375)/.625)).rgb-.5,vFold);}
  vec2 dHdxy_fwd(){
   // Closer than one texel the step stays a texel wide, or the relief would show its squares.
   vec2 a=dFdx(vBumpMapUv),b=dFdy(vBumpMapUv);float m=max(1.,.0011/max(length(a),1e-7)),n=max(1.,.0011/max(length(b),1e-7)),h=reliefAt(vBumpMapUv);
   vec2 d=vec2((reliefAt(vBumpMapUv+a*m)-h)/m,(reliefAt(vBumpMapUv+b*n)-h)/n);
-  ${light?'':`vec2 p=vBumpMapUv*26.;float g=texture2D(grain,p).x;d+=.0006*vec2(texture2D(grain,p+a*26.).x-g,texture2D(grain,p+b*26.).x-g);`}
+  ${light?'':`vec2 p=vBumpMapUv*26.;float g=texture2D(grain,p).x;d+=.00011*vec2(texture2D(grain,p+a*26.).x-g,texture2D(grain,p+b*26.).x-g);`}
   return d;
- }`));
+ }`).replace(/normalize\( (dFd[xy]\( surf_pos\.xyz \)) \)/g,'$1')); // slopes in metres, as real as the mesh
  chunk(s,'normal_fragment_maps',c=>c.replace('dHdxy_fwd()','dHdxy_fwd()*smoothstep(.12,.5,abs(dot(normalize(vViewPosition),normal)))'));
 };
 let grainMade=null;
@@ -176,10 +176,10 @@ function materials(pic,info,face){
  };
  return {
   // The mesh is in metres. Only a fraction of a millimetre separates the pores from the skin.
-  skin:own(new T.MeshPhysicalMaterial({map:pic.skin,vertexColors:true,bumpMap:pic.detail,bumpScale:.004,roughnessMap:pic.detail,roughness:1.08,specularIntensity:.55,envMapIntensity:.82}),'skin',skinLook(face)),
+  skin:own(new T.MeshPhysicalMaterial({map:pic.skin,vertexColors:true,bumpMap:pic.detail,bumpScale:.0009,roughnessMap:pic.detail,roughness:1.08,specularIntensity:.7,envMapIntensity:.82}),'skin',skinLook(face)),
   hair:std({map:pic.hair,vertexColors:true,side:T.DoubleSide,alphaTest:.5,roughness:.6,envMapIntensity:.6},'hair',bothSides),
   // the soft ends of the hair, blended over the solid part; lashes are all soft
-  lash:std({map:pic.hair,vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,depthFunc:T.LessDepth,alphaTest:.02,roughness:.6,envMapIntensity:.6},'lash',s=>{bothSides(s);lidded(s,face,'.03')}),
+  lash:std({map:pic.hair,vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,depthFunc:T.LessDepth,alphaTest:.02,roughness:.6,envMapIntensity:.6},'lash',s=>{bothSides(s);s.uniforms.shut=face.shut;lidded(s,face,'.044+.07*shut');s.vertexShader='uniform float shut;\n'+s.vertexShader}),
   mouth:std({map:pic.mouth,vertexColors:true,side:T.DoubleSide,roughness:.26,color:0xd8d0cc,envMapIntensity:.35},'mouth',s=>chunk(s,'lights_fragment_end',c=>c+'\n reflectedLight.directSpecular*=vColor.r*vColor.r;reflectedLight.indirectSpecular*=vColor.r*vColor.r;')),
   cloth:std({map:pic.cloth,normalMap:pic.clothn,roughness:1,side:T.DoubleSide,normalScale:new T.Vector2(1.2,1.2)},'cloth',seam),
   leather:std({map:pic.leather,roughness:info.name==='gatis'?.72:.38}),
@@ -268,7 +268,7 @@ export async function castActor(id){
   const g=id==='gatis',c=(x,most=1.25)=>Math.min(most,Math.max(0,x)),down=c((g?.32:.12)+w.browDown*1.05+w.browInner*.4+w.sneer*.35);
   [[mien.foldLeft,w.browLeft,w.smileLeft],[mien.foldRight,w.browRight,w.smileRight]].forEach(([f,brow,smile])=>{
    f.value[0].set(c((g?.30:.14)+brow*.9+w.browInner*.5+w.eyeWide*.25-w.browDown*.2),down,c((g?.30:.16)+smile*.7+w.squint*.7+w.cheek*.8+w.sneer*.3));
-   f.value[1].set(c(.1+w.chin*1.1+w.press*.5+w.frown*.5),c((g?.12:.05)+w.frown*1.1+w.press*.35),c((g?.34:.2)+smile*1.05+w.sneer*.8+w.cheek*.4+w.wide*.25-w.puff-w.round*.4,1.2));
+   f.value[1].set(c(.1+w.chin*1.1+w.press*.5+w.frown*.5),c((g?.12:.05)+w.frown*1.1+w.press*.35),c((g?.24:.16)+smile*.88+w.sneer*.8+w.cheek*.4+w.wide*.25-w.puff-w.round*.4,1.2));
   });
  }
  const now={};let gaze=0;
@@ -291,7 +291,8 @@ export async function castActor(id){
   w.lidDown=clamp(-gaze/.45)*open;w.lidUp=clamp(gaze/.45)*open;w.squint=w.squint*(1-(w.blink||0)*.8)*(1-.3*w.cheek);w.eyeWide*=open*(1-.6*w.squint);
   // A small extension of the lid's existing arc opens the resting eye about 1.5 mm.
   // The full blink still closes it, and looking down relaxes the upper lid.
-  w.blink-=.13*open*(1-w.lidDown);
+  mien.shut.value=w.blink**2; // lashes lie on the cheek, not in it
+  w.blink-=.17*open*(1-w.lidDown);
   look3.mouth.color.setScalar(.16+.76*clamp(j*2+(w.wide||0)*.6+lifted*.5+(w.sneer||0)*.5+(w.tongue||0)*.6-shut*.6)); // little light gets between closed lips
   for(const m of faces)m.userData.shapes.forEach((n,i)=>{if(!/^(hang|raise)/.test(n))m.morphTargetInfluences[i]=w[n]||0});
   folds(w);

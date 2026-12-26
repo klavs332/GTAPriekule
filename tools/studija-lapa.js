@@ -10,7 +10,9 @@ import {postEffects} from './post.js';
 import {H} from './height.js';
 
 /** Faces to look at. An actor that knows feelings by name (kit.js) gets those of the same name instead. */
-const FACES={miers:{},smaids:{smile:.9,squint:.45,browUp:.15},dusmas:{browDown:1,squint:.6,sneer:.55,press:.5},bailes:{browUp:.9,browInner:.8,jaw:.25,wide:.3},skumjas:{browInner:1,press:.35,squint:.15},'šaubas':{browUp:.7,browDown:.3,press:.6,smile:.2},runa:{jaw:.42,wide:.35,tongue:.2},pūš:{round:1,jaw:.1},ciet:{blink:1},smejas:{smile:1,jaw:.45,squint:.8,wide:.3}};
+const FACES={miers:{},smaids:{smile:.8,squint:.25,cheek:.4,browUp:.12},smīns:{smileLeft:.8,cheek:.15,browRight:.25,squint:.2},dusmas:{browDown:1,squint:.45,sneer:.5,press:.5},bailes:{browUp:.75,browInner:.8,eyeWide:1,jaw:.28,wide:.45},
+ skumjas:{browInner:1,frown:.85,chin:.35,squint:.12,blink:.12},'šaubas':{browRight:1,browDown:.35,chin:.6,lipIn:.25,smileLeft:.12},brīnums:{browUp:1,eyeWide:.9,jaw:.4,round:.2},riebums:{sneer:1,browDown:.5,frown:.6,squint:.5,chin:.3},
+ runa:{jaw:.42,wide:.35,tongue:.2},pūš:{puff:1,round:.35},ciet:{blink:1},smejas:{smile:1,jaw:.45,squint:.45,cheek:.7,wide:.3,browUp:.2}};
 /** [how far away, how far round to his left, height above the eyes, aim below the eyes, lens in degrees, and where he looks if not into the lens: left, up] */
 const VIEWS={prieks:[1.1,0,0,.03,24],puse:[1.1,.62,.02,.03,24],tuvu:[.8,.35,0,.03,22],sans:[1.1,1.5,0,.03,24],acis:[.55,.25,0,0,14],mute:[.55,.2,-.03,.075,14],zobi:[.42,0,-.02,.078,11],acs:[.36,.2,0,0,9],lejup:[.55,.25,0,0,14,0,-.34],augsup:[.55,.25,0,0,14,0,.32],malas:[.55,.25,0,0,14,.5,0],pakausis:[1.2,2.7,.1,.03,24],krutis:[1.6,.45,0,.28,26],augums:[4.4,.5,-.5,.82,26],'augums-sans':[4.4,1.5,-.5,.82,26],'augums-mugura':[4.4,2.8,-.5,.82,26],rokas:[1.15,.35,-.35,.62,30]};
 const X=-182.4,Z=-799;let renderer,scene,camera,post,light,actor,rig,set,floor,uniforms,spin=0;
