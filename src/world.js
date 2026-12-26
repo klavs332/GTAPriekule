@@ -694,7 +694,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
   saloons.finish(car.x,car.z,level==='full');
   for(const [i,f] of updates.entries()){f(car.x,car.z);await step(.68+.08*(i+1)/updates.length)}
-  renderer.compile(scene,camera);post.compile();updates[0].prime(scene,camera);
+  renderer.compile(scene,camera);post.compile();updates[0].prime(scene);
   // The browser builds the shaders in the background. Where it cannot, all of them count as ready at once.
   const from=performance.now(),{programs}=renderer.info;
   for(;;){

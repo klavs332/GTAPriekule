@@ -395,8 +395,10 @@ export function lights(scene,renderer){
   if(all)for(const o of extra)o.castShadow=false;
   for(const o of boundless)o.frustumCulled=false;
  }
+ let first=null; // see prime()
  shadowMap.render=(lamps,world,camera)=>{
   if(!shadowMap.autoUpdate||!lamps.length)return;
+  if(first){const prime=first;first=null;prime(camera)}
   const {needsUpdate}=sun.shadow,job=next.part>=0?next:distant?.part>=0?distant:null;
   if(needsUpdate||job?.part===0)gather(world);
   draw(lamps,world,camera,ultra&&needsUpdate);
@@ -447,9 +449,10 @@ export function lights(scene,renderer){
  };
  /**
   * Builds the shadow shaders of everything that will throw a shadow somewhere, before anybody drives: renderer.compile() leaves them out,
-  * and the first look at each kind of thing would then stop the picture. One thing of every kind is drawn into a tiny map.
+  * and the first look at each kind of thing would then stop the picture. One thing of every kind is drawn into a tiny map, in the next
+  * picture: only there three.js knows how many lights there are, and with another number it would build other shaders.
   */
- update.prime=(world,camera)=>{
+ update.prime=world=>{
   const kinds=new Map(),{light}=background(1,box(1),new T.WebGLRenderTarget(4,4),()=>{}),{shadow}=light,old=[];
   world.traverse(o=>{
    if(!o.isMesh||!o.castShadow||o.count===0&&!o.instanceMatrix)return;
@@ -459,10 +462,16 @@ export function lights(scene,renderer){
    }
   });
   const list=[...new Set(kinds.values())];
-  for(const o of list){old.push([o.visible,o.frustumCulled,o.children]);o.visible=true;o.frustumCulled=false;o.children=[]}
-  shadow._frustum={setFromProjectionMatrix(){},intersectsObject:()=>true};
-  try{drawShadows([light],{visible:true,layers:world.layers,children:list},camera)}
-  finally{list.forEach((o,i)=>[o.visible,o.frustumCulled,o.children]=old[i]);shadow.map.dispose()}
+  // They share one material, and three.js looks for its shader again only when the next thing is instanced and the last was not, or the
+  // other way round. So each comes after one of the other sort.
+  const shared=o=>!o.customDepthMaterial&&![].concat(o.material).some(m=>m.alphaTest>0||m.alphaToCoverage),other=[true,false].map(many=>list.find(o=>!!o.isInstancedMesh===many&&shared(o)));
+  const row=list.flatMap(o=>[other[o.isInstancedMesh?1:0],o]).filter(Boolean);
+  first=camera=>{
+   for(const o of list){old.push([o.visible,o.frustumCulled,o.children]);o.visible=true;o.frustumCulled=false;o.children=[]}
+   shadow._frustum={setFromProjectionMatrix(){},intersectsObject:()=>true};
+   try{drawShadows([light],{visible:true,layers:world.layers,children:row},camera)}
+   finally{list.forEach((o,i)=>[o.visible,o.frustumCulled,o.children]=old[i]);shadow.map.dispose()}
+  };
   return list.length;
  };
  return update;
