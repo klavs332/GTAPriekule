@@ -1,7 +1,7 @@
 // Moving about in the panels with a gamepad or the keyboard. It works on whatever buttons, lists and
 // boxes the open panel has, so new ones need nothing here.
 // Where to begin, if not at the chosen or the golden button. The top of a long panel stays in view.
-const first={menu:'.head button',updates:'#updateGo',install:'.head button',map:'#legend summary',settings:'#levels [aria-pressed=true],[data-on]:not([data-on=spele]) :is(button,input,summary)',story:'#storyGo',career:'#blacklist [aria-pressed=true],#bossGo,#events button'};
+const first={named:'#nameForm button',menu:'.head button',updates:'#updateGo',install:'.head button',map:'#legend summary',settings:'#levels [aria-pressed=true],[data-on]:not([data-on=spele]) :is(button,input,summary)',story:'#storyGo',career:'#blacklist [aria-pressed=true],#bossGo,#events button'};
 
 /**
  * The best box to go to from `from`, or -1. Boxes are {left,top,right,bottom}. Prefers what lies
@@ -41,6 +41,10 @@ export function padMenu(host){
   page=card().dataset.screen;
   // The categories of a workshop are one step up: the mark starts at what is for sale.
   const every=targets(),wares=every.filter(e=>!e.closest('#shopTabs')),all=wares.some(e=>!e.closest('.head'))?wares:every;
+  if(panel==='front'){
+   const body=all.filter(e=>e.closest('#startBody')&&!e.matches('.back'));
+   return point((page==='play'&&all.find(e=>e.matches('#startGo,#startDockGo')))||body.find(e=>e.matches('[aria-pressed=true]'))||body[0]||all.find(e=>e.matches('[aria-selected=true]'))||all[0]);
+  }
   point(all.find(e=>e.matches(first[panel]||'[aria-pressed=true]'))||all.find(e=>e.matches('.gold:not(form *)'))||all.find(e=>!e.closest('.head'))||all[0]||null);
  }
  /** The panel was redrawn, as after buying: stay at the same place. */
@@ -59,7 +63,7 @@ export function padMenu(host){
   if(known>=0)trail.length=known;else if(['menu','settings','career','map','howto','story'].includes(from))trail.push(from);
   panel=name;at=null;fresh=true;since=performance.now();held.clear();
  }
- const scroller=()=>document.getElementById({updates:'updateList',career:'careerSide',settings:'settingsBody'}[panel]||panel);
+ const scroller=()=>document.getElementById({front:'startScroll',updates:'updateList',career:'careerSide',settings:'settingsBody'}[panel]||panel);
  function back(){
   if(list){aim.selectedIndex=list.index;aim.classList.remove('picking');list=null;return}
   if(document.activeElement?.matches('input'))return document.activeElement.blur();
@@ -143,19 +147,20 @@ export function padMenu(host){
    const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
    if(!name)return void(panel&&leave());
    if(name!==panel)enter(name);
-   if(fresh&&pad.active){fresh=false;way=pad.way;again=now+400}
+   if(fresh&&pad.active){fresh=false;way=panel==='front'?'':pad.way;again=now+400}
    if(!pad.active){
     if(aim)keep();else if(fresh&&typing&&targets().length)ready();
     return;
    }
    if(!aim&&!at)begin();else keep();
+   if(!aim)return;
    const to=pad.way;
    if(to!==way){way=to;again=now+400;if(to)move(to)}
    else if(to&&now>=again){again=now+(list?90:130);move(to)}
    if(pad.scroll)scroller().scrollTop+=pad.scroll*dt*1100;
    if(panel==='map'&&pressed.has('rb'))host.zoom(true);
    if(panel==='map'&&pressed.has('lb'))host.zoom(false);
-   if(panel==='settings'&&(pressed.has('rb')||pressed.has('lb'))){host.tab(pressed.has('rb')?1:-1);point(null);begin()}
+   if((panel==='settings'||panel==='front')&&(pressed.has('rb')||pressed.has('lb'))){host.tab(pressed.has('rb')?1:-1);point(null);begin()}
    if(pressed.has('a'))choose();
    else if(pressed.has('b'))back();
   }

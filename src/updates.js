@@ -5,6 +5,27 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.309',date:'27.12.2026.',title:'Dabiskāka atraušanās un piezemēšanās Vecpilī un vēl 1 jaunums',changes:[
+  ['Dabiskāks lēciens Vecpilī',
+   'Uz tramplīna piekare izstiepjas. Auto slīpums gaisā atkarīgs no ieskrējiena un nogāzes, to mazliet vari mainīt ar gāzi un bremzēm',
+   'Priekšējie un aizmugurējie riteņi var piezemēties katrs savā brīdī. Piekare uzņem triecienu un atgriežas vietā'],
+  ['Plašāka Vecpils trase',
+   'Aplis tagad ir 13 metrus plats. Katrā malā ir par pusmetru vairāk vietas',
+   'Abās pusēs ir zemes vaļņi kā Līgo trasē. Uzbraucot uz nogāzes, auto sasveras un zaudē ātrumu',
+   'Uz vaļņiem aug zāle, aiz tiem ir koku puduri un starp tiem var redzēt nākamos līkumus']
+ ]},
+ {version:'1.308',date:'27.12.2026.',title:'Xbox pults sākuma lapā un spēles palaišana no Edge',changes:[
+  ['Xbox pults jau sākuma lapā',
+   'Ar LB un RB pārslēdz sadaļas, ar A izvēlies un ar B atgriezies pie “Spēlēt”',
+   'Xbox pārlūkā Edge vari sākt ar viesvārdu bez tastatūras. Grafika sākumā ir viegla',
+   'Ja Edge piedāvā instalēt spēli, sākuma lapā redzēsi instalēšanas pogu. Citādi saglabā saiti izlasē ar zvaigznīti']
+ ],tip:'Xbox pārlūkā Edge atver priekule.autobums.lv/?xbox. Ja svira kustina kursoru, turi nospiestu Menu un ieslēdz spēles vadību.'},
+ {version:'1.307',date:'27.12.2026.',title:'Ielādes ekrāns teleportācijai un ainu gatavošanai',changes:[
+  ['Ielādes ekrāni',
+   'Teleportējoties tālu vai dodoties uz sacīkstes startu, sastingušas bildes vietā redzams ielādes ekrāns',
+   'Kamēr gatavojas aina, melna ekrāna vietā redzams “Sagatavo ainu…”',
+   'Sacīkstes laiks sākas tikai tad, kad starts ir redzams']
+ ]},
  {version:'1.306',date:'27.12.2026.',title:'Piedziņas klase, garāžas auto un uzpilde pirms Līgo un Vecpils kopīgā…',changes:[
   ['Izvēlies klasi un auto pirms kopīgajām sacīkstēm',
    'Līgo gonkā un Vecpils autokrosā aicinātājs izvēlas AWD, RWD vai FWD',

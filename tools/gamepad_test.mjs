@@ -99,3 +99,11 @@ test('A race can be driven from the grid to the finish with the stick and the tr
  }
  assert.ok(r.result?.time>0,'finished: '+JSON.stringify(r.result));
 });
+test('On the start page A can reveal the pad and choose Play in one press',()=>{
+ const p=fake();let list=[];const pad=gamepad(()=>list);
+ pad.poll();list=[p];p.set('a',1);
+ assert(pad.poll(true).pressed.has('a'));
+ assert(!pad.poll().pressed.size);
+ const driving=gamepad(()=>list);assert(!driving.poll().pressed.size);
+ assert(!driving.drive(none).hand,'held since the start page');
+});

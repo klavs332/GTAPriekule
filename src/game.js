@@ -18,6 +18,7 @@ import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,rainy,rememberRain,seasonLink} from './season.js';
 import {touch,level,poor,ultra,plus,graphicsChoice,phoneChoice,below,nameOf,slept,stepDown,phoneFallback,takeFall,underway,diedWhere,sceneWatch,cardName} from './device.js';
+import {xbox,guestName} from './xbox.js';
 import {graphicsKinds,graphicsNames,graphicsSays} from './graphics-choice.js';
 import {frameMeter,framePanel} from './fps.js';
 import {hiddenTime,loadSays} from './load-time.js';
@@ -359,8 +360,8 @@ async function run(){
    return true;
  }
  function askName(then){
-   named=then;$('nameInput').value=read('name')||'';$('nameSay').textContent='';
-   panel('named');$('nameInput').focus();
+   named=then;$('nameInput').value=read('name')||(xbox?guestName():'');$('nameSay').textContent='';
+   panel('named');if(!xbox)$('nameInput').focus();
  }
  function called(name){save('name',name);$('playerName').value=name;if(net.town)wander();return leaders.sync()}
  $('nameForm').onsubmit=async e=>{
