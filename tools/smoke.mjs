@@ -23,6 +23,17 @@ if(location.hash==='#test')localStorage.setItem('priekule.motionBlur','55');
 // Nobody unexpected in the way.
  localStorage.setItem('priekule.satiksme','ne');
  window.requestAnimationFrame=f=>{captured=f;return 1};
+// Exercise the iPhone startup path in Chrome, including a refused WebGL power preference.
+if(location.search==='?ios17'){
+ Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Version/17.5 Mobile/15E148 Safari/604.1'});
+ const match=window.matchMedia.bind(window);
+ window.matchMedia=q=>q==='(pointer:coarse)'?match('all'):match(q);
+ const fetchFile=window.fetch;
+ window.fetch=(url,options)=>{
+  if(String(url).startsWith('/d/')&&options?.priority==='low')test.prefetched=true;
+  return fetchFile(url,options);
+ };
+}
 // For #sture: a wheel that takes USB standard forces, and turns when it is pushed.
 const ffbWheel={level:0,running:false,sent:0};
 if(location.hash==='#sture'){
@@ -81,6 +92,12 @@ function test(){
    if(!el('startHow').textContent.includes('Gatavs')){setTimeout(test,100);return}
    try{
     if(location.search==='?xbox')return xboxStart().catch(e=>finish(String(e)));
+    if(location.search==='?ios17'){
+     const scene=el('scene'),create=scene.getContext.bind(scene);
+     scene.getContext=(kind,options)=>options?.powerPreference?null:create(kind,options);
+     document.querySelector('#startBody [data-set=sturesana][data-value=pogas]').click();
+     el('startGo').click();setTimeout(test,100);return;
+    }
     el('startName').value='Lapa';el('startName').dispatchEvent(new Event('input',{bubbles:true}));
     for(const b of el('startTabs').children){b.click();check(el('startBody').textContent.length>20,'start page '+b.textContent)}
     el('startTabs').children[7].click();document.querySelector('#startBody [data-value=gruti]').click();
@@ -104,6 +121,16 @@ function test(){
    if(!['karjera','izputejs','kompresors','stage2','krasotava','pults','boss','placis','garazas','riepas','sakums'].includes(mode))check(el('road').textContent==='P135'&&el('speed').textContent==='0','initial road');
    if(mode!=='test')check(el('updates').hidden,'no repeat for the same version');
    if(!mode){
+     if(location.search==='?ios17'){
+      check(!test.prefetched,'no speculative file downloads on iOS 17');
+      check(el('overlay').hidden&&localStorage.getItem('priekule-grafika-pedeja')==='viegla','iPhone starts with light graphics');
+      const gas=document.querySelector('[data-key=gas]');
+      gas.setPointerCapture=()=>{}; // synthetic pointer
+      gas.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch'}));
+      for(let i=1;i<=21;i++)captured(i*48);
+      gas.dispatchEvent(new PointerEvent('lostpointercapture',{pointerType:'touch'}));
+      check(+el('speed').textContent>0&&!gas.classList.contains('on'),'iPhone accelerator and release');finish('PASSED');return;
+     }
      if(location.search==='?xbox'){
       check(el('overlay').hidden&&localStorage.getItem('priekule-grafika-pedeja')==='viegla','light graphics, ready to drive');
       const pad=navigator.getGamepads()[0];pad.buttons[0]={pressed:false,value:0};pad.buttons[7]={pressed:true,value:1};

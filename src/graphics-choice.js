@@ -1,6 +1,10 @@
 // What the player has chosen for the graphics. The start page changes it before the game has arrived; what follows from it is in device.js.
 import {xbox} from './xbox.js';
 export const touch=!xbox&&typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
+// In desktop mode iPadOS reports a Mac and the Safari version. Home screen apps may omit Version entirely.
+export const isIOS17=(agent='',points=0)=>/\b(?:iPhone|iPad)\b.*\bOS 17(?:[_.]|\b)/.test(agent)||
+ points>1&&/\bMacintosh\b.*\bVersion\/17\b/.test(agent);
+export const ios17=!xbox&&isIOS17(globalThis.navigator?.userAgent,globalThis.navigator?.maxTouchPoints);
 /** A choice kept by this browser. '' means that the device decides. */
 const kept=key=>({
  get value(){try{return localStorage.getItem(key)||''}catch{return ''}},
