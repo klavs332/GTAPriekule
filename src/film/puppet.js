@@ -36,7 +36,7 @@ export function footwork(path,lands){
  const side=[1,-1].map(s=>{
   const mine=lands.filter((t,i)=>(i%2?-1:1)===s),spot=(t,next)=>{
    const at=t+Math.min(next-t>1.4?.45:.27,(next-t-swingOf(t,next))/2), // the last one goes to where he will stand
-    [x,z,yaw,wide=.1,apart=0]=path(at),p=path(at-.1),fast=clamp(Math.hypot(x-p[0],z-p[1])/.13);
+    [x,z,yaw,wide=.1,apart=0]=path(at),p=path(at-.1),fast=clamp(Math.hypot(x-p[0],z-p[1])/.13)*(1-clamp(Math.abs(yaw-p[2])/.22));
    // Who walks sets his feet closer to one line.
    const S=Math.sin(yaw),C=Math.cos(yaw),w=wide*s*(1-.34*fast),a=apart/2*s;return [x+C*w+S*a,z-S*w+C*a,yaw+s*mix(.17,.10,fast)];
   };
@@ -233,6 +233,8 @@ export function puppet(actor){
   skull:()=>now.Head.q.clone().multiply(rest.Head.q.clone().invert()),
   /** How a hand is turned from its rest, for a thing it holds. */
   turn:side=>now[side+'Hand'].q.clone().multiply(rest[side+'Hand'].q.clone().invert()),
+  /** The same for a flat thing that lies in the palm: its x runs to the thumb and its z out of the palm. */
+  inPalm(side){const {f,palm}=palms[side],x=f.clone().cross(palm).multiplyScalar(side==='Left'?-1:1);return api.turn(side).multiply(new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,palm.clone().cross(x),palm)))},
   towards(at){const d=new T.Vector3(at.x,at.y,at.z).sub(api.eyes()).applyQuaternion(api.skull().invert());return [Math.atan2(d.x,d.z),Math.atan2(d.y,Math.hypot(d.x,d.z))]}};
  // The real place of the eyes: the balls hang on the head bone.
  const balls=B.Head.children.filter(o=>o.userData.turn);

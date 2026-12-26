@@ -16,7 +16,7 @@ const half=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // smileLeft, cheek, frown, eyeWide, browLeft, chin and lipIn are only seen when the actor has them, so no feeling leans on them alone.
 const FEELINGS={
  miers:{press:.06,squint:.06},
- smaids:{smile:.68,cheek:.45,squint:.26,browUp:.10,smileLeft:.12},
+ smaids:{smile:.84,cheek:.50,squint:.30,browUp:.10,smileLeft:.10},
  smejas:{smile:.95,cheek:.85,squint:.58,jaw:.30,wide:.30,browUp:.16,browInner:.10},
  dusmas:{browDown:.92,squint:.50,press:.46,sneer:.30,frown:.28,chin:.18},
  bailes:{browUp:.72,browInner:.80,eyeWide:.80,wide:.28,jaw:.16,frown:.15},
@@ -24,7 +24,7 @@ const FEELINGS={
  'šaubas':{browLeft:.80,browUp:.22,browDown:.24,squint:.22,press:.26,frown:.34,chin:.45},
  'pārsteigums':{browUp:.95,eyeWide:.75,jaw:.26,round:.10},
  riebums:{sneer:.85,browDown:.50,squint:.46,frown:.42,chin:.30,press:.10},
- 'viltība':{smile:.30,smileLeft:.55,browRight:.45,browDown:.14,squint:.36,cheek:.20,sneer:.05},
+ 'viltība':{smile:.52,smileLeft:.40,browRight:.45,browDown:.14,squint:.36,cheek:.20,sneer:.05},
  lepnums:{smile:.24,press:.22,chin:.36,browUp:.20,squint:.20},
  'sāpes':{browDown:.62,browInner:.72,squint:.85,wide:.55,sneer:.45,jaw:.12,cheek:.45,frown:.25},
  'garlaicība':{blink:.24,browUp:.10,frown:.22,press:.08,chin:.10},
@@ -222,7 +222,7 @@ const LOOSE=[.28,[.30,.36,.26],[.40,.42,.30],[.48,.46,.32],[.54,.48,.34]],OPEN=[
 /** An arm that hangs and swings: from the shoulder, the elbow a little behind it and the wrist behind the elbow. */
 function swinging(t,side,o){
  const {phase=0,pace=0,push=0,seed=0}=o.gait||{},s=side==='Left'?1:-1,at=late=>-s*Math.cos(phase-late),a=at(.10),b=at(.45),c=at(.85),idle=1-clamp(pace*2);
- const up=.03+pace*(.30*a+.02)-.10*push+idle*.018*drift(t*.55,seed+s),bow=.24+pace*(.16+.20*(b+.6))+.05*push+idle*.02*drift(t*.4,seed+s+7),low=up+bow,wrist=low+.05+pace*.16*c;
+ const up=.03+pace*(.30*a+.02)-.10*push+idle*.018*drift(t*.55,seed+s),bow=.24+pace*(.10+.15*(b+.6))+.05*push+idle*.02*drift(t*.4,seed+s+7),low=up+bow,wrist=low+.05+pace*.16*c;
  return {on:'arm',at:[.135-.015*pace*Math.max(0,a),-.5*Math.cos(up)-.5*Math.cos(low),.5*Math.sin(up)+.5*Math.sin(low)],pole:[.18,-.35,-1],f:[-.10,-Math.cos(wrist),Math.sin(wrist)],palm:[-.93,-.05,-.36],curl:LOOSE,life:1};
 }
 /** Free arms: they hang while he stands and swing while he walks. */
