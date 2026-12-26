@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.244',date:'26.12.2026.',title:'Godīgāki bosi un trešais placis pēc Gata',changes:[
+  ['Godīgāki bosi un lētāki auto',
+   'Boss pilsētas gonkā vairs neatgūst visu, ko esi nopelnījis: palīdzība ir uz pusi mazāka un sākas tikai tad, kad viņš tiešām ir aiz tevis',
+   'Labāks auto un detaļas pret bosu tagad dod vairāk',
+   'Auto placis “Ziemeļu vārti” atveras jau pēc uzvaras pār Gati',
+   'VW Passat B5.5 ir lētāks']
+ ],numbers:[['Passat B5.5','3200 €','2200 €'],['Passat B5.5 sataisīts','4900 €','3900 €'],['“Ziemeļu vārti”','pēc Klāva','pēc Gata']],
+ tip:'ja Gati jau esi uzvarējis, aizbrauc uz “Ziemeļu vārtiem”.'},
  {version:'1.243',date:'26.12.2026.',title:'Audi 80 vairs neapklusina visu skaņu',changes:[
   ['Audi 80 skaņa vairs nepazūd',
    'Iedodot gāzi ar Audi 80, vairs neapklust motors un mūzika']
