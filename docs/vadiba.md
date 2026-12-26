@@ -8,7 +8,7 @@
 - Izvēlnes: `src/index.html`, `src/style.css`, notikumi `src/game.js`
 - Ziņot par vietu (F2): `src/place-panel.js`, `src/place-marks.js`, `src/place-report.js`, `src/look.js`
 
-**Izskats:** visi logi un rādītāji ir tumši pelēki ar sarkanu, taisniem stūriem un slīpu virsrakstu. Krāsas ir `src/style.css` sākumā (`--glass`, `--gold` uzrakstiem un rāmjiem, `--red` pogām), jauns logs ar klasi `card` un poga ar klasi `gold` tās dabū paši. Zilu un dzeltenu logos neliek, dzintara krāsa ir tikai brīdinājumiem.
+**Izskats:** visi logi un rādītāji ir tumši pelēki ar oranžu, taisniem stūriem un slīpu virsrakstu. Krāsas ir `src/style.css` sākumā (`--glass`, `--gold` uzrakstiem un rāmjiem, `--red` pogām), jauns logs ar klasi `card` un poga ar klasi `gold` tās dabū paši. Zilu un dzeltenu logos neliek. Dzintara un sarkanā krāsa ir tikai brīdinājumiem (avārija, tukša bāka, sarkanā gaisma, dzēšana).
 
 **Testi:** `node tools/testi.mjs <vārds>`, vārdi `keys`, `gamepad`, `wheel`, `touch_steer`, `view_test`, `place`.
 
@@ -35,7 +35,7 @@ Taustiņus var mainīt: **Iestatījumi** → **Vadība** → **Tastatūra un pel
 | U | Stāsts, redzēto ainu atkārtojumi un «Mūsu komanda». Tēlu pagriež velkot. Ar pogu «Tuvplāns» var apskatīt seju, ar + un − vai peles ritenīti maina attālumu. Dubultklikšķis atjauno sākuma skatu |
 | I | Kas jauns: atjauninājumu saraksts |
 | L | Spēlēt kopā: iebraukt atvērtā istabā, izveidot savu vai uzaicināt draugus |
-| M | Karte pa visu ekrānu, tumši sarkana kā izvēlnes (krāsas `src/map.js`, izkārtojums `src/style.css` pie `#map`), ar 43 ielām, 520 adresēm un 11 apskates vietām. Klikšķis izvēlas vietu vai ceļu un atver kartīti (`pick()`): attālums pa ceļu, **Atzīmēt kā mērķi** un **Braukt uzreiz**; dubultklikšķis uzreiz aizved turp. Līdz mērķim lielajā un mazajā kartē ir sarkana līnija (`wayTo()` failā `src/routes.js`), un paša izvēlēts mērķis pazūd, kad esi klāt. Leģendā atver veidu (sacīkstes, darbnīcas, vietas…), tad kartē ir tikai tas, un ar ‹ › kartītē pāriet uz nākamo. Augšā meklē ielu, adresi, darbnīcu vai sacīksti. Tuvini ar peles ritenīti vai diviem pirkstiem, pārvieto velkot, tēmekļa poga atgriež pie auto. |
+| M | Karte pa visu ekrānu, tumša ar oranžu kā izvēlnes (krāsas `src/map.js`, izkārtojums `src/style.css` pie `#map`), ar 43 ielām, 520 adresēm un 11 apskates vietām. Klikšķis izvēlas vietu vai ceļu un atver kartīti (`pick()`): attālums pa ceļu, **Atzīmēt kā mērķi** un **Braukt uzreiz**; dubultklikšķis uzreiz aizved turp. Līdz mērķim lielajā un mazajā kartē ir oranža līnija (`wayTo()` failā `src/routes.js`), un paša izvēlēts mērķis pazūd, kad esi klāt. Leģendā atver veidu (sacīkstes, darbnīcas, vietas…), tad kartē ir tikai tas, un ar ‹ › kartītē pāriet uz nākamo. Augšā meklē ielu, adresi, darbnīcu vai sacīksti. Tuvini ar peles ritenīti vai diviem pirkstiem, pārvieto velkot, tēmekļa poga atgriež pie auto. |
 | V | Salīdzināt spēli ar Google Street View kādā no 69 skatiem |
 | G | Atvērt Google Maps jaunā cilnē pie auto pašreizējās vietas. Ja gribi apskatīt ielas malu, pagriez kameru ar peli un, turot nospiestu peles pogu, spied G. |
 | R | Atgriezties uz ceļa vai atsākt apli |

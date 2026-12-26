@@ -79,7 +79,7 @@ function roads(c,x,z,w,h,scale,all){
 }
 function player(c,x,z,ang){
  c.save();c.translate(x,z);c.rotate(ang);
- c.fillStyle='#ff4658';c.strokeStyle='#fff';c.lineWidth=3;c.lineJoin='round';
+ c.fillStyle='#ff5f1f';c.strokeStyle='#fff';c.lineWidth=3;c.lineJoin='round';
  path(c,[[0,-14],[10,10],[0,6],[-10,10]]);c.closePath();
  c.stroke();c.fill();c.restore();
 }
@@ -168,7 +168,7 @@ export function cartography(go,host){
    }
    return at;
  }
- const line=(c,scale)=>{if(course){stroke(c,course,'#17171a',Math.max(9/scale,8));stroke(c,course,'#ff4658',Math.max(5/scale,5))}};
+ const line=(c,scale)=>{if(course){stroke(c,course,'#17171a',Math.max(9/scale,8));stroke(c,course,'#ff5f1f',Math.max(5/scale,5))}};
  let trace=null,tried=0;
  /** The way to the goal: shorter as he drives, and looked for again when he has left it. */
  function lead(){
@@ -209,7 +209,7 @@ export function cartography(go,host){
    c.save();c.translate(212,212);c.rotate(-dir);
    c.drawImage(base,(mx-x)*scale-416,(mz-z)*scale-416);
    if(!next)lead();
-   if(trace?.length>1&&!next){const p=trace.map(([u,v])=>[(u-x)*scale,(v-z)*scale]);c.lineJoin=c.lineCap='round';stroke(c,p,ink,13);stroke(c,p,'#ff4658',7)}
+   if(trace?.length>1&&!next){const p=trace.map(([u,v])=>[(u-x)*scale,(v-z)*scale]);c.lineJoin=c.lineCap='round';stroke(c,p,ink,13);stroke(c,p,'#ff5f1f',7)}
    for(const p of pins){
     const dx=(p.x-x)*scale,dz=(p.z-z)*scale;
     if(Math.hypot(dx,dz)<192)shopPin(c,dx,dz,21,p.type,dir,p.shut);
@@ -261,7 +261,7 @@ export function cartography(go,host){
    c.fillStyle=far;c.fillRect(x-w/scale,z-h/scale,2*w/scale,2*h/scale);c.fillStyle=land;c.fillRect(X0,Z0,X1-X0,Z1-Z0);
    {const g=scale>.6?100:500,a=x-w/2/scale,b=z-h/2/scale;c.fillStyle='#ffffff0d';for(let q=Math.ceil(a/g)*g;q<a+w/scale;q+=g)c.fillRect(q,b,1/scale,h/scale);for(let q=Math.ceil(b/g)*g;q<b+h/scale;q+=g)c.fillRect(a,q,w/scale,1/scale)}
    roads(c,x,z,w/(2*scale),h/(2*scale),scale,true);line(c,scale);
-   if(trace?.length>1&&!course){stroke(c,trace,ink,9/scale);stroke(c,trace,'#ff4658',5/scale)}
+   if(trace?.length>1&&!course){stroke(c,trace,ink,9/scale);stroke(c,trace,'#ff5f1f',5/scale)}
    if(preview&&picked){c.setLineDash([2/scale,11/scale]);stroke(c,preview,'#fff',5/scale);c.setLineDash([])}
    // Where the land ends it sinks into the dark, without an edge.
    for(const [a,b,A,B] of [[X0,0,X0+500,0],[X1,0,X1-500,0],[0,Z0,0,Z0+500],[0,Z1,0,Z1-500]]){
@@ -286,7 +286,7 @@ export function cartography(go,host){
    if(!only||only==='places'||followed)for(let i=0;i<places.length;i++){
      const [a,b]=taken[i];
      c.beginPath();c.arc(a,b,zoom<1.6?9:11,0,Math.PI*2);
-     c.fillStyle='#d81f35';c.strokeStyle='#fff';c.lineWidth=2;c.fill();c.stroke();
+     c.fillStyle='#d9460a';c.strokeStyle='#fff';c.lineWidth=2;c.fill();c.stroke();
      c.fillStyle='#fff';c.font='bold 12px Segoe UI';c.fillText(i+1,a,b+4);
    }
    pins.forEach((p,i)=>shopPin(c,...stand[i],size,p.type,0,p.shut));
@@ -447,7 +447,7 @@ export function cartography(go,host){
    const c=canvas.getContext('2d'),W=canvas.width,Z=canvas.height,[a,b,A,B]=p.length>1?aabb(p):[p[0][0]-420,p[0][1]-420,p[0][0]+420,p[0][1]+420],scale=Math.min((W-70)/(A-a),(Z-70)/(B-b),1.6);
    c.setTransform(1,0,0,1,0,0);c.fillStyle=land;c.fillRect(0,0,W,Z);
    c.save();c.translate(W/2,Z/2);c.scale(scale,scale);c.translate(-(a+A)/2,-(b+B)/2);
-   roads(c,(a+A)/2,(b+B)/2,W/2/scale,Z/2/scale,scale,false);stroke(c,p,'#17171a',11/scale);stroke(c,p,'#ff4658',6/scale);c.restore();
+   roads(c,(a+A)/2,(b+B)/2,W/2/scale,Z/2/scale,scale,false);stroke(c,p,'#17171a',11/scale);stroke(c,p,'#ff5f1f',6/scale);c.restore();
    const at=([x,z])=>[W/2+(x-(a+A)/2)*scale,Z/2+(z-(b+B)/2)*scale];
    for(const [q,colour] of start?[[start,'#ffbf56']]:[[p.at(-1),'#fff'],[p[0],'#ffbf56']]){const [u,v]=at(q);c.beginPath();c.arc(u,v,9,0,7);c.fillStyle=colour;c.fill();c.strokeStyle='#1c1c1f';c.lineWidth=3;c.stroke()}
  }
