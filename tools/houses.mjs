@@ -8,7 +8,7 @@ const refs={
   '-64150080012001':'https://commons.wikimedia.org/wiki/File:Priekules_slimn%C4%ABca.jpg',
   663984062:'https://commons.wikimedia.org/wiki/File:Priekules_maizes_ceptuve.jpg'
 };
-const files=['Baznicas-majas.png','Aizputes-majas.png'];
+const files=['bildes/Baznicas-majas.png','bildes/Aizputes-majas.png'];
 const records=all.filter(a=>!a.extra);
 const sort=(a,b)=>a.name.localeCompare(b.name,'lv',{numeric:true});
 const rows=[['Adrese','Skats no ielas','Spēles modelis','Jauns galvenā jumta aprēķins','Papildu jumta daļas','Piebūves, lieveņi vai pakāpieni','Neatkarīgs foto avots']];
