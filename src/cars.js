@@ -38,6 +38,7 @@ import {paints} from './paints.js';
 import {underglow} from './underglow.js';
 import {rusty,rotten} from './rust.js';
 import {bumperEnds} from './bumpers.js';
+import {fitKit} from './bodykits.js';
 import {dress} from './livery.js';
 
 const pi=Math.PI,clamp=T.MathUtils.clamp;
@@ -534,11 +535,13 @@ function finishWhole(kind,remote,phone,color,number){
  * `neon` (hex) is the light under it, `car.neon(color)` changes it or, without one, puts it out.
  * `height` -10..10 is the level of the coilovers, `car.raise(level)` changes it.
  * `rims` -2..2 is how many inches bigger the wheels are, `car.rims(level)` changes it.
+ * `kit` is the id of a body kit from kits.js. The car is built with it, `car.pipes` are then its new tailpipes.
  * `livery` is the drawing of a boss over his paint, by its name in livery.js.
  * `rust` 0..1 can be changed later on the player's own car and with `ages`: `car.rust.value`.
  */
 export function makeCar(kind,options={}){
  const car=assemble(kind,options),rust=car.rust={value:options.rust||0};
+ if(options.kit)car.pipes=fitKit(car,kind,options.kit,{low:!!options.remote||options.phone||light,number:options.plate||garage.find(g=>g.id===kind)?.plate});
  if(!options.remote||options.ages||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles),new T.Vector4(...bumperEnds(kind,car.axles)),rotten(kind));
  if(options.livery){const undress=dress(car.group,options.livery,car.paint||new T.Color(options.color??garage.find(g=>g.id===kind)?.color)),dispose=car.dispose;car.dispose=()=>{undress();dispose()}}
  // three.js would draw the back and the front of such glass apart and look for its shader anew both times, in every frame.

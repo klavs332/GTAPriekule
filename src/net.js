@@ -90,10 +90,10 @@ export function trail({least=100,most=450}={}){
  };
 }
 
-/** The look another player sent, [colour id, tenths of rust, neon id, height, inches of the wheels], as makeCar takes it. */
+/** The look another player sent, [colour id, tenths of rust, neon id, height, inches of the wheels, body kit], as makeCar takes it. */
 export function seen(look){
  const p=paintOf(look?.[0]);
- return {color:p?.color,neon:neonOf(look?.[2])?.color,height:Number.isInteger(look?.[3])?Math.max(-10,Math.min(10,look[3])):0,rims:Number.isInteger(look?.[4])?Math.max(-2,Math.min(2,look[4])):0,rust:Math.min(1,Math.max(0,(look?.[1]||0)/RUST_STEPS))};
+ return {color:p?.color,neon:neonOf(look?.[2])?.color,height:Number.isInteger(look?.[3])?Math.max(-10,Math.min(10,look[3])):0,rims:Number.isInteger(look?.[4])?Math.max(-2,Math.min(2,look[4])):0,kit:typeof look?.[5]==='string'?look[5]:undefined,rust:Math.min(1,Math.max(0,(look?.[1]||0)/RUST_STEPS))};
 }
 /** The quickest delivery of the last five to ten seconds marks the clock of the other side. A phone that slept has another one. */
 export function quickest(){
@@ -192,7 +192,7 @@ export function network({state,onPlayers,onSeason,onNotice,onErrand,onAlone=()=>
    list=[];listAt=now;
    for(const p of players.values())if(p.id!==me&&offset!==null&&now-p.seen<LOST){
     const pose=p.trail.at(now-offset);
-    if(pose)list.push({id:p.id,name:p.name,kind:p.kind,color:p.color,rust:p.rust,neon:p.neon,height:p.height,rims:p.rims,doing:p.doing,x:pose[1],z:pose[2],dir:pose[3],speed:pose[4],steer:pose[5],slip:pose[6],braking:!!(pose[7]&1),hand:!!(pose[7]&2),...readWord(pose[7],p.kind)});
+    if(pose)list.push({id:p.id,name:p.name,kind:p.kind,color:p.color,rust:p.rust,neon:p.neon,height:p.height,rims:p.rims,kit:p.kit,doing:p.doing,x:pose[1],z:pose[2],dir:pose[3],speed:pose[4],steer:pose[5],slip:pose[6],braking:!!(pose[7]&1),hand:!!(pose[7]&2),...readWord(pose[7],p.kind)});
    }
    return list.slice();
   }

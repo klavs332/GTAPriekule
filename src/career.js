@@ -4,6 +4,7 @@ import {specs} from './specs.js';
 import {characters,characterOf,parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program,lighter,rides,INCHES} from './tuning.js';
 import {gatis,pick} from './dialogue.js';
 import {paintOf,neonOf} from './paints.js';
+import {kitOf} from './kits.js';
 import {plans,worth} from './lots.js';
 import {given} from './boss-cars.js';
 import {REWARD,caps,known} from './caps.js';
@@ -163,7 +164,7 @@ export function fresh(from=0){
 }
 
 /** Euros that everything put into a car costs new. */
-const workIn=t=>Object.entries({...parts,...tyres}).reduce((sum,[id,{price}])=>sum+(t[id]===true?price:0),0)+(t.stage2?stage2.price:t.ecu?remap.price:0)+(t.neons?NEON:0)+(t.gaiss?AIR:0)+(t.diski?WHEELS:0);
+const workIn=(t,kind)=>Object.entries({...parts,...tyres}).reduce((sum,[id,{price}])=>sum+(t[id]===true?price:0),0)+(t.stage2?stage2.price:t.ecu?remap.price:0)+(t.neons?NEON:0)+(t.gaiss?AIR:0)+(t.diski?WHEELS:0)+t.buferiir.reduce((sum,id)=>sum+kitOf(kind,id).price,0);
 
 /** `saved` is the text from storage, `save` stores a new one, `driving` is the car he sits in, `random` is for the tests. */
 export function career({saved=null,save=()=>{},driving=null,random=Math.random}={}){
@@ -197,8 +198,10 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   const first=RUST.first[id]||0,rusa=number(o.rusa,0,100,first),bezrusas=!RUST.back[id]&&(o.bezrusas===true||rusa<first);
   // `neons`: the tubes are paid for. `neonkrasa` is an id from paints.js, null while they are off.
   // `gaiss`: the coilovers are fitted (they were air suspension at first, and saves keep the name), `augstums` is its level, 0 as from the factory.
+  // `buferi`: the kit from kits.js that is on, null with the factory bumpers. `buferiir`: all that are paid for.
   // `diski`: inches the wheels are bigger or smaller than the factory ones.
-  const air=o.gaiss===true,body={diski:Number.isInteger(o.diski)&&Math.abs(o.diski)<=INCHES?o.diski:0,gaiss:air,augstums:air&&Number.isInteger(o.augstums)&&Math.abs(o.augstums)<=LEVELS?o.augstums:0,krasa:paintOf(o.krasa)?o.krasa:null,rusa:bezrusas?0:rusa,bezrusas,neons:o.neons===true,neonkrasa:o.neons===true&&neonOf(o.neonkrasa)?o.neonkrasa:null};
+  const buferiir=Array.isArray(o.buferiir)?[...new Set(o.buferiir)].filter(k=>kitOf(id,k)):[];
+  const air=o.gaiss===true,body={buferi:buferiir.includes(o.buferi)?o.buferi:null,buferiir,diski:Number.isInteger(o.diski)&&Math.abs(o.diski)<=INCHES?o.diski:0,gaiss:air,augstums:air&&Number.isInteger(o.augstums)&&Math.abs(o.augstums)<=LEVELS?o.augstums:0,krasa:paintOf(o.krasa)?o.krasa:null,rusa:bezrusas?0:rusa,bezrusas,neons:o.neons===true,neonkrasa:o.neons===true&&neonOf(o.neonkrasa)?o.neonkrasa:null};
   const t={turbo:o.turbo===true,sprauslas:o.sprauslas===true,ecu:Math.round(number(o.ecu,0,remap.high,0)),
    izputejs:o.izputejs===true,konuss:o.konuss===true,kompresors:fits(id,'kompresors')&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:fits(id,'pilnpiedzina')&&o.pilnpiedzina===true,blokets:fits(id,'blokets')&&o.pilnpiedzina===true&&o.blokets===true,
    fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),run:sheet(o.run),hibrids:fits(id,'hibrids')&&o.hibrids===true,lielsprauslas:o.lielsprauslas===true,stage2:0,
@@ -213,7 +216,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
  }
  for(const id in tanks)s.cars[id]=build(id,old.cars?.[id]||{});
  // The van was his once. It is gone, and what he had put into it is paid back in full, once: from now on there is nothing in it.
- const van=s.cars[BUS];s.money+=workIn(van)+(van.krasa?RESPRAY:0);s.cars[BUS]=build(BUS);
+ const van=s.cars[BUS];s.money+=workIn(van,BUS)+(van.krasa?RESPRAY:0);s.cars[BUS]=build(BUS);
  // The garages by the paint shop, four and those he has `built`: only a car that has one can be driven, the others wait outside
  // until another is sold or one more is built. A garage stays with its car while that one is out. What the car is like is in `cars`.
  const every=()=>garageOf(s.beaten,s.owned,s.sold);
@@ -245,8 +248,8 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   /** This car, or null for one that takes no part in the career. */
   car:kind=>s.cars[kind]||null,
   spec(kind){const t=s.cars[kind];return t?tuned(specs[kind],t,t.fuel<=0):null},
-  /** Colour, rust, neon and height of this car, as makeCar takes them: no `color` for the factory one, no `neon` without light. */
-  look(kind){const t=c.car(kind),p=paintOf(t?.krasa),n=neonOf(t?.neonkrasa);return {...(p?{color:p.color}:{}),...(n?{neon:n.color}:{}),...(t?.augstums?{height:t.augstums}:{}),...(t?.diski?{rims:t.diski}:{}),rust:(t?.rusa||0)/100}},
+  /** Colour, rust, neon, height and body kit of this car, as makeCar takes them: no `color` for the factory one, no `neon` without light. */
+  look(kind){const t=c.car(kind),p=paintOf(t?.krasa),n=neonOf(t?.neonkrasa);return {...(p?{color:p.color}:{}),...(n?{neon:n.color}:{}),...(t?.augstums?{height:t.augstums}:{}),...(t?.diski?{rims:t.diski}:{}),...(t?.buferi?{kit:t.buferi}:{}),rust:(t?.rusa||0)/100}},
   /** Metres on the road. Salt eats three times as fast, but never a car that has been repaired. */
   corrode(kind,metres,salt){const t=c.car(kind);if(t&&!t.bezrusas&&!RUST.back[kind])t.rusa=Math.min(100,t.rusa+metres/1000*(salt?RUST.salt:RUST.dry))},
   /** Is this one of the cars whose rust comes back within a day? */
@@ -279,6 +282,15 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
    const t=c.car(kind);if(!t||!Number.isInteger(level)||Math.abs(level)>INCHES)return 'none';
    if(t.diski===level)return 'have';if(level&&s.money<WHEELS)return 'money';
    if(level)s.money-=WHEELS;t.diski=level;c.store();return 'ok';
+  },
+  /** Euros for these bumpers on this car: nothing for the factory ones and for a kit he has already paid for. */
+  kitPrice:(kind,id)=>c.car(kind)?.buferiir.includes(id)?0:kitOf(kind,id)?.price||0,
+  /** Puts on a kit by its id, or null for the factory bumpers. Each kit is paid for once, then it waits at the shop. */
+  dress(kind,id){
+   const t=c.car(kind);if(!t||id!==null&&!kitOf(kind,id))return 'none';
+   if(t.buferi===id)return 'have';const cost=c.kitPrice(kind,id);if(s.money<cost)return 'money';
+   if(id&&!t.buferiir.includes(id))t.buferiir.push(id);
+   s.money-=cost;t.buferi=id;c.store();return 'ok';
   },
   /** Light under the car by its id, or null to switch it off. The tubes cost once, every other colour is free. */
   light(kind,id){
@@ -313,7 +325,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   /** Euros for this car as it is now: half of its price, some of what the parts cost, less the work it needs. */
   resale(kind){
    const t=c.car(kind);if(!t)return 0;
-   return Math.max(RESALE.least,Math.round((valueOf(kind)*RESALE.car+workIn(t)*RESALE.part-c.rustCost(kind)-c.repairCost(kind))/10)*10);
+   return Math.max(RESALE.least,Math.round((valueOf(kind)*RESALE.car+workIn(t,kind)*RESALE.part-c.rustCost(kind)-c.repairCost(kind))/10)*10);
   },
   /** The last car stays. */
   get sellable(){return every().length>1},
