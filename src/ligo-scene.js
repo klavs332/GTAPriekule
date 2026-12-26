@@ -3,6 +3,7 @@ import {roadHeight} from './height.js';
 import {atVecpils,circuit,walls} from './vecpils.js';
 import {edges as ligoEdges,grid,route as oval,ligoStart,beside,tracks as ligoTracks,closeTo} from './ligo.js';
 import {light,medium,pick} from './device.js';
+import {festive} from './season.js';
 import {ligoDetails} from './ligo-details.js';
 
 const PLAIN=pick(18,28,38); // metres to a piece of the tyre wall, beyond which all of it is plain
@@ -40,7 +41,7 @@ function build(group,cross=false){
     const [a,b]=beside(line,i,side*(u+rand()*.21));return [a,y(a,b)+h,b];
    });
    if(last)for(let k=0;k<3;k++){
-    const c=[0x877663,0xa39079,0x889047][k];
+    const c=[0x877663,0xa39079,festive?0x889047:0x86bb32][k];
     triangle(last[k],cross[k],cross[k+1],c);triangle(last[k],cross[k+1],last[k+1],c);
    }
    last=cross;
