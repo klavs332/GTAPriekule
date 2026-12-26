@@ -45,18 +45,27 @@ function pointNormals(p,tris,pair,out=new Float32Array(p.length)){
  return out;
 }
 function geometry(row,read,info,profile){
- const {points:n,vertices:v,span,at}=row,q=read(Uint16Array,n,3,true),bones=read(Uint8Array,n,4),shares=read(Uint8Array,n,4);
- const pair=read(Uint16Array,v,1,true),st=read(Uint16Array,v,2,true),tris=read(Uint16Array,row.triangles*3,1,true);
- const own=row.normal&&read(Int8Array,v,3),tint=row.color,color=tint&&read(Uint8Array,v,tint);
- // The team has its own hair. Consume the packed
- // streams but don't expand their morph targets or upload them to the GPU.
- if(profile&&row.material==='hair'){
-  for(const [,count] of row.morphs){read(Uint16Array,count,1);read(Int16Array,count,3)}
-  return null;
- }
+ let v=row.vertices;
+ const {points:n,span,at}=row,q=read(Uint16Array,n,3,true),bones=read(Uint8Array,n,4),shares=read(Uint8Array,n,4);
+ let pair=read(Uint16Array,v,1,true),st=read(Uint16Array,v,2,true),tris=read(Uint16Array,row.triangles*3,1,true);
+ let own=row.normal&&read(Int8Array,v,3),tint=row.color,color=tint&&read(Uint8Array,v,tint);
  const p=new Float32Array(n*3);for(let i=0;i<p.length;i++)p[i]=q[i]/65535*span+at[i%3];
  if(info.name==='gatis'&&row.material==='skin')roundEars(p,tris,pair);
- profile?.shape(p,row);
+ if(profile&&row.material==='hair'){
+  // Keep the facial hair cards, dropping the old scalp before expanding
+  // the morph targets. The packed strands have a unique point per vertex.
+  tris=profile.groom(row,p,st,tris,color);
+  const used=Array.from(new Set(tris)),index=new Uint16Array(v);
+  used.forEach((source,i)=>index[source]=i);
+  const compact=(a,size)=>{
+   const dst=new a.constructor(used.length*size);
+   for(let i=0;i<used.length;i++)for(let d=0;d<size;d++)dst[i*size+d]=a[used[i]*size+d];
+   return dst;
+  };
+  pair=compact(pair,1);own=compact(own,3);st=compact(st,2);color=compact(color,tint);
+  v=used.length;tris=tris.map(i=>index[i]);row.name='facial hair';row.material='lash';
+ }
+ profile?.shape(p,row,row.name==='facial hair'?pair:null);
  const wide=(a,k,Kind=Float32Array)=>{const o=new Kind(v*k);for(let i=0;i<v;i++)for(let j=0;j<k;j++)o[i*k+j]=a[pair[i]*k+j];return o};
  const g=new T.BufferGeometry(),normal=own?null:pointNormals(p,tris,pair);
  g.setAttribute('position',new T.BufferAttribute(wide(p,3),3));
@@ -73,7 +82,7 @@ function geometry(row,read,info,profile){
    const use=read(Uint16Array,count,1,true),d=read(Int16Array,count,3,true),full=new Float32Array(n*3);
    // The smile pulls to one side. Work on the beard, lashes and brows as well as
    // the face beneath, before computing the normals for the moving skin.
-   const bias=(info.name==='gatis'?1:-1)*({smile:.27,browUp:-.39,browDown:.13,sneer:.21}[name]||0);
+   const bias=(info.name==='gatis'?1:-1)*({smile:profile ? .09 : .27,browUp:-.39,browDown:.13,sneer:.21}[name]||0);
    for(let i=0;i<count;i++){
     const at=use[i]*3,scale=big/32000*(1+bias*clamp(p[at]/.028,-1,1));
     for(let k=0;k<3;k++)full[at+k]=d[i*3+k]*scale;
@@ -239,7 +248,7 @@ export async function castActor(id,profile){
  }
  const eyes=info.eyes.map(([x,y,z,r])=>{const e=eyeball(r,pic.iris,glass);e.position.set(x,y,z);e.rotation.order='YXZ';bones.Head.add(e);return e});
  const lids=id==='gatis'?gatisEyes(eyes,profile?.iris):null;
- const creases=pic.portrait?gatisSkin(look3.skin,pic.portrait):null;
+ const creases=pic.portrait?gatisSkin(look3.skin,pic.portrait,profile?.index):null;
  const now={};let gaze=0;
  // Shoulders of hanging and of raised arms have shapes of their own, faded in by where the arm points from the chest. Works with any way of posing.
  const chestUp=new T.Vector3(),chestSide=new T.Vector3(),armWay=new T.Vector3();
@@ -253,7 +262,7 @@ export async function castActor(id,profile){
   w.seal=j*shut;w.lidDown=clamp(-gaze/.45)*(1-(w.blink||0));w.lidUp=clamp(gaze/.45)*(1-(w.blink||0));w.squint=(w.squint||0)*(1-(w.blink||0)*.8);
   // A small extension of the lid's existing arc opens the resting eye about 1.5 mm.
   // The full blink still closes it, and looking down relaxes the upper lid.
-  w.blink-=.13*(1-w.blink)*(1-w.lidDown);
+  w.blink-=(profile ? .075+profile.opening/10 : .13)*(1-w.blink)*(1-w.lidDown);
   lids?.(w);creases?.(w);
   look3.mouth.color.setScalar(.16+.76*clamp(j*2+(w.wide||0)*.6+(w.smile||0)*.5+(w.sneer||0)*.5+(w.tongue||0)*.6-shut*.6)); // little light gets between closed lips
   for(const m of faces)m.userData.shapes.forEach((n,i)=>{if(!/^(hang|raise)/.test(n))m.morphTargetInfluences[i]=w[n]||0});

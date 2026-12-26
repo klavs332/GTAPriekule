@@ -146,7 +146,7 @@ export function clothes(index){
  sheet(shirt,144,99,(u,v)=>{const a=angle(u);return surface(a,depth(a,v))},
   (u,v,p)=>shade(angle(u),depth(angle(u),v),p));
  // Fill the open V. The first row slips under the neck of the existing model.
- const inner=index===5?accent:quilt?fabric(0x16171b,'rib'):fabric(0xc8977b,null);
+ const inner=index===5?accent:quilt?fabric(0x16171b,'rib'):fabric(0xe4ded3,'rib');
  sheet(inner,50,24,(u,v)=>{
   const a=(u*2-1)*1.12,p=surface(a,mix(-.24,start(a)+.21,v),-2);
   p.z-=1.4*gauss(p.x/10)*gauss((p.y-1523)/12);return p;
