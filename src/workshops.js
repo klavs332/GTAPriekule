@@ -378,6 +378,15 @@ export function workshops(scene,prepare=()=>()=>true){
   const fence=()=>{const f=builder(shop);shutLot(f,look,baysOf(shop),POSTER);return [join(f.solid,paint,true),join(f.print,board,false)]};
   sites.push({shop,group,ring,ground:b.ground,wait,sale,cars:[],autos:[],lights,board,fence,shut:false,barred:null});
  }
+ /** The next car of a lot, not in the scene yet. */
+ function nextCar({ground,wait,autos}){
+  const [kind,u,v,up=0,paint]=wait.shift(),auto=makeCar(kind,{remote:true,plate:up?'GAIDU':'PĀRDOD',...paint?{color:paintOf(paint).color}:{}});
+  const {group:body,chassis}=auto;autos.push(auto);
+  if(up)for(const o of [...body.children])if(o!==chassis&&o.position.y>.2&&o.position.z<-.5)body.remove(o);
+  body.position.set(u,ground(u,v)+.035+up,-v);body.rotation.set(Math.atan2(ground(u,v-1.3)-ground(u,v+1.3),2.6),pi,0,'YXZ');
+  return park(body);
+ }
+ const enter=(group,cars,body)=>{group.add(body);cars.push(body);body.matrixWorldNeedsUpdate=true};
  let clock=0,next=0,coming=null,spin=0,wanted=0,away=false,lastNight=-1;
  return {
   sites,
@@ -392,8 +401,9 @@ export function workshops(scene,prepare=()=>()=>true){
    }
    boxes.update(dt,x,z);
    // Drawn before its shaders are finished, a car would stop the whole picture until they are.
-   if(coming?.ready()){coming.group.add(coming.body);coming.cars.push(coming.body);coming.body.matrixWorldNeedsUpdate=true;coming=null}
-   for(const {shop,group,ring,ground,wait,sale,cars,autos,shut} of sites){
+   if(coming?.ready()){enter(coming.group,coming.cars,coming.body);coming=null}
+   for(const site of sites){
+    const {shop,group,ring,wait,sale,cars,autos,shut}=site;
     const d=Math.hypot(shop.x-x,shop.z-z);
     group.visible=d<(light?230:winter?340:420);ring.visible=d<170&&!shut;
     for(const o of cars)o.visible=d<170; // seven cars are too much to draw for a speck far away
@@ -404,11 +414,7 @@ export function workshops(scene,prepare=()=>()=>true){
     }
     // Not while he looks round in his garages: the picture must not stop there.
     if(wait.length&&!shut&&!coming&&!boxes.hold&&d<110&&(next-=dt)<=0){
-     next=.4;const [kind,u,v,up=0,paint]=wait.shift(),auto=makeCar(kind,{remote:true,plate:up?'GAIDU':'PĀRDOD',...paint?{color:paintOf(paint).color}:{}});
-     const {group:body,chassis}=auto;autos.push(auto);
-     if(up)for(const o of [...body.children])if(o!==chassis&&o.position.y>.2&&o.position.z<-.5)body.remove(o);
-     body.position.set(u,ground(u,v)+.035+up,-v);body.rotation.set(Math.atan2(ground(u,v-1.3)-ground(u,v+1.3),2.6),pi,0,'YXZ');
-     park(body);coming={body,group,cars,ready:prepare(body)};
+     next=.4;const body=nextCar(site);coming={body,group,cars,ready:prepare(body)};
     }
     if(ring.visible)ring.material.opacity=active===shop.id?.28:.55+.2*Math.sin(clock*3);
     if(shop.id==='gatis'&&d<120){
@@ -418,6 +424,8 @@ export function workshops(scene,prepare=()=>()=>true){
     }
    }
   },
+  /** Behind the loading screen: puts the cars of the open lots there, one at each step. */
+  *ahead(){for(const s of sites)while(!s.shut&&s.wait.length){enter(s.group,s.cars,nextCar(s));yield}},
   setDyno(on,speed=0){wanted=on?speed:0},
   setShut(ids){
    for(const s of sites){

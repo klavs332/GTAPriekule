@@ -72,8 +72,8 @@ const dull=()=>cloth??=Object.assign(new T.MeshPhongMaterial({vertexColors:true,
 const isDull=m=>m.isMeshPhongMaterial&&!m.name&&!m.map&&!m.transparent&&!m.vertexColors&&m.onBeforeCompile===T.Material.prototype.onBeforeCompile;
 const SMALL=/hardware|rotor|badge|caliper/;
 
-/** A finished car taken apart: [{geometry,material,...}] for the body and [{geometry,material,matrix,small}] for the wheels. */
-function pieces(kind,color){
+/** A finished car taken apart, a piece at each step: [{geometry,material,...}] for the body and [{geometry,material,matrix,small}] for the wheels. */
+function*pieces(kind,color){
  const auto=makeCar(kind,{remote:true,color,plate:'BEMBIS'}),{group,wheels,chassis}=auto,back=new T.Matrix4();
  group.updateMatrixWorld(true);back.copy(group.matrixWorld).invert();
  const bins=new Map(),shapes=new Map(),rolling=[],own=new Map(wheels.map(w=>[w.pivot,w]));
@@ -95,10 +95,10 @@ function pieces(kind,color){
   }
   for(const c of o.children)walk(c,wheel);
  };
- walk(group);
+ yield;walk(group);
  // Wheels that turn in are cut off where the wing begins. These stand straight: every place counts as the middle of the car.
  chassis.matrixWorld.makeScale(1e6,1e6,1e6);for(const {material:m} of rolling)m.userData.follow?.();
- const body=[...bins].map(([material,{parts,order,shadow}])=>({geometry:join(parts),material,order,shadow}));
+ const body=[];for(const [material,{parts,order,shadow}] of bins){yield;body.push({geometry:join(parts),material,order,shadow})}
  // Snow lies on a car that has stood overnight.
  if(winter)for(const {material:m} of body)if(m.name==='paint'||m.name==='black')snowed(m);
  return {body,rolling};
@@ -121,7 +121,7 @@ function assemble(car,{body,rolling}){
 
 /**
  * `prepare(group)` starts building the shaders of the models and returns a function that tells whether they are there.
- * Returns update(x,z) for every frame; update.finish(x,z) builds the models at once if they can be seen from there.
+ * Returns update(x,z) for every frame; update.finish(x,z,anyway) builds the models at once if they can be seen from there, or `anyway`.
  */
 export function yardE46(scene,prepare=()=>()=>true){
  for(const {x,z,dir,outline:p,front,rear} of e46Cars){
@@ -137,24 +137,27 @@ export function yardE46(scene,prepare=()=>()=>true){
  });
  const near=new T.Group(),small=[],made={};near.name='BMW E46 pagalmā';near.visible=near.matrixAutoUpdate=false;
  // One step a frame, so that the picture never stops for all of them.
- let ready=null,step=0;
- const steps=[()=>{made.bmw=pieces('bmw',BLACK)},()=>{made.e46t=pieces('e46t',BLACK)},
-  ()=>{for(const c of e46Cars){const {group,small:s}=assemble(c,made[c.kind]);near.add(group);small.push(...s)}near.updateMatrixWorld(true);made.bmw=made.e46t=null}];
- const enter=()=>{scene.add(near);step++};
+ let ready=null,built=false,there=false;
+ const work=function*(){
+  made.bmw=yield*pieces('bmw',BLACK);yield;made.e46t=yield*pieces('e46t',BLACK);
+  for(const c of e46Cars){yield;const {group,small:s}=assemble(c,made[c.kind]);near.add(group);small.push(...s)}
+  near.updateMatrixWorld(true);made.bmw=made.e46t=null;
+ }();
+ const enter=()=>{scene.add(near);there=true};
  function build(){
-  if(step<steps.length){steps[step++]();return}
+  if(!built){built=work.next().done;return}
   ready??=prepare(near);if(ready())enter();
  }
  function update(x,z){
   const d=Math.hypot(middle.x-x,middle.z-z);
-  if(step<=steps.length&&d<NEAR+AHEAD)build();
-  near.visible=step>steps.length&&d<NEAR;
+  if(!there&&d<NEAR+AHEAD)build();
+  near.visible=there&&d<NEAR;
   for(const m of far)m.visible=d<SEEN&&!near.visible;
   if(near.visible)for(const m of small)m.visible=d<FINE+6;
  }
- update.finish=(x,z)=>{
-  if(Math.hypot(middle.x-x,middle.z-z)>=NEAR+AHEAD||step>steps.length)return;
-  while(step<steps.length)steps[step++]();enter();
+ update.finish=(x,z,anyway=false)=>{
+  if(there||!anyway&&Math.hypot(middle.x-x,middle.z-z)>=NEAR+AHEAD)return;
+  while(!built)built=work.next().done;enter();
  };
  return update;
 }
