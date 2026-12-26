@@ -280,20 +280,23 @@ test('Both parts can be paid for by racing, each car keeps its own tune',()=>{
  assert.ok(!c.car('bmw').sprauslas&&c.car('nav')===null&&c.spec('nav')===null);
  assert.ok(peak(c.spec('golf')).ps>peak(golf).ps*1.049&&Math.abs(peak(c.spec('bmw')).ps-peak(bmw).ps)<1e-9);
 });
-test('The straight pipe goes on every car, costs once, adds no power and can be swapped for free',()=>{
+test('The straight pipe goes on every car, costs once, adds eight horsepower while it is on and can be swapped for free',()=>{
  let text=null;const c=career({save:s=>text=s}),{price}=parts.izputejs;c.state.money=price-1;
  assert.equal(c.buy('golf','izputejs'),'money');c.state.money=price*2;
  assert.equal(c.swapPipe('golf'),false);assert.ok(!piped(c.car('golf'))&&!piped(null)&&c.state.money===price*2);
  assert.equal(c.buy('golf','izputejs'),'ok');assert.equal(c.buy('golf','izputejs'),'have');
- assert.ok(piped(c.car('golf'))&&c.state.money===price&&c.spec('golf')===tuned(golf,stock()),'the engine stays as it was');
+ assert.ok(piped(c.car('golf'))&&c.state.money===price&&Math.abs(peak(c.spec('golf')).ps-peak(golf).ps-parts.izputejs.ps)<.05,'eight horsepower more');
  assert.ok(piped(career({saved:text}).car('golf')),'survives a restart');
  assert.equal(c.swapPipe('golf'),false);assert.ok(!piped(career({saved:text}).car('golf'))&&career({saved:text}).car('golf').izputejs,'off, but still owned');
+ assert.equal(c.spec('golf'),tuned(golf,stock()),'the quiet one takes them back');
  assert.equal(c.swapPipe('golf'),true);assert.equal(c.state.money,price);
  assert.ok(!career({saved:'{"cars":{"golf":{"turbo":true}}}'}).car('golf').izputejs,'an older save has none');
  assert.ok(!career({saved:'{"cars":{"golf":{"izputejs":1}}}'}).car('golf').izputejs,'only a real yes counts');
  // Each car has its own.
  for(const id of collection){
   const one=rich({save:s=>text=s});assert.ok(!piped(one.car(id)),id+' starts quiet');assert.equal(one.buy(id,'izputejs'),'ok');
+  const own=peak(specs[id]).ps;assert.ok(Math.abs(peak(one.spec(id)).ps-own-parts.izputejs.ps)<.05,id+' '+peak(one.spec(id)).ps);
+  assert.ok(Math.abs(own*(1+gain(one.car(id),specs[id]))-own-parts.izputejs.ps)<1e-6,'the menus say the same');
   const back=career({saved:text});assert.deepEqual(Object.keys(tanks).filter(k=>piped(back.car(k))),[id]);
   assert.equal(one.swapPipe(id),false);assert.ok(!piped(career({saved:text}).car(id))&&career({saved:text}).car(id).izputejs);
  }
