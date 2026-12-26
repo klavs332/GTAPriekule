@@ -270,7 +270,7 @@ async function run(){
  const screenNow=()=>screen.rate||Number(read('ekrans'))||0;
  function frames(){
    hertz=screenNow();
-   world.aim(rate==='140'?screenNow():rate==='30'?CALM:0);
+   if(touch)world.pace(steady.shows(hertz),steady.every);else world.aim(rate==='140'?screenNow():rate==='30'?CALM:0);
    $('fastState').textContent=rate==='parasti'?'Parasti':'Līdz '+rate;$('fastFrames').setAttribute('aria-pressed',String(rate!=='parasti'));
  }
  frames();$('fastFrames').hidden=touch;
@@ -345,7 +345,8 @@ async function run(){
  const recorder=perfPanel({find:$,read,save,address:location.href,say:notify,info:()=>({versija:updates[0].version,grafika:ultra?drawn:poor?'poor':level,ziema:winter,telefons:touch,ekranaHz:hertz,kadruIzvele:rate,videokarte:cardName(),
    parluks:navigator.userAgent,kodoli:navigator.hardwareConcurrency||0,atminaGB:navigator.deviceMemory||0,ekrans:[globalThis.screen.width,globalThis.screen.height,devicePixelRatio],attels:[$('scene').width,$('scene').height]})});
  // Why the frames of all players are uneven, in sums without a name. Always on, for everybody.
- {const counter=hitchCount();if(sendHitches(counter,()=>({versija:updates[0].version,grafika:ultra?drawn:poor?'poor':level,telefons:touch,ziema:winter,karte:counter.card})))perf.count(counter)}
+ {const counter=hitchCount();if(sendHitches(counter,()=>({versija:updates[0].version,grafika:ultra?drawn:poor?'poor':level,telefons:touch,ziema:winter,karte:counter.card,
+  b:[world.sharp,world.far,steady.every>1?1:0].map(v=>Math.round(v*100))})))perf.count(counter)}
  // How strong the opponents of the career are, see difficulty.js. A race that is on keeps what it began with.
  let difficulty=Object.hasOwn(levels,read('grutiba'))?read('grutiba'):NORMAL;
  function showLevel(){
@@ -1286,7 +1287,7 @@ async function run(){
    const came=performance.now();readPad(now);guide.step(now);mode.prepare();
    if(paused||away||!rig.on)letGo();
    if(paused)cover.step(now,true);
-   if(paused){world.rest((paused==='updates'||paused==='menu')&&!occupied(),true);if(screen.see(now)){save('ekrans',String(screen.rate));hertz=screen.rate;world.screen(hertz);if(rate==='140')frames()}fps?.rest();perf.rest();steady.rest();backdrop(now);requestAnimationFrame(frame);return}
+   if(paused){world.rest((paused==='updates'||paused==='menu')&&!occupied(),true);if(screen.see(now)){save('ekrans',String(screen.rate));hertz=screen.rate;world.screen(hertz);if(touch||rate==='140')frames()}fps?.rest();perf.rest();steady.rest();backdrop(now);requestAnimationFrame(frame);return}
    screen.rest();
    if(idleSince&&now-idleSince>1900){
     // At rest keep steps and wingbeats smooth without redrawing an entire
@@ -1296,7 +1297,7 @@ async function run(){
     if(now-lastPaint<interval){fps?.rest();perf.rest();steady.rest();requestAnimationFrame(frame);return}
    }
    if(rate==='30'){if(now<due-2){requestAnimationFrame(frame);return}due=Math.max(due+1000/CALM,now)}
-   else if(touch&&!steady.due(now,hertz)){requestAnimationFrame(frame);return}
+   else if(touch){if(!steady.due(now,hertz,world.spent)){requestAnimationFrame(frame);return}world.pace(steady.shows(hertz),steady.every)}
    lastPaint=now;perf.begin(now,came);fps?.frame(now);net.picture(now);
    if(refit){refit=false;world.resize()}
    const turned=!touch||pad.active||rig.on?0:steer.turn(now);

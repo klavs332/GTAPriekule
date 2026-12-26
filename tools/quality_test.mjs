@@ -79,9 +79,43 @@ test('one that does not keep up shows even frames, and tries again only now and 
  assert.ok(uneven(shown)<.04,'uneven '+uneven(shown));assert.ok(shown.filter(k=>k===2).length>shown.length*.9);
  let m=0;const raw=phoneScreen({due:()=>true},120,()=>++m%3?.006:.011,300);assert.ok(uneven(raw)>.6,'without it '+uneven(raw))});
 test('once the load is gone the fast screen is used again',()=>{const p=evenPace();phoneScreen(p,120,()=>.011,30);assert.equal(p.every,2);phoneScreen(p,120,()=>.005,90);assert.equal(p.every,1)});
-test('screens of 60 and 90 are left alone, also when a fast one slows down by itself',()=>{
- for(const hz of [0,60,90]){const p=evenPace();for(let i=0;i<600;i++)assert.equal(p.due(i*1000/60*(i%2?1.2:1),hz),true)}
+test('a screen of 60 is left alone, also when a fast one slows down by itself',()=>{
+ for(const hz of [0,60]){const p=evenPace();for(let i=0;i<600;i++)assert.equal(p.due(i*1000/60*(i%2?1.2:1),hz),true)}
  const p=evenPace();phoneScreen(p,120,()=>.011,5);assert.equal(p.every,2);for(let i=1;i<100;i++)assert.equal(p.due(1e5+i*1000/60,120),true)});
+/** Drives a phone with a screen of 90 as world.js does. `need(size)` is the time of an ordinary frame in ms: now and then one takes longer, as in the
+ * town. `real` is what the screen shows. Returns the last `seconds`: the share of uneven frames, frames a second and the mean size. */
+function phone90(need,{level='poor',real=90,told=90,seconds=60,before=60,pace=evenPace(),plans=new Map()}={}){
+ let seed=7;const random=()=>(seed=seed*16807%2147483647)/2147483647,tick=1000/real,shown=[];let now=0,last=0,sizes=0,time=0,at,size=1;
+ while(now<(before+seconds)*1000){
+  let next=1;
+  if(pace.due(now,told,at?.spent)){
+   const picture=pictureFor(level,pace.shows(told),false,false,false,pace.every);
+   if(!plans.has(picture.key))plans.set(picture.key,pictureQuality(picture.lowest,1,picture.rate));at=plans.get(picture.key);
+   const dt=(now-last)/1000;if(dt<.5)at.frame(dt);
+   if(now>before*1000){shown.push(Math.round((now-last)/tick));sizes+=at.value*dt;time+=dt}
+   last=now;size=at.value;next=Math.max(1,Math.ceil(need(size)*(.8+.4*random()+(random()<.02?1:0))/tick-1e-6));
+  }
+  now+=next*tick;
+ }
+ const usual=shown.toSorted((a,b)=>a-b)[shown.length>>1];
+ return {late:shown.filter(k=>k!==usual).length/shown.length,fps:shown.length/time,size:sizes/time,every:pace.every,rate:pace.shows(told)};
+}
+test('a phone with a screen of 90 gets all of them with a little less detail',()=>{
+ for(const level of ['poor','light','medium']){
+  const raw=phone90(v=>4+6.6*v*v,{level,pace:{due:()=>true,shows:()=>60,every:1}}),r=phone90(v=>4+6.6*v*v,{level});
+  assert.ok(raw.late>.2,'without it '+raw.late);assert.equal(r.every,1);assert.ok(r.late<.13,level+' late '+r.late);assert.ok(r.fps>80,'fps '+r.fps);assert.ok(r.size>=.7,'size '+r.size)}});
+test('where fewer pixels do not do, it shows every second one, even and sharp',()=>{
+ for(const need of [v=>11.5+.5*v*v,v=>9+7*v*v]){const r=phone90(need,{seconds:240});assert.ok(r.late<.08,'late '+r.late);assert.ok(r.fps>42&&r.fps<50,'fps '+r.fps);assert.ok(r.size>.93,'size '+r.size)}});
+test('one that keeps up stays as it is, and one that shows 60 to save power is not taken for a slow one',()=>{
+ const good=phone90(()=>6);assert.equal(good.size,1);assert.equal(good.every,1);assert.ok(good.fps>85,'fps '+good.fps);
+ const saving=phone90(()=>9,{real:60});assert.equal(saving.rate,60);assert.ok(saving.late<.05,'late '+saving.late);assert.ok(saving.fps>57,'fps '+saving.fps);assert.equal(saving.size,1);
+ const pace=evenPace(),plans=new Map();phone90(()=>9,{real:60,pace,plans});assert.equal(phone90(()=>6,{pace,plans}).rate,90,'the screen is back at 90');
+ for(const told of [0,60]){const r=phone90(v=>4+6.6*v*v,{told});assert.equal(r.rate,90,'the menu was shown at 60');assert.ok(r.late<.13,'late '+r.late);
+  assert.equal(phone90(()=>9,{told,real:60}).rate,60);assert.equal(phone90(()=>5,{told,real:120}).rate,60,'not a screen of 90')}});
+test('a phone with a screen of 90 remembers a size for each pace and the others are left as they were',()=>{
+ const keys=['poor','light','medium'].flatMap(level=>[1,2].map(every=>pictureFor(level,90,false,false,false,every)));
+ assert.equal(new Set([...keys,...Object.values(pictureSettings)].map(p=>p.key)).size,keys.length+5);assert.deepEqual(keys.map(p=>p.rate),[90,45,90,45,90,45]);
+ for(const hz of [0,60,120])assert.equal(pictureFor('poor',hz,false,false),pictureSettings.poor);assert.equal(pictureFor('light',90,false,true).rate,90)});
 test('the cheapest graphics may get coarser than the others and keep a size of their own',()=>{
  const {poor,light}=pictureSettings;assert.notEqual(poor.key,light.key);assert.equal(pictureFor('poor'),poor);
  const q=pictureQuality(poor.lowest,1,poor.rate),cost=pixels(.09);let low=1;
