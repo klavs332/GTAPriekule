@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.312',date:'27.12.2026.',title:'Xbox Edge spēles palaišana 3D un pilnekrānā',changes:[
+  ['Xbox pilnekrāns un 3D spēles palaišana',
+   'Ja Edge ļauj ieslēgt pilnekrānu, ar kursoru nospied “Spēlēt pilnekrānā”',
+   'Xbox labāk atpazīst pulti un sākumā ielādē pilsētu pa daļām',
+   'Ja Edge atsaka prasītos 3D iestatījumus, spēle pamēģina pārlūka noklusētos iestatījumus. Vajadzīgs WebGL 2']
+ ]},
  {version:'1.311',date:'27.12.2026.',title:'Kartē poga saucas “Teleportēties”',changes:[
   ['Karte',
    'Izvēloties vietu kartē, poga “Braukt uzreiz” tagad saucas “Teleportēties”']
