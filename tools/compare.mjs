@@ -15,7 +15,7 @@ if(render){
  });
 }
 const files=dir?views.map((_,i)=>path.join(dir,'v'+i)):
- ['Aizputes','Top','Depo','Darza','Liepajas','Stacija','Kulturas','Zviedru-varti'];
+ ['Aizputes','Top','Depo','Darza','Liepajas','Stacija','Kulturas','Zviedru-varti'].map(f=>'bildes/'+f);
 const data=files.map((file,i)=>{
  const [name,,,,embed]=views[i];
  return {name,embed,link:comparisonLink(i),pic:'data:image/png;base64,'+fs.readFileSync(file+'.png').toString('base64')};

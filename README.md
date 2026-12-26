@@ -2,7 +2,7 @@
 
 Atver **Priekule.html** ar Chrome vai Edge. Ielāde var ilgt dažas sekundes. Visa spēle un tās dati ir vienā failā, tāpēc pēc atvēršanas var braukt arī bez interneta. Vajadzīgs WebGL 2 un grafikas paātrinājums.
 
-![Spēles skats pie Zviedru vārtiem](Priekule_skats.png)
+![Spēles skats pie Zviedru vārtiem](bildes/Priekule_skats.png)
 
 - **Spēlēt no GitHub:** spied **Code → Download ZIP**, izpako un atver `Priekule.html`. Instalēt neko nevajag.
 - **Pārbūvēt un pārbaudīt:** vajag Node.js 22. Projekta mapē palaid `npm ci`, `npm run build` un `npm test`. PowerShell vidē raksti `npm.cmd`.

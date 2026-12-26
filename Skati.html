@@ -48,7 +48,7 @@ footer{color:#a7bbb0;font-size:14px;margin:17px 0 35px;flex-wrap:wrap}
 <button>Baznīcas iela</button><button>Centrs → aplis</button><button>Pilsētas ēkas</button>
 </div>
 <section aria-label="Izvēlētais spēles skats">
-<img class="hero" id="hero" alt="" width="1080" height="690" src="Baznicas-1.png">
+<img class="hero" id="hero" alt="" width="1080" height="690" src="bildes/Baznicas-1.png">
 <aside>
 <div class="index"><span>Spēles skats</span><span id="counter"></span></div>
 <div aria-live="polite"><h1 id="title"></h1><p id="desc"></p></div>
@@ -95,7 +95,7 @@ let index=0,shots;
 function select(i){
  index=(i+shots.length)%shots.length;
  const [pic,address,title,desc]=shots[index];
- el('hero').src=pic+'.png';el('hero').alt='Spēles skats · '+address;
+ el('hero').src='bildes/'+pic+'.png';el('hero').alt='Spēles skats · '+address;
  el('title').textContent=title;el('desc').textContent=desc;
  el('go').href=shots===buildings?'Priekule.html#adrese='+encodeURIComponent(address):'Priekule.html#posms='+shots[index][4];
  el('counter').textContent=String(index+1).padStart(2,'0')+' / '+shots.length;
@@ -109,7 +109,7 @@ function area(id){
  el('list').replaceChildren();
  shots.forEach(([pic,address],i)=>{
  const b=document.createElement('button'),img=document.createElement('img');
- img.src=pic+'.png';img.alt='';b.append(img,address);
+ img.src='bildes/'+pic+'.png';img.alt='';b.append(img,address);
  b.onclick=()=>select(i);el('list').append(b);
  });
  select(0);
