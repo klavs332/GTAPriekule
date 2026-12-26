@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.185',date:'26.12.2026.',title:'Auto plači ir aiz žoga, līdz uzvarēts to boss',changes:[
+  ['Slēgtie auto plači',
+   'Auto placis ir aiz žoga, un auto ir zem pārvalkiem, līdz uzvari tā bosu',
+   'Uz vārtiem rakstīts, kurš boss jāuzvar',
+   'Pēc uzvaras žogs pazūd, iedegas gaismas un redzami visi auto',
+   'Kartē slēgtam placim ir zīme ar atslēgu']
+ ],tip:'aizbrauc līdz “Ziemeļu vārtiem” un paskaties, kas slēpjas aiz žoga.'},
  {version:'1.184',date:'26.12.2026.',title:'E.Z melnajā sarakstā 4. vietā, kopā deviņi bosi',changes:[
   ['E.Z melnajā sarakstā',
    'Melnajā sarakstā tagad ir deviņi bosi, un E.Z ir 4. vietā, tieši pirms Gata',
