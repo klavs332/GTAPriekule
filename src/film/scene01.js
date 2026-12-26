@@ -4,7 +4,8 @@
 import * as T from 'three';
 import {castActor} from './actors.js';
 import {bootLid,crate,phone} from './props.js';
-import {clamp,drift,during,footwork,keyed,mix,puppet,rise,stride,turned} from './puppet.js';
+import {clamp,drift,during,keyed,mix,puppet,rise,stride} from './puppet.js';
+import {acting,body,glances,hands} from './kit.js';
 import {mouths} from './voice.js';
 import {makeCar} from '../cars.js';
 import {enamel} from '../car.js';
@@ -59,12 +60,11 @@ const lidGetz=1.32,lidGolf=t=>1.32*(1-rise(t,15.18,15.44)**2);
 // --- Tomass. yaw 0 looks along the street to the Golf, half a turn to the Getz.
 const spot=keyed([[0,0,-.98],[6.6,0,-.96],[7.6,.20,-.30,'go'],[8.5,.10,.55,'go'],[9.0,0,.92],[13.8,0,.88],[14.3,.70,.95,'go'],[14.65,1.10,1.18],[15.3,1.10,1.10],[15.9,1.25,.55]]);
 const facing=keyed([[0,PI],[6.65,PI],[7.6,1.75,'go'],[8.75,0],[13.8,0],[14.25,.35,'go'],[14.6,-.75],[15.1,-.75],[15.45,-.55],[15.95,1.2]]);
-const stance=()=>[.12,.05],path=t=>[...spot(t),...facing(t),...stance()];
-export const feet=footwork(path,LANDS);const beats=stride(LANDS);
+const path=t=>[...spot(t),...facing(t),.11,.05];const beats=stride(LANDS);
 const pace=t=>{const a=spot(t-.08),b=spot(t+.08);return clamp(Math.hypot(a[0]-b[0],a[1]-b[1])/.16/1.4)};
 const lean=keyed([[0,.55],[4.9,.60],[5.75,.62],[6.6,.02],[8.8,.02],[9.35,.52],[9.75,.46],[10.4,.14],[12.6,.12],[12.8,.42],[13.2,.10],[13.6,.10],[13.95,.38],[14.25,.05],[14.6,.10],[15.12,.02],[15.42,.30],[15.8,.04]]);
 /** The crate: its middle, turned about y. The mended handle looks to its own +X. */
-const box=keyed([[0,0,.76,-1.72,0],[5.6,0,.76,-1.72,0],[6.0,0,.93,-1.68,0],[6.6,0,1.04,-1.17,0]]);
+const box=keyed([[0,0,.76,-1.72,0],[5.6,0,.76,-1.72,0],[6.0,0,.93,-1.68,0],[6.6,0,1.04,-1.36,0]]);
 const carried=t=>{ // in front of his belly
  const [x,z]=spot(t),[yaw]=facing(t);return [x+.40*Math.sin(yaw),1.04+.012*Math.cos(4*PI*beats(t))*pace(t),z+.40*Math.cos(yaw),yaw+PI];
 };
@@ -76,35 +76,31 @@ const crateAt=t=>{
  return [mix(c[0],IN[0],k)+.06*show,mix(c[1]+.06*Math.sin(PI*k),IN[1],down)+.36*show,mix(c[2],IN[2],k)-.36*show,PI-PI*rise(t,12.75,13.1)*.98];
 };
 const unit=a=>{const l=Math.hypot(...a);return a.map(q=>q/l)};
-const lerp=(a,b,k)=>{const l=(p,q)=>p.map((n,i)=>mix(n,q[i],k)),m=c=>Array.isArray(c)?c:[c,c,c,c,c];return {at:l(a.at,b.at),pole:l(a.pole,b.pole),f:unit(l(a.f,b.f)),palm:unit(l(a.palm,b.palm)),curl:l(m(a.curl),m(b.curl)),shrug:mix(a.shrug||0,b.shrug||0,k),reach:mix(a.reach||0,b.reach||0,k),hang:mix(a.hang||0,b.hang||0,k)}};
 /** In the metres of his body: to his left, up, ahead. */
 const local=t=>{const [x,z]=spot(t),[yaw]=facing(t),s=Math.sin(yaw),c=Math.cos(yaw);return {at:(l,u,a)=>[x+c*l+s*a,u,z-s*l+c*a],to:(l,u,a)=>unit([c*l+s*a,u,-s*l+c*a])}};
 const hold=(t,q)=>{ // a hand under the rim of the short side
  const {at,to}=local(t),[x,y,z]=crateAt(t),m=local(t),[yaw]=facing(t),c=Math.cos(yaw),s=Math.sin(yaw);
  return {at:[x+c*q*.235-s*.03,y+.055,z-s*q*.235-c*.03],pole:at(q*.62,.75,-.25),f:to(-q*.18,-.35,.92),palm:to(-q,-.1,-.05),curl:[.35,.7,.75,.78,.8]};
 };
-const hang=(t,q)=>{const {at,to}=local(t),k=pace(t),a=-q*Math.cos(2*PI*beats(t))*k*.6;return {at:at(q*.25,.87+.04*Math.abs(a),.05+.22*a),pole:at(q*.42,1.05,-.6),f:to(-q*.08,-1,.12),palm:to(-q,-.1,-.1),curl:.36,hang:1}};
-const palmUp=(t)=>{const {at,to}=local(t),n=.02*Math.sin(t*5.2);return {at:at(-.33,1.12+n,.30),pole:at(-.55,.75,-.2),f:to(-.35,.12,.9),palm:to(.15,.95,.1),curl:[.1,.16,.2,.26,.34]}};
+const palmUp=t=>({on:'chest',at:[.14,-.33+.02*Math.sin(t*5.2),.32],pole:[.45,-.8,-.25],f:[.02,.12,.95],palm:[-.12,.95,.05],curl:[.1,[.08,.18,.10],[.14,.22,.14],[.20,.28,.16],[.28,.32,.2]],spread:.35,beats:1.6});
 const ROOF=[.60,1.47,2.02];
 const knock=t=>{let k=0;for(const b of [14.80,15.02])k=Math.max(k,1-Math.abs(t-b)/.085);return clamp(k)};
 const over=t=>({at:[ROOF[0]+.10,ROOF[1]+.13-.075*knock(t),ROOF[2]-.13],pole:[1.5,1.1,.9],f:unit([-.55,-.25,.75]),palm:unit([-.1,-.97,-.2]),curl:[.4,.62,.7,.72,.74],shrug:.25,reach:.2});
 const lidEdge=t=>{const a=lidGolf(t),y0=1.42,z0=GAP+GOLF_REAR-1.50,r=.72,q=a+.42;return [.36,y0-r*Math.cos(q)+.02,z0-r*Math.sin(q)-.04]}; // the lower edge of the lid of the Golf, which looks the other way
 const slam=t=>({at:lidEdge(Math.min(t,15.44)),pole:[1.4,1.2,.4],f:unit([-.75,.2,.5]),palm:unit([.05,-.5,.86]),curl:[.1,.2,.2,.22,.25],shrug:.3,reach:.35});
 const under=t=>{const [x,y,z]=crateAt(t);return {at:[x+.02,y-.165,z-.20],pole:[.75,.7,.5],f:unit([.05,.1,.98]),palm:unit([0,1,-.1]),curl:.12}};
-const leftHand=t=>{const h=lerp(hold(t,1),under(t),during(t,12.7,12.95,13.6,13.85)),s=hang(t,1);if(t<9.75)return h;if(t<12.7)return lerp(h,{...h},1);return lerp(h,s,rise(t,13.85,14.2))};
-const rightHand=t=>{
- const h=hold(t,-1),s=hang(t,-1);if(t<9.85)return h;
- if(t<12.65)return lerp(h,palmUp(t),during(t,9.9,10.4,12.1,12.6));
- if(t<14.2)return lerp(h,s,rise(t,13.85,14.2));
- let n=lerp(s,over(t),rise(t,14.35,14.72));n=lerp(n,slam(t),rise(t,15.06,15.2));return lerp(n,s,rise(t,15.46,15.85));
-};
+const both=(t,side)=>hold(t,side==='Left'?1:-1);
+/** [begins, arrives, pose] */
+const arms=beat=>hands({left:[[-1,0,both],[12.7,12.95,under],[13.6,13.85,both],[13.85,14.25,'brīvi'],[15.75,16.35,'rokas kabatās']],
+ right:[[-1,0,both],[9.88,10.35,palmUp],[11.42,11.75,'plaukstas uz augšu'],[12.12,12.6,both],[13.85,14.2,'brīvi'],[14.35,14.72,over],[15.06,15.2,slam],[15.46,16.0,'brīvi']]},{},{seed:4,beat});
 const EYES=[2.05,1.66,.35],DOOR=[[7.6,1.72,.75],[5.3,1.70,.55]];
 const out=t=>{const k=rise(t,OUT-.3,15.0),b=1-rise(t,14.7,15.1);return [mix(DOOR[0][0],DOOR[1][0],k),DOOR[0][1]+.022*b*Math.sin((t-OUT)*11.4),mix(DOOR[0][2],DOOR[1][2],k)]};
 const LOOK={GATIS:EYES};
-const watch=t=>{
- const list=[[0,[0,.8,-1.7]],[6.3,[.6,1.0,0]],[7.3,[0,1.0,1.7]],[9.35,LOOK.GATIS],[11.05,[0,.85,1.7]],[11.6,LOOK.GATIS],[12.8,[0,.8,1.7]],[13.05,out(t)],[14.5,ROOF],[14.78,out(t)],[15.12,[.3,1.6,1.0]],[15.5,out(t)]];
- let i=list.length-1;while(i&&t<list[i][0])i--;const b=v(...list[i][1]);return i?v(...list[i-1][1]).lerp(b,rise(t,list[i][0],list[i][0]+.35)):b;
-};
+const mien=acting({who:'tomass',mouth,seed:4,jaw:.45,blinks:[5.2,7.4,9.2,10.9,12.5,13.6,15.3,16.6],
+ feelings:[[0,'viltība',.5],[6.4,'miers'],[9.2,'viltība',.9],[10.1,'šaubas',.45],[11.35,'viltība',1],[12.7,'lepnums'],[13.3,'smaids',.75],[14.3,'miers'],[15.4,'viltība',.95]]});
+const watch=glances([[0,[0,.8,-1.7]],[4.95,[-1.6,1.3,-6]],[5.45,[0,.8,-1.7]],[6.3,[.6,1.0,0]],[7.3,[0,1.0,1.7]],[9.35,LOOK.GATIS],[11.05,[0,.85,1.7],{head:.4}],[11.42,LOOK.GATIS],[12.8,[0,.8,1.7]],[13.05,out],[14.5,ROOF],[14.78,out],[15.12,[.3,1.6,1.0]],[15.5,out],[16.35,t=>[leaving(t)[0],1.1,leaving(t)[1]]],[16.8,out]],{seed:4});
+const tomass=body({path,lands:LANDS,seed:4,lean:t=>[lean(t)[0],0,0],tilt:t=>[0,0,.05*during(t,9.4,9.9,12.2,12.7)]}),handsOf=arms(mien.beat);
+export const feet=tomass.feet;
 
 /** The pictures: a camera of its own in all of them but the last. */
 export function view(t){
@@ -198,11 +194,7 @@ export function pose(t,stage){
  }
  const on=shop&&t<KEY;actor.group.visible=box.visible=on;if(!on)return;
  const [cx,cy,cz,turn]=crateAt(t),gone=t>15.45?leaving(t):PARKED.golf;box.position.set(cx+gone[0]*(t>15.45),cy,cz+(t>15.45?gone[1]-PARKED.golf[1]:0));box.rotation.set(0,turn,0);
- const [x,z]=spot(t),[yaw]=facing(t),[fwd]=lean(t),walk=pace(t),beat=2*PI*beats(t),breath=Math.sin(t*1.7)*.01,look=watch(t),sy=Math.sin(yaw),cy2=Math.cos(yaw);
- const d=look.clone().sub(v(x+sy*fwd*.5,1.58-.2*fwd,z+cy2*fwd*.5));let a=Math.atan2(d.x,d.z)-yaw;a-=Math.round(a/(2*PI))*2*PI;a=clamp(a,-1.2,1.2);
- const chest=turned(yaw+a*.22,fwd+breath,0),hips=turned(yaw+.10*walk*Math.cos(beat),fwd*.45,0),head=turned(yaw+a*.92,clamp(-Math.atan2(d.y,Math.hypot(d.x,d.z)),-.45,.6)*.85+.03*Math.sin(t*6.8)*during(t,9.4,9.8,12,12.5),.05*during(t,9.4,9.9,12.2,12.7));
- rig.pose({chest,hips,head,at:v(x-sy*fwd*.22+cy2*.02*walk*Math.cos(beat),rig.hipHeight-.015-.03*fwd-.02*walk*Math.cos(beat*2-.5),z-cy2*fwd*.22),held:0,feet:[feet(1,t),feet(-1,t)],floor:stage.floor,left:leftHand(t),right:rightHand(t)});
- const [ex,ey]=rig.towards(look);actor.look(clamp(ex,-.55,.55),clamp(ey,-.35,.35));
- const m=mouth('tomass',t),sly=during(t,9.4,10,12.4,12.9)+during(t,13.6,14,17,17.5);
- actor.face({...m,jaw:Math.min(.45,m.jaw||0),smile:(m.round?0:.0)+.35*sly,squint:.28,sneer:.12*sly,browUp:.35*during(t,9.4,9.7,10.6,11.2),press:.15*(1-sly),blink:Math.max(0,...[5.2,7.4,9.2,10.9,12.5,13.6,15.3,16.6].map(b=>1-Math.abs(t-b)/.085))});
+ const g=watch(t);
+ rig.pose({...tomass(t,{gaze:g,nod:1.5*mien.nod(t)}),...handsOf(t),floor:stage.floor});
+ actor.look(...g.look(rig));actor.face(mien(t,{gaze:g}));
 }

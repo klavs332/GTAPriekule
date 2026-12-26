@@ -35,7 +35,8 @@ export function footwork(path,lands){
  const swingOf=(t,next)=>Math.min(.46,(next-t)*(.42+.22*clamp(1-(next-t),0,.4))); // while walking both soles are down for a moment in every step
  const side=[1,-1].map(s=>{
   const mine=lands.filter((t,i)=>(i%2?-1:1)===s),spot=(t,next)=>{
-   const at=t+Math.min(.27,(next-t-swingOf(t,next))/2),[x,z,yaw,wide=.1,apart=0]=path(at),p=path(at-.1),fast=clamp(Math.hypot(x-p[0],z-p[1])/.13);
+   const at=t+Math.min(next-t>1.4?.45:.27,(next-t-swingOf(t,next))/2), // the last one goes to where he will stand
+    [x,z,yaw,wide=.1,apart=0]=path(at),p=path(at-.1),fast=clamp(Math.hypot(x-p[0],z-p[1])/.13);
    // Who walks sets his feet closer to one line.
    const S=Math.sin(yaw),C=Math.cos(yaw),w=wide*s*(1-.34*fast),a=apart/2*s;return [x+C*w+S*a,z-S*w+C*a,yaw+s*mix(.17,.10,fast)];
   };

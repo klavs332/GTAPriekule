@@ -235,7 +235,7 @@ export function pose(t,stage,cam=view(t)){
   const from=v(x,1.62,z).lerp(v(...e),k),ahead=during(s,22.34,22.52,23.02,23.32);
   // Lead the turn away from the door with the head, then settle on Tomass.
   const man=gatisBody(s,{gaze:{chest:(_,yaw)=>g.chest(from,yaw),head:(_,yaw)=>{const h=g.head(from,yaw);h[0]=mix(h[0],facing(s+.12)[0]-yaw,ahead);return h}}});
-  const at=v(man.at.x-sy*(.30-.12*lean(s)[0])*k,mix(rig.hipHeight*(1-man.drop),SEAT.y+.02,sit),man.at.z-cy*(.30-.12*lean(s)[0])*k);
+  const at=v(man.at.x-sy*(.30-.20*lean(s)[0])*k,mix(rig.hipHeight*(1-man.drop),SEAT.y+.02,sit),man.at.z-cy*(.30-.20*lean(s)[0])*k);
   if(sit>0){at.x=mix(at.x,SEAT.x,sit);at.z=mix(at.z,SEAT.z,sit)}
   const {left:l,right:r}=arms(s),stand=man.feet.map(f=>sit?{...f,x:mix(f.x,SEAT.x+.05,sit),z:mix(f.z,SEAT.z-.55,sit),lift:f.lift+.22*sit}:f);
   rig.pose({...man,at,eyes:{x:e[0],y:e[1]+.006*man.breath,z:e[2]},held:k,feet:stand,floor:stage.floor,knees:mix(man.knees,.42,k),

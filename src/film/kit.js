@@ -160,7 +160,7 @@ export function glances(list,{seed=0,head=1,restless=1}={}){
    head(from,yaw){
     // How far the last jump is decides how long the head needs for it.
     const of=turnTo(from,yaw,.10);let far=0;if(last){const a=of(last),b=of(last-1);far=Math.hypot(a[0]-b[0],a[1]-b[1])}
-    g.leap=ease((far-.22)/.25);return fold(.05,.34+.14*Math.min(3,Math.floor(far*3)),of);
+    g.leap=ease((far-.22)/.25);return fold(.05,.28+.10*Math.min(3,Math.floor(far*3)),of);
    },
    chest(from,yaw){return fold(.16,.75,turnTo(from,yaw,.45))},
    look(rig,most=.56){
@@ -210,7 +210,7 @@ export function body({path=[0,0,0],facing,lands=[-2,-1],lean=[0,0,0],low=0,fold=
   // The head stays level and calm over all of it.
   const [turn,pitch]=gaze?gaze.head(e,yaw):[twist*.8,fwd*.25],[sideways=0,down=0,cocked=0]=tilt?tilt(t):[];
   const head=turned(yaw+turn+sideways+away*.012*drift(t*.7,seed+4),pitch+nod+down+.010*pace*Math.cos(2*p)+away*.012*drift(t*.6,seed+5),.35*side+.02*leg+away*.028*drift(t*.38,seed+6)+.05*turn*still+cocked);
-  return {chest,hips,head,at:{x:x+cy*shift-sy*.12*fwd,z:z-sy*shift-cy*.12*fwd},drop:sink(t)+.010+.034*pace+.016*pace*Math.cos(2*p-.35)+.004*Math.abs(leg),feet:[feet(1,t),feet(-1,t)],knees:.16+.06*still,breath:air*(.6+.5*force),
+  return {chest,hips,head,at:{x:x+cy*shift-sy*.20*fwd,z:z-sy*shift-cy*.20*fwd},drop:sink(t)+.010+.034*pace+.016*pace*Math.cos(2*p-.35)+.004*Math.abs(leg),feet:[feet(1,t),feet(-1,t)],knees:.16+.06*still,breath:air*(.6+.5*force),
    gait:{phase:p,pace,push,t,seed},left:free,right:free};
  };
  pose.feet=feet;pose.phase=phase;return pose;
