@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.286',date:'26.12.2026.',title:'Baznīcas iela 16: māja un garāža kā dzīvē',changes:[
+  ['Baznīcas iela 16 kā dzīvē',
+   'Mājai ir stiklota veranda, sarkans zelmiņis, ķieģeļu skurstenis un vecs šīfera jumts',
+   'Pagalma galā stāv īstā koka garāža ar divviru vārtiem, siena lūku un nojumi sānā',
+   'Gar ielu ir betona stabu žogs ar stieplēm']
+ ],numbers:[['mājas dziļums','6,9 m','8,6 m'],['garāžas garums','9,9 m','14,5 m']],
+ tip:'kartē ieraksti Baznīcas 16 un piebrauc apskatīt pagalmu.'},
  {version:'1.285',date:'26.12.2026.',title:'Dūmi no visiem modificētā bufera izpūtējiem un vēl 2 jaunumi',changes:[
   ['Tūninga izpūtēji',
    'Dūmi un tvaiks nāk no visiem tūninga bufera izpūtēju galiem un seko virsbūves kustībām',
