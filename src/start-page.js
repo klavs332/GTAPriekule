@@ -1,6 +1,8 @@
 // The first page: the player types his name and sets things up while the game is fetched and prepared behind it. Only the
 // click on "Spēlēt" goes on to the loading screen, where the town is built. This file comes with the page itself, before
 // the game, so nothing here may import the town, the cars or three.js. The settings are those of the game, under the same keys.
+import {breath,sleep} from './breath.js';
+import {hiddenTime} from './load-time.js';
 import {askedLog,logs} from './perf-link.js';
 import {saves,SLOTS} from './saves.js';
 import {account} from './account.js';
@@ -14,7 +16,6 @@ import {steps as installSteps,platform,installed} from './install.js';
 const SKIP='priekule.uzreiz',TAB='priekule.lapa',QUIET=700,EVERY=10000,LIGHT=.8; // LIGHT: of the bar, when the town begins
 const $=id=>document.getElementById(id),online=/^https?:$/.test(globalThis.location?.protocol);
 const esc=text=>String(text??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-const sleep=ms=>new Promise(done=>setTimeout(done,ms));
 const session={get(key){try{const v=sessionStorage.getItem(key);sessionStorage.removeItem(key);return v}catch{return null}},set(key,v){try{sessionStorage.setItem(key,v)}catch{}}};
 const clock=t=>{const cs=Math.round(t*100);return Math.floor(cs/6000)+':'+String(Math.floor(cs/100)%60).padStart(2,'0')+','+String(cs%100).padStart(2,'0')};
 /** The game loads itself anew: for the season, a saved game or a new version. Then nobody has to click once more. */
@@ -189,7 +190,7 @@ export function startPage(facts){
   if(tab!=='play')show('play');
   $('startSay').textContent='Ieraksti savu vārdu, ar burtiem vai cipariem.';$('startName').focus();return false;
  }
- let release,clickedAt=0,readyAt=0;const clicked=new Promise(done=>{release=done});
+ let release,clickedAt=0,readyAt=0,unseen=0;const away=hiddenTime(),clicked=new Promise(done=>{release=done});
  function go(){
   if(gone||!named())return;
   gone=true;clickedAt=performance.now();skipStart(); // until the town is there: if the page has to load itself again, it goes on by itself
@@ -202,13 +203,16 @@ export function startPage(facts){
  for(const type of ['keydown','input','wheel'])root.addEventListener(type,busy,{passive:true});
  $('startScroll').addEventListener('scroll',busy,{passive:true});
  root.addEventListener('pointerdown',()=>{pressed=true;busy()});for(const type of ['pointerup','pointercancel'])window.addEventListener(type,()=>{pressed=false;busy()});
+ window.addEventListener('blur',()=>{pressed=false}); // let go outside the window
  /** Waits until the player is not doing anything, so that no work gets between his fingers and the page. */
  async function quiet(){
-  while(!gone){
+  if(document.hidden)return breath(); // nobody is there to be disturbed
+  while(!gone&&!document.hidden){
    const left=pressed?200:last+QUIET-performance.now();
    if(!last||left<=0)break;
    await sleep(left);
   }
+  if(document.hidden)return breath();
   if(!gone)await new Promise(done=>window.requestIdleCallback?requestIdleCallback(done,{timeout:400}):setTimeout(done,17));
  }
  root.addEventListener('click',e=>{
@@ -261,6 +265,8 @@ export function startPage(facts){
   get clicked(){return clickedAt},
   /** When everything here was ready, or 0 if he did not wait for it. */
   get ready(){return readyAt},
+  /** For how much of that the tab was not on the screen. */
+  get unseen(){return unseen},
   /** Between two pieces of heavy work on this page: how far it is, 0..1, and time for the player. `wait`: only the graphics card is working. */
   async pace(f,wait=false){
    part=Math.max(part,Math.min(.999,LIGHT+(1-LIGHT)*f));if(!gone)paint();
@@ -275,7 +281,7 @@ export function startPage(facts){
     part=Math.max(part,.75+((heavy?LIGHT:1)-.75)*(i+1)/steps.length);if(!gone)paint();
    }
    if(heavy&&!gone){built=true;await heavy()}
-   if(!gone){part=1;readyAt=performance.now();paint();window.loadBackground?.()}
+   if(!gone){part=1;readyAt=performance.now();unseen=away.time();paint();window.loadBackground?.()}
    await clicked;
   },
   handOver(hooks){on=hooks},

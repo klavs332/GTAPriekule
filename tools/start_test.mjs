@@ -39,6 +39,7 @@ test('The start page brings neither three.js nor the town along',async()=>{
 test('The time of the loading by its parts, and the time out of sight',()=>{
  assert.equal(loadSays(79000,{town:9000,shaders:60100,first:6000,ready:150,all:158,hidden:0}),'. Ielāde 79 s: pilsēta 9 s, šeideri 60 s (150 no 158), pirmā zīmēšana 6 s, pārējais 4 s');
  assert(loadSays(5000,{town:0,shaders:0,first:0,ready:1,all:1,hidden:0,before:45000}).endsWith('. Sākuma lapā 45 s'));
+ assert(loadSays(5000,{town:0,shaders:0,first:0,ready:1,all:1,hidden:0,before:1428000,unseen:1400000}).endsWith('1428 s, no tām cilne nebija redzama 1400 s'));
  let now=0,seen;const page={hidden:false,addEventListener:(_,f)=>{seen=f}},away=hiddenTime(page,()=>now);
  now=5;page.hidden=true;seen();now=3005;assert.equal(away.time(),3000);page.hidden=false;seen();now=9000;assert.equal(away.time(),3000);
 });
