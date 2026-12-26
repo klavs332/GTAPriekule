@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.221',date:'26.12.2026.',title:'Mūsu komanda – žokļa līnija',changes:[
+  ['Tuvplāni garāžā',
+   'Visiem sešiem komandas tēliem ir izteiktāki vaigu kauli un katram sava žokļa un zoda forma',
+   'Acīs atspīd garāžas gaismas. Uzacis, ūsas un bārda kustas līdzi sejai, kad tēls pasmaida']
+ ],tip:'sadaļā «Mūsu komanda» izvēlies «Tuvplāns» un pagriez tēlu ar peli vai pirkstu.'},
  {version:'1.220',date:'26.12.2026.',title:'Mūsu komanda – seši pilna auguma 3D tēli garāžā',changes:[
   ['Mūsu komanda',
    'Garāžā tevi gaida Gatis, Eduards, Kristiāns, Klāvs, Ēriks un Tomass',
