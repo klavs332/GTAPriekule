@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
+import {decode} from '../src/film/mix.js';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
- export * as scene from './film/scene02.js';export * as yard from './film/scene01.js';export * as ditch from './film/scene03.js';export {films} from './film/player.js';export * from './film/puppet.js';export * as T from 'three';
+ export * as jump from './film/scene00.js';export * as scene from './film/scene02.js';export * as yard from './film/scene01.js';export * as ditch from './film/scene03.js';export {films} from './film/player.js';export * from './film/puppet.js';export * as T from 'three';
  export {career,fresh,TOLD} from './career.js'`},bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl','.png':'dataurl','.webp':'dataurl','.mp3':'binary','.glb':'binary'},
  plugins:[{name:'nobody',setup(b){b.onLoad({filter:/film[\\/]actors\.js$/},()=>({contents:'export const castActor=async()=>null'}));b.onResolve({filter:/\/actors\.js$/},()=>({path:'/film/actors.js'}))}}]});
-const M=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64')),{scene,films,T,yard,ditch}=M;
+const M=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64')),{scene,films,T,yard,ditch,jump}=M;
 
 test('Words and noises follow each other inside the scene',()=>{
  assert.equal(scene.length,29);let last=0;
@@ -55,6 +56,41 @@ test('Hands and feet get where they are sent, however the body leans',()=>{
  near(at('LeftHand'),left.at,'left hand');near(at('RightHand'),right.at,'right hand');near(at('LeftFoot'),[.15,.09,.1],'left foot');near(at('RightFoot'),[-.15,.14,-.1],'right foot');
  const e=[.05,1.5,.4];rig.pose({chest:M.turned(0,.6),head:M.turned(0,0),at:{x:0,y:.9,z:0},held:1,eyes:{x:e[0],y:e[1],z:e[2]},feet:[{x:.15,z:0,yaw:0,lift:0},{x:-.15,z:0,yaw:0,lift:0}],left,right});
  const eye=rig.eyes();assert.ok(eye.distanceTo(new T.Vector3(...e))<.01,'the eyes '+eye.toArray());
+});
+
+test('Tomass lands, walks to the driver’s door, gets in and only then drives off',()=>{
+ const actor={...bones(),face(){},look(){}},rig=M.puppet(actor),group=()=>new T.Group(),car={group:group(),chassis:group(),wheels:[{rolling:group()}]};
+ let angle=0,open=0;
+ const stage={actor,rig,car,man:group(),jet:group(),shadow:{position:new T.Vector3(),material:{}},floor:()=>0,leaf:a=>angle=a,chute:{group:group(),show(_,t,k){open=k}}};
+ const frame=t=>{
+  jump.pose(t,stage);
+  const {eye,at,fov,away}=jump.view(t);
+  assert.ok(away&&[...eye,...at,fov,...stage.man.position.toArray(),...rig.eyes().toArray()].every(Number.isFinite),'pose at '+t);
+  return [...stage.man.position.toArray(),...rig.eyes().toArray(),angle,open,car.group.position.z];
+ };
+ const descent=frame(5);
+ for(let i=0;i<jump.length*24;i++){
+  const t=i/24;frame(t);
+  if(t>2.6&&t<4)assert.ok(stage.man.position.y>20&&open===0);
+  if(t>=5&&t<8)assert.ok(stage.man.position.y>0&&open===1);
+  if(t>8.3&&t<11.2)assert.equal(stage.man.position.y,0);
+  if(t>12.1&&t<13)assert.ok(angle>1);
+  if(t<14.4)assert.ok(car.group.position.z===0);
+  else{
+   assert.equal(angle,0);assert.ok(!stage.chute.group.visible);
+   assert.ok(Math.abs(stage.man.position.z-car.group.position.z)<.25&&Math.abs(stage.man.position.x+.37)<.02);
+  }
+ }
+ assert.ok(car.group.position.z< -9&&car.wheels[0].rolling.rotation.x<0);
+ assert.deepEqual(frame(5),descent,'the same picture when seeking backwards');
+ const speed=t=>(jump.journey(t-.01).y-jump.journey(t).y)*100;
+ assert.ok(speed(4)>speed(5)&&speed(5)>speed(8.2),'deployment and flare brake the fall');
+});
+test('The jump has a synthesized flyby and timed sound cues',async()=>{
+ const clips=await decode({createBuffer:(_,n)=>{const a=new Float32Array(n);return {getChannelData:()=>a}},decodeAudioData:b=>b},jump.clips);
+ const samples=clips.air.getChannelData(0);
+ assert.ok(samples.every(Number.isFinite)&&samples.some(x=>Math.abs(x)>.05));
+ for(const c of jump.cues)assert.ok(c.t>=0&&c.t<jump.length&&clips[c.clip]&&c.at in jump.where);
 });
 
 test('Turning away, looking back and passing the bottle never flip a head or a wrist',()=>{
