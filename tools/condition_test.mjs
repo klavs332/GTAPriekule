@@ -25,9 +25,12 @@ test('A whole car is the very same car as before, with no lamp lit',()=>{
 test('A blow breaks what is behind that place, and a scratch breaks nothing',()=>{
  const a=whole();assert.ok(!strike(a,front(5.9)));assert.deepEqual(a,whole());
  strike(a,front(20));assert.ok(a.dzese<a.motors&&a.motors<100&&a.ella<100&&a.riepas.every(p=>p===100)&&a.bremzes===100);
- const b=whole();strike(b,side(14));assert.ok(b.riepas[1]<92&&b.riepas[0]===100&&b.piekare<94&&b.greizs>0&&b.motors===100);
+ const b=whole();strike(b,side(14));assert.ok(b.riepas[1]<97&&b.riepas[0]===100&&b.piekare<98&&b.greizs>0&&b.motors===100);
  const rear=whole();strike(rear,{x:0,z:2.2,nx:0,nz:-1,speed:20});assert.ok(rear.motors===100&&rear.dzese===100&&rear.piekare<100);
  for(const v of [8,14,20,28]){const c=whole();let n=0;while(!ids(c).length){strike(c,front(v));n++}say(Math.round(v*3.6)+' km/h pret sienu: pirmā lampiņa pēc '+n+'. trieciena ('+ids(c)+')')}
+});
+test('It takes many crashes: no lamp before the fifth at 50 km/h, wherever they hit',()=>{
+ for(const at of [front,side,v=>({...front(v),x:.7})]){const c=whole();let n=0;while(!ids(c).length){strike(c,at(50/3.6));n++}assert.ok(n>=5&&n<20,n)}
 });
 test('One crash of several steps counts once, by its hardest blow',()=>{
  const c=career(),once=whole();strike(once,front(14));
@@ -43,7 +46,7 @@ test('No whole car overheats, whatever is in it; a holed radiator is found out b
  assert.ok(plain<HEAT.warn&&strong>HEAT.bad,plain+' '+strong);
 });
 test('Nothing falls below the floor, a leak never turns a lamp red, and the worst car still drives',()=>{
- const c=whole();for(let i=0;i<200;i++){strike(c,front(28));strike(c,side(28));strike(c,{...side(28),x:-.85,nx:1})}
+ const c=whole();for(let i=0;i<400;i++){strike(c,front(28));strike(c,side(28));strike(c,{...side(28),x:-.85,nx:1})}
  for(const id in systems)assert.ok(health(c,id)>=FLOOR,id);
  thrash('bmw',mighty('bmw'),c,900);assert.ok(c.motors>=FLOOR&&strength(c)>=.66,strength(c));
  const spec=tuned(specs.bmw,stock()),ruin=worn(spec,{...whole(),...Object.fromEntries(Object.keys(systems).map(id=>[id,FLOOR])),riepas:[FLOOR,FLOOR,FLOOR,FLOOR],temp:HEAT.most});
@@ -71,15 +74,12 @@ test('What Gatis gets out of an engine depends on its state, and a sick one he s
  const two=career();two.state.money=1e6;Object.assign(two.car('bmw'),{hibrids:true,lielsprauslas:true});two.car('bmw').stavoklis.motors=60;assert.equal(two.stage2('bmw').result,'sick');
  two.car('bmw').stavoklis.motors=76;for(let i=0;i<200;i++){const {n}=two.stage2('bmw');assert.ok(n>=30&&n<=stage2Range(two.car('bmw').stavoklis).high)}
 });
-test('Repairs are complete and cost at most a quarter of the money: nobody gets stuck, all of it is stored',()=>{
- const ruin={motors:50,dzese:40,riepas:[30,100,100,100]},c=career(),t=c.car('bmw');Object.assign(t.stavoklis,ruin);
+test('Repairs have one price, and who cannot pay it gets a part for half of the money; all of it is stored',()=>{
+ const ruin=()=>({motors:50,dzese:40,riepas:[30,100,100,100]}),c=career(),t=c.car('bmw');Object.assign(t.stavoklis,ruin());
  const full=c.mendCost('bmw');assert.equal(full,50*systems.motors.price+60*systems.dzese.price+70*systems.riepas.price);
- c.state.money=1e4;assert.equal(c.mendPrice('bmw','motors'),50*systems.motors.price,'who can pay pays all of it');
- for(const money of [0,1,40,250,900]){
-  Object.assign(t.stavoklis,ruin,{riepas:[30,100,100,100]});c.state.money=money;assert.ok(c.mendPrice('bmw')<=money/4);
-  assert.equal(c.mend('bmw'),'ok');assert.ok(c.state.money>=money*.75);assert.deepEqual(ids(t.stavoklis),[]);assert.equal(c.mend('bmw'),'have');
- }
- Object.assign(t.stavoklis,ruin,{riepas:[30,100,100,100]});c.state.money=100;for(const id in systems)c.mend('bmw',id);assert.ok(c.state.money>=50,'one by one as well');assert.equal(c.mendCost('bmw'),0);
+ c.state.money=full;assert.equal(c.mend('bmw'),'ok');assert.equal(c.state.money,0);assert.deepEqual(ids(t.stavoklis),[]);assert.equal(c.mend('bmw'),'have');
+ Object.assign(t.stavoklis,ruin());assert.equal(c.mend('bmw'),'money','nothing is for nothing');
+ for(const money of [40,250,full-1]){Object.assign(t.stavoklis,ruin());c.state.money=money;assert.equal(c.mend('bmw'),'part');assert.equal(c.state.money,money-Math.floor(money/2));assert.ok(Math.abs(full-c.mendCost('bmw')-Math.floor(money/2))<=3)}
  let text='';const d=career({save:x=>text=x});d.car('bmw').stavoklis.ella=33;d.store();assert.equal(career({saved:text}).car('bmw').stavoklis.ella,33);
  for(const junk of [undefined,null,7,'x',{motors:'a',riepas:3,temp:NaN},{motors:-5,riepas:[1e9]}])assert.ok(Number.isFinite(costOf(restored(junk),'motors')+costOf(restored(junk),'riepas')));
  assert.equal(career({saved:'{"cars":{"bmw":{"shape":10}}}'}).mendCost('bmw'),0,'a car from before has no faults');

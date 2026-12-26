@@ -8,12 +8,12 @@ import {peak,remap,stage2} from './tuning.js';
 
 /** Euros for one per cent, the fault code Gatis' computer shows, below what the lamp is amber (`warn`) and red (`bad`). */
 export const systems={
- motors:{name:'Motors',code:'P0300',price:5,warn:75,bad:40},
- dzese:{name:'Dzesēšana',code:'P0217',price:2,warn:60,bad:30},
- ella:{name:'Eļļas sistēma',code:'P0520',price:1.5,warn:60,bad:35},
- bremzes:{name:'Bremzes',code:'C0035',price:2.5,warn:70,bad:40},
- piekare:{name:'Piekare un stūre',code:'C0455',price:3,warn:70,bad:40},
- riepas:{name:'Riepas',code:'C0750',price:.7,warn:75,bad:45} // for each of the four
+ motors:{name:'Motors',code:'P0300',price:12,warn:75,bad:40},
+ dzese:{name:'Dzesēšana',code:'P0217',price:4,warn:60,bad:30},
+ ella:{name:'Eļļas sistēma',code:'P0520',price:3,warn:60,bad:35},
+ bremzes:{name:'Bremzes',code:'C0035',price:5,warn:70,bad:40},
+ piekare:{name:'Piekare un stūre',code:'C0455',price:6,warn:70,bad:40},
+ riepas:{name:'Riepas',code:'C0750',price:1.5,warn:75,bad:45} // for each of the four
 };
 const single=Object.keys(systems).filter(id=>id!=='riepas');
 /** Degrees: what the thermostat holds, where the lamp comes on, where it turns red and the engine starts to suffer. */
@@ -34,7 +34,7 @@ export function restored(o){
 export const health=(c,id)=>id==='riepas'?Math.min(...c.riepas):c[id];
 
 // --- how it breaks
-const FROM=6,MOST=24,GENTLE=.6; // m/s into the obstacle: less only scratches, more does no more
+const FROM=6,MOST=24,GENTLE=.25; // m/s into the obstacle: less only scratches, more does no more
 /** One blow in the space of the car: x to the right, z to the rear, as in contact.js. The place decides what breaks. */
 export function strike(c,{x,z,nx,nz,speed}){
  if(!(speed>FROM))return false;
@@ -122,10 +122,10 @@ export function lamps(c){
 // --- the workshop and Gatis
 /** Euros to make a system whole. */
 export const costOf=(c,id)=>Math.ceil((id==='riepas'?c.riepas.reduce((sum,p)=>sum+100-p,0):100-c[id])*systems[id].price-.01);
-/** Makes a system whole. What it costs is up to career.js. */
-export function mend(c,id){
- if(id==='riepas')c.riepas=c.riepas.map(()=>100);else c[id]=100;
- if(id==='dzese')c.temp=Math.min(c.temp,HEAT.calm);if(id==='piekare')c.greizs=0;
+/** Repairs a `share` of what a system lacks, all of it with 1. */
+export function mend(c,id,share=1){
+ if(id==='riepas')c.riepas=c.riepas.map(p=>p+(100-p)*share);else c[id]+=(100-c[id])*share;
+ if(share===1){if(id==='dzese')c.temp=Math.min(c.temp,HEAT.calm);if(id==='piekare')c.greizs=0}
 }
 /** How fit the engine is for a program, 0 to 1: itself first, then its water and oil. */
 export const fitness=c=>Math.min(c.motors,50+c.dzese/2,50+c.ella/2)/100;

@@ -408,13 +408,13 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   },
   /** Euros for one system of condition.js, or for all of them. */
   mendCost:(kind,id)=>s.cars[kind]?(id?[id]:Object.keys(systems)).reduce((sum,x)=>sum+costOf(s.cars[kind].stavoklis,x),0):0,
-  /** What Svilpe asks for it: for the whole car never over a quarter of the money there is, so nobody is ever stuck with a broken one. */
-  mendPrice(kind,id){const all=c.mendCost(kind),cost=c.mendCost(kind,id),most=s.money/4;return all<=most?cost:Math.floor(cost*most/all)},
-  /** Repairs it completely: 'ok' or 'have'. */
+  /** What Svilpe takes for it: the full price, or half of the money from a driver who has less than that. */
+  mendPrice(kind,id){const cost=c.mendCost(kind,id);return cost<=s.money?cost:Math.floor(s.money/2)},
+  /** Repairs as much as is paid for: 'ok', 'part', 'have' or 'money'. */
   mend(kind,id){
-   if(c.mendCost(kind,id)<=0)return 'have';
-   s.money-=c.mendPrice(kind,id);for(const x of id?[id]:Object.keys(systems))mend(s.cars[kind].stavoklis,x);
-   c.store();return 'ok';
+   const cost=c.mendCost(kind,id),paid=c.mendPrice(kind,id);if(cost<=0)return 'have';if(paid<1)return 'money';
+   s.money-=paid;for(const x of id?[id]:Object.keys(systems))mend(s.cars[kind].stavoklis,x,paid/cost);
+   c.store();return paid<cost?'part':'ok';
   },
   flush(){if(changed)c.store()},
   /** `time` is the seconds of a race, or the points of a drift contest or of the radars. */
