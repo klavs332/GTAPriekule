@@ -2275,7 +2275,7 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
     try{
       yard.update(.1,s.x,s.z,0,s.id);
       if(s.id==='turbo')assert.equal(site.cars.length,2,'both BMWs on arrival from the map');
-      else for(let i=1;i<60;i++)yard.update(.1,s.x,s.z,0,s.id);
+      else for(let i=0;i<9999&&site.cars.length<n;i++)yard.update(.1,s.x,s.z,0,s.id); // each in small steps
     }finally{delete globalThis.document}
     const cars=site.cars;assert.equal(cars.length,n);assert.equal(site.wait.length,0);
     assert.ok(cars.every(o=>o.parent===site.group));
@@ -2286,7 +2286,8 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
 test('A car lot is fenced off with its cars covered until its boss is beaten',t=>{
   const s=services.find(s=>s.id==='placis2'),site=yard.sites.find(x=>x.shop===s),lamps=()=>site.lights.material,lit=lamps(),fence=lotFences.find(f=>f.shop===s);
   globalThis.document={createElement:()=>({getContext:()=>context})};t.after(()=>delete globalThis.document);
-  const has=n=>{for(let i=0;i<60;i++)yard.update(.1,s.x,s.z,0,'');return site.cars.length===n};
+  // Each car is built in small steps.
+  const has=n=>{for(let i=0;i<60||i<9999&&site.cars.length<n;i++)yard.update(.1,s.x,s.z,0,'');return site.cars.length===n};
   yard.setShut(['placis2']);assert.ok(site.barred&&lamps()!==lit&&has(0)&&!site.ring.visible,'covered, dark and without a ring');
   let triangles=0;for(const {geometry:g} of site.barred){assert.ok(g.attributes.position.array.every(Number.isFinite));triangles+=(g.index?.count??g.attributes.position.count)/3}
   t.diagnostic('fence and covers '+triangles);assert.ok(triangles<30000);
@@ -2309,13 +2310,13 @@ test('The four garages let every car in and stop one that is taken',()=>{
     }
     assert.deepEqual([atRow(...spot(s,u,8)).i,inRow(...spot(s,u,8)),inRow(...spot(s,u,2))],[i,true,false]);
   }
-  const {boxes}=yard,look=i=>boxes.cars[i]?.group,run=(n,v)=>{for(let k=0;k<n;k++)yard.update(.1,...spot(s,row.middle(2),v),0,'')};
+  const {boxes}=yard,look=i=>boxes.cars[i]?.group,run=(n,v,...cars)=>{for(let k=0;k<n||k<9999&&!cars.every(look);k++)yard.update(.1,...spot(s,row.middle(2),v),0,'')};
   boxes.set([{kind:'golf',color:'#6da31c',rust:0},{kind:'t5',away:true},null,{kind:'bora',nose:true,rust:0}]);
-  run(20,-14);assert.ok(look(0)&&look(3)&&![1,2].some(look)&&boxes.amount.every(a=>a===0));
+  run(20,-14,0,3);assert.ok(look(0)&&look(3)&&![1,2].some(look)&&boxes.amount.every(a=>a===0));
   for(const [i,kind,nose] of [[0,'golf',false],[3,'bora',true]])assert.ok(Math.abs(-look(i).position.z-seat(kind,nose))<1e-6&&Math.abs(look(i).position.x-row.middle(i))<1e-6);
   run(20,-2);assert.deepEqual([...boxes.amount],[0,0,1,0],'the door ahead opens');
   boxes.hold=[1,0,0,0];run(20,-2);assert.deepEqual([...boxes.amount],[1,0,0,0]);boxes.hold=null;
-  const old=look(0);boxes.set([{kind:'golf',color:'#c23a79',rust:0},null,null,null]);assert.ok(!look(0)&&!look(3));run(20,-14);assert.ok(look(0)&&look(0)!==old,'a new colour, a new car');
+  const old=look(0);boxes.set([{kind:'golf',color:'#c23a79',rust:0},null,null,null]);assert.ok(!look(0)&&!look(3));run(20,-14,0);assert.ok(look(0)&&look(0)!==old,'a new colour, a new car');
   // A visit must not build the cars and their shaders again: that stopped the picture every time.
   const kept=look(0);run(3,-300);assert.ok(!look(0),'out of the scene when nobody can see it');run(3,-14);assert.equal(look(0),kept,'the same model waits');
   run(1,400);assert.ok(!look(0),'nothing is kept far away');

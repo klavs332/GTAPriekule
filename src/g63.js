@@ -71,7 +71,7 @@ const cut=(g,u0,u1)=>{const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.set
 const letter=(r,n)=>cut(new T.CircleGeometry(r,n),0,.25),word=(w,h)=>cut(new T.PlaneGeometry(w,h),.26,.99);
 
 /** 305/35 R23 on a forged wheel with ten slim spokes that fall in to the hub. */
-function monoblock(wheel,side,mats,[wall,crown],low){
+function*monoblock(wheel,side,mats,[wall,crown],low){
  const R=.298,n=low?30:72,turn=[0,side<0?pi:0,0],face=new T.Shape(Array.from({length:n},(_,i)=>new T.Vector2((R-.012)*Math.cos(2*pi*i/n),(R-.012)*Math.sin(2*pi*i/n))));
  wheel.add(wall.clone(),mats.rubber,null,turn);wheel.add(crown.clone(),mats.tread,null,turn);
  for(let i=0;i<10;i++){
@@ -80,9 +80,10 @@ function monoblock(wheel,side,mats,[wall,crown],low){
   hole.quadraticCurveTo(...P(.275,.255),...P(.276,.21));hole.lineTo(...P(.277,0));hole.lineTo(...P(.276,-.21));hole.quadraticCurveTo(...P(.275,-.255),...P(.262,-.262));hole.lineTo(...P(.17,-.235));hole.closePath();
   face.holes.push(hole);
  }
+ yield;
  const g=new T.ExtrudeGeometry(face,{depth:.020,bevelEnabled:true,bevelThickness:.006,bevelSize:.004,bevelSegments:1,curveSegments:low?2:4}),p=g.getAttribute('position');
  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),r=Math.hypot(x,y);p.setXYZ(i,side*(p.getZ(i)-.020+.118-.052*(1-Math.min(1,r/.27))),y,side*-x)}
- wheel.add(toCreasedNormals(g,.6),mats.rim);
+ yield;wheel.add(toCreasedNormals(g,.6),mats.rim);yield;
  const ring=(l,m)=>wheel.add(new T.LatheGeometry(l.map(([r,d])=>new T.Vector2(r,side*d)),n),m,null,[0,0,-pi/2]);
  ring([[R-.016,.116],[R-.022,.07],[R-.034,-.11]],mats.dark);ring([[R-.018,.112],[R-.010,.124],[R-.004,.130]],mats.rim);ring([[R-.004,.130],[R+.001,.134],[R+.002,.126]],mats.lip);
  wheel.add(new T.CylinderGeometry(R-.03,R-.03,.005,n),mats.dark,[side*-.075,0,0],[0,0,pi/2]);
@@ -92,13 +93,14 @@ function monoblock(wheel,side,mats,[wall,crown],low){
 }
 
 /** Everything cars.js needs to finish the car. `tucked` hides what a steered tyre would push through the wing. */
-export function buildG63({remote,phone,low,color,number,tucked}){
+export function*buildG63({remote,phone,low,color,number,tucked}){
  const group=new T.Group(),chassis=new T.Group(),outside=new T.Group(),cabin=new T.Group();
  group.name='Mercedes G63 Brabus';group.add(chassis);chassis.add(outside,cabin);
  const lights={value:new T.Vector3(.25,0,0)};
  const street=remote||phone?null:{townView:{value:null},useTownView:{value:false}};
  const mats=materials(color,street,lights),lod=low?1:0;
- const {model}=carPanels('g63',{chassis,cabin,lod,mats});
+ yield;
+ const {model}=yield*carPanels('g63',{chassis,cabin,lod,mats});
  chassis.traverse(o=>{if(o.isMesh&&o.material===mats.carbon)o.userData.hull=true});
  const spec={axles:AXLES,radius:RADIUS,arch:ARCH,track:TRACK,drive:'front',revs:8000,dial:320,redline:7000};
  for(const k of ['rubber','tread']){
@@ -106,16 +108,18 @@ export function buildG63({remote,phone,low,color,number,tucked}){
   m.map=rubberMap(k==='tread'?'tread':'tyre');finish(m,'rubber');
  }
  const shoes=tyre(low,r=>298+(r-217)*(RADIUS*1000-298)/(305-217),1.42);
- const wheels=[-1,1].flatMap(side=>AXLES.map(z=>{
+ const wheels=[];
+ for(const side of [-1,1])for(const z of AXLES){
   const rear=z>0,pivot=new T.Group(),wheel=assembly(pivot);group.add(pivot);pivot.position.set(side*TRACK,RADIUS,z);
-  monoblock(wheel,side,mats,shoes,low);
-  const rolling=wheel.finish();rolling.children.forEach(o=>{if(o.material===mats.rim)o.name='G63 rim'});
+  yield*monoblock(wheel,side,mats,shoes,low);
+  const rolling=yield*wheel.steps();rolling.children.forEach(o=>{if(o.material===mats.rim)o.name='G63 rim'});
   // The brakes are those of the E46, a quarter larger.
   const {rotor,caliper}=bmwBrakes(rear,lod),put=(name,g,mat,to)=>{const o=new T.Mesh(g,mat);o.name='G63 '+name;o.receiveShadow=true;o.rotation.y=side<0?pi:0;o.scale.set(1,1.27,1.27);o.position.x=side*-.030;to.add(o);return o};
   put('disc',rotor,mats.rotor,rolling);const c=put('caliper',caliper,mats.caliper,pivot);if(side<0)c.rotation.x=pi;
   pivot.traverse(o=>{if(o.material?.userData.follow)o.onBeforeRender=o.material.userData.follow});
-  return {pivot,rolling,front:!rear};
- }));
+  wheels.push({pivot,rolling,front:!rear});yield;
+ }
+ yield;
  const parts=assembly(outside),over=assembly(cabin),plates=plate(number); // `over`: on the roof and in the cabin, away in the driver's view
  const slab=(a,mat,at,size,r,turn)=>a.add(low?new T.BoxGeometry(...size):new RoundedBoxGeometry(...size,1,r),mat,at,turn);
  for(const [y,z,turn] of [[.612,-2.338,pi],[.603,2.236,0]]){
@@ -138,6 +142,7 @@ export function buildG63({remote,phone,low,color,number,tucked}){
   // The glass of the mirrors.
   over.add(new T.PlaneGeometry(.122,.098),mats.mirror,[s*1.016,1.338,-.4835],[0,s*.10,0]);
  }
+ yield;
  // The carbon bar over the windscreen with four lamps, and the spoiler at the back with its raised middle and fins.
  slab(over,mats.carbon,[0,1.868,-.535],[1.40,.066,.17],.022,[.20,0,0]);
  for(const x of [-.515,-.335,.335,.515]){slab(over,mats.black,[x,1.862,-.618],[.165,.044,.020],.006,[.20,0,0]);slab(over,mats.roof,[x,1.862,-.6275],[.150,.031,.010],.004,[.20,0,0])}
@@ -148,6 +153,7 @@ export function buildG63({remote,phone,low,color,number,tucked}){
  }
  over.box(mats.stop,[0,1.955,2.213],[.42,.013,.010],.003,[.10,0,0]);
  for(const s of [-1,1])parts.box(mats.reverse,[s*.690,.774,2.0],[.05,.018,.012],.003);
+ yield;
  // Seats, bench and dashboard behind the dark glass.
  for(const x of [-.37,.37]){
   over.box(mats.seat,[x,1.02,.10],[.52,.18,.52],.06);over.box(mats.seat,[x,1.30,.38],[.48,.60,.14],.055,[.16,0,0]);over.box(mats.seat,[x,1.66,.45],[.27,.17,.09],.036,[.10,0,0]);
@@ -155,6 +161,7 @@ export function buildG63({remote,phone,low,color,number,tucked}){
  }
  over.box(mats.seat,[0,1.26,1.28],[1.36,.55,.16],.06,[.16,0,0]);over.box(mats.trim,[0,1.21,-.50],[1.50,.22,.36],.06);
  over.add(new T.TorusGeometry(.186,.017,low?6:10,low?18:40),mats.trim,[-.355,1.24,-.19],[-.25,0,0]);
+ yield;
  // Dark liners over the wheels, a floor and the frame, so no daylight shows through the arches.
  for(const s of [-1,1])for(const z of AXLES){
   const arc=x=>Array.from({length:17},(_,i)=>{const a=-.12+(pi+.24)*i/16;return [s*x,RADIUS+.012+ARCH*Math.sin(a),z+ARCH*Math.cos(a)]});
@@ -164,8 +171,9 @@ export function buildG63({remote,phone,low,color,number,tucked}){
  for(const z of AXLES){parts.rod(mats.floor,[-.72,RADIUS,z],[.72,RADIUS,z],.055,10);parts.add(new T.SphereGeometry(.13,12,8),mats.floor,[.12,RADIUS,z])}
  // Behind the grille and the intakes.
  parts.box(mats.floor,[0,.905,-2.14],[.98,.30,.02]);parts.box(mats.floor,[0,.56,-2.20],[1.16,.24,.02]);for(const s of [-1,1])parts.box(mats.floor,[s*.72,.56,-2.10],[.36,.24,.02],0,[0,s*-.50,0]);
- parts.finish();over.finish();
+ yield*parts.steps();yield*over.steps();
  const dash=remote?null:g63Dash(chassis,spec,{paint:mats.paint});
- contactShadow(group,[-2.30,2.45],1.0,model);
- return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.56,paint:mats.paint.color,street};
+ yield;
+ yield*contactShadow(group,[-2.30,2.45],1.0,model);
+ yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.56,paint:mats.paint.color,street};
 }

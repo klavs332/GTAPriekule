@@ -114,7 +114,7 @@ function materials(paint){
  * `look`: {gain, lip, holes, lines, lamps, pipes, fins, keep}. `level(w)` turns 0..1 into heights between the lower edge and the
  * number plate. Everything is given for one side and mirrored, unless it says `one`.
  */
-function bumperOf(out,mat,end,look,plateAt,fine){
+function*bumperOf(out,mat,end,look,plateAt,fine){
  const {sign,centre,length:L,low,top}=end,under=low+(look.drop||0),k=clamp(L/1.18,.94,1.22),both=list=>(list||[]).flatMap(o=>o.one?[o]:[o,{...o,flip:true}]);
  const turnTo=(s,y)=>{const f=end.turn(s),q=f/36*pi/2,u=Math.abs(s)/L;return [f,q-smooth(u,.72,1)*Math.asin(clamp(end.gap(y)/.85,0,.5))]};
  const highest=s=>look.seam?look.seam(Math.abs(s)):top(Math.min(.9,Math.abs(s)));
@@ -207,6 +207,7 @@ function bumperOf(out,mat,end,look,plateAt,fine){
  if(!look.keep){
   const N=2*Math.ceil(L/(fine?.042:.075)),M=fine?16:9;
   for(let i=0;i<N;i++)for(let j=0;j<M;j++){
+   if(!j&&i%5===4)yield;
    const a=-L+2*L*i/N,b=-L+2*L*(i+1)/N,y=(s,t)=>under+(highest(s)-under)*t/M;
    let cells=[[[a,y(a,j)],[b,y(b,j)],[b,y(b,j+1)],[a,y(a,j+1)]]];
    for(const h of holes){
@@ -217,6 +218,7 @@ function bumperOf(out,mat,end,look,plateAt,fine){
   }
  }
  for(const h of holes){
+  yield;
   // The rim: a narrow rounded edge in paint or trim, then a dark wall down to the bottom of the opening.
   const [s0,s1,y0,y1]=h.box,ms=(s0+s1)/2,my=(y0+y1)/2,ring=[];
   const open=h.port||(h===diffuser&&cuts.length>0);
@@ -321,9 +323,9 @@ const drawings={
  red:t=>g=>letters(g,t,128,54,t.length>2?88:96,'#e01b22','#3a0709'),
  perf(g){drawings.m(g)}
 };
-function badge(out,mats,list,sign,[x,y],what,wide=.112){
- const e=.02,z=spot(list,sign,x,y);if(z===null)return;
- const zx=spot(list,sign,x+e,y)??z,zy=spot(list,sign,x,y+e)??z,n=new T.Vector3(-(zx-z)/e*1,-(zy-z)/e*1,1);if(sign<0)n.negate();
+function*badge(out,mats,list,sign,[x,y],what,wide=.112){
+ const e=.02,z=yield*spot(list,sign,x,y);if(z===null)return;
+ const zx=(yield*spot(list,sign,x+e,y))??z,zy=(yield*spot(list,sign,x,y+e))??z,n=new T.Vector3(-(zx-z)/e*1,-(zy-z)/e*1,1);if(sign<0)n.negate();
  if(Math.abs(n.x)>.9||Math.abs(n.y)>1.2)n.set(0,0,sign);n.normalize();
  const right=new T.Vector3(sign,0,0),up=new T.Vector3().crossVectors(n,right).normalize();right.crossVectors(up,n);
  const g=new T.PlaneGeometry(wide,wide*.39),m=new T.Matrix4().makeBasis(right,up,n).setPosition(x+n.x*.006,y+n.y*.006,z+n.z*.006),key=what.join();
@@ -390,28 +392,30 @@ badges.golf3t=badges.golf3;
  * Dresses a finished car from cars.js in a kit by its id. Does nothing for a kit the car does not have. The parts hang on the
  * springs like the old ones, so they lean, dent and fall off with them. Returns the new tailpipes for flames.js, or null.
  */
-export function fitKit(car,kind,id,{low=false,number=painted[kind]}={}){
+export function*fitKit(car,kind,id,{low=false,number=painted[kind]}={}){
  const look=kitOf(kind,id)&&looks[kind]?.[id];if(!look)return null;
  let paint=null,art=false;car.group.traverse(o=>{if(!paint&&o.material?.userData?.body==='paint')paint=o.material;if(o.material?.userData?.body==='art')art=true});
  // The panels of these cars are pictures without flakes in them. Their colour never changes on the finished car.
  if(art&&paint){const plain=enamel(paint.color.getHex(),460,0x303030);plain.defines={NO_SNOW:1,GOLF_METALLIC:1};plain.name='paint';plain.userData.body='paint';paint=finish(plain,'paint')}
- const list=skins(car),out=heap(),mat=materials(paint),fine=!low;let pipes=null;
+ yield;const list=skins(car),out=heap(),mat=materials(paint),fine=!low;let pipes=null;
  // Badges, spoilers and sills are measured on the untouched car.
- const ends=[-1,1].map(sign=>endOf(kind,list,car.axles,sign));
- if(look.sills)sillsOf(out,mat,sideOf(kind,list,car.axles),look.sills,fine);
- for(const roof of [false,true]){const s=look[roof?'roof':'boot'];if(s)spoilerOf(out,mat,tailOf(kind,list,car.axles,roof),{...s,roof},fine)}
- if(look.badge)bare(car);
- const mats={};if(look.badge)badges[kind]?.forEach((at,i)=>{if(at[1])badge(out,mats,list,i?1:-1,at,look.badge)});
+ yield;const ends=[yield*endOf(kind,list,car.axles,-1),yield*endOf(kind,list,car.axles,1)];yield;
+ if(look.sills)sillsOf(out,mat,yield*sideOf(kind,list,car.axles),look.sills,fine);
+ for(const roof of [false,true]){yield;const s=look[roof?'roof':'boot'];if(s)spoilerOf(out,mat,yield*tailOf(kind,list,car.axles,roof),{...s,roof},fine)}
+ if(look.badge){yield;bare(car);yield}
+ const mats={};if(look.badge)for(const [i,at] of (badges[kind]||[]).entries())if(at[1])yield*badge(out,mats,list,i?1:-1,at,look.badge);
  for(const end of ends){
   const part=end.sign<0?look.front:look.rear;if(!part)continue;
-  const numbers=platesAt(list,end),made=bumperOf(out,mat,end,part,end.sign<0?numbers||[end.top(0)-.155,end.top(0)-.04]:null,fine);
+  yield;
+  const numbers=platesAt(list,end),made=yield*bumperOf(out,mat,end,part,end.sign<0?numbers||[end.top(0)-.155,end.top(0)-.04]:null,fine);
+  yield;
   if(!part.keep){
-   strip(list,end,(f,y)=>end.at(end.face,f)-(y<.34?.34:.10));
+   yield*strip(list,end,(f,y)=>end.at(end.face,f)-(y<.34?.34:.10));yield;
    carry(list,end,numbers,made,out,mat,number);
   }
   if(end.sign>0&&made.pipes.length)pipes=made.pipes;
  }
- const parent=new T.Group();parent.name='Kit '+id;car.chassis.add(parent);
+ yield;const parent=new T.Group();parent.name='Kit '+id;car.chassis.add(parent);
  for(const [m,g] of out.made()){
   const mesh=new T.Mesh(g,m);mesh.name='kit '+(m===paint?'paint':m.name);mesh.receiveShadow=true;mesh.castShadow=mesh.userData.hull=m===paint||m.name==='kit-black';mesh.userData.moves=true;parent.add(mesh);
  }

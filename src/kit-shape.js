@@ -18,10 +18,16 @@ export function skins({chassis,cabinGroup}){
  };
  walk(chassis,new T.Matrix4());return list;
 }
-/** The triangles of a mesh in metres of the car: call(ax,ay,az,bx,...). */
-function triangles({mesh:{geometry:g},into},call){
- const p=g.attributes.position,n=p.count,at=new Float32Array(n*3),v=new T.Vector3(),index=g.index,total=(index||p).count;
+/** All corners of a skin in metres of the car. The same ones are asked for many times while one car gets its kit. */
+function corners(skin){
+ const {mesh:{geometry:g},into}=skin;if(skin.from===g)return skin.at;
+ const p=g.attributes.position,n=p.count,at=new Float32Array(n*3),v=new T.Vector3();
  for(let i=0;i<n;i++)v.fromBufferAttribute(p,i).applyMatrix4(into).toArray(at,i*3);
+ skin.from=g;return skin.at=at;
+}
+/** The triangles of a mesh in metres of the car: call(ax,ay,az,bx,...). */
+function triangles(skin,call){
+ const g=skin.mesh.geometry,at=corners(skin),index=g.index,total=(index||g.attributes.position).count;
  const I=i=>(index?index.getX(i):i)*3;
  for(let i=0;i+2<total;i+=3){const a=I(i),b=I(i+1),c=I(i+2);call(at[a],at[a+1],at[a+2],at[b],at[b+1],at[b+2],at[c],at[c+1],at[c+2])}
 }
@@ -57,11 +63,11 @@ const measured=new Map();
  * One end of a car, `sign` -1 the front, 1 the rear. Everything is measured from the middle between its wheel arches at
  * this end: `s` are metres along the bumper from the middle of the car to the arch, `y` the height.
  */
-export function endOf(kind,list,axles,sign){
+export function*endOf(kind,list,axles,sign){
  const key=kind+sign;if(measured.has(key))return measured.get(key);
  const rear=sign>0?1:0,seam=seams[kind],{arch=.36,low=[.165,.185],hook=0}=own[kind]||{},axle=Math.abs(axles[rear]),centre=axle+.30,top=seam[rear+2];
  const grid=Array.from({length:ROWS},()=>new Float32Array(COLS)),half=Math.PI/2;
- for(const skin of list)if(!plated(skin))triangles(skin,(...c)=>{
+ for(const skin of list)if(!plated(skin)){yield;triangles(skin,(...c)=>{
   const t=[[c[0],c[1],c[2]*sign-centre],[c[3],c[4],c[5]*sign-centre],[c[6],c[7],c[8]*sign-centre]];
   if(t.every(p=>p[2]<-.02)||t.every(p=>p[0]<0))return;
   const lo=Math.min(c[1],c[4],c[7]),hi=Math.max(c[1],c[4],c[7]);
@@ -74,7 +80,7 @@ export function endOf(kind,list,axles,sign){
     const r=(a[0]*dz-a[2]*dx)/n;if(r>grid[j][i]&&r<1.4)grid[j][i]=r;
    }
   });
- });
+ })}
  const row=y=>clamp(Math.round((y-LOW)/STEP),0,ROWS-1);
  /** The furthest the body reaches between two heights. */
  const reach=(y0,y1)=>fill(Array.from({length:COLS},(_,i)=>{let r=0;for(let j=row(y0);j<=row(y1);j++)r=Math.max(r,grid[j][i]);return r}));
@@ -95,18 +101,18 @@ export function endOf(kind,list,axles,sign){
 }
 
 /** The outside of a flank between the arches: x for a height and a place along the car. */
-export function sideOf(kind,list,axles){
+export function*sideOf(kind,list,axles){
  const key=kind+'|';if(measured.has(key))return measured.get(key);
  const arch=own[kind]?.arch||.36,from=axles[0]+arch+.045,to=axles[1]-arch-.045,N=25,M=20;
  const grid=Array.from({length:M},()=>new Float32Array(N));
- for(const skin of list)if(!plated(skin))triangles(skin,(...c)=>{
+ for(const skin of list)if(!plated(skin)){yield;triangles(skin,(...c)=>{
   if(Math.max(c[0],c[3],c[6])<.5)return;
   const t=[[c[0],c[1],c[2]],[c[3],c[4],c[5]],[c[6],c[7],c[8]]],lo=Math.min(c[1],c[4],c[7]),hi=Math.max(c[1],c[4],c[7]);
   for(let j=Math.max(0,Math.ceil((lo-LOW)/STEP));j<M&&LOW+j*STEP<=hi;j++)slice(t,1,LOW+j*STEP,(a,b)=>{
    let A=(a[2]-from)/(to-from)*(N-1),B=(b[2]-from)/(to-from)*(N-1);if(A>B)[a,b,A,B]=[b,a,B,A];
    for(let i=Math.max(0,Math.ceil(A));i<=Math.min(N-1,B);i++)grid[j][i]=Math.max(grid[j][i],A===B?Math.max(a[0],b[0]):a[0]+(b[0]-a[0])*(i-A)/(B-A));
   });
- });
+ })}
  const rows=grid.map(r=>blur(fill(Array.from(r)).map(v=>v||0),4));
  // The sill: the lowest row that still reaches nearly as far out as the doors.
  const mid=j=>rows[j][Math.floor(N/2)],most=Math.max(...rows.map((_,j)=>mid(j)));let foot=0;while(foot<M-1&&mid(foot)<most-.10)foot++;
@@ -115,16 +121,16 @@ export function sideOf(kind,list,axles){
 }
 
 /** The rear corner of the boot lid (`roof` false) or of the roof over the hatch, for x from the middle outwards: [z,y]. */
-export function tailOf(kind,list,axles,roof){
+export function*tailOf(kind,list,axles,roof){
  const key=kind+(roof?'^':'_');if(measured.has(key))return measured.get(key);
  const N=16,WIDE=roof?.60:.66,best=Array.from({length:N},()=>[-9,0,0]),least=roof?1.18:.78,from=roof?axles[1]-.4:axles[1]+.45;
- for(const skin of list)if((skin.mesh.userData.hull||['paint','art'].includes(skin.mesh.material.userData.body))&&!(roof&&skin.mesh.material.userData.glass))triangles(skin,(...c)=>{
+ for(const skin of list)if((skin.mesh.userData.hull||['paint','art'].includes(skin.mesh.material.userData.body))&&!(roof&&skin.mesh.material.userData.glass)){yield;triangles(skin,(...c)=>{
   if(Math.max(c[2],c[5],c[8])<from||Math.max(c[1],c[4],c[7])<least)return;
   const t=[[c[0],c[1],c[2]],[c[3],c[4],c[5]],[c[6],c[7],c[8]]],lo=Math.min(c[0],c[3],c[6]),hi=Math.max(c[0],c[3],c[6]);
   for(let i=Math.max(0,Math.ceil(lo/WIDE*(N-1)-.25));i<N&&(i+.25)*WIDE/(N-1)<=hi;i++)slice(t,0,(i+.25)*WIDE/(N-1),(a,b)=>{
    for(const [,y,z] of [a,b]){if(y<least||z<from||!roof&&y>1.16)continue;const v=roof?y+z*.42:y*.75+z*.66;if(v>best[i][0])best[i]=[v,z,y]}
   });
- });
+ })}
  if(roof)for(let i=2;i>=0;i--)best[i]=best[3]; // not over the aerial
  const zs=blur(fill(best.map(b=>b[1])),2),ys=blur(fill(best.map(b=>b[2])),2);
  const tail={wide:WIDE,at:x=>{const f=Math.abs(x)/WIDE*(N-1)-.25;return [read(zs,f),read(ys,f)]}};
@@ -132,18 +138,18 @@ export function tailOf(kind,list,axles,roof){
 }
 
 /** The point of the nose or tail straight ahead of (x,y), as z, or null. */
-export function spot(list,sign,x,y){
+export function*spot(list,sign,x,y){
  let z=null;
- for(const skin of list)if(!plated(skin)&&!skin.mesh.material.transparent)triangles(skin,(ax,ay,az,bx,by,bz,cx,cy,cz)=>{
+ for(const skin of list)if(!plated(skin)&&!skin.mesh.material.transparent){yield;triangles(skin,(ax,ay,az,bx,by,bz,cx,cy,cz)=>{
   const d=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(!d)return;
   const u=((by-cy)*(x-cx)+(cx-bx)*(y-cy))/d,v=((cy-ay)*(x-cx)+(ax-cx)*(y-cy))/d;if(u<0||v<0||u+v>1)return;
   const at=(u*az+v*bz+(1-u-v)*cz)*sign;if(at>0&&(z===null||at>z))z=at;
- });
+ })}
  return z===null?null:z*sign;
 }
 
 /** Takes the old bumper off: whatever of the skin lies where the new one goes. `inside(s,y)` is the radius that may stay. */
-export function strip(list,end,inside){
+export function*strip(list,end,inside){
  const p=new T.Vector3(),{sign,centre}=end;
  for(const skin of list){
   const {mesh,into}=skin;if(plated(skin))continue;
@@ -158,7 +164,8 @@ export function strip(list,end,inside){
   }
   if(!any)continue;
   if(all){mesh.visible=false;mesh.userData.cut=true;continue}
+  yield;
   const g=mesh.geometry.clone(),rest=Object.fromEntries(Object.entries(g.attributes).map(([k,a])=>[k,a.array]));
-  split(g,rest,distance);mesh.geometry=g;
+  split(g,rest,distance);mesh.geometry=g;yield;
  }
 }

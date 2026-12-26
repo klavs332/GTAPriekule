@@ -4,7 +4,8 @@
 // Farther away the shapes of the other cars in the yards stand in for them. The stripped saloon
 // behind the house uses their panels but has its own visibility range, even on a phone.
 import * as T from 'three';
-import {makeCar} from './cars.js';
+import {carSteps} from './cars.js';
+import {gradual,left} from './steps.js';
 import {strippedE46} from './e46-shell.js';
 import {bmwPlate} from './bmw-details.js';
 import {homeCar,homeFinish} from './parked.js';
@@ -81,7 +82,7 @@ const SMALL=/hardware|rotor|badge|caliper/;
 
 /** A finished car taken apart, a piece at each step: [{geometry,material,...}] for the body and [{geometry,material,matrix,small}] for the wheels. */
 function*pieces(kind,color){
- const auto=makeCar(kind,{remote:true,color,plate:'BEMBIS'}),{group,wheels,chassis}=auto,back=new T.Matrix4();
+ const auto=yield*carSteps(kind,{remote:true,color,plate:'BEMBIS'}),{group,wheels,chassis}=auto,back=new T.Matrix4();
  group.updateMatrixWorld(true);back.copy(group.matrixWorld).invert();
  const bins=new Map(),shapes=new Map(),rolling=[],own=new Map(wheels.map(w=>[w.pivot,w]));
  const walk=(o,wheel)=>{
@@ -144,9 +145,9 @@ export function yardE46(scene,prepare=()=>()=>true){
  });
  const yard=new T.Group(),near=new T.Group(),small=[],made={};near.name='BMW E46 pagalmā';near.matrixAutoUpdate=false;
  yard.add(near);yard.matrixAutoUpdate=false;let shell;
- // One step a frame, so that the picture never stops for all of them.
+ // A few milliseconds in a frame, so that the picture never stops for all of them.
  let ready=null,built=false,there=false;
- const work=function*(){
+ const work=gradual(function*(){
   made.bmw=yield*pieces('bmw',BLACK);yield;made.e46t=yield*pieces('e46t',BLACK);
   for(const c of e46Cars){yield;const {group,small:s}=assemble(c,made[c.kind]);near.add(group);small.push(...s)}
   yield;
@@ -154,10 +155,10 @@ export function yardE46(scene,prepare=()=>()=>true){
   shell=yield*strippedE46(geometry,repaint(material,donor.color));
   shell.matrix.copy(stand(donor));shell.matrixAutoUpdate=false;yard.add(shell);
   yard.updateMatrixWorld(true);made.bmw=made.e46t=null;
- }();
+ }());
  const enter=()=>{scene.add(yard);there=true};
  function build(){
-  if(!built){built=work.next().done;return}
+  if(!built){built=work.work(left());return}
   ready??=prepare(yard);if(ready())enter();
  }
  function update(x,z){
@@ -170,7 +171,7 @@ export function yardE46(scene,prepare=()=>()=>true){
  }
  update.finish=(x,z)=>{
   if(there||Math.hypot(middle.x-x,middle.z-z)>=NEAR+AHEAD)return;
-  while(!built)built=work.next().done;enter();
+  built=work.work(Infinity);enter();
  };
  return update;
 }

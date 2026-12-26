@@ -57,11 +57,12 @@ function spoiler(low){
  return skin([[-.012,-.002],[0,.006],[.030,.012],[.066,.010],[.074,.003],[.066,-.004],[.030,-.012],[.012,-.022]].map(row));
 }
 /** Everything cars.js needs to finish the car. */
-export function buildTurquoise(options){
+export function*buildTurquoise(options){
  const low=detail.grid<1,sides=n=>low?Math.max(6,Math.round(n*.3)):n,[alloy,dark]=rim(low,sides);
+ yield;
  const own=(c,shine,spec,role)=>{const m=enamel(c,shine,spec);m.defines={...m.defines,NO_SNOW:1};return role?finish(m,role):m};
  const cast=own(0xb9bdc0,70,0x999999,'alloy'),disc=own(0x4a4d50,30,0x444444),steel=own(0x5c6063,30,0x555555);
- return golf3Body({...options,kind:'golf3t',name:'VW Golf 3 turquoise',tyre:tyre(low),sporty:true,spoiler:spoiler(low),
+ return yield*golf3Body({...options,kind:'golf3t',name:'VW Golf 3 turquoise',tyre:tyre(low),sporty:true,spoiler:spoiler(low),
   wheel(wheel,sign,front,mats,pivot){
    const turn=[0,sign<0?pi:0,0];
    for(const g of alloy)wheel.add(g.clone(),cast,null,turn);for(const g of dark)wheel.add(g.clone(),mats.dark,null,turn);
