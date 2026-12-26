@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.258',date:'26.12.2026.',title:'Ātrāka ielāde datorā un telefonā',changes:[
+  ['Spēle ielādējas ātrāk',
+   'Pilsētu uzbūvē ātrāk gan datorā, gan telefonā',
+   'Datorā citus auto sagatavo pēc starta, nevis pirms tā',
+   'Iestatījumos pie grafikas redzams, cik ilgi spēle ielādējās']
+ ],numbers:[['Ielāde testā, dators','17 s','14 s'],['Ielāde testā, telefons','33 s','28 s']],
+ tip:'savu ielādes laiku skaties iestatījumos, sadaļā Grafika.'},
  {version:'1.257',date:'26.12.2026.',title:'iPhone un citi telefoni pēc WebGL kļūmes mēģina palaist spēli ar ātro…',changes:[
   ['Stabilāka spēles palaišana telefonā',
    'Telefons sagatavo pilsētas 3D skatu mazākās daļās',

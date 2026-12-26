@@ -7,6 +7,7 @@ import {H} from './height.js';
 import {ultra} from './device.js';
 import {festive} from './season.js';
 import * as K from './surfaces.js';
+import {tileSheet} from './tile-sheet.js';
 import {kit,blockMaterial} from './block-kit.js';
 import {houses as silicate} from './block-silicate.js';
 import {houses as house5} from './block-5.js';
@@ -50,9 +51,7 @@ let made;
 export const flatFinish=()=>made??=rich?K.surfaces():finishes();
 // Original procedural materials. The canvas is shared by all the estates.
 function finishes(){
-  const c=document.createElement('canvas'),r=random(1994);
-  c.width=c.height=1024;
-  const g=c.getContext('2d',{alpha:false});
+  const {sheet,c,g,put}=tileSheet(1024,1024,256),r=random(1994);
   const rect=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
   function grad(y,h,...colors){
     const fill=g.createLinearGradient(0,y,0,y+h);
@@ -60,8 +59,7 @@ function finishes(){
     return fill;
   }
   for(let id=0;id<16;id++){
-    const x=(id&3)*256,y=(id>>2)*256;
-    g.save();g.translate(x+8,y+8);rect(-8,-8,256,256,'white');
+    g.save();g.translate(8,8);rect(-8,-8,256,256,'white');
     g.beginPath();g.rect(0,0,240,240);g.clip();
     if(id===1){
       rect(0,0,240,240,'#aba8a1');
@@ -155,11 +153,12 @@ function finishes(){
     }
     g.restore();
     for(let d of [0,248]){
-      g.drawImage(c,x+(d?8:240),y+8,8,240,x+d,y+8,8,240);
-      g.drawImage(c,x,y+(d?8:240),256,8,x,y+d,256,8);
+      g.drawImage(c,d?8:240,8,8,240,d,8,8,240);
+      g.drawImage(c,0,d?8:240,256,8,0,d,256,8);
     }
+    put((id&3)*256,(id>>2)*256);
   }
-  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+  const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace;
   const material=new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide});
   material.onBeforeCompile=s=>{
     s.vertexShader='attribute float tile; varying float surface; flat varying float pane;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nsurface=tile;pane='+paneNumber+';');
