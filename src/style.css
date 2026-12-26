@@ -157,20 +157,20 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 /* The menu, the blacklist and the card of a race stand at the side, the player's own car fills the rest, see setStage() in game.js. */
 #overlay:has(:is(#menu,#intro):not([hidden])){justify-content:start;padding-left:calc(env(safe-area-inset-left,0px) + var(--pad))}
 #overlay.stage{backdrop-filter:none!important;background:linear-gradient(90deg,#07080cd9,#07080c59 38%,transparent 62%)!important}
-#overlay>#menu{width:min(440px,calc(100vw - 2*var(--pad)));padding:20px;background:linear-gradient(150deg,#24252af0,#121317f5 70%)}
+#overlay>#menu{width:min(460px,calc(100vw - 2*var(--pad)));padding:20px 5px}#overlay.stage>#menu{border:0;border-radius:0;box-shadow:none;background:none}#menuTitle{font-size:clamp(30px,3.4vw,50px);line-height:1;text-transform:uppercase;font-style:italic}#menu button{border-radius:3px}
 #menu .head{margin-bottom:14px}
 #menu kbd{margin:0;min-width:22px;text-align:center;background:#08080a52;color:#c9c9ce;box-shadow:inset 0 0 0 1px #ffffff24}
 .menuBig{display:grid;gap:9px}
-.menuBig button{display:grid;grid-template-columns:40px 1fr auto;column-gap:14px;text-align:left;justify-items:start;padding:14px 16px;border:1px solid #ffffff1f;border-radius:14px;background:#ffffff0d}
-.menuBig #goCareer{background:linear-gradient(100deg,#d81f35,#8c1024);border-color:#ff657066;padding-block:18px}
+.menuBig button{display:grid;grid-template-columns:40px 1fr auto;column-gap:14px;text-align:left;justify-items:start;padding:16px;border:0;border-left:4px solid #ffffff40;background:linear-gradient(90deg,#15161bf2,#15161ba6)}
+.menuBig #goCareer{background:linear-gradient(90deg,#d81f35,#7d1022cc);border-color:#fff;padding-block:20px}
 .menuBig svg{width:34px;height:34px;grid-row:span 2}.menuBig kbd{grid-area:1/3/3/4}
-.menuBig b{font:600 21px/1.15 Bahnschrift,"Segoe UI",sans-serif}.menuBig small{grid-column:2;font-size:14px;color:#dcdce0}#goCareer small{color:#ffdfe2}
+.menuBig b{font:italic 700 24px/1.15 Bahnschrift,"Segoe UI",sans-serif}.menuBig small{grid-column:2;font-size:14px;color:#dcdce0}#goCareer small{color:#ffdfe2}
 .menuBig button:hover,.menuGrid button:hover{border-color:#ff65708c}#menu #goCareer.aim{outline-color:#fff!important;background:linear-gradient(100deg,#ec2b43,#a3142b)}
 .menuGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:9px}
-.menuGrid button{position:relative;align-content:center;gap:5px;min-height:74px;padding:8px 4px;font-size:14px;font-weight:600;line-height:1.2;text-align:center;border:1px solid #ffffff14;border-radius:12px;background:#ffffff09}
+.menuGrid button{position:relative;align-content:center;gap:5px;min-height:74px;padding:8px 4px;font-size:14px;font-weight:600;line-height:1.2;text-align:center;border:1px solid #ffffff14;background:#15161bd9}
 .menuGrid svg{width:24px;height:24px;color:#ff6570}.menuGrid kbd{position:absolute;right:6px;top:6px;font-size:10px;line-height:14px;min-width:0}
 #goLobby.live{border-color:#ff6570}#people{font-style:normal;color:#ff8790}
-#goSettings{display:flex;justify-content:start;gap:12px;width:100%;min-height:46px;margin-top:9px;padding:0 16px;font-weight:600;border-radius:12px;background:#ffffff09}#goSettings svg{color:#dddde1}
+#goSettings{display:flex;justify-content:start;gap:12px;width:100%;min-height:46px;margin-top:9px;padding:0 16px;font-weight:600;background:#15161bd9}#goSettings svg{color:#dddde1}
 #menuMore summary{padding:12px 16px 4px;font-size:14px;font-weight:600;color:#c3c4ca;cursor:pointer;border-radius:8px}
 #menuMore>div{display:flex;flex-wrap:wrap;gap:7px;padding-top:8px}#menuMore button{display:flex;gap:7px;min-height:40px;padding:0 13px;font-size:14px}
 #menuVersion,#updateVersion{font-size:12px;color:#ff8790;background:#ff35451c;border-radius:5px;padding:3px 6px}
@@ -682,44 +682,66 @@ body{--rim:min(170px,44vw,46vh)}#rim svg{display:block;width:100%;height:100%;st
 .need strong{font-variant-numeric:tabular-nums}
 .need i{grid-column:1/-1;height:7px;border-radius:4px;background:#ffffff26;overflow:hidden}
 .need u{display:block;height:100%;background:var(--gold);transform-origin:0 0}
-/* The blacklist: the nine on the left, the car in the middle, the chosen one and his races on the right. */
+/* The career: one screen at a time at the left, the car beside it. `data-on` names the screen a part belongs to. */
 #overlay:has(#career:not([hidden])){place-content:stretch;grid-template:minmax(0,1fr)/minmax(0,1fr)}
-#overlay.stage:has(#career:not([hidden])){background:linear-gradient(90deg,#07080ceb,#07080c40 40%,#07080c40 56%,#07080ceb)!important}
-#overlay>#career{--gold:#ff6570;color:#fff;width:100%;max-height:none;min-height:0;overflow:hidden;margin:0;padding:var(--pad);border:0;border-radius:0;background:none;box-shadow:none;display:grid;gap:14px 20px;grid-template:auto minmax(0,1fr)/minmax(250px,370px) minmax(0,1fr) minmax(290px,410px)}
-#overlay>#career[hidden]{display:none}
-#career .head{grid-column:1/-1;align-items:center;gap:10px;margin:0}#career .head>div{margin-right:auto;min-width:0}
-#career h1{font-size:clamp(23px,3vw,42px);line-height:1;text-transform:uppercase;font-style:italic;letter-spacing:.01em;margin:0}
+#overlay.stage:has(#career:not([hidden])){background:linear-gradient(90deg,#07080cf0,#07080cb3 30%,#07080c26 58%,transparent)!important}
+#overlay>#career{--gold:#ff6570;color:#fff;width:100%;max-height:none;min-height:0;overflow:hidden;margin:0;padding:var(--pad);border:0;border-radius:0;background:none;box-shadow:none;display:grid;gap:14px 24px;grid-template:auto minmax(0,1fr) auto/minmax(0,480px) minmax(0,1fr)}
+#overlay>#career[hidden],#career [hidden]{display:none!important}
+#career[data-screen=list] [data-on]:not([data-on=list]),#career[data-screen=boss] [data-on]:not([data-on=boss]),#career[data-screen=races] [data-on]:not([data-on=races]),#career[data-screen=shops] [data-on]:not([data-on=shops]),#career:not([data-screen=list]) #careerFoot{display:none!important}
+#career .head{grid-area:1/1/2/-1;align-items:center;gap:14px;margin:0}#career .head>div{margin-right:auto;min-width:0}
+#career h1{font-size:clamp(23px,3.4vw,50px);line-height:1;text-transform:uppercase;font-style:italic;letter-spacing:.01em;margin:0}
 #careerCar{margin:6px 0 0;font-size:15px;color:#dcdce0;font-variant-numeric:tabular-nums}
-#career .head button{background:#15161bd9;border:1px solid #ffffff24}#careerGarage,#quitRace{display:flex!important;gap:9px;width:auto!important;padding:0 16px;font-weight:600;white-space:nowrap}#quitRace[hidden]{display:none!important}#career .head #quitRace{background:#d81f35}
-#blacklist,#careerSide{overflow:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent;padding:4px}
-#blacklist{display:flex;flex-direction:column;gap:6px}
-#blacklist button{flex:0 1 74px;min-height:52px;display:grid;grid-template-columns:44px minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;column-gap:10px;justify-items:start;text-align:left;padding:6px 14px 6px 8px;background:#15161bd9;border-radius:6px;border-left:4px solid #ffffff26}
-#blacklist i{grid-row:span 2;justify-self:center;font:italic 700 30px/1 Bahnschrift,"Segoe UI",sans-serif;color:#ffffff9c;font-variant-numeric:tabular-nums}
-#blacklist b{font:600 18px/1.2 Bahnschrift,"Segoe UI",sans-serif}#blacklist :is(b,span){max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#blacklist span{grid-area:2/2;font-size:13px;color:#c9c9ce}#blacklist svg{grid-area:1/3/3/4;width:20px;height:20px;color:#ffffff70}
-#blacklist .won svg{color:#7fd8a0}#blacklist .won b{color:#c9c9ce}#blacklist .next{border-left-color:#ff4658}#blacklist .next :is(i,svg){color:#ff6570}
-#blacklist button:hover{background:#2a2b32e6}#blacklist [aria-pressed=true],#blacklist [aria-pressed=true]:hover{background:linear-gradient(90deg,#d81f35,#7d1022e6);border-left-color:#fff}#blacklist [aria-pressed=true] :is(i,b,span,svg){color:#fff}
-#nextBoss{padding:16px 18px;border-radius:12px;background:linear-gradient(150deg,#24252af2,#121317f2);border-top:3px solid #d81f35}
-#bossRank{display:block;font-size:13px;font-weight:700;color:#ff8790}#nextTitle{display:block;font:italic 700 30px/1.15 Bahnschrift,"Segoe UI",sans-serif}
-#nextBoss p{margin:3px 0 0;font-size:14px;line-height:1.4;color:#dcdce0}#nextBoss #bossPrize{color:#fff;font-weight:600}
-#bossRounds{display:flex;gap:16px;margin-top:9px;font-size:14px;font-weight:600}#bossRounds span{display:flex;align-items:center;gap:7px}#bossRounds svg{width:28px;height:28px}
-#bossGo{width:100%;min-height:48px;margin-top:13px;font-size:17px;font-weight:700;color:#fff;background:#d81f35}#bossGo:hover{background:#e3253b}#bossGo:disabled{background:#ffffff14;color:#c9c9ce;cursor:default}
-#eventsTitle{margin:16px 2px 8px;font:600 17px/1.3 Bahnschrift,"Segoe UI",sans-serif}
-#career .choice button{background:#15161be6;border-color:#ffffff1c}#career .choice button:hover:enabled{background:#2a2b32f0}#career .choice .aim{background:#4a1a22f2}
+#career .head button{flex:none;border-radius:4px;background:#15161bd9;border:1px solid #ffffff24}#career .head #quitRace{width:auto;padding:0 16px;font-weight:600;white-space:nowrap;background:#d81f35}
+#careerSide{grid-area:2/1;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent;padding:4px}
+#careerSpace{grid-area:1/2/-1/3;pointer-events:none}
+#careerFoot{grid-area:3/1;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 4px}
+#careerFoot button{display:flex;justify-content:center;gap:10px;min-height:48px;border-radius:4px;font-weight:600;background:#15161bd9;border:1px solid #ffffff24}#careerFoot button:hover{background:#2a2b32f0}#careerFoot svg{color:#ff6570}
+/* 1: the nine. */
+#blacklist{display:flex;flex-direction:column;gap:6px;height:100%}
+#blacklist button{flex:0 1 80px;min-height:46px;display:grid;grid-template-columns:58px minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;column-gap:12px;justify-items:start;text-align:left;padding:4px 16px 4px 6px;background:linear-gradient(90deg,#15161bf2,#15161ba6);border-radius:3px;border-left:4px solid #ffffff26}
+#blacklist i{grid-row:span 2;justify-self:center;font:italic 700 38px/1 Bahnschrift,"Segoe UI",sans-serif;color:#ffffff9c;font-variant-numeric:tabular-nums}
+#blacklist b{font:italic 600 20px/1.2 Bahnschrift,"Segoe UI",sans-serif}#blacklist :is(b,span){max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#blacklist span{grid-area:2/2;font-size:13px;color:#c9c9ce}#blacklist svg{grid-area:1/3/3/4;width:22px;height:22px;color:#ffffff70}
+#blacklist .won svg{color:#7fd8a0}#blacklist .won b{color:#c9c9ce;text-decoration:line-through 2px #d81f35}
+#blacklist button:hover{background:#2a2b32e6}#blacklist [aria-pressed=true],#blacklist .aim{background:linear-gradient(90deg,#d81f35,#7d1022cc);border-left-color:#fff}#blacklist :is([aria-pressed=true],.aim) :is(i,b,span,svg){color:#fff}
+#career:has(#blacklist .aim) [aria-pressed=true]:not(.aim){background:linear-gradient(90deg,#15161bf2,#15161ba6);border-left-color:#d81f35}
+/* 2: the one that was chosen. */
+#nextBoss{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:20px;align-items:center}
+#bossRank{grid-row:span 3;font:italic 700 clamp(96px,17vh,170px)/.8 Bahnschrift,"Segoe UI",sans-serif;color:#d81f35;padding:12px 12px 12px 0;font-variant-numeric:tabular-nums}
+body[data-tour=career] #nextBoss{background:#0c0d12d9}
+#nextTitle{align-self:end;font:italic 700 clamp(30px,3.6vw,50px)/1.02 Bahnschrift,"Segoe UI",sans-serif;text-transform:uppercase}
+#nextBoss p{align-self:start;margin:5px 0 0;font-size:16px;line-height:1.35;color:#dcdce0}#nextBoss #bossPrize{color:#fff;font-weight:600}
+#nextBoss>:is(#bossRounds,button){grid-column:1/-1}
+#bossRounds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:22px 0 8px;font-size:16px;font-weight:600}#bossRounds span{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:3px;background:#15161bd9}#bossRounds svg{width:36px;height:36px}
+#bossGo{min-height:64px;border-radius:3px;font:italic 700 22px Bahnschrift,"Segoe UI",sans-serif;color:#fff;background:linear-gradient(90deg,#d81f35,#a3142b)}#bossGo:hover{background:#e3253b}#bossGo:disabled{font-size:18px;background:#15161bd9;color:#a9aab1;cursor:default}
+#goRaces{display:grid;grid-template-columns:1fr auto;gap:7px 12px;justify-items:start;text-align:left;margin-top:8px;padding:14px 16px;border-radius:3px;background:#15161bf2;border-left:4px solid #ff4658}#goRaces:hover{background:#2a2b32f0}#goRaces.aim{background:#4a1a22f2}
+#goRaces b,#goRaces strong{font:italic 700 22px/1 Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}#goRaces small{grid-column:1/-1;font-size:14px;color:#dcdce0}
+#bossNeed{grid-column:1/-1;width:100%;height:7px;background:#ffffff26;overflow:hidden}#bossNeed u{display:block;height:100%;background:var(--gold);transform-origin:0 0}
+#bossGo:disabled+#goRaces:not(.aim){background:linear-gradient(90deg,#d81f35,#7d1022e6);border-left-color:#fff;--gold:#fff}#bossGo:disabled+#goRaces small{color:#fff}
+/* 3: his races, and the workshops. */
+#eventsTitle{margin:2px 2px 12px;font:600 18px/1.3 Bahnschrift,"Segoe UI",sans-serif}
+#career .choice button{min-height:62px;border-radius:3px;background:#15161be6;border-color:#ffffff1c}#career .choice button:hover:enabled{background:#2a2b32f0}#career .choice .aim{background:#4a1a22f2}
 #career #events button:disabled{opacity:.72}
-#shopMore{margin-top:14px}#shopMore summary{padding:10px 4px;font-weight:600;font-size:15px;cursor:pointer;border-radius:8px}
 @media(max-height:590px){
- #overlay>#career{gap:8px 12px;grid-template-columns:minmax(190px,27vw) minmax(0,1fr) minmax(250px,37vw)}#careerCar{margin-top:3px;font-size:13px}
- #blacklist button{min-height:42px;padding-block:3px;grid-template-columns:30px minmax(0,1fr) auto}#blacklist i{font-size:22px}#blacklist b{font-size:15px}#blacklist span{font-size:12px}
- #nextBoss{padding:9px 12px}#nextTitle{font-size:22px}#bossGo{min-height:42px;margin-top:8px}#nextBoss p{font-size:13px}#bossRounds{margin-top:5px}#eventsTitle{margin-top:10px}
+ #overlay>#career{gap:7px 14px;grid-template-columns:minmax(0,56vw) minmax(0,1fr)}#careerCar{margin-top:3px;font-size:13px}
+ #careerFoot button{min-height:40px}
+ #bossRank{font-size:76px;padding-block:4px}#nextTitle{font-size:28px}#nextBoss p{margin-top:2px;font-size:14px}
+ #bossRounds{margin:8px 0 6px}#bossRounds span{padding:4px 10px;font-size:14px}#bossRounds svg{width:26px;height:26px}
+ #bossGo{min-height:46px;font-size:18px}#bossGo:disabled{font-size:15px}#goRaces{margin-top:6px;padding:9px 12px;gap:5px 12px}#goRaces :is(b,strong){font-size:18px}#goRaces small{font-size:13px}
+ #career .choice button{min-height:52px}#eventsTitle{font-size:15px;margin-bottom:7px}
 }
-/* Upright: the car on top, the nine in a row to swipe, the chosen one below. */
+/* A phone lying down: the nine three by three, so that all of them are seen. */
+@media(max-height:480px) and (min-aspect-ratio:1/1){
+ #blacklist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(58px,1fr)}
+ #blacklist button{grid-template-columns:30px minmax(0,1fr);column-gap:6px;padding:4px 6px 4px 3px}#blacklist svg{display:none}#blacklist i{font-size:27px}#blacklist b{font-size:15px;white-space:normal;line-height:1.1}#blacklist span{font-size:11px}
+}
+/* Upright: the car on top, the screen below it. */
 @media(max-width:760px) and (max-aspect-ratio:1/1){
- #overlay>#career{gap:8px;grid-template:auto minmax(110px,21dvh) auto minmax(0,1fr)/minmax(0,1fr)}
- #careerSpace{grid-row:2}#blacklist{grid-row:3;flex-direction:row;overflow:auto hidden;touch-action:pan-x;scrollbar-width:none}#careerSide{grid-row:4}
- #blacklist button{flex:0 0 168px;grid-template-columns:30px minmax(0,1fr)}#blacklist svg{display:none}#blacklist i{font-size:24px}#blacklist b{font-size:16px}
- #overlay.stage:has(#career:not([hidden])){background:linear-gradient(0deg,#07080cf2 45%,#07080c66 68%,transparent 80%,#07080cb3)!important}
- #careerGarage{font-size:0!important;gap:0!important;width:44px!important;padding:0!important;justify-content:center}#nextTitle{font-size:25px}
+ #overlay>#career{gap:8px;grid-template:auto minmax(110px,22dvh) minmax(0,1fr) auto/minmax(0,1fr)}
+ #careerSpace{grid-area:2/1}#careerSide{grid-area:3/1;padding:2px}#careerFoot{grid-area:4/1;padding:0 2px}
+ #blacklist{gap:4px}#blacklist button{min-height:44px;grid-template-columns:44px minmax(0,1fr) auto}#blacklist i{font-size:28px}#blacklist b{font-size:17px}#blacklist span{font-size:12px}
+ #bossRank{font-size:104px}#nextTitle{font-size:32px}#bossRounds{margin-top:12px}
+ #overlay.stage:has(#career:not([hidden])){background:linear-gradient(0deg,#07080cf2 48%,#07080c66 66%,transparent 78%,#07080cb3)!important}
 }
 #cars button{position:relative}
 #cars svg{position:absolute;right:12px;top:12px;width:20px;height:20px;color:inherit}
@@ -894,7 +916,6 @@ body:is([data-tour=drive],[data-tour=phone],[data-tour=race],[data-tour=van]):ha
 }
 body{--beside:320px}
 @media(min-width:661px){body[data-tour=career] #overlay{padding-left:calc(env(safe-area-inset-left,0px) + var(--pad) + var(--beside))}}
-@media(min-width:661px) and (max-width:1249px){body[data-tour=career] #overlay>#career{grid-template-columns:minmax(0,2fr) 0 minmax(0,3fr)}}
 @media(max-height:590px) and (orientation:landscape),(min-width:661px) and (max-width:850px){
  body{--beside:290px}
  #tour{--wide:290px;top:calc(env(safe-area-inset-top,0px) + 92px);bottom:auto;grid-template:"who do" var(--said) "keys keys" / minmax(0,1fr) auto;gap:4px 6px;padding:7px 10px 8px 12px}
@@ -921,7 +942,7 @@ body{--beside:320px}
  body:is([data-tour=map],[data-tour=career],[data-tour=shop]) #tour{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
  body:is([data-tour=map],[data-tour=career],[data-tour=shop]) #overlay{place-content:start center;padding-top:calc(env(safe-area-inset-top,0px) + 12px)}
  body:is([data-tour=map],[data-tour=career],[data-tour=shop]) #overlay>.card{max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 178px)}
- body[data-tour=career] #overlay>#career{max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 178px);grid-template-rows:auto 0 auto minmax(0,1fr)}
+ body[data-tour=career] #overlay>#career{max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 178px);grid-template-rows:auto 0 minmax(0,1fr) auto}
 }
 /* A very wide screen. The map and the dials stand beside the road instead of in the far corners. */
 @media(min-aspect-ratio:21/10) and (min-height:700px) and (pointer:fine){

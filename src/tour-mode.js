@@ -10,7 +10,7 @@ import {calm,touch} from './device.js';
 const $=id=>document.getElementById(id),seen=e=>!!e?.getClientRects().length;
 const put=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text};
 
-/** `host`: {map, sound, read, save, notify, metres, story, button(name), now(), open(name), lead(id), key(letter), picture()}. `now` is what tour.step() wants to know. */
+/** `host`: {map, sound, read, save, notify, metres, story, button(name), now(), open(name), lead(id), key(letter), picture(), reveal(element)}. `now` is what tour.step() wants to know. */
 export function tourMode(host){
  const {map,sound,story}=host,body=document.body.dataset,phone=martaPhone(host);
  let t=null,tip=null,shown=false,lit=null,led=null,last=0,kept=-1;
@@ -27,7 +27,7 @@ export function tourMode(host){
   if(e===lit)return;
   lit?.classList.remove('lit');lit=e||null;
   if(!lit)return;
-  lit.classList.add('lit');const fold=lit.closest('details');if(fold)fold.open=true;
+  lit.classList.add('lit');host.reveal(lit);
   // In a long panel it has to be found first. The button that closes it is at the very top.
   const card=lit.closest('.card'),smooth={behavior:calm?'auto':'smooth'};
   if(card&&seen(lit))lit.matches('[data-close]')?card.scrollTo({top:0,...smooth}):lit.scrollIntoView({block:'start',...smooth});

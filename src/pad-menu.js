@@ -1,7 +1,7 @@
 // Moving about in the panels with a gamepad or the keyboard. It works on whatever buttons, lists and
 // boxes the open panel has, so new ones need nothing here.
 // Where to begin, if not at the chosen or the golden button. The top of a long panel stays in view.
-const first={menu:'.head button',updates:'#updateGo',install:'.head button',map:'#destinations button',career:'#bossGo,#events button'};
+const first={menu:'.head button',updates:'#updateGo',install:'.head button',map:'#destinations button',career:'#blacklist [aria-pressed=true],#bossGo,#goRaces,#events button'};
 
 /**
  * The best box to go to from `from`, or -1. Boxes are {left,top,right,bottom}. Prefers what lies
@@ -26,9 +26,9 @@ const arrows={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',
 const written=e=>e instanceof HTMLInputElement&&!['checkbox','radio','range','button','submit'].includes(e.type);
 const box=e=>{const {left,top,right,bottom}=e.getBoundingClientRect();return {left,top,right,bottom}};
 
-/** `host`: {close(), open(name), zoom(in)}. */
+/** `host`: {close(), back(): true if the panel went one of its own screens back, open(name), zoom(in)}. */
 export function padMenu(host){
- let panel='',aim=null,at=null,trail=[],way='',again=0,last=0,list=null,typing=false,fresh=false,since=0;const held=new Set();
+ let panel='',page,aim=null,at=null,trail=[],way='',again=0,last=0,list=null,typing=false,fresh=false,since=0;const held=new Set();
  const card=()=>document.getElementById(panel);
  // What is folded away in a closed <details> still has a place on the page in newer browsers.
  const targets=()=>[...card().querySelectorAll('button,select,input,summary,.panoFoot a')].filter(e=>!e.disabled&&e.getClientRects().length&&(e.matches('summary')||!e.closest('details:not([open])')));
@@ -38,12 +38,14 @@ export function padMenu(host){
   if(e){e.classList.add('aim');e.scrollIntoView({block:'nearest'});at=box(e)}
  }
  function begin(){
+  page=card().dataset.screen;
   // The categories of a workshop are one step up: the mark starts at what is for sale.
   const every=targets(),wares=every.filter(e=>!e.closest('#shopTabs')),all=wares.some(e=>!e.closest('.head'))?wares:every;
   point(all.find(e=>e.matches(first[panel]||'[aria-pressed=true]'))||all.find(e=>e.matches('.gold:not(form *)'))||all.find(e=>!e.closest('.head'))||all[0]||null);
  }
  /** The panel was redrawn, as after buying: stay at the same place. */
  function keep(){
+  if(page!==card().dataset.screen){point(null);return begin()} // another screen of the same panel
   if(aim?.isConnected&&!aim.disabled&&aim.getClientRects().length)return;
   const all=targets(),d=e=>{const b=box(e);return Math.abs(b.top-at.top)*2+Math.abs(b.left-at.left)};
   if(at&&all.length)point(all.reduce((a,b)=>d(b)<d(a)?b:a));else begin();
@@ -61,6 +63,7 @@ export function padMenu(host){
  function back(){
   if(list){aim.selectedIndex=list.index;aim.classList.remove('picking');list=null;return}
   if(document.activeElement?.matches('input'))return document.activeElement.blur();
+  if(host.back?.())return;
   const to=trail.pop();
   if(to)host.open(to);else host.close();
  }

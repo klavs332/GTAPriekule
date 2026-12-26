@@ -45,6 +45,7 @@
  <symbol id="egg-icon" viewBox="0 0 24 24"><path d="M12 2.5c4 0 7 6 7 11a7 7 0 0 1-14 0c0-5 3-11 7-11zM8.5 13.5c0-2.5 1-4.8 2-6"/></symbol>
  <symbol id="play-icon" viewBox="0 0 24 24"><path d="M6 4v16l13-8z" fill="currentColor"/></symbol>
  <symbol id="return-icon" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/><path d="m9 16 1.5-8m3 0 1.5 8"/></symbol>
+ <symbol id="back-icon" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
  <symbol id="settings-icon" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
  <symbol id="save-icon" viewBox="0 0 24 24"><path d="M4 4h13l3 3v13H4zM8 4v5h7V4M8 20v-6h8v6"/></symbol>
  <symbol id="news-icon" viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 8h6m-6 4h6m-6 4h3"/></symbol>
@@ -331,25 +332,25 @@
    <div class="actions"><button id="stopMission" hidden>Beigt misiju</button><button id="allMissions" class="gold">Abas pēc kārtas</button></div>
    <small id="roundBest"></small>
  </div>
- <div id="career" hidden class="card" role="dialog" aria-labelledby="careerTitle">
+ <div id="career" hidden class="card" data-screen="list" role="dialog" aria-labelledby="careerTitle">
    <div class="head">
-    <div><h1 id="careerTitle">Melnais saraksts</h1><p id="careerCar"></p></div>
+    <button id="careerBack" aria-label="Atpakaļ"><svg><use href="#back-icon"/></svg></button>
+    <div><h1 id="careerTitle"></h1><p id="careerCar"></p></div>
     <button id="quitRace" hidden>Beigt sacīksti</button>
-    <button id="careerGarage"><svg><use href="#car-icon"/></svg>Garāža</button>
     <button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button>
    </div>
-   <div id="blacklist" role="group" aria-labelledby="careerTitle"></div>
    <div id="careerSpace"></div>
    <div id="careerSide">
-    <div id="nextBoss">
-     <small id="bossRank"></small><b id="nextTitle"></b><p id="bossCar"></p><p id="bossPrize"></p><div id="bossRounds"></div>
-     <div class="need" id="bossNeed"><span>Uzvarētas sacīkstes</span><strong id="nextRaces"></strong><i><u id="barRaces"></u></i></div>
+    <div id="blacklist" data-on="list" role="group" aria-label="Melnais saraksts"></div>
+    <div id="nextBoss" data-on="boss">
+     <i id="bossRank"></i><b id="nextTitle"></b><p id="bossCar"></p><p id="bossPrize"></p><div id="bossRounds"></div>
      <button id="bossGo" class="gold"></button>
+     <button id="goRaces"><b>Sacīkstes</b><strong id="nextRaces"></strong><i id="bossNeed"><u id="barRaces"></u></i><small id="racesSay"></small></button>
     </div>
-    <h2 id="eventsTitle"></h2>
-    <div id="events" class="choice"></div>
-    <details id="shopMore"><summary>Darbnīcas un auto placi</summary><div id="shopList" class="choice"></div></details>
+    <div data-on="races"><p id="eventsTitle"></p><div id="events" class="choice"></div></div>
+    <div id="shopList" class="choice" data-on="shops"></div>
    </div>
+   <div id="careerFoot"><button id="careerGarage"><svg><use href="#car-icon"/></svg>Garāža</button><button id="goShops"><svg><use href="#turbo-icon"/></svg>Darbnīcas</button></div>
  </div>
  <div id="marta" hidden class="card" role="dialog" aria-labelledby="martaTitle">
    <div class="head"><div><div class="city">Tava navigatore</div><h1 id="martaTitle">Marta</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
