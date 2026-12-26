@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.322',date:'27.12.2026.',title:'Reālistiskāki diski un bremžu suporti pie Pulvera',changes:[
+  ['Seši pārveidoti diski pie Pulvera',
+   'Apaļa aploce, plakana spieķu priekšpuse, pulētas malas un metāla atspīdumi',
+   '“Sietam” ir 16 krustenisku spieķu pāri, “Turbīnai” ir deviņas liektas lāpstiņas. “Muskulim” spieķos ir izgriezumi, bet “Duetam” platam spieķim blakus ir tievs',
+   'Aiz spieķiem redzami urbti bremžu diski un sarkani suporti, kas paliek uz vietas, kad ritenis griežas']
+ ],tip:'pie Pulvera atver cilni Diski un pagriez auto mazliet iesāņus.'},
  {version:'1.321',date:'27.12.2026.',title:'Visas citas sacīkstes ir vaļā no pirmās dienas',changes:[
   ['Visas citas sacīkstes ir vaļā',
    'Visas 20 sacīkstes zem pogas “Citas sacīkstes” var braukt uzreiz, bosi pirms tam nav jāuzvar',
