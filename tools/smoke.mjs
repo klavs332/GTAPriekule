@@ -4,7 +4,7 @@ import {steps} from '../src/tour.js';
 const VERSION=+/const VERSION=(\d+)/.exec(fs.readFileSync('src/career.js','utf8'))[1];
 /** The names of the acted scenes between the races. */
 const ACTED=[1,2,3].flatMap(n=>[...fs.readFileSync('src/film/career'+n+'.js','utf8').matchAll(/^ id:'([a-z-]+)'/gm)].map(m=>m[1]));
-if(ACTED.length!==13)throw Error('Career scenes changed: update tools/smoke.mjs, found '+ACTED.length);
+if(ACTED.length!==14)throw Error('Career scenes changed: update tools/smoke.mjs, found '+ACTED.length);
 // Test the built, offline HTML in a headless browser, one frame at a time.
 const html=fs.readFileSync('Priekule.html','utf8');
 const prep=`<script>

@@ -87,7 +87,7 @@ test('The view moves without jumps and ends as the view of the driver',()=>{
 test('A foot on the ground stands still',()=>{
  for(const s of [1,-1])for(let t=.5;t<27;t+=.02){const a=scene.feet(s,t),b=scene.feet(s,t+.02);if(!a.lift&&!b.lift)assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<.02,'slides at '+t.toFixed(2))}
 });
-for(const [s,cuts] of [...M.scenes.map(s=>[s,s.cuts]),[yard,[yard.AGAIN,yard.HAND,yard.OUT,yard.KEY]],[ditch,[]]]){
+for(const [s,cuts] of [...M.scenes.map(s=>[s,s.cuts]),[yard,[yard.OUT,yard.KEY]],[ditch,[]]]){
  test('“'+s.title+'” keeps its times, and nobody slides or jumps',()=>{
   let last=0;for(const l of s.speech){assert.ok(l.t>=last&&l.end>l.t&&l.end<=s.length&&s.clips[l.clip]&&l.text,l.clip);last=l.end}
   last=0;for(const c of s.cues){assert.ok(c.t>=last&&c.t<s.length&&s.clips[c.clip]?.length>200&&(!c.at||c.at in s.where),c.clip);last=c.t}

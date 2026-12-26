@@ -115,9 +115,8 @@ export function films(host){
   const {clientWidth:W,clientHeight:H}=$('scene'),high=Math.min(H,W/WIDE),wide=Math.min(W,H*WIDE),y=(H-high)/2*v.bars,x=(W-wide)/2*v.bars,css=[y,x].map(n=>n.toFixed(1)).join();
   if(css!==shown){shown=css;const s=$('film').style;s.setProperty('--bar',y.toFixed(1)+'px');s.setProperty('--side',x.toFixed(1)+'px');s.setProperty('--high',high.toFixed(0)+'px')}
   // `rec` is the print of a dashcam, `veil` 0..1 is black, `phone` the frame of a phone held upright round the picture, `title` the name of what follows.
-  const m=now.sign,cloth=[v.veil||0,v.phone?1:0,v.rec||'',m&&t>=m.from&&t<m.to?1:0].join();
-  if(cloth!==cover){cover=cloth;$('filmVeil').style.opacity=(v.veil||0).toFixed(3);$('filmPhone').hidden=!v.phone;$('filmRec').hidden=!v.rec;$('filmRec').textContent=v.rec||'';$('filmTitle').hidden=!cloth.endsWith('1');if(cloth.endsWith('1'))$('filmTitle').textContent=m.text}
-  if(v.phone){const {clock,still,part}=v.phone;$('filmClock').textContent=clock;$('filmPlay').hidden=!still;$('filmPart').style.width=(part*100).toFixed(1)+'%'}
+  const m=now.sign,cloth=[v.veil||0,v.rec||'',m&&t>=m.from&&t<m.to?1:0].join();
+  if(cloth!==cover){cover=cloth;$('filmVeil').style.opacity=(v.veil||0).toFixed(3);$('filmRec').hidden=!v.rec;$('filmRec').textContent=v.rec||'';$('filmTitle').hidden=!cloth.endsWith('1');if(cloth.endsWith('1'))$('filmTitle').textContent=m.text}
   const s=now.stamp,on=!!s&&t>=s.from&&t<s.to;
   if(on){
    if(stampFor!==now){stampFor=now;$('filmStamp').replaceChildren(receipt(s))}
@@ -142,7 +141,7 @@ export function films(host){
   if(kept){host.put(kept);kept=null}
   const tell=done,was=now;silence();done=null;running=false;now=null;wanted=null;buffers=null;
   skyTime.free();world.film(null);uniforms.lensGrade.value=uniforms.lensLift.value=uniforms.lensStop.value=uniforms.lensFocus.value.y=0;cutout?.dispose();cutout=null;uniforms.lensCut.value=uniforms.lensDepth.value=null;
-  $('film').hidden=true;$('filmText').textContent='';$('filmStamp').hidden=$('filmPhone').hidden=$('filmRec').hidden=$('filmTitle').hidden=true;$('filmVeil').style.opacity=0;cover='';$('scene').style.filter='';document.body.classList.remove('filming');shown='';
+  $('film').hidden=true;$('filmText').textContent='';$('filmStamp').hidden=$('filmRec').hidden=$('filmTitle').hidden=true;$('filmVeil').style.opacity=0;cover='';$('scene').style.filter='';document.body.classList.remove('filming');shown='';
   stage.leave();stages.delete(was.id);if(stage.set.parent)gone.push({stage,at:at0});stage=null;
   tell?.(skipped,was.id);
  }

@@ -1015,12 +1015,7 @@ body.filming #hud,body.filming #touch{display:none}
 #film>i:nth-child(3){left:0;top:0;bottom:0;width:var(--side)}
 #film>i:nth-child(4){right:0;top:0;bottom:0;width:var(--side)}
 #filmVeil{position:absolute;inset:0;background:#000;opacity:0}
-#filmPhone{position:absolute;left:50%;top:calc(var(--bar) + var(--high)*.03);height:calc(var(--high)*.94);aspect-ratio:9/16;transform:translateX(-50%) rotate(-1.2deg);border:calc(var(--high)*.016) solid #141212;border-radius:calc(var(--high)*.05);box-shadow:0 0 0 200vmax #000,inset 0 0 0 1px #433d3a}
 #filmRec{position:absolute;left:calc(var(--side) + var(--high)*.05);right:calc(var(--side) + var(--high)*.05);top:calc(var(--bar) + var(--high)*.05);margin:0;font:700 calc(var(--high)*.036)/1.2 "Courier New",monospace;color:#f6f2d8;text-shadow:0 0 3px #000,0 0 9px #000}
-#filmClock{position:absolute;left:7%;bottom:6.5%;font:600 calc(var(--high)*.026)/1 Roboto,"Segoe UI",sans-serif;color:#fff;text-shadow:0 1px 3px #000}
-#filmPlay{position:absolute;left:50%;top:50%;width:24%;transform:translate(-50%,-50%);fill:#fff;background:#0008;border-radius:50%;padding:4%}
-#filmPhone u{position:absolute;left:7%;right:7%;bottom:4.2%;height:.6%;background:#fff6;border-radius:9px;overflow:hidden}
-#filmPart{display:block;height:100%;background:#ff3b30}
 #filmTitle{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);margin:0;text-align:center;font:900 calc(var(--high)*.115)/1 Impact,"Arial Narrow",Arial,sans-serif;letter-spacing:.02em;color:#d9b23c}
 #filmStamp{position:absolute;left:calc(var(--side) + 2%);bottom:calc(var(--bar) + var(--high)*.05);height:calc(var(--high)*.44)}
 #filmStamp canvas{height:100%;display:block}
