@@ -17,7 +17,9 @@ const wall=([x,z],[u,v])=>({x,z,dx:u-x,dz:v-z,inv:1/Math.max(1e-6,(u-x)**2+(v-z)
 const strips=edges.concat(walls).map(({line,bank,side,tops})=>{
  const segs=line.slice(1).map((b,i)=>wall(line[i],b));let total=0;
  for(const s of segs){s.at=total;s.len=Math.hypot(s.dx,s.dz);total+=s.len}
- const caps=!bank?[]:[[line[0],segs[0]],[line.at(-1),segs.at(-1)]].map(([[x,z],s])=>{
+ // A closed bank has no end stops or narrowing at the seam.
+ const closed=line[0]===line.at(-1);
+ const caps=!bank||closed?[]:[[line[0],segs[0]],[line.at(-1),segs.at(-1)]].map(([[x,z],s])=>{
   const nx=-s.dz/s.len*side,nz=s.dx/s.len*side;return wall([x,z],[x+nx*1.3,z+nz*1.3]);
  });
  const xs=line.map(p=>p[0]),zs=line.map(p=>p[1]);
@@ -25,7 +27,7 @@ const strips=edges.concat(walls).map(({line,bank,side,tops})=>{
  // nearby segments, without introducing false ends along the slope.
  const cells=bank&&segs.length>48?grid(12):null;
  if(cells)segs.forEach((s,i)=>cells.add(line[i],line[i+1],BACK,i));
- return {bank,side,tops,segs,cells,caps,total,box:[Math.min(...xs)-6,Math.min(...zs)-6,Math.max(...xs)+6,Math.max(...zs)+6]};
+ return {bank,side,tops,segs,cells,caps,closed,total,box:[Math.min(...xs)-6,Math.min(...zs)-6,Math.max(...xs)+6,Math.max(...zs)+6]};
 });
 const around=(x,z)=>(x<1890||x>2250||z< -1465||z> -1160)&&!atVecpils(x,z)?[]:strips.filter(({box:b})=>x>b[0]&&x<b[2]&&z>b[1]&&z<b[3]);
 
@@ -35,7 +37,7 @@ function across(strip,x,z){
  // Called for every wheel in every step of the physics, so nothing is allocated on the way.
  for(let j=0,n=ids?ids.length:segs.length;j<n;j++){
   const i=ids?ids[j]:j,s=segs[i],raw=((x-s.x)*s.dx+(z-s.z)*s.dz)*s.inv;
-  if(raw<0&&!i||raw>1&&i===segs.length-1)continue; // past the end
+  if(!strip.closed&&(raw<0&&!i||raw>1&&i===segs.length-1))continue; // past the end
   const t=clamp(raw,0,1),a=x-s.x-t*s.dx,b=z-s.z-t*s.dz,d=a*a+b*b;
   if(d<least){least=d;near=i;share=t}
  }
@@ -44,7 +46,7 @@ function across(strip,x,z){
  let nx=-s.dz/s.len*side,nz=s.dx/s.len*side;
  const u=Math.sign(a*nx+b*nz)*Math.sqrt(least);
  if(Math.abs(u)>.05){nx=a/u;nz=b/u}
- return {u,nx,nz,end:Math.min(at,strip.total-at),top:strip.tops[near]+(strip.tops[near+1]-strip.tops[near])*share};
+ return {u,nx,nz,end:strip.closed?Infinity:Math.min(at,strip.total-at),top:strip.tops[near]+(strip.tops[near+1]-strip.tops[near])*share};
 }
 /** Height of the earth banks above the ground, the shape drawn in ligo-scene.js. */
 export function berm(x,z){

@@ -26,26 +26,33 @@ export const launch={...road,p:spline([local(45,-195),local(55,-168),local(65,-1
 export const lanes=[circuit,launch];
 export const firstLap=[...launch.p.slice(0,-1),...circuit.p.slice(circuit.p.indexOf(knots[8]))];
 
-// The same banks as at Līgo on both sides. Leave the start and merge
-// open, including the grassy back of the bank on the adjoining lane.
-export const walls=[];
-for(const road of lanes)for(const side of [-1,1]){
- const {p,w}=road,other=road===circuit?launch:circuit;
- const line=p.map((_,i)=>beside(p,i,side*(w/2+.92)));
- const open=point=>closeTo(point,other.p,other.w/2+3.45);
- const start=walls.length;let piece=null;
- for(let i=1;i<line.length;i++){
-  const a=line[i-1],b=line[i];
-  if(open(a)||open(b)||open([(a[0]+b[0])/2,(a[1]+b[1])/2])){piece=null;continue}
-  if(!piece){piece=[a];walls.push({line:piece,side,bank:true})}
-  piece.push(b);
- }
- // Join the two parts at the finish. Only real ends should stop a car.
- if(road===circuit&&piece&&walls.length>start+1&&walls[start].line[0]===line[0]){
-  walls[start].line=piece.slice(0,-1).concat(walls[start].line);walls.pop();
+// The start joins at a shallow angle. Follow the outside of the combined
+// road, rather than cutting both banks wherever the lanes overlap.
+const margin=.92;
+const edge=({p,w},side)=>p.map((_,i)=>beside(p,i,side*(w/2+margin)));
+const merge=circuit.p.indexOf(launch.p.at(-1));
+const rim=edge(circuit,-1),inside=edge(circuit,1);
+// The wider starting lane also reaches a little beyond the inside bend.
+for(let i=0;i<inside.length;i++){
+ let offset=circuit.w/2+margin;
+ while(offset<launch.w&&closeTo(inside[i],launch.p,launch.w/2+margin)){
+  offset+=.1;inside[i]=beside(circuit.p,i,offset);
  }
 }
-for(const wall of walls)wall.tops=bankTops(wall.line);
+inside[inside.length-1]=inside[0];
+// Only the two banks facing each other stop at the fork. Allow room for
+// the grassy back of the bank clear of the other lane.
+function approach(line,other){
+ const end=line.findIndex(point=>closeTo(point,other.p,other.w/2+3.45));
+ return end<0?line:line.slice(0,end);
+}
+const outside=[...edge(launch,-1),...rim.slice(merge+1,-1),...approach(rim,launch)];
+function bank(line,side){
+ const tops=bankTops(line);
+ if(line[0]===line.at(-1))tops[tops.length-1]=tops[0];
+ return {line,side,bank:true,tops};
+}
+export const walls=[bank(outside,-1),bank(inside,1),bank(approach(edge(launch,1),circuit),1)];
 
 // Clusters of the same trees as in town, beyond the spectators and the
 // marshals. Keep the infield at the jump clear for the view down the hill.

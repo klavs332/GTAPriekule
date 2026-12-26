@@ -37,6 +37,17 @@ test('Earth banks on both sides leave the full track and the starting lane clear
   assert.ok(bank.length>p.length*.8);
  }
 });
+test('Vecpils banks continue along both verges through the start merge',()=>{
+ const [circuit,launch]=G.lanes;
+ // The other lane can widen the verge. Look for its slope up to 3 m
+ // beyond the nominal edge, not on the road itself.
+ for(const [{p,w},side] of [[launch,-1],[circuit,1]]){
+  for(let i=1;i<p.length;i++){
+   const bank=[1,1.5,2,2.5,3].some(d=>G.berm(...G.beside(p,i,side*(w/2+d)))>.35);
+   assert.ok(bank,'missing bank on side '+side+' at '+i);
+  }
+ }
+});
 test('Vecpils is a clockwise clay circuit with a separate start for both the career and a group, with no free-drive destination',()=>{
  const r=G.courses.find(r=>r.id==='vecpils'),solo=G.race({id:r.id,seed:1,against:'golf3'});
  assert.ok(r.away&&r.solid&&r.loose&&!r.joker&&G.career().open(r.id));
