@@ -48,12 +48,13 @@ function processor(core,timeline){
    this.line=timeline(core(sampleRate,options.processorOptions));this.on=true;
    this.port.onmessage=({data})=>{
     if(data.on!==undefined)this.on=data.on;
+    if(data.end)this.over=true;
     if(data.loud){T.level=level*data.loud;T.boosted=data.loud} // the core reads them anew for every block
     if(data.point)this.line.point(data.point);
     if(data.edges)for(const e of data.edges)this.line.edge(e);
    };
   }
-  process(_,[out]){if(this.on)this.line.render(out[0],out[0].length,currentTime);return true}
+  process(_,[out]){if(this.on)this.line.render(out[0],out[0].length,currentTime);return !this.over}
  });
 }
 export const workletSource=()=>`(${processor})(${engineCore},${engineTimeline})`;
@@ -78,8 +79,9 @@ function worklet(ctx){
 }
 
 export class EngineVoice{
- constructor(ctx,out,spec){
-  this.ctx=ctx;this.spec=spec;this.on=false;this.mode='starting';this.last=null;this.level=1;
+ /** `light`: where there is no worklet, a few loops are enough for a car that is not the player's. */
+ constructor(ctx,out,spec,light=false){
+  this.light=light;this.ctx=ctx;this.spec=spec;this.on=false;this.mode='starting';this.last=null;this.level=1;
   this.gain=ctx.createGain();this.gain.gain.value=0;this.gain.connect(out);
   this.ready=this.start();
  }
@@ -104,7 +106,7 @@ export class EngineVoice{
  // First a few loops to have an engine at once, then the full set.
  async loops(){
   this.mode='loops';
-  for(const full of [false,true]){
+  for(const full of this.light?[false]:[false,true]){
    const set=await renderLayers(this.ctx,this.spec,full);
    if(this.mode!=='loops')return;
    this.play(set);
@@ -117,7 +119,9 @@ export class EngineVoice{
   if(this.player&&this.last)this.player.update(...this.last);
   old?.stop();
  }
- drop(){this.node?.disconnect();this.node?.port.postMessage({on:false});this.node=null}
+ drop(){this.node?.disconnect();this.node?.port.postMessage({on:false,end:true});this.node=null}
+ /** Never needed again. */
+ close(){this.toggle(false);clearTimeout(this.timer);this.mode='closed';this.drop();this.player?.stop();this.player=null;setTimeout(()=>this.gain.disconnect(),600)}
  /** Turbo whistle and compressor whine against the stock car, 1 = as it left the factory. */
  loud(level){
   if(level===this.level)return;

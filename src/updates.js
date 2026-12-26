@@ -5,6 +5,25 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.192',date:'26.12.2026.',title:'Paziņojums uz ekrāna, ja spēlē vecāku versiju',changes:[
+  ['Paziņojums par jaunāku versiju',
+   'Ja spēlē vecāku versiju, uz ekrāna visu laiku ir paziņojums ar pogu “Atjaunot”',
+   'Pēc atjaunošanas auto paliek tur, kur to atstāji']
+ ]},
+ {version:'1.191',date:'26.12.2026.',title:'Citu auto motori dzirdami, no muguras arvien skaļāk',changes:[
+  ['Dzirdi citus auto',
+   'Pretinieku, draugu, policijas un garāmbraucēju motori tagad ir dzirdami, katrs no savas puses',
+   'Kad kāds tuvojas no muguras, viņš skan arvien skaļāk un skaidrāk',
+   'Pabraucot garām, motora skaņa nokrīt zemāk kā dzīvē',
+   'Skaļumu maina slīdnis “Motors”']
+ ],tip:'palaid pretinieku sev aiz muguras un klausies austiņās.'},
+ {version:'1.190',date:'26.12.2026.',title:'Seko līderim: pretinieks cīnās par vietu un pielāgojas tev',changes:[
+  ['Seko līderim: pretinieks cīnās',
+   'Kad viņš ved un tu seko cieši aiz viņa, viņš pirms līkuma aizsedz iekšpusi',
+   'Kad viņš seko tev, viņš mēģina iespraukties iekšpusē vai izejā krustot tavu līniju',
+   'Atpalicis viņš spiež stiprāk, tāpēc atrauties ir grūtāk. Tālu priekšā viņš mazliet pagaida',
+   'Ziemā viņš uzbrūk reti']
+ ],tip:'ja viņš ir tev cieši aiz muguras, līkumā neatstāj brīvu iekšpusi.'},
  {version:'1.189',date:'26.12.2026.',title:'Audi TT un BMW E46 jau pēc Eduarda, Superb bez policijas krāsojuma',changes:[
   ['Audi TT un BMW E46 jau pēc Eduarda',
    'Audi TT un BMW E46 tagad pērk placī “Starp servisiem”, tiklīdz uzvari Eduardu',

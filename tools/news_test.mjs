@@ -39,3 +39,15 @@ test('A new game file is announced once without downloading it, even after losin
  assert.equal(notices,1);assert.equal(next,null);
  delete globalThis.location;delete globalThis.document;
 });
+
+test('A page that was old when it opened is noticed at the first check',async t=>{
+ let own='/d/old.js',notices=0;
+ globalThis.location={protocol:'https:',pathname:'/'};
+ globalThis.document={hidden:false,get scripts(){return [{textContent:'window.loadGame=code=>{}'},{textContent:'loadGame("'+own+'")'}]}};
+ t.mock.method(globalThis,'setTimeout',()=>{});
+ t.mock.method(globalThis,'fetch',async()=>({ok:true,headers:new Headers({ETag:'"new"'}),text:async()=>'<script>loadGame("/d/new.js")</script>',arrayBuffer:async()=>null}));
+ await watchRelease(()=>notices++);assert.equal(notices,1);
+ own='/d/new.js';
+ await watchRelease(()=>notices++);assert.equal(notices,1);
+ delete globalThis.location;delete globalThis.document;
+});

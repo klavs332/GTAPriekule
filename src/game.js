@@ -1092,6 +1092,7 @@ async function run(){
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
    // The full driving model knows how hard the tyres slide.
    sound.update(dt,car,rub*(winter?.16:1),winter?s.look!==0&&s.look!==ICE:s.look,false,story.rolling||!!sinking(car));
+   sound.others(dt,car,film.active?[]:calmTown()?others.concat(passing.cars):others);
    world.services.setGatis(errand.i!==1&&!mode.away);
    const target=mode.gate||(next&&trial.gates[next]),course=mode.course||(race?trialCourse(trial.path,trial.marks,next):null);
    bend.paint(film.active||mode.scene?null:course,car);
@@ -1189,8 +1190,11 @@ async function run(){
  watchRelease(()=>{
    $('pause').classList.add('news');
    $('refreshGame').hidden=false;
-   $('refreshGame').onclick=()=>location.reload();
-   tell('Pieejama jauna versija! Atjaunini spēli pauzes izvēlnē.',6500);
+   $('outdated').hidden=false;
+   $('outdatedClose').onclick=()=>$('outdated').classList.add('small'); // one line stays on the screen
+   $('outdatedMore').onclick=()=>$('outdated').classList.remove('small');
+   // The car comes back to the same place.
+   $('refreshGame').onclick=$('outdatedGo').onclick=()=>{if(!story.active&&!film.active)save('resume',JSON.stringify([car.x,car.z,car.dir]));home()};
  });
 }
 function fail(error){

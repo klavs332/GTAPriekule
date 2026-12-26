@@ -123,6 +123,11 @@
   <ol id="catsRows" aria-live="polite"></ol>
   <form id="catsForm"><input id="catsInput" maxlength="160" autocomplete="off" enterkeyhint="send" placeholder="Raksti visiem" aria-label="Ziņa visiem"><button class="gold">Sūtīt</button></form>
  </div>
+ <div id="outdated" hidden role="status">
+  <div><b>Pieejama jaunāka versija</b><span>Tu spēlē vecāku versiju. Pilnvērtīgai spēlei iesakām atjaunot lapu.</span></div>
+  <button id="outdatedMore">Pieejama jaunāka versija</button>
+  <button id="outdatedGo">Atjaunot</button><button id="outdatedClose" aria-label="Samazināt paziņojumu"><svg><use href="#close"/></svg></button>
+ </div>
  <div id="toast" role="status"></div>
  <button id="radar" data-tip="map" aria-label="Atvērt Priekules karti" title="Karte (M)"><canvas id="mini" width="424" height="424"></canvas></button>
  <div class="credits">© OpenStreetMap contributors · © LĢIA · © VZD</div>
@@ -151,7 +156,7 @@
     <div><div class="city"><span>NFS Priekule</span> <button id="menuLive" class="live" title="Kas tagad spēlē" hidden></button></div><h1 id="menuTitle">Pauze</h1></div>
     <button data-close class="gold"><svg><use href="#play-icon"/></svg>Turpināt<kbd class="onkey">Esc</kbd><kbd class="onpad" data-pad="menu">Menu</kbd></button>
    </div>
-   <button id="refreshGame" hidden><b>Pieejama jauna versija</b><span>Beigt braucienu un atjaunināt spēli</span></button>
+   <button id="refreshGame" hidden><b>Pieejama jaunāka spēles versija</b><span>Pilnvērtīgai spēlei iesakām atjaunot lapu</span></button>
    <p id="padLost" hidden>Pults vai stūre atvienojās. Pievieno to un nospied jebkuru pogu, vai turpini ar taustiņiem.</p>
    <div class="menuBig">
     <button id="goCareer"><svg><use href="#cup-icon"/></svg><b>Melnais saraksts</b><small id="menuBoss"></small><kbd data-bind="career">O</kbd></button>
