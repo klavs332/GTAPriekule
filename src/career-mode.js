@@ -63,11 +63,11 @@ const REELS={'pirma-vizite':'arvids','tresa-vieta':'gatis','par-gati':'gatis','v
 export function careerMode(host){
  const {panel,notify,clock,sound,map,world}=host;
  const life=career({saved:host.read('karjera'),driving:host.read('car'),save:text=>host.save('karjera',text)}),s=life.state;
- let boxes=null,race=null,event=null,group=null,test=null,shop=null,contact=0,empty=null,low=null,shown='',finished=0,asked=null,said=0,starting=false,rotted=false;
+ let boxes=null,race=null,event=null,group=null,test=null,shop=null,contact=0,empty=null,shown='',finished=0,asked=null,said=0,starting=false,rotted=false;
  const own=()=>life.has(car.kind)?life.car(car.kind):null,player=()=>nameOf(car.kind);
  const isLow=()=>own().fuel<tanks[car.kind]*.15;
  function fit(){
-  sound.tune(own(),own()?gain(own(),specs[car.kind]):0);car.spec=life.spec(car.kind);empty=own()?own().fuel<=0:null;low=own()?isLow():null;boxes?.sync();
+  sound.tune(own(),own()?gain(own(),specs[car.kind]):0);car.spec=life.spec(car.kind);empty=own()?own().fuel<=0:null;boxes?.sync();
  }
  fit();
  let slow=0,listed=null,placed=0,cash=NaN; // the board of a race: seconds until it is looked at again, and what it was for; and the money last shown
@@ -582,21 +582,16 @@ export function careerMode(host){
    const row=box.lastChild;row.classList.add('system');row.classList.toggle('warn',now100<systems[id].warn);row.classList.toggle('bad',now100<systems[id].bad);row.style.setProperty('--state',now100+'%');
   }
  }
- // The lamps beside the speedometer. The page is touched only when one of them changes.
- let poured='',glow='',burning=new Map();const bulbs=[...document.querySelectorAll('[data-lamp]')];
+ // The lamps in the speedometer. They come on without a word: no notice goes with them. The page is touched only when one of them changes.
+ let poured='',glow='';const bulbs=[...document.querySelectorAll('[data-lamp]')];
  function paintLamps(){
   if(host.paused())return;
   const t=own(),list=t?lamps(t.stavoklis):[];
-  // The fuel has notices of its own, see step().
   if(t&&isLow())list.push({id:'degviela',bad:t.fuel<=0,text:t.fuel>0?'Maz degvielas':'Bāka tukša'});
   const now=car.kind+list.map(l=>l.id+l.bad).join();if(now===glow)return;
-  // Into another car: what was wrong with that one before is no news.
-  const news=glow.startsWith(car.kind);glow=now;
+  glow=now;
   for(const b of bulbs){const l=list.find(l=>l.id===b.dataset.lamp);b.setAttribute('class',l?l.bad?'bad':'warn':'')}
   $('lamps').setAttribute('aria-label',list.map(l=>l.text).join('. '));
-  const fresh=list.filter(l=>l.id!=='degviela'&&(!burning.has(l.id)||l.bad&&!burning.get(l.id)));
-  burning=new Map(list.map(l=>[l.id,l.bad]));
-  if(news&&fresh.length)notify((fresh.find(l=>l.bad)||fresh[0]).text,3600);
  }
  /** Fills in the counter of the shop where the car stands. */
  function counter(say){
@@ -925,7 +920,6 @@ export function careerMode(host){
    life.hurt(car.kind,car.blows);
    if(life.step(dt,car.kind,car.engine,car.speed).length)rotted=true;life.hit(car.kind,struck);
    if(own())car.spec=life.spec(car.kind); // the same object until a fault can be felt
-   if(low===false&&own()&&isLow()){low=true;notify('Degviela beidzas! Brauc uz uzpildi',4200)}
    if(empty===false&&own()?.fuel<=0){fit();notify('Bāka tukša! Čunčini līdz uzpildei',5200)}
    const push=Math.max(folk.step(dt,car,!!known),race?.state==='countdown'?0:chased(dt,struck));
    if(!race||busted||host.waiting())return push;
