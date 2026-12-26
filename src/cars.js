@@ -160,10 +160,15 @@ function tucked(material,spec,chassis){
  return material;
 }
 
+// The simplified wheels made so far, as [geometry,name of the material,mesh]: cars of a kind differ only in their paint.
+const spare=new Map();
 function wheelAt(parent,kind,side,z,spec,mats,own){
  const pivot=new T.Group();parent.add(pivot);pivot.position.set(side*spec.track,spec.radius,z);
  const wheel=assembly(pivot);
- if(kind==='golf'){
+ if(!spare.has(own))spare.set(own,new Map());
+ const made=spare.get(own),key=[kind,side,z<0,detail.grid].join(),same=detail.grid<1&&made.get(key),known=same&&same.every(([,role])=>mats[role])?same:null;
+ if(known)pivot.position.y=own?.whole||.313;
+ else if(kind==='golf'){
   pivot.position.y=.313;
   golfWheel(wheel,side,z,mats);
  }else if(own?.whole){
@@ -189,7 +194,13 @@ function wheelAt(parent,kind,side,z,spec,mats,own){
   caliper.box(mats.barrel,[side*.045,.02,z<0?.125:-.125],[.05,.12,.05],.012);caliper.finish();
  }
  const rolling=wheel.finish();
- if(kind!=='golf')for(const o of rolling.children)if(o.material===mats.alloy)resurface(o.geometry);
+ if(known)for(const [geometry,role,like] of known){
+  const o=new T.Mesh(geometry.clone(),mats[role]);o.name=like.name;o.castShadow=like.castShadow;o.receiveShadow=like.receiveShadow;rolling.add(o);
+ }else{
+  if(kind!=='golf')for(const o of rolling.children)if(o.material===mats.alloy)resurface(o.geometry);
+  const list=detail.grid<1&&rolling.children.map(o=>[o.geometry.clone(),Object.keys(mats).find(role=>mats[role]===o.material),{name:o.name,castShadow:o.castShadow,receiveShadow:o.receiveShadow}]);
+  if(list&&list.every(([,role])=>role))made.set(key,list);
+ }
  for(const o of rolling.children)if(o.material.userData.follow)o.onBeforeRender=o.material.userData.follow;
  return {pivot,rolling,front:z<0};
 }
@@ -208,6 +219,17 @@ const drawn={
 };
 // Painted panels are shared by all remote cars of a kind.
 const shared=new Map();
+// The simplified bodies drawn so far: cars of a kind differ only in their paint. Each car gets copies, which it may dent.
+const hulls=new Map();
+function hullOf(kind,spec){
+ const key=[kind,!!spec.patrol,detail.grid].join();let made=hulls.get(key);
+ if(!made){
+  const body=shell(spec);
+  made={body,wall:wallGeometry(body),decks:[deckGeometry(body,-3,spec.cowl),deckGeometry(body,spec.boot,3)],roof:roofGrid(body)};
+  if(detail.grid<1)hulls.set(key,made);
+ }
+ return made;
+}
 // `touring` is a car from `drawn`: BMW fittings on a body of its own, unless it brings them along.
 // `estate` is the E46 touring: the saloon model with another rear, from estate.js.
 function build(kind,remote=false,{color,plate:number,patrol=false}={}){
@@ -223,7 +245,7 @@ function build(kind,remote=false,{color,plate:number,patrol=false}={}){
   if(!shared.has(key)){const maps=draw();for(const m of maps)m.userData.shared=true;shared.set(key,maps)}
   return shared.get(key);
  };
- const body=kind==='golf'?null:shell(spec);
+ const hull=model?null:hullOf(own,spec),body=hull?{...hull.body,spec}:kind==='golf'?null:shell(spec);
  const group=new T.Group();group.name=touring?touring.name:estate?'BMW E46 Touring':kind==='bmw'?'BMW E46':'VW Golf 4';
  const lights={value:new T.Vector3(.25,0,0)};
  const street=kind==='golf'&&detail.grid===1?{townView:{value:null},useTownView:{value:false}}:null;
@@ -234,11 +256,11 @@ function build(kind,remote=false,{color,plate:number,patrol=false}={}){
  const add=(geometry,material,parent=outside,shadow=true)=>{
   const mesh=new T.Mesh(geometry,material);mesh.castShadow=shadow;mesh.receiveShadow=ultra;mesh.userData.hull=shadow;parent.add(mesh);return mesh;
  };
- if(!model)add(wallGeometry(body),opaque(art('wall',()=>touring.wall(body,kind)),[...spec.axles,spec.radius+.006,spec.arch]));
- if(!model){const deckMat=opaque(art('deck',()=>touring.deck(body,kind)));add(deckGeometry(body,-3,spec.cowl),deckMat);add(deckGeometry(body,spec.boot,3),deckMat)}
+ if(!model)add(hull.wall.clone(),opaque(art('wall',()=>touring.wall(body,kind)),[...spec.axles,spec.radius+.006,spec.arch]));
+ if(!model){const deckMat=opaque(art('deck',()=>touring.deck(body,kind)));for(const g of hull.decks)add(g.clone(),deckMat)}
  // Glasshouse and its contents are swapped for the detailed cockpit in the driver's view.
  const cabin=new T.Group();chassis.add(cabin);
- const roof=!model&&roofGrid(body);
+ const roof=hull&&{...hull.roof,top:hull.roof.top.clone(),sides:hull.roof.sides.map(g=>g.clone())};
  if(roof){
  const {top,sides:flanks,n}=roof,roofTex=art('roof',()=>touring.roof(body,kind,n)),sideTex=art('side',()=>touring.side(body,kind));
  for(const [g,tex] of [[top,roofTex],...flanks.map(g=>[g,sideTex])]){
@@ -506,6 +528,8 @@ export function makeCar(kind,options={}){
  const car=assemble(kind,options),rust=car.rust={value:options.rust||0};
  if(!options.remote||options.ages||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles),new T.Vector4(...bumperEnds(kind,car.axles)),rotten(kind));
  if(options.livery){const undress=dress(car.group,options.livery,car.paint||new T.Color(options.color??garage.find(g=>g.id===kind)?.color)),dispose=car.dispose;car.dispose=()=>{undress();dispose()}}
+ // three.js would draw the back and the front of such glass apart and look for its shader anew both times, in every frame.
+ car.group.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.transparent&&m.side===T.DoubleSide)m.forceSinglePass=true});
  car.neon=underglow(car.group);car.neon(options.neon);if(options.height)car.raise(options.height,true);
  return car;
 }

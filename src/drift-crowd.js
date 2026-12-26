@@ -16,7 +16,7 @@ export function driftCrowd(scene){
   mesh.setMatrixAt(0,new T.Matrix4().makeTranslation(0,-500,0));mesh.count=1;mesh.frustumCulled=false;scene.add(mesh);return mesh;
  };
  const plain=plainOnlookers().slice(0,KINDS).map(g=>make(g,MOST,false)),fine=FACES?onlookers().map(({near})=>make(near,40,true)):[],all=[...plain,...fine];
- const pose=new T.Object3D();let shown=null,list=[],from=null,drawn=false;
+ const pose=new T.Object3D();let shown=null,list=[],from=null,drawn=false,away=false;
  function sort(x,z){
   from=[x,z];for(const m of all)m.count=0;
   for(const o of list){
@@ -28,8 +28,12 @@ export function driftCrowd(scene){
  }
  /** `track` of the contest that is going on, or null. */
  return (track,car)=>{
-  if(!track){if(shown||!drawn)for(const m of all)m.visible=!drawn;drawn=true;shown=null;return}
-  drawn=true;
+  if(!track){
+   // Drawn once to have the shaders, and from the second frame on only at a contest.
+   if(!away){for(const m of all)m.visible=!drawn;away=drawn;drawn=true}
+   shown=null;return;
+  }
+  drawn=true;away=false;
   if(track!==shown){
    shown=track;from=null;const height=roadHeight();
    list=fansOf(track).filter((_,i)=>i%EVERY===0).map(({x,z,dir,kind},i)=>{

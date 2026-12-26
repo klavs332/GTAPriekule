@@ -53,14 +53,20 @@ function trim(g,keep){
  r.setIndex(Array.from({length:r.attributes.position.count},(_,i)=>i));
  return r;
 }
+const cut=new WeakMap(); // part of the model -> its corners -> the finished shape
 /** Called for every part of the saloon model before it is put on the car. */
 export function estatePart(part,g){
+ if(part.group!=='body'&&(part.group!=='cabin'||part.role==='mirror'))return g;
+ // The next touring gets a copy.
+ const n=g.attributes.position.count,known=cut.get(part)?.get(n);if(known){g.dispose();return known.clone()}
+ const made=reshaped(part,g);if(!cut.has(part))cut.set(part,new Map());cut.get(part).set(n,made.clone());return made;
+}
+function reshaped(part,g){
  if(part.group==='body'){
   // The boot lid's top goes; its rear face stays as the lower half of the tailgate.
   const r=trim(g,t=>!t.every(([x,y,z])=>y>.955&&z>1.36&&z<2.262&&Math.abs(x)<.60));
   reshape(r.attributes.position,part.role==='paint');g.dispose();return r;
  }
- if(part.group!=='cabin'||part.role==='mirror')return g;
  const r=trim(g,t=>t.every(p=>p[2]<=CUT)||(t.every(p=>p[2]>=CUT)?false:'cut'));g.dispose();return r;
 }
 

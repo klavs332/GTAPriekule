@@ -197,7 +197,9 @@ test('Two players see each other, a third room does not',async()=>{
   const c=player({room:'CITA',name:'Cits',kind:'t5',snow:true});
   assert.equal((await c.get(is('hi'))).players[0][2],'t5');
   b.send(pose(12.345,-7));
-  assert.deepEqual((await a.get(is('s'))).p,[[hb.id,12.35,-7,1,10,0,0,1]]);
+  // The last number is how many milliseconds old the position is.
+  const [[...seen]]=(await a.get(is('s'))).p,age=seen.pop();
+  assert.deepEqual(seen,[hb.id,12.35,-7,1,10,0,0,1]);assert.ok(Number.isInteger(age)&&age>=0&&age<1000,'age '+age);
   for(const kind of ['golf3','golf3t','xc60','cls500','t5']){
     b.send({t:'car',kind});assert.equal((await a.get(is('k'))).kind,kind);
   }

@@ -3,7 +3,7 @@
 import {wrap} from './town.js';
 import {paintOf,neonOf} from './paints.js';
 import {RUST_STEPS} from './rust.js';
-const DELAY=140,LOST=4000;
+const LOST=4000,EVERY=58; // ms without a word until a car is gone, and the shortest time between two poses sent: every fourth frame of 60
 export const roomCode=text=>String(text||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
 export const newRoom=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>'ABCDEFGHJKLMNPRSTUVZ23456789'[n%28]).join('');
 
@@ -32,7 +32,19 @@ export function between(list,time){
  // A reset or a jump across town is not driven through houses.
  if(Math.hypot(b[1]-a[1],b[2]-a[2])>25)return f<.5?a:b;
  const p=a.map((v,i)=>v+(b[i]-v)*f);
- p[3]=a[3]+wrap(b[3]-a[3])*f;p[7]=b[7];return p;
+ p[3]=a[3]+wrap(b[3]-a[3])*f;p[7]=b[7];
+ // Along the curve that both speeds ask for. When some poses are lost the car neither cuts the bend nor jerks.
+ const s=(b[0]-a[0])/1000;
+ if(s<.6){
+  const X=b[1]-a[1],Z=b[2]-a[2],[mx,mz]=pull(a,s,X,Z),[nx,nz]=pull(b,s,X,Z),h=f*(1-f)*(1-f),k=f*f*(f-1),w=f*f*(3-2*f);
+  p[1]=a[1]+X*w+mx*h+nx*k;p[2]=a[2]+Z*w+mz*h+nz*k;
+ }
+ return p;
+}
+/** The way a pose would go in `s` seconds, or the straight way (X,Z) if its speed tells something else, as after a crash. */
+function pull(p,s,X,Z){
+ const d=p[3]+p[6],x=Math.sin(d)*p[4]*s,z=-Math.cos(d)*p[4]*s;
+ return Math.hypot(x-X,z-Z)>.3+.5*Math.hypot(X,Z)?[X,Z]:[x,z];
 }
 /** Continue along the last heading for at most a quarter of a second. */
 function ahead(p,time){
@@ -40,34 +52,79 @@ function ahead(p,time){
  q[1]+=Math.sin(d)*p[4]*t;q[2]-=Math.cos(d)*p[4]*t;return q;
 }
 
+/**
+ * The poses of one car, shown a moment late so that the next one has nearly always arrived. How late follows from the connection:
+ * a good one needs about 0.15 s, a phone in a forest more. All times are milliseconds of the server's clock.
+ */
+export function trail({least=100,most=450}={}){
+ const list=[];
+ let want=0,delay=null,last=null,news=false,old=null,x=0,z=0,turn=0;
+ return {
+  get delay(){return delay??want},
+  /** `now`: when it arrived. */
+  add(pose,now){
+   const end=list.at(-1);if(end&&pose[0]<=end[0])return;
+   const gap=end?pose[0]-end[0]:66;
+   // Until the next pose comes this one must last. A parked car speaks once a second, that is no bad connection.
+   const need=Math.min(most,Math.max(least,now-pose[0]+(gap>300?66:gap)+12));
+   want=Math.max(need,want-Math.min(gap,300)*.004);
+   list.push(pose);if(list.length>30)list.shift();news=true;
+  },
+  /** The pose to be shown at `now`, or null. */
+  at(now){
+   if(!list.length)return null;
+   const dt=last===null?0:Math.max(0,now-last);last=now;
+   // Time runs a little slower or faster until the delay is right. Nobody sees that, a jump everybody.
+   if(delay===null||dt>1000)delay=want;else delay+=Math.max(-.02*dt,Math.min(.1*dt,want-delay));
+   const time=now-delay,p=between(list,time).slice();
+   // The guess was not quite right: glide to where the car really is.
+   if(old?.guess&&news){
+    const d=old.dir+old.slip,s=Math.min(.1,dt/1000),X=old.x+Math.sin(d)*old.speed*s-p[1],Z=old.z-Math.cos(d)*old.speed*s-p[2];
+    if(X*X+Z*Z<64){x=X;z=Z;turn=wrap(old.dir-p[3])}else x=z=turn=0;
+   }else if(dt){const k=Math.exp(-dt*.007);x*=k;z*=k;turn*=k}
+   news=false;p[1]+=x;p[2]+=z;p[3]+=turn;
+   old={x:p[1],z:p[2],dir:p[3],speed:p[4],slip:p[6],guess:time>list.at(-1)[0]};
+   return p;
+  }
+ };
+}
+
 /** The look another player sent, [colour id, tenths of rust, neon id, height], as makeCar takes it. */
 export function seen(look){
  const p=paintOf(look?.[0]);
  return {color:p?.color,neon:neonOf(look?.[2])?.color,height:Number.isInteger(look?.[3])?Math.max(-10,Math.min(10,look[3])):0,rust:Math.min(1,Math.max(0,(look?.[1]||0)/RUST_STEPS))};
 }
+/** The quickest delivery of the last five to ten seconds marks the clock of the other side. A phone that slept has another one. */
+export function quickest(){
+ let from=-Infinity,now=Infinity,before=Infinity;
+ return (lag,at)=>{
+  if(Math.abs(lag-Math.min(now,before))>1500)from=-Infinity,now=before=Infinity;
+  if(at-from>5000){before=now;now=lag;from=at}else now=Math.min(now,lag);
+  return Math.min(now,before);
+ };
+}
 export function network({state,onPlayers,onSeason,onNotice,onErrand,onAlone=()=>{},onRace=()=>{},onLost=()=>{}}){
  const players=new Map();
- let socket=null,me=0,host=0,room='',title='',town=false,doing=0,wanted=null,offset=null,retry=0,timer=0;
+ let socket=null,me=0,host=0,room='',title='',town=false,doing=0,wanted=null,offset=null,clock=quickest(),retry=0,timer=0;
  const available=typeof location!=='undefined'&&/^https?:$/.test(location.protocol);
  const send=message=>{if(socket?.readyState===1&&socket.bufferedAmount<20000)socket.send(JSON.stringify(message))};
- const add=([id,name,kind,look,d])=>players.set(id,{id,name,kind,doing:DOING[d]?d:0,...seen(look),poses:[],seen:performance.now()});
- function changed(){onPlayers([...players.values()],{me,host,room,title,town:!!me&&town,online:!!me&&!town})}
- function forget(){if(me)onLost();players.clear();me=host=0;offset=null;changed()}
+ const add=([id,name,kind,look,d])=>players.set(id,{id,name,kind,doing:DOING[d]?d:0,...seen(look),trail:trail(),seen:performance.now()});
+ function changed(){listAt=-Infinity;onPlayers([...players.values()],{me,host,room,title,town:!!me&&town,online:!!me&&!town})}
+ function forget(){if(me)onLost();players.clear();me=host=0;offset=null;clock=quickest();changed()}
  function receive(m){
   if(m.t==='s'){
    const now=performance.now(),lag=now-m.n;
-   // The quickest delivery so far marks the server clock. Creep up slowly to follow drift.
-   offset=offset===null||Math.abs(lag-offset)>1500?lag:Math.min(lag,offset+.4);
-   for(const [id,...pose] of m.p){
+   offset=clock(lag,now);
+   // Last comes how many milliseconds ago the car was there.
+   for(const [id,x,z,dir,speed,steer,slip,flags,age=0] of m.p){
     const p=players.get(id);if(!p||id===me)continue;
-    p.poses.push([m.n,...pose]);p.seen=now;
-    if(p.poses.length>30)p.poses.shift();
+    p.trail.add([m.n-age,x,z,dir,speed,steer,slip,flags],now-offset);p.seen=now;
    }
   }else if(m.t==='hi'){
    if(m.snow!==wanted.snow){leave();return onSeason(m.snow,m.room)}
    players.clear();me=m.id;host=m.host;town=m.town===true;room=town?'':m.room;title=m.title||'';
    // Whoever comes back first after a restart of the server makes the room anew, just as it was.
-   if(!town)Object.assign(wanted,{title,open:m.open===true});retry=0;offset=null;
+   if(!town)Object.assign(wanted,{title,open:m.open===true});retry=0;offset=null;clock=quickest();
    m.players.forEach(add);players.get(me).doing=doing;if(doing)send({t:'d',d:doing});changed();if(!town)onNotice((title||'Istaba '+room)+' · spēlētāji: '+players.size);
   }else if(m.t==='+'){add(m.p);changed();if(!town)onNotice(m.p[1]+' pievienojās')}
   else if(m.t==='-'){const p=players.get(m.id);players.delete(m.id);host=m.host;changed();if(p&&!town)onNotice(p.name+' aizbrauca')}
@@ -102,15 +159,21 @@ export function network({state,onPlayers,onSeason,onNotice,onErrand,onAlone=()=>
   wanted=null;clearTimeout(timer);const s=socket;socket=null;s?.close();room='';town=false;if(me)forget();
  }
  // A parked car repeats its pose once a second, which keeps it on everyone's map.
- let told='',toldAt=0;
- if(available)setInterval(()=>{
-  if(!me)return;
-  const p=state().map(v=>Math.round(v*1000)/1000),text=p.join(),now=performance.now();
-  if(text===told&&now-toldAt<1000)return;
-  told=text;toldAt=now;send({t:'p',p});
- },66);
+ let told='',toldAt=0,marked=-Infinity;
+ /** Sends where the car is, or was at `at` in the time of performance.now(). On a jammed connection the next pose is worth more than this one. */
+ function tell(at){
+  if(!me||socket.bufferedAmount>600)return;
+  const p=state().map(v=>Math.round(v*1000)/1000),text=p.join();
+  if(text===told&&at-toldAt<1000)return;
+  told=text;toldAt=at;send({t:'p',p,at:Math.round(at)});
+ }
+ // While nothing is drawn, in a menu or at rest, nobody calls drawn().
+ if(available)setInterval(()=>{const now=performance.now();if(now-marked>200)tell(now)},66);
+ let list=[],listAt=-Infinity;
  return {
   available,join,roam,leave,
+  /** Call in every frame with the moment to which the car belongs: sent by a clock of its own, it would tremble for the others. */
+  drawn(at){marked=at;if(at-toldAt>=EVERY)tell(at)},
   car(kind,look){if(wanted)Object.assign(wanted,{kind,look});send({t:'car',kind,look})},
   /** Races with the others, see together.js: what goes to the server, and the number of this player there, 0 without a connection. */
   race:send,
@@ -124,12 +187,13 @@ export function network({state,onPlayers,onSeason,onNotice,onErrand,onAlone=()=>
   get room(){return me?room:''},get town(){return me!==0&&town},get host(){return me!==0&&!town&&me===host},
   /** Everyone else, posed for the current frame. */
   others(){
-   const now=performance.now(),list=[];
+   const now=performance.now();if(now-listAt<3)return list.slice(); // several ask in one frame
+   list=[];listAt=now;
    for(const p of players.values())if(p.id!==me&&offset!==null&&now-p.seen<LOST){
-    const pose=between(p.poses,now-offset-DELAY);
+    const pose=p.trail.at(now-offset);
     if(pose)list.push({id:p.id,name:p.name,kind:p.kind,color:p.color,rust:p.rust,neon:p.neon,height:p.height,doing:p.doing,x:pose[1],z:pose[2],dir:pose[3],speed:pose[4],steer:pose[5],slip:pose[6],braking:!!(pose[7]&1),hand:!!(pose[7]&2),popping:!!(pose[7]&4)});
    }
-   return list;
+   return list.slice();
   }
  };
 }

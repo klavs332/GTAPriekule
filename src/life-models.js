@@ -363,7 +363,7 @@ export function passersBy(scene){
  /** `life` is null while there is nobody. */
  function update(dt,life,eye){
   const list=life?.cars||[];
-  for(const [id,c] of cars)if(!list.some(o=>o.id===id)){scene.remove(c.group);c.shade.geometry.dispose();c.shade.material.map.dispose();c.shade.material.dispose();c.release();cars.delete(id)}
+  for(const [id,c] of cars)if(!list.some(o=>o.id===id)){scene.remove(c.group);c.shade.geometry.dispose();c.shade.material.dispose();c.release();cars.delete(id)}
   for(const o of list){
    const away=Math.hypot(o.x-eye.x,o.z-eye.z);let c=cars.get(o.id);
    if(!c){c=makeCar(o.look,ground);c.shade=c.group.children.find(m=>m.userData.contactShadow);scene.add(c.group);cars.set(o.id,c)}

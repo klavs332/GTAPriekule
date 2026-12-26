@@ -1,12 +1,12 @@
 # Kopīga spēle, telefons, grafikas līmeņi, serveris
 
 **Faili**
-- Istabas `src/net.js` un `src/peers.js`, atvērto istabu saraksts `src/room-list.js`, čats `src/world-chat.js`, kas spēlē `src/live.js`, serveris `server/server.mjs`
+- Istabas `src/net.js` un `src/peers.js`, tāls auto `src/far-car.js`, atvērto istabu saraksts `src/room-list.js`, čats `src/world-chat.js`, kas spēlē `src/live.js`, serveris `server/server.mjs`
 - Grafikas līmeņi `src/device.js`, izšķirtspēja `src/quality.js`, Ultra `src/fine.js` un `src/post-fine.js`, kadri sekundē `src/fps.js`
 - Atmiņa `src/memory.js`, šeideri braucot `src/shader-work.js`, ielādes josla `src/loading.js`, failu ielāde `src/loader.js` un `src/stream.js`
 - Telefona stūrēšana ir [vadiba.md](vadiba.md)
 
-**Pārbaude:** ātrdarbībai `node tools/fps.mjs` un `node tools/fps.mjs telefons`, pamīšus ar veco versiju. Serverim `npm run test:server` (vajag Node 22).
+**Pārbaude:** ātrdarbībai `node tools/fps.mjs` un `node tools/fps.mjs telefons`, pamīšus ar veco versiju. `PLAYERS=15` pieliek 15 citus auto, `NODRAW=1` izlaiž zīmēšanu un saskaita zīmējumus un trijstūrus, ar to var salīdzināt arī bez videokartes. Serverim `npm run test:server` (vajag Node 22), tīkla vienmērīgumam `node tools/testi.mjs net_test`.
 
 **Testi:** `node tools/testi.mjs <vārds>`, vārdi `device`, `quality`, `ultra`, `fps`, `shader_work`, `stream`.
 
@@ -35,6 +35,10 @@ Caurspīdīgam materiālam ar `DoubleSide` liek `forceSinglePass:true`, un vienu
 ## Spēlēt kopā un no telefona
 
 Kad spēle atvērta no servera, katrs, kas nav istabā, uzreiz ir kopīgajā Priekulē (`roam()` failā `src/net.js`, `townOf()` failā `server/server.mjs`). Vasarai un ziemai ir sava, vienā ir līdz 16 spēlētājiem, un, kad tā pilna, atveras nākamā. Karjera, satiksme un misijas tur iet kā vienatnē (`net.room` ir tukšs, `net.town` patiess). Sacīkstēs, ainās un garāžās citus nerāda, kopīgajās sacīkstēs ([sacikstes.md](sacikstes.md)) redz tikai to dalībniekus. Zīmē tikai tuvākos līdz 290 m: datorā 15, telefonā 6, ātrajā grafikā 3 (`nearby()`), mazajā kartē visus. Ja serveris neatbild, spēle turpinās bez paziņojuma. Iestatījumos “Braukt vienam” to izslēdz.
+
+Citu auto kustību rēķina `trail()` failā `src/net.js`. Pozīciju sūta katrs uzreiz pēc sava kadra, serveris to pārsūta 15 reizes sekundē un pieliek, cik milisekundes tā ir veca, tāpēc tīkla raustīšanās auto neraustīs. Auto rāda ar nelielu aizturi, kas katram spēlētājam pielāgojas tīklam (100-450 ms): labā tīklā ap 120 ms, sliktā vairāk. Starp pozīcijām auto iet pa līkni, nevis taisni. Kam savienojums iestrēdzis, tam vecās pozīcijas nekrāj, bet izlaiž.
+
+Tālāk par 50 m (telefonā 30 vai 38 m, Ultra 75 m, `FAR` failā `src/far-car.js`) cita spēlētāja vai pretinieka auto zīmē vienkāršoti: krāsa, stikli un lukturi paliek, viss pārējais ir viens priekšmets bez attēliem. Vienkāršoto auto ģeometriju (`detail.grid<1`: riteņi, virsbūve, modeļa daļas, ēna) taisa vienu reizi katram modelim un pārējiem kopē, lai jauna spēlētāja parādīšanās neraustītu kadrus. Kopīgo daļu nemaina un neizmet, maina tikai kopiju.
 
 Virs vārda un kartes punkta krāsā redz, ar ko spēlētājs aizņemts: “Misijā”, “Sacīkstēs”, “Bēg no policijas” vai “Skatās ainu” (`DOING` failā `src/net.js`). To rāda arī istabās.
 

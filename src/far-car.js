@@ -1,0 +1,90 @@
+// A car of another player or opponent far down the street. Close by it is 50 to 85 meshes, 19 of them in the wheels, and each is
+// a draw call of its own. From afar its paint, windows and lamps stay as they are, and everything else is one mesh in plain colours.
+import * as T from 'three';
+import {pick} from './device.js';
+
+// Metres from the camera, in the usual view. At this distance the whole car is about 30 pixels high.
+const FAR=pick(30,38,50,75),BACK=4;
+const RUBBER=new T.Color(0x141517),NUMBER=new T.Color(0xc9ccc7),EMBLEM=new T.Color(0x70767a);
+const plain=Math.tan(25.5*Math.PI/180);
+
+/** Whether a car `away` metres from the camera is seen as a far one. `was`: it is one already, so that it does not go to and fro. */
+export const isFar=(away,fov,was)=>away*Math.tan(fov*Math.PI/360)/plain>FAR-(was?BACK:0);
+
+const PLAIN=new T.Material().customProgramCacheKey();
+const count=g=>(g.index||g.attributes.position).count/3;
+/** Its plain colour. The spokes of a wheel leave gaps and shade each other, which a colour alone does not know. */
+const colourOf=({material:m,geometry:g},wheel)=>m.map?wheel?RUBBER:m.userData.plate?NUMBER:EMBLEM:wheel?m.color.clone().multiplyScalar(.6):m.color;
+/** What becomes of a mesh in the far car: it stays 'own', becomes part of the 'one' mesh or is left 'out'. */
+function fate(o,wheel){
+ const m=o.material,tri=count(o.geometry);
+ if(Array.isArray(m)||o.userData.contactShadow||o.userData.underglow)return 'own';
+ if(wheel)return m.transparent||/hardware|rotor|caliper/.test(o.name+m.name)?'out':'one';
+ if(m.userData.plate)return 'one';
+ if(m.transparent)return m.name==='glass'||m.map&&!m.isMeshBasicMaterial?'own':'out'; // clear lenses and badges
+ if(o.castShadow||/^(paint|tail|lamp|blinker)$/.test(m.name)||m.map&&!m.isMeshBasicMaterial&&tri>300)return 'own';
+ // The glass of the lamps is white, its colour comes from the shader.
+ return m.name==='badge'?'out':!m.map&&m.color?.getHex()===0xffffff&&m.customProgramCacheKey()!==PLAIN?'own':'one';
+}
+let cloth;
+/** The material of the one mesh, the same for all cars. */
+const dull=()=>cloth??=Object.assign(new T.MeshPhongMaterial({vertexColors:true,shininess:12,specular:0x161616,side:T.DoubleSide}),{defines:{NO_SNOW:1}});
+const byte=v=>v>=1?255:v<=0?0:Math.round(v*255),slope=v=>v>=1?32767:v<=-1?-32767:Math.round(v*32767);
+/** One geometry of [[geometry,matrix,colour]], a part at each step. */
+function*join(parts){
+ let n=0,m=0;for(const [g] of parts){n+=g.attributes.position.count;m+=(g.index||g.attributes.position).count}
+ const pos=new Float32Array(n*3),nor=new Int16Array(n*4),rgb=new Uint8Array(n*4),index=n>65535?new Uint32Array(m):new Uint16Array(m),turn=new T.Matrix3();
+ let o=0,k=0;
+ for(const [g,{elements:e},{r,g:green,b}] of parts){
+  const {position:p,normal:q}=g.attributes,count=p.count,ix=g.index,all=(ix||p).count,f=turn.setFromMatrix4(matrix.fromArray(e)).invert().transpose().elements;
+  // Most of them are plain lists. Reading those directly takes a fraction of the time.
+  const P=p.array,Q=q.array,direct=!p.isInterleavedBufferAttribute&&!p.normalized&&!q.isInterleavedBufferAttribute&&!q.normalized;
+  const R=byte(r),G=byte(green),B=byte(b);
+  for(let i=0;i<count;i++){
+   const x=direct?P[i*3]:p.getX(i),y=direct?P[i*3+1]:p.getY(i),z=direct?P[i*3+2]:p.getZ(i),u=direct?Q[i*3]:q.getX(i),v=direct?Q[i*3+1]:q.getY(i),w=direct?Q[i*3+2]:q.getZ(i),a=(o+i)*3,c=(o+i)*4;
+   pos[a]=e[0]*x+e[4]*y+e[8]*z+e[12];pos[a+1]=e[1]*x+e[5]*y+e[9]*z+e[13];pos[a+2]=e[2]*x+e[6]*y+e[10]*z+e[14];
+   const X=f[0]*u+f[3]*v+f[6]*w,Y=f[1]*u+f[4]*v+f[7]*w,Z=f[2]*u+f[5]*v+f[8]*w,l=Math.sqrt(X*X+Y*Y+Z*Z)||1;
+   nor[c]=slope(X/l);nor[c+1]=slope(Y/l);nor[c+2]=slope(Z/l);rgb[c]=R;rgb[c+1]=G;rgb[c+2]=B;rgb[c+3]=255;
+  }
+  if(ix){const I=ix.array;for(let i=0;i<all;i++)index[k++]=o+I[i]}else for(let i=0;i<all;i++)index[k++]=o+i;
+  o+=count;yield;
+ }
+ const made=new T.BufferGeometry();made.setIndex(new T.BufferAttribute(index,1));
+ made.setAttribute('position',new T.BufferAttribute(pos,3));made.setAttribute('normal',new T.BufferAttribute(nor,4,true));made.setAttribute('color',new T.BufferAttribute(rgb,4,true));
+ return made;
+}
+const matrix=new T.Matrix4();
+/**
+ * The far shape of `auto` from makeCar. It takes some milliseconds, so work(ms) is called in every frame until it returns true.
+ * `mesh` is then the new part, for its shaders, and show(on) changes between the two. The meshes it stands for are only taken
+ * off the camera's layer: whoever shows and hides them for another reason knows nothing about it.
+ */
+export function farCar(auto){
+ const {chassis,wheels}=auto,parts=[],gone=[],own=new Set(wheels.map(w=>w.pivot)),back=new T.Matrix4();
+ auto.group.updateMatrixWorld(true);back.copy(chassis.matrixWorld).invert();
+ const walk=(o,wheel)=>{
+  if(!o.visible&&!wheel)return;
+  wheel||=own.has(o);
+  if(o.isMesh){
+   const what=fate(o,wheel);
+   if(what!=='own')gone.push(o);
+   if(what==='one')parts.push([o.geometry,back.clone().multiply(o.matrixWorld),colourOf(o,wheel)]);
+  }
+  for(const c of o.children)walk(c,wheel);
+ };
+ walk(auto.group,false);
+ const steps=join(parts),masks=gone.map(o=>o.layers.mask);let mesh=null,far=false;
+ return {get mesh(){return mesh},get shown(){return far},
+  work(ms=1){
+   const end=performance.now()+ms;
+   while(!mesh){
+    const {done,value}=steps.next();
+    if(done){mesh=new T.Mesh(value,dull());mesh.name='far car';mesh.castShadow=true;mesh.matrixAutoUpdate=false;mesh.layers.mask=0;chassis.add(mesh)}
+    else if(performance.now()>end)return false;
+   }
+   return true;
+  },
+  show(on){if(!mesh||on===far)return;far=on;mesh.layers.mask=on?1:0;gone.forEach((o,i)=>o.layers.mask=on?0:masks[i])},
+  /** Before the car itself: the material belongs to all of them. */
+  dispose(){if(!mesh)return;chassis.remove(mesh);mesh.geometry.dispose()}};
+}
