@@ -3,6 +3,11 @@ import {assembly,glowing,paintedLabel} from './car.js';
 import {knob,onFace,plate} from './cabin-parts.js';
 export {currentGear} from './cabin-parts.js';
 
+// Backlit legends, reflected light under the binnacle and the printed E90/M4 panels.
+export const bmwOrange=[1.65,.21,.012],bmwSpill=[.80,.14,.012];
+export function amberAtNight(label,night){
+ label.color.setRGB(1,1-.80*night,1-.98*night);
+}
 const pi=Math.PI;
 const white='#fff9ed',orange='#ff8839';
 function gradient(c,y,h,...colors){

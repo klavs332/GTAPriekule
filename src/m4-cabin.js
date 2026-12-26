@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {assembly,glowing,paintedLabel} from './car.js';
-import {navigation} from './bmw-instruments.js';
+import {navigation,amberAtNight,bmwSpill} from './bmw-instruments.js';
 import {cabinFinish,cabinMaterials} from './cabin-finish.js';
 import {followWheel} from './cabin-parts.js';
 import {light} from './device.js';
@@ -11,7 +11,7 @@ import {cluster,connectMirrors,mirrorGlass,wholePicture,windscreen} from './e90-
 const AXIS=[-.371,.886,-.278],TILT=.36; // steering wheel: centre and lean
 
 // Windscreen [y,z below, y,z above], waistline and roof rail [y, half width].
-const shell={screen:[.960,-.875,1.330,-.19],belt:[.925,.79],rail:[1.30,.60],roof:1.38,post:.47,rear:1.24,dash:[.95,-.50],glow:[.09,.09,.10],cluster:[-.369,.94,-.51]};
+const shell={screen:[.960,-.875,1.330,-.19],belt:[.925,.79],rail:[1.30,.60],roof:1.38,post:.47,rear:1.24,dash:[.95,-.50],glow:bmwSpill,cluster:[-.369,.94,-.51]};
 
 function text(c,s,x,y,size,color='#f2f4f6',width=1000){
  c.textAlign='center';c.textBaseline='middle';c.fillStyle=color;c.font='bold '+size+'px Arial, sans-serif';c.fillText(s,x,y,width);
@@ -55,11 +55,11 @@ export function m4Cabin(parent,{inside,paint,spec,emblem,medal}){
  // The model's dashboard ends short of the glass.
  const across=[-.74,-.55,-.3,0,.3,.55,.74];
  dash.strip(m.charcoal,across.map(x=>[x,.966,-.56]),across.map(x=>[x,.900+.02*(x/.74)**2,-.935+.25*(x/.74)**2]));
- const dials=cluster(group,m,spec,{at:[-.369,.938,-.512],lean:.36,scale:1.06,red:7.2,step:30,tint:[.05,.10],glow:'#f3f5f7',letter:'M',back:'#0a0b0d',name:'M4 dials'});
+ const dials=cluster(group,m,spec,{at:[-.369,.938,-.512],lean:.36,scale:1.06,red:7.2,step:30,tint:[.05,.10],glow:'#f3f5f7',whiteLCD:true,letter:'M',back:'#0a0b0d',name:'M4 dials'});
  dash.finish();group.name='M4';group.userData.cabin=true;
  const glasses=group.children.find(o=>o.material===mirror),screen=group.children.find(o=>o.material===nav.display);
  if(!light)group.add(windscreen(look,shell,m.charcoal.color,[.74,.56]));
  look.settle(group,o=>o===glasses);
  return {group,wheel:turn,needles:dials.needles,connectMirrors:texture=>connectMirrors(glasses,texture),monitor:{screen,toggle:nav.toggle},eye:new T.Vector3(-.371,1.125,.33),tilt:.12,
-  instruments(dt,car,sky,radar){dials.update(car,sky.night);followWheel(turn,car);front.color.setRGB(1,1-.15*sky.night,1-.3*sky.night);nav.update(dt,car,sky,radar)}};
+  instruments(dt,car,sky,radar){dials.update(car,sky.night);followWheel(turn,car);amberAtNight(front,sky.night);nav.update(dt,car,sky,radar)}};
 }
