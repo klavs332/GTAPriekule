@@ -325,9 +325,13 @@ function test(){
       boxes=()=>saved().boxes.map(b=>b?b.kind+(b.nose?'+':''):'-').join(' ');
      run(3);check(el('promptText').textContent==='Atstāt auto · 1. garāža','the prompt inside: '+el('promptText').textContent);
      press('KeyE');check(boxes()==='bora+ golf3 golf -'&&!el('stalls').hidden&&here()==='bora'&&el('stallGo').textContent.includes('Atpakaļ'),'parked: '+boxes()+' '+here());
-     press('ArrowRight');run(25);check(here()==='golf3'&&el('stallNo').textContent==='2. garāža','the next garage');press('ArrowRight');run(25);
+     const studio=el('stallStudio'),lit=()=>studio.getAttribute('aria-pressed')==='true';
+     studio.click();run(1);check(lit()&&here()==='bora','studio shows the parked Bora');
+     studio.click();check(!lit(),'back to the same garage');
+     studio.click();
+     press('ArrowRight');run(25);check(!lit()&&here()==='golf3'&&el('stallNo').textContent==='2. garāža','the next garage');press('ArrowRight');run(25);
      check(here()==='golf'&&el('stallInfo').textContent.includes('Laima zaļš')&&el('stallInfo').textContent.includes('turbīna'),'the garage remembers: '+el('stallInfo').textContent);
-     press('ArrowRight');check(here()===''&&el('stallGo').disabled&&el('stallSell').hidden,'an empty one');
+     press('ArrowRight');check(here()===''&&el('stallGo').disabled&&el('stallSell').hidden&&studio.hidden,'an empty one');
      press('ArrowRight');run(25);check(here()===''&&el('stallNo').textContent==='5. garāža'&&!el('stallGo').disabled&&el('stallGo').textContent.includes('Izbūvēt'),'a garage to build: '+el('stallGo').textContent);
      press('ArrowRight');check(here()==='bora','round and round');
      // The first press on the sale only asks, and going on takes the question back.

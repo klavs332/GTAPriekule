@@ -5,6 +5,26 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.231',date:'26.12.2026.',title:'Vienmērīgi kadri: mazāk raustīšanās braucot',changes:[
+  ['Vienmērīgāka braukšana',
+   'Spēle mazāk raustās, kad ātri brauc pa pilsētu',
+   'Zeme, radara karte un sacīkšu apļi tiek sagatavoti jau pirms tu tur nonāc']
+ ]},
+ {version:'1.230',date:'26.12.2026.',title:'Ašās riepas — Gata reakcija pēc kameras kritiena',changes:[
+  ['Ašās riepas',
+   'Kad riepa nogāž kameru, Gatis paskatās objektīvā, pagriež galvu un pamāj, sakot “Dzīvs”']
+ ]},
+ {version:'1.229',date:'26.12.2026.',title:'Garāža — studijas gaismas un auto atspīdums uz grīdas',changes:[
+  ['Auto studija',
+   'Garāžā nospied “Studija”, lai savu auto apskatītu zilā un oranžā gaismā ar atspīdumu uz tumšas grīdas',
+   'Nospied vēlreiz vai pārslēdzies uz citu auto, lai atgrieztos garāžā']
+ ]},
+ {version:'1.228',date:'26.12.2026.',title:'Trīs liepu vainagu formas, dabiskāki zari, krūmi un dzīvžogi',changes:[
+  ['Koki un krūmi Priekulē',
+   'Pie Aizputes ielas dīķa līdzās kuplām, apaļām liepām aug vēja liektas liepas un liepas ar gaisīgu vainagu',
+   'Starp lapām var redzēt, kā lielie zari izliecas un sadalās sīkākos zaros. Ziemā labāk redzami arī smalkie zariņi',
+   'Ceriņiem un jasmīniem ziedkopas aug arī uz sānu dzinumiem. Dzīvžogiem ir kuplākas malas un izteiktākas lapu ēnas']
+ ]},
  {version:'1.227',date:'26.12.2026.',title:'Svilpem kuplāka bārda un dzīvāka mīmika Hades Garage',changes:[
   ['Svilpe darbnīcā “Hades Garage”',
    'Svilpem ir savi sejas vaibsti, zilas acis un kuplāka bārda. Jauno bārdu redzēsi arī pie darbnīcas vārtiem',

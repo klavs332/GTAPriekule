@@ -11,7 +11,7 @@ const REACH=pick(75,100,130,220),FACES=pick(0,0,9,24),MOVED=5; // metres: seen a
 const MOST=pick(60,130,200),EVERY=light?2:1,KINDS=pick(4,8,8);
 export function driftCrowd(scene){
  const make=(g,most,sharp)=>{
-  const mesh=new T.InstancedMesh(g,plainMaterial(),most);mesh.name='drift-crowd';mesh.receiveShadow=true;mesh.castShadow=sharp;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  const mesh=new T.InstancedMesh(g,plainMaterial('many'),most);mesh.name='drift-crowd';mesh.receiveShadow=true;mesh.castShadow=sharp;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
   // One under the ground until the first frame, so that the shaders are ready before a contest.
   mesh.setMatrixAt(0,new T.Matrix4().makeTranslation(0,-500,0));mesh.count=1;mesh.frustumCulled=false;scene.add(mesh);return mesh;
  };

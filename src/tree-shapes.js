@@ -26,14 +26,20 @@ const oak={...linden,leaf:OAK,tint:[.185,.172,.150],from:.19,wide:.50,foot:.60,t
 const ash={...linden,leaf:ASH,tint:[.235,.222,.195],from:.27,wide:.56,foot:.42,tip:2.1,rise:.55,arch:-.05,uneven:.34,side:.50,girth:.0145,limbs:19,card:.108};
 const birch={leaf:BIRCH,bark:WHITE,tint:[.80,.77,.70],from:.20,wide:.38,foot:.46,tip:1.45,rise:.72,arch:.09,uneven:.30,side:.34,girth:.0115,limbs:19,card:.082,strands:.10};
 const apple={...linden,leaf:APPLE,tint:[.19,.172,.150],from:.16,wide:.50,foot:.64,tip:2.3,rise:.45,arch:.05,uneven:.24,side:.54,girth:.021,limbs:17,kink:.03,card:.135};
-const pine={leaf:PINE,bark:PLATES,tint:[.23,.185,.155],from:.47,wide:.62,foot:.42,tip:2.8,rise:.16,arch:-.04,uneven:.58,side:.50,girth:.0135,limbs:15,kink:.025,card:.088,bare:true};
+const pine={leaf:PINE,bark:PLATES,tint:[.23,.185,.155],from:.48,wide:.68,foot:.69,tip:3,rise:.23,arch:-.06,uneven:.49,side:.40,girth:.0135,limbs:15,kink:.045,card:.078,bare:true};
 const spruce={leaf:SPRUCE,bark:SCALES,tint:[.20,.165,.135],girth:.0135,cone:true};
 /** `across` is the width of the crown when the tree is as wide as it is tall. */
+const airy={...linden,across:.86,from:.19,wide:.40,foot:.60,tip:2.3,rise:.51,arch:.046,limbs:20,card:.084,girth:.017,uneven:.33,kink:.035,side:.60,leaders:5,seed:15606};
+const leaning={...linden,across:.85,from:.17,wide:.48,foot:.39,tip:2.45,rise:.66,arch:.005,limbs:23,card:.098,girth:.020,uneven:.30,kink:.037,side:.58,leaders:5,seed:15229,lean:[.24,-.1488]};
+const round={...linden,across:.89,from:.14,wide:.44,foot:.60,tip:2.15,rise:.64,arch:.034,limbs:32,uneven:.15,card:.106,girth:.021,kink:.026,side:.54,leaders:6,seed:14931};
+// Reuse the three linden slots so all four views of each tree still fit in the atlas.
+export const AIRY=0,LEANING=8,ROUND=12;
 export const kinds=[
- {...linden,across:.757},{...maple,across:.877},{...oak,across:.652},{...ash,across:.81},
+ airy,{...maple,across:.877},{...oak,across:.652},{...ash,across:.81},
  {...birch,across:.54},{...birch,across:.607,strands:.135,arch:.12,from:.24},{...spruce,across:.585},{...pine,across:.465},
- {...linden,across:.757,from:.055,limbs:27},{...maple,across:.877,from:.07,limbs:26},{...oak,across:.652,from:.08,limbs:24},{...apple,across:.81},
- {...linden,across:.89,from:.12,wide:.44,foot:.66,tip:2.6,rise:.62,arch:.045,limbs:28,uneven:.26,card:.094,girth:.0195,kink:.03},{...linden,across:.59,from:.28,wide:.50,foot:.50,uneven:.28,limbs:25,girth:.0135,card:.088},
+ leaning,{...maple,across:.877,from:.07,limbs:26},{...oak,across:.652,from:.08,limbs:24},{...apple,across:.81},
+ round,
+ {...linden,across:.59,from:.28,wide:.50,foot:.50,uneven:.28,limbs:25,girth:.0135,card:.088},
  {...birch,across:.63,strands:.17,arch:.13,limbs:20},{...linden,across:.46,girth:.031,card:.16,shoots:19}
 ];
 /** The limes at the kerb of Raiņa iela are cut back every few years. */
@@ -42,39 +48,52 @@ export const POLLARD=kinds.length-1;
 const near=pick({subs:3,cards:2,trunk:5,limb:3,sub:0,bend:2},{subs:4,cards:2,trunk:6,limb:3,sub:0,bend:2},{subs:5,cards:3,trunk:8,limb:4,sub:3,bend:3},{subs:7,cards:5,trunk:12,limb:6,sub:3,bend:4});
 /** Without leaves the twigs count: some of them are real, and the few pictures at their ends are thin and larger. */
 const twigs=pick({subs:3,real:0,cards:1,size:2.3,strands:1},{subs:4,real:0,cards:1,size:2.0,strands:1},{subs:5,real:2,cards:1,size:1.75,strands:2},{subs:7,real:3,cards:2,size:1.40,strands:3});
-const whorls=pick([9,5],[11,5],[17,6],[26,8]);
+// When there are fewer boughs, stagger them vertically and spread the
+// needles wider so the trunk doesn't show through in horizontal bands.
+const whorls=pick([9,5,.11,1.48],[11,5,.085,1.29],[17,6,.03,1],[26,8,.03,1]);
+const sparseSpruce=pick(true,true,false);
 
 const add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k];
 const mixed=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const unit=v=>{const l=hypot(...v)||1;return [v[0]/l,v[1]/l,v[2]/l]};
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+// Sample the wood itself. A fork needs to join the visible segments,
+// including on a trunk which wanders off its mathematical centre line.
+function onWood(p,t){
+ const s=t*(p.length-1),i=min(p.length-2,Math.floor(s));
+ return mixed(p[i],p[i+1],s-i);
+}
 
 /** The branches as {p,r} (points and radii) and the sprays as {at,up,side,w,h,tile,...}, all along one seed. */
 function grow(kind,seed){
  const R=seeded(seed),wood=[],cards=[],some=()=>[R()*2-1,R()*2-1,R()*2-1];
  for(let i=0;i<4;i++)R();
- const lean=[(R()-.5)*.05,(R()-.5)*.05],turn=R()*TAU,bow=.008+.006*R();
- const trunk=y=>[lean[0]*y+bow*sin(y*7+turn)*min(1,y*4),y,lean[1]*y+bow*cos(y*6+turn)*min(1,y*4)];
+ const lean=[(R()-.5)*.09,(R()-.5)*.09],turn=R()*TAU,bow=(.012+.012*R())*(kind.cone?.27:kind.bare?.65:1);
+ if(kind.lean){lean[0]+=kind.lean[0];lean[1]+=kind.lean[1]}
+ const trunk=y=>[lean[0]*y+bow*sin(y*9+turn)*min(1,y*4),y,lean[1]*y+bow*cos(y*7+turn)*min(1,y*4)];
  const girth=y=>kind.girth*max(.10,(1.03-y)**(kind.cone?1:.85));
- const spine=[-.04,-.004,.007,.02,.04,.075,.15,.25,.37,.50,.63,.76,.88,.97];
+ const leafyTip=kind.leaf===LINDEN&&kind.leaders&&!kind.leafless;
+ const spine=[-.04,-.004,.007,.02,.04,.075,.15,.25,.37,.50,.63,.76,.88];
+ if(!leafyTip)spine.push(.97);
  wood.push({p:spine.map(trunk),r:spine.map(y=>girth(y)*(kind.leafless?1-.75*max(0,y-.55)/.42:1)),main:true});
  const half=kind.across/2;
  if(kind.cone){
-  const [n,m]=whorls;
+  const [n,m,jitter,spread]=whorls;
   for(let i=0;i<n;i++){
-   const f=i/(n-1),y=.075+.885*f**.92;
+   const f=i/(n-1),y=.14+.82*f**.92;
    for(let k=0;k<m;k++){
-    const a=(k+R()*.45)*TAU/m+i*1.31,reach=half*((1-f)**.80*1.02+.035)*(.80+.34*R()),u=[cos(a),0,sin(a)];
+    const a=(k+R()*.45)*TAU/m+i*1.31,reach=half*((1-f)**(sparseSpruce?.69:.80)*1.02+.035)*(.80+.34*R()),u=[cos(a),0,sin(a)];
     // The old boughs below hang and turn up at their ends, the young ones above still point to the sky.
-    const slope=-.62+1.25*f**1.25+(R()-.5)*.16,root=trunk(y+(R()-.5)*.02),drop=reach*slope;
+    const slope=-.35+.98*f**1.25+(R()-.5)*.26,root=trunk(y+(R()-.5)*jitter),drop=max(-root[1]+.04,reach*slope);
     const knee=add(add(root,u,reach*.52),[0,1,0],drop*.62-reach*.05),tip=add(add(root,u,reach),[0,1,0],drop+reach*.05);
-    const across=[-u[2],0,u[0]],roll=(R()-.5)*.7,wide=max(reach*.74,.035),lum=.84+.30*R(),warm=(R()-.5)*.22;
+    const across=[-u[2],0,u[0]],roll=(R()-.5)*(sparseSpruce?2.45:.7),wide=max(reach*.74,.035)*spread,lum=.84+.30*R(),warm=(R()-.5)*.22;
     const flat=unit(add(across,[0,1,0],roll));
     cards.push({bend:[root,knee,tip],side:flat,w:wide,h:reach,tile:SPRUCE,lum,warm,root});
     // Twigs hang from both sides of the bough.
-    const fall=max(.05,reach*.52)*(.8+.4*R()),hang=q=>add(q,[0,1,0],-fall*.42);
-    cards.push({bend:[hang(root),hang(knee),hang(tip)],side:unit(add([0,-1,0],across,(R()-.5)*.5)),w:fall,h:reach,tile:SPRUCE+8,lum:lum*.95,warm,root});
+    const fall=max(.045,reach*.45)*(.65+.6*R())*spread,down=unit(add([0,-1,0],across,(R()-.5)*.78));
+    const hang=q=>add(q,down,fall*.43);
+    cards.push({bend:[hang(root),hang(knee),hang(tip)],side:down,w:fall,h:reach,tile:SPRUCE+8,lum:lum*.95,warm,root});
    }
   }
   cards.push(...[0,1.57].map(a=>({bend:[trunk(.86),trunk(.94),[trunk(1)[0],1.02,trunk(1)[2]]],side:[cos(a),0,sin(a)],w:.055,h:.16,tile:SPRUCE,lum:1.05,warm:.05,root:trunk(.9)})));
@@ -94,55 +113,150 @@ function grow(kind,seed){
  const {limbs}=kind,n=Math.round(limbs*pick(.62,.72,.85,1));
  const outline=f=>f<kind.wide?kind.foot+(1-kind.foot)*sqrt(1-(1-f/kind.wide)**2):max(0,1-((f-kind.wide)/(1-kind.wide))**kind.tip)**(kind.tip>1.6?.5:.75);
  // Sprays of leaves around the point `at` that grow along `dir`.
- function spray(at,dir,size,lum){
+ function spray(at,dir,size,lum,outer=false){
   if(kind.leafless){
    // The foot of the picture sits on the branch.
    const up=unit(add(add(dir,some(),.30),[0,1,0],kind.strands?.0:.16)),side=unit(cross(up,some())),h=size*(.80+.45*R());
    cards.push({at:add(at,up,-h*.03),up,side,w:h*(.80+.25*R()),h,tile:kind.leaf,lum:(kind.leaf===BIRCH?.86:1)*(.92+.16*R()),warm:0,root:at});return;
   }
-  const out=unit([at[0],(at[1]-.5)*.4,at[2]]),up=unit(add(add(add(dir,some(),.55),out,.42),[0,1,0],.10));
-  const face=unit(add(add(out,[0,1,0],.75),some(),1.05)),side=unit(cross(up,face)),h=size*(.82+.42*R());
-  cards.push({at:add(at,up,-h*.22),up,side,w:h*(.92+.2*R()),h,tile:kind.leaf,lum:lum*(.86+.28*R()),warm:(R()-.5)*.24,root:at});
+  const out=unit([at[0],(at[1]-.5)*.4,at[2]]),up=unit(add(add(add(dir,some(),.72),out,.32),[0,1,0],kind.bare?.42:.14));
+  const face=unit(add(add(out,[0,1,0],.66),some(),1.28)),side=unit(cross(up,face)),h=size*(.81+.40*R());
+  const w=h*((kind.bare?.93:1.04)+.26*R()),start=add(at,up,-h*(kind.bare?.13:.028));
+  const c={at:start,up,side,w,h,tile:kind.leaf,lum:lum*(.88+.24*R()),warm:(R()-.5)*.27,root:at};
+  // The exposed ends arch over under their own weight. The middle of
+  // the shoot rises first, with more droop on the trailing birches.
+  if(ultra&&outer&&!kind.bare){
+   const arch=kind.strands?.27:kind.leaf===OAK?.13:.19;
+   c.bend=[start,add(add(start,up,h*.54),[0,1,0],h*arch*.58),add(add(start,up,h),[0,1,0],-h*arch)];
+  }
+  cards.push(c);
  }
+ // An old spreading tree divides into several rising stems. The outside
+ // limbs fork from these stems at different heights. Keep the central
+ // leader of a pine or birch and the slender form of a street lime.
+ const leaders=[],count=kind.leaders??(kind.strands||kind.bare||kind.across<.60?0:kind.limbs>=24?5:4);
+ const spreading=kind.leaf===OAK||kind.leaf===APPLE;
+ if(count){
+  // The trunk loses girth as its leaders take over. Ease the transition
+  // across the first few forks.
+  const trunk=wood[0];
+  for(let i=0;i<spine.length;i++)trunk.r[i]*=1-.47*T.MathUtils.smoothstep(spine[i],kind.from,kind.from+.44);
+ }
+ const stem=y=>{
+  const i=spine.findIndex(h=>h>=y);
+  return mixed(wood[0].p[i-1],wood[0].p[i],(y-spine[i-1])/(spine[i]-spine[i-1]));
+ };
  for(let i=0;i<n;i++){
-  const f=(i+.35+.3*R())/n,a=turn+i*2.39996+(R()-.5)*.55,y=kind.from+.045+(.955-kind.from)*f**.93;
-  const long=max(.02,half*.80*outline(f)*(1-kind.uneven*R())),start=trunk(max(kind.from*(.80+.25*R()),kind.from*.8+(y-kind.from*.8)*(1-kind.rise*(1-.35*f))));
-  const end=add(trunk(y),[cos(a)*long,(R()-.5)*.05,sin(a)*long]),knee=add(mixed(start,end,.5),[0,1,0],kind.arch*(1-.5*f));
-  const along=t=>mixed(mixed(start,knee,t),mixed(knee,end,t),t),bends=near.bend,p=[],r=[];
-  const thick=min(kind.girth*.62*(1-.55*f),girth(start[1])*.72)*(.8+.35*R());
-  for(let k=0;k<=bends;k++){const t=k/bends,q=along(t);p.push(k&&k<bends&&kind.kink?add(q,some(),kind.kink*long):q);r.push(thick*(1-.86*t**.8))}
-  wood.push({p,r});
+  // Random streams for structure and leaves are separate. A different
+  // number of leaves (or none at all) must never move a major fork.
+  const rand=seeded(seed+7193*(i+1)),leader=i<count;
+  const f=leader?.43+.39*(i+.2+.5*rand())/count:(i-count+.36+.28*rand())/(n-count);
+  const a=turn+i*2.39996+(rand()-.5)*.50,y=kind.from+.062+(.905-kind.from)*f**1.05;
+  const long=max(.02,half*(leader?.64:.84)*outline(f)*(1-kind.uneven*rand()));
+  const rise=kind.rise*(1-.35*f)+.18*(1-f);
+  const base=leader?kind.from+.19*i/count:max(kind.from*.83,y-rise*(y-kind.from*.64));
+  let start=stem(base),thick=min(kind.girth*.62*(1-.55*f),girth(base)*.72)*(.8+.35*rand());
+  if(leader)thick=girth(base)*(.55+.16*rand());
+  else if(count&&f>.12&&f<.91){
+   // Follow the stem on this side of the tree. Leave the low skirt and
+   // the last stretch at the top to grow directly from the trunk.
+   const parent=leaders.reduce((best,b)=>cos(a-b.a)>cos(a-best.a)?b:best);
+   const t=min(.79,(y-parent.p[0][1])/(parent.p.at(-1)[1]-parent.p[0][1])*(.53+.25*rand()));
+   if(t>.12){
+    start=onWood(parent.p,t);
+    thick=min(thick,parent.r[0]*(.63-.48*t));
+   }
+  }
+  // Heavy boughs first clear their parent, then dip under the weight
+  // of the leaves. New growth at the ends turns up towards daylight.
+  const end=add(trunk(y),[cos(a)*long,(rand()-.5)*.045,sin(a)*long]);
+  const bends=near.bend,p=[],r=[],across=[-sin(a),0,cos(a)];
+  const pull=kind.strands?.18:spreading?.12:kind.bare?.03:.095;
+  const elbow=leader?(spreading?.36:.21):(.05-.12*f);
+  const sweep=(rand()-.5)*(spreading?.50:.34),curl=(rand()-.5)*.18;
+  const span=hypot(...add(end,start,-1)),droop=kind.arch*(.64-.42*f);
+  for(let k=0;k<=bends;k++){
+   const t=k/bends,bow=4*t*(1-t),wave=sin(TAU*t)*bow;
+   const q=add(mixed(start,end,t),across,long*(sweep*bow+curl*wave));
+   const lean=long*(elbow*bow+(spreading?.115:.058)*wave);
+   q[0]+=cos(a)*lean;q[2]+=sin(a)*lean;
+   q[1]+=bow*droop+span*(wave*pull*.56-bow*(leader?.07:.02));
+   p.push(k&&k<bends?q.map(v=>v+(rand()-.5)*2*(kind.kink||.023)*long):q);
+   r.push(thick*(1-.89*t**(leader?1.34:.9))*(k===0?1.24:1));
+  }
+  const along=t=>onWood(p,t);
+  if(leader)leaders.push({a,p,r});
+  wood.push({p,r,leader});
   // How much a limb as a whole stands in the sun: it breaks the crown into lighter and darker masses.
-  const own=.90+.22*R(),subs=max(2,Math.round((kind.leafless?twigs:near).subs*(.55+.6*outline(f))));
+  const own=.88+.26*R(),subs=max(2,Math.round((kind.leafless?twigs:near).subs*(.55+.6*outline(f))));
   for(let s=0;s<subs;s++){
-   const t=(kind.bare?.42:.24)+(.98-(kind.bare?.42:.24))*(s+.3+.5*R())/subs,o=along(t),T=unit(add(along(min(1,t+.05)),along(t-.05),-1));
-   const across=unit(cross(T,[0,1,0])),swing=(s%2?1:-1)*(.62+.45*R()),lift=(R()-.35)*(kind.bare?.35:.8);
-   const dir=unit(add(add([T[0]*cos(swing),T[1]*cos(swing),T[2]*cos(swing)],across,sin(swing)),[0,1,0],lift));
-   const size=max(.045,half*kind.side*(.62+.55*R())*(1.12-.55*t)*(.55+.45*outline(f))),tip=add(add(o,dir,size),[0,1,0],kind.strands?-.012:.0);
-   wood.push({p:[o,mixed(o,tip,.5),tip],r:[thick*.40*(1-.45*t),thick*.22,thick*.07],side:true});
+   const base=leader?.37:kind.bare?.44:.20,t=base+(.98-base)*(s+.20+.62*rand())/subs;
+   const o=along(t),T=unit(add(along(min(1,t+.08)),along(t-.08),-1));
+   // The smaller forks turn away from the core, in an open fan on
+   // an oak, in shorter ascending pairs on a maple and ash.
+   const sign=s%2?1:-1,swing=sign*((spreading?.72:.52)+.47*rand());
+   const lift=(rand()-.5)*.95+(kind.strands?-.38:kind.bare?.32:.12+.08*f);
+   const out=unit([o[0],0,o[2]]),side=unit(cross(out,[0,1,0]));
+   const dir=unit(add(add(add(T,out,leader?.42:.18),side,Math.tan(swing)),[0,1,0],lift));
+   const size=max(.045,half*kind.side*(.68+.46*rand())*(1.12-.58*t)*(.54+.46*outline(f)));
+   const tip=add(add(o,dir,size),[0,1,0],kind.strands?-.012:0);
+   if(count){
+    // Clip only the highest shoots to the rounded shoulder of the
+    // crown. Spread surplus growth sideways along that surface.
+    // Measure the shoulder from the inclined axis of a windswept tree.
+    const offset=kind.lean?tip[1]:0;
+    const ceiling=.958-.21*(hypot(tip[0]-lean[0]*offset,tip[2]-lean[1]*offset)/half)**2;
+    const excess=max(0,tip[1]-.035*f-ceiling);
+    tip[0]+=side[0]*sign*excess*.48;tip[2]+=side[2]*sign*excess*.48;
+    tip[1]=max(kind.from+.01,tip[1]-.035*f-excess*.79);
+   }
+   const elbow=mixed(o,tip,.49);
+   if(ultra){
+    const bend=-sign*(.04+rand()*.10)*size;
+    elbow[0]+=side[0]*bend;elbow[2]+=side[2]*bend;
+    elbow[1]+=size*(kind.strands?.16:kind.bare?-.12:.12-.22*f);
+   }
+   const fork=[o,elbow,tip],radius=thick*(.48-.34*t);
+   wood.push({p:fork,r:[radius,radius*.57,radius*.15],side:true});
    if(kind.leafless){
     // Twigs by turns to both sides, and at the end of each and of the branch the picture of finer ones.
     const big=kind.card*twigs.size,n=twigs.real,sway=unit(cross(dir,add([0,1,0],some(),.4)));
     for(let c=0;c<n;c++){
-     const t=.30+.62*(c+.6*R())/n,from=mixed(o,tip,t),way=unit(add(add(dir,sway,(c%2?1:-1)*(.75+.35*R())),[0,1,0],kind.strands?-.05:.22*R())),l=size*(.62-.32*t)*(.8+.5*R()),mid=add(from,way,l*.5),to=add(add(from,way,l),[0,1,0],kind.strands?-l*.14:l*.10);
-     wood.push({p:[from,mid,to],r:[thick*.15,thick*.10,thick*.045],side:true,twig:true});
+     const t=.30+.62*(c+.6*R())/n,from=onWood(fork,t),way=unit(add(add(dir,sway,(c%2?1:-1)*(.75+.35*R())),[0,1,0],kind.strands?-.05:.22*R())),l=size*(.62-.32*t)*(.8+.5*R()),mid=add(from,way,l*.5),to=add(add(from,way,l),[0,1,0],kind.strands?-l*.14:l*.10);
+     wood.push({p:[from,mid,to],r:[radius*.38,radius*.22,radius*.08],side:true,twig:true});
      if(c%2===s%2)spray(mixed(from,to,.45+.4*R()),unit(add(to,mid,-1)),big*.80,own);
     }
-    for(let c=0;c<twigs.cards;c++)spray(mixed(o,tip,c?.55:.92),unit(add(dir,sway,c?(s%2?.8:-.8):0)),big,own);
+    for(let c=0;c<twigs.cards;c++)spray(onWood(fork,c?.55:.92),unit(add(dir,sway,c?(s%2?.8:-.8):0)),big,own);
    }else for(let c=0;c<near.cards;c++){
-    const along=(kind.bare?.62:.32)+(kind.bare?.38:.68)*(c+1)/near.cards;
-    spray(mixed(o,tip,along),dir,kind.card*pick(1.5,1.45,1.2,.90)*(kind.bare?.9+.2*along:1.08-.2*along),own);
+    // A fan of lateral shoots surrounds the short terminal shoot. A different
+    // roll on each fork keeps the ends from all pointing the same way.
+    const t=(kind.bare?.71:.32)+(kind.bare?.29:.68)*(c+1)/near.cards;
+    // Alternate around the branch in a plane perpendicular to it. This
+    // fans out even the upright twigs at the very top of the crown.
+    const angle=c*2.39996+s*1.72,side=unit(cross(dir,[0,1,0])),lift=cross(side,dir);
+    const spread=add(add(dir,side,cos(angle)*1.42),lift,sin(angle)*1.17);
+    const at=onWood(fork,t);
+    spray(at,unit(spread),kind.card*pick(1.98,1.68,1.20,.95)*(kind.bare?1.05:1.16-.31*t),own*(.83+t*.24),c===near.cards-1);
    }
    if(kind.strands&&(s%2||f<.72))for(let c=0;c<(kind.leafless?twigs.strands:pick(1,1,2,3));c++){
-    // Thin shoots of a birch hang straight down.
-    const at=mixed(o,tip,.45+.55*R()),h=kind.strands*(.62+.7*R())*(1.1-.45*f),turn=R()*TAU,out=unit([at[0],0,at[2]]);
-    cards.push({at,up:unit([out[0]*.10+(R()-.5)*.12,-1,out[2]*.10+(R()-.5)*.12]),side:[cos(turn),0,sin(turn)],w:h*.52*pick(1.3,1.3,1.1,1),h,tile:BIRCH+8,lum:own*(.88+.3*R()),warm:(R()-.5)*.24,root:at});
+    // A birch has short hanging sprays among long, trailing outer shoots.
+    const at=onWood(fork,.45+.55*R()),h=kind.strands*(.37+.79*R())*(1.06-.53*f),turn=R()*TAU,out=unit([at[0],0,at[2]]);
+    const up=unit([out[0]*.32+(R()-.5)*.37,-1,out[2]*.32+(R()-.5)*.37]);
+    cards.push({at,up,side:[cos(turn),0,sin(turn)],w:h*.60*pick(1.3,1.3,1.1,1),h,tile:BIRCH+8,lum:own*(.88+.3*R()),warm:(R()-.5)*.24,root:at});
    }
   }
-  spray(end,unit(add(end,knee,-1)),kind.card*(kind.leafless?twigs.size*1.1:pick(1.4,1.4,1.2,1)),own);
+  spray(end,unit(add(end,p[bends-1],-1)),kind.card*(kind.leafless?twigs.size*1.1:pick(1.4,1.4,1.2,1)),own,true);
  }
  // The leader ends in twigs as well.
  if(kind.leafless)for(const [y,s] of [[.97,1.1],[.95,1],[.91,1],[.87,1],[.82,1]]){const a=turn+y*70;spray(trunk(y),unit([cos(a)*(y>.96?.1:.7),1,sin(a)*(y>.96?.1:.7)]),kind.card*twigs.size*s,1)}
+ else if(leafyTip){
+  // The last length of the central stem is a fan of leafy shoots.
+  // It would otherwise stick out bare above the leaning crown.
+  for(let i=0;i<6;i++){
+   const a=turn+i*2.39996;
+   spray(stem(spine.at(-1)-i*.011),unit([cos(a),1.2,sin(a)]),kind.card*1.12,1,true);
+  }
+ }
  return {wood,cards};
 }
 
@@ -192,12 +306,16 @@ function point(c,u,v){
 
 /** The skeleton of a tree with the light in its crown. */
 function skeleton(type){
- const kind=kinds[type],half=kind.across/2,leafless=festive&&kind.leaf!==SPRUCE&&kind.leaf!==PINE,{wood,cards}=grow({...kind,leafless},7340+type*618);
+ const kind=kinds[type],half=kind.across/2,leafless=festive&&kind.leaf!==SPRUCE&&kind.leaf!==PINE,{wood,cards}=grow({...kind,leafless},kind.seed??(7340+type*618));
  // The width of the crown on the map is measured, so whatever grew is brought to it.
  const far=cards.map(c=>{const q=point(c,0,.9);return hypot(q[0],q[2])}).sort((a,b)=>a-b),fit=half/far[Math.floor(far.length*.94)];
  const top=max(...cards.map(c=>max(point(c,0,1)[1],point(c,0,.5)[1]))),tall=1.01/top,squeeze=([x,y,z])=>{const k=1+(fit-1)*min(1,max(0,y*6));return [x*k,y>.02?.02+(y-.02)*tall:y,z*k]};
  for(const b of wood)b.p=b.p.map(squeeze);
- for(const c of cards){if(c.at)c.at=squeeze(c.at);else c.bend=c.bend.map(squeeze);c.root=squeeze(c.root)}
+ for(const c of cards){
+  if(c.at)c.at=squeeze(c.at);
+  if(c.bend)c.bend=c.bend.map(squeeze);
+  c.root=squeeze(c.root);
+ }
  if(leafless)wood.sort((a,b)=>!!a.side-!!b.side);
  return {kind:{...kind,leafless},half,wood,cards,glow:light(cards,half,leafless?.13:.31)};
 }
@@ -216,21 +334,36 @@ function shape(type,lod,{kind,half,wood,cards,glow}){
    u=u?unit(add(u,T,-dot(u,T))):unit(cross(Math.abs(T[2])>.9?[1,0,0]:[0,0,1],T));const v=cross(T,u);
    if(before)away+=hypot(...add(line[i],before,-1));before=line[i];
    const y=line[i][1],g=glow(line[i]),base=p.length/3,tint=kind.leafless&&side?kind.leaf===BIRCH?[.185,.130,.112]:[kind.tint[0]*1.06,kind.tint[1]*.95,kind.tint[2]*.86]:barkTint(kind,y,main);
+   // Close each leafy bough with a single point hidden in the last
+   // spray. Keep the taper of the longer exposed wood in winter.
+   if(!main&&!kind.leafless&&i===line.length-1&&(!side||ultra)){
+    corner(line[i],T,.5,away+first,[kind.bark+min(.9,r0*18),...tint],g);
+    for(let j=0;j<sides;j++)index.push(base-sides-1+j,base,base-sides+j);
+    return;
+   }
    for(let j=0;j<=sides;j++){
     const a=TAU*j/sides,d=add([u[0]*cos(a),u[1]*cos(a),u[2]*cos(a)],v,sin(a));
-    // The roots spread out where the trunk enters the ground.
-    const flare=main?1+(.42+.34*sin(a*5+type)+.2*sin(a*3+1))*Math.exp(-max(0,y)*70)*(lod?.7:1):1;
-    corner(add(line[i],d,r[i]*flare),d,j/sides,away+first,[kind.bark+min(.9,r0*18),...tint],g);
+    // Buttresses start as narrow ridges, then splay out where the trunk
+    // enters the soil. Tilt the normal over their shoulders as well.
+    const ridge=.5+.3*sin(5*a+type)+.2*cos(3*a+1);
+    const foot=main?Math.exp(-max(0,y)*49)*(lod?.67:1)*(.18+1.12*ridge**2):0;
+    const width=r[i]*(1+foot+(main?.055*sin(3*a+9*y+type):0));
+    const normal=foot>.001?unit(add(d,T,min(.8,foot*r[i]*49))):d;
+    corner(add(line[i],d,width),normal,j/sides,away+first,[kind.bark+min(.9,r0*18),...tint],g);
    }
    if(k)for(let j=0;j<sides;j++){const a=base-sides-1+j,b=base+j;index.push(a,b,a+1,a+1,b,b+1)}
   });
  }
  let phase=0;
  function card(c,size=1,mass=false){
-  const tile=c.tile%8,right=c.tile>=8||mass&&tile!==SPRUCE&&tile!==BIRCH,x=(tile%4)*2+(right?1:0),y=tile<4?0:1;
+  const tile=c.tile%8;
+  // Mix the two leaf sizes on mature trees. Keep the larger leaves
+  // around the outline, where a single twig can be seen against the sky.
+  const fine=near.sub&&!kind.leafless&&!kind.bare&&!c.bend&&phase%5<3;
+  const right=c.tile>=8||(mass||fine)&&tile!==SPRUCE&&tile!==BIRCH,x=(tile%4)*2+(right?1:0),y=tile<4?0:1;
   // Eight tiles in a row, the picture starts at the top.
   const flip=pick2()<.5&&c.tile!==SPRUCE+8,U=[(x+(flip?.985:.015))/8,(x+(flip?.015:.985))/8],V=[1-(y+.985)/2,1-(y+.015)/2];
-  const big=size===1?c:{...c,w:c.w*size,h:c.h*size,at:c.at&&add(c.at,c.up,-c.h*(size-1)*(c.tile===BIRCH+8?0:.42))};
+  const big=size===1?c:{...c,bend:null,w:c.w*size,h:c.h*size,at:add(c.at,c.up,-c.h*(size-1)*(c.tile===BIRCH+8?0:.42))};
   const kindOf=tile===SPRUCE||tile===PINE?1:0,rows=c.bend?(lod?[0,1]:[0,.5,1]):[0,1],w=phase++%64;
   const along=c.bend?unit(add(c.bend[2],c.bend[0],-1)):c.up;let face=cross(along,c.side);
   const out=unit([c.root[0],(c.root[1]-.45)*.7,c.root[2]]);if(dot(face,out)<0)face=face.map(v=>-v);
@@ -239,8 +372,16 @@ function shape(type,lod,{kind,half,wood,cards,glow}){
   let last=null;
   for(const v of rows){
    const pair=[-.5,.5].map((u,k)=>{
-    const q=add(point(big,u,v),face,(k?1:-1)*(v>.5?1:-1)*fold*.5),g=glow(q),around=unit(add(add(face,[g[1],g[2],g[3]],1.1),c.side,u*.5));
-    return corner(q,around,U[k],V[0]+(V[1]-V[0])*v,[kindOf,c.lum,c.warm,w+v*.5],g);
+    // Narrow the foot of the spray next to its twig. Do not bend the
+    // base away from the stem when the blade twists towards its tip.
+    const broad=!kindOf&&!kind.leafless&&!mass&&c.tile!==BIRCH+8;
+    const width=broad?.74+.26*v:1;
+    const q=add(point(big,u*width,v),face,(k?1:-1)*(v>.5?1:-1)*fold*.5*(broad?v:1)),g=glow(q);
+    // Shade the spray as a tuft. Its edges fan out and the outermost,
+    // youngest leaves face away from the stem.
+    const around=unit(add(add(add(face,[g[1],g[2],g[3]],1.95),c.side,u*1.52),along,(v-.33)*1.18));
+    const growth=kind.leafless?0:v-.52;
+    return corner(q,around,U[k],V[0]+(V[1]-V[0])*v,[kindOf,c.lum*(1+growth*.40),c.warm+growth*.16,w+v*.5],g);
    });
    if(last)index.push(last[0],last[1],pair[1],pair[1],pair[0],last[0]);
    last=pair;
@@ -253,9 +394,18 @@ function shape(type,lod,{kind,half,wood,cards,glow}){
  }else{
   // Fewer, larger sprays on the same branches.
   const birch=kind.leaf===BIRCH,share=kind.cone?pick(2,2,2,3):kind.leafless?birch?1.3:pick(2,2.6,3.6,4.4):pick(2,2.4,3.2,2.7),size=kind.cone?1.32:kind.leafless?birch?1.25:pick(1.2,1.3,1.4,1.5):sqrt(share)*.88;
-  let k=0;for(const b of wood)if(!b.side||kind.leafless&&near.sub&&!b.twig&&k++%2){if(b.side)solid||=index.length;tube(b,b.main?pick(3,3,4,6):3,b.main?4:b.side?2:near.bend)}
+  let k=0;for(const b of wood)if(!b.side||kind.leafless&&near.sub&&!b.twig&&k++%2){if(b.side)solid||=index.length;tube(b,b.main?pick(3,3,4,6):3,b.main?4:b.leader?1:b.side?2:near.bend)}
   solid||=index.length;
-  if(kind.cone){
+  if(kind.cone&&sparseSpruce){
+   // Keep the outline of each tier even with one quad per bough. Tilt
+   // alternate boughs across the trunk to cover the gaps between tiers.
+   // The two upright sprays at the top cover the last tiny bough too.
+   for(let i=0;i<cards.length-4;i+=2){
+    const c=cards[i],down=cards[i+1].side;
+    card({...c,side:unit(add(c.side,down,i%4?1.15:-1.15)),w:c.w*1.24});
+   }
+   card(cards.at(-2));card(cards.at(-1));
+  }else if(kind.cone){
    // Some boughs stay away and the others are broader.
    cards.forEach((c,i)=>{if((i>>1)%share||i>=cards.length-2)card(i>=cards.length-2?c:{...c,w:c.w*size})});
   }else{let k=0;for(const c of cards){k++;if(k>=share){k-=share;card(c,size,true)}}}

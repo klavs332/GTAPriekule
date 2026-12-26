@@ -20,8 +20,8 @@ export function hazeEnd(scene){
  return (x,z)=>{
   const end=scene.fog.far;
   for(let i=0;i<list.length;i++){
-   const k=list[i],{o}=k;
-   if(Math.hypot(k.x-x,k.z-z)>end+k.near){if(o.visible){o.visible=false;k.mine=true}}
+   const k=list[i],o=k.o,dx=k.x-x,dz=k.z-z,far=end+k.near;
+   if(dx*dx+dz*dz>far*far){if(o.visible){o.visible=false;k.mine=true}}
    else if(k.mine){k.mine=false;o.visible=true}
   }
  };

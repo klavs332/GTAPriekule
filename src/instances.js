@@ -7,7 +7,8 @@ import {addObstacle} from './impacts.js';
 import {fit} from './in-view.js';
 import {BOARD,LOG,grained,grainOf,surfaceOf,weathered} from './street-surface.js';
 
-const CELL=48,MOVED=8; // metres between two refills
+const CELL=48,MOVED=8; // metres between two refills, at most
+let made=0;
 /** Collects boxes, rods and other shapes with a colour each and joins them into one geometry. */
 export function kit(){
  let stuff=null;
@@ -40,9 +41,12 @@ export function kit(){
 }
 /** Every kind there is, for tools/town_test.mjs: {name,near,items,flat}. */
 export const kinds=[];
-let shared;
-/** The plain material of everything made with `kit`. */
-export const plainMaterial=()=>shared??=weathered(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),'kit');
+const shared={};
+/**
+ * The plain material of everything made with `kit`. `use` is '' for a mesh, 'many' for an instanced one and 'tinted' for one
+ * with a colour for each: a material in turns on different kinds makes three.js look for its shader anew every time.
+ */
+export const plainMaterial=(use='')=>shared[use]??=weathered(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),'kit');
 
 const axis=new T.Vector3(),fall=new T.Quaternion(),turn=new T.Quaternion(),euler=new T.Euler(),at=new T.Vector3(),size=new T.Vector3(),matrix=new T.Matrix4();
 /**
@@ -50,13 +54,15 @@ const axis=new T.Vector3(),fall=new T.Quaternion(),turn=new T.Quaternion(),euler
  * `lod` metres where they change, `reach` metres where the kind disappears, `shadow` metres with a sun shadow (or 0).
  * Returns {put,update,count}. Call update(x,z) every frame.
  */
-export function instances(scene,{name,near,far=null,material=plainMaterial(),lod=45,reach=150,shadow=0}){
+export function instances(scene,{name,near,far=null,material=null,depthMaterial,lod=45,reach=150,shadow=0}){
  const cells=new Map(),items=[],bent=new Set(),layers=[];
+ // Every kind has a distance of its own, or all of them would be filled again in the same frame.
+ const again=(MOVED-2.6*(++made*.618%1))**2;
  let X=Infinity,Z=Infinity,dirty=false,built=false;
  /** {x,z,y?,yaw?,pitch?,roll?,scale?,sy?,color?,solid?}. `solid` is an obstacle for impacts.js without x and z, e.g.
   * {kind:'sign',radius:.2,height:1}; or with x,z,x2,z2 for a long one. It then falls over when hit. */
  function put({x,z,y=H(x,z),yaw=0,pitch=0,roll=0,scale=1,sy=scale,color=null,solid=null}){
-  const o={x,z,y,pose:null,color:color===null?null:new T.Color(color),q:new T.Quaternion().setFromEuler(euler.set(pitch,yaw,roll,'YXZ')),scale,sy};
+  const o={x,z,y,pose:null,rest:null,color:color===null?null:new T.Color(color),q:new T.Quaternion().setFromEuler(euler.set(pitch,yaw,roll,'YXZ')),scale,sy};
   const id=Math.floor(x/CELL)*4096+Math.floor(z/CELL);
   if(!cells.has(id))cells.set(id,[]);cells.get(id).push(o);items.push(o);dirty=true;
   if(solid)o.obstacle=addObstacle({x,z,...solid,pose(angle,dx,dz,shift,lift){
@@ -71,9 +77,10 @@ export function instances(scene,{name,near,far=null,material=plainMaterial(),lod
    for(const id of cells.keys()){let sum=0;const i=Math.floor(id/4096),j=id-i*4096;
     for(let a=-k;a<=k;a++)for(let b=-k;b<=k;b++)sum+=cells.get((i+a)*4096+j+b)?.length||0;n=Math.max(n,sum)}
    return Math.min(items.length,n)};
-  const tinted=items.some(o=>o.color);
+  const tinted=items.some(o=>o.color),stuff=material||plainMaterial(tinted?'tinted':'many');
   const layer=(g,from,to,cast,suffix)=>{
-   const mesh=new T.InstancedMesh(g,material,most(to+MOVED));
+   const mesh=new T.InstancedMesh(g,stuff,most(to+MOVED));
+   if(depthMaterial)mesh.customDepthMaterial=depthMaterial;
    mesh.name='Priekule · '+name+suffix;mesh.castShadow=cast;mesh.receiveShadow=true;mesh.count=0;mesh.matrixAutoUpdate=false;
    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
    if(tinted)mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*3).fill(1),3).setUsage(T.DynamicDrawUsage);
@@ -92,17 +99,24 @@ export function instances(scene,{name,near,far=null,material=plainMaterial(),lod
  }
  function update(x,z){
   if(!built)build();
-  if(!layers.length||!dirty&&(X-x)**2+(Z-z)**2<MOVED**2)return;
+  if(!layers.length||!dirty&&(X-x)**2+(Z-z)**2<again)return;
   X=x;Z=z;dirty=false;
   for(const l of layers)l.n=0;
   const k=reach+MOVED;
   for(let i=Math.floor((x-k)/CELL);i<=Math.floor((x+k)/CELL);i++)for(let j=Math.floor((z-k)/CELL);j<=Math.floor((z+k)/CELL);j++)
-   for(const o of cells.get(i*4096+j)||[]){
-    const d=Math.hypot(o.x-x,o.z-z),l=layers.find(l=>d<l.to);
+   {
+   const cell=cells.get(i*4096+j);if(!cell)continue;
+   for(let c=0;c<cell.length;c++){
+    const o=cell[c],dx=o.x-x,dz=o.z-z,d=dx*dx+dz*dz;let l=null;
+    for(let q=0;q<layers.length;q++)if(d<layers[q].to*layers[q].to){l=layers[q];break}
     if(!l||l.n>=l.mesh.instanceMatrix.count)continue;
-    place(o).toArray(l.mesh.instanceMatrix.array,l.n*16);
-    if(l.mesh.instanceColor)(o.color||white).toArray(l.mesh.instanceColor.array,l.n*3);
+    // What stands as it was put has the same matrix every time.
+    const to=l.mesh.instanceMatrix.array,at=l.n*16;
+    if(o.pose)place(o).toArray(to,at);
+    else{const from=o.rest??=new Float32Array(place(o).elements);for(let q=0;q<16;q++)to[at+q]=from[q]}
+    if(l.mesh.instanceColor){const {r,g,b}=o.color||white,to=l.mesh.instanceColor.array;to[l.n*3]=r;to[l.n*3+1]=g;to[l.n*3+2]=b}
     l.n++;
+   }
    }
   for(const {mesh,n} of layers){
    mesh.count=n;mesh.visible=n>0;if(!n)continue;

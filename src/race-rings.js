@@ -7,9 +7,9 @@ import {winter} from './season.js';
 import {light,medium,calm} from './device.js';
 // The starts of the races in the free drive: a thin ring of light round the place, and in its middle the sign of the race
 // in worn paint. By night the ring lights the asphalt round it. Snow and gravel hold no paint, there the sign is light, too.
-const SEEN=170,REACH=11,INNER=7.5,PAINT=4.6; // metres: how far it shows, half the pool of light, half the pattern, half the sign
-/** Red: the pattern just inside the ring. Green: the picture. Blue: the outline of the sign. */
-function drawing(kind,size,sign){
+const SEEN=170,AHEAD=80,REACH=11,INNER=7.5,PAINT=4.6; // metres: how far it shows, half the pool of light, half the pattern, half the sign. AHEAD: so much earlier it is made
+/** Red: the pattern just inside the ring. Green: the picture. Blue: the outline of the sign. A generator that hands over the canvas after every part. */
+function*drawing(kind,size,sign){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
  const c=canvas.getContext('2d'),q=Math.PI*2;c.fillStyle='#000';c.fillRect(0,0,size,size);
  c.translate(size/2,size/2);
@@ -17,7 +17,7 @@ function drawing(kind,size,sign){
   // Worn by tyres: chips and flecks, the same ones every time.
   c.save();c.scale(size/108,size/108);drawShape(c,kind,'#00f',6);drawGlyph(c,kind,'#0f0','#000');c.restore();
   let seed=7;const random=()=>(seed=seed*16807%2147483647)/2147483647;
-  for(let n=0;n<9000;n++){c.fillStyle='rgba(0,0,0,'+(.25+random()*.6).toFixed(2)+')';c.beginPath();c.ellipse((random()-.5)*size,(random()-.5)*size,size*(.0008+random()*.0028),size*(.0008+random()*.0028),random()*3,0,7);c.fill()}
+  for(let n=0;n<9000;n++){if(n%450===0)yield canvas;c.fillStyle='rgba(0,0,0,'+(.25+random()*.6).toFixed(2)+')';c.beginPath();c.ellipse((random()-.5)*size,(random()-.5)*size,size*(.0008+random()*.0028),size*(.0008+random()*.0028),random()*3,0,7);c.fill()}
   return canvas;
  }
  c.scale(size/2/INNER,size/2/INNER);c.strokeStyle='#f00';c.fillStyle='#f00';
@@ -35,14 +35,24 @@ function drawing(kind,size,sign){
  if(kind==='kopa')for(let i=0;i<8;i++){arc(5.3,5.7,i*q/8+.06,(i+1)*q/8-.06);arc(5.9,6.1,i*q/8+.22,(i+1)*q/8-.22)}
  return canvas;
 }
-export function raceRings(scene){
+/** `glance(canvas)` has the graphics card carry out what was drawn so far. */
+export function raceRings(scene,glance=()=>{}){
  const ground=roadHeight(),size=light?256:512,fine=light?256:medium?512:1024,sheets=new Map(),shown=new Map(),colour=new T.Color();
  /** Both pictures of a kind. They are painted when the first one of it comes near. */
  const sheet=(kind,sign)=>{
   const key=kind+(sign?'+':'');
-  if(!sheets.has(key)){const map=new T.CanvasTexture(drawing(kind,sign?fine:size,sign));map.anisotropy=light?2:8;sheets.set(key,map)}
+  if(!sheets.has(key)){const work=painted(kind,sign);while(!work.next().done);}
   return sheets.get(key);
  };
+ function*painted(kind,sign){
+  const key=kind+(sign?'+':'');if(sheets.has(key))return;
+  const work=drawing(kind,sign?fine:size,sign);let step;
+  while(!(step=work.next()).done){glance(step.value);yield}
+  const map=new T.CanvasTexture(step.value);map.anisotropy=light?2:8;sheets.set(key,map);
+ }
+ /** The next ring on the way is made a little in every frame, one at a time. */
+ let job=null;
+ function*making(s){yield* painted(s.kind,false);yield;yield* painted(s.kind,true);yield;if(!shown.has(s.id))shown.set(s.id,make(s))}
  /** A piece of the road under the drawing. Beyond `road`, half its width in shares of `half`, it is marked as the side. */
  const flat=(s,half,long,lift,road=1)=>{
   const f=[Math.sin(s.dir),-Math.cos(s.dir)],pt=(a,b)=>[s.x-f[1]*a*half+f[0]*b*long,s.z+f[0]*a*half+f[1]*b*long,a,b],out={xyz:[],uv:[],index:[]},side=[],g=new T.BufferGeometry();
@@ -110,6 +120,8 @@ export function raceRings(scene){
  // Over the race he is on his way to stands a faint column, to be seen above the roofs.
  const column=new T.Mesh(new T.CylinderGeometry(1.1,1.1,70,16,1,true),new T.MeshBasicMaterial({transparent:true,opacity:.1,depthWrite:false,side:T.DoubleSide,fog:false}));
  column.name='Priekule · sacīkstes stabs';column.renderOrder=3;column.visible=false;scene.add(column);
+ // One that nobody sees, so that the shaders are built while the game loads and not on the way to the first race.
+ make({x:0,z:0,dir:0,wide:6,kind:'aplis',loose:false});
  let clock=0;
  function hide(){for(const o of shown.values()){o.light.visible=false;if(o.paint)o.paint.visible=false}column.visible=false}
  return {hide,
@@ -117,14 +129,19 @@ export function raceRings(scene){
   update(dt,x,z,night,list,active='',goal=''){
    if(!list)return hide();
    clock+=dt;column.visible=false;
+   if(job?.next().done)job=null;
    for(const s of list){
-    const d=Math.hypot(s.x-x,s.z-z);let o=shown.get(s.id);
+    const d=Math.sqrt((s.x-x)**2+(s.z-z)**2);let o=shown.get(s.id);
     if(s.id===goal){
      column.visible=d>12;column.position.set(s.x,ground(s.x,s.z)+35,s.z);
      column.material.color.set(kinds[s.kind].line);column.material.opacity=(.07+.06*night)*Math.min(1,(d-12)/25)*(calm?1:.88+.12*Math.sin(clock*2));
     }
+    if(!o&&!job&&dt>0&&d<SEEN+AHEAD)job=making(s);
     if(d>=SEEN){if(o){o.light.visible=false;if(o.paint)o.paint.visible=false}continue}
-    if(!o)shown.set(s.id,o=make(s));
+    if(!o){
+     if(dt>0)continue; // it fades in as soon as it is ready
+     shown.set(s.id,o=make(s)); // behind the loading screen
+    }
     const far=Math.min(1,(SEEN-d)/40),here=s.id===active;
     // A night race sleeps by day. One that is still shut has no light, and on snow only a trace of its sign.
     const awake=s.shut?0:s.night?.3+.7*night:1;

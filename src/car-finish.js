@@ -264,6 +264,8 @@ export const ultraSurface=ultra?{
  * added by hand can use the same material with the default zero cavity. */
 export function finish(m,role,street){
  if(role==='glass')m.userData.glass=true;
+ // Drawn in two passes it would look for its shaders anew twice in every frame.
+ if(role==='glass'||role==='clear')m.forceSinglePass=true;
  if(role==='plastic'&&!ultra)role='hardware'; // the dust on it is only drawn with ultra graphics
  const layer=coating[role],before=m.onBeforeCompile,key=m.customProgramCacheKey();
  m.defaultAttributeValues={cavity:[0]};

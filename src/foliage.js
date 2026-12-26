@@ -17,16 +17,33 @@ export function foliage(){
  let seed=90533;
  const R=()=>{let t=seed=seed+0x6D2B79F5|0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296};
  const r=(a,b)=>a+(b-a)*R(),hsl=(h,s,l)=>`hsl(${h} ${s}% ${l}%)`;
- /** One leaf from its foot, 0 is up. Round leaves are widest near the foot. Veins show when it is large. */
- function leaf(x,y,long,wide,a,[h,s,l],round=.8){
+ /** The large leaves are on the shoots. Lilac has a heart-shaped base, hornbeam a saw-toothed rim. */
+ function leaf(x,y,long,wide,a,[h,s,l],heart=false){
   g.save();g.translate(x,y);g.rotate(a);
+  const near=long>40&&size>128,fold=near?r(-5,5):2.2;
   for(const side of [-1,1]){
-   g.fillStyle=hsl(h,s,l+side*2.2);g.beginPath();g.moveTo(0,0);
-   g.bezierCurveTo(side*wide*(1.25+.25*round),-long*(.02+.13*(1-round)),side*wide*(1.25-.3*round),-long*.72,0,-long);g.closePath();g.fill();
+   const w=side*wide,light=l+side*fold;
+   if(near){
+    const wash=g.createLinearGradient(0,0,w*.35,-long);
+    wash.addColorStop(0,hsl(h+4,s,light*.63));wash.addColorStop(.58,hsl(h,s,light));
+    wash.addColorStop(1,hsl(h-7,s+6,light*1.23));g.fillStyle=wash;
+   }else g.fillStyle=hsl(h,s,light);
+   g.beginPath();g.moveTo(0,0);
+   if(heart)g.bezierCurveTo(w*.82,long*.21,w*1.68,-long*.15,w*.64,-long*.63);
+   else if(near){
+    for(let i=1;i<12;i++){
+     const t=i/12,u=w*Math.sin(Math.PI*t)**.68*(1.14-.35*t);
+     g.lineTo(u,-long*t);g.lineTo(u*.84,-long*(t-.01));
+    }
+   }else g.bezierCurveTo(w*1.45,-long*.05,w*1.01,-long*.72,0,-long);
+   g.lineTo(0,-long);g.closePath();g.fill();
   }
-  if(long>34){
+  if(near||heart&&long>33&&size>256){
    g.strokeStyle=hsl(h-6,s*.8,l+9);g.lineWidth=Math.max(1,wide*.05);g.beginPath();g.moveTo(0,0);g.lineTo(0,-long*.95);
-   for(let t=.12;t<.8;t+=.12)for(const side of [-1,1]){g.moveTo(0,-long*t);g.lineTo(side*wide*.8*Math.sin(Math.PI*Math.min(1,t+.22)),-long*(t+.17))}
+   for(let t=.07;t<.8;t+=heart?.16:.11)for(const side of [-1,1]){
+    const u=side*wide*(heart?.74-.4*t:.80)*Math.sin(Math.PI*(t+.19));
+    g.moveTo(0,-long*t);g.quadraticCurveTo(u*.72,-long*(t+.063),u,-long*(t+.19));
+   }
    g.globalAlpha=.42;g.stroke();g.globalAlpha=1;
   }
   g.restore();
@@ -66,10 +83,10 @@ export function foliage(){
  const at=(p,t)=>[(1-t)**2*p[0]+2*t*(1-t)*p[2]+t*t*p[4],(1-t)**2*p[1]+2*t*(1-t)*p[3]+t*t*p[5]];
  /** The end of a branch that fills the tile. `draw(x,y,a,front)` puts a leaf there. */
  function tip(draw,color,sides=9,step=34){
-  const spots=[],main=[256,512,256+r(-26,26),280,256+r(-30,30),70];
-  twig(main,9,color());
+  const spots=[],main=[256,512,256+r(-38,38),280,256+r(-46,46),100];
+  twig(main,7,color());
   for(let i=0;i<sides;i++){
-   const t=.06+.84*i/(sides-1),[x,y]=at(main,t),side=i%2?1:-1,l=(95+105*Math.sin(Math.PI*Math.min(1,.22+t*.72)))*r(.8,1.12),a=side*r(.7,1.05)*(1.12-.45*t);
+   const t=.06+.73*i/(sides-1),[x,y]=at(main,t),side=i%2?1:-1,l=(76+100*Math.sin(Math.PI*(.22+t*.90)))*r(.81,1.08),a=side*r(.76,1.16)*(1.12-.36*t);
    const X=x+Math.sin(a)*l,Y=y-Math.cos(a)*l,q=[x,y,x+(X-x)*.5,y+(Y-y)*.5-14,X,Y+r(0,20)];twig(q,5,color());
    for(let d=.25;d<=1.01;d+=step/l)spots.push([...at(q,d),a+side*r(-.1,.35),d]);
   }
@@ -79,7 +96,7 @@ export function foliage(){
  }
  const bark=()=>hsl(28,16,r(20,30)),frost='#dde4ea';
  // Real leaves are a muted, warm green, much darker than one thinks.
- const green=(depth,light,h=88,s=33)=>[h+r(-9,8)-6*depth*light,s+r(-6,6),(8+20*depth+7*depth*light)*r(.84,1.16)];
+ const green=(depth,light,h=91,s=36)=>[h+r(-8,9)-9*depth*light,s+r(-5,7),(7+20*depth+11*depth*light)*r(.79,1.21)];
  const dry=(depth,light)=>[27+r(-7,8),r(24,38),(9+22*depth+7*depth*light)*r(.8,1.15)];
  const paint=[
   // Hornbeam, hawthorn, currant: small leaves. Hornbeam keeps its dry leaves all festive.
@@ -91,20 +108,29 @@ export function foliage(){
   // Lilac: hearts as long as a finger.
   ()=>wall(festive?700*few:430*few,40,festive?hsl(26,12,13):hsl(84,24,6),(x,y,d,p)=>{
    if(festive){const a=r(-.8,.8),l=r(26,46);twig([x,y,x+r(-6,6),y-l*.5,x+Math.sin(a)*l,y-Math.cos(a)*l],r(1.2,2.6),hsl(28,11,r(20,30)+16*d));return}
-   const l=r(27,39);leaf(x,y,l,l*r(.40,.48),r(-2.8,2.8),green(d,p,98,30),1);
+   const l=r(26,36);leaf(x,y,l,l*r(.40,.48),r(-2.8,2.8),green(d,p,98,30),true);
   }),
   ()=>{
-   g.fillStyle=hsl(30,16,7);g.fillRect(0,0,S,S);
-   for(let i=0;i<130*few;i++){const x=R()*S,w=r(3,10),l=r(9,25);for(const dx of [0,-S,S])twig([x+dx,S+10,x+dx+r(-9,9),256,x+dx+r(-14,14),-10],w,hsl(30,r(10,18),l))}
+   // Root stools. Between them there are gaps through which the grass shows.
+   for(let i=0;i<6;i++){
+    const x=(i+r(.14,.86))*S/6;
+    for(let j=0;j<4;j++){
+     const base=x+r(-12,12),spread=r(-68,68),w=r(5,15),l=r(16,32);
+     for(const dx of [0,-S,S]){
+      const u=base+dx,p=[u,S+8,u+spread*.12,S*.60,u+spread,-8];
+      twig(p,w,hsl(29,15,l*.72));p[0]-=w*.26;p[2]-=w*.26;twig(p,w*.36,hsl(35,21,l));
+     }
+    }
+   }
   },
   ()=>tip((x,y,a,f,d)=>{
    if(festive){if(f<.45)leaf(x,y,r(48,66),r(15,20),Math.PI+r(-.9,.9),dry(.7,f));return}
-   const l=r(58,84)*(1.1-.3*d);for(const side of f<.45?[-1,1]:[1])leaf(x,y,l,l*r(.28,.35),a+side*r(.3,1.1),green(.55+.45*f,r(.2,1)));
+   const l=r(58,84)*(1.1-.3*d);for(const side of f<.45?[-1,1]:[1])leaf(x,y,l,l*r(.28,.35),a+side*r(.3,1.1),green(.51+.49*f,r(.24,1)));
   },bark,festive?11:9,festive?30:36),
-  ()=>tip((x,y,a,f,d)=>needles(x,y,r(72,120)*(1.15-.4*d),a+r(-.75,.75),r(104,126),r(18,26),(15+11*f)*r(.88,1.14),4,r(21,29)),bark,10,30),
+  ()=>tip((x,y,a,f,d)=>needles(x,y,r(72,120)*(1.15-.4*d),a+r(-.75,.75),r(104,126)-7*d,r(18,26),(13+12*f+6*d)*r(.84,1.14),3.3,r(21,29)),bark,10,30),
   ()=>tip((x,y,a,f,d)=>{
    if(festive){const l=r(40,80);twig([x,y,x,y-l*.5,x+Math.sin(a)*l,y-Math.cos(a)*l],3,bark());return}
-   const l=r(84,118)*(1.1-.25*d);if(f<.3||R()<.75)leaf(x,y,l,l*r(.40,.47),a+r(-1,1),green(.55+.45*f,r(.2,1),98,30),1);
+   const l=r(72,106)*(1.08-.25*d);if(f<.3||R()<.75)leaf(x,y,l,l*r(.36,.47),a+r(-1,1),green(.52+.48*f,r(.1,1),100,35),true);
   },bark,9,56)
  ];
  paint.forEach((draw,n)=>{
@@ -117,10 +143,10 @@ export function foliage(){
   const d=g.getImageData(0,0,size,size).data;
   if(!d.length)return; // tests have no canvas
   // What is cut away takes the mean colour, so that the small copies for the distance get no dark rims.
-  if(n>=TIPS){
+  if(n>=STEMS){
    const sum=[0,0,0];let count=0;
    for(let i=0;i<d.length;i+=4)if(d[i+3]>200){for(let j=0;j<3;j++)sum[j]+=d[i+j];count++}
-   for(let i=0;i<d.length;i+=4)if(d[i+3]<128)for(let j=0;j<3;j++)d[i+j]=sum[j]/count;
+   if(count)for(let i=0;i<d.length;i+=4)if(d[i+3]<128)for(let j=0;j<3;j++)d[i+j]=sum[j]/count;
   }
   data.set(d,n*size*size*4);
  });

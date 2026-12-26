@@ -45,29 +45,203 @@ function shape(p,n,uv,c,index){
 }
 /** A garden plant one metre high: cards through its middle that lean apart, so that no two show the same outline. */
 const clump=n=>cards(Array.from({length:n},(_,i)=>[i*2.05+.3,.46,.54,(i%3-1)*.12,(i%3-1)*.30+(i%2?-.08:.08),0,1-.09*(i%4)]),.62);
-/** A bush one metre high and in radius: a few stems of their own height, each with sprays growing outwards, dark inside. */
+/** The same ten stems at every distance. The middle ones stand up, the outer ones arch out and
+ * carry the lowest sprays. The two forms share a metre of height and a metre of radius. */
 function crown(n,upright,seed){
- const p=[],nn=[],uv=[],c=[],index=[],R=dice(seed);R();
- const out=new T.Vector3(),across=new T.Vector3(),up=new T.Vector3(),v=new T.Vector3(),few=n<21;
- const stems=Array.from({length:5},(_,i)=>{const a=i*2.51+R(),d=i?.36+.16*R():.08;return [Math.cos(a)*d,Math.sin(a)*d,i?.55+.33*R():1]});
- for(let i=0;i<n;i++){
-  const [X,Z,tall]=stems[i%5],t=(Math.floor(i/5)+.5)/Math.ceil(n/5),a=i*2.4+R()*.9,flat=Math.sqrt(1-(t*.92)**2);
-  const size=(few?.92:.62)*(.8+.45*R())*(.8+.25*tall);
-  out.set(X*1.1+Math.cos(a)*flat*.8,.12+t*.9+upright*.3,Z*1.1+Math.sin(a)*flat*.8).normalize();
-  up.copy(out);up.y+=.35;up.normalize();
-  across.set(-out.z,(R()-.5)*.7,out.x).addScaledVector(out,(R()-.5)*1.2);
-  across.addScaledVector(up,-across.dot(up)).normalize();
-  // Each spray hangs a little over at its end.
-  const x=X+out.x*.10,z=Z+out.z*.10,y=Math.max(0,tall*(.10+.86*t)-size*up.y*.62),k=p.length/3,own=.8+.4*R(),flip=R()<.5;
-  for(const [s,q] of [[-1,0],[1,0],[1,1],[-1,1]]){
-   v.set(x,y,z).addScaledVector(across,s*size*(few?.46:.38)).addScaledVector(up,q*size);
-   v.y=Math.max(-.02,v.y-q*size*.06);p.push(v.x,v.y,v.z);
-   nn.push(v.x,.35+v.y*.9,v.z);uv.push(((flip?-s:s)*.5+.5)*DU+U0,V0+DV*q);
-   const m=own*(.42+.88*Math.min(1,Math.hypot(v.x,v.z)*.5+Math.max(0,v.y)*.62));c.push(m,m,m);
+ const p=[],nn=[],uv=[],c=[],index=[],R=dice(seed),few=n===20;
+ const stems=[];
+ for(let i=0;i<10;i++){
+  const a=i*2.39996+R()*.38,d=i<3?.06+.17*R():.41+.22*R(),y=.64+.13*R()-d*(.45-.18*upright);
+  const x=Math.cos(a),z=Math.sin(a),s=(R()-.5)*.24;
+  // Old wood forks close to the soil. New shoots enter the ground separately.
+  const leader=i<4||i===7,foot=leader?new T.Vector3(x*.08,-.045,z*.08):stems[i%3].at(.12+.18*hash(i,seed));
+  const bow=.75*(hash(seed+14,i)-.35),steps=leader?4:3;
+  const points=Array.from({length:steps+1},(_,j)=>{
+   const t=j/steps,k=t*(1-t),r=(.09+d)*t*(1+bow*(1-t)),turn=s*k*4+.064*Math.sin(t*7+a)*k*4;
+   return new T.Vector3((1-t)*foot.x+x*r-z*turn,foot.y+(y-foot.y)*t*(1+.34*k),(1-t)*foot.z+z*r+x*turn);
+  });
+  const at=t=>{
+   const j=Math.min(steps-1,Math.floor(t*steps));
+   return points[j].clone().lerp(points[j+1],t*steps-j);
+  };
+  stems.push({a,at,d,points});
+ }
+ // Draw tapered stems and start every fork exactly on its parent's centre line.
+ if(!few)for(const {points} of stems){
+  const r=.008+.015*R();
+  points.forEach((v,i)=>{
+   const t=i/(points.length-1),k=p.length/3,m=.53+.22*t;
+   for(let j=0;j<3;j++){
+    const a=2.0944*j,x=Math.cos(a),z=Math.sin(a),w=r*(1-.82*t)*(i?1:1.28);
+    p.push(v.x+x*w,v.y,v.z+z*w);nn.push(x,.12,z);c.push(m,m,m);
+    uv.push(1+U0+j*.5*DU,V0+t*DV);
+    if(i){const a=k+j,b=k+(j+1)%3;index.push(a-3,a,b,b,b-3,a-3)}
+   }
+  });
+ }
+ const up=new T.Vector3(),across=new T.Vector3(),face=new T.Vector3(),v=new T.Vector3();
+ const fitRadius=v=>{
+  const r=Math.max(1,Math.hypot(v.x,v.z));v.x/=r;v.z/=r;
+ };
+ function foliage(q,side,flip,flowers,lum,warm,normal){
+  fitRadius(v);
+  p.push(v.x,v.y,v.z);
+  nn.push(v.x+.24*normal.x,.12+v.y*.84+.30*normal.y,v.z+.24*normal.z);
+  uv.push((flowers?1:-1)*(U0+(.5+.5*side*flip)*DU),V0+DV*q);
+  const open=Math.min(1,.53*Math.hypot(v.x,v.z)+.68*v.y+.22*q);
+  const m=lum*(.39+1.04*open*open),hue=warm+.28*(open-.64);
+  c.push(m*(1+hue),m,m*(1-.56*hue));
+ }
+ const connect=k=>index.push(k-2,k-1,k+1,k+1,k,k-2);
+ if(few){
+  // Two overlapping sprays replace each stem. The first reaches the soil.
+  for(let i=0;i<n;i++){
+   const {a,at,d}=stems[i%10],row=Math.floor(i/10),t=.25+.75*(row+.2+.8*R())/2;
+   const base=at(row*.47),turn=a+(R()-.5)*(d<.3?6.28:3.4),rise=.43+upright*.28+1.48*t**3+.46*R()-.77*d;
+   up.set(Math.cos(turn),rise,Math.sin(turn)).normalize();
+   across.set(-Math.sin(turn),0,Math.cos(turn)).applyAxisAngle(up,(R()-.5)*(2.8-upright));
+   face.crossVectors(up,across);if(face.y<0)face.negate();
+   const length=.78*(.78+.46*R()),width=length*(.40+.22*R()+upright*.16),flip=R()<.5?-1:1;
+   const lum=.83+.30*R(),warm=(R()-.45)*.26,twist=(R()-.5)*.32,flowers=R()<.42&&t>.54;
+   for(const q of [0,1])for(const side of [-1,1]){
+    const r=q*(row?.51:.22+.84*d),w=side*width*(row?1.38:1.44);
+    v.set(base.x+Math.cos(turn)*r-Math.sin(turn)*w,row?base.y:-.045,base.z+Math.sin(turn)*r+Math.cos(turn)*w);
+    if(q)v.y=(row?1.16:.76)-d*(.52-.30*upright)+.33*(length-.78)+twist*side*.48;
+    fitRadius(v);
+    const tuck=1-.36*T.MathUtils.smoothstep(v.y,.53,1.14);
+    v.x*=tuck;v.z*=tuck;
+    if(v.y>.73)v.y=.73+.30*Math.tanh((v.y-.73)/.30);
+    foliage(q,side,flip,flowers,lum,warm,face);
+   }
+   connect(p.length/3-2);
   }
-  index.push(k,k+1,k+2,k,k+2,k+3);
+  return shape(p,nn,uv,c,index);
+ }
+ // The bud at the tip of a side branch usually grows two smaller shoots on either side.
+ // Work in units of the radius; the tall species are stretched vertically when planted.
+ const scale=.64-upright*.30,centres=[],firstLeaf=p.length;
+ // The forks sit exactly on the bent leaf surface, including where the crown was clipped to its radius.
+ const centre=k=>new T.Vector3().fromArray(p,k*3).lerp(v.fromArray(p,(k+1)*3),.5);
+ function shoot(base,turn,rise,length,roll,arch,lum,warm,flowers){
+  up.set(Math.cos(turn),rise,Math.sin(turn)).normalize();
+  across.set(-Math.sin(turn),0,Math.cos(turn)).applyAxisAngle(up,roll);
+  face.crossVectors(up,across);if(face.y<0)face.negate();
+  const width=length*(.43+.19*R()),flip=R()<.5?-1:1,twist=(R()-.5)*.58;
+  for(const q of arch?[0,.5,1]:[0,1]){
+   const k=p.length/3;
+   for(const side of [-1,1]){
+    v.copy(base).addScaledVector(up,q*length).addScaledVector(across,width*side).addScaledVector(face,twist*side*q*width);
+    // Even low, tilted leaves must stay joined to their stem at the root.
+    const lift=(v.y-base.y+arch*q*(1-q)*4)*scale;
+    v.y=q?Math.max(-.014,base.y+lift):base.y+T.MathUtils.clamp(lift,-base.y-.014,base.y+.014);
+    if(v.y>.87)v.y=.87+.16*Math.tanh((v.y-.87)/.16);
+    foliage(q,side,flip,flowers,lum,warm,face);
+   }
+   if(q)connect(k);
+  }
+  if(!festive){
+   const tip=centre(p.length/3-2);
+   centres.push(arch?centre(p.length/3-4).lerp(tip,.21):base.clone().lerp(tip,.62));
+  }
+ }
+ const many=n/stems.length,groups=Math.ceil(many/3);
+ for(let i=0;i<stems.length;i++){
+  const {a,at,d}=stems[i],own=.85+.25*R(),tint=(R()-.45)*.28;
+  for(let j=0;j<groups;j++){
+   const t=.18+.80*(j+.45+.54*R())/groups,turn=a+(j%2?1:-1)*(.18+.97*R())*(d<.3?2.45:1);
+   const rise=.03+.15*upright+.77*R()+t*t*(1.74-1.41*d)-.57*d;
+   const length=(.47+.18*R())*(1.24-.41*t),lum=own*(.83+.31*R()),warm=tint+.15*(R()-.5);
+   const flowers=!festive&&t>.51&&R()<.58,base=at(t*(.60+.40*t));
+   shoot(base,turn,rise,length,(R()-.5)*2.65,length*(.08+.20*R()),lum,warm,false);
+   const tip=centre(p.length/3-2),knee=centre(p.length/3-4);
+   for(let k=1;k<Math.min(3,many-3*j);k++){
+    const side=k===1?-1:1,root=knee.clone().lerp(tip,.43*R());
+    const slope=rise*.34+(R()-.5)*1.28+.50*t-.03;
+    shoot(root,turn+side*(.66+.94*R()),slope,length*(.55+.24*R()),side*(.18+R()*1.42),0,
+     lum*(.91+.26*R()),warm+.09*(R()-.5),flowers&&k===1);
+   }
+   if(flowers){
+    const root=knee.clone().lerp(tip,.79);
+    const high=Math.min(1.03-root.y,length*(.24+.12*R()));
+    for(let k=0;k<2;k++){
+     const a=turn+k*1.67+.40*(R()-.5),dx=Math.cos(a),dz=Math.sin(a);
+     const w=length*(k?.12:.17),h=high*(k?.68:1),flip=R()<.5?-1:1;
+     for(const q of [0,1])for(const side of [-1,1]){
+      const reach=q*(k?.07:.13);
+      v.set(root.x+dx*reach-dz*w*side,root.y+h*q,root.z+dz*reach+dx*w*side);
+      fitRadius(v);p.push(v.x,v.y,v.z);
+      nn.push(v.x+dx*.32-dz*side*.34,.40+.62*q,v.z+dz*.32+dx*side*.34);
+      uv.push(.5+U0+(.5+.5*side*flip)*DU,V0+DV*q);
+      const m=lum*(.68+.72*q)*(k?.91:1);
+      c.push(m*(1+warm),m,m*(1-warm));
+     }
+     connect(p.length/3-2);
+    }
+   }
+  }
+ }
+ // Small shoots between the forks break up the bare lower outline.
+ if(many>=10)for(let i=0;i<stems.length;i++){
+  const {a,at}=stems[i];
+  shoot(at(.14+.24*R()),a+R()*1.64-.82,R()*.85+.12,.46+.15*R(),(R()-.5)*2.8,.064,.89,.04,false);
+ }
+ // Bake the shade between branches. The sky is mostly blocked just below a clump.
+ // Push the normals out of the densest parts, into the gaps between neighbouring shoots.
+ if(!festive)for(let i=firstLeaf;i<p.length;i+=3){
+  let cover=0,x=0,z=0;
+  for(const a of centres){
+   const dx=a.x-p[i],dy=(a.y-p[i+1])/scale,dz=a.z-p[i+2];
+   const w=1-(dx*dx+dz*dz+(dy-.14)**2)*4.3;
+   if(w>0){cover+=w*w;x-=dx*w*w;z-=dz*w*w}
+  }
+  const sky=1/(1+cover*(14/n));
+  const shade=.49+.67*sky;
+  c[i]*=shade*(.92+.08*sky);c[i+1]*=shade;c[i+2]*=shade;
+  nn[i]+=.65*x;nn[i+2]+=.65*z;
  }
  return shape(p,nn,uv,c,index);
+}
+
+// The shadow and colour passes share the same tile. Encode the kind of
+// shoot in spare u ranges instead of another attribute or draw call.
+const plantUV=`#include <uv_vertex>
+ float kind=0.;
+ #ifdef USE_INSTANCING_COLOR
+ kind=floor(instanceColor.r+.5);
+ float pic=kind;
+ if(uv.x>1.){pic=${tile.miza}.;vMapUv.x-=1.;}
+ else if(uv.x>.5){
+  vMapUv.x-=.5;
+  if(kind==${tile.cerini}.)pic=${tile['cerinu ziedi']}.;
+  if(kind==${tile.jasmins}.)pic=${tile['jasminu ziedi']}.;
+ }
+ else if(uv.x<0.){
+  vMapUv.x=-vMapUv.x;
+  if(kind==${tile.cerini}.)pic=${tile['cerinu lapas']}.;
+  if(kind>=${tile.jasmins}.&&kind<=${tile.hortenzija}.)pic=kind-${tile.jasmins-tile['jasminu lapas']}.;
+ }
+ vMapUv+=vec2(mod(pic,8.)*.125,-floor(pic/8.)*${(1/ROWS).toFixed(7)});
+ #endif`;
+
+// Each shrub turns a little as it grows, keeping its measured radius.
+// The town shadow is cached for several metres, so it follows this rest
+// shape. The live sprays sway to either side of it in the colour pass.
+const plantPose=`#include <begin_vertex>
+ ${light?'':`#ifdef USE_INSTANCING_COLOR
+ if(kind>=${BUSH}.&&kind<${GARDEN}.){
+  float lean=sin(dot(instanceMatrix[3].xz,vec2(.73,.41))),turn=.36*position.y*lean;
+  transformed.y+=.32*lean*(position.x-.46*position.z)*position.y*(1.-position.y);
+  float c=cos(turn),s=sin(turn);
+  transformed.xz=mat2(c,s,-s,c)*transformed.xz;
+ }
+ #endif`}`;
+function plantVertex(source){
+ return source.replace('#include <uv_vertex>',plantUV).replace('#include <begin_vertex>',plantPose);
+}
+function plantDepth(){
+ const m=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
+ m.onBeforeCompile=shader=>{shader.vertexShader=plantVertex(shader.vertexShader)};
+ return m;
 }
 
 /** The colour of an instance carries its tile, its brightness and its warmth. */
@@ -76,18 +250,14 @@ function plantMaterial(time){
  material.defines={NO_SNOW:1};
  material.onBeforeCompile=shader=>{
   shader.uniforms.time=time;
-  shader.vertexShader='uniform float time;\n'+gusts+shader.vertexShader
-   .replace('#include <uv_vertex>',`#include <uv_vertex>
-    float kind=0.;
-    #ifdef USE_INSTANCING_COLOR
-    kind=floor(instanceColor.r+.5);
-    vMapUv+=vec2(mod(kind,8.)*.125,-floor(kind/8.)*${(1/ROWS).toFixed(7)});
-    #endif`)
+  const facing=light||festive?'':'varying float spray;\n';
+  shader.vertexShader=facing+'uniform float time;\n'+gusts+plantVertex(shader.vertexShader)
    .replace('#include <color_vertex>',`#include <color_vertex>
+    ${light||festive?'':`spray=step(${BUSH-.5},kind)*step(kind,${GARDEN-.5})*step(uv.x,1.);`}
     #ifdef USE_INSTANCING_COLOR
     vColor.rgb=color*instanceColor.g*vec3(1.+instanceColor.b,1.,1.-instanceColor.b);
     #endif`)
-   .replace('#include <begin_vertex>',`#include <begin_vertex>
+   .replace('#include <project_vertex>',`
     #ifdef USE_INSTANCING
     {
      vec2 from=instanceMatrix[3].xz;
@@ -98,17 +268,32 @@ function plantMaterial(time){
      // The gusts of the trees, a fast nod of each plant and, in a bush, of each spray.
      float gust=.2+1.1*gusts(from,time),own=dot(from,vec2(.9,1.3));
      float nod=sin(time*mix(2.3,1.5,bush)+own+bush*dot(position,vec3(3.,1.7,-2.6)));
-     vec2 lean=vec2(.8,.6)*high*gust*mix((.05+.10*nod)*min(1.,high),.006+.016*nod,bush);
+     vec2 lean=vec2(.8,.6)*high*gust*mix((.05+.10*nod)*min(1.,high),.014*nod,bush);
      transformed.x+=dot(lean,instanceMatrix[0].xz)/dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz);
      transformed.z+=dot(lean,instanceMatrix[2].xz)/dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz);
     }
-    #endif`);
-  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+    #endif
+    #include <project_vertex>`);
+  shader.fragmentShader=facing+shader.fragmentShader.replace('#include <map_fragment>',`
     vec4 leaves=texture2D(map,vMapUv,-.7);
     diffuseColor.rgb*=min(vec3(1.),leaves.rgb/max(leaves.a,.08));
     // Thin stems must not dissolve in the distance.
-    diffuseColor.a*=leaves.a*(1.+.022*vViewPosition.z);`)
-   .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')
+    diffuseColor.a*=leaves.a*(1.+.022*vViewPosition.z);
+    ${light||festive?'':`// A spray seen edge-on would be a hard line. Only thin the ones in the foreground.
+    if(spray>.5){
+     vec3 sheet=cross(dFdx(vViewPosition),dFdy(vViewPosition));
+     float face=abs(dot(sheet,vViewPosition))*inversesqrt(max(1.e-14,dot(sheet,sheet)*dot(vViewPosition,vViewPosition)));
+     diffuseColor.a*=mix(smoothstep(.12,.49,face),1.,smoothstep(8.,22.,vViewPosition.z));
+    }`}`)
+   .replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
+    normal=normalize(vNormal);
+    ${light||festive?'':`// Catch the light differently on each half of a leaf.
+    if(spray>.5){
+     vec3 sky=viewMatrix[1].xyz;
+     float tilt=clamp((leaves.g-.15)*2.1,-.23,.42);
+     float yaw=clamp((leaves.r-.61*leaves.g)*4.5,-.35,.35);
+     normal=normalize(normal+sky*tilt+cross(normal,sky)*yaw);
+    }`}`)
    // Thin leaves and petals glow against the sun.
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
     #if NUM_DIR_LIGHTS > 0
@@ -445,14 +630,14 @@ function surveyedShrubs(town,put){
 }
 
 export function greenery(scene,town){
- const material=plantMaterial(windTime),tone=new T.Color(),reach=pick(80,130,190,240);
- const far=[crown(20,0,41),crown(20,.6,42)],kinds=['zemie krūmi','augstie krūmi'].map((name,i)=>instances(scene,{name,near:light?far[i]:crown(pick(20,50,80,110),i*.6,41+i),far:light?null:far[i],material,lod:pick(80,30,45,60),reach,shadow:pick(0,30,45,60)}));
+ const material=plantMaterial(windTime),depthMaterial=plantDepth(),tone=new T.Color(),reach=pick(80,130,190,240);
+ const far=[crown(20,0,41),crown(20,.6,42)],kinds=['zemie krūmi','augstie krūmi'].map((name,i)=>instances(scene,{name,near:light?far[i]:crown(pick(20,50,100,150),i*.6,41+i),far:light?null:far[i],material,depthMaterial,lod:pick(80,30,45,60),reach,shadow:pick(0,30,45,60)}));
  plantBushes(town,({x,z,yaw,r,h,up,kind,tone:t,warm})=>kinds[up].put({x,z,y:H(x,z)-.05,yaw,scale:r,sy:h,color:tone.setRGB(kind,t,warm),
   // As wide as its leaves are thick; the tips of the sprays brush past.
   solid:{kind:'hedge',radius:r*.78,height:h}}));
  surveyedShrubs(town,({x,z,yaw,r,h,up,kind,tone:t,warm})=>kinds[up].put({x,z,y:H(x,z)-.05,yaw,scale:r,sy:h,color:tone.setRGB(kind,t,warm)}));
  if(!light&&!festive){
-  const garden=instances(scene,{name:'puķes dobēs',near:clump(pick(3,3,4,6)),far:clump(2),material,lod:pick(1,16,26,38),reach:FLOWERS,shadow:pick(0,0,0,24)});
+  const garden=instances(scene,{name:'puķes dobēs',near:clump(pick(3,3,4,6)),far:clump(2),material,depthMaterial,lod:pick(1,16,26,38),reach:FLOWERS,shadow:pick(0,0,0,24)});
   const put=({x,z,yaw,r,h,kind,tone:t,warm,lift=-.03})=>garden.put({x,z,y:H(x,z)+lift,yaw,scale:r,sy:h,color:tone.setRGB(kind,t,warm)});
   plantBeds(town,put);plantIsland(put);
   kinds.push(garden);
