@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.310',date:'27.12.2026.',title:'Atkal redzami punkti slīdes laikā drifta sacensībās',changes:[
+  ['Drifta punkti slīdes laikā',
+   'Drifta sacensībās blakus ieskaitītajiem punktiem zaļā krāsā redzi, cik punktu krājas pašreizējā slīdē un kāds ir reizinātājs',
+   'Pēc 1,2 sekundēm bez slīdes vai finišā punkti pāriet kopējā rezultātā. Spēcīgs trieciens atņem tikai neieskaitītos punktus']
+ ]},
  {version:'1.309',date:'27.12.2026.',title:'Dabiskāka atraušanās un piezemēšanās Vecpilī un vēl 1 jaunums',changes:[
   ['Dabiskāks lēciens Vecpilī',
    'Uz tramplīna piekare izstiepjas. Auto slīpums gaisā atkarīgs no ieskrējiena un nogāzes, to mazliet vari mainīt ar gāzi un bremzēm',
