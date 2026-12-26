@@ -7,14 +7,14 @@ const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.
  export * from './condition.js';export {career} from './career.js';export {move} from './dynamics.js';export {specs} from './specs.js';
  export {tuned,stock,peak,tanks,parts} from './tuning.js';`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {career,move,specs,tuned,stock,peak,tanks,whole,strike,live,worn,lamps,strength,remapRange,stage2Range,costOf,mend,restored,HEAT,systems}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {career,move,specs,tuned,stock,peak,tanks,whole,strike,live,worn,lamps,strength,remapRange,stage2Range,costOf,restored,HEAT,systems,FLOOR,health}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const say=process.argv.includes('numbers')?console.log:()=>{};
 const keys={forward:true,back:false,left:false,right:false,hand:false},fresh=(speed=0)=>({speed,slip:0,steer:0,turn:0,dir:0});
 const front=speed=>({x:0,z:-2.1,nx:0,nz:1,speed}),side=speed=>({x:.85,z:-1.3,nx:-1,nz:0,speed});
 const ids=c=>lamps(c).map(l=>l.id+(l.bad?'!':''));
 const sprint=(spec,to=100)=>{const c=fresh();let t=0;while(c.speed*3.6<to&&t<90){move(c,.01,keys,0,0,spec);t+=.01}return t};
 /** Flat out for so many seconds; the hottest it got. */
-const thrash=(kind,t,c,secs=240)=>{const car=fresh(),factory=specs[kind];let top=0;for(let i=0;i<secs*50;i++){const spec=worn(tuned(factory,t),c);move(car,.02,keys,0,0,spec);live(c,.02,car.engine,factory,spec,t,car.speed);top=Math.max(top,c.temp)}return top};
+const thrash=(kind,t,c,secs=240)=>{const car=fresh(),factory=specs[kind];let top=0;for(let i=0;i<secs*50;i++){const spec=worn(tuned(factory,t),c);move(car,.02,keys,0,0,spec);live(c,.02,car.engine,factory,spec,car.speed);top=Math.max(top,c.temp)}return top};
 const mighty=kind=>({...stock(),hibrids:true,lielsprauslas:true,kompresors:kind==='cls500'||kind==='e39',stage2:45});
 
 test('A whole car is the very same car as before, with no lamp lit',()=>{
@@ -23,9 +23,9 @@ test('A whole car is the very same car as before, with no lamp lit',()=>{
  const c=career();assert.equal(c.spec('bmw'),tuned(specs.bmw,c.car('bmw')));
 });
 test('A blow breaks what is behind that place, and a scratch breaks nothing',()=>{
- const a=whole();assert.ok(!strike(a,front(3.9)));assert.deepEqual(a,whole());
+ const a=whole();assert.ok(!strike(a,front(5.9)));assert.deepEqual(a,whole());
  strike(a,front(20));assert.ok(a.dzese<a.motors&&a.motors<100&&a.ella<100&&a.riepas.every(p=>p===100)&&a.bremzes===100);
- const b=whole();strike(b,side(14));assert.ok(b.riepas[1]<80&&b.riepas[0]===100&&b.piekare<90&&b.greizs>0&&b.motors===100);
+ const b=whole();strike(b,side(14));assert.ok(b.riepas[1]<92&&b.riepas[0]===100&&b.piekare<94&&b.greizs>0&&b.motors===100);
  const rear=whole();strike(rear,{x:0,z:2.2,nx:0,nz:-1,speed:20});assert.ok(rear.motors===100&&rear.dzese===100&&rear.piekare<100);
  for(const v of [8,14,20,28]){const c=whole();let n=0;while(!ids(c).length){strike(c,front(v));n++}say(Math.round(v*3.6)+' km/h pret sienu: pirmā lampiņa pēc '+n+'. trieciena ('+ids(c)+')')}
 });
@@ -42,9 +42,13 @@ test('No whole car overheats, whatever is in it; a holed radiator is found out b
  say('BMW ar 55 % dzesēšanu, 4 min pilnā gāzē: rūpnīcas '+plain.toFixed(0)+'°, Stage 2 '+strong.toFixed(0)+'°');
  assert.ok(plain<HEAT.warn&&strong>HEAT.bad,plain+' '+strong);
 });
-test('Overheating and no oil ruin the engine, and even then the car crawls on',()=>{
- const c={...whole(),dzese:20,ella:20};thrash('bmw',mighty('bmw'),c,900);assert.ok(c.motors<25,'engine '+c.motors);assert.ok(strength(c)>=.3);
- const spec=worn(tuned(specs.bmw,stock()),{...whole(),motors:0,temp:HEAT.most,riepas:[20,20,20,20]});assert.ok(sprint(spec,50)<40);
+test('Nothing falls below the floor, a leak never turns a lamp red, and the worst car still drives',()=>{
+ const c=whole();for(let i=0;i<200;i++){strike(c,front(28));strike(c,side(28));strike(c,{...side(28),x:-.85,nx:1})}
+ for(const id in systems)assert.ok(health(c,id)>=FLOOR,id);
+ thrash('bmw',mighty('bmw'),c,900);assert.ok(c.motors>=FLOOR&&strength(c)>=.66,strength(c));
+ const spec=tuned(specs.bmw,stock()),ruin=worn(spec,{...whole(),...Object.fromEntries(Object.keys(systems).map(id=>[id,FLOOR])),riepas:[FLOOR,FLOOR,FLOOR,FLOOR],temp:HEAT.most});
+ say('BMW 0-100: vesels '+sprint(spec).toFixed(1)+' s, viss sabojāts '+sprint(ruin).toFixed(1)+' s');assert.ok(sprint(ruin)<sprint(spec)*1.7);
+ for(const [id,o] of [['ella',{ella:59}],['riepas',{riepas:[74,100,100,100]}],['dzese',{dzese:59}]]){const d={...whole(),...o};thrash('bmw',stock(),d,3600);assert.ok(lamps(d).length&&!lamps(d).some(l=>l.bad),id)}
 });
 test('Faults are felt: power, brakes, grip and a pull to one side',()=>{
  const spec=tuned(specs.bmw,stock()),stop=s=>{const c=fresh(27.8);let d=0;for(let i=0;i<3000&&c.speed>.1;i++){move(c,.01,{...keys,forward:false,back:true},0,0,s);d+=c.speed*.01}return d};
@@ -53,8 +57,8 @@ test('Faults are felt: power, brakes, grip and a pull to one side',()=>{
   const s=worn(spec,{...whole(),...o});say(name.padEnd(30)+' 0-100 '+sprint(s).toFixed(1)+' s, bremzē '+stop(s).toFixed(0)+' m, 2 s bez stūres '+drift(s).toFixed(1)+'°');
  }
  const s=o=>worn(spec,{...whole(),...o});
- assert.ok(sprint(s({motors:40}))>sprint(spec)*1.15);assert.ok(stop(s({bremzes:20}))>stop(spec)*1.04);
- assert.ok(Math.abs(drift(spec))<.1);assert.ok(drift(s({riepas:[20,100,100,100]}))<-.5);assert.ok(drift(s({riepas:[100,20,100,100]}))>.5);assert.ok(drift(s({piekare:20,greizs:1}))>.5);
+ assert.ok(sprint(s({motors:40}))>sprint(spec)*1.08);assert.ok(stop(s({bremzes:FLOOR}))>stop(spec)*1.04);
+ assert.ok(Math.abs(drift(spec))<.1);assert.ok(drift(s({riepas:[FLOOR,100,100,100]}))<-.4);assert.ok(drift(s({riepas:[100,FLOOR,100,100]}))>.4);assert.ok(drift(s({piekare:FLOOR,greizs:1}))>.5);
  for(const id in specs)if(tanks[id]){const c=fresh();for(let i=0;i<1500;i++)move(c,.02,{...keys,left:i%300<100},0,0,worn(tuned(specs[id],stock()),{...whole(),motors:10,bremzes:0,piekare:0,greizs:-1,riepas:[0,60,20,90],temp:130}));assert.ok(Number.isFinite(c.speed+c.slip+c.turn)&&c.speed>3,id)}
 });
 test('What Gatis gets out of an engine depends on its state, and a sick one he sends away without taking money',()=>{
@@ -67,12 +71,16 @@ test('What Gatis gets out of an engine depends on its state, and a sick one he s
  const two=career();two.state.money=1e6;Object.assign(two.car('bmw'),{hibrids:true,lielsprauslas:true});two.car('bmw').stavoklis.motors=60;assert.equal(two.stage2('bmw').result,'sick');
  two.car('bmw').stavoklis.motors=76;for(let i=0;i<200;i++){const {n}=two.stage2('bmw');assert.ok(n>=30&&n<=stage2Range(two.car('bmw').stavoklis).high)}
 });
-test('Repairs cost by the per cent, a poor driver gets a part, and all of it is stored',()=>{
- const c=career(),t=c.car('bmw');Object.assign(t.stavoklis,{motors:50,dzese:40,riepas:[30,100,100,100]});
- assert.equal(c.mendCost('bmw','motors'),50*systems.motors.price);c.state.money=300;assert.equal(c.mend('bmw','motors'),'part');assert.ok(Math.abs(t.stavoklis.motors-75)<.1&&c.state.money===0);
- assert.equal(c.mend('bmw'),'money');c.state.money=1e4;const all=c.mendCost('bmw');assert.equal(c.mend('bmw'),'ok');assert.equal(c.state.money,1e4-all);assert.deepEqual(ids(t.stavoklis),[]);assert.equal(c.mend('bmw'),'have');
+test('Repairs are complete and cost at most a quarter of the money: nobody gets stuck, all of it is stored',()=>{
+ const ruin={motors:50,dzese:40,riepas:[30,100,100,100]},c=career(),t=c.car('bmw');Object.assign(t.stavoklis,ruin);
+ const full=c.mendCost('bmw');assert.equal(full,50*systems.motors.price+60*systems.dzese.price+70*systems.riepas.price);
+ c.state.money=1e4;assert.equal(c.mendPrice('bmw','motors'),50*systems.motors.price,'who can pay pays all of it');
+ for(const money of [0,1,40,250,900]){
+  Object.assign(t.stavoklis,ruin,{riepas:[30,100,100,100]});c.state.money=money;assert.ok(c.mendPrice('bmw')<=money/4);
+  assert.equal(c.mend('bmw'),'ok');assert.ok(c.state.money>=money*.75);assert.deepEqual(ids(t.stavoklis),[]);assert.equal(c.mend('bmw'),'have');
+ }
+ Object.assign(t.stavoklis,ruin,{riepas:[30,100,100,100]});c.state.money=100;for(const id in systems)c.mend('bmw',id);assert.ok(c.state.money>=50,'one by one as well');assert.equal(c.mendCost('bmw'),0);
  let text='';const d=career({save:x=>text=x});d.car('bmw').stavoklis.ella=33;d.store();assert.equal(career({saved:text}).car('bmw').stavoklis.ella,33);
  for(const junk of [undefined,null,7,'x',{motors:'a',riepas:3,temp:NaN},{motors:-5,riepas:[1e9]}])assert.ok(Number.isFinite(costOf(restored(junk),'motors')+costOf(restored(junk),'riepas')));
  assert.equal(career({saved:'{"cars":{"bmw":{"shape":10}}}'}).mendCost('bmw'),0,'a car from before has no faults');
- assert.ok(mend(whole(),'motors',100)===0);
 });

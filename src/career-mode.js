@@ -574,12 +574,13 @@ export function careerMode(host){
   const t=own();if(!t)return;
   const now=t.stavoklis,all=life.mendCost(car.kind),left=Math.round(strength({...now,temp:HEAT.calm})*100);
   rows.push(['Motora jauda',left+' %'],['Kļūdu kodi',Object.keys(systems).filter(id=>health(now,id)<systems[id].warn).map(id=>systems[id].code).join(', ')||'nav']);
-  const fix=id=>{const done=life.mend(car.kind,id);if(done==='ok'||done==='part'){fit();serviced(done==='ok'?'Gatavs. Lampiņa nodzisusi.':'Par šo naudu izdarīju, cik varēju. Pārējo, kad nopelnīsi.')}};
-  const price=cost=>cost?euro(Math.min(cost,s.money)):'✓',part=cost=>cost>s.money?'. Pilnībā '+euro(cost):'';
-  choice(box,{title:'Salabot visu',text:all?'Motors, šķidrumi, bremzes, piekare un riepas'+part(all):'Viss ir kārtībā',side:price(all),disabled:!all||s.money<1,act:()=>fix()});
+  const fix=id=>{if(life.mend(car.kind,id)==='ok'){fit();serviced('Gatavs. Lampiņa nodzisusi.')}};
+  const price=id=>{const cost=life.mendCost(car.kind,id),asks=life.mendPrice(car.kind,id);return !cost?'✓':asks?euro(asks):'Par velti'};
+  const cheap=all>life.mendPrice(car.kind)?'. Svilpe piekāpjas, pilnā cena '+euro(all):'';
+  choice(box,{title:'Salabot visu',text:all?'Motors, šķidrumi, bremzes, piekare un riepas'+cheap:'Viss ir kārtībā',side:price(),disabled:!all,act:()=>fix()});
   for(const id of Object.keys(systems)){
    const cost=life.mendCost(car.kind,id),now100=Math.round(health(now,id));
-   choice(box,{title:systems[id].name+' · '+(id==='riepas'?(now100/100*BAR).toFixed(1).replace('.',',')+' bar':now100+' %'),text:tells[id]+part(cost),side:price(cost),disabled:!cost||s.money<1,act:()=>fix(id)});
+   choice(box,{title:systems[id].name+' · '+(id==='riepas'?(now100/100*BAR).toFixed(1).replace('.',',')+' bar':now100+' %'),text:tells[id],side:price(id),disabled:!cost,act:()=>fix(id)});
    const row=box.lastChild;row.classList.add('system');row.classList.toggle('warn',now100<systems[id].warn);row.classList.toggle('bad',now100<systems[id].bad);row.style.setProperty('--state',now100+'%');
   }
  }

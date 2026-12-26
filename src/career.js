@@ -386,7 +386,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
    s.hour+=dt*24/DAY;if(s.hour>=24){s.hour%=24;s.drift=0}
    s.busy=Math.max(0,s.busy-dt);changed=true;
    const t=s.cars[kind];
-   if(t&&engine){const now=c.spec(kind);t.fuel=Math.max(0,t.fuel-burn(dt,engine,now,t));live(t.stavoklis,dt,engine,specs[kind],now,t,speed)}
+   if(t&&engine){const now=c.spec(kind);t.fuel=Math.max(0,t.fuel-burn(dt,engine,now,t));live(t.stavoklis,dt,engine,specs[kind],now,speed)}
    knock.left-=dt;
    const through=age(dt);if(through.length||!kept&&since+dt>8)c.store();else if((since+=dt)>8){since=0;later(()=>{if(changed)c.store()})}
    return through;
@@ -408,11 +408,13 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   },
   /** Euros for one system of condition.js, or for all of them. */
   mendCost:(kind,id)=>s.cars[kind]?(id?[id]:Object.keys(systems)).reduce((sum,x)=>sum+costOf(s.cars[kind].stavoklis,x),0):0,
-  /** Repairs it, with less money only partly: 'ok', 'part', 'have' or 'money'. */
+  /** What Svilpe asks for it: for the whole car never over a quarter of the money there is, so nobody is ever stuck with a broken one. */
+  mendPrice(kind,id){const all=c.mendCost(kind),cost=c.mendCost(kind,id),most=s.money/4;return all<=most?cost:Math.floor(cost*most/all)},
+  /** Repairs it completely: 'ok' or 'have'. */
   mend(kind,id){
-   const cost=c.mendCost(kind,id);if(cost<=0)return 'have';if(s.money<1)return 'money';
-   for(const x of id?[id]:Object.keys(systems))s.money-=mend(s.cars[kind].stavoklis,x,s.money);
-   c.store();return c.mendCost(kind,id)>0?'part':'ok';
+   if(c.mendCost(kind,id)<=0)return 'have';
+   s.money-=c.mendPrice(kind,id);for(const x of id?[id]:Object.keys(systems))mend(s.cars[kind].stavoklis,x);
+   c.store();return 'ok';
   },
   flush(){if(changed)c.store()},
   /** `time` is the seconds of a race, or the points of a drift contest or of the radars. */

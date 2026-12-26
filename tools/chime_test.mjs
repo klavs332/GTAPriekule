@@ -11,7 +11,7 @@ const listen=(w,from,to,at,kind='bmw')=>{const rang=[];for(let t=from;t<to;t+=16
 const on=(...ids)=>ids.map(id=>({id,bad:id===id.toUpperCase()})),none=()=>[];
 
 test('A crash that breaks many things rings once, shortly after',()=>{
- const w=warner(),c=whole();assert.deepEqual(listen(w,0,1000,()=>lamps(c)),[]);
+ const w=warner(),c={...whole(),motors:80,dzese:65,ella:65,piekare:75,riepas:[80,80,80,80]};assert.deepEqual(listen(w,0,1000,()=>lamps(c)),[]);
  strike(c,{x:.7,z:-2,nx:0,nz:1,speed:24});assert.ok(lamps(c).length>=3);
  const rang=listen(w,1000,1200,()=>lamps(c));strike(c,{x:.7,z:0,nx:-1,nz:0,speed:20}); // and into the next tree
  rang.push(...listen(w,1200,60000,()=>lamps(c)));assert.equal(rang.length,1);assert.ok(rang[0]>=1400&&rang[0]<1450);
