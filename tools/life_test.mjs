@@ -114,8 +114,8 @@ test('a walker glances at a passing car and looks away even if the driver stops'
 });
 
 /** Watches a town for so many hours. */
-function watch(hours,{seed=3,night=0,quiet=()=>true}={}){
- const random=dice(seed),l=life({random,snow:false}),p=wanderer(random),dt=.05,known=new Map(),r={met:0,walked:0,car:0,walk:0,most:0,hits:0,top:0,time:0,stops:0,meets:[]};
+function watch(hours,{seed=3,night=0,quiet=()=>true,turns=Infinity}={}){
+ const random=dice(seed),l=life({random,snow:false,turns}),p=wanderer(random),dt=.05,known=new Map(),r={met:0,walked:0,car:0,walk:0,most:0,hits:0,top:0,time:0,stops:0,meets:[]};
  let before={x:p.x,z:p.z},stood=0,stands=0;r.signals=new Set();
  for(let t=0;t<hours*3600;t+=dt){
   p.step(dt,l.cars);const jumped=Math.hypot(p.x-before.x,p.z-before.z)>25;before={x:p.x,z:p.z};
@@ -152,6 +152,10 @@ test('small-town traffic by day, fewer people and cars by night',()=>{
  assert.deepEqual(day.signals,new Set([-1,1]));
  assert.ok(every(night)>every(day)&&night.walked/night.time<day.walked/day.time,'quieter at night');
  assert.ok(day.top*3.6<51);
+});
+test('the same town when every search is spread over many steps, as in the game',()=>{
+ const r=watch(3,{seed:4,turns:3,quiet:t=>t%900<800});
+ assert.ok(r.time/60/r.met<2.4,'a car every '+(r.time/60/r.met).toFixed(1)+' min');assert.ok(r.time/60/r.walked<2.2,'a walker every '+(r.time/60/r.walked).toFixed(1)+' min');
 });
 test('gone at once when a race begins, and quiet for a while after it',()=>{
  let since=0;const random=dice(21),l=life({random,snow:false}),p=wanderer(random);let races=0,first=Infinity;
