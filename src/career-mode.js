@@ -962,7 +962,7 @@ export function careerMode(host){
      // Two shots can follow so closely that `popping` never goes out between them, so they are counted.
      if(o.shots===undefined)bang=o.popping&&!lit.has(o.id)?.8:0;
      else{known.set(o.id,o.shots);if((counted.get(o.id)??o.shots)!==o.shots)bang=o.force}
-     if(bang||o.popping||lit.has(o.id))list.push({...o,bang});o.popping?lit.add(o.id):lit.delete(o.id);
+     if(o.kit||bang||o.popping||lit.has(o.id))list.push({...o,bang});o.popping?lit.add(o.id):lit.delete(o.id);
     }
     if(bang&&!quiet&&!o.ghost)sound.shot(car,o,bang,piped(o.tune));
    }
