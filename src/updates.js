@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.288',date:'26.12.2026.',title:'Driftā ar stūri pilna gāze atkal tur augstus apgriezienus',changes:[
+  ['Drifts ar stūri',
+   'Driftā ar pilnu gāzi motors atkal griežas augstos apgriezienos',
+   'Palīgs vairāk pretstūrē, bet gāzi pieklusina tikai tad, kad auto tiešām sāk griezties apkārt']
+ ],numbers:[['Apgriezieni driftā, no sarkanās robežas','78 %','86 %']]},
  {version:'1.287',date:'26.12.2026.',title:'BMW M4 salons, E36 lukturi un RS4 zīme',changes:[
   ['BMW M4 salons',
    'Pa kreisi un pa labi pie jumta vairs nav cauruma, pa kuru redzēja debesis',
