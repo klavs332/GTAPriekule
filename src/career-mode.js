@@ -933,8 +933,12 @@ export function careerMode(host){
     write('racePlace',place+'/'+field.length);write('raceTimer',race.drift?points(race.points):table?points(table.find(o=>o.me).points):duel?Math.round(duel.gap)+' m':clock(time));
     const {laps,lapAt}=race.route;$('raceLap').hidden=!laps&&!duel;if(duel){const n=Math.ceil(duel.left);write('raceLap',Math.floor(n/60)+':'+String(n%60).padStart(2,'0'))}if(laps)write('raceLap','Aplis '+lapAt(race.left)+'/'+laps);
     $('race').classList.toggle('wrong',race.wrong||!!race.missed);write('raceInfo',race.missed?race.joker?.now?'Palaidi garām Džokeru! Griezies atpakaļ':'Palaidi garām karogus!':traps&&!race.wrong?traps:race.wrong?'Griezies apkārt!':race.drift?'Vēl '+Math.ceil(race.route.time-time)+' s · jāpārspēj '+points(Math.max(...race.cars.map(c=>c.points))):(race.joker?race.joker.done?'Džokers izbraukts · ':race.joker.now?'Tagad jābrauc Džokers · ':'Džokers vēl priekšā · ':'')+'Līdz finišam '+host.metres(race.left));
-    const gap=state==='run'?ghost.gap(time,race.left):null;
-    if(gap!==null&&!table&&!duel&&!knock?.last){write('raceGap',gapText(gap));$('raceGap').classList.toggle('good',gap<0)}
+    const gap=state==='run'&&!race.drift?ghost.gap(time,race.left):null;
+    if(race.drift){
+     const gain=race.pending;
+     write('raceGap',gain?'+'+points(gain)+' ×'+race.run.factor:'');
+     $('raceGap').classList.toggle('good',gain>0);
+    }else if(gap!==null&&!table&&!duel&&!knock?.last){write('raceGap',gapText(gap));$('raceGap').classList.toggle('good',gap<0)}
     if((bubble-=dt)<=0)$('chat').hidden=true;
     const said=state==='run'&&talkers?talkers.step(dt,{field,cars:race.others(),player:car,bump:hardest,left:race.left}):null;hardest=0;
     if(!host.paused())phone.step(dt);
