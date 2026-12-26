@@ -5,6 +5,25 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.313',date:'27.12.2026.',title:'Skats atpakaļ ar taustiņu V un vēl 1 jaunums',changes:[
+  ['Skats atpakaļ',
+   'Turi V, lai redzētu savu auto no priekšas un to, kas notiek aiz tevis',
+   'Atlaid, un uzreiz ir iepriekšējais skats, arī salonā',
+   'Pultij tas ir labās sviras spiediens (RS vai R3)',
+   'Taustiņu un pogu var mainīt iestatījumos, sadaļā Vadība'],
+  ['Auto bojājumi',
+   'Pēc daudzām sadursmēm cieš motors, dzesēšana, eļļa, bremzes, piekare un riepas, un to jūt braucot',
+   'Salabot var pie Svilpes “Hades Garage”, cilnē “Stāvoklis”. Ja naudas nepietiek visam, viņš izdara daļu darba',
+   'Kad notiek pirmais bojājums, spēle pasaka, kur to labot'],
+  ['Jauns spidometrs',
+   'Brīdinājuma lampiņas ir pašā spidometrā: dzeltena brīdina, sarkana mirgo, kad ir nopietni',
+   'Kad lampiņa iedegas, atskan gongs',
+   'Nobraukums ir kilometros ar vienu ciparu aiz komata',
+   'Telefonā ielas nosaukuma vietā ir nauda un laiks, tāpēc ekrāns ir tīrāks'],
+  ['Čipošana',
+   'Gata rezultāts ir atkarīgs no motora: vesels motors dod vairāk un drošāk, slims mazāk un nejaušāk']
+ ],numbers:[['Čips veselam motoram','+4 līdz +15 %','+8 līdz +14 %'],['Stage 2 veselam motoram','+30 līdz +45 %','+38 līdz +44 %']],
+ tip:'sacīkstē uz brīdi piespied V, lai redzētu, cik tuvu ir pretinieks. pirms brauc pie Gata, salabo motoru, dzesēšanu un eļļu pie Svilpes.'},
  {version:'1.312',date:'27.12.2026.',title:'Xbox Edge spēles palaišana 3D un pilnekrānā',changes:[
   ['Xbox pilnekrāns un 3D spēles palaišana',
    'Ja Edge ļauj ieslēgt pilnekrānu, ar kursoru nospied “Spēlēt pilnekrānā”',
