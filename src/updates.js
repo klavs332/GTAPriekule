@@ -5,6 +5,26 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.268',date:'26.12.2026.',title:'Auto maiņa bez sastinguša attēla',changes:[
+  ['Auto maiņa bez sastinguša attēla',
+   'Mainot auto vai tā izskatu, spēle vairs neapstājas uz vairākām sekundēm',
+   'Kamēr jaunais auto top, redzams vecais, un garāžas durvis atveras, kad jaunais ir gatavs']
+ ]},
+ {version:'1.267',date:'26.12.2026.',title:'iPhone: spēle vairs nepaliek neatvērta un pēc nokrišanas sāk vieglāk',changes:[
+  ['iPhone un citi telefoni',
+   'Ja pārslēdzies uz citu lietotni un atgriezies, 3D skats vairs nepaliek melns vai sastindzis',
+   'Sākuma lapu vairs neaizsedz kļūda, ja spēle atvērta no Facebook vai Messenger',
+   'Ja spēle telefonā nokrita, nākamreiz tā pati sāk ar vieglāku grafiku']
+ ],tip:'ja telefonā spēle nokrīt, aizver citas cilnes un atver to vēlreiz.'},
+ {version:'1.266',date:'26.12.2026.',title:'Zeme vairs neatpaliek no auto',changes:[
+  ['Zeme vairs neatpaliek no auto',
+   'Ātri braucot, ielas un zāle parādās laikus, nevis pēc vairākām sekundēm',
+   'Ja kaut kur zemes vēl nav, to aizpilda vispirms']
+ ]},
+ {version:'1.265',date:'26.12.2026.',title:'Sākuma lapa gatavo spēli arī paslēptā cilnē',changes:[
+  ['Ielāde arī citā cilnē',
+   'Spēle sagatavojas arī tad, ja pa to laiku pārslēdzies uz citu cilni']
+ ]},
  {version:'1.264',date:'26.12.2026.',title:'Pilsēta un šeideri top jau sākuma lapā',changes:[
   ['Īsāks ielādes ekrāns datorā',
    'Pilsēta un grafika datorā sagatavojas jau sākuma lapā',

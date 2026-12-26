@@ -1026,9 +1026,10 @@ export function ground(scene){
      // Keep previous resolution visible until the replacement is ready.
      // Aim upgrades at the closest ground, and leave all downgrades for last.
      const priority=existing&&!high?2e6:dx*dx+dz*dz;
-     queue.push({i,j,id,high,priority});
+     // A hole ahead of the car is worse than ground that is not sharp yet, and plain ground is quickly there.
+     queue.push({i,j,id,high,priority,turn:existing&&high?1e6+priority:priority});
    }
-   queue.sort((a,b)=>b.priority-a.priority);
+   queue.sort((a,b)=>b.turn-a.turn);
    for(const [id,m] of tiles)if(!needed.has(id)){
      scene.remove(m);
      if(visiting)continue;

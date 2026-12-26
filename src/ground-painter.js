@@ -35,7 +35,10 @@ export function brush(scope){
  scope.onmessage=({data:m})=>{
   try{
    if(m.names){
-    names=m.names;images=m.images.map(i=>{const o=new OffscreenCanvas(i.width,i.height);o.getContext('2d').putImageData(i,0,0);return o});
+    names=m.names;
+    // In ordinary memory, like the ground itself. From the graphics card the shade of every single tree would be read back
+    // while the game keeps the card busy: up to 10 ms a tree, and a tile with 400 trees came seconds after the car.
+    images=m.images.map(i=>{const o=new OffscreenCanvas(i.width,i.height);o.getContext('2d',{willReadFrequently:true}).putImageData(i,0,0);return o});
     // Some browsers answer with other colours to protect the visitor. Then the ground is painted as before.
     open(8);c.fillStyle='#a5ba64';c.fillRect(0,0,8,8);const d=c.getImageData(0,0,8,8).data;
     let good=true;for(let i=0;i<d.length;i++)if(Math.abs(d[i]-[165,186,100,255][i%4])>3)good=false;
