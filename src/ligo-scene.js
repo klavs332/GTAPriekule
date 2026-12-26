@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {roadHeight} from './height.js';
-import {atVecpils,circuit,walls} from './vecpils.js';
+import {atVecpils,circuit,walls,lanes,local} from './vecpils.js';
 import {edges as ligoEdges,grid,route as oval,ligoStart,beside,tracks as ligoTracks,closeTo} from './ligo.js';
 import {light,medium,pick} from './device.js';
 import {ligoDetails} from './ligo-details.js';
@@ -9,7 +9,7 @@ const PLAIN=pick(18,28,38); // metres to a piece of the tyre wall, beyond which 
 // Repeated shapes are instanced. Only the nearby sections need individual
 // tyre profiles. A continuous dark core remains visible from across the field.
 function build(group,cross=false){
- const route=cross?circuit.p:oval,tracks=cross?[circuit]:ligoTracks,edges=cross?walls:ligoEdges;
+ const route=cross?circuit.p:oval,tracks=cross?lanes:ligoTracks,edges=cross?walls:ligoEdges;
  const y=roadHeight(),cube=new T.BoxGeometry(),round=new T.CylinderGeometry(.5,.5,1,8);
  const rubber=new T.LatheGeometry([[.20,-.12],[.36,-.12],[.42,-.082],[.42,.082],[.36,.12],[.20,.12],[.20,-.12]].map(p=>new T.Vector2(...p)),light?8:14);
  // From some way off a tyre is only its outline. Most of them are that far.
@@ -46,8 +46,8 @@ function build(group,cross=false){
    last=cross;
   }
  }
- for(const {line,bank,tops} of edges){
-  if(bank){earth(line,1,tops);continue}
+ for(const {line,bank,tops,side} of edges){
+  if(bank){earth(line,side,tops);continue}
   let along=.39;
   for(let i=1;i<line.length;i++){
    const [a,b]=line[i-1],[u,v]=line[i],dx=u-a,dz=v-b,len=Math.hypot(dx,dz);
@@ -66,7 +66,7 @@ function build(group,cross=false){
  // Stones thrown out of the lane lie along both sides of it.
  for(const {p,w} of tracks)for(const side of [-1,1])for(let i=1;i<p.length;i++){
   const len=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);
-  for(let n=Math.floor(len*pick(0,1.5,4)+rand());n>0;n--){
+  for(let n=Math.floor(len*(cross?pick(0,.35,.8):pick(0,1.5,4))+rand());n>0;n--){
    const u=side*(w/2+.35-1.9*rand()**1.6),t=rand(),a=beside(p,i-1,u),b=beside(p,i,u);
    const x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t,size=.035+.085*rand()**2.2;
    if(tracks.some(o=>o.p!==p&&closeTo([x,z],o.p,o.w/2-1.6)))continue;
@@ -153,9 +153,8 @@ function build(group,cross=false){
   fork.sign(0,1.58,-.07,3.72,.72,'DŽOKERS  ↑','#105a71');
  }
  // Elevated marshal platforms and the white timing hut seen on the first bend.
- const [x0,z0]=route[0],local=(x,z,a,...rest)=>[x0+x,z0+z,a,...rest];
- const posts=cross?[local(62,-15,0),local(152,-44,-1.5),local(95,-151,1.9),local(26,-191,-2.1),
-  local(-126,-190,3),local(-100,-95,2.7),local(-111,-42,3.2),local(-56,-14,0)]:[
+ const posts=cross?[local(99,-78,1.5),local(58,-5,-1.5),local(97,31,1.3),local(22,99,-1.5),
+  local(43,182,3),local(-12,77,-1.5),local(31,-54,0),local(-98,-43,-1.5)]:[
   [2116,-1360,3.55],[2180,-1240,.65],[2214,-1199,2.8],[2189,-1340,4.1],
   [2123,-1395,2.1],[2038,-1434,0],[1928,-1377,1.2],[2040,-1342,.2]
  ];
@@ -169,7 +168,7 @@ function build(group,cross=false){
   sign(0,1.86,-.91,1.14,.64,'T '+(i+1),'#ffa329','#191d20');
   person(F,0,1.26,.15,0xfc7824);
  }
- const hut=cross?frame(...local(18,-17,0)):frame(2095,-1330,Math.PI+.19);
+ const hut=cross?frame(...local(93,-137,1.23)):frame(2095,-1330,Math.PI+.19);
  hut.box(0,1,0,6.4,2.75,3.4,cream);hut.box(0,2.57,0,6.45,.38,3.42,dark);
  for(const s of [-1,1])hut.box(s*3.1,2.92,0,.13,1.52,3.42,steel);
  hut.box(0,3.96,0,7.3,.18,4.04,0xa9aea9);
@@ -179,7 +178,7 @@ function build(group,cross=false){
 
  // Spectators behind taped boundaries, the pink parasol at the S and two pit tents.
  const shirts=[0xd5d1ba,0x27323a,0x475782,0x638445,0xb93321,0xc0ad40,0x607590];
- for(const [x,z,dir,count] of cross?[local(-9,15,heading,43),local(61,15,heading,37),local(110,-237,-1.24,21),local(-165,-158,Math.PI,22)]:[[2037,-1301,ligoStart.dir,23],[2128,-1399,1.52,18],[1981,-1450,1.01,12],[2141,-1320,2.1,14],[2070,-1330,1.63,10]]){
+ for(const [x,z,dir,count] of cross?[local(78,-160,-.36,38),local(-48,-142,heading+Math.PI,41),local(92,-23,-.09,36),local(-103,-82,Math.PI,24)]:[[2037,-1301,ligoStart.dir,23],[2128,-1399,1.52,18],[1981,-1450,1.01,12],[2141,-1320,2.1,14],[2070,-1330,1.63,10]]){
   const F=frame(x,z,dir);
   for(let i=0;i<count;i++){
    const u=rand()*2.75,v=(i-count/2)*1.13+(rand()-.5)*.49;
@@ -189,10 +188,10 @@ function build(group,cross=false){
    if(!light||i%2)person(F,u,y(a,b)-F.h,v,shirts[Math.floor(rand()*shirts.length)]);
   }
  }
- const parasol=cross?frame(...local(42,19,0)):frame(2124,-1398,0);
+ const parasol=cross?frame(...local(99,-11,0)):frame(2124,-1398,0);
  parasol.box(0,1.1,0,.07,2.35,.07,steel);
  parasol.box(0,2.45,0,1,.62,1,0xd9759f,new T.CylinderGeometry(.13,1.63,1,8));
- for(const [x,z,dir,col] of cross?[local(-16,-23,heading,red),local(-9,-23,heading,cream),local(-2,-23,heading,0x395d92)]:[[2090,-1292,.9,0x395d92],[2114,-1264,.9,cream],[2041,-1288,ligoStart.dir,red]]){
+ for(const [x,z,dir,col] of cross?[local(24,-182,-.35,red),local(26,-176,-.35,cream),local(28,-170,-.35,0x395d92)]:[[2090,-1292,.9,0x395d92],[2114,-1264,.9,cream],[2041,-1288,ligoStart.dir,red]]){
   const {box}=frame(x,z,dir);
   for(const a of [-2,2])for(const b of [-2,2])box(a,.97,b,.065,2.66,.065,steel);
   box(0,2.29,0,4.38,.33,4.38,col);
@@ -202,8 +201,8 @@ function build(group,cross=false){
   // A tree line behind the spectators, with gaps on the straights.
   const crown=new T.IcosahedronGeometry(.5,1);
   for(let i=0;i<320;i++){
-   const a=rand()*Math.PI*2,x=x0+Math.cos(a)*(190+rand()*39),z=z0-110+Math.sin(a)*(151+rand()*32);
-   if(closeTo([x,z],route,26))continue;
+   const a=rand()*Math.PI*2,[x,z]=local(Math.cos(a)*(121+rand()*32),Math.sin(a)*(200+rand()*27));
+   if(tracks.some(t=>closeTo([x,z],t.p,26)))continue;
    const h=y(x,z),size=5+rand()*9;
    place(round,x,h+size*.22,z,.34,size*.55,.34,a,wood);
    for(let j=0;j<3;j++)place(crown,x+rand()*4-2,h+size*(.55+.12*j),z+rand()*4-2,size*.55,size*.65,size*.55,a,[0x485c28,0x687d36,0x81904a][j]);
