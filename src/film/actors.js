@@ -44,12 +44,19 @@ function pointNormals(p,tris,pair,out=new Float32Array(p.length)){
  for(let i=0;i<out.length;i+=3){const l=Math.hypot(out[i],out[i+1],out[i+2])||1;out[i]/=l;out[i+1]/=l;out[i+2]/=l}
  return out;
 }
-function geometry(row,read,info){
+function geometry(row,read,info,profile){
  const {points:n,vertices:v,span,at}=row,q=read(Uint16Array,n,3,true),bones=read(Uint8Array,n,4),shares=read(Uint8Array,n,4);
  const pair=read(Uint16Array,v,1,true),st=read(Uint16Array,v,2,true),tris=read(Uint16Array,row.triangles*3,1,true);
  const own=row.normal&&read(Int8Array,v,3),tint=row.color,color=tint&&read(Uint8Array,v,tint);
+ // The team has its own hair. Consume the packed
+ // streams but don't expand their morph targets or upload them to the GPU.
+ if(profile&&row.material==='hair'){
+  for(const [,count] of row.morphs){read(Uint16Array,count,1);read(Int16Array,count,3)}
+  return null;
+ }
  const p=new Float32Array(n*3);for(let i=0;i<p.length;i++)p[i]=q[i]/65535*span+at[i%3];
  if(info.name==='gatis'&&row.material==='skin')roundEars(p,tris,pair);
+ profile?.shape(p,row);
  const wide=(a,k,Kind=Float32Array)=>{const o=new Kind(v*k);for(let i=0;i<v;i++)for(let j=0;j<k;j++)o[i*k+j]=a[pair[i]*k+j];return o};
  const g=new T.BufferGeometry(),normal=own?null:pointNormals(p,tris,pair);
  g.setAttribute('position',new T.BufferAttribute(wide(p,3),3));
@@ -128,7 +135,7 @@ const bothSides=s=>{
  s.vertexShader=s.vertexShader.replace('#include <shadowmap_vertex>','#ifdef USE_SHADOWMAP\n worldPosition.xyz+=inverseTransformDirection(transformedNormal,viewMatrix)*.014;\n#endif\n#include <shadowmap_vertex>');
 };
 
-function materials(pic,info){
+function materials(pic,info,profile){
  const std=(o,key,edit)=>own(new T.MeshStandardMaterial(o),key,edit);
  const seam=s=>{ // the garments' normal map carries roughness in blue
   chunk(s,'map_fragment',c=>c+'\n diffuseColor.rgb=diffuseColor.rgb*1.1+vec3(.011,.012,.013);'); // worn black still shows its folds
@@ -143,7 +150,7 @@ function materials(pic,info){
   lash:std({map:pic.hair,vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,depthFunc:T.LessDepth,alphaTest:.02,roughness:.6,envMapIntensity:.6},'hair',bothSides),
   ...(pic.wig?{wig:std({map:pic.wig,side:T.DoubleSide,alphaTest:.42,roughness:.62,envMapIntensity:.6},'hair',bothSides)}:{}),
   mouth:std({map:pic.mouth,roughness:.28,color:0xd8d0cc,envMapIntensity:.35}),
-  cloth:info.name==='gatis'?workwear(pic,std,seam):std({map:pic.cloth,normalMap:pic.clothn,roughness:1,side:T.DoubleSide,normalScale:new T.Vector2(1.2,1.2)},'cloth',seam),
+  cloth:!profile&&info.name==='gatis'?workwear(pic,std,seam):std({map:pic.cloth,normalMap:pic.clothn,roughness:1,side:T.DoubleSide,normalScale:new T.Vector2(1.2,1.2)},'cloth',seam),
   leather:std({map:pic.leather,roughness:info.name==='gatis'?.72:.38}),
   frame:std({color:0x08080a,roughness:.22,side:T.DoubleSide}),
   gold:std({color:0xd9a441,metalness:1,roughness:.24}),
@@ -205,12 +212,14 @@ function release(id,{parts,pic}){
  for(const t of Object.values(pic)){t.dispose();t.image?.close?.()}
 }
 /** Builds an actor. Nothing is unpacked before the first call; the pictures and shapes are shared with the others alive. */
-export async function castActor(id){
+export async function castActor(id,profile){
  if(!load[id])throw Error('Nezināms aktieris: '+id);
- const one=cast[id]??={users:0,made:unpack(id)};one.users++;
- let made;try{made=await one.made}catch(e){if(cast[id]===one)delete cast[id];throw e}
+ // A portrait has different geometry from the actor and from other portraits.
+ const key=profile?Symbol():id;
+ const one=cast[key]??={users:0,made:unpack(id,profile)};one.users++;
+ let made;try{made=await one.made}catch(e){if(cast[key]===one)delete cast[key];throw e}
  const {info,parts,pic}=made;let gone=false;
- info.headAt={value:1.6};const look3=materials(pic,info),group=new T.Group(),bones={},list=[];group.name=id;
+ info.headAt={value:1.6};const look3=materials(pic,info,profile),group=new T.Group(),bones={},list=[];group.name=id;
  if(id==='gatis')gatisHair(look3);
  for(const [name,parent,x,y,z,...q] of info.bones){
   const b=new T.Bone();b.name=name;b.position.set(x,y,z);b.quaternion.fromArray(q);b.userData.rest=b.quaternion.clone();b.userData.at=b.position.clone();
@@ -229,7 +238,7 @@ export async function castActor(id){
   if(g.userData.shapes?.includes('hangLeft'))m.onBeforeRender=m.onBeforeShadow=()=>hang(m);
  }
  const eyes=info.eyes.map(([x,y,z,r])=>{const e=eyeball(r,pic.iris,glass);e.position.set(x,y,z);e.rotation.order='YXZ';bones.Head.add(e);return e});
- const lids=id==='gatis'?gatisEyes(eyes):null;
+ const lids=id==='gatis'?gatisEyes(eyes,profile?.iris):null;
  const creases=pic.portrait?gatisSkin(look3.skin,pic.portrait):null;
  const now={};let gaze=0;
  // Shoulders of hanging and of raised arms have shapes of their own, faded in by where the arm points from the chest. Works with any way of posing.
@@ -285,19 +294,34 @@ export async function castActor(id){
   aim(up,thigh,arm?fold:pole.clone());aim(low,shin,fold.clone());
  }
  group.updateMatrixWorld(true);info.headAt.value=bones.Head.getWorldPosition(v()).y;
- complexion(parts.find(p=>p.row.material==='skin').geometry,eyes,id==='gatis');face();look();
- return {group,bones,face,look,height:info.height,pose,limb,aim,sit:()=>pose('sit'),dispose(){if(gone)return;gone=true;release(id,made);for(const m of Object.values(look3))m.dispose();glass.dispose();for(const e of eyes)for(const m of e.children){m.geometry.dispose();if(m.material!==glass)m.material.dispose()}skeleton.dispose()}};
+ complexion(parts.find(p=>p.row.material==='skin').geometry,eyes,id==='gatis'&&!profile);face();look();
+ return {group,bones,face,look,fibres:profile&&[look3.hair,look3.lash],height:info.height,pose,limb,aim,sit:()=>pose('sit'),dispose(){if(gone)return;gone=true;release(key,made);for(const m of Object.values(look3))m.dispose();glass.dispose();for(const e of eyes)for(const m of e.children){m.geometry.dispose();if(m.material!==glass)m.material.dispose()}skeleton.dispose()}};
 }
-async function unpack(id){
+async function source(id){
  const file=(await load[id]()).default,bytes=file instanceof Uint8Array?file:new Uint8Array(file),size=new DataView(bytes.buffer,bytes.byteOffset).getUint32(0,true);
- const info=JSON.parse(new TextDecoder().decode(bytes.subarray(4,4+size)));let at=4+size;
+ const info=JSON.parse(new TextDecoder().decode(bytes.subarray(4,4+size)));
+ return {bytes,info,body:4+size};
+}
+async function unpack(id,profile){
+ const {bytes,info,body}=await source(id);let at=body;
  const read=reader(await inflate(bytes.subarray(at,at+info.body)));at+=info.body;
  const pic={iris:irisPicture(info.iris)};
- const jobs=info.images.map(([name,n])=>{const b=bytes.subarray(at,at+n);at+=n;return createImageBitmap(new Blob([b],{type:'image/webp'}),{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none',...light?{resizeWidth:/^(mouth|leather)$/.test(name)?256:512,resizeQuality:'high'}:{}}).then(img=>{
+ // Use an already bundled, clean-shaven UV atlas beneath the individual faces.
+ const base=profile&&await source('eduards');
+ const jobs=info.images.map(([name,n])=>{
+  let b=bytes.subarray(at,at+n);at+=n;
+  if(base&&name==='skin'){
+   let start=base.body+base.info.body;
+   for(const [part,length] of base.info.images){
+    if(part==='skin'){b=base.bytes.subarray(start,start+length);break}
+    start+=length;
+   }
+  }
+  return createImageBitmap(new Blob([b],{type:'image/webp'}),{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none',...light?{resizeWidth:/^(mouth|leather)$/.test(name)?256:512,resizeQuality:'high'}:{}}).then(img=>{
   const t=new T.Texture(img);t.flipY=false;t.colorSpace=/^(detail|clothn)$/.test(name)?T.NoColorSpace:T.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;pic[name]=t;
   if(light)t.onUpdate=()=>{t.onUpdate=null;img.close()}; // the graphics card has its own copy
  })});
- if(id==='gatis'&&!light)jobs.push(faceMap(pic));
- const parts=info.meshes.map(row=>({row,geometry:geometry(row,read,info)}));
+ if(profile||id==='gatis'&&!light)jobs.push(faceMap(pic,profile?.map));
+ const parts=info.meshes.map(row=>({row,geometry:geometry(row,read,info,profile)})).filter(p=>p.geometry);
  await Promise.all(jobs);return {info,parts,pic};
 }

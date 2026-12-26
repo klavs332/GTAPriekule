@@ -25,6 +25,7 @@ const iris=`
  float fibre=smoothstep(.03,.34,texel.g);
  vec3 blue=mix(vec3(.026,.058,.081),vec3(.21,.32,.38),fibre);
  blue+=vec3(.064,.037,.006)*(1.-smoothstep(.43,.64,r))*fibre;
+ blue*=irisTint;
  blue*=1.+.42*smoothstep(.05,.29,-vSocket.y);
  blue=mix(blue,vec3(.012,.024,.032),smoothstep(.75,.95,r));
  blue*=.025+.975*smoothstep(.37-aa,.37+aa,r);
@@ -63,7 +64,7 @@ const glint=daylight+`
    vec3(.034,.045,.059)*(1.-smoothstep(.16,.56,key)));
 `;
 
-export function gatisEyes(eyes){
+export function gatisEyes(eyes,tint=[1,1,1]){
  const lids={value:new Vector4()};
  function shape(s,eye,extra=''){
   Object.assign(s.uniforms,{turn:eye.userData.turn,lids});
@@ -74,9 +75,9 @@ export function gatisEyes(eyes){
   ball.material.customProgramCacheKey=()=>'actor-gatis-eye';
   ball.material.onBeforeCompile=s=>{
    shape(s,eye,socket);
-   s.uniforms.side={value:Math.sign(eye.position.x)};
+   s.uniforms.side={value:Math.sign(eye.position.x)};s.uniforms.irisTint={value:tint};
    s.vertexShader='uniform float side;varying vec2 vSocket;\n'+s.vertexShader;
-   s.fragmentShader='uniform vec4 lids;varying vec2 vSocket;\n'+s.fragmentShader.replace('#include <map_fragment>',iris).replace('#include <opaque_fragment>',tear+'\n#include <opaque_fragment>');
+   s.fragmentShader='uniform vec3 irisTint;uniform vec4 lids;varying vec2 vSocket;\n'+s.fragmentShader.replace('#include <map_fragment>',iris).replace('#include <opaque_fragment>',tear+'\n#include <opaque_fragment>');
   };
   wet.scale.z=.945; // keep the raised cornea under the closed lids
  }
