@@ -61,10 +61,11 @@ test('Both gravel roads reach V1210 and the asphalt continues to Priekule',()=>{
    for(let d=0;d<len;d+=2){
     const X=a+(u-a)*d/len,Z=b+(v-b)*d/len,at=X+', '+Z;
     assert.ok(!G.carBlocked(X,Z,dir,'golf'),at);
-    const {type,look}=G.surface({x:X,z:Z});
+    const {type,look,r}=G.surface({x:X,z:Z});
     assert.ok(type<2&&look===type,at);
     // Either material may cover the exact seam.
-    if(Math.abs(X+1741.94)>1)assert.equal(type,X<-1741.94?1:0,at);
+    if(r.ref!=='V1210')assert.equal(type,1,at);
+    else if(Math.abs(X+1741.94)>1)assert.equal(type,X<-1741.94?1:0,at);
    }
   }
  }
