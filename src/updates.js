@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.223',date:'26.12.2026.',title:'Saskarne oranža, sarkans tikai brīdinājumiem',changes:[
+  ['Oranžas izvēlnes',
+   'Izvēlnes, karte, garāža un spidometrs tagad ir oranži',
+   'Ceļš līdz mērķim kartē ir oranža līnija',
+   'Sarkans palika tikai brīdinājumiem, piemēram, kad bāka ir tukša']
+ ]},
  {version:'1.222',date:'26.12.2026.',title:'Mūsu komanda – gludākas seju aprises, vasarraibumi un smalkākas frizūras',changes:[
   ['Vasarraibumi un smalkākas frizūras',
    'Tuvplānā uz deguna un vaigiem redzami sīki vasarraibumi. Katram tēlam tie ir citādi',
