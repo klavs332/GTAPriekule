@@ -125,8 +125,10 @@ for(const {p,w} of tracks)for(const side of [-1,1]){
 for(const e of edges)e.tops=e.line.map(([x,z],i)=>.89+.23*Math.abs(Math.sin(x*12.9+z*78.2))+.21*Math.sin(i*.48));
 // Positions of the two humps from the club diagram. Heights and gradients
 // are approximate. These broad crests affect suspension, shadows and grip.
-const hump=(x,z,a,b,c,s)=>Math.exp(-(((x-a)*c+(z-b)*s)**2/98+((x-a)*s-(z-b)*c)**2/156));
+const HUMPS=[{x:2184,z:-1317,c:.62,s:.785},{x:2080,z:-1416,c:.81,s:.586}];
+// Asked for every blade of grass and grain of dust there: numbers handed on one by one would each be an object.
+const hump=(x,z,h)=>{const a=x-h.x,b=z-h.z,u=a*h.c+b*h.s,v=a*h.s-b*h.c;return Math.exp(-(u*u/98+v*v/156))};
 export function ligoRise(x,z){
  if(x<2050||x>2215||z< -1434||z> -1280)return 0;
- return 1.05*hump(x,z,2184,-1317,.62,.785)+.93*hump(x,z,2080,-1416,.81,.586);
+ return 1.05*hump(x,z,HUMPS[0])+.93*hump(x,z,HUMPS[1]);
 }

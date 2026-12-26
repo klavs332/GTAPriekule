@@ -116,13 +116,20 @@ export function marks(scene,land){
  const cars=new Map(),rub=[0,0,0,0],print={},dirt=clods(scene,ground);
  const fresh=()=>({x:0,z:0,on:false,open:-1,type:null,work:0,along:0,load:0,lx:0,lz:0,rx:0,rz:0,press:0,dig:0,half:0,sort:-1,bent:0,most:0,owed:0,nx:0,nz:0});
  const height=(x,z)=>ground(x,z)+mound(x,z)+.012;
- function corner(o,x,z,nx,nz,across,along,press,dig,sort,half,tone){
-  data[o]=x;data[o+1]=height(x,z);data[o+2]=z;data[o+3]=nx;data[o+4]=nz;
-  data[o+5]=across;data[o+6]=along;data[o+7]=press;data[o+8]=dig;data[o+9]=sort;data[o+10]=half;data[o+11]=tone;
+ // The wheel in question, and the new end of its mark. Handed on one by one each of these numbers would be made into an object,
+ // for four wheels of every car in every frame.
+ const now={x:0,z:0,f:0,g:0,along:0,across:0},tip={lx:0,lz:0,rx:0,rz:0,half:0,along:0,press:0,dig:0};
+ /** Both corners at one end of the mark of `w`: where it was, `w` itself, or `tip`. */
+ function end(o,e,w,sort,half,tone){
+  for(let i=0;i<2;i++,o+=SIZE){
+   const x=i?e.rx:e.lx,z=i?e.rz:e.lz;
+   data[o]=x;data[o+1]=height(x,z);data[o+2]=z;data[o+3]=w.nx;data[o+4]=w.nz;
+   data[o+5]=i?e.half:-e.half;data[o+6]=e.along;data[o+7]=e.press;data[o+8]=e.dig;data[o+9]=sort;data[o+10]=half;data[o+11]=tone;
+  }
  }
- /** One wheel at [x,z], heading [f,g]: carries its last quad on to here, or begins another one. */
- function wheel(w,x,z,f,g,dt,along,across,tyre,shown,all,type){
-  const speed=Math.hypot(along,across);
+ /** One wheel at [x,z], heading [f,g], all in `now`: carries its last quad on to here, or begins another one. */
+ function wheel(w,dt,tyre,shown,all,type){
+  const {x,z,f,g,along,across}=now,speed=Math.hypot(along,across);
   if(!w.on||(x-w.x)**2+(z-w.z)**2>36){
    const load=w.load;Object.assign(w,fresh(),{on:true,x:x-f*.12,z:z-g*.12,load:w.on?0:load});
   }
@@ -147,17 +154,14 @@ export function marks(scene,land){
     w.lx=w.x+uz*wide;w.lz=w.z-ux*wide;w.rx=w.x-uz*wide;w.rz=w.z+ux*wide;
     w.half=wide;w.press=p.sort===0?p.press*.4:p.press;w.dig=sideways;w.sort=p.sort;
    }
-   const lx=ex+uz*wide,lz=ez-ux*wide,rx=ex-uz*wide,rz=ez+ux*wide;
-   corner(o,w.lx,w.lz,w.nx,w.nz,-w.half,w.along,w.press,w.dig,p.sort,half,tone);
-   corner(o+SIZE,w.rx,w.rz,w.nx,w.nz,w.half,w.along,w.press,w.dig,p.sort,half,tone);
-   corner(o+2*SIZE,lx,lz,w.nx,w.nz,-wide,w.along+Math.max(d,.05),p.press,sideways,p.sort,half,tone);
-   corner(o+3*SIZE,rx,rz,w.nx,w.nz,wide,w.along+Math.max(d,.05),p.press,sideways,p.sort,half,tone);
+   tip.lx=ex+uz*wide;tip.lz=ez-ux*wide;tip.rx=ex-uz*wide;tip.rz=ez+ux*wide;tip.half=wide;tip.along=w.along+Math.max(d,.05);tip.press=p.press;tip.dig=sideways;
+   end(o,w,w,p.sort,half,tone);end(o+2*SIZE,tip,w,p.sort,half,tone);
    buffer.addUpdateRange(o,4*SIZE);buffer.needsUpdate=true;
    if(p.sort===TURF&&land.press){
     const bent=dig>.4?2:1;
     if(bent>w.bent||d>=long){w.bent=bent;land.press(w.x,w.z,ex,ez,half+(bent===2?.05:0),bent)}
    }
-   if(d>=long)Object.assign(w,{lx,lz,rx,rz,half:wide,press:p.press,dig:sideways});
+   if(d>=long){w.lx=tip.lx;w.lz=tip.lz;w.rx=tip.rx;w.rz=tip.rz;w.half=wide;w.press=p.press;w.dig=sideways}
   }else if(d>=long)w.sort=-1;
   const on=w.type;
   if(d>=long){
@@ -175,8 +179,8 @@ export function marks(scene,land){
   const wide=Math.abs(c.slip||0)>.03||Math.abs(c.steer)>.05;
   for(let i=0;i<4;i++){
    const rear=i>>1,s=i&1?1:-1,k=shape.axles[rear],x=c.x-f*k-g*s*shape.track,z=c.z-g*k+f*s*shape.track;
-   const along=rub[rear*2],across=rub[rear*2+1];
-   const dig=wheel(wheels[i],x,z,f*back,g*back,dt,along,across,.105,rear===(back>0?1:0)||wide,mine||!light,types?.[i]);
+   const along=now.along=rub[rear*2],across=now.across=rub[rear*2+1];now.x=x;now.z=z;now.f=f*back;now.g=g*back;
+   const dig=wheel(wheels[i],dt,.105,rear===(back>0?1:0)||wide,mine||!light,types?.[i]);
    if(dig>.08)dirt.thrown(dt,x,z,f,g,along,across,dig,wheels[i]);
   }
  }

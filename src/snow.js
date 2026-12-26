@@ -37,6 +37,10 @@ export function tracks(scene){
   const f=[Math.sin(car.dir),-Math.cos(car.dir)],g=[-f[1],f[0]],slip=Math.abs(car.slip);
   const more=Math.min(.28,slip*.5+Math.abs(car.spin||0)*.03);let mark=0;
   const width=.1+Math.min(.12,slip*.16);
+  if(last){ // the first wheel tells whether it is time for the next piece, before anybody asks for the ground
+   const z=shape.axles[0],x=car.x-f[0]*z-g[0]*shape.track-g[0]*width-last.now[0][0],Z=car.z-f[1]*z-g[1]*shape.track-g[1]*width-last.now[0][1];
+   if(x*x+Z*Z<.34*.34)return;
+  }
   // Rear wheels retrace the front ones unless the car turns or slides.
   const wide=slip>.035||Math.abs(car.steer)>.07,now=[],hard=[];
   for(const z of shape.axles)for(const s of [-1,1]){
@@ -47,7 +51,6 @@ export function tracks(scene){
   }
   if(!last){last={now,hard,mark};return}
   const d=Math.hypot(now[0][0]-last.now[0][0],now[0][1]-last.now[0][1]);
-  if(d<.34)return;
   if(d<4&&(mark||last.mark)){
    const at=head*lanes;
    for(let i=0;i<lanes;i++){

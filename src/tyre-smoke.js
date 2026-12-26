@@ -9,23 +9,23 @@ const NEAR=120,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
  * How hard the front and the rear tyres of a car smoke on dry asphalt, 0..1 each. It follows
  * how fast the rubber rubs over the road in m/s: locked, spinning or sliding sideways.
  */
-export function rubbing(c,drive='rear'){
+export function rubbing(c,drive='rear',out=[0,0]){
  const v=Math.abs(c.speed),angle=Math.abs(Math.sin(c.slip||0)),side=angle>.12?v*(angle-.06):0;
  const spin=c.gas?Math.abs(c.spin||0):0,smoke=rub=>clamp((rub-1.6)/7);
  const driven=Math.hypot(side,spin),rear=c.locked||c.hand?v:drive==='front'?Math.hypot(side,c.gas?c.spinRear||0:0):driven;
- return [smoke(drive==='front'?driven*.8:side*.45),smoke(rear)];
+ out[0]=smoke(drive==='front'?driven*.8:side*.45);out[1]=smoke(rear);return out;
 }
 /** White smoke from the tyres of every car near the camera, in one point cloud. */
 export function tyreSmoke(scene){
  if(winter)return ()=>{};
- const heat=new Map(),{cloud,add,update}=puffCloud(scene,{name:'Priekule · riepu dūmi',limit:pick(80,150,320,620),tint:[.86,.865,.875],dark:[.13,.135,.15],solid:.45,
+ const heat=new Map(),rub=[0,0],{cloud,add,update}=puffCloud(scene,{name:'Priekule · riepu dūmi',limit:pick(80,150,320,620),tint:[.86,.865,.875],dark:[.13,.135,.15],solid:.45,
   largest:420,drag:1.8,calm:.5,fade:1.35,rise:.22});
  function emit(dt,id,c,shape,drive){
   let h=heat.get(id);if(!h)heat.set(id,h={warm:[0,0],owed:[0,0]});
   const far=!shape?.axles||c.ghost||Math.hypot(c.x-cloud.userData.x,c.z-cloud.userData.z)>NEAR;
-  const rub=far?[0,0]:rubbing(c,drive);
+  if(far)rub[0]=rub[1]=0;else rubbing(c,drive,rub);
   const f=Math.sin(c.dir),g=-Math.cos(c.dir),going=c.dir+(c.slip||0),tx=Math.sin(going)*c.speed,tz=-Math.cos(going)*c.speed;
-  for(const i of [0,1]){
+  for(let i=0;i<2;i++){
    // Only a wheel that stands on asphalt smokes.
    let left=false,right=false;
    if(!far&&(rub[i]||h.warm[i]>.04)){

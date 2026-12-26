@@ -26,6 +26,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {turn} from './rinda.mjs';
+import {plainCaches} from './three-caches.mjs';
 const phone=process.argv[2]==='telefons',query=[phone&&!/videjs|pilns/.test(process.argv[3])&&'viegls',process.argv[3]].filter(Boolean).join('&'),seconds=Number(process.env.SECONDS||14);
 const SPEED=Number(process.env.SPEED||14);
 const software=process.platform!=='win32';
@@ -41,7 +42,7 @@ const pilot=`;{const route=pilotRoute;let from=0;const legs=[];let all=0;for(let
  window.__object=()=>{if(!now)return '';let [o,m]=now;const n=[],mat=m.name+' '+m.type;for(;o&&!o.isScene;o=o.parent)n.push(o.name||o.type+(o.userData.source?' '+o.userData.source:''));return ' @ '+n.slice(0,5).join(' < ')+' ['+mat+']'}};
  window.__seen=()=>window.__others().filter(o=>window.__peer(o.id)?.group.visible).length}`;
 const out=await build({entryPoints:['src/game.js'],define:wallImages(),bundle:true,loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary','.mp3':'binary'},format:'iife',platform:'browser',target:'es2022',write:false,
-  plugins:[{name:'pilot',setup:b=>b.onLoad({filter:/[\\/]src[\\/]game\.js$/},a=>{
+  plugins:[{name:'three',setup:b=>b.onLoad({filter:/[\\/]three\.module\.js$/},a=>({resolveDir:path.dirname(a.path),contents:plainCaches(fs.readFileSync(a.path,'utf8'))}))},{name:'pilot',setup:b=>b.onLoad({filter:/[\\/]src[\\/]game\.js$/},a=>{
     const s=fs.readFileSync(a.path,'utf8'),mark='let s=surface(),hit=0;';if(!s.includes(mark))throw Error('fps.mjs: '+mark+' is gone from game.js');
     const those='const around=()=>';if(!s.includes(those))throw Error('fps.mjs: '+those+' is gone from game.js');
     return {contents:"import {route as pilotRoute} from './town.js';"+s.replace(mark,(process.env.GL?'window.__watch?.(world);':'')+'window.__pilot(now);'+mark).replace(those,process.env.PLAYERS?'window.__peer=id=>world.peer(id);'+those+'window.__others?window.__others():':those)+pilot,loader:'js'}})}]});

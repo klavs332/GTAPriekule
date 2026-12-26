@@ -81,6 +81,9 @@ export const lawnBare=`
  }
 `;
 
+// The spot in question, x and z in metres. Hundreds of tufts come into reach in every frame and half a dozen functions are asked about each:
+// handed to them as two numbers, both would be made into objects every time.
+const here=new Float64Array(2);
 // People mow around their houses. Further out the meadow stands tall. Metres
 // to the nearest house on a coarse grid, 0 mown to 1 wild between its points.
 const CELL=16;
@@ -92,8 +95,8 @@ function wilderness(){
     const x=x0+i*CELL,z=z0+j*CELL,k=j*w+i;
     far[k]=Math.min(far[k],Math.hypot(Math.max(a-x,0,x-c),Math.max(b-z,0,z-d)));
    }
- return (x,z)=>{
-  const u=Math.min(w-1.001,Math.max(0,(x-x0)/CELL)),v=Math.min(h-1.001,Math.max(0,(z-z0)/CELL)),i=Math.floor(u),j=Math.floor(v),k=j*w+i,s=u-i,t=v-j;
+ return ()=>{
+  const u=Math.min(w-1.001,Math.max(0,(here[0]-x0)/CELL)),v=Math.min(h-1.001,Math.max(0,(here[1]-z0)/CELL)),i=Math.floor(u),j=Math.floor(v),k=j*w+i,s=u-i,t=v-j;
   const d=(far[k]*(1-s)+far[k+1]*s)*(1-t)+(far[k+w]*(1-s)+far[k+w+1]*s)*t;
   return Math.min(1,Math.max(0,(d-24)/34));
  };
@@ -121,11 +124,11 @@ function edges(){
   for(const b of town.buildings)mark([...b.p,b.p[0]],[-.4,.4]);
   for(const o of obstacles)mark([[o.x,o.z],[o.x2+.02,o.z2]],[-o.radius-.15,0,o.radius+.15]);
  }
- return (x,z)=>{const u=Math.round((x-x0)/EDGE),v=Math.round((z-z0)/EDGE),k=v*w+u;return u>=0&&v>=0&&u<w&&v<h&&(near[k>>3]>>(k&7)&1)===1};
+ return ()=>{const u=Math.round((here[0]-x0)/EDGE),v=Math.round((here[1]-z0)/EDGE),k=v*w+u;return u>=0&&v>=0&&u<w&&v<h&&(near[k>>3]>>(k&7)&1)===1};
 }
-/** Smooth noise between 0 and 1 with patches of about `size` metres. */
-function cloud(x,z,size){
- const u=x/size,v=z/size,i=Math.floor(u),j=Math.floor(v),s=u-i,t=v-j,a=s*s*(3-2*s),b=t*t*(3-2*t);
+/** Smooth noise between 0 and 1 with patches of about `size` metres, dx,dz from here. */
+function cloud(dx,dz,size){
+ const u=(here[0]+dx)/size,v=(here[1]+dz)/size,i=Math.floor(u),j=Math.floor(v),s=u-i,t=v-j,a=s*s*(3-2*s),b=t*t*(3-2*t);
  return (hash(i,j)*(1-a)+hash(i+1,j)*a)*(1-b)+(hash(i,j+1)*(1-a)+hash(i+1,j+1)*a)*b;
 }
 
@@ -166,18 +169,19 @@ const hash=(i,j)=>{let r=Math.imul(i,374761393)+Math.imul(j,668265263);r=Math.im
  * Grass on the lawns around the car: fine blades up close, coarser tufts
  * behind them and flowers in between. Each layer is a square grid that wraps
  * around, so driving on only fills the row that comes into reach.
- * `lawn(x,z)` is null where the ground is not painted yet, false off the
- * lawn, 1 on lawns the map says are kept short and 2 elsewhere.
+ * `lawn([x,z])` is null where the ground is not painted yet, false off the
+ * lawn, 1 on lawns the map says are kept short and 2 elsewhere. The ground
+ * is painted in squares of `tile` metres.
  */
-export function grass(scene,lawn,uniforms){
+export function grass(scene,lawn,uniforms,tile){
  if(winter||light||medium)return {update(){},show(){}};
  const open=wilderness();let edge=null; // once everything stands
  // Uneven patches of long grass: most along the edges, few on open ground, none on lawns kept short.
- const wild=(x,z,kept)=>{
+ const wild=kept=>{
   edge??=edges();
-  const patch=.62*cloud(x,z,6.3)+.38*cloud(x+91,z-37,1.9),byEdge=edge(x,z);
+  const patch=.62*cloud(0,0,6.3)+.38*cloud(91,-37,1.9),byEdge=edge();
   const start=byEdge?(kept?.58:.42):kept?2:.63;
-  return Math.max(kept?0:open(x,z)*(.35+.9*patch),Math.min(1,Math.max(0,(patch-start)/.16)));
+  return Math.max(kept?0:open()*(.35+.9*patch),Math.min(1,Math.max(0,(patch-start)/.16)));
  };
  const middle={value:new T.Vector2()},time=windTime,auto={value:new T.Vector4()};
  function layer(N,STEP,{pos,index,head},body,near=0,keep=null){
@@ -227,17 +231,24 @@ export function grass(scene,lawn,uniforms){
      #endif`);
   };
   const mesh=new T.Mesh(geo,material);mesh.frustumCulled=false;mesh.receiveShadow=true;scene.add(mesh);
-  let ci=1e9,cj=1e9,retry=0,changed=false,waiting=false,trodden=false;
+  let ci=1e9,cj=1e9,retry=0,changed=false,trodden=false;
+  // The squares of ground some tuft waits for, as [i,j]. Whether they are there now is asked once for each and not for thousands of tufts.
+  const missing=[];
   // What wheels did to the tufts, kept for when they come back into reach: 1 bent, 2 torn out.
   const down=new Map(),cell=(i,j)=>i*65536+j;
   function fill(i,j){
    const slot=((j%N+N)%N)*N+(i%N+N)%N;
    if(cells[slot*2]===i&&cells[slot*2+1]===j)return;
-   const r=hash(i,j),u=(i+.1+.8*r)*STEP,v=(j+.1+.8*(r*17.3%1))*STEP,green=lawn(u,v);
+   const r=hash(i,j),u=(i+.1+.8*r)*STEP,v=(j+.1+.8*(r*17.3%1))*STEP;here[0]=u;here[1]=v;const green=lawn(here);
+   if(green===null){ // tile not painted yet
+    if(all[slot*4+3]!==-1){all[slot*4+3]=-1;changed=true}
+    cells[slot*2]=1<<30;
+    const a=Math.floor(u/tile),b=Math.floor(v/tile);if(!missing.some(m=>m[0]===a&&m[1]===b))missing.push([a,b]);
+    return;
+   }
    changed=true;
-   if(green===null){waiting=true;all[slot*4+3]=-1;cells[slot*2]=1<<30;return} // tile not painted yet
    cells[slot*2]=i;cells[slot*2+1]=j;
-   const free=green?Math.min(1,wild(u,v,green===1)):0,grows=green&&(!keep||keep(u,v,r,free));
+   const free=green?Math.min(1,wild(green===1)):0,grows=green&&(!keep||keep(u,v,r,free));
    all[slot*4]=u;all[slot*4+2]=v;all[slot*4+3]=grows?Math.floor(free*15)+Math.min(r,.999):-1;
    if(grows){all[slot*4+1]=H(u,v)-.012;const how=down.get(cell(i,j));if(how)all[slot*4+3]=how===2?-1:all[slot*4+3]+16}
   }
@@ -259,9 +270,9 @@ export function grass(scene,lawn,uniforms){
   },update(x,z){
    const i0=Math.floor(x/STEP/BLOCK)*BLOCK,j0=Math.floor(z/STEP/BLOCK)*BLOCK,di=i0-ci,dj=j0-cj;
    // Lawns that wait for their tile are asked for again in the next frame and then a few times a second.
-   if(!di&&!dj&&(!waiting||--retry>0)){if(trodden)send();return}
-   const again=waiting,all_=again||Math.abs(di)>=N||Math.abs(dj)>=N,a=i0-N/2,b=j0-N/2;
-   ci=i0;cj=j0;changed=waiting=false;
+   if(!di&&!dj&&(!missing.length||--retry>0)){if(trodden)send();return}
+   const again=missing.length>0,came=missing.some(([i,j])=>lawn([(i+.5)*tile,(j+.5)*tile])!==null),all_=came||Math.abs(di)>=N||Math.abs(dj)>=N,a=i0-N/2,b=j0-N/2;
+   ci=i0;cj=j0;changed=false;if(all_)missing.length=0;
    // Only the rows and columns that have come into reach.
    for(let j=b;j<b+N;j++){
     const whole=all_||(dj>0?j>=b+N-dj:j<b-dj);

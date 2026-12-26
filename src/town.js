@@ -288,6 +288,7 @@ for(const r of [...roads,...airfieldAxes]){
  if(r.w<2)continue;
  for(let i=1;i<r.p.length;i++){
    const s=segment(r.p[i-1],r.p[i],r);
+   s.lead=r.w*.35; // for nearest(): roads come in many shapes, and to look up `r.w` for every lane in every step makes garbage
    lanes.add([s.a,s.b],s,24);
    segments.push(s);
  }
@@ -412,7 +413,7 @@ function nearest(list,x,z,filter){
  let best=null,score=Infinity,least=Infinity;
  for(let i=0;i<list.length;i++){
   const s=list[i];if(filter&&!filter(s.r))continue;
-  const t=clamp(((x-s.a[0])*s.dx+(z-s.a[1])*s.dz)*s.inv,0,1),u=s.a[0]+s.dx*t-x,v=s.a[1]+s.dz*t-z,d=Math.sqrt(u*u+v*v),rank=d-s.r.w*.35;
+  const t=clamp(((x-s.a[0])*s.dx+(z-s.a[1])*s.dz)*s.inv,0,1),u=s.a[0]+s.dx*t-x,v=s.a[1]+s.dz*t-z,d=Math.sqrt(u*u+v*v),rank=d-s.lead;
   if(rank<score){score=rank;least=d;best=s}
  }
  away=least;return best;
@@ -612,12 +613,15 @@ export function surface(c=car){
  const ground=groundAt(c.x,c.z,r,q.d);
  return {q,r,type:ground&3,look:ground>>2};
 }
+let lane=null; // the street groundCode() went by
 function groundCode(x,z){
- if(onAirfield(x,z))return 0;
+ lane=null;if(onAirfield(x,z))return 0;
  const list=lanes.at(x,z);let s=nearest(list,x,z,null);
  if(s?.r.k==='airfield')s=nearest(list,x,z,onStreet);
- return groundAt(x,z,s?.r,away);
+ lane=s?.r;return groundAt(x,z,lane,away);
 }
+/** Only what surface() has as `look`, and .5 more on the race track at Līgo. Without its objects, for every wheel in every frame. */
+export function lookAt(x,z){const look=groundCode(x,z)>>2;return look===1&&lane?.k==='raceway'?1.5:look}
 const wheels=[0,0,0,0];
 /**
  * The ground under each wheel: front left, front right, rear left, rear right. Same types as surface(), with `seen` what lies

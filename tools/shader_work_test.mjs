@@ -1,7 +1,9 @@
 // Šeideri braukšanas laikā: pa vienam kadrā, nekad negaidot, un gatavie paliek.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {shaderWork,compileParts} from '../src/shader-work.js';
+import {plainCaches} from './three-caches.mjs';
 function rig({tells=true,driving=true,build=300}={}){
  let now=0,early=0;const programs=[],of=new Map(),sent=[];
  const renderer={extensions:{has:()=>tells},info:{programs},properties:{get:m=>({programs:of.get(m)})},compile(what){
@@ -25,6 +27,16 @@ test('A shader that is never finished does not hide a car for good',()=>{
 test('Where the browser cannot tell, two cars at once do not wait for each other in the picture',()=>{
  const r=rig({tells:false}),a=r.prepare(group(10)),b=r.prepare(group(25));let A=false,B=false;
  for(let i=0;!(A&&B);i++){assert.ok(i<300);A=r.frame(a);B=b()}assert.equal(r.early,0)});
+test('Uniforms: each value goes to the card once, and the lists of what it has hold numbers only',()=>{
+ const text=plainCaches(fs.readFileSync(new URL('../node_modules/three/build/three.module.js',import.meta.url),'utf8')),cut=name=>text.slice(text.indexOf('function '+name+'('),text.indexOf('\n}',text.indexOf('function '+name+'('))+2);
+ const sent=[],gl=new Proxy({},{get:(_,name)=>(at,...v)=>sent.push(name+' '+v.map(v=>ArrayBuffer.isView(v)?[...v]:v))});
+ const make=name=>{const f=new Function('const vec3array=new Float32Array(3);'+cut('arraysEqual')+cut('copyArray')+cut(name)+'return '+name)(),u={cache:[]};return v=>{sent.length=0;f.call(u,gl,v);assert.ok(u.cache.every(n=>typeof n==='number'));return sent.join()}};
+ const flag=make('setValueV1i');assert.equal(flag(true),'uniform1i 1');assert.equal(flag(true),'');assert.equal(flag(false),'uniform1i 0');assert.equal(make('setValueV1i')(false),'uniform1i 0','also when it is the first');
+ const one=make('setValueV1f');assert.equal(one(0),'uniform1f 0');assert.equal(one(0),'');assert.equal(one(.5),'uniform1f 0.5');
+ const three=make('setValueV3f');assert.equal(three({x:0,y:0,z:0}),'uniform3fv 0,0,0');assert.equal(three({x:0,y:0,z:0}),'');assert.equal(three({x:0,y:0,z:2}),'uniform3fv 0,0,2');
+ assert.equal(three({r:0,g:0,b:2}),'');assert.equal(three({r:.5,g:0,b:2}),'uniform3fv 0.5,0,2');assert.equal(three([.5,0,2]),'');assert.equal(three([1,0,2]),'uniform3fv 1,0,2');
+ assert.equal(make('setValueV3f')([0,0,0]),'uniform3fv 0,0,0');
+});
 test('Phone prepares the whole town in batches with the original lights and stops on context loss',async()=>{
  const scene=group(270),camera={},seen=new Set(),sizes=[];
  let lost=false;

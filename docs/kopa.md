@@ -75,7 +75,7 @@ Raustīšanos rada nevis vidējais kadrs, bet atsevišķi gari. Tāpēc darbu, k
 
 No vadītāja vietas auto aizsedz vairāk nekā pusi bildes, tāpēc pilsētu aiz tā nezīmē. Telefonā auto zīmē pirmo (`early()` failā `src/speed-view.js`), tāpēc tur salonā nav kustības izplūduma. Datorā vispirms uzzīmē tikai salona siluetu (`src/cabin-mask.js`), jo kontaktēnas un izplūdums nāk pirms auto. Slēptu grupu matricas nerēķina (`scene.updateMatrixWorld` failā `src/world.js`): kas vajag slēpta priekšmeta vietu, pats sauc `updateWorldMatrix`.
 
-Caurspīdīgam materiālam ar `DoubleSide` liek `forceSinglePass:true`, un vienu materiālu nelieto gan parastam, gan `InstancedMesh` priekšmetam (`plainMaterial('many')`). Citādi three.js katrā kadrā no jauna meklē šeiderus. Cilpās, kas iet katrā kadrā, neizmanto `Math.hypot` un pāru izjaukšanu (`const [a,b]=p`), jo tas dod darbu atkritumu savācējam.
+Caurspīdīgam materiālam ar `DoubleSide` liek `forceSinglePass:true`, un vienu materiālu nelieto gan parastam, gan `InstancedMesh` priekšmetam (`plainMaterial('many')`). Citādi three.js katrā kadrā no jauna meklē šeiderus. Cilpās, kas iet katrā kadrā, neizmanto `Math.hypot` un pāru izjaukšanu (`const [a,b]=p`), jo tas dod darbu atkritumu savācējam. Tas pats ar daudziem daļskaitļiem, ko garai funkcijai padod pa vienam, un ar jaunu objektu atbildē, ja to prasa katram auto vai ritenim. Tos ieraksta vienā pastāvīgā objektā (`now` failā `src/marks.js`, `here` failā `src/cushion.js`), kas der tikai līdz nākamajam izsaukumam. three.js pašas sarakstus tā salabo `tools/three-caches.mjs` būvējot. Atkritumus pa funkcijām rāda `PROFILE=1 node tools/fps.mjs`.
 
 ## Spēlēt kopā un no telefona
 

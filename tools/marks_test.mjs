@@ -83,6 +83,16 @@ test('Opponents and friends near the camera leave marks as well, those far away 
  assert.equal(go(1,500),0);assert.ok(go(2,10)>20);
  const n=m.count;m.others(.02,[{id:3,kind:'golf',ghost:true,x,z,dir:0,speed:10,steer:0,slip:.4}],()=>shape,camera,700);assert.equal(m.count,n);
 });
+test('Cars that slide side by side leave what each of them would leave alone',()=>{
+ const shape={axles:[-1.36,1.36],track:.744},[x,z]=G.route[40],camera=new G.PerspectiveCamera();camera.position.set(x,2,z);
+ const cars=[{id:1,kind:'golf',x,z,dir:0,speed:10,steer:0,slip:.4,hand:false},{id:2,kind:'bmw',x:x+4,z:z+3,dir:.3,speed:16,steer:.2,slip:-.5,gas:1,spin:8},{id:3,kind:'golf',x:x-4,z:z-5,dir:3,speed:-5,steer:0,slip:0}];
+ const laid=list=>{
+  const m=G.marks(new G.Scene(),{look:{}}),data=m.mesh.geometry.attributes.trace.data.array;
+  for(let i=0;i<60;i++)m.others(.02,list.map(c=>({...c,x:c.x+Math.sin(c.dir+c.slip)*c.speed*.02*i,z:c.z-Math.cos(c.dir+c.slip)*c.speed*.02*i})),()=>shape,camera,700);
+  return Array.from({length:m.count},(_,i)=>data.slice(i*48,i*48+48).join());
+ };
+ const alone=cars.flatMap(c=>laid([c]));assert.ok(alone.length>40,alone.length);assert.deepEqual(laid(cars).sort(),alone.sort());
+});
 test('The ground of each wheel can be handed over as a list',()=>{
  const m=G.marks(new G.Scene(),{look:{}}),shape={axles:[-1.36,1.36],track:.744};
  for(let i=0;i<40;i++)m.add({kind:'bmw',x:200,z:-520-i*.2,dir:0,speed:10,steer:0,slip:0,hand:false},shape,[3,3,3,3],.02);assert.equal(m.count,0);
