@@ -348,7 +348,7 @@ const accepts=(header,name)=>(header||'').split(',').some(e=>{const [n,q]=e.spli
 
 // Lets phones keep the game on the home screen and open it without the browser around it.
 const MANIFEST=JSON.stringify({id:'/',start_url:'/',scope:'/',name:'NFS Priekule',short_name:'NFS Priekule',lang:'lv',display:'standalone',background_color:'#131417',theme_color:'#131417',
-  icons:[{src:'/icon.png',sizes:'512x512',type:'image/png',purpose:'any'},{src:'/icon.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]});
+  icons:[{src:'/icon.png',sizes:'512x512',type:'image/png',purpose:'any'}]});
 
 /** The MP3 files in `muzika/` next to the game. Rescanned every minute, so new files appear without a restart. */
 function muzika(game){
