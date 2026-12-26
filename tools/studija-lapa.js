@@ -11,10 +11,12 @@ import {H} from './height.js';
 
 /** Faces to look at. An actor that knows feelings by name (kit.js) gets those of the same name instead. */
 const FACES={miers:{},smaids:{smile:.9,squint:.45,browUp:.15},dusmas:{browDown:1,squint:.6,sneer:.55,press:.5},bailes:{browUp:.9,browInner:.8,jaw:.25,wide:.3},skumjas:{browInner:1,press:.35,squint:.15},'šaubas':{browUp:.7,browDown:.3,press:.6,smile:.2},runa:{jaw:.42,wide:.35,tongue:.2},pūš:{round:1,jaw:.1},ciet:{blink:1},smejas:{smile:1,jaw:.45,squint:.8,wide:.3}};
-/** [how far away, how far round to his left, height above the eyes, aim below the eyes, lens in degrees] */
-const VIEWS={prieks:[1.1,0,0,.03,24],puse:[1.1,.62,.02,.03,24],tuvu:[.8,.35,0,.03,22],sans:[1.1,1.5,0,.03,24],acis:[.55,.25,0,0,14],mute:[.55,.2,-.03,.075,14],pakausis:[1.2,2.7,.1,.03,24],krutis:[1.6,.45,0,.28,26],augums:[4.4,.5,-.5,.82,26],'augums-sans':[4.4,1.5,-.5,.82,26],'augums-mugura':[4.4,2.8,-.5,.82,26],rokas:[1.15,.35,-.35,.62,30]};
+/** [how far away, how far round to his left, height above the eyes, aim below the eyes, lens in degrees, and where he looks if not into the lens: left, up] */
+const VIEWS={prieks:[1.1,0,0,.03,24],puse:[1.1,.62,.02,.03,24],tuvu:[.8,.35,0,.03,22],sans:[1.1,1.5,0,.03,24],acis:[.55,.25,0,0,14],mute:[.55,.2,-.03,.075,14],zobi:[.42,0,-.02,.078,11],acs:[.36,.2,0,0,9],lejup:[.55,.25,0,0,14,0,-.34],augsup:[.55,.25,0,0,14,0,.32],malas:[.55,.25,0,0,14,.5,0],pakausis:[1.2,2.7,.1,.03,24],krutis:[1.6,.45,0,.28,26],augums:[4.4,.5,-.5,.82,26],'augums-sans':[4.4,1.5,-.5,.82,26],'augums-mugura':[4.4,2.8,-.5,.82,26],rokas:[1.15,.35,-.35,.62,30]};
 const X=-182.4,Z=-799;let renderer,scene,camera,post,light,actor,rig,set,floor,uniforms,spin=0;
 const v=(...a)=>new T.Vector3(...a);
+/** Weights by hand: --seja=jaw:.4+smileLeft:1 */
+const byHand=s=>s.includes(':')&&Object.fromEntries(s.split('+').map(p=>[p.split(':')[0],+p.split(':')[1]]));
 async function open(who,w,h,sun){
  renderer=new T.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,preserveDrawingBuffer:true});renderer.setSize(w,h,false);
  renderer.debug.onShaderError=(gl,p,a,b)=>{throw Error(gl.getShaderInfoLog(a)+' '+gl.getShaderInfoLog(b))};
@@ -42,8 +44,8 @@ function draw(skats){
 }
 window.studio={open,
  async shot({seja='miers',skats='puse',poza=''}){
-  stand({poza});const look=VIEWS[skats]||VIEWS.puse,face=kit.feeling?.(seja)||FACES[seja]||{};
-  actor.look(Math.max(-.5,Math.min(.5,look[1])),0,look[0]);actor.face(face);draw(skats);return draw(skats); // the second time with the shadows of the first
+  stand({poza});const look=VIEWS[skats]||VIEWS.puse,face=byHand(seja)||kit.feeling?.(seja)||FACES[seja]||{};
+  actor.look(look[5]??Math.max(-.5,Math.min(.5,look[1])),look[6]||0,look[5]===undefined?look[0]:3);actor.face(face);draw(skats);return draw(skats); // the second time with the shadows of the first
  },
  motionLength(name){const m=kit.MOTIONS?.[name];if(!m)throw Error('Nav kustības '+name+'. Ir: '+Object.keys(kit.MOTIONS||{}).join(', '));return m.length||4},
  motion({name,t,skats}){kit.MOTIONS[name].pose(t,{rig,actor,floor:()=>0});return draw(skats)}

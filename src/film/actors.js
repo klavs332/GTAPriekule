@@ -10,7 +10,10 @@ import * as T from 'three';
 import {light} from '../device.js';
 
 const load={gatis:()=>import('./actors/gatis.bin'),tomass:()=>import('./actors/tomass.bin')};
-const FACE=['jaw','closed','round','wide','bite','tongue','smile','press','sneer','browDown','browUp','browInner','squint','blink'];
+/** What face() understands, 0..1 each. Left is his own left. */
+const FACE=['jaw','closed','round','wide','bite','tongue','smile','smileLeft','smileRight','press','lipIn','frown','chin','puff','sneer','browDown','browUp','browLeft','browRight','browInner','eyeWide','cheek','squint','blink'];
+// Nobody smiles or lifts his brows alike on both sides: [left, right] of what a scene asks for.
+const CROOKED={gatis:{smile:[1.16,.86],brow:[.72,1.22]},tomass:{smile:[.88,1.12],brow:[1.16,.82]}};
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 
 // --- the file ------------------------------------------------------------------
@@ -58,13 +61,7 @@ function geometry(row,read,info){
   const moves={},pos=[],nor=[],bent=new Float32Array(n*3),moved=new Float32Array(n*3);
   for(const [name,count,big] of row.morphs){
    const use=read(Uint16Array,count,1,true),d=read(Int16Array,count,3,true),full=new Float32Array(n*3);
-   // The smile pulls to one side. Work on the beard, lashes and brows as well as
-   // the face beneath, before computing the normals for the moving skin.
-   const bias=(info.name==='gatis'?1:-1)*({smile:.27,browUp:-.39,browDown:.13,sneer:.21}[name]||0);
-   for(let i=0;i<count;i++){
-    const at=use[i]*3,scale=big/32000*(1+bias*clamp(p[at]/.028,-1,1));
-    for(let k=0;k<3;k++)full[at+k]=d[i*3+k]*scale;
-   }
+   for(let i=0;i<count;i++)for(let k=0;k<3;k++)full[use[i]*3+k]=d[i*3+k]*big/32000;
    moves[name]=full;
   }
   g.userData.shapes=info.morphs.filter(n=>moves[n]);
@@ -106,23 +103,71 @@ const chunk=(shader,name,edit)=>{shader.fragmentShader=shader.fragmentShader.rep
 function own(m,key,edit){m.defines={...m.defines,NO_SNOW:1};if(edit){m.onBeforeCompile=edit;m.customProgramCacheKey=()=>'actor-'+key}return m}
 // Light creeps a little past the edge of the shadow in skin, and comes out red.
 const softEdge=s=>chunk(s,'lights_physical_pars_fragment',c=>c.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert',
- 'float bend=dot(geometryNormal,directLight.direction);reflectedLight.directDiffuse+=mix(vec3(dotNL),clamp((bend+vec3(.34,.13,.09))/(1.+vec3(.34,.13,.09)),0.,1.),.75)*directLight.color*BRDF_Lambert'));
-/** The neck lies in the shade of the chin and the collar. `at.value`: height of the head joint at rest. */
-const neckShade=at=>s=>{
- s.uniforms.headAt=at;
- s.vertexShader='uniform float headAt;varying float vNeck;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vNeck=(1.-smoothstep(headAt-.045,headAt+.015,position.y))*step(headAt-.3,position.y)*step(abs(position.x),.17);');
- s.fragmentShader='varying float vNeck;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=.88-.46*vNeck;');
- skinLook(s);
+ 'float bend=dot(geometryNormal,directLight.direction);reflectedLight.directDiffuse+=mix(vec3(dotNL),clamp((bend+vec3(.34,.13,.09))/(1.+vec3(.34,.13,.09)),0.,1.),.75)*directLight.color*BRDF_Lambert').replace('void RE_Direct_Physical','float thin=0.;\nvoid RE_Direct_Physical')
+ .replace(/}\s*void RE_IndirectDiffuse/,' reflectedLight.directDiffuse+=thin*vec3(.30,.055,.022)*directLight.color*clamp(.35-bend,0.,1.);\n}\nvoid RE_IndirectDiffuse')); // the sun shines through an ear
+/** What the shaders have to know about the face of one actor. */
+const mask=()=>({headAt:{value:1.6},eyeBall:{value:[new T.Vector4(),new T.Vector4()]},eyeWay:{value:[new T.Vector3(0,0,1),new T.Vector3(0,0,1)]},foldLeft:{value:[new T.Vector3(),new T.Vector3()]},foldRight:{value:[new T.Vector3(),new T.Vector3()]},folds:{value:null},grain:{value:null}});
+// Whatever the shapes add up to, lids slide over the ball and over the bulge of the cornea, which moves with the gaze.
+const lidded=(s,face,thick='.036')=>{
+ s.uniforms.eyeBall=face.eyeBall;s.uniforms.eyeWay=face.eyeWay;
+ s.vertexShader='uniform vec4 eyeBall[2];uniform vec3 eyeWay[2];\n'+s.vertexShader.replace('#include <morphtarget_vertex>',`#include <morphtarget_vertex>
+ for(int i=0;i<2;i++){
+  vec3 d=transformed-eyeBall[i].xyz;float r=eyeBall[i].w,l=length(d);
+  if(l<r*1.4&&d.z>0.){
+   d/=l;float ahead=max(0.,dot(d,eyeWay[i])),bulge=.078*pow(max(0.,1.-(1.-ahead*ahead)/.32),1.35);
+   float flesh=clamp(length(position-eyeBall[i].xyz)/r-1.036,0.,.16)*.55; // what lay deeper stays deeper
+   transformed=eyeBall[i].xyz+d*max(l,r*(1.+${thick}+bulge+flesh)*smoothstep(0.,.25,d.z));
+  }
+ }`);
 };
-const skinLook=s=>{softEdge(s);chunk(s,'normal_fragment_maps',c=>c.replace('dHdxy_fwd()','dHdxy_fwd()*smoothstep(.12,.5,abs(dot(normalize(vViewPosition),normal)))'))};
+/** Lids, folds, pores and the shade under the chin. The folds of the picture: red forehead and chin, green between the brows and below the corners of the mouth, blue around the eyes and beside the nose. */
+const skinLook=face=>s=>{
+ for(const n of ['headAt','foldLeft','foldRight','folds','grain'])s.uniforms[n]=face[n];
+ lidded(s,face);softEdge(s);
+ s.vertexShader='uniform float headAt;uniform vec3 foldLeft[2],foldRight[2];varying float vNeck;varying vec3 vFold;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ vNeck=(1.-smoothstep(headAt-.045,headAt+.015,position.y))*step(headAt-.3,position.y)*step(abs(position.x),.17);
+ {float half_=abs(eyeBall[0].x-eyeBall[1].x)*.5,up=smoothstep(-1.1,-.75,(position.y-eyeBall[0].y)/half_),left=smoothstep(-.35,.35,position.x/half_);
+ vFold=mix(mix(foldRight[1],foldRight[0],up),mix(foldLeft[1],foldLeft[0],up),left)*step(headAt-.02,position.y);}`);
+ s.fragmentShader='varying float vNeck;varying vec3 vFold;uniform sampler2D folds,grain;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ thin=texture2D(bumpMap,vBumpMapUv).b;float fold=dot(texture2D(folds,vec2(vMapUv.x,(vMapUv.y-.375)/.625)).rgb-.5,vFold);
+ diffuseColor.rgb*=(.88-.46*vNeck)*(1.+vec3(.75,1.15,1.2)*clamp(fold,-.42,.1));`);
+ chunk(s,'bumpmap_pars_fragment',c=>c.replace(/vec2 dHdxy_fwd\(\) \{[^}]*\}/,`float reliefAt(vec2 p){return bumpScale*texture2D(bumpMap,p).x+.0021*dot(texture2D(folds,vec2(p.x,(p.y-.375)/.625)).rgb-.5,vFold);}
+ vec2 dHdxy_fwd(){
+  // Closer than one texel the step stays a texel wide, or the relief would show its squares.
+  vec2 a=dFdx(vBumpMapUv),b=dFdy(vBumpMapUv);float m=max(1.,.0011/max(length(a),1e-7)),n=max(1.,.0011/max(length(b),1e-7)),h=reliefAt(vBumpMapUv);
+  vec2 d=vec2((reliefAt(vBumpMapUv+a*m)-h)/m,(reliefAt(vBumpMapUv+b*n)-h)/n);
+  ${light?'':`vec2 p=vBumpMapUv*26.;float g=texture2D(grain,p).x;d+=.0006*vec2(texture2D(grain,p+a*26.).x-g,texture2D(grain,p+b*26.).x-g);`}
+  return d;
+ }`));
+ chunk(s,'normal_fragment_maps',c=>c.replace('dHdxy_fwd()','dHdxy_fwd()*smoothstep(.12,.5,abs(dot(normalize(vViewPosition),normal)))'));
+};
+let grainMade=null;
+/** Pores and the fine net between them, a tile of 15 mm that every face shares. */
+function grainPicture(){
+ if(grainMade)return grainMade;
+ const N=256,C=24,data=new Uint8Array(N*N);let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ const spots=Array.from({length:C*C},()=>[rnd(),rnd(),.35+.65*rnd()]);
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+  const u=x/N*C,w=y/N*C,cx=Math.floor(u),cy=Math.floor(w);let a=9,b=9,deep=0;
+  for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){const [px,py,k]=spots[(cy+j+C)%C*C+(cx+i+C)%C],d=Math.hypot(cx+i+px-u,cy+j+py-w);deep=Math.max(deep,k*Math.exp(-((d/.27)**2)));if(d<a){b=a;a=d}else if(d<b)b=d}
+  data[y*N+x]=255*clamp(.55+.35*Math.min(1,(b-a)*1.6)-.62*deep);
+ }
+ const t=grainMade=new T.DataTexture(data,N,N,T.RedFormat);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t;
+}
 // Both faces of a hair ribbon take the light of the head beneath.
 const bothSides=s=>{
+ // A strand shines along a line across it: a pale one from its surface and, deeper towards the tip, one in its own colour.
+ chunk(s,'lights_physical_pars_fragment',c=>c.replace('void RE_Direct_Physical','vec3 strand=vec3(0.,1.,0.);float sleek=1.;\nvoid RE_Direct_Physical').replace(/reflectedLight\.directSpecular \+= [^;]*;/,`vec3 middle=normalize(directLight.direction+geometryViewDir);float p=dot(normalize(strand+geometryNormal*.12),middle),q=dot(normalize(strand-geometryNormal*.16),middle);
+ reflectedLight.directSpecular+=directLight.color*smoothstep(-.15,.5,dot(geometryNormal,directLight.direction))*sleek*(vec3(.050)*pow(sqrt(max(0.,1.-p*p)),70.)+material.diffuseColor*.42*pow(sqrt(max(0.,1.-q*q)),16.));`));
+ chunk(s,'normal_fragment_maps',c=>c+`
+ {vec3 a=dFdx(-vViewPosition),b=dFdy(-vViewPosition);vec2 g=vec2(dFdx(vMapUv.y),dFdy(vMapUv.y)),h=vec2(dFdx(vMapUv.x),dFdy(vMapUv.x));float det=h.x*g.y-h.y*g.x;vec3 way=(b*h.x-a*h.y)*sign(det);if(dot(way,way)>1e-16)strand=normalize(way);sleek=.55+.9*texture2D(map,vMapUv).r;}`);
  chunk(s,'normal_fragment_begin',c=>c.replace(/float faceDirection = [^;]*;/,'float faceDirection=1.;'));
  // the roots stand in the skin: ask for the shadow a little above it
  s.vertexShader=s.vertexShader.replace('#include <shadowmap_vertex>','#ifdef USE_SHADOWMAP\n worldPosition.xyz+=inverseTransformDirection(transformedNormal,viewMatrix)*.014;\n#endif\n#include <shadowmap_vertex>');
 };
 
-function materials(pic,info){
+function materials(pic,info,face){
+ face.folds.value=pic.folds;face.grain.value=light?null:grainPicture();
  const std=(o,key,edit)=>own(new T.MeshStandardMaterial(o),key,edit);
  const seam=s=>{ // the garments' normal map carries roughness in blue
   chunk(s,'map_fragment',c=>c+'\n diffuseColor.rgb=diffuseColor.rgb*1.1+vec3(.011,.012,.013);'); // worn black still shows its folds
@@ -131,11 +176,11 @@ function materials(pic,info){
  };
  return {
   // The mesh is in metres. Only a fraction of a millimetre separates the pores from the skin.
-  skin:own(new T.MeshPhysicalMaterial({map:pic.skin,vertexColors:true,bumpMap:pic.detail,bumpScale:.004,roughnessMap:pic.detail,roughness:1.08,specularIntensity:.55,envMapIntensity:.82}),'skin',neckShade(info.headAt)),
+  skin:own(new T.MeshPhysicalMaterial({map:pic.skin,vertexColors:true,bumpMap:pic.detail,bumpScale:.004,roughnessMap:pic.detail,roughness:1.08,specularIntensity:.55,envMapIntensity:.82}),'skin',skinLook(face)),
   hair:std({map:pic.hair,vertexColors:true,side:T.DoubleSide,alphaTest:.5,roughness:.6,envMapIntensity:.6},'hair',bothSides),
   // the soft ends of the hair, blended over the solid part; lashes are all soft
-  lash:std({map:pic.hair,vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,depthFunc:T.LessDepth,alphaTest:.02,roughness:.6,envMapIntensity:.6},'hair',bothSides),
-  mouth:std({map:pic.mouth,roughness:.28,color:0xd8d0cc,envMapIntensity:.35}),
+  lash:std({map:pic.hair,vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,depthFunc:T.LessDepth,alphaTest:.02,roughness:.6,envMapIntensity:.6},'lash',s=>{bothSides(s);lidded(s,face,'.03')}),
+  mouth:std({map:pic.mouth,vertexColors:true,side:T.DoubleSide,roughness:.26,color:0xd8d0cc,envMapIntensity:.35},'mouth',s=>chunk(s,'lights_fragment_end',c=>c+'\n reflectedLight.directSpecular*=vColor.r*vColor.r;reflectedLight.indirectSpecular*=vColor.r*vColor.r;')),
   cloth:std({map:pic.cloth,normalMap:pic.clothn,roughness:1,side:T.DoubleSide,normalScale:new T.Vector2(1.2,1.2)},'cloth',seam),
   leather:std({map:pic.leather,roughness:info.name==='gatis'?.72:.38}),
   frame:std({color:0x08080a,roughness:.22,side:T.DoubleSide}),
@@ -174,9 +219,9 @@ function eyeball(r,map,shade){
  for(let i=0;i<=20;i++){const t=i/20*1.5,a=Math.sin(t);wet.push([Math.max(1e-4,a)*1.004,Math.cos(t)*1.004+.085*Math.pow(clamp(1-(a/.56)**2),1.35),0])}
  const eye=new T.Group(),lid={value:new T.Vector2()};
  const white=own(new T.MeshStandardMaterial({map,roughness:.42,envMapIntensity:.6}),'eye'+r.toFixed(5),s=>{ // the lids shade the ball, wherever it looks
-  s.uniforms.turn=lid;s.vertexShader='uniform vec2 turn;varying float vLid;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-  vLid=(position.y*cos(turn.y)+position.z*sin(turn.y))/${r.toFixed(5)};`);
-  s.fragmentShader='varying float vLid;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=mix(1.,.3,smoothstep(-.1,.3,vLid))*mix(1.,.6,smoothstep(.02,.3,-vLid));');
+  s.uniforms.turn=lid;s.vertexShader='uniform vec2 turn;varying float vLid,vSide;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  vLid=(position.y*cos(turn.y)+position.z*sin(turn.y))/${r.toFixed(5)};vSide=(position.x*cos(turn.x)+position.z*sin(turn.x))/${r.toFixed(5)};`);
+  s.fragmentShader='varying float vLid,vSide;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=mix(1.,.3,smoothstep(-.1,.3,vLid))*mix(1.,.6,smoothstep(.02,.3,-vLid))*mix(vec3(1.),vec3(.62,.44,.40),smoothstep(.34,.80,abs(vSide)));');
  });
  eye.add(new T.Mesh(lathe(ball),white),new T.Mesh(lathe(wet),shade));eye.userData.turn=lid;return eye;
 }
@@ -203,7 +248,7 @@ export async function castActor(id){
  const one=cast[id]??={users:0,made:unpack(id)};one.users++;
  let made;try{made=await one.made}catch(e){if(cast[id]===one)delete cast[id];throw e}
  const {info,parts,pic}=made;let gone=false;
- info.headAt={value:1.6};const look3=materials(pic,info),group=new T.Group(),bones={},list=[];group.name=id;
+ const mien=mask(),look3=materials(pic,info,mien),group=new T.Group(),bones={},list=[];group.name=id;
  for(const [name,parent,x,y,z,...q] of info.bones){
   const b=new T.Bone();b.name=name;b.position.set(x,y,z);b.quaternion.fromArray(q);b.userData.rest=b.quaternion.clone();b.userData.at=b.position.clone();
   bones[name]=b;list.push(b);(parent<0?group:list[parent]).add(b);
@@ -217,6 +262,15 @@ export async function castActor(id){
   if(g.userData.shapes?.includes('hangLeft'))m.onBeforeRender=m.onBeforeShadow=()=>hang(m);
  }
  const eyes=info.eyes.map(([x,y,z,r])=>{const e=eyeball(r,pic.iris,glass);e.position.set(x,y,z);e.rotation.order='YXZ';bones.Head.add(e);return e});
+ group.updateMatrixWorld(true);eyes.forEach((e,i)=>{const p=e.getWorldPosition(new T.Vector3());mien.eyeBall.value[i].set(p.x,p.y,p.z,info.eyes[i][3]);e.userData.way=mien.eyeWay.value[i]});
+ /** Skin folds where the muscles push it together. A little of it stays in the resting face. */
+ function folds(w){
+  const g=id==='gatis',c=(x,most=1.25)=>Math.min(most,Math.max(0,x)),down=c((g?.32:.12)+w.browDown*1.05+w.browInner*.4+w.sneer*.35);
+  [[mien.foldLeft,w.browLeft,w.smileLeft],[mien.foldRight,w.browRight,w.smileRight]].forEach(([f,brow,smile])=>{
+   f.value[0].set(c((g?.30:.14)+brow*.9+w.browInner*.5+w.eyeWide*.25-w.browDown*.2),down,c((g?.30:.16)+smile*.7+w.squint*.7+w.cheek*.8+w.sneer*.3));
+   f.value[1].set(c(.1+w.chin*1.1+w.press*.5+w.frown*.5),c((g?.12:.05)+w.frown*1.1+w.press*.35),c((g?.34:.2)+smile*1.05+w.sneer*.8+w.cheek*.4+w.wide*.25-w.puff-w.round*.4,1.2));
+  });
+ }
  const now={};let gaze=0;
  // Shoulders of hanging and of raised arms have shapes of their own, faded in by where the arm points from the chest. Works with any way of posing.
  const chestUp=new T.Vector3(),chestSide=new T.Vector3(),armWay=new T.Vector3();
@@ -225,14 +279,22 @@ export async function castActor(id){
   for(const s of ['Left','Right']){armWay.setFromMatrixColumn(bones[s+'Arm'].matrixWorld,1).normalize();const rise=armWay.dot(chestUp),put=(n,k)=>{const i=m.userData.shapes.indexOf(n+s);if(i>=0)m.morphTargetInfluences[i]=k};
    put('hang',T.MathUtils.smoothstep(-rise,.74,.985));put('raise',T.MathUtils.smoothstep(rise,-.6,0)*Math.abs(armWay.dot(chestSide)))}
  }
+ const [smileL,smileR]=CROOKED[id].smile,[browL,browR]=CROOKED[id].brow;
+ /** From what a scene asks for to the shapes of the file. Halves stay halves; what adds up beyond a whole levels off, as muscles do. */
  function paint(){
-  const w={...now},j=w.jaw||0,shut=w.closed||0;
-  w.seal=j*shut;w.lidDown=clamp(-gaze/.45)*(1-(w.blink||0));w.lidUp=clamp(gaze/.45)*(1-(w.blink||0));w.squint=(w.squint||0)*(1-(w.blink||0)*.8);
+  const w={...now},j=w.jaw||0,shut=w.closed||0,open=1-(w.blink||0),level=x=>x<.7?x:.7+.45*(1-Math.exp((.7-x)/.45));
+  w.smileLeft=level(w.smile*smileL+w.smileLeft);w.smileRight=level(w.smile*smileR+w.smileRight);
+  w.browLeft=level(w.browUp*browL+w.browLeft);w.browRight=level(w.browUp*browR+w.browRight);
+  w.browDown=level(w.browDown+.3*w.squint+.35*w.sneer)*(1-.45*Math.min(1,w.browInner));
+  const lifted=Math.max(w.smileLeft,w.smileRight);
+  w.cheek=clamp(w.cheek-.35*lifted);w.seal=j*Math.max(shut,.8*w.lipIn,.7*w.puff);
+  w.lidDown=clamp(-gaze/.45)*open;w.lidUp=clamp(gaze/.45)*open;w.squint=w.squint*(1-(w.blink||0)*.8)*(1-.3*w.cheek);w.eyeWide*=open*(1-.6*w.squint);
   // A small extension of the lid's existing arc opens the resting eye about 1.5 mm.
   // The full blink still closes it, and looking down relaxes the upper lid.
-  w.blink-=.13*(1-w.blink)*(1-w.lidDown);
-  look3.mouth.color.setScalar(.16+.76*clamp(j*2+(w.wide||0)*.6+(w.smile||0)*.5+(w.sneer||0)*.5+(w.tongue||0)*.6-shut*.6)); // little light gets between closed lips
+  w.blink-=.13*open*(1-w.lidDown);
+  look3.mouth.color.setScalar(.16+.76*clamp(j*2+(w.wide||0)*.6+lifted*.5+(w.sneer||0)*.5+(w.tongue||0)*.6-shut*.6)); // little light gets between closed lips
   for(const m of faces)m.userData.shapes.forEach((n,i)=>{if(!/^(hang|raise)/.test(n))m.morphTargetInfluences[i]=w[n]||0});
+  folds(w);
  }
  function face(weights={}){for(const n of FACE)now[n]=clamp(+weights[n]||0);paint()}
  /** Eye direction in radians: + is the actor's left and up. */
@@ -241,7 +303,7 @@ export async function castActor(id){
   // Each pupil aims at the same spot. At the window the driver is only half a metre away.
   eyes.forEach(e=>{
    const azimuth=Math.atan2(Math.sin(x)*distance-e.position.x,Math.cos(x)*distance);
-   e.rotation.set(-y,azimuth,0);e.userData.turn.value.set(azimuth,y);
+   e.rotation.set(-y,azimuth,0);e.userData.turn.value.set(azimuth,y);e.userData.way.set(0,0,1).applyQuaternion(e.quaternion);
   });paint();
  }
  const turn=new T.Quaternion(),angle=new T.Euler();
@@ -268,7 +330,7 @@ export async function castActor(id){
   const fold=G.copy(pole).negate(),thigh=v().subVectors(joint,from),shin=v().subVectors(goal,joint);
   aim(up,thigh,arm?fold:pole.clone());aim(low,shin,fold.clone());
  }
- group.updateMatrixWorld(true);info.headAt.value=bones.Head.getWorldPosition(v()).y;
+ group.updateMatrixWorld(true);mien.headAt.value=bones.Head.getWorldPosition(v()).y;
  complexion(parts.find(p=>p.row.material==='skin').geometry,eyes,id==='gatis');face();look();
  return {group,bones,face,look,height:info.height,pose,limb,aim,sit:()=>pose('sit'),dispose(){if(gone)return;gone=true;release(id,made);for(const m of Object.values(look3))m.dispose();glass.dispose();for(const e of eyes)for(const m of e.children){m.geometry.dispose();if(m.material!==glass)m.material.dispose()}skeleton.dispose()}};
 }
@@ -278,7 +340,7 @@ async function unpack(id){
  const read=reader(await inflate(bytes.subarray(at,at+info.body)));at+=info.body;
  const pic={iris:irisPicture(info.iris)};
  const jobs=info.images.map(([name,n])=>{const b=bytes.subarray(at,at+n);at+=n;return createImageBitmap(new Blob([b],{type:'image/webp'}),{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none',...light?{resizeWidth:/^(mouth|leather)$/.test(name)?256:512,resizeQuality:'high'}:{}}).then(img=>{
-  const t=new T.Texture(img);t.flipY=false;t.colorSpace=/^(detail|clothn)$/.test(name)?T.NoColorSpace:T.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;pic[name]=t;
+  const t=new T.Texture(img);t.flipY=false;t.colorSpace=/^(detail|clothn|folds)$/.test(name)?T.NoColorSpace:T.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;pic[name]=t;
   if(light)t.onUpdate=()=>{t.onUpdate=null;img.close()}; // the graphics card has its own copy
  })});
  const parts=info.meshes.map(row=>({row,geometry:geometry(row,read,info)}));
