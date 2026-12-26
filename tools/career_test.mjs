@@ -111,13 +111,13 @@ test('Every boss has two races: a BMW drifts, the others run a drag, and only Ga
  const old=career({saved:'{"version":2,"beaten":3,"wins":{"arvids":1,"velta":1,"eduards":1}}'});assert.equal(old.state.beaten,3);assert.equal(old.finish('arvids2',true,20).car,null);assert.equal(old.state.beaten,3);
 });
 test('Gatis runs his drag first, and the course with the Golf waits for it',()=>{
- const c=career({saved:'{"version":4,"beaten":6,"races":3}'});assert.ok(c.ready&&c.open('gatis'));
+ const c=career({saved:'{"version":5,"beaten":6,"races":3}'});assert.ok(c.ready&&c.open('gatis'));
  assert.equal(c.round(ladder_('gatis')).id,'gatis2');assert.equal(c.before('gatis').id,'gatis2');assert.equal(c.before('gatis2'),null);
  c.finish('gatis2',false,20);assert.ok(c.before('gatis'),'a lost one opens nothing');
  assert.equal(c.finish('gatis2',true,15).left.id,'gatis');assert.equal(c.before('gatis'),null);assert.equal(c.finish('gatis',true,140).car,'s4');
  for(const e of ladder)if(e.id!=='gatis')assert.ok(rounds(e).every(r=>c.before(r.id)===null));
  // Whoever had won the course before keeps it.
- assert.equal(career({saved:'{"version":4,"beaten":6,"races":3,"wins":{"gatis":1}}'}).before('gatis'),null);
+ assert.equal(career({saved:'{"version":5,"beaten":6,"races":3,"wins":{"gatis":1}}'}).before('gatis'),null);
 });
 test('The bosses have the parts of the workshops whatever the player drives, and only the Golf of Gatis is beyond them',()=>{
  const best=kind=>{const V8=eights.includes(kind);return peak(tuned(specs[kind],{...stock(),lielsprauslas:true,stage2:stage2.high,...(V8?{kompresors:true}:{hibrids:true})})).ps};
