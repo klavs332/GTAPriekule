@@ -28,13 +28,13 @@ test('Who gets away by 200 m in the first run has won, and there is no second on
  assert.ok(r.state==='done'&&r.duel.run===1&&r.result.why==='far'&&!r.result.won&&r.result.place===2&&r.result.time===0,'nobody is paid for standing');
  assert.ok(Math.hypot(his.x-me.x,his.z-me.z)<=DUEL.far*1.05&&r.result.points>50);
 });
-test('Whoever overtakes in the first run stops the points, and may get away himself',()=>{
+test('Whoever overtakes in the first run burns the points half as fast again, and may get away himself',()=>{
  const [r,me,his]=begin();for(let i=0;i<500;i++){put(me,his,20);on(r,me)}
  const n=r.duel.points;assert.ok(n>=5&&!r.duel.leads);
  for(let i=0;i<100;i++){put(me,his,-12,1);on(r,me)}
  assert.ok(r.duel.leads&&r.place===1&&r.field[0].me);const kept=r.duel.points;
  for(let i=0;i<100;i++){put(me,his,-60);on(r,me)}
- assert.ok(kept<=n+3&&r.duel.points===kept);
+ assert.ok(kept<=n+3&&kept-r.duel.points>=60*DUEL.rate*DUEL.passed-2&&kept-r.duel.points<=60*DUEL.rate*DUEL.passed*1.3+2,kept+' '+r.duel.points);
  put(me,his,-230);on(r,me);assert.ok(r.state==='done'&&r.result.won&&r.result.why==='far'&&r.result.time>0);
 });
 test('Whoever overtakes the leader and stays in front for ten seconds has won, in either run',()=>{
@@ -44,7 +44,7 @@ test('Whoever overtakes the leader and stays in front for ten seconds has won, i
   // He gets back in front: the seconds begin anew.
   for(let i=0;i<100;i++){put(me,his,12,-1);on(r,me)}assert.equal(r.duel.hold,null);
   pass(r,me,his,8);assert.equal(r.state,'run');pass(r,me,his,12);assert.ok(r.result.won&&r.result.why==='passed'&&r.duel.run===1)}
- {const [r,me,his]=mine(60);for(let i=0;i<300;i++){put(me,his,20);on(r,me)}pass(r,me,his,12);assert.ok(r.result.won&&r.result.why==='passed'&&r.duel.run===2,'the leader of the first run in the second')}
+ {const [r,me,his]=mine(60);for(let i=0;i<300;i++){put(me,his,20);on(r,me)}const n=r.duel.points;pass(r,me,his,12);assert.ok(n-r.result.points<=3,'his points stand still');assert.ok(r.result.won&&r.result.why==='passed'&&r.duel.run===2,'the leader of the first run in the second')}
  {const [r,me,his]=begin(5,false,'me');while(r.duel.hold===null&&r.state==='run'&&r.time<60)on(r,me); // he drives past, and the player follows too late
   while(r.state==='run'&&r.time<90){if(r.duel.gap>25)put(me,his,25);on(r,me)}assert.ok(!r.result.won&&r.result.why==='passed','and so does the opponent')}
 });
@@ -60,6 +60,13 @@ test('When the time of the first run is up the second one burns the points, and 
  const [r,me,his,n]=first(40);let before=n;
  while(r.state==='run'){put(me,his,-90);on(r,me);assert.ok(r.duel.points<=before);before=r.duel.points}
  assert.ok(r.result.won&&r.result.why==='burnt'&&r.result.points===0&&r.result.most===n&&r.time<DUEL.time&&r.result.time>DUEL.time);
+});
+test('With nothing left after the first run there is no second one',()=>{
+ const [r,me,his]=begin();for(let i=0;i<100;i++){put(me,his,20);on(r,me)}
+ // In front until all are burnt, and then the time is up.
+ for(let i=0;i<500;i++){put(me,his,i<60?-12:-40,i<60?1:0);on(r,me)}assert.equal(r.duel.points,0);
+ r.time=DUEL.time-.005;put(me,his,-40);on(r,me);
+ assert.ok(r.state==='done'&&r.duel.run===1&&r.result.won&&r.result.why==='burnt',JSON.stringify(r.result));
 });
 test('Points that are left when the second run ends win for the opponent',()=>{
  const [r,me,his,n]=first(60);while(r.state==='run'){put(me,his,-30);on(r,me)}

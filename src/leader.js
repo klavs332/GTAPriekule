@@ -7,10 +7,10 @@ import {roam,onStreet} from './roam.js';
 // Follow the leader: two cars, no course and no checkpoints. Whoever is in front chooses the way. A lot decides
 // who starts in front in the first run: he gets points for the gap behind him. In the second one the other one does, and
 // his gap burns those points: he has won when none are left, and lost when time is up before. A leader who gets away
-// wins at once, in either run. The one who starts behind may overtake: until he is overtaken
-// himself no points are won or burnt, and when he stays in front for HOLD seconds he has won.
-/** Metres of a gap that win at once, points for every metre and second of the gap, seconds of a run, those between the two, and those the one who overtook has to stay in front. */
-export const DUEL={far:200,rate:.1,time:120,rest:4,hold:10};
+// wins at once, in either run. The one who starts behind may overtake: in the
+// first run his own gap then burns the points, PASSED times as fast, in the second one they stand still, and when he stays in front for HOLD seconds he has won.
+/** Metres of a gap that win at once, points for every metre and second of the gap, seconds of a run, those between the two, those the one who overtook has to stay in front, and how much faster his gap counts. */
+export const DUEL={far:200,rate:.1,time:120,rest:4,hold:10,passed:1.5};
 const STEP=2,HEADSTART=14; // metres between the points of the trail, and from the player to the opponent at the start
 /** Where a duel begins. The way from here is anybody's choice. */
 export const arenas={};
@@ -86,12 +86,12 @@ export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',s
    overtaken(dt,first,last);
    // Side by side nobody leads.
    held=front===leading()?0:held+dt;
-   if(gap>6&&front===leading())points=Math.max(0,points+(run===1?1:-1)*gap*DUEL.rate*dt);
+   if(gap>6&&!(run===2&&front===owner))points=Math.max(0,points+(front===owner?1:run===1?-DUEL.passed:-1)*gap*DUEL.rate*dt);
    s.place=front===me?1:2;
    if(gap>=DUEL.far)finish(front,'far');
    else if(held>=DUEL.hold)finish(front,'passed');
    else if(run===2&&points<=0)finish(other,'burnt');
-   else if(s.time>=DUEL.time){if(run===2)finish(owner,'left');else{s.state='break';pause=DUEL.rest;most=points}}
+   else if(s.time>=DUEL.time){if(run===2)finish(owner,'left');else if(points<=0)finish(other,'burnt');else{s.state='break';pause=DUEL.rest;most=points}}
    return hit;
   },
   others:()=>[{id:'rival-'+c.id,name:c.name,kind:c.kind,color:c.color,plate:c.plate,x:car.x,z:car.z,dir:car.dir,speed:car.speed,steer:car.steer,slip:car.slip,braking:car.braking,hand:car.locked,spin:car.spin,gas:car.gas,engine:car.engine,spec:car.spec,tune:c.tune,real:car}]
