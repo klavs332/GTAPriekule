@@ -41,6 +41,7 @@ import {chain,slip} from './drift.js';
 import {careerMode} from './career-mode.js';
 import {levels,NORMAL} from './difficulty.js';
 import {trialCourse} from './guide.js';
+import {bendNote} from './bend-note.js';
 import {placePanel,inbox} from './place-panel.js';
 import {parsePlace} from './place-report.js';
 import {carsIn,lookIn,storyIn,FIRST,TOLD,collection} from './career.js';
@@ -240,6 +241,7 @@ async function run(){
  }
  showLevel();
  const keys=new Set(),map=cartography(go),pair=comparison(world,go);
+ const bend=bendNote($);
  const simulation=simulationClock(),smooth=betweenSteps(),freshHits=onlyFresh();
  let newsPending=false;
  let paused='',race=false,next=0,lap=0,running=false;
@@ -1054,13 +1056,14 @@ async function run(){
    // The full driving model knows how hard the tyres slide.
    sound.update(dt,car,rub*(winter?.16:1),winter?s.look!==0&&s.look!==ICE:s.look,false,story.rolling||!!sinking(car));
    world.services.setGatis(errand.i!==1&&!mode.away);
-   const target=mode.gate||(next&&trial.gates[next]);
+   const target=mode.gate||(next&&trial.gates[next]),course=mode.course||(race?trialCourse(trial.path,trial.marks,next):null);
+   bend.paint(film.active||mode.scene?null:course,car);
    // The accident moves the car while it is drawn, so there the car must not be put back.
    const putBack=smooth.show(simulation.share,story.rolling?[]:[car],passing.cars,rivals);
    try{
    map.radar(target,others);
    world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
-     {i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,races:mode.races},mode.smoke(others),mode.course||(race?trialCourse(trial.path,trial.marks,next):null),mode.driftTrack,calmTown()?passing:null);
+     {i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,races:mode.races},mode.smoke(others),course,mode.driftTrack,calmTown()?passing:null);
    }finally{putBack();car.thud=0}
    if(story.rolling)for(const blow of world.crashHits()){
      sound.rollover(blow);

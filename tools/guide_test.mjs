@@ -8,7 +8,7 @@ const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.
  export * from './guide.js';export {surface,route,points,blocked,spawn,car} from './town.js';export {trials,ligoStart,edges} from './ligo.js';export {routes} from './routes.js';export {race} from './rivals.js';
  export {roadHeight} from './height.js';export {Scene} from 'three';export {specs} from './specs.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {paces,specs,guide,ribbon,racePath,raceCourse,trialCourse,progress,reach,surface,route,points,blocked,spawn,car,trials,ligoStart,edges,routes,race,roadHeight,Scene}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {bends,boards,nextBend,paces,specs,guide,ribbon,racePath,raceCourse,trialCourse,progress,reach,surface,route,points,blocked,spawn,car,trials,ligoStart,edges,routes,race,roadHeight,Scene}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const all=[...Object.values(routes).map(r=>[r.id,racePath(r)]),['ligo',trialCourse(route,points,1).path],
  ...trials.map(t=>[t.key,trialCourse(t.path,t.marks,1).path])];
 
@@ -117,4 +117,31 @@ test('The time trial has them between its checkpoints',()=>{
   assert.ok(from>before&&to>from&&to-from<200);before=from;
   const p=path.find(p=>p[2]===at);assert.ok(Math.hypot(p[0]-x,p[1]-z)<1,'checkpoint '+next);
  }
+});
+test('Every real bend is told in time: which way, how sharp and how far, and boards stand on its outside',()=>{
+ const none=[];
+ for(const [id,path] of all){
+  const list=bends(path),signs=boards(path);if(!list.length)none.push(id);
+  for(const b of list){
+   assert.ok(b.from<=b.apex&&b.apex<=b.to&&b.angle>=20,id+' '+b.from);
+   const mine=signs.filter(s=>s.bend===b);
+   if(b.level===1){assert.equal(mine.length,0);continue}
+   assert.ok(mine.length>=2,id+' has too few boards at '+b.from.toFixed());
+   const i=b.a+b.b>>1,[x,z]=path[i],[u,v]=path[b.a],[s,t]=path[b.b];
+   assert.equal(Math.sign((x-u)*(t-z)-(z-v)*(s-x)),b.way,id+' the wrong way at '+b.from.toFixed());
+  }
+  for(const s of signs){
+   assert.ok(!blocked(s.x,s.z,.9),id+' a board in a wall');
+   assert.ok(path.every(([x,z])=>Math.hypot(x-s.x,z-s.z)>3.1),id+' a board on the line');
+   // It lies on the other side than the bend goes, seen along the way.
+   let i=0;path.forEach((p,k)=>{if(k>=s.bend.a&&k<=s.bend.b&&(i<s.bend.a||Math.hypot(p[0]-s.x,p[1]-s.z)<Math.hypot(path[i][0]-s.x,path[i][1]-s.z)))i=k});
+   const [x,z]=path[Math.max(0,i-2)],[u,v]=path[Math.min(path.length-1,i+2)];
+   assert.ok(((u-x)*(s.z-z)-(v-z)*(s.x-x))*s.bend.way<0,id+' inside the bend');
+  }
+ }
+ assert.ok(none.every(id=>/2$|^drags/.test(id)),'no bends at '+none);
+ const path=racePath(routes.klavs),b=bends(path)[0],put=m=>{const p=path.find(p=>p[2]>=m);return {x:p[0],z:p[1],speed:20}},ask=(m,plain)=>nextBend({path,from:m-5,to:m+5,plain},put(m));
+ assert.equal(ask(b.from-300),null);assert.ok(Math.abs(ask(b.from-100).left-100)<2);assert.equal(ask(b.from-100).way,b.way);
+ assert.equal(ask(b.from-100,true),null,'quiet in a drift');assert.equal(ask((b.from+b.apex)/2).left,0);
+ assert.notEqual(ask(b.apex+3)?.apex,b.apex,'gone once it is taken');
 });
