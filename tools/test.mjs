@@ -2635,8 +2635,14 @@ test('A drift contest pays for sliding along the track, more beside a wall, and 
   // The closer the wall, the more.
   const middle=go('dubults2',{seconds:5}),close=go('dubults2',{seconds:5,aside:2.2});assert.ok(close.run.points>middle.run.points*1.15,[middle.run.points,close.run.points].join(' '));
   assert.deepEqual([9,5,0].map(nearness),[1,1,4]);assert.ok(nearness(1)>2.5&&nearness(1)>nearness(2)&&nearness(2)>nearness(3));
+  // The live bonus is separate until the slide ends, then moves into the total exactly once.
+  const gain=middle.pending,banked=middle.points;
+  assert.ok(gain>0);
+  const stopped={...far(),...middle.grid,slip:0,speed:0,turn:0};
+  middle.step(1.3,stopped);assert.equal(middle.pending,0);assert.equal(middle.points,banked+gain);
+  middle.step(.1,stopped,5);assert.equal(middle.points,banked+gain);
   // A knock costs the drift that is going on, and a light touch does not.
-  r=go('dubults2',{seconds:5,hit:t=>t>4.99?5:0});assert.ok(r.run.points<50);r=go('dubults2',{seconds:5,hit:t=>t>4.9?1:0});assert.ok(r.run.points>300);
+  r=go('dubults2',{seconds:5,hit:t=>t>4.99?5:0});assert.ok(r.run.points<50);assert.equal(r.pending,0);r=go('dubults2',{seconds:5,hit:t=>t>4.9?1:0});assert.ok(r.run.points>300);
   r=contest({id:'dubults2',snow:true,player:far()});assert.equal(r.field.length,3);assert.equal(r.place,3);
   const [x,z]=r.back();assert.ok(onAirfield(x,z)&&gapAt(r.route.walls,x,z)>3);
   for(const k of ['t5','golf3','golf3t','bora','s4','audi80','passat','b6','tt','superb','e36','e39','e90','m4','g63','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true])for(const id of ['eduards','eriks','tomass','klavs','janka','madara','rolands','justs','marks','sintija','donats'])assert.ok(score(id,k,snow)>=100,id+' '+k);

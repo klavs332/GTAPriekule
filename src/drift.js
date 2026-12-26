@@ -68,6 +68,8 @@ export function contest({id,snow=winter,player=null,against=player?.kind||'bmw',
   gap:Infinity,worth:1,
   /** Points that are safe, and the drift that is still going on. */
   get points(){return Math.round(points)},get run(){return run},get at(){return at},
+  // The displayed gain must match the change in the rounded total when banked.
+  get pending(){return Math.round(points+run.points)-s.points},
   get field(){return [{me:true,name:'Tu',points:s.points},...cars.map(c=>({name:c.name,points:c.points}))].sort((p,q)=>q.points-p.points||!!p.me-!!q.me)},
   /** For the arrows on the road. */
   get course(){if(s.state==='done')return null;const m=marks[wrap(at)];return {path:track.path,from:m-8,to:m+8,far:42,plain:true}},
