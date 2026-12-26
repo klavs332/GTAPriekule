@@ -19,7 +19,7 @@ localStorage.setItem('priekule.car',location.hash==='#test'?'golf3t':'bmw');
 if(location.hash==='#test')localStorage.setItem('priekule.motionBlur','55');
 // The scenes between the races are built while the page goes on by itself, and here the frames come one after another without a pause.
 // They count as seen, so that what comes after them is tested; the scenes have tools/film_test.mjs.
-{const k='priekule.karjera',old=JSON.parse(localStorage.getItem(k)||(opened==='#sakums'?'{"version":${VERSION},"story":0}':opened?'null':'{"version":${VERSION},"story":2}'));if(old)localStorage.setItem(k,JSON.stringify({...old,films:${JSON.stringify(ACTED)}}))}
+{const k='priekule.karjera',old=JSON.parse(localStorage.getItem(k)||(opened==='#sakums'?'{"version":${VERSION},"story":0}':opened?'null':'{"version":${VERSION},"story":2}'));if(opened==='#pults')old.cars=Object.fromEntries(['bmw','golf3'].map(k=>[k,{stavoklis:{dzese:59}}]));if(old)localStorage.setItem(k,JSON.stringify({...old,films:${JSON.stringify(ACTED)}}))}
 // Nobody unexpected in the way.
  localStorage.setItem('priekule.satiksme','ne');
  window.requestAnimationFrame=f=>{captured=f;return 1};
@@ -237,7 +237,7 @@ function test(){
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},text=id=>el(id).textContent,saved=()=>JSON.parse(localStorage.getItem('priekule.karjera'));
      const offer=(name)=>[...el('offers').children].find(b=>b.textContent.startsWith(name));
      run(2);check(!el('prompt').hidden&&text('promptText').includes('Gatis'),'prompt at the workshop');
-     check(!el('fuel').hidden&&text('fuelText').endsWith(' l')&&el('fuelLamp').hidden,'fuel gauge');
+     check(!el('fuel').hasAttribute('hidden')&&text('fuelText').endsWith(' l')&&!el('lamps').querySelector('.warn,.bad'),'fuel gauge');
      press('KeyE');check(!el('shop').hidden&&offer('Čipot')&&!offer('Uzlabota')&&el('shopTabs').hidden,'workshop opens');check(offer('Stage 2').disabled&&offer('Stage 2').textContent.includes('hibrīdturbīna un'),'Stage 2 is locked');
      for(let i=0;i<3&&!saved().cars?.golf3.ecu;i++){offer('Čipot').click();if(saved().busy){const s=saved();check(s.money===5000,'no charge when busy');press('KeyE');for(let k=0;k<100&&saved().busy>0;k++)run(20);press('KeyE')}}
      const tune=saved().cars.golf3.ecu;check(tune>=4&&tune<=15&&saved().money===4550&&!saved().cars.golf.ecu,'remap '+tune);
@@ -479,10 +479,15 @@ function test(){
      const dice=Math.random;Math.random=()=>.5;
      hit('a','a');Math.random=dice;check(!el('race').hidden&&!el('count').hidden,'countdown');
      set('rt',1);run(20);check(text('speed')==='0','held on the grid');
+     // Both cars he may sit in here have a leak from the start. Where it is repaired is told once, but not in a race.
+     const free=()=>{el('toast').classList.remove('visible');run(2);return text('toast').includes('Pirmais bojājums')},told=()=>JSON.parse(localStorage.getItem('priekule.karjera')).remonts===true;
+     check(el('lamps').querySelector('.warn')&&!told()&&!free()&&!told(),'no word about the fault in a race: '+localStorage.getItem('priekule.car')+' '+text('toast'));
      for(let i=0;i<400&&el('results').hidden;i++)run(1);set('rt',0);
      check(!el('results').hidden&&text('resultsOrder').includes('Tu')&&!text('resultsOrder').includes('nefinišēja'),'finished the race '+el('results').hidden+text('resultsTitle')+text('resultsOrder')+text('raceTimer')+' '+text('speed')+text('raceInfo')+text('distance'));
      run(1);check(aim()?.textContent==='Braukt tālāk','results');
      hit('left');check(aim()===el('resultsCareer'),'to the left');hit('a');check(!el('career').hidden,'career from the results');hit('b');check(el('overlay').hidden,'closed');
+     const waits=()=>{el('toast').textContent='';for(let i=0;i<250;i++)if(free())return true;return false};
+     check(waits()&&!told(),'after it he hears where it is repaired: '+text('toast'));check(waits()&&!told(),'again when something took its place');run(70);check(told(),'he has read it');check(!waits(),'only once');
      hit('menu');check(!el('menu').hidden&&aim().matches('[data-close]'),'pause on resume');
      for(let i=0;i<6&&aim()!==el('goSettings');i++)hit('down');check(aim()===el('goSettings'),'settings with the pad');
      hit('a');check(!el('settings').hidden&&el('padHelp').open&&el('padHelp').getClientRects().length>0,'pad help is open');
@@ -579,7 +584,7 @@ function test(){
    check(Number(el('speed').textContent)>0,'drive after sign impact');
    press('KeyB');check(el('toast').textContent.startsWith('Atjaunoti ceļmalas objekti'),'real collision and reset');
    press('KeyB');check(el('toast').textContent.startsWith('Visi ceļmalas objekti'),'no ghost collision');
-   press('KeyJ');check(el('distance').textContent==='0 m','trip reset after collision');
+   press('KeyJ');check(el('distance').textContent==='0,0 km','trip reset after collision');
    const ids=['golf3','golf3t','bora','b6','xc60','passat','golf','e91','e36','bmw','tt','audi80','e46t','s4','e39','e90','superb','m4','g63','cls500'];
    garages();check(!el('garage').hidden&&el('cars').children.length===ids.length,'garage');
    check(el('cars').children[1].getAttribute('aria-pressed')==='true','saved car is used');
@@ -662,7 +667,7 @@ function test(){
    press('Escape');el('goSettings').click();el('keyReset').click();check(chip()==='M'&&slot('gas',1).textContent==='↑'&&el('keyReset').hidden,'the usual keys again');
    el('backToMenu').click();check(!el('menu').hidden,'back from settings');
    el('goSettings').click();el('rebuild').click();check(el('overlay').hidden,'resume');
-   press('KeyJ');check(el('distance').textContent==='0 m','zero trip');
+   press('KeyJ');check(el('distance').textContent==='0,0 km','zero trip');
    press('KeyR');captured(700);check(Number(el('speed').textContent)===0,'reset');
    press('KeyC');el('start').click();captured(800);check(!el('clock').hidden&&el('street').textContent.includes('Līgo'),'race');
    check(el('timer').textContent==='0:00,00'&&el('record').textContent.includes('Pamataplis'),'stationary grid');

@@ -81,17 +81,23 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 @keyframes sip{50%{transform:rotate(-14deg) translateY(-3px)}}
 #haze{position:fixed;inset:0;background:radial-gradient(closest-side,transparent 45%,#3fae6a55 80%,#7b3fae77)}
 @media(prefers-reduced-motion:reduce){#action svg{animation:none}}
-#meter{position:absolute;display:flex;flex-direction:column;justify-content:center;align-items:center;right:var(--pad);bottom:var(--pad);width:clamp(175px,16vw,280px);aspect-ratio:220/204;font-family:Bahnschrift,"Segoe UI",sans-serif;isolation:isolate;text-shadow:0 2px 8px #0006,0 1px 4px #23201e66}
+/* The dial is drawn 220 wide and 204 high with its middle at 110,110. `--u` is one of those units, so all in it keeps its place at any size. */
+#meter{--m:clamp(175px,16vw,280px);--u:calc(var(--m)/220);position:absolute;right:var(--pad);bottom:var(--pad);width:var(--m);height:calc(var(--u)*204);font-family:Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;line-height:1;text-align:center;isolation:isolate;text-shadow:0 1px 3px #0009}
+#meter>:not(svg,#gear){position:absolute;left:0;right:0}
 /* What stands still, the shade and the dial, has a layer and a soft shadow of its own. The needle and the digits change every frame and take simple ones along. */
 #dial,#rev{position:absolute;width:100%;height:100%;inset:0;stroke-linecap:butt;overflow:visible}
-#dial{z-index:-1;background:radial-gradient(closest-side,#191716ba,#1917166b 66%,transparent);filter:drop-shadow(0 1px 2px #23201eaa);will-change:transform}
+#dial{z-index:-1;background:radial-gradient(circle calc(var(--u)*110) at 50% 53.900%,#141211d9,#141211c7 72%,transparent);filter:drop-shadow(0 1px 2px #23201eaa);will-change:transform}
 #rev{stroke-width:4}#rev .dark{stroke:#23201e33;stroke-width:7;transform:translateY(1px)}
 #dial text{stroke:none;font-size:11px;font-weight:600;text-anchor:middle;dominant-baseline:central}
-#speed{font-size:clamp(62px,5.9vw,100px);font-weight:600;line-height:1.05;letter-spacing:-.05em;transform:skewX(-9deg);margin:14% 0 0 -3%}
-.line{font-size:13px;letter-spacing:1.5px;font-weight:600}
-#abs{visibility:hidden;margin-left:5px;color:#ffbf56}#abs.on{visibility:visible}
-#gear{display:inline-block;background:var(--red);color:#fff;font-weight:700;border-radius:4px;padding:3px 4px 1px 6px;min-width:24px;text-align:center;text-shadow:none;box-shadow:0 1px 4px #23201e66;margin-right:5px}
-#distance{font-variant-numeric:tabular-nums;color:#f6fafaff;font-size:14px;letter-spacing:.8px;position:absolute;bottom:4%}
+#meter #speed{top:calc(var(--u)*66);width:max-content;margin:auto;font-size:calc(var(--u)*58);font-weight:600;letter-spacing:-.035em}
+#meter .line{top:calc(var(--u)*120);font-size:calc(var(--u)*9);font-weight:600;letter-spacing:.1em;color:#cfd2d2}
+/* A place for every lamp: hardly to be seen while it is off, amber, and red with a slow blink when it is serious. See condition.js. */
+#lamps{top:calc(var(--u)*131);display:grid;gap:calc(var(--u)*1)}#lamps div{display:flex;justify-content:center;gap:calc(var(--u)*8)}#lamps div+div{gap:calc(var(--u)*5)}
+#lamps svg{width:calc(var(--u)*19);height:calc(var(--u)*19);stroke-width:1.900;opacity:.15}
+#lamps :is(.warn,.bad,.on){color:#ffb020;opacity:1}#lamps .warn{filter:drop-shadow(0 0 3px #ffb020aa);animation:lampOn .35s 4}
+#lamps .bad{color:#ff4a36;filter:drop-shadow(0 0 4px #ff4a36);animation:lampOn 1s infinite}
+#gear{position:absolute;left:50%;top:calc(var(--u)*42);transform:translateX(-50%);min-width:calc(var(--u)*22);padding:0 calc(var(--u)*3);background:var(--red);color:#fff;border-radius:calc(var(--u)*4);font-size:calc(var(--u)*20);line-height:calc(var(--u)*24);font-weight:700;text-shadow:none}
+.trip{top:calc(var(--u)*175);font-size:calc(var(--u)*10);font-weight:600;color:#f6fafa;white-space:nowrap}#fuelText:not(:empty)::before{content:" · "}
 /* Keep the title in frame and the progress on the road, clear of the phone's home bar. */
 #load{
  --yellow:#ffde20;z-index:5;background:#090807;display:flex;align-items:flex-end;
@@ -520,19 +526,12 @@ body.filming #tour{display:none}
 @media(max-width:660px){#meetCall{top:108px;width:max-content;flex-wrap:wrap;padding-left:12px;gap:8px}#meetCall b{font-size:14px}#meetGo{flex:1;justify-content:center}#meetNo{margin:0}}
 #prompt:hover{background:#312c2aee}
 #prompt.far{pointer-events:none;box-shadow:inset 0 0 0 1px #ffffff30}#prompt.far kbd{display:none}#prompt.far b{font-weight:500;color:#d0d0d2}
-#fuel{position:absolute;bottom:-9%;display:flex;align-items:center;gap:7px;font-size:12px;font-variant-numeric:tabular-nums;text-shadow:0 2px 8px #0006,0 1px 4px #23201eaa}
-#fuel svg{width:17px;height:17px;filter:drop-shadow(0 1px 2px #23201eaa)}
-#fuel i{display:block;width:clamp(58px,6vw,96px);height:7px;border-radius:4px;background:#181615aa;box-shadow:0 0 0 1px #ffffff55,0 1px 4px #23201eaa;overflow:hidden}
-#fuel u{display:block;width:100%;height:100%;background:#f4f8f8;transform-origin:0 0}
-/* The warning lamp in the dial: amber when little is left, flashing red when the tank is empty. */
-#fuelLamp{position:absolute;top:15%;display:grid;justify-items:center;gap:1px;color:#ffb020;text-shadow:none;animation:lampOn .35s 4}
-#fuelLamp span{display:grid;justify-items:center;gap:1px;filter:drop-shadow(0 0 6px #ffb020aa) drop-shadow(0 1px 2px #23201e66)}
-#fuelLamp svg{width:clamp(22px,2vw,32px);height:clamp(22px,2vw,32px);stroke-width:2}
-#fuelLamp b{font-size:10px;line-height:1.1;font-weight:600;white-space:nowrap}
-#fuelLamp.empty{color:#ff4a36;animation:lampOn 1s infinite}#fuelLamp.empty span{filter:drop-shadow(0 0 7px #ff4a36) drop-shadow(0 1px 2px #23201e66)}
+/* The fuel closes the ring under the dial. */
+#fuel{position:absolute;inset:0;width:100%;height:100%;stroke-width:5;stroke-linecap:butt;stroke:#f4f8f8}#fuel[hidden]{display:none}#fuel path:first-child{stroke:#ffffff33}
+#fuel.low{stroke:#ffb020}#fuel.empty{stroke:#ff4a36}
+.system{position:relative}.system::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:var(--state);background:#8fbf8a}.system.warn::after{background:#ffb020}.system.bad::after{background:#ff4a36}
 @keyframes lampOn{50%{opacity:.2}}
-@media(prefers-reduced-motion:reduce){#fuelLamp,#fuelLamp.empty{animation:none}}
-#fuel.low{color:#ff9a86}#fuel.low u{background:#ff785f}
+@media(prefers-reduced-motion:reduce){#lamps :is(.warn,.bad){animation:none}}
 #dyno{position:absolute;right:var(--pad);top:calc(var(--pad) + 66px);width:min(46vw,540px);padding:16px 18px;border-radius:4px;background:#201d1bf2;box-shadow:0 8px 40px #0107;pointer-events:auto}
 #dyno canvas,#introMap{display:block;width:100%;height:auto;border-radius:4px;background:#181615}
 .dynoHead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
@@ -601,6 +600,8 @@ blockquote{margin:0 0 16px;padding:2px 0 2px 14px;border-left:3px solid var(--go
 #shopBill{list-style:none;margin:0;padding:0;font-size:14px;font-variant-numeric:tabular-nums}#shopBill li{display:flex;justify-content:space-between;gap:12px;padding:2px 0;color:#dbdbdd}#shopBill b{color:#fff;white-space:nowrap}
 #shopBuy .actions{margin-top:9px}#shopPay{flex:2!important}#shopPay:disabled{opacity:.55;cursor:default}
 @media(max-width:620px){#shopBuy:not([hidden]){bottom:-16px;margin:12px -16px -16px;padding:8px 16px 14px}#shopTabs button:has(svg){font-size:12.5px;letter-spacing:-.01em}}
+/* Five or six words do not fit across a phone. */
+@media(max-width:620px){#shopTabs:not([hidden]):not(:has(svg)):has(:nth-child(5)){grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}}
 /* On a phone the head of the paint shop is small, so that the list under the tabs has room. */
 @media(max-aspect-ratio:1/1),(max-height:560px){
  #shop:has(#shopTabs svg) .city{display:none}#shop:has(#shopTabs svg) h1{font-size:20px;margin:0}#shop:has(#shopTabs svg) .head{margin-bottom:8px;align-items:center}
@@ -659,9 +660,7 @@ body{--rim:min(170px,44vw,46vh)}#rim svg{display:block;width:100%;height:100%;st
  #street{font-size:15px}#road{font-size:11px;margin:0}
  nav button{width:38px;height:38px}
  #radar{width:min(25vw,28vh);bottom:26px}
- #meter{width:min(28vw,35vh)}
- #speed{font-size:min(10vw,12vh)}
- #distance,.line{font-size:11px}
+ #meter{--m:min(28vw,38vh)}
  #controls{font-size:11px;gap:10px;padding:8px}
  #clock,#mission,#race{top:74px;font-size:12px}
  #outdated{top:96px;width:min(calc(100vw - 2*var(--pad)),310px);gap:4px;padding:7px 4px 7px 11px}#outdated b{font-size:14px}#outdated span{font-size:12px}
@@ -671,7 +670,6 @@ body{--rim:min(170px,44vw,46vh)}#rim svg{display:block;width:100%;height:100%;st
  #drift{padding:5px 16px 6px}#drift strong{font-size:30px}
  :is(#chat,#call){top:98px;font-size:13px;padding:6px 10px}
  #dyno{top:60px;width:min(56vw,460px);padding:10px 12px}#dynoSay{font-size:14px;margin-top:6px}.dynoNow b{font-size:14px}
- #fuel{font-size:10px;bottom:-11%}
  blockquote{font-size:16px}
  #mission{padding:6px 12px}#mission b{font-size:14px}#mission strong{font-size:17px}#mission #cargo b{font-size:18px}
  #action{top:calc(74px + 62px);padding:8px 16px}#action svg{width:38px;height:38px}
@@ -693,8 +691,7 @@ body{--rim:min(170px,44vw,46vh)}#rim svg{display:block;width:100%;height:100%;st
  body[data-steer=sture] #rim{display:block;flex:none;width:var(--rim);height:var(--rim);pointer-events:auto;touch-action:none;border-radius:50%;opacity:.93;cursor:grab;will-change:transform}
  body:is([data-steer=sture],[data-steer=svere]) #touch :is([data-key=left],[data-key=right]){display:none}
  #controls{display:none}#meter,#radar{bottom:94px}
- #radar{width:min(28vw,24vh)}#meter{width:min(30vw,28vh)}
- #speed{font-size:min(10vw,9vh)}
+ #radar{width:min(28vw,24vh)}#meter{--m:min(37vw,38vh)}
  #toast{bottom:40%}
 }
 @media(max-width:1060px){#trap,#bend{top:162px}#clock,#mission,#race{top:74px}}
@@ -726,7 +723,10 @@ body{--rim:min(170px,44vw,46vh)}#rim svg{display:block;width:100%;height:100%;st
 @media(max-width:660px){#shifts{width:calc(100vw - 24px)}#lights{padding:10px 14px}#lights i{width:30px;height:30px}#lights b{font-size:14px}}
 @media(pointer:coarse) and (max-width:660px){#shifts{bottom:calc(28vw + 110px)}}
 @media(max-width:380px){#street{max-width:22vw}}
-@media(pointer:coarse) and (max-height:590px){#toast{bottom:28%}}
+/* It stays between the radar and the dial. */
+@media(pointer:coarse) and (max-height:590px){#toast{bottom:28%;box-sizing:border-box;width:max-content;max-width:calc(100vw - 2*(min(37vw,38vh) + var(--pad) + 14px))}}
+/* A phone shows no street name: the money and the time take its corner, and what hung below them moves up. */
+@media(pointer:coarse){.location{display:none}#wallet{top:var(--pad)}#outdated{top:calc(var(--pad) + 42px)}@media(max-height:590px) and (min-width:661px){#hud:has(#board:not([hidden])) #race:not(.knock){top:calc(var(--pad) + 36px)}}}
 a{color:inherit}
 /* The settings: the parts at the left, on a phone along the top, and one of them open. The panel keeps its size whichever it is. */
 #settings:not([hidden]){display:grid;grid-template:auto minmax(0,1fr)/190px minmax(0,1fr);width:min(94vw,900px);height:min(680px,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px));padding:0;overflow:hidden}

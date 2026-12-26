@@ -183,6 +183,8 @@ function dial(kind){
  // The needle lies over the dial in a picture of its own, with its shadow under it, so that the dial itself is drawn only once.
  $('rev').innerHTML='<path class="dark" pathLength="100" d="'+arc(0,top)+'"/><path pathLength="100" d="'+arc(0,top)+'"/>';
 }
+/** The trip as a real counter shows it: tenths of a kilometre, and only those that are full. */
+const trip=km=>(Math.floor(km*10+1e-6)/10).toFixed(1).replace('.',',')+' km';
 function meters(s,sound){
  const speed=Math.abs(car.speed)*3.6;
  const label=s.r?.k==='raceway'?'Autotrase “Līgo”':sinking(car)?'Dīķis':s.type===ICE?'Dīķa ledus':s.type===2?'Ārpus ceļa':s.r?.name||((s.type===1)?'Grants ceļš':'Priekule');
@@ -193,8 +195,7 @@ function meters(s,sound){
  if(scaled!==car.kind)dial(car.kind);
  // A fifth of a hundredth is half a pixel to a pixel and a half of the arc.
  const part=(Math.round(Math.min(100,sound.rpm/scale.top*100)*5)/5).toFixed(1)+' 100';if(part!==turned)$('rev').setAttribute('stroke-dasharray',turned=part);
- const metres=Math.round(car.km*1000);
- setText('distance',metres<1000?metres+' m':(metres/1000).toFixed(3).replace('.',',')+' km');
+ setText('distance',trip(car.km));
 }
 async function run(){
  const params=new URLSearchParams(location.hash.slice(1));
@@ -862,7 +863,7 @@ async function run(){
  }
  function zeroTrip(){
    car.km=0;if(paused)panel('');
-   $('distance').textContent='0 m';notify('Brauciena skaitītājs atiestatīts');
+   $('distance').textContent=trip(0);notify('Brauciena skaitītājs atiestatīts');
  }
  // Points grow with angle, speed and the length of an unbroken drift.
  function sliding(t,hit){
