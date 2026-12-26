@@ -18,6 +18,16 @@ Pēc pirmā kadra `library.background()` brīvā brīdī pieprasa pa vienai daļ
 
 `tools/build.mjs` iepako centra reljefa rindu starpības un HDR debesis (`tools/sky-pack.mjs`). `src/map-data.js` atjauno sākotnējos augstumus un pikseļus. Mērot sākuma apjomu, pieskaita lapu, vienu ielādes attēlu, kodu un saspiestās daļas līdz pirmajam kadram. Pēc servera pārstartēšanas sākumā lieto Brotli 5, vēlāk 11. Aptuveno apjomu ar Golf 3 var izmērīt pēc `node tools/build.mjs` ar `node tools/ielade.mjs 5` un `node tools/ielade.mjs 11`.
 
+## Vienmērīgi kadri
+
+Raustīšanos rada nevis vidējais kadrs, bet atsevišķi gari. Tāpēc darbu, kas rodas braucot, dala pa kadriem:
+- Zemes flīzes krāso un ceļ `making()` failā `src/ground.js`, ap 2,5 ms kadrā. Audekls (canvas) zīmējumu izpilda tikai tad, kad kāds to lasa, tāpēc pēc katras daļas `land.glance` (`src/world.js`) aizsūta videokartei vienu pikseli. Citādi viss zīmējums izpildās vienā kadrā.
+- Sacīkšu apli sāk zīmēt 80 m, pirms to redz (`src/race-rings.js`), un tā šeiderus sagatavo ielādē.
+- Mazo karti zīmē līdz 30 reizēm sekundē, un ielas tālāk uz priekšu krāso otrā audeklā (`renew()` failā `src/map.js`).
+- `src/instances.js` katram lietu veidam ir savs pārkārtošanas attālums, lai visi nepārkārtotos vienā kadrā.
+
+Caurspīdīgam materiālam ar `DoubleSide` liek `forceSinglePass:true`, un vienu materiālu nelieto gan parastam, gan `InstancedMesh` priekšmetam (`plainMaterial('many')`). Citādi three.js katrā kadrā no jauna meklē šeiderus. Cilpās, kas iet katrā kadrā, neizmanto `Math.hypot` un pāru izjaukšanu (`const [a,b]=p`), jo tas dod darbu atkritumu savācējam.
+
 ## Spēlēt kopā un no telefona
 
 Kad spēle atvērta no servera, katrs, kas nav istabā, uzreiz ir kopīgajā Priekulē (`roam()` failā `src/net.js`, `townOf()` failā `server/server.mjs`). Vasarai un ziemai ir sava, vienā ir līdz 16 spēlētājiem, un, kad tā pilna, atveras nākamā. Karjera, satiksme un misijas tur iet kā vienatnē (`net.room` ir tukšs, `net.town` patiess). Sacīkstēs, ainās un garāžās citus nerāda, kopīgajās sacīkstēs ([sacikstes.md](sacikstes.md)) redz tikai to dalībniekus. Zīmē tikai tuvākos līdz 290 m: datorā 15, telefonā 6, ātrajā grafikā 3 (`nearby()`), mazajā kartē visus. Ja serveris neatbild, spēle turpinās bez paziņojuma. Iestatījumos “Braukt vienam” to izslēdz.

@@ -25,7 +25,7 @@ function material(){
  if(shared)return shared;
  const color=winter?0x59636b:0x2c3133;
  if(!ribbon)return shared=new T.LineBasicMaterial({color});
- shared=new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,side:T.DoubleSide});
+ shared=new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true});
  shared.customProgramCacheKey=()=>'wires';
  shared.onBeforeCompile=s=>{
   s.uniforms.viewHeight=view;

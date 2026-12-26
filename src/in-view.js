@@ -9,7 +9,7 @@ const ROOM=2.6;          // metres of blades around the picture, so that nothing
 /** `hide(true)` on the result leaves the blades out of a small picture, `hide(false)` brings them back.
  * Returns a function to call with the camera and the middle of the grass before every picture of `scene`; without a camera all blades are there. */
 export function bladeView(scene){
- const layers=[],frustum=new Frustum(),matrix=new Matrix4(),way=new Vector3(),eye=new Vector3();
+ const sides=new Float64Array(16),layers=[],frustum=new Frustum(),matrix=new Matrix4(),way=new Vector3(),eye=new Vector3();
  scene.traverse(o=>{
   const g=o.geometry,all=g?.attributes.spot;if(!all||!g.isInstancedBufferGeometry)return;
   layers.push({mesh:o,geometry:g,all,lists:new Map()});show(layers.at(-1),listOf(layers.at(-1),null));
@@ -24,17 +24,16 @@ export function bladeView(scene){
  function fill(l,camera,X,Z){
   const from=l.all.array,to=l.part.array,end=l.all.filled??from.length,{planes}=frustum;let n=0; // behind `filled` are leftovers
   // The grass is a square around the car, but the shader lets it end in a circle: nothing stands in the corners.
-  let half=0;for(let i=0;i<end;i+=4)half=Math.max(half,Math.abs(from[i]-X));
-  half=(half+MOVE)**2;
+  let half=0;for(let i=0;i<end;i+=4){const d=from[i]-X;if(d>half)half=d;else if(-d>half)half=-d}
+  half=(half+MOVE)*(half+MOVE);
+  // Tens of thousands of tufts several times a second: the four sides of the picture as plain numbers.
+  for(let k=0;k<4;k++){const {normal:p,constant}=planes[k];sides[k*4]=p.x;sides[k*4+1]=p.y;sides[k*4+2]=p.z;sides[k*4+3]=constant+ROOM}
+  const a=sides[0],b=sides[1],c=sides[2],d=sides[3],e=sides[4],f=sides[5],g=sides[6],h=sides[7],p=sides[8],q=sides[9],r=sides[10],s=sides[11],t=sides[12],u=sides[13],v=sides[14],w=sides[15],all=!camera;
   for(let i=0;i<end;i+=4){
    if(!(from[i+3]>=0))continue;
-   const x=from[i],y=from[i+1],z=from[i+2];
-   if((x-X)**2+(z-Z)**2>half)continue;
-   if(camera){
-    let out=false;
-    for(let k=0;k<4;k++){const {normal:p,constant}=planes[k];if(p.x*x+p.y*y+p.z*z+constant<-ROOM){out=true;break}}
-    if(out)continue;
-   }
+   const x=from[i],y=from[i+1],z=from[i+2],dx=x-X,dz=z-Z;
+   if(dx*dx+dz*dz>half)continue;
+   if(!all&&(a*x+b*y+c*z+d<0||e*x+f*y+g*z+h<0||p*x+q*y+r*z+s<0||t*x+u*y+v*z+w<0))continue;
    to[n]=x;to[n+1]=y;to[n+2]=z;to[n+3]=from[i+3];n+=4;
   }
   l.count=n/4;

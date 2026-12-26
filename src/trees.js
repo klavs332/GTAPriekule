@@ -505,7 +505,7 @@ export function vegetation(scene, trees, trunks, renderer=null) {
     uniforms.eye.value.set(x,z);
     if ((px-x)**2 + (pz-z)**2 < STEP**2) {
       for(const tree of dirty)if(tree.generation===generation){
-        for(let k=0;k<tree.drawn.length;k+=2){
+        for(let k=0;k<tree.count;k+=2){
           const mesh=tree.drawn[k],index=tree.drawn[k+1];
           mesh.setMatrixAt(index,tree.matrix);
           mesh.instanceMatrix.addUpdateRange(index*16,16);
@@ -521,17 +521,19 @@ export function vegetation(scene, trees, trunks, renderer=null) {
     for (let a = i-5; a <= i+5; ++a) for (let b = j-5; b <= j+5; ++b) {
       const cell = cells.get(key(a,b));
       if (!cell) continue;
-      for (const tree of cell) {
-        const d = (tree.x-x)**2 + (tree.z-z)**2;
-        if (d > REACH[2]**2) continue;
+      for (let c=0;c<cell.length;c++) {
+        const tree=cell[c],dx=tree.x-x,dz=tree.z-z,d=dx*dx+dz*dz;
+        if (d > REACH[2]*REACH[2]) continue;
         const away=Math.sqrt(d),room=BLEND/2+SPARE;
-        tree.generation=generation;(tree.drawn??=[]).length=0;
+        tree.generation=generation;tree.count=0;const drawn=tree.drawn??=[];
         for(let lod=0;lod<3;lod++) {
           if(lod&&away<limits[lod-1]-room||away>limits[lod]+room)continue;
           const mesh=batches[tree.type+variants*lod];
-          tree.drawn.push(mesh,mesh.count); // in pairs
-          mesh.setMatrixAt(mesh.count,tree.matrix);
-          mesh.setColorAt(mesh.count++,tree.tint);
+          drawn[tree.count++]=mesh;drawn[tree.count++]=mesh.count; // in pairs
+          // Some thousand trees every three metres, so the numbers are copied right here.
+          const to=mesh.instanceMatrix.array,tint=mesh.instanceColor.array,from=tree.matrix.elements,at=mesh.count*16,rgb=mesh.count*3;
+          for(let k=0;k<16;k++)to[at+k]=from[k];
+          tint[rgb]=tree.tint.r;tint[rgb+1]=tree.tint.g;tint[rgb+2]=tree.tint.b;mesh.count++;
         }
       }
     }

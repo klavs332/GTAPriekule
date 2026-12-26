@@ -53,13 +53,16 @@ function airfieldPlan(c,scale){
  }
  c.restore();
 }
-function roads(c,x,z,w,h,scale,all){
+/** The streets around [x,z] at once, or a part at a time. */
+function roads(...a){for(const _ of streets(...a));}
+function*streets(c,x,z,w,h,scale,all){
  const near=r=>overlaps(r.box,x-w,z-h,x+w,z+h);
  c.lineJoin=c.lineCap='round';
  const fill=(p,col)=>{path(c,p);c.fillStyle=col;c.fill()};
  for(const a of zones)if(colors[a.k]&&near(a))fill(a.p,colors[a.k]);
  for(const a of water)if(near(a))stroke(c,a.p,a.w?'#4384a3':'#6e6e71',Math.max(1.7/scale,a.w*1.25));
  if(near(airfield))airfieldPlan(c,scale);
+ yield;
  if(scale>.38){
    // Near by the houses stand up: a dark wall below each roof.
    const roofs=new Path2D;for(const b of town.buildings)if(near(b)){b.p.forEach(([u,v],i)=>i?roofs.lineTo(u,v):roofs.moveTo(u,v));roofs.closePath()}
@@ -67,11 +70,13 @@ function roads(c,x,z,w,h,scale,all){
    if(up){c.fillStyle='#161618';for(const k of [1,.5]){c.save();c.translate(up*.7*k,up*k);c.fill(roofs);c.restore()}}
    c.fillStyle='#69696d';c.fill(roofs);
  }
+ yield;
  if(all){c.setLineDash([6/scale,6/scale]);stroke(c,town.border,'#f3d9ac42',1/scale);c.setLineDash([])}
  for(let i=0;i<3;i++)for(const r of town.roads)if(near(r)&&r.w>2&&(r.real>=6?2:r.real>=4.5?1:0)===i){
    const line=Math.max([1.2,2.4,3.8][i]/scale,r.w);
    stroke(c,r.p,r.dirt?'#ab8669':['#8f8f92','#c9c9cb',main][i],line);
  }
+ yield;
  if(scale>1.2)for(const o of town.corners)if(near(o)){const r=o.roads[o.roads[0].real>o.roads[1].real?1:0];fill(o.shape,o.dirt?'#ab8669':r.real>=6?main:r.real>=4.5?'#c9c9cb':'#8f8f92')}
  stroke(c,route,amber,Math.max(4/scale,10));
  stroke(c,grid,amber,Math.max(4/scale,14));
@@ -87,8 +92,8 @@ function player(c,x,z,ang){
 const covered=()=>{const s=document.querySelector('.stops');return s.offsetWidth&&getComputedStyle(s).position==='absolute'?s.offsetWidth+14:0};
 /** `host`: {aim(place): makes it the goal, there(name): he has come to the goal he chose, focus(button): the mark of the pad goes there}. */
 export function cartography(go,host){
- const mini=$('mini'),big=$('full'),base=document.createElement('canvas');
- base.width=base.height=832;
+ const mini=$('mini'),big=$('full');let base=document.createElement('canvas'),spare=document.createElement('canvas');
+ base.width=base.height=spare.width=spare.height=832;
  let mx=Infinity,mz=Infinity,lastX=Infinity,lastZ=Infinity,angle=-12,marked=-1;
  let goal=null,course=null,pins=[];
  const signs={turbo:'#8fd3ff',gatis:'#ff9d7a',degviela:'#a5e08a',placis:'#d9a8ff',krasotava:'#ff9fcb',garazas:'#8fe3c4',riepas:'#f4f1e6'};
@@ -194,17 +199,27 @@ export function cartography(go,host){
  }
  // The places the guide speaks of: the picture flies there and rings stand round them, see follow().
  let followed=null,fly=null;const rings=$('rings');
+ let coming=null,drawn=-1e9;
+ function*renew(x,z,scale){
+   const c=spare.getContext('2d'),way=course;c.setTransform(1,0,0,1,0,0);c.fillStyle=land;c.fillRect(0,0,832,832);
+   c.translate(416,416);c.scale(scale,scale);c.translate(-x,-z);
+   for(const _ of streets(c,x,z,230,230,scale,false))yield;
+   line(c,scale);
+   if(way!==course)return; // another race has begun meanwhile
+   [base,spare]=[spare,base];mx=x;mz=z;
+ }
  function radar(next,others=[],force=others.length>0){
    const {x,z,dir}=car,scale=1.86;
    const shift=Math.hypot(x-mx,z-mz);
    if(!force&&marked===next&&Math.hypot(x-lastX,z-lastZ)<.075&&angle===dir)return;
-   marked=next;angle=dir;lastX=x;lastZ=z;
-   if(shift>75){
-     mx=x;mz=z;
-     const c=base.getContext('2d');c.fillStyle=land;c.fillRect(0,0,832,832);
-     c.save();c.translate(416,416);c.scale(scale,scale);c.translate(-x,-z);
-     roads(c,x,z,230,230,scale,false);line(c,scale);c.restore();
-   }
+   // Thirty times a second is smooth for a picture this small, whatever the screen can do.
+   const now=performance.now(),jumped=(x-lastX)**2+(z-lastZ)**2>25;
+   if(marked===next&&!jumped&&shift<=75&&now-drawn<30)return;
+   drawn=now;marked=next;angle=dir;lastX=x;lastZ=z;
+   // The streets ahead are painted on a second canvas, a part at a time, before the first one ends.
+   if(shift>75){coming=null;for(const _ of renew(x,z,scale));}
+   else if(coming){if(coming.next().done)coming=null}
+   else if(shift>40)coming=renew(x,z,scale);
    const c=mini.getContext('2d');
    c.save();c.translate(212,212);c.rotate(-dir);
    c.drawImage(base,(mx-x)*scale-416,(mz-z)*scale-416);

@@ -610,13 +610,15 @@ function standingIn(X,Z){
 // ordinary memory, because reading from the graphics card makes the whole picture wait.
 const MASK=320,lawns=!light&&!medium&&!winter;
 /** Paints a tile at once. */
-export function surface(...a){const work=painting(...a);for(;;){const {done,value}=work.next();if(done)return value}}
+export const surface=(...a)=>whole(painting(...a));
+function whole(work){for(;;){const {done,value}=work.next();if(done)return value}}
 /** The same a part at a time, so that no single frame waits for all of it. */
 function*painting(X,Z,high,stamp){
  const x=X*W,z=Z*W,res=high?pick(768,1024,1536,2048):pick(192,256,320),canvas=document.createElement('canvas');
  canvas.width=canvas.height=res;
  const c=canvas.getContext('2d',{alpha:true,willReadFrequently:!high&&lawns});
  c.scale(res/W,res/W);c.translate(-x,-z);
+ yield canvas; // see step()
  const {areas,streams,roads,buildings,trees,shrubs,walks,fences,wear,corners}=paintCells.get(key(X,Z))||empty;
  const path=p=>{c.beginPath();for(let i=0;i<p.length;i++)c.lineTo(p[i][0],p[i][1])};
  const stroke=(color,width)=>{c.lineWidth=width;c.strokeStyle=color;c.stroke()};
@@ -798,7 +800,8 @@ function*painting(X,Z,high,stamp){
  if(!rounded)pave(paved);patches(true);
  yield;
  paintWear(c,wear,path,stroke,false,high);yield;
- if(roads.some(r=>r.k==='raceway'))paintLigo(c,path,stroke,high,winter);
+ if(roads.some(r=>r.k==='raceway'))yield* paintLigo(c,path,stroke,high,winter);
+ yield;
  pave(pavedOver);
  paintYards(c,x,z,W,high,winter);
  if(!winter&&x<=-160&&x+W>=-182&&z<=-706&&z+W>=-716){
@@ -963,7 +966,8 @@ function refineDitch(geo,x,z){
  return mergeGeometries([geo,patch]);
 }
 let flat; // the grid of every tile, before the heights
-function tile(X,Z,high,tex){
+/** The mesh of a tile, also a part at a time. */
+function*tile(X,Z,high,tex){
  const x=X*W,z=Z*W;
  const mat=new T.MeshLambertMaterial({map:tex});mat.onBeforeCompile=surfaceShader;mat.defines={NO_SNOW:1};
  if(!winter&&onJunction(x,z,W)){
@@ -976,13 +980,14 @@ function tile(X,Z,high,tex){
  const {position:pos,normal}=geo.attributes;
  // A ring of extra samples gives matching normals across shared edges.
  const h=new Float32Array(43*43);
- for(let j=0;j<43;j++)for(let i=0;i<43;i++)h[j*43+i]=H(x+(i-1)*4,z+(j-1)*4);
+ for(let j=0;j<43;j++){for(let i=0;i<43;i++)h[j*43+i]=H(x+(i-1)*4,z+(j-1)*4);if(j%6===5)yield}
  for(let j=0;j<41;j++)for(let i=0;i<41;i++){
    const k=(j+1)*43+i+1;
    pos.setY(j*41+i,h[k]);
    normal.setXYZ(j*41+i,h[k-1]-h[k+1],8,h[k-43]-h[k+43]);
  }
  geo.normalizeNormals();
+ yield;
  const {geo:land,water:pool}=withWater(geo,x,z,W);
  const m=new T.Mesh(hasDitch(x,z)?refineDitch(land,x,z):land,mat);
  if(pool)m.add(pool);
@@ -993,7 +998,7 @@ export function ground(scene){
  let centerX,centerZ,px=Infinity,pz=Infinity;
  let soft=false,visiting=false;
  const NEAR=60**2; // around the garages: all that is seen from their forecourt
- let job=null,rest=0; // a detailed tile takes several frames: find the lawns, paint, show
+ let job=null,rest=0; // a tile takes several frames: find the lawns, paint, show
  function plan(a,b,x,z){
    centerX=a;centerZ=b;
    queue.length=0;
@@ -1059,7 +1064,7 @@ export function ground(scene){
    px=x;pz=z;
    if(a!==centerX||b!==centerZ)plan(a,b,x,z);
    if(jump){
-     job?.tex?.dispose();job=null;
+     if(job){const {i,j,id,high,priority}=job;drop();if(!queue.some(q=>q.id===id))queue.push({i,j,id,high,priority})}
      const later=[];
      while(queue.length){
        const q=queue.pop();
@@ -1072,27 +1077,45 @@ export function ground(scene){
      queue.push(...later);
      return;
    }
-   if(job&&!job.tex){
-     // A detailed tile is painted for some milliseconds in each frame, unless he has turned away from it.
-     if((job.i-centerX)**2+(job.j-centerZ)**2>2){job=null;return}
-     const end=performance.now()+2.5;
-     do{const {done,value}=job.work.next();if(done){job.tex=value;break}}while(performance.now()<end);
-     return;
-   }
    if(job){
-     // The plan may have changed since the painting began.
-     const wanted=(job.i-centerX)**2+(job.j-centerZ)**2<=2;
-     if(wanted)show(job,job.tex);else job.tex.dispose();
-     job=null;rest=1;return;
+     // The plan may have changed since the painting began, or he has turned away from it.
+     if((job.i-centerX)**2+(job.j-centerZ)**2>(job.high?2:13))return drop();
+     if(job.ready){show(job,job.tex,job.mesh);job=null;rest=1;return}
+     // Some milliseconds in each frame, more for ground that is missing close by.
+     const end=performance.now()+(job.priority<100**2&&!tiles.has(job.id)?7:2.5);
+     do step();while(!job.ready&&performance.now()<end);
+     return;
    }
    if(rest-->0||!queue.length)return;
    const q=queue.at(-1);
    if(visiting&&q.high&&q.priority>NEAR)return;
    // Asked for once more while it was being painted.
    if(tiles.get(q.id)?.userData.high===q.high){queue.pop();return}
+   // The plain tile comes first where the detailed one needs to know its lawns.
+   if(q.high&&lawns&&!tiles.has(q.id)){begin({...q,high:false});return}
    if(findLawn(q)){rest=1;return}
    queue.pop();
-   if(q.high)job={...q,work:painting(q.i,q.j,true,stamp),tex:null};else show(q,paint(q));
+   if(!q.high&&tiles.get(q.id)?.userData.low)show(q,paint(q));else begin(q);
+ }
+ function begin(q){job={...q,tex:null,mesh:null,ready:false,canvas:null};job.work=making(job)}
+ /** Paints a tile and, where there is none yet, makes its mesh. */
+ function*making(o){
+   o.tex=yield* painting(o.i,o.j,o.high,stamp);yield;
+   if(!tiles.has(o.id))o.mesh=yield* tile(o.i,o.j,o.high,o.tex);
+ }
+ function step(){
+   const {done,value}=job.work.next();
+   if(value)job.canvas=value;
+   // A canvas only writes down what to draw and does it when somebody looks. One look after every part,
+   // otherwise all of it is drawn in the single frame that hands the tile to the graphics card.
+   if(!job.tex||!job.seen){job.seen=!!job.tex;if(lawns&&!job.high)job.canvas.getContext('2d').getImageData(0,0,1,1);else update.glance?.(job.canvas)}
+   job.ready=!!done;
+ }
+ function drop(){
+   if(!job)return;
+   job.tex?.dispose();
+   if(job.mesh){job.mesh.geometry.dispose();job.mesh.material.dispose();job.mesh.children[0]?.geometry.dispose()}
+   job=null;
  }
  /** Before a detailed tile: reads the plain one, painting it first where there is none. True when that took work. */
  function findLawn(q){
@@ -1104,7 +1127,7 @@ export function ground(scene){
  }
  /** The plain version of a tile is kept while the detailed one is shown. */
  function paint({i,j,id,high}){return !high&&tiles.get(id)?.userData.low||surface(i,j,high,stamp)}
- function show({i,j,id,high},tex){
+ function show({i,j,id,high},tex,made=null){
    const mesh=tiles.get(id);
    if(mesh){
      const old=mesh.material.map;
@@ -1114,7 +1137,7 @@ export function ground(scene){
      else if(old!==tex)old.dispose();
      if(!high)mesh.userData.low=null;
    }else{
-     const m=tile(i,j,high,tex);
+     const m=made||whole(tile(i,j,high,tex));
      tiles.set(id,m);
      scene.add(m);
    }
