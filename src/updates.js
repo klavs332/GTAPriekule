@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.255',date:'26.12.2026.',title:'Drags uz likmi: summu sarunā paši, beidzas ar pirmo finišu',changes:[
+  ['Drags uz likmi',
+   'Likmi sarunājat paši: ieraksti summu, otrs to pieņem vai piedāvā savu',
+   'Uzvarētājs paņem visu, zaudētājs savu likmi pazaudē',
+   'Drags beidzas, tiklīdz pirmais ir finišā',
+   'Pretinieka zirgspēkus vairs nerāda: pret ko brauc, uzzināsi tikai trasē']
+ ],tip:'apstājies blakus citam spēlētājam, spied E un ieraksti likmi.'},
  {version:'1.254',date:'26.12.2026.',title:'Pulveris un mazāk raustīšanās',changes:[
   ['Buferi Pulverī',
    'BMW var uzlikt M buferus: M3, M3 CSL, M5 vai M pakete',
