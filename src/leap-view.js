@@ -27,7 +27,7 @@ export function leapView(){
   /** Call once a frame with the seconds on the screen. Returns whether the leap is on. */
   step(dt,car,off=false){
    const air=aloft(car),flying=!!air?.flying;
-   if(off||on&&Math.hypot(car.x-x,car.z-z)>12)on=false;
+   if(off||air?.crest||on&&Math.hypot(car.x-x,car.z-z)>12)on=false;
    else if(flying&&!on){
     const time=hangs(car);
     if(time>LEAST){

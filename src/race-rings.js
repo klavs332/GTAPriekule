@@ -39,20 +39,27 @@ function*drawing(kind,size,sign){
  if(kind==='gonka')for(let i=0;i<5;i++){const a=(i-.5)*q/5+.1,b=(i+.5)*q/5-.1;arc(5.2,5.5,a,b);if(i)continue;arc(5.85,6.15,a,b);for(const e of [a,b-.05])arc(5.2,6.15,e,e+.05)}
  return canvas;
 }
-/** `glance(canvas)` has the graphics card carry out what was drawn so far, `send(texture)` sends it a picture in strips, see strips.js. */
-export function raceRings(scene,glance=()=>{},send=()=>[]){
+/** `glance(canvas)` has the graphics card carry out what was drawn so far. */
+export function raceRings(scene,glance,allocate){
  const ground=roadHeight(),size=light?256:512,fine=light?256:medium?512:1024,sheets=new Map(),shown=new Map(),colour=new T.Color();
  /** Both pictures of a kind. They are painted when the first one of it comes near. */
- const sheet=(kind,sign,out)=>{
+ const sheet=(kind,sign)=>{
   const key=kind+(sign?'+':'');
-  if(!sheets.has(key)){const work=painted(kind,sign,out);while(!work.next().done);}
+  if(!sheets.has(key)){const work=painted(kind,sign);while(!work.next().done);}
   return sheets.get(key);
  };
- function*painted(kind,sign,out=send){
+ function*painted(kind,sign){
   const key=kind+(sign?'+':'');if(sheets.has(key))return;
   const work=drawing(kind,sign?fine:size,sign);let step;
   while(!(step=work.next()).done){glance(step.value);yield}
-  const map=new T.CanvasTexture(step.value);map.anisotropy=light?2:8;yield* out(map);sheets.set(key,map);
+  // Finish the upload on the approach. Otherwise both canvases go to the card on the first visible frame.
+  const canvas=step.value,width=canvas.width,rows=Math.min(width,262144/width);
+  const texture=allocate(width,light?2:8);
+  for(let from=0;from<width;from+=rows){
+   yield;
+   texture.put({canvas,from,rows,last:from+rows===width});
+  }
+  sheets.set(key,texture.map);
  }
  /** The next ring on the way is made a little in every frame, one at a time. */
  let job=null;
@@ -68,8 +75,8 @@ export function raceRings(scene,glance=()=>{},send=()=>[]){
   g.setIndex(out.index);g.computeVertexNormals();return g;
  };
  const mesh=(g,material,order,name)=>{const m=new T.Mesh(g,material);m.name='Priekule · sacīkstes '+name;m.renderOrder=order;m.matrixAutoUpdate=false;m.visible=false;scene.add(m);return m};
- function make(s,out){
-  const own={level:{value:0},night:{value:0},sign:{value:0},ring:{value:1},map:sheet(s.kind,false,out),glyph:sheet(s.kind,true,out)},long=PAINT,half=Math.min(PAINT*.81,s.wide*.5);
+ function make(s){
+  const own={level:{value:0},night:{value:0},sign:{value:0},ring:{value:1},map:sheet(s.kind),glyph:sheet(s.kind,true)},long=PAINT,half=Math.min(PAINT*.81,s.wide*.5);
   // --- the light. It ignores the haze and the dusk, see night.js.
   const beam=new T.MeshBasicMaterial({transparent:true,depthWrite:false,fog:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-12,premultipliedAlpha:true});
   beam.customProgramCacheKey=()=>'race-ring';
@@ -125,7 +132,7 @@ export function raceRings(scene,glance=()=>{},send=()=>[]){
  const column=new T.Mesh(new T.CylinderGeometry(1.1,1.1,70,16,1,true),new T.MeshBasicMaterial({transparent:true,opacity:.1,depthWrite:false,side:T.DoubleSide,fog:false}));
  column.name='Priekule · sacīkstes stabs';column.renderOrder=3;column.visible=false;scene.add(column);
  // One that nobody sees, so that the shaders are built while the game loads and not on the way to the first race.
- make({x:0,z:0,dir:0,wide:6,kind:'aplis',loose:false},()=>[]);
+ make({x:0,z:0,dir:0,wide:6,kind:'aplis',loose:false});
  let clock=0;
  function hide(){for(const o of shown.values()){o.light.visible=false;if(o.paint)o.paint.visible=false}column.visible=false}
  return {hide,
@@ -144,7 +151,7 @@ export function raceRings(scene,glance=()=>{},send=()=>[]){
     if(d>=SEEN){if(o){o.light.visible=false;if(o.paint)o.paint.visible=false}continue}
     if(!o){
      if(dt>0)continue; // it fades in as soon as it is ready
-     shown.set(s.id,o=make(s,map=>send(map,Infinity))); // behind the loading screen
+     shown.set(s.id,o=make(s)); // behind the loading screen
     }
     const far=Math.min(1,(SEEN-d)/40),here=s.id===active;
     // A night race sleeps by day. One that is still shut has no light, and on snow only a trace of its sign.

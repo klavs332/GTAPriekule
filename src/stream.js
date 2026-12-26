@@ -21,8 +21,11 @@ const SMALL=/^data\/web\/priekule_\w+\.webp$/,CLOUDS='data/materials/makoni.jpg'
 export const levelled=name=>ULTRA.test(name)||SMALL.test(name)||name===CLOUDS;
 /** What will be needed at once although the game asks for it later: the pictures of the graphics level `grafika`, a name
  * from device.js, and the cars `cars`. A wrong guess costs only time. */
-export const guess=({grafika,cars=[]})=>name=>ULTRA.test(name)?grafika==='ultra':SMALL.test(name)?grafika!=='ultra':
- name===CLOUDS?grafika==='ultra'||grafika==='pilna':cars.some(c=>name==='data/cars/'+c+'.bin');
+export const guess=({grafika,cars=[]})=>{
+ const full=grafika==='ultra'||grafika==='ultraplus';
+ return name=>ULTRA.test(name)?full:SMALL.test(name)?!full:
+  name===CLOUDS?full||grafika==='pilna':cars.some(c=>name==='data/cars/'+c+'.bin');
+};
 const music=name=>name.startsWith('src/music/');
 export const later=name=>levelled(name)||name.startsWith('src/film/')||name.endsWith('.mp3')||
  name.startsWith('data/cars/')&&name.endsWith('.bin');

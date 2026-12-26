@@ -119,16 +119,16 @@ function open({none,lanes,trunks,walls,lot,paved,patches},x,z){
  for(const b of walls)if(overlaps(b.box,x-1.6,z-1.6,x+1.6,z+1.6)){if(inside(x,z,b.p))return 0;k=Math.min(k,ease((edge(x,z,b.p,3)-.4)/1.2))}
  return k<=0||lot&&lotAt(x,z,.6)||paved&&pavedAt(x,z,.3)||patches.some(({p})=>inside(x,z,p))?0:k;
 }
-const still={drop:0,level:-1e4,depth:-1,x:0,z:0,pond:0};
-/** The bed at a point: how far the ground sinks, the height of the water and which way it runs. Shared object. */
+const still={ground:0,drop:0,level:-1e4,depth:-1,x:0,z:0,pond:0};
+/** The bed at a point: the ground, how far it sinks, the height of the water and which way it runs. Shared object. */
 function bed(cell,x,z){
- const o=still,g=ground(x,z);o.drop=0;o.level=-1e4;o.depth=-1;o.x=o.z=o.pond=0;
+ const o=still,g=ground(x,z);o.ground=g;o.drop=0;o.level=-1e4;o.depth=-1;o.x=o.z=o.pond=0;
  if(cell.deep){o.level=cell.pond.level;o.depth=1.2;o.drop=o.level-1.2-g;o.pond=1;return o}
  let bottom=g;
  if(cell.pond){
   const {p,level}=cell.pond;
   if(cell.edges.length?inside(x,z,p):cell.within){
-   let d=9;for(const [a,b] of cell.edges)d=Math.min(d,apart(x,z,a,b));
+   let d=9;for(let i=0;i<cell.edges.length;i++){const e=cell.edges[i];d=Math.min(d,apart(x,z,e[0],e[1]))}
    const wide=1.7+1.35*Math.min(1.6,g-level)+.9*(cloud(x,z,3.1)-.35);
    bottom=g+(level-1.2-g)*ease(d/wide);o.level=level;o.pond=1;
   }else if(!cell.segs.length)o.level=level;
@@ -177,56 +177,76 @@ export function wetTile(x,z,n=40){
  */
 export function* hollowTile(pos,normal,index,x,z,parts){
  if(!built){built=true;build()}
- const n=40,I0=Math.round(x/CELL),J0=Math.round(z/CELL),list=[];
- for(let j=0;j<n;j++)for(let i=0;i<n;i++){const c=cells.get(key(I0+i,J0+j));if(c)list.push([i,j,c])}
+ const n=40,I0=Math.round(x/CELL),J0=Math.round(z/CELL),list=[];let deep=0;
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const c=cells.get(key(I0+i,J0+j));if(c){list.push({i,j,c});if(c.deep)deep++}}
  if(!list.length)return null;
- const P=Array.from(pos),N=Array.from(normal),bank=new Array(pos.length/3).fill(3),keep=[],drop=new Uint8Array(n*n);
- // The corners of the coarse cells sink too, once for all the cells around them.
- const sunk=new Set();
- function corner(i,j,c){
-  const k=j*41+i;if(sunk.has(k))return;
-  const o=bed(c,x+i*CELL,z+j*CELL);if(o.drop>=0&&o.level<-1e3)return;
-  sunk.add(k);P[k*3+1]+=o.drop;bank[k]=1+Math.max(-.9,-o.depth);
+ // Every fine point gets its number first. Then all lists have their final length and nothing has to grow or be copied.
+ const wide=n*parts+1,own=spare.pop()||{},fine=own.fine?.length===wide*wide?own.fine.fill(0):new Int32Array(wide*wide);let points=0;
+ for(let k=0;k<list.length;k++){
+  const {i,j,c}=list[k];if(c.deep)continue;
+  for(let b=0;b<parts;b++)for(let a=0;a<parts;a++){
+   const id=(j*parts+b)*wide+i*parts+a;
+   if(!fine[id])fine[id]=++points;if(!fine[id+wide])fine[id+wide]=++points;if(!fine[id+wide+1])fine[id+wide+1]=++points;if(!fine[id+1])fine[id+1]=++points;
+  }
+  if(k%64===63)yield;
  }
- const step=CELL/parts,wide=n*parts+1,fine=new Map(),ox=pos[0],oz=pos[2]; // the corner of the tile in the coordinates of the mesh
- const places=[],D=[],W=[],wet=[],sinks=[];
+ const first=pos.length/3,all=first+points,P=new Float32Array(all*3),N=new Float32Array(all*3),bank=new Float32Array(all).fill(3);
+ const keep=new Uint32Array(6*((list.length-deep)*parts*parts+n*n-list.length+deep)),drop=new Uint8Array(n*n);
+ const W=new Float32Array((points+deep*4)*3),D=new Float32Array((points+deep*4)*4),sinks=new Float64Array(points),places=new Uint16Array(points*2);
+ let made=0,kept=0,wet=own.wet||new Uint32Array(6144),wets=0;
+ const damp=(a,b,c)=>{if(wets+3>wet.length){const more=new Uint32Array(wet.length*2);more.set(wet);wet=more}wet[wets++]=a;wet[wets++]=b;wet[wets++]=c};
+ P.set(pos);N.set(normal);yield;
+ // The corners of the coarse cells sink too, once for all the cells around them.
+ const sunk=new Uint8Array(41*41);
+ function corner(i,j,c){
+  const k=j*41+i;if(sunk[k])return;
+  const o=bed(c,x+i*CELL,z+j*CELL);if(o.drop>=0&&o.level<-1e3)return;
+  sunk[k]=1;P[k*3+1]+=o.drop;bank[k]=1+Math.max(-.9,-o.depth);
+ }
+ const step=CELL/parts,ox=pos[0],oz=pos[2]; // the corner of the tile in the coordinates of the mesh
  function point(a,b,c){
-  const id=b*wide+a;let k=fine.get(id);if(k!==undefined)return k;
-  k=places.length/3;fine.set(id,k);places.push(a,b,c);
-  const o=bed(c,x+a*step,z+b*step);sinks.push(o.drop);W.push(ox+a*step,o.level,oz+b*step);D.push(o.depth,o.x,o.z,o.pond);
+  const k=fine[b*wide+a]-1;if(k<made)return k; // they come in the order of their numbers
+  made++;
+  const o=bed(c,x+a*step,z+b*step),q=first+k,w=k*3,d=k*4;
+  places[k*2]=a;places[k*2+1]=b;sinks[k]=o.drop;
+  P[q*3]=ox+a*step;P[q*3+1]=o.ground+o.drop;P[q*3+2]=oz+b*step;bank[q]=o.level<-1e3?3:1+Math.max(-.9,-o.depth);
+  W[w]=ox+a*step;W[w+1]=o.level;W[w+2]=oz+b*step;D[d]=o.depth;D[d+1]=o.x;D[d+2]=o.z;D[d+3]=o.pond;
   return k;
  }
- const first=pos.length/3,quads=[];
- for(const [i,j,c] of list){
-  if(c.deep){
-   // Far from the bank: a plain square under the water and one on top of it.
-   for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]])corner(i+a,j+b,c);
-   continue;
-  }
+ for(let k=0;k<list.length;k++){
+  const {i,j,c}=list[k];
+  // Far from the bank: a plain square under the water and one on top of it.
+  if(c.deep){corner(i,j,c);corner(i+1,j,c);corner(i,j+1,c);corner(i+1,j+1,c);continue}
   drop[j*n+i]=1;
   for(let b=0;b<parts;b++)for(let a=0;a<parts;a++){
    const u=i*parts+a,v=j*parts+b,A=point(u,v,c),B=point(u,v+1,c),C=point(u+1,v+1,c),E=point(u+1,v,c);
-   keep.push(first+A,first+B,first+E,first+B,first+C,first+E);
-   if(Math.max(D[A*4],D[B*4],D[C*4],D[E*4])>0&&Math.min(W[A*3+1],W[B*3+1],W[C*3+1],W[E*3+1])>-1e3)wet.push(A,B,E,B,C,E);
+   keep[kept++]=first+A;keep[kept++]=first+B;keep[kept++]=first+E;keep[kept++]=first+B;keep[kept++]=first+C;keep[kept++]=first+E;
+   if(Math.max(D[A*4],D[B*4],D[C*4],D[E*4])>0&&Math.min(W[A*3+1],W[B*3+1],W[C*3+1],W[E*3+1])>-1e3){damp(A,B,E);damp(B,C,E)}
   }
   yield;
  }
- const sink=(a,b,k)=>{const q=fine.get(b*wide+a);return q===undefined?sinks[k]:sinks[q]};
- for(let k=0;k<sinks.length;k++){
+ for(let k=0;k<points;k++){
   if(k%128===0)yield;
-  const a=places[k*3],b=places[k*3+1],depth=D[k*4];
+  const a=places[k*2],b=places[k*2+1],id=b*wide+a,r=(first+k)*3;
   // Smooth like the coarse mesh around it, plus the slope of the bank.
   const u=Math.min(39.999,a/parts),v=Math.min(39.999,b/parts),i=Math.floor(u),j=Math.floor(v),s=u-i,t=v-j,q=(j*41+i)*3;
-  const m=e=>(normal[q+e]*(1-s)+normal[q+3+e]*s)*(1-t)+(normal[q+123+e]*(1-s)+normal[q+126+e]*s)*t;
-  const nx=m(0)+(sink(a-1,b,k)-sink(a+1,b,k))/(2*step),ny=m(1),nz=m(2)+(sink(a,b-1,k)-sink(a,b+1,k))/(2*step),l=Math.hypot(nx,ny,nz);
-  P.push(ox+a*step,ground(x+a*step,z+b*step)+sinks[k],oz+b*step);N.push(nx/l,ny/l,nz/l);bank.push(W[k*3+1]<-1e3?3:1+Math.max(-.9,-depth));
+  const sink=sinks[k],W_=a&&fine[id-1],E_=a<wide-1&&fine[id+1],N_=b&&fine[id-wide],S_=b<wide-1&&fine[id+wide];
+  const nx=slope(normal,q,s,t)+((W_?sinks[W_-1]:sink)-(E_?sinks[E_-1]:sink))/(2*step),ny=slope(normal,q+1,s,t),
+   nz=slope(normal,q+2,s,t)+((N_?sinks[N_-1]:sink)-(S_?sinks[S_-1]:sink))/(2*step),l=Math.sqrt(nx*nx+ny*ny+nz*nz);
+  N[r]=nx/l;N[r+1]=ny/l;N[r+2]=nz/l;
  }
- for(const [i,j,c] of list)if(c.deep){
-  const w=W.length/3;
-  for(const [a,b] of [[0,0],[0,1],[1,1],[1,0]]){W.push(ox+(i+a)*CELL,c.pond.level,oz+(j+b)*CELL);D.push(1.2,0,0,1)}
-  wet.push(w,w+1,w+3,w+1,w+2,w+3);
+ yield;
+ let w=points;
+ for(const {i,j,c} of list)if(c.deep){
+  for(let e=0;e<4;e++){const k=w+e;W[k*3]=ox+(i+(e>>1))*CELL;W[k*3+1]=c.pond.level;W[k*3+2]=oz+(j+(e===1||e===2))*CELL;D[k*4]=1.2;D[k*4+3]=1}
+  damp(w,w+1,w+3);damp(w+1,w+2,w+3);w+=4;
  }
- for(let k=0;k<n*n;k++)if(!drop[k])for(let e=0;e<6;e++)keep.push(index[k*6+e]); 
+ for(let k=0;k<n*n;k++)if(!drop[k])for(let e=0;e<6;e++)keep[kept++]=index[k*6+e];
+ own.fine=fine;own.wet=wet;spare.push(own);
  // The water: its places, {depth, way it runs, on a pond} and triangles.
- return {position:new Float32Array(P),normal:new Float32Array(N),bank:new Float32Array(bank),index:new Uint32Array(keep),water:new Float32Array(W),flow:new Float32Array(D),wet:new Uint32Array(wet)};
+ return {position:P,normal:N,bank,index:keep,water:W,flow:D,wet:wet.slice(0,wets)};
 }
+/** Between the four corners of a coarse cell, `q` is the first of them. */
+const slope=(normal,q,s,t)=>(normal[q]*(1-s)+normal[q+3]*s)*(1-t)+(normal[q+123]*(1-s)+normal[q+126]*s)*t;
+/** Lists that only serve the work itself, for the next tile. */
+const spare=[];

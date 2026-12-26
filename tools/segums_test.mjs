@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {load,furnish,paint,read,NAMES,N,K,W} from './segums.mjs';
-const G=await load("export {kindOf,soilAt} from './soil.js';export {squares} from './forecourts.js';export {groundPatches} from './clear.js';");
+const G=await load("export {wayTo} from './routes.js';export {kindOf,soilAt} from './soil.js';export {squares} from './forecourts.js';export {groundPatches} from './clear.js';");
 furnish(G);
 test('What is painted is what the wheels feel',t=>{
  // The yards on Liepājas iela, the centre, the school, the station, workshops, houses with drives, the race track, the airfield.
@@ -45,4 +45,28 @@ test('Gravel streets, yards and lawns',()=>{
  assert.deepEqual(middle(r=>r.name==='Aizputes iela'),[0,0]);
  assert.equal(G.kindOf('#5a5a5a'),0);assert.equal(G.kindOf('#b9946e'),1);assert.equal(G.kindOf('#a5ba64'),2);assert.equal(G.kindOf('#bdb59c'),0);
  assert.ok(G.groundPatches.length>200);
+});
+
+test('Both gravel roads reach V1210 and the asphalt continues to Priekule',()=>{
+ const start=G.places.find(p=>p.name==='Judu kapi').start;
+ // Follow the routes shown on the map, including the former edges of all three map sheets.
+ for(const [[x,z],to,junction] of [
+  [start,{x:-1059.78,z:-660.8},[-2662.79,-1044.85]],
+  [[-1498.28,-2061.26],{x:-3205.37,z:-1001.84},[-2505.23,-1000.13]]
+ ]){
+  const path=G.wayTo({x,z},to);
+  assert.ok(path?.some(([u,v])=>Math.hypot(u-junction[0],v-junction[1])<.1),'missing junction '+junction);
+  for(let i=1;i<path.length;i++){
+   const [a,b]=path[i-1],[u,v]=path[i],len=Math.hypot(u-a,v-b),dir=Math.atan2(u-a,b-v);
+   for(let d=0;d<len;d+=2){
+    const X=a+(u-a)*d/len,Z=b+(v-b)*d/len,at=X+', '+Z;
+    assert.ok(!G.carBlocked(X,Z,dir,'golf'),at);
+    const {type,look,r}=G.surface({x:X,z:Z});
+    assert.ok(type<2&&look===type,at);
+    // Either material may cover the exact seam.
+    if(r.ref!=='V1210')assert.equal(type,1,at);
+    else if(Math.abs(X+1741.94)>1)assert.equal(type,X<-1741.94?1:0,at);
+   }
+  }
+ }
 });

@@ -39,14 +39,7 @@ function finishes(){
     c.fillStyle=['#f5f4f3','#b7afa3','#5b5146','#aeadab','#9c9791'][k];
     c.fillRect(0,0,size,size);
     if(k===4){
-      // Grey pairs of rectangular pavers, two metres to a repeat.
-      c.fillStyle='#938e87';c.fillRect(0,0,size,size);
-      for(let j=0;j<10;j++)for(let i=0;i<10;i++)for(let n=0;n<2;n++){
-        const w=(i+j)%2?25.6:51.2,h=76.8-w,v=Math.floor(179+rng()*24);
-        const x=i*51.2+(w<51?n*w:0),y=j*51.2+(h<51?n*h:0);
-        c.fillStyle='rgb('+v+','+(v-2)+','+(v-6)+')';c.fillRect(x,y,w-1,h-1);
-        c.fillStyle='#fffcf545';c.fillRect(x,y,w-1,1);
-      }
+      K.drawPavers(c,()=>Math.floor(179+rng()*24));
     }else if(k===1){
       for(let j=0;j<32;j++)for(let i=-1;i<8;i++){
         const x=i*64+(j%2)*32,y=16*j;
@@ -169,7 +162,7 @@ function building({maps,art,rng},origin,angle,ground){
       const a=v.x,b=v.y,d=v.z;
       if(graphic)batch.uv.push(mat[0]+mat[2]*uv.getX(i),mat[1]+mat[3]*uv.getY(i));
       else{
-        const scale=[3.5,2.4,2.2,2.7,2,1,3.5][slot];
+        const scale=[3.5,2.4,2.2,2.7,K.pavingSpan,1,3.5][slot];
         const u=Math.abs(n.getX(i))>.85?d+z:a+x;
         const t=Math.abs(n.getY(i))>.85?d+z:b+y;
         batch.uv.push(u/scale,t/scale*(slot===3?.6:1));

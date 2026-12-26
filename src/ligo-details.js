@@ -11,9 +11,10 @@ import {near,foot} from './corners.js';
 import {tread,tyre} from './tyres.js';
 import {COLOURS,POSES,onlookers,plainFigure,standing} from './onlookers.js';
 import {groundMaps} from './ground.js';
+import {grassTint} from './grass.js';
 import {cloud} from './water-bed.js';
 import {ultra,pick} from './device.js';
-import {december} from './season.js';
+import {december,festive} from './season.js';
 
 const TAU=Math.PI*2,steel=0x8b9190,dark=0x2b3033,red=0xa8262c,cream=0xe3ded0,wood=0x8a6f50,plank=0x9a8160;
 const dice=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -177,9 +178,10 @@ function feather(color,edge){
 /** Dry grass and weeds for the backs of the banks, a clump half a metre wide. */
 function weeds(){
  const pos=[],rgb=[],random=dice(404),tint=new T.Color();
+ const greens=festive?[0x6f8440,0x5d7436]:[0x89bd36,0x729f28];
  for(let i=0;i<20;i++){
   const a=random()*TAU,r=.24*Math.sqrt(random()),x=r*Math.cos(a),z=r*Math.sin(a),b=random()*TAU,h=.16+random()*.34,w=.008+random()*.007,lean=h*(.2+random()*.5),c=Math.cos(b),s=Math.sin(b);
-  tint.set(random()<(december?.8:.35)?0xb4a468:random()<.5?0x6f8440:0x5d7436);
+  tint.set(random()<(december?.8:.35)?0xb4a468:greens[random()<.5?0:1]);
   const p=[[x-s*w,-.03,z+c*w,.4],[x+s*w,-.03,z-c*w,.4],[x+c*lean*.35+s*w*.8,h*.6,z+s*lean*.35-c*w*.8,.85],[x+c*lean*.35-s*w*.8,h*.6,z+s*lean*.35+c*w*.8,.85],[x+c*lean,h,z+s*lean,1.15]];
   for(const q of [0,1,2,0,2,3,3,2,4]){pos.push(p[q][0],p[q][1],p[q][2]);rgb.push(tint.r*p[q][3],tint.g*p[q][3],tint.b*p[q][3])}
  }
@@ -193,13 +195,13 @@ function soil(){
  m.onBeforeCompile=s=>{
   s.uniforms.dirt=groundMaps.dirt;s.uniforms.lawn=groundMaps.lawn;
   s.vertexShader='attribute float sod;varying float vSod;varying vec3 clod;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n clod=position;vSod=sod;');
-  s.fragmentShader='uniform sampler2D dirt,lawn;varying float vSod;varying vec3 clod;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+  s.fragmentShader=grassTint+'uniform sampler2D dirt,lawn;varying float vSod;varying vec3 clod;\n'+s.fragmentShader.replace('#include <map_fragment>',`
    // Steep sides are read along the slope, so nothing is stretched.
    vec2 at=clod.xz+vec2(clod.y*.62,clod.y*.48);
    vec3 near_=texture2D(dirt,at*.41).rgb,far_=texture2D(dirt,at*.093+.4).rgb;
    float grain=near_.g-.345,rise=grain*1.6+(far_.g-.345)*1.5;
    vec3 earth=mix(vec3(.385,.325,.255),vec3(.575,.505,.415),smoothstep(-.35,.45,rise))+grain*.95;
-   vec3 turf=texture2D(lawn,at*.43).rgb/vec3(.36,.42,.20)*mix(vec3(${december?'.37,.35,.22':'.36,.40,.19'}),vec3(.47,.45,.27),smoothstep(-.2,.3,far_.g-.345));
+   vec3 turf=texture2D(lawn,at*.43).rgb/vec3(.36,.42,.20)*grassTint(mix(vec3(${december?'.37,.35,.22':'.36,.40,.19'}),vec3(.47,.45,.27),smoothstep(-.2,.3,far_.g-.345)));
    vec3 paint=mix(earth,turf,smoothstep(.36,.64,vSod+rise*.5));
    diffuseColor.rgb*=pow(max(paint,vec3(.02)),vec3(2.2));
   `).replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
