@@ -35,6 +35,8 @@ function*drawing(kind,size,sign){
  if(kind==='ielas')for(let s=0;s<2;s++){arc(5.4,5.95,s*q/2+.42,(s+1)*q/2-.42);for(let i=-1;i<2;i++)arc(5.4,5.95,s*q/2+i*.2-.05,s*q/2+i*.2+.05)}
  // Everybody in his own piece of the ring, side by side.
  if(kind==='kopa')for(let i=0;i<8;i++){arc(5.3,5.7,i*q/8+.06,(i+1)*q/8-.06);arc(5.9,6.1,i*q/8+.22,(i+1)*q/8-.22)}
+ // Five laps, and one of them takes the long way round.
+ if(kind==='gonka')for(let i=0;i<5;i++){const a=(i-.5)*q/5+.1,b=(i+.5)*q/5-.1;arc(5.2,5.5,a,b);if(i)continue;arc(5.85,6.15,a,b);for(const e of [a,b-.05])arc(5.2,6.15,e,e+.05)}
  return canvas;
 }
 /** `glance(canvas)` has the graphics card carry out what was drawn so far. */

@@ -4,9 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:"export {trail,quickest,between,network} from './net.js'"},
+const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:"export {trail,carry,quickest,between,network} from './net.js'"},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {trail,quickest,between,network}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {trail,carry,quickest,between,network}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const show=process.argv.includes('show'),SPEED=30,R=60;
 /** The car goes along a road that bends to and fro. Its place and direction after `t` milliseconds. */
 const road=[[0,0,0]];for(let i=1;i<=60000;i++){const [x,z,d]=road[i-1],dir=d+SPEED/1000/R*Math.sin(i/900);road.push([x+Math.sin(dir)*SPEED/1000,z-Math.cos(dir)*SPEED/1000,dir])}
@@ -87,3 +87,19 @@ test('the others are posed for the time of the picture, however late in the fram
  if(show)console.log(`auto kārta kadrā 2-10 ms vēlāk: lielākā ātruma kļūda bija ${before.toFixed(0)} %, ir ${now.toFixed(1)} %`);
  assert.ok(before>25,'the test sees no trembling even without the time of the picture: '+before);
  assert.ok(now<3,now+' % from one picture to the next')});
+
+test('carried on: straight ahead, round a bend, and backwards',()=>{
+ const p=[0,1,2,0,10,0,0,0];assert.deepEqual(carry(p,0),p);assert.deepEqual(carry(p,.2).slice(1,4),[1,0,0]);
+ // A quarter of a circle of 10 m to the right, and a hundred small steps lead to the same place.
+ const q=carry(p,Math.PI/2,1);assert.ok(Math.hypot(q[1]-11,q[2]+8)<1e-9&&Math.abs(q[3]-Math.PI/2)<1e-9,q);
+ let s=[0,1,2,.3,-7,0,.2,0];const far=carry(s,.4,-1.2);for(let i=0;i<100;i++)s=carry(s,.004,-1.2);assert.ok(Math.hypot(s[1]-far[1],s[2]-far[2])<1e-3)});
+test('the guess ahead comes and goes smoothly, and without it nothing is different',()=>{
+ const run=ahead=>{
+  const t=trail(),out=[];let next=0;
+  for(let now=0;now<9000;now+=1000/60){while(next<=now-70){t.add([next,0,-next/1000*25,0,25,0,0,0],now);next+=66}const p=t.at(now,ahead(now)?50:null);if(p)out.push([now,-p[2]-now/1000*25])}
+  return out;
+ };
+ const plain=run(()=>false),both=run(now=>now>3000&&now<6000);let worst=0;
+ both.forEach(([now,off],i)=>{if(now<3000||now>7100)assert.equal(off,plain[i][1]);if(now>4100&&now<6000)assert.ok(Math.abs(off-1.25)<.05,'ahead '+off);
+  if(now>2500&&i)worst=Math.max(worst,Math.abs(off-both[i-1][1])*60)});
+ assert.ok(worst<8,worst+' m/s faster or slower than it drives')});
