@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.321',date:'27.12.2026.',title:'Visas citas sacīkstes ir vaļā no pirmās dienas',changes:[
+  ['Visas citas sacīkstes ir vaļā',
+   'Visas 20 sacīkstes zem pogas “Citas sacīkstes” var braukt uzreiz, bosi pirms tam nav jāuzvar',
+   'Tās pašas sacīkstes ir atvērtas arī kartē un uz ielas',
+   'Nakts sacīkstes joprojām notiek tikai tumsā']
+ ],numbers:[['Atvērtas sacīkstes jaunā karjerā','8 no 20','20 no 20']],
+ tip:'atver melno sarakstu un spied “Citas sacīkstes”.'},
  {version:'1.320',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
