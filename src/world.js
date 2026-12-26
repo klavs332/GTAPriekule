@@ -767,7 +767,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // His own, so that the garages open at once.
   if(!light)for(const small of services.boxes.ahead())if(small)yield true;else{yield;while(!services.boxes.finish())yield true}
   // The shaders of the others: they stay, the cars themselves have then done their part. On a computer the models still come from the server while he drives.
-  const kinds=new Set(blind?[]:Object.keys(specs).filter(kind=>!known.has(kind)&&(!touch||available(kind))));
+  const kinds=new Set(blind?[]:Object.keys(specs).filter(kind=>!known.has(kind)&&(!(touch||xbox)||available(kind))));
   while(kinds.size){
    let kind;for(const k of kinds)if(available(k)){kind=k;break}
    if(!kind){yield;continue}
@@ -783,7 +783,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   * while he only stands (`resting`) it is done seldom, and never while he looks round.
   */
  function rest(resting,behind=false){
-  if(!chores||touch&&light&&!behind)return;
+  if(!chores||(touch||xbox)&&light&&!behind)return;
   const now=performance.now();
   if(!resting||drag){quiet=now+4000;return}
   if(behind)quiet=Math.min(quiet,last+400);
