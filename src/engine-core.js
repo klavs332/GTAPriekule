@@ -27,6 +27,9 @@ export function engineCore(rate,spec){
  const keep=new Float64Array(45);let head=0;
  let rpm=E.idle,load=0,boost=0,gate=1,flow=0,air=0,shaft=.1,whistle=0,sigh=0,lastBoost=0,wander=0,drift=0;
  let k1=0,k2=0,knock=0,rough=0,mech=0,gain=0;
+ // A tuned engine is asked for more than full load. A pulse then gets sharper still, but never shorter than half its
+ // sharpest: below zero it would grow instead of fading, and one endless number silences the whole game, music and all.
+ const width=(p,load)=>Math.max(Math.min(p[0],p[1])*.5,p[0]+(p[1]-p[0])*load);
  const want={rpm:E.idle,load:0,boost:0,fuel:1},core={want,rate,engine:1,turbo:1},W=S.whine,V=S.valve;
  // The blow-off valve: how long the throttle has been shut, how much air it let go and how much is left.
  let armed=0,shut0=0,puffed=0,vent=0,ventHz=0,open=0,beat=0,gust=0,jitter=0;
@@ -41,6 +44,12 @@ export function engineCore(rate,spec){
 
  /** Where the crank is, 0..1 over two turns. The loop renderer starts at 0. */
  core.reset=()=>{keep.fill(0,0,5);keep[37]=0;rpm=want.rpm;load=want.load;boost=lastBoost=want.boost;gate=want.fuel};
+ /** Starts afresh from silence, if a number has run away in spite of all. */
+ function restart(){
+  for(const list of [keep,pipe,back,tone.y,tone.z,block.y,block.z,horn.y,horn.z,blades,fuelIn])list.fill(0);
+  for(const [k,v] of [['rpm',E.idle],['load',0],['boost',0],['fuel',1]])if(!Number.isFinite(want[k]))want[k]=v;
+  rpm=want.rpm;load=want.load;boost=lastBoost=want.boost;gate=1;shaft=.1;flow=air=whistle=sigh=wander=drift=gain=gust=jitter=vent=puffed=armed=draw=roar=screw=scream=0;
+ }
  // What changes slowly is worked out once per block.
  function plan(){
   const rs=slow(9);rpm+=(want.rpm-rpm)*rs;load+=(want.load-load)*slow(18);boost+=(want.boost-boost)*slow(25);
@@ -49,8 +58,8 @@ export function engineCore(rate,spec){
   // Close to idle the governor injects a little even with the pedal up.
   flow=Math.max(load,idling*idling*(3-2*idling)*S.idleFuel);
   const crank=6*Math.sqrt(rpm*2400)/rate; // degrees per sample; gas inertia evens out the speed
-  k1=Math.exp(-crank/(S.pulse.fall[0]+(S.pulse.fall[1]-S.pulse.fall[0])*load));
-  k2=Math.exp(-crank/(S.pulse.rise[0]+(S.pulse.rise[1]-S.pulse.rise[0])*load));
+  k1=Math.exp(-crank/width(S.pulse.fall,load));
+  k2=Math.exp(-crank/width(S.pulse.rise,load));
   // Knock: long ignition delay at idle and light load, buried in the exhaust later.
   knock=C.level*(C.light+(1-C.light)*load)*(1-C.mask*Math.min(1,Math.max(0,(r-1)/3.4)));
   mech=C.mech*(.35+r*.8)*(.55+.45*gate*Math.min(1,flow*3));
@@ -214,6 +223,7 @@ export function engineCore(rate,spec){
    }
   }
   keep[0]=phase;keep[1]=fired;keep[2]=opened;keep[3]=lateFire;keep[4]=lateOpen;keep[5]=main;keep[6]=kick;keep[7]=who;keep[8]=e1;keep[9]=e2;keep[10]=tip;keep[11]=shut;keep[12]=wide;keep[13]=smooth;keep[14]=hiss;keep[15]=hiss2;keep[16]=dc;keep[17]=burst;keep[18]=tail;keep[19]=snap;keep[20]=ringing;keep[21]=turn;keep[22]=ia;keep[23]=ib;keep[24]=wa;keep[25]=wb;keep[26]=sa;keep[27]=sb;keep[28]=va;keep[29]=vb;keep[30]=turn2;keep[31]=vc;keep[32]=vd;keep[33]=vh1;keep[34]=ra;keep[35]=rb;keep[36]=mild;keep[37]=sucked;keep[38]=g1;keep[39]=g2;keep[40]=rest;keep[41]=ca;keep[42]=cb;keep[43]=same;keep[44]=cross;seed=rnd;head=pos;
+  if(!(Math.abs(dc)<9)){out.fill(0,at-n,at);restart()}
  };
  return core;
 }
