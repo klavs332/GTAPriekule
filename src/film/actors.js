@@ -124,20 +124,31 @@ const bothSides=s=>{
 
 function materials(pic,info){
  const std=(o,key,edit)=>own(new T.MeshStandardMaterial(o),key,edit);
- const seam=s=>{ // the garments' normal map carries roughness in blue
-  chunk(s,'map_fragment',c=>c+'\n diffuseColor.rgb=diffuseColor.rgb*1.1+vec3(.011,.012,.013);'); // worn black still shows its folds
+ // The garments' normal map carries roughness in blue; what is very smooth there is metal. The threads are too fine for the
+ // pictures: a twill is woven in here, and fades before it could flicker.
+ const seam=s=>{
+  chunk(s,'map_fragment',c=>c+`
+  vec2 yarn=vMapUv*${(info.name==='gatis'?1900:2300).toFixed(1)};float thin=1.-smoothstep(.12,.42,max(length(dFdx(yarn)),length(dFdy(yarn))));
+  vec2 twill=vec2(sin((yarn.x+yarn.y)*3.1416),sin((yarn.x-yarn.y)*6.2832));thin*=.35+.65*smoothstep(.01,.03,diffuseColor.b-diffuseColor.r);float wool=1.-step(.5,1.-smoothstep(.26,.34,texture2D(normalMap,vNormalMapUv).b));
+  diffuseColor.rgb*=1.+wool*(thin*(.10*twill.x+.05*twill.y)+.9*pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.));`);
   chunk(s,'roughnessmap_fragment',()=>'float roughnessFactor=roughness*texture2D(normalMap,vNormalMapUv).b;');
+  chunk(s,'metalnessmap_fragment',()=>'float metalnessFactor=.6*(1.-wool);');
+  chunk(s,'normal_fragment_maps',c=>c.replace(/vec3 mapN = [^;]*;/,'vec3 mapN;mapN.xy=texture2D(normalMap,vNormalMapUv).xy*2.-1.;mapN.z=sqrt(max(.05,1.-dot(mapN.xy,mapN.xy)));mapN.xy+=wool*thin*.10*vec2(cos((yarn.x+yarn.y)*3.1416));'));
+ };
+ const palm=s=>{ // hands have a picture like the garments', but are skin
+  softEdge(s);chunk(s,'roughnessmap_fragment',()=>'float roughnessFactor=roughness*texture2D(normalMap,vNormalMapUv).b;');chunk(s,'map_fragment',c=>c+'\n diffuseColor.rgb*=.88;');
   chunk(s,'normal_fragment_maps',c=>c.replace(/vec3 mapN = [^;]*;/,'vec3 mapN;mapN.xy=texture2D(normalMap,vNormalMapUv).xy*2.-1.;mapN.z=sqrt(max(.05,1.-dot(mapN.xy,mapN.xy)));'));
  };
  return {
   // The mesh is in metres. Only a fraction of a millimetre separates the pores from the skin.
   skin:own(new T.MeshPhysicalMaterial({map:pic.skin,vertexColors:true,bumpMap:pic.detail,bumpScale:.004,roughnessMap:pic.detail,roughness:1.08,specularIntensity:.55,envMapIntensity:.82}),'skin',neckShade(info.headAt)),
+  hands:own(new T.MeshPhysicalMaterial({map:pic.hand,vertexColors:true,normalMap:pic.handn,roughness:1.08,specularIntensity:.55,envMapIntensity:.82}),'hands',palm),
   hair:std({map:pic.hair,vertexColors:true,side:T.DoubleSide,alphaTest:.5,roughness:.6,envMapIntensity:.6},'hair',bothSides),
   // the soft ends of the hair, blended over the solid part; lashes are all soft
   lash:std({map:pic.hair,vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,depthFunc:T.LessDepth,alphaTest:.02,roughness:.6,envMapIntensity:.6},'hair',bothSides),
   mouth:std({map:pic.mouth,roughness:.28,color:0xd8d0cc,envMapIntensity:.35}),
-  cloth:std({map:pic.cloth,normalMap:pic.clothn,roughness:1,side:T.DoubleSide,normalScale:new T.Vector2(1.2,1.2)},'cloth',seam),
-  leather:std({map:pic.leather,roughness:info.name==='gatis'?.72:.38}),
+  cloth:std({map:pic.cloth,normalMap:pic.clothn,roughness:1,side:T.DoubleSide},'cloth',seam),
+  leather:std({map:pic.leather,bumpMap:pic.leather,bumpScale:.0035,roughness:info.name==='gatis'?.6:.34}),
   frame:std({color:0x08080a,roughness:.22,side:T.DoubleSide}),
   gold:std({color:0xd9a441,metalness:1,roughness:.24}),
   lens:glint(.55),
@@ -208,10 +219,23 @@ export async function castActor(id){
   const b=new T.Bone();b.name=name;b.position.set(x,y,z);b.quaternion.fromArray(q);b.userData.rest=b.quaternion.clone();b.userData.at=b.position.clone();
   bones[name]=b;list.push(b);(parent<0?group:list[parent]).add(b);
  }
+ // Bones nobody poses follow their joint, whoever turned it: half of its bend, or its bend without the twist (of the hand: the twist alone).
+ const lazy=list.flatMap(b=>{const m=/^(.*)(Root|Half)$/.exec(b.name);return m?[{b,from:bones[m[1]],half:m[2]==='Half',hand:m[1].endsWith('Hand')}]:[]}),Q0=new T.Quaternion(),Q1=new T.Quaternion(),one4=new T.Quaternion();
+ function follow(){
+  for(const {b,from,half,hand} of lazy){
+   const rest=from.userData.rest;Q0.copy(rest).invert().multiply(from.quaternion);if(Q0.w<0)Q0.set(-Q0.x,-Q0.y,-Q0.z,-Q0.w);
+   Q1.set(0,Q0.y,0,Q0.w);if(Q1.lengthSq()<1e-6)Q1.identity();Q1.normalize(); // the twist about the bone
+   b.quaternion.copy(rest);b.position.copy(from.position);
+   if(hand){b.quaternion.multiply(Q1);if(half)b.quaternion.multiply(Q1.invert().multiply(Q0).slerp(one4,.5))}
+   else{Q0.multiply(Q1.invert());if(half)Q0.slerp(one4,.5);b.quaternion.multiply(Q0)}
+  }
+ }
+ const settle=group.updateMatrixWorld;group.updateMatrixWorld=function(force){follow();settle.call(this,force)};
  group.updateMatrixWorld(true);
  const skeleton=new T.Skeleton(list),faces=[],glass=glint(1);
  for(const {row,geometry:g} of parts.flatMap(p=>p.row.name==='hair'?[p,{...p,row:{name:'hair ends',material:'lash',soft:p.row.soft}}]:[p])){
-  const m=new T.SkinnedMesh(g,look3[row.material]);m.name=id+' '+row.name;m.bind(skeleton,new T.Matrix4());m.frustumCulled=false;
+  if(row.split&&!g.groups.length){g.addGroup(0,row.split*3,0);g.addGroup(row.split*3,Infinity,1)}
+  const m=new T.SkinnedMesh(g,row.split?[look3[row.material],look3.hands]:look3[row.material]);m.name=id+' '+row.name;m.bind(skeleton,new T.Matrix4());m.frustumCulled=false;
   m.castShadow=!/lens|lash|hair/.test(row.name);m.receiveShadow=row.name!=='lens';m.userData.moves=true;group.add(m);if(g.userData.shapes){m.userData.shapes=g.userData.shapes;faces.push(m)}
   if(row.name.startsWith('hair')){const [from,count]=row.name==='hair'?[0,row.soft[1]*3]:[row.soft[0]*3,Infinity];m.onBeforeRender=()=>g.setDrawRange(from,count)} // short hair is only blended, long hair is solid, its outer part both
   if(g.userData.shapes?.includes('hangLeft'))m.onBeforeRender=m.onBeforeShadow=()=>hang(m);
@@ -278,7 +302,7 @@ async function unpack(id){
  const read=reader(await inflate(bytes.subarray(at,at+info.body)));at+=info.body;
  const pic={iris:irisPicture(info.iris)};
  const jobs=info.images.map(([name,n])=>{const b=bytes.subarray(at,at+n);at+=n;return createImageBitmap(new Blob([b],{type:'image/webp'}),{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none',...light?{resizeWidth:/^(mouth|leather)$/.test(name)?256:512,resizeQuality:'high'}:{}}).then(img=>{
-  const t=new T.Texture(img);t.flipY=false;t.colorSpace=/^(detail|clothn)$/.test(name)?T.NoColorSpace:T.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;pic[name]=t;
+  const t=new T.Texture(img);t.flipY=false;t.colorSpace=/^(detail|clothn|handn)$/.test(name)?T.NoColorSpace:T.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;pic[name]=t;
   if(light)t.onUpdate=()=>{t.onUpdate=null;img.close()}; // the graphics card has its own copy
  })});
  const parts=info.meshes.map(row=>({row,geometry:geometry(row,read,info)}));

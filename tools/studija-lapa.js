@@ -12,7 +12,7 @@ import {H} from './height.js';
 /** Faces to look at. An actor that knows feelings by name (kit.js) gets those of the same name instead. */
 const FACES={miers:{},smaids:{smile:.9,squint:.45,browUp:.15},dusmas:{browDown:1,squint:.6,sneer:.55,press:.5},bailes:{browUp:.9,browInner:.8,jaw:.25,wide:.3},skumjas:{browInner:1,press:.35,squint:.15},'šaubas':{browUp:.7,browDown:.3,press:.6,smile:.2},runa:{jaw:.42,wide:.35,tongue:.2},pūš:{round:1,jaw:.1},ciet:{blink:1},smejas:{smile:1,jaw:.45,squint:.8,wide:.3}};
 /** [how far away, how far round to his left, height above the eyes, aim below the eyes, lens in degrees] */
-const VIEWS={prieks:[1.1,0,0,.03,24],puse:[1.1,.62,.02,.03,24],tuvu:[.8,.35,0,.03,22],sans:[1.1,1.5,0,.03,24],acis:[.55,.25,0,0,14],mute:[.55,.2,-.03,.075,14],pakausis:[1.2,2.7,.1,.03,24],krutis:[1.6,.45,0,.28,26],augums:[4.4,.5,-.5,.82,26],'augums-sans':[4.4,1.5,-.5,.82,26],'augums-mugura':[4.4,2.8,-.5,.82,26],rokas:[1.15,.35,-.35,.62,30]};
+const VIEWS={prieks:[1.1,0,0,.03,24],puse:[1.1,.62,.02,.03,24],tuvu:[.8,.35,0,.03,22],sans:[1.1,1.5,0,.03,24],acis:[.55,.25,0,0,14],mute:[.55,.2,-.03,.075,14],pakausis:[1.2,2.7,.1,.03,24],krutis:[1.6,.45,0,.28,26],augums:[4.4,.5,-.5,.82,26],'augums-sans':[4.4,1.5,-.5,.82,26],'augums-mugura':[4.4,2.8,-.5,.82,26],rokas:[1.15,.35,-.35,.62,30],apkakle:[.75,.45,.05,.26,24],plaukstas:[.8,.2,-.3,.64,30],kājas:[1.7,.5,-.8,1.1,34],apavi:[1.1,.7,-1.1,1.6,24]};
 const X=-182.4,Z=-799;let renderer,scene,camera,post,light,actor,rig,set,floor,uniforms,spin=0;
 const v=(...a)=>new T.Vector3(...a);
 async function open(who,w,h,sun){
