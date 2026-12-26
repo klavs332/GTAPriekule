@@ -7,6 +7,7 @@ import {getz} from './ditch.js';
 import {obstacles} from './impacts.js';
 import {town,aabb,inside,airfieldBox,overlaps} from './town.js';
 import {paved,pavedOver} from './paving.js';
+import {circuit} from './vecpils.js';
 import {paintLigo,gravelStones,gravelColour,gravelLight} from './ligo-surface.js';
 import {paintAirfield} from './airfield-surface.js';
 import {parking} from './parking.js';
@@ -142,6 +143,7 @@ const corners=town.corners.flatMap(o=>{
 });
 index('corners',corners,o=>o.box,1);
 index('roads',paintedRoads.filter(r=>winter||!r.track).sort((a,b)=>a.w-b.w),r=>r.box,12);
+index('roads',[circuit],r=>r.box,12);
 index('walks',walks,a=>a.box,1);
 const {marks,seams}=winter?{marks:[],seams:[]}:roadWear(paintedRoads);
 index('wear',marks,m=>aabb(m.p),1);
@@ -815,6 +817,7 @@ function*painting(X,Z,high,stamp,pen=null){
  if(!rounded)pave(paved);patches(true);
  yield;
  paintWear(c,wear,path,stroke,false,high);yield;
+ if(roads.includes(circuit))yield* paintLigo(c,path,stroke,high,winter,true);
  if(roads.some(r=>r.k==='raceway'))yield* paintLigo(c,path,stroke,high,winter);
  yield;
  pave(pavedOver);

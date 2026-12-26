@@ -1,4 +1,5 @@
 import {DataTexture,LinearFilter,LinearMipmapLinearFilter,RepeatWrapping} from 'three';
+import {circuit,walls} from './vecpils.js';
 import {tracks,beside,edges,grid,route,ligoStart} from './ligo.js';
 import {light,pick} from './device.js';
 
@@ -8,8 +9,8 @@ import {light,pick} from './device.js';
 const STEP=.24; // half the space between a rut and the ridge beside it
 // Everything follows the bends. Compute once, including at low detail, so that the grass mask
 // sees the same bare ground.
-const lanes=tracks.map(({p,w})=>{
- const loop=p===route,n=p.length,metres=[0];
+function lane({p,w}){
+ const loop=p===route||p===circuit.p,n=p.length,metres=[0];
  for(let i=1;i<n;i++)metres.push(metres[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));
  const total=metres[n-1],at=i=>p[loop?(i+(n-1)*2)%(n-1):Math.max(0,Math.min(n-1,i))];
  // How sharply the track bends, right is positive. Cars cut towards the inside.
@@ -49,9 +50,11 @@ const lanes=tracks.map(({p,w})=>{
   holes.push([x,z,.24+.3*Math.abs(Math.sin(m*5.1)),m]);
  }
  return {p,w,driven:line(0),passes,heaps,ripples,holes};
-});
+}
+const main=tracks.map(lane);let cross;
 /** A generator: the track is painted a part at a time, see painting() in ground.js. */
-export function*paintLigo(c,path,stroke,high,winter){
+export function*paintLigo(c,path,stroke,high,winter,vecpils=false){
+ const lanes=vecpils?(cross??=[lane(circuit)]):main;
  c.save();c.lineJoin=c.lineCap='round';
  for(const [color,pad] of winter?[['#c4cbd0',2.2],['#d8dcdd',.45],['#bdc5cc',-.9]]:[['#9c6136',2.1],['#c98a5a',.6],['#bd7e50',-1.3]]){
   for(const {p,w} of lanes){path(p);stroke(color,w+pad)}
@@ -83,7 +86,7 @@ export function*paintLigo(c,path,stroke,high,winter){
    c.beginPath();c.ellipse(x,z,r*.85,r*.55,m,0,Math.PI*2);c.fill();
   }
  }
- for(const {line,bank} of edges){
+ for(const {line,bank} of vecpils?walls:edges){
   path(line);stroke(winter?'#747e8955':'#5a2c1255',bank?2:1.36);
   stroke(winter?'#5a626b6b':'#3a1c0b7a',bank?.55:.85);
  }
@@ -103,8 +106,11 @@ export function*paintLigo(c,path,stroke,high,winter){
   }
   c.restore();
  }
- mark(grid[7],ligoStart.dir,16,false);
- mark(route[0],Math.atan2(route[1][0]-route[0][0],route[0][1]-route[1][1]),12,true);
+ if(vecpils)mark(circuit.p[0],Math.PI/2,circuit.w,true);
+ else{
+  mark(grid[7],ligoStart.dir,16,false);
+  mark(route[0],Math.atan2(route[1][0]-route[0][0],route[0][1]-route[1][1]),12,true);
+ }
  c.restore();
 }
 
