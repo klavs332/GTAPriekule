@@ -207,3 +207,14 @@ test('The Getz engine cuts out, each rollover contact sounds once and the next c
  s.setMuted(false);s.paused=true;s.rollover({strength:1,stage:3});assert.equal(live.length,0);
  for(const v of Object.values(s.voices))clearTimeout(v.timer);
 });
+
+test('Police transmissions replace one another on the police channel without cutting off speech',async()=>{
+ const s=fresh();
+ s.ctx.decodeAudioData=async data=>data;
+ s.say(new Uint8Array([0]));s.radio(new Uint8Array([1]));s.radio(new Uint8Array([2]));
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(live.length,2);
+ const radio=live.find(n=>reaches(n,s.police)),actor=live.find(n=>reaches(n,s.actors));
+ assert.equal(new Uint8Array(radio.buffer)[0],2);
+ s.radio(null);assert.equal(radio.end,0);assert.equal(actor.end,undefined);
+});

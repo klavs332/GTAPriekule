@@ -6,9 +6,9 @@ import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
- export * from './police.js';export * from './career.js';export {town,blocked,drive,car,specs} from './town.js';export {restoreObjects,damageCount,treesDown,obstacles,addObstacle,strike} from './impacts.js'`},
- bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {police,follower,career,town,blocked,drive,car,specs,restoreObjects,damageCount,treesDown,obstacles,addObstacle,strike,FAR,HELD}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+ export {bump} from './rivals.js';export {receiver} from './police-radio.js';export * from './police.js';export * from './career.js';export {town,blocked,drive,car,specs} from './town.js';export {restoreObjects,damageCount,treesDown,obstacles,addObstacle,strike} from './impacts.js'`},
+ bundle:true,write:false,format:'esm',platform:'node',loader:{'.mp3':'binary','.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
+const {bump,receiver,police,follower,career,town,blocked,drive,car,specs,restoreObjects,damageCount,treesDown,obstacles,addObstacle,strike,FAR,HELD}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const show=process.argv[2]==='show',cars=['bmw','golf','golf3','t5','xc60','e91','e46t','cls500','a4','superb','e90','m4','g63'];
 // The shortest way between hand-picked corners of the town, a point every two metres.
 const nodes=new Map(),node=p=>{const k=p.map(v=>Math.round(v*10)).join();if(!nodes.has(k))nodes.set(k,{p,to:[]});return nodes.get(k)};
@@ -114,4 +114,40 @@ test('A fine is modest and an empty purse is never an obstacle',()=>{
  const c=career();
  for(const money of [0,20,250,3000,1e6]){c.state.money=money;const cost=c.fine();assert.ok(cost>=0&&cost<=300&&cost<=money&&c.state.money===money-cost)}
  assert.ok(damageCount()>=0&&FAR>50&&HELD>=3);
+});
+
+test('Vaiņodes iela: unmarked backup, room to pass the roadblock, a physical rear-corner strike',()=>{
+ restoreObjects();
+ const x=355,z=201.41,dir=1.5260647905840174,f=Math.sin(dir),g=-Math.cos(dir);
+ const me={x,z,dir,kind:'golf3',speed:14,slip:0,turn:0},calls=[];
+ const p=police({snow:false,bump,dispatch:(key,spot)=>calls.push({key,spot})});
+ for(let i=-100;i<=0;i++)p.trail.push([x+2*i*f,z+2*i*g]);
+ p.heat=375;
+ for(let i=0;i<3;i++)assert.equal(p.step(.01,me,{free:true}),'call');
+ assert.deepEqual(p.others().filter(c=>c.unmarked).map(c=>c.kind),['e91','bora']);
+ assert.ok(!p.block);
+ Object.assign(p.cars[0].car,{x:x-10*f,z:z-10*g,speed:15,dir});
+ p.cars[0].pilot.at=95;p.visible=p.seen=true;
+ let hit=0;
+ for(let i=0;i<600;i++){
+  me.x+=f*me.speed*.01;me.z+=g*me.speed*.01;
+  p.step(.01,me,{free:true});hit=Math.max(hit,p.hit);
+ }
+ assert.deepEqual(calls.map(c=>c.key),['block','ram']);
+ const b=p.block;
+ assert.equal(calls[0].spot.street,'Vaiņodes iela');
+ assert.ok(Math.hypot(b.x-x,b.z-z)>100&&Math.abs(Math.cos(b.dir-dir))<.1);
+ assert.ok(!blocked(b.x+g*6,b.z-f*6,1.2));
+ assert.ok(hit>0&&Math.abs(me.turn)>.05);
+ Object.assign(me,{x:b.x-f*2.9,z:b.z-g*2.9,dir,speed:15,slip:0,turn:0});
+ p.step(.01,me,{free:true});assert.ok(p.hit>0&&Math.abs(b.speed)>0);
+ p.end();assert.equal(p.block,null);assert.deepEqual(p.others(),[]);
+});
+
+test('Dispatch prioritises warnings and keeps the street in the caption',()=>{
+ const clips=[],r=receiver({radio:bytes=>clips.push(bytes)});
+ r.send('call');r.send('e91');assert.equal(clips.length,1);
+ r.send('block','Vaiņodes iela');assert.match(r.text,/Vaiņodes iela/);
+ r.step(4);assert.equal(r.text,'');assert.equal(clips.length,2);
+ assert.ok(clips.every(b=>b.byteLength>1000));
 });

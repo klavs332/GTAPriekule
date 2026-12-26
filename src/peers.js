@@ -57,7 +57,7 @@ export function peers(scene,prepare=()=>()=>true){
  const shown=new Map(),spare=new Map(),eye=new T.Vector3(); // spare: looks -> [model]
  let expected=[],timer=0,making=null,fresh=''; // the one car being built, {key,work}, and the looks of the last one until somebody has it
  function*make(o){
-  const auto=yield*carSteps(o.kind,{remote:true,color:o.color,plate:o.plate,rust:o.rust,neon:o.neon,kit:o.kit,livery:o.livery,patrol:!!o.police,height:o.height,rims:o.rims,rimStyle:o.rimStyle,rimColor:o.rimColor,offset:o.offset});
+  const auto=yield*carSteps(o.kind,{remote:true,color:o.color,plate:o.plate,rust:o.rust,neon:o.neon,kit:o.kit,livery:o.livery,patrol:!!o.police&&!o.unmarked,height:o.height,rims:o.rims,rimStyle:o.rimStyle,rimColor:o.rimColor,offset:o.offset});
   if(o.ghost)haunt(auto.group);
   auto.group.rotation.order='YXZ';
   return {auto,ready:prepare(auto.group)};
