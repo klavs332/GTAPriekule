@@ -1,0 +1,50 @@
+---
+name: aina
+description: Taisa jaunu vai pārtaisa esošu NFS Priekule ainu (cut scene), aktierus, viņu sejas, kustības vai balsis. Lieto vienmēr, kad lietotājs runā par ainām, cutscene, tēliem, sejām vai Gata un Tomasa kustībām.
+---
+# Aina no idejas līdz spēlei
+
+Aina ir laika funkcija failā `src/film/sceneNN.js`: `view(t)` ir kamera, `pose(t)` viss pārējais. Neko neatceras, tāpēc jebkuru brīdi var uzzīmēt atsevišķi. Kopīgais ir `kit.js` (izjūtas, skatiens, ķermenis, rokas, žesti), `puppet.js` (skelets), `voice.js` (lūpas), `props.js` (lietas), `actors.js` (cilvēki). Pirms rakstīt no jauna, paskaties, vai tas jau nav kit.js.
+
+## Rīki
+| Kas | Komanda | Cik ilgi |
+|---|---|---|
+| Paturēt pilsētu vaļā (vienreiz sesijā, **fonā**) | `node tools/film.mjs --turi` (grāvim klāt `--aina=gravis`) | 1–3 min |
+| Aina 12 bildēs vienā lapā | `node tools/film.mjs --aina=<id> --lapa=12` | ap 20 s |
+| Precīzi brīži | `node tools/film.mjs --aina=<id> --t=3,5.8` | ap 15 s |
+| Video ar skaņu | `node tools/film.mjs --aina=<id> [--no=5 --lidz=9]` | ap 0,5 s kadrā |
+| Tikai aktieris: seja, rokas, augums | `node tools/studija.mjs gatis [--seja=dusmas --skats=tuvu]` | ap 15 s |
+| Bija un ir blakus | `node tools/studija.mjs gatis --pret=origin/main` | ap 30 s |
+| Kustība no kit.js | `node tools/studija.mjs tomass --kustiba=iet` | ap 40 s |
+| Jaunas ainas fails | `node tools/aina.mjs jauna --id=… --nosaukums="…" --kas=gatis,tomass --vieta=x,z --ilgi=12` | uzreiz |
+| Balss, lūpu laiki, troksnis | `node tools/balss.mjs saki\|laiki\|troksnis …` | dažas s |
+| Pārbaude | `node --test tools/film_test.mjs` | 3 s |
+
+Turētā pilsēta ir kopīga visām darba mapēm un aģentiem, un tajā iemainās viss no `src/film`. No jauna to ielādē tikai tad, ja mainās `player.js`, `grade.js`, `mix.js` vai kods ārpus `src/film`. Beigās `--aizver`.
+
+## Solis pa solim
+1. **Stāsts.** No lietotāja teksta uzraksti sižetu: kas ko grib, kas mainās, 3–6 kadri, katrs teikums. Līdz 20 s, ja nav prasīts citādi. Nejautā par sīkumiem, izvēlies un pasaki.
+2. **Balsis pirmās.** Teikumu garums nosaka ainas laiku. Tomass un Vija ir ElevenLabs, Gatis runā pats (Klavs iedod ierakstu, tad `laiki`). Kamēr ieraksta nav, liec subtitru bez klipa. Zīmju atlikums: `balss.mjs atlikums`.
+3. **Karkass.** `aina.mjs jauna` uztaisa strādājošu ainu ar cilvēkiem, kameru un soļiem. Uzreiz `--lapa=12`.
+4. **Kamera un vietas**, tikai tad **ķermenis**, tad **rokas un lietas**, tad **seja un skatiens**, beigās **skaņa**. Pēc katra soļa lapa un godīgs skats.
+5. **Kritiķis.** Kad liekas gatavs, laid `ainas-kritikis` ar ainas nosaukumu. Izlabo visu, ko tas atzīmē kā 1 vai 2.
+6. **Pārbaude, PR, izlaišana** kā CLAUDE.md. Lietotājam parādi lapu vai video.
+
+## Aģenti (paralēli, katrs savā mapē)
+Vienu ainu dari pats. Aģentus ņem, ja darbs dalās: vairākas ainas, vai aina un aktieru izskats reizē.
+- `ainas-rezisors`: viena aina no sižeta līdz gatavai (viens aģents uz ainu).
+- `ainas-izskats`: aktieru modeļi, āda, mati, drēbes (`tools/film_actors.py`, `actors.js`). **Viens reizē**, jo `.bin` faili nesavienojas; pēc savienošanas tos uzbūvē no jauna.
+- `ainas-kritikis`: tikai skatās un vērtē. Nekad nedod viņam savu viedokli, tikai ainas nosaukumu un sižetu.
+Katram sava mape: `git worktree add --no-track -b <zars> ../priekule-<zars> HEAD` un `ln -s "$PWD/node_modules" ../priekule-<zars>/node_modules`. Pilsētu ielādē tikai galvenā sesija.
+
+## Kas ainu padara dzīvu (pārbaudi katrā)
+- Neviens nestāv pilnīgi mierā: svars pāriet no kājas uz kāju, elpa, pirksti.
+- Vispirms acis, tad galva, tad pleci. Acis lec, nevis slīd.
+- Kustība sākas pirms vārda, un žests beidzas uz uzsvērtās zilbes.
+- Klausītājs reaģē uz teikto, nevis gaida savu kārtu.
+- Rokas pieskaras lietām precīzi (skaties tuvplānā), pēdas neslīd.
+- Pirms smaida mainās acis. Dusmas ir uzacis un žoklis, nevis tikai uzacis.
+- Kamera: viens iemesls katram griezienam, neviens kadrs īsāks par 1 s, seja tuvplānā, kad mainās izjūta.
+
+## Aktieru modeļi
+Avoti (CC0, ap 400 MB) nav repozitorijā: saites ir `tools/film_actors.py` sākumā, izpako vienā mapē un `python3 tools/film_actors.py <mape> [gatis|tomass]` (30 s, vienmēr tas pats rezultāts). Jaunu cilvēku pieliek ar jaunu rindu `MEN`, `load` failā `actors.js` un `LICENSE.txt`. Fails līdz 1,9 MB un 62 tūkst. trijstūru, jo to ielādē arī telefoni.

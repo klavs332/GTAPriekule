@@ -1,7 +1,9 @@
 # Atkarības un darba faili
 node_modules/
 .work/
-.claude/
+.claude/*
+!.claude/skills/
+!.claude/agents/
 __pycache__/
 *.pyc
 *.tmp
