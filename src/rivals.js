@@ -16,7 +16,8 @@ import {tree,gears,LIGHTS} from './drag.js';
 import {world,massOf,overlap,trade} from './contact.js';
 import {report} from './impacts.js';
 import {levelOf} from './difficulty.js';
-import {field,fit} from './field.js';
+import {field,fit,rubber} from './field.js';
+import {racers} from './street-racers.js';
 const G=9.81,STEP=2,TICK=.01;
 const SIDE=1,ROUNDS=60,SPARE=.7,LOOSE=.35; // SIDE: metres from the middle of a car to the edge of the asphalt he leaves himself, SPARE that much more on the way in and out of a bend, LOOSE the same on gravel
 
@@ -81,7 +82,9 @@ export const bosses={
  ilze:{name:'Ilze no Pāvilostas',kind:'bora',color:'#c8a02a',pace:.75,slip:.07,bold:.3,plate:'ILZE'},
  ivo:{name:'Ivo no Skrundas',kind:'passat',color:'#5a1f28',pace:.77,slip:.06,bold:.45,plate:'SKRUNDA'},
  zane:{name:'Zane no Alsungas',kind:'e46t',color:'#2f6b62',pace:.76,slip:.06,bold:.4,plate:'ALSUNGA'},
- donats:{name:'Donāts no Kuldīgas',kind:'bmw',color:'#e06a12',pace:.83,slip:.03,plate:'DONĀTS'}
+ donats:{name:'Donāts no Kuldīgas',kind:'bmw',color:'#e06a12',pace:.83,slip:.03,plate:'DONĀTS'},
+ // Those who wait beside the road with cars of their own, whoever comes: `street`.
+ ...Object.fromEntries(racers.map(({who,name,kind,color,tune,miss,bold,plate})=>[who,{name,kind,color,tune,miss,bold,plate,pace:.78,slip:.05,street:true}]))
 };
 /** Who waits on which route. */
 const events=[
@@ -120,6 +123,8 @@ const strangers=[
  {id:'drags4',route:'drags4',rivals:['kristaps'],drag:true,night:true},
  {id:'drags5',route:'drags5',rivals:['darjus'],drag:true}
 ];
+/** Drags against the people beside the road. */
+const street=racers.map(({id,who})=>({id,route:id,rivals:[who],drag:true}));
 /** And drift contests against them. */
 const sliders=[
  {id:'drifts1',rivals:['janka'],drift:true},
@@ -134,7 +139,7 @@ const trapped=[{id:'radars1',route:'radars1',rivals:['ilze','ivo','zane']},{id:'
 const knockouts=[{id:'izkrit1',route:'izkrit1',rivals:['lauksaimnieks','ilze','maiznieks'],out:true}];
 /** Follow the leader: no route at all, see leader.js. */
 const duels=[{id:'lideris1',rivals:['zane'],duel:true}];
-events.push(...seconds,...strangers,...trapped,...knockouts,...duels,...sliders,{id:'sakums',rivals:['spainis'],story:true,lead:6},{id:'ligo',rivals:['ligonis'],track:ligoRoute}); // lead: the Golf stands where film/scene02.js needs it
+events.push(...seconds,...strangers,...trapped,...knockouts,...street,...duels,...sliders,{id:'sakums',rivals:['spainis'],story:true,lead:6},{id:'ligo',rivals:['ligonis'],track:ligoRoute}); // lead: the Golf stands where film/scene02.js needs it
 /** Everything that is driven on a route; drift contests and duels have none. */
 export const races=events.filter(e=>!e.drift&&!e.story&&!e.track&&!e.duel);
 export const rivals=id=>{const e=events.find(e=>e.id===id);return e.rivals.map(key=>({id:key,...bosses[key],...e.drag&&dragCar(key)}))};
@@ -150,14 +155,16 @@ const guest=b=>!b.tune;
 export function lineup(id,spec=specs.bmw,{snow=winter,turn=0}={}){
  const e=events.find(e=>e.id===id),all=rivals(id),guests=all.filter(guest);
  const cars=field(id,guests.map(b=>b.kind),spec,{drag:!!e.drag,snow,turn,only:e.drift?s=>s.drive==='rear'&&!s.coupling:null});
- return all.map(b=>{const i=guests.indexOf(b);return i<0?b:{...b,kind:cars[i].kind,tune:cars[i].tune,equal:true}});
+ return all.map(b=>{const i=guests.indexOf(b);return b.street?owner(b,spec,snow):i<0?b:{...b,kind:cars[i].kind,tune:cars[i].tune,equal:true}});
 }
+/** Somebody from beside the road in his own car, on the same kind of tyres as the player. */
+const owner=(b,spec,snow)=>({...b,tune:{...b.tune,...rubber(spec,snow)},equal:true});
 /** Horsepower of a stranger from lineup(), for the player to read. */
 export const powerOf=b=>Math.round(peak(fit(b.kind,b.tune)).ps);
 /** Somebody by his id, a stranger in what he would bring against this car as it left the factory. */
 const known=(who,against,snow,drag)=>{
  if(typeof who!=='string')return who;
- const b=bosses[who];if(!guest(b))return b;
+ const b=bosses[who];if(b.street)return owner(b,specs[against]||specs.bmw,snow);if(!guest(b))return b;
  const [c]=field(who,[b.kind],specs[against]||specs.bmw,{drag,snow});return {...b,...c,equal:true};
 };
 /** `power`, `snow` or `pace` against this car of the player's: from balance.js. The Getz of the story is above. */

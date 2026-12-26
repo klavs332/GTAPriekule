@@ -1308,6 +1308,23 @@ test('BMW wheel sizes, brake clearances and movement agree on both detail levels
   }
   phone.dispose();
 });
+test('Bigger rims get thinner tyres in every car, and the wheel stays as tall',()=>{
+  const v=new Vector3();
+  // [how tall the wheel is, how far the rim reaches, how high the rubber stands over it] of a wheel, metres from the axle.
+  const measure=w=>{
+    w.pivot.updateWorldMatrix(true,true);const back=w.pivot.matrixWorld.clone().invert(),k=w.pivot.scale.y,far=[];
+    w.pivot.traverse(o=>{if(!o.isMesh||o.name==='spun rim')return;const m=back.clone().multiply(o.matrixWorld),p=o.geometry.attributes.position;let r=0;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m);r=Math.max(r,Math.hypot(v.y,v.z)*k)}assert.ok(Number.isFinite(r));far.push(r)});
+    const out=Math.max(...far),rim=Math.max(...far.filter(r=>r<.92*out));return [out,rim,out-rim];
+  };
+  for(const list of [fleet,remote])for(const [id,car] of list){
+    const y=car.wheels.map(w=>w.pivot.position.y),stock=car.wheels.map(measure),shapes=car.wheels.map(w=>{const l=[];w.pivot.traverse(o=>l.push(o.geometry));return l});
+    for(const n of [-2,-1,1,2]){
+      car.rims(n);
+      car.wheels.forEach((w,i)=>{const [out,rim,wall]=measure(w),[o,r,h]=stock[i];assert.ok(Math.abs(out-o)<.0005,id+' '+n+' wheel '+out+' '+o);assert.ok(Math.abs(rim-r-n*.0127)<.0005,id+' '+n+' rim '+rim+' '+r);assert.ok(wall>.025&&Math.abs(wall-h+n*.0127)<.001,id+' '+n+' rubber '+wall);assert.equal(w.pivot.position.y,y[i])});
+    }
+    car.rims(0);car.wheels.forEach((w,i)=>{const l=[];w.pivot.traverse(o=>l.push(o.geometry));assert.deepEqual(l.map((g,k)=>g===shapes[i][k]),l.map(()=>true),id);assert.equal(w.pivot.scale.y,1)});
+  }
+});
 test('Cars of other players are light and need no dashboard',t=>{
   for(const [id,model] of remote){
     let triangles=0;
@@ -2335,7 +2352,7 @@ test('Every opponent finishes every route by himself, in summer and in winter',t
     while(r.cars.some(c=>c.track.time===null)&&r.state!=='done'&&steps<40000){r.step(.01,p);advanceImpacts(.01);steps++}
     takeHits();
     for(const c of r.cars){
-      assert.ok(c.track.time>(drag?12:30)&&c.track.time<(drag?40:Math.max(300,routes[id].length/15)),id+' '+c.id+(snow?' snow ':' ')+c.track.time);
+      assert.ok(c.track.time>(drag?11:30)&&c.track.time<(drag?40:Math.max(300,routes[id].length/15)),id+' '+c.id+(snow?' snow ':' ')+c.track.time);
       assert.ok(Number.isFinite(c.car.x+c.car.z+c.car.speed));
     }
     assert.equal(r.result,null,'waits for the player');

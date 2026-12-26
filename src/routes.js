@@ -3,6 +3,7 @@
 // so that everyone has room to brake.
 import {town,blocked,closest} from './town.js';
 import {route as oval,trials,tracks} from './ligo.js';
+import {racers} from './street-racers.js';
 const BEND=1.25; // points for a km/h at a radar after a bend
 const STEP=2,OUT=80; // metres between points, and from the finish to the end of the road used
 /** via: points the race passes, in order. length ends a race
@@ -41,7 +42,9 @@ export const plans=[
  {id:'radars2',name:'No apļa caur visu pilsētu',about:'Aizputes, Liepājas, Bērzu un Raiņa iela',via:[[-264.13,296.38],[-212.36,-296.48],[-1035.88,-1130.8],[322.57,-526.68],[384.15,-698.24],[1016.26,-589.88],[1440.6,-977.26]],skip:30,length:5548,
   radars:[[242,BEND],[642,1],[1382,1],[2328,BEND],[3042,1],[3476,BEND],[3802,1],[4176,BEND],[4606,1],[5172,1]]},
  // The knock-out. Klavs drew it: whoever is the last over the line is out, so four cars need three laps.
- {id:'izkrit1',name:'Apkārt depo',about:'Galvenā, Ķieģeļu, Raiņa un Aizputes iela',via:[[-57.12,-842.39],[136.86,-740.06],[-184.55,-845.04],[62.06,-819.29]],skip:2,length:952,laps:3}
+ {id:'izkrit1',name:'Apkārt depo',about:'Galvenā, Ķieģeļu, Raiņa un Aizputes iela',via:[[-57.12,-842.39],[136.86,-740.06],[-184.55,-845.04],[62.06,-819.29]],skip:2,length:952,laps:3},
+ // The drags of the people who wait beside the road, each from where he stands.
+ ...racers.map(({id,road,about,via,skip})=>({id,name:road,about,via,skip,length:402}))
 ];
 
 const key=p=>Math.round(p[0]*10)+','+Math.round(p[1]*10);
