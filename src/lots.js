@@ -14,18 +14,18 @@ export const plans=[
   {kind:'bora',price:3200,name:'sataisīta',paint:'sarkans',tuned:{turbo:true,sprauslas:true,ecu:10}},
   {kind:'b6',price:3500,name:'sataisīts',paint:'melns',tuned:{turbo:true,sprauslas:true,ecu:10}}]},
  {id:'placis2',boss:'eduards',cars:[
+  {kind:'passat',price:2200},
   {kind:'golf',price:2900},
-  {kind:'passat',price:3200},
   {kind:'e91',price:3600},
+  {kind:'passat',price:3900,name:'sataisīts',paint:'zals',tuned:{turbo:true,sprauslas:true,ecu:10}},
   {kind:'golf',price:4500,name:'sataisīts',paint:'zils',tuned:{turbo:true,sprauslas:true,ecu:10}},
   {kind:'golf',price:4700,name:'4Motion',paint:'oranzs',tuned:{pilnpiedzina:true}},
-  {kind:'passat',price:4900,name:'sataisīts',paint:'zals',tuned:{turbo:true,sprauslas:true,ecu:10}},
   {kind:'e91',price:5400,name:'sataisīts',paint:'balts',tuned:{turbo:true,sprauslas:true,ecu:10}},
   {kind:'bmw',price:6500},
   {kind:'tt',price:7600},
   {kind:'bmw',price:8200,name:'sataisīts',paint:'sarkans',tuned:{turbo:true,sprauslas:true,ecu:12}},
   {kind:'bmw',price:10900,name:'Stage 2',paint:'dzeltens',tuned:{hibrids:true,lielsprauslas:true,stage2:38}}]},
- {id:'placis3',boss:'klavs',cars:[
+ {id:'placis3',boss:'gatis',cars:[
   {kind:'e39',price:8900},
   {kind:'e90',price:14900},
   {kind:'superb',price:16900},

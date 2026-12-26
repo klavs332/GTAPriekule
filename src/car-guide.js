@@ -12,7 +12,7 @@ const place=lot=>shops.find(p=>p.id===lot.id),kinds=list=>list.map(r=>where[type
 export function nextStep(life,nameOf){
  const e=life.next();
  if(!e)return {title:'Visi bosi uzvarēti',text:'Placos vari nopirkt visus auto, kuru tev vēl nav.',go:null};
- const prize=e.wins?nameOf(e.wins)+' ir tavs':lotOf(e)?'atveras auto placis “'+place(lotOf(e)).short+'”':rank(e)+'. vieta melnajā sarakstā ir tava';
+ const lot=lotOf(e),prize=[e.wins&&nameOf(e.wins)+' ir tavs',lot&&'atveras auto placis “'+place(lot).short+'”'].filter(Boolean).join(' un ')||rank(e)+'. vieta melnajā sarakstā ir tava';
  if(life.ready)return {title:'Izaicini '+e.whom,text:'Uzvari '+kinds(rounds(e).filter(r=>!life.state.wins[r.id]))+', un '+prize+'.',go:'boss'};
  const n=e.need.races-life.state.races;
  return {title:'Uzvari vēl '+n+(n===1?' parastā sacīkstē':' parastās sacīkstēs'),text:'Tad varēsi izaicināt '+e.whom+'. Uzvari '+kinds(rounds(e))+', un '+prize+'.',go:'race'};

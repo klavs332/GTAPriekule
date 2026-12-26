@@ -29,7 +29,7 @@ const S4='s4' in specs; // until the Audi is in the game Gatis gives his Golf
  * The blacklist: bosses in this order, the last one is number 1. A boss races only someone
  * who has beaten the one before and since then won as many ordinary races as `need` says.
  * Beating him wins a car, `wins`, with what he had done
- * to it, `tuned`, or opens a car lot, see lots.js. Only E.Z has neither: he pays more, and his car is never for sale. `whom` is his name as the object of "beat".
+ * to it, `tuned`, or opens a car lot, see lots.js, and Gatis does both. Only E.Z and Klāvs have neither: they pay more. `whom` is his name as the object of "beat".
  * Ordinary races open along the way (`after` = bosses beaten), those with `night` run only
  * in the dark, and `type` 'drags' is a drag and 'drifts' a drift contest against strangers, and 'radars' a race where the speeds at the radars count, 'izkrisana' a knock-out: the last one of every lap is out, 'lideris' a duel without a course, see leader.js. Every boss has a second race too, see `seconds`: both have to be won, in any
  * order unless `first` names the type that comes first: then the other waits for it. `prize` is paid once, `again` for every later win, `lost` for turning up.
@@ -97,7 +97,7 @@ export const lotOf=boss=>lots.find(l=>l.boss===boss.id),lotWith=kind=>lots.find(
 /** Who has to be beaten for this car, to win it or to buy it. Undefined for the first one. */
 export const keeper=kind=>ladder.find(e=>e.wins===kind||e.id===lotWith(kind)?.boss);
 /** Every car in the order it can be had. The borrowed van is not among them. */
-export const collection=[...new Set([FIRST,...ladder.flatMap(e=>e.wins?[e.wins]:(lotOf(e)?.cars||[]).map(c=>c.kind))])];
+export const collection=[...new Set([FIRST,...ladder.flatMap(e=>[...(e.wins?[e.wins]:[]),...(lotOf(e)?.cars||[]).map(c=>c.kind)])])];
 /** What this car costs new, without anything done to it. */
 export const valueOf=kind=>lotWith(kind)?.cars.find(c=>c.kind===kind&&!c.tuned).price??worth[kind];
 /** Every car of the player's: the first one, the ones won and bought, without those he has `sold`. */
