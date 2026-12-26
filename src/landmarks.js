@@ -1,6 +1,7 @@
 // Local, original models. Positions and orientations follow OpenStreetMap
 // building footprints in the same east/south metre grid as tools/extract.py.
 import * as T from 'three';
+import {handOver} from './memory.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {localSites} from './local-buildings.js';
 import {rainaShop} from './raina-shop.js';
@@ -95,7 +96,7 @@ function materials() {
       exposed?-45:edge?-16:wear*9);
   }
   finishes=buffers.map((data,k)=>{
-    const map=new T.DataTexture(data,N,N);
+    const map=handOver(new T.DataTexture(data,N,N));
     map.wrapS=map.wrapT=T.RepeatWrapping;
     map.generateMipmaps=true;
     map.magFilter=T.LinearFilter;
@@ -134,7 +135,7 @@ function kit() {
     g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';
     g.font='bold '+Math.min(canvas.height*.71,90)+'px Segoe UI';
     g.fillText(text,256,canvas.height*.48,479);
-    const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+    const map=handOver(new T.CanvasTexture(canvas));map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
     const board=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshLambertMaterial({map}));
     board.position.set(x,y,z);board.applyMatrix4(base);signs.push(board);
   }

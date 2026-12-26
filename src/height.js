@@ -29,13 +29,14 @@ export const H=(x,z)=>terrain(x,z)-ditchDepth(x,z);
 
 // The road mesh is sampled every four metres. Conform small details to
 // its triangles, since the continuous height field can differ by centimetres.
+// Dozens of modules ask, all for the same corners, so they share one memory of them.
+const corners=new Map();
+function sample(i,j){
+ const key=i*2048+j;let y=corners.get(key);
+ if(y===undefined)corners.set(key,y=terrain(i*4,j*4));
+ return y;
+}
 export function roadHeight(){
- const cache=new Map();
- function sample(i,j){
-   const key=i*2048+j;
-   if(!cache.has(key))cache.set(key,terrain(i*4,j*4));
-   return cache.get(key);
- }
  return (x,z)=>{
    const i=Math.floor(x/4),j=Math.floor(z/4),u=x/4-i,v=z/4-j;
    const b=sample(i+1,j),d=sample(i,j+1);

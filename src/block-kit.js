@@ -5,6 +5,7 @@
 // A wall `f` runs from its left to its right end as seen from outside:
 // u metres from the left end, y metres above grade, d metres out of the wall (negative is inside).
 import * as T from 'three';
+import {handOver} from './memory.js';
 import {litWindow} from './night.js';
 import {townFinish} from './facade-light.js';
 import {H} from './height.js';
@@ -121,7 +122,7 @@ export const blockAtlas=once(()=>{
     for(const [a,b] of [[0,IN],[IN+PAD,PAD]])g.drawImage(c,0,b*k,CELL*k,PAD*k,0,a,CELL,PAD);
     put((id%COLS)*CELL*k,(id/COLS|0)*CELL*k);
   }
-  const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace;map.anisotropy=light?1:4;
+  const map=handOver(new T.CanvasTexture(sheet));map.colorSpace=T.SRGBColorSpace;map.anisotropy=light?1:4;
   return map;
 });
 

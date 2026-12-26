@@ -65,7 +65,9 @@ export function roadMeshes(scene,cells,material,name,reach){
     if(material.transparent)m.renderOrder=-1;
     m.receiveShadow=true;m.matrixAutoUpdate=false;
     scene.add(m);meshes.push(m);
+    for(const list of [xyz,uv,index,rgb])if(list)list.length=0; // the geometry has its own copy
   }
+  cells.clear();
   return (x,z)=>{
     for(const m of meshes){
       const {center,radius}=m.geometry.boundingSphere;

@@ -54,7 +54,7 @@ import {bendNote} from './bend-note.js';
 import {placePanel,inbox} from './place-panel.js';
 import {parsePlace} from './place-report.js';
 import {carsIn,lookIn,storyIn,FIRST,TOLD,collection} from './career.js';
-import {storyMode,OPENING,DITCH} from './story-mode.js';
+import {ONE_BY_ONE,storyMode,OPENING,DITCH} from './story-mode.js';
 const BEGINNING=new Set([...OPENING,DITCH]); // these have the Getz and the place of the first race around them
 /** The acted scenes in the order of the story. */
 const TALE=['tomasa-leciens','pie-gaismas','getza-logs','gravis','atlikums','atlikums-golfs','septita-vieta','pirma-vizite','veltas-ieraksts','hades-garage','asas-riepas','kurs-filmeja','prieksnieks','tresa-vieta','tresa-vieta-pec','par-gati','klava-noteikums','visa-priekule','priekules-karalis','pec-titriem'];
@@ -1343,7 +1343,7 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
  if((act===0||reel)&&location.hash.length<=1){
    world.draw(0,surface().type,null,0,0,mode.others()); // the Golf stands on the grid
    // The jump shares Tomass's meshes and textures with the starting grid. Phones still omit the yard and the ditch.
-   const reels=reel?[reel]:!touch?[...OPENING,DITCH]:filmed.begin()?['tomasa-leciens','getza-logs']:[];
+   const reels=reel?[reel]:!touch?[...OPENING,DITCH]:filmed.begin()?['tomasa-leciens',...ONE_BY_ONE?[]:['getza-logs']]:[];
    for(const name of reels)await film.prepare(name);
  }
  const took=await world.warm();

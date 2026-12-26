@@ -4,6 +4,7 @@
 // is computed for every pixel: walls, shelves with goods, curtains and plants, lit up after dark.
 // Phones keep the simpler materials of flats.js, shops.js and workshops.js.
 import * as T from 'three';
+import {handOver} from './memory.js';
 import {level,ultra} from './device.js';
 import {townFinish} from './facade-light.js';
 
@@ -194,7 +195,7 @@ function pictures(){
   for(let i=0;i<4;i++){const x=70+i*118;g.fillStyle=['#d9a521','#b8322b','#7fa33a','#e2832c'][i];for(let k=0;k<9;k++){g.beginPath();g.arc(x+(k%4)*10-14,462-Math.floor(k/4)*9,7,0,2*pi);g.fill()}rect(x-24,462,48,10,'#8a6538')}
  },{clear:true});
 
- const map=new T.DataArrayTexture(data,N,N,LAYERS);
+ const map=handOver(new T.DataArrayTexture(data,N,N,LAYERS));
  map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.generateMipmaps=true;
  map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.anisotropy=ultra?16:4;map.needsUpdate=true;
  return map;

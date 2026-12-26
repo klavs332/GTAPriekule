@@ -116,9 +116,9 @@ export function groundPainter(images){
 }
 /**
  * Pictures of the ground that are filled a strip at a time. Those that are no longer shown are used again,
- * because making a large one stops the graphics card as well.
+ * because making a large one stops the graphics card as well. `spare` of them wait for that.
  */
-export function groundSheets(renderer){
+export function groundSheets(renderer,spare=6){
  const gl=renderer.getContext(),{state}=renderer,free=[];
  const bind=t=>{state.activeTexture(gl.TEXTURE0);state.bindTexture(gl.TEXTURE_2D,t)};
  return (size,anisotropy)=>{
@@ -133,7 +133,7 @@ export function groundSheets(renderer){
    if(more)gl.texParameterf(gl.TEXTURE_2D,more.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(anisotropy,renderer.capabilities.getMaxAnisotropy()));
   }
   const map=new T.ExternalTexture(own.texture);let gone=false;
-  map.addEventListener('dispose',()=>{if(gone)return;gone=true;if(free.length<6)free.push(own);else gl.deleteTexture(own.texture)});
+  map.addEventListener('dispose',()=>{if(gone)return;gone=true;if(free.length<spare)free.push(own);else gl.deleteTexture(own.texture)});
   return {map,put({from,rows,data,last}){
    bind(own.texture);
    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);

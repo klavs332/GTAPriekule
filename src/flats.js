@@ -1,6 +1,7 @@
 // Separate treatments for mapped housing estates. No photographs are
 // embedded. Window spacing, apartment details and paint wear are inferred.
 import * as T from 'three';
+import {handOver} from './memory.js';
 import {litWindow,paneNumber} from './night.js';
 import {townFinish} from './facade-light.js';
 import {H} from './height.js';
@@ -158,7 +159,7 @@ function finishes(){
     }
     put((id&3)*256,(id>>2)*256);
   }
-  const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace;
+  const map=handOver(new T.CanvasTexture(sheet));map.colorSpace=T.SRGBColorSpace;
   const material=new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide});
   material.onBeforeCompile=s=>{
     s.vertexShader='attribute float tile; varying float surface; flat varying float pane;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nsurface=tile;pane='+paneNumber+';');
