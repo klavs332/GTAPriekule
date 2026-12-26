@@ -19,9 +19,15 @@ Datu precizitāte un avoti ir [avoti.md](avoti.md), datu pārrēķins ir [dati.m
 
 ## Krāsas un kustība pilsētā
 
+Vasarā `grassTint()` failā `src/grass.js` piešķir laima zaļu toni mauriņiem, pļavām, stiebriem un zālei zem riteņiem. To lieto arī ātrā grafika. Decembrī un ziemā saglabājas sausās zāles un sniega toņi.
+
 `src/colour-grade.js` pielāgo ēnu, saules un zaļumu toņus diennakts laikam, nokrišņiem un gadalaikam. Visvairāk tas pastiprina blāvās krāsas, mazāk jau košos toņus, dziļas ēnas un spilgtu gaismu. `src/light.js` šo korekciju lieto visos grafikas līmeņos. Arī debesis un ūdens izmanto to pašu krāsu korekciju. Izvēlnes un instrumenti paliek savās krāsās.
 
+Visos grafikas līmeņos `src/light.js` pielāgo izkliedēto gaismu virsmas slīpumam un virzienam pret sauli. Gaisa perspektīva sākas 10 m no kameras. Tā pakāpeniski mazina tālu objektu kontrastu, pie zemes vairāk nekā koku galotnēs. Lietū efekts ir stiprāks. Parastā, Ultra un Ultra+ grafika izmanto debess krāsu skata virzienā no `src/heaven.js`, vieglākie līmeņi izmanto miglas krāsu. Redzamības robežu joprojām nosaka esošā migla.
+
 Asfalta šķembas veido `src/road-relief.js`. Parastajā grafikā tekstūra glabā gaišumu, Ultra grafikā arī šķembu augstumu un slīpumu. `src/ground.js` izceļ graudus starp riteņu sliedēm. Pie apļa `src/circle-surface.js` nosaka, kur asfalts pāriet bruģī un kur to klāj marķējums.
+
+Ietvju bruģi ar tumšām šuvēm zīmē `src/sidewalks.js`. Pie veikaliem to pašu akmeņu pāru rakstu datorā un telefonā zīmē `drawPavers()` failā `src/surfaces.js`. Pagalmos un pie apļa bruģa mērogu nosaka `pavingSample()` failā `src/ground.js`.
 
 Brīvajā braucienā `src/life.js` izvēlas gājējiem brīvus ietvju posmus un satiksmes auto paredz pagriezienus. Vienlaikus pilsētā var būt divi garāmbraucēji un atkarībā no grafikas 2, 3, 5 vai 6 gājēji. Naktī jauni gājēji nāk pa vienam. Kustības un lukturus zīmē `src/life-models.js` un `src/parked.js`.
 
@@ -70,6 +76,8 @@ Skatīt [visu 46 ielu garumus pēc labojumiem](parskati/Ielu_garumi.md) un [neat
 ## Grants ceļi ap pilsētu
 
 Karte turpinās uz ziemeļiem un rietumiem. Pa P114 vai Ķieģeļu ielu var aizbraukt līdz Knīveru krustojumam, gar Dobeļu dīķi un pa Durbes ceļu līdz Judu kapiem. Kartē (**M**) tās ir apskates vietas 9 līdz 11, un ar **−** var redzēt visu apkārtni. Robežas ir `src/extent.js`, dati `data/north.json`, ko no OpenStreetMap un LĢIA datiem uztaisa `python tools/north.py`. Ceļi, reljefs, koki, dīķis un mājas ir no kartes un lāzerskenējuma. Māju sienas, jumti un stāvi ir no kadastra. Deviņām mājām lāzerā augstuma nav, tas ir aplēsts pēc līdzīgām un datos atzīmēts ar `guess`. Ceļazīmes krustojumā (`src/north-signs.js`) un kapu kopiņas (`src/judu-kapi.js`) ir brīvi modelētas, un uz tām nav vārdu.
+
+No **11. Judu kapi** turpini pa grants ceļu gar kapiem. Pēc 1,54 km pie V1210 nogriezies pa kreisi uz Priekuli vai pa labi Paplakas virzienā līdz kartes malai. Pa kreisi pēc 167 m ir otrs krustojums, kur var nogriezties atpakaļ uz Durbes ceļu. Līdz pašai Paplakai karte nesniedzas.
 
 ## Priekules lidlauks
 

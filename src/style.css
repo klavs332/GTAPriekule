@@ -154,6 +154,10 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #overlay>#menu{width:min(460px,calc(100vw - 2*var(--pad)));padding:20px 5px}#overlay.stage>#menu{border:0;border-radius:0;box-shadow:none;background:none}#menuTitle{font-size:clamp(30px,3.4vw,50px);line-height:1;text-transform:uppercase;font-style:italic}#menu button{border-radius:3px}
 #menu .head{margin-bottom:14px}
 #menu kbd{margin:0;min-width:22px;text-align:center;background:#0a090852;color:#c9c9ce;box-shadow:inset 0 0 0 1px #ffffff24}
+#raceActions{display:flex;gap:8px;margin-bottom:10px}
+#raceActions button{display:flex;justify-content:center;flex:1;min-width:0;min-height:46px;padding:6px;gap:6px;font-size:clamp(13px,3.7vw,16px);font-weight:700;background:#211e1ced;border:1px solid #ffffff36}
+#raceActions svg{width:19px;height:19px;flex:none;color:var(--gold)}
+#raceActions button:hover{border-color:var(--gold)}
 .menuBig{display:grid;gap:9px}
 .menuBig button{display:grid;grid-template-columns:40px 1fr auto;column-gap:14px;text-align:left;justify-items:start;padding:16px;border:0;border-left:4px solid #ffffff40;background:linear-gradient(90deg,#1a1716f2,#1a1716a6)}
 .menuBig #goCareer{background:linear-gradient(90deg,#d9460a,#7a2a0acc);border-color:#fff;padding-block:20px}
@@ -181,6 +185,7 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 .songs button[aria-pressed=true]{background:var(--red)}
 .songs span{grid-column:1/-1;align-self:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .songs .next{grid-column:1/-1}
+#graphics [data-kind=ultraplus]{grid-column:1/-1}
 #graphicsState{color:var(--gold);font-weight:600}
 #graphicsNote{margin:9px 0 0;min-height:2.9em;font-size:13px;line-height:1.45;color:#c4c4c7}
 #graphicsNow{width:100%;min-height:46px;margin-top:10px;font-weight:700}
@@ -370,11 +375,14 @@ body.pad :is(#menu button:not(.gold),.rows) kbd{display:none}
 .choice [aria-pressed=true]{border-color:var(--gold);background:#ff5f1f20}
 #drift{position:absolute;top:calc(var(--pad) + 78px);left:50%;transform:translateX(-50%);display:grid;justify-items:center;padding:8px 22px 10px;border-radius:4px;background:var(--glass);font-family:Bahnschrift,"Segoe UI",sans-serif}
 #drift small{color:var(--gold);letter-spacing:4px;font-weight:700;font-size:12px}
-#mission:not([hidden])~#drift{top:calc(var(--pad) + 146px)}
-#race:not([hidden])~#drift{top:calc(var(--pad) + 96px)}
 #drift strong{font-size:54px;line-height:1;font-variant-numeric:tabular-nums}
 #drift span{font-size:15px;font-weight:600;white-space:nowrap}
-#drift.near strong,#drift.near span{color:var(--gold)}
+@media(max-width:660px),(max-height:590px){
+ #hud #drift{grid-auto-flow:column;align-items:center;gap:7px;padding:4px 10px}
+ #drift small{font-size:10px;letter-spacing:1px}
+ #hud #drift strong{font-size:20px}
+ #drift span{display:none}
+}
 #trap{position:absolute;top:calc(var(--pad) + 96px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:11px;max-width:calc(100vw - 24px);padding:7px 14px 7px 8px;border-radius:4px;background:var(--glass);box-shadow:0 3px 14px #0003;font-family:Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 #trap>svg{width:66px;height:auto;flex:none}
 #trap strong{display:block;font-size:15px;font-weight:600;line-height:1}#trap strong b{font-size:33px}
@@ -387,8 +395,8 @@ body.pad :is(#menu button:not(.gold),.rows) kbd{display:none}
 #bend svg{width:54px;height:54px;flex:none;border-radius:4px;background:#ffb800;color:#1a1817}#bend[data-level="1"] svg{background:#ededef}#bend[data-level="3"] svg{background:#d8321f;color:#fff}
 #bend path{fill:none;stroke:currentColor;stroke-width:5.5;stroke-linecap:round;stroke-linejoin:round}
 #bend strong{display:block;font-size:30px;font-weight:600;line-height:1}#bend span{font-size:15px;color:#dbdbdd}
-#clock:not([hidden])~#bend:not([hidden])~#drift{top:calc(var(--pad) + 166px)}
-#race:not([hidden])~:is(#trap,#bend):not([hidden])~#drift{top:calc(var(--pad) + 166px)}
+
+
 /* The points of the radars, under the buttons and beside the pin. */
 #board{position:absolute;right:calc(var(--pad) + 54px);top:calc(var(--pad) + 60px);list-style:none;margin:0;padding:8px 14px;border-radius:4px;background:var(--glass);box-shadow:0 3px 14px #0001,inset 0 0 0 1px #ffffff18;font-size:15px;line-height:1.5;color:#d0d0d2;font-variant-numeric:tabular-nums}
 #board li{display:flex;justify-content:space-between;gap:18px;white-space:nowrap}#board .me{color:var(--gold);font-weight:600}
@@ -665,11 +673,11 @@ body{--rim:min(170px,44vw,46vh)}#rim svg{display:block;width:100%;height:100%;st
  #speed{font-size:min(10vw,9vh)}
  #toast{bottom:40%}
 }
-@media(max-width:1060px){#trap,#bend{top:162px}#race:not([hidden])~:is(#trap,#bend):not([hidden])~#drift{top:262px}#clock,#mission,#race{top:74px}#race:not([hidden])~#drift{top:162px}}
+@media(max-width:1060px){#trap,#bend{top:162px}#clock,#mission,#race{top:74px}}
 @media(max-height:590px),(max-width:660px){#trap{gap:7px;padding:4px 9px 4px 5px;border-radius:4px}#bend{gap:7px;padding:4px 11px 4px 6px;border-radius:4px}#bend svg{width:34px;height:34px}#bend strong{font-size:20px}#bend span{font-size:12px}#trap>svg{width:38px}#trap strong{font-size:11px}#trap strong b{font-size:20px}#trap span{font-size:11px}#trapMore{display:none}#board{padding:4px 9px;font-size:12px;line-height:1.35;border-radius:9px}#board li{gap:10px}}
 @media(max-width:850px),(max-height:590px){#board{top:calc(var(--pad) + 48px);right:calc(var(--pad) + 50px)}}
-@media(max-height:590px){#trap,#bend{top:136px}#race:not([hidden])~#drift{top:140px}#race:not([hidden])~:is(#trap,#bend):not([hidden])~#drift{top:200px}}
-@media(max-width:660px){#dyno{left:12px;right:12px;width:auto}#race{top:104px}#trap,#bend{top:166px}#hud:has(#board:not([hidden])){& #race{top:142px}& :is(#trap,#bend){top:198px}& :is(#chat,#call){top:198px}&:has(:is(#trap,#bend):not([hidden])) :is(#chat,#call){top:252px}}#race:not([hidden])~#drift{top:170px}:is(#chat,#call){top:170px;max-width:70vw}}
+@media(max-height:590px){#trap,#bend{top:136px}}
+@media(max-width:660px){#dyno{left:12px;right:12px;width:auto}#race{top:104px}#trap,#bend{top:166px}#hud:has(#board:not([hidden])){& #race{top:142px}& :is(#trap,#bend){top:198px}& :is(#chat,#call){top:198px}&:has(:is(#trap,#bend):not([hidden])) :is(#chat,#call){top:252px}}:is(#chat,#call){top:170px;max-width:70vw}}
 /* On a phone lying down the bar would hide the signs over the flags. */
 @media(max-height:590px) and (min-width:661px){#hud:has(#board:not([hidden])){& #race{left:var(--pad);top:calc(var(--pad) + 80px);transform:none}& :is(#trap,#bend){top:calc(var(--pad) + 54px)}& :is(#chat,#call){top:calc(var(--pad) + 134px)}}}
 /* A knock-out: place, lap, time and everybody in one card under the buttons. The last one is warned at the foot of it. */

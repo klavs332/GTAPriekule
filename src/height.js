@@ -1,3 +1,4 @@
+import {atVecpils,relief} from './vecpils.js';
 import {ligoRise} from './ligo.js';
 import raw from '../data/heights.json';
 import detail from '../data/center.bin';
@@ -24,7 +25,7 @@ function broad(x,z){
  return B+.5*v*(C-A+v*(2*A-5*B+4*C-D+v*(3*(B-C)+D-A)));
 }
 const land=detailGrid(detail,broad);
-const terrain=(x,z)=>land(x,z)+ligoRise(x,z);
+const terrain=(x,z)=>atVecpils(x,z)?relief(x,z,land(x,z)):land(x,z)+ligoRise(x,z);
 export const H=(x,z)=>terrain(x,z)-ditchDepth(x,z);
 
 // The road mesh is sampled every four metres. Conform small details to

@@ -3,6 +3,7 @@
 // so that everyone has room to brake.
 import {town,blocked,closest} from './town.js';
 import {route as oval,trials,tracks,gonka} from './ligo.js';
+import {circuit,launch,firstLap,CLAY} from './vecpils.js';
 import {racers} from './street-racers.js';
 const BEND=1.25; // points for a km/h at a radar after a bend
 const STEP=2,OUT=80; // metres between points, and from the finish to the end of the road used
@@ -195,6 +196,23 @@ export const gonkaRoute=(laps=>{
  for(const r of every)Object.assign(r.joker,{routes:every,on,/** The gate on the piece between the forks: the lap it belongs to, or 0. */lapOf:gate=>gate%per===GATE-1?(gate-GATE+1)/per+1:0});
  return every.at(-1);
 })(gonka.laps);
+// The first lap starts on a separate chute. Subsequent laps pass the same
+// finish and go round the north bend instead. Keep Vecpils off the town map.
+export const vecpilsRoute=(laps=>{
+ const {p,w,name}=circuit,loop=dense(p.map(p=>({p,w})));
+ const grid=dense(firstLap.map((p,i)=>({p,w:i<launch.p.length?launch.w:w})));
+ // End each leg just before the finish. The next one starts on the line.
+ for(const leg of [grid,loop])if(Math.hypot(leg.at(-1)[0]-p[0][0],leg.at(-1)[1]-p[0][1])<STEP/2)leg.pop();
+ const first=24/STEP,all=[...grid],at=[];
+ for(let lap=0;lap<laps;lap++){
+  const n=lap?loop.length:grid.length-first;
+  for(let k=1;k<=12;k++)at.push(all.length-n+Math.round(n*k/12));
+  all.push(...loop);
+ }
+ const length=(at.at(-1)-first)*STEP,about=laps+' apļi pa mālu · auto saduras';
+ const lapAt=left=>Math.max(1,Math.min(laps,laps+1-Math.ceil(left/(loop.length*STEP))));
+ return {...lay({id:'vecpils',name,about,length,at,dense:all}),laps,lapAt,loose:true,ground:CLAY,solid:true,away:true};
+})(3);
 export const routes=Object.fromEntries(plans.map(p=>[p.id,make(p,nodes)]));
 /** The race of the story: from the shop through the circle and past the school to the ditch where the Getz still lies. */
 export const storyRoute=make({id:'sakums',name:'No Gaismas uz Kalētiem',about:'Aizputes iela, aplis un ceļš gar skolu',via:[[-184,-857],[-190,-612],[-257,-87],[-784,610]],length:1320},graph(true));

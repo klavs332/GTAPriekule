@@ -4,13 +4,14 @@
 import * as T from 'three';
 import {H,roadHeight} from './height.js';
 import {december,showers} from './season.js';
-import {light,medium,pick,calm} from './device.js';
+import {light,medium,pick,calm,plus} from './device.js';
 import {RAIN,falling,lampHeads,nightDeclare,nightUniforms,sky,wetness} from './night.js';
 import {dimensions} from './vehicle-dimensions.js';
 
 // The BMW, the Golfs and the Bora have no entry of their own.
 const PLAIN={front:2.2,rear:2.2,half:.88,height:1.42,head:[.6,.66,2.15],tail:[.62,.82,2.18]},sizeOf=car=>dimensions[car.kind]??PLAIN;
-const LAMPS=pick(6,8,10),CARS=pick(2,4,6),GLINTS=LAMPS+CARS;
+const STEPS=plus?32:16;
+const LAMPS=pick(6,8,10,plus?16:10),CARS=pick(2,4,6,plus?8:6),GLINTS=LAMPS+CARS;
 const glint=new Float32Array(GLINTS*4),hue=new Float32Array(GLINTS*3);
 const uniforms={
  wetGlint:{value:glint},wetHue:{value:hue}, // place and strength, colour in linear light
@@ -59,11 +60,11 @@ vec4 wetScene(vec3 at,vec3 way,float blur){
  if(abs(to.x-.5)>.495)last=min(last,(side-from.x)/d.x);
  if(last<=0.)return vec4(0.);
  // One over the distance runs evenly along the ray. Each look is as wide as the step, so nothing slips through between two of them.
- float near=1./a.w,step_=last/16.,wide=clamp(log2(length(d*vec2(textureSize(wetView,0)))*step_+1e-4),0.,2.5);
+ float near=1./a.w,step_=last/${STEPS}.,wide=clamp(log2(length(d*vec2(textureSize(wetView,0)))*step_+1e-4),0.,2.5);
  float left=1.,v=0.,deep=0.,hit=0.;vec3 sum=vec3(0.);bool behind=false;int hits=0;
- for(int i=1;i<=17;i++){
+ for(int i=1;i<=${STEPS+1};i++){
   float s=step_*float(i),lod=min(wide,float(i)*.5),under=0.;
-  if(i<17){v=textureLod(wetView,from+d*s,lod).a;under=v/max(1e-5,near*(1.-s)*(1.004+.02*v))-1.;}
+  if(i<${STEPS+1}){v=textureLod(wetView,from+d*s,lod).a;under=v/max(1e-5,near*(1.-s)*(1.004+.02*v))-1.;}
   if(under>0.&&v>.0033){
    if(!behind){
     float before=s-step_;hit=s;deep=0.;behind=true;
@@ -108,7 +109,7 @@ vec3 wetLook(vec3 lit,vec3 at,vec3 up,vec3 air,float film,float pool,float open)
  // fogColor is as the screen shows it, so back to light.
  vec3 shine=pow(air,vec3(linearToOutputTexel(vec4(.25)).r>.3?2.2:1.))*mix(1.,.86,smoothstep(0.,.55,r.y))*open${light||medium?"*.85":""};
  ${light||medium?'':`if(wetState.z>0.&&far<110.){
-  vec4 seen=wetScene(at,r,mix(2.2,.3,pool));
+  vec4 seen=wetScene(at,r,mix(${plus?'1.65,.12':'2.2,.3'},pool));
   float film_=1.-smoothstep(.3,.95,pool);
   if(film_>0.){
    // The film smears everything upright: a second look, a little steeper.
@@ -126,7 +127,7 @@ vec3 wetLook(vec3 lit,vec3 at,vec3 up,vec3 air,float film,float pool,float open)
   vec3 l=wetGlint[i].xyz-at;float q=dot(l,l);
   if(wetGlint[i].w<=0.||q>8100.||l.y<=0.)continue;
   vec3 h=eye+l/sqrt(q);vec2 s=h.xz/h.y-bump*1.2;float a=dot(s,ahead),b=dot(s,vec2(-ahead.y,ahead.x));
-  shine+=wetHue[i]*wetGlint[i].w*exp(-(a*a*mix(.30,.8,pool)+b*b)/(width*width))*mix(.8,2.6,pool)*(1.-q/8100.);
+  shine+=wetHue[i]*wetGlint[i].w*exp(-(a*a*mix(.30,.8,pool)+b*b)/(width*width))*mix(${plus?'1.35,3.8':'.8,2.6'},pool)*(1.-q/8100.);
  }
  return lit*(1.-f)+shine*f;
 }

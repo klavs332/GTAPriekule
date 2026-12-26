@@ -5,6 +5,76 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.304',date:'27.12.2026.',title:'Pagalmu zemi pie Liepājas ielas sagatavo pa daļām un vēl 1 jaunums',changes:[
+  ['Gludāks ceļš uz centru',
+   'Braucot no starta uz Liepājas ielu, bilde vairs nesastingst'],
+  ['Vienmērīgāka braukšana',
+   'Braucot gar kokiem, spēle tos atjauno mazākās grupās',
+   'Sacīkšu starta zīmes spēle sagatavo jau pa ceļam, lai to parādīšanās mazāk aizkavētu kadru']
+ ]},
+ {version:'1.303',date:'27.12.2026.',title:'Pauzē var sākt no jauna vai iziet no gonkas',changes:[
+  ['Gonkas vadība pauzē',
+   'Atver pauzi ar Esc vai telefona pauzes pogu. Zem “Turpināt” vari sākt to pašu sacīksti no jauna vai iziet no gonkas',
+   'Kopīgajā gonkā vari iziet, un pārējie turpinās braukt']
+ ]},
+ {version:'1.302',date:'27.12.2026.',title:'Vecpils autokross pēc aerofoto ar ciešāku saķeri uz māla',changes:[
+  ['Vecpils autokross',
+   'Tagad brauc pa īstās trases līkumiem pulksteņrādītāja virzienā. No atsevišķās starta taisnes dodies lejup uz S līkumu un aso labo pagriezienu',
+   'Uz blīva māla riepas turas labāk, līkumos auto mazāk slīd un bremzēšanas ceļš ir īsāks',
+   'Kāpumi un kritumi veidoti pēc Vecpils reljefa mērījumiem']
+ ],numbers:[['Pilns aplis','1206 m','980 m'],['Golf 3 bremzēšana no 80 km/h uz līdzena, sausa seguma','42,4 m','34,0 m']]},
+ {version:'1.301',date:'27.12.2026.',title:'Koši laima zaļa zāle visā Priekulē',changes:[
+  ['Laima zaļa zāle',
+   'Vasarā mauriņi, pļavas un ceļmalas visā Priekulē ir koši laima zaļas',
+   'Jauno toni redzēsi arī Līgo trasē un ātrajā grafikā']
+ ]},
+ {version:'1.300',date:'26.12.2026.',title:'Vairāk dziļuma visos grafikas līmeņos',changes:[
+  ['Vairāk dziļuma Priekules ielās',
+   'Ēku saulainā puse labāk izceļas pret ēnā esošo pusi',
+   'Tālākie koki un mājas pamazām iekrāsojas debesu tonī. Lietū dūmaka kļūst biezāka',
+   'Izmaiņas redzamas visos grafikas līmeņos']
+ ]},
+ {version:'1.299',date:'26.12.2026.',title:'Vecpils autokross tikai karjeras un kopīgajās sacīkstēs',changes:[
+  ['Vecpils autokross',
+   'Izbrauc trīs apļus pa granti ar pauguriem, riepu sienām un zemes vaļņiem',
+   'Karjerā sacenties ar trim pretiniekiem vai kopīgajās sacīkstēs brauc ar draugiem. Trasē ir vieta 2 līdz 8 spēlētājiem, un auto saduras',
+   'Vecpilī var nokļūt tikai sacīkstēs. Pēc finiša vai izstāšanās atgriezīsies vietā, no kuras devies uz startu']
+ ],tip:'atver “Melnais saraksts”, izvēlies nākamo bosu un sadaļā “Sacīkstes” atrodi “Vecpils autokross”. Ar draugiem izvēlies šo pašu trasi kopīgajās sacīkstēs.'},
+ {version:'1.298',date:'26.12.2026.',title:'Mazāks drifta panelis telefonā un brīvs skats sacīkstēs',changes:[
+  ['Mazāk uzrakstu braucot',
+   'Sacīkstēs un misijās vairs neparādās brīvās braukšanas drifta punkti un prēmijas',
+   'Drifta sacensību rezultāts paliek sacīkšu joslā',
+   'Telefonā brīvajā braukšanā drifta punkti aizņem vienu rindu']
+ ]},
+ {version:'1.297',date:'26.12.2026.',title:'Smalkāks bruģis ar tumšākām šuvēm',changes:[
+  ['Smalkāks bruģis',
+   'Uz ietvēm, pie veikaliem un pagalmos bruģakmeņi ir mazāki un tumšās šuves starp tiem redzamas skaidrāk',
+   'Tuvumā var saskatīt akmeņu slīpās malas un nelielus robus']
+ ]},
+ {version:'1.296',date:'26.12.2026.',title:'No Judu kapiem uz Priekules–Paplakas ceļu pa granti un vēl 1 jaunums',changes:[
+  ['No Judu kapiem līdz Paplakas ceļam',
+   'Brauc gar Judu kapiem un pēc 1,54 km izbrauksi uz Priekules–Paplakas ceļa. Pa kreisi ir Priekule, pa labi var braukt Paplakas virzienā līdz kartes malai',
+   'Pēc pagrieziena uz Priekuli jau pēc 167 m vari nogriezties pa kreisi un pa otru grants ceļu atgriezties uz Durbes ceļa'],
+  ['Ultra+ grafika datoriem',
+   'Auto virsbūvē un uz slapjas ielas skaidrāk atspīd apkārtne',
+   'Ēnas pie ēkām ir smalkākas, un vakarā gaismas mirdz spožāk',
+   'Spēle apvieno vairākus kadrus, lai izlīdzinātu smalkas malas']
+ ],tip:'datora iestatījumos atver “Grafika” un izvēlies “Ultra+”. Ja spēle bremzē, pārslēdzies uz “Ultra”.'},
+ {version:'1.295',date:'26.12.2026.',title:'Izlaišana pagaida, kamēr beidzas spēlētāju gonka',changes:[
+  ['Atjauninājums vairs nepārtrauc gonku',
+   'Ja brauc kopīgās sacīkstēs vai dragā, jaunā versija pagaida, līdz esat finišā']
+ ]},
+ {version:'1.294',date:'26.12.2026.',title:'Gonkā citi spēlētāji brauc gludi un savā vietā',changes:[
+  ['Gludāka gonka ar draugiem',
+   'Līgo gonkā citu spēlētāju auto vairs dīvaini nelēkā un brauc tur, kur tie tiešām ir',
+   'Ar lēnāku internetu pretinieki raustās mazāk']
+ ],numbers:[['Cik tālu no īstās vietas redzi pretinieku','60 cm','6 cm']]},
+ {version:'1.293',date:'26.12.2026.',title:'Košākas krāsas visos grafikas līmeņos',changes:[
+  ['Košāka Priekule',
+   'Debesis ir zilākas, vasaras zaļumi sulīgāki un auto krāsas izteiksmīgākas',
+   'Saulrietā un naktī siltā gaisma vairāk izceļas uz vēso ēnu fona',
+   'Jaunās krāsas redzamas visos grafikas līmeņos arī telefonā']
+ ]},
  {version:'1.292',date:'26.12.2026.',title:'Plaču, garāžu un pagalma auto arī būvē pa daļām',changes:[
   ['Gludāk pie plačiem un garāžām',
    'Piebraucot pie auto plača, savām garāžām vai Baznīcas ielas BMW, bilde vairs neapstājas']

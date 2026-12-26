@@ -865,7 +865,7 @@ test('What is stored while he drives waits for a free moment, but not the first 
  old.c.step(1,'golf3',null);old.c.flush();assert.equal(old.texts.length,2,'closing the page does not wait');
 });
 test('A best time from when Ēriks and Tomass were a sprint is forgotten once, the win stays, and a new one is kept',()=>{
- let text=JSON.stringify({version:5,beaten:5,wins:{dubults:1,velta:1},best:{dubults:95,velta:50}});
- const c=career({saved:text,save:t=>{text=t}});assert.deepEqual([c.state.wins.dubults,c.state.best.dubults,c.state.best.velta],[1,undefined,50]);
+ let text=JSON.stringify({version:5,beaten:5,wins:{dubults:1,velta:1},best:{dubults:95,velta:50,vecpils:140}});
+ const c=career({saved:text,save:t=>{text=t}});assert.deepEqual([c.state.wins.dubults,c.state.best.dubults,c.state.best.velta,c.state.best.vecpils],[1,undefined,50,140]);
  assert.equal(c.finish('dubults',true,215).record,true);assert.equal(career({saved:text}).state.best.dubults,215);
 });

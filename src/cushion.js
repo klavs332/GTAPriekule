@@ -1,5 +1,6 @@
 // What gives way beside the Līgo track. A tyre wall throws the car back a little and lets it slide on.
 // An earth bank can be driven halfway up: the slope and the loose soil slow the car, and its crest holds it.
+import {walls,atVecpils} from './vecpils.js';
 import {edges} from './ligo.js';
 import {scrape} from './drift-tracks.js';
 import {dimensions} from './vehicle-dimensions.js';
@@ -12,7 +13,7 @@ const SINK=.75; // the wheels dig in: share of the height of a bank they really 
 const HILL=3.5,SOIL=2.6; // m/s2 against the car on the slope, and speed lost for each metre of soil
 const CLEAR=1.2,FUNNEL=6; // at both ends of a bank its side runs back to the line of the tyres
 const wall=([x,z],[u,v])=>({x,z,dx:u-x,dz:v-z,inv:1/Math.max(1e-6,(u-x)**2+(v-z)**2)});
-const strips=edges.map(({line,bank,side,tops})=>{
+const strips=edges.concat(walls).map(({line,bank,side,tops})=>{
  const segs=line.slice(1).map((b,i)=>wall(line[i],b));let total=0;
  for(const s of segs){s.at=total;s.len=Math.hypot(s.dx,s.dz);total+=s.len}
  const caps=!bank?[]:[[line[0],segs[0]],[line.at(-1),segs.at(-1)]].map(([[x,z],s])=>{
@@ -21,7 +22,7 @@ const strips=edges.map(({line,bank,side,tops})=>{
  const xs=line.map(p=>p[0]),zs=line.map(p=>p[1]);
  return {bank,side,tops,segs,caps,total,box:[Math.min(...xs)-6,Math.min(...zs)-6,Math.max(...xs)+6,Math.max(...zs)+6]};
 });
-const around=(x,z)=>x<1890||x>2250||z< -1465||z> -1160?[]:strips.filter(({box:b})=>x>b[0]&&x<b[2]&&z>b[1]&&z<b[3]);
+const around=(x,z)=>(x<1890||x>2250||z< -1465||z> -1160)&&!atVecpils(x,z)?[]:strips.filter(({box:b})=>x>b[0]&&x<b[2]&&z>b[1]&&z<b[3]);
 
 /** Place on a bank: metres across it, the direction away from the track, metres to its nearer end, height of its crest. */
 function across(strip,x,z){

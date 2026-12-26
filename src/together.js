@@ -1,7 +1,7 @@
 import {race,drags} from './rivals.js';
 import {sharedTree} from './drag.js';
 import {signSVG} from './race-kinds.js';
-import {routes,gonkaRoute} from './routes.js';
+import {routes,gonkaRoute,vecpilsRoute} from './routes.js';
 import {contacts} from './group-contact.js';
 import {blocked,car} from './town.js';
 import {prepare} from './guide.js';
@@ -10,7 +10,7 @@ import {prepare} from './guide.js';
 // at Līgo (`solid` on the route) they collide: every page works out the blow for its own car, see group-contact.js.
 // The server's half is `begin` and `racing` in server/server.mjs.
 /** The courses to choose from, short ones first. */
-export const courses=['velta','diena1','nakts1','centrs','diena2','barons'].map(id=>routes[id]).concat(gonkaRoute);
+export const courses=['velta','diena1','nakts1','centrs','diena2','barons'].map(id=>routes[id]).concat(vecpilsRoute,gonkaRoute);
 /** The straights for a drag of two, the same as against the people of the town. The one nearest to whoever challenges is taken. */
 export const straights=drags.map(id=>routes[id]);
 export const straightNear=(x,z)=>straights.reduce((a,b)=>Math.hypot(b.start.x-x,b.start.z-z)<Math.hypot(a.start.x-x,a.start.z-z)?b:a);
@@ -170,7 +170,7 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
   panel('meet');map.sketch($('meetMap'),chosen.p);
   if(id)[...$('meetCourses').children][courses.indexOf(chosen)].scrollIntoView?.({block:'center'});
  }
- const say=()=>'Izvēlies trasi un aicini. Citiem ir 20 sekundes, lai pieteiktos, tad visi startē reizē. '+(chosen.solid?'Šeit auto saduras, un vienā no '+chosen.laps+' apļiem katram jāizbrauc Džokers.':'Auto brauc cits citam cauri.');
+ const say=()=>'Izvēlies trasi un aicini. Citiem ir 20 sekundes, lai pieteiktos, tad visi startē reizē. '+(chosen.joker?'Šeit auto saduras, un vienā no '+chosen.laps+' apļiem katram jāizbrauc Džokers.':chosen.solid?'Šeit auto saduras. Pēc finiša atgriezīsies Priekulē.':'Auto brauc cits citam cauri.');
  $('meetInvite').onclick=()=>{net.race({t:'rn',r:chosen.id});panel('')};
  $('meetGo').onclick=()=>{$('meetGo').blur();act()};$('meetNo').onclick=()=>{$('meetNo').blur();refuse()};
  const headline=()=>run.who?'Drags · tu pret '+run.who.name:'Kopīgās sacīkstes · '+run.route.name;

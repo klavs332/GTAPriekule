@@ -11,10 +11,10 @@ export const pictureSettings={
 export const FAST=140;
 /** The choice of a computer that should work less: every other picture of an ordinary screen. */
 export const CALM=30;
-export function pictureFor(level,screen=0,ultra=false,computer=level==='full'){
+export function pictureFor(level,screen=0,ultra=false,computer=level==='full',plus=false){
  const known=pictureSettings[level==='full'&&ultra?'ultra':level];
  // A computer may go coarser than a phone: its picture is larger.
- const own=computer&&level!=='full'?{key:known.key+'.dators',lowest:.55,rate:60}:known;
+ const own=plus?{...known,key:known.key+'.plus'}:computer&&level!=='full'?{key:known.key+'.dators',lowest:.55,rate:60}:known;
  if(computer&&screen===CALM)return {...own,key:own.key+'.30',rate:CALM};
  return computer&&screen>66?{...own,key:own.key+'.140',rate:Math.min(FAST,screen)}:own;
 }
@@ -153,10 +153,10 @@ export function viewShare(rate=60,steps=[1,.88,.77,.68]){
  * Contact shadows and glow are the first thing a slow computer goes without, before the picture gets coarse.
  * They return once the picture is sharp again, but only once: otherwise they would come and go.
  */
-export function effectSwitch(){
+export function effectSwitch(threshold=.9){
  let on=true,lost=0;
  return value=>{
-  if(on&&value<.9){on=false;lost++}
+  if(on&&value<threshold){on=false;lost++}
   else if(!on&&value>=1&&lost<2)on=true;
   return on;
  };
