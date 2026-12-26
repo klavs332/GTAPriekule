@@ -208,6 +208,7 @@ test('Two players see each other, a third room does not',async()=>{
   b.send({t:'car',kind:'t5',look:['roza',4,'zils']});assert.deepEqual((await a.get(is('k'))).look,['roza',4,'zils']);
   b.send({t:'car',kind:'t5',look:['roza',4,null,-7]});assert.deepEqual((await a.get(is('k'))).look,['roza',4,null,-7]);
   b.send({t:'car',kind:'t5',look:['roza',4,'zils',0,2]});assert.deepEqual((await a.get(is('k'))).look,['roza',4,'zils',0,2]);b.send({t:'car',kind:'t5',look:['roza',4,'zils',3,7]});assert.deepEqual((await a.get(is('k'))).look,['roza',4,'zils',3]);
+  b.send({t:'car',kind:'t5',look:[null,0,null,0,0,150,'gti']});assert.deepEqual((await a.get(is('k'))).look,[null,0,null,0,0,150,'gti']);b.send({t:'car',kind:'t5',look:['roza',4,null,0,0,0,'<b>']});assert.deepEqual((await a.get(is('k'))).look,['roza',4]);
   b.send({t:'car',kind:'t5',look:['roza',4,'zils',99]});assert.deepEqual((await a.get(is('k'))).look,['roza',4,'zils']);
   b.send({t:'car',kind:'t5',look:['roza',4,'<b>']});assert.deepEqual((await a.get(is('k'))).look,['roza',4]);
   b.send({t:'car',kind:'t5',look:['<b>',99]});assert.deepEqual((await a.get(is('k'))).look,[null,0]);

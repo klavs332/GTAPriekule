@@ -33,7 +33,7 @@ import {against,world,setWorld} from './contact.js';
 import {winter} from './season.js';
 import {move} from './dynamics.js';
 import {aloft,hop,mound} from './jump.js';
-import {shops as lots,lotAt,kings,spot,local,isRow,isLot,row,inRow,FENCE} from './places.js';
+import {shops as lots,lotAt,kings,spot,local,isRow,isLot,row,inRow,inHall,FENCE} from './places.js';
 import {specs} from './specs.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {gardenRuns,gardenShrub,frontBeds,loadingYard,paverYard} from './baznicas.js';
@@ -472,7 +472,7 @@ function wallAt(x,z,dir,kind){
 export function blocked(x,z,r=.88,camera=false,includeMoving=true,ice=false,soft=true){
  if(!onLand(x,z,6))return true;
  if(soft&&!camera&&(x+298.6)**2+(z-73)**2<(4.42+r)**2)return true;
- if(camera&&inRow(x,z))return true;
+ if(camera&&(inRow(x,z)||inHall(x,z)))return true;
  if(includeMoving&&occupied(x,z,r,camera))return true;
  if(soft&&!camera&&cushioned(x,z,r))return true;
  if(!camera)for(const s of barriers.at(x,z))if(!s.open&&dist2(x,z,s)<(r+.055)**2&&stands(x,z,s))return true;

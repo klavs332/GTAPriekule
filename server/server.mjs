@@ -46,11 +46,11 @@ export const cleanName=s=>plain(s,16)||'Viesis';
 export const cleanTitle=s=>plain(s,24);
 /** Colour id, tenths of rust and, when there is light under the car, its id. The page knows the colours; an unknown one is the factory colour there. */
 const cleanId=id=>typeof id==='string'&&/^[a-z]{1,12}$/.test(id)?id:null;
-/** After it the height of the air suspension, -10 to 10, the inches the wheels are bigger, -2 to 2, and the horsepower of the engine. What is as from the factory or unknown is left out. */
+/** After it the height of the air suspension, -10 to 10, the inches the wheels are bigger, -2 to 2, the horsepower of the engine and the id of the body kit. What is as from the factory or unknown is left out. */
 const level=(n,most)=>Number.isInteger(n)&&Math.abs(n)<=most?n||0:0;
 const power=n=>Number.isInteger(n)&&n>=20&&n<=1200?n:0;
-const cleanTail=(neon,height,rims,ps)=>ps?[neon,height,rims,ps]:rims?[neon,height,rims]:height?[neon,height]:neon?[neon]:[];
-export const cleanLook=l=>Array.isArray(l)?[cleanId(l[0]),Number.isInteger(l[1])&&l[1]>=0&&l[1]<=10?l[1]:0,...cleanTail(cleanId(l[2]),level(l[3],10),level(l[4],2),power(l[5]))]:[null,0];
+const cleanTail=(neon,height,rims,ps,kit)=>kit?[neon,height,rims,ps,kit]:ps?[neon,height,rims,ps]:rims?[neon,height,rims]:height?[neon,height]:neon?[neon]:[];
+export const cleanLook=l=>Array.isArray(l)?[cleanId(l[0]),Number.isInteger(l[1])&&l[1]>=0&&l[1]<=10?l[1]:0,...cleanTail(cleanId(l[2]),level(l[3],10),level(l[4],2),power(l[5]),cleanId(l[6]))]:[null,0];
 /** What a player has written: one line, no invisible characters except those that hold an emoji together, no towers of accents. '' if nothing is left. */
 export const cleanText=s=>(typeof s==='string'?s:'').normalize('NFC').replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu,' ').replace(/[^\P{C}\u200d]/gu,'').replace(/(\p{M}{2})\p{M}+/gu,'$1').replace(/\s+/g,' ').trim().slice(0,CHAT.length).replace(/[\ud800-\udbff]$/,'').trim();
 export const cleanRoom=s=>typeof s==='string'&&/^[A-Z0-9]{3,8}$/.test(s)?s:null;

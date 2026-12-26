@@ -58,7 +58,7 @@ export function bmwPlate(text){
    m.map=stockPlate;
   }else m.map=registration(text);
  }
- return new T.Mesh(new T.PlaneGeometry(.52,.112),m);
+ const made=new T.Mesh(new T.PlaneGeometry(.52,.112),m);made.userData.plate=true;return made; // a body kit moves it onto its own bumper
 }
 
 // The boot swoops forward at the edges. Give the small raised letters a
