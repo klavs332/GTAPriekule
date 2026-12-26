@@ -294,13 +294,13 @@ export function houseFinish(sheet){
      if(slot<1.5&&houseAbout.w>2.5&&flaky>.01){
       float end=min(houseUv.x,houseUv.y);bool plinth=above<.355;
       vec2 at=lay+home*vec2(61.,17.);
-      float bias=max(.36*(1.-smoothstep(.02,.22,end)),plinth?.17+.10*smoothstep(.12,.32,above):.24*(1.-smoothstep(.36,.75,above)));
+      float bias=max(.36*(1.-smoothstep(.02,.22,end)),plinth?.215+.10*smoothstep(.12,.32,above):.255*(1.-smoothstep(.36,.75,above)));
       float limit=1.-.42*bias/.36*flaky,rough=townNoise(at*vec2(2.7,3.3))*.62+townNoise(at*9.3)*.26+townNoise(at*31.)*.12;
       float missing=smoothstep(-.004-foot*.3,.004+foot*.3,rough-limit);
       if(limit<.93&&rough>limit-.05){
        vec2 brickAt=lay/houseSize[2];
        vec4 inner=textureGrad(houseSkin,vec3(brickAt,2.),layX/houseSize[2],layY/houseSize[2]);
-       vec3 under=plinth?col*(.52+.30*townNoise(at*23.)):mix(vec3(.36,.17,.105)*(.7+.6*big),vec3(.40,.375,.33),inner.w*.8)*inner.z;
+       vec3 under=plinth?col*(.52+.30*townNoise(at*23.)):mix(vec3(.30,.160,.108)*(.7+.6*big),vec3(.40,.375,.33),inner.w*.8)*inner.z;
        // The broken edge above throws a shade on what lies bare, the one below catches the light.
        float over=townNoise((at-vec2(0.,.014))*vec2(2.7,3.3))*.62+townNoise((at-vec2(0.,.014))*9.3)*.26+townNoise((at-vec2(0.,.014))*31.)*.12;
        under*=mix(.55,1.,smoothstep(-.006,.012,over-limit));

@@ -76,14 +76,15 @@ vec3 townStreet(vec3 at,vec3 d,vec3 n,float foot){
  float blur=.05+foot*(1.+s/max(1.,length(vViewPosition)))*1.5,sunny=.55;
  #if NUM_DIR_LIGHTS > 0
   sunny=.42+.62*max(0.,-dot(inverseTransformDirection(directionalLights[0].direction,viewMatrix),n));
- #endif
+ #endif${december?'':`
+ sunny=mix(sunny,.42,${gloom});`}
  vec3 leaf=${december?'vec3(.17,.16,.135)':winter?'vec3(.36,.39,.41)':'vec3(.115,.15,.075)'};
  if(y>0.){
   float u=dot(at.xz+d.xz*s,along),wood=townNoise(vec2(u*.075,3.)),top=(.6+6.*wood+1.6*townNoise(vec2(u*.7,9.))+.7*townNoise(vec2(u*2.3,5.))+.5*townNoise(vec2(u*7.1,2.)))*smoothstep(.44,.60,wood);
   // Light and shade in the crowns.
   vec3 green=leaf*(.5+1.7*townNoise(vec2(u*.9,y*1.1))*mix(1.,2.*townNoise(vec2(u*2.7+y*.8,y*3.1-u*.9)),1.-smoothstep(.1,.5,blur)));
   // Twigs break up the outline of the crowns.
-  float twigs=(townNoise(vec2(u*5.3,y*5.9))+.6*townNoise(vec2(u*13.,y*14.))-.8)*1.1*(1.-smoothstep(.15,.6,blur));
+  float twigs=(townNoise(vec2(u*5.3,y*5.9))+.6*townNoise(vec2(u*13.,y*14.))-.8)*.6*(1.-smoothstep(.15,.6,blur));
   green*=1.+.45*twigs;
   col=mix(col,air*green,townStep(top-y+twigs*min(1.,top*.4),blur+.12));
   float cell=u/19.,id=floor(cell),side=abs(cell-id-.5)*19.,a=townHash(vec2(id,4.)),b=townHash(vec2(id,8.));
@@ -101,7 +102,7 @@ vec3 townStreet(vec3 at,vec3 d,vec3 n,float foot){
   // The ground: grass on both sides of a road, with shade lying on it while the sun shines.
   float t=high/max(.02,-d.y),off=ahead*t,u=dot(at.xz+d.xz*t,along);
   float road=townStep(off-2.2,.3+blur)*townStep(8.8-off,.3+blur),shade=smoothstep(.35,.65,townNoise(vec2(u*.27,off*.35))*.7+townNoise(vec2(u*1.3,off*1.9))*.3);
-  col=air*mix(${december?'vec3(.24,.225,.18)':winter?'vec3(.56,.60,.66)':'vec3(.20,.205,.125)'},${winter&&!december?'vec3(.42,.44,.47)':'vec3(.33,.325,.31)'},road)*mix(.85,mix(1.2,.45,shade),(1.-nightState[0].x)*(1.-nightState[2].x));
+  col=air*mix(${december?'vec3(.24,.225,.18)':winter?'vec3(.56,.60,.66)':'vec3(.20,.205,.125)'},${winter&&!december?'vec3(.42,.44,.47)':'vec3(.33,.325,.31)'},road)*mix(.85,mix(1.2,.45,shade),(1.-nightState[0].x)*(1.-nightState[2].x)*(1.-${gloom}))${december?'':`*mix(1.,.72,${gloom})`};
  }
  return col;
 }
