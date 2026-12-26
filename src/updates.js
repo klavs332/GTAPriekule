@@ -5,6 +5,37 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.176',date:'26.12.2026.',title:'Tomass pēc lēciena neiekāpj Getz, bet klusi atver tā bagāžnieku',changes:[
+  ['Tomass vairs neaizbrauc ar tavu Getz',
+   'Pēc lēciena ar izpletni Tomass vairs neiekāpj tavā Getz un ar to neaizbrauc',
+   'Viņš pieiet pie auto, paskatās, vai neviens neredz, un klusi atver bagāžnieku ar tavu alu',
+   'Aina tagad bez pārrāvuma pāriet nākamajā, kur Tomass alu nozog']
+ ],tip:'ainu vari noskatīties vēlreiz izvēlnē “Saglabātās spēles”.'},
+ {version:'1.175',date:'26.12.2026.',title:'Pretinieki turas ciešāk klāt un cīnās par vietu',changes:[
+  ['Pretinieki cīnās par vietu',
+   'Ja seko cieši aiz pretinieka, viņš pirms līkuma aizsedz iekšpusi, un apdzīt ir grūtāk',
+   'Ja viņš ir tev aiz muguras, viņš mēģina iebremzēt iekšpusē vai izejā krustot tavu līniju',
+   'Drosmīgākie bosi uzbrūk un aizsargājas biežāk',
+   'Atpalikuši pretinieki tevi panāk daudz ātrāk un var arī apdzīt, tāpēc viegla uzvara ar jaudīgu auto vairs nav droša']
+ ],numbers:[['Vidējā starpība finišā','4,9 s','1,8 s'],['Pretinieks tuvāk par 30 m','35 % laika','57 % laika']],
+ tip:'ja pretinieks aizsedz iekšpusi, ieej līkumā plašāk un apdzen izejā.'},
+ {version:'1.174',date:'26.12.2026.',title:'Līnijas bultas kļūst biežākas līdz bremzēšanas punktam',changes:[
+  ['Bultas pasaka, kad bremzēt',
+   'Zaļās līnijas bultas ir retas uz brīva ceļa un kļūst biežākas, jo tuvāk bremzēšanas vietai',
+   'Katram auto bremzēšanas vieta ir sava',
+   'Paziņojums augšā rāda, pēc cik metriem jābremzē']
+ ],numbers:[['Attālums starp bultām, brīvs ceļš','5 m','14 m'],['Attālums starp bultām, bremzējot','5 m','2,2 m']],
+ tip:'kad bultas kļūst biežas, gatavojies bremzēt.'},
+ {version:'1.173',date:'26.12.2026.',title:'Līnija sacīkstēs vairs nepazūd, ja nogriež līkumu',changes:[
+  ['Līnija sacīkstēs vairs nepazūd',
+   'Ja nogriez līkumu un palaid garām karogus, sarkanas bultas un uzraksts pasaka, ka jāgriežas atpakaļ',
+   'Kad apgriezies, zaļā līnija aizved līdz karogiem, un sacīkste turpinās']
+ ],tip:'ja negribi griezties, spied R, un auto būs atpakaļ pirms karogiem.'},
+ {version:'1.172',date:'26.12.2026.',title:'Golf 3 no paša sākuma ir tirkīzzaļš',changes:[
+  ['Tirkīzzaļš Golf 3 jau no sākuma',
+   'Tavs pirmais auto, VW Golf 3, tagad ir tirkīzzaļš, nevis tumši zaļš',
+   'Arī iesāktā spēlē krāsa nomainās pati. Ja auto jau pārkrāsoji, tava krāsa paliek']
+ ],tip:'garāžā apskati savu Golf 3.'},
  {version:'1.171',date:'26.12.2026.',title:'Līkumu zīmes un paziņojums par nākamo līkumu',changes:[
   ['Līkumi sacīkstēs',
    'Līkuma ārmalā stāv bultu zīmes: sarkanas asam līkumam, dzeltenas pārējiem',

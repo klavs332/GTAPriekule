@@ -1,4 +1,4 @@
-// VW Golf Mk3 1.9 TDI, five doors, green, on the factory's plastic wheel covers. The body is in golf3-body.js.
+// VW Golf Mk3 1.9 TDI, five doors, turquoise green, on the factory's plastic wheel covers. The body is in golf3-body.js.
 import * as T from 'three';
 import {enamel} from './car.js';
 import {detail} from './bodywork.js';
