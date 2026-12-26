@@ -11,8 +11,8 @@ const TAU=Math.PI*2,{sin,cos,min,max}=Math,byte=v=>Math.round(255*min(1,max(0,v)
 // The right half of every leaf from its stalk to its tip, one unit long.
 const outlines=[
  [[.0,.02],[.30,-.06],[.47,.14],[.48,.38],[.33,.64],[.14,.86],[0,1.06]], // linden: a heart
- [[.0,.0],[.20,-.03],[.50,.10],[.36,.22],[.62,.42],[.55,.52],[.34,.50],[.36,.72],[.18,.68],[0,1]], // maple: five points
- [[.0,.0],[.08,.10],[.17,.20],[.11,.29],[.26,.40],[.17,.49],[.34,.62],[.22,.71],[.27,.86],[0,1]], // oak: round lobes
+ [[0,0],[.26,-.04],[.24,.05],[.50,.06],[.32,.27],[.58,.40],[.51,.45],[.63,.65],[.28,.56],[.22,.46],[.18,.77],[.12,.73],[0,1.02]], // maple: five points
+ [[0,0],[.09,.05],[.16,.16],[.09,.26],[.22,.29],[.26,.38],[.16,.47],[.31,.53],[.33,.63],[.21,.69],[.27,.77],[.22,.85],[.12,.87],[.08,.97],[0,1]], // oak
  [[.0,.0],[.12,.22],[.15,.48],[.10,.76],[0,1]], // ash: a narrow leaflet
  [[.0,.0],[.30,.18],[.38,.34],[.25,.60],[.10,.84],[0,1.02]], // birch
  null,null,
@@ -28,12 +28,32 @@ export function leafAtlas(){
  /** One leaf that grows from (x,y) towards `a` (0 is up), folded along its middle. `narrow` turns it from the eye. */
  function leaf(kind,x,y,a,size,narrow,lum,hue,turn){
   const half=outlines[kind],s=sin(a),k=cos(a),tilt=.5+turn+(R()-.5)*.36,fold=.10+.14*R();
+  // Both halves meet at a bowed midrib. Vary the tilt as well as the
+  // brightness, so turning towards the sun lights up different leaves.
+  const curve=(tilt-.5)*.38,detail=size>18;
+  const point=(u,v)=>{
+   const p=(u*narrow+curve*v*v)*size,q=(v+.10*u*turn)*size;
+   return [x+p*k+q*s,y+p*s-q*k];
+  };
   for(const side of [-1,1]){
-   g.fillStyle=ink(lum*(1+side*.09),hue,tilt+side*fold);g.beginPath();
-   half.forEach(([u,v],i)=>{const p=u*side*narrow*size,q=v*size,X=x+p*k+q*s,Y=y+p*s-q*k;if(i)g.lineTo(X,Y);else g.moveTo(X,Y)});
+   g.fillStyle=ink(lum*(1+side*fold*.73),hue,tilt+side*fold);g.beginPath();
+   g.moveTo(x,y);
+   for(let i=1;i<half.length;i++){
+    const [u,v]=half[i];
+    if(kind===2&&u>half[i-1][0])g.quadraticCurveTo(...point(side*u,v-.09),...point(side*u,v));
+    else g.lineTo(...point(side*u,v));
+   }
+   g.quadraticCurveTo(x+s*size*.5,y-k*size*.5,x,y);
    g.closePath();g.fill();
   }
-  if(size>S*.045)line(x,y,x+s*size*.85,y-k*size*.85,size*.035,ink(lum*1.25,hue+.05,tilt));
+  if(detail){
+   g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(...point(-curve*.2,.45),...point(0,.96));
+   if(size>24)for(const side of [-1,1])for(let i=0;i<3;i++){
+    const v=.12+.19*i,r=half[2][0]*(kind===1?1.4:.8);
+    g.moveTo(...point(0,v));g.lineTo(...point(side*r*(1-.23*i),v+.19));
+   }
+   g.lineWidth=size*.021;g.strokeStyle=ink(lum*1.33,hue+.07,tilt);g.stroke();
+  }
  }
  /**
   * Without leaves: a twig that forks and forks again, finer to its ends. In the snow hoar frost lies along its upper side.
@@ -55,8 +75,8 @@ export function leafAtlas(){
  function bunches(gap,most){
   const list=[];
   for(let k=0;k<900&&list.length<most;k++){
-   const y=.07+.80*R(),x=(R()-.5)*(.34+1.0*Math.sqrt(y))*(y>.62?1-(y-.62)*1.7:1);
-   if(Math.abs(x)>.41||list.some(q=>Math.hypot(q.x-x,q.y-y)<gap*(.85+.3*R())))continue;
+   const y=.12+.71*R(),x=(R()-.5)*(.36+.51*sin((y-.10)*3.95));
+   if(Math.abs(x)>.37||list.some(q=>Math.hypot(q.x-x,q.y-y)<gap*(.85+.3*R())))continue;
    list.push({x,y,light:.60+.62*R(),tone:(R()-.5)*.16,tilt:(R()-.5)*.44,deep:R()});
   }
   return list.sort((p,q)=>p.deep-q.deep);
@@ -73,16 +93,16 @@ export function leafAtlas(){
  }
  /** A leafy shoot. Seen from a street the bunches and the gaps between them matter more than single leaves. */
  function shoot(kind,gap,most,size,count){
-  const list=bunches(gap,most),front=list.length*.55;
+  const list=bunches(gap,most);twigs(list,1.10-most*.009);
   list.forEach((q,i)=>{
-   if(i===Math.floor(front))twigs(list,1.3-most*.012);
-   const [x,y]=place(q),away=Math.atan2(q.x,q.y+.12),deep=.72+.36*i/list.length,r=S*gap*.62;
+   const [x,y]=place(q),away=Math.atan2(q.x,q.y+.12),deep=.76+.25*i/list.length+.13*q.y,r=S*gap*.55;
    for(let j=0;j<count;j++){
     const low=j<count*.4,a=away+(R()-.5)*5,d=r*Math.sqrt(R()),X=x+sin(a)*d,Y=y-cos(a)*d*.85,out=away*.7+Math.atan2(X-x,y-Y+r*.35)*.55+(R()-.5)*1.1;
-    const light=q.light*deep*(low?.66:1)*(.84+.32*R())*(1+.12*(y-Y)/r),tone=.45+q.tone+(R()-.5)*.13+(low?-.04:.02);
+    const light=q.light*deep*(low?.69:1)*(.84+.32*R())*(1+.15*(y-Y)/r),tone=.43+q.tone+(R()-.5)*.13+(low?-.04:.02)+.08*q.y;
+    if(d>S*.04)line(x,y,X,Y,S*.0028,ink(.41,WOOD));
     if(kind===3){
      // An ash leaf is a stalk with pairs of leaflets.
-     const l=S*size*2.7*(.8+.4*R()),U=X+sin(out)*l,V=Y-cos(out)*l;line(X,Y,U,V,S*.0024,ink(light,.62));
+     const l=S*size*2.35*(.8+.4*R()),U=X+sin(out)*l,V=Y-cos(out)*l;line(X,Y,U,V,S*.0024,ink(light,.62));
      for(let m=1;m<=4;m++)for(const e of [-1,1])leaf(3,X+(U-X)*m/4.6,Y+(V-Y)*m/4.6,out+e*(1.0-.09*m),S*size*(.85+.25*R()),1.05,light*(.93+.14*R()),tone,q.tilt);
      leaf(3,U,V,out,S*size,1,light,tone,q.tilt);
     }else leaf(kind,X,Y,out,S*size*(.78+.42*R()),.62+.40*R(),light,tone,q.tilt);
@@ -113,9 +133,9 @@ export function leafAtlas(){
  function fringe(){
   const n=13;
   for(let i=0;i<n;i++){
-   const t=(i+.6*R())/n,y=S*(.98-.90*t),long=S*(.30+.55*R())*(1-.55*t),X=S*.10+long,Y=y-S*(.05+.08*R()),lum=.52+.48*R();
+   const t=(i+.9*R())/n,y=S*(.98-.90*t),long=S*(.35+.46*R())*(1-.68*t),X=S*.10+long,Y=max(S*.06,y-S*(.01+.23*R())),lum=.52+.48*R();
    needles(S*.07,y,X,Y,lum,.020,.0058);
-   for(let k=0;k<3;k++){const f=.25+.22*k+.1*R(),px=S*.07+(X-S*.07)*f,py=y+(Y-y)*f,e=k%2?1:-1;needles(px,py,px+S*.10*(1-f*.5),py+e*S*.05,lum*(.9+.25*R()),.016,.0062)}
+   for(let k=0;k<5;k++){const f=.14+.16*k+.1*R(),px=S*.07+(X-S*.07)*f,py=y+(Y-y)*f,e=k%2?1:-1;needles(px,py,px+S*.16*(1-f*.5),py+e*S*(.03+.06*R()),lum*(.9+.25*R()),.016,.0062)}
   }
   needles(S*.07,S*.985,S*.07,S*.05,.9,.022,.006);
  }
@@ -155,7 +175,7 @@ export function leafAtlas(){
    }
   }
  }
- const sizes=[.066,.082,.074,.060,.046,0,0,.068],counts=[18,14,18,6,16,0,0,18];
+ const sizes=[.060,.073,.071,.050,.045,0,0,.062],counts=[20,16,21,6,18,0,0,20];
  function tile(kind,mass,draw){
   g.save();g.beginPath();const X=((kind%4)*2+(mass?1:0))*S,Y=kind<4?0:S;g.rect(X,Y,S,S);g.clip();g.translate(X,Y);g.lineCap='round';draw();g.restore();
  }

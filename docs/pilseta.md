@@ -5,7 +5,8 @@
 - Ēkas: parastās `src/buildings.js` un `src/house-*.js`, daudzdzīvokļu `src/block-*.js` (kopīgais `src/block-kit.js`), centrs `src/centre-*.js`, veikali `src/shops.js`, zināmās vietas `src/landmarks.js` un `src/local-buildings.js`
 - Ielas: `src/ground.js`, `src/road-*.js`, `src/sidewalks.js`, `src/corners.js`, `src/roundabout.js`, pieturas `src/bus-stops.js` un `src/stops-*.js`
 - Pagalmi un sīkumi: `src/yards.js`, `src/yard-*.js`, `src/street-*.js`, `src/props.js`, `src/verges.js`, žogi `src/fence-parts.js`
-- Augi: `src/trees.js`, `src/tree-*.js`, `src/grass.js`, `src/greenery.js`, `src/hedge.js`
+- Koki un zāle: `src/trees.js`, `src/tree-*.js`, `src/grass.js`
+- Krūmu zarus veido `src/greenery.js`, lapas un ziedus zīmē `src/plant-atlas.js`. Dzīvžogus veido `src/hedge.js` un `src/foliage.js`.
 - Ūdens: `src/water.js`, `src/water-bed.js`, `src/shores.js`, grimšana `src/sink.js`
 - Gaisma un laiks: `src/light.js`, `src/night.js`, `src/heaven.js`, `src/weather.js`, `src/rain.js`, `src/season.js`, `src/holiday.js`
 - Lidlauks `src/airfield*.js`, karte `src/map.js`, garāmbraucēji un cilvēki `src/life.js`
@@ -82,6 +83,7 @@ Google panorāmām vajag internetu. Atverot salīdzinājumu, pārlūks ielādē 
 
 ## Kā atkārtot skatu salīdzināšanu
 
+- Kokus un ceriņus pie Aizputes ielas dīķa var apskatīt ar `node tools/shot.mjs tools/scenes.js .work/iela "name=krumi&season=ultra&x=-186&z=-499.2&head=135&pitch=.191&up=1.6&w=1680&h=1050"`. Tuvumā pārbaudi zarus pie zemes un lapu ēnas, tālumā salīdzini vainagu kontūras. Ziemas skatam nomaini `season=ultra` uz `season=winterultra` un palaid komandu atsevišķi.
 - Saglabā vienu un to pašu skatu pirms un pēc izmaiņām. Pārbaudi arī skatu no braukšanas joslas dienā un krēslā. Piemēram, ar `node tools/shot.mjs tools/scenes.js .work/iela "name=diena&x=-191.7&z=-531&head=185&pitch=-0.16" "name=vakars&x=-191.7&z=-531&head=185&pitch=-0.16&hour=20"` iegūsi abus skatus Aizputes ielā.
 - Ietves veido `src/sidewalks.js`, seguma nodilumu veido `src/road-wear.js`. Marķējums (`src/road-markings.js`), plaisas un aku vāki (`src/road-details.js`) seko tiem pašiem reljefa trijstūriem kā ceļš. Pie apļa `src/circle-surface.js` veido papildu asfalta un bruģa slāni. Ēnojumu pie stumbriem, sienām un apmalēm veido `src/ground.js`. Kokus audzē `src/tree-shapes.js` (stumbrs, zari, lapu pušķi un gaisma vainagā), lapas un mizu zīmē `src/tree-pictures.js`, un `src/trees.js` tos saliek pilsētā. Visas sugas blakus parāda `node tools/shot.mjs tools/trees.js <mape> "type=0,1,4,6,7&far=30"`. Mainot vietu, salīdzini gan koku kontūras pret debesīm, gan ēnas zem vainagiem.
 - Ēkai pārbaudi kontūru, augstumu un piebrauktuves spēles datos. Ar publiskiem fasādes attēliem salīdzini logu asis, jumtus un ieejas. Testos pārbaudi gan modeļa, gan sadursmju ģeometriju.
