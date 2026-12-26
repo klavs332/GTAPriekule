@@ -53,7 +53,7 @@ export const events=[
  {id:'drags2',type:'drags',night:true,name:'Pusnakts četrsimt',level:'Drags · nakts · nelegāli',talk:'dragi',after:1,prize:350,again:200,lost:40},
  {id:'drags3',type:'drags',name:'Lietuvas taisne',level:'Drags · dienā un naktī',talk:'dragi',after:2,prize:450,again:250,lost:50},
  {id:'drags4',type:'drags',night:true,name:'Rīgas numuri',level:'Drags · nakts · nelegāli',talk:'dragi',after:3,prize:600,again:320,lost:60},
- {id:'drags5',type:'drags',name:'Svešais S4',level:'Drags · dienā un naktī',talk:'dragi',after:7,prize:900,again:450,lost:80},
+ {id:'drags5',type:'drags',name:'Svešais no Skodas',level:'Drags · dienā un naktī',talk:'dragi',after:7,prize:900,again:450,lost:80},
  {id:'radars1',type:'radars',name:'Radaru skrējiens',level:'Radari · dienā un naktī',talk:'radari',after:0,prize:350,again:230,lost:40},
  {id:'radars2',type:'radars',name:'Radaru skrējiens (R)',level:'Radari · dienā un naktī · pretējā virzienā',talk:'radari',after:0,prize:350,again:230,lost:40},
  {id:'izkrit1',type:'izkrisana',name:'Izkrišana - Apkārt depo',level:'Izkrišana · dienā un naktī',talk:'izkrisana',after:0,prize:300,again:200,lost:40},
