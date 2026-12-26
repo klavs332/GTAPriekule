@@ -82,7 +82,7 @@ export const lawnBare=`
 
 // People mow around their houses. Further out the meadow stands tall. Metres
 // to the nearest house on a coarse grid, 0 mown to 1 wild between its points.
-const CELL=16;
+const CELL=16,july=ultra&&!december;
 function wilderness(){
  const [x0,z0,x1,z1]=town.bounds,w=Math.ceil((x1-x0)/CELL)+1,h=Math.ceil((z1-z0)/CELL)+1,far=new Float32Array(w*h).fill(99);
  for(const {box:[a,b,c,d]} of town.buildings)
@@ -195,7 +195,7 @@ export function grass(scene,lawn,uniforms){
    shader.vertexShader=`attribute vec4 spot;${head?'attribute vec3 head;':''}uniform sampler2D photo;uniform vec2 middle;uniform float time;uniform vec4 carAt;varying vec3 blade;\n${gusts}${lawnColour}${lawnBare}`+shader.vertexShader.replace('#include <begin_vertex>',`
     float far=distance(spot.xz,middle);
     float reach=(1.-smoothstep(${(HALF*.7).toFixed(1)},${(HALF*.96-STEP*BLOCK).toFixed(1)},far))${near?`*smoothstep(${(near*.6).toFixed(1)},${(near*.85).toFixed(1)},far)`:''}*step(0.,spot.w);
-    vec3 transformed=vec3(0.,-1e4,0.);blade=vec3(0.);
+    vec3 transformed=vec3(0.,-1e4,0.);blade=vec3(0.);${july?'grown=0.;':''}
     if(reach>.02){
      // The whole part tells how wild the place is, the fraction is random.
      float bent=step(16.,spot.w),meadow=(floor(spot.w)-16.*bent)/15.,r=fract(spot.w),turn=r*6.283,cs=cos(turn),sn=sin(turn);
@@ -215,14 +215,14 @@ export function grass(scene,lawn,uniforms){
      blade*=1.+y*meadow*(.62*(g-.45)+.26*g*ripple);
      transformed.y+=spot.y+up;
     }`);
-   shader.vertexShader=shader.vertexShader.replace('uniform vec4 carAt;','uniform vec4 carAt;varying float tip;')
+   shader.vertexShader=shader.vertexShader.replace('uniform vec4 carAt;',`uniform vec4 carAt;varying float tip;${july?'varying float grown;':''}`)
     .replace('#include <project_vertex>','tip=position.y;\n#include <project_vertex>');
-   shader.fragmentShader='varying vec3 blade;varying float tip;\n'+shader.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb=blade;')
+   shader.fragmentShader=`varying vec3 blade;varying float tip;${july?'varying float grown;':''}\n`+shader.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb=blade;')
     .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')
     // Against the sun the light comes through the upper half of the blades.
     .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
      #if NUM_DIR_LIGHTS > 0
-     {float against=max(0.,-dot(geometryViewDir,directionalLights[0].direction));reflectedLight.directDiffuse*=1.+vec3(1.1,1.2,.40)*against*against*min(1.,tip*tip);}
+     {float against=max(0.,-dot(geometryViewDir,directionalLights[0].direction));reflectedLight.directDiffuse*=1.+vec3(1.1,1.2,.40)*${july?'(.16+1.35*against*against)':'against*against'}*min(1.,tip*tip);${july?'\n      // Between tall blades the light goes to and fro, their upper halves are never dark.\n      reflectedLight.indirectDiffuse*=1.+vec3(.62,.66,.34)*grown*min(1.,tip);':''}}
      #endif`);
   };
   const mesh=new T.Mesh(geo,material);mesh.frustumCulled=false;mesh.receiveShadow=true;scene.add(mesh);
@@ -291,7 +291,11 @@ export function grass(scene,lawn,uniforms){
      float straw=smoothstep(.72,1.,one)*(.35+.45*meadow);
      vec3 stem=mix(tone*(.92+.34*one),vec3(.64,.59,.40),straw*position.y);
      // Dry tufts are straw with a little green left, dark at the foot, and no two are alike.
-     stem=mix(stem,vec3(.66,.60,.41),dry*(.22+.50*step(.4,fract(one*7.3))))*mix(1.,.92+.30*fract(r*61.3),dry);
+     stem=mix(stem,vec3(.66,.60,.41),dry*(.22+.50*step(.4,fract(one*7.3))))*mix(1.,.92+.30*fract(r*61.3),dry);${july?`
+     // Tall grass is dark at the foot, fresh and yellowish at the tips, and what has shot up carries ripe heads of seed.
+     float ripe=step(.58,fract(r*43.7+one*.31))*smoothstep(.55,.95,position.y)*meadow;
+     stem*=mix(vec3(1.),mix(vec3(.92,.96,.90),vec3(1.29,1.24,1.09),position.y),meadow);
+     stem=mix(stem,vec3(.70,.62,.44)*(.88+.24*one),ripe*.85);grown=meadow;`:''}
      blade=pow(stem*mix(.72+.56*position.y,.56+.90*position.y,dry),vec3(2.2));`;
  const fine=ultra?layer(132,.172,tuft(11,.13,.0040,.05,2),stand('.95',5)):layer(96,.215,tuft(9,.15,.0052,.06,2),stand('.9',5));
  const coarse=ultra?layer(148,.56,tuft(9,.38,.011,.11,1),stand('1.',3),11.35):layer(120,.58,tuft(9,.40,.013,.10,1),stand('1.',3),10.3);
