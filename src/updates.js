@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.271',date:'26.12.2026.',title:'Spēles ikonā zilais BMW saulrietā pie vārtiem',changes:[
+  ['Zilais BMW saulrietā',
+   'Spēles ikonā telefonā un datorā tagad redzēsi zilu BMW, saulrietu un Latvijas karogu virs vārtiem']
+ ]},
  {version:'1.270',date:'26.12.2026.',title:'Serveris vairs neiziet no atmiņas, un ielāde pārdzīvo izlaišanu',changes:[
   ['Drošāka ielāde',
    'Spēle vairs nepaliek pusceļā, ja ielādes laikā iznāk jauna versija vai uz brīdi pazūd savienojums',
