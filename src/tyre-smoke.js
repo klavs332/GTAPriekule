@@ -21,8 +21,9 @@ export function tyreSmoke(scene){
  const heat=new Map(),{cloud,add,update}=puffCloud(scene,{name:'Priekule · riepu dūmi',limit:pick(80,150,320,620),tint:[.86,.865,.875],dark:[.13,.135,.15],solid:.45,
   largest:420,drag:1.8,calm:.5,fade:1.35,rise:.22});
  function emit(dt,id,c,shape,drive){
+  if(!shape?.axles){heat.delete(id);return} // his car is not built yet, or not any more
   let h=heat.get(id);if(!h)heat.set(id,h={warm:[0,0],owed:[0,0]});
-  const far=!shape?.axles||c.ghost||Math.hypot(c.x-cloud.userData.x,c.z-cloud.userData.z)>NEAR;
+  const far=c.ghost||Math.hypot(c.x-cloud.userData.x,c.z-cloud.userData.z)>NEAR;
   const rub=far?[0,0]:rubbing(c,drive);
   const f=Math.sin(c.dir),g=-Math.cos(c.dir),going=c.dir+(c.slip||0),tx=Math.sin(going)*c.speed,tz=-Math.cos(going)*c.speed;
   for(const i of [0,1]){
