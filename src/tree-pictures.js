@@ -3,7 +3,7 @@
 // deep green over yellowish to wood and blue how a leaf is tilted. In winter green is the hoar frost.
 import * as T from 'three';
 import {winter,festive} from './season.js';
-import {pick} from './device.js';
+import {pick,ultra} from './device.js';
 import {seeded} from './tree-shapes.js';
 import photo from '../data/materials/miza.jpg';
 
@@ -18,7 +18,7 @@ const outlines=[
  null,null,
  [[.0,.0],[.24,.16],[.31,.44],[.24,.74],[0,1]] // apple
 ];
-const WOOD=.98;
+const WOOD=.98,july=ultra&&!festive; // the leaves of ultra differ one by one instead of bunch by bunch
 
 export function leafAtlas(){
  const S=pick(192,256,384,512),c=document.createElement('canvas');c.width=S*8;c.height=S*2;
@@ -57,7 +57,7 @@ export function leafAtlas(){
   for(let k=0;k<900&&list.length<most;k++){
    const y=.07+.80*R(),x=(R()-.5)*(.34+1.0*Math.sqrt(y))*(y>.62?1-(y-.62)*1.7:1);
    if(Math.abs(x)>.41||list.some(q=>Math.hypot(q.x-x,q.y-y)<gap*(.85+.3*R())))continue;
-   list.push({x,y,light:.60+.62*R(),tone:(R()-.5)*.16,tilt:(R()-.5)*.44,deep:R()});
+   list.push({x,y,light:july?.84+.26*R():.60+.62*R(),tone:(R()-.5)*(july?.10:.16),tilt:(R()-.5)*.44,deep:R()});
   }
   return list.sort((p,q)=>p.deep-q.deep);
  }
@@ -76,10 +76,10 @@ export function leafAtlas(){
   const list=bunches(gap,most),front=list.length*.55;
   list.forEach((q,i)=>{
    if(i===Math.floor(front))twigs(list,1.3-most*.012);
-   const [x,y]=place(q),away=Math.atan2(q.x,q.y+.12),deep=.72+.36*i/list.length,r=S*gap*.62;
+   const [x,y]=place(q),away=Math.atan2(q.x,q.y+.12),deep=july?.56+.50*i/list.length:.72+.36*i/list.length,r=S*gap*(july?.80:.62);
    for(let j=0;j<count;j++){
     const low=j<count*.4,a=away+(R()-.5)*5,d=r*Math.sqrt(R()),X=x+sin(a)*d,Y=y-cos(a)*d*.85,out=away*.7+Math.atan2(X-x,y-Y+r*.35)*.55+(R()-.5)*1.1;
-    const light=q.light*deep*(low?.66:1)*(.84+.32*R())*(1+.12*(y-Y)/r),tone=.45+q.tone+(R()-.5)*.13+(low?-.04:.02);
+    const light=q.light*deep*(low?.66:1)*(july?.70+.58*R():.84+.32*R())*(1+.12*(y-Y)/r),tone=.45+q.tone+(R()-.5)*(july?.24:.13)+(low?-.04:.02);
     if(kind===3){
      // An ash leaf is a stalk with pairs of leaflets.
      const l=S*size*2.7*(.8+.4*R()),U=X+sin(out)*l,V=Y-cos(out)*l;line(X,Y,U,V,S*.0024,ink(light,.62));
@@ -95,7 +95,7 @@ export function leafAtlas(){
   line(x,y,X,Y,S*.0045,ink(.40,WOOD));
   for(let d=0;d<l;d+=S*step)for(const side of [-1,1]){
    const t=d/l,m=S*len*(.65+.6*R())*(1-.3*t),lean=open*(.75+.5*R()),fx=dx*(1-lean*.45)-dy*side*lean,fy=dy*(1-lean*.45)+dx*side*lean,px=x+dx*d,py=y+dy*d;
-   line(px,py,px+fx*m,py+fy*m,max(.75,S*.0040),ink(lum*(.72+.6*R())*(.82+.40*t),winter?.12+.75*R()*R():.42+(t>.72?.15:0)+(R()-.5)*.1,.5+side*.18));
+   line(px,py,px+fx*m,py+fy*m,max(.75,S*.0040),ink(lum*(.72+.6*R())*(july?.72+.66*t*t:.82+.40*t),winter?.12+.75*R()*R():.42+(july?.10*t*t:t>.72?.15:0)+(R()-.5)*.1,.5+side*.18));
   }
  }
  /** A bough of a spruce from above: fingers with gaps between them grow forward from the stem, their fresh tips are lighter. */
@@ -162,7 +162,7 @@ export function leafAtlas(){
  for(let kind=0;kind<8;kind++){
   if(kind===5){tile(5,false,bough);tile(5,true,fringe);continue}
   if(kind===6){tile(6,false,()=>tufts(.185,14,.135,110));tile(6,true,()=>tufts(.125,30,.085,70));continue}
-  tile(kind,false,festive?()=>bare(kind,S*.5,S*.985,0,S*.90,S*.0062,2):()=>shoot(kind,kind===4?.150:.165,kind===4?20:17,sizes[kind],counts[kind]));
+  tile(kind,false,festive?()=>bare(kind,S*.5,S*.985,0,S*.90,S*.0062,2):()=>shoot(kind,(kind===4?.150:.165)*(july?.84:1),(kind===4?20:17)+(july?7:0),sizes[kind]*(july?.88:1),counts[kind]));
   if(kind===4)tile(4,true,strands);
   // A whole bunch of shoots from farther away.
   else tile(kind,true,festive?()=>{for(let i=0;i<3;i++){const a=(i-1)*.42+(R()-.5)*.14;bare(kind,S*(.5+sin(a)*.06),S*.985,a,S*(.88-.12*Math.abs(i-1)),S*.0052,2)}}:()=>shoot(kind,.115,36,sizes[kind]*.66,counts[kind]-1));

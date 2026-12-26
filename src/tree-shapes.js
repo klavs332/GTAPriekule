@@ -199,7 +199,7 @@ function skeleton(type){
  for(const b of wood)b.p=b.p.map(squeeze);
  for(const c of cards){if(c.at)c.at=squeeze(c.at);else c.bend=c.bend.map(squeeze);c.root=squeeze(c.root)}
  if(leafless)wood.sort((a,b)=>!!a.side-!!b.side);
- return {kind:{...kind,leafless},half,wood,cards,glow:light(cards,half,leafless?.13:.31)};
+ return {kind:{...kind,leafless},half,wood,cards,glow:light(cards,half,leafless?.13:ultra&&!festive&&kind.cone?.21:.31)};
 }
 /** The shapes of one tree, near and simpler. */
 export function treeShapes(type){const tree=skeleton(type);return [0,1].map(lod=>shape(type,lod,tree))}
@@ -236,11 +236,13 @@ function shape(type,lod,{kind,half,wood,cards,glow}){
   const out=unit([c.root[0],(c.root[1]-.45)*.7,c.root[2]]);if(dot(face,out)<0)face=face.map(v=>-v);
   // A slight fold along the spray, so that it is never seen exactly from the edge.
   const fold=(pick2()-.5)*.34*c.w*size;
+  // A spray is darker at its foot, inside the crown, and lighter at its young end. On a spruce the boughs show as layers by that.
+  const july=ultra&&!festive,fresh=july&&tile===SPRUCE?.05:0,shade=v=>july?tile===SPRUCE?.66+.58*v:.80+.32*v:1;
   let last=null;
   for(const v of rows){
    const pair=[-.5,.5].map((u,k)=>{
     const q=add(point(big,u,v),face,(k?1:-1)*(v>.5?1:-1)*fold*.5),g=glow(q),around=unit(add(add(face,[g[1],g[2],g[3]],1.1),c.side,u*.5));
-    return corner(q,around,U[k],V[0]+(V[1]-V[0])*v,[kindOf,c.lum,c.warm,w+v*.5],g);
+    return corner(q,around,U[k],V[0]+(V[1]-V[0])*v,[kindOf,c.lum*shade(v),c.warm+fresh*v,w+v*.5],g);
    });
    if(last)index.push(last[0],last[1],pair[1],pair[1],pair[0],last[0]);
    last=pair;

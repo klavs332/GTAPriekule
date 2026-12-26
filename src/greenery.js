@@ -13,7 +13,7 @@ import {instances} from './instances.js';
 import {plantAtlas,tile,BUSH,GARDEN,ROWS,U0,V0,DU,DV} from './plant-atlas.js';
 import {bedRuns} from './verges.js';
 import {festive} from './season.js';
-import {light,medium,pick} from './device.js';
+import {light,medium,pick,ultra} from './device.js';
 import {gusts,windTime,blow} from './wind.js';
 
 const KEPT=['pitch','stadium','cemetery','park','grass'],CELL=24,REACH=pick(0,46,82,112),NEAR=pick(0,22,36,44),HOUSE=16,FLOWERS=pick(0,45,70,115);
@@ -112,7 +112,7 @@ function plantMaterial(time){
    // Thin leaves and petals glow against the sun.
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
     #if NUM_DIR_LIGHTS > 0
-    {float against=max(0.,-dot(geometryViewDir,directionalLights[0].direction));reflectedLight.directDiffuse*=1.+vec3(.75,.85,.35)*against*against;}
+    {float against=max(0.,-dot(geometryViewDir,directionalLights[0].direction));reflectedLight.directDiffuse*=1.+vec3(.75,.85,.35)*${ultra&&!festive?'(.12+1.4*against*against)':'against*against'};}
     #endif`);
  };
  return material;
