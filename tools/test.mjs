@@ -903,8 +903,8 @@ test('Approved bodies keep their axles, driven wheels, lights, cabin and cargo o
         assert.ok(Math.abs(axles[1]-axles[0]-spec.mass.length)<1e-6);
         assert.equal(track*2,spec.mass.track);
         const [front,rear]=['Wheel_FL','Wheel_RL'].map(get);
-        assert.deepEqual(front.position.toArray(),[-track,spec.wheel.radius,axles[0]]);
-        assert.deepEqual(rear.position.toArray(),[-track,spec.wheel.radius,axles[1]]);
+        assert.deepEqual(front.parent.position.toArray(),[-track,spec.wheel.radius,axles[0]]);
+        assert.deepEqual(rear.parent.position.toArray(),[-track,spec.wheel.radius,axles[1]]);
         model.update(0,0,0,false,false,0,.1);
         const lamp=get('lamp').material,tail=get('tail').material,reverse=get('facet').material;
         assert.equal(lamp.emissiveIntensity+tail.emissiveIntensity+reverse.emissiveIntensity,0);
@@ -914,7 +914,7 @@ test('Approved bodies keep their axles, driven wheels, lights, cabin and cargo o
         }
         const x=front.rotation.x,z=rear.rotation.x;
         model.update(.01,10,.23,true,false,4,1.7);
-        assert.equal(front.rotation.y,-.23);assert.equal(rear.rotation.y,0);
+        assert.equal(front.parent.rotation.y,-.23);assert.equal(rear.parent.rotation.y,0);
         assert.ok(Math.abs((x-front.rotation.x)*spec.wheel.radius-(spec.drive==='front'?.14:.10))<1e-6);
         assert.ok(Math.abs((z-rear.rotation.x)*spec.wheel.radius-(spec.drive==='front'?.10:.14))<1e-6);
         assert.ok(lamp.emissiveIntensity>1&&tail.emissiveIntensity>1&&!reverse.emissiveIntensity);

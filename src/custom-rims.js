@@ -7,14 +7,14 @@ const tau=2*Math.PI,silver='#d9e0ea',dark='#191c23';
 export function customRim(s){
  const pos=[],rgb=[],idx=[],paint=new T.Color(),r=1-s.lip,d=-s.depth;
  const mesh=s.id==='siets',blade=s.id==='turbina',wide=s.id==='muskulis',six=s.id==='stars';
- const hub=d-(mesh?.035:wide?.052:.095);
+ const hub=d+.017;
  function point(x,y,z,color,light=1){
   pos.push(x,y,z);paint.set(color).multiplyScalar(light);rgb.push(paint.r,paint.g,paint.b);
   return pos.length/3-1;
  }
  function join(a,b,c,e){idx.push(a,b,c,a,c,e)}
  // Split the normals at each machined edge, share them around the circumference.
- function ring(x1,r1,x2,r2,color,n=72,y=0,z=0,light=1){
+ function ring(x1,r1,x2,r2,color,n=96,y=0,z=0,light=1){
   const first=pos.length/3;
   for(let i=0;i<n;i++){
    const a=tau*i/n,c=Math.cos(a),q=Math.sin(a);
@@ -25,7 +25,7 @@ export function customRim(s){
    if(r1)idx.push(j,k+1,k);
   }
  }
- function profile(path,n=72,y=0,z=0){
+ function profile(path,n=96,y=0,z=0){
   for(let i=1;i<path.length;i++){
    const [x,r]=path[i-1],[u,v,col,l]=path[i];
    ring(x,r,u,v,col,n,y,z,l);
@@ -50,23 +50,25 @@ export function customRim(s){
   profile([[d+.042,0],[d+.042,.019,dark],[d+.05,.014,'#767a82'],[d+.053,.012,silver],[d+.053,0,'#a4a8ae']],6,y,z);
  }
  spokes(s,(a,start,left,end,right,w1,w2)=>{
-  const c=Math.cos(a),q=Math.sin(a),fork=s.fork&&start>.4;
+  const fork=s.fork&&start>.4;
   // Sections follow the actual radius so both arms meet the Y at the same depth.
-  const steps=mesh?4:6;
+  const steps=blade?10:mesh?2:4;
   for(let j=0;j<=steps;j++){
-   const t=j/steps,y=start+(end-start)*t,z=left+(right-left)*t-(blade?.096*Math.sin(Math.PI*t):0);
+   const t=j/steps,y=start+(end-start)*t,z=blade?0:left+(right-left)*t;
+   const angle=blade?a+s.sweep*t*t:a,c=Math.cos(angle),q=Math.sin(angle);
    const f=T.MathUtils.clamp((Math.hypot(y,z)-.2)/(r-.2),0,1);
-   const w=(w1+(w2-w1)*t)*.5*(1+(mesh?.16:.36)*f**7+(fork?0:.22)*(1-f)**6);
-   const x=hub-.015+(d-hub+.013)*f+(mesh?.032:wide?.099:six?.066:.051)*Math.sin(f*Math.PI);
-   const edge=blade?.062:0,groove=six?.014:wide?.005:0;
-   const section=[[-1,-.068,.26],[-1,-.017,.44],[-.78,0,1.22],[-.48,.004,1],
-    [0,.008-groove,.84],[.53,.004,1],[.82,0,1.1],[1,-.017,.42],[1,-.068,.24]];
+   const w=(w1+(w2-w1)*t)*.5*(wide?1:(1+(mesh?.16:.36)*f**7+(fork?0:.22)*(1-f)**6));
+   // A flat machined face, rolled shoulders and dark inner walls.
+   const section=[[-1,-.078,.19],[-1,-.018,.3],[-.94,-.006,.6],[-.81,0,1.3],
+    [-.69,0,1],[.69,0,1],[.81,0,1.3],[.94,-.006,.6],[1,-.018,.3],[1,-.078,.19]];
    const n=section.length;
    for(const [u,v,l] of section){
     const shift=z+u*w;
     // Clip the swept blade to the circular seat behind the lip.
-    const radial=blade?Math.min(y,Math.sqrt((r-.01)**2-shift**2)):y;
-    const k=point(x+v-edge*u*f,radial*c-shift*q,radial*q+shift*c,s.color,l*(.63+.37*Math.sin(Math.PI*f)));
+    const radial=blade?Math.sqrt(Math.min(y,r-.015)**2-shift**2):Math.min(y,Math.sqrt((r-.015)**2-shift**2));
+    const bright=s.fork&&Math.abs(u)===.81||blade&&u<-.68&&u>-.95||wide&&Math.abs(u)===.81;
+    const color=bright?silver:s.color;
+    const k=point(d+.011+v,radial*c-shift*q,radial*q+shift*c,color,l*(.85+.15*Math.sin(Math.PI*f)));
     if(j&&u!==-1)join(k-n-1,k-1,k,k-n);
     if(j&&u===1)join(k-n,k-2*n+1,k-n+1,k);
    }
@@ -82,7 +84,7 @@ export function customRim(s){
  }
  profile([[hub+.008,0],[hub+.008,.108,dark],[hub+.019,.099,silver],[hub+.019,.091,silver],
   [hub+.024,.086,dark],[hub+.03,0,'#30333a']],36);
- ring(hub+.031,.058,hub+.031,.064,lip,32);
+ ring(hub+.031,.058,hub+.031,.064,six?silver:lip,32);
  for(let j=-1;j<=1;j++){
   const p=pos.length/3;
   for(const [y,z] of [[-.027,-.02],[-.027,-.01],[.027,.02],[.027,.01]])point(hub+.032,y,z+j*.016,silver);
