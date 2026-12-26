@@ -737,15 +737,21 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   gl.deleteSync(done);
  }
  const blind=!renderer.extensions.has('KHR_parallel_shader_compile'); // see fleet()
- /** What would only make him wait before the first drive, a car at each step. `true` after a small step, the next may follow in the next frame. A weak phone has no memory for cars nobody sees. */
+ /**
+  * What would only make him wait before the first drive, a car at each step. `true` after a small step, the next may follow in the next frame.
+  * A weak phone has no memory for cars nobody sees, except for those whose model it has already.
+  */
  let chores=null,quiet=0,last=0;
  function*errands(){
-  if(light)return;
-  const kinds=level==='full'&&!blind?Object.keys(specs).filter(kind=>available(kind)):[];
+  if(poor)return;
   // His own, so that the garages open at once.
-  for(const small of services.boxes.ahead())if(small)yield true;else{yield;while(!services.boxes.finish())yield true}
-  // The shaders of the others: they stay, the cars themselves have then done their part.
-  for(const kind of kinds){
+  if(!light)for(const small of services.boxes.ahead())if(small)yield true;else{yield;while(!services.boxes.finish())yield true}
+  // The shaders of the others: they stay, the cars themselves have then done their part. On a computer the models still come from the server while he drives.
+  const kinds=new Set(blind?[]:Object.keys(specs).filter(kind=>!known.has(kind)&&(!touch||available(kind))));
+  while(kinds.size){
+   let kind;for(const k of kinds)if(available(k)){kind=k;break}
+   if(!kind){yield;continue}
+   kinds.delete(kind);
    const work=gradual(carSteps(kind,{remote:true,plate:'BEMBIS'}));while(!work.work(left()))yield true;
    const auto=work.made,ready=prepare(auto.group,false);
    yield;while(!ready())yield true;
@@ -757,7 +763,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   * while he only stands (`resting`) it is done seldom, and never while he looks round.
   */
  function rest(resting,behind=false){
-  if(!chores)return;
+  if(!chores||touch&&light&&!behind)return;
   const now=performance.now();
   if(!resting||drag){quiet=now+4000;return}
   if(behind)quiet=Math.min(quiet,last+400);
@@ -783,6 +789,26 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
  }
  /**
+  * Any other browser builds them beside the game, but the card still stops for each, and the first car of another kind has a dozen. So a computer
+  * makes them after the town while the start page is open, one car after the other. Whatever is left then comes in errands().
+  */
+ let meeting=null;
+ async function strangers(enough,step){
+  const kinds=Object.keys(specs).filter(kind=>!navigator.connection?.saveData||available(kind)),{programs}=renderer.info;
+  for(const [i,kind] of kinds.entries()){
+   const pause=wait=>step((i+1)/kinds.length,wait);
+   if(!enough())await Promise.race([loadCar(kind).catch(()=>{}),new Promise(done=>setTimeout(done,10000))]);
+   if(enough())return;
+   if(!available(kind))continue;
+   const work=gradual(carSteps(kind,{remote:true,plate:'BEMBIS'}));while(!work.work(enough()?Infinity:8))await pause();
+   const auto=work.made,old=new Set(programs);renderer.compile(auto.group,camera,scene);prepare.keep();known.add(kind);
+   const fresh=programs.filter(p=>!old.has(p));
+   while(!enough()&&!fresh.every(p=>p.isReady()))await pause(true);
+   if(!enough()){for(const p of fresh)p.getUniforms();for(const _ of meet(auto.group,false)){await pause();if(enough())break}}
+   auto.dispose();
+  }
+ }
+ /**
   * While the start page is open: hands the shaders of the town to the graphics card, a part at a time, and waits for them. On a
   * computer that is most of the whole loading, and the card does it by itself. `at` is where he will begin. `step` as for makeWorld, 0..1; true from `enough()` ends it.
   */
@@ -797,13 +823,16 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   post.compile();await fleet(enough,part=>step(.35+.6*part));
   const {programs}=renderer.info;
   while(!enough()){
-   const done=programs.filter(p=>p.isReady()).length;if(done===programs.length)return;
+   const done=programs.filter(p=>p.isReady()).length;if(done===programs.length)break;
    await step(.35+.65*done/programs.length,true);
   }
+  // Nobody waits for these, and the page says that all is ready.
+  if(!blind&&!touch&&!enough())meeting=strangers(enough,(part,wait)=>step(1,wait)).catch(e=>console.warn(e));
  }
  /** Gets everything ready for the first drive. Tells how long its parts took, in milliseconds: the wait for the shaders and the first drawing with each. */
  async function warm(){
   const took={began:performance.now(),shaders:0,first:0,ready:0,all:0};
+  await meeting;
   land.grass(quality.value);
   scene.updateMatrixWorld(true);
   // The things beside the Līgo track, whole and near enough to make all their lists: otherwise the first visit freezes the picture.

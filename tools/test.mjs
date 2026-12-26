@@ -1236,6 +1236,10 @@ test('The facelift has independent paint, baked shading and working lamps on bot
   }
   phone.dispose();
 });
+test('The E46 Touring shares the shaders of the saloon, only its rear window has one of its own',()=>{
+  const own=[];estate.group.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.defines?.TOURING)own.push(m.name)});
+  assert.deepEqual([...new Set(own)],['glass']);
+});
 test('E46 saloon and Touring have a working M wheel, gauges and 16:9 monitor only for the driver',()=>{
   for(const [id,model] of fleet){
     const e46=id==='bmw'||id==='e46t'||id==='e39';

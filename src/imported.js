@@ -153,7 +153,7 @@ export function*importedBody(kind,{spec,group,chassis,cabin,lights,lod,noSnow,tu
   const rubber=role==='tyre'||role==='rearTyre'||role==='tread';
   if(!rubber)m.map=picture(d,role);
   noSnow(m);
-  if(longer)m.defines={...m.defines,TOURING:1};
+  if(longer&&role==='glass')m.defines={...m.defines,TOURING:1}; // for the wires in the rear window, see car-finish.js: on every part it made each shader of the car a new one
   if(role!=='lamp')finish(m,rubber?'rubber':role,['paint','glass','mirror','chrome'].includes(role)?street:null);
   if(rubber)finishRubber(m,role==='rearTyre'?'rear':role,lod);
   if(role==='rotor'||role==='caliper')finishBrake(m,role);
