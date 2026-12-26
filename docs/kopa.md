@@ -47,7 +47,7 @@ Citu auto kustību rēķina `trail()` failā `src/net.js`. Pozīciju sūta katrs
 
 Tālāk par 50 m (telefonā 30 vai 38 m, Ultra 75 m, `FAR` failā `src/far-car.js`) cita spēlētāja vai pretinieka auto zīmē vienkāršoti: krāsa, stikli un lukturi paliek, viss pārējais ir viens priekšmets bez attēliem. Vienkāršoto auto ģeometriju (`detail.grid<1`: riteņi, virsbūve, modeļa daļas, ēna) taisa vienu reizi katram modelim un pārējiem kopē, lai jauna spēlētāja parādīšanās neraustītu kadrus. Kopīgo daļu nemaina un neizmet, maina tikai kopiju.
 
-Virs vārda un kartes punkta krāsā redz, ar ko spēlētājs aizņemts: “Misijā”, “Sacīkstēs”, “Bēg no policijas” vai “Skatās ainu” (`DOING` failā `src/net.js`). To rāda arī istabās. Pie vārda ir viņa auto jauda, un viņu var izaicināt uz dragu ([sacikstes.md](sacikstes.md)).
+Virs vārda un kartes punkta krāsā redz, ar ko spēlētājs aizņemts: “Misijā”, “Sacīkstēs”, “Bēg no policijas” vai “Skatās ainu” (`DOING` failā `src/net.js`). To rāda arī istabās. Spēlētāju var izaicināt uz dragu ([sacikstes.md](sacikstes.md)).
 
 Savai kompānijai ir istabas. Spied **L** un ieraksti vārdu. Sarakstā “Atvērtās istabas” redz nosaukumu, spēlētāju skaitu, gadalaiku un saimnieku, un ar “Iebraukt” tajā tiek uzreiz. Savai istabai var dot nosaukumu (līdz 24 zīmēm) un izvēlēties, vai tā ir sarakstā. Istabā, kuras sarakstā nav, tiek tikai ar saiti vai kodu. Sarakstu dod `/api/istabas`, tukšas istabas tur nerāda. Vienā istabā ir līdz 16 spēlētājiem. Citu auto redzami ar vārdu virs jumta un zilu punktu mazajā kartē. Auto pagaidām brauc cits citam cauri. Gadalaiks istabā ir kopīgs, un to maina istabas saimnieks. No faila atvērta spēle strādā kā līdz šim, bez tīkla.
 

@@ -29,7 +29,7 @@ const list=[
 ];
 const tens=n=>Math.round(n/10)*10;
 /** What a win against a car of `ps` brings, less when he has been beaten `before`. Also against the other players, see together.js. */
-export const stake=(ps,before=false)=>tens(PAY.base+(before?PAY.again:PAY.first)*Math.max(0,Math.min(1200,ps||0)));
+const stake=(ps,before=false)=>tens(PAY.base+(before?PAY.again:PAY.first)*Math.max(0,Math.min(1200,ps||0)));
 /** All of them, the weakest first, each with {id,ps,prize,again}. */
 export const racers=list.map((r,i)=>{
  const ps=Math.round(peak(tuned(specs[r.kind],r.tune)).ps);
