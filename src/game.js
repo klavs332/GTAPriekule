@@ -260,7 +260,7 @@ async function run(){
    b.onclick=()=>{difficulty=id;save('grutiba',id);showLevel();if(mode.racing)notify('Jaunā grūtība sāksies nākamajā sacīkstē',3600)};
  }
  showLevel();
- const keys=new Set(),map=cartography(go),pair=comparison(world,go);
+ const keys=new Set(),map=cartography(go,{aim:p=>mode.aim(p),there:name=>notify('Klāt: '+name),focus:e=>menus.at(e)}),pair=comparison(world,go);
  const bend=bendNote($);
  const simulation=simulationClock(),smooth=betweenSteps(),freshHits=onlyFresh();
  let newsPending=false;
@@ -397,7 +397,7 @@ async function run(){
  const pad=gamepad(undefined,id=>padBinds.keys(id));let away=false,onPad=false;
  const padBinds=keyBinds({saved:read('pultspogas'),save:text=>save('pultspogas',text),list:padActions,ok:padFree,share:padShare,name:n=>labels(pad.id)[n]||''}),keyList=keySetup(binds,padBinds);
  const pressFor=id=>(onPad?padBinds:binds).label(id);
- const menus=padMenu({close:()=>panel(''),back:()=>paused==='career'&&mode.stepBack(),open:name=>name==='career'?mode.toggle():name==='howto'?mode.guide():panel(name),zoom:closer=>$(closer?'plus':'minus').click(),tab:turnTab});
+ const menus=padMenu({close:()=>panel(''),back:()=>paused==='career'?mode.stepBack():paused==='map'&&map.back(),open:name=>name==='career'?mode.toggle():name==='howto'?mode.guide():panel(name),zoom:closer=>$(closer?'plus':'minus').click(),tab:turnTab});
  // A steering wheel, pedals and a shifter: wheel.js. The gear lever of the player: gearbox.js.
  const rig=wheel({saved:read('sture'),save:text=>save('sture',text)}),box=gearbox({manual:read('karba')==='manuala',save:on=>save('karba',on?'manuala':'automats')});
  const force=ffb({turned:()=>rig.value('steer'),saved:read('speks'),save:text=>save('speks',text),facing:()=>rig.facing,
@@ -1067,6 +1067,7 @@ async function run(){
    if(k==='Escape'&&!paused&&!$('who').hidden)return showWho(false);
    if(k==='Escape'&&!paused&&mode.testing)return mode.cancel();
    if(k==='Escape'&&paused==='career'&&mode.stepBack())return;
+   if(k==='Escape'&&paused==='map'&&map.back())return;
    if(k==='Escape'&&paused==='settings')return panel('menu');
    if(k==='Escape'||act==='pause')return panel(paused?'':'menu');
    if(act==='spot')return reportPlace();

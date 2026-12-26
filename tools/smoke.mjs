@@ -58,7 +58,7 @@ function test(){
        check(el(id).getAttribute('aria-pressed')===String(id==='december'),'December view '+id);
      press('KeyK');check(el('stalls').hidden&&el('overlay').hidden&&!el('hud').classList.contains('scene'),'back on the road');
      for(const [name,street] of [['Raiņa 3/5','Raiņa iela'],['Galvenā 1','Galvenā iela'],['Aizputes 14A','Aizputes iela']]){
-       press('KeyM');el('address').value=name;el('find').requestSubmit();captured(1);
+       press('KeyM');el('address').value=name;el('find').requestSubmit();el('racePop').lastChild.click();captured(1);
        check(el('overlay').hidden&&el('street').textContent===street,'December address '+name);
      }
      key('KeyW');for(let i=1;i<=21;i++)captured(i*48);release('KeyW');
@@ -68,7 +68,7 @@ function test(){
    if(mode==='map'){press('KeyM');return}
    if(mode==='driver'){press('KeyC');captured(1);el('toast').hidden=true;return}
    if(mode.startsWith('place')){
-     press('KeyM');el('destinations').children[Number(mode[5])].click();
+     press('KeyM');el('destinations').children[Number(mode[5])].click();el('racePop').lastChild.click();
      if(mode.endsWith('c'))press('KeyC');
      captured(1);el('toast').hidden=true;return;
    }
@@ -84,7 +84,7 @@ function test(){
      run(19);
      check(el('drift').hidden&&Number(el('speed').textContent)<before,'Līgo tyre wall ends the slide');
      release('KeyW');release('KeyD');press('KeyC');run(3);
-     press('KeyM');el('destinations').children[7].click();run(1);
+     press('KeyM');el('destinations').children[7].click();el('racePop').lastChild.click();run(1);
      check(el('street').textContent==='Priekules lidlauks','winter runway');
      finish('PASSED');return;
    }
@@ -148,7 +148,7 @@ function test(){
      press('KeyM');reach('career');press('KeyO');reach('next');for(const [id,lit] of [['next','nextBoss'],['bosses','blacklist'],['races','events'],['shops','shopList']]){reach(id);check(el(lit).classList.contains('lit')&&document.querySelectorAll('.lit').length===1,'lights '+lit)}
      reach('careerEnd');press('KeyO');reach('go');check(/^\\d.* k?m$/.test(text('tourAway'))&&text('tourText').includes('Svilpe'),'how far it is: '+text('tourAway')+text('tourText'));
      // The street of the workshop, whose ring is wider here. The dot must be there again after the jump.
-     press('KeyM');el('address').value='Vaiņodes iela 15A';el('find').requestSubmit();reach('go');key('KeyW');for(let i=0;i<150&&(el('prompt').hidden||!el('promptText').textContent.includes('Svilpe'));i++)look();release('KeyW');key('Space');for(let i=0;i<99&&text('speed')!=='0';i++)look();release('Space');look();
+     press('KeyM');el('address').value='Vaiņodes iela 15A';el('find').requestSubmit();el('racePop').lastChild.click();reach('go');key('KeyW');for(let i=0;i<150&&(el('prompt').hidden||!el('promptText').textContent.includes('Svilpe'));i++)look();release('KeyW');key('Space');for(let i=0;i<99&&text('speed')!=='0';i++)look();release('Space');look();
      press('KeyE');look();check(!el('shop').hidden&&step()==='shop','at the workshop '+step()+text('tourAway')+' '+text('promptText'));press('KeyE');reach('cars');reach('end');
      for(let i=0;i<150&&!el('tour').hidden;i++)look();check(el('tour').hidden&&guide()==='ja'&&!document.querySelector('.lit'),'all is told '+guide());
      check(told.join()===${JSON.stringify(steps.map(s=>s.id).join())},'every step in its order: '+told.join());
@@ -193,7 +193,7 @@ function test(){
      check(saved().money===purse+15000&&text('toast').includes('HESOYAM')&&el('hud').classList.contains('clean')===clean&&el('career').hidden&&el('overlay').hidden,'the cheat word and nothing else: '+saved().money);
      press('Escape');word();check(saved().money===purse+30000&&!el('menu').hidden,'also in the menu');press('Escape');
      // The same race from the free drive: its card on the map, the goal, the jump to its ring and E.
-     const pickRace=id=>{press('KeyM');run(1);el('races').value=id;el('races').dispatchEvent(new Event('change'))},pop=()=>[...el('racePop').querySelectorAll('button')];
+     const pickRace=id=>{press('KeyM');run(1);document.querySelector('#legend [data-id='+id+']').click()},pop=()=>[...el('racePop').querySelectorAll('button')];
      pickRace('drags2');check(!el('racePop').hidden&&!pop().length&&el('racePop').textContent.includes('Atvērsies pēc 1 uzvarēta bosa'),'a race that is still shut');press('KeyM');
      pickRace('diena1');check(pop().length===2&&el('racePop').textContent.includes('Pirmais izaicinājums'),'card of a race');pop()[0].click();run(2);check(el('overlay').hidden&&el('race').hidden,'marked as the goal');
      pickRace('diena1');pop()[1].click();run(2);check(!el('prompt').hidden&&text('promptText')==='Pirmais izaicinājums'&&el('race').hidden,'in the ring: '+text('promptText'));
@@ -411,11 +411,11 @@ function test(){
      hit('b','down');check(aim()===el('goCareer'),'back to the pause menu and down');hit('down');check(aim()===el('goGarage'),'the garage is next');
      hit('a');check(el('overlay').hidden&&!el('stalls').hidden&&el('stalls').dataset.car==='golf3','the garages, first the own car');hit('right');const next=el('stalls').dataset.car;hit('left');check(next!=='golf3'&&el('stalls').dataset.car==='golf3','to the next car and back');
      hit('y');check(!el('garage').hidden&&aim().dataset.car==='golf3','the seasons and the list, at the own car');hit('b');check(el('overlay').hidden&&!el('stalls').hidden,'back to the garages');hit('b');check(el('stalls').hidden&&el('overlay').hidden,'resume');
-     hit('view');check(!el('map').hidden&&aim()===el('destinations').children[0],'map');
-     for(let i=0;i<9&&aim()!==el('streets');i++)hit('up');check(aim()===el('streets'),'list of streets');
+     hit('view');check(!el('map').hidden&&aim()?.matches('#legend summary'),'map');
+     el('mapMore').open=true;run(1);for(let i=0;i<14&&aim()!==el('streets');i++)hit('down');check(aim()===el('streets'),'list of streets');
      hit('a','down','down');check(el('streets').selectedIndex===2,'chooses in a list');hit('b');check(el('streets').selectedIndex===0&&!el('map').hidden,'gives it up');
      hit('a','down','a');check(el('overlay').hidden,'drives to the street');
-     hit('view','a');set('rt',.6);pad.axes[0]=.3;run(50);const fast=Number(text('speed'));check(fast>5,'drives on part of the throttle '+fast);
+     hit('view');el('destinations').children[0].click();run(1);check(el('racePop').contains(aim())&&!el('map').hidden,'the mark goes to the card');hit('b');check(el('racePop').hidden&&!el('map').hidden,'B closes the card first');el('destinations').children[0].click();el('racePop').lastChild.click();run(1);set('rt',.6);pad.axes[0]=.3;run(50);const fast=Number(text('speed'));check(fast>5,'drives on part of the throttle '+fast);
      plugged=false;run(1);check(!el('menu').hidden&&!el('padLost').hidden&&!document.body.classList.contains('pad'),'unplugged: pause');
      press('Escape');run(60);check(Number(text('speed'))<fast,'nothing stays pressed');
      // On that drive from Zviedru vārti lies the first cap: its card stops the game, and the golden button goes on.
@@ -432,7 +432,7 @@ function test(){
      el('goSettings').click();document.querySelector('#settingsTabs [data-tab=grafika]').click();run(1);for(let i=0;i<13&&aim()!==el('motionBlur');i++)keysTo('ArrowDown');
      const blurred=el('motionBlur').valueAsNumber;keysTo('ArrowLeft');check(aim()===el('motionBlur')&&el('motionBlur').valueAsNumber===blurred-5,'arrows change a slider, the mark is on '+(aim()?.id||aim()?.textContent));keysTo('ArrowRight');
      keysTo('Escape','Escape');check(el('overlay').hidden,'Escape closes');
-     keysTo('KeyM');for(let i=0;i<9&&aim()!==el('streets');i++)keysTo('ArrowUp');
+     keysTo('KeyM');el('mapMore').open=true;run(1);for(let i=0;i<14&&aim()!==el('streets');i++)keysTo('ArrowDown');
      keysTo('Enter','ArrowDown','ArrowDown');check(el('streets').selectedIndex===2,'arrows choose in a list');
      keysTo('Escape');check(el('streets').selectedIndex===0&&!el('map').hidden,'Escape gives the list up');keysTo('KeyM');
      window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyO'}));run(1);const kept=aim();
@@ -518,7 +518,7 @@ function test(){
        press('KeyC');captured(3400);press('KeyC');captured(3450);press('KeyC');
      }
    }
-   press('KeyM');el('destinations').children[0].click();captured(2401);
+   press('KeyM');el('destinations').children[0].click();el('racePop').lastChild.click();captured(2401);
    let link='',pano='';
    window.open=url=>link=url;
    Object.defineProperty(el('photo'),'src',{set(url){pano=url}});
@@ -537,10 +537,11 @@ function test(){
    check(el('overlay').hidden&&el('street').textContent==='Galvenā iela','start driving at fire station');
    press('KeyM');check(!el('map').hidden,'map');
    check(el('destinations').children.length===11,'landmarks');
-   el('destinations').children[7].click();captured(.6);
+   el('destinations').children[7].click();el('racePop').lastChild.click();captured(.6);
    check(el('overlay').hidden&&el('street').textContent==='Priekules lidlauks','start on the runway');
    checkBlur();
    press('KeyM');
+   el('destinations').children[1].click();check(!el('mapCard').hidden&&/km|m$/.test(el('racePop').querySelector('dd').textContent),'the card of a place');el('racePop').querySelector('button').click();check(el('overlay').hidden&&el('toast').textContent.includes('Mērķis'),'a goal of his own');press('KeyM');
    check(el('sections').length===14,'route list');
    for(const [id,street] of [['0','Baznīcas iela'],['7','Aizputes iela']]){
      el('sections').value=id;el('sections').dispatchEvent(new Event('change'));captured(.65);
@@ -548,13 +549,13 @@ function test(){
      press('KeyM');
    }
    check(el('houses').options.length===520,'address count');
-   el('address').value='Aizputes 16';el('find').requestSubmit();captured(.75);
+   el('address').value='Aizputes 16';el('find').requestSubmit();el('racePop').lastChild.click();captured(.75);
    check(el('overlay').hidden&&el('street').textContent==='Aizputes iela'&&el('toast').textContent.includes('Aizputes iela 16'),'address start');
    press('KeyM');
    check(el('streets').length===44,'street list');
    check(el('streets').textContent.includes('Vaiņodes iela · 851 m'),'registered length');
    check(el('full').width>300,'canvas');el('plus').click();el('minus').click();
-   el('destinations').children[1].click();check(el('overlay').hidden,'go to church');
+   el('destinations').children[1].click();el('racePop').lastChild.click();check(el('overlay').hidden,'go to church');
    press('KeyC');captured(1);key('KeyW');captured(600);release('KeyW'); // the clutch takes a moment
    check(Number(el('speed').textContent)>0,'accelerate');
    check(el('street').textContent!=='Vaiņodes iela'&&el('street').textContent!=='Ārpus ceļa','on church approach');

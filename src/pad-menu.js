@@ -1,7 +1,7 @@
 // Moving about in the panels with a gamepad or the keyboard. It works on whatever buttons, lists and
 // boxes the open panel has, so new ones need nothing here.
 // Where to begin, if not at the chosen or the golden button. The top of a long panel stays in view.
-const first={menu:'.head button',updates:'#updateGo',install:'.head button',map:'#destinations button',settings:'#levels [aria-pressed=true],[data-on]:not([data-on=spele]) :is(button,input,summary)',story:'#storyGo',career:'#blacklist [aria-pressed=true],#bossGo,#goRaces,#events button'};
+const first={menu:'.head button',updates:'#updateGo',install:'.head button',map:'#legend summary',settings:'#levels [aria-pressed=true],[data-on]:not([data-on=spele]) :is(button,input,summary)',story:'#storyGo',career:'#blacklist [aria-pressed=true],#bossGo,#goRaces,#events button'};
 
 /**
  * The best box to go to from `from`, or -1. Boxes are {left,top,right,bottom}. Prefers what lies
@@ -134,6 +134,8 @@ export function padMenu(host){
  return {
   get aim(){return aim},
   hide,key,
+  /** The mark goes to this button, if there is one now. */
+  at(e){if(aim&&e)point(e)},
   /** Whether the player uses the keyboard: then a panel opens with the mark on it. */
   typed(on){typing=on;if(!on)hide()},
   /** One frame with the panel `name` open, or none. */
