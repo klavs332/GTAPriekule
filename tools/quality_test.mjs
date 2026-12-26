@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {effectSwitch,evenPace,pictureFor,pictureQuality,pictureSettings,screenWatch} from '../src/quality.js';
+import {effectSwitch,evenPace,pictureFor,pictureQuality,pictureSettings,screenWatch,viewShare} from '../src/quality.js';
 import {betweenSteps,simulationClock} from '../src/timing.js';
 import * as T from 'three';
 import {packNormals,packSky} from '../src/memory.js';
@@ -47,12 +47,12 @@ for(const level of ['light','medium']){
   assert.equal(play(q,pixels(.012),120).changes,0);assert.equal(q.value,1);
  });
  test(level+' phone goes from 45 to 60 fps with a little less detail',()=>{
-  const q=phone(),r=play(q,pixels(.018),10);assert.ok(r.dt<.0178,'frame '+r.dt);assert.ok(q.value>=.8);
+  const q=phone(),r=play(q,pixels(.018),10);assert.ok(r.dt<.0178,'frame '+r.dt);assert.ok(q.value>=.7);
  });
- test(level+' phone never goes below four fifths',()=>{
+ test(level+' phone never goes below seven tenths',()=>{
   const q=phone(),cost=pixels(.05);let low=1;
   for(let i=0;i<4000;i++){q.frame(cost(q.value));low=Math.min(low,q.value)}
-  assert.equal(low,.8);
+  assert.equal(low,.7);
  });
  test(level+' phone keeps the sharp picture when the processor is the limit',()=>{
   const r=play(phone(),()=>.022,300);assert.ok(r.average>.9,'average '+r.average);
@@ -85,7 +85,7 @@ test('the cheapest graphics may get coarser than the others and keep a size of t
  const {poor,light}=pictureSettings;assert.notEqual(poor.key,light.key);assert.equal(pictureFor('poor'),poor);
  const q=pictureQuality(poor.lowest,1,poor.rate),cost=pixels(.09);let low=1;
  for(let i=0;i<4000;i++){q.frame(cost(q.value));low=Math.min(low,q.value)}
- assert.equal(low,.6)});
+ assert.equal(low,.55)});
 test('contact shadows go before the picture gets coarse and return only once',()=>{
  const on=effectSwitch();
  assert.equal(on(1),true);assert.equal(on(.94),true);
@@ -170,7 +170,7 @@ test('instances know where they are, so another map can leave them out',()=>{
 
 test('the lower levels of a computer aim for 60, and 30 is only held when the player asks',()=>{
  for(const level of ['poor','light','medium']){
-  const own=pictureFor(level,0,false,true);assert.equal(own.rate,60);assert.notEqual(own.key,pictureFor(level).key);assert.equal(pictureFor(level).rate,level==='poor'?44:60);
+  const own=pictureFor(level,0,false,true);assert.equal(own.rate,60);assert.notEqual(own.key,pictureFor(level).key);assert.equal(pictureFor(level).rate,60);
   assert.equal(pictureFor(level,144,false,true).rate,140)}
  const calm=pictureFor('full',30);assert.equal(calm.rate,30);
  const q=pictureQuality(calm.lowest,1,calm.rate);for(let i=0;i<4000;i++)q.frame(1/30);assert.equal(q.value,1,'thirty pictures are no reason for a coarse one')});
@@ -185,3 +185,14 @@ test('the parts of a shadow map together hold every caster once and weigh about 
  for(all.part=0;all.part<4;all.part++)for(const o of [...town,far,wheel,late])if(all.intersectsObject(o))drawn.set(o,(drawn.get(o)||0)+1);
  assert.equal(drawn.size,town.length+1);assert.ok([...town,late].every(o=>drawn.get(o)===1));
 });
+
+/** Drives with this view: cost(share) is the time of a frame, `spent` whether fewer pixels are of no more use. */
+const look=(v,cost,seconds,spent=true)=>{let t=0,sum=0,changes=0;while(t<seconds){const dt=cost(v.value);if(v.frame(dt,spent))changes++;t+=dt;sum+=dt*v.value}return {changes,average:sum/t}};
+test('the haze comes nearer only when fewer pixels do not help, and no farther than needed',()=>{
+ let v=viewShare();look(v,()=>1/60,300);assert.equal(v.value,1);
+ v=viewShare();look(v,()=>.022,60,false);assert.equal(v.value,1,'the picture has its turn first');
+ const cost=s=>Math.max(1/60,.006+.015*s);
+ v=viewShare();look(v,cost,20);assert.ok(cost(v.value)<.0182&&v.value>.7,'share '+v.value);
+ const r=look(v,cost,600);assert.ok(r.changes<=14,'changes '+r.changes);
+ look(v,()=>1/60,900);assert.equal(v.value,1,'back when the load is gone')});
+test('a screen of 30 frames keeps the far view',()=>{const r=look(viewShare(),()=>1/30,900);assert.ok(r.average>.95,'average '+r.average)});

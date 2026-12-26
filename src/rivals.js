@@ -202,14 +202,28 @@ const body=(kind,spec,place)=>({x:place.x,z:place.z,dir:place.dir,speed:0,steer:
 const REACH=60; // steps of 20 cm to either side in which he looks for asphalt
 /** The middle of the road with every corner drawn out over some thirty metres. The ends stay where they are. */
 function rounded(track){
- let p=track.map(([x,z])=>[x,z]);
- for(let round=0;round<64;round++)p=p.map((q,i)=>i&&i<p.length-1?[0,1].map(k=>(p[i-1][k]+2*q[k]+p[i+1][k])/4):q);
- return p;
+ const n=track.length;let x=Float64Array.from(track,p=>p[0]),z=Float64Array.from(track,p=>p[1]),u=x.slice(),v=z.slice();
+ for(let round=0;round<64;round++){
+  for(let i=1;i<n-1;i++){u[i]=(x[i-1]+2*x[i]+x[i+1])/4;v[i]=(z[i-1]+2*z[i]+z[i+1])/4}
+  [x,u]=[u,x];[z,v]=[v,z];
+ }
+ return track.map((_,i)=>[x[i],z[i]]);
 }
+/** Runs work that is cut into pieces, a generator, to its end at once. */
+export const whole=job=>{let r;do r=job.next();while(!r.done);return r.value};
 /** The line through the corners: from the outer edge of the asphalt to the inner one and out again. */
-const lines=new WeakMap();
-function racingLine(route){
- if(lines.has(route))return lines.get(route);
+const lines=new WeakMap(),plotting=new WeakMap();
+function racingLine(route){return lines.get(route)||whole(lineBits(route))}
+/** The same a piece at a time: it takes a phone up to a second. Whoever asks next goes on where the last one stopped. */
+export function* lineBits(route){
+ while(!lines.has(route)){
+  if(!plotting.has(route))plotting.set(route,plot(route));
+  try{plotting.get(route).next()}catch(e){plotting.delete(route);throw e}
+  yield;
+ }
+ plotting.delete(route);return lines.get(route);
+}
+function* plot(route){
  const T=route.track,n=T.length,[cx,cz,low,high,off,x,z,bend]=Array.from({length:8},()=>new Float64Array(n));
  // Where the middle of his car may be: anywhere on his own road, and on the asphalt of the rounded corner on the inside of a bend.
  const own=(u,v,i,more=-SIDE)=>{for(let d=0;d<=12;d++)for(const k of d?[i-d,i+d]:[i])if(k>=0&&k<n&&(T[k][0]-u)**2+(T[k][1]-v)**2<=(T[k][2]+more)**2+1)return true;return false};
@@ -233,6 +247,7 @@ function racingLine(route){
   // Out of a bend a car drifts wide, so only the inner edge is taken to the last inch.
   const spare=Math.min(route.loose?LOOSE:SPARE,(high[i]-low[i])/2);
   if(way<30)high[i]-=spare;if(way>-30)low[i]+=spare;
+  yield;
  }
  // Past the point where two rays come together the line would turn back on itself.
  for(let i=1;i<n;i++){
@@ -248,13 +263,13 @@ function racingLine(route){
  // Every point moves to where the way bends as much as just before and just after it, first in long strokes
  // and then finer. So the bend spreads as far as the edges let it: wide in, tight at the apex, wide out.
  for(const span of [16,8,4,2,1]){
-  for(let round=0;round<ROUNDS*Math.sqrt(span);round++)for(let i=2*span;i<n-2*span;i+=span){
+  for(let round=0;round<ROUNDS*Math.sqrt(span);round++){for(let i=2*span;i<n-2*span;i+=span){
    const p=i-span,q=i+span,before=at(p-span,p,i),after=at(i,q,q+span),l=Math.sqrt((x[i]-x[p])**2+(z[i]-z[p])**2),r=Math.sqrt((x[q]-x[i])**2+(z[q]-z[i])**2),want=(r*before+l*after)/(l+r);
    // On the straight between its neighbours it would not bend at all; a little off it shows how much a metre does.
    const dx=x[q]-x[p],dz=z[q]-z[p],flat=((x[p]-M[i][0])*dz-(z[p]-M[i][1])*dx)/((cx[i]*dz-cz[i]*dx)||1e-9);
    const some=turn(x[p],z[p],M[i][0]+cx[i]*(flat+.1),M[i][1]+cz[i]*(flat+.1),x[q],z[q]);
    if(Math.abs(some)>1e-9)put(i,flat+.1*want/some);
-  }
+  }yield}
   // The points between them follow the same curve, for the next finer round.
   if(span>1)for(let i=2*span;i<n-3*span;i+=span){const m=i+span/2,h=span/2;put(m,(9*(off[i]+off[i+span])-off[i-span]-off[i+2*span])/16);for(let k=1;k<h;k++){put(i+k,off[i]+(off[m]-off[i])*k/h);put(m+k,off[m]+(off[i+span]-off[m])*k/h)}}
  }
@@ -265,7 +280,7 @@ function racingLine(route){
   const from=i;let apex=i;while(i<n-1&&bend[i]>.016){if(bend[i]>bend[apex])apex=i;i++}
   const p=apex-3,q=apex+3;if(p>=0&&q<n)corners.push({from,apex,to:i,side:Math.sign((x[apex]-x[p])*(z[q]-z[apex])-(z[apex]-z[p])*(x[q]-x[apex]))||1});
  }
- const line={x,z,bend,low,high,cx,cz,off,corners};lines.set(route,line);return line;
+ lines.set(route,{x,z,bend,low,high,cx,cz,off,corners});
 }
 /** What his tyres hold on the road of this race. */
 const holds=(spec,route,snow)=>route.loose?gripOn(spec.tyre,1,snow):spec.tyre.grip*(snow?.46:1);

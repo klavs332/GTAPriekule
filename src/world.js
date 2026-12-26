@@ -16,13 +16,13 @@ import {groundSheets} from './ground-painter.js';
 import {garageStudio} from './garage-studio.js';
 import {lights,radiance} from './light.js';
 import {packNormals,packSky,standStill} from './memory.js';
-import {hazeEnd} from './haze.js';
+import {hazeEnd,sight} from './haze.js';
 import {bladeView} from './in-view.js';
 import {landmarkOf} from './ahead.js';
 import {makeCar} from './cars.js';
 import {scuffPaint} from './scuffs.js';
 import {cabinWork,later} from './cabin-finish.js';
-import {shaderWork,warmPhone} from './shader-work.js';
+import {quietShaders,shaderWork,warmPhone} from './shader-work.js';
 import {carDamage} from './car-damage.js';
 import {breakableGlass} from './broken-glass.js';
 import {sizeOf,wade} from './contact.js';
@@ -71,7 +71,7 @@ import {liepajasYards} from './liepajas-yards.js';
 import {streetLife} from './street-life.js';
 import {greenery} from './greenery.js';
 import {juduKapi} from './judu-kapi.js';
-import {CALM,effectSwitch,pictureFor,pictureQuality} from './quality.js';
+import {CALM,effectSwitch,pictureFor,pictureQuality,viewShare} from './quality.js';
 import {postEffects} from './post.js';
 import {passersBy} from './life-models.js';
 import {outdoors} from './outdoors.js';
@@ -129,6 +129,7 @@ function gates(scene){
 }
 export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=false,look:dressed=()=>({}),onHeavy=()=>{},onGlass}={}){
  const renderer=new T.WebGLRenderer({canvas,antialias:!light,powerPreference:'high-performance'});
+ quietShaders(renderer.getContext());
  perf.attach(renderer);
  renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error(gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1,.05,705);
@@ -304,12 +305,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let sway=0;
  const heavy=()=>{rememberSlow();onHeavy()},watch=ultra?slowWatch(heavy,.024):!light||touch&&!poor?slowWatch(heavy):()=>{};
  let spared=false; // the player has asked for fewer pictures, so they do not mean a slow computer
- let sizeKey,quality,effects;
+ let sizeKey,quality,effects,farther,shows=0; // shows: how many frames a second the screen is known to show
  /** `screen` is how many frames a second the screen shows, when the player wants them all, or CALM for few. Otherwise 0. */
  function aim(screen=0){
   const {key,lowest,rate}=pictureFor(poor?'poor':level,screen,ultra,!touch);spared=screen===CALM;
   let known;try{known=Number(localStorage.getItem(key))||1}catch{}
-  sizeKey=key;quality=pictureQuality(lowest,known,rate);effects=effectSwitch();
+  sizeKey=key;quality=pictureQuality(lowest,known,rate);farther=viewShare(Math.min(rate,60));sight.goal=farther.value;effects=effectSwitch();
   post.enable(effects(quality.value));
  }
  aim();
@@ -486,7 +487,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const leaping=leap.step(real,car,!!fall||reducedMotion||!!reel||inspecting||services.boxes.filming),under=fall?null:sinking(car),inside=!!reel||(cockpit()&&!fall||!!fall&&accident.within)&&!leaping&&!under; // it is seen from outside as it goes down
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   camera.aspect=shape;
-  if(Math.abs(speed)>1&&!spared)watch(real);
+  if(Math.abs(speed)>1&&!spared)watch(real,shows);
+  if(dt>0&&Math.abs(speed)>1&&farther.frame(real,quality.spent))sight.goal=farther.value;
   if(dt>0&&Math.abs(speed)>1&&quality.frame(real)){
    perf.event('izšķirtspēja',quality.value.toFixed(2));resize();land.grass(quality.value);post.enable(effects(quality.value));
    try{localStorage.setItem(sizeKey,quality.value.toFixed(2))}catch{}
@@ -759,14 +761,15 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  async function warm(){
   land.grass(quality.value);
   scene.updateMatrixWorld(true);
-  if(!light){track.build();await step(.68)}
+  // The things beside the Līgo track, whole and near enough to make all their lists: otherwise the first visit freezes the picture.
+  track.build();track(2100,-1300);await step(.68);
   // Cars in garages and lots are not needed for the first picture: they come when he is near, or in rest().
   chores=errands();quiet=performance.now()+4000;
   saloons.finish(car.x,car.z);
   for(const [i,f] of updates.entries()){f(car.x,car.z);await step(.68+.08*(i+1)/updates.length)}
   if(touch)await warmPhone(renderer,scene,camera,step);
   else renderer.compile(scene,camera);
-  post.compile();
+  post.compile();updates[0].prime(scene);
   // The browser builds the shaders in the background. Where it cannot, all of them count as ready at once.
   const from=performance.now(),{programs}=renderer.info;
   for(;;){
@@ -814,5 +817,5 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   },
   studioCar,
   /** The cars of a race that may start soon, see peers.js. */
-  caps:tins,expect:company.expect,ahead,finished,visit:land.visit,warm,resize,reset,rest,straighten,cycle,inspect,show,stage,turnStage,turnTo,setCar,neon,tryOn,raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
+  caps:tins,expect:company.expect,ahead,finished,visit:land.visit,warm,resize,reset,rest,straighten,cycle,inspect,show,stage,turnStage,turnTo,setCar,neon,tryOn,screen(rate){shows=rate},raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

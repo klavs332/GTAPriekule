@@ -2,7 +2,8 @@ import {race,drags} from './rivals.js';
 import {sharedTree} from './drag.js';
 import {signSVG} from './race-kinds.js';
 import {routes} from './routes.js';
-import {blocked} from './town.js';
+import {blocked,car} from './town.js';
+import {prepare} from './guide.js';
 // Races against real people: one invites, whoever wants to joins, and the server starts them all at the same moment.
 // Everybody drives on his own computer. The others are the cars that come over the network, and nobody can be pushed.
 // The server's half is `begin` and `racing` in server/server.mjs.
@@ -223,6 +224,7 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
    }else if(m.t==='rn'){
     const route=courses.find(r=>r.id===m.r);if(!route)return;
     const fresh=call?.no!==m.no;call={no:m.no,by:m.by,name:m.name,route,at:now()+m.left,in:m.in};
+    if(inside())prepare(route,car,{ms:3}); // he is still driving about: the arrows have to be ready at the start
     if(fresh&&(m.by===net.id||free())&&!paused())sound.detector(1);
    }else if(m.t==='rx'){if(call?.no!==m.no)return;const mine=inside();call=null;if(mine&&m.why)notify('Šoreiz neviens nepieteicās. Pamēģini vēlreiz, kad ir vairāk spēlētāju',4200)}
    else if(m.t==='rs'){

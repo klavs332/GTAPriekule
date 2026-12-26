@@ -150,7 +150,9 @@ function shell(damage=bodyDents){
   }
   assert.fail('No such point on the shell');
  };
- return {panel,whole,fixed,dents,sample};
+ // The panels are bent a few milliseconds a frame. Frames without time let them finish.
+ const settled=damage===bodyDents?{hit(...now){dents.hit(...now);for(let i=0;i<50;i++)dents.hit(0,[])},repair:()=>dents.repair(),dispose:()=>dents.dispose()}:dents;
+ return {panel,whole,fixed,dents:settled,sample};
 }
 test('A blow folds the bonnet locally, repeated hits deepen it and repair restores the original paint and shape',()=>{
  const {panel,whole,fixed,dents,sample}=shell(),hit=speed=>[{x:0,z:-2,nx:0,nz:1,speed}];

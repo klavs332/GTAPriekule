@@ -80,6 +80,19 @@ function passatWheel(wheel,side,mats){
  wheel.add(cap,mats.emblem,[side*.0966,0,0],[0,side*pi/2,0]);
 }
 
+// The shapes of a wheel are worked out once for each side and level: they were more than half of the work of a Passat.
+const made=new Map();
+function passatRim(side,mats){
+ const names=Object.keys(mats),key=[side,detail.grid<1,...names.map(n=>!!mats[n].map)].join();
+ if(!made.has(key)){
+  const wheel=assembly(new T.Group());passatWheel(wheel,side,mats);
+  made.set(key,wheel.finish().children.map(o=>{if(o.material===mats.alloy)resurface(o.geometry);return [names.find(n=>mats[n]===o.material),o.geometry]}));
+ }
+ const rim=new T.Group();
+ for(const [name,geometry] of made.get(key)){const mesh=new T.Mesh(geometry.clone(),mats[name]);mesh.castShadow=mesh.receiveShadow=!mats[name].isMeshBasicMaterial;rim.add(mesh)}
+ return rim;
+}
+
 const PLATES=[[.462,-2.314,pi,0],[.802,2.252,0,-.19]];
 const BADGES=[[.047,[0,.945,2.257],-.22]];
 /** Everything cars.js needs to finish the car. `emblem` and `medal` are the VW badge, `tucked` hides what a steered tyre would push through the wing. */
@@ -96,10 +109,7 @@ export function buildPassat({remote,phone,low,color,number,tucked,emblem,medal})
   disc:finish(noSnow(enamel(0x1d1f21,16,0x1c1c1c)),'rotor'),chrome:noSnow(lacquer(0xcfd5da))};
  const caliper=noSnow(enamel(0x54585b,24,0x2a2a2a));
  const wheels=[-1,1].flatMap(side=>AXLES.map(z=>{
-  const pivot=new T.Group(),wheel=assembly(pivot);group.add(pivot);pivot.position.set(side*TRACK,HUB,z);
-  passatWheel(wheel,side,own);
-  const rolling=wheel.finish();
-  for(const o of rolling.children)if(o.material===own.alloy)resurface(o.geometry);
+  const pivot=new T.Group(),rolling=passatRim(side,own);group.add(pivot);pivot.add(rolling);pivot.position.set(side*TRACK,HUB,z);
   const brake=new T.Mesh(golfCaliper(side,z<0,low),caliper);brake.position.x=-side*.015;brake.name='Passat caliper';brake.receiveShadow=true;pivot.add(brake);
   for(const o of rolling.children)if(o.material.userData.follow)o.onBeforeRender=o.material.userData.follow;
   return {pivot,rolling,front:z<0};

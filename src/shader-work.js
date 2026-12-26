@@ -5,6 +5,15 @@ const SLICE=3,GAP=5;    // milliseconds of this work in one frame, whoever asks 
 const PATIENCE=8000;    // never waits longer: better one slow frame than a car that nobody sees
 const BLIND=400;        // where the browser cannot tell what is finished: milliseconds it gets after the last one
 
+/**
+ * At the first use of a shader three.js asks for three logs of it, and each question waits for the graphics card.
+ * They are only read when it has failed, so one question about that is enough.
+ */
+export function quietShaders(gl){
+ const program=gl.getProgramInfoLog.bind(gl),shader=gl.getShaderInfoLog.bind(gl);let failed=false;
+ gl.getProgramInfoLog=p=>(failed=!gl.getProgramParameter(p,gl.LINK_STATUS))?program(p):'';
+ gl.getShaderInfoLog=s=>failed?shader(s):'';
+}
 /** The things of a group by their material, as three.js builds shaders for a material and the shape it lies on. */
 export function byMaterial(group){
  const lists=new Map();

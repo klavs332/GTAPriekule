@@ -3,7 +3,8 @@ import {town,car,lineUp,places,drive,surface,wheelGround,ICE,onPond,blocked,carB
 import {plunge,sink,sinking,TOW} from './sink.js';
 import {ligoStart,trials} from './ligo.js';
 import {dimensions} from './vehicle-dimensions.js';
-import {Sound} from './audio.js';
+import {Sound,ahead as waves} from './audio.js';
+import {write} from './text.js';
 import {Music} from './music.js';
 import {mixer} from './mixer.js';
 import {cartography} from './map.js';
@@ -78,7 +79,7 @@ import {life} from './life.js';
 import {viewpoint,views,sections,sectionStart} from './compare.js';
 const $=id=>document.getElementById(id);
 /** Writes only what has changed: the same words anew may still make the browser lay out the line, and these come in every frame. */
-const setText=(id,text)=>{const el=$(id),words=String(text);if(el.textContent!==words)el.textContent=words};
+const setText=(id,text)=>write($(id),text);
 function clock(t){
  const cs=Math.round(t*100);
  return Math.floor(cs/6000)+':'+String(Math.floor(cs/100)%60).padStart(2,'0')+','+String(cs%100).padStart(2,'0');
@@ -135,9 +136,9 @@ function tell(s,duration=2600){
  waiting.push([s,duration]);if(waiting.length>4)waiting.shift();
 }
 /** The same scale as in the cabin: every car has its own top and its own fuel cut. */
-let scale=null,scaled='';
+let scale=null,scaled='',turned='';
 function dial(kind){
- scaled=kind;scale=tachometer(kind);
+ scaled=kind;scale=tachometer(kind);turned='';
  const {top,red}=scale,angle=n=>4.68*n/top-2.34;
  const xy=(a,r)=>[110+r*Math.sin(a),110-r*Math.cos(a)].join(' ');
  let svg='';
@@ -147,7 +148,9 @@ function dial(kind){
     if(major)svg+='<text x="'+(110+105*Math.sin(a))+'" y="'+(110-105*Math.cos(a))+'" fill="'+color+'">'+n/1000+'</text>';
  }
  const arc=(from,to)=>'M'+xy(angle(from),81)+' A81 81 0 '+(angle(to)-angle(from)>Math.PI?1:0)+' 1 '+xy(angle(to),81);
- $('dial').innerHTML=svg+'<path stroke="#ffffff40" stroke-width="4" d="'+arc(0,red)+'"/><path stroke="#ff785f99" stroke-width="4" d="'+arc(red,top)+'"/><path id="rev" pathLength="100" stroke="#fff" stroke-width="4" d="'+arc(0,top)+'"/>';
+ $('dial').innerHTML=svg+'<path stroke="#ffffff40" stroke-width="4" d="'+arc(0,red)+'"/><path stroke="#ff785f99" stroke-width="4" d="'+arc(red,top)+'"/>';
+ // The needle lies over the dial in a picture of its own, with its shadow under it, so that the dial itself is drawn only once.
+ $('rev').innerHTML='<path class="dark" pathLength="100" d="'+arc(0,top)+'"/><path pathLength="100" d="'+arc(0,top)+'"/>';
 }
 function meters(s,sound){
  const speed=Math.abs(car.speed)*3.6;
@@ -157,7 +160,8 @@ function meters(s,sound){
  setText('speed',Math.round(speed));setText('gear',car.engine?.manual?car.engine.free?'N':car.engine.gear<0?'R':String(car.engine.gear+1):speed<.3?'N':car.speed<0?'R':String(sound.gear+1));
  $('abs').classList.toggle('on',!!car.abs);
  if(scaled!==car.kind)dial(car.kind);
- $('rev').setAttribute('stroke-dasharray',Math.min(100,sound.rpm/scale.top*100).toFixed(1)+' 100');
+ // A fifth of a hundredth is half a pixel to a pixel and a half of the arc.
+ const part=(Math.round(Math.min(100,sound.rpm/scale.top*100)*5)/5).toFixed(1)+' 100';if(part!==turned)$('rev').setAttribute('stroke-dasharray',turned=part);
  const metres=Math.round(car.km*1000);
  setText('distance',metres<1000?metres+' m':(metres/1000).toFixed(3).replace('.',',')+' km');
 }
@@ -807,9 +811,9 @@ async function run(){
  }
  function driftMeter(){
    const s=mode.slide||slideRun;if(s.points<25){if(mode.slide)$('drift').hidden=true;return}
-   $('drift').hidden=false;$('driftPoints').textContent=Math.round(s.points);
+   $('drift').hidden=false;setText('driftPoints',Math.round(s.points));
    const wall=mode.beside;$('drift').classList.toggle('near',!!wall&&wall.worth>=2);
-   $('driftInfo').textContent=Math.round(Math.abs(car.slip)*180/Math.PI)+'° · ×'+s.factor+(wall&&wall.gap<5?' · siena '+wall.gap.toFixed(1).replace('.',',')+' m ×'+wall.worth.toFixed(1).replace('.',','):'')+(!mode.slide&&s.best?' · rekords '+s.best:'');
+   setText('driftInfo',Math.round(Math.abs(car.slip)*180/Math.PI)+'° · ×'+s.factor+(wall&&wall.gap<5?' · siena '+wall.gap.toFixed(1).replace('.',',')+' m ×'+wall.worth.toFixed(1).replace('.',','):'')+(!mode.slide&&s.best?' · rekords '+s.best:''));
  }
  function chooseCar(id,quiet=false){
    if(!mode.life.has(id))return;
@@ -1063,9 +1067,8 @@ async function run(){
        }
      }else next++;
    }
-   $('lap').textContent=next+' / '+(trial.gates.length-1);
-   $('timer').textContent=clock(lap);
  }
+ function timed(){if(race){setText('lap',next+' / '+(trial.gates.length-1));setText('timer',clock(lap))}}
  function toggleMap(){panel(paused==='map'?'':'map')}
  function camera(){if(!story.held&&!film.active){views++;notify(world.cycle())}}
  function fullscreen(){
@@ -1187,7 +1190,7 @@ async function run(){
    if(recovering)return;
    const came=perf.on?performance.now():0;readPad(now);guide.step(now);mode.prepare();
    if(paused||away||!rig.on)letGo();
-   if(paused){world.rest((paused==='updates'||paused==='menu')&&!occupied(),true);if(screen.see(now)){save('ekrans',String(screen.rate));hertz=screen.rate;if(rate==='140')frames()}fps?.rest();perf.rest();steady.rest();backdrop(now);requestAnimationFrame(frame);return}
+   if(paused){world.rest((paused==='updates'||paused==='menu')&&!occupied(),true);if(screen.see(now)){save('ekrans',String(screen.rate));hertz=screen.rate;world.screen(hertz);if(rate==='140')frames()}fps?.rest();perf.rest();steady.rest();backdrop(now);requestAnimationFrame(frame);return}
    screen.rest();
    if(idleSince&&now-idleSince>1900){
     // At rest keep steps and wingbeats smooth without redrawing an entire
@@ -1278,7 +1281,7 @@ async function run(){
      sound.rollover(blow);
      if(!calm)pad.rumble(blow.strength);
    }
-   perf.to('rādītāji');meters(s,sound);driftMeter();recorder.tick();
+   perf.to('rādītāji');meters(s,sound);driftMeter();timed();recorder.tick();
    $('load').hidden=true;
    perf.to('darbi stāvot');world.rest(Math.abs(car.speed)<.2&&!car.gas&&!occupied());perf.end();
    requestAnimationFrame(frame);

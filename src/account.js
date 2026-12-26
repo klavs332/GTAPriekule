@@ -1,4 +1,5 @@
 import {progress} from './saves.js';
+import {idle} from './idle.js';
 // The account keeps a copy of the progress on the server (`accounts` in server/server.mjs). The game itself always plays from
 // the browser's storage, so a guest needs no server and a lost connection stops nobody. What the guest had is put aside while
 // somebody is signed in, and comes back when he signs out.
@@ -128,7 +129,7 @@ export function account({storage,close,flush,reload,changed,say,ask=post,availab
  }
  if(available){
   if(me)check(printOf(copy()));
-  const timer=setInterval(()=>push(),EVERY);timer.unref?.();
+  const timer=setInterval(()=>idle(()=>push()),EVERY);timer.unref?.();
   page.addEventListener?.('storage',e=>{if(e.key===KEY||e.key===null)moved()});
   // career-mode.js stores the career on pagehide as well; flush() makes the order unimportant.
   page.addEventListener?.('pagehide',()=>push(true));
