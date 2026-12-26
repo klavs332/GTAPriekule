@@ -826,7 +826,7 @@ async function run(){
    const quit=mode.quit()||race;stopRace();if(quit)notify('Sacīkste pārtraukta');
    visitGarages(id);
  }
- for(const {id,name,detail} of [...garage].sort((a,b)=>collection.indexOf(a.id)-collection.indexOf(b.id))){
+ for(const {id,name,detail} of garage.filter(g=>collection.includes(g.id)).sort((a,b)=>collection.indexOf(a.id)-collection.indexOf(b.id))){
    const b=document.createElement('button'),title=document.createElement('b'),text=document.createElement('span');
    b.dataset.car=id;title.textContent=name;text.textContent=detail;b.innerHTML='<svg viewBox="0 0 24 24"><use href="#lock-icon"/></svg>';b.append(title,text);
    b.onclick=()=>pickCar(id);$('cars').append(b);

@@ -9,7 +9,7 @@ import {given} from './boss-cars.js';
 import {REWARD,caps,known} from './caps.js';
 // The career without any drawing: money, races won, and the state of each car.
 export const FIRST='golf3'; // the car everyone starts with: the pay for the errand in story.js
-export const BUS='t5'; // the van of that errand comes along with the first boss beaten
+export const BUS='t5'; // the van of that errand is only borrowed: it never stands in his garage
 export const TOLD=2; // `story`: 0 the race in the Getz, 1 the load in the van, 2 all told
 export const START=250,DIESEL=fuelPrice,PETROL=petrolPrice,CREDIT=10,REPAIR=3; // euros; per litre; litres; per lost per cent
 export const RESALE={car:.5,part:.4,least:100}; // of what the car and its parts cost new; euros
@@ -93,13 +93,13 @@ export const lots=plans.map(l=>({...l,cars:l.cars.filter(c=>!ladder.some(e=>e.wi
 /** The lot this boss opens, and the one that sells this car. */
 export const lotOf=boss=>lots.find(l=>l.boss===boss.id),lotWith=kind=>lots.find(l=>l.cars.some(c=>c.kind===kind));
 /** Who has to be beaten for this car, to win it or to buy it. Undefined for the first one. */
-export const keeper=kind=>kind===BUS?ladder[0]:ladder.find(e=>e.wins===kind||e.id===lotWith(kind)?.boss);
-/** Every car in the order it can be had. */
-export const collection=[...new Set([FIRST,BUS,...ladder.flatMap(e=>e.wins?[e.wins]:lotOf(e).cars.map(c=>c.kind))])];
+export const keeper=kind=>ladder.find(e=>e.wins===kind||e.id===lotWith(kind)?.boss);
+/** Every car in the order it can be had. The borrowed van is not among them. */
+export const collection=[...new Set([FIRST,...ladder.flatMap(e=>e.wins?[e.wins]:lotOf(e).cars.map(c=>c.kind))])];
 /** What this car costs new, without anything done to it. */
 export const valueOf=kind=>lotWith(kind)?.cars.find(c=>c.kind===kind&&!c.tuned).price??worth[kind];
-/** Every car of the player's: the first one, the van, the ones won and bought, without those he has `sold`. */
-const garageOf=(beaten,owned,sold=[])=>collection.filter(k=>!sold.includes(k)&&(k===FIRST||k===BUS&&beaten>0||owned.includes(k)||ladder.slice(0,beaten).some(e=>e.wins===k)));
+/** Every car of the player's: the first one, the ones won and bought, without those he has `sold`. */
+const garageOf=(beaten,owned,sold=[])=>collection.filter(k=>!sold.includes(k)&&(k===FIRST||owned.includes(k)||ladder.slice(0,beaten).some(e=>e.wins===k)));
 /**
  * The garages of a stored career, each with {kind,nose}: `nose` when the car was driven in forwards. There were
  * six once, and any number of cars. `count` is how many he has now. When there are too many cars, the one he is `driving` keeps its place, then
@@ -122,19 +122,17 @@ const RED='classic',REFUND=700;
 const VERSION=4,SEVEN=7,ANDA=3,BEFORE=[RED,'xc60','e91','e46t','bmw','golf','cls500'];
 /** {beaten,owned,red,anda,klavs,golf} of a stored career; `red`: had the red coupe; `klavs`: beaten, but Gatis comes first now; `golf`: Gatis' own, to be fitted. */
 function reached(old){
- const van=isVeteran(old)?[BUS]:[],red=[old.owned].flat().includes(RED);
+ const red=[old.owned].flat().includes(RED);
  const now=old.version===VERSION||!Object.keys(old).length,n=Math.floor(number(old.beaten,0,now?ladder.length:SEVEN,0)),past=n=>({beaten:n>ANDA?n+1:n,anda:n>ANDA});
- if(now||old.version===3)return {...now?{beaten:n}:past(n),red,owned:[...van,...Array.isArray(old.owned)?collection.filter(k=>old.owned.includes(k)&&!van.includes(k)):[]]};
+ if(now||old.version===3)return {...now?{beaten:n}:past(n),red,owned:Array.isArray(old.owned)?collection.filter(k=>old.owned.includes(k)):[]};
  const all=Math.min(SEVEN,old.version===2||!n?n:n+2);
- return {...past(all===5?4:all),red:all>0,owned:[...van,'bora',...BEFORE.slice(1,all)],klavs:all===5,golf:old.version!==2&&all>5};
+ return {...past(all===5?4:all),red:all>0,owned:['bora',...BEFORE.slice(1,all)],klavs:all===5,golf:old.version!==2&&all>5};
 }
 const parse=text=>{try{return JSON.parse(text)||{}}catch{return {}}};
 /** How a car of a stored career looks, for the same moment. */
 export const lookIn=(saved,kind)=>career({saved}).look(kind);
 /** The cars a stored career may drive, for the moment before the career itself is there. */
 export const carsIn=(saved,driving)=>career({saved,driving}).cars;
-/** A career from before the story: it has something in it but does not know how far the story was. The van was everyone's then. */
-const isVeteran=old=>Object.keys(old).length>0&&!('story' in old);
 /** How far the story of the beginning has been told in a stored career. */
 export const storyIn=saved=>{const old=parse(saved);return Number.isInteger(old.story)?clamp(old.story,0,TOLD):Object.keys(old).length?TOLD:0};
 const number=(v,low,high,other)=>typeof v==='number'&&Number.isFinite(v)?clamp(v,low,high):other;
@@ -158,6 +156,9 @@ export function fresh(from=0){
  return JSON.stringify(career({saved:JSON.stringify({version:VERSION,money:TEST,beaten,races:next?.races,
   wins:Object.fromEntries(won.flatMap(rounds).map(e=>[e.id,1]))})}).state);
 }
+
+/** Euros that everything put into a car costs new. */
+const workIn=t=>Object.entries({...parts,...tyres}).reduce((sum,[id,{price}])=>sum+(t[id]===true?price:0),0)+(t.stage2?stage2.price:t.ecu?remap.price:0)+(t.neons?NEON:0)+(t.gaiss?AIR:0);
 
 /** `saved` is the text from storage, `save` stores a new one, `driving` is the car he sits in, `random` is for the tests. */
 export function career({saved=null,save=()=>{},driving=null,random=Math.random}={}){
@@ -204,6 +205,8 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   return Object.assign(t,body);
  }
  for(const id in tanks)s.cars[id]=build(id,old.cars?.[id]||{});
+ // The van was his once. It is gone, and what he had put into it is paid back in full, once: from now on there is nothing in it.
+ const van=s.cars[BUS];s.money+=workIn(van)+(van.krasa?RESPRAY:0);s.cars[BUS]=build(BUS);
  // The garages by the turbo workshop, four and those he has `built`: only a car that has one can be driven, the others wait outside
  // until another is sold or one more is built. A garage stays with its car while that one is out. What the car is like is in `cars`.
  const every=()=>garageOf(s.beaten,s.owned,s.sold);
@@ -297,8 +300,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   /** Euros for this car as it is now: half of its price, some of what the parts cost, less the work it needs. */
   resale(kind){
    const t=c.car(kind);if(!t)return 0;
-   const work=Object.entries({...parts,...tyres}).reduce((sum,[id,{price}])=>sum+(t[id]===true?price:0),0)+(t.stage2?stage2.price:t.ecu?remap.price:0)+(t.neons?NEON:0)+(t.gaiss?AIR:0);
-   return Math.max(RESALE.least,Math.round((valueOf(kind)*RESALE.car+work*RESALE.part-c.rustCost(kind)-c.repairCost(kind))/10)*10);
+   return Math.max(RESALE.least,Math.round((valueOf(kind)*RESALE.car+workIn(t)*RESALE.part-c.rustCost(kind)-c.repairCost(kind))/10)*10);
   },
   /** The last car stays. */
   get sellable(){return every().length>1},

@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.177',date:'26.12.2026.',title:'Vasarā reizēm uznāk lietus, un slapjā ceļā atspīd laternas',changes:[
+  ['Lietus un slapjš ceļš',
+   'Vasarā reizēm uznāk lietus: katrā spēles stundā ir 10 % iespēja',
+   'Naktī slapjajā ceļā atspīd laternas un auto lukturi',
+   'Pēc lietus ceļš pamazām žūst, un peļķes paliek visilgāk',
+   'Arī decembra naktī mitrajā ceļā atspīd laternas']
+ ],tip:'ja gribi lietu visu laiku, garāžā izvēlies Vasaras lietus.'},
  {version:'1.176',date:'26.12.2026.',title:'Tomass pēc lēciena neiekāpj Getz, bet klusi atver tā bagāžnieku',changes:[
   ['Tomass vairs neaizbrauc ar tavu Getz',
    'Pēc lēciena ar izpletni Tomass vairs neiekāpj tavā Getz un ar to neaizbrauc',

@@ -807,7 +807,7 @@ test('Every car in the garage is a finite, light enough model that turns its whe
       model.group.traverseVisible(o=>{if(o.geometry)exterior+=o.geometry.index.count/3});
       assert.equal(exterior,approved+2,id+' body and shadow');
       assert.ok(triangles-exterior<50000,id+' dashboard');
-    }else if(id==='e46t'||id==='bora'||id==='s4'||id==='audi80'||id==='passat'||id==='b6'||id==='tt'||id==='superb'||id==='e39'||id==='e90'){
+    }else if(id==='e46t'||id==='bora'||id==='s4'||id==='audi80'||id==='passat'||id==='b6'||id==='tt'||id==='superb'||id==='e39'||id==='e90'||id==='golf3'||id==='golf3t'){
       // The saloon's model with a longer tail, and the detailed Bora: judged by what is drawn at once, as above.
       let exterior=0;model.group.traverseVisible(o=>{const g=o.geometry;if(g)exterior+=(g.index?.count??g.attributes.position.count)/3});
       assert.ok(exterior>3000&&exterior<140000&&triangles-exterior<50000,id+' '+exterior);
@@ -926,35 +926,22 @@ test('Bora is a lowered saloon of the factory size with its own rims, lamps and 
     car.update(.01,0,0,false);assert.deepEqual(v.toArray(),[.22,.1,0]);
   }
 });
-test('Golf 3 has the factory size, lamps that answer the pedals and a cockpit of its own only for the driver',()=>{
-  for(const [car,remoteCar] of [[fleet.find(([id])=>id==='golf3')[1],false],[remote.find(([id])=>id==='golf3')[1],true]]){
-    const hull=car.group.getObjectByName('Golf 3 body').geometry;hull.computeBoundingBox();
-    const {min,max}=hull.boundingBox;let top=0,lamp=null;
-    assert.ok(Math.abs(max.z-min.z-4.02)<.02&&Math.abs(max.x-min.x-1.70)<.03,'length and width');
-    car.group.traverse(o=>{if(o.userData.hull){o.geometry.computeBoundingBox();top=Math.max(top,o.geometry.boundingBox.max.y)}if(o.material?.name==='Golf 3 lamps')lamp=o.material});
-    assert.ok(Math.abs(top-1.42)<.01,'height '+top);
-    assert.ok(Math.abs(car.axles[1]-car.axles[0]-specs.golf3.mass.length)<1e-6&&Math.abs(car.track*2-specs.golf3.mass.track)<1e-6);
-    assert.equal(!!car.connectMirrors,!remoteCar);
-    const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'void main() {\n#include <opaque_fragment>\n}'};
-    lamp.onBeforeCompile(shader);const v=shader.uniforms.golfLights.value;
-    car.update(.01,-1,.2,true,false,0,1);assert.deepEqual(v.toArray(),[1.15,1,1]);
-    car.update(.01,0,0,false);assert.deepEqual(v.toArray(),[.22,.1,0]);
-  }
-});
-test('The turquoise Golf 3 has the factory size, its own lamps and the running gear of the first one',()=>{
+test('Both Golf 3 have the factory size, lamps that answer the pedals and a cockpit of their own only for the driver',()=>{
   assert.deepEqual({...specs.golf3t,id:'golf3'},specs.golf3);
-  for(const [car,remoteCar] of [[fleet.find(([id])=>id==='golf3t')[1],false],[remote.find(([id])=>id==='golf3t')[1],true]]){
-    const hull=car.group.getObjectByName('Golf 3 turquoise body').geometry;hull.computeBoundingBox();
-    const {min,max}=hull.boundingBox;let top=0,lamp=null;
-    assert.ok(Math.abs(max.z-min.z-4.02)<.02&&Math.abs(max.x-min.x-1.70)<.03,'length and width '+(max.x-min.x));
-    car.group.traverse(o=>{if(o.userData.hull){o.geometry.computeBoundingBox();top=Math.max(top,o.geometry.boundingBox.max.y+o.parent.position.y)}if(o.material?.name==='Golf 3 clear lamps')lamp=o.material});
-    assert.ok(Math.abs(top-1.42)<.01,'height '+top);
-    assert.ok(Math.abs(car.axles[1]-car.axles[0]-specs.golf3t.mass.length)<1e-6&&Math.abs(car.track*2-specs.golf3t.mass.track)<1e-6);
+  for(const kind of ['golf3','golf3t'])for(const [cars,remoteCar] of [[fleet,false],[remote,true]]){
+    const car=cars.find(([id])=>id===kind)[1],hull=car.group.getObjectByName('body paint').geometry;hull.computeBoundingBox();
+    const {min,max}=hull.boundingBox,roof=car.group.getObjectByName('cabin paint').geometry;roof.computeBoundingBox();
+    assert.ok(Math.abs(max.z-min.z-4.02)<.025&&Math.abs(max.x-min.x-1.695)<.02,`${kind} length ${max.z-min.z} and width ${max.x-min.x}`);
+    assert.ok(Math.abs(roof.boundingBox.max.y-1.425)<.01,'height '+roof.boundingBox.max.y);
+    assert.ok(Math.abs(car.axles[1]-car.axles[0]-specs[kind].mass.length)<1e-6&&Math.abs(car.track*2-specs[kind].mass.track)<1e-6);
     assert.equal(!!car.connectMirrors,!remoteCar);
-    const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'void main() {\n#include <opaque_fragment>\n}'};
-    lamp.onBeforeCompile(shader);const v=shader.uniforms.golfLights.value;
-    car.update(.01,-1,.2,true,false,0,1);assert.deepEqual(v.toArray(),[1.15,1,1]);
-    car.update(.01,0,0,false);assert.deepEqual(v.toArray(),[.22,.1,0]);
+    assert.equal(car.group.getObjectByName('cabin fittings').material.color===car.paint,kind==='golf3t','only the one with black arches has painted mirrors');
+    for(const part of ['body tail','body headlight']){
+      const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'void main() {\n#include <opaque_fragment>\n}'};
+      car.group.getObjectByName(part).material.onBeforeCompile(shader);const v=shader.uniforms.boraLights.value;
+      car.update(.01,-1,.2,true,false,0,1);assert.deepEqual(v.toArray(),[1.15,1,1]);
+      car.update(.01,0,0,false);assert.deepEqual(v.toArray(),[.22,.1,0]);
+    }
   }
 });
 test('BMW E91 keeps its overhangs, roof and mirrors and separates the reverse lights from the brakes',()=>{

@@ -47,8 +47,8 @@ test('The race, the ditch, the van and the Golf 3 come in this order and wait fo
 test('A new career begins with the story, an old one has it behind it, and it is kept',()=>{
  let text=null;const c=T.career({save:s=>text=s});assert.equal(c.state.story,0);assert.equal(T.storyIn(null),0);assert.equal(T.storyIn(T.fresh()),0);assert.equal(T.storyIn(T.fresh(3)),T.TOLD);
  c.tell(1);assert.equal(T.storyIn(text),1);assert.deepEqual(T.career({saved:text}).cars,['golf3']);c.tell(0);assert.equal(T.storyIn(text),1);c.tell(T.TOLD);assert.equal(T.storyIn(text),T.TOLD);
- const old='{"version":2,"money":300}',d=T.career({saved:old,save:s=>text=s});assert.equal(d.state.story,T.TOLD);assert.ok(d.has('t5')&&d.has('bora'));d.store();
- assert.ok(T.career({saved:text}).has('t5'),'an old player keeps them after a restart too');
+ const old='{"version":2,"money":300}',d=T.career({saved:old,save:s=>text=s});assert.equal(d.state.story,T.TOLD);assert.ok(!d.has('t5')&&d.has('bora'));d.store();
+ assert.ok(T.career({saved:text}).has('bora'),'an old player keeps it after a restart too');
  const e=T.career({save:s=>text=s});e.finish('diena1',true,99);assert.equal(T.storyIn(text),T.TOLD,'no story after the first win');
 });
 test('The race runs on open road past the ditch, with room for both cars',()=>{

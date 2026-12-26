@@ -24,11 +24,13 @@ import passat from '../data/cars/passat.bin';
 import passatVisibility from '../data/cars/passat.ao.bin';
 import tt from '../data/cars/tt.bin';
 import ttVisibility from '../data/cars/tt.ao.bin';
+import golf3 from '../data/cars/golf3.bin';
+import golf3Visibility from '../data/cars/golf3.ao.bin';
 import e90 from '../data/cars/e90.bin';
 import e90Visibility from '../data/cars/e90.ao.bin';
 import bmw from '../data/cars/bmw.bin';
 import visibility from '../data/cars/bmw.ao.bin';
-const files={e91:{raw:e91,visibility:e91Visibility},bmw:{raw:bmw,visibility},golf:{raw:golf,visibility:golfVisibility},bora:{raw:bora,visibility:boraVisibility},tt:{raw:tt,visibility:ttVisibility},e39:{raw:e39,visibility:e39Visibility},b6:{raw:b6,visibility:b6Visibility},passat:{raw:passat,visibility:passatVisibility},e90:{raw:e90,visibility:e90Visibility}},open=new Map(),pi=Math.PI;
+const files={e91:{raw:e91,visibility:e91Visibility},bmw:{raw:bmw,visibility},golf:{raw:golf,visibility:golfVisibility},bora:{raw:bora,visibility:boraVisibility},tt:{raw:tt,visibility:ttVisibility},e39:{raw:e39,visibility:e39Visibility},b6:{raw:b6,visibility:b6Visibility},passat:{raw:passat,visibility:passatVisibility},e90:{raw:e90,visibility:e90Visibility},golf3:{raw:golf3,visibility:golf3Visibility}},open=new Map(),pi=Math.PI;
 export const ready=kind=>kind in files;
 function read(kind){
  if(!open.has(kind)){
@@ -105,6 +107,7 @@ export const golfPanels=options=>bodyPanels('golf',options);
 export const e39Panels=options=>bodyPanels('e39',options);
 export const b6Panels=options=>bodyPanels('b6',options);
 export const passatPanels=options=>bodyPanels('passat',options);
+export const golf3Panels=options=>bodyPanels('golf3',options);
 export const e91Panels=options=>bodyPanels('e91',options);
 /** The Bora or the TT with one wheel rim, which its own file puts on all four hubs. */
 export function boraPanels(options,kind='bora'){

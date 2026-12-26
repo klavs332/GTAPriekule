@@ -16,8 +16,7 @@ const pi=Math.PI,driver=-.355;
  */
 const bodies={
  golf:{screen:[.992,-.99,1.338,-.34],belt:[.945,.775],rail:[1.335,.598],roof:1.437,at:[.035,-.225]},
- golf3:{screen:[1.0,-1.0,1.345,-.475],belt:[.89,.765],rail:[1.35,.605],roof:1.420,at:[.030,-.27]},
- golf3t:{screen:[1.0,-.925,1.338,-.405],belt:[.895,.772],rail:[1.343,.582],roof:1.412,at:[.030,-.245]},
+ golf3:{screen:[.957,-.950,1.327,-.352],belt:[.905,.768],rail:[1.340,.585],roof:1.420,at:[.030,-.225]},
  bora:{screen:[.930,-.915,1.285,-.32],belt:[.875,.768],rail:[1.285,.580],roof:1.365,at:[-.010,-.195]},
  s4:{screen:[.985,-.965,1.305,-.35],belt:[.93,.80],rail:[1.335,.602],roof:1.384,at:[.030,-.235],lens:[.970,.987,-.5445,.152,.076,.18]},
  audi80:{screen:[.955,-.975,1.280,-.365],belt:[.900,.78],rail:[1.315,.590],roof:1.396,at:[.005,-.245],lens:[.924,.942,-.5145,.140,.070,.18]},
@@ -33,7 +32,7 @@ const bodies={
  t5:{screen:[1.285,-1.985,1.865,-1.205],belt:[1.235,.862],rail:[1.810,.755],roof:1.945,at:[.420,-1.115]},
  getz:{screen:[.950,-1.040,1.420,-.385],belt:[.860,.760],rail:[1.405,.625],roof:1.488,at:[.055,-.265]}
 };
-bodies.e46t=bodies.bmw;
+bodies.e46t=bodies.bmw;bodies.golf3t=bodies.golf3;
 /** The header sits this much higher than in the body, so that more of the road is seen. */
 const HEADER=.034;
 
