@@ -62,7 +62,7 @@ export function sheet(shot,marks,{title,lines,captions,link},note,close=()=>null
  const size=Math.round(Math.max(w/46,Math.min(w,h)/26,13)),pad=size,font=(weight,px)=>weight+' '+px+'px "Segoe UI",system-ui,sans-serif';
  const set=(parts,width)=>parts.flatMap(([text,face,color,step])=>{g.font=face;return rows(g,text,width).map(text=>({text,face,color,step:step*size}))});
  const tall=list=>list.reduce((s,r)=>s+r.step,0);
- const words=set([[title,font(700,Math.round(size*1.25)),'#ff6570',1.65],...note?[['“'+note+'”',font(600,Math.round(size*1.1)),'#fff',1.5]]:[],...[...lines,link.slice(link.indexOf('#'))].map(l=>[l,font(400,size),'#dbdbdf',1.36])],w-2*pad);
+ const words=set([[title,font(700,Math.round(size*1.25)),'#ff7a45',1.65],...note?[['“'+note+'”',font(600,Math.round(size*1.1)),'#fff',1.5]]:[],...[...lines,link.slice(link.indexOf('#'))].map(l=>[l,font(400,size),'#dbdbdf',1.36])],w-2*pad);
  // Close-ups stand side by side, each with its number and what was written about it.
  const views=marks.map((mark,i)=>({mark,i,view:close(mark)})).filter(v=>v.view),across=w<h?3:views.length<2?1:2,cw=Math.floor((w-pad*(across+1))/across),ch=Math.round(cw*h/w);
  for(const v of views)v.words=set([[captions[v.i],font(700,size),colors[v.mark.color][0],1.5],...v.mark.note&&marks.length>1?[[v.mark.note,font(400,size),'#fff',1.36]]:[]],cw);
