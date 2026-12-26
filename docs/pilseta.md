@@ -20,6 +20,8 @@ Datu precizitāte un avoti ir [avoti.md](avoti.md), datu pārrēķins ir [dati.m
 
 `src/colour-grade.js` pielāgo ēnu, saules un zaļumu toņus diennakts laikam, nokrišņiem un gadalaikam. `src/light.js` to dara, zīmējot spēles skatu. Arī debesis un ūdens izmanto to pašu krāsu korekciju. Izvēlnes un instrumenti paliek savās krāsās.
 
+Asfalta šķembas veido `src/road-relief.js`. Parastajā grafikā tekstūra glabā gaišumu, Ultra grafikā arī šķembu augstumu un slīpumu. `src/ground.js` izceļ graudus starp riteņu sliedēm. Pie apļa `src/circle-surface.js` nosaka, kur asfalts pāriet bruģī un kur to klāj marķējums.
+
 Brīvajā braucienā `src/life.js` izvēlas gājējiem brīvus ietvju posmus un satiksmes auto paredz pagriezienus. Vienlaikus pilsētā var būt divi garāmbraucēji un atkarībā no grafikas 2, 3, 5 vai 6 gājēji. Naktī jauni gājēji nāk pa vienam. Kustības un lukturus zīmē `src/life-models.js` un `src/parked.js`.
 
 `src/birds.js` zīmē putnus virs jumtiem un ceļmalās. `src/outdoors.js` ziemā un decembrī ceļ dūmus no māju skursteņiem, vasarā pilnajā un ultra grafikā vējš no lapkokiem atraisa lapas. Putnus, krītošās lapas un skursteņu dūmus izlaiž ātrajā grafikā un ar sistēmā samazinātu kustību.

@@ -175,6 +175,27 @@ const SNOW=(ultra?SNOWFIELD:'')+groundSnow(FROZEN?'if(wet>.004){vec3 around=text
 const STONE=1/CHIPPINGS;
 // The same paint, but the mean of almost two metres: what is darker or lighter than that is a wheel track.
 const WIDE='vec3 wide=texture2DGradEXT(map,vMapUv,vec2(.011,0.),vec2(0.,.011)).rgb;';
+// A darker strip in the road paint than in its surroundings is a wheel path.
+// On phones estimate the wear from the paint alone. Ultra already measures it.
+const TRACKS=light||medium?'float trodden=smoothstep(.0,.08,.56-paint.r);':`
+    float trodden=0.;
+    if(road>.004){
+      ${WIDE}
+      trodden=smoothstep(.004,.045,wide.r-paint.r);
+    }
+`;
+// The higher stones bleach in the sun. Smooth tar in the wheel paths stays
+// darker and finer. Use the same grain in the streets and at the roundabout.
+const ASPHALT=`
+    float asphaltMask=road*(1.-smoothstep(.64,.79,max(paint.g,color.g)));
+    if(asphaltMask>.004){
+      float dryLight=(1.-nightState[0].x)*(1.-.6*nightState[${RAIN}].y);
+      float gritTone=grain*.34+mottling*.23+patina*.085+granules*.41;
+      float exposed=1.-.42*trodden;
+      color+=asphaltMask*((gritTone+chips*${ultra?'.025':'.12'})*exposed
+             -color*(vec3(.089,.107,.126)+trodden*.062)*dryLight);
+    }
+`;
 const FINE_ROAD=`
     vec2 slope=vec2(0.);
     ${WIDE}
@@ -269,8 +290,10 @@ const SUMMER=`
     ${ultra?FINE_ROAD:''}
     if(road>.004||sand>.004||stone>.004){
       granules=texture2DGradEXT(asphalt,world*.88,gx*.88,gy*.88).g-.312;
-      ${ultra?STONES:`chips=texture2DGradEXT(grit,world*.39,gx*.39,gy*.39).r-.5;
-      ${light||medium?'':'chips+=.39*(texture2DGradEXT(grit,world.yx*.166,gx.yx*.166,gy.yx*.166).r-.5);'}
+      ${ultra?STONES:`chips=(texture2DGradEXT(grit,world*1.12,gx*1.12,gy*1.12).r-.5)*1.65;
+      ${light||medium?'':`// A coarser cut turned across the first, so that their repeats never line up.
+      const mat2 turn=mat2(.48,.34,-.34,.48);
+      chips+=.88*(texture2DGradEXT(grit,turn*world,turn*gx,turn*gy).r-.5);`}
       color+=granules*.29+chips*.149;`}
       // Dust clings to the low spots. Newer, darker repairs retain a
       // cooler tint than the sun-bleached aggregate on older streets.
@@ -527,7 +550,9 @@ function surfaceShader(shader){
     ${hollow?`paint=mix(paint,vec3(${december?'.62,.66,.42':'.60,.73,.35'}),smoothstep(.09,.15,paint.g-paint.r)*smoothstep(-.15,-.03,paint.b-paint.r)); // no blue in the grass along the banks`:''}
     vec3 color=paint;
     ${winter?SNOW:plain?PLAIN:SUMMER}
+    ${winter||ultra?'':TRACKS}
     ${detail?asphaltDetail:''}
+    ${winter?'':ASPHALT}
     ${december?DAMP:winter?'':`// Cool the sunlit asphalt without darkening chalk, kerbs or the night road.
     float binder=road*(1.-smoothstep(.56,.74,color.g))*(1.-nightState[0].x);
     color*=1.-vec3(.105,.078,.050)*binder;`}
