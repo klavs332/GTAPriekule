@@ -1452,9 +1452,10 @@ test('Half a trigger starts a slide and holds it, and a gentle bend stays a bend
   };
   const keys=c=>angle(c)<20?1:angle(c)>34?-1:0;
   for(const kind of ['bmw','cls500','s4','tt']){
-    const start=Math.max(...go(kind,3,()=>1,30)),bend=Math.max(...go(kind,3,()=>.5,40).map(Math.abs));
+    // How far it slides hangs on the moment he turns in, so from a few speeds: every time a slide, and a real one on average.
+    const starts=[28,29,30,31,32].map(from=>Math.max(...go(kind,3,()=>1,from))),start=starts.reduce((a,b)=>a+b)/5,bend=Math.max(...go(kind,3,()=>.5,40).map(Math.abs));
     t.diagnostic(kind+' starts '+start.toFixed(0)+'°, gentle '+bend.toFixed(1)+'°');
-    assert.ok(start>18,kind+' starts to slide');assert.ok(bend<9.2,kind+' does not slide in a gentle bend');
+    assert.ok(start>18&&Math.min(...starts)>12,kind+' starts to slide '+starts.map(Math.round));assert.ok(bend<9.2,kind+' does not slide in a gentle bend');
   }
   for(const kind of ['cls500','s4','tt']){
     const slide=go(kind,5,keys,45,.35),share=slide.filter(a=>a>9.2).length/slide.length;

@@ -352,9 +352,10 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   const turnF=(tf,tr)=>s*(Jr*tf-both*tr)/det,turnR=(tf,tr)=>s*(Jf*tr-both*tf)/det;
   // Friction only brings the two sides together. All of it for a whole step would throw the light wheels past the engine and
   // tear them back in the next one, and a car would pull away by luck: it gives no more than makes them meet in this step.
+  let met=false;
   if(!p.lock&&cap&&!(e.shift>0)){
    const meets=(tf,tr)=>ratio*(ahead*turnF(tf,tr)+behind*turnR(tf,tr)),gap=we+s*net/E.inertia-line/RPM-meets(-f.fx*W.radius,-q.fx*W.radius),way=Math.sign(gap);
-   joint=clamp(gap/(meets(ahead,behind)*passes(way)*way+s/E.inertia),-cap,cap);
+   joint=clamp(gap/(meets(ahead,behind)*passes(way)*way+s/E.inertia),-cap,cap);met=Math.abs(joint)<cap;
   }
   const given=passes(joint);
   // ABS, one channel an axle: it lets pressure out as soon as a wheel slows down more than the tyre
@@ -408,7 +409,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
    if((soft||!p.fuel)&&rise)we+=span*s/LAUNCH.up;else we=Math.max(E.idle/RPM,we-span*s/LAUNCH.down);
   }else if(!p.lock&&!(e.shift>0)){
    const before=we-line;we+=s*(net-joint)/E.inertia;
-   if(cap>=1&&((we-line)*before<=0||Math.abs(joint)<cap)){we=line;p.lock=true}
+   if(cap>=1&&((we-line)*before<=0||met)){we=line;p.lock=true}
   }
   e.rpm=clamp(we*RPM,E.idle*.6,E.limiter.cut+350);
 
