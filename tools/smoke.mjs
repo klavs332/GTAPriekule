@@ -628,6 +628,11 @@ function test(){
    check(el('timer').textContent==='0:00,00'&&el('record').textContent.includes('Pamataplis'),'stationary grid');
    key('KeyW');captured(1100);captured(1400);release('KeyW'); // allow the clutch to engage on the uphill grid
    check(Number(el('speed').textContent)>0&&el('timer').textContent!=='0:00,00','timer follows motion');
+   press('Escape');check(!el('raceActions').hidden&&!el('restartRace').hidden,'time trial pause actions');
+   el('restartRace').click();captured(1420);
+   check(el('overlay').hidden&&!el('clock').hidden&&el('timer').textContent==='0:00,00'&&Number(el('speed').textContent)===0,'restart from pause');
+   press('Escape');el('leaveRace').click();press('Escape');
+   check(el('clock').hidden&&el('raceActions').hidden,'no race actions in free drive');press('Escape');
    press('KeyM');el('joker').click();captured(1450);
    check(el('record').textContent.includes('Džokers')&&el('timer').textContent==='0:00,00','separate joker start');
    press('KeyR');captured(1500);check(el('record').textContent.includes('Džokers'),'restart keeps the selected route');
@@ -643,7 +648,10 @@ function test(){
      check(el('introCar').textContent.includes('Viss lidlauks')&&el('introFacts').textContent.includes('jo tuvāk sienai'),'what a drift is about');
      el('introGo').click();run(70);check(!el('race').hidden&&el('raceInfo').textContent.includes('jāpārspēj'),'the drift');
      key('KeyW');run(80);release('KeyW');const far=el('distance').textContent;check(!el('race').hidden&&el('street').textContent.includes('lidlauks'),'the walls hold him '+far);
-     press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'the walls are gone');
+     press('Escape');check(!el('raceActions').hidden&&!el('restartRace').hidden,'career pause actions');
+     el('restartRace').click();run(2);
+     check(el('overlay').hidden&&!el('race').hidden&&!el('count').hidden,'same contest counts down again');
+     press('Escape');el('leaveRace').click();run(1);check(el('overlay').hidden&&el('race').hidden,'the walls are gone');
      // The card of the boss of the Līgo track names his engine.
      boss(5);
      check(el('introName').textContent==='E.Z'&&el('introCar').textContent.includes('Līgo')&&/2[.]2 turbo · [0-9]{3} ZS/.test(el('introFacts').textContent)&&el('introFacts').textContent.includes('viss pa granti'),'the 2.2 turbo '+el('introFacts').textContent);el('introBack').click();

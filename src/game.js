@@ -619,7 +619,10 @@ async function run(){
    if(name==='settings')settingsTab($('settings').dataset.tab);else adjust(false);
    $('overlay').hidden=!name;
    for(const card of $('overlay').children)card.hidden=card.id!==name;
-   if(name==='menu'){guide.menu();[$('menuBoss').textContent,$('menuCar').textContent]=mode.lines;$('menuMore').open=false}
+   if(name==='menu'){
+     $('raceActions').hidden=story.active||film.active||!(race||mode.racing);
+     $('restartRace').hidden=!!mode.group;
+     guide.menu();[$('menuBoss').textContent,$('menuCar').textContent]=mode.lines;$('menuMore').open=false}
    if(name==='menu'||name==='settings')$(name).scrollTop=0;
    $('hud').hidden=!!name;$('padLost').hidden=true;
    if(name==='lobby')lookForRooms();
@@ -1133,7 +1136,11 @@ async function run(){
  $('pause').onclick=$('backToMenu').onclick=()=>panel('menu');$('reset').onclick=reset;$('start').onclick=()=>start(trials[0]);
  $('joker').onclick=()=>start(trials[1]);
  $('shiftUp').onpointerdown=()=>{shift=1};$('rebuild').onclick=rebuild;$('zeroTrip').onclick=zeroTrip;
- $('exitRace').onclick=()=>{stopRace();panel('');notify('Brīvais brauciens')};
+ $('restartRace').onclick=()=>race?start(trial):mode.restartRace();
+ $('leaveRace').onclick=$('exitRace').onclick=()=>{
+   if(!race&&!mode.quit())return;
+   stopRace();panel('');notify('Brīvais brauciens');
+ };
  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>panel(''));
  $('overlay').onclick=e=>{if(e.target===$('overlay'))panel('')};
  document.querySelectorAll('[data-key]').forEach(b=>{
