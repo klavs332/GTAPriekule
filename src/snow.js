@@ -1,12 +1,12 @@
 import * as T from 'three';
 import {H} from './height.js';
-import {winter,december,rainy} from './season.js';
+import {winter,december} from './season.js';
 import {light,pick,ultra} from './device.js';
 import {puffCloud} from './puffs.js';
 import {CRUMB,LEAF,STONE,flecks} from './flecks.js';
 import {footing} from './tread.js';
 import {ICE} from './town.js';
-import {nightDeclare,nightUniforms} from './night.js';
+import {nightDeclare,nightUniforms,sky} from './night.js';
 
 /** Snow pressed by the four wheels in winter. The marks of summer are in marks.js. */
 export function tracks(scene){
@@ -85,7 +85,7 @@ export function spray(scene){
   if(!winter&&(car.x-X)**2+(car.z-Z_)**2>4){X=car.x;Z_=car.z;loose=false;for(const z of shape.axles)for(let s=-1;s<2;s+=2)loose||=throws(X-fx*z-fz*s*shape.track,Z_-fz*z+fx*s*shape.track)} // every two metres is enough
   const gravel=!winter&&loose;
   const amount=winter?energy:dirt?Math.min(1,energy*.64+Math.max(0,v-3)*.035):gravel?Math.min(1,energy*.9+Math.max(0,v-3)*.05):0;
-  owed=Math.min(14,owed+dt*amount*puffs*(winter?120:december?22:rainy?0:85)); // damp gravel hardly dusts, wet gravel not at all
+  owed=Math.min(14,owed+dt*amount*puffs*(winter?120:december?22:85*(1-sky.wet))); // damp gravel hardly dusts, wet gravel not at all
   for(;owed>=1;owed--){
    const s=Math.random()<.5?-1:1,z=shape.axles[Math.random()<(car.spinRear?.5:.8)?1:0],late=Math.random()*dt; // with four-wheel drive all four throw it
    const x=car.x-fx*z-fz*s*shape.track-tx*late,Z=car.z-fz*z+fx*s*shape.track-tz*late,back=(car.spin||0)*.35;

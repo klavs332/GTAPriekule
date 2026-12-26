@@ -1,6 +1,6 @@
 import {specs} from './specs.js';
 import {bang} from './bang.js';
-import {rainy} from './season.js';
+import {rainy,showers} from './season.js';
 import {EngineVoice,SimClock,voiced,piped} from './engine-sound.js';
 // All audio is synthesized locally. The long loops are made once, on a gesture.
 const rand = (low, high) => low + Math.random() * (high - low);
@@ -157,6 +157,8 @@ export class Sound {
     this.birds = rand(2.5, 6);
     this.lastHit = -1;
     this.voices = {};
+    // How much of the rain falls and how wet the road is, 0..1. The game keeps them up to date.
+    this.falling = this.wet = rainy ? 1 : 0;
     this.clock = new SimClock();
     this.held = 0;
     this.loud = 1;
@@ -230,7 +232,7 @@ export class Sound {
         this.stones = loop(ctx, stones(ctx, 7.3, 9, .75), wheels, 260, .5, 1, 'highpass');
         this.wind = loop(ctx, noise, wheels, 850, .55, .81);
         this.squeal = loop(ctx, noise, wheels, 1200, 22, .97);
-        if (rainy) this.rain = loop(ctx, noise, wheels, 2700, .45, 1.09);
+        if (showers) this.rain = loop(ctx, noise, wheels, 2700, .45, 1.09);
         this.noise = noise;
         this.bus = bus;
         this.ctx = ctx;
@@ -320,7 +322,7 @@ export class Sound {
     smooth(this.stones.rate, .85 + roll * .3);
     smooth(this.wind.gain, roll * roll * .135 * (specs[kind].sound.wind ?? 1));
     // The rain itself, and the tyres that hiss through the water.
-    if (rainy) smooth(this.rain.gain, .035 + (dirt ? .02 : .10) * roll);
+    if (showers) smooth(this.rain.gain, .035 * this.falling + (dirt ? .02 : .10) * roll * this.wet);
     smooth(this.squeal.hz, 940 + 262 * drift + 100 * Math.sin(t * 25) + 68 * Math.sin(t * 44));
     smooth(this.squeal.gain, drift * (dirt === true ? .07 : dirt ? 0 : .46), .035);
     if (!rolling && !this.muted && v < 1.6 && (this.birds -= dt) <= 0) {

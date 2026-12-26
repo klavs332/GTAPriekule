@@ -4,8 +4,10 @@ import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import esbuild from 'esbuild';
 const {outputFiles:[{text}]}=await esbuild.build({stdin:{contents:`
- export {rainy,winter,december,rememberRain,seasonLink} from './season.js';
+ export {rainy,showers,winter,december,rememberRain,seasonLink} from './season.js';
  export {soak,rainfall,nearestLamps,groundWater} from './rain.js';
+ export {weather,CHANCE} from './weather.js';
+ export {setRain,setHour,sky,nightUniforms,RAIN} from './night.js';
  export * as T from 'three';`,resolveDir:fileURLToPath(new URL('../src',import.meta.url))},
  bundle:true,format:'esm',write:false,loader:{'.bin':'binary','.png':'dataurl','.webp':'dataurl','.jpg':'dataurl'},logLevel:'silent'});
 const kept=new Map();let n=0;
@@ -30,16 +32,46 @@ test('the page address names one season at a time',()=>{
  assert.equal(dry.seasonLink(true),'/?ziema&viegls=');
  assert.match(dry.seasonLink(false,'',false,true),/lietus=1/);
  assert.ok(!/lietus/.test(dry.seasonLink(false,'',true,true)))});
-test('dry weather leaves materials and the scene alone',()=>{
- const m=new dry.T.MeshLambertMaterial(),compile=m.onBeforeCompile,scene=new dry.T.Scene();
- dry.soak(m);assert.equal(m.onBeforeCompile,compile);assert.equal(m.customProgramCacheKey,dry.T.Material.prototype.customProgramCacheKey);
- dry.rainfall(scene,{})(.1);assert.equal(scene.children.length,0)});
+test('winter and the weakest phones get nothing of the rain',async()=>{
+ for(const q of ['?ziema','?atrs']){
+  const cold=await load(q),m=new cold.T.MeshLambertMaterial(),compile=m.onBeforeCompile;
+  cold.soak(m);assert.equal(m.onBeforeCompile,compile,q);assert.equal(m.customProgramCacheKey,cold.T.Material.prototype.customProgramCacheKey);
+  if(q==='?ziema'){const scene=new cold.T.Scene();cold.rainfall(scene,{})(.1);assert.equal(scene.children.length,0)}
+  assert.equal(cold.showers,false);
+ }
+ assert.equal((await load('?atrs&lietus')).showers,true)});
+test('a dry summer day draws no rain and keeps no picture for its mirrors',()=>{
+ const scene=new dry.T.Scene(),post={},car={kind:'bmw',x:0,z:0,dir:0,speed:20},camera=new dry.T.PerspectiveCamera(),step=dry.rainfall(scene,post);
+ dry.setHour(22);step(.1,camera,700,car,[]);
+ assert.ok(scene.children.every(o=>!o.visible));assert.ok(!post.keep);
+ dry.setRain(1,1);step(.1,camera,700,car,[]);
+ assert.ok(scene.children.every(o=>o.visible));assert.equal(typeof post.keep,'function');
+ dry.setRain(0,.6);step(.1,camera,700,car,[]);
+ assert.equal(scene.children[0].visible,false);assert.equal(typeof post.keep,'function');
+ dry.setRain(0,0);step(.1,camera,700,car,[]);
+ assert.ok(scene.children.every(o=>!o.visible));assert.ok(!post.keep)});
+test('one hour in ten is rainy, and the road is wet for a while after it',()=>{
+ let s=7;const random=()=>(s=s*16807%2147483647)/2147483647;
+ const step=dry.weather({random,set(){}}),HOURS=20000;let rolls=0;
+ const counted=dry.weather({random(){rolls++;return 1},set(){assert.fail('dry')}});
+ for(let h=0;h<30;h+=.1)counted(6,h%24);assert.equal(rolls,29,'the hour in which somebody starts is dry');
+ let wetHours=0,rainSeconds=0,rain=0;
+ const run=dry.weather({random,set(r){rain=r}});
+ for(let h=0;h<HOURS;h++)for(let k=0;k<60;k++){run(1,(h+k/60)%24);if(rain>.5)rainSeconds++}
+ wetHours=rainSeconds/60/HOURS;assert.ok(Math.abs(wetHours-dry.CHANCE)<.012,'share of rain '+wetHours);
+ // One shower from its first cloud to the dry road.
+ const rolled=[1,0,1,1,1,1,1,1],log=[],one=dry.weather({random:()=>rolled.shift()??1,set:(r,w)=>log.push([r,w])});
+ for(let t=0;t<420;t++)one(1,t/60);
+ assert.ok(log.some(([r,w])=>r===1&&w===1));assert.ok(log.some(([r,w])=>r===0&&w>.7),'wet after the rain');
+ assert.deepEqual(log.at(-1),[0,0]);
+ for(let i=1;i<log.length;i++)assert.ok(Math.abs(log[i][0]-log[i-1][0])<.09&&Math.abs(log[i][1]-log[i-1][1])<.12,'no jumps');
+ const chosen=wet.weather({random:()=>0,set(){assert.fail('the chosen rain stays')}});for(let h=0;h<9;h++)chosen(60,h)});
 test('rain adds two draws and every wet surface keeps its own program',()=>{
  const scene=new wet.T.Scene();wet.rainfall(scene,{});assert.equal(scene.children.length,2);
  const a=wet.soak(new wet.T.MeshLambertMaterial()),b=wet.soak(new wet.T.MeshLambertMaterial(),wet.groundWater);
  assert.notEqual(a.customProgramCacheKey(),b.customProgramCacheKey());
  const s={uniforms:{},fragmentShader:wet.T.ShaderLib.lambert.fragmentShader};a.onBeforeCompile(s);
- assert.match(s.fragmentShader,/outgoingLight=wetLook/);assert.match(s.fragmentShader,/vec3 wetSpot=/);assert.match(s.fragmentShader,/float wetFilm=1\./)});
+ assert.match(s.fragmentShader,/outgoingLight=wetLook/);assert.match(s.fragmentShader,/vec3 wetSpot=/);assert.match(s.fragmentShader,/wetFilm=1\.;/)});
 test('mirrored lamps are the nearest ones and none of them jumps',()=>{
  const heads=[];for(let i=0;i<40;i++)heads.push({x:i*9%130-60,y:7,z:i*23%150-75});
  heads.push({x:0,y:7,z:0,o:{down:true}});

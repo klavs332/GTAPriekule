@@ -6,9 +6,9 @@ import * as T from 'three';
 import {hollow,hollowTile,wetTile,ponds} from './water-bed.js';
 import {H} from './height.js';
 import {skyShader,radiance} from './light.js';
-import {SUN} from './night.js';
+import {RAIN,SUN,gloom} from './night.js';
 import {ultra,calm,pick} from './device.js';
-import {december,rainy} from './season.js';
+import {december,showers} from './season.js';
 import {rings} from './rain.js';
 
 const uniforms={waves:{value:null},clouds:{value:radiance},time:{value:0},mirror:{value:null},mirrorAt:{value:new T.Matrix4()},
@@ -53,7 +53,7 @@ function surface(){
   s.vertexShader='attribute vec4 flow;varying vec4 vFlow;varying vec3 spot;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFlow=flow;spot=(modelMatrix*vec4(position,1.)).xyz;');
   s.fragmentShader=skyShader+`
    uniform sampler2D waves;uniform float time;uniform vec3 jet;varying vec4 vFlow;varying vec3 spot;
-   ${rainy?rings('time'):''}
+   ${showers?rings('time'):''}
    ${ultra?'uniform sampler2D mirror;uniform mat4 mirrorAt;uniform vec2 mirrored;':''}
   `+s.fragmentShader.replace('#include <map_fragment>',`
    float depth=vFlow.x,pond=vFlow.w,away=length(vViewPosition),speed=length(vFlow.yz);
@@ -75,7 +75,7 @@ function surface(){
     vec2 w=(texture2D(waves,run*vec2(.23,.42)-vec2(time*.09,0.)).rg-.5)*.075+(texture2D(waves,run*vec2(.61,.9)-vec2(time*.21,.3)).rg-.5)*.05;
     slope=(way*w.x+vec2(-way.y,way.x)*w.y)*1.7;rough=.6;
    }
-   ${rainy?'slope+=wetRings(at)*.10*smoothstep(26.,9.,away);':''}
+   ${showers?`if(nightState[${RAIN}].z>0.&&away<26.)slope+=wetRings(at)*.10*smoothstep(26.,9.,away)*nightState[${RAIN}].z;`:''}
    // Peat brown over dark mud, clear only in the shallows.
    vec4 silt=texture2D(waves,at*.043+.37);
    vec3 mud=mix(vec3(.150,.118,.070),vec3(.082,.070,.043),clamp(depth*1.6+silt.a-.5,0.,1.));
@@ -142,7 +142,7 @@ function surface(){
     #if NUM_DIR_LIGHTS > 0
      // Glitter: the sun on the few ripples that lean the right way.
      float glint=pow(max(0.,dot(normalize(bounce),nightState[${SUN}].xyz)),420.);
-     both+=vec3(1.,.93,.78)*glint*sunlit*share*${december||rainy?'0.':'2.6'}*(1.-weed);
+     both+=vec3(1.,.93,.78)*glint*sunlit*share*${december?'0.':`2.6*(1.-${gloom})`}*(1.-weed);
     #endif
     if(screen)both=pow(min(both,1.),vec3(1./2.2));
     gl_FragColor.rgb=both;
