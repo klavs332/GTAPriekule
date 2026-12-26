@@ -25,6 +25,9 @@ export function curve(points){
  };
 }
 
+// Both the surface and its grid must start rounding at the same height.
+const filletAt=(spec,z)=>typeof spec.fillet==='function'?spec.fillet(z):spec.fillet??.035;
+
 export function shell(spec){
  // Resample the plan outline by arc length: front centre, right side, rear centre.
  const smooth=new T.CatmullRomCurve3(spec.plan.map(([x,z])=>new T.Vector3(x,0,z)),false,'centripetal');
@@ -35,7 +38,7 @@ export function shell(spec){
  for(let i=1;i<=N;i++)at.push(at[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
  const length=at[N];
  const [front,side,rear,shoulder,deck,sill]=[spec.front,spec.side,spec.rear,spec.shoulder,spec.deck,spec.sill].map(curve);
- const fillet=spec.fillet??.035,arch=spec.arch,quarter=spec.quarter&&curve(spec.quarter);
+ const arch=spec.arch,quarter=spec.quarter&&curve(spec.quarter);
  // Outward normals at the outline points, blended in between: stepped normals show as streaks.
  const normals=pts.map((_,i)=>{
   if(i===0||i===N)return [0,i?1:-1];
@@ -54,7 +57,7 @@ export function shell(spec){
   // The waist crease of the doors may fade out into a plain rear `quarter`.
   const fade=quarter?T.MathUtils.smoothstep(pz,.95,1.6):0;
   let inset=nx*nx*(fade?side(y)*(1-fade)+quarter(y)*fade:side(y))+nz*nz*(nz<0?front(y):rear(y));
-  const k=clamp((y-top+fillet)/fillet,0,1),round=fillet*(1-Math.sqrt(Math.max(0,1-k*k)));
+  const fillet=filletAt(spec,pz),k=clamp((y-top+fillet)/fillet,0,1),round=fillet*(1-Math.sqrt(Math.max(0,1-k*k)));
   // `hatch`: no ledge below the glass. Flank and tail lean in gradually and meet the pillars at the same angle.
   const t=spec.hatch?T.MathUtils.smoothstep(pz,-.9,-.45):0;
   inset+=round*(1-t);
@@ -116,7 +119,7 @@ export function wallGeometry(body){
   const i=k*30/rows;
   // Concentrate columns at both corners, where the outline turns fastest.
   const f=Math.abs(j/cols*2-1),s=length*(f-.012*Math.sin(4*pi*f)),sign=j<cols/2?-1:1;
-  const [,pz]=plan(s),top=shoulder(pz),low=sill(pz),r=spec.fillet??.035;
+  const [,pz]=plan(s),top=shoulder(pz),low=sill(pz),r=filletAt(spec,pz);
   const mid=Math.min(spec.crease??9,top-r-.05),t=i<=15?i/15:(i-15)/7;
   const y=i>22?top-r+r*Math.sin((i-22)/8*pi/2):!spec.crease?low+(top-r-low)*i/22:i<=15?low+(mid-low)*(1-(1-t)**1.5):mid+(top-r-mid)*t**1.4;
   const p=surf(s,y);

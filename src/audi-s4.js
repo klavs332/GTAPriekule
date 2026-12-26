@@ -394,10 +394,10 @@ export function lampKit(parts,body){
   })),id),lens);
  }
  /**
-  * The lens of a tail lamp. It turns the corner of the car, so it is a grid that follows the body closely.
+  * The lens of a lamp. It turns the corner of the car, so it is a grid that follows the body closely.
   * It bulges by `out` within `edge` of its rim. With `inner` the picture is measured from its inner edge.
   */
- function cover(lens,loop,sign,{out=.0085,edge:soft=.014,inner=false}={}){
+ function cover(lens,loop,sign,{out=.0085,edge:soft=.014,inner=false,rear=true}={}){
   const edge=new T.CatmullRomCurve3(loop.map(([s,y])=>new T.Vector3(s,y,0)),true,'centripetal').getPoints(120),u0=Math.min(...edge.map(p=>p.x))+.0006,u1=Math.max(...edge.map(p=>p.x))-.0006;
   const cols=low?14:34,rows=low?6:12,mesh=[];
   for(let i=0;i<=cols;i++){
@@ -406,13 +406,14 @@ export function lampKit(parts,body){
    const y0=Math.min(...cut),y1=Math.max(...cut);
    mesh.push(Array.from({length:rows+1},(_,j)=>{
     const v=j/rows,e=v*v*(3-2*v)*.5+v*.5,y=y0+(y1-y0)*e,rim=Math.min(s-u0,u1-s,y-y0,y1-y);
-    return [...at(sign*s,y,.001+out*Math.sqrt(1-(1-Math.min(1,rim/soft))**2),true),inner?s-u0:s,y,inner?3+Math.min(.02,Math.max(0,rim))*20:3];
+    return [...at(sign*s,y,.001+out*Math.sqrt(1-(1-Math.min(1,rim/soft))**2),rear),inner?s-u0:s,y,inner?3+Math.min(.02,Math.max(0,rim))*20:3];
    }));
   }
   const pos=[],coords=[],index=[],n=rows+1;
   for(const column of mesh)for(const q of column){pos.push(q[0],q[1],q[2]);coords.push(q[3],q[4],q[5])}
-  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const a=i*n+j;index.push(...(sign>0?[a,a+n,a+1,a+1,a+n,a+n+1]:[a,a+1,a+n,a+1,a+n+1,a+n]))}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('optic',new T.Float32BufferAttribute(coords,3));
+  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const a=i*n+j;index.push(...((sign>0)===rear?[a,a+n,a+1,a+1,a+n,a+n+1]:[a,a+1,a+n,a+1,a+n+1,a+n]))}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  if(rear)g.setAttribute('optic',new T.Float32BufferAttribute(coords,3));
   g.setIndex(index);g.computeVertexNormals();parts.add(g,lens);
  }
  return {low,clear,at,form,bar,bowl,cover};

@@ -7,27 +7,31 @@ import {rings} from './audi80.js';
 import {loft} from './touring-lamps.js';
 import {finish} from './car-finish.js';
 
-const crease=shoulderLine([[-2.15,.758],[-1.40,.808],[-.50,.846],[.4,.866],[1.50,.888],[2.12,.907]],.011);
+const step=T.MathUtils.smoothstep;
+const crease=shoulderLine([[-1.987,.762],[-1.40,.808],[-.50,.846],[.4,.866],[1.50,.888],[2.12,.907]],.011);
 export const a4Body={
  color:'#2d1045',plate:'A4 B6',badge:'A4',dial:260,shine:380,flake:.55,coat:.06,
  axles:[-1.325,1.325],track:.758,radius:.317,arch:.366,flare:.023,
- dome:.011,fold:[.421,.135],crown:6,lip:.052,nose:.135,fillet:.021,crease:0,
+ dome:.011,fold:[.421,.135],crown:6,lip:.052,nose:.196,crease:0,
+ // Roll from the bonnet into the broad front wing, tapering to the door.
+ fillet:z=>.021+.060*step(z,-2.202,-1.935)*(1-step(z,-1.58,-.73)),
  plan:[[0,-2.253],[.30,-2.24],[.54,-2.218],[.683,-2.174],[.79,-2.083],[.851,-1.895],[.862,-1.70],[.859,-1.32],[.882,-.45],[.883,.62],[.866,1.32],[.852,1.68],[.837,1.952],[.806,2.095],[.742,2.194],[.62,2.247],[.34,2.283],[0,2.291]],
  front:[[.16,.104],[.203,.053],[.222,.042],[.243,.046],[.335,.032],[.36,.026],[.375,.010],[.40,.005],[.488,0],[.511,.003],[.528,.015],[.555,.051],[.59,.074],[.625,.078],[.714,.094],[.775,.113],[.802,.124]],
  rear:[[.188,.138],[.232,.101],[.324,.055],[.368,.043],[.388,.031],[.435,.012],[.501,0],[.537,.003],[.57,.013],[.59,.046],[.61,.083],[.646,.084],[.756,.091],[.84,.104],[.927,.133],[1,.176]],
  side:[[.16,.056],[.225,.032],[.315,.026],[.435,.009],[.592,0],[.742,.001],[.84,.011],[.913,.018],[1,.052]],
- shoulder:[[-2.253,.785],[-2.16,.789],[-2.106,.812],[-1.92,.840],[-1.50,.883],[-1.0,.914],[-.71,.935],[-.19,.947],[.85,.963],[1.70,.985],[2.12,.986],[2.291,.977]],
- deck:[[-2.253,.785],[-2.12,.814],[-1.95,.864],[-1.52,.922],[-1.18,.951],[-.9,.984],[-.50,1],[1.87,1.01],[2.10,.996],[2.291,.977]],
+ shoulder:[[-2.253,.781],[-2.16,.800],[-2.046,.821],[-1.92,.840],[-1.50,.883],[-1.0,.914],[-.71,.935],[-.19,.947],[.85,.963],[1.70,.985],[2.12,.986],[2.291,.977]],
+ deck:[[-2.253,.781],[-2.12,.817],[-1.95,.859],[-1.52,.922],[-1.18,.951],[-.9,.984],[-.50,1],[1.87,1.01],[2.10,.996],[2.291,.977]],
  sill:[[-2.253,.17],[-1.89,.182],[-1.69,.195],[1.66,.195],[1.92,.218],[2.291,.212]],
  lean:.487,cowl:-.63,boot:1.99,bow:6,tuck:z=>.09*T.MathUtils.smoothstep(z,.7,1.84),
  silhouette:[[-1.056,.980,-.78,.932],[-.72,1.153,-.535,1.09],[-.37,1.329,-.211,1.289],[-.087,1.390,.03,1.351],[.32,1.414,.37,1.373],[.97,1.418,.97,1.373],[1.53,1.399,1.50,1.36],[1.758,1.364,1.72,1.316],[1.887,1.245,1.84,1.205],[1.997,1.114,1.95,1.083],[2.10,.986,2.049,.975]],
  relief(x,z,y){
   if(z<-1.87){
-   const step=T.MathUtils.smoothstep,line=.409+.126*(y-.58);
-   const bonnet=.031*(1-step(x,line,line+.036))*step(y,.548,.587);
+   // Fade the return beside the grille into the bonnet before it reaches the rim.
+   const line=.397+.126*(y-.58),blend=step(y,.68,.795);
+   const bonnet=.027*(1-step(x,line-.105*blend,line+.039+.156*blend))*step(y,.548,.587);
    // Flat belt below the rounded shoulder of the bumper, swept up at the ends.
    const belt=.002*(1-step(z,-2.09,-1.87))*Math.exp(-(((y-.501-.025*step(x,.41,.8))/.037)**2));
-   return bonnet+belt;
+   return bonnet+belt+crease(z,y);
   }
   if(z>2.145)return .012*Math.exp(-(((y-.844)/.02)**2))*(1-T.MathUtils.smoothstep(x,.505,.567));
   return crease(z,y);
@@ -39,10 +43,10 @@ function openings(body){
  return {
   // Shallow wedge with a pointed inner heel. The top meets the bonnet seam
   // before turning onto the wing, the lower edge is almost straight in profile.
-  head:[[F(.438),.613],[F(.460),.672],[F(.486),.732],[F(.498),.747],[F(.516),.751],
-   [F(.615),.760],[F(.728),.767],[Z(-2.057),.768],[Z(-1.997),.770],[Z(-1.989),.764],
-   [Z(-1.994),.744],[Z(-2.011),.654],[Z(-2.016),.649],[F(.735),.634],[F(.610),.621],
-   [F(.492),.614],[F(.443),.611]],
+  head:[[F(.442),.618],[F(.460),.672],[F(.486),.732],[F(.498),.747],[F(.516),.751],
+   [F(.615),.759],[F(.728),.766],[Z(-2.057),.771],[Z(-2.014),.772],[Z(-1.998),.767],
+   [Z(-1.994),.750],[Z(-2.008),.670],[Z(-2.023),.652],[F(.735),.634],[F(.610),.621],
+   [F(.492),.614],[F(.451),.612]],
   grille:rounded([[-.411,.757,.045],[.411,.757,.045],[.386,.582],[-.386,.582]],.008),
   mount:rounded([[-.297,.508],[.297,.508],[.292,.376],[-.292,.376]],.012),
   mouth:rounded([[-.369,.365],[.369,.365],[.341,.251],[-.341,.251]],.027),
@@ -51,6 +55,12 @@ function openings(body){
   tail:[[R(.544),.641],[R(.548),.745],[R(.556),.845],[R(.565),.860],[R(.623),.924],[R(.636),.932],[R(.744),.929],[B(2.061),.925],[B(2.053),.916],[B(2.052),.891],[B(2.065),.655],[B(2.068),.645],[B(2.08),.640],[R(.689),.635],[R(.551),.635]],
   plate:rounded([[-.322,.842],[.322,.842],[.294,.676],[-.294,.676]],.018)
  };
+}
+
+// Follow the roll of the wing to the point where the bonnet texture takes over.
+function bonnetSeam(body){
+ const s=ruler(body).F(.705),point=(d,h)=>[s+d,body.shoulder(body.plan(s+d)[1])-h];
+ return [[s,.765],point(.007,.013),point(.017,.004),point(.031,0)];
 }
 
 export function a4Wall(body){
@@ -68,8 +78,7 @@ export function a4Wall(body){
  // The washer cap follows the curved bumper, including its rounded shoulder.
  const cap=rounded([[F(.611),.576],[F(.699),.587],[F(.677),.545],[F(.585),.534]],.009);
  A.line(cap,'#090614bc',.0022,.05,{close:true});
- const seam=F(.705);
- gap([[seam,.766],[seam,body.shoulder(body.plan(seam)[1])]],false);
+ gap(bonnetSeam(body));
  gap([[L,.381],[L-R(.604),.385],[Z(2.06),.389],[Z(1.69),.384]],false);
  gap([[L,.59],[L-R(.49),.59],[L-R(.525),.604],[L-R(.545),.631],[L-R(.69),.631],[Z(2.068),.637],[Z(2.06),.557],[Z(2.029),.403],[Z(1.991),.389],[Z(1.69),.384]]);
  gap([[L,.844],[L-R(.32),.843],[L-R(.550),.843]],false);
@@ -90,8 +99,8 @@ export function a4Wall(body){
 export function a4Deck(body){
  const A=artwork(1024,2048,-1,1,...deckZ,body.spec.color),gap=seams(A);
  // End the bonnet seam exactly where it passes from the deck to the wing.
- const seam=ruler(body).F(.705),edge=body.surf(seam,body.shoulder(body.plan(seam)[1]));
- for(const sign of [-1,1])gap([[edge[0]+.004,edge[2]-.01],[.732,-1.83],[.755,-1.54],[.769,-1.11],[.761,-.837]].map(([x,z])=>[sign*x,z]));
+ const edge=body.surf(...bonnetSeam(body).at(-1));
+ for(const sign of [-1,1])gap([[edge[0]-.001,edge[2]-.003],[edge[0]+.016,edge[2]+.057],[.718,-1.83],[.755,-1.54],[.769,-1.11],[.761,-.837]].map(([x,z])=>[sign*x,z]));
  A.fill([[-.8,-.81],[0,-1.073],[.8,-.81],[.80,-.55],[-.8,-.55]],'#0a0b0d',.12);
  gap([[-.69,2.056],[-.57,2.068],[0,2.102],[.57,2.068],[.69,2.056]],false);
  return A.textures();
@@ -298,7 +307,7 @@ function*lamps(parts,mats,body,lights){
  for(const sign of [-1,1]){
   yield;
   const lamp=form(o.head,sign);
-  lamp([[-.002,-6],[-.001,2],[.001,2],[.003,-6]],dark);
+  lamp([[-.002,-6],[-.001,1],[.001,1],[.003,-6]],dark);
   lamp([[.002,-3],[.004,-2],[.006,-5]],mats.frame);
   lamp([[.004,-4],[.009,-12],[.016,-28],[.030,-53],[1,-68]],lens,2);
   if(!low){
@@ -309,7 +318,7 @@ function*lamps(parts,mats,body,lights){
   reflector(parts,lens,at,sign,.603,.694,.056,.051,low);
   projector(parts,lens,at,sign,low);
   reflector(parts,lens,at,sign,.858,.705,.034,.030,low,true);
-  lamp([[0,1],[.009,3],[.032,5],[1,7]],clear);
+  cover(clear,o.head,sign,{rear:false,out:.002,edge:.032});
   yield;
   const duct=form(o.duct,sign);
   duct([[-.006,-5],[0,6],[.008,3],[.014,-29],[1,-32]],black);
