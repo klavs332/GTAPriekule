@@ -383,7 +383,9 @@ function stand(x,z,height,sample){
 
 export function vegetation(scene, trees, trunks, renderer=null) {
   const random = seeded();
-  const cells = new Map(), cellSize = 100;
+  // Each type has its own meshes, so the three groups can move independently.
+  const groups=Array.from({length:3},()=>({cells:new Map(),meshes:[],generation:0})),cellSize=100;
+  const groupOf=type=>groups[type%groups.length];
   const counts = Array(variants).fill(0);
   const key = (i,j) => i * 1000 + j;
   const matrix = new THREE.Matrix4(), scale = new THREE.Vector3();
@@ -406,7 +408,6 @@ export function vegetation(scene, trees, trunks, renderer=null) {
     while(order<(treePoint.order??index)){for(let j=0;j<8;j++)random();order++}
     order++;
     const id = key(Math.floor(x/cellSize),Math.floor(z/cellSize));
-    if (!cells.has(id)) cells.set(id,[]);
     const sample = random();
     const avenue=x> -120&&x<122&&Math.abs(z+831-x*.17)<13;
     const birchRow=avenue&&sample>.37;
@@ -458,6 +459,8 @@ export function vegetation(scene, trees, trunks, renderer=null) {
     else if(winter)tint.setRGB(red*.8,green*.8,blue*.9);
     else tint.setRGB(red*deep*(1+warm),green*deep*(1+warm*.10),blue*deep*(1+.35*silver-.55*warm));
     const tree={x,z,type,matrix:matrix.clone(),tint};
+    const {cells}=groupOf(type);
+    if(!cells.has(id))cells.set(id,[]);
     cells.get(id).push(tree);
     if(trunks){trunks[index].tree=tree;trunks[index].pose=pose}
   }
@@ -498,26 +501,11 @@ export function vegetation(scene, trees, trunks, renderer=null) {
     mesh.name='Priekule · koki';
     mesh.count=0;
     scene.add(mesh);
-    batches.push(mesh);
+    batches.push(mesh);groupOf(type).meshes.push(mesh);
   }
-  let px = Infinity, pz = Infinity,generation=0;
-  return (x,z) => {
-    blow();
-    uniforms.eye.value.set(x,z);
-    if ((px-x)**2 + (pz-z)**2 < STEP**2) {
-      for(const tree of dirty)if(tree.generation===generation){
-        for(let k=0;k<tree.count;k+=2){
-          const mesh=tree.drawn[k],index=tree.drawn[k+1];
-          mesh.setMatrixAt(index,tree.matrix);
-          mesh.instanceMatrix.addUpdateRange(index*16,16);
-          mesh.instanceMatrix.needsUpdate=true;
-        }
-      }
-      dirty.clear();return;
-    }
-    generation++;dirty.clear();
-    px = x; pz = z;
-    for (const mesh of batches) mesh.count = 0;
+  function refill(group,x,z){
+    const {cells,meshes}=group,generation=++group.generation;
+    for(const mesh of meshes)mesh.count=0;
     const far=REACH[2]*sight.share, around=Math.ceil(far/cellSize), i = Math.floor(x/cellSize), j = Math.floor(z/cellSize);
     for (let a = i-around; a <= i+around; ++a) for (let b = j-around; b <= j+around; ++b) {
       const cell = cells.get(key(a,b));
@@ -538,7 +526,7 @@ export function vegetation(scene, trees, trunks, renderer=null) {
         }
       }
     }
-    for (const mesh of batches) {
+    for (const mesh of meshes) {
       mesh.visible = mesh.count > 0;
       if (!mesh.visible) continue;
       for (const attr of [mesh.instanceMatrix,mesh.instanceColor]) {
@@ -546,6 +534,34 @@ export function vegetation(scene, trees, trunks, renderer=null) {
         attr.addUpdateRange(0,mesh.count*attr.itemSize);
         attr.needsUpdate = true;
       }
+    }
+  }
+  let px=Infinity,pz=Infinity,travel=0,next=0;
+  const stride=STEP/groups.length;
+  return (x,z)=>{
+    blow();
+    uniforms.eye.value.set(x,z);
+    const moved=Math.sqrt((px-x)**2+(pz-z)**2);
+    px=x;pz=z;
+    if(moved>=STEP){
+      // Initial view or a jump across town. No old group may be left behind.
+      for(const group of groups)refill(group,x,z);
+      travel=0;dirty.clear();return;
+    }
+    // A fallen tree moves immediately even when its group is not due yet.
+    for(const tree of dirty)if(tree.generation===groupOf(tree.type).generation){
+      for(let k=0;k<tree.count;k+=2){
+        const mesh=tree.drawn[k],index=tree.drawn[k+1];
+        mesh.setMatrixAt(index,tree.matrix);
+        mesh.instanceMatrix.addUpdateRange(index*16,16);
+        mesh.instanceMatrix.needsUpdate=true;
+      }
+    }
+    dirty.clear();
+    travel+=moved;
+    while(travel>=stride){
+      refill(groups[next],x,z);
+      next=(next+1)%groups.length;travel-=stride;
     }
   };
 }
