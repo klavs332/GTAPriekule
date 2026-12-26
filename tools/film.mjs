@@ -9,8 +9,8 @@
 // citas darba mapes. Pilsēta jāielādē no jauna (--turi) tikai tad, ja mainās kods ārpus src/film vai player.js, grade.js, mix.js.
 // “gravis” notiek apgāztā auto, tai vajag savu: --turi --aina=gravis.
 // Iesāktu video turpina: gatavos kadrus no jauna netaisa. Pēc izmaiņām kodā --no-jauna.
-// --grafika=ultra|pilns|videjs, --bez-turetas ielādē visu pats. Tikai aktierus vēl ātrāk rāda tools/studija.mjs.
-import {build} from 'esbuild';
+// Bez turētas pilsētas tas apstājas: --bez-turetas ielādē visu pats (90 s, 4 GB). --grafika=ultra|pilns|videjs. Tikai aktierus vēl ātrāk rāda tools/studija.mjs.
+import {build,stop} from 'esbuild';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,6 +28,7 @@ const began=Date.now(),secs=()=>((Date.now()-began)/1000).toFixed(0)+' s',read=f
 /** Opens the game itself on a server of its own. The page is built apart from Priekule.html, so nothing else is touched. */
 async function town(args=ARGS){
  const game=safe((await build({...common(),stdin:{contents:outside()+"import './game.js';",resolveDir:path.resolve('src')},minify:true})).outputFiles[0].text);
+ await stop(); // it would keep a gigabyte
  const html=read('src/index.html').replace('/*CSS*/',()=>read('src/style.css')+'#filmSkip{display:none!important}').replace('/*ICON*/','').replace('/*SIZE*/',()=>game.length).replace('/*GAME*/',()=>game).replace('<!--THREE-->','');
  const server=http.createServer((q,r)=>{if(q.url!=='/'&&!q.url.startsWith('/?'))return r.writeHead(404).end();r.setHeader('content-type','text/html; charset=utf-8');r.end(html)});await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
  return {server,browser:await chromium.launch({args}),url:`http://127.0.0.1:${server.address().port}/?${level}#aina=${name}`};
@@ -85,7 +86,7 @@ if(had){
  console.log('iemainīta '+secs());close=async()=>{free();await browser.close()}; // only lets go of it
  await work(page,true);
 }else{
- if(!opt['bez-turetas'])console.log('Pilsēta nav turēta, ielādēju (nākamreiz ātrāk ar --turi)');
+ if(!opt['bez-turetas']){console.error(`Pilsēta (${place}) nav turēta vai neatbild. Palaid fonā: node tools/film.mjs --turi, vai šo pašu ar --bez-turetas (ap 90 s un 4 GB atmiņas)`);process.exit(1)}
  const t=await town(),count=Math.max(1,Math.min(Number(opt.lapas||(stills?1:3)),all||1));browser=t.browser;close=async()=>{await browser.close();t.server.close()};
  await Promise.all(Array.from({length:count},async(_,k)=>{const page=await open(t);if(!k)console.log('ielādēts '+secs());await work(page,!k);await page.close()}));
 }

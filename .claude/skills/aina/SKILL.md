@@ -10,7 +10,7 @@ Cilvēks ir viens `talk({...})` no kit.js: `...stroll({from,to,start})` vai `pat
 
 Karjeras ainas (`career1.js`–`career3.js`) ir citādā pierakstā: `staged({id,length,title,place,lines,shots,cast,cars,props})` no `stage.js`, kur viss ir sarakstos `[laiks, ...]`. Zem tā strādā tas pats kit.js: rokām der gan īsie vārdi (`hang`, `pocket`, `hips`, `crossed`, `talk`, `palms`, `fists`, `chin`), gan jebkurš GESTURES žests, gan darbības ar lietām (`reach`, `give`, `show`, `point`, `write`, `lean`, `phone`, `wheel` …). To ņem ainai ar daudz auto, lietām vai spēlētāja rokām; sarunai starp diviem cilvēkiem vieglāk ir `aina.mjs jauna`. Trīs biežākās kļūdas, ko tests noķer: ceļa pagrieziens caur 0° (raksti 5.53, nevis -0.75), skatiens cilvēkam aiz muguras bez starppunkta, rokas maiņa īsāka par .4 s.
 
-`film_test.mjs` katru ainu no `scenes.js` pārbauda pats: kadru pa kadram, vai nekas nelec, pēdas neslīd un locītavas nav lauztas. Ja cilvēks griezienā drīkst pārlēkt, eksportē `cuts=[sekundes]`; `feet` eksportē, lai pārbauda pēdas.
+`film_test.mjs` katru ainu no `scenes.js` pārbauda pats: kadru pa kadram, vai nekas nelec, pēdas neslīd un locītavas nav lauztas. Ja cilvēks griezienā drīkst pārlēkt, eksportē `cuts=[sekundes]`; `feet` eksportē, lai pārbauda pēdas. `touches=[{who,side,from,to,at:(t,stage)=>vieta ainas telpā}]` eksportē katrai lietai, ko roka tur vai aiztiek: tests izmēra, vai pirksti tiešām ir pie tās (6 cm).
 
 ## Rīki
 | Kas | Komanda | Cik ilgi |
