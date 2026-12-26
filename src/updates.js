@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.198',date:'26.12.2026.',title:'Baznīcas ielā 18 ieeja piebūvē un sarkano ķieģeļu apdare',changes:[
+  ['Baznīcas iela 18',
+   'Braucot uz “Ašajām riepām”, pie mājas redzēsi sarkano ķieģeļu stūrus un tumšas durvis zem izliekta jumtiņa',
+   'Celiņš ved pie ieejas kāpnēm ar melnām margām']
+ ]},
  {version:'1.197',date:'26.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
