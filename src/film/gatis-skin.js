@@ -71,6 +71,13 @@ const stubble=`
  float beard=(1.-smoothstep(1.642,1.666,jaw))*smoothstep(1.615,1.637,temple.y);
  float tuft=exp(-pow2(temple.x/.018)-pow2((temple.y-1.651)/.009));
  float shadow=dot(beardTint,vec2(beard,tuft))*smoothstep(.057,.111,temple.z);
+ // Long strands need a soft undercoat over the whole jaw. Apply after the
+ // portrait replaces the vertex colour so it still shows in close-ups.
+ if(beardTint.x>.5){
+  float side=smoothstep(.018,.069,abs(temple.x));
+  float chin=smoothstep(1.593,1.62,temple.y)*(1.-smoothstep(1.664+.029*side,1.678+.037*side,temple.y));
+  shadow=beardTint.x*chin*smoothstep(.116-.084*side,.141-.078*side,temple.z);
+ }
  diffuseColor.rgb*=1.-vec3(1.,.93,.82)*shadow*clamp(1.-grain*3.,.6,1.45);
 `;
 
@@ -149,9 +156,9 @@ export function gatisSkin(material,map,index=-1){
    // wider painted brow. Eduards' brows fade especially at the temples.
    const tint=index===0?[.078,.053,6]:index===1?[.1,.22,0]:[.093,.052,0];
    s.uniforms.browTint={value:new Vector3(...tint)};
-   s.uniforms.beardTint={value:[index===0?.31:0,index===5?.23:0]};
+   s.uniforms.beardTint={value:[index===0?.31:index===6?.94:0,index===5?.23:0]};
    // Seed, density and contrast on each face.
-   const spots=[[7,.25,.32],[13,.55,.54],[23,.3,.36],[31,.5,.51],[43,.22,.31],[59,.44,.44]];
+   const spots=[[7,.25,.32],[13,.55,.54],[23,.3,.36],[31,.5,.51],[43,.22,.31],[59,.44,.44],[71,.18,.27]];
    s.uniforms.freckleInfo={value:new Vector3(...spots[index])};
    s.fragmentShader='uniform vec3 freckleInfo;uniform vec2 beardTint;uniform vec3 browTint;\n'+s.fragmentShader;
   }

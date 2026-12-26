@@ -1,30 +1,29 @@
 // The mechanic at Hades Garage. The workshop suit and moving joints come from
 // the same rig as Gatis. Shape the skin and the roots of the beard together.
 import * as T from 'three';
-import {castActor} from './actors.js';
-import {shape} from './team/shape.js';
-import {contours} from './team/contours.js';
-import {light} from '../device.js';
+import {portraitActor} from './team/actor.js';
+import {svilpe} from './team/profiles.js';
 
 function groom(row,p,st,tris,color){
  const keep=[],smooth=T.MathUtils.smoothstep;
  let seed=213;
  const random=()=>(seed=seed*16807%2147483647)/2147483647;
- // One pair of triangles per lock, two roots then two tips. Short at the
- // temples, full under the jaw, tapering towards the end of the chin.
+ // One pair of triangles per lock. Leave the roots on the moving face.
+ // Spread the sides below the jaw, keeping the moustache clear of the lips.
  for(let i=0;i<tris.length;i+=6){
   const v=tris[i],w=tris[i+1];
   if(st[2*v+1]>32767)continue;
   const x=p[3*v],a=Math.abs(x),y=p[3*v+1],brow=(st[2*v]+st[2*w])*.5/65535*row.uv[2]+row.uv[0]>.375;
   if(y>(brow?1.783:1.75))continue;
-  const jaw=smooth(a,.025,.059),under=1-smooth(y,1.628,1.672+.045*jaw);
-  const length=brow?0:under*(.034-.010*jaw)*(.64+.58*random());
-  const grey=!brow&&random()<.12,shade=(grey?168:76)*(.63+.65*random());
-  const dx=length*(.32*(random()-.5)+x*1.6),dz=length*(.31+.28*random());
+  const jaw=smooth(a,.021,.065),under=1-smooth(y,1.642+.017*jaw,1.673+.048*jaw);
+  const length=brow?0:under*(.074-.018*jaw)*(.54+.61*random());
+  const grey=!brow&&random()<.24,shade=(brow?76:grey?211:118)*(.64+.56*random());
+  const dx=length*(.38*(random()-.5)+x*2.9),dz=length*(.28+.32*random());
   for(const k of [0,1,2,4]){
    const j=tris[i+k],tip=k>=2;
    if(tip){p[j*3]+=dx;p[j*3+1]-=length;p[j*3+2]+=dz}
-   const tint=tip?shade:.65*shade;
+   if(!brow)color[4*j+3]=Math.min(255,color[4*j+3]*(.63+.69*under));
+   const tint=tip?shade:.69*shade;
    color.set([tint,tint*.87,tint*.82],4*j);
   }
   for(let k=0;k<6;k++)keep.push(tris[i+k]);
@@ -33,25 +32,12 @@ function groom(row,p,st,tris,color){
 }
 
 export async function mechanic(){
- const actor=await castActor('gatis',{map:()=>import('./team/kristians.jpg'),index:2,iris:[.55,.69,.78],
-  opening:.73,groom,shape:(...args)=>shape(2,...args),badge:'HADES'});
- actor.group.name='Hades Garage · mehāniķis';
- const skin=actor.group.getObjectByName('gatis skin').geometry;
- if(!light)contours(skin);
- // The cropped beard darkens the skin between the strands along the jaw.
- const {position:p,color}=skin.attributes,s=T.MathUtils.smoothstep;
- for(let i=0;i<p.count;i++){
-  const a=Math.abs(p.getX(i)),y=p.getY(i),z=p.getZ(i);
-  if(a>.088||y>1.75||y<1.6)continue;
-  const side=s(a,.018,.069);
-  const stubble=s(z,.12-.084*side,.145-.071*side)*(1-s(y,1.658+.041*side,1.677+.045*side));
-  const k=1-.86*stubble;
-  color.setXYZ(i,color.getX(i)*k,color.getY(i)*k,color.getZ(i)*k);
- }
+ const {actor}=await portraitActor(svilpe.index,svilpe,{groom,badge:'HADES'});
+ actor.group.name='Hades Garage · '+svilpe.name;
  actor.group.traverse(o=>{
   if(/skin|hair/.test(o.name))o.receiveShadow=false;
   if(/skin|clothes/.test(o.name)){
-   const m=o.material;m.emissiveMap=m.map;m.emissive.setRGB(.29,.23,.20);
+   const m=o.material;m.emissiveMap=m.map;m.emissive.setRGB(.19,.16,.15);
   }
  });
  return actor;
