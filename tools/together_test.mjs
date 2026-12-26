@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:'src',contents:"export {courses,straights,straightNear,verdict,SURE,gridOf,groupRace,meeting,meetSpot} from './together.js';export {sharedTree,SLOW} from './drag.js';export {career} from './career.js';export {stake} from './street-racers.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
+const out=await build({stdin:{resolveDir:'src',contents:"export {courses,straights,straightNear,nudge,gridOf,groupRace,meeting,meetSpot} from './together.js';export {sharedTree,SLOW} from './drag.js';export {career} from './career.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const G=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 test('Every course has a free place for all eight',()=>{
  for(const r of G.courses){
@@ -57,54 +57,58 @@ test('A drag of two runs by the common clock and is driven with the lights',()=>
  assert.ok(Math.abs(s.lights.reaction-.3)<.03&&Math.abs(s.result.time-(t-5000)/1000)<.03&&s.result.time>16&&s.result.time<17,s.result.time+' s');
  assert.ok(told.at(-1).time===s.result.time&&!s.foul);
 });
-test('Who has won a drag is only said when it is certain, and the stronger his car, the more it pays',()=>{
- const v=G.verdict;
- assert.equal(v(12,undefined,13),'');assert.equal(v(12,undefined,12+G.SURE+.1),'won');assert.equal(v(12,12.5,13),'won');assert.equal(v(12,11.9,13),'lost');assert.equal(v(12,12,13),'even');assert.equal(v(12,null,13),'won');assert.equal(v(null,undefined,5),'lost');
+test('The purse gives a stake and takes one, and the buttons beside it go in round sums',()=>{
  const c=G.career(),before=c.state.money;
- assert.equal(c.duel(432,true,false),960);assert.equal(c.duel(432,true,true),530);assert.equal(c.duel(432,false,false),35);assert.equal(c.state.money,before+960+530+35);assert.equal(c.state.races,0);
- assert.ok(G.stake(800)>G.stake(200));assert.equal(G.stake(99999),G.stake(1200),'nobody can claim more');
+ assert.equal(c.bet(100),100);assert.equal(c.bet(-60),-60);assert.equal(c.state.money,before+40);assert.equal(c.bet(-1e6),-before-40,'never below nothing');assert.equal(c.state.money,0);assert.equal(c.state.races,0);
+ assert.deepEqual([G.nudge(100,1),G.nudge(100,-1),G.nudge(0,-1),G.nudge(130,1),G.nudge(130,-1),G.nudge(500,1),G.nudge(500,-1),G.nudge(2000,1),G.nudge(2000,-1)],[150,50,0,150,100,600,450,2500,1900]);
 });
-/** One player's half of the game as far as meeting() needs it. The time is `at.t`, in milliseconds. */
+/** One player's half of the game as far as meeting() needs it, with 1000 euros. */
 function table(others){
- const node=()=>({textContent:'',hidden:true,disabled:false,kids:[],onclick:null,innerHTML:'',classList:{toggle(){}},setAttribute(){},blur(){},append(...k){this.kids.push(...k)},replaceChildren(...k){this.kids=k},get children(){return this.kids},
+ const node=()=>({textContent:'',text:'',get value(){return this.text},set value(v){this.text=String(v)},hidden:true,disabled:false,kids:[],onclick:null,innerHTML:'',classList:{toggle(){}},setAttribute(){},blur(){},append(...k){this.kids.push(...k)},replaceChildren(...k){this.kids=k},get children(){return this.kids},
   get all(){return this.textContent+this.kids.map(k=>k.all??k).join(' ')}});
- const nodes={},$=id=>nodes[id]??=node(),t={$,sent:[],said:[],paid:[],panel:'',free:true,race:null,car:{x:0,z:0,speed:0}};
+ const nodes={},$=id=>nodes[id]??=node(),t={$,sent:[],said:[],euros:1000,panel:'',race:null,car:{x:0,z:0,speed:0}};
  globalThis.document={createElement:node};
- t.m=G.meeting({$,notify:s=>t.said.push(s),panel:p=>{t.panel=p},paused:()=>t.panel,map:{sketch(){}},metres:n=>n+' m',clock:String,sound:{win(){},detector(){}},free:()=>t.free,busy:()=>false,car:t.car,carName:k=>k.toUpperCase(),
+ t.m=G.meeting({$,notify:s=>t.said.push(s),panel:p=>{t.panel=p},paused:()=>t.panel,map:{sketch(){}},metres:n=>n+' m',clock:String,sound:{win(){},detector(){}},free:()=>true,busy:()=>false,car:t.car,carName:k=>k.toUpperCase(),
   net:{id:1,race:o=>t.sent.push(o),when:n=>n,player:id=>others.find(o=>o.id===id),mates:others,others:()=>others},
-  start:o=>{t.race=o;t.panel='';return ()=>{}},pay:(ps,won,before)=>{const n=won?G.stake(ps,before):35;t.paid.push(n);return n}});
+  start:o=>{t.race=o;t.panel='';return ()=>{}},money:()=>t.euros,bet:n=>{const d=Math.max(-t.euros,n);t.euros+=d;return d}});
+ t.type=v=>{$('betEuro').value=v;$('betEuro').oninput()};
  return t;
 }
-test('From the offer beside another car to the money and another go',()=>{
+test('From the challenge beside another car over the stake to the money and another go',()=>{
  const real=performance.now,at={t:1000};performance.now=()=>at.t;
  try{
-  const he={id:2,name:'Jānis',kind:'m4',ps:432,x:9,z:0,speed:0,doing:0},t=table([he]),{$,m}=t,route=G.straights[0].id;
-  he.x=40;m.paint();assert.ok($('meetCall').hidden,'too far away');
-  he.x=9;he.doing=2;m.paint();assert.ok($('meetCall').hidden,'he races');he.doing=0;he.ps=0;m.paint();assert.ok($('meetCall').hidden,'an older page');he.ps=432;t.car.speed=9;m.paint();assert.ok($('meetCall').hidden,'driving past');
-  t.car.speed=0;m.paint();assert.ok(!$('meetCall').hidden&&/Jānis · M4, 432 ZS/.test($('meetTitle').textContent)&&/960 €/.test($('meetText').textContent));
-  assert.ok(m.enter());assert.deepEqual([t.sent[0].t,t.sent[0].to],['rc',2]);
-  /** A whole drag, `his` seconds of the other one or null, `late`: when that is heard after the finish. */
-  const drag=(no,mine,his,late)=>{
-   m.hear({t:'rc',no,by:1,to:2,r:route,left:15000});assert.ok($('meetGo').disabled);
-   m.hear({t:'rs',no,r:route,left:5000,n:at.t+5000,in:[[2,'Jānis','m4'],[1,'Es','golf']]});assert.ok(t.race.quiet&&t.race.race.drag);
-   const start=at.t+5000,r=t.race;r.race.state='done';r.race.result={time:mine};at.t=start+mine*1000;r.over();
-   const early=[$('resultsTitle').textContent,t.paid.length];at.t+=late*1000;
-   if(his!==undefined)m.hear({t:'rr',no,end:true,in:[[2,'Jānis',his],[1,'Es',mine]]});else m.paint();
-   return early;
-  };
-  assert.deepEqual(drag(5,13,undefined,3),['Tu esi finišā',0],'not certain yet');assert.equal($('resultsTitle').textContent,'Uzvara!');assert.deepEqual(t.paid,[960]);assert.match($('resultsFacts').all,/960 €/);
-  m.paint();m.hear({t:'rr',no:5,end:true,in:[[2,'Jānis',15],[1,'Es',13]]});assert.deepEqual(t.paid,[960],'paid once');assert.match($('resultsOrder').all,/Tu 13,00 s.*Jānis 15,00 s/);
-  // Another go from the results, and the second win brings less.
-  assert.equal($('resultsAgain').textContent,'Revanšs');m.open();assert.equal(t.sent.at(-1).t,'rc');assert.equal(t.panel,'results');
-  drag(6,13,13.5,.2);assert.deepEqual(t.paid,[960,530]);
-  drag(7,13,12.5,.2);assert.equal($('resultsTitle').textContent,'Zaudēji');assert.equal(t.paid.at(-1),35);
-  // He asks for it himself: the button of the results says yes. Then a no, and silence.
-  m.hear({t:'rc',no:8,by:2,to:1,r:route,left:15000});assert.match($('resultsAgain').textContent,/Pieņemt revanšu/);m.open();assert.deepEqual(t.sent.at(-1),{t:'ra',no:8});
-  m.hear({t:'rx',no:8,why:'laiks'});t.panel='';
-  m.hear({t:'rc',no:9,by:2,to:1,r:route,left:15000});assert.ok(!$('meetNo').hidden&&/izaicina tevi/.test($('meetTitle').textContent));$('meetNo').onclick();assert.deepEqual(t.sent.at(-1),{t:'rq',no:9});assert.ok($('meetNo').hidden,'only the offer is left');
-  m.hear({t:'rx',no:9,why:'ne'});m.hear({t:'rc',no:10,by:1,to:2,r:route,left:15000});m.hear({t:'rx',no:10,why:'ne'});assert.match(t.said.at(-1),/Jānis šoreiz atteicās/);
+  const he={id:2,name:'Jānis',kind:'m4',ps:432,x:40,z:0,speed:0,doing:0},t=table([he]),{$,m}=t,r=G.straights[0].id,last=()=>t.sent.at(-1);
+  const rc=(no,by,e,turn)=>m.hear({t:'rc',no,by,to:3-by,r,e,turn,left:30000});
+  m.paint();assert.ok($('meetCall').hidden,'too far away');
+  he.x=9;he.doing=2;m.paint();assert.ok($('meetCall').hidden,'he races');he.doing=0;t.car.speed=9;m.paint();assert.ok($('meetCall').hidden,'driving past');
+  t.car.speed=0;m.paint();assert.equal($('meetTitle').textContent,'Jānis · M4','not how strong it is');assert.ok(m.enter());assert.equal(t.panel,'bet');assert.equal(t.sent.length,0,'the stake comes first');
+  // His own stake: only figures, and no more than he has.
+  t.type('25a0');assert.equal($('betGo').textContent,'Izaicināt · 250 €');t.type('99999');assert.equal($('betEuro').value,'1000');t.type('');assert.match($('betGo').textContent,/bez naudas/);
+  t.type('300');$('betMore').onclick();$('betGo').onclick();assert.deepEqual(last(),{t:'rc',to:2,r:G.straightNear(0,0).id,e:350});assert.equal(t.panel,'');
+  rc(5,1,350,2);assert.ok($('meetGo').disabled&&$('meetNo').textContent==='Atsaukt');assert.equal(m.enter(),false);
+  // The other one wants more than he has: he can only name less, then they agree.
+  rc(5,1,4000,1);assert.match($('meetTitle').textContent,/^Jānis piedāvā 4\s?000 €/);m.enter();assert.equal($('betGo').textContent.replace(/\s/g,' ').replace('1 000','1000'),'Piedāvāt 1000 €');assert.match($('betSum').textContent,/nepietiek/);
+  t.type('500');$('betGo').onclick();assert.deepEqual(last(),{t:'ro',no:5,e:500});rc(5,1,500,2);
+  /** The race itself: `mine` seconds or null, and how the server ends it. */
+  const go=(no,e)=>{m.hear({t:'rs',no,r,e,left:5000,n:at.t+5000,in:[[2,'Jānis','m4'],[1,'Es','golf']]});assert.ok(t.race.race.drag)};
+  const home=s=>{at.t+=5000+s*1000;t.race.race.state='done';t.race.race.result={time:s};t.race.over()},end=(no,w,his,mine)=>m.hear({t:'rr',no,end:true,w,in:[[2,'Jānis',his],[1,'Es',mine]]});
+  go(5,500);assert.equal(t.euros,500,'the stake is on the table');home(13);assert.equal($('resultsTitle').textContent,'Tu esi finišā');assert.equal(t.euros,500);
+  end(5,1,null,13);assert.equal(t.euros,1500);assert.equal($('resultsTitle').textContent,'Uzvara!');assert.match($('resultsFacts').all,/\+500 €/);assert.match($('resultsOrder').all,/Tu 13,00 s.*Jānis līdz finišam \d+ m/);end(5,1,null,13);assert.equal(t.euros,1500,'once');
+  // Another go: he asks, and a yes takes a look at the card first. This time he is home first, which ends it at once.
+  rc(6,2,200,1);assert.match($('resultsAgain').textContent,/^Revanšs par 200 €/);m.open();assert.equal(t.panel,'bet');assert.equal($('betGo').textContent,'Braukt par 200 €');$('betGo').onclick();assert.deepEqual(last(),{t:'ra',no:6,e:200});
+  go(6,200);at.t+=9000;end(6,2,12.5,null);assert.equal(t.panel,'results');assert.equal($('resultsTitle').textContent,'Zaudēji');assert.equal(t.euros,1300);assert.match($('resultsFacts').all,/−200 €/);assert.match($('resultsOrder').all,/Jānis 12,50 s.*Tu līdz finišam 4\d\d m/);
+  // He gives up himself, before the green light and after it.
+  t.panel='';rc(7,1,100,2);go(7,100);t.race.left();assert.deepEqual(last(),{t:'rq',no:7});end(7,0,null,null);assert.equal(t.euros,1300);assert.match(t.said.at(-1),/atmaksāta/);
+  rc(8,1,100,2);go(8,100);t.race.left();end(8,2,null,null);assert.equal(t.euros,1200);assert.match(t.said.at(-1),/zaudēta/);
+  // A lost connection gives the stake back, leaving on purpose does not.
+  rc(9,1,100,2);go(9,100);at.t+=9000;m.lost();assert.equal(t.euros,1200);
+  rc(10,1,100,2);go(10,100);at.t+=9000;m.lost(true);assert.equal(t.euros,1100);
+  // A no, and what is on the open card never changes under the finger.
+  rc(11,2,50,1);assert.match($('meetTitle').textContent,/izaicina uz dragu par 50 €/);$('meetNo').onclick();assert.deepEqual(last(),{t:'rq',no:11});
+  m.enter();assert.equal(t.panel,'bet');const sent=t.sent.length;rc(12,2,1000,1);assert.equal(t.panel,'');assert.equal(t.sent.length,sent);
+  m.enter();m.hear({t:'rx',no:12,why:'laiks'});assert.equal(t.panel,'');assert.match(t.said.at(-1),/Laiks atbildēt/);
   m.hear({t:'rx',no:0,why:'aiznemts'});assert.match(t.said.at(-1),/aizņemts/);
-  // The list in the card.
-  m.open();assert.equal(t.panel,'meet');assert.match($('duelRows').all,/Jānis · 530 €/);$('duelRows').kids[0].onclick();assert.deepEqual([t.sent.at(-1).t,t.sent.at(-1).to,t.panel],['rc',2,'']);
+  // The list in the card, without horsepower.
+  m.open();assert.equal(t.panel,'meet');assert.equal($('duelRows').all,'Jānis M4');$('duelRows').kids[0].onclick();assert.equal(t.panel,'bet');
  }finally{performance.now=real}
 });
