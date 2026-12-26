@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.242',date:'26.12.2026.',title:'Citu auto hardcut un izpūtēja šāvieni ir dzirdami',changes:[
+  ['Dzirdi, kā citi šauj un sit hardcut',
+   'Kad draugs blakus atlaiž gāzi un izpūtējs šauj, tu to dzirdi, ne tikai redzi liesmas',
+   'Dzirdams arī citu spēlētāju hardcut, arī stāvot uz vietas',
+   'Citu auto motori skan ar īstajiem apgriezieniem un taisno izpūtēju, ja tāds ir uzlikts',
+   'Sacīkstēs dzirdami arī pretinieku šāvieni',
+   'Jo tuvāk auto, jo skaļāk, un skaņa nāk no viņa puses']
+ ],tip:'šāvienus un hardcut ieliek Gatis, kad čipo auto.'},
  {version:'1.241',date:'26.12.2026.',title:'Krāsotavā var mainīt disku izmēru',changes:[
   ['Disku izmērs krāsotavā “Pulveris”',
    'Diskus var uzlikt lielākus vai mazākus, līdz 2 collām uz katru pusi',
