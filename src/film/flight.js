@@ -107,21 +107,32 @@ export function parachute(){
  lines.setAttribute('position',points);
  const cords=new T.LineSegments(lines,new T.LineBasicMaterial({color:0x263345,transparent:true,opacity:.76}));
  cords.frustumCulled=false;group.add(cords);
- const end=new T.Vector3();
+ // Without air in it the cloth sags, folds and creeps together: what a place of it moves by, `thin` is how flat the wing is pressed.
+ const folds=(x,z,k,thin)=>[.16*k*Math.sin(z*2.3+x*1.1),k*(.17+.11*Math.sin(x*2.9+z*1.3)+.07*Math.sin(x*6.1-z*3.7)-.35*(1-k)*Math.cos(x*.8))/thin,k*(.26*Math.sin(x*1.6+.8)+.10*Math.sin(x*4.3))];
+ let limp=0;
+ const end=new T.Vector3(),rest=new T.Vector3(),worn=new T.Quaternion(),lying=new T.Quaternion().setFromEuler(new T.Euler(-1.35,.5,.12,'YXZ'));
  return {group,show(rig,t,open,down,chest){
-  const drop=rise(down,0,1.4);
-  pack.visible=down<.6;pack.position.copy(rig.joint('Spine2'));pack.quaternion.copy(chest);
-  wing.visible=open>0;cords.visible=wing.visible&&down<.6;
+  // Down on the ground he lets go of the lines and slips out of the harness; the wing loses its air, tips over to his right, away from the shop, and lies down in the street.
+  const drop=rise(down,.05,2.0),aside=rise(down,0,2.1),fall=rise(down,.42,.92),loose=rise(down,.16,.46);
+  worn.copy(chest);pack.position.copy(rig.joint('Spine2'));if(fall>0){pack.position.lerp(rest.set(-1.05,.11,-.50),fall);pack.position.y+=.16*Math.sin(PI*fall);worn.slerp(lying,fall)}pack.quaternion.copy(worn);
+  wing.visible=cords.visible=open>0;
   if(!wing.visible)return;
-  wing.position.set(.19*Math.sin(t*3)*(1-drop)-1.9*drop,mix(1.46,6.3,open)-6.12*drop,-.26-2.19*drop);
-  wing.rotation.set(-.1*(1-drop)+.56*Math.sin(PI*drop),.04*Math.sin(t*2),.12*Math.sin(2.6*t)*(1-drop));
-  wing.scale.set(.04+.96*rise(open,.18,1)-.37*drop,open*(1-.926*drop),open*(1-.45*drop));
-  if(!cords.visible)return;
+  const tip=Math.sin(PI*Math.min(1,drop*1.05));
+  wing.position.set(.19*Math.sin(t*3)*(1-aside)-4.3*aside,mix(1.46,6.3,open)-6.12*drop+.35*tip,-.26-1.9*aside);
+  wing.rotation.set(-.1*(1-drop)+.42*tip,.04*Math.sin(t*2)*(1-drop)+.35*aside,.12*Math.sin(2.6*t)*(1-aside)+.62*tip);
+  wing.scale.set(.04+.96*rise(open,.18,1)-.30*drop,open*(1-.926*drop)*(1-.45*tip),open*(1-.35*drop));
   wing.updateMatrix();
+  const thin=Math.max(.05,wing.scale.y);
+  if(limp!==drop){
+   limp=drop;const p=cloth.attributes.position;
+   for(let i=0;i<p.count;i++){const x=skin[3*i],y=skin[3*i+1],z=skin[3*i+2],[a,b,c]=folds(x,z,drop,thin);p.setXYZ(i,x+a,y+b,z+c)}
+   p.needsUpdate=true;cloth.computeVertexNormals();
+  }
   const left=rig.grip('Left'),right=rig.grip('Right');let n=0;
+  if(loose>0)[left,right].forEach((p,i)=>p.lerp(rest.set(i?-.13:.13,.26,-.10).applyQuaternion(pack.quaternion).add(pack.position),loose));
   for(let i=0;i<=cells;i++)for(const back of [.12,.76]){
    const u=2*i/cells-1,a=u<0?right:left;
-   end.set(...rib(u,back,0)).applyMatrix4(wing.matrix);
+   end.set(...rib(u,back,0));if(drop){const [a,b,c]=folds(end.x,end.z,drop,thin);end.x+=a;end.y+=b;end.z+=c}end.applyMatrix4(wing.matrix);
    points.setXYZ(n++,a.x,a.y,a.z);points.setXYZ(n++,end.x,end.y,end.z);
   }
   points.needsUpdate=true;
