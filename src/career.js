@@ -16,13 +16,13 @@ export const RESALE={car:.5,part:.4,least:100}; // of what the car and its parts
 export const RESPRAY=300,DERUST=6,NEON=400,AIR=800,WHEELS=350; // euros for a new colour; for each per cent of rust; for the tubes under the car; for the coilovers; for a set of wheels of another size
 // Room for more cars than the garages by the paint shop have doors: a lift brings them up from below, see
 // garage-mode.js. Euros for the first such place, how much more each further one costs, and how many garages there can be.
-export const ROOM={first:1000,step:250,most:20};
+export const ROOM={first:1000,step:250,most:21};
 export const LEVELS=10; // steps of the coilovers, up as well as down
 export const CHEAT=15000; // euros for the word in cheat.js
 export const DAY=1440; // seconds of driving in one day of the game
 // Per cent of rust for a kilometre, and what each car already has when the player gets it. The ones in `back` cannot be
 // saved: however well they are repaired, after this many seconds of the game they are rotten again, driven or not.
-const RUST={dry:.4,salt:1.2,back:{b6:DAY},first:{b6:100,t5:30,golf:45,golf3t:25,e91:20,e46t:15,bora:10,xc60:5,bmw:5,audi80:20,passat:5,e39:15}};
+const RUST={dry:.4,salt:1.2,back:{b6:DAY},first:{b6:100,t5:30,golf:45,golf3t:25,e91:20,e46t:15,e36:10,bora:10,xc60:5,bmw:5,audi80:20,passat:5,e39:15}};
 const TEST=100000; // euros of a career that starts further on, for trying things out
 const S4='s4' in specs; // until the Audi is in the game Gatis gives his Golf
 /**
