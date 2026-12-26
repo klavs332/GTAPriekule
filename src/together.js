@@ -1,6 +1,5 @@
 import {race,drags} from './rivals.js';
 import {sharedTree} from './drag.js';
-import {stake} from './street-racers.js';
 import {signSVG} from './race-kinds.js';
 import {routes} from './routes.js';
 import {blocked} from './town.js';
@@ -50,29 +49,30 @@ export function groupRace({route,slot,drivers,startAt,tell,now=()=>performance.n
  return s;
 }
 
-/** Metres within which a standing player is offered a drag with another one, and the seconds after his finish when nobody can beat him any more: the server
- * takes no time that lies more than two seconds back. */
-export const BESIDE=15,SURE=2.7;
-/** How a drag of two stands for the player: 'won', 'lost', 'even', or '' as long as the other one may still be quicker. `since`: seconds since green. */
-export function verdict(mine,his,since){
- if(mine==null)return 'lost';
- if(his===undefined)return since>mine+SURE?'won':'';
- return his===null||mine<his?'won':mine>his?'lost':'even';
+/** Metres within which a standing player is offered a drag with another one, and the euros that he is first shown as a stake. */
+export const BESIDE=15,STAKE=100;
+/** The next round sum up or down from `n`, for the buttons beside the stake. */
+export function nudge(n,way){
+ const step=v=>v<500?50:v<2000?100:v<10000?500:5000,by=step(way>0?n:n-1);
+ return Math.max(0,way>0?Math.floor(n/by)*by+by:Math.ceil(n/by)*by-by);
 }
 
 /**
  * The invitation, the card where a race is called, the challenge to a drag, and the results. `host`: {$, net, notify, panel, paused, map, metres, clock, sound,
  * free() may he be asked now, start(o) into the race, busy() something at the car already wants the same key,
- * car, carName(kind), pay(ps,won,before) puts the euros of a drag into his purse and returns them}.
+ * car, carName(kind), money() in his purse, bet(n) puts n euros into it or takes them out and returns the change}.
  */
-export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,start,busy,car,carName,pay}){
- let dare=null; // a drag of two that has been asked for: {no,mine,who:{id,name,kind,ps},route,at}
- const beaten=new Set(),euro=n=>n+' €',worth=p=>euro(stake(p.ps,beaten.has(p.name))),strong=p=>carName(p.kind)+', '+p.ps+' ZS';
+export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,start,busy,car,carName,money,bet}){
+ let dare=null; // a drag of two that is being agreed on: {no,who:{id,name,kind},euro,ask: it is his turn to answer,first: he has asked for it,at}
+ let card=null; // the open card of the stake: {who,answer: it is about `dare`}
+ let last=STAKE; // euros he has offered before
+ // The stakes that lie on the table, by the number of the race: {euro,startAt}. Whoever closes the page has lost his.
+ const held=new Map(),euro=n=>n.toLocaleString('lv')+' €',purse=()=>Math.max(0,Math.floor(money()));
  let call=null,chosen=courses[0],run=null,shown='';
  const now=()=>performance.now(),inside=()=>call?.in.includes(net.id),left=()=>Math.max(0,Math.ceil((call.at-now())/1000));
  /** What the button of the invitation does now: 'join', 'go' or ''. */
  const deed=()=>!call?'':!inside()?call.in.length<8?'join':'':call.by===net.id&&call.in.length>1?'go':'';
- const wait=()=>Math.max(0,Math.ceil((dare.at-now())/1000)),open2=p=>p&&p.ps>0&&!p.doing;
+ const wait=()=>Math.max(0,Math.ceil((dare.at-now())/1000)),open2=p=>p&&!p.doing;
  /** The nearest player who stands beside this one and could be challenged. */
  function beside(){
   if(!net.id||call||dare||run&&!run.over||busy()||!free()||Math.abs(car.speed)>1.5)return null;
@@ -80,24 +80,51 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
   for(const o of net.others()){const d=Math.hypot(o.x-car.x,o.z-car.z);if(d<least&&Math.abs(o.speed)<6&&open2(o)){least=d;best=o}}
   return best;
  }
- function challenge(p){
+ // --- the card where he names his stake
+ const value=()=>Math.min(purse(),+$('betEuro').value.replace(/\D/g,'')||0);
+ function stakeCard(p){
   if(!open2(p))return notify('Šis spēlētājs tagad ir aizņemts',3200);
-  net.race({t:'rc',to:p.id,r:straightNear(car.x,car.z).id});
+  const answer=!!dare?.ask&&dare.who.id===p.id,most=purse();card={who:p,answer};
+  $('betWho').textContent=p.name;$('betNo').textContent=answer?'Nē':'Atpakaļ';$('betEuro').value=Math.min(answer?dare.euro:last,most);
+  $('betQuick').replaceChildren(...[0,...[100,500,1000,5000].filter(n=>n<most),most].filter((n,i,all)=>all.indexOf(n)===i).slice(-5).map(n=>{
+   const b=document.createElement('button');b.textContent=!n?'Bez naudas':n===most?'Visu':euro(n);b.onclick=()=>{$('betEuro').value=n;paintCard()};return b;
+  }));
+  panel('bet');paintCard();
  }
- const answer=yes=>{net.race({t:yes?'ra':'rq',no:dare.no});if(!yes){dare=null;paint()}};
+ function paintCard(){
+  if(!card)return;
+  const n=value(),{who,answer}=card;
+  $('betSay').textContent=carName(who.kind)+(answer?' · piedāvā '+(dare.euro?euro(dare.euro):'braukt bez naudas')+' · atbildi '+wait()+' s laikā':'');
+  $('betSum').textContent=(n?'Uzvarēsi: +'+euro(n)+'. Zaudēsi: −'+euro(n)+'.':'Brauksiet bez naudas.')+' Tev ir '+euro(purse())+'.'+(answer&&dare.euro>purse()?' Viņa likmei nepietiek, piedāvā mazāku.':'');
+  $('betGo').textContent=answer&&n===dare.euro?n?'Braukt par '+euro(n):'Braukt':(answer?'Piedāvāt ':'Izaicināt · ')+(n?euro(n):'bez naudas');
+ }
+ $('betEuro').oninput=()=>{const text=$('betEuro').value.replace(/\D/g,''),n=text===''?'':String(value());if($('betEuro').value!==n)$('betEuro').value=n;paintCard()};
+ $('betEuro').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();$('betGo').click()}};
+ $('betLess').onclick=()=>{$('betEuro').value=nudge(value(),-1);paintCard()};$('betMore').onclick=()=>{$('betEuro').value=Math.min(purse(),nudge(value(),1));paintCard()};
+ $('betNo').onclick=()=>{const no=card?.answer;panel('');if(no)refuse()};
+ $('betGo').onclick=()=>{
+  if(!card)return;
+  const n=value(),{who,answer}=card;last=n;panel('');
+  if(!answer)net.race({t:'rc',to:who.id,r:straightNear(car.x,car.z).id,e:n});
+  else if(dare?.ask)net.race({t:n===dare.euro?'ra':'ro',no:dare.no,e:n});
+ };
+ /** No to the other one, or his own challenge taken back. */
+ function refuse(){if(dare){net.race({t:'rq',no:dare.no});dare=null;paint()}}
  let side=null; // who is offered at the moment
  /** The box at the top as it speaks of a drag, or false when it does not. */
  function paintDare(){
   side=dare||paused()?null:beside();
-  if(paused()||!side&&!dare||dare&&!dare.mine&&!free())return false;
-  const p=side||dare.who,[title,text,no]=side?[p.name+' · '+strong(p),'Izaicināt uz dragu · '+worth(p),false]
-   :dare.mine?[p.name+' · '+strong(p),'Gaidi atbildi · '+wait()+' s',false]:[p.name+' izaicina tevi uz dragu · '+strong(p),'Braukt · '+worth(p)+' · '+wait()+' s',true],key=['d',title,text,busy()].join('|');
+  if(paused()||!side&&!dare||dare?.ask&&!free())return false;
+  const [title,text,no]=side?[side.name+' · '+carName(side.kind),'Izaicināt uz dragu','']
+   :!dare.ask?[dare.who.name+' · '+(dare.euro?'likme '+euro(dare.euro):'bez naudas'),'Gaidi atbildi · '+wait()+' s','Atsaukt']
+   :[dare.who.name+(dare.first?' piedāvā ':' izaicina uz dragu ')+(dare.euro?(dare.first?'':'par ')+euro(dare.euro):'bez naudas')+' · '+carName(dare.who.kind),'Atbildēt · '+wait()+' s','Nē'],idle=!!dare&&!dare.ask,key=['d',title,text,busy()].join('|');
   if(key===shown)return true;shown=key;
-  $('meetTitle').textContent=title;$('meetText').textContent=text;$('meetGo').disabled=!!dare?.mine;$('meetNo').hidden=!no;
-  $('meetGo').classList.toggle('keyless',!!dare?.mine||busy());$('meetCall').hidden=false;return true;
+  $('meetTitle').textContent=title;$('meetText').textContent=text;$('meetGo').disabled=idle;$('meetNo').hidden=!no;$('meetNo').textContent=no;
+  $('meetGo').classList.toggle('keyless',idle||busy());$('meetCall').hidden=false;return true;
  }
  function paint(){
-  if(run?.who&&run.over)close();
+  if(run?.who&&run.over)again();
+  if(paused()!=='bet')card=null;else if(card?.answer)paintCard();
   if(paintDare())return;
   const on=!!call&&(inside()||free())&&!paused();
   if(!on){if(shown){shown='';$('meetCall').hidden=true}return}
@@ -108,16 +135,15 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
   $('meetText').textContent=text;$('meetGo').disabled=!what;$('meetGo').classList.toggle('keyless',!what||busy());$('meetCall').hidden=false;
  }
  function act(){
-  if(dare){if(dare.mine)return false;answer(true);return true}
-  if(side){challenge(side);side=null;return true}
+  if(dare){if(!dare.ask)return false;stakeCard(net.player(dare.who.id));return true}
+  if(side){stakeCard(side);return true}
   const what=deed();if(!what)return false;
   net.race(what==='join'?{t:'rj',no:call.no}:{t:'rg',no:call.no});return true;
  }
  function open(){
-  // From the results of a drag the same button asks for another one, or says yes to it.
+  // From the results of a drag the same button asks for another one, or answers it.
   if(run?.who&&paused()==='results'){
-   if(dare)return dare.mine?undefined:answer(true);
-   const p=net.player(run.who.id);return p?challenge(p):notify(run.who.name+' vairs nav šeit',3200);
+   const p=net.player(dare?.ask?dare.who.id:run.who.id);return p?stakeCard(p):notify(run.who.name+' vairs nav šeit',3200);
   }
   if(!net.id)return notify('Kopīgajām sacīkstēm vajag savienojumu ar citiem. Izslēdz “Braukt vienam” vai pagaidi brīdi',4200);
   if(call){if(!inside())act();return panel('')}
@@ -126,41 +152,43 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
    name.textContent=r.name;text.textContent=metres(r.length)+' · '+r.about;b.setAttribute('aria-pressed',String(r===chosen));
    b.onclick=()=>{chosen=r;for(const x of $('meetCourses').children)x.setAttribute('aria-pressed',String(x===b));map.sketch($('meetMap'),r.p)};b.append(name,text);return b;
   }));
-  const free1=net.mates.filter(open2).sort((a,b)=>a.ps-b.ps);
+  const free1=net.mates.filter(open2).sort((a,b)=>a.name.localeCompare(b.name,'lv'));
   $('duelSign').innerHTML=signSVG('ielas',{chosen:true});$('duelNone').hidden=free1.length>0;
   $('duelRows').replaceChildren(...free1.map(p=>{
    const b=document.createElement('button'),name=document.createElement('b'),text=document.createElement('span');
-   name.textContent=p.name+' · '+worth(p);text.textContent=strong(p);b.onclick=()=>{panel('');challenge(net.player(p.id))};b.append(name,text);return b;
+   name.textContent=p.name;text.textContent=carName(p.kind);b.onclick=()=>stakeCard(net.player(p.id));b.append(name,text);return b;
   }));
   panel('meet');map.sketch($('meetMap'),chosen.p);
  }
  $('meetInvite').onclick=()=>{net.race({t:'rn',r:chosen.id});panel('')};
- $('meetGo').onclick=()=>{$('meetGo').blur();act()};$('meetNo').onclick=()=>{$('meetNo').blur();if(dare&&!dare.mine)answer(false)};
+ $('meetGo').onclick=()=>{$('meetGo').blur();act()};$('meetNo').onclick=()=>{$('meetNo').blur();refuse()};
  const headline=()=>run.who?'Drags · tu pret '+run.who.name:'Kopīgās sacīkstes · '+run.route.name;
  const seconds=n=>n.toFixed(2).replace('.',',')+' s';
- /** Pays for a drag as soon as it is certain who has won it, and keeps its results up to date. */
- function close(){
-  const r=run,his=r.drivers[0].time,mine=r.race.result?.time;
-  if(!r.end){
-   r.end=verdict(mine,his,(now()-r.startAt)/1000);
-   if(r.end&&mine!=null){r.pay=pay(r.who.ps,r.end==='won',beaten.has(r.who.name));if(r.end==='won'){beaten.add(r.who.name);sound.win()}}
-   if(r.end&&paused()!=='results'&&r.pay)notify((r.end==='won'?'Uzvara pret '+r.who.name+'! ':'Drags galā. ')+'+'+euro(r.pay),4200);
-  }
+ /** A drag is over: the stake goes to `winner`, or back to both when that is 0. */
+ function settle(no,winner){
+  const b=held.get(no);if(!b)return;held.delete(no);
+  if(b.euro&&winner!==undefined&&(winner===net.id||!winner))bet(winner?2*b.euro:b.euro);
+ }
+ /** The button for another drag, on the results of the last one. */
+ function again(){
   if(paused()!=='results'||$('resultsEvent').textContent!==headline())return;
-  const s=r.race,ask=dare?.who.id===r.who.id;
-  $('resultsAgain').hidden=false;$('resultsAgain').textContent=!ask?'Revanšs':dare.mine?'Gaidi atbildi · '+wait()+' s':'Pieņemt revanšu · '+wait()+' s';$('resultsGo').textContent='Braukt tālāk';
-  const key=[r.end,his,r.drivers[0].metres>0].join('|');if(r.painted===key)return;r.painted=key;
-  $('resultsTitle').textContent=mine==null?'Neizdevās finišēt':{won:'Uzvara!',lost:'Zaudēji',even:'Neizšķirts','':'Tu esi finišā'}[r.end];
-  $('resultsSay').textContent=r.end?r.who.name+': '+strong(r.who):r.who.name+' vēl ir trasē.';
+  $('resultsAgain').hidden=false;$('resultsAgain').textContent=dare?.ask&&dare.who.id===run.who.id?'Revanšs '+(dare.euro?'par '+euro(dare.euro):'bez naudas')+' · '+wait()+' s':'Revanšs';
+ }
+ function dragResults(){
+  const {end,who,race:s,euro:n}=run,mine=s.result?.time,his=run.drivers[0].time;
+  $('resultsEvent').textContent=headline();$('resultsGo').textContent='Braukt tālāk';
+  $('resultsTitle').textContent=!end?'Tu esi finišā':{won:'Uzvara!',lost:'Zaudēji',even:mine!=null?'Neizšķirts':'Drags nenotika'}[end];
+  $('resultsSay').textContent=!end?'Salīdzinām laikus.':mine==null&&his==null?end==='won'?who.name+' padevās.':end==='lost'?'Tu nefinišēji.':'Likme ir atpakaļ pie tevis.':who.name+': '+carName(who.kind);
   $('resultsOrder').replaceChildren(...s.field.map((d,i)=>{
    const li=document.createElement('li'),name=document.createElement('span'),time=document.createElement('span');if(d.me)li.className='me';
-   name.textContent=(i+1)+'. '+d.name;time.textContent=d.time===undefined?'vēl trasē':d.time===null?'nefinišēja':seconds(d.time);li.append(name,time);return li;
+   name.textContent=(i+1)+'. '+d.name;time.textContent=d.time!=null?seconds(d.time):end?'līdz finišam '+Math.max(1,Math.round(s.route.length-d.metres))+' m':'';li.append(name,time);return li;
   }));
-  $('resultsFacts').replaceChildren(...[['Nopelnīts',r.end?euro(r.pay||0):'...'],...(s.lights?.reaction!=null?[['Tava reakcija',seconds(s.lights.reaction)]]:[]),['Tavs 0–100 km/h',s.sprint===null?'netika':seconds(s.sprint)]]
+  $('resultsFacts').replaceChildren(...[['Likme',!n?'bez naudas':!end?euro(n):{won:'+'+euro(n),lost:'−'+euro(n),even:'atmaksāta'}[end]],...(s.lights?.reaction!=null?[['Tava reakcija',seconds(s.lights.reaction)]]:[]),['Tavs 0–100 km/h',s.sprint===null?'netika':seconds(s.sprint)]]
    .flatMap(([a,b])=>{const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=a;d.textContent=b;return [t,d]}));
+  again();
  }
  function results(){
-  if(run.who){run.painted='';$('resultsEvent').textContent=headline();return}
+  if(run.who)return dragResults();
   const list=run.race.field,place=1+list.findIndex(d=>d.me),me=list[place-1],on=list.filter(d=>d.time===undefined).length;
   $('resultsEvent').textContent=headline();$('resultsAgain').hidden=false;$('resultsAgain').textContent='Jaunas sacīkstes';$('resultsGo').textContent='Braukt tālāk';
   $('resultsTitle').textContent=me.time==null?'Neizdevās finišēt':place===1?'Uzvara!':place+'. vieta';
@@ -175,18 +203,23 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
   open,paint,
   /** The key at the car. True when the invitation took it. */
   enter:()=>!!(call||dare||side)&&!$('meetCall').hidden&&!busy()&&act(),
-  /** The connection is gone: the numbers of the players mean nothing any more. */
-  lost(){call=dare=side=null;if(run&&!run.over){const r=run;run=null;r.stop();notify('Savienojums pārtrūka, kopīgās sacīkstes beigušās',4200)}paint()},
+  /** The connection is gone: the numbers of the players mean nothing any more. A stake comes back, unless he has gone away himself (`own`) after the green light. */
+  lost(own=false){
+   for(const [no,b] of [...held]){const back=!own||now()<b.startAt;settle(no,back?0:undefined);if(run?.no===no&&run.over){run.end=back?'even':'lost';if(paused()==='results')results()}}
+   if(paused()==='bet')panel('');
+   call=dare=side=null;if(run&&!run.over){const r=run;run=null;r.stop();notify('Savienojums pārtrūka, kopīgās sacīkstes beigušās',4200)}paint()},
   /** What the server says about the races of this town or room. */
   hear(m){
    if(m.t==='rc'){
     const mine=m.by===net.id,p=net.player(mine?m.to:m.by),route=straights.find(r=>r.id===m.r);if(!p||!route)return;
-    dare={no:m.no,mine,who:{id:p.id,name:p.name,kind:p.kind,ps:p.ps},route,at:now()+m.left};
-    if(!mine&&free())sound.detector(1);
+    // What the open card says no longer holds, and nobody should press yes to something else.
+    if(paused()==='bet')panel('');
+    dare={no:m.no,first:mine,ask:m.turn===net.id,who:{id:p.id,name:p.name,kind:p.kind},euro:m.e,at:now()+m.left};
+    if(dare.ask&&free())sound.detector(1);
    }else if(m.t==='rx'&&(m.no===0||dare?.no===m.no)){
-    const d=dare;if(m.no)dare=null;
-    const why={aiznemts:'Šis spēlētājs tagad ir aizņemts',velak:'Šis spēlētājs tikko atteicās. Pamēģini pēc brīža',ne:d?.who.name+' šoreiz atteicās',laiks:d?.who.name+' neatbildēja'}[m.why];
-    if(why&&(!m.no||d.mine))notify(why,3600);
+    const d=dare;if(m.no){dare=null;if(card?.answer&&paused()==='bet')panel('')}
+    const why={aiznemts:'Šis spēlētājs tagad ir aizņemts',velak:'Šis spēlētājs tikko atteicās. Pamēģini pēc brīža',ne:d?.who.name+' šoreiz atteicās',atsauc:d?.who.name+' pārdomāja',laiks:d?.ask?'Laiks atbildēt beidzās':d?.who.name+' neatbildēja'}[m.why];
+    if(why&&(!m.no||why!=='Laiks atbildēt beidzās'||free()))notify(why,3600);
    }else if(m.t==='rn'){
     const route=courses.find(r=>r.id===m.r);if(!route)return;
     const fresh=call?.no!==m.no;call={no:m.no,by:m.by,name:m.name,route,at:now()+m.left,in:m.in};
@@ -196,17 +229,22 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
     if(call?.no===m.no)call=null;
     const who=dare?.no===m.no?dare.who:null;if(who)dare=null;
     const slot=m.in.findIndex(p=>p[0]===net.id),route=(who?straights:courses).find(r=>r.id===m.r);if(slot<0||!route)return;
-    const drivers=m.in.filter(p=>p[0]!==net.id).map(([id,name])=>({id,name,metres:0,time:undefined})),no=m.no,startAt=net.when(m.n)??now()+m.left,mine=run={no,route,drivers,over:false,who,startAt};
+    const drivers=m.in.filter(p=>p[0]!==net.id).map(([id,name])=>({id,name,metres:0,time:undefined})),no=m.no,startAt=net.when(m.n)??now()+m.left,mine=run={no,route,drivers,over:false,who,startAt,euro:0};
+    if(who){mine.euro=-bet(-m.e)||0;held.set(no,{euro:mine.euro,startAt})}
     mine.race=groupRace({route,slot,drivers,startAt,tell:o=>net.race('time' in o?o.time===null?{t:'rq',no}:{t:'rf',no,s:o.time}:{t:'rm',no,m:o.metres})});
     // `stop`: takes him out of the race on the screen. `left`: he has given up himself.
     mine.stop=start({race:mine.race,route,quiet:!!who,left(){if(!mine.over){mine.over=true;net.race({t:'rq',no});if(run===mine)run=null}},
      over(){mine.over=true;results();panel('results');paint()}});
     if(!mine.stop){run=null;net.race({t:'rq',no})}
+   }else if(m.t==='rr'&&m.end&&held.has(m.no)&&run?.no!==m.no){
+    // He has given up himself.
+    const {euro:n}=held.get(m.no);settle(m.no,m.w);if(n)notify(m.w?'Tu padevies, likme '+euro(n)+' zaudēta':'Likme '+euro(n)+' ir atmaksāta',4200);
    }else if(run?.no===m.no){
     if(m.t==='rm'){const d=run.drivers.find(d=>d.id===m.id);if(d)d.metres=m.m}
     else if(m.t==='rr'){
      for(const [id,,time] of m.in){const d=run.drivers.find(d=>d.id===id);if(d)d.time=time==='on'?undefined:time}
-     // The minute after the first one is up, and he is still on the way.
+     if(m.end&&run.who&&!run.end){run.end=m.w===net.id?'won':m.w?'lost':'even';settle(m.no,m.w);if(run.end==='won')sound.win();if(run.over&&paused()!=='results')notify(run.end==='won'?'Uzvara pret '+run.who.name+'!':run.end==='lost'?'Zaudēji pret '+run.who.name:'Neizšķirts',4200)}
+     // The minute after the first one is up, or the other one of a drag is home, and he is still on the way.
      if(m.end&&!run.over&&run.race.state!=='done'){run.over=true;run.race.result={time:null};run.stop();results();panel('results')}
      else if(run.over&&paused()==='results'&&$('resultsEvent').textContent===headline())results();
     }

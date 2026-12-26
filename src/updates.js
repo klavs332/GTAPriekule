@@ -5,6 +5,37 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.256',date:'26.12.2026.',title:'Detalizēts FPS: zemākie un kadru laika grafiks',changes:[
+  ['Detalizēts FPS rādītājs',
+   'Rāda FPS, 10 % un 1 % zemākos un garāko kadru pēdējās 30 sekundēs',
+   'Dzīvs grafiks parāda katra kadra laiku, un rāvieni tajā ir oranži',
+   'F3 pārslēdz parasto FPS, detalizēto un paslēptu']
+ ],tip:'ieslēdz to sadaļā Iestatījumi, Grafika, Detalizēts FPS.'},
+ {version:'1.255',date:'26.12.2026.',title:'Drags uz likmi: summu sarunā paši, beidzas ar pirmo finišu',changes:[
+  ['Drags uz likmi',
+   'Likmi sarunājat paši: ieraksti summu, otrs to pieņem vai piedāvā savu',
+   'Uzvarētājs paņem visu, zaudētājs savu likmi pazaudē',
+   'Drags beidzas, tiklīdz pirmais ir finišā',
+   'Pretinieka zirgspēkus vairs nerāda: pret ko brauc, uzzināsi tikai trasē']
+ ],tip:'apstājies blakus citam spēlētājam, spied E un ieraksti likmi.'},
+ {version:'1.254',date:'26.12.2026.',title:'Pulveris un mazāk raustīšanās',changes:[
+  ['Buferi Pulverī',
+   'BMW var uzlikt M buferus: M3, M3 CSL, M5 vai M pakete',
+   'Golfiem ir GTI un R, Borai GLI un R, Passatiem R-Line un R36',
+   'Savi komplekti ir arī Audi, Superb, Volvo XC60 un Mercedes CLS',
+   'Nāk līdzi izpūtēji, sliekšņi, lūpa un uzraksts, daudziem arī spoileris',
+   'Komplektu pērc vienreiz, pēc tam to un rūpnīcas buferus maini par velti',
+   'Tavus buferus redz arī citi spēlētāji, un avārijā tie nokrīt'],
+  ['Jauna lete',
+   'Piecas cilnes: Krāsa, Buferi, Diski, Neons un Remonts',
+   'Visu vispirms pielaiko uz auto, un viena poga samaksā par visu kopā',
+   'Pogas Priekša, Sāns un Aizmugure pagriež auto pret tevi'],
+  ['Mazāk raustīšanās braucot',
+   'Pilsētas zemi tagad zīmē cits procesora kodols, tāpēc braucot ir mazāk garu kadru',
+   'Visvairāk to jūt Ultra grafikā',
+   'Vairāk grafikas sagatavo jau ielādē, nevis braucot']
+ ],numbers:[['Buferu komplekti','0','25'],['Auto, kam tos var uzlikt','0','19'],['Cenas','nav','700 līdz 3200 €']],
+ tip:'aizbrauc uz Pulveri un cilnē Buferi pielaiko visus, tas neko nemaksā.'},
  {version:'1.253',date:'26.12.2026.',title:'Drags pret īstu spēlētāju un T vairs neaizmet uz Līgo trasi',changes:[
   ['Drags pret īstu spēlētāju',
    'Apstājies blakus citam spēlētājam un izaicini viņu uz 402 metriem',

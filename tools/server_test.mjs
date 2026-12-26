@@ -208,7 +208,7 @@ test('Two players see each other, a third room does not',async()=>{
   b.send({t:'car',kind:'t5',look:['roza',4,'zils']});assert.deepEqual((await a.get(is('k'))).look,['roza',4,'zils']);
   b.send({t:'car',kind:'t5',look:['roza',4,null,-7]});assert.deepEqual((await a.get(is('k'))).look,['roza',4,null,-7]);
   b.send({t:'car',kind:'t5',look:['roza',4,'zils',0,2]});assert.deepEqual((await a.get(is('k'))).look,['roza',4,'zils',0,2]);b.send({t:'car',kind:'t5',look:['roza',4,'zils',3,7]});assert.deepEqual((await a.get(is('k'))).look,['roza',4,'zils',3]);
-  b.send({t:'car',kind:'t5',look:[null,0,null,0,0,150,'gti']});assert.deepEqual((await a.get(is('k'))).look,[null,0,null,0,0,150,'gti']);b.send({t:'car',kind:'t5',look:['roza',4,null,0,0,0,'<b>']});assert.deepEqual((await a.get(is('k'))).look,['roza',4]);
+  b.send({t:'car',kind:'t5',look:[null,0,null,0,0,'gti']});assert.deepEqual((await a.get(is('k'))).look,[null,0,null,0,0,'gti']);b.send({t:'car',kind:'t5',look:['roza',4,null,0,0,'<b>']});assert.deepEqual((await a.get(is('k'))).look,['roza',4]);
   b.send({t:'car',kind:'t5',look:['roza',4,'zils',99]});assert.deepEqual((await a.get(is('k'))).look,['roza',4,'zils']);
   b.send({t:'car',kind:'t5',look:['roza',4,'<b>']});assert.deepEqual((await a.get(is('k'))).look,['roza',4]);
   b.send({t:'car',kind:'t5',look:['<b>',99]});assert.deepEqual((await a.get(is('k'))).look,[null,0]);
@@ -281,30 +281,41 @@ test('A race with each other: one calls, others join, all start at once and the 
     c.ws.close();assert.equal((await a.get(m=>m.no===next.no&&m.by===b.id)).name,'Jānis');b.send({t:'rq',no:next.no});await a.get(m=>m.t==='rx'&&m.no===next.no);
   }finally{await s.stop()}
 });
-test('A drag of two: one challenges, the other says yes or no, and nobody else hears of it',async()=>{
-  const s=createServer({game,meet:{gather:60000,ask:400,again:60000,count:100,late:1500,most:60000}});await new Promise(r=>s.listen(0,'127.0.0.1',r));
-  const come=async (name,ps)=>{const at='127.0.0.1:'+s.address().port,p=player({town:true,name,kind:'bmw',look:[null,0,null,0,0,ps],snow:false},'http://'+at,at);p.hi=await p.get(is('hi'));p.id=p.hi.id;return p};
+test('A drag of two: they agree on a stake, the first one home ends it, and nobody else hears of it',async()=>{
+  const s=createServer({game,meet:{gather:60000,ask:400,again:60000,count:100,late:60000,close:150,most:60000}});await new Promise(r=>s.listen(0,'127.0.0.1',r));
+  const come=async name=>{const at='127.0.0.1:'+s.address().port,p=player({town:true,name,kind:'bmw',look:[null,0],snow:false},'http://'+at,at);p.hi=await p.get(is('hi'));p.id=p.hi.id;return p};
+  const wait=ms=>new Promise(r=>setTimeout(r,ms)),r='drags1';
   try{
-    const a=await come('Anna',204),b=await come('Jānis',432),c=await come('Zane',99999);
-    assert.deepEqual(c.hi.players.map(p=>p[3]),[[null,0,null,0,0,204],[null,0,null,0,0,432],[null,0]],'everybody knows how strong the cars are, but no nonsense');
-    for(const m of [{to:a.id},{to:999},{to:'x'},{to:b.id,r:'../x'},{to:b.id,r:5}])a.send({t:'rc',r:'drags1',...m});
-    a.send({t:'rc',to:b.id,r:'drags1'});const ask=await b.get(is('rc'));assert.deepEqual([ask.by,ask.to,ask.r,ask.left],[a.id,b.id,'drags1',400]);assert.equal((await a.get(is('rc'))).no,ask.no);
-    c.send({t:'rc',to:b.id,r:'drags1'});assert.deepEqual(await c.get(is('rx')),{t:'rx',no:0,why:'aiznemts'});
-    c.send({t:'ra',no:ask.no});a.send({t:'ra',no:ask.no});
-    b.send({t:'ra',no:ask.no});const go=await Promise.all([a,b].map(p=>p.get(is('rs'))));
-    assert.deepEqual(go[0],go[1]);assert.deepEqual(go[0].in.map(p=>p[0]).sort(),[a.id,b.id].sort());assert.equal(go[0].no,ask.no);
-    await new Promise(r=>setTimeout(r,1250));
-    a.send({t:'rf',no:ask.no,s:1.05});b.send({t:'rf',no:ask.no,s:1.1});const end=await a.get(m=>m.t==='rr'&&m.end);
-    assert.deepEqual(end.in.map(p=>p[2]).sort(),[1.05,1.1]);
+    const [a,b,c]=[await come('Anna'),await come('Jānis'),await come('Zane')],offer=(p,no,e)=>p.get(m=>m.t==='rc'&&m.no===no&&m.e===e);
+    for(const m of [{to:a.id},{to:999},{to:'x'},{r:'../x'},{r:5},{e:-1},{e:1.5},{e:'9'},{e:1e9},{e:undefined}])a.send({t:'rc',to:b.id,r,e:5,...m});
+    a.send({t:'rc',to:b.id,r,e:500});const ask=await b.get(is('rc')),no=ask.no;assert.deepEqual(ask,{t:'rc',no,by:a.id,to:b.id,r,e:500,turn:b.id,left:400});await offer(a,no,500);
+    c.send({t:'rc',to:b.id,r,e:5});assert.deepEqual(await c.get(is('rx')),{t:'rx',no:0,why:'aiznemts'});
+    // Only whoever has the turn may answer, and a yes belongs to the stake that is on the table.
+    c.send({t:'ra',no,e:500});a.send({t:'ra',no,e:500});a.send({t:'ro',no,e:1});b.send({t:'ra',no,e:400});b.send({t:'ro',no,e:-5});
+    b.send({t:'ro',no,e:800});assert.equal((await offer(a,no,800)).turn,a.id);a.send({t:'ro',no,e:600});assert.equal((await offer(b,no,600)).turn,b.id);await offer(b,no,800);
+    b.send({t:'ro',no,e:650});await offer(a,no,650);a.send({t:'ra',no,e:650});
+    const go=await Promise.all([a,b].map(p=>p.get(is('rs'))));assert.deepEqual(go[0],go[1]);assert.deepEqual([go[0].no,go[0].e,go[0].in.length],[no,650,2]);
+    // The first one is home: the other one does not drive on.
+    await wait(1250);a.send({t:'rf',no,s:1.05});const end=await b.get(m=>m.t==='rr'&&m.no===no&&m.end);assert.equal(end.w,a.id);assert.deepEqual(end.in.map(p=>p[2]).sort(),[1.05,null]);
+    /** A whole drag up to the green light, by a against b. */
+    const drag=async()=>{const seen=new Set(a.log.map(m=>m.no));a.send({t:'rc',to:b.id,r,e:7});const m=await b.get(m=>m.t==='rc'&&!seen.has(m.no));b.send({t:'ra',no:m.no,e:7});await a.get(x=>x.t==='rs'&&x.no===m.no);return m.no};
+    const over=(p,no)=>p.get(m=>m.t==='rr'&&m.no===no&&m.end);
+    // Both home at nearly the same time: the clock decides, not who is heard first.
+    let n=await drag();await wait(1300);a.send({t:'rf',no:n,s:1.2});b.send({t:'rf',no:n,s:1.1});assert.equal((await over(a,n)).w,b.id);
+    n=await drag();await wait(1300);a.send({t:'rf',no:n,s:1.1});b.send({t:'rf',no:n,s:1.1});assert.equal((await over(a,n)).w,0,'nobody');
+    // Giving up loses, but not before the green light. Whoever goes away has given up.
+    n=await drag();b.send({t:'rq',no:n});assert.equal((await over(b,n)).w,0);
+    n=await drag();await wait(200);a.send({t:'rq',no:n});assert.equal((await over(a,n)).w,b.id,'he hears it as well');assert.equal((await over(b,n)).w,b.id);
     // No, and then there is peace for a while. Silence is a no as well, but he may be asked again.
-    a.send({t:'rc',to:b.id,r:'drags1'});const no=await b.get(m=>m.t==='rc'&&m.no!==ask.no);b.send({t:'rq',no:no.no});assert.equal((await a.get(m=>m.t==='rx'&&m.no===no.no)).why,'ne');
-    a.send({t:'rc',to:b.id,r:'drags1'});assert.equal((await a.get(m=>m.t==='rx'&&m.no===0)).why,'velak');
-    b.send({t:'rc',to:c.id,r:'drags1'});const mute=await c.get(is('rc'));assert.equal((await b.get(m=>m.t==='rx'&&m.no===mute.no)).why,'laiks');assert.equal((await c.get(m=>m.t==='rx'&&m.no===mute.no)).why,'laiks');
+    const next=(p,q)=>{const seen=new Set(p.log.map(m=>m.no));q.send({t:'rc',to:p.id,r,e:5});return p.get(m=>m.t==='rc'&&!seen.has(m.no))},why=(p,no)=>p.get(m=>m.t==='rx'&&m.no===no).then(m=>m.why);
+    let m=await next(b,a);b.send({t:'rq',no:m.no});assert.equal(await why(a,m.no),'ne');a.send({t:'rc',to:b.id,r,e:5});assert.equal(await why(a,0),'velak');
+    m=await next(c,b);assert.equal(await why(b,m.no),'laiks');assert.equal(await why(c,m.no),'laiks');
+    m=await next(c,b);b.send({t:'rq',no:m.no});assert.equal(await why(c,m.no),'atsauc','he may take it back');
     // Whoever is busy is not asked, and when one of them goes the other is free again.
-    c.send({t:'d',d:2});await b.get(is('d'));b.send({t:'rc',to:c.id,r:'drags1'});assert.equal((await b.get(m=>m.t==='rx'&&m.no===0)).why,'aiznemts');c.send({t:'d',d:0});
-    await b.get(m=>m.t==='d'&&m.d===0);b.send({t:'rc',to:c.id,r:'drags1'});const last=await c.get(m=>m.t==='rc'&&m.no!==mute.no);b.ws.close();assert.equal((await c.get(m=>m.t==='rx'&&m.no===last.no)).why,'');
+    c.send({t:'d',d:2});await b.get(is('d'));b.send({t:'rc',to:c.id,r,e:5});assert.equal(await why(b,0),'aiznemts');c.send({t:'d',d:0});await b.get(m=>m.t==='d'&&m.d===0);
+    m=await next(c,b);b.ws.close();assert.equal(await why(c,m.no),'');
     // Somebody who joins a race of all of them leaves the question open no longer.
-    a.send({t:'rc',to:c.id,r:'drags1'});const open=await c.get(m=>m.t==='rc'&&m.by===a.id);c.send({t:'rn',r:'velta'});assert.equal((await a.get(m=>m.t==='rx'&&m.no===open.no)).why,'aiznemts');
+    m=await next(c,a);c.send({t:'rn',r:'velta'});assert.equal(await why(a,m.no),'aiznemts');
     assert.equal(c.log.filter(m=>m.t==='rs'||m.t==='rr'||m.t==='rm').length,0);
   }finally{await s.stop()}
 });
