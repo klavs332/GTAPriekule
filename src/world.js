@@ -19,7 +19,8 @@ import {packNormals,packSky,standStill} from './memory.js';
 import {hazeEnd,sight} from './haze.js';
 import {bladeView} from './in-view.js';
 import {landmarkOf} from './ahead.js';
-import {makeCar} from './cars.js';
+import {carSteps,makeCar} from './cars.js';
+import {gradual,left} from './steps.js';
 import {scuffPaint} from './scuffs.js';
 import {cabinWork,later} from './cabin-finish.js';
 import {quietShaders,shaderWork,compileParts} from './shader-work.js';
@@ -738,16 +739,17 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(light)return;
   const kinds=level==='full'&&!blind?Object.keys(specs).filter(kind=>available(kind)):[];
   // His own, so that the garages open at once.
-  for(const _ of services.boxes.ahead()){yield;while(!services.boxes.finish())yield true}
+  for(const small of services.boxes.ahead())if(small)yield true;else{yield;while(!services.boxes.finish())yield true}
   // The shaders of the others: they stay, the cars themselves have then done their part.
   for(const kind of kinds){
-   const auto=makeCar(kind,{remote:true,plate:'BEMBIS'}),ready=prepare(auto.group);
+   const work=gradual(carSteps(kind,{remote:true,plate:'BEMBIS'}));while(!work.work(left()))yield true;
+   const auto=work.made,ready=prepare(auto.group);
    yield;while(!ready())yield true;
    firstDraws([auto]);auto.dispose();yield;
   }
  }
  /**
-  * Call it in every frame: a car takes a part of a second to build, and the picture stops for it. `behind` a menu nobody sees that,
+  * Call it in every frame: a car takes a part of a second to build, in small steps. `behind` a menu one follows the other,
   * while he only stands (`resting`) it is done seldom, and never while he looks round.
   */
  function rest(resting,behind=false){

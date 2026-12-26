@@ -10,7 +10,8 @@ import {shops,isFuel,isLot,isRow,bays,baysOf,hadesCars,spot,lampsOf} from './pla
 import {lots,ladder,ROOM} from './career.js';
 import {standing} from './lots.js';
 import {paintOf} from './paints.js';
-import {makeCar} from './cars.js';
+import {carSteps,makeCar} from './cars.js';
+import {atOnce,gradual,left} from './steps.js';
 import {paints} from './paints.js';
 import {friend} from './marker.js';
 import {bystander} from './life-models.js';
@@ -389,9 +390,10 @@ export function workshops(scene,prepare=()=>()=>true){
   const fence=()=>{const f=builder(shop);shutLot(f,look,baysOf(shop),POSTER);return [join(f.solid,paint,true),join(f.print,board,false)]};
   sites.push({shop,group,ring,ground:b.ground,wait,sale,cars:[],autos:[],lights,board,fence,shut:false,barred:null});
  }
- /** The next car of a lot, not in the scene yet. */
- function nextCar({ground,wait,autos}){
-  const {kind,u,v,up=0,color,plate,rim}=wait.shift(),auto=makeCar(kind,{remote:true,plate,color});
+ /** The next car of a lot, a small step at a time and not in the scene yet. */
+ function*nextCar({ground,wait,autos}){
+  const {kind,u,v,up=0,color,plate,rim}=wait[0],auto=yield*carSteps(kind,{remote:true,plate,color});
+  wait.shift();
   // Each parked E46 has its own materials. Leave the brake discs and chrome caps alone.
   if(rim)for(const {rolling} of auto.wheels)rolling.traverse(o=>{if(o.material?.name==='wheel')o.material.color.setHex(rim)});
   const {group:body,chassis}=auto;autos.push(auto);
@@ -400,18 +402,13 @@ export function workshops(scene,prepare=()=>()=>true){
   return park(body);
  }
  const enter=(group,cars,body)=>{group.add(body);cars.push(body);body.matrixWorldNeedsUpdate=true};
- let clock=0,next=0,coming=null,queued=false,spin=0,wanted=0,away=false,lastNight=-1;
- // Start before the lot is in view. Leave the driving frame to the
- // road, then hand the shaders over in small steps in prepare().
- function queue(site){
-  const {group,cars,wait}=site,first=wait[0];queued=true;
-  const build=()=>{
-   queued=false;
-   if(site.shut||!group.visible||boxes.hold||wait[0]!==first)return;
-   next=.4;const body=nextCar(site);coming={body,group,cars,ready:prepare(body)};
-  };
-  if(globalThis.requestIdleCallback)requestIdleCallback(build,{timeout:300});
-  else build();
+ let clock=0,next=0,coming=null,making=null,spin=0,wanted=0,away=false,lastNight=-1; // making: the car being built, {site,first,work}
+ // Start before the lot is in view, a few milliseconds in a frame, then hand the shaders over in small steps in prepare().
+ function go(ms){
+  const {site,first,work}=making,{group,cars,wait}=site;
+  if(site.shut||!group.visible||boxes.hold||wait[0]!==first){making=null;return}
+  if(!work.work(ms))return;
+  making=null;next=.4;coming={body:work.made,group,cars,ready:prepare(work.made)};
  }
  return {
   sites,
@@ -427,6 +424,7 @@ export function workshops(scene,prepare=()=>()=>true){
    boxes.update(dt,x,z);
    // Drawn before its shaders are finished, a car would stop the whole picture until they are.
    if(coming?.ready()){enter(coming.group,coming.cars,coming.body);coming=null}
+   if(making)go(left());
    for(const site of sites){
     const {shop,group,ring,wait,sale,cars,autos,shut}=site;
     const d=Math.hypot(shop.x-x,shop.z-z);
@@ -440,10 +438,11 @@ export function workshops(scene,prepare=()=>()=>true){
     // A map jump (or a replay) can start inside the circle. The two
     // BMWs share the same model, normally loaded before the first shot.
     if(shop.id==='turbo'&&d<=shop.r&&wait.length===sale.length&&!boxes.hold){
-     while(wait.length&&available(wait[0].kind,true))enter(group,cars,nextCar(site));
+     if(making?.site===site)making=null;
+     while(wait.length&&available(wait[0].kind,true))enter(group,cars,atOnce(nextCar(site)));
     }
     // Not while he looks round in his garages: the picture must not stop there.
-    if(wait.length&&!shut&&!coming&&!queued&&!boxes.hold&&d<(light?205:325)&&(next-=dt)<=0&&available(wait[0].kind,true))queue(site);
+    if(wait.length&&!shut&&!coming&&!making&&!boxes.hold&&d<(light?205:325)&&(next-=dt)<=0&&available(wait[0].kind,true))making={site,first:wait[0],work:gradual(nextCar(site))};
     if(ring.visible)ring.material.opacity=active===shop.id?.28:.55+.2*Math.sin(clock*3);
     if(shop.id==='turbo'){
      // Wave once as the driver enters the yard. The film takes over at the counter.
