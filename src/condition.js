@@ -34,7 +34,7 @@ export function restored(o){
 export const health=(c,id)=>id==='riepas'?Math.min(...c.riepas):c[id];
 
 // --- how it breaks
-const FROM=6,MOST=24,GENTLE=.25; // m/s into the obstacle: less only scratches, more does no more
+const FROM=6,MOST=24,GENTLE=.25/3; // m/s into the obstacle: less only scratches, more does no more
 /** One blow in the space of the car: x to the right, z to the rear, as in contact.js. The place decides what breaks. */
 export function strike(c,{x,z,nx,nz,speed}){
  if(!(speed>FROM))return false;
