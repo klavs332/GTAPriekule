@@ -8,6 +8,8 @@
 - Izvēlnes: `src/index.html`, `src/style.css`, notikumi `src/game.js`
 - Ziņot par vietu (F2): `src/place-panel.js`, `src/place-marks.js`, `src/place-report.js`, `src/look.js`
 
+**Izskats:** visi logi un rādītāji ir tumši pelēki ar sarkanu, taisniem stūriem un slīpu virsrakstu. Krāsas ir `src/style.css` sākumā (`--glass`, `--gold` uzrakstiem un rāmjiem, `--red` pogām), jauns logs ar klasi `card` un poga ar klasi `gold` tās dabū paši. Zilu un dzeltenu logos neliek, dzintara krāsa ir tikai brīdinājumiem.
+
 **Testi:** `node tools/testi.mjs <vārds>`, vārdi `keys`, `gamepad`, `wheel`, `touch_steer`, `view_test`, `place`.
 
 ## Vadība

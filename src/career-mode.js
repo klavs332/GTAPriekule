@@ -589,16 +589,16 @@ export function careerMode(host){
   const x=n=>L+(n-1000)/(E.limiter.cut+200-1000)*(R-L),top=Math.ceil(Math.max(p.nm,old?.nm||0)*1.12/50)*50,y=v=>B-v/top*(B-T);
   g.clearRect(0,0,W,H);g.lineWidth=1.5;g.font='600 20px "Segoe UI",sans-serif';g.textAlign='right';
   const every=top>400?100:50;
-  for(let v=0;v<=top;v+=every){g.strokeStyle='#ffffff1c';g.beginPath();g.moveTo(L,y(v));g.lineTo(R,y(v));g.stroke();g.fillStyle='#b8c8d0';g.fillText(v,L-10,y(v)+7)}
+  for(let v=0;v<=top;v+=every){g.strokeStyle='#ffffff1c';g.beginPath();g.moveTo(L,y(v));g.lineTo(R,y(v));g.stroke();g.fillStyle='#c5c5c9';g.fillText(v,L-10,y(v)+7)}
   g.textAlign='center';for(let n=1000;n<=E.limiter.cut;n+=1000)g.fillText(n,x(n),B+30);
   g.textAlign='left';g.fillText('Nm · ZS',L-52,20);g.textAlign='right';g.fillText('apgr./min',R+40,B+30);
   if(old){
    // The last run of this car, thin and pale. Its figures are in the legend, clear of the labels.
    g.save();g.lineWidth=2.5;g.setLineDash([9,7]);
    for(const [i,colour,scale] of [[2,'#9fd0ee',1],[1,'#f0cd98',1.35962]]){g.strokeStyle=colour;g.beginPath();for(const q of old.points)g.lineTo(x(q[0]),y(q[i]*scale));g.stroke()}
-   g.strokeStyle='#d4dde2';g.beginPath();g.moveTo(L+170,13);g.lineTo(L+210,13);g.stroke();
+   g.strokeStyle='#dbdbdf';g.beginPath();g.moveTo(L+170,13);g.lineTo(L+210,13);g.stroke();
    g.setLineDash([]);g.lineWidth=5;g.beginPath();g.moveTo(L+560,13);g.lineTo(L+600,13);g.stroke();
-   g.textAlign='left';g.fillStyle='#d4dde2';g.fillText('Iepriekš '+old.ps+' ZS · '+old.nm+' Nm',L+220,20);g.fillText('Tagad',L+610,20);g.restore();
+   g.textAlign='left';g.fillStyle='#dbdbdf';g.fillText('Iepriekš '+old.ps+' ZS · '+old.nm+' Nm',L+220,20);g.fillText('Tagad',L+610,20);g.restore();
   }
   for(const [i,colour,scale] of [[2,'#3a9ad9',1],[1,'#e0962b',1.35962]]){
    g.strokeStyle=colour;g.lineWidth=5;g.lineJoin='round';g.beginPath();for(const q of test.points)g.lineTo(x(q[0]),y(q[i]*scale));g.stroke();
