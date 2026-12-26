@@ -6,8 +6,9 @@ import {brush,recorder,groundPainter} from '../src/ground-painter.js';
 const CALLS=['save','restore','moveTo','lineTo','fill','fillRect','drawImage','setLineDash','createLinearGradient','putImageData','getImageData'],SETTINGS=['fillStyle','globalAlpha'];
 /** The worker without a thread: a canvas that keeps a list of what it was told. Its pixels tell their row. */
 function worker(){
- const log=[],sent=[],scope={postMessage:m=>sent.push(m)};
- globalThis.OffscreenCanvas=class{constructor(w,h){this.width=w;this.height=h}getContext(){
+ const log=[],sent=[],asked=[],scope={postMessage:m=>sent.push(m)};
+ globalThis.OffscreenCanvas=class{constructor(w,h){this.width=w;this.height=h}getContext(kind,how){
+  asked.push(how);
   const canvas=this,c={getImageData:(x,y,w,h)=>{const data=new Uint8ClampedArray(w*h*4);for(let i=0;i<data.length;i++)data[i]=canvas.width===8?[165,186,100,255][i%4]:y+Math.floor(i/w/4);return {data}},
    createLinearGradient:(...at)=>{const g={at,stops:[],addColorStop:(...s)=>g.stops.push(s)};return g}};
   for(const n of CALLS)c[n]??=(...a)=>log.push([n,...a]);
@@ -15,7 +16,7 @@ function worker(){
   return c}};
  // As a string, the way the browser gets it: nothing from outside may be used.
  new Function('self','('+brush+')(self)')(scope);
- return {log,sent,tell:data=>scope.onmessage({data:structuredClone(data)})};
+ return {log,sent,asked,tell:data=>scope.onmessage({data:structuredClone(data)})};
 }
 test('The canvas is told the same in the same order, also in parts',()=>{
  const stamp={width:4,height:4},r=recorder({calls:CALLS,settings:SETTINGS},[stamp]),w=worker();
@@ -44,4 +45,7 @@ test('The strips go from the lowest row up and none is missing',()=>{
  const rows=strips.flatMap(s=>Array.from({length:s.rows},(_,k)=>s.data[k*200*4]));
  assert.deepEqual(rows,Array.from({length:200},(_,k)=>199-k));assert.equal(strips.at(-1).last,true);
 });
+test('No picture of the worker lies on the graphics card: each tree would be read back from it',()=>{
+ const w=worker();w.tell({names:[],images:[{width:4,height:4}]});w.tell({id:1,size:16});
+ assert.ok(w.asked.length>1);assert.ok(w.asked.every(how=>how?.willReadFrequently),JSON.stringify(w.asked))});
 test('Without a worker the game paints by itself',()=>assert.equal(groundPainter([]),null));
