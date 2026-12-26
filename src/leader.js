@@ -19,7 +19,7 @@ const arena=(id,name,about,x,z,dir)=>{
  arenas[id]={id,name,about,free:true,start,p:[[x,z]],length:0,radars:[],night:false,
   grid:()=>[start,{x:x+Math.sin(dir)*HEADSTART,z:z-Math.cos(dir)*HEADSTART,dir}]};
 };
-arena('lideris1','Brīvs ceļš pa pilsētu','Trases nav, ceļu izvēlas līderis',80,-812.4,1.938);
+arena('lideris1','Brīvs ceļš pa pilsētu','Trases nav, ceļu izvēlas līderis',306,-726.5,-1.224);
 const dice=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
 const away=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 
