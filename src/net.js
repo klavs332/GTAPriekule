@@ -45,14 +45,14 @@ export function seen(look){
  const p=paintOf(look?.[0]);
  return {color:p?.color,neon:neonOf(look?.[2])?.color,height:Number.isInteger(look?.[3])?Math.max(-10,Math.min(10,look[3])):0,rust:Math.min(1,Math.max(0,(look?.[1]||0)/RUST_STEPS))};
 }
-export function network({state,onPlayers,onSeason,onNotice,onErrand,onAlone=()=>{}}){
+export function network({state,onPlayers,onSeason,onNotice,onErrand,onAlone=()=>{},onRace=()=>{},onLost=()=>{}}){
  const players=new Map();
  let socket=null,me=0,host=0,room='',title='',town=false,doing=0,wanted=null,offset=null,retry=0,timer=0;
  const available=typeof location!=='undefined'&&/^https?:$/.test(location.protocol);
  const send=message=>{if(socket?.readyState===1&&socket.bufferedAmount<20000)socket.send(JSON.stringify(message))};
  const add=([id,name,kind,look,d])=>players.set(id,{id,name,kind,doing:DOING[d]?d:0,...seen(look),poses:[],seen:performance.now()});
  function changed(){onPlayers([...players.values()],{me,host,room,title,town:!!me&&town,online:!!me&&!town})}
- function forget(){players.clear();me=host=0;offset=null;changed()}
+ function forget(){if(me)onLost();players.clear();me=host=0;offset=null;changed()}
  function receive(m){
   if(m.t==='s'){
    const now=performance.now(),lag=now-m.n;
@@ -74,6 +74,7 @@ export function network({state,onPlayers,onSeason,onNotice,onErrand,onAlone=()=>
   else if(m.t==='k'){const p=players.get(m.id);if(p){Object.assign(p,{kind:m.kind},seen(m.look));changed()}}
   else if(m.t==='d'){const p=players.get(m.id);if(p){p.doing=DOING[m.d]?m.d:0;changed()}}
   else if(m.t==='m'){const p=players.get(m.id);if(p){p.done|=1<<m.i;changed();if(!town)onErrand(p.name,m.i,m.s)}}
+  else if(/^r[a-z]$/.test(m.t))onRace(m);
   else if(m.t==='season'){const r=room;leave();onSeason(m.snow,r)}
   else if(m.t==='no'&&!wanted?.town){leave();onNotice(m.why);onAlone()}
  }
@@ -111,6 +112,10 @@ export function network({state,onPlayers,onSeason,onNotice,onErrand,onAlone=()=>
  return {
   available,join,roam,leave,
   car(kind,look){if(wanted)Object.assign(wanted,{kind,look});send({t:'car',kind,look})},
+  /** Races with the others, see together.js: what goes to the server, and the number of this player there, 0 without a connection. */
+  race:send,
+  /** A moment of the server's clock in that of this page, or null before the first word from there. */
+  when:n=>offset===null?null:n+offset,get id(){return me},
   /** Tells the others what this player is busy with, a number from DOING. */
   doing(d){if(d===doing)return;doing=d;const p=players.get(me);if(p){p.doing=d;send({t:'d',d});changed()}},
   season(snow){send({t:'season',snow})},

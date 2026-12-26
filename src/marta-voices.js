@@ -1,5 +1,5 @@
 // The calls and messages of Marta, spoken. Recorded once with ElevenLabs (model eleven_v4) as mono MP3, the same
-// native Latvian voice as in tour-voices.js. The file is named after the id of its message in marta.js.
+// voice (Jessica) as in tour-voices.js. The file is named after the id of its message in marta.js.
 import nauda from './marta-voices/nauda.mp3';
 import uzlabot from './marta-voices/uzlabot.mp3';
 import pirkt from './marta-voices/pirkt.mp3';

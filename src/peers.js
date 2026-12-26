@@ -18,10 +18,10 @@ export function label(name,doing=null){
  if(doing){
   g.font=small;g.textAlign='center';g.textBaseline='middle';
   g.fillStyle=doing.color;g.beginPath();g.roundRect((w-chip)/2,0,chip,68,34);g.fill();
-  g.fillStyle='#0b1b26';g.fillText(doing.text,w/2,37);
+  g.fillStyle='#15161b';g.fillText(doing.text,w/2,37);
  }
  g.translate((w-own)/2,up);g.font=font;g.textAlign='center';g.textBaseline='middle';
- g.fillStyle='#0b1b26c8';g.beginPath();g.roundRect(0,0,own,80,24);g.fill();
+ g.fillStyle='#15161bc8';g.beginPath();g.roundRect(0,0,own,80,24);g.fill();
  g.fillStyle='#fff';g.fillText(name,own/2,43);
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
  const sprite=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,fog:false}));

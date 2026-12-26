@@ -16,8 +16,8 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const host='127.0.0.1:'+server.address().port;
 test.after(async()=>{await server.stop();fs.rmSync(dir,{recursive:true})});
 
-function player(join,origin='http://'+host){
-  const ws=new WebSocket('ws://'+host+'/ws',{headers:{origin}}),log=[],waiting=[];
+function player(join,origin='http://'+host,at=host){
+  const ws=new WebSocket('ws://'+at+'/ws',{headers:{origin}}),log=[],waiting=[];
   const p={ws,log,closed:new Promise(r=>ws.addEventListener('close',r)),
     send:m=>ws.send(typeof m==='string'?m:JSON.stringify(m)),
     /** Next message accepted by `match`, including ones already received. */
@@ -249,6 +249,33 @@ test('Everyone without a room meets in the common town',async()=>{
   assert.ok(!(await (await fetch('http://'+host+'/api/istabas')).text()).includes('pilseta'));
   const typed=player({room:a.hi.room,name:'X',kind:'bmw',snow:false});assert.ok((await typed.get(is('no'))).why);
   for(const p of [a,b,w,next,...more])p.ws.close();await Promise.all(more.map(p=>p.closed));
+});
+test('A race with each other: one calls, others join, all start at once and the server keeps the times',async()=>{
+  const s=createServer({game,meet:{gather:60000,count:100,late:1500,most:60000}});await new Promise(r=>s.listen(0,'127.0.0.1',r));
+  const come=async name=>{const at='127.0.0.1:'+s.address().port,p=player({town:true,name,kind:'bmw',snow:false},'http://'+at,at);p.id=(await p.get(is('hi'))).id;return p};
+  try{
+    const a=await come('Anna'),b=await come('Jānis'),c=await come('Zane');
+    for(const r of ['../x',5,''])b.send({t:'rn',r});
+    a.send({t:'rn',r:'velta'});const call=await b.get(is('rn'));assert.deepEqual([call.by,call.name,call.r,call.in],[a.id,'Anna','velta',[a.id]]);assert.ok(call.left>55000);
+    const late=await come('Vēlais');assert.equal((await late.get(is('rn'))).no,call.no,'whoever comes later is asked, too');
+    a.send({t:'rg',no:call.no});b.send({t:'rg',no:call.no}); // alone, and by somebody else
+    b.send({t:'rj',no:call.no});await a.get(m=>m.t==='rn'&&m.in.length===2);
+    c.send({t:'rn',r:'barons'});await a.get(m=>m.t==='rn'&&m.in.length===3); // two calls at once are one race
+    assert.equal(a.log.filter(is('rs')).length,0);
+    a.send({t:'rg',no:call.no});const go=await Promise.all([a,b,c,late].map(p=>p.get(is('rs'))));
+    assert.deepEqual(go[0],go[1]);assert.equal(go[0].left,100);assert.ok(go[0].n>100,'the moment on the clock of the server, the same for all');assert.deepEqual(go[0].in.map(p=>p[0]).sort(),[a.id,b.id,c.id].sort());
+    b.send({t:'rm',no:call.no,m:120});b.send({t:'rm',no:call.no,m:-5});assert.deepEqual(await a.get(is('rm')),{t:'rm',no:call.no,id:b.id,m:120});
+    a.send({t:'rf',no:call.no,s:.5}); // nobody is home so soon
+    await new Promise(r=>setTimeout(r,1250));
+    a.send({t:'rf',no:call.no,s:1.1});let r=await c.get(is('rr'));
+    assert.equal(r.end,false);const time=(r,p)=>r.in.find(q=>q[0]===p.id)[2];assert.equal(time(r,a),1.1);assert.equal(time(r,b),'on');
+    b.send({t:'rf',no:call.no,s:9999});r=await c.get(is('rr'));assert.ok(time(r,b)<2,'no time that has not passed yet');
+    r=await c.get(is('rr'));assert.equal(r.end,true,'the last one is not waited for for ever');assert.equal(time(r,c),null);
+    assert.equal(late.log.filter(m=>m.t==='rm'||m.t==='rr').length,0);
+    // Alone there is no race, and a call goes on without the one who made it.
+    c.send({t:'rn',r:'velta'});const next=await b.get(m=>m.t==='rn'&&m.no!==call.no);b.send({t:'rj',no:next.no});await a.get(m=>m.no===next.no&&m.in.length===2);
+    c.ws.close();assert.equal((await a.get(m=>m.no===next.no&&m.by===b.id)).name,'Jānis');b.send({t:'rq',no:next.no});await a.get(m=>m.t==='rx'&&m.no===next.no);
+  }finally{await s.stop()}
 });
 test('A guest with the other season is told, a full room refuses',async()=>{
   const all=Array.from({length:16},(_,i)=>player({room:'PILNA',name:'S'+i,kind:'bmw',snow:false}));

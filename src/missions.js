@@ -8,11 +8,11 @@ import {tray,EGGS} from './eggs.js';
 // `pickup` is a place to call at first. What is loaded there has to arrive, see eggs.js, within `limit` seconds
 // of driving in all, summer or winter. `who` waits there (marker.js), first looked for in the direction `side`.
 export const missions=[
- {key:'0',name:'Brāļu kapi',task:'Aizbrauc uz brāļu kapiem uzpīpēt',doing:'Uzpīpē',done:'Uzpīpēts pie brāļu kapiem',
+ {key:'0',name:'Klusuma brīdis',task:'Aizbrauc uz brāļu kapiem uzpīpēt',doing:'Uzpīpē',done:'Uzpīpēts pie brāļu kapiem',
   news:'uzpīpēja pie brāļu kapiem',icon:'cig',x:654.8,z:938.2,seconds:6,mood:0},
- {key:'2',name:'Pie Gata',task:'Aizbrauc pie Gata uz aliem',doing:'Dzer alu ar Gati',done:'Ali pie Gata izdzerti',after:'Auto paliek pie Gata',
+ {key:'2',name:'Vakars pie Gata',task:'Aizbrauc pie Gata uz aliem',doing:'Dzer alu ar Gati',done:'Ali pie Gata izdzerti',after:'Auto paliek pie Gata',
   news:'dzer alus pie Gata',icon:'beer',x:454.8,z:-493.6,seconds:8,mood:22,who:'gatis'},
- {key:'olas',name:'Olas Veltai',task:'Paņem Kiwi Market 30 olas un ved Veltai uz pagalmu Liepājas ielā. Maigi!',doing:'Velta skaita olas',
+ {key:'olas',name:'Piegāde Veltai',task:'Paņem Kiwi Market 30 olas un ved Veltai uz pagalmu Liepājas ielā. Maigi!',doing:'Velta skaita olas',
   news:'atveda Veltai olas',icon:'egg-icon',x:-326,z:-827.8,seconds:3,mood:0,who:'velta',side:Math.PI,alone:true,head:Math.PI/2,limit:[140,190],
   pickup:{name:'Kiwi Market',icon:'egg-icon',doing:'Liek olas uz sēdekļa',x:97.6,z:-612.2,seconds:4,who:'clerk',side:-.15,out:8}}
 ];

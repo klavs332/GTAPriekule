@@ -658,7 +658,7 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
    if(passed==='finish'){me.time=s.time;if(traps&&cars.some(c=>c.track.time===null)){s.state='home';s.wrong=false}else finish();return hit}
    s.place=traps?1+s.table.findIndex(o=>o.me):1+cars.filter(c=>c.track.time!==null||c.track.metres>me.metres).length;
    // Everybody else is home: the player gets another while.
-   if(cars.every(c=>c.track.time!==null))after+=dt;
+   if(cars.length&&cars.every(c=>c.track.time!==null))after+=dt;
    if(after>60||s.time>Math.max(240,road.length/8))finish();
    return hit;
   },
