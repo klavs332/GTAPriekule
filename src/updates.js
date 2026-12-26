@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.272',date:'26.12.2026.',title:'Telefonā spēle aizņem ap 120 MB mazāk atmiņas',changes:[
+  ['Mazāk atmiņas telefonā',
+   'Spēle iPhone un vājākos telefonos aizņem mazāk atmiņas, lai tā retāk nokristu',
+   'Jaunam spēlētājam ielādes laikā telefonam ir mazāk darba']
+ ],numbers:[['Atmiņa braucot, telefona simulācijā','808 MB','ap 690 MB']]},
  {version:'1.271',date:'26.12.2026.',title:'Spēles ikonā zilais BMW saulrietā pie vārtiem',changes:[
   ['Zilais BMW saulrietā',
    'Spēles ikonā telefonā un datorā tagad redzēsi zilu BMW, saulrietu un Latvijas karogu virs vārtiem']
