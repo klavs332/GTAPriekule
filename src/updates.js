@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.200',date:'26.12.2026.',title:'Spēle vairs neiesalst, kad tuvumā parādās jauns auto',changes:[
+  ['Mazāk pēkšņu iesalumu',
+   'Spēle vairs tik ļoti neiesalst, kad tuvumā parādās cits spēlētājs vai jauns auto',
+   'Gar auto placi un pagalmu Baznīcas ielā 16 var pabraukt bez garās apstāšanās']
+ ]},
  {version:'1.199',date:'26.12.2026.',title:'Ašās riepas – riepu maiņa ar piedzīvojumu',changes:[
   ['Ašās riepas',
    'Baznīcas ielā 18 meistars pārmontē riepas tavam auto. Pieskati veco riteni!',
