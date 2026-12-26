@@ -11,7 +11,7 @@ import {skyTime} from '../light.js';
 import {all} from './scenes.js';
 
 export {all as scenes};
-export const FPS=24,WIDE=16/9;
+export const FPS=24,WIDE=16/9,SHUTTER=1/48; // the shutter stays open half of a picture
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 
 /**
@@ -21,7 +21,7 @@ const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 export function films(host){
  const scenes=host.scenes||all;
  const {world,sound,$}=host,{renderer,scene,camera,post}=world.debug;
- const uniforms={lensGrade:{value:0},lensTime:{value:0},lensStop:{value:0},lensLift:{value:0},lensFocus:{value:new T.Vector4(5,0,1,1)},lensSight:{value:new T.Vector4()},lensDepth:{value:null},lensCut:{value:null},lensBend:{value:world.bend}};
+ const uniforms={lensGrade:{value:0},lensTime:{value:0},lensStop:{value:0},lensLift:{value:0},lensFocus:{value:new T.Vector4(5,0,1,1)},lensSight:{value:new T.Vector4()},lensDepth:{value:null},lensCut:{value:null},lensMove:{value:new T.Matrix4()},lensShutter:{value:0},lensBend:{value:world.bend}};
  const lens={uniforms,glsl:GRADE};
  const stages=new Map(),gone=[];
  let now=null,stage=null,t=0,done=null,running=false,held=false,cutout=null,stampFor=null,shown='',seen=0,at0=null,cover='',away=false;
@@ -89,7 +89,7 @@ export function films(host){
   if(pending)$('curtain').style.opacity=1; // black until the next one, or until everything is back
   if(kept){host.put(kept);kept=null}
   const tell=done,was=now;silence();done=null;running=false;now=null;wanted=null;buffers=null;
-  skyTime.free();world.film(null);uniforms.lensGrade.value=uniforms.lensLift.value=uniforms.lensStop.value=uniforms.lensFocus.value.y=0;cutout?.dispose();cutout=null;uniforms.lensCut.value=uniforms.lensDepth.value=null;
+  skyTime.free();world.film(null);uniforms.lensGrade.value=uniforms.lensLift.value=uniforms.lensStop.value=uniforms.lensShutter.value=uniforms.lensFocus.value.y=0;cutout?.dispose();cutout=null;uniforms.lensCut.value=uniforms.lensDepth.value=null;
   $('film').hidden=true;$('filmText').textContent='';$('filmStamp').hidden=$('filmPhone').hidden=$('filmRec').hidden=$('filmTitle').hidden=true;$('filmVeil').style.opacity=0;cover='';$('scene').style.filter='';document.body.classList.remove('filming');shown='';
   stage.leave();stages.delete(was.id);if(stage.set.parent)gone.push({stage,at:at0});stage=null;
   tell?.(skipped,was.id);
@@ -180,9 +180,16 @@ export function films(host){
    if(!at0||m.elements.some((e,i)=>Math.abs(e-at0.elements[i])>1e-4)){at0=m.clone();stage.fix(m)}
    now.pose(s,stage,v);skyTime.hold((now.clouds||0)+(film.sky||0)+s*.2); // hardly any drift: the sun stays on the faces
    const k=v.steady,free=1-k;
-   away=!!v.away;
+   away=!!v.away;uniforms.lensShutter.value=0;
    if(v.eye){ // a camera of its own, in the metres of the scene
-    const set=stage.set.matrixWorld;cam.position.set(...v.eye).applyMatrix4(set);cam.up.set(0,1,0).transformDirection(set);cam.lookAt(aim.set(...v.at).applyMatrix4(set));cam.up.set(0,1,0);cam.rotateZ(v.roll||0);if(v.shake){cam.rotateX(v.shake[0]);cam.rotateY(v.shake[1])}
+    const set=stage.set.matrixWorld,place=(c,v)=>{c.position.set(...v.eye).applyMatrix4(set);c.up.set(0,1,0).transformDirection(set);c.lookAt(aim.set(...v.at).applyMatrix4(set));c.up.set(0,1,0);c.rotateZ(v.roll||0)};
+    place(cam,v);
+    const u=now.view(s-SHUTTER);
+    if(u.eye&&!v.still&&Math.hypot(...u.eye.map((c,i)=>c-v.eye[i]))<1.2){ // not across a cut
+     place(before,u);before.updateMatrixWorld(true);cam.updateMatrix();moved.copy(before.matrixWorld).invert().multiply(cam.matrix);
+     if(before.quaternion.angleTo(cam.quaternion)<.12)uniforms.lensShutter.value=1;
+    }
+    if(v.shake){cam.rotateX(v.shake[0]);cam.rotateY(v.shake[1])}
    }else{
    cam.position.set(seat.home.x+v.x*free+seat.move.x*k,seat.home.y+v.y*free+seat.move.y*k,seat.home.z+v.z*free+seat.move.z*k).applyMatrix4(seat.matrix);
    cam.quaternion.setFromRotationMatrix(seat.matrix);cam.rotateY(v.left*free);cam.rotateX(-mix(v.down,seat.down,k));cam.rotateZ(v.roll*free);
@@ -194,11 +201,13 @@ export function films(host){
    print(v);return mix(tall,slope,k);
   },
   /** After the camera is set, before the picture is drawn. */
-  frozen(){if(film.halt&&!uniforms.lensStop.value&&post.bends){cam0();cut();uniforms.lensStop.value=1}},
+  frozen(){
+   if(uniforms.lensShutter.value)uniforms.lensMove.value.copy(camera.projectionMatrix).multiply(moved).multiply(back.copy(camera.projectionMatrix).invert());
+   if(film.halt&&!uniforms.lensStop.value&&post.bends){cam0();cut();uniforms.lensStop.value=1}},
   /** What stays at the roadside after a scene goes once the player is far away. */
   tidy(x,z){for(let i=gone.length;i--;){const {stage,at}=gone[i];if(!at||Math.hypot(at.elements[12]-x,at.elements[14]-z)>110){stage.dispose();gone.splice(i,1)}}},
   get stage(){return stage},get scene(){return now}
  };
- const aim=new T.Vector3(),cam0=()=>{camera.updateMatrixWorld(true);scene.updateMatrixWorld(true)};
+ const aim=new T.Vector3(),before=new T.PerspectiveCamera(),moved=new T.Matrix4(),back=new T.Matrix4(),cam0=()=>{camera.updateMatrixWorld(true);scene.updateMatrixWorld(true)};
  return film;
 }

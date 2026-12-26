@@ -26,7 +26,7 @@ async function open(who,w,h,sun){
  floor=H(X,Z);set=new T.Group();set.position.set(X,floor,Z);scene.add(set);
  // Asphalt below, a rendered wall far behind: what is around him in most scenes.
  const ground=new T.Mesh(new T.CircleGeometry(60,48).rotateX(-Math.PI/2),new T.MeshLambertMaterial({color:0x6d6c69}));ground.receiveShadow=true;set.add(ground);
- post=postEffects(renderer,scene,true);uniforms={lensGrade:{value:1},lensTime:{value:0},lensStop:{value:0},lensLift:{value:0},lensFocus:{value:new T.Vector4(5,0,1,1)},lensSight:{value:new T.Vector4()},lensDepth:{value:null},lensCut:{value:null},lensBend:{value:new T.Vector4()}};
+ post=postEffects(renderer,scene,true);uniforms={lensGrade:{value:1},lensTime:{value:0},lensStop:{value:0},lensLift:{value:0},lensFocus:{value:new T.Vector4(5,0,1,1)},lensSight:{value:new T.Vector4()},lensDepth:{value:null},lensCut:{value:null},lensMove:{value:new T.Matrix4()},lensShutter:{value:0},lensBend:{value:new T.Vector4()}};
  post.enable(true);if(GRADE)post.lens={uniforms,glsl:GRADE};
  actor=await castActor(who);rig=P.puppet(actor);set.add(actor.group);actor.group.traverse(o=>{if(o.isMesh){o.userData.moves=true;if(/skin|hair|beard|brow|wig/.test(o.name))o.receiveShadow=false}});
  // The sun stands to the south west: he turns to it, away from it, or stands beside it.
