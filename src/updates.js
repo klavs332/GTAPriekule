@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.319',date:'27.12.2026.',title:'Audi A4 B6 Avant quattro un trīs buferu komplekti',changes:[
+  ['Audi A4 B6 Avant quattro',
+   'Tumši violets universālis ar 1,8 l turbo motoru, 190 ZS, 240 Nm un sešu pārnesumu manuālo kārbu',
+   'Priekšā ksenona lukturi ar tumšu iekšējo apdari, aizmugurē Avant lukturi ar baltu vidusdaļu',
+   'Pēc uzvaras pār Eduardu to var nopirkt placī “Starp servisiem” par 5900 €',
+   'Krāsotavā pieejami S line, S4 B6 un RS stila buferu komplekti',
+   'Līdz 100 km/h ieskrienas 8,73 sekundē un sasniedz 229 km/h']
+ ]},
  {version:'1.318',date:'27.12.2026.',title:'iOS 17 un iPadOS 17 atbalsts spēles palaišanai un vēl 2 jaunumi',changes:[
   ['iOS 17 un iPadOS 17',
    'Ja Safari atsaka sākotnējos 3D iestatījumus, spēle pati izmēģina citus',
