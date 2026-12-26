@@ -21,8 +21,6 @@ import solis3 from './voices/solis3.mp3';
 import solis4 from './voices/solis4.mp3';
 
 export const id='gravis',length=16,title='Grāvis',sign={from:13.35,to:15.9,text:'PIESKATI SAVU MAŠĪNU'},clouds=4;
-/** It is built with the first scene of the game and waits unseen. */
-export const waits=true;
 const PI=Math.PI,v=(x,y,z)=>new T.Vector3(x,y,z),BLACK=11.95;
 export const clips={dzivs,prasiju,piebrauc,tvaiks,stikls,pagrieziens,skiltavas,drebes,elpa,solis1,solis2,solis3,solis4};
 export const where={door:60,golf:40,gatis:55,tomass:50,lap:0,dash:0};

@@ -1,6 +1,6 @@
 // Uztaisa ainu par attēliem vai video no īstās spēles, kadru pa kadram, ar skaņu pēc norādēm.
 //   node tools/film.mjs                             visa aina: .work/film/getza-logs.mp4
-//   node tools/film.mjs --aina=pie-gaismas          cita aina (pie-gaismas, getza-logs, gravis)
+//   node tools/film.mjs --aina=pie-gaismas          cita aina (tomasa-leciens, pie-gaismas, getza-logs, gravis)
 //   node tools/film.mjs --t=2,5.8,13                tikai šie brīži, PNG
 //   node tools/film.mjs --no=12 --lidz=16 --izmers=1280x720 --lapas=4
 // Iesāktu video turpina: gatavos kadrus no jauna netaisa. Pēc izmaiņām kodā --no-jauna.

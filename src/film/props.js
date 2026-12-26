@@ -137,39 +137,43 @@ export function crate(bottles=20){
  * `deep` before it belongs to the lid. The car keeps geometries of its own afterwards. {open(angle)}: 0 is shut.
  */
 export function bootLid(auto,{line,wide=.58,deep=.13,tall=.30}){
- const hinge=new T.Group(),a=new T.Vector3(),m=new T.Matrix4(),[low]=line[0],[high,back]=line.at(-1);
+ const hinge=new T.Group(),m=new T.Matrix4(),[low]=line[0],[high,back]=line.at(-1);
  auto.group.updateWorldMatrix(true,true);const home=new T.Matrix4().copy(auto.group.matrixWorld).invert();
  hinge.position.set(0,high,back-.05);auto.group.add(hinge);
  const at=y=>{for(let i=1;i<line.length;i++)if(y<=line[i][0]){const [y0,z0]=line[i-1],[y1,z1]=line[i];return z0+(z1-z0)*(y-y0)/(y1-y0)}return back};
  const meshes=[];auto.group.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!o.userData.contactShadow&&!Array.isArray(o.material))meshes.push(o)});
  // Clean edges: a triangle across the border is cut in two.
  const walls=[q=>wide-Math.max(0,q[1]-.95)*.16-q[0],q=>wide-Math.max(0,q[1]-.95)*.16+q[0],q=>q[1]-low,q=>high-q[1]];
- for(const o of meshes){
-  const g=o.geometry,names=Object.keys(g.attributes),sizes=names.map(k=>g.attributes[k].itemSize),p=g.attributes.position,n=g.index?g.index.count:p.count,stay=[],go=[];m.multiplyMatrices(home,o.matrixWorld);
-  // A corner is its place in the car and then everything the mesh knows about it.
-  const corner=k=>{a.fromBufferAttribute(p,k).applyMatrix4(m);const c=[a.x,a.y,a.z];for(let u=0;u<names.length;u++)for(let w=0;w<sizes[u];w++)c.push(g.attributes[names[u]].getComponent(k,w));return c};
-  const fan=(to,q)=>{for(let k=2;k<q.length;k++)to.push(q[0],q[k-1],q[k])};
-  for(let i=0;i<n;i+=3){
-   let q=[0,1,2].map(k=>corner(g.index?g.index.getX(i+k):i+k));const y=(q[0][1]+q[1][1]+q[2][1])/3,z=(q[0][2]+q[1][2]+q[2][2])/3;
-   if(z<at(y)-deep){fan(stay,q);continue}
-   for(const side of walls){
-    const inn=[],out=[];
-    q.forEach((c,k)=>{const d=q[(k+1)%q.length],u=side(c),w=side(d);(u>=0?inn:out).push(c);if(u>=0!==w>=0){const f=u/(u-w),e=c.map((v,h)=>v+(d[h]-v)*f);inn.push(e);out.push(e)}});
-    if(out.length>2)fan(stay,out);q=inn;if(q.length<3)break;
-   }
-   if(q.length>2)fan(go,q);
-  }
-  if(!go.length)continue;
-  const cut=list=>{const q=new T.BufferGeometry();let from=3;names.forEach((k,u)=>{const size=sizes[u],to=new Float32Array(list.length*size);list.forEach((c,h)=>{for(let w=0;w<size;w++)to[h*size+w]=c[from+w]});from+=size;q.setAttribute(k,new T.BufferAttribute(to,size))});return q};
-  o.geometry=cut(stay);
-  const leaf=new T.Mesh(cut(go),o.material);leaf.matrixAutoUpdate=false;leaf.matrix.makeTranslation(0,-hinge.position.y,-hinge.position.z).multiply(m);leaf.renderOrder=o.renderOrder;leaf.castShadow=leaf.receiveShadow=leaf.userData.moves=true;leaf.onBeforeRender=o.onBeforeRender;hinge.add(leaf);
- }
+ for(const o of meshes)cutPanel(o,hinge,m.multiplyMatrices(home,o.matrixWorld),walls,(y,z)=>z<at(y)-deep);
  // The dark inside with its floor.
  const deepIn=.72,front=line[1][1]-.04,cave=new T.Mesh(new T.BoxGeometry(wide*2,tall,deepIn).translate(0,low+(tall)/2-.02,front-deepIn/2),new T.MeshLambertMaterial({color:0x17181a,side:T.BackSide}));
  const mat=new T.Mesh(new T.PlaneGeometry(wide*2,deepIn).rotateX(-Math.PI/2),enamel(0x24262a,6,0x0c0c0c));mat.position.set(0,low-.015,front-deepIn/2);mat.receiveShadow=true;
  auto.group.add(cave,mat);
  return {hinge,open(angle){hinge.rotation.x=-angle}};
 }
+/** Split a panel along its outline, retaining the paint, normals and UVs on both sides of each cut. */
+export function cutPanel(o,hinge,m,walls,skip,omit){
+  const a=new T.Vector3();
+  const g=o.geometry,names=Object.keys(g.attributes),sizes=names.map(k=>g.attributes[k].itemSize),p=g.attributes.position,n=g.index?g.index.count:p.count,stay=[],go=[];
+  // A corner is its place in the car and then everything the mesh knows about it.
+  const corner=k=>{a.fromBufferAttribute(p,k).applyMatrix4(m);const c=[a.x,a.y,a.z];for(let u=0;u<names.length;u++)for(let w=0;w<sizes[u];w++)c.push(g.attributes[names[u]].getComponent(k,w));return c};
+  const fan=(to,q)=>{for(let k=2;k<q.length;k++)to.push(q[0],q[k-1],q[k])};
+  for(let i=0;i<n;i+=3){
+   let q=[0,1,2].map(k=>corner(g.index?g.index.getX(i+k):i+k));const y=(q[0][1]+q[1][1]+q[2][1])/3,z=(q[0][2]+q[1][2]+q[2][2])/3;
+   if(skip(y,z)){fan(stay,q);continue}
+   for(const side of walls){
+    const inn=[],out=[];
+    q.forEach((c,k)=>{const d=q[(k+1)%q.length],u=side(c),w=side(d);(u>=0?inn:out).push(c);if(u>=0!==w>=0){const f=u/(u-w),e=c.map((v,h)=>v+(d[h]-v)*f);inn.push(e);out.push(e)}});
+    if(out.length>2)fan(stay,out);q=inn;if(q.length<3)break;
+   }
+   if(q.length>2&&!omit?.(g.index?g.index.getX(i):i))fan(go,q);
+  }
+  if(!go.length)return;
+  const cut=list=>{const q=new T.BufferGeometry();let from=3;names.forEach((k,u)=>{const size=sizes[u],to=new Float32Array(list.length*size);list.forEach((c,h)=>{for(let w=0;w<size;w++)to[h*size+w]=c[from+w]});from+=size;q.setAttribute(k,new T.BufferAttribute(to,size))});return q};
+  o.geometry=cut(stay);
+  const leaf=new T.Mesh(cut(go),o.material);leaf.matrixAutoUpdate=false;leaf.matrix.makeTranslation(-hinge.position.x,-hinge.position.y,-hinge.position.z).multiply(m);leaf.renderOrder=o.renderOrder;leaf.castShadow=leaf.receiveShadow=leaf.userData.moves=true;leaf.onBeforeRender=o.onBeforeRender;hinge.add(leaf);
+}
+
 /** Crumbs of a side window. */
 export function crumbs(n=60,seed=3){
  const m=new T.InstancedMesh(new T.TetrahedronGeometry(.0065),enamel(0x9fb6b0,240,0xffffff),n),at=[];let r=seed;const dice=()=>(r=(r*16807)%2147483647)/2147483647;dice();

@@ -44,7 +44,7 @@ import {trialCourse} from './guide.js';
 import {placePanel,inbox} from './place-panel.js';
 import {parsePlace} from './place-report.js';
 import {carsIn,lookIn,storyIn,FIRST,TOLD,collection} from './career.js';
-import {storyMode} from './story-mode.js';
+import {storyMode,OPENING,DITCH} from './story-mode.js';
 import {films,scenes} from './film/player.js';
 import {H as groundHeight} from './height.js';
 import {ACTS} from './story.js';
@@ -1095,7 +1095,7 @@ async function run(){
    }else{spawn(places[0]);Object.assign(car,{x,z,dir});world.reset(false)}
  }
  else if(act<TOLD)story.begin(act);
- else if(reel==='gravis'){spawn(places[0]);Object.assign(car,{x:getz.x,z:getz.z,dir:getz.dir});world.wreck(false);world.reset(false);world.overturn()}
+ else if(reel===DITCH){spawn(places[0]);Object.assign(car,{x:getz.x,z:getz.z,dir:getz.dir});world.wreck(false);world.reset(false);world.overturn()}
  else if(reel)mode.tale();
  else {
    spawn(places[0]);
@@ -1115,8 +1115,8 @@ async function run(){
  nameless=net.available&&!reel&&!isName(read('name'));unsteered=touch&&(!steer.way||steer.way==='svere');
  if((act===0||reel)&&location.hash.length<=1){
    world.draw(0,surface().type,null,0,0,mode.others()); // the Golf stands on the grid
-   // Every scene keeps its people and cars in memory until its turn comes, so a phone gets one: the talk stands in for the others.
-   const reels=reel?[reel]:!touch?['pie-gaismas','getza-logs','gravis']:filmed.begin()?['getza-logs']:[];
+   // The jump shares Tomass's meshes and textures with the starting grid. Phones still omit the yard and the ditch.
+   const reels=reel?[reel]:!touch?[...OPENING,DITCH]:filmed.begin()?['tomasa-leciens','getza-logs']:[];
    for(const name of reels)await film.prepare(name);
  }
  await world.warm();
