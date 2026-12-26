@@ -787,6 +787,9 @@ def build(who):
     tone = np.array([1.04, 1.09, 1.16]) if like == 'gatis' else np.array([1.05, 1.08, 1.14]); tone = tone * np.array(man.get('tone', (1, 1, 1))); paint = np.clip(base * tone, 0, 1)
     paint = mix(paint, paint.mean(-1, keepdims=True) * np.array([1.03, .995, .975]), .20)
     blob = lambda cx, cy, rx, ry, front=1.: np.exp(-((ax - cx) / rx) ** 2 - ((y - cy) / ry) ** 2) * (z > front)
+    # the painted nose and ears are far too red: their colour goes most of the way to that of the cheeks, the shading stays
+    ruddy = np.clip(blob(0, 7.86, .24, .22, 1.2) + .9 * ear, 0, 1)[..., None] * .7; low = blur(paint, 5); cheek = np.median(paint[headm & (np.abs(y - 8.0) < .25) & (z > .6)], 0); want = cheek * (low.mean(-1, keepdims=True) / cheek.mean())
+    paint = paint * mix(1., np.clip(want / np.maximum(low, .05), .7, 1.4), ruddy)
     red = .55 * blob(.42, 7.86, .2, .17) + .75 * blob(0, 7.84, .13, .12, 1.4) + .5 * ear + .28 * blob(.31, 8.12, .22, .06) + .2 * blob(0, 8.45, .3, .15) + .25 * blob(.0, 7.2, .2, .14)
     red *= .20 if like == 'tomass' else .28; red = red * headm + .22 * (~headm) * np.clip(1 + n12 * .5, 0, 2)
     paint *= 1 - red[..., None] * np.array([.02, .15, .15]); paint *= 1 + (n12 * .012 + n3 * .010 + n1 * .014)[..., None] * np.array([1, 1.3, 1.3])
@@ -854,7 +857,7 @@ def build(who):
         put(inner * ytop, 560, 1, comb, lambda q: .011 + .010 * crown(q), .012, [0, 1, 2, 3, 4], np.array(H['top']) * .85, .25, .22, hug=.002, cap=.005, segments=2)
         put(scalp * ytop, 1060, 2, comb, lambda q: .012 + .026 * crown(q), .0086, [0, 1, 2, 3, 5, 6], H['top'], lambda q: .2 + .42 * crown(q) + .2 * smooth(1.0, 1.4, q[:, 2]), .17, hug=lambda q: .002 + .008 * crown(q), cap=lambda q: .004 + .013 * crown(q), segments=2, gravity=.12)
         put(scalp * smooth(8.95, 9.2, y), 170, 3, comb, .032, .006, [5, 6, 7, 12, 13], np.array(H['top']) * 1.15, .55, .2, soft=True, hug=.009, cap=.017, segments=2, gravity=.2)
-        put(scalp * (1 - ytop * .8) * smooth(8.1, 8.6, y), 2000, 4, comb, lambda q: .0045 + .0065 * smooth(8.4, 8.85, q[:, 1]), .0058, [8, 9, 10, 11, 12, 13], H['side'], .14, .2, soft=True, hug=.001, segments=1)
+        put(scalp * (1 - ytop * .8) * smooth(8.1, 8.6, y), 1450, 4, comb, lambda q: .0045 + .0065 * smooth(8.4, 8.85, q[:, 1]), .0058, [8, 9, 10, 11, 12, 13], H['side'], .14, .2, soft=True, hug=.001, segments=1)
         if hairy > .5: put(beard, 2700, 5, beardflow, lambda q: .0042 + .0055 * smooth(.95, 1.4, q[:, 2]) * (1 - smooth(7.25, 7.5, q[:, 1])), .0052, [8, 9, 10, 11], H['beard'], lambda q: .36 + .15 * smooth(1.0, 1.4, q[:, 2]), .3, soft=True, twist=.7, segments=1)
         if hairy > .5: put(beard * (y < 7.4), 350, 6, beardflow, .009, .0036, [12, 13], np.array(H['beard']) * 1.2, .5, .4, soft=True, twist=1.2, segments=1)
         if hairy > .5 or man.get('stache'): put(beard * (y > 7.52) * (z > 1.15) * (ax < .42), 560, 7, beardflow, .0068, .0044, [8, 9, 10, 11, 12], H['stache'], .24, .2, soft=True, gravity=.15, twist=.5, segments=1)
