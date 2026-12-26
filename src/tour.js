@@ -50,7 +50,7 @@ export const steps=[
   turbo:'Brauc uz zilgano punktu mazajā kartē. Tur ir “Svilpe”. Apstājies aplī un nospied pogu ekrānā.'}},
  {id:'shop',inside:'shop',text:'Lūk, šeit par naudu auto kļūst ātrāks. Apskaties cenas un brauc tālāk.',until:'close',panel:'shop',keys:[['Aizvērt','E','b','×']]},
  ...MISSIONS?[errands]:[],
- {id:'cars',text:'Un te tu tiec uz garāžām. Tur maini auto un gadalaiku. Ziemā naudu dod arī par driftu.',keys:[['Garāža','K','','Pauze']],light:'pause'},
+ {id:'cars',text:'Un te tu tiec uz garāžām. Tur maini auto un gadalaiku. Naudu dod arī par driftu.',keys:[['Garāža','K','','Pauze']],light:'pause'},
  {id:'end',text:'Tas arī viss! Sāc ar Pirmo izaicinājumu. Ja kaut kas aizmirstas, mani atradīsi pauzes izvēlnē. Laimīgu ceļu!'}
 ];
 

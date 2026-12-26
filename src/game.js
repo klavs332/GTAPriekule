@@ -40,7 +40,7 @@ import {DOING,nearby,network,newRoom,roomCode} from './net.js';
 import {roomList} from './room-list.js';
 import {meeting} from './together.js';
 import {RUST_STEPS} from './rust.js';
-import {chain,slip} from './drift.js';
+import {chain,cruise} from './drift.js';
 import {careerMode} from './career-mode.js';
 import {levels,NORMAL} from './difficulty.js';
 import {trialCourse} from './guide.js';
@@ -339,7 +339,7 @@ async function run(){
  $('steerSetting').hidden=!touch;showSteer();
  $('leaderName').onclick=()=>askName(()=>showLeaders());
  function showLeaders(){panel('leaders');leaders.open(race?trial:null)}
- const slideRun={...chain(),best:Number(read('drift'))||0};
+ const driftKey=winter?'drift':'drift.vasara',slideRun={...chain(),best:Number(read(driftKey))||0}; // dry roads have a record of their own
  const showers=weather();let hints=true,idleSince=0,lastPaint=-1;
  // The passing cars and walkers of the town. Nothing of it while anything is raced, timed or played together,
  // or in the scripted tests, which must go the same way every time (tools/smoke.mjs).
@@ -766,15 +766,15 @@ async function run(){
  }
  // Points grow with angle, speed and the length of an unbroken drift.
  function sliding(t,hit){
-   if(!winter||mode.slide)return;
+   if(mode.slide)return;
    if(hit>1.4)return endSlide(false);
-   if(slip(slideRun,t,car))endSlide(true);
+   if(cruise(slideRun,t,car))endSlide(true);
  }
  function endSlide(keep){
    const s=slideRun,points=Math.round(s.points);
    if(keep&&points>=60){
      const record=points>s.best;
-     if(record){s.best=points;save('drift',points)}
+     if(record){s.best=points;save(driftKey,points)}
      const pay=mode.testing?0:mode.life.drift(car.kind,points);
      notify((record?'Jauns drifta rekords! ':'Drifts ')+points+(pay?' · +'+pay+' €':''),2600);
    }

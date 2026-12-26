@@ -28,6 +28,11 @@ export function slip(s,dt,car,angle=Math.abs(car.slip)*180/Math.PI,least=3.4,wor
  */
 export const rear=car=>Math.min(Math.abs(car.slip),Math.abs(Math.atan2(car.speed*Math.sin(car.slip)-1.35*(car.turn||0),Math.max(1,car.speed*Math.cos(car.slip)))))*180/Math.PI;
 const SLOW=5; // m/s, below this nothing counts in a contest
+/**
+ * One step of a drift anywhere in the town, true when it has just ended. Tyres that grip point the car
+ * away from its way in every tight turn, so without snow only what the rear wheels really slide counts.
+ */
+export const cruise=(s,dt,car,snow=winter)=>snow?slip(s,dt,car):slip(s,dt,car,rear(car),SLOW);
 const KNOCK=3; // m/s into a wall: gentler ones only stop the points, a harder one costs the drift
 /** What the points are worth this many metres from a wall: 1 from five metres on, 4 right beside it. */
 export const nearness=gap=>1+3*Math.max(0,1-gap/5)**2;
