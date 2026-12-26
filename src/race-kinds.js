@@ -29,10 +29,14 @@ export const kinds={
  // Three abreast before one line: real people, who all start at once.
  kopa:{name:'Kopīgās',line:'#f0b7d2',fill:'#7d2c56',shape:'M-24-42H24L48 0 24 42H-24L-48 0Z',glyph:[
   [block(-32,-27,8,6)+block(-16,-27,8,6)+block(0,-27,8,6)+block(16,-27,8,6)+block(-24,-21,8,6)+block(-8,-21,8,6)+block(8,-21,8,6)+block(24,-21,8,6)],
-  [carTop,{at:[-22,10,.8,0]}],[carTop,{at:[0,10,.8,0]}],[carTop,{at:[22,10,.8,0]}]]}
+  [carTop,{at:[-22,10,.8,0]}],[carTop,{at:[0,10,.8,0]}],[carTop,{at:[22,10,.8,0]}]]},
+ // The joker of the pack: his cap with three bells, over a chequered collar. One of the laps goes the long way round.
+ gonka:{name:'Līgo gonka',line:'#aeb0f5',fill:'#3a3a96',shape:'M-28-47H28Q38-47 38-37V37Q38 47 28 47H-28Q-38 47-38 37V-37Q-38-47-28-47Z',glyph:[
+  ['M-17 13C-15 1-18-7-27-1C-28-19-12-22-7-9C-7-17-5-23 0-28C5-23 7-17 7-9C12-22 28-19 27-1C18-7 15 1 17 13Z'+dot(-26,6,5)+dot(26,6,5)+dot(0,-34.5,5)],
+  [block(-20,17,8,7)+block(-4,17,8,7)+block(12,17,8,7)+block(-12,24,8,7)+block(4,24,8,7)]]}
 };
 export const SHUT={line:'#98989c',fill:'#404145'},CHOSEN='#fff1e8';
-/** Which sign a race has: 'aplis', 'drags', 'drifts', 'radars', 'ligo', 'izkrisana', 'lideris', 'ielas' or 'kopa'. */
+/** Which sign a race has: 'aplis', 'drags', 'drifts', 'radars', 'ligo', 'izkrisana', 'lideris', 'ielas', 'kopa' or 'gonka'. */
 export const kindOf=e=>e.id==='ligo'?'ligo':e.type in kinds?e.type:'aplis';
 /** The badges in the corners: [x, y, path, colour, width of the line or 0 for a filled one]. */
 const badges={night:[30,-30,'M7 4A9 9 0 1 1-3-9 7.5 7.5 0 0 0 7 4z','#d9c78c',0],won:[30,30,'M-7 0l5 5L7-6','#9fd6ae',4.5],shut:[30,30,'M-6-1h12v9H-6zM-4-1v-3a4 4 0 0 1 8 0v3','#b4b4b8',3]};

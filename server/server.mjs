@@ -19,7 +19,7 @@ const KINDS=new Set(['bmw','golf','bora','golf3','golf3t','xc60','e91','e46t','c
 const LIMIT={room:16,rooms:200,listed:50,grid:8,sockets:800,address:48,message:1024,late:4096,rate:40,flood:1000,quiet:30000,empty:600000,mission:3000};
 /** Every leaderboard, by the key under which the page keeps the player's own record (src/leaders.js). A result outside from..to
  * did not come from the game. `more`: the bigger result is the better one, otherwise it is a time and the smaller one is. */
-export const BOARDS=Object.fromEntries(['ligo.main','ligo.joker'].flatMap(k=>[k,k+'.ziema']).map(k=>[k,{from:25,to:3600}]));
+export const BOARDS=Object.fromEntries(Object.entries({'ligo.main':{from:25,to:3600},'ligo.joker':{from:25,to:3600},'ligo.gonka':{from:120,to:900}}).flatMap(([k,limits])=>[[k,limits],[k+'.ziema',limits]]));
 /** The chat everyone hears, whatever room they are in (src/world-chat.js). The last messages wait in memory for those who come later.
  * `each` and `address`: how many messages one page and one address may send in ten seconds. */
 export const CHAT={length:160,keep:40,age:3600000,each:5,address:20};

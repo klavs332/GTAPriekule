@@ -1,14 +1,16 @@
 import {race,drags} from './rivals.js';
 import {sharedTree} from './drag.js';
 import {signSVG} from './race-kinds.js';
-import {routes} from './routes.js';
+import {routes,gonkaRoute} from './routes.js';
+import {contacts} from './group-contact.js';
 import {blocked,car} from './town.js';
 import {prepare} from './guide.js';
 // Races against real people: one invites, whoever wants to joins, and the server starts them all at the same moment.
-// Everybody drives on his own computer. The others are the cars that come over the network, and nobody can be pushed.
+// Everybody drives on his own computer. The others are the cars that come over the network. On the streets they drive through each other,
+// at Līgo (`solid` on the route) they collide: every page works out the blow for its own car, see group-contact.js.
 // The server's half is `begin` and `racing` in server/server.mjs.
 /** The courses to choose from, short ones first. */
-export const courses=['velta','diena1','nakts1','dubults','diena2','barons'].map(id=>routes[id]);
+export const courses=['velta','diena1','nakts1','dubults','diena2','barons'].map(id=>routes[id]).concat(gonkaRoute);
 /** The straights for a drag of two, the same as against the people of the town. The one nearest to whoever challenges is taken. */
 export const straights=drags.map(id=>routes[id]);
 export const straightNear=(x,z)=>straights.reduce((a,b)=>Math.hypot(b.start.x-x,b.start.z-z)<Math.hypot(a.start.x-x,a.start.z-z)?b:a);
@@ -27,10 +29,12 @@ export function gridOf(route){
 /**
  * The race of one of them, in the shape of race() in rivals.js. `drivers` are the others, [{id,name,metres,time}], and change while it goes on:
  * `time` is undefined on the way, null for whoever has given up. The clock is the real one from `startAt` (milliseconds of `now()`),
- * so a pause does not stop it. `tell` hears {metres} now and then and {time} once at the end, null without a finish.
+ * so a pause does not stop it. `crowd` gives the cars of the network, as they are at the moment `picture()`. `tell` hears {metres} now and then and {time} once at the end, null without a finish.
  */
-export function groupRace({route,slot,drivers,startAt,tell,now=()=>performance.now()}){
- const s=race({id:route.id,route,entries:[],signal:straights.includes(route)?sharedTree(()=>(startAt-now())/1000):null}),step=s.step,places=gridOf(route);let told=0,over=false;
+export function groupRace({route,slot,drivers,startAt,tell,crowd=()=>[],now=()=>performance.now(),picture=now}){
+ // Only those who are still on their way are in anybody's way.
+ const near=()=>{const on=new Set(drivers.filter(d=>d.time===undefined).map(d=>d.id));return crowd().filter(o=>on.has(o.id))},touch=route.solid?contacts({now:picture}):null;
+ const s=race({id:route.id,route,entries:[],crowd:route.solid?near:undefined,signal:straights.includes(route)?sharedTree(()=>(startAt-now())/1000):null}),step=s.step,places=gridOf(route);let told=0,over=false;
  s.group=new Set(drivers.map(d=>d.id));s.grid=places[slot%places.length];s.count=Math.max(0,(startAt-now())/1000);
  const mine=()=>route.length-s.left,first=()=>[{me:true,name:'Tu',time:s.result?s.result.time:undefined,metres:mine()},...drivers]
   // Home first, by the clock, then those on the way, and at the end who has given up.
@@ -39,13 +43,14 @@ export function groupRace({route,slot,drivers,startAt,tell,now=()=>performance.n
  s.step=(dt,player,struck,hand)=>{
   const t=(now()-startAt)/1000;
   // At the lights of a drag he picks his revs meanwhile.
-  if(s.state==='countdown'){s.count=Math.max(0,-t);if(t<0&&!s.lights)return 0;if(!s.lights)s.count=1e-10}
+  if(s.state==='countdown'){s.count=Math.max(0,-t);if(t<0&&!s.lights){touch?.step(dt,player,near());return 0}if(!s.lights)s.count=1e-10}
   else if(s.state==='run')s.time=t-dt;
   step(dt,player,struck,hand);
+  const hit=touch&&s.state!=='done'?touch.step(dt,player,near()):0; // before the start it learns who only stands there
   const list=first();s.place=1+list.findIndex(d=>d.me);
   if(s.state==='done'&&!over){over=true;tell({time:s.result.time})}
   else if(s.state==='run'&&now()-told>400){told=now();tell({metres:Math.max(0,Math.round(mine()))})}
-  return 0;
+  return hit;
  };
  return s;
 }
@@ -60,10 +65,10 @@ export function nudge(n,way){
 
 /**
  * The invitation, the card where a race is called, the challenge to a drag, and the results. `host`: {$, net, notify, panel, paused, map, metres, clock, sound,
- * free() may he be asked now, start(o) into the race, busy() something at the car already wants the same key,
+ * free() may he be asked now, start(o) into the race, finished(route,time) he has come home, busy() something at the car already wants the same key,
  * car, carName(kind), money() in his purse, bet(n) puts n euros into it or takes them out and returns the change}.
  */
-export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,start,busy,car,carName,money,bet}){
+export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,start,busy,car,carName,money,bet,finished=()=>{}}){
  let dare=null; // a drag of two that is being agreed on: {no,who:{id,name,kind},euro,ask: it is his turn to answer,first: he has asked for it,at}
  let card=null; // the open card of the stake: {who,answer: it is about `dare`}
  let last=STAKE; // euros he has offered before
@@ -124,6 +129,7 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
   $('meetGo').classList.toggle('keyless',idle||busy());$('meetCall').hidden=false;return true;
  }
  function paint(){
+  net.predict?.(run&&!run.over&&run.route.solid?run.race.group:null);
   if(run?.who&&run.over)again();
   if(paused()!=='bet')card=null;else if(card?.answer)paintCard();
   if(paintDare())return;
@@ -141,17 +147,19 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
   const what=deed();if(!what)return false;
   net.race(what==='join'?{t:'rj',no:call.no}:{t:'rg',no:call.no});return true;
  }
- function open(){
+ /** `id`: the course that is chosen when the card opens. */
+ function open(id){
   // From the results of a drag the same button asks for another one, or answers it.
   if(run?.who&&paused()==='results'){
    const p=net.player(dare?.ask?dare.who.id:run.who.id);return p?stakeCard(p):notify(run.who.name+' vairs nav šeit',3200);
   }
   if(!net.id)return notify('Kopīgajām sacīkstēm vajag savienojumu ar citiem. Izslēdz “Braukt vienam” vai pagaidi brīdi',4200);
   if(call){if(!inside())act();return panel('')}
+  chosen=courses.find(r=>r.id===id)||chosen;$('meetSay').textContent=say();
   $('meetCourses').replaceChildren(...courses.map(r=>{
    const b=document.createElement('button'),name=document.createElement('b'),text=document.createElement('span');
    name.textContent=r.name;text.textContent=metres(r.length)+' · '+r.about;b.setAttribute('aria-pressed',String(r===chosen));
-   b.onclick=()=>{chosen=r;for(const x of $('meetCourses').children)x.setAttribute('aria-pressed',String(x===b));map.sketch($('meetMap'),r.p)};b.append(name,text);return b;
+   b.onclick=()=>{chosen=r;for(const x of $('meetCourses').children)x.setAttribute('aria-pressed',String(x===b));map.sketch($('meetMap'),r.p);$('meetSay').textContent=say()};b.append(name,text);return b;
   }));
   const free1=net.mates.filter(open2).sort((a,b)=>a.name.localeCompare(b.name,'lv'));
   $('duelSign').innerHTML=signSVG('ielas',{chosen:true});$('duelNone').hidden=free1.length>0;
@@ -160,7 +168,9 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
    name.textContent=p.name;text.textContent=carName(p.kind);b.onclick=()=>stakeCard(net.player(p.id));b.append(name,text);return b;
   }));
   panel('meet');map.sketch($('meetMap'),chosen.p);
+  if(id)[...$('meetCourses').children][courses.indexOf(chosen)].scrollIntoView?.({block:'center'});
  }
+ const say=()=>'Izvēlies trasi un aicini. Citiem ir 20 sekundes, lai pieteiktos, tad visi startē reizē. '+(chosen.solid?'Šeit auto saduras, un vienā no '+chosen.laps+' apļiem katram jāizbrauc Džokers.':'Auto brauc cits citam cauri.');
  $('meetInvite').onclick=()=>{net.race({t:'rn',r:chosen.id});panel('')};
  $('meetGo').onclick=()=>{$('meetGo').blur();act()};$('meetNo').onclick=()=>{$('meetNo').blur();refuse()};
  const headline=()=>run.who?'Drags · tu pret '+run.who.name:'Kopīgās sacīkstes · '+run.route.name;
@@ -233,10 +243,10 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
     const slot=m.in.findIndex(p=>p[0]===net.id),route=(who?straights:courses).find(r=>r.id===m.r);if(slot<0||!route)return;
     const drivers=m.in.filter(p=>p[0]!==net.id).map(([id,name])=>({id,name,metres:0,time:undefined})),no=m.no,startAt=net.when(m.n)??now()+m.left,mine=run={no,route,drivers,over:false,who,startAt,euro:0};
     if(who){mine.euro=-bet(-m.e)||0;held.set(no,{euro:mine.euro,startAt})}
-    mine.race=groupRace({route,slot,drivers,startAt,tell:o=>net.race('time' in o?o.time===null?{t:'rq',no}:{t:'rf',no,s:o.time}:{t:'rm',no,m:o.metres})});
+    mine.race=groupRace({route,slot,drivers,startAt,crowd:()=>net.others(),picture:()=>net.pictured??performance.now(),tell:o=>net.race('time' in o?o.time===null?{t:'rq',no}:{t:'rf',no,s:o.time}:{t:'rm',no,m:o.metres})});
     // `stop`: takes him out of the race on the screen. `left`: he has given up himself.
     mine.stop=start({race:mine.race,route,quiet:!!who,left(){if(!mine.over){mine.over=true;net.race({t:'rq',no});if(run===mine)run=null}},
-     over(){mine.over=true;results();panel('results');paint()}});
+     over(){mine.over=true;if(mine.race.result?.time)finished(route,mine.race.result.time);results();panel('results');paint()}});
     if(!mine.stop){run=null;net.race({t:'rq',no})}
    }else if(m.t==='rr'&&m.end&&held.has(m.no)&&run?.no!==m.no){
     // He has given up himself.
