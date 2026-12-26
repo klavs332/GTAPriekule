@@ -180,3 +180,44 @@ export function crumbs(n=60,seed=3){
  for(let i=0;i<n;i++)at.push({x:dice()*2-1,z:dice()*2-1,late:dice()**2,turn:dice()*6,size:.5+dice()});
  m.frustumCulled=false;m.castShadow=false;m.userData.moves=true;return {mesh:m,at};
 }
+
+/** Beer that runs out of a bottle. run(from,speed,t,[begins,ends]) bends it, all in the metres of the parent. {mesh} */
+export function stream(){
+ const rows=26,round=8,g=new T.CylinderGeometry(1,1,1,round,rows,true),p=g.attributes.position,m=enamel(0xd8962e,220,0xffffff);m.transparent=true;m.opacity=.62;m.emissive?.set(0x3a2206);
+ const mesh=new T.Mesh(g,m),at=new T.Vector3();mesh.frustumCulled=false;mesh.castShadow=false;mesh.userData.moves=true;
+ return {mesh,run(from,speed,t,[a,b]){
+  // Every ring is as old as it has been falling.
+  const old=Math.min(.36,t-a),young=Math.max(0,t-b);
+  for(let i=0;i<=rows;i++){
+   const s=young+(Math.max(old,young)-young)*i/rows,gulp=1+.35*Math.sin((t-s)*46)+.2*Math.sin((t-s)*83),r=.0055*gulp/(1+2.2*s);
+   at.set(from.x+speed.x*s+.010*s*Math.sin((t-s)*31)*6,from.y+speed.y*s-4.9*s*s,from.z+speed.z*s+.010*s*Math.cos((t-s)*27)*6);
+   for(let j=0;j<=round;j++){const w=j/round*Math.PI*2;p.setXYZ(i*(round+1)+j,at.x+Math.cos(w)*r,at.y+Math.sin(w)*r*.35,at.z+Math.sin(w)*r)}
+  }
+  p.needsUpdate=true;g.computeVertexNormals();
+ }};
+}
+/** Drops on the eye of the player: run(eye,towards,age). They hit, hang and creep down. {mesh} */
+export function drops(n=16){
+ // Clear in the middle, a dark rim with the light of the sky in it.
+ const map=paper(128,128,g=>{
+  const r=g.createRadialGradient(64,58,8,64,64,60);r.addColorStop(0,'#ffe9b010');r.addColorStop(.62,'#f0c06a22');r.addColorStop(.84,'#7a480f66');r.addColorStop(.95,'#4a2a0830');r.addColorStop(1,'#4a2a0800');g.fillStyle=r;g.fillRect(0,0,128,128);
+  g.filter='blur(3px)';g.fillStyle='#fffc';g.beginPath();g.ellipse(46,34,13,7,-.6,0,7);g.fill();g.strokeStyle='#ffe2a099';g.lineWidth=5;g.beginPath();g.arc(64,64,43,.5,2.4);g.stroke();
+ });
+ const mesh=new T.InstancedMesh(new T.PlaneGeometry(2,2),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}),n),look=new T.Matrix4(),place=new T.Matrix4(),e=new T.Vector3(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),side=new T.Vector3(),high=new T.Vector3(),size=new T.Vector3();
+ mesh.frustumCulled=false;mesh.userData.moves=true;
+ const dice=k=>{const x=Math.sin(k*127.1+3.7)*43758.5453;return x-Math.floor(x)};
+ return {mesh,run(eye,to,age){
+  look.lookAt(eye,to,up);q.setFromRotationMatrix(look);side.set(1,0,0).applyQuaternion(q);high.set(0,1,0).applyQuaternion(q);const far=to.clone().sub(eye).normalize().multiplyScalar(.13);
+  for(let i=0;i<n;i++){
+   const born=dice(i)*2.6,a=age-born,life=3+dice(i+40)*5,k=a<=0||a>life?0:Math.min(1,a/.05)*Math.min(1,(life-a)/.8),r=(.0020+.0065*dice(i+80)**2)*k,run=Math.max(0,a-.4)*.004*(.4+dice(i+60));
+   e.copy(eye).add(far).addScaledVector(side,(dice(i+20)-.5)*.17).addScaledVector(high,(dice(i+30)-.42)*.10-run);
+   mesh.setMatrixAt(i,place.compose(e,q,size.set(r,r*(1.1+run*40),1)));
+  }
+  mesh.instanceMatrix.needsUpdate=true;
+ }};
+}
+/** The light round a small lamp that looks at the camera. */
+export function shine(size=.16){
+ const map=paper(128,128,g=>{const r=g.createRadialGradient(64,64,1,64,64,63);r.addColorStop(0,'#fff');r.addColorStop(.10,'#f4f8ffcc');r.addColorStop(.35,'#cfe0ff3a');r.addColorStop(1,'#cfe0ff00');g.fillStyle=r;g.fillRect(0,0,128,128)});
+ const m=new T.Mesh(new T.PlaneGeometry(size,size),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));m.userData.moves=true;return m;
+}
