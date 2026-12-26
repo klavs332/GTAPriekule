@@ -1,5 +1,5 @@
 // The lines of the guide, spoken. Recorded once with ElevenLabs (model eleven_v4) as mono MP3, no key and
-// no request in the game. The voice is Marta, a native Latvian one.
+// no request in the game. The voice is Jessica of ElevenLabs, chosen by Klavs; she plays Marta.
 // A changed line in tour.js needs a new recording: the file is named after the id of its line there.
 import race from './tour-voices/race.mp3';
 import van from './tour-voices/van.mp3';

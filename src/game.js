@@ -35,7 +35,7 @@ import {actions,keyBinds} from './key-binds.js';
 import {typed} from './cheat.js';
 import {keySetup} from './key-setup.js';
 import {inMenus,padActions,padFree,padShare} from './pad-binds.js';
-import {network,newRoom,roomCode} from './net.js';
+import {DOING,nearby,network,newRoom,roomCode} from './net.js';
 import {roomList} from './room-list.js';
 import {RUST_STEPS} from './rust.js';
 import {chain,slip} from './drift.js';
@@ -58,6 +58,8 @@ import {tourMode} from './tour-mode.js';
 import {tanks} from './tuning.js';
 import {saves} from './saves.js';
 import {savesMenu} from './saves-menu.js';
+import {account} from './account.js';
+import {accountMenu} from './account-menu.js';
 import {leaderPanel} from './leaders.js';
 import {watchPlayers} from './live.js';
 import {worldChat} from './world-chat.js';
@@ -74,6 +76,9 @@ function clock(t){
 }
 let storage=null;try{storage=localStorage}catch{}
 const store=saves(storage),{read,save}=store;
+// Before anything is stored by this page: a newer progress from another device is taken while the game still loads.
+let flushCareer=()=>{},accountPanel=null;
+const konts=account({storage,close:store.close,flush:()=>flushCareer(),reload(){location.hash='';location.reload()},changed:()=>accountPanel?.draw(),say:s=>tell(s,7000)});
 let message=0;
 const waiting=[];
 let loading=true;
@@ -212,7 +217,7 @@ async function run(){
    if(adjusting)still();
  }
  /** One picture behind the open settings, where nothing moves. */
- function still(){asked||=requestAnimationFrame(()=>{asked=0;world.draw(0,surface().type,mode.gate||(next&&trial.gates[next]),0,0,net.others().concat(mode.others()),undefined,[],mode.course,mode.driftTrack)})}
+ function still(){asked||=requestAnimationFrame(()=>{asked=0;world.draw(0,surface().type,mode.gate||(next&&trial.gates[next]),0,0,company().concat(mode.others()),undefined,[],mode.course,mode.driftTrack)})}
  function adjust(on){
    if(on===adjusting)return;
    adjusting=on;world.peek(on);$('overlay').classList.toggle('peek',on);still();
@@ -261,7 +266,7 @@ async function run(){
    named=then;$('nameInput').value=read('name')||'';$('nameSay').textContent='';
    panel('named');$('nameInput').focus();
  }
- function called(name){save('name',name);$('playerName').value=name;return leaders.sync()}
+ function called(name){save('name',name);$('playerName').value=name;if(net.town)wander();return leaders.sync()}
  $('nameForm').onsubmit=async e=>{
    e.preventDefault();const name=$('nameInput').value.trim();
    if(!isName(name)){$('nameSay').textContent='Ieraksti savu vārdu, ar burtiem vai cipariem.';return $('nameInput').focus()}
@@ -479,7 +484,8 @@ async function run(){
  }
  function panel(name){
    if(unsteered){if(name!=='steerPick'&&name!=='steerHold')return}
-   else if(nameless&&name!=='named'){$('nameSay').textContent='Vispirms ieraksti savu vārdu.';return $('nameInput').focus()}
+   else if(nameless&&paused==='account'&&!name)name='named';
+   else if(nameless&&name!=='named'&&name!=='account'){$('nameSay').textContent='Vispirms ieraksti savu vārdu.';return $('nameInput').focus()}
    if(!name&&newsPending)name='updates';
    if((story.active||film.active)&&!DURING.has(name)){name='';notify(film.scene?.shop?'Vispirms pabeidz riepu maiņu vai izlaid ainu':film.active&&!story.active?'Vispirms noskaties ainu. To var izlaist ar pogu':'Vispirms izbrauc sākumu. To var izlaist pauzes izvēlnē',3600)}
    if(fitting&&name!=='shop')fitting.cancelled=true;
@@ -532,10 +538,10 @@ async function run(){
    if(!resized&&(quiet||away||now-shot<30))return;
    if(shot&&!resized)slow=now-shot>110?slow+1:0;
    world.turnStage(quiet||!shot?0:Math.min(.1,(now-shot)/1000));shot=now;resized=false;
-   const others=net.others().concat(mode.others());
+   const others=company().concat(mode.others());
    world.draw(0,surface().type,mode.gate||(next&&trial.gates[next]),0,0,others,{i:errand.goal??-1,act:'',cargo:errand.cargo,mood:0,shop:mode.shop,races:mode.races},[],mode.course,mode.driftTrack,calmTown()?passing:null);
  }
- const DURING=new Set(['','menu','settings','wheel','install','updates','saves','spot','howto','named','leaders','steerPick','steerHold']); // open while the story is told
+ const DURING=new Set(['','menu','settings','wheel','install','updates','saves','account','spot','howto','named','leaders','steerPick','steerHold']); // open while the story is told
  function stopRace(){
    race=running=false;next=0;$('clock').hidden=true;
  }
@@ -595,7 +601,7 @@ async function run(){
    errand.stop();showErrand();
  }
  function startErrand(i,round=false){
-   go(from(i,places[0]),missions[i].head);queue();
+   go(from(i,places[0]),missions[i].head);if(net.room)queue();
    errand.start(i,round);showErrand();notify(missions[i].task,4200);if(missions[i].pickup)tell(pick(eggs.ask),5200);
  }
  function record(key,time){
@@ -681,10 +687,10 @@ async function run(){
    panel('caps');
  }
  // Friends who start at the same place line up along the road instead of standing in one spot.
- let slot=0;
+ let slot=0,arrived=false;
  const taken=([x,z])=>net.others().some(o=>Math.hypot(o.x-x,o.z-z)<5);
  function queue(){
-   if(!net.room||!slot&&!taken([car.x,car.z]))return;
+   if(!net.room&&!net.town||!slot&&!taken([car.x,car.z]))return;
    const line=lineUp(16),order=line.map((_,i)=>line[(slot+i)%line.length]);
    [car.x,car.z,car.dir]=order.find(p=>!taken(p))||order[0];world.reset(false);
  }
@@ -792,32 +798,52 @@ async function run(){
  // From the spot where he is now into the scene and back again.
  const rerun=id=>BEGINNING.has(id)||scenes[id].shop?(save('resume',JSON.stringify([car.x,car.z,car.dir])),location.hash='aina='+id,location.reload()):roaming()&&!mode.chasing?acted([id],null,true):notify('Vispirms pabeidz iesākto',3200);
  const reels=Object.values(scenes).map(({id,title})=>{const b=document.createElement('button');b.textContent='Noskatīties ainu “'+title.replace(/[“”]/g,'')+'”';b.onclick=()=>rerun(id);$('replayFilms').append(b);return [id,b]});
+ flushCareer=()=>mode.life.flush();
+ accountPanel=accountMenu({konts,notify,close:()=>panel(nameless?'named':'')});
+ $('goAccount').onclick=$('nameAccount').onclick=()=>{panel('account');accountPanel.open()};
  $('goSaves').onclick=()=>{for(const [id,b] of reels)b.hidden=poor||story.active||!mode.life.seen(id)&&!mode.told(id);showSaves();panel('saves')};
  // Playing together. The address of the page doubles as the invitation.
  let invited=roomCode(new URLSearchParams(location.search).get('istaba'));
  const net=network({
    state:()=>[car.x,car.z,wrap(car.dir),paused?0:car.speed,car.steer,car.slip,(car.braking?1:0)|(car.locked?2:0)|(mode.popping?4:0)],
    onNotice:s=>tell(s),
-   onSeason:(snow,room)=>reload(snow,room),
+   onSeason:(snow,room)=>reload(snow,room),onAlone:()=>wander(),
    onErrand:(name,i,time)=>missions[i]&&tell(name+' '+missions[i].news+' · '+clock(time),4200),
    onPlayers(list,info){
      const joined=info.online&&$('inRoom').hidden;
      $('goLobby').classList.toggle('live',info.online);
      $('people').textContent=info.online?list.length:'';
      $('inRoom').hidden=!info.online;$('joinRoom').hidden=info.online;
-     slot=info.online?list.findIndex(p=>p.id===info.me):0;
+     $('townSay').hidden=!info.town;$('townSay').textContent='Tu esi kopīgajā Priekulē'+(list.length>1?', kopā ar tevi te ir '+list.length+' spēlētāji.':'. Pagaidām citu te nav.');
+     slot=info.online||info.town?list.findIndex(p=>p.id===info.me):0;
+     // Only on the first arrival: after a break in the connection nobody is moved.
+     if(info.town&&!arrived){arrived=true;if(roaming())makeRoom()}
      if(!info.online)return;
      if(joined)makeRoom();
      invited=info.room;$('roomName').textContent=info.room;$('roomTitle').textContent=info.title||'Istaba';
      $('players').replaceChildren(...list.map(p=>{
        const li=document.createElement('li'),b=document.createElement('b');
        b.textContent=p.name;
-       li.append(b,' · '+garage.find(g=>g.id===p.kind)?.name+(p.id===info.me?' · tu':'')+(p.id===info.host?' · saimnieks':'')+(p.done?' · misijas '+missions.filter((m,i)=>p.done>>i&1).length+'/'+missions.length:''));
+       li.append(b,' · '+garage.find(g=>g.id===p.kind)?.name+(p.id===info.me?' · tu':'')+(p.id===info.host?' · saimnieks':'')+(p.done?' · misijas '+missions.filter((m,i)=>p.done>>i&1).length+'/'+missions.length:'')+(DOING[p.doing]?' · '+DOING[p.doing].text:''));
        return li;
      }));
      const url=new URL(location.href);url.searchParams.set('istaba',info.room);url.hash='';history.replaceState(null,'',url);
    }
  });
+ // Whoever is in no room is in the common town, unless he has chosen to drive alone.
+ const single=()=>read('viens')==='ja';
+ function wander(){if(net.available&&!net.room&&!single()&&isName(read('name')))net.roam(read('name'),car.kind,winter,shownLook(car.kind))}
+ const doing=()=>film.active||mode.scene?4:mode.chasing?3:race||mode.racing?2:errand.i>=0||story.active?1:0;
+ // In the common town strangers are not in the way of a race, a scene or the garages. A weak phone draws only the nearest.
+ const inSight=new Set(),MOST=poor?3:touch?6:15;
+ function company(){
+   const all=around();return net.town?nearby(all,car.x,car.z,MOST,inSight):all;
+ }
+ /** All of them, for the small map. */
+ const around=()=>net.town&&(film.active||!roaming()&&errand.i<0)?[]:net.others();
+ const singleState=()=>{$('singleState').textContent=single()?'Ieslēgts':'Izslēgts';$('single').setAttribute('aria-pressed',String(single()))};
+ singleState();$('single').hidden=!net.available;
+ $('single').onclick=()=>{save('viens',single()?'ne':'ja');singleState();if(single()){if(!net.room){net.leave();$('townSay').hidden=true}}else wander()};
  function enter(code,made){
    const name=$('playerName').value.trim();
    if(!isName(name)){$('playerName').focus();return notify('Ieraksti savu vārdu, ar burtiem vai cipariem')}
@@ -852,7 +878,7 @@ async function run(){
  $('joinForm').onsubmit=e=>{e.preventDefault();enter(roomCode($('roomInput').value))};
  $('leaveRoom').onclick=()=>{
    net.leave();invited='';const url=new URL(location.href);url.searchParams.delete('istaba');history.replaceState(null,'',url);
-   $('roomInput').value='';panel('');notify('Tu izgāji no istabas');
+   $('roomInput').value='';panel('');notify('Tu izgāji no istabas');wander();
  };
  $('invite').onclick=async()=>{
    const url=location.href;
@@ -1113,7 +1139,7 @@ async function run(){
    }
    if(!keys.size&&!pad.busy&&Math.abs(car.speed)<.001&&!inMotion())idleSince ||= now;else idleSince=0;
    if(hints&&car.km>.007){hints=false;$('controls').style.opacity=0}
-   const rivals=mode.others(),others=net.others().concat(rivals);
+   const rivals=mode.others(),others=company().concat(rivals);
    world.caps.show(roaming()?mode.life.state.korki:null);
    if(world.caps.near(car.x,car.z)||others.length||passing.lively(car)||mood||errand.hold||mode.parked||mode.scene||story.held||film.active||sinking(car)||falling())idleSince=0;
    if(film.active)film.step(dt);else{filmed.end();film.tidy(car.x,car.z)}
@@ -1129,7 +1155,7 @@ async function run(){
    // The accident moves the car while it is drawn, so there the car must not be put back.
    const putBack=smooth.show(simulation.share,story.rolling?[]:[car],passing.cars,rivals);
    try{
-   map.radar(target,others);
+   map.radar(target,net.town?around().concat(rivals):others);
    world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
      {i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,races:mode.races},mode.smoke(others),course,mode.driftTrack,calmTown()?passing:null);
    }finally{putBack();car.thud=0}
@@ -1216,7 +1242,7 @@ async function run(){
    if(!$('who').hidden)askOften?.(true);
  }
  // Whoever is still at the question does not play yet, so the list of players waits as well.
- const begin=()=>{opening();watchWho()},meet=()=>{if(nameless)askName(begin);else begin()};
+ const begin=()=>{opening();if(!invited)wander();setInterval(()=>net.doing(doing()),400);watchWho()},meet=()=>{if(nameless)askName(begin);else begin()};
  if(!unsteered)meet();else if(steer.way)holdSteer(meet);else askSteer(meet);
  watchRelease(()=>{
    $('pause').classList.add('news');

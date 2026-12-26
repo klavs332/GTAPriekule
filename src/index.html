@@ -179,6 +179,7 @@
     <div>
      <button id="goUpdates">Kas jauns<span id="menuVersion"></span></button>
      <button id="goLeaders">Līderi</button>
+     <button id="goAccount" hidden>Konts<span id="accountState"></span></button>
      <button id="goSaves">Saglabātās spēles</button>
      <button id="goHowto">Kā dabūt auto</button>
      <button id="goTour"><span id="goTourText">Zvanīt Martai</span></button>
@@ -201,6 +202,7 @@
    <p>Šo vārdu citi redzēs līderu tabulā un virs tava auto.</p>
    <form id="nameForm"><input id="nameInput" maxlength="16" autocomplete="nickname" enterkeyhint="go" placeholder="Tavs vārds" aria-label="Tavs vārds"><button type="submit" class="gold">Braukt</button></form>
    <p id="nameSay" role="status"></p>
+   <button id="nameAccount" hidden>Man ir konts vai gribu to izveidot</button>
  </div>
  <div id="leaders" hidden class="card" role="dialog" aria-labelledby="leadersTitle">
    <div class="head"><div><div class="city">Autotrase “Līgo”</div><h1 id="leadersTitle">Līderi</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
@@ -209,6 +211,19 @@
    <ol id="leaderRows"></ol>
    <p id="leaderSay" role="status"></p>
    <div class="actions"><button id="leaderName">Mainīt vārdu</button><button id="leaderGo" class="gold">Braukt</button></div>
+ </div>
+ <div id="account" hidden class="card" role="dialog" aria-labelledby="accountTitle">
+   <div class="head"><div><div class="city">NFS Priekule</div><h1 id="accountTitle">Konts</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <p id="accountText"></p>
+   <form id="accountForm">
+    <label for="accountEmail">E-pasts</label><input id="accountEmail" type="email" maxlength="254" autocomplete="username" required>
+    <label for="accountPassword">Parole, vismaz 8 zīmes</label><input id="accountPassword" type="password" maxlength="200" autocomplete="current-password" required>
+    <div class="actions"><button type="submit" class="gold">Ieiet</button><button type="button" id="accountNew">Izveidot kontu</button></div>
+    <p>E-pastu nepārbaudām un neko uz to nesūtām. Aizmirstu paroli atjaunot nevar, tāpēc pieraksti to.</p>
+   </form>
+   <div id="accountChoice"></div>
+   <p id="accountSay" role="status"></p>
+   <div class="actions"><button id="accountGuest">Spēlēt kā viesim</button><button id="accountSave" class="gold">Saglabāt tagad</button><button id="accountLeave">Iziet no konta</button></div>
  </div>
  <div id="saves" hidden class="card">
    <div class="head"><div><div class="city">NFS Priekule</div><h1>Saglabātās spēles</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
@@ -244,6 +259,7 @@
     <button id="fastFrames" aria-pressed="false">Kadri sekundē <b id="fastState"></b></button>
     <button id="showFps" data-tip="fps" aria-pressed="false" title="Rādīt vai slēpt (F3)">FPS un grafikas līmenis <b id="fpsState"></b></button>
     <button id="subtitles" aria-pressed="true">Subtitri ainās <b id="subtitlesState"></b></button>
+    <button id="single" aria-pressed="false">Braukt vienam <b id="singleState"></b></button>
     <button id="goInstall" hidden>Pievienot sākuma ekrānam</button>
    </div>
    <div class="blur-setting">
@@ -321,6 +337,7 @@
    <p id="offline">Kopā var spēlēt, kad spēle atvērta no servera, nevis no faila datorā.</p>
    <div id="online">
     <div id="joinRoom">
+     <p id="townSay" hidden></p>
      <label>Tavs vārds<input id="playerName" maxlength="16" autocomplete="nickname" placeholder="Vārds virs auto"></label>
      <h2>Atvērtās istabas</h2>
      <ul id="rooms"></ul><p id="roomsSay">Meklēju…</p>

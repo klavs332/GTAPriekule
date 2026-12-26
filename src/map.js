@@ -1,3 +1,4 @@
+import {DOING} from './net.js';
 import {town,places,car,route,points,closest,overlaps,aabb,onAirfield,airfieldBox,streetStart,addresses,addressStart,streetLengths} from './town.js';
 import {airfieldPads,airfieldStart,runway,runwayWidth,runwayLength} from './airfield.js';
 import {grid,joker} from './ligo.js';
@@ -187,7 +188,7 @@ export function cartography(go){
    }
    for(const o of others){
     const dx=(o.x-x)*scale,dz=(o.z-z)*scale,k=Math.min(1,186/Math.max(1,Math.hypot(dx,dz)));
-    c.beginPath();c.arc(dx*k,dz*k,k<1?8:11,0,Math.PI*2);c.fillStyle='#57c7ff';c.fill();c.strokeStyle='#1e1e21';c.lineWidth=3;c.stroke();
+    c.beginPath();c.arc(dx*k,dz*k,k<1?8:11,0,Math.PI*2);c.fillStyle=DOING[o.doing]?.color||'#57c7ff';c.fill();c.strokeStyle='#1e1e21';c.lineWidth=3;c.stroke();
    }
    c.translate(0,-176);c.rotate(dir);c.fillStyle='#17171acc';c.beginPath();c.arc(0,0,23,0,Math.PI*2);c.fill();
    c.textAlign='center';c.font='bold 24px Segoe UI';c.fillStyle='#fff';c.fillText('Z',0,8);c.restore();

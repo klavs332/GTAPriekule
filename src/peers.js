@@ -7,16 +7,25 @@ import {dimensions} from './vehicle-dimensions.js';
 import {lampGlass} from './night.js';
 import {wrap} from './town.js';
 import {pick} from './device.js';
+import {DOING} from './net.js';
 
-export function label(name){
- const c=document.createElement('canvas'),g=c.getContext('2d'),font='600 52px "Segoe UI",Roboto,sans-serif';
- g.font=font;const w=Math.ceil(g.measureText(name).width+48);
- c.width=w;c.height=80;g.font=font;g.textAlign='center';g.textBaseline='middle';
- g.fillStyle='#15161bc8';g.beginPath();g.roundRect(0,0,w,80,24);g.fill();
- g.fillStyle='#fff';g.fillText(name,w/2,43);
+/** The name over a car, and above it in a colour of its own what the player is busy with ({text,color}). */
+export function label(name,doing=null){
+ const c=document.createElement('canvas'),g=c.getContext('2d'),font='600 52px "Segoe UI",Roboto,sans-serif',small='700 44px "Segoe UI",Roboto,sans-serif',up=doing?76:0;
+ g.font=font;let w=Math.ceil(g.measureText(name).width+48);const own=w;
+ g.font=small;const chip=doing?Math.ceil(g.measureText(doing.text).width+40):0;w=Math.max(w,chip);
+ c.width=w;c.height=80+up;
+ if(doing){
+  g.font=small;g.textAlign='center';g.textBaseline='middle';
+  g.fillStyle=doing.color;g.beginPath();g.roundRect((w-chip)/2,0,chip,68,34);g.fill();
+  g.fillStyle='#15161b';g.fillText(doing.text,w/2,37);
+ }
+ g.translate((w-own)/2,up);g.font=font;g.textAlign='center';g.textBaseline='middle';
+ g.fillStyle='#15161bc8';g.beginPath();g.roundRect(0,0,own,80,24);g.fill();
+ g.fillStyle='#fff';g.fillText(name,own/2,43);
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
  const sprite=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,fog:false}));
- sprite.renderOrder=6;sprite.userData.aspect=w/80;return sprite;
+ sprite.renderOrder=6;sprite.userData.aspect=w/80;sprite.userData.rows=c.height/80;return sprite;
 }
 /** Makes a finished car see-through: the player's own best run. */
 export function haunt(group){
@@ -92,9 +101,13 @@ export function peers(scene,prepare=()=>()=>true){
      if(built)continue; // one new model a frame keeps the game smooth
      built=true;model=make(o);
     }
-    p={key,kind:o.kind,name:o.name,color:o.color,rust:o.rust,neon:o.neon,v:o.speed,dir:o.dir,fly:{},roll:0,pitch:0,...model,tag:label(o.name)};
+    p={key,kind:o.kind,name:o.name,color:o.color,rust:o.rust,neon:o.neon,v:o.speed,dir:o.dir,fly:{},roll:0,pitch:0,...model,doing:o.doing||0,tag:label(o.name,DOING[o.doing])};
     p.height=o.height||0;p.auto.raise(p.height,true);
     scene.add(p.auto.group,p.tag);shown.set(o.id,p);
+   }
+   if(p.doing!==(o.doing||0)){
+    scene.remove(p.tag);p.tag.material.map.dispose();p.tag.material.dispose();
+    p.doing=o.doing||0;p.tag=label(o.name,DOING[p.doing]);scene.add(p.tag);
    }
    if(p.height!==(o.height||0))p.auto.raise(p.height=o.height||0);
    const {x,z,dir}=o,{y,pitch,bank}=stance(x,z,dir),body=p.auto.group;
@@ -117,7 +130,7 @@ export function peers(scene,prepare=()=>()=>true){
    p.auto.update(dt,o.speed,o.steer,o.braking,false,o.hand?-o.speed:0,lampGlass());
    const size=clamp(away*.036,.3,4);
    const top=dimensions[o.kind]?.height??1.7;
-   p.tag.position.set(x,y+up+top+size*.7,z);p.tag.scale.set(size*p.tag.userData.aspect,size,1);
+   p.tag.position.set(x,y+up+top+size*(.2+p.tag.userData.rows/2),z);p.tag.scale.set(size*p.tag.userData.aspect,size*p.tag.userData.rows,1);
   }
  }
  return {update,expect,/** The model of a car, once it is built. */shape:id=>shown.get(id)?.auto,/** A film camera beside the road: no names, and nobody drives through the lens. */

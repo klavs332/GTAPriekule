@@ -12,11 +12,14 @@ export function saves(storage){
  const get=key=>{try{return storage.getItem(key)}catch{return null}};
  const put=(key,value)=>{try{(storage||fallback).setItem(key,value);return true}catch{return false}};
  const stored=Number(get(ROOT+ACTIVE)),active=Number.isInteger(stored)&&stored>=1&&stored<=SLOTS?stored:1;
+ let closed=false; // another account or guest takes over the storage, see account.js
  let sealed=false; // this game is over, the page is about to load another one
  return {
   active,
+  /** Nothing more is stored by this page. */
+  close(){closed=true},
   read:key=>get(at(active,key)),
-  save(key,value){if(!(sealed&&progress(key)))put(at(active,key),value)},
+  save(key,value){if(!closed&&!(sealed&&progress(key)))put(at(active,key),value)},
   /** The stored career of a slot, or null when nobody has played there. */
   career:slot=>get(at(slot,'karjera')),
   car:slot=>get(at(slot,'car')),

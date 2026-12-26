@@ -5,6 +5,29 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.212',date:'26.12.2026.',title:'Martai jauna balss, braucieniem nopietnāki nosaukumi',changes:[
+  ['Martai jauna balss, braucieniem jauni nosaukumi',
+   'Marta pamācībā, zvanos un balss ziņās runā citā balsī',
+   '19 braucieniem un 3 misijām ir jauni, nopietnāki nosaukumi',
+   'Uzvaras un rekordi paliek']
+ ],numbers:[['Sacīkste dienā','Maizes brauciens','Pirmais izaicinājums'],['Nakts sacīkste','Klusā iela vairs nav klusa','Komandantstunda'],['Drags','Rīgas numuri','Galvaspilsētas izaicinājums'],['Drifts','Pusnakts astotnieks','Melnais astotnieks'],['Duelis','Seko līderim','Līdera duelis']],
+ tip:'Martu vari noklausīties pauzē, spied “Zvanīt Martai”.'},
+ {version:'1.211',date:'26.12.2026.',title:'Konts ar e-pastu un paroli: progress līdzi uz citu ierīci',changes:[
+  ['Konts: progress līdzi uz citu ierīci',
+   'Izveido kontu ar e-pastu un paroli un turpini savu karjeru citā datorā vai telefonā',
+   'Jauns konts sāk ar tavu tagadējo progresu: naudu, auto, bosiem un rekordiem',
+   'Bez konta vari spēlēt kā viesis, tāpat kā līdz šim',
+   'Paroli pieraksti, jo aizmirstu atjaunot nevar']
+ ],tip:'pauzē atver “Vēl” un “Konts”.'},
+ {version:'1.210',date:'26.12.2026.',title:'Kopīgā Priekule: visi uzreiz spēlē kopā',changes:[
+  ['Kopīgā Priekule',
+   'Atver spēli, un pārējie spēlētāji jau brauc tepat pa pilsētu',
+   'Karjera un misijas strādā kā līdz šim, sacīkstēs citi netraucē',
+   'Ja gribi mieru, iestatījumos ieslēdz “Braukt vienam”'],
+  ['Kurš ko dara',
+   'Virs auto redzi, vai spēlētājs ir misijā, sacīkstēs, bēg no policijas vai skatās ainu',
+   'Tajā pašā krāsā ir viņa punkts mazajā kartē']
+ ],tip:'spied L un redzi, cik spēlētāju ir tavā Priekulē.'},
  {version:'1.209',date:'26.12.2026.',title:'BMW M4 F82 ar savu skaņu un prasme jauniem auto',changes:[
   ['BMW M4',
    'Zils BMW M4 ar 431 ZS: 0-100 km/h 4,8 sekundēs, maksimālais ātrums 303 km/h',

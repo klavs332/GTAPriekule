@@ -38,7 +38,7 @@ export const steps=[
  {id:'career',text:'Nauda nāk no sacīkstēm. Atver karjeru.',until:'open',panel:'career',keys:[['Melnais saraksts','O','up','Pauze']],light:'pause'},
  {id:'next',inside:'career',text:'Šeit redzi, cik sacīkstes vēl jāuzvar, lai nākamais boss ar tevi vispār runātu.',light:'nextBoss'},
  {id:'bosses',inside:'career',text:'Tas ir melnais saraksts. Deviņi bosi, un katrs jāuzvar divreiz. Balvā ir auto, jauns auto placis vai nauda.',light:'blacklist'},
- {id:'races',inside:'career',text:'Te ir parastās sacīkstes. Sāc ar Maizes braucienu, par pirmo uzvaru dod divsimt piecdesmit eiro.',light:'events'},
+ {id:'races',inside:'career',text:'Te ir parastās sacīkstes. Sāc ar Pirmo izaicinājumu, par pirmo uzvaru dod divsimt piecdesmit eiro.',light:'events'},
  {id:'shops',inside:'career',text:'Un šeit ir visas darbnīcas. Uzspied uz vienas, un kartē parādīsies zilgans punkts.',light:'shopList'},
  {id:'careerEnd',inside:'career',text:'Aizver karjeru, un aizbrauksim uz vienu no tām kopā.',until:'close',panel:'career',keys:[['Aizvērt','O','b','×']]},
  {id:'go',go:['gatis','turbo'],until:'open',panel:'shop',keys:[['Ieiet','E','x','']],text:{
@@ -47,7 +47,7 @@ export const steps=[
  {id:'shop',inside:'shop',text:'Lūk, šeit par naudu auto kļūst ātrāks. Apskaties cenas un brauc tālāk.',until:'close',panel:'shop',keys:[['Aizvērt','E','b','×']]},
  {id:'missions',text:'Te ir misijas. Aizved Veltai olas, un viņa samaksās. Tikai brauc maigi!',keys:[['Misijas','U','','Pauze']],light:'pause'},
  {id:'cars',text:'Un te tu tiec uz garāžām. Tur maini auto un gadalaiku. Ziemā naudu dod arī par driftu.',keys:[['Garāža','K','','Pauze']],light:'pause'},
- {id:'end',text:'Tas arī viss! Sāc ar Maizes braucienu. Ja kaut kas aizmirstas, mani atradīsi pauzes izvēlnē. Laimīgu ceļu!'}
+ {id:'end',text:'Tas arī viss! Sāc ar Pirmo izaicinājumu. Ja kaut kas aizmirstas, mani atradīsi pauzes izvēlnē. Laimīgu ceļu!'}
 ];
 
 /** Every spoken line: [id, text]. The file of a recording has the name of its id. */
