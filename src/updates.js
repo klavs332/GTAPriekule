@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.239',date:'26.12.2026.',title:'M4 un Audi 80 skan kā īstie',changes:[
+  ['BMW M4 un Audi 80 skaņa',
+   'M4 skan kā īsts BMW rindas sešinieks: zemāk pilns un dobjš, augšā tīrs kauciens',
+   'Audi 80 beidzot skan kā piecinieks: rūcošs un nevienmērīgs, ar dobju kaucienu augstos apgriezienos',
+   'Taisnais izpūtējs abiem ir skaļāks un basīgāks par rūpnīcas']
+ ],tip:'izbrauc ar Audi 80 un izgriez motoru līdz galam.'},
  {version:'1.238',date:'26.12.2026.',title:'Gludāka spēle kopā un mazāk darba katrā kadrā',changes:[
   ['Gludāka spēle kopā',
    'Citi auto brauc vienmērīgi un neraustās, arī ar vājāku internetu',
