@@ -835,7 +835,7 @@ async function run(){
    leave(){stopErrand();stopRace();endSlide(false);idleSince=0},
    place(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});world.reset(false)}});
  looks=kind=>mode.life.look(kind);
- const shownLook=kind=>[mode.life.car(kind)?.krasa??null,Math.round(looks(kind).rust*RUST_STEPS),mode.life.car(kind)?.neonkrasa??null,looks(kind).height||0,looks(kind).rims||0,mode.powerOf(kind),mode.life.car(kind)?.buferi??null];
+ const shownLook=kind=>[mode.life.car(kind)?.krasa??null,Math.round(looks(kind).rust*RUST_STEPS),mode.life.car(kind)?.neonkrasa??null,looks(kind).height||0,looks(kind).rims||0,mode.life.car(kind)?.buferi??null];
  // Whatever a workshop has done to the car, the others hear of it.
  let lookSent='';const tellLook=()=>{const now=car.kind+shownLook(car.kind);if(now!==lookSent){lookSent=now;net.car(car.kind,shownLook(car.kind))}};
  const story=storyMode({mode,world,map,sound,film,act:acted,notify,metres,panel,
@@ -890,7 +890,7 @@ async function run(){
  const net=network({
    state:()=>[car.x,car.z,wrap(car.dir),paused?0:car.speed,car.steer,car.slip,(car.braking?1:0)|(car.locked?2:0)|(mode.popping?4:0)|mode.engineWord(paused)],
    onNotice:s=>tell(s),
-   onSeason:(snow,room)=>reload(snow,room),onAlone:()=>wander(),onRace:m=>meets.hear(m),onLost:()=>meets.lost(),
+   onSeason:(snow,room)=>reload(snow,room),onAlone:()=>wander(),onRace:m=>meets.hear(m),onLost:own=>meets.lost(own),
    onErrand:(name,i,time)=>missions[i]&&tell(name+' '+missions[i].news+' · '+clock(time),4200),
    onPlayers(list,info){
      const joined=info.online&&$('inRoom').hidden;
@@ -929,7 +929,7 @@ async function run(){
  $('single').onclick=()=>{save('viens',single()?'ne':'ja');singleState();if(single()){if(!net.room){net.leave();$('townSay').hidden=true}}else wander()};
  // Races with the others: whoever drives about freely is asked.
  const meets=meeting({$,net,notify,panel,paused:()=>paused,map,metres,clock,sound,free:()=>roaming()&&!mode.chasing&&!film.active,busy:()=>!!mode.shop||!!mode.races?.active,start:o=>film.active||story.active?null:mode.together(o),
-   car,carName:kind=>garage.find(g=>g.id===kind)?.name||'',pay:(ps,won,before)=>mode.life.duel(ps,won,before)});
+   car,carName:kind=>garage.find(g=>g.id===kind)?.name||'',money:()=>mode.life.state.money,bet:n=>mode.life.bet(n)});
  $('goMeet').onclick=()=>meets.open();
  function enter(code,made){
    const name=$('playerName').value.trim();

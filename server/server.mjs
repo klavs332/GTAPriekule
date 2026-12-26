@@ -19,8 +19,9 @@ export const BOARDS=Object.fromEntries(['ligo.main','ligo.joker'].flatMap(k=>[k,
  * `each` and `address`: how many messages one page and one address may send in ten seconds. */
 export const CHAT={length:160,keep:40,age:3600000,each:5,address:20};
 /** Races of the players (src/together.js), in milliseconds: how long others may join, from the start signal to green, for those behind the first one home, and at most.
- * `ask`: how long one who is challenged to a drag may think, `again`: how long he has peace from the same player after a no. */
-export const MEET={gather:20000,ask:15000,again:30000,count:5000,late:60000,most:900000};
+ * `ask`: how long somebody may think about a stake in a drag, `again`: how long he has peace from the same player after a no,
+ * `close`: how long after the first finish of a drag the other one's time may still be on its way here. */
+export const MEET={gather:20000,ask:30000,again:30000,close:600,count:5000,late:60000,most:900000};
 const TOP=20,SHOWN=100,BODY=4096,PLAYERS=5000,POSTS=30;
 const round=(v,n)=>Math.round(v*n)/n;
 /** The smallest delay of the last five to ten seconds, which marks how far apart two clocks are (also in src/net.js). A phone that slept has another one. */
@@ -46,11 +47,10 @@ export const cleanName=s=>plain(s,16)||'Viesis';
 export const cleanTitle=s=>plain(s,24);
 /** Colour id, tenths of rust and, when there is light under the car, its id. The page knows the colours; an unknown one is the factory colour there. */
 const cleanId=id=>typeof id==='string'&&/^[a-z]{1,12}$/.test(id)?id:null;
-/** After it the height of the air suspension, -10 to 10, the inches the wheels are bigger, -2 to 2, the horsepower of the engine and the id of the body kit. What is as from the factory or unknown is left out. */
+/** After it the height of the air suspension, -10 to 10, the inches the wheels are bigger, -2 to 2 and the id of the body kit. What is as from the factory or unknown is left out. */
 const level=(n,most)=>Number.isInteger(n)&&Math.abs(n)<=most?n||0:0;
-const power=n=>Number.isInteger(n)&&n>=20&&n<=1200?n:0;
-const cleanTail=(neon,height,rims,ps,kit)=>kit?[neon,height,rims,ps,kit]:ps?[neon,height,rims,ps]:rims?[neon,height,rims]:height?[neon,height]:neon?[neon]:[];
-export const cleanLook=l=>Array.isArray(l)?[cleanId(l[0]),Number.isInteger(l[1])&&l[1]>=0&&l[1]<=10?l[1]:0,...cleanTail(cleanId(l[2]),level(l[3],10),level(l[4],2),power(l[5]),cleanId(l[6]))]:[null,0];
+const cleanTail=(neon,height,rims,kit)=>kit?[neon,height,rims,kit]:rims?[neon,height,rims]:height?[neon,height]:neon?[neon]:[];
+export const cleanLook=l=>Array.isArray(l)?[cleanId(l[0]),Number.isInteger(l[1])&&l[1]>=0&&l[1]<=10?l[1]:0,...cleanTail(cleanId(l[2]),level(l[3],10),level(l[4],2),cleanId(l[5]))]:[null,0];
 /** What a player has written: one line, no invisible characters except those that hold an emoji together, no towers of accents. '' if nothing is left. */
 export const cleanText=s=>(typeof s==='string'?s:'').normalize('NFC').replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu,' ').replace(/[^\P{C}\u200d]/gu,'').replace(/(\p{M}{2})\p{M}+/gu,'$1').replace(/\s+/g,' ').trim().slice(0,CHAT.length).replace(/[\ud800-\udbff]$/,'').trim();
 export const cleanRoom=s=>typeof s==='string'&&/^[A-Z0-9]{3,8}$/.test(s)?s:null;
@@ -432,13 +432,24 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
   const calling=g=>({t:'rn',no:g.no,by:g.by,name:g.in.get(g.by).name,r:g.r,left:Math.max(0,Math.round(g.at-performance.now())),in:[...g.in.keys()]});
   const those=(g,m,except)=>{const data=frame(JSON.stringify(m));for(const p of g.in.values())if(p.c!==except&&p.c.room===g.room)write(p.c,data)};
   const enlist=(g,c)=>{if(c.asked)settle(c.asked,'aiznemts');c.meet=g;g.in.set(c.id,{c,name:c.name,kind:c.kind,time:undefined})};
+  /** Who has won a drag of two and with it the stake, 0 for nobody. */
+  function winner(g){
+    if(g.won!==undefined)return g.won;
+    const [a,b]=[...g.in].map(([id,p])=>[p.time??Infinity,id]).sort((a,b)=>a[0]-b[0]);return a[0]===b[0]?0:a[1];
+  }
   function standings(g){
     const end=[...g.in.values()].every(p=>p.time!==undefined);
-    those(g,{t:'rr',no:g.no,end,in:[...g.in].map(([id,p])=>[id,p.name,p.time===undefined?'on':p.time])});
+    those(g,{t:'rr',no:g.no,end,...(g.to&&end?{w:winner(g)}:{}),in:[...g.in].map(([id,p])=>[id,p.name,p.time===undefined?'on':p.time])});
     if(end)g.room.runs.delete(g);
   }
-  // One player challenges another to a drag: such a race has `to`, waits in `room.asks` for his answer and concerns nobody else.
-  /** It does not come about: 'ne' he said no, 'laiks' he said nothing, 'aiznemts' he does something else, '' one of them is gone. */
+  // One player challenges another to a drag: such a race has `to`, waits in `room.asks` for an answer and concerns nobody else.
+  // They haggle over the stake, `euro`: whoever has the `turn` says yes to it, names another one or says no.
+  const isStake=n=>Number.isInteger(n)&&n>=0&&n<=1e6;
+  function offer(g,euro,turn){
+    g.euro=euro;g.turn=turn;g.at=performance.now()+meet.ask;
+    for(const p of [...g.in.values()].map(p=>p.c).concat(g.to))send(p,{t:'rc',no:g.no,by:g.by,to:g.to.id,r:g.r,e:euro,turn:turn.id,left:meet.ask});
+  }
+  /** It does not come about: 'ne' he said no, 'atsauc' the one who asked has changed his mind, 'laiks' he said nothing, 'aiznemts' he does something else, '' one of them is gone. */
   function settle(g,why){
     g.room.asks.delete(g);g.to.asked=null;const by=[...g.in.values()][0]?.c;g.in.clear();
     if(by){by.meet=null;if(why==='ne')(by.refused??=new Map()).set(g.to.id,performance.now()+meet.again)}
@@ -446,12 +457,11 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
   }
   function challenge(c,m){
     const room=c.room,to=room.players.get(m.to),now=performance.now();
-    if(c.meet||c.asked||!to||to===c||typeof m.r!=='string'||!/^[a-z0-9]{1,16}$/.test(m.r))return;
+    if(c.meet||c.asked||!to||to===c||typeof m.r!=='string'||!/^[a-z0-9]{1,16}$/.test(m.r)||!isStake(m.e))return;
     if(to.meet||to.asked||to.doing)return send(c,{t:'rx',no:0,why:'aiznemts'});
     if(c.refused?.get(to.id)>now)return send(c,{t:'rx',no:0,why:'velak'});
-    const g={no:races++,room,r:m.r,by:c.id,to,at:now+meet.ask,start:0,end:0,in:new Map()};
-    enlist(g,c);to.asked=g;(room.asks??=new Set()).add(g);
-    for(const p of [c,to])send(p,{t:'rc',no:g.no,by:c.id,to:to.id,r:g.r,left:meet.ask});
+    const g={no:races++,room,r:m.r,by:c.id,to,at:0,start:0,end:0,in:new Map()};
+    enlist(g,c);to.asked=g;(room.asks??=new Set()).add(g);offer(g,m.e,to);
   }
   function begin(g){
     if(g.room.meet===g)g.room.meet=null;
@@ -459,12 +469,17 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
     g.start=performance.now()+meet.count;g.end=g.start+meet.most;(g.room.runs??=new Set()).add(g);
     // The places on the grid are drawn by lot.
     const order=[...g.in];for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
-    (g.to?m=>those(g,m):m=>all(g.room,m))({t:'rs',no:g.no,r:g.r,left:meet.count,n:Math.round(g.start-started),in:order.map(([id,p])=>[id,p.name,p.kind])});
+    (g.to?m=>those(g,m):m=>all(g.room,m))({t:'rs',no:g.no,r:g.r,...(g.to?{e:g.euro}:{}),left:meet.count,n:Math.round(g.start-started),in:order.map(([id,p])=>[id,p.name,p.kind])});
   }
   /** He does not come along, or has given up. */
   function drop(c,time=null){
     const g=c.meet;if(!g)return;c.meet=null;
-    if(g.start){g.in.get(c.id).time=time;return standings(g)}
+    if(g.start){
+      g.in.get(c.id).time=time;
+      // Whoever gives up a drag has lost it, and it is over. Before the green light it has not been one.
+      if(g.to&&time===null)for(const [id,p] of g.in)if(p.time===undefined){p.time=null;p.c.meet=null;g.won=performance.now()<g.start?0:id}
+      return standings(g);
+    }
     if(g.to)return settle(g,'');
     g.in.delete(c.id);
     if(!g.in.size){g.room.meet=null;return all(g.room,{t:'rx',no:g.no})}
@@ -472,11 +487,15 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
     all(g.room,calling(g));
   }
   function racing(c,m){
-    const room=c.room,g=c.meet,now=performance.now(),asked=c.asked;
+    const room=c.room,g=c.meet,now=performance.now(),talk=c.asked||(g?.to&&!g.start?g:null);
     if(m.t==='rc')return challenge(c,m);
-    if(asked&&m.no===asked.no){
-      if(m.t==='rq')settle(asked,'ne');
-      else if(m.t==='ra'&&!g){room.asks.delete(asked);c.asked=null;enlist(asked,c);begin(asked)}
+    if(talk&&m.no===talk.no){
+      const to=talk.to,by=room.players.get(talk.by);
+      if(m.t==='rq')settle(talk,c===to?'ne':'atsauc');
+      else if(c!==talk.turn||!isStake(m.e))return;
+      // A yes belongs to one stake, not to another one that is just on its way.
+      else if(m.t==='ra'&&m.e===talk.euro){room.asks.delete(talk);to.asked=null;enlist(talk,to);begin(talk)}
+      else if(m.t==='ro'&&m.e!==talk.euro)offer(talk,m.e,c===to?by:to);
       return;
     }
     if(m.t==='rn'){
@@ -491,7 +510,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
     else if(m.t==='rf'&&g.start&&Number.isFinite(m.s)){
       // His own clock decides, as long as it agrees with the one here.
       const since=(now-g.start)/1000;if(since<1||m.s<=0)return;
-      g.end=Math.min(g.end,now+meet.late);drop(c,round(Math.min(since,Math.max(since-2,m.s)),100));
+      g.end=Math.min(g.end,now+(g.to?meet.close:meet.late));drop(c,round(Math.min(since,Math.max(since-2,m.s)),100));
     }
   }
   function leave(c){

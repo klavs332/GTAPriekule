@@ -464,13 +464,21 @@
  <div id="meet" hidden class="card">
    <div class="head"><div><div class="city">Ar citiem spēlētājiem</div><h1>Kopīgās sacīkstes</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
    <h2><i id="duelSign"></i>Drags viens pret vienu</h2>
-   <p>Izaicini vienu spēlētāju uz 402 metriem. Jo jaudīgāks viņa auto, jo vairāk par uzvaru.</p>
+   <p>Izaicini vienu spēlētāju uz 402 metriem. Likmi sarunājat paši, un uzvarētājs paņem visu.</p>
    <div id="duelRows" class="choice"></div><p id="duelNone">Šobrīd neviena brīva spēlētāja te nav.</p>
    <h2>Sacīkstes visiem</h2>
    <p>Izvēlies trasi un aicini. Citiem ir 20 sekundes, lai pieteiktos, tad visi startē reizē. Auto brauc cits citam cauri.</p>
    <div id="meetCourses" class="choice"></div>
    <canvas id="meetMap" width="840" height="190" aria-label="Trase"></canvas>
    <div class="actions"><button data-close>Atpakaļ</button><button id="meetInvite" class="gold">Aicināt visus</button></div>
+ </div>
+ <div id="bet" hidden class="card">
+   <div class="head"><div><div class="city">Drags viens pret vienu</div><h1 id="betWho"></h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <p id="betSay"></p>
+   <div id="betRow"><button id="betLess" aria-label="Mazāka likme">−</button><label><input id="betEuro" inputmode="numeric" maxlength="7" autocomplete="off" aria-label="Likme eiro"><span>€</span></label><button id="betMore" aria-label="Lielāka likme">+</button></div>
+   <div id="betQuick"></div>
+   <p id="betSum"></p>
+   <div class="actions"><button id="betNo"></button><button id="betGo" class="gold"></button></div>
  </div>
  <div id="intro" hidden class="card">
    <div class="head"><div><div class="city" id="introLevel"></div><h1 id="introName"></h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
