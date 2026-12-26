@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.222',date:'26.12.2026.',title:'Mūsu komanda – gludākas seju aprises, vasarraibumi un smalkākas frizūras',changes:[
+  ['Vasarraibumi un smalkākas frizūras',
+   'Tuvplānā uz deguna un vaigiem redzami sīki vasarraibumi. Katram tēlam tie ir citādi',
+   'Gar pieri un deniņiem redzami smalki matiņi. Klāvam ir brīvākas šķipsnas',
+   'Mīkstākas ēnas zem acīm un zoda. Pilnajā grafikā vaigu un žokļa aprises ir gludākas']
+ ],tip:'atver «Stāsts», izvēlies «Mūsu komanda» un tuvplānā pagriez tēlu pret gaismu.'},
  {version:'1.221',date:'26.12.2026.',title:'Mūsu komanda – žokļa līnija',changes:[
   ['Tuvplāni garāžā',
    'Visiem sešiem komandas tēliem ir izteiktāki vaigu kauli un katram sava žokļa un zoda forma',
