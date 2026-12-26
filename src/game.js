@@ -68,6 +68,7 @@ import {capPicture} from './cap.js';
 import {tourMode} from './tour-mode.js';
 import {tanks} from './tuning.js';
 import {saves} from './saves.js';
+import {ownError,retries,within} from './own-error.js';
 import {savesMenu} from './saves-menu.js';
 import {account} from './account.js';
 import {accountMenu} from './account-menu.js';
@@ -95,6 +96,8 @@ const front=globalThis.startPage,konts=front?.konts||account({storage,...ofAccou
 let message=0;
 const waiting=[];
 let loading=true;
+// For an error in the middle of a drive, see the end of this file.
+const CODE=document.currentScript?.src||'',another=retries();let inFrame=false,resume=null;
 function notify(s,duration=2100){
  if(loading)return void waiting.push([s,duration]); // shown when the picture is there
  $('toast').textContent=s;$('toast').classList.add('visible');
@@ -1214,7 +1217,9 @@ async function run(){
  const braked={forward:false,back:false,left:false,right:false,hand:true};
  // `keys` holds what is pressed: keys of the keyboard by their code, buttons on the screen by the action.
  const down=id=>keys.has(id)||binds.keys(id).some(code=>keys.has(code));
- function frame(now){
+ function frame(now){inFrame=true;turn(now);inFrame=false}
+ resume=()=>requestAnimationFrame(frame);
+ function turn(now){
    if(recovering)return;
    const came=perf.on?performance.now():0;readPad(now);guide.step(now);mode.prepare();
    if(paused||away||!rig.on)letGo();
@@ -1352,7 +1357,8 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
    world.draw(0,surface().type,null,0,0,mode.others()); // the Golf stands on the grid
    // The jump shares Tomass's meshes and textures with the starting grid. Phones still omit the yard and the ditch.
    const reels=reel?[reel]:!touch?[...OPENING,DITCH]:filmed.begin()?['tomasa-leciens','getza-logs']:[];
-   for(const name of reels)await film.prepare(name);
+   // Without its scene the story is told in words, so the town does not wait long for one.
+   for(const name of reels)await within(film.prepare(name),30000);
  }
  const took=await world.warm();
  const home=()=>{straight();location.hash='';location.reload()};
@@ -1408,5 +1414,12 @@ function fail(error){
  $('load').hidden=false;$('status').textContent='Neizdevās palaist 3D skatu. Atver failu pārlūkā Chrome vai Edge ar ieslēgtu grafikas paātrinājumu. '+error.message;
  console.error(error);
 }
-window.addEventListener('error',e=>fail(e.error||e));
+window.addEventListener('error',e=>{
+ if(!ownError(e,CODE))return;
+ if(!loading&&!inFrame)return console.error(e.error); // a button has failed, the picture goes on
+ // One frame that broke off must not end the drive. A lost picture is another matter, see fail().
+ if(!loading&&resume&&!/WebGL/i.test(e.error.message)&&another()){console.error(e.error);return resume()}
+ fail(e.error);
+});
+globalThis.gameRuns=true; // see loader.js
 run().catch(fail);

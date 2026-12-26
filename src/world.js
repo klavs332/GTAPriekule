@@ -131,7 +131,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const renderer=new T.WebGLRenderer({canvas,antialias:!light,powerPreference:'high-performance'});
  quietShaders(renderer.getContext());
  perf.attach(renderer);
- renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error(gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
+ renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error('WebGLShader: '+gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1,.05,705);
  scene.matrixAutoUpdate=false; // it never moves, and otherwise every matrix below it is multiplied again in every frame
  // What is hidden finds its place when it is shown again. Hundreds of parts wait like that: workshops, other cars, people.
@@ -793,13 +793,14 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   else renderer.compile(scene,camera);
   post.compile();updates[0].prime(scene);
   // The browser builds the shaders in the background. Where it cannot, all of them count as ready at once.
-  const from=performance.now(),{programs}=renderer.info;
+  const from=performance.now(),{programs}=renderer.info;let most=-1,moved=from;
   for(;;){
    if(touch&&renderer.getContext().isContextLost())throw Error('WebGL context lost');
    const done=programs.filter(p=>p.isReady()).length;
    await step(.78+.2*done/programs.length,true);
-   took.ready=done;took.all=programs.length;
-   if(done===programs.length||performance.now()-from>60000)break;
+   took.ready=done;took.all=programs.length;const now=performance.now();if(done>most){most=done;moved=now}
+   // A phone that tells nothing new for long will not: the rest is built when it is drawn.
+   if(done===programs.length||now-from>60000||touch&&now-moved>20000)break;
   }
   took.shaders=performance.now()-handing;const drawing=performance.now();
   // What three asks about each of them at first use, also for those that are not in sight yet.
