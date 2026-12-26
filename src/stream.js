@@ -35,6 +35,10 @@ function idle(){
  });
 }
 
+// How long a file may stand still, in milliseconds, how many come at once at the start, and how often one is asked for again:
+// for some twenty seconds, as the server is away for a moment at every release.
+const STALL=30000,AT_ONCE=6,TRIES=7;
+
 export function library(parts,fetchFile=fetch){
  const entries=new Map();
  for(const part of parts){
@@ -49,9 +53,12 @@ export function library(parts,fetchFile=fetch){
  const url=part=>'/d/'+part.dataset.id;
  async function download(part,priority,progress){
   for(let attempt=0;;attempt++){
-   let got=0;
+   let got=0,timer=0;
+   // On a slow phone the start may well take longer than any fixed time. What counts is whether something still comes.
+   const stop=new AbortController(),moving=ms=>{clearTimeout(timer);timer=setTimeout(()=>stop.abort(),ms)};
    try{
-    const response=await fetchFile(url(part),{priority,cache:attempt?'reload':'default',signal:globalThis.AbortSignal?.timeout?.(90000)});
+    moving(progress?STALL:90000);
+    const response=await fetchFile(url(part),{priority,cache:attempt?'reload':'default',signal:stop.signal});
     if(!response.ok)throw Object.assign(Error('HTTP '+response.status),{gone:response.status===404});
     let bytes;
     if(progress){
@@ -59,7 +66,7 @@ export function library(parts,fetchFile=fetch){
      const reader=response.body.getReader();
      for(;;){
       const {done,value}=await reader.read();if(done)break;
-      bytes.set(value,got);got+=value.length;progress(value.length);
+      bytes.set(value,got);got+=value.length;progress(value.length);moving(STALL);
      }
     }else{
      // Native buffering, no parsing or per-chunk work in a driving frame.
@@ -70,9 +77,10 @@ export function library(parts,fetchFile=fetch){
     return;
    }catch(error){
     progress?.(-got);
-    if(error.gone||attempt>=3)throw error;
-    await sleep(500*2**attempt);
-   }
+    if(error.gone||attempt>=TRIES)throw error;
+    clearTimeout(timer);
+    await sleep(Math.min(4000,500*2**attempt));
+   }finally{clearTimeout(timer)}
   }
  }
  function get(part,priority='high',progress){
@@ -114,7 +122,10 @@ export function library(parts,fetchFile=fetch){
   const size=core.reduce((n,p)=>n+p.size,0);
   let have=0;
   // If one that may come later fails, the game asks for it again.
-  await Promise.all(core.map(p=>get(p,'high',n=>report((have+=n)/size)).catch(e=>{if(!later(p.first))throw e})));
+  const queue=[...core];
+  await Promise.all(Array.from({length:AT_ONCE},async()=>{
+   for(let p;p=queue.shift();)await get(p,'high',n=>report((have+=n)/size)).catch(e=>{if(!later(p.first)){queue.length=0;throw e}});
+  }));
  }
  async function background(){
   if(!online||globalThis.navigator?.connection?.saveData)return;
