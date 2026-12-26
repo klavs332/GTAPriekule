@@ -79,7 +79,9 @@ test('Icon and manifest for the home screen come out of the page',async()=>{
   const s=createServer({game:file});await new Promise(r=>s.listen(0,'127.0.0.1',r));const at='http://127.0.0.1:'+s.address().port;
   try{
     const r=await fetch(at+'/icon.png');assert.equal(r.headers.get('content-type'),'image/png');assert.deepEqual(Buffer.from(await r.arrayBuffer()),png);
-    const m=await (await fetch(at+'/manifest.webmanifest')).json();assert.equal(m.display,'standalone');assert.equal(m.icons[0].src,'/icon.png');
+    const m=await (await fetch(at+'/manifest.webmanifest')).json();assert.equal(m.display,'standalone');assert.equal(m.icons[0].src,'/icon.png');assert.equal(m.start_url,'/');
+    const xbox=await (await fetch(at+'/manifest.webmanifest?xbox')).json();
+    assert.deepEqual(xbox,{...m,start_url:'/?xbox',display:'fullscreen'});
   }finally{await s.stop()}
   assert.equal((await fetch('http://'+host+'/icon.png')).status,404,'a page without an icon');
 });

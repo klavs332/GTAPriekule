@@ -6,6 +6,7 @@
 // sharp as the screen, larger shadows and finer surfaces. An old computer gets the middle, and the player of any computer
 // can choose every level. After a crash the next one down is chosen, see `watchCrash`. ?atrs (poor), ?viegls, ?videjs, ?pilns
 // ?ultra and ?ultraplus force a level.
+import {isXbox} from './xbox.js';
 import {touch,graphicsChoice,phoneChoice,lastGraphics} from './graphics-choice.js';
 export {touch,graphicsChoice,phoneChoice};
 const query=typeof location==='undefined'?'':location.search;
@@ -29,7 +30,7 @@ export function levelFor({query='',touch=false,agent='',memory,cores=0,slow=0,sl
  if(forced)return {atrs:'light',viegls:'light',videjs:'medium',pilns:'full',ultra:'full',ultraplus:'full'}[forced];
  if(!touch){
   if(choice)return {atra:'light',viegla:'light',videja:'medium'}[choice]||'full';
-  if(slower&&now-slower<WEEK)return 'light';
+  if(isXbox(agent,query)||slower&&now-slower<WEEK)return 'light';
   return slow&&now-slow<WEEK||oldCard(card())?'medium':'full';
  }
  if(choice)return choice==='videja'?'medium':'light';

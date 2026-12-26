@@ -80,3 +80,11 @@ test('Ultra+ is opt-in on computers and falls back to Ultra',()=>{
  }
  assert.equal(below(choice),'ultra');
 });
+test('Xbox Edge starts light unless the player picked a level',()=>{
+ const agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64; Xbox; Xbox One) Chrome/133.0 Edg/133.0';
+ assert.equal(levelFor({agent}),'light');
+ assert.equal(levelFor({query:'?ziema&xbox'}),'light');
+ assert.equal(levelFor({query:'?istaba=XBOX'}),'full');
+ assert.equal(levelFor({agent,choice:'videja'}),'medium');
+ assert.equal(levelFor({agent,query:'?xbox&pilns'}),'full');
+});
