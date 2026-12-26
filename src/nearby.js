@@ -6,6 +6,14 @@ import {EngineVoice,SimClock,voiced,piped} from './engine-sound.js';
 import {pick} from './device.js';
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 
+/** Sends a level or a pitch towards `value`, like setTargetAtTime. Every call wakes the sound thread, so changes under
+ *  half a percent or `slack`, which nobody hears, are left out. */
+export function glide(param,value,t,tau,slack=1e-4){
+ const last=param.aim;
+ if(value===last||value&&last!==undefined&&Math.abs(value-last)<=Math.max(slack,Math.abs(last)*.005))return;
+ param.aim=value;param.setTargetAtTime(value,t,tau);
+}
+
 export const RANGE=120; // metres
 const FADE=80,HALF=12,AIR=340,LOUD=1.9; // where the end of the range begins to fade, metres that halve the level, speed of sound, and the level against the player's own engine that lets one be heard over it
 // From straight behind there is no side to tell the car by, and the player's own engine covers it. So it carries
@@ -86,7 +94,7 @@ export class Nearby{
   return {key,spec,air,pan,gain,voice:new EngineVoice(ctx,air,spec,true)};
  }
  drop(id){
-  const v=this.on.get(id);this.on.delete(id);v.voice.toggle(false);v.gain.gain.setTargetAtTime(0,this.ctx.currentTime,.08);
+  const v=this.on.get(id);this.on.delete(id);v.voice.toggle(false);glide(v.gain.gain,0,this.ctx.currentTime,.08);
   this.spare.push(v);
   if(this.spare.length>SPARE){const old=this.spare.shift();old.voice.close();setTimeout(()=>old.gain.disconnect(),600)}
  }
@@ -101,15 +109,15 @@ export class Nearby{
   }
   all.sort((a,b)=>b.rank-a.rank);all.length=Math.min(all.length,this.most);
   const chosen=new Map();for(const a of all){const v=voiceOf(a.o);if(v)chosen.set(a.o.id,{...a,v})}
-  this.own?.gain.setTargetAtTime(1-ASIDE*Math.max(0,...[...chosen.values()].map(c=>c.h.follows)),t,.25);
+  if(this.own)glide(this.own.gain,1-ASIDE*Math.max(0,...[...chosen.values()].map(c=>c.h.follows)),t,.25);
   for(const [id,s] of [...this.on])if(chosen.get(id)?.v.key!==s.key)this.drop(id);
   for(const [id,{o,h,v}] of chosen){
    let s=this.on.get(id);
    if(!s){
     s=this.make(v);this.on.set(id,s);s.source=null;s.guess=guess(s.spec);s.voice.toggle(true);
-    s.air.frequency.setValueAtTime(h.hz,t);s.pan?.pan.setValueAtTime(h.side,t);
+    s.air.frequency.setValueAtTime(s.air.frequency.aim=h.hz,t);s.pan?.pan.setValueAtTime(s.pan.pan.aim=h.side,t);
    }
-   s.gain.gain.setTargetAtTime(h.level,t,.06);s.air.frequency.setTargetAtTime(h.hz,t,.06);s.pan?.pan.setTargetAtTime(h.side,t,.05);
+   glide(s.gain.gain,h.level,t,.06);glide(s.air.frequency,h.hz,t,.06);if(s.pan)glide(s.pan.pan,h.side,t,.05,.01);
    this.drive(s,dt,o,h.pitch,t);
   }
  }

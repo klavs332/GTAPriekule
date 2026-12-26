@@ -8,7 +8,7 @@ input,#roomName,#spotText{-webkit-user-select:text;user-select:text}
 #scene:active{cursor:grabbing}
 /* Panels keep clear of the notch and the home bar, the shading covers the whole screen. */
 #hud{pointer-events:none;width:auto;height:auto;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
-#hud::before{content:"";position:fixed;inset:0;background:linear-gradient(transparent 74%,#1715141a 84%,#17151457)}
+#hud::before{content:"";position:fixed;inset:74% 0 0;background:linear-gradient(transparent,#1715141a 38.46%,#17151457)}
 #hud.clean::before{display:none}
 #hud.clean>:not(#touch,.credits,#toast,#spotButton,#who,#cats.open){display:none}
 button{color:inherit;border:0;background:#ffffff0e;padding:0;cursor:pointer;font:inherit;pointer-events:auto;transition:background .15s;border-radius:4px;display:grid;place-items:center}
@@ -48,8 +48,9 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;strok
 nav{right:var(--pad);padding:4px}
 nav button,.head button{width:44px;height:44px}
 nav button{background:transparent}
-#radar{position:absolute;left:var(--pad);bottom:calc(var(--pad) + 10px);width:clamp(155px,15vw,260px);aspect-ratio:1;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #f9f9fbac,0 6px 25px #110f0e55;background:#23201e;opacity:.94}
+#radar{position:absolute;left:var(--pad);bottom:calc(var(--pad) + 10px);width:clamp(155px,15vw,260px);aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 2px #f9f9fba2,0 6px 25px #110f0e50;background:none}
 #mini,#full{display:block;width:100%;height:100%}
+#mini{border-radius:50%;opacity:.94}
 .credits{position:absolute;bottom:7px;left:var(--pad);font-size:11px;text-shadow:0 1px 3px #000;white-space:nowrap}
 #controls,#toast{left:50%;transform:translateX(-50%);white-space:nowrap;transition:opacity .5s}
 #controls{bottom:var(--pad);gap:22px;padding:12px 18px;font-size:13px;font-weight:500;line-height:20px}
@@ -80,13 +81,16 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 @keyframes sip{50%{transform:rotate(-14deg) translateY(-3px)}}
 #haze{position:fixed;inset:0;background:radial-gradient(closest-side,transparent 45%,#3fae6a55 80%,#7b3fae77)}
 @media(prefers-reduced-motion:reduce){#action svg{animation:none}}
-#meter{position:absolute;display:flex;flex-direction:column;justify-content:center;align-items:center;right:var(--pad);bottom:var(--pad);width:clamp(175px,16vw,280px);aspect-ratio:220/204;font-family:Bahnschrift,"Segoe UI",sans-serif;background:radial-gradient(closest-side,#191716ba,#1917166b 66%,transparent);text-shadow:0 2px 8px #0006;filter:drop-shadow(0 1px 2px #23201eaa)}
-#dial{position:absolute;width:100%;height:100%;inset:0;stroke-linecap:butt;overflow:visible}
+#meter{position:absolute;display:flex;flex-direction:column;justify-content:center;align-items:center;right:var(--pad);bottom:var(--pad);width:clamp(175px,16vw,280px);aspect-ratio:220/204;font-family:Bahnschrift,"Segoe UI",sans-serif;isolation:isolate;text-shadow:0 2px 8px #0006,0 1px 4px #23201e66}
+/* What stands still, the shade and the dial, has a layer and a soft shadow of its own. The needle and the digits change every frame and take simple ones along. */
+#dial,#rev{position:absolute;width:100%;height:100%;inset:0;stroke-linecap:butt;overflow:visible}
+#dial{z-index:-1;background:radial-gradient(closest-side,#191716ba,#1917166b 66%,transparent);filter:drop-shadow(0 1px 2px #23201eaa);will-change:transform}
+#rev{stroke-width:4}#rev .dark{stroke:#23201e33;stroke-width:7;transform:translateY(1px)}
 #dial text{stroke:none;font-size:11px;font-weight:600;text-anchor:middle;dominant-baseline:central}
 #speed{font-size:clamp(62px,5.9vw,100px);font-weight:600;line-height:1.05;letter-spacing:-.05em;transform:skewX(-9deg);margin:14% 0 0 -3%}
 .line{font-size:13px;letter-spacing:1.5px;font-weight:600}
 #abs{visibility:hidden;margin-left:5px;color:#ffbf56}#abs.on{visibility:visible}
-#gear{display:inline-block;background:var(--red);color:#fff;font-weight:700;border-radius:4px;padding:3px 4px 1px 6px;min-width:24px;text-align:center;text-shadow:none;margin-right:5px}
+#gear{display:inline-block;background:var(--red);color:#fff;font-weight:700;border-radius:4px;padding:3px 4px 1px 6px;min-width:24px;text-align:center;text-shadow:none;box-shadow:0 1px 4px #23201e66;margin-right:5px}
 #distance{font-variant-numeric:tabular-nums;color:#f6fafaff;font-size:14px;letter-spacing:.8px;position:absolute;bottom:4%}
 /* Keep the title in frame and the progress on the road, clear of the phone's home bar. */
 #load{
@@ -471,15 +475,16 @@ body.filming #tour{display:none}
 @media(max-width:660px){#meetCall{top:108px;padding-left:12px;gap:8px}#meetCall b{font-size:14px}}
 #prompt:hover{background:#312c2aee}
 #prompt.far{pointer-events:none;box-shadow:inset 0 0 0 1px #ffffff30}#prompt.far kbd{display:none}#prompt.far b{font-weight:500;color:#d0d0d2}
-#fuel{position:absolute;bottom:-9%;display:flex;align-items:center;gap:7px;font-size:12px;font-variant-numeric:tabular-nums}
-#fuel svg{width:17px;height:17px}
-#fuel i{display:block;width:clamp(58px,6vw,96px);height:7px;border-radius:4px;background:#181615aa;box-shadow:0 0 0 1px #ffffff55;overflow:hidden}
+#fuel{position:absolute;bottom:-9%;display:flex;align-items:center;gap:7px;font-size:12px;font-variant-numeric:tabular-nums;text-shadow:0 2px 8px #0006,0 1px 4px #23201eaa}
+#fuel svg{width:17px;height:17px;filter:drop-shadow(0 1px 2px #23201eaa)}
+#fuel i{display:block;width:clamp(58px,6vw,96px);height:7px;border-radius:4px;background:#181615aa;box-shadow:0 0 0 1px #ffffff55,0 1px 4px #23201eaa;overflow:hidden}
 #fuel u{display:block;width:100%;height:100%;background:#f4f8f8;transform-origin:0 0}
 /* The warning lamp in the dial: amber when little is left, flashing red when the tank is empty. */
-#fuelLamp{position:absolute;top:15%;display:grid;justify-items:center;gap:1px;color:#ffb020;filter:drop-shadow(0 0 6px #ffb020aa);animation:lampOn .35s 4}
+#fuelLamp{position:absolute;top:15%;display:grid;justify-items:center;gap:1px;color:#ffb020;text-shadow:none;animation:lampOn .35s 4}
+#fuelLamp span{display:grid;justify-items:center;gap:1px;filter:drop-shadow(0 0 6px #ffb020aa) drop-shadow(0 1px 2px #23201e66)}
 #fuelLamp svg{width:clamp(22px,2vw,32px);height:clamp(22px,2vw,32px);stroke-width:2}
 #fuelLamp b{font-size:10px;line-height:1.1;font-weight:600;white-space:nowrap}
-#fuelLamp.empty{color:#ff4a36;filter:drop-shadow(0 0 7px #ff4a36);animation:lampOn 1s infinite}
+#fuelLamp.empty{color:#ff4a36;animation:lampOn 1s infinite}#fuelLamp.empty span{filter:drop-shadow(0 0 7px #ff4a36) drop-shadow(0 1px 2px #23201e66)}
 @keyframes lampOn{50%{opacity:.2}}
 @media(prefers-reduced-motion:reduce){#fuelLamp,#fuelLamp.empty{animation:none}}
 #fuel.low{color:#ff9a86}#fuel.low u{background:#ff785f}
@@ -615,7 +620,7 @@ body{--rim:min(170px,44vw,46vh)}#rim svg{display:block;width:100%;height:100%;st
  body[data-steer=svere] #touch [data-key=brake]{order:-1}
  body[data-steer=svere] #steerLevel{display:block;order:-1;width:auto;padding:0 12px;font-size:15px}
  body[data-steer=sture] #touch{align-items:flex-end}
- body[data-steer=sture] #rim{display:block;flex:none;width:var(--rim);height:var(--rim);pointer-events:auto;touch-action:none;border-radius:50%;opacity:.93;cursor:grab}
+ body[data-steer=sture] #rim{display:block;flex:none;width:var(--rim);height:var(--rim);pointer-events:auto;touch-action:none;border-radius:50%;opacity:.93;cursor:grab;will-change:transform}
  body:is([data-steer=sture],[data-steer=svere]) #touch :is([data-key=left],[data-key=right]){display:none}
  #controls{display:none}#meter,#radar{bottom:94px}
  #radar{width:min(28vw,24vh)}#meter{width:min(30vw,28vh)}
@@ -635,15 +640,17 @@ body{--rim:min(170px,44vw,46vh)}#rim svg{display:block;width:100%;height:100%;st
  & #raceOrder{display:block;order:3;grid-column:1/-1;margin-top:5px;padding:5px 0 0;border-left:0;border-top:1px solid #ffffff2a;font-size:15px;line-height:1.5}
  & li{display:flex;justify-content:space-between;gap:18px;max-width:none}& li b{display:inline;font:inherit}& .me{color:var(--gold);font-weight:600}& .out{opacity:.55;text-decoration:line-through}
  & #raceGap{order:4;grid-column:1/-1;font:600 15px Bahnschrift,"Segoe UI",sans-serif;text-align:center}& #raceGap:empty{display:none}}
-#race.knock.last{animation:lastRing .9s ease-in-out infinite;& #racePlace{color:#ff9a86}& #raceGap{margin-top:6px;padding:5px 8px;border-radius:7px;background:#d8321f;color:#fff;animation:lastText .9s ease-in-out infinite}&.near,&.near #raceGap{animation-duration:.5s}}
-@keyframes lastRing{0%,100%{box-shadow:0 0 0 1px #ff523a99}50%{box-shadow:0 0 0 4px #ff523a,0 0 26px #ff523aaa}}
-@keyframes lastText{0%,100%{background:#a3200f}50%{background:#ff4a30}}
+/* The ring and the bright red are drawn once and only come and go. */
+#race.knock.last{box-shadow:0 0 0 1px #ff523a99;& #racePlace{color:#ff9a86}& #raceGap{position:relative;isolation:isolate;margin-top:6px;padding:5px 8px;border-radius:7px;background:#a3200f;color:#fff}
+ &::after,& #raceGap::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;animation:lastRing .9s ease-in-out infinite}&::after{box-shadow:0 0 0 4px #ff523a,0 0 26px #ff523aaa}& #raceGap::before{z-index:-1;background:#ff4a30}
+ &.near::after,&.near #raceGap::before{animation-duration:.5s}}
+@keyframes lastRing{0%,100%{opacity:0}50%{opacity:1}}
 @media(max-width:850px),(max-height:590px){#race.knock{top:calc(var(--pad) + 48px);right:calc(var(--pad) + 50px);padding:4px 9px;min-width:158px;border-radius:9px;gap:0 10px;& #racePlace{font-size:20px}& #raceLap,& #raceTimer{font-size:14px}& #raceInfo{font-size:11px}& #raceOrder{margin-top:2px;padding-top:2px;font-size:12px;line-height:1.35}& #raceGap{font-size:12px}&.last #raceGap{margin-top:3px;padding:3px 6px}}}
 @media(max-width:660px){#race.knock:not([hidden])~:is(#chat,#call){top:236px}}
 /* Follow the leader: the same card, and a bar that is full once the leader has got away. */
 #duelBar{display:none}#race.duel #duelBar{order:2;grid-column:1/-1;display:block;height:6px;margin-top:4px;border-radius:3px;background:#ffffff24;overflow:hidden;& b{display:block;height:100%;border-radius:3px;background:#ff9a86;transform-origin:left;transform:scaleX(0)}}
 #race.duel{min-width:230px;& #raceGap{margin-top:5px}}#race.duel.burn #raceOrder b{color:#ff8a3d;font-weight:600}#race.duel.leads{& #duelBar b{background:#8fe3a4}& #raceGap{color:#8fe3a4}}
-@media(prefers-reduced-motion:reduce){#race.knock.last,#race.knock.last #raceGap{animation:none}#race.knock.last{box-shadow:0 0 0 3px #ff523a}}
+@media(prefers-reduced-motion:reduce){#race.knock.last::after,#race.knock.last #raceGap::before{content:none}#race.knock.last{box-shadow:0 0 0 3px #ff523a}#race.knock.last #raceGap{background:#d8321f}}
 @media(pointer:coarse){#shifts{bottom:96px;width:min(44vw,420px)}#shifts kbd{display:none}}
 @media(max-height:590px){#lights{top:132px;padding:8px 14px}#lights i{width:30px;height:30px}#lights b{font-size:15px}}
 @media(max-width:660px){#shifts{width:calc(100vw - 24px)}#lights{padding:10px 14px}#lights i{width:30px;height:30px}#lights b{font-size:14px}}

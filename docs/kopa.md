@@ -28,6 +28,9 @@ Raustīšanos rada nevis vidējais kadrs, bet atsevišķi gari. Tāpēc darbu, k
 - Zemes flīzes krāso un ceļ `making()` failā `src/ground.js`, ap 2,5 ms kadrā. Audekls (canvas) zīmējumu izpilda tikai tad, kad kāds to lasa, tāpēc pēc katras daļas `land.glance` (`src/world.js`) aizsūta videokartei vienu pikseli. Citādi viss zīmējums izpildās vienā kadrā.
 - Sacīkšu apli sāk zīmēt 80 m, pirms to redz (`src/race-rings.js`), un tā šeiderus sagatavo ielādē.
 - Mazo karti zīmē līdz 30 reizēm sekundē, un ielas tālāk uz priekšu krāso otrā audeklā (`renew()` failā `src/map.js`).
+- Tekstu, kas mainās braucot, raksta ar `write()` (`src/text.js`), nevis `textContent=`. Jauns teksta mezgls, arī ar tiem pašiem vārdiem, liek pārlūkam pārrēķināt visus `:has` no `src/style.css`: ap 0,7 ms datorā un vairākas telefonā.
+- Spidometra skala ir atsevišķs, nemainīgs slānis ar ēnu. Rādītājam un cipariem, kas mainās katrā kadrā, `filter` neliek.
+- Skaņas viļņus pirmajam pieskārienam un pirmajiem izpūtēja sprakšķiem pa 2 ms sagatavo `ahead()` (`src/audio.js`). Darbs, kas var pagaidīt (karjeras saglabāšana ik pa 8 s, konta kopija), iet caur `idle()` (`src/idle.js`).
 - `src/instances.js` katram lietu veidam ir savs pārkārtošanas attālums, lai visi nepārkārtotos vienā kadrā.
 - Pilsētas ēnu karti pārzīmē ik pēc 7-9 m un tālo ik pēc 30 m. Visos līmeņos to dara fonā, pa vienai no 4 daļām kadrā (`PARTS` failā `src/light.js`, dalījums pēc trijstūriem `src/shadow-parts.js`), un gatavo apmaina ar redzamo. Tāpēc katrai ir divas tekstūras.
 - Telefonā ar 120 Hz ekrānu, kas netiek līdzi, `evenPace()` (`src/quality.js`) rāda katru otro kadru: vienmērīgi 60 ir gludāki nekā 60-120 pamīšus. Vieglajā un vidējā līmenī telefons tiecas uz 60 kadriem un tāpēc izšķirtspēju drīkst samazināt līdz 80 %, ātrajā uz 44.

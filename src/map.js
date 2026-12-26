@@ -224,7 +224,16 @@ export function cartography(go,host){
    c.save();c.translate(212,212);c.rotate(-dir);
    c.drawImage(base,(mx-x)*scale-416,(mz-z)*scale-416);
    if(!next)lead();
-   if(trace?.length>1&&!next){const p=trace.map(([u,v])=>[(u-x)*scale,(v-z)*scale]);c.lineJoin=c.lineCap='round';stroke(c,p,ink,13);stroke(c,p,'#ff5f1f',7)}
+   if(trace?.length>1&&!next){
+    // Only the part of the way that the small map can show.
+    c.lineJoin=c.lineCap='round';c.beginPath();
+    for(let i=1,on=false;i<trace.length;i++){
+     const a=(trace[i-1][0]-x)*scale,b=(trace[i-1][1]-z)*scale,u=(trace[i][0]-x)*scale,v=(trace[i][1]-z)*scale;
+     if(Math.min(a,u)>240||Math.max(a,u)<-240||Math.min(b,v)>240||Math.max(b,v)<-240){on=false;continue}
+     if(!on)c.moveTo(a,b);c.lineTo(u,v);on=true;
+    }
+    c.strokeStyle=ink;c.lineWidth=13;c.stroke();c.strokeStyle='#ff5f1f';c.lineWidth=7;c.stroke();
+   }
    for(const p of pins){
     const dx=(p.x-x)*scale,dz=(p.z-z)*scale;
     if(Math.hypot(dx,dz)<192)shopPin(c,dx,dz,21,p.type,dir,p.shut);

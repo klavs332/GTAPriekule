@@ -1,18 +1,19 @@
 import {car} from './town.js';
 import {shops} from './places.js';
 import {SEEN} from './tour.js';
+import {write} from './text.js';
 import {inbox,messages,WAIT} from './marta.js';
 import {messageLasts,spokenMessages} from './marta-voices.js';
 // The phone of Marta: she rings or a voice message comes in on her card (#tour), and the panel "Marta" plays all
 // of them again. What she says and when is in marta.js. tour-mode.js calls step() while the tour itself is silent.
-const $=id=>document.getElementById(id),put=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text};
+const $=id=>document.getElementById(id),put=(id,text)=>write($(id),text);
 const time=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const REST=5; // seconds the way there is still offered after her last word
 
 /** `host` as in tour-mode.js, with picture(): what marta.js wants to know about the game. */
 export function martaPhone(host){
  const {sound}=host,body=document.body.dataset,box=inbox(host.read('martaZinas'),text=>host.save('martaZinas',text));
- let on=null,talking=false,left=0,beat=0,led=false,shown=false,before='';
+ let on=null,talking=false,quiet=0,left=0,beat=0,led=false,shown=false,before='';
  /** Without sound her words are written instead, see `mute` in style.css. */
  const silent=()=>!!(sound.muted||sound.failed||!sound.ctx);
  function card(open){
@@ -74,12 +75,16 @@ export function martaPhone(host){
   get unheard(){return box.unheard.length},
   step(dt,now){
    const free=!now.busy&&!now.panel;
-   if(!on&&free&&host.read('pamaciba')===SEEN){
-    const picture=host.picture();
-    // Whoever was far already when these messages came into the game is left in peace.
-    if(box.fresh){box.fresh=false;if(picture.beaten||picture.won>=5)box.settle()}
-    const m=box.step(dt,{...picture,free});
-    if(m){on=m;talking=false;left=m.call?WAIT.ring:WAIT.note;beat=0}
+   // Four times a second is enough to notice that she has something to say.
+   if(!on&&free&&(quiet+=dt)>=.25){
+    const waited=quiet;quiet=0;
+    if(host.read('pamaciba')===SEEN){
+     const picture=host.picture();
+     // Whoever was far already when these messages came into the game is left in peace.
+     if(box.fresh){box.fresh=false;if(picture.beaten||picture.won>=5)box.settle()}
+     const m=box.step(waited,{...picture,free});
+     if(m){on=m;talking=false;left=m.call?WAIT.ring:WAIT.note;beat=0}
+    }
    }
    if(on){
     // A race or the pause cut her off. Beside any other panel she goes on.
