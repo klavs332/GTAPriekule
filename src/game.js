@@ -608,7 +608,7 @@ async function run(){
    if(name==='settings')settingsTab($('settings').dataset.tab);else adjust(false);
    $('overlay').hidden=!name;
    for(const card of $('overlay').children)card.hidden=card.id!==name;
-   if(name==='menu'){guide.menu();[$('menuBoss').textContent,$('menuCar').textContent]=mode.lines;$('menuMore').open=false}
+   if(name==='menu'){$('restartRace').hidden=!race&&!mode.canRestart;guide.menu();[$('menuBoss').textContent,$('menuCar').textContent]=mode.lines;$('menuMore').open=false}
    if(name==='menu'||name==='settings')$(name).scrollTop=0;
    $('hud').hidden=!!name;$('padLost').hidden=true;
    if(name==='lobby')lookForRooms();
@@ -683,6 +683,7 @@ async function run(){
    $('clock').hidden=false;$('record').textContent=trial.name+(best?' · '+clock(best):'');
    notify('Spied gāzi un seko bultām līdz finišam',3400);
  }
+ $('restartRace').onclick=()=>race?start(trial):mode.restartRace();
  function reset(){
    if(film.active)return;
    if(story.held)return paused&&panel('');

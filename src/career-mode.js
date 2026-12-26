@@ -130,11 +130,11 @@ export function careerMode(host){
  function caught(say=pick(radio.caught)){
   const cost=life.fine(patrol.top||patrol.last?.level);patrol.end();
   if(!race||race.state==='done')return notify(say+' Sods '+euro(cost),5600);
-  asked=event;$('resultsAgain').hidden=false;$('resultsAgain').textContent='Vēlreiz';$('resultsGo').textContent='Braukt tālāk';$('resultsEvent').textContent=event.name;$('resultsTitle').textContent='Pieķerts!';$('resultsSay').textContent=say;
+  nextRound=false;asked=event;$('resultsAgain').hidden=false;$('resultsAgain').textContent='Vēlreiz';$('resultsGo').textContent='Braukt tālāk';$('resultsEvent').textContent=event.name;$('resultsTitle').textContent='Pieķerts!';$('resultsSay').textContent=say;
   $('resultsOrder').replaceChildren();facts('resultsFacts',[['Sods',euro(cost)],['Sacīkste','zaudēta'],['Tavā makā',euro(s.money)]]);
   busted=true;
  }
- let busted=false;
+ let busted=false,nextRound=false;
  function paintPolice(){
   // Before anyone is called, the bar shows how close it is.
   const warned=!patrol.chasing&&!race&&patrol.heat>30;
@@ -185,6 +185,9 @@ export function careerMode(host){
   $('introWait').hidden=dark;$('introGo').hidden=!dark;
   $('ghostChoice').hidden=drift||!!r.free||!own()||!ghost.has(e.id,car.kind,winter,r.length);$('ghostOn').checked=ghost.on;
   getReady(e);panel('intro');{const [g]=drift?r.grid():[];map.sketch($('introMap'),r.p,g&&[g.x,g.z])}
+ }
+ function canRestart(){
+  return !!race&&!group&&!event.story&&race.state!=='done'&&!busted&&!host.waiting();
  }
  function start(e){
   if(!e.story&&!life.has(car.kind)){host.garage();return}
@@ -290,7 +293,7 @@ export function careerMode(host){
   // The last one ends in a scene, and nothing comes between it and the finish.
   if(pay.beat&&e.talk==='barons'&&host.act(AFTER.barons))return;
   if(result.won)sound.win();
-  asked=left||e;$('resultsAgain').textContent=left?'Tagad '+typeName(left).toLowerCase():'Vēlreiz';$('resultsEvent').textContent=e.name+(bossOf(e)||e.type&&!e.name.startsWith(typeName(e))?' · '+typeName(e):'');$('resultsAgain').hidden=pay.beat;$('resultsGo').textContent=pay.car?'Saņemt atslēgas':pay.beat?'Saņemt balvu':'Braukt tālāk';
+  nextRound=!!left;asked=left||e;$('resultsAgain').textContent=left?'Tagad '+typeName(left).toLowerCase():'Vēlreiz';$('resultsEvent').textContent=e.name+(bossOf(e)||e.type&&!e.name.startsWith(typeName(e))?' · '+typeName(e):'');$('resultsAgain').hidden=pay.beat;$('resultsGo').textContent=pay.car?'Saņemt atslēgas':pay.beat?'Saņemt balvu':'Braukt tālāk';
   $('resultsTitle').textContent=pay.champion?'Priekules karalis!':result.won?'Uzvara!':run.foul?'Diskvalificēts':result.out?'Izkriti '+result.out+'. aplī':result.time||drift?result.place+'. vieta':'Neizdevās finišēt';
   $('resultsSay').textContent=left?'Vienā uzvarēji. '+(bossOf(e).wins?'Auto dabūsi'+(lotOf(bossOf(e))?' un placis atvērsies':''):lotOf(bossOf(e))?'Placis atvērsies':rank(bossOf(e))+'. vieta būs tava')+', kad uzvarēsi arī otrā: '+typeName(left).toLowerCase()+'.':run.foul==='start'?'Divreiz aizbrauci pirms zaļās gaismas.':run.foul?'Tu iebrauci pretinieka joslā. Dragā jāpaliek savā.':result.why==='far'&&!result.won?'Līderis atrāvās par '+DUEL.far+' m.':result.why==='passed'&&!result.won?'Tevi apdzina, un '+DUEL.hold+' sekundēs netiki atpakaļ priekšā.':result.why==='left'?'Laiks beidzās, un '+points(result.points)+' no '+result.most.toLocaleString('lv')+(result.won?' tev palika.':' palika nesadedzināti.'):pick(result.won?lines.win:lines.lose);
   $('resultsOrder').replaceChildren(...result.order.map((o,i)=>{
@@ -779,7 +782,7 @@ export function careerMode(host){
  $('prompt').onclick=enter;$('dynoClose').onclick=endTest;
  $('introBack').onclick=()=>{const back=!street;panel('');if(back)toggle(true)};
  $('ghostOn').onchange=()=>{ghost.on=$('ghostOn').checked};
- $('introGo').onclick=async()=>{
+ async function enterRace(){
   // The player can press start faster than a slow connection can
   // deliver the grid. Never start a timed race with invisible cars.
   const list=gridCars;
@@ -792,9 +795,15 @@ export function careerMode(host){
    if(list!==gridCars||host.paused()!=='intro')return;
   }
   start(asked);
- };
+ }
+ $('introGo').onclick=enterRace;
  $('introWait').onclick=()=>{if(life.wait(22.5).length)rotted=true;host.hour(s.hour);show(asked)};
- $('resultsAgain').onclick=()=>show(asked);$('resultsCareer').onclick=()=>{panel('');toggle()};
+ $('resultsAgain').onclick=()=>{
+  const e=asked;
+  show(e);
+  if(!e.together&&asked===e&&!nextRound&&!$('introGo').hidden)enterRace();
+ };
+ $('resultsCareer').onclick=()=>{panel('');toggle()};
  $('quitRace').onclick=()=>{stop();panel('');notify('Sacīkste pārtraukta')};
  addEventListener('pagehide',()=>life.flush());
 
@@ -833,6 +842,7 @@ export function careerMode(host){
   get choosing(){return boxes.choosing},leaveGarages:boxes.leave,garageKey:boxes.key,garagePad:boxes.pad,
   /** The race the story begins with, and the metres left in it. */
   tale(){start(TALE)},get left(){return race?.left??Infinity},
+  get canRestart(){return canRestart()},restartRace(){if(canRestart())start(event)},
   get racing(){return !!race},get testing(){return !!test},
   /** The car stands on the rollers and must not be driven. */
   get parked(){return !!test||boxes.moving},
