@@ -187,9 +187,9 @@ const numbers=(f,n)=>typeof f==='function'?t=>{const x=f(t);return typeof x==='n
  * A man on his feet. path: t => [x,z,yaw,half the stance,how far the left foot is ahead] or one such place; facing: t => yaw, when it is not in the path;
  * lands: when his soles come down, left and right in turn; lean: t => [forward,turned,to his right] or [..]; low: t => metres (hips 1 m high) he goes down;
  * fold: how much of the lean the hips take, more when he bends down; tilt: t => [turned,down,to his right], what the head does on top; energy 0 still .. 1 .. 1.6 upset,
- * a number or t => number. Returns (t,{gaze,nod}) => {chest,hips,head,at,drop,feet,breath,gait,left,right} for rig.pose().
+ * a number or t => number; run: 1 bends the arms of one who runs. Returns (t,{gaze,nod}) => {chest,hips,head,at,drop,feet,breath,gait,left,right} for rig.pose().
  */
-export function body({path=[0,0,0],facing,lands=[-2,-1],lean=[0,0,0],low=0,fold=.36,tilt,seed=0,energy=1}={}){
+export function body({path=[0,0,0],facing,lands=[-2,-1],lean=[0,0,0],low=0,fold=.36,tilt,seed=0,energy=1,run=0}={}){
  const way=typeof path==='function'?path:()=>path,face=facing===undefined?null:numbers(facing),bend=numbers(typeof lean==='number'?[lean]:lean),sink=typeof low==='function'?low:()=>low,share=typeof fold==='function'?fold:()=>fold,vigour=typeof energy==='function'?energy:()=>energy,rate=.25+.07*(typeof energy==='number'?energy:1);
  const heading=t=>face?face(t)[0]??face(t):way(t)[2]||0,ground=t=>{const p=way(t);return [p[0],p[1],heading(t),p[3]??.105,p[4]??.03]},feet=footwork(ground,lands);
  /** Half turns of the legs, whole when the left sole lands. In a long wait they stand and only the last step counts. */
@@ -211,7 +211,7 @@ export function body({path=[0,0,0],facing,lands=[-2,-1],lean=[0,0,0],low=0,fold=
   const [turn,pitch]=gaze?gaze.head(e,yaw):[twist*.8,fwd*.25],[sideways=0,down=0,cocked=0]=tilt?tilt(t):[];
   const head=turned(yaw+turn+sideways+away*.012*drift(t*.7,seed+4),pitch+nod+down+.010*pace*Math.cos(2*p)+away*.012*drift(t*.6,seed+5),.35*side+.02*leg+away*.028*drift(t*.38,seed+6)+.05*turn*still+cocked);
   return {chest,hips,head,at:{x:x+cy*shift-sy*.20*fwd,z:z-sy*shift-cy*.20*fwd},drop:sink(t)+.010+.034*pace+.016*pace*Math.cos(2*p-.35)+.004*Math.abs(leg),feet:[feet(1,t),feet(-1,t)],knees:.16+.06*still,breath:air*(.6+.5*force),
-   gait:{phase:p,pace,push,t,seed},left:free,right:free};
+   gait:{phase:p,pace,push,t,seed,run:run*clamp((fast-1.2)/1)},left:free,right:free};
  };
  pose.feet=feet;pose.phase=phase;return pose;
 }
@@ -221,8 +221,8 @@ export function body({path=[0,0,0],facing,lands=[-2,-1],lean=[0,0,0],low=0,fold=
 const LOOSE=[.28,[.30,.36,.26],[.40,.42,.30],[.48,.46,.32],[.54,.48,.34]],OPEN=[.02,[.02,.10,.06],[.06,.14,.08],[.12,.18,.10],[.20,.24,.14]],FIST=[.95,.98,1,1,1];
 /** An arm that hangs and swings: from the shoulder, the elbow a little behind it and the wrist behind the elbow. */
 function swinging(t,side,o){
- const {phase=0,pace=0,push=0,seed=0}=o.gait||{},s=side==='Left'?1:-1,at=late=>-s*Math.cos(phase-late),a=at(.10),b=at(.45),c=at(.85),idle=1-clamp(pace*2);
- const up=.03+pace*(.30*a+.02)-.10*push+idle*.018*drift(t*.55,seed+s),bow=.24+pace*(.10+.15*(b+.6))+.05*push+idle*.02*drift(t*.4,seed+s+7),low=up+bow,wrist=low+.05+pace*.16*c;
+ const {phase=0,pace=0,push=0,seed=0,run=0}=o.gait||{},s=side==='Left'?1:-1,at=late=>-s*Math.cos(phase-late),a=at(.10),b=at(.45),c=at(.85),idle=1-clamp(pace*2);
+ const up=.03+pace*(.30*a+.02)+run*(.18*a-.18)-.10*push+idle*.018*drift(t*.55,seed+s),bow=.24+pace*(.10+.15*(b+.6))+1.15*run+.05*push+idle*.02*drift(t*.4,seed+s+7),low=up+bow,wrist=low+.05+pace*.16*c;
  return {on:'arm',at:[.135-.015*pace*Math.max(0,a),-.5*Math.cos(up)-.5*Math.cos(low),.5*Math.sin(up)+.5*Math.sin(low)],pole:[.18,-.35,-1],f:[-.10,-Math.cos(wrist),Math.sin(wrist)],palm:[-.93,-.05,-.36],curl:LOOSE,life:1};
 }
 /** Free arms: they hang while he stands and swing while he walks. */
@@ -343,10 +343,10 @@ export const MOTIONS={
  'runā':motion(6,()=>talk({seed:7,who:'x',mouth:say,until:6,feelings:[[0,'miers'],[2.5,'viltība']],glances:[[0,FRONT],[2.2,[1.5,1.0,2.5]],[2.9,FRONT]],hands:{right:[[.3,.8,'runā'],[2.5,2.95,'plaukstas uz augšu'],[4.8,5.5,'brīvi']],left:[[2.45,2.95,'plaukstas uz augšu'],[4.7,5.4,'brīvi']]}})),
  'smejas':motion(5,()=>{const ha=t=>during(t,.7,1.1,3.2,4.2)*Math.max(0,Math.sin(t*21))**1.5;
   const play=talk({seed:9,feelings:[[0,'smaids',.7],[.6,'smejas'],[3.5,'smaids']],lean:t=>[-.05*during(t,.5,1,1.6,2.1)+.16*during(t,1.7,2.3,3.1,3.9)+.022*ha(t),0,.03]});
-  return (t,s)=>{play(t,s)}}),
+  return (t,s)=>play(t,{...s,more:{breath:.4+3.2*ha(t)}})}),
  'dusmojas':motion(6,()=>talk({seed:11,energy:1.5,who:'x',mouth:say,until:6,feelings:[[0,'miers'],[.4,'dusmas']],lean:keyed([[0,0,0,0],[.5,0,0,0],[1.1,.10,0,0],[6,.10,0,0]]),path:keyed([[0,0,0,0],[2.35,0,0,0],[2.85,.03,.30,0]]),lands:[-2,-1,2.8,3.15],hands:{right:[[.3,.7,'pirksts gaisā'],[2.45,2.8,'rādīt'],[4.7,5.2,'dūre']],left:[[.5,1.0,'sakostas dūres']]}})),
  iet:motion(4.4,()=>{const w=stroll({from:[0,-2.0],to:[0,1.4],start:.5,every:.50,step:.68});return talk({seed:3,...w})}),
- skrien:motion(2.6,()=>{const w=stroll({from:[0,-3.2],to:[0,1.6],start:.2,every:.35,step:.86});return talk({seed:3,energy:1.5,lean:[.14,0,0],...w})}),
+ skrien:motion(2.6,()=>{const w=stroll({from:[0,-3.2],to:[0,1.6],start:.2,every:.35,step:.86});return talk({seed:3,energy:1.5,run:1,lean:[.14,0,0],...w})}),
  'apgriežas':motion(4.5,()=>talk({seed:4,path:[0,0],facing:keyed([[0,0],[1.05,0],[1.75,1.7,'go'],[2.45,PI]]),lands:[-2,-1,1.45,1.8,2.15,2.5],glances:[[0,FRONT],[.8,[3,1.5,-1.2]],[1.7,[0,1.6,-4]]]})),
  'rāda':motion(5,()=>talk({seed:6,glances:[[0,FRONT],[.7,[2.6,1.3,3]],[2.6,FRONT]],lean:keyed([[0,0,0],[.7,0,0],[1.2,.05,.12],[3.6,.05,.12],[4.3,0,0]]),hands:{left:[[.85,1.4,pointAt([2.6,1.3,3])],[3.5,4.2,'brīvi']]}})),
  'māj':motion(4,()=>talk({seed:8,feelings:[[0,'smaids',.8]],hands:{right:[[.4,1.0,'mājiens'],[3,3.6,'brīvi']]}})),

@@ -179,6 +179,11 @@ for(const s of Object.values(M.all))test('In “'+s.title+'” nobody jerks, sli
 
 // --- the kit
 const {kit}=M;
+test('Every feeling has a face of its own, an unknown one has none',()=>{
+ const names=['miers','smaids','smejas','dusmas','bailes','skumjas','šaubas','pārsteigums','riebums','viltība','lepnums','sāpes','garlaicība'],faces=names.map(n=>kit.feeling(n));
+ faces.forEach((w,i)=>{for(const n in w)assert.ok(FACE.has(n)&&w[n]>=0&&w[n]<=1,names[i]+' '+n)});
+ assert.equal(new Set(faces.map(w=>JSON.stringify(w))).size,names.length);assert.equal(kit.feeling('nav tādas'),undefined);
+});
 test('The motions of the kit are smooth for both men',()=>{
  for(const [name,{length,pose}] of Object.entries(kit.MOTIONS))if(name!=='rokas')for(const id of ['gatis','tomass']){const actor=man(id),rig=M.puppet(actor);watch(name,length,t=>pose(t,{rig,actor,floor:()=>0}),[actor])}
 });

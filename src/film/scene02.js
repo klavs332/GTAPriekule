@@ -6,7 +6,7 @@ import * as T from 'three';
 import {castActor} from './actors.js';
 import * as sound from './scene02-sound.js';
 import {bottle,carDoor,crown,lighter,phone,shade} from './props.js';
-import {clamp,drift,during,ease,keyed,mix,puppet,rise,stride} from './puppet.js';
+import {clamp,drift,during,keyed,mix,puppet,rise,stride} from './puppet.js';
 import {acting,body as standing,glances,hands} from './kit.js';
 import {onlookers} from '../onlookers.js';
 import {plainMaterial} from '../instances.js';
