@@ -57,6 +57,8 @@ Pie videokartēm redz arī bildi: `asums` (izšķirtspējas daļa), `tālums` (r
 
 Pārlūkam ar Brotli atbalstu serveris no `Priekule.html` izdala kodu un failus ar satura atslēgām `/d/`. Pirmajā reizē vajag pilsētu, darbnīcas un pagalma auto, spēlētāja auto un ievadā arī tēlus. Pārlūks var izmantot iepriekš saņemtos failus arī pēc spēles atjauninājuma. Atsevišķi atvērtajā `Priekule.html` viss joprojām ir iekšā.
 
+GitHub neņem failu virs 100 MiB, un tad neiznāk neviena versija. Tāpēc `tools/build.mjs` datus, kas no tā kļūst vismaz par 10 % mazāki, lapā ieliek saspiestus (`data-packed`), un serveris vai `src/stream.js` tos atpako. Faili `/d/` un to nosaukumi no tā nemainās. Ja lapa pārsniedz 104 MB (`LIMIT`), būve krīt jau pie PR. Tad samazini datus. Saspiež ar fflate no three.js, nevis Node zlib: serverim jāuzbūvē baits baitā tā pati lapa.
+
 Attēlus, ko rāda tikai daži grafikas līmeņi (`levelled` failā `src/stream.js`), pārējie nelejupielādē. Līmeni un auto `src/loader.js` uzmin pēc iepriekšējās reizes (`guess`), lai tie nāk reizē ar pilsētu. Ja neuzmin, spēle pati pieprasa vajadzīgo. Zemes foto un segumiem internetā ir mazākas WebP kopijas mapē `data/web`: ja maini oriģinālu mapē `data/materials`, palaid `python tools/web_images.py`. Pilnu zemes foto saņem tikai Ultra. Jaunu bildi, ko rāda tikai Ultra, pieliek sarakstam `ULTRA`.
 
 Ielādes solis `progress()` (`src/loading.js`) pārlūkam atdod vārdu ne biežāk kā ik pēc 60 ms. Ciklā, kas gaida videokarti, tam vajag `wait`.

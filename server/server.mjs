@@ -296,7 +296,7 @@ function frame(data,opcode=1){
 
 const assetId=bytes=>createHash('sha256').update(bytes).digest('base64url').slice(0,20);
 /** Takes the game page apart: a small page, the code and the data, see tools/build.mjs. Null when it is another kind of page.
- * A file is its bytes, or while the page is big, where they are in it: [from, to, 1 if as base64]. */
+ * A file is its bytes, or while the page is big, where they are in it: [from, to, 1 if as base64, 2 if also packed]. */
 function pieces(page){
   const open='<script type="text/plain" class="dati" data-id="',end='</script>',files=new Map(),pieces=[];
   let at=0;
@@ -305,7 +305,7 @@ function pieces(page){
     const text=page.indexOf('>',from)+1,to=page.indexOf(end,text);
     const id=page.toString('latin1',from+open.length,page.indexOf('"',from+open.length));
     if(!text||to<0||!/^[\w-]{20}$/.test(id))return null;
-    files.set('/d/'+id,[text,to,1]);
+    files.set('/d/'+id,[text,to,page.subarray(from,text).includes(' data-packed=')?2:1]);
     pieces.push(page.subarray(at,text));at=to;
   }
   const game=page.lastIndexOf('<script>/*spele*/'),to=page.indexOf(end,game);
@@ -320,7 +320,12 @@ function pieces(page){
   });
   return {shell:Buffer.from(shell),files:new Map([[url,[game+8,to,0]],...files])};
 }
-const plainBytes=(file,cut)=>!Array.isArray(file)?file:file[2]?Buffer.from(cut(file[0],file[1]).toString('latin1'),'base64'):cut(file[0],file[1]);
+function plainBytes(file,cut){
+  if(!Array.isArray(file))return file;
+  const [from,to,as]=file,bytes=cut(from,to);if(!as)return bytes;
+  const data=Buffer.from(bytes.toString('latin1'),'base64');
+  return as===2?zlib.inflateRawSync(data):data;
+}
 /** The same with the bytes of every file. */
 export function split(page){
   const apart=pieces(page);if(!apart)return null;
@@ -340,7 +345,7 @@ const right=(at,data)=>{if(!path.basename(at).startsWith(assetId(data)))throw Er
 /** What the process of `outside` does: the page is its standard input, for every finished file it writes a line. */
 async function packer(quality,jobs){
   for(const [from,to,text,quickAt,at] of jobs){
-    const data=right(at,plainBytes(text?[from,to,1]:[from,to],(a,b)=>cutOf(0,a,b))),bytes=await brotli(data,quality),quick=quality<11&&gains(data,bytes);
+    const data=right(at,plainBytes([from,to,text],(a,b)=>cutOf(0,a,b))),bytes=await brotli(data,quality),quick=quality<11&&gains(data,bytes);
     await keep(quick?quickAt:at,bytes,quick);process.stdout.write(bytes.length+' '+(quick?1:0)+'\n');
   }
 }
