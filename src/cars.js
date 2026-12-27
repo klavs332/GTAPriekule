@@ -60,7 +60,7 @@ export const garage=[
  {id:'passat',name:'VW Passat B5.5',detail:'Sudraba sedans · 1.8 T · 150 ZS',color:passatLook.color,plate:passatLook.plate},
  {id:'b6',name:'VW Passat B6',detail:'Sarūsējis universālis · 2.0 TDI · 140 ZS',color:'#7d858c',plate:'RŪSA'},
  {id:'a4',name:'Audi A4 B6 Avant quattro',detail:'Universālis · 2,5 TDI V6 · 195 ZS · quattro',color:a4Body.color,plate:a4Body.plate},
- {id:'tt',name:'Audi TT 1.9T',detail:'Kupeja · 1,9 turbo · 230 ZS · quattro',color:'#8f959b',plate:'TT 1.9T'},
+ {id:'tt',name:'Audi TT 1.8T',detail:'Kupeja · 1,8 turbo · 230 ZS · quattro',color:'#8f959b',plate:'TT 1.8T'},
  {id:'superb',name:'Škoda Superb',detail:'2.0 TSI · 400 ZS · 4x4',color:superbBody.color,plate:superbBody.plate},
  {id:'e36',name:'BMW 328i E36',detail:'Violets sedans · 2,8 l rindas sešnieks · 193 ZS · aizmugures piedziņa',color:e36Color,plate:'BMW 328'},
  {id:'e39',name:'BMW 540i E39',detail:'Sedans · 4,4 l V8 · aizmugures piedziņa',color:'#12382d',plate:'BMW 540'},
@@ -313,7 +313,7 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
   if(ultra&&!touring.cabin)finish(mats.mirror,'mirror'); // the Audi and the Škoda do it themselves
  }
  let illuminate;
- if(eg)illuminate=yield*buildCivic({outside,cabin,spec,lod:detail.grid<1?1:0,mats});
+ if(eg)illuminate=yield*buildCivic({kit,outside,cabin,spec,lod:detail.grid<1?1:0,mats});
  else if(avant)illuminate=yield*buildAvant({outside,cabin,spec,lod:detail.grid<1?1:0,mats,kit});
  else if(touring){
  const {surf,sz,length:L}=body;
@@ -390,7 +390,7 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
  // The rear bench stays above the wheel housings.
  inside.box(mats.bolster,[0,.77,.92],[1.3,.12,.48],.05);inside.box(mats.bolster,[0,.95,1.2],[1.3,.43,.14],.06,[.28,0,0]);
  inside.box(mats.trim,model?[0,.81,-.47]:[0,.86,-.52],[1.42,.2,.42],.07);inside.box(mats.trim,[0,.55,.2],[.22,.3,1.2],.04);
- for(const s of [-1,1])inside.box(mats.trim,[s*(model?.69:.775),model?.68:.70,.25],[.04,model?.40:.46,1.9],.015);
+ for(const s of [-1,1])inside.box(mats.trim,[s*(eg?.675:model?.69:.775),model?.68:.70,.25],[.04,model?.40:.46,1.9],.015);
  inside.box(mats.trim,[0,.965,1.44],[1.3,.02,.36],.008);
  if(e46){
   // Low-detail counterparts of the driver's controls seen through the glass.

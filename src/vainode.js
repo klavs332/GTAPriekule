@@ -2,7 +2,14 @@ import village from '../data/vainode.json';
 import houses from '../data/vainode_houses.json';
 import trees from '../data/vainode_trees.json';
 
-export function addVainode(town){
+import purmsati from '../data/purmsati.json';
+import purmsatiHouses from '../data/purmsati_houses.json';
+import purmsatiTrees from '../data/purmsati_trees.json';
+
+export const addVainode=town=>addVillage(town,village,houses,trees);
+export const addPurmsati=town=>addVillage(town,purmsati,purmsatiHouses,purmsatiTrees);
+
+function addVillage(town,village,houses,trees){
  for(const key of ['roads','zones','streams'])town[key].push(...village[key]);
  for(const b of houses){
   b.original=b.p;

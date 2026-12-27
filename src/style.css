@@ -169,9 +169,23 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #carStats{margin-top:14px;padding:13px 16px;border-left:3px solid var(--gold);border-radius:3px;background:linear-gradient(115deg,#231f1df7,#111216ed);box-shadow:0 6px 24px #0004;line-height:1.35}
 #carStats b,#statsEngine{display:block}#carStats b{font-size:18px}#statsEngine{color:#d5d3d2;font-size:14px}
 #carStats div{color:var(--gold);font-size:14px;font-weight:800;margin:4px 0;font-variant-numeric:tabular-nums}
-#carStats strong{color:white;font-size:28px;font-style:italic}#statsTorque{margin-left:14px;padding-left:17px;border-left:1px solid #ffffff35}
-#statsParts{font-size:14px;color:#e5e3e1;margin:0;padding-top:7px;border-top:1px solid #ffffff24;overflow-wrap:anywhere}
-#statsParts::first-letter{text-transform:uppercase}
+#carStats div strong{color:white;font-size:28px;font-style:italic}#statsTorque{margin-left:14px;padding-left:17px;border-left:1px solid #ffffff35}
+#carStats small{display:flex;align-items:center;gap:6px;margin-top:3px}
+#carStats svg{flex:none;color:var(--gold);width:19px;height:19px}
+#statsParts,#statsParts ul{list-style:none;margin:0;padding:0}
+#statsParts{border-top:1px solid #ffffff24;margin-top:8px;font-size:13px;color:#cac7c4}
+#statsParts>li{padding-top:8px}
+#statsParts [data-group=motor]{--accent:#ffa363}
+#statsParts [data-group=drive]{--accent:#73c7ff}
+#statsParts [data-group=brakes]{--accent:#ff818a}
+#statsParts [data-group=wheels]{--accent:#72dfb3}
+#statsParts [data-group=body]{--accent:#c5a1ff}
+#statsParts strong{display:flex;align-items:center;gap:8px;color:var(--accent);font:700 11px/1.3 "Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:1.2px}
+#statsParts strong:after{content:"";flex:1;height:1px;background:currentColor;opacity:.24}
+#statsParts ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;padding:5px 0 2px}
+#statsParts ul li{display:flex;align-items:center;gap:6px;line-height:1.25;font-weight:600;color:#f2efec;overflow-wrap:anywhere}
+#statsParts ul li:last-child:nth-child(odd),#statsParts [data-group=wheels] li:first-child{grid-column:1/-1}
+#carStats #statsParts svg{width:24px;height:24px;padding:3px;border-radius:5px;color:var(--accent);background:color-mix(in srgb,currentColor 12%,transparent)}
 @media(min-width:880px),(min-width:600px) and (max-height:440px){
  #carStats{position:fixed;right:calc(var(--pad) + env(safe-area-inset-right,0px));bottom:calc(var(--pad) + env(safe-area-inset-bottom,0px));width:min(360px,38vw);max-height:80vh;overflow:auto;touch-action:pan-y}
 }
@@ -590,6 +604,11 @@ blockquote{margin:0 0 16px;padding:2px 0 2px 14px;border-left:3px solid var(--go
 #shopTabs [aria-pressed=true]{border-color:var(--gold);background:#ff5f1f20;color:var(--gold)}
 #offers button{grid-template-columns:1fr auto;align-items:center;width:100%}
 #offers span{grid-column:1}#offers em{grid-area:1/2/3/3;font:600 18px Bahnschrift,"Segoe UI",sans-serif;color:var(--gold)}
+#offers button:has(>svg){grid-template-columns:34px minmax(0,1fr) auto;column-gap:12px}
+#offers button>svg{grid-area:1/1/3/2;width:34px;height:34px;padding:5px;background:#ff783516;border-radius:7px;color:var(--gold)}
+#offers button>svg~span{grid-column:2}
+#offers button>svg~em{grid-column:3}
+@media(max-width:620px){#shopTabs:has([data-tab=motors]){grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}#offers button:has(>svg){padding:9px;column-gap:7px;grid-template-columns:28px minmax(0,1fr) auto}#offers button>svg{width:28px;height:28px;padding:3px}}
 #offers button:disabled{opacity:.5;cursor:default}
 #offers .height{display:block;margin:10px 0}#offers .height input{display:block;width:100%;height:38px;margin:4px 0 0;accent-color:var(--gold);cursor:pointer;touch-action:pan-y}
 #offers .rimTabs,#offers .rimColors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:8px}

@@ -5,6 +5,57 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.350',date:'27.12.2026.',title:'Klāvs ierunā riepu servisa saukli',changes:[
+  ['Ašās riepas',
+   'Kad kamera nokrīt, Klāvs tagad saka “Āšākās riepas Priekulē”',
+   'Klāva lūpu kustības un subtitri seko jaunajai frāzei']
+ ]},
+ {version:'0.349',date:'27.12.2026.',title:'Pa V1211 uz Purmsātiem un Mežupes pamatskolas pagalmu un vēl 1 jaunums',changes:[
+  ['Purmsāti un Mežupes pamatskola',
+   'Brauc gar Priekules lidlauku un Jūrniekiem pa V1211. Aiz vecā ceļa gala līdz Purmsātiem ir vēl 2,73 km',
+   'Izbrauc Jauno un Dārza ielu, iegriezies Mežupes pamatskolas pagalmā un izbrauc gar internātu',
+   'Kartē ir 19 Purmsātu adreses un divi jauni starti — 14. Purmsāti un 15. Mežupes pamatskola'],
+  ['Auto uzlabojumi pauzes izvēlnē',
+   'Zem ZS un Nm uzlabojumi sadalīti grupās. Motoru, piekari, bremzes, riteņus un virsbūvi tagad vari atšķirt pēc virsrakstiem un ikonu krāsām']
+ ],tip:'spied M un ieraksti “Mezupes pamatskola”.'},
+ {version:'0.348',date:'27.12.2026.',title:'Eduards ir 8. un vēl 1 jaunums',changes:[
+  ['8. Eduards un viņa radari',
+   'Eduards melnajā sarakstā tagad ir 8., un viņa mīļākais režīms ir Radari',
+   'Pirms viņa ir četras sacīkstes: Radaru skrējiens, jaunais sprints Uguns līkumi, Drifts 1 un Drags 6 pret Daini',
+   'Uzvari jebkuras trīs, un Eduards tevi pieņems',
+   'Uguns līkumi ir 2,98 km ar 15 līkumiem pa pašu pilsētas centru',
+   'Drags 6 tagad ir uz Vaiņodes šosejas, un finišs ir pie Priekules zīmes',
+   'Pats Eduards brauc Radaru skrējienu (R) ar desmit radariem un pēc tam driftē pa Eduarda līkločiem',
+   'Viņš ir pirmais grūtākais boss un tagad brauc ātrāk'],
+  ['Civic un darbnīcas',
+   'Civic var nosēdināt arī ar EG Sport buferi. Sānos vairs nav melno līstu, protektors neaizsedz diskus un abiem buferiem ir viens 110 mm izpūtēja gals',
+   'Civic pie Gata vari uzlikt Stage 2 kopā ar trūkstošajām detaļām. Par jau uzliktajām nav jāmaksā vēlreiz',
+   'Arī nelielu rūsu tagad vari salabot krāsotavā vai Hades Garage sadaļā “Stāvoklis”']
+ ],numbers:[['Pirms Eduarda jāuzvar','2 parastās','3 no viņa 4'],['Eduarda pirmā trase','1,5 km','5,5 km']],
+ tip:'radaros uzvar lielākā ātrumu summa, tāpēc ar rūpnīcas Golf 3 pie Eduarda nebrauc.'},
+ {version:'0.347',date:'27.12.2026.',title:'Aizvērti caurumi Līgo trases vaļņos un vēl 2 jaunumi',changes:[
+  ['Līgo trases vaļņi',
+   'Zemes vaļņiem vairs nevar redzēt cauri',
+   'Pie Džokera ieejas un izejas vairs nav spraugu starp vaļņiem un riepu sienām'],
+  ['Pa V1206 uz Bunku',
+   'No P106 krustojuma līdz Bunkas zīmei vari nobraukt 2,36 km, līdz domes laukumam pie kultūras nama gandrīz 3 km',
+   'Izbrauc Lielo, Kalna, Krasta un Dzirnavu ielu un apskati Bunkas dzirnavu ezeru',
+   'Kartē ir 22 jaunas adreses un starts pie kultūras nama'],
+  ['Stabilāka bremzēšana līkumos',
+   'Strauji bremzējot, ABS neļauj riteņiem tik stipri slīdēt. Auto ir vieglāk stūrēt, un aizmugure retāk izslīd',
+   'Ar rokasbremzi joprojām vari uzsākt driftu']
+ ],tip:'spied M un meklē “Bunkas dome”.'},
+ {version:'0.346',date:'27.12.2026.',title:'Detaļu ikonas darbnīcā un pauzē, Audi TT 1.8T',changes:[
+  ['Detaļu ikonas un Audi TT 1.8T',
+   'Pauzē zem ZS un Nm redzi uzliktās detaļas ar ikonām. Tās pašas ikonas atradīsi darbnīcā pie turbīnas, konusa filtra, sprauslām un citiem uzlabojumiem',
+   'Audi TT tagad ir 1.8T. Jauda un griezes moments paliek 230 ZS un 320 Nm']
+ ]},
+ {version:'0.345',date:'27.12.2026.',title:'Honda Civic EG6 VTEC un Mercedes-Benz CLS 500 virsbūve',changes:[
+  ['Honda Civic EG6 VTi un Mercedes-Benz CLS 500',
+   'Pēc uzvaras pār Eduardu otrajā placī par 4900 € vari nopirkt priekšpiedziņas Civic ar 160 ZS. Pie 5500 apgr./min dzirdēsi VTEC, pēc čipošanas pie 8200 apgr./min izpūtējs šauj',
+   'Ar hibrīdturbīnu, lielajām sprauslām, konusa filtru, taisno izpūtēju un Stage 2 +44 % iegūsi 600 ZS. Spolē arī trešajā pārnesumā',
+   'CLS 500 ieguvis jaunu W219 virsbūvi, lukturus un četrus izpūtēja uzgaļus']
+ ]},
  {version:'0.344',date:'27.12.2026.',title:'Spēles versijas sākas ar 0',changes:[
   ['Versiju numuri',
    'Spēles izvēlnē un visā sadaļā “Kas jauns” versiju numuri tagad sākas ar 0',

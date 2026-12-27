@@ -1,6 +1,7 @@
 import {atVecpils,relief} from './vecpils.js';
-import {vainodeHeight} from './vainode-height.js';
-import {photoEast,vainodeWest} from './extent.js';
+import {vainodeHeight,bunkaHeight} from './vainode-height.js';
+import {purmsatiHeight} from './purmsati-height.js';
+import {photoEast,purmsatiWeight,vainodeWest,northEdge,bunkaSouth} from './extent.js';
 import {ligoRise} from './ligo.js';
 import raw from '../data/heights.json';
 import detail from '../data/center.bin';
@@ -29,6 +30,18 @@ function broad(x,z){
 const land=detailGrid(detail,broad);
 // Ease into the higher ground between the two measured approaches.
 function terrain(x,z){
+ if(x<-1500&&z>1350){
+  const t=purmsatiWeight(x,z),south=purmsatiHeight(x,z);
+  if(t===1)return south;
+  const north=land(x,z);
+  return north+(south-north)*t;
+ }
+ if(z<=bunkaSouth)return bunkaHeight(x,z);
+ if(z<northEdge){
+  const d=northEdge-z,t=d/(northEdge-bunkaSouth),s=t*t*(3-2*t);
+  const south=land(x,northEdge-60*(1-Math.exp(-d/60)));
+  return south+(bunkaHeight(x,bunkaSouth)-south)*s;
+ }
  if(x<=photoEast)return atVecpils(x,z)?relief(x,z,land(x,z)):land(x,z)+ligoRise(x,z);
  if(x>=vainodeWest)return vainodeHeight(x,z);
  const d=x-photoEast,t=d/(vainodeWest-photoEast),s=t*t*(3-2*t);
@@ -43,7 +56,7 @@ export const H=(x,z)=>terrain(x,z)-ditchDepth(x,z);
 // Dozens of modules ask, all for the same corners, so they share one memory of them.
 const corners=new Map();
 function sample(i,j){
- const key=i*2048+j;let y=corners.get(key);
+ const key=i*4096+j;let y=corners.get(key);
  if(y===undefined)corners.set(key,y=terrain(i*4,j*4));
  return y;
 }

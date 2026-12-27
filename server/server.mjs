@@ -47,11 +47,14 @@ function quickest(){
   };
 }
 
+// Match src/extent.js without requiring the game files on standalone servers.
+const validPosition=(x,z)=>x>=-6000&&x<=7800&&z<=6000&&z>=(x<=-3000?-7500:-6000);
+
 /** Cleans a pose, or returns null when it could not come from the game. The flags also say what the engine does, see src/engine-word.js. */
 export function cleanPose(p){
   if(!Array.isArray(p)||p.length!==7||!p.every(Number.isFinite))return null;
   const [x,z,dir,speed,steer,slip,flags]=p;
-  if(x< -6000||x>7800||Math.abs(z)>6000||Math.abs(speed)>130||Math.abs(dir)>100||Math.abs(steer)>2||Math.abs(slip)>4)return null;
+  if(!validPosition(x,z)||Math.abs(speed)>130||Math.abs(dir)>100||Math.abs(steer)>2||Math.abs(slip)>4)return null;
   return [round(x,100),round(z,100),round(dir,1000),round(speed,100),round(steer,100),round(slip,1000),flags&0xffffff];
 }
 const plain=(s,length)=>(typeof s==='string'?s:'').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim().slice(0,length).trim();
@@ -179,7 +182,7 @@ export function hitchSums(folder,{clock=()=>Date.now()}={}){
       const {s,n,h,c,p}=m,ms=s*1000;
       if(!Number.isFinite(s)||s<1||s>HITCH.seconds||!whole(n,s*400)||!Array.isArray(h)||h.length!==HITCH.columns||!h.every(v=>whole(v,n))||h.reduce((a,b)=>a+b,0)!==n)return false;
       if(!Array.isArray(c)||c.length>24||!c.every(r=>Array.isArray(r)&&r.length===4&&typeof r[0]==='string'&&/^[\p{Ll}\p{Lu}\d .,-]{1,60}$/u.test(r[0])&&whole(r[1],n)&&whole(r[2],ms)&&whole(r[3],ms)))return false;
-      if(!Array.isArray(p)||p.length>12||!p.every(r=>Array.isArray(r)&&r.length===4&&r.slice(0,2).every((v,i)=>Number.isInteger(v)&&v>=-6000&&v<=(i?6000:7800))&&whole(r[2],n)&&whole(r[3],ms)))return false;
+      if(!Array.isArray(p)||p.length>12||!p.every(r=>Array.isArray(r)&&r.length===4&&Number.isInteger(r[0])&&Number.isInteger(r[1])&&validPosition(r[0],r[1])&&whole(r[2],n)&&whole(r[3],ms)))return false;
       // The game's own milliseconds, and the picture when it was sent: how sharp, how far one sees and whether every second frame is left out, in per cent.
       const {j=0,b=[]}=m,told=Array.isArray(b)&&b.length===3;if(!whole(j,ms*2)||!Array.isArray(b)||b.length&&!told||!b.every(v=>whole(v,100)))return false;
       const row={diena:day(),versija:m.versija,grafika:m.grafika,telefons:!!m.telefons,ziema:!!m.ziema,parluks:browserOf(agent),lapas:0,s:0,n:0,h:Array(HITCH.columns).fill(0),c:new Map(),p:new Map(),k:new Map()},key=keyOf(row);

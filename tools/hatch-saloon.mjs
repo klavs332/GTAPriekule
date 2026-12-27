@@ -30,7 +30,7 @@ function push(a){
 function visit(i,parent=new T.Matrix4()){
  const o=j.nodes[i],m=parent.clone().multiply(o.matrix?new T.Matrix4().fromArray(o.matrix):new T.Matrix4().compose(new T.Vector3(...o.translation||[0,0,0]),new T.Quaternion(...o.rotation||[0,0,0,1]),new T.Vector3(...o.scale||[1,1,1])));
 
- if(o.mesh!=null&&(cls?roles[i]:i>=16&&![16,57,59].includes(i)))convert(i,j.meshes[o.mesh].primitives[0],m);
+ if(o.mesh!=null&&(cls?roles[i]:i>=16&&![16,21,57,59].includes(i)))convert(i,j.meshes[o.mesh].primitives[0],m);
  o.children?.forEach(k=>visit(k,m));
 }
 visit(0);

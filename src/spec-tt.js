@@ -2,14 +2,14 @@ import {golf} from './spec-golf.js';
 import {s4} from './spec-s4.js';
 import {t18} from './sound-18t.js';
 
-// Audi TT 8N quattro with the five-valve turbo four bored and stroked from 1.8 to 1.9 litres: 230 PS,
+// Audi TT 8N quattro with the five-valve turbo four 1.8T: 230 PS,
 // six-speed manual, quattro. Read by src/dynamics.js and
 // src/engine-sound.js like the other specs, SI units. Weight, size, ratios and drag follow the
 // published data of the 225 PS car; the torque curve, grip, springs and brakes are estimates.
 export const tt={
  id:'tt',
  engine:{
-  cylinders:4,layout:'I4',fuel:'petrol',displacement:1.9,idle:830,
+  cylinders:4,layout:'I4',fuel:'petrol',displacement:1.781,idle:830,
   limiter:{cut:6800,off:.038,on:.032,hold:.08},
   // 320 Nm from 2300 to 4700, 230 PS (169 kW) at 5900 rpm.
   torque:[[600,100],[1000,145],[1300,175],[1500,195],[1900,262],[2300,320],[4700,320],[5300,297],[5900,273.7],[6300,238],[6600,198],[6800,155],[7000,70]],

@@ -2,11 +2,12 @@
 // picture and a plain text from which a developer finds the place in the code.
 // No DOM here, and nothing about the player: no name, room code or browser.
 import {town,car as own,closest,inside,places,surface,wrap,H} from './town.js';
+import {localityAt,validPosition} from './extent.js';
 import {azimuth,gps,mapsLink} from './compare.js';
 import {obstacles} from './impacts.js';
 import {parking} from './parking.js';
 import {bounds,colors,facing} from './place-marks.js';
-const LIMIT=6000,near=12;
+const near=12;
 const n=(v,d=2)=>Number.isFinite(v)?String(+v.toFixed(d)):'?';
 const at=(...p)=>p.map(v=>n(v)).join(', ');
 const ground=['asfalts','grants','ārpus ceļa','aizsalis dīķis','māls'];
@@ -47,7 +48,7 @@ export function parsePlace(hash){
  const m=/^#skats=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(String(hash??'').replace(/%2C/gi,','));
  if(!m)return null;
  const [x,z,dir]=m.slice(1).map(Number);
- return x>=-LIMIT&&x<=7800&&Math.abs(z)<=LIMIT&&Number.isFinite(dir)?[x,z,wrap(dir)]:null;
+ return validPosition(x,z)&&Number.isFinite(dir)?[x,z,wrap(dir)]:null;
 }
 const building=house=>'- b.i '+house.b.i+' (town.buildings['+house.index+']), '+(label(house.b)||'bez adreses')+', '+(house.d?n(house.d,1)+' m':'punkts ir ēkas kontūrā')+', centrs '+at(house.b.x,house.b.z)+', '+n(house.b.l,1)+' x '+n(house.b.w,1)+' m';
 /** Where on the walls of the building: which side, how far along it and how high. */
@@ -115,7 +116,7 @@ export function describe({car=own,view=null,marks=[],note='',version='',hour,win
  const all=houses(x,z),[house]=nearest(all,1,1.5),close=addressed(all);
  const known=house&&label(house.b)?house:close[0]?.d<=40?close[0]:null;
  const place=nearest(places.map(p=>({name:p.name,d:Math.hypot(p.x-x,p.z-z)})),1)[0];
- const title=known?known.b.address||known.b.name:spot.name&&spot.d<60?spot.name:place.d<400?'Pie: '+place.name:'Priekule';
+ const title=known?known.b.address||known.b.name:spot.name&&spot.d<60?spot.name:place.d<400?'Pie: '+place.name:localityAt(x,z);
  const link=placeLink(car,winter,origin),turn=azimuth(car.x,car.z,car.dir),kmh=Math.abs(car.speed||0)*3.6;
  const look=view||{x:car.x,z:car.z,dir:car.dir},way=target?Math.atan2(target.x-look.x,look.z-target.z):look.dir;
  const season=winter?'ziema':'vasara';

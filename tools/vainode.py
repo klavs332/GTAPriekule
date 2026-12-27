@@ -17,29 +17,30 @@ AREA = s.box(3800, -1800, 7800, 2200)
 URL = 'https://api.openstreetmap.org/api/0.6/map?bbox=21.800,56.397,21.898,56.440'
 
 
-def extract():
-    WORK.mkdir(exist_ok=True, parents=True)
-    file = WORK / 'map.osm'
+def extract(work=WORK, url=URL, e0=362200, n0=255200):
+    work.mkdir(exist_ok=True, parents=True)
+    file = work / 'map.osm'
     if not file.exists():
-        urllib.request.urlretrieve(URL, file)
+        urllib.request.urlretrieve(url, file)
     osm = ElementTree.parse(file)
     project = Transformer.from_crs(4326, 3059, always_xy=True).transform
     nodes = {}
     for node in osm.findall('node'):
         e, n = project(float(node.get('lon')), float(node.get('lat')))
-        nodes[node.get('id')] = (e - 362200, 255200 - n)
+        nodes[node.get('id')] = (e - e0, n0 - n)
     for way in osm.findall('way'):
         tags = {t.get('k'): t.get('v') for t in way.findall('tag')}
         p = [nodes[n.get('ref')] for n in way.findall('nd')]
         yield int(way.get('id')), tags, p
 
 
-def calibration():
+def calibration(area=AREA, e0=362200, n0=255200):
     # Same six-term approximation as tools/addresses.py, over the eastern sheet.
-    X, Z = np.meshgrid(np.linspace(3.8, 7.8, 29), np.linspace(-1.8, 2.2, 29))
+    a, b, c, d = np.array(area.bounds) / 1000
+    X, Z = np.meshgrid(np.linspace(a, c, 29), np.linspace(b, d, 29))
     x, z = X.ravel(), Z.ravel()
     project = Transformer.from_crs(3059, 4326, always_xy=True).transform
-    lon, lat = project(362200 + 1000*x, 255200 - 1000*z)
+    lon, lat = project(e0 + 1000*x, n0 - 1000*z)
     m = np.stack([np.ones_like(x), x, z, x*x, x*z, z*z], axis=1)
     target = np.stack([lat, lon], axis=1)
     p = np.linalg.lstsq(m, target, rcond=None)[0]
