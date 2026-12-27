@@ -71,6 +71,7 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #cargo u{display:block;height:100%;background:#ff7a45;transform-origin:0 0;transform:scaleX(0)}
 #cargo.near u{background:#ffbf56}#cargo.over u{background:#ff5a46}#mission #cargo.over b{color:#ff8d7c}
 #mission strong.late{color:#ff8d7c}
+#trialEnd{display:flex;align-items:center;gap:6px;min-height:44px;margin:-2px -8px -2px 2px;padding:0 14px;font-weight:600;pointer-events:auto}#trialEnd[hidden]{display:none}@media(pointer:coarse){#trialEnd kbd{display:none}}
 #action{top:36%;padding:14px 22px;gap:18px}
 #action svg{width:52px;height:52px;animation:sip 1.8s ease-in-out infinite}
 #action i{display:block;width:190px;height:8px;margin-top:9px;border-radius:4px;background:#ffffff26;overflow:hidden}

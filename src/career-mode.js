@@ -1,6 +1,6 @@
 import {available,loadCar} from './car-assets.js';
 import {car,surface,spawn,lotFences} from './town.js';
-import {career,DAY,RESPRAY,NEON,AIR,WHEELS,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,townOf,shownTo,kingOf,keeper,rounds,bossOf,typeName,byPoints,isDrag,racesOf,common,seasonal} from './career.js';
+import {career,TRIAL,DAY,RESPRAY,NEON,AIR,WHEELS,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,townOf,shownTo,kingOf,keeper,rounds,bossOf,typeName,byPoints,isDrag,racesOf,common,seasonal} from './career.js';
 import {parts,tyres,remap,stage2,tanks,gain,turboGain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,ride,braking,balance,BALANCE,tuned,INCHES} from './tuning.js';
 import {BAR,HEAT,health,lamps,remapRange,stage2Range,strength,systems} from './condition.js';
 import {warner} from './chime.js';
@@ -71,7 +71,7 @@ export function careerMode(host){
  const {panel,notify,clock,sound,map,world}=host;
  const life=career({saved:host.read('karjera'),driving:host.read('car'),save:text=>host.save('karjera',text)}),s=life.state;
  let boxes=null,race=null,event=null,group=null,test=null,shop=null,contact=0,empty=null,finished=0,asked=null,said=0,starting=false,rotted=false;
- const own=()=>life.has(car.kind)?life.car(car.kind):null,player=()=>nameOf(car.kind);
+ const own=()=>life.has(car.kind)||life.lent===car.kind?life.car(car.kind):null,player=()=>nameOf(car.kind);
  const isLow=()=>own().fuel<tanks[car.kind]*.15;
  function fit(){
   sound.tune(own(),own()?gain(own(),specs[car.kind]):0);car.spec=life.spec(car.kind);empty=own()?own().fuel<=0:null;boxes?.sync();
@@ -95,6 +95,11 @@ export function careerMode(host){
  /** The shut lot at whose fence the car stands. */
  const barred=()=>{const p=placeAt(car.x,car.z,3);return p&&lotFences.some(f=>f.shop===p&&f.shut)?p:null};
 
+ // --- a car of the lot, lent for a minute: {left,price,back: his own car and where it stands,near: that one is being made ready}
+ let lent=null;
+ /** Says why nothing else goes on meanwhile. */
+ const trying=()=>{if(lent){if(host.paused())panel('');notify('Vispirms beidz izmēģinājuma braucienu',3200)}return !!lent};
+
  // --- the ordinary races also wait where they start, on the map and as a ring on the road
  const spots=raceSpots().filter(p=>!p.event.together||host.online);let ring=null,aimed=null,known='',street=false;const folk=streetFolk(spots); // the ring he stands in, {id,goal} of the one marked on the map, and whether the card was opened from a ring
  const waits=e=>'pēc '+(e.after-s.beaten)+(e.after-s.beaten===1?' uzvarēta bosa':' uzvarētiem bosiem');
@@ -103,7 +108,7 @@ export function careerMode(host){
   if(!e.boss)return 'Atvērsies '+waits(e)+'.';
   const i=ladder.indexOf(e),{left:n,of}=life.asks(e);return i>s.beaten?'Vispirms uzvari '+ladder[i-1].whom+'.':'Uzvari vēl '+n+(of?' no '+of+' sacīkstēm.':n===1?' parastu sacīksti.':' parastas sacīkstes.');
  };
- const free=()=>host.told()&&!race&&!test&&!scene&&!patrol.chasing&&!boxes.moving&&!host.errand();
+ const free=()=>host.told()&&!lent&&!race&&!test&&!scene&&!patrol.chasing&&!boxes.moving&&!host.errand();
  function openRaces(){
   const now=free()?s.beaten+':'+life.ready+':'+spots.filter(p=>s.wins[p.id]).length:'';if(now===known)return;
   known=now;for(const p of spots){p.shut=!p.event.together&&!life.open(p.id);p.won=s.wins[p.id]>0;p.pay=p.event.together?'':euro(p.won?p.event.again:p.event.prize)}
@@ -221,6 +226,7 @@ export function careerMode(host){
    row(bit('em',mine+' ZS'),bit('span',more?'Tev ir par '+Math.abs(more)+' ZS '+(more>0?'vairāk':'mazāk'):'Jauda ir vienāda',more<0?'less':''),bit('em',x.ps+' ZS'))]:[]));
  }
  function show(e){
+  if(trying())return;
   if(e.together)return host.meet(e.course);
   const lines=bosses[e.talk],dark=!e.night||sky.night>=DARK,r=route(e),again=s.wins[e.id],boss=bossOf(e),drift=e.type==='drifts',first=life.before(e.id);
   if(first)return show(first);
@@ -299,7 +305,7 @@ export function careerMode(host){
  }
  /** A race with the other players, see together.js: `o` is {race,route,left,over,quiet}, quiet when it decides itself who has won. Returns how to end it from outside, or null when he cannot come. */
  function together(o){
-  if(!host.told()||test||scene||race||patrol.chasing||host.waiting())return null;
+  if(!host.told()||lent||test||scene||race||patrol.chasing||host.waiting())return null;
   boxes.cancel();starting=true;host.leave();starting=false;stop();walkOff();
   event=o.route;race=o.race;group=o;asked=meetOf(o.route);finished=0;dropped=null;passes=null;phone.begin('');
   patrol.end();fallen=damageCount();grid(o.route);
@@ -425,16 +431,17 @@ export function careerMode(host){
  // The categories of the turbo workshop and of the paint shop. The others have a single list.
  const kilos=n=>Math.round(n).toLocaleString('lv')+' kg';let tab='motors',words='';
  function tabs(k){
-  const row=$('shopTabs'),list=k==='turbo'?[['motors','Motors'],...(fits(car.kind,'pilnpiedzina')?[['piedzina','Piedziņa']]:[]),['svars','Svars'],['piekare','Piekare'],['bremzes','Bremzes'],['stavoklis','Stāvoklis',null,life.mendCost(car.kind)]]:k==='krasotava'?[['krasa','Krāsa','paint-icon'],['buferi','Buferi','bumper-icon'],['diski','Diski','riepas-icon'],['neons','Neons','neon-icon'],['remonts','Remonts','wrench-icon',life.rustCost(car.kind)||life.repairCost(car.kind)]]:[];
+  const row=$('shopTabs'),list=k==='turbo'?[['motors','Motors'],...(fits(car.kind,'pilnpiedzina')?[['piedzina','Piedziņa']]:[]),['svars','Svars'],['piekare','Piekare'],['bremzes','Bremzes'],['stavoklis','Stāvoklis',null,life.mendCost(car.kind)]]:k==='krasotava'?[['krasa','Krāsa','paint-icon'],['buferi','Buferi','bumper-icon'],['diski','Diski','riepas-icon'],['neons','Neons','neon-icon'],['remonts','Remonts','wrench-icon',life.rustCost(car.kind)||life.repairCost(car.kind)]]:k==='placis'?[['pirkt','Pirkt','car-icon'],['izmeginat','Izmēģināt','key-icon']]:[];
   if(!list.some(([id])=>id===tab))tab=list[0]?.[0]||'motors';
   row.hidden=!list.length;row.replaceChildren(...list.map(([id,name,icon,due])=>{
    const b=document.createElement('button');if(!icon&&k==='turbo')icon=partIcon(id==='stavoklis'?'remonts':id);if(icon)b.innerHTML='<svg viewBox="0 0 24 24"><use href="#'+icon+'"/></svg>';b.append(name);b.classList.toggle('due',!!due);b.dataset.tab=id;b.setAttribute('aria-pressed',String(id===tab));
-   b.onclick=()=>{tab=id;counter(words);row.querySelector('[data-tab='+id+']').focus({preventScroll:true})};return b;
+   b.onclick=()=>{tab=id;if(k==='placis'){order=null;world.ahead(null);sale(lotAt(shop),pick(id==='pirkt'?talk.placis.hello:talk.placis.trial))}else counter(words);row.querySelector('[data-tab='+id+']').focus({preventScroll:true})};return b;
   }));
  }
  const ready=()=>shop&&Math.abs(car.speed)<.6&&!race&&!test&&!patrol.chasing;
  function enter(){
   if(race?.state==='home')return race.skip();
+  if(lent)return handBack();
   if(boxes.moving)return boxes.skip();
   if(ring&&!shop){
    if(ring.shut)return notify('Atvērsies '+waits(ring.event),3200);
@@ -449,7 +456,7 @@ export function careerMode(host){
   if(k==='garazas')return boxes.enter();
   if(lot){
    if(!life.lotOpen(lot))return notify(pick(talk.placis.closed)+' Vispirms uzvari '+whoOpens(shop)+'.',3600);
-   sale(lot,pick(talk.placis.hello));return panel('shop');
+   tab='pirkt';sale(lot,pick(talk.placis.hello));return panel('shop');
   }
   if(!own())return notify(player()+' iztiek bez darbnīcas un bez uzpildes. Atbrauc ar citu auto',3600);
   // He looks over his shoulder the first time, as long as they still have a race to drive.
@@ -463,21 +470,22 @@ export function careerMode(host){
  function sale(lot,say){
   tabs('placis');$('shopBuy').hidden=true;
   const box=$('offers');$('shopKind').textContent=jobs.placis[0];$('shopName').textContent=placeOf(lot).short;$('shopSay').textContent=say;box.replaceChildren();
+  const trial=tab==='izmeginat';
   for(const c of lot.cars){
    const have=life.owns(c.kind),room=life.full?Math.max(...life.cars.map(life.resale)):0,power=specs[c.kind]?Math.round(peak(specs[c.kind]).ps*(1+gain({...c.tuned},specs[c.kind])))+' ZS · ':'';
-   choice(box,{title:nameOf(c.kind)+(c.name?' · '+c.name:''),text:power+(have?'Tev tāds jau ir':c.tuned?fitted(c.tuned):garage.find(g=>g.id===c.kind).detail),side:have?'✓':euro(c.price),disabled:have||s.money+room<c.price,act:()=>life.full?trade(lot,c):bought(lot,c)});
+   choice(box,{title:nameOf(c.kind)+(c.name?' · '+c.name:''),text:power+(have?'Tev tāds jau ir':c.tuned?fitted(c.tuned):garage.find(g=>g.id===c.kind).detail),side:have?'✓':euro(trial?TRIAL.price:c.price),disabled:have||(trial?s.money<TRIAL.price:s.money+room<c.price),act:()=>trial?bought(lot,c,null,null,borrow):life.full?trade(lot,c):bought(lot,c)});
   }
-  facts('shopFacts',[['Tavā makā',euro(s.money)],['Garāžās',life.cars.length+' no '+s.boxes.length]]);
+  facts('shopFacts',[['Tavā makā',euro(s.money)],trial?['Izmēģinājums','1 minūte · '+euro(TRIAL.price)]:['Garāžās',life.cars.length+' no '+s.boxes.length]]);
  }
  /**
   * The new car is made with its shaders while the panel is open, a little in every frame, and only then paid for:
-  * made at the moment he gets in, it stopped the picture. `first` is what has to be done before, false calls it off.
+  * made at the moment he gets in, it stopped the picture. `first` is what has to be done before, false calls it off. `then` is borrow() for a trial drive.
   */
  let order=null;
- function bought(lot,c,instead,first){
+ function bought(lot,c,instead,first,then=pay){
   for(const b of $('offers').querySelectorAll('button'))b.disabled=true;
   $('shopSay').textContent='Brīdi, pabraucam '+nameOf(c.kind)+' priekšā…';
-  const pending=order={kind:c.kind,made:false,act(){if(!first||first())pay(lot,c,instead)}};
+  const pending=order={kind:c.kind,made:false,act(){if(!first||first())then(lot,c,instead)}};
   if(!available(c.kind)){
    pending.loading=true;
    loadCar(c.kind).then(()=>{pending.loading=false},()=>{
@@ -499,6 +507,30 @@ export function careerMode(host){
   const paid=instead&&life.resale(instead);if(life.buyCar(lot,c,instead)!=='ok')return;
   host.choose(c.kind);sound.cash();notify('Nopirkts: '+nameOf(c.kind)+(instead?', pārdots: '+nameOf(instead)+' par '+euro(paid):'')+'. '+pick(talk.placis.sold),5200);
  }
+ /** Out of the lot in one of its cars. His own waits where it stands, and the clock goes only while he drives. */
+ function borrow(lot,c){
+  if(host.room()){panel('');return notify('Istabā ar draugiem auto izmēģināt nevar. Vispirms izej no istabas',4200)}
+  const back={kind:car.kind,x:car.x,z:car.z,dir:car.dir};if(life.lend(lot,c)!=='ok')return;
+  host.quietGoal();lent={left:TRIAL.seconds,price:c.price,back,near:false};
+  host.drive(c.kind);panel('');sound.cash();notify(nameOf(c.kind)+' ir tavs uz vienu minūti · −'+euro(TRIAL.price),4200);
+ }
+ /** The lent car goes back to the lot and he into his own, by himself or because the time is up. */
+ function handBack(){
+  if(!lent)return false;
+  const {left,price,back}=lent,name=nameOf(car.kind),chased=patrol.chasing;
+  if(chased)caught();else patrol.end();
+  lent=null;life.giveBack();$('mission').hidden=$('trialEnd').hidden=true;
+  host.place(back,'Atpakaļ uz placi…');host.drive(back.kind);
+  if(!chased)notify((left>0?'Izmēģinājums beigts. ':'Minūte galā! ')+name+' maksā '+euro(price),4800);
+  return true;
+ }
+ function paintTrial(){
+  if(lent.left<=0)return handBack();
+  $('mission').hidden=$('trialEnd').hidden=false;$('cargo').hidden=true;$('missionIcon').setAttribute('href','#key-icon');
+  write('missionName',player());write('missionInfo','Izmēģinājums');
+  const n=Math.ceil(lent.left);write('missionTime',Math.floor(n/60)+':'+String(n%60).padStart(2,'0'));$('missionTime').classList.toggle('late',n<=10);
+ }
+ $('trialEnd').onclick=()=>{$('trialEnd').blur();handBack()};
  /** All garages are taken: he has one more built, or one of his cars goes in part payment. */
  function trade(lot,c){
   const box=$('offers');$('shopSay').textContent='Garāžās nav vietas, tev jau ir '+life.cars.length+' auto. Kuru atdosi, lai ņemtu '+nameOf(c.kind)+' par '+euro(c.price)+'?';box.replaceChildren();
@@ -906,6 +938,7 @@ export function careerMode(host){
  function toggle(back){
   street=false;
   if(host.paused()==='career')return panel('');
+  if(trying())return;
   if(!race)walkOff();
   if(back!==true&&host.paused()!=='intro'||!chosen){chosen=life.next()||ladder.at(-1);screen='list'}
   $('careerCar').textContent=[euro(s.money),player(),specs[car.kind]&&Math.round(peak(own()?life.spec(car.kind):specs[car.kind]).ps)+' ZS'].filter(Boolean).join(' · ');
@@ -965,6 +998,7 @@ export function careerMode(host){
  }
  /** How to get every car: the next step on top, then all of them with the way there. */
  function guide(){
+  if(trying())return;
   street=false;if(!race)walkOff();
   const free=!race&&!test&&host.told()&&!patrol.chasing,{title,text,go}=nextStep(life,nameOf);
   $('howTitle').textContent=title;$('howText').textContent=text;
@@ -1116,6 +1150,8 @@ export function careerMode(host){
   /** The race the story begins with, and the metres left in it. */
   tale(){start(TALE)},get left(){return race?.left??Infinity},
   get returnTo(){return returnTo},
+  /** He drives a car of a lot for a minute. `busy` also tells him that something else has to wait. */
+  get trying(){return !!lent},busy:trying,handBack,
   get racing(){return !!race},get testing(){return !!test},
   /** The car stands on the rollers and must not be driven. */
   get parked(){return !!test||boxes.moving},
@@ -1162,6 +1198,11 @@ export function careerMode(host){
    if(scene)return 0;
    if(life.fight&&!race&&!host.paused())walkOff(); // on the road again without the next race
    if(boxes.step(dt))return 0;
+   if(lent){
+    if(!world.changing)lent.left-=dt; // not while the picture still shows the old one
+    // His own car is made again in time, so that the picture does not stop when he is back in it.
+    if(!lent.near&&lent.left<20){lent.near=true;world.ahead(lent.back.kind)}
+   }
    if(test){
     test.step(dt);if(life.step(dt,car.kind,test.engine).length)rotted=true;car.engine=test.engine;car.spin=test.wheel;car.gas=0;
     if(test.phase==='done')car.spin=0;
@@ -1190,6 +1231,7 @@ export function careerMode(host){
    paintPolice();
    if(busted){busted=false;stop();return panel('results')}
    if(race?.state==='done'&&finished>1.1)return over();
+   if(lent)paintTrial();
    if(race){
     const {state,time,count,table,knock,duel,field}=race,n=Math.ceil(count); // each of them is put together anew when it is asked for
     $('count').hidden=!!race.lights||state!=='countdown'&&time>1;paintDrag(dt);write('count',state==='countdown'?String(n):'Aiziet!');$('count').classList.toggle('go',state!=='countdown');
@@ -1202,7 +1244,7 @@ export function careerMode(host){
    if(test)paintTest();
    world.rust(life.look(car.kind).rust);
    if(host.told()&&s.prize&&!scene&&!race&&!test&&!patrol.chasing&&!host.waiting()&&!host.act(AFTER[s.prize]||[]))handOver();
-   const busy=!host.told()||race||scene||patrol.chasing||boxes.moving,box=busy?null:boxes.prompt();
+   const busy=!host.told()||lent||race||scene||patrol.chasing||boxes.moving,box=busy?null:boxes.prompt();
    if(rotted&&!busy&&!test){rotted=false;notify(pick(talk.krasotava.back),5200)}
    if(!s.remonts)firstFault(dt,!busy&&!test&&!host.paused()&&!host.errand());
    lock();shop=busy?null:box?.shop||nearShop(car.x,car.z)||!nearRace(car.x,car.z)&&barred()||null;
