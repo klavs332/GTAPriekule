@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.443',date:'27.12.2026.',title:'Notriekta zīme vairs neaptur spēli',changes:[
+  ['Notriekta zīme vairs neaptur spēli',
+   'Lēnākos telefonos spēle vairs neiestrēgst, kad notriec zīmi, stabu vai žogu']
+ ],numbers:[['Garākais kadrs, notriecot zīmi lēnā telefonā','0,59 s','0,16 s']]},
  {version:'0.442',date:'27.12.2026.',title:'Drags telefonā ar diviem īkšķiem',changes:[
   ['Drags telefonā ar diviem īkšķiem',
    'Pārslēdz ar kreiso īkšķi: liela poga ir tieši virs stūrēšanas',
