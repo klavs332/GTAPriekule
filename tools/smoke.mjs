@@ -537,7 +537,7 @@ function test(){
      check(!el('results').hidden&&text('resultsOrder').includes('Tu')&&!text('resultsOrder').includes('nefinišēja'),'finished the race '+el('results').hidden+text('resultsTitle')+text('resultsOrder')+text('raceTimer')+' '+text('speed')+text('raceInfo')+text('distance'));
      run(1);check(aim()?.textContent==='Braukt tālāk','results');
      hit('left');check(aim()===el('resultsCareer'),'to the left');hit('a');check(!el('career').hidden,'career from the results');hit('b');check(el('overlay').hidden,'closed');
-     const waits=()=>{el('toast').textContent='';for(let i=0;i<250;i++)if(free())return true;return false};
+     const waits=()=>{el('toastText').textContent='';for(let i=0;i<250;i++)if(free())return true;return false};
      check(waits()&&!told(),'after it he hears where it is repaired: '+text('toast'));check(waits()&&!told(),'again when something took its place');run(70);check(told(),'he has read it');check(!waits(),'only once');
      hit('menu');check(!el('menu').hidden&&aim().matches('[data-close]'),'pause on resume');
      for(let i=0;i<6&&aim()!==el('goSettings');i++)hit('down');check(aim()===el('goSettings'),'settings with the pad');

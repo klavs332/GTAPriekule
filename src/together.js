@@ -75,6 +75,13 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
  // The stakes that lie on the table, by the number of the race: {euro,startAt}. Whoever closes the page has lost his.
  const held=new Map(),euro=n=>n.toLocaleString('lv')+' €',purse=()=>Math.max(0,Math.floor(money()));
  let call=null,chosen=courses[0],run=null,shown='';
+ // The flag only opens the invitation. Joining still takes an explicit tap on meetGo.
+ let expanded=false;
+ function expand(value){
+  expanded=value;$('meetPeek').setAttribute('aria-expanded',String(value));
+  $('meetCall').classList.toggle('expanded',value);
+ }
+ $('meetPeek').onclick=()=>expand(!expanded);
  const now=()=>performance.now(),inside=()=>call?.in.includes(net.id),left=()=>Math.max(0,Math.ceil((call.at-now())/1000));
  /** What the button of the invitation does now: 'join', 'go' or ''. */
  const deed=()=>!call?'':call.pick?inside()&&left()?'pick':'':!inside()?call.in.length<8?'join':'':call.by===net.id&&call.in.length>1?'go':'';
@@ -189,6 +196,7 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
    :!dare.ask?[dare.who.name+' · '+(dare.euro?'likme '+euro(dare.euro):'bez naudas'),'Gaidi atbildi · '+wait()+' s','Atsaukt']
    :[dare.who.name+(dare.first?' piedāvā ':' izaicina uz dragu ')+(dare.euro?(dare.first?'':'par ')+euro(dare.euro):'bez naudas')+' · '+carName(dare.who.kind),'Atbildēt · '+wait()+' s','Nē'],idle=!!dare&&!dare.ask,key=['d',title,text,busy()].join('|');
   if(key===shown)return true;shown=key;
+  $('meetCall').classList.toggle('invitation',false);
   $('meetTitle').textContent=title;$('meetText').textContent=text;$('meetGo').disabled=idle;$('meetNo').hidden=!no;$('meetNo').textContent=no;
   $('meetGo').classList.toggle('keyless',idle||busy());$('meetCall').hidden=false;return true;
  }
@@ -203,6 +211,8 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
   const missing=call.drive&&!inside()&&!first(call.drive),what=missing?'':deed(),n=call.in.length,title=(inside()?call.route.name:call.name+' aicina: '+call.route.name+' · '+metres(call.route.length))+(call.drive?' · '+call.drive:'')+' · piesakušies: '+n,
    text=(missing?'Nav '+call.drive+' auto':what==='pick'?'Izvēlēties auto':what==='join'?'Piedalīties':what==='go'?call.drive?'Sākt auto izvēli':'Sākt tagad':inside()?n>1?'Tu brauc':'Gaidi citus':'Vietu vairs nav')+' · '+left()+' s',key=[title,text,what,busy()].join('|');
   if(key===shown)return;shown=key;$('meetNo').hidden=true;
+  $('meetCall').classList.toggle('invitation',!inside());
+  $('meetSeconds').textContent=left()+' s';
   $('meetTitle').textContent=title;
   $('meetText').textContent=text;$('meetGo').disabled=!what;$('meetGo').classList.toggle('keyless',!what||busy());$('meetCall').hidden=false;
  }
@@ -317,6 +327,7 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
    }else if(m.t==='rn'){
     const route=courses.find(r=>r.id===m.r);if(!route)return;
     const fresh=call?.no!==m.no,opening=m.pick&&(fresh||!call.pick);
+    if(fresh)expand(false);
     call={no:m.no,by:m.by,name:m.name,route,at:now()+m.left,in:m.in,drive:m.drive,pick:m.pick,kind:m.cars?.[m.in.indexOf(net.id)]};
     if(inside()){
      prepare(route,car,{ms:3});

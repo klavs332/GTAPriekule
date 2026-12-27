@@ -230,3 +230,19 @@ test('The race at Līgo: its card, the cars that are in the way, and the time fo
   s.state='done';s.result={time:201.5};t.race.over();m.paint();assert.deepEqual(t.done,['ligo5',201.5]);assert.equal(t.ahead,null);
  }finally{performance.now=real}
 });
+
+test('The phone flag opens and closes a race invitation without joining',()=>{
+ const {m,$,sent}=table([]);
+ const invite=no=>m.hear({t:'rn',r:'diena1',no,by:2,name:'Anna',in:[2],left:20000});
+ const state={};
+ $('meetPeek').setAttribute=(key,value)=>state[key]=value;
+ invite(41);
+ assert.equal(state['aria-expanded'],'false');
+ assert.match($('meetSeconds').textContent,/^\d+ s$/);
+ $('meetPeek').onclick();assert.equal(state['aria-expanded'],'true');
+ invite(41);assert.equal(state['aria-expanded'],'true');
+ $('meetPeek').onclick();assert.equal(state['aria-expanded'],'false');
+ $('meetPeek').onclick();invite(42);assert.equal(state['aria-expanded'],'false');
+ assert.deepEqual(sent,[]);
+ $('meetPeek').onclick();$('meetGo').onclick();assert.deepEqual(sent,[{t:'rj',no:42}]);
+});

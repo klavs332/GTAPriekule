@@ -67,3 +67,25 @@ export function inbox(saved=null,save=()=>{}){
  };
  return s;
 }
+
+/** Two lines at a time. Prefer punctuation near the end of a line, and leave
+ * even a short final page on screen long enough to read. */
+export function subtitles(text,fits){
+ const words=text.split(' '),lines=[],pages=[];
+ for(let i=0;i<words.length;){
+  let j=i+1,stop=i;
+  while(j<words.length&&fits(words.slice(i,j+1).join(' '))){
+   if(/[.!?,:]$/.test(words[j]))stop=j+1;
+   j++;
+  }
+  if(j<words.length&&stop-i>=(j-i)/2)j=stop;
+  lines.push(words.slice(i,j).join(' '));i=j;
+ }
+ let total=0;
+ for(let i=0;i<lines.length;i+=2){
+  const words=lines.slice(i,i+2).join('\n');
+  total+=Math.max(24,words.length);
+  pages.push({words,end:total});
+ }
+ return part=>(pages.find(p=>part*total<p.end)||pages.at(-1)).words;
+}
