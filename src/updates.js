@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.331',date:'27.12.2026.',title:'Braucams stadiona aplis pie Priekules sporta halles',changes:[
+  ['Skolas stadions',
+   'Pie sporta halles vari braukt pa sešus metrus platu stadiona apli ar asfalta saķeri. Vidū paliek zāle',
+   'Skrejceļš ir redzams arī kartē']
+ ]},
  {version:'1.330',date:'27.12.2026.',title:'Atsevišķs riteņu iznesums priekšā un aizmugurē un vēl 2 jaunumi',changes:[
   ['Riteņu iznesums',
    'Pie Pulvera sadaļā Diski → Iznesums priekšējos un aizmugurējos riteņus tagad var regulēt atsevišķi',
