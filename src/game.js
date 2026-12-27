@@ -20,7 +20,7 @@ import {CALM,FAST,evenPace,screenWatch} from './quality.js';
 import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,rainy,rememberRain,seasonLink} from './season.js';
-import {touch,apple,level,poor,ultra,plus,graphicsChoice,phoneChoice,below,nameOf,slept,stepDown,phoneFallback,takeFall,underway,diedWhere,sceneWatch,cardName} from './device.js';
+import {touch,apple,level,poor,ultra,hd,drawn,graphicsChoice,phoneChoice,below,slept,stepDown,phoneFallback,takeFall,underway,diedWhere,sceneWatch,cardName} from './device.js';
 import {xbox,guestName} from './xbox.js';
 import {graphicsKinds,graphicsNames,graphicsSays} from './graphics-choice.js';
 import {frameMeter,framePanel} from './fps.js';
@@ -117,7 +117,7 @@ function notify(s,duration=2100,destination){
 }
 /** The graphics have been slow for half a minute. A level the player has chosen stays until they change it. */
 function tooHeavy(){
- const lighter=graphicsNames[below(nameOf({level,poor,ultra,plus}))],what=touch?'telefonam':'datoram';
+ const lighter=graphicsNames[below(drawn)],what=touch?'telefonam':'datoram';
  tell((touch?phoneChoice:graphicsChoice).value?`Šī grafika ${what} ir par smagu. Iestatījumos pie “Grafika” izvēlies “${lighter}”, un spēle ies gludāk`
   :`Šī grafika ${what} ir par smagu. Nākamreiz spēle sāksies ar vieglāku un ies gludāk`,7000);
 }
@@ -287,7 +287,7 @@ async function run(){
      :'Svarīgāks ir kadru skaits. Ja videokarte netiks līdzi, attēls būs mazāk ass',6000);
  };
  // The graphics of a computer or a phone. Everything in the town is made for one level, so a new one starts with the next loading.
- const chosen=touch?phoneChoice:graphicsChoice,drawn=nameOf({level,poor,ultra,plus}),drawnFor=chosen.value;
+ const chosen=touch?phoneChoice:graphicsChoice,drawnFor=chosen.value;
  const kinds=graphicsKinds(drawn);
  function looksLike(){
    const now=chosen.value;
@@ -338,20 +338,21 @@ async function run(){
  fitView();
  // The frame rate and the graphics level beside the clock, off until somebody wants to know.
  // 'ja' is that line, 'viss' the panel below it with the lows and the graph.
+ const graphicsLevel=hd||ultra?drawn:poor?'poor':level;
  const rateKinds=['nē','ja','viss'];let fps=null,rateKind;
  function showRate(kind){
-   rateKind=rateKinds.includes(kind)?kind:'nē';const on=rateKind!=='nē',all=rateKind==='viss',name=ultra?drawn:poor?'poor':level;
-   fps=all?framePanel(name,$):on?frameMeter(name,text=>{$('fps').textContent=text}):null;
+   rateKind=rateKinds.includes(kind)?kind:'nē';const on=rateKind!=='nē',all=rateKind==='viss';
+   fps=all?framePanel(graphicsLevel,$):on?frameMeter(graphicsLevel,text=>{$('fps').textContent=text}):null;
    $('fps').textContent='';$('fps').hidden=!on||all;$('fpsPanel').hidden=!all;
    for(const [button,state,yes] of [['showFps','fpsState',on],['showFpsAll','fpsAllState',all]]){$(state).textContent=yes?'Rāda':'Nerāda';$(button).setAttribute('aria-pressed',String(yes))}
  }
  const setRate=kind=>{showRate(kind);save('fps',rateKind)},switchRate=()=>setRate(rateKinds[(rateKinds.indexOf(rateKind)+1)%3]);
  showRate(read('fps'));$('showFps').onclick=()=>setRate(fps?'nē':'ja');$('showFpsAll').onclick=()=>setRate(rateKind==='viss'?'ja':'viss');
  // Where the time of every frame goes, saved as a file for those who work on it.
- const recorder=perfPanel({find:$,read,save,address:location.href,say:notify,info:()=>({versija:updates[0].version,grafika:ultra?drawn:poor?'poor':level,ziema:winter,telefons:touch,ekranaHz:hertz,kadruIzvele:rate,videokarte:cardName(),
+ const recorder=perfPanel({find:$,read,save,address:location.href,say:notify,info:()=>({versija:updates[0].version,grafika:graphicsLevel,ziema:winter,telefons:touch,ekranaHz:hertz,kadruIzvele:rate,videokarte:cardName(),
    parluks:navigator.userAgent,kodoli:navigator.hardwareConcurrency||0,atminaGB:navigator.deviceMemory||0,ekrans:[globalThis.screen.width,globalThis.screen.height,devicePixelRatio],attels:[$('scene').width,$('scene').height]})});
  // Why the frames of all players are uneven, in sums without a name. Always on, for everybody.
- {const counter=hitchCount();if(sendHitches(counter,()=>({versija:updates[0].version,grafika:ultra?drawn:poor?'poor':level,telefons:touch,ziema:winter,karte:counter.card+(apple?` ${Math.min(globalThis.screen.width,globalThis.screen.height)}x${Math.max(globalThis.screen.width,globalThis.screen.height)}`:''),
+ {const counter=hitchCount();if(sendHitches(counter,()=>({versija:updates[0].version,grafika:graphicsLevel,telefons:touch,ziema:winter,karte:counter.card+(apple?` ${Math.min(globalThis.screen.width,globalThis.screen.height)}x${Math.max(globalThis.screen.width,globalThis.screen.height)}`:''),
   b:[world.sharp,world.far,steady.every>1?1:0].map(v=>Math.round(v*100))}))){perf.count(counter);if(diedWhere())counter.tell('nokrita, '+diedWhere())}}
  // How strong the opponents of the career are, see difficulty.js. A race that is on keeps what it began with.
  let difficulty=Object.hasOwn(levels,read('grutiba'))?read('grutiba'):NORMAL;

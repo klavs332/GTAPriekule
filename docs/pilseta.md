@@ -28,7 +28,7 @@ Vasarā `grassTint()` failā `src/grass.js` piešķir laima zaļu toni mauriņie
 
 `src/colour-grade.js` pielāgo ēnu, saules un zaļumu toņus diennakts laikam, nokrišņiem un gadalaikam. Visvairāk tas pastiprina blāvās krāsas, mazāk jau košos toņus, dziļas ēnas un spilgtu gaismu. `src/light.js` šo korekciju lieto visos grafikas līmeņos. Arī debesis un ūdens izmanto to pašu krāsu korekciju. Izvēlnes un instrumenti paliek savās krāsās.
 
-Visos grafikas līmeņos `src/light.js` pielāgo izkliedēto gaismu virsmas slīpumam un virzienam pret sauli. Gaisa perspektīva sākas 10 m no kameras. Tā pakāpeniski mazina tālu objektu kontrastu, pie zemes vairāk nekā koku galotnēs. Lietū efekts ir stiprāks. Parastā, Ultra un Ultra+ grafika izmanto debess krāsu skata virzienā no `src/heaven.js`, vieglākie līmeņi izmanto miglas krāsu. Redzamības robežu joprojām nosaka esošā migla.
+Visos grafikas līmeņos `src/light.js` pielāgo izkliedēto gaismu virsmas slīpumam un virzienam pret sauli. Gaisa perspektīva sākas 10 m no kameras. Tā pakāpeniski mazina tālu objektu kontrastu, pie zemes vairāk nekā koku galotnēs. Lietū efekts ir stiprāks. Telefonā HD un datorā Parastā, Ultra un Ultra+ grafika izmanto debess krāsu skata virzienā no `src/heaven.js`, vieglākie līmeņi izmanto miglas krāsu. Redzamības robežu joprojām nosaka esošā migla.
 
 Ultra+ grafikā virs gubu mākoņiem slīd plānas augsto mākoņu joslas. Gubu mākoņu malas pret sauli ir gaišākas. Caur lapotnes ārmalām spīd gaisma, un stumbriem līdz 14 m attālumam var saskatīt smalkākas mizas rievas. Vasarā stiebri maina gaišumu, liecoties vējā, un pļavas ziediem ir astoņas ziedlapas.
 

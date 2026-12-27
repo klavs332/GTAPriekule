@@ -1,14 +1,15 @@
 // The sky and the air for computers: the colours of the whole sky for every hour, real summer clouds that
 // drift and take their light from the hour, and a haze that ends in the very sky behind it.
-// Phones keep the panorama in light.js.
+// Phones use it only in HD. Other phone levels keep the panorama in light.js.
 import * as T from 'three';
 import picture from '../data/materials/makoni.jpg';
 import {winter,december,showers} from './season.js';
-import {calm,light,medium,ultra,plus} from './device.js';
+import {calm,light,medium,ultra,plus,hd} from './device.js';
+import {handOver} from './memory.js';
 import {fine} from './fine.js';
 import {SUN,gloom,nightDeclare,sky,veer} from './night.js';
 
-export const rich=!light&&!medium;
+export const rich=hd||!light&&!medium;
 /** Degrees that the sun stands above the horizon by day, see light.js. */
 const NOON=38;
 
@@ -109,7 +110,7 @@ vec3 airColour(vec3 v,float shut){
 export function clouds(){
  const t=fine(picture,{always:true});
  t.wrapT=T.ClampToEdgeWrapping;t.generateMipmaps=false;t.minFilter=T.LinearFilter;t.anisotropy=1;
- return t;
+ return handOver(t);
 }
 const SPAN=56,PICTURED=43.07; // degrees from the horizon to the top of the picture, and to the sun in it
 /** Replaces outdoors() of light.js in the dome. `rotation` brings the sun of the photograph under the real one. */

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {isXbox} from '../src/xbox.js';
-import {isIOS17} from '../src/graphics-choice.js';
+import {graphicsKinds,isIOS17} from '../src/graphics-choice.js';
 import {gameContext} from '../src/webgl.js';
-import {below,fallAt,newerPhone,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,plusFor,slowWatch,wellWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
+import {below,hdFor,fallAt,newerPhone,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,plusFor,slowWatch,wellWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
 const android={touch:true,agent:'Mozilla/5.0 (Linux; Android 10; K) Chrome/140',memory:8,cores:8,now:1e12};
 test('an ordinary Android phone gets the middle level',()=>{
  assert.equal(levelFor(android),'medium');assert.equal(levelFor({...android,memory:4}),'medium');
@@ -28,6 +28,18 @@ test('the player of a phone can choose, and the address decides before that',()=
   assert.equal(levelFor({...android,memory:2,slow:1e12,choice}),level);assert.equal(poorFor({...android,memory:2,slow:1e12,level,choice}),poor)}
  assert.equal(levelFor({...android,query:'?atrs',choice:'videja'}),'light');assert(poorFor({...android,level:'light',query:'?ziema&atrs'}));
  assert(!poorFor({...android,memory:2,level:'light',query:'?viegls',choice:'atra'}));});
+test('HD is a manual phone choice and keeps the usual town for each platform',()=>{
+ for(const ios of [true,false]){
+  const phone={...android,agent:ios?'iPhone':android.agent,choice:'hd'};
+  const level=levelFor(phone),hd=hdFor(phone),kinds=graphicsKinds('',true,!ios);
+  assert.equal(level,ios?'light':'medium');assert(!poorFor({...phone,level}));assert(hd);
+  assert.equal(nameOf({level,hd}),'hd');assert.equal(kinds.at(-1),'hd');
+  assert.equal(below('hd',ios),kinds.at(-2));assert.equal(kinds.includes('videja'),!ios);
+  assert(!hdFor({...phone,choice:''}));
+  for(const query of ['?atrs','?viegls','?videjs','?pilns','?ultra'])assert(!hdFor({...phone,query}));
+ }
+ assert(!graphicsKinds('',false).includes('hd'));assert(!hdFor({choice:'hd'}));
+});
 test('a computer gets everything and the address can force a level',()=>{
  assert.equal(levelFor({}),'full');
  for(const [q,l] of [['?viegls','light'],['?atrs','light'],['?ziema&videjs','medium'],['?pilns','full']])assert.equal(levelFor({...android,query:q}),l)});
