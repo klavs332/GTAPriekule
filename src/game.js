@@ -374,7 +374,7 @@ async function run(){
    b.onclick=()=>{difficulty=id;save('grutiba',id);showLevel();if(mode.racing)notify('Jaunā grūtība sāksies nākamajā sacīkstē',3600)};
  }
  showLevel();
- const keys=new Set(),map=cartography(go,{drivers:()=>net.id?[{name:read('name'),x:car.x,z:car.z,me:true,dev:net.dev},...net.others()]:[],
+ const keys=new Set(),map=cartography(go,{drivers:()=>net.id?[{name:read('name'),x:car.x,z:car.z,me:true,badge:net.badge},...net.others()]:[],
    visit(p){go({...p,exact:true});mode.visit(p.id)},
    aim:p=>mode.aim(p),there:name=>notify('Klāt: '+name),focus:e=>menus.at(e)});
  const bend=bendNote($);
@@ -1064,7 +1064,7 @@ async function run(){
      if(joined)makeRoom();
      invited=info.room;$('roomName').textContent=info.room;$('roomTitle').textContent=info.title||'Istaba';
      $('players').replaceChildren(...list.map(p=>{
-       const li=document.createElement('li'),b=playerName(p.name,p.dev);
+       const li=document.createElement('li'),b=playerName(p.name,p.badge);
        li.append(b,' · '+garage.find(g=>g.id===p.kind)?.name+(p.id===info.me?' · tu':'')+(p.id===info.host?' · saimnieks':'')+(p.done?' · misijas '+missions.filter((m,i)=>p.done>>i&1).length+'/'+missions.length:'')+(DOING[p.doing]?' · '+DOING[p.doing].text:''));
        return li;
      }));
@@ -1115,8 +1115,8 @@ async function run(){
  function drawWho(){
    const [n,who]=playing,say=!net.available?'Spēlētājus redz, kad spēle atvērta no servera, nevis no faila datorā.':!n?'Serveris neatbild.':n>who.length&&who.length?'un vēl '+(n-who.length):'';
    $('whoHead').textContent=n?'Tagad spēlē: '+n:'Kas tagad spēlē';$('whoSay').textContent=say;$('whoSay').hidden=!say;
-   $('whoRows').replaceChildren(...who.map(([name,kind,me,dev])=>{
-     const li=document.createElement('li'),b=playerName(name+(me?' · tu':''),dev),small=document.createElement('small');
+   $('whoRows').replaceChildren(...who.map(([name,kind,me,badge])=>{
+     const li=document.createElement('li'),b=playerName(name+(me?' · tu':''),badge),small=document.createElement('small');
      small.textContent=garage.find(g=>g.id===kind)?.name||'';li.classList.toggle('me',!!me);li.append(b,small);return li;
    }));
  }
