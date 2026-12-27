@@ -289,7 +289,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   corrode(kind,metres,salt){const t=c.car(kind);if(t&&!t.bezrusas&&!RUST.back[kind])t.rusa=Math.min(100,t.rusa+metres/1000*(salt?RUST.salt:RUST.dry))},
   /** Is this one of the cars whose rust comes back within a day? */
   rustsBack:kind=>!!RUST.back[kind],
-  rustCost:kind=>Math.ceil((c.car(kind)?.rusa||0)-.5)*DERUST||0,
+  rustCost(kind){const rust=c.car(kind)?.rusa||0;return rust>0?Math.max(1,Math.round(rust))*DERUST:0},
   derust(kind){
    const cost=c.rustCost(kind);if(cost<=0)return 'have';if(s.money<cost)return 'money';
    s.money-=cost;Object.assign(c.car(kind),{rusa:0,bezrusas:!RUST.back[kind]});c.store();return 'ok';
@@ -550,14 +550,17 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
    * Stage 2, for a car with both big parts. Every figure from 30 to 45 per cent is as likely as
    * any other, whatever the mood or the last result. It replaces the program that was there.
    */
-  stage2(kind){
-   const t=s.cars[kind];
-   if(!t||missing(kind,t).length)return {result:'none'};
+  stage2Price(kind){return stage2.price+missing(kind,s.cars[kind]).reduce((sum,id)=>sum+parts[id].price,0)},
+  stage2(kind,withParts=false){
+   const t=s.cars[kind],need=missing(kind,t);
+   if(!t||need.length&&!(kind==='civic'&&withParts))return {result:'none'};
+   const price=c.stage2Price(kind);
    const range=stage2Range(t.stavoklis);if(!range)return {result:'sick',say:pick(gatis.sick,random)};
    if(s.busy>0)return {result:'busy',say:pick(gatis.still,random)};
-   if(s.money<stage2.price)return {result:'money'};
+   if(s.money<price)return {result:'money'};
    const n=Math.min(range.high,range.low+Math.floor(random()*(range.high-range.low+1))),before=program(t);
-   s.money-=stage2.price;t.stage2=n;t.ecu=0;c.store();
+   s.money-=price;for(const id of need)t[id]=true;
+   t.stage2=n;t.ecu=0;c.store();
    return {result:'ok',n,before,say:pick(gatis.stage2(n),random)};
   },
   /** Does Gatis still have to ask what this program should do at the red line? Once for each car. */

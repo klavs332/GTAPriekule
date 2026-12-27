@@ -967,3 +967,28 @@ test('The 600 PS Civic drives the front wheels and still spins them in third',()
  }
  assert.ok(n>30&&c.speed>100/3.6);
 });
+
+test('Civic and CLS can repair even the first rust and keep it off after loading',()=>{
+ for(const id of ['civic','cls500']){
+  let saved;const c=career({saved:'{"money":2000}',save:t=>saved=t});
+  c.corrode(id,500,false);assert.equal(c.rustCost(id),6);
+  assert.equal(c.derust(id),'ok');assert.equal(c.state.money,1994);
+  const loaded=career({saved});loaded.corrode(id,10000,true);
+  assert.equal(loaded.look(id).rust,0);assert.equal(loaded.derust(id),'have');
+ }
+});
+
+test('Gatis fits and saves a Civic Stage 2, charging only for missing parts',()=>{
+ for(const installed of [[],['hibrids'],['lielsprauslas'],['lielsprauslas','hibrids']]){
+  let saved;const c=rich({random:()=>.9999,save:s=>saved=s});
+  for(const id of installed)assert.equal(c.buy('civic',id),'ok');
+  const bill=5000-installed.reduce((sum,id)=>sum+parts[id].price,0);
+  assert.equal(c.stage2Price('civic'),bill);
+  c.state.money=bill-1;assert.equal(c.stage2('civic',true).result,'money');
+  assert.equal(c.stage2Price('civic'),bill);
+  c.state.money=bill;assert.equal(c.stage2('civic',true).result,'ok');
+  const reloaded=career({saved});
+  assert.equal(reloaded.state.money,0);assert.equal(reloaded.car('civic').stage2,44);
+  assert.deepEqual(missing('civic',reloaded.car('civic')),[]);
+ }
+});

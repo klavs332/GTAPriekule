@@ -8,8 +8,10 @@ import {carPanels} from './imported.js';
 export const civicBody={color:'#d32329',plate:'EG-160',dial:240,axles:[-1.285,1.285],track:.7375,radius:.289,arch:.335};
 export function*civicWheel(w,s,m){
  const rot=[0,0,Math.PI/2],ring=(mat,r,h,x)=>w.add(new T.CylinderGeometry(r,r,h,40),mat,[s*x,0,0],rot);
- ring(m.tread,.287,.158,0);
- w.add(new T.TorusGeometry(.252,.037,10,44),m.rubber,[s*.059,0,0],[0,Math.PI/2,0]);
+ // Keep the centre open when the workshop replaces the stock wheel.
+ w.add(new T.CylinderGeometry(.289,.289,.144,48,1,true),m.tread,[0,0,0],rot);
+ const wall=[[.199,-.085],[.218,-.093],[.258,-.096],[.278,-.088],[.289,-.072]];
+ for(const sign of [1,-1])w.add(new T.LatheGeometry(wall.map(([r,y])=>new T.Vector2(r,y)),48),m.rubber,[0,0,0],[0,0,sign*Math.PI/2]);
  ring(m.black,.207,.166,0);ring(m.steel,.132,.011,.085);
  w.add(new T.TorusGeometry(.192,.012,8,40),m.alloy,[s*.088,0,0],[0,Math.PI/2,0]);
  yield;
@@ -21,7 +23,7 @@ export function*civicWheel(w,s,m){
  for(let i=0;i<4;i++)w.add(new T.CylinderGeometry(.008,.008,.01,6),m.chrome,[s*.106,.04*Math.cos(i*Math.PI/2),.04*Math.sin(i*Math.PI/2)],rot);
 }
 civicWheel.whole=.289;
-export function*buildCivic({outside,cabin,spec,lod,mats}){
+export function*buildCivic({kit,outside,cabin,spec,lod,mats}){
  const glass=finish(enamel(0x102432,280,0x353639),'glass');
  glass.transparent=true;glass.depthWrite=false;glass.opacity=.48;
  const lamp=enamel(0xb9c5cc,190,0x999999),amber=enamel(0xe68620,110),tail=enamel(0x981221,120);
@@ -35,10 +37,15 @@ export function*buildCivic({outside,cabin,spec,lod,mats}){
   a.box(mats.chrome,[0,y,z+Math.sign(z)*.006],[.045,.009,.004]);
  }
  a.box(mats.dark,[0,.299,0],[1.35,.095,3.54]);
- for(const x of [-.7,.7])for(const z of spec.axles)a.add(new T.CylinderGeometry(.33,.33,.15,28),mats.dark,[x,.293,z],[0,0,Math.PI/2]);
+ for(const x of [-.7,.7])for(const z of spec.axles)a.add(new T.CylinderGeometry(.33,.33,.15,16,1,true,0,Math.PI),mats.dark,[x,.293,z],[0,0,Math.PI/2]);
  for(const x of [-.778,.778])a.box(mats.black,[x,.783,.374],[.024,.028,.132],.009);
- a.rod(mats.chrome,[.46,.21,1.68],[.46,.21,2.006],.047,24);
- a.rod(mats.dark,[.46,.21,2.006],[.46,.21,2.009],.039,24);
+ if(kit!=='eg'){
+  const tube=(mat,r,length,z)=>a.add(new T.CylinderGeometry(r,r,length,40,1,true),mat,[.46,.217,z],[Math.PI/2,0,0]);
+  tube(mats.chrome,.055,.29,1.861);
+  a.add(new T.TorusGeometry(.051,.004,8,40),mats.chrome,[.46,.217,2.006]);
+  a.rod(mats.dark,[.46,.217,1.70],[.46,.217,1.945],.048,36);
+  a.add(new T.CylinderGeometry(.047,.047,.061,40,1,true).scale(-1,1,1),mats.dark,[.46,.217,1.9755],[Math.PI/2,0,0]);
+ }
  yield*a.steps();
  const label=plate(spec.plate);
  for(const [z,y,turn] of [[-2.084,.411,Math.PI],[1.902,.727,0]]){

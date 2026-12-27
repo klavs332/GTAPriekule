@@ -313,7 +313,7 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
   if(ultra&&!touring.cabin)finish(mats.mirror,'mirror'); // the Audi and the Škoda do it themselves
  }
  let illuminate;
- if(eg)illuminate=yield*buildCivic({outside,cabin,spec,lod:detail.grid<1?1:0,mats});
+ if(eg)illuminate=yield*buildCivic({kit,outside,cabin,spec,lod:detail.grid<1?1:0,mats});
  else if(avant)illuminate=yield*buildAvant({outside,cabin,spec,lod:detail.grid<1?1:0,mats,kit});
  else if(touring){
  const {surf,sz,length:L}=body;
@@ -390,7 +390,7 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
  // The rear bench stays above the wheel housings.
  inside.box(mats.bolster,[0,.77,.92],[1.3,.12,.48],.05);inside.box(mats.bolster,[0,.95,1.2],[1.3,.43,.14],.06,[.28,0,0]);
  inside.box(mats.trim,model?[0,.81,-.47]:[0,.86,-.52],[1.42,.2,.42],.07);inside.box(mats.trim,[0,.55,.2],[.22,.3,1.2],.04);
- for(const s of [-1,1])inside.box(mats.trim,[s*(model?.69:.775),model?.68:.70,.25],[.04,model?.40:.46,1.9],.015);
+ for(const s of [-1,1])inside.box(mats.trim,[s*(eg?.675:model?.69:.775),model?.68:.70,.25],[.04,model?.40:.46,1.9],.015);
  inside.box(mats.trim,[0,.965,1.44],[1.3,.02,.36],.008);
  if(e46){
   // Low-detail counterparts of the driver's controls seen through the glass.

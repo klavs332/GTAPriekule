@@ -563,6 +563,13 @@ export function careerMode(host){
  }
  const note=box=>{const p=document.createElement('p');p.className='note';box.append(p);return p};
  /** The paint shop: colour, bumpers, wheels and neon to be tried on for nothing, and the rust. */
+ function rustShop(box,rows){
+   const kind=car.kind,t=own();
+   const cost=life.rustCost(kind),back=life.rustsBack(kind);
+   rows.push(['Rūsa',(t.rusa>0&&t.rusa<1?'<1':Math.round(t.rusa))+' %']);
+   choice(box,{icon:partIcon('remonts'),title:'Salabot virsbūvi no rūsas',text:back?(cost?'Izgriezt, iemetināt, nošpaktelēt. Bet godīgi: pēc vienas dienas ('+DAY/60+' min braukšanas) šis auto atkal būs sarūsējis':'Rūsas nav, bet pēc dienas tā būs atpakaļ'):cost?'Izgriezt, iemetināt, nošpaktelēt. Rūsa pazūd un vairs neatgriežas, ātrums nemainās':t.bezrusas?'Rūsas nav un vairs nebūs':'Rūsas vēl nav. Ziemā sāls to atradīs',side:cost?euro(cost):'✓',disabled:!cost||s.money<cost,
+    act(){if(life.derust(kind)==='ok'){tried=false;world.rust(0);sound.spray();host.repainted();counter(pick(talk.krasotava[back?'again':'rust']))}}});
+ }
  function bodyShop(box,rows,repair){
   const t=own(),kind=car.kind;plan??=wears();
   if(tab==='krasa'){
@@ -620,10 +627,7 @@ export function careerMode(host){
    picks(box,'swatches big',[{id:null,label:'Neons izslēgts'},...neons.map(n=>({...n,label:'Neons: '+n.name}))],'neons',(b,o)=>{if(o.id){b.style.background=o.color;b.style.boxShadow='0 0 12px '+o.color}else b.textContent=t.neons?'Izsl.':'Bez'});
    note(box).textContent=t.neons?'Lampas jau ir tavas, krāsu maini par velti.':'Gaisma zem auto, naktī redzama pa gabalu. Lampas maksā '+euro(NEON)+' vienreiz, krāsu pēc tam maini par velti.';
   }else{
-   const cost=life.rustCost(kind),back=life.rustsBack(kind);
-   rows.push(['Rūsa',Math.round(t.rusa)+' %']);
-   choice(box,{icon:partIcon('remonts'),title:'Salabot virsbūvi no rūsas',text:back?(cost?'Izgriezt, iemetināt, nošpaktelēt. Bet godīgi: pēc vienas dienas ('+DAY/60+' min braukšanas) šis auto atkal būs sarūsējis':'Rūsas nav, bet pēc dienas tā būs atpakaļ'):cost?'Izgriezt, iemetināt, nošpaktelēt. Rūsa pazūd un vairs neatgriežas, ātrums nemainās':t.bezrusas?'Rūsas nav un vairs nebūs':'Rūsas vēl nav. Ziemā sāls to atradīs',side:cost?euro(cost):'✓',disabled:!cost||s.money<cost,
-    act(){if(life.derust(kind)==='ok'){tried=false;sound.spray();host.repainted();counter(pick(talk.krasotava[back?'again':'rust']))}}});
+   rustShop(box,rows);
    repair();
   }
  }
@@ -740,7 +744,7 @@ export function careerMode(host){
    offer('pilnpiedzina',{title:'4Motion pilnpiedziņa',text:'Velk visi četri riteņi, labāks starts sniegā un uz grants. Jauda nemainās, auto kļūst '+specs[car.kind]?.haldex?.kg+' kg smagāks',have:'Uzlikta. Aizmugure pieslēdzas pati, kad vajag'});
    offer('blokets',{title:'Haldex vienmēr ieslēgts',text:(t.pilnpiedzina?'':'Vispirms vajag 4Motion. ')+'Aizmugure velk visu laiku: 50 % priekšā, 50 % aizmugurē. Jauda nemainās',have:'Uzlikts. Vienmēr velk 50/50'});
   }else if(k==='turbo'&&tab==='stavoklis'){
-   garageCheck(box,rows);
+   garageCheck(box,rows);if(t)rustShop(box,rows);
   }else if(k==='turbo'){
    if(own())rows.push(['Papildu jauda kopā',percent(gain(t,specs[car.kind]))]);
    const power=id=>percent(parts[id].gain)+' jaudas · tikai šim auto ('+player()+')';
@@ -771,14 +775,16 @@ export function careerMode(host){
    const does={liesmas:['Liesmas','Atlaid gāzi, un izpūtējs šauj. Jo lielāki apgriezieni, jo vairāk'],hardcut:['Hardcut','Pie sarkanās zonas motors cērt degvielu un skan kā ložmetējs'],gluds:['Gludi','Pie sarkanās zonas griežas vienmērīgi, bez sitieniem']};
    const decide=what=>{if(life.decide(car.kind,what)){fit();sound.laptop();counter(pick(gatis.decided[what]))}};
    if(now)rows.push(['Pie sarkanās zonas',open?'vēl jāizvēlas':does[now][0].toLowerCase()]);
-   if(open){$('shopSay').textContent=say+' '+gatis.asks[petrol?'petrol':'diesel'];for(const what of characters(specs[car.kind]))choice(box,{title:does[what][0],text:does[what][1],side:'0 €',act:()=>decide(what)})}
+   if(open){$('shopSay').textContent=say+' '+gatis.asks[petrol?'petrol':'diesel'];for(const what of characters(specs[car.kind]))choice(box,{icon:partIcon('ecu'),title:does[what][0],text:does[what][1],side:'0 €',act:()=>decide(what)})}
    choice(box,{icon:partIcon('ecu'),title:'Čipot',text:(can?'Gatis pats izlemj, cik: '+span(can)+(can.low<remap.whole[0]?' (veselam motoram +'+remap.whole.join(' līdz +')+' %)':'')+'. ':'Motors par slimu. Vispirms salabo pie Svilpes. ')+(program(t)?'':petrol?'Klāt hardcut vai liesmas, izvēlies pats. ':'Klāt hardcut, ja gribi. ')+(t.stage2?'Stage 2 pazūd':t.ecu?'Vecā programma pazūd':'Tikai šim auto'),side:euro(remap.price),disabled:!can||s.money<remap.price,act(){
     const r=life.remap(car.kind);if(r.result!=='ok'){sound.refuse();return counter(r.say||'Bez naudas nečipoju.')}
     fit();sound.laptop();counter(r.say+(r.before>r.n?' '+gatis.worse:''));notify('Programma: +'+r.n+' %'+(r.before?' (bija +'+r.before+' %)':''),4200);
    }});
    const big=stage2Range(t.stavoklis),need=missing(car.kind,t),names={hibrids:'lielā hibrīdturbīna',kompresors:'kompresors',lielsprauslas:'lielās High-Flow sprauslas'};
-   choice(box,{icon:partIcon('ecu'),title:'Stage 2',text:need.length?'Vispirms vajag: '+need.map(p=>names[p]).join(' un '):!big?'Motors par slimu Stage 2. Vispirms salabo pie Svilpes. ':'Cik sanāks, tik sanāks: '+span(big)+(big.low<stage2.whole[0]?' (veselam motoram +'+stage2.whole.join(' līdz +')+' %)':'')+' no rūpnīcas jaudas. '+(program(t)?'Vecā programma pazūd':'Tikai šim auto'),side:euro(stage2.price),disabled:!!need.length||!big||s.money<stage2.price,act(){
-    const r=life.stage2(car.kind);if(r.result!=='ok'){sound.refuse();return counter(r.say||'Bez naudas nečipoju.')}
+   const kit=car.kind==='civic'&&need.length>0,price=kit?life.stage2Price(car.kind):stage2.price;
+   const packageText='Cenā iekļauta programma un '+need.map(p=>names[p]).join(' un ')+'.'+(s.money<price?' Pietrūkst '+euro(price-s.money)+'.':'');
+   choice(box,{icon:partIcon('ecu'),title:kit?'Stage 2 ar detaļām':'Stage 2',text:kit&&big?packageText:need.length&&!kit?'Vispirms vajag: '+need.map(p=>names[p]).join(' un '):!big?'Motors par slimu Stage 2. Vispirms salabo pie Svilpes. ':'Cik sanāks, tik sanāks: '+span(big)+(big.low<stage2.whole[0]?' (veselam motoram +'+stage2.whole.join(' līdz +')+' %)':'')+' no rūpnīcas jaudas. '+(program(t)?'Vecā programma pazūd':'Tikai šim auto'),side:euro(price),disabled:(!kit&&!!need.length)||!big||s.money<price,act(){
+    const r=life.stage2(car.kind,kit);if(r.result!=='ok'){sound.refuse();return counter(r.say||'Bez naudas nečipoju.')}
     fit();sound.laptop();counter(r.say+(r.before>r.n?' '+gatis.worse:''));notify('Stage 2: +'+r.n+' %'+(r.before?' (bija +'+r.before+' %)':''),4200);
    }});
    if(now&&!open){const other=characters(specs[car.kind]).find(w=>w!==now);choice(box,{icon:partIcon('ecu'),title:'Pārslēgt: '+does[other][0].toLowerCase(),text:does[other][1]+'. Tagad: '+does[now][0].toLowerCase(),side:'0 €',act:()=>decide(other)})}
