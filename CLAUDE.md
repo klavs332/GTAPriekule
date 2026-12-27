@@ -41,6 +41,8 @@ Lielākā daļa laika lai aiziet labojumam, nevis pārbaudēm. Pirms sūtīšana
 | ātrdarbību | `node tools/fps.mjs` pamīšus ar veco versiju |
 | saglabāto progresu, kontus, naudu, serveri | pilna pārbaude: savs tests un mēģinājums pārlūkā. Te kļūda spēlētājiem maksā progresu |
 
+- Renderi ir dārgākais: decembrī šajā serverī tie kopā ar bilžu apskati aizņēma ap trešdaļu no sesiju laika. Vispirms pabeidz visu labojumu, tad renderē. Parastam labojumam pietiek ar vienu palaišanu un vēl vienu, ja bildē bija kļūda. Jaunam auto vai pilsētai renderē pēc katra posma, nevis pēc katra labojuma.
+- Visus vajadzīgos skatus uztaisi vienā palaišanā un saliec vienā bildē. Apskati to vienu reizi. Ko var pārbaudīt ar skaitli (izmērs, vieta, krāsa), to pārbaudi ar skaitli, nevis bildi.
 - Jaunu testu raksti tikai tad, ja kļūda sabojātu progresu, serveri vai fiziku vai ja tā pati kļūda jau ir atgriezusies.
 - Mākoņa testus negaidi. Pēc sūtīšanas turpini nākamo darbu un rezultātu paskaties vienu reizi pirms atbildes. Ja tie vēl iet, tā arī pasaki.
 - Ja pārbaude pati nestrādā (nav pārlūka, bibliotēkas vai videokartes), nemeklē apkārtceļus ilgāk par 5 minūtēm. Sūti un pasaki, kas nav pārbaudīts. Progresam, kontiem, naudai un serverim šis neder.
