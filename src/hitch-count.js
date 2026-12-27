@@ -10,7 +10,7 @@ export function hitchCount({clock=()=>performance.now()}={}){
  const names=[''],ids=new Map([['',0]]),spent=new Float64Array(SECTIONS),usual=new Float64Array(SECTIONS),near=new Float32Array(NEAR),sorted=new Float32Array(NEAR);
  const columns=new Uint32Array(EDGES.length+1),causes=new Map(),spots=new Map();
  let info=null,card='',open=false,last=null,since=0,now=0,cpu=0,own=0,seen=0,middle=0,late=0,mine=0,frames=0,time=0,x=0,z=0;
- let programs=0,textures=0,shader=0,picture=false,fresh=0,doing=''; // what the card has got; `shader` is 2 in the frame of a new one and 1 in the next, `fresh` how many came
+ let programs=0,textures=0,shader=0,picture=false,fresh=0,which='',doing='',soon=false; // what the card has got; `shader` is 2 in the frame of a new one and 1 in the next, `fresh` how many came, `which` the last of them
  const MANY=10; // so many at once are not one new thing but the town or a car made anew for another light or picture
  const id=name=>{let i=ids.get(name);if(i===undefined){i=Math.min(names.length,SECTIONS-1);if(i===names.length)names.push(i===SECTIONS-1?'pārējais':name);ids.set(name,i)}return i};
  function to(name){
@@ -21,14 +21,14 @@ export function hitchCount({clock=()=>performance.now()}={}){
   if(!open)return;
   to('');open=false;cpu=0;for(let i=1;i<names.length;i++)cpu+=spent[i];
   own+=cpu;if(shader)shader--;picture=false;
-  if(info){const p=info.programs?.length||0,t=info.memory.textures;if(p>programs){fresh=(shader?fresh:0)+p-programs;shader=2}picture=t>textures;programs=p;textures=t}
+  if(info){const p=info.programs?.length||0,t=info.memory.textures;if(p>programs){fresh=(shader?fresh:0)+p-programs;shader=2;const {name,type}=info.programs[p-1];which=String(name||type||'').replace(/^Mesh|Material$/g,'').replace(/[^\p{L}\d .-]/gu,' ').slice(0,18)}picture=t>textures;programs=p;textures=t}
  }
  function cause(over,waited){
-  let extra=cpu,most=0,which=0;
-  for(let i=1;i<names.length;i++){const more=spent[i]-usual[i];extra-=usual[i];if(more>most){most=more;which=i}}
+  let extra=cpu,most=0,part=0;
+  for(let i=1;i<names.length;i++){const more=spent[i]-usual[i];extra-=usual[i];if(more>most){most=more;part=i}}
   // The browser may stop for a new shader in the frame it came in or in the next one, wherever something waits for the card.
-  if(shader&&over>30)return 'jauns šeideris'+(fresh<MANY?'':', daudz')+(doing&&', '+doing);
-  if(extra>=over*.4)return names[which]+(picture?', jauns attēls':'');
+  if(shader&&over>30)return 'jauns šeideris'+(fresh<MANY?'':', daudz')+(doing&&', '+doing)+(soon?', agri':'')+(which&&', '+which);
+  if(extra>=over*.4)return names[part]+(picture?', jauns attēls':'');
   return waited-late>=over*.4?'cits darbs pārlūkā':'ārpus koda';
  }
  function add(map,key,over,dt){const c=map.get(key);if(c){c.n++;c.lost+=over;c.worst=Math.max(c.worst,dt)}else map.set(key,{n:1,lost:over,worst:dt})}
@@ -61,8 +61,8 @@ export function hitchCount({clock=()=>performance.now()}={}){
    end();if(last!==null)judge(stamp-last,came-stamp);
    mine=came-stamp;spent.fill(0);last=stamp;since=came;now=id('vadība');open=true;
   },
-  /** `task`: a word for what he does when he does not just drive. A new shader is told together with it. */
-  where(atX,atZ,task=''){x=atX;z=atZ;doing=task},
+  /** `task`: a word for what he does, `early`: not everything is ready for the drive yet. A new shader is told together with both. */
+  where(atX,atZ,task='',early=false){x=atX;z=atZ;doing=task;soon=early},
   rest(){end();last=null},
   /** The sums since the last time, or null when there was hardly any driving. They begin again from nothing. */
   take(least=20){
