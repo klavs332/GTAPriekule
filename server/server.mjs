@@ -216,14 +216,18 @@ const same=(a,b)=>{const x=Buffer.from(a,'hex'),y=Buffer.from(b,'hex');return x.
 const developers=["7d4bc54088a09817ea59688b398a5e0295fb4dd4e0ac5c129a19a40657ee5404","63b8e56bb21efcb67e2b7f51a831b61312d856a8e885c664c79ce6b477f0e75f","69658e741f29433f830cf63f0b2049a314f7b835320db9c762ebaf5b9b74f16c"];
 const managers=["22431843984a651fbf5a41ba5c2f3f3c2f6ce48e35e958d61acdc25e66863446"];
 const badged=new Map([...managers.map(key=>[key,'cm']),...developers.map(key=>[key,true])]);
-export function accounts(folder,badges=badged){
+// Same normalized account key as the save. Never send it to the other players.
+const scooterOwner='22431843984a651fbf5a41ba5c2f3f3c2f6ce48e35e958d61acdc25e66863446';
+export function accounts(folder,badges=badged,owner=scooterOwner){
   const tickets=new Map();
-  /** The mark of the account this ticket was given to, or false. */
-  function takeBadge(ticket){
-    const t=tickets.get(ticket);if(!t)return false;
+  function takeRights(ticket){
+    const t=tickets.get(ticket);if(!t)return {};
     tickets.delete(ticket);
-    try{return t.until>Date.now()&&!!load(t.key)?.tokens.includes(t.own)&&(badges.get(t.key)||false)}catch{return false}
+    const valid=()=>{try{return !!load(t.key)?.tokens.includes(t.own)}catch{return false}};
+    if(t.until<=Date.now()||!valid())return {};
+    return {badge:badges.get(t.key)||false,scooter:t.key===owner?valid:null};
   }
+  const takeBadge=ticket=>takeRights(ticket).badge||false;
   const dir=folder&&path.join(folder,'konti');let count=0,line=Promise.resolve(),waiting=0;
   const tries=new Map(),fresh=new Map(),calls=new Map(),wrong=new Map(),more=(map,key)=>{const n=(map.get(key)||0)+1;map.set(key,n);return n};
   if(dir)try{fs.mkdirSync(dir,{recursive:true,mode:0o700});count=fs.readdirSync(dir).filter(f=>f.endsWith('.json')).length}
@@ -245,7 +249,7 @@ export function accounts(folder,badges=badged){
   function device(key,a){const secret=randomBytes(32).toString('hex');a.tokens=[...a.tokens,digest(secret)].slice(-ACCOUNT.devices);return key+'.'+secret}
   function mark(a,m){a.mark=m.mark;a.history=[...a.history,m.mark].slice(-ACCOUNT.history);a.data=m.data;a.at=Date.now()}
   return {
-    takeBadge,minute(){tries.clear();calls.clear();for(const [id,t] of tickets)if(t.until<=Date.now())tickets.delete(id)},tenMinutes(){wrong.clear()},hour(){fresh.clear()},
+    takeRights,takeBadge,minute(){tries.clear();calls.clear();for(const [id,t] of tickets)if(t.until<=Date.now())tickets.delete(id)},tenMinutes(){wrong.clear()},hour(){fresh.clear()},
     /** Answers [status, body]. */
     async ask(m,address){
       if(!dir)return [503,{}];
@@ -275,8 +279,9 @@ export function accounts(folder,badges=badged){
       const [,key,secret]=/^([0-9a-f]{64})\.([0-9a-f]{64})$/.exec(typeof m.token==='string'?m.token:'')||[];
       const a=key&&load(key),own=a&&digest(secret);
       if(!a||!a.tokens.some(t=>same(t,own)))return [401,{}];
+      if(m.do==='vespa')return [200,{allowed:key===owner}];
       if(m.do==='zime'){
-        if(!badges.has(key))return [200,{}];
+        if(!badges.has(key)&&key!==owner)return [200,{}];
         const ticket=randomBytes(24).toString('hex');
         tickets.set(ticket,{key,own,until:Date.now()+30000});
         return [200,{ticket}];
@@ -634,9 +639,9 @@ limit(still?2200:9000);
 if(!still)(${playPlates})(go,limit,'/${PLATES}');
 })()</script></html>`;
 
-export function createServer({game,data='',badges,trustProxy=false,tick=66,meet=MEET,packedRadio=radio,move=null}){
+export function createServer({game,data='',badges,owner=scooterOwner,trustProxy=false,tick=66,meet=MEET,packedRadio=radio,move=null}){
   const page=load(game,data);tidy();
-  const leaders=leaderboards(data),live=presence(),konti=accounts(data,badges),posts=new Map(),felt=hitchSums(data),reports=new Map(),music=muzika(game,packedRadio);
+  const leaders=leaderboards(data),live=presence(),konti=accounts(data,badges,owner),posts=new Map(),felt=hitchSums(data),reports=new Map(),music=muzika(game,packedRadio);
   const rooms=new Map(),clients=new Set(),addresses=new Map(),started=performance.now();
   let nextId=1,said=[],spoken=new Map();
   // `races` there: gathering or on the way. A release waits for them, see quiet() in tools/serveris.mjs.
@@ -979,16 +984,19 @@ export function createServer({game,data='',badges,trustProxy=false,tick=66,meet=
         rooms.set(code,room={code,title:cleanTitle(m.title),open:m.open===true,snow:m.snow===true,players:new Map(),empty:Date.now()});
       }
       if(room.players.size>=LIMIT.room)return refuse(c,'Istaba ir pilna');
-      c.name=cleanName(m.name);c.kind=KINDS.has(m.kind)?m.kind:'bmw';c.look=cleanLook(m.look);
+      c.name=cleanName(m.name);c.look=cleanLook(m.look);
       if((m.snow===true)!==room.snow){send(c,{t:'hi',id:0,room:code,snow:room.snow,host:0,players:[]});return}
-      c.badge=konti.takeBadge(m.ticket);c.room=room;room.players.set(c.id,c);
+      const rights=konti.takeRights(m.ticket);
+      c.badge=rights.badge;c.scooter=rights.scooter;
+      c.kind=KINDS.has(m.kind)||m.kind==='vespa'&&c.scooter?m.kind:'bmw';
+      c.room=room;room.players.set(c.id,c);
       send(c,{t:'hi',id:c.id,room:code,title:room.title,open:room.open,...town&&{town:true},snow:room.snow,host:hostOf(room),players:[...room.players.values()].map(p=>[p.id,p.name,p.kind,p.look,...p.badge?[p.doing,p.badge]:p.doing?[p.doing]:[]])});
       all(room,{t:'+',p:[c.id,c.name,c.kind,c.look,...c.badge?[0,c.badge]:[]]},c);
       if(room.meet)send(c,calling(room.meet));
       if(room.tour?.until)gather(room);
       else{const g=tourFor(room);if(g)send(c,touring(g))}
     }
-    else if(m.t==='car'&&c.room&&KINDS.has(m.kind)){
+    else if(m.t==='car'&&c.room&&(KINDS.has(m.kind)||m.kind==='vespa'&&c.scooter?.())){
       if(c.meet?.start&&c.meet.drive&&c.meet.in.get(c.id).kind!==m.kind)return;
       const look=cleanLook(m.look);if(m.kind===c.kind&&look.join()===c.look.join())return;
       c.kind=m.kind;c.look=look;all(c.room,{t:'k',id:c.id,kind:c.kind,look});
@@ -1109,7 +1117,7 @@ export function createServer({game,data='',badges,trustProxy=false,tick=66,meet=
     if(beat%5===0){spoken.clear();for(const c of clients)c.said=0}
     for(const c of clients){
       c.count=0;
-      if(now-c.heard>LIMIT.quiet)c.socket.destroy();
+      if(now-c.heard>LIMIT.quiet||c.kind==='vespa'&&!c.scooter?.())c.socket.destroy();
       else if(beat%5===0)write(c,frame(Buffer.alloc(0),9));
     }
     for(const [code,room] of rooms)if(!room.players.size&&now-room.empty>LIMIT.empty)rooms.delete(code);

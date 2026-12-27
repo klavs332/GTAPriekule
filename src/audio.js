@@ -1,5 +1,5 @@
 import {asset} from './stream.js';
-import {specs} from './specs.js';
+import {roadSpecs as specs} from './specs.js';
 import {banging} from './bang.js';
 import {idle} from './idle.js';
 import {festive,rainy,showers} from './season.js';

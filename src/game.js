@@ -44,7 +44,7 @@ import {ffb} from './ffb.js';
 import {feel} from './feel.js';
 import {gearbox} from './gearbox.js';
 import {grade,PACE} from './drag.js';
-import {specs,tachometer} from './specs.js';
+import {roadSpecs as specs,tachometer} from './specs.js';
 import {padMenu} from './pad-menu.js';
 import {actions,keyBinds} from './key-binds.js';
 import {typed} from './cheat.js';
@@ -942,12 +942,25 @@ async function run(){
    if(mode.chasing){panel('');return notify('Ne tagad, policija pakaļ!')}
    if(mode.testing)mode.cancel();
    const quit=id!==car.kind&&mode.quit();
-   save('car',id);net.car(id,shownLook(id));endSlide(false);world.setCar(id);car.phys=null;mode.fit();showGarage();
+   save('car',id);driveVehicle(id);
+   panel('');if(!quiet)notify((quit?'Sacīkste pārtraukta · ':'')+garage.find(g=>g.id===id).name);
+ }
+ function driveVehicle(id){
+   net.car(id,shownLook(id));endSlide(false);world.setCar(id);car.phys=null;mode.fit();showGarage();
    // A longer car can reach a wall behind the previous parking spot.
    if(dimensions[id]&&carBlocked(car.x,car.z,car.dir,id,false)){
      spawn({x:car.x,z:car.z},car.dir);world.reset();
    }
-   panel('');if(!quiet)notify((quit?'Sacīkste pārtraukta · ':'')+garage.find(g=>g.id===id).name);
+ }
+ // This loan never changes the saved car, the garage or the public #auto links.
+ async function scooter(){
+  if(!roaming()||occupied()||nameless||sinking(car))return 'Vespa pieejama brīvajā braukšanā.';
+  if(Math.abs(car.speed)>.5)return 'Vispirms apstājies.';
+  const id=car.kind==='vespa'?(mode.life.has(read('car'))?read('car'):mode.life.cars[0]):'vespa';
+  try{await loadCar(id)}catch{return 'Neizdevās ielādēt modeli.'}
+  if(id==='vespa'&&!await konts.scooter())return 'Neizdevās apstiprināt piekļuvi.';
+  if(paused!=='account'||!roaming()||occupied())return;
+  driveVehicle(id);panel('');notify(id==='vespa'?'Vespa · brīvā braukšana':'Atkal savā auto');
  }
  // The world is built for one season. Reload and carry on from the same spot.
  function season(snow,morning=false,rain=false){
@@ -1052,8 +1065,11 @@ async function run(){
  $('openTeam').onclick=()=>panel('team');
  $('storyGo').onclick=()=>mode.toggle();
  flushCareer=()=>mode.life.flush();
- accountPanel=accountMenu({konts,notify,close:()=>panel(nameless?'named':'')});
- $('goAccount').onclick=$('nameAccount').onclick=()=>{panel('account');accountPanel.open()};
+ accountPanel=accountMenu({konts,notify,scooter,close:()=>panel(nameless?'named':'')});
+ $('goAccount').onclick=$('nameAccount').onclick=()=>{
+  $('scooterRide').textContent=car.kind==='vespa'?'Atgriezties savā auto':'Braukt ar Vespa';
+  panel('account');accountPanel.open()
+ };
  $('goSaves').onclick=()=>{showSaves();panel('saves')};
  // Playing together. The address of the page doubles as the invitation.
  let invited=roomCode(new URLSearchParams(location.search).get('istaba'));
@@ -1076,7 +1092,7 @@ async function run(){
      invited=info.room;$('roomName').textContent=info.room;$('roomTitle').textContent=info.title||'Istaba';
      $('players').replaceChildren(...list.map(p=>{
        const li=document.createElement('li'),b=playerName(p.name,p.badge);
-       li.append(b,' · '+garage.find(g=>g.id===p.kind)?.name+(p.id===info.me?' · tu':'')+(p.id===info.host?' · saimnieks':'')+(p.done?' · misijas '+missions.filter((m,i)=>p.done>>i&1).length+'/'+missions.length:'')+(DOING[p.doing]?' · '+DOING[p.doing].text:''));
+       li.append(b,' · '+(p.kind==='vespa'?'Vespa':garage.find(g=>g.id===p.kind)?.name)+(p.id===info.me?' · tu':'')+(p.id===info.host?' · saimnieks':'')+(p.done?' · misijas '+missions.filter((m,i)=>p.done>>i&1).length+'/'+missions.length:'')+(DOING[p.doing]?' · '+DOING[p.doing].text:''));
        return li;
      }));
      const url=new URL(location.href);url.searchParams.set('istaba',info.room);url.hash='';history.replaceState(null,'',url);

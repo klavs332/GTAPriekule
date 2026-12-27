@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {roadHeight} from './height.js';
 import {mound} from './jump.js';
-import {specs} from './specs.js';
+import {roadSpecs as specs} from './specs.js';
 import {light,pick} from './device.js';
 import {lawnColour} from './grass.js';
 import {footing,rubbing,imprint,carry,TURF} from './tread.js';
@@ -177,10 +177,10 @@ export function marks(scene,land){
   rubbing(c,shape.axles,spec,rub);
   // In a straight line the rear wheels run in the marks of the front ones.
   const wide=Math.abs(c.slip||0)>.03||Math.abs(c.steer)>.05;
-  for(let i=0;i<4;i++){
+  for(let i=0;i<4;i+=shape.track===0?2:1){
    const rear=i>>1,s=i&1?1:-1,k=shape.axles[rear],x=c.x-f*k-g*s*shape.track,z=c.z-g*k+f*s*shape.track;
    const along=now.along=rub[rear*2],across=now.across=rub[rear*2+1];now.x=x;now.z=z;now.f=f*back;now.g=g*back;
-   const dig=wheel(wheels[i],dt,.105,rear===(back>0?1:0)||wide,mine||!light,types?.[i]);
+   const dig=wheel(wheels[i],dt,shape.track===0?.035:.105,rear===(back>0?1:0)||wide,mine||!light,types?.[i]);
    if(dig>.08)dirt.thrown(dt,x,z,f,g,along,across,dig,wheels[i]);
   }
  }
