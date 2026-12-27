@@ -67,7 +67,8 @@ export const golf={
  // crank degrees, resonances [Hz, Q, level]. Pairs are [no load, full load].
  sound:{
   // `exhaust` is what the silencers let out, 1 = nothing in the way.
-  level:.52,exhaust:.62,even:.35,idleFuel:.24,dark:4200,body:.8,drive:[1.1,2.3],rasp:.7,air:620,intake:.16,release:.22,
+  // `rest` is the share of the level left at idle, off the pedal.
+  level:.52,rest:.45,exhaust:.62,even:.35,idleFuel:.24,dark:4200,body:.8,drive:[1.1,2.3],rasp:.7,air:620,intake:.16,release:.22,
   // Pressure pulse of one cylinder and how unequal the cylinders are.
   pulse:{fall:[42,66],rise:[12,7],pump:.34},
   uneven:{force:[1,.86,.95,.80],time:[0,.012,-.004,.008],cycle:.10},

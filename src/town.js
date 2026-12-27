@@ -43,7 +43,7 @@ import {move} from './dynamics.js';
 import {SCHOOL,schoolSteps,overSchool} from './school-roof.js';
 import {aloft,hop,mound} from './jump.js';
 import {shops as lots,lotAt,kings,spot,local,isRow,isLot,row,inRow,inHall,FENCE} from './places.js';
-import {specs} from './specs.js';
+import {roadSpecs} from './specs.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {gardenRuns,gardenShrub,frontBeds,loadingYard,paverYard} from './baznicas.js';
 import {fitPorch18} from './baznicas-18.js';
@@ -57,7 +57,7 @@ import {streetStyle} from './neighbourhoods.js';
 import {schoolTrack,trackWidth,stadiumPads} from './stadium.js';
 import {soilAt,overAt,lay,strip,kindOf,LAND,SQUARE,LOT,PATH,OVER} from './soil.js';
 import {asphaltLots,turningYard} from './forecourts.js';
-export {town,H,specs};
+export {town,H};export {specs} from './specs.js';
 export const streetLengths=streets.metres;
 // Nothing grows on the lots of the workshops.
 town.lowPlants={...lowPlants,rows:lowPlants.rows.filter(([x,z,u,v])=>!lotAt(x,z,1)&&!lotAt(u,v,1)&&!lotAt((x+u)/2,(z+v)/2,1))};
@@ -705,7 +705,7 @@ const wheels=[0,0,0,0];
  * there to the eye. The middle of the car is halfway between its axles. The list is filled anew at the next call.
  */
 export function wheelGround(c=car,seen=false,out=wheels){
- const mass=(c.spec||specs[c.kind])?.mass,l=(mass?.length||2.66)/2,w=(mass?.track||1.56)/2,f=Math.sin(c.dir),g=Math.cos(c.dir);
+ const mass=(c.spec||roadSpecs[c.kind])?.mass,l=(mass?.length||2.66)/2,w=c.kind==='vespa'?0:(mass?.track||1.56)/2,f=Math.sin(c.dir),g=Math.cos(c.dir);
  for(let i=0;i<4;i++){
   const d=i<2?l:-l,s=i&1?w:-w,ground=groundCode(c.x+d*f+s*g,c.z-d*g+s*f);
   out[i]=seen?ground>>3:ground&7;
@@ -723,7 +723,7 @@ export function drive(dt,input,type,snow=winter,c=car){
   const hit=roll(dt,input,type,snow,c);hop(c,dt,input);return hit;
  }
  // In the air the wheels hold nothing: the engine revs up, and the car keeps its way and its turning.
- const [vx,vz]=world(c),turn=c.turn||0,abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,spec=c.spec||specs[c.kind];
+ const [vx,vz]=world(c),turn=c.turn||0,abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,spec=c.spec||roadSpecs[c.kind];
  c.locked=input.hand;move(c,dt,input,ICE,0,spec,true);
  c.turn=turn;c.spin=c.spinRear=c.scrub=0;c.abs=false;
  c.dir+=turn*dt;setWorld(c,vx,vz);c.dir-=turn*dt;c.phys.v=c.speed;
@@ -737,7 +737,7 @@ function incline(c){
 }
 function roll(dt,input,type,snow,c){
  const abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,slope=type===ICE||type===PACKED_ICE?0:incline(c);c.locked=input.hand;
- return advance(c,dt,move(c,dt,input,type,slope,c.spec||specs[c.kind],snow),abs,sign);
+ return advance(c,dt,move(c,dt,input,type,slope,c.spec||roadSpecs[c.kind],snow),abs,sign);
 }
 // Turn and move the body. A wall throws it back or lets it scrape along, a standing trunk holds it.
 function advance(c,dt,turn,abs,sign){

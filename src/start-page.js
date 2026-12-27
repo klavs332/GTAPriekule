@@ -9,7 +9,7 @@ import {account} from './account.js';
 import {seasonOf,seasonLink,rememberRain} from './season-link.js';
 import {touch,graphicsChoice,phoneChoice,lastGraphics,graphicsKinds,graphicsNames,graphicsSays} from './graphics-choice.js';
 import {levels,NORMAL} from './difficulty.js';
-import {ways} from './touch-steer.js';
+import {handOf,handChoice,ways} from './touch-steer.js';
 import {xbox,guestName} from './xbox.js';
 import {gamepad,labels} from './gamepad.js';
 import {padMenu} from './pad-menu.js';
@@ -65,9 +65,7 @@ export function startPage(facts){
  const season=()=>{const s=seasonOf(location.search);return s.winter?'ziema':s.december?'decembris':s.rainy?'lietus':'vasara'};
  const slot=(i=store.active)=>summary(store.career(i),store.car(i),facts.cars);
  const chosen=touch?phoneChoice:graphicsChoice;
- const newest=facts.news.map((u,i)=>`<div><h3>${esc(u.title)}</h3>${i?'':`<p>${esc(u.changes[0]?.[1])}</p>`}</div>`);
- let crowd=null,rooms=null,table=null,track=trials[0].key,snow=season()==='ziema';
- const crowdHTML=()=>`<div class="box"><b>${crowd??'–'}</b><small>${crowd===1?'spēlētājs':'spēlētāji'}</small></div><button type="button" class="box" data-tab="kopa"><b>${rooms?rooms.length:'–'}</b><small>${rooms?.length===1?'atvērta istaba':'atvērtas istabas'}</small></button>`;
+ let rooms=null,table=null,track=trials[0].key,snow=season()==='ziema';
  const roomsHTML=()=>!online?'<p>Istabas ir, kad spēle atvērta no servera, nevis no faila datorā.</p>':!rooms?'<p>Meklē istabas…</p>':!rooms.length?'<p>Tagad neviena nav. Izveido savu, un citi to redzēs šeit.</p>'
   :rooms.map(r=>row(esc(r.title||'Istaba '+r.code),r.players+'/'+r.most+' · '+(r.snow?'ziema':'vasara')+' · saimnieks '+esc(r.host),button(r.players>=r.most?'Pilna':'Iebraukt',`data-room="${esc(r.code)}" ${r.players>=r.most?'disabled':''}`))).join('');
  function boardHTML(){
@@ -109,21 +107,44 @@ export function startPage(facts){
  let added=false;
  const keyList=()=>{const binds=keyBinds({saved:read('taustini')});return ['gas','brake','left','right','hand','camera','map','career','garage','reset'].map(id=>{const a=binds.keys(id).filter(Boolean).map(binds.name);return `<span>${KEYS[id]}</span><b>${a.map(k=>`<kbd>${esc(k)}</kbd>`).join(' ')||'nav'}</b>`}).join('')};
  const KEYS={gas:'Gāze',brake:'Bremzes un atpakaļgaita',left:'Stūre pa kreisi',right:'Stūre pa labi',hand:'Rokasbremze',camera:'Kamera',map:'Karte',career:'Karjera un sacīkstes',garage:'Garāžas un gadalaiks',reset:'Atpakaļ uz ceļa'};
- const steering=()=>block('Stūrēšana',pick('sturesana',ways.map(w=>[w.id,w.name]),read('sturesana')||'')+`<p>${esc(ways.find(w=>w.id===read('sturesana'))?.how||'Izvēlies, kā gribi stūrēt. Vēlāk to var mainīt.')}</p>`);
+ const steering=()=>block('Stūrēšana',pick('sturesana',ways.map(w=>[w.id,w.name]),read('sturesana')||'')+`<p>${esc(ways.find(w=>w.id===read('sturesana'))?.how||'Izvēlies, kā gribi stūrēt. Vēlāk to var mainīt.')}</p>`)+hand();
+ const hand=()=>{const {title,list}=handChoice(read('sturesana'));return block(title,pick('roka',list,handOf(read('roka'))))};
  const fullAtStart=()=>xbox&&document.fullscreenEnabled&&!document.fullscreenElement;
- const playLabel=()=>fullAtStart()?'Spēlēt pilnekrānā':'Spēlēt';
+ const playLabel=()=>fullAtStart()?'Spēlēt pilnekrānā':slot().begun?'Turpināt':'Sākt spēli';
+ const icon=id=>`<svg aria-hidden="true"><use href="#${id}-icon"/></svg>`;
+ const weather=[['vasara','Vasara'],['lietus','Lietus'],['decembris','Decembris'],['ziema','Ziema']];
+ function home(){
+  const s=slot(),now=season();
+  return `<div id="startPlay">
+   <header>
+    <form id="startForm"><label><input id="startName" aria-label="Tavs vārds" maxlength="16" autocomplete="nickname" enterkeyhint="go" value="${esc(draft)}" placeholder="Tavs vārds">${icon('edit')}</label>
+     <small id="startSay" role="status"></small></form>
+    <div class="profileLinks">
+     <button data-tab="konts" id="startWho">${icon('person')}Konts</button>
+     <button data-tab="saves">${icon('save')}Saglabātās spēles</button>
+    </div>
+   </header>
+   <div class="startPrep"><div id="startHow" role="status"><span></span><span></span></div><div id="startBar"><i></i></div></div>
+   ${xbox?xboxPanel():''}
+   ${newHands?`<div class="box steering">${steering()}</div>`:''}
+   <div class="driveInfo">
+    <button id="startSlot" data-tab="${konts.conflict?'konts':'saves'}"><span><i>${store.active}. spēle</i>${esc(s.title)} <b>›</b></span><small>${konts.conflict?'Izvēlies progresu':esc(s.text)}</small></button>
+    <div class="weather" role="group" aria-label="Laiks">${weather.map(([v,title])=>`<button data-set="laiks" data-value="${v}" aria-pressed="${v===now}">${icon(v)}${title}</button>`).join('')}</div>
+   </div>
+   <nav aria-label="Galvenā izvēlne">
+    <button id="startGo" type="submit" form="startForm">${icon('play')}<span>${playLabel()}</span><i></i><kbd>${xbox?'A':'Enter'}</kbd></button>
+    <button data-tab="vel">${icon('settings')}Opcijas</button>
+    <button data-tab="lideri">${icon('cup')}Līderi</button>
+    <button data-tab="jaun">${icon('news')}Kas jauns</button>
+   </nav>
+  </div>`;
+ }
  const sections={
-  play:['Spēlēt',()=>{const s=slot(),several=Array.from({length:SLOTS},(_,i)=>store.career(i+1)).filter(c=>c!==null).length;return `<div id="startPlay"><div>
-   <h2 id="startHow"><span></span><span></span></h2><div id="startBar"><i></i></div>
-   <form id="startForm"><label>Tavs vārds<input id="startName" maxlength="16" autocomplete="nickname" enterkeyhint="go" value="${esc(draft)}" placeholder="Citi to redzēs virs tava auto"></label><small id="startSay" role="status"></small><button id="startGo" class="gold"><span>${playLabel()}</span><kbd>${xbox?'A':'Enter'}</kbd></button></form>
-   ${block('Laiks',pick('laiks',[['vasara','Vasara'],['lietus','Lietus'],['decembris','Decembris'],['ziema','Ziema']],season()))}
-   ${newHands?steering():''}
-   <div class="box">${row(esc(s.title),(several>1||store.active>1?store.active+'. spēle · ':'')+esc(s.text),konts.conflict?button('Izvēlies progresu','data-tab="konts"'):s.begun?button('Mainīt','data-tab="saves"'):konts.available&&!signed()?button('Man ir konts','data-tab="konts"'):button('Mainīt','data-tab="saves"'))}</div></div>
-   <div>${xbox?xboxPanel():''}${online?`<h2>Tagad spēlē</h2><div id="startCrowd">${crowdHTML()}</div>`:''}<h2>Kas jauns <small>${esc(facts.news[0].date)}</small></h2><div class="news">${(xbox?newest.slice(0,1):newest).join('')}</div>${button('Visi jaunumi','data-tab="jaun"')}</div></div>`}],
+  play:['Sākums',home],
   saves:['Saglabātās spēles',()=>`<p>Katrā ir sava karjera, auto un rekordi. Iestatījumi ir kopīgi.</p>${Array.from({length:SLOTS},(_,n)=>{
    const i=n+1,empty=store.career(i)===null,mine=i===store.active,s=slot(i);
    return `<div class="box${mine?' mine':''}">${row(i+'. spēle'+(mine?' · šī':''),empty?'Tukša':esc(s.title+' · '+s.text),`<span class="two">${mine||empty?'':button('Izvēlēties',`data-slot="${i}"`,'gold')}${mine&&!s.begun?'':button(empty?'Jauna spēle':armed===i?'Tiešām dzēst progresu?':'Sākt no jauna',`data-fresh="${i}"`,armed===i?'edge sure':'edge')}</span>`)}</div>`}).join('')}`],
-  kopa:['Spēlēt kopā',()=>`<div id="startRooms">${roomsHTML()}</div>${online?`<form id="startJoin"><label>Istabas kods<input id="startCode" maxlength="8" autocomplete="off" autocapitalize="characters"></label><button class="edge">Pievienoties ar kodu</button></form><div>${button('Izveidot savu istabu','data-do="room"')}<p>Istabas nosaukumu izvēlēsies, kad pilsēta būs gatava.</p></div>`:''}`],
+  kopa:['Istabas',()=>`<div id="startRooms">${roomsHTML()}</div>${online?`<form id="startJoin"><label>Istabas kods<input id="startCode" maxlength="8" autocomplete="off" autocapitalize="characters"></label><button class="edge">Pievienoties ar kodu</button></form><div>${button('Izveidot savu istabu','data-do="room"')}<p>Istabas nosaukumu izvēlēsies, kad pilsēta būs gatava.</p></div>`:''}`],
   lideri:['Līderi',()=>`${pick('trase',[...trials,gonka].map(t=>[t.key,t.name]),track)}${pick('sezona',[['vasara','Vasara'],['ziema','Ziema']],snow?'ziema':'vasara')}<div id="startBoard">${boardHTML()}</div>`],
   graf:['Grafika',()=>{const now=chosen.value,drawn=lastGraphics.value;return `${block('Līmenis',pick('grafika',graphicsKinds(drawn).map(k=>[k,graphicsNames[k]||'Auto']),now)+`<p>${esc(graphicsSays[now]||'')}${!now&&graphicsNames[drawn]?' Tagad: '+graphicsNames[drawn]+'.':''}</p>`)}
    ${slider('motionBlur','Kustības izplūdums',number('motionBlur',100))}${touch?'':block('Kadri sekundē',pick('kadri',[['parasti','Parasti'],['140','Līdz 140'],['30','Līdz 30']],read('kadri')||'parasti'))}${block('FPS un grafikas līmenis blakus pulkstenim',pick('fps',[['nē','Nerāda'],['ja','Rāda'],['viss','Ar grafiku']],read('fps')||'nē'))}${logs(read('zurnals'))?block('Veiktspējas žurnāls',pick('zurnals',[['ja','Sākšu spēlē'],['sāk','Sākt līdz ar braukšanu']],read('zurnals'))+'<p>Beidz un saglabā spēlē: Iestatījumi, Grafika.</p>'):''}`}],
@@ -134,38 +155,37 @@ export function startPage(facts){
    ${block('Subtitri ainās',pick('subtitri',[['ja','Rāda'],['ne','Nerāda']],read('subtitri')==='ne'?'ne':'ja'))}${online?block('Citi spēlētāji pilsētā',pick('viens',[['ne','Redzami'],['ja','Braukt vienam']],read('viens')==='ja'?'ja':'ne')):''}`}],
   konts:['Konts',()=>accountHTML()+`<p id="startAccountSay" role="status">${esc(note)}</p>`],
   jaun:['Kas jauns',()=>`<div class="news">${facts.news.map(u=>`<div><h3>${esc(u.title)}</h3><small>Versija ${esc(u.version)} · ${esc(u.date)}</small>${u.changes.map(([group,...lines])=>`<h4>${esc(group)}</h4><ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`).join('')}</div>`).join('')}</div><p>Vecākas versijas ir spēlē, pauzes izvēlnē pie “Kas jauns”.</p>`],
-  vel:['Vēl',()=>`<div class="tiles">${MORE.map(k=>button(sections[k][0],`data-tab="${k}"`)).join('')}</div>`]
+  vel:['Opcijas',()=>`<div class="tiles">${options.map(k=>button(sections[k][0],`data-tab="${k}"`)).join('')}${document.fullscreenEnabled&&!touch?button(document.fullscreenElement?'Iziet no pilnekrāna':'Pilnekrāns','data-do="full"'):''}</div>`]
  };
- const MORE=['saves','graf','vad','skana','spele','konts','jaun'];
- const ICONS={play:'M8 5l11 7-11 7z',kopa:'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm8 0a3 3 0 1 0 0-6M2 19c0-4 2-5 6-5s6 1 6 5m2-5c4 0 6 1 6 5',lideri:'M7 4h10v5a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4 5m10-5h4c0 4-2 5-4 5m-5 3v5m-4 1h8',vel:'M4 7h16M4 12h16M4 17h16'};
+ const options=['graf','vad','skana','spele',...(online?['kopa']:[])];
  if(!Object.hasOwn(sections,tab))tab='play';
- const side=Object.keys(sections).filter(k=>k!=='vel');
- $('startFrame').innerHTML=`<header><div><h1>NFS Priekule</h1><small>Brauc pa īstu Priekuli</small></div><div class="two">${button('Kas jauns','data-tab="jaun"','edge wide')}${document.fullscreenEnabled&&!touch?button('Pilnekrāns','data-do="full"'):''}${konts.available?button('','data-tab="konts" id="startWho"'):''}</div></header>
-  <div id="startTabs" role="tablist" aria-label="Sadaļas">${side.map(k=>`<button type="button" role="tab" data-tab="${k}">${sections[k][0]}</button>`).join('')}</div><section id="startBody" role="tabpanel"></section>`;
- $('startDock').innerHTML='<h1>NFS<br>PRIEKULE</h1><button type="button" id="startDockGo" class="gold"><span>Spēlēt</span><small></small><i></i></button>';
- $('startMenu').innerHTML=Object.keys(ICONS).map(k=>`<button type="button" role="tab" data-tab="${k}"><svg viewBox="0 0 24 24"><path d="${ICONS[k]}"/></svg>${k==='kopa'?'Kopā':sections[k][0]}</button>`).join('');
+ const side=Object.keys(sections);
+ $('startFrame').innerHTML=`<div id="startTabs" role="tablist" aria-label="Sadaļas">${side.map(k=>`<button type="button" role="tab" data-tab="${k}">${sections[k][0]}</button>`).join('')}</div><section id="startBody" role="tabpanel"></section>`;
  function fullLabel(){
   if(gone)return;
   const toggle=root.querySelector('[data-do="full"]');
   if(toggle)toggle.textContent=document.fullscreenElement?'Iziet no pilnekrāna':'Pilnekrāns';
-  if($('startGo'))$('startGo').firstElementChild.textContent=playLabel();
-  $('startDockGo').firstElementChild.textContent=playLabel();
+  if($('startGo'))$('startGo').querySelector('span').textContent=playLabel();
  }
- if(xbox){fullLabel();document.addEventListener('fullscreenchange',fullLabel)}
- function head(){if($('startWho'))$('startWho').textContent=signed()?konts.email.split('@')[0].slice(0,18):konts.expired?'Jāieiet kontā':'Viesis'}
+ document.addEventListener('fullscreenchange',fullLabel);
+ function head(){
+  const who=$('startWho');
+  if(who)who.title=signed()?konts.email.split('@')[0].slice(0,18):konts.expired?'Jāieiet kontā':'Viesis';
+ }
  function paint(){
   const done=part>=1,n=Math.floor(part*100)+' %',what=done?'Gatavs braukšanai':part<.75?'Lejupielādē spēli':'Sagatavo spēli',how=$('startHow');
   if(how){how.children[0].textContent=what;how.children[1].textContent=done?'':n;$('startBar').firstChild.style.transform='scaleX('+part.toFixed(3)+')'}
-  $('startDockGo').children[1].textContent=done?what:what+' '+n;$('startDockGo').children[2].style.transform='scaleX('+(done?0:part).toFixed(3)+')';
-  $('startHouses').style.clipPath='circle('+(done?100:4+part*66).toFixed(1)+'% at 50% 50%)';
+  if(how)how.parentElement.classList.toggle('ready',done);
  }
  function draw(){
   if(gone)return;
   const now=document.activeElement,name=now?.dataset?.set,value=now?.dataset?.value;
-  $('startBody').innerHTML=(MORE.includes(tab)?button('‹ Vēl','data-tab="vel"','edge back'):'')+(tab==='play'?'':`<h2>${sections[tab][0]}</h2>`)+sections[tab][1]();$('startBody').dataset.tab=tab;
+  const back=options.includes(tab)?button('‹ Opcijas','data-tab="vel"'):'';
+  const heading=tab==='play'?'':`<div class="startTitle">${button('‹ Sākums','data-tab="play"','edge back')}${back}<h2>${sections[tab][0]}</h2></div>`;
+  $('startBody').innerHTML=heading+sections[tab][1]();$('startBody').dataset.tab=tab;
+  head();
   if(tab==='spele')$('startBody').append(help);
   for(const b of $('startTabs').children)b.setAttribute('aria-selected',String(b.dataset.tab===tab));
-  for(const b of $('startMenu').children)b.setAttribute('aria-selected',String(b.dataset.tab===(MORE.includes(tab)?'vel':tab)));
   if(name)root.querySelector(`[data-set="${name}"][data-value="${value}"]`)?.focus();
   for(const b of root.querySelectorAll('[data-do]'))b.disabled=working;
   root.dataset.screen=tab;
@@ -245,7 +265,7 @@ export function startPage(facts){
   document.removeEventListener('fullscreenchange',fullLabel);
   help.open=false;settings.append(help);
   clearInterval(asks);clearInterval(pads);root.hidden=true;$('startFrame').replaceChildren();$('load').hidden=false;
-  for(const i of root.querySelectorAll('img'))i.removeAttribute('src'); // the map and its houses are 30 MB once unpacked
+  for(const i of root.querySelectorAll('img'))i.removeAttribute('src');
   setTimeout(release,40); // the loading screen is drawn first
  }
  let last=0,pressed=false;const busy=()=>{last=performance.now()};
@@ -266,7 +286,6 @@ export function startPage(facts){
  }
  root.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled||gone)return;const d=b.dataset;
-  if(b.id==='startDockGo')return go();
   if(d.tab)return show(d.tab);
   if(d.set){if(set[d.set])set[d.set](d.value);else{save(d.set,d.value);draw()}return}
   if(d.slot){if(store.open(+d.slot)){store=saves(storage);renew()}return}
@@ -284,10 +303,14 @@ export function startPage(facts){
   e.preventDefault();const {id}=e.target;
   if(id==='startForm')go();else if(id==='startJoin')join($('startCode').value);else enter(e.target,false);
  });
- window.addEventListener('keydown',e=>{if(!gone&&e.key==='Enter'&&!e.repeat&&e.target===document.body)go()});
+ window.addEventListener('keydown',e=>{
+  if(gone||e.repeat)return;
+  if(e.key==='Escape'&&tab!=='play')show(options.includes(tab)?'vel':'play');
+  if(e.key==='Enter'&&e.target===document.body&&tab==='play')go();
+ });
  // Use the same directions, button presses and sliders as the pause menu.
  const menus=padMenu({
-  close(){if(tab!=='play')show('play');else menus.at($('startGo')?.getClientRects().length?$('startGo'):$('startDockGo'))},
+  close(){if(tab!=='play')show('play');else menus.at($('startGo'))},
   tab(step){show(side[(side.indexOf(tab)+step+side.length)%side.length])}
  });
  const rest=()=>{pad.rest();menus.hide()};
@@ -316,15 +339,15 @@ export function startPage(facts){
  async function ask(path){try{const r=await fetch(path,{cache:'no-store',signal:globalThis.AbortSignal?.timeout?.(5000)});return r.ok?await r.json():undefined}catch{}}
  async function look(){
   if(!online||gone||document.hidden)return;
-  const [health,list]=await Promise.all([ask('/health'),ask('/api/istabas')]);if(gone)return;
-  crowd=health?.live??null;const text=JSON.stringify(rooms);rooms=list?.rooms??null;
-  if($('startCrowd')&&!pressed)$('startCrowd').innerHTML=crowdHTML();
+  if(tab!=='kopa')return;
+  const list=await ask('/api/istabas');if(gone)return;
+  const text=JSON.stringify(rooms);rooms=list?.rooms??null;
   if($('startRooms')&&!pressed&&(!rooms||JSON.stringify(rooms)!==text))$('startRooms').innerHTML=roomsHTML(); // a button that is being pressed stays where it is
  }
  async function board(){if(!online)return;const got=await ask('/api/tabula');table=got?.boards?got:undefined;if(!gone&&$('startBoard'))$('startBoard').innerHTML=boardHTML()}
- const asks=setInterval(look,EVERY);look();
+ const asks=setInterval(look,EVERY);
  let since=-Infinity;
- $('load').hidden=true;root.hidden=false;head();show(tab);
+ $('load').hidden=true;root.hidden=false;show(tab);
  if(!touch&&!xbox&&!draft&&tab==='play')$('startName').focus();
  return {
   konts,quiet,

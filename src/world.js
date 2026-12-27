@@ -10,7 +10,7 @@ import {splashes} from './splash.js';
 import {rollOver} from './roundabout.js';
 import {terrainShadow} from './car.js';
 import {stance} from './cushion.js';
-import {car,specs,town,wrap,wheelGround,blocked,points,route,registerFences,trunks,wreck as wreckSolid} from './town.js';
+import {car,specs,town,wrap,wheelGround,blocked,registerFences,trunks,wreck as wreckSolid} from './town.js';
 import {ligoScene} from './ligo-scene.js';
 import {airfieldYard} from './airfield-yard.js';
 import {ground,ready} from './ground.js';
@@ -100,50 +100,12 @@ import {streetMirror} from './street-mirror.js';
 import {cabinMask} from './cabin-mask.js';
 import {CABIN,LENS,ROAD,headMovement,lensAt,lookDown,onScreen,sharper,wideShare} from './view-fit.js';
 import {water} from './water.js';
+import {gates} from './gates.js';
 import {capField} from './cap.js';
 import {caps} from './caps.js';
 
 // How far the springs tremble on asphalt, gravel, grass and ice, in metres.
 const SHAKE=[.003,.006,.015,.003];
-function gates(scene){
- const group=new T.Group();
- const flag=new T.MeshBasicMaterial({color:0xffb52c});flag.defines={GLOW:1};
- const stripe=new T.MeshBasicMaterial({color:0xfaf9ee});stripe.defines={GLOW:1};
- const black=new T.MeshBasicMaterial({color:0x171f25});
- for(const sign of [-1,1]){
-  const m=new T.Mesh(new T.CylinderGeometry(.075,.085,3,7),stripe);
-  m.position.set(sign*6,1.35,0);
-  const cloth=new T.Mesh(new T.BoxGeometry(.8,2,.07),flag);
-  cloth.position.set(sign*6.37,1.84,0);
-  group.add(m,cloth);
-  for(let i=0;i<3;i++){
-   const band=new T.Mesh(new T.BoxGeometry(.43,.11,.08),black);
-   band.position.set(sign*6.37,1.35+i*.29,0);band.rotation.z=-sign*.38;group.add(band);
-  }
- }
- // Over the flags where a radar measures hangs the sign of a speed camera, and the road shows through it.
- const sheet=document.createElement('canvas');sheet.width=384;sheet.height=240;
- {const g=sheet.getContext('2d');g.scale(4,4);g.lineJoin='round';g.fillStyle='#ffb52cb0';g.strokeStyle='#0d1215';
-  g.beginPath();g.roundRect(1,1,94,58,6);g.fill();g.lineWidth=3;g.beginPath();g.roundRect(4,4,88,52,4);g.stroke();
-  g.lineWidth=4.4;g.stroke(new Path2D('M19 20h15l4-8h20l4 8h15v28H19z'));g.beginPath();g.arc(48,33,9.5,0,7);g.stroke();g.fillStyle='#0d1215';g.beginPath();g.arc(48,33,3.6,0,7);g.fill();g.fillRect(66,25.5,6,3.5)}
- const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
- const film=new T.MeshBasicMaterial({map,transparent:true,opacity:.85,depthWrite:false});film.defines={GLOW:1};
- const sign=new T.Mesh(new T.PlaneGeometry(5.12,3.2),film);group.add(sign);
- scene.add(group);
- return target=>{
-  group.visible=!!target;
-  if(!target)return;
-  if(sign.visible=!!target.radar){ // about as large on the screen from afar as from near, and near it also gives way
-   const far=Math.hypot(car.x-target.at[0],car.z-target.at[1]),s=Math.min(1.9,Math.max(.42,far/62));
-   sign.scale.set(s,s,1);sign.position.y=3.3+1.6*s;film.opacity=.85*Math.min(1,.45+far/45);
-  }
-  if(target.at){const [x,z]=target.at;group.position.set(x,H(x,z),z);group.rotation.y=-target.dir;return}
-  const [x,z]=points[target],i=route.indexOf(points[target]);
-  const a=route[i-1],b=route[i+1]||route[1];
-  group.position.set(x,H(x,z),z);
-  group.rotation.y=Math.atan2(a[0]-b[0],a[1]-b[1]);
- };
-}
 export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=false,look:dressed=()=>({}),onHeavy=()=>{},onGlass}={}){
  const context=xbox||ios17?gameContext(canvas,{antialias:!light&&!thrifty,xbox}):null;
  const basicView=xbox&&!context;
@@ -261,7 +223,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const update=make();if(update)updates.push(update);await step(part);
  }
  packNormals(scene);standStill(scene);const thin=hazeEnd(scene),lawn=bladeView(scene);
- const checkpoint=gates(scene),debris=fragments(scene),accident=crashView(scene,{reducedMotion}),leap=leapView(),splash=splashes(scene);
+ const checkpoint=gates(scene,car),debris=fragments(scene),accident=crashView(scene,{reducedMotion}),leap=leapView(),splash=splashes(scene);
  const tornitis=towerFall(scene,sites.find(m=>m.name==='Pils tornītis'));
  slimTown(scene);
  const pages=basicView?null:paging(scene,{late:()=>updates[0].anew(),turn});await pages?.save(()=>step(.67));
@@ -279,7 +241,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  // The screen and the seat, see view-fit.js. `shape` is the width of the picture by its height; the camera itself
  // has another one while the picture is bent for a curved screen. `tall` is the height for things drawn as points.
  const seat={field:1,up:0,back:0,curve:0},shown=onScreen(1,1),lens={uniforms:{lensBend:{value:shown.bend}},glsl:LENS},neck=headMovement();
- let shape=1,tall=0;
+ let shape=1,tall=0,page=1080; // page: the height in CSS pixels
  const airLife=outdoors(scene,town,trunks,reducedMotion);
  const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene,prepare),starts=raceRings(scene,land.glance,basicView?null:groundSheets(renderer,0)),waiting=streetFigure(scene,prepare),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis,ultra?beamHaze(scene):null);
@@ -393,7 +355,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  await texturesReady(car.kind);await fineReady();
  await step(.68);
  let yaw=0,orbit=0,lift=0,mode=0,acc=0,impact=0,drag=null;
- let backward=false,wasBehind=false; // the player holds the key that shows the car from the front and the road behind it
+ let backward=false,wasBehind=false,seated=false; // the player holds the key that shows the car from the front and the road behind it
  let inspecting=false,showing=false,zoom=1,peeked=null,reel=null; // reel: an acted scene has the camera, see film/player.js
  // Capture the neighbourhood once when parked, reusing the normal shadow
  // maps. Driving, remote cars and light mode use just the shared panorama.
@@ -438,10 +400,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const known=pictureFor(hd?'hd':poor?'poor':level,screen,ultra,!touch,plus,every,thrifty),{rate}=known;roomy=clear||touch&&poor&&rate<=36;
   if(plus){budget=frameBudget(rate);timer?.rest()}
   const key=known.key+(crisp||clear?'.asais':''),lowest=known.lowest*(crisp?1.5/CRISP:roomy?.75:1);spared=screen===CALM;
-  let own=touch&&paces.get(key);
+  let own=(touch||poor)&&paces.get(key);
   if(!own){
    let known;try{known=Number(localStorage.getItem(key))||1}catch{}
-   paces.set(key,own={quality:pictureQuality(lowest,known,rate,plus),farther:viewShare(Math.min(rate,60))});
+   paces.set(key,own={quality:pictureQuality(lowest,known,rate,plus,touch),farther:viewShare(Math.min(rate,60))});
   }
   sizeKey=key;({quality,farther}=own);sight.goal=farther.value;half=touch?Math.min(1,rate/60):1;
   if(!touch||!effects)effects=effectSwitch(ultra?.68:.9);
@@ -464,7 +426,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  function resize(...size){
   if(size.length)fixed=size;
   const [width,height,scale=devicePixelRatio]=fixed||[canvas.clientWidth||innerWidth,canvas.clientHeight||innerHeight];
-  shape=width/height;
+  shape=width/height;page=height;
   // The middle of a bent picture is spread out, so a strong card draws it finer.
   const finer=ultra?sharper(shape,seat.curve):1;
   const density=hd?2.5:pick(poor?roomy?CLEAR:1.25:crisp?CRISP:1.5,2,1.65,2);
@@ -709,7 +671,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(winter)for(const o of others)if(Math.abs(o.speed)>.5&&Math.hypot(o.x-x,o.z-z)<120){const snow=heaps.press(o,sizeOf(o));if(o.real)wade(o.real,snow)} // friends slow down on their own screens
   if(inspecting&&v>.15&&!staged)recentre();
   if(showing&&!drag)orbit=wrap(orbit+dt*.28);
-  if(!drag&&!inspecting){
+  const stick=task.look,pan=stick?.lookX,tilt=stick?.scroll;
+  if((pan||tilt)&&!drag&&!staged&&!showing&&!behind&&!fall&&!under&&!leaping&&!reel&&!services.boxes.filming){
+   const angle=orbit+pan*real*3.6;
+   orbit=inside?clamp(angle,-1.35,1.35):wrap(angle);
+   lift=clamp(lift+tilt*real*1.6,-.18,inside?.21:.62);
+  }else if(!drag&&!inspecting){
    const recenter=Math.exp(-dt*(v>.2?4:2.5));
    orbit*=recenter;lift*=recenter;
   }
@@ -721,8 +688,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     slant*=Math.exp(-dt*2);
   }
   if(spare?.ready?.())spare.ready=null;
-  perf.to('salons');cabinWork(inside&&unveiled?Infinity:2);perf.to('citi auto un cilvēki');
-  const folk=task.races?.folk;company.update(dt,folk?others.concat(folk.car):others,camera);waiting.update(dt,folk,camera.position);if(reel)company.film({x:Infinity,z:0}); // no names in a scene
+  seated=inside&&!reel?.outside;perf.to('salons');cabinWork(inside&&unveiled?Infinity:2);perf.to('citi auto un cilvēki');
+  const folk=task.races?.folk;company.update(dt,folk?others.concat(folk.car):others,camera,page);waiting.update(dt,folk,camera.position);if(reel)company.film({x:Infinity,z:0}); // no names in a scene
   errand.update(dt,task.i,task.act,car,tall,task.cargo);tray.update(auto,task.cargo);services.update(dt,x,z,sky.night,task.shop||'');starts.update(dt,x,z,sky.night,task.races?.list,task.races?.active,task.races?.goal);
   perf.to('dūmi un pēdas');patrol(dt,others,sky.night);smoke(dt,smoking,camera,tall,pipesOf,chassisOf);fire(dt,smoking,camera,tall,sky.night,chassisOf,pipesOf);
   powder(dt,rolling||under||air?.flying||air?.roof?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,soil.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460,heap,others,company.shape,camera);
@@ -1069,7 +1036,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   reel=next;orbit=lift=0;drag=null;inspecting=showing=false;mirrorTime=Infinity;post.lens=next?next.lens:seat.curve?lens:null;
  }
  let before=0;
- return {basicView,/** Whether the houses he may see from here are back in memory, see paging.js. */get near(){return !pages||pages.ready},pages,/** The player looks at his car from all sides. */get looking(){return inspecting},/** On a computer: he drives before the shaders of all the other cars are there. */get early(){return !touch&&!xbox&&!light&&known.size<outfits.length},/** Below 1 a leap is shown in slow motion. */get rate(){return leap.rate},film,bend:shown.bend,seat:()=>auto,peer:id=>company.shape(id),
+ return {basicView,/** Whether the houses he may see from here are back in memory, see paging.js. */get near(){return !pages||pages.ready},pages,/** The player looks at his car from all sides. */get looking(){return inspecting},/** The last picture was from the driver's seat. */get seated(){return seated},/** On a computer: he drives before the shaders of all the other cars are there. */get early(){return !touch&&!xbox&&!light&&known.size<outfits.length},/** Below 1 a leap is shown in slow motion. */get rate(){return leap.rate},film,bend:shown.bend,seat:()=>auto,peer:id=>company.shape(id),
   /** Into the driver's seat for the race after a scene, and out of it again to the view the player had. */
   sit(on){if(on)mode=1;else if(before!==null)mode=before;if(!on)before=null},
   rehearse,crash,overturn,crashHits:accident.hits,crashRunUp:accident.runUp,get crashing(){return accident.progress},wreck,

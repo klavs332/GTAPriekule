@@ -2,7 +2,7 @@
 //   node tools/film.mjs                             visa aina: .work/film/getza-logs.mp4
 //   node tools/film.mjs --aina=pie-gaismas          cita aina (tomasa-leciens, pie-gaismas, getza-logs, gravis)
 //   node tools/film.mjs --aina=asas-riepas --riepas=meistars   arī nakts vai rats
-//   node tools/film.mjs --t=2,5.8,13                tikai šie brīži, PNG
+//   node tools/film.mjs --t=2,5.8,13                tikai šie brīži, PNG (viena lapa: bez videokartes vairākas viena otru nosmacē)
 //   node tools/film.mjs --no=12 --lidz=16 --izmers=1280x720 --lapas=4
 // Iesāktu video turpina: gatavos kadrus no jauna netaisa. Pēc izmaiņām kodā --no-jauna.
 // --grafika=ultra|pilns|videjs, --aktieri=cits/actors.js ieliek citus aktierus.
@@ -39,16 +39,20 @@ async function open(){
  page.on('pageerror',e=>console.log('KĻŪDA '+e.message));page.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GPU stall|swiftshader|favicon|toNonIndexed|not a property/i.test(m.text()))console.log(m.text().slice(0,600))});
  // The loop of the game ends as soon as the tool has the scene.
  await page.addInitScript(()=>{const raf=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>window.filmReady?0:raf(f);localStorage.setItem('priekule.karjera','{"version":0,"story":2}');localStorage.setItem('priekule.pamaciba','beigta');localStorage.setItem('priekule.mute','yes');localStorage.setItem('priekule.name','Kino');
-  window.filmTool=(film,draw)=>{window.filmReady=film;window.filmDraw=t=>{film.seek(t);draw()}}});
+  window.filmTool=(film,draw,parked)=>{window.filmReady=film;window.filmParked=parked;window.filmDraw=t=>{film.seek(t);draw()}}});
  await page.goto(`http://127.0.0.1:${server.address().port}/?${level}${cut?'&riepas='+cut:''}#aina=${name}`);
- await page.waitForFunction(()=>window.filmReady||document.body.classList.contains('failed'),null,{timeout:300000,polling:300});
+ await page.waitForFunction(()=>window.filmReady||document.body.classList.contains('failed'),null,{timeout:Number(opt.gaida||300)*1000,polling:300});
  if(await page.evaluate(()=>!window.filmReady))throw Error(await page.textContent('#status'));
  await page.evaluate(()=>{document.getElementById('load').hidden=true;window.filmDraw(0)});
+ // The other cars are built a little in every picture and stay hidden until their shaders are ready (peers.js).
+ const since=Date.now();while(!await page.evaluate(()=>{window.filmDraw(0);return window.filmParked()})){
+  if(Date.now()-since>90000){console.log('UZMANĪBU: cits auto vēl nav gatavs, bildēs tā nebūs');break}
+  await page.waitForTimeout(100)}
  return page;
 }
 async function shoot(page,t,file){await page.evaluate(t=>window.filmDraw(t),t);await page.screenshot({path:file+'.tmp',type:'png',timeout:240000});fs.renameSync(file+'.tmp',file)}
 const jobs=stills?stills.map(t=>[t,path.join(frames,name+'-'+t.toFixed(2)+'.png')]):Array.from({length:Math.round((to-from)*FPS)},(_,i)=>{const n=Math.round(from*FPS)+i;return [n/FPS+1e-4,path.join(frames,String(n).padStart(5,'0')+'.png')]}).filter(([,f])=>!fs.existsSync(f));
-const all=jobs.length,count=Math.max(1,Math.min(Number(opt.lapas||(stills?Math.min(3,all):3)),all||1));let sound=null,blips=[],ready=0;
+const all=jobs.length,count=Math.max(1,Math.min(Number(opt.lapas||(stills?1:3)),all||1));let sound=null,blips=[],ready=0;
 await Promise.all(Array.from({length:count},async(_,k)=>{
  const page=await open();if(!k)console.log('ielādēts '+secs());
  if(!k&&!stills){

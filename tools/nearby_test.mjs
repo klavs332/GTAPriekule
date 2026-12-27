@@ -6,7 +6,7 @@ import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
  export * from './nearby.js';export {specs} from './specs.js';export {straight} from './engine-sound.js';export {race,races} from './rivals.js';export * from './engine-word.js';export {tuned,stock} from './tuning.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {heard,guess,voiceOf,Nearby,RANGE,specs,straight,race,races,engineWord,readWord,tuned,stock}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {heard,guess,voiceOf,Nearby,CABIN,RANGE,specs,straight,race,races,engineWord,readWord,tuned,stock}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const me={x:0,z:0,dir:0,speed:30},at=(x,z,more)=>({id:'a',kind:'golf',x,z,dir:0,speed:30,...more}),dB=x=>20*Math.log10(x);
 
 class Param{constructor(){this.goal=0}setValueAtTime(v,t){this.setTargetAtTime(v,t)}setTargetAtTime(v,t){assert.ok(Number.isFinite(v)&&Number.isFinite(t));this.goal=v}cancelScheduledValues(){}}
@@ -15,7 +15,7 @@ const node=()=>({gain:new Param(),frequency:new Param(),pan:new Param(),Q:{},con
 function set(most){
  const ctx={currentTime:1,createGain:node,createBiquadFilter:node,createStereoPanner:node},n=new Nearby(ctx,node(),most),make=n.make.bind(n);
  n.make=v=>{const s=make(v);if(!s.said){s.said=[];s.voice.mode='test';s.voice.update=(...a)=>s.said.push(a)}return s};
- return {n,ctx,step(list,car=me,dt=.016){ctx.currentTime+=dt;n.update(dt,car,list)},end(){for(const s of [...n.on.values(),...n.spare])clearTimeout(s.voice.timer)}};
+ return {n,ctx,step(list,car=me,dt=.016,inside=false){ctx.currentTime+=dt;n.update(dt,car,list,inside)},end(){for(const s of [...n.on.values(),...n.spare])clearTimeout(s.voice.timer)}};
 }
 
 test('A car that closes in from behind grows louder and clearer all the way',()=>{
@@ -31,6 +31,15 @@ test('One that follows is heard over the own engine from 30 m, which steps back 
  s.step([at(0,-12)]);assert.equal(own.gain.goal,1,'not for one in front');
  s.step([at(0,12,{dir:Math.PI})]);assert.equal(own.gain.goal,1,'not for one that has passed the other way');
  s.step([at(0,12)]);s.step([]);assert.equal(own.gain.goal,1);s.end();
+});
+test("From the driver's seat no other car covers the own engine, and it does not step back",()=>{
+ const s=set(2),own=s.n.own=node();
+ for(const [x,z] of [[0,5],[0,8],[3,0],[0,-8]]){
+  s.step([at(x,z)],me,.016,true);
+  assert.equal(own.gain.goal,1);assert.equal(s.n.out.gain.goal,CABIN.level);assert.equal(s.n.glass.frequency.goal,CABIN.hz);
+  const over=dB(s.n.on.get('a').gain.gain.goal*s.n.out.gain.goal/.8);assert.ok(over<0&&over>-16,x+','+z+': '+over);
+ }
+ s.step([at(0,8)]);assert.equal(s.n.out.gain.goal,1,'outside as before');assert.ok(own.gain.goal<.65);s.end();
 });
 test('It comes from its own side, whichever way the player drives',()=>{
  assert.ok(heard(me,at(6,0)).side>.8&&heard(me,at(-6,0)).side<-.8&&Math.abs(heard(me,at(0,9)).side)<1e-9);

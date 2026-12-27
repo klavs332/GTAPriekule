@@ -1,7 +1,7 @@
 // Moving about in the panels with a gamepad or the keyboard. It works on whatever buttons, lists and
 // boxes the open panel has, so new ones need nothing here.
 // Where to begin, if not at the chosen or the golden button. The top of a long panel stays in view.
-const first={intro:'#introGo',studs:'.gold',carPick:'[aria-pressed=true]',named:'#nameForm button',menu:'.head button',updates:'#updateGo',map:'#legend summary',settings:'#levels [aria-pressed=true],[data-on]:not([data-on=spele]) :is(button,input,summary)',story:'#storyGo',career:'#blacklist [aria-pressed=true],#bossGo,#events button,#toRaces,#others button'};
+const first={intro:'#introGo',studs:'.gold',carPick:'[aria-pressed=true]',named:'#nameForm button',menu:'#pauseBar [data-close]',updates:'#updateGo',map:'#legend summary',settings:'#levels [aria-pressed=true],[data-on]:not([data-on=spele]) :is(button,input,summary)',story:'#storyGo',career:'#blacklist [aria-pressed=true],#bossGo,#events button,#toRaces,#others button'};
 
 /**
  * The best box to go to from `from`, or -1. Boxes are {left,top,right,bottom}. Prefers what lies
@@ -43,7 +43,7 @@ export function padMenu(host){
   const every=targets(),wares=every.filter(e=>!e.closest('#shopTabs')),all=wares.some(e=>!e.closest('.head'))?wares:every;
   if(panel==='front'){
    const body=all.filter(e=>e.closest('#startBody')&&!e.matches('.back'));
-   return point((page==='play'&&all.find(e=>e.matches('#startGo,#startDockGo')))||body.find(e=>e.matches('[aria-pressed=true]'))||body[0]||all.find(e=>e.matches('[aria-selected=true]'))||all[0]);
+   return point((page==='play'&&all.find(e=>e.matches('#startGo')))||body.find(e=>e.matches('[aria-pressed=true]'))||body[0]||all.find(e=>e.matches('[aria-selected=true]'))||all[0]);
   }
   point(all.find(e=>e.matches(first[panel]||'[aria-pressed=true]'))||all.find(e=>e.matches('.gold:not(form *)'))||all.find(e=>!e.closest('.head'))||all[0]||null);
  }
@@ -89,7 +89,23 @@ export function padMenu(host){
    if(to==='right')aim.stepUp();else aim.stepDown();
    aim.dispatchEvent(new Event('input',{bubbles:true}));aim.dispatchEvent(new Event('change',{bubbles:true}));return;
   }
+  // In the binding lists, left/right pick a slot in this row, even beside the settings tabs.
+  if((to==='left'||to==='right')&&aim.closest('.binds')){
+   const slot=to==='left'?aim.previousElementSibling:aim.nextElementSibling;
+   if(slot?.matches('button:enabled'))point(slot);
+   return;
+  }
+  // Left/right follow the visible bar. Keep the existing Down shortcuts for keyboard and pad.
+  if(panel==='menu'&&to==='down'&&aim.parentElement.id==='pauseBar'){
+   const next=aim.hasAttribute('data-close')?'goSettings':{goSettings:'goCareer',goCareer:'goGarage',goGarage:'goMap'}[aim.id];
+   if(next)return point(document.getElementById(next));
+  }
   const all=targets().filter(e=>e!==aim),i=nearest(box(aim),all.map(box),to);
+  // Weather is now above the start bar. Keep Down as the shortcut from Play.
+  if(panel==='front'&&aim.id==='startGo'&&to==='down'&&i<0){
+   const weather=all.find(e=>e.matches('[data-set="laiks"][aria-pressed=true]'));
+   if(weather)return point(weather);
+  }
   if(i>=0)point(all[i]);
   else if(to==='up'||to==='down')scroller().scrollTop+=to==='up'?-90:90; // the text past the last button
  }
@@ -128,7 +144,7 @@ export function padMenu(host){
   if(code==='Backspace'){back();return true}
   // The space bar is the handbrake: a late press is not an answer to the results.
   if(space&&performance.now()-since<600)return true;
-  const marked=aim||document.activeElement!==document.body;
+  const marked=aim||!document.activeElement?.matches('body,#menu');
   ready();if(!aim)return true;
   if(panel==='updates'&&(to==='up'||to==='down'))scroller().scrollTop+=to==='up'?-90:90;
   else if(to){if(marked)move(to)}
@@ -149,7 +165,7 @@ export function padMenu(host){
    if(name!==panel)enter(name);
    if(fresh&&pad.active){fresh=false;way=panel==='front'?'':pad.way;again=now+400}
    if(!pad.active){
-    if(aim)keep();else if(fresh&&typing&&targets().length)ready();
+    if(aim)keep();else if(fresh&&typing&&panel!=='menu'&&targets().length)ready(); // in the pause menu nothing is marked before the first key
     return;
    }
    if(!aim&&!at)begin();else keep();
@@ -157,9 +173,15 @@ export function padMenu(host){
    const to=pad.way;
    if(to!==way){way=to;again=now+400;if(to)move(to)}
    else if(to&&now>=again){again=now+(list?90:130);move(to)}
-   if(pad.scroll)scroller().scrollTop+=pad.scroll*dt*1100;
    if(panel==='map'&&pressed.has('rb'))host.zoom(true);
    if(panel==='map'&&pressed.has('lb'))host.zoom(false);
+   if(panel==='map'&&!list){
+    const before=aim,aiming=host.aimMap?.(pad,dt,pressed);
+    if(aiming&&aim&&before===aim)aim.classList.remove('aim');
+    else if(aim)aim.classList.add('aim');
+    if(aiming)return;
+   }else if(pad.scroll)scroller().scrollTop+=pad.scroll*dt*1100;
+
    if((panel==='settings'||panel==='front')&&(pressed.has('rb')||pressed.has('lb'))){host.tab(pressed.has('rb')?1:-1);point(null);begin()}
    if(pressed.has('a'))choose();
    else if(pressed.has('b'))back();

@@ -6,6 +6,9 @@ export const ways=[
  {id:'sture',name:'Stūre ekrānā',how:'Satver ar īkšķi un griez',plus:'Precīzāk: griez tik, cik vajag',sign:'Griez'},
  {id:'svere',name:'Telefons ir stūre',how:'Sver telefonu uz sāniem',plus:'Īkšķi paliek gāzei un bremzei',sign:'Sver'}
 ];
+/** Which hand steers. 'laba' mirrors the buttons, see body[data-hand] in style.css. Who tilts the phone chooses the thumb of the throttle instead. */
+export const handOf=saved=>saved==='laba'?'laba':'kreisa';
+export const handChoice=way=>way==='svere'?{title:'Gāzi spied ar',list:[['kreisa','Labo roku'],['laba','Kreiso roku']]}:{title:'Stūrē ar',list:[['kreisa','Kreiso roku'],['laba','Labo roku']]};
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),DEG=180/Math.PI;
 /** `full` degrees are the whole lock. Under `dead` of them nothing happens, and `power` keeps small movements small.
  *  Let go, the drawn wheel turns back `back` times its full angle a second. The phone's trembling is smoothed over `smooth` seconds. */
@@ -119,8 +122,8 @@ export function touchSteer({rim,saved,save,host=globalThis}){
 // The pictures on the cards: a phone lying down, with what the thumbs hold.
 const phone='<rect x="12" y="8" width="136" height="76" rx="12" fill="#15161b" stroke="#f8fbfb" stroke-width="3"/><path d="M18 40H142V66q0 12-12 12H30q-12 0-12-12Z" fill="#6c8a49"/><path d="M18 40V26q0-12 12-12H130q12 0 12 12V40Z" fill="#7fa7bd"/><path d="M74 40H86L112 78H48Z" fill="#4a5054"/><path d="M79 44h2l1 7h-4ZM78 56h4l1 9h-6Z" fill="#fff"/><path d="M70 56h20l4 9v8H66v-8Z" fill="#b3202c"/><path d="M72 58h16l3 7H69Z" fill="#2b2c30"/>';
 const pictures={
- pogas:phone+'<g class="tap"><rect x="22" y="54" width="18" height="18" rx="4"/><path d="m33 58-5 5 5 5"/></g><g class="tap other"><rect x="43" y="54" width="18" height="18" rx="4"/><path d="m50 58 5 5-5 5"/></g>',
- sture:phone+'<g class="sway"><circle cx="42" cy="56" r="17" fill="none" stroke="#101114" stroke-width="8"/><circle cx="42" cy="56" r="17" fill="none" stroke="#f8fbfb" stroke-width="4"/><path d="M26 56H58M42 56V72" stroke="#f8fbfb" stroke-width="4"/><path d="M39 36h6v7h-6Z" fill="#ff4658"/></g>',
+ pogas:phone+'<g class="thumb"><g class="tap"><rect x="22" y="54" width="18" height="18" rx="4"/><path d="m33 58-5 5 5 5"/></g><g class="tap other"><rect x="43" y="54" width="18" height="18" rx="4"/><path d="m50 58 5 5-5 5"/></g></g>',
+ sture:phone+'<g class="thumb"><g class="sway"><circle cx="42" cy="56" r="17" fill="none" stroke="#101114" stroke-width="8"/><circle cx="42" cy="56" r="17" fill="none" stroke="#f8fbfb" stroke-width="4"/><path d="M26 56H58M42 56V72" stroke="#f8fbfb" stroke-width="4"/><path d="M39 36h6v7h-6Z" fill="#ff4658"/></g></g>',
  svere:'<g class="sway whole">'+phone+'</g>'
 };
 /** The three cards of the panel. `silent`: this phone has no sensor, or he did not allow it. */

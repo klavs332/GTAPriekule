@@ -15,6 +15,8 @@
 
 Gāze kopā ar rokasbremzi (`poised` failā `src/dynamics.js`): automātiskajā kārbā sajūgs ir nospiests un dzinējs tur apgriezienus, arī stāvot uz vietas. Atlaižot rokasbremzi, auto uzreiz velk.
 
+Nulles un pārmešanās (aizmugures piedziņa, taustiņi un pults): nullē ar nospiestu gāzi pagriežot uz otru pusi, palīgs īsi atlaiž gāzi, līdz auto gandrīz iztaisnojas, tad apgriezieni atkal kāpj (`FLIP` failā `src/dynamics.js`). Pēc pārmešanās aizmugure drīkst iznākt tikpat plaši kā pirmajā nullē, tāpēc aplis paliek šaurs. USB stūrei šī palīga nav.
+
 Ātrumus un laikus neieraksta tieši, tie izriet no fizikas. Skaņa ir [skana.md](skana.md).
 
 **Pārbaude:** fizikai `node tools/drive_check.mjs` un `node tools/drive_check.mjs handling`, pilnpiedziņai arī `node tools/awd_check.mjs`. Izskatam `node tools/shot.mjs tools/showroom.js .work/auto "car=golf&angle=37&name=prieksa"`, komplektam klāt `&kit=gti`.
@@ -122,10 +124,14 @@ Uz ledus ar aizmugures piedziņu vai pilnpiedziņu pēdējā gāzes pedāļa cet
 
 Viegli pieskaroties stabam, auto atlec. Ja trieciena spēks ir pietiekams, šķērslis krīt trieciena virzienā un auto zaudē ātrumu. Slīpā triecienā svarīgs ir ātrums perpendikulāri šķērslim. Lielāks koks pretojas vairāk nekā mazs. Zīmēm, margām un laternām ir metāliska skaņa, bet kokiem un koka žogiem dzirdams krakšķis.
 
-Sadursmēs atsevišķi reaģē zīmju balsti un citi ielu objekti, margas, laternas, žogi, dzīvžogi un koki. Pēc kritiena objektu var pārbraukt. Nogāztie objekti paliek redzami arī pēc atgriešanās tajā pašā vietā. Ar **R** atgriez auto uz ceļa, ar **B** atjauno objektus. Ja atjaunotais objekts atrastos auto iekšpusē, spēle arī novietos auto atpakaļ uz ceļa. Izmaiņas saglabājas līdz faila aizvēršanai vai pārlādēšanai. Ēkas, stāvvietās novietotie auto un ūdens robežas paliek šķēršļi. Sadursmes ir vienkāršotas. Paša auto virsbūvi pēc trieciena iespiež `src/dents.js` pa daļām, telefonā 3 ms kadrā (`BUDGET`), un rāda tikai gatavu paneļa formu.
+Sadursmēs atsevišķi reaģē zīmju balsti un citi ielu objekti, margas, laternas, žogi, dzīvžogi un koki. Pēc kritiena objektu var pārbraukt. Krišanu rēķina katrā fizikas solī (`advanceImpacts`), bet pašu priekšmetu pārvieto vienreiz kadrā (`showImpacts`): zīmei var būt tūkstošiem stūru, un katrs meklē zemi. Nogāztie objekti paliek redzami arī pēc atgriešanās tajā pašā vietā. Ar **R** atgriez auto uz ceļa, ar **B** atjauno objektus. Ja atjaunotais objekts atrastos auto iekšpusē, spēle arī novietos auto atpakaļ uz ceļa. Izmaiņas saglabājas līdz faila aizvēršanai vai pārlādēšanai. Ēkas, stāvvietās novietotie auto un ūdens robežas paliek šķēršļi. Sadursmes ir vienkāršotas. Paša auto virsbūvi pēc trieciena iespiež `src/dents.js` pa daļām, telefonā 3 ms kadrā (`BUDGET`), un rāda tikai gatavu paneļa formu.
 
 ## Civic EG6 un CLS W219
 
 Abām virsbūvēm izmanto lietotāja GLB no Sketchfab ar [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) licenci. [1991 Honda Civic EG6, rifdanzz](https://sketchfab.com/3d-models/1991-honda-civic-eg6-f81da34570b145deb463fa091604d251) un [Mercedes-Benz CLS W219, Black Snow](https://sketchfab.com/3d-models/mercedes-benz-cls-w219-3b11611c6d06415b82b96495f5f249ce) pielāgoti spēles mērogam, riteņiem un lukturiem ar tools/hatch-saloon.mjs. CLS saglabā 500 V8 un esošo paneli.
 
 [Civic VTi](https://www.automobile-catalog.com/car/1992/1108070/honda_civic_1_6_vti.html) ir priekšpiedziņas hečbeks ar B16A2, 160 ZS, 150 Nm un pieciem pārnesumiem. Spēlē VTEC pie slodzes ieslēdzas pie 5500 apgr./min, izslēdzas pie 5260. Čipotam motoram šāvieni seko degvielas padeves pārtraukumiem pie 8200 apgr./min. Uz sausa asfalta simulācijā 0–100 km/h aizņem 8,55 s, maksimālais ātrums ir 217 km/h un bremzēšanas ceļš no 100 km/h ir 37,94 m.
+
+## Vespa
+
+Gaiši zils motorolleris ar braucēju ķiverē. [Moto Vespa](https://sketchfab.com/3d-models/moto-vespa-f1c7cacdbc954b48a4062a4734617afb) © mohamed ouartassi, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Pārveidošana ar `tools/vespa.mjs`, atsevišķi riteņi, dakša, stūre, lukturi un spēlei veidots braucējs failā `src/vespa.js`. Izmērītā garenbāze ir 1,229 m. Viencilindra 150 cm³ motora, četru pārnesumu un masas parametri ir aplēses. Modeļa pagriešanos un sasvēršanos aprēķina no stūres leņķa un ātruma. Fizika izmanto spēles asu modeli. Brīvajā braukšanā izmanto `roadSpecs`, sacīkšu un darbnīcu auto saraksts paliek `specs`.

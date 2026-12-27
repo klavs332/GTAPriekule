@@ -61,7 +61,7 @@ const bundle=await build({
     export {updates} from './updates.js';
     export {platform} from './install.js';
     export {routes,routeOf} from './routes.js';
-    export {race,races,rivals,bump,warning,racingLine,pushOf,PROUD} from './rivals.js';export {tow,TOW,styles,styleOf} from './racecraft.js';
+    export {race,races,rivals,bump,warning,racingLine,pushOf,PROUD,pilot as rivalPilot} from './rivals.js';export {tow,TOW,styles,styleOf} from './racecraft.js';
     export {levels} from './difficulty.js';
     export {contest,score,nearness,cruise,chain} from './drift.js';
     export {fansOf} from './drift-fans.js';
@@ -76,9 +76,9 @@ const {
   baysOf,lotFences,ligoEdges,stance,dimensions,lampPlaces,placed,registerFences,frontages,sites,shops,blocks,designs,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
   island,islandGarden,roadHeight,gateKerbs,arms,onJunction,aggregate,chippings,slopes,terrainShadow,
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
-  streetLengths,props,stopNames,verges,vegetation,raceRings,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,
+  streetLengths,props,stopNames,verges,vegetation,raceRings,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,showImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  nightSky,kits,kitsOf,kitOf,specs,move,routes,routeOf,race,races,rivals,bump,warning,racingLine,pushOf,PROUD,tow,TOW,styles,styleOf,levels,contest,score,nearness,cruise,chain,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,nearby,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,roadRows,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth,gps
+  nightSky,kits,kitsOf,kitOf,specs,move,routes,routeOf,race,races,rivals,bump,warning,racingLine,pushOf,PROUD,rivalPilot,tow,TOW,styles,styleOf,levels,contest,score,nearness,cruise,chain,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,nearby,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,roadRows,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth,gps
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys(),...designs.keys(),kings.canopy,kings.store]);
@@ -1529,6 +1529,17 @@ test('Rear-wheel drive cuts tight doughnuts on asphalt with the engine singing',
     assert.ok(sum/n>.75,kind+' revs '+(sum/n).toFixed(2));assert.ok(size<13&&!back,kind+' '+size.toFixed(1)+' m, back '+back);
   }
 });
+test('On the keys a rear-wheel drive car goes from one doughnut straight into the other way round, over and over',t=>{
+  for(const kind of ['bmw','e91','e46t','e36','e39','e90','m4']){
+    const r=rig(kind),{c}=r,cut=specs[kind].engine.limiter.cut;r.run('wd',3);
+    for(const [keys,way] of [['wa',-1],['wd',1],['wa',-1]]){
+      let turned=0,out=0,fast=0,revs=0,n=0;
+      r.run(keys,7,(c,t)=>{if(!turned&&c.turn*way>.3)turned=t;if(!out&&c.slip*way<-.5&&c.turn*way>0)out=t;if(t>5){fast=Math.max(fast,Math.abs(kmh(c)));revs+=c.engine.rpm/cut;n++}});
+      const what=`${kind} ${keys}: turns after ${turned.toFixed(1)} s, sideways after ${out.toFixed(1)} s, then ${fast.toFixed(0)} km/h at ${(revs/n*100).toFixed(0)} % of the revs`;
+      t.diagnostic(what);assert.ok(turned&&turned<1.5&&out&&out<2.7&&fast<24&&revs/n>.6,what);
+    }
+  }
+});
 test('Rear-wheel drive keeps the engine in its power sideways, also after a shove from another car',t=>{
   const keys=c=>{const a=-c.slip*57.3;return 'w'+(a<24?'d':a>38?'a':'')};
   for(const snow of [false,true])for(const kind of ['bmw','e91','e46t','cls500','e36','e39'])for(const from of [40,60,80,100]){
@@ -2205,7 +2216,7 @@ test('Slow contact, knockdown, follow-through, reverse, settling and restoration
       if(!hit||!o.down||car.speed<=0){reset();continue}
       assert.ok(car.speed<23&&inMotion()&&damageCount()>0);
       assert.ok(takeHits().some(h=>h.kind===kind));
-      advanceImpacts(.09);
+      advanceImpacts(.09);showImpacts();
       assert.ok(o.angle>0&&o.angle<1.6);
       if(saved){
         updateTrees(x,z);
@@ -2213,7 +2224,7 @@ test('Slow contact, knockdown, follow-through, reverse, settling and restoration
         updateTrees(x+500,z);updateTrees(x,z);
         assert.ok(!saved.equals(o.tree.matrix));
       }
-      advanceImpacts(8);
+      advanceImpacts(8);showImpacts();
       assert.ok(!inMotion()&&o.angle>1);
       if(occupied(x,z,.15)){reset();continue}
       for(let i=0;i<120&&(car.x-x)*ux+(car.z-z)*uz<.15;i++)drive(.01,input,0);
@@ -2636,6 +2647,16 @@ test('A rival fights for his place: he closes the inside of a bend, dives into i
   assert.ok(!moves('barons',-20).seen.has('guard'),'from that far nobody gets inside, so he keeps to his line');
   const attack=moves('barons',14).seen;assert.ok(attack.has('dive')||attack.has('cross'),'he attacks whoever is in front of him');
   assert.equal(moves('barons',-200).steps,0,'nobody near, nothing to fight for');assert.equal(moves('ligo',-12).steps,0,'not at Līgo');
+  restoreObjects();
+});
+test('On dry asphalt he brakes nearly as late as the car can, beside his line too, and does not spin',()=>{
+  for(const [id,kind,limit] of [['dzirnavas','golf3',109],['kiwi','golf3',156],['komandieris','g63',113.5]]){
+    restoreObjects();const route=routes[id],line=racingLine(route),c={...car,...route.grid(1)[0],speed:0,slip:0,turn:0,steer:0,kind,spec:specs[kind],phys:null};
+    const me=rivalPilot(c,route,{pace:.76,slip:.04,bold:.3},{snow:false,random:()=>.5,at:route.first});let t=0,off=0,spins=0,hardest=0;
+    for(;me.index<route.last&&t<300;t+=.01){const i=me.index,v=c.speed;drive(.01,me.step(.01,1,[],true),undefined,false,c);hardest=Math.max(hardest,(v-c.speed)/.01);
+      const at=(c.x-line.x[i])*line.cx[i]+(c.z-line.z[i])*line.cz[i]+line.off[i];if(Math.max(line.low[i]-at,at-line.high[i])>1.5)off+=.01;if(Math.abs(c.slip)>.6&&c.speed>6)spins+=.01}
+    takeHits();assert.ok(t<limit&&off<3&&spins<.2&&hardest>6,`${id} ${kind}: ${t.toFixed(1)} s, ${off.toFixed(1)} s off, ${spins.toFixed(1)} s sideways, ${hardest.toFixed(1)} m/s2`);
+  }
   restoreObjects();
 });
 test('In a fight he has two more lines through a bend: one closes the inside, one stays outside and is early on the throttle',()=>{

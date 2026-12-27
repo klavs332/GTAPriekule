@@ -9,9 +9,9 @@ import {bodyDents} from '../src/dents.js';
 import {carDamage} from '../src/car-damage.js';
 const SRC=process.env.CRASH_SRC||'src',numbers=process.argv[2]==='numbers';
 const out=await build({stdin:{resolveDir:SRC,contents:`export {town,car,drive,carBlocked,blocked,specs,airfieldBox,onAirfield} from './town.js';export {bump} from './rivals.js';
- export {scrape} from './drift-tracks.js';export {addObstacle,takeHits,breakSpeed,onlyFresh} from './impacts.js'`},
+ export {scrape} from './drift-tracks.js';export {addObstacle,takeHits,breakSpeed,onlyFresh,strike,advanceImpacts,showImpacts,restoreObjects,inMotion} from './impacts.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {town,car,drive,carBlocked,blocked,specs,airfieldBox,onAirfield,bump,scrape,addObstacle,takeHits,breakSpeed,onlyFresh}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {town,car,drive,carBlocked,blocked,specs,airfieldBox,onAirfield,bump,scrape,addObstacle,takeHits,breakSpeed,onlyFresh,strike,advanceImpacts,showImpacts,restoreObjects,inMotion}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const idle={forward:false,back:false,left:0,right:0,hand:false},deg=a=>a*180/Math.PI,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const make=(kind,x,z,dir,speed)=>({x,z,dir,speed,slip:0,steer:0,turn:0,spin:0,km:0,kind,spec:specs[kind],blows:[]});
 const energy=c=>{const M=specs[c.kind]?.mass||{kg:1500,yaw:2400};return M.kg*c.speed**2/2+M.yaw*c.turn**2/2};
@@ -232,4 +232,17 @@ test('Full throttle against a wall for a while never sticks inside, and it can b
   const {x,z}=c;let far=0;for(let t=0;t<3.5;t+=.01){drive(.01,{...idle,back:true},0,false,c);far=Math.max(far,Math.hypot(c.x-x,c.z-z))}
   assert.ok(far>1.5,kind+' stuck');
  }
+});
+test('What was knocked over moves once a frame, however many steps the frame took, and comes to rest where it fell',()=>{
+ const x=5000,z=5000;restoreObjects();
+ const fall=steps=>{
+  const poses=[],o=addObstacle({kind:'sign',x,z,height:2.3,pose:(...p)=>poses.push(p)}),c=make('bmw',x,z+2,0,16);
+  assert.ok(strike(c,c.x,c.z)>0&&o.down);assert.equal(poses.length,0);
+  let frames=0;while(inMotion()){for(let i=0;i<steps;i++)advanceImpacts(.01);showImpacts();frames++;assert.equal(poses.length,frames,steps+' steps a frame')}
+  showImpacts();assert.equal(poses.length,frames,'at rest');
+  const last=poses.at(-1);assert.ok(last[0]>1&&last[3]>1&&last[4]===0,last.join(' '));
+  advanceImpacts(.01);restoreObjects();assert.deepEqual(poses.at(-1),[0,0,0,0,0]);showImpacts();assert.deepEqual(poses.at(-1),[0,0,0,0,0],'put back and left there');
+  o.down=true;takeHits();return last;
+ };
+ const smooth=fall(1);for(const steps of [3,10,100])assert.deepEqual(fall(steps),smooth);
 });

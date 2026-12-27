@@ -84,10 +84,10 @@ test('Counts everyone who has the game open',async()=>{
   let now=0;const p=presence({clock:()=>now,perAddress:2});
   p.here('a','1');p.here('b','1');p.here('c','1');assert.equal(p.count(),2,'one address cannot fill the count');
   const list=presence(),id='aaaaaaaaaaaa';
-  list.here(id,'1','Gatis','a4');list.badge(id,1);
+  list.here(id,'1','Gatis','a4');list.badge(id,1,true);
   assert.deepEqual(list.who(id),[['Gatis','a4',1,true]]);
-  list.badge(id,2);list.unbadge(id,1);
-  assert.deepEqual(list.who('other'),[['Gatis','a4',0,true]]);
+  list.badge(id,2,'cm');list.unbadge(id,1);
+  assert.deepEqual(list.who('other'),[['Gatis','a4',0,'cm']]);
   list.unbadge(id,2);assert.deepEqual(list.who(id),[['Gatis','a4',1]]);
   now=40000;p.here('a','1');now=60000;assert.equal(p.count(),1,'a silent page is forgotten');
 });
@@ -185,21 +185,21 @@ test('Packed instrumentals work without a music folder and stream only the reque
   }finally{await s.stop()}
 });
 test('The loading screen covers are separate, cacheable images only on the split page',async()=>{
-  const picture='<picture><source srcset="data:image/webp;base64,QUJD"><img src="data:image/webp;base64,REU="></picture>';
+  const picture='<picture><source srcset="data:image/webp;base64,QUJD"><img src="data:image/webp;base64,REU="></picture><img src="data:image/jpeg;base64,Rg==">';
   const html=picture+'<script type="text/plain" class="dati" data-id="abcdefghij_-ABCDEF12" data-files="data/a.bin 1">YQ==</script><script>/*spele*/start()</script>';
   const file=path.join(dir,'covers.html');fs.writeFileSync(file,html);
   const s=createServer({game:file});await new Promise(r=>s.listen(0,'127.0.0.1',r));
   const get=(url,encoding='br')=>fetch('http://127.0.0.1:'+s.address().port+url,{headers:{'accept-encoding':encoding}});
   try{
     const shell=await (await get('/')).text();
-    assert.ok(!shell.includes('data:image/webp'));
-    const urls=shell.match(/\/d\/[\w-]{20}\.webp/g);
-    assert.equal(urls.length,2);
+    assert.ok(!shell.includes('data:image/'));
+    const urls=shell.match(/\/d\/[\w-]{20}\.(?:webp|jpeg)/g);
+    assert.equal(urls.length,3);
     for(const [i,url] of urls.entries()){
       const image=await get(url);
-      assert.equal(image.headers.get('content-type'),'image/webp');
+      assert.equal(image.headers.get('content-type'),i===2?'image/jpeg':'image/webp');
       assert.match(image.headers.get('cache-control'),/immutable/);
-      assert.equal(await image.text(),['ABC','DE'][i]);
+      assert.equal(await image.text(),['ABC','DE','F'][i]);
     }
     assert.equal(await (await get('/','gzip')).text(),html);
   }finally{await s.stop()}
@@ -366,6 +366,9 @@ test('A race with each other: one calls, others join, all start at once and the 
     a.send({t:'rg',no:call.no});const go=await Promise.all([a,b,c,late].map(p=>p.get(is('rs'))));
     assert.deepEqual(go[0],go[1]);assert.equal(go[0].left,100);assert.ok(go[0].n>100,'the moment on the clock of the server, the same for all');assert.deepEqual(go[0].in.map(p=>p[0]).sort(),[a.id,b.id,c.id].sort());
     b.send({t:'rm',no:call.no,m:120});b.send({t:'rm',no:call.no,m:-5});assert.deepEqual(await a.get(is('rm')),{t:'rm',no:call.no,id:b.id,m:120});
+    // At Līgo: he has been round the Joker. Anything but 1 is left out.
+    b.send({t:'rm',no:call.no,m:140,j:'x'});assert.deepEqual(await a.get(m=>m.t==='rm'&&m.m===140),{t:'rm',no:call.no,id:b.id,m:140});
+    b.send({t:'rm',no:call.no,m:160,j:1});assert.deepEqual(await a.get(m=>m.t==='rm'&&m.m===160),{t:'rm',no:call.no,id:b.id,m:160,j:1});
     a.send({t:'rf',no:call.no,s:.5}); // nobody is home so soon
     await new Promise(r=>setTimeout(r,1250));
     a.send({t:'rf',no:call.no,s:1.1});let r=await c.get(is('rr'));
@@ -596,4 +599,60 @@ test('The chat reaches everyone, in any room and in none',async()=>{
   assert.equal(cleanText('x'.repeat(500)).length,160);assert.equal(cleanText('👨‍👩‍👧 ā'),'👨‍👩‍👧 ā');assert.equal(cleanText('a'+'\u0336'.repeat(50)).length,3);
   assert.equal(cleanText('x'.repeat(159)+'😀'),'x'.repeat(159),'no half of an emoji');
   for(const p of [room,a,b,late]){assert.equal(p.ws.readyState,1);p.ws.close()}
+});
+test('Every page sees the golden and the green mark that the server gave, and nobody can claim one',async()=>{
+  const key=mail=>createHash('sha256').update(mail).digest('hex'),file=path.join(dir,'marks.html');fs.writeFileSync(file,'<!doctype html>');
+  const s=createServer({game:file,data:fs.mkdtempSync(path.join(dir,'marks-')),badges:new Map([[key('dev@example.org'),true],[key('cm@example.org'),'cm']])});
+  await new Promise(r=>s.listen(0,'127.0.0.1',r));const at='127.0.0.1:'+s.address().port,socks=[];
+  const post=async(url,body)=>(await fetch('http://'+at+url,{method:'POST',headers:{origin:'http://'+at,'content-type':'application/json'},body:JSON.stringify(body)})).json();
+  const open=async()=>{const ws=new WebSocket('ws://'+at+'/ws',{headers:{origin:'http://'+at}}),log=[];ws.onmessage=e=>{if(typeof e.data==='string')log.push(JSON.parse(e.data))};socks.push(ws);
+    await new Promise((ok,no)=>{ws.onopen=ok;ws.onerror=no});
+    return {send:m=>ws.send(JSON.stringify(m)),async get(t){for(let i=0;i<200;i++){const k=log.findIndex(m=>m.t===t);if(k>=0)return log.splice(k,1)[0];await new Promise(r=>setTimeout(r,10))}throw Error('no '+t)}}};
+  try{
+    const seen=await open();seen.send({t:'join',room:'MARKS',name:'Skatītājs',kind:'bmw',snow:false});await seen.get('hi');
+    for(const [mail,want] of [['dev@example.org',true],['cm@example.org','cm'],['viesis@example.org',undefined]]){
+      const {token}=await post('/api/konts',{do:'jauns',email:mail,password:'parole123',mark:'aaaaaaaa',data:{}});assert.ok(token,mail);
+      const ticket=async()=>(await post('/api/konts',{do:'zime',token})).ticket;
+      const car=await open();car.send({t:'join',room:'MARKS',name:'A',kind:'bmw',snow:false,ticket:await ticket(),badge:'cm',dev:true});
+      assert.equal((await seen.get('+')).p[5],want,mail+' in the room');
+      const hi=await car.get('hi');assert.equal(hi.players.find(p=>p[0]===hi.id)[5],want);
+      const page=mail.replace(/\W/g,'').slice(0,12).padEnd(12,'0'),chat=await open();
+      chat.send({t:'cats',ticket:await ticket(),page});await chat.get('cats');chat.send({t:'c',name:'A',s:'sveiki',badge:'cm'});
+      assert.equal((await chat.get('c')).s[3],want,mail+' in the chat');
+      assert.equal((await post('/api/klat?id='+page,{name:'A',kind:'bmw'})).who[0][3],want,mail+' in the list');
+    }
+  }finally{for(const w of socks)w.close();await s.stop()}
+});
+
+test('Private Vespa follows the authenticated account on join and vehicle change',async t=>{
+ const email='ride@example.org',owner=createHash('sha256').update(email).digest('hex');
+ const instance=createServer({game,data:path.join(dir,'scooter'),owner});
+ await new Promise(ok=>instance.listen(0,'127.0.0.1',ok));
+ t.after(()=>instance.stop());
+ const at='127.0.0.1:'+instance.address().port,origin='http://'+at;
+ const ask=async body=>{
+  const r=await fetch(origin+'/api/konts',{method:'POST',headers:{origin},body:JSON.stringify(body)});
+  assert.equal(r.status,200);return r.json();
+ };
+ const sign=email=>ask({do:'jauns',email,password:'example-pass',mark:'aaaaaaaa',data:{}});
+ const {token}=await sign(email.toUpperCase()),other=await sign('other@example.org');
+ assert.equal((await ask({do:'vespa',token})).allowed,true);
+ assert.equal((await ask({do:'vespa',token:other.token})).allowed,false);
+ const {ticket}=await ask({do:'zime',token});
+ const join=async ticket=>{
+  const p=player({name:'Tests',room:'RIDE',kind:'vespa',ticket},origin,at);
+  const hi=await p.get(is('hi')),self=hi.players.find(q=>q[0]===hi.id);
+  assert.ok(!self[5]);return {p,id:hi.id,kind:self[2]};
+ };
+ const rider=await join(ticket);assert.equal(rider.kind,'vespa');
+ const guest=await join(ticket);assert.equal(guest.kind,'bmw','ticket is single use');
+ const otherPlayer=await join((await ask({do:'zime',token:other.token})).ticket);
+ assert.equal(otherPlayer.kind,'bmw');
+ guest.p.send({t:'car',kind:'vespa'});guest.p.send({t:'car',kind:'golf'});
+ assert.equal((await rider.p.get(is('k'))).kind,'golf');
+ for(const kind of ['bmw','vespa']){
+  rider.p.send({t:'car',kind});assert.equal((await guest.p.get(m=>m.t==='k'&&m.id===rider.id)).kind,kind);
+ }
+ await ask({do:'iziet',token});
+ await guest.p.get(is('-'),5000);
 });

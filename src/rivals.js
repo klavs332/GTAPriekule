@@ -174,11 +174,11 @@ const guest=b=>!b.tune;
 /**
  * Everyone who starts in this race against the player's car as it is now, `spec`: the bosses as they are, the strangers in
  * cars that are about as quick, each with `kind`, `tune` and the tyres in `tune`. `turn` is how often the race has been won: after
- * every win they choose again. With `alike` they have his driven wheels and his horsepower, too. The same figures always give the same list. In a drift contest nobody comes without rear-wheel drive.
+ * every win they choose again. With `alike` they have his driven wheels and his horsepower, too. The same figures always give the same list. In a drift contest nobody comes without rear-wheel drive. To the radars nobody brings the Civic: Gatis wanted it out.
  */
 export function lineup(id,spec=specs.bmw,{snow=winter,turn=0}={}){
  const e=events.find(e=>e.id===id),all=rivals(id),guests=all.filter(guest);
- const cars=e.alike?twins(id,guests.length,spec,{snow,turn}):field(id,guests.map(b=>b.kind),spec,{drag:!!e.drag,snow,turn,only:e.drift?s=>s.drive==='rear'&&!s.coupling:null});
+ const cars=e.alike?twins(id,guests.length,spec,{snow,turn}):field(id,guests.map(b=>b.kind),spec,{drag:!!e.drag,snow,turn,only:e.drift?s=>s.drive==='rear'&&!s.coupling:trapped.includes(e)?s=>s!==specs.civic:null});
  return all.map(b=>{const i=guests.indexOf(b);return b.street?owner(b,spec,snow):i<0?b:{...b,kind:cars[i].kind,tune:cars[i].tune,equal:true}});
 }
 /** Somebody from beside the road in his own car, on the same kind of tyres as the player. */
@@ -367,6 +367,7 @@ export function strengthen(spec){
   E.torque.forEach((q,i)=>q[1]=torque[i]*power);E.clutch=clutch*Math.max(1,power);T.grip=grip*hold;
  };
 }
+const heavyOf=spec=>clamp((spec.mass.kg-1500)/1000,0,1); // a van or a G63 sways and pushes wide
 /** How fast each point may be taken, looking back from the corners to brake in time. */
 function limits(route,line,spec,driver,snow,random){
  // Past four fifths of the grip more courage mostly ends on the grass, so the boldest gain only a little there.
@@ -385,7 +386,7 @@ function limits(route,line,spec,driver,snow,random){
  }
  // Tyres that already corner have less left for braking.
  // On the brakes even a careful driver dares more than in a bend: in a straight line the car holds itself. A player stops a Golf with .8 g. A heavy one (the G63) sways, so it gets more room.
- const firmly=loose=>loose?(spec.drive==='front'?.50:.70)+.05*(driver.bold||0):(spec.drive==='front'?1.05:.97)*(1-.3*clamp((spec.mass.kg-1500)/1000,0,1));
+ const firmly=loose=>loose?(spec.drive==='front'?.50:.70)+.05*(driver.bold||0):(spec.drive==='front'?1.05:.97)*(1-.3*heavyOf(spec));
  const brake=(mu,loose)=>snow?mu*dare**-.5*G*.78:mu*dare**(loose?-.5:-.75)*G*firmly(loose),firm=brake(mu,route.loose),crumbly=rough&&brake(soft,true);
  for(let i=n-2;i>=0;i--){
   const used=Math.min(snow||route.loose?.92:.97,v[i+1]**2*line.bend[i]/(under(i)*G)*(snow||route.loose?1:1.5));
@@ -403,7 +404,8 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
  // With `level` he can come back: `best` is how he drives with all of it.
  const chase=level&&(snow?{...level.chase,power:level.full.power*.6,grip:level.full.grip*.35}:level.chase),best=chase&&limits(route,line,{...spec,tyre:{...spec.tyre,grip:spec.tyre.grip*(1+chase.grip)}},{...driver,pace:driver.pace*(1+chase.pace),slip:driver.slip*(1-chase.calm)},snow,()=>.5),make=chase&&strengthen(spec);let push=0;
  const pick=i=>push>0?v[i]+(best[i]-v[i])*push:v[i];
- const input={forward:false,back:false,left:0,right:0,hand:false,racing:true,abs:!snow&&!route.loose&&lane===null},bold=driver.bold||0; // `racing`: no doughnuts, see dynamics.js
+ const heavy=heavyOf(car.spec);
+ const input={forward:false,back:false,left:0,right:0,hand:false,racing:true,firm:!snow&&!route.loose&&lane===null},bold=driver.bold||0; // `racing`: no doughnuts, `firm`: the ABS of the player, see dynamics.js
  let i=at,bias=null,fresh=true,stuck=0,reverse=0,tries=0,calm=0,phase=random()*9,gas=true;
  // With a `style` he fights for his place.
  const craft=style&&bold&&lane===null?racecraft({line,limit:pick,driver,style,snow,random,standing}):null;
@@ -473,7 +475,7 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
    input.left=s<-.02?-s:0;input.right=s>.02?s:0;
    // Too far out in a bend: off the throttle until the car is back, or the way out of it ends on the grass. On dry asphalt only when the
    // edge of the road is near: beside his line with metres of road to spare he loses nothing.
-   const across=line.off[i]+beside+bias,room=bend>0?across-line.low[i]:line.high[i]-across,tight=route.loose||route.rough?.[i]||snow?1:clamp(1-room,0,1);
+   const across=line.off[i]+beside+bias,room=bend>0?across-line.low[i]:line.high[i]-across,tight=route.loose||route.rough?.[i]||snow?1:clamp((1+2*heavy-room)/(1+heavy),0,1);
    const out=lane===null&&Math.abs(bend)>.01?clamp(-Math.sign(bend)*beside-(route.loose?.3:.1),0,1)*tight:0;
    const goal=Math.min(Math.min(reach(i,bias),reach(Math.min(n-1,i+1+Math.round(speed*.12/STEP)),bias))*pace*yields*(push<0?1+level.wait*(1-.4*bold)*push:1)*(move==='dive'?1+.03*bold:1)*(1-(route.loose?.4:.5)*out),follow,Math.abs(angle)>1?5:99);
    // Lifting calms a rear-driven car. A front-driven one is pulled straight by the throttle. With the power of the comeback he lifts sooner, or the tail swings from side to side.
@@ -497,6 +499,8 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
   }};
 }
 
+/** Where the arch of the start stands: a few metres before the front row, so that everybody on the grid sees it. */
+export const lineOf=road=>{const i=road.first+3,[x,z,half]=road.track[i];return {at:[x,z],dir:road.heading(i),half}};
 const free=(c,x,z)=>[-1.12,0,1.12].every(d=>!blocked(x+d*Math.sin(c.dir),z-d*Math.cos(c.dir),.88,false,true,winter));
 /** Two cars touching: they part and trade momentum and spin at the point of contact. */
 export function bump(a,b){
@@ -644,7 +648,10 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
   /** The next checkpoint, for the arrow, the gate and the small map. */
 /** Still on the handbrake at the lights. */
   get armed(){return !!lights&&s.state!=='done'&&!lights.launched},
-  get gate(){const g=s.state==='done'||s.state==='home'?null:road.gates[me.gate];return g?{at:[g.x,g.z],dir:g.dir,last:me.gate===road.gates.length-1,radar:g.radar}:null},
+  get gate(){const g=s.state==='done'||s.state==='home'?null:road.gates[me.gate];if(!g)return null;
+   // At Līgo a real arch stands over the line, and the start is under another.
+   const last=me.gate===road.gates.length-1,open=road===ligoRoute||!!road.joker,line=road.laps>1&&(me.gate+1)%(road.gates.length/road.laps)===0;
+   return {at:[g.x,g.z],dir:g.dir,last,radar:g.radar,kind:last?'finish':line?'lap':'gate',half:g.half,open,start:me.gate||open?null:lineOf(road)}},
   get left(){return road.length-me.metres},
   /** The gate he has driven past beside its flags and has to go back to: {gate,at}, points of the route, or null. */
   get missed(){return s.state==='run'&&me.over!==null?{gate:road.gates[me.gate].i,at:me.over}:null},

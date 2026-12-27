@@ -9,6 +9,7 @@ import {iceLoop,iceWidth,PACKED_ICE} from './gramzda-ice.js';
 import {racers} from './street-racers.js';
 const BEND=1.25; // points for a km/h at a radar after a bend
 const STEP=2,OUT=80; // metres between points, and from the finish to the end of the road used
+const CLEAR=9; // points of straight road that flags want before and behind them
 /** via: points the race passes, in order. length ends a race
  * before the last point, skip starts it that many metres after the first. `radars` are
  * the speed traps of a race: [metres from the start, what a km/h is worth there]. With `laps` the `length` is that of
@@ -152,6 +153,14 @@ function lay(plan,list){
  const radars=(plan.radars||[]).map(([m,worth])=>({...spot(first+Math.round(m/STEP)),worth}));
  // Every radar stands at a pair of flags: the nearest pair moves to it, but never the finish.
  for(const r of radars)at[at.reduce((b,i,k)=>k<count-1&&Math.abs(i-r.i)<Math.abs(at[b]-r.i)?k:b,0)]=r.i;
+ // In the middle of a crossing the flags would face the wrong street, so they go to the nearest straight piece of the way. A line and a radar stay.
+ if(!plan.at&&!plan.dense){
+  const bent=i=>{for(let j=Math.max(first,i-CLEAR);j<=Math.min(last,i+CLEAR);j++){const d=heading(j)-heading(i);if(Math.abs(Math.atan2(Math.sin(d),Math.cos(d)))>.35)return true}return false};
+  at.forEach((i,k)=>{
+   if(k===count-1||laps&&(k+1)%(count/laps)===0||radars.some(r=>r.i===i)||!bent(i))return;
+   for(let j=1;j<=2*CLEAR;j++)for(const n of [i+j,i-j])if(n>(at[k-1]??first)+CLEAR&&n<at[k+1]-CLEAR&&!bent(n)){at[k]=n;return}
+  });
+ }
  const gates=at.map(i=>({...spot(i),radar:radars.some(r=>r.i===i)}));
  return {...(laps?{laps,lapAt:left=>Math.max(1,Math.min(laps,laps+1-Math.ceil(left/plan.length)))}:{}),id:plan.id,name:plan.name,about:plan.about,night:!!plan.night,p:track.slice(first,last+1).map(([x,z])=>[x,z]),length,gates,radars,start,track,first,last,heading,
   /** `n` places in rows of two, the first on the right of the front row. */

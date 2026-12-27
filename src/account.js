@@ -49,13 +49,13 @@ export function account({storage,close,flush,reload,changed,say,ask=post,availab
   const now=stored();if(now?.epoch!==epoch()){away();return true}
   me=now;return false; // with the marks another tab may have added
  }
- const fail=status=>status===401?(me.token='',keep(),say('Kontā jāieiet vēlreiz. Pauzē atver “Vēl” un “Konts”'),changed()):0;
+ const fail=status=>status===401?(me.token='',keep(),say('Kontā jāieiet vēlreiz. Pauzē atver “Konts”'),changed()):0;
  /** The server holds what this browser does not know, or what it does. `now` is the print of what is here. */
  function settle(answer,now){
   const {mark,history=[],data}=answer;
   if(me.known.some(([m])=>m===mark)){if(me.known.some(([m,p])=>m===mark&&p===now)){confirmed=now;savedAt=Date.now()}return}
   if(me.known.some(([m,p])=>p===now&&history.includes(m))){if(!adopt(answer))say('Pārlūks neļauj saglabāt konta progresu');return}
-  if(!conflict)say('Šajā kontā ir spēlēts arī citā ierīcē. Pauzē atver “Vēl” un “Konts” un izvēlies, ar ko turpināt');
+  if(!conflict)say('Šajā kontā ir spēlēts arī citā ierīcē. Pauzē atver “Konts” un izvēlies, ar ko turpināt');
   conflict={mark,data,history};changed();
  }
  /** Takes the progress of the server and starts the game anew with it. */
@@ -136,6 +136,11 @@ export function account({storage,close,flush,reload,changed,say,ask=post,availab
   page.document?.addEventListener('visibilitychange',()=>page.document.hidden?push(true):check());
  }
  return {available,enter,leave,choose,push,check,here:copy,
+  async scooter(){
+   if(!available||!me?.token||conflict||moved())return false;
+   const token=me.token,a=await ask({do:'vespa',token});
+   return !moved()&&me?.token===token&&!conflict&&a.status===200&&a.allowed===true;
+  },
   // A single socket may redeem this badge. Its ticket cannot read or change the save.
   badge:()=>me?.token&&!gone?ask({do:'zime',token:me.token}).then(a=>a.ticket).catch(()=>undefined):undefined,
   get email(){return me?.email||''},get expired(){return !!me&&!me.token},get conflict(){return conflict},get savedAt(){return savedAt}};

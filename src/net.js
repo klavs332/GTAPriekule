@@ -1,6 +1,7 @@
 // Connection to server/server.mjs. Every player simulates their own car and
 // sends its pose; other cars are shown slightly in the past, between two poses.
 import {styleOf,finishOf,validOffset} from './rim-styles.js';
+import {badgeLook} from './name-badge.js';
 import {wrap} from './town.js';
 import {paintOf,neonOf} from './paints.js';
 import {RUST_STEPS} from './rust.js';
@@ -10,7 +11,7 @@ export const roomCode=text=>String(text||'').toUpperCase().replace(/[^A-Z0-9]/g,
 export const newRoom=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>'ABCDEFGHJKLMNPRSTUVZ23456789'[n%28]).join('');
 
 /** What a player is busy with, by the number that goes over the network: what stands over the car and its colour. */
-export const DOING=[null,{text:'Misijā',color:'#ffbf56'},{text:'Sacīkstēs',color:'#ff7a5c'},{text:'Bēg no policijas',color:'#6fb4ff'},{text:'Skatās ainu',color:'#c9d3d9'}];
+export const DOING=[null,{text:'Misijā',color:'#ffbf56'},{text:'Sacīkstēs',color:'#ff7a5c'},{text:'Bēg no policijas',color:'#6fb4ff'},{text:'Skatās ainu',color:'#c9d3d9'},{text:'Izmēģina auto',color:'#7ff0a4'}];
 /**
  * Those of `list` who are worth drawing: the nearest `most` within sight. `shown` holds the ids of the last time;
  * they stay a little longer, so that two cars at the same distance do not take turns.
@@ -153,7 +154,7 @@ export function network({badge,state,onPlayers,onSeason,onNotice,onErrand,onAlon
  let ahead=null,trip=null,socket=null,me=0,host=0,room='',title='',town=false,doing=0,wanted=null,offset=null,clock=quickest(),retry=0,timer=0;
  const available=typeof location!=='undefined'&&/^https?:$/.test(location.protocol);
  const send=message=>{if(socket?.readyState===1&&socket.bufferedAmount<20000)socket.send(JSON.stringify(message))};
- const add=([id,name,kind,look,d,dev])=>players.set(id,{id,name,kind,...dev===true&&{dev:true},doing:DOING[d]?d:0,...seen(look),trail:trail(),seen:performance.now()});
+ const add=([id,name,kind,look,d,badge])=>players.set(id,{id,name,kind,...badgeLook(badge)&&{badge},doing:DOING[d]?d:0,...seen(look),trail:trail(),seen:performance.now()});
  function changed(){listAt=-Infinity;onPlayers([...players.values()],{me,host,room,title,town:!!me&&town,online:!!me&&!town})}
  function forget(){if(me)onLost(!wanted);players.clear();me=host=0;offset=trip=null;sent.length=0;clock=quickest();changed()}
  /** The clocks hide the quickest way of the messages, there and back: the own pose is thought to be from `at`, but the page knows better.
@@ -241,7 +242,7 @@ export function network({badge,state,onPlayers,onSeason,onNotice,onErrand,onAlon
   player:id=>id===me?undefined:players.get(id),get mates(){return [...players.values()].filter(p=>p.id!==me)},
   /** A moment of the server's clock in that of this page, or null before the first word from there. */
   when:n=>offset===null?null:n+offset,get id(){return me},
-  get dev(){return players.get(me)?.dev===true},
+  get badge(){return players.get(me)?.badge},
   /** Tells the others what this player is busy with, a number from DOING. */
   doing(d){if(d===doing)return;doing=d;const p=players.get(me);if(p){p.doing=d;send({t:'d',d});changed()}},
   season(snow){send({t:'season',snow})},
@@ -260,7 +261,7 @@ export function network({badge,state,onPlayers,onSeason,onNotice,onErrand,onAlon
    list=[];listAt=now;
    for(const p of players.values())if(p.id!==me&&offset!==null&&real-p.seen<LOST){
     const pose=p.trail.at(now-offset,ahead?.has(p.id)?trip||0:null);
-    if(pose)list.push({id:p.id,name:p.name,...p.dev&&{dev:true},kind:p.kind,color:p.color,livery:p.livery,rust:p.rust,neon:p.neon,height:p.height,rims:p.rims,rimStyle:p.rimStyle,rimColor:p.rimColor,offset:p.offset,rearOffset:p.rearOffset,kit:p.kit,doing:p.doing,x:pose[1],z:pose[2],dir:pose[3],speed:pose[4],steer:pose[5],slip:pose[6],braking:!!(pose[7]&1),hand:!!(pose[7]&2),...readWord(pose[7],p.kind)});
+    if(pose)list.push({id:p.id,name:p.name,...p.badge&&{badge:p.badge},kind:p.kind,color:p.color,livery:p.livery,rust:p.rust,neon:p.neon,height:p.height,rims:p.rims,rimStyle:p.rimStyle,rimColor:p.rimColor,offset:p.offset,rearOffset:p.rearOffset,kit:p.kit,doing:p.doing,x:pose[1],z:pose[2],dir:pose[3],speed:pose[4],steer:pose[5],slip:pose[6],braking:!!(pose[7]&1),hand:!!(pose[7]&2),...readWord(pose[7],p.kind)});
    }
    return list.slice();
   }

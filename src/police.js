@@ -115,7 +115,7 @@ export function police({snow=winter,bump=()=>0,dispatch=()=>{}}={}){
  const trail=[],cars=[];let since=0,clock=0,calls=0,rest=0;
  let nextBlock=0,nextRam=0,ram=null,side=1,lost=false;
  let blockade=null,pass=null,nextPass=0;
- const p={block:null,heat:0,race:null,cars,trail,seen:false,out:0,held:0,distance:Infinity,time:0,hit:0,
+ const p={block:null,heat:0,race:null,cars,trail,seen:false,/** Seconds since a patrol last saw him. */blind:0,out:0,held:0,distance:Infinity,time:0,hit:0,
   get chasing(){return cars.length>0},
   /** How badly they want him, 0 to 5, and the highest it has been in this chase. */
   get level(){return Math.max(cars.length?1:0,LEVELS.filter(h=>p.heat>=h).length)},top:0,
@@ -160,6 +160,7 @@ export function police({snow=winter,bump=()=>0,dispatch=()=>{}}={}){
    if(clock>.2){
     clock=0;p.visible=cars.some(c=>{const d=Math.hypot(c.car.x-player.x,c.car.z-player.z);return d<(c.car===p.block?25:p.reach)&&(d<25||sees(c.car,player))});
    }
+   p.blind=p.visible?0:p.blind+dt;
    tactics(player,near);
    p.distance=Infinity;
    for(const c of cars){
@@ -188,12 +189,12 @@ export function police({snow=winter,bump=()=>0,dispatch=()=>{}}={}){
   }
  };
  function resetTactics(){p.block=blockade=ram=pass=null;nextBlock=nextRam=nextPass=0;lost=false}
- function clear(){resetTactics();cars.length=trail.length=0;p.seen=p.visible=false;p.out=p.held=p.time=p.top=calls=0;p.distance=Infinity}
+ function clear(){resetTactics();cars.length=trail.length=0;p.seen=p.visible=false;p.blind=p.out=p.held=p.time=p.top=calls=0;p.distance=Infinity}
  // Once lost they do not come back in the same race.
  function away(){
   resetTactics();
   p.last={level:p.top,time:p.time};p.top=0;if(!p.race){trail.length=0;rest=REST}
-  cars.length=0;p.seen=p.visible=false;p.out=p.held=p.time=0;p.distance=Infinity;p.heat=0;calls=p.race?9:0;return 'escaped'
+  cars.length=0;p.seen=p.visible=false;p.blind=p.out=p.held=p.time=0;p.distance=Infinity;p.heat=0;calls=p.race?9:0;return 'escaped'
  }
  /** The player's way. Put back on the road with R, it goes on from the nearest old point. */
  function mark({x,z}){

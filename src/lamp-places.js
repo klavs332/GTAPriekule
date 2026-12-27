@@ -3,6 +3,7 @@
 // Measured by tools/lamp_places.js from what lights up. `stop` is the middle of what lights up for the brakes.
 const place=(head,tail,stop=tail)=>({head,tail,stop});
 const places={
+ vespa:place([0,.944,.456],[0,.448,.906]),
  gc8:place([.5,.609,1.971],[.539,.746,2.061]),
  gsx:place([.489,.588,2.01],[.487,.789,1.91]),
  c5:place([.62,.512,2.06],[.54,.743,2.151]),

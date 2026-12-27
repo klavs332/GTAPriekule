@@ -24,6 +24,9 @@ export const gripOn=(tyre,type,snow)=>tyre.grip*(snow?snowy:dry)[type].mu*((snow
 
 // Two wheels on the verge: the share of the pull the driver does not hold against, and the speed in m/s above which it
 // grows no more. All of it would turn the car round before a thumb on a key or on glass has caught it.
+// How much more slip the ABS allows an axle for each share of the brakes moved to it in the workshop (`shift`), and how much less the other.
+// Without it the ABS would hide the balance, as it brakes both axles to the limit. An estimate, set by measuring.
+const BIAS=3;
 const VERGE={pull:.3,fast:15};
 // What lies under the axles: grip, the row of the table for each axle, resistance to rolling and soft soil as means of
 // the four wheels, how much more of both on the right than on the left, and whether two or more wheels stand on loose
@@ -73,6 +76,11 @@ const FEATHER={off:.45};
 // would never break the tyres loose. He then gives the engine what it needs, from `hold` of the pedal in a slide and from `start`
 // before it, fully `over` later, once the stick is `turn` of the way over, or a real wheel `wheel` of what the tyres can use. The wheels spin less for it, down to `least` of the full pedal's.
 const PART={hold:.42,start:.52,over:.12,turn:.75,wheel:.5,least:.6,rise:.12};
+// Rear-wheel drive on keys or a gamepad, from a doughnut one way straight into one the other way with the foot still down. With the
+// wheels singing the tail would never let go of the old way. Once he has steered against the slide for `wait` seconds he eases off over
+// `rise` more, to `least` of the wheelspin, until the car is within `far` radians of straight, and then the revs climb again. For the
+// new ring, until the wheel has been straight for `stay` seconds, the tail may come right round from `ring` m/s more, so it is as tight as the old one.
+const FLIP={wait:.12,rise:.12,least:.3,far:.3,ring:2,stay:.4};
 // A real wheel has no seat to feel the tail with, so with rear-wheel drive he is helped a little. Once the tail is, or in `feel` seconds
 // will be, farther out than `from` radians (slow, faster than `ring` m/s), the front wheels turn `steer` of the rest towards the slide by
 // themselves, `most` radians at the utmost. Only while the tail still runs away, faster than `runs[0]` rad/s and fully at `runs[1]`, he also
@@ -85,7 +93,7 @@ function punch(spec){
  return watts.get(spec);
 }
 const fresh=(id,spec)=>({id,v:0,wf:0,wr:0,af:0,ar:0,ax:0,ay:0,throttle:0,brake:0,demand:0,close:1,next:0,ring:0,aft:false,
- ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,nmF:0,nmR:0,absF:1,absR:1,absOn:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,drift:0,thrown:false,flung:false,push:0,lever:0,far:0,alert:0,
+ ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,nmF:0,nmR:0,absF:1,absR:1,absOn:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,drift:0,thrown:false,flung:false,push:0,flip:0,again:0,lever:0,far:0,alert:0,
  engine:{rpm:spec.engine.idle,gear:0,shift:0,throttle:0,load:0,boost:0,cutting:false,limiting:false,time:0,events:[]},
  body:{roll:0,pitch:0,heave:0}});
 
@@ -188,9 +196,9 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  p.throttle+=clamp(pedal-p.throttle,-dt/(lets?FEATHER.off:.10),dt/.10);
  const felt=lets?Math.max(pedal,p.throttle):pedal; // what the car still gets of it
  const foot=c.braking&&asked&&!poised?asked:!wants&&!input.hand&&speed<.6?.35:0;
- // Sustained hard braking, for the player and on asphalt for his opponents alike (`abs`). A pedal tap or a pull on the
+ // Sustained hard braking, for the player and on asphalt for his opponents alike (`firm`). A pedal tap or a pull on the
  // handbrake keeps the usual response, as does the patrol.
- const emergency=p.brake>=.95&&foot>=.75&&u>1.5&&!input.hand&&(!input.racing||input.abs)&&!input.patrol;
+ const emergency=p.brake>=.95&&foot>=.75&&u>1.5&&!input.hand&&(!input.racing||input.firm)&&!input.patrol&&input.abs!==false; // without ABS the wheels lock and nothing steadies the car
  p.brake+=clamp(foot-p.brake,-dt/.08,dt/.12);
  // How hard the driver has been asking lately decides when to change gear.
  p.demand+=(pedal-p.demand)*(1-Math.exp(-dt/(pedal>p.demand?.45:1.3)));
@@ -211,7 +219,11 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const aft=p.ring>(p.aft?0:.5);if(aft!==p.aft){p.aft=aft;p.lock=false} // the engine meets the other axle through the clutch
  const burn=spins?p.ring?spins:null:spec.drive==='rear'&&!snow&&!loose&&felt>.3&&!c.braking&&spec.driver.burn||null;
  const sings=spins?p.ring:burn?clamp(Math.max(Math.abs(turn),own?Math.abs(slipping)*4:0)*1.6-.2,0,1):0;
- const angle=burn?burn.angle[1]+(burn.angle[0]-burn.angle[1])*clamp((burn.ring-speed)/4,0,1):0;
+ const flips=spec.drive==='rear'&&!own&&!input.racing&&!input.patrol&&!input.hand&&!c.braking&&!revving&&u>-1&&speed>1&&felt>.3&&Math.abs(turn)>.7&&turn*slipping>.1;
+ p.flip=flips?Math.min(1,p.flip+dt):Math.max(0,p.flip-dt*4);
+ const flip=flips?clamp((p.flip-FLIP.wait)/FLIP.rise,0,1)*clamp((Math.abs(slipping)-.1)/FLIP.far,0,1):0;
+ p.again=!input.forward||input.hand?0:flip?FLIP.stay:turn?p.again:Math.max(0,p.again-dt);
+ const angle=burn?burn.angle[1]+(burn.angle[0]-burn.angle[1])*clamp((burn.ring+(p.again?FLIP.ring:0)-speed)/4,0,1):0;
  // Rear- or four-wheel drive sideways, on any ground: from the pull at the handbrake until a moment after the slide, from one bend to the next, he keeps the engine
  // in its power. `drift` is what is left of that moment. The computer lifts off to catch a slide, so not in his car, nor in that of the police.
  // In a tight bend at walking pace the middle of the car goes sideways too, but its rear wheels roll or are pushed the other way. That is no slide.
@@ -318,7 +330,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   // With the wheels spinning up he eases off. Steering into it means he wants the
   // slide: then much later, unless the angle grows too large.
   // Holding a slide with four driven wheels he keeps his foot down: `rev` m/s more, so the engine revs out.
-  const D=play||spec.driver,free=(1+.26*iceGas)*meant*saved*(p.flung?D.fling*(1+ground.soft)/2+Math.max(0,-u):
+  const D=play||spec.driver,free=(1+.26*iceGas)*meant*saved*(1-flip*(1-FLIP.least))*(p.flung?D.fling*(1+ground.soft)/2+Math.max(0,-u):
    sings?(D.slide+(burn.rev-D.slide)*sings+T.along*Math.abs(u)*1.2)*clamp(1-(Math.abs(slipping)-1)/.4,burn.floor,1):((turn?D.slide+(play?play.rev*p.hold:0):sideways?D.slide*.2:D.spin)+T.along*Math.abs(u)*1.2)*(1+ground.soft)/2*clamp(1.75-Math.abs(slipping)*2,.12+(digs?SLIDE.foot*clamp((SLIDE.far-Math.abs(slipping))/.25,0,1):0),1));
   // After revving far too high at the lights he has no feel for the wheels until they grip.
   const start=p.start,wild=start?.how==='red';
@@ -411,13 +423,14 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   // ABS, one channel per axle. Below walking pace it leaves the brakes alone.
   p.absOn=Math.max(0,p.absOn-s);
   const abs=(key,request,omega,free,response,angle,peak,ground)=>{
-   if(!request||p.brake<.02||speed<1.5){p[key]=1;return request}
-   const side=(angle/peak)**2,rear=key==='absR';
+   if(!request||input.abs===false||p.brake<.02||speed<1.5){p[key]=1;return request}
+   // The balance set in the workshop: the axle that brakes more may slip more, so it has less left for the bend.
+   const side=(angle/peak)**2,rear=key==='absR',share=1+(rear?-1:1)*BIAS*(K.shift||0);
    if(emergency){
     // Predict slip from the speed without braking and the response to one Nm.
     // Keep the front braking in a bend, ease off the rear earlier for lateral grip.
     const most=rear?.97*Math.sqrt(clamp(1-2*side,.01,1)):Math.sqrt(clamp(1-.35*side,.75,1));
-    const target=(u-fast*T.along*ground.soft*most)/W.radius;
+    const target=(u-fast*T.along*ground.soft*most*share)/W.radius;
     const limit=clamp((free-target)/response,0,request);
     if(limit<request)p.absOn=.12;
     p[key]=limit/request;
@@ -425,7 +438,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
    }
    // Under normal braking bleed pressure as the wheel slows and rebuild it as it recovers.
    const lag=(Math.abs(u)-Math.max(0,omega*Math.sign(u))*W.radius)/fast/(T.along*ground.soft);
-   const most=Math.sqrt(clamp(1-side*(rear?1.3:.6),rear?.08:.2,1))*(rear?.9:1);
+   const most=Math.sqrt(clamp(1-side*(rear?1.3:.6),rear?.08:.2,1))*(rear?.9:1)*share;
    if(lag>most*1.1){p[key]=Math.max(.04,p[key]-s*18*Math.min(3,lag/most));p.absOn=.12}
    else if(lag<most*.95)p[key]=Math.min(1,p[key]+s*7);
    return request*p[key];
@@ -518,7 +531,8 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  c.spin=input.hand?-c.speed*(swing?1-clamp(p.wr*W.radius/(u||1),0,1):1):wants&&Math.abs(first)>.35?first:0;
  const rear=spec.coupling&&(c.spin||p.aft)&&!input.hand?p.wr*W.radius-u:0;c.spinRear=Math.abs(rear)>.35?rear:0; // the axle behind, with four-wheel drive
  // How far past the peak the tyres work, which is what squeals.
- c.scrub=total<1?0:clamp(Math.max(Math.abs(p.af)/peakF,Math.abs(p.ar)/peakR,c.gas?Math.abs(spinning)/Math.max(V0,total)/T.along*.6:0,p.brake>.8?.9:0,input.hand?1.6:0)-.8,0,1);
+ const stuck=input.abs===false&&p.brake>.1&&u>1&&Math.min(p.wf,p.wr)*W.radius<u*.5; // a wheel locked by the pedal
+ c.scrub=total<1?0:clamp(Math.max(Math.abs(p.af)/peakF,Math.abs(p.ar)/peakR,c.gas?Math.abs(spinning)/Math.max(V0,total)/T.along*.6:0,p.brake>.8?.9:0,input.hand||stuck?1.6:0)-.8,0,1);
  c.abs=p.absOn>0&&total>1.5;
  e.throttle=p.throttle;e.cutting=!!p.fuel&&!soft;
  if(e.events.length>64)e.events.splice(0,e.events.length-64);

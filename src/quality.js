@@ -58,6 +58,7 @@ export function screenWatch(){
  * settle() says the same: it was too slow for half a minute, and the lighter one only comes with the next start.
  * `loose`: the calls of Safari come some milliseconds late now and then. The beat goes on from where the last frame was due, or every late one would shift those after it.
  * `desk`: a computer. A short burst or one late frame in eight is hardly seen there, so it takes more to slow it down, and never below 60.
+ * Only with `last` and a screen of 60 it may show 30 as a phone does: a cheap laptop else shows 60, 30 and 20 by turns.
  */
 export function evenPace(last=false,desk=false,loose=false){
  let every=1,drawn=null,times=0,late=0,beat=0; // beat: when the last frame was due
@@ -68,27 +69,30 @@ export function evenPace(last=false,desk=false,loose=false){
  let seen=[],found=0; // a computer: the short times between two calls, and how many frames a second they tell of
  let held=0,wait=10; // seconds since the last change, and how long to stay with fewer
  let trying=false; // more frames than before are being tried: whether it works is seen soon
+ let swift=false; // a computer with a fast screen
  const turn=n=>{trying=n<every;every=n;held=times=late=0};
  return {
   get every(){return every},
   /** How many frames a second the screen of `screen` shows just now. */
   shows,
   settle(){last=true},
+  /** A computer that shows every second frame of a screen of 60. */
+  get low(){return desk&&!swift&&every>1},
   /** Frames of a sixtieth or less have come while driving, so the screen shows at least 60, also when no menu has measured it. */
   get quick(){return quick},
   /** The next frame does not follow on the last one: there was a menu, or the car stood still. */
   rest(){drawn=called=null},
   /** Whether to draw now. `screen` is how many frames a second the screen shows, `spent` whether fewer pixels are of no more use. */
   due(now,screen,spent=true){
+   const gap=called===null?0:now-called;called=now;
    if(desk){
     // A busy menu may have measured half of the screen or less. The quickest quarter of the frames that no slower screen could show is one tick each.
-    const gap=called===null?0:now-called;called=now;
     if(gap>2&&gap<9.2&&seen.push(gap)===60){found=Math.round(1000/seen.sort((a,b)=>a-b)[15]);seen=[]}
-    if((screen=Math.max(screen,found))<=100)return true;
+    if((screen=Math.max(screen,found))<=100&&!(last&&screen>50&&screen<=66))return true;
    }
-   const fast=screen>100;
+   const fast=screen>100;swift=desk&&fast;
    if(!fast){
-    const ticks=called===null?0:(now-called)*.09;called=now;
+    const ticks=gap*.09;
     if(ticks>.85&&ticks<1.25)full++;else if(ticks>1.35&&ticks<1.65)longer++;
     if(full+longer>=90){const was=is90(screen);ninety=full>longer;if(ninety!==was)turn(1);full=longer=0;quick=true}
    }
@@ -103,18 +107,46 @@ export function evenPace(last=false,desk=false,loose=false){
    if(every>1&&held>wait&&times>=90&&late<times*(rate/every<=36?.08:.03)){turn(every-1);return true}
    if(held>10)trying=false;
    if(times<(desk&&!trying?240:90))return true;
-   const share=late/times,more=every<(last?Math.round(rate/30):desk?Math.max(2,Math.floor(rate/60)):2);
-   // Every try that does not last puts the next one off for longer: with `last` it may be a while until the pixels are `spent`. A screen that itself shows 30 is late all the time, and even.
-   if(more&&(desk&&fast?share>.25:every===1&&fast?share>.12:spent&&share>(every===1&&rate>60?.2:.3)&&(rate>60||share<.9))){wait=held<(last?40:10)?Math.min(320,wait*2):20;turn(every+1)}
+   const share=late/times,more=every<(swift?Math.max(2,Math.floor(rate/60)):last?Math.round(rate/30):2);
+   // Every try that does not last puts the next one off for longer: with `last` two minutes, as an easy street or two is no reason to leave the even 30 again and again. A screen that itself shows 30 is late all the time, and even.
+   if(more&&(swift?share>.25:every===1&&fast?share>.12:spent&&share>(every===1&&!desk?.2:.3)&&(rate>60||share<.9))){wait=held<(last&&!swift?120:10)?Math.min(320,wait*2):20;turn(every+1)}
    else if(more||held>wait){times=late=0;if(every>1&&held>wait)held=0}
    return true;
   }
  };
 }
 const WINDOW=60;
+/**
+ * Single late frames on a phone. Five in sixty hardly change the mean, but the eye sees each of them, so here they are counted.
+ * Whether fewer pixels help is seen after every step: if the late frames stay, a street was being prepared or the processor was busy, and the size comes back.
+ */
+function lateFrames(aim){
+ let share=0,windows=0;                // late frames of a window, on average over so many windows since the size has changed
+ let trial=null;                       // the size before the step down and its share, until it is known whether that helped
+ let hush=0,skip=120;                  // seconds to leave the size alone because it did not help, and how long the next time
+ return {
+  /** The size has changed for another reason. */
+  anew(){share=windows=0;trial=null},
+  /** `times` of one window. Returns the size that suits better than `value`, or that one. */
+  see(times,value,lowest,middle){
+   const n=times.reduce((a,t)=>a+(t>1.5*Math.max(aim,middle)),0),seconds=times.reduce((a,b)=>a+b,0);
+   hush-=seconds;windows++;share+=(n-share)/Math.min(windows,8);
+   if(trial&&windows>=8){
+    const {size,was}=trial;trial=null;
+    if(share>was*.5){share=windows=0;hush=skip;skip=Math.min(640,skip*2);return size}
+    skip=Math.max(120,skip/2);
+   }
+   if(hush>0||windows<3||share<2.4||value<=lowest)return value;
+   trial??={size:value,was:share};share=windows=0;
+   return Math.max(lowest,value-.08);
+  },
+  /** Hardly any are late, or it has been like this for long: a sharper picture may be tried. */
+  get few(){return windows>=3&&!trial&&(share<.7||windows>20)}
+ };
+}
 /** `lowest` is the smallest share of the full width and height, 0..1, `known` what suited this device last time,
- * `rate` the frames a second to aim at. */
-export function pictureQuality(lowest,known=1,rate=60,guarded=false){
+ * `rate` the frames a second to aim at, `even`: a phone, where single late frames count as well. */
+export function pictureQuality(lowest,known=1,rate=60,guarded=false,even=false){
  const aim=1/rate,slow=aim*1.068,smooth=aim*1.032;
  let value=known>=lowest&&known<1?known:1,times=[];
  let pause=20,rest=value<1?pause:0,raised=Infinity;  // seconds until a sharper picture may be tried, and since it was
@@ -122,6 +154,7 @@ export function pictureQuality(lowest,known=1,rate=60,guarded=false){
  let start=null,bottom=0;              // where the present way down began, and seconds spent at the end of it
  let steps=[];                         // [size, mean] before each step of that way
  let useless=null;                     // fewer pixels did not help: {mean, left}
+ const single=even?lateFrames(aim):null;
  return {
   get value(){return value},
   /** Fewer pixels cannot help any further: it is at the end of its way, or they do not matter. */
@@ -139,7 +172,7 @@ export function pictureQuality(lowest,known=1,rate=60,guarded=false){
    // A few long frames are streets being prepared. Fewer pixels would not help them.
    const usual=times.sort((a,b)=>a-b).slice(0,-3),mean=usual.reduce((a,b)=>a+b,0)/usual.length,middle=times[WINDOW>>1];
    const brief=settled&&times[WINDOW-16]<=slow&&mean>slow;
-   const defer=brief&&!deferred;
+   const defer=brief&&!deferred,better=single&&mean<=slow?single.see(times,value,lowest,middle):value;
    deferred=brief;
    times=[];rest-=total;raised+=total;
    if(useless&&((useless.left-=total)<0||mean>useless.mean*1.15))useless=null;
@@ -167,9 +200,14 @@ export function pictureQuality(lowest,known=1,rate=60,guarded=false){
    }else{
     if(start){start=null;steps=[];rest=pause}
     if(raised>15&&raised<Infinity){raised=Infinity;pause=Math.max(20,pause/2)}
-    if(mean<smooth&&rest<=0&&value<1){value=Math.min(1,value+.06);raised=0;rest=3}
+    if(better!==value){
+     if(better<value){if(raised<15)pause=Math.min(160,pause*2);raised=Infinity}
+     value=better;rest=pause;return true;
+    }
+    if(mean<smooth&&(!single||single.few)&&rest<=0&&value<1){value=Math.min(1,value+.06);raised=0;rest=3}
    }
-   return Math.abs(value-before)>.001;
+   if(Math.abs(value-before)<=.001)return false;
+   single?.anew();return true;
   }
  };
 }
