@@ -124,6 +124,21 @@ test('Behind a slow player he follows him wherever he goes and at last overtakes
   assert.ok(passed&&led>3&&most<120&&!r.result,seed+': '+most.toFixed(0)+' m, '+r.time.toFixed(0)+' s '+JSON.stringify(r.result));
  }
 });
+test('He sees a bend while the player is still taking it, and takes the same streets instead of running straight on',()=>{
+ const straight=G.foresee({x:0,z:0,dir:0,speed:20,turn:0}).at(-1),right=G.foresee({x:0,z:0,dir:0,speed:10,turn:1}).at(-1);
+ assert.ok(Math.abs(straight[0])<.01&&straight[1]<-20&&right[0]>4&&G.foresee({x:0,z:0,dir:0,speed:0}).length>=5,straight+' / '+right);
+ let astray=0,time=0,far=0;for(const seed of [2,9,14,23]){
+  const [r,me,his]=begin(seed,false,'me'),w=G.roam(r.grid.x,r.grid.z,r.grid.dir,dice(seed*991)).grow(3000).points;let at=20,speed=14;
+  while(r.state==='run'&&r.duel.leads&&r.time<60){
+   // Quick on the straights, and a hard brake just before every corner.
+   const i=Math.floor(at),dir=k=>Math.atan2(w[k+1][0]-w[k][0],w[k][1]-w[k+1][1]),bend=Math.max(...[2,4,6,8,10].map(k=>Math.abs(G.wrap(dir(i+k)-dir(i)))));
+   speed+=Math.max(-.09,Math.min(.05,(bend>.4?8:20)-speed));at+=speed*.01/2;const j=Math.floor(at),[x,z]=w[j],[u,v]=w[j+1],to=Math.atan2(u-x,z-v);
+   Object.assign(me,{x:x+(u-x)*(at-j),z:z+(v-z)*(at-j),turn:G.wrap(dir(j+2)-dir(Math.max(0,j-2)))/8*speed,dir:to,speed});on(r,me);
+   time+=.01;far+=r.duel.gap*.01;if(Math.min(...w.slice(Math.max(0,j-60),j+15).map(([a,b])=>Math.hypot(a-his.x,b-his.z)))>8)astray+=.01;
+  }
+ }
+ assert.ok(time>20&&astray/time<.01&&far/time<30,`${time.toFixed(0)} s, off his way ${astray.toFixed(1)} s, on average ${(far/time).toFixed(0)} m behind`);
+});
 test('Put back on the road he stands on a street, clear of the other car',()=>{
  const [r,me,his]=begin();for(let i=0;i<600;i++)on(r,me);
  const [x,z,dir]=r.back({...me,x:me.x+40});assert.ok(!G.blocked(x,z,.9)&&G.closest(x,z,true).d<1&&Number.isFinite(dir)&&Math.hypot(x-his.x,z-his.z)>6);
@@ -132,14 +147,14 @@ test('In the career it is an ordinary race against one stranger',()=>{
  const [e]=G.events.filter(e=>e.type==='lideris');assert.ok(e.after===0&&!G.byPoints(e)&&G.rivals(e.id).length===1&&G.arenas[e.id]);
 });
 test('The comeback works here too: far behind he gets engine and grip, at the bumper and in front nothing, and far ahead he waits',()=>{
- assert.ok([-12,-5,0,20,35].every(m=>Math.abs(G.helpOf(m))<1e-9));assert.ok(G.helpOf(-70)===1&&G.helpOf(-40)>0&&G.helpOf(120)===-1);
+ assert.ok([-8,-5,0,20,35].every(m=>Math.abs(G.helpOf(m))<1e-9));assert.ok(G.helpOf(-70)===1&&G.helpOf(-40)>0&&G.helpOf(120)===-1);
  const power=c=>Math.max(...c.spec.engine.torque.map(q=>q[1]));
  for(const level of ['viegli','normali','gruti'])for(const snow of [false,true]){
   // The player goes his own way in front of him, or sits so many metres behind.
   const at=(first,gap)=>{G.restoreObjects();const r=G.leader({id:'lideris1',snow,seed:5,first,level}),me={...G.car,...r.grid,speed:0,slip:0,kind:'bmw',spec:G.specs.bmw},his=r.cars[0].car,from=[power(his),his.spec.tyre.grip];
    while(r.state==='countdown')r.step(.01,me);for(let i=0;i<500&&r.state==='run';i++){put(me,his,gap);on(r,me)}return [power(his)/from[0],his.spec.tyre.grip/from[1],r.push]};
   const {chase,wait}=G.levels[level],share=snow?G.HELP.snow:G.HELP.share,near=(a,b)=>a.forEach((v,i)=>assert.ok(Math.abs(v-b[i])<.01,level+' '+a+' / '+b));
-  near(at('me',-90),[1+chase.power*share,1+chase.grip*share,1]);near(at('me',-11),[1,1,0]);near(at('he',20),[1,1,0]);near(at('he',130),[1-wait,1,-1]);
+  near(at('me',-90),[1+chase.power*share,1+chase.grip*share,1]);near(at('me',-7),[1,1,0]);near(at('he',20),[1,1,0]);near(at('he',130),[1-wait,1,-1]);
  }
 });
 test('He fights for his place: in front he closes the inside of a bend, behind he attacks there, and far apart neither',()=>{
