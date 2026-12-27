@@ -2,7 +2,7 @@ import {styleOf,finishOf,validOffset} from './rim-styles.js';
 import {clamp} from './height.js';
 import {fuelPrice,petrolPrice,row,paintCan} from './places.js';
 import {specs} from './specs.js';
-import {costOf,live,mend,remapRange,restored,stage2Range,strike,systems,worn} from './condition.js';
+import {costOf,land,live,mend,remapRange,restored,stage2Range,strike,systems,worn} from './condition.js';
 import {characters,characterOf,parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program,lighter,rides,brakeParts,INCHES} from './tuning.js';
 import {gatis,pick} from './dialogue.js';
 import {paintOf,neonOf,harlequins} from './paints.js';
@@ -473,9 +473,11 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   /** A collision of this strength, as reported by drive(). */
   hit(kind,strength){const t=s.cars[kind];if(t&&strength>1.4)t.shape=Math.max(0,t.shape-Math.min(6,strength*.35))},
   /** The blows of this step in the space of the car, see condition.js. The list is emptied by the picture later, so each is remembered. */
-  hurt(kind,blows){
-   const t=s.cars[kind];if(!t||!blows?.length)return false;
+  hurt(kind,blows,leap){
+   const t=s.cars[kind];if(!t)return false;
    let any=false;
+   if(leap&&!felt.has(leap)){felt.add(leap);any=land(t.stavoklis,leap)}
+   if(!blows?.length)return any;
    for(const b of blows){
     if(felt.has(b))continue;felt.add(b);
     if(knock.left>0&&b.speed<=knock.worst)continue;

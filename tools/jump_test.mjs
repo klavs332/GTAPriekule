@@ -17,14 +17,14 @@ const ways=Array.from({length:72},(_,i)=>i*Math.PI/36).filter(dir=>{
 function over(kind,kmh,{dir=ways[0],input=idle,snow=false,dt=.01}={}){
  restoreObjects();
  const c={x:island.x-Math.sin(dir)*FROM,z:island.z+Math.cos(dir)*FROM,dir,speed:kmh/3.6,slip:0,steer:0,turn:0,spin:0,km:0,kind,blows:[]};
- let high=0,rpm=0,hit=0,far=0,time=0,t=0;const v=c.speed;
+ let high=0,rpm=0,hit=0,far=0,time=0,impact=0,t=0;const v=c.speed;
  for(;t<6&&(Math.hypot(c.x-island.x,c.z-island.z)<30||c.air?.flying);t+=dt){
   hit=Math.max(hit,drive(dt,input,undefined,snow,c));
   assert.ok(Number.isFinite(c.x+c.z+c.dir+c.speed+c.slip+(c.air?.y||0)));
   high=Math.max(high,c.air?.y||0);if(c.air?.flying)rpm=Math.max(rpm,c.engine?.rpm||0);
-  if(c.leap){if(c.leap.metres>far){far=c.leap.metres;time=c.leap.time}c.leap=null}
+  if(c.leap){if(c.leap.metres>far){far=c.leap.metres;time=c.leap.time;impact=c.leap.impact}c.leap=null}
  }
- return {c,high,far,time,rpm,hit,t,kept:c.speed/v,past:(c.x-island.x)*Math.sin(dir)-(c.z-island.z)*Math.cos(dir)};
+ return {c,high,far,time,impact,rpm,hit,t,kept:c.speed/v,past:(c.x-island.x)*Math.sin(dir)-(c.z-island.z)*Math.cos(dir)};
 }
 if(process.argv[2]==='numbers'){
  for(const dir of ways)console.log(Math.round(dir*57.3),...[50,80,110].map(v=>{const o=over('bmw',v,{dir});return `${v}: ${o.far.toFixed(1)} m, trieciens ${o.hit.toFixed(1)}, tiek ${o.past.toFixed(0)};`}));
@@ -43,7 +43,9 @@ test('Every car crosses the roundabout and lands on its wheels',()=>{
 test('A faster car flies farther, a slow one rolls over',()=>{
  const far=[45,55,70,90].map(v=>over('bmw',v).far);
  for(let i=1;i<far.length;i++)assert.ok(far[i]>far[i-1],far.join());
- assert.ok(over('bmw',90).far>2*island.kerb,'over the whole island');
+ const jump=over('bmw',90);
+ assert.ok(jump.far>2*island.kerb,'over the whole island');
+ assert.ok(jump.impact>4&&jump.impact>over('bmw',60).impact,'harder touchdown after a higher jump');
  const slow=over('bmw',12,{input:{...idle,forward:true}});assert.ok(slow.past>20&&slow.high<1.35);
 });
 test('In the air neither brakes nor steering change the way',()=>{

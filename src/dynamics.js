@@ -8,7 +8,7 @@ import {clamp} from './height.js';
 const G=9.81,RPM=60/(2*Math.PI),SUB=5,V0=5,ROLLS=3; // ROLLS: from this speed in m/s the front wheels steer with their whole angle
 // Tyre grip, how much more slip the peak needs, and rolling resistance on
 // asphalt, gravel and grass, dry and under snow, and on the ice of a pond.
-const dry=[{mu:1,soft:1,roll:1,slide:1},{mu:.66,soft:1.9,roll:2.2,slide:1.12},{mu:.50,soft:2,roll:7.5,slide:1.12}];
+const dry=[{mu:1,soft:1,roll:1,slide:1},{mu:.66,soft:1.9,roll:2.2,slide:1.12},{mu:.50,soft:2,roll:5,slide:1.12}];
 const snowy=[{mu:.46,soft:1.4,roll:1.6,slide:1.1},{mu:.42,soft:1.7,roll:2.2,slide:1.1},{mu:.35,soft:1.9,roll:6,slide:1.1},{mu:.24,soft:1.3,roll:1.3,slide:1.1}];
 
 // Dry packed clay takes less slip to bite. Dirt tyre upgrades apply to both
@@ -220,6 +220,11 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   &&(typeof type==='number'?onIce(type):onIce(type[2])&&onIce(type[3]));
  const iceGas=icy?clamp((pressed-.75)*4,0,1):0;
  const icePower=iceGas*clamp((e.rpm/E.limiter.cut-.48)/.34,0,1);
+ // On grass let the driven wheels spin up under a heavy foot. Keep the usual
+ // traction control with just two wheels on the verge or the car far sideways.
+ const grassGas=!snow&&soil===1&&input.forward&&!c.braking&&!revving&&!input.racing&&!input.patrol&&u>=0
+  ?clamp((pressed-.65)/.35,0,1)*clamp((.55-out)/.35,0,1):0;
+ const soilDrag=A.soil*(snow?1:.7);
  p.drift=slides||drifter&&input.hand?1:Math.max(0,p.drift-dt/.9);
  const digs=p.drift&&Math.max(asked,pedal)>.5&&!!input.forward&&!input.back;
  // Four-wheel drive on snow: `hold` tells that the player wants the slide. It builds up while he steers into it
@@ -289,12 +294,14 @@ export function move(c,dt,input,type,slope,spec,snow=false){
      &&curve(E.torque,e.rpm*taller/B.ratios[e.gear])*taller>curve(E.torque,e.rpm)*B.ratios[e.gear];
     // In a slide held with four driven wheels, thrown round with two in front or burning rubber with two behind, he wants revs: he takes the
     // lower gear if the car is slow enough for it, also with the handbrake still up, and does not give it up again just because the wheels have run into the cut.
-    const keen=full&&(p.hold>.5||p.flung||sings>.5&&sideways),low=E.limiter.cut*.82;
+    const keen=full&&(p.hold>.5||p.flung||sings>.5&&sideways||grassGas>.8),low=E.limiter.cut*.82;
     const up=full||p.drift?faded&&!keen&&!p.drift||p.cuts>1&&p.limit>((keen||digs&&slides)&&road*B.ratios[e.gear]<low?4:sideways||c.locked||road*B.ratios[e.gear]<E.limiter.cut*.75?1.6:E.limiter.hold)
      :e.rpm>B.early+(E.limiter.cut-600-B.early)*p.demand**2&&(!c.braking)&&road*B.ratios[e.gear+1]>E.idle*1.45;
     const lower=e.gear>0?road*B.ratios[e.gear-1]:Infinity;
     const down=lower<(full?B.kick:B.lug*B.ratios[Math.max(0,e.gear-1)]/B.ratios[e.gear])&&!sideways||keen&&lower<low||digs&&slides&&(poised||road*B.ratios[e.gear]<E.limiter.cut*SLIDE.lugs)&&lower<E.limiter.cut*SLIDE.tops;
-    if(up&&!poised&&e.gear<B.ratios.length-1){p.next=e.gear+1;e.shift=B.time;p.limit=0}
+    // Let road speed catch up with the spinning wheels before changing up.
+    const spinningOnGrass=grassGas>.8&&road*B.ratios[e.gear]<E.limiter.cut*.86;
+    if(up&&!poised&&!spinningOnGrass&&e.gear<B.ratios.length-1){p.next=e.gear+1;e.shift=B.time;p.limit=0}
     else if(down){p.next=e.gear-1;e.shift=B.time*.8;p.limit=0}
    }
   }
@@ -313,7 +320,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
    sings?(D.slide+(burn.rev-D.slide)*sings+T.along*Math.abs(u)*1.2)*clamp(1-(Math.abs(slipping)-1)/.4,burn.floor,1):((turn?D.slide+(play?play.rev*p.hold:0):sideways?D.slide*.2:D.spin)+T.along*Math.abs(u)*1.2)*(1+ground.soft)/2*clamp(1.75-Math.abs(slipping)*2,.12+(digs?SLIDE.foot*clamp((SLIDE.far-Math.abs(slipping))/.25,0,1):0),1));
   // After revving far too high at the lights he has no feel for the wheels until they grip.
   const start=p.start,wild=start?.how==='red';
-  const ease=wild?1:1-D.ease*clamp((Math.abs(spinning)-free)/(free*.5+.9),0,1);
+  const ease=wild?1:1-D.ease*(1-grassGas)*clamp((Math.abs(spinning)-free)/(free*.5+.9),0,1);
   p.ease+=(ease-p.ease)*(1-Math.exp(-s/.03));
   // Pulling away he holds the revs and lets the clutch in, he does not let it scream.
   const apart=revving||(manual&&p.free)?1:clutch;
@@ -471,10 +478,10 @@ export function move(c,dt,input,type,slope,spec,snow=false){
 
   // --- the car itself
   const cs=Math.cos(steer),sn=Math.sin(steer),v=Math.hypot(u,w),i=v>.02?1/v:0;
-  const rolling=A.roll*rolls*m*G*Math.min(1,v),plough=soil?m*v*A.soil*soil:0,resist=(rolling+.6*A.area*v*v+plough)*i;
+  const rolling=A.roll*rolls*m*G*Math.min(1,v),plough=soil?m*v*soilDrag*soil:0,resist=(rolling+.6*A.area*v*v+plough)*i;
   // The side in the softer ground is held back and draws the car over to it, see VERGE. On the brakes the tyres of the
   // other side hold more and draw it the opposite way, so then only a little of it is left.
-  const drawn=tugs||sink?VERGE.pull*mu0*(rolling*tugs/rolls+m*Math.min(v,VERGE.fast)*A.soil*sink)*u*i*M.track/2*(1-.95*p.brake):0;
+  const drawn=tugs||sink?VERGE.pull*mu0*(rolling*tugs/rolls+m*Math.min(v,VERGE.fast)*soilDrag*sink)*u*i*M.track/2*(1-.95*p.brake):0;
   const X=f.fx*cs-f.fy*sn+q.fx-resist*u,Y=f.fy*cs+f.fx*sn+q.fy-resist*w;
   const ax=X/m,ay=Y/m;
   u+=s*(ax+w*r-G*slope/Math.hypot(1,slope)*Math.min(1,v*2+(c.gas?1:0)));
