@@ -14,7 +14,7 @@ import {airDeclare,airUniforms,clouds,drift,heaven,rich,tintAir} from './heaven.
 
 // Looking west from Vaiņodes iela the light is over the park, behind the
 // gate. Keep both shadow cameras and the bright part of the sky in sync.
-const sunlight=(winter?new T.Vector3(71,86,-90):new T.Vector3(-98,89,58)).normalize();
+const sunlight=(winter?new T.Vector3(71,40,-90):new T.Vector3(-98,89,58)).normalize();
 // By day it stays there. Towards the evening it sinks in the same quarter of
 // the sky, and later the moon takes over from where it is drawn.
 const sunVector=`nightState[${SUN}].xyz`,sunState=nightUniforms.nightState.value.subarray(SUN*4,SUN*4+4);
@@ -24,7 +24,7 @@ const moonlight=new T.Vector3(-.62,.36,-.70).normalize(),height=Math.asin(sunlig
 const sunAt=(out,h)=>out.set(sunlight.x/level*Math.cos(h),Math.sin(h),sunlight.z/level*Math.cos(h));
 // In the Kloofendal sky the brightest sample is at column 1228 of
 // 2048, elevation 38 degrees. Rotate the panorama with the shadow caster.
-const rotation=winter?'.742':(1228/2048-Math.atan2(sunlight.z,sunlight.x)/(2*Math.PI)).toFixed(7);
+const rotation=(1228/2048-Math.atan2(sunlight.z,sunlight.x)/(2*Math.PI)).toFixed(7);
 
 // Half the width of the town map in metres and its texels. A gap of one metre between a thing and its shadow
 // blurs the edge by about a centimetre. SOFT is that in texels, for the whole depth of the shadow camera.
@@ -256,15 +256,18 @@ export const skyShader=nightDeclare+`
  vec3 daylight(vec3 v) {
    vec2 skyUV = vec2(atan(v.z,v.x)*0.15915494+${rotation}, .5+asin(clamp(v.y,-1.,1.))*.31830989);
    vec3 col = texture2D(clouds,skyUV).rgb;
-   ${winter||december?'':`float cosine=max(0.,dot(v,${sunVector}));
+   ${december?'':`float cosine=max(0.,dot(v,${sunVector}));
    col/=1.+1.41*pow(cosine,5.);`}
    vec3 mapped = 1.-exp(-max(vec3(.015),col*vec3(3.28,3.54,3.7)-vec3(.195,.14,.08)));
    ${december?`
    float cloud=dot(mapped,vec3(.33));
    return mix(vec3(.64,.69,.74),mix(vec3(.45,.52,.62),vec3(.61,.67,.75),cloud),smoothstep(.0,.32,v.y));
-   `:winter?`   // An even, bright overcast with only a trace of cloud structure.
-   float cloud=dot(mapped,vec3(.33));
-   return mix(vec3(.79,.83,.87),mix(vec3(.70,.75,.80),vec3(.83,.865,.90),cloud),smoothstep(.0,.35,v.y));
+   `:winter?`   // Breaks of blue between the clouds and a low, warm disc through suspended snow.
+   float cloud=smoothstep(.30,.88,mapped.r);
+   vec3 blue=mix(vec3(.50,.64,.78),vec3(.17,.34,.60),smoothstep(.0,.56,v.y));
+   vec3 lit=mix(blue,mix(vec3(.53,.60,.69),vec3(.97,.92,.87),cloud),cloud);
+   lit=mix(vec3(.75,.80,.85),lit,smoothstep(.0,.18,v.y));
+   return lit+vec3(1.,.78,.53)*(.22*pow(cosine,9.)+.52*pow(cosine,120.)+1.4*pow(cosine,2400.));
    `:`
    ${showers?`// Low rain clouds, a little darker overhead, without a trace of the sun.
    float shut=${gloom};
@@ -290,20 +293,20 @@ export const skyShader=nightDeclare+`
    // Sunrise and sunset stay low, strongest on one side.
    vec3 sun=nightState[${SUN}].xyz;
    float side=.55+.45*dot(normalize(v.xz+vec2(1e-4)),normalize(sun.xz));
-   col=mix(col,vec3(.62,.36,.22),nightState[2].x*${winter?'.35':veer('.55','.12')}*(1.-smoothstep(.0,.13,v.y)));
-   col=mix(col,vec3(.95,.38,.13),nightState[2].x*${winter?'.3':veer('.6','.08')}*side*(1.-smoothstep(.02,.42,v.y))*smoothstep(-.02,.05,v.y));
+   col=mix(col,vec3(.62,.36,.22),nightState[2].x*${winter?'.48':veer('.55','.12')}*(1.-smoothstep(.0,.13,v.y)));
+   col=mix(col,vec3(.95,.38,.13),nightState[2].x*${winter?'.56':veer('.6','.08')}*side*(1.-smoothstep(.02,.42,v.y))*smoothstep(-.02,.05,v.y));
    // The low sun itself, a little flattened, and the light it leaves in the haze.
    float off=distance(v*vec3(1.,1.12,1.),sun*vec3(1.,1.12,1.)),up=smoothstep(-.012,.004,v.y)*nightState[${SUN}].w;
-   col+=up*(vec3(1.,.50,.17)*(.55*exp(-off*7.)+.5*exp(-off*30.))${winter?'*.45':`*(1.-${gloom})`});
-   return ${winter?'col':`mix(col,vec3(1.,.86,.60),up*(1.-smoothstep(.0135,.0165,off))*(1.-${gloom}))`};
+   col+=up*(vec3(1.,.50,.17)*(.55*exp(-off*7.)+.5*exp(-off*30.))${winter?'*.85':`*(1.-${gloom})`});
+   return mix(col,vec3(1.,.86,.60),up*(1.-smoothstep(.0135,.0165,off))*(1.-${gloom}));
  }`;
 export function lights(scene,renderer){
  const haze=december?0xa3b0bd:winter?0xe4eaf0:0xd2dfe9;
  scene.background=new T.Color(haze);scene.fog=new T.Fog(haze,december?20:poor?34:light?42:rich?winter?130:180:winter?46:88,poor?180:december?pick(235,260,280):winter?pick(235,300,345,400):pick(235,340,424));
  const {near:NEAR,far:END}=scene.fog,rainEnd=pick(215,280,330,360);
  const dome=december?new T.HemisphereLight(0xcedbf4,0xb6adb2,1.83):
-   winter?new T.HemisphereLight(0xe3ecfa,0xb9c3cf,2.25):new T.HemisphereLight(0xe4eeff,0xb5b3ab,2.05);scene.add(dome);
- const sun=new T.DirectionalLight(december?0xdfe7ee:winter?0xffe9d0:0xffebd0,december?.49:winter?1.95:3.55),near=new T.DirectionalLight(0,1);
+   winter?new T.HemisphereLight(0xd7e6ff,0xb9c3cf,1.98):new T.HemisphereLight(0xe4eeff,0xb5b3ab,2.05);scene.add(dome);
+ const sun=new T.DirectionalLight(december?0xdfe7ee:winter?0xffe4c2:0xffebd0,december?.49:3.55),near=new T.DirectionalLight(0,1);
  scene.add(sun,sun.target,near,near.target);
  sun.castShadow=true;sun.shadow.mapSize.setScalar(SIZE);
  near.castShadow=true;near.shadow.mapSize.setScalar(plus?3072:pick(hd?1024:512,hd?1536:1024,1024,2048));
@@ -350,7 +353,7 @@ export function lights(scene,renderer){
  function daylight(){
    seen=time.version;const {night,warm}=time;
    stars?.(time.hour,nightUniforms.nightState.value[10]);
-   if(rich)tintAir(scene.fog.color);else air(scene.fog.color);
+   if(rich)tintAir(scene.fog.color,T.MathUtils.radToDeg(height));else air(scene.fog.color);
    scene.background.copy(scene.fog.color);
    const {rain}=time;
    scene.fog.near=lerp(NEAR,24,rain)*sight.share;scene.fog.far=lerp(END,rainEnd,rain)*sight.share;

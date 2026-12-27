@@ -36,6 +36,8 @@ export function flecks(scene){
    v.w*=smoothstep(.4,1.4,far)*min(1.,size/1.1);
    lit=vec3(mix(1.,.20,nightState[0].x));
    if(nightState[0].x>.05){int cars=int(nightState[0].y);for(int i=0;i<3;i++){if(i>=cars)break;lit+=headlight(position,i)*beamColour(i)*1.1;}lit+=lampsAt(position)*vec3(.8,.55,.32);}
+   ${winter?`// A rotating face of a snow crystal briefly catches sunlight or a headlamp.
+   if(look.x==3.)lit*=.92+.65*smoothstep(.92,1.,sin(look.z*6.2832));`:''}
   }`,
   fragmentShader:`varying vec4 v;varying vec2 along;varying vec3 lit;
   void main(){
@@ -46,7 +48,7 @@ export function flecks(scene){
     if(s*s+t*t>1.)discard;
    }else{s=max(0.,abs(s)-(1.-v.y));if(s*s+t*t>v.y*v.y)discard;}
    // The fractional part of a leaf's kind keeps its colour as it turns.
-   float pick_=v.x>1.5&&v.x<2.5?fract(v.x)*2.5:fract(v.z*7.);
+   float pick_=v.x>2.5?.7:v.x>1.5?fract(v.x)*2.5:fract(v.z*7.);
    if(v.x==1.){vec3 hot=mix(vec3(1.,.42,.10),vec3(1.,.86,.55),v.w);gl_FragColor=vec4(hot*v.w,0.);return;}
    vec3 col=v.x>2.5?vec3(.90,.94,.98)*(.86+.12*pick_):v.x>1.5?(${december?'mix(vec3(.24,.17,.10),vec3(.42,.32,.19),pick_)':'pick_<.35?vec3(.62,.66,.30):pick_<.7?vec3(.78,.74,.48):vec3(.45,.50,.23)'}):mix(vec3(.40,.37,.33),vec3(.66,.62,.56),pick_);
    gl_FragColor=vec4(col*min(vec3(1.15),lit)*v.w,v.w);
@@ -77,7 +79,7 @@ export function flecks(scene){
     if(live[a+1]<low){live[a+1]=low;live[a+4]=Math.abs(live[a+4])*(kind===CRUMB?.05:.34);if(!leaf){live[a+3]*=.6;live[a+5]*=.6}}
     const left=1-age/live[a+7];
     pos[n*3]=live[a];pos[n*3+1]=live[a+1];pos[n*3+2]=live[a+2];way[n*3]=live[a+3];way[n*3+1]=live[a+4];way[n*3+2]=live[a+5];
-    look[n*4]=leaf?kind+.4*live[a+10]:kind;look[n*4+1]=live[a+8];look[n*4+2]=live[a+10]+(leaf?age*.09:0);look[n*4+3]=Math.min(1,left*(kind===SPARK?1.6:4));n++;
+    look[n*4]=leaf?kind+.4*live[a+10]:kind;look[n*4+1]=live[a+8];look[n*4+2]=live[a+10]+(leaf?age*.09:kind===CRUMB?age*2.7:0);look[n*4+3]=Math.min(1,left*(kind===SPARK?1.6:4));n++;
    }
    count=n;geo.setDrawRange(0,n);cloud.visible=n>0;material.uniforms.scale.value=height*1.05;
    if(n)geo.attributes.position.needsUpdate=geo.attributes.way.needsUpdate=geo.attributes.look.needsUpdate=true;

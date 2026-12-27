@@ -343,6 +343,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   * colour drawn into their pictures and are built again, and so is any car with another kit or on its way back to a factory colour not seen yet.
   */
  function tryOn(look){
+  if(auto.snow)auto.snow.value=0;
   const again=()=>{trial=look;try{setCar(car.kind)}finally{trial=null}};
   if((look.kit||null)!==dress||look.livery!==auto.livery)return again();
   if(look.color!==colour){
@@ -670,7 +671,6 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const ploughs=!(air?.flying||air?.roof||rolling),snow=ploughs?heaps.press(car,sizeOf(car)):null,heap=snow?.sunk||0;
   if(ploughs&&!under)wade(car,snow);
   airLife(dt,car,others,life,tall);
-  powder(dt,rolling||under||air?.flying||air?.roof?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,soil.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460,heap);
   if(winter)for(const o of others)if(Math.abs(o.speed)>.5&&Math.hypot(o.x-x,o.z-z)<120){const snow=heaps.press(o,sizeOf(o));if(o.real)wade(o.real,snow)} // friends slow down on their own screens
   if(inspecting&&v>.15&&!staged)recentre();
   if(showing&&!drag)orbit=wrap(orbit+dt*.28);
@@ -690,6 +690,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const folk=task.races?.folk;company.update(dt,folk?others.concat(folk.car):others,camera);waiting.update(dt,folk,camera.position);if(reel)company.film({x:Infinity,z:0}); // no names in a scene
   errand.update(dt,task.i,task.act,car,tall,task.cargo);tray.update(auto,task.cargo);services.update(dt,x,z,sky.night,task.shop||'');starts.update(dt,x,z,sky.night,task.races?.list,task.races?.active,task.races?.goal);
   perf.to('dūmi un pēdas');patrol(dt,others,sky.night);smoke(dt,smoking,camera,tall,pipesOf,chassisOf);fire(dt,smoking,camera,tall,sky.night,chassisOf,pipesOf);
+  powder(dt,rolling||under||air?.flying||air?.roof?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,soil.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460,heap,others,company.shape,camera);
   marks.others?.(dt,others,company.shape,camera,tall);
   burn(dt,car,auto,others,company.shape,camera,tall,sky.night);
   tornitis.paint(dt,tall);splash(dt,car,tall);envelope.update(dt,speed,inside);

@@ -44,7 +44,10 @@ vec3 townGrade(vec3 inputColour,vec3 weather){
  // paint and brake lights. Overcast days have almost no warm key light.
  float clear=(1.-rain)*(1.-dark);
  vec3 cool=vec3(-.022,.003,.035)*shade+rain*vec3(-.016,.002,.014);
- vec3 warm=vec3(.034,.009,-.028)*(sun*clear*${winter?'.3':'1.'}+gold*(.2+1.4*sun));
+ vec3 warm=vec3(.034,.009,-.028)*(sun*clear*${winter?'.78':'1.'}+gold*(.2+1.4*sun));
+ ${winter?`// Let blue skylight reach the middle greys of shaded snow. Keep texture in bright banks.
+ cool+=vec3(-.028,-.006,.032)*clear*(1.-smoothstep(.46,.79,y));
+ tone-=.035*middle*sun*clear;`:''}
  c+=tone+middle*(cool+warm)*(1.-smoothstep(.26,.65,chroma));
  // Retain a fifth of the original detail even when light and colour together
  // would push a channel all the way to black or white.
