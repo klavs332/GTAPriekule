@@ -42,6 +42,58 @@ test('Detailed trees leave the view behind the camera and follow a falling trunk
  update(0,0);assert.equal(view.intersectsObject(mesh),true);
 });
 
+test('No camera misses a tree it can see, and one looking ahead leaves out those behind',async()=>{
+ const {build}=await import('esbuild');
+ const bundle=await build({stdin:{resolveDir:'src',contents:"export {vegetation} from './trees.js';export * as T from 'three'"},
+  bundle:true,write:false,format:'esm',plugins:[{name:'flat-ground',setup(b){
+   b.onLoad({filter:/[/\\]height\.js$/},()=>({contents:'export const H=()=>0'}));
+   b.onLoad({filter:/[/\\]tree-pictures\.js$/},()=>({contents:'export const leafAtlas=()=>({image:{}}),barkPictures=()=>({})'}));
+  }}]});
+ const {vegetation,T}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
+ let seed=11;const dice=()=>(seed=seed*16807%2147483647)/2147483647;
+ const trees=Array.from({length:2500},()=>[dice()*900-450,dice()*900-450,5+dice()*22]),trunks=trees.map(()=>({}));
+ const scene=new T.Scene(),update=vegetation(scene,trees,trunks),renderer={getRenderTarget:()=>null,domElement:{width:800,height:450}};
+ const meshes=scene.children.filter(m=>m.isInstancedMesh),camera=new T.PerspectiveCamera(51,16/9,.05,705),mirror=new T.PerspectiveCamera(40,2,.1,700);
+ const frustum=new T.Frustum(),matrix=new T.Matrix4(),at=new T.Vector3(),size=new T.Vector3(),turn=new T.Quaternion(),ball=new T.Sphere(),counts=new Map();
+ /** Draws one view as three.js does and looks for trees it left out. */
+ function look(camera,what){
+  camera.updateMatrixWorld();camera.updateProjectionMatrix();
+  frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  let shown=0,all=0;
+  for(const m of meshes)if(m.visible){
+   const whole=m.count;m.onBeforeRender(renderer,scene,camera);counts.set(m,m.count);shown+=m.count;all+=whole;
+   m.onAfterRender();assert.equal(m.count,whole);
+  }
+  for(const {tree} of trunks)if(tree.generation)for(let k=0;k<tree.count;k+=2){
+   const m=tree.drawn[k],i=tree.drawn[k+1];if(i<counts.get(m)||tree.drawn[k].group.generation!==tree.generation)continue;
+   m.getMatrixAt(i,matrix);matrix.decompose(at,turn,size);
+   // A ball that is surely inside the crown, and the whole trunk when it lies.
+   for(const h of [.1,.5,.9]){ball.center.set(0,h,0).applyMatrix4(matrix);ball.radius=.23*Math.min(size.x,size.z);assert.ok(!frustum.intersectsSphere(ball),what+': a tree is missing')}
+  }
+  return shown/all;
+ }
+ let x=0,z=0,dir=0,ahead=1;
+ update(x,z);
+ for(let i=0;i<500;i++){
+  const kind=i%50;
+  dir+=(dice()-.4)*.3;const step=dice()*2.2;x+=Math.sin(dir)*step;z-=Math.cos(dir)*step;
+  if(kind===30){x=dice()*400-200;z=dice()*400-200}
+  if(kind===20)trunks.map(o=>[o,Math.hypot(o.tree.x-x,o.tree.z-z)]).sort((a,b)=>a[1]-b[1])[0][0].pose(Math.PI/2,Math.sin(dir),-Math.cos(dir),dice()*8,0);
+  const away=kind===40?Math.PI:kind>43?dice()*6:0,pitch=kind===45?-1.3:kind===46?.6:-.12,back=4+dice()*9;
+  camera.fov=45+dice()*45;camera.aspect=.6+dice()*1.6;
+  camera.position.set(x-Math.sin(dir+away)*back,1+dice()*6,z+Math.cos(dir+away)*back);camera.rotation.set(pitch,-dir-away,kind===47?.4:0,'YXZ');
+  update(x,z);
+  mirror.position.copy(camera.position);mirror.rotation.set(0,-dir+Math.PI,0,'YXZ');
+  look(mirror,'mirror '+i);look(camera,'view '+i);
+ }
+ // Standing still and looking on, the lists settle within a few frames. Also after a jump ahead, where the old wedge still holds the view.
+ camera.fov=51;camera.aspect=16/9;x=0;z=200;
+ for(const turn of [0,0,1.5,3,4.5]){
+  for(let i=0;i<5;i++){update(x,z);camera.position.set(x-Math.sin(turn)*7,3,z+Math.cos(turn)*7);camera.rotation.set(-.1,-turn,0,'YXZ');ahead=look(camera,'turn '+turn)}
+  assert.ok(ahead<.5,'draws '+ahead.toFixed(2)+' of the trees around');z=-100;
+ }
+});
+
 test('Tree counts use the same cells and never wait for the worker',async t=>{
  const trees=[[-100,0],[-75,0],[-75.00000001,0],[0,200],[20,205]],kinds=new Uint8Array([0,0,1,1,1]);
  const reaches=[1,45,300],expected=crowds(trees,kinds,2);

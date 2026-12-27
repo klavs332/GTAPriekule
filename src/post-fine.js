@@ -145,7 +145,7 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
     vec3 flatWay=vec3(way,0.),ortho=flatWay-dot(flatWay,v)*v,axis=normalize(cross(ortho,v)),across=n-axis*dot(n,axis);
     float size=length(across),slant=clamp(dot(across,v)/max(size,1e-4),0.,1.);
     float tilt=sign(dot(ortho,across))*acos(slant);
-    float low0=cos(tilt+1.5707963),low1=cos(tilt-1.5707963),top0=low0,top1=low1;
+    float s=sin(tilt),low0=-s,low1=s,top0=low0,top1=low1;
     for(int j=0;j<STEPS;j++){
      float t=(float(j)+shift)/float(STEPS),away=1.2+t*t*pixels;
      vec2 step_=way*away;
@@ -159,7 +159,7 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
      float ha=mix(low0,dot(a,v)/da,wa),hb=mix(low1,dot(b,v)/db,wb);
      top0=ha>top0?ha:mix(top0,ha,.14*wa);top1=hb>top1?hb:mix(top1,hb,.14*wb);
     }
-    float h0=-acos(clamp(top1,-1.,1.)),h1=acos(clamp(top0,-1.,1.)),s=sin(tilt);
+    float h0=-acos(clamp(top1,-1.,1.)),h1=acos(clamp(top0,-1.,1.));
     open+=size*(slant+2.*h0*s-cos(2.*h0-tilt)+slant+2.*h1*s-cos(2.*h1-tilt))*.25;
    }
    // Slices along the view weigh more than those across it, so a point can come out above 1. Room for that until it is smoothed.

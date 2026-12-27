@@ -17,6 +17,15 @@ import {barkPictures,leafAtlas} from './tree-pictures.js';
 const REACH=pick(basic?[8,32,130]:poor?[24,58,200]:[36,88,258],[46,112,366],[56,132,468],[festive?50:60,138,468]),BLEND=pick(10,14,18);
 const STEP=3,SPARE=STEP+1; // the lists are renewed after STEP metres, so they hold a little more
 const TAU=Math.PI*2,variants=kinds.length;
+// The lists begin with the trees ahead: wedges with half of such an angle, each wider than the last, and then the rest. A camera draws
+// no more than up to the first wedge that holds its whole view. The point lies BACK metres behind it, as the lists live for STEP metres.
+const WEDGES=[16,24,32,40,48,56,64,72,80].map(a=>[Math.sin(a/360*TAU),Math.cos(a/360*TAU)]),SINE=Float64Array.from(WEDGES,w=>w[0]),COSINE=Float64Array.from(WEDGES,w=>w[1]);
+const ALL=WEDGES.length,RANKS=ALL+1,BACK=5,BANDS=4; // in a wedge the near ones come first, in so many steps: they hide what is behind
+/** The first wedge that something `aside` of its middle and `ahead` of its point touches, or lies in with a `size` of 0. */
+function wedge(ahead,aside,size){
+ let k=0;while(k<ALL&&aside*COSINE[k]-ahead*SINE[k]>size)k++;
+ return k;
+}
 const VIEWS=4,TILE=pick(96,128,192,256),GRID=8; // pictures of each tree from so many sides
 
 /** Leaves in summer, linear light: linden, maple, oak, ash, birch, spruce, pine, apple. */
@@ -401,7 +410,7 @@ function stand(x,z,height,sample){
 function grove(trees,trunks){
   const random = seeded();
   // Each type has its own meshes, so the three groups can move independently.
-  const groups=Array.from({length:3},()=>({cells:new Map(),meshes:[],generation:0})),cellSize=100;
+  const groups=Array.from({length:3},()=>({cells:new Map(),meshes:[],generation:0,x:0,z:0,dx:0,dz:-1,loose:false})),cellSize=100;
   const groupOf=type=>groups[type%groups.length];
   const kindOf=new Uint8Array(trees.length);
   const key = (i,j) => i * 1000 + j;
@@ -497,17 +506,51 @@ export function treesAhead(trees,trunks){
 }
 export function vegetation(scene, trees, trunks, renderer=null, simple=null, plan=grove(trees,trunks)) {
   const {groups,groupOf,cellSize,key,packed,dirty,matrix}=plan;
-  const batches=[],room=plan.room?plan.room():crowds(trees,plan.kindOf,variants);
+  const batches=[],halves=[],room=plan.room?plan.room():crowds(trees,plan.kindOf,variants);
   // The last level is gone at its reach.
   const limits=simple?[135]:ends;
+  // The largest view with trees since the last update is what the player sees, not a reflection or a mirror.
+  let main=null,seen=null,widest=0;
+  /** The first wedge of the group that holds everything the camera can see, ALL when none does. */
+  function wedgeOf(group,camera){
+    const p=camera.projectionMatrix.elements,m=camera.matrixWorld.elements,{dx,dz}=group;
+    if(group.loose||p[11]!==-1||p[1]||p[4]||p[12]||p[13])return ALL;
+    const x=m[12]-group.x,z=m[14]-group.z;
+    let most=wedge(x*dx+z*dz,Math.abs(x*dz-z*dx),0);
+    // A wedge that holds the camera and the directions of all four corners holds all in between, however it is tilted.
+    for(let i=0;i<4&&most<ALL;i++){
+      const a=((i&1)*2-1+p[8])/p[0],b=((i&2)-1+p[9])/p[5],x=m[0]*a+m[4]*b-m[8],z=m[2]*a+m[6]*b-m[10];
+      most=Math.max(most,wedge(x*dx+z*dz,Math.abs(x*dz-z*dx),0));
+    }
+    return most;
+  }
+  function before(renderer,scene,camera){
+    if(camera!==seen){
+      seen=camera;
+      const {width,height}=renderer.getRenderTarget()||renderer.domElement;
+      if(camera.isPerspectiveCamera&&width*height>widest){widest=width*height;main=camera}
+    }
+    this.count=this.upTo[wedgeOf(this.group,camera)];
+  }
+  function after(){this.count=this.upTo[ALL]} // the shadow maps take all of them
+  const fresh={x:0,z:0,dx:0,dz:-1,loose:false};
+  /** Where the trees ahead begin for the camera as it is now. */
+  function aim(group){
+    if(!main)return;
+    const m=main.matrixWorld.elements,long=Math.sqrt(m[8]*m[8]+m[10]*m[10]);
+    if(long>.1){group.dx=-m[8]/long;group.dz=-m[10]/long}
+    group.x=m[12]-group.dx*BACK;group.z=m[14]-group.dz*BACK;
+  }
   function add(mesh){
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*3),3);
     mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
     mesh.name='Priekule · koki';
     mesh.count=0;
+    mesh.upTo=new Int32Array(RANKS); // how many there are up to each wedge
+    if(!simple){mesh.onBeforeRender=before;mesh.onAfterRender=after}
     scene.add(mesh);
-    groupOf(batches.length%variants).meshes.push(mesh);batches.push(mesh);
+    mesh.group=groupOf(batches.length%variants);mesh.group.meshes.push(mesh);mesh.at=batches.length;batches.push(mesh);
   }
   if(simple){
     kinds.forEach((kind,type)=>{
@@ -519,6 +562,7 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null, pla
     // The same for every tree of a mesh.
     const constant=(...v)=>new THREE.InstancedBufferAttribute(new Float32Array(v),v.length,false,1e6);
     const pairs=kinds.map((_,type)=>treeShapes(type)),shapes=[0,1].map(lod=>pairs.map(p=>p[lod])),target=portraits(renderer,shapes[0],leaves,bark);
+    for(const [g,far] of pairs)halves.push(Math.max(g.userData.half,far.userData.half));
     const solid=shapeMaterial(leaves,bark),flat=plateMaterial(target);
     // Seen from the contact shadows in post.js a crown of thin twigs is a dark cave, and black would be all in it. So they
     // are drawn right after those shadows, before the blur of speed, and blended: all are of one colour, so their order does not matter.
@@ -558,35 +602,63 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null, pla
     crown.applyMatrix4(matrix);
     mesh.boundingSphere.union(crown);
   }
+  // First how many go into each part of each list, then everyone to a place of their own. These lists stay.
+  const near=[];let ranks=new Uint8Array(1024);
+  const tally=new Int32Array(variants*limits.length*RANKS*BANDS);
+  const band=(away,lod)=>Math.min(BANDS-1,Math.floor(away/limits[lod]*BANDS));
   function refill(group,x,z){
-    const {cells,meshes}=group,generation=++group.generation;
-    for(const mesh of meshes)mesh.count=0;
+    const {cells,meshes}=group,generation=++group.generation,room=BLEND/2+SPARE;
+    aim(group);group.loose=false;
+    for(const mesh of meshes)tally.fill(0,mesh.at*RANKS*BANDS,(mesh.at+1)*RANKS*BANDS);
     const far=simple?limits[0]+BLEND/2+SPARE:REACH[2]*sight.share, around=Math.ceil(far/cellSize), i = Math.floor(x/cellSize), j = Math.floor(z/cellSize);
+    let n=0;
     for (let a = i-around; a <= i+around; ++a) for (let b = j-around; b <= j+around; ++b) {
       const cell = cells.get(key(a,b));
       if (!cell) continue;
       for (let c=0;c<cell.length;c++) {
         const tree=cell[c],dx=tree.x-x,dz=tree.z-z,d=dx*dx+dz*dz;
         if (d > far*far) continue;
-        const away=Math.sqrt(d),room=BLEND/2+SPARE;
-        tree.generation=generation;tree.count=0;const drawn=tree.drawn??=[];
-        for(let lod=0;lod<limits.length;lod++) {
-          if(lod&&away<limits[lod-1]-room||away>limits[lod]+room)continue;
-          const mesh=batches[tree.type+variants*lod];
-          if(mesh.count>=mesh.instanceMatrix.count)continue;
-          drawn[tree.count++]=mesh;drawn[tree.count++]=mesh.count; // in pairs
-          // Some thousand trees every three metres, so the numbers are copied right here.
-          const to=mesh.instanceMatrix.array,tint=mesh.instanceColor.array,at=mesh.count*16,rgb=mesh.count*3;
-          if(packed){
-            if(tree.matrix)tree.matrix.toArray(to,at);
-            else for(let k=0;k<16;k++)to[at+k]=packed[tree.at+k];
-            for(let k=0;k<3;k++)tint[rgb+k]=packed[tree.at+16+k];
-          }else{
-            const from=tree.matrix.elements;
-            for(let k=0;k<16;k++)to[at+k]=from[k];
-            tint[rgb]=tree.tint.r;tint[rgb+1]=tree.tint.g;tint[rgb+2]=tree.tint.b;
-          }
-          mesh.count++;
+        const away=Math.sqrt(d);
+        let rank=ALL;
+        if(!simple){
+          const m=tree.matrix?tree.matrix.elements:packed,at=tree.matrix?0:tree.at,u=m[at+12]-group.x,v=m[at+14]-group.z;
+          // Half the crown with its outermost leaves and a metre for the wind. A felled one lies as far as it was high.
+          let size=halves[tree.type]*1.25*Math.sqrt(Math.max(m[at]*m[at]+m[at+2]*m[at+2],m[at+8]*m[at+8]+m[at+10]*m[at+10]))+1;
+          if(tree.home)size=2*(size+tree.home.elements[5]);
+          rank=wedge(u*group.dx+v*group.dz,Math.abs(u*group.dz-v*group.dx),size);
+        }
+        if(n===ranks.length){const more=new Uint8Array(n*2);more.set(ranks);ranks=more}
+        ranks[n]=rank;near[n++]=tree;
+        for(let lod=0;lod<limits.length;lod++)
+          if(!(lod&&away<limits[lod-1]-room||away>limits[lod]+room))tally[((tree.type+variants*lod)*RANKS+rank)*BANDS+band(away,lod)]++;
+      }
+    }
+    for(const mesh of meshes){
+      let sum=0;const at=mesh.at*RANKS*BANDS,most=mesh.instanceMatrix.count;
+      for(let k=0;k<RANKS*BANDS;k++){
+        const some=tally[at+k];tally[at+k]=sum;sum+=some;
+        if(k%BANDS===BANDS-1)mesh.upTo[(k-BANDS+1)/BANDS]=Math.min(sum,most);
+      }
+      mesh.count=mesh.upTo[ALL];
+    }
+    for(let i=0;i<n;i++){
+      const tree=near[i],dx=tree.x-x,dz=tree.z-z,away=Math.sqrt(dx*dx+dz*dz);
+      tree.generation=generation;tree.count=0;const drawn=tree.drawn??=[];
+      for(let lod=0;lod<limits.length;lod++) {
+        if(lod&&away<limits[lod-1]-room||away>limits[lod]+room)continue;
+        const mesh=batches[tree.type+variants*lod],index=tally[(mesh.at*RANKS+ranks[i])*BANDS+band(away,lod)]++;
+        if(index>=mesh.count)continue;
+        drawn[tree.count++]=mesh;drawn[tree.count++]=index; // in pairs
+        // Some thousand trees every three metres, so the numbers are copied right here.
+        const to=mesh.instanceMatrix.array,tint=mesh.instanceColor.array,at=index*16,rgb=index*3;
+        if(packed){
+          if(tree.matrix)tree.matrix.toArray(to,at);
+          else for(let k=0;k<16;k++)to[at+k]=packed[tree.at+k];
+          for(let k=0;k<3;k++)tint[rgb+k]=packed[tree.at+16+k];
+        }else{
+          const from=tree.matrix.elements;
+          for(let k=0;k<16;k++)to[at+k]=from[k];
+          tint[rgb]=tree.tint.r;tint[rgb+1]=tree.tint.g;tint[rgb+2]=tree.tint.b;
         }
       }
     }
@@ -610,6 +682,7 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null, pla
   return (x,z)=>{
     blow();
     uniforms.eye.value.set(x,z);
+    seen=null;widest=0;
     const moved=Math.sqrt((px-x)**2+(pz-z)**2);
     px=x;pz=z;
     if(moved>=STEP){
@@ -618,7 +691,9 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null, pla
       travel=0;dirty.clear();return;
     }
     // A fallen tree moves immediately even when its group is not due yet.
+    const falling=dirty.size>0;
     for(const tree of dirty)if(tree.generation===groupOf(tree.type).generation){
+      groupOf(tree.type).loose=true; // it may fall into the picture from the side
       for(let k=0;k<tree.count;k+=2){
         const mesh=tree.drawn[k],index=tree.drawn[k+1];
         mesh.setMatrixAt(index,tree.matrix);
@@ -630,6 +705,14 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null, pla
     }
     dirty.clear();
     travel+=moved;
+    if(travel<stride){
+      // He looks elsewhere, or the camera came after him across town: put the trees there first, one group in a frame.
+      // Until then more of them are drawn, never fewer.
+      if(!main||falling)return;
+      aim(fresh);const least=wedgeOf(fresh,main)+2;
+      for(const group of groups)if(wedgeOf(group,main)>least||(group.x-fresh.x)**2+(group.z-fresh.z)**2>100){refill(group,x,z);return}
+      return;
+    }
     while(travel>=stride){
       refill(groups[next],x,z);
       next=(next+1)%groups.length;travel-=stride;

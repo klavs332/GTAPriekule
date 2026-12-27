@@ -12,8 +12,8 @@ const store=a=>a.isInterleavedBufferAttribute?a.data:a;
 /** Everything of a shape that has numbers, each once. */
 const parts=g=>[...new Set([...Object.values(g.attributes),...g.index?[g.index]:[]].map(store))];
 
-/** `late()`: what he ought to have seen has just come back, after a jump. The shadows were drawn without it. */
-export function paging(scene,{haze=()=>scene.fog.far,save=bytes=>new Blob(bytes),load=blob=>blob.arrayBuffer(),spare=light||touch,late=()=>{}}={}){
+/** `late()`: what he ought to have seen has just come back, after a jump. The shadows were drawn without it. `turn()`: a shape has gone or come. */
+export function paging(scene,{haze=()=>scene.fog.far,save=bytes=>new Blob(bytes),load=blob=>blob.arrayBuffer(),spare=light||touch,late=()=>{},turn=()=>{}}={}){
  const list=[],known=new Map(),owner=new Map();let X=Infinity,Z=Infinity,busy=0,behind=false,more=false,on=false,missed=false; // missed: something came back only when he ought to have seen it
  function add(top){
   if(!SOURCES.test(top.userData.source)||top.name==='Pils tornītis')return; // the tower keeps its shape to fall apart
@@ -41,7 +41,7 @@ export function paging(scene,{haze=()=>scene.fog.far,save=bytes=>new Blob(bytes)
   // What was knocked over is not as it was built. Its shape stays.
   if(p.parts.some((a,i)=>a.version!==p.versions[i])){p.fixed=true;return}
   measure(p);keep(p);
-  p.away=true;p.o.layers.mask=0;p.g.dispose();
+  p.away=true;p.o.layers.mask=0;p.g.dispose();turn();
   p.parts.forEach((a,i)=>{a.array=new p.kinds[i](0)});
  }
  function back(p,bytes){
@@ -51,7 +51,7 @@ export function paging(scene,{haze=()=>scene.fog.far,save=bytes=>new Blob(bytes)
    // A copy of its own, so that a phone can give each back as soon as the graphics card has it.
    a.array=new Kind(bytes.slice(at,at+size));at+=size+(4-size%4)%4;
   });
-  p.away=false;p.o.layers.mask=p.mask;
+  p.away=false;p.o.layers.mask=p.mask;turn();
  }
  function fetch(p){
   p.coming=true;busy++;

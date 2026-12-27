@@ -8,6 +8,7 @@ import {car,surface} from '../src/town.js';
 import {makeWorld} from '../src/world.js';
 import {setHour,setRain} from '../src/night.js';
 import {cardName} from '../src/device.js';
+import {skyTime} from '../src/light.js';
 const SPOTS={centrs:[-240,-180,.6],liepajas:[-180,-840,.6],dzirnavu:[120,600,.6],ligo:[2100,-1300,.6],vainode:[5508,673,.6],bunka:[-4777,-5975,.6],purmsati:[-3094,2944,.6]};
 const log=body=>fetch('/log',{method:'POST',body}),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let world,canvas;
@@ -39,6 +40,7 @@ export async function render(q){
  if(!world){canvas=document.createElement('canvas');document.body.append(canvas);world=await makeWorld(canvas)}
  const {renderer,camera}=world.debug,gl=renderer.getContext(),timer=clock(gl),W=n('w',960),HH=n('h',540),frames=n('frames',5);
  setHour(n('hour',13));const wet=n('rain',/lietus/.test(location.search)?1:0);setRain(wet,wet);
+ skyTime.hold(100); // mākoņi stāv, citādi to ēnas katrā bildē ir citur
  const [x,z,dir]=SPOTS[q.get('spot')||'centrs']||[0,0,0];Object.assign(car,{x:n('x',x),z:n('z',z),dir:n('dir',dir),speed:0});
  world.reset();while(world.view().mode!==n('mode',0))world.cycle();
  const draw=dt=>world.draw(dt,surface().type,0,0,0);
