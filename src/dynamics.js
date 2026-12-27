@@ -81,7 +81,7 @@ function punch(spec){
  return watts.get(spec);
 }
 const fresh=(id,spec)=>({id,v:0,wf:0,wr:0,af:0,ar:0,ax:0,ay:0,throttle:0,brake:0,demand:0,close:1,next:0,ring:0,aft:false,
- ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,nmF:0,nmR:0,absOn:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,drift:0,thrown:false,flung:false,push:0,lever:0,far:0,alert:0,
+ ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,nmF:0,nmR:0,absF:1,absR:1,absOn:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,drift:0,thrown:false,flung:false,push:0,lever:0,far:0,alert:0,
  engine:{rpm:spec.engine.idle,gear:0,shift:0,throttle:0,load:0,boost:0,cutting:false,limiting:false,time:0,events:[]},
  body:{roll:0,pitch:0,heave:0}});
 
@@ -121,7 +121,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  if(knocked&&p.drift&&!input.racing&&e.gear>=0&&u>3&&Math.abs(c.speed-p.v)<6){if(!spec.coupling)p.wf=u/W.radius}
  else if(knocked){
   const revs=e.gear<0||input.racing?0:u/W.radius*B.ratios[e.gear]*B.final*RPM;
-  p.drift=0;p.wf=p.wr=u/W.radius;p.af=p.ar=p.ax=p.ay=p.limit=e.shift=0;p.close=1;p.flung=false;
+  p.drift=0;p.wf=p.wr=u/W.radius;p.af=p.ar=p.ax=p.ay=p.limit=e.shift=0;p.close=p.absF=p.absR=1;p.flung=false;
   if(!(revs>E.launch[1]&&revs<E.limiter.cut))e.gear=u<-.4?-1:gearFor(spec,u);
   e.rpm=clamp(Math.abs(u)/W.radius*(B.ratios[e.gear]||B.reverse)*B.final*RPM,E.idle,E.limiter.cut);
  }
@@ -182,6 +182,9 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  p.throttle+=clamp(pedal-p.throttle,-dt/(lets?FEATHER.off:.10),dt/.10);
  const felt=lets?Math.max(pedal,p.throttle):pedal; // what the car still gets of it
  const foot=c.braking&&asked&&!poised?asked:!wants&&!input.hand&&speed<.6?.35:0;
+ // Sustained hard braking by the player. A pedal tap or a pull on the
+ // handbrake keeps the usual response, as do the patrol and race drivers.
+ const emergency=p.brake>=.95&&foot>=.75&&u>1.5&&!input.hand&&!input.racing&&!input.patrol;
  p.brake+=clamp(foot-p.brake,-dt/.08,dt/.12);
  // How hard the driver has been asking lately decides when to change gear.
  p.demand+=(pedal-p.demand)*(1-Math.exp(-dt/(pedal>p.demand?.45:1.3)));
@@ -382,25 +385,31 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   const given=passes(joint);
   p.nmF=given*ahead;p.nmR=given*behind; // what each axle gets, for the tests
   const pushF=given*ahead-f.fx*W.radius,pushR=given*behind-q.fx*W.radius,of=p.wf+turnF(pushF,pushR),or=p.wr+turnR(pushF,pushR);
-  // ABS: of and or are wheel speeds without the brakes. Limit each axle's
-  // torque by how much one Nm would slow its wheels in this step.
+  // ABS, one channel per axle. Below walking pace it leaves the brakes alone.
   p.absOn=Math.max(0,p.absOn-s);
-  const press=p.brake*K.force*W.radius;
-  let stopF=press*K.front,stopR=input.hand?K.hand*W.radius*(swing?p.lever:1):press*(1-K.front);
-  if(p.brake>=.02&&Math.abs(u)>1.5){
-   const abs=(request,omega,response,ground,most)=>{
-    const target=(Math.abs(u)-fast*T.along*ground.soft*most)/W.radius;
-    const limit=Math.max(0,(omega*Math.sign(u)-target)/response);
-    if(limit>=request)return request;
-    p.absOn=.12;
+  const abs=(key,request,omega,free,response,angle,peak,ground)=>{
+   if(!request||p.brake<.02||speed<1.5){p[key]=1;return request}
+   const side=(angle/peak)**2,rear=key==='absR';
+   if(emergency){
+    // Predict slip from the speed without braking and the response to one Nm.
+    // Keep the front braking in a bend, ease off the rear earlier for lateral grip.
+    const most=rear?.97*Math.sqrt(clamp(1-2*side,.01,1)):Math.sqrt(clamp(1-.35*side,.75,1));
+    const target=(u-fast*T.along*ground.soft*most)/W.radius;
+    const limit=clamp((free-target)/response,0,request);
+    if(limit<request)p.absOn=.12;
+    p[key]=limit/request;
     return limit;
-   };
-   // Keep the front braking in a bend, ease off the rear earlier for lateral grip.
-   const front=Math.sqrt(clamp(1-.35*(p.af/peakF)**2,.75,1));
-   const rear=.97*Math.sqrt(clamp(1-2*(p.ar/peakR)**2,.01,1));
-   stopF=abs(stopF,of,turnF(1,0),groundF,front);
-   if(!input.hand)stopR=abs(stopR,or,turnR(0,1),groundR,rear);
-  }
+   }
+   // Under normal braking bleed pressure as the wheel slows and rebuild it as it recovers.
+   const lag=(Math.abs(u)-Math.max(0,omega*Math.sign(u))*W.radius)/fast/(T.along*ground.soft);
+   const most=Math.sqrt(clamp(1-side*(rear?1.3:.6),rear?.08:.2,1))*(rear?.9:1);
+   if(lag>most*1.1){p[key]=Math.max(.04,p[key]-s*18*Math.min(3,lag/most));p.absOn=.12}
+   else if(lag<most*.95)p[key]=Math.min(1,p[key]+s*7);
+   return request*p[key];
+  };
+  const press=p.brake*K.force*W.radius;
+  const stopF=abs('absF',press*K.front,p.wf,of,turnF(1,0),p.af,peakF,groundF);
+  const stopR=input.hand?K.hand*W.radius*(swing?p.lever:1):abs('absR',press*(1-K.front),p.wr,or,turnR(0,1),p.ar,peakR,groundR);
   const bf=stopF*Math.sign(of),br=stopR*Math.sign(or),lessF=turnF(bf,br),lessR=turnR(bf,br);
   p.wf=stopF&&Math.abs(of)<=Math.abs(lessF)?0:of-lessF;p.wr=stopR&&Math.abs(or)<=Math.abs(lessR)?0:or-lessR;
   // Four-wheel drive: the clutch to the rear axle closes on the throttle, opens for the brakes and the
@@ -452,7 +461,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   w+=s*(ay-u*r);
   // Stability control: look .18 s ahead at rear slip. Moving up to 38% of
   // front braking from the inner to the outer wheel produces a restoring moment.
-  const bias=p.brake&&!input.hand&&u>1.5?clamp((p.ar+.18*(p.ay*i-r))/peakR,-1,1)*p.brake:0;
+  const bias=emergency?clamp((p.ar+.18*(p.ay*i-r))/peakR,-1,1)*p.brake:0;
   const steady=bias*Math.max(0,-f.fx)*M.track*.38;
   r+=s*(a*(f.fy*cs+f.fx*sn)-b*q.fy+drawn+steady)/M.yaw;
   // Springs and dampers pass the weight on with a short delay.
