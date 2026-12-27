@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.389',date:'27.12.2026.',title:'Telefonā stūrēšanas pogas atlaižas arī pēc pārtraukta pieskāriena',changes:[
+  ['Stūrēšana ar pogām telefonā',
+   'Kad pacel pirkstu vai telefons pārtrauc pieskārienu, poga atlaižas',
+   'Vari pārslīdēt no vienas bultiņas uz otru, ar otru pirkstu turpinot turēt gāzi. Noslīdot no abām bultiņām, auto vairs neturpina stūrēt']
+ ]},
  {version:'0.388',date:'27.12.2026.',title:'Telefonā pamana pazudušu 3D skatu arī bez pārlūka ziņas',changes:[
   ['Telefonā melns ekrāns vairs nepaliek',
    'Ja telefons braucot atņem spēlei 3D skatu, spēle to pamana pati un sākas no jauna vai pasaka, ko darīt']
