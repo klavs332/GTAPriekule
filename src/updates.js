@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.367',date:'27.12.2026.',title:'Angārā auto šeideri top fonā, nevis apturot attēlu',changes:[
+  ['Angārs atveras uzreiz',
+   'Atverot angāru vai pārslēdzot auto, attēls vairs nesastingst',
+   'Kamēr auto ielādējas, tā vietā redzams vienkāršāks modelis tajā pašā krāsā']
+ ]},
  {version:'0.366',date:'27.12.2026.',title:'Subaru Impreza GC8, Eclipse GSX un Corvette C5 pie Ziemeļu vārtiem',changes:[
   ['Trīs auto pie Ziemeļu vārtiem',
    'Pēc uzvaras pār Gati placī “Ziemeļu vārti” vari nopirkt Mitsubishi Eclipse GSX par 11 500 €, Subaru Impreza WRX STI GC8 par 13 900 € un Chevrolet Corvette Z06 C5 par 25 900 €',
