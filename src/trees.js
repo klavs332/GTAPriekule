@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {H} from './height.js';
 import {winter,festive} from './season.js';
 import {crowds,countAhead} from './crowds.js';
-import {basic,pick,light,poor,plus} from './device.js';
+import {basic,pick,light,poor,thrifty,plus} from './device.js';
 import {RAIN} from './gloom.js';
 import {sight} from './haze.js';
 import {gusts,windTime,blow} from './wind.js';
@@ -14,7 +14,7 @@ import {kinds,AIRY,LEANING,ROUND,POLLARD,seeded,treeShapes} from './tree-shapes.
 import {barkPictures,leafAtlas} from './tree-pictures.js';
 // Where the detailed tree, the simpler one and the picture of it end, in metres. The last lies
 // beyond the end of the haze in light.js. Over BLEND metres one dissolves into the next.
-const REACH=pick(basic?[8,32,130]:poor?[24,58,200]:[36,88,258],[46,112,366],[56,132,468],[festive?50:60,138,468]),BLEND=pick(10,14,18);
+const REACH=pick(basic?[8,32,130]:poor?[24,58,200]:[36,88,258],thrifty?[30,72,300]:[46,112,366],[56,132,468],[festive?50:60,138,468]),BLEND=pick(10,14,18);
 const STEP=3,SPARE=STEP+1; // the lists are renewed after STEP metres, so they hold a little more
 const TAU=Math.PI*2,variants=kinds.length;
 // The lists begin with the trees ahead: wedges with half of such an angle, each wider than the last, and then the rest. A camera draws

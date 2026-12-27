@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {isXbox} from '../src/xbox.js';
 import {graphicsKinds,isIOS17} from '../src/graphics-choice.js';
 import {gameContext,drawsAgain,pictureBack} from '../src/webgl.js';
-import {basicFor,below,builtIn,hdFor,fallAt,newerPhone,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,plusFor,slowWatch,wellWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
+import {basicFor,below,builtIn,hdFor,fallAt,newerPhone,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,plusFor,slowWatch,wellWatch,strongCard,thriftyFor,ultraFor,weakCard} from '../src/device.js';
 const android={touch:true,agent:'Mozilla/5.0 (Linux; Android 10; K) Chrome/140',memory:8,cores:8,now:1e12};
 test('an ordinary Android phone gets the middle level',()=>{
  assert.equal(levelFor(android),'medium');assert.equal(levelFor({...android,memory:4}),'medium');
@@ -180,3 +180,9 @@ test('the simplest graphics are only for who asks, by the settings or the addres
  for(const o of [{touch:true,choice:'vienkarsa'},{choice:'vienkarsa'},{...android,choice:'vienkarsa'},{touch:true,query:'?vienkarss'}])assert.equal(of(o),'light,true,true,vienkarsa');
  assert.equal(of({touch:true,choice:'atra'}),'light,true,false,atra');assert(!basicFor({choice:'vienkarsa',query:'?viegls'}));
  assert.equal(below('vienkarsa'),'');assert.equal(below('atra'),'');assert(graphicsKinds('',true,false).includes('vienkarsa'))});
+
+test('only the middle level of a computer with a built-in card is drawn the cheap way',()=>{
+ const card=()=>'ANGLE (Intel, Intel(R) UHD Graphics (0x00009BC4) Direct3D11 vs_5_0 ps_5_0, D3D11)',strong=()=>'ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Direct3D11)';
+ assert(thriftyFor({level:'medium',card}));for(const level of ['light','full'])assert(!thriftyFor({level,card}));
+ assert(!thriftyFor({level:'medium',card:strong}));assert(!thriftyFor({level:'medium',touch:true,card}));
+ assert(thriftyFor({level:'medium',query:'?videjs&iebuveta',card:strong}))});

@@ -40,7 +40,7 @@ import {xbox} from './xbox.js';
 import {ios17} from './graphics-choice.js';
 import {basicRenderer,simpleTree} from './basic-renderer.js';
 import {gameContext} from './webgl.js';
-import {basic,level,light,medium,pick,poor,rememberSlow,slowWatch,touch,ultra,plus,hd,apple,crisp,clear,climb} from './device.js';
+import {basic,level,light,medium,pick,poor,thrifty,rememberSlow,slowWatch,touch,ultra,plus,hd,apple,crisp,clear,climb} from './device.js';
 import {haunt,peers} from './peers.js';
 import {everyOutfit} from './outfits.js';
 import {beamHaze} from './beam-haze.js';
@@ -145,9 +145,9 @@ function gates(scene){
  };
 }
 export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=false,look:dressed=()=>({}),onHeavy=()=>{},onGlass}={}){
- const context=xbox||ios17?gameContext(canvas,{antialias:!light,xbox}):null;
+ const context=xbox||ios17?gameContext(canvas,{antialias:!light&&!thrifty,xbox}):null;
  const basicView=xbox&&!context;
- const renderer=basicView?basicRenderer(canvas):new T.WebGLRenderer({canvas,context,antialias:!light,powerPreference:'high-performance'});
+ const renderer=basicView?basicRenderer(canvas):new T.WebGLRenderer({canvas,context,antialias:!light&&!thrifty,powerPreference:'high-performance'});
  if(basicView)canvas=renderer.domElement;
  else{
   quietShaders(renderer.getContext());
@@ -193,9 +193,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  // False behind the loading screen, true once somebody is driving.
  let gentle=false;
- const {all:drawAll,parts:drawParts,meet}=firstDraws({renderer,scene,camera,samples:light?0:4}),prepare=basicView?()=>()=>true:shaderWork({renderer,scene,camera,upload,meet,driving:()=>gentle});
+ const {all:drawAll,parts:drawParts,meet}=firstDraws({renderer,scene,camera,samples:light||thrifty?0:4}),prepare=basicView?()=>()=>true:shaderWork({renderer,scene,camera,upload,meet,driving:()=>gentle});
  // Under the lamps of another scene the same car needs other shaders, and a picture of its own to draw first with them.
- if(!basicView)prepare.within=(scene,camera)=>shaderWork({renderer,scene,camera,upload,meet:firstDraws({renderer,scene,camera,samples:light?0:4}).meet,driving:()=>gentle});
+ if(!basicView)prepare.within=(scene,camera)=>shaderWork({renderer,scene,camera,upload,meet:firstDraws({renderer,scene,camera,samples:light||thrifty?0:4}).meet,driving:()=>gentle});
  const sites=[],excluded=new Set([kings.store,kings.canopy]);
  // Most of the town is merged into nameless meshes. Remember which module made each, for look().
  let tagged=0;const madeBy=new Map();
@@ -435,7 +435,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let half=1;const paces=new Map(); // half: the share of 60 frames that a phone means to show, paces: what it has found out about each pace of its screen
  /** `screen` is how many frames a second the screen shows, when the player wants them all, or CALM for few. Otherwise 0. `every`: see pictureFor(). */
  function aim(screen=0,every=1){
-  const known=pictureFor(hd?'hd':poor?'poor':level,screen,ultra,!touch,plus,every),{rate}=known;roomy=clear||touch&&poor&&rate<=36;
+  const known=pictureFor(hd?'hd':poor?'poor':level,screen,ultra,!touch,plus,every,thrifty),{rate}=known;roomy=clear||touch&&poor&&rate<=36;
   if(plus){budget=frameBudget(rate);timer?.rest()}
   const key=known.key+(crisp||clear?'.asais':''),lowest=known.lowest*(crisp?1.5/CRISP:roomy?.75:1);spared=screen===CALM;
   let own=touch&&paces.get(key);
@@ -445,7 +445,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
   sizeKey=key;({quality,farther}=own);sight.goal=farther.value;half=touch?Math.min(1,rate/60):1;
   if(!touch||!effects)effects=effectSwitch(ultra?.68:.9);
-  post.enable(effects(quality.value));
+  post.enable(!thrifty&&effects(quality.value));
  }
  aim();
  let ticks=0,every=1;
@@ -468,7 +468,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // The middle of a bent picture is spread out, so a strong card draws it finer.
   const finer=ultra?sharper(shape,seat.curve):1;
   const density=hd?2.5:pick(poor?roomy?CLEAR:1.25:crisp?CRISP:1.5,2,1.65,2);
-  const pixels=hd?2000000:pick(touch?poor?basic?600000:roomy?850000:480000:crisp?1100000:900000:poor?700000:1200000,touch?1200000:1700000,2350000,finer>1?10400000:8400000);
+  const pixels=hd?2000000:pick(touch?poor?basic?600000:roomy?850000:480000:crisp?1100000:900000:poor?700000:1200000,touch?1200000:thrifty?900000:1700000,2350000,finer>1?10400000:8400000);
   const ratio=Math.min(scale*finer,density,Math.sqrt(pixels/(width*height)));
   post.scale=post.reconstruct?quality.value:1;
   // An internal scale change with TAA leaves the display buffer intact.
@@ -658,7 +658,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
   if(dt>0&&Math.abs(speed)>1&&farther.frame(real,quality.spent))sight.goal=farther.value;
   if(dt>0&&Math.abs(speed)>1&&quality.frame(real)){
-   perf.event('izšķirtspēja',quality.value.toFixed(2));post.enable(effects(quality.value));resize();land.grass(quality.value);
+   perf.event('izšķirtspēja',quality.value.toFixed(2));post.enable(!thrifty&&effects(quality.value));resize();land.grass(quality.value);
    try{localStorage.setItem(sizeKey,quality.value.toFixed(2))}catch{}
   }
   if(perf.parts)for(let i=0;i<updates.length;i++){perf.to(sources[i]??=madeBy.get(updates[i])||'world.js '+i);updates[i](x,z)}
@@ -1076,7 +1076,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   /** The seat and the screen: per cent, centimetres and the radius of the screen in millimetres. */
   setFit({field,up,back,curve}){
    Object.assign(seat,{field:field/100,up:up/100,back:back/100,curve});
-   post.lens=reel?.lens??(curve?lens:null);post.enable(effects(quality.value));resize();
+   post.lens=reel?.lens??(curve?lens:null);post.enable(!thrifty&&effects(quality.value));resize();
   },
   /** Shows the driver's place while its settings are open, and afterwards the view from before. */
   peek(on){
