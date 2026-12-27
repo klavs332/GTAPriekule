@@ -218,7 +218,9 @@ const managers=["22431843984a651fbf5a41ba5c2f3f3c2f6ce48e35e958d61acdc25e6686344
 const badged=new Map([...managers.map(key=>[key,'cm']),...developers.map(key=>[key,true])]);
 // Same normalized account key as the save. Never send it to the other players.
 const scooterOwner='22431843984a651fbf5a41ba5c2f3f3c2f6ce48e35e958d61acdc25e66863446';
-export function accounts(folder,badges=badged,owner=scooterOwner){
+// Who may change the physics while he drives, see src/fizika.js. Only his own car in free driving, so nothing here depends on it.
+const tuners=new Set([developers[0]]);
+export function accounts(folder,badges=badged,owner=scooterOwner,physics=tuners){
   const tickets=new Map();
   function takeRights(ticket){
     const t=tickets.get(ticket);if(!t)return {};
@@ -280,6 +282,7 @@ export function accounts(folder,badges=badged,owner=scooterOwner){
       const a=key&&load(key),own=a&&digest(secret);
       if(!a||!a.tokens.some(t=>same(t,own)))return [401,{}];
       if(m.do==='vespa')return [200,{allowed:key===owner}];
+      if(m.do==='fizika')return [200,{allowed:physics.has(key)}];
       if(m.do==='zime'){
         if(!badges.has(key)&&key!==owner)return [200,{}];
         const ticket=randomBytes(24).toString('hex');
@@ -639,9 +642,9 @@ limit(still?2200:9000);
 if(!still)(${playPlates})(go,limit,'/${PLATES}');
 })()</script></html>`;
 
-export function createServer({game,data='',badges,owner=scooterOwner,trustProxy=false,tick=66,meet=MEET,packedRadio=radio,move=null}){
+export function createServer({game,data='',badges,owner=scooterOwner,physics,trustProxy=false,tick=66,meet=MEET,packedRadio=radio,move=null}){
   const page=load(game,data);tidy();
-  const leaders=leaderboards(data),live=presence(),konti=accounts(data,badges,owner),posts=new Map(),felt=hitchSums(data),reports=new Map(),music=muzika(game,packedRadio);
+  const leaders=leaderboards(data),live=presence(),konti=accounts(data,badges,owner,physics),posts=new Map(),felt=hitchSums(data),reports=new Map(),music=muzika(game,packedRadio);
   const rooms=new Map(),clients=new Set(),addresses=new Map(),started=performance.now();
   let nextId=1,said=[],spoken=new Map();
   // `races` there: gathering or on the way. A release waits for them, see quiet() in tools/serveris.mjs.
