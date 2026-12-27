@@ -405,7 +405,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let sag=0,sagRate=0; // how far the body is pressed into its springs after a jump
  let intro=false,distance=8.8,bob=0,slant=0;
  let sway=0;
- const heavy=()=>{if(!hd)rememberSlow();onHeavy()},watch=ultra?slowWatch(heavy,.024):!light||touch&&!poor?slowWatch(heavy):()=>{};
+ const heavy=()=>{if(!hd)rememberSlow();onHeavy()},watch=ultra?slowWatch(heavy,.024):poor?()=>{}:slowWatch(heavy);
  let spared=false; // the player has asked for fewer pictures, so they do not mean a slow computer
  const timer=plus&&!basicView?gpuSample(renderer.getContext()):null;
  let budget;
@@ -622,7 +622,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const leaping=leap.step(real,car,!!fall||reducedMotion||!!reel||inspecting||services.boxes.filming),under=fall?null:sinking(car),behind=backward&&!fall&&!leaping&&!under&&!reel&&!inspecting&&!services.boxes.filming,inside=!!reel||(cockpit()&&!fall||!!fall&&accident.within)&&!leaping&&!under&&!behind; // it is seen from outside as it goes down
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   camera.aspect=shape;
-  if(Math.abs(speed)>1&&!spared)watch(apple&&quality.capped?1/60:real*half,shows); // an iPhone that saves its battery shows 30, whatever is drawn
+  if(Math.abs(speed)>1&&!spared)watch(apple&&quality.capped?1/60:real*half,shows,touch?undefined:quality.room); // an iPhone that saves its battery shows 30, whatever is drawn
   if(Math.abs(speed)>1)climb(real,half===1&&quality.value>.98&&farther.value===1);
   const driving=budget&&real>0&&real<.25&&Math.abs(speed)>1&&!reel&&!inspecting&&!staged;
   const measure=driving&&timer&&!perf.on;
