@@ -143,7 +143,10 @@ export function engineCore(rate,spec){
      if(phase*N-.194*N>=opened+lateOpen){
       const c=((opened%N)+N)%N;opened++;
       const a=(S.pulse.pump+(1-S.pulse.pump)*Math.pow(fuelIn[c],.75))*S.uneven.force[c%S.uneven.force.length];
-      e1+=a;e2+=a;lateOpen=(late[((opened%N)+N)%N]+.007*noise());
+      e1+=a;e2+=a;
+      // Longer exhaust runner on the second bank. Convert travel time to firing intervals at the current rpm.
+      const next=((opened%N)+N)%N;
+      lateOpen=late[next]+.007*noise()+(S.uneven.bankDelay&&next%2?S.uneven.bankDelay*rpm*N/120:0);
      }
      e1*=fall;e2*=rise;
      // The turbine blunts the pulse a little; gas noise rides on the flow.

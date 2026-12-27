@@ -261,7 +261,7 @@ const look={key:'a4-b6-xenon',reflector:`
     outgoingLight=mix(vec3(.053,.0005,.002)*day,inner,smoothstep(.002,.008,rim))+glass;
 `};
 
-function*lamps(parts,mats,body,lights){
+function*lamps(parts,mats,body,lights,sport){
  const {dark,black,paint}=mats,{F}=ruler(body),o=openings(body);
  const {form,bar,cover,clear,at,low}=lampKit(parts,body),lens=optics(lights,look);
  clear.opacity=.22;
@@ -269,6 +269,8 @@ function*lamps(parts,mats,body,lights){
  const chrome=finish(new T.MeshPhongMaterial({color:0x62656a,side:T.DoubleSide,shininess:270,specular:0xaaaaaa}),'chrome');
  chrome.defines={NO_SNOW:1};
  const grille=form(o.grille,1),mouth=form(o.mouth,1);
+ // The B6 S4 has two separate framed grilles with upright silver-edged bars.
+ if(sport)grille([[.004,4],[.009,5],[.012,2],[.013,-7]],mats.rail);
  grille([[-.005,-4],[-.004,2],[-.002,6],[.002,6],[.005,0],[.007,-12]],chrome);
  grille([[.005,-4],[.012,-22],[1,-25]],dark);
  // The number plate sits in a separate body-coloured carrier with a narrow joint.
@@ -285,12 +287,18 @@ function*lamps(parts,mats,body,lights){
  for(let i=0;i<6;i++){
   const w=.38+i*.0039;
   bar(mats.trim,-w,w,.598+i*.028,.0046,.002,.020);
-  bar(mats.steel,-w,w,.60+i*.028,.0014,.003,.004);
+  bar(sport?mats.rail:mats.steel,-w,w,.60+i*.028,sport?.0022:.0014,.003,.004);
   if(i<4)bar(mats.trim,-w+.043,w-.043,.265+i*.026,.0032,.001,.014);
+ }
+ if(sport)for(let i=-6;i<=6;i++){
+  const post=(dx,d)=>[.592,.628,.67,.713,.747].map(y=>at(i*.058+dx,y,d));
+  parts.strip(mats.steel,post(-.004,.005),post(.004,.005));
+  parts.strip(mats.rail,post(-.004,.005),post(-.002,.006));
+  for(const x of [-.004,.004])parts.strip(mats.trim,post(x,-.018),post(x,.005));
  }
  if(!low)for(let i=-5;i<=5;i++){
   const post=d=>[.591,.673,.75].map(y=>at(i*.065+d,y,-.006));
-  parts.strip(mats.trim,post(-.0022),post(.0022));
+  if(!sport)parts.strip(mats.trim,post(-.0022),post(.0022));
   const rib=d=>[.264,.312,.354].map(y=>at(i*.059+d,y,-.009));
   parts.strip(mats.trim,rib(-.0016),rib(.0016));
  }
@@ -361,9 +369,10 @@ export function*a4Trim(args){
  const {lights,parts,mats,body,band,decal,plate,roofEdge,sides,over}=args;
  const {sz:S,length:L}=body,{paint,black}=mats,{low,frame,moulding,grip,mirror}=trimKit(parts,over,body,roofEdge);
  mats.trim.color.set(0x26292d);mats.rail.color.set(0xabb1b6);finish(mats.rail,'alloy');finish(mats.mirror,'mirror');
- yield;yield*lamps(parts,mats,body,lights);yield;
+ const sport=args.kit==='sport';
+ yield;yield*lamps(parts,mats,body,lights,sport);yield;
  for(const sign of [-1,1]){
-  mirror(mats,paint,[.977,1.008,-.586],[.104,.068],sign);
+  mirror(mats,sport?mats.rail:paint,[.977,1.008,-.586],[.104,.068],sign);
   yield;
   frame(mats.rail,surround,.013,.0045,sign);
   if(!low)for(const pane of panes)frame(black,pane,.010,.0025,sign);
@@ -371,7 +380,7 @@ export function*a4Trim(args){
   for(const z of [.107,.964])grip(paint,S(z),.823+(z+.2)*.021,sign,.086,.022);
   moulding(paint,S(-.732),S(.248),.421,.457,.011,sign,.004);
   moulding(paint,S(.267),S(.923),.425,.461,.011,sign,.003);
-  band(black,S(-.938),S(.94),.194,.289,.011,sign);
+  band(sport?paint:black,S(-.938),S(.94),.194,.289,.011,sign);
   band(mats.trim,S(1.72),L,.214,.381,.007,sign);
   band(mats.trim,S(1.72),L,.369,.38,.008,sign);
   yield;
@@ -384,6 +393,12 @@ export function*a4Trim(args){
  decal(mats.dark,true,0,.757,.54,.125,-.021);decal(plate,true,0,.757,.52,.112,-.016);
  mats.emblem.userData.old=[.62,.54,.88,.96];
  decal(mats.emblem,true,-.427,.703,.098,.043,.005,mats.emblem.userData.old);
- decal(mats.emblem,true,.424,.703,.126,.037,.006,[.55,.10,.95,.38]);
+ const tdi=args.label(512,128,c=>{
+  c.clearRect(0,0,512,128);c.textAlign='center';c.textBaseline='middle';c.font='italic bold 118px Arial';
+  for(const [d,color] of [[5,'#32383f'],[0,'#e1e6ea']]){c.fillStyle=color;c.fillText('2.5 TDI',256+d,66+d,478)}
+ });
+ tdi.transparent=true;tdi.side=T.DoubleSide;
+ decal(tdi,true,.424,.703,.154,.038,.006);
+ decal(mats.emblem,true,.424,.666,.119,.032,.006,[.55,.10,.95,.38]);
  yield;yield*avantRoof({...args,aerial:false});
 }

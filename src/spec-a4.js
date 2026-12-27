@@ -1,29 +1,49 @@
 import {tt} from './spec-tt.js';
-import {passat} from './spec-passat.js';
 
-// A4 Avant B6 1.8 T quattro (BEX), six-speed manual. The shape between rated torque
-// and power, drivetrain losses, drag area, weight distribution and chassis are estimates.
+// A4 Avant B6 2.5 TDI quattro, six-speed 01E. Audi technical sheet, March 2003.
+// Torque away from the rated points, boost, losses, mass distribution and chassis are estimates.
 export const a4={
  ...tt,id:'a4',
  engine:{
-  ...passat.engine,layout:'I4',
-  // 240 Nm from 1950 to 5400 rpm, 140 kW at 5700 rpm.
-  torque:[[600,86],[1000,128],[1300,156.5],[1400,166],[1700,205],[1950,240],[5400,240],[5700,234.5],[6100,211],[6500,180],[6800,148],[7000,90]],
-  boost:[[1000,.06],[1500,.37],[1950,.82],[5300,.85],[5700,.78],[6800,.57]],
-  spool:[[1000,.89],[1500,.53],[1900,.31],[3000,.14],[5000,.10]],breathe:.56,
-  inertia:.16,clutch:365,pullAway:240,launch:[2300,3300]
+  cylinders:6,layout:'V6',fuel:'diesel',displacement:2.496,idle:800,
+  limiter:{cut:4800,off:.045,on:.035,hold:.12},
+  // VP44 distributor pump, variable-geometry turbo. 370 Nm at 1500–2500 rpm, 132 kW at 4000.
+  torque:[[650,117],[800,154],[1000,209],[1200,280],[1300,314.5],[1400,349],[1500,370],[2500,370],[3000,360],[3500,344],[3800,327],[4000,315.2],[4300,284],[4600,227],[4800,180],[5050,70]],
+  boost:[[800,.07],[1000,.32],[1200,.73],[1500,1.24],[1850,1.3],[3200,1.26],[4000,1.13],[4800,.82]],
+  spool:[[800,1],[1200,.58],[1500,.37],[1900,.24],[3000,.15],[4500,.12]],breathe:.54,coast:1.55,
+  friction:[23,16],inertia:.22,governor:95,clutch:495,pullAway:306,launch:[1450,2150]
  },
- gearbox:{...tt.gearbox,ratios:[3.667,2.053,1.37,1.032,.80,.658],reverse:3.333,final:4.111,efficiency:.90,kick:4300},
- mass:{kg:1540,length:2.65,a:1.10,b:1.55,height:.52,track:1.523,yaw:2580},
+ gearbox:{ratios:[3.75,35/17,1.32,28/30,27/38,23/41],reverse:38/11,final:35/9,efficiency:.90,
+  time:.20,bite:.075,early:1950,lug:1050,kick:3100,open:.25},
+ coupling:{...tt.coupling,split:.5,bias:.17},
+ mass:{kg:1645,length:2.65,a:1.07,b:1.58,height:.52,track:1.523,yaw:2760},
  wheel:{radius:.317,inertia:1.17}, // 235/45 R17
  tyre:{...tt.tyre,grip:1.11,front:.149,rear:.13},
  steering:{...tt.steering,quick:9.1,steady:.38},
- brakes:{force:19500,front:.68,hand:5800},
+ brakes:{force:23100,front:.72,hand:5800},
  suspension:{roll:.0068,pitch:.0046,hz:1.72,damp:.41,delay:.077,frontRoll:.55},
- aero:{area:.66,roll:.0118,soil:.055},
+ aero:{area:.33*2.14,roll:.0118,soil:.055},
+ // 2.5 V6 TDI. Firing order 1-4-3-6-2-5, alternating banks every 120 degrees.
+ // bankDelay is an estimated path difference to the common turbine, in seconds.
  sound:{
-  ...passat.sound,level:.79,rasp:.32,dark:4050,release:.20,
-  turbo:{...tt.sound.turbo,full:.85,level:.18},valve:{...tt.sound.valve,level:.24},
-  straight:{...passat.sound.straight,turbo:{level:.26},valve:{level:.38}}
+  level:.46,exhaust:.59,even:.29,idleFuel:.22,dark:2400,body:1.04,drive:[1,1.82],rasp:.32,air:380,intake:.11,release:.12,
+  pulse:{fall:[56,85],rise:[19,13],pump:.30},
+  uneven:{force:[1,.85,.98,.84,.96,.87],time:[0],cycle:.048,bankDelay:.0004},
+  pipe:{length:4.22,speed:530,closed:.45,open:.6,dull:570,turbo:1100,lowcut:112,steepen:.38},
+  formants:[[108,1.6,.64],[245,1.5,1.33],[440,1.75,1.4],[840,2,.77],[1470,2.6,.23]],
+  // Distinct injector tick at idle, increasingly masked by the exhaust under load.
+  clatter:{level:1.65,tail:.25,light:.73,mask:.73,mech:.34,pilot:.33,gap:9,ring:1.75,edge:.105,idle:.95,
+   modes:[[445,7,.6],[820,10,.88],[1250,12,1],[1760,13,.83],[2360,14,.51],[3300,14,.27]]},
+  turbo:{full:1.3,hz:[720,2750],level:.057,air:.34,tone:.15,width:.078,wake:[1100,1900],inertia:95},
+  samples:null,
+  straight:{
+   level:.365,exhaust:1,even:.18,idleFuel:.22,dark:3400,body:1,drive:[1,1.95],rasp:.4,release:.2,
+   pulse:{fall:[51,76],rise:[14,9],pump:.32},
+   uneven:{force:[1,.87,.98,.85,.96,.88],cycle:.045},
+   pipe:{closed:.51,open:.74,dull:1100,turbo:1740,lowcut:57,steepen:.64},
+   formants:[[85,1.3,1.16],[156,1.6,1.5],[270,1.75,1.68],[450,1.9,1.9],[790,2,1.23],[1410,2.4,.38]],
+   clatter:{level:1.35,mech:.24},
+   turbo:{level:.072}
+  }
  }
 };

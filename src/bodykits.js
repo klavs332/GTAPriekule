@@ -100,6 +100,7 @@ const weave=()=>picture('weave',64,64,g=>{
 function materials(paint){
  const std=(name,c,shine,spec,role,map)=>{const m=enamel(c,shine,spec);m.name='kit-'+name;m.defines={NO_SNOW:1};if(map)m.map=map;return finish(m,role)};
  const lazy={
+  grille:()=>std('grille',0x303439,90,0x41454b,'hardware'),
   steel:()=>std('steel',0x90979c,310,0xd4d8da,'chrome'),
   soot:()=>std('soot',0x24211f,40,0x35312d,'matte'),
   black:()=>std('black',0x141517,20,0x1e1e1e,'plastic'),gloss:()=>std('gloss',0x060708,260,0x5a5a5a,'hardware'),comb:()=>std('comb',0xffffff,30,0x222222,'matte',comb()),
@@ -335,6 +336,11 @@ const drawings={
  m(g){[['#6fb7e6',0],['#1d3f86',1],['#c8102e',2]].forEach(([c,i])=>{g.fillStyle=c;g.beginPath();g.moveTo(26+i*24,92);g.lineTo(56+i*24,8);g.lineTo(78+i*24,8);g.lineTo(48+i*24,92);g.fill()});letters(g,'M',176,54,104,'#e3e8eb','#30363b')},
  text:t=>g=>letters(g,t,128,54,t.length>7?46:t.length>5?50:t.length>3?70:t.length>2?88:96,'#e3e8eb','#262b30'),
  red:t=>g=>letters(g,t,128,54,t.length>2?88:96,'#e01b22','#3a0709'),
+ sport:t=>g=>{
+  g.beginPath();g.moveTo(12,89);g.lineTo(42,14);g.lineTo(141,14);g.lineTo(111,89);g.closePath();
+  g.lineWidth=7;g.strokeStyle='#cbd1d7';g.stroke();g.fillStyle='#ca1522';g.fill();
+  letters(g,t,158,56,95,'#edf1f4','#383a3c');
+ },
  perf(g){drawings.m(g)}
 };
 function*badge(out,mats,list,sign,[x,y],what,wide=.112){
@@ -396,11 +402,11 @@ const looks={
    sills:{out:.020},rear:{gain:.01,holes:[diffuser(.69,.111,{posts:null})],pipes:[{at:[.49,.053],r:.037}],lines:[{mat:'gloss',wide:.004,below:.211}]},badge:['text','S line']},
   sport:{
    front:{washers:true,gain:.014,drop:-.007,holes:[
-    {one:true,shape:middle(.342,.03,1.01,-.014),fill:'dark',deep:.041,round:.020,slats:4,slat:'gloss',slatWide:.006},
-    {shape:corner(.404,.759,.057,1.20,-.009),round:.026,fill:'dark',deep:.045,slats:4,slat:'gloss',slatWide:.006}],
-    lamps:[{at:[.607,.52],r:.043,deep:.01,projector:true}],lip:{out:.022,high:.019,mat:'paint',corners:true}},
+    {one:true,shape:middle(.342,.03,1.01,-.014),fill:'dark',deep:.024,round:.020,slats:4,slat:'grille',slatWide:.004,frame:'satin',frameWide:.009,posts:[-.285,-.228,-.171,-.114,-.057,0,.057,.114,.171,.228,.285]},
+    {shape:corner(.404,.759,.057,1.20,-.009),round:.026,fill:'dark',deep:.045,slats:2,slat:'gloss',slatWide:.007}],
+    lamps:[{at:[.64,.55],r:.046,deep:.01,projector:true}],lip:{out:.012,high:.016,mat:'paint'}},
    rear:{gain:.016,holes:[diffuser(.705,.127,{posts:null})],pipes:twin(.431,.061,.038),lines:[{mat:'black',wide:.005,below:.219}]},
-   sills:{out:.022},roof:{long:.061},badge:['red','S4']},
+   sills:{out:.022},roof:{long:.061},badge:['sport','S4']},
   rs:{...rs,front:{...rs.front,washers:true,holes:comb3(.347,{shape:corner(.423,.772,.016,1.36),cell:27},{cell:28}),lip:{out:.026,high:.021,mat:'carbon'}},
    rear:{...rs.rear,holes:[diffuser(.706,.137,{fill:'carbon',posts:[.166,.315]})],pipes:[{at:[.518,.066],r:.064,ry:.042}]},
    roof:{long:.088},sills:{trim:'black'},badge:['red','RS']}},

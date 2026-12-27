@@ -231,9 +231,22 @@ if(process.argv[1].endsWith('sound_check.mjs')){
    const off=Math.sqrt(row.reduce((n,[,a,b])=>n+(a-b)**2,0)/row.length);
    check(off<5,`${kind}, ${name} at ${rpm}: ${row.map(([k,a,b])=>`${k}: ${f1(a)} (${b})`).join(', ')} dB, ${f1(off)} dB off`);
   }
+ // --- A4 B6 2.5 TDI: three evenly spaced firings per revolution, one bank every other pulse.
+ for(const spec of [cars.a4,straight(cars.a4)]){
+  for(const rpm of [spec.engine.idle,2400,3800]){
+   const load=rpm===spec.engine.idle?0:1,at={rpm,load,boost:load*spec.sound.turbo.full};
+   const s=spectrum(run(spec,2,at),16),f=rpm/20,power=hz=>band(s,hz-2,hz+2);
+   const main=10*Math.log10(power(f)/power(rpm/30));
+   check(main>10,`A4 V6 TDI at ${rpm}: ${f} Hz firing tone ${f1(main)} dB over a four-cylinder beat`);
+  }
+ }
+ if(!quick)wav(dir+'/a4-v6-tdi.wav',run(cars.a4,8,t=>({
+  rpm:t<2?cars.a4.engine.idle:t<6?cars.a4.engine.idle+(4200-cars.a4.engine.idle)*(t-2)/4:4200-(4200-cars.a4.engine.idle)*(t-6)/2,
+  load:t>=2&&t<6?1:0,boost:t>=2&&t<6?Math.min(1,t-2)*cars.a4.sound.turbo.full:0
+ })));
  // --- the 1.8 T: a hoarse four, not a hum under the hiss of its turbo. The levels of the orders are an estimate, no recording
  console.log('\nThe 1.8 T');
- for(const kind of ['tt','passat','a4'])for(const [name,x] of [['stock',cars[kind]],['straight pipe',straight(cars[kind])]])for(const [rpm,orders] of Object.entries({2600:{1:-20,3:-19,4:-4,6:-7,8:-10},4200:{1:-18,3:-17,4:-5,6:-9,8:-12},6000:{1:-16,3:-16,4:-7,6:-10,8:-14}})){
+ for(const kind of ['tt','passat'])for(const [name,x] of [['stock',cars[kind]],['straight pipe',straight(cars[kind])]])for(const [rpm,orders] of Object.entries({2600:{1:-20,3:-19,4:-4,6:-7,8:-10},4200:{1:-18,3:-17,4:-5,6:-9,8:-12},6000:{1:-16,3:-16,4:-7,6:-10,8:-14}})){
   const at={rpm:+rpm,load:1,boost:x.sound.turbo.full},s=spectrum(run(x,1.5,at),15),f=rpm/60,level=k=>10*Math.log10(band(s,k*f-6,k*f+6)),own=level(2),row=Object.entries(orders).map(([k,v])=>[k,level(+k)-own,v]);
   const off=Math.sqrt(row.reduce((n,[,a,b])=>n+(a-b)**2,0)/row.length),mute=spectrum(run({...x,sound:{...x.sound,turbo:{...x.sound.turbo,level:0}}},1.5,at),15),over=10*Math.log10(band(s,1500,8000)/band(mute,1500,8000)),share=10*Math.log10(band(s,3000,8000)/band(s,150,8000));
   check(off<5&&over>1.5&&over<10&&share<-8,`${kind}, ${name} at ${rpm}: ${row.map(([k,a,b])=>`${k}: ${f1(a)} (${b})`).join(', ')} dB, ${f1(off)} dB off; whistle ${f1(over)} dB over the engine, hiss ${f1(share)} dB of the whole`);
