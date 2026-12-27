@@ -9,7 +9,7 @@
 
 **Testi:** `node tools/testi.mjs <vārds>`, vārdi `sound` (motori un karjeras skaņas), `nearby`, `music`, `backfire`.
 
-Apstājoties dzirdama vēja šalkoņa, dienā putni un sausās vasaras naktīs circeņi. Šīs skaņas veido `src/audio.js`, to skaļumu regulē ar efektu slīdni. Vēja stiprumu tajā pašā vietā kokiem un skaņai aprēķina `src/wind.js`. Uzņemot ātrumu, apkārtnes skaņas pakāpeniski noklust.
+Apstājoties dzirdama vēja šalkoņa, dienā putni un sausās vasaras naktīs circeņi. Šīs skaņas veido `src/audio.js`, to skaļumu regulē ar efektu slīdni. Vēja stiprumu tajā pašā vietā kokiem un skaņai aprēķina `src/wind.js`. Uzņemot ātrumu, apkārtnes skaņas pakāpeniski noklust. Riepām uz grants skaņas nav, tā noņemta pēc Gata lūguma. Uz asfalta, zāles un sniega tās skan.
 
 BMW, Golfa, Volvo, Mercedes un T5 dzinēju skaņu sintezē `src/engine-core.js`. Ierakstus tās vietā var norādīt auto failā ar `sound.samples`, formāts aprakstīts `src/engine-layers.js`. Rūpnīcas izpūtējs ir klusināts (`sound.exhaust`), taisnā izpūtēja balss ir katra auto `sound.straight`, bet Mercedes kompresora gaudoņa `sound.kompresors`. Skaņu pārbauda `node tools/sound_check.mjs`.
 
