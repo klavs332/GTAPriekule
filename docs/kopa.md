@@ -204,6 +204,8 @@ Grafikas līmeņi atkarīgi no ierīces. Vājākie Android telefoni (lēta video
 
 Telefonā HD ieslēdz tikai pats spēlētājs. Procesora slodzi var salīdzināt ar `node tools/fps.mjs telefons hd`. iPhone un iPad saglabā vieglās grafikas pilsētu, Android izmanto vidējo. HD zīmē līdz 2 miljoniem pikseļu, līdz 2,5 reizēm ekrāna CSS izmēram katrā virzienā. Tam ir sava pielāgojamā izšķirtspēja. Auto ēnu karte iPhone ir 1024 × 1024, Android 1536 × 1536. Debesis un gaisa perspektīva ir kā datorā. Ja HD ilgstoši bremzē, spēle iesaka attiecīgi “Viegla” vai “Vidēja”. Tas neietekmē “Auto” izvēli.
 
+“Vidējā” datorā ar iebūvētu Intel HD vai UHD karti ir vieglāka (`thrifty` failā `src/device.js`): mājas, auto un krūmi paliek, bet ēnas, gaisu un zemi rēķina kā “Ātrajā”, bez malu gludināšanas, saskares ēnām un tālo ēnu kartes, un migla ir 270 m. Šīs kartes “Vidējā” rādīja 40 kadrus ar 55 % asumu, lai gan spēles kods nebija lēnāks kā “Ātrajā”. Citām kartēm un telefoniem nekas nemainās. Apskatīt uz jebkuras kartes: `?videjs&iebuveta`.
+
 Ultra un Ultra+ ar kadru izvēli “Līdz 140” nenokrīt zem 75 % izšķirtspējas (`FINE` failā `src/quality.js`), un ēnu un gaismas apstrāde paliek ieslēgta. Agrāk RTX 5060 rādīja 138 kadrus ar 62 % asumu, un bilde bija graudaina.
 
 Datorā Ultra+ ieslēdz ar “Grafika” → “Ultra+” vai `?ultraplus`. Automātiskā izvēle paliek līdz Ultra. Ja spēle nokrīt, nākamais līmenis ir Ultra. Abi izmanto tos pašus pilsētas datus, bet katram sava saglabātā izšķirtspēja. Uz telefona Ultra+ izvēles nav.

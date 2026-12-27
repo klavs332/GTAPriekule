@@ -36,7 +36,7 @@ import {shops as lots,kings,spot} from './places.js';
 import {RAIN} from './night.js';
 import {winter,december} from './season.js';
 import {groundSnow,groundSnowDeclare,groundSnowNormal,iceGloss} from './frost.js';
-import {light,medium,poor,ultra,plus,pick,touch} from './device.js';
+import {light,medium,poor,frugal,ultra,plus,pick,touch} from './device.js';
 import {chippings,blocks,glint,CHIPPINGS} from './road-relief.js';
 import {soak,groundWater} from './rain.js';
 import {grass as blades,ditchGrass,lawnColour,lawnBare,clumps} from './grass.js';
@@ -172,7 +172,7 @@ export const ready=()=>maps??=Promise.all(Object.entries({asphalt,lawn,cobble,di
   const tex=await load(url);
   tex.wrapS=tex.wrapT=name==='photo'?T.ClampToEdgeWrapping:T.RepeatWrapping;
   // A point of the photograph is over two metres of lawn there: seen from the side it is no sharper with more looks at it.
-  tex.anisotropy=name==='photo'?pick(poor?1:2,2,4):pick(poor?2:4,4,4,8);
+  tex.anisotropy=name==='photo'?pick(poor?1:2,frugal?1:2,4):pick(poor?2:4,frugal?2:4,4,8);
   // At one pixel a metre the view from the air would take 180 MB, so only the strongest computers get that.
   if(name==='photo')tex.image=joinPhotos(tex.image,...(await Promise.all([north,west,east,south,bunka,purmsati].map(load))).map(t=>t.image),ultra?1:pick(poor?.3:.42,.6,.66));
   uniforms[name]=groundMaps[name]={value:handOver(tex)};
@@ -522,7 +522,7 @@ const EDGED=`
     float grass=smoothstep(.022,.050,paint.g-paint.r+(tufts.g-.5)*.03*smoothstep(.04,.12,paint.g-paint.b));
     bool lawnOnly=grass>=1.&&paint.b-paint.r<.078;
 `;
-const plain=poor&&!winter;
+const plain=frugal&&!winter;
 // The painted edges are as straight as the map. Look a hand's width aside for
 // dust and grass and let them creep over the asphalt, never the other way, so
 // that kerbs, gutters and painted lines keep their shape.
