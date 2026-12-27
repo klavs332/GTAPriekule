@@ -56,7 +56,8 @@ label{display:flex;gap:8px;align-items:center}#more{display:contents}#copy{flex:
 <p id="tip"></p></main></div>
 <canvas id="graph" role="img" aria-label="Aptuvenais ātrums visas trases garumā"></canvas>
 <footer><div id="now" hidden><b></b><span></span><button id="again">Sākt no jauna</button><button id="listed">Bosa trases</button></div><p id="state" role="status"></p>
-<div id="more"><label id="when" data-m="sprints aplis izkrisana drags drifts lideris">Kad <select id="night"><option value="">dienā un naktī</option><option value="1">tikai naktī</option></select></label>
+<div id="more"><label data-m="drifts">Vieta <select id="site"><option value="">Lidlauks</option><option value="1">Pilsēta</option></select></label>
+<label id="when" data-m="sprints aplis izkrisana drags drifts lideris">Kad <select id="night"><option value="">dienā un naktī</option><option value="1">tikai naktī</option></select></label>
 <label id="rounds" data-m="ligo">Apļi <select id="laps"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option></select></label>
 <label data-m="ligo">Ārējais loks <select id="joker"><option value="0">nē</option><option value="1">vienā aplī</option><option value="2">visos apļos</option></select></label>
 <label data-m="drifts">Laiks <select id="time"><option value="60">60 s</option><option value="90">90 s</option><option value="100">100 s</option><option value="120">120 s</option></select></label>
@@ -327,7 +328,10 @@ const duel=()=>mode==='lideris',starts=()=>mode==='starti';
 // The proposal to start from: 6 in plain sight, 6 a little aside, 12 hidden. Each was reached by a car in the game itself.
 const OFFER=[[-293,68],[-150,-862],[97,616],[-86,-482],[446,-474],[75,-945],[40,-712],[2000,-1302],[-640,1050],[1240,-1390],[885,-412],[-112,-167],[-535,-796],[-398,-797],[-252,-493],[-128,222],[598,-197],[578,47],[-469,-1109],[148,126],[978,-324],[1228,-100],[128,-694],[-693,-370]],OFFERED='Piedāvājums: 1.–6. viegli atrast, 7.–12. mazliet nomaļus, 13.–24. paslēpti. Velc punktu, lai to pārbīdītu. Kad der, spied "Kopēt punktus".';
 const finds=()=>!!MODES[mode].finds;
-let mode='radari';const road=()=>mode==='radari'||laps()||mode==='drags',laps=()=>mode==='sprints'||mode==='aplis'||mode==='izkrisana',tools=()=>MODES[mode].tools;
+let mode='radari';const road=()=>mode==='radari'||laps()||mode==='drags',laps=()=>mode==='sprints'||mode==='aplis'||mode==='izkrisana',tools=()=>town()?STREET:MODES[mode].tools;
+/** A drift on the streets instead of on the airfield, S.city. Its way and walls are in the metres of the town map. */
+const town=()=>mode==='drifts'&&S.city;
+const STREET=[['street','Pa ielām','Pieskaries ielai, kur jāstartē, un tad tālāk: ceļš pats aiziet pa ielām līdz tai vietai. Pieskaries startam, lai noslēgtu apli.'],['path','Brīvi','Velc ceļu ar roku, arī pa laukumiem un pagalmiem. Turpini no gala. Ja aizved atpakaļ pie starta, sanāk aplis.'],...MODES.drifts.tools.slice(1)];
 /** The festival of the town: any race on the streets of the town, but every side street is shut. S.fest. */
 const fest=()=>road()&&S.fest,turns=()=>mode==='aplis'||fest()&&mode==='radari',rounds=()=>turns()&&R.lap==='yes'?S.laps:1;
 /** The races of the festival as they are proposed for the game. */
@@ -344,7 +348,7 @@ EXTRA.plans.izkrisana=[{name:'Centra kvartāls',lap:42,via:[[265.2,-742.4],[384.
 EXTRA.plans.aplis=[{name:'Skolas kvartāls',laps:4,via:[[865.53,-660.45],[701.83,-723.19],[748.85,-808.64],[1054.17,-685.3],[1021.88,-606.47]]},{name:'Raiņa un Parka iela',laps:2,via:[[323,-527],[863,-249],[1022,-606],[782,-869],[635,-606]]},{name:'Lielais centra loks',laps:2,via:[[-184,-857],[168,-779],[635,-606],[863,-249],[323,-527]]}]}
 EXTRA.plans.lideris=[{name:'Brīvs ceļš pa pilsētu',duel:[80,-812.4,1.938]},{name:'Līdera duelis 1',there:true,duel:[306,-726.5,-1.224]},{name:'Andas duelis',there:true,duel:[11.9,146.7,-1.376]}];EXTRA.plans.starti=[];
 const MILE=402,FIELD=EXTRA.field,LAP=EXTRA.ligo;
-const blank=()=>({rev:false,via:[],skip:0,len:0,radars:[],items:[],night:false,way:[],closed:false,time:90,boss:'Vienalga',laps:3,joker:0,finds:[],fest:false,duel:null}); // len 0: as far as the road goes
+const blank=()=>({rev:false,via:[],skip:0,len:0,radars:[],items:[],night:false,way:[],closed:false,time:90,boss:'Vienalga',laps:3,joker:0,finds:[],fest:false,duel:null,city:false,other:null}); // len 0: as far as the road goes
 let S=blank(),tool='way',past=[],next=[],view={x:250,z:-100,s:.25},stroke=null,W=1,H=1,R=null;
 const c=$('map').getContext('2d'),g=$('graph').getContext('2d');
 
@@ -430,7 +434,30 @@ const long=p=>p.reduce((s,q,i)=>s+(i?hyp(p[i-1],q):0),0);
 const narrow=p=>p.filter((a,i)=>i%2===0&&S.items.some(w=>{const q=shape(w);for(let k=1;k<q.length;k++)if(seg(a,q[k-1],q[k])<2.3)return true}));
 /** The drift way as it will be driven: even steps, corners rounded a little. */
 function field(){let p=S.closed?[...S.way,S.way[0]]:S.way;if(p.length>1){p=dense(p,1.5);if(S.closed)p.pop();const n=p.length;for(let r=0;r<3;r++)p=p.map((q,i)=>{if(!S.closed&&(i<1||i>n-2))return q;const a=p[(i+n-1)%n],b=p[(i+1)%n];return [(a[0]+q[0]+b[0])/3,(a[1]+q[1]+b[1])/3]})}
- R.p=p;R.len=long(p)+(S.closed&&p.length?hyp(p.at(-1),p[0]):0);R.tight=narrow(p);R.off=p.filter((q,i)=>i%2===0&&!FIELD.pads.some(a=>inside(q,a)))}
+ R.p=p;R.len=long(p)+(S.closed&&p.length?hyp(p.at(-1),p[0]):0);R.tight=narrow(p);if(town())return ground(p);R.off=p.filter((q,i)=>i%2===0&&!FIELD.pads.some(a=>inside(q,a)))}
+/** What a drift in the town goes over: through houses (R.off), metres beside the streets (R.wild) and how much of it is gravel (R.loose, %). */
+let CELLS=null;const cell=(x,z)=>Math.floor(x/40)+','+Math.floor(z/40);
+function ground(p){
+ if(!CELLS){CELLS=new Map;const put=(what,o,l,m)=>{const xs=l.map(q=>q[0]),zs=l.map(q=>q[1]);for(let x=Math.floor((Math.min(...xs)-m)/40);x<=Math.floor((Math.max(...xs)+m)/40);x++)for(let z=Math.floor((Math.min(...zs)-m)/40);z<=Math.floor((Math.max(...zs)+m)/40);z++){const k=x+','+z;if(!CELLS.has(k))CELLS.set(k,{ways:[],houses:[]});CELLS.get(k)[what].push(o)}};
+  for(const [list,big] of [[GEO.roads,true],[GEO.small,false]])for(const r of list)for(let i=1;i<r.p.length;i++)put('ways',{a:r.p[i-1],b:r.p[i],half:r.w/2,loose:!!(big?r.d||(Array.isArray(r.g)?r.g[i-1]:r.g):r.d)},[r.p[i-1],r.p[i]],r.w/2+1);
+  for(const h of GEO.houses)put('houses',h,h,0)}
+ let wild=0,loose=0;R.off=[];
+ for(const q of p){const at=CELLS.get(cell(q[0],q[1])),on=at?.ways.filter(w=>seg(q,w.a,w.b)<w.half+1)||[];if(at?.houses.some(h=>inside(q,h)))R.off.push(q);if(!on.length)wild++;else if(on.every(w=>w.loose))loose++}
+ R.wild=Math.round(R.len*wild/(p.length||1));R.loose=Math.round(100*loose/(p.length||1))}
+/** The way goes on by street to the place that was tapped, or begins there. On the start it closes the lap. */
+function street(q){
+ const w=S.way;if(S.closed)return hint('Aplis jau ir noslēgts. Lai ceļu mainītu, izdzēs kādu gabalu vai spied Atsaukt.');
+ const lap=w.length>1&&long(w)>60&&hyp(w[0],q)<Math.max(8,reach()*.9),p=lap?w[0]:round2(spot(q).p);
+ if(!lap&&hyp(p,q)>Math.max(12,16/view.s))hint('Te “Pa ielām” nevar: ceļš ir par šauru. Punkts ir uz tuvākās ielas. Citur zīmē ar “Brīvi”.');else hint(lap?'Aplis ir noslēgts.':'');
+ if(!w.length){S.way=round([p]);return}
+ const end=w.at(-1);if(hyp(end,p)<3)return;
+ // A little of the way before its end tells which way it looks, so that it does not turn on the spot.
+ const l=dense(w,2),back=l[Math.max(0,l.length-10)],leg=via=>{const t=trace(via),n=via.length;return t.broken>=0||!t.all.length||t.marks[n-1]<=t.marks[n-2]?null:{turned:t.turned,p:t.all.slice(t.marks[n-2]+1,t.marks[n-1]).map(a=>a.slice(0,2))}};
+ const go=(w.length>1&&long(w)>14&&leg([back,end,p]))||leg([end,p]);
+ if(!go)return hint('Pa ielām līdz turienei no ceļa gala netiek, parasti vienvirziena ielas dēļ. Pieskaries citur vai zīmē ar “Brīvi”.');
+ const on=go.p[Math.min(5,go.p.length-1)]||p,u=[end[0]-back[0],end[1]-back[1]],v=[on[0]-end[0],on[1]-end[1]];
+ if(go.turned||u[0]*v[0]+u[1]*v[1]<-.7*Math.hypot(...u)*Math.hypot(...v))hint('No ceļa gala uz priekšu līdz turienei netiek, tāpēc ceļš griežas atpakaļ. Ja to negribi, spied Atsaukt.');
+ S.way=round([...w,...thin([end,...go.p,p],.25).slice(1,lap?-1:undefined)]);S.closed=lap}
 function ligo(){const main=long(LAP.main),plus=long(LAP.joker)-main,n=S.joker===2?S.laps:S.joker?1:0;R.len=(S.rev?S.laps*main:LAP.first+(S.laps-1)*main)+n*plus;R.p=dense(S.joker===2?LAP.joker:LAP.main,2);R.tight=narrow([...R.p,...(S.joker===1?dense(LAP.out,2):[])])}
 const speedAt=r=>Math.round(R.v?.[R.first+r.m/STEP]||0),place=(i,k)=>({m:(i-R.first)*STEP,k,p:round([R.all[i]])[0]});
 function check(){work();
@@ -452,8 +479,8 @@ function told(){
  if(finds())return counted();
  if(duel()){$('state').innerHTML=S.duel?'<b>Starts '+streetAt(S.duel)+'</b> <span>duelis bez trases, līderis pats izvēlas ceļu</span>'+(R.bad.length?' <span class="bad">'+R.bad.join(', ')+'</span>':''):'<b>Starta vēl nav</b> <span>pieskaries ielai, kur jāsākas</span>';$('flip').setAttribute('aria-pressed',!!S.rev);$('undo').disabled=!past.length;$('redo').disabled=!next.length;$('flip').disabled=$('copy').disabled=!S.duel;return save()}
  if(starts()){const l=listed();$('state').innerHTML=chosen?'<b>'+chosen.n+'</b> <span>'+about(chosen)+'</span>':'<b>'+l.length+(l.length%10===1&&l.length%100!==11?' starts':' starti')+'</b> <span>pieskaries zīmei kartē vai izvēlies sarakstā</span>';$('undo').disabled=$('redo').disabled=true;return save()}
- const bad=[],drift=mode==='drifts',n=Math.round(R.len);if(R.tight.length)bad.push(drift?'par šauru vai siena uz ceļa':'barjera uz trases');if(R.off?.length)bad.push('ceļš ārpus asfalta');
- $('state').innerHTML=(drift?S.way.length?'<b>'+n+' m</b> <span>'+(S.closed?'aplis':'no starta līdz finišam')+'</span>':'<b>Trases vēl nav</b> <span>velc ceļu pa asfaltu</span>':'<b>'+(n/1000).toFixed(2).replace('.',',')+' km</b> <span>'+S.laps+(S.laps===1?' aplis':' apļi')+' pa granti'+(S.joker?', ārējais loks '+(S.joker===2?'visos apļos':'vienā aplī'):'')+(S.rev?', pretējā virzienā':'')+'</span>')+(bad.length?' <span class="bad">'+bad.join(', ')+'</span>':'');
+ const bad=[],drift=mode==='drifts',n=Math.round(R.len);if(R.tight.length)bad.push(drift?'par šauru vai siena uz ceļa':'barjera uz trases');if(R.off?.length)bad.push(S.city?'ceļš iet caur māju':'ceļš ārpus asfalta');
+ $('state').innerHTML=(drift?S.way.length>1?'<b>'+n+' m</b> <span>'+(S.closed?'aplis':'no starta līdz finišam')+(S.city?(R.loose?' · grants '+R.loose+' %':'')+(R.wild>5?' · '+R.wild+' m ārpus ielām':''):'')+'</span>':'<b>Trases vēl nav</b> <span>'+(!S.city?'velc ceļu pa asfaltu':S.way.length?'tagad pieskaries ielai, līdz kurai jābrauc':'pieskaries ielai, kur jāstartē, vai zīmē ar “Brīvi”')+'</span>':'<b>'+(n/1000).toFixed(2).replace('.',',')+' km</b> <span>'+S.laps+(S.laps===1?' aplis':' apļi')+' pa granti'+(S.joker?', ārējais loks '+(S.joker===2?'visos apļos':'vienā aplī'):'')+(S.rev?', pretējā virzienā':'')+'</span>')+(bad.length?' <span class="bad">'+bad.join(', ')+'</span>':'');
  $('flip').setAttribute('aria-pressed',!!S.rev);$('undo').disabled=!past.length;$('redo').disabled=!next.length;$('flip').disabled=drift&&S.way.length<2;$('copy').disabled=drift&&S.way.length<2;save()}
 /** The start that is picked out among all, and those that are shown. */
 let chosen=null;const listed=()=>{const v=$('shown').value;return STARTS.filter(s=>!v||(v==='boss'?s.b:v==='others'?!s.b:s.k===v))};
@@ -465,7 +492,11 @@ function counted(){
  const n=S.finds.length,home=S.finds.flatMap((p,i)=>GEO.houses.some(h=>inside(p,h))?[i+1]:[]);
  $('state').innerHTML=(n?'<b>'+n+(n%10===1&&n%100!==11?' punkts':' punkti')+'</b>':'<b>Punktu vēl nav</b> <span>pieskaries kartei, kur jāstāv pirmajam</span>')+(home.length?' <span class="bad">mājā iekšā: '+home.join(', ')+'. punkts</span>':'');
  $('undo').disabled=!past.length;$('redo').disabled=!next.length;$('copy').disabled=!n;save()}
-function sync(){
+let sited=null;
+/** The map and the tools of the place where the drift is: also after a step back or a code that was put in. */
+function site(){const now=mode==='drifts'?town()?'city':'field':'';$('site').value=S.city?'1':'';if(now===sited)return;sited=now;if(!now)return;
+ LOOK=town()?TOWN:STRIP;$('go').hidden=!town();$('tools').innerHTML=tools().map(([k,n])=>'<button data-t="'+k+'">'+n+'</button>').join('');stroke=null;pick(tools()[0][0]);measure();fit()}
+function sync(){site();
  const f=fest();$('fest').hidden=!road();$('fest').setAttribute('aria-pressed',f);$('when').hidden=f||!$('when').dataset.m.split(' ').includes(mode);$('rounds').hidden=mode!=='ligo'&&!(turns()&&R.lap==='yes');$('join').hidden=mode!=='izkrisana'&&!turns();$('night').value=S.night?'1':'';$('laps').options[0].disabled=mode==='aplis';if(mode==='aplis')S.laps=Math.max(2,S.laps);$('laps').value=S.laps;$('joker').value=S.joker;$('time').value=S.time;$('boss').value=S.boss;$('who').hidden=mode!=='drifts'||!!cur}
 /** Every mode keeps its own drawing, name, view and steps back. */
 const store={},park=()=>{if(cur)return parkRace();store[mode]={S,name:$('name').value,view,past,next}};
@@ -493,7 +524,7 @@ function draw(){
  view.x=clamp(view.x,LOOK.a,LOOK.b);view.z=clamp(view.z,LOOK.c,LOOK.d);
  const dpr=Math.min(3,devicePixelRatio||1),css=getComputedStyle(document.querySelector('main')),night=matchMedia('(prefers-color-scheme:dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark';
  c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle=css.backgroundColor;c.fillRect(0,0,W,H);c.lineJoin=c.lineCap='round';
- if(mode==='drifts')return airfield();
+ if(mode==='drifts'&&!S.city)return airfield();
  const k=view.s*dpr;c.setTransform(k,0,0,k,(W/2-view.x*view.s)*dpr,(H/2-view.z*view.s)*dpr);
  for(const {big,w,d,P} of lanes.values()){if(!big&&view.s<.3)continue;c.strokeStyle=big&&d?(night?'#8f7f4f':'#a8894a'):big?(night?'#7d8280':'#6f7371'):d?(night?'#6e6448':'#c9b98c'):(night?'#5a605d':'#a9adaa');c.lineWidth=Math.max(w,(big?3.2:1)/view.s);c.stroke(P)}
  if(view.s>.2){c.fillStyle=night?'#7a4a3c':'#a75b45';c.fill(houses)}
@@ -506,19 +537,21 @@ function draw(){
   if(road.strip){path(road.strip.out);c.lineWidth=Math.max(7,6*view.s);c.strokeStyle='#17191a';c.stroke();c.lineWidth=Math.max(4,3.4*view.s);c.strokeStyle='#ff9d1c';c.stroke()}
   if(road.ok){path(some(road.first,road.last));c.lineWidth=Math.max(7,6*view.s);c.strokeStyle='#17191a';c.stroke();c.lineWidth=Math.max(4,3.4*view.s);c.strokeStyle='#2fa8ff';c.stroke();
    const gap=Math.max(20,Math.round(90/view.s/STEP));c.fillStyle='#fff';for(let i=road.first+(gap>>1);i<road.last-3;i+=gap){const a=A[i-2],b=A[i+2],z=Math.max(4,1.5*view.s);c.save();c.translate(X(A[i][0]),Y(A[i][1]));c.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));c.beginPath();c.moveTo(z*1.2,0);c.lineTo(-z*.8,-z);c.lineTo(-z*.8,z);c.fill();c.restore()}}}
+ if(town()&&R?.p?.length>1)lane(R.p,S.closed);
  // Street names, the longest streets first, never on top of each other.
  c.font='600 14px Barlow,sans-serif';const used=[];
  if(view.s>.16)for(const {n,at} of names){const w=c.measureText(n).width,s=at.find(s=>{const x=X(s.p[0]),y=Y(s.p[1]);return x>40&&y>30&&x<W-40&&y<H-20&&w<=s.l*view.s*1.9&&!used.some(u=>Math.hypot(u[0]-x,u[1]-y)<(u[2]+w)/2+6)});if(!s)continue;const x=X(s.p[0]),y=Y(s.p[1]);used.push([x,y,w]);c.save();c.translate(x,y);c.rotate(s.w);c.lineWidth=4;c.strokeStyle=night?'#1b1d1c':'#fff';c.strokeText(n,0,-10-2*view.s);c.fillStyle=night?'#f1f2ee':'#17191a';c.fillText(n,0,-10-2*view.s);c.restore()}
  nameThem();
  for(const i of S.items)i.k==='b'?wall(i.p):tyres(shape(i));
  for(const g of R?.shut||[])gate(g);
- for(const q of R?.tight||[])dot(X(q[0]),Y(q[1]),4,'#ff1f10','#fff',1);
+ for(const q of [...R?.tight||[],...town()&&R?.off||[]])dot(X(q[0]),Y(q[1]),4,'#ff1f10','#fff',1);
  if((tool==='way'||tool==='erase')&&mode!=='drags')S.via.forEach(p=>{const q=spot(p).p;dot(X(q[0]),Y(q[1]),6.5,'#fff','#2fa8ff',3)});
  if(R?.ok&&!stroke?.preview){
   const s=R.all[R.first],f=R.all[R.last];if(laps())for(const i of R.gates){const a=R.all[i-1],b=R.all[i+1]||a,l=hyp(a,b)||1,h=Math.max(R.all[i][2],9/view.s),nx=-(b[1]-a[1])/l*h,nz=(b[0]-a[0])/l*h;for(const e of [1,-1])dot(X(R.all[i][0]+nx*e),Y(R.all[i][1]+nz*e),4,'#fff','#d3261b',2)}
   if(laps()&&hyp(s,f)*view.s<50)label('Starts un finišs',X(s[0]),Y(s[1]),'#fff','#1d7a35');else{label('Starts',X(s[0]),Y(s[1]),'#fff','#1d7a35');label('Finišs',X(f[0]),Y(f[1]),'#fff','#d3261b')}
   S.radars.forEach((r,i)=>{const p=R.all[R.first+r.m/STEP],x=X(p[0]),y=Y(p[1]);dot(x,y,13,COL[r.k],R.near.includes(i)?'#ff1f10':'#17191a',3);c.fillStyle='#17191a';c.fillText(i+1,x,y+1);if(view.s>.32)label(speedAt(r)+' km/h',x,y+27)});
  }else if(S.via.length===1){const q=spot(S.via[0]).p;label('Starts',X(q[0]),Y(q[1])-20,'#fff','#1d7a35')}
+ if(town()&&S.way.length){const p=R?.p?.length?R.p:S.way,a=p[0],b=p.at(-1),one=p.length<2||S.closed;if(p.length<2)dot(X(a[0]),Y(a[1]),6.5,'#fff','#2fa8ff',3);if(!one&&hyp(a,b)*view.s<50)label('Starts un finišs',X(a[0]),Y(a[1])-20,'#fff','#1d7a35');else{label('Starts',X(a[0]),Y(a[1])-20,'#fff','#1d7a35');if(!one)label('Finišs',X(b[0]),Y(b[1])-20,'#fff','#d3261b')}}
  if(finds())marks();if(starts())signs();if(duel())cars();
  pulled();chart();mini(night);
 }
@@ -585,6 +618,7 @@ function mini(night){
  k2.setTransform(1,0,0,1,0,0);k2.clearRect(0,0,el.width,el.height);k2.setTransform(dpr*s,0,0,dpr*s,dpr*little.x,dpr*little.y);k2.lineJoin=k2.lineCap='round';
  k2.strokeStyle=night?'#8b918e':'#5d6260';k2.lineWidth=1.1/s;for(const l of lanes.values())if(l.big)k2.stroke(l.P);
  if(R?.ok){k2.beginPath();for(let i=R.first;i<=R.last;i+=6)k2.lineTo(R.all[i][0],R.all[i][1]);k2.lineWidth=3/s;k2.strokeStyle='#2fa8ff';k2.stroke()}
+ if(town()&&R?.p?.length>1){k2.beginPath();for(const q of R.p)k2.lineTo(q[0],q[1]);k2.lineWidth=3/s;k2.strokeStyle='#2fa8ff';k2.stroke()}
  k2.fillStyle='#d3261b';for(const p of duel()?S.duel?[S.duel]:[]:starts()?listed().map(s=>s.p):S.finds){k2.beginPath();k2.arc(p[0],p[1],2.5/s,0,7);k2.fill()}
  const a=Math.max(LOOK.a,view.x-W/2/view.s),b=Math.min(LOOK.b,view.x+W/2/view.s),c1=Math.max(LOOK.c,view.z-H/2/view.s),d=Math.min(LOOK.d,view.z+H/2/view.s),min=8/s,x=(a+b)/2,z=(c1+d)/2,u=Math.max(min,b-a),v=Math.max(min,d-c1);
  k2.fillStyle='#ffffff30';k2.fillRect(x-u/2,z-v/2,u,v);k2.lineWidth=2/s;k2.strokeStyle='#d3261b';k2.strokeRect(x-u/2,z-v/2,u,v)}
@@ -597,7 +631,7 @@ function chart(){
  g.font='600 13px Barlow,sans-serif';g.textAlign='center';g.textBaseline='alphabetic';let end=-99;
  for(const q of S.radars){const i=R.first+q.m/STEP,a=x(i),b=y(R.v[i]);g.beginPath();g.moveTo(a,h-4);g.lineTo(a,b);g.strokeStyle=ink;g.lineWidth=1;g.stroke();g.beginPath();g.arc(a,b,5,0,7);g.fillStyle=COL[q.k];g.fill();g.lineWidth=2;g.stroke();if(a-end>28){g.fillStyle=ink;g.fillText(speedAt(q),a,b-9);end=a}}
 }
-function fit(whole=false){let p=mode==='drifts'?[[0,-112],[400,42]]:mode==='ligo'?[...LAP.main,...LAP.out,...LAP.grid]:finds()&&S.finds.length?S.finds.flatMap(([x,z])=>[[x-150,z-150],[x+150,z+150]]):duel()&&S.duel?[[S.duel[0]-170,S.duel[1]-120],[S.duel[0]+170,S.duel[1]+120]]:starts()?listed().flatMap(({p:[x,z]})=>[[x-60,z-60],[x+60,z+60]]):R?.all.length?[...R.all,...(R.strip?.out||[])]:GEO.roads.flatMap(r=>r.p).filter(q=>Math.abs(q[0])<1600&&q[1]>-1750&&q[1]<1050);if(others.length&&(whole||!R?.all.length&&road()))p=[...R?.all.length?p:[],...others.flatMap(o=>o.p)];const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),a=Math.min(...xs),b=Math.max(...xs),d=Math.min(...zs),e=Math.max(...zs),side=W<700?30:80;const low=$('tip').offsetHeight+24;view.s=clamp(Math.min((W-side*2)/(b-a||1),(H-low-50)/(e-d||1)),.05,12);view.x=(a+b)/2;view.z=(d+e)/2+(low-20)/2/view.s;draw()}
+function fit(whole=false){let p=town()&&S.way.length?S.way.flatMap(([x,z])=>S.way.length>1?[[x,z]]:[[x-200,z-150],[x+200,z+150]]):mode==='drifts'&&!S.city?[[0,-112],[400,42]]:mode==='ligo'?[...LAP.main,...LAP.out,...LAP.grid]:finds()&&S.finds.length?S.finds.flatMap(([x,z])=>[[x-150,z-150],[x+150,z+150]]):duel()&&S.duel?[[S.duel[0]-170,S.duel[1]-120],[S.duel[0]+170,S.duel[1]+120]]:starts()?listed().flatMap(({p:[x,z]})=>[[x-60,z-60],[x+60,z+60]]):R?.all.length?[...R.all,...(R.strip?.out||[])]:GEO.roads.flatMap(r=>r.p).filter(q=>Math.abs(q[0])<1600&&q[1]>-1750&&q[1]<1050);if(others.length&&(whole||!R?.all.length&&road()))p=[...R?.all.length?p:[],...others.flatMap(o=>o.p)];const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),a=Math.min(...xs),b=Math.max(...xs),d=Math.min(...zs),e=Math.max(...zs),side=W<700?30:80;const low=$('tip').offsetHeight+24;view.s=clamp(Math.min((W-side*2)/(b-a||1),(H-low-50)/(e-d||1)),.05,12);view.x=(a+b)/2;view.z=(d+e)/2+(low-20)/2/view.s;draw()}
 function zoom(k,x=W/2,y=H/2){const a=(x-W/2)/view.s+view.x,b=(y-H/2)/view.s+view.z;view.s=clamp(view.s*k,.05,24);view.x=a-(x-W/2)/view.s;view.z=b-(y-H/2)/view.s;draw()}
 
 // Editing
@@ -609,7 +643,7 @@ const viaAt=q=>{let best=reach()*.8,k=-1;S.via.forEach((p,i)=>{const d=hyp(spot(
 const findAt=q=>{let best=reach()*.8,k=-1;S.finds.forEach((p,i)=>{const d=hyp(p,q);if(d<best){best=d;k=i}});return k};
 /** What a press on the map takes hold of. */
 function grab(q){
- if(tool==='look')return {what:'new'};if(tool==='start')return {what:S.duel&&Math.min(hyp(S.duel,q),hyp(front(S.duel),q))<Math.max(8,reach())?'duel':'new'};
+ if(tool==='street')return {what:'new'}; if(tool==='look')return {what:'new'};if(tool==='start')return {what:S.duel&&Math.min(hyp(S.duel,q),hyp(front(S.duel),q))<Math.max(8,reach())?'duel':'new'};
  if(tool==='find'){const k=findAt(q);return k<0?{what:'new'}:{what:'find',k}}
  if(tool==='T'||tool==='L'){const k=radarAt(q);if(k>=0)return {what:'radar',r:S.radars[k],moved:false};return {what:'new'}}
  if(R.ok){for(const [k,i] of [[S.via.length-1,R.last],[0,R.first]])if(hyp(R.all[i],q)<reach()*1.1)return {what:'via',k,end:true}}
@@ -629,6 +663,7 @@ function hold(q){ // while the finger moves
 
 function drop(q,moved){
  const h=stroke.hold,was=stroke.was;
+ if(tool==='street'){street(q);return noted(was)}
  if(tool==='look'){const x=(q[0]-view.x)*view.s+W/2,y=(q[1]-view.z)*view.s+H/2;let best=30,s=null;for(const o of R.signs||[]){const d=Math.hypot(o.x-x,o.y-y);if(d<best){best=d;s=o.s}}chosen=s;return check()}
  if(tool==='start'){if(h.what==='new'){const r=put(q);hint(r.away>Math.max(12,16/view.s)?'Te duelis sākties nevar: vajag asfaltētu ielu bez strupceļa. Starts ir uz tuvākās derīgās.':'')}return noted(was)}
  if(tool==='find'){if(h.what==='new')S.finds.push(round([q])[0]);hint(h.what==='find'&&!moved?'Te jau ir '+(h.k+1)+'. punkts. Pietuvini karti, lai blakus noliktu vēl vienu.':'');return noted(was)}
@@ -657,11 +692,12 @@ function erase(q){
 function rub(q){
  const T=Math.max(2,11/view.s),cut=p=>{const runs=[];let r=[];for(const a of dense(p,1)){if(hyp(a,q)<T){if(r.length>1)runs.push(r);r=[]}else r.push(a)}if(r.length>1)runs.push(r);return runs},hits=p=>p.some((a,i)=>i&&seg(q,p[i-1],a)<T);
  S.items=S.items.flatMap(i=>i.k==='o'?hyp(q,i.p[0])<T+i.r?[]:[i]:hits(i.p)?cut(i.p).map(p=>({k:i.k,p:round(thin(p,.2))})):[i]);
+ if(S.way.length===1&&hyp(S.way[0],q)<reach())S.way=[];
  const w=S.closed?[...S.way,S.way[0]]:S.way;
  if(hits(w)){const runs=cut(w);if(S.closed&&runs.length>1&&hyp(runs[0][0],runs.at(-1).at(-1))<.01)runs[0]=[...runs.pop(),...runs[0].slice(1)];runs.sort((a,b)=>b.length-a.length);S.way=runs[0]?round(thin(runs[0],.2)):[];S.closed=false}
  check();draw()}
 /** A drawn piece of the drift way: it goes on from an end that is near, or begins anew. */
-function sketch(p){const near=Math.max(8,26/view.s),q=thin(p,.35);let w=S.way;
+function sketch(p){const near=clamp(26/view.s,8,S.city?25:Infinity),q=thin(p,.35);let w=S.way;
  if(w.length>1&&!S.closed&&hyp(q[0],w.at(-1))<near)w=[...w,...q.slice(1)];else if(w.length>1&&!S.closed&&hyp(q[0],w[0])<near)w=[...q.slice(1).reverse(),...w];else w=q;
  S.closed=long(w)>40&&hyp(w[0],w.at(-1))<near;S.way=round(w)}
 function finish(){const p=stroke.p,size=long(p);
@@ -674,7 +710,7 @@ m.onpointerdown=e=>{m.setPointerCapture(e.pointerId);fingers.set(e.pointerId,e);
  if(fingers.size===2){if(stroke?.was&&copyOf()!==stroke.was){S=JSON.parse(stroke.was);check()}stroke=null;pinch=spreadOf();draw();return}
  if(fingers.size>2)return;const q=at(e),pan=tool==='pan'||space||e.button===1||e.button===2;if(e.button===1)e.preventDefault();if(pan)m.style.cursor='grabbing';
  stroke={pan,p:[q],e,x:e.clientX,y:e.clientY,moved:false,was:copyOf()};
- if(!pan&&tool==='erase')erase(q);else if(!pan&&(tool==='way'||tool==='T'||tool==='L'||tool==='find'||tool==='start'||tool==='look'))stroke.hold=grab(q)};
+ if(!pan&&tool==='erase')erase(q);else if(!pan&&(tool==='way'||tool==='street'||tool==='T'||tool==='L'||tool==='find'||tool==='start'||tool==='look'))stroke.hold=grab(q)};
 m.onpointermove=e=>{if(!fingers.has(e.pointerId))return;fingers.set(e.pointerId,e);
  if(pinch&&fingers.size===2){const n=spreadOf();view.x-=(n.x-pinch.x)/view.s;view.z-=(n.y-pinch.y)/view.s;zoom(n.d/pinch.d,n.x,n.y);pinch=n;return}
  if(!stroke)return;
@@ -717,6 +753,7 @@ const body=()=>{
  if(finds())return [MODES[mode].head,'Skaits: '+S.finds.length,'P '+words(S.finds)].join('\n');
  if(duel())return [MODES[mode].head,'Nosaukums: '+($('name').value.trim()||'bez nosaukuma'),'Kad: '+(S.night?'tikai naktī':'dienā un naktī'),...(streetAt(S.duel)?['Iela: '+streetAt(S.duel).slice(2)]:[]),'D '+S.duel.join(',')].join('\n');
  const m=MODES[mode],top=[m.head,'Nosaukums: '+($('name').value.trim()||'bez nosaukuma')],back=S.rev?['Virziens: pretēji']:[],when='Kad: '+(fest()?'tikai dienā':S.night?'tikai naktī':'dienā un naktī');if(fest())top.push('Ikara svētki: jā, sānielas ciet ar riepām ('+(R.shut?.length||0)+'), aiz tām skatītāji');
+ if(town())return [...top,'Vieta: pilsēta','Boss: '+(cur?.boss.name||S.boss),'Laiks: '+S.time+' s',when,'Garums: '+Math.round(R.len)+' m, '+(S.closed?'noslēgta':'nav noslēgta'),...(R.loose?['Segums: grants '+R.loose+' %']:[]),'C '+words(S.way),...things(same)].join('\n');
  if(mode==='drifts')return [...top,'Boss: '+(cur?.boss.name||S.boss),'Laiks: '+S.time+' s',when,'Garums: '+Math.round(R.len)+' m, '+(S.closed?'noslēgta':'nav noslēgta'),'C '+words(over(S.way)),...things(over)].join('\n');
  if(mode==='ligo')return [...top,'Garums: '+Math.round(R.len)+' m',...back,'Apļi: '+S.laps,'Ārējais loks: '+$('joker').selectedOptions[0].text,...things(same)].join('\n');
  const o=forGame(R.list,R.far,R.first,R.last),len=(R.last-R.first)*STEP;
@@ -731,7 +768,7 @@ function read(s){const n=blank(),pts=l=>l.trim().split(/\s+/).map(a=>a.split(','
   else if(k=l.match(/^([BR]) (.*)/)){const p=pts(k[2]);if(p.length>1)n.items.push({k:k[1].toLowerCase(),p})}else if(k=l.match(/^O([\d.]+) (.*)/)){const p=pts(k[2]);if(p.length)n.items.push({k:'o',p:[p[0]],r:+k[1]||1.6})}}
  if(!m&&s.includes('SACĪKSTES TRASE 1'))m=/^\s*Apļi:/m.test(s)?'aplis':'sprints'; // written before the two were told apart
  m??=n.duel?'lideris':n.via.length?ms.length||!road()?'radari':mode:n.way.length?'drifts':null;if(!m||m==='starti'||(m==='lideris'?!n.duel:MODES[m].finds?!n.finds.length:m==='drifts'?n.way.length<2:m!=='ligo'&&n.via.length<2))return false;
- if(m==='drifts'){for(const i of n.items)i.p=over(i.p);n.closed=/, noslēgta/.test(s)}
+ if(m==='drifts'){n.city=line('Vieta')==='pilsēta';if(n.city)n.way=over(n.way);else for(const i of n.items)i.p=over(i.p);n.closed=/, noslēgta/.test(s)}
  const pick1=(id,v,to=x=>x)=>{const o=[...$(id).options].find(o=>o.value===v||o.text===v);return o?to(o.value):undefined};
  n.rev=/^\s*Virziens: pretēji/m.test(s);n.night=line('Kad')==='tikai naktī';n.time=pick1('time',line('Laiks'),Number)??90;n.boss=pick1('boss',line('Boss'))??'Vienalga';n.fest=/^jā/.test(line('Ikara svētki')||'');n.laps=pick1('laps',line('Apļi'),Number)??(n.fest?1:3);n.joker=pick1('joker',line('Ārējais loks'),Number)??0;
  const mine=RACES.find(r=>r.m===m&&title(r)===line('Sarakstā'));if(mine&&mine!==cur)enter(mine);
@@ -769,6 +806,8 @@ $('join').onclick=()=>change(closing);
 $('fest').onclick=()=>{change(()=>{S.fest=!S.fest;if(S.fest)S.night=false});hint(S.fest?FESTIVE:'')};
 const FESTIVE='Ikara svētki: visas sānielas pie trases pašas aizveras ar riepu barjeru, aiz tās stāv skatītāji. Tos redzi kartē, pietuvinot arī cilvēkus. Svētki notiek tikai dienā.';
 $('auto').onclick=()=>change(auto);$('count').onchange=$('share').onchange=()=>R.ok?change(auto):check();
+/** The other place has its own drawing, which waits in S.other. */
+$('site').onchange=e=>{e.target.blur();change(()=>{const {way,closed,items,rev}=S,{name='',...there}=S.other||{};S={...S,way:[],closed:false,items:[],rev:false,...there,city:!!e.target.value,other:{way,closed,items,rev,name:$('name').value}};$('name').value=name})};
 $('shown').onchange=e=>{e.target.blur();chosen=null;check();fit()};
 $('in').onclick=()=>zoom(1.5);$('out').onclick=()=>zoom(1/1.5);$('all').onclick=()=>fit();$('name').oninput=check;
 for(const [id,to] of [['night',v=>!!v],['laps',Number],['joker',Number],['time',Number],['boss',v=>v]])$(id).onchange=e=>change(()=>{S[id]=to(e.target.value)});
@@ -778,7 +817,7 @@ function sample(k){const on=S.fest;S=blank();S.fest=on;const o=samples()[k];if(!
 function loks(){S=blank();S.via=LOKS.map(p=>p.slice());ends();auto()}
 $('preset').onchange=e=>{const v=e.target.value;e.target.value='';e.target.blur();if(!v)return;
  if(v==='offer'){change(()=>{S=blank();S.finds=OFFER.map(p=>p.slice())});save();fit();return hint(OFFERED)}
- if(v==='-'||v==='loks'){change(()=>{if(v==='-')S=blank();else loks()});if(!cur)$('name').value='';save();hint();return fit()}
+ if(v==='-'||v==='loks'){change(()=>{if(v==='-'){const {city,other}=S;S={...blank(),city,other}}else loks()});if(!cur)$('name').value='';save();hint();return fit()}
  const [k,i]=v.split(' ');
  if(k==='starts'){chosen=STARTS[i];if(!listed().includes(chosen))$('shown').value='';view={x:chosen.p[0],z:chosen.p[1],s:Math.max(view.s,.7)};check();return draw()}
  if(k==='fest'){const f=FESTIVAL[i];turnTo(f.m,true);if(!cur)$('name').value=f.name;change(()=>{S=blank();S.fest=true;S.laps=f.laps;lay(f.via,f.skip,f.len,f.radars)});fit();save();return hint(FESTIVE+' Šī trase ir sagatavota, bet spēlē vēl nav.')}
@@ -933,7 +972,7 @@ $('mode').onchange=e=>{const v=e.target.value,b=cur?.boss;e.target.blur();
 /** Another mode, with what was drawn in it before, or with one of its races in the game. `bare`: something else is put in right after. */
 function turnTo(m,bare){
  if(cur&&!entering){if(bare&&m===mode)return;park();cur=null;listing()}else if(m!==mode&&!entering)park();const o=store[m];mode=m;pair=null;stroke=null;S=o?{...blank(),...o.S}:blank();past=o?.past||[];next=o?.next||[];$('name').value=o?.name||'';
- $('mode').value=m;LOOK=m==='drifts'?STRIP:TOWN;$('go').hidden=mode==='drifts'||mode==='ligo';$('flip').hidden=$('name').hidden=finds()||starts();$('copy').hidden=$('undo').hidden=$('redo').hidden=starts();$('from').textContent=starts()?'Atrast':'Sākt no';chosen=null;$('copy').textContent=finds()?'Kopēt punktus':duel()?'Kopēt startu':'Kopēt trasi';$('graph').hidden=!road();for(const el of document.querySelectorAll('[data-m]'))el.hidden=!el.dataset.m.split(' ').includes(m);
+ $('mode').value=m;LOOK=m==='drifts'&&!S.city?STRIP:TOWN;$('go').hidden=m==='drifts'&&!S.city||m==='ligo';$('flip').hidden=$('name').hidden=finds()||starts();$('copy').hidden=$('undo').hidden=$('redo').hidden=starts();$('from').textContent=starts()?'Atrast':'Sākt no';chosen=null;$('copy').textContent=finds()?'Kopēt punktus':duel()?'Kopēt startu':'Kopēt trasi';$('graph').hidden=!road();for(const el of document.querySelectorAll('[data-m]'))el.hidden=!el.dataset.m.split(' ').includes(m);
  $('all').textContent=m==='drifts'||finds()||starts()?'Viss':duel()?'Starts':'Trase';$('tools').innerHTML=tools().map(([k,n])=>'<button data-t="'+k+'">'+n+'</button>').join('');
  races();
  // The first proposal had one more at the end: whoever kept it untouched gets the 24 of the game.

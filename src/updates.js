@@ -5,6 +5,21 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.427',date:'27.12.2026.',title:'Kopīgs balss čats visam serverim datorā un telefonā',changes:[
+  ['Balss čats visam serverim',
+   'Atver čatu ar Enter vai pieskaries čata pogai pie naudas. Izvēlies “Klausīties” vai “Runāt”',
+   'Vari sarunāties ar spēlētājiem arī citās istabās. Mikrofonu braucot izslēdz ar sarkano pogu pie naudas',
+   'Telefonā tastatūra atveras tikai tad, kad pieskaries ziņas laukam']
+ ]},
+ {version:'0.426',date:'27.12.2026.',title:'Jaudas stends un ziņas braucot vairs neaptur kadrus',changes:[
+  ['Jaudas stends un ziņas braucot',
+   'Pie Gata uz jaudas stenda attēls vairs neraustās, arī kad rezultāts stāv ekrānā',
+   'Līkuma zīmes, radari, čats un zvani braucot parādās bez aizķeršanās']
+ ]},
+ {version:'0.425',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.424',date:'27.12.2026.',title:'Zīmētājā trase turpinās uz priekšu, un no apļa var iebraukt Liepājas ielā',changes:[
   ['Asfalts pie Liepājas ielas',
    'Liepājas ielas galā, kur piebrauc no apļa, vairs nav 17 m grants gabaliņa, tur tagad ir asfalts']
