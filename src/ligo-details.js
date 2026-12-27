@@ -190,7 +190,7 @@ function weeds(){
 }
 
 /** The soil of the banks: the stones and clods of the gravel road on the slope, grass on the back. */
-function soil(){
+export function soil(){
  const m=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
  m.onBeforeCompile=s=>{
   s.uniforms.dirt=groundMaps.dirt;s.uniforms.lawn=groundMaps.lawn;

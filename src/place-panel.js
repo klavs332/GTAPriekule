@@ -9,7 +9,7 @@ const LONG=1600; // the longer side of the saved picture
 const HEAVY=2.6e6; // letters of base64, the inbox takes 2 MB
 const NEAREST=10; // times closer
 // Where a report goes. A copy of the game opened from a file has nowhere to send it.
-export const inbox=host=>host==='priekule.autobums.lv'?'https://draudziba.autobums.lv/api/zinojums':/^(localhost|127\.0\.0\.1)$/.test(host)?'http://'+host+':3091/api/zinojums':'';
+export const inbox=host=>host==='nfspriekule.lv'||host==='priekule.autobums.lv'?'https://draudziba.autobums.lv/api/zinojums':/^(localhost|127\.0\.0\.1)$/.test(host)?'http://'+host+':3091/api/zinojums':'';
 
 /** Where on a canvas a point of the picture falls: the picture's corner x, y and its whole width and height kx, ky. */
 const put=({x,y,kx,ky})=>([u,v])=>[(u-x)*kx,(v-y)*ky];

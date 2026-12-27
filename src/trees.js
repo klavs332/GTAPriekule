@@ -5,8 +5,8 @@
 import * as THREE from 'three';
 import {H} from './height.js';
 import {winter,festive} from './season.js';
-import {crowds} from './crowds.js';
-import {pick,light,poor} from './device.js';
+import {crowds,countAhead} from './crowds.js';
+import {basic,pick,light,poor,plus} from './device.js';
 import {RAIN} from './gloom.js';
 import {sight} from './haze.js';
 import {gusts,windTime,blow} from './wind.js';
@@ -14,7 +14,7 @@ import {kinds,AIRY,LEANING,ROUND,POLLARD,seeded,treeShapes} from './tree-shapes.
 import {barkPictures,leafAtlas} from './tree-pictures.js';
 // Where the detailed tree, the simpler one and the picture of it end, in metres. The last lies
 // beyond the end of the haze in light.js. Over BLEND metres one dissolves into the next.
-const REACH=pick(poor?[24,58,200]:[36,88,258],[46,112,366],[56,132,468],[festive?50:60,138,468]),BLEND=pick(10,14,18);
+const REACH=pick(basic?[8,32,130]:poor?[24,58,200]:[36,88,258],[46,112,366],[56,132,468],[festive?50:60,138,468]),BLEND=pick(10,14,18);
 const STEP=3,SPARE=STEP+1; // the lists are renewed after STEP metres, so they hold a little more
 const TAU=Math.PI*2,variants=kinds.length;
 const VIEWS=4,TILE=pick(96,128,192,256),GRID=8; // pictures of each tree from so many sides
@@ -58,6 +58,10 @@ const lighting=`
   // The sun filters through thin leaves, strongest around gaps in the canopy.
   float rim=(1.-with)*(1.-with),scatter=(.23+.82*rim+.32*max(0.,-facing));
   leaves+=lit*vec3(1.22,1.16,.45)*scatter*through*(.28+.86*through);
+  ${plus?`// Light passing through a single layer of leaves concentrates around
+  // the solar disc. Twigs and leaves deep inside the crown stay dark.
+  float green=smoothstep(.0,.065,material.diffuseColor.g-material.diffuseColor.b);
+  leaves+=lit*vec3(1.65,1.20,.30)*green*rim*rim*rim*through*through;`:''}
   ${light?'':`
   // The waxy upper surface catches small glints. Fade them before individual
   // leaves become subpixel, and broaden the reflection on wet foliage.
@@ -97,7 +101,10 @@ function lit(shader){
    #endif`}
    #if NUM_HEMI_LIGHTS > 0
    // Smooth leaves mirror a little of the sky.
-   reflectedLight.indirectDiffuse+=hemisphereLights[0].skyColor*.007*open*leafy;
+   ${plus&&!festive?`// A waxy leaf seen at a grazing angle reflects a strip of sky.
+   float edge=1.-min(1.,abs(dot(geometryViewDir,geometryNormal)));
+   reflectedLight.indirectDiffuse+=hemisphereLights[0].skyColor*(.003+.026*edge*edge*edge)*open*leafy;`:
+   'reflectedLight.indirectDiffuse+=hemisphereLights[0].skyColor*.007*open*leafy;'}
    #endif`);
 }
 const alphaRule=(soft,layer='0.',blend=false)=>`
@@ -220,6 +227,15 @@ function shapeMaterial(leaves,bark,thin=false){
      skin.a=min(1.,skin.a*.76+coarse.a*.62);`}
      diffuseColor.rgb=mix(vLook.yzw,vec3(.13,.12,.105),foot)*max(.08,rough*1.24-.24)*1.25;
      ${light?'':'slope=(skin.gb-.5)*2.;'}
+     ${plus?`// Fine fissures cross the broad ridges. Reuse this species' bark,
+     // including the pale paper on birch stems, only within a few metres.
+     float detail=1.-smoothstep(3.,14.,vViewPosition.z);
+     if(detail>0.){
+      vec2 scale=vec2(4.,2.);
+      vec3 ridges=textureGrad(bark,vec3(vBark.xy*scale+.31,vBark.z),barkX*scale,barkY*scale).rgb;
+      slope+=(ridges.gb-.5)*.8*detail;
+      diffuseColor.rgb*=1.+detail*(ridges.r-.5)*.42;
+     }`:''}
      ${winter?`// Snow lies on the limbs and the wind has pressed some of it into the bark on one side of the trunk.
      float lies=dot(normalize(vNormal),viewMatrix[1].xyz),blown=.5+.5*dot(normalize(vSpot.xz+vec2(1e-4)),vec2(.45,-.89));
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.72,.80),max(.85*smoothstep(.30,.80,lies+(rough-.7)*.25),.50*smoothstep(.62,1.05,blown+(.7-rough)*.35)));`:`
@@ -382,7 +398,7 @@ function stand(x,z,height,sample){
  return rest<birches?4+Math.floor(rest/birches*1.999):Math.min(3,Math.floor((rest-birches)/(1-birches)*4));
 }
 
-export function vegetation(scene, trees, trunks, renderer=null, simple=null) {
+function grove(trees,trunks){
   const random = seeded();
   // Each type has its own meshes, so the three groups can move independently.
   const groups=Array.from({length:3},()=>({cells:new Map(),meshes:[],generation:0})),cellSize=100;
@@ -471,9 +487,19 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null) {
     cells.get(id).push(tree);
     if(trunks){trunks[index].tree=tree;trunks[index].pose=pose}
   }
-  const batches=[],room=crowds(trees,kindOf,variants);
+  return {groups,groupOf,cellSize,key,packed,dirty,matrix,kindOf};
+}
+const ends=[REACH[0],REACH[1],REACH[2]-BLEND/2-SPARE];
+export function treesAhead(trees,trunks){
+  const plan=grove(trees,trunks);
+  plan.room=countAhead(trees,plan.kindOf,variants,ends.map(to=>to+BLEND/2+SPARE));
+  return plan;
+}
+export function vegetation(scene, trees, trunks, renderer=null, simple=null, plan=grove(trees,trunks)) {
+  const {groups,groupOf,cellSize,key,packed,dirty,matrix}=plan;
+  const batches=[],room=plan.room?plan.room():crowds(trees,plan.kindOf,variants);
   // The last level is gone at its reach.
-  const limits=simple?[135]:[REACH[0],REACH[1],REACH[2]-BLEND/2-SPARE];
+  const limits=simple?[135]:ends;
   function add(mesh){
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*3),3);
@@ -513,13 +539,24 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null) {
       const mesh=new THREE.InstancedMesh(geometry,!bare?lod<2?solid:flat:lod<2?[solid,thin]:thinFlat,room(type,limits[lod]+BLEND/2+SPARE));
       if(bare)mesh.renderOrder=1.62-lod*.01; // from far to near
       mesh.customDepthMaterial=lod<2?solidShadow:flatShadow;
-      // Player-centred streaming handles culling. The sphere always passes the test,
-      // which still sorts the trees into the right shadow map.
-      mesh.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e5);
+      // Distant billboards turn in the shader and cover the whole neighbourhood.
+      if(lod===2)mesh.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e5);
       mesh.castShadow=lod!==1; // the middle ones stand beyond the town map, and the far map takes them anyway
       mesh.receiveShadow=lod===0||lod===1&&!light;
       add(mesh);
     }
+  }
+  // Bound the detailed trees as a group for each camera (including the sun).
+  // Allow for growth and wind in the vertex shader, even on a tilted trunk.
+  const crown=new THREE.Sphere();
+  function includeTree(mesh,index){
+    const g=mesh.geometry;
+    if(!g.boundingSphere)g.computeBoundingSphere();
+    mesh.getMatrixAt(index,matrix);
+    crown.copy(g.boundingSphere);
+    crown.radius+=.2;
+    crown.applyMatrix4(matrix);
+    mesh.boundingSphere.union(crown);
   }
   function refill(group,x,z){
     const {cells,meshes}=group,generation=++group.generation;
@@ -556,6 +593,11 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null) {
     for (const mesh of meshes) {
       mesh.visible = mesh.count > 0;
       if (!mesh.visible) continue;
+      if(!simple&&!mesh.geometry.attributes.plate){
+        mesh.boundingSphere??=new THREE.Sphere();
+        mesh.boundingSphere.makeEmpty();
+        for(let i=0;i<mesh.count;i++)includeTree(mesh,i);
+      }
       for (const attr of [mesh.instanceMatrix,mesh.instanceColor]) {
         attr.clearUpdateRanges();
         attr.addUpdateRange(0,mesh.count*attr.itemSize);
@@ -580,6 +622,8 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null) {
       for(let k=0;k<tree.count;k+=2){
         const mesh=tree.drawn[k],index=tree.drawn[k+1];
         mesh.setMatrixAt(index,tree.matrix);
+        // Keep the new pose inside until the next refill tightens the bounds.
+        if(!simple&&!mesh.geometry.attributes.plate)includeTree(mesh,index);
         mesh.instanceMatrix.addUpdateRange(index*16,16);
         mesh.instanceMatrix.needsUpdate=true;
       }

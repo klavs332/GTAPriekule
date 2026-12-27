@@ -2,12 +2,13 @@ import {build} from 'esbuild';
 import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import {dirname} from 'node:path';
+import {deflateSync} from 'three/examples/jsm/libs/fflate.module.js';
 import {packGrid} from '../src/map-data.js';
 import {later,levelled} from '../src/stream.js';
 import {packSky} from './sky-pack.mjs';
 import {wallImages} from './wall-images.mjs';
 import {startFacts} from './start-facts.mjs';
-import {plainCaches} from './three-caches.mjs';
+import {gameThree} from './three-caches.mjs';
 const read=file=>fs.readFileSync(file,'utf8');
 // Models, pictures, sounds and map data stay out of the code: each part is a script of its own in the page, in base64.
 // The server sends them as files that browsers keep, so a new version downloads only the code. window.dati in src/loader.js reads them.
@@ -21,16 +22,8 @@ const data={name:'dati',setup(b){
   if(!n)throw Error('No long text in vehicles.mjs any more: update tools/build.mjs');
   return {contents};
  });
- // three.js builds a shader again for every new name in customProgramCacheKey, also when the text is the same. Then the one that is there will do:
- // each costs a graphics card on Windows a third of a second.
  b.onLoad({filter:/[\\/]three\.module\.js$/},({path})=>{
-  const miss='if ( program === undefined ) {\n\n\t\t\tprogram = new WebGLProgram( renderer, cacheKey, parameters, bindingStates );',text=plainCaches(read(path));
-  if(text.split(miss).length!==2)throw Error('three.js has changed: update acquireProgram in tools/build.mjs');
-  return {resolveDir:dirname(path),contents:text.replace(miss,()=>`const named=parameters.customProgramCacheKey;parameters.customProgramCacheKey='';
-   const text=program?'':[getProgramCacheKey(parameters),parameters.index0AttributeName,parameters.glslVersion,parameters.vertexShader,parameters.fragmentShader].join('\\n');
-   parameters.customProgramCacheKey=named;
-   if(program===undefined){program=programs.find(p=>p.text===text);if(program)++program.usedTimes}
-   ${miss}program.text=text;`)};
+  return {resolveDir:dirname(path),contents:gameThree(read(path))};
  });
  b.onLoad({filter:/\.(jpg|hdr|bin|mp3|json)$/},({path})=>{
   const name=path.replaceAll('\\','/').replace(process.cwd().replaceAll('\\','/')+'/','');
@@ -63,12 +56,17 @@ for(const name of [...files.keys()].sort()){
     files.get(name).length>150000||later(name)&&name.startsWith('data/web/')?name:name.replace(/[^/]+$/,'')+(levelled(name)?'limenis':'');
   parts.set(key,[...parts.get(key)||[],name]);
 }
+// GitHub takes no file over 100 MiB, so what gets smaller lies packed in the page. The server and src/stream.js unpack it.
+// Not with zlib of Node: its bytes differ between versions, and the server must build the very same page.
+const LIMIT=104e6;
+function packed(bytes){const small=deflateSync(bytes,{level:9});return small.length<bytes.length*.9?Buffer.from(small):null}
 const texts=[...parts.values()].map(names=>{
   if(names.some(n=>later(n)!==later(names[0])))throw Error('Mixed loading stages: '+names);
   // The model's typed arrays require an aligned start.
   if(names[0].endsWith('.ao.bin'))names.reverse();
   const bytes=Buffer.concat(names.map(n=>files.get(n))),id=createHash('sha256').update(bytes).digest('base64url').slice(0,20);
-  return {text:bytes.toString('base64'),open:`<script type="text/plain" class="dati" data-id="${id}" data-files="${names.map(n=>n+' '+files.get(n).length).join()}">`};
+  const small=packed(bytes);
+  return {text:(small||bytes).toString('base64'),open:`<script type="text/plain" class="dati" data-id="${id}"${small?' data-packed="1"':''} data-files="${names.map(n=>n+' '+files.get(n).length).join()}">`};
 });
 const game='/*spele*/'+out.outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
 const html=read('src/index.html')
@@ -84,6 +82,7 @@ const html=read('src/index.html')
 .replace('<!--DATI-->',()=>texts.map(t=>t.open+t.text+'</script>\n').join(''))
 .replace('/*GAME*/',()=>game)
 .replace('<!--THREE-->',()=>'<!-- '+read('node_modules/three/LICENSE')+' -->');
+if(Buffer.byteLength(html)>LIMIT)throw Error('Priekule.html is '+Buffer.byteLength(html)+' bytes, over '+LIMIT+': GitHub would refuse it and no version could be released. Make some data smaller.');
 fs.writeFileSync('Priekule.html.tmp',html);
 fs.renameSync('Priekule.html.tmp','Priekule.html');
 console.log('Priekule.html',Buffer.byteLength(html),'bytes, code',game.length,'and',texts.length,'parts of data');

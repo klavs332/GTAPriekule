@@ -170,6 +170,14 @@ const coating={
    if(carPoint.y>.90&&carPoint.z<1.78)outgoingLight*=.105;
   `,
  mirror:'outgoingLight=env*.72;',
+ // For every part of a car of others on a phone, see plain-car.js.
+ street:`
+   outgoingLight=outgoingLight*look.x+incident(ray,look.w)*(look.y+look.z*fresnel);
+   // The frames of the windows on the E46 are of one piece with its chrome, and black.
+   if(look.y>.6&&look.y<.7&&carPoint.y>.90&&carPoint.z<1.78)outgoingLight*=.105;
+   vec3 glow=vec3(smoothstep(.35,1.,current.x)*step(0.,carPoint.z),smoothstep(.12,.98,current.y)*(burn.g>.5&&burn.b<.9?step(carPoint.z,0.):1.),current.z);
+   outgoingLight+=(burn.b>.9?diffuseColor.rgb:burn)*dot(glow,power)*(.7+.6*abs(2.*fract(carPoint.y*24.)-1.)); // the ribs of the glass
+  `,
  alloy:'outgoingLight=outgoingLight*.46+env*(.28+.32*fresnel);',
  rim:`
    // The hub and spokes are painted, the turned lip and brake rotor are bare metal.
@@ -258,14 +266,14 @@ if(ultra){
   glass:`
    vec3 dye=vec3(.004,.007,.008);
    ${heated}
-   vec4 pane=windowpane(dye*nightState[0].w,face,eye,gl_FrontFacing?.46:.82);
+   vec4 pane=windowpane(dye*nightState[0].w,face,eye,gl_FrontFacing?.46:.82,carPoint);
    outgoingLight=pane.rgb;diffuseColor.a=pane.a;
   `,
   chrome:coating.chrome.replace(/outgoingLight=outgoingLight\*\.19[^;]*;/,'outgoingLight=outgoingLight*.08+env*vec3(.80,.815,.83)*(.84+.16*fresnel)+sunGlint(face,eye,.05)*.2;'),
   bright:'outgoingLight=outgoingLight*.08+env*vec3(.80,.815,.83)*(.84+.16*fresnel)+sunGlint(face,eye,.05)*.2;',
   gloss:'outgoingLight=outgoingLight*.9+env*(.045+.955*fresnel)+sunGlint(face,eye,.03)*.02;',
   alloy:'outgoingLight=outgoingLight*.46+env*(.30+.40*fresnel)+sunGlint(face,eye,.18)*.09;',
-  clear:'vec4 pane=windowpane(vec3(0.),face,eye,.9);outgoingLight=pane.rgb;diffuseColor.a=pane.a;',
+  clear:'vec4 pane=windowpane(vec3(0.),face,eye,.9,carPoint);outgoingLight=pane.rgb;diffuseColor.a=pane.a;',
   tail:'outgoingLight=outgoingLight*.91+env*(.06+.72*fresnel*fresnel)+sunGlint(face,eye,.03)*.02;',
   plastic:coating.hardware+dusty('.8'),
   black:coating.black+dusty()

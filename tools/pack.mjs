@@ -14,7 +14,28 @@ function pack(ext,compress,unpack){
   fs.writeFileSync(html+ext,compress());
 }
 pack('.gz',()=>zlib.gzipSync(page,{level:9}),zlib.gunzipSync);
-pack('.br',()=>zlib.brotliCompressSync(page,{params:{[K.BROTLI_PARAM_QUALITY]:fast?5:11,[K.BROTLI_PARAM_LGWIN]:fast?22:24,[K.BROTLI_PARAM_SIZE_HINT]:page.length}}),zlib.brotliDecompressSync);
+// The installed release helper copies four fixed filenames. A split game never uses
+// the whole-page .br (the server compresses the shell and each asset separately).
+// Use that slot for seekable MP3s and the domain handover video. The server carries only their byte offsets.
+let server=fs.readFileSync('server/server.mjs','utf8').replace(/\r\n/g,'\n');
+if(page.includes('<script>/*spele*/')&&page.includes('class="dati"')){
+  const index={};
+  fs.writeFileSync(html+'.br','RADIO1\n');
+  let offset=7;
+  for(const file of fs.readdirSync('muzika').sort()){
+    if(!file.endsWith('.instrumental.mp3'))continue;
+    const bytes=fs.readFileSync('muzika/'+file);
+    index[file]={offset,size:bytes.length};
+    fs.appendFileSync(html+'.br',bytes);
+    offset+=bytes.length;
+  }
+  const intro=fs.readFileSync('server/numurzimes.mp4');
+  index['numurzimes.mp4']={offset,size:intro.length};
+  fs.appendFileSync(html+'.br',intro);
+  if(!server.includes('/*RADIO*/{}'))throw Error('Missing radio marker in server/server.mjs');
+  server=server.replace('/*RADIO*/{}',()=>JSON.stringify(index));
+}else pack('.br',()=>zlib.brotliCompressSync(page,{params:{[K.BROTLI_PARAM_QUALITY]:fast?5:11,[K.BROTLI_PARAM_LGWIN]:fast?22:24,[K.BROTLI_PARAM_SIZE_HINT]:page.length}}),zlib.brotliDecompressSync);
+fs.writeFileSync(to+'server.mjs',server);
 // Shell scripts must not carry Windows line endings.
-for(const f of ['server.mjs','uzstadit.sh','palaist.sh','UZSTADISANA.md'])fs.writeFileSync(to+f,fs.readFileSync('server/'+f,'utf8').replace(/\r\n/g,'\n'));
+for(const f of ['uzstadit.sh','palaist.sh','UZSTADISANA.md'])fs.writeFileSync(to+f,fs.readFileSync('server/'+f,'utf8').replace(/\r\n/g,'\n'));
 for(const f of fs.readdirSync(to))console.log(to+f,(fs.statSync(to+f).size/1e6).toFixed(2),'MB');

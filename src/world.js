@@ -1,5 +1,6 @@
 import {perf} from './perf-log.js';
 import {available,loadCar} from './car-assets.js';
+import {within} from './own-error.js';
 import * as T from 'three';
 import {H,clamp,roadHeight} from './height.js';
 import {schoolRoof,overSchool} from './school-roof.js';
@@ -22,11 +23,12 @@ import {paging} from './paging.js';
 import {bladeView} from './in-view.js';
 import {isLandmark} from './landmarks.js';
 import {landmarkOf} from './ahead.js';
-import {carSteps,makeCar} from './cars.js';
+import {carSteps} from './cars.js';
 import {atOnce,gradual,left} from './steps.js';
 import {scuffPaint} from './scuffs.js';
 import {cabinWork,later} from './cabin-finish.js';
 import {quietShaders,shaderWork,compileParts} from './shader-work.js';
+import {samples} from './plain-car.js';
 import {carDamage} from './car-damage.js';
 import {breakableGlass} from './broken-glass.js';
 import {sizeOf,wade} from './contact.js';
@@ -38,7 +40,7 @@ import {xbox} from './xbox.js';
 import {ios17} from './graphics-choice.js';
 import {basicRenderer,simpleTree} from './basic-renderer.js';
 import {gameContext} from './webgl.js';
-import {level,light,medium,pick,poor,rememberSlow,slowWatch,touch,ultra,plus,apple,crisp} from './device.js';
+import {basic,level,light,medium,pick,poor,rememberSlow,slowWatch,touch,ultra,plus,hd,apple,crisp,clear,climb} from './device.js';
 import {haunt,peers} from './peers.js';
 import {everyOutfit} from './outfits.js';
 import {beamHaze} from './beam-haze.js';
@@ -57,7 +59,7 @@ import {drifts} from './drifts.js';
 import {rainfall} from './rain.js';
 import {schoolyard} from './schoolyard.js';
 import {decorations} from './holiday.js';
-import {vegetation} from './trees.js';
+import {vegetation,treesAhead} from './trees.js';
 import {props} from './props.js';
 import {architecture,nearbyBuildings} from './buildings.js';
 import {blocks,flats} from './flats.js';
@@ -82,8 +84,9 @@ import {yards as gardens} from './yards.js';
 import {liepajasYards} from './liepajas-yards.js';
 import {streetLife} from './street-life.js';
 import {greenery} from './greenery.js';
+import {braluKapi} from './bralu-kapi.js';
 import {juduKapi} from './judu-kapi.js';
-import {CALM,CRISP,effectSwitch,pictureFor,pictureQuality,viewShare} from './quality.js';
+import {CALM,CLEAR,CRISP,effectSwitch,pictureFor,pictureQuality,viewShare} from './quality.js';
 import {postEffects} from './post.js';
 import {soften} from './post-fine.js';
 import {passersBy} from './life-models.js';
@@ -92,6 +95,7 @@ import {driftWalls} from './drift-walls.js';
 import {driftCrowd} from './drift-crowd.js';
 import {speedEnvelope,speedView} from './speed-view.js';
 import {looker} from './look.js';
+import {frameBudget,gpuSample} from './frame-budget.js';
 import {streetMirror} from './street-mirror.js';
 import {cabinMask} from './cabin-mask.js';
 import {CABIN,LENS,ROAD,headMovement,lensAt,lookDown,onScreen,sharper,wideShare} from './view-fit.js';
@@ -156,7 +160,18 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  // What is hidden finds its place when it is shown again. Hundreds of parts wait like that: workshops, other cars, people.
  scene.updateMatrixWorld=force=>{const {children}=scene;for(let i=0;i<children.length;i++)if(children[i].visible||force)children[i].updateMatrixWorld(force)};
  if(!basicView){await ready();packSky(skyTexture())}
+ const blind=basicView||!renderer.extensions.has('KHR_parallel_shader_compile'); // see fleet()
+ // Where fleet() needs every model before the drive, let two arrive at a time while the town is built.
+ if(blind&&!light&&!touch&&!xbox&&!navigator.connection?.saveData){
+  const queue=Object.keys(specs).filter(kind=>!available(kind));
+  async function fetchCars(){
+   while(queue.length)try{await loadCar(queue.shift())}catch{} // fleet() can try again
+  }
+  void fetchCars();void fetchCars();
+ }
  await step(.40);
+ const woodland=basicView?undefined:treesAhead(town.trees,trunks);
+ if(woodland)await step(.41);
  if(!basicView)attachPhotos(town);
  const inStrips=picturesIn(renderer);
  /** Sends every picture of these materials to the graphics card, one at a time, and large ones in strips while he drives. Most are only known to the shader: tyres, leaves, the light in a cabin. */
@@ -166,7 +181,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  // False behind the loading screen, true once somebody is driving.
  let gentle=false;
- const {all:drawAll,meet}=firstDraws({renderer,scene,camera,samples:light?0:4}),prepare=basicView?()=>()=>true:shaderWork({renderer,scene,camera,upload,meet,driving:()=>gentle});
+ const {all:drawAll,parts:drawParts,meet}=firstDraws({renderer,scene,camera,samples:light?0:4}),prepare=basicView?()=>()=>true:shaderWork({renderer,scene,camera,upload,meet,driving:()=>gentle});
+ // Under the lamps of another scene the same car needs other shaders, and a picture of its own to draw first with them.
+ if(!basicView)prepare.within=(scene,camera)=>shaderWork({renderer,scene,camera,upload,meet:firstDraws({renderer,scene,camera,samples:light?0:4}).meet,driving:()=>gentle});
  const sites=[],excluded=new Set([kings.store,kings.canopy]);
  // Most of the town is merged into nameless meshes. Remember which module made each, for look().
  let tagged=0;const madeBy=new Map();
@@ -176,7 +193,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(basicView)return;
   const all={traverse:f=>{for(const o of things)o.traverse(f)},traverseVisible(){}}; // not a group: the lights would count twice
   if(ultra&&renderer.extensions.has('EXT_color_buffer_float'))all.traverse(o=>{for(const m of [].concat(o.material||[]))soften(m)});
-  renderer.compile(all,camera,scene);
+  prepare.compile(all);
  }
  // The lights and the haze come first, every shader depends on them.
  const updates=basicView?[]:[from('light',lights(scene,renderer))];
@@ -208,6 +225,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const yards=from('verges',verges(scene,town,yardExclusions,basicView));
  await step(.51);
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
+ if(light&&!basicView)scene.add(...samples());
  const land=from('ground',ground(scene,basicView));
  if(!basicView){
   // One corner pixel of a canvas goes to the graphics card, so that what was drawn on it is carried out now, see step() in ground.js.
@@ -221,12 +239,13 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  const track=from('ligo-scene',ligoScene(scene));updates.push(land,track);
  let bays,heaps,saloons;
+ const extra=(name,make)=>basic?null:from(name,make()); // nobody needs it to drive
  // In parts, so that the loading bar moves and the page keeps answering.
- for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks,renderer,basicView?simpleTree:null))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>centre],[.55,()=>yards],
+ for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks,renderer,basicView?simpleTree:null,woodland))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>centre],[.55,()=>yards],
     [.56,()=>bays=from('parked',parked(scene))],[.62,()=>from('buildings',architecture(scene,town,excluded,nearby))],[.63,()=>from('wall-photos',photoWalls(scene,town))],[.65,()=>from('props',props(scene,town,basicView))],[.66,()=>from('schoolyard',schoolyard(scene))],
-    [.66,()=>from('holiday',decorations(scene))],
+    [.66,()=>extra('holiday',()=>decorations(scene))],
     // Each books its room before the next one looks for some, so the order matters.
-    [.66,()=>saloons=from('e46-yard',yardE46(scene,prepare))],[.66,()=>from('liepajas-yards',liepajasYards(scene))],[.66,()=>from('yards',gardens(scene,town,yardExclusions))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('greenery',greenery(scene,town))],[.67,()=>from('judu-kapi',juduKapi(scene))],[.67,()=>from('airfield-yard',airfieldYard(scene))],[.67,()=>heaps=from('drifts',drifts(scene))]]){
+    [.66,()=>saloons=from('e46-yard',yardE46(scene,prepare))],[.66,()=>extra('liepajas-yards',()=>liepajasYards(scene))],[.66,()=>extra('yards',()=>gardens(scene,town,yardExclusions))],[.67,()=>extra('street-life',()=>streetLife(scene,town))],[.67,()=>from('bralu-kapi',braluKapi(scene))],[.67,()=>extra('greenery',()=>greenery(scene,town))],[.67,()=>from('judu-kapi',juduKapi(scene))],[.67,()=>from('airfield-yard',airfieldYard(scene))],[.67,()=>heaps=from('drifts',drifts(scene))]]){
   const update=make();if(update)updates.push(update);await step(part);
  }
  packNormals(scene);standStill(scene);const thin=hazeEnd(scene),lawn=bladeView(scene);
@@ -259,15 +278,29 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(kind)studio=garageStudio(renderer,kind,dressed(kind));
  }
  function keyOf(kind){return kind+JSON.stringify(lookOf(kind)??0)}
+ /** True once setCar can take the model without building the rest in one frame. Shaders may still be pending. */
  function ahead(kind){
-  if(spare&&(!kind||spare.key!==keyOf(kind))){spare.auto.dispose();spare=null}
-  if(!kind||spare)return;
-  spare=Object.assign(built(kind),{key:keyOf(kind)}); // the same object: ready() replaces itself on it
+  if(spare&&(!kind||spare.key!==keyOf(kind))){if(spare.auto)spare.auto.dispose();else spare.cancel();spare=null}
+  if(!kind||spare)return !!spare?.auto;
+  spare=Object.assign(growing(kind),{key:keyOf(kind)}); // the same object: ready() replaces itself on it
+  return false;
  }
  /** A car whose shaders are begun in the next frame and not all at once: ready() works on them until it says true. */
- function built(kind){
-  const made=build(kind);speedFx.protect(made.auto.group);made.auto.connectMirrors(reflected.texture);
+ function built(kind,made=build(kind)){
+  speedFx.protect(made.auto.group);made.auto.connectMirrors(reflected.texture);
   made.ready=()=>{made.ready=prepare(made.auto.group)};return made;
+ }
+ /**
+  * The same, but the car itself is built a few milliseconds a frame as well: at once it takes up to a quarter of a second, and a phone stood still for
+  * more than a second. Only as much as leaves room for the frame itself: at 144 a second it has 7 ms. whole() builds the rest at once, for whoever takes it sooner.
+  */
+ function growing(kind){
+  // A cabin can already have a lighting job when the rest of the car has no dispose() yet.
+  const pending=[],work=gradual(parts(kind)),go=ms=>later(()=>work.work(ms),pending),made={
+   cancel(){for(const drop of pending)drop();pending.length=0},
+   whole(){if(!made.auto){go(Infinity);pending.length=0;built(kind,Object.assign(made,work.made))}return made},
+   ready(){if(go(shows>70?3:6))made.whole()}};
+  return made;
  }
  /** Is the car asked for with ahead() finished? Works on it for a few milliseconds. Also true when there is nothing to wait for. */
  function finished(kind){
@@ -276,7 +309,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   return !spare.ready;
  }
  /** The glass that can break and the scratches are part of the shaders, so they come with the car. */
- function build(kind){const auto=later(()=>makeCar(kind,lookOf(kind)));scuffPaint(auto.chassis);return {auto,glass:breakableGlass(auto,sizeOf({kind}),kind)}}
+ function build(kind){return later(()=>atOnce(parts(kind)))}
+ function*parts(kind,look=lookOf(kind)){const auto=yield*carSteps(kind,look);yield;scuffPaint(auto.chassis);return {auto,glass:breakableGlass(auto,sizeOf({kind}),kind)}}
  /**
   * The new car is his at once. During play the old one is still seen in its place until the shaders of the new one are there:
   * drawn without them the picture stood still, up to five seconds. `change` is null or {old,made}.
@@ -285,9 +319,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  function setCar(kind){
   accident.stop();tray.off();
   let old=null;
-  if(body){const from=auto,hurt=damage;old={group:body,drop(){scene.remove(from.group);hurt.dispose();from.dispose()}}}
+  if(body){const from=auto,hurt=damage,plain=slim;old={group:body,drop(){scene.remove(from.group);plain?.far.dispose();hurt.dispose();from.dispose()}}}
   if(change){old.drop();old=change.old;change=null} // chosen again before the last one was ever seen
-  const made=spare?.key===keyOf(kind)?spare:gentle?built(kind):build(kind),{glass}=made;if(made===spare)spare=null;
+  const made=spare?.key===keyOf(kind)?spare.whole?.()||spare:gentle?built(kind):build(kind),{glass}=made;if(made===spare)spare=null;
   auto=made.auto;body=auto.group;car.kind=kind;size=dimensions[kind];
   damage=carDamage({car:auto,kind,size:sizeOf(car),scene,ground:surfaceAt,blocked,glass,onGlass,shatter:debris.shatter});
   if(car.blows)car.blows.length=0;
@@ -299,7 +333,16 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   auto.connectMirrors(reflected.texture);
   body.rotation.order='YXZ';
   if(old&&gentle&&made.ready)change={old,made};else{old?.drop();scene.add(body)}
+  slim=basic&&kind!=='getz'?{far:farCar(auto,true),ready:null}:null;
   marks.reset();mirrorTime=Infinity;
+ }
+ /** With the simplest graphics his own car is a plain one, too, as long as he looks at it from behind. */
+ let slim=null;
+ function slimmer(whole){
+  if(!slim)return;const {far}=slim;
+  if(!far.mesh){if(far.work(2))slim.ready=prepare(far.mesh);return}
+  if(slim.ready?.())slim.ready=null;
+  far.show(!whole&&!slim.ready);
  }
  /** Is the old car still shown? Its place is that of the new one. */
  function changing(){
@@ -320,8 +363,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   * colour drawn into their pictures and are built again, and so is any car with another kit or on its way back to a factory colour not seen yet.
   */
  function tryOn(look){
+  if(auto.snow)auto.snow.value=0;
   const again=()=>{trial=look;try{setCar(car.kind)}finally{trial=null}};
-  if((look.kit||null)!==dress)return again();
+  if((look.kit||null)!==dress||look.livery!==auto.livery)return again();
   if(look.color!==colour){
    const paint=look.color||stock.get(car.kind);
    // The E46 has a second paint, for its small parts.
@@ -370,17 +414,22 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let sag=0,sagRate=0; // how far the body is pressed into its springs after a jump
  let intro=false,distance=8.8,bob=0,slant=0;
  let sway=0;
- const heavy=()=>{rememberSlow();onHeavy()},watch=ultra?slowWatch(heavy,.024):!light||touch&&!poor?slowWatch(heavy):()=>{};
+ const heavy=()=>{if(!hd)rememberSlow();onHeavy()},watch=ultra?slowWatch(heavy,.024):poor||light&&xbox?()=>{}:slowWatch(heavy);
  let spared=false; // the player has asked for fewer pictures, so they do not mean a slow computer
+ const timer=plus&&!basicView?gpuSample(renderer.getContext()):null;
+ let budget;
  let sizeKey,quality,effects,farther,shows=0; // shows: how many frames a second the screen is known to show
+ let roomy=clear; // the cheapest graphics with time for a clear picture: a good chip, or only 30 frames to show
  let half=1;const paces=new Map(); // half: the share of 60 frames that a phone means to show, paces: what it has found out about each pace of its screen
  /** `screen` is how many frames a second the screen shows, when the player wants them all, or CALM for few. Otherwise 0. `every`: see pictureFor(). */
  function aim(screen=0,every=1){
-  const known=pictureFor(poor?'poor':level,screen,ultra,!touch,plus,every),{rate}=known,key=known.key+(crisp?'.asais':''),lowest=crisp?known.lowest*1.5/CRISP:known.lowest;spared=screen===CALM;
+  const known=pictureFor(hd?'hd':poor?'poor':level,screen,ultra,!touch,plus,every),{rate}=known;roomy=clear||touch&&poor&&rate<=36;
+  if(plus){budget=frameBudget(rate);timer?.rest()}
+  const key=known.key+(crisp||clear?'.asais':''),lowest=known.lowest*(crisp?1.5/CRISP:roomy?.75:1);spared=screen===CALM;
   let own=touch&&paces.get(key);
   if(!own){
    let known;try{known=Number(localStorage.getItem(key))||1}catch{}
-   paces.set(key,own={quality:pictureQuality(lowest,known,rate),farther:viewShare(Math.min(rate,60))});
+   paces.set(key,own={quality:pictureQuality(lowest,known,rate,plus),farther:viewShare(Math.min(rate,60))});
   }
   sizeKey=key;({quality,farther}=own);sight.goal=farther.value;half=touch?Math.min(1,rate/60):1;
   if(!touch||!effects)effects=effectSwitch(plus?.68:.9);
@@ -391,8 +440,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  /** For a phone: how many frames its screen shows just now, and whether it draws every one of them or every second. */
  function pace(screen,step){
   if(screen===ticks&&step===every)return;
-  const size=quality.value;ticks=screen;every=step;aim(screen,step);perf.event('kadru solis',screen+' / '+step);
-  if(size!==quality.value)resize();
+  const size=quality.value,was=roomy;ticks=screen;every=step;aim(screen,step);perf.event('kadru solis',screen+' / '+step);
+  if(size!==quality.value||was!==roomy)resize();
  }
  // Inside a garage, and while a car rolls out of one, the camera stands on the forecourt instead.
  let room=0;const stand=new T.Vector3(),gaze=new T.Vector3(),middle=new T.Vector3();
@@ -406,9 +455,13 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   shape=width/height;
   // The middle of a bent picture is spread out, so a strong card draws it finer.
   const finer=ultra?sharper(shape,seat.curve):1;
-  const ratio=Math.min(scale*finer,pick(poor?1.25:crisp?CRISP:1.5,2,1.65,2),Math.sqrt(pick(touch?poor?480000:crisp?1100000:900000:poor?700000:1200000,touch?1200000:1700000,2350000,finer>1?10400000:8400000)/(width*height)));
+  const density=hd?2.5:pick(poor?roomy?CLEAR:1.25:crisp?CRISP:1.5,2,1.65,2);
+  const pixels=hd?2000000:pick(touch?poor?basic?600000:roomy?850000:480000:crisp?1100000:900000:poor?700000:1200000,touch?1200000:1700000,2350000,finer>1?10400000:8400000);
+  const ratio=Math.min(scale*finer,density,Math.sqrt(pixels/(width*height)));
   post.scale=post.reconstruct?quality.value:1;
-  renderer.setDrawingBufferSize(width,height,post.reconstruct?ratio:ratio*quality.value); // both at once: each on its own makes the picture anew
+  // An internal scale change with TAA leaves the display buffer intact.
+  if(!post.reconstruct||renderer.getPixelRatio()!==ratio||canvas.width!==Math.floor(width*ratio)||canvas.height!==Math.floor(height*ratio))
+   renderer.setDrawingBufferSize(width,height,post.reconstruct?ratio:ratio*quality.value);
   tall=post.scale*renderer.domElement.height;
   camera.aspect=shape;camera.updateProjectionMatrix();
  }
@@ -562,6 +615,14 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const pipesOf=id=>(id==='me'?auto:company.shape(id))?.pipes;
  const sources=[];
  function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[],course=null,drift=null,life=null){
+  // The town is behind the garage menu. Only advance the selected models.
+  if(services.boxes.indoors){
+   changing();
+   if(spare?.ready?.())spare.ready=null;
+   if(studio)return studio.draw(shape);
+   services.boxes.update(dt,car.x,car.z);
+   services.boxes.interior(renderer,shape,dt);return;
+  }
   perf.to('kamera un auto');
   const fall=accident.progress===null?null:accident.step(dt);
   if(fall)Object.assign(car,{x:fall.x,z:fall.z,dir:wrap(fall.dir),speed:fall.v*Math.cos(fall.way-fall.dir),slip:0,steer:fall.steer,
@@ -571,6 +632,15 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   camera.aspect=shape;
   if(Math.abs(speed)>1&&!spared)watch(apple&&quality.capped?1/60:real*half,shows); // an iPhone that saves its battery shows 30, whatever is drawn
+  if(Math.abs(speed)>1)climb(real,half===1&&quality.value>.98&&farther.value===1);
+  const driving=budget&&real>0&&real<.25&&Math.abs(speed)>1&&!reel&&!inspecting&&!staged;
+  const measure=driving&&timer&&!perf.on;
+  if(budget){
+   if(!measure)timer?.rest();
+   if(driving)budget.frame(real,measure?timer.read():0,quality.value===1);
+   else budget.rest();
+   post.shadowSlices=budget.slices;
+  }
   if(dt>0&&Math.abs(speed)>1&&farther.frame(real,quality.spent))sight.goal=farther.value;
   if(dt>0&&Math.abs(speed)>1&&quality.frame(real)){
    perf.event('izšķirtspēja',quality.value.toFixed(2));post.enable(effects(quality.value));resize();land.grass(quality.value);
@@ -614,14 +684,13 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // The wheels keep the same clock as the tumble. Once airborne the Getz
   // stops throwing snow and casting a pair of upright beams on the road.
   const rolling=fall&&!fall.upright;
-  auto.update(fall?.elapsed??dt,rolling?Math.abs(speed):speed,steer,braking&&!rolling,inside&&!reel?.outside,car.spin,rolling?0:lampGlass(),car.engine?.rpm,car.spinRear);
+  auto.update(fall?.elapsed??dt,rolling?Math.abs(speed):speed,steer,braking&&!rolling,inside&&!reel?.outside,car.spin,rolling?0:lampGlass(),car.engine?.rpm,car.spinRear);slimmer(inside||inspecting||!!reel||!!fall||services.boxes.filming);
   if(air||under)marks.reset();
   else if(!fall)marks.add(car,auto,type,dt);
   else if(fall.upright)marks.add({...car,slip:fall.slide*.24,phys:null},auto,type,dt); // four furrows in the gravel
   const ploughs=!(air?.flying||air?.roof||rolling),snow=ploughs?heaps.press(car,sizeOf(car)):null,heap=snow?.sunk||0;
   if(ploughs&&!under)wade(car,snow);
   airLife(dt,car,others,life,tall);
-  powder(dt,rolling||under||air?.flying||air?.roof?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,soil.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460,heap);
   if(winter)for(const o of others)if(Math.abs(o.speed)>.5&&Math.hypot(o.x-x,o.z-z)<120){const snow=heaps.press(o,sizeOf(o));if(o.real)wade(o.real,snow)} // friends slow down on their own screens
   if(inspecting&&v>.15&&!staged)recentre();
   if(showing&&!drag)orbit=wrap(orbit+dt*.28);
@@ -641,6 +710,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const folk=task.races?.folk;company.update(dt,folk?others.concat(folk.car):others,camera);waiting.update(dt,folk,camera.position);if(reel)company.film({x:Infinity,z:0}); // no names in a scene
   errand.update(dt,task.i,task.act,car,tall,task.cargo);tray.update(auto,task.cargo);services.update(dt,x,z,sky.night,task.shop||'');starts.update(dt,x,z,sky.night,task.races?.list,task.races?.active,task.races?.goal);
   perf.to('dūmi un pēdas');patrol(dt,others,sky.night);smoke(dt,smoking,camera,tall,pipesOf,chassisOf);fire(dt,smoking,camera,tall,sky.night,chassisOf,pipesOf);
+  powder(dt,rolling||under||air?.flying||air?.roof?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,soil.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460,heap,others,company.shape,camera);
   marks.others?.(dt,others,company.shape,camera,tall);
   burn(dt,car,auto,others,company.shape,camera,tall,sky.night);
   tornitis.paint(dt,tall);splash(dt,car,tall);envelope.update(dt,speed,inside);
@@ -727,13 +797,19 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   rain(dt,camera,tall,car,others);lawn(camera,x,z);
   if(studio)return studio.draw(shape);
   if(basicView)return renderer.render(scene,camera);
-  perf.to('ūdens spogulis');water.reflect(renderer,scene,camera,dt);perf.to('zīmēšana');
-  mask(inside&&post.masks);
-  // From the driver's seat a phone goes without the blur: little of it is seen there, and the car can be drawn first.
-  speedFx.render(renderer,camera,filmed||staged||inside&&level!=='full'?0:envelope.blur,dir+car.slip+(behind?Math.PI:0),behind?-pitch:pitch,body,auto.cabinGroup);
-  mask(false);
-  perf.to('slapja iela');if(mirrored)mirrored(body,dt,inside);else if(inspecting&&!staged&&!change)reflectStreet();
+  if(measure)timer.begin();
+  try{
+   perf.to('ūdens spogulis');water.reflect(renderer,scene,camera,dt);perf.to('zīmēšana');
+   mask(inside&&post.masks);
+   // From the driver's seat a phone goes without the blur: little of it is seen there, and the car can be drawn first.
+   speedFx.render(renderer,camera,filmed||staged||inside&&level!=='full'?0:envelope.blur,dir+car.slip+(behind?Math.PI:0),behind?-pitch:pitch,body,auto.cabinGroup);
+   mask(false);
+   perf.to('slapja iela');if(mirrored)mirrored(body,dt,inside,budget?.reflectionDelay);else if(inspecting&&!staged&&!change)reflectStreet();
+  }finally{if(measure)timer.end()}
+  // A shader built on the way stays too: thrown away with a piece of the ground, it would stop him again at the next visit.
+  const {length}=renderer.info.programs;if(length!==held){prepare.keep();held=length}
  }
+ let held=0;
  function picture(target,x,z,dir,pitch=0,zoom=1,hour=13,life=null,lift=2.45){
    const now=sky.hour;setHour(hour); // compared with photographs taken by day
    // A second view of our own geometry.
@@ -790,7 +866,6 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   do await step(.98,true);while(gl.getSyncParameter(done,gl.SYNC_STATUS)!==gl.SIGNALED&&!gl.isContextLost()&&performance.now()-from<15000);
   gl.deleteSync(done);
  }
- const blind=basicView||!renderer.extensions.has('KHR_parallel_shader_compile'); // see fleet()
  /**
   * What would only make him wait before the first drive, a car at each step. `true` after a small step, the next may follow in the next frame.
   * A weak phone has no memory for cars nobody sees, except for those whose model it has already.
@@ -829,7 +904,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   * Where the browser cannot build shaders beside the game (Firefox), each one that is new while driving stops the picture for a third of a second.
   * So there every model that can come along is made once before the drive, and its shaders stay. One at a time, on the start page if there is time.
   */
- const cars=[],known=new Set(),outfits=everyOutfit(Object.keys(specs),touch||xbox||light);
+ const cars=[],known=new Set(),missed=new Set(),outfits=everyOutfit(Object.keys(specs),touch||xbox||light);
  function*stranger({kind,ghost,...look}){const auto=yield*carSteps(kind,{remote:true,plate:'BEMBIS',...look});if(ghost)haunt(auto.group);return auto}
  async function fleet(enough,step){
   if(!blind||touch||light)return;
@@ -837,10 +912,13 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    const {kind}=outfit;
    if(enough())return;
    if(known.has(outfit))continue;
-   await Promise.race([loadCar(kind).catch(()=>{}),new Promise(done=>setTimeout(done,10000))]);
-   if(!available(kind))continue;
+   if(!available(kind)){
+    if(missed.has(kind))continue;
+    await within(loadCar(kind).catch(()=>{}),10000);
+    if(!available(kind)){missed.add(kind);continue}
+   }
    const auto=atOnce(stranger(outfit)),before=renderer.info.programs.length;known.add(outfit);
-   renderer.compile(auto.group,camera,scene);
+   prepare.compile(auto.group);
    // Kept until everything has been drawn once. A car without a shader of its own has nothing to show there.
    if(renderer.info.programs.length>before)cars.push(auto);else auto.dispose();
    await step((i+1)/outfits.length);
@@ -861,7 +939,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(enough())return;
    if(!available(kind))continue;
    const work=gradual(stranger(outfit));while(!work.work(enough()?Infinity:8))await pause();
-   const auto=work.made,old=new Set(programs);renderer.compile(auto.group,camera,scene);prepare.keep();known.add(outfit);
+   const auto=work.made,old=new Set(programs);prepare.compile(auto.group);prepare.keep();known.add(outfit);
    const fresh=programs.filter(p=>!old.has(p));
    while(!enough()&&!fresh.every(p=>p.isReady()))await pause(true);
    if(!enough()){for(const p of fresh)p.getUniforms();for(const _ of meet(auto.group,false)){await pause();if(enough())break}}
@@ -878,16 +956,31 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   track.build();track(2100,-1300);await step(.02);
   for(const [i,f] of updates.entries()){if(enough())return;f(at.x,at.z);await step(.02+.13*(i+1)/updates.length)}
   scene.updateMatrixWorld(true);
-  await compileParts(renderer,scene,camera,part=>step(.15+.2*part));
+  await compileParts(renderer,scene,camera,part=>step(.15+.2*part),enough);
   if(enough())return;
-  post.compile();await fleet(enough,part=>step(.35+.6*part));
+  post.compile();await fleet(enough,part=>step(.35+.45*part));
   const {programs}=renderer.info;
   while(!enough()){
    const done=programs.filter(p=>p.isReady()).length;if(done===programs.length)break;
-   await step(.35+.65*done/programs.length,true);
+   await step(.35+.45*done/programs.length,true);
+  }
+  // Drivers finish a program on its first draw. Use the same small target and record of drawn programs as warm().
+  if(enough())return;
+  for(const part of drawParts(cars,4)){
+   await step(.8+.15*part);
+   if(enough())return;
+  }
+  if(!light)for(const bytes of townPictures()){
+   if(bytes)await step(.95);
+   if(enough())return;
   }
   // Nobody waits for these, and the page says that all is ready.
   if(!blind&&!touch&&!xbox&&!enough())meeting=strangers(enough,(part,wait)=>step(1,wait)).catch(e=>console.warn(e));
+ }
+ function* townPictures(){
+  const all=new Set();
+  scene.traverse(o=>{for(const m of [].concat(o.material||[],o.customDepthMaterial||[]))all.add(m)});
+  yield* upload([...all]);
  }
  /** Gets everything ready for the first drive. Tells how long its parts took, in milliseconds: the wait for the shaders and the first drawing with each. */
  async function warm(){
@@ -903,12 +996,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   for(const [i,f] of updates.entries()){f(car.x,car.z);await step(.68+.08*(i+1)/updates.length)}
   if(basicView){unveiled=true;land.gently(gentle=true);await step(.98);return took}
   const handing=performance.now(); // the shaders begin here
-  if(touch||xbox)await compileParts(renderer,scene,camera,part=>step(.76+.02*part,true));
-  else renderer.compile(scene,camera);
+  if(touch||xbox)await compileParts(renderer,scene,camera,part=>step(.76+.02*part));
+  else{renderer.compile(scene,camera);services.boxes.room()}
   await fleet(()=>false,part=>step(.76+.02*part));
   // All cars far away share one shader. A box is enough of a car for it, otherwise the first player far down the street stops the picture.
   const box=new T.Group(),far=farCar({group:box,chassis:box.add(new T.Mesh(new T.BoxGeometry(),new T.MeshPhongMaterial())),wheels:[]});
-  far.work(Infinity);renderer.compile(far.mesh,camera,scene);cars.push({group:far.mesh,dispose:far.dispose});
+  far.work(Infinity);prepare.compile(far.mesh);cars.push({group:far.mesh,dispose:far.dispose});
   post.compile();updates[0].prime(scene);
   // The browser builds the shaders in the background. Where it cannot, all of them count as ready at once.
   const from=performance.now(),{programs}=renderer.info;let most=-1,moved=from;
@@ -923,12 +1016,13 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   took.shaders=performance.now()-handing;const drawing=performance.now();
   // What three asks about each of them at first use, also for those that are not in sight yet.
   for(const [i,p] of [...programs].entries()){if(p.isReady())p.getUniforms();if(i%20===19)await step(.98)}
-  if(!light)drawAll(cars);
+  // A phone gets a few at a time: it must go on answering.
+  if(light)for(const _ of drawParts(cars,6))await step(.98);else drawAll(cars);
   // three.js measures a thing when it first looks for it, and the fences of the town alone have 120 000 corners.
   scene.traverse(o=>{const g=o.geometry;if(g&&!o.isInstancedMesh&&!g.boundingSphere&&g.attributes.position)g.computeBoundingSphere()});
   took.first=performance.now()-drawing;prepare.keep();for(const auto of cars)auto.dispose();cars.length=0;
   // The first look at a wood or a workshop would otherwise wait for its pictures.
-  if(!light){const all=new Set();scene.traverse(o=>{for(const m of [].concat(o.material||[],o.customDepthMaterial||[]))all.add(m)});let n=0;for(const _ of upload([...all]))if(n++%12===11)await step(.98)}
+  if(!light)for(const bytes of townPictures())if(bytes)await step(.98);
   await sitInside();unveiled=true;pages?.begin(car.x,car.z);
   // From here on somebody is driving: a jump to the start of a race must not stop the picture.
   land.gently(gentle=true);return took;
@@ -939,6 +1033,21 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // Its shadow is in the big map of the standing things, which is not redrawn by itself.
   scene.traverse(o=>{if(o.isDirectionalLight)o.shadow.needsUpdate=true});
  }
+ /**
+  * Gets the things of an acted scene ready behind its loading screen, while they are still hidden. Shown any earlier, the next frame would wait for
+  * all their shaders at once, and that screen would stand still for seconds.
+  */
+ const curtain=basicView?null:shaderWork({renderer,scene,camera,upload,shadows:set=>updates[0].shades(set,camera),driving:()=>false});
+ async function rehearse(set){
+  if(basicView)return;
+  const frame=()=>new Promise(ok=>requestAnimationFrame(ok));
+  try{
+   const ready=curtain(set);while(!ready()&&!ready()&&!ready())await frame(); // nobody drives, so three parts a frame
+   let since=performance.now();
+   for(const _ of meet(set))if(performance.now()-since>8){await frame();since=performance.now()}
+   updates[0].prime(set);await frame();await frame(); // the shadows are drawn with the next picture
+  }catch(e){console.warn('Ainas sagatavošana: '+e.message)}
+ }
  /** An acted scene takes the camera and the colours. Afterwards the driver sits where the scene has left him, or `null` twice: as before. */
  function film(next){
   if(next&&!reel)before=mode;body.visible=true;
@@ -948,7 +1057,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  return {basicView,/** Whether the houses he may see from here are back in memory, see paging.js. */get near(){return !pages||pages.ready},pages,/** The player looks at his car from all sides. */get looking(){return inspecting},/** On a computer: he drives before the shaders of all the other cars are there. */get early(){return !touch&&!xbox&&!light&&known.size<outfits.length},/** Below 1 a leap is shown in slow motion. */get rate(){return leap.rate},film,bend:shown.bend,seat:()=>auto,peer:id=>company.shape(id),
   /** Into the driver's seat for the race after a scene, and out of it again to the view the player had. */
   sit(on){if(on)mode=1;else if(before!==null)mode=before;if(!on)before=null},
-  crash,overturn,crashHits:accident.hits,crashRunUp:accident.runUp,get crashing(){return accident.progress},wreck,
+  rehearse,crash,overturn,crashHits:accident.hits,crashRunUp:accident.runUp,get crashing(){return accident.progress},wreck,
   /** The seat and the screen: per cent, centimetres and the radius of the screen in millimetres. */
   setFit({field,up,back,curve}){
    Object.assign(seat,{field:field/100,up:up/100,back:back/100,curve});
@@ -960,7 +1069,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(peeked)[mode,inspecting]=on?[1,false]:peeked;
    if(!on)peeked=null;
   },
-  studioCar,
+  studioCar,beginFrame:prepare.beginFrame,
   /** The cars of a race that may start soon, see peers.js. */
   caps:tins,expect:company.expect,ahead,finished,get changing(){return !!change},visit:land.visit,warm,shadersAhead,resize,reset,rest,straighten,cycle,lookBack(on){backward=on},inspect,show,stage,turnStage,turnTo,setCar,neon,tryOn,screen(rate){shows=rate},pace,get spent(){return quality.spent},get sharp(){return quality.value},get far(){return farther.value},raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting||wasBehind?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

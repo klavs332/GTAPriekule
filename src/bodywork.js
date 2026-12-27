@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {light} from './device.js';
 import {surface,ultraSurface} from './car-finish.js';
 
 // Smooth car bodies described by a plan outline, vertical profiles and a roof
@@ -269,6 +270,7 @@ export function artwork(w,h,fromX,toX,fromY,toY,paint){
 /** Clear-coated paint, plastic, lamps and glass share a program per layer. */
 export function coachwork([map,mask],{shine=70,arches=null,glass=false,lights}){
  const m=new T.MeshPhongMaterial({map,shininess:shine,specular:shine>100?0x303030:0x777777,side:T.DoubleSide,transparent:glass,depthWrite:!glass});
+ if(light&&!glass)arches||=[0,0,0,0]; // one program for all its parts
  m.defines={NO_SNOW:1};m.userData.finish=mask;if(!glass)m.userData.body='art';
  m.customProgramCacheKey=()=>'coachwork'+(glass?'g':'')+(arches?'a':'');
  m.onBeforeCompile=shader=>{
@@ -289,7 +291,7 @@ export function coachwork([map,mask],{shine=70,arches=null,glass=false,lights}){
   `).replace('#include <specularmap_fragment>','float specularStrength=trim.r*1.7;').replace('#include <opaque_fragment>',ultraSurface?`{
    ${ultraSurface.begin}
    ${glass?`
-    vec4 pane=windowpane(vec3(.004,.007,.008)*nightState[0].w,face,eye,gl_FrontFacing?.46:.82);
+    vec4 pane=windowpane(vec3(.004,.007,.008)*nightState[0].w,face,eye,gl_FrontFacing?.46:.82,body);
     outgoingLight=rollOff(pane.rgb);diffuseColor.a=pane.a;
    `:`
     // The artwork tells paint from trim, lamps and seals by their gloss.

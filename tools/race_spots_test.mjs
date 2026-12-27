@@ -3,7 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:'src',contents:`export {raceSpots,nearRace,RING} from './race-spots.js';export {kinds,kindOf,signSVG} from './race-kinds.js';export {events,typeName} from './career.js';
+const out=await build({stdin:{resolveDir:'src',contents:`export {raceSpots,nearRace,RING} from './race-spots.js';export {kinds,kindOf,signSVG} from './race-kinds.js';export {events,typeName,career} from './career.js';
+ export {routes} from './routes.js';export {courses,gridOf} from './together.js';
+ export {surface,wheelGround,onPond,specs} from './town.js';export {gripOn} from './dynamics.js';
+ export {tuned} from './tuning.js';export {PACKED_ICE} from './gramzda-ice.js';
  export {closest,onAirfield,spawn,car,blocked} from './town.js';export {shops} from './places.js';export {missions} from './missions.js';export {racerOf} from './street-racers.js';export {streetFolk} from './street-stand.js';export {footing} from './life.js'`},
  bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const G=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
@@ -68,4 +71,33 @@ test('Beside every start of a street drag a person waits with his car, off the a
   Object.assign(p,{x:m.x,z:m.z});folk.step(.01,p,true);assert.ok(folk.near.man.hidden,id+' steps aside');
   assert.equal(folk.step(.01,p,false),0);assert.equal(folk.near,null,'gone while something else goes on');
  }
+});
+
+test('Gramzdas ledus aplis is on the frozen quarry only in winter',async()=>{
+ globalThis.location={search:'?ziema',pathname:'/'};
+ let W;
+ try{W=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64')+'#winter')}
+ finally{delete globalThis.location}
+ const r=W.routes.gramzda,id=r.id,spot=W.nearRace(r.start.x,r.start.z);
+ assert.equal(spot.id,id);assert.equal(spot.kind,'aplis');
+ assert.ok(W.career().open(id)&&W.courses.includes(r));
+ assert.equal(r.laps,3);assert.equal(r.grid(4).length,4);assert.equal(W.gridOf(r).length,8);
+ assert.deepEqual(r.p[0],r.p.at(-1));
+ for(let i=r.first;i<r.first+(r.last-r.first)/r.laps;i++){
+  const [x,z,half]=r.track[i],dir=r.heading(i);
+  assert.equal(half,10);
+  for(const d of [-11,-9,0,9,11]){
+   const u=x+Math.cos(dir)*d,v=z+Math.sin(dir)*d;
+   assert.ok(W.onPond(u,v));
+   assert.equal(W.surface({x:u,z:v}).type,Math.abs(d)<half?W.PACKED_ICE:2);
+  }
+ }
+ const car=W.specs.golf3,hold=spec=>W.gripOn(spec.tyre,W.PACKED_ICE,true);
+ assert.ok(Math.abs(hold(W.tuned(car,{radzes:true}))/hold(car)-1.8)<1e-6);
+ for(const place of W.gridOf(r))assert.ok(W.wheelGround({...place,kind:'golf3'}).every(g=>g===W.PACKED_ICE));
+ assert.ok(!G.routes[id]&&!G.courses.some(o=>o.id===id)&&!spots.some(o=>o.id===id));
+ const summer=G.career({saved:JSON.stringify({wins:{[id]:2},best:{[id]:212}})});
+ assert.ok(!summer.open(id));
+ const winter=W.career({saved:JSON.stringify(summer.state)});
+ assert.equal(winter.state.wins[id],2);assert.equal(winter.state.best[id],212);
 });

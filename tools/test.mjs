@@ -42,7 +42,7 @@ const bundle=await build({
     export {simulationClock} from './timing.js';
     export * from './impacts.js';
     export {Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3} from 'three';
-    export {meshCell,roadVectors,architecture,nearbyBuildings} from './buildings.js';
+    export {meshCell,roadVectors,roadRows,architecture,nearbyBuildings} from './buildings.js';
     export {sites,landmark} from './landmarks.js';
     export {attachPhotos,cropAspect} from './wall-photos.js';
     export {sites as shops} from './shops.js';
@@ -78,7 +78,7 @@ const {
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,raceRings,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  nightSky,kits,kitsOf,kitOf,specs,move,routes,race,races,rivals,bump,warning,racingLine,pushOf,PROUD,levels,contest,score,nearness,cruise,chain,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,nearby,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth,gps
+  nightSky,kits,kitsOf,kitOf,specs,move,routes,race,races,rivals,bump,warning,racingLine,pushOf,PROUD,levels,contest,score,nearness,cruise,chain,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,nearby,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,roadRows,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth,gps
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys(),...designs.keys(),kings.canopy,kings.store]);
@@ -274,9 +274,17 @@ test('The school has three storeys of windows on all four sides, clear of the st
   globalThis.document={createElement:()=>({getContext:()=>context})};
   try{
     const geo=landmark(627441591,town.buildings.find(b=>b.i===627441591).measure).children[0].geometry;
-    const ray=new Raycaster(),mesh=new Mesh(geo,new MeshBasicMaterial({side:DoubleSide}));
+    const ray=new Raycaster(),mesh=new Mesh(geo.clone(),new MeshBasicMaterial({side:DoubleSide}));
+    // Rays along one line of windows only meet the triangles that reach that line, a few of the many thousand.
+    const at=geo.attributes.position,all=geo.index?[...geo.index.array]:Array.from({length:at.count},(_,i)=>i);let line='';
+    const only=(axis,v)=>{
+      if(line===axis+v)return;line=axis+v;
+      const get=i=>axis==='x'?at.getX(i):at.getZ(i),list=[];
+      for(let i=0;i<all.length;i+=3){const a=get(all[i]),b=get(all[i+1]),c=get(all[i+2]);if(!(Math.min(a,b,c)>v+1e-3||Math.max(a,b,c)<v-1e-3))list.push(all[i],all[i+1],all[i+2])}
+      mesh.geometry.setIndex(list);
+    };
     // Glass stands back from the wall, so a ray at a window goes deeper than one beside it.
-    const deep=(x,y,z,dx,dz)=>{ray.set(new Vector3(x,y,z),new Vector3(dx,0,dz));return ray.intersectObject(mesh)[0].distance};
+    const deep=(x,y,z,dx,dz)=>{if(dx)only('z',z);else only('x',x);ray.set(new Vector3(x,y,z),new Vector3(dx,0,dz));return ray.intersectObject(mesh)[0].distance};
     const column=(x,z,dx,dz)=>{let rows=0,inside=false;for(let y=.7;y<9.9;y+=.05){const hit=deep(x,y,z,dx,dz)>40.03;if(hit&&!inside)rows++;inside=hit}return rows};
     for(const i of [-7,-4,-2,2,4,7])for(const s of [-1,1])assert.equal(column(-2.39+s*(i*3.23+.3),s*51.15,0,-s),3,'long side '+s+', bay '+i);
     for(const i of [-2,0,2])assert.equal(column(65.1,-(i*3.82+.3),-1,0),3,'east end, bay '+i);
@@ -288,7 +296,7 @@ test('The school has three storeys of windows on all four sides, clear of the st
     // The string courses end at the corners instead of sticking out into the air.
     geo.computeBoundingBox();const {min,max}=geo.boundingBox;
     assert.ok(min.x>-30.4&&max.x<25.9,'within the stair and eaves: '+min.x+' '+max.x);
-    geo.dispose();
+    geo.dispose();mesh.geometry.dispose();
   }finally{delete globalThis.document}
 });
 test('Own photo remains centred and on the correct wall after footprint reversal and refinement',()=>{
@@ -883,7 +891,7 @@ test('The streak origin follows the projected road direction, independent of cam
 
 test('Every car in the garage is a finite, light enough model that turns its wheels',t=>{
   assert.equal(winter,false);
-  assert.deepEqual(garage.map(g=>g.id),['bmw','golf','golf3','golf3t','bora','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63','xc60','e91','e46t','cls500','civic','t5']);
+  assert.deepEqual(garage.map(g=>g.id),['bmw','golf','golf3','golf3t','bora','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63','xc60','e91','e46t','cls500','gc8','gsx','c5','civic','t5']);
   for(const [id,model] of fleet){
     let triangles=0,meshes=0;
     model.group.updateMatrixWorld(true);
@@ -2428,12 +2436,12 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
   assert.ok(triangles<150000,'triangles '+triangles);
   // Parked cars appear one by one, inside the outlines that stop a car.
   for(const s of services.filter(s=>s.id.startsWith('placis')||s.id==='turbo')){
-    // A visit to Hades Garage can already start loading the nearby lot.
+    // A visit to H.G. can already start loading the nearby lot.
     const site=yard.sites.find(x=>x.shop===s),n=site.sale.length;
     assert.equal(site.wait.length+site.autos.length,n);
     if(s.id==='turbo')assert.deepEqual(site.wait.map(({kind})=>kind),['bmw','bmw']);
-    else {assert.equal(n,baysOf(s).length);assert.ok(n===(s.id==='placis3'?5:s.id==='placis2'?8:7))}
-    if(s.id==='placis3')assert.ok(!blocked(...spot(s,4.15,8.4),.9),'nothing stops a car in an empty bay');
+    else {assert.equal(n,baysOf(s).length);assert.ok(n===(s.id==='placis3'?8:s.id==='placis2'?8:7))}
+    if(s.id==='placis3')assert.ok(blocked(...spot(s,4.15,8.4),.9),'the sixth bay is occupied');
     globalThis.document={createElement:()=>({getContext:()=>context})}; // the police car draws its own stickers
     try{
       yard.update(.1,s.x,s.z,0,s.id);
@@ -2471,7 +2479,7 @@ test('The four garages let every car in and stop one that is taken',()=>{
       for(let v=-6;v<=end;v+=.25)assert.ok(fits(v,dir),id+' garage '+(i+1)+' at '+v);
       const g=gates[i];g.open=false;assert.ok(fits(end,dir)&&!fits(row.door,dir),id+' behind a shut door');g.open=true;
     }
-    assert.deepEqual([atRow(...spot(s,u,8)).i,inRow(...spot(s,u,8)),inRow(...spot(s,u,2))],[i,true,false]);
+    assert.deepEqual([atRow(...spot(s,u,8)).i,inRow(...spot(s,u,8)),inRow(...spot(s,u,1.5))],[i,true,false]);
   }
   const {boxes}=yard,look=i=>boxes.cars[i]?.group,run=(n,v,...cars)=>{for(let k=0;k<n||k<9999&&!cars.every(look);k++)yard.update(.1,...spot(s,row.middle(2),v),0,'')};
   boxes.set([{kind:'golf',color:'#6da31c',rust:0},{kind:'t5',away:true},null,{kind:'bora',nose:true,rust:0}]);
@@ -2766,7 +2774,7 @@ test('A drift contest pays for sliding along the track, more beside a wall, and 
   r=go('dubults2',{seconds:5,hit:t=>t>4.99?5:0});assert.ok(r.run.points<50);assert.equal(r.pending,0);r=go('dubults2',{seconds:5,hit:t=>t>4.9?1:0});assert.ok(r.run.points>300);
   r=contest({id:'dubults2',snow:true,player:far()});assert.equal(r.field.length,3);assert.equal(r.place,3);
   const [x,z]=r.back();assert.ok(onAirfield(x,z)&&gapAt(r.route.walls,x,z)>3);
-  for(const k of ['civic','t5','golf3','golf3t','bora','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true])for(const id of ['eduards','eriks','tomass','klavs','janka','madara','rolands','justs','marks','sintija','donats'])assert.ok(score(id,k,snow)>=100,id+' '+k);
+  for(const k of ['gc8','gsx','c5','civic','t5','golf3','golf3t','bora','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true])for(const id of ['eduards','eriks','tomass','klavs','janka','madara','rolands','justs','marks','sintija','donats'])assert.ok(score(id,k,snow)>=100,id+' '+k);
 });
 test('Cars slide along the barriers and never get through them',()=>{
   const {walls,track,heading}=trackOf('klavs2');
@@ -2804,7 +2812,7 @@ test('A drift counts in summer too, an ordinary bend does not',()=>{
   }
 });
 test('Turning tightly at walking pace is no drift, in any car',()=>{
-  for(const kind of ['civic','t5','golf3','golf3t','bora','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true]){
+  for(const kind of ['gc8','gsx','c5','civic','t5','golf3','golf3t','bora','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true]){
    for(const id of ['eduards2','drifts1','drifts2']){
     const r=contest({id,snow,against:kind}),c={...far(),...r.grid,steer:0,turn:0,spin:0,phys:null,kind,spec:specs[kind]};
     while(r.state!=='done'){if(r.state==='run')drive(.01,{forward:c.speed<4.2,back:false,left:false,right:true,hand:false},0,snow,c);r.step(.01,c)}
@@ -2970,4 +2978,12 @@ test('Bunka survey, road bridges, border and shared GPS coordinates',()=>{
    assert.ok(Math.abs(H(X,Z)-H(X+2*Math.sin(dir),Z-2*Math.cos(dir)))<.4);
   }
  }
+});
+
+test('Street segments at both edges of a building row stay in map order',()=>{
+  const roads=[[0,500,0,-900],[0,384,0,-2],[0,-250,0,.1],[0,10,1,0],[0,384,1,0],[0,-251,0,1]];
+  const near=roadRows(roads);
+  assert.deepEqual(near([{x:0,z:0},{x:0,z:133}]),roads.slice(0,4));
+  assert.deepEqual(near([{x:0,z:-134}]),[roads[0],...roads.slice(2,4),roads[5]]);
+  assert.deepEqual(near([{x:0,z:2000}]),[]);
 });

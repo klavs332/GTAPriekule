@@ -1,0 +1,71 @@
+// The room behind the garage doors has lamps of its own, so a car needs other shaders there than in the street. Nobody may wait for them.
+//   node tools/hangar_test.mjs
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {fileURLToPath} from 'node:url';
+import {build} from 'esbuild';
+const paper=()=>new Proxy(function(){},{apply:()=>paper(),get:(t,k)=>k==='measureText'?()=>({width:10}):k==='getImageData'||k==='createImageData'?(a,b,w=a,h=b)=>({width:w|0,height:h|0,data:new Uint8ClampedArray((w|0)*(h|0)*4)}):k===Symbol.toPrimitive?()=>0:paper(),set:()=>true});
+globalThis.document={createElement:()=>({width:1,height:1,style:{},getContext:paper,toDataURL:()=>''})};
+const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
+ export {workshops} from './workshops.js';export {shops} from './places.js';export {isRow} from './places.js';export {Scene} from 'three'`},
+ bundle:true,write:false,format:'esm',platform:'node',target:'es2022',loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary'}});
+const {workshops,shops,isRow,Scene}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+
+test('Passing the garages only prepares parked cars, one shader step per frame even before they are visible',()=>{
+ const shop=shops.find(isRow),calls=[];
+ let frame=0;
+ const {boxes}=workshops(new Scene(),()=>{const steps=[];calls.push(steps);return ()=>steps.push(frame)>=20});
+ const update=distance=>{frame++;boxes.update(1/60,shop.x+distance,shop.z)};
+ const mine={kind:'golf3',away:true},parked={kind:'golf'};
+ boxes.set([mine,parked,null,null]);
+ for(let i=0;i<2000&&!calls.length;i++)update(100);
+ assert.equal(calls.length,1);
+ for(let i=0;i<10;i++)update(100);
+ assert.equal(calls[0].length,11,'work continues before the doors come into view');
+ for(let i=0;i<600;i++)update(0);
+ assert.equal(new Set(calls[0]).size,20);
+ assert.equal(calls.length,1,'no second copy of the car on the road');
+ assert.ok(boxes.cars[1]);assert.equal(boxes.cars[0],null);
+ const idle=boxes.ahead();
+ for(let i=0;i<2000&&!idle.next().done;i++)update(0);
+ assert.equal(calls.length,2,'idle work can finish the spare model between driving frames');
+ boxes.wait({kind:'bmw'});assert.equal(calls.length,2,'no synchronous build when selecting an overflow car');
+ for(let i=0;i<2000&&calls.length===2;i++)update(0);
+ assert.equal(calls.length,3);
+});
+
+test('In the hangar a plain shape stands in for a car until its shaders for the lamps in there are ready',()=>{
+ const asked={town:[],hall:[]},ready={town:false,hall:false,room:false};let room=null,drawn=0;
+ const ask=place=>group=>{asked[place].push(group);return ()=>ready[group===room?'room':place]};
+ const prepare=Object.assign(ask('town'),{within(scene,camera){assert.equal(room,null,'one room');assert.ok(camera.isPerspectiveCamera);room=scene;return ask('hall')}});
+ const {boxes}=workshops(new Scene(),prepare),shop=shops.find(isRow),kinds=['bmw','golf'];
+ const frames=(n,look=()=>{})=>{for(let i=0;i<n;i++){boxes.update(1/60,shop.x,shop.z);boxes.interior({render(scene){if(ready.room){assert.equal(scene,room);look()}else{drawn++;assert.ok(scene!==room&&!scene.children.length&&scene.background.equals(room.background),'only the dark before the room has its shaders')}}},1.6,1/60)}};
+ const inside=group=>{for(let o=group;o;o=o.parent)if(o===room)return group.visible;return false};
+ // Behind the loading screen, with nobody in it: its own shaders begin.
+ boxes.room();assert.deepEqual(asked.hall,[room]);assert.equal(boxes.interior(null,1,0),false);
+ boxes.inventory(kinds.map(kind=>({kind,nose:false})));boxes.focus(0);frames(300);assert.equal(drawn,300);assert.deepEqual(asked.hall,[room],'no car before the room');ready.room=true;frames(600);
+ const [first]=asked.hall.slice(1);assert.ok(first,'the first car is built');
+ assert.equal(asked.hall.length,2,'the next one waits for it');assert.equal(asked.town.length,0,'and nobody asks for the street yet');
+ assert.ok(!inside(first));
+ boxes.depart=kinds[0];ready.hall=true;frames(30);
+ assert.ok(!inside(first));assert.equal(asked.hall.length,2,'no more previews while preparing to drive out');
+ boxes.focus(0);assert.equal(boxes.depart,null);frames(600);
+ assert.equal(asked.hall.length,3);for(const group of asked.hall.slice(1))assert.ok(inside(group));
+ // With nothing else to do: he may drive out next.
+ assert.equal(asked.town[0],first);ready.town=true;frames(60);assert.deepEqual(asked.town,asked.hall.slice(1));
+ boxes.focus(-1);assert.ok(!inside(first));assert.equal(boxes.interior(null,1,0),false);
+ boxes.focus(0);frames(1);assert.ok(inside(first),'the second time at once');assert.equal(asked.hall.length,3);
+});
+
+test('On a phone, finishing a car in the street before the first visit does not prepare it for the hangar',()=>{
+ const town=[],hall=[];let ready=false;
+ const prepare=Object.assign(g=>{town.push(g);return ()=>true},{within:()=>g=>{hall.push(g);return ()=>g===hall[0]||ready}});
+ const {boxes}=workshops(new Scene(),prepare),stock=[{kind:'bmw',nose:false}];
+ boxes.set(stock);boxes.inventory(stock);boxes.now(0);assert.ok(boxes.finish());
+ assert.equal(town.length,1);assert.equal(hall.length,0);
+ boxes.focus(0);const shop=shops.find(isRow);
+ const draw=()=>{boxes.update(.25,shop.x,shop.z);boxes.interior({render(){}},1.6,1/60)};
+ draw();assert.equal(hall.length,2);assert.equal(hall[1],town[0]);
+ const shown=()=>{for(let g=town[0];g;g=g.parent)if(g===hall[0])return true;return false};
+ assert.ok(!shown());ready=true;draw();assert.ok(shown());
+});

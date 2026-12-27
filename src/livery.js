@@ -2,6 +2,8 @@
 // paint from the side and from above, so it fits any body and keeps its gloss, seams and scratches. Both flanks are alike,
 // mirrored, so there is no lettering. The boss of the Līgo track has a car of his own, painted in audi80.js.
 import * as T from 'three';
+import {harlequins} from './paints.js';
+import {panels,doors} from './harlequin.js';
 import {pick} from './device.js';
 
 // The picture: the flank (z from the nose at the left, height) above the view from above (z, x).
@@ -204,19 +206,17 @@ function picture(id,base){
 
 // Panels drawn in one picture with their windows and trim tell paint by its gloss, as in rust.js.
 const skin='smoothstep(.40,.47,trim.r)*(1.-smoothstep(.51,.53,trim.r))*(1.-step(.02,trim.g+trim.b))';
-function lay(m,livery,base,art){
+function lay(m,design,base,art){
  const before=m.onBeforeCompile,key=m.customProgramCacheKey();
- m.customProgramCacheKey=()=>key+'-livery'+(art?'-art':'');
+ m.userData.dressed=true; // plain-car.js leaves it as it is
+ m.customProgramCacheKey=()=>key+design.key+(art?'-art':'');
  m.onBeforeCompile=(shader,renderer)=>{
   before.call(m,shader,renderer);
-  Object.assign(shader.uniforms,{livery:{value:livery},liveryBase:{value:base}});
+  Object.assign(shader.uniforms,design.uniforms,{liveryBase:{value:base}});
   shader.vertexShader='varying vec3 liveryAt,liveryUp;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n liveryAt=position;liveryUp=normal;');
-  shader.fragmentShader='uniform sampler2D livery;uniform vec3 liveryBase;varying vec3 liveryAt,liveryUp;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  shader.fragmentShader=design.declare+'uniform vec3 liveryBase;varying vec3 liveryAt,liveryUp;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    {
-    vec3 up=normalize(liveryUp);float z=liveryAt.z/${LONG.toFixed(3)}+.5;
-    vec3 side=texture2D(livery,vec2(z,1.-(${SIDE.toFixed(3)}-liveryAt.y)/${TALL.toFixed(3)})).rgb;
-    vec3 top=texture2D(livery,vec2(z,1.-(${(SIDE+GAP+TOP/2).toFixed(3)}+clamp(liveryAt.x,-1.02,1.02))/${TALL.toFixed(3)})).rgb;
-    vec3 drawn=mix(top,side,smoothstep(.50,.62,abs(up.x)));
+${design.draw}
     // What the panel has of its own, drawn seams and shades, stays on top.
     const vec3 grey=vec3(.3,.59,.11);
     drawn*=clamp(dot(diffuseColor.rgb,grey)/max(.0005,dot(liveryBase,grey)),0.,1.25);
@@ -225,9 +225,19 @@ function lay(m,livery,base,art){
  };
 }
 /** Dresses a finished car in the livery `id`, over the paint it has. `base` is that paint, a THREE.Color. Returns a function that frees the picture. */
-export function dress(group,id,base){
- if(!liveries[id]||typeof document==='undefined')return ()=>{};
- const paint=new T.Color().copy(base),map=picture(id,'#'+paint.getHexString()),done=new Set();
- group.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.userData.body&&!done.has(m)){done.add(m);lay(m,map,paint,m.userData.body==='art')}});
- return ()=>map.dispose();
+export function dress(group,id,base,kind,ends){
+ const mix=harlequins.find(p=>p.id===id);
+ if(mix ? !doors[kind] : !liveries[id]||typeof document==='undefined')return ()=>{};
+ const paint=base.clone(),map=mix?null:picture(id,'#'+paint.getHexString()),done=new Set();
+ const design=mix?panels(kind,ends,mix.tones.map(c=>new T.Color(c))):illustration(map);
+ group.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.userData.body&&!done.has(m)){done.add(m);lay(m,design,paint,m.userData.body==='art')}});
+ return ()=>map?.dispose();
+}
+
+function illustration(map){
+ return {key:'-livery',uniforms:{livery:{value:map}},declare:'uniform sampler2D livery;',draw:`
+    vec3 up=normalize(liveryUp);float z=liveryAt.z/${LONG.toFixed(3)}+.5;
+    vec3 side=texture2D(livery,vec2(z,1.-(${SIDE.toFixed(3)}-liveryAt.y)/${TALL.toFixed(3)})).rgb;
+    vec3 top=texture2D(livery,vec2(z,1.-(${(SIDE+GAP+TOP/2).toFixed(3)}+clamp(liveryAt.x,-1.02,1.02))/${TALL.toFixed(3)})).rgb;
+    vec3 drawn=mix(top,side,smoothstep(.50,.62,abs(up.x)));`};
 }

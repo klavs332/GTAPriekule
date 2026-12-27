@@ -2,11 +2,12 @@ import * as T from 'three';
 import {roadHeight} from './height.js';
 import {atVecpils,circuit,walls,lanes,local} from './vecpils.js';
 import {edges as ligoEdges,grid,route as oval,ligoStart,beside,tracks as ligoTracks,closeTo} from './ligo.js';
-import {light,medium,pick} from './device.js';
+import {basic,light,medium,pick} from './device.js';
 import {festive} from './season.js';
-import {ligoDetails,earthBanks} from './ligo-details.js';
+import {ligoDetails,earthBanks,soil} from './ligo-details.js';
+import {sample} from './shader-work.js';
 
-const PLAIN=pick(18,28,38); // metres to a piece of the tyre wall, beyond which all of it is plain
+const PLAIN=basic?0:pick(18,28,38); // metres to a piece of the tyre wall, beyond which all of it is plain
 // Repeated shapes are instanced. Only the nearby sections need individual
 // tyre profiles. A continuous dark core remains visible from across the field.
 function build(group,cross=false){
@@ -225,7 +226,7 @@ function build(group,cross=false){
 }
 export function ligoScene(scene){
  let verge;
- const cross=new T.Group();cross.name='Vecpils';cross.visible=false;scene.add(cross);
+ const cross=new T.Group();cross.name='Vecpils';cross.visible=false;scene.add(cross,sample(soil(),'Vecpils vaļņi'));
  const group=new T.Group(),here=new T.Vector2();group.name='Līgo';scene.add(group);let details=null;
  /** Ahead of time, while loading: otherwise the first drive there freezes the picture. */
  update.build=()=>{if(group.children.length)return;if(light||medium)build(group);else details=ligoDetails(group)};

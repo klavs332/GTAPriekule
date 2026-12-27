@@ -27,7 +27,7 @@ export function firstDraws({renderer,scene,camera,samples}){
    for(const o of list){o.visible=true;o.frustumCulled=false;o.children=[];o.layers.mask=1;o.onBeforeRender=o.onAfterRender=nothing;if(o.isInstancedMesh)o.count||=1}
    // In the scene itself: under the lamps of another one three.js would look for every shader again, now and once more in the town.
    scene.children=[...children.filter(o=>o.isLight),...list];shadowMap.autoUpdate=scene.matrixWorldAutoUpdate=false;
-   renderer.setRenderTarget(target);renderer.render(scene,camera);
+   renderer.setRenderTarget(target);renderer.render(scene,camera);return true;
   }catch(e){console.warn('Pirmā zīmēšana: '+e.message)}
   finally{
    Object.assign(scene,{children,matrixWorldAutoUpdate});renderer.setRenderTarget(was);shadowMap.autoUpdate=autoUpdate;
@@ -37,14 +37,20 @@ export function firstDraws({renderer,scene,camera,samples}){
    });
   }
  }
- /** One small thing with every shader there is in the scene and in `cars`, all at once. */
- function all(cars=[]){
+ /** One small thing with every shader there is in the scene and in `cars`, `most` in one picture. */
+ function*parts(cars=[],most=Infinity){
   const best=new Map(),weight=o=>{const g=o.geometry;return (g.index||g.attributes.position)?.count??Infinity};
   const see=o=>{for(const p of fresh(o))if(!(weight(best.get(p)??o)<weight(o)))best.set(p,o)};
   scene.traverse(see);for(const auto of cars)auto.group.traverse(see);
-  for(const p of best.keys())drawn.add(p);
-  if(best.size)draw([...new Set(best.values())]);
+  const list=[...new Set(best.values())];
+  // The player can leave the start page between batches. Leave the rest for warm().
+  for(let i=0;i<list.length;i+=most){
+   const batch=list.slice(i,i+most),programs=batch.flatMap(fresh);
+   if(draw(batch))for(const p of programs)drawn.add(p);
+   yield (i+batch.length)/list.length;
+  }
  }
+ const all=cars=>{for(const _ of parts(cars));};
  const carrier=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({visible:false}));carrier.geometry.boundingSphere=new T.Sphere();
  /**
   * For what comes into the picture in the middle of a drive, a little in each frame. A car is fifty meshes, two megabytes and a dozen shaders,
@@ -73,5 +79,5 @@ export function firstDraws({renderer,scene,camera,samples}){
   }
   while(plain.length){draw(plain.splice(0,PART>>15));yield PART}
  }
- return {all,meet};
+ return {all,parts,meet};
 }

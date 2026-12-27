@@ -49,6 +49,7 @@ function take(){
 
 /** Aizsūta versijas komitu uz GitHub. Ja main pa to laiku aizgājis tālāk, to ievieno, nevis pārraksta. */
 function share(version){
+  let why='';
   for(let i=0;i<5;i++){
     git('fetch','--quiet','github','main');
     const main=git('rev-parse','FETCH_HEAD');
@@ -61,9 +62,11 @@ function share(version){
       catch{spawnSync('git',['merge','--abort'],{cwd:root,stdio:'ignore'});throw new Stop('GitHub main pa šo laiku ielikta cita versija. Mēģinās vēlreiz.')}
       finally{git('checkout','--quiet','--force','main')}
     }
-    if(ok('push','--quiet','github',send+':refs/heads/main'))return;
+    const r=spawnSync('git',['push','--quiet','github',send+':refs/heads/main'],{cwd:root,encoding:'utf8',stdio:['ignore','ignore','pipe']});
+    if(r.status===0)return;
+    why=(r.stderr||'').trim().slice(-600);
   }
-  throw new Stop('GitHub main nevarēja aizsūtīt.');
+  throw new Stop('GitHub main nevarēja aizsūtīt.'+(why&&'\n'+why));
 }
 /** Uzbūvē lapu tieši tādu, kādu to no tā paša komita uzbūvēs serveris. */
 function build(){

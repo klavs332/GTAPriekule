@@ -4,6 +4,8 @@
 import {town,blocked,closest} from './town.js';
 import {route as oval,trials,tracks,gonka} from './ligo.js';
 import {circuit,launch,firstLap,CLAY} from './vecpils.js';
+import {winter} from './season.js';
+import {iceLoop,iceWidth,PACKED_ICE} from './gramzda-ice.js';
 import {racers} from './street-racers.js';
 const BEND=1.25; // points for a km/h at a radar after a bend
 const STEP=2,OUT=80; // metres between points, and from the finish to the end of the road used
@@ -140,7 +142,7 @@ function lay(plan,list){
     for(const side of [1,-1]){
      if(places.length>=n)break;
      const off=side*Math.min(half-1.05,1.75),X=x+Math.cos(dir)*off,Z=z+Math.sin(dir)*off;
-     if([-1.12,0,1.12].some(d=>blocked(X+d*Math.sin(dir),Z-d*Math.cos(dir),.88)))continue;
+     if([-1.12,0,1.12].some(d=>blocked(X+d*Math.sin(dir),Z-d*Math.cos(dir),.88,false,true,winter)))continue;
      places.push({x:X,z:Z,dir});
     }
    }
@@ -228,5 +230,12 @@ export const vecpilsRoute=(laps=>{
  return {...lay({id:'vecpils',name,about,length,at,dense:all}),laps,lapAt,loose:true,ground:CLAY,solid:true,away:true};
 })(3);
 export const routes=Object.fromEntries(plans.map(p=>[p.id,make(p,nodes)]));
+if(winter){
+ const lap=iceLoop.map(p=>({p,w:iceWidth})),length=STEP*Math.round(lapOf(lap)/STEP),laps=3;
+ // Keep the 24 m before the line for the grid. A gate about every 90 m follows the bends.
+ const at=Array.from({length:10*laps},(_,i)=>12+Math.round((i+1)*length/(10*STEP)));
+ const plan={id:'gramzda',name:'Gramzdas karjers',about:'Izšķūrēta ledus trase',length,laps,at};
+ routes.gramzda={...lay(plan,lap.concat(lap.slice(1))),loose:true,ground:PACKED_ICE};
+}
 /** The race of the story: from the shop through the circle and past the school to the ditch where the Getz still lies. */
 export const storyRoute=make({id:'sakums',name:'No Gaismas uz Kalētiem',about:'Aizputes iela, aplis un ceļš gar skolu',via:[[-184,-857],[-190,-612],[-257,-87],[-784,610]],length:1320},graph(true));

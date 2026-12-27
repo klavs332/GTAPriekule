@@ -1,8 +1,9 @@
 import * as T from 'three';
+import {iceLoop,iceWidth} from './gramzda-ice.js';
 import {H} from './height.js';
 import {blocked,surface,town} from './town.js';
 import {winter} from './season.js';
-import {pick} from './device.js';
+import {pick,light,medium} from './device.js';
 // Snow that has gathered: soft drifts along house walls and fences, and the banks that the plough leaves on both
 // sides of a street. The snow is loose, gives way under a car and stays pressed down. What the car moves slows it, see wade() in contact.js.
 // A square of the town gets its snow when the car first comes near.
@@ -31,10 +32,15 @@ function sort(){
   run('wall',ring,area>0?-1:1,.02);
  }
  for(const p of town.fences.concat(town.streetYards.fences.map(([,p])=>p))){run('fence',p,1,0);run('fence',p,-1,0)}
- for(const r of town.roads)if(r.w>=3.4&&!r.circle&&!r.bridge&&r.k!=='raceway'&&r.k!=='airfield'&&(r.name||r.k!=='service'||far(r.p)))for(const s of [-1,1]){
-  const b=bank(r,s);if(!b)continue;
-  for(let i=0;i<b.last;i+=PIECE){const to=Math.min(b.last,i+PIECE),[x,z]=b.spot(i+to>>1);cellAt(x,z).banks.push([b,i,to])}
+ // The plough left high, crushable banks around the loop, with an entrance on the south shore.
+ function bothSides(r){
+  for(const s of [-1,1]){
+   const b=bank(r,s);if(!b)continue;
+   for(let i=0;i<b.last;i+=PIECE){const to=Math.min(b.last,i+PIECE),[x,z]=b.spot(i+to>>1);cellAt(x,z).banks.push([b,i,to])}
+  }
  }
+ bothSides({p:iceLoop,w:iceWidth,ice:true});
+ for(const r of town.roads)if(r.w>=3.4&&!r.circle&&!r.bridge&&r.k!=='raceway'&&r.k!=='airfield'&&(r.name||r.k!=='service'||far(r.p)))bothSides(r);
  for(const {p,w} of town.frontPaths)for(const [x,z] of p)cellAt(x,z).paths.push([x,z,w/2+.7]);
 }
 const smooth=(a,b,v)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t)};
@@ -53,6 +59,7 @@ function bank(r,side){
  /** Where loose ground begins, also behind a pavement, and how much of it there is: [from, width] or null. Drives and paths stay clear. */
  function fit(i){
   if(i<0||i>last)return null;
+  if(r.ice)return side<0&&Math.min(i,last-i)*STEP<7?null:[r.w/2,3.8];
   let f=fits.get(i);if(f!==undefined)return f;
   const [x,z,sx,sz]=frame(i),from=r.w/2+.3,paths=cellAt(x,z).paths;let start=-1,room=0;f=null;
   for(let d=0;d<REACH+3&&room<3.2;d+=PROBE){
@@ -82,7 +89,7 @@ function bank(r,side){
     if(broken(s>0?i+k:i-k-1)){gap=Math.min(gap,k*STEP);break}
     room=Math.min(room,fit(i+(k+1)*s)[1]+(k+1)*STEP*.5);
    }
-   const [x,z,sx,sz]=frame(i),X=x+sx*f[0],Z=z+sz*f[0],much=noise(X*.33,Z*.33),wide=Math.min(room,2+1.1*much),high=Math.min(.50+.46*much,wide*.38)*(.05+.95*smooth(0,3.4,gap));
+   const [x,z,sx,sz]=frame(i),X=x+sx*f[0],Z=z+sz*f[0],much=noise(X*.33,Z*.33),wide=Math.min(room,2+1.1*much),high=(r.ice?.85+.48*much:Math.min(.50+.46*much,wide*.38))*(.05+.95*smooth(0,3.4,gap));
    q=[];
    for(let k=0;k<COLS;k++){
     const t=k/(COLS-1),wave=(noise(X*1.3+k*.9,Z*1.3)-.5)*.14,u=X+sx*(wide*t+(k?wave:0)),v=Z+sz*(wide*t+(k?wave:0)),edge=!k||k===COLS-1||!gap;
@@ -91,7 +98,7 @@ function bank(r,side){
   }
   rows.set(i,q);return q;
  }
- return {last,side,spot,row,joined:i=>!broken(i)};
+ return {last,side,spot,row,ice:r.ice,joined:i=>!broken(i)};
 }
 // Across a drift: [distance from the wall, height], as shares of its width and height.
 const against=[[0,1],[.22,.90],[.55,.40],[.82,.10],[1,-.06]];
@@ -118,7 +125,7 @@ function* build(cell){
    }
    before=here;
   }
-  if(ground.length)pieces.push({first,ground:new Float32Array(ground),box});
+  if(ground.length)pieces.push({first,ground:new Float32Array(ground),box,ice:b.ice});
   yield;
  }
  for(const [kind,x,z,X,Z,side,offset] of cell.runs){
@@ -154,6 +161,11 @@ function* build(cell){
  const geo=new T.BufferGeometry();
  // Dynamic: a car presses it down.
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage));geo.setAttribute('normal',new T.Float32BufferAttribute(nor,3).setUsage(T.DynamicDrawUsage));geo.setIndex(index);geo.computeBoundingSphere();
+ if(!light&&!medium){
+  const floor=new Float32Array(pos.length/3);
+  for(const part of pieces)floor.set(part.ground,part.first);
+  geo.setAttribute('bankFloor',new T.BufferAttribute(floor,1));
+ }
  // The ground each point stands for, so that the same bank weighs the same with a coarse and with a fine mesh.
  const area=cell.area=new Float32Array(pos.length/3);
  for(let i=0;i<index.length;i+=3){
@@ -165,11 +177,11 @@ function* build(cell){
 }
 const LEFT=.05,HALF=.86,SOFT=.6; // what stays under a car, half its width, and how far the snow slumps beside it
 /** What a car has just pressed down: metres all points sank, cubic metres of snow, and their mean distance to the right of its middle. */
-const moved={sunk:0,volume:0,side:0};
+const moved={sunk:0,volume:0,side:0,rearIce:0,inX:0,inZ:0};
 /** Presses the snow of a square down under a car and adds it to `moved`, `side` still times the volume. */
 function press(cell,x,z,f,g,half){
  const P=cell.mesh.geometry.attributes.position,N=cell.mesh.geometry.attributes.normal,p=P.array,m=N.array,far=half+SOFT;
- for(const {first,ground,box} of cell.pieces){
+ for(const {first,ground,box,ice} of cell.pieces){
   if(x<box[0]-far||z<box[1]-far||x>box[2]+far||z>box[3]+far)continue;
   let lo=1e9,hi=-1;
   for(let i=0;i<ground.length;i++){
@@ -178,6 +190,11 @@ function press(cell,x,z,f,g,half){
    const w=smooth(0,SOFT,Math.hypot(Math.max(0,l),Math.max(0,s))),y=floor+tall*w;
    if(y>p[o+1]-.004)continue;
    const sank=p[o+1]-y,much=sank*cell.area[v];moved.sunk+=sank;moved.volume+=much;moved.side+=much*(dz*f-dx*g);p[o+1]=y;
+   if(ice&&dx*f+dz*g< -half*.45){
+    // Each row starts at the track and ends outside it. Weight its inward normal by fresh snow.
+    const a=o-3*(i%COLS),b=a+3*(COLS-1),nx=p[a]-p[b],nz=p[a+2]-p[b+2],weight=much/Math.hypot(nx,nz);
+    moved.rearIce+=much;moved.inX+=nx*weight;moved.inZ+=nz*weight;
+   }
    // Trodden snow is nearly level, the slope beside it leans towards the car.
    const lean=Math.min(.7,tall)*4*w*(1-w)*(s>l?Math.sign(dx*g-dz*f):0),k=1/Math.hypot(1,lean);m[o]=-g*lean*k;m[o+1]=k;m[o+2]=f*lean*k;
    lo=Math.min(lo,o);hi=Math.max(hi,o);
@@ -185,11 +202,48 @@ function press(cell,x,z,f,g,half){
   if(hi>=0)for(const a of [P,N]){a.addUpdateRange(lo,hi-lo+3);a.needsUpdate=true}
  }
 }
+// Loose ridges left by the plough. Their shape is tied to metres in the
+// town so the same row in two neighbouring cells joins without a seam.
+// The powder disappears as the wheels press the bank flat. The volume
+// that resists the car still comes from the original mesh in press().
+function windblown(shader){
+ shader.vertexShader='attribute float bankFloor;varying float bankDepth;\n'+shader.vertexShader
+  .replace('#include <begin_vertex>',`#include <begin_vertex>
+   bankDepth=position.y-bankFloor;
+   vec2 p=position.xz;
+   float tuft=sin(.86*p.x+1.52*p.y+sin(p.y*.59)*2.1)*cos(p.y*1.12-.43*p.x);
+   float ridge=sin(2.83*p.x-1.36*p.y+tuft*1.7);
+   transformed.y+=smoothstep(.06,.48,bankDepth)*(.125*tuft+.072*ridge);
+  `);
+ shader.fragmentShader='varying float bankDepth;\n'+shader.fragmentShader
+  .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+   // Clumps on the cut face. Cold light in the gaps, soft sun on the lip.
+   vec3 driftAt=cameraPosition-vViewPosition*mat3(viewMatrix);
+   vec2 cut=driftAt.xz+driftAt.y*vec2(.31,.67);
+   float grains=frostNoise(cut*12.5);
+   float crust=frostNoise(cut*3.2+grains*.42);
+   float dent=(crust-.5)*.064+(grains-.5)*.013;
+   vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
+   vec3 a=cross(dy,normal),b=cross(normal,dx);
+   float det=dot(dx,a),closeUp=1.-smoothstep(12.,38.,length(vViewPosition));
+   vec3 slope=(dFdx(dent)*a+dFdy(dent)*b)*sign(det)/max(1e-7,abs(det));
+   normal=normalize(normal-clamp(slope,vec3(-.6),vec3(.6))*closeUp);
+   float fresh=smoothstep(.04,.44,bankDepth+dent);
+   diffuseColor.rgb*=mix(vec3(.66,.73,.81),vec3(1.),fresh)*(1.+dent*4.5*closeUp);
+  `)
+  .replace('#include <aomap_fragment>',`#include <aomap_fragment>
+   #if NUM_DIR_LIGHTS > 0
+    float toward=max(0.,-dot(directionalLights[0].direction,geometryViewDir));
+    reflectedLight.directDiffuse*=1.+vec3(.46,.29,.12)*fresh*toward*toward;
+   #endif
+  `);
+}
 /** Returns what world.js calls with the place of the car. */
 export function drifts(scene){
  if(!winter)return Object.assign(()=>{},{press:()=>moved});
  sort();
  const material=new T.MeshLambertMaterial({color:0xdfe6ee}),reach=pick(70,90,130,210),shown=new Set();
+ if(!light&&!medium)material.onBeforeCompile=windblown;
  let I=null,J=null,waiting=[];
  /** Goes on with a square until `until` on the clock. Returns whether it is finished. */
  function make(cell,until=Infinity){
@@ -220,7 +274,7 @@ export function drifts(scene){
  }
  /** The snow gives way to a car at `c`, so long from its middle to both ends. Returns `moved`, for the powder that flies up and for what it costs the car. Read at once. */
  update.press=(c,{front,rear})=>{
-  const f=Math.sin(c.dir),g=-Math.cos(c.dir),half=(front+rear)/2,r=half+SOFT+3;moved.sunk=moved.volume=moved.side=0;
+  const f=Math.sin(c.dir),g=-Math.cos(c.dir),half=(front+rear)/2,r=half+SOFT+3;moved.sunk=moved.volume=moved.side=moved.rearIce=moved.inX=moved.inZ=0;
   for(let u=Math.floor((c.x-r)/CELL-.2);u<=Math.floor((c.x+r)/CELL+.2);u++)for(let v=Math.floor((c.z-r)/CELL-.2);v<=Math.floor((c.z+r)/CELL+.2);v++){
    const cell=cells.get(key(u+2000,v+2000));if(cell?.mesh)press(cell,c.x,c.z,f,g,half);
   }

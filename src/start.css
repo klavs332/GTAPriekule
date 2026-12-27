@@ -46,6 +46,8 @@
 #startGo kbd{background:#24100824;box-shadow:none}
 #front .picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;margin:6px 0}
 #front .picks:has([data-value=ultraplus]){grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}
+#front .picks:has([data-value=hd]){display:flex;flex-wrap:wrap}
+#front [data-set=grafika]{flex:1 1 74px}
 #front .picks button{padding:0 6px;background:var(--deep);border:1px solid var(--line)}
 #front .picks [aria-pressed=true]{border-color:var(--gold);background:#ff7a4529}
 #front .box{background:var(--deep);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
@@ -65,8 +67,6 @@
 #front .keys{display:grid;grid-template-columns:1fr auto;gap:6px 16px;margin:8px 0 12px}
 #front .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #front .tiles button{min-height:60px}
-#front .how{display:grid;gap:10px;padding-left:20px}
-#front .how svg{width:18px;height:18px;vertical-align:-3px}
 #startDock,#startMenu{display:none}
 @media(prefers-reduced-motion:reduce){#startHouses,#startBar i{transition:none}}
 @media(max-width:820px),(max-height:500px){
@@ -108,3 +108,22 @@
 #startXbox kbd:not(:first-child){margin-left:8px}
 #startApp{border-top:1px solid var(--line);padding-top:10px}
 #startApp b{color:var(--gold)}
+#startBody #installHelp{background:#ffffff0a;border-radius:4px;padding:0 14px}
+#startBody #installHelp summary{cursor:pointer;font-weight:600;padding:14px 0}
+#installHelp summary::marker{color:var(--gold)}
+:is(#startBody,#settings) #installHelp[open]{padding-bottom:14px}
+#installHelp p,#installHelp ol{color:#cfc9c6;font-size:14px;line-height:1.45;margin:0}
+#installHelp ol{padding:0 0 0 20px}
+#installHelp li{margin-top:10px;padding-left:4px}
+#installHelp li::marker{color:var(--gold);font-weight:bold}
+#installHelp li b{color:#fff}
+#installHelp li svg{vertical-align:-4px;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+#installHelp button{width:100%;margin-top:14px;min-height:44px}
+.pcGear{display:grid;gap:12px}
+#front .pcGear h3{color:var(--gold)}
+#front .pcGear ul{padding:0;display:grid;grid-template-columns:1fr 1fr 1.4fr 1.2fr;gap:6px;list-style:none}
+.pcGear li{display:grid;justify-items:center;gap:5px;padding:10px 0;background:var(--deep);border:1px solid var(--line);font-size:13px;font-weight:600}
+.pcGear svg{width:36px;height:36px;color:var(--gold);stroke-width:2}
+#startBody .pcGear h3{display:none}
+.pcGear b{color:#fff;white-space:nowrap}
+@media(max-width:370px){#front .pcGear ul{grid-template-columns:1fr 1fr}}

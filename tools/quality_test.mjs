@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {effectSwitch,evenPace,pictureFor,pictureQuality,pictureSettings,screenWatch,viewShare} from '../src/quality.js';
+import {frameBudget,gpuSample} from '../src/frame-budget.js';
 import {betweenSteps,simulationClock} from '../src/timing.js';
 import * as T from 'three';
 import {packNormals,packSky} from '../src/memory.js';
@@ -73,11 +74,31 @@ function phoneScreen(pace,hz,cost,seconds){
  return shown;
 }
 const uneven=l=>l.slice(1).filter((n,i)=>n!==l[i]).length/l.length;
+test('Fast graphics draw every tick when the screen speeds up after the menu',()=>{
+ for(const told of [0,60])for(const hz of [120,144]){
+  const p=evenPace(true);
+  for(let i=0;i<hz*60;i++)assert.ok(p.due(i*1000/hz,told,false));
+ }
+});
 test('a phone with a fast screen that keeps up shows every frame',()=>{const p=evenPace();phoneScreen(p,120,()=>.006,30);assert.equal(p.every,1)});
 test('one that does not keep up shows even frames, and tries again only now and then',()=>{
  let n=0;const cost=()=>++n%3?.006:.011,p=evenPace(),shown=phoneScreen(p,120,cost,300);
  assert.ok(uneven(shown)<.04,'uneven '+uneven(shown));assert.ok(shown.filter(k=>k===2).length>shown.length*.9);
  let m=0;const raw=phoneScreen({due:()=>true},120,()=>++m%3?.006:.011,300);assert.ok(uneven(raw)>.6,'without it '+uneven(raw))});
+test('a computer with a fast screen shows even frames as well, and is not slowed down for a trifle',()=>{
+ // Real laptop with 144 Hz: 47 % of the frames took one tick, 46 % two and the rest three.
+ const busy=()=>{let seed=7;return ()=>{seed=seed*16807%2147483647;const r=seed/2147483647;return r<.47?.006:r<.93?.011:.018}};
+ const raw=phoneScreen({due:()=>true},144,busy(),120),p=evenPace(false,true),shown=phoneScreen(p,144,busy(),120);
+ assert.ok(uneven(raw)>.5,'without it '+uneven(raw));assert.equal(p.every,2);assert.ok(uneven(shown)<.17,'uneven '+uneven(shown));
+ let n=0;const quick=evenPace(false,true);phoneScreen(quick,144,()=>++n%7?.006:.011,60);assert.equal(quick.every,1,'one in seven is late');
+ const burst=evenPace(false,true);phoneScreen(burst,144,t=>t%10>9.6?.011:.004,60);assert.equal(burst.every,1,'a street is being prepared');
+ const once=evenPace(false,true);phoneScreen(once,144,()=>.011,30);assert.equal(once.every,2);phoneScreen(once,144,()=>.004,90);assert.equal(once.every,1,'the load is gone');
+ // The menu took it for a screen of 60.
+ for(const [told,hz] of [[60,144],[0,120],[72,144]]){const q=evenPace(false,true);assert.ok(uneven(phoneScreen({due:now=>q.due(now,told)},hz,busy(),120))<.17);assert.equal(q.every,2)}
+ for(const hz of [60,75,90,100]){const q=evenPace(false,true);phoneScreen(q,hz,()=>.018,60);assert.equal(q.every,1,hz+' is left alone')}
+ const monitor=evenPace(false,true);phoneScreen(monitor,240,()=>.011,30);assert.equal(monitor.every,3);
+ for(const hz of [120,144,165])for(const cost of [.011,.03]){const q=evenPace(false,true);phoneScreen(q,hz,()=>cost,60);assert.equal(q.every,2,hz+' never below 60')}
+});
 test('once the load is gone the fast screen is used again',()=>{const p=evenPace();phoneScreen(p,120,()=>.011,30);assert.equal(p.every,2);phoneScreen(p,120,()=>.005,90);assert.equal(p.every,1)});
 test('a screen of 60 is left alone, also when a fast one slows down by itself',()=>{
  for(const hz of [0,60]){const p=evenPace();for(let i=0;i<600;i++)assert.equal(p.due(i*1000/60*(i%2?1.2:1),hz),true)}
@@ -112,9 +133,19 @@ test('one that keeps up stays as it is, and one that shows 60 to save power is n
  const pace=evenPace(),plans=new Map();phone90(()=>9,{real:60,pace,plans});assert.equal(phone90(()=>6,{pace,plans}).rate,90,'the screen is back at 90');
  for(const told of [0,60]){const r=phone90(v=>4+6.6*v*v,{told});assert.equal(r.rate,90,'the menu was shown at 60');assert.ok(r.late<.13,'late '+r.late);
   assert.equal(phone90(()=>9,{told,real:60}).rate,60);assert.equal(phone90(()=>5,{told,real:120}).rate,60,'not a screen of 90')}});
+test('the cheapest graphics show 30 even frames where even the least picture comes unevenly, and 60 or 90 again when they can',()=>{
+ for(const [real,need] of [[60,()=>17],[90,()=>25]]){
+  const raw=phone90(need,{real,told:real,pace:evenPace()}),r=phone90(need,{real,told:real,pace:evenPace(true),before:100,seconds:300});
+  assert.ok(raw.late>.2,'without it '+raw.late);assert.ok(r.late<.1,real+' late '+r.late);assert.ok(r.fps>28&&r.fps<37,'fps '+r.fps);assert.ok(r.size>.93,'size '+r.size)}
+ for(const real of [60,90]){const pace=evenPace(true),plans=new Map();phone90(()=>real===60?17:25,{real,told:real,pace,plans});assert.ok(pace.every>1);
+  const r=phone90(()=>6,{real,told:real,pace,plans,before:400});assert.equal(r.every,1);assert.ok(r.fps>real-3,'fps '+r.fps)}});
+test('nobody is put to 30 who shows 60 with an odd late frame, whose screen shows 30 by itself, or who has a cheaper level left',()=>{
+ for(const need of [()=>9,()=>12]){const r=phone90(need,{real:60,told:60,pace:evenPace(true)});assert.equal(r.every,1);assert.ok(r.fps>54,'fps '+r.fps)}
+ const p=evenPace(true);for(let i=0;i<3000;i++)assert.equal(p.due(i*1000/30,60),true);assert.equal(p.every,1);
+ assert.equal(phone90(()=>15,{real:60,told:60}).every,1)});
 test('a phone with a screen of 90 remembers a size for each pace and the others are left as they were',()=>{
- const keys=['poor','light','medium'].flatMap(level=>[1,2].map(every=>pictureFor(level,90,false,false,false,every)));
- assert.equal(new Set([...keys,...Object.values(pictureSettings)].map(p=>p.key)).size,keys.length+5);assert.deepEqual(keys.map(p=>p.rate),[90,45,90,45,90,45]);
+ const keys=['poor','light','medium','hd'].flatMap(level=>[1,2].map(every=>pictureFor(level,90,false,false,false,every)));
+ assert.equal(new Set([...keys,...Object.values(pictureSettings)].map(p=>p.key)).size,keys.length+Object.keys(pictureSettings).length);assert.deepEqual(keys.map(p=>p.rate),[90,45,90,45,90,45,90,45]);
  for(const hz of [0,60,120])assert.equal(pictureFor('poor',hz,false,false),pictureSettings.poor);assert.equal(pictureFor('light',90,false,true).rate,90)});
 test('the cheapest graphics may get coarser than the others and keep a size of their own',()=>{
  const {poor,light}=pictureSettings;assert.notEqual(poor.key,light.key);assert.equal(pictureFor('poor'),poor);
@@ -260,3 +291,85 @@ test('a phone that saves power shows 30 whatever is drawn, and that is not slown
  const saving=pictureQuality(.7);play(saving,pixels(.005),60,1/30);assert(saving.capped);
  const slow=pictureQuality(.7);play(slow,pixels(.05),60);assert(!slow.capped);
  const fast=pictureQuality(.7);play(fast,pixels(.005),60);assert(!fast.capped)});
+
+test('Ultra+ keeps full sharpness after a brief load but still scales down under sustained load',()=>{
+ const old=pictureQuality(.5),guarded=pictureQuality(.5,1,60,true);
+ for(let i=0;i<60;i++){
+  const dt=i<12?1/30:1/60;
+  old.frame(dt);guarded.frame(dt);
+ }
+ assert(old.value<1);assert.equal(guarded.value,1);
+ for(let i=0;i<60;i++)guarded.frame(i<12?1/30:1/60);
+ assert(guarded.value<1,'recurring bursts still trigger a resize');
+ const slow=pictureQuality(.5,1,60,true);
+ for(let i=0;i<60;i++)slow.frame(i<48?1/30:1/60);
+ assert(slow.value<1);
+});
+test('Ultra+ reuses both display textures at a new internal scale but discards the old samples',()=>{
+ const camera=new T.PerspectiveCamera(),taa=temporal({shader:u=>u,paint(){},image:{},depth:{}});
+ const next=(w,h)=>{taa.begin(camera,w,h);taa.restore(camera);return taa.combine(camera,null)};
+ taa.prepare(1920,1080);
+ const a=next(1920,1080),b=next(1920,1080);
+ assert(taa.resolve.reuse.value);
+ taa.prepare(1920,1080);
+ assert.equal(next(1536,864),a);assert(!taa.resolve.reuse.value);
+ assert.equal(next(1536,864),b);
+ taa.prepare(1280,720);
+ assert.notEqual(next(1280,720),a);assert(!taa.resolve.reuse.value);taa.free();
+});
+test('Ultra+ reacts to repeated misses at the selected rate and eases back in stages',()=>{
+ for(const rate of [30,60,120,140]){
+  const guard=frameBudget(rate),step=1/rate;
+  for(let i=0;i<rate*6;i++)guard.frame(step);
+  assert.equal(guard.slices,5,'without a timer do not speculate about spare capacity');
+  guard.frame(.6);guard.frame(2*step);
+  for(let i=0;i<9;i++)guard.frame(step);
+  assert.equal(guard.slices,5);
+  for(let i=0;i<3;i++)guard.frame(2*step);
+  assert.equal(guard.slices,4);
+  for(let i=0;i<rate;i++)guard.frame(2*step);
+  assert.equal(guard.slices,3);assert.equal(guard.reflectionDelay,1/24);
+  for(let i=0;i<rate*3+2;i++)guard.frame(step);
+  assert.equal(guard.slices,4);
+  for(let i=0;i<rate*4;i++)guard.frame(step);
+  assert.equal(guard.slices,5);
+ }
+});
+test('Ultra+ can spend spare GPU time at full resolution and back off before a missed frame',()=>{
+ const guard=frameBudget(60),tick=1/60;
+ const run=(seconds,full)=>{for(let i=0;i<60*seconds;i++)guard.frame(tick,i%7?0:.010,full)};
+ run(5,false);assert.equal(guard.slices,5);
+ run(1,true);assert.equal(guard.slices,5);
+ run(5,true);assert.equal(guard.slices,6);
+ guard.frame(tick,.016);assert.equal(guard.slices,6);
+ guard.frame(tick,.016);assert.equal(guard.slices,5);
+ run(5,true);assert.equal(guard.slices,6);
+ for(let i=0;i<21;i++)guard.frame(tick);
+ assert.equal(guard.slices,5,'stale readings no longer justify more work');
+ guard.frame(tick,.016);guard.rest();guard.frame(tick,.016);assert.equal(guard.slices,5);
+});
+test('Ultra+ immediately reverses an expensive boost and waits longer to retry',()=>{
+ const guard=frameBudget(60),tick=1/60;
+ const spare=n=>{for(let i=0;i<n;i++)guard.frame(tick,i%7?0:.01)};
+ spare(242);assert.equal(guard.slices,6);
+ for(let i=0;i<8;i++)guard.frame(i===0||i===4||i===7?tick*1.2:tick);
+ assert.equal(guard.slices,5);
+ spare(300);assert.equal(guard.slices,5);
+ spare(185);assert.equal(guard.slices,6);
+});
+test('GPU timer has one outstanding query, never reads a pending result and ignores disjoint times',()=>{
+ assert.equal(gpuSample({getExtension:()=>null}),null);
+ let active=false,ready=false,broken=false,starts=0,reads=0;
+ const gl={getExtension:()=>({TIME_ELAPSED_EXT:1,GPU_DISJOINT_EXT:2}),createQuery:()=>({}),
+  QUERY_RESULT_AVAILABLE:3,QUERY_RESULT:4,getParameter:()=>broken,
+  beginQuery(){assert(!active);active=true;starts++},endQuery(){assert(active);active=false},
+  getQueryParameter(q,k){if(k===3)return ready;assert(ready);reads++;return 10e6}};
+ const timer=gpuSample(gl),step=()=>{const t=timer.read();timer.begin();timer.end();return t};
+ for(let i=0;i<8;i++)assert.equal(step(),0);
+ assert.equal(starts,1);ready=true;assert.equal(step(),.01);
+ broken=true;for(let i=0;i<10;i++)assert.equal(step(),0);
+ assert.equal(reads,1);
+ broken=false;for(let i=0;i<20&&starts<4;i++)step();assert.equal(starts,4);
+ timer.rest();for(let i=0;i<4;i++)assert.equal(step(),0);
+ assert(!active);
+});

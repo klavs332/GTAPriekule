@@ -222,6 +222,8 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 .songs span{grid-column:1/-1;align-self:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .songs .next{grid-column:1/-1}
 #graphics [data-kind=ultraplus]{grid-column:1/-1}
+#graphics:has([data-kind=hd]){display:flex;flex-wrap:wrap}
+#graphics button{flex:1 1 74px}
 #graphicsState{color:var(--gold);font-weight:600}
 #graphicsNote{margin:9px 0 0;min-height:2.9em;font-size:13px;line-height:1.45;color:#c4c4c7}
 #graphicsNow{width:100%;min-height:46px;margin-top:10px;font-weight:700}
@@ -278,15 +280,6 @@ body.pad :is(#menu button:not(.gold),.rows) kbd{display:none}
  #overlay:has(#menu:not([hidden])){justify-content:center;align-content:end;padding:0 0 calc(env(safe-area-inset-bottom,0px) + 10px)}
  #overlay.stage{background:linear-gradient(0deg,#07080cd9,#07080c59 55%,transparent 75%)!important}
 }
-#install{width:min(92vw,440px)}
-#install p{margin:0 0 4px;line-height:1.5;color:#dbdbdd}
-#install ol{list-style:none;margin:12px 0 0;padding:0;counter-reset:step;font-size:16px;line-height:1.45}
-#install li{counter-increment:step;display:flex;gap:12px;padding:10px 0;border-top:1px solid #ffffff1f}
-#install li::before{content:counter(step);flex:none;width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;font-weight:700;display:grid;place-items:center}
-#install li svg{width:22px;height:22px;vertical-align:-5px}
-#installNow{width:100%;min-height:52px;margin-top:16px;font-weight:600;font-size:17px}
-#install .actions{margin-top:16px}
-#install small{display:block;margin-top:12px;color:#d0d0d2}
 /* How to steer on a phone: three cards before the first drive. */
 #steerPick{width:min(94vw,900px)}#steerHold{width:min(92vw,440px)}
 :is(#steerPick,#steerHold) h1{text-align:center;margin:0}:is(#steerPick,#steerHold) p{text-align:center;margin:6px 0 14px;line-height:1.45;color:#dbdbdd}#steerPick .lost{color:var(--gold)}
@@ -787,7 +780,11 @@ a{color:inherit}
 @keyframes tabIn{from{opacity:0;transform:translateX(10px)}}
 @media(prefers-reduced-motion:reduce){#settingsBody>section{animation:none!important}}
 #settingsBody .blur-setting{margin:0 0 14px;padding:12px 16px;font-size:15px;font-weight:600;background:#1a1716d9;border-left:3px solid #ffffff26}
-#settingsBody .blur-setting input:not(:last-of-type){margin-bottom:8px}#mixMore>b{display:block;margin:4px 0 10px;font-size:15px}
+#settingsBody .blur-setting input:not(:last-of-type){margin-bottom:8px}#enginePreview{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#enginePreview button{flex:1 0 auto;padding:10px;font-size:14px;background:#ffffff0d;border:1px solid #ffffff24;border-radius:6px}
+#enginePreview button:before{content:"▶";color:var(--gold);margin-right:6px}#enginePreview [aria-pressed=true]{border-color:var(--gold);background:#ff78351a}#enginePreview [aria-pressed=true]:before{content:"■"}
+#enginePreview .camOption{flex-basis:100%;font-size:13px;white-space:normal}#enginePreview .camOption:before{content:"○"}#enginePreview .camOption[aria-pressed=true]:before{content:"●"}
+#mixMore>b{display:block;margin:4px 0 10px;font-size:15px}
 #settingsBody .hint{margin:0 0 12px;font-size:14px;line-height:1.45;color:#c4c4c7}
 .rows{display:grid;gap:6px}
 .rows button{display:flex;justify-content:flex-start;gap:14px;min-height:60px;padding:9px 16px;text-align:left;border-radius:3px;border-left:3px solid #ffffff26;background:#1a1716d9;font-size:15px;font-weight:600;line-height:1.25}
@@ -1120,8 +1117,10 @@ body[data-tour=career] #nextBoss{background:#0c0d12d9}
 .stallTop #stallBack{grid-column:1;justify-self:start;width:48px;height:48px;background:var(--glass);border-radius:4px}
 #stallSay{grid-column:2;margin:0;padding:11px 18px;border-radius:4px;background:var(--glass);box-shadow:inset 0 0 0 1px #ff5f1f88;font-size:16px;line-height:1.4;text-align:center;max-width:min(58vw,620px)}
 #stallMoney{grid-column:3;justify-self:end;padding:9px 14px;border-radius:4px;background:var(--glass);color:#fff;font:600 19px Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-#stallStudio{position:absolute;right:var(--pad);top:calc(var(--pad) + 52px);min-height:42px;padding:0 14px;background:var(--glass);border-radius:4px;font-weight:600}
-#stalls #stallStudio[aria-pressed=true]{background:var(--gold);color:#111}
+#stalls.overview .stallCard{display:none}
+#stalls #stallWide{left:var(--pad);right:auto}
+#stallWide,#stallStudio{position:absolute;right:var(--pad);top:calc(var(--pad) + 52px);min-height:42px;padding:0 14px;background:var(--glass);border-radius:4px;font-weight:600}
+#stalls #stallWide[aria-pressed=true],#stalls #stallStudio[aria-pressed=true]{background:var(--gold);color:#111}
 #stallPrev,#stallNext{position:absolute;top:44%;transform:translateY(-50%);width:64px;height:92px;border-radius:4px;background:var(--glass);font-size:44px;line-height:1;justify-content:center}
 #stallPrev{left:var(--pad)}#stallNext{right:var(--pad)}
 #stalls button:hover:enabled:not(.gold){background:#312c2aee}
@@ -1135,8 +1134,10 @@ body[data-tour=career] #nextBoss{background:#0c0d12d9}
 #stallDots button{min-width:32px;height:28px;padding:0 6px;border-radius:7px;font-size:14px;justify-content:center;background:#ffffff1c}
 /* On a phone there is one row of them, however many garages there are. */
 @media(max-width:620px),(max-height:480px){#stallDots{flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;pointer-events:auto;scrollbar-width:none}#stallDots button{flex:none}}
+#stallCapacity{color:#a7eaff}
+#stallDots button:last-child:not([aria-pressed=true]){color:#ffcb78}
 #stallDots .empty{opacity:.55}
-#stallDots [aria-pressed=true]{background:var(--red);color:#fff;opacity:1}
+#stallDots [aria-pressed=true]{background:#ffbb56;color:#15263b;opacity:1}
 #hud.scene:has(#stalls:not([hidden])) #toast{top:calc(var(--pad) + 74px);bottom:auto}
 @media(max-width:620px){#stallPrev,#stallNext{width:50px;height:74px}.stallCard{padding:10px 12px 12px}.stallCard h1{font-size:23px}.stallCard p{font-size:13px}#stallSay{font-size:14px;padding:8px 12px}}
 @media(max-width:620px) and (min-height:481px){.stallCard .actions{flex-wrap:wrap}#stallGo{flex-basis:100%;order:-1}}

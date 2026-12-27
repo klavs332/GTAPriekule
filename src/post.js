@@ -162,13 +162,13 @@ export function postEffects(renderer,scene,supported=true){
  if(best){pass.material.dispose();pass.material=best.multiply;softEdges(scene,renderer)}
  let main=null,half=[],rings=[],failed=!supported,on=supported,busy=false,bend=null;
  const plain=(w,h)=>new T.WebGLRenderTarget(Math.max(1,w),Math.max(1,h),{depthBuffer:false});
- function free(){for(const t of [main,...half,...rings]){t?.depthTexture?.dispose();t?.dispose()}main=null;half=[];rings=[];best?.free();taa?.free()}
+ function free(keepHistory=false){for(const t of [main,...half,...rings]){t?.depthTexture?.dispose();t?.dispose()}main=null;half=[];rings=[];best?.free();if(!keepHistory)taa?.free()}
  function prepare(){
   const {width,height}=renderer.domElement;
   const w=Math.max(1,Math.floor(width*api.scale)),h=Math.max(1,Math.floor(height*api.scale));
   if(main?.width===w&&main.height===h&&size.x===width&&size.y===height)return;
   size.set(width,height);
-  free();
+  free(true);
   main=new T.WebGLRenderTarget(w,h,{samples:Math.min(4,renderer.capabilities.maxSamples),colorSpace:T.SRGBColorSpace,resolveDepthBuffer:!!taa,
    depthTexture:new T.DepthTexture(w,h,T.UnsignedIntType)});
   // three then gives every material the very programs and colours of the canvas.
@@ -225,8 +225,11 @@ export function postEffects(renderer,scene,supported=true){
  const api={
   /** The rain keeps the town as drawn so far for its mirrors, see rain.js. */
   keep:null,
+  /** More materials for compile(), of those who paint with keep(). */
+  also:[],
   // With TAA the canvas stays at display resolution while the 3D scene gets cheaper.
   scale:1,
+  set shadowSlices(n){if(best)best.slices.value=n},
   get reconstruct(){return !!taa&&on},
   /** Slower computers go without. */
   enable(value){on=supported&&!failed&&value;if(!on&&!bend)free()},
@@ -270,7 +273,7 @@ export function postEffects(renderer,scene,supported=true){
   /** Builds the shaders ahead of the first frame. */
   compile(){
    if(!on)return;
-   try{prepare();renderer.setRenderTarget(best?best.sample:half[0]);for(const m of best?.materials??[look,smooth,bright,spread,widen]){quad.material=m;renderer.compile(stage,still)}
+   try{prepare();renderer.setRenderTarget(best?best.sample:half[0]);for(const m of (best?.materials??[look,smooth,bright,spread,widen]).concat(api.also)){quad.material=m;renderer.compile(stage,still)}
     if(taa){quad.material=taa.resolve;renderer.compile(stage,still)}
     renderer.setRenderTarget(null);quad.material=finish();renderer.compile(stage,still)}catch{renderer.setRenderTarget(null)}
   }

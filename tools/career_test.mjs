@@ -298,16 +298,17 @@ test('There are four garages, every car that can be driven stands in one, and it
  for(const boxes of [5,'x',{},[5,{kind:'nav'},{kind:'cls500'},{kind:'golf3'},{kind:'golf3'}]])assert.deepEqual(where(career({saved:JSON.stringify({version:3,boxes})})).filter(Boolean).sort(),['golf3']);
  for(const sold of [5,['golf3'],[null,'nav']])assert.ok(career({saved:JSON.stringify({version:3,story:2,sold})}).cars.length,'never without a car');
 });
-test('More garages can be built for money, up to room for every car, and they stay',()=>{
+test('The hangar grows from four to twenty spaces and keeps overflow cars',()=>{
  let text=null;const {first,step,most}=ROOM,c=career({saved:JSON.stringify({version:4,story:2,money:first+step,owned:collection,boxes:[{kind:'golf3'}]}),driving:'golf3',save:t=>text=t});
- assert.ok(most>=collection.length&&c.full&&c.cars.length===4);
+ assert.ok(most===20&&c.full&&c.cars.length===4);
  const [a,b]=c.waiting,next=c.waiting.at(-1);assert.ok(a&&b);
  assert.equal(c.roomPrice,first);assert.equal(c.addRoom(next),'ok');assert.ok(c.boxOf(next)===4&&c.state.money===step&&c.has(next)&&!c.has(a));
  assert.equal(c.roomPrice,first+step);assert.equal(c.addRoom(),'money');assert.ok(c.state.boxes.length===5&&c.state.money===step);
  const again=career({saved:text,driving:next});assert.deepEqual(again.state.boxes,c.state.boxes);assert.equal(again.roomPrice,c.roomPrice);assert.deepEqual(carsIn(text,next),c.cars);
  c.state.money=1e6;while(c.roomPrice!==null)assert.equal(c.addRoom(),'ok');
- assert.ok(c.addRoom()==='full'&&c.state.boxes.length===most&&!c.waiting.length&&!c.full);assert.equal(c.cars.length,collection.length);
- assert.ok(c.park('golf3',most-1,true)&&c.state.boxes[0]===null);assert.deepEqual(career({saved:text}).state.boxes,c.state.boxes);
+ assert.ok(c.addRoom()==='full'&&c.state.boxes.length===most&&c.full);assert.equal(c.cars.length,most);assert.equal(c.waiting.length,collection.length-most);
+ const restored=career({saved:text,driving:'golf3'});assert.deepEqual(restored.state.boxes,c.state.boxes);assert.deepEqual(restored.waiting,c.waiting);
+ const few=career({saved:JSON.stringify({version:4,built:16,owned:['golf3']})});assert.ok(few.park('golf3',most-1,true)&&few.state.boxes[0]===null);
  for(const built of [-1,'x',null,{}])assert.equal(career({saved:JSON.stringify({version:4,built})}).state.boxes.length,4);
  assert.equal(career({saved:'{"version":4,"built":999}'}).state.boxes.length,most);
 });
@@ -505,11 +506,19 @@ test('The Audi TT 1.8T is sold on the last lot: 230 PS of petrol and four driven
  const dry=sprint(plain),front=sprint({...plain,coupling:undefined});t.diagnostic('0-100 '+dry.toFixed(2)+' s, front wheels only '+front.toFixed(2)+' s');
  assert.ok(dry>6&&dry<7&&dry<front-.2);
 });
-test('Only the M4 keeps up with the Superb: 400 PS of petrol on four wheels',t=>{
+test('Sports cars at the north lot and a cam for the Corvette alone',()=>{
+ for(const id of ['gc8','gsx','c5']){
+  const spec=specs[id];assert.equal(lotWith(id).boss,'gatis');assert.equal(!!spec.coupling,id!=='c5');
+  assert.equal(fits(id,'sadale'),id==='c5');
+  assert.equal(tuned(spec,{...stock(),sadale:true}).engine.limiter.cut,id==='c5'?8000:spec.engine.limiter.cut);
+ }
+ assert.equal(specs.c5.engine.limiter.cut,7100);
+});
+test('Superb: 400 PS of petrol on four wheels',t=>{
  const plain=specs.superb,p=peak(plain),c=rich(),dry=sprint(plain);t.diagnostic('0-100 '+dry.toFixed(2)+' s');
  assert.ok(Math.abs(p.ps-400)<2&&p.nm===540&&lotWith('superb').boss==='gatis');
  assert.equal(c.price('superb'),c.price('cls500'),'petrol');assert.equal(c.buy('superb','pilnpiedzina'),'none');
- for(const id in specs)if(id!=='superb'&&id!=='m4'&&id!=='g63')assert.ok(sprint(specs[id])>dry+.8,id);
+ for(const id in specs)if(!['superb','m4','g63','c5','gc8'].includes(id))assert.ok(sprint(specs[id])>dry+.8,id);
  assert.ok(dry>4.3&&dry<4.9&&dry<sprint({...plain,coupling:undefined})-.5);
 });
 for(const own of ['s4','tt'])test('Quattro on the '+own+': steering in on the throttle throws the tail out soon and far, a tap does not, and it straightens again',t=>{
@@ -613,7 +622,7 @@ for(const own of ['golf','bora'])test('4Motion on the '+own+' costs once, adds g
 test('Every upgrade is felt in power, torque and acceleration',()=>{
  for(const id in specs){
   // Up to 100 km/h the tyres of the 335d, the M4 and the G63 are the limit, not their engines, so they are timed further.
-  const to=id==='e90'||id==='m4'||id==='g63'?160:100,spec=specs[id],base=peak(spec),slow=sprint(spec,to);
+  const to=id==='e90'||id==='m4'||id==='g63'||id==='c5'||id==='gc8'?160:100,spec=specs[id],base=peak(spec),slow=sprint(spec,to);
   for(const [t,want] of [[{...stock(),turbo:true},.07],[{...stock(),sprauslas:true},.05],[{...stock(),ecu:8},.08],[{turbo:true,sprauslas:true,ecu:15},.27]]){
    const p=peak(tuned(spec,t)),expected=id==='civic'&&t.turbo?want+.78:want;
    assert.ok(Math.abs(gain(t,spec)-expected)<1e-9&&Math.abs(p.kw/base.kw-1-expected)<.001&&Math.abs(p.nm/base.nm-1-expected)<.002,id+JSON.stringify(t));
@@ -657,7 +666,7 @@ test('Weight and suspension: lighter is quicker, stiffer corners harder, and bot
  const corner=spec=>{const c={speed:22,slip:0,steer:0,turn:0,dir:0};let g=0,n=0;for(let i=0;i<300;i++){move(c,.01,{...keys,right:true},0,0,spec);if(i>=60&&i<160){g+=Math.abs(c.phys.ay)/9.81;n++}}return g/n};
  for(const id in specs)if(id in tanks){
   // The M4, the 335d and the G63 are held back by their tyres up to 100 km/h, not by their weight: there they gain only a little.
-  const to=id==='m4'||id==='e90'||id==='g63'?160:100,plain=tuned(specs[id],stock()),light=tuned(specs[id],set(kg)),low=tuned(specs[id],set(stiff));
+  const to=id==='m4'||id==='e90'||id==='g63'||id==='c5'||id==='gc8'?160:100,plain=tuned(specs[id],stock()),light=tuned(specs[id],set(kg)),low=tuned(specs[id],set(stiff));
   assert.equal(plain.mass.kg-light.mass.kg,120,id);assert.ok(peak(light).ps===peak(plain).ps&&sprint(light,to)<sprint(plain,to)-.1&&sprint(light)<sprint(plain)-.02,id+' is quicker');
   const a=corner(plain),b=corner(low);assert.ok(b>a*1.01&&b<a*1.12,id+' corners at '+a.toFixed(3)+' and '+b.toFixed(3)+' g');
   assert.deepEqual(tuned(specs[id],set(['atsperes','amortizatori'])).suspension,tuned(specs[id],set(['amortizatori'])).suspension,'the bigger part counts alone');
@@ -733,7 +742,7 @@ test('Fuel is burnt by driving, faster with a keen remap, and can always be had'
   // The police Superb pays for its 400 PS: about seven. The 335d gets 377 PS out of 61 litres: about eight. The M4 has 431 PS and 60 litres: five and a half.
   // The Civic's turbo kit almost doubles output on a 45 litre tank, enough for seven minutes.
   // The G63 empties its 100 litres with 800 PS in five.
-  assert.ok(keen>plain*1.2&&tanks[id]/plain>(id==='superb'?6.4:id==='m4'?5.3:id==='g63'?5:id==='e90'?7.7:id==='s4'||id==='e39'?9.6:10.2)&&tanks[id]/keen>(id==='civic'?7:id==='superb'?5.1:id==='m4'?4.2:id==='g63'?4:id==='e90'?5.6:7.7),id+' '+plain.toFixed(1)+' '+keen.toFixed(1)+' l/min flat out');
+  assert.ok(keen>plain*(id==='gc8'?1.14:1.2)&&tanks[id]/plain>(id==='gc8'?7.8:id==='c5'?6:id==='superb'?6.4:id==='m4'?5.3:id==='g63'?5:id==='e90'?7.7:id==='s4'||id==='e39'?9.6:10.2)&&tanks[id]/keen>(id==='gc8'?6.1:id==='c5'?4.7:id==='civic'?7:id==='superb'?5.1:id==='m4'?4.2:id==='g63'?4:id==='e90'?5.6:7.7),id+' '+plain.toFixed(1)+' '+keen.toFixed(1)+' l/min flat out');
  }
  const c=career(),t=c.car('golf');t.fuel=0;c.state.money=0;
  const weak={speed:0,slip:0,steer:0,turn:0,dir:0};for(let i=0;i<3000;i++)move(weak,.01,keys,0,0,c.spec('golf'));

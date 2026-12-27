@@ -1,3 +1,4 @@
+import {PACKED_ICE} from './gramzda-ice.js';
 import {CLAY} from './vecpils.js';
 import {clamp} from './height.js';
 // Engine, turbo, clutch, gearbox, tyres and body for the cars in specs.js.
@@ -14,6 +15,9 @@ const snowy=[{mu:.46,soft:1.4,roll:1.6,slide:1.1},{mu:.42,soft:1.7,roll:2.2,slid
 // dirt surfaces. Under snow the base makes no difference between the two.
 dry[CLAY]={mu:.845,soft:1.35,roll:1.45,slide:1.05};
 snowy[CLAY]=snowy[1];
+// The scraped surface is rougher than wind-polished pond ice.
+snowy[PACKED_ICE]={...snowy[3],mu:.32};
+const onIce=surface=>surface===3||surface===PACKED_ICE;
 /** What these tyres hold on this ground: asphalt, gravel, grass, packed clay and in winter ice. A bought set, see tuning.js,
  *  has in `tyre.on` how many times more than the factory one, for every ground, `dry` and under `snow`. */
 export const gripOn=(tyre,type,snow)=>tyre.grip*(snow?snowy:dry)[type].mu*((snow?tyre.on?.snow:tyre.on?.dry)?.[type===CLAY?1:type]??1);
@@ -210,6 +214,12 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  // in its power. `drift` is what is left of that moment. The computer lifts off to catch a slide, so not in his car, nor in that of the police.
  // In a tight bend at walking pace the middle of the car goes sideways too, but its rear wheels roll or are pushed the other way. That is no slide.
  const drifter=(spec.drive==='rear'||spec.coupling)&&!input.racing&&!input.patrol&&speed>4,slides=drifter&&Math.min(Math.abs(slipping),Math.sign(slipping)*Math.atan2(w-b*r,Math.max(1,u)))>.16;
+ // On ice the last quarter of the pedal lets the driven wheels run freer.
+ // Use the actual pedal, before the part-throttle drift assist. Lifting restores the catch.
+ const icy=snow&&drifter&&u>0&&input.forward&&!c.braking&&!revving&&!p.free&&!clutch
+  &&(typeof type==='number'?onIce(type):onIce(type[2])&&onIce(type[3]));
+ const iceGas=icy?clamp((pressed-.75)*4,0,1):0;
+ const icePower=iceGas*clamp((e.rpm/E.limiter.cut-.48)/.34,0,1);
  p.drift=slides||drifter&&input.hand?1:Math.max(0,p.drift-dt/.9);
  const digs=p.drift&&Math.max(asked,pedal)>.5&&!!input.forward&&!input.back;
  // Four-wheel drive on snow: `hold` tells that the player wants the slide. It builds up while he steers into it
@@ -235,7 +245,9 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const swings=helped?p.ay/speed-r:0,tail=slipping+CATCH.feel*clamp(swings,-1.5,1.5);
  const wide=helped&&tail*slipping>0?Math.max(0,Math.abs(tail)-CATCH.from[1]-(CATCH.from[0]-CATCH.from[1])*clamp((CATCH.ring-speed)/3,0,1)):0;
  const saved=1-(1-CATCH.least)*clamp(wide/CATCH.over,0,1)*clamp((Math.sign(tail)*swings-CATCH.runs[0])/(CATCH.runs[1]-CATCH.runs[0]),0,1);
- const target=own?clamp(turn*.61+Math.sign(tail)*Math.min(CATCH.most,wide*CATCH.steer),-.61,.61):clamp((turn*lock+caught)*(1-over)+clamp(going,-.66,.66)*over,-.66,.66);
+ // AWD normally has extra automatic countersteer on snow. Ease it off near the limiter.
+ const assist=turn*slipping<0?1-icePower*(spec.coupling?.85:.14):1;
+ const target=own?clamp(turn*.61+Math.sign(tail)*Math.min(CATCH.most,wide*CATCH.steer),-.61,.61):clamp((turn*lock+caught*assist)*(1-over)+clamp(going,-.66,.66)*over,-.66,.66);
  c.steer+=(target-c.steer)*(1-Math.exp(-dt*(own?25:turn?spec.steering.quick/(1+speed/45):spec.steering.quick*1.4)));
 
  /** The player's lever. A gear that does not fit the speed yet leaves the clutch open until it does. */
@@ -297,7 +309,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   // With the wheels spinning up he eases off. Steering into it means he wants the
   // slide: then much later, unless the angle grows too large.
   // Holding a slide with four driven wheels he keeps his foot down: `rev` m/s more, so the engine revs out.
-  const D=play||spec.driver,free=meant*saved*(p.flung?D.fling*(1+ground.soft)/2+Math.max(0,-u):
+  const D=play||spec.driver,free=(1+.26*iceGas)*meant*saved*(p.flung?D.fling*(1+ground.soft)/2+Math.max(0,-u):
    sings?(D.slide+(burn.rev-D.slide)*sings+T.along*Math.abs(u)*1.2)*clamp(1-(Math.abs(slipping)-1)/.4,burn.floor,1):((turn?D.slide+(play?play.rev*p.hold:0):sideways?D.slide*.2:D.spin)+T.along*Math.abs(u)*1.2)*(1+ground.soft)/2*clamp(1.75-Math.abs(slipping)*2,.12+(digs?SLIDE.foot*clamp((SLIDE.far-Math.abs(slipping))/.25,0,1):0),1));
   // After revving far too high at the lights he has no feel for the wheels until they grip.
   const start=p.start,wild=start?.how==='red';
@@ -373,6 +385,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   };
   const f=axle(p.wf,p.af,peakF,groundF,Nf,F,spec.drive==='front'),q=axle(p.wr,p.ar,peakR,groundR,Nr,R,spec.drive==='rear'||!!spec.coupling);
   if(clayRear&&u>0&&joint>0)q.fy*=1-.035*clayRear*p.throttle;
+  if(icePower)q.fy*=1-.32*icePower*clamp(((p.wr*W.radius-u)/fast-.16)/.35,0,1);
   // --- wheels. Solved implicitly, the tyre is far stiffer than the time step.
   // A closed clutch ties the engine's inertia to both axles, to each by its share, so they are solved together.
   const mass=p.lock?E.inertia*ratio*ratio:0,both=mass*ahead*behind;
@@ -449,6 +462,12 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   }else if(!p.lock&&!(e.shift>0)){
    const before=we-line;we+=s*(net-joint)/E.inertia;
    if(cap>=1&&((we-line)*before<=0||met)){we=line;p.lock=true}
+  }
+  // A high-overlap cam catches quickly and coasts down in the pauses.
+  if(E.cam&&!p.lock&&!e.shift&&p.throttle<.08&&Math.abs(u)<.5&&we*RPM<1120){
+   const phase=e.time*3.25+.035*Math.sin(e.time*7),cycle=phase%1,x=cycle<.26?cycle/.26:(1-cycle)/.74;
+   const target=E.idle+118*(2*x*x*(3-2*x)-1)+19*Math.sin(phase*3.33);
+   we+=(target/RPM-we)*(1-Math.exp(-s*74));
   }
   e.rpm=clamp(we*RPM,E.idle*.6,E.limiter.cut+350);
 

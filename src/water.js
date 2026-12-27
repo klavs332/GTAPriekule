@@ -9,7 +9,8 @@ import {H} from './height.js';
 import {skyShader,radiance} from './light.js';
 import {RAIN,SUN,gloom} from './night.js';
 import {ultra,calm,pick} from './device.js';
-import {december,showers} from './season.js';
+import {pondAt} from './town.js';
+import {winter,december,showers} from './season.js';
 import {rings} from './rain.js';
 
 const uniforms={waves:{value:null},clouds:{value:radiance},time:{value:0},mirror:{value:null},mirrorAt:{value:new T.Matrix4()},
@@ -154,7 +155,7 @@ function surface(){
 }
 
 // --- the mirror ----------------------------------------------------------
-const WIDE=1408,HIGH=448,REACH=150,FAR=180;
+const WIDE=winter?896:1408,HIGH=winter?288:448,REACH=150,FAR=180;
 let target=null,eye=null,shown=null,share=0,skipped=null,asked=[],spare=[],visible=false,warm=0;
 const plane=new T.Plane(),clip=new T.Vector4(),q=new T.Vector4(),point=new T.Vector3(),size=new T.Vector2(),crop=new T.Matrix4(),turn=new T.Matrix4(),oldClear=new T.Color();
 const corner=[0,0,0,0,0,0],before=[0,0,0],now=[0,0,0];
@@ -175,6 +176,8 @@ function bounds(pond,e,out){
 /** Things a pond does not need: grass, glass, smoke, arrows and whatever else is not solid, and small things like flowers and stones. */
 const loose=new WeakMap(),matrix=new T.Matrix4();
 function idle(o){
+ // The ground tiles themselves sample the winter mirror.
+ if(winter&&o.userData.high!==undefined)return true;
  if(!loose.has(o)){
   if(o.isInstancedMesh){
    if(!o.count)return true;
@@ -189,24 +192,38 @@ function idle(o){
  }
  return loose.get(o);
 }
+// Ice follows the surveyed ground. Approximate it by the plane just under or in front
+// of the camera, and fade to the ordinary ice shader where the ground leaves that plane.
+const sheet={p:null,level:0},forward=new T.Vector3();
+function iceAhead(camera){
+ const at=camera.position;
+ camera.getWorldDirection(forward);
+ for(const d of [0,10,26]){
+  const x=at.x+d*forward.x,z=at.z+d*forward.z,p=pondAt(x,z);
+  if(!p)continue;
+  const level=H(x,z);
+  if(at.y>level+.2){sheet.p=p;sheet.level=level;return sheet}
+ }
+ return null;
+}
 /**
  * Draws the town upside down for the pond before `camera`, if there is one and it was to be seen in the
  * frame before. Shadows are never drawn again for it. Call it just before the picture itself.
  */
 function reflect(renderer,scene,camera,dt){
- if(!ultra||!hollow)return;
+ if(!ultra||!hollow&&!winter)return;
  const at=camera.position,still=!(dt>0);
- let pond=null,best=REACH;
- for(const o of ponds){
+ let pond=winter?iceAhead(camera):null,best=winter?0:REACH;
+ if(!winter)for(const o of ponds){
   const [x,z,X,Z]=o.box,d=Math.hypot(Math.max(x-at.x,0,at.x-X),Math.max(z-at.z,0,at.z-Z));
   if(d<best&&at.y>o.level+.2&&(X-x)*(Z-z)>250){best=d;pond=o}
  }
  // Another pond takes over when the mirror of the last one has faded out.
- if(shown&&shown!==pond&&share>0&&!still)pond=shown;
+ if(!winter&&shown&&shown!==pond&&share>0&&!still)pond=shown;
  if(pond!==shown){shown=pond;share=0;visible=false}
  uniforms.mirrored.value.y=0;
  if(!pond||warm++<1)return;
- listen(renderer);main=camera;
+ if(!winter){listen(renderer);main=camera}
  camera.updateMatrixWorld();camera.updateProjectionMatrix();
  if(!target){
   target=new T.WebGLRenderTarget(WIDE,HIGH,{colorSpace:T.SRGBColorSpace,samples:4});
@@ -221,7 +238,7 @@ function reflect(renderer,scene,camera,dt){
  const near=.3,top=near*Math.tan(camera.fov*Math.PI/360)/camera.zoom,side=top*camera.aspect;
  eye.projectionMatrix.makePerspective(-side,side,top,-top,near,FAR);
  crop.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse);
- const hit=bounds(pond,crop.elements,corner),wanted=hit&&(visible||still)&&(corner[1]-corner[0])*(corner[3]-corner[2])>.0025&&best<REACH-15;
+ const hit=bounds(pond,crop.elements,corner),wanted=hit&&(winter||visible||still)&&(corner[1]-corner[0])*(corner[3]-corner[2])>.0025&&best<REACH-15;
  share=still?+wanted:Math.max(0,Math.min(1,share+(wanted?dt*4:-dt*4)));
  if(!hit||!share)return;
  // Only the part of the picture with the pond in it, a little wider for the ripples.
@@ -241,11 +258,12 @@ function reflect(renderer,scene,camera,dt){
  renderer.getClearColor(oldClear);
  try{
   scene.background=null;renderer.shadowMap.autoUpdate=false;renderer.setClearColor(0,0);
-  eye.matrixWorldAutoUpdate=false;material.visible=false; // it may not read the picture it is drawn into
+  eye.matrixWorldAutoUpdate=false;if(!winter)material.visible=false; // it may not read the picture it is drawn into
   renderer.setRenderTarget(target);renderer.render(scene,eye);
   uniforms.mirrored.value.set(pond.level,share);
  }finally{
-  material.visible=true;renderer.setRenderTarget(old);scene.background=background;renderer.shadowMap.autoUpdate=autoUpdate;renderer.setClearColor(oldClear,alpha);renderer.info.autoReset=autoReset;
+  if(!winter)material.visible=true;
+  renderer.setRenderTarget(old);scene.background=background;renderer.shadowMap.autoUpdate=autoUpdate;renderer.setClearColor(oldClear,alpha);renderer.info.autoReset=autoReset;
   for(const o of skipped)o.visible=true;
  }
 }
@@ -337,9 +355,14 @@ export const water={
 
 // --- winter ----------------------------------------------------------------
 // The ponds are frozen and cars drive on them, so ground.js paints the ice on the ground itself.
-export function iceMaps(){uniforms.waves.value??=ripples();return {waves:uniforms.waves}}
+export function iceMaps(){
+ uniforms.waves.value??=ripples();
+ const {waves,mirror,mirrorAt,mirrored}=uniforms;
+ return ultra?{waves,iceView:mirror,mirrorAt,mirrored}:{waves};
+}
 /** `pondIce` returns the colour of the ice, and how bare it is of snow. */
 export const iceDeclare=`uniform sampler2D waves;
+ ${ultra?'uniform sampler2D iceView;uniform mat4 mirrorAt;uniform vec2 mirrored;':''}
  vec2 iceDice(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
  /** Distance to the nearest edge between irregular plates, and to the middle of the nearest one. */
  vec2 icePlates(vec2 p){
@@ -349,12 +372,13 @@ export const iceDeclare=`uniform sampler2D waves;
   for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=cell+vec2(float(i),float(j)),r=g+iceDice(n+g)-f,to=r-near_;if(dot(to,to)>1e-5)edge=min(edge,dot(.5*(near_+r),normalize(to)));}
   return vec2(edge,sqrt(d));
  }
- vec4 pondIce(vec2 at,vec3 fresh,float crust,float shore){
+ vec4 pondIce(vec2 at,vec3 fresh,float crust,float shore,float cleared){
   float foot=max(length(dFdx(at)),length(dFdy(at)));
   vec2 wind=vec2(at.x*.91+at.y*.41,at.y*.91-at.x*.41),bend=vec2(texture2D(waves,at*.047).a,texture2D(waves,at.yx*.053+.4).a)-.5;
   // Snow lies in long tongues behind the wind, with bare ice between them.
   float tongue=(texture2D(waves,wind*vec2(.0063,.0187)).a-.5)+(texture2D(waves,wind*vec2(.0151,.047)+.3).b-.5)*.55+(texture2D(waves,wind*vec2(.061,.23)).b-.5)*.22+crust*2.2;
   float snow=max(smoothstep(-.07,.17,tongue),1.-smoothstep(.50,.92,shore-tongue*.5+(texture2D(waves,at*.19).b-.5)*.35));
+  snow*=1.-cleared*.94;
   float milk=clamp(.42+(texture2D(waves,at*.019+.6).a-.5)*1.5+(texture2D(waves,at*.13).b-.5)*.55+crust*2.5,0.,1.);
   vec3 ice=mix(vec3(.135,.205,.235),vec3(.395,.505,.570),milk*milk);
   // Cracks: a few long ones through the whole sheet, finer ones between them, each with a pale face inside.
@@ -385,6 +409,20 @@ export const iceShine=`
    reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,fogColor*vec3(.74,.88,1.04)*mix(.35,1.,cover)*.86,icy*min(.82,mirror*.9));
    reflectedLight.directDiffuse*=1.-icy*min(.8,mirror);
   #endif
+  ${ultra?`if(mirrored.y>0.){
+   vec3 place=cameraPosition-vViewPosition*mat3(viewMatrix);
+   vec4 q=mirrorAt*vec4(place.x,mirrored.x,place.z,1.);
+   vec2 uv=q.xy/max(.001,q.w),edge=abs(uv-.5);
+   float weight=mirrored.y*(1.-smoothstep(.42,.50,max(edge.x,edge.y)))*(1.-smoothstep(.08,.55,abs(place.y-mirrored.x)));
+   if(weight>0.){
+    vec4 reflected=texture2D(iceView,uv);
+    // The target holds display colours. Where the sky was cleared, keep the sky already in the ice.
+    float opacity=max(reflected.a,min(1.,5.*max(reflected.r,max(reflected.g,reflected.b))));
+    float amount=weight*icy*opacity*(.12+.78*mirror);
+    reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,pow(reflected.rgb,vec3(2.2)),amount);
+    reflectedLight.directDiffuse*=1.-amount;
+   }
+  }`:''}
   #if NUM_DIR_LIGHTS > 0
    vec3 low=directionalLights[0].direction,half_=normalize(low+geometryViewDir),all=directionalLights[0].color*max(0.,dot(geometryNormal,low))*BRDF_Lambert(material.diffuseColor);
    float open_=clamp(dot(reflectedLight.directDiffuse,vec3(1.))/max(1e-4,dot(all,vec3(1.))),0.,1.);

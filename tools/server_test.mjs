@@ -1,6 +1,6 @@
 // Starts the game server on a free local port and plays with real connections.
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
+import {createHash,randomBytes} from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
@@ -97,7 +97,7 @@ test('Icon and manifest for the home screen come out of the page',async()=>{
   const s=createServer({game:file});await new Promise(r=>s.listen(0,'127.0.0.1',r));const at='http://127.0.0.1:'+s.address().port;
   try{
     const r=await fetch(at+'/icon.png');assert.equal(r.headers.get('content-type'),'image/png');assert.deepEqual(Buffer.from(await r.arrayBuffer()),png);
-    const m=await (await fetch(at+'/manifest.webmanifest')).json();assert.equal(m.display,'standalone');assert.equal(m.icons[0].src,'/icon.png');assert.equal(m.start_url,'/');
+    const m=await (await fetch(at+'/manifest.webmanifest')).json();assert.equal(m.display,'standalone');assert.match(m.icons[0].src,/^\/icon\.png\?[\w-]{8}$/);assert.equal((await fetch(at+m.icons[0].src)).status,200);assert.equal(m.start_url,'/');
     const xbox=await (await fetch(at+'/manifest.webmanifest?xbox')).json();
     assert.deepEqual(xbox,{...m,start_url:'/?xbox',display:'fullscreen'});
   }finally{await s.stop()}
@@ -130,6 +130,19 @@ test('Packed files are served, stale ones are not',async()=>{
     const r=await get('br, gzip');assert.equal(r.headers.get('content-encoding'),'gzip');assert.equal(await r.text(),text);
   });
 });
+test('Whoever leaves in the middle of the page does not close it for the others',async()=>{
+  const file=path.join(dir,'halfway.html'),text='<!DOCTYPE html>'+randomBytes(12e6).toString('base64');
+  fs.writeFileSync(file,text);fs.writeFileSync(file+'.gz',zlib.gzipSync(text,{level:1}));
+  const s=createServer({game:file});await new Promise(r=>s.listen(0,'127.0.0.1',r));const {port}=s.address();
+  try{
+    for(let i=0;i<3;i++)await new Promise((ok,no)=>{
+      const req=http.get({port,host:'127.0.0.1',agent:false,headers:{'accept-encoding':'gzip'}},res=>res.once('data',()=>{res.destroy();setTimeout(ok,60)}));
+      req.on('error',no);
+    });
+    const r=await fetch('http://127.0.0.1:'+port,{headers:{'accept-encoding':'gzip'}});
+    assert.equal(r.headers.get('content-encoding'),'gzip');assert.ok(await r.text()===text,'the whole page');
+  }finally{await s.stop()}
+});
 test('Songs from the folder are streamed, and no address or range stops the server',async()=>{
   const folder=fs.mkdtempSync(path.join(dir,'songs-')),file=path.join(folder,'game.html');
   fs.writeFileSync(file,'<title>Priekule</title>');fs.mkdirSync(path.join(folder,'muzika','mape.mp3'),{recursive:true});
@@ -147,6 +160,28 @@ test('Songs from the folder are streamed, and no address or range stops the serv
     for(const range of ['bytes=5-2','bytes=10-','bytes=99999999999999999999-','bytes=-','x'])assert.equal((await get(song,range))[0],416,range);
     for(const url of ['/muzika/%','/muzika/%E0%A4%A','/muzika/%00.mp3','/muzika/','/muzika/nav.mp3','/muzika/mape.mp3','/muzika/..%2Fsecret.mp3','/muzika/../secret.mp3'])assert.equal((await get(url))[0],404,url);
     assert.equal((await get('/'))[0],200);
+  }finally{await s.stop()}
+});
+test('Packed instrumentals work without a music folder and stream only the requested track',async()=>{
+  const folder=fs.mkdtempSync(path.join(dir,'radio-')),game=path.join(folder,'game.html');
+  fs.writeFileSync(game,'<title>Priekule</title>');
+  const file='Ātra dziesma.instrumental.mp3',bytes=Buffer.alloc(100001);
+  for(let i=0;i<bytes.length;i++)bytes[i]=i%251;
+  fs.writeFileSync(game+'.br',Buffer.concat([Buffer.from('RADIO1\n'),bytes,Buffer.from('next')]));
+  const s=createServer({game,packedRadio:{[file]:{size:bytes.length,offset:7}}});
+  await new Promise(r=>s.listen(0,'127.0.0.1',r));
+  const base='http://127.0.0.1:'+s.address().port,url=base+'/muzika/'+encodeURIComponent(file);
+  try{
+    assert.deepEqual(await (await fetch(base+'/api/muzika')).json(),[{file,name:'Ātra dziesma',style:'bezvokala'}]);
+    assert.equal((await fetch(url,{method:'HEAD'})).headers.get('content-length'),String(bytes.length));
+    assert.deepEqual(Buffer.from(await (await fetch(url)).arrayBuffer()),bytes);
+    for(const [a,b] of [[1,1],[2,99999],[49151,49154],[99997,100000]]){
+      const r=await fetch(url,{headers:{range:'bytes='+a+'-'+b}});
+      assert.equal(r.status,206);
+      assert.equal(r.headers.get('content-range'),'bytes '+a+'-'+b+'/'+bytes.length);
+      assert.deepEqual(Buffer.from(await r.arrayBuffer()),bytes.subarray(a,b+1));
+    }
+    assert.equal((await fetch(url,{headers:{range:'bytes=100001-'}})).status,416);
   }finally{await s.stop()}
 });
 test('The loading screen covers are separate, cacheable images only on the split page',async()=>{
@@ -187,9 +222,9 @@ test('A page with data comes apart: a new version changes only the code',async()
   }finally{await s.stop()}
   assert.equal(split(Buffer.from('<!DOCTYPE html><script>1</script>')),null);
 });
-test('After a release a page of the version before still gets its files, and nothing is compressed twice',async()=>{
+test('After a release a page of the version before still gets its files, also those packed in the page, and nothing is compressed twice',async()=>{
   const folder=fs.mkdtempSync(path.join(dir,'laidiens-')),file=path.join(folder,'game.html'),shelf=path.join(folder,'dati','faili');
-  const bytes=Buffer.from('ā'.repeat(3000)),id=createHash('sha256').update(bytes).digest('base64url').slice(0,20),make=code=>'<script type="text/plain" class="dati" data-id="'+id+'" data-files="data/a.bin '+bytes.length+'">'+bytes.toString('base64')+'</script><script>/*spele*/'+code.repeat(200)+'</script>';
+  const bytes=Buffer.from('ā'.repeat(3000)),id=createHash('sha256').update(bytes).digest('base64url').slice(0,20),make=code=>'<script type="text/plain" class="dati" data-id="'+id+'" data-packed="1" data-files="data/a.bin '+bytes.length+'">'+zlib.deflateRawSync(bytes).toString('base64')+'</script><script>/*spele*/'+code.repeat(200)+'</script>';
   const run=async(code,check)=>{
     fs.rmSync(file,{force:true});fs.writeFileSync(file,make(code));
     const s=createServer({game:file,data:path.join(folder,'dati')});await new Promise(r=>s.listen(0,'127.0.0.1',r));
@@ -261,7 +296,7 @@ test('Two players see each other, a third room does not',async()=>{
   // The last number is how many milliseconds old the position is.
   const [[...seen]]=(await a.get(is('s'))).p,age=seen.pop();
   assert.deepEqual(seen,[hb.id,12.35,-7,1,10,0,0,1]);assert.ok(Number.isInteger(age)&&age>=0&&age<1000,'age '+age);
-  for(const kind of ['golf3','golf3t','xc60','cls500','civic','t5']){
+  for(const kind of ['golf3','golf3t','xc60','cls500','gc8','gsx','c5','civic','t5']){
     b.send({t:'car',kind});assert.equal((await a.get(is('k'))).kind,kind);
   }
   // A new colour of the same car is news too, anything that is not a colour id is not passed on.

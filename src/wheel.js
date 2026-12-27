@@ -26,7 +26,7 @@ const pressed=b=>!!b&&(b.pressed||b.value>.5);
 
 /** `list` returns what navigator.getGamepads() does, `saved` is the text `save` was given. */
 export function wheel({list=()=>navigator.getGamepads?.()||[],saved=null,save=()=>{}}={}){
- let map={},devices=[],on=false,asleep=false,was={},last={},task=null;
+ let map={},devices=[],handReady=false,on=false,asleep=false,was={},last={},task=null;
  try{const o=JSON.parse(saved);for(const {id} of actions)if(sound(o?.[id]))map[id]=o[id]}catch{}
  const device=b=>devices.find(p=>p.id===b.d);
  /** 0 to 1 for pedals and buttons, -1 to 1 for the wheel, null when the part is missing. */
@@ -35,7 +35,8 @@ export function wheel({list=()=>navigator.getGamepads?.()||[],saved=null,save=()
   if('b' in b)return pressed(p.buttons[b.b])?1:0;
   const x=p.axes[b.a];if(!fine(x))return null;
   // A pedal reports nothing before it is first touched, and browsers show that as an exact 0.
-  if(id!=='steer'&&x===0&&Math.abs(b.rest)>.2&&p.axes.every(v=>v===0))return 0;
+  // A single USB handbrake also passes through zero at half travel once awake.
+  if(id!=='steer'&&x===0&&Math.abs(b.rest)>.2&&!(id==='hand'&&handReady)&&p.axes.every(v=>v===0))return 0;
   const v=(x-b.rest)/(b.full-b.rest);
   return id==='steer'?Math.max(-1,Math.min(1,v)):one((v-.03)/.94);
  }
@@ -49,7 +50,8 @@ export function wheel({list=()=>navigator.getGamepads?.()||[],saved=null,save=()
   const mine=devices.filter(p=>p.mapping!=='standard');
   for(const p of mine){
    const base=task.base.get(p.id);
-   if(!base||base.axes.every(v=>v===0)&&p.axes.some(v=>v!==0)){ // plugged in or woken just now
+   // A standalone lever can rest at zero. Its first pull is the calibration stroke.
+   if(!base||task.id!=='hand'&&base.axes.every(v=>v===0)&&p.axes.some(v=>v!==0)){ // plugged in or woken just now
     task.base.set(p.id,{axes:[...p.axes],buttons:base?.buttons||p.buttons.map(pressed)});continue;
    }
    if(kind==='axis'||!first)continue;
@@ -77,13 +79,14 @@ export function wheel({list=()=>navigator.getGamepads?.()||[],saved=null,save=()
   const {id,then}=task;
   // One button does one thing.
   if('b' in b)for(const k in map)if(map[k].d===b.d&&map[k].b===b.b)delete map[k];
+  if(id==='hand')handReady=false;
   map[id]=b;task=null;store();last[id]=null;then?.(id);
  }
  return {
   actions,value,
   get on(){return on},
   get task(){return task&&{id:task.id,phase:task.phase}},
-  get known(){return !!(map.steer||map.gas)},
+  get known(){return !!(map.steer||map.gas||map.hand)},
   get names(){return devices.filter(p=>p.mapping!=='standard'||Object.values(map).some(b=>b.d===p.id)).map(p=>p.id.replace(/\s*\((?=.*(vendor|gamepad)).*$/i,''))},
   bound:id=>!!map[id],
   /** Which axis steers and which way it counts: a wheel shown to the game anew may count the other way. */
@@ -101,6 +104,11 @@ export function wheel({list=()=>navigator.getGamepads?.()||[],saved=null,save=()
    const out={pressed:new Set(),lost:false,took:false};
    let all=[];try{all=[...list()].filter(p=>p&&p.connected!==false)}catch{}
    devices=all;
+   if(map.hand){
+    const p=device(map.hand);
+    if(!p)handReady=false;
+    else if(!handReady&&p.axes.some(v=>v!==0))handReady=true;
+   }
    if(task){learn(now);return out}
    const waking=asleep;asleep=false;
    for(const {id,kind} of actions){
@@ -120,12 +128,14 @@ export function wheel({list=()=>navigator.getGamepads?.()||[],saved=null,save=()
    if(!gears.some(g=>map[g]&&device(map[g])))return null;
    const g=gears.find(g=>value(g));return !g?0:g==='r'?-1:Number(g[1]);
   },
-  /** The input for the car, or null while the wheel is not in use. */
-  drive(speed,manual){
-   if(!on||!devices.length||task)return null;
+  /** A separate handbrake works alongside keys or a gamepad without taking over steering. */
+  drive(speed,manual,other=null){
+   if(task||!devices.length)return other;
+   const hand=value('hand')>.3;
+   if(!on)return hand&&other?{...other,hand:true}:other;
    const turn=value('steer')||0;
    return {...pedals(value('gas')||0,value('brake')||0,speed,manual),left:turn<0?-turn:0,right:turn>0?turn:0,
-    ...(map.steer?{wheel:turn}:{}),clutch:value('clutch')||0,hand:(value('hand')||0)>.3};
+    ...(map.steer?{wheel:turn}:{}),clutch:value('clutch')||0,hand:hand||!!other?.hand};
   }
  };
 }

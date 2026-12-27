@@ -6,7 +6,7 @@ import {H} from './height.js';
 import {townFinish} from './facade-light.js';
 import {winter} from './season.js';
 import {light,calm} from './device.js';
-import {shops,isFuel,isLot,isRow,bays,baysOf,hadesCars,spot,lampsOf} from './places.js';
+import {shops,isFuel,isLot,isRow,bays,baysOf,dambjaCars,spot,lampsOf,paintCan} from './places.js';
 import {lots,ladder,ROOM} from './career.js';
 import {standing} from './lots.js';
 import {paintOf} from './paints.js';
@@ -68,7 +68,7 @@ const MAIN=[0,0,1,.25],TOTEM=[0,.25,.5,.75],POSTER=[.5,.25,1,.75],STRIP=[0,.75,1
 const looks={ // `neon` is the colour of the tubes around the board
  turbo:{night:.75},
  krasotava:{neon:0xb06bff,wall:0xd3cfc2,trim:0x5b2f86,back:'#43216a',ink:'#ffe7a6',slogan:'RŪSA NAV KRĀSA',poster:['KRĀSA','visās krāsās','rūsas labošana','muša par brīvu'],strip:'KRĀSOŠANA · METINĀŠANA · ŠPAKTELE'},
- garazas:{neon:0x4dffc0,wall:0xc9c3b4,trim:0x2c6a5a,back:'#1c4a3f',ink:'#eafff6',slogan:'TAVI AUTO ZEM VIENA JUMTA',poster:['LIFTS','garāžas','vieta '+ROOM.most+' auto','pie krāsotavas'],strip:'GARĀŽAS'},
+ garazas:{neon:0xffae44,wall:0x506075,trim:0x192534,back:'#15263b',ink:'#eafff6',slogan:'TAVI AUTO ZEM VIENA JUMTA',poster:['ANGĀRS','Pie Pulvera','vieta '+ROOM.most+' auto','pie krāsotavas'],strip:'ANGĀRS'},
  riepas:{neon:0xffd23a,wall:0xd6d0c0,trim:0x1d1f22,back:'#ffcf1f',ink:'#17181a',slogan:'KAD CITI JAU GRĀVĪ, TU VĒL LĪKUMĀ',poster:['RIEPAS','montāža','balansēšana','vecās paliek gulbjiem'],strip:'MONTĀŽA · BALANSĒŠANA · RADZES',night:.45,hat:10},
  gatis:{neon:0x5dff74,wall:0x6f7b72,trim:0x2a332d,back:'#17211b',ink:'#8dff9a',slogan:'ČIPOJU VISU, IZŅEMOT KARTUPEĻUS',poster:['JAUDAS','STENDS','ZS un Nm','garantija līdz vārtiem'],strip:'ČIPOŠANA · JAUDAS STENDS · ALI'},
  placis1:{neon:0x8dff7a,wall:0xb7b09c,trim:0x365531,back:'#29482a',ink:'#fbf6e2',slogan:'LĒTI, BET BRAUC',poster:['LĒTI','no '+Math.min(...lots[0].cars.map(c=>c.price))+' €','pirmais auto','rūsa par brīvu'],strip:'PĒRKU · PĀRDODU · IEMAINU'},
@@ -84,8 +84,8 @@ function picture(shop){
   g.fillStyle='#14171a';g.fillRect(0,0,1024,256);
   g.fillStyle='#ff692f';
   g.beginPath();for(const [x,y] of [[90,208],[90,162],[38,131],[38,54],[66,82],[66,115],[90,129],[90,59],[104,32],[118,59],[118,129],[142,115],[142,82],[170,54],[170,131],[118,162],[118,208]])g.lineTo(x,y);g.fill();
-  g.font='italic 900 102px Arial,sans-serif';g.fillStyle='#faf7ec';g.fillText('HADES GARAGE',200,137,786);
-  g.font='bold 43px Arial,sans-serif';g.fillStyle='#ffa46d';g.fillText('SVILPE   /   DAMBJA IELA 4',209,204);
+  g.textAlign='center';g.font='italic 900 142px Arial,sans-serif';g.fillStyle='#faf7ec';g.fillText(shop.short,590,137,786);
+  g.font='bold 43px Arial,sans-serif';g.fillStyle='#ffa46d';g.fillText('SVILPE   /   DAMBJA IELA 4',590,204,786);
  }
  else garageSigns(g,shop);
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;return map;
@@ -143,22 +143,22 @@ function totem(b,mid=8.9,part=TOTEM,w=2.4,y=3.3){
  b.glow(mid,y+w/2+.2,-9.35,1.7,.07,.12);
 }
 // Dambja iela 4: the original walls, lights, doors, equipment and concrete are in dambja-garage.js.
-function hades(b){
+function dambjaSign(b){
  b.box(dark,-4,2.52,13.33,2.62,.68,.09);
  b.sign(MAIN,-4,2.52,13.27,2.56,.64);
  b.glow(-4,2.87,13.27,2.56,.018,.025,0xff8844);
 }
-/** A spray can three metres tall, colour cards and a wing that came too late. */
+/** A separate mesh so the can can disappear while the car passes through. */
 function sprayCan(b,u,v){
  b.box(concrete,u,.05,v,1.3,.3,1.3);
  b.cyl(0x5b2f86,u,1.45,v,.5,2.5,{n:24});b.cyl(0xe3b23a,u,1.5,v,.507,.75,{n:24});for(const y of [.24,2.7])b.cyl(0xc4c9cb,u,y,v,.53,.09,{n:24});
  b.cyl(0xc4c9cb,u,2.88,v,.5,.3,{top:.25,n:24});b.cyl(0xe8e6dc,u,3.18,v,.15,.32);b.cyl(0x17181a,u,3.23,v-.15,.05,.08,{rx:pi/2});
- paints.forEach((p,i)=>b.box(new T.Color(p.color).getHex(),3.55+(i%7)*.42,.55+Math.floor(i/7)*.52,5.22,.38,.46,.05));
- b.box(0x6b3a1e,7.2,.5,8.4,.06,.95,1.5,{rz:.3});b.box(0x3f2113,7.24,.3,8.0,.07,.4,.5,{rz:.3});
 }
 
 function paintLot(b,shop,look){
- if(K.rich){parts.paintShop(b,{...look,parts:{MAIN,STRIP,POSTER,SMALL}});totem(b);sprayCan(b,-9.4,-8.6);return}
+ paints.forEach((p,i)=>b.box(new T.Color(p.color).getHex(),3.55+(i%7)*.42,.55+Math.floor(i/7)*.52,5.22,.38,.46,.05));
+ b.box(0x6b3a1e,7.2,.5,8.4,.06,.95,1.5,{rz:.3});b.box(0x3f2113,7.24,.3,8.0,.07,.4,.5,{rz:.3});
+ if(K.rich){parts.paintShop(b,{...look,parts:{MAIN,STRIP,POSTER,SMALL}});totem(b);return}
  hall(b,-6.4,5.3,6.4,10.9,4.0,look.wall,look.trim);
  door(b,-3.1,5.3,3.4,2.9,0);door(b,1.0,5.3,3.4,2.9,.35);
  b.box(dark,-.2,4.62,5.12,7.9,1.98,.14);b.sign(MAIN,-.2,4.62,5.04,7.7,1.88);b.sign(STRIP,-1.05,3.3,5.2,7.2,.42);
@@ -167,7 +167,6 @@ function paintLot(b,shop,look){
  totem(b);
  tyres(b,-7.7,7.0,5);tyres(b,-8.35,7.1,3);tyres(b,-8.1,7.65,4);
  barrel(b,6.9,5.9,0x2f5f8c);barrel(b,7.5,6.2,0x9b3a2c);
- sprayCan(b,-9.4,-8.6);
 }
 /** A wheel with its middle at `y`; upright it shows its face to the road, `flat` it lies down. */
 function wheel(b,u,y,v,{flat=false,ry=0,rim=0xb9bfc2,r=.23}={}){
@@ -339,13 +338,16 @@ export function workshops(scene,prepare=()=>()=>true){
  const paint=K.rich?K.surfaces():townFinish(new T.MeshLambertMaterial({vertexColors:true}),{key:'workshops',grime:'.2'}),bulb=Object.assign(new T.MeshBasicMaterial({color:0xffffff,vertexColors:true}),{defines:{GLOW:1}}),dead=new T.MeshBasicMaterial({color:0x6f7371,vertexColors:true}); // a lamp without power
  const dim=new T.Color(0x9ea3a0),lit=new T.Color(0xfff0c8),sites=[],prints=[];
  const svilpe=bystander({kind:'mechanic',seed:14,tall:1.04,wear:{top:'#191d23',legs:'#232f43'}});
- let rollers=null,gatis=null,arm=null,boxes=null,greeting=0;
+ let rollers=null,gatis=null,arm=null,boxes=null,can=null,greeting=0;
  for(const shop of shops){
   const b=builder(shop),look=looks[shop.id],group=new T.Group();
-  (isFuel(shop)?kingsLot:isLot(shop)?carLot:isRow(shop)?rowLot:shop.id==='gatis'?gatisLot:shop.id==='riepas'?tyreLot:shop.id==='turbo'?hades:paintLot)(b,shop,look);
+  (isFuel(shop)?kingsLot:isLot(shop)?carLot:isRow(shop)?rowLot:shop.id==='gatis'?gatisLot:shop.id==='riepas'?tyreLot:shop.id==='turbo'?dambjaSign:paintLot)(b,shop,look);
   group.position.set(shop.x,b.base,shop.z);group.rotation.y=-shop.dir;
   const join=(list,material,shadow)=>{const m=new T.Mesh(mergeGeometries(list),material);for(const g of list)g.dispose();m.castShadow=m.receiveShadow=shadow;group.add(m);return m};
   join(b.solid,paint,true);const lights=join(b.lamp,bulb,false);
+  if(shop.id==='krasotava'){
+   const pickup=builder(shop);sprayCan(pickup,paintCan.u,paintCan.v);can=join(pickup.solid,paint,true);
+  }
   const board=Object.assign(new T.MeshBasicMaterial({map:picture(shop)}),{defines:{GLOW:1}});board.userData.night=look?.night??1;prints.push(board);join(b.print,board,false);
   if(K.rich&&shop.id!=='turbo')parts.stains(group,shop,b.base,isFuel(shop)?parts.fuelStains:isLot(shop)?parts.lotStains:isRow(shop)?parts.rowStains:shop.id==='gatis'?parts.gatisStains:shop.id==='riepas'?parts.tyreStains:parts.garageStains);
   // Ring on the ground around the zone, in the map's own axes.
@@ -357,7 +359,7 @@ export function workshops(scene,prepare=()=>()=>true){
   ring.renderOrder=2;scene.add(ring);
   if(isRow(shop))boxes=garageRow(group,b,shop,prepare);
   if(shop.id==='turbo'){
-   const u=hadesCars[0].u+1.34,v=hadesCars[0].v-1.6;
+   const u=dambjaCars[0].u+1.34,v=dambjaCars[0].v-1.6;
    svilpe.mesh.position.set(u,b.ground(u,v)+.01,-v);svilpe.mesh.rotation.y=Math.atan2(-u,v);
    const feet=shade(.74,.58);feet.position.set(0,.026,.045);svilpe.mesh.add(feet);group.add(svilpe.mesh);
   }
@@ -382,7 +384,7 @@ export function workshops(scene,prepare=()=>()=>true){
   }
   // Parked cars are built one by one when someone comes near: at the start nobody sees them.
   const sale=isLot(shop)?standing(lots.find(l=>l.id===shop.id).cars,bays.length).map((c,i)=>({kind:c.kind,u:bays[i][0],v:bays[i][1],color:paintOf(c.paint)?.color,plate:'PĀRDOD'})):
-   shop.id==='turbo'?hadesCars.map((c,i)=>({...c,kind:'bmw',plate:'HADES '+(i+1)})):[],wait=[...sale];
+   shop.id==='turbo'?dambjaCars.map((c,i)=>({...c,kind:'bmw',plate:shop.short+' '+(i+1)})):[],wait=[...sale];
   if(shop.id==='riepas')wait.push({kind:'golf3',u:-5.3,v:8.7,up:LIFT,plate:'GAIDU'}); // on the lift, with bare hubs in front
   // Lots never move. Each would otherwise have every matrix below it multiplied again in every frame.
   scene.add(group);group.updateMatrix();group.matrixAutoUpdate=false;group.updateMatrixWorld(true);
@@ -411,7 +413,7 @@ export function workshops(scene,prepare=()=>()=>true){
   making=null;next=.4;coming={body:work.made,group,cars,ready:prepare(work.made)};
  }
  return {
-  sites,
+  sites,can,
   /** The garages of the player: doors, cars and name plates. */
   boxes,
   update(dt,x,z,night=0,active=''){

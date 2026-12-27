@@ -1,31 +1,71 @@
-// Spēle sākuma ekrānā: atveras bez pārlūka joslām. Pirmajā reizē telefonā parāda, kā to izdarīt.
-import {touch} from './graphics-choice.js';
-let offer=globalThis.installOffer||null; // Android Chrome piedāvā savu uzstādīšanas logu
-export const installed=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches&&!document.fullscreenElement;
+// A fullscreen tab (including F11) is still a tab. Check how this window was opened,
+// not whether the player once accepted an installation offer.
+export const installed=(nav=navigator,media=window.matchMedia.bind(window))=>
+ nav.standalone===true||media('(display-mode: standalone)').matches;
+
 /** Which steps fit this browser. iPads call themselves Macs. */
 export function platform(ua=navigator.userAgent,points=navigator.maxTouchPoints){
  const apple=/iPhone|iPad|iPod/.test(ua)||/Macintosh/.test(ua)&&points>1;
- // Pages opened inside other apps cannot be added.
  if(/FBAN|FBAV|Instagram|Messenger|TikTok|musical_ly|Snapchat|Line\/|; wv\)/i.test(ua))return apple?'apple-inside':'android-inside';
- return apple?'apple':'android';
+ if(apple)return 'apple';
+ if(/Android/i.test(ua))return 'android';
+ if(/Macintosh/.test(ua)&&/Version\/.*Safari/.test(ua))return 'mac';
+ return /Edg\//.test(ua)?'edge':'desktop';
 }
-export const steps={
- apple:['Nospied <b>Kopīgot</b> <svg viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3"/></svg>. Ja pogas nav, vispirms nospied <b>•••</b>.','Paritini uz leju un izvēlies <b>Pievienot sākuma ekrānam</b> (Add to Home Screen).','Nospied <b>Pievienot</b> un turpmāk atver spēli no ikonas.'],
- android:['Augšā labajā stūrī nospied <b>⋮</b>.','Izvēlies <b>Pievienot sākuma ekrānam</b> vai <b>Instalēt lietotni</b>.','Apstiprini un turpmāk atver spēli no ikonas.'],
- 'apple-inside':['Šī lapa ir atvērta citā lietotnē. Nospied <b>•••</b> un izvēlies <b>Atvērt pārlūkā</b> vai Safari.','Safari nospied <b>Kopīgot</b> <svg viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3"/></svg>.','Izvēlies <b>Pievienot sākuma ekrānam</b> (Add to Home Screen).'],
- 'android-inside':['Šī lapa ir atvērta citā lietotnē. Nospied <b>⋮</b> un izvēlies <b>Atvērt pārlūkā</b> vai Chrome.','Chrome nospied <b>⋮</b>.','Izvēlies <b>Pievienot sākuma ekrānam</b> vai <b>Instalēt lietotni</b>.']
+const share='Safari nospied <b>Kopīgot</b> <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3"/></svg>.';
+const apple=['Izvēlies <b>Pievienot sākuma ekrānam</b> (Add to Home Screen).','Ja redzi <b>Atvērt kā tīmekļa lietotni</b>, ieslēdz to. Spied <b>Pievienot</b>.'];
+const android=['Izvēlies <b>Pievienot sākuma ekrānam</b> vai <b>Instalēt lietotni</b>.','Spied <b>Instalēt</b>. Ar parastu saīsni nepietiek.'];
+const steps={
+ apple:[share+' Ja pogas nav, nospied <b>•••</b>.',...apple],
+ android:['Pārlūkā Chrome augšā pa labi nospied <b>⋮</b>.',...android],
+ 'apple-inside':['Izvēlnē <b>•••</b> atver šo lapu pārlūkā <b>Safari</b>.',share,...apple],
+ 'android-inside':['Izvēlnē <b>⋮</b> atver šo lapu pārlūkā <b>Chrome</b>.','Chrome nospied <b>⋮</b>.',...android],
+ mac:['Safari izvēlnē <b>Fails</b> izvēlies <b>Pievienot Dock joslai</b>.','Spied <b>Pievienot</b>. Ja šādas iespējas nav, atver lapu pārlūkā Chrome.'],
+ edge:['Edge izvēlnē <b>•••</b> atver <b>Lietotnes</b>.','Izvēlies <b>Instalēt šo vietni kā lietotni</b> un apstiprini.'],
+ desktop:['Atver šo lapu pārlūkā <b>Chrome</b> vai <b>Edge</b>.','Adreses joslā nospied instalēšanas ikonu un izvēlies <b>Instalēt</b>.','Ja ikonas nav, Chrome izvēlnē <b>⋮</b> pie kopīgošanas iespējām izvēlies <b>Instalēt lapu kā lietotni</b>.']
 };
+// Equipment in the desktop controls tab.
+export const pcGear=`<div class="pcGear">
+ <h3>Vadība datorā</h3>
+ <ul>
+  <li><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16"/><circle cx="20" cy="20" r="4"/><path d="M5 16q15-4 30 0M5 20q13 0 13 15m4 0q0-15 13-15M20 5v4"/></svg>Stūre</li>
+  <li><svg viewBox="0 0 40 40"><path d="M5 35h30M9 34v-8m11 8v-8m11 8v-8"/><rect x="5" y="9" width="8" height="17" rx="2"/><rect x="16" y="9" width="8" height="17" rx="2"/><rect x="27" y="5" width="8" height="21" rx="2"/><path d="M9 14v7m11-7v7m11-11v11"/></svg>Pedāļi</li>
+  <li><svg viewBox="0 0 40 40"><path d="M5 35v-4l4-4h14l4 4h8v4zM12 27l6-10m4 2-5 8M18 16l7-12q1-2 3-1l3 2q2 1 1 3l-7 12zM24 7l6 4"/><circle cx="14" cy="31" r="1"/></svg>Rokasbremze</li>
+  <li><svg viewBox="0 0 40 40"><path d="M15 10h10q9-4 11 8l2 10q0 7-6 4l-6-6H14l-6 6q-6 3-6-4l2-10q2-12 11-8zM9 17h7m-3.5-3.5v7m14-2h.4m3-4h.4"/><circle cx="17" cy="22" r="1.5"/><circle cx="23" cy="22" r="1.5"/></svg>Spēļu pults</li>
+ </ul>
+ <p>Pievieno pulti un nospied jebkuru pogu. Lai iestatītu simulatora aprīkojumu, spēlē atver <b>Esc → Iestatījumi → Vadība</b>.</p>
+</div>`;
 const $=id=>document.getElementById(id);
-const paint=()=>{$('installNow').hidden=!offer;$('installSteps').hidden=!!offer};
-/** `close` hides the panel. Returns whether the panel makes sense here at all. */
-export function setupInstall(close){
- if(!touch||installed()||!/^https?:/.test(location.protocol))return false;
- $('goInstall').hidden=false;
- $('installSteps').innerHTML=steps[platform()].map(s=>'<li><span>'+s+'</span></li>').join('');
+// The browser and its installed app may share storage. On iOS they can be separate,
+// so the player can also hide the instructions in the browser.
+export function setupInstall(){
+ const help=$('installHelp'),button=$('installNow'),list=$('installSteps'),key='nfs-ikona';
+ let added=false;
+ const done=()=>{
+  added=true;help.hidden=true;window.installOffer=null;
+  try{localStorage.setItem(key,'1')}catch{}
+ };
+ if(installed())return done();
+ if(location.protocol==='file:'||!window.isSecureContext)return;
+ try{added=!!localStorage.getItem(key)}catch{}
+ const paint=()=>{
+  help.hidden=installed()||added;
+  button.hidden=!window.installOffer;list.hidden=!button.hidden;
+ };
+ list.innerHTML=steps[platform()].map(s=>'<li>'+s+'</li>').join('');
+ $('haveIcon').onclick=done;
+ button.onclick=async()=>{
+  const offer=window.installOffer;if(!offer)return;
+  window.installOffer=null;button.hidden=true;
+  try{
+   await offer.prompt();
+   if((await offer.userChoice).outcome==='accepted')return done();
+  }catch{}
+  paint();
+ };
+ window.addEventListener('beforeinstallprompt',paint);
+ window.addEventListener('appinstalled',done);
+ window.addEventListener('storage',e=>{if(e.key===key&&e.newValue)done()});
+ matchMedia('(display-mode: standalone)').addEventListener?.('change',e=>{if(e.matches)done()});
  paint();
- window.addEventListener('appinstalled',()=>{offer=null;$('goInstall').hidden=true;paint();close()});
- $('installNow').onclick=async()=>{const o=offer;offer=null;try{o.prompt();if((await o.userChoice).outcome==='accepted')return close()}catch{}paint()};
- return true;
 }
-// It can come before the game has loaded.
-if(typeof window!=='undefined')window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();offer=e;paint()});

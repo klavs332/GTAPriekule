@@ -1,3 +1,4 @@
+import {sports,buildSports,sportsWheel} from './sports.js';
 import * as T from 'three';
 import {atOnce} from './steps.js';
 import {INCHES} from './tuning.js';
@@ -9,10 +10,13 @@ import {detail,coachwork,deckGeometry,deckHeight,roofGrid,shell,wallGeometry} fr
 import {light,ultra} from './device.js';
 import {golfWheel,golfWheelFinish} from './golf-wheels.js';
 import {castWheels,resurface} from './cast-wheels.js';
+import {simplify,tuckedIn} from './plain-car.js';
 import {golfCaliper} from './golf-brakes.js';
 import {e46Interior} from './bmw-interior.js';
 import {bmwTyres,finishRubber} from './bmw-tyres.js';
 import {finish} from './car-finish.js';
+import {winter} from './season.js';
+import {snowOnPaint} from './car-snow.js';
 import {golfFinish,golfTrim} from './golf-body.js';
 import {importedBody,golfPanels} from './imported.js';
 import {buildBora} from './bora.js';
@@ -71,6 +75,9 @@ export const garage=[
  {id:'e91',name:'BMW E91',detail:'Universālis · aizmugures piedziņa',color:'#5d6a72',plate:'E91 320D'},
  {id:'e46t',name:'BMW E46 Touring',detail:'Melns universālis · aizmugures piedziņa',color:'#0b0c0e',plate:'TOURING'},
  {id:'cls500',name:'Mercedes-Benz CLS 500',detail:'C219 · 5,0 l V8 · benzīns'},
+ {id:'gc8',name:'Subaru Impreza WRX STI GC8',detail:'2,0 Turbo H4 · 280 ZS · pilnpiedziņa',color:sports.gc8.color,plate:sports.gc8.plate},
+ {id:'gsx',name:'Mitsubishi Eclipse GSX',detail:'2,0 Turbo · 213 ZS · pilnpiedziņa',color:sports.gsx.color,plate:sports.gsx.plate},
+ {id:'c5',name:'Chevrolet Corvette Z06 C5',detail:'5,7 V8 · 411 ZS · aizmugures piedziņa',color:sports.c5.color,plate:sports.c5.plate},
  {id:'civic',name:'Honda Civic EG6 VTi',detail:'Hečbeks · 1,6 DOHC VTEC · 160 ZS · priekšpiedziņa',color:civicBody.color,plate:civicBody.plate},
  {id:'t5',name:'VW T5 Doka',detail:'2,0 TDI · krava · kabīne +30 cm'}
 ];
@@ -161,13 +168,7 @@ function*touringWheel(wheel,side,mats){
 /** Leaning at full lock would push the tyre through the wing. That part is hidden: outboard of the liner and beyond the arch. */
 function tucked(material,spec,chassis){
  const into={value:new T.Matrix4()};
- material.customProgramCacheKey=()=>'tucked';
- material.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,{into,arches:{value:new T.Vector4(...spec.axles,spec.radius+.006,spec.arch)}});
-  shader.vertexShader='uniform mat4 into;varying vec3 hull;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n hull=(into*modelMatrix*vec4(position,1.)).xyz;');
-  shader.fragmentShader='uniform vec4 arches;varying vec3 hull;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-   if(abs(hull.x)>.80&&hull.y>arches.z&&min(length(hull.zy-arches.xz),length(hull.zy-arches.yz))>arches.w)discard;`);
- };
+ tuckedIn(material,{into,arches:{value:new T.Vector4(...spec.axles,spec.radius+.006,spec.arch)}});
  material.userData.follow=()=>into.value.copy(chassis.matrixWorld).invert();
  return material;
 }
@@ -222,6 +223,8 @@ function*wheelAt(parent,kind,side,z,spec,mats,own){
 // `cabin` of their own are front-driven petrol cars with their own badges and wheels as well.
 const eighty={cabin:audi80Interior,emblem:()=>audi80Emblem(paintedLabel)};
 const drawn={
+ ...Object.fromEntries(Object.entries(sports).map(([id,spec])=>[id,{name:garage.find(g=>g.id===id).name,spec,seat:0x343338,bolster:0x272732,wheel:sportsWheel(id),
+  cabin:(parent,spec,{paint})=>getzDash(parent,spec,{paint,badge:id,redline:id==='gc8'?7550:id==='gsx'?7040:7100,civic:true})}])),
  civic:{name:'Honda Civic EG6',spec:civicBody,seat:0x363539,bolster:0x232327,wheel:civicWheel,
   cabin:(parent,spec,{paint})=>getzDash(parent,spec,{paint,redline:8200,civic:true})},
  audi80:{...eighty,name:'Audi 80 quattro',spec:audi80Body,wall:audi80Wall,deck:audi80Deck,side:audi80Side,roof:audi80Roof,trim:audi80Trim,seat:0x3f4144,bolster:0x26282b,wheel:audi80Wheel},
@@ -263,7 +266,7 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
   if(!shared.has(key)){const maps=draw();for(const m of maps)m.userData.shared=true;shared.set(key,maps)}
   return shared.get(key);
  };
- const eg=own==='civic',avant=own==='a4'||eg;
+ const sport=sports[own],eg=own==='civic',avant=own==='a4'||eg||sport;
  if(eg)spec.revs=10000;
  const hull=model||avant?null:yield*hullOf(own,spec),body=hull?{...hull.body,spec}:kind==='golf'||avant?null:shell(spec);
  const group=new T.Group();group.name=touring?touring.name:estate?'BMW E46 Touring':kind==='bmw'?'BMW E46':'VW Golf 4';
@@ -313,7 +316,8 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
   if(ultra&&!touring.cabin)finish(mats.mirror,'mirror'); // the Audi and the Škoda do it themselves
  }
  let illuminate;
- if(eg)illuminate=yield*buildCivic({kit,outside,cabin,spec,lod:detail.grid<1?1:0,mats});
+ if(sport)illuminate=yield*buildSports(own,{outside,cabin,spec,lod:detail.grid<1?1:0,mats});
+ else if(eg)illuminate=yield*buildCivic({kit,outside,cabin,spec,lod:detail.grid<1?1:0,mats});
  else if(avant)illuminate=yield*buildAvant({outside,cabin,spec,lod:detail.grid<1?1:0,mats,kit});
  else if(touring){
  const {surf,sz,length:L}=body;
@@ -411,8 +415,8 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
  yield*inside.steps();
  }
  if(remote)return yield*complete(null);
- const dash=touring?.cabin?touring.cabin(chassis,spec,{paint}):e46?e46Interior(chassis,spec,{kind,paint}):
-  vwDash(chassis,spec,{paint});
+ const dash=touring?.cabin?yield*touring.cabin(chassis,spec,{paint}):e46?yield*e46Interior(chassis,spec,{kind,paint}):
+  yield*vwDash(chassis,spec,{paint});
  return yield*complete(dash);
  function*complete(dash){
  const lod=detail.grid<1?1:0;
@@ -422,7 +426,7 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
  const wheels=finished?.wheels??[];
  yield;
  if(!finished?.wheels)for(const s of [-1,1])for(const z of spec.axles)wheels.push(yield*wheelAt(group,kind,s,z,spec,mats,touring?.wheel));
- const extent=eg?[-2.08,1.97]:avant?[-2.254,2.292]:kind==='golf'?[-2.15,1.98]:[spec.plan[1][1],spec.plan.at(-1)[1]];
+ const extent=sport?sport.extent:eg?[-2.08,1.97]:avant?[-2.254,2.292]:kind==='golf'?[-2.15,1.98]:[spec.plan[1][1],spec.plan.at(-1)[1]];
  yield*contactShadow(group,extent,.87,finished?.model||spec);yield;
  // The hull and tyres make the whole shadow. Skipping the trim, lamps and seats
  // saves some forty draw calls a frame on integrated graphics.
@@ -527,7 +531,7 @@ function disposeCar(group){
  const materials=new Set();
  group.traverse(o=>{
   o.geometry?.dispose();
-  for(const m of [].concat(o.material||[]))materials.add(m);
+  for(const m of [].concat(o.material||[])){materials.add(m);if(m.userData.base)materials.add(m.userData.base)}
  });
  for(const m of materials){
   if(m.map&&!m.map.userData.shared&&!m.map.isRenderTargetTexture){
@@ -566,21 +570,29 @@ function*finishWhole(kind,remote,phone,color,number){
  * `height` -10..10 is the level of the coilovers, `car.raise(level)` changes it.
  * `rims` -2..2 is how many inches bigger the rims are, the tyres are thinner by as much, `car.rims(level, rimStyle, rimColor, offset, rearOffset)` changes it.
  * `kit` is the id of a body kit from kits.js. The car is built with it, `car.pipes` are then its new tailpipes.
- * `livery` is the drawing of a boss over his paint, by its name in livery.js.
+ * `livery` is a boss drawing or a four-colour finish from the can at Pulveris.
+ * `fine`: with the shaders of its model also on a phone, see plain-car.js.
  * `rust` 0..1 can be changed later on the player's own car and with `ages`: `car.rust.value`.
  */
 export const makeCar=(kind,options)=>atOnce(carSteps(kind,options));
 /** The same car a small step at a time: a generator, see steps.js. */
-export function*carSteps(kind,options={}){
+export function*carSteps(kind='bmw',options={}){
  const car=yield*assemble(kind,options),rust=car.rust={value:options.rust||0};
  yield;if(options.kit)car.pipes=yield*fitKit(car,kind,options.kit,{low:!!options.remote||options.phone||light,number:options.plate||garage.find(g=>g.id===kind)?.plate});
  if(!options.remote||options.ages||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles),new T.Vector4(...bumperEnds(kind,car.axles)),rotten(kind));
- if(options.livery){const undress=dress(car.group,options.livery,car.paint||new T.Color(options.color??garage.find(g=>g.id===kind)?.color)),dispose=car.dispose;car.dispose=()=>{undress();dispose()}}
+ if(options.livery){
+  car.livery=options.livery;
+  const base=car.paint||new T.Color(options.color??garage.find(g=>g.id===kind)?.color);
+  const undress=dress(car.group,car.livery,base,kind,bumperEnds(kind,car.axles)),dispose=car.dispose;
+  car.dispose=()=>{undress();dispose()};
+ }
  yield;
  // three.js would draw the back and the front of such glass apart and look for its shader anew both times, in every frame.
  car.group.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.transparent&&m.side===T.DoubleSide)m.forceSinglePass=true});
  car.neon=underglow(car.group);car.neon(options.neon);yield;if(options.height<0)yield*car.measure();if(options.height)car.raise(options.height,true);
  if(options.rims||options.rimStyle||options.rimColor||options.offset||options.rearOffset){yield;car.rims(options.rims,options.rimStyle,options.rimColor,options.offset,options.rearOffset)}
+ if(light&&options.remote&&!options.ages&&!options.fine&&kind!=='getz'){yield;simplify(car.group)}
+ if(winter)car.snow=snowOnPaint(car,kind);
  return car;
 }
 function*assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate,kit,patrol}={}){

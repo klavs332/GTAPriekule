@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {installed,platform} from '../src/install.js';
 import {straight,summary} from '../src/start-page.js';
 import {seasonOf} from '../src/season-link.js';
 import {once} from '../src/once.js';
@@ -10,6 +11,15 @@ import {updates} from '../src/updates.js';
 import {ownError,retries,within} from '../src/own-error.js';
 import {catchUp} from '../src/old-browser.js';
 
+test('Only an app window counts, even if a browser tab is fullscreen',()=>{
+ const mode=name=>q=>({matches:q==='(display-mode: '+name+')'});
+ assert(installed({standalone:true},mode('browser')));
+ assert(installed({},mode('standalone')));
+ for(const name of ['browser','fullscreen','minimal-ui'])assert(!installed({standalone:false},mode(name)));
+ assert.equal(platform('Mozilla/5.0 (Windows NT 10.0) Chrome/133.0',0),'desktop');
+ assert.equal(platform('Mozilla/5.0 (Windows NT 10.0) Edg/133.0',0),'edge');
+ assert.equal(platform('Mozilla/5.0 (Macintosh) Version/18.0 Safari/605.1',0),'mac');
+});
 test('Links and the loadings of the game itself go past the start page',()=>{
  assert(!straight('','',null));assert(!straight('#','?ziema',null));
  for(const [hash,search,skip] of [['#aina=gravis','',null],['','?istaba=DRAUGI',null],['','','1']])assert(straight(hash,search,skip));
@@ -35,7 +45,11 @@ test('Work done ahead is not done again',()=>{
 });
 test('The start page brings neither three.js nor the town along',async()=>{
  const {build}=await import('esbuild'),out=await build({entryPoints:['src/loader.js'],bundle:true,write:false,metafile:true,define:{START_FACTS:'{}'}});
- const files=Object.keys(out.metafile.inputs);assert(!files.some(f=>/node_modules|town\.js|cars\.js|career\.js|device\.js/.test(f)),files.join());
+ // The standalone inflater decodes the offline page. It shares a package with the renderer.
+ const inflater='node_modules/three/examples/jsm/libs/fflate.module.js';
+ const files=Object.keys(out.metafile.inputs).filter(f=>f!==inflater);
+ assert(!files.some(f=>/node_modules|town\.js|cars\.js|career\.js|device\.js/.test(f)),files.join());
+ assert((Object.values(out.metafile.outputs)[0].inputs[inflater]?.bytesInOutput??0)<10*1024);
  assert(fs.readFileSync('src/index.html','utf8').includes('id="front" hidden'));
 });
 test('The time of the loading by its parts, and the time out of sight',()=>{

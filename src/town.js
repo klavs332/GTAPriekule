@@ -6,6 +6,7 @@ import paplaka from '../data/paplaka.json';
 import {atVecpils,lanes as vecpils,vecpilsTrees,CLAY} from './vecpils.js';
 import {addVainodeRoad} from './vainode-road.js';
 import {addBunka,bunkaStart} from './bunka.js';
+import {iceLoop,iceWidth,PACKED_ICE} from './gramzda-ice.js';
 import {addGramzda} from './gramzda.js';
 import {addVainode,addPurmsati} from './vainode.js';
 import {addPurmsatiRoad} from './purmsati-road.js';
@@ -335,6 +336,13 @@ town.trees=town.trees.filter((tree,i)=>{
  if(crown)tree.crown=crown;
  return !crown||crown[0]>0;
 });
+// Keep the memorial pedestal and its approach clear of tree trunks.
+town.trees=town.trees.filter(([x,z])=>{
+ const dx=x-645.1,dz=z-914.7;
+ if(Math.abs(dx)>40||Math.abs(dz)>40)return true;
+ const u=Math.abs(dx*.9-dz*.435),v=dx*.435+dz*.9;
+ return !(u<6&&v>-4&&v<22||u<31&&Math.abs(v-5)<1.2);
+});
 // Several crowns overlap in the aerial survey. Smaller roadside trunks
 // visible from the street sit between them, clear of the walking paths.
 town.trees.push(
@@ -425,8 +433,16 @@ export const lotFences=lots.filter(isLot).map(shop=>{
 });
 for(const [p,w] of streams)if(w>2)for(let i=1;i<p.length;i++)wet.add([p[i-1],p[i]],segment(p[i-1],p,w),5);
 for(const [k,p] of zones)if(k==='water')wet.add(p,{p},2);
+// The winter course stays out of the street graph and shares its outline with the plough.
+const ploughed=new Grid;
+export const quarry=winter&&wet.at(...iceLoop[0]).find(w=>w.p&&inside(...iceLoop[0],w.p))?.p;
+if(winter)for(let i=1;i<iceLoop.length;i++){
+ const a=iceLoop[i-1],b=iceLoop[i];
+ ploughed.add([a,b],segment(a,b),iceWidth/2);
+}
 /** In winter the ponds are frozen and carry a car. Streams never freeze. */
-export const onPond=(x,z)=>wet.at(x,z).some(w=>w.p&&inside(x,z,w.p));
+export const pondAt=(x,z)=>wet.at(x,z).find(w=>w.p&&inside(x,z,w.p))?.p;
+export const onPond=(x,z)=>!!pondAt(x,z);
 function nearestT(x,z,s){return clamp(((x-s.a[0])*s.dx+(z-s.a[1])*s.dz)*s.inv,0,1)}
 function dist2(x,z,s){
  const t=nearestT(x,z,s);
@@ -628,7 +644,7 @@ export const airfieldBox=aabb(airfieldPads.flat());
 export function onAirfield(x,z){
  return overlaps(airfieldBox,x,z,x,z)&&airfieldPads.some(p=>inside(x,z,p));
 }
-/** Ground types: 0 asphalt, 1 gravel, 2 off the road, 3 a frozen pond, 4 packed clay. */
+/** Ground types: 0 asphalt, 1 gravel, 2 off the road, 3 a frozen pond, 4 packed clay, 5 ploughed ice. */
 export const ICE=3;
 const looseAt=(r,z)=>r.loose?z>=r.loose[0]&&z<=r.loose[1]:r.dirt;
 /** At the mouth of a gravel street the wheels are still on the asphalt of the other one. */
@@ -639,7 +655,13 @@ function groundAt(x,z,r,d){
  if(r?.clay&&d<=r.w/2+.24)return CLAY+8; // packed clay, with the same dust and tyre marks as gravel
  const over=overAt(x,z);if(over>=0)return over===1&&r?.raced&&d<=r.w/2?8:over*9; // painted over the roads as well, but the races keep their asphalt
  const off=!r||d>(r.bed||r.w)/2+.24,bend=off?cornerAt(x,z,.24):null;
- let type=bend?+bend.roads.some(s=>looseAt(s,z)):off?winter&&onPond(x,z)?ICE:soilAt(x,z):+looseAt(r,z),look=type;
+ const pond=off&&!bend&&winter&&pondAt(x,z);
+ if(pond&&pond===quarry){
+  // Only the cleared strip exposes ice. Loose snow outside it also sprays from the wheels.
+  if(ploughed.at(x,z).some(s=>dist2(x,z,s)<=(iceWidth/2)**2))return PACKED_ICE+8*ICE;
+  return 2+8*2;
+ }
+ let type=bend?+bend.roads.some(s=>looseAt(s,z)):off?pond?ICE:soilAt(x,z):+looseAt(r,z),look=type;
  if(type&&pavedAt(x,z))type=look=0;
  if(type===1&&!(bend?bend.dirt:off||r.dirt&&!r.raced)){
   const hard=bend?.roads.find(s=>s.raced)||(bend?null:r.raced&&r)||hardBy(x,z)?.r;
@@ -705,7 +727,7 @@ function incline(c){
  return (at(c.x+f,c.z+g)-at(c.x-f,c.z-g))*.5;
 }
 function roll(dt,input,type,snow,c){
- const abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,slope=type===ICE?0:incline(c);c.locked=input.hand;
+ const abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,slope=type===ICE||type===PACKED_ICE?0:incline(c);c.locked=input.hand;
  return advance(c,dt,move(c,dt,input,type,slope,c.spec||specs[c.kind],snow),abs,sign);
 }
 // Turn and move the body. A wall throws it back or lets it scrape along, a standing trunk holds it.

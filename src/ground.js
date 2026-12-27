@@ -6,13 +6,15 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {H,roadHeight} from './height.js';
 import {getz} from './ditch.js';
 import {obstacles} from './impacts.js';
-import {town,aabb,inside,airfieldBox,overlaps} from './town.js';
+import {iceLoop,iceWidth} from './gramzda-ice.js';
+import {town,quarry,aabb,inside,airfieldBox,overlaps} from './town.js';
 import {paved,pavedOver} from './paving.js';
 import {lanes as vecpils} from './vecpils.js';
 import {paintLigo,gravelStones,gravelColour,gravelLight} from './ligo-surface.js';
 import {paintAirfield} from './airfield-surface.js';
 import {parking} from './parking.js';
 import {island} from './roundabout.js';
+import {sample} from './shader-work.js';
 import {arms,asphaltDetail,junctionTexture,onJunction,aggregate,gateEdges,gateKerbs} from './circle-surface.js';
 import {kerbed,roadWear,paintWear,slimMarks} from './road-wear.js';
 import {streetStyle} from './neighbourhoods.js';
@@ -34,7 +36,7 @@ import {shops as lots,kings,spot} from './places.js';
 import {RAIN} from './night.js';
 import {winter,december} from './season.js';
 import {groundSnow,groundSnowDeclare,groundSnowNormal,iceGloss} from './frost.js';
-import {light,medium,poor,ultra,pick} from './device.js';
+import {light,medium,poor,ultra,plus,pick} from './device.js';
 import {chippings,blocks,glint,CHIPPINGS} from './road-relief.js';
 import {soak,groundWater} from './rain.js';
 import {grass as blades,ditchGrass,lawnColour,lawnBare,clumps} from './grass.js';
@@ -186,7 +188,7 @@ const SNOWFIELD=`
 // frequency material in metres so it stays sharp even in the driver's view.
 const FROZEN=winter&&!light&&!medium; // cracked ice on the ponds, see water.js
 // The colour of the snow, the ruts and the ice in them are in frost.js.
-const SNOW=(ultra?SNOWFIELD:'')+groundSnow(FROZEN?'if(wet>.004){vec3 around=texture2DGradEXT(map,vMapUv,vec2(.025,0.),vec2(0.,.025)).rgb;vec4 sheet=pondIce(world,fresh,crust,smoothstep(.078,.145,around.b-around.r));ice=sheet.rgb;icy=sheet.a*wet*(1.-lane);}':'');
+const SNOW=(ultra?SNOWFIELD:'')+groundSnow(W,FROZEN?'if(wet>.004){vec3 around=texture2DGradEXT(map,vMapUv,vec2(.025,0.),vec2(0.,.025)).rgb;vec4 sheet=pondIce(world,fresh,crust,smoothstep(.078,.145,around.b-around.r),cleared);ice=sheet.rgb;icy=sheet.a*wet*(1.-lane);}':'');
 // Strong computers see the stones themselves. `slope` is the rise of the surface to the east and to the
 // south, which turns the normal before any light falls on it. All of it comes out of textures with
 // mipmaps, so that it lies down flat in the distance instead of flickering.
@@ -202,16 +204,38 @@ const TRACKS=light||medium?'float trodden=smoothstep(.0,.08,.56-paint.r);':`
       trodden=smoothstep(.004,.045,wide.r-paint.r);
     }
 `;
+// The ordinary 3–14 mm chips disappear beneath a pixel quite close to the car.
+// In older patches a coarser cut still catches light. Reuse the same tile at
+// 5 m, across the two finer layers, and fade it by the footprint on the road.
+const EXPOSED=`
+      float surface=asphaltMask*(1.-rubber);
+      float bare=smoothstep(.16,.88,coarse+(fine.r-.5)*.8+(tufts.g-.5)*.4-.42*trodden);
+      float tar=clamp(trodden*.76+(1.-bare)*.26+(fine.g-.5)*.28,0.,1.);
+      color*=1.+surface*((bare-.5)*.082-tar*.092);
+      float detail=surface*(1.-smoothstep(.045,.15,sqrt(longest)));
+      if(detail>.001){
+        const mat2 turn=mat2(.8,-.6,.6,.8);
+        vec4 cut=texture2DGradEXT(grit,turn*world*.2,turn*gx*.2,turn*gy*.2);
+        float raised=detail*(.30+.70*bare)*(1.-.50*tar);
+        // Pale, warmer faces stand above the dark binder.
+        color+=raised*((cut.r-.5)*vec3(.30,.28,.25)-.050*(1.-smoothstep(.12,.33,cut.a)));
+        slope+=raised*((cut.gb-.5)*turn)*.54;
+      }
+      // The polished strips catch a narrower reflection from lamps and low sun.
+      burnish=surface*(.34*tar-.08*bare);
+`;
 // The higher stones bleach in the sun. Smooth tar in the wheel paths stays
 // darker and finer. Use the same grain in the streets and at the roundabout.
 const ASPHALT=`
     float asphaltMask=road*(1.-smoothstep(.64,.79,max(paint.g,color.g)));
+    ${plus?'float burnish=0.;':''}
     if(asphaltMask>.004){
       float dryLight=(1.-nightState[0].x)*(1.-.6*nightState[${RAIN}].y);
       float gritTone=grain*.34+mottling*.23+patina*.085+granules*.41;
       float exposed=1.-.42*trodden;
       color+=asphaltMask*((gritTone+chips*${ultra?'.025':'.12'})*exposed
              -color*(vec3(.135,.152,.170)+trodden*.062)*dryLight);
+      ${plus?EXPOSED:''}
     }
 `;
 const FINE_ROAD=`
@@ -220,10 +244,11 @@ const FINE_ROAD=`
     float trodden=0.,damp=0.,coarse=0.;
 `,STONES=`
       const mat2 spin=mat2(.336,.253,-.253,.336); // turned by 37 degrees and a quarter larger
-      vec4 chip=texture2DGradEXT(grit,world*${STONE.toFixed(4)},gx*${STONE.toFixed(4)},gy*${STONE.toFixed(4)});
-      vec4 chip2=texture2DGradEXT(grit,spin*world,spin*gx,spin*gy);
+      float swap=smoothstep(.42,.58,texture2D(clumps,world*.083).r),stony=1.-smoothstep(.9,1.8,sqrt(longest));
+      vec4 chip=textureLod(grit,vec2(.5),20.),chip2=chip; // the mean of all the stones, for the distance
+      if(stony>0.&&swap<1.)chip=mix(chip,texture2DGradEXT(grit,world*${STONE.toFixed(4)},gx*${STONE.toFixed(4)},gy*${STONE.toFixed(4)}),stony);
+      if(stony>0.&&swap>0.)chip2=mix(chip2,texture2DGradEXT(grit,spin*world,spin*gx,spin*gy),stony);
       vec2 lie=chip.gb-.5,lie2=(chip2.gb-.5)*mat2(.8,.6,-.6,.8);
-      float swap=smoothstep(.42,.58,texture2D(clumps,world*.083).r);
       chip=mix(chip,chip2,swap);lie=mix(lie,lie2,swap)*1.2;
       chips=(chip.r-.5)*1.5;
       color+=granules*.22;
@@ -303,6 +328,19 @@ const FINE_ROAD=`
   return mix(a,b,swap);
  }
 `;
+// How long a pixel is on the ground, and what follows from it. Most of a frame goes into the pictures of this shader, and seen from
+// the side every look at one of them costs up to four, with ultra sixteen. Chips and blades are worth that only while they can
+// be told apart. Farther away their picture is one even colour, the very number that is taken off it here, so it is not read at all.
+const FOOTPRINT=`
+    vec2 stepX=dFdx(world),stepY=dFdy(world);
+    float stepA=dot(stepX,stepX),stepB=dot(stepY,stepY),longest=max(stepA,stepB);
+    float chipped=1.-smoothstep(.15,.35,sqrt(longest)),bladed=1.-smoothstep(.7,1.4,sqrt(longest));
+    // Broad patches need no more than one look, at this level: log2 of metres.
+    float coarser=.5*log2(max(max(min(stepA,stepB),longest*.25),1e-12));
+`;
+/** Lets the broad patches of `code` take the cheap look: every picture that lies larger than two metres. */
+const broadly=code=>code.replace(/texture2D\((asphalt|dirt),(world(?:\.yx)?)\*(\.\d+)\)/g,(all,name,at,k)=>+k>.5?all:
+ `textureLod(${name},${at}*${k},coarser+log2(float(textureSize(${name},0).x))+${Math.log2(k).toFixed(3)})`);
 // Every layer is read only where it is visible. Explicit gradients keep the
 // mipmaps right inside the branches.
 const SUMMER=`
@@ -316,11 +354,13 @@ const SUMMER=`
     color=paint+grain*.21+mottling*.30+patina*.13;
     ${ultra?FINE_ROAD:''}
     if(road>.004||sand>.004||stone>.004){
-      granules=texture2DGradEXT(asphalt,world*.88,gx*.88,gy*.88).g-.312;
-      ${ultra?STONES:`chips=(texture2DGradEXT(grit,world*1.12,gx*1.12,gy*1.12).r-.5)*1.65;
+      if(chipped>0.)granules=(texture2DGradEXT(asphalt,world*.88,gx*.88,gy*.88).g-.312)*chipped;
+      ${ultra?STONES:`if(chipped>0.){
+      chips=(texture2DGradEXT(grit,world*1.12,gx*1.12,gy*1.12).r-.5)*1.65;
       ${light||medium?'':`// A coarser cut turned across the first, so that their repeats never line up.
       const mat2 turn=mat2(.48,.34,-.34,.48);
       chips+=.88*(texture2DGradEXT(grit,turn*world,turn*gx,turn*gy).r-.5);`}
+      chips*=chipped;}
       color+=granules*.29+chips*.149;`}
       // Dust clings to the low spots. Newer, darker repairs retain a
       // cooler tint than the sun-bleached aggregate on older streets.
@@ -373,9 +413,13 @@ const SUMMER=`
      if(grass>.004){
       // Blades seen from above, as a share of their average colour. A second,
       // turned and larger copy takes over in patches and hides the repeat.
-      vec3 sward=texture2DGradEXT(lawn,world*.417,gx*.417,gy*.417).rgb;
-      ${light?'':`mat2 turned=mat2(.186,.127,-.127,.186);
-      sward=mix(sward,texture2DGradEXT(lawn,turned*world,turned*gx,turned*gy).rgb,smoothstep(.42,.58,texture2D(clumps,world*.031).r));`}
+      vec3 sward=vec3(.36,.42,.20);
+      if(bladed>0.){
+       ${light?'vec3 blades=texture2DGradEXT(lawn,world*.417,gx*.417,gy*.417).rgb;':`float other=smoothstep(.42,.58,texture2DGradEXT(clumps,world*.031,gx*.031,gy*.031).r);vec3 blades=vec3(0.);
+       if(other<1.)blades=texture2DGradEXT(lawn,world*.417,gx*.417,gy*.417).rgb*(1.-other);
+       if(other>0.){const mat2 turned=mat2(.186,.127,-.127,.186);blades+=texture2DGradEXT(lawn,turned*world,turned*gx,turned*gy).rgb*other;}`}
+       sward=mix(sward,blades,bladed);
+      }
       sward/=vec3(.36,.42,.20);
       float height=dot(sward,vec3(.3,.6,.1))-1.;
       vec3 meadow=lawnColour(world,aerial)+.30*(paint-vec3(.62,.72,.36));
@@ -416,7 +460,7 @@ const PLAIN=`
     vec2 gx=dFdx(world),gy=dFdy(world);
     color=paint+mottling*.30+grain*.21;
     if(road>.004||sand>.004||stone>.004){
-      granules=texture2DGradEXT(asphalt,world*.88,gx*.88,gy*.88).g-.312;
+      if(chipped>0.)granules=(texture2DGradEXT(asphalt,world*.88,gx*.88,gy*.88).g-.312)*chipped;
       color+=granules*.42;
       color=mix(color,vec3(dot(color,vec3(.34,.5,.16)))*vec3(1.004,1.,.988),.62*road)*(1.+grain*.35*road);
       if(stone>.004){
@@ -442,7 +486,8 @@ const PLAIN=`
      vec3 aerial=texture2DGradEXT(photo,${onPhoto('world.x','world.y')},${photoStep}).rgb;
      vec3 local=clamp((aerial-vec3(.18,.20,.25))*1.28+vec3(.24,.34,.12),.10,.83);
      if(grass>.004){
-      vec3 sward=texture2DGradEXT(lawn,world*.417,gx*.417,gy*.417).rgb/vec3(.36,.42,.20);
+      vec3 sward=vec3(1.);
+      if(bladed>0.)sward=mix(sward,texture2DGradEXT(lawn,world*.417,gx*.417,gy*.417).rgb/vec3(.36,.42,.20),bladed);
       vec3 meadow=mix(vec3(.372,.408,.232),local*vec3(.95,.90,.89),.45);
       meadow=mix(meadow,vec3(.545,.505,.345),clamp(tufts.r*1.4-.72,0.,.38));
       meadow=mix(meadow,vec3(.272,.338,.188),clamp(.62-tufts.r*1.5,0.,.38));
@@ -472,7 +517,7 @@ const RAGGED=`
     vec4 tufts=texture2D(clumps,world*.137),fine=texture2D(clumps,world.yx*.71);
     vec2 aside=(tufts.rg-.5)*.95+(fine.gr-.5)*.55;
     aside*=min(1.,.27/max(length(aside),1e-4)); // less than a gutter
-    vec3 beside=texture2DGradEXT(map,vMapUv+aside/${W}.,dFdx(vMapUv),dFdy(vMapUv)).rgb;
+    vec3 beside=textureLod(map,vMapUv+aside/${W}.,coarser+log2(float(textureSize(map,0).x)/${W}.)).rgb;
     paint=mix(paint,beside,smoothstep(.06,.10,beside.g-beside.b)*(1.-smoothstep(.022,.045,paint.g-paint.b))
       *(1.-smoothstep(.57,.62,beside.r)*(1.-smoothstep(0.,.03,beside.g-beside.r))*(1.-smoothstep(.09,.12,beside.r-beside.g))));
     float chroma=paint.g-paint.b,ragged=(tufts.g-.5)*.55+(fine.r-.5)*.75;
@@ -483,7 +528,7 @@ const RAGGED=`
 // tracks and in fresh repairs, both of which are painted darker. Low light from
 // the far side glances off it, and so do headlights and street lamps.
 const GLANCE=`
-    float glossy=road*(1.-bank)*clamp(${ultra?'.30+(.545-paint.r)*2.6+.42*trodden+.45*damp-.16*coarse':'.42+(.545-paint.r)*5.'}+mottling*.9+(texture2D(clumps,world*.043).r-.5)*.7,.08,1.)*(1.-nightState[${RAIN}].y); // a wet road mirrors instead, see rain.js
+    float glossy=road*(1.-bank)*clamp(${ultra?'.30+(.545-paint.r)*2.6+.42*trodden+.45*damp-.16*coarse':'.42+(.545-paint.r)*5.'}${plus?'+burnish':''}+mottling*.9+(texture2D(clumps,world*.043).r-.5)*.7,.08,1.)*(1.-nightState[${RAIN}].y); // a wet road mirrors instead, see rain.js
     float pavers=stone*.30*(1.-nightState[${RAIN}].y);
     #if NUM_DIR_LIGHTS > 0
     if(glossy+pavers>.02){
@@ -554,13 +599,19 @@ const DAMP=`
       }
     }
 `;
+// Every tile has its own map and uniforms. The shader text is identical except at the Swedish gate.
+const tileShaders=[];
 function surfaceShader(shader){
  Object.assign(shader.uniforms,uniforms,FROZEN&&iceMaps());
  const detail=!!this.defines.AT_GATE;
  if(detail)Object.assign(shader.uniforms,roadOverlay);
+ const slot=detail?1:0,cached=tileShaders[slot],{vertexShader,fragmentShader}=shader;
+ if(cached&&cached.vertexShader===vertexShader&&cached.fragmentShader===fragmentShader){
+  shader.vertexShader=cached.vertex;shader.fragmentShader=cached.fragment;return;
+ }
  shader.vertexShader='varying vec2 world;\n'+(hollow?'attribute float bank;varying float vBank;\n':'')+shader.vertexShader.replace('#include <begin_vertex>',
    '#include <begin_vertex>\n world=(modelMatrix*vec4(position,1.)).xz;'+(hollow?'vBank=bank;':''));
- shader.fragmentShader=(hollow?'varying float vBank;\n':'')+(detail?'uniform sampler2D junction;\n':'')+(winter?'':'uniform sampler2D grit,stones;\n')+'uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+(winter?(ultra?'uniform sampler2D grit,clumps;\n':'')+(FROZEN?iceDeclare:'')+groundSnowDeclare:lawnColour+lawnBare)+(light||medium?'':PEBBLES)+PAVING+(ultra?PAVING_RELIEF+glint:'')+shader.fragmentShader.replace('#include <map_fragment>',`
+ shader.fragmentShader=(hollow?'varying float vBank;\n':'')+(detail?'uniform sampler2D junction;\n':'')+(winter?'':'uniform sampler2D grit,stones;\n')+'uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+(winter?(ultra?'uniform sampler2D grit,clumps;\n':'')+(FROZEN?iceDeclare:'')+groundSnowDeclare:lawnColour+lawnBare)+(light||medium?'':PEBBLES)+PAVING+(ultra?PAVING_RELIEF+glint:'')+shader.fragmentShader.replace('#include <map_fragment>',broadly(`${FOOTPRINT}
     vec4 terrain=texture2D(map,vMapUv);
     vec3 paint=terrain.rgb;
     ${winter?'float grass=smoothstep(.008,.064,paint.g-paint.r);':plain?EDGED:RAGGED}
@@ -588,7 +639,7 @@ function surfaceShader(shader){
     color*=1.-vec3(.105,.078,.050)*binder;`}
     ${winter?'':'color=mix(color,paint+grain*.32+granules*.38+mottling*.21,rubber);'}
     diffuseColor.rgb*=pow(max(color,vec3(.02)),vec3(2.2));
- `);
+ `));
  if(winter&&groundSnowNormal)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n'+groundSnowNormal);
  if(ultra)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
     normal=normalize(normal-(viewMatrix*vec4(slope.x,0.,slope.y,0.)).xyz);
@@ -611,6 +662,7 @@ function surfaceShader(shader){
     ${plain?'':GLANCE}
     `}
  `);
+ tileShaders[slot]={vertexShader,fragmentShader,vertex:shader.vertexShader,fragment:shader.fragmentShader};
 }
 function makeShade(){
  const stamp=document.createElement('canvas');
@@ -652,10 +704,16 @@ function*painting(X,Z,high,stamp,pen=null,res=sizeOf(high)){
  c.scale(res/W,res/W);c.translate(-x,-z);
  yield canvas; // see step()
  const {areas,streams,roads,buildings,trees,shrubs,walks,fences,wear,corners}=paintCells.get(key(X,Z))||empty;
- const path=p=>{c.beginPath();for(let i=0;i<p.length;i++)c.lineTo(p[i][0],p[i][1])};
+ const path=pen?.path||(p=>{c.beginPath();for(let i=0;i<p.length;i++)c.lineTo(p[i][0],p[i][1])});
  const stroke=(color,width)=>{c.lineWidth=width;c.strokeStyle=color;c.stroke()};
  c.fillStyle='#a5ba64';c.fillRect(x,z,W,W);c.lineJoin=c.lineCap='round';
  for(const a of areas){
+   if(winter&&a.p===quarry){
+     // Green in the winter mask is undisturbed snow. A strong blue channel marks scraped ice.
+     path(a.p);c.fillStyle=grass.grass;c.fill();
+     path(iceLoop);c.closePath();stroke('#699abf',iceWidth);stroke('#467ead',iceWidth-1.6);
+     continue;
+   }
    path(a.p);c.fillStyle=grass[a.k]||'#98ae5d';c.fill();
    if(a.k==='water'&&!winter){
      c.closePath();stroke('#69794c',.76);stroke('#55736d',.29);
@@ -828,8 +886,15 @@ function*painting(X,Z,high,stamp,pen=null,res=sizeOf(high)){
      // Two pressed wheel paths in each lane. A road in pieces gets them once, along its full line.
      if(r.whole){if(roads[n+1]?.whole===r.whole)continue;path(r.whole)}
      const lane=real>=5?real/4:0;
-     if(lane){stroke('#8f969dcc',2*lane+1.95);stroke('#c3c9ceff',2*lane+1.05);stroke('#8f969dcc',2*lane-1.05);stroke('#cfd4d8',Math.max(.5,2*lane-1.95))}
-     else{stroke('#8f969dcc',2.0);stroke('#cfd4d8',1.1)}
+     // Keep green close to red (no lawn). The dip in green gives frost.js
+     // the cross section of the many overlapping tracks in a lane.
+     for(const span of lane?[2*lane+1.5,2*lane-1.5]:[1.5]){
+       if(high&&!light&&!medium){
+         stroke('#afb1b6',span+.94);stroke('#8c8e94',span+.44);
+         stroke('#afb1b6',span-.44);
+       }else stroke('#aaacb2',span+.94);
+       stroke('#c8cacf',span-.94);
+     }
      continue;
    }
  }
@@ -961,9 +1026,9 @@ function*painting(X,Z,high,stamp,pen=null,res=sizeOf(high)){
    if(a>x-10&&a<x+W+10&&b>z-10&&b<z+W+10)shade([[a,b],[u,v]],w);
  }
  if(junction)for(const p of gateEdges)shade(p,.23);
- function shadow(u,v,r,opacity){
+ const shadow=pen?.shadow||((u,v,r,opacity)=>{
    c.globalAlpha=opacity;c.drawImage(stamp,u-r,v-r,2*r,2*r);
- }
+ });
  let n=0;
  for(const tree of trees){
     if(++n%40===0)yield;
@@ -1015,16 +1080,20 @@ function round(geo){
  geo.boundingSphere=new T.Sphere(new T.Vector3(x,y,z),Math.sqrt(far));
 }
 let flat; // the grid of every tile, before the heights
-/** The mesh of a tile, also a part at a time. */
-function*tile(X,Z,high,tex){
- const x=X*W,z=Z*W;
- const mat=new T.MeshLambertMaterial({map:tex});mat.onBeforeCompile=surfaceShader;mat.defines={NO_SNOW:1};
- if(!winter&&onJunction(x,z,W)){
-   roadOverlay??={junction:{value:junctionTexture(town.roads)}};
-   mat.defines.AT_GATE=1;
- }
+/** The material of a tile. Those round the Swedish gate have a shader of their own. */
+function surfaceOf(tex,gate){
+ const mat=new T.MeshLambertMaterial({map:tex});mat.onBeforeCompile=surfaceShader;mat.customProgramCacheKey=()=>'ground-tile';mat.defines={NO_SNOW:1};
+ mat.name=gate?'zeme pie vārtiem':'zeme'; // for hitch-count.js
+ if(gate)mat.defines.AT_GATE=1;
  // The banks of a pond are wet, but nothing stands on them: the water itself lies in water.js.
  soak(mat,hollow?{...groundWater,film:groundWater.film.replace('+wet','+wet*.6'),pool:groundWater.pool.replace('max(wet,','max(0.,')}:groundWater);
+ return mat;
+}
+/** The mesh of a tile, also a part at a time. */
+function*tile(X,Z,high,tex){
+ const x=X*W,z=Z*W,gate=!winter&&onJunction(x,z,W);
+ if(gate)roadOverlay??={junction:{value:junctionTexture(town.roads)}};
+ const mat=surfaceOf(tex,gate);
  const wet=yield* withWater(x,z,W),pool=wet?.water;let land=wet?.geo;
  if(!land){
    land=(flat??=new T.PlaneGeometry(W,W,40,40).rotateX(-Math.PI/2)).clone();
@@ -1043,10 +1112,14 @@ function*tile(X,Z,high,tex){
  if(hasDitch(x,z))land=refineDitch(land,x,z);
  round(land);const m=new T.Mesh(land,mat);
  if(pool){round(pool.geometry);m.add(pool)}
- m.position.set(x+W/2,0,z+W/2);m.receiveShadow=true;m.userData.high=high;return m
+ m.position.set(x+W/2,0,z+W/2);m.receiveShadow=true;m.userData.high=high;
+ // No surface costs the card more. After the other solid things (0) and before the sky (1) it is worked out only where they leave it visible.
+ m.renderOrder=.5;return m
 }
 export function ground(scene,compact=false){
  const tiles=new Map(),stamp=makeShade(),queue=[];
+ // The largest shader of the game. He who begins far from the gate would otherwise wait for it on the way there.
+ if(!winter&&!compact)scene.add(sample(surfaceOf(new T.DataTexture(new Uint8Array(4),1,1),true),'zeme pie vārtiem'));
  let centerX,centerZ,px=Infinity,pz=Infinity;
  let soft=false,visiting=false;
  const NEAR=60**2; // around the garages: all that is seen from their forecourt

@@ -1,6 +1,7 @@
 // Cik telefons drīkst nest: atmiņa, videokartes atmiņa, zīmējumi un trijstūri dažādās vietās, īstajā spēlē ar telefona grafiku.
 //   node tools/telefona_budzets.mjs            pārbauda robežas (LIMITS), krīt, ja kāda pārsniegta
 //   node tools/telefona_budzets.mjs --viss     parāda arī, kurš fails aizņem visvairāk
+//   node tools/telefona_budzets.mjs --zimejumi  sadala zīmējumus pēc kameras un ainas daļas
 //   LIMENIS=atrs node tools/telefona_budzets.mjs   cits grafikas līmenis (tad robežas tikai parāda, nepārbauda)
 //   node tools/telefona_budzets.mjs --dators   tas pats datorā ar pilno grafiku, bez robežām
 // Zīmēšana ir izlaista, tāpēc videokarti nevajag un rezultāts visur ir viens un tas pats.
@@ -62,13 +63,53 @@ await js("(()=>{for(let i=0;i<3&&!document.getElementById('overlay').hidden;i++)
 console.log(`${computer?'dators':'telefons'}, ${level}, ielāde ${((Date.now()-began)/1000).toFixed(0)} s`);
 const found={};let card;const CARD=`(()=>{const s=m=>[...m.values()].reduce((a,b)=>a+b,0);return {b:s(__card.buffers),t:s(__card.pictures),r:s(__card.sheets),ones:[...__card.pictures].sort((a,b)=>b[1]-a[1]).slice(0,45).map(([t,n])=>[n,__card.names.get(t)||''])}})()`;
 const shoot=async name=>{const {data}=await c('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(process.env.BILDES,name.replace(/ /g,'-')+'.png'),Buffer.from(data,'base64'))};
+// Runs inside the page. Count actual calls, since a mesh may have an empty draw range or several materials.
+function watchDraws(){
+  const {renderer,camera}=__world,draw=renderer.renderBufferDirect,rows=new Map();
+  renderer.renderBufferDirect=function(view,scene,geometry,material,object,group){
+    const calls=__calls,tri=__tri;
+    draw.call(this,view,scene,geometry,material,object,group);
+    if(__calls===calls)return;
+    const pass=scene===null?'ēnas':view===camera?'skats':'citi skati';
+    let node=object;
+    while(node.parent&&!node.parent.isScene&&!node.userData.source)node=node.parent;
+    const key=pass+' / '+(node.userData.source||node.name||material.name||'bez atzīmes');
+    let row=rows.get(key);
+    if(!row)rows.set(key,row={key,calls:0,tri:0,custom:0});
+    row.calls+=__calls-calls;
+    if(!object.isLine&&!object.isPoints)row.tri+=__tri-tri;
+    if(material.isShaderMaterial||Object.hasOwn(material,'onBeforeCompile'))row.custom+=__calls-calls;
+  };
+  return ()=>{renderer.renderBufferDirect=draw;return [...rows.values()]};
+}
+function showDraws(rows,frames,calls){
+  const sum=key=>rows.reduce((s,row)=>s+row[key],0);
+  if(sum('calls')!==calls)throw Error('Zīmējumu sadalījums nesakrīt ar WebGL skaitītāju');
+  console.log('    Ar savu šeideri vai onBeforeCompile: '+Math.round(sum('custom')*100/Math.max(1,calls))+' % komandu');
+  if(!frames)throw Error('Nav zīmēts neviens kadrs');
+  console.log('    '+(calls/frames).toFixed(1)+' komandas kadrā, zīmēti '+frames+' no 30. Komandas un tūkst. trijstūru zīmētā kadrā:');
+  for(const row of rows.sort((a,b)=>b.calls-a.calls))
+    console.log('    '+(row.calls/frames).toFixed(1).padStart(6)+' '+(row.tri/frames/1000).toFixed(1).padStart(8)+'  '+row.key);
+}
+const detail=process.argv.includes('--zimejumi');
 for(const [name,[x,z]] of Object.entries(SPOTS).filter(([n])=>!process.env.VIETA||n.includes(process.env.VIETA))){
   await js(`window.__at=[${x},${z}]`);await sleep(process.env.BILDES?14000:3000);
-  const m=await js(`new Promise(done=>{const c0=__calls,t0=__tri;let n=0;const f=()=>{if(++n===30)done([(__calls-c0)/n,(__tri-t0)/n]);else requestAnimationFrame(f)};requestAnimationFrame(f)})`);
+  const m=await js(`new Promise(done=>{
+    const c0=__calls,t0=__tri,finish=${detail?'('+watchDraws+')()':'null'};
+    let n=0,drawn=0,last=c0;
+    const f=()=>{
+      if(__calls!==last)drawn++;
+      last=__calls;
+      if(++n===30)done([(__calls-c0)/n,(__tri-t0)/n,finish?.(),drawn,__calls-c0]);
+      else requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  })`);
   await c('HeapProfiler.collectGarbage');const heap=await c('Runtime.getHeapUsage');card=await js(CARD);
   const here={js:heap.usedSize/MB,masīvi:heap.backingStorageSize/MB,formas:card.b/MB,attēli:(card.t+card.r)/MB};here.kopā=here.js+here.masīvi+here.formas+here.attēli;
   console.log(`  ${name.padEnd(16)} ${Math.round(m[0])} zīmējumi, ${Math.round(m[1]/1000)} tūkst. trijstūru, MB: `+Object.entries(here).map(([k,v])=>k+' '+Math.round(v)).join(', '));
   Object.assign(here,{zīmējumi:m[0],trijstūri:m[1]/1000});for(const [k,v] of Object.entries(here))found[k]=Math.max(found[k]||0,v);
+  if(detail)showDraws(m[2],m[3],m[4]);
   if(process.env.BILDES)await shoot(name);
 }
 if(all){

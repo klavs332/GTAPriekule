@@ -5,6 +5,304 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.402',date:'27.12.2026.',title:'Testi dara mazāk lieka darba',changes:[
+  ['Testi dara mazāk lieka darba',
+   'Spēles kodu testi ielādē uzreiz (tools/fast_load.mjs). Node to atkodēja pa burtam, ap 2 s katrā no aptuveni 45 failiem. getz_test: bija 9 s, ir 5 s',
+   'town_test katram punktam pārskatīja visus šķēršļus, tagad tikai tuvējos: bija 86 s, ir 16 s. Ar nolūku ielikts stabs uz ceļa un pie durvīm joprojām tiek atrasts',
+   'Skolas logu tests: bija 13 s, ir mazāk par 1 s',
+   'sound_check mākonī iet ar quick: visas pārbaudes, tikai bez .wav failiem. Failus ar roku taisa kā līdz šim']
+ ]},
+ {version:'0.401',date:'27.12.2026.',title:'Atgriež iepriekšējo zīmēšanu: telefonā sacīkstes kļuva lēnākas',changes:[
+  ['Sacīkstes telefonā atkal kā agrāk',
+   'Iepriekšējā versijā sacīkstes telefonā kļuva lēnākas, tāpēc zīmēšana ir atgriezta tāda, kāda tā bija']
+ ]},
+ {version:'0.400',date:'27.12.2026.',title:'Telefonā sacīkstēs uz pusi mazāk zīmējumu, bilde tā pati',changes:[
+  ['Vieglākas sacīkstes telefonā',
+   'Sacīkstēs ar pretiniekiem blakus telefonam jāzīmē uz pusi mazāk atsevišķu gabalu, un bilde ir tāda pati',
+   'Arī centrā, pie veikaliem un Līgo trasē telefonam ir mazāk darba',
+   'Dators bez videokartes uzreiz sāk ar grafiku “Ātra”, un pārāk lēns dators uz vieglāku pāriet ātrāk. To var nomainīt iestatījumos']
+ ],numbers:[['Sacīkšu starts ar 2 pretiniekiem','223','99'],['Priekules centrs','243','158'],['Līgo trase','135','84']],
+ tip:'ja telefonā sacīkstes agrāk raustījās, izmēģini tās vēlreiz ar grafiku “Viegla”.'},
+ {version:'0.399',date:'27.12.2026.',title:'Gludāka spēle datoros ar Intel videokarti',changes:[
+  ['Gludāka spēle datoros ar Intel videokarti',
+   'Dators ar iebūvēto Intel HD vai UHD Graphics pats sāk ar grafiku “Ātra”, un kustība ir gluda',
+   'Ja datoram par smagu ir arī “Viegla”, nākamreiz tas pats izvēlas “Ātra”',
+   'Stāsta ainas datorā tagad rāda arī ar grafiku “Ātra”']
+ ],numbers:[['Kadri sekundē','ap 23','ap 60']],
+ tip:'ja gribi skaistāku attēlu, iestatījumos pie “Grafika” izvēlies citu līmeni.'},
+ {version:'0.398',date:'27.12.2026.',title:'Garākie mākoņa testi iet pa daļām',changes:[
+  ['Garākie mākoņa testi iet pa daļām',
+   'test.mjs pieci smagākie testi iet atsevišķā daļā. Pirms tam šis fails viens pats gāja līdz 156 s un aizkavēja visu mašīnu',
+   'Sākumlapas pārbaude, garākā pārlūka lapa, iet kopā ar #boss, bet #placis pāriet uz ziemas mašīnu',
+   'Mākoņa žurnālā redz katru gabalu, kas ilgst 5 s vai vairāk, lai turpmāk zinātu, ko dalīt']
+ ]},
+ {version:'0.397',date:'27.12.2026.',title:'Datorā ar ātru ekrānu kadri ir vienmērīgi',changes:[
+  ['Vienmērīgāka kustība datorā ar ātru ekrānu',
+   'Ja dators netur visus 120 vai 144 kadrus sekundē, tas rāda vienmērīgus 60 vai 72, nevis lēkā starp abiem',
+   'Kad kļūst vieglāk, visi kadri atgriežas paši']
+ ],numbers:[['Kadri, kas ilgst citādi nekā iepriekšējais, 144 Hz ekrānā','58 %','16 %']],
+ tip:'ja gribi redzēt katru kadru, iestatījumos pie “Kadri sekundē” izvēlies “Līdz 140”.'},
+ {version:'0.396',date:'27.12.2026.',title:'Mākoņa testi sadalīti vienmērīgāk',changes:[
+  ['Mākoņa testi sadalīti vienmērīgāk',
+   'ultra_test pilsētu būvē četros gadalaikos. Agrāk visi četri gāja vienā mašīnā reizē (vidēji 141 s), tagad katrs ir savs tests un tos var sadalīt pa mašīnām']
+ ]},
+ {version:'0.395',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.394',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.393',date:'27.12.2026.',title:'Ziemā no riteņiem ceļas sniega mākoņi un uz ceļa mijas ledus ar irdenu…',changes:[
+  ['Sniega šaltis un piesniguši ceļi',
+   'Aiz riteņiem paceļas kuplas sniega šaltis. Smalkie graudi nosēžas arī uz auto sāniem un bagāžnieka',
+   'Izbraukātajās joslās ledus spīd cauri svaiga sniega laukumiem',
+   'Ceļmalu kupenās labāk redzami pauguri un iedobes. Uz egļu un priežu zariem guļ sniega pikas']
+ ]},
+ {version:'0.392',date:'27.12.2026.',title:'Ziemas režīms ar sniega šaltīm, ledus atspulgiem un zemāku sauli',changes:[
+  ['Ziema Priekulē',
+   'Zemā saule met garas koku ēnas, un piesnigušajos ceļos spīd iebrauktās rises',
+   'No tava un tuvāko braucēju riteņiem ceļas sniega šaltis. Sānslīdē sniegs lido augstāk un pielīp pie auto',
+   'Krēslā lukturu starus sniegā var redzēt agrāk',
+   'Ultra un Ultra+ grafikā uz tīra ledus atspīd auto un krasts. Izmēģini to Gramzdas karjerā!']
+ ]},
+ {version:'0.391',date:'27.12.2026.',title:'Ātrāka spēles ielāde un īsāka gaidīšana pēc “Spēlēt”',changes:[
+  ['Ātrāka spēles ielāde',
+   'Datorā spēle jau sākuma lapā sagatavo vairāk no pirmā skata, tāpēc pēc “Spēlēt” mazāk jāgaida',
+   'Telefonā spēle ielādē pilsētu ar mazāk pauzēm',
+   'Ja spēlē vairākus saglabājumus, spēle laikus ielādē izvēlētā saglabājuma auto']
+ ]},
+ {version:'0.390',date:'27.12.2026.',title:'Spēlē pārlūkā bez instalēšanas un redzi adreses maiņu tikai vienreiz',changes:[
+  ['Spēlē uzreiz pārlūkā',
+   'Instalēšana vairs nekavē spēles sākumu. Ja vēlies spēli palaist no ikonas, atver “Iestatījumi” → “Spēle” → “Instalēt spēli”',
+   'Ja ikona jau ir, pamācību vari paslēpt ar “Man jau ir ikona”',
+   'BMW numurzīmes maiņu redzēsi tikai vienreiz, pārlūkā atverot priekule.autobums.lv. No vecās ikonas spēle atveras uzreiz ar tavu progresu']
+ ],tip:'Telefonā instalēšanas pamācību atradīsi arī sākuma lapā pie “Vēl” → “Spēle”.'},
+ {version:'0.389',date:'27.12.2026.',title:'Telefonā stūrēšanas pogas atlaižas arī pēc pārtraukta pieskāriena',changes:[
+  ['Stūrēšana ar pogām telefonā',
+   'Kad pacel pirkstu vai telefons pārtrauc pieskārienu, poga atlaižas',
+   'Vari pārslīdēt no vienas bultiņas uz otru, ar otru pirkstu turpinot turēt gāzi. Noslīdot no abām bultiņām, auto vairs neturpina stūrēt']
+ ]},
+ {version:'0.388',date:'27.12.2026.',title:'Telefonā pamana pazudušu 3D skatu arī bez pārlūka ziņas',changes:[
+  ['Telefonā melns ekrāns vairs nepaliek',
+   'Ja telefons braucot atņem spēlei 3D skatu, spēle to pamana pati un sākas no jauna vai pasaka, ko darīt']
+ ]},
+ {version:'0.387',date:'27.12.2026.',title:'Telefonā spēle vairs neapstājas, kad notriec dzīvžogu un vēl 2 jaunumi',changes:[
+  ['Telefonā spēle vairs neapstājas pie dzīvžoga',
+   'Notriecot dzīvžogu, brauciens turpinās, un kļūdas ekrāna vairs nav'],
+  ['Ainas sākas bez sastinguma',
+   'Kamēr spēle gatavo ainu, ielādes ekrāns vairs nesastingst uz vairākām sekundēm'],
+  ['Spēlei ir jauna adrese: nfspriekule.lv',
+   'Pirmoreiz atverot spēli no vecās ikonas, redzēsi, kā BMW E46 dabū numurzīmi ar jauno adresi',
+   'Tava ikona un progress paliek, ikonu nedzēs']
+ ]},
+ {version:'0.386',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.385',date:'27.12.2026.',title:'BMW E46 maina numurzīmi Priekules aplī, pārejot uz jauno adresi',changes:[
+  ['Jauna numurzīme Priekules aplī',
+   'Atverot priekule.autobums.lv, tumši zilajam BMW E46 nomaina priekšējo numurzīmi. Uz tās ir spēles jaunā adrese nfspriekule.lv',
+   'Ieslēdz skaņu, lai dzirdētu skrūvgriezi, plāksnes klaudzēšanu un motora rūcienu',
+   'Lai uzreiz tiktu spēlē, spied Izlaist vai Esc']
+ ]},
+ {version:'0.384',date:'27.12.2026.',title:'Telefonā sacīkstēs citas mašīnas vairs nebremzē',changes:[
+  ['Telefonā gludākas sacīkstes',
+   'Pretinieku mašīnas telefonam prasa trīs reizes mazāk darba, tāpēc starta barā un cīņā blakus attēls mazāk raustās',
+   'Tālāku mašīnu ēnām vairs nav caurumu logu vietā']
+ ],numbers:[['zīmējumi kadrā ar 5 pretiniekiem','302','190']]},
+ {version:'0.383',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.382',date:'27.12.2026.',title:'No vecās adreses līdz jaunajai pa Priekules ielām un vēl 3 jaunumi',changes:[
+  ['No vienas adreses līdz otrai',
+   'Pa veco saiti tevi sagaidīs Priekules karte. Zils rallija auto aizbrauks gar Zviedru vārtiem līdz jaunajai spēles adresei nfspriekule.lv',
+   'Pieskaries jaunajai ceļazīmei vai spied “Izlaist”, lai uzreiz atvērtu spēli'],
+  ['HD grafika telefonā',
+   'Jaudīgā iPhone vai Android telefonā vari izvēlēties asāku attēlu un smalkākas auto ēnas',
+   'Mākoņi slīd pāri debesīm, un tālumā pilsēta iekrāsojas debess toņos',
+   'Sākuma lapā atver “Vēl” → “Grafika” → “HD”. “Auto” izvēle paliek kā līdz šim'],
+  ['Pilsētas sagatavošana fonā',
+   'Kamēr ielādējas ēkas, spēle atsevišķā pavedienā aprēķina, cik koku būs redzami',
+   'Spēle fonā aprēķina, kā gaisma pa logiem ieplūst auto salonā',
+   'Braucot spēle mazāk noslogo galveno pavedienu, sagatavojot ceļus un koku ēnas'],
+  ['Vadība datorā',
+   'Instalēšanas ekrānā un sadaļā “Vadība” redzēsi, kā pieslēgt simulatora stūri, pedāļus, rokasbremzi un spēļu pulti',
+   'Atsevišķu USB rokasbremzi tagad vari lietot arī tad, ja stūrē ar pulti vai tastatūru']
+ ],tip:'spied Esc un izvēlies “Iestatījumi” → “Vadība” → “Simulatora aprīkojums”.'},
+ {version:'0.381',date:'27.12.2026.',title:'Svilpes darbnīca “H.G.” un stabilāks serveris',changes:[
+  ['Svilpes darbnīca “H.G.”',
+   'Dambja ielā 4 meklē H.G. Jaunais nosaukums ir uz plāksnes, Svilpes darba tērpa un abu BMW numurzīmēm',
+   'Kartē ieraksti “H.G.”, “HG” vai “Svilpe”, lai atrastu darbnīcu'],
+  ['Stabilāks serveris',
+   'Serveris vairs nevar nokrist, ja kāds aizver spēli, kamēr tā vēl lādējas']
+ ]},
+ {version:'0.380',date:'27.12.2026.',title:'Telefonā un datorā atver spēli no ikonas',changes:[
+  ['Atver spēli no ikonas',
+   'Android telefonā, iPhone un datorā vispirms instalē NFS Priekule. Pārlūkā redzēsi savai ierīcei piemērotu pamācību',
+   'Lai brauktu, atver spēli no lietotnes ikonas. Parastā pārlūka cilnē spēle vairs nesākas',
+   'iPhone pārlūkā Safari spied “Kopīgot” un izvēlies “Pievienot sākuma ekrānam”']
+ ]},
+ {version:'0.379',date:'27.12.2026.',title:'Sacīkšu starta animācija ceļā uz nfspriekule.lv',changes:[
+  ['Starts jaunajā adresē',
+   'Kad spēle pārcelsies uz nfspriekule.lv, pa veco saiti tevi sagaidīs brauciens cauri gaismu tunelim',
+   'Ar pogu “Izlaist” vari uzreiz doties uz spēli']
+ ]},
+ {version:'0.378',date:'27.12.2026.',title:'Telefonā sacīkšu un darbnīcu poga reaģē uz pieskārienu',changes:[
+  ['Sacīkstes un darbnīcas telefonā',
+   'Kad auto apstājies, pieskaries sacīkstes vai vietas nosaukumam. Ar otru pirkstu vari turpināt turēt rokasbremzi',
+   'Tas darbojas arī pie angāra, auto plačiem un degvielas uzpildes stacijām']
+ ]},
+ {version:'0.377',date:'27.12.2026.',title:'Telefonā angārs atveras bez sastinguma',changes:[
+  ['Angārs telefonā',
+   'Pirmoreiz atverot angāru telefonā, spēle vairs nesastingst: izvēlne strādā uzreiz, un angārs parādās pēc brīža']
+ ]},
+ {version:'0.376',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.375',date:'27.12.2026.',title:'Kamera pie angāra un Subaru aizmugure',changes:[
+  ['Kamera pie angāra un Subaru aizmugure',
+   'Izbraucot no angāra, kamera vairs neiestrēgst sienā virs vārtiem',
+   'Subaru Impreza aizmugurē lukturi un bagāžnieka vāks ir veseli, bez melniem robiem']
+ ]},
+ {version:'0.374',date:'27.12.2026.',title:'Vienmērīgāki kadri telefonā un mazāk darba auto un zemes šeideriem',changes:[
+  ['Vienmērīgāki kadri telefonā',
+   'Grafikā “Ātra” spēle vairs neizlaiž kadrus, ja pēc izvēlnes ekrāns pārslēdzas no 60 uz 120 vai 144 Hz',
+   'Kad reizē parādās vairāki auto, spēle sadala to sagatavošanu pa kadriem. Tas palīdz izvairīties no rāvieniem arī angārā']
+ ]},
+ {version:'0.373',date:'27.12.2026.',title:'Mazāk zīmējamu koku ārpus skata un kompaktāki apgaismojuma dati',changes:[
+  ['Mazāka slodze mežainos ceļa posmos',
+   'Spēle izlaiž koku grupas, kas paliek ārpus skata. Koku apgaismojuma dati aizņem uz pusi mazāk atmiņas']
+ ]},
+ {version:'0.372',date:'27.12.2026.',title:'Ultra+ izmanto videokartes rezervi un pasargā attēla asumu slodzes brīžos',changes:[
+  ['Ultra+ pielāgojas brauciena laikā',
+   'Kad videokartei ir jaudas rezerve, saskares ēnas kļūst smalkākas',
+   'Pie lielas slodzes spēle vispirms atvieglo ēnu un auto atspulgu zīmēšanu, lai attēls ilgāk paliktu ass',
+   'Arī lielā ātrumā auto atspulgs atjaunojas pa daļām, lai vienā kadrā būtu mazāk darba']
+ ]},
+ {version:'0.371',date:'27.12.2026.',title:'Mazāk rāvienu pie angāra un ātri izvēloties citu auto',changes:[
+  ['Vienmērīgāka braukšana pie angāra',
+   'Piebraucot pie “Pulvera”, spēle mazāk laika katrā kadrā velta novietoto auto sagatavošanai',
+   'Ja uzreiz spied “Izbraukt”, angāra skats turpina kustēties, kamēr spēle sagatavo izvēlēto auto']
+ ]},
+ {version:'0.370',date:'27.12.2026.',title:'Ultra+ atspīdumi uz auto un asfalta, smalkākas ēnas, mākoņi un pļavas',changes:[
+  ['Ultra+ smalkākas detaļas braucot',
+   'Stiklā un auto lakā atspīd laternas un lukturi. Vasaras lietū tuvplānā redzamas ūdens lāses',
+   'Uz asfalta labāk redzamas šķembas un riteņu nopulētās sliedes. Peļķēs atspulgi ir gludāki',
+   'Auto ēnas ir smalkākas, un ēnās pie ēkām atstarojas apkārtējo virsmu krāsas',
+   'Saule izgaismo mākoņu malas un spīd caur koku lapām. Pļavās vējā mainās stiebru gaišums, un tuvumā redzamas ziedlapas']
+ ],tip:'datorā atver “Iestatījumi” → “Grafika” un izvēlies “Ultra+”.'},
+ {version:'0.369',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.368',date:'27.12.2026.',title:'Telefonā vienmērīgi kadri un asāka bilde, iPhone neiestrēgst grafikā “Ātra”',changes:[
+  ['Gludāk un asāk telefonā',
+   'iPhone 12 un jaunākos bilde ir asāka arī grafikā “Ātra”',
+   'Ja telefons ar vienkāršāko grafiku brauc gludi, nākamreiz tas pats atgriežas pie labākas',
+   'Vājākos Samsung un citos Android telefonos kadri nāk vienmērīgi, nevis raustās, un bilde tad ir asāka']
+ ],numbers:[['iPhone attēls grafikā “Ātra”','1019x470','1350x624']],
+ tip:'ja telefonā bilde ir vienkārša, iestatījumos pie “Grafika” izvēlies Auto.'},
+ {version:'0.367',date:'27.12.2026.',title:'Angārā auto šeideri top fonā, nevis apturot attēlu',changes:[
+  ['Angārs atveras uzreiz',
+   'Atverot angāru vai pārslēdzot auto, attēls vairs nesastingst',
+   'Kamēr auto ielādējas, tā vietā redzams vienkāršāks modelis tajā pašā krāsā']
+ ]},
+ {version:'0.366',date:'27.12.2026.',title:'Subaru Impreza GC8, Eclipse GSX un Corvette C5 pie Ziemeļu vārtiem',changes:[
+  ['Trīs auto pie Ziemeļu vārtiem',
+   'Pēc uzvaras pār Gati placī “Ziemeļu vārti” vari nopirkt Mitsubishi Eclipse GSX par 11 500 €, Subaru Impreza WRX STI GC8 par 13 900 € un Chevrolet Corvette Z06 C5 par 25 900 €',
+   'Eclipse un Subaru ir pilnpiedziņa. Eclipse dzirdama asa turbomotora skaņa, bet Subaru ir dobjš boksermotora ritms',
+   'Corvette ir aizmugures piedziņa un 5,7 litru V8. Darbnīcā “H.G.” par 1800 € uzliec sporta sadaleni, lai tukšgaitā dzirdētu asus izplūdes sitienus un paceltu ierobežotāju no 7100 līdz 8000 apgr./min']
+ ]},
+ {version:'0.365',date:'27.12.2026.',title:'Uz ledus pilna gāze līkumā var sagriezt auto',changes:[
+  ['Sānslīde uz ledus',
+   'Ar aizmugures piedziņu un pilnpiedziņu uz ledus pilnā gāzē riteņi vieglāk izslīd un motors var uzņemt vairāk apgriezienu',
+   'Ja līkumā turi gāzi grīdā, auto var sagriezties. Lai savāktu slīdi, laikus atlaid gāzi un iztaisno stūri']
+ ]},
+ {version:'0.364',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.363',date:'27.12.2026.',title:'Telefonā citu auto vairs neaptur attēlu un vēl 5 jaunumi',changes:[
+  ['Gludāk, kad telefonā satiec citus auto',
+   'Telefonā attēls vairs neapstājas, kad pirmoreiz piebrauc cita modeļa auto',
+   'Citu auto lukturi telefonā ir nedaudz vienkāršāki, bet bremzē un spīd kā agrāk'],
+  ['Garāža bez raustīšanās',
+   'Garāžā, apstājoties pie auto, attēls vairs nesaraustās, arī ar Ultra+ grafiku un ātru ekrānu'],
+  ['Vieglāks angārs',
+   'Visas 20 vietas paliek savās vietās. Kopskatā auto redzami ar mazāk detaļām',
+   'Pārslēdzot auto, spēle detalizēti ielādē izvēlēto un līdz diviem tuvākajiem auto. Vieglajā grafikā tikai izvēlēto'],
+  ['Priekules Brāļu kapi',
+   'No ceļa redzams 12 metrus augstais piemineklis “Māte Dzimtene”',
+   'Abpus piemineklim izvietotas piemiņas plāksnes'],
+  ['Gājēju lēciens',
+   'Kad brauc tieši virsū, gājēji zibenīgi lec sānis. Kājas uzšaujas gaisā jau lēcienā, un gājēji piezemējas ar seju pa priekšu',
+   'Pēc kritiena viņi pieceļas un turpina ceļu'],
+  ['Gramzdas ziemas trase',
+   'Ja sānslīdē ar aizmuguri aizķer kupenu un turpini dot gāzi, auto ar aizmugures piedziņu vai pilnpiedziņu var atsisties atpakaļ uz ledus un mazliet paātrināties',
+   'Ja kupenā iebrauc ar priekšu, sniegs joprojām velk dziļāk un bremzē']
+ ],numbers:[['Jauni šeideri, satiekot visus auto modeļus','130','2'],['BMW E46 garāžā, garākais kadrs ar Ultra+','155 ms','31 ms']]},
+ {version:'0.362',date:'27.12.2026.',title:'Gājēji strauji izvairās no auto un paliek redzami un vēl 3 jaunumi',changes:[
+  ['Četrkrāsu auto pie “Pulvera”',
+   'Brīvajā braukšanā izbrauc cauri lielajam baloniņam pie krāsotavas. Tava auto detaļas uzreiz būs sarkanas, dzeltenas, zilas un zaļas',
+   'Krāsojums “Arlekīns” ir bez maksas visiem 22 garāžas auto. To redz arī draugi',
+   'Pabrauc vairāk nekā 4 m prom un izbrauc cauri vēlreiz, lai krāsas mainītos vietām. Ir četri izkārtojumi'],
+  ['Gramzdas ledus aplis',
+   'Ziemā uz Gramzdas lielā karjera dīķa izšķūrēta 20 m plata trase ar ātriem līkumiem. Ja izslīdēsi kupenā, sniegs tevi piebremzēs',
+   'Brauc trīs 934 m apļus pret trim pretiniekiem vai sacenties ar draugiem. Pirmā uzvara karjerā dod 450 €, nākamās 300 €',
+   'Radžotās riepas uz izšķūrētās trases dod par 80 % vairāk saķeres nekā parastās ziemas riepas'],
+  ['Gājēji metas malā',
+   'Ja brauc tieši virsū, gājēji zibenīgi metas sāņus un pēc tam turpina ceļu',
+   'Ja nav vietas, kur izvairīties, gājējs pārlec pāri auto'],
+  ['No kartes uzreiz angārā',
+   'Izvēlies kartē angāru “Pie Pulvera” un spied “Teleportēties”. Uzreiz redzēsi savu auto angārā',
+   'Darbnīcās, krāsotavā, DUS un atvērtajos auto plačos uzreiz atveras izvēlne. Vairs nav jāpiebrauc un jāspiež E',
+   'Pie slēgtiem auto plačiem paliksi uz ceļa']
+ ],tip:'ziemā spied M un sadaļā “Sacīkstes” izvēlies “Gramzdas ledus aplis”.'},
+ {version:'0.361',date:'27.12.2026.',title:'Lielais angārs ar 20 pastāvīgām vietām un kopskatu un vēl 1 jaunums',changes:[
+  ['Kolekcija vienā angārā',
+   'Pie Pulvera agrāko četru mainīgo vietu vietā tagad ir divas rindas pa desmit vietām. Katrs auto paliek savā vietā',
+   'Ar bultiņām pārvieto kameru. Poga “Kopskats” parāda abas rindas no augšas',
+   'Auto ielādējas pakāpeniski, sākot ar tuvākajiem'],
+  ['Skaļāks Audi A4 B6',
+   '2.5 TDI V6 motors ar rūpnīcas izpūtēju un ar taisno trubu skan par 3 dB skaļāk']
+ ]},
+ {version:'0.360',date:'27.12.2026.',title:'Īstas zvaigznes virs Priekules vasaras naktīs',changes:[
+  ['Zvaigznes virs Priekules',
+   'Skaidrās vasaras naktīs vari atpazīt Lielos Greizos Ratus un atrast Polārzvaigzni',
+   'Zvaigznes atšķiras pēc krāsas un spožuma. Nakts gaitā tās lēnām pārvietojas pa debesīm']
+ ],tip:'pusnaktī no lidlauka paskaties uz ziemeļrietumiem.'},
+ {version:'0.359',date:'27.12.2026.',title:'Gandrīz stunda jaunas mūzikas braucieniem',changes:[
+  ['Vēl 21 skaņdarbs braucieniem',
+   'Tiešsaistē skan vēl 58 minūtes un 30 sekundes mūzikas bez vokāla. Izmēģini “Bez bremzēm” ātram startam un “Neona lietu” nakts braucienam',
+   'Spēle ielādē katru ierakstu atsevišķi, kad pienāk tā kārta']
+ ],tip:'skaņu pultī izvēlies “Viss” vai “Bez vokāla”.'},
+ {version:'0.358',date:'27.12.2026.',title:'Viens angārs pie Pulvera ar 4 līdz 20 vietām un izbraukšanu',changes:[
+  ['Angārs pie Pulvera',
+   'Vienā angārā ir četras vietas. Piekto vari nopirkt par 1000 €, katra nākamā maksā par 250 € vairāk. Kopā līdz 20 vietām',
+   'Ar K atver angāru, ar bultiņām izvēlies auto un ar Enter izbrauc pa vārtiem. Ar Esc atgriezies tur, kur biji',
+   'Lai piepirktu vietu, izvēlies plusu aiz pēdējās vietas']
+ ]},
+ {version:'0.357',date:'27.12.2026.',title:'Subaru, Eclipse un Corvette motoru skaņu paraugi',changes:[
+  ['Trīs motoru skaņas',
+   'Iestatījumos sadaļā “Skaņa” noklausies Subaru Impreza GC8, Mitsubishi Eclipse GSX un Corvette C5 Z06. Dzirdēsi tukšgaitu, paātrinājumu un divas pārslēgšanās. Šie auto vēl nav garāžā',
+   'Tikai Corvette C5 vari ieslēgt sporta sadaleni. Tukšgaita kļūst nevienmērīga, un motors griežas līdz 8000 apgr./min ierasto 7100 vietā']
+ ]},
+ {version:'0.356',date:'27.12.2026.',title:'Divi jauni roka instrumentāļi braucieniem',changes:[
+  ['Divas jaunas roka starpspēles',
+   'Starp dziesmām tagad skan arī straujie “Grants putekļi” un mierīgākās “Tālās gaismas”. Kopā vēl 76 sekundes mūzikas',
+   'Abus gabalus dzirdēsi, ja skaņu pultī izvēlēsies “Viss” vai “Bez vokāla”']
+ ]},
+ {version:'0.355',date:'27.12.2026.',title:'Garāžā auto būvē pa daļām, lai attēls nesastingst un vēl 1 jaunums',changes:[
+  ['Garāža bez sastingšanas',
+   'Garāžā, apstājoties pie auto, attēls un pogas vairs tik ilgi nesastingst, arī telefonā'],
+  ['Vieglāka grafika',
+   'Ielas, zāle un ēnas videokartei prasa mazāk darba visos grafikas līmeņos',
+   'Izskats paliek tāds pats, tikai spēlei vieglāk noturēt vienmērīgus kadrus']
+ ],numbers:[['Audi S4 garāžā, garākā pauze datorā','0,31 s','0,05 s']]},
  {version:'0.354',date:'27.12.2026.',title:'Lukturu gaisma nāk no pašiem lukturiem visiem auto un vēl 2 jaunumi',changes:[
   ['Lukturi spīd no lukturiem',
    'Naktī gaisma visiem auto nāk no pašiem lukturiem, nevis no punkta gaisā priekšā vai aiz auto',
@@ -63,7 +361,7 @@ export const updates=[
   ['Civic un darbnīcas',
    'Civic var nosēdināt arī ar EG Sport buferi. Sānos vairs nav melno līstu, protektors neaizsedz diskus un abiem buferiem ir viens 110 mm izpūtēja gals',
    'Civic pie Gata vari uzlikt Stage 2 kopā ar trūkstošajām detaļām. Par jau uzliktajām nav jāmaksā vēlreiz',
-   'Arī nelielu rūsu tagad vari salabot krāsotavā vai Hades Garage sadaļā “Stāvoklis”']
+   'Arī nelielu rūsu tagad vari salabot krāsotavā vai H.G. sadaļā “Stāvoklis”']
  ],numbers:[['Pirms Eduarda jāuzvar','2 parastās','3 no viņa 4'],['Eduarda pirmā trase','1,5 km','5,5 km']],
  tip:'radaros uzvar lielākā ātrumu summa, tāpēc ar rūpnīcas Golf 3 pie Eduarda nebrauc.'},
  {version:'0.347',date:'27.12.2026.',title:'Aizvērti caurumi Līgo trases vaļņos un vēl 2 jaunumi',changes:[
@@ -323,7 +621,7 @@ export const updates=[
    'Taustiņu un pogu var mainīt iestatījumos, sadaļā Vadība'],
   ['Auto bojājumi',
    'Pēc daudzām sadursmēm cieš motors, dzesēšana, eļļa, bremzes, piekare un riepas, un to jūt braucot',
-   'Salabot var pie Svilpes “Hades Garage”, cilnē “Stāvoklis”. Ja naudas nepietiek visam, viņš izdara daļu darba',
+   'Salabot var pie Svilpes “H.G.”, cilnē “Stāvoklis”. Ja naudas nepietiek visam, viņš izdara daļu darba',
    'Kad notiek pirmais bojājums, spēle pasaka, kur to labot'],
   ['Jauns spidometrs',
    'Brīdinājuma lampiņas ir pašā spidometrā: dzeltena brīdina, sarkana mirgo, kad ir nopietni',
@@ -500,7 +798,7 @@ export const updates=[
   ['Tūninga izpūtēji',
    'Dūmi un tvaiks nāk no visiem tūninga bufera izpūtēju galiem un seko virsbūves kustībām',
    'Pie slodzes dīzeļiem redzami kvēpi, bet bez kvēpiem redzama viegla izplūdes dūmaka'],
-  ['Bremzes darbnīcā “Hades Garage”',
+  ['Bremzes darbnīcā “H.G.”',
    'Sporta bremžu kluči par 500 € palielina bremzēšanas spēku par 6 %, lielie bremžu diski par 1200 € vēl par 10 %',
    'Vari uzlikt abus uzlabojumus vai izvēlēties tikai vienu. Rokasbremze darbojas kā agrāk',
    'Ar abiem uzlabojumiem Golfam no 100 km/h uz sausa asfalta pietiek ar 35,8 m agrāko 40,8 m vietā'],
@@ -803,8 +1101,8 @@ export const updates=[
    'Jo augstāki apgriezieni, jo niknāka skaņa',
    'Taisnais izpūtējs un atvērtais gaisa filtrs pieskaņoti jaunajai balsij']
  ],tip:'izbrauc ar M4 un izgriez motoru līdz galam.'},
- {version:'0.236',date:'26.12.2026.',title:'Svilpes aina tikai, izejot no Hades Garage izvēlnes',changes:[
-  ['Hades Garage bez liekām pauzēm',
+ {version:'0.236',date:'26.12.2026.',title:'Svilpes aina tikai, izejot no H.G. izvēlnes',changes:[
+  ['H.G. bez liekām pauzēm',
    'Svilpes aina tagad parādās vienu reizi, kad izej no viņa izvēlnes, nevis pēc katra pirkuma',
    'Vairākas detaļas var uzlikt pēc kārtas, un pēc ainas uzreiz brauc tālāk']
  ]},
@@ -849,11 +1147,11 @@ export const updates=[
    'Starp lapām var redzēt, kā lielie zari izliecas un sadalās sīkākos zaros. Ziemā labāk redzami arī smalkie zariņi',
    'Ceriņiem un jasmīniem ziedkopas aug arī uz sānu dzinumiem. Dzīvžogiem ir kuplākas malas un izteiktākas lapu ēnas']
  ]},
- {version:'0.227',date:'26.12.2026.',title:'Svilpem kuplāka bārda un dzīvāka mīmika Hades Garage',changes:[
-  ['Svilpe darbnīcā “Hades Garage”',
+ {version:'0.227',date:'26.12.2026.',title:'Svilpem kuplāka bārda un dzīvāka mīmika H.G.',changes:[
+  ['Svilpe darbnīcā “H.G.”',
    'Svilpem ir savi sejas vaibsti, zilas acis un kuplāka bārda. Jauno bārdu redzēsi arī pie darbnīcas vārtiem',
    'Pievelkot skrūvi, viņš ciešāk satver atslēgu. Kad darbs galā, Svilpe paskatās uz tevi, pasmaida un pamāj ar galvu']
- ],tip:'pauzes izvēlnē atver “Stāsts” un izvēlies “Svilpe · Hades Garage”.'},
+ ],tip:'pauzes izvēlnē atver “Stāsts” un izvēlies “Svilpe · H.G.”.'},
  {version:'0.226',date:'26.12.2026.',title:'Pakāpeniska spēles ielāde un vēl 2 jaunumi',changes:[
   ['Ātrāks spēles sākums',
    'Spēle vispirms ielādē pilsētu un pirmajam braucienam vajadzīgos auto. Pārējie auto, tēli un skaņas ielādējas fonā',
@@ -865,9 +1163,9 @@ export const updates=[
   ['Stāvošo auto ielāde',
    'Novērsta kļūda, kuras dēļ spēle varēja apstāties ielādes laikā, kamēr vēl nebija gatavi stāvošo auto modeļi']
  ],numbers:[['Pirmā ielāde brīvajam braucienam','38,88 MB','15,86 MB'],['Pirmā ielāde ar ievadfilmu','38,88 MB','18,62 MB']]},
- {version:'0.225',date:'26.12.2026.',title:'Svilpe pārceļas uz Hades Garage Dambja ielā 4',changes:[
-  ['Hades Garage',
-   'Svilpe tagad strādā Dambja ielā 4. Kartē meklē “Hades Garage” vai “Svilpe”',
+ {version:'0.225',date:'26.12.2026.',title:'Svilpe pārceļas uz H.G. Dambja ielā 4',changes:[
+  ['H.G.',
+   'Svilpe tagad strādā Dambja ielā 4. Kartē meklē “H.G.” vai “Svilpe”',
    'Pagalmā stāv melns un sudrabains BMW E46. Piebraucot mehāniķis tev pamāj',
    'Pēc remonta vai uzlabojuma redzēsi 7,5 sekunžu ainu, kurā Svilpe strādā pie tava auto',
    'Ainu vari izlaist ar Enter un vēlāk noskatīties vēlreiz izvēlnē “Stāsts”']

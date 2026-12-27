@@ -1,3 +1,9 @@
+import gc8 from '../data/cars/gc8.bin';
+import gc8AO from '../data/cars/gc8.ao.bin';
+import gsx from '../data/cars/gsx.bin';
+import gsxAO from '../data/cars/gsx.ao.bin';
+import c5 from '../data/cars/c5.bin';
+import c5AO from '../data/cars/c5.ao.bin';
 import {perf} from './perf-log.js';
 import cls500 from '../data/cars/cls500.bin';
 import cls500Visibility from '../data/cars/cls500.ao.bin';
@@ -31,7 +37,7 @@ import g63 from '../data/cars/g63.bin';
 import g63Visibility from '../data/cars/g63.ao.bin';
 import bmw from '../data/cars/bmw.bin';
 import visibility from '../data/cars/bmw.ao.bin';
-export const files={cls500:{raw:cls500,visibility:cls500Visibility},civic:{raw:civic,visibility:civicVisibility},a4:{raw:a4,visibility:a4Visibility},e91:{raw:e91,visibility:e91Visibility},bmw:{raw:bmw,visibility},golf:{raw:golf,visibility:golfVisibility},bora:{raw:bora,visibility:boraVisibility},tt:{raw:tt,visibility:ttVisibility},e39:{raw:e39,visibility:e39Visibility},b6:{raw:b6,visibility:b6Visibility},passat:{raw:passat,visibility:passatVisibility},e90:{raw:e90,visibility:e90Visibility},golf3:{raw:golf3,visibility:golf3Visibility},e36:{raw:e36,visibility:e36Visibility},m4:{raw:m4,visibility:m4Visibility},g63:{raw:g63,visibility:g63Visibility}};
+export const files={gc8:{raw:gc8,visibility:gc8AO},gsx:{raw:gsx,visibility:gsxAO},c5:{raw:c5,visibility:c5AO},cls500:{raw:cls500,visibility:cls500Visibility},civic:{raw:civic,visibility:civicVisibility},a4:{raw:a4,visibility:a4Visibility},e91:{raw:e91,visibility:e91Visibility},bmw:{raw:bmw,visibility},golf:{raw:golf,visibility:golfVisibility},bora:{raw:bora,visibility:boraVisibility},tt:{raw:tt,visibility:ttVisibility},e39:{raw:e39,visibility:e39Visibility},b6:{raw:b6,visibility:b6Visibility},passat:{raw:passat,visibility:passatVisibility},e90:{raw:e90,visibility:e90Visibility},golf3:{raw:golf3,visibility:golf3Visibility},e36:{raw:e36,visibility:e36Visibility},m4:{raw:m4,visibility:m4Visibility},g63:{raw:g63,visibility:g63Visibility}};
 
 // The two variants share the body of the original model. Other cars
 // (including the Getz) are built entirely from code.

@@ -9,7 +9,7 @@ import {original,sameModel,sculpt,shapes} from '../src/film/team/appearance.js';
 import {motion} from '../src/film/team/motion.js';
 import {fingers} from '../src/film/team/fingers.js';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
- export * as hades from './film/scene05.js';export * as tyres from './film/scene04.js';export * as jump from './film/scene00.js';export * as scene from './film/scene02.js';export * as yard from './film/scene01.js';export * as ditch from './film/scene03.js';export {films} from './film/player.js';export * from './film/puppet.js';export {career as scenes} from './film/scenes-career.js';export {AFTER,BEFORE} from './career-mode.js';export {script,said} from './calls.js';export * as T from 'three';
+ export * as workshop from './film/scene05.js';export * as tyres from './film/scene04.js';export * as jump from './film/scene00.js';export * as scene from './film/scene02.js';export * as yard from './film/scene01.js';export * as ditch from './film/scene03.js';export {films} from './film/player.js';export * from './film/puppet.js';export {career as scenes} from './film/scenes-career.js';export {AFTER,BEFORE} from './career-mode.js';export {script,said} from './calls.js';export * as T from 'three';
  export {career,fresh,TOLD,ladder} from './career.js'`},bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl','.png':'dataurl','.webp':'dataurl','.mp3':'binary','.glb':'binary'},
  plugins:[{name:'nobody',setup(b){b.onLoad({filter:/film[\\/]actors\.js$/},()=>({contents:'export const castActor=async()=>null'}));b.onResolve({filter:/\/actors\.js$/},()=>({path:'/film/actors.js'}))}}]});
 const M=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64')),{scene,films,T,yard,ditch,jump}=M;
@@ -168,29 +168,29 @@ test('The jump has a synthesized flyby and timed sound cues',async()=>{
  for(const c of jump.cues)assert.ok(c.t>=0&&c.t<jump.length&&clips[c.clip]&&c.at in jump.where);
 });
 
-test('Hades Garage: the socket stays on the bolt as the handle turns, then the car returns',()=>{
+test('H.G.: the socket stays on the bolt as the handle turns, then the car returns',()=>{
  let face,gaze;
- const {hades}=M,actor={...bones(),face:w=>face=w,look:(...v)=>gaze=v},group=()=>new T.Group();
+ const {workshop}=M,actor={...bones(),face:w=>face=w,look:(...v)=>gaze=v},group=()=>new T.Group();
  const stage={actor,rig:M.puppet(actor),car:{group:group()},head:group(),bay:group(),tool:group(),feet:group(),floor:()=>0,services:{hide(){}}};
  const frame=t=>{
-  const {eye,at,fov,away}=hades.view(t);
-  hades.pose(t,stage);
+  const {eye,at,fov,away}=workshop.view(t);
+  workshop.pose(t,stage);
   const a=[...eye,...at,fov,...gaze,...Object.values(face),...stage.head.position.toArray(),...stage.tool.position.toArray(),...stage.tool.quaternion.toArray()];
   assert.ok(away&&a.every(Number.isFinite),'pose at '+t);
   assert.notEqual(stage.car.group.visible,stage.bay.visible);
   return a;
  };
- assert.equal(hades.shop.id,'turbo');
+ assert.equal(workshop.shop.id,'turbo');assert.equal(workshop.title,'Svilpe · H.G.');
  let last=0;
- for(const c of hades.cues){assert.ok(c.t>=last&&c.t<hades.length&&hades.clips[c.clip]?.length>200,c.clip);last=c.t}
+ for(const c of workshop.cues){assert.ok(c.t>=last&&c.t<workshop.length&&workshop.clips[c.clip]?.length>200,c.clip);last=c.t}
  const before=frame(2),socket=stage.tool.position.clone(),angle=stage.tool.rotation.y;
  const work=face;
  frame(2.23);assert.ok(stage.bay.visible&&stage.tool.position.distanceTo(socket)<.001&&stage.tool.rotation.y-angle>.6);
  frame(5.8);assert.equal(face.blink,1);
  frame(6.1);
  assert.ok(face.blink===0&&face.smile>work.smile&&face.press<work.press);
- assert.ok(Math.abs(gaze[2]-stage.head.position.distanceTo(new T.Vector3(...hades.view(6.1).eye)))<1e-6);
- for(let i=0;i<hades.length*24;i++)frame(i/24);
+ assert.ok(Math.abs(gaze[2]-stage.head.position.distanceTo(new T.Vector3(...workshop.view(6.1).eye)))<1e-6);
+ for(let i=0;i<workshop.length*24;i++)frame(i/24);
  assert.ok(stage.car.group.visible);
  assert.deepEqual(frame(2),before);
 });
@@ -293,6 +293,19 @@ test('Recordings that never come do not hold the scene for ever',async()=>{
  const o=theatre();o.sound.muted=false;o.sound.ctx={state:'running',currentTime:0,decodeAudioData:()=>new Promise(()=>{})};o.play.clips={x:new Uint8Array(4)};
  await o.film.prepare('proba');o.film.play('proba');for(let i=0;i<300;i++)o.film.step(.02);assert.equal(o.film.time,0);
  for(let i=0;i<150;i++)o.film.step(.02);assert.ok(o.film.time>0);
+});
+test('Nobody sees a scene in the middle of the game before its shaders are ready',async()=>{
+ const o=theatre(),tick=()=>new Promise(ok=>setTimeout(ok,0)),{requestAnimationFrame:frames}=globalThis;let set=null,ready=null,over=null;
+ globalThis.requestAnimationFrame=f=>setTimeout(f,0);
+ try{
+  o.world.rehearse=s=>{assert.equal(s.parent,o.world.debug.scene);set=s;return new Promise(ok=>ready=ok)};
+  const done=o.film.act(['proba'],(skipped,shown)=>over=[skipped,shown]);
+  for(let i=0;i<200&&!set;i++)await tick();
+  assert.ok(o.film.active&&set&&!set.visible);assert.equal(o.film.begun,false,'the loading screen stays');
+  for(let i=0;i<5;i++)await tick();assert.equal(set.visible,false);assert.equal(o.world.reel,null);
+  ready();await tick();assert.equal(set.visible,true);assert.equal(o.world.reel,o.film);
+  o.film.skip();await done;assert.deepEqual(over,[true,1]);for(let i=0;i<5;i++)await tick();
+ }finally{globalThis.requestAnimationFrame=frames}
 });
 test('A weak phone or a missing model leaves the talk',async()=>{
  for(const how of [{fits:false},{breaks:true}]){const o=theatre(how),{warn}=console;console.warn=()=>{};try{assert.equal(await o.film.prepare('proba'),false)}finally{console.warn=warn}assert.equal(o.film.play('proba'),false);assert.equal(o.world.reel,null)}

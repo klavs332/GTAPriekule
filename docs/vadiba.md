@@ -17,6 +17,8 @@
 
 ## Vadība
 
+Spēlē pārlūkā vai atver spēli no ikonas. Lai pievienotu ikonu, sākuma lapā izvēlies **Spēle** (telefonā **Vēl → Spēle**) vai pauzē **Iestatījumi → Spēle → Instalēt spēli**. Ja pārlūks neatpazīst instalēto spēli, spied **Man jau ir ikona**.
+
 Sākuma lapā var ierakstīt vārdu, izvēlēties laiku, saglabāto spēli, istabu, grafiku, skaņu, grūtību un kontu. **Spēlēt** vai **Enter** sāk braukt. Taustiņus, pults pogas un USB stūri maina tikai spēlē.
 
 Sāc Vaiņodes ielā pie Zviedru vārtiem. Pauzē (**Esc**, telefonā poga augšā pa labi) ir viss vienuviet: melnais saraksts, garāža, karte, stāsts, kopīga spēle, kamera un skaņa. Fonā redzams tavs auto. Melnajā sarakstā izvēlies bosu, un atveras viņa ekrāns: balva, izaicinājums un **Sacīkstes**, kas vēl jāuzvar. Soli atpakaļ ved **Esc**, **Backspace** vai bultiņa augšā. **Iestatījumi** ir piecās daļās: Spēle, Vadība (arī tastatūras un pults pogu saraksti), Grafika, Skats un Skaņa (`settingsTab()` failā `src/game.js`; telefonā bez Skata). Atveras tā daļa, kuru skatījies pēdējo. Visās izvēlnēs vari pārvietoties ar bultiņām (vai **W A S D**), izvēlēties ar **Enter** un ar **Backspace** atgriezties soli atpakaļ. Ar **C** pārslēdzies uz vadītāja vietu. Ar **H** paslēp rādītājus, ar **F** ieslēdz pilnekrānu. Lai paskatītos sāņus, turi nospiestu peles pogu un velc.
@@ -33,6 +35,7 @@ Taustiņus var mainīt: **Iestatījumi** → **Vadība** → **Tastatūra un pel
 | S vai ↓ | Bremzes, pēc apstāšanās atpakaļgaita |
 | A un D vai ← un → | Stūrēšana |
 | Atstarpe | Rokasbremze |
+| E | Apstājies sacīkšu aplī, pie darbnīcas, angāra, auto plača vai degvielas uzpildes stacijas. Telefonā pieskaries sacīkstes vai vietas nosaukumam. Ar otru pirkstu vari turēt rokasbremzi. |
 | C | Skats aiz auto, salonā vai no augšas |
 | V | Skats atpakaļ, kamēr tur: auto no priekšas un ceļš aiz tā. Strādā no jebkuras kameras, arī salona. Atlaižot uzreiz ir iepriekšējais skats (`behind` failā `src/world.js`). Telefonā tā nav |
 | X | Apskatīt stāvošu auto. Velc, lai pagrieztu kameru, un tuvini ar peles ritenīti. Sākot braukt, apskate aizveras |
@@ -101,13 +104,15 @@ Pogas var mainīt: **Iestatījumi** → **Vadība** → **Spēļu pults**, izvē
 
 Sarakstos (piemēram, ielu izvēlē) pirmais A atver izvēli, krusts maina vērtību, otrais A apstiprina, B atceļ. Vārdu un istabas kodu kopīgai spēlei un adresi kartē joprojām raksta ar tastatūru. Pults vibrē sadursmēs, ja pārlūks un pults to prot.
 
-### Stūre, pedāļi un ātrumkārba
+### Stūre, pedāļi, rokasbremze un ātrumkārba
 
-Der MOZA R3 un citas USB stūres, pedāļi, lāpstiņas un kulises (secīgās un H), ko redz pārlūks. Tās var būt arī atsevišķas USB ierīces. Pārlūks nezina, kura ass ir kurš pedālis, tāpēc vienreiz tās jāparāda spēlei:
+Der MOZA R3 un citas USB stūres, pedāļi, rokasbremzes, lāpstiņas un kulises (secīgās un H), ko redz pārlūks. Tās var būt arī atsevišķas USB ierīces. Pārlūks nezina, kura ass ir kurš pedālis, tāpēc vienreiz tās jāparāda spēlei:
 
 1. Pievieno stūri un nospied uz tās jebkuru pogu.
-2. Atver pauzi (**Esc**) → **Iestatījumi** → **Vadība** → **Stūre, pedāļi un kulise** → **Iestatīt visu pēc kārtas**.
+2. Atver pauzi (**Esc**) → **Iestatījumi** → **Vadība** → **Simulatora aprīkojums** → **Iestatīt visu pēc kārtas**.
 3. Izpildi, ko prasa ekrāns. Ko tev nav, to izlaid. Iestatījumi paliek šajā pārlūkā, un katru daļu var mainīt atsevišķi. Josliņas uzreiz rāda, vai pedāļi darbojas.
+
+**USB rokasbremze** strādā arī tad, ja stūrē ar pulti vai tastatūru. Sadaļā **Simulatora aprīkojums** izvēlies **Rokasbremze**. Pavelc sviru līdz galam, paturi un atlaid, kad spēle to prasa. Vari arī piešķirt pogu uz stūres. Atvienojot atsevišķu sviru, stūrēšana un pedāļi turpina darboties.
 
 **Sajūgs** darbojas arī ar automātisko kārbu. Iestati to tāpat kā pārējos pedāļus. Nospied sajūgu līdz galam, lai uzgāzētu, un pakāpeniski atlaid, lai sāktu braukt. Kamēr sajūgs ir izspiests, automāts nepārslēdz pārnesumus.
 

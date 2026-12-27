@@ -170,7 +170,7 @@ export function engineCore(rate,spec){
       e1+=a;e2+=a;
       // Longer exhaust runner on the second bank. Convert travel time to firing intervals at the current rpm.
       const next=((opened%N)+N)%N;
-      lateOpen=late[next]+.007*noise()+(S.uneven.bankDelay&&next%2?S.uneven.bankDelay*rpm*N/120:0);
+      lateOpen=late[next]+.007*noise()+(S.uneven.arrival?S.uneven.arrival[next]+S.uneven.runner[next]*rpm*N/120:0)+(S.uneven.bankDelay&&next%2?S.uneven.bankDelay*rpm*N/120:0);
      }
      e1*=fall;e2*=rise;
      // The turbine blunts the pulse a little; gas noise rides on the flow.

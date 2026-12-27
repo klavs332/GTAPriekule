@@ -1,16 +1,17 @@
 import {styleOf,finishOf,validOffset} from './rim-styles.js';
 import {clamp} from './height.js';
-import {fuelPrice,petrolPrice,row} from './places.js';
+import {fuelPrice,petrolPrice,row,paintCan} from './places.js';
 import {specs} from './specs.js';
 import {costOf,live,mend,remapRange,restored,stage2Range,strike,systems,worn} from './condition.js';
 import {characters,characterOf,parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program,lighter,rides,brakeParts,INCHES} from './tuning.js';
 import {gatis,pick} from './dialogue.js';
-import {paintOf,neonOf} from './paints.js';
+import {paintOf,neonOf,harlequins} from './paints.js';
 import {kitOf} from './kits.js';
 import {plans,worth} from './lots.js';
 import {given} from './boss-cars.js';
-import {REWARD,caps,known} from './caps.js';
+import {REWARD,caps,known,touches} from './caps.js';
 import {racers,PAY} from './street-racers.js';
+import {winter} from './season.js';
 import {idle} from './idle.js';
 // The career without any drawing: money, races won, and the state of each car.
 export const FIRST='golf3'; // the car everyone starts with: the pay for the errand in story.js
@@ -21,7 +22,7 @@ export const RESALE={car:.5,part:.4,least:100}; // of what the car and its parts
 export const RESPRAY=300,DERUST=6,NEON=400,AIR=800,WHEELS=350; // euros for a new colour; for each per cent of rust; for the tubes under the car; for the coilovers; for a set of wheels of another size
 // Room for more cars than the garages by the paint shop have doors: a lift brings them up from below, see
 // garage-mode.js. Euros for the first such place, how much more each further one costs, and how many garages there can be.
-export const ROOM={first:1000,step:250,most:23};
+export const ROOM={first:1000,step:250,most:20};
 export const LEVELS=10; // steps of the coilovers, up as well as down
 export const CHEAT=15000; // euros for the word in cheat.js
 export const DAY=1440; // seconds of driving in one day of the game
@@ -44,7 +45,7 @@ const S4='s4' in specs; // until the Audi is in the game Gatis gives his Golf
  * in the dark, and `type` 'drags' is a drag and 'drifts' a drift contest against strangers, and 'radars' a race where the speeds at the radars count, 'izkrisana' a knock-out: the last one of every lap is out, 'lideris' a duel without a course, see leader.js, 'ielas' a drag against somebody who waits beside the road, see street-racers.js: that is for the money alone and counts for no boss. Every boss has a second race too, see `seconds`, and may have `more`: all have to be won in
  * one go, in the order of `rounds`, and whoever leaves in between begins with the first again. All their money comes with the last win. `first` names the type that comes first. `prize` is paid once, `again` for every later win, `lost` for turning up, which a boss does not pay.
  */
-export const events=[
+const calendar=[
  {id:'arvids',boss:true,place:10,name:'Mārtiņš',whom:'Mārtiņu',car:'VW Golf 3',likes:'Drags',need:{races:2},type:'sprints',level:'Iesācējam',talk:'arvids',prize:400,again:160},
  {id:'velta',boss:true,place:9,name:'Velta',whom:'Veltu',car:'Volvo XC60 D4',wins:'xc60',likes:'Apļi',need:{races:3},type:'sprints',level:'Viegls',talk:'velta',prize:500,again:180},
  {id:'eduards',boss:true,place:8,name:'Eduards',whom:'Eduardu',car:'BMW E91',likes:'Radari',need:{races:3},type:'radars',level:'Vidējs',talk:'eduards',prize:600,again:220},
@@ -68,6 +69,7 @@ export const events=[
  {id:'radars3',by:'anda',type:'radars',name:'Līkumu radari',level:'Dienā un naktī',talk:'radari',after:0,prize:500,again:300,lost:50},
  {id:'drifts2',by:'anda',type:'drifts',night:true,name:'Drifts 2',level:'Nakts · nelegāli',talk:'drifti',after:0,prize:450,again:260,lost:45},
  {id:'diena1',name:'Pirmais izaicinājums',level:'Dienā un naktī',talk:'diena',after:0,prize:250,again:200,lost:40},
+ {id:'gramzda',type:'aplis',winter:true,name:'Gramzdas ledus aplis',level:'3 apļi pa ledu · tikai ziemā',talk:'diena',after:0,prize:450,again:300,lost:50},
  {id:'vecpils',type:'aplis',name:'Vecpils autokross',level:'3 apļi pa mālu',away:true,talk:'diena',after:0,prize:450,again:300,lost:50},
  {id:'diena2',name:'Dienvidu izrāviens',level:'Dienā un naktī',talk:'diena',after:2,prize:450,again:300,lost:50},
  {id:'nakts1',night:true,name:'Pusnakts sprints',level:'Nakts · nelegāli',talk:'nakts',after:1,prize:350,again:250,lost:40},
@@ -85,6 +87,7 @@ export const events=[
  {id:'drifts5',type:'drifts',name:'Lielais fināls',level:'Drifts · jāpārspēj visi trīs',talk:'drifti',after:7,prize:1000,again:480,lost:85},
  ...racers.map(({id,name,whom,ps,prize,again,by,track})=>({id,...by&&{by},type:'ielas',name:track||name,whom,ps,level:(track?name:'Ielas drags')+' · dienā un naktī',talk:'ielas',after:0,prize,again,lost:PAY.lost}))
 ];
+export const events=calendar.filter(e=>!e.winter||winter);
 if(ALL_OPEN)for(const e of events)if(e.after)for(const k in MIDDLE)e[k]=Math.min(e[k],MIDDLE[k]);
 /** The second race of each boss. Those with a BMW drift, Anda is followed without a course, most others run a drag. */
 const seconds={arvids:['drags',200,80],velta:['aplis',250,90],eduards:['drifts',300,110],anda:['lideris',400,140],dubults:['drifts',500,170],ligo:['drags',600,200],
@@ -114,7 +117,8 @@ export const common=e=>!e.boss&&!e.by&&e.type!=='ielas';
 export const isDrag=e=>e.type==='drags'||e.type==='ielas';
 /** Races won by points, where more is better, and not by time. */
 export const byPoints=e=>e.type==='drifts'||e.type==='radars';
-const all=()=>[...events,...ladder.flatMap(e=>rounds(e).filter(r=>r!==e))],find=id=>all().find(e=>e.id===id);
+// Keep seasonal results in the save even when the race is unavailable.
+const all=()=>[...calendar,...ladder.flatMap(e=>rounds(e).filter(r=>r!==e))],find=id=>all().find(e=>e.id===id);
 /** Whose race this is, or undefined for an ordinary one. */
 export const bossOf=e=>e.boss?e:ladder.find(b=>b.id===e.of);
 /** Number on the blacklist, 1 for the last boss. `place` is a number of his own: Mārtiņš is tenth, Velta ninth, Eduards eighth and Anda seventh, and the sixth is free for now. */
@@ -237,7 +241,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   const buferiir=Array.isArray(o.buferiir)?[...new Set(o.buferiir)].filter(k=>kitOf(id,k)):[];
   const air=o.gaiss===true,body={buferi:buferiir.includes(o.buferi)?o.buferi:null,buferiir,dizains:styleOf(o.dizains)?.id||null,diskukrasa:finishOf(o.diskukrasa)?.id||null,iznesums:validOffset(o.iznesums)?o.iznesums:0,aizmugure:validOffset(o.aizmugure)?o.aizmugure:validOffset(o.iznesums)?o.iznesums:0,diski:Number.isInteger(o.diski)&&Math.abs(o.diski)<=INCHES?o.diski:0,gaiss:air,augstums:air&&Number.isInteger(o.augstums)&&Math.abs(o.augstums)<=LEVELS?o.augstums:0,krasa:paintOf(o.krasa)?o.krasa:null,rusa:bezrusas?0:rusa,bezrusas,neons:o.neons===true,neonkrasa:o.neons===true&&neonOf(o.neonkrasa)?o.neonkrasa:null};
   const t={turbo:o.turbo===true,sprauslas:o.sprauslas===true,ecu:Math.round(number(o.ecu,0,remap.high,0)),
-   izputejs:o.izputejs===true,konuss:o.konuss===true,kompresors:fits(id,'kompresors')&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:fits(id,'pilnpiedzina')&&o.pilnpiedzina===true,blokets:fits(id,'blokets')&&o.pilnpiedzina===true&&o.blokets===true,
+   sadale:id==='c5'&&o.sadale===true,izputejs:o.izputejs===true,konuss:o.konuss===true,kompresors:fits(id,'kompresors')&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:fits(id,'pilnpiedzina')&&o.pilnpiedzina===true,blokets:fits(id,'blokets')&&o.pilnpiedzina===true&&o.blokets===true,
    fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),stavoklis:restored(o.stavoklis),run:sheet(o.run),hibrids:fits(id,'hibrids')&&o.hibrids===true,lielsprauslas:o.lielsprauslas===true,stage2:0,
    raksturs:characters(specs[id]).includes(o.raksturs)?o.raksturs:null};
   for(const p of [...lighter,...rides,...brakeParts])t[p]=fits(id,p)&&o[p]===true;
@@ -271,6 +275,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
  // `money` is what they bring, paid out only when he is beaten: until then a win is not counted in `wins` either.
  const NONE={boss:null,won:0,money:0};let bout=NONE;const fought=boss=>bout.boss===boss?bout.won:0;
  let knock={left:0,worst:0};const felt=new WeakSet();
+ let canTaken=false;
  let since=0,changed=false,kept=!!saved; // kept: something is stored already
  /** Seconds pass for the cars whose rust comes back. Those of the player's that are rotten through again just now. */
  function age(dt){
@@ -287,7 +292,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   car:kind=>s.cars[kind]||null,
   spec(kind){const t=s.cars[kind];return t?worn(tuned(specs[kind],t,t.fuel<=0),t.stavoklis):null},
   /** Colour, rust, neon, height and body kit of this car, as makeCar takes them: no `color` for the factory one, no `neon` without light. */
-  look(kind){const t=c.car(kind),p=paintOf(t?.krasa),n=neonOf(t?.neonkrasa);return {...(p?{color:p.color}:{}),...(n?{neon:n.color}:{}),...(t?.augstums?{height:t.augstums}:{}),...(t?.iznesums?{offset:t.iznesums}:{}),...(t&&t.aizmugure!==t.iznesums?{rearOffset:t.aizmugure}:{}),...(t?.diskukrasa?{rimColor:t.diskukrasa}:{}),...(t?.dizains?{rimStyle:t.dizains}:{}),...(t?.diski?{rims:t.diski}:{}),...(t?.buferi?{kit:t.buferi}:{}),rust:(t?.rusa||0)/100}},
+  look(kind){const t=c.car(kind),p=paintOf(t?.krasa),n=neonOf(t?.neonkrasa);return {...(p?{color:p.color}:{}),...(p?.livery?{livery:p.livery}:{}),...(n?{neon:n.color}:{}),...(t?.augstums?{height:t.augstums}:{}),...(t?.iznesums?{offset:t.iznesums}:{}),...(t&&t.aizmugure!==t.iznesums?{rearOffset:t.aizmugure}:{}),...(t?.diskukrasa?{rimColor:t.diskukrasa}:{}),...(t?.dizains?{rimStyle:t.dizains}:{}),...(t?.diski?{rims:t.diski}:{}),...(t?.buferi?{kit:t.buferi}:{}),rust:(t?.rusa||0)/100}},
   /** Metres on the road. Salt eats three times as fast, but never a car that has been repaired. */
   corrode(kind,metres,salt){const t=c.car(kind);if(t&&!t.bezrusas&&!RUST.back[kind])t.rusa=Math.min(100,t.rusa+metres/1000*(salt?RUST.salt:RUST.dry))},
   /** Is this one of the cars whose rust comes back within a day? */
@@ -296,6 +301,16 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   derust(kind){
    const cost=c.rustCost(kind);if(cost<=0)return 'have';if(s.money<cost)return 'money';
    s.money-=cost;Object.assign(c.car(kind),{rusa:0,bezrusas:!RUST.back[kind]});c.store();return 'ok';
+  },
+  /** Free random paint outside Pulveris. Leave enough room to turn around before the can returns. */
+  get canTaken(){return canTaken},
+  driveThroughCan(car){
+   const {x,z,kind}=car,d2=(x-paintCan.x)**2+(z-paintCan.z)**2;
+   if(d2>4**2){canTaken=false;return null}
+   if(canTaken||!touches(car,paintCan.x,paintCan.z,.53)||!c.has(kind))return null;
+   const t=c.car(kind),choices=harlequins.filter(p=>p.id!==t.krasa),paint=choices[Math.floor(random()*choices.length)];
+   canTaken=true;t.krasa=paint.id;c.store();
+   return paint;
   },
   /** A new colour by its id, or null for the factory one. */
   respray(kind,id){
@@ -405,7 +420,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
    own(offer.kind);if(swap)c.sell(instead,offer.kind);
    s.money-=offer.price;deliver(offer.kind,offer.tuned);if(offer.paint)s.cars[offer.kind].krasa=offer.paint;house();c.store();return 'ok';
   },
-  open(id){const e=find(id),i=ladder.indexOf(bossOf(e));return i>=0?i<s.beaten||i===s.beaten&&c.ready:ALL_OPEN||s.beaten>=e.after},
+  open(id){const e=find(id),i=ladder.indexOf(bossOf(e));if(e.winter&&!winter)return false;return i>=0?i<s.beaten||i===s.beaten&&c.ready:ALL_OPEN||s.beaten>=e.after},
   /** Is this race won? Against the next boss only what has been won since the fight began counts. */
   won(id){const boss=bossOf(find(id));return boss&&boss===c.next()?rounds(boss).findIndex(e=>e.id===id)<fought(boss):s.wins[id]>0},
   /** The race against this boss that is to be driven now. A beaten one races in any order. */

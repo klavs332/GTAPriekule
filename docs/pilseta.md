@@ -17,6 +17,10 @@ Datu precizitāte un avoti ir [avoti.md](avoti.md), datu pārrēķins ir [dati.m
 
 **Testi:** `node tools/testi.mjs <vārds>`, vārdi `town`, `segums`, `life`, `wind`, `rain`, `tornitis`, `ultra`.
 
+## Ēku grupas
+
+Ēkām `src/buildings.js` meklē tuvākās ielas 134 m platās kartes joslās. `roadRows()` katrā joslā iekļauj arī ceļus 250 m aiz tās abām malām. Katras ēku grupas centriem jāatrodas vienā joslā. Ceļu secību saglabā, lai arī pie vienāda attāluma durvis paliktu tajā pašā pusē.
+
 ## Xbox bez WebGL 2
 
 `nearbyBuildings` failā `src/buildings.js` ik pēc 12 nobrauktiem metriem pārbauda attālumu līdz ēku grupu robežām. Tuvāk par 180 m izveido modeļus, tālāk par 224 m atbrīvo to ģeometriju. Sadursmju kontūras paliek visā kartē. Pils tornītis paliek ainā arī tālumā, jo tam ir sava sabrukšanas animācija.
@@ -28,15 +32,27 @@ Vasarā `grassTint()` failā `src/grass.js` piešķir laima zaļu toni mauriņie
 
 `src/colour-grade.js` pielāgo ēnu, saules un zaļumu toņus diennakts laikam, nokrišņiem un gadalaikam. Visvairāk tas pastiprina blāvās krāsas, mazāk jau košos toņus, dziļas ēnas un spilgtu gaismu. `src/light.js` šo korekciju lieto visos grafikas līmeņos. Arī debesis un ūdens izmanto to pašu krāsu korekciju. Izvēlnes un instrumenti paliek savās krāsās.
 
-Visos grafikas līmeņos `src/light.js` pielāgo izkliedēto gaismu virsmas slīpumam un virzienam pret sauli. Gaisa perspektīva sākas 10 m no kameras. Tā pakāpeniski mazina tālu objektu kontrastu, pie zemes vairāk nekā koku galotnēs. Lietū efekts ir stiprāks. Parastā, Ultra un Ultra+ grafika izmanto debess krāsu skata virzienā no `src/heaven.js`, vieglākie līmeņi izmanto miglas krāsu. Redzamības robežu joprojām nosaka esošā migla.
+Ziemā saule dienas vidū ir 19° virs apvāršņa. Garākas ēnas sniegā ir zilganas, bet pret sauli sniega malas mirdz silti. `src/ground.js` iezīmē ceļa rises. Parastajā, Ultra un Ultra+ grafikā `src/frost.js` pēc rišu dziļuma aprēķina virsmas slīpumu un spīdumu. Izbraukātā josla ir 94 cm plata, un tās līkumiem vietām pāri sniedzas svaigs sniegs. Tuvumā var saskatīt protektoru. Vieglākajos līmeņos paliek tumšākas joslas.
 
-Asfalta šķembas veido `src/road-relief.js`. Parastajā grafikā tekstūra glabā gaišumu, Ultra grafikā arī šķembu augstumu un slīpumu. `src/ground.js` izceļ graudus starp riteņu sliedēm. Pie apļa `src/circle-surface.js` nosaka, kur asfalts pāriet bruģī un kur to klāj marķējums.
+Uz egļu un priežu zariem sniegs sakrājas pikās (`src/tree-pictures.js`). Parastajā, Ultra un Ultra+ grafikā `src/drifts.js` piešķir kupenām nelīdzenas virsotnes un tumšākas iedobes. Braucot pāri, irdenā kārta saplok kopā ar kupenu. Šis reljefs neietekmē aprēķināto sniega pretestību.
+
+Ultra un Ultra+ grafikā, braucot pa aizsalušu dīķi vai Gramzdas karjeru, kailajā ledū atspīd auto un krasts. `src/water.js` veido spoguļskatu pēc ledus augstuma kameras tuvumā. Tur, kur ledus augstums atšķiras vai virsū ir sniegs, atspulgs pakāpeniski izzūd.
+
+Visos grafikas līmeņos `src/light.js` pielāgo izkliedēto gaismu virsmas slīpumam un virzienam pret sauli. Gaisa perspektīva sākas 10 m no kameras. Tā pakāpeniski mazina tālu objektu kontrastu, pie zemes vairāk nekā koku galotnēs. Lietū efekts ir stiprāks. Telefonā HD un datorā Parastā, Ultra un Ultra+ grafika izmanto debess krāsu skata virzienā no `src/heaven.js`, vieglākie līmeņi izmanto miglas krāsu. Redzamības robežu joprojām nosaka esošā migla.
+
+Ultra+ grafikā virs gubu mākoņiem slīd plānas augsto mākoņu joslas. Gubu mākoņu malas pret sauli ir gaišākas. Caur lapotnes ārmalām spīd gaisma, un stumbriem līdz 14 m attālumam var saskatīt smalkākas mizas rievas. Vasarā stiebri maina gaišumu, liecoties vējā, un pļavas ziediem ir astoņas ziedlapas.
+
+Asfalta šķembas veido `src/road-relief.js`. Parastajā grafikā tekstūra glabā gaišumu, Ultra grafikā arī šķembu augstumu un slīpumu. `src/ground.js` izceļ graudus starp riteņu sliedēm. Ultra+ tuvumā pievieno trešo šķembu mērogu un izceļ riteņu nopulētās sliedes. `src/rain.js` plānā ūdens kārtā atspīdumu virzienu nosaka seguma slīpums, bet peļķēs ūdens virsma izlīdzinās. Pie apļa `src/circle-surface.js` nosaka, kur asfalts pāriet bruģī un kur to klāj marķējums.
 
 Ietvju bruģi ar tumšām šuvēm zīmē `src/sidewalks.js`. Pie veikaliem to pašu akmeņu pāru rakstu datorā un telefonā zīmē `drawPavers()` failā `src/surfaces.js`. Pagalmos un pie apļa bruģa mērogu nosaka `pavingSample()` failā `src/ground.js`.
 
-Brīvajā braucienā `src/life.js` izvēlas gājējiem brīvus ietvju posmus un satiksmes auto paredz pagriezienus. Vienlaikus pilsētā var būt divi garāmbraucēji un atkarībā no grafikas 2, 3, 5 vai 6 gājēji. Naktī jauni gājēji nāk pa vienam. Kustības un lukturus zīmē `src/life-models.js` un `src/parked.js`.
+Brīvajā braucienā `src/life.js` izvēlas gājējiem brīvus ietvju posmus un satiksmes auto paredz pagriezienus. Ja auto brauc tieši virsū, gājējs strauji lec sānis ar kājām gaisā, piezemējas ar seju pa priekšu, pieceļas un turpina ceļu. Ja nav vietas, viņš pārlec auto. Vienlaikus pilsētā var būt divi garāmbraucēji un atkarībā no grafikas 2, 3, 5 vai 6 gājēji. Naktī jauni gājēji nāk pa vienam. Kustības un lukturus zīmē `src/life-models.js` un `src/parked.js`.
 
 `src/birds.js` zīmē putnus virs jumtiem un ceļmalās. `src/outdoors.js` ziemā un decembrī ceļ dūmus no māju skursteņiem, vasarā pilnajā un ultra grafikā vējš no lapkokiem atraisa lapas. Putnus, krītošās lapas un skursteņu dūmus izlaiž ātrajā grafikā un ar sistēmā samazinātu kustību.
+
+## Zvaigznes virs Priekules
+
+Vasaras naktīs `src/stars.js` rāda [XHIP kataloga zvaigznes](avoti.md#zvaigznes) Priekules platuma grādiem (56,44° Z). Zvaigžņotā debess griežas līdzi spēles pulkstenim. Par atskaiti izvēlēta vasaras nogale ar vietējo zvaigžņu laiku 20 h spēles pusnaktī. Pie apvāršņa un Mēness gaismā zvaigznes kļūst blāvākas. Pilnajā un Ultra grafikā tās aizsedz arī kustīgie mākoņi.
 
 ## Decembra rīts Priekulē
 
@@ -110,6 +126,8 @@ No Priekules brauc gar lidlauku un Jūrniekiem pa V1211. Aiz vecās kartes malas
 
 Pa Uzvaras ielu izbrauc no Priekules un seko P114 zīmēm. No norādes **Gramzda 2,5** līdz Skolas ielas sākumam ir 2455 m, līdz centra startam pie tautas nama 2956 m. Tālāk pa Skolas ielu aiz baznīcas nogriezies pa kreisi uz Aizvīķiem. Lielais karjers būs ceļa kreisajā pusē. Ap to var apbraukt 1626 m garu grants loku. Blakus ir mazais karjers (1167 m) un meža dīķis (857 m).
 
+Ziemā uz lielā Gramzdas karjera dīķa izšķūrēta 20 m plata [ledus trase](sacikstes.md). Pa atvērumu kupenās dienvidu malā var uzbraukt uz ledus. Trase redzama arī kartē un braucama ārpus sacīkstēm.
+
 Spied **M** un izvēlies **Gramzdas centrs**, **Gramzdas karjers** vai **Trekņu dzirnavu dīķis**. Pie dzirnavu dīķa var nokļūt arī pirms ciema, nogriežoties pa labi no P114. Lokam ap to ir 849 m. Visi četri loki braucami abos virzienos. Adresi vari meklēt arī kā **Gramzda Meza 3**.
 
 ## Sāc pie konkrētas mājas
@@ -130,6 +148,7 @@ Google panorāmām vajag internetu. Atverot salīdzinājumu, pārlūks ielādē 
 
 ## Kā atkārtot skatu salīdzināšanu
 
+- Ultra+ skatiem lieto `season=ultraplus`, `season=rainultraplus`, `season=winterultraplus` vai `season=decemberultraplus`. Piemēram, `node tools/shot.mjs tools/scenes.js .work/iela "season=ultraplus&car=bmw&place=0&name=diena&info=1&w=1152&h=648"`. Vienā palaišanas reizē visiem attēliem ir viens grafikas līmenis.
 - Gaisīgo, vēja liekto un apaļo liepu blakus parāda `node tools/shot.mjs tools/trees.js .work/liepas "name=liepas&season=ultra&type=0,8,12&far=26&gap=17&tall=17&w=1560&h=640"`. Pie Aizputes ielas dīķa un citviet vainaga formu izvēlas pēc tā platuma attiecībā pret koka augstumu. Apgrieztajām Raiņa ielas liepām paliek savs modelis.
 - Kokus un ceriņus pie Aizputes ielas dīķa var apskatīt ar `node tools/shot.mjs tools/scenes.js .work/iela "name=krumi&season=ultra&x=-186&z=-499.2&head=135&pitch=.191&up=1.6&w=1680&h=1050"`. Tuvumā pārbaudi zarus pie zemes un lapu ēnas, tālumā salīdzini vainagu kontūras. Ziemas skatam nomaini `season=ultra` uz `season=winterultra` un palaid komandu atsevišķi.
 - Saglabā vienu un to pašu skatu pirms un pēc izmaiņām. Pārbaudi arī skatu no braukšanas joslas dienā un krēslā. Piemēram, ar `node tools/shot.mjs tools/scenes.js .work/iela "name=diena&x=-191.7&z=-531&head=185&pitch=-0.16" "name=vakars&x=-191.7&z=-531&head=185&pitch=-0.16&hour=20"` iegūsi abus skatus Aizputes ielā.

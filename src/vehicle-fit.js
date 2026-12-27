@@ -65,7 +65,7 @@ export function*fitVehicle(kind,remote,phone,color,number){
  // The supplied cabin is for exterior views. Match the game's working gauges,
  // wheel and mirrors to the driver's eye instead of looking through the seats.
  const cockpit=new T.Vector3(-.355,...eye);
- const dash=remote?null:{xc60:xc60Dash,cls500:clsDash,t5:t5Dash}[base](chassis,spec,
+ const dash=remote?null:yield*{xc60:xc60Dash,cls500:clsDash,t5:t5Dash}[base](chassis,spec,
   {revs:spec.revs,redline:engine.limiter.cut,paint:materials.paint});
  group.traverse(o=>{
   if(o.material)o.material.defines={...o.material.defines,NO_SNOW:1};

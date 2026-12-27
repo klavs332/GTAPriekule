@@ -1,16 +1,16 @@
 // The sky and the air for computers: the colours of the whole sky for every hour, real summer clouds that
 // drift and take their light from the hour, and a haze that ends in the very sky behind it.
-// Phones keep the panorama in light.js.
+// Phones use it only in HD. Other phone levels keep the panorama in light.js.
 import * as T from 'three';
 import picture from '../data/materials/makoni.jpg';
 import {winter,december,showers} from './season.js';
-import {calm,light,medium,ultra} from './device.js';
+import {calm,light,medium,ultra,plus,hd} from './device.js';
+import {handOver} from './memory.js';
 import {fine} from './fine.js';
 import {SUN,gloom,nightDeclare,sky,veer} from './night.js';
 
-export const rich=!light&&!medium;
-/** Degrees that the sun stands above the horizon by day, see light.js. */
-const NOON=38;
+export const rich=hd||!light&&!medium;
+const NOON=38; // elevation of the brightest part of the summer panorama
 
 // --- colours of the hour --------------------------------------------------
 // Linear light, the way the screen should show it. From above: straight up, half way, the lowest sky away from
@@ -48,8 +48,8 @@ const air=new Float32Array(names.length*4);
 export const airUniforms={skyAir:{value:air}};
 const mix=(a,b,t)=>a+(b-a)*t;
 /** Follows the clock. Writes the haze colour that the rest of the game reads as "how bright is the sky". */
-export function tintAir(haze){
- const h=NOON*(1-sky.sunset);
+export function tintAir(haze,elevation){
+ const h=(winter?elevation:NOON)*(1-sky.sunset);
  const paint=(hours,dark,share)=>{
   let i=0;while(i<hours.length-2&&h<hours[i+1][0])i++;
   const [a,from]=hours[i],[b,to]=hours[i+1],t=T.MathUtils.clamp((a-h)/(a-b),0,1);
@@ -96,7 +96,7 @@ vec3 airColour(vec3 v,float shut){
  // Cool skylight across the street, warm forward scattering towards the setting sun.
  float sun=max(0.,dot(v,nightState[${SUN}].xyz));
  vec3 haze=low*${december?'vec3(.91,.95,.99)':winter?'vec3(.80,.88,.97)':veer('vec3(.59,.72,.90)','vec3(.85,.91,.98)')};
- haze+=skyAir[6].rgb*(sun*sun*sun*sun*.28);
+ haze+=skyAir[6].rgb*(sun*sun*sun*sun*${winter?'(.36+.48*pow(sun,18.))':'.28'});
  // The farthest silhouettes must disappear into the same woods as the sky.
  if(shut>.75)haze=mix(haze,woods(mix(clearSky(v),skyAir[4].rgb,.45),v),smoothstep(.75,.995,shut));
  return linearToOutputTexel(vec4(haze,1.)).rgb;
@@ -109,7 +109,7 @@ vec3 airColour(vec3 v,float shut){
 export function clouds(){
  const t=fine(picture,{always:true});
  t.wrapT=T.ClampToEdgeWrapping;t.generateMipmaps=false;t.minFilter=T.LinearFilter;t.anisotropy=1;
- return t;
+ return handOver(t);
 }
 const SPAN=56,PICTURED=43.07; // degrees from the horizon to the top of the picture, and to the sun in it
 /** Replaces outdoors() of light.js in the dome. `rotation` brings the sun of the photograph under the real one. */
@@ -132,6 +132,18 @@ ${december?'':`vec4 open(vec3 v){
  float cosine=max(0.,dot(v,sun)),off=distance(v,sun),up=max(v.y,0.),hidden=0.;
  // Bright haze round the sun, wide by day and glowing in the evening.
  col+=skyAir[6].rgb*(.17*pow(cosine,5.)+.45*pow(cosine,40.)+.8*pow(cosine,600.))*(1.-col*.55);
+ ${plus?`// Thin high clouds behind the banks of cumulus. Project onto a horizontal
+ // plane so the streaks converge in the distance without a seam overhead.
+ if(up>.045){
+  vec2 p=mat2(.8,.6,-.6,.8)*v.xz/(up+.12)+skyAir[0].w*vec2(.0013,-.0004);
+  float drift=grit(p*1.6);
+  p.y+=.21*drift+.04*grit(p*4.);
+  vec2 wind=p*vec2(2.4,14.);
+  float fibres=.54*grit(wind)+.30*grit(wind*2.7)+.16*grit(wind*6.7);
+  float veil=smoothstep(.04,.27,up)*smoothstep(.41,.89,.76*fibres+.24*drift);
+  col=mix(col,skyAir[4].rgb,.32*veil*(1.-.75*cosine*cosine));
+  hidden=.5*veil;
+ }`:''}
  float disc=(1.-smoothstep(.0050,.0066,off));
  vec2 at=vec2(atan(v.z,v.x)*.15915494+${(1230/2048-Math.atan2(sunlight.z,sunlight.x)/(2*Math.PI)).toFixed(6)}+skyAir[0].w*.00006,
   asin(clamp(v.y,-1.,1.))*${(180/Math.PI*PICTURED/NOON/SPAN).toFixed(5)});
@@ -143,18 +155,28 @@ ${december?'':`vec4 open(vec3 v){
   c+=(grit(q*1.15+17.)-.5)*vec2(.75,.05)*c.r*c.r*(1.-c.r);`:'vec2 c=texture2D(cover,at).rg;'}
   float body=clamp(c.r,0.,1.);
   body*=smoothstep(.004,.035,v.y)*(1.-smoothstep(.78,.99,at.y));
-  ${winter?'body=mix(body,1.,.30*smoothstep(.0,.2,v.y));':''}
+  ${winter?'body*=.90-.20*pow(cosine,6.);':''}
   float s=clamp((c.g*1.25-.14)/.86,0.,1.1);s=mix(max(s,.72),s,smoothstep(.15,.75,c.r)); // thin parts let the light through
   // The low sun comes in under the clouds and lights their bellies, too.
   float side=.5+.5*dot(normalize(v.xz+vec2(1e-5)),normalize(sun.xz)),evening=1.-smoothstep(.02,.22,sun.y);
   s=mix(s,clamp(1.15-s*.75,0.,1.),evening*.30*smoothstep(.02,.3,up));
   vec3 bright=mix(skyAir[4].rgb,mix(skyAir[1].rgb,skyAir[4].rgb,.42),evening*(1.-side*side));
   vec3 colour=mix(skyAir[5].rgb,bright,s*s*(1.6-.6*s));
+  ${plus?`// Look along the projected sunlight for the edge of the cloud. The
+  // sunward lip catches direct light while the thicker interior stays cool.
+  vec2 along=vec2(dot(sun.xz,vec2(-v.z,v.x))*.18,sun.y-v.y*cosine);
+  vec2 stepToSun=along*.026;
+  float ahead=texture2D(cover,at+stepToSun).r*.65+texture2D(cover,at+stepToSun*3.).r*.35;
+  float rim=max(0.,body-ahead);
+  float day=smoothstep(-.09,.02,sun.y);
+  colour*=1.-day*.19*ahead*(1.-.8*s);
+  colour+=day*rim*(.37*bright+.32*skyAir[6].rgb);
+  `:''}
   // Thin edges near the sun light up.
   colour+=skyAir[6].rgb*body*(1.-body)*2.2*(pow(cosine,10.)*.55+pow(cosine,90.)*.8);
   // The farther, the deeper in the haze.
   colour=mix(colour,clearSky(vec3(v.x,.01,v.z)),.80*exp(-up*8.5));
-  col=mix(col,colour,body);hidden=body;disc*=1.-body*.55;
+  col=mix(col,colour,body);hidden=${plus?'mix(hidden,1.,body)':'body'};disc*=1.-body*.55;
  }
  // Its glare lies over the clouds as well.
  col+=skyAir[6].rgb*(.42*pow(cosine,70.)+.9*pow(cosine,900.))*(1.-min(col,1.)*.75)*(1.-.45*hidden);

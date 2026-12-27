@@ -8,17 +8,17 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import {monitorEventLoopDelay} from 'node:perf_hooks';
-import {pipeline} from 'node:stream';
+import {Readable,pipeline} from 'node:stream';
 import v8 from 'node:v8';
 import vm from 'node:vm';
 import zlib from 'node:zlib';
 import {createHash,randomBytes,scrypt,timingSafeEqual} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 
-const KINDS=new Set(['bmw','golf','bora','golf3','golf3t','civic','xc60','e91','e46t','cls500','t5','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63']);
+const KINDS=new Set(['bmw','golf','bora','golf3','golf3t','gc8','gsx','c5','civic','xc60','e91','e46t','cls500','t5','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63']);
 // The server ships without the game's car models or career saves. Validate
 // possible drivetrains here. The garage checks ownership and fitted 4Motion.
-const AWD=new Set(['s4','a4','audi80','tt','superb','g63']),RWD=new Set(['bmw','e91','e46t','cls500','e36','e39','e90','m4']);
+const AWD=new Set(['gc8','gsx','s4','a4','audi80','tt','superb','g63']),RWD=new Set(['c5','bmw','e91','e46t','cls500','e36','e39','e90','m4']);
 export function raceCar(kind,drive){
  if(!KINDS.has(kind)||kind==='t5')return false;
  if(drive==='AWD'&&(kind==='golf'||kind==='bora'))return true;
@@ -178,7 +178,7 @@ export function hitchSums(folder,{clock=()=>Date.now()}={}){
     flush,show,
     /** False if it did not come from the game. */
     put(m,agent){
-      if(!m||typeof m!=='object'||!/^\d{1,3}\.\d{1,5}$/.test(m.versija)||!['poor','light','medium','full','ultra','ultraplus'].includes(m.grafika))return false;
+      if(!m||typeof m!=='object'||!/^\d{1,3}\.\d{1,5}$/.test(m.versija)||!['poor','light','medium','hd','full','ultra','ultraplus'].includes(m.grafika))return false;
       const {s,n,h,c,p}=m,ms=s*1000;
       if(!Number.isFinite(s)||s<1||s>HITCH.seconds||!whole(n,s*400)||!Array.isArray(h)||h.length!==HITCH.columns||!h.every(v=>whole(v,n))||h.reduce((a,b)=>a+b,0)!==n)return false;
       if(!Array.isArray(c)||c.length>24||!c.every(r=>Array.isArray(r)&&r.length===4&&typeof r[0]==='string'&&/^[\p{Ll}\p{Lu}\d .,-]{1,60}$/u.test(r[0])&&whole(r[1],n)&&whole(r[2],ms)&&whole(r[3],ms)))return false;
@@ -296,7 +296,7 @@ function frame(data,opcode=1){
 
 const assetId=bytes=>createHash('sha256').update(bytes).digest('base64url').slice(0,20);
 /** Takes the game page apart: a small page, the code and the data, see tools/build.mjs. Null when it is another kind of page.
- * A file is its bytes, or while the page is big, where they are in it: [from, to, 1 if as base64]. */
+ * A file is its bytes, or while the page is big, where they are in it: [from, to, 1 if as base64, 2 if also packed]. */
 function pieces(page){
   const open='<script type="text/plain" class="dati" data-id="',end='</script>',files=new Map(),pieces=[];
   let at=0;
@@ -305,7 +305,7 @@ function pieces(page){
     const text=page.indexOf('>',from)+1,to=page.indexOf(end,text);
     const id=page.toString('latin1',from+open.length,page.indexOf('"',from+open.length));
     if(!text||to<0||!/^[\w-]{20}$/.test(id))return null;
-    files.set('/d/'+id,[text,to,1]);
+    files.set('/d/'+id,[text,to,page.subarray(from,text).includes(' data-packed=')?2:1]);
     pieces.push(page.subarray(at,text));at=to;
   }
   const game=page.lastIndexOf('<script>/*spele*/'),to=page.indexOf(end,game);
@@ -320,7 +320,12 @@ function pieces(page){
   });
   return {shell:Buffer.from(shell),files:new Map([[url,[game+8,to,0]],...files])};
 }
-const plainBytes=(file,cut)=>!Array.isArray(file)?file:file[2]?Buffer.from(cut(file[0],file[1]).toString('latin1'),'base64'):cut(file[0],file[1]);
+function plainBytes(file,cut){
+  if(!Array.isArray(file))return file;
+  const [from,to,as]=file,bytes=cut(from,to);if(!as)return bytes;
+  const data=Buffer.from(bytes.toString('latin1'),'base64');
+  return as===2?zlib.inflateRawSync(data):data;
+}
 /** The same with the bytes of every file. */
 export function split(page){
   const apart=pieces(page);if(!apart)return null;
@@ -332,6 +337,15 @@ function cutOf(fd,from,to){
   for(let n=0;n<b.length;){const got=fs.readSync(fd,b,n,b.length-n,from+n);if(!got)throw Error('Priekule.html ir mainīts');n+=got}
   return b;
 }
+/** The bytes of a file that stays open for everybody. A stream made by fs would close it when a visitor leaves halfway, even with
+ * autoClose:false. Its number then went to the next connection, and the server took the words of a stranger for its own. */
+async function* shared(fd,size){
+  for(let at=0;at<size;){
+    const b=Buffer.allocUnsafe(Math.min(65536,size-at)),n=await new Promise((ok,no)=>fs.read(fd,b,0,b.length,at,(e,n)=>e?no(e):ok(n)));
+    if(!n)throw Error('Priekule.html.gz ir mainīts');
+    at+=n;yield b.subarray(0,n);
+  }
+}
 const gains=(data,bytes)=>bytes.length<data.length*.97; // pictures and sounds are packed already, trying harder gives nothing
 /** Never leaves half a file under its real name. */
 async function keep(at,bytes,quick){await fs.promises.writeFile(at+'.jauns',bytes);await fs.promises.rename(at+'.jauns',at);return {path:at,size:bytes.length,quick}}
@@ -340,7 +354,7 @@ const right=(at,data)=>{if(!path.basename(at).startsWith(assetId(data)))throw Er
 /** What the process of `outside` does: the page is its standard input, for every finished file it writes a line. */
 async function packer(quality,jobs){
   for(const [from,to,text,quickAt,at] of jobs){
-    const data=right(at,plainBytes(text?[from,to,1]:[from,to],(a,b)=>cutOf(0,a,b))),bytes=await brotli(data,quality),quick=quality<11&&gains(data,bytes);
+    const data=right(at,plainBytes([from,to,text],(a,b)=>cutOf(0,a,b))),bytes=await brotli(data,quality),quick=quality<11&&gains(data,bytes);
     await keep(quick?quickAt:at,bytes,quick);process.stdout.write(bytes.length+' '+(quick?1:0)+'\n');
   }
 }
@@ -379,7 +393,7 @@ function shelf(files,fd,folder){
     const own=spawn(process.execPath,[fileURLToPath(import.meta.url),'--saspied',String(quality),JSON.stringify(jobs)],{stdio:[fd,'pipe','inherit']});
     children.add(own);try{os.setPriority(own.pid,quality<11?0:10)}catch{}
     let text='',n=0;own.stdout.setEncoding('utf8').on('data',s=>{
-      text+=s;for(let at;(at=text.indexOf('\n'))>=0;text=text.slice(at+1)){const [size,quick]=text.slice(0,at).split(' ').map(Number);tell(urls[n],{path:jobs[n][quick?3:4],size,quick:!!quick});n++}
+      text+=s;for(let at;n<urls.length&&(at=text.indexOf('\n'))>=0;text=text.slice(at+1)){const [size,quick]=text.slice(0,at).split(' ').map(Number);tell(urls[n],{path:jobs[n][quick?3:4],size,quick:!!quick});n++}
     });
     own.on('error',no);own.on('close',code=>{children.delete(own);code||n<urls.length?no(Error('saspiešana beidzās ar '+code)):ok()});
   });
@@ -414,7 +428,7 @@ function load(game,folder){
       file=fs.openSync(game+'.gz','r');const {size}=fs.fstatSync(file),ends=Buffer.alloc(10);
       fs.readSync(file,ends,0,2,0);fs.readSync(file,ends,2,8,Math.max(0,size-8));
       if(size>18&&ends.readUInt16BE(0)===0x1f8b&&ends.readUInt32LE(2)===zlib.crc32(page)&&ends.readUInt32LE(6)===page.length)
-        return {size,send:to=>pipeline(fs.createReadStream('',{fd:file,autoClose:false,start:0}),to,()=>{})}; // open as long as the server runs
+        return {size,send:to=>pipeline(Readable.from(shared(file,size),{objectMode:false}),to,()=>{})}; // open as long as the server runs
     }catch{}
     if(file!==undefined)fs.closeSync(file);return null;
   };
@@ -434,54 +448,188 @@ const manifest=(start_url,display)=>JSON.stringify({id:'/',start_url,scope:'/',n
   icons:[{src:'/icon.png',sizes:'512x512',type:'image/png',purpose:'any'}]});
 const MANIFEST=manifest('/','standalone'),XBOX_MANIFEST=manifest('/?xbox','fullscreen');
 
+// tools/pack.mjs writes the media index here and the MP3 and MP4 bytes to the unused
+// whole-page .br slot of a split release. Local development reads muzika/ and server/.
+const radio=/*RADIO*/{};
+const PLATES='numurzimes.mp4';
 /** The MP3 files in `muzika/` next to the game. Rescanned every minute, so new files appear without a restart. */
-function muzika(game){
+function muzika(game,packed){
   const dir=path.join(path.dirname(game),'muzika');
+  // A standalone copy may have been installed without its matching radio archive.
+  if(Object.keys(packed).length){
+    let fd;
+    try{
+      fd=fs.openSync(game+'.br','r');
+      const size=fs.fstatSync(fd).size;
+      if(cutOf(fd,0,7).toString()!=='RADIO1\n'||Object.values(packed).some(s=>s.offset+s.size>size))packed={};
+    }catch{packed={}}finally{if(fd!==undefined)fs.closeSync(fd)}
+  }
   let list=[],at=0;
   function scan(){
     at=Date.now();
+    const files=new Set(Object.keys(packed).filter(name=>name!==PLATES));
     try{
-      list=fs.readdirSync(dir).filter(f=>/\.mp3$/i.test(f)).sort().map(f=>{
-        const full=path.join(dir,f),stat=fs.statSync(full);
-        return {file:f,name:f.replace(/\.mp3$/i,'').replace(/[_-]+/g,' '),size:stat.size};
-      });
-    }catch{list=[]}
+      for(const f of fs.readdirSync(dir,{withFileTypes:true}))if(f.isFile()&&/\.mp3$/i.test(f.name))files.add(f.name);
+    }catch{}
+    list=[...files].sort().map(file=>({
+      file,name:file.replace(/(?:\.instrumental)?\.mp3$/i,'').replace(/[_-]+/g,' '),
+      style:/\.instrumental\.mp3$/i.test(file)?'bezvokala':'vokals'
+    }));
   }
   scan();
   return {
     list(){if(Date.now()-at>60000)scan();return list},
+    intro(req,res){return media(PLATES,path.join(path.dirname(game),'server',PLATES),'video/mp4',req,res)},
     /** Serve a song by the address in the list. Returns false when it is not there. Whatever a stranger asks for must not throw: that would stop the server for everybody. */
     serve(address,req,res){
       let name;try{name=decodeURIComponent(address)}catch{return false}
       if(!this.list().some(s=>s.file===name))return false;
-      const full=path.join(dir,name);let stat;
-      try{stat=fs.statSync(full)}catch{return false}
-      if(!stat.isFile())return false;
-      const size=stat.size,range=req.headers.range;
-      res.setHeader('Content-Type','audio/mpeg');
-      res.setHeader('Accept-Ranges','bytes');
-      res.setHeader('Cache-Control','public, max-age=86400');
-      if(range){
-        const m=range.match(/bytes=(\d+)-(\d*)/);
-        if(!m){res.writeHead(416,{'Content-Range':'bytes */'+size}).end();return true}
-        const start=parseInt(m[1]),end=m[2]?Math.min(parseInt(m[2]),size-1):size-1;
-        if(start>end){res.writeHead(416,{'Content-Range':'bytes */'+size}).end();return true}
-        res.writeHead(206,{'Content-Range':'bytes '+start+'-'+end+'/'+size,'Content-Length':end-start+1});
-        if(req.method==='HEAD')return res.end(),true;
-        pipeline(fs.createReadStream(full,{start,end}),res,()=>{});
-      }else{
-        res.writeHead(200,{'Content-Length':size});
-        if(req.method==='HEAD')return res.end(),true;
-        pipeline(fs.createReadStream(full),res,()=>{});
-      }
-      return true;
+      return media(name,path.join(dir,name),'audio/mpeg',req,res);
     }
   };
+  function media(name,local,type,req,res){
+    const part=packed[name],range=req.headers.range;
+    const full=part?game+'.br':local,offset=part?.offset??0;
+    let size=part?.size;
+    if(!part){
+      let stat;try{stat=fs.statSync(full)}catch{return false}
+      if(!stat.isFile())return false;
+      size=stat.size;
+    }
+    let start=0,end=size-1;
+    res.setHeader('Content-Type',type);
+    res.setHeader('Accept-Ranges','bytes');
+    res.setHeader('Cache-Control','public, max-age=86400');
+    if(range){
+      const m=range.match(/bytes=(\d+)-(\d*)/);
+      if(!m){res.writeHead(416,{'Content-Range':'bytes */'+size}).end();return true}
+      start=parseInt(m[1]);if(m[2])end=Math.min(parseInt(m[2]),size-1);
+      if(start>end){res.writeHead(416,{'Content-Range':'bytes */'+size}).end();return true}
+      res.writeHead(206,{'Content-Range':'bytes '+start+'-'+end+'/'+size,'Content-Length':end-start+1});
+    }else res.writeHead(200,{'Content-Length':size});
+    if(req.method==='HEAD'||!size)return res.end(),true;
+    pipeline(fs.createReadStream(full,{start:start+offset,end:end+offset}),res,()=>{});
+    return true;
+  }
 }
 
-export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
+/** The old address and the new one. PARCELTS=1 (server/domens.sh) makes the old one send everybody on. */
+export const MOVE={from:'priekule.autobums.lv',to:'https://nfspriekule.lv'};
+// The old domain serves this page on its own. No game code or assets are needed for the handover.
+const plates=host=>`
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;overflow:hidden;background:radial-gradient(ellipse at center,#13264b,#040711 72%) #040711;color:#fff;font:600 16px system-ui,sans-serif}
+video{position:fixed;left:50%;top:50%;width:min(100vw,177.78vh);transform:translate(-50%,-50%);opacity:0}
+nav{position:fixed;inset:max(16px,env(safe-area-inset-top)) 4% auto;display:flex;justify-content:space-between;align-items:center}
+button{color:white;background:#040914cf;border:1px solid #ffffff50;border-radius:6px;min-height:44px;padding:0 16px;font:inherit;cursor:pointer}
+button:hover,button:focus-visible{background:#fff;color:#09172b}
+#skip{margin-left:auto}
+main{position:fixed;left:0;right:0;top:50%;text-align:center;transform:translateY(-50%)}
+del{color:#cad6e5;text-decoration-color:#fa5947;font-size:clamp(16px,3vw,34px)}
+small{display:block;color:#aec6ec;font-size:clamp(12px,1.5vw,17px);letter-spacing:.18em;text-transform:uppercase;margin-top:1.6em}
+a{display:inline-block;font-size:min(12vw,14vh);font-weight:800;letter-spacing:-.05em;color:white;text-decoration:none}
+.waiting del{text-decoration:none}
+.waiting main div{display:none}
+.playing video{opacity:1}
+.playing main{top:93%;pointer-events:none}
+.playing main div{opacity:0;transform:translateY(12px);transition:opacity .28s,transform .28s}
+.playing main:focus-within div,.playing.arrived main div{opacity:1;transform:none;pointer-events:auto}
+.playing a{font-size:clamp(18px,3.8vh,40px);text-shadow:0 1px 5px #000}
+.playing del,.playing small{display:none}
+@media(max-aspect-ratio:1/1){
+ video{width:119vw;mask-image:linear-gradient(transparent,#000 6%,#000 94%,transparent)}
+ .playing main{top:calc(74% + 13vw)}
+ .playing small{display:block;margin:0 0 .4em}
+ .playing a{font-size:min(10vw,6vh)}
+}
+@media(max-aspect-ratio:3/4){
+ .playing main{inset:0;transform:none}
+ .playing main div{position:absolute;inset:calc(62% + 19vw) 0 auto}
+ .playing del{display:block;position:absolute;inset:auto 0 calc(60% + 17vw);font-size:6.5vw;text-decoration:none}
+ .playing del span{position:relative}
+ .playing del span::after{content:"";position:absolute;inset:76% -3% auto;height:.11em;background:#fa4939;transform:rotate(-5deg) scaleX(0);transition:transform .35s;transform-origin:left}
+ .playing.replaced del span::after{transform:rotate(-5deg) scaleX(1)}
+}
+</style>
+<body hidden>
+<video id="film" playsinline preload="none" aria-label="Priekules aplī BMW E46 maina priekšējo numurzīmi"></video>
+<main><del><span>${MOVE.from}</span></del><div><small>Spēles jaunā adrese</small><a id="a" href="https://${host}/"><span>${host}</span></a></div></main>
+<nav><button id="sound" hidden>Ieslēgt skaņu</button><button id="skip">Izlaist</button></nav>`;
+
+// Try with sound first. Mobile browsers generally allow only muted playback before the first tap.
+function playPlates(go,limit,src){
+  const film=document.getElementById('film'),sound=document.getElementById('sound');
+  let failed=false;
+  function fallback(){
+    if(failed)return;
+    failed=true;
+    film.pause();sound.hidden=true;
+    document.body.classList.remove('waiting','playing','replaced','arrived');
+    limit(2200);
+  }
+  function label(){sound.textContent=film.muted?'Ieslēgt skaņu':'Izslēgt skaņu'}
+  film.onended=go;
+  film.onerror=fallback;
+  film.onplaying=()=>{
+    if(failed){film.pause();return}
+    document.body.classList.remove('waiting');
+    document.body.classList.add('playing');
+    label();sound.hidden=false;
+  };
+  film.ontimeupdate=()=>{
+    document.body.classList.toggle('replaced',film.currentTime>=3.4);
+    document.body.classList.toggle('arrived',film.currentTime>=4.4);
+  };
+  sound.onclick=()=>{
+    film.muted=!film.muted;label();
+    if(film.paused)film.play().catch(fallback);
+  };
+  document.body.classList.add('waiting');
+  film.src=src;
+  film.play().catch(()=>{
+    if(failed)return;
+    film.muted=true;
+    film.play().catch(fallback);
+  });
+}
+
+/** A plain redirect would lose the progress of every guest, because the browser keeps it for each address apart. So this page
+ * takes it along behind the #, where src/move-in.js picks it up. Nothing is erased here. Firefox takes links of up to 1 MB:
+ * if there is more, the largest ghosts stay behind.
+ * Keep old icons on the same origin with their own saves. Only a browser visit to the old site gets the film,
+ * never the automatic /parcelt trip to collect progress. */
+export const movePage=to=>`<!DOCTYPE html><html lang="lv"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NFS Priekule</title><link rel="canonical" href="${to}/">
+${plates(new URL(to).host)}
+<script>(function(){
+var to=${JSON.stringify(to)},l=location,path=l.pathname+l.search,hash=l.hash,d={},i,k,url,seen='priekule-adrese-video',icon=l.pathname!=='/parcelt'&&(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches);
+if(icon)return l.replace(path+(l.search?'&':'?')+'ikona=1'+hash);
+if(l.pathname==='/parcelt'){path=new URLSearchParams(l.search).get('uz')||'/';if(path[0]!=='/')path='/';i=path.indexOf('#');hash=i<0?'':path.slice(i);if(i>=0)path=path.slice(0,i)}
+try{for(i=0;i<localStorage.length;i++){k=localStorage.key(i);if(k!==seen)d[k]=localStorage.getItem(k)}}catch(e){}
+function text(){return new TextEncoder().encode(JSON.stringify({h:hash,d:d}))}
+var ghosts=Object.keys(d).filter(function(k){return /^priekule\\.(s[23]\\.)?spoks\\./.test(k)}).sort(function(a,b){return d[a].length-d[b].length}),b=text(),size=b.length,s='',n;
+if(size>675000){while(size>675000&&ghosts.length){k=ghosts.pop();size-=k.length+d[k].length;delete d[k]}b=text()}
+for(n=0;n<b.length;n+=8192)s+=String.fromCharCode.apply(null,b.subarray(n,n+8192));
+var sent=btoa(s).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
+url=to+path+'#parcelt='+sent;
+if(l.pathname==='/parcelt')return l.replace(url);
+// Remember it before playback: a reload, a skip or a second tab must not restart it.
+try{if(localStorage.getItem(seen))return l.replace(url);localStorage.setItem(seen,'1')}catch(e){return l.replace(url)}
+var link=document.getElementById('a');link.href=url;
+document.body.hidden=false;
+var timer,still=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function go(){clearTimeout(timer);l.replace(url)}
+function limit(ms){clearTimeout(timer);timer=setTimeout(go,ms)}
+link.onclick=function(e){e.preventDefault();go()};
+document.getElementById('skip').onclick=go;
+document.onkeydown=function(e){if(e.key==='Escape')go()};
+limit(still?2200:9000);
+if(!still)(${playPlates})(go,limit,'/${PLATES}');
+})()</script></html>`;
+
+export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,packedRadio=radio,move=null}){
   const page=load(game,data);tidy();
-  const leaders=leaderboards(data),live=presence(),konti=accounts(data),posts=new Map(),felt=hitchSums(data),reports=new Map(),music=muzika(game);
+  const leaders=leaderboards(data),live=presence(),konti=accounts(data),posts=new Map(),felt=hitchSums(data),reports=new Map(),music=muzika(game,packedRadio);
   const rooms=new Map(),clients=new Set(),addresses=new Map(),started=performance.now();
   let nextId=1,said=[],spoken=new Map();
   // `races` there: gathering or on the way. A release waits for them, see quiet() in tools/serveris.mjs.
@@ -575,13 +723,24 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
     }
     if(url==='/api/muzika'){
       res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-cache');
-      res.end(JSON.stringify(music.list().map(s=>({file:s.file,name:s.name}))));return;
+      res.end(JSON.stringify(music.list()));return;
     }
     if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return}
     if(/^\/x(box)?\/?$/i.test(url)){res.writeHead(302,{Location:'/?xbox=1&atrs=1'}).end();return}
     if(url==='/health'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,players:[...rooms.values()].reduce((n,r)=>n+r.players.size,0),live:live.count(),races:[...rooms.values()].reduce((n,r)=>n+!!r.meet+(r.runs?.size||0),0),konti:!!data,...req.headers['x-forwarded-for']?{}:{serveris:state()}}));return}
     if(url==='/icon.png'&&page.icon){res.setHeader('Cache-Control','max-age=86400');res.setHeader('Content-Type','image/png');res.end(page.icon);return}
-    if(url==='/manifest.webmanifest'&&page.icon){res.setHeader('Content-Type','application/manifest+json');res.end(req.url==='/manifest.webmanifest?xbox'?XBOX_MANIFEST:MANIFEST);return}
+    if(url==='/manifest.webmanifest'&&page.icon){res.setHeader('Content-Type','application/manifest+json');
+      // Chrome on Android renews the icon on the home screen when its address changes, so the address follows the picture.
+      res.end((req.url==='/manifest.webmanifest?xbox'?XBOX_MANIFEST:MANIFEST).replace('/icon.png','/icon.png?'+assetId(page.icon).slice(0,8)));return}
+    if(move&&req.headers.host===move.from&&url==='/'+PLATES){
+      if(!music.intro(req,res))res.writeHead(404).end();
+      return;
+    }
+    // Pages that are still open at the old address keep their connection and their files, only a new visit goes on.
+    if(move&&req.headers.host===move.from&&(url==='/parcelt'||(url==='/'||url==='/Priekule.html')&&!new URLSearchParams(req.url.split('?')[1]).has('ikona'))){
+      res.setHeader('Access-Control-Allow-Origin',move.to);res.setHeader('Cache-Control','no-store');
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(req.method==='HEAD'?undefined:movePage(move.to));return;
+    }
     const file=page.files?.get(url);
     if(file){
       if(!accepts(req.headers['accept-encoding'],'br')){res.writeHead(406).end();return}
@@ -894,7 +1053,7 @@ else if(started){
   const game=process.env.GAME||[path.join(here,'Priekule.html'),path.join(here,'..','Priekule.html')].find(f=>fs.existsSync(f));
   if(!game){console.error('Nav atrasts Priekule.html');process.exit(1)}
   const port=Number(process.env.PORT)||8080,host=process.env.HOST||'127.0.0.1';
-  const server=createServer({game,data:process.env.STATE_DIRECTORY,trustProxy:process.env.TRUST_PROXY==='1'});
+  const server=createServer({game,data:process.env.STATE_DIRECTORY,trustProxy:process.env.TRUST_PROXY==='1',move:process.env.PARCELTS==='1'?MOVE:null});
   server.listen(port,host,()=>console.log(`Priekule: http://${host}:${port}`));
   for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>server.stop().then(()=>process.exit(0)));
 }

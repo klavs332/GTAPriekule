@@ -1,5 +1,7 @@
 # Kā strādāt kopā
 
+Pirms plāno jaunu apkaimi, auto vai grafikas efektu, apskati [spēles arhitektūras un ātrdarbības plānu](arhitektura.md).
+
 Katrs strādā ar savu GitHub kontu un savu AI: Gatis ar ChatGPT (Codex), Eduards ar Claude. Tu pasaki, ko gribi, AI izdara un atver PR. Pārējais notiek pats:
 
 **PR → testi, ap 2 minūtēm → savienojas ar `main` → pēc vēl pāris minūtēm ir dzīvajā spēlē.** Nekas nav jāapstiprina, un Klava dators vai konts nav vajadzīgs.

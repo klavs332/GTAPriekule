@@ -7,13 +7,14 @@ import {Casters,boundless} from './shadow-parts.js';
 import {colourGrade,weatherTones} from './colour-grade.js';
 import {inMotion,damageCount} from './impacts.js';
 import {winter,december,showers} from './season.js';
-import {light,pick,poor,ultra,calm} from './device.js';
+import {basic,light,pick,poor,ultra,plus,hd,calm} from './device.js';
 import {SUN,air,gloom,veer,nightDeclare,nightUniforms,sky as time} from './night.js';
+import {makeStars} from './stars.js';
 import {airDeclare,airUniforms,clouds,drift,heaven,rich,tintAir} from './heaven.js';
 
 // Looking west from Vaiņodes iela the light is over the park, behind the
 // gate. Keep both shadow cameras and the bright part of the sky in sync.
-const sunlight=(winter?new T.Vector3(71,86,-90):new T.Vector3(-98,89,58)).normalize();
+const sunlight=(winter?new T.Vector3(71,40,-90):new T.Vector3(-98,89,58)).normalize();
 // By day it stays there. Towards the evening it sinks in the same quarter of
 // the sky, and later the moon takes over from where it is drawn.
 const sunVector=`nightState[${SUN}].xyz`,sunState=nightUniforms.nightState.value.subarray(SUN*4,SUN*4+4);
@@ -23,7 +24,7 @@ const moonlight=new T.Vector3(-.62,.36,-.70).normalize(),height=Math.asin(sunlig
 const sunAt=(out,h)=>out.set(sunlight.x/level*Math.cos(h),Math.sin(h),sunlight.z/level*Math.cos(h));
 // In the Kloofendal sky the brightest sample is at column 1228 of
 // 2048, elevation 38 degrees. Rotate the panorama with the shadow caster.
-const rotation=winter?'.742':(1228/2048-Math.atan2(sunlight.z,sunlight.x)/(2*Math.PI)).toFixed(7);
+const rotation=(1228/2048-Math.atan2(sunlight.z,sunlight.x)/(2*Math.PI)).toFixed(7);
 
 // Half the width of the town map in metres and its texels. A gap of one metre between a thing and its shadow
 // blurs the edge by about a centimetre. SOFT is that in texels, for the whole depth of the shadow camera.
@@ -62,18 +63,29 @@ if(FAR){
  }
 `+lambert.fragmentShader;
 }
+// Ultra weighs the depths itself, see softShadow(). All others let the card compare: one look blends four texels, so four looks
+// give exactly the 3 x 3 window that took nine, and the weakest phones need a single one.
+const asked=!ultra,SHADOW=asked?'highp sampler2DShadow':'sampler2D';
+if(asked)T.ShaderChunk.shadowmap_pars_fragment=T.ShaderChunk.shadowmap_pars_fragment.replace('uniform sampler2D directionalShadowMap[ NUM_DIR_LIGHT_SHADOWS ];',`
+#if NUM_DIR_LIGHT_SHADOWS == 2
+ uniform highp sampler2DShadow directionalShadowMap[ NUM_DIR_LIGHT_SHADOWS ];
+#else
+ uniform sampler2D directionalShadowMap[ NUM_DIR_LIGHT_SHADOWS ];
+#endif`);
 T.ShaderChunk.shadowmap_pars_fragment+=`
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 2
  // Beyond is the answer outside the map.
- float sunShadow(sampler2D map,vec2 size,float bias,vec4 at,float beyond){
+ float sunShadow(${SHADOW} map,vec2 size,float bias,vec4 at,float beyond){
   vec3 p=at.xyz/at.w;p.z+=bias;
   vec2 rim=abs(p.xy-.5);float edge=max(rim.x,rim.y);
   if(edge>.497||p.z>1.)return beyond;
-  vec2 t=p.xy*size-.5,i=floor(t),f=t-i,one=1./size;i=(i+.5)*one;
+  ${poor?`return mix(texture(map,p),beyond,smoothstep(.44,.497,edge));`
+  :asked?`vec2 one=1./size;
+  float s=texture(map,p)+texture(map,p-vec3(one.x,0.,0.))+texture(map,p-vec3(0.,one.y,0.))+texture(map,p-vec3(one,0.));
+  return mix(s*.25,beyond,smoothstep(.44,.497,edge));`
+  :`vec2 t=p.xy*size-.5,i=floor(t),f=t-i,one=1./size;i=(i+.5)*one;
   #define TAP(X,Y) texture2DCompare(map,i+vec2(X,Y)*one,p.z)
-  ${poor?`// Four looks instead of nine.
-  float s=mix(mix(TAP(0.,0.),TAP(1.,0.),f.x),mix(TAP(0.,1.),TAP(1.,1.),f.x),f.y);
-  return mix(s,beyond,smoothstep(.44,.497,edge));`:`vec3 wx=vec3(1.-f.x,1.,f.x),wy=vec3(1.-f.y,1.,f.y);
+  vec3 wx=vec3(1.-f.x,1.,f.x),wy=vec3(1.-f.y,1.,f.y);
   float s=dot(wx,vec3(TAP(-1.,-1.),TAP(0.,-1.),TAP(1.,-1.)))*wy.x+dot(wx,vec3(TAP(-1.,0.),TAP(0.,0.),TAP(1.,0.)))+dot(wx,vec3(TAP(-1.,1.),TAP(0.,1.),TAP(1.,1.)))*wy.z;
   return mix(s*.25,beyond,smoothstep(.44,.497,edge));`}
  }
@@ -244,15 +256,18 @@ export const skyShader=nightDeclare+`
  vec3 daylight(vec3 v) {
    vec2 skyUV = vec2(atan(v.z,v.x)*0.15915494+${rotation}, .5+asin(clamp(v.y,-1.,1.))*.31830989);
    vec3 col = texture2D(clouds,skyUV).rgb;
-   ${winter||december?'':`float cosine=max(0.,dot(v,${sunVector}));
+   ${december?'':`float cosine=max(0.,dot(v,${sunVector}));
    col/=1.+1.41*pow(cosine,5.);`}
    vec3 mapped = 1.-exp(-max(vec3(.015),col*vec3(3.28,3.54,3.7)-vec3(.195,.14,.08)));
    ${december?`
    float cloud=dot(mapped,vec3(.33));
    return mix(vec3(.64,.69,.74),mix(vec3(.45,.52,.62),vec3(.61,.67,.75),cloud),smoothstep(.0,.32,v.y));
-   `:winter?`   // An even, bright overcast with only a trace of cloud structure.
-   float cloud=dot(mapped,vec3(.33));
-   return mix(vec3(.79,.83,.87),mix(vec3(.70,.75,.80),vec3(.83,.865,.90),cloud),smoothstep(.0,.35,v.y));
+   `:winter?`   // Breaks of blue between the clouds and a low, warm disc through suspended snow.
+   float cloud=smoothstep(.30,.88,mapped.r);
+   vec3 blue=mix(vec3(.50,.64,.78),vec3(.17,.34,.60),smoothstep(.0,.56,v.y));
+   vec3 lit=mix(blue,mix(vec3(.53,.60,.69),vec3(.97,.92,.87),cloud),cloud);
+   lit=mix(vec3(.75,.80,.85),lit,smoothstep(.0,.18,v.y));
+   return lit+vec3(1.,.78,.53)*(.22*pow(cosine,9.)+.52*pow(cosine,120.)+1.4*pow(cosine,2400.));
    `:`
    ${showers?`// Low rain clouds, a little darker overhead, without a trace of the sun.
    float shut=${gloom};
@@ -278,27 +293,29 @@ export const skyShader=nightDeclare+`
    // Sunrise and sunset stay low, strongest on one side.
    vec3 sun=nightState[${SUN}].xyz;
    float side=.55+.45*dot(normalize(v.xz+vec2(1e-4)),normalize(sun.xz));
-   col=mix(col,vec3(.62,.36,.22),nightState[2].x*${winter?'.35':veer('.55','.12')}*(1.-smoothstep(.0,.13,v.y)));
-   col=mix(col,vec3(.95,.38,.13),nightState[2].x*${winter?'.3':veer('.6','.08')}*side*(1.-smoothstep(.02,.42,v.y))*smoothstep(-.02,.05,v.y));
+   col=mix(col,vec3(.62,.36,.22),nightState[2].x*${winter?'.48':veer('.55','.12')}*(1.-smoothstep(.0,.13,v.y)));
+   col=mix(col,vec3(.95,.38,.13),nightState[2].x*${winter?'.56':veer('.6','.08')}*side*(1.-smoothstep(.02,.42,v.y))*smoothstep(-.02,.05,v.y));
    // The low sun itself, a little flattened, and the light it leaves in the haze.
    float off=distance(v*vec3(1.,1.12,1.),sun*vec3(1.,1.12,1.)),up=smoothstep(-.012,.004,v.y)*nightState[${SUN}].w;
-   col+=up*(vec3(1.,.50,.17)*(.55*exp(-off*7.)+.5*exp(-off*30.))${winter?'*.45':`*(1.-${gloom})`});
-   return ${winter?'col':`mix(col,vec3(1.,.86,.60),up*(1.-smoothstep(.0135,.0165,off))*(1.-${gloom}))`};
+   col+=up*(vec3(1.,.50,.17)*(.55*exp(-off*7.)+.5*exp(-off*30.))${winter?'*.85':`*(1.-${gloom})`});
+   return mix(col,vec3(1.,.86,.60),up*(1.-smoothstep(.0135,.0165,off))*(1.-${gloom}));
  }`;
 export function lights(scene,renderer){
  const haze=december?0xa3b0bd:winter?0xe4eaf0:0xd2dfe9;
- scene.background=new T.Color(haze);scene.fog=new T.Fog(haze,december?20:poor?34:light?42:rich?winter?130:180:winter?46:88,poor?180:december?pick(235,260,280):winter?pick(235,300,345,400):pick(235,340,424));
- const {near:NEAR,far:END}=scene.fog,rainEnd=pick(215,280,330,360);
+ scene.background=new T.Color(haze);scene.fog=new T.Fog(haze,december?20:basic?26:poor?34:light?42:rich?winter?130:180:winter?46:88,basic?125:poor?180:december?pick(235,260,280):winter?pick(235,300,345,400):pick(235,340,424));
+ const {near:NEAR,far:END}=scene.fog,rainEnd=basic?125:pick(215,280,330,360);
  const dome=december?new T.HemisphereLight(0xcedbf4,0xb6adb2,1.83):
-   winter?new T.HemisphereLight(0xe3ecfa,0xb9c3cf,2.25):new T.HemisphereLight(0xe4eeff,0xb5b3ab,2.05);scene.add(dome);
- const sun=new T.DirectionalLight(december?0xdfe7ee:winter?0xffe9d0:0xffebd0,december?.49:winter?1.95:3.55),near=new T.DirectionalLight(0,1);
+   winter?new T.HemisphereLight(0xd7e6ff,0xb9c3cf,1.98):new T.HemisphereLight(0xe4eeff,0xb5b3ab,2.05);scene.add(dome);
+ const sun=new T.DirectionalLight(december?0xdfe7ee:winter?0xffe4c2:0xffebd0,december?.49:3.55),near=new T.DirectionalLight(0,1);
  scene.add(sun,sun.target,near,near.target);
  sun.castShadow=true;sun.shadow.mapSize.setScalar(SIZE);
- near.castShadow=true;near.shadow.mapSize.setScalar(pick(512,1024,1024,2048));
+ near.castShadow=true;near.shadow.mapSize.setScalar(plus?3072:pick(hd?1024:512,hd?1536:1024,1024,2048));
  for(const [lamp,r] of [[sun,REACH],[near,pick(11,16,19)]]){
    Object.assign(lamp.shadow.camera,{left:-r,right:r,top:r,bottom:-r,near:.5,far:300});
    lamp.shadow.camera.updateProjectionMatrix();
    lamp.shadow.bias=ultra&&lamp===sun?-.00007:-.00015;lamp.shadow.normalBias=AWAY;
+   // The smaller texels let the shadow meet the tyres and mirrors with less separation.
+   if(plus&&lamp===near){lamp.shadow.bias=-.00009;lamp.shadow.normalBias=.017}
    lamp.shadow._frustum=new Casters(lamp===near);
  }
  sun.shadow.autoUpdate=false;
@@ -310,11 +327,6 @@ export function lights(scene,renderer){
  void main(){
    ${rich?'vec3 v=normalize(dir);vec4 all=heaven(v);vec3 col=all.rgb;float open=1.-all.a;':'vec3 v=normalize(dir),col=outdoors(v);const float open=1.;'}
    if(nightState[2].z>0.&&v.y>${rich?'.045':'.02'}){
-    // Stars on a cube grid, and the moon where the sun stood.
-    vec3 a=abs(v),c=v/max(a.x,max(a.y,a.z))*${light?'46.':'64.'},cell=floor(c),q=fract(c)-.5;
-    vec3 h=fract(sin(vec3(dot(cell,vec3(127.1,311.7,74.7)),dot(cell,vec3(269.5,183.3,246.1)),dot(cell,vec3(113.5,271.9,124.6))))*43758.5453);
-    float star=step(.80,h.x)*(1.-smoothstep(.04,.17+.08*h.z,length(q-(h-.5)*.6)));
-    col+=star*(.16+.95*h.y*h.y)*mix(vec3(.75,.85,1.),vec3(1.,.88,.7),h.z)*smoothstep(.03,.3,v.y)*nightState[2].z*open*open;
     float moon=distance(v,normalize(vec3(-.62,.36,-.70)));
     vec2 face=(v-normalize(vec3(-.62,.36,-.70))).xy*46.;
     float seas=.82+.18*sin(face.x*2.3+1.)*sin(face.y*2.9+sin(face.x*3.));
@@ -327,6 +339,7 @@ export function lights(scene,renderer){
  }`
  }));sky.renderOrder=1; // after the solid things, only where they leave it visible
  scene.add(sky);
+ const stars=winter||december?null:makeStars(scene,sky,sunlight);
  // Move the large map in whole texels so that its edges do not crawl.
  const way=sunlight.clone(),side=new T.Vector3(),up=new T.Vector3(),aim=new T.Vector3();
  const turn=()=>{side.set(0,1,0).cross(way).normalize();up.copy(way).cross(side)};turn();
@@ -339,7 +352,8 @@ export function lights(scene,renderer){
  const moon=new T.Color(0x9db9ff),low=new T.Color(0xff9a52),gold=new T.Color(0xffc583),soil=new T.Color(0x56607a);
  function daylight(){
    seen=time.version;const {night,warm}=time;
-   if(rich)tintAir(scene.fog.color);else air(scene.fog.color);
+   stars?.(time.hour,nightUniforms.nightState.value[10]);
+   if(rich)tintAir(scene.fog.color,T.MathUtils.radToDeg(height));else air(scene.fog.color);
    scene.background.copy(scene.fog.color);
    const {rain}=time;
    scene.fog.near=lerp(NEAR,24,rain)*sight.share;scene.fog.far=lerp(END,rainEnd,rain)*sight.share;
@@ -372,7 +386,15 @@ export function lights(scene,renderer){
  // a part in each frame, so that no single frame takes longer than the rest. In one piece they doubled the
  // triangles of a frame, several times a second at speed.
  const {shadowMap}=renderer,drawShadows=shadowMap.render,clear=renderer.clear,extra=[],casters=[],casting=new WeakSet();
- const plate=()=>new T.WebGLRenderTarget(SIZE,SIZE,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,...ultra?{depthTexture:new T.DepthTexture(SIZE,SIZE,T.UnsignedShortType)}:{}});
+ // Made at once: their first use comes a few metres after the start.
+ const plate=(size=SIZE)=>{
+  const map=new T.WebGLRenderTarget(size,size,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,...asked?{format:T.RedFormat,depthTexture:new T.DepthTexture(size,size,T.UnsignedIntType)}:ultra?{depthTexture:new T.DepthTexture(size,size,T.UnsignedShortType)}:{}});
+  if(asked){const d=map.depthTexture;d.compareFunction=T.LessEqualCompare;d.magFilter=d.minFilter=T.LinearFilter}
+  renderer.initRenderTarget(map);
+  // three.js hands the texture of a map to the shaders. Once the target is made, that may be the depth.
+  if(asked)Object.defineProperty(map,'texture',{value:map.depthTexture});
+  return map;
+ };
  const background=(parts,like,map,finish)=>{
   const light=new T.DirectionalLight(),{shadow}=light;
   Object.assign(shadow.camera,like);shadow.camera.updateProjectionMatrix();shadow.mapSize.setScalar(map.width);shadow.map=map;
@@ -386,14 +408,12 @@ export function lights(scene,renderer){
  };
  const box=r=>({left:-r,right:r,top:r,bottom:-r});
  let distant=null;
- sun.shadow.map=plate();
+ sun.shadow.map=plate();if(asked)near.shadow.map=plate(near.shadow.mapSize.x);
  const next=background(PARTS,{...box(REACH),near:.5,far:300},plate(),()=>{
   const {shadow}=next.light,shown=sun.shadow.map;
   sun.shadow.map=shadow.map;shadow.map=shown;sun.shadow.matrix.copy(shadow.matrix);
   sun.target.position.copy(next.light.target.position);sun.position.copy(next.light.position);
  });
- // Made now: their first use comes a few metres after the start.
- renderer.initRenderTarget(sun.shadow.map);renderer.initRenderTarget(next.light.shadow.map);
  if(FAR){
   renderer.initRenderTarget(farMap); // the mirrors may ask for it before the first shadows are drawn
   const hidden=farTarget();renderer.initRenderTarget(hidden);
@@ -406,19 +426,31 @@ export function lights(scene,renderer){
    state.bindFramebuffer(gl.READ_FRAMEBUFFER,null);renderer.setRenderTarget(target);
   });
  }
- /** What stands too far away to throw a shadow into the town map belongs into the coarse one: everything
-  * made of a material that throws a shadow somewhere. The larger town map of strong cards takes it, too. */
+ // The near map needs the visible casters and all unbounded meshes, even in a hidden group.
+ // Only a far map needs to remember which materials cast a shadow elsewhere in the town.
+ function visit(o,visible){
+  visible=visible&&o.visible;
+  if(o.isMesh){
+   if(!o.frustumCulled)boundless.add(o);
+   if(!o.userData.moves){
+    if(o.castShadow){
+     if(FAR)casting.add(o.material);
+     if(visible)casters.push(o);
+    }else if(FAR&&visible)extra.push(o);
+   }
+  }
+  const {children}=o;
+  for(let i=0;i<children.length;i++)visit(children[i],visible);
+ }
  function gather(world){
   boundless.clear();extra.length=casters.length=0;
-  world.traverse(o=>{
-   if(!o.isMesh)return;
-   if(!o.frustumCulled)boundless.add(o);
-   if(o.castShadow&&!o.userData.moves)casting.add(o.material);
-  });
-  world.traverseVisible(o=>{
-   if(!o.isMesh||o.userData.moves)return;
-   if(o.castShadow)casters.push(o);else if(FAR&&casting.has(o.material))extra.push(o);
-  });
+  visit(world,true);
+  // A caster using the same material may have come later in the tree.
+  if(FAR){
+   let n=0;
+   for(const o of extra)if(casting.has(o.material))extra[n++]=o;
+   extra.length=n;
+  }
  }
  function draw(lamps,world,camera,all){
   for(const o of boundless)o.frustumCulled=true;
@@ -479,33 +511,55 @@ export function lights(scene,renderer){
      distant.whole=strayed>60;
    }
  };
+ /** One thing of every kind that has a shadow shader of its own, with its material. */
+ const kindsOf=world=>{
+  const kinds=new Map();
+  world.traverse(o=>{
+   if(!o.isMesh||!o.castShadow&&!o.userData.casts||o.count===0&&!o.instanceMatrix)return;
+   for(const m of [].concat(o.material)){
+    const d=o.customDepthMaterial,cut=m.alphaTest>0||m.alphaToCoverage,key=[d?.uuid,m.shadowSide??m.side,m.visible,!!m.map,!!m.alphaMap,cut,o.isInstancedMesh,!!o.instanceColor,o.geometry.morphAttributes.position?.length,o.geometry.isInstancedBufferGeometry,!!o.isSkinnedMesh].join();
+    if(!kinds.has(key))kinds.set(key,[o,m]);
+   }
+  });
+  return [...kinds.values()];
+ };
  /**
-  * Builds the shadow shaders of everything that will throw a shadow somewhere, before anybody drives: renderer.compile() leaves them out,
+  * Builds the shadow shaders of everything that will throw a shadow somewhere (`userData.casts`: only from near by), before anybody drives: renderer.compile() leaves them out,
   * and the first look at each kind of thing would then stop the picture. One thing of every kind is drawn into a tiny map, in the next
   * picture: only there three.js knows how many lights there are, and with another number it would build other shaders.
   */
+ /**
+  * Hands the shadow shaders of `world` over and waits for none of them: prime() alone would stop the picture for each. three.js keeps its own
+  * material for shadows to itself, but one that is made alike finds the same shaders. Returns those materials.
+  */
+ update.shades=(world,camera)=>{
+  if(!shadowMap.enabled)return [];
+  const twins=kindsOf(world).filter(([o])=>!o.customDepthMaterial).map(([o,m])=>{
+   const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:m.map||null,alphaMap:m.alphaMap||null,alphaTest:m.alphaToCoverage?.5:m.alphaTest,side:m.shadowSide??[T.BackSide,T.FrontSide,T.DoubleSide][m.side]});
+   return Object.create(o,{material:{value:depth}});
+  }),lamps=[],target=renderer.getRenderTarget();
+  scene.traverseVisible(o=>{if(o.isLight)lamps.push(o)});
+  try{
+   renderer.setRenderTarget(sun.shadow.map);
+   // Shadows are drawn under the lamps of the scene, but without its haze and its sky.
+   return [...renderer.compile({traverse:f=>twins.forEach(f),traverseVisible(){}},camera,{isScene:true,background:null,fog:null,environment:null,overrideMaterial:null,traverseVisible:f=>lamps.forEach(f)})];
+  }finally{renderer.setRenderTarget(target)}
+ };
  /** Both maps are drawn anew in the next frame: houses have come back to where he has jumped, see paging.js. */
  update.anew=()=>{X=farX=Infinity};
  update.prime=world=>{
-  const kinds=new Map(),{light}=background(1,box(1),new T.WebGLRenderTarget(4,4),()=>{}),{shadow}=light,old=[];
-  world.traverse(o=>{
-   if(!o.isMesh||!o.castShadow||o.count===0&&!o.instanceMatrix)return;
-   for(const m of [].concat(o.material)){
-    const d=o.customDepthMaterial,cut=m.alphaTest>0||m.alphaToCoverage,key=[d?.uuid,m.shadowSide??m.side,m.visible,!!m.map,!!m.alphaMap,cut,o.isInstancedMesh,!!o.instanceColor,!!o.morphTargetInfluences,o.geometry.isInstancedBufferGeometry,!!o.isSkinnedMesh].join();
-    if(!kinds.has(key))kinds.set(key,o);
-   }
-  });
-  const list=[...new Set(kinds.values())];
+  const {light}=background(1,box(1),new T.WebGLRenderTarget(4,4),()=>{}),{shadow}=light,old=[];
+  const list=[...new Set(kindsOf(world).map(([o])=>o))];
   // They share one material, and three.js looks for its shader again only when the next thing is instanced and the last was not, or the
   // other way round. So each comes after one of the other sort.
   const shared=o=>!o.customDepthMaterial&&![].concat(o.material).some(m=>m.alphaTest>0||m.alphaToCoverage),other=[true,false].map(many=>list.find(o=>!!o.isInstancedMesh===many&&shared(o)));
   const row=list.flatMap(o=>[other[o.isInstancedMesh?1:0],o]).filter(Boolean);
   first=camera=>{
    // A list that is still empty draws nothing, and its shader would wait for the first one in it.
-   for(const o of list){old.push([o.visible,o.frustumCulled,o.children,o.count]);o.visible=true;o.frustumCulled=false;o.children=[];if(o.isInstancedMesh)o.count||=1}
+   for(const o of list){old.push([o.visible,o.frustumCulled,o.children,o.castShadow,o.count]);o.visible=o.castShadow=true;o.frustumCulled=false;o.children=[];if(o.isInstancedMesh)o.count||=1}
    shadow._frustum={setFromProjectionMatrix(){},intersectsObject:()=>true};
    try{drawShadows([light],{visible:true,layers:world.layers,children:row},camera)}
-   finally{list.forEach((o,i)=>{[o.visible,o.frustumCulled,o.children]=old[i];if(o.isInstancedMesh)o.count=old[i][3]});shadow.map.dispose()}
+   finally{list.forEach((o,i)=>{[o.visible,o.frustumCulled,o.children,o.castShadow]=old[i];if(o.isInstancedMesh)o.count=old[i][4]});shadow.map.dispose()}
   };
   return list.length;
  };

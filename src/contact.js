@@ -37,12 +37,29 @@ function push(c,jx,jz,rx,rz,twist=1){
  }
 }
 const SNOW={dense:190,firm:1200,half:.86,twist:.3,crawl:1.6}; // kg/m3 of a ploughed bank, J to press a m3 together, half a car, share of the push that turns it, m/s that are always left
+/** At Gramzda a powered rear axle can catch the bank and kick back towards the ice. */
+function rearGrip(c,{volume,rearIce,inX,inZ}){
+ const p=c.phys,s=c.spec||specs[c.kind];
+ if(rearIce<=volume*.5||c.speed<=0||!c.gas||c.locked||c.braking)return 0;
+ if(!(p?.wr>0&&p.nmR>0&&(s.drive==='rear'||s.coupling)))return 0;
+ const f=Math.sin(c.dir),g=-Math.cos(c.dir),len=Math.hypot(inX,inZ);
+ if(f*inX+g*inZ<=0)return 0; // nose pointing into the bank
+ const grip=Math.min(1,p.nmR/(s.wheel.radius*s.mass.kg*2)),bite=Math.min(1,rearIce*4)*grip;
+ const into=against(c,-s.mass.b*f,-s.mass.b*g,inX/len,inZ/len,{rub:0,soft:0,twist:.55,left:v=>v*(1-1.22*bite)});
+ if(!into)return 0;
+ // Only the part of the tyre's motion that can pull the car forward supplies thrust.
+ const j=s.mass.kg*bite*Math.min(into*.2,p.wr*s.wheel.radius*.05);
+ push(c,j*f,j*g,0,0);
+ return rearIce*grip;
+}
 /**
  * The car ploughs through loose snow: `volume` m3 of it, on average `side` metres to the right of its middle.
  * The snow is carried along, so it takes speed by its mass, and pressing it together takes a little work as well.
  * With one side in the bank the car is drawn towards it. Below walking pace it always gets through: nobody stays stuck.
  */
-export function wade(c,{volume,side}){
+export function wade(c,snow){
+ let {volume,side}=snow;
+ if(snow.rearIce)volume-=rearGrip(c,snow);
  const v=Math.abs(c.speed);if(!(volume>0)||v<=SNOW.crawl)return 0;
  const {m}=weigh(c),lost=Math.min(v-SNOW.crawl,v*(1-Math.exp(-volume*SNOW.dense/m))+volume*SNOW.firm/(m*v));
  const [vx,vz]=world(c),j=-m*lost/v,off=clamp(side,-SNOW.half,SNOW.half);

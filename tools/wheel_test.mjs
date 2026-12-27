@@ -1,6 +1,7 @@
 // Steering wheel, pedals, shifter and the manual gearbox, with pretend USB devices.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {gamepad} from '../src/gamepad.js';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
@@ -47,6 +48,29 @@ test('A resting or silent wheel does not drive, a moved one does, keys and unplu
  w.rest();wait(50);assert.equal(w.drive(20,false),null,'held still it does not come back by itself');
  base.axes[2]=.5;wait(50);assert.ok(w.on);list.length=0;assert.ok(wait(50).lost);assert.equal(w.drive(20,false),null);
  w.sleep();assert.ok(!wait(50).lost);
+});
+test('A USB handbrake starting at zero works with a gamepad and keys without stealing steering',()=>{
+ const {w,list,wait}=rig(),hand=device('USB handbrake',[0]),pad=device('Xbox',[.7,0,0,0]);
+ pad.mapping='standard';pad.index=2;hand.index=3;list.push(pad,hand);
+ const controller=gamepad(()=>list);controller.poll();push(pad,7);controller.poll();
+ wait(50);w.teach('hand');wait(50);hand.axes[0]=1;wait();assert.equal(w.task?.phase,1);
+ hand.axes[0]=0;wait();assert.ok(w.bound('hand')&&!w.on);
+ const input=controller.drive(none,20),keys={...none,forward:true,left:true};
+ assert.ok(input.right>0&&input.forward>0);
+ for(const other of [input,keys]){
+  hand.axes[0]=.8;wait(50);assert.deepEqual(w.drive(20,false,other),{...other,hand:true});assert.ok(!w.on);
+  hand.axes[0]=0;wait(50);assert.deepEqual(w.drive(20,false,other),other);
+ }
+ hand.axes[0]=1;wait(50);list.pop();wait(50);assert.deepEqual(w.drive(20,false,input),input);
+});
+test('A separate lever at half travel and a button on the wheel can both stop the rear wheels',()=>{
+ const hand=device('USB lever',[0]),r=rig({saved:JSON.stringify({hand:{d:hand.id,a:0,rest:1,full:-1}})});
+ r.list.push(hand);r.wait(50);assert.equal(r.w.drive(20,false,none).hand,false,'silent at startup');
+ hand.axes[0]=1;r.wait(50);hand.axes[0]=0;r.wait(50);assert.equal(r.w.drive(20,false,none).hand,true);
+ const {base,w,wait}=taught();w.teach('hand');push(base,9);wait(50);assert.ok(w.bound('hand'));
+ base.axes[0]=.5;wait(50);assert.ok(w.drive(20,false).hand);near(w.drive(20,false).wheel,.5);
+ push(base,9,0);wait(50);assert.ok(!w.drive(20,false).hand);
+ assert.ok(w.drive(20,false,{...none,hand:true}).hand,'space beside the wheel');
 });
 test('Paddles go one gear at a time, the H lever stands in a gear or between them',()=>{
  const {w,lever,base,wait}=taught();w.rest();const box=gearbox({manual:true}),spec=specs.golf,car={speed:8,phys:{}};

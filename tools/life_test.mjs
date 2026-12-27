@@ -131,7 +131,7 @@ function watch(hours,{seed=3,night=0,quiet=()=>true,turns=Infinity}={}){
    const k=known.get(o.id);if(!k.near&&d<(key==='met'?200:100)&&open(p,o)){k.near=true;r[key]++;if(key==='met')r.meets.push(t)}
   }
   const now=new Set([...l.cars,...l.people]);
-  if(!jumped)for(const o of was)if(!now.has(o)&&!o.fading){const d=Math.hypot(o.x-p.x,o.z-p.z);if(d<(o.run?WALK_SEEN-10:300))assert.ok(!open(p,o),`${o.id} vanishes in view at ${d.toFixed()} m`)}
+  if(!jumped)for(const o of was)if(!now.has(o)){const d=Math.hypot(o.x-p.x,o.z-p.z);if(d<(o.run?WALK_SEEN-10:300))assert.ok(!open(p,o),`${o.id} vanishes in view at ${d.toFixed()} m`)}
   if(l.cars.some(c=>Math.hypot(c.x-p.x,c.z-p.z)<200))r.car+=dt;
   if(l.people.some(o=>Math.hypot(o.x-p.x,o.z-p.z)<200))r.walk+=dt;
   if(Math.round(t/dt)%4===0){
@@ -195,19 +195,22 @@ test('when struck it is pushed, stands a while and drives on',()=>{
  assert.ok(still>3,'stands '+still.toFixed(1)+' s');assert.ok(went,'then goes on');
 });
 test('nobody can be run over',()=>{
- const runs=footways().flatMap(stretches).filter(r=>r.length>40),random=dice(77);let gone=0,stepped=0;
+ const runs=footways().flatMap(stretches).filter(r=>r.length>40),random=dice(77);let stepped=0,landed=0,recovered=0;
  for(let n=0;n<120;n++){
   const run=runs[Math.floor(random()*runs.length)],i=10+Math.floor(random()*(run.length-20)),l=life({random,snow:false}),a=random()*7,v=4+random()*24,o=run[i];
   const p={x:o.x-Math.sin(a)*v*2.5,z:o.z+Math.cos(a)*v*2.5,dir:a,speed:v,slip:0,turn:0,kind:'t5'};
   l.step(.01,p);const w=l.debug.setWalker(run,i,random()<.5?1:-1);
   for(let t=0;t<4;t+=.01){
+   const wasDown=w.landed>1.2;
    p.x+=Math.sin(a)*v*.01;p.z-=Math.cos(a)*v*.01;const s=p.speed;assert.equal(l.step(.01,p),0);assert.equal(p.speed,s,'no obstacle');
-   if(!l.people.includes(w))break;
+   if(w.landed===0)landed++;
+   if(wasDown&&w.landed==null&&!w.dash)recovered++;
+   assert.ok(l.people.includes(w),'walker stays in view');if(w.dash)stepped++;
    assert.ok(edge(w.x,w.z)>.35,'never flees onto the road');
    const dx=w.x-p.x,dz=w.z-p.z,on=dx*Math.sin(a)-dz*Math.cos(a),to=Math.abs(dx*Math.cos(a)+dz*Math.sin(a));
-   assert.ok(!(on<2.64&&on>-3.14&&to<1.04)||w.shown<.35,`inside the car, ${w.shown.toFixed(2)} visible, ${v.toFixed()} m/s`);
+   assert.ok(!(on<2.64&&on>-3.14&&to<1.04)||w.jump>=2.68,`inside the car, lift ${w.jump||0}, ${v.toFixed()} m/s`);
   }
-  if(l.people.includes(w))stepped++;else gone++;
+
  }
- if(show)console.log(`120 uzbraukšanas: ${stepped} pagāja malā, ${gone} pazuda`);
+ assert.ok(stepped>0&&landed>0&&recovered>0,'walkers leap sideways, land and get up');
 });

@@ -209,7 +209,8 @@ const jet={most:.75,spin:[330,900],rise:1.5,light:.42,tones:[[1,1],[1.0016,.7],[
 const e90={...saloon,sound:voice(bmw.sound,{level:.46,exhaust:.68,dark:2700,pipe:{length:4.4},clatter:{level:1.6},turbo:{full:1.8,hz:[420,3300],level:.42,air:.45,tone:.2,width:.12,jet}},{pipe:{length:4.4},turbo:{full:1.8,hz:[420,3300],level:.6,air:.45,tone:.2,width:.12,jet}})};
 
 import {civic} from './spec-civic.js';
-export const specs={civic,golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4,audi80,passat,b6,a4,tt,superb,e36,e39,e90,m4,g63,golf3,golf3t,getz};
+import {gc8,gsx,c5} from './spec-sports.js';
+export const specs={gc8,gsx,c5,civic,golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4,audi80,passat,b6,a4,tt,superb,e36,e39,e90,m4,g63,golf3,golf3t,getz};
 
 /** The rev counter's end and where its red begins, in the cabin and on the screen. */
 export function tachometer(kind){

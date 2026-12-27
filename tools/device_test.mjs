@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {isXbox} from '../src/xbox.js';
-import {isIOS17} from '../src/graphics-choice.js';
+import {graphicsKinds,isIOS17} from '../src/graphics-choice.js';
 import {gameContext} from '../src/webgl.js';
-import {below,fallAt,newerPhone,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,plusFor,slowWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
+import {basicFor,below,builtIn,hdFor,fallAt,newerPhone,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,plusFor,slowWatch,wellWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
 const android={touch:true,agent:'Mozilla/5.0 (Linux; Android 10; K) Chrome/140',memory:8,cores:8,now:1e12};
 test('an ordinary Android phone gets the middle level',()=>{
  assert.equal(levelFor(android),'medium');assert.equal(levelFor({...android,memory:4}),'medium');
@@ -28,6 +28,18 @@ test('the player of a phone can choose, and the address decides before that',()=
   assert.equal(levelFor({...android,memory:2,slow:1e12,choice}),level);assert.equal(poorFor({...android,memory:2,slow:1e12,level,choice}),poor)}
  assert.equal(levelFor({...android,query:'?atrs',choice:'videja'}),'light');assert(poorFor({...android,level:'light',query:'?ziema&atrs'}));
  assert(!poorFor({...android,memory:2,level:'light',query:'?viegls',choice:'atra'}));});
+test('HD is a manual phone choice and keeps the usual town for each platform',()=>{
+ for(const ios of [true,false]){
+  const phone={...android,agent:ios?'iPhone':android.agent,choice:'hd'};
+  const level=levelFor(phone),hd=hdFor(phone),kinds=graphicsKinds('',true,!ios);
+  assert.equal(level,ios?'light':'medium');assert(!poorFor({...phone,level}));assert(hd);
+  assert.equal(nameOf({level,hd}),'hd');assert.equal(kinds.at(-1),'hd');
+  assert.equal(below('hd',ios),kinds.at(-2));assert.equal(kinds.includes('videja'),!ios);
+  assert(!hdFor({...phone,choice:''}));
+  for(const query of ['?atrs','?viegls','?videjs','?pilns','?ultra'])assert(!hdFor({...phone,query}));
+ }
+ assert(!graphicsKinds('',false).includes('hd'));assert(!hdFor({choice:'hd'}));
+});
 test('a computer gets everything and the address can force a level',()=>{
  assert.equal(levelFor({}),'full');
  for(const [q,l] of [['?viegls','light'],['?atrs','light'],['?ziema&videjs','medium'],['?pilns','full']])assert.equal(levelFor({...android,query:q}),l)});
@@ -51,8 +63,16 @@ test('a computer with an old card or one that was too slow gets the middle, and 
  for(const name of ['ANGLE (Intel, Intel(R) HD Graphics 4000 Direct3D11 vs_5_0 ps_5_0)','Microsoft Basic Render Driver','ANGLE (NVIDIA, NVIDIA GeForce GT 730 Direct3D11)','ANGLE (AMD, AMD Radeon HD 7700 Series Direct3D11)','ANGLE (AMD, AMD Radeon(TM) R5 Graphics Direct3D11)'])assert(oldCard(name),name);
  for(const name of ['ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11)','ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11)','NVIDIA GeForce GTX 980, or similar','ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Direct3D11)','ANGLE (AMD, AMD Radeon RX 580 Direct3D11)','Apple M2',''])assert(!oldCard(name),name);
  const now=1e12,day=864e5;
- assert.equal(levelFor({now,card:()=>'Intel(R) HD Graphics 520'}),'medium');assert.equal(levelFor({now,card:()=>'Intel(R) HD Graphics 520',choice:'pilna'}),'full');
+ assert.equal(levelFor({now,card:()=>'GeForce GT 730'}),'medium');assert.equal(levelFor({now,card:()=>'GeForce GT 730',choice:'pilna'}),'full');
  assert.equal(levelFor({now,slow:now-day}),'medium');assert.equal(levelFor({now,slow:now-8*day}),'full');assert.equal(levelFor({now,slow:now-day,slower:now-day}),'light')});
+test('what is built into an Intel processor begins with the cheapest graphics, and so does a computer too slow for the light ones',()=>{
+ const now=1e12,day=864e5,start=o=>{const level=levelFor({now,...o,slow:0,slower:o.slower||0});return nameOf({level,poor:poorFor({now,...o,level})})};
+ for(const name of ['ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)','ANGLE (Intel, Intel(R) UHD Graphics 605 Direct3D11)','ANGLE (Intel, Intel(R) HD Graphics 630 Direct3D11)','Mesa Intel(R) UHD Graphics 620 (KBL GT2)']){
+  const card=()=>name;assert(builtIn(name),name);assert.equal(start({card}),'atra');
+  for(const choice of ['viegla','videja','pilna'])assert.equal(start({card,choice}),choice,'the player has the last word')}
+ for(const name of ['ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11)','ANGLE (Intel, Intel(R) Arc(TM) A750 Graphics Direct3D11)','Intel(R) HD Graphics 400, or similar','ANGLE (AMD, AMD Radeon(TM) Vega 8 Graphics Direct3D11)','ANGLE (NVIDIA, NVIDIA GeForce GTX 1650 Direct3D11)','Apple M2',''])assert(!builtIn(name),name);
+ assert.equal(start({slower:now-day}),'viegla');
+ const last={now,slower:now-day},level=levelFor(last);assert(poorFor({now,level,slow:now-day}));assert(!poorFor({now,level,slow:now-8*day}));assert(!poorFor({now,level:'medium',slow:now-day}))});
 test('a mark left behind is a crash, but not that of another window still open',()=>{
  const now=1e12,mark=(who,ago)=>JSON.stringify([who,now-ago]);
  assert(crashedFrom(mark('a',1000),'a',now),'the same tab');assert(crashedFrom(mark('b',60000),'a',now),'the computer went down');
@@ -141,3 +161,15 @@ test('only an iPhone from the 12 on draws more points',()=>{
  assert(phone(390,844));assert(phone(844,390),'lying');assert(phone(430,932));
  for(const old of [[375,812],[414,896,2],[375,667,2],[820,1180,2]])assert(!phone(...old),old.join());
  assert(!phone(412,915,3,false),'an Android phone')});
+test('a phone put to the cheapest graphics shows once in three weeks that it can do more',()=>{
+ const day=864e5,now=1e12,run=(last,dt,whole,seconds=400)=>{let n=0;const w=wellWatch(()=>n++,last,()=>now);for(let t=0;t<seconds;t+=dt)w(dt,whole);return n};
+ assert.equal(run(0,1/60,true),1);assert.equal(run(0,1/60,true,200),0,'five minutes, not a good moment');
+ assert.equal(run(0,1/60,false),0,'not with a coarse picture');assert.equal(run(0,1/45,true),0);assert.equal(run(0,1/30,true),0);
+ assert.equal(run(now-20*day,1/60,true),0);assert.equal(run(now-22*day,1/60,true),1);
+ // The next failure after such a try counts as the second one: the whole week.
+ const kept=now-7*day,again=fallAt(kept,now+1e6);assert.equal(again,now+1e6)});
+test('the simplest graphics are only for who asks, by the settings or the address',()=>{
+ const of=o=>{const level=levelFor(o),poor=poorFor({...o,level});return [level,poor,basicFor(o),nameOf({level,poor,basic:basicFor(o)})].join()};
+ for(const o of [{touch:true,choice:'vienkarsa'},{choice:'vienkarsa'},{...android,choice:'vienkarsa'},{touch:true,query:'?vienkarss'}])assert.equal(of(o),'light,true,true,vienkarsa');
+ assert.equal(of({touch:true,choice:'atra'}),'light,true,false,atra');assert(!basicFor({choice:'vienkarsa',query:'?viegls'}));
+ assert.equal(below('vienkarsa'),'');assert.equal(below('atra'),'');assert(graphicsKinds('',true,false).includes('vienkarsa'))});

@@ -1,6 +1,7 @@
 import {schoolTrack,trackWidth,trackBox,stadiumPads} from './stadium.js';
 import {DOING} from './net.js';
-import {town,places,car,route,points,closest,overlaps,aabb,onAirfield,airfieldBox,streetStart,addresses,addressStart,streetLengths} from './town.js';
+import {iceLoop,iceWidth} from './gramzda-ice.js';
+import {town,quarry,places,car,route,points,closest,overlaps,aabb,onAirfield,airfieldBox,streetStart,addresses,addressStart,streetLengths} from './town.js';
 import {airfieldPads,airfieldStart,runway,runwayWidth,runwayLength} from './airfield.js';
 import {grid,joker} from './ligo.js';
 import {clamp} from './height.js';
@@ -60,7 +61,10 @@ function*streets(c,x,z,w,h,scale,all){
  const near=r=>overlaps(r.box,x-w,z-h,x+w,z+h);
  c.lineJoin=c.lineCap='round';
  const fill=(p,col)=>{path(c,p);c.fillStyle=col;c.fill()};
- for(const a of zones)if(colors[a.k]&&near(a))fill(a.p,colors[a.k]);
+ for(const a of zones)if(colors[a.k]&&near(a)){
+   if(a.p===quarry){fill(a.p,'#88a4b5');stroke(c,iceLoop,'#d7f4ff',iceWidth)}
+   else fill(a.p,colors[a.k]);
+ }
  for(const a of water)if(near(a))stroke(c,a.p,a.w?'#4384a3':'#6e6e71',Math.max(1.7/scale,a.w*1.25));
  if(near(airfield))airfieldPlan(c,scale);
  if(scale>.08&&near({box:trackBox})){
@@ -95,7 +99,7 @@ function player(c,x,z,ang){
 }
 /** What the panel beside the big map covers of it, in pixels. */
 const covered=()=>{const s=document.querySelector('.stops');return s.offsetWidth&&getComputedStyle(s).position==='absolute'?s.offsetWidth+14:0};
-/** `host`: {aim(place): makes it the goal, there(name): he has come to the goal he chose, focus(button): the mark of the pad goes there}. */
+/** `host`: {visit(pin): takes him straight into an open shop, aim(place): makes it the goal, there(name): he has come to the goal he chose, focus(button): the mark of the pad goes there}. */
 export function cartography(go,host){
  const mini=$('mini'),big=$('full');let base=document.createElement('canvas'),spare=document.createElement('canvas');
  base.width=base.height=spare.width=spare.height=832;
@@ -134,7 +138,7 @@ export function cartography(go,host){
  const groups={turbo:'shops',gatis:'shops',riepas:'shops',krasotava:'shops'},titles={races:'Sacīkste',shops:'Darbnīca',placis:'Auto placis',garazas:'Garāža',degviela:'Degviela',places:'Vieta'};
  const items=kind=>kind==='places'?places.map(p=>({kind,name:p.name,x:p.x,z:p.z,run:()=>go(p)}))
    :kind==='races'?races.map(p=>({kind,name:p.event.name,x:p.x,z:p.z,shut:p.shut,spot:p}))
-   :pins.filter(p=>(groups[p.type]||p.type)===kind).map(p=>({kind,name:p.name,short:p.short,x:p.x,z:p.z,shut:p.shut,type:p.type,r:p.r,run:()=>go(p.exact?p:near(p))}));
+   :pins.filter(p=>(groups[p.type]||p.type)===kind).map(p=>({kind,name:p.name,short:p.short,x:p.x,z:p.z,shut:p.shut,type:p.type,r:p.r,run:()=>p.shut?go(near(p)):host.visit(p)}));
  const far2=p=>Math.hypot(p.x-car.x,p.z-car.z),byWay=list=>[...list].sort((a,b)=>far2(a)-far2(b)),metres=d=>d<950?Math.round(d/10)*10+' m':(d/1000).toFixed(1).replace('.',',')+' km';
  const long=p=>p.slice(1).reduce((n,q,i)=>n+Math.hypot(q[0]-p[i][0],q[1]-p[i][1]),0);
  /** Opens the card of one place, or closes it with null. `come`: the map flies there. */
@@ -502,7 +506,7 @@ export function cartography(go,host){
    villageStreets.set(name,{name,x,z});
  }
  const address=$('address'),namesByKey=new Map();
- const normalize=s=>s.toLowerCase().replace(/,/g,' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+iela\s+/,' ').replace(/\s+/g,' ');
+ const normalize=s=>s.toLowerCase().replaceAll('.','').replace(/,/g,' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+iela\s+/,' ').replace(/\s+/g,' ');
  const sort=new Intl.Collator('lv',{numeric:true});
  for(const name of [...addresses.keys()].sort(sort.compare)){
    $('houses').append(new Option(name,name));namesByKey.set(normalize(name),name);

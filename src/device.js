@@ -17,38 +17,42 @@ export const calm=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-m
 export const apple=touch&&typeof navigator!=='undefined'&&!/Android/.test(navigator.userAgent);
 // An iPhone that fell before the town took less memory gets another try, hence the other name.
 const KEY='priekule-grafika',POOR='priekule-grafika-atra'+(apple?'-2':''),DAY=864e5,WEEK=7*DAY;
+const TRIED='priekule-grafika-atra-meginats'; // when a phone last left the cheapest graphics early, or died, see `climb`
 /** What to write down for a phone that was too slow or has died, `last` is what was written before. The first time it only has the cheapest graphics for a day. */
 export const fallAt=(last,now)=>now-last<3*WEEK?now:now-WEEK+DAY;
 /** Graphics chips of cheap and old phones. Eight cores and four gigabytes say nothing about them. */
 export const weakCard=name=>/PowerVR.*(?:SGX|G[E6])|Mali-(?:[34]\d\d|T\d|G31\b)|Adreno.*?\b(?:[2-4]\d\d|50\d)\b/i.test(name);
 /** Old graphics chips in computers. Firefox names only the family, see `strongCard`. SwiftShader is not here: our tests draw with it. */
 export const oldCard=name=>/Intel.*\bHD Graphics|Basic Render|GeForce (?:GT |GTS |[2-8]\d\dM|9[1-4]0M|MX1[1-3]0)|Radeon.*(?:\bHD \d{4}|R[2-7] M?\d{3}|R[2-7] Graphics)/i.test(name)&&!strongCard(name);
+/** What Intel builds into its processors. The game of all players has shown it even only with the cheapest graphics: 62 frames a second there, 38 with the light
+ * ones and 22 with more. Firefox calls much faster ones by the same name, so there it is only an old one. */
+export const builtIn=name=>/Intel.*\bU?HD Graphics/i.test(name)&&!/or similar/i.test(name);
 // Keep the graphics flags in one place. A shared Ultra+ link leaves a phone on its usual level.
 const override=(query,touch=false)=>{
- const name=/[?&](atrs|viegls|videjs|pilns|ultra|ultraplus)\b/.exec(query)?.[1];
+ const name=/[?&](vienkarss|atrs|viegls|videjs|pilns|ultra|ultraplus)\b/.exec(query)?.[1];
  return touch&&name==='ultraplus'?undefined:name;
 };
 /** Which level suits the device: 'light', 'medium' or 'full'. `choice` is what the player has set, `card` is only asked for when needed.
- * `slow` is when the level above was too slow, on a computer `slower` when the middle one was, too. */
+ * `slow` is when the level above was too slow, on a computer `slower` when the middle or the light one was, too. */
 export function levelFor({query='',touch=false,agent='',consoleMode=isXbox(agent,query),memory,cores=0,slow=0,slower=0,now=0,choice='',card=()=>''}){
  const forced=override(query,touch);
- if(forced)return {atrs:'light',viegls:'light',videjs:'medium',pilns:'full',ultra:'full',ultraplus:'full'}[forced];
+ if(forced)return {vienkarss:'light',atrs:'light',viegls:'light',videjs:'medium',pilns:'full',ultra:'full',ultraplus:'full'}[forced];
  if(!touch){
-  if(choice)return {atra:'light',viegla:'light',videja:'medium'}[choice]||'full';
-  if(consoleMode||slower&&now-slower<WEEK)return 'light';
+  if(choice)return {vienkarsa:'light',atra:'light',viegla:'light',videja:'medium'}[choice]||'full';
+  if(consoleMode||slower&&now-slower<WEEK||builtIn(card()))return 'light';
   return slow&&now-slow<WEEK||oldCard(card())?'medium':'full';
  }
- if(choice)return choice==='videja'?'medium':'light';
+ if(choice)return choice==='videja'||choice==='hd'&&/Android/.test(agent)?'medium':'light';
  // Safari tells no memory and closes heavy pages, so only Android goes up. Firefox there tells none either.
  if(!/Android/.test(agent)||(memory??4)<4||cores<6)return 'light';
  return now-slow<WEEK||weakCard(card())?'light':'medium';
 }
-/** Whether a phone with the light level needs the cheapest graphics: a weak chip, little memory, or the light ones were too slow lately. */
+/** Whether a device with the light level needs the cheapest graphics: a weak chip, a phone with little memory, or the light ones were too slow lately. */
 export function poorFor({query='',level='light',touch=false,agent='',memory,cores=0,slow=0,now=0,choice='',card=()=>''}){
  if(level!=='light'||/[?&]viegls\b/.test(query))return false;
- if(/[?&]atrs\b/.test(query))return true;
- if(choice)return choice==='atra';
- if(!touch)return false;
+ if(/[?&](?:atrs|vienkarss)\b/.test(query))return true;
+ if(choice)return choice==='atra'||choice==='vienkarsa';
+ if(!touch)return slow&&now-slow<WEEK||builtIn(card());
  return now-slow<WEEK||/Android/.test(agent)&&((memory??4)<=2||cores>0&&cores<=4||weakCard(card()));
 }
 function tooSlowAt(key=KEY){try{return Number(localStorage.getItem(key))||0}catch{return 0}}
@@ -93,27 +97,34 @@ export function phoneDied(mark,me,now,strike=0){
 }
 const ORDER=['atra','viegla','videja','pilna','ultra','ultraplus'];
 /** The choice one level below, '' when there is none. */
-export const below=name=>ORDER[ORDER.indexOf(name)-1]||'';
+export const below=(name,ios=apple)=>name==='hd'?(ios?'viegla':'videja'):ORDER[ORDER.indexOf(name)-1]||'';
 // Only a deliberate choice on a computer enables temporal reconstruction.
 export const plusFor=({query='',touch=false,choice=''})=>!touch&&(override(query)||choice)==='ultraplus';
-export const nameOf=({level,poor,ultra,plus})=>level==='full'?plus?'ultraplus':ultra?'ultra':'pilna':level==='medium'?'videja':poor?'atra':'viegla';
+// HD keeps the light town on iOS and the medium one on Android. No automatic upgrades.
+export const hdFor=({query='',touch=false,choice=''})=>touch&&!override(query,touch)&&choice==='hd';
+/** Only what is needed to drive, see `basic`. Nobody gets it without asking. */
+export const basicFor=({query='',choice=''})=>(override(query)||(choice==='vienkarsa'?'vienkarss':''))==='vienkarss';
+export const nameOf=({level,poor,ultra,plus,hd,basic})=>basic?'vienkarsa':hd?'hd':level==='full'?plus?'ultraplus':ultra?'ultra':'pilna':level==='medium'?'videja':poor?'atra':'viegla';
 
-const LONG='priekule-grafika-pilna-lena',LONGER='priekule-grafika-videja-lena'; // when a computer was too slow for the full and for the middle level
+const LONG='priekule-grafika-pilna-lena',LONGER='priekule-grafika-videja-lena',LONGEST='priekule-grafika-viegla-lena'; // when a computer was too slow for the full, the middle and the light level
 const nav=typeof navigator==='undefined'?{}:navigator;
 /** The address has the last word, then nothing here may change the level. */
 const forced=!!override(query,touch);
 function decide(){
  const now=Date.now(),device={query,touch,consoleMode:xbox,agent:nav.userAgent,memory:nav.deviceMemory,cores:nav.hardwareConcurrency,now,choice:(touch?phoneChoice:graphicsChoice).value,card:cardName};
- const level=levelFor({...device,slow:touch?Math.max(tooSlowAt(),tooSlowAt(POOR)):tooSlowAt(LONG),slower:tooSlowAt(LONGER)});
- return {level,plus:plusFor(device),poor:poorFor({...device,level,slow:tooSlowAt(POOR)}),ultra:ultraFor({query,level,choice:graphicsChoice.value,slow:tooSlowAt(),now,card:cardName})};
+ const level=levelFor({...device,slow:touch?Math.max(tooSlowAt(),tooSlowAt(POOR)):tooSlowAt(LONG),slower:Math.max(tooSlowAt(LONGER),touch?0:tooSlowAt(LONGEST))});
+ return {level,hd:hdFor(device),plus:plusFor(device),basic:basicFor(device),poor:poorFor({...device,level,slow:tooSlowAt(touch?POOR:LONGEST)}),ultra:ultraFor({query,level,choice:graphicsChoice.value,slow:tooSlowAt(),now,card:cardName})};
 }
 let decided=decide(),beat=0;
 /** A phone can lose WebGL before the first frame. Retry only if the next load really will be cheaper. */
 export function phoneFallback(){
- if(!touch||forced||decided.poor)return false;
+ if(!touch||forced)return false;
  try{
-  if(phoneChoice.value)phoneChoice.value='atra';
-  else localStorage.setItem(POOR,fallAt(tooSlowAt(POOR),Date.now()));
+  localStorage.setItem(TRIED,Date.now());
+  if(decided.poor)return false; // no retry, but a crash here also rules out an early climb
+  // An iPhone is closed for its memory, not for a weak chip: it decides by itself again and does not stay there for good.
+  if(phoneChoice.value&&!apple)phoneChoice.value='atra';
+  else phoneChoice.value='',localStorage.setItem(POOR,fallAt(tooSlowAt(POOR),Date.now()));
   if(!decide().poor)return false;
   localStorage.setItem('priekule-grafika-pedeja','atra');
   localStorage.setItem(FELL,'atra');
@@ -172,18 +183,41 @@ export function sceneWatch(store,page){
 if(typeof document!=='undefined'&&document.getElementById?.('settings'))watchCrash();
 export const {level}=decided;
 // For the next start: src/loader.js asks for the pictures of this level before the game runs.
-lastGraphics.value=nameOf(decided);
+export const drawn=nameOf(decided);
+lastGraphics.value=drawn;
 export const light=level==='light',medium=level==='medium';
 /** The cheapest graphics. `light` is true as well, so only what is cheaper still has to ask for it. */
-export const {poor,ultra,plus}=decided;
+export const {poor,ultra,plus,hd}=decided;
+/** Cheaper still: `poor` and `light` are true as well, but there are no bushes, yards and small things, a nearer haze, and plain cars without moving shadows. */
+export const {basic}=decided;
 /** An iPhone from the 12 on, told by its screen: Safari does not name the chip. It draws a third more points, and fewer when it cannot keep up. */
 export const newerPhone=({apple,ratio=1,width=0,height=0})=>!!apple&&ratio>=3&&Math.max(width,height)>=844;
-export const crisp=light&&!poor&&newerPhone({apple,ratio:globalThis.devicePixelRatio,width:globalThis.screen?.width,height:globalThis.screen?.height});
+const newer=light&&!hd&&newerPhone({apple,ratio:globalThis.devicePixelRatio,width:globalThis.screen?.width,height:globalThis.screen?.height});
+export const crisp=newer&&!poor;
+/** Such an iPhone with the cheapest graphics, mostly because its memory was once too little. Its chip is not weak: the picture stays clear. */
+export const clear=newer&&poor;
 /** The first value for a weak phone, the second for an ordinary one, the third for a computer and the last for a strong one. */
 export const pick=(weak,middle,full,best=full)=>light?weak:medium?middle:ultra?best:full;
 
+/**
+ * A phone was put to the cheapest graphics because of a slow drive. Once in three weeks it may show that it can do more: after five minutes
+ * of even 60 with the whole picture and the far view `fit(now)` is called. `last` is when it did so before. One that has died waits as long.
+ */
+export function wellWatch(fit,last=0,clock=Date.now){
+ let mean=1/60,good=0,done=clock()-last<3*WEEK;
+ return (dt,whole)=>{
+  if(done||dt<=0||dt>.5)return;
+  mean+=(dt-mean)*Math.min(1,dt);
+  good=whole&&mean<.0178?good+dt:Math.max(0,good-dt*3);
+  if(good>300){done=true;fit(clock())}
+ };
+}
+/** For the world: the next start has the usual graphics again. That it was slow is remembered, so the next time it stays for the whole week. */
+export const climb=touch&&poor&&!forced&&!phoneChoice.value&&tooSlowAt(POOR)?wellWatch(now=>{
+ try{localStorage.setItem(TRIED,now);localStorage.setItem(POOR,Math.min(tooSlowAt(POOR),now-WEEK))}catch{}
+},tooSlowAt(TRIED)):()=>{};
 /** Next time one level lower, for a week. */
-export const rememberSlow=()=>{try{const now=Date.now();localStorage.setItem(touch?light?POOR:KEY:ultra?KEY:medium?LONGER:LONG,touch&&light?fallAt(tooSlowAt(POOR),now):now)}catch{}};
+export const rememberSlow=()=>{try{const now=Date.now();localStorage.setItem(touch?light?POOR:KEY:ultra?KEY:light?LONGEST:medium?LONGER:LONG,touch&&light?fallAt(tooSlowAt(POOR),now):now)}catch{}};
 /**
  * Counts driving time that is not smooth: under 48 frames a second on a screen that is known to show 60, otherwise under 27, as phones
  * that save power show only 30. After half a minute of it the next start has the next lower graphics, for a week (a phone at first for a day). By then the picture

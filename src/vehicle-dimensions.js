@@ -8,6 +8,7 @@ function shape(front,rear,half,height){
  return {front,rear,half,height,offsets};
 }
 export const dimensions={
+ gc8:shape(2.11,2.23,.86,1.38),gsx:shape(2.21,2.06,.885,1.29),c5:shape(2.39,2.32,.935,1.21),
  civic:shape(2.12,1.95,.848,1.35),
  a4:shape(2.253,2.291,.883,1.428),
  getz:shape(1.93,1.95,.83,1.495),

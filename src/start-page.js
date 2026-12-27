@@ -16,7 +16,7 @@ import {padMenu} from './pad-menu.js';
 import {padActions,padFree,padShare} from './pad-binds.js';
 import {keyBinds} from './key-binds.js';
 import {gonka,trials} from './ligo.js';
-import {steps as installSteps,platform,installed} from './install.js';
+import {installed,pcGear} from './install.js';
 const SKIP='priekule.uzreiz',TAB='priekule.lapa',QUIET=700,EVERY=10000,LIGHT=.8; // LIGHT: of the bar, when the town begins
 const $=id=>document.getElementById(id),online=/^https?:$/.test(globalThis.location?.protocol);
 const esc=text=>String(text??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -38,6 +38,8 @@ export function summary(saved,car,names){
 export function startPage(facts){
  const root=$('front');
  if(straight(location.hash,location.search,session.get(SKIP))||!root)return null;
+ // Share one install offer between the two Spēle tabs.
+ const help=$('installHelp'),settings=help.parentElement;
  let storage=null;try{storage=localStorage}catch{}
  let store=saves(storage),tab=session.get(TAB)||'play',draft=store.read('name')||(xbox?guestName():''),lobby=false,gone=false,running=false,built=false,part=0,armed=0;
  const read=key=>store.read(key),save=(key,value)=>store.save(key,value);
@@ -125,21 +127,20 @@ export function startPage(facts){
   lideri:['Līderi',()=>`${pick('trase',[...trials,gonka].map(t=>[t.key,t.name]),track)}${pick('sezona',[['vasara','Vasara'],['ziema','Ziema']],snow?'ziema':'vasara')}<div id="startBoard">${boardHTML()}</div>`],
   graf:['Grafika',()=>{const now=chosen.value,drawn=lastGraphics.value;return `${block('Līmenis',pick('grafika',graphicsKinds(drawn).map(k=>[k,graphicsNames[k]||'Auto']),now)+`<p>${esc(graphicsSays[now]||'')}${!now&&graphicsNames[drawn]?' Tagad: '+graphicsNames[drawn]+'.':''}</p>`)}
    ${slider('motionBlur','Kustības izplūdums',number('motionBlur',100))}${touch?'':block('Kadri sekundē',pick('kadri',[['parasti','Parasti'],['140','Līdz 140'],['30','Līdz 30']],read('kadri')||'parasti'))}${block('FPS un grafikas līmenis blakus pulkstenim',pick('fps',[['nē','Nerāda'],['ja','Rāda'],['viss','Ar grafiku']],read('fps')||'nē'))}${logs(read('zurnals'))?block('Veiktspējas žurnāls',pick('zurnals',[['ja','Sākšu spēlē'],['sāk','Sākt līdz ar braukšanu']],read('zurnals'))+'<p>Beidz un saglabā spēlē: Iestatījumi, Grafika.</p>'):''}`}],
-  vad:['Vadība',()=>`${touch?steering():''}${block('Pārnesumkārba',pick('karba',[['automats','Automātiskā'],['manuala','Manuālā']],read('karba')||'automats')+'<p>Manuālajā pārnesumus slēdz pats.</p>')}
-   ${xbox?`<div><b>Xbox pults</b><div class="keys">${xboxKeys()}</div><p>Pogas maina spēlē. Nospied Menu, tad izvēlies “Iestatījumi” un “Vadība”.</p></div>`:touch?'':`<div><b>Taustiņi</b><div class="keys">${keyList()}</div><p>Taustiņus, spēļu pults pogas un USB stūri maina spēlē: Esc, tad “Iestatījumi” un “Vadība”.</p></div>`}`],
+  vad:['Vadība',()=>`${touch?steering():xbox?'':pcGear}${block('Pārnesumkārba',pick('karba',[['automats','Automātiskā'],['manuala','Manuālā']],read('karba')||'automats')+'<p>Manuālajā pārnesumus slēdz pats.</p>')}
+   ${xbox?`<div><b>Xbox pults</b><div class="keys">${xboxKeys()}</div><p>Pogas maina spēlē. Nospied Menu, tad izvēlies “Iestatījumi” un “Vadība”.</p></div>`:touch?'':`<div><b>Taustiņi</b><div class="keys">${keyList()}</div><p>Taustiņus un pults pogas vari mainīt tajā pašā vadības izvēlnē.</p></div>`}`],
   skana:['Skaņa',()=>slider('skalums','Skaņas skaļums',read('mute')==='yes'?0:number('skalums',100)||100)+slider('muzika','Mūzikas skaļums',number('muzika',60))+'<p>Motoru, riepu un balsu skaļumu atsevišķi maina spēlē, iestatījumos pie “Skaņa”.</p>'],
   spele:['Spēle',()=>{const now=Object.hasOwn(levels,read('grutiba'))?read('grutiba'):NORMAL;return `${block('Pretinieku grūtība',pick('grutiba',Object.entries(levels).map(([id,l])=>[id,l.name]),now)+`<p>${esc(levels[now].say)}.</p>`)}
    ${block('Subtitri ainās',pick('subtitri',[['ja','Rāda'],['ne','Nerāda']],read('subtitri')==='ne'?'ne':'ja'))}${online?block('Citi spēlētāji pilsētā',pick('viens',[['ne','Redzami'],['ja','Braukt vienam']],read('viens')==='ja'?'ja':'ne')):''}`}],
   konts:['Konts',()=>accountHTML()+`<p id="startAccountSay" role="status">${esc(note)}</p>`],
   jaun:['Kas jauns',()=>`<div class="news">${facts.news.map(u=>`<div><h3>${esc(u.title)}</h3><small>Versija ${esc(u.version)} · ${esc(u.date)}</small>${u.changes.map(([group,...lines])=>`<h4>${esc(group)}</h4><ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`).join('')}</div>`).join('')}</div><p>Vecākas versijas ir spēlē, pauzes izvēlnē pie “Kas jauns”.</p>`],
-  ikona:['Uz sākuma ekrānu',()=>`<p>Spēle atveras pa visu ekrānu, bez pārlūka joslām.</p>${window.installOffer?button('Pievienot','data-do="install"','gold'):`<ol class="how">${installSteps[platform()].map(s=>`<li>${s}</li>`).join('')}</ol>`}`],
-  vel:['Vēl',()=>`<div class="tiles">${MORE.filter(k=>k!=='ikona'||touch&&online&&!installed()).map(k=>button(sections[k][0],`data-tab="${k}"`)).join('')}</div>`]
+  vel:['Vēl',()=>`<div class="tiles">${MORE.map(k=>button(sections[k][0],`data-tab="${k}"`)).join('')}</div>`]
  };
- const MORE=['saves','graf','vad','skana','spele','konts','jaun','ikona'];
+ const MORE=['saves','graf','vad','skana','spele','konts','jaun'];
  const ICONS={play:'M8 5l11 7-11 7z',kopa:'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm8 0a3 3 0 1 0 0-6M2 19c0-4 2-5 6-5s6 1 6 5m2-5c4 0 6 1 6 5',lideri:'M7 4h10v5a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4 5m10-5h4c0 4-2 5-4 5m-5 3v5m-4 1h8',vel:'M4 7h16M4 12h16M4 17h16'};
  if(!Object.hasOwn(sections,tab))tab='play';
- const side=Object.keys(sections).filter(k=>!['vel','ikona'].includes(k));
- $('startFrame').innerHTML=`<header><div><h1>NFS Priekule</h1><small>Brauc pa īstu Priekuli pārlūkā</small></div><div class="two">${button('Kas jauns','data-tab="jaun"','edge wide')}${document.fullscreenEnabled&&!touch?button('Pilnekrāns','data-do="full"'):''}${konts.available?button('','data-tab="konts" id="startWho"'):''}</div></header>
+ const side=Object.keys(sections).filter(k=>k!=='vel');
+ $('startFrame').innerHTML=`<header><div><h1>NFS Priekule</h1><small>Brauc pa īstu Priekuli</small></div><div class="two">${button('Kas jauns','data-tab="jaun"','edge wide')}${document.fullscreenEnabled&&!touch?button('Pilnekrāns','data-do="full"'):''}${konts.available?button('','data-tab="konts" id="startWho"'):''}</div></header>
   <div id="startTabs" role="tablist" aria-label="Sadaļas">${side.map(k=>`<button type="button" role="tab" data-tab="${k}">${sections[k][0]}</button>`).join('')}</div><section id="startBody" role="tabpanel"></section>`;
  $('startDock').innerHTML='<h1>NFS<br>PRIEKULE</h1><button type="button" id="startDockGo" class="gold"><span>Spēlēt</span><small></small><i></i></button>';
  $('startMenu').innerHTML=Object.keys(ICONS).map(k=>`<button type="button" role="tab" data-tab="${k}"><svg viewBox="0 0 24 24"><path d="${ICONS[k]}"/></svg>${k==='kopa'?'Kopā':sections[k][0]}</button>`).join('');
@@ -162,6 +163,7 @@ export function startPage(facts){
   if(gone)return;
   const now=document.activeElement,name=now?.dataset?.set,value=now?.dataset?.value;
   $('startBody').innerHTML=(MORE.includes(tab)?button('‹ Vēl','data-tab="vel"','edge back'):'')+(tab==='play'?'':`<h2>${sections[tab][0]}</h2>`)+sections[tab][1]();$('startBody').dataset.tab=tab;
+  if(tab==='spele')$('startBody').append(help);
   for(const b of $('startTabs').children)b.setAttribute('aria-selected',String(b.dataset.tab===tab));
   for(const b of $('startMenu').children)b.setAttribute('aria-selected',String(b.dataset.tab===(MORE.includes(tab)?'vel':tab)));
   if(name)root.querySelector(`[data-set="${name}"][data-value="${value}"]`)?.focus();
@@ -177,7 +179,7 @@ export function startPage(facts){
   laiks(v){if(v==='vasara'||v==='lietus')rememberRain(v==='lietus');renew(seasonLink(v==='ziema','',v==='decembris',v==='lietus'))},
   grafika(v){
    const same=v&&v===lastGraphics.value;chosen.value=v;
-   const url=new URL(location.href);for(const key of ['atrs','viegls','videjs','ultra','ultraplus','pilns'])url.searchParams.delete(key);
+   const url=new URL(location.href);for(const key of ['vienkarss','atrs','viegls','videjs','ultra','ultraplus','pilns'])url.searchParams.delete(key);
    if(same&&url.href===location.href)draw();else renew(url.href);
   },
   trase(v){track=v;draw()},sezona(v){snow=v==='ziema';draw()}
@@ -241,6 +243,7 @@ export function startPage(facts){
   // A real click can grant fullscreen now. An emulated gamepad click may be denied, so keep playing in the window.
   if(fullAtStart())document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
   document.removeEventListener('fullscreenchange',fullLabel);
+  help.open=false;settings.append(help);
   clearInterval(asks);clearInterval(pads);root.hidden=true;$('startFrame').replaceChildren();$('load').hidden=false;
   for(const i of root.querySelectorAll('img'))i.removeAttribute('src'); // the map and its houses are 30 MB once unpacked
   setTimeout(release,40); // the loading screen is drawn first
@@ -256,10 +259,10 @@ export function startPage(facts){
   while(!gone&&!document.hidden){
    const left=pressed&&performance.now()-last<5000?200:last+QUIET-performance.now();
    if(!last||left<=0)break;
-   await sleep(left);
+   await Promise.race([sleep(left),clicked]);
   }
   if(document.hidden)return breath();
-  if(!gone)await new Promise(done=>window.requestIdleCallback?requestIdleCallback(done,{timeout:400}):setTimeout(done,17));
+  if(!gone)await Promise.race([clicked,new Promise(done=>window.requestIdleCallback?requestIdleCallback(done,{timeout:400}):setTimeout(done,17))]);
  }
  root.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled||gone)return;const d=b.dataset;
@@ -320,6 +323,7 @@ export function startPage(facts){
  }
  async function board(){if(!online)return;const got=await ask('/api/tabula');table=got?.boards?got:undefined;if(!gone&&$('startBoard'))$('startBoard').innerHTML=boardHTML()}
  const asks=setInterval(look,EVERY);look();
+ let since=-Infinity;
  $('load').hidden=true;root.hidden=false;head();show(tab);
  if(!touch&&!xbox&&!draft&&tab==='play')$('startName').focus();
  return {
@@ -339,12 +343,16 @@ export function startPage(facts){
   get unseen(){return unseen},
   /** Between two pieces of heavy work on this page: how far it is, 0..1, and time for the player. `wait`: only the graphics card is working. */
   async pace(f,wait=false){
-   part=Math.max(part,Math.min(.999,LIGHT+(1-LIGHT)*f));if(!gone)paint();
+   part=Math.max(part,Math.min(.999,LIGHT+(1-LIGHT)*f));
+   // Several short batches fit into one idle turn. Do not spend a whole frame waiting after each.
+   if(!wait&&performance.now()-since<8)return;
+   if(!gone)paint();
    await (wait?sleep(100):quiet());
+   since=performance.now();
   },
   /** `heavy`: the town and its shaders are made here as well, see run() in game.js. Then any other saved game needs the page anew. */
   async opened(steps,heavy=null){
-   running=true;let since=performance.now();
+   running=true;
    for(let i=0;i<steps.length&&!gone;i++){
     if(!i||performance.now()-since>12){await quiet();since=performance.now();if(gone)break}
     try{await steps[i]()}catch(e){console.warn(e)} // the town tries again and tells what is wrong

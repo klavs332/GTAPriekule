@@ -144,7 +144,7 @@ export function*buildE91({remote,phone,low,color,number,tucked,emblem,medal,whee
  yield;
  const wheels=[];for(const side of [-1,1])for(const z of spec.axles)wheels.push(yield*wheelAt(group,side,z,spec,mats));
  yield*details(chassis,cabin,mats,number,medal,low);
- const dash=remote?null:e91Dash(chassis,spec,{paint:mats.paint});
+ const dash=remote?null:yield*e91Dash(chassis,spec,{paint:mats.paint});
  yield;
  yield*contactShadow(group,[-2.137,2.39],.87,model);
  yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.45,paint:mats.paint.color,street};

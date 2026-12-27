@@ -2,6 +2,8 @@
 //   node tools/peers_test.mjs
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {resolveObjectURL} from 'node:buffer';
+import {daylightGrid} from '../src/cabin-light.js';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
@@ -9,10 +11,11 @@ import {build} from 'esbuild';
 const paper=()=>new Proxy(function(){},{apply:()=>paper(),get:(t,k)=>k==='measureText'?()=>({width:10}):k==='getImageData'||k==='createImageData'?(a,b,w=a,h=b)=>({width:w|0,height:h|0,data:new Uint8ClampedArray((w|0)*(h|0)*4)}):k===Symbol.toPrimitive?()=>0:paper(),set:()=>true});
 globalThis.document={createElement:()=>({width:1,height:1,style:{},getContext:paper,toDataURL:()=>''})};
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
+ export {cabinFinish,later,cabinWork} from './cabin-finish.js';
  export {peers} from './peers.js';export {makeCar,carSteps} from './cars.js';export {atOnce,gradual,each} from './steps.js';export {specs} from './specs.js';
  export {kitsOf} from './kits.js';export {Scene,PerspectiveCamera} from 'three'`},
  bundle:true,write:false,format:'esm',platform:'node',target:'es2022',loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary'}});
-const {peers,makeCar,carSteps,atOnce,gradual,each,specs,kitsOf,Scene,PerspectiveCamera}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {cabinFinish,later,cabinWork,peers,makeCar,carSteps,atOnce,gradual,each,specs,kitsOf,Scene,PerspectiveCamera}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 /** The same for two cars only when every shape in them is. */
 function print(car){
  const h=createHash('sha1');car.group.updateMatrixWorld(true);
@@ -35,10 +38,13 @@ test('Every car is built in many steps, and what is built in between does not ch
  const kinds=Object.keys(specs),dress=kind=>({remote:true,color:0x224488,height:-6,rims:1,neon:0xff00ff,rust:.4,kit:kitsOf(kind)[0]?.id});
  // Two at a time, a step of each in turns: the other one is a car in full detail.
  for(const [i,kind] of kinds.entries()){
-  const other=kinds[(i+1)%kinds.length],a=carSteps(kind,dress(kind)),b=carSteps(other);let x,y,n=0;
-  do{if(!x?.done){x=a.next();n++}if(!y?.done)y=b.next()}while(!x.done||!y.done);
+  const other=kinds[(i+1)%kinds.length],a=carSteps(kind,dress(kind)),b=carSteps(other);let x,y,n=0,cabin=0;
+  do{if(!x?.done){x=a.next();n++}if(!y?.done){y=b.next();cabin++}}while(!x.done||!y.done);
   if(kind!=='getz')assert.ok(n>40,kind+' takes only '+n+' steps'); // the Getz is only in the story, built before it begins
   assert.equal(print(x.value),print(makeCar(kind,dress(kind))),kind);
+  // His own car has a cabin as well, at once it took a fifth of a second. The two with a cabin of their own are quick.
+  assert.equal(print(y.value),print(makeCar(other)),other+' in full detail');
+  if(!['e90','m4'].includes(other)){const outside=carSteps(other,{remote:true});let m=0;while(!outside.next().done)m++;assert.ok(cabin>m+30,other+': the cabin takes only '+(cabin-m)+' steps')}
  }
 });
 const o=(id,z,more={})=>({id,name:id,kind:'golf3',color:0x224488,plate:'AA-1',x:0,z,dir:0,speed:10,steer:0,...more});
@@ -102,4 +108,44 @@ test('New rims are seen from afar too',()=>{
  const list=[o('a',-150,{rims:2})];until(list,()=>far()&&far()!==before);
  assert.ok([...far().geometry.attributes.position.array].some((v,i)=>v!==before.geometry.attributes.position.array[i]));
  const after=far();for(let i=0;i<50;i++)go(list);assert.equal(far(),after,'made once');
+});
+
+test('Cabin lighting is identical in a worker, on entry, and after a worker error',async t=>{
+ const solid=Uint8Array.from({length:12*9*8},(_,i)=>+(i%7===0)),grid={solid,NX:12,NY:9,NZ:8};
+ const expected=atOnce(daylightGrid(grid,true));
+ const original=globalThis.Worker;
+ t.after(()=>{if(original===undefined)delete globalThis.Worker;else globalThis.Worker=original});
+ let w;
+ globalThis.Worker=class{
+  constructor(url){w=this;this.source=resolveObjectURL(url).text()}
+  postMessage(data){this.grid=structuredClone(data)}
+  terminate(){this.stopped=true}
+ };
+ const start=()=>{const job=daylightGrid(grid);assert.equal(job.next().value,true);return job};
+ const job=start();
+ // A second car must not start another worker while the first is busy.
+ assert.deepEqual(atOnce(daylightGrid(grid)),expected);
+ const run=new Function('postMessage','let onmessage;'+await w.source+';return onmessage');
+ run(data=>w.onmessage({data}))({data:w.grid});
+ assert.ok(w.stopped);assert.deepEqual(job.next(),{done:true,value:expected});
+ const cancelled=start();cancelled.return();assert.ok(w.stopped);
+ const inside=start();let step=inside.next(true);assert.ok(w.stopped);
+ while(!step.done)step=inside.next(true);
+ assert.deepEqual(step.value,expected);
+ const error=start();w.onerror();assert.deepEqual(atOnce(error),expected);assert.ok(w.stopped);
+ globalThis.Worker=class{constructor(){throw Error('disabled')}};
+ assert.deepEqual(atOnce(daylightGrid(grid)),expected);
+});
+
+test('Abandoning a partly built preview also cancels its cabin lighting',t=>{
+ const original=globalThis.Worker;
+ t.after(()=>{if(original===undefined)delete globalThis.Worker;else globalThis.Worker=original});
+ let stopped=0;
+ globalThis.Worker=class{postMessage(){}terminate(){stopped++}};
+ const pending=[],look=cabinFinish({screen:[.7,-.8,1.3,-.4],belt:[.7,.8],rail:[1.3,.7],post:.12,roof:1.4});
+ later(()=>look.settle(new Scene()),pending);
+ assert.equal(pending.length,1);
+ cabinWork(1000);
+ pending[0]();assert.equal(stopped,1);
+ cabinWork();assert.equal(stopped,1);
 });
