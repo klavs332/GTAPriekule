@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.462',date:'28.12.2026.',title:'Lēts dators ar grafiku “Ātra” rāda vienmērīgus 30 kadrus',changes:[
+  ['Vienmērīgāka braukšana lētos datoros',
+   'Ja dators ar grafiku “Ātra” netur 60 kadrus sekundē, tas tagad rāda vienmērīgus 30, un kustība vairs neraustās',
+   'Bilde tad var būt arī asāka']
+ ]},
  {version:'0.461',date:'28.12.2026.',title:'Izmēģinājuma brauciens auto placī un vēl 3 jaunumi',changes:[
   ['Kamera un karte ar pulti',
    'Ar labo sviru braucot apskati auto no visām pusēm, salonā paskaties sānis',
