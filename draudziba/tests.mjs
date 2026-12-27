@@ -75,13 +75,14 @@ try {
   // Tūlītēja ziņa citiem
   const ac = new AbortController(), ev = await fetch(B + '/api/notikumi', {headers: {Cookie: b.c}, signal: ac.signal}), rd = ev.body.getReader()
   const live = (async () => { let t = ''; while (!t.includes('data: 1')) t += new TextDecoder().decode((await rd.read()).value) })()
+  // Iepriekš saglabāto numuru rāda ar jauno sākumu.
   is(await go(boss, 'PATCH', 'ieteikumi/' + id, {stage: 'gatavs', version: '1.17'}), 200)
   await Promise.race([live, new Promise((_, n) => setTimeout(() => n(Error('nav notikuma')), 3000).unref())])
   ac.abort()
   // Pēc restarta viss paliek
   await down(); await up()
   i = is(await go(phone, 'GET', 'stavoklis'), 200).items[0]
-  assert.equal(i.version, '1.17')
+  assert.equal(i.version, '0.17')
   // Jauna uzaicinājuma saite, vecā neder; draugi paliek iekšā
   is(await go(boss, 'POST', 'uzaicinajums', {}), 200)
   is(await go({}, 'POST', 'ieiet', {kods: friendCode, vards: 'Vēlais'}), 403)
@@ -175,11 +176,11 @@ try {
   is(await go(boss, 'POST', D + '/izlaist', {commit}), 200)
   await next()
   is(await told(), 200)
-  is(await worker(K, 'POST', id + '/dzive', {version: '1.20'}), 200)
+  is(await worker(K, 'POST', id + '/dzive', {version: '0.20'}), 200)
   assert.equal(await yes(commit), 404)
   assert.equal((await fetch(picture)).status, 404)
   i = (await see(a)).items[0]
-  assert.deepEqual([i.stage, i.version, i.percent], ['gatavs', '1.20', 100])
+  assert.deepEqual([i.stage, i.version, i.percent], ['gatavs', '0.20', 100])
   is(await go(boss, 'DELETE', 'ieteikumi/' + id), 200)
   assert.equal(fs.readdirSync(path.join(DATA, 'darbi')).length, 0)
   assert.equal(fs.readdirSync(path.join(DATA, 'bildes')).length, 0)

@@ -19,6 +19,12 @@ const TIP=/^(?:padoms|pamēģini)\s*:\s*/i,NONE=/^(?:nav|nav nekā|nekas)$/i;
 
 export const nextVersion=version=>String(version).trim().replace(/\d+$/,n=>+n+1);
 
+// Pirmo reizi pārnumurē arī vēsturi. Kad tajā jau ir 0.x, nākamās sērijas neaiztiek.
+export function renumber(history){
+  if(/^\s*\{version:'0\./m.test(history))return history;
+  return history.replace(/^(\s*\{version:')1\.(\d+)'/gm,(_,start,n)=>start+"0."+n+"'");
+}
+
 /** Markdown par tīru tekstu. Spēle to liek ar textContent, tāpēc HTML zīmes nav bīstamas, bet birkas spēlētājam nav jāredz. */
 function clean(text){
   const code=[];

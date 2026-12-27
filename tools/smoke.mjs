@@ -26,7 +26,7 @@ if(location.search==='?ios17'||location.search.includes('xbox')){
 `;
 const prep=`<script>
 let captured;const opened=location.hash; // #sakums does not stay in the address
-localStorage.setItem('priekule.versija',location.hash==='#test'?'1.0':${JSON.stringify(updates[0].version)});
+localStorage.setItem('priekule.versija',location.hash==='#test'?'0.0':${JSON.stringify(updates[0].version)});
 // A new game has no name yet, and #sakums is asked for it.
 const software=location.search==='?xbox=1&atrs=1',legacy=location.search==='?xbox&atrs';
 const consoleStart=location.search==='?xbox'||software||legacy;

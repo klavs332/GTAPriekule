@@ -2,7 +2,7 @@
 //   node tools/ravieni.mjs                       no dzīvā servera: PRIEKULE_ADRESE, SSH uz git remote "origin" vai spēles publiskā adrese
 //   node tools/ravieni.mjs https://spele.lv      no šīs adreses
 //   node tools/ravieni.mjs fails.json            no saglabāta faila
-//   ... --dienas=3 --no=1.276 --grafika=full     tikai pēdējās dienas, versijas no šīs un jaunākas, viens grafikas līmenis
+//   ... --dienas=3 --no=0.276 --grafika=full     tikai pēdējās dienas, versijas no šīs un jaunākas, viens grafikas līmenis
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,7 +10,9 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {EDGES} from '../src/hitch-count.js';
 import {levelName} from '../src/fps.js';
 const n1=v=>(Math.round(v*10)/10).toString().replace('.',','),sum=(l,f)=>l.reduce((a,r)=>a+f(r),0);
-export const newer=(a,b)=>{const [x,y]=[a,b].map(v=>v.split('.').map(Number));return x[0]-y[0]||x[1]-y[1]};
+// Iepriekšējās versijas paliek arī saglabātajos pārskatos un ziņās no vēl atvērtām lapām.
+const version=v=>v.replace(/^1\.(\d+)$/,'0.$1');
+export const newer=(a,b)=>{const [x,y]=[a,b].map(v=>version(v).split('.').map(Number));return x[0]-y[0]||x[1]-y[1]};
 /** Adds up the rows of the server. */
 export function total(rows){
   const all={s:0,n:0,lapas:0,h:Array(EDGES.length+1).fill(0),c:new Map(),p:new Map(),k:new Map()};
@@ -41,7 +43,7 @@ export function report(rows,{least=600}={}){
   say(`${days[0]} līdz ${days.at(-1)}: braukts ${long(all.s)}, ziņojumi: ${all.lapas}. FPS ${brief(all)[0]}, rāvieni ${brief(all)[1]} minūtē, tajos zudis ${brief(all)[2]} laika.`);
   group('Ierīce un grafika',r=>(r.telefons?'telefons, ':'dators, ')+(levelName[r.grafika]||r.grafika)).show((a,b)=>b[1].zuda-a[1].zuda);
   group('Pārlūks',r=>r.parluks).show((a,b)=>b[1].zuda-a[1].zuda);
-  group('Versija, jaunākā pirmā',r=>r.versija).show((a,b)=>newer(b[0],a[0]));
+  group('Versija, jaunākā pirmā',r=>version(r.versija)).show((a,b)=>newer(b[0],a[0]));
   for(const phone of [false,true]){
     const own=rows.filter(r=>!!r.telefons===phone);if(!own.length)continue;const t=total(own);
     say('\nKāpēc '+(phone?'telefonā':'datorā')+', smagākais pirmais:');

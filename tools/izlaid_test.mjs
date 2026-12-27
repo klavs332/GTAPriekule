@@ -94,16 +94,16 @@ const read=(repo,ref='main')=>{
 const notes=async text=>(await import('data:text/javascript;base64,'+Buffer.from(text).toString('base64'))).updates;
 const entry=(v,title)=>` {version:'${v}',date:'25.12.2026.',title:'${title}',changes:[\n  ['Spēle','${title}']\n ]}`;
 
-// ---- Kopīgais sākums: 1.50 ir dzīvajā un GitHub
+// ---- Kopīgais sākums: 0.50 ir dzīvajā un GitHub
 const start=path.join(tmp,'start');
 {
  const files={'.gitignore':'node_modules/\n.work/\n','.gitattributes':'* text=auto\nPriekule.html -text -diff\n','tools/build.mjs':build,'tools/uz_serveri.mjs':deploy,'tools/testi.mjs':'// Kas jauns te ir labs.\\n','src/game.js':'export const game=1;\n',
-  [NOTES]:'// Kas jauns: jaunākā versija augšā.\nexport const updates=[\n'+entry('1.50','Audi S4')+',\n'+entry('1.49','Līgo trase')+'\n];\n'};
+  [NOTES]:'// Kas jauns: jaunākā versija augšā.\nexport const updates=[\n'+entry('0.50','Audi S4')+',\n'+entry('0.49','Līgo trase')+'\n];\n'};
  const take=f=>{if(files['tools/'+f])return;const real=path.join(tools,f),s=files['tools/'+f]=f==='apraksts.mjs'&&!fs.existsSync(real)?describe:fs.readFileSync(real,'utf8').replaceAll('\r','');for(const m of s.matchAll(/^import\s[^;]*?['"]\.\/([\w-]+\.mjs)['"]/gm))take(m[1])};
  for(const f of ['izlaid.mjs','makonis.mjs','apraksts.mjs'])take(f);
  files[PAGE]=page(files);
  for(const r of ['github','origin']){fs.mkdirSync(start+'/'+r+'.git',{recursive:true});git(start+'/'+r+'.git',['init','-q','--bare','--template='])}
- write(start+'/github.git',[{ref:'refs/heads/main',msg:'Versija 1.50\n',files}]);
+ write(start+'/github.git',[{ref:'refs/heads/main',msg:'Versija 0.50\n',files}]);
  git(start+'/github.git',['push','-q','../origin.git','main']);
  for(const c of ['a','b']){
   git(start,['clone','-q','--template=','-o','github','github.git',c]);
@@ -171,8 +171,8 @@ function box(){
    const now=read(live);assert.equal(now[PAGE],page(now),'the live page is built from the live sources');
    assert.deepEqual(Object.keys(now).map(f=>/^src\/p(\d+)\.js$/.exec(f)?.[1]).filter(Boolean).map(Number),prs,'live PRs');
    const ours=await notes(now[NOTES]),theirs=await notes(git(hub,['show','main:'+NOTES]));
-   assert.deepEqual(ours.map(u=>u.version),[...versions,'1.50','1.49'],'live versions');
-   assert.deepEqual(theirs.map(u=>u.version),[...shared,'1.50','1.49'],'GitHub versions');
+   assert.deepEqual(ours.map(u=>u.version),[...versions,'0.50','0.49'],'live versions');
+   assert.deepEqual(theirs.map(u=>u.version),[...shared,'0.50','0.49'],'GitHub versions');
    assert.equal(lines(git(hub,['log','--full-history','--no-merges','--format=%H','main','--',NOTES])).length,shared.length+1,'one commit per version on GitHub main');
    return ours;
   },
@@ -187,19 +187,19 @@ const all=[],it=(name,f)=>all.push([name,f]);
 it('releases green work, then has nothing to do; leftover notes and page are restored',async b=>{
  b.pr(1);b.pr(2,'success');
  for(const f of [NOTES,PAGE])fs.writeFileSync(b.dir+'/a/'+f,'leftover');
- ok(await b.run({REAL:'1'}));const [u]=await b.check([1,2],['1.51']);about(u,[1,2]);b.clean();
+ ok(await b.run({REAL:'1'}));const [u]=await b.check([1,2],['0.51']);about(u,[1,2]);b.clean();
  assert.equal(b.tip(b.hub),b.tip(b.live),'no merge commit when main did not move');
  const before=b.tips();ok(await b.run());assert.equal(b.tips(),before);assert.equal(b.deploys().length,1);
 });
 it('releases the green commit under untested ones, and those later',async b=>{
  b.pr(1);const two=b.pr(2,'busy');
- ok(await b.run());about((await b.check([1],['1.51']))[0],[1],[2]);b.clean();
- b.state(two,'success');ok(await b.run());about((await b.check([1,2],['1.52','1.51']))[0],[2],[1]);
- b.pr(3);b.pr(4,'none');ok(await b.run());about((await b.check([1,2,3],['1.53','1.52','1.51']))[0],[3],[1,2,4]);b.clean();
+ ok(await b.run());about((await b.check([1],['0.51']))[0],[1],[2]);b.clean();
+ b.state(two,'success');ok(await b.run());about((await b.check([1,2],['0.52','0.51']))[0],[2],[1]);
+ b.pr(3);b.pr(4,'none');ok(await b.run());about((await b.check([1,2,3],['0.53','0.52','0.51']))[0],[3],[1,2,4]);b.clean();
 });
 it('never releases red work, but does not let it block the green',async b=>{
  b.pr(1,'failure');const before=b.tips();ok(await b.run());assert.equal(b.tips(),before,'only red');
- b.pr(2);b.pr(3,'failure');ok(await b.run());await b.check([1,2],['1.51']);
+ b.pr(2);b.pr(3,'failure');ok(await b.run());await b.check([1,2],['0.51']);
  const after=b.tips();ok(await b.run());assert.equal(b.tips(),after,'red on top of live');
 });
 it('does nothing when nothing is new, or nothing is tested',async b=>{
@@ -208,51 +208,51 @@ it('does nothing when nothing is new, or nothing is tested',async b=>{
  await b.check([],[]);assert.deepEqual(b.deploys(),[]);
 });
 it('leaves a young version commit to the other releaser, finishes an old one unchanged, but only when tested',async b=>{
- const one=b.pr(1),v=b.version('1.51',20),before=b.tips();
+ const one=b.pr(1),v=b.version('0.51',20),before=b.tips();
  ok(await b.run());assert.equal(b.tips(),before,'the other releaser is working');
  b.db.statuses={};b.state(one,'busy');b.green.delete(one);await b.run(LATER);assert.equal(b.tips(),before,'untested');
- b.state(one,'success');ok(await b.run(LATER));assert.equal(b.tip(b.live),v);assert.equal(b.tip(b.hub),v);await b.check([1],['1.51']);
+ b.state(one,'success');ok(await b.run(LATER));assert.equal(b.tip(b.live),v);assert.equal(b.tip(b.hub),v);await b.check([1],['0.51']);
 });
 it('an old version commit of red code does not block a green fix for ever',async b=>{
- b.pr(1,'failure');b.version('1.51',900);b.pr(2);
+ b.pr(1,'failure');b.version('0.51',900);b.pr(2);
  ok(await b.run());ok(await b.run(LATER));
  const now=read(b.live);assert.ok(now['src/p2.js'],'the green fix on top is never released');
 });
 it('finishes an old version commit when newer work is already on top',async b=>{
- b.pr(1);b.version('1.51',900);b.pr(2);
+ b.pr(1);b.version('0.51',900);b.pr(2);
  for(let i=0;i<2;i++)ok(await b.run(LATER));
- about((await b.check([1,2],['1.52','1.51']))[0],[2],[1]);
+ about((await b.check([1,2],['0.52','0.51']))[0],[2],[1]);
 });
 it('GitHub main moves between the fetch and the push',async b=>{
  b.pr(1);const two=b.pr(2,'none','next');
  ok(await b.run({MOVE:b.dir+'/moved'}));assert.ok(fs.existsSync(b.dir+'/moved'));
- b.made.push(two);await b.check([1],['1.51']);b.clean();
- b.state(two,'success');ok(await b.run());await b.check([1,2],['1.52','1.51']);
+ b.made.push(two);await b.check([1],['0.51']);b.clean();
+ b.state(two,'success');ok(await b.run());await b.check([1,2],['0.52','0.51']);
 });
 it('a failed build changes nothing, a failed deploy is finished without a second version',async b=>{
  b.pr(1);b.pr(2,'busy');const before=b.tips();
  ok(await b.run({BUILD_FAIL:'1'}),1);assert.equal(b.tips(),before);
- ok(await b.run({DEPLOY_FAIL:'1'}),1);await b.check([],[],['1.51']);
- ok(await b.run(LATER));await b.check([1],['1.51']);b.clean();
+ ok(await b.run({DEPLOY_FAIL:'1'}),1);await b.check([],[],['0.51']);
+ ok(await b.run(LATER));await b.check([1],['0.51']);b.clean();
 });
 it('a version with a wrongly built page is built again under the same number',async b=>{
- b.pr(1);b.version('1.51',900,'wrong page');const before=b.tips();
+ b.pr(1);b.version('0.51',900,'wrong page');const before=b.tips();
  ok(await b.run(LATER));assert.notEqual(b.tips(),before);assert.equal(b.tip(b.live),b.tip(b.hub));
- const now=read(b.live);assert.equal(now['Priekule.html'],page(now));assert.match(now[NOTES],/version:'1\.51'/);assert.doesNotMatch(now[NOTES],/version:'1\.52'/);b.clean();
+ const now=read(b.live);assert.equal(now['Priekule.html'],page(now));assert.match(now[NOTES],/version:'0\.51'/);assert.doesNotMatch(now[NOTES],/version:'0\.52'/);b.clean();
 });
 it('--versija on GitHub makes the version and does not touch the server',async b=>{
  const old=b.tip(b.live);b.pr(1);b.pr(2,'busy');
  ok(await b.run({},'a','--versija'));assert.equal(b.tip(b.live),old);assert.deepEqual(b.deploys(),[]);
- let now=read(b.hub);assert.match(now[NOTES],/version:'1\.51'/);const made=b.tips();
+ let now=read(b.hub);assert.match(now[NOTES],/version:'0\.51'/);const made=b.tips();
  ok(await b.run({},'a','--versija'));assert.equal(b.tips(),made,'nothing new is green');
- b.pr(3);ok(await b.run({},'a','--versija'));now=read(b.hub);assert.match(now[NOTES],/version:'1\.52'/);assert.equal(b.tip(b.live),old);
+ b.pr(3);ok(await b.run({},'a','--versija'));now=read(b.hub);assert.match(now[NOTES],/version:'0\.52'/);assert.equal(b.tip(b.live),old);
 });
 it('a live lock stops it, a stale or broken one does not',async b=>{
  b.pr(1);const lock=b.dir+'/a/.work/izlaid.lock',before=b.tips();fs.mkdirSync(path.dirname(lock),{recursive:true});
  fs.writeFileSync(lock,String(process.pid));let r=await b.run();ok(r);assert.match(r.out,/cits izlaiž/);assert.equal(b.tips(),before);assert.equal(fs.readFileSync(lock,'utf8'),String(process.pid),'the lock of another stays');
  fs.writeFileSync(lock,'');r=await b.run({BUILD_FAIL:'1'});ok(r,1);assert.doesNotMatch(r.out,/cits izlaiž/);
  const dead=spawn(process.execPath,['-e','']);await new Promise(d=>dead.on('close',d));
- fs.writeFileSync(lock,String(dead.pid));ok(await b.run());await b.check([1],['1.51']);
+ fs.writeFileSync(lock,String(dead.pid));ok(await b.run());await b.check([1],['0.51']);
 });
 it('refuses a clone that is not marked for releasing, and changed files; both keep the work',async b=>{
  b.pr(1);const a=b.dir+'/a',before=b.tips();
@@ -265,12 +265,12 @@ it('--raksti only prints, also in an unmarked clone with unsaved work',async b=>
  b.pr(1);const a=b.dir+'/a';git(a,['config','--unset','priekule.izlaide']);git(a,['switch','-qc','work']);
  fs.writeFileSync(a+'/'+NOTES,'my unsaved notes');fs.writeFileSync(a+'/src/game.js','mine');fs.writeFileSync(a+'/new.txt','new');
  const was=b.folder(),before=b.tips(),r=await b.run({},'a','--raksti');
- ok(r);assert.match(r.out,/1\.51/);about(r.out,[1]);assert.deepEqual(b.folder(),was);assert.equal(b.tips(),before);assert.deepEqual(b.deploys(),[]);
+ ok(r);assert.match(r.out,/0\.51/);about(r.out,[1]);assert.deepEqual(b.folder(),was);assert.equal(b.tips(),before);assert.deepEqual(b.deploys(),[]);
 });
 it('an untracked file, which the deploy refuses, leaves no half-made release',async b=>{
  b.pr(1);const before=b.tips(),file=b.dir+'/a/mine.txt';fs.writeFileSync(file,'mine');
  const r=await b.run();assert.equal(fs.readFileSync(file,'utf8'),'mine');
- if(r.code)assert.equal(b.tips(),before,'a version was pushed that cannot be deployed\n'+r.out);else await b.check([1],['1.51']);
+ if(r.code)assert.equal(b.tips(),before,'a version was pushed that cannot be deployed\n'+r.out);else await b.check([1],['0.51']);
 });
 it('refuses when live has work GitHub does not, and when GitHub cannot be asked',async b=>{
  b.pr(1);b.db.down=true;b.save();const before=b.tips();ok(await b.run(),1);assert.equal(b.tips(),before);
@@ -281,7 +281,7 @@ it('refuses when live has work GitHub does not, and when GitHub cannot be asked'
 it('works in a checkout with Windows line ends',async b=>{
  const a=b.dir+'/a';git(a,['config','core.autocrlf','true']);git(a,['rm','-rq','--cached','.']);git(a,['reset','-q','--hard']);
  assert.match(fs.readFileSync(a+'/'+NOTES,'utf8'),/\r\n/);
- b.pr(1);ok(await b.run());await b.check([1],['1.51']);b.clean();assert.doesNotMatch(read(b.live)[NOTES],/\r/);
+ b.pr(1);ok(await b.run());await b.check([1],['0.51']);b.clean();assert.doesNotMatch(read(b.live)[NOTES],/\r/);
  assert.doesNotMatch(fs.readFileSync(a+'/src/game.js','utf8')+fs.readFileSync(a+'/'+NOTES,'utf8'),/\r/,'the page is built from the same bytes as on the server');
 });
 for(const busy of [false,true])it('two releasers at once make one version'+(busy?', also under untested work':''),async b=>{
@@ -291,6 +291,6 @@ for(const busy of [false,true])it('two releasers at once make one version'+(busy
  assert.ok(fs.readdirSync(both.TOGETHER).length>=2,'both built at the same time');
  for(const r of rs)assert.doesNotMatch(r.out,/TIMEOUT/);
  ok(await b.run(LATER,'b'));
- await b.check([1],['1.51']);
+ await b.check([1],['0.51']);
 });
 test('Releasing',{concurrency:4},t=>Promise.all(all.map(([name,f])=>t.test(name,()=>f(box())))));
