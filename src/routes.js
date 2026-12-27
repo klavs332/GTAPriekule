@@ -16,7 +16,7 @@ export const plans=[
  {id:'velta',name:'Piecas ielas (R)',about:'Skolas, Galvenā, Parka, Raiņa un Aizputes iela',via:[[-186,-900],[-184.7,-803],[-187,-714],[36,-626],[541,-442],[635,-606],[974,-479],[1111,-830],[782,-869]],skip:0,length:1830},
  {id:'eduards',name:'Radaru skrējiens (R)',about:'Aizputes, Liepājas, Bērzu un Raiņa iela',via:[[-264.13,296.38],[-212.36,-296.48],[-1035.88,-1130.8],[322.57,-526.68],[384.15,-698.24],[1016.26,-589.88],[1440.6,-977.26]],skip:30,length:5548,
   radars:[[242,BEND],[642,1],[1382,1],[2328,BEND],[3042,1],[3476,BEND],[3802,1],[4176,BEND],[4606,1],[5172,1]]},
- {id:'anda',name:'Centra rāviens',about:'Bērzu, Paplakas, Raiņa, Uguns, Galvenā un Skolas iela',via:[[-1193,-1750],[-1022,-1140],[-634,-640],[-187,-714],[-184,-856],[-57,-835],[-17,-674],[36,-626],[157,-597],[222,-703],[974,-479],[1111,-830]],skip:0,length:3700},
+ {id:'anda',name:'Cauri centram',about:'Bērzu, Paplakas, Raiņa, Uguns, Galvenā un Skolas iela',via:[[-1193.35,-1749.89],[-1035.88,-1130.8],[-185.88,-774.7],[-3.97,-667],[224.06,-706.62],[1016.26,-589.88],[1054.17,-685.3]],skip:0,length:3700},
  {id:'dubults',name:'Centra aplis',about:'Galvenā, Parka un Brīvības iela',via:[[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779],[-184,-857]]},
  {id:'klavs',name:'Austrumu cilpa',about:'Ķieģeļu, Ganību, Parka un Zāļu iela',via:[[36,-626],[257,-887],[402,-1169],[601,-1452],[979,-1160],[781,-879],[635,-606],[168,-779],[257,-887],[1022,-606]]},
  {id:'gatis',name:'No Vaiņodes šosejas līdz centram',about:'P135 taisne, aplis un cauri visam centram',via:[[1428,159],[508,195],[-288,74],[-257,-87],[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779]]},

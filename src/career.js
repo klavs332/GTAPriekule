@@ -63,7 +63,7 @@ export const events=[
  {id:'radars1',by:'eduards',type:'radars',name:'Radaru skrējiens',level:'Dienā un naktī',talk:'radari',after:0,prize:450,again:270,lost:45},
  {id:'uguns',by:'eduards',type:'sprints',name:'Uguns līkumi',level:'Dienā un naktī',talk:'diena',after:0,prize:400,again:250,lost:40},
  {id:'drifts1',by:'eduards',type:'drifts',name:'Drifts 1',level:'Dienā un naktī',talk:'drifti',after:0,prize:350,again:210,lost:40},
- {id:'lideris1',by:'anda',type:'lideris',name:'Līdera duelis',level:'Divi auto, trases nav · dienā un naktī',talk:'lideris',after:0,prize:500,again:300,lost:50},
+ {id:'lideris1',by:'anda',type:'lideris',name:'Līdera duelis 1',level:'Divi auto, trases nav · dienā un naktī',talk:'lideris',after:0,prize:500,again:300,lost:50},
  {id:'lauku',by:'anda',type:'izkrisana',name:'Brīvības kvartāls',level:'3 apļi · dienā un naktī',talk:'izkrisana',after:0,prize:400,again:250,lost:40},
  {id:'radars3',by:'anda',type:'radars',name:'Līkumu radari',level:'Dienā un naktī',talk:'radari',after:0,prize:500,again:300,lost:50},
  {id:'drifts2',by:'anda',type:'drifts',night:true,name:'Drifts 2',level:'Nakts · nelegāli',talk:'drifti',after:0,prize:450,again:260,lost:45},
