@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.449',date:'27.12.2026.',title:'Jauna policijas plāksne',changes:[
+  ['Jauna policijas plāksne',
+   'Uzreiz redzams, vai esi aizdomīgs, tiek ziņots vai policija tevi jau meklē',
+   'Kad policija tevi neredz, plāksne skaita sekundes, cik vēl jāslēpjas',
+   'Kad policija tevi redz, plāksne kļūst sarkana, mirgo bākugunis un redzams attālums']
+ ]},
  {version:'0.448',date:'27.12.2026.',title:'Telefonā mazāk raustīšanās: asums seko katram nokavētam kadram',changes:[
   ['Telefonā mazāk raustīšanās',
    'Kad telefons sāk netikt līdzi, bilde uz brīdi kļūst mazliet mazāk asa, lai kadri nekavētos',
