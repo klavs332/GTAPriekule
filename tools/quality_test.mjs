@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {effectSwitch,evenPace,pictureFor,pictureQuality,pictureSettings,screenWatch,viewShare} from '../src/quality.js';
+import {appleScreen,effectSwitch,evenPace,pictureFor,pictureQuality,pictureSettings,screenWatch,viewShare} from '../src/quality.js';
 import {frameBudget,gpuSample} from '../src/frame-budget.js';
 import {betweenSteps,simulationClock} from '../src/timing.js';
 import * as T from 'three';
@@ -81,6 +81,19 @@ test('Fast graphics draw every tick when the screen speeds up after the menu',()
  }
 });
 test('a phone with a fast screen that keeps up shows every frame',()=>{const p=evenPace();phoneScreen(p,120,()=>.006,30);assert.equal(p.every,1)});
+/** Safari: some calls come late and tell so, in whole milliseconds. Of the time with every second frame: frames a second and the share that stayed much too long. */
+function safari(pace,hz,told,seconds=300){
+ let seed=7,now=0,last=null;const random=()=>(seed=seed*16807%2147483647)/2147483647,tick=1000/hz,gaps=[];
+ for(let k=0;now<seconds*1000;k++){now=Math.round(k*tick+(random()<.25?6:0));if(!pace.due(now,told,false))continue;if(last!==null&&pace.every===2)gaps.push(now-last);last=now}
+ return {fps:1000*gaps.length/gaps.reduce((a,b)=>a+b,0),held:gaps.filter(g=>g>22).length/gaps.length};
+}
+test('an iPhone shows 60 or 120, whatever its late calls look like',()=>{
+ for(const [measured,real] of [[0,0],[59,60],[66,60],[75,60],[105,120],[120,120],[167,120],[200,120]])assert.equal(appleScreen(measured),real);
+ // Players had 54 frames a second, many of them too long, on a screen of 120 that was measured as 105.
+ const before=safari(evenPace(false),120,105);assert.ok(before.fps<56&&before.held>.15,JSON.stringify(before));
+ const now=safari(evenPace(false,false,true),120,appleScreen(105));assert.ok(now.fps>59&&now.fps<61,JSON.stringify(now));assert.ok(now.held<before.held*.8,JSON.stringify([before,now]));
+ // Safari itself goes back to 60 calls to save power: none of them may be left out.
+ const saving=safari(evenPace(false,false,true),60,120),left=safari(evenPace(false),60,105);assert.ok(left.fps<56,'without it '+left.fps);assert.ok(saving.fps>59.5,JSON.stringify(saving))});
 test('one that does not keep up shows even frames, and tries again only now and then',()=>{
  let n=0;const cost=()=>++n%3?.006:.011,p=evenPace(),shown=phoneScreen(p,120,cost,300);
  assert.ok(uneven(shown)<.04,'uneven '+uneven(shown));assert.ok(shown.filter(k=>k===2).length>shown.length*.9);

@@ -16,7 +16,7 @@ import {makeWorld} from './world.js';
 import {ahead} from './ahead.js';
 import {advanceImpacts,inMotion,onlyFresh,restoreObjects,takeHits} from './impacts.js';
 import {betweenSteps,simulationClock} from './timing.js';
-import {CALM,FAST,evenPace,screenWatch} from './quality.js';
+import {CALM,FAST,appleScreen,evenPace,screenWatch} from './quality.js';
 import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,rainy,rememberRain,seasonLink} from './season.js';
@@ -279,8 +279,8 @@ async function run(){
  // As many frames as a fast screen can show, up to 140, even if the picture gets less sharp. Or only 30, so that
  // a weak or hot computer has half the work. Only for computers.
  const screen=screenWatch(),rates=['parasti','140','30'];let rate=rates.includes(read('kadri'))?read('kadri'):rates[0],due=0;
- const steady=evenPace(touch&&poor,!touch);let hertz=0,told=false,noted=0; // told: the world knows how many the screen of this phone shows, noted: so does the counter of the long frames
- const screenNow=()=>screen.rate||Number(read('ekrans'))||0;
+ const steady=evenPace(touch&&poor,!touch,apple);let hertz=0,told=false,noted=0; // told: the world knows how many the screen of this phone shows, noted: so does the counter of the long frames
+ const measured=()=>screen.rate||Number(read('ekrans'))||0,screenNow=()=>apple?appleScreen(measured()):measured();
  function frames(){
    hertz=screenNow();
    if(touch)world.pace(steady.shows(hertz),steady.every);else world.aim(rate==='140'?screenNow():rate==='30'?CALM:0);
@@ -1339,7 +1339,7 @@ async function run(){
    const came=performance.now();world.beginFrame?.();readPad(now);guide.step(now);mode.prepare();
    if(paused||away||!rig.on)letGo();
    if(paused)cover.step(now,true);
-   if(paused){world.rest((paused==='updates'||paused==='menu')&&!occupied(),true);if(screen.see(now)){save('ekrans',String(screen.rate));hertz=screen.rate;world.screen(hertz);if(touch||rate==='140')frames()}fps?.rest();perf.rest();steady.rest();backdrop(now);requestAnimationFrame(frame);return}
+   if(paused){world.rest((paused==='updates'||paused==='menu')&&!occupied(),true);if(screen.see(now)){save('ekrans',String(screen.rate));hertz=screenNow();world.screen(hertz);if(touch||rate==='140')frames()}fps?.rest();perf.rest();steady.rest();backdrop(now);requestAnimationFrame(frame);return}
    screen.rest();
    if(idleSince&&now-idleSince>1900){
     // At rest keep steps and wingbeats smooth without redrawing an entire
@@ -1348,7 +1348,7 @@ async function run(){
     const interval=passing.walking(car)?32:birds?(touch?60:40):120;
     if(now-lastPaint<interval){fps?.rest();perf.rest();steady.rest();requestAnimationFrame(frame);return}
    }
-   if(hertz!==noted){noted=hertz;perf.tell(`ekrāns ${Math.round(hertz/10)*10} Hz`,0,Math.round(hertz))}
+   if(screen.rate!==noted){noted=screen.rate;perf.tell(`ekrāns ${Math.round(noted/10)*10} Hz`,0,noted)}
    if(rate==='30'){if(now<due-2){requestAnimationFrame(frame);return}due=Math.max(due+1000/CALM,now)}
    else if(touch){if(!steady.due(now,hertz,world.spent)){requestAnimationFrame(frame);return}world.pace(steady.shows(hertz),steady.every);if(steady.quick&&!told){told=true;world.screen(Math.max(hertz,60))}}
    // 144 and 72 by turns tremble more than 72 all the time. Whoever has asked for every frame gets every one.
