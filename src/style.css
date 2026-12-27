@@ -38,16 +38,16 @@ body.pad #touch{display:none}
 #teachSay{display:block;margin:8px 0 4px;font:600 24px/1.35 Bahnschrift,"Segoe UI",sans-serif;min-height:2.7em}
 #padLost{margin:0 0 14px;padding:10px 14px;border-radius:4px;background:#8a1c1ce6;font-size:15px;line-height:1.4}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-.location,nav,#mission,#action,#controls,#toast{position:absolute;background:var(--glass);box-shadow:0 3px 14px #0001,inset 0 0 0 1px #ffffff18;display:flex;align-items:center;border-radius:4px}
-.location,nav,#mission{top:var(--pad)}
+.location,:where(#hud) nav,#mission,#action,#controls,#toast{position:absolute;background:var(--glass);box-shadow:0 3px 14px #0001,inset 0 0 0 1px #ffffff18;display:flex;align-items:center;border-radius:4px}
+.location,:where(#hud) nav,#mission{top:var(--pad)}
 .location{left:var(--pad);gap:14px;padding:12px 18px 12px 14px;min-height:62px}
 .logo{width:38px;height:38px;color:var(--gold)}
 .city{text-transform:uppercase;letter-spacing:3.3px;font-size:10px;font-weight:700;color:var(--gold)}
 #street{display:block;margin-top:2px;font:600 19px/1.1 Bahnschrift,"Segoe UI",sans-serif}
 #road{margin-left:7px;border-radius:4px;padding:2px 6px;font-weight:650;font-size:13px;border:1px solid #acdbf6;background:#125688}
-nav{right:var(--pad);padding:4px}
-nav button,.head button{width:44px;height:44px}
-nav button{background:transparent}
+:where(#hud) nav{right:var(--pad);padding:4px}
+:where(#hud) nav button,.head button{width:44px;height:44px}
+:where(#hud) nav button{background:transparent}
 #radar{position:absolute;left:var(--pad);bottom:calc(var(--pad) + 10px);width:clamp(155px,15vw,260px);aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 2px #f9f9fba2,0 6px 25px #110f0e50;background:none}
 #mini,#full{display:block;width:100%;height:100%}
 #mini{border-radius:50%;opacity:.94}
@@ -151,7 +151,6 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
  width:min(640px,92vw,calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px));
  max-height:min(93dvh,calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px))
 }
-#settings .head{align-items:center;gap:14px}
 #overlay.stage{backdrop-filter:none!important;background:linear-gradient(90deg,#07080cd9,#07080c59 38%,transparent 62%)!important}
 /* Pauzes izvēlne ir pause.css. Auto uzlabojumi ir ritināmi atsevišķi. */
 #statsParts,#statsParts ul{list-style:none;margin:0;padding:0}
@@ -175,7 +174,6 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #goLobby.live{border-color:#ff7a45}#people{font-style:normal;color:#ff9468}
 #menuMore>div{display:flex;flex-wrap:wrap;gap:7px;padding-top:8px}#menuMore button{display:flex;gap:7px;min-height:40px;padding:0 13px;font-size:14px}
 #menuVersion,#updateVersion{font-size:12px;color:#ff9468;background:#ff6a2a1c;border-radius:5px;padding:3px 6px}
-#settings .head button{flex:none}
 .blur-setting{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:14px;margin-top:14px}
 .blur-setting output{text-align:right;color:var(--gold);font-weight:600;font-variant-numeric:tabular-nums}
 .blur-setting input{grid-column:1/-1;width:100%;margin:0;height:34px;accent-color:var(--gold);cursor:pointer;touch-action:none}
@@ -188,25 +186,19 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 .songs button[aria-pressed=true]{background:var(--red)}
 .songs span{grid-column:1/-1;align-self:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .songs .next{grid-column:1/-1}
-#graphics [data-kind=ultraplus]{grid-column:1/-1}
-#graphics:has([data-kind=hd]){display:flex;flex-wrap:wrap}
-#graphics button{flex:1 1 74px}
 #graphicsState{color:var(--gold);font-weight:600}
 #graphicsNote{margin:9px 0 0;min-height:2.9em;font-size:13px;line-height:1.45;color:#c4c4c7}
 #graphicsNow{width:100%;min-height:46px;margin-top:10px;font-weight:700}
 /* While the seat is being set, the view behind the panel stays clear. */
 #overlay.peek:has(#settings:not([hidden])){background:none;backdrop-filter:none}
-.peek #settings{background:#1b1817c4;transition:background .2s}
 #settings details{margin:12px 0;border-radius:4px;background:#ffffff0a;padding:0 14px}
 #settings summary{padding:14px 0;font-weight:600;font-size:15px;cursor:pointer;color:#fff;border-radius:6px}
 #settings summary::marker{color:var(--gold)}
 #settings summary:focus-visible{outline:2px solid var(--gold)}
 #padHelp i{font-style:normal}
 #levelSetting,#graphicsSetting,#steerSetting{margin-bottom:16px;font-size:15px}
-#levels,#graphics,#steers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:9px}
-#levels button,#graphics button,#steers button{min-height:48px;justify-content:center;text-align:center;border:1px solid #ffffff26;border-radius:4px;font-weight:600}
-#levels [aria-pressed=true],#graphics [aria-pressed=true],#steers [aria-pressed=true]{color:#fff;background:var(--red);border-color:#ff7a45}
-#levels .aim,#graphics .aim,#steers .aim{box-shadow:0 0 0 7px #ffffff30}
+#levels,#steers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:9px}
+#levels button,#steers button{min-height:48px;justify-content:center;text-align:center;border:1px solid #ffffff26;border-radius:4px;font-weight:600}
 #levelSay{margin:9px 0 0;font-size:14px;line-height:1.45;min-height:2.9em;color:#dbdbdd}
 #account{width:min(92vw,460px)}#account p,#saves p{font-size:14px;line-height:1.5;color:#dbdbdd;margin:0 0 14px}
 #saveFromRow{display:grid;gap:6px;font-size:13px;color:#d0d0d2;margin-bottom:14px}
@@ -224,9 +216,6 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 :is(#accountLeave,.save .sure).sure,.save .sure{color:#fff;background:#c62828}
 body.pad :is(#menu button:not(.gold),.rows) kbd{display:none}
 @media(pointer:coarse),(max-width:570px){#menu .onkey,#menu button:not(.gold) kbd,.rows kbd{display:none}}
-@media(max-width:570px),(max-height:620px){
- #settings .head{margin-bottom:10px;gap:9px}
-}
 @media(max-width:500px){#menuVersion{margin-left:auto}}
 @media(max-aspect-ratio:1/1){
  #overlay.stage{background:linear-gradient(0deg,#07080cd9,#07080c59 55%,transparent 75%)!important}
@@ -670,7 +659,7 @@ body{--rim:min(170px,44vw,46vh)}#rim svg{display:block;width:100%;height:100%;st
  .location .logo{width:27px;height:27px}
  .city{font-size:9px;letter-spacing:2px}
  #street{font-size:15px}#road{font-size:11px;margin:0}
- nav button{width:38px;height:38px}
+ :where(#hud) nav button{width:38px;height:38px}
  #radar{width:min(25vw,28vh);bottom:26px}
  #meter{--m:min(28vw,38vh)}
  #controls{font-size:11px;gap:10px;padding:8px}
@@ -732,56 +721,140 @@ body{--rim:min(170px,44vw,46vh)}#rim svg{display:block;width:100%;height:100%;st
 /* A phone shows no street name: the money and the time take its corner, and what hung below them moves up. */
 @media(pointer:coarse){.location{display:none}#wallet{top:var(--pad)}#outdated{top:calc(var(--pad) + 42px)}}
 a{color:inherit}
-/* The settings: the parts at the left, on a phone along the top, and one of them open. The panel keeps its size whichever it is. */
-#settings:not([hidden]){display:grid;grid-template:auto minmax(0,1fr)/190px minmax(0,1fr);width:min(94vw,900px);height:min(680px,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px));padding:0;overflow:hidden}
-#settings .head{grid-column:1/-1;margin:0;padding:14px 18px;border-bottom:1px solid #ffffff1c}
-#settingsTitle{font-size:26px;margin:0 auto 0 0}
-#settingsTabs{display:flex;flex-direction:column;gap:4px;padding:14px 0;background:#0000002e;border-right:1px solid #ffffff14}
-#settingsTabs button{display:flex;justify-content:flex-start;gap:12px;min-height:50px;padding:0 18px;border-radius:0;border-left:3px solid transparent;background:none;font-weight:600;color:#c9c9ce}
-#settingsTabs button:hover{background:#ffffff12;color:#fff}#settingsTabs svg{color:#ff7a45;flex:none}
-#settingsTabs [aria-selected=true]{color:#fff;border-left-color:#ff7a45;background:linear-gradient(90deg,#d9460a75,transparent)}
-#settingsTabs .aim{outline-offset:-3px}#settingsTabs small{margin:auto 18px 0;font-size:12px;line-height:1.4;color:#a9aab1}#settingsTabs i{font-style:normal;color:#fff}
-#settingsBody{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:18px 22px 22px;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
-#settingsBody input[type=range].aim{outline-offset:-5px;box-shadow:none}
+/* Iestatījumi. Atsevišķas tumšas plaknes, lai, ritinot saturu, cilnes paliek vietā. */
+#overlay:not(.peek):has(>#settings:not([hidden])){background:#100c094a;backdrop-filter:blur(5px)}
+#settings:not([hidden]){
+ --line:#ff822f73;--surface:#0c0b0aed;--row:clamp(54px,8.4dvh,84px);
+ --label:clamp(19px,1.85vw,29px);--heading:clamp(19px,min(2.2vw,4dvh),36px);
+ --gap:clamp(12px,2.4vw,36px);
+ position:relative;isolation:isolate;display:grid;grid-template:auto minmax(0,1fr)/clamp(170px,23vw,324px) minmax(0,1fr);
+ gap:clamp(12px,3.8dvh,38px) var(--gap);align-items:stretch;
+ width:min(92vw,1430px,calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 32px));
+ height:min(86dvh,850px,calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 32px));
+ max-height:none;padding:0;overflow:visible;background:none;box-shadow:none;border:0;
+ color:var(--paper);--gold:var(--fire)
+}
+#settings .head{grid-column:1/-1;align-items:center;gap:12px;margin:0}
+#settingsTitle{
+ position:relative;isolation:isolate;transform:skew(-10deg) rotate(-2deg);
+ margin:0 auto 0 0;padding:0 .28em .14em;
+ font:400 clamp(29px,min(4.2vw,6.8dvh),68px)/1.16 Anton,sans-serif;letter-spacing:.015em
+}
+#settingsTitle::before,#settingsTitle::after{content:"";position:absolute;z-index:-1;mask:var(--brush)}
+#settingsTitle::before{inset:-.34em -1em;background:#0a0909fa}
+#settingsTitle::after{inset:auto -.16em .01em -.14em;height:.16em;background:var(--fire)}
+#settings .head button{
+ flex:none;transform:skew(-10deg);color:var(--paper);background:#0b0a09ef;
+ font:400 clamp(16px,1.7vw,28px) Anton,sans-serif;text-transform:uppercase;
+ border-radius:0;height:clamp(44px,6.5dvh,68px);width:auto;min-width:44px
+}
+#settings #backToMenu{display:flex;padding:0 .95em 0 .58em;gap:.25em}
+#settings .head svg{width:1.15em;height:1.15em;color:var(--fire);stroke-width:3}
+#settings .head button:hover{background:#49200d}
+#settings::before,#settings::after{
+ content:"";position:absolute;inset:-6px -9px;grid-area:2/1/3/2;pointer-events:none;z-index:-1;
+ background:var(--surface);
+ clip-path:polygon(2% 1%,12% 0,15% 1%,85% 0,83% 1%,100% 0,99% 18%,100% 16%,99% 47%,100% 45%,99% 76%,100% 74%,99% 99%,88% 100%,90% 99%,41% 100%,43% 99%,0 100%,1% 72%,0 74%,1% 35%,0 38%);
+}
+#settings::after{grid-column:2}
+#settingsTabs,#settingsBody{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#ff752893 transparent}
+#settingsTabs{display:flex;flex-direction:column;padding:1.2dvh .7vw}
+#settingsTabs button{
+ position:relative;flex:1 0 46px;display:flex;justify-content:flex-start;gap:.53em;
+ border-radius:0;border-bottom:1px solid var(--line);padding:0 .42em;background:none;
+ color:var(--paper);font:400 var(--heading)/1.14 Anton,sans-serif;text-transform:uppercase;letter-spacing:.015em
+}
+#settingsTabs button:last-of-type{border-bottom-color:transparent}
+#settingsTabs button::before{content:"";width:.47em;height:1.06em;transform:skew(-18deg);background:linear-gradient(90deg,var(--fire) 0 36%,transparent 36% 64%,var(--fire) 64%)}
+#settingsTabs svg{color:var(--fire);width:1.22em;height:1.22em;flex:none;stroke-width:2}
+#settingsTabs button:hover{background:#ff762012}
+#settingsTabs [aria-selected=true]{color:var(--fire);text-shadow:0 0 .55em #ff661c69;background:linear-gradient(0deg,#ff62191a,transparent 70%)}
+#settingsTabs [aria-selected=true]::after{
+ content:"";position:absolute;bottom:6%;left:0;right:4%;height:.28em;transform:rotate(-1.5deg);
+ mask:var(--brush);background:linear-gradient(90deg,#ff560f,#ff9b37,#ff5b10)
+}
+#settingsTabs small{padding:10px;font-size:14px;line-height:1.3;color:#d4cbbe}
+#settingsTabs i{font-style:normal;color:var(--fire)}
+#settingsBody{padding:clamp(10px,2.5dvh,26px) clamp(14px,2.2vw,38px)}
+#settings :is(button,input,summary):is(.aim,:focus-visible){outline:2px solid var(--fire)!important;outline-offset:-2px;box-shadow:none}
+#settingsBody input[type=range].aim{outline-offset:-4px}
 #settingsBody>section{display:none}
 #settings[data-tab=spele] [data-on=spele],#settings[data-tab=vadiba] [data-on=vadiba],#settings[data-tab=grafika] [data-on=grafika],#settings[data-tab=skats] [data-on=skats],#settings[data-tab=skana] [data-on=skana]{display:block;animation:tabIn .18s ease-out}
 @keyframes tabIn{from{opacity:0;transform:translateX(10px)}}
 @media(prefers-reduced-motion:reduce){#settingsBody>section{animation:none!important}}
-#settingsBody .blur-setting{margin:0 0 14px;padding:12px 16px;font-size:15px;font-weight:600;background:#1a1716d9;border-left:3px solid #ffffff26}
+/* Saglabā vadītāja skatu redzamu, regulējot sēdekli. */
+#overlay.peek #settings{--surface:#0b0a09ad;text-shadow:0 1px 5px #000}
+#settingsBody .block{margin-bottom:14px}
+#settingsBody .block>b,#settingsBody .blur-setting,.settingChoice,.rows button{font:700 var(--label)/1.15 Barlow,sans-serif}
+.settingChoice,.rows button,#settingsBody .blur-setting{
+ display:flex;justify-content:space-between;align-items:center;gap:10px;
+ min-height:var(--row);padding:7px .4em;text-align:left;border-radius:0;background:none;border-bottom:1px solid var(--line)
+}
+#settingsBody .blur-setting{display:grid;gap:4px 12px;margin:0}
+#settingsBody .blur-setting input:not(:last-of-type){margin-bottom:10px}
+#settingsBody .blur-setting output{font-style:italic}
+#settingsBody .block:has(.settingChoice){margin:0;padding-bottom:10px;border-bottom:1px solid var(--line)}
+#graphicsSetting .settingChoice{border:0;padding-bottom:0}
+#graphicsSetting #graphicsNote{margin:2px .55em 0;min-height:0;color:#d2c8bc}
+.settingChoice [role=group]{display:flex;align-items:center;gap:3px}
+.settingChoice button{
+ min-width:44px;height:44px;color:var(--fire);font:700 33px/1 Arial,sans-serif;
+ background:none;padding:0 0 4px
+}
+.settingChoice output{min-width:3.85em;font:400 .94em/1.2 Anton,sans-serif;transform:skew(-9deg);text-align:center}
+.settingChoice small,.rows small{display:block;margin-top:3px;font:400 clamp(13px,1.05vw,16px)/1.3 "Segoe UI",sans-serif;color:#d2c8bc}
+#settingsBody .rows{display:grid}
+.rows button:hover,.settingChoice button:hover{background:#ff802517}
+.rows span{flex:1;min-width:0}
+.rows b{flex:none;color:var(--fire);font-size:.92em}
+.rows kbd{flex:none;margin:0}
+.rows button:not(.switch,:has(kbd))::after{content:"›";flex:none;font-size:1.4em;line-height:1;color:var(--fire)}
+.rows .switch b{color:#d2c8bc;font-size:.8em}
+.rows .switch[aria-pressed=true] b{color:var(--paper)}
+.rows .switch::after{content:"";flex:none;width:48px;height:26px;border-radius:14px;background:radial-gradient(circle at 13px 50%,#eee5d9 9px,transparent 10px) #ffffff38}
+.rows .switch[aria-pressed=true]::after{background:radial-gradient(circle at 35px 50%,#fff5df 9px,transparent 10px) var(--fire)}
+#settings :is(#levels,#steers) button{font:700 clamp(16px,1.45vw,22px) Barlow,sans-serif}
+#settings :is(#levels,#steers) [aria-pressed=true]{color:var(--fire);background:#ff76251a;border-color:var(--fire);box-shadow:inset 0 -3px var(--fire)}
+#settingsBody #mixMore{margin-top:16px}
+#settingsBody #mixMore>b{font-size:var(--label)}
+#settingsBody .hint{margin:0 0 12px;font-size:14px;line-height:1.45;color:#e3ddcf}
 @media(min-width:740px){
- #graphicsSetting+.rows{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+ #settingsBody [data-on=grafika] .blur-setting{grid-template-columns:1.3fr 1fr auto}
+ #settingsBody #motionBlur{grid-column:2;grid-row:1}
 }
-@media(max-height:480px){
- #graphics{gap:4px;margin-top:5px}
- #graphics button{min-height:34px}
- #graphicsNote{min-height:0;margin-top:5px}
- #graphicsSetting{margin-bottom:8px}
- #graphicsSetting+.rows button{padding:5px 10px;min-height:48px}
+@media(max-height:520px){
+ #settings:not([hidden]){height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 18px);--row:46px;--label:18px;row-gap:12px}
+ #settingsTitle{font-size:24px}
+ #settingsTabs{padding-block:0}
+ #settingsTabs button{flex-basis:42px}
+ #settingsTabs small{display:none!important}
+ #settingsBody{padding:4px 10px}
+ #settingsBody .blur-setting,.settingChoice,.rows button{padding-block:3px}
+ #graphicsSetting #graphicsNote{font-size:12px;line-height:1.25}
 }
-#settingsBody .rows+.blur-setting{margin-top:14px}
-#settingsBody .blur-setting input:not(:last-of-type){margin-bottom:8px}#enginePreview{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+/* Portreta un šaurajos ekrānos sānjosla aizņemtu vietu pašām pogām. */
+@media(max-width:680px) and (orientation:portrait),(max-width:560px){
+ #settings:not([hidden]){grid-template:auto auto minmax(0,1fr)/minmax(0,1fr);row-gap:12px;--heading:14px;--label:18px;height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 32px)}
+ #settings .head{gap:6px}
+ #settingsTitle{font-size:clamp(21px,5vw,28px)}
+ #settings #backToMenu{padding-inline:6px;gap:0}
+ #settings::before,#settings::after{inset:-3px -6px}
+ #settings::after{grid-area:3/1/4/2}
+ #settingsTabs{flex-direction:row;padding:0}
+ #settingsTabs button{flex:1;min-width:0;justify-content:center;flex-direction:column;gap:4px;min-height:58px;padding:0 1px 5px;border:none}
+ #settingsTabs button::before,#settingsTabs small{display:none!important}
+ #settingsTabs [aria-selected=true]::after{bottom:2px}
+ #settingsBody{padding:10px 6px}
+ #settingsBody .blur-setting,.settingChoice,.rows button{padding-inline:4px;gap:6px}
+ .settingChoice output{min-width:3.55em;font-size:16px}
+ .settingChoice [role=group]{gap:0}
+ .binds div{grid-template-columns:minmax(0,1fr) repeat(2,minmax(65px,auto));gap:4px}
+ .binds button{white-space:normal;overflow-wrap:anywhere;padding:4px}
+}
+#enginePreview{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 #enginePreview button{flex:1 0 auto;padding:10px;font-size:14px;background:#ffffff0d;border:1px solid #ffffff24;border-radius:6px}
 #enginePreview button:before{content:"▶";color:var(--gold);margin-right:6px}#enginePreview [aria-pressed=true]{border-color:var(--gold);background:#ff78351a}#enginePreview [aria-pressed=true]:before{content:"■"}
 #enginePreview .camOption{flex-basis:100%;font-size:13px;white-space:normal}#enginePreview .camOption:before{content:"○"}#enginePreview .camOption[aria-pressed=true]:before{content:"●"}
-#mixMore>b{display:block;margin:4px 0 10px;font-size:15px}
-#settingsBody .hint{margin:0 0 12px;font-size:14px;line-height:1.45;color:#c4c4c7}
-.rows{display:grid;gap:6px}
-.rows button{display:flex;justify-content:flex-start;gap:14px;min-height:60px;padding:9px 16px;text-align:left;border-radius:3px;border-left:3px solid #ffffff26;background:#1a1716d9;font-size:15px;font-weight:600;line-height:1.25}
-.rows button:hover{background:#312d2bf0;border-left-color:#ff7a45}
-.rows span{flex:1;min-width:0}.rows small{display:block;margin-top:3px;font-size:13px;font-weight:400;color:#b7b7ba}
-.rows b{flex:none;font-size:14px;color:var(--gold)}.rows kbd{flex:none;margin:0}
-.rows button:not(.switch,:has(kbd))::after{content:"›";flex:none;font-size:24px;line-height:1;color:#ffffff70}
-.rows .switch b{color:#b7b7ba}.rows .switch[aria-pressed=true] b{color:#fff}
-.rows .switch::after{content:"";flex:none;width:44px;height:24px;border-radius:12px;background:radial-gradient(circle at 12px 50%,#fff 7.5px,transparent 8.5px) #ffffff2b;transition:background .15s}
-.rows .switch[aria-pressed=true]::after{background:radial-gradient(circle at 32px 50%,#fff 7.5px,transparent 8.5px) var(--red)}
-@media(max-width:700px){
- #settings:not([hidden]){grid-template:auto auto minmax(0,1fr)/minmax(0,1fr)}#settings .head{padding:10px 14px}#settingsTitle{font-size:22px}
- #settingsTabs{flex-direction:row;gap:0;padding:0;border-right:0;border-bottom:1px solid #ffffff14}
- #settingsTabs button{flex:1;min-width:0;flex-direction:column;justify-content:center;gap:3px;min-height:56px;padding:0 2px;font-size:12px;border-left:0;border-bottom:3px solid transparent}
- #settingsTabs [aria-selected=true]{border-bottom-color:#ff7a45;background:linear-gradient(0deg,#d9460a75,transparent)}#settingsTabs small{display:none!important}
- #settingsBody{padding:14px}.rows button{padding:9px 12px}
-}
-@media(max-height:480px){#settings:not([hidden]){grid-template-columns:150px minmax(0,1fr)}#settings .head{padding:5px 12px}#settingsTitle{font-size:20px}#settingsTabs{padding:4px 0;gap:0}#settingsTabs button{min-height:44px;padding:0 12px;font-size:14px}#settingsTabs small{display:none!important}#settingsBody{padding:12px 14px}}
 /* The map fills the screen: the search above it, what to show and how near on it, and the lists beside it. */
 #map:not([hidden]){display:flex;flex-direction:column;width:min(1700px,calc(100vw - 2*var(--pad)));height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 2*min(var(--pad),24px));max-height:none;padding:14px 18px 10px;overflow:hidden}
 #map .head{align-items:center;gap:18px;margin-bottom:12px}#map h1{font-size:28px;margin-top:4px}
