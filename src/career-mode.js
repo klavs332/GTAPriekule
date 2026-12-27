@@ -50,7 +50,7 @@ const euro=n=>Math.round(n).toLocaleString('lv')+' €',litres=n=>n.toFixed(n<10
 const percent=n=>'+'+Math.round(n*100)+' %';
 const DYNO=30;
 export const DARK=.5;
-const jobs={turbo:['Dambja iela 4 · Turbīnas un sprauslas',''],gatis:['Čipošana un jaudas stends',''],degviela:['Degvielas uzpilde',''],placis:['Auto placis',''],krasotava:['Krāsa, buferi, diski, neons un rūsa',''],garazas:['Garāžas taviem auto',''],riepas:['Riepu montāža','']};
+const jobs={turbo:['Dambja iela 4 · Turbīnas un sprauslas',''],gatis:['Čipošana un jaudas stends',''],degviela:['Degvielas uzpilde',''],placis:['Auto placis',''],krasotava:['Krāsa, buferi, diski, neons un rūsa',''],garazas:['Angārs taviem auto',''],riepas:['Riepu montāža','']};
 const type=shop=>shop.id.replace(/\d+$/,''),lotAt=shop=>lots.find(l=>l.id===shop.id),placeOf=lot=>shops.find(p=>p.id===lot.id),whoOpens=shop=>ladder.find(e=>e.id===lotAt(shop).boss).whom;
 
 /** `host`: {panel,paused,notify,clock,sound,map,world,read,save,leave,place,choose,busy,level}. */
@@ -381,7 +381,7 @@ export function careerMode(host){
   if(e.wins&&!full&&!available(e.wins,true))return;
   if(e.wins&&!full)host.choose(e.wins);host.place({x:car.x,z:car.z,dir:car.dir});scene={e,open:null,lot,full};
   $('winRank').textContent=life.done?'Priekules karalis':'Melnais saraksts · '+rank(e)+'. vieta ir tava';
-  $('winName').textContent=e.wins?nameOf(e.wins):lot?placeOf(lot).name:e.name+' ir pārspēts';$('winSay').textContent=(lot&&!e.wins?'Placis ir vaļā, tur var pirkt auto.':full?'Auto ir tavs, bet garāžas ir pilnas: pēc balvas izbūvē jaunu vai izvēlies, kuru auto pārdot.':e.wins?'Atslēgas tavas.':'Savu auto viņš neatdod, bet nauda jau ir tavā makā.')+(lot&&e.wins?' '+placeOf(lot).name+' arī ir vaļā.':'')+' Izvēlies vienu no divām balvām.';
+  $('winName').textContent=e.wins?nameOf(e.wins):lot?placeOf(lot).name:e.name+' ir pārspēts';$('winSay').textContent=(lot&&!e.wins?'Placis ir vaļā, tur var pirkt auto.':full?'Auto ir tavs, bet angārs pilns, pēc balvas nopērc vietu vai izvēlies, kuru auto pārdot.':e.wins?'Atslēgas tavas.':'Savu auto viņš neatdod, bet nauda jau ir tavā makā.')+(lot&&e.wins?' '+placeOf(lot).name+' arī ir vaļā.':'')+' Izvēlies vienu no divām balvām.';
   [...$('winCards').children].forEach((b,i)=>{b.disabled=false;b.className='';b.firstChild.textContent='?';b.lastChild.textContent='Slēgta balva';
    b.onclick=()=>{
     const r=life.choose(i);if(!r)return;scene.open=r;fit();sound.win();
@@ -490,7 +490,7 @@ export function careerMode(host){
  function trade(lot,c){
   const box=$('offers');$('shopSay').textContent='Garāžās nav vietas, tev jau ir '+life.cars.length+' auto. Kuru atdosi, lai ņemtu '+nameOf(c.kind)+' par '+euro(c.price)+'?';box.replaceChildren();
   const room=life.waiting.length?null:life.roomPrice; // one that waits outside would move in first
-  if(room!==null)choice(box,{title:'Izbūvēt '+(s.boxes.length+1)+'. garāžu',text:'Paturi visus. Kopā ar auto '+euro(room+c.price),side:euro(room),disabled:s.money<room+c.price,act:()=>bought(lot,c,null,()=>life.addRoom()==='ok')});
+  if(room!==null)choice(box,{title:'Pirkt '+(s.boxes.length+1)+'. vietu',text:'Paturi visus. Kopā ar auto '+euro(room+c.price),side:euro(room),disabled:s.money<room+c.price,act:()=>bought(lot,c,null,()=>life.addRoom()==='ok')});
   for(const kind of life.cars){
    const paid=life.resale(kind),rest=c.price-paid;
    choice(box,{title:'Pārdot '+nameOf(kind),text:(kind===car.kind?'Ar šo atbrauci. ':'')+(rest>0?'Vēl jāpiemaksā '+euro(rest):'Vēl dabūsi '+euro(-rest)),side:'+'+euro(paid),disabled:s.money<rest,act:()=>bought(lot,c,kind)});

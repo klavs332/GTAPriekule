@@ -125,13 +125,13 @@
   <div id="winCards"><button><b></b><span></span></button><button><b></b><span></span></button></div>
   <button id="winGo" class="gold" hidden>Braukt</button>
  </div>
- <div id="stalls" hidden role="dialog" aria-label="Tavas garāžas">
+ <div id="stalls" hidden role="dialog" aria-label="Tavs angārs">
   <div class="stallTop"><button id="stallBack" aria-label="Atpakaļ uz ceļa"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><p id="stallSay" role="status"></p><b id="stallMoney"></b></div>
   <button id="stallStudio" aria-pressed="false">Studija</button>
   <button id="stallPrev" aria-label="Iepriekšējais auto">‹</button><button id="stallNext" aria-label="Nākamais auto">›</button>
   <div class="stallCard">
    <div id="stallDots"></div>
-   <div class="city" id="stallNo"></div><h1 id="stallName"></h1><p id="stallInfo"></p>
+   <div class="city"><span id="stallNo"></span> · <span id="stallCapacity"></span></div><h1 id="stallName"></h1><p id="stallInfo"></p>
    <div class="actions"><button id="stallSell"><span></span><kbd class="onkey">X</kbd><kbd class="onpad" data-pad="x">X</kbd></button><button id="stallMore"><span>Gadalaiks</span><kbd class="onkey">G</kbd><kbd class="onpad" data-pad="y">Y</kbd></button><button id="stallGo" class="gold"><span></span><kbd class="onkey">Enter</kbd><kbd class="onpad" data-pad="a">A</kbd></button></div>
   </div>
  </div>
@@ -167,7 +167,7 @@
  <div id="toast" role="status"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22S4 14 4 10a8 8 0 1 1 16 0c0 4-8 12-8 12ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg><span id="toastText"></span></div>
  <button id="radar" data-tip="map" aria-label="Atvērt Priekules karti" title="Karte (M)"><canvas id="mini" width="424" height="424"></canvas></button>
  <div class="credits">© OpenStreetMap contributors · © LĢIA · © VZD</div>
- <div id="controls"><div class="onkey"><kbd data-bind="gas">W</kbd><kbd data-bind="left">A</kbd><kbd data-bind="brake">S</kbd><kbd data-bind="right">D</kbd> Braukt</div><div class="onkey"><kbd data-bind="career">O</kbd> Melnais saraksts</div><div class="onkey"><kbd>Esc</kbd> Izvēlne</div><div class="onkey"><kbd data-bind="garage">K</kbd> Garāžas</div><div class="onkey"><kbd data-bind="camera">C</kbd> Kamera</div><div class="onkey"><kbd data-bind="map">M</kbd> Karte</div><div class="onkey"><kbd>Tab</kbd> Kas spēlē</div><div class="onkey catsKey"><kbd>Enter</kbd> Čats</div><div class="onpad"><kbd data-button="gas">RT</kbd> Gāze</div><div class="onpad"><kbd data-button="brake">LT</kbd> Bremzes</div><div class="onpad"><kbd data-button="hand">A</kbd> Rokasbremze</div><div class="onpad"><kbd data-button="camera">Y</kbd> Kamera</div><div class="onpad"><kbd data-button="map">View</kbd> Karte</div><div class="onpad"><kbd data-pad="menu">Menu</kbd> Pauze</div></div>
+ <div id="controls"><div class="onkey"><kbd data-bind="gas">W</kbd><kbd data-bind="left">A</kbd><kbd data-bind="brake">S</kbd><kbd data-bind="right">D</kbd> Braukt</div><div class="onkey"><kbd data-bind="career">O</kbd> Melnais saraksts</div><div class="onkey"><kbd>Esc</kbd> Izvēlne</div><div class="onkey"><kbd data-bind="garage">K</kbd> Angārs</div><div class="onkey"><kbd data-bind="camera">C</kbd> Kamera</div><div class="onkey"><kbd data-bind="map">M</kbd> Karte</div><div class="onkey"><kbd>Tab</kbd> Kas spēlē</div><div class="onkey catsKey"><kbd>Enter</kbd> Čats</div><div class="onpad"><kbd data-button="gas">RT</kbd> Gāze</div><div class="onpad"><kbd data-button="brake">LT</kbd> Bremzes</div><div class="onpad"><kbd data-button="hand">A</kbd> Rokasbremze</div><div class="onpad"><kbd data-button="camera">Y</kbd> Kamera</div><div class="onpad"><kbd data-button="map">View</kbd> Karte</div><div class="onpad"><kbd data-pad="menu">Menu</kbd> Pauze</div></div>
  <div id="meter">
   <svg id="dial" viewBox="0 0 220 204"></svg><svg id="rev" viewBox="0 0 220 204"></svg>
   <svg id="fuel" viewBox="0 0 220 204" aria-hidden="true"><path d="M58.900 181.600A88 88 0 0 0 161.100 181.600"/><path id="fuelBar" pathLength="100" d="M58.900 181.600A88 88 0 0 0 161.100 181.600"/></svg>
@@ -618,7 +618,7 @@
     <details data-kind="races"><summary><svg><use href="#flag-icon"/></svg><span>Sacīkstes</span><em></em></summary><div id="raceItems" class="items"></div></details>
     <details data-kind="shops"><summary><svg><use href="#turbo-icon"/></svg><span>Darbnīcas</span><em></em></summary><div id="shopItems" class="items"></div></details>
     <details data-kind="placis"><summary><svg><use href="#placis-icon"/></svg><span>Auto plači</span><em></em></summary><div id="lotItems" class="items"></div></details>
-    <details data-kind="garazas"><summary><svg><use href="#garazas-icon"/></svg><span>Garāžas</span><em></em></summary><div id="garageItems" class="items"></div></details>
+    <details data-kind="garazas"><summary><svg><use href="#garazas-icon"/></svg><span>Angārs</span><em></em></summary><div id="garageItems" class="items"></div></details>
     <details data-kind="degviela"><summary><svg><use href="#degviela-icon"/></svg><span>Degviela</span><em></em></summary><div id="fuelItems" class="items"></div></details>
     <details data-kind="places"><summary><svg><use href="#spot-icon"/></svg><span>Vietas</span><em></em></summary><div id="destinations" class="items"></div></details>
     <details id="mapMore"><summary><svg><use href="#settings-icon"/></svg><span>Vairāk</span></summary><div class="more">
