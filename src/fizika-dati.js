@@ -168,10 +168,11 @@ export function differences(a,b,path=''){
 }
 
 const original=JSON.parse(JSON.stringify(grounds)),helped=JSON.parse(JSON.stringify(aids));
-const areas={SLIDE:'Slīdiens ar aizmugures piedziņu',PART:'Pusgāze',FEATHER:'Gāzes atlaišana slīdienā',FLIP:'Pārmešanās no nulles nullē',CATCH:'Palīgs ar USB stūri',VERGE:'Divi riteņi ceļmalā'};
+const areas={SLIDE:'Slīdiens ar aizmugures piedziņu',PART:'Pusgāze',FEATHER:'Gāzes atlaišana slīdienā',FLIP:'Pārmešanās no nulles nullē',RING:'Nulle ap priekšējo asi',CATCH:'Palīgs ar USB stūri',VERGE:'Divi riteņi ceļmalā'};
 const does={'SLIDE.lugs':'zem kura apgriezienu daļas ieliek zemāku pārnesumu','SLIDE.tops':'līdz kurai apgriezienu daļai zemāks pārnesums der','SLIDE.foot':'cik daudz tur gāzi slīdienā','SLIDE.far':'līdz kādam leņķim tur gāzi',
  'PART.hold':'no kuras pedāļa vietas tur slīdienu','PART.start':'no kuras pedāļa vietas sāk slīdienu','PART.over':'cik strauji pāriet uz pilnu','PART.turn':'cik daudz jāpagriež','PART.wheel':'cik daudz jāpagriež USB stūre','PART.least':'mazākā spole','PART.rise':'cik ātri ieslēdzas, s','FEATHER.off':'cik ilgi gāze krīt, s',
  'FLIP.wait':'pēc cik ilga laika palīdz, s','FLIP.rise':'cik ātri ieslēdzas, s','FLIP.least':'cik gāzes atstāj','FLIP.far':'no kura leņķa','FLIP.ring':'cik ātrākas nulles drīkst, m/s','FLIP.stay':'cik ilgi atceras, s',
+ 'RING.from':'pēc cik liela pagrieziena sākas, rad','RING.over':'cik pakāpeniski, rad','RING.ring':'cik ātrākam auto palīdz, m/s','RING.angle':'cik tālāk drīkst aizmugure, rad','RING.free':'cik mazāk pretstūrē',
  'CATCH.feel':'cik sekundes uz priekšu jūt aizmuguri','CATCH.from.0':'no kura leņķa palīdz lēni','CATCH.from.1':'no kura leņķa palīdz ātri','CATCH.ring':'kas ir ātri, m/s','CATCH.steer':'cik daudz pretstūrē','CATCH.most':'lielākais pretstūres leņķis','CATCH.over':'cik vēlu pieņem gāzi nost','CATCH.least':'cik gāzes atstāj','CATCH.runs.0':'no kāda griešanās ātruma','CATCH.runs.1':'līdz kādam griešanās ātrumam','VERGE.pull':'cik stipri velk uz malu','VERGE.fast':'virs kāda ātruma vairs neaug, m/s'};
 /** The driver's help that all cars share: [id, control]. */
 export const aidParams=Object.entries(helped).flatMap(([k,o])=>Object.entries(o).flatMap(([n,v])=>(Array.isArray(v)?v.map((x,i)=>[k+'.'+n+'.'+i,x]):[[k+'.'+n,v]]).map(([id,x])=>[id,{...scale(areas[k]+': '+(does[id]||id),id,x)}])));

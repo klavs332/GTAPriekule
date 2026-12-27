@@ -1529,6 +1529,16 @@ test('Rear-wheel drive cuts tight doughnuts on asphalt with the engine singing',
     assert.ok(sum/n>.75,kind+' revs '+(sum/n).toFixed(2));assert.ok(size<13&&!back,kind+' '+size.toFixed(1)+' m, back '+back);
   }
 });
+test('On the keys a rear-wheel drive car turns about its front axle in a doughnut, also when it was rolling',t=>{
+  for(const kind of ['c5','bmw','cls500','e91','e46t','e36','e39','e90','m4'])for(const [from,way] of [[0,'wd'],[20,'wa'],[30,'wd']]){
+    const r=rig(kind),{c}=r,{a,b}=specs[kind].mass,front=[],rear=[];if(from)r.run('w',c=>kmh(c)>=from);
+    r.run(way,15,(c,t)=>{c.x=(c.x||0)+Math.sin(c.dir+c.slip)*c.speed*.01;c.z=(c.z||0)-Math.cos(c.dir+c.slip)*c.speed*.01;
+      if(t>12){const s=Math.sin(c.dir),k=Math.cos(c.dir);front.push([c.x+s*a,c.z-k*a]);rear.push([c.x-s*b,c.z+k*b])}});
+    const size=p=>Math.max(...[0,1].map(i=>Math.max(...p.map(q=>q[i]))-Math.min(...p.map(q=>q[i])))),f=size(front),q=size(rear);
+    const what=`${kind} from ${from} km/h: the front axle keeps within ${f.toFixed(1)} m, the tail within ${q.toFixed(1)} m`;
+    t.diagnostic(what);assert.ok(f<3.5&&f<q*.6,what);
+  }
+});
 test('On the keys a rear-wheel drive car goes from one doughnut straight into the other way round, over and over',t=>{
   for(const kind of ['bmw','e91','e46t','e36','e39','e90','m4']){
     const r=rig(kind),{c}=r,cut=specs[kind].engine.limiter.cut;r.run('wd',3);

@@ -83,13 +83,17 @@ const PART={hold:.42,start:.52,over:.12,turn:.75,wheel:.5,least:.6,rise:.12};
 // `rise` more, to `least` of the wheelspin, until the car is within `far` radians of straight, and then the revs climb again. For the
 // new ring, until the wheel has been straight for `stay` seconds, the tail may come right round from `ring` m/s more, so it is as tight as the old one.
 const FLIP={wait:.12,rise:.12,least:.3,far:.3,ring:2,stay:.4};
+// Rear-wheel drive on asphalt, on keys or a gamepad, with the wheel hard over and the foot down, `from` radians round and fully `over` more: more than
+// a street corner, so he wants a doughnut, also when the car was rolling. Up to `ring` m/s more the tail may come right round, `angle` radians
+// farther than else, he takes the lower gear, and while the car still runs he meets the tail `free` less, until it turns about its front axle.
+const RING={from:1.6,over:.6,ring:11,angle:.1,free:1};
 // A real wheel has no seat to feel the tail with, so with rear-wheel drive he is helped a little. Once the tail is, or in `feel` seconds
 // will be, farther out than `from` radians (slow, faster than `ring` m/s), the front wheels turn `steer` of the rest towards the slide by
 // themselves, `most` radians at the utmost. Only while the tail still runs away, faster than `runs[0]` rad/s and fully at `runs[1]`, he also
 // eases off the throttle: over `over` radians more the wheelspin falls to `least` of it. In a slide that is held the engine sings on.
 const CATCH={feel:.3,from:[.8,.2],ring:7,steer:.8,most:.3,over:.3,least:.25,runs:[.2,.8]};
 /** What the driver does for the player in every car, for fizika.js like `grounds`. */
-export const aids={SLIDE,PART,FEATHER,FLIP,CATCH,VERGE};
+export const aids={SLIDE,PART,FEATHER,FLIP,RING,CATCH,VERGE};
 const watts=new WeakMap();
 /** Peak engine power per kilo of car, W/kg. */
 function punch(spec){
@@ -97,7 +101,7 @@ function punch(spec){
  return watts.get(spec);
 }
 const fresh=(id,spec)=>({id,v:0,wf:0,wr:0,af:0,ar:0,ax:0,ay:0,throttle:0,brake:0,demand:0,close:1,next:0,ring:0,aft:false,
- ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,nmF:0,nmR:0,absF:1,absR:1,absOn:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,drift:0,thrown:false,flung:false,push:0,flip:0,again:0,kick:0,kicked:false,held:0,lever:0,far:0,alert:0,
+ ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,nmF:0,nmR:0,absF:1,absR:1,absOn:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,drift:0,thrown:false,flung:false,push:0,flip:0,again:0,round:0,kick:0,kicked:false,held:0,lever:0,far:0,alert:0,
  engine:{rpm:spec.engine.idle,gear:0,shift:0,throttle:0,load:0,boost:0,cutting:false,limiting:false,time:0,events:[]},
  body:{roll:0,pitch:0,heave:0}});
 
@@ -228,13 +232,16 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   p.ring=clamp(p.ring+(asks?dt/spins.rise:-dt/.25),0,1);
  }else p.ring=0;
  const aft=p.ring>(p.aft?0:.5);if(aft!==p.aft){p.aft=aft;p.lock=false} // the engine meets the other axle through the clutch
+ const holds=spec.drive==='rear'&&!own&&!input.racing&&!input.patrol&&!input.hand&&!c.braking&&!revving&&felt>.8&&Math.abs(turn)>.8;
+ p.round=holds?Math.min(9,Math.max(0,p.round+Math.sign(turn)*r*dt)):Math.max(0,p.round-dt*8);
+ const rings=clamp((p.round-RING.from)/RING.over,0,1);
  const burn=spins?p.ring?spins:null:spec.drive==='rear'&&!snow&&!loose&&felt>.3&&!c.braking&&spec.driver.burn||null;
  const sings=spins?p.ring:burn?clamp(Math.max(Math.abs(turn),own?Math.abs(slipping)*4:0)*1.6-.2,0,1):0;
  const flips=spec.drive==='rear'&&!own&&!input.racing&&!input.patrol&&!input.hand&&!c.braking&&!revving&&u>-1&&speed>1&&felt>.3&&Math.abs(turn)>.7&&turn*slipping>.1;
  p.flip=flips?Math.min(1,p.flip+dt):Math.max(0,p.flip-dt*4);
  const flip=flips?clamp((p.flip-FLIP.wait)/FLIP.rise,0,1)*clamp((Math.abs(slipping)-.1)/FLIP.far,0,1):0;
  p.again=!input.forward||input.hand?0:flip?FLIP.stay:turn?p.again:Math.max(0,p.again-dt);
- const angle=burn?burn.angle[1]+(burn.angle[0]-burn.angle[1])*clamp((burn.ring+(p.again?FLIP.ring:0)-speed)/4,0,1):0;
+ const angle=burn?burn.angle[1]+(burn.angle[0]+RING.angle*rings-burn.angle[1])*clamp((burn.ring+Math.max(p.again?FLIP.ring:0,RING.ring*rings)-speed)/4,0,1):0;
  // Rear- or four-wheel drive sideways, on any ground: from the pull at the handbrake until a moment after the slide, from one bend to the next, he keeps the engine
  // in its power. `drift` is what is left of that moment. The computer lifts off to catch a slide, so not in his car, nor in that of the police.
  // In a tight bend at walking pace the middle of the car goes sideways too, but its rear wheels roll or are pushed the other way. That is no slide.
@@ -280,7 +287,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const saved=1-(1-CATCH.least)*clamp(wide/CATCH.over,0,1)*clamp((Math.sign(tail)*swings-CATCH.runs[0])/(CATCH.runs[1]-CATCH.runs[0]),0,1);
  // AWD normally has extra automatic countersteer on snow. Ease it off near the limiter.
  const assist=turn*slipping<0?1-icePower*(spec.coupling?.85:.14):1;
- const target=own?clamp(turn*.61+Math.sign(tail)*Math.min(CATCH.most,wide*CATCH.steer),-.61,.61):clamp((turn*lock+caught*assist)*(1-over)+clamp(going,-.66,.66)*over,-.66,.66);
+ const target=own?clamp(turn*.61+Math.sign(tail)*Math.min(CATCH.most,wide*CATCH.steer),-.61,.61):clamp((turn*lock+caught*assist*(1-(burn?RING.free*rings*clamp((speed-5)/3,0,1):0)))*(1-over)+clamp(going,-.66,.66)*over,-.66,.66);
  // `keeps`: as long as the key is held on the throttle the front wheels stay `keeps[0]` radians into the bend. Only when the
  // tail is, or soon will be, farther out than `keeps[1]` does he meet it, fully `keeps[2]` later.
  const into=play?.keeps&&!own&&turn&&felt>.3&&!c.braking&&!input.hand&&turn*going<0?clamp(1-(Math.abs(going)-play.keeps[1])/play.keeps[2],0,1):0;
@@ -326,8 +333,8 @@ export function move(c,dt,input,type,slope,spec,snow=false){
      &&curve(E.torque,e.rpm*taller/B.ratios[e.gear])*taller>curve(E.torque,e.rpm)*B.ratios[e.gear];
     // In a slide held with four driven wheels, thrown round with two in front or burning rubber with two behind, he wants revs: he takes the
     // lower gear if the car is slow enough for it, also with the handbrake still up, and does not give it up again just because the wheels have run into the cut.
-    const keen=full&&(p.hold>.5||hard&&Math.abs(slipping)>.06||p.flung||sings>.5&&sideways||grassGas>.8),low=E.limiter.cut*.82;
-    const up=full||p.drift?faded&&!keen&&!p.drift||p.cuts>1&&p.limit>((keen||digs&&slides)&&road*B.ratios[e.gear]<low?4:sideways||c.locked||road*B.ratios[e.gear]<E.limiter.cut*.75?1.6:E.limiter.hold)
+    const keen=full&&(p.hold>.5||hard&&Math.abs(slipping)>.06||p.flung||sings>.5&&(sideways||rings>.3)||grassGas>.8),low=E.limiter.cut*.82;
+    const up=full||p.drift?faded&&!keen&&!p.drift||p.cuts>1&&p.limit>((keen||digs&&slides)&&road*B.ratios[e.gear]<low?rings>.5?Infinity:4:sideways||c.locked||road*B.ratios[e.gear]<E.limiter.cut*.75?1.6:E.limiter.hold)
      :e.rpm>B.early+(E.limiter.cut-600-B.early)*p.demand**2&&(!c.braking)&&road*B.ratios[e.gear+1]>E.idle*1.45;
     const lower=e.gear>0?road*B.ratios[e.gear-1]:Infinity;
     const down=lower<(full?B.kick:B.lug*B.ratios[Math.max(0,e.gear-1)]/B.ratios[e.gear])&&!sideways||keen&&lower<low||digs&&slides&&(poised||road*B.ratios[e.gear]<E.limiter.cut*SLIDE.lugs)&&lower<E.limiter.cut*SLIDE.tops;
