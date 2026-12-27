@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
+import {PACKED_ICE} from '../src/gramzda-ice.js';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:"export * from './town.js';export {move} from './dynamics.js';export {plunge,sink,sinking,openWater,DOWN} from './sink.js';export {spray} from './snow.js';export {tyreSmoke} from './tyre-smoke.js';export {Scene,PerspectiveCamera} from 'three'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary'}});
 // The season is read once from the address, so each one is its own copy of the game.
 const load=async search=>{
@@ -56,6 +57,21 @@ test('Streams stay open in winter',()=>{
   if(!winter.onPond(x,z)&&summer.blocked(x,z)){n++;assert.equal(winter.blocked(x,z,.88,false,true,true),true)}
  }
  assert.ok(n>20,'only '+n+' places checked');
+});
+test('On ice full throttle can spin the car, but lifting early saves the slide',()=>{
+ for(const kind of ['bmw','a4'])for(const ice of [winter.ICE,PACKED_ICE]){
+  const ground=[ice,ice,ice,ice];
+  function corner(forward,release=500){
+   const c={speed:50/3.6,turn:0,steer:0,slip:0,spin:0},keys={...idle,right:true,forward};
+   for(let i=0;i<500;i++){
+    winter.move(c,.01,i<release?keys:idle,ground,0,winter.specs[kind],true);
+    if(c.speed<0)return true; // the tail has overtaken the nose
+   }
+   return false;
+  }
+  assert.ok(corner(1),kind+' on '+ice);
+  assert.ok(!corner(.65)&&!corner(1,150),kind+' on '+ice);
+ }
 });
 test('Cars cross the ice, slide on it and leave by the bank',t=>{
  for(const kind of ['bmw','golf','golf3','bora','t5']){
