@@ -47,7 +47,7 @@ if(typeof location!=='undefined'&&typeof document!=='undefined'){
  const strip=plain({origin:location.origin,search:location.search,installed:installed()}),back=receive({hash:location.hash,referrer:document.referrer,storage});
  if(strip!==null)location.replace(location.pathname+strip+location.hash);
  else if(back!==null)history.replaceState(null,'',location.pathname+location.search+back);
- else if(ask({origin:location.origin,agent:navigator.userAgent,storage})){
+ else if(!installed()&&ask({origin:location.origin,agent:navigator.userAgent,storage})){
   // The game goes on loading meanwhile. If the old address does not answer at once, nobody waits for it.
   const stop=new AbortController();setTimeout(()=>stop.abort(),3000);
   fetch(OLD+'/parcelt',{cache:'no-store',credentials:'omit',signal:stop.signal}).then(r=>{

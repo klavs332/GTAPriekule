@@ -12,15 +12,18 @@ const kept=key=>({
 });
 /** What the player of a computer has chosen: 'atra', 'viegla', 'videja', 'pilna', 'ultra', 'ultraplus' or '' for the computer to decide. */
 export const graphicsChoice=kept('priekule-grafika-datoram');
-/** What the player of a phone has chosen in the settings: 'atra', 'viegla', 'videja' or ''. */
+/** What the player of a phone has chosen in the settings: 'atra', 'viegla', 'videja', 'hd' or ''. */
 export const phoneChoice=kept('priekule-grafika-telefonam');
 /** The level of the last game, for the pictures that are fetched before the next one runs. */
 export const lastGraphics=kept('priekule-grafika-pedeja');
-export const graphicsNames={atra:'Ātra',viegla:'Viegla',videja:'Vidēja',pilna:'Parasta',ultra:'Ultra',ultraplus:'Ultra+'};
+export const graphicsNames={atra:'Ātra',viegla:'Viegla',videja:'Vidēja',hd:'HD',pilna:'Parasta',ultra:'Ultra',ultraplus:'Ultra+'};
 /** The middle level is too much for the memory that Safari gives a page, so an iPhone is not offered it. `drawn` is what it has now. */
-export const graphicsKinds=(drawn='')=>['',...Object.keys(graphicsNames)].filter(k=>!touch||!['pilna','ultra','ultraplus'].includes(k)&&(k!=='videja'||/Android/.test(navigator.userAgent)||drawn===k));
+export const graphicsKinds=(drawn='',phone=touch,android=/Android/.test(globalThis.navigator?.userAgent))=>phone?
+ android||drawn==='videja'?['','atra','viegla','videja','hd']:['','atra','viegla','hd']:
+ ['','atra','viegla','videja','pilna','ultra','ultraplus'];
 /** What to tell about each choice. */
 export const graphicsSays={'':xbox?'Xbox sāk ar vieglu grafiku. Vari izvēlēties citu līmeni.':touch?'Telefons izvēlas pats. Ja spēle bremzē, nākamreiz tā sāksies ar vieglāku.':'Dators izvēlas pats. Ja spēle bremzē, nākamreiz tā sāksies ar vieglāku.',
  atra:`Vienkāršākais attēls un vismazākā slodze. Vājam ${touch?'telefonam':'datoram vai ja spēle nokrīt'}.`,viegla:'Mazāk detaļu, vienkāršākas ēnas un tuvāks skats.',videja:'Pilnie auto un mājas, bet bez zāles stiebriem un smagākajiem efektiem.',
+ hd:'Asāks attēls, smalkākas auto ēnas un kustīgi mākoņi. Jaudīgiem telefoniem.',
  pilna:'Viss, kas pilsētā ir: zāle, ēnas un atspīdumi.',ultra:'Attēls ekrāna pilnajā asumā, smalkākas virsmas un ēnas. Vajag jaudīgu videokarti.',
  ultraplus:'Gludākas malas, smalkākas ēnas un skaidrāki atspulgi uz auto un slapjas ielas. Jaudīgiem datoriem.'};

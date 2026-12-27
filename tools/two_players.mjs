@@ -39,6 +39,7 @@ try{
     const {sessionId}=await call('Target.attachToTarget',{targetId,flatten:true});
     const c=(m,p)=>call(m,p,sessionId);
     await c('Runtime.enable');await c('Page.enable');
+    await c('Page.addScriptToEvaluateOnNewDocument',{source:"Object.defineProperty(navigator,'standalone',{value:true})"});
     // How to steer is asked before anything else on a phone, see touch-steer.js.
     if(phone)await c('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('priekule.sturesana','pogas')}catch{}"});
     const page={c,

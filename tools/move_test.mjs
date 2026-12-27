@@ -17,12 +17,31 @@ function box(values={},most=Infinity){
     key(i){return Object.keys(this)[i]??null},get length(){return Object.keys(this).length}});
   return Object.assign(s,values);
 }
-const code=/<script>([\s\S]*)<\/script>/.exec(movePage(MOVE.to))[1];
-/** Where the page at the old address sends the browser. */
-function leave(at,storage,icon=false){
-  const url=new URL(at,OLD);let to='';
-  vm.runInNewContext(code,{location:{pathname:url.pathname,search:url.search,hash:url.hash,replace(u){to=u}},localStorage:storage,document:{getElementById:()=>({})},navigator:{},matchMedia:q=>({matches:icon&&q.includes('standalone')}),URLSearchParams,TextEncoder,btoa});
-  return new URL(to,OLD);
+/** Run the actual handover script. Only the visible visits should wait for the intro. */
+function leave(at,storage,{skip=false,still=false,icon=false}={}){
+  const url=new URL(at,OLD),intro=url.pathname!=='/parcelt',link={},button={};
+  const page=movePage(MOVE.to,intro),code=/<script>([\s\S]*)<\/script>/.exec(page)[1];
+  assert.equal(page.includes('id="skip"'),intro);
+  if(intro){
+    assert.ok(page.includes('<span>'+MOVE.from+'</span>'));
+    assert.ok(page.includes('<span>'+new URL(MOVE.to).host+'</span>'));
+  }
+  let to='',timer,delay;
+  vm.runInNewContext(code,{
+    location:{pathname:url.pathname,search:url.search,hash:url.hash,replace(u){to=u}},
+    localStorage:storage,URLSearchParams,TextEncoder,btoa,
+    document:{getElementById:id=>id==='a'?link:button},
+    navigator:{},matchMedia:q=>({matches:q.includes('standalone')?icon:still}),setTimeout(fn,ms){timer=fn;delay=ms},clearTimeout(){timer=null}
+  });
+  if(icon){assert.equal(timer,undefined);return new URL(to,OLD)}
+  if(intro){
+    assert.equal(to,'');
+    assert.equal(delay,still?2200:5600);
+    if(skip)button.onclick();else timer();
+    assert.equal(timer,null);
+  }else assert.equal(timer,undefined);
+  assert.equal(to,link.href);
+  return new URL(to);
 }
 const referrer=OLD+'/',old={'priekule.karjera':'{"money":7600,"vārds":"Jānis 🚗"}','priekule.s2.karjera':'{}','priekule.name':'Žanis','priekule-grafika':'ultra','priekule.spoks.a':'x'.repeat(100)};
 
@@ -32,6 +51,11 @@ test('Everything comes along, and so does the link',()=>{
   assert.equal(u.origin+u.pathname+u.search,NEW+'/?ziema&istaba=ABC');
   assert.equal(receive({hash:u.hash,referrer,storage:here}),'#skats=1,2,3');
   assert.deepEqual({...here},{...old,'priekule-parcelts':'1'});
+});
+test('Skipping and reduced motion keep exactly the same destination and progress',()=>{
+  const visit=options=>leave('/Priekule.html?istaba=ABC#boss',box(old),options).href;
+  assert.equal(visit({skip:true}),visit());
+  assert.equal(visit({still:true}),visit());
 });
 test('A first visit to the new address goes there and back',()=>{
   const here=box();assert.equal(ask({origin:NEW,agent:'Firefox',storage:here}),true);
@@ -46,8 +70,8 @@ test('A first visit to the new address goes there and back',()=>{
   assert.equal(ask({origin:NEW,agent:'Firefox',storage:null}),false);
 });
 test('The game on the home screen stays where its progress is',()=>{
-  assert.equal(leave('/',box(old),true).href,OLD+'/?ikona=1');
-  assert.equal(leave('/?ziema#boss',box(old),true).href,OLD+'/?ziema&ikona=1#boss');
+  assert.equal(leave('/',box(old),{icon:true}).href,OLD+'/?ikona=1');
+  assert.equal(leave('/?ziema#boss',box(old),{icon:true}).href,OLD+'/?ziema&ikona=1#boss');
   const at=(search,installed=false,origin=OLD)=>plain({origin,search,installed});
   assert.equal(at('?ziema&ikona=1',true),null);assert.equal(at('?ziema'),null);assert.equal(at('?ikona=1',false,NEW),null);
   assert.equal(at('?ikona=1'),'');assert.equal(at('?istaba=ABC&ikona=1'),'?istaba=ABC');

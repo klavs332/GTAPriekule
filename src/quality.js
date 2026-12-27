@@ -1,8 +1,8 @@
-// Each graphics level remembers its own scale. Phones give up at most three tenths of the width and height for 60 even
-// frames: between 45 and 60 every third or fourth one comes late, which is seen sooner than a little less detail.
+// Each graphics level remembers its own scale. HD can halve its higher starting resolution for even frames.
 export const pictureSettings={
  poor:{key:'priekule.asums.atra',lowest:.55,rate:60},
  light:{key:'priekule.asums',lowest:.7,rate:60},
+ hd:{key:'priekule.asums.hd',lowest:.5,rate:60},
  medium:{key:'priekule.asums.videja',lowest:.7,rate:60},
  full:{key:'priekule.kvalitate',lowest:.55,rate:60},
  ultra:{key:'priekule.kvalitate.ultra',lowest:.5,rate:60}

@@ -1,6 +1,7 @@
-// The mechanic at Hades Garage. The workshop suit and moving joints come from
+// The mechanic at H.G. The workshop suit and moving joints come from
 // the same rig as Gatis. Shape the skin and the roots of the beard together.
 import * as T from 'three';
+import {HG} from '../places.js';
 import {portraitActor} from './team/actor.js';
 import {svilpe} from './team/profiles.js';
 
@@ -32,8 +33,8 @@ function groom(row,p,st,tris,color){
 }
 
 export async function mechanic(){
- const {actor}=await portraitActor(svilpe.index,svilpe,{groom,badge:'HADES'});
- actor.group.name='Hades Garage · '+svilpe.name;
+ const {actor}=await portraitActor(svilpe.index,svilpe,{groom,badge:HG});
+ actor.group.name=HG+' · '+svilpe.name;
  actor.group.traverse(o=>{
   if(/skin|hair/.test(o.name))o.receiveShadow=false;
   if(/skin|clothes/.test(o.name)){

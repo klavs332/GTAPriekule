@@ -20,7 +20,7 @@ import {CALM,FAST,evenPace,screenWatch} from './quality.js';
 import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,rainy,rememberRain,seasonLink} from './season.js';
-import {touch,apple,level,poor,ultra,plus,graphicsChoice,phoneChoice,below,nameOf,slept,stepDown,phoneFallback,takeFall,underway,diedWhere,sceneWatch,cardName} from './device.js';
+import {touch,apple,level,poor,ultra,hd,drawn,graphicsChoice,phoneChoice,below,slept,stepDown,phoneFallback,takeFall,underway,diedWhere,sceneWatch,cardName} from './device.js';
 import {xbox,guestName} from './xbox.js';
 import {graphicsKinds,graphicsNames,graphicsSays} from './graphics-choice.js';
 import {frameMeter,framePanel} from './fps.js';
@@ -35,7 +35,6 @@ import {hasNews,showNews,watchRelease} from './news.js';
 import {progress} from './loading.js';
 import {cover as loadingAgain} from './cover.js';
 import {touchSteer,cards,ways} from './touch-steer.js';
-import {setupInstall} from './install.js';
 import {gamepad,labels,travel} from './gamepad.js';
 import {wheel} from './wheel.js';
 import {wheelSetup} from './wheel-setup.js';
@@ -63,8 +62,9 @@ import {parsePlace} from './place-report.js';
 import {carsIn,lookIn,storyIn,FIRST,TOLD,collection} from './career.js';
 import {ONE_BY_ONE,storyMode,OPENING,DITCH} from './story-mode.js';
 const BEGINNING=new Set([...OPENING,DITCH]); // these have the Getz and the place of the first race around them
+const oldWorkshopScene='hades-garage'; // links and saved replays from before the rename
 /** The acted scenes in the order of the story. */
-const TALE=['tomasa-leciens','pie-gaismas','getza-logs','gravis','atlikums','atlikums-golfs','septita-vieta','pirma-vizite','veltas-ieraksts','hades-garage','asas-riepas','kurs-filmeja','prieksnieks','tresa-vieta','tresa-vieta-pec','par-gati','klava-noteikums','visa-priekule','priekules-karalis','pec-titriem'];
+const TALE=['tomasa-leciens','pie-gaismas','getza-logs','gravis','atlikums','atlikums-golfs','septita-vieta','pirma-vizite','veltas-ieraksts','hg','asas-riepas','kurs-filmeja','prieksnieks','tresa-vieta','tresa-vieta-pec','par-gati','klava-noteikums','visa-priekule','priekules-karalis','pec-titriem'];
 import {teamView} from './film/team/view.js';
 import {films,scenes} from './film/player.js';
 import {H as groundHeight} from './height.js';
@@ -117,7 +117,7 @@ function notify(s,duration=2100,destination){
 }
 /** The graphics have been slow for half a minute. A level the player has chosen stays until they change it. */
 function tooHeavy(){
- const lighter=graphicsNames[below(nameOf({level,poor,ultra,plus}))],what=touch?'telefonam':'datoram';
+ const lighter=graphicsNames[below(drawn)],what=touch?'telefonam':'datoram';
  tell((touch?phoneChoice:graphicsChoice).value?`Šī grafika ${what} ir par smagu. Iestatījumos pie “Grafika” izvēlies “${lighter}”, un spēle ies gludāk`
   :`Šī grafika ${what} ir par smagu. Nākamreiz spēle sāksies ar vieglāku un ies gludāk`,7000);
 }
@@ -218,7 +218,7 @@ async function run(){
  // #sakums tells the beginning again to someone who has heard it.
  const again=location.hash==='#sakums';if(again)history.replaceState(null,'',location.pathname+location.search);
  // #aina=getza-logs shows one acted scene again and changes nothing in the game that is saved.
- const reel=Object.hasOwn(scenes,params.get('aina')||'')?params.get('aina'):'';if(reel)history.replaceState(null,'',location.pathname+location.search);
+ const requested=params.get('aina'),reel=requested===oldWorkshopScene?'hg':Object.hasOwn(scenes,requested||'')?requested:'';if(reel)history.replaceState(null,'',location.pathname+location.search);
  let act;
  /** Which car he sits in, and its files. Asked again after the start page: there he may have gone into a room. */
  async function choose(){
@@ -287,7 +287,7 @@ async function run(){
      :'Svarīgāks ir kadru skaits. Ja videokarte netiks līdzi, attēls būs mazāk ass',6000);
  };
  // The graphics of a computer or a phone. Everything in the town is made for one level, so a new one starts with the next loading.
- const chosen=touch?phoneChoice:graphicsChoice,drawn=nameOf({level,poor,ultra,plus}),drawnFor=chosen.value;
+ const chosen=touch?phoneChoice:graphicsChoice,drawnFor=chosen.value;
  const kinds=graphicsKinds(drawn);
  function looksLike(){
    const now=chosen.value;
@@ -338,20 +338,21 @@ async function run(){
  fitView();
  // The frame rate and the graphics level beside the clock, off until somebody wants to know.
  // 'ja' is that line, 'viss' the panel below it with the lows and the graph.
+ const graphicsLevel=hd||ultra?drawn:poor?'poor':level;
  const rateKinds=['nē','ja','viss'];let fps=null,rateKind;
  function showRate(kind){
-   rateKind=rateKinds.includes(kind)?kind:'nē';const on=rateKind!=='nē',all=rateKind==='viss',name=ultra?drawn:poor?'poor':level;
-   fps=all?framePanel(name,$):on?frameMeter(name,text=>{$('fps').textContent=text}):null;
+   rateKind=rateKinds.includes(kind)?kind:'nē';const on=rateKind!=='nē',all=rateKind==='viss';
+   fps=all?framePanel(graphicsLevel,$):on?frameMeter(graphicsLevel,text=>{$('fps').textContent=text}):null;
    $('fps').textContent='';$('fps').hidden=!on||all;$('fpsPanel').hidden=!all;
    for(const [button,state,yes] of [['showFps','fpsState',on],['showFpsAll','fpsAllState',all]]){$(state).textContent=yes?'Rāda':'Nerāda';$(button).setAttribute('aria-pressed',String(yes))}
  }
  const setRate=kind=>{showRate(kind);save('fps',rateKind)},switchRate=()=>setRate(rateKinds[(rateKinds.indexOf(rateKind)+1)%3]);
  showRate(read('fps'));$('showFps').onclick=()=>setRate(fps?'nē':'ja');$('showFpsAll').onclick=()=>setRate(rateKind==='viss'?'ja':'viss');
  // Where the time of every frame goes, saved as a file for those who work on it.
- const recorder=perfPanel({find:$,read,save,address:location.href,say:notify,info:()=>({versija:updates[0].version,grafika:ultra?drawn:poor?'poor':level,ziema:winter,telefons:touch,ekranaHz:hertz,kadruIzvele:rate,videokarte:cardName(),
+ const recorder=perfPanel({find:$,read,save,address:location.href,say:notify,info:()=>({versija:updates[0].version,grafika:graphicsLevel,ziema:winter,telefons:touch,ekranaHz:hertz,kadruIzvele:rate,videokarte:cardName(),
    parluks:navigator.userAgent,kodoli:navigator.hardwareConcurrency||0,atminaGB:navigator.deviceMemory||0,ekrans:[globalThis.screen.width,globalThis.screen.height,devicePixelRatio],attels:[$('scene').width,$('scene').height]})});
  // Why the frames of all players are uneven, in sums without a name. Always on, for everybody.
- {const counter=hitchCount();if(sendHitches(counter,()=>({versija:updates[0].version,grafika:ultra?drawn:poor?'poor':level,telefons:touch,ziema:winter,karte:counter.card+(apple?` ${Math.min(globalThis.screen.width,globalThis.screen.height)}x${Math.max(globalThis.screen.width,globalThis.screen.height)}`:''),
+ {const counter=hitchCount();if(sendHitches(counter,()=>({versija:updates[0].version,grafika:graphicsLevel,telefons:touch,ziema:winter,karte:counter.card+(apple?` ${Math.min(globalThis.screen.width,globalThis.screen.height)}x${Math.max(globalThis.screen.width,globalThis.screen.height)}`:''),
   b:[world.sharp,world.far,steady.every>1?1:0].map(v=>Math.round(v*100))}))){perf.count(counter);if(diedWhere())counter.tell('nokrita, '+diedWhere())}}
  // How strong the opponents of the career are, see difficulty.js. A race that is on keeps what it began with.
  let difficulty=Object.hasOwn(levels,read('grutiba'))?read('grutiba'):NORMAL;
@@ -702,7 +703,7 @@ async function run(){
    const others=company().concat(mode.others());
    world.draw(0,surface().type,mode.gate||(next&&trial.gates[next]),0,0,others,{i:errand.goal??-1,act:'',cargo:errand.cargo,mood:0,shop:mode.shop,races:mode.races},[],mode.course,mode.driftTrack,calmTown()?passing:null);
  }
- const DURING=new Set(['','menu','settings','wheel','install','updates','saves','story','team','account','spot','howto','named','leaders','steerPick','steerHold']); // open while the story is told
+ const DURING=new Set(['','menu','settings','wheel','updates','saves','story','team','account','spot','howto','named','leaders','steerPick','steerHold']); // open while the story is told
  function stopRace(){
    race=running=false;next=0;$('clock').hidden=true;
  }
@@ -988,10 +989,10 @@ async function run(){
    if(paused==='story')return panel('');
    let seen=0,next=false;
    for(const [id,b] of reels){
-     const had=mode.life.seen(id)||mode.told(id),boss=mode.reelOf(id);seen+=had;b.disabled=!had||noFilms||story.active;
+     const had=mode.life.seen(id)||mode.told(id)||(id==='hg'&&mode.life.seen(oldWorkshopScene)),boss=mode.reelOf(id);seen+=had;b.disabled=!had||noFilms||story.active;
      const now=!had&&!next;if(now)next=true;
      b.className=had?'seen':now?'now':'';b.querySelector('use').setAttribute('href',had?'#play-icon':'#lock-icon');
-     b.querySelector('span').textContent=had?'Noskatīties vēlreiz':id==='asas-riepas'?'Kad pirmo reizi maini riepas':id==='hades-garage'?'Kad pēc remonta vai uzlabojuma izej no Hades Garage':boss?(now?'Nākamā aina · ':'')+boss:'Spēles sākumā';
+     b.querySelector('span').textContent=had?'Noskatīties vēlreiz':id==='asas-riepas'?'Kad pirmo reizi maini riepas':id==='hg'?'Kad pēc remonta vai uzlabojuma izej no darbnīcas “'+scenes[id].shop.short+'”':boss?(now?'Nākamā aina · ':'')+boss:'Spēles sākumā';
    }
    $('storyNext').textContent=mode.lines[0];$('storyBar').style.transform='scaleX('+seen/reels.length+')';$('storyCount').textContent=seen+' no '+reels.length+' ainām';
    $('storySay').hidden=!noFilms;$('storySay').textContent=world.basicView?'Bez WebGL 2 stāsts turpinās bez filmām.':'Ar grafiku “Ātra” ainas nerāda, bet stāsts iet uz priekšu tāpat.';
@@ -1434,8 +1435,6 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
    if(at){save('resume','null');notify(winter?'Ziema · sniegs un ledus, rokasbremze palaiž driftā':december?'Decembra rīts · vasaras saķere':rainy?'Vasaras lietus':'Vasara',4200)}
  }
  if(preview||model)world.inspect();
- const installable=setupInstall(()=>{if(paused==='install')panel('')});
- $('goInstall').onclick=()=>panel('install');
  nameless=net.available&&!reel&&!isName(read('name'));unsteered=touch&&(!steer.way||steer.way==='svere');
  if((act===0||reel)&&location.hash.length<=1){
    world.draw(0,surface().type,null,0,0,mode.others()); // the Golf stands on the grid
@@ -1457,7 +1456,7 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
  else if(where)waiting.unshift([`Spēle iepriekš nokrita${where}. Aizver citas cilnes un lietotnes, telefonam pietrūkst atmiņas`,8000]);
  if(waiting.length)notify(...waiting.shift());
  if(!story.active&&mode.life.waiting.length)tell('Garāžas ir pilnas. '+mode.life.waiting.length+' auto gaida vietu: '+(touch?'atver garāžas un izlem':'spied K un izlem')+', vai izbūvēt jaunu garāžu vai kādu pārdot',6500);
- // First draw the street. An invitation comes before the news, the installation can wait.
+ // First draw the street. An invitation comes before the news.
  if(front)save('versija',updates[0].version); // the start page has shown them
  newsPending=!film.active&&hasNews(read,save);
  function opening(){
@@ -1467,9 +1466,6 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
      if(read('name'))enter(invited);else panel('lobby');
    }else if(front?.lobby&&!story.active)panel('lobby');
    else if(newsPending)panel('updates');
-   else if(!story.active&&!guide.on&&installable&&read('ekrans')===null){
-     setTimeout(()=>{if(!paused){save('ekrans','redzets');panel('install')}},200);
-   }
  }
  function watchWho(){
    cats.start();

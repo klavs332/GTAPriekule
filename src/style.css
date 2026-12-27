@@ -222,6 +222,8 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 .songs span{grid-column:1/-1;align-self:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .songs .next{grid-column:1/-1}
 #graphics [data-kind=ultraplus]{grid-column:1/-1}
+#graphics:has([data-kind=hd]){display:flex;flex-wrap:wrap}
+#graphics button{flex:1 1 74px}
 #graphicsState{color:var(--gold);font-weight:600}
 #graphicsNote{margin:9px 0 0;min-height:2.9em;font-size:13px;line-height:1.45;color:#c4c4c7}
 #graphicsNow{width:100%;min-height:46px;margin-top:10px;font-weight:700}
@@ -278,15 +280,6 @@ body.pad :is(#menu button:not(.gold),.rows) kbd{display:none}
  #overlay:has(#menu:not([hidden])){justify-content:center;align-content:end;padding:0 0 calc(env(safe-area-inset-bottom,0px) + 10px)}
  #overlay.stage{background:linear-gradient(0deg,#07080cd9,#07080c59 55%,transparent 75%)!important}
 }
-#install{width:min(92vw,440px)}
-#install p{margin:0 0 4px;line-height:1.5;color:#dbdbdd}
-#install ol{list-style:none;margin:12px 0 0;padding:0;counter-reset:step;font-size:16px;line-height:1.45}
-#install li{counter-increment:step;display:flex;gap:12px;padding:10px 0;border-top:1px solid #ffffff1f}
-#install li::before{content:counter(step);flex:none;width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;font-weight:700;display:grid;place-items:center}
-#install li svg{width:22px;height:22px;vertical-align:-5px}
-#installNow{width:100%;min-height:52px;margin-top:16px;font-weight:600;font-size:17px}
-#install .actions{margin-top:16px}
-#install small{display:block;margin-top:12px;color:#d0d0d2}
 /* How to steer on a phone: three cards before the first drive. */
 #steerPick{width:min(94vw,900px)}#steerHold{width:min(92vw,440px)}
 :is(#steerPick,#steerHold) h1{text-align:center;margin:0}:is(#steerPick,#steerHold) p{text-align:center;margin:6px 0 14px;line-height:1.45;color:#dbdbdd}#steerPick .lost{color:var(--gold)}

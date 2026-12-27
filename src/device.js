@@ -39,7 +39,7 @@ export function levelFor({query='',touch=false,agent='',consoleMode=isXbox(agent
   if(consoleMode||slower&&now-slower<WEEK)return 'light';
   return slow&&now-slow<WEEK||oldCard(card())?'medium':'full';
  }
- if(choice)return choice==='videja'?'medium':'light';
+ if(choice)return choice==='videja'||choice==='hd'&&/Android/.test(agent)?'medium':'light';
  // Safari tells no memory and closes heavy pages, so only Android goes up. Firefox there tells none either.
  if(!/Android/.test(agent)||(memory??4)<4||cores<6)return 'light';
  return now-slow<WEEK||weakCard(card())?'light':'medium';
@@ -94,10 +94,12 @@ export function phoneDied(mark,me,now,strike=0){
 }
 const ORDER=['atra','viegla','videja','pilna','ultra','ultraplus'];
 /** The choice one level below, '' when there is none. */
-export const below=name=>ORDER[ORDER.indexOf(name)-1]||'';
+export const below=(name,ios=apple)=>name==='hd'?(ios?'viegla':'videja'):ORDER[ORDER.indexOf(name)-1]||'';
 // Only a deliberate choice on a computer enables temporal reconstruction.
 export const plusFor=({query='',touch=false,choice=''})=>!touch&&(override(query)||choice)==='ultraplus';
-export const nameOf=({level,poor,ultra,plus})=>level==='full'?plus?'ultraplus':ultra?'ultra':'pilna':level==='medium'?'videja':poor?'atra':'viegla';
+// HD keeps the light town on iOS and the medium one on Android. No automatic upgrades.
+export const hdFor=({query='',touch=false,choice=''})=>touch&&!override(query,touch)&&choice==='hd';
+export const nameOf=({level,poor,ultra,plus,hd})=>hd?'hd':level==='full'?plus?'ultraplus':ultra?'ultra':'pilna':level==='medium'?'videja':poor?'atra':'viegla';
 
 const LONG='priekule-grafika-pilna-lena',LONGER='priekule-grafika-videja-lena'; // when a computer was too slow for the full and for the middle level
 const nav=typeof navigator==='undefined'?{}:navigator;
@@ -106,7 +108,7 @@ const forced=!!override(query,touch);
 function decide(){
  const now=Date.now(),device={query,touch,consoleMode:xbox,agent:nav.userAgent,memory:nav.deviceMemory,cores:nav.hardwareConcurrency,now,choice:(touch?phoneChoice:graphicsChoice).value,card:cardName};
  const level=levelFor({...device,slow:touch?Math.max(tooSlowAt(),tooSlowAt(POOR)):tooSlowAt(LONG),slower:tooSlowAt(LONGER)});
- return {level,plus:plusFor(device),poor:poorFor({...device,level,slow:tooSlowAt(POOR)}),ultra:ultraFor({query,level,choice:graphicsChoice.value,slow:tooSlowAt(),now,card:cardName})};
+ return {level,hd:hdFor(device),plus:plusFor(device),poor:poorFor({...device,level,slow:tooSlowAt(POOR)}),ultra:ultraFor({query,level,choice:graphicsChoice.value,slow:tooSlowAt(),now,card:cardName})};
 }
 let decided=decide(),beat=0;
 /** A phone can lose WebGL before the first frame. Retry only if the next load really will be cheaper. */
@@ -176,13 +178,14 @@ export function sceneWatch(store,page){
 if(typeof document!=='undefined'&&document.getElementById?.('settings'))watchCrash();
 export const {level}=decided;
 // For the next start: src/loader.js asks for the pictures of this level before the game runs.
-lastGraphics.value=nameOf(decided);
+export const drawn=nameOf(decided);
+lastGraphics.value=drawn;
 export const light=level==='light',medium=level==='medium';
 /** The cheapest graphics. `light` is true as well, so only what is cheaper still has to ask for it. */
-export const {poor,ultra,plus}=decided;
+export const {poor,ultra,plus,hd}=decided;
 /** An iPhone from the 12 on, told by its screen: Safari does not name the chip. It draws a third more points, and fewer when it cannot keep up. */
 export const newerPhone=({apple,ratio=1,width=0,height=0})=>!!apple&&ratio>=3&&Math.max(width,height)>=844;
-const newer=light&&newerPhone({apple,ratio:globalThis.devicePixelRatio,width:globalThis.screen?.width,height:globalThis.screen?.height});
+const newer=light&&!hd&&newerPhone({apple,ratio:globalThis.devicePixelRatio,width:globalThis.screen?.width,height:globalThis.screen?.height});
 export const crisp=newer&&!poor;
 /** Such an iPhone with the cheapest graphics, mostly because its memory was once too little. Its chip is not weak: the picture stays clear. */
 export const clear=newer&&poor;

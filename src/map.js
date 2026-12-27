@@ -506,7 +506,7 @@ export function cartography(go,host){
    villageStreets.set(name,{name,x,z});
  }
  const address=$('address'),namesByKey=new Map();
- const normalize=s=>s.toLowerCase().replace(/,/g,' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+iela\s+/,' ').replace(/\s+/g,' ');
+ const normalize=s=>s.toLowerCase().replaceAll('.','').replace(/,/g,' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+iela\s+/,' ').replace(/\s+/g,' ');
  const sort=new Intl.Collator('lv',{numeric:true});
  for(const name of [...addresses.keys()].sort(sort.compare)){
    $('houses').append(new Option(name,name));namesByKey.set(normalize(name),name);

@@ -5,6 +5,33 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.381',date:'27.12.2026.',title:'Svilpes darbnīca “H.G.” un stabilāks serveris',changes:[
+  ['Svilpes darbnīca “H.G.”',
+   'Dambja ielā 4 meklē H.G. Jaunais nosaukums ir uz plāksnes, Svilpes darba tērpa un abu BMW numurzīmēm',
+   'Kartē ieraksti “H.G.”, “HG” vai “Svilpe”, lai atrastu darbnīcu'],
+  ['Stabilāks serveris',
+   'Serveris vairs nevar nokrist, ja kāds aizver spēli, kamēr tā vēl lādējas']
+ ]},
+ {version:'0.380',date:'27.12.2026.',title:'Telefonā un datorā atver spēli no ikonas',changes:[
+  ['Atver spēli no ikonas',
+   'Android telefonā, iPhone un datorā vispirms instalē NFS Priekule. Pārlūkā redzēsi savai ierīcei piemērotu pamācību',
+   'Lai brauktu, atver spēli no lietotnes ikonas. Parastā pārlūka cilnē spēle vairs nesākas',
+   'iPhone pārlūkā Safari spied “Kopīgot” un izvēlies “Pievienot sākuma ekrānam”']
+ ]},
+ {version:'0.379',date:'27.12.2026.',title:'Sacīkšu starta animācija ceļā uz nfspriekule.lv',changes:[
+  ['Starts jaunajā adresē',
+   'Kad spēle pārcelsies uz nfspriekule.lv, pa veco saiti tevi sagaidīs brauciens cauri gaismu tunelim',
+   'Ar pogu “Izlaist” vari uzreiz doties uz spēli']
+ ]},
+ {version:'0.378',date:'27.12.2026.',title:'Telefonā sacīkšu un darbnīcu poga reaģē uz pieskārienu',changes:[
+  ['Sacīkstes un darbnīcas telefonā',
+   'Kad auto apstājies, pieskaries sacīkstes vai vietas nosaukumam. Ar otru pirkstu vari turpināt turēt rokasbremzi',
+   'Tas darbojas arī pie angāra, auto plačiem un degvielas uzpildes stacijām']
+ ]},
+ {version:'0.377',date:'27.12.2026.',title:'Telefonā angārs atveras bez sastinguma',changes:[
+  ['Angārs telefonā',
+   'Pirmoreiz atverot angāru telefonā, spēle vairs nesastingst: izvēlne strādā uzreiz, un angārs parādās pēc brīža']
+ ]},
  {version:'0.376',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']

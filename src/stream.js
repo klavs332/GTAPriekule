@@ -25,7 +25,7 @@ export const levelled=name=>ULTRA.test(name)||SMALL.test(name)||name===CLOUDS;
 export const guess=({grafika,cars=[]})=>{
  const full=grafika==='ultra'||grafika==='ultraplus';
  return name=>ULTRA.test(name)?full:SMALL.test(name)?!full:
-  name===CLOUDS?full||grafika==='pilna':cars.some(c=>name==='data/cars/'+c+'.bin');
+  name===CLOUDS?full||grafika==='pilna'||grafika==='hd':cars.some(c=>name==='data/cars/'+c+'.bin');
 };
 const music=name=>name.startsWith('src/music/');
 export const later=name=>levelled(name)||name.startsWith('src/film/')||name.endsWith('.mp3')||
