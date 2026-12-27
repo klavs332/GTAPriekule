@@ -1,0 +1,157 @@
+season=ultraplus&spot=centrs&name=centrs&w=1920&h=1080&frames=20, ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)
+1920x1080, kadrs 4.77 ms (vidējais no 20), daļas kopā 4.46 ms, 274 zīmējumi, 1772 tūkst. trijstūru
+     1.84 ms   37.0 zīm.   651.7 tk  skats / src/trees.js
+     0.41 ms   12.0 zīm.   235.0 tk  skats / src/ground.js
+     0.38 ms   17.0 zīm.   202.6 tk  skats / zeme
+     0.37 ms    1.0 zīm.     0.0 tk  pilnekrāns / shift,near0,near1,near2,whole 960
+     0.28 ms   21.0 zīm.   122.6 tk  skats / src/landmarks.js
+     0.14 ms   53.0 zīm.    91.8 tk  skats / BMW E46
+     0.11 ms   14.0 zīm.    56.4 tk  skats / src/buildings.js
+     0.10 ms    1.0 zīm.     0.0 tk  pilnekrāns / history,depth,image,previous,offset 1920
+     0.08 ms    4.3 zīm.    67.7 tk  citi skati / zeme
+     0.06 ms    1.0 zīm.     0.0 tk  skats / Priekule · saskares ēnas
+     0.06 ms   16.0 zīm.    81.8 tk  skats / src/props.js
+     0.06 ms    1.0 zīm.     0.0 tk  pilnekrāns / image,glow,shafts,depth,heart ekrāns
+     0.06 ms    1.0 zīm.     8.8 tk  skats / Priekule · augstie krūmi
+     0.06 ms    5.0 zīm.    11.1 tk  skats / src/parked.js
+     0.05 ms    1.0 zīm.     6.6 tk  skats / Priekule · zemie krūmi
+     0.04 ms   10.0 zīm.    27.6 tk  skats / src/verges.js
+     0.03 ms    2.0 zīm.     0.0 tk  pilnekrāns / shade,direction,lens 960
+     0.03 ms    1.0 zīm.    24.8 tk  skats / MeshLambertMaterial town-surfaces
+     0.03 ms    1.0 zīm.     0.0 tk  pilnekrāns / depth,image,lens 960
+     0.02 ms    1.3 zīm.     4.1 tk  citi skati / src/ground.js
+     0.02 ms    1.0 zīm.     0.2 tk  ēnas / Priekule · krauķi
+     0.02 ms    0.8 zīm.     0.6 tk  pilnekrāns / nightState,lampMap 768
+
+.work\chrome2\ultraplus\centrs.png 21.9 s
+spot=liepajas&name=liepajas&w=1920&h=1080&frames=20, ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)
+1920x1080, kadrs 3.28 ms (vidējais no 20), daļas kopā 3.02 ms, 248 zīmējumi, 1022 tūkst. trijstūru
+     0.52 ms   37.0 zīm.   267.7 tk  skats / src/trees.js
+     0.38 ms    6.0 zīm.    21.2 tk  skats / src/shops.js
+     0.38 ms   15.0 zīm.    48.0 tk  skats / zeme
+     0.34 ms   14.0 zīm.   138.4 tk  skats / src/ground.js
+     0.29 ms    1.0 zīm.     0.0 tk  pilnekrāns / shift,near0,near1,near2,whole 960
+     0.14 ms   53.0 zīm.    91.8 tk  skats / BMW E46
+     0.10 ms    4.2 zīm.    22.5 tk  citi skati / zeme
+     0.09 ms    1.0 zīm.     0.0 tk  pilnekrāns / history,depth,image,previous,offset 1920
+     0.06 ms   13.0 zīm.    71.6 tk  skats / src/props.js
+     0.06 ms   13.0 zīm.    41.7 tk  skats / src/buildings.js
+     0.06 ms    4.0 zīm.    54.9 tk  skats / src/parked.js
+     0.05 ms    1.0 zīm.     0.0 tk  pilnekrāns / image,glow,shafts,depth,heart ekrāns
+     0.05 ms    1.8 zīm.    16.3 tk  citi skati / src/shops.js
+     0.05 ms    1.0 zīm.    10.3 tk  skats / Priekule · puķu podi
+     0.05 ms    4.0 zīm.    13.5 tk  skats / src/landmarks.js
+     0.04 ms    1.0 zīm.     0.7 tk  skats / src/light.js
+     0.04 ms    1.0 zīm.     0.0 tk  skats / Priekule · saskares ēnas
+     0.04 ms    2.5 zīm.    19.9 tk  citi skati / src/buildings.js
+     0.03 ms    2.0 zīm.     0.0 tk  pilnekrāns / shade,direction,lens 960
+     0.03 ms    1.0 zīm.     0.0 tk  pilnekrāns / depth,image,lens 960
+     0.02 ms    1.9 zīm.     6.3 tk  citi skati / src/ground.js
+     0.02 ms    3.8 zīm.    27.8 tk  citi skati / src/props.js
+
+.work\chrome2\ultraplus\liepajas.png 22.9 s
+spot=ligo&name=ligo&w=1920&h=1080&frames=20, ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)
+1920x1080, kadrs 4.07 ms (vidējais no 20), daļas kopā 3.91 ms, 201 zīmējumi, 1834 tūkst. trijstūru
+     1.21 ms   27.0 zīm.   232.3 tk  skats / src/trees.js
+     0.54 ms    3.0 zīm.   401.1 tk  skats / src/ground.js
+     0.49 ms   20.0 zīm.   228.7 tk  skats / zeme
+     0.34 ms   31.0 zīm.   404.1 tk  skats / src/ligo-scene.js
+     0.33 ms    1.0 zīm.     0.0 tk  pilnekrāns / shift,near0,near1,near2,whole 960
+     0.16 ms   53.0 zīm.    91.8 tk  skats / BMW E46
+     0.13 ms    9.0 zīm.    30.9 tk  ēnas / BMW E46
+     0.11 ms    1.0 zīm.     0.0 tk  pilnekrāns / history,depth,image,previous,offset 1920
+     0.10 ms    4.3 zīm.    51.3 tk  citi skati / zeme
+     0.09 ms    8.5 zīm.   271.1 tk  citi skati / src/ligo-scene.js
+     0.08 ms    1.0 zīm.     0.0 tk  skats / Priekule · saskares ēnas
+     0.07 ms    1.0 zīm.     0.0 tk  pilnekrāns / image,glow,shafts,depth,heart ekrāns
+     0.04 ms    2.0 zīm.     0.0 tk  pilnekrāns / shade,direction,lens 960
+     0.03 ms    1.0 zīm.     0.0 tk  pilnekrāns / depth,image,lens 960
+     0.03 ms    1.0 zīm.     0.7 tk  skats / src/light.js
+     0.02 ms    3.0 zīm.     6.1 tk  skats / src/greenery.js
+     0.02 ms    0.8 zīm.     0.6 tk  pilnekrāns / nightState,lampMap 768
+     0.02 ms    2.5 zīm.     5.2 tk  citi skati / src/greenery.js
+     0.02 ms    1.0 zīm.     0.3 tk  ēnas / Priekule · krauķi
+     0.01 ms    2.0 zīm.     0.0 tk  pilnekrāns / image,texel 240
+     0.01 ms    1.0 zīm.     0.0 tk  pilnekrāns / shift,image,depth,texel,glare 480
+     0.01 ms    2.0 zīm.     0.0 tk  pilnekrāns / image,texel 120
+
+.work\chrome2\ultraplus\ligo.png 25.6 s
+spot=vainode&name=vainode&w=1920&h=1080&frames=20, ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)
+1920x1080, kadrs 3.36 ms (vidējais no 20), daļas kopā 3.82 ms, 219 zīmējumi, 753 tūkst. trijstūru
+     1.03 ms   26.0 zīm.   169.8 tk  skats / src/trees.js
+     0.76 ms   16.0 zīm.   204.1 tk  skats / src/ground.js
+     0.38 ms   14.0 zīm.    44.8 tk  skats / zeme
+     0.36 ms   15.0 zīm.    50.9 tk  skats / src/buildings.js
+     0.33 ms    1.0 zīm.     0.0 tk  pilnekrāns / shift,near0,near1,near2,whole 960
+     0.17 ms    9.0 zīm.    30.9 tk  ēnas / BMW E46
+     0.14 ms   53.0 zīm.    91.8 tk  skats / BMW E46
+     0.10 ms    4.0 zīm.    12.8 tk  citi skati / zeme
+     0.09 ms    1.0 zīm.     0.0 tk  pilnekrāns / history,depth,image,previous,offset 1920
+     0.06 ms    2.8 zīm.    18.6 tk  citi skati / src/buildings.js
+     0.05 ms    1.0 zīm.     0.0 tk  pilnekrāns / image,glow,shafts,depth,heart ekrāns
+     0.04 ms    1.0 zīm.     0.0 tk  skats / Priekule · saskares ēnas
+     0.04 ms    2.0 zīm.     0.0 tk  pilnekrāns / shade,direction,lens 960
+     0.03 ms    1.0 zīm.     0.0 tk  pilnekrāns / depth,image,lens 960
+     0.02 ms    1.0 zīm.     0.7 tk  skats / src/light.js
+     0.02 ms    0.8 zīm.     0.6 tk  pilnekrāns / nightState,lampMap 768
+     0.02 ms    1.0 zīm.     2.2 tk  skats / Priekule · augstie krūmi
+     0.02 ms    1.0 zīm.     0.3 tk  ēnas / Priekule · krauķi
+     0.02 ms   16.0 zīm.    45.0 tk  skats / src/props.js
+     0.01 ms    1.0 zīm.     1.0 tk  skats / Priekule · betona stabi
+     0.01 ms    1.0 zīm.     2.5 tk  skats / Priekule · grants kaudze
+     0.01 ms    3.0 zīm.    12.8 tk  skats / src/greenery.js
+
+.work\chrome2\ultraplus\vainode.png 26.5 s
+spot=centrs&mode=1&name=salons&w=1920&h=1080&frames=20, ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)
+1920x1080, kadrs 6.83 ms (vidējais no 20), daļas kopā 6.18 ms, 511 zīmējumi, 3111 tūkst. trijstūru
+     1.84 ms  115.0 zīm.   310.4 tk  skats / BMW E46
+     1.34 ms   37.0 zīm.   651.7 tk  skats / src/trees.js
+     0.51 ms   35.0 zīm.   643.5 tk  citi skati / src/trees.js
+     0.28 ms   21.0 zīm.   122.6 tk  skats / src/landmarks.js
+     0.22 ms   20.0 zīm.    99.6 tk  citi skati / src/landmarks.js
+     0.17 ms   12.0 zīm.   135.5 tk  skats / src/ground.js
+     0.15 ms    1.0 zīm.     0.0 tk  pilnekrāns / shift,near0,near1,near2,whole 960
+     0.14 ms   19.0 zīm.   209.0 tk  skats / zeme
+     0.14 ms   17.3 zīm.   206.9 tk  citi skati / zeme
+     0.14 ms   15.0 zīm.    56.5 tk  skats / src/buildings.js
+     0.10 ms   10.1 zīm.    12.4 tk  citi skati / src/centre-blocks.js
+     0.10 ms   20.6 zīm.   167.7 tk  citi skati / src/props.js
+     0.10 ms    1.0 zīm.     8.8 tk  skats / Priekule · augstie krūmi
+     0.09 ms    1.0 zīm.     0.0 tk  pilnekrāns / history,depth,image,previous,offset 1920
+     0.07 ms   11.3 zīm.    13.9 tk  citi skati / src/ground.js
+     0.06 ms    1.0 zīm.     6.6 tk  skats / Priekule · zemie krūmi
+     0.06 ms   18.0 zīm.    88.8 tk  skats / src/props.js
+     0.06 ms    1.0 zīm.     0.0 tk  pilnekrāns / image,glow,shafts,depth,heart ekrāns
+     0.04 ms    1.9 zīm.     1.3 tk  pilnekrāns / nightState,lampMap 768
+     0.04 ms   12.2 zīm.     8.1 tk  citi skati / src/buildings.js
+     0.04 ms    5.7 zīm.    19.5 tk  citi skati / src/yards.js
+     0.04 ms    1.0 zīm.    24.8 tk  skats / MeshLambertMaterial town-surfaces
+
+.work\chrome2\ultraplus\salons.png 28.0 s
+spot=centrs&hour=23&name=nakts&w=1920&h=1080&frames=20, ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)
+1920x1080, kadrs 5.72 ms (vidējais no 20), daļas kopā 5.77 ms, 274 zīmējumi, 1785 tūkst. trijstūru
+     2.44 ms   37.0 zīm.   651.7 tk  skats / src/trees.js
+     0.51 ms   21.0 zīm.   122.6 tk  skats / src/landmarks.js
+     0.47 ms   12.0 zīm.   235.0 tk  skats / src/ground.js
+     0.45 ms   17.0 zīm.   202.6 tk  skats / zeme
+     0.34 ms    1.0 zīm.     0.0 tk  pilnekrāns / shift,near0,near1,near2,whole 960
+     0.16 ms   53.0 zīm.    91.8 tk  skats / BMW E46
+     0.15 ms    1.0 zīm.     0.0 tk  skats / Priekule · gaismas stars
+     0.11 ms   14.0 zīm.    56.4 tk  skats / src/buildings.js
+     0.10 ms    1.0 zīm.     0.0 tk  pilnekrāns / history,depth,image,previous,offset 1920
+     0.09 ms    4.3 zīm.    67.7 tk  citi skati / zeme
+     0.08 ms    2.0 zīm.     8.1 tk  ēnas / src/props.js
+     0.08 ms   16.0 zīm.    81.8 tk  skats / src/props.js
+     0.06 ms    1.0 zīm.     8.8 tk  skats / Priekule · augstie krūmi
+     0.06 ms    1.0 zīm.     2.9 tk  ēnas / src/buildings.js
+     0.06 ms    3.0 zīm.    31.3 tk  ēnas / src/landmarks.js
+     0.06 ms    1.0 zīm.     0.0 tk  skats / Priekule · saskares ēnas
+     0.06 ms    1.0 zīm.     0.0 tk  pilnekrāns / image,glow,shafts,depth,heart ekrāns
+     0.05 ms    5.0 zīm.    11.1 tk  skats / src/parked.js
+     0.05 ms   10.0 zīm.    27.6 tk  skats / src/verges.js
+     0.04 ms    1.0 zīm.     6.6 tk  skats / Priekule · zemie krūmi
+     0.03 ms    1.0 zīm.    24.8 tk  skats / MeshLambertMaterial town-surfaces
+     0.03 ms    2.0 zīm.     0.0 tk  pilnekrāns / shade,direction,lens 960
+
+.work\chrome2\ultraplus\nakts.png 28.9 s
+done 28.9 s

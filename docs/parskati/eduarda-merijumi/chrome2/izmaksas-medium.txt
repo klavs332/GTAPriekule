@@ -1,0 +1,147 @@
+season=medium&spot=centrs&name=centrs&w=1920&h=1080&frames=20, ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)
+1738x977, kadrs 0.86 ms (vidējais no 20), daļas kopā 1.19 ms, 201 zīmējumi, 453 tūkst. trijstūru
+     0.40 ms   35.0 zīm.    76.2 tk  skats / src/trees.js
+     0.36 ms   53.0 zīm.    91.8 tk  skats / BMW E46
+     0.12 ms   17.0 zīm.    54.4 tk  skats / zeme
+     0.08 ms   16.0 zīm.    72.5 tk  skats / src/landmarks.js
+     0.08 ms    9.0 zīm.    30.9 tk  ēnas / BMW E46
+     0.03 ms   14.0 zīm.    30.6 tk  skats / src/buildings.js
+     0.02 ms    6.0 zīm.     7.7 tk  skats / src/ground.js
+     0.02 ms    1.0 zīm.     0.2 tk  ēnas / Priekule · krauķi
+     0.02 ms    5.0 zīm.    11.1 tk  skats / src/parked.js
+     0.01 ms   12.0 zīm.    26.4 tk  skats / src/props.js
+     0.01 ms    1.0 zīm.     1.2 tk  skats / Priekule · augstie krūmi 2
+     0.01 ms    9.0 zīm.    14.6 tk  skats / src/verges.js
+     0.01 ms    1.0 zīm.     0.7 tk  skats / src/light.js
+     0.01 ms    1.0 zīm.     1.1 tk  skats / Priekule · augstie krūmi
+     0.01 ms    1.0 zīm.     0.1 tk  skats / Priekule · soliņi
+     0.00 ms    1.0 zīm.     0.3 tk  skats / Priekule · soliņi 2
+     0.00 ms    3.0 zīm.     1.0 tk  skats / src/greenery.js
+     0.00 ms    1.0 zīm.     4.4 tk  skats / Priekule · auto pagalmā 1 2
+     0.00 ms    1.0 zīm.     1.2 tk  skats / Priekule · zemie krūmi 2
+     0.00 ms    1.0 zīm.     0.1 tk  skats / src/yards.js
+     0.00 ms    1.0 zīm.     0.4 tk  skats / Priekule · betona urnas
+     0.00 ms    1.0 zīm.     0.4 tk  skats / Priekule · paklāju stienis
+
+.work\chrome2\medium\centrs.png 10.9 s
+spot=liepajas&name=liepajas&w=1920&h=1080&frames=20, ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)
+1738x977, kadrs 0.52 ms (vidējais no 20), daļas kopā 0.79 ms, 194 zīmējumi, 354 tūkst. trijstūru
+     0.18 ms   15.0 zīm.    48.0 tk  skats / zeme
+     0.15 ms   31.0 zīm.    36.8 tk  skats / src/trees.js
+     0.15 ms   15.0 zīm.    17.3 tk  skats / src/shops.js
+     0.09 ms   53.0 zīm.    91.8 tk  skats / BMW E46
+     0.05 ms   13.0 zīm.    28.4 tk  skats / src/buildings.js
+     0.04 ms    1.0 zīm.     0.1 tk  ēnas / Priekule · krauķi
+     0.03 ms    9.0 zīm.    10.2 tk  skats / src/ground.js
+     0.02 ms    3.0 zīm.     9.4 tk  skats / src/landmarks.js
+     0.02 ms    4.0 zīm.    31.9 tk  skats / src/parked.js
+     0.02 ms    1.0 zīm.     0.7 tk  skats / src/light.js
+     0.01 ms    9.0 zīm.    30.9 tk  ēnas / BMW E46
+     0.01 ms    9.0 zīm.     9.7 tk  skats / src/props.js
+     0.01 ms    1.0 zīm.    13.2 tk  skats / Priekule · auto pagalmā 1 2
+     0.00 ms    1.0 zīm.     1.5 tk  skats / Priekule · puķu podi
+     0.00 ms    6.0 zīm.     5.3 tk  skats / src/verges.js
+     0.00 ms    1.0 zīm.     2.5 tk  skats / MeshLambertMaterial town-workshops
+     0.00 ms    3.0 zīm.     1.1 tk  skats / src/greenery.js
+     0.00 ms    1.0 zīm.     0.3 tk  skats / Priekule · soliņi 2
+     0.00 ms    2.0 zīm.     0.1 tk  skats / MeshBasicMaterial onBeforeCompile() { }
+     0.00 ms    1.0 zīm.     0.1 tk  skats / Priekule · krauķi
+     0.00 ms    3.0 zīm.     0.0 tk  skats / src/street-life.js
+     0.00 ms    1.0 zīm.     1.3 tk  skats / Priekule · velosipēdi statīvos
+
+.work\chrome2\medium\liepajas.png 11.9 s
+spot=ligo&name=ligo&w=1920&h=1080&frames=20, ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)
+1738x977, kadrs 0.56 ms (vidējais no 20), daļas kopā 0.60 ms, 132 zīmējumi, 402 tūkst. trijstūru
+     0.24 ms   21.0 zīm.    22.8 tk  skats / src/trees.js
+     0.15 ms   20.0 zīm.    64.0 tk  skats / zeme
+     0.13 ms   53.0 zīm.    91.8 tk  skats / BMW E46
+     0.03 ms   19.0 zīm.   188.8 tk  skats / src/ligo-scene.js
+     0.02 ms    1.0 zīm.     0.2 tk  ēnas / Priekule · krauķi
+     0.01 ms    1.0 zīm.     0.7 tk  skats / src/light.js
+     0.01 ms    9.0 zīm.    30.9 tk  ēnas / BMW E46
+     0.01 ms    2.0 zīm.     0.6 tk  skats / src/buildings.js
+     0.00 ms    3.0 zīm.     1.6 tk  skats / src/greenery.js
+     0.00 ms    1.0 zīm.     0.2 tk  skats / Priekule · krauķi
+     0.00 ms    1.0 zīm.     0.0 tk  skats / src/props.js
+     0.00 ms    1.0 zīm.     0.0 tk  skats / Priekule · riepu pēdas
+
+.work\chrome2\medium\ligo.png 12.8 s
+spot=vainode&name=vainode&w=1920&h=1080&frames=20, ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)
+1738x977, kadrs 0.62 ms (vidējais no 20), daļas kopā 0.72 ms, 168 zīmējumi, 235 tūkst. trijstūru
+     0.26 ms   25.0 zīm.    24.5 tk  skats / src/trees.js
+     0.18 ms   53.0 zīm.    91.8 tk  skats / BMW E46
+     0.13 ms   14.0 zīm.    44.8 tk  skats / zeme
+     0.09 ms   15.0 zīm.    18.0 tk  skats / src/buildings.js
+     0.02 ms    1.0 zīm.     0.2 tk  ēnas / Priekule · krauķi
+     0.01 ms   12.0 zīm.     4.9 tk  skats / src/ground.js
+     0.01 ms    9.0 zīm.    30.9 tk  ēnas / BMW E46
+     0.01 ms    1.0 zīm.     0.7 tk  skats / src/light.js
+     0.00 ms    1.0 zīm.     0.4 tk  skats / Priekule · augstie krūmi 2
+     0.00 ms    1.0 zīm.     0.2 tk  skats / Priekule · betona stabi
+     0.00 ms   12.0 zīm.     3.4 tk  skats / src/props.js
+     0.00 ms    1.0 zīm.     1.0 tk  skats / Priekule · zemie krūmi 2
+     0.00 ms    1.0 zīm.     0.1 tk  skats / Priekule · betona stabi 3
+     0.00 ms    1.0 zīm.     0.6 tk  skats / Priekule · koka stabi 3
+     0.00 ms    3.0 zīm.     2.0 tk  skats / src/greenery.js
+     0.00 ms    1.0 zīm.     0.2 tk  skats / Priekule · stabi ar atsaiti 3
+     0.00 ms    1.0 zīm.     0.1 tk  skats / Priekule · grants kaudze
+     0.00 ms    3.0 zīm.     0.0 tk  skats / src/street-life.js
+     0.00 ms    1.0 zīm.     0.6 tk  skats / Priekule · šūpoles
+     0.00 ms    1.0 zīm.     0.4 tk  skats / Priekule · veļas aukla
+     0.00 ms    1.0 zīm.     2.3 tk  skats / Priekule · auto pagalmā 2 2
+     0.00 ms    1.0 zīm.     0.2 tk  skats / Priekule · krauķi
+
+.work\chrome2\medium\vainode.png 13.6 s
+spot=centrs&mode=1&name=salons&w=1920&h=1080&frames=20, ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)
+1738x977, kadrs 2.69 ms (vidējais no 20), daļas kopā 2.25 ms, 215 zīmējumi, 429 tūkst. trijstūru
+     1.72 ms   66.0 zīm.    67.7 tk  skats / BMW E46
+     0.26 ms   35.0 zīm.    76.2 tk  skats / src/trees.js
+     0.08 ms   16.0 zīm.    72.5 tk  skats / src/landmarks.js
+     0.04 ms   19.0 zīm.    60.8 tk  skats / zeme
+     0.03 ms   15.0 zīm.    30.8 tk  skats / src/buildings.js
+     0.02 ms    1.0 zīm.     0.2 tk  ēnas / Priekule · krauķi
+     0.01 ms   10.0 zīm.    14.9 tk  skats / src/verges.js
+     0.01 ms    1.0 zīm.     1.1 tk  skats / Priekule · augstie krūmi
+     0.01 ms    6.0 zīm.     7.7 tk  skats / src/ground.js
+     0.01 ms   14.0 zīm.    27.3 tk  skats / src/props.js
+     0.01 ms    1.0 zīm.     1.2 tk  skats / Priekule · augstie krūmi 2
+     0.01 ms    2.0 zīm.    19.2 tk  ēnas / BMW E46
+     0.01 ms    1.0 zīm.     0.7 tk  skats / src/light.js
+     0.01 ms    5.0 zīm.    11.1 tk  skats / src/parked.js
+     0.00 ms    1.0 zīm.     0.1 tk  skats / Priekule · soliņi
+     0.00 ms    1.0 zīm.     0.3 tk  skats / Priekule · soliņi 2
+     0.00 ms    1.0 zīm.     1.2 tk  skats / Priekule · zemie krūmi 2
+     0.00 ms    1.0 zīm.     4.5 tk  skats / src/centre-blocks.js
+     0.00 ms    3.0 zīm.     1.0 tk  skats / src/greenery.js
+     0.00 ms    1.0 zīm.     4.4 tk  skats / Priekule · auto pagalmā 1 2
+     0.00 ms    1.0 zīm.     0.5 tk  skats / Priekule · pastkastīšu rindas
+     0.00 ms    2.0 zīm.     0.1 tk  skats / MeshBasicMaterial onBeforeCompile() { }
+
+.work\chrome2\medium\salons.png 14.4 s
+spot=centrs&hour=23&name=nakts&w=1920&h=1080&frames=20, ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)
+1738x977, kadrs 0.96 ms (vidējais no 20), daļas kopā 1.13 ms, 202 zīmējumi, 453 tūkst. trijstūru
+     0.47 ms   35.0 zīm.    76.2 tk  skats / src/trees.js
+     0.17 ms   53.0 zīm.    91.8 tk  skats / BMW E46
+     0.14 ms   17.0 zīm.    54.4 tk  skats / zeme
+     0.12 ms    9.0 zīm.    30.9 tk  ēnas / BMW E46
+     0.08 ms   16.0 zīm.    72.5 tk  skats / src/landmarks.js
+     0.03 ms   14.0 zīm.    30.6 tk  skats / src/buildings.js
+     0.03 ms    6.0 zīm.     7.7 tk  skats / src/ground.js
+     0.02 ms    5.0 zīm.    11.1 tk  skats / src/parked.js
+     0.01 ms   12.0 zīm.    26.4 tk  skats / src/props.js
+     0.01 ms    1.0 zīm.     1.2 tk  skats / Priekule · augstie krūmi 2
+     0.01 ms    9.0 zīm.    14.6 tk  skats / src/verges.js
+     0.01 ms    1.0 zīm.     1.1 tk  skats / Priekule · augstie krūmi
+     0.01 ms    2.0 zīm.     0.7 tk  skats / src/light.js
+     0.01 ms    1.0 zīm.     0.1 tk  skats / Priekule · soliņi
+     0.00 ms    1.0 zīm.     0.3 tk  skats / Priekule · soliņi 2
+     0.00 ms    1.0 zīm.     1.2 tk  skats / Priekule · zemie krūmi 2
+     0.00 ms    1.0 zīm.     0.5 tk  skats / Priekule · pastkastīšu rindas
+     0.00 ms    1.0 zīm.    24.2 tk  skats / MeshLambertMaterial town-workshops
+     0.00 ms    2.0 zīm.     0.1 tk  skats / MeshBasicMaterial onBeforeCompile() { }
+     0.00 ms    1.0 zīm.     0.4 tk  skats / Priekule · paklāju stienis
+     0.00 ms    3.0 zīm.     1.0 tk  skats / src/greenery.js
+     0.00 ms    1.0 zīm.     0.1 tk  skats / Priekule · karogi
+
+.work\chrome2\medium\nakts.png 15.0 s
+done 15.0 s

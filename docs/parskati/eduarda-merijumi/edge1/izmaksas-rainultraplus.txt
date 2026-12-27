@@ -1,0 +1,53 @@
+season=rainultraplus&spot=centrs&name=centrs&w=2560&h=1440&frames=20, ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)
+2560x1440, kadrs 6.47 ms (vidējais no 20), daļas kopā 7.58 ms, 270 zīmējumi, 1756 tūkst. trijstūru
+     2.65 ms   37.0 zīm.   651.7 tk  skats / src/trees.js
+     0.94 ms   12.0 zīm.   235.0 tk  skats / src/ground.js
+     0.92 ms   17.0 zīm.   202.6 tk  skats / zeme
+     0.54 ms    1.0 zīm.     0.0 tk  pilnekrāns / shift,near0,near1,near2,whole 1280
+     0.30 ms   21.0 zīm.   122.6 tk  skats / src/landmarks.js
+     0.28 ms   14.0 zīm.    56.4 tk  skats / src/buildings.js
+     0.22 ms    1.0 zīm.     0.0 tk  pilnekrāns / image,glow,shafts,depth,heart ekrāns
+     0.19 ms   53.0 zīm.    91.8 tk  skats / BMW E46
+     0.17 ms    2.0 zīm.     0.0 tk  pilnekrāns / shade,direction,lens 1280
+     0.17 ms    5.0 zīm.    11.1 tk  skats / src/parked.js
+     0.15 ms    1.0 zīm.     0.0 tk  skats / Priekule · saskares ēnas
+     0.14 ms    1.0 zīm.     0.0 tk  pilnekrāns / history,depth,image,previous,offset 2560
+     0.10 ms    4.3 zīm.    67.7 tk  citi skati / zeme
+     0.09 ms    1.0 zīm.     8.8 tk  skats / Priekule · augstie krūmi
+     0.07 ms    1.3 zīm.     4.1 tk  citi skati / src/ground.js
+     0.06 ms    0.8 zīm.     0.6 tk  pilnekrāns / nightState,lampMap 768
+     0.06 ms    1.0 zīm.     0.9 tk  skats / src/centre-blocks.js
+     0.05 ms    1.0 zīm.     0.0 tk  pilnekrāns / depth,image,lens 1280
+     0.04 ms   12.0 zīm.    59.4 tk  skats / src/props.js
+     0.04 ms   10.0 zīm.    27.6 tk  skats / src/verges.js
+     0.04 ms    9.0 zīm.    30.9 tk  ēnas / BMW E46
+     0.03 ms    1.0 zīm.     6.6 tk  skats / Priekule · zemie krūmi
+
+.work\edge1\rainultraplus\centrs.png 24.5 s
+spot=liepajas&name=liepajas&w=2560&h=1440&frames=20, ANGLE (AMD, AMD Radeon RX 9070 XT (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)
+2560x1440, kadrs 5.79 ms (vidējais no 20), daļas kopā 6.29 ms, 244 zīmējumi, 1010 tūkst. trijstūru
+     1.20 ms   15.0 zīm.    48.0 tk  skats / zeme
+     0.89 ms   14.0 zīm.   138.4 tk  skats / src/ground.js
+     0.85 ms   37.0 zīm.   267.7 tk  skats / src/trees.js
+     0.66 ms   53.0 zīm.    91.8 tk  skats / BMW E46
+     0.61 ms    6.0 zīm.    21.2 tk  skats / src/shops.js
+     0.48 ms    1.0 zīm.     0.0 tk  pilnekrāns / shift,near0,near1,near2,whole 1280
+     0.22 ms    4.2 zīm.    22.5 tk  citi skati / zeme
+     0.19 ms    2.0 zīm.     0.0 tk  pilnekrāns / shade,direction,lens 1280
+     0.14 ms    1.0 zīm.     0.0 tk  pilnekrāns / history,depth,image,previous,offset 2560
+     0.10 ms    1.9 zīm.     6.3 tk  citi skati / src/ground.js
+     0.09 ms    1.0 zīm.     0.0 tk  pilnekrāns / image,glow,shafts,depth,heart ekrāns
+     0.09 ms    1.0 zīm.     0.0 tk  skats / Priekule · saskares ēnas
+     0.08 ms    4.0 zīm.    54.9 tk  skats / src/parked.js
+     0.08 ms    2.0 zīm.     0.0 tk  pilnekrāns / image,texel 80
+     0.06 ms    9.0 zīm.    52.8 tk  skats / src/props.js
+     0.06 ms   13.0 zīm.    41.7 tk  skats / src/buildings.js
+     0.06 ms    9.0 zīm.    30.9 tk  ēnas / BMW E46
+     0.05 ms    4.0 zīm.    13.5 tk  skats / src/landmarks.js
+     0.05 ms    1.0 zīm.    10.3 tk  skats / Priekule · puķu podi
+     0.04 ms    1.8 zīm.    16.3 tk  citi skati / src/shops.js
+     0.04 ms    1.0 zīm.     0.0 tk  pilnekrāns / depth,image,lens 1280
+     0.03 ms    1.0 zīm.     0.7 tk  skats / src/light.js
+
+.work\edge1\rainultraplus\liepajas.png 25.9 s
+done 25.9 s

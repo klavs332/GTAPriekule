@@ -1,0 +1,7 @@
+telefons videjs  ielāde 36.8 s, garākais sastingums 5.7 s
+  panelis aizvērts: true
+  apkaimes: līdz 2120 formām nav atmiņā, kadri, kuros trūka kāda redzama: 1
+  viss brauciens : 71 FPS, lēnākais 1 % 37 FPS, kadri virs 20 ms 2 %, ilgākais 373 ms
+  otrā puse       : 75 FPS, lēnākais 1 % 74 FPS, kadri virs 20 ms 0 %, ilgākais 14 ms
+  pa sekundēm FPS/platums: 28/1611 71/1530 75/1470 75/1342 75/1225 75/1470 75/1470 75/1470 75/1470 75/1470 75/1470 75/1470 75/1470 75/1470 1/1470
+  attēls beigās 1470x679

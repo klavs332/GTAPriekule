@@ -1,0 +1,7 @@
+dators atrs  ielāde 8.7 s, garākais sastingums 1.4 s
+  panelis aizvērts: true
+  apkaimes: līdz 2113 formām nav atmiņā, kadri, kuros trūka kāda redzama: 0
+  viss brauciens : 74 FPS, lēnākais 1 % 74 FPS, kadri virs 20 ms 0 %, ilgākais 67 ms
+  otrā puse       : 75 FPS, lēnākais 1 % 74 FPS, kadri virs 20 ms 0 %, ilgākais 14 ms
+  pa sekundēm FPS/platums: 68/1115 75/1115 75/1115 75/1115 75/1115 75/1115 75/1115 75/1115 75/1115 75/1115 75/1115 75/1115 75/1115 75/1115 1/1115
+  attēls beigās 1115x627
