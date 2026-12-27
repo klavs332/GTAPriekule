@@ -487,7 +487,10 @@ function test(){
      studio.click();run(1);check(lit()&&here()==='bora','studio shows the parked Bora');
      studio.click();check(!lit(),'back to the same garage');
      studio.click();
-     press('ArrowRight');run(25);check(!lit()&&here()==='golf3'&&el('stallNo').textContent==='2. vieta','the next garage');press('ArrowRight');run(25);
+     press('ArrowRight');run(25);check(!lit()&&here()==='golf3'&&el('stallNo').textContent==='2. vieta','the next garage');
+     // Finish the camera pan, but leave before PAN + READY. Adding 25 steps of .05 can exceed 1.25
+     // and start building the very Golf that the quick-choice check below needs to be unprepared.
+     press('ArrowRight');run(16);
      check(here()==='golf'&&el('stallInfo').textContent.includes('Laima zaļš')&&el('stallInfo').textContent.includes('turbīna'),'the garage remembers: '+el('stallInfo').textContent);
      press('ArrowRight');check(here()===''&&el('stallGo').disabled&&el('stallSell').hidden&&studio.hidden,'an empty one');
      press('ArrowRight');run(25);check(here()===''&&el('stallNo').textContent==='5. vieta'&&!el('stallGo').disabled&&el('stallGo').textContent.includes('Pirkt'),'a garage to build: '+el('stallGo').textContent);
