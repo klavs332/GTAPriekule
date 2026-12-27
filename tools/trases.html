@@ -333,7 +333,7 @@ EXTRA.plans.izkrisana=[{name:'Centra kvartāls',lap:42,via:[[265.2,-742.4],[384.
 {const all=EXTRA.plans.aplis;EXTRA.plans.sprints=all;
 // Laps to begin from. None of them is in the game.
 EXTRA.plans.aplis=[{name:'Skolas kvartāls',laps:4,via:[[865.53,-660.45],[701.83,-723.19],[748.85,-808.64],[1054.17,-685.3],[1021.88,-606.47]]},{name:'Raiņa un Parka iela',laps:2,via:[[323,-527],[863,-249],[1022,-606],[782,-869],[635,-606]]},{name:'Lielais centra loks',laps:2,via:[[-184,-857],[168,-779],[635,-606],[863,-249],[323,-527]]}]}
-EXTRA.plans.lideris=[{name:'Brīvs ceļš pa pilsētu',duel:[80,-812.4,1.938]}];EXTRA.plans.starti=[];
+EXTRA.plans.lideris=[{name:'Brīvs ceļš pa pilsētu',duel:[80,-812.4,1.938]},{name:'Līdera duelis',there:true,duel:[306,-726.5,-1.224]},{name:'Andas duelis',there:true,duel:[716.1,-1130.8,-2.549]}];EXTRA.plans.starti=[];
 const MILE=402,FIELD=EXTRA.field,LAP=EXTRA.ligo;
 const blank=()=>({rev:false,via:[],skip:0,len:0,radars:[],items:[],night:false,way:[],closed:false,time:90,boss:'Vienalga',laps:3,joker:0,finds:[],fest:false,duel:null}); // len 0: as far as the road goes
 let S=blank(),tool='way',past=[],next=[],view={x:250,z:-100,s:.25},stroke=null,W=1,H=1,R=null;
@@ -769,7 +769,7 @@ $('preset').onchange=e=>{const v=e.target.value;e.target.value='';e.target.blur(
  const [k,i]=v.split(' ');
  if(k==='starts'){chosen=STARTS[i];if(!listed().includes(chosen))$('shown').value='';view={x:chosen.p[0],z:chosen.p[1],s:Math.max(view.s,.7)};check();return draw()}
  if(k==='fest'){const f=FESTIVAL[i];turnTo(f.m,true);if(!cur)$('name').value=f.name;change(()=>{S=blank();S.fest=true;S.laps=f.laps;lay(f.via,f.skip,f.len,f.radars)});fit();save();return hint(FESTIVE+' Šī trase ir sagatavota, bet spēlē vēl nav.')}
- turnTo(k,true);const o=k==='ligo'?null:samples()[i];if(!cur)$('name').value=(o?.name||'Autotrase “Līgo”').slice(0,40);change(()=>sample(+i));hint(k==='lideris'?'Šis starts ir sagatavots, bet spēlē vēl nav. Pārbīdi to vai izvēlies citu ielu un nokopē kodu.':k==='izkrisana'||k==='aplis'?'Paraugs, no kura sākt'+(o.lap?': ar parastu Golf aplis ir ap '+o.lap+' s':'')+'. Uzzīmē savu apli un nokopē kodu.':'Šī trase jau ir spēlē: '+(o?.name||'Autotrase “Līgo”')+'. Apskati vai pārveido to, spēlē tā no tā nemainās. Tavs iepriekšējais zīmējums ir zem "Atpakaļ".');fit();save()};
+ turnTo(k,true);const o=k==='ligo'?null:samples()[i];if(!cur)$('name').value=(o?.name||'Autotrase “Līgo”').slice(0,40);change(()=>sample(+i));hint(k==='lideris'&&!o?.there?'Šis starts ir sagatavots, bet spēlē vēl nav. Pārbīdi to vai izvēlies citu ielu un nokopē kodu.':k==='izkrisana'||k==='aplis'?'Paraugs, no kura sākt'+(o.lap?': ar parastu Golf aplis ir ap '+o.lap+' s':'')+'. Uzzīmē savu apli un nokopē kodu.':'Šī trase jau ir spēlē: '+(o?.name||'Autotrase “Līgo”')+'. Apskati vai pārveido to, spēlē tā no tā nemainās. Tavs iepriekšējais zīmējums ir zem "Atpakaļ".');fit();save()};
 /** Every race of the game, those of this mode first. */
 function races(){
  if(finds()){$('preset').innerHTML='<option value="">izvēlies…</option><option value="offer">piedāvājums: 24 korķi, kā spēlē</option><option value="-">tukša karte</option>';return}
@@ -802,12 +802,12 @@ const BOSSES=[
   {id:'eduards-1',m:'radari',as:'Radari',n:'Radaru skrējiens (R)',game:1},
   {id:'eduards-2',m:'drifts',as:'Drifts',n:'Eduarda līkloči',game:0}]},
  {id:'anda',place:7,name:'Anda',likes:'Seko līderim',need:3,races:[
-  {id:'lideris',m:'lideris',as:'Seko līderim',n:'Līdera duelis',game:0},
+  {id:'lideris',m:'lideris',as:'Seko līderim',n:'Līdera duelis',game:1},
   {id:'lauku',m:'izkrisana',as:'Izkrišana',n:'Brīvības kvartāls',game:{via:[[1111,-830],[782,-869],[702,-723],[635,-606],[795,-545],[974,-479],[1022,-606],[1054,-685],[1111,-830],[782,-869]],skip:30,len:1372},say:'Brīvības, Parka, Galvenā un Skolas iela, trīs apļi.'},
   {id:'radari-a',m:'radari',as:'Radari',n:'Līkumu radari',game:2},
   {id:'drifts2',m:'drifts',as:'Drifts, naktī',n:'Drifts 2',night:true,game:4}],fight:[
   {id:'anda-1',m:'sprints',as:'Sprints',n:'Centra rāviens',there:true,game:{via:[[-1193,-1750],[-1022,-1140],[-634,-640],[-187,-714],[-184,-856],[-57,-835],[-17,-674],[36,-626],[157,-597],[222,-703],[974,-479],[1111,-830]],skip:0,len:3700},say:'No Bērzu ielas cauri centram līdz Skolas ielai.'},
-  {id:'anda-2',m:'lideris',as:'Seko līderim',n:'Andas duelis',game:0}]},
+  {id:'anda-2',m:'lideris',as:'Seko līderim',n:'Andas duelis',game:2}]},
  {id:'dubults',name:'Ēriks un Tomass',likes:'Apļi un izkrišana',need:3,races:[
   {id:'depo',m:'izkrisana',as:'Izkrišana',n:'Apkārt depo',game:{via:[[-57.12,-842.39],[136.86,-740.06],[-184.55,-845.04],[62.06,-819.29]],skip:2,len:952}},
   {id:'tirgus',m:'aplis',as:'Apļi',n:'Tirgus aplis',laps:3,say:'Ceļš vēl jāatrod: Tirgus iela spēlē ir grants.'},
