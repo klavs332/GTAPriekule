@@ -7,6 +7,8 @@ import {missions} from '../src/missions.js';
 import {setHour,setRain} from '../src/night.js';
 import {shops,spot} from '../src/places.js';
 import {routes} from '../src/routes.js';
+import {lineOf} from '../src/rivals.js';
+import {design} from '../src/gates.js';
 import {makeCap} from '../src/cap.js';
 import {trackOf} from '../src/drift-tracks.js';
 import {racePath,trialCourse,finish} from '../src/guide.js';
@@ -112,8 +114,14 @@ export async function render(q){
   // cap=9,0,40 puts the crown cap 9 m ahead, 0 m to the right, turned by 40 degrees. More after a semicolon.
   for(const a of (q.get('cap')||'').split(';').filter(Boolean)){const [d,s=0,turn=0]=a.split(',').map(Number),one=makeCap(),x=car.x+Math.sin(car.dir)*d+Math.cos(car.dir)*s,z=car.z-Math.cos(car.dir)*d+Math.sin(car.dir)*s;one.group.position.set(x,H(x,z),z);one.group.rotation.y=-car.dir;one.cap.rotation.y=turn*Math.PI/180;world.debug.scene.add(one.group);caps.push(one.group)}
   if(course)finish(course,car);
+  // gate=start, gate=finish, gate=lap or gate=4 (the number of a checkpoint) shows it on the course of `race`, karogi=1..3 in which design.
+  let gate=0;
+  if(q.has('gate')){
+    const r=routes[q.get('race')],k=q.get('gate'),g=r.gates[k==='finish'?r.gates.length-1:k==='lap'?r.gates.length/r.laps-1:Number(k)||0],kind=/finish|lap/.test(k)?k:'gate';
+    design.value=n('karogi',1);gate={at:[g.x,g.z],dir:g.dir,half:g.half,radar:g.radar,kind,start:k==='start'?lineOf(r):null};
+  }
   whole();
-  world.draw(t?.001:0,surface().type,0,0,0,others,task,[],course,field,about);
+  world.draw(t?.001:0,surface().type,gate,0,0,others,task,[],course,field,about);
   // eye=-3,-2,1.4&to=0,-5 looks from 3 m left, 2 m behind and 1.4 m up at a point 5 m behind the car.
   if(q.has('eye')){
     const {camera,post}=world.debug,f=Math.sin(car.dir),g=-Math.cos(car.dir),at=(s,d)=>[car.x-g*s+f*d,car.z+f*s+g*d];

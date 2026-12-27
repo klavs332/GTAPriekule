@@ -40,9 +40,9 @@ function trial(useJoker){
    ...middle,...route.slice(route.indexOf(knots[17])+1)];
  const marks=[path[0],...points.slice(1)];
  if(useJoker)marks[4]=outside[4];
- const gates=marks.map(at=>{
+ const gates=marks.map((at,k)=>{
    const i=path.indexOf(at);
-   return {at,dir:heading(path[i-1]||at,path[i+1]||at)};
+   return {at,dir:heading(path[i-1]||at,path[i+1]||at),kind:k===marks.length-1?'finish':'gate',open:true}; // a real arch stands over the line
  });
  return {path,marks,gates,name:useJoker?'Džokers':'Pamataplis',key:useJoker?'joker':'main'};
 }
