@@ -220,13 +220,13 @@ test('Police transmissions replace one another on the police channel without cut
 });
 
 test('Engine previews play a complete pull with finite levels and quiet ends',async()=>{
- const {voices,audition}=await import('../src/engine-preview.js');
- for(const spec of voices){
+ const {voices,cammed,audition}=await import('../src/engine-preview.js');
+ for(const spec of [...voices,cammed]){
   let n=0,power=0,last;
   for(const block of audition(spec,32000)){
    for(const v of block){power+=v*v;n++}
    last=block.at(-1);
   }
-  assert.equal(n,368000);assert.ok(power/n>.005&&power/n<.25,spec.id);assert.ok(Math.abs(last)<.02);
+  assert.equal(n,spec===cammed?446400:368000);assert.ok(power/n>.005&&power/n<.25,spec.id);assert.ok(Math.abs(last)<.02);
  }
 });

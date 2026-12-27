@@ -32,6 +32,13 @@ export const voices=[
    turbo:{...t18.turbo,level:0,rush:0},valve:null,konuss:undefined}}
 ];
 
+// A high-overlap cam on the C5 only. Weak burns at idle alternate with recovery under load.
+const v8=voices.find(v=>v.id==='c5');
+export const cammed={...v8,id:'c5-cam',top:8000,engine:{...v8.engine,idle:905},
+ sound:{...v8.sound,idleFuel:.095,rasp:.34,pulse:{...v8.sound.pulse,pump:.17},
+ uneven:{...v8.sound.uneven,cycle:.115},pipe:{...v8.sound.pipe,dull:3550}}};
+
+const duration=spec=>spec===cammed?13.95:11.5;
 // A blip, a pull through two shifts and engine braking. One block per step for live playback.
 export function* audition(spec,rate){
  const core=engineCore(rate,spec),{idle}=spec.engine,top=spec.top;
@@ -39,15 +46,24 @@ export function* audition(spec,rate){
  [2.83,1550,.94],[3.35,2280,.86],[3.93,2930,1],[4.93,top,1],[4.98,top,0],[5.23,top*.635,.03],[5.31,top*.64,1],
  [7.64,top*.98,1],[7.69,top*.98,0],[7.94,top*.70,0],[8.02,top*.70,1],[9.36,top*.88,1],[9.43,top*.88,0],[11.5,top*.46,0]];
  core.render(new Float32Array(4096),0,4096);
- let k=1,boost=0;
- for(let i=0;i<11.5*rate;i+=128){
-  const t=i/rate;while(t>points[k][0])k++;
+ const chop=spec===cammed,extra=duration(spec)-11.5;
+ let k=1,boost=0,phase=0;
+ for(let i=0;i<Math.round(duration(spec)*rate);i+=128){
+  const elapsed=i/rate,t=Math.max(0,elapsed-extra);while(t>points[k][0])k++;
   const [a,r,l]=points[k-1],[b,s,m]=points[k],f=(t-a)/(b-a),rpm=r+(s-r)*f,load=l+(m-l)*f;
   const target=spec.engine.cylinders===8?0:spec.sound.turbo.full*load*(t<2.65?.18:1)*Math.min(1,Math.max(0,(rpm-1700)/1700));
   boost+=(target-boost)*(1-Math.exp(-128/rate/(target>boost?.18:.09)));
-  Object.assign(core.want,{rpm,load,boost,fuel:load<.02&&rpm>1900?0:1});
-  const data=new Float32Array(Math.min(128,Math.round(11.5*rate)-i));core.render(data,0,data.length);
-  const fade=Math.min(1,t*20,(11.5-t)*3);
+  let surge=0,charge=0;
+  if(chop&&rpm<1500){
+   const blend=Math.min(1,(1500-rpm)/480),turn=2*Math.PI;
+   phase+=turn*128/rate*(3.52+.29*Math.sin(elapsed*6.8)+.22*Math.sin(elapsed*11.4));
+   const recovery=Math.max(0,Math.cos(phase)+.23);
+   charge=blend*recovery*.36*(1+.19*Math.sin(phase*.47));
+   surge=blend*(118*Math.sin(phase+.12)+26*Math.sin(phase*2)+19*Math.sin(phase*.53));
+  }
+  Object.assign(core.want,{rpm:rpm+surge,load:load+charge,boost,fuel:load<.02&&rpm>1900?0:1});
+  const data=new Float32Array(Math.min(128,Math.round(duration(spec)*rate)-i));core.render(data,0,data.length);
+  const fade=Math.min(1,elapsed*20,(11.5-t)*3);
   for(let j=0;j<data.length;j++)data[j]*=fade;
   yield data;
  }
@@ -62,13 +78,24 @@ export function previewButtons(box,sound){
   clearInterval(timer);source?.stop();button.setAttribute('aria-pressed','false');
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+ const cam=document.createElement('button');cam.type='button';cam.className='camOption';
+ function toggle(on){
+  cam.setAttribute('aria-pressed',String(on));
+  cam.textContent='C5 · Sporta sadalene '+(on?'ieslēgta · 8000':'izslēgta · 7100')+' apgr./min';
+ }
+ toggle(false);
  for(const voice of voices){
   const button=document.createElement('button');button.type='button';button.textContent=voice.name;
   button.setAttribute('aria-pressed','false');box.append(button);
+  if(voice===v8)cam.onclick=()=>{
+   toggle(cam.getAttribute('aria-pressed')!=='true');
+   stop();button.click();
+  };
   button.onclick=()=>{
    const same=active?.button===button;stop();
    if(same||!sound.ctx||sound.muted)return;
-   const ctx=sound.ctx,rate=32000,buffer=ctx.createBuffer(1,rate*11.5,rate),data=buffer.getChannelData(0),steps=audition(voice,rate);
+   const selected=voice===v8&&cam.getAttribute('aria-pressed')==='true'?cammed:voice;
+   const ctx=sound.ctx,rate=32000,buffer=ctx.createBuffer(1,Math.round(rate*duration(selected)),rate),data=buffer.getChannelData(0),steps=audition(selected,rate);
    let pos=0;
    button.setAttribute('aria-pressed','true');
    const job=active={button,timer:setInterval(()=>{if(!box.getClientRects().length||sound.muted)stop()},80)};
@@ -87,4 +114,5 @@ export function previewButtons(box,sound){
    fill();
   };
  }
+ box.append(cam);
 }
