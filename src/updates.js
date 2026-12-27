@@ -5,6 +5,17 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.432',date:'27.12.2026.',title:'Tomass ir 6.: savas sacīkstes un cīņa, Ēriks 5',changes:[
+  ['6. Tomass un viņa radari',
+   'Tomass un Ēriks melnajā sarakstā tagad ir divi atsevišķi bosi: Tomass ir 6., Ēriks 5',
+   'Tomasa specialitāte ir radari, un viņam ir četras savas sacīkstes: Lidlauka skrējiens, Bānīša aplis, Drags 7 un Drifts Vaiņode-Smilšu',
+   'Uzvari jebkuras trīs, un Tomass tevi pieņems',
+   'Lidlauka skrējiens ir gara radaru trase: 6,56 km, 11 radari un gabals pa granti',
+   'Bānīša aplis ir divi apļi pa 2,64 km, un gandrīz trešdaļa ir grants',
+   'Drifts Vaiņode-Smilšu ir pirmais drifts pa pilsētas ielām: naktī, bez barjerām un gandrīz viss pa granti',
+   'Pats Tomass brauc Lidlauka skrējienu pretējā virzienā un pēc tam sprintu līdz parkam, kur gandrīz puse ir grants']
+ ],numbers:[['Bosi Priekulē','9','10'],['Pirms Tomasa jāuzvar','2 parastās','3 no viņa 4']],
+ tip:'radaros pēc līkuma katrs km/h dod vairāk punktu, tāpēc no stūra izbrauc ātri.'},
  {version:'0.431',date:'27.12.2026.',title:'Spolēšana uz zāles, skaidrāks bojājumu signāls un piekares nolietojums…',changes:[
   ['Ātrāk pa zāli',
    'Ar pilnu gāzi uz zāles riteņi spolē un motors turas tuvu maksimālajiem apgriezieniem',
