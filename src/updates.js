@@ -5,6 +5,30 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.398',date:'27.12.2026.',title:'Garākie mākoņa testi iet pa daļām',changes:[
+  ['Garākie mākoņa testi iet pa daļām',
+   'test.mjs pieci smagākie testi iet atsevišķā daļā. Pirms tam šis fails viens pats gāja līdz 156 s un aizkavēja visu mašīnu',
+   'Sākumlapas pārbaude, garākā pārlūka lapa, iet kopā ar #boss, bet #placis pāriet uz ziemas mašīnu',
+   'Mākoņa žurnālā redz katru gabalu, kas ilgst 5 s vai vairāk, lai turpmāk zinātu, ko dalīt']
+ ]},
+ {version:'0.397',date:'27.12.2026.',title:'Datorā ar ātru ekrānu kadri ir vienmērīgi',changes:[
+  ['Vienmērīgāka kustība datorā ar ātru ekrānu',
+   'Ja dators netur visus 120 vai 144 kadrus sekundē, tas rāda vienmērīgus 60 vai 72, nevis lēkā starp abiem',
+   'Kad kļūst vieglāk, visi kadri atgriežas paši']
+ ],numbers:[['Kadri, kas ilgst citādi nekā iepriekšējais, 144 Hz ekrānā','58 %','16 %']],
+ tip:'ja gribi redzēt katru kadru, iestatījumos pie “Kadri sekundē” izvēlies “Līdz 140”.'},
+ {version:'0.396',date:'27.12.2026.',title:'Mākoņa testi sadalīti vienmērīgāk',changes:[
+  ['Mākoņa testi sadalīti vienmērīgāk',
+   'ultra_test pilsētu būvē četros gadalaikos. Agrāk visi četri gāja vienā mašīnā reizē (vidēji 141 s), tagad katrs ir savs tests un tos var sadalīt pa mašīnām']
+ ]},
+ {version:'0.395',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.394',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.393',date:'27.12.2026.',title:'Ziemā no riteņiem ceļas sniega mākoņi un uz ceļa mijas ledus ar irdenu…',changes:[
   ['Sniega šaltis un piesniguši ceļi',
    'Aiz riteņiem paceļas kuplas sniega šaltis. Smalkie graudi nosēžas arī uz auto sāniem un bagāžnieka',

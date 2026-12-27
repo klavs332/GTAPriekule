@@ -72,7 +72,7 @@ Kopīgais `main` ir GitHub (klavs332/GTAPriekule). Tur nonāk viss pārbaudītai
    Padoms: garāžā apskati Audi TT
    ```
    Tabula un padoms nav obligāti. Ja spēlētājs neko nemanīs, raksti tikai `nav`.
-4. Mākonis palaiž visus testus, ap pusotru minūti. Ja tie ir zaļi, PR pats savienojas ar `main`. Ja sarkani, datorā palaid tikai kritušo (`node tools/testi.mjs <vārds>`), salabo tajā pašā zarā un sūti vēlreiz. Kad savienots, to izlaiž izlaidējs (skaties "Izlaišana").
+4. Mākonis palaiž visus testus, ap trīs minūtes. Ja tie ir zaļi, PR pats savienojas ar `main`. Ja sarkani, datorā palaid tikai kritušo (`node tools/testi.mjs <vārds>`), salabo tajā pašā zarā un sūti vēlreiz. Kad savienots, to izlaiž izlaidējs (skaties "Izlaišana").
 5. Ja PR ir konflikts, testi nesākas. Tad savā zarā ievieno jaunāko GitHub `main`, atrisini un sūti vēlreiz. To dara tā pati sesija, kas taisīja PR.
 6. Ja vēl nevajag savienot (nepabeigts vai lietotājs grib pats apskatīt), taisi melnrakstu (draft). To testē, bet nesavieno, kamēr neatzīmē "Ready for review".
 

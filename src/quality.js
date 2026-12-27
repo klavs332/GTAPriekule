@@ -50,15 +50,18 @@ export function screenWatch(){
  * trembles more than fewer frames that all stay equally long. The phone gets less hot as well. A screen of 120 or 144 goes down to a half,
  * and so does one of 90, but only when fewer pixels are of no more use (`spent`): half of 90 is a good deal less than half of 120.
  * `last`: the cheapest graphics have nothing lighter below them, so they may go down to 30, also on a screen of 60.
+ * `desk`: a computer. A short burst or one late frame in eight is hardly seen there, so it takes more to slow it down, and never below 60.
  */
-export function evenPace(last=false){
+export function evenPace(last=false,desk=false){
  let every=1,drawn=null,times=0,late=0;
  // Many phones change between 90 and 60 by themselves, to save power or for a menu, so the frames tell: null until they have.
  let called=null,full=0,longer=0,ninety=null;
  const is90=screen=>ninety??brisk(screen);
  const shows=screen=>screen>100?screen:is90(screen)?90:60;
+ let seen=[],found=0; // a computer: the short times between two calls, and how many frames a second they tell of
  let held=0,wait=10; // seconds since the last change, and how long to stay with fewer
- const turn=n=>{every=n;held=times=late=0};
+ let trying=false; // more frames than before are being tried: whether it works is seen soon
+ const turn=n=>{trying=n<every;every=n;held=times=late=0};
  return {
   get every(){return every},
   /** How many frames a second the screen of `screen` shows just now. */
@@ -67,6 +70,12 @@ export function evenPace(last=false){
   rest(){drawn=called=null},
   /** Whether to draw now. `screen` is how many frames a second the screen shows, `spent` whether fewer pixels are of no more use. */
   due(now,screen,spent=true){
+   if(desk){
+    // A busy menu may have measured half of the screen or less. The quickest quarter of the frames that no slower screen could show is one tick each.
+    const gap=called===null?0:now-called;called=now;
+    if(gap>2&&gap<9.2&&seen.push(gap)===60){found=Math.round(1000/seen.sort((a,b)=>a-b)[15]);seen=[]}
+    if((screen=Math.max(screen,found))<=100)return true;
+   }
    const fast=screen>100;
    if(!fast){
     const ticks=called===null?0:(now-called)*.09;called=now;
@@ -80,10 +89,11 @@ export function evenPace(last=false){
    drawn=now;if(gone>100)return true;
    held+=gone/1000;times++;if(gone>(every+.5)*tick)late++;
    if(every>1&&held>wait&&times>=90&&late<times*(rate/every<=36?.08:.03)){turn(every-1);return true}
-   if(times<90)return true;
-   const share=late/times,more=every<(last?Math.round(rate/30):2);
+   if(held>10)trying=false;
+   if(times<(desk&&!trying?240:90))return true;
+   const share=late/times,more=every<(last?Math.round(rate/30):desk?Math.max(2,Math.floor(rate/60)):2);
    // Every try that does not last puts the next one off for longer: with `last` it may be a while until the pixels are `spent`. A screen that itself shows 30 is late all the time, and even.
-   if(more&&(every===1&&fast?share>.12:spent&&share>(every===1&&rate>60?.2:.3)&&(rate>60||share<.9))){wait=held<(last?40:10)?Math.min(320,wait*2):20;turn(every+1)}
+   if(more&&(desk&&fast?share>.25:every===1&&fast?share>.12:spent&&share>(every===1&&rate>60?.2:.3)&&(rate>60||share<.9))){wait=held<(last?40:10)?Math.min(320,wait*2):20;turn(every+1)}
    else if(more||held>wait){times=late=0;if(every>1&&held>wait)held=0}
    return true;
   }

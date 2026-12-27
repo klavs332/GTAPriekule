@@ -272,7 +272,7 @@ async function run(){
  // As many frames as a fast screen can show, up to 140, even if the picture gets less sharp. Or only 30, so that
  // a weak or hot computer has half the work. Only for computers.
  const screen=screenWatch(),rates=['parasti','140','30'];let rate=rates.includes(read('kadri'))?read('kadri'):rates[0],due=0;
- const steady=evenPace(poor);let hertz=0;
+ const steady=evenPace(touch&&poor,!touch);let hertz=0;
  const screenNow=()=>screen.rate||Number(read('ekrans'))||0;
  function frames(){
    hertz=screenNow();
@@ -283,8 +283,8 @@ async function run(){
  $('fastFrames').onclick=()=>{
    rate=rates[(rates.indexOf(rate)+1)%rates.length];save('kadri',rate);frames();
    const shows=screenNow();
-   notify(rate==='parasti'?'Svarīgāks ir ass attēls':rate==='30'?'Mazāk kadru: dators mazāk karst un strādā vieglāk':shows&&shows<=66?`Tavs ekrāns tagad rāda ${shows} kadrus sekundē. Lai būtu vairāk, datora ekrāna iestatījumos izvēlies lielāku Hz`
-     :'Svarīgāks ir kadru skaits. Ja videokarte netiks līdzi, attēls būs mazāk ass',6000);
+   notify(rate==='parasti'?'Svarīgāks ir ass attēls un vienmērīga kustība':rate==='30'?'Mazāk kadru: dators mazāk karst un strādā vieglāk':shows&&shows<=66?`Tavs ekrāns tagad rāda ${shows} kadrus sekundē. Lai būtu vairāk, datora ekrāna iestatījumos izvēlies lielāku Hz`
+     :'Svarīgāks ir kadru skaits. Ja dators netiks līdzi, attēls būs mazāk ass un kustība mazāk vienmērīga',6000);
  };
  // The graphics of a computer or a phone. Everything in the town is made for one level, so a new one starts with the next loading.
  const chosen=touch?phoneChoice:graphicsChoice,drawnFor=chosen.value;
@@ -1310,6 +1310,8 @@ async function run(){
    }
    if(rate==='30'){if(now<due-2){requestAnimationFrame(frame);return}due=Math.max(due+1000/CALM,now)}
    else if(touch){if(!steady.due(now,hertz,world.spent)){requestAnimationFrame(frame);return}world.pace(steady.shows(hertz),steady.every)}
+   // 144 and 72 by turns tremble more than 72 all the time. Whoever has asked for every frame gets every one.
+   else if(rate==='parasti'&&!steady.due(now,hertz)){requestAnimationFrame(frame);return}
    lastPaint=now;perf.begin(now,came);fps?.frame(now);net.picture(now);
    if(refit){refit=false;world.resize()}
    const turned=!touch||pad.active||rig.on?0:steer.turn(now);
