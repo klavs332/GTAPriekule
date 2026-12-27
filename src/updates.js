@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.346',date:'27.12.2026.',title:'Detaļu ikonas darbnīcā un pauzē, Audi TT 1.8T',changes:[
+  ['Detaļu ikonas un Audi TT 1.8T',
+   'Pauzē zem ZS un Nm redzi uzliktās detaļas ar ikonām. Tās pašas ikonas atradīsi darbnīcā pie turbīnas, konusa filtra, sprauslām un citiem uzlabojumiem',
+   'Audi TT tagad ir 1.8T. Jauda un griezes moments paliek 230 ZS un 320 Nm']
+ ]},
  {version:'0.345',date:'27.12.2026.',title:'Honda Civic EG6 VTEC un Mercedes-Benz CLS 500 virsbūve',changes:[
   ['Honda Civic EG6 VTi un Mercedes-Benz CLS 500',
    'Pēc uzvaras pār Eduardu otrajā placī par 4900 € vari nopirkt priekšpiedziņas Civic ar 160 ZS. Pie 5500 apgr./min dzirdēsi VTEC, pēc čipošanas pie 8200 apgr./min izpūtējs šauj',
