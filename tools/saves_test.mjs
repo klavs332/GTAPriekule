@@ -43,7 +43,7 @@ test('A new career begins at the beginning, or for testing right before any boss
  ladder.forEach((e,i)=>{
   const c=career({saved:fresh(i+1)});assert.ok(c.state.beaten===i&&c.ready&&c.next()===e&&c.state.money===100000,e.id);
   assert.ok(rounds(e).every(r=>c.open(r.id)&&!c.state.wins[r.id]));assert.ok(ladder.slice(0,i).every(b=>(!b.wins||c.has(b.wins))&&rounds(b).every(r=>c.state.wins[r.id]===1)));
-  c.finish(e.id,true,90);assert.equal(c.finish(e.id+'2',true,90).car,e.wins||null);
+  assert.equal(rounds(e).map(r=>c.finish(r.id,true,90)).at(-1).car,e.wins||null);
  });
  const all=career({saved:fresh(ladder.length+1)});assert.ok(all.done&&ladder.every(e=>!e.wins||all.owns(e.wins))&&all.car(ladder.find(e=>e.id==='gatis').wins).ecu===15);
 });

@@ -22,6 +22,7 @@ import {groundPatches} from './clear.js';
 import {paintYards,yardPlan} from './liepajas-ground.js';
 import {gradual,left} from './steps.js';
 import {strip,kindOf,WALK} from './soil.js';
+import {paintStadium,trackBox} from './stadium.js';
 import {squares,asphaltLots,gravelYards} from './forecourts.js';
 import {crossings,roadMarkings} from './road-markings.js';
 import {visualRoads,walks,sidewalks,footway} from './sidewalks.js';
@@ -897,6 +898,7 @@ function*painting(X,Z,high,stamp,pen=null,res=sizeOf(high)){
      c.restore();
    }
  }
+ if(overlaps(trackBox,x-1,z-1,x+W+1,z+W+1))paintStadium(path,stroke,winter,high);
  if(hasDitch(x,z)){
    c.save();c.translate(getz.x,getz.z);c.rotate(getz.dir);
    // Damp grass in the bottom of the ditch and two short ruts.

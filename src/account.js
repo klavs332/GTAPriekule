@@ -136,5 +136,7 @@ export function account({storage,close,flush,reload,changed,say,ask=post,availab
   page.document?.addEventListener('visibilitychange',()=>page.document.hidden?push(true):check());
  }
  return {available,enter,leave,choose,push,check,here:copy,
+  // A single socket may redeem this badge. Its ticket cannot read or change the save.
+  badge:()=>me?.token&&!gone?ask({do:'zime',token:me.token}).then(a=>a.ticket).catch(()=>undefined):undefined,
   get email(){return me?.email||''},get expired(){return !!me&&!me.token},get conflict(){return conflict},get savedAt(){return savedAt}};
 }

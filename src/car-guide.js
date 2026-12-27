@@ -3,7 +3,7 @@
 import {collection,keeper,lotOf,lotWith,rank,rounds,typeName} from './career.js';
 import {shops} from './places.js';
 const euro=n=>Math.round(n).toLocaleString('lv')+' €',where={Sprints:'sprintā','Apļi':'apļos',Drags:'dragā',Drifts:'driftā'};
-const place=lot=>shops.find(p=>p.id===lot.id),kinds=list=>list.map(r=>where[typeName(r)]).join(' un ');
+const place=lot=>shops.find(p=>p.id===lot.id),kinds=list=>list.map(r=>where[typeName(r)]).join(', ').replace(/, ([^,]*)$/,' un $1'),inRow=list=>kinds(list)+(list.length>1?' pēc kārtas':'');
 
 /**
  * What brings the player closer to the next car: {title,text,go}. `go` is 'boss' when the next boss races him,
@@ -13,9 +13,9 @@ export function nextStep(life,nameOf){
  const e=life.next();
  if(!e)return {title:'Visi bosi uzvarēti',text:'Placos vari nopirkt visus auto, kuru tev vēl nav.',go:null};
  const lot=lotOf(e),prize=[e.wins&&nameOf(e.wins)+' ir tavs',lot&&'atveras auto placis “'+place(lot).short+'”'].filter(Boolean).join(' un ')||rank(e)+'. vieta melnajā sarakstā ir tava';
- if(life.ready)return {title:'Izaicini '+e.whom,text:'Uzvari '+kinds(rounds(e).filter(r=>!life.state.wins[r.id]))+', un '+prize+'.',go:'boss'};
+ if(life.ready)return {title:'Izaicini '+e.whom,text:'Uzvari '+inRow(rounds(e).filter(r=>!life.won(r.id)))+', un '+prize+'.',go:'boss'};
  const {left:n,of}=life.asks(e);
- return {title:'Uzvari vēl '+n+(of?' no '+of+' sacīkstēm':n===1?' parastā sacīkstē':' parastās sacīkstēs'),text:'Tad varēsi izaicināt '+e.whom+'. Uzvari '+kinds(rounds(e))+', un '+prize+'.',go:'race'};
+ return {title:'Uzvari vēl '+n+(of?' no '+of+' sacīkstēm':n===1?' parastā sacīkstē':' parastās sacīkstēs'),text:'Tad varēsi izaicināt '+e.whom+'. Uzvari '+inRow(rounds(e))+', un '+prize+'.',go:'race'};
 }
 
 /**
@@ -32,6 +32,6 @@ export function waysTo(life){
    const short=price-life.state.money;
    return {kind,state:'buy',lot,text:'Pērc placī “'+place(lot).short+'”'+(short>0?'. Vēl vajag '+euro(short):'. Naudas pietiek')+' · rādīt kartē',side};
   }
-  return {kind,state:boss===life.next()?'boss':'locked',boss,text:'Uzvari '+boss.whom+' '+kinds(rounds(boss))+(lot?', tad pērc placī “'+place(lot).short+'”':', un auto ir tavs'),side};
+  return {kind,state:boss===life.next()?'boss':'locked',boss,text:'Uzvari '+boss.whom+' '+inRow(rounds(boss))+(lot?', tad pērc placī “'+place(lot).short+'”':', un auto ir tavs'),side};
  });
 }

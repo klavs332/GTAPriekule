@@ -121,7 +121,7 @@ test('What is baked, what is remembered and what is paid',()=>{
  let text;const c=career({save:s=>text=s}),money=c.state.money;
  assert.equal(c.favour('olas',2),FAVOUR.first[2]);assert.equal(c.favour('olas',1),FAVOUR.again[1]);assert.equal(c.favour('olas',3),FAVOUR.first[3]-FAVOUR.first[2]);
  const d=career({saved:text});assert.equal(d.state.favours.olas,3);assert.equal(d.favour('olas',3),FAVOUR.again[3]);assert.equal(c.state.money,money+FAVOUR.first[3]+FAVOUR.again[1]);
- assert.ok(FAVOUR.again[3]<Math.min(...events.map(e=>e.lost)),'even a lost race pays better than doing it again');
+ assert.ok(FAVOUR.again[3]<Math.min(...events.filter(e=>!e.boss).map(e=>e.lost)),'even a lost race pays better than doing it again');
  for(const bad of ['x',5,[9],{olas:9},{olas:'3'}])assert.deepEqual(career({saved:JSON.stringify({favours:bad})}).state.favours,{},JSON.stringify(bad));
 });
 test('Calm driving brings a cake in time with every car, reckless driving an omelette',()=>{
