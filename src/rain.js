@@ -6,10 +6,11 @@ import {H,roadHeight} from './height.js';
 import {december,showers} from './season.js';
 import {light,medium,pick,calm,plus} from './device.js';
 import {RAIN,falling,lampHeads,nightDeclare,nightUniforms,sky,wetness} from './night.js';
+import {lampPlaces} from './lamp-places.js';
 import {dimensions} from './vehicle-dimensions.js';
 
 // The BMW, the Golfs and the Bora have no entry of their own.
-const PLAIN={front:2.2,rear:2.2,half:.88,height:1.42,head:[.6,.66,2.15],tail:[.62,.82,2.18]},sizeOf=car=>dimensions[car.kind]??PLAIN;
+const PLAIN={front:2.2,rear:2.2,half:.88,height:1.42},sizeOf=car=>dimensions[car.kind]??PLAIN;
 const STEPS=plus?32:16;
 const LAMPS=pick(6,8,10,plus?16:10),CARS=pick(2,4,6,plus?8:6),GLINTS=LAMPS+CARS;
 const glint=new Float32Array(GLINTS*4),hue=new Float32Array(GLINTS*3);
@@ -345,8 +346,7 @@ function mirrored(){
  const at=new T.Vector3(),found=new Int32Array(LAMPS+1),far=new Float64Array(LAMPS+1);let n=0;
  const put=(x,y,z,w,r,g,b)=>{if(n>=GLINTS)return;const i=n++;glint[i*4]=x;glint[i*4+1]=y;glint[i*4+2]=z;glint[i*4+3]=w;hue[i*3]=r;hue[i*3+1]=g;hue[i*3+2]=b};
  function lampsOf(car,camera){
-  const c=sizeOf(car);
-  const f=Math.sin(car.dir),g=-Math.cos(car.dir),coming=(camera.position.x-car.x)*f+(camera.position.z-car.z)*g>0,[w,h,d]=coming?c.head:c.tail,o=coming?d:-d,y=H(car.x,car.z)+h;
+  const c=lampPlaces(car.kind),f=Math.sin(car.dir),g=-Math.cos(car.dir),coming=(camera.position.x-car.x)*f+(camera.position.z-car.z)*g>0,[w,h,d]=coming?c.head:car.braking?c.stop:c.tail,o=coming?d:-d,y=H(car.x,car.z)+h;
   for(const s of [-w,w])coming?put(car.x+f*o-g*s,y,car.z+g*o+f*s,7,1,.94,.82):put(car.x+f*o-g*s,y,car.z+g*o+f*s,car.braking?14:5.5,1,.03,.015);
  }
  return (camera,car,others,shown)=>{

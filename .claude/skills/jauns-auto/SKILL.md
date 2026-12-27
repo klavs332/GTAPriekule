@@ -46,6 +46,7 @@ Robežas (tās pārbauda `tools/test.mjs`): ārpuse kopā ar riteņiem zem 140 0
 - Tālajam modelim (`remote`) tie paši materiāli, bet bez salona un riepu sīkumiem.
 
 ### Lukturi un spārni
+- Lukturu vietas izmēri ar `node tools/shot.mjs tools/lamp_places.js .work/lukturi "car=<id>&name=<id>"` un ieraksti `src/lamp-places.js`. Bez tā naktī gaisma ir gaisā blakus lukturim, un tests krīt.
 - Atrodi tās pašas paaudzes, virsbūves un lukturu versijas foto no priekšas, aizmugures un ieslīpi. Pārbaudi, vai sakrīt arī bufera versija. Piemēram, B6 Avant aizmuguri salīdzini ar Avant, priekšējo ksenonu ar rūpnīcas ksenonu.
 - Spēlē pieskaņo kameras augstumu un leņķi foto. Vispirms salīdzini luktura siluetu pret resti, pārsega šuvi, spārnu un buferi. Izmēri, cik lielu daļu no auto platuma aizņem lukturis un kur sākas tā stūri. Tad saliec lēcu, reflektoru, pagriezienu un tumšo apdari. Aizmugurē pārbaudi arī segmentu robežas un to, kā tie apliecas ap sānu.
 - Ja virsbūvi veido ar `shell`, atverei, rāmim un stiklam izmanto vienu kontūru. Stiklu ap stūri veido kā virsbūvei piegulošu režģi (`lampKit.cover` failā `src/audi-s4.js`, priekšā `rear:false`). Ja virs luktura lūst atspīdums, pārbaudi virsmas normāles, noapaļojumu un sānu līnijas sākumu. Mainīgu `fillet(z)` izlīdzini pakāpeniski, kā `src/audi-a4.js`. Izmērus piemeklē katram auto pēc foto.

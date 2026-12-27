@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {light,medium,pick,ultra} from './device.js';
 import {winter,december,rainy} from './season.js';
-import {dimensions} from './vehicle-dimensions.js';
+import {lampPlaces} from './lamp-places.js';
 import {town} from './town.js';
 import {KEEP,lampCode,lampColours,lampKind,lampLists,lampShade,windowGlow,indoors,writeLists} from './lamp-light.js';
 import {frostCode} from './frost.js';
@@ -79,11 +79,11 @@ export function beams(list){
  if(sky.night>0)for(const b of list){
   if(b.on===false)continue;if(n===BEAMS)break;
   const at=(3+n*2)*4,f=Math.sin(b.dir),g=-Math.cos(b.dir),p=b.pitch||0;
-  const [width,h,d]=dimensions[b.kind]?.head??[.6,.66,2.15];
+  const [width,h,d]=lampPlaces(b.kind).head;
   state.set([b.x+f*d,b.y+h+Math.sin(p)*d,b.z+g*d,smooth(.2,.6,sky.night)*(typeof b.on==='number'?b.on:1),f*Math.cos(p),Math.sin(p),g*Math.cos(p),width],at);
   state[LOOK*4+n]=beamTint[b.kind]??.3;
   if(RICH){
-   const [,th,td]=dimensions[b.kind]?.tail??[.62,.80,2.2];
+   const {tail,stop}=lampPlaces(b.kind),[,th,td]=b.braking?stop:tail;
    state.set([b.x-f*td,b.y+th-Math.sin(p)*td,b.z-g*td,smooth(.2,.6,sky.night)*(b.braking?1:.22)],(TAILS+n)*4);
   }
   n++;
@@ -351,7 +351,6 @@ const points=(limit,scene)=>{
 };
 /** The colour of the lamp itself, paler than its light, and the width of the halo. Christmas lights draw their own. */
 const haloOf=l=>{const kind=lampKind(l.o),[r,g,b]=lampColours[kind];return kind===3?[0,0,0,0]:[.25+.75*r,.25+.75*g,.25+.75*b,1.9]};
-const HEAD=[.62,.66,2.12],TAIL=[.62,.80,2.2]; // of a car without its own sizes
 /** Halos of the street lamps and of the lamps on cars. */
 export function glows(scene){
  const town=points(Math.max(1,lampHeads.length),scene),cars=points(6*4,scene);
@@ -374,18 +373,16 @@ export function glows(scene){
    const c=list[i],f=Math.sin(c.dir),g=-Math.cos(c.dir),dx=camera.position.x-c.x,dz=camera.position.z-c.z,facing=(dx*f+dz*g)/Math.max(1,Math.hypot(dx,dz));
    const front=Math.max(0,facing)**2,back=Math.max(0,-facing);
    if(front<=.02&&back<=.05)continue;
-   const size=dimensions[c.kind],oncoming=front>.02;
-   // Golf IV: the stop bulb is above the smoked band, the tail bulb below it.
-   const hatch=!oncoming&&c.kind==='golf'&&c.chassis;
-   const at=oncoming?size?.head??HEAD:size?.tail??TAIL,width=at[0],h=at[1],d=at[2];
+   const places=lampPlaces(c.kind),oncoming=front>.02;
+   const [width,h,d]=oncoming?places.head:c.braking?places.stop:places.tail;
    const off=oncoming?d:-d;
    for(let side=-1;side<2;side+=2){
     const s=side*width,p=n*3,l=n*4;
-    if(hatch){
+    if(c.chassis){
      // Use the sprung body for both the player and remote cars so the
      // glow stays on the lens even while braking or crossing a camber.
-     bulb.set(Math.sign(s)*(c.braking?.614:.631),c.braking?.878:.749,c.braking?1.859:1.871);
-     hatch.localToWorld(bulb).toArray(cars.pos,p);
+     bulb.set(s,h,-off);
+     c.chassis.localToWorld(bulb).toArray(cars.pos,p);
     }else {cars.pos[p]=c.x+f*off-g*s;cars.pos[p+1]=c.y+h+Math.sin(c.pitch)*off;cars.pos[p+2]=c.z+g*off+f*s}
     const k=oncoming?front:back*(c.braking?.85:.3),look=cars.look;
     look[l]=k;look[l+1]=k*(oncoming?.95:.05);look[l+2]=k*(oncoming?.84:.03);look[l+3]=oncoming?2.6:c.braking?.75:.5;
@@ -396,7 +393,7 @@ export function glows(scene){
   cars.material.uniforms.level.value=smooth(.2,.6,sky.night);cars.material.uniforms.scale.value=height*1.05;
  };
 }
-const NONE=[];
+const NONE=[],NOSE=.25; // metres from the lamp glass to clear the car's own nose, which must not shade the road
 /** The part of world.draw that belongs to the night. The nearest `others` light the road, a ghost replay does not.
  * `haze` draws the headlights in the air (beam-haze.js). */
 export function nightDrive(scene,ground,chassisOf,haze=null){
@@ -405,7 +402,7 @@ export function nightDrive(scene,ground,chassisOf,haze=null){
  const poses=Array.from({length:6},()=>({kind:'',x:0,y:0,z:0,dir:0,pitch:0,braking:false,chassis:null})),list=[],near=[],away=new Float64Array(6);
  const pose=(o,pitch)=>{
   const p=poses[list.length];p.kind=o.kind;p.x=o.x;p.y=ground(o.x,o.z);p.z=o.z;p.dir=o.dir;p.pitch=pitch;p.braking=o.braking;
-  p.chassis=o.kind==='golf'?chassisOf?.(o):null;list.push(p);
+  p.chassis=chassisOf?.(o)??null;list.push(p);
  };
  const lift=o=>{const f=Math.sin(o.dir)*1.35,g=-Math.cos(o.dir)*1.35;return Math.atan((ground(o.x+f,o.z+g)-ground(o.x-f,o.z-g))/2.7)};
  if(ultra)tendLamps(true); // takes a moment, so not at dusk
@@ -422,7 +419,7 @@ export function nightDrive(scene,ground,chassisOf,haze=null){
   if(headlights)pose(car,pitch);
   for(const o of near)pose(o,lift(o));
   beams(sky.night>.25?list:NONE);
-  if(shadow)state[LOOK*4+3]=shadow.aim(state[1]?eye.fromArray(state,12):null,ahead.fromArray(state,16))?1:0;
+  if(shadow)state[LOOK*4+3]=shadow.aim(state[1]?eye.fromArray(state,12).addScaledVector(ahead.fromArray(state,16),NOSE):null,ahead)?1:0;
   haze?.(state[1]?state:null,list[0]?.y,sky.night);
   halo(camera,height,list);
  };

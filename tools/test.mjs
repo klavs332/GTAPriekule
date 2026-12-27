@@ -35,7 +35,7 @@ const bundle=await build({
     export {roadHeight} from './height.js';
     export {edges as ligoEdges} from './ligo.js';
     export {stance} from './cushion.js';
-    export {dimensions} from './vehicle-dimensions.js';
+    export {dimensions} from './vehicle-dimensions.js';export {lampPlaces,placed} from './lamp-places.js';
     export * as nightSky from './night.js';
     export {vegetation} from './trees.js';
     export {raceRings} from './race-rings.js';
@@ -73,7 +73,7 @@ const source=Buffer.from(bundle.outputFiles[0].contents).toString('base64');
 const {
   surveys,houseStyle,streetStyle,corridorFit,
   paved, pavedAt, town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell, architecture, nearbyBuildings,
-  baysOf,lotFences,ligoEdges,stance,dimensions,registerFences,frontages,sites,shops,blocks,designs,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
+  baysOf,lotFences,ligoEdges,stance,dimensions,lampPlaces,placed,registerFences,frontages,sites,shops,blocks,designs,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
   island,islandGarden,roadHeight,gateKerbs,arms,onJunction,aggregate,chippings,slopes,terrainShadow,
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,raceRings,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,
@@ -2268,7 +2268,7 @@ test('The clock turns day into night and back',()=>{
   setHour(22);beams([pose,{...pose,on:false},pose,pose,pose]);assert.equal(state[1],3);
   assert.ok(Math.abs(state[14]-.85)<1e-5&&state[18]===-1,'the beam starts at the nose and points ahead');
   beams([{...pose,kind:'t5'}]);
-  assert.ok(Math.abs(state[13]-2.96)<1e-5&&Math.abs(state[14]-.72)<1e-5&&Math.abs(state[19]-.77)<1e-5);
+  assert.ok(Math.abs(state[13]-2.956)<1e-5&&Math.abs(state[14]-.623)<1e-5&&Math.abs(state[19]-.771)<1e-5);
   assert.ok(state.every(Number.isFinite)&&!Number.isNaN(state[0]));
   setHour(13);beams([pose]);assert.equal(state[1],0,'no beams by day');
 });
@@ -2310,6 +2310,23 @@ test('Golf tail and brake halos follow the tilted chassis and the active bulb',(
     draw(camera,700,me,0,[]);
     assert.ok(pos.getY(0)>y+.10&&pos.getY(0)<y+.14);
     assert.ok(Math.abs(spacing()-1.228)<.005);
+  }finally{setHour(13)}
+});
+
+test('Every car has its lamps on its own body',()=>{
+  for(const {id} of garage){
+    assert.ok(placed.includes(id),id+' has no place in src/lamp-places.js, measure it with tools/lamp_places.js');
+    const size=dimensions[id];
+    for(const [name,[w,h,d]] of Object.entries(lampPlaces(id))){
+      assert.ok(w>.45&&w<.9&&h>.5&&h<1.3&&d>1.7&&d<3,id+' '+name);
+      if(size)assert.ok(w<size.half&&d<(name==='head'?size.front:size.rear),id+' '+name+' is outside the car');
+    }
+  }
+  const {setHour,nightDrive}=nightSky,scene=new Scene(),chassis=new Scene(),draw=nightDrive(scene,()=>0,()=>chassis),pos=scene.children.at(-1).geometry.attributes.position;
+  setHour(23);
+  try{
+    draw({position:{x:0,z:-9}},700,{kind:'golf',x:0,z:0,dir:0,braking:false},0,[]);
+    assert.ok(Math.abs(pos.getZ(0)+1.936)<1e-4&&Math.abs(Math.abs(pos.getX(0))-.624)<1e-4,'the halo sits in the headlamp');
   }finally{setHour(13)}
 });
 
