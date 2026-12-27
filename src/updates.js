@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.400',date:'27.12.2026.',title:'Telefonā sacīkstēs uz pusi mazāk zīmējumu, bilde tā pati',changes:[
+  ['Vieglākas sacīkstes telefonā',
+   'Sacīkstēs ar pretiniekiem blakus telefonam jāzīmē uz pusi mazāk atsevišķu gabalu, un bilde ir tāda pati',
+   'Arī centrā, pie veikaliem un Līgo trasē telefonam ir mazāk darba',
+   'Dators bez videokartes uzreiz sāk ar grafiku “Ātra”, un pārāk lēns dators uz vieglāku pāriet ātrāk. To var nomainīt iestatījumos']
+ ],numbers:[['Sacīkšu starts ar 2 pretiniekiem','223','99'],['Priekules centrs','243','158'],['Līgo trase','135','84']],
+ tip:'ja telefonā sacīkstes agrāk raustījās, izmēģini tās vēlreiz ar grafiku “Viegla”.'},
  {version:'0.399',date:'27.12.2026.',title:'Gludāka spēle datoros ar Intel videokarti',changes:[
   ['Gludāka spēle datoros ar Intel videokarti',
    'Dators ar iebūvēto Intel HD vai UHD Graphics pats sāk ar grafiku “Ātra”, un kustība ir gluda',
