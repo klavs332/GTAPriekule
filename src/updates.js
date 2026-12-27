@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.337',date:'27.12.2026.',title:'Zeltaina DEV zīme spēlētāju sarakstos',changes:[
+  ['Spēlētāju saraksts',
+   'Zeltainā DEV zīme pie izstrādātāju vārdiem tagad redzama arī sarakstā “Kas tagad spēlē” un istabas dalībnieku sarakstā']
+ ]},
  {version:'1.336',date:'27.12.2026.',title:'Auto apskate datorā vairs nesastindzina spēli',changes:[
   ['Auto apskate vairs neaptur spēli',
    'Datorā, pirmo reizi apskatot savu auto no visām pusēm, spēle vairs nesastingst']
