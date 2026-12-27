@@ -444,9 +444,10 @@ export class Sound {
     }
   }
 
-  /** The engines of the other cars around the player's, see nearby.js. Call every frame after update(). */
-  others(dt, car, list) {
-    if (this.nearby && !this.paused && this.ctx.state === 'running') this.nearby.update(dt, car, list);
+  /** The engines of the other cars around the player's, see nearby.js. `inside`: he is seen from the driver's seat.
+   *  Call every frame after update(). */
+  others(dt, car, list, inside = false) {
+    if (this.nearby && !this.paused && this.ctx.state === 'running') this.nearby.update(dt, car, list, inside);
   }
 
   diesels(dt, e, edges, t) {
