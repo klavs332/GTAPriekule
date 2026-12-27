@@ -104,8 +104,8 @@ export function evenPace(last=false,desk=false,loose=false){
    if(held>10)trying=false;
    if(times<(desk&&!trying?240:90))return true;
    const share=late/times,more=every<(last?Math.round(rate/30):desk?Math.max(2,Math.floor(rate/60)):2);
-   // Every try that does not last puts the next one off for longer: with `last` it may be a while until the pixels are `spent`. A screen that itself shows 30 is late all the time, and even.
-   if(more&&(desk&&fast?share>.25:every===1&&fast?share>.12:spent&&share>(every===1&&rate>60?.2:.3)&&(rate>60||share<.9))){wait=held<(last?40:10)?Math.min(320,wait*2):20;turn(every+1)}
+   // Every try that does not last puts the next one off for longer: with `last` two minutes, as an easy street or two is no reason to leave the even 30 again and again. A screen that itself shows 30 is late all the time, and even.
+   if(more&&(desk&&fast?share>.25:every===1&&fast?share>.12:spent&&share>(every===1?.2:.3)&&(rate>60||share<.9))){wait=held<(last?120:10)?Math.min(320,wait*2):20;turn(every+1)}
    else if(more||held>wait){times=late=0;if(every>1&&held>wait)held=0}
    return true;
   }
