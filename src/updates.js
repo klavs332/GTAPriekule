@@ -5,6 +5,27 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.395',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.394',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.393',date:'27.12.2026.',title:'Ziemā no riteņiem ceļas sniega mākoņi un uz ceļa mijas ledus ar irdenu…',changes:[
+  ['Sniega šaltis un piesniguši ceļi',
+   'Aiz riteņiem paceļas kuplas sniega šaltis. Smalkie graudi nosēžas arī uz auto sāniem un bagāžnieka',
+   'Izbraukātajās joslās ledus spīd cauri svaiga sniega laukumiem',
+   'Ceļmalu kupenās labāk redzami pauguri un iedobes. Uz egļu un priežu zariem guļ sniega pikas']
+ ]},
+ {version:'0.392',date:'27.12.2026.',title:'Ziemas režīms ar sniega šaltīm, ledus atspulgiem un zemāku sauli',changes:[
+  ['Ziema Priekulē',
+   'Zemā saule met garas koku ēnas, un piesnigušajos ceļos spīd iebrauktās rises',
+   'No tava un tuvāko braucēju riteņiem ceļas sniega šaltis. Sānslīdē sniegs lido augstāk un pielīp pie auto',
+   'Krēslā lukturu starus sniegā var redzēt agrāk',
+   'Ultra un Ultra+ grafikā uz tīra ledus atspīd auto un krasts. Izmēģini to Gramzdas karjerā!']
+ ]},
  {version:'0.391',date:'27.12.2026.',title:'Ātrāka spēles ielāde un īsāka gaidīšana pēc “Spēlēt”',changes:[
   ['Ātrāka spēles ielāde',
    'Datorā spēle jau sākuma lapā sagatavo vairāk no pirmā skata, tāpēc pēc “Spēlēt” mazāk jāgaida',

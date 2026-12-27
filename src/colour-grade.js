@@ -34,6 +34,8 @@ vec3 townGrade(vec3 inputColour,vec3 weather){
  // colours so the sky, paint and lamps keep their gradients.
  float vivid=(.82-.21*rain-.26*dark)*smoothstep(.005,.10,chroma)
              *(1.-smoothstep(.22,.62,chroma));
+ ${winter?`// Do not turn snow lit by the sky into saturated blue paint.
+ vivid*=1.-.86*smoothstep(.03,.13,c.b-c.r)*smoothstep(.25,.55,y);`:''}
  float room=min(lo,1.-hi);
  c+=(c-y)*vivid*smoothstep(0.,.04+.45*chroma,room);
  c.b+=leaf*.012*middle;
@@ -44,7 +46,10 @@ vec3 townGrade(vec3 inputColour,vec3 weather){
  // paint and brake lights. Overcast days have almost no warm key light.
  float clear=(1.-rain)*(1.-dark);
  vec3 cool=vec3(-.022,.003,.035)*shade+rain*vec3(-.016,.002,.014);
- vec3 warm=vec3(.034,.009,-.028)*(sun*clear*${winter?'.3':'1.'}+gold*(.2+1.4*sun));
+ vec3 warm=vec3(.034,.009,-.028)*(sun*clear*${winter?'.78':'1.'}+gold*(.2+1.4*sun));
+ ${winter?`// Let blue skylight reach the middle greys of shaded snow. Keep texture in bright banks.
+ cool+=vec3(-.012,-.005,.014)*clear*(1.-smoothstep(.46,.79,y));
+ tone-=middle*(.026+.024*(1.-sun))*clear;`:''}
  c+=tone+middle*(cool+warm)*(1.-smoothstep(.26,.65,chroma));
  // Retain a fifth of the original detail even when light and colour together
  // would push a channel all the way to black or white.

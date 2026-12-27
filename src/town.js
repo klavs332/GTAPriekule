@@ -441,7 +441,7 @@ if(winter)for(let i=1;i<iceLoop.length;i++){
  ploughed.add([a,b],segment(a,b),iceWidth/2);
 }
 /** In winter the ponds are frozen and carry a car. Streams never freeze. */
-const pondAt=(x,z)=>wet.at(x,z).find(w=>w.p&&inside(x,z,w.p))?.p;
+export const pondAt=(x,z)=>wet.at(x,z).find(w=>w.p&&inside(x,z,w.p))?.p;
 export const onPond=(x,z)=>!!pondAt(x,z);
 function nearestT(x,z,s){return clamp(((x-s.a[0])*s.dx+(z-s.a[1])*s.dz)*s.inv,0,1)}
 function dist2(x,z,s){

@@ -15,6 +15,8 @@ import {golfCaliper} from './golf-brakes.js';
 import {e46Interior} from './bmw-interior.js';
 import {bmwTyres,finishRubber} from './bmw-tyres.js';
 import {finish} from './car-finish.js';
+import {winter} from './season.js';
+import {snowOnPaint} from './car-snow.js';
 import {golfFinish,golfTrim} from './golf-body.js';
 import {importedBody,golfPanels} from './imported.js';
 import {buildBora} from './bora.js';
@@ -574,7 +576,7 @@ function*finishWhole(kind,remote,phone,color,number){
  */
 export const makeCar=(kind,options)=>atOnce(carSteps(kind,options));
 /** The same car a small step at a time: a generator, see steps.js. */
-export function*carSteps(kind,options={}){
+export function*carSteps(kind='bmw',options={}){
  const car=yield*assemble(kind,options),rust=car.rust={value:options.rust||0};
  yield;if(options.kit)car.pipes=yield*fitKit(car,kind,options.kit,{low:!!options.remote||options.phone||light,number:options.plate||garage.find(g=>g.id===kind)?.plate});
  if(!options.remote||options.ages||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles),new T.Vector4(...bumperEnds(kind,car.axles)),rotten(kind));
@@ -590,6 +592,7 @@ export function*carSteps(kind,options={}){
  car.neon=underglow(car.group);car.neon(options.neon);yield;if(options.height<0)yield*car.measure();if(options.height)car.raise(options.height,true);
  if(options.rims||options.rimStyle||options.rimColor||options.offset||options.rearOffset){yield;car.rims(options.rims,options.rimStyle,options.rimColor,options.offset,options.rearOffset)}
  if(light&&options.remote&&!options.ages&&!options.fine&&kind!=='getz'){yield;simplify(car.group)}
+ if(winter)car.snow=snowOnPaint(car,kind);
  return car;
 }
 function*assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate,kit,patrol}={}){

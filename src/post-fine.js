@@ -366,7 +366,7 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
   },
   /** Whether the light is ahead, so that the distances of the finished picture are needed. */
   aim(camera){
-   const s=nightUniforms.nightState.value,up=T.MathUtils.clamp((1.12-sky.sunset)/.2,0,1)*(december?0:winter?.25:1-sky.rain);
+   const s=nightUniforms.nightState.value,up=T.MathUtils.clamp((1.12-sky.sunset)/.2,0,1)*(december?0:winter?.84:1-sky.rain);
    away.fromArray(s,SUN*4);camera.getWorldDirection(ahead);
    const facing=away.dot(ahead);
    away.transformDirection(camera.matrixWorldInverse);
@@ -380,7 +380,7 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
   },
   shine(source,towards){
    const dark=Math.max(sky.night,sky.warm*.6);
-   glare.value.set(.985-.12*dark,.10+.7*dark,(december?.03:winter?.05:.07-.04*sky.rain)+.2*dark,towards?sun.value.w*(december?0:winter?.4:3.2*(1-sky.rain)):0);
+   glare.value.set(.985-.12*dark,.10+.7*dark,(december?.03:winter?.05:.07-.04*sky.rain)+.2*dark,towards?sun.value.w*(december?0:winter?2.1:3.2*(1-sky.rain)):0);
    if(plus){glare.value.x-=.05*dark;glare.value.y*=1.35;glare.value.z*=1.25}
    image.value=source;paint(bright,rings[0]);
    for(let i=1;i<rings.length;i++){image.value=rings[i-1].texture;paint(spread,rings[i])}
