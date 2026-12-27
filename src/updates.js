@@ -5,6 +5,15 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.387',date:'27.12.2026.',title:'Telefonā spēle vairs neapstājas, kad notriec dzīvžogu un vēl 2 jaunumi',changes:[
+  ['Telefonā spēle vairs neapstājas pie dzīvžoga',
+   'Notriecot dzīvžogu, brauciens turpinās, un kļūdas ekrāna vairs nav'],
+  ['Ainas sākas bez sastinguma',
+   'Kamēr spēle gatavo ainu, ielādes ekrāns vairs nesastingst uz vairākām sekundēm'],
+  ['Spēlei ir jauna adrese: nfspriekule.lv',
+   'Pirmoreiz atverot spēli no vecās ikonas, redzēsi, kā BMW E46 dabū numurzīmi ar jauno adresi',
+   'Tava ikona un progress paliek, ikonu nedzēs']
+ ]},
  {version:'0.386',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
