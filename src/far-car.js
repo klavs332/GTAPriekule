@@ -4,13 +4,25 @@ import * as T from 'three';
 import {pick,poor} from './device.js';
 
 // Metres from the camera, in the usual view. At this distance the whole car is about 30 pixels high.
-// The weakest phone waits for its processor, and a car close by is five times as many draw calls: there it is twice as high.
-const FAR=poor?14:pick(30,38,50,75),BACK=poor?2:4;
+// A phone waits for its processor, and a car close by is seven times as many draw calls: there it is twice as high.
+const FAR=poor?14:pick(16,38,50,75),BACK=pick(2,4,4);
+// So many cars at most are whole at the same time, the closest ones: at the start of a race all of them stand together.
+const WHOLE=poor?1:pick(2,Infinity,Infinity);
 const RUBBER=new T.Color(0x141517),NUMBER=new T.Color(0xc9ccc7),EMBLEM=new T.Color(0x70767a);
 const plain=Math.tan(25.5*Math.PI/180);
 
 /** Whether a car `away` metres from the camera is seen as a far one. `was`: it is one already, so that it does not go to and fro. */
 export const isFar=(away,fov,was)=>away*Math.tan(fov*Math.PI/360)/plain>FAR-(was?BACK:0);
+
+/** Which cars may be whole in this frame. Call add() for every car the camera can see, then far() for each. One that is whole keeps its place until another is clearly closer. */
+export function wholeCars(most=WHOLE){
+ let first=Infinity,second=Infinity;const rank=(away,was)=>was?away:away-2;
+ return {
+  clear(){first=second=Infinity},
+  add(away,was){const r=rank(away,was);if(r<first){second=first;first=r}else if(r<second)second=r},
+  far:(away,was)=>most<3&&rank(away,was)>(most===1?first:second)
+ };
+}
 
 const PLAIN=new T.Material().customProgramCacheKey();
 /** On a phone a car near by has other materials, see plain-car.js. */
@@ -96,6 +108,7 @@ export function farCar(auto){
     if(done){
      const like=groups[made.length-1]?.[0],mesh=new T.Mesh(value,like?like.material:dull());steps=null;
      mesh.name=like?'far '+like.material.name:'far car';mesh.castShadow=like?like.castShadow:true;mesh.receiveShadow=!!like?.receiveShadow;mesh.renderOrder=like?.renderOrder||0;
+     mesh.userData.moves=true; // else its shadow is drawn into the map of the standing town, see light.js
      mesh.matrixAutoUpdate=false;mesh.layers.mask=0;made.push(mesh);chassis.add(mesh);
     }else if(performance.now()>end)return false;
    }

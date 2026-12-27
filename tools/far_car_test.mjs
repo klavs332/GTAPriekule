@@ -11,7 +11,7 @@ globalThis.document={createElement:()=>({width:1,height:1,style:{},getContext:pa
 async function game(search){
  globalThis.location={search,hash:'',href:''};globalThis.matchMedia=q=>({matches:/coarse/.test(q),addEventListener(){}});
  const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
-  export {makeCar} from './cars.js';export {specs} from './specs.js';export {farCar,isFar} from './far-car.js';export {poor} from './device.js';export {Box3,Vector3} from 'three';export const asked='${search}'`},
+  export {makeCar} from './cars.js';export {specs} from './specs.js';export {farCar,isFar,wholeCars} from './far-car.js';export {poor} from './device.js';export {Box3,Vector3} from 'three';export const asked='${search}'`},
   bundle:true,write:false,format:'esm',platform:'node',target:'es2022',loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary'}});
  return import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 }
@@ -37,6 +37,7 @@ test('From afar every car is a few draw calls, and its paint, windows and lamps 
   let steps=0;while(!far.work(0))assert.ok(++steps<5000,kind);
   assert.equal(seen(auto,weak).draws,near.draws,kind+': nothing changes until it is shown');
   far.show(true);const away=seen(auto,weak);
+  auto.group.traverse(o=>{if(o.isMesh&&o.castShadow&&o.layers.mask&1)assert.ok(o.userData.moves,kind+': the shadow of '+o.name+' drives along')});
   assert.ok(away.draws<=16&&away.draws<near.draws/2,`${kind}: ${near.draws} -> ${away.draws}`);
   for(const name of ['paint','glass','tail']){
    const of=({all})=>[...all.values()].filter(e=>e.name===name),a=of(near),b=of(away);
@@ -51,10 +52,20 @@ test('The weakest phone simplifies a car sooner, and it does not go to and fro a
  const edge=(game,was)=>{let m=1;while(!game.isFar(m,51,was))m+=.5;return m};
  assert.ok(weak.poor&&!phone.poor);
  assert.ok(edge(weak,false)>=12&&edge(weak,false)<=16,'poor '+edge(weak,false));
- assert.ok(edge(phone,false)>=28,'light '+edge(phone,false));
+ assert.ok(edge(phone,false)>=15&&edge(phone,false)<=18,'light '+edge(phone,false));
  for(const game of [weak,phone])assert.ok(edge(game,true)<=edge(game,false)-1.5);
  // Zoomed in, the same car is bigger in the picture.
  assert.ok(!weak.isFar(20,20,false)&&weak.isFar(20,51,false));
+});
+
+test('In a pack only the closest cars are whole, and two side by side do not take turns',()=>{
+ const pack=(game,cars,most)=>{const w=game.wholeCars(most);for(const c of cars)w.add(...c);return cars.map(c=>!w.far(...c))};
+ assert.deepEqual(pack(phone,[[9,true],[5,true],[7,true],[12,true]]),[false,true,true,false]);
+ assert.deepEqual(pack(weak,[[9,true],[5,true],[7,true]]),[false,true,false]);
+ assert.deepEqual(pack(phone,[[9,true],[5,true],[7,true]],Infinity),[true,true,true],'a computer draws all of them');
+ // Whole already: a car a metre closer does not take its place, one that is clearly closer does.
+ assert.deepEqual(pack(weak,[[8,false],[7,true]]),[true,false]);
+ assert.deepEqual(pack(weak,[[8,false],[5,true]]),[false,true]);
 });
 
 test('Civic coilovers clear the road with stock and EG Sport bumpers',t=>{
