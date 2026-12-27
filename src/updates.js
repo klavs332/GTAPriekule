@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.442',date:'27.12.2026.',title:'Drags telefonā ar diviem īkšķiem',changes:[
+  ['Drags telefonā ar diviem īkšķiem',
+   'Pārslēdz ar kreiso īkšķi: liela poga ir tieši virs stūrēšanas',
+   'Startā tajā pašā vietā ir rokasbremze P',
+   'Labais īkšķis visu laiku paliek uz gāzes']
+ ],tip:'aizbrauc uz draga startu un pārslēdz, kad poga kļūst zaļa.'},
  {version:'0.441',date:'27.12.2026.',title:'Līkumu dēļu vietā oranža hologrammas siena ar bultām',changes:[
   ['Jaunas līkumu barjeras',
    'Sacīkšu līkumos dēļu vietā ir caurspīdīga oranža gaismas siena',
