@@ -4,9 +4,9 @@ import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
- export * from './ghost.js';export * from './chatter.js';export {haunt} from './peers.js'`},
+ export * from './ghost.js';export * from './chatter.js';export {haunt} from './peers.js';export {everyOutfit} from './outfits.js';export * as T from 'three'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {ghosts,ghostKey,pack,unpack,gapText,STEP,LIMIT,chatter,lines,locals,voice,haunt}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {ghosts,ghostKey,pack,unpack,gapText,STEP,LIMIT,chatter,lines,locals,voice,haunt,everyOutfit,T}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const store=()=>{const m=new Map();return {m,read:k=>m.get(k)??null,save:(k,v)=>m.set(k,v)}};
 // A straight run south to north; dir passes through the seam at pi.
 function drive(g,{seconds=60,speed=20,length=2000,won=true,id='gatis',kind='bmw',snow=false}={}){
@@ -45,13 +45,20 @@ test('The choice is remembered; damaged or refused storage does no harm',()=>{
   assert.equal(unpack(typeof bad==='string'?bad:JSON.stringify({...good,...bad}),900),null,JSON.stringify(bad));
  const g=ghosts({read(){throw Error('off')},save(){throw Error('full')}});drive(g);g.begin('gatis','bmw',false,2000);assert.equal(g.pose(5,far),null);
 });
-test('A ghost car is see-through and casts no shadow',()=>{
- const paint={opacity:1,transparent:false,userData:{}},glass={opacity:1,transparent:true,userData:{finish:{}}};
- const parts=[{isMesh:true,castShadow:true,visible:true,material:paint},{isMesh:true,castShadow:true,visible:true,material:[paint]},{isMesh:true,visible:true,material:glass},{}];
- haunt({traverse:f=>parts.forEach(f)});
- assert.ok(paint.transparent&&Math.abs(paint.opacity-.35)<1e-9,'a shared material fades once');
- assert.ok(parts[0].visible&&!parts[0].castShadow&&!parts[2].visible);
-});
+test('A ghost car is see-through, casts no shadow and has no shaders of its own',()=>{
+ const paint=new T.MeshPhongMaterial({color:0x336699}),glass=new T.MeshPhongMaterial({transparent:true}),lamp=new T.MeshStandardMaterial({emissive:0x110000});glass.userData.finish={};
+ for(const [i,m] of [paint,lamp].entries()){m.onBeforeCompile=()=>{};m.customProgramCacheKey=()=>'own-'+i}
+ const group=new T.Group(),parts=[paint,[paint],glass,lamp].map(m=>{const o=new T.Mesh(new T.BufferGeometry(),m);o.castShadow=true;group.add(o);return o});
+ haunt(group);const [body,list,pane,tail]=parts.map(o=>o.material);
+ assert.ok(body.transparent&&Math.abs(body.opacity-.35)<1e-9&&body.color.getHex()===0x336699);assert.equal(list[0],body,'a shared material fades once');
+ assert.ok(parts.every(o=>!o.castShadow)&&parts[0].visible&&!parts[2].visible);assert.ok(!paint.transparent,'the car of the others stays as it was');
+ assert.equal(new Set([body,tail].map(m=>m.type+m.customProgramCacheKey())).size,1,'one shader for paint and lamps');
+ lamp.emissive.setHex(0xff0000);assert.equal(tail.emissive.getHex(),0xff0000,'the brake lamps still light up')});
+test('A computer gets every look a car can have, a phone only the plain ones',()=>{
+ const kinds=['bmw','golf3','golf3t'],few=everyOutfit(kinds,true),all=everyOutfit(kinds);
+ assert.deepEqual(few,kinds.map(kind=>({kind})));assert.deepEqual(all.slice(0,3),few);
+ for(const what of ['ghost','rust','neon','rimStyle','kit','livery'])assert.ok(all.some(o=>o[what]),what);
+ assert.ok(all.every(o=>kinds.includes(o.kind)))});
 
 const me={me:true},K={name:'Klāvs'},base={player:{x:0,z:0,speed:20},cars:[{name:'Klāvs',x:0,z:-30}],left:2000};
 function race(c,seconds,state,dt=.05){const said=[];for(let t=0;t<seconds;t+=dt){const s=c.step(dt,typeof state==='function'?state(t):state);if(s)said.push({...s,t})}return said}

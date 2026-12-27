@@ -22,7 +22,7 @@ import {bladeView} from './in-view.js';
 import {isLandmark} from './landmarks.js';
 import {landmarkOf} from './ahead.js';
 import {carSteps,makeCar} from './cars.js';
-import {gradual,left} from './steps.js';
+import {atOnce,gradual,left} from './steps.js';
 import {scuffPaint} from './scuffs.js';
 import {cabinWork,later} from './cabin-finish.js';
 import {quietShaders,shaderWork,compileParts} from './shader-work.js';
@@ -38,7 +38,8 @@ import {ios17} from './graphics-choice.js';
 import {basicRenderer,simpleTree} from './basic-renderer.js';
 import {gameContext} from './webgl.js';
 import {level,light,medium,pick,poor,rememberSlow,slowWatch,touch,ultra,plus} from './device.js';
-import {peers} from './peers.js';
+import {haunt,peers} from './peers.js';
+import {everyOutfit} from './outfits.js';
 import {beamHaze} from './beam-haze.js';
 import {lampGlass,nightDrive,setHour,sky} from './night.js';
 import {markers} from './marker.js';
@@ -796,12 +797,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // His own, so that the garages open at once.
   if(!light)for(const small of services.boxes.ahead())if(small)yield true;else{yield;while(!services.boxes.finish())yield true}
   // The shaders of the others: they stay, the cars themselves have then done their part. On a computer the models still come from the server while he drives.
-  const kinds=new Set(blind?[]:Object.keys(specs).filter(kind=>!known.has(kind)&&(!(touch||xbox)||available(kind))));
-  while(kinds.size){
-   let kind;for(const k of kinds)if(available(k)){kind=k;break}
-   if(!kind){yield;continue}
-   kinds.delete(kind);
-   const work=gradual(carSteps(kind,{remote:true,plate:'BEMBIS'}));while(!work.work(left()))yield true;
+  const waiting=new Set(blind?[]:outfits.filter(o=>!known.has(o)&&(!(touch||xbox)||available(o.kind))));
+  while(waiting.size){
+   let next;for(const o of waiting)if(available(o.kind)){next=o;break}
+   if(!next){yield;continue}
+   waiting.delete(next);
+   const work=gradual(stranger(next));while(!work.work(left()))yield true;
    const auto=work.made,ready=prepare(auto.group,false);
    yield;while(!ready())yield true;
    auto.dispose();yield;
@@ -824,17 +825,21 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   * Where the browser cannot build shaders beside the game (Firefox), each one that is new while driving stops the picture for a third of a second.
   * So there every model that can come along is made once before the drive, and its shaders stay. One at a time, on the start page if there is time.
   */
- const cars=[],known=new Set();
+ const cars=[],known=new Set(),outfits=everyOutfit(Object.keys(specs),touch||xbox||light);
+ function*stranger({kind,ghost,...look}){const auto=yield*carSteps(kind,{remote:true,plate:'BEMBIS',...look});if(ghost)haunt(auto.group);return auto}
  async function fleet(enough,step){
   if(!blind||touch||light)return;
-  const kinds=Object.keys(specs);
-  for(const [i,kind] of kinds.entries()){
+  for(const [i,outfit] of outfits.entries()){
+   const {kind}=outfit;
    if(enough())return;
-   if(known.has(kind))continue;
+   if(known.has(outfit))continue;
    await Promise.race([loadCar(kind).catch(()=>{}),new Promise(done=>setTimeout(done,10000))]);
    if(!available(kind))continue;
-   const auto=makeCar(kind,{remote:true,plate:'BEMBIS'});known.add(kind);cars.push(auto);
-   renderer.compile(auto.group,camera,scene);await step((i+1)/kinds.length);
+   const auto=atOnce(stranger(outfit)),before=renderer.info.programs.length;known.add(outfit);
+   renderer.compile(auto.group,camera,scene);
+   // Kept until everything has been drawn once. A car without a shader of its own has nothing to show there.
+   if(renderer.info.programs.length>before)cars.push(auto);else auto.dispose();
+   await step((i+1)/outfits.length);
   }
  }
  /**
@@ -843,16 +848,16 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   */
  let meeting=null;
  async function strangers(enough,step){
-  const kinds=Object.keys(specs).filter(kind=>!navigator.connection?.saveData||available(kind)),{programs}=renderer.info;
-  for(const [i,kind] of kinds.entries()){
-   const pause=wait=>step((i+1)/kinds.length,wait);
+  const list=outfits.filter(({kind})=>!navigator.connection?.saveData||available(kind)),{programs}=renderer.info;
+  for(const [i,outfit] of list.entries()){
+   const {kind}=outfit,pause=wait=>step((i+1)/list.length,wait);
    // It may take long to come, and he who has clicked does not wait for it.
    let came=false;loadCar(kind).catch(()=>{}).finally(()=>{came=true});
    for(const from=performance.now();!came&&!enough()&&performance.now()-from<10000;)await pause(true);
    if(enough())return;
    if(!available(kind))continue;
-   const work=gradual(carSteps(kind,{remote:true,plate:'BEMBIS'}));while(!work.work(enough()?Infinity:8))await pause();
-   const auto=work.made,old=new Set(programs);renderer.compile(auto.group,camera,scene);prepare.keep();known.add(kind);
+   const work=gradual(stranger(outfit));while(!work.work(enough()?Infinity:8))await pause();
+   const auto=work.made,old=new Set(programs);renderer.compile(auto.group,camera,scene);prepare.keep();known.add(outfit);
    const fresh=programs.filter(p=>!old.has(p));
    while(!enough()&&!fresh.every(p=>p.isReady()))await pause(true);
    if(!enough()){for(const p of fresh)p.getUniforms();for(const _ of meet(auto.group,false)){await pause();if(enough())break}}
