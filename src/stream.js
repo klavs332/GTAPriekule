@@ -3,7 +3,6 @@
 // for the self-contained page, and share a single request per part.
 // The developer tools bundle the same imports as ordinary byte arrays
 // and URLs. Only the server-backed build needs to wait for them.
-import {inflateSync} from 'three/examples/jsm/libs/fflate.module.js';
 export const asset=file=>file?.load?file.load():file;
 
 function decode(text){
@@ -43,7 +42,7 @@ function idle(){
 // for some twenty seconds, as the server is away for a moment at every release.
 const STALL=30000,AT_ONCE=6,TRIES=7;
 
-export function library(parts,fetchFile=fetch){
+export function library(parts,fetchFile=fetch,inflateSync=globalThis.inflatePart){
  const entries=new Map();
  for(const part of parts){
   part.size=part.left=0;

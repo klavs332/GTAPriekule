@@ -84,7 +84,7 @@ export function*endOf(kind,list,axles,sign){
  const row=y=>clamp(Math.round((y-LOW)/STEP),0,ROWS-1);
  /** The furthest the body reaches between two heights. */
  const reach=(y0,y1)=>fill(Array.from({length:COLS},(_,i)=>{let r=0;for(let j=row(y0);j<=row(y1);j++)r=Math.max(r,grid[j][i]);return r}));
- const edge=blur(straight(reach(top-.03,top+.01)),1),face=blur(straight(reach(.36,top-.02)),3),foot=blur(straight(reach(low[rear]+.02,low[rear]+.12)),2);
+ const edge=blur(straight(reach(top-.03,top+.01)),1),face=blur(straight(reach(Math.min(.36,top-.09),top-.02)),3),foot=blur(straight(reach(low[rear]+.02,low[rear]+.12)),2);
  // Not over a tow hook.
  if(rear&&hook)for(const r of [edge,face,foot]){const z=r[hook]*Math.cos(hook/(COLS-1)*half);for(let i=0;i<hook;i++)r[i]=z/Math.cos(i/(COLS-1)*half)}
  const flank=blur(fill(grid.map(r=>Math.max(...r.slice(COLS-4))).map(r=>r>.7?r:0)),10); // smooth, or strips and folds of the wing would show as ripples

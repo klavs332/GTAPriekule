@@ -1,3 +1,4 @@
+import {detail} from './bodywork.js';
 import * as T from 'three';
 import {enamel,plate,assembly} from './car.js';
 import {finish} from './car-finish.js';
@@ -13,7 +14,7 @@ export function sportsWheel(id){
  const r=sports[id].radius;
  function* wheel(w,s,m){
   if(id==='gc8')m.alloy.color.setHex(0xdba247);
-  yield*civicWheel(w,s,m,r,id==='gc8'?10:5);
+  yield*civicWheel(w,s,m,r,id==='gc8'?10:5,detail.grid<1);
  }
  wheel.whole=r;return wheel;
 }
