@@ -497,7 +497,7 @@ export function lights(scene,renderer){
    }
  };
  /**
-  * Builds the shadow shaders of everything that will throw a shadow somewhere, before anybody drives: renderer.compile() leaves them out,
+  * Builds the shadow shaders of everything that will throw a shadow somewhere (`userData.casts`: only from near by), before anybody drives: renderer.compile() leaves them out,
   * and the first look at each kind of thing would then stop the picture. One thing of every kind is drawn into a tiny map, in the next
   * picture: only there three.js knows how many lights there are, and with another number it would build other shaders.
   */
@@ -506,7 +506,7 @@ export function lights(scene,renderer){
  update.prime=world=>{
   const kinds=new Map(),{light}=background(1,box(1),new T.WebGLRenderTarget(4,4),()=>{}),{shadow}=light,old=[];
   world.traverse(o=>{
-   if(!o.isMesh||!o.castShadow||o.count===0&&!o.instanceMatrix)return;
+   if(!o.isMesh||!o.castShadow&&!o.userData.casts||o.count===0&&!o.instanceMatrix)return;
    for(const m of [].concat(o.material)){
     const d=o.customDepthMaterial,cut=m.alphaTest>0||m.alphaToCoverage,key=[d?.uuid,m.shadowSide??m.side,m.visible,!!m.map,!!m.alphaMap,cut,o.isInstancedMesh,!!o.instanceColor,!!o.morphTargetInfluences,o.geometry.isInstancedBufferGeometry,!!o.isSkinnedMesh].join();
     if(!kinds.has(key))kinds.set(key,o);
@@ -519,10 +519,10 @@ export function lights(scene,renderer){
   const row=list.flatMap(o=>[other[o.isInstancedMesh?1:0],o]).filter(Boolean);
   first=camera=>{
    // A list that is still empty draws nothing, and its shader would wait for the first one in it.
-   for(const o of list){old.push([o.visible,o.frustumCulled,o.children,o.count]);o.visible=true;o.frustumCulled=false;o.children=[];if(o.isInstancedMesh)o.count||=1}
+   for(const o of list){old.push([o.visible,o.frustumCulled,o.children,o.castShadow,o.count]);o.visible=o.castShadow=true;o.frustumCulled=false;o.children=[];if(o.isInstancedMesh)o.count||=1}
    shadow._frustum={setFromProjectionMatrix(){},intersectsObject:()=>true};
    try{drawShadows([light],{visible:true,layers:world.layers,children:row},camera)}
-   finally{list.forEach((o,i)=>{[o.visible,o.frustumCulled,o.children]=old[i];if(o.isInstancedMesh)o.count=old[i][3]});shadow.map.dispose()}
+   finally{list.forEach((o,i)=>{[o.visible,o.frustumCulled,o.children,o.castShadow]=old[i];if(o.isInstancedMesh)o.count=old[i][4]});shadow.map.dispose()}
   };
   return list.length;
  };
