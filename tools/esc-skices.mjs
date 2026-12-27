@@ -1,12 +1,17 @@
 // Trīs Esc skices uz uzbūvētās spēles. Spēles failus nemaina.
 // npm install --prefix .work playwright-core @fontsource/{anton,barlow-condensed,permanent-marker}
 // node tools/build.mjs && CHROME=/usr/bin/chromium node tools/esc-skices.mjs
+// Pievieno --grafiti, lai iegūtu 1A, 1B un 1C skices mapē .work/grafiti.
 import {chromium} from '../.work/node_modules/playwright-core/index.mjs';
 import {readFileSync,writeFileSync,mkdirSync,createReadStream} from 'node:fs';
 import {createServer} from 'node:http';
 import {updates} from '../src/updates.js';
 
-const out='.work/esc';
+const grafiti=process.argv.includes('--grafiti');
+const out=grafiti?'.work/grafiti':'.work/esc';
+const variants=grafiti
+ ? {kronis:'1A / Ielu karalis',plakats:'1B / Plakātu siena',apgriezieni:'1C / Sarkanais sektors'}
+ : {iela:'01 / Ielu grafiti',trase:'02 / Finiša josla',lieta:'03 / Policijas lieta'};
 mkdirSync(out,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROME,
  args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--disable-accelerated-2d-canvas']});
@@ -35,6 +40,7 @@ try {
      css+='@font-face{font-family:'+family+';font-weight:'+weight+';src:url(data:font/woff2;base64,'+font.toString('base64')+')}';
    }
  }
+ if(grafiti)css+=readFileSync('tools/esc-grafiti.css','utf8');
  await page.addStyleTag({content:css});
  await page.evaluate(()=>{
    const menu=document.querySelector('#menu');
@@ -66,20 +72,21 @@ try {
    });
    menu.insertAdjacentHTML('beforeend','<div class="print"></div><div class="finder"></div>');
  });
- const variants=['iela','trase','lieta'];
+ if(grafiti)await page.addScriptTag({path:'tools/esc-grafiti.js'});
  for(const [width,height] of [[1600,900],[844,390]]){
    await page.setViewportSize({width,height});
-   for(const variant of variants){
-     await page.evaluate(async variant=>{
+   for(const variant of Object.keys(variants)){
+     await page.evaluate(async ({variant,grafiti})=>{
        const menu=document.querySelector('#menu');
-       menu.dataset.skice=variant;
+       menu.dataset.skice=grafiti?'iela':variant;
+       if(grafiti)menu.dataset.grafiti=variant;
        menu.scrollTop=0;
        // Spēle pati iecentrē auto izvēlnes atstātajā vietā.
        dispatchEvent(new Event('resize'));
        menu.getBoundingClientRect();
        await document.fonts.ready;
        await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(done))));
-     },variant);
+     },{variant,grafiti});
      const issues=await page.locator('#menu').evaluate(menu=>{
        const controls=[...menu.querySelectorAll('button,summary')].filter(e=>e.offsetWidth&&!e.closest('details:not([open])>div'));
        return controls.filter(e=>{
@@ -92,9 +99,9 @@ try {
    }
  }
  // Viena lapa visu variantu salīdzināšanai bez servera.
- const cards=variants.map((id,i)=>{
+ const cards=Object.entries(variants).map(([id,title])=>{
    const image=w=>'data:image/png;base64,'+readFileSync(out+'/'+id+'-'+w+'.png').toString('base64');
-   return '<section><h2>0'+(i+1)+' / '+['Ielu grafiti','Finiša josla','Policijas lieta'][i]+'</h2><img alt="Datorā" src="'+image(1600)+'"><img hidden alt="Telefonā" src="'+image(844)+'"></section>';
+   return '<section><h2>'+title+'</h2><img alt="Datorā" src="'+image(1600)+'"><img hidden alt="Telefonā" src="'+image(844)+'"></section>';
  });
  writeFileSync(out+'/salidzinat.html',`<!doctype html><html lang="lv"><meta charset="utf-8">
  <meta name="viewport" content="width=device-width,initial-scale=1"><title>Priekule · Esc</title>
