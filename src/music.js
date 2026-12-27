@@ -1,18 +1,21 @@
-// The music in the background: original rock songs made for this game with ElevenLabs Music, stereo MP3.
+// Original rock songs made for this game with ElevenLabs Music and Sound, stereo MP3.
 // No key in the game. One media element plays them, because it decodes as it goes:
 // a whole song unpacked in the memory would take 40 MB.
 // The songs are no part of loading the game: each is fetched shortly before its turn, see tools/build.mjs.
 import dubli from './music/dubli.mp3';
 import dzelzs from './music/dzelzs.mp3';
+import grants from './music/grants.mp3';
 import pedeja from './music/pedeja.mp3';
 import pusnakts from './music/pusnakts.mp3';
 import sarkana from './music/sarkana.mp3';
 import strava from './music/strava.mp3';
+import talas from './music/talas.mp3';
 /** `file` is the bytes, or a function that promises them. */
 export const songs=[
  {name:'Sarkanā zona',style:'vokals',file:sarkana},{name:'Pēdējais aplis',style:'vokals',file:pedeja},
  {name:'Strāva',style:'vokals',file:strava},{name:'Dubļi un kronis',style:'vokals',file:dubli},
- {name:'Dzelzs',style:'bezvokala',file:dzelzs},{name:'Pusnakts',style:'bezvokala',file:pusnakts}
+ {name:'Dzelzs',style:'bezvokala',file:dzelzs},{name:'Pusnakts',style:'bezvokala',file:pusnakts},
+ {name:'Grants putekļi',style:'bezvokala',file:grants},{name:'Tālās gaismas',style:'bezvokala',file:talas}
 ];
 export const styles=[['visi','Viss'],['vokals','Ar vokālu'],['bezvokala','Bez vokāla']];
 
