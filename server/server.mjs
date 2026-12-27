@@ -434,18 +434,32 @@ const manifest=(start_url,display)=>JSON.stringify({id:'/',start_url,scope:'/',n
   icons:[{src:'/icon.png',sizes:'512x512',type:'image/png',purpose:'any'}]});
 const MANIFEST=manifest('/','standalone'),XBOX_MANIFEST=manifest('/?xbox','fullscreen');
 
+// tools/pack.mjs writes the radio index here and the MP3 bytes to the unused
+// whole-page .br slot of a split release. Local development uses muzika/ directly.
+const radio=/*RADIO*/{};
 /** The MP3 files in `muzika/` next to the game. Rescanned every minute, so new files appear without a restart. */
-function muzika(game){
+function muzika(game,packed){
   const dir=path.join(path.dirname(game),'muzika');
+  // A standalone copy may have been installed without its matching radio archive.
+  if(Object.keys(packed).length){
+    let fd;
+    try{
+      fd=fs.openSync(game+'.br','r');
+      const size=fs.fstatSync(fd).size;
+      if(cutOf(fd,0,7).toString()!=='RADIO1\n'||Object.values(packed).some(s=>s.offset+s.size>size))packed={};
+    }catch{packed={}}finally{if(fd!==undefined)fs.closeSync(fd)}
+  }
   let list=[],at=0;
   function scan(){
     at=Date.now();
+    const files=new Set(Object.keys(packed));
     try{
-      list=fs.readdirSync(dir).filter(f=>/\.mp3$/i.test(f)).sort().map(f=>{
-        const full=path.join(dir,f),stat=fs.statSync(full);
-        return {file:f,name:f.replace(/\.mp3$/i,'').replace(/[_-]+/g,' '),size:stat.size};
-      });
-    }catch{list=[]}
+      for(const f of fs.readdirSync(dir,{withFileTypes:true}))if(f.isFile()&&/\.mp3$/i.test(f.name))files.add(f.name);
+    }catch{}
+    list=[...files].sort().map(file=>({
+      file,name:file.replace(/(?:\.instrumental)?\.mp3$/i,'').replace(/[_-]+/g,' '),
+      style:/\.instrumental\.mp3$/i.test(file)?'bezvokala':'vokals'
+    }));
   }
   scan();
   return {
@@ -454,34 +468,35 @@ function muzika(game){
     serve(address,req,res){
       let name;try{name=decodeURIComponent(address)}catch{return false}
       if(!this.list().some(s=>s.file===name))return false;
-      const full=path.join(dir,name);let stat;
-      try{stat=fs.statSync(full)}catch{return false}
-      if(!stat.isFile())return false;
-      const size=stat.size,range=req.headers.range;
+      const song=packed[name],range=req.headers.range;
+      const full=song?game+'.br':path.join(dir,name),offset=song?.offset??0;
+      let size=song?.size;
+      if(!song){
+        let stat;try{stat=fs.statSync(full)}catch{return false}
+        if(!stat.isFile())return false;
+        size=stat.size;
+      }
+      let start=0,end=size-1;
       res.setHeader('Content-Type','audio/mpeg');
       res.setHeader('Accept-Ranges','bytes');
       res.setHeader('Cache-Control','public, max-age=86400');
       if(range){
         const m=range.match(/bytes=(\d+)-(\d*)/);
         if(!m){res.writeHead(416,{'Content-Range':'bytes */'+size}).end();return true}
-        const start=parseInt(m[1]),end=m[2]?Math.min(parseInt(m[2]),size-1):size-1;
+        start=parseInt(m[1]);if(m[2])end=Math.min(parseInt(m[2]),size-1);
         if(start>end){res.writeHead(416,{'Content-Range':'bytes */'+size}).end();return true}
         res.writeHead(206,{'Content-Range':'bytes '+start+'-'+end+'/'+size,'Content-Length':end-start+1});
-        if(req.method==='HEAD')return res.end(),true;
-        pipeline(fs.createReadStream(full,{start,end}),res,()=>{});
-      }else{
-        res.writeHead(200,{'Content-Length':size});
-        if(req.method==='HEAD')return res.end(),true;
-        pipeline(fs.createReadStream(full),res,()=>{});
-      }
+      }else res.writeHead(200,{'Content-Length':size});
+      if(req.method==='HEAD'||!size)return res.end(),true;
+      pipeline(fs.createReadStream(full,{start:start+offset,end:end+offset}),res,()=>{});
       return true;
     }
   };
 }
 
-export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
+export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,packedRadio=radio}){
   const page=load(game,data);tidy();
-  const leaders=leaderboards(data),live=presence(),konti=accounts(data),posts=new Map(),felt=hitchSums(data),reports=new Map(),music=muzika(game);
+  const leaders=leaderboards(data),live=presence(),konti=accounts(data),posts=new Map(),felt=hitchSums(data),reports=new Map(),music=muzika(game,packedRadio);
   const rooms=new Map(),clients=new Set(),addresses=new Map(),started=performance.now();
   let nextId=1,said=[],spoken=new Map();
   // `races` there: gathering or on the way. A release waits for them, see quiet() in tools/serveris.mjs.
@@ -575,7 +590,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
     }
     if(url==='/api/muzika'){
       res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-cache');
-      res.end(JSON.stringify(music.list().map(s=>({file:s.file,name:s.name}))));return;
+      res.end(JSON.stringify(music.list()));return;
     }
     if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return}
     if(/^\/x(box)?\/?$/i.test(url)){res.writeHead(302,{Location:'/?xbox=1&atrs=1'}).end();return}

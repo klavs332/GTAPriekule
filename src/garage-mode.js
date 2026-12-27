@@ -11,7 +11,7 @@ import {kitOf} from './kits.js';
 import {seat,YARD} from './garages.js';
 // The player's garages on the screen: looking round from one car to the next, selling one to make room,
 // driving in, and watching the chosen car roll out. Whose garage is whose is in career.js, the doors and
-// the cars behind them in garages.js. One hall with four display bays. top maps each bay to a purchased space.
+// the cars behind them in garages.js. The twenty inside spaces are fixed. top is only for the four street entrances.
 const $=id=>document.getElementById(id),shop=shops.find(isRow),{middle,back,count}=row;
 const IN=6.2,OUT=-5; // from here the car counts as inside; where it stops after rolling out
 const SHUT=1.5,LIFT=.95,ROLL=2.7; // seconds: the old one is shut in, the next door opens, the car rolls out
@@ -40,6 +40,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
   // Nor does a door stay with a garage that was only looked at before it was built.
   if(!show)top.forEach((n,i)=>{if(n>=boxes.length)top[i]=i});
   doors.set(top.map(n=>{const b=boxes[n];return b?{...b,away:b.kind===car.kind,here:!!show&&b.kind===car.kind,...look(b.kind)}:null}),top.map(n=>({no:n+1,free:n<boxes.length?'BRĪVA':'VAR PIRKT'})));
+  doors.inventory(boxes.map(b=>b&&{...b,...look(b.kind)}));
   gates.forEach((g,i)=>{g.open=!taken(top[i])});
  }
  function sync(){
@@ -48,7 +49,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
   // The car was changed in the menu while it stood in a garage: that one is taken now.
   const p=atRow(car.x,car.z);if(p&&p.v>1.2&&p.v<back&&taken(top[p.i]))pose(middle(p.i),OUT,false);
  }
- function shut(){if(!show)return;studioOff();show=null;doors.wait(null);world.ahead(null);world.visit(false);$('stalls').hidden=true;$('hud').classList.remove('scene')}
+ function shut(){if(!show)return;studioOff();overview(false);doors.focus(-1);show=null;doors.wait(null);world.ahead(null);world.visit(false);$('stalls').hidden=true;$('hud').classList.remove('scene')}
  /** Whatever was on is over; the car stays where it is, or goes where the caller puts it. */
  function cancel(){
   selection++;
@@ -104,12 +105,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
  const find=kind=>{const i=life.boxOf(kind),w=life.waiting.indexOf(kind);return i>=0?i:w>=0&&!show?.swap?boxes.length+w:0};
  /** Puts the cars, the doors and the words in order after a change. */
  function settle(){
-  bring();fill();stand();point();
- }
- /** The lift brings up the garage he looks at. Was it another one until now? */
- function bring(){
-  const n=garageAt(show.at),i=doorOf(n);if(n<0||top[i]===n)return false;
-  top[i]=n;return true;
+  fill();stand();point();
  }
  /** His own car stands in its garage like the others. One that has none, or is below, stays out of the picture. */
  function stand(){
@@ -117,7 +113,9 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
   if(own>=0&&top[doorOf(own)]===own)pose(middle(doorOf(own)),seat(car.kind,boxes[own].nose),boxes[own].nose);else pose(0,-11.5,false);
   world.reset(false);
  }
- const studio=$('stallStudio');
+ const studio=$('stallStudio'),wide=$('stallWide');
+ function overview(on){doors.wide=on;$('stalls').classList.toggle('overview',on);wide.setAttribute('aria-pressed',String(on))}
+ wide.onclick=()=>{wide.blur();if(show){studioOff();overview(!doors.wide)}};
  function studioOff(){
   if(!show.studio)return;
   show.studio=false;world.studioCar(null);
@@ -129,24 +127,21 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
   if(show.studio)return studioOff();
   const kind=kindAt(show.at);
   if(!kind||!available(kind,true))return;
-  world.studioCar(kind);show.studio=true;
+  overview(false);world.studioCar(kind);show.studio=true;
   studio.setAttribute('aria-pressed','true');
  };
  /** Opens the door here and shuts the others. */
  function point(){
   studioOff();
   selection++;
-  if(bring()){fill();stand()}
   const n=garageAt(show.at),i=n<0?-1:doorOf(n),kind=kindAt(show.at);
-  if(i>=0)doors.now(i);else doors.wait({kind,nose:false,...look(kind)});
+  wide.hidden=n<0;overview(false);doors.focus(n);doors.wait(i<0?{kind,nose:false,...look(kind)}:null);
   doors.hold=Array(count).fill(0);doors.shot=view();write();
  }
  /** On to the garage `by` places away, round and round. */
  function turn(by){
   if(!show)return;
-  const n=places(),was=garageAt(show.at);show.from=view();show.t=0;show.sure=show.due=show.heir=null;show.at=((show.at+by)%n+n)%n;
-  // Behind the same door the other car comes up while it is shut.
-  const now=garageAt(show.at);if(now!==was&&was>=0&&now>=0&&doorOf(now)===doorOf(was))doors.snap(doorOf(now),0);
+  const n=places();show.from=view();show.t=0;show.sure=show.due=show.heir=null;show.at=((show.at+by)%n+n)%n;
   point();
  }
  function write(){
