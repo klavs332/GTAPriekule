@@ -74,7 +74,7 @@ test('Eduards wants any three of his four, races for points first, and one who c
  assert.equal(career({saved:'{"version":8,"beaten":2,"best":{"eduards":700}}'}).state.best.eduards,700);
 });
 test('Anda wants any three of her four, is followed without a course in the end, and one who could race her before still can',()=>{
- const own=racesOf(ladder[3]).map(e=>e.id);assert.deepEqual(own,['lideris1','liepajas','drifts2','iela4']);assert.deepEqual(rounds(ladder[3]).map(typeName),['Sprints','Seko līderim']);assert.deepEqual(rounds(ladder[3]).flatMap(r=>rivals(r.id)).map(r=>r.kind),['audi80','audi80']);
+ const own=racesOf(ladder[3]).map(e=>e.id);assert.deepEqual(own,['lideris1','lauku','radars3','drifts2']);assert.deepEqual(rounds(ladder[3]).map(typeName),['Sprints','Seko līderim']);assert.deepEqual(rounds(ladder[3]).flatMap(r=>rivals(r.id)).map(r=>r.kind),['audi80','audi80']);
  for(const out of own){
   const c=career({saved:'{"version":9,"beaten":3}'});c.finish('diena1',true,99);assert.ok(!c.ready&&c.asks(ladder[3]).left===3,'others do not count');
   for(const id of own)if(id!==out){assert.ok(!c.ready);c.finish(id,true,90)}
