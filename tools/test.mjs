@@ -2537,7 +2537,7 @@ test('Race routes run on open paved road and have room for everyone',()=>{
     const drag=races.find(x=>x.route===r.id).drag;
     assert.ok(drag?r.length===402:r.length>=1200&&r.length<=6600,r.id+' '+r.length);
     // Straight, and a drag needs as much road again to stop.
-    // Drags 7 has its one bend 50 m after the start, where they are still slow: from 60 m on it is as straight as the others up to the finish.
+    // Drags 7 has its one bend in the first 60 m, where they are still slow: from 60 m on it is as straight as the others up to the finish.
     const late=r.id==='tomasa-drags',from=r.first+(late?30:0),to=late?r.last+1:r.track.length;
     if(drag)for(let i=from;i<to;i++)assert.ok(Math.abs(wrap(r.heading(i)-r.heading(from)))<.12,r.id+' bends at '+i);
     r.track.forEach(([x,z],i)=>{

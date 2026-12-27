@@ -51,8 +51,9 @@ export const plans=[
  {id:'komandieris2',name:'Brīvības ielas taisne Vaiņodē',about:'402 metri prom no centra',via:[[5925,420],[6914,-7]],skip:340,length:402},
  {id:'arvids-drags1',name:'Drags 1',about:'402 metri pa Liepājas ielu',via:[[-192.4,-857.56],[-579.01,-1275.41]],skip:46,length:402},
  {id:'arvids-drags3',name:'Drags 3',about:'402 metri pa tumšu lauku ceļu',night:true,via:[[1557.31,332.71],[2155.43,638.12]],skip:12,length:402},
- // The one bend, 10 degrees, is 50 m after its start, where everybody is still slow. From there it is straight up to the finish.
- {id:'tomasa-drags',name:'Drags 7',about:'402 metri pa Paplakas ielu prom no centra',via:[[-187.04,-707.52],[-1400,-622]],skip:380,length:402},
+ // The one bend is in its first 60 m, where everybody is still slow. From there it is straight up to the finish.
+ // The other way round the vans slide out of their lane on snow.
+ {id:'tomasa-drags',name:'Drags 7',about:'402 metri līdz Paplakas ielai',via:[[-1400,-622],[-187.04,-707.52]],skip:354,length:402},
  {id:'drags1',name:'Durbes ceļš',about:'402 metri prom no pilsētas',skip:40,via:[[-633,-1336],[-1021,-1764]],length:402},
  {id:'drags2',name:'Brīvības ielas taisne',about:'402 metri uz centra pusi',night:true,skip:60,via:[[-151,-1677],[637,-967]],length:402},
  {id:'drags3',name:'Uzvaras ielas taisne',about:'402 metri no Lietuvas puses',skip:160,via:[[506,984],[-206,374]],length:402},

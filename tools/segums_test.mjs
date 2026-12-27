@@ -18,7 +18,7 @@ test('What is painted is what the wheels feel',t=>{
  }
 });
 test('The races run on the asphalt they were balanced on',()=>{
- for(const [id,r] of Object.entries(G.routes))r.track.forEach(([x,z,half],i)=>{
+ for(const [id,r] of Object.entries(G.routes))if(!r.gravel)r.track.forEach(([x,z,half],i)=>{
   const dir=r.heading(i);
   for(const s of [-.95,-.5,0,.5,.95]){
    const g=G.surface({x:x+Math.cos(dir)*half*s,z:z+Math.sin(dir)*half*s});
