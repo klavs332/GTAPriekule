@@ -517,20 +517,25 @@ export function cartography(go,host){
    address.value='';hits.hidden=true;address.blur();pick({name,what:'Adrese',x:spot.x,z:spot.z,run:()=>go(spot)},true);
  }
  /** A small picture of a race course that fills the canvas, or of the streets round a single point. `start` is for an outline, which has no ends. */
- /** `names`: the start and the finish are written beside their dots. */
- function sketch(canvas,p,start=null,names=false){
-   const c=canvas.getContext('2d'),W=canvas.width,Z=canvas.height,[a,b,A,B]=p.length>1?aabb(p):[p[0][0]-420,p[0][1]-420,p[0][0]+420,p[0][1]+420],scale=Math.min((W-70)/(A-a),(Z-70)/(B-b),1.6);
+ /** `names`: the start and the finish are written beside their dots. `way`: a start without a course, an arrow shows this heading. */
+ function sketch(canvas,p,start=null,names=false,way=null){
+   const c=canvas.getContext('2d'),W=canvas.width,Z=canvas.height,[a,b,A,B]=p.length>1?aabb(p):(r=>[p[0][0]-r,p[0][1]-r,p[0][0]+r,p[0][1]+r])(way===null?420:210),scale=Math.min((W-70)/(A-a),(Z-70)/(B-b),1.6);
    c.setTransform(1,0,0,1,0,0);c.fillStyle=land;c.fillRect(0,0,W,Z);
    c.save();c.translate(W/2,Z/2);c.scale(scale,scale);c.translate(-(a+A)/2,-(b+B)/2);
    roads(c,(a+A)/2,(b+B)/2,W/2/scale,Z/2/scale,scale,false);stroke(c,p,'#17171a',11/scale);stroke(c,p,'#ff5f1f',6/scale);c.restore();
    const at=([x,z])=>[W/2+(x-(a+A)/2)*scale,Z/2+(z-(b+B)/2)*scale];
+   if(way!==null){
+     const [u,v]=at(p[0]);c.save();c.translate(u,v);c.rotate(way);
+     for(const [colour,wide] of [['#17171a',15],['#ff5f1f',8]]){c.strokeStyle=c.fillStyle=colour;c.lineWidth=wide;c.lineJoin='round';c.beginPath();c.moveTo(0,0);c.lineTo(0,-104);c.stroke();c.lineWidth=wide-8;c.beginPath();c.moveTo(-19,-98);c.lineTo(19,-98);c.lineTo(0,-134);c.closePath();c.fill();if(wide>8)c.stroke()}
+     c.restore();
+   }
    for(const [q,colour] of start?[[start,'#ffbf56']]:[[p.at(-1),'#fff'],[p[0],'#ffbf56']]){const [u,v]=at(q);c.beginPath();c.arc(u,v,9,0,7);c.fillStyle=colour;c.fill();c.strokeStyle='#1c1c1f';c.lineWidth=3;c.stroke()}
    if(!names)return;
-   const from=at(start||p[0]),to=at(p.at(-1)),both=!start&&Math.hypot(to[0]-from[0],to[1]-from[1])>70;
+   const from=at(start||p[0]),to=way===null?at(p.at(-1)):[from[0]+Math.sin(way)*134,from[1]-Math.cos(way)*134],both=!start&&Math.hypot(to[0]-from[0],to[1]-from[1])>70;
    c.font='600 20px Bahnschrift,"Segoe UI",sans-serif';c.textBaseline='middle';
-   for(const [text,[u,v],colour,other] of [['Starts',from,'#ffbf56',to],...both?[['Finišs',to,'#fff',from]]:[]]){
+   for(const [text,[u,v],colour,other] of [['Starts',from,'#ffbf56',to],...both&&way===null?[['Finišs',to,'#fff',from]]:[]]){
      // On the side away from the other one, unless the picture ends there.
-     const w=c.measureText(text).width+20,left=(both&&other[0]>u&&u>w+24)||u+w+24>W,x=left?u-w-18:u+18,y=Math.max(20,Math.min(Z-20,v));
+     const w=c.measureText(text).width+20,left=((both||way!==null)&&other[0]>u&&u>w+24)||u+w+24>W,x=left?u-w-18:u+18,y=Math.max(20,Math.min(Z-20,v));
      c.fillStyle='#121112e6';c.beginPath();c.roundRect(x,y-16,w,32,5);c.fill();c.fillStyle=colour;c.fillText(text,x+10,y+1);
    }
  }
