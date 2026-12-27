@@ -1,0 +1,33 @@
+// The room behind the garage doors has lamps of its own, so a car needs other shaders there than in the street. Nobody may wait for them.
+//   node tools/hangar_test.mjs
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {fileURLToPath} from 'node:url';
+import {build} from 'esbuild';
+const paper=()=>new Proxy(function(){},{apply:()=>paper(),get:(t,k)=>k==='measureText'?()=>({width:10}):k==='getImageData'||k==='createImageData'?(a,b,w=a,h=b)=>({width:w|0,height:h|0,data:new Uint8ClampedArray((w|0)*(h|0)*4)}):k===Symbol.toPrimitive?()=>0:paper(),set:()=>true});
+globalThis.document={createElement:()=>({width:1,height:1,style:{},getContext:paper,toDataURL:()=>''})};
+const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
+ export {workshops} from './workshops.js';export {shops} from './places.js';export {isRow} from './places.js';export {Scene} from 'three'`},
+ bundle:true,write:false,format:'esm',platform:'node',target:'es2022',loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary'}});
+const {workshops,shops,isRow,Scene}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+
+test('In the hangar a plain shape stands in for a car until its shaders for the lamps in there are ready',()=>{
+ const asked={town:[],hall:[]},ready={town:false,hall:false};let room=null;
+ const ask=place=>group=>{asked[place].push(group);return ()=>ready[place]};
+ const prepare=Object.assign(ask('town'),{within(scene,camera){assert.equal(room,null,'one room');assert.ok(camera.isPerspectiveCamera);room=scene;return ask('hall')}});
+ const {boxes}=workshops(new Scene(),prepare),shop=shops.find(isRow),kinds=['bmw','golf'];
+ const frames=(n,look=()=>{})=>{for(let i=0;i<n;i++){boxes.update(1/60,shop.x,shop.z);boxes.interior({render(scene){assert.equal(scene,room);look()}},1.6,1/60)}};
+ const inside=group=>{for(let o=group;o;o=o.parent)if(o===room)return group.visible;return false};
+ // Behind the loading screen, with nobody in it: its own shaders begin.
+ boxes.room();assert.deepEqual(asked.hall,[room]);assert.equal(boxes.interior(null,1,0),false);
+ boxes.inventory(kinds.map(kind=>({kind,nose:false})));boxes.focus(0);frames(600);
+ const [first]=asked.hall.slice(1);assert.ok(first,'the first car is built');
+ assert.equal(asked.hall.length,2,'the next one waits for it');assert.equal(asked.town.length,0,'and nobody asks for the street yet');
+ assert.ok(!inside(first));
+ ready.hall=true;frames(600);
+ assert.equal(asked.hall.length,3);for(const group of asked.hall.slice(1))assert.ok(inside(group));
+ // With nothing else to do: he may drive out next.
+ assert.equal(asked.town[0],first);ready.town=true;frames(60);assert.deepEqual(asked.town,asked.hall.slice(1));
+ boxes.focus(-1);assert.ok(!inside(first));assert.equal(boxes.interior(null,1,0),false);
+ boxes.focus(0);frames(1);assert.ok(inside(first),'the second time at once');assert.equal(asked.hall.length,3);
+});

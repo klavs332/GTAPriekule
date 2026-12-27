@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {silhouettes,preload} from './hangar-small.js';
 import {ROOM} from './career.js';
+import {sample} from './shader-work.js';
 
 // Twice along the same aisle. At either end the next car is across from this one.
 const half=ROOM.most/2,step=4.35,end=half*step/2+3;
@@ -64,9 +65,9 @@ export function hangar(){
  }
  const rim=new T.PointLight(0x90dfff,48,11),key=new T.PointLight(0xffdbac,54,12);scene.add(rim,key);
  const mark=new T.Mesh(new T.BoxGeometry(.13,.04,3.6),new T.MeshBasicMaterial({color:gold}));scene.add(mark);
- const small=silhouettes();
+ const small=silhouettes();scene.add(sample(small.material,'auto kopskatā'));
  let z,angle,at;
- return {
+ return {scene,camera,
   clear(){cars.clear();at=z=undefined},
   draw(renderer,aspect,dt,index,list,model,wide){
    const target=bay(index),sign=target.side,goal=sign*(Math.PI/2+.42*Math.tanh(target.z/6));

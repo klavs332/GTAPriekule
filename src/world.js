@@ -169,6 +169,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  // False behind the loading screen, true once somebody is driving.
  let gentle=false;
  const {all:drawAll,parts:drawParts,meet}=firstDraws({renderer,scene,camera,samples:light?0:4}),prepare=basicView?()=>()=>true:shaderWork({renderer,scene,camera,upload,meet,driving:()=>gentle});
+ // Under the lamps of another scene the same car needs other shaders, and a picture of its own to draw first with them.
+ if(!basicView)prepare.within=(scene,camera)=>shaderWork({renderer,scene,camera,upload,meet:firstDraws({renderer,scene,camera,samples:light?0:4}).meet,driving:()=>gentle});
  const sites=[],excluded=new Set([kings.store,kings.canopy]);
  // Most of the town is merged into nameless meshes. Remember which module made each, for look().
  let tagged=0;const madeBy=new Map();
@@ -929,7 +931,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(basicView){unveiled=true;land.gently(gentle=true);await step(.98);return took}
   const handing=performance.now(); // the shaders begin here
   if(touch||xbox)await compileParts(renderer,scene,camera,part=>step(.76+.02*part,true));
-  else renderer.compile(scene,camera);
+  else{renderer.compile(scene,camera);services.boxes.room()}
   await fleet(()=>false,part=>step(.76+.02*part));
   // All cars far away share one shader. A box is enough of a car for it, otherwise the first player far down the street stops the picture.
   const box=new T.Group(),far=farCar({group:box,chassis:box.add(new T.Mesh(new T.BoxGeometry(),new T.MeshPhongMaterial())),wheels:[]});
