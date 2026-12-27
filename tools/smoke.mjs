@@ -9,7 +9,7 @@ if(ACTED.length!==14)throw Error('Career scenes changed: update tools/smoke.mjs,
 const html=fs.readFileSync('Priekule.html','utf8');
 // The start page decides whether to offer touch steering before the game script runs.
 const early=`
-// Simulate how the window was opened. A link to an Xbox room in an ordinary tab must still stop at installation.
+// Simulate how the window was opened. A room link must also work in an ordinary browser tab.
 if(location.search==='?xbox&istaba=DRAUGI'){
  sessionStorage.setItem('priekule.uzreiz','1');
 }else if(location.search.includes('xbox')){
@@ -122,12 +122,11 @@ async function xboxStart(){
 }
 function test(){
   if(location.search==='?xbox&istaba=DRAUGI'){
+   if(!window.gameRuns){setTimeout(test,100);return}
    try{
-    check(!el('front').hidden&&!el('install').hidden&&!el('startGo'),'installation before the room link');
-    window.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));
+    check(!window.startPage&&el('front').hidden,'browser goes straight to the room without installation');
     window.dispatchEvent(new Event('appinstalled'));
-    check(!window.startPage&&!window.gameRuns&&!el('install').hidden,'installation in another window does not unlock a tab');
-    check(!performance.getEntriesByType('resource').some(r=>r.name.startsWith(location.origin+'/d/')&&!r.name.endsWith('.webp')),'no game downloads');
+    check(window.gameRuns&&el('front').hidden,'installing in another window leaves the game running');
     return finish('PASSED');
    }catch(e){return finish(String(e))}
   }

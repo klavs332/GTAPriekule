@@ -18,9 +18,8 @@ function box(values={},most=Infinity){
   return Object.assign(s,values);
 }
 /** Run the actual handover script. Only the visible visits should wait for the intro. */
-function leave(at,storage,{skip=false,still=false,icon=false,ended=false,failed=false,muted=false}={}){
-  const url=new URL(at,OLD),link={},button={},stay={hidden:true};
-  const intro=icon?!storage.getItem('priekule-adrese-video'):url.pathname!=='/parcelt'||Object.keys(storage).some(k=>/karjera|konts/.test(k));
+function leave(at,storage,{skip=false,still=false,icon=false,intro=!icon,ended=false,failed=false,muted=false}={}){
+  const url=new URL(at,OLD),link={},button={},body={hidden:true};
   const page=movePage(MOVE.to),code=/<script>([\s\S]*)<\/script>/.exec(page)[1];
   if(intro){
     assert.ok(page.includes('<span>'+MOVE.from+'</span>'));
@@ -39,14 +38,16 @@ function leave(at,storage,{skip=false,still=false,icon=false,ended=false,failed=
     },
     pause(){}
   };
+  body.classList=classList;
   vm.runInNewContext(code,{
     location:{pathname:url.pathname,search:url.search,hash:url.hash,replace(u){to=u}},
     localStorage:storage,URLSearchParams,TextEncoder,btoa,
-    document:{getElementById:id=>({a:link,skip:button,sound,film,stay})[id],body:{classList}},
+    document:{getElementById:id=>({a:link,skip:button,sound,film})[id],body},
     navigator:{},matchMedia:q=>({matches:q.includes('standalone')?icon:still}),setTimeout(fn,ms){timer=fn;delay=ms},clearTimeout(){timer=null}
   });
-  assert.equal(stay.hidden,!(icon&&intro));
+  assert.equal(body.hidden,!intro);
   if(intro){
+    assert.equal(storage.getItem('priekule-adrese-video'),'1');
     assert.equal(to,'');
     assert.equal(delay,still?2200:9000);
     assert.equal(starts,still?0:muted?2:1);
@@ -90,7 +91,7 @@ test('Skipping and reduced motion keep exactly the same destination and progress
 });
 test('A first visit to the new address goes there and back',()=>{
   const here=box();assert.equal(ask({origin:NEW,agent:'Firefox',storage:here}),true);
-  const u=leave('/parcelt?uz='+encodeURIComponent('/?ziema#boss'),box(old));
+  const u=leave('/parcelt?uz='+encodeURIComponent('/?ziema#boss'),box(old),{intro:false});
   assert.equal(u.origin+u.pathname+u.search,NEW+'/?ziema');
   assert.equal(receive({hash:u.hash,referrer,storage:here}),'#boss');
   assert.equal(here['priekule.karjera'],old['priekule.karjera']);
@@ -100,17 +101,26 @@ test('A first visit to the new address goes there and back',()=>{
   assert.equal(ask({origin:'http://localhost:8080',agent:'Firefox',storage:box()}),false);
   assert.equal(ask({origin:NEW,agent:'Firefox',storage:null}),false);
 });
+test('Only the first browser visit to the old site plays the film, even after skipping',()=>{
+  const browser=box(old);
+  leave('/parcelt',browser,{intro:false});
+  assert.deepEqual({...browser},old);
+  const first=leave('/?ziema#boss',browser,{skip:true});
+  assert.equal(leave('/?ziema#boss',browser,{intro:false}).href,first.href);
+  assert.equal(leave('/Priekule.html',box(),{intro:true}).origin,NEW);
+  assert.equal(leave('/',box(old,0),{intro:false}).origin,NEW);
+});
 test('The game on the home screen stays where its progress is',()=>{
   const phone=box(old);
-  for(const time of ['with the film','at once'])assert.equal(leave('/',phone,{icon:true}).href,OLD+'/?ikona=1',time);
-  assert.equal(phone['priekule-adrese-video'],'1');
+  assert.equal(leave('/',phone,{icon:true}).href,OLD+'/?ikona=1');
+  assert.deepEqual({...phone},old);
   assert.equal(leave('/?ziema#boss',box(old),{icon:true}).href,OLD+'/?ziema&ikona=1#boss');
   const at=(search,installed=false,origin=OLD)=>plain({origin,search,installed});
   assert.equal(at('?ziema&ikona=1',true),null);assert.equal(at('?ziema'),null);assert.equal(at('?ikona=1',false,NEW),null);
   assert.equal(at('?ikona=1'),'');assert.equal(at('?istaba=ABC&ikona=1'),'?istaba=ABC');
 });
 test('Never leads to a strange address',()=>{
-  for(const uz of ['https://cits.lv/','//cits.lv/','@cits.lv','.cits.lv'])assert.equal(leave('/parcelt?uz='+encodeURIComponent(uz),box()).origin,NEW);
+  for(const uz of ['https://cits.lv/','//cits.lv/','@cits.lv','.cits.lv'])assert.equal(leave('/parcelt?uz='+encodeURIComponent(uz),box(),{intro:false}).origin,NEW);
 });
 test('What has been played at the new address stays',()=>{
   for(const key of ['priekule.karjera','priekule.s3.karjera','priekule.konts']){

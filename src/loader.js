@@ -2,20 +2,14 @@ import './old-browser.js';
 import './move-in.js';
 import {guess,library} from './stream.js';
 import {xbox,consoleXbox} from './xbox.js';
-import {installed,showInstall} from './install.js';
+import {setupInstall} from './install.js';
 import {touch,ios17} from './graphics-choice.js';
 import {skipStart,startPage} from './start-page.js';
 
 // tools/build.mjs puts the facts here. The page is null when the game starts at once, see start-page.js.
 if(consoleXbox)document.querySelector('link[rel=manifest]').href='manifest.webmanifest?xbox';
-// Check before startPage can follow an invitation, a hash or a saved reload. The same check guards the single-file build.
-const canPlay=window.canPlay=consoleXbox||installed();
-if(!canPlay)showInstall();
-else if(!consoleXbox){
- // If the app is moved back into a browser tab, check again. In-game fullscreen is still allowed.
- matchMedia('(display-mode: browser)').addEventListener?.('change',e=>{if(e.matches&&!installed())location.reload()});
-}
-const start=canPlay?startPage(START_FACTS):null;
+if(!xbox)setupInstall();
+const start=startPage(START_FACTS);
 window.skipStart=skipStart;
 if(start){
  window.startPage=start;
@@ -36,7 +30,6 @@ function soon(){
  return guess({grafika:grafika||(touch?'viegla':'pilna'),cars:['golf','bmw',{golf3t:'golf3',e46t:'bmw'}[car]||car||'golf3']});
 }
 window.loadGame=async code=>{
- if(!canPlay)return;
  const early=document.createElement('link');early.rel='preload';early.as='script';early.href=code;document.head.append(early);
  try{
   await catalog().start(f=>window.loadProgress(.35*f),soon());

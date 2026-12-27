@@ -525,7 +525,6 @@ nav{position:fixed;inset:max(16px,env(safe-area-inset-top)) 4% auto;display:flex
 button{color:white;background:#040914cf;border:1px solid #ffffff50;border-radius:6px;min-height:44px;padding:0 16px;font:inherit;cursor:pointer}
 button:hover,button:focus-visible{background:#fff;color:#09172b}
 #skip{margin-left:auto}
-#stay{position:fixed;z-index:1;inset:calc(max(16px,env(safe-area-inset-top)) + 56px) 4% auto;margin:0;text-align:center;text-shadow:0 1px 5px #000}
 main{position:fixed;left:0;right:0;top:50%;text-align:center;transform:translateY(-50%)}
 del{color:#cad6e5;text-decoration-color:#fa5947;font-size:clamp(16px,3vw,34px)}
 small{display:block;color:#aec6ec;font-size:clamp(12px,1.5vw,17px);letter-spacing:.18em;text-transform:uppercase;margin-top:1.6em}
@@ -553,10 +552,10 @@ a{display:inline-block;font-size:min(12vw,14vh);font-weight:800;letter-spacing:-
  .playing.replaced del span::after{transform:rotate(-5deg) scaleX(1)}
 }
 </style>
+<body hidden>
 <video id="film" playsinline preload="none" aria-label="Priekules aplī BMW E46 maina priekšējo numurzīmi"></video>
 <main><del><span>${MOVE.from}</span></del><div><small>Spēles jaunā adrese</small><a id="a" href="https://${host}/"><span>${host}</span></a></div></main>
-<nav><button id="sound" hidden>Ieslēgt skaņu</button><button id="skip">Izlaist</button></nav>
-<p id="stay" hidden>Tava ikona un progress paliek. Ikonu nedzēs!</p>`;
+<nav><button id="sound" hidden>Ieslēgt skaņu</button><button id="skip">Izlaist</button></nav>`;
 
 // Try with sound first. Mobile browsers generally allow only muted playback before the first tap.
 function playPlates(go,limit,src){
@@ -598,25 +597,28 @@ function playPlates(go,limit,src){
 /** A plain redirect would lose the progress of every guest, because the browser keeps it for each address apart. So this page
  * takes it along behind the #, where src/move-in.js picks it up. Nothing is erased here. Firefox takes links of up to 1 MB:
  * if there is more, the largest ghosts stay behind.
- * An installed game stays here (`ikona`): elsewhere it would no longer count as installed, and a new icon on an iPhone starts empty.
- * It shows the film once. Whoever comes from the new address (`/parcelt`) sees it too if he has played here, a newcomer goes straight back. */
+ * Keep old icons on the same origin with their own saves. Only a browser visit to the old site gets the film,
+ * never the automatic /parcelt trip to collect progress. */
 export const movePage=to=>`<!DOCTYPE html><html lang="lv"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NFS Priekule</title><link rel="canonical" href="${to}/">
 ${plates(new URL(to).host)}
 <script>(function(){
 var to=${JSON.stringify(to)},l=location,path=l.pathname+l.search,hash=l.hash,d={},i,k,url,seen='priekule-adrese-video',icon=l.pathname!=='/parcelt'&&(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches);
-if(icon){url=path+(l.search?'&':'?')+'ikona=1'+hash;try{if(localStorage.getItem(seen))return l.replace(url)}catch(e){return l.replace(url)}}
+if(icon)return l.replace(path+(l.search?'&':'?')+'ikona=1'+hash);
 if(l.pathname==='/parcelt'){path=new URLSearchParams(l.search).get('uz')||'/';if(path[0]!=='/')path='/';i=path.indexOf('#');hash=i<0?'':path.slice(i);if(i>=0)path=path.slice(0,i)}
-try{for(i=0;i<localStorage.length;i++){k=localStorage.key(i);d[k]=localStorage.getItem(k)}}catch(e){}
+try{for(i=0;i<localStorage.length;i++){k=localStorage.key(i);if(k!==seen)d[k]=localStorage.getItem(k)}}catch(e){}
 function text(){return new TextEncoder().encode(JSON.stringify({h:hash,d:d}))}
 var ghosts=Object.keys(d).filter(function(k){return /^priekule\\.(s[23]\\.)?spoks\\./.test(k)}).sort(function(a,b){return d[a].length-d[b].length}),b=text(),size=b.length,s='',n;
 if(size>675000){while(size>675000&&ghosts.length){k=ghosts.pop();size-=k.length+d[k].length;delete d[k]}b=text()}
 for(n=0;n<b.length;n+=8192)s+=String.fromCharCode.apply(null,b.subarray(n,n+8192));
 var sent=btoa(s).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
-url=url||to+path+'#parcelt='+sent;var link=document.getElementById('a');link.href=url;
-if(l.pathname==='/parcelt'&&!Object.keys(d).some(function(k){return /^priekule\\.(s[23]\\.)?(karjera|konts)$/.test(k)}))return l.replace(url);
-if(icon)document.getElementById('stay').hidden=false;
+url=to+path+'#parcelt='+sent;
+if(l.pathname==='/parcelt')return l.replace(url);
+// Remember it before playback: a reload, a skip or a second tab must not restart it.
+try{if(localStorage.getItem(seen))return l.replace(url);localStorage.setItem(seen,'1')}catch(e){return l.replace(url)}
+var link=document.getElementById('a');link.href=url;
+document.body.hidden=false;
 var timer,still=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-function go(){clearTimeout(timer);if(icon)try{localStorage.setItem(seen,'1')}catch(e){}l.replace(url)}
+function go(){clearTimeout(timer);l.replace(url)}
 function limit(ms){clearTimeout(timer);timer=setTimeout(go,ms)}
 link.onclick=function(e){e.preventDefault();go()};
 document.getElementById('skip').onclick=go;
