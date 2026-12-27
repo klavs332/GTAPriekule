@@ -249,6 +249,20 @@ test('ABS: no locked wheels, steering while braking, sensible distances, dry and
   if(process.env.SHOW)console.log('   turned',c.dir.toFixed(2),'slip',c.slip.toFixed(2),'abs',on);assert.ok(on,k+' ABS works');assert.ok(c.dir>(snow?.1:.2),k+' '+type+snow+' still steers '+c.dir.toFixed(2));assert.ok(Math.abs(c.slip)<.35,k+' stays straight '+c.slip.toFixed(2));
  }
 });
+test('Hard braking from 100 km/h keeps the tail in line throughout a turn',()=>{
+ for(const k of ['golf','bmw','s4'])for(const [type,snow] of [[0,false],[1,false],[0,true]])for(const right of [0,1]){
+  const c={...fresh(),speed:100/3.6},input={...none,back:1,right,left:1-right};
+  let worst=0;
+  for(let i=0;i<1000&&c.speed>5;i++){
+   c.dir+=move(c,.01,input,type,0,specs[k],snow);
+   worst=Math.max(worst,Math.abs(c.slip));
+  }
+  const where=k+' '+type+' snow='+snow+' right='+right;
+  assert.ok(c.speed<=5,where+' slows down');
+  assert.ok(c.dir*(right?1:-1)>.3,where+' follows the steering');
+  assert.ok(worst<.27,where+' slip '+worst.toFixed(2));
+ }
+});
 test('Without a known direction, a wheel or a suitable device there is no force',async()=>{
  const run=async(o,turned)=>{const {d,hid}=hidWheel(o),f=ffb({hid,turned:turned||(()=>d.axis),wait:quick});await f.connect();f.push(1,1);await soon();return [f.state,d.running]};
  assert.deepEqual(await run({free:false}),['still',false]);

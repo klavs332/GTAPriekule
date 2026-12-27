@@ -81,7 +81,7 @@ function punch(spec){
  return watts.get(spec);
 }
 const fresh=(id,spec)=>({id,v:0,wf:0,wr:0,af:0,ar:0,ax:0,ay:0,throttle:0,brake:0,demand:0,close:1,next:0,ring:0,aft:false,
- ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,nmF:0,nmR:0,absF:1,absR:1,absOn:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,drift:0,thrown:false,flung:false,push:0,lever:0,far:0,alert:0,
+ ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,nmF:0,nmR:0,absOn:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,drift:0,thrown:false,flung:false,push:0,lever:0,far:0,alert:0,
  engine:{rpm:spec.engine.idle,gear:0,shift:0,throttle:0,load:0,boost:0,cutting:false,limiting:false,time:0,events:[]},
  body:{roll:0,pitch:0,heave:0}});
 
@@ -121,7 +121,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  if(knocked&&p.drift&&!input.racing&&e.gear>=0&&u>3&&Math.abs(c.speed-p.v)<6){if(!spec.coupling)p.wf=u/W.radius}
  else if(knocked){
   const revs=e.gear<0||input.racing?0:u/W.radius*B.ratios[e.gear]*B.final*RPM;
-  p.drift=0;p.wf=p.wr=u/W.radius;p.af=p.ar=p.ax=p.ay=p.limit=e.shift=0;p.close=p.absF=p.absR=1;p.flung=false;
+  p.drift=0;p.wf=p.wr=u/W.radius;p.af=p.ar=p.ax=p.ay=p.limit=e.shift=0;p.close=1;p.flung=false;
   if(!(revs>E.launch[1]&&revs<E.limiter.cut))e.gear=u<-.4?-1:gearFor(spec,u);
   e.rpm=clamp(Math.abs(u)/W.radius*(B.ratios[e.gear]||B.reverse)*B.final*RPM,E.idle,E.limiter.cut);
  }
@@ -380,22 +380,27 @@ export function move(c,dt,input,type,slope,spec,snow=false){
    joint=clamp(gap/(meets(ahead,behind)*passes(way)*way+s/E.inertia),-cap,cap);met=Math.abs(joint)<cap;
   }
   const given=passes(joint);
-  // ABS, one channel an axle: it lets pressure out as soon as a wheel slows down more than the tyre
-  // can use and builds it up again when the wheel is back. In a bend the tyre needs part of its grip
-  // to steer, so there it lets go earlier. Below walking pace it leaves the brakes alone.
-  const abs=(key,o,angle,peak,ground)=>{
-   if(p.brake<.02||speed<1.5)return p[key]=1;
-   const lag=(Math.abs(u)-Math.max(0,o*Math.sign(u))*W.radius)/fast/(T.along*ground.soft);
-   const most=Math.sqrt(clamp(1-(angle/peak)**2*(key==='absR'?1.3:.6),key==='absR'?.08:.2,1))*(key==='absR'?.9:1); // the rear keeps the car straight
-   if(lag>most*1.1){p[key]=Math.max(.04,p[key]-s*18*Math.min(3,lag/most));p.absOn=.12}
-   else if(lag<most*.95)p[key]=Math.min(1,p[key]+s*7);
-   return p[key];
-  };
-  p.absOn=Math.max(0,p.absOn-s);
-  const press=p.brake*K.force*W.radius;
-  const stopF=press*K.front*abs('absF',p.wf,p.af,peakF,groundF),stopR=input.hand?K.hand*W.radius*(swing?p.lever:1):press*(1-K.front)*abs('absR',p.wr,p.ar,peakR,groundR);
   p.nmF=given*ahead;p.nmR=given*behind; // what each axle gets, for the tests
   const pushF=given*ahead-f.fx*W.radius,pushR=given*behind-q.fx*W.radius,of=p.wf+turnF(pushF,pushR),or=p.wr+turnR(pushF,pushR);
+  // ABS: of and or are wheel speeds without the brakes. Limit each axle's
+  // torque by how much one Nm would slow its wheels in this step.
+  p.absOn=Math.max(0,p.absOn-s);
+  const press=p.brake*K.force*W.radius;
+  let stopF=press*K.front,stopR=input.hand?K.hand*W.radius*(swing?p.lever:1):press*(1-K.front);
+  if(p.brake>=.02&&Math.abs(u)>1.5){
+   const abs=(request,omega,response,ground,most)=>{
+    const target=(Math.abs(u)-fast*T.along*ground.soft*most)/W.radius;
+    const limit=Math.max(0,(omega*Math.sign(u)-target)/response);
+    if(limit>=request)return request;
+    p.absOn=.12;
+    return limit;
+   };
+   // Keep the front braking in a bend, ease off the rear earlier for lateral grip.
+   const front=Math.sqrt(clamp(1-.35*(p.af/peakF)**2,.75,1));
+   const rear=.97*Math.sqrt(clamp(1-2*(p.ar/peakR)**2,.01,1));
+   stopF=abs(stopF,of,turnF(1,0),groundF,front);
+   if(!input.hand)stopR=abs(stopR,or,turnR(0,1),groundR,rear);
+  }
   const bf=stopF*Math.sign(of),br=stopR*Math.sign(or),lessF=turnF(bf,br),lessR=turnR(bf,br);
   p.wf=stopF&&Math.abs(of)<=Math.abs(lessF)?0:of-lessF;p.wr=stopR&&Math.abs(or)<=Math.abs(lessR)?0:or-lessR;
   // Four-wheel drive: the clutch to the rear axle closes on the throttle, opens for the brakes and the
@@ -445,7 +450,11 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   const ax=X/m,ay=Y/m;
   u+=s*(ax+w*r-G*slope/Math.hypot(1,slope)*Math.min(1,v*2+(c.gas?1:0)));
   w+=s*(ay-u*r);
-  r+=s*(a*(f.fy*cs+f.fx*sn)-b*q.fy+drawn)/M.yaw;
+  // Stability control: look .18 s ahead at rear slip. Moving up to 38% of
+  // front braking from the inner to the outer wheel produces a restoring moment.
+  const bias=p.brake&&!input.hand&&u>1.5?clamp((p.ar+.18*(p.ay*i-r))/peakR,-1,1)*p.brake:0;
+  const steady=bias*Math.max(0,-f.fx)*M.track*.38;
+  r+=s*(a*(f.fy*cs+f.fx*sn)-b*q.fy+drawn+steady)/M.yaw;
   // Springs and dampers pass the weight on with a short delay.
   const settle=1-Math.exp(-s/S.delay);p.ax+=(ax-p.ax)*settle;p.ay+=(ay-p.ay)*settle;
   // At parking speed the tyres roll without sliding.
