@@ -380,7 +380,8 @@ body.pad :is(#menu button:not(.gold),.rows) kbd{display:none}
 #outdatedGo:hover{background:#ffffff3a}
 #outdatedClose{width:36px;height:40px;background:none}#outdatedClose svg{width:16px}
 #outdatedMore{display:none;padding:7px 12px;font-size:13px;background:none}
-:is(#outdated.small,#hud:has(:is(#race,#clock,#mission,#count,#who,#dyno):not([hidden])) #outdated,#hud:has(#cats.open) #outdated,body:has(#tour:not([hidden])) #outdated){
+/* Not "#hud:has(…) #outdated" nor "body:has(…)": with "*" below, every note that comes or goes would make the browser look at the whole page again. */
+:is(#outdated.small,:is(#mission,#count,#who,#dyno):not([hidden])~#outdated,#pace:has(>:is(#race,#clock):not([hidden]))~#outdated,#cats.open~#outdated,body[data-tour] #outdated){
  width:auto;padding:0;border-radius:4px;
  &>*{display:none}
  &>#outdatedMore{display:block}
@@ -468,7 +469,7 @@ button.live::after{content:"";position:absolute;inset:-12px -8px}
 #catsForm{display:flex;gap:6px;margin-top:8px}#catsForm input{flex:1;min-width:0;min-height:38px;padding:0 10px;font:inherit;font-size:16px;color:#fff;background:#ffffff14;border:1px solid #ffffff3a;border-radius:4px}#catsForm input::placeholder{color:#bababd}#catsForm input:focus{outline:2px solid var(--gold);outline-offset:-1px}#catsForm button{min-height:38px;padding:0 14px}
 @media(max-height:590px){#cats:not(.open) li:not(:last-child){display:none}}
 @media(max-width:1450px){#controls .catsKey{display:none}}
-:is(#chat,#call):not([hidden])~#cats:not(.open),body:has(#tour:not([hidden])) #cats:not(.open){display:none}
+:is(#chat,#call):not([hidden])~#cats:not(.open),body[data-tour] #cats:not(.open){display:none}
 @media(pointer:coarse){#cats{bottom:calc(108px + min(28vw,24vh));width:min(60vw,340px)}body[data-steer=sture]:not(.pad) #cats{bottom:calc(var(--rim) + 32px)}@media(max-width:660px){body[data-steer=sture]:not(.pad) #cats{bottom:calc(var(--rim) + 46px + min(28vw,24vh))}}
  #cats.open#cats{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto;transform:translateX(-50%);width:min(94vw,460px)}#cats.open ol{max-height:22vh}}
 #menu #menuLive{width:auto;height:auto}
