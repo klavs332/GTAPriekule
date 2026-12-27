@@ -89,6 +89,12 @@ export function padMenu(host){
    if(to==='right')aim.stepUp();else aim.stepDown();
    aim.dispatchEvent(new Event('input',{bubbles:true}));aim.dispatchEvent(new Event('change',{bubbles:true}));return;
   }
+  // In the binding lists, left/right pick a slot in this row, even beside the settings tabs.
+  if((to==='left'||to==='right')&&aim.closest('.binds')){
+   const slot=to==='left'?aim.previousElementSibling:aim.nextElementSibling;
+   if(slot?.matches('button:enabled'))point(slot);
+   return;
+  }
   // Left/right follow the visible bar. Keep the existing Down shortcuts for keyboard and pad.
   if(panel==='menu'&&to==='down'&&aim.parentElement.id==='pauseBar'){
    const next=aim.hasAttribute('data-close')?'goSettings':{goSettings:'goCareer',goCareer:'goGarage',goGarage:'goMap'}[aim.id];
