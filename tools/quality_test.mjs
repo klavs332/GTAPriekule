@@ -379,3 +379,12 @@ test('GPU timer has one outstanding query, never reads a pending result and igno
  timer.rest();for(let i=0;i<4;i++)assert.equal(step(),0);
  assert(!active);
 });
+
+test('Ultra on a fast screen stays sharp and keeps its shadows, the levels below may still go coarser',()=>{
+ for(const plus of [false,true]){
+  const {lowest,rate}=pictureFor('full',144,true,true,plus);assert.equal(rate,140);assert.equal(lowest,.75);
+  const q=pictureQuality(lowest,.5,rate,plus),on=effectSwitch(.68);let effects=true;
+  for(let i=0;i<9000;i++){q.frame(pixels(.012)(q.value));effects&&=on(q.value);assert.ok(q.value>=.75)}
+  assert.ok(effects);
+ }
+ assert.equal(pictureFor('full',144).lowest,.55)});

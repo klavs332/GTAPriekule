@@ -444,7 +444,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    paces.set(key,own={quality:pictureQuality(lowest,known,rate,plus),farther:viewShare(Math.min(rate,60))});
   }
   sizeKey=key;({quality,farther}=own);sight.goal=farther.value;half=touch?Math.min(1,rate/60):1;
-  if(!touch||!effects)effects=effectSwitch(plus?.68:.9);
+  if(!touch||!effects)effects=effectSwitch(ultra?.68:.9);
   post.enable(effects(quality.value));
  }
  aim();
