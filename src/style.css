@@ -947,7 +947,7 @@ body:not([data-tour=map]) #overlay>#map{width:100%;height:100%;border:0;border-r
 /* The blacklist, locked cars and the keys of a beaten boss. */
 /* The card before a race: no box, the game fades into black behind it. The map takes the height that is left. */
 #overlay:has(#intro:not([hidden])){place-content:stretch;grid-template:minmax(0,1fr)/minmax(0,1fr)}
-#overlay:has(#intro:not([hidden])),#overlay.stage:has(#intro:not([hidden])){background:radial-gradient(ellipse min(94vw,1700px) 88vh at 0 100%,#07080cf7 34%,#07080cd9 47%,#07080c99 61%,#07080c4d 77%,#07080c1a 90%,transparent),linear-gradient(90deg,#07080cf7,#07080cf0 min(30vw,420px),#07080cb8 min(42vw,560px),#07080c4d min(53vw,720px),transparent min(64vw,880px))!important}
+#overlay:has(#intro:not([hidden])),#overlay.stage:has(#intro:not([hidden])){background:linear-gradient(to top right,#07080cf7 23%,#07080cd9 29%,#07080c99 35%,#07080c4d 42%,#07080c1a 46%,transparent 50%) 0 100%/min(108vw,1900px) 104vh no-repeat,linear-gradient(90deg,#07080cf7,#07080cf0 min(30vw,420px),#07080cb8 min(42vw,560px),#07080c4d min(53vw,720px),transparent min(64vw,880px))!important}
 #overlay>#intro:not([hidden]){--low:clamp(14px,3.6vh,34px);display:flex;flex-direction:column;gap:14px;width:min(calc(490px + 2*var(--pad)),100vw);height:100%;max-height:820px;align-self:center;margin:0;padding:clamp(14px,3.6vh,34px) var(--pad);border:0;border-radius:0;background:none;box-shadow:none}
 #intro>*{flex:none;margin:0}
 #intro .head{display:flex;justify-content:start;align-items:center;gap:18px;min-height:92px}#intro .head>div{min-width:0}
