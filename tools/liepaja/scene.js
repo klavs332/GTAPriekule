@@ -11,6 +11,7 @@ import {airUniforms,clouds,drift,heaven,tintAir} from '../../src/heaven.js';
 import {fine,fineReady} from '../../src/fine.js';
 import {chippings} from '../../src/road-relief.js';
 import asphalt from '../../data/materials/asphalt_01.jpg';
+import {roadAngle,roadAt} from './map.js';
 import {street} from './street.js';
 import {drive,duration,fps} from './drive.js';
 
@@ -39,7 +40,13 @@ function wetRoad(reflection){
     gl_FragColor=linearToOutputTexel(vec4(mix(base,mirror,shine),1.));
    }`
  });
- return new T.Mesh(new T.PlaneGeometry(410,36).rotateX(-Math.PI/2),material);
+ const ribbon=new T.PlaneGeometry(320,9.42,320,1).rotateX(-Math.PI/2);
+ const pos=ribbon.attributes.position;
+ for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i)+20;
+  pos.setXYZ(i,x,.01,roadAt(x)+pos.getZ(i));
+ }
+ return new T.Mesh(ribbon,material);
 }
 
 async function setup(w,h){
@@ -49,7 +56,7 @@ async function setup(w,h){
  renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error(gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f)+' '+gl.getProgramInfoLog(p))};
  renderer.setSize(w,h,false);
  const post=postEffects(renderer,scene);post.enable(true);
- setHour(20.32);
+ setHour(19.88);
  const sun=new T.Vector3(.97,.042,-.27).normalize();
  nightUniforms.nightState.value.set(sun.toArray(),4*SUN);
  scene.fog=new T.FogExp2(tintAir(new T.Color()),.009);
@@ -59,27 +66,33 @@ async function setup(w,h){
   fragmentShader:heaven(sun)+`varying vec3 dir;void main(){gl_FragColor=linearToOutputTexel(vec4(heaven(normalize(dir)).rgb,1.));}`
  }));sky.renderOrder=1;scene.add(sky);
  const key=new T.DirectionalLight(0xffc48b,2.1);
- key.position.set(6,5,4);
+ key.position.set(60,63,46);key.castShadow=true;
+ Object.assign(key.shadow.camera,{left:-105,right:105,bottom:-75,top:75,near:.2,far:240});
+ key.shadow.camera.updateProjectionMatrix();key.shadow.mapSize.setScalar(2048);
+ key.shadow.normalBias=.026;key.shadow.bias=-.00015;
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
+ renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  scene.add(new T.HemisphereLight(0xc9dfff,0xb09e98,1.9),key);
  const car=makeCar('m4',{plate:'LIEPĀJA'});
- car.group.rotation.y=-Math.PI/2;scene.add(car.group);
+ scene.add(car.group);
  const reflected=camera.clone(),buffer=new T.WebGLRenderTarget(w/2,h/2);
- const road=wetRoad(buffer);scene.add(road);street(scene);
+ const road=wetRoad(buffer);scene.add(road);const capture=street(scene);
  await Promise.all([texturesReady('m4'),probeReady,fineReady()]);
+ car.group.visible=false;road.visible=false;capture(renderer);car.group.visible=true;
  const track=drive(),smooth=T.MathUtils.smoothstep;
  let last=0;
  return frame=>{
   if(!Number.isInteger(frame)||frame<0||frame>=duration*fps)throw Error('Nederīgs kadra numurs');
   const t=frame/fps,index=t*100,i=Math.floor(index),a=track[i],b=track[i+1];
-  const x=T.MathUtils.lerp(a.x,b.x,index-i);
-  car.group.position.set(x,0,3.98);
+  const x=T.MathUtils.lerp(a.x,b.x,index-i),heading=roadAngle(x),z=roadAt(x)+2;
+  car.group.position.set(x,.01,z);car.group.rotation.y=-Math.PI/2-heading;
   car.update(t-last,a.speed,0,false,false,0,1.5,a.rpm);
   car.chassis.rotation.x=a.pitch;last=t;drift(t+52);
-  // Arc to the left of the car, linger on the entrance, then trail the car again.
-  const pan=smooth(t,.6,5.65)*(1-smooth(t,5.65,9.82));
-  const angle=.13+pan*1.53,range=6.9+pan*3.2;
-  camera.position.set(x-range*Math.cos(angle),1.78+1.32*pan,3.98+range*Math.sin(angle));
-  const aim=new T.Vector3(x,1.75+pan*1.43,3.98);
+  // Descend from the square, then move out over the tracks for the facade.
+  const pan=smooth(t,1.96,6.18)*(1-smooth(t,6.65,9.84)),intro=1-smooth(t,0,2.8);
+  const angle=.18+pan*1.41+intro*.63-heading,range=7.1+pan*4.68+intro*22;
+  camera.position.set(x-range*Math.cos(angle),1.85-.24*pan+intro*20,z+range*Math.sin(angle));
+  const aim=new T.Vector3(x+1.4*intro,1.65+pan*2.27,z-intro*10);
   camera.lookAt(aim);
   reflected.position.copy(camera.position);reflected.position.y*=-1;
   aim.y*=-1;reflected.lookAt(aim);

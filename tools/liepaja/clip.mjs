@@ -9,9 +9,9 @@ import {m4} from '../../src/spec-m4.js';
 const bundle=await build({entryPoints:['tools/liepaja/drive.js'],bundle:true,format:'esm',write:false,loader:{'.bin':'binary'}});
 const {drive,duration,fps}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
 const track=drive(),folder='.work/liepaja',frames=folder+'/kadri',rate=48000;
-const movie=folder+'/Liepaja-Kurzeme.mp4',audio=folder+'/m4.f32';
+const movie=folder+'/Liepaja-Kurzeme-2.mp4',audio=folder+'/m4.f32';
 fs.mkdirSync(frames,{recursive:true});
-console.log('Brauciens, m:',(track.at(-1).x-track[0].x).toFixed(2));
+console.log('Brauciens, m:',track.at(-1).distance.toFixed(2));
 
 // S55 engine and a low bed of stereo tyre noise. Follow the physics at 100 Hz.
 function soundtrack(){
@@ -50,8 +50,9 @@ if(!process.argv.includes('--no-kadriem')){
 for(let i=0;i<fps*duration;i++)if(!fs.existsSync(frames+'/'+i+'.png'))throw Error('Trūkst kadra '+i);
 execFileSync('ffmpeg',['-y','-loglevel','error','-framerate',String(fps),'-i',frames+'/%d.png',
  '-f','f32le','-ar',String(rate),'-ac','2','-i',audio,'-t',String(duration),
+ '-vf',"drawtext=text='© OpenStreetMap contributors · openstreetmap.org/copyright':fontsize=14:fontcolor=white@0.84:shadowcolor=black:shadowx=1:shadowy=1:x=w-tw-15:y=h-th-12",
  '-c:v','libx264','-preset','medium','-crf','16','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k',
  '-metadata','title=Liepāja · Lielā iela · Kurzeme',
- '-metadata','comment=BMW M4 F82 by 3D Cars Studio (3DC_STUDIO), adapted, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ https://sketchfab.com/3d-models/bmw-m4-f82-5d392c37794441d19c65fb1a5acbb19e',
+ '-metadata','comment=© OpenStreetMap contributors, ODbL 1.0 https://openstreetmap.org/copyright · BMW M4 F82 by 3D Cars Studio (3DC_STUDIO), adapted, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ https://sketchfab.com/3d-models/bmw-m4-f82-5d392c37794441d19c65fb1a5acbb19e',
  '-movflags','+faststart',movie],{stdio:'inherit'});
 console.log(movie);
