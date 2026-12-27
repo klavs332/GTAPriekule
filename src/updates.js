@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.340',date:'27.12.2026.',title:'Mercedes-Benz CLS 500 hroma emblēmas',changes:[
+  ['Mercedes-Benz CLS 500 hroma emblēmas',
+   'Uz bagāžnieka vāka ir hromēts CLS 500 uzraksts un zvaigzne virsbūves krāsas fonā',
+   'Priekšējā režģī zvaigzne ir lielāka un labāk atstaro gaismu']
+ ]},
  {version:'1.339',date:'27.12.2026.',title:'Auto motors, jauda un uzlabojumi pauzes izvēlnē',changes:[
   ['Tava auto dati pauzes izvēlnē',
    'Nospied Esc, lai redzētu motoru, ZS, Nm un uzliktos uzlabojumus',
