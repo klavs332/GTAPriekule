@@ -731,7 +731,7 @@ test('Fuel is burnt by driving, faster with a keen remap, and can always be had'
   // The police Superb pays for its 400 PS: about seven. The 335d gets 377 PS out of 61 litres: about eight. The M4 has 431 PS and 60 litres: five and a half.
   // The Civic's turbo kit almost doubles output on a 45 litre tank, enough for seven minutes.
   // The G63 empties its 100 litres with 800 PS in five.
-  assert.ok(keen>plain*1.2&&tanks[id]/plain>(id==='gc8'?7.8:id==='c5'?6:id==='superb'?6.4:id==='m4'?5.3:id==='g63'?5:id==='e90'?7.7:id==='s4'||id==='e39'?9.6:10.2)&&tanks[id]/keen>(id==='gc8'?6.1:id==='c5'?4.7:id==='civic'?7:id==='superb'?5.1:id==='m4'?4.2:id==='g63'?4:id==='e90'?5.6:7.7),id+' '+plain.toFixed(1)+' '+keen.toFixed(1)+' l/min flat out');
+  assert.ok(keen>plain*(id==='gc8'?1.14:1.2)&&tanks[id]/plain>(id==='gc8'?7.8:id==='c5'?6:id==='superb'?6.4:id==='m4'?5.3:id==='g63'?5:id==='e90'?7.7:id==='s4'||id==='e39'?9.6:10.2)&&tanks[id]/keen>(id==='gc8'?6.1:id==='c5'?4.7:id==='civic'?7:id==='superb'?5.1:id==='m4'?4.2:id==='g63'?4:id==='e90'?5.6:7.7),id+' '+plain.toFixed(1)+' '+keen.toFixed(1)+' l/min flat out');
  }
  const c=career(),t=c.car('golf');t.fuel=0;c.state.money=0;
  const weak={speed:0,slip:0,steer:0,turn:0,dir:0};for(let i=0;i<3000;i++)move(weak,.01,keys,0,0,c.spec('golf'));

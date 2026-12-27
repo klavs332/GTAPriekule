@@ -72,7 +72,9 @@ export const garage=[
  {id:'e91',name:'BMW E91',detail:'Universālis · aizmugures piedziņa',color:'#5d6a72',plate:'E91 320D'},
  {id:'e46t',name:'BMW E46 Touring',detail:'Melns universālis · aizmugures piedziņa',color:'#0b0c0e',plate:'TOURING'},
  {id:'cls500',name:'Mercedes-Benz CLS 500',detail:'C219 · 5,0 l V8 · benzīns'},
- ...[['gc8','Subaru Impreza WRX STI GC8','2,0 Turbo H4 · 280 ZS · pilnpiedziņa'],['gsx','Mitsubishi Eclipse GSX','2,0 Turbo · 213 ZS · pilnpiedziņa'],['c5','Chevrolet Corvette Z06 C5','5,7 V8 · 411 ZS · aizmugures piedziņa']].map(([id,name,detail])=>({id,name,detail,color:sports[id].color,plate:sports[id].plate})),
+ {id:'gc8',name:'Subaru Impreza WRX STI GC8',detail:'2,0 Turbo H4 · 280 ZS · pilnpiedziņa',color:sports.gc8.color,plate:sports.gc8.plate},
+ {id:'gsx',name:'Mitsubishi Eclipse GSX',detail:'2,0 Turbo · 213 ZS · pilnpiedziņa',color:sports.gsx.color,plate:sports.gsx.plate},
+ {id:'c5',name:'Chevrolet Corvette Z06 C5',detail:'5,7 V8 · 411 ZS · aizmugures piedziņa',color:sports.c5.color,plate:sports.c5.plate},
  {id:'civic',name:'Honda Civic EG6 VTi',detail:'Hečbeks · 1,6 DOHC VTEC · 160 ZS · priekšpiedziņa',color:civicBody.color,plate:civicBody.plate},
  {id:'t5',name:'VW T5 Doka',detail:'2,0 TDI · krava · kabīne +30 cm'}
 ];

@@ -9,7 +9,7 @@ export const civicBody={color:'#d32329',plate:'EG-160',dial:240,axles:[-1.285,1.
 export function*civicWheel(w,s,m,radius=.289,spokes=6){
  const rot=[0,0,Math.PI/2],ring=(mat,r,h,x)=>w.add(new T.CylinderGeometry(r,r,h,40),mat,[s*x,0,0],rot);
  // Keep the centre open when the workshop replaces the stock wheel.
- w.add(new T.CylinderGeometry(radius,radius,.16,48,1,true),m.tread,[0,0,0],rot);
+ w.add(new T.CylinderGeometry(radius,radius,.144,48,1,true),m.tread,[0,0,0],rot);
  const wall=[[.199,-.085],[.218,-.093],[radius-.031,-.096],[radius-.011,-.088],[radius,-.072]];
  for(const sign of [1,-1])w.add(new T.LatheGeometry(wall.map(([r,y])=>new T.Vector2(r,y)),48),m.rubber,[0,0,0],[0,0,sign*Math.PI/2]);
  ring(m.black,.207,.166,0);ring(m.steel,.132,.011,.085);
