@@ -8,7 +8,7 @@ import {clamp} from './height.js';
 const G=9.81,RPM=60/(2*Math.PI),SUB=5,V0=5,ROLLS=3; // ROLLS: from this speed in m/s the front wheels steer with their whole angle
 // Tyre grip, how much more slip the peak needs, and rolling resistance on
 // asphalt, gravel and grass, dry and under snow, and on the ice of a pond.
-const dry=[{mu:1,soft:1,roll:1,slide:1},{mu:.66,soft:1.9,roll:2.2,slide:1.12},{mu:.50,soft:2,roll:5,slide:1.12}];
+const dry=[{mu:1,soft:1,roll:1,slide:1},{mu:.66,soft:1.9,roll:2.2,slide:1.12},{mu:.50,soft:2,roll:7.5,slide:1.12}];
 const snowy=[{mu:.46,soft:1.4,roll:1.6,slide:1.1},{mu:.42,soft:1.7,roll:2.2,slide:1.1},{mu:.35,soft:1.9,roll:6,slide:1.1},{mu:.24,soft:1.3,roll:1.3,slide:1.1}];
 
 // Dry packed clay takes less slip to bite. Dirt tyre upgrades apply to both
@@ -129,7 +129,9 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   if(!(revs>E.launch[1]&&revs<E.limiter.cut))e.gear=u<-.4?-1:gearFor(spec,u);
   e.rpm=clamp(Math.abs(u)/W.radius*(B.ratios[e.gear]||B.reverse)*B.final*RPM,E.idle,E.limiter.cut);
  }
- const {front:groundF,rear:groundR,muF,muR,roll:rolls,soil,pull:tugs,sink,loose}=stand(T,type,snow),ground=spec.drive==='front'?groundF:groundR; // the last one under the driven wheels
+ const {front:groundF,rear:groundR,muF,muR,roll,soil,pull:tugs,sink,loose}=stand(T,type,snow),ground=spec.drive==='front'?groundF:groundR; // the last one under the driven wheels
+ // Keep the drag and pull of the soft verge until the car is fully on grass.
+ const grass=!snow&&soil===1,rolls=grass?5:roll,soilDrag=grass?A.soil*.7:A.soil;
  // Under power on packed clay, the rear tyres of a four-wheel drive
  // have a little less grip across the road. Count each rear wheel separately.
  const clayRear=spec.coupling&&!snow?(typeof type==='number'?+(type===CLAY):((type[2]===CLAY)+(type[3]===CLAY))/2):0;
@@ -222,9 +224,8 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const icePower=iceGas*clamp((e.rpm/E.limiter.cut-.48)/.34,0,1);
  // On grass let the driven wheels spin up under a heavy foot. Keep the usual
  // traction control with just two wheels on the verge or the car far sideways.
- const grassGas=!snow&&soil===1&&input.forward&&!c.braking&&!revving&&!input.racing&&!input.patrol&&u>=0
+ const grassGas=grass&&input.forward&&!c.braking&&!revving&&!input.racing&&!input.patrol&&u>=0
   ?clamp((pressed-.65)/.35,0,1)*clamp((.55-out)/.35,0,1):0;
- const soilDrag=A.soil*(snow?1:.7);
  p.drift=slides||drifter&&input.hand?1:Math.max(0,p.drift-dt/.9);
  const digs=p.drift&&Math.max(asked,pedal)>.5&&!!input.forward&&!input.back;
  // Four-wheel drive on snow: `hold` tells that the player wants the slide. It builds up while he steers into it
@@ -481,7 +482,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   const rolling=A.roll*rolls*m*G*Math.min(1,v),plough=soil?m*v*soilDrag*soil:0,resist=(rolling+.6*A.area*v*v+plough)*i;
   // The side in the softer ground is held back and draws the car over to it, see VERGE. On the brakes the tyres of the
   // other side hold more and draw it the opposite way, so then only a little of it is left.
-  const drawn=tugs||sink?VERGE.pull*mu0*(rolling*tugs/rolls+m*Math.min(v,VERGE.fast)*soilDrag*sink)*u*i*M.track/2*(1-.95*p.brake):0;
+  const drawn=tugs||sink?VERGE.pull*mu0*(rolling*tugs/rolls+m*Math.min(v,VERGE.fast)*A.soil*sink)*u*i*M.track/2*(1-.95*p.brake):0;
   const X=f.fx*cs-f.fy*sn+q.fx-resist*u,Y=f.fy*cs+f.fx*sn+q.fy-resist*w;
   const ax=X/m,ay=Y/m;
   u+=s*(ax+w*r-G*slope/Math.hypot(1,slope)*Math.min(1,v*2+(c.gas?1:0)));
