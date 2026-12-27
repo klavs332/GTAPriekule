@@ -61,6 +61,10 @@ Taustiņus var mainīt: **Opcijas** → **Vadība** → **Tastatūra un pele**, 
 | Esc vai P | Pauze un vadības izvēlne. Sacīkstēs un laika braucienos vari sākt no jauna vai iziet no gonkas. Kopīgā gonkā vari iziet, pārējie turpina. |
 | HESOYAM | Uzraksti spēles laikā: makā +15 000 € (`src/cheat.js`) |
 
+### Telefons
+
+Stūrēt var ar divām pogām, ar stūri ekrānā vai sverot telefonu (`src/touch-steer.js`). Kura roka stūrē, izvēlas zem stūrēšanas veida: pirmajā reizē, sākuma lapā un **Opcijas** → **Vadība**. Ar **Labo roku** pogu rinda apgriežas spoguļattēlā, tikai ‹ paliek pa kreisi no ›. Stūrei ekrānā līdzi mainās vietām arī ātruma rādītājs un mazā karte. Sverot telefonu, izvēlas, ar kuru roku spied gāzi. Izvēle glabājas `priekule.roka`, vietas nosaka `body[data-hand=laba]` failā `src/style.css`.
+
 ### Dīķi
 
 Vasarā dīķī var iebraukt: auto dažas sekundes grimst, tad atkal stāv uz tuvākā ceļa, un no maka pazūd 100 € (vai cik tur ir). Sacīkstē tas atgriežas trasē, “Līgo” aplis sākas no jauna. Ziemā dīķi ir aizsaluši. Grimšanu nosaka `src/sink.js`, šļakatas `src/splash.js`. Pretiniekiem un policijai krasts paliek siena.

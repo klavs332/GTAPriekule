@@ -36,7 +36,7 @@ import {updates} from './updates.js';
 import {hasNews,showNews,watchRelease} from './news.js';
 import {progress} from './loading.js';
 import {cover as loadingAgain} from './cover.js';
-import {touchButtons,touchSteer,cards,ways} from './touch-steer.js';
+import {touchButtons,touchSteer,cards,handOf,handChoice,ways} from './touch-steer.js';
 import {gamepad,labels,travel} from './gamepad.js';
 import {wheel} from './wheel.js';
 import {wheelSetup} from './wheel-setup.js';
@@ -424,6 +424,15 @@ async function run(){
    document.body.dataset.steer=way;
    $('steers').innerHTML=ways.map(w=>`<button data-way="${w.id}" aria-pressed="${w.id===way}">${w.name}</button>`).join('');
    for(const b of $('steers').children)b.onclick=()=>pickSteer(b.dataset.way);
+   showHand();
+ }
+ // The hand that steers, in the settings and under the cards of the first question.
+ function showHand(){
+   const hand=document.body.dataset.hand=handOf(read('roka')),{title,list}=handChoice(steer.way);
+   for(const box of document.querySelectorAll('.hands')){
+     box.innerHTML=`<b>${title}</b><div role="group" aria-label="${title}">${list.map(([id,name])=>`<button data-hand="${id}" aria-pressed="${id===hand}">${name}</button>`).join('')}</div>`;
+     for(const b of box.querySelectorAll('button'))b.onclick=()=>{const id=b.dataset.hand;releaseButtons();steer.rest();save('roka',id);showHand();box.querySelector(`[data-hand=${id}]`).focus()};
+   }
  }
  function askSteer(then,note=''){
    steered=then;$('steerSay').textContent=note||'Vēlāk to var mainīt iestatījumos.';$('steerSay').classList.toggle('lost',!!note);

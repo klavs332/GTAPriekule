@@ -9,7 +9,7 @@ import {account} from './account.js';
 import {seasonOf,seasonLink,rememberRain} from './season-link.js';
 import {touch,graphicsChoice,phoneChoice,lastGraphics,graphicsKinds,graphicsNames,graphicsSays} from './graphics-choice.js';
 import {levels,NORMAL} from './difficulty.js';
-import {ways} from './touch-steer.js';
+import {handOf,handChoice,ways} from './touch-steer.js';
 import {xbox,guestName} from './xbox.js';
 import {gamepad,labels} from './gamepad.js';
 import {padMenu} from './pad-menu.js';
@@ -107,7 +107,8 @@ export function startPage(facts){
  let added=false;
  const keyList=()=>{const binds=keyBinds({saved:read('taustini')});return ['gas','brake','left','right','hand','camera','map','career','garage','reset'].map(id=>{const a=binds.keys(id).filter(Boolean).map(binds.name);return `<span>${KEYS[id]}</span><b>${a.map(k=>`<kbd>${esc(k)}</kbd>`).join(' ')||'nav'}</b>`}).join('')};
  const KEYS={gas:'Gāze',brake:'Bremzes un atpakaļgaita',left:'Stūre pa kreisi',right:'Stūre pa labi',hand:'Rokasbremze',camera:'Kamera',map:'Karte',career:'Karjera un sacīkstes',garage:'Garāžas un gadalaiks',reset:'Atpakaļ uz ceļa'};
- const steering=()=>block('Stūrēšana',pick('sturesana',ways.map(w=>[w.id,w.name]),read('sturesana')||'')+`<p>${esc(ways.find(w=>w.id===read('sturesana'))?.how||'Izvēlies, kā gribi stūrēt. Vēlāk to var mainīt.')}</p>`);
+ const steering=()=>block('Stūrēšana',pick('sturesana',ways.map(w=>[w.id,w.name]),read('sturesana')||'')+`<p>${esc(ways.find(w=>w.id===read('sturesana'))?.how||'Izvēlies, kā gribi stūrēt. Vēlāk to var mainīt.')}</p>`)+hand();
+ const hand=()=>{const {title,list}=handChoice(read('sturesana'));return block(title,pick('roka',list,handOf(read('roka'))))};
  const fullAtStart=()=>xbox&&document.fullscreenEnabled&&!document.fullscreenElement;
  const playLabel=()=>fullAtStart()?'Spēlēt pilnekrānā':slot().begun?'Turpināt':'Sākt spēli';
  const icon=id=>`<svg aria-hidden="true"><use href="#${id}-icon"/></svg>`;
