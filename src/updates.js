@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.417',date:'27.12.2026.',title:'Sacīkstes restarts vairs neaizķeras',changes:[
+  ['Sacīkstes sākas gludāk',
+   'Kad sacīksti sāc no jauna, starts vairs neaizķeras',
+   'Starta vieta uzreiz ir asa, nav jāgaida, kamēr ielādējas zeme']
+ ],numbers:[['Aizķeršanās restartā, dators','līdz 0,27 s','0,03 s']]},
  {version:'0.416',date:'27.12.2026.',title:'Ašās riepas — Meistars, Nakts maiņa un Bēgošais ritenis',changes:[
   ['Ašās riepas',
    'Klāva servisā tagad var tuvumā redzēt, kā vecais ritenis atsedz bremžu disku un tā vietā nonāk jauna riepa ar krāsainām joslām',
