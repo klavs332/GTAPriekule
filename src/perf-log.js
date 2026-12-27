@@ -93,6 +93,8 @@ export function perfLog({clock=()=>performance.now(),heap=()=>globalThis.perform
   get parts(){return on||!!counter},
   attach(r){renderer=r;counter?.attach(r)},to,event,
   end(){if(on)end();else counter?.end()},
+  /** What the counter of everybody's frames tells besides them, see hitch-count.js. */
+  tell(name,n,value){counter?.tell(name,n,value)},
   /** Who counts while there is no record, or null. */
   count(c){counter?.rest();counter=c;if(c&&renderer)c.attach(renderer)},
   start(){
