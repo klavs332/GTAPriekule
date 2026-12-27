@@ -30,14 +30,14 @@ import pulis2 from './voices/pulis2.mp3';
 /** name -> bytes of an MP3 */
 export const clips={aiznemos,sarunats,alu,masinu,solis1,solis2,solis3,solis4,durvis,cirtiens,roka,skiltavas,korkis,korkis_kabata,klepi,plauka,drebes,pudele,elpa,ieelpa,klikskis,pulis1,pulis2};
 
-// The footsteps and the pose use the same heel strikes, including the shorter steps around Tomass.
-export const approach=[1.90,2.30,2.70,3.10,3.50,3.90,4.30],away=[23.08,23.46,23.84],returning=[24.55,24.93,25.31,25.69,26.07,26.43];
+// The heel strikes of the recorded walk (`gone` in scene02.js): worked out from the way he goes, so a new way needs new times.
+export const approach=[1.70,2.14,2.49,2.85,3.17,3.52,3.87,4.22],away=[22.94,23.27,23.62],returning=[24.39,24.67,24.95,25.27,25.61,26.03];
 const walk=(times,gain)=>times.map((t,i)=>({t:t-.06,clip:'solis'+(i%4+1),gain:gain*(i%2?.92:1),at:'gatis'}));
 /** A step lands .06 s after its cue, everything else strikes at once. The crowd clips fade in and out over 1.3 s and overlap. */
 export const cues=[
  {t:0,clip:'pulis1',gain:.7,at:'crowd'},{t:12.7,clip:'pulis2',gain:.7,at:'crowd'},{t:25.4,clip:'pulis1',gain:.7,at:'crowd'},
  // out of the Golf, with the bottle from the seat
- {t:.35,clip:'durvis',gain:.7,at:'golf'},{t:1,clip:'drebes',gain:.5,at:'golf'},{t:1.6,clip:'pudele',gain:.5,at:'golf'},
+ {t:.35,clip:'durvis',gain:.7,at:'golf'},{t:1,clip:'drebes',gain:.5,at:'golf'},{t:1.42,clip:'cirtiens',gain:.7,at:'golf'},{t:1.6,clip:'pudele',gain:.5,at:'golf'},
  ...walk(approach,.5),
  // down to the window, freeze
  {t:4.35,clip:'drebes',gain:.8,at:'gatis'},{t:5,clip:'roka',gain:.8,at:'door'},{t:5.6,clip:'klikskis',gain:.8,at:'dash'},
