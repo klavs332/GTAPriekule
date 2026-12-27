@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.393',date:'27.12.2026.',title:'Ziemā no riteņiem ceļas sniega mākoņi un uz ceļa mijas ledus ar irdenu…',changes:[
+  ['Sniega šaltis un piesniguši ceļi',
+   'Aiz riteņiem paceļas kuplas sniega šaltis. Smalkie graudi nosēžas arī uz auto sāniem un bagāžnieka',
+   'Izbraukātajās joslās ledus spīd cauri svaiga sniega laukumiem',
+   'Ceļmalu kupenās labāk redzami pauguri un iedobes. Uz egļu un priežu zariem guļ sniega pikas']
+ ]},
  {version:'0.392',date:'27.12.2026.',title:'Ziemas režīms ar sniega šaltīm, ledus atspulgiem un zemāku sauli',changes:[
   ['Ziema Priekulē',
    'Zemā saule met garas koku ēnas, un piesnigušajos ceļos spīd iebrauktās rises',
