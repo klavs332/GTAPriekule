@@ -2561,7 +2561,7 @@ test('A race may go over gravel where its plan says so, and the opponents slow d
   assert.ok(r.length===1904&&share>.75&&share<.87,r.length+' '+share);
   assert.ok(Math.hypot(r.track[r.last][0]+1372,r.track[r.last][1]-1308)<3);
   r.track.forEach(([x,z],i)=>assert.ok(closest(x,z).d<1&&!blocked(x,z,1.2),'point '+i));
-  assert.equal(r.grid(3).length,3);assert.deepEqual(Object.values(routes).filter(q=>q.rough).map(q=>q.id),['radars4']);
+  assert.equal(r.grid(3).length,3);assert.deepEqual(Object.values(routes).filter(q=>q.rough).map(q=>q.id).sort(),['radars4','zalu']);
   const was=routes.dzirnavas,time=q=>{routes.dzirnavas=q;restoreObjects();const g=race({id:'dzirnavas',snow:false,seed:7,player:car}),p=far();let steps=0,grass=0;
     while(g.cars.some(c=>c.track.time===null)&&steps<20000){g.step(.01,p);if(++steps%20===0)grass+=g.cars.filter(c=>c.track.time===null&&surface(c.car).type===2).length}
     takeHits();assert.ok(!grass,'on the grass '+grass);return g.cars[0].track.time};
@@ -2575,7 +2575,7 @@ test('Every opponent finishes every route by himself, in summer and in winter',t
     while(r.cars.some(c=>c.track.time===null)&&r.state!=='done'&&steps<40000){r.step(.01,p);advanceImpacts(.01);steps++}
     takeHits();
     for(const c of r.cars){
-      assert.ok(c.track.time>(drag?10:30)&&c.track.time<(drag?40:Math.max(300,routes[id].length/15)),id+' '+c.id+(snow?' snow ':' ')+c.track.time);
+      assert.ok(c.track.time>(drag?10:30)&&c.track.time<(drag?40:Math.max(300,routes[id].length/(routes[id].gravel?13:15))),id+' '+c.id+(snow?' snow ':' ')+c.track.time);
       assert.ok(Number.isFinite(c.car.x+c.car.z+c.car.speed));
     }
     assert.equal(r.result,null,'waits for the player');

@@ -74,7 +74,7 @@ const calendar=[
  {id:'radars3',by:'anda',type:'radars',name:'Līkumu radari',level:'Dienā un naktī',talk:'radari',after:0,prize:500,again:300,lost:50},
  {id:'drifts2',by:'anda',type:'drifts',night:true,name:'Drifts 2',level:'Nakts · nelegāli',talk:'drifti',after:0,prize:450,again:260,lost:45},
  {id:'radars4',by:'dubults',type:'radars',name:'Lidlauka skrējiens',level:'Dienā un naktī',talk:'radari',after:0,prize:550,again:320,lost:50},
- {id:'zalu',by:'dubults',type:'aplis',name:'Zāļu kvartāls',level:'3 apļi · dienā un naktī',talk:'diena',after:0,prize:500,again:300,lost:50},
+ {id:'zalu',by:'dubults',type:'aplis',name:'Bānīša aplis',level:'2 apļi · dienā un naktī',talk:'diena',after:0,prize:500,again:300,lost:50},
  {id:'tomasa-drags',by:'dubults',type:'drags',name:'Drags 7',level:'Dienā un naktī',talk:'dragi',after:0,prize:500,again:280,lost:50},
  {id:'drifts4',by:'dubults',type:'drifts',night:true,name:'Drifts 3',level:'Nakts · nelegāli',talk:'drifti',after:0,prize:500,again:280,lost:50},
  {id:'diena1',name:'Pirmais izaicinājums',level:'Dienā un naktī',talk:'diena',after:0,prize:250,again:200,lost:40},

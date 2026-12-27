@@ -33,7 +33,7 @@ export const plans=[
  {id:'piecas',name:'Piecas ielas',about:'Skolas, Galvenā, Parka, Raiņa un Aizputes iela',night:true,via:[[1111,-830],[974,-479],[635,-606],[541,-442],[36,-626],[-187,-714],[-184,-857],[-167,-1300]],skip:0,length:1830},
  {id:'kiwi',name:'Kiwi aplis',about:'Raiņa, Tirgoņu, Galvenā un Ķieģeļu iela',via:[[36.41,-626.16],[134.25,-601.75],[323,-527],[384,-698],[137,-740],[36.41,-626.16],[134.25,-601.75]],skip:0,length:920,laps:3},
  {id:'uguns',name:'Uguns līkumi',about:'Baznīcas, Aizputes, Galvenā, Raiņa, Uguns, Tirgoņu un Parka iela',via:[[477.88,-229.73],[-192.21,-509.82],[-52.98,-722.99],[224.06,-706.62],[541.1,-442.28],[799.79,-912.82]],skip:0,length:2984},
- {id:'zalu',name:'Zāļu kvartāls',about:'Brīvības, Parka, Zāļu un Ķieģeļu iela',via:[[402,-1169],[782,-869],[749,-809],[432,-822],[257,-887],[402,-1169],[782,-869],[749,-809]],skip:60,length:1450,laps:3},
+ {id:'zalu',name:'Bānīša aplis',about:'Brīvības, Tirgus, Ganību, Parka, Zāļu, Ķieģeļu, Kalēju un Bānīša iela',gravel:true,via:[[401.75,-1168.97],[756.23,-1221.52],[701.83,-723.19],[257.33,-887.4],[166.95,-1046.75],[529.48,-1053.81],[401.75,-1168.97],[756.23,-1221.52]],skip:56,length:2642,laps:2},
  {id:'diena1',name:'Parka loks',about:'Parka un Brīvības iela',via:[[323,-527],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779]]},
  {id:'diena2',name:'Caur apli uz P135',about:'Aizputes iela, aplis un P135',via:[[-167,-1300],[-190,-612],[-257,-87],[508,195],[1022,180]]},
  {id:'nakts1',name:'Brīvības nakts sprints',about:'Brīvības iela no viena gala līdz otram',night:true,via:[[1549,-1099],[1111,-830],[782,-869],[402,-1169],[-167,-1681]]},
@@ -88,7 +88,9 @@ function graph(gravel,any){
    const a=at(r.p[i-1]),b=at(r.p[i]),d=Math.hypot(a.p[0]-b.p[0],a.p[1]-b.p[1]);
    // Wide streets first: a slightly longer way on them beats a narrow yard.
    const cost=d*(r.w<5.5?1.6:1)*(gravel==='all'&&r.dirt?ROUGH:1);
-   a.to.push([b,cost,r.w]);if(!r.one)b.to.push([a,cost,r.w]);
+   // A gravel street may be narrower than its place on the map: `bed` is what the wheels feel.
+   const w=gravel==='all'?r.bed||r.w:r.w;
+   a.to.push([b,cost,w]);if(!r.one)b.to.push([a,cost,w]);
   }
  }
  return any?nodes:[...nodes.values()];
