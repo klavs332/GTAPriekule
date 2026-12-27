@@ -16,7 +16,12 @@ export const paints=[
  {id:'bruns',color:'#4a2d1d',name:'Kūdras brūns'},
  {id:'zelts',color:'#8f733c',name:'Vecā zelta'}
 ];
-export const paintOf=id=>paints.find(p=>p.id===id);
+// The can swaps four colours between panels. Only its id travels in saves and rooms.
+const tones=['#dc202b','#1453bd','#ffca0a','#00a264'];
+export const harlequins=['raibsa','raibsb','raibsc','raibsd'].map((id,i)=>({
+ id,name:'Arlekīns '+(i+1),color:tones[i],livery:id,tones:tones.slice(i).concat(tones.slice(0,i))
+}));
+export const paintOf=id=>paints.find(p=>p.id===id)||harlequins.find(p=>p.id===id);
 /** Tubes of light under the car. The same ids go into a save and over the network. */
 export const neons=[
  {id:'sarkans',color:'#ff1a1a',name:'sarkans'},
