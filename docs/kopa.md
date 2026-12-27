@@ -117,6 +117,8 @@ Karte aug, bet atmiņā ir tikai tas, kas ap auto. To dara `paging()` (`src/pagi
 
 Ar `node tools/telefona_budzets.mjs --zimejumi` var redzēt katras ainas daļas zīmējumus un trijstūrus atsevišķi galvenajā skatā, ēnās un citos skatos. Datoram pieliec `--dators`. Apstājoties spēle izlaiž daļu kadru, tāpēc sadalījums ir uz zīmētu kadru. Robežas joprojām pārbauda pēc visiem 30 ekrāna atsvaidzinājumiem. [0.390 audits un WebGPU izmēģinājums](parskati/FPS-0.390.md) apraksta mērījumus un ierobežojumus.
 
+Tas pats rīks ar `--atlase` parāda, cik izlaiž ārpus skata, cik zīmē lieki un ko prasa skats atpakaļ (V). Rezultāti un ieteikumi ir [Kadra-atlase.md](parskati/Kadra-atlase.md).
+
 Raustīšanos rada nevis vidējais kadrs, bet atsevišķi gari. Tāpēc darbu, kas rodas braucot, dala pa kadriem:
 - Kamēr ielādējas ēkas, atsevišķs pavediens aprēķina vietu katra koku veida trīs attālumu sarakstiem (`treesAhead()` un `countAhead()` failos `src/trees.js` un `src/crowds.js`). Katram kokam nosūta tikai rūtiņas numuru un veidu. Pēc atbildes pavediens beidz darbu. Ja līdz koku zīmēšanai atbildes nav, spēle aprēķina ietilpību pati, negaidot pavedienu.
 - Zemes zīmēšanas komandas sūta pa vismaz 32 KiB un beigās nosūta atlikumu. Vienai līnijai ar daudziem punktiem pietiek ar vienu komandu. Punktus un ēnu zīmogus izvērš pats krāsošanas pavediens. Skaitļiem saglabā `Float64` precizitāti arī tālu no centra. Pārbaudes ir `ground_painter` un `trees`.

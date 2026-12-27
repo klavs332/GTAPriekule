@@ -2,6 +2,7 @@
 //   node tools/telefona_budzets.mjs            pārbauda robežas (LIMITS), krīt, ja kāda pārsniegta
 //   node tools/telefona_budzets.mjs --viss     parāda arī, kurš fails aizņem visvairāk
 //   node tools/telefona_budzets.mjs --zimejumi  sadala zīmējumus pēc kameras un ainas daļas
+//   node tools/telefona_budzets.mjs --atlase   cik izlaiž ārpus skata (frustum culling), cik zīmē lieki un ko prasa skats atpakaļ (V)
 //   LIMENIS=atrs node tools/telefona_budzets.mjs   cits grafikas līmenis (tad robežas tikai parāda, nepārbauda)
 //   node tools/telefona_budzets.mjs --dators   tas pats datorā ar pilno grafiku, bez robežām
 // Zīmēšana ir izlaista, tāpēc videokarti nevajag un rezultāts visur ir viens un tas pats.
@@ -13,6 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {wallImages} from './wall-images.mjs';
 import {plainCaches} from './three-caches.mjs';
+import {watchCulling} from './atlase.js';
 const all=process.argv.includes('--viss'),computer=process.argv.includes('--dators'),level=process.env.LIMENIS||(computer?'pilns':'viegls'),sleep=ms=>new Promise(r=>setTimeout(r,ms)),MB=1048576;
 const SPOTS={'Vaiņode':[5508,673],'Priekules centrs':[-240,-180],'Liepājas iela':[-180,-840],'Dzirnavu iela':[120,600],'Līgo trase':[2100,-1300],Bunka:[-4777,-5975],'Purmsāti':[-3094,2944]};
 /** Smagākā vieta drīkst sasniegt ne vairāk: MB, zīmējumi kadrā, tūkstoši trijstūru kadrā. */
@@ -91,9 +93,22 @@ function showDraws(rows,frames,calls){
   for(const row of rows.sort((a,b)=>b.calls-a.calls))
     console.log('    '+(row.calls/frames).toFixed(1).padStart(6)+' '+(row.tri/frames/1000).toFixed(1).padStart(8)+'  '+row.key);
 }
-const detail=process.argv.includes('--zimejumi');
-for(const [name,[x,z]] of Object.entries(SPOTS).filter(([n])=>!process.env.VIETA||n.includes(process.env.VIETA))){
+const detail=process.argv.includes('--zimejumi'),culling=process.argv.includes('--atlase'),views=[];
+for(const [name,[x,z]] of Object.entries(SPOTS).filter(([n])=>!process.env.VIETA||process.env.VIETA.split(',').some(v=>n.includes(v)))){
   await js(`window.__at=[${x},${z}]`);await sleep(process.env.BILDES?14000:3000);
+  if(culling){
+    const v=await js(`(window.__culling??=(${watchCulling})())()`);views.push({name,...v});
+    const row=(what,[c,t],ms)=>console.log('    '+what.padEnd(34)+c.toFixed(0).padStart(6)+' komandas'+(t/1000).toFixed(0).padStart(6)+' tūkst.'+(ms?ms.toFixed(1).padStart(7)+' ms':''));
+    console.log('  '+name);row('bez atlases',v.off.sum.view,v.off.ms);
+    for(const [k,what] of [['ahead','uz priekšu'],['back','atpakaļ']]){
+      const {sum,exact:e,ms}=v[k];row(what+', tagad',sum.view,ms);row(what+', arī cieša kaste',e.box);row(what+', bez pilnīgi neredzamiem',e.none);row(what+', gabali 64 m',e.cut[1]);row(what+', gabali 32 m',e.cut[0]);row(what+', tikai redzamie trijstūri',[0,e.seen]);row(what+', ēnas',sum.shadow);
+      console.log('      kaste izlaiž: '+Object.entries(e.boxed).sort((a,b)=>b[1][0]-a[1][0]).slice(0,8).map(([n,[c,t]])=>n+' '+c+'/'+(t/1000).toFixed(1)).join(', '));
+      console.log('      ārpus skata: '+e.by.filter(b=>b[1][2]>500).map(([n,[c,t,w]])=>n+' '+(w/1000).toFixed(1)+'/'+(t/1000).toFixed(1)).join(', '));
+    }
+    for(const [k,what] of [['turn','V pirmoreiz'],['again','atlaiž'],['second','V otrreiz']])console.log('    '+what.padEnd(14)+v[k].map(([b,c,,d])=>(b/1024).toFixed(0)+' kB/'+c+(d<0?'←':'')).join('  '));
+    if(process.env.JSON)fs.writeFileSync(process.env.JSON,JSON.stringify(views));
+    continue;
+  }
   const m=await js(`new Promise(done=>{
     const c0=__calls,t0=__tri,finish=${detail?'('+watchDraws+')()':'null'};
     let n=0,drawn=0,last=c0;
@@ -125,8 +140,8 @@ if(all){
 }
 // Ja pārsniegts: vispirms ar --viss atrodi, kas pieaudzis. Robežu ceļ tikai tad, ja telefons to tiešām panes, un to pasaka PR aprakstā.
 let over=0;
-if(!computer&&level==='viegls'&&!process.env.VIETA&&!process.env.BILDES&&!process.env.VISS_ATMINA)for(const [k,most] of Object.entries(LIMITS)){
+if(!culling&&!computer&&level==='viegls'&&!process.env.VIETA&&!process.env.BILDES&&!process.env.VISS_ATMINA)for(const [k,most] of Object.entries(LIMITS)){
   if(!(found[k]<=most)){over++;console.log(`  PAR DAUDZ: ${k} ${Math.round(found[k])}, robeža ${most}`)}
 }
-if(!over)console.log('  robežās');
+if(!over&&!culling)console.log('  robežās');
 await end(over?1:0);
