@@ -63,8 +63,9 @@ import {parsePlace} from './place-report.js';
 import {carsIn,lookIn,storyIn,FIRST,TOLD,collection} from './career.js';
 import {ONE_BY_ONE,storyMode,OPENING,DITCH} from './story-mode.js';
 const BEGINNING=new Set([...OPENING,DITCH]); // these have the Getz and the place of the first race around them
+const oldWorkshopScene='hades-garage'; // links and saved replays from before the rename
 /** The acted scenes in the order of the story. */
-const TALE=['tomasa-leciens','pie-gaismas','getza-logs','gravis','atlikums','atlikums-golfs','septita-vieta','pirma-vizite','veltas-ieraksts','hades-garage','asas-riepas','kurs-filmeja','prieksnieks','tresa-vieta','tresa-vieta-pec','par-gati','klava-noteikums','visa-priekule','priekules-karalis','pec-titriem'];
+const TALE=['tomasa-leciens','pie-gaismas','getza-logs','gravis','atlikums','atlikums-golfs','septita-vieta','pirma-vizite','veltas-ieraksts','hg','asas-riepas','kurs-filmeja','prieksnieks','tresa-vieta','tresa-vieta-pec','par-gati','klava-noteikums','visa-priekule','priekules-karalis','pec-titriem'];
 import {teamView} from './film/team/view.js';
 import {films,scenes} from './film/player.js';
 import {H as groundHeight} from './height.js';
@@ -218,7 +219,7 @@ async function run(){
  // #sakums tells the beginning again to someone who has heard it.
  const again=location.hash==='#sakums';if(again)history.replaceState(null,'',location.pathname+location.search);
  // #aina=getza-logs shows one acted scene again and changes nothing in the game that is saved.
- const reel=Object.hasOwn(scenes,params.get('aina')||'')?params.get('aina'):'';if(reel)history.replaceState(null,'',location.pathname+location.search);
+ const requested=params.get('aina'),reel=requested===oldWorkshopScene?'hg':Object.hasOwn(scenes,requested||'')?requested:'';if(reel)history.replaceState(null,'',location.pathname+location.search);
  let act;
  /** Which car he sits in, and its files. Asked again after the start page: there he may have gone into a room. */
  async function choose(){
@@ -988,10 +989,10 @@ async function run(){
    if(paused==='story')return panel('');
    let seen=0,next=false;
    for(const [id,b] of reels){
-     const had=mode.life.seen(id)||mode.told(id),boss=mode.reelOf(id);seen+=had;b.disabled=!had||noFilms||story.active;
+     const had=mode.life.seen(id)||mode.told(id)||(id==='hg'&&mode.life.seen(oldWorkshopScene)),boss=mode.reelOf(id);seen+=had;b.disabled=!had||noFilms||story.active;
      const now=!had&&!next;if(now)next=true;
      b.className=had?'seen':now?'now':'';b.querySelector('use').setAttribute('href',had?'#play-icon':'#lock-icon');
-     b.querySelector('span').textContent=had?'Noskatīties vēlreiz':id==='asas-riepas'?'Kad pirmo reizi maini riepas':id==='hades-garage'?'Kad pēc remonta vai uzlabojuma izej no Hades Garage':boss?(now?'Nākamā aina · ':'')+boss:'Spēles sākumā';
+     b.querySelector('span').textContent=had?'Noskatīties vēlreiz':id==='asas-riepas'?'Kad pirmo reizi maini riepas':id==='hg'?'Kad pēc remonta vai uzlabojuma izej no darbnīcas “'+scenes[id].shop.short+'”':boss?(now?'Nākamā aina · ':'')+boss:'Spēles sākumā';
    }
    $('storyNext').textContent=mode.lines[0];$('storyBar').style.transform='scaleX('+seen/reels.length+')';$('storyCount').textContent=seen+' no '+reels.length+' ainām';
    $('storySay').hidden=!noFilms;$('storySay').textContent=world.basicView?'Bez WebGL 2 stāsts turpinās bez filmām.':'Ar grafiku “Ātra” ainas nerāda, bet stāsts iet uz priekšu tāpat.';

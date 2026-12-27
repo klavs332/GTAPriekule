@@ -2428,7 +2428,7 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
   assert.ok(triangles<150000,'triangles '+triangles);
   // Parked cars appear one by one, inside the outlines that stop a car.
   for(const s of services.filter(s=>s.id.startsWith('placis')||s.id==='turbo')){
-    // A visit to Hades Garage can already start loading the nearby lot.
+    // A visit to H.G. can already start loading the nearby lot.
     const site=yard.sites.find(x=>x.shop===s),n=site.sale.length;
     assert.equal(site.wait.length+site.autos.length,n);
     if(s.id==='turbo')assert.deepEqual(site.wait.map(({kind})=>kind),['bmw','bmw']);
