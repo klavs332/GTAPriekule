@@ -17,7 +17,7 @@ let made;
 export function raceSpots(){
  return made??=events.filter(e=>!e.away&&(!e.boss||e.id===ligoRoute.id)).map(e=>{
   if(seasonal(e))return {id:e.id,kind:kindOf(e),event:e,night:false,...ashore()};
-  const drift=e.type==='drifts',loose=e.id===ligoRoute.id,{x,z,dir}=drift?trackOf(e.id).grid()[0]:(loose?ligoRoute:arenas[e.id]||routes[e.route||e.id]).start;
+  const drift=e.type==='drifts',ligo=e.id===ligoRoute.id,course=ligo?ligoRoute:arenas[e.id]||routes[e.route||e.id],{x,z,dir}=drift?trackOf(e.id).grid()[0]:course.start,loose=ligo||!drift&&!!course.rough?.[course.first];
   return {id:e.id,kind:kindOf(e),event:e,x,z,dir,night:!!e.night,loose,wide:drift||e.winter?9:Math.min(9,closest(x,z,true).s?.r.w||7)};
  }).concat(meetSpot,gonkaSpot);
 }

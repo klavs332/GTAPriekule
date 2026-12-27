@@ -8,7 +8,7 @@
 
 **Pārbaude:** ātrdarbībai `node tools/fps.mjs` un `node tools/fps.mjs telefons`, pamīšus ar veco versiju. Telefona mērījumā jābūt ieslēgtai arī skārienvadībai (`pointer:coarse`), citādi spēle lieto datora kadru soli. Linux bez videokartes salīdzini procesora laiku, jo rīks pats dod 60 kadrus sekundē. `PLAYERS=15` pieliek 15 citus auto, `NODRAW=1` izlaiž zīmēšanu un saskaita zīmējumus un trijstūrus, ar to var salīdzināt arī bez videokartes. Serverim `npm run test:server` (vajag Node 22), tīkla vienmērīgumam `node tools/testi.mjs net_test`.
 
-**Testi:** `node tools/testi.mjs <vārds>`, vārdi `device`, `quality`, `ultra`, `fps`, `perf_log`, `hitch_count`, `shader_work`, `plain_car`, `stream`, `ground_painter`, `ground_home`, `start`. Sākuma lapu pārlūkā pārbauda `node tools/smoke_run.mjs "?sakumlapa"`.
+**Testi:** `node tools/testi.mjs <vārds>`, vārdi `device`, `quality`, `ultra`, `fps`, `perf_log`, `hitch_count`, `hud_text`, `shader_work`, `plain_car`, `stream`, `ground_painter`, `ground_home`, `start`. Sākuma lapu pārlūkā pārbauda `node tools/smoke_run.mjs "?sakumlapa"`.
 
 ## Sākuma lapa
 
@@ -143,7 +143,7 @@ Raustīšanos rada nevis vidējais kadrs, bet atsevišķi gari. Tāpēc darbu, k
 - Ēnu ēnotājus ielādē sagatavo `update.prime()` failā `src/light.js` (tie jāzīmē īstā kadrā, jo three.js atslēgā ir arī gaismu skaits). Jaunam priekšmetu veidam, kas parādās tikai braucot, jābūt ainā jau ielādē, citādi tā pirmais kadrs iestrēgst. To rāda `GL=1 node tools/fps.mjs`. `quietShaders()` (`src/shader-work.js`) neļauj three.js prasīt videokartei žurnālus, kurus neviens nelasa.
 - Sacīkšu apli sāk zīmēt 80 m, pirms to redz (`src/race-rings.js`), un tā šeiderus sagatavo ielādē. Arī abas gatavās tekstūras videokarte saņem jau tuvojoties, pa vienai joslai līdz 1 MiB kadrā (`groundSheets`). Citādi vienā kadrā, kad aplis pirmoreiz nonāk skatā, jānosūta līdz 5 MiB.
 - Mazo karti zīmē līdz 30 reizēm sekundē, un ielas tālāk uz priekšu krāso otrā audeklā (`renew()` failā `src/map.js`).
-- Tekstu, kas mainās braucot, raksta ar `write()` (`src/text.js`), nevis `textContent=`. Jauns teksta mezgls, arī ar tiem pašiem vārdiem, liek pārlūkam pārrēķināt visus `:has` no `src/style.css`: ap 0,7 ms datorā un vairākas telefonā.
+- Tekstu, kas mainās braucot, raksta ar `write()` (`src/text.js`), nevis `textContent=`. Jauns teksta mezgls, arī ar tiem pašiem vārdiem, liek pārlūkam pārrēķināt visus `:has` no `src/style.css`: ap 0,7 ms datorā un vairākas telefonā. Uz `#hud:has(…)` vai `body:has(…)` nekarina noteikumu, kas beidzas ar `*` (arī `&>*`): tad katra ziņa, kas parādās vai pazūd, liek pārskatīt visu HUD vai pat visu lapu, un tas ir 3 ms ātrā datorā. Tā vietā der `:not([hidden])~#mērķis` vai `body[data-tour]`. To sargā `tools/hud_text_test.mjs`.
 - Spidometra skala ir atsevišķs, nemainīgs slānis ar ēnu. Rādītājam un cipariem, kas mainās katrā kadrā, `filter` neliek.
 - Skaņas viļņus pirmajam pieskārienam un pirmajiem izpūtēja sprakšķiem pa 2 ms sagatavo `ahead()` (`src/audio.js`). Darbs, kas var pagaidīt (karjeras saglabāšana ik pa 8 s, konta kopija), iet caur `idle()` (`src/idle.js`).
 - `src/trees.js` sadala koku veidus trīs grupās. Pēc katra nobrauktā metra atjauno nākamo grupu, tāpēc trīs metros atjaunojas visas. Pārceļoties uz citu vietu, visas grupas atjaunojas uzreiz. Arī krītoša koka kustība negaida savu kārtu.
@@ -181,6 +181,8 @@ Savai kompānijai ir istabas. Spied **L** un ieraksti vārdu. Sarakstā “Atvē
 Kas tagad spēlē, arī citās istabās vai vienatnē, redz ar **Tab**. Telefonā pieskaras skaitlim “3 spēlē” pie naudas vai pauzes izvēlnē. Sarakstā ir vārds un auto. Kas vārdu vēl raksta, sarakstā nav. Kods ir `src/live.js` un `presence` failā `server/server.mjs`.
 
 Zeltaino DEV zīmi pie vārda virs auto, čatā, istabā un sarakstā “Kas tagad spēlē” piešķir tikai serveris pēc spēles konta pārbaudes. Katrs savienojums izmanto savu vienreizēju apliecinājumu, kas der 30 sekundes. Spēlētāji saņem tikai zīmes pazīmi. Tā nedod papildu tiesības.
+
+**Balss čats** (`src/world-voice.js`) ir kopīgs visam serverim. Atver čatu ar Enter vai pie naudas. **Klausīties** ļauj dzirdēt citus bez mikrofona. **Runāt** pieslēdz arī mikrofonu. Braucot to izslēdz ar sarkano pogu. Paslēpjot cilni vai zaudējot savienojumu, balss čats atvienojas. Serveris pārsūta 32 ms skaņas fragmentus tikai pieslēgtajiem klausītājiem un tos neglabā.
 
 Čats ir viens visam serverim: raksta un lasa visi, kam spēle vaļā, arī citās istabās un vienatnē. Atver ar **Enter** vai pogu pie naudas. Jauna ziņa 9 sekundes redzama virs mazās kartes, un to var izslēgt čata logā. Viena lapa var sūtīt 5 ziņas 10 sekundēs, ziņā ir līdz 160 zīmēm. Serveris atceras pēdējās 40 ziņas stundu, tikai atmiņā, tāpēc pēc izlaišanas čats sākas tukšs. Kods ir `src/world-chat.js` un `CHAT` failā `server/server.mjs`.
 

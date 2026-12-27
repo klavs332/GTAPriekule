@@ -60,7 +60,7 @@ const bundle=await build({
     export {move,letGo} from './dynamics.js';export {tuned,stock} from './tuning.js';
     export {updates} from './updates.js';
     export {platform} from './install.js';
-    export {routes} from './routes.js';
+    export {routes,routeOf} from './routes.js';
     export {race,races,rivals,bump,warning,racingLine,pushOf,PROUD} from './rivals.js';export {tow,TOW,styles,styleOf} from './racecraft.js';
     export {levels} from './difficulty.js';
     export {contest,score,nearness,cruise,chain} from './drift.js';
@@ -78,7 +78,7 @@ const {
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,raceRings,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  nightSky,kits,kitsOf,kitOf,specs,move,routes,race,races,rivals,bump,warning,racingLine,pushOf,PROUD,tow,TOW,styles,styleOf,levels,contest,score,nearness,cruise,chain,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,nearby,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,roadRows,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth,gps
+  nightSky,kits,kitsOf,kitOf,specs,move,routes,routeOf,race,races,rivals,bump,warning,racingLine,pushOf,PROUD,tow,TOW,styles,styleOf,levels,contest,score,nearness,cruise,chain,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,nearby,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,roadRows,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth,gps
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys(),...designs.keys(),kings.canopy,kings.store]);
@@ -2552,6 +2552,18 @@ test('Race routes run on open paved road and have room for everyone',()=>{
     });
   }
   assert.equal(new Set(Object.values(routes).map(r=>r.p[0].join()+r.p.at(-1).join())).size,races.length-2); // Drags 1 is there twice, and Eduards drives radars2
+});
+test('A race may go over gravel where its plan says so, and the opponents slow down there',()=>{
+  const plan={id:'dzirnavas',name:'Kalētu grants',about:'',via:[[-244.16,-131.29],[-298.44,62.41],[-1442.68,1350]],skip:22,length:1904},r=routeOf({...plan,gravel:true});
+  const share=r.rough.slice(r.first,r.last+1).filter(Boolean).length/(r.last-r.first);
+  assert.ok(r.length===1904&&share>.75&&share<.87,r.length+' '+share);
+  assert.ok(Math.hypot(r.track[r.last][0]+1372,r.track[r.last][1]-1308)<3);
+  r.track.forEach(([x,z],i)=>assert.ok(closest(x,z).d<1&&!blocked(x,z,1.2),'point '+i));
+  assert.equal(r.grid(3).length,3);assert.ok(Object.values(routes).every(q=>!q.rough));
+  const was=routes.dzirnavas,time=q=>{routes.dzirnavas=q;restoreObjects();const g=race({id:'dzirnavas',snow:false,seed:7,player:car}),p=far();let steps=0,grass=0;
+    while(g.cars.some(c=>c.track.time===null)&&steps<20000){g.step(.01,p);if(++steps%20===0)grass+=g.cars.filter(c=>c.track.time===null&&surface(c.car).type===2).length}
+    takeHits();assert.ok(!grass,'on the grass '+grass);return g.cars[0].track.time};
+  try{const t=time(r);assert.ok(t>50&&t<80,'time '+t)}finally{routes.dzirnavas=was;restoreObjects()}
 });
 const far=()=>({...car,x:-1400,z:-2400,speed:0,slip:0,dir:0,spec:specs.bmw,kind:'bmw'});
 test('Every opponent finishes every route by himself, in summer and in winter',t=>{

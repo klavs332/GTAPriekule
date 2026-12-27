@@ -881,11 +881,12 @@ export function careerMode(host){
    if(old){$('dynoChange').hidden=false;$('dynoDiff').textContent=by(Math.round(test.ps)-old.ps)+' ZS · '+by(Math.round(test.nm)-old.nm)+' Nm'}
    life.measured(car.kind,test);
   }
-  $('dynoState').textContent={start:'Uzsilda',sweep:'Mēra',cut:life.spec(car.kind).engine.limiter.soft?'Ierobežotājs':'Hardcut!',coast:'Rezultāts',done:'Rezultāts'}[phase];
-  $('dynoPower').textContent=over?Math.round(test.kw)+' kW / '+Math.round(test.ps)+' ZS pie '+Math.round(test.rpm/10)*10:Math.round(now.kw)+' kW / '+Math.round(now.kw*1.35962)+' ZS';
-  $('dynoTorque').textContent=over?Math.round(test.nm)+' Nm pie '+Math.round(test.at/10)*10:Math.round(now.nm)+' Nm';
-  $('dynoRpm').parentElement.hidden=over;$('dynoRpm').textContent=String(Math.round(engine.rpm/10)*10);
-  graph();
+  write('dynoState',{start:'Uzsilda',sweep:'Mēra',cut:life.spec(car.kind).engine.limiter.soft?'Ierobežotājs':'Hardcut!',coast:'Rezultāts',done:'Rezultāts'}[phase]);
+  write('dynoPower',over?Math.round(test.kw)+' kW / '+Math.round(test.ps)+' ZS pie '+Math.round(test.rpm/10)*10:Math.round(now.kw)+' kW / '+Math.round(now.kw*1.35962)+' ZS');
+  write('dynoTorque',over?Math.round(test.nm)+' Nm pie '+Math.round(test.at/10)*10:Math.round(now.nm)+' Nm');
+  $('dynoRpm').parentElement.hidden=over;write('dynoRpm',Math.round(engine.rpm/10)*10);
+  // The result may stay on the screen for a minute: the graph is drawn only when it has something new.
+  if(test.shown!==phase+test.points.length){test.shown=phase+test.points.length;graph()}
  }
 
  // --- menus
