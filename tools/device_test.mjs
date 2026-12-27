@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {isXbox} from '../src/xbox.js';
 import {graphicsKinds,isIOS17} from '../src/graphics-choice.js';
 import {gameContext} from '../src/webgl.js';
-import {below,hdFor,fallAt,newerPhone,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,plusFor,slowWatch,wellWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
+import {below,hdFor,fallAt,newerPhone,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,plusFor,slowWatch,wellWatch,noCard,smallCard,softFor,strongCard,tinyCard,ultraFor,weakCard} from '../src/device.js';
 const android={touch:true,agent:'Mozilla/5.0 (Linux; Android 10; K) Chrome/140',memory:8,cores:8,now:1e12};
 test('an ordinary Android phone gets the middle level',()=>{
  assert.equal(levelFor(android),'medium');assert.equal(levelFor({...android,memory:4}),'medium');
@@ -60,11 +60,38 @@ test('the player of a computer can choose every level',()=>{
  for(const [choice,name] of [['atra','atra'],['viegla','viegla'],['videja','videja'],['pilna','pilna'],['ultra','ultra']]){
   const level=levelFor({choice});assert.equal(nameOf({level,poor:poorFor({level,choice}),ultra:ultraFor({level,choice})}),name)}});
 test('a computer with an old card or one that was too slow gets the middle, and after that the light one',()=>{
- for(const name of ['ANGLE (Intel, Intel(R) HD Graphics 4000 Direct3D11 vs_5_0 ps_5_0)','Microsoft Basic Render Driver','ANGLE (NVIDIA, NVIDIA GeForce GT 730 Direct3D11)','ANGLE (AMD, AMD Radeon HD 7700 Series Direct3D11)','ANGLE (AMD, AMD Radeon(TM) R5 Graphics Direct3D11)'])assert(oldCard(name),name);
+ for(const name of ['Intel(R) HD Graphics 400, or similar','ANGLE (AMD, AMD Radeon(TM) Vega 8 Graphics Direct3D11)','ANGLE (AMD, AMD Radeon(TM) RX Vega 10 Graphics Direct3D11)','ANGLE (NVIDIA, NVIDIA GeForce GT 730 Direct3D11)','ANGLE (AMD, AMD Radeon HD 7700 Series Direct3D11)','ANGLE (AMD, AMD Radeon(TM) R5 Graphics Direct3D11)'])assert(oldCard(name),name);
  for(const name of ['ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11)','ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11)','NVIDIA GeForce GTX 980, or similar','ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Direct3D11)','ANGLE (AMD, AMD Radeon RX 580 Direct3D11)','Apple M2',''])assert(!oldCard(name),name);
  const now=1e12,day=864e5;
- assert.equal(levelFor({now,card:()=>'Intel(R) HD Graphics 520'}),'medium');assert.equal(levelFor({now,card:()=>'Intel(R) HD Graphics 520',choice:'pilna'}),'full');
+ assert.equal(levelFor({now,card:()=>'NVIDIA GeForce GT 730'}),'medium');assert.equal(levelFor({now,card:()=>'Intel(R) HD Graphics 520',choice:'pilna'}),'full');
  assert.equal(levelFor({now,slow:now-day}),'medium');assert.equal(levelFor({now,slow:now-8*day}),'full');assert.equal(levelFor({now,slow:now-day,slower:now-day}),'light')});
+test('small chips of Intel start with what they can draw smoothly',()=>{
+ const now=1e12,day=864e5,of=(name,more={})=>{const d={now,card:()=>name,...more},level=levelFor(d);return nameOf({level,poor:poorFor({...d,level,slow:more.poorly})})};
+ for(const n of ['HD Graphics 630','HD Graphics 520','HD Graphics 4600','UHD Graphics 620','UHD Graphics','UHD Graphics 770'])assert.equal(of(`ANGLE (Intel, Intel(R) ${n} (0x00005912) Direct3D11 vs_5_0 ps_5_0, D3D11)`),'viegla',n);
+ for(const n of ['UHD Graphics 605','UHD Graphics 600','UHD Graphics 610','HD Graphics 500','HD Graphics 505','HD Graphics 400','HD Graphics 4000','HD Graphics 610'])assert.equal(of(`ANGLE (Intel, Intel(R) ${n} (0x00003184) Direct3D11 vs_5_0 ps_5_0, D3D11)`),'atra',n);
+ for(const n of ['Intel(R) HD Graphics 400, or similar','AMD Radeon(TM) Vega 8 Graphics'])assert.equal(of(n),'videja',n);
+ for(const n of ['Intel(R) Iris(R) Xe Graphics','AMD Radeon(TM) Graphics'])assert.equal(of(n),'pilna',n);
+ // The choice of the player is kept, and one that was too slow with the light level gets the cheapest for a week.
+ for(const choice of ['atra','viegla','videja','pilna'])assert.equal(nameOf({level:levelFor({now,card:()=>'UHD Graphics 605',choice}),poor:poorFor({level:levelFor({choice}),choice,card:()=>'UHD Graphics 605'})}),choice);
+ assert.equal(of('Intel(R) HD Graphics 630',{poorly:now-day}),'atra');assert.equal(of('Intel(R) HD Graphics 630',{poorly:now-8*day}),'viegla')});
+test('without a graphics card the cheapest level comes at once, but not in our own tests',()=>{
+ for(const name of ['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)','ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0)','llvmpipe (LLVM 15.0.7, 256 bits)','llvmpipe, or similar']){
+  assert(noCard(name)&&!oldCard(name)&&!strongCard(name),name);
+  const d={card:()=>name},level=levelFor(d),poor=poorFor({...d,level});assert.equal(nameOf({level,poor}),'atra');assert(softFor({...d,poor}));
+  const own={...d,agent:'Mozilla/5.0 (X11; Linux x86_64) HeadlessChrome/140.0.0.0'};
+  assert.equal(levelFor(own),'full');assert(!poorFor({...own,level:'light'}));assert(!softFor({...own,poor:true}));
+  assert.equal(levelFor({...d,choice:'pilna'}),'full');assert(!softFor({...d,poor:false}));
+  assert(softFor({...d,poor:poorFor({...d,level:'light',choice:'atra'})}),'chosen by the player')}
+ for(const name of ['','Apple M2','Intel(R) UHD Graphics 605'])assert(!noCard(name),name);
+ assert(smallCard('Intel(R) UHD Graphics 605')&&tinyCard('Intel(R) UHD Graphics 605')&&!tinyCard('Intel(R) HD Graphics 630'));
+ assert.equal(levelFor({query:'?bezkartes'}),'light');assert(poorFor({query:'?bezkartes'}));assert(softFor({query:'?bezkartes',poor:true}));
+ assert(!softFor({query:'?bezkartes',poor:true,touch:true}))});
+test('a computer far too slow for its level waits ten seconds, not thirty',()=>{
+ const run=(dt,seconds,room)=>{let n=0;const w=slowWatch(()=>n++);for(let t=0;t<seconds;t+=dt)w(dt,0,room);return n};
+ assert.equal(run(1/6,14,3.3),1,'six frames, no picture is small enough');assert.equal(run(1/6,14),0,'a phone still waits');
+ assert.equal(run(1/20,14,3.3),0,'fewer pixels may do');assert.equal(run(1/20,14,1),1,'there are none left to spare');
+ assert.equal(run(1/40,60,1),0);assert.equal(run(.8,20,1),1,'more than half a second for each');
+ let n=0;const w=slowWatch(()=>n++);for(let i=0;i<4000;i++)w(i%200?1/60:3,0,1);assert.equal(n,0,'single pauses')});
 test('a mark left behind is a crash, but not that of another window still open',()=>{
  const now=1e12,mark=(who,ago)=>JSON.stringify([who,now-ago]);
  assert(crashedFrom(mark('a',1000),'a',now),'the same tab');assert(crashedFrom(mark('b',60000),'a',now),'the computer went down');

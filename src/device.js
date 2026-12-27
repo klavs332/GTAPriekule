@@ -3,8 +3,8 @@
 // smooth edges and a longer view, only without the grass blades. Computers get everything.
 // The weakest phones get light with cheaper surfaces, fewer pixels and thicker haze on top (poor), so that they can play, too.
 // A computer with a strong graphics card gets everything at its best (ultra): the full level with the picture as
-// sharp as the screen, larger shadows and finer surfaces. An old computer gets the middle, and the player of any computer
-// can choose every level. After a crash the next one down is chosen, see `watchCrash`. ?atrs (poor), ?viegls, ?videjs, ?pilns
+// sharp as the screen, larger shadows and finer surfaces. An old computer gets the middle, one with a small chip inside the processor the
+// light or the cheapest, and the player of any computer can choose every level. After a crash the next one down is chosen, see `watchCrash`. ?atrs (poor), ?viegls, ?videjs, ?pilns
 // ?ultra and ?ultraplus force a level.
 import {isXbox,xbox} from './xbox.js';
 import {touch,graphicsChoice,phoneChoice,lastGraphics} from './graphics-choice.js';
@@ -22,34 +22,45 @@ const TRIED='priekule-grafika-atra-meginats'; // when a phone last left the chea
 export const fallAt=(last,now)=>now-last<3*WEEK?now:now-WEEK+DAY;
 /** Graphics chips of cheap and old phones. Eight cores and four gigabytes say nothing about them. */
 export const weakCard=name=>/PowerVR.*(?:SGX|G[E6])|Mali-(?:[34]\d\d|T\d|G31\b)|Adreno.*?\b(?:[2-4]\d\d|50\d)\b/i.test(name);
-/** Old graphics chips in computers. Firefox names only the family, see `strongCard`. SwiftShader is not here: our tests draw with it. */
-export const oldCard=name=>/Intel.*\bHD Graphics|Basic Render|GeForce (?:GT |GTS |[2-8]\d\dM|9[1-4]0M|MX1[1-3]0)|Radeon.*(?:\bHD \d{4}|R[2-7] M?\d{3}|R[2-7] Graphics)/i.test(name)&&!strongCard(name);
+/** Old graphics chips in computers. Firefox names only the family, see `strongCard`. The Vega inside a processor shows 47 frames a second there. */
+export const oldCard=name=>/Intel.*\bHD Graphics|GeForce (?:GT |GTS |[2-8]\d\dM|9[1-4]0M|MX1[1-3]0)|Radeon.*(?:\bHD \d{4}|R[2-7] M?\d{3}|R[2-7] Graphics|Vega \d+ Graphics)/i.test(name)&&!strongCard(name);
+/** The small chips inside processors of Intel. Players' computers: the middle level 19-39 frames a second, the light one 55-58. What Firefox
+ * calls "or similar" may be a much better one. */
+export const smallCard=name=>/Intel.*\bU?HD Graphics/i.test(name)&&!/or similar/i.test(name);
+/** The smallest of them, in cheap laptops: UHD 605 shows 23 even with the light level. */
+export const tinyCard=name=>smallCard(name)&&/HD Graphics (?:[2-4]\d\d|[56]0\d|[56]1\d|[23]\d{3}|4000)\b/i.test(name);
+/** No graphics card, or none that the browser may use: the processor draws everything by itself. */
+export const noCard=name=>/SwiftShader|llvmpipe|softpipe|Basic Render/i.test(name);
 // Keep the graphics flags in one place. A shared Ultra+ link leaves a phone on its usual level.
 const override=(query,touch=false)=>{
- const name=/[?&](atrs|viegls|videjs|pilns|ultra|ultraplus)\b/.exec(query)?.[1];
+ const name=/[?&](atrs|bezkartes|viegls|videjs|pilns|ultra|ultraplus)\b/.exec(query)?.[1];
  return touch&&name==='ultraplus'?undefined:name;
 };
+/** Our own tests and pictures draw without a graphics card, but mean to see the level that everybody has. */
+const tested=agent=>/HeadlessChrome/.test(agent);
 /** Which level suits the device: 'light', 'medium' or 'full'. `choice` is what the player has set, `card` is only asked for when needed.
  * `slow` is when the level above was too slow, on a computer `slower` when the middle one was, too. */
 export function levelFor({query='',touch=false,agent='',consoleMode=isXbox(agent,query),memory,cores=0,slow=0,slower=0,now=0,choice='',card=()=>''}){
  const forced=override(query,touch);
- if(forced)return {atrs:'light',viegls:'light',videjs:'medium',pilns:'full',ultra:'full',ultraplus:'full'}[forced];
+ if(forced)return {atrs:'light',bezkartes:'light',viegls:'light',videjs:'medium',pilns:'full',ultra:'full',ultraplus:'full'}[forced];
  if(!touch){
   if(choice)return {atra:'light',viegla:'light',videja:'medium'}[choice]||'full';
   if(consoleMode||slower&&now-slower<WEEK)return 'light';
-  return slow&&now-slow<WEEK||oldCard(card())?'medium':'full';
+  const name=card();
+  if(smallCard(name)||noCard(name)&&!tested(agent))return 'light';
+  return slow&&now-slow<WEEK||oldCard(name)?'medium':'full';
  }
  if(choice)return choice==='videja'||choice==='hd'&&/Android/.test(agent)?'medium':'light';
  // Safari tells no memory and closes heavy pages, so only Android goes up. Firefox there tells none either.
  if(!/Android/.test(agent)||(memory??4)<4||cores<6)return 'light';
  return now-slow<WEEK||weakCard(card())?'light':'medium';
 }
-/** Whether a phone with the light level needs the cheapest graphics: a weak chip, little memory, or the light ones were too slow lately. */
+/** Whether a phone or a computer with the light level needs the cheapest graphics: a weak chip, little memory, or the light ones were too slow lately. */
 export function poorFor({query='',level='light',touch=false,agent='',memory,cores=0,slow=0,now=0,choice='',card=()=>''}){
  if(level!=='light'||/[?&]viegls\b/.test(query))return false;
- if(/[?&]atrs\b/.test(query))return true;
+ if(/[?&](?:atrs|bezkartes)\b/.test(query))return true;
  if(choice)return choice==='atra';
- if(!touch)return false;
+ if(!touch){const name=card();return slow>0&&now-slow<WEEK||tinyCard(name)||noCard(name)&&!tested(agent)}
  return now-slow<WEEK||/Android/.test(agent)&&((memory??4)<=2||cores>0&&cores<=4||weakCard(card()));
 }
 function tooSlowAt(key=KEY){try{return Number(localStorage.getItem(key))||0}catch{return 0}}
@@ -64,7 +75,12 @@ export function cardName(){
  return asked;
 }
 /** Graphics cards that draw a wide screen in full. Firefox names only the family: "GeForce GTX 980, or similar". */
-export const strongCard=name=>/RTX|GTX (?:9[78]0|10[678]0|16[56]0)|Radeon.*RX (?:Vega|5[67]\d\d|[679]\d{3})|Arc.*[AB][57]\d0|Apple M\d+ (?:Pro|Max|Ultra)|Radeon Pro/i.test(name)&&!/SwiftShader|llvmpipe|Basic Render/i.test(name);
+export const strongCard=name=>/RTX|GTX (?:9[78]0|10[678]0|16[56]0)|Radeon.*RX (?:Vega(?! \d+ Graphics)|5[67]\d\d|[679]\d{3})|Arc.*[AB][57]\d0|Apple M\d+ (?:Pro|Max|Ultra)|Radeon Pro/i.test(name)&&!/SwiftShader|llvmpipe|Basic Render/i.test(name);
+/**
+ * Whether the processor draws the cheapest graphics by itself. Then they are simpler still: every point counts, see world.js, light.js and ground.js.
+ * ?bezkartes shows them on any computer. A computer that only has them because nothing was chosen gets them as well as one whose player chose them.
+ */
+export const softFor=({query='',poor=false,touch=false,agent='',card=()=>''})=>poor&&!touch&&(/[?&]bezkartes\b/.test(query)||noCard(card())&&!tested(agent));
 /** Whether a computer gets the ultra graphics. `card` is only asked for when nothing else has decided. */
 export function ultraFor({query='',level='full',choice='',slow=0,now=0,card=()=>''}){
  if(level!=='full')return false;
@@ -108,7 +124,8 @@ const forced=!!override(query,touch);
 function decide(){
  const now=Date.now(),device={query,touch,consoleMode:xbox,agent:nav.userAgent,memory:nav.deviceMemory,cores:nav.hardwareConcurrency,now,choice:(touch?phoneChoice:graphicsChoice).value,card:cardName};
  const level=levelFor({...device,slow:touch?Math.max(tooSlowAt(),tooSlowAt(POOR)):tooSlowAt(LONG),slower:tooSlowAt(LONGER)});
- return {level,hd:hdFor(device),plus:plusFor(device),poor:poorFor({...device,level,slow:tooSlowAt(POOR)}),ultra:ultraFor({query,level,choice:graphicsChoice.value,slow:tooSlowAt(),now,card:cardName})};
+ const poor=poorFor({...device,level,slow:tooSlowAt(POOR)});
+ return {level,hd:hdFor(device),plus:plusFor(device),poor,soft:softFor({...device,poor}),ultra:ultraFor({query,level,choice:graphicsChoice.value,slow:tooSlowAt(),now,card:cardName})};
 }
 let decided=decide(),beat=0;
 /** A phone can lose WebGL before the first frame. Retry only if the next load really will be cheaper. */
@@ -182,7 +199,7 @@ export const drawn=nameOf(decided);
 lastGraphics.value=drawn;
 export const light=level==='light',medium=level==='medium';
 /** The cheapest graphics. `light` is true as well, so only what is cheaper still has to ask for it. */
-export const {poor,ultra,plus,hd}=decided;
+export const {poor,ultra,plus,hd,soft}=decided;
 /** An iPhone from the 12 on, told by its screen: Safari does not name the chip. It draws a third more points, and fewer when it cannot keep up. */
 export const newerPhone=({apple,ratio=1,width=0,height=0})=>!!apple&&ratio>=3&&Math.max(width,height)>=844;
 const newer=light&&!hd&&newerPhone({apple,ratio:globalThis.devicePixelRatio,width:globalThis.screen?.width,height:globalThis.screen?.height});
@@ -210,19 +227,22 @@ export const climb=touch&&poor&&!forced&&!phoneChoice.value&&tooSlowAt(POOR)?wel
  try{localStorage.setItem(TRIED,now);localStorage.setItem(POOR,Math.min(tooSlowAt(POOR),now-WEEK))}catch{}
 },tooSlowAt(TRIED)):()=>{};
 /** Next time one level lower, for a week. */
-export const rememberSlow=()=>{try{const now=Date.now();localStorage.setItem(touch?light?POOR:KEY:ultra?KEY:medium?LONGER:LONG,touch&&light?fallAt(tooSlowAt(POOR),now):now)}catch{}};
+export const rememberSlow=()=>{try{const now=Date.now();localStorage.setItem(light?POOR:touch||ultra?KEY:medium?LONGER:LONG,touch&&light?fallAt(tooSlowAt(POOR),now):now)}catch{}};
 /**
  * Counts driving time that is not smooth: under 48 frames a second on a screen that is known to show 60, otherwise under 27, as phones
  * that save power show only 30. After half a minute of it the next start has the next lower graphics, for a week (a phone at first for a day). By then the picture
  * and the view have already given what they can, see quality.js. Ultra graphics go back to the ordinary ones already under 42.
- * `screen` is how many frames a second the screen shows, 0 when nobody knows.
+ * `screen` is how many frames a second the screen shows, 0 when nobody knows. `room` is for a computer: how many times fewer points the picture may
+ * still get. Where even that cannot lift it over 27, ten seconds tell enough.
  */
 export function slowWatch(remember=rememberSlow,limit=.037){
- let mean=1/60,bad=0,done=false;
- return (dt,screen=0)=>{
-  if(done||dt<=0||dt>.5)return;
+ let mean=1/60,bad=0,done=false,long=0;
+ return (dt,screen=0,room=Infinity)=>{
+  if(done||dt<=0)return;
+  // One long frame is a pause or something being made. When they do not end, the computer takes that long for each.
+  if(dt>.5){if(room===Infinity||++long<3)return;dt=.5}else long=0;
   mean+=(dt-mean)*Math.min(1,dt);
-  bad=mean>(screen>50?Math.min(limit,.0208):limit)?bad+dt:Math.max(0,bad-dt);
+  bad=mean>(screen>50?Math.min(limit,.0208):limit)?bad+dt*(mean>.037*room?3:1):Math.max(0,bad-dt);
   if(bad>30){done=true;remember()}
  };
 }

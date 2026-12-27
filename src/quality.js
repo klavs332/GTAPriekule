@@ -94,41 +94,62 @@ const WINDOW=60;
  * `rate` the frames a second to aim at. */
 export function pictureQuality(lowest,known=1,rate=60,guarded=false){
  const aim=1/rate,slow=aim*1.068,smooth=aim*1.032;
- let value=known>=lowest&&known<1?known:1,times=[];
+ let value=known>=lowest&&known<1?known:1,times=[],length=0;
  let pause=20,rest=value<1?pause:0,raised=Infinity;  // seconds until a sharper picture may be tried, and since it was
  let deferred=false; // only spare one window if the same burst keeps happening
- let start=null,bottom=0;              // where the present way down began, and seconds spent at the end of it
+ let start=null;                       // where the present way down began
+ let floor=[],wait=0,delay=30,goal=1;  // the last means at the end of it, seconds until a try there with a sharper picture, and how sharp
+ let trial=null,trust=120;             // that try: {low, sum, n}, and for how long its answer counts
  let steps=[];                         // [size, mean] before each step of that way
- let useless=null;                     // fewer pixels did not help: {mean, left}
+ let useless=null;                     // fewer pixels did not help: {mean, left, over}
  return {
   get value(){return value},
   /** Fewer pixels cannot help any further: it is at the end of its way, or they do not matter. */
-  get spent(){return !!useless||value<=lowest+.001},
+  get spent(){return !!useless||!!trial||value<=lowest+.001},
+  /** How many times fewer pixels there may still be, 1 when they are of no more use. */
+  get room(){return useless||trial?1:(value/lowest)**2},
   /** The screen itself shows no more than 30: fewer pixels have changed nothing. */
   get capped(){return !!useless&&Math.abs(useless.mean*30-1)<.06},
   /** Call with the length of every frame while driving. True when the size has changed. */
   frame(dt){
-   times.push(dt);if(times.length<WINDOW)return false;
-   const total=times.reduce((a,b)=>a+b,0);
+   // Far too slow a device need not suffer for sixty of its frames.
+   times.push(dt);length+=dt;if(times.length<WINDOW&&(times.length<20||length<2.5))return false;
+   const total=length,{length:count}=times;length=0;
    // Ultra+ can already have shed enough work with cheaper shadows and reflections.
    // Avoid reallocating the scene for a burst that ended within this window.
    let settled=guarded;
-   if(guarded)for(let i=WINDOW-12;i<WINDOW;i++)if(times[i]>slow){settled=false;break}
+   if(guarded)for(let i=count-12;i<count;i++)if(times[i]>slow){settled=false;break}
    // A few long frames are streets being prepared. Fewer pixels would not help them.
-   const usual=times.sort((a,b)=>a-b).slice(0,-3),mean=usual.reduce((a,b)=>a+b,0)/usual.length,middle=times[WINDOW>>1];
-   const brief=settled&&times[WINDOW-16]<=slow&&mean>slow;
+   const usual=times.sort((a,b)=>a-b).slice(0,-3),mean=usual.reduce((a,b)=>a+b,0)/usual.length,middle=times[count>>1];
+   const brief=settled&&times[count-16]<=slow&&mean>slow;
    const defer=brief&&!deferred;
    deferred=brief;
    times=[];rest-=total;raised+=total;
-   if(useless&&((useless.left-=total)<0||mean>useless.mean*1.15))useless=null;
+   if(trial){
+    // A screen of 60 shows some frames for one tick and some for two when the processor only just does not keep up, so a single mean tells little.
+    trial.sum+=mean;trial.n++;const high=trial.sum/trial.n;
+    if(trial.n<3&&high<trial.low*1.3)return false;
+    const same=high<trial.low*1.07;trial=null;rest=pause;
+    if(same){if(high>slow){useless={mean:high,left:trust,over:0};trust=Math.min(480,trust*2)}return false}
+    value=lowest;goal=goal===1?(1+lowest)/2:1;wait=delay;delay=Math.min(240,delay*2);trust=120;return true;
+   }
+   // Twice in a row, or a single busy crossing would do.
+   if(useless&&((useless.left-=total)<0||(useless.over=mean>useless.mean*1.15?useless.over+1:0)>1))useless=null;
    const before=value;
+   if(value>lowest+.001)floor=[],wait=0;
+   else{
+    floor.push(mean);if(floor.length>4)floor.shift();
+    const low=floor.reduce((a,b)=>a+b,0)/floor.length;
+    // Still not even at the end of the way: the screen itself or the processor may set the pace. Then the sharp picture costs nothing.
+    if((wait-=total)<=0&&floor.length===4&&low>slow){trial={low,sum:0,n:0};floor=[];start=null;steps=[];value=goal;return true}
+   }
    if(mean>slow){
     if(useless||defer)return false;
     if(value>lowest){
-     start??={value,mean,middle};bottom=0;
+     start??={value,mean,middle};
      // Close to the goal two steps without any gain are enough to know that pixels are not the reason.
      const [from]=steps.slice(-2);
-     if(steps.length>1&&mean<aim*1.2&&mean>from[1]*.98){value=from[0];start=null;steps=[];useless={mean,left:120};return true}
+     if(steps.length>1&&mean<aim*1.2&&mean>from[1]*.98){value=from[0];start=null;steps=[];useless={mean,left:120,over:0};return true}
      steps.push([value,mean]);
      // Every change of size costs a long frame, so take few and large steps.
      value=Math.max(lowest,value-Math.min(.25,Math.max(.05,value*(1-Math.sqrt(aim/mean)))));
@@ -136,11 +157,8 @@ export function pictureQuality(lowest,known=1,rate=60,guarded=false){
      if(raised<15)pause=Math.min(160,pause*2);
      raised=Infinity;
     }else{
-     // Nothing gained at the bottom: the screen itself or the processor sets the pace, so give the sharp
-     // picture back. An unclear result is checked again later, or the picture could stay coarse for good.
-     const same=start&&(middle>.02?middle>start.middle*.94:mean>start.mean*.94);
-     if(same){value=start.value;start=null;steps=[];useless={mean,left:120}}
-     else if((bottom+=total)>120){value=1;start=null;steps=[]}
+     // Clearly nothing gained at the bottom: give the sharp picture back at once.
+     if(start&&middle>start.middle*.94&&mean>start.mean*.94){value=start.value;start=null;steps=[];useless={mean,left:120,over:0}}
     }
    }else{
     if(start){start=null;steps=[];rest=pause}
