@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.424',date:'27.12.2026.',title:'Zīmētājā trase turpinās uz priekšu, un no apļa var iebraukt Liepājas ielā',changes:[
+  ['Asfalts pie Liepājas ielas',
+   'Liepājas ielas galā, kur piebrauc no apļa, vairs nav 17 m grants gabaliņa, tur tagad ir asfalts']
+ ]},
  {version:'0.423',date:'27.12.2026.',title:'Gramzdas ledus aplis: auto izvēle un piedziņas klase',changes:[
   ['Gramzdas ledus aplim izvēlies auto un klasi',
    'Sacīkstes kartītē ar “Izvēlēties auto” var paņemt jebkuru auto no savas garāžas',
