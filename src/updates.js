@@ -5,6 +5,24 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.341',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'1.340',date:'27.12.2026.',title:'Mercedes-Benz CLS 500 hroma emblēmas',changes:[
+  ['Mercedes-Benz CLS 500 hroma emblēmas',
+   'Uz bagāžnieka vāka ir hromēts CLS 500 uzraksts un zvaigzne virsbūves krāsas fonā',
+   'Priekšējā režģī zvaigzne ir lielāka un labāk atstaro gaismu']
+ ]},
+ {version:'1.339',date:'27.12.2026.',title:'Auto motors, jauda un uzlabojumi pauzes izvēlnē',changes:[
+  ['Tava auto dati pauzes izvēlnē',
+   'Nospied Esc, lai redzētu motoru, ZS, Nm un uzliktos uzlabojumus',
+   'Datorā dati ir apakšējā labajā stūrī, šaurā ekrānā zem izvēlnes pogām']
+ ]},
+ {version:'1.338',date:'27.12.2026.',title:'Zelta DEV zīme lielajā kartē',changes:[
+  ['Zelta DEV zīme lielajā kartē',
+   'Pie izstrādātāju vārdiem kartē redzama zelta DEV zīme arī tad, kad skaties pats uz savu auto']
+ ]},
  {version:'1.337',date:'27.12.2026.',title:'Zeltaina DEV zīme spēlētāju sarakstos',changes:[
   ['Spēlētāju saraksts',
    'Zeltainā DEV zīme pie izstrādātāju vārdiem tagad redzama arī sarakstā “Kas tagad spēlē” un istabas dalībnieku sarakstā']
