@@ -99,8 +99,17 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
   void main(){gl_FragColor=texelFetch(image,ivec2(gl_FragCoord.xy)*2,0);}`);
  // For three slices through each point the highest things on both sides are found. What they leave open of
  // the sky, weighed by the angle to the surface, is the light that arrives. Open ground stays at exactly 1.
- const look=shader({near0:near[0],near1:near[1],near2:near[2],whole,lens:view,shift},`uniform vec2 shift;
+ const look=shader({near0:near[0],near1:near[1],near2:near[2],whole,lens:view,shift,image},`uniform vec2 shift;
   uniform highp sampler2D near0,near1,near2;uniform vec2 whole;${common}
+  ${plus?`// One diffuse bounce from nearby surfaces, using the same samples as the
+  // horizon search. The sky and the cabin outline were excluded by flatten().
+  uniform sampler2D image;
+  vec3 bounce(vec3 delta,vec3 normal,float distance_,vec2 pixel){
+   float cosine=dot(normal,delta)/max(.001,distance_);
+   if(cosine<.06||distance_>=2.6)return vec3(0.);
+   vec3 c=texelFetch(image,ivec2(pixel)*2,0).rgb;
+   return c*c*(cosine-.06)*(1.-smoothstep(.65,2.6,distance_));
+  }`:''}
   ivec2 edge;
   vec3 spot(ivec2 p,float d){return vec3((vec2(p*2)+.5)/whole*2.-1.+shift,-1.)*vec3(lens.zw,1.)*d;}
   vec3 at(ivec2 p){p=clamp(p,ivec2(0),edge);return spot(p,texelFetch(near0,p,0).r);}
@@ -120,7 +129,7 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
    edge=textureSize(near0,0)-1;
    ivec2 p=ivec2(gl_FragCoord.xy);
    vec3 c=at(p);float far=-c.z;
-   if(far>${REACH-2}.){gl_FragColor=vec4(.75,1.,1.,1.);return;}
+   if(far>${REACH-2}.){gl_FragColor=${plus?'vec4(.75,0.,0.,0.)':'vec4(.75,1.,1.,1.)'};return;}
    // The surface goes on to that side on which the next two points lie in one line with this one.
    // Without the second point every kerb gets a black seam.
    ivec2 x=ivec2(1,0),y=ivec2(0,1);
@@ -128,6 +137,7 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
    float tall=float(edge.y+1),scale=lens.w*far*2./tall; // metres in a point of the half picture
    float pixels=min(${RADIUS.toFixed(1)}/scale,.30*tall),reach=pixels*scale;
    float turn=grain(floor(gl_FragCoord.xy)),shift=fract(turn*7.13+grain(floor(gl_FragCoord.yx)+37.)),open=0.;
+   ${plus?'vec3 spill=vec3(0.);':''}
    for(int i=0;i<SLICES;i++){
     float angle=(float(i)+turn)*${Math.PI.toFixed(7)}/float(SLICES);
     vec2 way=vec2(cos(angle),sin(angle));
@@ -140,6 +150,9 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
      vec2 step_=way*away;
      vec3 a=around(gl_FragCoord.xy+step_,away)-c,b=around(gl_FragCoord.xy-step_,away)-c;
      float da=length(a),db=length(b);
+     ${plus?`if(j==3&&far<48.){
+      spill+=bounce(a,n,da,gl_FragCoord.xy+step_)+bounce(b,n,db,gl_FragCoord.xy-step_);
+     }`:''}
      // Beyond the reach nothing counts. A thin post in front of a far wall lets the light pass behind it.
      float wa=clamp((reach-da)/(reach*.62),0.,1.),wb=clamp((reach-db)/(reach*.62),0.,1.);
      float ha=mix(low0,dot(a,v)/da,wa),hb=mix(low1,dot(b,v)/db,wb);
@@ -149,48 +162,56 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
     open+=size*(slant+2.*h0*s-cos(2.*h0-tilt)+slant+2.*h1*s-cos(2.*h1-tilt))*.25;
    }
    // Slices along the view weigh more than those across it, so a point can come out above 1. Room for that until it is smoothed.
-   gl_FragColor=vec4(min(1.,open/float(SLICES)*.75),pack(far),1.);
+   gl_FragColor=vec4(min(1.,open/float(SLICES)*.75),${plus?'spill*(1.-smoothstep(24.,48.,far))/float(SLICES)':'pack(far),1.'});
   }`,{defines:{SLICES:plus?5:3,STEPS:plus?8:6}});
  // Along the surface itself: a road seen at a grazing angle is smoothed as well as a wall.
- const smooth=shader({shade,direction,lens:view},`
-  uniform sampler2D shade;uniform vec2 direction;${common}
+ // In Ultra+ the other three channels carry reflected light. Read the
+ // matching depth directly from the first level instead of packing it again.
+ const distanceAt=plus?`uniform highp sampler2D near0;
+  float zAt(vec4 s,ivec2 p){return texelFetch(near0,p,0).r;}`:
+  'float zAt(vec4 s,ivec2 p){return unpack(s.gb);}';
+ const smooth=shader({shade,direction,lens:view,near0:near[0]},`
+  uniform sampler2D shade;uniform vec2 direction;${common}${distanceAt}
   void main(){
    ivec2 p=ivec2(gl_FragCoord.xy),edge=textureSize(shade,0)-1,way=ivec2(direction);
    vec4 c=texelFetch(shade,p,0),f=texelFetch(shade,min(p+way,edge),0),b=texelFetch(shade,max(p-way,ivec2(0)),0);
-   float z=unpack(c.gb),up=unpack(f.gb)-z,down=z-unpack(b.gb),slope=down==0.||up!=0.&&abs(up)<abs(down)?up:down;
+   float z=zAt(c,p),up=zAt(f,min(p+way,edge))-z,down=z-zAt(b,max(p-way,ivec2(0))),slope=down==0.||up!=0.&&abs(up)<abs(down)?up:down;
    slope=clamp(slope,-.05*z,.05*z);
-   float sum=c.r,weight=1.,room=.03+.012*z;
+   vec4 sum=c;float weight=1.,room=.03+.012*z;
    for(int i=-4;i<=4;i++){
     if(i==0)continue;
-    vec4 s=i==1?f:i==-1?b:texelFetch(shade,clamp(p+way*i,ivec2(0),edge),0);
-    float k=float(i),w=(1.-abs(k)*.16)*max(0.,1.-abs(unpack(s.gb)-z-slope*k)/room);
-    sum+=s.r*w;weight+=w;
+    ivec2 tap=clamp(p+way*i,ivec2(0),edge);vec4 s=i==1?f:i==-1?b:texelFetch(shade,tap,0);
+    float k=float(i),w=(1.-abs(k)*.16)*max(0.,1.-abs(zAt(s,tap)-z-slope*k)/room);
+    sum+=s*w;weight+=w;
    }
-   gl_FragColor=vec4(sum/weight,c.gb,1.);
+   gl_FragColor=${plus?'sum/weight':'vec4(sum.r/weight,c.gb,1.)'};
   }`);
  // Back to full size along the edges of things and onto the town. Only the light of the sky is shaded, so
  // sunlit surfaces lose less, and bright ones throw part of the light back into their own corners.
- const multiply=shader({depth,shade,image,lens:view},`
-  uniform highp sampler2D depth;uniform sampler2D shade,image;${common}${outlineShader}
+ const multiply=shader({depth,shade,image,lens:view,near0:near[0]},`
+  uniform highp sampler2D depth;uniform sampler2D shade,image;${common}${distanceAt}${outlineShader}
   void main(){
    ivec2 p=ivec2(gl_FragCoord.xy);
    vec4 seen=texelFetch(image,p,0);if(outline(seen.rgb))discard;
    float z=metres(texelFetch(depth,p,0).r);
    if(z>${REACH-3}.)discard;
    vec2 q=gl_FragCoord.xy*.5-.5,f=fract(q);ivec2 o=ivec2(floor(q)),edge=textureSize(shade,0)-1;
-   float sum=0.,weight=0.;
+   vec4 sum=vec4(0.);float weight=0.;
    for(int i=0;i<4;i++){
-    ivec2 k=ivec2(i&1,i>>1);vec4 s=texelFetch(shade,clamp(o+k,ivec2(0),edge),0);
-    float w=(k.x==1?f.x:1.-f.x)*(k.y==1?f.y:1.-f.y)/(.01+abs(unpack(s.gb)-z)/z)+1e-4;
-    sum+=s.r*w;weight+=w;
+    ivec2 k=ivec2(i&1,i>>1),tap=clamp(o+k,ivec2(0),edge);vec4 s=texelFetch(shade,tap,0);
+    float w=(k.x==1?f.x:1.-f.x)*(k.y==1?f.y:1.-f.y)/(.01+abs(zAt(s,tap)-z)/z)+1e-4;
+    sum+=s*w;weight+=w;
    }
    vec3 c=seen.rgb,own=clamp(c*c*1.15,0.,.9);
    // The first bit is only the roughness of what is flat, more so far away.
-   float open=min(1.,sum/weight*(1.375+.0008*z)),lit=smoothstep(.42,.86,dot(c,vec3(.3,.59,.11)));
+   float open=min(1.,sum.r/weight*(1.375+.0008*z)),lit=smoothstep(.42,.86,dot(c,vec3(.3,.59,.11)));
    vec3 back=max(vec3(open),((open*(2.0404*own-.3324)+(-4.7951*own+.6417))*open+(2.7552*own+.6903))*open);
    // Leaves and grass let some of it through.
    lit=max(lit,min(1.,(c.g-max(c.r*.95,c.b))*12.)*.7);
    back=mix(vec3(1.),pow(back,vec3(POWER)),(1.-.55*lit)*(1.-smoothstep(${(REACH*.45).toFixed(1)},${REACH-5}.,z)));
+   ${plus?`// A lit wall or grass returns some of the missing skylight in its own colour.
+   vec3 bounceLight=min(vec3(1.),sum.gba*(2.4/weight));
+   back+=(1.-back)*bounceLight*.72;`:''}
    if(min(back.r,min(back.g,back.b))>.996)discard;
    gl_FragColor=vec4(back,1.);
   }`,{defines:{POWER:plus?'1.35':'1.'},blending:T.CustomBlending,blendSrc:T.ZeroFactor,blendDst:T.SrcColorFactor});
@@ -337,10 +358,10 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
    paint(flatten,flats[0]);
    const {value}=image;
    for(const i of [1,2]){image.value=flats[i-1].texture;paint(halve,flats[i])}
-   paint(look,half[0]);
+   image.value=value;paint(look,half[0]);
    shade.value=half[0].texture;direction.value.set(1,0);paint(smooth,half[1]);
    shade.value=half[1].texture;direction.value.set(0,1);paint(smooth,half[0]);
-   shade.value=half[0].texture;image.value=value;
+   shade.value=half[0].texture;
   },
   /** Whether the light is ahead, so that the distances of the finished picture are needed. */
   aim(camera){

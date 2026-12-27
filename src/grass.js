@@ -3,7 +3,7 @@ import {H,roadHeight} from './height.js';
 import {atGetz} from './ditch.js';
 import {town,car} from './town.js';
 import {winter,december,festive} from './season.js';
-import {light,medium,ultra} from './device.js';
+import {light,medium,ultra,plus} from './device.js';
 import {obstacles} from './impacts.js';
 import {onPhoto} from './extent.js';
 import {gusts,windTime,blow} from './wind.js';
@@ -64,7 +64,12 @@ export const lawnColour=`
   ${december?'':`// White clover closes in here and there, a little bluer than the grass.
   tone=mix(tone,vec3(.292,.360,.222),smoothstep(.60,.76,texture2D(clumps,p*.047+.37).g)*.55);`}
   ${december?'tone=mix(tone,vec3(.31,.28,.19),.54);':''}
-  return grassTint(tone)*(.87+broad*.12+patches*.22);
+  tone=grassTint(tone);
+  ${plus&&!festive?`// Let the straw and the damp hollows show through the lime.
+  // The cut lawn and the blades use the same patches, even as the blades fade.
+  float soil=broad*.55+patches;
+  tone*=mix(vec3(.78,.93,1.30),vec3(1.16,.96,1.08),smoothstep(-.4,.4,soil));`:''}
+  return tone*(.87+broad*.12+patches*.22);
  }
 `;
 /** Two independent, seamless clouds of noise for the patches, in red and green. */
@@ -144,31 +149,37 @@ function cloud(dx,dz,size){
 
 /** Bent blades of a tuft, `parts` pieces each: x,z are metres, y is a share of the height. */
 function tuft(blades,spread,width,lean,parts){
- const pos=[],index=[];
+ const pos=[],index=[],normals=plus?[]:null;
  for(let k=0;k<blades;k++){
   const a=k*2.4+.4,c=Math.cos(a),s=Math.sin(a),r=spread*Math.sqrt((k+.4)/blades),turn=a+1.3+k*.7;
   const x=c*r,z=s*r,fx=Math.cos(turn),fz=Math.sin(turn),high=1-.45*(k*.618%1),reach=lean*(.5+k*.37%1),n=pos.length/3;
   for(let p=0;p<parts;p++){
    const t=p/parts,w=width*(1-.35*t);
-   for(const side of [-1,1])pos.push(x+fx*reach*t*t-fz*w*side,high*t,z+fz*reach*t*t+fx*w*side);
+   for(const side of [-1,1]){
+    pos.push(x+fx*reach*t*t-fz*w*side,high*t,z+fz*reach*t*t+fx*w*side);
+    // The two edges of a blade fold up from a shallow central groove.
+    normals?.push(fx*.42+fz*.24*side,1,fz*.42-fx*.24*side);
+   }
    if(p)index.push(n+p*2-2,n+p*2-1,n+p*2, n+p*2-1,n+p*2+1,n+p*2);
   }
   pos.push(x+fx*reach,high*.94,z+fz*reach);
+  normals?.push(fx*.14,1,fz*.14);
   index.push(n+parts*2-2,n+parts*2-1,n+parts*2);
  }
- return {pos,index};
+ return {pos,index,normals};
 }
-/** Three stems with a head each: a low dome with ten points. `head` is 0 on the stem, 1 in the middle and 2 at the rim, plus three for each plant. */
+/** Three stems with a head each. `head` is 0 on the stem, 1 in the middle and 2 at the rim, plus three for each plant. */
 function flowers(){
- const pos=[],index=[],head=[];
+ const pos=[],index=[],head=[],points=plus?24:10;
  for(let k=0;k<3;k++){
   const x=Math.cos(k*2.3)*.13*(k+.6),z=Math.sin(k*2.3)*.13*(k+.6),n=pos.length/3;
   pos.push(x-.0028,0,z, x+.0028,0,z, x,1,z, x,2,z);index.push(n,n+1,n+2);
-  for(let i=0;i<10;i++){
-   const a=i*Math.PI/5+k,r=i%2?.80:1.08;
-   pos.push(x+Math.cos(a)*r,1,z+Math.sin(a)*r);index.push(n+3,n+4+(i+1)%10,n+4+i);
+  for(let i=0;i<points;i++){
+   // Eight petals with paired tips, cupped around a raised centre.
+   const notch=plus&&i%3===0,a=i*Math.PI*2/points+k,r=plus?(notch?.44:1.10+.10*Math.sin(i*1.6+k)):i%2?.80:1.08;
+   pos.push(x+Math.cos(a)*r,notch?1.38:1,z+Math.sin(a)*r);index.push(n+3,n+4+(i+1)%points,n+4+i);
   }
-  for(let i=0;i<14;i++)head.push(k*3+(i<3?0:i===3?1:2),x,z);
+  for(let i=0;i<4+points;i++)head.push(k*3+(i<3?0:i===3?1:2),x,z);
  }
  return {pos,index,head};
 }
@@ -194,11 +205,11 @@ export function grass(scene,lawn,uniforms,tile){
   return Math.max(kept?0:open()*(.35+.9*patch),Math.min(1,Math.max(0,(patch-start)/.16)));
  };
  const middle={value:new T.Vector2()},time=windTime,auto={value:new T.Vector4()};
- function layer(N,STEP,{pos,index,head},body,near=0,keep=null){
+ function layer(N,STEP,{pos,index,head,normals},body,near=0,keep=null){
   const HALF=N*STEP/2,FAR=N*4096,BLOCK=ultra?4:1,all=new Float32Array(N*N*4),at=new Float32Array(N*N*4),cells=new Int32Array(N*N*2).fill(1<<30);
   const geo=new T.InstancedBufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-  geo.setAttribute('normal',new T.Float32BufferAttribute(pos.map((_,i)=>i%3===1?1:0),3));
+  geo.setAttribute('normal',new T.Float32BufferAttribute(normals??pos.map((_,i)=>i%3===1?1:0),3));
   if(head)geo.setAttribute('head',new T.Float32BufferAttribute(head,3));
   geo.setIndex(index);
   const spots=new T.InstancedBufferAttribute(at,4).setUsage(T.DynamicDrawUsage);
@@ -226,6 +237,9 @@ export function grass(scene,lawn,uniforms,tile){
      // A gust bows the blades and runs through them in short ripples. Bowed blades show their paler side.
      float up=y*tall,g=gusts(spot.xz,time),ripple=sin(dot(spot.xz,vec2(1.05,.55))-time*3.9+r*2.);
      float lean=y*(.05+.42*g+(.05+.22*g)*ripple);
+     ${normals?`// Tilt the ridges with the tuft, then with the wind, so light ripples over the meadow.
+     vec2 ridge=vec2(normal.x*cs-normal.z*sn,normal.x*sn+normal.z*cs)-vec2(.8,.6)*lean;
+     vNormal=mat3(viewMatrix)*vec3(ridge.x,1.,ridge.y);`:''}
      transformed.xz+=vec2(.8,.6)*lean*up;up*=1.-.35*lean*lean;
      blade*=1.+y*meadow*(.62*(g-.45)+.26*g*ripple);
      transformed.y+=spot.y+up;
@@ -335,6 +349,13 @@ export function grass(scene,lawn,uniforms,tile){
      else{petal=vec3(.58,.51,.33);heart=vec3(.66,.58,.38);tall=.46;wide=.007;flat_=.085;}
      tall*=(.75+.5*fract(r*31.7+floor(head.x/3.)*.39))*reach*step(bare,.4);
      vec2 root=head.yz,rim=(position.xz-head.yz)*mix(1.,wide,one);
+     ${plus?`// Rotate stems with the clump. Keep the seed heads narrow and
+     // fade the petals with the stem before a flower leaves the grid.
+     rim=vec2(rim.x*cs-rim.y*sn,rim.x*sn+rim.y*cs);
+     float flower=1.-step(.03,flat_);
+     float spread=reach*(1.+.22*flower*one);
+     rim*=spread;flat_*=spread;
+     petal*=1.-.18*flower*(position.y-1.);`:''}
      // Each head leans its own way.
      vec2 tilt=vec2(cos(r*91.+head.y*50.),sin(r*91.+head.y*50.))*.45*step(flat_,.03);
      transformed=vec3(root.x*cs-root.y*sn+rim.x,one*((y-1.)*flat_+dot(rim,tilt)),root.x*sn+root.y*cs+rim.y);

@@ -48,6 +48,9 @@ ${rings('wetState.x')}float wetNoise(vec2 p){
 float wetPool(vec2 p){
  float low=wetNoise(p*.17)*.52+wetNoise(p*.46+19.)*.33+wetNoise(p*1.9)*.15;
  float dried=.13*(1.-nightState[${RAIN}].y); // they shrink towards their middle
+ ${plus?`// Water creeps into little hollows along the edge, including across painted lines.
+ float rim=1.-smoothstep(8.,26.,length(cameraPosition.xz-p));
+ if(rim>0.&&abs(low-dried-.60)<.07)low+=(wetNoise(p*8.3)-.5)*.064*rim;`:''}
  return smoothstep(.565+dried,.635+dried,low);
 }
 ${light||medium?'':`/** What stands in the way of the ray in the previous picture of the town: colour, and how sure that is. */
@@ -99,9 +102,12 @@ vec4 wetScene(vec3 at,vec3 way,float blur){
 /** Adds the mirror to the lit colour. film: 0 dry to 1 wet through, pool: standing water, open: how much of the sky is seen. */
 vec3 wetLook(vec3 lit,vec3 at,vec3 up,vec3 air,float film,float pool,float open){
  vec3 eye=cameraPosition-at;float far=length(eye);eye/=far;
- vec2 rough=(vec2(wetNoise(at.xz*11.),wetNoise(at.zx*11.+37.))-.5)*.6+(vec2(wetNoise(at.xz*31.),wetNoise(at.zx*31.+11.))-.5)*.4;
+ vec2 rough=(vec2(wetNoise(at.xz*11.),wetNoise(at.zx*11.+37.))-.5)*.6+(vec2(wetNoise(at.xz*31.),wetNoise(at.zx*31.+11.))-.5)*.4${plus?'*(1.-smoothstep(5.,17.,far))':''};
  vec2 bump=rough*mix(.075,.010,pool)*smoothstep(70.,8.,far);
  if(nightState[${RAIN}].z>0.&&far<${pick(9,14,20)}.)bump+=nightState[${RAIN}].z*wetRings(at.xz)*mix(.02,.11,pool)*smoothstep(${pick(9,14,20)}.,${pick(5,8,11)}.,far);
+ ${plus?`// A thin film follows the rough stone. The surface of standing water is
+ // level, so only the drops and small ripples break up a deep reflection.
+ up=mix(up,vec3(0.,1.,0.),smoothstep(.05,.95,pool));`:''}
  vec3 n=normalize(up+vec3(bump.x,0.,bump.y)),r=reflect(-eye,n);r.y=max(r.y,.012);
  float turned=1.-clamp(dot(eye,n),0.,1.),f=.02+.98*pow(turned,5.);
  // The stones that stick out of a thin film break the mirror. Seen from the side even they shine.
@@ -127,7 +133,7 @@ vec3 wetLook(vec3 lit,vec3 at,vec3 up,vec3 air,float film,float pool,float open)
   if(i>=lamps)break;
   vec3 l=wetGlint[i].xyz-at;float q=dot(l,l);
   if(wetGlint[i].w<=0.||q>8100.||l.y<=0.)continue;
-  vec3 h=eye+l/sqrt(q);vec2 s=h.xz/h.y-bump*1.2;float a=dot(s,ahead),b=dot(s,vec2(-ahead.y,ahead.x));
+  vec3 h=eye+l/sqrt(q);vec2 s=h.xz/h.y-${plus?'n.xz/max(.5,n.y)':'bump*1.2'};float a=dot(s,ahead),b=dot(s,vec2(-ahead.y,ahead.x));
   shine+=wetHue[i]*wetGlint[i].w*exp(-(a*a*mix(.30,.8,pool)+b*b)/(width*width))*mix(${plus?'1.35,3.8':'.8,2.6'},pool)*(1.-q/8100.);
  }
  return lit*(1.-f)+shine*f;
