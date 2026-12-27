@@ -206,7 +206,7 @@ export const cleanEmail=s=>{const t=typeof s==='string'?s.normalize('NFC').trim(
 const digest=s=>createHash('sha256').update(s).digest('hex');
 const same=(a,b)=>{const x=Buffer.from(a,'hex'),y=Buffer.from(b,'hex');return x.length===y.length&&timingSafeEqual(x,y)};
 // Cosmetic only. Match the same account keys as the save files; never publish email addresses.
-const developers=new Set(["7d4bc54088a09817ea59688b398a5e0295fb4dd4e0ac5c129a19a40657ee5404","63b8e56bb21efcb67e2b7f51a831b61312d856a8e885c664c79ce6b477f0e75f"]);
+const developers=new Set(["7d4bc54088a09817ea59688b398a5e0295fb4dd4e0ac5c129a19a40657ee5404","63b8e56bb21efcb67e2b7f51a831b61312d856a8e885c664c79ce6b477f0e75f","69658e741f29433f830cf63f0b2049a314f7b835320db9c762ebaf5b9b74f16c"]);
 export function accounts(folder,badges=developers){
   const tickets=new Map();
   function takeBadge(ticket){
