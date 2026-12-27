@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.447',date:'27.12.2026.',title:'Saulrieta izvēlne, oranža ielāde un ātra piekļuve saglabātajām spēlēm',changes:[
+  ['Saulriets Priekulē',
+   'Sākuma lapā redzi izvēlēto spēli, auto un karjeras progresu. Ar “Turpināt” vari uzreiz atsākt braukšanu',
+   'Konts un saglabātās spēles ir augšā pa labi gan sākuma lapā, gan pauzē',
+   'Iestatījumi un istabas atrodas sadaļā “Opcijas”. Kopā joprojām var spēlēt arī no pauzes izvēlnes',
+   'Ielādes josla un aktīvās pogas tagad ir oranžas']
+ ]},
  {version:'0.446',date:'27.12.2026.',title:'Sacīkstes bez pretinieku teksta burbuļiem',changes:[
   ['Sacīkstes bez pretinieku tekstiem',
    'Sacīkšu laikā ekrānā vairs neparādās pretinieku teksta burbuļi',
