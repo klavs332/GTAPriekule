@@ -31,10 +31,10 @@ test('Bosses open one after another, each wants only ordinary races won first, a
   ladder.forEach((other,j)=>assert.equal(c.open(other),j<=i,id+' '+other));
   const [a,b]=rounds(ladder_(id)).map(e=>e.id),money=c.state.money,lost=c.finish(a,false,100);
   assert.ok(!lost.first&&lost.money===0&&c.state.money===money&&c.state.beaten===i,'a defeat opens nothing and pays nothing');
-  const better=byPoints(c.next())?95:80,won=c.finish(a,true,90),again=c.finish(a,true,better);
+  const better=byPoints(c.next())?95:80,won=c.finish(a,true,90),again=c.finish(a,true,better),purse=c.purse;assert.ok(won.money===0&&again.money===0&&c.state.money===money&&!c.state.wins[a],'the money waits until he is beaten');
   assert.ok(c.state.beaten===i&&!won.car&&won.left.id===b&&!won.beat&&!c.owns(events.find(e=>e.id===id).wins),'one race is not enough');
-  const second=c.finish(b,true,70),more=c.finish(b,true,70);assert.equal(second.left,null);assert.ok(second.first&&!more.first&&second.money>more.money);
-  assert.ok(won.first&&won.money>again.money&&again.money>0&&c.finish(a,false,100).money===0&&again.record&&c.state.best[a]===better);
+  const second=c.finish(b,true,70),more=c.finish(b,true,70);assert.equal(second.left,null);assert.ok(second.first&&!more.first&&second.money>more.money);assert.equal(second.money,rounds(ladder_(id)).reduce((sum,e)=>sum+e.prize,0));assert.ok(purse===rounds(ladder_(id))[0].prize&&c.purse===0&&c.state.wins[a]===1);
+  assert.ok(won.first&&c.finish(a,false,100).money===0&&again.record&&c.state.best[a]===better);
   assert.equal(c.state.beaten,i+1,'a repeated win does not skip a boss');
   const boss=ladder_(id);assert.ok(second.beat&&second.lot===(lotOf(boss)||null)&&(boss.wins?second.car===boss.wins&&c.owns(boss.wins):!second.car)&&again.car===null&&more.car===null&&!more.lot&&second.champion===(id==='barons')&&!more.champion&&c.state.races===0);
  });
@@ -148,8 +148,8 @@ test('Every boss has two races: a BMW drifts, Velta drives laps, the others run 
  // After the first win the other one is next, also when it is lost, and the first one is not driven again.
  assert.equal(c.finish('arvids',true,90).left.id,'arvids2');assert.ok(c.fight===ladder[0]&&c.won('arvids')&&!c.won('arvids2')&&c.before('arvids2')===null&&c.before('arvids').id==='arvids2');
  c.finish('arvids2',false,20);assert.equal(c.round(ladder[0]).id,'arvids2');
- // Driving off, another race or closing the game: it begins with the first one again, but no money and no time is lost.
- const money=c.state.money;assert.equal(c.walkOff(),ladder[0]);assert.equal(c.walkOff(),null);assert.ok(!c.won('arvids')&&c.before('arvids2').id==='arvids'&&c.state.money===money&&c.state.best.arvids===90&&c.state.wins.arvids===1);
+ // Driving off, another race or closing the game: it begins with the first one again, and the money that waited is gone, only the time stays.
+ const money=c.state.money;assert.equal(c.walkOff(),ladder[0]);assert.equal(c.walkOff(),null);assert.ok(!c.won('arvids')&&c.before('arvids2').id==='arvids'&&c.state.money===money&&c.purse===0&&c.state.best.arvids===90&&c.state.wins.arvids===0);
  c.finish('arvids',true,90);c.finish('diena1',true,90);assert.equal(c.fight,null);
  c.finish('arvids',true,90);const d=career({saved:text,save:s=>text=s});assert.equal(d.round(ladder[0]).id,'arvids');assert.equal(beat(d,'arvids').lot,lots[0]);
  assert.ok(d.won('arvids')&&d.won('arvids2')&&rounds(ladder[0]).every(r=>d.before(r.id)===null),'a beaten boss races in any order');
