@@ -28,7 +28,7 @@ import {hiddenTime,loadSays} from './load-time.js';
 import {perf} from './perf-log.js';
 import {perfPanel} from './perf-panel.js';
 import {hitchCount,sendHitches} from './hitch-count.js';
-import {missions,errands,from,baked,delivery,better,MISSIONS} from './missions.js';
+import {missions,errands,from,baked,delivery,better,MISSIONS,BREAK,atBreak} from './missions.js';
 import {eggs,pick} from './dialogue.js';
 import {updates} from './updates.js';
 import {hasNews,showNews,watchRelease} from './news.js';
@@ -444,7 +444,7 @@ async function run(){
  // or in the scripted tests, which must go the same way every time (tools/smoke.mjs).
  const passing=life(),empty=read('satiksme')==='ne',calmTown=()=>!empty&&!race&&errand.i<0&&!net.room&&!mode.racing&&!mode.testing&&!mode.scene&&!film.active&&!mode.chasing;
  const errand=errands(winter),errandKey=key=>'misija.'+key+(winter?'.ziema':'');
- let mood=0,sipAt=0,whole=0;
+ let mood=0,sipAt=0,whole=0,puffing=-1; // seconds into a cigarette in free driving, or -1
  // The music in the background goes on through panels and races. It has a slider of its own, and the volume of the game turns it down too.
  const music=new Music();music.setActed(true); // even an early tap waits for the first frame
  // Server-streamed songs from the muzika/ folder: fetch the list and add them.
@@ -779,6 +779,20 @@ async function run(){
    const best=Number(read(key))||0;if(best&&best<=time)return false;
    save(key,time);return true;
  }
+ // A cigarette at Brāļu kapi in free driving: no clock, no record, and driving off ends it.
+ const mayPuff=()=>roaming()&&!mode.chasing&&!film.active&&!sinking(car)&&atBreak(car);
+ const rest={offer:BREAK.offer,near:()=>puffing<0&&mayPuff(),start(){
+   if(Math.abs(car.speed)>=.6)return notify('Vispirms apstājies');
+   puffing=sipAt=0;$('actionIcon').setAttribute('href','#'+BREAK.icon);$('actionText').textContent=BREAK.doing;
+ }};
+ function puffPaint(dt){
+   if(puffing<0)return;
+   const off=!mayPuff()||Math.abs(car.speed)>1.5;
+   if(!off&&!paused)puffing+=dt;
+   if(off||puffing>=BREAK.seconds){puffing=-1;$('action').hidden=true;if(!off)notify(BREAK.done);return}
+   $('action').hidden=false;$('actionBar').style.transform='scaleX('+(puffing/BREAK.seconds).toFixed(3)+')';
+   if(puffing>=sipAt){sipAt=puffing+1.9;sound.sip(BREAK.icon)}
+ }
  function errandStep(t,type){
    const event=errand.step(t,car,type);
    if(event==='stop')sipAt=0;
@@ -954,7 +968,7 @@ async function run(){
  }
  restart=()=>reload(winter,net.room?invited:'',december,rainy,true);
  // The career. Its rules are in career.js, races and workshops in career-mode.js.
- const mode=careerMode({online:/^https?:$/.test(location.protocol),meet:id=>meets.open(id),panel,shopFilm,shopFarewell,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
+ const mode=careerMode({rest,online:/^https?:$/.test(location.protocol),meet:id=>meets.open(id),panel,shopFilm,shopFarewell,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
    choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),season(){showGarage();panel('garage')},winterRace,homeward,goHome,key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,errand:()=>race||errand.i>=0,teleport:p=>go({x:p.x,z:p.z,dir:p.dir,name:p.event.name,exact:true}),told:()=>!story.active,act:acted,words:()=>film.subtitles,waiting:()=>story.waiting||film.active,level:()=>difficulty,rolling:()=>story.rolling,
    repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind))},
    lit(){world.neon(looks(car.kind).neon);net.car(car.kind,shownLook(car.kind))},
@@ -1390,9 +1404,9 @@ async function run(){
    const rivals=mode.others(),others=company().concat(rivals);
    world.caps.show(roaming()?mode.life.state.korki:null);
    world.services.can.visible=!mode.life.canTaken;
-   if(world.caps.near(car.x,car.z)||others.length||passing.driving(car)||mood||errand.hold||mode.parked||mode.scene||story.held||film.active||sinking(car)||falling())idleSince=0;
+   if(world.caps.near(car.x,car.z)||others.length||passing.driving(car)||mood||errand.hold||puffing>=0||mode.parked||mode.scene||story.held||film.active||sinking(car)||falling())idleSince=0;
    if(film.active)film.step(dt);else{filmed.end();film.tidy(car.x,car.z)}
-   music.setActed(film.active);if(!paused&&!film.active){showers(dt,mode.life.state.hour);sound.falling=falling();sound.wet=sky.wet}setHour(film.hour??mode.life.state.hour);errandPaint(dt);mode.paint(dt);if(!film.active)story.step(dt);story.paint();
+   music.setActed(film.active);if(!paused&&!film.active){showers(dt,mode.life.state.hour);sound.falling=falling();sound.wet=sky.wet}setHour(film.hour??mode.life.state.hour);errandPaint(dt);puffPaint(dt);mode.paint(dt);if(!film.active)story.step(dt);story.paint();
    if(tin>=0&&!paused&&roaming())capTaken(tin);
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
    // The full driving model knows how hard the tyres slide.
@@ -1408,7 +1422,7 @@ async function run(){
    perf.where(car.x,car.z,car.speed,passing.cars.length,others.length,film.active?'aina':mode.choosing?'garāža':world.looking?'apskate':race||mode.racing?'sacīkste':'brauc',world.early);
    perf.to('mazā karte');map.radar(target,net.town?around().concat(rivals):others);
    if(!cover.first())world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
-     {i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,races:mode.races},mode.smoke(others,film.active),course,mode.driftTrack,calmTown()?passing:null);
+     {i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:puffing>=0?BREAK.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,races:mode.races},mode.smoke(others,film.active),course,mode.driftTrack,calmTown()?passing:null);
    }finally{putBack();car.thud=0}
    if(story.rolling)for(const blow of world.crashHits()){
      sound.rollover(blow);
