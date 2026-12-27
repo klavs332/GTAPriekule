@@ -35,7 +35,11 @@ test('Work done ahead is not done again',()=>{
 });
 test('The start page brings neither three.js nor the town along',async()=>{
  const {build}=await import('esbuild'),out=await build({entryPoints:['src/loader.js'],bundle:true,write:false,metafile:true,define:{START_FACTS:'{}'}});
- const files=Object.keys(out.metafile.inputs);assert(!files.some(f=>/node_modules|town\.js|cars\.js|career\.js|device\.js/.test(f)),files.join());
+ // The standalone inflater decodes the offline page. It shares a package with the renderer.
+ const inflater='node_modules/three/examples/jsm/libs/fflate.module.js';
+ const files=Object.keys(out.metafile.inputs).filter(f=>f!==inflater);
+ assert(!files.some(f=>/node_modules|town\.js|cars\.js|career\.js|device\.js/.test(f)),files.join());
+ assert((Object.values(out.metafile.outputs)[0].inputs[inflater]?.bytesInOutput??0)<10*1024);
  assert(fs.readFileSync('src/index.html','utf8').includes('id="front" hidden'));
 });
 test('The time of the loading by its parts, and the time out of sight',()=>{
