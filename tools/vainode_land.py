@@ -90,7 +90,8 @@ def terrain(tiles=TILES, work=WORK, grid=mosaic, name="vainode"):
     np.rint(heights * 25).astype("<u2").tofile(f"data/{name}_land.bin")
 
 
-def trees(name="vainode", grid=mosaic, x0=X0, z0=Z0, area=None):
+def trees(name="vainode", grid=mosaic, x0=X0, z0=Z0, *, area=None, clearances=None,
+          windows=((40, 15), (120, 29), (400, 47))):
     """Detect crown tops on the complete 1 m raster, across all tile seams."""
     town = json.loads(Path(f"data/{name}.json").read_text(encoding="utf-8"))
     houses = json.loads(Path(f"data/{name}_houses.json").read_text(encoding="utf-8"))
@@ -108,7 +109,8 @@ def trees(name="vainode", grid=mosaic, x0=X0, z0=Z0, area=None):
         if r["w"] >= 2:
             roads.append(path)
         blocked.append(path.buffer(max(width.get(r["k"], 0), r["w"]) / 2 + 1.8))
-    blocked.extend(s.Polygon(b["p"]).buffer(1.6) for b in houses)
+    setbacks = clearances or {}
+    blocked.extend(s.Polygon(b["p"]).buffer(setbacks.get(b["i"], 1.6)) for b in houses)
     blocked.extend(s.Polygon(p).buffer(1) for k, p in town["zones"] if k in ("parking", "water", "pitch"))
     blocked.extend(s.LineString(p).buffer(2.5) for p, w in town["streams"])
     hit, _ = s.STRtree(blocked).query(points, predicate="intersects")
@@ -122,7 +124,7 @@ def trees(name="vainode", grid=mosaic, x0=X0, z0=Z0, area=None):
     # each neighbourhood give the outline of the woods against the sky.
     heights = crowns[rows, cols]
     selected = clear & (distance < 13)
-    for radius, window in [(40, 15), (120, 29), (400, 47)]:
+    for radius, window in windows:
         tallest = nd.maximum_filter(crowns, window)[rows, cols]
         selected |= clear & (distance < radius) & (heights == tallest)
     # Several nearly equal maxima may be part of a single broad crown.

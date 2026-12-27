@@ -47,6 +47,7 @@ import cobbleHeight from '../data/materials/concrete_pavers_height.jpg';
 import dirt from '../data/materials/gravel_road.jpg';
 import photo from '../data/materials/priekule_2016_2018.jpg';
 import north from '../data/materials/priekule_ziemeli.jpg';
+import purmsati from '../data/materials/purmsati.jpg';
 import bunka from '../data/materials/bunka.jpg';
 import south from '../data/materials/gramzda.jpg';
 import east from '../data/materials/vainode.jpg';
@@ -169,7 +170,7 @@ export const ready=()=>maps??=Promise.all(Object.entries({asphalt,lawn,cobble,di
   tex.wrapS=tex.wrapT=name==='photo'?T.ClampToEdgeWrapping:T.RepeatWrapping;
   tex.anisotropy=pick(poor?name==='photo'?1:2:4,4,4,name==='photo'?4:16);
   // At one pixel a metre the view from the air would take 180 MB, so only the strongest computers get that.
-  if(name==='photo')tex.image=joinPhotos(tex.image,...(await Promise.all([north,west,east,south,bunka].map(load))).map(t=>t.image),ultra?1:pick(poor?.3:.42,.6,.66));
+  if(name==='photo')tex.image=joinPhotos(tex.image,...(await Promise.all([north,west,east,south,bunka,purmsati].map(load))).map(t=>t.image),ultra?1:pick(poor?.3:.42,.6,.66));
   uniforms[name]=groundMaps[name]={value:handOver(tex)};
   // The blocks get their edges from a second picture. Both go into one texture.
   if(name==='cobble'&&ultra&&!winter)uniforms.cobble.value=blocks(tex.image,(await load(cobbleHeight)).image);

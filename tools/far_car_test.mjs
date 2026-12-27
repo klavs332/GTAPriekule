@@ -56,3 +56,15 @@ test('The weakest phone simplifies a car sooner, and it does not go to and fro a
  // Zoomed in, the same car is bigger in the picture.
  assert.ok(!weak.isFar(20,20,false)&&weak.isFar(20,51,false));
 });
+
+test('Civic coilovers clear the road with stock and EG Sport bumpers',t=>{
+ for(const kit of [undefined,'eg'])for(const remote of [false,true]){
+  const car=weak.makeCar('civic',{kit,remote});
+  car.rims(2,'stars');car.raise(-10,true);
+  t.diagnostic('drop '+car.rideOf(-10)+' '+(kit||'stock'));
+  assert.ok(car.group.userData.ride<-.07);
+  if(kit){assert.equal(car.pipes.length,1);assert.ok(Math.abs(car.pipes[0][3]-.051)<.001)}
+  car.raise(0,true);assert.equal(car.group.userData.ride,0);
+  car.dispose();
+ }
+});

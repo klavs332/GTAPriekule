@@ -7,7 +7,7 @@ import {pick} from './device.js';
 // of the opening, and, where it does not point back, how far it is turned to the side in radians. Under some bumpers the pipe ends out of sight: `lip` is how far the bumper reaches behind the rim, and
 // how high its lower edge is above the middle of the pipe.
 const round=.033,pipes={
- civic:[[.46,.21,2.006,.039,.039]],
+ civic:[[.46,.217,2.006,.047,.047]],
  a4:[[-.49,.263,2.215,.033,.033],[.49,.263,2.215,.033,.033]],s4:[[-.456,.279,2.212,round,round],[-.374,.279,2.212,round,round]],
  audi80:[[-.42,.222,2.29,.027,.027]],audi80r:[[.22,.262,2.373,.042,.042]],passat:[[-.46,.268,2.24,.027,.027]],
  superb:[[-.504,.260,2.495,.062,.017],[.504,.260,2.495,.062,.017]],tt:[[-.298,.285,1.921,.040,.040],[.298,.285,1.921,.040,.040]],

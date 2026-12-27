@@ -46,6 +46,20 @@ No saknes palaid `python tools/bunka.py` ar tām pašām bibliotēkām kā Vaiņ
 
 LKS-92 TM robežas ir E 345000–348000, N 263000–266000. Spēlē x = E − 351000 un z = 258500 − N. Augstumi ir 376 × 376 punkti ik pēc 8 m, mazākā baita secībā, 4 cm vienībā. `src/bunka.js` savieno V1206 galus (−3351,68, −4100) un (−3575,32, −4500). Tikai starp tiem GPS ir interpolēts. `src/extent.js` izvieto Bunkas ortofoto brīvajā 1500 × 1000 laukumā pa labi no Vaiņodes.
 
+## Purmsāti
+
+Purmsātu izgriezumam LKS-92 TM metros x = E − 350500 un z = 256900 − N. Robežas spēlē ir x no −4500 līdz −2500, z no 1900 līdz 3900. Ciema mērogs ir 1:1. Vienīgais saīsinātais posms ir V1211 starp diviem viena OSM ceļa (117789853) izgriezumiem no (−1442,68, 1350) līdz (−2574,68, 1900). Tā garums spēlē ir 1274 m. Šajā posmā koordinātas un lauki ir aptuveni.
+
+Ar Vaiņodes rīku atkarībām no projekta saknes palaiž šādā secībā. Starpdati ir `.work/purmsati/` un kopīgajā VZD kešatmiņā `.work/cadastre/`.
+
+1. `python tools/purmsati.py` sagatavo ceļu tīklu, skolas iebrauktuves, laukumus, ūdeņus, zonas un GPS pārrēķinu.
+2. `python tools/purmsati_land.py terrain` izveido 251 × 251 augstumu režģi ar soli 8 m. Katrā punktā ir divi baiti mazākā baita secībā, viena vienība ir 4 cm. Spēlē no augstuma metros atņem 55 m.
+3. `python tools/purmsati_photo.py` sagatavo ortofoto jumtu krāsām un spēlei.
+4. `python tools/purmsati_houses.py` savieno kadastra kontūras ar OSM, atlasa adreses, mēra ēkas un pievieno skolas kāpņu kontūru.
+5. `python tools/purmsati_land.py trees` atlasa koku galotnes, atbrīvojot ceļus, stāvlaukumus un ēkas.
+
+Iebrauktuves un kāpnes ir piesaistītas konkrētiem ceļu mezgliem un skolas kontūrai. Atjauninot avotus, pārbauda tās pret ortofoto un spēles modeli `src/mezupes.js`. Maršrutu pārbaude ir `tools/segums_test.mjs`.
+
 ## Gramzda
 
 Vajag tās pašas bibliotēkas kā Vaiņodei, arī requests, lxml un pyshp. No projekta saknes palaid `python tools/gramzda.py`. Atsevišķi soļi secībā ir `roads`, `terrain`, `photo`, `houses` un `trees`, piemēram, `python tools/gramzda.py houses trees`. Lejupielādes glabājas `.work/gramzda/` un Dienvidkurzemes kopīgajā `.work/cadastre/`. Kartes koordinātas ir x = E − 351400, z = 253200 − N. Pilnā 4 × 4 km reljefa un ortofoto režģa sākums ir (−1400, 1200), spēlē Gramzdai izmantota daļa no (−1400, 1950) līdz (2500, 5200). Reljefs ir 501 × 501 augstums ar soli 8 m, mazāk nozīmīgais baits pirmais, viens vienums ir 4 cm.

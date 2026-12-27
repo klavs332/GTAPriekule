@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
-import {onLand,inBunka,atGramzda,locality} from '../src/extent.js';
+import {onLand,inBunka,atGramzda,inPurmsati,localityAt} from '../src/extent.js';
 import fs from 'node:fs';
 import {Vector2,Vector4} from 'three';
 import {speedEnvelope,vanishingPoint} from '../src/speed-view.js';
@@ -78,7 +78,7 @@ const {
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,raceRings,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  nightSky,kits,kitsOf,kitOf,specs,move,routes,race,races,rivals,bump,warning,racingLine,pushOf,PROUD,levels,contest,score,nearness,cruise,chain,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,nearby,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
+  nightSky,kits,kitsOf,kitOf,specs,move,routes,race,races,rivals,bump,warning,racingLine,pushOf,PROUD,levels,contest,score,nearness,cruise,chain,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,nearby,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth,gps
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys(),...designs.keys(),kings.canopy,kings.store]);
@@ -127,7 +127,10 @@ test('Xbox rebuilds nearby blocks when crossing the map and releases distant geo
 test('Registry joins, independently surveyed extra buildings and finite 3D surfaces',t=>{
   const all=town.buildings,extra=all.filter(b=>b.i<0),old=all.filter(b=>b.i>0);
   assert.equal(new Set(all.map(b=>b.i)).size,all.length);
-  assert.equal(old.filter(b=>b.x<3800&&!atGramzda(b.x,b.z)&&!inBunka(b.x,b.z)).length,1017);
+  assert.equal(old.filter(b=>b.x<3800&&!atGramzda(b.x,b.z)&&!inBunka(b.x,b.z)&&!inPurmsati(b.x,b.z)).length,1017);
+  const purmsati=all.filter(b=>inPurmsati(b.x,b.z));
+  assert.equal(purmsati.length,154);
+  assert.ok(purmsati.every(b=>b.measure?.height>2&&!b.measure.guess&&b.cad?.source));
   assert.equal(old.filter(b=>inBunka(b.x,b.z)).length,85);
   assert.equal(all.filter(b=>inBunka(b.x,b.z)).length,223);
   const gramzda=all.filter(b=>atGramzda(b.x,b.z));
@@ -207,9 +210,13 @@ test('Measured roof planes, wings and collision polygons are live on both drives
   assert.equal(raised.length,17);
   assert.equal(raised.flatMap(b=>b.dormers).length,22);
   const list=all.filter(b=>b.projections?.length).flatMap(b=>b.projections);
-  assert.equal(list.length,25);
+  const steps=all.find(b=>b.i===796279851).projections;
+  assert.equal(steps.length,1);
+  assert.equal(steps[0].kind,'stair');
+  assert.equal(list.length,25+steps.length);
   const outside=list.filter(a=>!a.embedded&&a.kind!=='steps');
-  assert.equal(outside.length,9);
+  assert.ok(outside.includes(steps[0]));
+  assert.equal(outside.length,9+steps.length);
   for(const {p} of outside){
     const x=p.reduce((s,q)=>s+q[0],0)/p.length,z=p.reduce((s,q)=>s+q[1],0)/p.length;
     assert.ok(blocked(x,z,.12));
@@ -248,7 +255,7 @@ test('Measured roof planes, wings and collision polygons are live on both drives
 test('Hospital wings, chapel, bakery, Raiņa shop, hangar, Gramzda church and Vaiņode station are complete 3D meshes',()=>{
   globalThis.document={createElement:()=>({getContext:()=>context})};
   try{
-    for(const id of [-64150080012001,-64150080012002,-64150030024001,663984062,170649898,663360213,170648833,143349707,902131387]){
+    for(const id of [-64150080012001,-64150080012002,-64150030024001,663984062,170649898,663360213,170648833,143349707,796279851,902131387]){
       const b=town.buildings.find(b=>b.i===id);
       const model=landmark(id,b.measure);
       const geo=model.children[0].geometry;
@@ -379,7 +386,8 @@ test('Video locations have a clear approach and street furniture stays off the r
   }
 });
 test('Special buildings, front gardens and fence collisions',t=>{
-  assert.equal(excluded.size,37+designs.size);
+  assert.equal(sites[796279851][0],'Mežupes pamatskola');
+  assert.equal(excluded.size,38+designs.size);
   assert.equal(sites[902131387][0],'Gramzdas luterāņu baznīca');
   assert.ok(sites[663360213]);
   const shop=addresses.get('Aizputes iela 14B');
@@ -1856,7 +1864,7 @@ test('No tree, lamp, sign or parked car stands on the wider roads',()=>{
   for(const b of parking)if(b.used)for(const [x,z] of b.edges)assert.ok(!on(x,z,0),'parked car '+x.toFixed()+', '+z.toFixed());
 });
 test('Address search starts on a safe road near the selected house',t=>{
-  assert.equal(addresses.size,520+493+22+44);
+  assert.equal(addresses.size,520+493+22+19+44);
   let worst=0,far='';
   const missing=[];
   for(const [name,b] of addresses){
@@ -1874,16 +1882,32 @@ test('Address search starts on a safe road near the selected house',t=>{
 test('Gramzda has a southern sheet, a narrow link, and separate addresses',()=>{
   for(const [x,z] of [[824,1350],[1150,1740],[1174,1950],[-1380,2010],[2460,5170]])assert.ok(onLand(x,z,10));
   for(const [x,z] of [[500,1400],[1500,1949],[2600,2500],[5000,2210],[1200,5201]])assert.ok(!onLand(x,z));
-  assert.equal(locality(577,3907),'Gramzda');
-  assert.equal(locality(5502,662),'Vaiņode');
-  assert.equal(locality(0,0),'Priekule');
+  assert.equal(localityAt(577,3907),'Gramzda');
+  assert.equal(localityAt(5502,662),'Vaiņode');
+  assert.equal(localityAt(0,0),'Priekule');
   assert.equal(addresses.get('Gramzda, Skolas iela 11').i,902131387);
   assert.notEqual(addresses.get('Gramzda, Uzvaras iela 2'),addresses.get('Uzvaras iela 2'));
   assert.equal(new URL(mapsLink(577,3907,310)).searchParams.get('viewpoint'),'56.3650980,21.6037057');
 });
 
-test('Sixteen spawn locations are clear, on roads and drivable',()=>{
-  assert.equal(places.length,16);
+test('Purmsāti uses the south-west survey and keeps its own street names',()=>{
+  assert.equal(localityAt(-3181,2997),'Purmsāti');
+  assert.equal(localityAt(-3103,-2219),'Priekule');
+  assert.equal(localityAt(5508,673),'Vaiņode');
+  for(const [x,z,lat,lon] of [[-3181,2997,56.4049977,21.5256943],[-2574.68,1900,56.4150399,21.5348729]]){
+    const [a,b]=gps(x,z);
+    assert.ok(Math.hypot(a-lat,b-lon)<.000001);
+  }
+  for(const [x,z] of [[-4501,3100],[-4000,1899],[-2499,3400],[-3000,3901],[-2700,900],[-2600,1000]])assert.ok(!onLand(x,z));
+  for(const [x,z] of [[-1442.68,1350],[-2574.68,1900],[-3181,2997]])assert.ok(onLand(x,z,12));
+  assert.equal(addresses.get('Purmsāti, Purmsātu muiža').i,796279851);
+  assert.ok(streetStart('Dārza iela').x>-1500);
+  assert.ok(streetStart('Dārza iela',true).x<-2500);
+});
+
+test('Eighteen spawn locations are clear, on roads and drivable',()=>{
+  assert.equal(places.length,18);
+  assert.deepEqual(places.slice(12).map(p=>p.name),['Bunkas dome pie kultūras nama','Purmsāti','Mežupes pamatskola','Gramzdas centrs','Gramzdas karjers','Trekņu dzirnavu dīķis']);
   for(const place of places) {
     spawn(place);
     assert.equal(car.speed,0,place.name);
@@ -2487,7 +2511,7 @@ test('Race routes run on open paved road and have room for everyone',()=>{
       for(const b of grid.slice(0,i))assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>3);
     });
   }
-  assert.equal(new Set(Object.values(routes).map(r=>r.p[0].join()+r.p.at(-1).join())).size,races.length-1); // Drags 1 is there twice
+  assert.equal(new Set(Object.values(routes).map(r=>r.p[0].join()+r.p.at(-1).join())).size,races.length-2); // Drags 1 is there twice, and Eduards drives radars2
 });
 const far=()=>({...car,x:-1400,z:-2400,speed:0,slip:0,dir:0,spec:specs.bmw,kind:'bmw'});
 test('Every opponent finishes every route by himself, in summer and in winter',t=>{
@@ -2609,7 +2633,7 @@ test('Knock-out: three laps of one road, the last one over the line is out, and 
 });
 test('Radars: a km/h is a point, more after a bend, and whoever comes home late loses some',()=>{
   const road=routes.radars1;assert.ok(road.radars.length>=8&&road.radars.every((q,i,a)=>q.i>road.first&&q.i<=road.last&&(!i||q.i-a[i-1].i>50)));
-  assert.deepEqual([...new Set(road.radars.map(q=>q.worth))].sort(),[1,1.25]);assert.equal(Object.values(routes).filter(r=>r.radars.length).length,2);
+  assert.deepEqual([...new Set(road.radars.map(q=>q.worth))].sort(),[1,1.25]);assert.equal(Object.values(routes).filter(r=>r.radars.length).length,3);
   assert.deepEqual([warning(301,90),warning(290,85),warning(160,50),warning(90,50),warning(40,50)],[0,1,1,2,3],'the detector grows denser in steps');
   assert.deepEqual([warning(240,10),warning(120,20),warning(65,20),warning(120,10,true),warning(301,10,true)],[0,0,2,1,0],'near the start it waits, and once begun it goes on through a slow corner');
   assert.deepEqual(road.gates.filter(g=>g.radar).map(g=>g.i),road.radars.map(q=>q.i),'every radar has its flags');assert.ok(road.gates.every((g,i,a)=>!i||g.i-a[i-1].i<180));assert.ok(Object.values(routes).every(r=>r.gates.filter(g=>g.radar).length===r.radars.length));
@@ -2909,6 +2933,7 @@ test('Bunka survey, road bridges, border and shared GPS coordinates',()=>{
  for(const [x,z] of [[-3790,-4350],[-2990,-4500],[-5200,-4480],[-5999,-6740],[-4810,-7501]])assert.ok(!onLand(x,z,6));
  assert.equal(addresses.get('Bunka, Bunkas kultūras nams').i,143349707);
  const [x,z]=places.find(p=>p.name==='Bunkas dome pie kultūras nama').start;
+ assert.equal(localityAt(x,z),'Bunka');
  assert.match(mapsLink(x,z,208),/56\.4995339%2C21\.5017218/);
  assert.ok(Math.abs(azimuth(x,z,0)-357.92)<.01);
  const bridges=town.roads.filter(r=>r.bridge&&r.w>2&&inBunka(...r.p[0]));

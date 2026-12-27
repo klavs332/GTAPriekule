@@ -18,7 +18,7 @@ const clean=r=>{
 };
 
 test('The link brings back the same spot, direction and season',()=>{
- for(const [x,z,dir] of [[-280.41,79.05,-1.225],[0,0,0],[2499.99,-2499.5,7.5],[7710,302.01,.5],[-4810,-6340,.4],[1380,4336,1.824],[-.001,.004,-Math.PI]]){
+ for(const [x,z,dir] of [[-280.41,79.05,-1.225],[0,0,0],[2499.99,-2499.5,7.5],[7710,302.01,.5],[-4810,-6340,.4],[-3181,2997,1.286],[1380,4336,1.824],[-.001,.004,-Math.PI]]){
   const link=placeLink({x,z,dir},false,origin+'?viegls#istaba=X'),[a,b,c]=parsePlace(hashOf(link));
   assert.ok(link.startsWith(origin+'#skats='),link);
   assert.ok(Math.abs(a-x)<.006&&Math.abs(b-z)<.006&&Math.abs(wrap(c-dir))<.001,link);

@@ -4,7 +4,7 @@ import {town,places,car,route,points,closest,overlaps,aabb,onAirfield,airfieldBo
 import {airfieldPads,airfieldStart,runway,runwayWidth,runwayLength} from './airfield.js';
 import {grid,joker} from './ligo.js';
 import {clamp} from './height.js';
-import {extent,photoEast,townSouth,inBunka,atGramzda,locality} from './extent.js';
+import {extent,photoEast,townSouth,inBunka,atGramzda,inPurmsati,localityAt} from './extent.js';
 import {calm} from './device.js';
 import {drawSign,signSVG} from './race-kinds.js';
 import {wayTo} from './routes.js';
@@ -487,10 +487,15 @@ export function cartography(go,host){
    if(twice){tapped=0;return void(pop.querySelectorAll('button')[1]||pop).click()}
    pick(under(e.offsetX-w/2,e.offsetY-h/2,e.pointerType==='touch'));
  };
- const names=Object.keys(streetLengths);
+ const streetOptions=Object.entries(streetLengths).map(([name,length])=>({name,length}));
+ const village=new Map();
+ for(const r of town.roads)if(inPurmsati(...r.p[0])&&r.name.endsWith(' iela')){
+   village.set(r.name,(village.get(r.name)||0)+long(r.p));
+ }
+ for(const [name,length] of village)streetOptions.push({name,length,purmsati:true});
  const villageStreets=new Map();
  for(const r of town.roads)if(r.w>4&&(inBunka(...r.p[0])||atGramzda(...r.p[0]))&&r.name?.endsWith(' iela')){
-   const [x,z]=r.p[Math.floor(r.p.length/2)],name=locality(x,z)+', '+r.name;
+   const [x,z]=r.p[Math.floor(r.p.length/2)],name=localityAt(x,z)+', '+r.name;
    villageStreets.set(name,{name,x,z});
  }
  const address=$('address'),namesByKey=new Map();
@@ -505,10 +510,13 @@ export function cartography(go,host){
    const want=normalize(text);if(!want)return [];
    const found=[],add=(t,run)=>{const n=normalize(t.name),i=n.indexOf(want);if(i>=0)found.push({name:t.name,kind:(t.what||titles[t.kind])+(t.shut?', slēgta':''),run:run||(()=>pick(t,true)),rank:i===0?0:n[i-1]===' '?1:2})};
    for(const kind of Object.keys(titles))for(const t of items(kind))add(t);
-   for(const name of names)if(streetStart(name)){const p=streetStart(name);add({name,what:'Iela · '+Math.round(streetLengths[name])+' m',x:p.x,z:p.z,run:()=>go(p)})}
+   for(const {name,length,purmsati} of streetOptions){
+     const p=streetStart(name,purmsati);
+     if(p)add({name:purmsati?'Purmsāti, '+name:name,what:'Iela · '+Math.round(length)+' m',x:p.x,z:p.z,run:()=>go(p)});
+   }
    for(const p of villageStreets.values())add({...p,what:'Iela',run:()=>go(p)});
    found.sort((a,b)=>a.rank-b.rank);
-   if(/\d/.test(want)||found.length<7)for(const [n,name] of namesByKey)if(n.startsWith(want)&&found.length<40)found.push({name,kind:'Adrese',run:()=>drive(name)});
+   if(/\d/.test(want)||found.length<7)for(const [n,name] of namesByKey)if((n.startsWith(want)||n.startsWith('purmsati '+want))&&found.length<40)found.push({name,kind:'Adrese',run:()=>drive(name)});
    return found.slice(0,7);
  }
  function list(){

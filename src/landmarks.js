@@ -3,6 +3,7 @@
 import * as T from 'three';
 import {handOver} from './memory.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import {mezupesSites} from './mezupes.js';
 import {vainodeStation} from './vainode-station.js';
 import {bunkaHall} from './bunka-hall.js';
 import {gramzdaChurch} from './gramzda-church.js';
@@ -26,6 +27,7 @@ const ochre=0xe7bd74,faded=0xe1d0a6,flaking=0xb3a38c;
 
 export const sites = {
   ...localSites,
+  ...mezupesSites,
   170648833: ['Vaiņodes stacija',5538.29,704.86,.55596,vainodeStation],
   143349707: ['Bunkas kultūras nams',-4806.49,-5926.32,pi-.12035,bunkaHall],
   902131387: ['Gramzdas luterāņu baznīca',533.64,3868.91,-.28784,gramzdaChurch],

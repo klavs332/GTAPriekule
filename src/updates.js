@@ -5,6 +5,23 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.347',date:'27.12.2026.',title:'Aizvērti caurumi Līgo trases vaļņos un vēl 2 jaunumi',changes:[
+  ['Līgo trases vaļņi',
+   'Zemes vaļņiem vairs nevar redzēt cauri',
+   'Pie Džokera ieejas un izejas vairs nav spraugu starp vaļņiem un riepu sienām'],
+  ['Pa V1206 uz Bunku',
+   'No P106 krustojuma līdz Bunkas zīmei vari nobraukt 2,36 km, līdz domes laukumam pie kultūras nama gandrīz 3 km',
+   'Izbrauc Lielo, Kalna, Krasta un Dzirnavu ielu un apskati Bunkas dzirnavu ezeru',
+   'Kartē ir 22 jaunas adreses un starts pie kultūras nama'],
+  ['Stabilāka bremzēšana līkumos',
+   'Strauji bremzējot, ABS neļauj riteņiem tik stipri slīdēt. Auto ir vieglāk stūrēt, un aizmugure retāk izslīd',
+   'Ar rokasbremzi joprojām vari uzsākt driftu']
+ ],tip:'spied M un meklē “Bunkas dome”.'},
+ {version:'0.346',date:'27.12.2026.',title:'Detaļu ikonas darbnīcā un pauzē, Audi TT 1.8T',changes:[
+  ['Detaļu ikonas un Audi TT 1.8T',
+   'Pauzē zem ZS un Nm redzi uzliktās detaļas ar ikonām. Tās pašas ikonas atradīsi darbnīcā pie turbīnas, konusa filtra, sprauslām un citiem uzlabojumiem',
+   'Audi TT tagad ir 1.8T. Jauda un griezes moments paliek 230 ZS un 320 Nm']
+ ]},
  {version:'0.345',date:'27.12.2026.',title:'Honda Civic EG6 VTEC un Mercedes-Benz CLS 500 virsbūve',changes:[
   ['Honda Civic EG6 VTi un Mercedes-Benz CLS 500',
    'Pēc uzvaras pār Eduardu otrajā placī par 4900 € vari nopirkt priekšpiedziņas Civic ar 160 ZS. Pie 5500 apgr./min dzirdēsi VTEC, pēc čipošanas pie 8200 apgr./min izpūtējs šauj',

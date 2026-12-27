@@ -6,9 +6,10 @@ import paplaka from '../data/paplaka.json';
 import {atVecpils,lanes as vecpils,vecpilsTrees,CLAY} from './vecpils.js';
 import {addVainodeRoad} from './vainode-road.js';
 import {addBunka,bunkaStart} from './bunka.js';
-import {addVainode} from './vainode.js';
 import {addGramzda} from './gramzda.js';
-import {extent,onLand,atGramzda,inBunka} from './extent.js';
+import {addVainode,addPurmsati} from './vainode.js';
+import {addPurmsatiRoad} from './purmsati-road.js';
+import {extent,onLand,inBunka,inPurmsati,atGramzda} from './extent.js';
 import survey from '../data/survey.json';
 import roofs from '../data/roof_colors.json';
 import addressData from '../data/addresses.json';
@@ -237,6 +238,8 @@ addLigo(town);
 addVainodeRoad(town);
 addVainode(town);
 addBunka(town);
+addPurmsatiRoad(town);
+addPurmsati(town);
 addGramzda(town);
 widenRoads(town);
 const {roads,buildings,trees,streams,zones,bounds}=town;
@@ -256,7 +259,7 @@ for(const r of roads){
 for(const [k,p] of zones)if(k==='parking')lay(p,0,LAND);
 // The bed of the old rails, except across the lawn of Aizputes 12. And the loose edges of the track at Līgo.
 for(const [p,w] of streams)if(!w&&!p.some(([u,v])=>Math.abs(u+190)<14&&Math.abs(v+609)<5))strip(p,2.1,1,SQUARE);
-for(const r of roads)if(r.k==='raceway'||r.i<=-3100)strip(r.p,r.w+2.1,1,SQUARE);
+for(const r of roads)if(r.k==='raceway'||r.k==='track'&&r.i<=-3100)strip(r.p,r.w+2.1,1,SQUARE);
 for(const [a,b,c,d] of [[8.9,-8,27.45,11.5],[13,-20.4,22,-7.4]]) // the yard of the fire station
  lay([[a,b],[c,b],[c,d],[a,d]].map(([u,v])=>[15.25+u*.98033-v*.19737,-805.21+u*.19737+v*.98033]),0,LOT);
 lay(paverYard,0,SQUARE);lay(loadingYard,kindOf('#97908a'),SQUARE);
@@ -525,6 +528,8 @@ export const places=[
  {name:'Judu kapi',x:-3103,z:-2219.7,start:[-3040,-2070],dir:-1.52},
  {name:'Vaiņodes stacija',x:5538.29,z:704.86,start:[5508,673],dir:2.66},
  bunkaStart,
+ {name:'Purmsāti',x:-3094.42,z:2944.49,dir:-2.23},
+ {name:'Mežupes pamatskola',x:-3181,z:2997,start:[-3231.38,2954.5],dir:1.286},
  {name:'Gramzdas centrs',x:536.49,z:3593.27,start:[580,3585],dir:-2.57},
  {name:'Gramzdas karjers',x:1380,z:4307,start:[1380,4336],dir:1.824},
  {name:'Trekņu dzirnavu dīķis',x:412,z:2360,start:[391,2388],dir:1.52}
@@ -532,7 +537,7 @@ export const places=[
 export const car={x:0,z:0,dir:0,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind:'bmw',engine:null,body:null,blows:[]};
 export const addresses=new Map();
 for(const b of buildings)if(b.address){
- const key=atGramzda(b.x,b.z)?'Gramzda, '+b.address:inBunka(b.x,b.z)?'Bunka, '+b.address:b.x>=3800?'Vaiņode, '+b.address:b.address;
+ const key=atGramzda(b.x,b.z)?'Gramzda, '+b.address:inBunka(b.x,b.z)?'Bunka, '+b.address:inPurmsati(b.x,b.z)?'Purmsāti, '+b.address:b.x>=3800?'Vaiņode, '+b.address:b.address;
  if(!addresses.has(key)||addresses.get(key).l<b.l)addresses.set(key,b);
 }
 // Start on the addressed road if possible. Some blocks sit well behind it,
@@ -566,8 +571,8 @@ export function addressStart(name){
  return null;
 }
 // Prefer long, unblocked sections and avoid starting directly at a junction.
-export function streetStart(name){
- const choices=segments.filter(s=>s.r.name===name&&!s.r.circle&&!s.r.outside).sort((a,b)=>a.inv-b.inv);
+export function streetStart(name,purmsati=false){
+ const choices=segments.filter(s=>s.r.name===name&&!s.r.circle&&(purmsati?inPurmsati(...s.a):!s.r.outside)).sort((a,b)=>a.inv-b.inv);
  for(const s of choices)for(const t of [.5,.3,.7]){
    const x=s.a[0]+s.dx*t,z=s.a[1]+s.dz*t;
    if(closest(x,z).s?.r.name!==name||blocked(x,z,2))continue;

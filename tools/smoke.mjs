@@ -676,7 +676,7 @@ function test(){
    let link='';window.open=url=>link=url;press('KeyG');press('KeyV');
    check(!link&&el('overlay').hidden&&!document.querySelector('iframe'),'no Google view');
    press('KeyM');check(!el('map').hidden,'map');
-   check(el('destinations').children.length===16,'landmarks');
+   check(el('destinations').children.length===18,'landmarks');
    el('destinations').children[7].click();el('racePop').lastChild.click();captured(.6);
    check(el('overlay').hidden&&el('street').textContent==='Priekules lidlauks','start on the runway');
    checkBlur();
@@ -688,7 +688,11 @@ function test(){
      check(el('overlay').hidden&&el('street').textContent===street,'start on a street '+street+' '+el('street').textContent);
      press('KeyM');
    }
-   check(el('houses').options.length===1079,'address count');
+   check(el('houses').options.length===1013+22+19+44,'address count');
+   el('address').value='mezupes pamatskola';el('find').requestSubmit();
+   check(el('racePop').textContent.includes('Mežupes pamatskola'),'school without diacritics');
+   el('address').value='purmsati darza 8';el('find').requestSubmit();
+   check(el('racePop').textContent.includes('Purmsāti, Dārza iela 8'),'village address without diacritics');
    el('address').value='bunka liela 5';el('find').requestSubmit();
    check(el('racePop').textContent.includes('Bunka, Lielā iela 5'),'Bunka address without accents');
    el('address').value='Bunkas dome';el('find').requestSubmit();
@@ -775,9 +779,9 @@ function test(){
      el('introGo').click();run(70);check(!el('race').hidden&&el('racePlace').textContent==='4/4','the final');
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'the final is off');
      // The radars: the next one in the bar, points instead of the clock, and the card only once a radar has caught him.
-     press('KeyO');[...el('others').children].find(b=>b.textContent.includes('Radaru zona')).click();
+     press('KeyO');[...el('others').children].find(b=>b.textContent.includes('Radaru skrējiens (R)')).click();
      check(el('introSpec').textContent.startsWith('Radari')&&el('introVersus').children.length===4&&!/Radari|Punkti|Sods/.test(el('introFacts').textContent),'the radars, without a list of rules');
-     el('introGo').click();run(90);check(el('racePlace').textContent.endsWith('/4')&&el('raceTimer').textContent==='0 p.'&&el('raceInfo').textContent.startsWith('Radars 1 no 9')&&el('trap').hidden&&!el('board').hidden&&el('board').children.length===4&&!el('raceOrder').children.length,'the radars '+el('raceInfo').textContent);
+     el('introGo').click();run(90);check(el('racePlace').textContent.endsWith('/4')&&el('raceTimer').textContent==='0 p.'&&el('raceInfo').textContent.startsWith('Radars 1 no 10')&&el('trap').hidden&&!el('board').hidden&&el('board').children.length===4&&!el('raceOrder').children.length,'the radars '+el('raceInfo').textContent);
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden&&el('board').hidden,'the radars are off');
      // The knock-out: the laps, the line instead of the finish, and all four on the board.
      press('KeyO');[...el('others').children].find(b=>b.textContent.includes('Pēdējais paliek ārā')).click();

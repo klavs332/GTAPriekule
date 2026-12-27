@@ -1,6 +1,7 @@
 import {atVecpils,relief} from './vecpils.js';
 import {vainodeHeight,gramzdaHeight,bunkaHeight} from './vainode-height.js';
-import {photoEast,vainodeWest,townSouth,gramzdaNorth,northEdge,bunkaSouth} from './extent.js';
+import {purmsatiHeight} from './purmsati-height.js';
+import {photoEast,purmsatiWeight,townSouth,gramzdaNorth,vainodeWest,northEdge,bunkaSouth} from './extent.js';
 import {ligoRise} from './ligo.js';
 import raw from '../data/heights.json';
 import detail from '../data/center.bin';
@@ -29,13 +30,19 @@ function broad(x,z){
 const land=detailGrid(detail,broad);
 // Ease into the higher ground between the two measured approaches.
 function terrain(x,z){
+ if(x<-1500&&z>1350){
+  const t=purmsatiWeight(x,z),south=purmsatiHeight(x,z);
+  if(t===1)return south;
+  const north=land(x,z);
+  return north+(south-north)*t;
+ }
  if(z<=bunkaSouth)return bunkaHeight(x,z);
  if(z<northEdge){
   const d=northEdge-z,t=d/(northEdge-bunkaSouth),s=t*t*(3-2*t);
   const south=land(x,northEdge-60*(1-Math.exp(-d/60)));
   return south+(bunkaHeight(x,bunkaSouth)-south)*s;
  }
- if(z>townSouth&&x<vainodeWest){
+ if(z>townSouth&&x<vainodeWest&&(x>=0||z>=gramzdaNorth&&x>=-1400)){
    if(z>=gramzdaNorth)return gramzdaHeight(x,z);
    const t=(z-townSouth)/(gramzdaNorth-townSouth),s=t*t*(3-2*t);
    const north=land(x,townSouth+60*(1-Math.exp((townSouth-z)/60)));
