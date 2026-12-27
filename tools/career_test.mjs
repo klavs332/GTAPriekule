@@ -53,7 +53,7 @@ test('Vaiņode opens after Barons, in the strongest cars there are, and an old c
  for(const e of own)for(const r of rounds(e))assert.ok(routes[r.id].p.every(([x])=>x>3900),r.id);
 });
 test('Mārtiņš wants any two different ones of his four races, and nothing else counts for him or theirs for the next one',()=>{
- const own=racesOf(ladder[0]).map(e=>e.id);assert.deepEqual(own,['arvids-drags1','arvids-drags3','dzirnavas','iela1']);assert.ok(ladder.slice(3).every(b=>!racesOf(b).length));
+ const own=racesOf(ladder[0]).map(e=>e.id);assert.deepEqual(own,['arvids-drags1','arvids-drags3','dzirnavas','iela1']);assert.ok(ladder.slice(4).every(b=>!racesOf(b).length));
  for(const a of own)for(const b of own)if(a!==b){
   const c=career();c.finish('diena1',true,99);c.finish('iela3',true,20);assert.deepEqual(c.asks(ladder[0]),{have:0,need:2,of:4,left:2});
   c.finish(a,true,99);c.finish(a,true,98);assert.ok(!c.ready&&c.asks(ladder[0]).left===1,'the same one twice is one');
@@ -77,12 +77,23 @@ test('Eduards wants any three of his four, races for points first, and one who c
  for(const out of own){
   const c=career({saved:'{"version":8,"beaten":2,"wins":{"arvids":1,"arvids2":1,"velta":1,"velta2":1}}'});c.finish('diena1',true,99);c.finish('radars2',true,900);assert.ok(!c.ready&&c.asks(ladder[2]).left===3,'others do not count');
   for(const id of own)if(id!==out){assert.ok(!c.ready);c.finish(id,true,90)}
-  assert.ok(c.ready&&c.open('eduards'));beat(c,'eduards');assert.deepEqual(c.asks(ladder[3]),{have:0,need:2,of:null,left:2});
+  assert.ok(c.ready&&c.open('eduards'));beat(c,'eduards');assert.deepEqual(c.asks(ladder[3]),{have:0,need:3,of:4,left:3});
  }
  const old=career({saved:'{"version":7,"beaten":2,"races":2,"wins":{"eduards2":1,"radars1":1},"best":{"eduards":70,"eduards2":3000,"radars1":950}}'});
  assert.ok(old.ready&&old.open('eduards'));assert.deepEqual([old.state.best.eduards,old.state.best.eduards2,old.state.best.radars1,old.state.wins.radars1],[undefined,3000,950,1],'only his seconds go, they would be points now');
  assert.ok(!career({saved:'{"version":7,"beaten":2,"races":1}'}).ready&&!career({saved:'{"version":8,"beaten":2,"races":5}'}).ready);
  assert.equal(career({saved:'{"version":8,"beaten":2,"best":{"eduards":700}}'}).state.best.eduards,700);
+});
+test('Anda wants any three of her four, is followed without a course in the end, and one who could race her before still can',()=>{
+ const own=racesOf(ladder[3]).map(e=>e.id);assert.deepEqual(own,['lideris1','lauku','radars3','drifts2']);assert.deepEqual(rounds(ladder[3]).map(typeName),['Sprints','Seko līderim']);assert.deepEqual(rounds(ladder[3]).flatMap(r=>rivals(r.id)).map(r=>r.kind),['audi80','audi80']);
+ for(const out of own){
+  const c=career({saved:'{"version":9,"beaten":3}'});c.finish('diena1',true,99);assert.ok(!c.ready&&c.asks(ladder[3]).left===3,'others do not count');
+  for(const id of own)if(id!==out){assert.ok(!c.ready);c.finish(id,true,90)}
+  assert.ok(c.ready&&c.open('anda'));beat(c,'anda');assert.ok(c.owns('audi80'));assert.deepEqual(c.asks(ladder[4]),{have:0,need:2,of:null,left:2});
+ }
+ const old=career({saved:'{"version":8,"beaten":3,"races":2,"wins":{"anda2":1,"drifts2":1},"best":{"anda":70,"anda2":18,"drifts2":2500}}'});
+ assert.ok(old.ready&&old.open('anda'));assert.deepEqual([old.state.best.anda,old.state.best.anda2,old.state.best.drifts2,old.state.wins.drifts2],[undefined,undefined,2500,1],'only the times on her old roads go');
+ assert.ok(!career({saved:'{"version":8,"beaten":3,"races":1}'}).ready&&!career({saved:'{"version":9,"beaten":3,"races":5}'}).ready);
 });
 test('A career from before Mārtiņš had races of his own loses nothing but the times on his old roads',()=>{
  let text=JSON.stringify({version:5,money:700,beaten:0,races:1,wins:{diena1:1,arvids2:1},best:{diena1:80,arvids2:18}});
@@ -101,7 +112,7 @@ test('It starts with the Golf 3, and every boss but E.Z, Klāvs and those of Vai
   }else if(['ligo','klavs','ralfs','skaidrite','komandieris'].includes(e.id)){const n=c.cars.length+c.waiting.length;assert.equal(lotOf(e),undefined);assert.ok(beat(c,e.id).beat&&c.cars.length+c.waiting.length===n,e.id+' keeps his car')}
   else{const lot=lotOf(e),all=()=>c.cars.length+c.waiting.length,had=all();assert.ok(!c.lotOpen(lot));beat(c,e.id);assert.ok(c.lotOpen(lot)&&all()===had)}
  }
- assert.deepEqual(ladder.map(rank),[10,9,8,6,5,4,3,2,1,3,2,1]);assert.deepEqual([rank(ladder_('gatis')),rank(ladder_('klavs'))],[3,2]);
+ assert.deepEqual(ladder.map(rank),[10,9,8,7,5,4,3,2,1,3,2,1]);assert.deepEqual([rank(ladder_('gatis')),rank(ladder_('klavs'))],[3,2]);
  const g=c.car(ladder_('gatis').wins);assert.ok(g.turbo&&g.sprauslas&&g.ecu===15,'Gatis fits the parts before he hands it over');
  assert.ok(c.car('cls500').kompresors&&c.car('cls500').ecu===15&&c.car('e46t').turbo&&c.car('e46t').ecu===10,'the others come as they were driven');
  assert.deepEqual([...collection].sort(),Object.keys(tanks).filter(k=>k!=='t5').sort(),'every car can be had but the van');assert.ok(!c.owns('t5'),'the van was only borrowed');
@@ -148,9 +159,9 @@ test('Two closed prizes: one holds money, the other a part that fits, and only o
   }
  }
 });
-test('Every boss has two races: a BMW drifts, Velta drives laps, the others run a drag, and they are won one after another without leaving',()=>{
+test('Every boss has two races: a BMW drifts, Velta drives laps, Anda is followed, the others run a drag, and they are won one after another without leaving',()=>{
  for(const e of ladder){
-  const [a,b]=e.id==='gatis'?rounds(e).reverse():rounds(e);assert.equal(a,e);assert.equal(b.type,rivals(e.id).every(r=>['e91','e46t','bmw'].includes(r.kind))?'drifts':e.id==='velta'?'aplis':'drags',e.id);
+  const [a,b]=e.id==='gatis'?rounds(e).reverse():rounds(e);assert.equal(a,e);assert.equal(b.type,rivals(e.id).every(r=>['e91','e46t','bmw'].includes(r.kind))?'drifts':{velta:'aplis',anda:'lideris'}[e.id]||'drags',e.id);
   assert.deepEqual(rivals(b.id).map(r=>r.id),rivals(e.id).map(r=>r.id));
  }
  let text=null;const c=career({save:s=>text=s});prove(c);assert.ok(c.open('arvids2')&&!c.open('velta2'));assert.equal(c.round(ladder[0]).id,'arvids');
@@ -237,7 +248,7 @@ test('Whoever waits beside the road pays by the power of his car, from the first
  assert.equal(c.state.money,had+e.prize+e.again+e.lost);assert.equal(c.state.races,0);
 });
 test('Drifts against strangers count as ordinary races, and more points are better',()=>{
- const list=events.filter(e=>e.type==='drifts'&&!e.boss&&!e.by),c=career();assert.ok(list.length===4&&list.some(e=>e.night)&&list.some(e=>!e.night));
+ const list=events.filter(e=>e.type==='drifts'&&!e.boss&&!e.by),c=career();assert.ok(list.length===3&&list.some(e=>e.night)&&list.some(e=>!e.night));
  assert.ok(list.every(e=>c.open(e.id)));const names=list.flatMap(e=>rivals(e.id)).map(r=>r.name);assert.equal(new Set(names).size,names.length);
  assert.equal(rivals(list.at(-1).id).length,3);for(const [i,e] of list.entries())assert.ok(!i||e.prize>=list[i-1].prize&&e.after>list[i-1].after);
  const won=c.finish(list[0].id,true,900);assert.ok(won.first&&won.record&&!won.left&&!won.beat&&c.state.races===1&&won.money===list[0].prize);
@@ -346,7 +357,7 @@ test('Klāvs beaten before Gatis stays beaten: only Gatis is left before the Bar
 });
 test('Anda came into the blacklist later: nobody loses his place, and nobody meets her twice',()=>{
  const at=n=>career({saved:JSON.stringify({version:3,story:2,beaten:n,races:1,owned:['golf']})});
- assert.equal(ladder_('anda').wins,'audi80');assert.ok(!lotWith('audi80')&&keeper('audi80').id==='anda'&&rank(ladder_('anda'))===6);
+ assert.equal(ladder_('anda').wins,'audi80');assert.ok(!lotWith('audi80')&&keeper('audi80').id==='anda'&&rank(ladder_('anda'))===7);
  for(const [n,next] of ['arvids','velta','eduards','anda','ligo','klavs','barons','ralfs'].entries()){
   const c=at(n);assert.equal(c.next()?.id,next,n+' beaten');assert.equal(c.owns('audi80'),n>3);assert.ok(!c.done);assert.ok(c.owns('golf')&&c.state.races===1);
  }

@@ -120,7 +120,7 @@ const seconds=[
  {id:'arvids2',route:'arvids2',rivals:['arvids'],drag:true},
  {id:'velta2',route:'velta2',rivals:['velta']},
  {id:'eduards2',rivals:['eduards'],drift:true},
- {id:'anda2',route:'anda2',rivals:['anda'],drag:true},
+ {id:'anda2',rivals:['anda'],duel:true},
  {id:'dubults2',rivals:['eriks','tomass'],drift:true},
  {id:'ligo2',route:'ligo2',rivals:['ligonis'],drag:true},
  {id:'klavs2',rivals:['klavs'],drift:true},
@@ -149,9 +149,9 @@ const sliders=[
  {id:'drifts5',rivals:['marks','sintija','donats'],drift:true}
 ];
 /** And the radars, where the sum of the speeds counts. */
-const trapped=[{id:'radars1',route:'radars1',rivals:['ilze','ivo','zane']},{id:'radars2',route:'radars2',rivals:['ilze','ivo','zane']}];
+const trapped=[{id:'radars1',route:'radars1',rivals:['ilze','ivo','zane']},{id:'radars2',route:'radars2',rivals:['ilze','ivo','zane']},{id:'radars3',route:'radars3',rivals:['ilze','ivo','zane']}];
 /** The knock-out: `out`, the last one of every lap leaves the race. */
-const knockouts=[{id:'izkrit1',route:'izkrit1',rivals:['lauksaimnieks','ilze','maiznieks'],out:true},{id:'parka',route:'parka',rivals:['lauksaimnieks','ilze','maiznieks'],out:true}];
+const knockouts=[{id:'izkrit1',route:'izkrit1',rivals:['lauksaimnieks','ilze','maiznieks'],out:true},{id:'lauku',route:'lauku',rivals:['lauksaimnieks','ilze','ivo'],out:true},{id:'parka',route:'parka',rivals:['lauksaimnieks','ilze','maiznieks'],out:true}];
 /** Follow the leader: no route at all, see leader.js. */
 const duels=[{id:'lideris1',rivals:['zane'],duel:true}];
 events.push(...seconds,...strangers,...trapped,...knockouts,...street,...duels,...sliders,{id:'sakums',rivals:['spainis'],story:true,lead:6},{id:'ligo',rivals:['ligonis'],track:ligoRoute}); // lead: the Golf stands where film/scene02.js needs it

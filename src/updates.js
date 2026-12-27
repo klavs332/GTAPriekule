@@ -5,6 +5,18 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.412',date:'27.12.2026.',title:'Anda ir 7.: Cauri centram, duelis un savas sacīkstes',changes:[
+  ['7. Anda un viņas duelis',
+   'Anda melnajā sarakstā tagad ir 7., un viņas mīļākais režīms ir Seko līderim',
+   'Pirms viņas ir četras sacīkstes: Līdera duelis 1, jaunā izkrišana Brīvības kvartāls, jaunie Līkumu radari un Drifts 2',
+   'Uzvari jebkuras trīs, un Anda tevi pieņems',
+   'Pati Anda brauc jauno sprintu Cauri centram, 3,7 km no pilsētas malas cauri centram, un pēc tam dueli bez trases, kas sākas Vaiņodes ielā']
+ ],numbers:[['Pirms Andas jāuzvar','2 parastās','3 no viņas 4']],
+ tip:'duelī uzvar uzreiz, ja no Andas atraujies par 200 m.'},
+ {version:'0.411',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.410',date:'27.12.2026.',title:'Gāze strādā arī atskaites laikā un ar norautu rokasbremzi',changes:[
   ['Gāze strādā arī atskaites laikā un ar norautu rokasbremzi',
    'Atskaites laikā vari celt apgriezienus, bet auto sāk braukt tikai pēc starta',
