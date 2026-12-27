@@ -8,7 +8,7 @@
 
 **Pārbaude:** ātrdarbībai `node tools/fps.mjs` un `node tools/fps.mjs telefons`, pamīšus ar veco versiju. `PLAYERS=15` pieliek 15 citus auto, `NODRAW=1` izlaiž zīmēšanu un saskaita zīmējumus un trijstūrus, ar to var salīdzināt arī bez videokartes. Serverim `npm run test:server` (vajag Node 22), tīkla vienmērīgumam `node tools/testi.mjs net_test`.
 
-**Testi:** `node tools/testi.mjs <vārds>`, vārdi `device`, `quality`, `ultra`, `fps`, `perf_log`, `hitch_count`, `shader_work`, `stream`, `ground_painter`, `start`. Sākuma lapu pārlūkā pārbauda `node tools/smoke_run.mjs "?sakumlapa"`.
+**Testi:** `node tools/testi.mjs <vārds>`, vārdi `device`, `quality`, `ultra`, `fps`, `perf_log`, `hitch_count`, `shader_work`, `plain_car`, `stream`, `ground_painter`, `start`. Sākuma lapu pārlūkā pārbauda `node tools/smoke_run.mjs "?sakumlapa"`.
 
 ## Sākuma lapa
 
@@ -106,6 +106,7 @@ Raustīšanos rada nevis vidējais kadrs, bet atsevišķi gari. Tāpēc darbu, k
 - Pārlūks bez `KHR_parallel_shader_compile` (Firefox) šeiderus nebūvē fonā, un katrs jauns braucot aptur attēlu uz 0,2-1,3 s. Tikai tur `fleet()` (`src/world.js`) visu auto modeļu šeiderus sagatavo pirms braukšanas, ja var, jau sākuma lapā.
 - Šeideri ir ne tikai modelim. Rūsai, neonam, diskiem, buferiem, bosa krāsojumam un spokam ir savi. Visus izskatus, ko dators sagatavo, uzskaita `everyOutfit()` (`src/outfits.js`). Ja citu auto var pārveidot vēl kā citādi un tam ir savs šeideris, pieliec to tur. Spokam (`haunt()`, `src/peers.js`) visas daļas ir vienkāršā materiālā, tāpēc visu modeļu spokiem kopā pietiek ar 5 šeideriem.
 - Pārējos pārlūkos cita modeļa pirmais auto prasa līdz 16 jaunu šeideru, un karte pie katra apstājas. Tāpēc datorā, kamēr atvērta sākuma lapa, `strangers()` (`src/world.js`) pēc pilsētas pa vienam sagatavo visus modeļus. Neviens uz to negaida: pēc klikšķa tas beidzas, un atlikušos `errands()` taisa izvēlnē vai stāvot. Vieglā telefonā un Xbox tikai izvēlnē un tikai tos modeļus, kas jau ir atmiņā.
+- Telefonā (Ātra un Viegla) citu auto materiālus pēc būvēšanas nomaina `simplify()` (`src/plain-car.js`): visiem modeļiem kopā ir ap 15 šeideru, un tos `samples()` uzbūvē jau ielādē. Lukturiem tur nav modeļa zīmējuma, bet tie bremzē un spīd kā agrāk. Rūsa, bosa krāsojums, Getz (tikai stāstā), sētas E46 un paša spēlētāja auto paliek ar saviem šeideriem (`fine:true`, `ages:true`). Vecais materiāls ir `userData.base`: pēc tā `src/far-car.js` izlemj, ko rādīt no tālienes. Jaunam auto ar citādu materiālu pārbaude ir `node tools/testi.mjs plain_car`.
 - `defines` materiālam liek tikai tad, ja tā šeideris to lasa: katrs lieks vārds ir vēl viens šeideris. `TOURING` uz visām universāļa daļām bija 15 lieku.
 - Mērot bez videokartes, `node tools/fps.mjs` uzvedas kā Firefox (paplašinājuma nav), un visu auto šeideri tur top jau ielādē. Tāpēc jaunos šeiderus braucot tas nerāda.
 - Divi materiāli ar citu `customProgramCacheKey`, bet to pašu šeidera tekstu lieto vienu programmu: `tools/build.mjs` to pieliek three.js funkcijā `acquireProgram`.

@@ -82,7 +82,7 @@ const SMALL=/hardware|rotor|badge|caliper/;
 
 /** A finished car taken apart, a piece at each step: [{geometry,material,...}] for the body and [{geometry,material,matrix,small}] for the wheels. */
 function*pieces(kind,color){
- const auto=yield*carSteps(kind,{remote:true,color,plate:'BEMBIS'}),{group,wheels,chassis}=auto,back=new T.Matrix4();
+ const auto=yield*carSteps(kind,{remote:true,fine:true,color,plate:'BEMBIS'}),{group,wheels,chassis}=auto,back=new T.Matrix4();
  group.updateMatrixWorld(true);back.copy(group.matrixWorld).invert();
  const bins=new Map(),shapes=new Map(),rolling=[],own=new Map(wheels.map(w=>[w.pivot,w]));
  const walk=(o,wheel)=>{

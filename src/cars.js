@@ -9,6 +9,7 @@ import {detail,coachwork,deckGeometry,deckHeight,roofGrid,shell,wallGeometry} fr
 import {light,ultra} from './device.js';
 import {golfWheel,golfWheelFinish} from './golf-wheels.js';
 import {castWheels,resurface} from './cast-wheels.js';
+import {simplify,tuckedIn} from './plain-car.js';
 import {golfCaliper} from './golf-brakes.js';
 import {e46Interior} from './bmw-interior.js';
 import {bmwTyres,finishRubber} from './bmw-tyres.js';
@@ -161,13 +162,7 @@ function*touringWheel(wheel,side,mats){
 /** Leaning at full lock would push the tyre through the wing. That part is hidden: outboard of the liner and beyond the arch. */
 function tucked(material,spec,chassis){
  const into={value:new T.Matrix4()};
- material.customProgramCacheKey=()=>'tucked';
- material.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,{into,arches:{value:new T.Vector4(...spec.axles,spec.radius+.006,spec.arch)}});
-  shader.vertexShader='uniform mat4 into;varying vec3 hull;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n hull=(into*modelMatrix*vec4(position,1.)).xyz;');
-  shader.fragmentShader='uniform vec4 arches;varying vec3 hull;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-   if(abs(hull.x)>.80&&hull.y>arches.z&&min(length(hull.zy-arches.xz),length(hull.zy-arches.yz))>arches.w)discard;`);
- };
+ tuckedIn(material,{into,arches:{value:new T.Vector4(...spec.axles,spec.radius+.006,spec.arch)}});
  material.userData.follow=()=>into.value.copy(chassis.matrixWorld).invert();
  return material;
 }
@@ -527,7 +522,7 @@ function disposeCar(group){
  const materials=new Set();
  group.traverse(o=>{
   o.geometry?.dispose();
-  for(const m of [].concat(o.material||[]))materials.add(m);
+  for(const m of [].concat(o.material||[])){materials.add(m);if(m.userData.base)materials.add(m.userData.base)}
  });
  for(const m of materials){
   if(m.map&&!m.map.userData.shared&&!m.map.isRenderTargetTexture){
@@ -567,6 +562,7 @@ function*finishWhole(kind,remote,phone,color,number){
  * `rims` -2..2 is how many inches bigger the rims are, the tyres are thinner by as much, `car.rims(level, rimStyle, rimColor, offset, rearOffset)` changes it.
  * `kit` is the id of a body kit from kits.js. The car is built with it, `car.pipes` are then its new tailpipes.
  * `livery` is the drawing of a boss over his paint, by its name in livery.js.
+ * `fine`: with the shaders of its model also on a phone, see plain-car.js.
  * `rust` 0..1 can be changed later on the player's own car and with `ages`: `car.rust.value`.
  */
 export const makeCar=(kind,options)=>atOnce(carSteps(kind,options));
@@ -581,6 +577,7 @@ export function*carSteps(kind,options={}){
  car.group.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.transparent&&m.side===T.DoubleSide)m.forceSinglePass=true});
  car.neon=underglow(car.group);car.neon(options.neon);yield;if(options.height<0)yield*car.measure();if(options.height)car.raise(options.height,true);
  if(options.rims||options.rimStyle||options.rimColor||options.offset||options.rearOffset){yield;car.rims(options.rims,options.rimStyle,options.rimColor,options.offset,options.rearOffset)}
+ if(light&&options.remote&&!options.ages&&!options.fine&&kind!=='getz'){yield;simplify(car.group)}
  return car;
 }
 function*assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate,kit,patrol}={}){

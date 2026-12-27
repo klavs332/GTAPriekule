@@ -60,7 +60,7 @@ function dish({radius,face,share,light,whole},low){
 }
 
 /** `form` is a uniform: radius, where the whole outer ring starts, blur 0..1. `extra` is {key,code,spun}: caps and bolts, still and turning. */
-function silver(like,extra,form,face,spun){
+export function silver(like,extra,form,face,spun){
  // Black pressed steel stays dull and keeps the colours it was given.
  const {vertexColors}=like,{steel}=like.userData,m=new T.MeshPhongMaterial({vertexColors:spun||vertexColors,side:spun?T.FrontSide:T.DoubleSide,shininess:90,specular:0x6a6c6e,transparent:!!spun,depthWrite:!spun});
  if(steel){m.shininess=14;m.specular.set(0x1c1916)}
@@ -70,10 +70,10 @@ function silver(like,extra,form,face,spun){
  m.customProgramCacheKey=()=>key+(steel?'-steel':'')+(spun?'-spun':'')+(code?'-'+extra.key:'');
  m.onBeforeCompile=(sh,r)=>{
   before.call(m,sh,r);
-  Object.assign(sh.uniforms,{rimForm:form,rimFace:{value:face}});
+  Object.assign(sh.uniforms,{rimForm:form,rimFace:{value:face}},extra?.uniforms);
   sh.vertexShader='varying vec3 rimAxle,rimOut;\n'+sh.vertexShader.replace('#include <begin_vertex>',
    '#include <begin_vertex>\n rimAxle=normalMatrix*vec3(1.,0.,0.);rimOut=normalMatrix*vec3(0.,position.yz);');
-  sh.fragmentShader=`uniform vec3 rimForm;uniform float rimFace[${RINGS}];varying vec3 rimAxle,rimOut;
+  sh.fragmentShader=(extra?.declare||'')+`uniform vec3 rimForm;uniform float rimFace[${RINGS}];varying vec3 rimAxle,rimOut;
    // Metres below the face of the rim at this radius.
    float rimDeep(vec3 p){
     float at=clamp(length(p.yz)/rimForm.x*${RINGS}.-.5,0.,${RINGS-1}.);int i=min(int(at),${RINGS-2});

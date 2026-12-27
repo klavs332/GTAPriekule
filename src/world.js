@@ -27,6 +27,7 @@ import {atOnce,gradual,left} from './steps.js';
 import {scuffPaint} from './scuffs.js';
 import {cabinWork,later} from './cabin-finish.js';
 import {quietShaders,shaderWork,compileParts} from './shader-work.js';
+import {samples} from './plain-car.js';
 import {carDamage} from './car-damage.js';
 import {breakableGlass} from './broken-glass.js';
 import {sizeOf,wade} from './contact.js';
@@ -208,6 +209,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const yards=from('verges',verges(scene,town,yardExclusions,basicView));
  await step(.51);
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
+ if(light&&!basicView)scene.add(...samples());
  const land=from('ground',ground(scene,basicView));
  if(!basicView){
   // One corner pixel of a canvas goes to the graphics card, so that what was drawn on it is carried out now, see step() in ground.js.
