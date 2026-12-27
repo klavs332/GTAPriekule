@@ -940,7 +940,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,pa
       send(c,{t:'rv',no:g.no,kind:m.kind});
     }
     else if(m.t==='rq')drop(c);
-    else if(m.t==='rm'){if(g.start&&Number.isInteger(m.m)&&m.m>=0&&m.m<=20000)those(g,{t:'rm',no:g.no,id:c.id,m:m.m},c)}
+    else if(m.t==='rm'){if(g.start&&Number.isInteger(m.m)&&m.m>=0&&m.m<=20000)those(g,{t:'rm',no:g.no,id:c.id,m:m.m,...m.j===1&&{j:1}},c)}
     else if(m.t==='rf'&&g.start&&Number.isFinite(m.s)){
       // His own clock decides, as long as it agrees with the one here.
       const since=(now-g.start)/1000;if(since<1||m.s<=0)return;
