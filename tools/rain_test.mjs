@@ -41,7 +41,7 @@ test('winter and the weakest phones get nothing of the rain',async()=>{
  }
  assert.equal((await load('?atrs&lietus')).showers,true)});
 test('a dry summer day draws no rain and keeps no picture for its mirrors',()=>{
- const scene=new dry.T.Scene(),post={},car={kind:'bmw',x:0,z:0,dir:0,speed:20},camera=new dry.T.PerspectiveCamera(),step=dry.rainfall(scene,post);
+ const scene=new dry.T.Scene(),post={also:[]},car={kind:'bmw',x:0,z:0,dir:0,speed:20},camera=new dry.T.PerspectiveCamera(),step=dry.rainfall(scene,post);
  dry.setHour(22);step(.1,camera,700,car,[]);
  assert.ok(scene.children.every(o=>!o.visible));assert.ok(!post.keep);
  dry.setRain(1,1);step(.1,camera,700,car,[]);
@@ -67,7 +67,7 @@ test('one hour in ten is rainy, and the road is wet for a while after it',()=>{
  for(let i=1;i<log.length;i++)assert.ok(Math.abs(log[i][0]-log[i-1][0])<.09&&Math.abs(log[i][1]-log[i-1][1])<.12,'no jumps');
  const chosen=wet.weather({random:()=>0,set(){assert.fail('the chosen rain stays')}});for(let h=0;h<9;h++)chosen(60,h)});
 test('rain adds two draws and every wet surface keeps its own program',()=>{
- const scene=new wet.T.Scene();wet.rainfall(scene,{});assert.equal(scene.children.length,2);
+ const scene=new wet.T.Scene();wet.rainfall(scene,{also:[]});assert.equal(scene.children.length,2);
  const a=wet.soak(new wet.T.MeshLambertMaterial()),b=wet.soak(new wet.T.MeshLambertMaterial(),wet.groundWater);
  assert.notEqual(a.customProgramCacheKey(),b.customProgramCacheKey());
  const s={uniforms:{},fragmentShader:wet.T.ShaderLib.lambert.fragmentShader};a.onBeforeCompile(s);
