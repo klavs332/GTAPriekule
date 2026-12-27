@@ -39,3 +39,17 @@ No projekta saknes šādā secībā palaiž Python rīkus ar Priekules datu apst
 3. `python tools/vainode_photo.py` saliek ortofoto, sagatavo 2 m attēlu spēlei un 1 m attēlu jumtu krāsām.
 4. `python tools/vainode_houses.py` savieno ēkas ar kadastru, izmēra jumtus un atlasa kontūras.
 5. `python tools/vainode_land.py trees` atlasa kokus, ņemot vērā ceļus un ēkas.
+
+## Purmsāti
+
+Purmsātu izgriezumam LKS-92 TM metros x = E − 350500 un z = 256900 − N. Robežas spēlē ir x no −4500 līdz −2500, z no 1900 līdz 3900. Ciema mērogs ir 1:1. Vienīgais saīsinātais posms ir V1211 starp diviem viena OSM ceļa (117789853) izgriezumiem no (−1442,68, 1350) līdz (−2574,68, 1900). Tā garums spēlē ir 1274 m. Šajā posmā koordinātas un lauki ir aptuveni.
+
+Ar Vaiņodes rīku atkarībām no projekta saknes palaiž šādā secībā. Starpdati ir `.work/purmsati/` un kopīgajā VZD kešatmiņā `.work/cadastre/`.
+
+1. `python tools/purmsati.py` sagatavo ceļu tīklu, skolas iebrauktuves, laukumus, ūdeņus, zonas un GPS pārrēķinu.
+2. `python tools/purmsati_land.py terrain` izveido 251 × 251 augstumu režģi ar soli 8 m. Katrā punktā ir divi baiti mazākā baita secībā, viena vienība ir 4 cm. Spēlē no augstuma metros atņem 55 m.
+3. `python tools/purmsati_photo.py` sagatavo ortofoto jumtu krāsām un spēlei.
+4. `python tools/purmsati_houses.py` savieno kadastra kontūras ar OSM, atlasa adreses, mēra ēkas un pievieno skolas kāpņu kontūru.
+5. `python tools/purmsati_land.py trees` atlasa koku galotnes, atbrīvojot ceļus, stāvlaukumus un ēkas.
+
+Iebrauktuves un kāpnes ir piesaistītas konkrētiem ceļu mezgliem un skolas kontūrai. Atjauninot avotus, pārbauda tās pret ortofoto un spēles modeli `src/mezupes.js`. Maršrutu pārbaude ir `tools/segums_test.mjs`.

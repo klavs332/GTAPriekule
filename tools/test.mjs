@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
-import {onLand} from '../src/extent.js';
+import {onLand,inPurmsati,localityAt} from '../src/extent.js';
 import fs from 'node:fs';
 import {Vector2,Vector4} from 'three';
 import {speedEnvelope,vanishingPoint} from '../src/speed-view.js';
@@ -78,7 +78,7 @@ const {
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,raceRings,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  nightSky,kits,kitsOf,kitOf,specs,move,routes,race,races,rivals,bump,warning,racingLine,pushOf,PROUD,levels,contest,score,nearness,cruise,chain,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,nearby,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
+  nightSky,kits,kitsOf,kitOf,specs,move,routes,race,races,rivals,bump,warning,racingLine,pushOf,PROUD,levels,contest,score,nearness,cruise,chain,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,nearby,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth,gps
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys(),...designs.keys(),kings.canopy,kings.store]);
@@ -127,7 +127,10 @@ test('Xbox rebuilds nearby blocks when crossing the map and releases distant geo
 test('Registry joins, independently surveyed extra buildings and finite 3D surfaces',t=>{
   const all=town.buildings,extra=all.filter(b=>b.i<0),old=all.filter(b=>b.i>0);
   assert.equal(new Set(all.map(b=>b.i)).size,all.length);
-  assert.equal(old.filter(b=>b.x<3800).length,1017);
+  assert.equal(old.filter(b=>b.x<3800&&!inPurmsati(b.x,b.z)).length,1017);
+  const purmsati=all.filter(b=>inPurmsati(b.x,b.z));
+  assert.equal(purmsati.length,154);
+  assert.ok(purmsati.every(b=>b.measure?.height>2&&!b.measure.guess&&b.cad?.source));
   assert.equal(old.filter(b=>b.x>=3800).length,291);
   assert.equal(all.filter(b=>b.x>=3800).length,1268);
   assert.ok(old.filter(b=>b.cad).length>=760);
@@ -242,7 +245,7 @@ test('Measured roof planes, wings and collision polygons are live on both drives
 test('Hospital wings, chapel, bakery, Raiņa shop, hangar and Vaiņode station are complete 3D meshes',()=>{
   globalThis.document={createElement:()=>({getContext:()=>context})};
   try{
-    for(const id of [-64150080012001,-64150080012002,-64150030024001,663984062,170649898,663360213,170648833]){
+    for(const id of [-64150080012001,-64150080012002,-64150030024001,663984062,170649898,663360213,170648833,796279851]){
       const b=town.buildings.find(b=>b.i===id);
       const model=landmark(id,b.measure);
       const geo=model.children[0].geometry;
@@ -1849,7 +1852,7 @@ test('No tree, lamp, sign or parked car stands on the wider roads',()=>{
   for(const b of parking)if(b.used)for(const [x,z] of b.edges)assert.ok(!on(x,z,0),'parked car '+x.toFixed()+', '+z.toFixed());
 });
 test('Address search starts on a safe road near the selected house',t=>{
-  assert.equal(addresses.size,520+493);
+  assert.equal(addresses.size,520+493+19);
   let worst=0,far='';
   const missing=[];
   for(const [name,b] of addresses){
@@ -1864,8 +1867,23 @@ test('Address search starts on a safe road near the selected house',t=>{
   assert.deepEqual(missing,[]);
 });
 
-test('Twelve spawn locations are clear, on roads and drivable',()=>{
-  assert.equal(places.length,12);
+test('Purmsāti uses the south-west survey and keeps its own street names',()=>{
+  assert.equal(localityAt(-3181,2997),'Purmsāti');
+  assert.equal(localityAt(-3103,-2219),'Priekule');
+  assert.equal(localityAt(5508,673),'Vaiņode');
+  for(const [x,z,lat,lon] of [[-3181,2997,56.4049977,21.5256943],[-2574.68,1900,56.4150399,21.5348729]]){
+    const [a,b]=gps(x,z);
+    assert.ok(Math.hypot(a-lat,b-lon)<.000001);
+  }
+  for(const [x,z] of [[-4501,3100],[-4000,1899],[-2499,3400],[-3000,3901],[-2700,900],[-2600,1000]])assert.ok(!onLand(x,z));
+  for(const [x,z] of [[-1442.68,1350],[-2574.68,1900],[-3181,2997]])assert.ok(onLand(x,z,12));
+  assert.equal(addresses.get('Purmsāti, Purmsātu muiža').i,796279851);
+  assert.ok(streetStart('Dārza iela').x>-1500);
+  assert.ok(streetStart('Dārza iela',true).x<-2500);
+});
+
+test('Fourteen spawn locations are clear, on roads and drivable',()=>{
+  assert.equal(places.length,14);
   for(const place of places) {
     spawn(place);
     assert.equal(car.speed,0,place.name);

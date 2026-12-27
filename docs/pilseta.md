@@ -96,9 +96,13 @@ Seguma kontūras veidotas pēc LĢIA 2016.–2018. gada ortofoto. Skrejceļa gar
 
 No Priekules pa Vaiņodes ielu turpini braukt pa P135. Līdz Vaiņodei ir 4 km, tālāk pa Tirgoņu un Brīvības ielu var aizbraukt līdz bijušajai stacijai. Spied **M** un izvēlies **12. Vaiņodes stacija**, lai sāktu turpat. Adresi vari meklēt arī bez komata un garumzīmēm, piemēram, **Vainode Brivibas 2A**.
 
+## Uz Purmsātiem un Mežupes pamatskolu
+
+No Priekules brauc gar lidlauku un Jūrniekiem pa V1211. Aiz vecās kartes malas līdz **13. Purmsāti** ir 2,73 km. Ja brauc uz skolu, kartē nospied **M**, meklē **Mežupes pamatskola** un atzīmē mērķi. Maršruts pa Jauno ielu ved caur rietumu iebrauktuvi līdz pagalmam (2,93 km no tās pašas malas). Ar **14. Mežupes pamatskola** vari sākt tieši uz iebrauktuves. Gar internātu var izbraukt arī uz ziemeļiem.
+
 ## Sāc pie konkrētas mājas
 
-Spied **M**, ieraksti ielu un numuru, piemēram, **Aizputes 16**, un spied **Enter** vai bultiņu blakus meklētājam. Var rakstīt bez garumzīmēm. Spēle pazīst 1013 atšķirīgas adreses (520 Priekulē un 493 Vaiņodē) no OpenStreetMap un VZD. Tirkīza atzīme mazajā kartē rāda meklēto ēku. Vēlreiz atverot karti, redzēsi šo vietu tuvplānā. Spēle novieto auto uz tuvumā esoša ceļa. Pie dažām mājām piebraucamais ceļš datos trūkst. Priekulē pārbaudītajos startos lielākais attālums līdz ēkas centram ir ap 175 m.
+Spied **M**, ieraksti ielu un numuru, piemēram, **Aizputes 16**, un spied **Enter** vai bultiņu blakus meklētājam. Var rakstīt bez garumzīmēm. Spēle pazīst 1032 atšķirīgas adreses (520 Priekulē, 493 Vaiņodē un 19 Purmsātos) no OpenStreetMap un VZD. Lai atrastu Dārza ielu Purmsātos, raksti **Purmsati Darza 8**. Tirkīza atzīme mazajā kartē rāda meklēto ēku. Vēlreiz atverot karti, redzēsi šo vietu tuvplānā. Spēle novieto auto uz tuvumā esoša ceļa. Pie dažām mājām piebraucamais ceļš datos trūkst. Priekulē pārbaudītajos startos lielākais attālums līdz ēkas centram ir ap 175 m.
 
 ## Salīdzini ar īsto Priekuli
 

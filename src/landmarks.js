@@ -3,6 +3,7 @@
 import * as T from 'three';
 import {handOver} from './memory.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import {mezupesSites} from './mezupes.js';
 import {vainodeStation} from './vainode-station.js';
 import {localSites} from './local-buildings.js';
 import {rainaShop} from './raina-shop.js';
@@ -24,6 +25,7 @@ const ochre=0xe7bd74,faded=0xe1d0a6,flaking=0xb3a38c;
 
 export const sites = {
   ...localSites,
+  ...mezupesSites,
   170648833: ['Vaiņodes stacija',5538.29,704.86,.55596,vainodeStation],
   663360213: ['Raiņa iela 3/5 · Kiwi Market',96.93,-633.32,-.28055,rainaShop],
   1557309772: ['Priekules depo',15.25,-805.21,-.19868,fireStation],

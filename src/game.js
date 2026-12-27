@@ -1,3 +1,4 @@
+import {localityAt} from './extent.js';
 import {loadCar,available} from './car-assets.js';
 import {town,car,lineUp,places,drive,surface,wheelGround,ICE,onPond,blocked,carBlocked,spawn,closest,addresses,addressStart,wrap} from './town.js';
 import {plunge,sink,sinking,TOW} from './sink.js';
@@ -188,7 +189,7 @@ function dial(kind){
 const trip=km=>(Math.floor(km*10+1e-6)/10).toFixed(1).replace('.',',')+' km';
 function meters(s,sound){
  const speed=Math.abs(car.speed)*3.6;
- const locality=car.x>=4428.7?'Vaiņode':'Priekule';
+ const locality=localityAt(car.x,car.z);
  setText('locality',locality);
  const label=s.r?.k==='raceway'?'Autotrase “Līgo”':sinking(car)?'Dīķis':s.type===ICE?'Dīķa ledus':s.type===2?'Ārpus ceļa':s.r?.name||((s.type===1)?'Grants ceļš':locality);
  const ref=s.type<2&&s.r?.ref;

@@ -6,6 +6,7 @@ import {island,islandGarden,flatten} from './roundabout.js';
 import {mound} from './jump.js';
 import { level, poor, ultra } from './device.js';
 import { signArt } from './sign-art.js';
+import {purmsatiSigns} from './purmsati-signs.js';
 import {vainodeSigns} from './vainode-signs.js';
 import {knivereSigns} from './north-signs.js';
 import { BOARD, CONCRETE, LOG, PAINT, PLAIN, ZINC, clearPane, grained, grainOf, surfaceOf, weathered } from './street-surface.js';
@@ -509,6 +510,7 @@ export function props(scene,town,compact=false) {
   gateStops({site,stop,beam});
   gravelStops({site,stop,beam});
   airfieldProps({batch,vec,obstacle});
+  purmsatiSigns({signpost,box,free,reserve,print});
   vainodeSigns({signpost,box,free,reserve,print});
   knivereSigns({signpost,sign,nameplate,free,reserve});
   // Both crossings at Galvenā / Aizputes. The backing boards stand

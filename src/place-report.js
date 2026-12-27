@@ -2,6 +2,7 @@
 // picture and a plain text from which a developer finds the place in the code.
 // No DOM here, and nothing about the player: no name, room code or browser.
 import {town,car as own,closest,inside,places,surface,wrap,H} from './town.js';
+import {localityAt} from './extent.js';
 import {azimuth,gps,mapsLink} from './compare.js';
 import {obstacles} from './impacts.js';
 import {parking} from './parking.js';
@@ -115,7 +116,7 @@ export function describe({car=own,view=null,marks=[],note='',version='',hour,win
  const all=houses(x,z),[house]=nearest(all,1,1.5),close=addressed(all);
  const known=house&&label(house.b)?house:close[0]?.d<=40?close[0]:null;
  const place=nearest(places.map(p=>({name:p.name,d:Math.hypot(p.x-x,p.z-z)})),1)[0];
- const title=known?known.b.address||known.b.name:spot.name&&spot.d<60?spot.name:place.d<400?'Pie: '+place.name:'Priekule';
+ const title=known?known.b.address||known.b.name:spot.name&&spot.d<60?spot.name:place.d<400?'Pie: '+place.name:localityAt(x,z);
  const link=placeLink(car,winter,origin),turn=azimuth(car.x,car.z,car.dir),kmh=Math.abs(car.speed||0)*3.6;
  const look=view||{x:car.x,z:car.z,dir:car.dir},way=target?Math.atan2(target.x-look.x,look.z-target.z):look.dir;
  const season=winter?'ziema':'vasara';
