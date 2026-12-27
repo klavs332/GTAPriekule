@@ -127,7 +127,7 @@ function behindPaving(x,z,dx,dz,side,offset){
 }
 
 // A single texture atlas contains all of the street and traffic signs.
-function signPainter(){
+function signPainter(buildings){
   const canvas=document.createElement('canvas'),K=ultra?2:poor?.5:1;
   canvas.width=canvas.height=2048*K;
   const ctx=canvas.getContext('2d');ctx.scale(K,K);
@@ -160,11 +160,18 @@ function signPainter(){
     ctx.fillStyle=paper;ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.font='bold 64px Georgia';ctx.fillText('KVANTA',248,44,462);
   });
+  // Fit every distinct plate into the last 512 pixels, including named farms.
+  // Preserve the usual 128 × 64 cells while the whole map fits in eight rows.
+  const labels=new Set();
+  for(const b of buildings)if(b.plaque)labels.add(String(b.plaque[4]));
+  const rows=Math.max(8,Math.ceil(Math.sqrt(labels.size/2))),cols=2*rows;
+  const w=Math.floor(2048/cols),h=Math.floor(512/rows);
   let numbers=0;
   function number(text){
     const key='#'+text;
-    if(!uv.has(key)&&numbers<128){
-      region(key,128*(numbers%16),1536+64*Math.floor(numbers/16),124,60,()=>{
+    if(!uv.has(key)){
+      region(key,w*(numbers%cols),1536+h*Math.floor(numbers/cols),w-4,h-4,()=>{
+        ctx.scale((w-4)/124,(h-4)/60);
         ctx.fillStyle='#153e59';ctx.fillRect(0,0,124,60);
         ctx.lineWidth=2;ctx.strokeStyle=paper;ctx.strokeRect(4,4,116,52);
         ctx.fillStyle=paper;ctx.textAlign='center';ctx.textBaseline='middle';
@@ -184,7 +191,7 @@ function signPainter(){
 // uses one draw per populated material (solid, printed, shelter glass).
 export function props(scene,town,compact=false) {
   const free = clearance(town);
-  const atlas=signPainter();
+  const atlas=signPainter(town.buildings);
   const material=weathered(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));
   // On computers the signs stand in the same sun and shade as everything else.
   const shaded=level==='full';
