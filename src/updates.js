@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.364',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.363',date:'27.12.2026.',title:'Telefonā citu auto vairs neaptur attēlu un vēl 5 jaunumi',changes:[
   ['Gludāk, kad telefonā satiec citus auto',
    'Telefonā attēls vairs neapstājas, kad pirmoreiz piebrauc cita modeļa auto',
