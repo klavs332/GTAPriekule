@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.407',date:'27.12.2026.',title:'Ar pagrieztu stūri auto no vietas vairs neslīd sāniski',changes:[
+  ['Auto no vietas sāk braukt īsti',
+   'Ar pagrieztu stūri auto vairs neslīd sāniski un atpakaļ, bet uzreiz brauc turp, kur rāda riteņi',
+   'Tas pats atpakaļgaitā un sniegā']
+ ],tip:'apstājies, pagriez stūri līdz galam un lēnām piespied gāzi.'},
  {version:'0.406',date:'27.12.2026.',title:'Vienmērīgāka braukšana lēnākos telefonos un vēl 1 jaunums',changes:[
   ['Ziemas sacīkste arī vasarā',
    'Gramzdas ledus aplis tagad ir kartē visu gadu',
