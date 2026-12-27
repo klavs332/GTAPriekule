@@ -549,7 +549,7 @@ const RAGGED=`
 // the far side glances off it, and so do headlights and street lamps.
 const GLANCE=`
     float glossy=road*(1.-bank)*(1.-nightState[${RAIN}].y); // a wet road mirrors instead, see rain.js
-    if(glossy>.004)glossy*=clamp(${ultra?'.30+(.545-paint.r)*2.6+.42*trodden+.45*damp-.16*coarse':'.42+(.545-paint.r)*5.'}${plus?'+burnish':''}+mottling*.9+(texture2D(clumps,world*.043).r-.5)*.7,.08,1.);
+    if(glossy>.004)glossy*=clamp(${ultra?'.30+(.545-paint.r)*2.6+.42*trodden+.45*damp-.16*coarse':'.42+(.545-paint.r)*5.'}${plus?'+burnish':''}+mottling*.9+(textureLod(clumps,world*.043,coarser+${Math.log2(128*.043).toFixed(3)}).r-.5)*.7,.08,1.);
     float pavers=stone*.30*(1.-nightState[${RAIN}].y);
     #if NUM_DIR_LIGHTS > 0
     if(glossy+pavers>.02){
