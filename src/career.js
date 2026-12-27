@@ -232,7 +232,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   // `buferi`: the kit from kits.js that is on, null with the factory bumpers. `buferiir`: all that are paid for.
   // `diski`: inches the wheels are bigger or smaller than the factory ones.
   const buferiir=Array.isArray(o.buferiir)?[...new Set(o.buferiir)].filter(k=>kitOf(id,k)):[];
-  const air=o.gaiss===true,body={buferi:buferiir.includes(o.buferi)?o.buferi:null,buferiir,dizains:styleOf(o.dizains)?.id||null,diskukrasa:finishOf(o.diskukrasa)?.id||null,iznesums:validOffset(o.iznesums)?o.iznesums:0,diski:Number.isInteger(o.diski)&&Math.abs(o.diski)<=INCHES?o.diski:0,gaiss:air,augstums:air&&Number.isInteger(o.augstums)&&Math.abs(o.augstums)<=LEVELS?o.augstums:0,krasa:paintOf(o.krasa)?o.krasa:null,rusa:bezrusas?0:rusa,bezrusas,neons:o.neons===true,neonkrasa:o.neons===true&&neonOf(o.neonkrasa)?o.neonkrasa:null};
+  const air=o.gaiss===true,body={buferi:buferiir.includes(o.buferi)?o.buferi:null,buferiir,dizains:styleOf(o.dizains)?.id||null,diskukrasa:finishOf(o.diskukrasa)?.id||null,iznesums:validOffset(o.iznesums)?o.iznesums:0,aizmugure:validOffset(o.aizmugure)?o.aizmugure:validOffset(o.iznesums)?o.iznesums:0,diski:Number.isInteger(o.diski)&&Math.abs(o.diski)<=INCHES?o.diski:0,gaiss:air,augstums:air&&Number.isInteger(o.augstums)&&Math.abs(o.augstums)<=LEVELS?o.augstums:0,krasa:paintOf(o.krasa)?o.krasa:null,rusa:bezrusas?0:rusa,bezrusas,neons:o.neons===true,neonkrasa:o.neons===true&&neonOf(o.neonkrasa)?o.neonkrasa:null};
   const t={turbo:o.turbo===true,sprauslas:o.sprauslas===true,ecu:Math.round(number(o.ecu,0,remap.high,0)),
    izputejs:o.izputejs===true,konuss:o.konuss===true,kompresors:fits(id,'kompresors')&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:fits(id,'pilnpiedzina')&&o.pilnpiedzina===true,blokets:fits(id,'blokets')&&o.pilnpiedzina===true&&o.blokets===true,
    fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),stavoklis:restored(o.stavoklis),run:sheet(o.run),hibrids:fits(id,'hibrids')&&o.hibrids===true,lielsprauslas:o.lielsprauslas===true,stage2:0,
@@ -281,7 +281,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   car:kind=>s.cars[kind]||null,
   spec(kind){const t=s.cars[kind];return t?worn(tuned(specs[kind],t,t.fuel<=0),t.stavoklis):null},
   /** Colour, rust, neon, height and body kit of this car, as makeCar takes them: no `color` for the factory one, no `neon` without light. */
-  look(kind){const t=c.car(kind),p=paintOf(t?.krasa),n=neonOf(t?.neonkrasa);return {...(p?{color:p.color}:{}),...(n?{neon:n.color}:{}),...(t?.augstums?{height:t.augstums}:{}),...(t?.iznesums?{offset:t.iznesums}:{}),...(t?.diskukrasa?{rimColor:t.diskukrasa}:{}),...(t?.dizains?{rimStyle:t.dizains}:{}),...(t?.diski?{rims:t.diski}:{}),...(t?.buferi?{kit:t.buferi}:{}),rust:(t?.rusa||0)/100}},
+  look(kind){const t=c.car(kind),p=paintOf(t?.krasa),n=neonOf(t?.neonkrasa);return {...(p?{color:p.color}:{}),...(n?{neon:n.color}:{}),...(t?.augstums?{height:t.augstums}:{}),...(t?.iznesums?{offset:t.iznesums}:{}),...(t&&t.aizmugure!==t.iznesums?{rearOffset:t.aizmugure}:{}),...(t?.diskukrasa?{rimColor:t.diskukrasa}:{}),...(t?.dizains?{rimStyle:t.dizains}:{}),...(t?.diski?{rims:t.diski}:{}),...(t?.buferi?{kit:t.buferi}:{}),rust:(t?.rusa||0)/100}},
   /** Metres on the road. Salt eats three times as fast, but never a car that has been repaired. */
   corrode(kind,metres,salt){const t=c.car(kind);if(t&&!t.bezrusas&&!RUST.back[kind])t.rusa=Math.min(100,t.rusa+metres/1000*(salt?RUST.salt:RUST.dry))},
   /** Is this one of the cars whose rust comes back within a day? */
@@ -310,14 +310,14 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
    return level;
   },
   /** Wheels of another size, in inches over the factory ones. The factory set waits at the shop and goes back on for nothing. */
-  rims(kind,level,style=null,color=null,offset=0){
+  rims(kind,level,style=null,color=null,offset=0,rearOffset=offset){
    const t=c.car(kind);if(!t||!Number.isInteger(level)||Math.abs(level)>INCHES)return 'none';
-   if(!validOffset(offset)||style!==null&&!styleOf(style)||color!==null&&!finishOf(color))return 'none';
+   if(!validOffset(offset)||!validOffset(rearOffset)||style!==null&&!styleOf(style)||color!==null&&!finishOf(color))return 'none';
    const same=t.diski===level&&t.dizains===style;
-   if(same&&t.diskukrasa===color&&t.iznesums===offset)return 'have';
+   if(same&&t.diskukrasa===color&&t.iznesums===offset&&t.aizmugure===rearOffset)return 'have';
    const price=!same&&(level||style)?WHEELS:0;
    if(s.money<price)return 'money';
-   s.money-=price;t.diski=level;t.dizains=style;t.diskukrasa=color;t.iznesums=offset;c.store();return 'ok';
+   s.money-=price;t.diski=level;t.dizains=style;t.diskukrasa=color;t.iznesums=offset;t.aizmugure=rearOffset;c.store();return 'ok';
   },
   /** Euros for these bumpers on this car: nothing for the factory ones and for a kit he has already paid for. */
   kitPrice:(kind,id)=>c.car(kind)?.buferiir.includes(id)?0:kitOf(kind,id)?.price||0,

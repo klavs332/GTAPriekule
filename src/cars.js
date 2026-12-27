@@ -475,8 +475,8 @@ function*finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,s
  const fit=rimSize(wheels);
  /** Rims some inches bigger or smaller in a tyre as much thinner or thicker: the wheel and the car stay as tall as they were. */
  let custom=false;
- function rims(level=0,style,color,offset){
-  custom=fit(Number.isInteger(level)?clamp(level,-INCHES,INCHES):0,style,color,offset);
+ function rims(level=0,style,color,offset,rearOffset){
+  custom=fit(Number.isInteger(level)?clamp(level,-INCHES,INCHES):0,style,color,offset,rearOffset);
  }
  function update(dt,speed,steering,braking,cockpitMode=false,wheelspin=0,headlights=.1,revs,otherSpin=0){
   if(ride.h!==ride.to)settle(ride.h+clamp(ride.to-ride.h,-dt*.09,dt*.09));
@@ -557,7 +557,7 @@ function*finishWhole(kind,remote,phone,color,number){
  * `color` (hex) and `plate` (text) dress a car differently.
  * `neon` (hex) is the light under it, `car.neon(color)` changes it or, without one, puts it out.
  * `height` -10..10 is the level of the coilovers, `car.raise(level)` changes it.
- * `rims` -2..2 is how many inches bigger the rims are, the tyres are thinner by as much, `car.rims(level, rimStyle, rimColor, offset)` changes it.
+ * `rims` -2..2 is how many inches bigger the rims are, the tyres are thinner by as much, `car.rims(level, rimStyle, rimColor, offset, rearOffset)` changes it.
  * `kit` is the id of a body kit from kits.js. The car is built with it, `car.pipes` are then its new tailpipes.
  * `livery` is the drawing of a boss over his paint, by its name in livery.js.
  * `rust` 0..1 can be changed later on the player's own car and with `ages`: `car.rust.value`.
@@ -573,7 +573,7 @@ export function*carSteps(kind,options={}){
  // three.js would draw the back and the front of such glass apart and look for its shader anew both times, in every frame.
  car.group.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.transparent&&m.side===T.DoubleSide)m.forceSinglePass=true});
  car.neon=underglow(car.group);car.neon(options.neon);yield;if(options.height<0)yield*car.measure();if(options.height)car.raise(options.height,true);
- if(options.rims||options.rimStyle||options.rimColor||options.offset){yield;car.rims(options.rims,options.rimStyle,options.rimColor,options.offset)}
+ if(options.rims||options.rimStyle||options.rimColor||options.offset||options.rearOffset){yield;car.rims(options.rims,options.rimStyle,options.rimColor,options.offset,options.rearOffset)}
  return car;
 }
 function*assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate,kit,patrol}={}){
