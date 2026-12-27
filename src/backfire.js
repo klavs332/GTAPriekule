@@ -8,10 +8,14 @@ export const spits=(spec,t)=>characterOf(spec,t)==='liesmas';
 export const count=revs=>Math.min(4,Math.max(0,Math.round(4-(1-revs)*7.5)));
 /** Call once a frame: how strong a pop goes off right now, 0 to 1. Mostly it is 0. */
 export function backfire(e,spec,t,random=Math.random){
- if(!e||!spits(spec,t))return 0;
+ if(!e)return 0;
+ const limiter=spec?.id==='civic'&&(t?.ecu||t?.stage2);
+ if(!limiter&&!spits(spec,t))return 0;
  let s=fires.get(e);if(!s)fires.set(e,s={time:e.time,hot:0,left:0,next:0,first:false,gap:0,force:0,revs:0});
  const dt=Math.min(.25,Math.max(0,e.time-s.time)),revs=e.rpm/spec.engine.limiter.cut;s.time=e.time;
  // A good second of full throttle at higher revs heats it through; short stabs of the pedal do not.
+ if(limiter&&s.cut!==e.lastCut&&e.time-e.lastCut<.085){s.cut=e.lastCut;s.left=0;return t.stage2?.84:.64}
+ if(!spits(spec,t))return 0;
  if(e.throttle>.6){s.left=0;s.revs=revs;s.hot=revs>.45?Math.min(1,s.hot+dt/1.1):Math.max(0,s.hot-dt/2);return 0}
  if(e.throttle<.15&&s.hot>.5){
   s.force=(.5+.5*Math.min(1,Math.max(0,(s.revs-.4)/.5)))*(.75+.25*s.hot)*(t.stage2?1:.85);

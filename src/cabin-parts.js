@@ -353,6 +353,10 @@ export const badges={
   c.fillStyle='#dfe4e8';c.beginPath();c.arc(0,0,100,0,2*pi);c.fill();c.fillStyle='#0a0b0c';c.beginPath();c.arc(0,0,88,0,2*pi);c.fill();
   c.textAlign='center';c.textBaseline='middle';c.fillStyle='#e9edf0';c.font='900 148px Georgia, "Times New Roman", serif';c.fillText('B',0,6);
  },
+ honda(c){
+  c.strokeStyle='#e6e8ed';c.lineWidth=12;c.beginPath();c.roundRect(-90,-70,180,140,28);c.stroke();
+  c.lineWidth=21;c.beginPath();for(const d of [-1,1]){c.moveTo(d*48,-64);c.lineTo(d*32,65)}c.moveTo(-36,8);c.lineTo(36,8);c.stroke();
+ },
  hyundai(c){
   c.fillStyle='#cfd4d8';c.beginPath();c.ellipse(0,0,100,62,0,0,2*pi);c.fill();c.fillStyle='#15171a';c.beginPath();c.ellipse(0,0,86,48,0,0,2*pi);c.fill();
   c.strokeStyle='#e0e4e7';c.lineWidth=15;c.beginPath();c.moveTo(-42,38);c.bezierCurveTo(-34,8,-24,-10,-16,-40);c.moveTo(42,-38);c.bezierCurveTo(34,-8,24,10,16,40);c.moveTo(-40,8);c.bezierCurveTo(-10,-12,14,12,40,-8);c.stroke();

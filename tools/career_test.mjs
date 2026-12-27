@@ -378,7 +378,7 @@ test('Each car is offered only what goes on it',()=>{
  const every=['kluci','bremzuDiski','amortizatori','atsperes','karbons','kausi','salons','stabilizatori','stikli'];for(const id of Object.keys(tanks))assert.ok(every.every(p=>fits(id,p)),id);
  const offers=kind=>Object.keys(parts).filter(p=>fits(kind,p)&&!every.includes(p)).sort().join();
  for(const id of eights)assert.equal(offers(id),'izputejs,kompresors,konuss,lielsprauslas');for(const id of ['golf','bora'])assert.equal(offers(id),'blokets,hibrids,izputejs,konuss,lielsprauslas,pilnpiedzina,sprauslas,turbo');
- for(const id of ['bmw','t5','xc60','e91','e46t','s4','audi80','passat','b6','a4','tt','superb','e36','e90','m4','g63'])assert.equal(offers(id),'hibrids,izputejs,konuss,lielsprauslas,sprauslas,turbo');
+ for(const id of ['bmw','t5','xc60','e91','e46t','s4','audi80','passat','b6','a4','tt','superb','e36','e90','m4','g63','civic'])assert.equal(offers(id),'hibrids,izputejs,konuss,lielsprauslas,sprauslas,turbo');
  assert.equal(offers('nav'),'');
 });
 test('The open air filter gives every car five horsepower and is kept',()=>{
@@ -591,8 +591,8 @@ test('Every upgrade is felt in power, torque and acceleration',()=>{
   // Up to 100 km/h the tyres of the 335d, the M4 and the G63 are the limit, not their engines, so they are timed further.
   const to=id==='e90'||id==='m4'||id==='g63'?160:100,spec=specs[id],base=peak(spec),slow=sprint(spec,to);
   for(const [t,want] of [[{...stock(),turbo:true},.07],[{...stock(),sprauslas:true},.05],[{...stock(),ecu:8},.08],[{turbo:true,sprauslas:true,ecu:15},.27]]){
-   const p=peak(tuned(spec,t));
-   assert.ok(Math.abs(gain(t)-want)<1e-9&&Math.abs(p.kw/base.kw-1-want)<.001&&Math.abs(p.nm/base.nm-1-want)<.002,id+JSON.stringify(t));
+   const p=peak(tuned(spec,t)),expected=id==='civic'&&t.turbo?want+.78:want;
+   assert.ok(Math.abs(gain(t,spec)-expected)<1e-9&&Math.abs(p.kw/base.kw-1-expected)<.001&&Math.abs(p.nm/base.nm-1-expected)<.002,id+JSON.stringify(t));
    assert.ok(sprint(tuned(spec,t),to)<slow-.05,id+' is quicker');
   }
  }
@@ -648,13 +648,13 @@ test('Stage 2 needs both big parts, gives a whole engine 38 to 44 per cent by lu
   assert.equal(c.stage2(id).result,'none');c.buy(id,big(id));assert.equal(c.stage2(id).result,'none');
   const other=rich();other.buy(id,'lielsprauslas');assert.equal(other.stage2(id).result,'none');
   c.buy(id,'lielsprauslas');assert.deepEqual(missing(id,t),[]);
-  t.ecu=12;const money=c.state.money,mood=c.state.mood,r=c.stage2(id),own=parts[big(id)].gain+parts.lielsprauslas.gain;
+  t.ecu=12;const money=c.state.money,mood=c.state.mood,r=c.stage2(id),own=(id==='civic'?2.14:parts[big(id)].gain)+parts.lielsprauslas.gain;
   assert.ok(r.result==='ok'&&r.n===stage2.whole[0]&&r.before===12&&t.ecu===0&&t.stage2===r.n&&c.state.money===money-stage2.price&&c.state.mood===mood,id);
-  assert.ok(Math.abs(gain(t)-own-r.n/100)<1e-9,'the Stage 1 is gone');
+  assert.ok(Math.abs(gain(t,specs[id])-own-r.n/100)<1e-9,'the Stage 1 is gone');
   const back=career({saved:text});assert.equal(back.car(id).stage2,r.n);assert.ok(Object.keys(tanks).every(k=>k===id||!back.car(k).stage2),'only this car');
   assert.ok(Math.abs(peak(c.spec(id)).ps/peak(specs[id]).ps-1-own-r.n/100)<.002,'the engine has it');
   assert.ok(sprint(c.spec(id))<sprint(specs[id]),id+' is quicker');
-  luck=1-1e-9;const again=c.stage2(id);assert.ok(again.n===stage2.whole[1]&&again.before===r.n&&Math.abs(gain(t)-own-again.n/100)<1e-9,'a new one replaces it');
+  luck=1-1e-9;const again=c.stage2(id);assert.ok(again.n===stage2.whole[1]&&again.before===r.n&&Math.abs(gain(t,specs[id])-own-again.n/100)<1e-9,'a new one replaces it');
   // A Stage 1 afterwards replaces it too, and is what it always was.
   let one;do{c.state.busy=0;one=c.remap(id)}while(one.result!=='ok');
   assert.ok(one.n>=8&&one.n<=14&&one.before===again.n&&t.stage2===0&&t.ecu===one.n);
@@ -707,8 +707,9 @@ test('Fuel is burnt by driving, faster with a keen remap, and can always be had'
   const plain=minute(stock()),keen=minute({turbo:true,sprauslas:true,ecu:15});
   // The petrol S4 and the 540i with their factory tanks are the thirstiest: about ten minutes with the throttle wide open.
   // The police Superb pays for its 400 PS: about seven. The 335d gets 377 PS out of 61 litres: about eight. The M4 has 431 PS and 60 litres: five and a half.
+  // The Civic's turbo kit almost doubles output on a 45 litre tank, enough for seven minutes.
   // The G63 empties its 100 litres with 800 PS in five.
-  assert.ok(keen>plain*1.2&&tanks[id]/plain>(id==='superb'?6.4:id==='m4'?5.3:id==='g63'?5:id==='e90'?7.7:id==='s4'||id==='e39'?9.6:10.2)&&tanks[id]/keen>(id==='superb'?5.1:id==='m4'?4.2:id==='g63'?4:id==='e90'?5.6:7.7),id+' '+plain.toFixed(1)+' '+keen.toFixed(1)+' l/min flat out');
+  assert.ok(keen>plain*1.2&&tanks[id]/plain>(id==='superb'?6.4:id==='m4'?5.3:id==='g63'?5:id==='e90'?7.7:id==='s4'||id==='e39'?9.6:10.2)&&tanks[id]/keen>(id==='civic'?7:id==='superb'?5.1:id==='m4'?4.2:id==='g63'?4:id==='e90'?5.6:7.7),id+' '+plain.toFixed(1)+' '+keen.toFixed(1)+' l/min flat out');
  }
  const c=career(),t=c.car('golf');t.fuel=0;c.state.money=0;
  const weak={speed:0,slip:0,steer:0,turn:0,dir:0};for(let i=0;i<3000;i++)move(weak,.01,keys,0,0,c.spec('golf'));
@@ -953,4 +954,15 @@ test('What is stored while he drives waits for a free moment, but not the first 
  const old=run(fresh.texts[0]);assert.equal(old.texts.length,0);assert.equal(old.waiting.length,1);
  old.waiting[0]();assert.equal(old.texts.length,1);
  old.c.step(1,'golf3',null);old.c.flush();assert.equal(old.texts.length,2,'closing the page does not wait');
+});
+
+test('The 600 PS Civic drives the front wheels and still spins them in third',()=>{
+ const s=tuned(specs.civic,{...stock(),hibrids:true,lielsprauslas:true,stage2:44,izputejs:true,konuss:true}),c={speed:0,slip:0,steer:0,turn:0,dir:0};
+ assert.equal(Math.round(peak(s).ps),600);assert.equal(s.drive,'front');assert.ok(!s.coupling);
+ let n=0;
+ for(let i=0;i<1100;i++){
+  move(c,.01,keys,0,0,s);
+  if(c.engine.gear===2&&!c.engine.shift&&c.phys.wf*s.wheel.radius>c.speed+4)n++;
+ }
+ assert.ok(n>30&&c.speed>100/3.6);
 });

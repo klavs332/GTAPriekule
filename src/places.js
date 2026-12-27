@@ -30,7 +30,7 @@ export const shops=[
 export const isFuel=s=>s.id.startsWith('degviela'),isLot=s=>s.id.startsWith('placis'),isRow=s=>s.id==='garazas';
 const sort=s=>isFuel(s)?'fuel':isLot(s)?'placis':isRow(s)?'row':['turbo','gatis','riepas'].includes(s.id)?s.id:'garage';
 // Where the cars for sale stand on a lot, nose to the road: right, ahead. Six in a row and one at the side.
-export const bays=[...Array.from({length:6},(_,i)=>[-9.85+i*2.8,8.4]),[-9.85,.9]];
+export const bays=[...Array.from({length:6},(_,i)=>[-9.85+i*2.8,8.4]),[-9.85,.9],[-7.05,.9]];
 /** The bays of this lot that have a car in them. */
 export const baysOf=s=>bays.slice(0,plans.find(l=>l.id===s.id).cars.length);
 export const LOT=12;

@@ -18,6 +18,8 @@ import {importedBody,golfPanels} from './imported.js';
 import {buildBora} from './bora.js';
 import {buildGolf3} from './golf3.js';
 import {buildTurquoise} from './golf3-turquoise.js';
+import {civicBody,buildCivic,civicWheel} from './civic.js';
+import {getzDash} from './dash-simple.js';
 import {buildGetz} from './getz.js';
 import {buildTT} from './tt.js';
 import {buildB6} from './passat-b6.js';
@@ -69,6 +71,7 @@ export const garage=[
  {id:'e91',name:'BMW E91',detail:'Universālis · aizmugures piedziņa',color:'#5d6a72',plate:'E91 320D'},
  {id:'e46t',name:'BMW E46 Touring',detail:'Melns universālis · aizmugures piedziņa',color:'#0b0c0e',plate:'TOURING'},
  {id:'cls500',name:'Mercedes-Benz CLS 500',detail:'C219 · 5,0 l V8 · benzīns'},
+ {id:'civic',name:'Honda Civic EG6 VTi',detail:'Hečbeks · 1,6 DOHC VTEC · 160 ZS · priekšpiedziņa',color:civicBody.color,plate:civicBody.plate},
  {id:'t5',name:'VW T5 Doka',detail:'2,0 TDI · krava · kabīne +30 cm'}
 ];
 // Stable identifiers let the offline viewer open the same finish in town.
@@ -219,6 +222,8 @@ function*wheelAt(parent,kind,side,z,spec,mats,own){
 // `cabin` of their own are front-driven petrol cars with their own badges and wheels as well.
 const eighty={cabin:audi80Interior,emblem:()=>audi80Emblem(paintedLabel)};
 const drawn={
+ civic:{name:'Honda Civic EG6',spec:civicBody,seat:0x363539,bolster:0x232327,wheel:civicWheel,
+  cabin:(parent,spec,{paint})=>getzDash(parent,spec,{paint,redline:8200,civic:true})},
  audi80:{...eighty,name:'Audi 80 quattro',spec:audi80Body,wall:audi80Wall,deck:audi80Deck,side:audi80Side,roof:audi80Roof,trim:audi80Trim,seat:0x3f4144,bolster:0x26282b,wheel:audi80Wheel},
  // Only the boss of the Līgo track drives it, so it is never in the garage.
  audi80r:{...eighty,name:'Audi 80 rallijkross',spec:audi80rBody,wall:audi80rWall,deck:audi80rDeck,side:audi80rSide,roof:audi80rRoof,trim:audi80rTrim,seat:0x1c1d1f,bolster:0x26282b,wheel:audi80rWheel},
@@ -258,7 +263,8 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
   if(!shared.has(key)){const maps=draw();for(const m of maps)m.userData.shared=true;shared.set(key,maps)}
   return shared.get(key);
  };
- const avant=own==='a4';
+ const eg=own==='civic',avant=own==='a4'||eg;
+ if(eg)spec.revs=10000;
  const hull=model||avant?null:yield*hullOf(own,spec),body=hull?{...hull.body,spec}:kind==='golf'||avant?null:shell(spec);
  const group=new T.Group();group.name=touring?touring.name:estate?'BMW E46 Touring':kind==='bmw'?'BMW E46':'VW Golf 4';
  const lights={value:new T.Vector3(.25,0,0)};
@@ -307,7 +313,8 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
   if(ultra&&!touring.cabin)finish(mats.mirror,'mirror'); // the Audi and the Škoda do it themselves
  }
  let illuminate;
- if(avant)illuminate=yield*buildAvant({outside,cabin,spec,lod:detail.grid<1?1:0,mats,kit});
+ if(eg)illuminate=yield*buildCivic({outside,cabin,spec,lod:detail.grid<1?1:0,mats});
+ else if(avant)illuminate=yield*buildAvant({outside,cabin,spec,lod:detail.grid<1?1:0,mats,kit});
  else if(touring){
  const {surf,sz,length:L}=body;
  const parts=assembly(outside),over=assembly(cabin),{box,strip}=parts; // `over`: on the roof, away in the driver's view
@@ -370,7 +377,7 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
  }
  yield;
  // Seats, belts line and dash seen through the windows.
- if(!avant){
+ if(!avant||eg){
  const inside=assembly(cabin);
  for(const x of [-.37,.37]){
   inside.box(mats.seat,[x,.62,.12],[.5,.17,.5],.06);
@@ -398,7 +405,7 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
   inside.box(mats.trim,[-.355,.945,-.205],[.2,.07,.03],.012,[-.35,0,0]);
  }
  inside.box(mats.trim,model?[0,1.2,-.1]:[0,1.265,-.2],[.22,.06,.02],.008);
- if(touring){
+ if(touring&&!eg){
   for(const [x,z,X,Z] of [[-.46,-.97,.18,-.90],[.2,-.985,.76,-.84]])inside.line(mats.dark,[[x,.985,z],[(x+X)/2,1.018,(z+Z)/2],[X,1.0,Z]],.008,6);
  }
  yield*inside.steps();
@@ -415,7 +422,7 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
  const wheels=finished?.wheels??[];
  yield;
  if(!finished?.wheels)for(const s of [-1,1])for(const z of spec.axles)wheels.push(yield*wheelAt(group,kind,s,z,spec,mats,touring?.wheel));
- const extent=avant?[-2.254,2.292]:kind==='golf'?[-2.15,1.98]:[spec.plan[1][1],spec.plan.at(-1)[1]];
+ const extent=eg?[-2.08,1.97]:avant?[-2.254,2.292]:kind==='golf'?[-2.15,1.98]:[spec.plan[1][1],spec.plan.at(-1)[1]];
  yield*contactShadow(group,extent,.87,finished?.model||spec);yield;
  // The hull and tyres make the whole shadow. Skipping the trim, lamps and seats
  // saves some forty draw calls a frame on integrated graphics.
@@ -425,7 +432,7 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
   return best?[best]:[];
  }));
  group.traverse(o=>{if(o.isMesh)o.castShadow=o.userData.moves=!!o.userData.hull||tyres.has(o)});yield;
- return yield*finishCar({kind:own,low:lod,group,chassis,cabin,dash,wheels,lights,spec,rearView:touring||estate?2.45:kind==='bmw'?2.42:2.09,illuminate,paint:avant?paint.color:finished?.mats?.paint.color,street:finished?.street??street});
+ return yield*finishCar({kind:own,low:lod,group,chassis,cabin,dash,wheels,lights,spec,rearView:eg?2.07:touring||estate?2.45:kind==='bmw'?2.42:2.09,illuminate,paint:avant?paint.color:finished?.mats?.paint.color,street:finished?.street??street});
  }
 }
 
@@ -499,7 +506,7 @@ function*finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,s
   const kmh=Math.abs(speed)*3.6,shown=kmh+Math.abs(wheelspin)*3.6;
   const reduction=shown<38?138:shown<70?80:shown<105?56:shown<142?41:32;
   // The engine model knows its speed. Without one the needle follows a likely gear.
-  if(typeof revs==='number')rpm=clamp(revs,0,8000);
+  if(typeof revs==='number')rpm=clamp(revs,0,Math.max(8000,spec.revs));
   else rpm+=(Math.min(4700,840+shown*reduction*.6)-rpm)*(1-Math.exp(-dt*9));
   dash.wheel.rotation.z=-steering*4.4;
   dash.needles[0].rotation.z=2.34-4.68*Math.min(1,rpm/spec.revs);

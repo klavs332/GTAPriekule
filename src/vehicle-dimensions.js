@@ -8,6 +8,7 @@ function shape(front,rear,half,height,head,tail){
  return {front,rear,half,height,head,tail,offsets};
 }
 export const dimensions={
+ civic:shape(2.12,1.95,.848,1.35,[.586,.569,2.038],[.62,.729,1.87]),
  a4:shape(2.253,2.291,.883,1.428,[.68,.71,2.10],[.65,.80,2.15]),
  getz:shape(1.93,1.95,.83,1.495,[.53,.64,1.80],[.65,.76,1.90]),
  xc60:shape(2.34,2.44,.94,1.73,[.72,.83,2.24],[.79,1.13,2.13]),

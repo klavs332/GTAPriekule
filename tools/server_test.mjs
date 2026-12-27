@@ -261,7 +261,7 @@ test('Two players see each other, a third room does not',async()=>{
   // The last number is how many milliseconds old the position is.
   const [[...seen]]=(await a.get(is('s'))).p,age=seen.pop();
   assert.deepEqual(seen,[hb.id,12.35,-7,1,10,0,0,1]);assert.ok(Number.isInteger(age)&&age>=0&&age<1000,'age '+age);
-  for(const kind of ['golf3','golf3t','xc60','cls500','t5']){
+  for(const kind of ['golf3','golf3t','xc60','cls500','civic','t5']){
     b.send({t:'car',kind});assert.equal((await a.get(is('k'))).kind,kind);
   }
   // A new colour of the same car is news too, anything that is not a colour id is not passed on.

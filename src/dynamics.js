@@ -287,7 +287,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   // the same fuel on average, but evenly, so there is nothing to hear in beats. See tuning.js.
   p.since+=s;
   if(p.fuel){if(p.since>=E.limiter.off-1e-9){p.fuel=0;p.since=0;if(!soft)e.events.push([e.time,0])}}
-  else if(e.rpm>=E.limiter.cut&&p.throttle>.5&&!e.shift&&p.since>=E.limiter.on-1e-9){p.fuel=1;p.since=0;p.cuts++;if(!soft)e.events.push([e.time,1])}
+  else if(e.rpm>=E.limiter.cut&&p.throttle>.5&&!e.shift&&p.since>=E.limiter.on-1e-9){p.fuel=1;p.since=0;p.cuts++;if(spec.id==='civic'&&!soft)e.lastCut=e.time;if(!soft)e.events.push([e.time,1])}
   const held=soft&&(p.fuel||p.cuts&&p.since<E.limiter.on),cut=soft?held:p.fuel;
   e.limiting=p.fuel===1||(p.since<E.limiter.on*2.5&&e.rpm>E.limiter.cut-120&&p.throttle>.5&&!e.shift);
   p.limit=e.limiting?p.limit+s:Math.max(0,p.limit-.25*s);if(!p.limit)p.cuts=p.fuel;
