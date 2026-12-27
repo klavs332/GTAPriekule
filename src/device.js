@@ -29,16 +29,16 @@ export const oldCard=name=>/Intel.*\bHD Graphics|Basic Render|GeForce (?:GT |GTS
 export const builtIn=name=>/Intel.*\bU?HD Graphics/i.test(name)&&!/or similar/i.test(name);
 // Keep the graphics flags in one place. A shared Ultra+ link leaves a phone on its usual level.
 const override=(query,touch=false)=>{
- const name=/[?&](atrs|viegls|videjs|pilns|ultra|ultraplus)\b/.exec(query)?.[1];
+ const name=/[?&](vienkarss|atrs|viegls|videjs|pilns|ultra|ultraplus)\b/.exec(query)?.[1];
  return touch&&name==='ultraplus'?undefined:name;
 };
 /** Which level suits the device: 'light', 'medium' or 'full'. `choice` is what the player has set, `card` is only asked for when needed.
  * `slow` is when the level above was too slow, on a computer `slower` when the middle or the light one was, too. */
 export function levelFor({query='',touch=false,agent='',consoleMode=isXbox(agent,query),memory,cores=0,slow=0,slower=0,now=0,choice='',card=()=>''}){
  const forced=override(query,touch);
- if(forced)return {atrs:'light',viegls:'light',videjs:'medium',pilns:'full',ultra:'full',ultraplus:'full'}[forced];
+ if(forced)return {vienkarss:'light',atrs:'light',viegls:'light',videjs:'medium',pilns:'full',ultra:'full',ultraplus:'full'}[forced];
  if(!touch){
-  if(choice)return {atra:'light',viegla:'light',videja:'medium'}[choice]||'full';
+  if(choice)return {vienkarsa:'light',atra:'light',viegla:'light',videja:'medium'}[choice]||'full';
   if(consoleMode||slower&&now-slower<WEEK||builtIn(card()))return 'light';
   return slow&&now-slow<WEEK||oldCard(card())?'medium':'full';
  }
@@ -50,8 +50,8 @@ export function levelFor({query='',touch=false,agent='',consoleMode=isXbox(agent
 /** Whether a device with the light level needs the cheapest graphics: a weak chip, a phone with little memory, or the light ones were too slow lately. */
 export function poorFor({query='',level='light',touch=false,agent='',memory,cores=0,slow=0,now=0,choice='',card=()=>''}){
  if(level!=='light'||/[?&]viegls\b/.test(query))return false;
- if(/[?&]atrs\b/.test(query))return true;
- if(choice)return choice==='atra';
+ if(/[?&](?:atrs|vienkarss)\b/.test(query))return true;
+ if(choice)return choice==='atra'||choice==='vienkarsa';
  if(!touch)return slow&&now-slow<WEEK||builtIn(card());
  return now-slow<WEEK||/Android/.test(agent)&&((memory??4)<=2||cores>0&&cores<=4||weakCard(card()));
 }
@@ -102,7 +102,9 @@ export const below=(name,ios=apple)=>name==='hd'?(ios?'viegla':'videja'):ORDER[O
 export const plusFor=({query='',touch=false,choice=''})=>!touch&&(override(query)||choice)==='ultraplus';
 // HD keeps the light town on iOS and the medium one on Android. No automatic upgrades.
 export const hdFor=({query='',touch=false,choice=''})=>touch&&!override(query,touch)&&choice==='hd';
-export const nameOf=({level,poor,ultra,plus,hd})=>hd?'hd':level==='full'?plus?'ultraplus':ultra?'ultra':'pilna':level==='medium'?'videja':poor?'atra':'viegla';
+/** Only what is needed to drive, see `basic`. Nobody gets it without asking. */
+export const basicFor=({query='',choice=''})=>(override(query)||(choice==='vienkarsa'?'vienkarss':''))==='vienkarss';
+export const nameOf=({level,poor,ultra,plus,hd,basic})=>basic?'vienkarsa':hd?'hd':level==='full'?plus?'ultraplus':ultra?'ultra':'pilna':level==='medium'?'videja':poor?'atra':'viegla';
 
 const LONG='priekule-grafika-pilna-lena',LONGER='priekule-grafika-videja-lena',LONGEST='priekule-grafika-viegla-lena'; // when a computer was too slow for the full, the middle and the light level
 const nav=typeof navigator==='undefined'?{}:navigator;
@@ -111,7 +113,7 @@ const forced=!!override(query,touch);
 function decide(){
  const now=Date.now(),device={query,touch,consoleMode:xbox,agent:nav.userAgent,memory:nav.deviceMemory,cores:nav.hardwareConcurrency,now,choice:(touch?phoneChoice:graphicsChoice).value,card:cardName};
  const level=levelFor({...device,slow:touch?Math.max(tooSlowAt(),tooSlowAt(POOR)):tooSlowAt(LONG),slower:Math.max(tooSlowAt(LONGER),touch?0:tooSlowAt(LONGEST))});
- return {level,hd:hdFor(device),plus:plusFor(device),poor:poorFor({...device,level,slow:tooSlowAt(touch?POOR:LONGEST)}),ultra:ultraFor({query,level,choice:graphicsChoice.value,slow:tooSlowAt(),now,card:cardName})};
+ return {level,hd:hdFor(device),plus:plusFor(device),basic:basicFor(device),poor:poorFor({...device,level,slow:tooSlowAt(touch?POOR:LONGEST)}),ultra:ultraFor({query,level,choice:graphicsChoice.value,slow:tooSlowAt(),now,card:cardName})};
 }
 let decided=decide(),beat=0;
 /** A phone can lose WebGL before the first frame. Retry only if the next load really will be cheaper. */
@@ -186,6 +188,8 @@ lastGraphics.value=drawn;
 export const light=level==='light',medium=level==='medium';
 /** The cheapest graphics. `light` is true as well, so only what is cheaper still has to ask for it. */
 export const {poor,ultra,plus,hd}=decided;
+/** Cheaper still: `poor` and `light` are true as well, but there are no bushes, yards and small things, a nearer haze, and plain cars without moving shadows. */
+export const {basic}=decided;
 /** An iPhone from the 12 on, told by its screen: Safari does not name the chip. It draws a third more points, and fewer when it cannot keep up. */
 export const newerPhone=({apple,ratio=1,width=0,height=0})=>!!apple&&ratio>=3&&Math.max(width,height)>=844;
 const newer=light&&!hd&&newerPhone({apple,ratio:globalThis.devicePixelRatio,width:globalThis.screen?.width,height:globalThis.screen?.height});
