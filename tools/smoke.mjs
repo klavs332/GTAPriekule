@@ -542,7 +542,11 @@ function test(){
      press('Escape');press('Escape');press('KeyO');check(el('careerParts').textContent.includes('kompresors ✓')&&!el('careerParts').textContent.includes('turbīna'),'supercharger in the career menu');press('KeyO');
      // Another car from the garage is served at once as well.
      garages();[...el('cars').children].find(b=>b.dataset.car==='golf').click();check(!el('stalls').hidden&&el('stalls').dataset.car==='golf','the list leads to its garage');
-     press('Enter');run(4);press('KeyE');run(2);check(localStorage.getItem('priekule.car')==='golf'&&el('stalls').hidden,'in the Golf');
+     press('Enter');
+     // Wait for the model before skipping the roll-out. While the hangar is open E still means "take".
+     for(const end=performance.now()+9000;!el('stalls').hidden&&performance.now()<end;)run(1);
+     check(localStorage.getItem('priekule.car')==='golf'&&el('stalls').hidden,'in the Golf');
+     run(4);press('KeyE');run(2);
      // The row of garages stays by the paint shop. Return to Hades Garage in the Golf.
      press('KeyM');el('address').value='Hades Garage';el('find').requestSubmit();el('racePop').lastChild.click();run(2);
      check(!el('shop').hidden&&names().includes('Taisnais izpūtējs')&&!names().includes('kompresors'),'the Golf has its own list: '+names()+el('toast').textContent);
