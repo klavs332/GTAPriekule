@@ -38,6 +38,10 @@ Brīvajā braucienā `src/life.js` izvēlas gājējiem brīvus ietvju posmus un 
 
 `src/birds.js` zīmē putnus virs jumtiem un ceļmalās. `src/outdoors.js` ziemā un decembrī ceļ dūmus no māju skursteņiem, vasarā pilnajā un ultra grafikā vējš no lapkokiem atraisa lapas. Putnus, krītošās lapas un skursteņu dūmus izlaiž ātrajā grafikā un ar sistēmā samazinātu kustību.
 
+## Zvaigznes virs Priekules
+
+Vasaras naktīs `src/stars.js` rāda [XHIP kataloga zvaigznes](avoti.md#zvaigznes) Priekules platuma grādiem (56,44° Z). Zvaigžņotā debess griežas līdzi spēles pulkstenim. Par atskaiti izvēlēta vasaras nogale ar vietējo zvaigžņu laiku 20 h spēles pusnaktī. Pie apvāršņa un Mēness gaismā zvaigznes kļūst blāvākas. Pilnajā un Ultra grafikā tās aizsedz arī kustīgie mākoņi.
+
 ## Decembra rīts Priekulē
 
 Spied **K → Decembra rīts** vai atver [centru](../Priekule.html?decembris#adrese=Aizputes%20iela%2014A) un [Raiņa ielu 3/5](../Priekule.html?decembris#adrese=Rai%C5%86a%20iela%203%2F5). Šajā skatā ceļi izskatās mitri, koki ir bez lapām un darbojas svētku apgaismojums. Auto saķere, rekordi un spēļu istabas darbojas kā vasarā. Izvēloties **Ziema**, rotājumi paliek un ieslēdzas sniegs un sānslīde. Vasarā katrā spēles stundā ir 10 % iespēja, ka uznāks lietus. Tas līst vienu spēles stundu (braucot minūti), tad ceļš pamazām žūst (`src/weather.js`). **Vasaras lietus** (`?lietus`) nozīmē, ka līst visu laiku. Lietus maina tikai izskatu un skaņu, saķere paliek vasaras.
