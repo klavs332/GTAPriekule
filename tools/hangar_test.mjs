@@ -35,15 +35,15 @@ test('Passing the garages only prepares parked cars, one shader step per frame e
 });
 
 test('In the hangar a plain shape stands in for a car until its shaders for the lamps in there are ready',()=>{
- const asked={town:[],hall:[]},ready={town:false,hall:false};let room=null;
- const ask=place=>group=>{asked[place].push(group);return ()=>ready[place]};
+ const asked={town:[],hall:[]},ready={town:false,hall:false,room:false};let room=null,drawn=0;
+ const ask=place=>group=>{asked[place].push(group);return ()=>ready[group===room?'room':place]};
  const prepare=Object.assign(ask('town'),{within(scene,camera){assert.equal(room,null,'one room');assert.ok(camera.isPerspectiveCamera);room=scene;return ask('hall')}});
  const {boxes}=workshops(new Scene(),prepare),shop=shops.find(isRow),kinds=['bmw','golf'];
- const frames=(n,look=()=>{})=>{for(let i=0;i<n;i++){boxes.update(1/60,shop.x,shop.z);boxes.interior({render(scene){assert.equal(scene,room);look()}},1.6,1/60)}};
+ const frames=(n,look=()=>{})=>{for(let i=0;i<n;i++){boxes.update(1/60,shop.x,shop.z);boxes.interior({render(scene){if(ready.room){assert.equal(scene,room);look()}else{drawn++;assert.ok(scene!==room&&!scene.children.length&&scene.background.equals(room.background),'only the dark before the room has its shaders')}}},1.6,1/60)}};
  const inside=group=>{for(let o=group;o;o=o.parent)if(o===room)return group.visible;return false};
  // Behind the loading screen, with nobody in it: its own shaders begin.
  boxes.room();assert.deepEqual(asked.hall,[room]);assert.equal(boxes.interior(null,1,0),false);
- boxes.inventory(kinds.map(kind=>({kind,nose:false})));boxes.focus(0);frames(600);
+ boxes.inventory(kinds.map(kind=>({kind,nose:false})));boxes.focus(0);frames(300);assert.equal(drawn,300);assert.deepEqual(asked.hall,[room],'no car before the room');ready.room=true;frames(600);
  const [first]=asked.hall.slice(1);assert.ok(first,'the first car is built');
  assert.equal(asked.hall.length,2,'the next one waits for it');assert.equal(asked.town.length,0,'and nobody asks for the street yet');
  assert.ok(!inside(first));
@@ -59,7 +59,7 @@ test('In the hangar a plain shape stands in for a car until its shaders for the 
 
 test('On a phone, finishing a car in the street before the first visit does not prepare it for the hangar',()=>{
  const town=[],hall=[];let ready=false;
- const prepare=Object.assign(g=>{town.push(g);return ()=>true},{within:()=>g=>{hall.push(g);return ()=>ready}});
+ const prepare=Object.assign(g=>{town.push(g);return ()=>true},{within:()=>g=>{hall.push(g);return ()=>g===hall[0]||ready}});
  const {boxes}=workshops(new Scene(),prepare),stock=[{kind:'bmw',nose:false}];
  boxes.set(stock);boxes.inventory(stock);boxes.now(0);assert.ok(boxes.finish());
  assert.equal(town.length,1);assert.equal(hall.length,0);

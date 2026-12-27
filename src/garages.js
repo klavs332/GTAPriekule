@@ -182,9 +182,10 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
  }
  /**
   * Are the shaders of a model there for this place, 'town' or the 'hall' behind the doors? The lamps differ, so each needs its own.
-  * The first question starts on them: a car that is only seen inside does not wait for those of the street.
+  * The first question starts on them: a car that is only seen inside does not wait for those of the street, and the room itself comes before any car.
   */
  function there(m,place=index<0?'town':'hall'){
+  if(opening&&place==='hall')return false;
   if(!m[place])m[place]=(place==='town'?prepare:lit||prepare)(m.auto.group,!m.town&&!m.hall);
   if(m[place]!==true&&m[place]())m[place]=true;
   return m[place]===true;
@@ -238,7 +239,8 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
   },
   interior(renderer,aspect,dt){
    if(index<0)return false;
-   inside.draw(renderer,aspect,dt,index,stock,within,api.wide);
+   // Drawn before its own shaders are there, the room would stop the picture for seconds on a phone. Until then he sees only its dark.
+   if(opening)inside.dark(renderer);else inside.draw(renderer,aspect,dt,index,stock,within,api.wide);
    return true;
   },
   get filming(){return !!api.shot},
