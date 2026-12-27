@@ -2,7 +2,7 @@ import {car} from './town.js';
 import {shops} from './places.js';
 import {SEEN} from './tour.js';
 import {write} from './text.js';
-import {inbox,messages,WAIT} from './marta.js';
+import {inbox,messages,subtitles,WAIT} from './marta.js';
 import {messageLasts,spokenMessages} from './marta-voices.js';
 // The phone of Marta: she rings or a voice message comes in on her card (#tour), and the panel "Marta" plays all
 // of them again. What she says and when is in marta.js. tour-mode.js calls step() while the tour itself is silent.
@@ -16,24 +16,40 @@ export function martaPhone(host){
  let on=null,talking=false,quiet=0,left=0,beat=0,led=false,shown=false,before='';
  /** Without sound her words are written instead, see `mute` in style.css. */
  const silent=()=>!!(sound.muted||sound.failed||!sound.ctx);
+ // Measure once when the silent phone card opens or changes width, never in the driving loop.
+ const caption=$('tourCaption');
+ let page=null,needsFit=false;
+ function fit(){
+  page=null;
+  if(!shown||!talking||!caption.clientWidth)return;
+  const pen=document.createElement('canvas').getContext('2d'),css=getComputedStyle(caption),width=caption.clientWidth-2;
+  pen.font=css.fontSize+' '+css.fontFamily;
+  page=subtitles(on.text,s=>pen.measureText(s).width<=width);
+ }
+ if(globalThis.ResizeObserver)new ResizeObserver(fit).observe(caption);
  function card(open){
   if(open===shown)return;
   shown=open;$('tour').hidden=!open;$('tourAbout').hidden=!open;
-  if(!open){delete body.tour;return}
-  body.tour='phone';put('tourAway','');put('tourText',talking?on.text:'');$('tourKeys').hidden=true;put('tourTopic',on.title);
+  if(!open){delete body.tour;page=null;return}
+  needsFit=true;body.tour='phone';put('tourAway','');put('tourText',talking?on.text:'');$('tourKeys').hidden=true;put('tourTopic',on.title);
  }
  function labels(){
-  $('tour').classList.toggle('mute',silent()&&talking);$('tourAbout').classList.toggle('talks',talking);$('tourAbout').classList.toggle('rings',!talking&&!!on?.call);
+  const mute=silent()&&talking,changed=$('tour').classList.contains('mute')!==mute;
+  $('tour').classList.toggle('mute',mute);$('tourAbout').classList.toggle('talks',talking);$('tourAbout').classList.toggle('rings',!talking&&!!on?.call);
   const way=talking&&!!on.go&&!led;
   put('tourSkip',talking?on.call?'Nolikt':'Aizvērt':on.call?'Noraidīt':'Vēlāk');
   $('tourNext').firstChild.data=talking?'Rādīt ceļu':on.call?'Atbildēt':'Klausīties';$('tourNext').hidden=talking&&!way;
-  put('tourCount',talking?time(Math.max(0,left-(way?REST:0))):on.call?'zvana':'balss ziņa · '+time(messageLasts(on.id)));
+  const remaining=Math.max(0,left-(way?REST:0));
+  if(changed||needsFit){needsFit=false;fit()}
+  if(mute&&page)put('tourCaption',page(1-remaining/messageLasts(on.id)));
+  put('tourCount',talking?time(remaining):on.call?'zvana':'balss ziņa · '+time(messageLasts(on.id)));
  }
  function hide(){
   card(false);$('tourNext').hidden=false;put('tourSkip','Izlaist');on=null;talking=false;
  }
  function play(m){
   on=m;talking=true;led=false;left=messageLasts(m.id)+(m.go?REST:0);
+  put('tourCaption','');page=null;needsFit=true;
   if(shown)put('tourText',m.text);
   sound.say(spokenMessages.get(m.id),true);
  }
@@ -50,7 +66,7 @@ export function martaPhone(host){
   if(!talking){const m=on;box.arrive(false);play(m);return labels()}
   if(!on.go||led)return;
   const near=on.go.map(id=>shops.find(s=>s.id===id)).reduce((a,b)=>Math.hypot(b.x-car.x,b.z-car.z)<Math.hypot(a.x-car.x,a.z-car.z)?b:a);
-  led=true;left=Math.max(.1,left-REST);host.lead(near.id);host.notify('Zilganais punkts kartē: '+near.name,3600);labels();
+  led=true;left=Math.max(.1,left-REST);host.lead(near.id);host.notify('Zilganais punkts kartē: '+near.name,3600,near.short||near.name);labels();
  }
  function no(){if(talking)end();else missed(true)}
  /** The panel "Marta": every message, played with a tap. */

@@ -338,8 +338,8 @@ function test(){
      press('KeyO');check(text('nextTitle').includes('Velta')&&!el('bossGo').disabled&&el('blacklist').children[0].classList.contains('won'),'the next boss waits');
      press('KeyO');boss(1);check(text('introName')==='Velta'&&text('introFacts').includes('Volvo XC60')&&text('introFacts').includes('parastas riepas'),'what can be won, and her tyres');el('introGo').click();run(90);check(!el('race').hidden,'the race against her');
      press('KeyO');el('quitRace').click();run(1);
-     // The drag against her: the handbrake, the lights, and the gears by hand.
-     boss(1);el('introRounds').children[1].click();check(text('introFacts').includes('zaļajā zonā')&&text('introFacts').includes('sliki'),'the rules of a drag, and slicks');el('introGo').click();t=landed(t);run(5);
+     // The drag against Mārtiņš: the handbrake, the lights, and the gears by hand.
+     boss(0);el('introRounds').children[1].click();check(text('introFacts').includes('zaļajā zonā')&&text('introFacts').includes('sliki'),'the rules of a drag, and slicks');el('introGo').click();t=landed(t);run(5);
      const lamp=()=>el('lights').dataset.on;check(!el('lights').hidden&&lamp()==='wait'&&el('count').hidden,'the lights wait for the handbrake');
      key('Space');run(5);check(lamp()==='red','red');release('Space');run(2);check(lamp()==='wait'&&text('lightsText').includes('Par agru'),'too early');
      key('Space');key('KeyW');for(let i=0;i<100&&lamp()!=='green';i++)run(1);check(lamp()==='green'&&text('speed')==='0'&&!el('shifts').hidden&&el('shifts').dataset.zone==='red','green, still on the handbrake, revs too high');
@@ -537,7 +537,7 @@ function test(){
      check(!el('results').hidden&&text('resultsOrder').includes('Tu')&&!text('resultsOrder').includes('nefinišēja'),'finished the race '+el('results').hidden+text('resultsTitle')+text('resultsOrder')+text('raceTimer')+' '+text('speed')+text('raceInfo')+text('distance'));
      run(1);check(aim()?.textContent==='Braukt tālāk','results');
      hit('left');check(aim()===el('resultsCareer'),'to the left');hit('a');check(!el('career').hidden,'career from the results');hit('b');check(el('overlay').hidden,'closed');
-     const waits=()=>{el('toast').textContent='';for(let i=0;i<250;i++)if(free())return true;return false};
+     const waits=()=>{el('toastText').textContent='';for(let i=0;i<250;i++)if(free())return true;return false};
      check(waits()&&!told(),'after it he hears where it is repaired: '+text('toast'));check(waits()&&!told(),'again when something took its place');run(70);check(told(),'he has read it');check(!waits(),'only once');
      hit('menu');check(!el('menu').hidden&&aim().matches('[data-close]'),'pause on resume');
      for(let i=0;i<6&&aim()!==el('goSettings');i++)hit('down');check(aim()===el('goSettings'),'settings with the pad');

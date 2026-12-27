@@ -99,6 +99,8 @@ const events=[
  {id:'gatis',route:'gatis',rivals:['gatis']},
  {id:'barons',route:'barons',rivals:['barons']},
  {id:'dzirnavas',route:'dzirnavas',rivals:['maiznieks','vietejais']},
+ {id:'piecas',route:'piecas',rivals:['vietejais','liepajnieks'],night:true},
+ {id:'kiwi',route:'kiwi',rivals:['maiznieks','lauksaimnieks']},
  {id:'diena1',route:'diena1',rivals:['maiznieks','vietejais']},
  {id:'vecpils',track:vecpilsRoute,rivals:['lauksaimnieks','ilze','maiznieks']},
  {id:'diena2',route:'diena2',rivals:['lauksaimnieks','maiznieks']},
@@ -110,7 +112,7 @@ const events=[
 // his lane; its figures in balance.js are under the name with a 2. `drift` is in drift.js.
 const seconds=[
  {id:'arvids2',route:'arvids2',rivals:['arvids'],drag:true},
- {id:'velta2',route:'velta2',rivals:['velta'],drag:true},
+ {id:'velta2',route:'velta2',rivals:['velta']},
  {id:'eduards2',rivals:['eduards'],drift:true},
  {id:'anda2',route:'anda2',rivals:['anda'],drag:true},
  {id:'dubults2',rivals:['eriks','tomass'],drift:true},
@@ -142,7 +144,7 @@ const sliders=[
 /** And the radars, where the sum of the speeds counts. */
 const trapped=[{id:'radars1',route:'radars1',rivals:['ilze','ivo','zane']},{id:'radars2',route:'radars2',rivals:['ilze','ivo','zane']}];
 /** The knock-out: `out`, the last one of every lap leaves the race. */
-const knockouts=[{id:'izkrit1',route:'izkrit1',rivals:['lauksaimnieks','ilze','maiznieks'],out:true}];
+const knockouts=[{id:'izkrit1',route:'izkrit1',rivals:['lauksaimnieks','ilze','maiznieks'],out:true},{id:'parka',route:'parka',rivals:['lauksaimnieks','ilze','maiznieks'],out:true}];
 /** Follow the leader: no route at all, see leader.js. */
 const duels=[{id:'lideris1',rivals:['zane'],duel:true}];
 events.push(...seconds,...strangers,...trapped,...knockouts,...street,...duels,...sliders,{id:'sakums',rivals:['spainis'],story:true,lead:6},{id:'ligo',rivals:['ligonis'],track:ligoRoute}); // lead: the Golf stands where film/scene02.js needs it

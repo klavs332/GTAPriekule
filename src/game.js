@@ -102,9 +102,10 @@ const waiting=[];
 let loading=true;
 // For an error in the middle of a drive, see the end of this file.
 const CODE=document.currentScript?.src||'',another=retries();let inFrame=false,resume=null;
-function notify(s,duration=2100){
- if(loading)return void waiting.push([s,duration]); // shown when the picture is there
- $('toast').textContent=s;$('toast').classList.add('visible');
+function notify(s,duration=2100,destination){
+ if(loading)return void waiting.push([s,duration,destination]); // shown when the picture is there
+ const pin=destination&&matchMedia('(pointer:coarse) and (orientation:landscape) and (max-height:590px)').matches;
+ $('toast').classList.toggle('destination',!!pin);$('toastText').textContent=pin?destination:s;$('toast').classList.add('visible');
  clearTimeout(message);
  message=setTimeout(()=>{
    message=0;$('toast').classList.remove('visible');

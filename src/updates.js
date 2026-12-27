@@ -5,6 +5,39 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.326',date:'27.12.2026.',title:'Telefonā vairāk vietas ceļam — Martas zvani, uzaicinājumi un līkumi',changes:[
+  ['Telefonā vairāk vietas ceļam',
+   'Turot telefonu guļus, Martas zvanu vari pieņemt ar zaļo klausuli vai noraidīt ar sarkano. Bez skaņas Martas teiktais parādās pa divām rindām',
+   'Sacīkšu uzaicinājumu atver ar karodziņu augšējā labajā stūrī. Blakus redzi, cik sekundes atlikušas',
+   'Izvēloties mērķi, tā nosaukums parādās virs mazās kartes',
+   'Līkuma norāde un laiks redzami vienā joslā ekrāna augšā']
+ ],tip:'pieskaries karodziņam un spied “Piedalīties”, ja gribi braukt.'},
+ {version:'1.325',date:'27.12.2026.',title:'Vidējas balvas, kamēr visas sacīkstes ir vaļā un vēl 2 jaunumi',changes:[
+  ['Balvas citās sacīkstēs',
+   'Grūtākās sacīkstes zem “Citas sacīkstes” tagad maksā vidējas balvas, jo tās var braukt jau no pirmās dienas',
+   'Bosu un ielas draga balvas paliek tādas pašas'],
+  ['Mazāk rāvienu, kad garām brauc citi',
+   'Datorā citu spēlētāju auto sagatavojas jau sākuma lapā, tāpēc satiekot jaunu modeli, bilde mazāk apstājas',
+   'Telefonā cita spēlētāja auto parādās pa daļām sagatavots, nevis viss vienā kadrā'],
+  ['Policija mēģina nogriezt ceļu',
+   'No otrā līmeņa uz platām ielām viena ekipāža var apdzīt, iegriezties priekšā un piebremzēt',
+   'No trešā līmeņa brīvajā braukšanā vienu no atpalikušajiem auto var aizstāt policijas VW T5. Tas aizšķērso vienu joslu un pēc apbraukšanas dzenas pakaļ',
+   'Rācijā dzirdēsi, pa kuru pusi tevi apdzīs. Policisti ziņo arī par tavu bremzēšanu, ātruma uzņemšanu un virziena maiņu']
+ ],numbers:[['Lielais fināls, pirmā uzvara','1000 €','350 €'],['Pēdējā nakts, pirmā uzvara','900 €','350 €'],['Pēdējā nakts, atkārtoti','600 €','250 €'],['Policijas auto kopā ar blokādi','līdz 4','līdz 3'],['Rācijas frāzes','10','25'],['Īsākais laiks starp blokādēm 5. līmenī','22 s','10 s']]},
+ {version:'1.324',date:'27.12.2026.',title:'Xbox palaiž to pašu 3D pilsētu arī bez WebGL 2 un vēl 2 jaunumi',changes:[
+  ['Xbox var braukt arī bez WebGL 2',
+   'Xbox pārlūkā Edge atver priekule.autobums.lv/x un spied “Spēlēt”',
+   'Ja WebGL 2 nav pieejams, spēle pati izmēģina WebGL 1. Paliek tā pati Priekule, auto un skats aiz tā',
+   'Ja nav pieejama neviena WebGL versija, 3D skatu zīmē konsoles procesors. Attēls ir mazāk ass un var raustīties',
+   'Abos vienkāršotajos režīmos stāsts turpinās bez filmām'],
+  ['Pa P135 uz Vaiņodi',
+   'No Priekules pa Vaiņodes ielu līdz Vaiņodei ir 4 km. Ceļmalā attālumu rāda zilas zīmes',
+   'Izbrauc Tirgoņu un Brīvības ielu līdz bijušajai stacijai. Vaiņodē un tās apkārtnē ir 1268 ēkas un 493 meklējamas adreses',
+   'Spied M un izvēlies “Vaiņodes stacija” vai meklē adresi, piemēram, “Vaiņode, Brīvības iela 2A”'],
+  ['Policijas VW Transporter T5',
+   'No trešā vajāšanas līmeņa brīvajā braukšanā ceļu var aizšķērsot Valsts policijas busiņš ar zilām un sarkanām bākugunīm',
+   'Gar busiņa aizmuguri paliek vismaz 2,5 m plata sprauga. Rācijā uzzināsi, kura josla ir bloķēta']
+ ]},
  {version:'1.323',date:'27.12.2026.',title:'Melnā saraksta pirmais boss tagad ir 10. Mārtiņš un vēl 1 jaunums',changes:[
   ['10. Mārtiņš',
    'Melnā saraksta pirmais boss tagad ir Mārtiņš, un viņš ir 10. vietā',

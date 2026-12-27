@@ -87,10 +87,13 @@
  <nav>
   <button id="pause" title="Izvēlne (Esc)" aria-label="Pauze un izvēlne"><svg><use href="#pause-icon"/></svg></button>
  </nav>
- <div id="clock" hidden><span id="lap"></span><strong id="timer"></strong><small id="record"></small></div>
  <div id="haze" hidden></div>
  <div id="wallet"><b id="money"></b><span id="time"></span><small id="fps" hidden></small><button id="live" class="live" title="Kas tagad spēlē (Tab)" aria-expanded="false" aria-controls="who" hidden></button><button id="catsButton" class="live" title="Čats ar visiem (Enter)" aria-label="Čats ar visiem" aria-expanded="false" aria-controls="cats" hidden><svg><use href="#talk-icon"/></svg><i id="catsNew"></i></button><div id="fpsPanel" hidden><b id="fpsNow"></b><dl><div><dt>10 % zemākie</dt><dd id="fpsLow10">–</dd></div><div><dt>1 % zemākie</dt><dd id="fpsLow1">–</dd></div><div><dt>Kadrs</dt><dd id="fpsTime">–</dd></div><div><dt>Garākais</dt><dd id="fpsLongest">–</dd></div></dl><div class="fpsPlot"><canvas id="fpsGraph" width="540" height="150"></canvas><i>33 ms</i><i>17 ms</i></div></div></div>
- <div id="race" hidden><strong id="racePlace"></strong><span id="raceLap" hidden></span><div><b><span id="raceTimer"></span> <em id="raceGap"></em></b><span id="raceInfo"></span></div><i id="duelBar" hidden><b></b></i><ol id="raceOrder"></ol></div>
+ <div id="pace">
+  <div id="bend" hidden><svg id="bendIcon" viewBox="0 0 48 48" aria-hidden="true"><path id="bendArrow"/></svg><div><strong><span id="bendBrake" hidden>Bremzē pēc </span><b id="bendLeft"></b></strong><span id="bendText"></span></div></div>
+  <div id="clock" hidden><span id="lap"></span><strong id="timer"></strong><small id="record"></small></div>
+  <div id="race" hidden><strong id="racePlace"></strong><span id="raceLap" hidden></span><div><b><span id="raceTimer"></span> <em id="raceGap"></em></b><span id="raceInfo"></span></div><i id="duelBar" hidden><b></b></i><ol id="raceOrder"></ol></div>
+ </div>
  <ol id="board" hidden aria-label="Punkti"></ol>
  <div id="call" hidden><canvas id="callFace" width="160" height="200"></canvas><b id="callName"></b><span id="callText"></span></div>
  <div id="chat" hidden><b id="chatName"></b><span id="chatText"></span></div>
@@ -117,7 +120,7 @@
    <div class="actions"><button id="stallSell"><span></span><kbd class="onkey">X</kbd><kbd class="onpad" data-pad="x">X</kbd></button><button id="stallMore"><span>Gadalaiks</span><kbd class="onkey">G</kbd><kbd class="onpad" data-pad="y">Y</kbd></button><button id="stallGo" class="gold"><span></span><kbd class="onkey">Enter</kbd><kbd class="onpad" data-pad="a">A</kbd></button></div>
   </div>
  </div>
- <div id="meetCall" hidden role="status"><b id="meetTitle"></b><button id="meetGo" class="gold"><kbd class="onkey" data-bind="enter">E</kbd><kbd class="onpad" data-button="enter">X</kbd><span id="meetText"></span></button><button id="meetNo" hidden>Nē</button></div>
+ <div id="meetCall" hidden role="status"><button id="meetPeek" aria-expanded="false" aria-controls="meetTitle meetGo" aria-label="Sacīkšu uzaicinājums"><svg><use href="#flag-icon"/></svg><span id="meetSeconds"></span></button><b id="meetTitle"></b><button id="meetGo" class="gold"><kbd class="onkey" data-bind="enter">E</kbd><kbd class="onpad" data-button="enter">X</kbd><span id="meetText"></span></button><button id="meetNo" hidden>Nē</button></div>
  <button id="prompt" hidden><kbd class="onkey" data-bind="enter">E</kbd><kbd class="onpad" data-button="enter">X</kbd><b id="promptText"></b></button>
  <div id="dyno" hidden>
   <div class="dynoHead"><b>Jaudas stends</b><span id="dynoState"></span></div>
@@ -130,7 +133,6 @@
  <div id="mission" hidden><svg><use id="missionIcon"/></svg><div><b id="missionName"></b><span id="missionInfo"></span></div><strong id="missionTime"></strong><span id="cargo" hidden><b id="eggsLeft"></b><small>olas</small><i><u id="eggsLoad"></u></i></span></div>
  <div id="action" hidden><svg><use id="actionIcon"/></svg><div><b id="actionText"></b><i><u id="actionBar"></u></i></div></div>
  <div id="trap" hidden role="status"><i></i><svg viewBox="0 0 96 60" aria-hidden="true"><rect x="1" y="1" width="94" height="58" rx="6" fill="#fff"/><rect x="4" y="4" width="88" height="52" rx="4" fill="none" stroke="#111" stroke-width="2.4"/><path d="M19 20h15l4-8h20l4 8h15v28H19z" fill="none" stroke="#111" stroke-width="3.4" stroke-linejoin="round"/><circle cx="48" cy="33" r="9.5" fill="none" stroke="#111" stroke-width="3.4"/><circle cx="48" cy="33" r="3.6" fill="#111"/><path d="M66 25.500h6v3.500h-6z" fill="#111"/></svg><div><strong><b id="trapSpeed"></b> km/h</strong><span><b id="trapPoints"></b><span id="trapMore"></span></span></div></div>
- <div id="bend" hidden><svg id="bendIcon" viewBox="0 0 48 48" aria-hidden="true"><path id="bendArrow"/></svg><div><strong id="bendLeft"></strong><span id="bendText"></span></div></div>
  <div id="drift" hidden><small>DRIFTS</small><strong id="driftPoints"></strong><span id="driftInfo"></span></div>
  <div id="capGot" hidden role="status"><canvas id="capIcon"></canvas><strong id="capCount"></strong><b id="capPay"></b></div>
  <div id="who" hidden role="region" aria-labelledby="whoHead">
@@ -147,7 +149,7 @@
   <button id="outdatedMore">Pieejama jaunāka versija</button>
   <button id="outdatedGo">Atjaunot</button><button id="outdatedClose" aria-label="Samazināt paziņojumu"><svg><use href="#close"/></svg></button>
  </div>
- <div id="toast" role="status"></div>
+ <div id="toast" role="status"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22S4 14 4 10a8 8 0 1 1 16 0c0 4-8 12-8 12ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg><span id="toastText"></span></div>
  <button id="radar" data-tip="map" aria-label="Atvērt Priekules karti" title="Karte (M)"><canvas id="mini" width="424" height="424"></canvas></button>
  <div class="credits">© OpenStreetMap contributors · © LĢIA · © VZD</div>
  <div id="controls"><div class="onkey"><kbd data-bind="gas">W</kbd><kbd data-bind="left">A</kbd><kbd data-bind="brake">S</kbd><kbd data-bind="right">D</kbd> Braukt</div><div class="onkey"><kbd data-bind="career">O</kbd> Melnais saraksts</div><div class="onkey"><kbd>Esc</kbd> Izvēlne</div><div class="onkey"><kbd data-bind="garage">K</kbd> Garāžas</div><div class="onkey"><kbd data-bind="camera">C</kbd> Kamera</div><div class="onkey"><kbd data-bind="map">M</kbd> Karte</div><div class="onkey"><kbd>Tab</kbd> Kas spēlē</div><div class="onkey catsKey"><kbd>Enter</kbd> Čats</div><div class="onpad"><kbd data-button="gas">RT</kbd> Gāze</div><div class="onpad"><kbd data-button="brake">LT</kbd> Bremzes</div><div class="onpad"><kbd data-button="hand">A</kbd> Rokasbremze</div><div class="onpad"><kbd data-button="camera">Y</kbd> Kamera</div><div class="onpad"><kbd data-button="map">View</kbd> Karte</div><div class="onpad"><kbd data-pad="menu">Menu</kbd> Pauze</div></div>
@@ -165,9 +167,14 @@
 <div id="tour" hidden role="region" aria-label="Pamācība">
  <div class="tourWho"><b>Marta</b><small id="tourCount"></small><strong id="tourAway"></strong></div>
  <p id="tourText" role="status"></p>
+ <p id="tourCaption" aria-hidden="true"></p>
  <div id="tourAbout" hidden><svg viewBox="0 0 24 24"><use href="#call-icon"/></svg><b id="tourTopic"></b><i aria-hidden="true"><u></u><u></u><u></u><u></u><u></u></i></div>
  <div id="tourKeys"></div>
- <div class="tourDo"><button id="tourSkip">Izlaist</button><button id="tourNext" class="gold">Tālāk<kbd class="onkey">Enter</kbd><kbd class="onpad" data-button="enter">X</kbd></button></div>
+ <div class="tourDo"><button id="tourSkip">Izlaist</button>
+  <svg class="decline" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16v-3Q12 4 21 13v3l-5 1-1-4a12 12 0 0 0-6 0l-1 4Z"/></svg>
+  <svg class="hang" aria-hidden="true"><use href="#close"/></svg>
+  <svg class="answer" aria-hidden="true"><use href="#call-icon"/></svg>
+  <button id="tourNext" class="gold">Tālāk<kbd class="onkey">Enter</kbd><kbd class="onpad" data-button="enter">X</kbd></button></div>
 </div>
 <section id="overlay" hidden>
  <div id="menu" hidden class="card" role="dialog" aria-labelledby="menuTitle">

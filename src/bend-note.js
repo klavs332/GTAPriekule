@@ -19,6 +19,7 @@ export function bendNote($){
    was=b.apex;box.dataset.level=b.level;$('bendArrow').setAttribute('d',arrowPath(b.angle));
    $('bendIcon').style.transform=b.way<0?'scaleX(-1)':'';write($('bendText'),bendText(b));
   }
-  const text=b.late?'Bremzē!':b.stop&&b.left>=8?'Bremzē pēc '+bendMetres(b.left):bendMetres(b.left);if(text!==said)write($('bendLeft'),said=text);
+  $('bendBrake').hidden=b.late||!b.stop||b.left<8;
+  const text=b.late?'Bremzē!':bendMetres(b.left);if(text!==said)write($('bendLeft'),said=text);
  }};
 }

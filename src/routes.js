@@ -13,7 +13,7 @@ const STEP=2,OUT=80; // metres between points, and from the finish to the end of
  * one lap: the road comes back to its start and is driven so many times. */
 export const plans=[
  {id:'arvids',name:'Dzirnavu līkumi (R)',about:'Vaiņodes, Dzirnavu, Dambja un Aizputes iela',via:[[664.64,187.55],[44.16,-152.61],[-288.93,33.01],[-189.91,-606.6]],skip:82,length:2306},
- {id:'velta',name:'Pie friziera',about:'Brīvības, Parka un Galvenā iela',via:[[1111,-830],[782,-869],[635,-606],[168,-779],[-184,-857]]},
+ {id:'velta',name:'Piecas ielas (R)',about:'Skolas, Galvenā, Parka, Raiņa un Aizputes iela',via:[[-186,-900],[-184.7,-803],[-187,-714],[36,-626],[541,-442],[635,-606],[974,-479],[1111,-830],[782,-869]],skip:0,length:1830},
  {id:'eduards',name:'Cauri aplim',about:'Uzvaras iela, aplis un Aizputes iela',via:[[79,612],[-206,374],[-257,-87],[-190,-612],[-167,-1300]],length:1500},
  {id:'anda',name:'Skolas aplis',about:'Raiņa, Dārza, Parka un Brīvības iela',via:[[1080,-317],[863,-249],[-187,-714],[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169]]},
  {id:'dubults',name:'Centra aplis',about:'Galvenā, Parka un Brīvības iela',via:[[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779],[-184,-857]]},
@@ -21,6 +21,8 @@ export const plans=[
  {id:'gatis',name:'No Vaiņodes šosejas līdz centram',about:'P135 taisne, aplis un cauri visam centram',via:[[1428,159],[508,195],[-288,74],[-257,-87],[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779]]},
  {id:'barons',name:'Pilsētas caurbrauciens',about:'Visa Priekule, aplis un P135 taisne',via:[[979,-1160],[601,-1452],[402,-1169],[782,-869],[635,-606],[168,-779],[-184,-857],[-257,-87],[508,195],[1428,159]],length:4700},
  {id:'dzirnavas',name:'Dzirnavu līkumi',about:'Aizputes, Vaiņodes, Dambja un Dzirnavu iela',via:[[-192.21,-509.82],[-288.91,78.4],[44.16,-152.61],[664.64,187.55]],skip:6,length:2342},
+ {id:'piecas',name:'Piecas ielas',about:'Skolas, Galvenā, Parka, Raiņa un Aizputes iela',night:true,via:[[1111,-830],[974,-479],[635,-606],[541,-442],[36,-626],[-187,-714],[-184,-857],[-167,-1300]],skip:0,length:1830},
+ {id:'kiwi',name:'Kiwi aplis',about:'Raiņa, Tirgoņu, Galvenā un Ķieģeļu iela',via:[[36.41,-626.16],[134.25,-601.75],[323,-527],[384,-698],[137,-740],[36.41,-626.16],[134.25,-601.75]],skip:0,length:920,laps:3},
  {id:'diena1',name:'Parka loks',about:'Parka un Brīvības iela',via:[[323,-527],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779]]},
  {id:'diena2',name:'Caur apli uz P135',about:'Aizputes iela, aplis un P135',via:[[-167,-1300],[-190,-612],[-257,-87],[508,195],[1022,180]]},
  {id:'nakts1',name:'Brīvības nakts sprints',about:'Brīvības iela no viena gala līdz otram',night:true,via:[[1549,-1099],[1111,-830],[782,-869],[402,-1169],[-167,-1681]]},
@@ -28,7 +30,7 @@ export const plans=[
  {id:'nakts3',name:'Lietuvas šoseja',about:'P114 no robežas puses līdz pilsētas ziemeļiem',night:true,skip:60,via:[[825,1350],[506,984],[79,612],[-206,374],[-257,-87],[-190,-612],[-167,-1681]]},
  // The drags: a quarter of a mile, and as much again to slow down.
  {id:'arvids2',name:'Drags 1',about:'402 metri pa Liepājas ielu',via:[[-192.4,-857.56],[-579.01,-1275.41]],skip:46,length:402},
- {id:'velta2',name:'P135 taisne uz apli',about:'402 metri pilsētas virzienā',via:[[1349,156],[508,195]],length:402},
+ {id:'velta2',name:'Veltas loks',about:'Raiņa, Tirgoņu, Galvenā un Ķieģeļu iela',via:[[134.25,-601.75],[323,-527],[384,-698],[-57,-842],[-53.42,-741.29],[36.41,-626.16],[134.25,-601.75],[323,-527]],skip:0,length:1230,laps:3},
  {id:'anda2',name:'Aizputes šoseja no pilsētas',about:'402 metri uz ziemeļiem',skip:40,via:[[-167,-1681],[-152,-2500]],length:402},
  {id:'ligo2',name:'Durbes ceļš uz pilsētu',about:'402 metri Priekules virzienā',skip:20,via:[[-1021,-1764],[-633,-1336]],length:402},
  {id:'gatis2',name:'P135 taisne no apļa',about:'402 metri uz Vaiņodes pusi',via:[[508,195],[1349,156]],length:402},
@@ -47,6 +49,7 @@ export const plans=[
   radars:[[242,BEND],[642,1],[1382,1],[2328,BEND],[3042,1],[3476,BEND],[3802,1],[4176,BEND],[4606,1],[5172,1]]},
  // The knock-out. Klavs drew it: whoever is the last over the line is out, so four cars need three laps.
  {id:'izkrit1',name:'Apkārt depo',about:'Galvenā, Ķieģeļu, Raiņa un Aizputes iela',via:[[-57.12,-842.39],[136.86,-740.06],[-184.55,-845.04],[62.06,-819.29]],skip:2,length:952,laps:3},
+ {id:'parka',name:'Parka kvartāls',about:'Raiņa, Parka, Galvenā un Tirgoņu iela',via:[[372,-522],[541,-442],[635,-606],[384,-698],[323,-527],[372,-522],[541,-442]],skip:0,length:876,laps:3},
  // The drags of the people who wait beside the road, each from where he stands.
  ...racers.map(({id,road,about,via,skip})=>({id,name:road,about,via,skip,length:402}))
 ];
@@ -86,12 +89,18 @@ function way(from,to,before){
  }
  throw Error('Nav ceļa trasei');
 }
-/** Points every STEP metres along the line: x, z, half the road width. */
-function dense(list){
- const out=[[...list[0].p,list[0].w/2]];let left=STEP;
+/** One round of a line that comes back to a junction it has been at, in metres. */
+function lapOf(list){
+ const at=new Map();let l=0;
+ for(let i=0;i<list.length;i++){if(i)l+=Math.hypot(list[i].p[0]-list[i-1].p[0],list[i].p[1]-list[i-1].p[1]);if(at.has(list[i].p))return l-at.get(list[i].p);at.set(list[i].p,l)}
+ throw Error('Trase nav aplis');
+}
+/** Points every STEP metres along the line, or every `step`: x, z, half the road width. */
+function dense(list,step=STEP){
+ const out=[[...list[0].p,list[0].w/2]];let left=step;
  for(let i=1;i<list.length;i++){
   const [ax,az]=list[i-1].p,[bx,bz]=list[i].p,d=Math.hypot(bx-ax,bz-az);let t=left;
-  for(;t<=d;t+=STEP)out.push([ax+(bx-ax)*t/d,az+(bz-az)*t/d,list[i].w/2]);
+  for(;t<=d;t+=step)out.push([ax+(bx-ax)*t/d,az+(bz-az)*t/d,list[i].w/2]);
   left=t-d;
  }
  return out;
@@ -103,7 +112,8 @@ function make(plan,nodes){
 }
 /** A route along these points {p,w}: `p` where, `w` the width of the road there. `plan.at`: the gates by their points of the track, `plan.dense`: the points come STEP metres apart already. */
 function lay(plan,list){
- let all=(plan.dense||dense(list)).slice((plan.skip||0)/STEP);
+ // A lap is a whole number of points, so they stand a hair closer or wider and its end meets its beginning.
+ let all=(plan.dense||dense(list,plan.laps?STEP*lapOf(list)/plan.length:STEP)).slice((plan.skip||0)/STEP);
  // The grid needs a few metres of road behind the start line.
  const first=12,{laps}=plan,round=laps&&plan.length/STEP;
  // Every lap is the very same road, and after the last one it goes on into another.

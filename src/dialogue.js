@@ -62,6 +62,10 @@ export const bosses={
   intro:['Trīs apļi, četri auto. Kas pēdējais pār līniju, tas brauc mājās.','Te nevajag būt pirmajam. Vajag nebūt pēdējam. Līdz trešajam aplim.','Depo vilcieni vairs nestāv. Toties pēdējais te vienmēr izkāpj.'],
   win:['Visi izkrita, tu paliki. Nauda tava.','Labi, tu esi pēdējais. Šoreiz tas skaitās labi.'],
   lose:['Pēdējais vagons atkabināts.','Tev bija jāapdzen tikai viens. Tikai viens!','Pietura “Izkrišana”. Lūdzu, izkāpiet.']},
+ parka:{
+  intro:['Trīs apļi ap kvartālu. Pēdējais katrā aplī iet mājās kājām.','Četri stūri, četri auto. Līdz finišam tiks viens.'],
+  win:['Visi izkrita, tu paliki. Nauda tava.','Labi, tu esi pēdējais. Šoreiz tas skaitās labi.'],
+  lose:['Parkā ir soliņš. Pagaidi tur, kamēr pārējie pabeidz.','Tev bija jāapdzen tikai viens. Tikai viens!','Kvartāls turpinās, bet bez tevis.']},
  lideris:{
   intro:['Trases nav. Kur es griežu, tur tu brauc. Ja redzi.','Kurš ved pirmais, to izlozēsim. Ko viens sakrāj, to otrs dedzina.','Karti vari mest ārā. Skaties uz maniem lukturiem.'],
   win:['Labi, tu brauc, es sekoju. Nauda tava.','Kur tu pazudi? Es vēl meklēju to pagriezienu.'],
