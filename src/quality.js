@@ -127,9 +127,11 @@ function lateFrames(aim){
  return {
   /** The size has changed for another reason. */
   anew(){share=windows=0;trial=null},
-  /** `times` of one window. Returns the size that suits better than `value`, or that one. */
-  see(times,value,lowest,middle){
-   const n=times.reduce((a,t)=>a+(t>1.5*Math.max(aim,middle)),0),seconds=times.reduce((a,b)=>a+b,0);
+  /** `times` of one window. Returns the size that suits better than `value`, or that one.
+   * `ticks` of the screen make one frame, see evenPace(). A late one takes one more: twice the time after one tick, but only half more after two and a third after three. */
+  see(times,value,lowest,middle,ticks){
+   const long=ticks>1?1+.65/ticks:1.5;
+   const n=times.reduce((a,t)=>a+(t>long*Math.max(aim,middle)),0),seconds=times.reduce((a,b)=>a+b,0);
    hush-=seconds;windows++;share+=(n-share)/Math.min(windows,8);
    if(trial&&windows>=8){
     const {size,was}=trial;trial=null;
@@ -145,7 +147,7 @@ function lateFrames(aim){
  };
 }
 /** `lowest` is the smallest share of the full width and height, 0..1, `known` what suited this device last time,
- * `rate` the frames a second to aim at, `even`: a phone, where single late frames count as well. */
+ * `rate` the frames a second to aim at, `even`: single late frames count as well, as on a phone. */
 export function pictureQuality(lowest,known=1,rate=60,guarded=false,even=false){
  const aim=1/rate,slow=aim*1.068,smooth=aim*1.032;
  let value=known>=lowest&&known<1?known:1,times=[];
@@ -154,9 +156,12 @@ export function pictureQuality(lowest,known=1,rate=60,guarded=false,even=false){
  let start=null,bottom=0;              // where the present way down began, and seconds spent at the end of it
  let steps=[];                         // [size, mean] before each step of that way
  let useless=null;                     // fewer pixels did not help: {mean, left}
+ let ticks=1;
  const single=even?lateFrames(aim):null;
  return {
   get value(){return value},
+  /** How many ticks of the screen each frame takes now, see evenPace(). */
+  set ticks(n){ticks=n},
   /** Fewer pixels cannot help any further: it is at the end of its way, or they do not matter. */
   get spent(){return !!useless||value<=lowest+.001},
   /** The screen itself shows no more than 30: fewer pixels have changed nothing. */
@@ -172,7 +177,7 @@ export function pictureQuality(lowest,known=1,rate=60,guarded=false,even=false){
    // A few long frames are streets being prepared. Fewer pixels would not help them.
    const usual=times.sort((a,b)=>a-b).slice(0,-3),mean=usual.reduce((a,b)=>a+b,0)/usual.length,middle=times[WINDOW>>1];
    const brief=settled&&times[WINDOW-16]<=slow&&mean>slow;
-   const defer=brief&&!deferred,better=single&&mean<=slow?single.see(times,value,lowest,middle):value;
+   const defer=brief&&!deferred,better=single&&mean<=slow?single.see(times,value,lowest,middle,ticks):value;
    deferred=brief;
    times=[];rest-=total;raised+=total;
    if(useless&&((useless.left-=total)<0||mean>useless.mean*1.15))useless=null;
