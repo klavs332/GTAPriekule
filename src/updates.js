@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.433',date:'27.12.2026.',title:'Ultra vairs nepaliek graudaina ātrā ekrānā',changes:[
+  ['Ultra vairs nepaliek graudaina',
+   'Ar kadru izvēli “Līdz 140” Ultra un Ultra+ bilde paliek asa, un ēnas un gaismas vairs nepazūd',
+   'Ja gribi pēc iespējas vairāk kadru, izvēlies grafiku “Parasta”']
+ ]},
  {version:'0.432',date:'27.12.2026.',title:'Tomass ir 6.: savas sacīkstes un cīņa, Ēriks 5',changes:[
   ['6. Tomass un viņa radari',
    'Tomass un Ēriks melnajā sarakstā tagad ir divi atsevišķi bosi: Tomass ir 6., Ēriks 5',
