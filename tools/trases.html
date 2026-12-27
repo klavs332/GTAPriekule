@@ -869,13 +869,13 @@ const BOSSES=[
   {id:'drifts4',m:'drifts',as:'Drifts, naktī',n:'Drifts Vaiņode-Smilšu',night:true,game:6,say:'No Vaiņodes ielas asfalta pa kreisi Smilšu ielas grantī, bez barjerām.'}],fight:[
   {id:'tomass-1',m:'radari',as:'Radari',n:'Lidlauka skrējiens (R)',game:4},
   {id:'tomass-2',m:'sprints',as:'Sprints',n:'Sprints līdz parkam',game:{via:[[127.64,654.45],[214.37,308.22],[1393.56,-151.94],[818.75,-679.88],[1198.82,-1604.29]],skip:8,len:4744},say:'No Uzvaras ielas pa Vaiņodes, Smilšu, Dārza, Raiņa, Rīta un Zāļu ielu līdz Parka ielas galam. 43 % ir grants.'}]},
- {id:'eriks',place:5,name:'Ēriks',likes:'Apļi, tikai pa asfaltu',need:3,races:[
-  {id:'tirgonu',m:'aplis',as:'Apļi',n:'Tirgoņu aplis',laps:4,plan:{via:[[36.41,-626.16],[359.78,-634.73],[36.41,-626.16],[291.29,-533.66]],skip:76,len:918},say:'Ķieģeļu, Raiņa, Tirgoņu un Galvenā iela, viss asfalts. Īss, četri asi stūri.'},
-  {id:'raina',m:'aplis',as:'Apļi, naktī',n:'Raiņa aplis',laps:3,night:true,plan:{via:[[9.77,-829.58],[322.57,-526.68],[-180.46,-857.17],[249.03,-747.12]],skip:26,len:1468},say:'Galvenā, Tirgoņu, Raiņa un Aizputes iela, viss asfalts.'},
+ {id:'eriks',place:5,name:'Ēriks',likes:'Apļi, pamatā asfalts',need:3,races:[
   {id:'uzvaras',m:'aplis',as:'Apļi',n:'Uzvaras aplis',laps:2,plan:{via:[[-231.33,98.45],[412.19,832.45],[-46.84,135.13]],skip:18,len:2472},say:'Vaiņodes iela, Lietuvas šoseja un Uzvaras iela, viss asfalts. Ātrākais no visiem.'},
-  {id:'berzu',m:'aplis',as:'Apļi',n:'Bērzu aplis',laps:2,plan:{via:[[-192.4,-857.56],[-1034.3,-1006.72],[-319.92,-996.94]],skip:22,len:2566},say:'Liepājas, Bērzu, Paplakas un Aizputes iela, viss asfalts.'}],fight:[
-  {id:'eriks-1',m:'aplis',as:'Apļi',n:'Raiņa aplis (R)',laps:3,of:'raina',rev:true},
-  {id:'eriks-2',m:'aplis',as:'Apļi',n:'Bērzu aplis (R)',laps:2,of:'berzu',rev:true}]},
+  {id:'raina',m:'aplis',as:'Apļi, naktī',n:'Raiņa aplis',laps:3,night:true,plan:{via:[[9.77,-829.58],[322.57,-526.68],[-180.46,-857.17],[249.03,-747.12]],skip:26,len:1468},say:'Galvenā, Tirgoņu, Raiņa un Aizputes iela, viss asfalts.'},
+  {id:'ozolu',m:'izkrisana',as:'Izkrišana',n:'Ozolu kvartāls',laps:3,plan:{via:[[-670,-1226],[-944,-1678],[-1181,-1651],[-1076,-1170],[-849,-1127],[-670,-1226],[-944,-1678]],skip:0,len:2048},say:'Lauku, Liepājas, Bērzu un Ozolu iela, viss asfalts.'},
+  {id:'lideris-e',m:'lideris',as:'Duelis',n:'Līdera duelis 2',plan:{duel:[-546.7,-649.5,1.407]},say:'Sākums Paplakas ielā uz centra pusi. Trases nav, ceļu izvēlas līderis.'}],fight:[
+  {id:'eriks-1',m:'aplis',as:'Apļi',n:'Bērzu aplis',laps:2,plan:{via:[[-192.4,-857.56],[-1034.3,-1006.72],[-319.92,-996.94]],skip:22,len:2566},say:'Liepājas, Bērzu, Paplakas un Aizputes iela, viss asfalts.'},
+  {id:'eriks-2',m:'aplis',as:'Apļi',n:'Raiņa aplis (R)',laps:3,of:'raina',rev:true}]},
  {id:'ligo',name:'E.Z',likes:'Grants, tikai Līgo trasē',need:3,races:[
   {id:'ligo1',m:'ligo',as:'Apļi',n:'Līgo pamataplis',laps:3,joker:0,game:0},
   {id:'ligo2',m:'ligo',as:'Apļi',n:'Līgo ar Džokeru',laps:3,joker:1,game:0},
@@ -935,7 +935,7 @@ function base(r){
   else say='Ceļš ir no “'+b.n+'” un mainās tai līdzi, kamēr te neko nemaini.'}
  else if(mode==='ligo'){S=blank();S.joker=r.joker;say='Līgo trase jau ir spēlē, te var mainīt apļus un barjeras.'}
  else if(r.game!==undefined){if(typeof r.game==='number')sample(r.game);else{S=blank();lay(r.game.via,r.game.skip,r.game.len)}say='Šī trase jau ir spēlē.'}
- else{S=blank();if(r.plan)lay(r.plan.via,r.plan.skip,r.plan.len)} // drawn already, but not in the game yet
+ else{S=blank();if(r.plan?.duel)S.duel=r.plan.duel.slice();else if(r.plan)lay(r.plan.via,r.plan.skip,r.plan.len)} // drawn already, but not in the game yet
  S.fest=false;S.night=!!r.night;if(r.laps)S.laps=r.laps;return say+(r.more||'')}
 /** Takes a race of the list onto the map. */
 function enter(r){
