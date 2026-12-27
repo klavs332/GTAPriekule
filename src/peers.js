@@ -10,7 +10,7 @@ import {lampGlass} from './night.js';
 import {wrap} from './town.js';
 import {pick,poor} from './device.js';
 import {DOING} from './net.js';
-import {farCar,isFar} from './far-car.js';
+import {farCar,isFar,wholeCars} from './far-car.js';
 
 /** The name over a car, and above it in a colour of its own what the player is busy with ({text,color}). */
 export function label(name,doing=null,dev=false){
@@ -71,7 +71,7 @@ const CALM=3,NEAR=5,STILL=10,CLOSE=90;
  * shaders of a new model and returns a function that tells whether they are there.
  */
 export function peers(scene,prepare=()=>()=>true){
- const shown=new Map(),spare=new Map(),eye=new T.Vector3(); // spare: looks -> [model]
+ const shown=new Map(),spare=new Map(),eye=new T.Vector3(),whole=wholeCars(); // spare: looks -> [model]
  let expected=[],timer=0,making=null,fresh=''; // the one car being built, {key,work}, and the looks of the last one until somebody has it
  function*make(o){
   const auto=yield*carSteps(o.kind,{remote:true,color:o.color,plate:o.plate,rust:o.rust,neon:o.neon,kit:o.kit,livery:o.livery,patrol:!!o.police&&!o.unmarked,height:o.height,rims:o.rims,rimStyle:o.rimStyle,rimColor:o.rimColor,offset:o.offset,rearOffset:o.rearOffset});
@@ -129,6 +129,12 @@ export function peers(scene,prepare=()=>()=>true){
   const present=new Set(list.map(p=>p.id));
   for(const id of [...shown.keys()])if(!present.has(id))drop(id);
   let built=false,named=false,next=null,near=Infinity;
+  whole.clear();const view=camera.matrixWorld.elements;
+  for(const o of list){
+   const p=shown.get(o.id),dx=o.x-camera.position.x,dz=o.z-camera.position.z;
+   // Not those behind the camera: they are not drawn.
+   if(p&&!o.ghost&&dx*view[8]+dz*view[10]<3)whole.add(Math.sqrt(dx*dx+dz*dz),!!p.far?.shown);
+  }
   for(const o of list){
    let p=shown.get(o.id);
    if(!p||p.kind!==o.kind||p.name!==o.name||p.color!==o.color||p.rust!==o.rust||p.neon!==o.neon||p.kit!==o.kit){
@@ -170,7 +176,7 @@ export function peers(scene,prepare=()=>()=>true){
    if(away>=300)continue;
    // Its far shape is made when it is first needed, a millisecond in a frame. A ghost is see-through, there every part would show.
    if(!o.ghost&&!p.ready){
-    const far=isFar(away,camera.fov,p.far?.shown);
+    const was=!!p.far?.shown,far=isFar(away,camera.fov,was)||whole.far(away,was);
     if(far&&!p.far?.mesh&&!built){built=true;p.far??=Object.assign(farCar(p.auto),{worn:worn(p)});if(p.far.work())p.farReady=prepare(p.far.mesh)}
     if(p.farReady?.())p.farReady=null;
     p.far?.show(far&&!p.farReady);
