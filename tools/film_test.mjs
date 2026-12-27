@@ -103,7 +103,8 @@ test('Every boss with a scene has it, and each of them can be seen again',()=>{
  const ids=M.scenes.map(s=>s.id),wired=[...Object.values(M.AFTER).flat(),...Object.values(M.BEFORE).flat().map(([id])=>id),'atlikums','atlikums-golfs','pirma-vizite'];
  assert.deepEqual([...new Set(wired)].sort(),[...ids].sort());assert.equal(new Set(ids).size,ids.length);
  for(const id of [...Object.keys(M.AFTER),...Object.keys(M.BEFORE).map(k=>k.replace(/2$/,''))])assert.ok(M.ladder.some(e=>e.id===id),id);
- const first=s=>M.BEFORE.barons2.filter(([,when])=>when(s)).length;assert.equal(first({wins:{}}),0);assert.equal(first({wins:{barons:1}}),1);
+ // The last race of a boss is always the second one, so its scene needs no condition.
+ assert.ok(!M.BEFORE.barons&&M.BEFORE.barons2[0][1]({wins:{}})&&M.BEFORE.gatis[0][1]({wins:{}}));
 });
 test('The calls of a race: his face at the start, a laugh when he passes, and Tomass does not give himself away too early',()=>{
  const g=M.script('gatis');assert.equal(g({what:'start'}),'g_iet');assert.deepEqual([1,2,3].map(()=>g({what:'passing',who:'Gatis'})),['g_garam1','g_garam2','g_garam1']);assert.equal(g({what:'side',who:'Gatis'}),null);

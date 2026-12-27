@@ -42,7 +42,7 @@ const S4='s4' in specs; // until the Audi is in the game Gatis gives his Golf
  * to it, `tuned`, or opens a car lot, see lots.js, and Gatis does both. Only E.Z and Klāvs have neither: they pay more. `whom` is his name as the object of "beat".
  * Ordinary races open along the way (`after` = bosses beaten) unless ALL_OPEN, those with `night` run only
  * in the dark, and `type` 'drags' is a drag and 'drifts' a drift contest against strangers, and 'radars' a race where the speeds at the radars count, 'izkrisana' a knock-out: the last one of every lap is out, 'lideris' a duel without a course, see leader.js, 'ielas' a drag against somebody who waits beside the road, see street-racers.js: that is for the money alone and counts for no boss. Every boss has a second race too, see `seconds`, and may have `more`: all have to be won in
- * one go, in the order of `rounds`, and whoever leaves in between begins with the first again. `first` names the type that comes first. `prize` is paid once, `again` for every later win, `lost` for turning up, which a boss does not pay.
+ * one go, in the order of `rounds`, and whoever leaves in between begins with the first again. All their money comes with the last win. `first` names the type that comes first. `prize` is paid once, `again` for every later win, `lost` for turning up, which a boss does not pay.
  */
 export const events=[
  {id:'arvids',boss:true,place:10,name:'Mārtiņš',whom:'Mārtiņu',car:'VW Golf 3',likes:'Drags',need:{races:2},type:'sprints',level:'Iesācējam',talk:'arvids',prize:400,again:160},
@@ -265,7 +265,8 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
  // Also when his car came into the game only after he was beaten.
  for(const e of ladder.slice(0,s.beaten))if(e.wins&&!old.cars?.[e.wins])deliver(e.wins,e.tuned);
  // The races won in a row against the next boss. Not stored: closing the game is leaving, too.
- let bout={boss:null,won:0};const fought=boss=>bout.boss===boss?bout.won:0;
+ // `money` is what they bring, paid out only when he is beaten: until then a win is not counted in `wins` either.
+ const NONE={boss:null,won:0,money:0};let bout=NONE;const fought=boss=>bout.boss===boss?bout.won:0;
  let knock={left:0,worst:0};const felt=new WeakSet();
  let since=0,changed=false,kept=!!saved; // kept: something is stored already
  /** Seconds pass for the cars whose rust comes back. Those of the player's that are rotten through again just now. */
@@ -410,8 +411,10 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   before(id){const boss=bossOf(find(id));if(!boss||ladder.indexOf(boss)<s.beaten)return null;const now=c.round(boss);return now.id===id?null:now},
   /** The boss with whom he is in the middle of a fight, something won and something left, or null. */
   get fight(){return bout.won?bout.boss:null},
+  /** The euros that wait until this boss is beaten. */
+  get purse(){return bout.money},
   /** He drives off between two races of a boss: the next time it begins with the first one. Returns that boss, null when there was no fight. */
-  walkOff(){const boss=c.fight;bout={boss:null,won:0};return boss},
+  walkOff(){const boss=c.fight;bout=NONE;return boss},
   /** Has the next boss heard enough of the player? */
   get ready(){const e=c.next();return !!e&&c.asks(e).left===0},
   /** What this boss wants: `have` won of the `need` he asks for, `left` to go, and `of` how many there are when they are his own. */
@@ -459,21 +462,21 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   flush(){if(changed)c.store()},
   /** `time` is the seconds of a race, or the points of a drift contest or of the radars. */
   finish(id,won,time){
-   const e=find(id),boss=bossOf(e),first=won&&!s.wins[id],money=won?first?e.prize:e.again:time&&!boss?e.lost:0; // standing still on the grid pays nothing, and neither does losing to a boss
+   const e=find(id),boss=bossOf(e),live=!!boss&&boss===c.next(),first=won&&!s.wins[id],worth=first?e.prize:e.again;let money=won?live?0:worth:time&&!boss?e.lost:0; // standing still on the grid pays nothing, and neither does losing to a boss
    let unlocked=[],car=null,lot=null,left=null,beat=false;
    if(boss!==c.fight)c.walkOff();
    const record=won&&(!s.best[id]||(byPoints(e)?time>s.best[id]:time<s.best[id]));
    if(won){
     s.story=TOLD; // whoever wins races has begun without it
     const before=events.filter(x=>c.open(x.id));
-    s.wins[id]++;if(record)s.best[id]=time;
+    if(!live)s.wins[id]++;if(record)s.best[id]=time;
     if(!boss){if(common(e))s.races++}
-    else if(ladder.indexOf(boss)===s.beaten){
+    else if(live){
      // Every win leaves the next race, and only the last one beats him.
-     const list=rounds(boss),n=fought(boss);if(list[n].id===id)bout={boss,won:n+1};
+     const list=rounds(boss),n=fought(boss);if(list[n].id===id)bout={boss,won:n+1,money:bout.money+worth};
      left=list[fought(boss)]||null;
      if(!left){
-      bout={boss:null,won:0};
+      money=bout.money;for(const r of list)s.wins[r.id]++;bout=NONE;
       // The next one may have been beaten already, when the order was another.
       do s.beaten++;while(ladder[s.beaten]&&rounds(ladder[s.beaten]).every(r=>s.wins[r.id]));
       beat=true;s.races=0;s.prize=boss.id;lot=lotOf(boss)||null;
