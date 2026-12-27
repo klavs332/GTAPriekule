@@ -22,7 +22,7 @@ import {paging} from './paging.js';
 import {bladeView} from './in-view.js';
 import {isLandmark} from './landmarks.js';
 import {landmarkOf} from './ahead.js';
-import {carSteps,makeCar} from './cars.js';
+import {carSteps} from './cars.js';
 import {atOnce,gradual,left} from './steps.js';
 import {scuffPaint} from './scuffs.js';
 import {cabinWork,later} from './cabin-finish.js';
@@ -260,14 +260,24 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  function keyOf(kind){return kind+JSON.stringify(lookOf(kind)??0)}
  function ahead(kind){
-  if(spare&&(!kind||spare.key!==keyOf(kind))){spare.auto.dispose();spare=null}
+  if(spare&&(!kind||spare.key!==keyOf(kind))){spare.auto?.dispose();spare=null}
   if(!kind||spare)return;
-  spare=Object.assign(built(kind),{key:keyOf(kind)}); // the same object: ready() replaces itself on it
+  spare=Object.assign(growing(kind),{key:keyOf(kind)}); // the same object: ready() replaces itself on it
  }
  /** A car whose shaders are begun in the next frame and not all at once: ready() works on them until it says true. */
- function built(kind){
-  const made=build(kind);speedFx.protect(made.auto.group);made.auto.connectMirrors(reflected.texture);
+ function built(kind,made=build(kind)){
+  speedFx.protect(made.auto.group);made.auto.connectMirrors(reflected.texture);
   made.ready=()=>{made.ready=prepare(made.auto.group)};return made;
+ }
+ /**
+  * The same, but the car itself is built a few milliseconds a frame as well: at once it takes up to a quarter of a second, and a phone stood still for
+  * more than a second. Nothing moves meanwhile, so it may be more than left() gives. whole() builds the rest at once, for whoever takes it sooner.
+  */
+ function growing(kind){
+  const work=gradual(parts(kind)),go=ms=>later(()=>work.work(ms)),made={
+   whole(){if(!made.auto){go(Infinity);built(kind,Object.assign(made,work.made))}return made},
+   ready(){if(go(light?12:8))made.whole()}};
+  return made;
  }
  /** Is the car asked for with ahead() finished? Works on it for a few milliseconds. Also true when there is nothing to wait for. */
  function finished(kind){
@@ -276,7 +286,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   return !spare.ready;
  }
  /** The glass that can break and the scratches are part of the shaders, so they come with the car. */
- function build(kind){const auto=later(()=>makeCar(kind,lookOf(kind)));scuffPaint(auto.chassis);return {auto,glass:breakableGlass(auto,sizeOf({kind}),kind)}}
+ function build(kind){return later(()=>atOnce(parts(kind)))}
+ function*parts(kind,look=lookOf(kind)){const auto=yield*carSteps(kind,look);yield;scuffPaint(auto.chassis);return {auto,glass:breakableGlass(auto,sizeOf({kind}),kind)}}
  /**
   * The new car is his at once. During play the old one is still seen in its place until the shaders of the new one are there:
   * drawn without them the picture stood still, up to five seconds. `change` is null or {old,made}.
@@ -287,7 +298,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   let old=null;
   if(body){const from=auto,hurt=damage;old={group:body,drop(){scene.remove(from.group);hurt.dispose();from.dispose()}}}
   if(change){old.drop();old=change.old;change=null} // chosen again before the last one was ever seen
-  const made=spare?.key===keyOf(kind)?spare:gentle?built(kind):build(kind),{glass}=made;if(made===spare)spare=null;
+  const made=spare?.key===keyOf(kind)?spare.whole?.()||spare:gentle?built(kind):build(kind),{glass}=made;if(made===spare)spare=null;
   auto=made.auto;body=auto.group;car.kind=kind;size=dimensions[kind];
   damage=carDamage({car:auto,kind,size:sizeOf(car),scene,ground:surfaceAt,blocked,glass,onGlass,shatter:debris.shatter});
   if(car.blows)car.blows.length=0;
