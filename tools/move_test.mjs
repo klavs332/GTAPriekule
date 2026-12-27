@@ -22,11 +22,15 @@ function leave(at,storage,{skip=false,still=false}={}){
   const url=new URL(at,OLD),intro=url.pathname!=='/parcelt',link={},button={};
   const page=movePage(MOVE.to,intro),code=/<script>([\s\S]*)<\/script>/.exec(page)[1];
   assert.equal(page.includes('id="skip"'),intro);
+  if(intro){
+    assert.ok(page.includes('<span>'+MOVE.from+'</span>'));
+    assert.ok(page.includes('<span>'+new URL(MOVE.to).host+'</span>'));
+  }
   let to='',timer,delay;
   vm.runInNewContext(code,{
     location:{pathname:url.pathname,search:url.search,hash:url.hash,replace(u){to=u}},
     localStorage:storage,URLSearchParams,TextEncoder,btoa,
-    document:{getElementById:id=>id==='a'?link:button,querySelector:()=>({getContext:()=>null})},
+    document:{getElementById:id=>id==='a'?link:button},
     matchMedia:()=>({matches:still}),setTimeout(fn,ms){timer=fn;delay=ms},clearTimeout(){timer=null}
   });
   if(intro){

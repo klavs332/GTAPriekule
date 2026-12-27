@@ -437,7 +437,10 @@ function load(game,folder){
   const br=apart?zlib.brotliCompressSync(apart.shell):packed('.br',zlib.brotliDecompressSync);
   let files=null;if(apart)files=shelf(apart.files,fd,folder);else fs.closeSync(fd);
   // Browsers that take Brotli get the small page and keep the rest. Others, and curl, get everything in one file.
-  const sent={icon:icon&&Buffer.from(icon[1],'base64'),size:page.length,hash:assetId(page),files,br:br&&whole(br),gzip:gz()||whole(zlib.gzipSync(page,{level:9}))};
+  // The first picture of #front is the map. Include it inline so the transfer needs no other requests.
+  const front=page.subarray(0,1000000).indexOf('<main id="front"');
+  const map=front<0?'':page.toString('latin1',front,front+80000).match(/<img src="(data:image\/webp;base64,[A-Za-z0-9+/=]+)"/)?.[1];
+  const sent={map,icon:icon&&Buffer.from(icon[1],'base64'),size:page.length,hash:assetId(page),files,br:br&&whole(br),gzip:gz()||whole(zlib.gzipSync(page,{level:9}))};
   page=null; // the functions above would hold it
   return sent;
 }
@@ -510,234 +513,180 @@ function muzika(game,packed){
 
 /** The old address and the new one. PARCELTS=1 (server/domens.sh) makes the old one send everybody on. */
 export const MOVE={from:'priekule.autobums.lv',to:'https://nfspriekule.lv'};
-// The server is deployed as one file. Keep the whole intro here so the old address needs no game assets.
-function driveThroughTunnel(still){
-  const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
-  if(!ctx)return;
-  const car=document.querySelector('#car'),start=performance.now();
-  const flames=document.querySelector('#flames');
-  let w,h,sky,road;
-  function resize(){
-    const scale=Math.min(devicePixelRatio,1600/innerWidth,1500/innerHeight);
-    w=canvas.width=Math.round(innerWidth*scale);h=canvas.height=Math.round(innerHeight*scale);
-    ctx.translate(w/2,h*.61);
-    sky=ctx.createRadialGradient(0,0,0,0,0,h*.53);
-    sky.addColorStop(0,'#ffecb4');sky.addColorStop(.08,'#ff793d');sky.addColorStop(.28,'#774051');
-    sky.addColorStop(.56,'#1b2b44');sky.addColorStop(1,'#060914');
-    road=ctx.createLinearGradient(0,0,0,h*.4);
-    road.addColorStop(0,'#ff9b56');road.addColorStop(.18,'#573041');road.addColorStop(.5,'#182036');road.addColorStop(1,'#050813');
-  }
-  resize();addEventListener('resize',resize);
-  function line(color,width,x,y,u,v){
-    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke();
-  }
-  const ramp=x=>Math.min(1,Math.max(0,x));
-  function frame(now){
-    const t=still?3:(now-start)/1000,boost=ramp((t-.93)/1.35),exit=ramp((t-4.32)/.93);
-    const distance=t*.32+boost*boost*1.1+Math.max(0,t-2.28)*2.75;
-    const size=Math.min(innerWidth*.88,innerHeight*.82)*(.51+.49*(1-boost)**3-.51*exit**3);
-    const fire=Math.sin(boost*Math.PI)+Math.sin(exit*Math.PI);
-    flames.style.opacity=fire;
-    flames.setAttribute('transform','translate(0 207) scale(1 '+fire*(1+.13*Math.sin(t*84))+')');
-    car.style.width=size+'px';
-    const drift=still?0:Math.sin(3*t-1.5)*(1-ramp(t/3));
-    car.style.transform='translate('+(-50+10*drift)+'%,-34%) rotate('+drift*4+'deg)';
-    ctx.fillStyle=sky;ctx.fillRect(-w/2,-h,w,h);
-    ctx.fillStyle=road;ctx.fillRect(-w/2,0,w,h);
-    // Road markings and the illuminated ribs of the tunnel, projected towards the viewer.
-    for(const side of [-1,1]){
-      ctx.save();ctx.scale(side,1);
-      const far=Math.max(w,h);
-      for(const y of [-.84,-.74,-.47,-.22,-.16,-.10,.09,.13,.17,.3]){
-        line('#10152266',h*.01,0,0,far,far*y);
-      }
-      for(let i=32;i>=0;i--){
-        const z=i+1-(distance%1),x=h*.81/z,y=x*.15;
-        if(x>far*3)continue;
-        ctx.globalAlpha=Math.min(1,5/z);
-        line('#070b1799',x*.043,x,y,x,-x*.58);
-        line('#0c112099',x*.043,x,-x*.58,x*.69,-x*.89);
-        line('#0c112099',x*.043,x*.69,-x*.89,0,-x*.89);
-        const next=x*z/(z+.64);
-        for(const [a,b,color] of [[.45,-.89,'#a8e8ff'],[1,-.38,'#66cfff'],[1,.06,'#ff6c21'],[.93,.15,'#ff9748'],[.48,.15,'#b4d7ed']]){
-          ctx.globalAlpha*=.14;
-          line(color,x*.054,x*a,x*b,next*a,next*b);
-          ctx.globalAlpha*=6;
-          line(color,x*.012,x*a,x*b,next*a,next*b);
-          line('#fff',x*.003,x*a,x*b,next*a,next*b);
-          ctx.globalAlpha=Math.min(1,5/z);
-        }
-        line('#ff793755',x*.04,x*.99,y*1.25,x*.96,y*1.65);
-      }
-      // Light trails stretch on acceleration.
-      for(let i=1;i<=86;i++){
-        const f=(i*.618+distance*.21)%1,x=far*f*f,slope=Math.sin(i*37)*.68+.03;
-        ctx.globalAlpha=f*(.25+.65*boost);
-        line(i%3?'#ff8b47':'#bdeaff',.5+i%4*.00075*h,x,x*slope,x*(1.02+boost*.16),x*slope*(1.02+boost*.16));
-      }
-      // Sparks leave the tyres on launch and fade as they fly past the camera.
-      for(let i=1;i<=65;i++){
-        const f=(i*.397+t*(.8+i%6*.12))%1,x=size*w/innerWidth*.32+f*f*far*.7;
-        const y=h*.117+f*h*(.16+.2*Math.sin(i*51));
-        ctx.globalAlpha=(1-f)*Math.min(1,fire+boost*.6);
-        line(i%3?'#ff8b21':'#fff3ba',1+i%3,x,y,x+f*h*.065,y+f*h*.014);
-      }
-      ctx.restore();
-    }
-    // A burst of light as the car heads into the tunnel.
-    if((boost>0&&boost<1)||exit>0){
-      ctx.fillStyle='rgba(255,215,163,'+(.34*Math.sin(boost*Math.PI)**6+.95*exit**6)+')';
-      ctx.fillRect(-w/2,-h,w,h*2);
-    }
-    if(!still&&t<5.6)requestAnimationFrame(frame);
-  }
-  frame(start);
-}
-
-const moveIntro=host=>`
+// The old address serves only this page. Reuse the printed map from the game without loading any game code.
+const atlas=(host,map)=>`
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#060813;color:white;font:700 14px Arial,sans-serif;overflow:hidden}
-canvas,.shade{position:fixed;inset:0;width:100%;height:100%}
-.shade{background:linear-gradient(#030612dc,rgba(4,8,18,.54) 35%,transparent 58%,transparent 72%,#030612ee),radial-gradient(ellipse at 50% 58%,transparent 40%,#03061299)}
-header{position:fixed;inset:4% 4.5% auto;display:flex;align-items:center;justify-content:space-between}
-strong{font:bold italic clamp(14px,2vw,24px) Arial;letter-spacing:-.06em}
-strong:before,b:before,b:after{content:"";display:inline-block;width:.23em;height:.75em;transform:skew(-22deg);background:#ff722b;box-shadow:-.36em 0 #ff722b,-.72em 0 #ff722b;margin:0 .4em 0 .9em}
-button{color:white;background:#09101eb3;border:1px solid #fff5;border-radius:4px;padding:0 16px;height:42px;font:inherit;cursor:pointer}
-button:hover,button:focus-visible{background:#ff712c;color:#060813}
-main{position:fixed;top:33%;left:50%;width:min(90vw,132vh);transform:translate(-50%,-50%);text-align:center}
-b{display:block;font-size:clamp(11px,min(2.6vw,2.4vh),22px);letter-spacing:.3em;text-transform:uppercase;margin-bottom:min(2.3vh,3vw)}
-b:before,b:after{margin:0 1.4em}
-b:after{margin:0 .5em 0 1.7em}
-a{display:block;color:white;text-decoration:none}
-a svg{overflow:visible;display:block;width:100%;filter:drop-shadow(0 5px 0 #140e19) drop-shadow(0 0 24px #ff5b211f)}
-#old{position:fixed;top:33%;left:50%;width:100%;text-align:center;font:bold italic min(7vw,10vh) Arial;letter-spacing:-.05em;transform:translate(-50%,-50%);animation:depart 1.35s both}
-#old b{color:#ff9157}
-main{animation:arrive .64s 1.73s both}
-#car{position:fixed;top:61%;left:50%;width:min(42vw,42vh);transform:translate(-50%,-34%);overflow:visible}
-footer{position:fixed;bottom:6%;width:100%;text-align:center;font-size:clamp(12px,1.8vh,17px);letter-spacing:.02em}
-footer div{margin:14px auto 0;width:min(64vw,320px);height:4px;background:#ffffff30;transform:skew(-26deg)}
-footer div:after{content:"";display:block;width:100%;height:100%;background:#ff722b;box-shadow:0 0 12px #ff5f21;transform-origin:left;animation:rev 5.6s linear both}
-@keyframes rev{from{transform:scaleX(0)}}
-@keyframes depart{0%,74%{opacity:1;transform:translate(-50%,-50%);filter:blur(0)}to{opacity:0;transform:translate(-50%,-50%) scale(2.6);filter:blur(8px)}}
-@keyframes arrive{from{opacity:0;transform:translate(-50%,-50%) scale(.75)}65%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}}
-/* A slanted print wipe, followed by the three slices of the new wordmark. */
-canvas{transform-origin:50% 61%;animation:bank 2.8s both}
-@keyframes bank{0%{transform:scale(1.34) rotate(-5deg)}44%{transform:scale(1.15) rotate(3deg)}64%{transform:scale(1.38) rotate(-6deg)}}
-.print,.finish{position:fixed;inset:0;pointer-events:none;overflow:hidden}
-.print{animation:cut 1.05s 1s both;background:#ff6424}
-.print:before,.print:after,.finish:before{content:"";position:absolute;inset:-50%;transform:rotate(-12deg) skewX(-20deg)}
-.print:before{background:radial-gradient(circle,#110d1a 26%,transparent 29%) 0 0/7px 7px;mask-image:linear-gradient(90deg,black,transparent 56%,black)}
-.print:after{background:repeating-linear-gradient(90deg,#090b15 0 2%,transparent 2% 3%,#090b15 3% 3.5%,transparent 3.5% 5%,#090b15 5% 15%,transparent 15% 34%);animation:stripes 1.05s 1s both}
-.print svg{position:absolute;left:50%;top:50%;width:min(85vw,132vh);overflow:visible;animation:hit 1.05s 1s both}
-@keyframes cut{0%{clip-path:polygon(0 0,0 0,-55% 100%,-55% 100%)}32%,63%{clip-path:polygon(0 0,155% 0,100% 100%,-55% 100%)}100%{clip-path:polygon(155% 0,155% 0,100% 100%,100% 100%)}}
-@keyframes stripes{0%{transform:translateX(-22%) skew(-24deg)}32%,62%{transform:translateX(5%) skew(-24deg);opacity:0}100%{transform:translateX(42%) skew(-24deg)}}
-@keyframes hit{0%{transform:translate(-130%,-50%) rotate(-9deg) scale(2)}34%{transform:translate(-50%,-50%) rotate(-9deg) scale(.93)}64%{transform:translate(-50%,-50%) rotate(-9deg)}100%{transform:translate(50%,-50%) rotate(-9deg) scale(1.5)}}
-.slice{--accent:#ff712b;animation:slide .58s 1.76s both}
-.slice:nth-of-type(2){--x:90%;animation-delay:1.85s}
-.slice:nth-of-type(3){animation-delay:1.94s}
-@keyframes slide{from{transform:translateX(var(--x,-90%));opacity:0}70%{transform:translateX(1%);opacity:1}}
-.echo{--accent:none;fill:none;stroke:#ff854b;stroke-width:1.8;animation:echo .8s 2.17s both}
-.echo.down{--y:115%}
-@keyframes echo{from{opacity:0}18%{opacity:.95}to{opacity:0;transform:translateY(var(--y,-115%))}}
-.shade{animation:darken .65s 4.9s both}
-@keyframes darken{to{background-color:#060813}}
-.finish{animation:flag .72s 4.88s both;background:#080a14}
-.finish:before{background:repeating-conic-gradient(#fff6e8 0 25%,#0a0c17 25% 50%) 0 0/min(22vw,28vh) min(22vw,28vh);animation:race .72s 4.88s both}
-@keyframes flag{0%{clip-path:polygon(-60% 0,0 0,-60% 100%,-120% 100%)}to{clip-path:polygon(160% 0,225% 0,165% 100%,100% 100%)}}
-@keyframes race{from{transform:translateX(-22%) rotate(-12deg) skewX(-20deg)}}
-@media(max-height:460px){header{top:2%}footer{bottom:3%}footer div{margin-top:7px}main,#old{top:36%}}
-@media(prefers-reduced-motion:reduce){main,canvas,.shade,.slice,footer div:after{animation:none}#old,.print,.echo,.finish{display:none}}
+body{margin:0;overflow:hidden;background:#f8f3e5;color:#111927;font-family:Arial,sans-serif}
+#paper{position:fixed;inset:0;overflow:hidden;--blue:#1748ed}
+#paper:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent 23%,#87643413 24.9%,#fff9 25%,transparent 26%,transparent 71%,#87643416 74.9%,#fff9 75%,transparent 77%),linear-gradient(0deg,transparent 44%,#87643413 49.8%,#fff9 50%,transparent 52%);mix-blend-mode:multiply}
+#map{position:absolute;width:1600px;height:900px;transform-origin:0 0;will-change:transform}
+#map image{filter:grayscale(1) invert(1) brightness(.666) contrast(450%);opacity:.84}
+#map{mix-blend-mode:multiply}
+#map text{font:bold 14px Arial;fill:#56605f;stroke:#f8f3e5;paint-order:stroke;stroke-width:4;letter-spacing:1px}
+#map .town{font:700 28px Georgia,serif;letter-spacing:8px;fill:#172133}
+#old,#a,#gate{position:absolute;left:0;top:0;will-change:transform}
+#old,#a{width:0;height:0;color:#131921}
+#old{font-size:min(3.2vw,5.6vh)}
+#a{font-size:min(6.7vw,11.3vh);color:var(--blue)}
+.sign{position:absolute;white-space:nowrap;bottom:1.04em;padding:.16em .42em .22em;left:0;border:.07em solid #131921;outline:.07em solid #fffef6;border-radius:.16em;box-shadow:0 .12em 0 #111b2c,0 .21em .28em #2e291c35;background:#fffef6;color:#111722;font-weight:700;line-height:1;letter-spacing:-.05em;transform-origin:50% 100%}
+.sign span{display:block;transform:scaleX(.89)}
+#old .sign:after{position:absolute;content:"";background:#e83028;inset:-.06em;clip-path:polygon(0 87%,95% 0,100% 0,100% 12%,5% 100%,0 100%);transform-origin:left;transform:scaleX(var(--cross,0))}
+.post{position:absolute;left:-.055em;bottom:0;background:#111927;width:.11em;height:1.1em}
+.dot{position:absolute;left:0;top:0;width:.45em;height:.45em;border-radius:50%;transform:translate(-50%,-50%);background:currentColor;border:.09em solid #fffef6;box-shadow:0 0 0 .05em currentColor}
+#old .dot{font-size:1.4em}
+.sign small{position:absolute;background:var(--blue);color:white;top:calc(100% + .52em);left:50%;transform:translateX(-50%);border-radius:.2em;outline:.12em solid #fffef6;padding:.36em 1em;font-size:.23em;letter-spacing:.14em;text-transform:uppercase}
+#car{position:absolute;width:min(10vw,16vh);pointer-events:none;filter:drop-shadow(1px 3px 1px #0f17354d)}
+
+#a .dot:before,#a .dot:after{position:absolute;content:"";inset:-1em;border:1px solid currentColor;border-radius:50%;animation:ripple 1.4s 2.85s both}
+#a .dot:after{animation-delay:3.15s}
+@keyframes ripple{from{transform:scale(.15)}to{transform:scale(1.35);opacity:0}}
+#gate{width:min(10vw,15vh);text-align:center;font:italic 700 min(1.3vw,2.4vh) Georgia,serif;white-space:nowrap;text-shadow:0 0 4px #fff,0 0 4px #fff}
+#gate svg{display:block;width:100%;margin-bottom:3px}
+#skip{position:absolute;right:4%;top:5%;border:none;background:none;cursor:pointer;font:700 15px Arial;padding:12px;color:#192336;text-decoration:underline;text-underline-offset:5px}
+#credit{position:absolute;bottom:2.5%;left:3%;font-size:11px;color:#34404d;text-decoration:none}
+#compass{position:absolute;left:4%;top:5%;width:clamp(36px,6vw,78px)}
+#grain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.13;mix-blend-mode:multiply}
+#film{position:absolute;inset:auto 0 0;height:4px;background:var(--blue);transform-origin:left;animation:across 5.6s linear both}
+@keyframes across{from{transform:scaleX(0)}}
+@media(min-aspect-ratio:1/1){
+ #old .sign{top:1.04em;bottom:auto}#old .post{top:0}
+}
+@media(max-aspect-ratio:1/1){
+ #map text:not(.town){display:none}
+ #car{width:17vw}
+ .sign small{top:auto;bottom:calc(100% + .52em)}
+ #old .sign{top:auto;bottom:1.04em}#old .post{top:auto}
+ #a .sign{top:1.97em;bottom:auto}#a .post{top:0;height:2em}
+
+ #old{font-size:min(6.6vw,4.4vh)}#a{font-size:min(12.1vw,8.3vh)}
+ #gate{width:min(23vw,13vh);font-size:min(3vw,2vh)}
+}
+@media(prefers-reduced-motion:reduce){#film,#a .dot:before,#a .dot:after{display:none}}
 </style>
-<canvas aria-hidden="true"></canvas><div class="shade"></div>
-<header><strong>NFS PRIEKULE</strong><button type="button" id="skip">Izlaist &nbsp; »</button></header>
-<div id="old" aria-hidden="true"><b>Spēle pārceļas</b>${MOVE.from}</div>
-<main><b>Jaunā adrese</b>
-<a id="a" href="https://${host}/" aria-label="${host}">
-<svg viewBox="0 0 1040 104" aria-hidden="true">
+<main id="paper">
+<svg id="map" viewBox="-950 -390 1600 900" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
  <defs>
- <g id="address">
- <g transform="translate(24 2) skewX(-12)" fill-rule="evenodd">
-  <path d="M0 100V0H26L54 53V0H78V100H52L24 48V100Z"/>
-  <path d="M85 100V0H155V22H112V41H147V63H112V100Z"/>
-  <path d="M162 100V78H210V62H174L162 50V12L174 0H237V22H190V38H225L237 50V88L225 100Z"/>
-  <path d="M244 100V0H309L322 13V54L309 67H271V100ZM271 22V45H295V22Z"/>
-  <path d="M329 100V0H394L407 13V50L393 64L412 100H382L365 66H356V100ZM356 22V44H380V22Z"/>
-  <path d="M417 0H444V100H417Z M451 0H520V22H478V39H514V60H478V78H520V100H451Z"/>
-  <path d="M527 0H554V39H561L580 0H610L584 48L611 100H580L561 60H554V100H527Z"/>
-  <path d="M616 0H643V78H667V0H694V87L681 100H629L616 87Z"/>
-  <path d="M701 0H728V78H764V100H701Z M771 0H840V22H798V39H834V60H798V78H840V100H771Z"/>
-  <path fill="var(--accent)" d="M847 77H872V100H847Z M879 0H906V78H942V100H879Z M930 0H959L971 69L984 0H1012L988 100H954Z"/>
- </g></g>
- <clipPath id="top"><rect width="1040" height="37"/></clipPath>
- <clipPath id="mid"><rect y="36" width="1040" height="34"/></clipPath>
- <clipPath id="base"><rect y="69" width="1040" height="35"/></clipPath>
+  <pattern id="grid" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M0 100V0H100" stroke="#626e8238" stroke-width="1.5"/><path d="M0 9V0H9" stroke="#5d687671" stroke-width="2"/></pattern>
+  <radialGradient id="fade"><stop offset=".58" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+  <mask id="edges"><rect x="-950" y="-390" width="1600" height="900" fill="url(#fade)"/></mask>
+  <path id="road" d="M-471 163L-442 129Q-421 105 -402 96L-345 71Q-331 65 -308 68A11 11 0 1 1 -288 75Q-261 94 -231 98L225 189Q234 191 237 178Q244 149 225 98Q219 80 202 70L155 50L132 38"/>
  </defs>
- <use class="slice" clip-path="url(#top)" href="#address" fill="white"/>
- <use class="slice" clip-path="url(#mid)" href="#address" fill="white"/>
- <use class="slice" clip-path="url(#base)" href="#address" fill="white"/>
- <use class="echo" href="#address"/><use class="echo down" href="#address"/>
-</svg></a></main>
-<svg id="car" viewBox="-300 0 600 250" aria-hidden="true">
- <defs>
-  <linearGradient id="body" x2="0" y2="1">
-   <stop stop-color="#b2ecff"/><stop offset=".08" stop-color="#264766"/><stop offset=".28" stop-color="#0d1930"/>
-   <stop offset=".38" stop-color="#3d6588"/><stop offset=".45" stop-color="#10162a"/><stop offset=".66" stop-color="#060811"/>
-   <stop offset=".7" stop-color="#273b58"/><stop offset="1" stop-color="#040611"/>
-  </linearGradient>
-  <radialGradient id="red"><stop stop-color="#ff2213"/><stop offset=".5" stop-color="#ff1313" stop-opacity=".45"/><stop offset="1" stop-color="#ff051d" stop-opacity="0"/></radialGradient>
-  <radialGradient id="fire"><stop stop-color="white"/><stop offset=".35" stop-color="#6fffff"/><stop offset="1" stop-color="#1960ff" stop-opacity="0"/></radialGradient>
-  <g id="jet">
-   <ellipse cx="176" cy="24" rx="66" ry="78" fill="url(#fire)"/>
-   <path fill="#edffff" d="M140 0H160L182 85ZM175 0H193L228 72Z"/>
-  </g>
-  <g id="half">
-   <rect x="179" y="146" width="72" height="100" rx="14" fill="#03040b"/>
-   <path fill="#0c1521" stroke="#77a6c1" stroke-width="2" d="M189 96L240 72Q294 64 274 82L223 90L209 100Z"/>
-   <path fill="url(#body)" d="M-1 7Q117 5 146 16Q161 21 217 87Q256 94 259 123L257 157Q269 178 254 222L206 230H-1Z"/>
-   <path fill="#060911" d="M-1 17Q117 16 136 24L183 80H-1Z"/>
-   <path fill="#060811" d="M87 90L99 41H119L111 90ZM-1 37H244L261 30V56L-1 50Z"/>
-   <path stroke="#bcecff" fill="none" stroke-width="3" d="M-2 37H244L261 30M155 25L217 87Q251 93 258 115"/>
-   <path fill="#060710" d="M-1 101H243L226 152L150 157H-1Z"/>
-   <path fill="#02040b" d="M-1 200L132 199L156 179L249 173L244 218L131 226H-1Z"/>
-   <path fill="none" stroke="#ff6a2b" stroke-width="4" d="M259 168L257 203L247 218L198 223M39 219L44 233M81 216L90 230"/>
-   <ellipse cx="153" cy="127" rx="155" ry="54" fill="url(#red)"/>
-   <ellipse cx="153" cy="127" rx="222" ry="6" fill="url(#red)"/>
-   <path stroke="#fd2224" stroke-width="13" fill="none" d="M77 118H228L214 137H106L98 130"/>
-   <path stroke="#ffefdf" stroke-width="5" fill="none" d="M77 118H228L214 137H106L98 130"/>
-   <circle cx="150" cy="207" r="15" fill="#02040b" stroke="#839cc2" stroke-width="4"/>
-   <circle cx="184" cy="207" r="15" fill="#02040b" stroke="#839cc2" stroke-width="4"/>
-   <ellipse cx="161" cy="282" rx="90" ry="59" fill="url(#red)" opacity=".55"/>
-  </g>
- </defs>
- <ellipse cy="235" rx="295" ry="30" fill="#040511" opacity=".8"/>
- <use href="#half"/><use href="#half" transform="scale(-1 1)"/>
- <g id="flames" opacity="0"><use href="#jet"/><use href="#jet" transform="scale(-1 1)"/></g>
- <rect x="-53" y="144" width="106" height="29" fill="#dae5e9" rx="3"/>
- <path fill="#1350a9" d="M-53 144H-41V173H-53Z"/>
- <text y="165" x="6" font-size="18" text-anchor="middle" fill="#080c17">PRIEKULE</text>
+ ${map?`<image x="-950" y="-390" width="1600" height="900" href="${map}" mask="url(#edges)"/>`:''}
+ <rect x="-3000" y="-3000" width="6000" height="6000" fill="url(#grid)"/>
+ <text class="town" x="-128" y="12" text-anchor="middle">PRIEKULE</text>
+ <text transform="translate(-253 -74) rotate(-74)">Aizputes iela</text>
+ <text transform="translate(-126 148) rotate(11)">Vaiņodes iela</text>
+
+
+ <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <use href="#road" stroke="#fffdf3" stroke-width="19"/>
+  <use href="#road" stroke="#777b83" stroke-width="3" stroke-dasharray="3 9"/>
+  <use id="route" href="#road" stroke="#1748ed" stroke-width="11"/>
+ </g>
+
 </svg>
-<footer>Atveram spēli jaunajā adresē<div></div></footer>
-<div class="print" aria-hidden="true">
- <svg viewBox="0 0 480 110">
-  <defs><path id="go" fill-rule="evenodd" d="M0 105L29 5H70L98 105H68L64 84H34L29 105ZM40 62H58L49 25Z
-    M105 5H133V105H105Z M141 5H220V26L176 82H220V105H140V84L184 28H141Z
-    M228 5H256V105H228Z
-    M264 5H344V28H292V44H336V66H292V82H344V105H264Z M351 5H436V29H408V105H379V29H351Z
-    M446 5H478L473 73H451Z M448 81H476V105H448Z"/></defs>
-  <g transform="translate(12 0) skewX(-11)">
-   <g fill="none" stroke="#13101a" stroke-width="1.5"><use href="#go" y="-112"/><use href="#go" y="112"/></g>
-   <use href="#go" x="-4" y="5" fill="#fff5db"/><use href="#go" fill="#080b13"/>
+<div id="gate" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 152 114" aria-hidden="true">
+ <g stroke-linejoin="round" stroke-linecap="round">
+  <path d="M7 46 39 22 58 20V11L67 10V19L86 17V8L95 7V16L108 15 145 48 141 49V100L115 95 11 106V48Z" fill="#fffdf3" stroke="#fffdf3" stroke-width="12"/>
+  <g stroke="#11203a" stroke-width="3" fill="#fffdf3">
+   <path d="M114 32 141 44V99L114 94Z" fill="#164bff"/>
+   <path d="m120 47 5 2v12l-5-2zm11 4 5 2v12l-5-2zm-11 21 5 2v12l-5-2zm11 4 5 2v12l-5-2z" stroke-width="2"/>
+   <path d="m107 15 38 33-27-8Z" fill="#11203a"/>
+   <g transform="skewY(-6)">
+    <path d="M58 31V17H67V31M86 31V17H95V31" fill="#164bff"/>
+    <path d="M57 17H68M85 17H96" stroke-width="4"/>
+    <path d="M11 47H114V107H11Z"/>
+    <path d="M7 48 39 26H107L118 48Z" fill="#164bff"/>
+    <path d="M18 45 39 30M29 45 45 30M40 45 52 30M51 45 59 30M62 45 66 30M73 45V30M84 45 80 30M95 45 87 30M106 45 94 30" stroke-width="1.6"/>
+    <path d="M11 51H114M11 77H114M11 103H114" stroke-width="2"/>
+    <path fill="#11203a" d="M21 57H30V69H21ZM59 57H68V69H59ZM96 57H105V69H96ZM22 102V89A4 4 0 0 1 30 89V102ZM96 102V89A4 4 0 0 1 104 89V102ZM49 107V92A14 14 0 0 1 77 92V107Z"/>
+    <path d="M25 57V69M63 57V69M100 57V69M21 63H30M59 63H68M96 63H105" stroke="#fffdf3" stroke-width="1.7"/>
+    <path d="M53 107V93A10 10 0 0 1 73 93V107" stroke="#164bff" fill="none"/>
+    <path d="M37 59H51V71L46 78V106H41V78L37 71ZM75 59H89V71L85 78V106H80V78L75 71Z" stroke-width="2"/>
+    <path d="M35 59 44 52 53 59ZM73 59 82 52 91 59ZM61 73H65L64 80H62Z" fill="#164bff" stroke-width="2"/>
+    <path d="M45 62V69M83 62V69M38 71H50M76 71H88" stroke-width="2"/>
+   </g>
   </g>
- </svg>
-</div>
-<div class="finish" aria-hidden="true"></div>`;
+ </g>
+</svg><span>Zviedru vārti</span></div>
+<div id="old"><i class="post"></i><i class="dot"></i><div class="sign"><span>${MOVE.from}</span></div></div>
+<a id="a" href="https://${host}/"><i class="post"></i><i class="dot"></i><div class="sign"><span>${host}</span><small>Jaunā adrese</small></div></a>
+<svg id="car" xmlns="http://www.w3.org/2000/svg" viewBox="-50 -25 100 50" aria-hidden="true">
+ <g stroke-linecap="round" stroke-linejoin="round">
+  <path d="M-46-17H-39L-36-21H-20L-17-18H9L13-22 17-18H20L22-21H36L40-17Q47-16 47-8V8Q47 16 40 17L36 21H22L20 18H17L13 22 9 18H-17L-20 21H-36L-39 17H-46Z" stroke="#fffdf3" stroke-width="5" fill="#11203a"/>
+  <g stroke="#11203a" stroke-width="2.4">
+   <path d="M-41-15Q-40-18-33-18H29Q46-18 46-10V10Q46 18 29 18H-33Q-40 18-41 15Z" fill="#164bff"/>
+   <path d="M-40-4H45V4H-40Z" fill="#fffdf3" stroke="none"/>
+   <path d="M-29-12-17-15-20-8V8L-17 15-29 12ZM-12-14H8L15-10H-16ZM-12 14H8L15 10H-16ZM11-10 23-14Q28 0 23 14L11 10Q15 0 11-10Z" fill="#11203a" stroke-width="1.5"/>
+   <path d="M-45-16H-39V16H-45Z" fill="#164bff"/>
+   <path d="M-37-15V-8M-37 15V8" stroke="#ff463e" stroke-width="4"/>
+   <path d="M41-13 43-7M41 13 43 7" stroke="#ffe274" stroke-width="4"/>
+   <path d="M31-10H35M31 10H35M13-17V-21M13 17V21"/>
+   <path d="M16-8 20-9M19-5 21-5" stroke="#fffdf3" stroke-width="1.3"/>
+  </g>
+ </g>
+</svg>
+<svg id="grain" aria-hidden="true"><pattern id="paperTile" width="160" height="160" patternUnits="userSpaceOnUse"><filter id="fibres"><feTurbulence type="fractalNoise" baseFrequency=".73" numOctaves="3" stitchTiles="stitch"/></filter><rect width="160" height="160" filter="url(#fibres)"/></pattern><rect width="100%" height="100%" fill="url(#paperTile)"/></svg>
+<svg id="compass" viewBox="-36 -36 72 72" aria-hidden="true">
+ <circle r="23" fill="#f8f3e5" stroke="#111927"/><path d="M-29 0H29M0 -25V28" stroke="#111927"/>
+ <path fill="#111927" d="M0 -22L8 13L0 8L-8 13Z"/><path fill="#fffdf3" d="M1 -14V7L6 10Z"/>
+ <text text-anchor="middle" y="-26" font-size="12" font-weight="700">Z</text>
+</svg>
+<button type="button" id="skip">Izlaist</button>
+<a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap dalībnieki · LĢIA · VZD</a>
+<div id="film"></div>
+</main>`;
+
+// Project the road and the upright signs from the same world coordinates in metres (tools/start_map.mjs).
+function followRoad(still){
+  const find=id=>document.getElementById(id);
+  const road=find('road'),length=road.getTotalLength(),line=find('route'),car=find('car');
+  const from=road.getPointAtLength(0),to=road.getPointAtLength(length),start=performance.now();
+  const old=find('old'),next=find('a'),gate=find('gate'),map=find('map'),north=find('compass');
+  const clamp=x=>Math.min(1,Math.max(0,x)),ease=x=>clamp(x)**2*(3-2*clamp(x));
+  line.style.strokeDasharray=length;
+  function frame(now){
+    const t=still?5.6:(now-start)/1000,p=ease((t-1)/2.05),distance=length*p;
+    const here=road.getPointAtLength(distance),pull=ease((t-2.44)/1.02);
+    const w=innerWidth,h=innerHeight,tall=w<=h;
+    const angle=(tall?1.52:-.08)+(.035-.24*p)*(1-pull);
+    const base=tall?Math.min(h*.00055,w*.00121):Math.min(w*.00075,h*.0016);
+    const zoom=1+(1-pull)*(.54+1.15*Math.sin(Math.PI*p));
+    const a=base*zoom*Math.cos(angle),b=base*zoom*Math.sin(angle);
+    // Follow the car, then pull back to frame the midpoint of the two signs.
+    const midX=(from.x+to.x)/2,midY=(from.y+to.y)/2;
+    const cx=here.x*(1-pull)+midX*pull,cy=here.y*(1-pull)+midY*pull;
+    const x=w*.5-a*cx+b*cy,y=h*(tall ? .48 : .43+.13*pull)-b*cx-a*cy;
+    const pos=(u,v)=>'translate('+(x+u*a-v*b)+'px,'+(y+u*b+v*a)+'px)';
+    map.style.transform=pos(-950,-390)+' rotate('+angle+'rad) scale('+(base*zoom)+')';
+    north.style.transform='rotate('+angle+'rad)';
+    gate.style.transform=pos(-320,82)+(tall?' translate(43%,-62%)':' translate(-50%,-135%)')+' scale('+Math.min(zoom,1.35)+')';
+    line.style.strokeDashoffset=length-distance;
+    const ahead=road.getPointAtLength(distance+21),behind=road.getPointAtLength(distance-21);
+    const heading=angle+Math.atan2(ahead.y-behind.y,ahead.x-behind.x);
+    const size=ease((t-.75)/.36)*(1-ease((t-2.85)/.31));
+    car.style.transform=pos(here.x,here.y)+' translate(-50%,-50%) rotate('+heading+'rad) scale('+size+')';
+    old.style.transform=pos(from.x,from.y)+' scale('+(1+(tall ? .21 : .50)*(1-p))+')';
+    old.style.setProperty('--cross',ease((t-.57)/.36));
+    const pop=clamp((t-2.92)/.58);
+    next.style.transform=pos(to.x,to.y)+' scale('+(1+(pop-1)**2*(2.8*pop-1))+')';
+    for(const sign of [old,next]){
+      const point=sign===old?from:to;
+      const offset=tall&&pull?pull*(a*(point.x-midX)-b*(point.y-midY)):0;
+      sign.lastElementChild.style.transform='translateX(calc(-50% - '+offset+'px))';
+    }
+    if(t<5.6)requestAnimationFrame(frame);
+  }
+  frame(start);
+  if(still)addEventListener('resize',()=>frame(start));
+}
 
 /** A plain redirect would lose the progress of every guest, because the browser keeps it for each address apart. So this page
  * takes it along behind the #, where src/move-in.js picks it up. Nothing is erased here. Firefox takes links of up to 1 MB:
  * if there is more, the largest ghosts stay behind. */
-export const movePage=(to,intro=true)=>`<!DOCTYPE html><html lang="lv"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NFS Priekule</title><link rel="canonical" href="${to}/">
-${intro?moveIntro(new URL(to).host):`<a id="a" href="${to}/">${to}</a>`}
+export const movePage=(to,intro=true,map='')=>`<!DOCTYPE html><html lang="lv"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NFS Priekule</title><link rel="canonical" href="${to}/">
+${intro?atlas(new URL(to).host,map):`<a id="a" href="${to}/">${to}</a>`}
 <script>(function(){
 var to=${JSON.stringify(to)},l=location,path=l.pathname+l.search,hash=l.hash,d={},i,k;
 if(l.pathname==='/parcelt'){path=new URLSearchParams(l.search).get('uz')||'/';if(path[0]!=='/')path='/';i=path.indexOf('#');hash=i<0?'':path.slice(i);if(i>=0)path=path.slice(0,i)}
@@ -755,7 +704,7 @@ link.onclick=function(e){e.preventDefault();go()};
 document.getElementById('skip').onclick=go;
 document.onkeydown=function(e){if(e.key==='Escape')go()};
 timer=setTimeout(go,still?2200:5600);
-${intro?`(${driveThroughTunnel})(still);`:''}
+${intro?`if(typeof requestAnimationFrame==='function')(${followRoad})(still);`:''}
 })()</script></html>`;
 
 export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,packedRadio=radio,move=null}){
@@ -864,7 +813,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,pa
     // Pages that are still open at the old address keep their connection and their files, only a new visit goes on.
     if(move&&req.headers.host===move.from&&(url==='/'||url==='/Priekule.html'||url==='/parcelt')){
       res.setHeader('Access-Control-Allow-Origin',move.to);res.setHeader('Cache-Control','no-store');
-      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(req.method==='HEAD'?undefined:movePage(move.to,url!=='/parcelt'));return;
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(req.method==='HEAD'?undefined:movePage(move.to,url!=='/parcelt',page.map));return;
     }
     const file=page.files?.get(url);
     if(file){
