@@ -50,7 +50,7 @@ function stand(tyre,type,snow){
 export function curve(table,x){
  if(x<=table[0][0])return table[0][1];
  for(let i=1;i<table.length;i++)if(x<=table[i][0]){
-  const [a,p]=table[i-1],[b,q]=table[i];return p+(q-p)*(x-a)/(b-a);
+  const from=table[i-1],to=table[i],a=from[0],p=from[1];return p+(to[1]-p)*(x-a)/(to[0]-a); // ten times in a step: taking the pairs apart would make garbage
  }
  return table[table.length-1][1];
 }
