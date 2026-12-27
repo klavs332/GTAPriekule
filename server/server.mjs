@@ -596,7 +596,7 @@ strong{font:bold italic clamp(14px,2vw,24px) Arial;letter-spacing:-.06em}
 strong:before,b:before,b:after{content:"";display:inline-block;width:.23em;height:.75em;transform:skew(-22deg);background:#ff722b;box-shadow:-.36em 0 #ff722b,-.72em 0 #ff722b;margin:0 .4em 0 .9em}
 button{color:white;background:#09101eb3;border:1px solid #fff5;border-radius:4px;padding:0 16px;height:42px;font:inherit;cursor:pointer}
 button:hover,button:focus-visible{background:#ff712c;color:#060813}
-main{position:fixed;top:33%;left:50%;width:min(90vw,132vh);transform:translate(-50%,-50%);text-align:center}
+main{position:fixed;left:50%;width:min(90vw,132vh);transform:translate(-50%,-50%);text-align:center}
 b{display:block;font-size:clamp(11px,min(2.6vw,2.4vh),22px);letter-spacing:.3em;text-transform:uppercase;margin-bottom:min(2.3vh,3vw)}
 b:before,b:after{margin:0 1.4em}
 b:after{margin:0 .5em 0 1.7em}
@@ -604,7 +604,14 @@ a{display:block;color:white;text-decoration:none}
 a svg{overflow:visible;display:block;width:100%;filter:drop-shadow(0 5px 0 #140e19) drop-shadow(0 0 24px #ff5b211f)}
 #old{position:fixed;top:33%;left:50%;width:100%;text-align:center;font:bold italic min(7vw,10vh) Arial;letter-spacing:-.05em;transform:translate(-50%,-50%);animation:depart 1.35s both}
 #old b{color:#ff9157}
-main{animation:arrive .64s 1.73s both}
+main{top:30%;animation:arrive .64s 1.73s both}
+del{display:inline-block;position:relative;font:bold italic clamp(17px,min(6.6vw,5.3vh),52px)/1 Arial;letter-spacing:-.04em;color:#e3e7ed;text-decoration:none}
+del:after{content:"";position:absolute;inset:67% -6% auto;height:.13em;background:#ff6925;transform:rotate(-2.5deg);transform-origin:left;clip-path:polygon(0 16%,100% 0,95% 78%,1% 100%);animation:strike .35s 2.44s both}
+main b{display:flex;align-items:center;justify-content:center;gap:1.15em;margin:min(2.4vh,4vw) 0 min(2vh,3vw);font-size:clamp(10px,min(2.7vw,2.1vh),20px);animation:point .3s 2.58s both}
+main b:before,main b:after{margin:0;width:1.6em;height:1.45em;box-shadow:none;transform:none;clip-path:polygon(0 0,50% 30%,100% 0,100% 26%,50% 56%,0 26%,0 45%,50% 75%,100% 45%,100% 71%,50% 100%,0 71%);animation:arrows .52s 2.7s 5 alternate}
+@keyframes strike{from{transform:rotate(-2.5deg) scaleX(0)}}
+@keyframes point{from{opacity:0;transform:translateY(-.45em)}}
+@keyframes arrows{from{opacity:.42;transform:translateY(-.45em)}}
 #car{position:fixed;top:61%;left:50%;width:min(42vw,42vh);transform:translate(-50%,-34%);overflow:visible}
 footer{position:fixed;bottom:6%;width:100%;text-align:center;font-size:clamp(12px,1.8vh,17px);letter-spacing:.02em}
 footer div{margin:14px auto 0;width:min(64vw,320px);height:4px;background:#ffffff30;transform:skew(-26deg)}
@@ -637,13 +644,13 @@ canvas{transform-origin:50% 61%;animation:bank 2.8s both}
 .finish:before{background:repeating-conic-gradient(#fff6e8 0 25%,#0a0c17 25% 50%) 0 0/min(22vw,28vh) min(22vw,28vh);animation:race .72s 4.88s both}
 @keyframes flag{0%{clip-path:polygon(-60% 0,0 0,-60% 100%,-120% 100%)}to{clip-path:polygon(160% 0,225% 0,165% 100%,100% 100%)}}
 @keyframes race{from{transform:translateX(-22%) rotate(-12deg) skewX(-20deg)}}
-@media(max-height:460px){header{top:2%}footer{bottom:3%}footer div{margin-top:7px}main,#old{top:36%}}
-@media(prefers-reduced-motion:reduce){main,canvas,.shade,.slice,footer div:after{animation:none}#old,.print,.echo,.finish{display:none}}
+@media(max-height:460px){header{top:2%}footer{bottom:3%}footer div{margin-top:7px}main{top:32%}#old{top:36%}}
+@media(prefers-reduced-motion:reduce){main,del:after,main b,main b:before,main b:after,canvas,.shade,.slice,footer div:after{animation:none}#old,.print,.echo,.finish{display:none}}
 </style>
 <canvas aria-hidden="true"></canvas><div class="shade"></div>
 <header><strong>NFS PRIEKULE</strong><button type="button" id="skip">Izlaist &nbsp; »</button></header>
 <div id="old" aria-hidden="true"><b>Spēle pārceļas</b>${MOVE.from}</div>
-<main><b>Jaunā adrese</b>
+<main><del>${MOVE.from}</del><b>Jaunā adrese</b>
 <a id="a" href="https://${host}/" aria-label="${host}">
 <svg viewBox="0 0 1040 104" aria-hidden="true">
  <defs>
