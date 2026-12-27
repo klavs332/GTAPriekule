@@ -209,9 +209,9 @@ test('A page with data comes apart: a new version changes only the code',async()
   }finally{await s.stop()}
   assert.equal(split(Buffer.from('<!DOCTYPE html><script>1</script>')),null);
 });
-test('After a release a page of the version before still gets its files, and nothing is compressed twice',async()=>{
+test('After a release a page of the version before still gets its files, also those packed in the page, and nothing is compressed twice',async()=>{
   const folder=fs.mkdtempSync(path.join(dir,'laidiens-')),file=path.join(folder,'game.html'),shelf=path.join(folder,'dati','faili');
-  const bytes=Buffer.from('ā'.repeat(3000)),id=createHash('sha256').update(bytes).digest('base64url').slice(0,20),make=code=>'<script type="text/plain" class="dati" data-id="'+id+'" data-files="data/a.bin '+bytes.length+'">'+bytes.toString('base64')+'</script><script>/*spele*/'+code.repeat(200)+'</script>';
+  const bytes=Buffer.from('ā'.repeat(3000)),id=createHash('sha256').update(bytes).digest('base64url').slice(0,20),make=code=>'<script type="text/plain" class="dati" data-id="'+id+'" data-packed="1" data-files="data/a.bin '+bytes.length+'">'+zlib.deflateRawSync(bytes).toString('base64')+'</script><script>/*spele*/'+code.repeat(200)+'</script>';
   const run=async(code,check)=>{
     fs.rmSync(file,{force:true});fs.writeFileSync(file,make(code));
     const s=createServer({game:file,data:path.join(folder,'dati')});await new Promise(r=>s.listen(0,'127.0.0.1',r));
