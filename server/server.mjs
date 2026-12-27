@@ -145,7 +145,7 @@ export function leaderboards(folder){
 /** The long frames of all players, added up by day, version and kind of computer (src/hitch-count.js). Nothing in it says whose page it was.
  * `columns`: of the frame times, as in EDGES there; `posts`: reports a minute from one address; `days` and `rows`: how much is kept;
  * `names`, `places`, `cards`: how many of them one row holds, the rest go together. Anybody can read and send them, so every word is checked. */
-export const HITCH={columns:14,body:6144,posts:6,days:21,rows:1200,names:80,places:60,cards:40,seconds:1200};
+export const HITCH={columns:14,body:6144,posts:6,days:21,rows:1200,names:160,places:60,cards:40,seconds:1200};
 /** The graphics card without the driver around it. Only what is known by its name gets into the file. */
 export function cardFamily(name){
   if(typeof name!=='string')return 'nav zināma';
@@ -178,7 +178,7 @@ export function hitchSums(folder,{clock=()=>Date.now()}={}){
       if(!m||typeof m!=='object'||!/^\d{1,3}\.\d{1,5}$/.test(m.versija)||!['poor','light','medium','full','ultra','ultraplus'].includes(m.grafika))return false;
       const {s,n,h,c,p}=m,ms=s*1000;
       if(!Number.isFinite(s)||s<1||s>HITCH.seconds||!whole(n,s*400)||!Array.isArray(h)||h.length!==HITCH.columns||!h.every(v=>whole(v,n))||h.reduce((a,b)=>a+b,0)!==n)return false;
-      if(!Array.isArray(c)||c.length>24||!c.every(r=>Array.isArray(r)&&r.length===4&&typeof r[0]==='string'&&/^[\p{Ll}\p{Lu}\d .,-]{1,40}$/u.test(r[0])&&whole(r[1],n)&&whole(r[2],ms)&&whole(r[3],ms)))return false;
+      if(!Array.isArray(c)||c.length>24||!c.every(r=>Array.isArray(r)&&r.length===4&&typeof r[0]==='string'&&/^[\p{Ll}\p{Lu}\d .,-]{1,60}$/u.test(r[0])&&whole(r[1],n)&&whole(r[2],ms)&&whole(r[3],ms)))return false;
       if(!Array.isArray(p)||p.length>12||!p.every(r=>Array.isArray(r)&&r.length===4&&r.slice(0,2).every((v,i)=>Number.isInteger(v)&&v>=-6000&&v<=(i?6000:7800))&&whole(r[2],n)&&whole(r[3],ms)))return false;
       // The game's own milliseconds, and the picture when it was sent: how sharp, how far one sees and whether every second frame is left out, in per cent.
       const {j=0,b=[]}=m,told=Array.isArray(b)&&b.length===3;if(!whole(j,ms*2)||!Array.isArray(b)||b.length&&!told||!b.every(v=>whole(v,100)))return false;
