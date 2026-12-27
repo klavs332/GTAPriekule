@@ -343,7 +343,7 @@ function test(){
      hit(0);run(2);check(el('win').hidden,'back to driving');let top=0;key('KeyW');for(let i=0;i<60;i++){run(1);top=Math.max(top,Number(text('speed')))}release('KeyW');check(top>5,'the car drives on '+top+' '+text('distance')); // a wall stands ahead
      garages();const open=[...el('cars').children].filter(b=>!b.disabled).map(b=>b.dataset.car).join();check(open==='golf3'&&[...el('cars').children][1].textContent.includes('Pērc: Pie Kvantas'),'for sale now '+open);press('KeyK');
      press('KeyO');check(text('nextTitle').includes('Velta')&&!el('bossGo').disabled&&el('blacklist').children[0].classList.contains('won'),'the next boss waits');
-     press('KeyO');boss(1);check(text('introName')==='Velta'&&text('introFacts').includes('Volvo XC60')&&text('introFacts').includes('parastas riepas'),'what can be won, and her tyres');el('introGo').click();run(90);check(!el('race').hidden,'the race against her');
+     press('KeyO');boss(1);check(text('introName')==='Velta'&&text('introSpec')==='Specialitāte: Apļi'&&text('introVersus').includes('Volvo XC60')&&text('introGet').includes('Volvo XC60')&&/^[1-9][0-9]+/.test(text('introPay')),'her car, what can be won and all the money');el('introGo').click();run(90);check(!el('race').hidden,'the race against her');
      press('KeyO');el('quitRace').click();run(1);
      // The drag against Mārtiņš: the handbrake, the lights, and the gears by hand.
      boss(0);el('introRounds').children[1].click();check(text('introFacts').includes('zaļajā zonā')&&text('introFacts').includes('sliki'),'the rules of a drag, and slicks');el('introGo').click();t=landed(t);run(5);
@@ -749,7 +749,7 @@ function test(){
      // A drift between the barriers of the second field, straight into the first wall.
      let t=1000;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)};
      boss(7);el('introRounds').children[1].click();
-     check(el('introCar').textContent.includes('Viss lidlauks')&&el('introFacts').textContent.includes('jo tuvāk sienai'),'what a drift is about');
+     check(el('introCourse').textContent.includes('Viss lidlauks')&&el('introFacts').textContent.includes('jo tuvāk sienai'),'what a drift is about');
      el('introGo').click();run(70);check(!el('race').hidden&&el('raceInfo').textContent.includes('jāpārspēj'),'the drift');
      key('KeyW');run(80);release('KeyW');const far=el('distance').textContent;check(!el('race').hidden&&el('street').textContent.includes('lidlauks'),'the walls hold him '+far);
      press('Escape');check(!el('raceActions').hidden&&!el('restartRace').hidden,'career pause actions');
@@ -758,12 +758,12 @@ function test(){
      press('Escape');el('leaveRace').click();run(1);check(el('overlay').hidden&&el('race').hidden,'the walls are gone');
      // The card of the boss of the Līgo track names his engine.
      boss(5);
-     check(el('introName').textContent==='E.Z'&&el('introCar').textContent.includes('Līgo')&&/2[.]2 turbo · [0-9]{3} ZS/.test(el('introFacts').textContent)&&el('introFacts').textContent.includes('viss pa granti'),'the 2.2 turbo '+el('introFacts').textContent);el('introBack').click();
+     check(el('introName').textContent==='E.Z'&&el('introCourse').textContent.includes('Līgo')&&/2[.]2 turbo.*[0-9]{3} ZS/.test(el('introVersus').textContent)&&el('introSpec').hidden&&el('introFacts').textContent.includes('viss pa granti'),'the 2.2 turbo '+el('introFacts').textContent);el('introBack').click();
      // The last of the contests against strangers: three of them, on the same field the other way round.
      // Every boss has his own races on his screen. Once all are beaten, the first on the list has them all.
      check(!el('career').hidden&&el('nextTitle').textContent==='E.Z','back at his screen');el('blacklist').children[8].click();
      [...el('others').children].find(b=>b.textContent.includes('Lielais fināls')).click();
-     check(['Marks','Sintija','Donāts','otrādi'].every(x=>el('introCar').textContent.includes(x))&&el('introFacts').textContent.includes('Jāpārspēj'),'three to beat');
+     check(['Marks','Sintija','Donāts'].every(x=>el('introVersus').textContent.includes(x))&&el('introCourse').textContent.includes('otrādi')&&el('introFacts').textContent.includes('Jāpārspēj'),'three to beat');
      el('introGo').click();run(70);check(!el('race').hidden&&el('racePlace').textContent==='4/4','the final');
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'the final is off');
      // The radars: the next one in the bar, points instead of the clock, and the card only once a radar has caught him.
@@ -778,7 +778,7 @@ function test(){
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden&&el('board').hidden,'the knock-out is off');
      // Follow the leader: no course and no checkpoint, only the gap and the points of both.
      press('KeyO');[...el('others').children].find(b=>b.textContent.includes('Līdera duelis')).click();
-     check(['nav','izlozē','dedzina','200 m'].every(x=>el('introFacts').textContent.includes(x))&&el('ghostChoice').hidden,'the rules of the duel '+el('introFacts').textContent);
+     check(['nav','izlozē','dedzina','200 m'].every(x=>el('introFacts').textContent.includes(x))&&el('introTrack').hidden&&el('ghostChoice').hidden,'the rules of the duel '+el('introFacts').textContent);
      el('introGo').click();run(90);const lead=el('racePlace').textContent==='1/2',rows=[...el('raceOrder').children].map(o=>o.textContent);check(/^[12]\\/2$/.test(el('racePlace').textContent)&&/^\\d+ m$/.test(el('raceTimer').textContent)&&/^1:5\\d$/.test(el('raceLap').textContent)&&el('raceInfo').textContent==='1. brauciens · '+(lead?'krāj!':'seko!')&&rows.length===2&&!el('duelBar').hidden&&/p\\.$/.test(rows[0])&&(lead?rows[0].startsWith('1. Tu')&&!/p\\.$/.test(rows[1]):rows[1]==='2. Tu'),'the duel '+el('race').textContent);
      press('KeyR');run(3);check(!el('race').hidden,'put back in a duel');
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'the duel is off');
