@@ -1,7 +1,7 @@
-import {race,drags} from './rivals.js';
+import {race,drags,circuits} from './rivals.js';
 import {sharedTree} from './drag.js';
 import {signSVG} from './race-kinds.js';
-import {routes,gonkaRoute,vecpilsRoute} from './routes.js';
+import {routes,ligoRoute,gonkaRoute} from './routes.js';
 import {contacts} from './group-contact.js';
 import {blocked,car} from './town.js';
 import {prepare} from './guide.js';
@@ -9,8 +9,15 @@ import {prepare} from './guide.js';
 // Everybody drives on his own computer. The others are the cars that come over the network. On the streets they drive through each other,
 // at Līgo (`solid` on the route) they collide: every page works out the blow for its own car, see group-contact.js.
 // The server's half is `begin` and `racing` in server/server.mjs.
-/** The courses to choose from, short ones first. */
-export const courses=['velta','diena1','nakts1','dubults','diena2','barons'].map(id=>routes[id]).concat(vecpilsRoute,gonkaRoute);
+/** Radars and the knock-out are rules of the career. Here everybody just drives to the finish. */
+const plain=r=>r.radars.length?{...r,radars:[],gates:r.gates.map(g=>({...g,radar:false}))}:r;
+/** Two races of the career on the very same road are one course here. */
+const same=(a,b)=>a.length===b.length&&a.laps===b.laps&&a.p.length===b.p.length&&a.p.every(([x,z],i)=>x===b.p[i][0]&&z===b.p[i][1]);
+/** The courses by groups, short ones first in each. They come from the career (rivals.js), so nobody has to add a new one here. At Līgo the players have a race of their own. */
+export const courseGroups=(all=>[['No starta līdz finišam',r=>!r.laps],['Apļi',r=>r.laps&&!r.solid],['Autotrases · auto saduras',r=>r.laps&&r.solid]]
+ .map(([name,is])=>({name,courses:all.filter(is).sort((a,b)=>a.length-b.length)})).filter(g=>g.courses.length))
+ (circuits.map(r=>r===ligoRoute?gonkaRoute:plain(r)).filter((r,i,all)=>all.findIndex(o=>same(o,r))===i));
+export const courses=courseGroups.flatMap(g=>g.courses);
 /** The straights for a drag of two, the same as against the people of the town. Drags 1 is there twice, for Mārtiņš and before him. The one nearest to whoever challenges is taken. */
 export const straights=drags.filter(id=>id!=='arvids-drags1').map(id=>routes[id]);
 export const straightNear=(x,z)=>straights.reduce((a,b)=>Math.hypot(b.start.x-x,b.start.z-z)<Math.hypot(a.start.x-x,a.start.z-z)?b:a);
@@ -34,7 +41,7 @@ export function gridOf(route){
 export function groupRace({route,slot,drivers,startAt,tell,crowd=()=>[],now=()=>performance.now(),picture=now}){
  // Only those who are still on their way are in anybody's way.
  const near=()=>{const on=new Set(drivers.filter(d=>d.time===undefined).map(d=>d.id));return crowd().filter(o=>on.has(o.id))},touch=route.solid?contacts({now:picture}):null;
- const s=race({id:route.id,route,entries:[],crowd:route.solid?near:undefined,signal:straights.includes(route)?sharedTree(()=>(startAt-now())/1000):null}),step=s.step,places=gridOf(route);let told=0,over=false;
+ const s=race({id:straights.includes(route)?route.id:'kopa',route,entries:[],crowd:route.solid?near:undefined,signal:straights.includes(route)?sharedTree(()=>(startAt-now())/1000):null}),step=s.step,places=gridOf(route);let told=0,over=false;
  s.group=new Set(drivers.map(d=>d.id));s.grid=places[slot%places.length];s.count=Math.max(0,(startAt-now())/1000);
  const mine=()=>route.length-s.left,first=()=>[{me:true,name:'Tu',time:s.result?s.result.time:undefined,metres:mine()},...drivers]
   // Home first, by the clock, then those on the way, and at the end who has given up.
@@ -74,7 +81,7 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
  let last=STAKE; // euros he has offered before
  // The stakes that lie on the table, by the number of the race: {euro,startAt}. Whoever closes the page has lost his.
  const held=new Map(),euro=n=>n.toLocaleString('lv')+' €',purse=()=>Math.max(0,Math.floor(money()));
- let call=null,chosen=courses[0],run=null,shown='';
+ let call=null,chosen=courses[0],run=null,shown='',unknown=0;
  // The flag only opens the invitation. Joining still takes an explicit tap on meetGo.
  let expanded=false;
  function expand(value){
@@ -236,11 +243,12 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
   if(!net.id)return notify('Kopīgajām sacīkstēm vajag savienojumu ar citiem. Izslēdz “Braukt vienam” vai pagaidi brīdi',4200);
   if(call){if(call.pick&&inside())return showPick();if(!inside())act();return panel('')}
   chosen=courses.find(r=>r.id===id)||chosen;$('meetSay').textContent=say();
-  $('meetCourses').replaceChildren(...courses.map(r=>{
+  const buttons=new Map();
+  $('meetCourses').replaceChildren(...courseGroups.flatMap(g=>{const head=document.createElement('h3');head.textContent=g.name+' · '+g.courses.length;return [head,...g.courses.map(r=>{
    const b=document.createElement('button'),name=document.createElement('b'),text=document.createElement('span');
-   name.textContent=r.name;text.textContent=metres(r.length)+' · '+r.about;b.setAttribute('aria-pressed',String(r===chosen));
-   b.onclick=()=>{chosen=r;showClass();if(r.solid)$('meetClass').scrollIntoView?.({block:'center'});for(const x of $('meetCourses').children)x.setAttribute('aria-pressed',String(x===b));map.sketch($('meetMap'),r.p);$('meetSay').textContent=say()};b.append(name,text);return b;
-  }));
+   name.textContent=r.name;text.textContent=metres(r.length)+' · '+(r.laps&&!r.solid?r.laps+' apļi · ':'')+r.about;b.setAttribute('aria-pressed',String(r===chosen));
+   b.onclick=()=>{chosen=r;showClass();if(r.solid)$('meetClass').scrollIntoView?.({block:'center'});for(const x of buttons.values())x.setAttribute('aria-pressed',String(x===b));map.sketch($('meetMap'),r.p);$('meetSay').textContent=say()};b.append(name,text);buttons.set(r,b);return b;
+  })]}));
   const free1=net.mates.filter(open2).sort((a,b)=>a.name.localeCompare(b.name,'lv'));
   $('duelSign').innerHTML=signSVG('ielas',{chosen:true});$('duelNone').hidden=free1.length>0;
   $('duelRows').replaceChildren(...free1.map(p=>{
@@ -249,7 +257,7 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
   }));
   showClass();panel('meet');map.sketch($('meetMap'),chosen.p);
   if(chosen.solid)$('meetClass').scrollIntoView?.({block:'center'});
-  else if(id)[...$('meetCourses').children][courses.indexOf(chosen)].scrollIntoView?.({block:'center'});
+  else if(id)buttons.get(chosen).scrollIntoView?.({block:'center'});
  }
  const say=()=>'Izvēlies trasi un aicini. Citiem ir 20 sekundes, lai pieteiktos. '+(chosen.joker?'Šeit auto saduras, un vienā no '+chosen.laps+' apļiem katram jāizbrauc Džokers.':chosen.solid?'Šeit auto saduras. Pēc finiša atgriezīsies Priekulē.':'Auto brauc cits citam cauri.');
  $('meetInvite').onclick=()=>{
@@ -325,7 +333,9 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
     if(pending===m.kind)pending=null;
     if(paused()==='racePick'){$('pickHint').textContent='Kad laiks beigsies, startēsi ar atzīmēto auto.';markPick()}
    }else if(m.t==='rn'){
-    const route=courses.find(r=>r.id===m.r);if(!route)return;
+    const route=courses.find(r=>r.id===m.r);
+    // Somebody with a newer page drives where this one knows no road yet.
+    if(!route){if(unknown!==m.no&&free())notify(m.name+' aicina uz jaunu trasi. Pārlādē lapu, lai to dabūtu',6000);unknown=m.no;return}
     const fresh=call?.no!==m.no,opening=m.pick&&(fresh||!call.pick);
     if(fresh)expand(false);
     call={no:m.no,by:m.by,name:m.name,route,at:now()+m.left,in:m.in,drive:m.drive,pick:m.pick,kind:m.cars?.[m.in.indexOf(net.id)]};

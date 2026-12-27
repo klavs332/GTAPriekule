@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {isXbox} from '../src/xbox.js';
 import {isIOS17} from '../src/graphics-choice.js';
 import {gameContext} from '../src/webgl.js';
-import {below,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,plusFor,slowWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
+import {below,fallAt,newerPhone,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,plusFor,slowWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
 const android={touch:true,agent:'Mozilla/5.0 (Linux; Android 10; K) Chrome/140',memory:8,cores:8,now:1e12};
 test('an ordinary Android phone gets the middle level',()=>{
  assert.equal(levelFor(android),'medium');assert.equal(levelFor({...android,memory:4}),'medium');
@@ -131,3 +131,13 @@ test('iOS keeps the first usable WebGL 2 context or reports loss to phone recove
  assert.equal(gameContext({getContext:(kind,options)=>options?null:gl},{antialias:false,xbox:false}),gl);
  assert.throws(()=>gameContext({getContext:()=>null},{antialias:false,xbox:false}),/WebGL context/);
 });
+test('a phone that was too slow once gets another try after a day, twice only after a week',()=>{
+ const day=864e5,now=1e12,poor=(at,then)=>then-at<7*day;
+ const first=fallAt(0,now);assert(poor(first,now)&&poor(first,now+.9*day)&&!poor(first,now+1.1*day));
+ const again=fallAt(first,now+3*day);assert(poor(again,now+9*day)&&!poor(again,now+10.1*day));
+ const later=fallAt(first,now+30*day);assert(!poor(later,now+31.1*day),'long ago is forgotten')});
+test('only an iPhone from the 12 on draws more points',()=>{
+ const phone=(width,height,ratio=3,apple=true)=>newerPhone({apple,ratio,width,height});
+ assert(phone(390,844));assert(phone(844,390),'lying');assert(phone(430,932));
+ for(const old of [[375,812],[414,896,2],[375,667,2],[820,1180,2]])assert(!phone(...old),old.join());
+ assert(!phone(412,915,3,false),'an Android phone')});

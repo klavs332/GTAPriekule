@@ -2,13 +2,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:'src',contents:"export {gripOn} from './dynamics.js';export {CLAY,lanes,vecpilsTrees} from './vecpils.js';export {berm} from './cushion.js';export {beside,closeTo} from './ligo.js';export {surface,wheelGround,blocked,closest} from './town.js';export {race} from './rivals.js';export {courses,straights,straightNear,nudge,gridOf,groupRace,meeting,meetSpot} from './together.js';export {sharedTree,SLOW} from './drag.js';export {career} from './career.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
+const out=await build({stdin:{resolveDir:'src',contents:"export {gripOn} from './dynamics.js';export {CLAY,lanes,vecpilsTrees} from './vecpils.js';export {berm} from './cushion.js';export {beside,closeTo} from './ligo.js';export {surface,wheelGround,blocked,closest} from './town.js';export {race,circuits} from './rivals.js';export {courses,courseGroups,straights,straightNear,nudge,gridOf,groupRace,meeting,meetSpot} from './together.js';export {sharedTree,SLOW} from './drag.js';export {career} from './career.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const G=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 test('Every course has a free place for all eight',()=>{
  for(const r of G.courses){
   const grid=G.gridOf(r);assert.equal(grid.length,8,r.id);
   grid.forEach((a,i)=>{for(const b of grid.slice(0,i))assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>2.2,r.id)});
  }
+});
+test('Every course of the career can be driven together, a new one as well, and the same road is there once',()=>{
+ const line=r=>JSON.stringify([r.laps||0,r.p]),lines=G.courses.map(line);
+ for(const r of G.circuits)if(r.id!=='ligo')assert.ok(lines.includes(line(r)),r.id);
+ assert.equal(new Set(lines).size,lines.length);assert.equal(new Set(G.courses.map(r=>r.name)).size,lines.length,'names');
+ for(const r of G.courses)assert.match(r.id,/^[a-z0-9]{1,16}$/,'the server takes no other id');
+ const t=table([]);t.m.open();assert.equal(t.$('meetCourses').kids.length,G.courses.length+G.courseGroups.length);
+});
+test('The radars and the knock-out of the career do not end or decide a race of the players',()=>{
+ for(const id of ['radars1','izkrit1','parka']){
+  const r=G.courses.find(r=>r.id===id),{s}=drive(r,25,[{id:2,name:'A',metres:0,time:undefined}]);
+  assert.ok(!s.table&&!s.knock&&s.result.time>r.length/25-3&&s.result.time<r.length/25+3,id+' '+s.result.time);
+ }
+});
+test('An invitation to a course that this page does not have yet says so once',()=>{
+ const t=table([]),m={t:'rn',r:'jauna9',no:4,by:2,name:'Anna',in:[2],left:20000};
+ t.m.hear(m);t.m.hear(m);assert.equal(t.said.length,1);assert.match(t.said[0],/Pārlādē/);
 });
 /** Drives along the middle of the course at `v` m/s. */
 function drive(route,v,drivers,pause=0){
@@ -168,8 +185,8 @@ test('Only track races use the garage, including the fitted 4Motion. The server 
  }
  const t=table([]),{m,$}=t;t.owned=t.owned.slice(0,1);
  m.open('vecpils');$('meetDrives').kids[1].onclick();assert.ok($('meetInvite').disabled);
- $('meetCourses').kids[0].onclick();assert.ok($('meetClass').hidden);
- $('meetInvite').onclick();assert.deepEqual(t.sent.at(-1),{t:'rn',r:'velta'});
+ $('meetCourses').kids[1].onclick();assert.ok($('meetClass').hidden);
+ $('meetInvite').onclick();assert.deepEqual(t.sent.at(-1),{t:'rn',r:G.courses[0].id});
  m.hear({t:'rn',r:'ligo5',no:10,by:2,name:'A',drive:'AWD',in:[2],left:15000});
  assert.ok($('meetGo').disabled);m.enter();assert.equal(t.sent.length,1);
  m.hear({t:'rn',r:'ligo5',no:10,by:2,name:'A',drive:'AWD',in:[1,2],pick:true,cars:['s4','tt'],left:15000});
