@@ -1,6 +1,6 @@
 import {styleOf,finishOf,validOffset} from './rim-styles.js';
 import {clamp} from './height.js';
-import {fuelPrice,petrolPrice,row} from './places.js';
+import {fuelPrice,petrolPrice,row,paintCan} from './places.js';
 import {specs} from './specs.js';
 import {costOf,live,mend,remapRange,restored,stage2Range,strike,systems,worn} from './condition.js';
 import {characters,characterOf,parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program,lighter,rides,brakeParts,INCHES} from './tuning.js';
@@ -9,7 +9,7 @@ import {paintOf,neonOf} from './paints.js';
 import {kitOf} from './kits.js';
 import {plans,worth} from './lots.js';
 import {given} from './boss-cars.js';
-import {REWARD,caps,known} from './caps.js';
+import {REWARD,caps,known,touches} from './caps.js';
 import {racers,PAY} from './street-racers.js';
 import {idle} from './idle.js';
 // The career without any drawing: money, races won, and the state of each car.
@@ -269,6 +269,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
  // `money` is what they bring, paid out only when he is beaten: until then a win is not counted in `wins` either.
  const NONE={boss:null,won:0,money:0};let bout=NONE;const fought=boss=>bout.boss===boss?bout.won:0;
  let knock={left:0,worst:0};const felt=new WeakSet();
+ let canTaken=false;
  let since=0,changed=false,kept=!!saved; // kept: something is stored already
  /** Seconds pass for the cars whose rust comes back. Those of the player's that are rotten through again just now. */
  function age(dt){
@@ -294,6 +295,16 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   derust(kind){
    const cost=c.rustCost(kind);if(cost<=0)return 'have';if(s.money<cost)return 'money';
    s.money-=cost;Object.assign(c.car(kind),{rusa:0,bezrusas:!RUST.back[kind]});c.store();return 'ok';
+  },
+  /** Free random paint outside Pulveris. Leave enough room to turn around before the can returns. */
+  get canTaken(){return canTaken},
+  driveThroughCan(car){
+   const {x,z,kind}=car,d2=(x-paintCan.x)**2+(z-paintCan.z)**2;
+   if(d2>4**2){canTaken=false;return null}
+   if(canTaken||!touches(car,paintCan.x,paintCan.z,.53)||!c.has(kind))return null;
+   const t=c.car(kind),choices=['dzeltens','oranzs','laims','tirkizs','violets','roza'].filter(id=>id!==t.krasa);
+   canTaken=true;t.krasa=choices[Math.floor(random()*choices.length)];c.store();
+   return paintOf(t.krasa);
   },
   /** A new colour by its id, or null for the factory one. */
   respray(kind,id){

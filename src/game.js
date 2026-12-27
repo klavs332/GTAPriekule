@@ -1330,7 +1330,11 @@ async function run(){
      perf.to('satiksme');struck=Math.max(struck,passing.step(t,car,{quiet:calmTown(),night:sky.night}));
      perf.to('karjera un pretinieki');struck=Math.max(struck,mode.step(t,struck,input.hand));perf.to('fizika');
      hit=Math.max(hit,struck);sliding(t,struck);
-     if(tin<0&&roaming()&&!gone&&!sinking(car))tin=touched(car,mode.life.state.korki);
+     if(roaming()&&!gone&&!sinking(car)){
+       if(tin<0)tin=touched(car,mode.life.state.korki);
+       const paint=mode.life.driveThroughCan(car);
+       if(paint){world.tryOn(looks(car.kind));tellLook();sound.spray();notify('Pulveris · '+paint.name,2400)}
+     }
      s=surface();timing(t);if(!mode.choosing)errandStep(t,s.type);advanceImpacts(t);
      const all=freshHits(takeHits(),now),hits=all.filter(h=>h.kind!=='tower'&&h.kind!=='rubble');
      for(const h of all)if(h.kind==='tower'){sound.collapse();if(!calm)pad.rumble(1);notify('Pils tornītis sabruka! '+(touch?'Pauzē':'Ar '+binds.label('rebuild'))+' to var uzcelt atpakaļ',4200)}
@@ -1362,6 +1366,7 @@ async function run(){
    if(hints&&car.km>.007){hints=false;$('controls').style.opacity=0}
    const rivals=mode.others(),others=company().concat(rivals);
    world.caps.show(roaming()?mode.life.state.korki:null);
+   world.services.can.visible=!mode.life.canTaken;
    if(world.caps.near(car.x,car.z)||others.length||passing.driving(car)||mood||errand.hold||mode.parked||mode.scene||story.held||film.active||sinking(car)||falling())idleSince=0;
    if(film.active)film.step(dt);else{filmed.end();film.tidy(car.x,car.z)}
    music.setActed(film.active);if(!paused&&!film.active){showers(dt,mode.life.state.hour);sound.falling=falling();sound.wet=sky.wet}setHour(film.hour??mode.life.state.hour);errandPaint(dt);mode.paint(dt);if(!film.active)story.step(dt);story.paint();

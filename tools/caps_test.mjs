@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`export * from './caps.js';export {career,START} from './career.js';export {blocked,onPond,town,inside,places} from './town.js';export {shops} from './places.js';export {missions} from './missions.js';export {specs} from './specs.js'`},
+const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`export * from './caps.js';export {career,START} from './career.js';export {blocked,onPond,town,inside,places} from './town.js';export {shops,paintCan} from './places.js';export {missions} from './missions.js';export {specs} from './specs.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {caps,REWARD,known,touched,career,START,blocked,onPond,town,inside,places,shops,missions,specs}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {caps,REWARD,known,touched,career,START,blocked,onPond,town,inside,places,shops,paintCan,missions,specs}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 
 test('Twenty-four caps, each on firm open ground and apart from the others',()=>{
  assert.equal(caps.length,24);assert.equal(REWARD,150);
@@ -38,4 +38,24 @@ test('Each pays once, the first and the last are told apart, and a saved game ke
 test('A career from before the caps, or a broken one, has none',()=>{
  assert.deepEqual(career({saved:'{"version":4,"money":777,"story":2}'}).state.korki,[]);
  assert.deepEqual(known([3,3,'4',-1,24,1.5,null,0]),[3,0]);assert.deepEqual(known('123'),[]);assert.deepEqual(known(undefined),[]);
+});
+
+test('Pulveris gives a different free colour once per pass, including in reverse',()=>{
+ let saved;const c=career({save:text=>saved=text,random:()=>0}),{x,z}=paintCan;
+ const car={kind:'golf3',dir:0,x,z:z+5,speed:14},money=c.state.money;
+ assert(!blocked(x,z,1.5));
+ assert.equal(c.driveThroughCan(car),null);
+ assert.equal(c.driveThroughCan({...car,x:x+2,z}),null);
+ assert.equal(c.driveThroughCan({...car,kind:'t5',z}),null);
+ car.z=z+2;
+ const first=c.driveThroughCan(car);
+ assert.equal(c.look(car.kind).color,first.color);
+ assert.equal(c.canTaken,true);
+ for(const d of [1,0,-1,-2,-3,-2]){car.z=z+d;assert.equal(c.driveThroughCan(car),null)}
+ car.z=z-5;assert.equal(c.driveThroughCan(car),null);assert.equal(c.canTaken,false);
+ car.speed=-6;car.z=z-2;
+ const second=c.driveThroughCan(car);
+ assert.notEqual(second.id,first.id);
+ assert.equal(career({saved}).look(car.kind).color,second.color);
+ assert.equal(c.state.money,money);assert.equal(c.look('golf').color,undefined);
 });
