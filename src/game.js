@@ -1231,7 +1231,7 @@ async function run(){
  $('menuFull').onclick=fullscreen;
  $('pause').onclick=$('backToMenu').onclick=()=>panel('menu');$('reset').onclick=reset;$('start').onclick=()=>start(trials[0]);
  $('joker').onclick=()=>start(trials[1]);
- $('shiftUp').onpointerdown=()=>{shift=1};$('rebuild').onclick=rebuild;$('zeroTrip').onclick=zeroTrip;
+ $('shiftUp').onpointerdown=$('shiftLeft').onpointerdown=()=>{shift=1};$('rebuild').onclick=rebuild;$('zeroTrip').onclick=zeroTrip;
  $('restartRace').onclick=()=>race?start(trial):mode.restartRace();
  $('leaveRace').onclick=$('exitRace').onclick=()=>{
    if(!race&&!mode.quit())return;
