@@ -25,7 +25,7 @@ export const kinds={
  izkrisana:{name:'Izkrišana',line:'#d8c479',fill:'#6b5a1c',shape:'M-38-42H38V20L0 46-38 20Z',glyph:[
   [carTop,{at:[-15,-15,.86,0]}],[carTop,{at:[15,-15,.86,0]}],['M-10 12 10 32M10 12-10 32',{w:6.5}]]},
  // One in front, one behind him, and the gap between them.
- lideris:{name:'Seko līderim',line:'#6fcfcb',fill:'#0f5a60',shape:'M0-48 38-20V44L0 32-38 44V-20Z',glyph:[
+ lideris:{name:'Duelis',line:'#6fcfcb',fill:'#0f5a60',shape:'M0-48 38-20V44L0 32-38 44V-20Z',glyph:[
   [carTop,{at:[0,-20,.8,0]}],[carTop,{at:[0,17,.8,0]}],['M-22-20V17M22-20V17M-27-20h10M-27 17h10M17-20h10M17 17h10',{w:3.4}]]},
  // Somebody beside his car, in a balloon: he may be spoken to and challenged.
  ielas:{name:'Ielas drags',line:'#b4e34f',fill:'#40600f',shape:'M-32-44H32Q46-44 46-30V10Q46 24 32 24H12L-6 46V24H-32Q-46 24-46 10V-30Q-46-44-32-44Z',glyph:[

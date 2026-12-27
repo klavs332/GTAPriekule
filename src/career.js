@@ -49,7 +49,7 @@ const calendar=[
  {id:'arvids',boss:true,place:10,name:'Mārtiņš',whom:'Mārtiņu',car:'VW Golf 3',likes:'Drags',need:{races:2},type:'sprints',level:'Iesācējam',talk:'arvids',prize:400,again:160},
  {id:'velta',boss:true,place:9,name:'Velta',whom:'Veltu',car:'Volvo XC60 D4',wins:'xc60',likes:'Apļi',need:{races:3},type:'sprints',level:'Viegls',talk:'velta',prize:500,again:180},
  {id:'eduards',boss:true,place:8,name:'Eduards',whom:'Eduardu',car:'BMW E91',likes:'Radari',need:{races:3},type:'radars',level:'Vidējs',talk:'eduards',prize:600,again:220},
- {id:'anda',boss:true,name:'Anda',whom:'Andu',place:7,wins:'audi80',tuned:given('anda'),likes:'Seko līderim',need:{races:3},type:'sprints',car:'Audi 80 quattro',level:'Vidējs',talk:'anda',prize:800,again:280},
+ {id:'anda',boss:true,name:'Anda',whom:'Andu',place:7,wins:'audi80',tuned:given('anda'),likes:'Duelis',need:{races:3},type:'sprints',car:'Audi 80 quattro',level:'Vidējs',talk:'anda',prize:800,again:280},
  {id:'dubults',boss:true,name:'Ēriks un Tomass',whom:'Ēriku un Tomasu',wins:'e46t',tuned:given('tomass'),need:{races:2},car:'BMW E91 un melns BMW E46 universālis',level:'Vidējs · jāpārspēj abi',talk:'dubults',prize:1000,again:350},
  {id:'ligo',boss:true,name:'E.Z',whom:'E.Z',need:{races:2},car:'Audi 80 quattro 2.2 turbo',level:'Grūts · 3 apļi pa granti',talk:'ligo',prize:3000,again:700},
  {id:'gatis',boss:true,name:'Gatis',whom:'Gati',wins:S4?'s4':'golf',tuned:{turbo:true,sprauslas:true,ecu:15},need:{races:3},car:'Golf 4 1.9 TDI',level:'Grūtākais no visiem',first:'drags',talk:'gatis',prize:1500,again:500},
@@ -110,7 +110,7 @@ for(const e of ladder){
 }
 /** All races of a boss in the order they are driven, however many: the course through the town first unless he wants it otherwise. */
 export const rounds=boss=>{const all=[boss,boss.second,...boss.more||[]],a=boss.first&&all.find(e=>e.type===boss.first);return a?[a,...all.filter(e=>e!==a)]:all};
-export const typeName=e=>e.by&&e.type==='ielas'?'Drags':({aplis:'Apļi',drags:'Drags',drifts:'Drifts',radars:'Radari',izkrisana:'Izkrišana',lideris:'Seko līderim',ielas:'Ielas drags'})[e.type]||(e.id==='ligo'?'Apļi':'Sprints');
+export const typeName=e=>e.by&&e.type==='ielas'?'Drags':({aplis:'Apļi',drags:'Drags',drifts:'Drifts',radars:'Radari',izkrisana:'Izkrišana',lideris:'Duelis',ielas:'Ielas drags'})[e.type]||(e.id==='ligo'?'Apļi':'Sprints');
 /** The ordinary races that belong to this boss alone. Empty for one who takes any. */
 export const racesOf=boss=>events.filter(e=>e.by===boss.id);
 /** Races anyone's win counts for who has none of his own. */

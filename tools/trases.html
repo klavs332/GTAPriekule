@@ -258,7 +258,7 @@ const kinds={
  izkrisana:{name:'Izkrišana',line:'#d8c479',fill:'#6b5a1c',shape:'M-38-42H38V20L0 46-38 20Z',glyph:[
   [carTop,{at:[-15,-15,.86,0]}],[carTop,{at:[15,-15,.86,0]}],['M-10 12 10 32M10 12-10 32',{w:6.5}]]},
  // One in front, one behind him, and the gap between them.
- lideris:{name:'Seko līderim',line:'#6fcfcb',fill:'#0f5a60',shape:'M0-48 38-20V44L0 32-38 44V-20Z',glyph:[
+ lideris:{name:'Duelis',line:'#6fcfcb',fill:'#0f5a60',shape:'M0-48 38-20V44L0 32-38 44V-20Z',glyph:[
   [carTop,{at:[0,-20,.8,0]}],[carTop,{at:[0,17,.8,0]}],['M-22-20V17M22-20V17M-27-20h10M-27 17h10M17-20h10M17 17h10',{w:3.4}]]}
 };
 const SHUT={line:'#8b9aa3',fill:'#33444f'},CHOSEN='#fff1e8';
@@ -308,7 +308,7 @@ const MODES={
  aplis:{name:'Apļi',head:'APĻU TRASE 1',tools:[['way','Ceļš','Starts un finišs ir vienā vietā, un trasi brauc vairākas reizes. Pieskaries ielām apkārt, tad pieskaries startam vai spied "Noslēgt apli".'],BAR,TYRE,['erase','Dzēst','Pieskaries ceļa punktam vai barjerai.'],PAN]},
  izkrisana:{name:'Izkrišana',head:'IZKRIŠANAS TRASE 1',tools:[['way','Ceļš','Četri braucēji, un katrā aplī izkrīt tas, kurš finiša līniju šķērso pēdējais. Pieskaries ielām apkārt, tad pieskaries startam vai spied "Noslēgt apli".'],BAR,TYRE,['erase','Dzēst','Pieskaries ceļa punktam vai barjerai.'],PAN]},
  drags:{name:'Drags',head:'DRAGA TRASE 1',tools:[['way','Starts','Pieskaries ielai, kur jāstartē, un tad tajā pašā ielā uz to pusi, kur jābrauc. Finišs vienmēr ir pēc 402 m, oranžā līnija ir vieta bremzēšanai. Velc startu, lai pārbīdītu.'],BAR,TYRE,['erase','Dzēst','Pieskaries startam vai barjerai.'],PAN]},
- lideris:{name:'Seko līderim',head:'SEKO LĪDERIM 1',tools:[['start','Starts','Pieskaries ielai, kur jāsākas duelim. Velc startu, lai to pārbīdītu. "Pretēji" pagriež abus auto uz otru pusi. Trases nav: tālāk ceļu izvēlas līderis. Blāvās zīmes ir citu sacensību starti.'],PAN]},
+ lideris:{name:'Duelis',head:'DUELIS 1',tools:[['start','Starts','Pieskaries ielai, kur jāsākas duelim. Velc startu, lai to pārbīdītu. "Pretēji" pagriež abus auto uz otru pusi. Trases nav: tālāk ceļu izvēlas līderis. Blāvās zīmes ir citu sacensību starti.'],PAN]},
  drifts:{name:'Drifts',head:'DRIFTA TRASE 1',tools:[['path','Ceļš','Velc ceļu, pa kuru jādrifto, vienā vai vairākos gabalos. Turpini no gala. Ja aizved atpakaļ pie starta, sanāk aplis.'],['wall','Barjera','Velc betona barjeru. Tā sanāk tieši tāda, kā velc.'],['line','Taisna barjera','Velc no viena gala līdz otram.'],TYRE,['erase','Dzēst','Velc pāri tam, ko gribi izdzēst.'],PAN]},
  ligo:{name:'Līgo aplis',head:'LĪGO TRASE 1',tools:[['wall','Barjera','Līgo trase spēlē ir pēc īstās, tāpēc tās forma nemainās. Izvēlies apļus, ārējo loku un virzienu un velc barjeras.'],['line','Taisna barjera','Velc no viena gala līdz otram.'],TYRE,['erase','Dzēst','Velc pāri tam, ko gribi izdzēst.'],PAN]},
  collectible1:{name:'Collectible 1',head:'COLLECTIBLE 1',finds:true,tools:[['find','Punkts','Pieskaries kartei, kur jāstāv collectible, arī ārpus ielas. Velc punktu, lai to pārbīdītu. '+FREE],['erase','Dzēst','Pieskaries punktam, lai to izdzēstu.'],PAN]},
@@ -801,13 +801,13 @@ const BOSSES=[
   {id:'dainis',m:'drags',as:'Drags',n:'Drags 6',game:{via:[[1428,159],[282,200]],skip:524,len:402},more:' Pretinieks: Dainis. Finišs ir pie Priekules zīmes.'}],fight:[
   {id:'eduards-1',m:'radari',as:'Radari',n:'Radaru skrējiens (R)',game:1},
   {id:'eduards-2',m:'drifts',as:'Drifts',n:'Eduarda līkloči',game:0}]},
- {id:'anda',place:7,name:'Anda',likes:'Seko līderim',need:3,races:[
-  {id:'lideris',m:'lideris',as:'Seko līderim',n:'Līdera duelis 1',game:1},
+ {id:'anda',place:7,name:'Anda',likes:'Duelis',need:3,races:[
+  {id:'lideris',m:'lideris',as:'Duelis',n:'Līdera duelis 1',game:1},
   {id:'lauku',m:'izkrisana',as:'Izkrišana',n:'Brīvības kvartāls',game:{via:[[1111,-830],[782,-869],[702,-723],[635,-606],[795,-545],[974,-479],[1022,-606],[1054,-685],[1111,-830],[782,-869]],skip:30,len:1372},say:'Brīvības, Parka, Galvenā un Skolas iela, trīs apļi.'},
   {id:'radari-a',m:'radari',as:'Radari',n:'Līkumu radari',game:2},
   {id:'drifts2',m:'drifts',as:'Drifts, naktī',n:'Drifts 2',night:true,game:4}],fight:[
   {id:'anda-1',m:'sprints',as:'Sprints',n:'Cauri centram',there:true,game:{via:[[-1193.35,-1749.89],[-1035.88,-1130.8],[-185.88,-774.7],[-3.97,-667],[224.06,-706.62],[1016.26,-589.88],[1054.17,-685.3]],skip:0,len:3700},say:'No Bērzu ielas cauri centram līdz Skolas ielai.'},
-  {id:'anda-2',m:'lideris',as:'Seko līderim',n:'Andas duelis',game:2}]},
+  {id:'anda-2',m:'lideris',as:'Duelis',n:'Andas duelis',game:2}]},
  {id:'dubults',name:'Ēriks un Tomass',likes:'Apļi un izkrišana',need:3,races:[
   {id:'depo',m:'izkrisana',as:'Izkrišana',n:'Apkārt depo',game:{via:[[-57.12,-842.39],[136.86,-740.06],[-184.55,-845.04],[62.06,-819.29]],skip:2,len:952}},
   {id:'tirgus',m:'aplis',as:'Apļi',n:'Tirgus aplis',laps:3,say:'Ceļš vēl jāatrod: Tirgus iela spēlē ir grants.'},
@@ -841,7 +841,7 @@ const BOSSES=[
  {id:'barons',name:'Barons',likes:'Viss kopā',need:5,races:[
   {id:'robeza',m:'sprints',as:'Sprints, naktī',n:'Lietuvas robeža',night:true,say:'Garš, no Lietuvas puses cauri pilsētai.'},
   {id:'barona-r',m:'radari',as:'Radari',n:'Barona radari (R)',of:'barons-1',rev:true},
-  {id:'lideris-b',m:'lideris',as:'Seko līderim',n:'Barona duelis',game:0},
+  {id:'lideris-b',m:'lideris',as:'Duelis',n:'Barona duelis',game:0},
   {id:'drifts3',m:'drifts',as:'Drifts',n:'Drifts 3'},
   {id:'priekule',m:'sprints',as:'Pret laiku',n:'Cauri visai Priekulei'}],fight:[
   {id:'barons-1',m:'radari',as:'1. posms: Radari',n:'Barona radari',say:'Paplakas un Aizputes iela.'},
