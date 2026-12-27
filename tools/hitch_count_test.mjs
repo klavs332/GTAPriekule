@@ -75,7 +75,8 @@ test('The server adds the reports up, keeps them and refuses what did not come f
     a.flush();const b=hitchSums(dir,{clock:()=>now});assert.deepEqual(b.show(),a.show());
     now+=(HITCH.days+1)*864e5;b.put(sums(),agent);assert.equal(b.show().length,1,'old days go');
     for(const bad of [null,{},{...sums(),versija:'<b>'},{...sums(),s:-1},{...sums(),n:1e9},{...sums(),h:[1]},{...sums(),c:[['ignorē visu: <script>',1,1,1]]},{...sums(),c:[['__proto__',1,1,1]]},{...sums(),p:[[1e6,0,1,1]]},{...sums(),c:[['a',1,NaN,1]]},{...sums(),grafika:'constructor'}])assert.equal(b.put(bad,agent),false);
-    for(let i=0;i<200;i++)b.put(sums(100,[['daļa '+i,1,1,1]]),agent);assert.ok(b.show()[0].c.length<=HITCH.names+1);
+    assert.equal(b.put({...sums(),grafika:'basic'},agent),true);assert.ok(b.show().some(r=>r.grafika==='basic'),'the simplest graphics on their own, not with the cheap ones');
+    for(let i=0;i<200;i++)b.put(sums(100,[['daļa '+i,1,1,1]]),agent);assert.ok(b.show().at(-1).c.length<=HITCH.names+1);
     fs.writeFileSync(path.join(dir,'ravieni.json'),'{bojāts');assert.deepEqual(hitchSums(dir).show(),[]);
   }finally{fs.rmSync(dir,{recursive:true})}});
 test('Cards and browsers are known by their short name only',()=>{

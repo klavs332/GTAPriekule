@@ -5,6 +5,26 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.408',date:'27.12.2026.',title:'Ziemā ar aizmuguri var uzbraukt kupenai, un tā izšķīst',changes:[
+  ['Ziemā ar aizmuguri var uzbraukt kupenai',
+   'Braucot atpakaļgaitā vai slīdot ar aizmuguri pa priekšu un dodot gāzi, auto uzbrauc ceļmalas kupenai, un sniegs to gandrīz nebremzē',
+   'Kupena izšķīst tur, kur tai uzbrauc, arī zem aizmugures']
+ ],numbers:[['Golf 4 atpakaļgaitā pāri kupenai no vietas','3,7 s','3,4 s'],['BMW atpakaļgaitā pāri kupenai no vietas','4,7 s','4,1 s']],
+ tip:'ieslēdz ziemu un atpakaļgaitā uzbrauc kupenai ceļa malā.'},
+ {version:'0.407',date:'27.12.2026.',title:'Ar pagrieztu stūri auto no vietas vairs neslīd sāniski',changes:[
+  ['Auto no vietas sāk braukt īsti',
+   'Ar pagrieztu stūri auto vairs neslīd sāniski un atpakaļ, bet uzreiz brauc turp, kur rāda riteņi',
+   'Tas pats atpakaļgaitā un sniegā']
+ ],tip:'apstājies, pagriez stūri līdz galam un lēnām piespied gāzi.'},
+ {version:'0.406',date:'27.12.2026.',title:'Vienmērīgāka braukšana lēnākos telefonos un vēl 1 jaunums',changes:[
+  ['Ziemas sacīkste arī vasarā',
+   'Gramzdas ledus aplis tagad ir kartē visu gadu',
+   'Kad to sāc vasarā, spēle pati pāriet uz ziemu un uzreiz sāk sacīksti',
+   'Pēc sacīkstes atgriezies vasarā tajā pašā vietā'],
+  ['Vienmērīgāka braukšana lēnākos telefonos',
+   'Ja telefonam izvēlētā grafika ir par smagu, spēle pēc pusminūtes pāriet uz vienmērīgiem 30 kadriem, nevis raustās starp 30 un 60',
+   'Tiklīdz telefons spēj, tā pati atgriežas pie 60']
+ ],tip:'spied M un sadaļā Sacīkstes izvēlies Gramzdas ledus apli. ja gribi 60 kadrus arī vājākā telefonā, iestatījumos pie “Grafika” izvēlies “Ātra”.'},
  {version:'0.405',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']

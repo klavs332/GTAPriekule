@@ -167,19 +167,20 @@ export function spray(scene){
  const snow=winter&&wheelSnow(bits,cloud,rate);
  let burst=0;
  function bank(car,shape,heap){
-  // Through a bank: the loose snow bursts away from the bumper to both sides and hangs in the air behind.
+  // Through a bank: the loose snow bursts away from the end of the car that breaks it, nose, side or tail, to both sides and hangs
+  // in the air behind. `along` and `side` tell where it gave way, metres ahead of the middle and to the right of it.
   const v=Math.abs(car.speed),fx=Math.sin(car.dir),fz=-Math.cos(car.dir),tx=Math.sin(car.dir+car.slip)*car.speed,tz=-Math.cos(car.dir+car.slip)*car.speed;
-  burst=Math.min(24,burst+heap*rate*4*Math.min(1,v/6));
+  burst=Math.min(24,burst+heap.sunk*rate*7*Math.min(1,.45+v/6+Math.abs(car.spin||0)*.06));
   for(;burst>=1;burst--){
-   const s=Math.random()*2-1,ahead=v&&car.speed<0?shape.axles[1]:shape.axles[0],b=ahead*(1.3-Math.random()*.9),x=car.x-fx*b-fz*s*.95,Z=car.z-fz*b+fx*s*.95,out=s*(1+v*.16);
+   const s=Math.max(-1,Math.min(1,heap.side*.6+(Math.random()*2-1)*.8)),b=heap.along+(Math.random()-.5)*1.3,x=car.x+fx*b-fz*s*.95,Z=car.z+fz*b+fx*s*.95,out=s*(1+v*.16);
    cloud.add(x,H(x,Z)+.25+Math.random()*.3,Z,tx*.55-fz*out,.8+Math.random()*(1+Math.min(3,v*.16)),tz*.55+fx*out,.9+Math.random()*1.1,.3+Math.random()*.4,1.1+Math.random()*1.4,.34);
    if(Math.random()<.7)bits.add(CRUMB,x,H(x,Z)+.3,Z,tx*.6-fz*out*1.4,1+Math.random()*(1.5+v*.12),tz*.6+fx*out*1.4,.6+Math.random()*.7,.018+Math.random()*.045);
   }
  }
- return (dt,car,shape,height,type,dirt,heap=0,others,shapeOf,camera)=>{
+ return (dt,car,shape,height,type,dirt,heap=null,others,shapeOf,camera)=>{
   if(winter)snow(dt,car,shape,others,shapeOf,camera);
   else dust(dt,car,shape,type,dirt);
-  if(heap>0)bank(car,shape,heap);
+  if(heap)bank(car,shape,heap);
   cloud.update(dt,height);bits.update(dt,height);
  };
 }

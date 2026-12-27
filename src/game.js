@@ -115,8 +115,9 @@ function notify(s,duration=2100,destination){
    if(waiting.length)notify(...waiting.shift());
  },duration);
 }
-/** The graphics have been slow for half a minute. A level the player has chosen stays until they change it. */
+/** The graphics have been slow for half a minute. A level the player has chosen stays until they change it. Below “Ātra” is only what nobody gets unasked. */
 function tooHeavy(){
+ if(poor)return tell('Šim telefonam arī grafika “Ātra” ir par smagu. Iestatījumos pie “Grafika” izmēģini “Vienkārša”',5000);
  const lighter=graphicsNames[below(drawn)],what=touch?'telefonam':'datoram';
  tell((touch?phoneChoice:graphicsChoice).value?`Šī grafika ${what} ir par smagu. Iestatījumos pie “Grafika” izvēlies “${lighter}”, un spēle ies gludāk`
   :`Šī grafika ${what} ir par smagu. Nākamreiz spēle sāksies ar vieglāku un ies gludāk`,7000);
@@ -243,7 +244,7 @@ async function run(){
   const step=(part,wait)=>front?.open?front.pace(Math.max(0,part-.4),wait):progress(part,wait);
   $('scene').addEventListener('webglcontextlost',e=>{if(e.target.isConnected)pictureLost()});
   world=await makeWorld($('scene'),preview?.color,step,{reducedMotion:calm,look:kind=>preview||model?{}:looks(kind),
-   onHeavy:tooHeavy,onGlass:(speed,windscreen)=>sound?.glass(speed,windscreen)});
+   onHeavy(){tooHeavy();if(touch)steady.settle()},onGlass:(speed,windscreen)=>sound?.glass(speed,windscreen)});
   sits=car.kind;
   if(!front?.open)return;
   let at=null;try{at=JSON.parse(read('resume'))}catch{}
@@ -272,7 +273,7 @@ async function run(){
  // As many frames as a fast screen can show, up to 140, even if the picture gets less sharp. Or only 30, so that
  // a weak or hot computer has half the work. Only for computers.
  const screen=screenWatch(),rates=['parasti','140','30'];let rate=rates.includes(read('kadri'))?read('kadri'):rates[0],due=0;
- const steady=evenPace(touch&&poor,!touch);let hertz=0;
+ const steady=evenPace(touch&&poor,!touch);let hertz=0,told=false; // told: the world knows how many the screen of this phone shows
  const screenNow=()=>screen.rate||Number(read('ekrans'))||0;
  function frames(){
    hertz=screenNow();
@@ -338,11 +339,11 @@ async function run(){
  fitView();
  // The frame rate and the graphics level beside the clock, off until somebody wants to know.
  // 'ja' is that line, 'viss' the panel below it with the lows and the graph.
- const graphicsLevel=hd||ultra?drawn:poor?'poor':level,shownLevel=basic?'basic':graphicsLevel;
+ const graphicsLevel=basic?'basic':hd||ultra?drawn:poor?'poor':level;
  const rateKinds=['nē','ja','viss'];let fps=null,rateKind;
  function showRate(kind){
    rateKind=rateKinds.includes(kind)?kind:'nē';const on=rateKind!=='nē',all=rateKind==='viss';
-   fps=all?framePanel(shownLevel,$):on?frameMeter(shownLevel,text=>{$('fps').textContent=text}):null;
+   fps=all?framePanel(graphicsLevel,$):on?frameMeter(graphicsLevel,text=>{$('fps').textContent=text}):null;
    $('fps').textContent='';$('fps').hidden=!on||all;$('fpsPanel').hidden=!all;
    for(const [button,state,yes] of [['showFps','fpsState',on],['showFpsAll','fpsAllState',all]]){$(state).textContent=yes?'Rāda':'Nerāda';$(button).setAttribute('aria-pressed',String(yes))}
  }
@@ -1320,7 +1321,7 @@ async function run(){
     if(now-lastPaint<interval){fps?.rest();perf.rest();steady.rest();requestAnimationFrame(frame);return}
    }
    if(rate==='30'){if(now<due-2){requestAnimationFrame(frame);return}due=Math.max(due+1000/CALM,now)}
-   else if(touch){if(!steady.due(now,hertz,world.spent)){requestAnimationFrame(frame);return}world.pace(steady.shows(hertz),steady.every)}
+   else if(touch){if(!steady.due(now,hertz,world.spent)){requestAnimationFrame(frame);return}world.pace(steady.shows(hertz),steady.every);if(steady.quick&&!told){told=true;world.screen(Math.max(hertz,60))}}
    // 144 and 72 by turns tremble more than 72 all the time. Whoever has asked for every frame gets every one.
    else if(rate==='parasti'&&!steady.due(now,hertz)){requestAnimationFrame(frame);return}
    lastPaint=now;perf.begin(now,came);fps?.frame(now);net.picture(now);

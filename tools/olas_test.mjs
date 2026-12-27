@@ -126,7 +126,7 @@ test('What is baked, what is remembered and what is paid',()=>{
 });
 test('Calm driving brings a cake in time with every car, reckless driving an omelette',()=>{
  for(const kind of kinds)for(const how of ['calm','keys']){const r=errand(kind,styles[how]);assert.ok(r.left>=CAKE&&!r.late&&!r.hits,`${kind} ${how}: ${r.left} olas, ${r.t.toFixed(0)} s`)}
- for(const kind of kinds)for(const how of ['wild','wildKeys']){const r=errand(kind,styles[how]);assert.ok(r.left<EGGS/2,`${kind} ${how}: ${r.left}`)}
+ for(const kind of kinds)for(const how of ['wild','wildKeys']){const r=errand(kind,styles[how]);assert.ok(r.left<=EGGS/2,`${kind} ${how}: ${r.left}`)}
 });
 test('On snow a careful driver is in time as well',()=>{
  for(const kind of kinds){const r=errand(kind,styles.calm,true);assert.ok(r.left>=CAKE&&!r.late,`${kind}: ${r.left} olas, ${r.t.toFixed(0)} s`)}

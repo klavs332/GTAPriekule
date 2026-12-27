@@ -48,7 +48,7 @@ test('Gramzda: powered rear wheels kick the tail back onto the ice on either ban
    assert.ok(c.speed>15&&c.speed<16);
    assert.ok(side*(c.speed*Math.sin(c.dir+c.slip-dir)-1.36*c.turn*Math.cos(c.dir-dir))<0);
    for(const change of [{gas:0},{locked:true},{braking:true},{dir:dir+side*.45,slip:0}]){
-    const plain={volume:hit.volume,side:hit.side};
+    const plain={volume:hit.volume,side:hit.side,rear:hit.rear};
     assert.deepEqual(strike(kind,change),strike(kind,change,plain));
    }
   }
@@ -65,6 +65,17 @@ test('With the throttle open every car gets through at every speed',()=>{
  let i=13;for(const kind of ['golf','bmw','t5'])for(const kmh of [10,30,60]){
   const o=cross(full,places[i++],kmh,kind,{forward:true},3);assert.ok(o.volume>.5&&o.kmh>8&&o.far>8,kind+' '+kmh+' '+JSON.stringify(o));
  }
+});
+test('Tail first under power the wheels climb over a bank, locked or without throttle they plough',()=>{
+ for(const kind of ['golf','bmw','s4'])for(const way of [{speed:-6,slip:0},{speed:12,slip:.9}]){
+  const left=change=>{const c={kind,dir:0,turn:0,gas:1,...way,...change};full.wade(c,{volume:.5,side:0,rear:.5});return Math.abs(c.speed/way.speed)};
+  assert.ok(left({})>.97,kind+' '+left({}));
+  for(const change of [{gas:0},{locked:true},{braking:true}])assert.ok(1-left(change)>3*(1-left({})),kind+' '+JSON.stringify(change));
+ }
+ // The real snow tells which end is in it.
+ const snow=full.snow,[x,z,dir,w]=places.at(-1),X=Math.sin(dir),Z=-Math.cos(dir),d=w/2-.5;snow(x,z);
+ const m=snow.press({kind:'golf',dir:dir+Math.PI,x:x+X*d,z:z+Z*d},full.sizeOf({kind:'golf'}));
+ assert.ok(m.volume>.1&&m.rear>m.volume*.5&&m.along<-.5,JSON.stringify(m));
 });
 test('The snow only takes speed, never turns it round, and draws the car to its side',()=>{
  for(const speed of [30,-30,3,1,0])for(const side of [-.8,0,.8]){
