@@ -13,7 +13,7 @@ FPS = 20
 # name: file, from, to (seconds; None: all of it)
 # Name: (file, from which second, to which). Only what a scene uses: every second of a person is about 6 KB.
 CLIPS = {
-    'walkCool': ('m_walk_cool_01',), 'talkCool': ('m_gestic_talk_cool', 33.5, 39.0),
+    'walkCool': ('m_walk_cool_01',), 'promise': ('m_gestic_talk_angry_01', 19.0, 24.4),
     'wait': ('m_idle_waiting_01', 2, 16), 'cheer': ('m_cheer_01', 0, 9), 'clap': ('m_claphands_01', 0, 7), 'film': ('m_cell_phone_textmessage', 3, 12),
     'fCheer': ('f_cheer_01', 0, 9), 'fClap': ('f_claphands_01', 0, 7), 'fFilm': ('f_cell_phone_textmessage', 3, 12)}
 

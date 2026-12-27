@@ -142,12 +142,12 @@ const over=(h,t,a,b,up)=>{const k=Math.sin(PI*clamp((t-a)/(b-a)));if(k>0)h.at=[h
 const blinks=[.7,2.55,4.45,7.0,8.4,10.3,11.72,12.8,15.2,16.2,18.12,22.45,23.4];
 const blink=t=>during(t,0,.068,.092,.225);
 const lids=t=>blinks.reduce((k,b)=>Math.max(k,blink(t-b)),0);
-const MIEN=['smile','press','sneer','browDown','browUp','browInner','squint'],FORCE=[1,.8,.45,.55,1,1,.34],mienAt=keyed([
+const MIEN=['smile','press','sneer','browDown','browUp','browInner','squint'],FORCE=[1,.8,.8,.8,1,.5,.8],mienAt=keyed([
  [0,0,.1,0,.2,0,0,.1],[4.8,0,.25,.1,.35,0,0,.25],[5.5,.12,.2,.22,.42,0,0,.35],[7.0,.05,.15,.1,.3,0,0,.25],[7.35,.25,0,.05,0,.45,0,0],[8.4,.35,0,.15,.05,.3,0,.2],[9.6,.05,.4,.05,.35,0,0,.4],[10.3,.45,0,.15,0,.3,0,.2],
  [11.7,.47,0,.05,0,.2,0,.15],[12.6,.72,0,.05,0,.5,0,.4],[13.2,.48,0,.05,0,.12,0,.25],[13.8,.66,0,.06,0,.27,0,.35],[14.5,.46,0,.08,0,.1,0,.3],[15.04,.74,0,.1,0,.74,.38,.16],[15.42,.61,.12,.1,0,.4,.15,.24],
- [15.8,.2,.24,.12,.22,.05,0,.3],[16.35,0,.35,.32,.72,0,0,.55],[18,0,.62,.48,.84,0,0,.78],[18.3,0,.5,.22,.32,.1,.12,.32],[18.95,0,.3,.38,.66,0,0,.54],[19.9,0,.35,.21,.45,0,.18,.40],[21.05,.05,.22,.50,.81,0,0,.75],[21.95,0,.74,.62,.85,0,0,.92],[22.5,.25,.1,.1,.2,0,0,.2],[24,0,.2,0,.3,0,0,.2]]);
+ [15.8,.2,.24,.12,.22,.05,0,.3],[16.35,0,.30,.30,.80,0,0,.50],[16.95,0,.2,.62,1,0,0,.75],[17.6,0,.3,.35,.75,0,0,.5],[18,0,.65,.5,.9,0,0,.8],[18.4,.18,.4,.15,.15,.55,0,.2],[18.95,.10,.2,.35,.55,.25,0,.35],[19.55,0,.25,.75,1,0,0,.8],[20.1,0,.3,.3,.7,.1,0,.45],[20.55,.30,.25,.3,.5,.35,0,.35],[21.05,.10,.2,.75,1,0,0,.85],[21.5,.0,.6,.5,.9,0,0,.75],[21.95,.12,.8,.8,1,0,0,1],[22.5,.25,.1,.1,.2,0,0,.2],[24,0,.2,0,.3,0,0,.2]]);
 // Wider than this the teeth show too much.
-const JAW=.48;
+const JAW=.78;
 const faceOf=(who,t,own)=>{
  const w={...own},m=mouth(who,t)||{},talk=clamp((m.jaw||0)+(m.round||0)+(m.closed||0)+(m.wide||0));
  w.press=(w.press||0)*(1-talk);for(const [k,x] of Object.entries(m))w[k]=(w[k]||0)+x;
@@ -155,13 +155,13 @@ const faceOf=(who,t,own)=>{
 };
 // A dip on “vinnē”, chin up on “Sarunāts?”, then a small flinch at the engine.
 const nod=keyed([[0,0],[8.35,0],[8.78,.045],[9.2,0],[12.45,0],[12.87,.065],[13.28,0],[14.53,.022],[15.04,-.074],[15.47,-.05],[15.66,-.09],[16.36,.018],[17.22,.052],[18.2,0],[20.6,0],[21.38,.043],[22.4,0]]);
-const cocked=keyed([[0,0],[4.8,0],[5.5,.09],[7.4,-.10],[9.2,.14],[10.6,.02],[12.3,-.08],[14.6,.12],[15.9,.03],[16.4,0],[21.8,0],[22.5,.06],[24,0]]);
+const cocked=keyed([[0,0],[4.8,0],[5.5,.09],[6.4,.02],[7.4,-.10],[9.2,.14],[10.6,.02],[12.3,-.08],[14.6,.12],[15.9,.03],[16.4,-.05],[17.0,.07],[18.0,.02],[18.6,-.10],[19.6,.03],[20.4,.10],[21.2,-.03],[21.8,-.02],[22.5,.06],[24,0]]);
 
 // --- what a living body adds, from people who were recorded: leaning over somebody, explaining, waiting (alive.js).
 /** The second of the recording at which each line begins: chosen so that the big moves of the head fall on the stressed words (tools/film_words.mjs). */
 const TELLS=[2.95,14.15,11.15,6.90];
 /** He moves less the closer he comes: the threat is said without a move. */
-const still=keyed([[0,1],[15.6,1],[16.3,.45],[21.9,.35],[22.4,1]]);
+const still=keyed([[0,1],[15.6,1],[16.3,.85],[21.4,.85],[21.8,.4],[22.4,1]]);
 const stir=s=>{
  const lines=sound.speech.map((l,i)=>[l,TELLS[i],during(s,l.t-.35,l.t+.15,l.end-.25,l.end+.45)]).filter(([,,k])=>k>0);
  return together([...lines.map(([l,at,k])=>[live('explain',at+s-l.t),k]),[live('loom',s*.62),.62*(1-.6*Math.min(1,lines.reduce((k,q)=>k+q[2],0)))]]);
@@ -171,7 +171,14 @@ const stir=s=>{
 const moving=s=>Math.max(during(s,1.42,1.78,4.42,5.02),during(s,22.5,22.86,23.72,24.0),during(s,24.3,24.6,26.1,26.45));
 const talking=s=>during(s,11.55,12.15,15.5,16.2);
 /** Standing at the window, and the second of the recording at “Ja tu vinnē”. */
-const UPRIGHT=[-1.62,-.22,1.78],TALK=.7;
+const UPRIGHT=[-1.62,-.22,1.78],TALK=.5;
+/** A look is never still: it jumps between the eyes and the mouth of the other, [left, up] in radians. */
+const dart=(s,distance)=>{
+ const n=Math.floor(s*2.6+.8*Math.sin(s*1.7)),r=k=>{const q=Math.sin(k*127.1)*43758.5453;return q-Math.floor(q)},near=clamp(.62/distance);
+ const x=r(n)<.42?-.032:r(n)<.84?.032:0,y=r(n)<.84?.004:-.07;return [mix(.012,1,near)*x+.006*(r(n+9)-.5),mix(.012,1,near)*y+.004*(r(n+5)-.5)];
+};
+/** With “Sarunāts?” the hands wait for the answer: the recording almost stops. */
+const said=c=>c<2.3?c:2.3+.55*(1-Math.exp(-(c-2.3)/.55));
 /** Metres he has walked, so that his soles do not slide. */
 const gone=(()=>{const step=.02,list=[0];let [a,b]=where(0);for(let t=step;t<=28;t+=step){const [x,z]=where(t);list.push(list.at(-1)+Math.hypot(x-a,z-b));a=x;b=z}return s=>{const i=clamp(s/step,0,list.length-2),n=Math.floor(i);return mix(list[n],list[n+1],i-n)}})();
 const gazeAt=(t,eye)=>{let i=gaze.length-1;while(i&&t<gaze[i][0])i--;const at=k=>gaze[k][1]===CAMERA?eye:gaze[k][1];return i?at(i-1).clone().lerp(at(i),rise(t,gaze[i][0],gaze[i][0]+.4)):at(0)};
@@ -198,7 +205,7 @@ const SHOTS=[
  // The cap.
  {from:9.34,to:10.62,seat:{left:103,down:3,x:.235,y:-.06,z:-.41,focus:.64,open:1},fov:s=>mix(27,24,rise(s,9.3,10.1))},
  // “The whole crate is yours”: he has straightened up and says it over the car, for everybody to hear.
- {from:12.1,to:15.62,eye:s=>near([-.05,1.66,-1.72],[-.18,1.64,-1.58],s,12,15.8),at:s=>near([UPRIGHT[0]+.12,1.52,UPRIGHT[1]-.08],[UPRIGHT[0]+.12,1.57,UPRIGHT[1]-.08],s,12,15.8),fov:s=>mix(31,27,rise(s,12,15.6)),open:.85,rim:1.2},
+ {from:12.1,to:15.62,eye:s=>near([-.05,1.66,-1.72],[-.18,1.64,-1.58],s,12,15.8),at:s=>near([UPRIGHT[0]+.26,1.47,UPRIGHT[1]-.22],[UPRIGHT[0]+.26,1.50,UPRIGHT[1]-.22],s,12,15.8),fov:s=>mix(32,28,rise(s,12,15.6)),open:.85,rim:1.2},
  // The eyes, for the threat.
  {from:18.70,to:21.98,seat:{left:55.4,down:3.2,x:.015,y:.005,z:.01,focus:.60,open:1},fov:s=>mix(21,17.5,rise(s,18.7,21.6))},
  // The slap on the door is felt from the seat. Then he walks off past the bonnet.
@@ -322,7 +329,7 @@ export function pose(t,stage,seen=view(t)){
   // Lead the turn away from the door with the head, then settle on Tomass.
   const turn=mix(glance,facing(s+.12)[0]-yaw,during(s,22.34,22.52,23.02,23.32));
   const chest=turned(yaw+twist+turn*.18+add('chestYaw')*.8,fwd+breath*.6+add('chestPitch'),side+add('chestRoll')*.75),hips=turned(yaw+add('hipsYaw')*.8,fwd*mix(.35,.78,k)+add('hipsPitch'),side*.5+add('hipsRoll')*.8);
-  const head=turned(yaw+turn+step.headYaw*walk*.25+alive.headYaw*calm*.55,pitch+nod(s)[0]+.055*beatOf*mix(.6,1,still(s)[0])+step.headPitch*walk*.6+alive.headPitch*calm*.7,cocked(s)[0]+step.headRoll*walk*.45+alive.headRoll*calm+.02*drift(s*.8,11)*(1-during(s,16,16.4,21.6,22)));
+  const head=turned(yaw+turn+step.headYaw*walk*.25+alive.headYaw*calm*.55,pitch+nod(s)[0]+.085*beatOf+step.headPitch*walk*.6+alive.headPitch*calm*.7,cocked(s)[0]+step.headRoll*walk*.45+alive.headRoll*calm+.02*drift(s*.8,11)*(1-during(s,16,16.4,21.6,22)));
   const l=leftHand(s),r=rightHand(s);
   over(l,s,4.40,5.05,.10);over(l,s,7.15,7.88,.05);over(r,s,4.4,5.15,.06);r.at[1]+=breath*.25;
   { // the hand that is free goes with what he says
@@ -333,7 +340,7 @@ export function pose(t,stage,seen=view(t)){
   { // Where he walks and where he stands and talks, a recording moves him.
    const go=moving(s),talk=talking(s);man.measure();
    if(go>0){const d=gone(s)/(moves.walkCool.far*man.size);man.play([[moves.walkCool,(d+.08)*moves.walkCool.length,1]],go,{x,z,yaw})}
-   if(talk>0)man.play([[moves.talkCool,TALK+(s-12),1]],talk,{x:UPRIGHT[0],z:UPRIGHT[1],yaw:UPRIGHT[2]});
+   if(talk>0)man.play([[moves.promise,said(TALK+(s-12)),1]],talk,{x:UPRIGHT[0],z:UPRIGHT[1],yaw:UPRIGHT[2]});
    const own=Math.max(go,talk);
    if(own>0){
     man.close('Right',[.62,.62,.66,.68,.72],own*(s>1.2&&s<24.12?1:0));man.measure();
@@ -343,7 +350,7 @@ export function pose(t,stage,seen=view(t)){
   }
   // Eyes jump, they do not glide.
   const [a,b,distance]=aimAt(s,eye,.1,target=>{const [u,w]=man.towards(target);return [clamp(u,-.58,.58),clamp(w,-.4,.4),Math.max(.35,target.distanceTo(man.eyes()))]});
-  actor.look(a+.012*Math.sin(Math.floor(s*2.3)*12.9),b+.006*Math.sin(Math.floor(s*3.1)*7.7),distance);
+  {const [x,y]=dart(s,distance);actor.look(a+x,b+y,distance)}
   const m=mienAt(s);actor.face({...faceOf('gatis',t,Object.fromEntries(MIEN.map((n,i)=>[n,m[i]*FORCE[i]+(n==='browUp'?.16*Math.max(0,beatOf)*(m[3]<.5?1:0):n==='browDown'?.14*Math.max(0,beatOf)*(m[3]>=.5?1:0):n==='squint'?.10*Math.max(0,beatOf):0)]))),blink:lids(s)});
   actor.group.visible=here;
  }
@@ -357,7 +364,7 @@ export function pose(t,stage,seen=view(t)){
   rig.pose({chest:turned(yaw+.35*idle.chestYaw,-.03+Math.sin(s*1.6)*.008+.10*arm+.6*idle.chestPitch,.02+.8*idle.chestRoll),hips:turned(yaw+.3*idle.hipsYaw,.5*idle.hipsPitch,idle.hipsRoll),head:turned(mix(yaw,Math.atan2(d.x,d.z),.8)+.2*idle.headYaw,clamp(-Math.atan2(d.y,Math.hypot(d.x,d.z)),-.4,.4)-.05+.25*idle.headPitch,.05+.5*idle.headRoll),
    at:v(x+cy*sway,rig.hipHeight-.012,z-sy*sway),held:0,feet:[plant(1),plant(-1)],floor:stage.floor,left:folded(1),right:fix(folded(-1),take,arm)});
   { // he waits, applauds a little when the crate is promised, and is only himself again for the bottle
-   const own=1-during(s,23.2,23.75,99,100);man.play([[moves.wait,3+s,1-during(s,14.4,15,17.5,18.3)],[moves.clap,.4+s-14.4,during(s,14.4,15,17.5,18.3)]],own,{x,z,yaw});man.measure();man.face(look,own*.75);
+   const own=1-during(s,23.2,23.75,99,100);man.play([[moves.wait,3+s*1.15,1-during(s,14.4,15,17.5,18.3)],[moves.clap,.4+s-14.4,during(s,14.4,15,17.5,18.3)]],own,{x,z,yaw});man.measure();man.face(look,own*.75);
    man.measure();
   }
   const [a,b]=man.towards(look);actor.look(clamp(a,-.5,.5),clamp(b,-.3,.3));
@@ -392,9 +399,11 @@ export function pose(t,stage,seen=view(t)){
  // --- those who watch
  const [gx,gz]=where(s-.2),hero=v(gx,1.6,gz);
  for(const {man,seed,yaw,x,z,move,from} of stage.fans){
-  man.play([[moves[move],from+s,1]],1,{x:0,z:0,yaw});man.measure();
+  // The promise of the crate goes through them one after the other, and at the end they send the drivers off.
+  const late=.5+.45*Math.sin(seed*2.3),glad=Math.max(during(s,14.7+late,15.2+late,17.2+late,18.4+late),during(s,24.6+late,25.2+late,40,41))*(man.device?0:1),lady=/^(liga|anna|ilze)$/.test(man.actor.id);
+  man.play([[moves[move],from+s,1-glad],[moves[lady?'fCheer':seed%2<1?'cheer':'clap'],seed+s*1.05,glad]],1,{x:0,z:0,yaw});man.measure();
   const at=hero.clone().sub(man.actor.group.position);if(!man.device)man.face(at,.8,.9);
-  const [a,b]=man.towards(at);man.actor.look(a,b);man.actor.face({blink:blink((s+seed)%(3.1+seed*.1)),smile:.45+.3*Math.sin(seed*3),jaw:/heer/.test(move)?.25+.25*Math.max(0,Math.sin(s*3.1+seed)):0});
+  const [a,b]=man.towards(at);man.actor.look(a,b);man.actor.face({blink:blink((s+seed)%(3.1+seed*.1)),smile:clamp(.45+.3*Math.sin(seed*3)+.5*glad),browUp:.5*glad,jaw:Math.max(/heer/.test(move)?1:0,glad)*(.25+.3*Math.max(0,Math.sin(s*3.1+seed)))+.12*Math.max(0,Math.sin(s*7.3+seed*4))*Math.max(0,Math.sin(s*.9+seed))});
   if(man.device){const l=man.grip('Left',.10,.035),q=man.grip('Right',.10,.035);man.device.position.copy(l.y>q.y?l:q).add(v(0,.05,0));man.device.rotation.set(-.35,yaw+PI,0,'YXZ')}
  }
  // Eduards reaches around the windscreen pillar. Only the sleeve and this hand come into view.
