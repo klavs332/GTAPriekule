@@ -7,7 +7,7 @@ import {light} from './device.js';
 
 const SIDE=6,DARK='#14191d',PALE='#faf9ee'; // metres from the middle of the road to a blade
 /** Every kind has a colour and, on its arch, a word. */
-const KINDS={gate:{ink:'#ffb52c'},start:{ink:'#1fae54',word:'STARTS'},lap:{ink:'#2467c9',word:'APLIS'},finish:{ink:PALE,word:'FINIŠS'},radar:{ink:'#1ba7f5'}},names=Object.keys(KINDS);
+const KINDS={gate:{ink:'#ffb52c'},start:{ink:'#1fae54',word:'STARTS'},lap:{ink:'#2467c9',word:'APLIS'},finish:{ink:PALE,word:'FINIŠS'},radar:{ink:'#1440c4'}},names=Object.keys(KINDS);
 
 // One picture holds everything: a strip for each arch, below them a tall cell for each blade, and a white corner for what has only a colour.
 const WIDE=2048,TALL=1024,STRIP=160,CELL=[256,512],TOP=500,ARCH=[12.4,1.9]; // ARCH: the strip in metres
@@ -97,7 +97,7 @@ export function gates(scene,car){
  };
  // Over the blades of a radar hangs the sign of a speed camera, and the road shows through it.
  const picture=document.createElement('canvas');picture.width=384;picture.height=240;
- {const g=picture.getContext('2d');g.scale(4,4);g.fillStyle='#0f6fb8c0';g.strokeStyle='#ffffff';
+ {const g=picture.getContext('2d');g.scale(4,4);g.fillStyle='#0b2a8cc8';g.strokeStyle='#ffffff';
   g.beginPath();g.roundRect(1,1,94,58,6);g.fill();g.lineWidth=3;g.beginPath();g.roundRect(4,4,88,52,4);g.stroke();camera(g,'#ffffff')}
  const film=new T.MeshBasicMaterial({map:pictureOf(picture),transparent:true,opacity:.85,depthWrite:false});film.defines={GLOW:1};
  const sign=new T.Mesh(new T.PlaneGeometry(5.12,3.2),film);sign.visible=false;scene.add(sign);
