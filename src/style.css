@@ -199,6 +199,12 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #levelSetting,#graphicsSetting,#steerSetting{margin-bottom:16px;font-size:15px}
 #levels,#steers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:9px}
 #levels button,#steers button{min-height:48px;justify-content:center;text-align:center;border:1px solid #ffffff26;border-radius:4px;font-weight:600}
+.hands{margin-top:14px}.hands>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:9px}
+.hands button{min-height:48px;justify-content:center;text-align:center;border:1px solid #ffffff26;border-radius:4px;font-weight:600}
+#steerPick .hands{margin:0 0 12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:9px 14px}#steerPick .hands>div{margin:0;width:min(100%,320px)}#steerPick .hands [aria-pressed=true]{border-color:var(--gold);background:#ff7a4529}
+body[data-hand=laba] #steerCards .thumb{transform:translateX(76px)}
+/* The cards start the game at once, so the hand stands above them, and lying down everything has to fit. */
+@media(max-height:590px) and (min-width:620px){#steerPick #steerSay:not(.lost){display:none}#steerPick .hands{margin:8px 0}#steerPick .hands button{min-height:44px}#steerPick #steerCards svg{max-width:min(210px,38vh)}}
 #levelSay{margin:9px 0 0;font-size:14px;line-height:1.45;min-height:2.9em;color:#dbdbdd}
 #account{width:min(92vw,460px)}#account p,#saves p{font-size:14px;line-height:1.5;color:#dbdbdd;margin:0 0 14px}
 #saveFromRow{display:grid;gap:6px;font-size:13px;color:#d0d0d2;margin-bottom:14px}
@@ -785,7 +791,7 @@ a{color:inherit}
 /* Saglabā vadītāja skatu redzamu, regulējot sēdekli. */
 #overlay.peek #settings{--surface:#0b0a09ad;text-shadow:0 1px 5px #000}
 #settingsBody .block{margin-bottom:14px}
-#settingsBody .block>b,#settingsBody .blur-setting,.settingChoice,.rows button{font:700 var(--label)/1.15 Barlow,sans-serif}
+#settingsBody .block>b,#settingsBody .hands>b,#settingsBody .blur-setting,.settingChoice,.rows button{font:700 var(--label)/1.15 Barlow,sans-serif}
 .settingChoice,.rows button,#settingsBody .blur-setting{
  display:flex;justify-content:space-between;align-items:center;gap:10px;
  min-height:var(--row);padding:7px .4em;text-align:left;border-radius:0;background:none;border-bottom:1px solid var(--line)
@@ -813,8 +819,8 @@ a{color:inherit}
 .rows .switch[aria-pressed=true] b{color:var(--paper)}
 .rows .switch::after{content:"";flex:none;width:48px;height:26px;border-radius:14px;background:radial-gradient(circle at 13px 50%,#eee5d9 9px,transparent 10px) #ffffff38}
 .rows .switch[aria-pressed=true]::after{background:radial-gradient(circle at 35px 50%,#fff5df 9px,transparent 10px) var(--fire)}
-#settings :is(#levels,#steers) button{font:700 clamp(16px,1.45vw,22px) Barlow,sans-serif}
-#settings :is(#levels,#steers) [aria-pressed=true]{color:var(--fire);background:#ff76251a;border-color:var(--fire);box-shadow:inset 0 -3px var(--fire)}
+#settings :is(#levels,#steers,.hands) button{font:700 clamp(16px,1.45vw,22px) Barlow,sans-serif}
+#settings :is(#levels,#steers,.hands) [aria-pressed=true]{color:var(--fire);background:#ff76251a;border-color:var(--fire);box-shadow:inset 0 -3px var(--fire)}
 #settingsBody #mixMore{margin-top:16px}
 #settingsBody #mixMore>b{font-size:var(--label)}
 #settingsBody .hint{margin:0 0 12px;font-size:14px;line-height:1.45;color:#e3ddcf}
@@ -1366,6 +1372,21 @@ body{--beside:320px}
  body[data-steer=sture] #touch{gap:6px}body[data-steer=sture] #touch button{width:50px}
  body[data-steer=sture]:not(.pad) #radar{left:var(--pad);bottom:calc(var(--rim) + 32px)}
  body[data-steer=sture]:not(.pad) #shifts{bottom:calc(var(--rim) + 28vw + 48px)}
+}
+/* Steering with the right hand: the whole row is mirrored, only ‹ stays to the left of ›. The drawn wheel takes the corner
+   of the dial, so the dial and the map change sides as well. */
+@media(pointer:coarse){
+ body[data-hand=laba] #touch{flex-direction:row-reverse}
+ body[data-hand=laba] #touch [data-key=right]{order:-1}
+ body[data-hand=laba]:not(.pad) #hud:has(#shifts:not([hidden])) #touch :is([data-key=hand],#shiftLeft){left:auto;right:0}
+ body[data-hand=laba][data-steer=sture]:not(.pad){
+  & #meter{right:auto;left:var(--pad)}
+  & #radar{left:auto;right:calc(var(--pad) + var(--rim) + 12px)}
+  & #cats:not(.open),& #toast.destination{bottom:calc(102px + min(37vw,38vh))}
+ }
+}
+@media(pointer:coarse) and (max-width:660px){
+ body[data-hand=laba][data-steer=sture]:not(.pad) #radar{right:var(--pad)}
 }
 
 #pace{display:contents}
