@@ -265,6 +265,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const centre=spec.coupling?.split,ahead=p.aft?0:centre??(spec.drive==='front'?1:0),behind=1-ahead,turning=()=>ahead*p.wf+behind*p.wr;
  const soft=governed(E.limiter),s=dt/SUB;
  let heading=0,spinning=turning()*W.radius-u;
+ const area=.6*A.area*(1-(c.tow||0));if(c.tow)c.tow=0; // `tow`: the hole in the air behind another car, given anew every step of a race, see racecraft.js
  for(let step=0;step<SUB;step++){
   e.time+=s;
   // --- gearbox: which gear, and is the clutch closed
@@ -471,7 +472,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
 
   // --- the car itself
   const cs=Math.cos(steer),sn=Math.sin(steer),v=Math.hypot(u,w),i=v>.02?1/v:0;
-  const rolling=A.roll*rolls*m*G*Math.min(1,v),plough=soil?m*v*A.soil*soil:0,resist=(rolling+.6*A.area*v*v+plough)*i;
+  const rolling=A.roll*rolls*m*G*Math.min(1,v),plough=soil?m*v*A.soil*soil:0,resist=(rolling+area*v*v+plough)*i;
   // The side in the softer ground is held back and draws the car over to it, see VERGE. On the brakes the tyres of the
   // other side hold more and draw it the opposite way, so then only a little of it is left.
   const drawn=tugs||sink?VERGE.pull*mu0*(rolling*tugs/rolls+m*Math.min(v,VERGE.fast)*A.soil*sink)*u*i*M.track/2*(1-.95*p.brake):0;
