@@ -1,3 +1,4 @@
+import {nearSchoolTrack} from './stadium.js';
 // The one place that decides where decoration may stand. Everything that yards.js, street-life.js
 // and greenery.js put into the town asks `free` first and then books its room with `claim`, so
 // nothing reaches a road, a race, a yard entrance or another object. Deterministic: every player
@@ -75,7 +76,7 @@ const touches=(x,z,p,k)=>{for(let i=0,j=p.length-1;i<p.length;j=i++)if(reaches(x
 export function free(x,z,r=.3,allow=''){
  houses();
  if(Math.hypot(x-island.x,z-island.z)<34+r||Math.hypot(x-getz.x,z-getz.z)<14)return false;
- if(cornerAt(x,z,ROAD+r)||lotAt(x,z,1.5+r)||pavedAt(x,z,r+.2))return false;
+ if(nearSchoolTrack(x,z,r+.6)||cornerAt(x,z,ROAD+r)||lotAt(x,z,1.5+r)||pavedAt(x,z,r+.2))return false;
  if(!allow.includes('start')&&start.some(([u,v])=>(u-x)**2+(v-z)**2<(11+r)**2))return false;
  for(const {a,b,half,kind} of lines.at(x,z)){
   if(kind!=='road'&&allow.includes(kind))continue;
