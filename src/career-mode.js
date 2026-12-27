@@ -950,6 +950,9 @@ export function careerMode(host){
  }
  $('goHowto').onclick=$('settingsHowto').onclick=guide;
  $('goCareer').onclick=toggle;$('careerBack').onclick=stepBack;$('goShops').onclick=()=>leaf('shops');$('goRaces').onclick=()=>races('list');$('toRaces').onclick=()=>races('boss');$('careerGarage').onclick=()=>host.garage();
+ // A second finger may not produce a click while the first holds the brake.
+ // Cancel the tap's follow-up click so it cannot also press a button in the newly opened panel.
+ $('prompt').addEventListener('touchstart',e=>{e.preventDefault();enter()},{passive:false});
  $('prompt').onclick=enter;$('dynoClose').onclick=endTest;
  $('introBack').onclick=()=>{const back=!street;panel('');if(back)toggle(true)};
  $('ghostOn').onchange=()=>{ghost.on=$('ghostOn').checked};

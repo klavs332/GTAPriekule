@@ -300,9 +300,14 @@ function test(){
      // The page starts on Gatis' rolling road with some money, see below.
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},text=id=>el(id).textContent,saved=()=>JSON.parse(localStorage.getItem('priekule.karjera'));
      const offer=(name)=>[...el('offers').children].find(b=>b.textContent.startsWith(name));
+     const tapPrompt=()=>{
+       const r=el('promptText').getBoundingClientRect(),target=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+       check(el('prompt').contains(target),'the prompt can be touched');
+       check(!target.dispatchEvent(new Event('touchstart',{bubbles:true,cancelable:true})),'no extra click after the tap');
+     };
      run(2);check(!el('prompt').hidden&&text('promptText').includes('Gatis'),'prompt at the workshop');
      check(!el('fuel').hasAttribute('hidden')&&text('fuelText').endsWith(' l')&&!el('lamps').querySelector('.warn,.bad'),'fuel gauge');
-     press('KeyE');check(!el('shop').hidden&&offer('Čipot')&&!offer('Uzlabota')&&el('shopTabs').hidden,'workshop opens');check(offer('Stage 2').disabled&&offer('Stage 2').textContent.includes('hibrīdturbīna un'),'Stage 2 is locked');
+     tapPrompt();check(!el('shop').hidden&&offer('Čipot')&&!offer('Uzlabota')&&el('shopTabs').hidden,'tap opens the workshop');check(offer('Stage 2').disabled&&offer('Stage 2').textContent.includes('hibrīdturbīna un'),'Stage 2 is locked');
      for(let i=0;i<3&&!saved().cars?.golf3.ecu;i++){offer('Čipot').click();if(saved().busy){const s=saved();check(s.money===5000,'no charge when busy');press('KeyE');for(let k=0;k<100&&saved().busy>0;k++)run(20);press('KeyE')}}
      const tune=saved().cars.golf3.ecu;check(tune>=4&&tune<=15&&saved().money===4550&&!saved().cars.golf.ecu,'remap '+tune);
      check(text('shopSay').includes('hardcut')&&offer('Hardcut')&&offer('Gludi')&&!offer('Pārslēgt'),'Gatis asks once');offer('Hardcut').click();
@@ -333,8 +338,14 @@ function test(){
      press('KeyM');run(1);{const row=id=>document.querySelector('#legend [data-id='+id+']').textContent;check(row('diena1').includes('250 €')&&!row('diena1').includes('Pabeigta')&&!row('drags2').includes('Slēgta')&&row('ligo').includes('Slēgta'),'the list tells what a race pays: '+row('diena1')+' / '+row('drags2')+' / '+row('ligo'))}press('KeyM');
      pickRace('ligo');check(!el('racePop').hidden&&!pop().length&&el('racePop').textContent.includes('Vispirms uzvari'),'a race that is still shut');press('KeyM');
      pickRace('diena1');check(pop().length===2&&el('racePop').textContent.includes('Pirmais izaicinājums'),'card of a race');pop()[0].click();run(2);check(el('overlay').hidden&&el('race').hidden,'marked as the goal');
-     pickRace('diena1');pop()[1].click();run(2);check(!el('prompt').hidden&&text('promptText')==='Pirmais izaicinājums'&&el('race').hidden,'in the ring: '+text('promptText'));
+     pickRace('diena1');pop()[1].click();t=landed(t);run(2);check(!el('prompt').hidden&&text('promptText')==='Pirmais izaicinājums'&&el('race').hidden,'in the ring: '+text('promptText'));
      press('KeyE');check(!el('intro').hidden&&text('introName')==='Pirmais izaicinājums','E opens the race');el('introBack').click();run(1);check(el('overlay').hidden,'back to the street, not to the menu');
+     const hand=document.querySelector('[data-key=hand]');
+     hand.setPointerCapture=()=>{}; // synthetic pointer
+     hand.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch',pointerId:1,isPrimary:true,bubbles:true}));
+     check(hand.classList.contains('on'),'holding the handbrake');
+     tapPrompt();check(!el('intro').hidden&&text('introName')==='Pirmais izaicinājums'&&!hand.classList.contains('on'),'another finger opens the race and releases the brake');
+     el('introBack').click();run(1);
      const visit=id=>{press('KeyM');run(1);el(id).firstElementChild.click();pop()[1].click();run(2)};
      visit('lotItems');check(el('shop').hidden&&el('overlay').hidden,'a closed lot stays closed');
      visit('fuelItems');check(!el('shop').hidden&&text('shopName').includes('Kings'),'straight to the pump');press('Escape');
