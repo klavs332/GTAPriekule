@@ -22,13 +22,13 @@ export const voices=[
    formants:[[88,1.3,1.22],[172,1.6,.65],[315,1.7,.74],[525,1.9,.86],[942,2,1.08],[1560,2,.63]],
    turbo:{...t18.turbo,full:.98,level:.29,air:.37,wake:[1900,3300],inertia:154,hz:[1280,5010]},
    valve:{...t18.valve,level:.31,fall:.22,beats:[13,7],hz:[1580,3700]}}},
- {id:'c5',name:'Corvette C5 Z06',engine:{cylinders:8,layout:'V8',fuel:'petrol',idle:760,displacement:5.7},top:6500,
-  sound:{...base,level:.65,exhaust:.91,even:.13,idleFuel:.23,dark:2280,body:1.17,drive:[1.04,1.73],rasp:.22,air:340,intake:.048,release:0,
+ {id:'c5',name:'Corvette C5 Z06',engine:{cylinders:8,layout:'V8',fuel:'petrol',idle:760,displacement:5.7},top:7100,
+  sound:{...base,level:.65,exhaust:.91,even:.13,idleFuel:.23,dark:3130,body:1.17,drive:[1.04,1.73],rasp:.30,air:340,intake:.048,release:0,
    // LS6 cross-plane, 1-8-7-2-6-5-4-3. One tailpipe is nearer the listener.
    uneven:{force:[1,.55,.98,.52,.62,.91,.54,1],time:[0,0,0,0,0,0,0,0],cycle:.071,arrival:[0,.094,.02,.1,.132,.026,.13,.01],runner:[0,.00061,.00008,.00068,.00081,.00012,.00072,0]},
-   pulse:{fall:[86,65],rise:[20,8],pump:.3},
-   pipe:{length:3.72,speed:551,closed:.36,open:.43,dull:2070,turbo:2500,lowcut:36,steepen:.67},
-   formants:[[52,1.25,1.35],[96,1.4,1.26],[153,1.6,1.18],[287,1.8,.69],[520,1.7,.58],[931,1.9,.41]],
+   pulse:{fall:[86,47],rise:[20,5.8],pump:.3},
+   pipe:{length:3.72,speed:551,closed:.36,open:.43,dull:3020,turbo:3150,lowcut:36,steepen:.67},
+   formants:[[52,1.25,1.35],[96,1.4,1.26],[153,1.6,1.18],[287,1.8,.69],[520,1.7,.58,.96],[931,1.9,.57],[1420,2,.39]],
    turbo:{...t18.turbo,level:0,rush:0},valve:null,konuss:undefined}}
 ];
 
