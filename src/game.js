@@ -361,7 +361,7 @@ async function run(){
    b.onclick=()=>{difficulty=id;save('grutiba',id);showLevel();if(mode.racing)notify('Jaunā grūtība sāksies nākamajā sacīkstē',3600)};
  }
  showLevel();
- const keys=new Set(),map=cartography(go,{aim:p=>mode.aim(p),there:name=>notify('Klāt: '+name),focus:e=>menus.at(e)});
+ const keys=new Set(),map=cartography(go,{drivers:()=>net.id?[{name:read('name'),x:car.x,z:car.z,me:true},...net.others()]:[],aim:p=>mode.aim(p),there:name=>notify('Klāt: '+name),focus:e=>menus.at(e)});
  const bend=bendNote($);
  const simulation=simulationClock(),smooth=betweenSteps(),freshHits=onlyFresh();
  let newsPending=false;
@@ -686,6 +686,7 @@ async function run(){
  $('scene').addEventListener('pointermove',e=>{if(staged&&e.buttons)resized=true});$('scene').addEventListener('wheel',()=>{if(staged)resized=true},{passive:true});
  /** One frame of that backdrop: 30 a second. A weak phone, a slow computer and whoever wants no motion get a single picture. */
  function backdrop(now){
+   if(paused==='map')map.live(now);
    if(!staged)return;
    if(refit){refit=false;world.resize();world.stage(freeSpace(paused));resized=true}
    const quiet=poor||calm||empty||slow>3;

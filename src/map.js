@@ -268,11 +268,54 @@ export function cartography(go,host){
  let x=500,z=-575,zoom=1,scale=1,w=0,h=0,drag=null;
  // What the big map shows: everything, or only the kind that is open in the legend.
  let only=null,standAt=[],pinsNow=[],racesNow=[];
+ // Update drivers independently of the expensive street drawing while the map is open.
+ const layer=document.createElement('canvas');
+ layer.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+ big.after(layer);
+ let lastLive=-Infinity;
+ function live(now){
+   if(now-lastLive<100)return;
+   lastLive=now;
+   const drivers=host.drivers?.()||[];
+   if(!drivers.length||!w||!h){layer.hidden=true;return}
+   layer.hidden=false;
+   if(layer.width!==big.width||layer.height!==big.height){layer.width=big.width;layer.height=big.height}
+   const c=layer.getContext('2d');
+   c.setTransform(big.width/w,0,0,big.height/h,0,0);c.clearRect(0,0,w,h);
+   c.font='bold 13px Segoe UI,sans-serif';c.textAlign='center';
+   const labels=[];
+   for(const p of drivers){
+     const u=(p.x-x)*scale+w/2,v=(p.z-z)*scale+h/2;
+     if(u<0||u>w||v<0||v>h)continue;
+     const color=p.me?'#ff8b49':DOING[p.doing]?.color||'#57c7ff';
+     if(!p.me){
+       c.beginPath();c.arc(u,v,6,0,Math.PI*2);c.fillStyle=color;c.fill();
+       c.strokeStyle=ink;c.lineWidth=2;c.stroke();
+     }
+     const name=p.name||(p.me?'Tu':'Spēlētājs'),r=Math.min(88,c.measureText(name).width/2+9);
+     const a=clamp(u,r+2,w-r-2),start=v-(p.me?31:23);
+     let b=start;
+     // Stack neighbours and connect each label to its actual position.
+     const busy=()=>labels.some(q=>Math.abs(q.a-a)<q.r+r+3&&Math.abs(q.b-b)<24);
+     while(b>=12&&busy())b-=24;
+     if(b<12){b=v+25;while(b<h-12&&busy())b+=24}
+     if(b>h-12)b=clamp(start,12,h-12);
+     if(b!==start||a!==u){
+       c.beginPath();c.moveTo(u,v);c.lineTo(a,b);c.strokeStyle=color;c.lineWidth=1.5;c.stroke();
+     }
+     labels.push({a,b,r,name,color});
+   }
+   for(const {a,b,r,name,color} of labels){
+     c.beginPath();c.roundRect(a-r,b-10,r*2,21,6);
+     c.fillStyle='#141619f5';c.fill();c.strokeStyle=color;c.lineWidth=1.5;c.stroke();
+     c.fillStyle='#fff';c.fillText(name,a,b+5,r*2-12);
+   }
+ }
  function paint(){
    if($('map').hidden)return;
    const all=[pins,races];
    if(only&&!followed){pins=pins.filter(p=>(groups[p.type]||p.type)===only);if(only!=='races')races=chosen?[chosen]:[]}
-   try{draw();pinsNow=pins;racesNow=races}finally{[pins,races]=all}
+   try{draw();lastLive=-Infinity;live(performance.now());pinsNow=pins;racesNow=races}finally{[pins,races]=all}
    if(picked)cross((picked.x-x)*scale+w/2,(picked.z-z)*scale+h/2);else cross();
  }
  /** Thin lines across the whole map that meet at this point of it. */
@@ -507,7 +550,7 @@ export function cartography(go,host){
    if(Math.hypot(fly.x-x,fly.z-z)*zoom*Math.min(w/4200,h/4050)<.5&&Math.abs(Math.log(fly.zoom/zoom))<.004){({x,z,zoom}=fly);fly=null}
    paint();
  }
- return {radar,paint,mark,/** Closes the card if one is open. */back(){if(!picked)return false;const {kind}=picked;pick(null);host.focus(kinds.find(d=>d.dataset.kind===kind&&d.open)?.querySelector('.items button')||legend[0].firstElementChild);return true},sketch,follow,get goal(){return goal},pins(list){pins=list;marked=-1},
+ return {radar,paint,live,mark,/** Closes the card if one is open. */back(){if(!picked)return false;const {kind}=picked;pick(null);host.focus(kinds.find(d=>d.dataset.kind===kind&&d.open)?.querySelector('.items button')||legend[0].firstElementChild);return true},sketch,follow,get goal(){return goal},pins(list){pins=list;marked=-1},
  /** The races, spots of race-spots.js with {shut,won,pay}, `pay` what the next win brings, and `tell(spot,box)`, which fills the card of one. */
  races(list,tell){
    races=list;told=tell;marked=-1;
