@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.366',date:'27.12.2026.',title:'Subaru Impreza GC8, Eclipse GSX un Corvette C5 pie Ziemeļu vārtiem',changes:[
+  ['Trīs auto pie Ziemeļu vārtiem',
+   'Pēc uzvaras pār Gati placī “Ziemeļu vārti” vari nopirkt Mitsubishi Eclipse GSX par 11 500 €, Subaru Impreza WRX STI GC8 par 13 900 € un Chevrolet Corvette Z06 C5 par 25 900 €',
+   'Eclipse un Subaru ir pilnpiedziņa. Eclipse dzirdama asa turbomotora skaņa, bet Subaru ir dobjš boksermotora ritms',
+   'Corvette ir aizmugures piedziņa un 5,7 litru V8. Pie Hades par 1800 € uzliec sporta sadaleni, lai tukšgaitā dzirdētu asus izplūdes sitienus un paceltu ierobežotāju no 7100 līdz 8000 apgr./min']
+ ]},
  {version:'0.365',date:'27.12.2026.',title:'Uz ledus pilna gāze līkumā var sagriezt auto',changes:[
   ['Sānslīde uz ledus',
    'Ar aizmugures piedziņu un pilnpiedziņu uz ledus pilnā gāzē riteņi vieglāk izslīd un motors var uzņemt vairāk apgriezienu',
