@@ -139,6 +139,8 @@ Google panorāmām vajag internetu. Atverot salīdzinājumu, pārlūks ielādē 
 - Ar `node tools/compare.mjs --render` izveido visus 69 spēles kadrus mapē `.work/skati` un atjauno `Salidzini.html`. Ja kadri jau sagatavoti, pietiek ar `node tools/compare.mjs .work/skati`. Bez parametriem rīks izmanto astoņus sākotnējos kadrus.
 - Auto salīdzinājumam saglabā vienādu kameras augstumu un attālumu. Piemēram, `node tools/shot.mjs tools/showroom.js .work/auto "car=golf&angle=37&name=prieksa" "car=golf&angle=142&brake&name=bremzes"`. Citi modeļi ir `bmw`, `e91` un `e46t`. Rīkiem vajadzīgs Chrome vai Edge. Mainīgais `CHROME` var norādīt ceļu uz pārlūku.
 
-## Skolas stadions
+## Priekules vidusskola un stadions
 
-Pie sporta halles ir sešus metrus plats skrejceļš ar asfalta saķeri. Laukuma vidū paliek zāle. Ovālu abām kartēm, segumam un joslu līnijām nosaka src/stadium.js pēc skolas laukuma kontūrām. Soliņiem un citiem priekšmetiem atstāj vietu ārpus apļa.
+Galvenā ieeja Aizputes ielā 1 ir sarkanajā fasādē pret stāvlaukumu. Parka pusē ir kāpnes uz lieveni ar trim arkām, bet zāliena pusē ir saimniecības ieeja ar nojumi. Ēku veido `src/landmarks.js`, kāpņu sadursmes un jumtu nosaka `src/school-roof.js`.
+
+Stadiona ovālā ir trīs joslas 4,2 m platumā kopā. Pie halles ir 110 m gara četru joslu taisne un divas tribīņu daļas. Skolas galā ir tāllēkšanas bedre, otrā galā mešanas sektors. Sarkanais segums saglabā asfalta saķeri, smiltīm ir grants saķere, vidū paliek zāle. Abām kartēm, segumam un līnijām izmanto vienas un tās pašas kontūras no `src/stadium.js`.
