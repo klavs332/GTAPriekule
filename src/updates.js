@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.371',date:'27.12.2026.',title:'Mazāk rāvienu pie angāra un ātri izvēloties citu auto',changes:[
+  ['Vienmērīgāka braukšana pie angāra',
+   'Piebraucot pie “Pulvera”, spēle mazāk laika katrā kadrā velta novietoto auto sagatavošanai',
+   'Ja uzreiz spied “Izbraukt”, angāra skats turpina kustēties, kamēr spēle sagatavo izvēlēto auto']
+ ]},
  {version:'0.370',date:'27.12.2026.',title:'Ultra+ atspīdumi uz auto un asfalta, smalkākas ēnas, mākoņi un pļavas',changes:[
   ['Ultra+ smalkākas detaļas braucot',
    'Stiklā un auto lakā atspīd laternas un lukturi. Vasaras lietū tuvplānā redzamas ūdens lāses',
