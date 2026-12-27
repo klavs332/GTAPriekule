@@ -10,7 +10,7 @@ import {lampGlass} from './night.js';
 import {wrap} from './town.js';
 import {pick,poor} from './device.js';
 import {DOING} from './net.js';
-import {farCar,isFar,wholeCars} from './far-car.js';
+import {farCar,isFar,isFarthest,wholeCars} from './far-car.js';
 
 /** The name over a car, and above it in a colour of its own what the player is busy with ({text,color}). */
 export function label(name,doing=null,dev=false){
@@ -180,7 +180,8 @@ export function peers(scene,prepare=()=>()=>true){
     const was=!!p.far?.shown,far=isFar(away,camera.fov,was)||whole.far(away,was);
     if(far&&!p.far?.mesh&&!built){built=true;p.far??=Object.assign(farCar(p.auto),{worn:worn(p)});if(p.far.work())p.farReady=prepare(p.far.mesh)}
     if(p.farReady?.())p.farReady=null;
-    p.far?.show(far&&!p.farReady);
+    if(far&&p.far?.mesh&&!built&&!p.far.shrink(0))built=true;
+    p.far?.show(far&&!p.farReady,isFarthest(away,camera.fov,!!p.far.coarse));
    }
    body.position.set(x,y+.027+up,z);
    body.rotation.set(pitch+(p.fly.air?.pitch||0),-dir,bank,'YXZ');

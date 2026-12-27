@@ -1,11 +1,16 @@
 // A car of another player or opponent far down the street. Close by it is 50 to 85 meshes, 19 of them in the wheels, and each is
 // a draw call of its own. From afar its paint, windows and lamps stay as they are, and everything else is one mesh in plain colours.
+// Farther still only the lamps and painted pictures stay: the rest is one coarse mesh, a sixth of the triangles. Both are made
+// from whatever makeCar gives, so every new car has all three levels by itself.
 import * as T from 'three';
+import {coarse} from './coarse.js';
 import {basic,pick,poor} from './device.js';
 
 // Metres from the camera, in the usual view. At this distance the whole car is about 30 pixels high.
 // A phone waits for its processor, and a car close by is seven times as many draw calls: there it is twice as high.
 const FAR=basic?0:poor?14:pick(16,38,50,75),BACK=pick(2,4,4);
+// From here on it is the coarse one, made on a grid of CELL metres: about a point of the picture.
+const FARTHEST=pick(25,60,90,140),CELL=.07;
 // So many cars at most are whole at the same time, the closest ones: at the start of a race all of them stand together.
 const WHOLE=poor?1:pick(2,Infinity,Infinity);
 const RUBBER=new T.Color(0x141517),NUMBER=new T.Color(0xc9ccc7),EMBLEM=new T.Color(0x70767a);
@@ -13,6 +18,8 @@ const plain=Math.tan(25.5*Math.PI/180);
 
 /** Whether a car `away` metres from the camera is seen as a far one. `was`: it is one already, so that it does not go to and fro. */
 export const isFar=(away,fov,was)=>away*Math.tan(fov*Math.PI/360)/plain>FAR-(was?BACK:0);
+
+export const isFarthest=(away,fov,was)=>away*Math.tan(fov*Math.PI/360)/plain>FARTHEST-(was?BACK:0);
 
 /** Which cars may be whole in this frame. Call add() for every car the camera can see, then far() for each. One that is whole keeps its place until another is clearly closer. */
 export function wholeCars(most=WHOLE){
@@ -30,17 +37,22 @@ const known=m=>m.userData?.base||m;
 const count=g=>(g.index||g.attributes.position).count/3;
 /** Its plain colour. The spokes of a wheel leave gaps and shade each other, which a colour alone does not know. */
 const colourOf=({material,geometry:g},wheel,m=known(material))=>m.map?wheel?RUBBER:m.userData.plate?NUMBER:EMBLEM:wheel?m.color.clone().multiplyScalar(.6):m.color;
+const PANES=/^(glass|windscreen|tinted)$/;
 /** What becomes of a mesh in the far car: it stays 'own', becomes part of the 'one' mesh or is left 'out'. */
 function fate(o,wheel){
  const m=known(o.material),tri=count(o.geometry);
  if(Array.isArray(m)||o.userData.contactShadow||o.userData.underglow)return 'own';
  if(wheel)return m.transparent||/hardware|rotor|caliper/.test(o.name+m.name)?'out':'one';
  if(m.userData.plate)return 'one';
- if(m.transparent)return m.name==='glass'||m.map&&!m.isMeshBasicMaterial?'own':'out'; // clear lenses and badges
+ if(m.transparent)return PANES.test(m.name)||m.map&&!m.isMeshBasicMaterial?'own':'out'; // clear lenses and badges
  if(o.castShadow||/^(paint|tail|lamp|blinker)$/.test(m.name)||m.map&&!m.isMeshBasicMaterial&&tri>300)return 'own';
  // The glass of the lamps is white, its colour comes from the shader.
  return m.name==='badge'?'out':!m.map&&m.color?.getHex()===0xffffff&&m.customProgramCacheKey()!==PLAIN?'own':'one';
 }
+const PANE=new T.Color(0x22364a),SKY=new T.Color(0xa9bccb); // the coarse car mirrors nothing, so its paint has some of the sky in it
+/** Whether a mesh that is its own far away stays so in the coarse car: what shines, and paint with a picture on it. */
+const stays=(o,m=known(o.material))=>Array.isArray(m)||o.userData.contactShadow||o.userData.underglow||!!m.map||!!m.userData.dressed
+ ||/^(tail|lamp|blinker)/.test(m.name)||!m.name&&!m.transparent&&m.color?.getHex()===0xffffff&&m.customProgramCacheKey()!==PLAIN;
 let cloth;
 /** The material of the one mesh, the same for all cars. */
 const dull=()=>cloth??=Object.assign(new T.MeshPhongMaterial({vertexColors:true,shininess:12,specular:0x161616,side:T.DoubleSide}),{defines:{NO_SNOW:1}});
@@ -51,8 +63,8 @@ function*join(parts){
  const cavity=parts[0]?.[0].attributes.cavity&&parts.every(([g])=>g.attributes.cavity)?new Uint8Array(n):null;
  const pos=new Float32Array(n*3),nor=new Int16Array(n*4),rgb=new Uint8Array(n*4),index=n>65535?new Uint32Array(m):new Uint16Array(m),turn=new T.Matrix3();
  let o=0,k=0;
- for(const [g,{elements:e},{r,g:green,b}] of parts){
-  const {position:p,normal:q}=g.attributes,count=p.count,ix=g.index,all=(ix||p).count,f=turn.setFromMatrix4(matrix.fromArray(e)).invert().transpose().elements;
+ for(const [g,{elements:e},{r,g:green,b},tinted] of parts){
+  const {position:p,normal:q,color:tint}=g.attributes,own=tinted&&tint,count=p.count,ix=g.index,all=(ix||p).count,f=turn.setFromMatrix4(matrix.fromArray(e)).invert().transpose().elements;
   // Most of them are plain lists. Reading those directly takes a fraction of the time.
   const P=p.array,Q=q.array,direct=!p.isInterleavedBufferAttribute&&!p.normalized&&!q.isInterleavedBufferAttribute&&!q.normalized;
   const R=byte(r),G=byte(green),B=byte(b);
@@ -60,7 +72,7 @@ function*join(parts){
    const x=direct?P[i*3]:p.getX(i),y=direct?P[i*3+1]:p.getY(i),z=direct?P[i*3+2]:p.getZ(i),u=direct?Q[i*3]:q.getX(i),v=direct?Q[i*3+1]:q.getY(i),w=direct?Q[i*3+2]:q.getZ(i),a=(o+i)*3,c=(o+i)*4;
    pos[a]=e[0]*x+e[4]*y+e[8]*z+e[12];pos[a+1]=e[1]*x+e[5]*y+e[9]*z+e[13];pos[a+2]=e[2]*x+e[6]*y+e[10]*z+e[14];
    const X=f[0]*u+f[3]*v+f[6]*w,Y=f[1]*u+f[4]*v+f[7]*w,Z=f[2]*u+f[5]*v+f[8]*w,l=Math.sqrt(X*X+Y*Y+Z*Z)||1;
-   nor[c]=slope(X/l);nor[c+1]=slope(Y/l);nor[c+2]=slope(Z/l);rgb[c]=R;rgb[c+1]=G;rgb[c+2]=B;rgb[c+3]=255;
+   nor[c]=slope(X/l);nor[c+1]=slope(Y/l);nor[c+2]=slope(Z/l);rgb[c]=own?byte(r*tint.getX(i)):R;rgb[c+1]=own?byte(green*tint.getY(i)):G;rgb[c+2]=own?byte(b*tint.getZ(i)):B;rgb[c+3]=255;
   }
   if(cavity)cavity.set(g.attributes.cavity.array,o);
   if(ix){const I=ix.array;for(let i=0;i<all;i++)index[k++]=o+I[i]}else for(let i=0;i<all;i++)index[k++]=o+i;
@@ -81,7 +93,7 @@ const alike=o=>Array.isArray(o.material)||o.isInstancedMesh||o.children.length||
  * off the camera's layer. `round` is for the player's own car: its wheels go on turning, and what gets dents stays by itself. Whoever shows and hides them for another reason knows nothing about it.
  */
 export function farCar(auto,round=false){
- const {chassis,wheels}=auto,parts=[],gone=[],kin=new Map(),own=new Set(wheels.map(w=>w.pivot)),back=new T.Matrix4();
+ const {chassis,wheels}=auto,parts=[],gone=[],rough=[],alone=[],kin=new Map(),own=new Set(wheels.map(w=>w.pivot)),back=new T.Matrix4();
  auto.group.updateMatrixWorld(true);back.copy(chassis.matrixWorld).invert();
  const walk=(o,wheel)=>{
   if(!o.visible&&!wheel)return;
@@ -92,7 +104,10 @@ export function farCar(auto,round=false){
    const what=round&&known(o.material).userData?.plate?'own':fate(o,wheel);
    if(what!=='own')gone.push(o);
    else if(!wheel&&!round){const key=alike(o);if(key)kin.has(key)?kin.get(key).push(o):kin.set(key,[o])}
-   if(what==='one')parts.push([o.geometry,back.clone().multiply(o.matrixWorld),colourOf(o,wheel)]);
+   const at=what==='out'?null:back.clone().multiply(o.matrixWorld),m=known(o.material);
+   if(what==='one')parts.push([o.geometry,at,colourOf(o,wheel),m.vertexColors]);
+   if(!round&&what==='one')rough.push(parts.at(-1));
+   else if(!round&&what==='own'&&!stays(o)){alone.push(o);const pane=PANES.test(m.name)||m.transparent;rough.push([o.geometry,at,pane?PANE:m.name==='paint'?m.color.clone().lerp(SKY,.07):m.color,!pane&&m.vertexColors,pane?.03:0])}
   }
   for(const c of o.children)walk(c,wheel);
  };
@@ -100,9 +115,20 @@ export function farCar(auto,round=false){
  // Doors and windows of some cars are a mesh for every piece. Those of one material are drawn as one.
  const groups=[...kin.values()].filter(list=>list.length>1);for(const list of groups)gone.push(...list);
  const jobs=[parts,...groups.map(list=>list.map(o=>[o.geometry,back.clone().multiply(o.matrixWorld),NUMBER]))],made=[];
- const masks=gone.map(o=>o.layers.mask);let steps=null,far=false;
+ const masks=gone.map(o=>o.layers.mask),lone=alone.filter(o=>!gone.includes(o)),aside=lone.map(o=>o.layers.mask);let steps=null,level=0,last=null,making=null;
  const finished=()=>made.length===jobs.length;
- return {get mesh(){return finished()?made[0]:null},get shown(){return far},
+ return {get mesh(){return finished()?made[0]:null},get shown(){return level>0},get coarse(){return level===2},
+  /** After work(): the coarse shape, also some milliseconds. True when there is nothing left to do. */
+  shrink(ms=1){
+   const end=performance.now()+ms;
+   while(!last&&rough.length){
+    const {done,value}=(making??=coarse(rough,CELL)).next();
+    if(done){
+     last=new T.Mesh(value,dull());last.name='coarse car';last.castShadow=last.userData.moves=true;last.matrixAutoUpdate=false;last.layers.mask=0;chassis.add(last);making=null;
+    }else if(performance.now()>end)return false;
+   }
+   return true;
+  },
   work(ms=1){
    const end=performance.now()+ms;
    while(!finished()){
@@ -116,7 +142,13 @@ export function farCar(auto,round=false){
    }
    return true;
   },
-  show(on){if(!finished()||on===far)return;far=on;for(const m of made)m.layers.mask=on?1:0;gone.forEach((o,i)=>o.layers.mask=on?0:masks[i])},
+  /** `farthest` is the coarse one, as soon as it is there. */
+  show(on,farthest=false){
+   const to=!on?0:farthest&&last?2:1;if(!finished()||to===level)return;
+   if(!to!==!level)gone.forEach((o,i)=>o.layers.mask=to?0:masks[i]);
+   made.forEach((m,i)=>m.layers.mask=to===1||to===2&&i&&stays(groups[i-1][0])?1:0);
+   lone.forEach((o,i)=>o.layers.mask=to===2?0:aside[i]);if(last)last.layers.mask=to===2?1:0;level=to;
+  },
   /** Before the car itself: the materials belong to others. */
-  dispose(){for(const m of made){chassis.remove(m);m.geometry.dispose()}}};
+  dispose(){for(const m of last?[...made,last]:made){chassis.remove(m);m.geometry.dispose()}}};
 }

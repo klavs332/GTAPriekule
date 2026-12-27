@@ -11,7 +11,7 @@ globalThis.document={createElement:()=>({width:1,height:1,style:{},getContext:pa
 async function game(search){
  globalThis.location={search,hash:'',href:''};globalThis.matchMedia=q=>({matches:/coarse/.test(q),addEventListener(){}});
  const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
-  export {makeCar} from './cars.js';export {specs} from './specs.js';export {farCar,isFar,wholeCars} from './far-car.js';export {poor} from './device.js';export {Box3,Vector3} from 'three';export const asked='${search}'`},
+  export {makeCar} from './cars.js';export {specs} from './specs.js';export {farCar,isFar,isFarthest,wholeCars} from './far-car.js';export {homeCar} from './parked.js';export {poor} from './device.js';export {Box3,Vector3} from 'three';export const asked='${search}'`},
   bundle:true,write:false,format:'esm',platform:'node',target:'es2022',loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary'}});
  return import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 }
@@ -38,7 +38,7 @@ test('From afar every car is a few draw calls, and its paint, windows and lamps 
   assert.equal(seen(auto,weak).draws,near.draws,kind+': nothing changes until it is shown');
   far.show(true);const away=seen(auto,weak);
   auto.group.traverse(o=>{if(o.isMesh&&o.castShadow&&o.layers.mask&1)assert.ok(o.userData.moves,kind+': the shadow of '+o.name+' drives along')});
-  assert.ok(away.draws<=16&&away.draws<near.draws/2,`${kind}: ${near.draws} -> ${away.draws}`);
+  assert.ok(away.draws<=16&&away.draws<=near.draws/2+1,`${kind}: ${near.draws} -> ${away.draws}`);
   for(const name of ['paint','glass','tail']){
    const of=({all})=>[...all.values()].filter(e=>e.name===name),a=of(near),b=of(away);
    assert.equal(b.length,a.length,kind+' '+name);
@@ -48,12 +48,32 @@ test('From afar every car is a few draw calls, and its paint, windows and lamps 
   far.dispose();auto.dispose();
  }
 });
+test('Every car, also a new one, has a third level: far fewer triangles, its size and its lamps',t=>{
+ const count=({all})=>[...all.values()].reduce((n,e)=>n+e.tri,0),size=({all},{Box3})=>[...all.values()].filter(e=>e.tri>2).reduce((b,e)=>b.union(e.box),new Box3());
+ const list=[];
+ for(const kind of Object.keys(phone.specs)){
+  const auto=phone.makeCar(kind,{remote:true,plate:'BEMBIS'}),near=seen(auto,phone),far=phone.farCar(auto);far.work(Infinity);
+  far.show(true,true);assert.ok(far.shown&&!far.coarse,kind+': the second level until the third is made');
+  const second=seen(auto,phone);let steps=0;while(!far.shrink(0))assert.ok(++steps<5000,kind);
+  far.show(true,true);assert.ok(far.coarse,kind);const third=seen(auto,phone);
+  assert.ok(third.draws<=second.draws,`${kind}: ${second.draws} -> ${third.draws} draws`);
+  assert.ok(count(third)<Math.max(5000,count(second)*.5),`${kind}: ${count(second)} -> ${count(third)} triangles`);
+  for(const name of ['tail','lamp','blinker'])assert.deepEqual([...third.all.values()].filter(e=>e.name===name).map(e=>e.tri),[...second.all.values()].filter(e=>e.name===name).map(e=>e.tri),kind+' '+name);
+  const a=size(second,phone),b=size(third,phone);for(const end of ['min','max'])for(const k of ['x','y','z'])assert.ok(Math.abs(a[end][k]-b[end][k])<(k==='y'?.45:.2),`${kind} keeps its size: ${end} ${k}, only the aerial may go`);
+  far.show(true);assert.deepEqual([seen(auto,phone).draws,count(seen(auto,phone))],[second.draws,count(second)],kind+': back to the second');
+  far.show(true,true);far.show(false);assert.deepEqual([seen(auto,phone).draws,count(seen(auto,phone))],[near.draws,count(near)],kind+': close by it is whole again');
+  list.push([near,second,third].map(e=>[e.draws,Math.round(count(e))]));far.dispose();auto.dispose();
+ }
+ t.diagnostic('draws and triangles on average: '+[0,1,2].map(l=>[0,1].map(k=>Math.round(list.reduce((n,r)=>n+r[l][k],0)/list.length)).join('/')).join(' -> '));
+ for(const type of [0,1,2]){const [a,b,c]=[false,true,2].map(l=>phone.homeCar(type,l).index.count/3);t.diagnostic(`parked ${type}: ${a} -> ${b} -> ${c}`);assert.ok(b<a/3&&c<b*.7)}
+});
 test('The weakest phone simplifies a car sooner, and it does not go to and fro at the edge',()=>{
  const edge=(game,was)=>{let m=1;while(!game.isFar(m,51,was))m+=.5;return m};
  assert.ok(weak.poor&&!phone.poor);
  assert.ok(edge(weak,false)>=12&&edge(weak,false)<=16,'poor '+edge(weak,false));
  assert.ok(edge(phone,false)>=15&&edge(phone,false)<=18,'light '+edge(phone,false));
  for(const game of [weak,phone])assert.ok(edge(game,true)<=edge(game,false)-1.5);
+ for(const game of [weak,phone])assert.ok(!game.isFarthest(24,51,false)&&game.isFarthest(26,51,false)&&!game.isFarthest(26,20,false));
  // Zoomed in, the same car is bigger in the picture.
  assert.ok(!weak.isFar(20,20,false)&&weak.isFar(20,51,false));
 });
@@ -71,6 +91,8 @@ test('In a pack only the closest cars are whole, and two side by side do not tak
 test('Civic coilovers clear the road with stock and EG Sport bumpers',t=>{
  for(const kit of [undefined,'eg'])for(const remote of [false,true]){
   const car=weak.makeCar('civic',{kit,remote});
+  // Its tyres were once drawn as large as the way to the axle.
+  for(const {pivot} of car.wheels){const {y}=new weak.Box3().setFromObject(pivot).getSize(new weak.Vector3());assert.ok(y>.55&&y<.66,'tyre '+y)}
   car.rims(2,'stars');car.raise(-10,true);
   t.diagnostic('drop '+car.rideOf(-10)+' '+(kit||'stock'));
   assert.ok(car.group.userData.ride<-.07);
