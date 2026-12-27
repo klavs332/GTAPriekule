@@ -8,16 +8,31 @@ from scipy import ndimage as nd
 from scipy.spatial import cKDTree
 
 from north import parts, rings, line, WIDTH, DIRT
-from vainode import Survey, extract, calibration
-from vainode_land import terrain as build_terrain, trees
-from vainode_photo import photo
-from vainode_houses import make as build_houses
+from pathlib import Path
+from PIL import Image
+from vainode import extract, calibration
+import vainode_land as land
+import vainode_houses as houses
+import vainode_photo as photo
 
-GRAMZDA = Survey('gramzda', (351400, 253200), (-1400, 1200), s.box(-1400, 1950, 2500, 5200),
-                 'https://api.openstreetmap.org/api/0.6/map?bbox=21.56,56.33,21.66,56.39',
-                 [dict(name=f'{"3141-11" if n >= 250 else "3123-51"}-{n % 5 + 1}{e % 5 + 1}',
-                       e=e*1000, n=n*1000) for n in range(248, 252) for e in range(350, 354)],
-                 ('3123-51_3', '3123-51_4', '3141-11_1', '3141-11_2'))
+WORK = Path('.work/gramzda')
+E0, N0 = 351400, 253200
+WEST, NORTH, SIZE = 350000, 252000, 4000
+X0, Z0 = WEST-E0, N0-NORTH
+AREA = s.box(-1400, 1950, 2500, 5200)
+URL = 'https://api.openstreetmap.org/api/0.6/map?bbox=21.56,56.33,21.66,56.39'
+TILES = [dict(name=f'{"3141-11" if n >= 250 else "3123-51"}-{n % 5 + 1}{e % 5 + 1}',
+              e=e*1000, n=n*1000) for n in range(248, 252) for e in range(350, 354)]
+SHEETS = ('3123-51_3', '3123-51_4', '3141-11_1', '3141-11_2')
+
+
+def grid(folder):
+    return land.mosaic(folder, TILES, WEST, NORTH, SIZE, WORK)
+
+
+def features():
+    return extract(WORK, URL, E0, N0)
+
 
 # Name the otherwise unnamed OSM axes using VZD Ielas, ciems 100145597.
 # A slice boundary is the common vertex with the next part of the same way.
@@ -75,16 +90,16 @@ def streets(i, t, p):
     yield dict(road, name=name, p=p)
 
 
-def roads(site):
+def roads():
     from xml.etree import ElementTree
-    ways = {i: (t, p) for i, t, p in extract(site)}
+    ways = {i: (t, p) for i, t, p in features()}
     lanes, zones, streams = [], [], []
 
     def zone(k, shape):
-        for q in rings(site.area.intersection(s.make_valid(shape)), 12):
+        for q in rings(AREA.intersection(s.make_valid(shape)), 12):
             zones.append([k, q])
 
-    for rel in ElementTree.parse(site.work/'map.osm').findall('relation'):
+    for rel in ElementTree.parse(WORK/'map.osm').findall('relation'):
         tags = {t.get('k'): t.get('v') for t in rel.findall('tag')}
         if tags.get('type') != 'multipolygon':
             continue
@@ -96,11 +111,11 @@ def roads(site):
 
     for i, (t, q) in ways.items():
         if t.get('highway'):
-            for g in parts(site.area.intersection(s.LineString(q)), 'LineString'):
+            for g in parts(AREA.intersection(s.LineString(q)), 'LineString'):
                 if g.length > .5:
                     lanes.extend(streets(i, t, line(g)))
         elif t.get('waterway') in ('stream', 'river'):
-            for g in parts(site.area.intersection(s.LineString(q)), 'LineString'):
+            for g in parts(AREA.intersection(s.LineString(q)), 'LineString'):
                 if g.length > 1:
                     streams.append([line(g), 1.8])
         elif len(q) > 3 and q[0] == q[-1]:
@@ -120,27 +135,27 @@ def roads(site):
 
     def save(path, data):
         path.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf8')
-    save(site.work/'roads.json', lanes)
-    save(site.work/'zones.json', zones)
-    save(site.output(), dict(roads=lanes, zones=zones, streams=streams, geo=calibration(site)))
+    save(WORK/'roads.json', lanes)
+    save(WORK/'zones.json', zones)
+    save(Path('data/gramzda.json'), dict(roads=lanes, zones=zones, streams=streams, geo=calibration(AREA, E0, N0)))
     print(len(lanes), 'roads,', len(zones), 'zones,', len(streams), 'streams')
 
 
-def terrain(site):
+def terrain():
     """Grade the new gravel roads across quarry spoil and carry V1214 over the stream."""
-    build_terrain(site)
-    path = site.output('_land.bin')
+    land.terrain(TILES, WORK, grid, 'gramzda')
+    path = Path('data/gramzda_land.bin')
     heights = np.fromfile(path, '<u2').reshape((501, 501)).astype(float)
     original = heights.copy()
     rows, cols = np.indices(heights.shape)
-    cells = np.stack((cols*8+site.corner[0], rows*8+site.corner[1]), axis=-1)
-    lanes = json.loads((site.work/'roads.json').read_text())
+    cells = np.stack((cols*8+X0, rows*8+Z0), axis=-1)
+    lanes = json.loads((WORK/'roads.json').read_text())
     bridge = s.line_merge(s.MultiLineString([r['p'] for r in lanes
                           if r['i'] in (1315475511, 949002459, 1315475512)]))
     paths = [s.LineString(r['p']) for r in lanes if r['i'] in (-1142, -1143, -1144, 251816337)]
     for road in paths + [bridge]:
         points = s.get_coordinates(s.line_interpolate_point(road, np.arange(0, road.length, 1)))
-        samples = ((points-site.corner)/8).T[::-1]
+        samples = ((points-(X0, Z0))/8).T[::-1]
         profile = nd.map_coordinates(original, samples, mode='nearest')
         if road is bridge:
             # Lidar returns under the bridge belong to the stream bed.
@@ -156,11 +171,16 @@ def terrain(site):
     np.rint(heights).astype('<u2').tofile(path)
 
 
-def houses(site):
-    build_houses(site)
+def buildings():
+    plans = list(houses.outlines(AREA, features, WORK, E0, N0))
+    image = np.asarray(Image.open(WORK/'ortho/mosaic.png').convert('RGB'))
+    out = houses.measure(plans, houses.rooftops(TILES, WORK, E0, N0), grid('dtm'), image, X0, Z0)
+    Path('data/gramzda_houses.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf8')
 
 
 if __name__ == '__main__':
-    for step in (roads, terrain, photo, houses, trees):
-        if len(sys.argv) == 1 or step.__name__ in sys.argv[1:]:
-            step(GRAMZDA)
+    steps = dict(roads=roads, terrain=terrain,
+                 photo=lambda: photo.save(photo.mosaic(WORK/'ortho', SHEETS, WEST, NORTH, SIZE), 'gramzda'),
+                 houses=buildings, trees=lambda: land.trees('gramzda', grid, X0, Z0, area=AREA))
+    for name in sys.argv[1:] or steps:
+        steps[name]()

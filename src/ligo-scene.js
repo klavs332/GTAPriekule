@@ -29,9 +29,9 @@ function build(group,cross=false){
  }
  const banks=cross?earthBanks(group,y,rand):null;
  const soil=[],tones=[];
- function triangle(a,b,c,shade){
+ function triangle(a,b,c,shade,tint=.78+rand()*.32){
   soil.push(...a,...b,...c);
-  color.setHex(shade).multiplyScalar(.78+rand()*.32);
+  color.setHex(shade).multiplyScalar(tint);
   for(let i=0;i<3;i++)tones.push(color.r,color.g,color.b);
  }
  function earth(line,side,tops){
@@ -44,6 +44,10 @@ function build(group,cross=false){
    if(last)for(let k=0;k<3;k++){
     const c=[0x877663,0xa39079,festive?0x889047:0x86bb32][k];
     triangle(last[k],cross[k],cross[k+1],c);triangle(last[k],cross[k+1],last[k+1],c);
+   }
+   if(i===0||i===line.length-1){
+    const [a,b,c,d]=i===0?cross.slice().reverse():cross;
+    triangle(a,b,c,0x877663,.9);triangle(a,c,d,0x877663,.9);
    }
    last=cross;
   }

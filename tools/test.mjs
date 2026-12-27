@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
-import {onLand,atGramzda,locality} from '../src/extent.js';
+import {onLand,inBunka,atGramzda,locality} from '../src/extent.js';
 import fs from 'node:fs';
 import {Vector2,Vector4} from 'three';
 import {speedEnvelope,vanishingPoint} from '../src/speed-view.js';
@@ -127,7 +127,9 @@ test('Xbox rebuilds nearby blocks when crossing the map and releases distant geo
 test('Registry joins, independently surveyed extra buildings and finite 3D surfaces',t=>{
   const all=town.buildings,extra=all.filter(b=>b.i<0),old=all.filter(b=>b.i>0);
   assert.equal(new Set(all.map(b=>b.i)).size,all.length);
-  assert.equal(old.filter(b=>b.x<3800&&!atGramzda(b.x,b.z)).length,1017);
+  assert.equal(old.filter(b=>b.x<3800&&!atGramzda(b.x,b.z)&&!inBunka(b.x,b.z)).length,1017);
+  assert.equal(old.filter(b=>inBunka(b.x,b.z)).length,85);
+  assert.equal(all.filter(b=>inBunka(b.x,b.z)).length,223);
   const gramzda=all.filter(b=>atGramzda(b.x,b.z));
   assert.equal(gramzda.length,278);
   assert.equal(gramzda.filter(b=>b.i>0).length,121);
@@ -246,7 +248,7 @@ test('Measured roof planes, wings and collision polygons are live on both drives
 test('Hospital wings, chapel, bakery, Raiņa shop, hangar, Gramzda church and Vaiņode station are complete 3D meshes',()=>{
   globalThis.document={createElement:()=>({getContext:()=>context})};
   try{
-    for(const id of [-64150080012001,-64150080012002,-64150030024001,663984062,170649898,663360213,170648833,902131387]){
+    for(const id of [-64150080012001,-64150080012002,-64150030024001,663984062,170649898,663360213,170648833,143349707,902131387]){
       const b=town.buildings.find(b=>b.i===id);
       const model=landmark(id,b.measure);
       const geo=model.children[0].geometry;
@@ -377,7 +379,7 @@ test('Video locations have a clear approach and street furniture stays off the r
   }
 });
 test('Special buildings, front gardens and fence collisions',t=>{
-  assert.equal(excluded.size,36+designs.size);
+  assert.equal(excluded.size,37+designs.size);
   assert.equal(sites[902131387][0],'Gramzdas luterāņu baznīca');
   assert.ok(sites[663360213]);
   const shop=addresses.get('Aizputes iela 14B');
@@ -1854,7 +1856,7 @@ test('No tree, lamp, sign or parked car stands on the wider roads',()=>{
   for(const b of parking)if(b.used)for(const [x,z] of b.edges)assert.ok(!on(x,z,0),'parked car '+x.toFixed()+', '+z.toFixed());
 });
 test('Address search starts on a safe road near the selected house',t=>{
-  assert.equal(addresses.size,520+493+44);
+  assert.equal(addresses.size,520+493+22+44);
   let worst=0,far='';
   const missing=[];
   for(const [name,b] of addresses){
@@ -1880,8 +1882,8 @@ test('Gramzda has a southern sheet, a narrow link, and separate addresses',()=>{
   assert.equal(new URL(mapsLink(577,3907,310)).searchParams.get('viewpoint'),'56.3650980,21.6037057');
 });
 
-test('Fifteen spawn locations are clear, on roads and drivable',()=>{
-  assert.equal(places.length,15);
+test('Sixteen spawn locations are clear, on roads and drivable',()=>{
+  assert.equal(places.length,16);
   for(const place of places) {
     spawn(place);
     assert.equal(car.speed,0,place.name);
@@ -2900,4 +2902,23 @@ test('The rev counter on the screen has the scale of each car',async()=>{
     assert.equal(red,engine.limiter.cut,kind);
     assert.ok(red>.7*top&&red+350<top,kind+' keeps the needle on the dial');
   }
+});
+
+test('Bunka survey, road bridges, border and shared GPS coordinates',()=>{
+ assert.ok(onLand(-3480,-4320,6)&&onLand(-4500,-6100,6));
+ for(const [x,z] of [[-3790,-4350],[-2990,-4500],[-5200,-4480],[-5999,-6740],[-4810,-7501]])assert.ok(!onLand(x,z,6));
+ assert.equal(addresses.get('Bunka, Bunkas kultūras nams').i,143349707);
+ const [x,z]=places.find(p=>p.name==='Bunkas dome pie kultūras nama').start;
+ assert.match(mapsLink(x,z,208),/56\.4995339%2C21\.5017218/);
+ assert.ok(Math.abs(azimuth(x,z,0)-357.92)<.01);
+ const bridges=town.roads.filter(r=>r.bridge&&r.w>2&&inBunka(...r.p[0]));
+ assert.equal(bridges.length,3);
+ for(const {p:[[x,z],[a,b]]} of bridges){
+  const length=Math.hypot(a-x,b-z),dir=Math.atan2(a-x,z-b);
+  for(let d=0;d<length;d+=2){
+   const X=x+(a-x)*d/length,Z=z+(b-z)*d/length;
+   assert.ok(!carBlocked(X,Z,dir,'golf'),[X,Z].join());
+   assert.ok(Math.abs(H(X,Z)-H(X+2*Math.sin(dir),Z-2*Math.cos(dir)))<.4);
+  }
+ }
 });

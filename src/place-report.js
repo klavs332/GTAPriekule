@@ -6,7 +6,8 @@ import {azimuth,gps,mapsLink} from './compare.js';
 import {obstacles} from './impacts.js';
 import {parking} from './parking.js';
 import {bounds,colors,facing} from './place-marks.js';
-const LIMIT=6000,near=12;
+import {validPosition} from './extent.js';
+const near=12;
 const n=(v,d=2)=>Number.isFinite(v)?String(+v.toFixed(d)):'?';
 const at=(...p)=>p.map(v=>n(v)).join(', ');
 const ground=['asfalts','grants','ārpus ceļa','aizsalis dīķis','māls'];
@@ -47,7 +48,7 @@ export function parsePlace(hash){
  const m=/^#skats=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(String(hash??'').replace(/%2C/gi,','));
  if(!m)return null;
  const [x,z,dir]=m.slice(1).map(Number);
- return x>=-LIMIT&&x<=7800&&Math.abs(z)<=LIMIT&&Number.isFinite(dir)?[x,z,wrap(dir)]:null;
+ return validPosition(x,z)&&Number.isFinite(dir)?[x,z,wrap(dir)]:null;
 }
 const building=house=>'- b.i '+house.b.i+' (town.buildings['+house.index+']), '+(label(house.b)||'bez adreses')+', '+(house.d?n(house.d,1)+' m':'punkts ir ēkas kontūrā')+', centrs '+at(house.b.x,house.b.z)+', '+n(house.b.l,1)+' x '+n(house.b.w,1)+' m';
 /** Where on the walls of the building: which side, how far along it and how high. */

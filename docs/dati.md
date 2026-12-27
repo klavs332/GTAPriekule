@@ -40,6 +40,12 @@ No projekta saknes šādā secībā palaiž Python rīkus ar Priekules datu apst
 4. `python tools/vainode_houses.py` savieno ēkas ar kadastru, izmēra jumtus un atlasa kontūras.
 5. `python tools/vainode_land.py trees` atlasa kokus, ņemot vērā ceļus un ēkas.
 
+## Bunka
+
+No saknes palaid `python tools/bunka.py` ar tām pašām bibliotēkām kā Vaiņodei. Rīks secīgi apstrādā OSM, zemes un vainagu rastrus, ortofoto, ēku kontūras un jumtus, tad atlasa kokus. Kopīgajām funkcijām failos `tools/vainode*.py` nodod Bunkas robežas un nobīdes. Lejupielādes glabājas `.work/bunka/` un Dienvidkurzemes novada kopīgajā `.work/cadastre/`. Izvade ir `data/bunka*.json`, `data/bunka_land.bin`, `data/materials/bunka.jpg` un `data/web/bunka.webp`.
+
+LKS-92 TM robežas ir E 345000–348000, N 263000–266000. Spēlē x = E − 351000 un z = 258500 − N. Augstumi ir 376 × 376 punkti ik pēc 8 m, mazākā baita secībā, 4 cm vienībā. `src/bunka.js` savieno V1206 galus (−3351,68, −4100) un (−3575,32, −4500). Tikai starp tiem GPS ir interpolēts. `src/extent.js` izvieto Bunkas ortofoto brīvajā 1500 × 1000 laukumā pa labi no Vaiņodes.
+
 ## Gramzda
 
 Vajag tās pašas bibliotēkas kā Vaiņodei, arī requests, lxml un pyshp. No projekta saknes palaid `python tools/gramzda.py`. Atsevišķi soļi secībā ir `roads`, `terrain`, `photo`, `houses` un `trees`, piemēram, `python tools/gramzda.py houses trees`. Lejupielādes glabājas `.work/gramzda/` un Dienvidkurzemes kopīgajā `.work/cadastre/`. Kartes koordinātas ir x = E − 351400, z = 253200 − N. Pilnā 4 × 4 km reljefa un ortofoto režģa sākums ir (−1400, 1200), spēlē Gramzdai izmantota daļa no (−1400, 1950) līdz (2500, 5200). Reljefs ir 501 × 501 augstums ar soli 8 m, mazāk nozīmīgais baits pirmais, viens vienums ir 4 cm.

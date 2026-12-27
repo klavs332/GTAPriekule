@@ -96,6 +96,12 @@ Seguma kontūras veidotas pēc LĢIA 2016.–2018. gada ortofoto. Skrejceļa gar
 
 No Priekules pa Vaiņodes ielu turpini braukt pa P135. Līdz Vaiņodei ir 4 km, tālāk pa Tirgoņu un Brīvības ielu var aizbraukt līdz bijušajai stacijai. Spied **M** un izvēlies **12. Vaiņodes stacija**, lai sāktu turpat. Adresi vari meklēt arī bez komata un garumzīmēm, piemēram, **Vainode Brivibas 2A**.
 
+## Uz Bunku
+
+No Priekules brauc pa V1206 līdz krustojumam ar P106 un turpini pa asfaltu Bunkas virzienā. No šī krustojuma līdz ciema zīmei ir 2,36 km, līdz startam pie kultūras nama 3,00 km. Pēc Krasta ielas nogriezies pa kreisi pie norādes **Dome**. Abas piebrauktuves savieno ceļš gar ieeju.
+
+Kartē (**M**) meklē **Bunkas dome pie kultūras nama**, lai atzīmētu mērķi vai sāktu pie laukuma. Ciemā var izbraukt Lielo, Kalna, Krasta un Dzirnavu ielu un šķērsot Vārtāju pie Bunkas dzirnavu ezera. Meklētājā var rakstīt **Bunka Liela 5**.
+
 ## Uz Gramzdu
 
 Pa Uzvaras ielu izbrauc no Priekules un seko P114 zīmēm. No norādes **Gramzda 2,5** līdz Skolas ielas sākumam ir 2455 m, līdz centra startam pie tautas nama 2956 m. Tālāk pa Skolas ielu aiz baznīcas nogriezies pa kreisi uz Aizvīķiem. Lielais karjers būs ceļa kreisajā pusē. Ap to var apbraukt 1626 m garu grants loku. Blakus ir mazais karjers (1167 m) un meža dīķis (857 m).
@@ -104,7 +110,7 @@ Spied **M** un izvēlies **Gramzdas centrs**, **Gramzdas karjers** vai **Trekņu
 
 ## Sāc pie konkrētas mājas
 
-Spied **M**, ieraksti ielu un numuru, piemēram, **Aizputes 16**, un spied **Enter** vai bultiņu blakus meklētājam. Var rakstīt bez garumzīmēm. Spēle pazīst 1057 atšķirīgas adreses (520 Priekulē, 493 Vaiņodē un 44 Gramzdā) no OpenStreetMap un VZD. Tirkīza atzīme mazajā kartē rāda meklēto ēku. Vēlreiz atverot karti, redzēsi šo vietu tuvplānā. Spēle novieto auto uz tuvumā esoša ceļa. Pie dažām mājām piebraucamais ceļš datos trūkst. Priekulē pārbaudītajos startos lielākais attālums līdz ēkas centram ir ap 175 m.
+Spied **M**, ieraksti ielu un numuru, piemēram, **Aizputes 16**, un spied **Enter** vai bultiņu blakus meklētājam. Var rakstīt bez garumzīmēm. Spēle pazīst 1079 atšķirīgas adreses (520 Priekulē, 493 Vaiņodē, 22 Bunkā un 44 Gramzdā) no OpenStreetMap un VZD. Tirkīza atzīme mazajā kartē rāda meklēto ēku. Vēlreiz atverot karti, redzēsi šo vietu tuvplānā. Spēle novieto auto uz tuvumā esoša ceļa. Pie dažām mājām piebraucamais ceļš datos trūkst. Priekulē pārbaudītajos startos lielākais attālums līdz ēkas centram ir ap 175 m.
 
 ## Salīdzini ar īsto Priekuli
 

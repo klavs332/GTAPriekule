@@ -2,7 +2,6 @@
 Run from the root with pyproj, shapely, numpy and pillow. The village uses
 LKS-92 metres, translated west and north to shorten the route to Priekule.
 """
-from dataclasses import dataclass
 import json
 from pathlib import Path
 import urllib.request
@@ -13,59 +12,35 @@ from pyproj import Transformer
 import shapely as s
 import numpy as np
 
-@dataclass(frozen=True)
-class Survey:
-    slug: str
-    origin: tuple
-    # North-west corner of a 4 km raster. The playable area can be smaller.
-    corner: tuple
-    area: s.Polygon
-    url: str
-    tiles: list
-    sheets: tuple
-
-    @property
-    def work(self):
-        return Path('.work') / self.slug
-
-    def output(self, suffix='.json'):
-        return Path('data') / (self.slug + suffix)
+WORK = Path('.work/vainode')
+AREA = s.box(3800, -1800, 7800, 2200)
+URL = 'https://api.openstreetmap.org/api/0.6/map?bbox=21.800,56.397,21.898,56.440'
 
 
-VAINODE = Survey('vainode', (362200, 255200), (3800, -1800), s.box(3800, -1800, 7800, 2200),
-                 'https://api.openstreetmap.org/api/0.6/map?bbox=21.800,56.397,21.898,56.440',
-                 [dict(name=f"3141-{1 if n < 255 else 2}4-{n % 5 + 1}{e % 5 + 1}",
-                       e=e*1000, n=n*1000) for n in range(253, 257) for e in range(366, 370)],
-                 ("3141-24_1", "3141-24_2", "3141-14_3", "3141-14_4"))
-
-
-def extract(site=VAINODE):
-    WORK = site.work
-    E0, N0 = site.origin
-    WORK.mkdir(exist_ok=True, parents=True)
-    file = WORK / 'map.osm'
+def extract(work=WORK, url=URL, e0=362200, n0=255200):
+    work.mkdir(exist_ok=True, parents=True)
+    file = work / 'map.osm'
     if not file.exists():
-        urllib.request.urlretrieve(site.url, file)
+        urllib.request.urlretrieve(url, file)
     osm = ElementTree.parse(file)
     project = Transformer.from_crs(4326, 3059, always_xy=True).transform
     nodes = {}
     for node in osm.findall('node'):
         e, n = project(float(node.get('lon')), float(node.get('lat')))
-        nodes[node.get('id')] = (e - E0, N0 - n)
+        nodes[node.get('id')] = (e - e0, n0 - n)
     for way in osm.findall('way'):
         tags = {t.get('k'): t.get('v') for t in way.findall('tag')}
         p = [nodes[n.get('ref')] for n in way.findall('nd')]
         yield int(way.get('id')), tags, p
 
 
-def calibration(site=VAINODE):
-    # Same six-term approximation as tools/addresses.py, over this sheet.
-    E0, N0 = site.origin
-    a, b, c, d = np.array(site.area.bounds)/1000
+def calibration(area=AREA, e0=362200, n0=255200):
+    # Same six-term approximation as tools/addresses.py, over the eastern sheet.
+    a, b, c, d = np.array(area.bounds) / 1000
     X, Z = np.meshgrid(np.linspace(a, c, 29), np.linspace(b, d, 29))
     x, z = X.ravel(), Z.ravel()
     project = Transformer.from_crs(3059, 4326, always_xy=True).transform
-    lon, lat = project(E0 + 1000*x, N0 - 1000*z)
+    lon, lat = project(e0 + 1000*x, n0 - 1000*z)
     m = np.stack([np.ones_like(x), x, z, x*x, x*z, z*z], axis=1)
     target = np.stack([lat, lon], axis=1)
     p = np.linalg.lstsq(m, target, rcond=None)[0]
@@ -74,7 +49,6 @@ def calibration(site=VAINODE):
 
 
 def make():
-    AREA, WORK = VAINODE.area, VAINODE.work
     roads, zones, streams = [], [], []
     for i, t, p in extract():
         kind = t.get('highway')

@@ -108,10 +108,12 @@ function clearance(x,z,paths){
 export function reeds(scene){
  if(winter)return ()=>{};
  const ground=roadHeight(),cells=new Map(),meshes=[];
- for(const [kind,p] of town.zones){
-   if(kind!=='water')continue;
+ const water=town.zones.filter(([kind])=>kind==='water').map(([,p])=>({p,box:aabb(p)}));
+ for(const {p,box} of water){
    const aizputes=inside(jet.x,jet.z,p);
-   const [x,z,X,Z]=aabb(p),paths=town.roads.filter(r=>overlaps(r.box,x-18,z-18,X+18,Z+18));
+   const [x,z,X,Z]=box,paths=town.roads.filter(r=>overlaps(r.box,x-18,z-18,X+18,Z+18));
+   // A shared edge between water polygons is not a bank.
+   const nearby=water.filter(o=>overlaps(o.box,x-2,z-2,X+2,Z+2));
    let seed=Math.round(x*1173+z*439);
    const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
    // Follow the mapped bank with long gaps of mown lawn between patches.
@@ -129,8 +131,8 @@ export function reeds(scene){
        const height=thick?.85+.50*rand():.34+.42*rand();
        for(let d=.08;d<span;d+=thick?.06+.08*rand():.10+.16*rand()){
          const off=side*(.04+rand()*rand()*(thick?1.5:1.0));
-         const x=a+dx*(next+d)-dz*off,z=b+dz*(next+d)+dx*off;
-         if(z<town.bounds[1]+1||inside(x,z,p))continue;
+         const x=Math.fround(a+dx*(next+d)-dz*off),z=Math.fround(b+dz*(next+d)+dx*off);
+         if(z<town.bounds[1]+1||nearby.some(o=>overlaps(o.box,x,z,x,z)&&inside(x,z,o.p)))continue;
          const gap=clearance(x,z,paths);
          if(gap<.65)continue;
          const h=Math.min(height,gap<12?.39:1)*(.45+.55*Math.sin(Math.PI*d/span))*(.62+.38*rand());

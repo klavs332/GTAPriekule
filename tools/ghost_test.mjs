@@ -94,3 +94,9 @@ test('Everyone has their own short lines; strangers share theirs',()=>{
  }
  assert.equal(new Set(all).size,all.length,'no line is shared');assert.equal(voice('Svešais no Liepājas'),locals);
 });
+
+test('Bunka positions survive a recording, beyond the northern edge is invalid',()=>{
+ const run=z=>unpack(pack({time:STEP,length:5,poses:[[-4810,-6340,0,20,5],[-4810,z,0,20,2]]}),5);
+ assert.equal(run(-6343).poses[1][1],-6343);
+ assert.equal(run(-7501),null);
+});

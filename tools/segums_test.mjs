@@ -91,6 +91,33 @@ test('P135 connects Priekule to Vaiņode in four kilometres and leads to the sta
  }
 });
 
+test('P106 to Bunka and the council car park, on asphalt in both directions',()=>{
+ const junction={x:-3181.51,z:-3886.25},entry={x:-4158.97,z:-5897.78};
+ const [x,z]=G.places.find(p=>p.name==='Bunkas dome pie kultūras nama').start;
+ const hall={x,z};
+ for(const [from,to] of [[junction,entry],[junction,hall],[hall,junction]]){
+  const path=G.wayTo(from,to);
+  assert.ok(path?.length>2);
+  let length=0,grade=0;
+  for(let i=1;i<path.length;i++){
+   const [a,b]=path[i-1],[u,v]=path[i],len=Math.hypot(u-a,v-b),dir=Math.atan2(u-a,b-v);
+   length+=len;
+   for(let d=0;d<len;d+=2){
+    const X=a+(u-a)*d/len,Z=b+(v-b)*d/len,r=G.surface({x:X,z:Z}).r;
+    const rise=(G.H(X+2*Math.sin(dir),Z-2*Math.cos(dir))-G.H(X,Z))/2;
+    assert.ok(Math.abs(rise)<.08&&Math.abs(rise-grade)<.025,[X,Z,rise].join());
+    grade=rise;
+    for(const side of r.w>6?[0,-1,1]:[0]){
+     const shift=side*(r.w/2-1.3),x=X+shift*Math.cos(dir),z=Z+shift*Math.sin(dir);
+     assert.equal(G.surface({x,z}).type,0,[x,z].join());
+     assert.ok(!G.carBlocked(x,z,dir,'golf'),[x,z].join());
+    }
+   }
+  }
+  assert.ok(Math.abs(length-(to===entry?2360:2997))<1,length+' m');
+ }
+});
+
 test('P114, all four Gramzda pond circuits and V1214 are driveable both ways',t=>{
  const route=(via,kind)=>{
   const at=([x,z])=>({x,z});
@@ -114,7 +141,7 @@ test('P114, all four Gramzda pond circuits and V1214 are driveable both ways',t=
   }
   return {p,length};
  };
- const exit=[506.01,984.02],entry=[768.99,3126.78],centre=G.places[12].start;
+ const exit=[506.01,984.02],entry=[768.99,3126.78],centre=G.places.find(p=>p.name==='Gramzdas centrs').start;
  for(const reverse of [false,true]){
   const both=via=>reverse?via.toReversed():via;
   assert.ok(Math.abs(route(both([exit,entry]),0).length-2455)<1);
