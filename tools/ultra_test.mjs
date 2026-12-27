@@ -11,7 +11,7 @@ if(season){
  const {build}=await import('esbuild');
  const parts={landmarks:'landmark',shops:'shops',flats:'flats','centre-blocks':'centreBlocks',verges:'verges',trees:'vegetation',parked:'parked',buildings:'architecture','wall-photos':'photoWalls',props:'props',schoolyard:'schoolyard',
   holiday:'decorations','liepajas-yards':'liepajasYards',yards:'yards','street-life':'streetLife',greenery:'greenery','airfield-yard':'airfieldYard',drifts:'drifts','ligo-scene':'ligoScene'};
- const out=await build({stdin:{resolveDir:'src',contents:`export * from './town.js';export {plus} from './device.js';export {kings} from './places.js';export * as T from 'three';`+Object.entries(parts).map(([f,n])=>`export {${n} as part_${n}} from './${f}.js';`).join('')},
+ const out=await build({stdin:{resolveDir:'src',contents:`export * from './town.js';export {plus} from './device.js';export {streetMirror} from './street-mirror.js';export {kings} from './places.js';export * as T from 'three';`+Object.entries(parts).map(([f,n])=>`export {${n} as part_${n}} from './${f}.js';`).join('')},
   bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
  // The painted canvases do not matter here.
  const ctx=new Proxy({},{get:(o,k)=>k in o?o[k]:k==='measureText'?()=>({width:10}):k==='getImageData'||k==='createImageData'?(a,b,w=a,h=b)=>({data:new Uint8ClampedArray(Math.max(4,w*h*4))}):()=>({addColorStop(){}}),set:(o,k,v)=>(o[k]=v,true)});
@@ -40,6 +40,19 @@ if(season){
   if(Object.keys(g.attributes).length>12)wrong.push(name+': too many attributes');
   if(g.attributes.position.array.some(Number.isNaN))wrong.push(name+': a corner that is not a number');
  });
+ if(G.plus){
+  // At speed even one full round of the reflection may cover more than 25 metres.
+  let faces=0;
+  const mirror=G.streetMirror({coordinateSystem:G.T.WebGLCoordinateSystem,shadowMap:{},info:{},setRenderTarget(){},render(){faces++}},new G.T.Scene());
+  const car=new G.T.Object3D();
+  mirror(car);assert.equal(faces,6);
+  for(let i=0;i<60;i++){
+   faces=0;car.position.x+=85/30;mirror(car,1/30,false,1/24);
+   assert(faces<=1,'keep the six sides spread across frames while driving');
+  }
+  faces=0;car.position.x+=150;mirror(car,1/30,false,1/24);
+  assert.equal(faces,6,'a teleport still replaces all sides');
+ }
  process.send({count,wrong:[...new Set(wrong)]});process.exit(0);
 }
 for(const [name,query] of [['summer','?ultra'],['winter','?ultra&ziema'],['December','?ultra&decembris'],['summer rain (Ultra+)','?ultraplus&lietus']])
