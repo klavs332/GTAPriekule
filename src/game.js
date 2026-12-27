@@ -1294,8 +1294,11 @@ async function run(){
  const down=id=>keys.has(id)||binds.keys(id).some(code=>keys.has(code));
  function frame(now){inFrame=true;turn(now);inFrame=false}
  resume=()=>requestAnimationFrame(frame);
+ let looked=0; // when the picture was last asked whether it is still there
  function turn(now){
    if(recovering)return;
+   // An iPhone can lose the 3D view and never say so: the page would stay black.
+   if(touch&&now-looked>2000){looked=now;if(world.debug?.renderer?.getContext?.().isContextLost?.())return pictureLost()}
    const came=performance.now();world.beginFrame?.();readPad(now);guide.step(now);mode.prepare();
    if(paused||away||!rig.on)letGo();
    if(paused)cover.step(now,true);

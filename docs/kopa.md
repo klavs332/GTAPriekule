@@ -107,6 +107,8 @@ Karte aug, bet atmiņā ir tikai tas, kas ap auto. To dara `paging()` (`src/pagi
 - Pēc lēciena uz tālu vietu ielādes ekrāns gaida `world.near`, un ēnas zīmē vēlreiz, kad formas ir klāt (`late`).
 - Tests: `node tools/testi.mjs paging`. Cik kadros braucot kaut kā trūka, pasaka `node tools/fps.mjs` (rinda "apkaimes").
 
+**Pazudis 3D skats.** iPhone to var atņemt, nepasakot `webglcontextlost`. Tāpēc telefonā `turn()` (`src/game.js`) ik pēc 2 s pats pajautā `isContextLost()` un tad dara to pašu, ko pēc notikuma (`pictureLost()`). Ja skats sastingst, bet pārlūks to nesauc par pazudušu, spēle to nepamana.
+
 **Telefona robežas.** `node tools/telefona_budzets.mjs` īstajā spēlē ar iPhone izmēru piecās vietās saskaita atmiņu, videokartes atmiņu, zīmējumus un trijstūrus. Ja kaut kas pārsniedz `LIMITS`, tests mākonī krīt, un PR nesavienojas. Tad ar `--viss` atrodi, kas pieaudzis, un to samazini. Robežu ceļ tikai ar pamatojumu PR aprakstā. Jaunai apkaimei pieliek vietu sarakstam `SPOTS`. Videokartes tam nevajag, `--dators` parāda to pašu datoram.
 
 ## Vienmērīgi kadri
