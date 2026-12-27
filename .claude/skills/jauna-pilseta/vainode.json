@@ -1,0 +1,14 @@
+{
+  "id": "vainode",
+  "name": "Vaiņode",
+  "origin": [362200, 255200],
+  "bounds": [3800, -1800, 7800, 2200],
+  "views": [
+    ["Iebraukšana pa P135", 4406, 386, 103],
+    ["Kultūras nams no Tirgoņu ielas", 4877.02, 530.93, 208],
+    ["Tirgoņu un Brīvības ielas krustojums", 5231.91, 824.29, 54],
+    ["Brīvības un Raiņa ielas krustojums", 5502.47, 662.51, 310],
+    ["Raiņa iela uz ziemeļiem", 5491.1, 619.2, 5],
+    ["Stacija no Raiņa ielas", 5508, 673, 137]
+  ]
+}
