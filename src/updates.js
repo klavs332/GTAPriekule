@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.440',date:'27.12.2026.',title:'Esc izvēlne ar grafiti kroni un iestatījumiem uzreiz zem “Turpināt”',changes:[
+  ['Jauna pauzes izvēlne',
+   'Virs pogām ir grafiti uzraksts ar kroni, bet blakus redzams tavs auto un tā jauda',
+   'Iestatījumi ir uzreiz zem “Turpināt”. Spied Esc, ↓ un Enter',
+   'Grafikā pilnekrāns un kadru ātrums ir pie kvalitātes izvēles. Skaņu pults tagad ir virs motoru paraugiem']
+ ]},
  {version:'0.439',date:'27.12.2026.',title:'Aina “Pie Getza loga”: īstu cilvēku kustības un sešas jaunas kameras',changes:[
   ['Pie Getza loga kā kino',
    'Gatis pirmajā ainā iet, žestikulē un pārliek svaru kā īsts cilvēks',
