@@ -325,14 +325,14 @@ function* plot(route){
    for(const span of [8,4,2,1]){
     if((b-a)<4*span)continue;
     const last=a+Math.floor((b-a)/span)*span;
-    for(let round=0;round<30*Math.sqrt(span);round++)for(let i=a+span;i<=last-span;i+=span){
+    for(let round=0;round<12*Math.sqrt(span);round++)for(let i=a+span;i<=last-span;i+=span){
      const p=i-span,q=i+span,P=Math.max(0,p-span),Q=Math.min(n-1,q+span),before=turn(X[P],Z[P],X[p],Z[p],X[i],Z[i]),after=turn(X[i],Z[i],X[q],Z[q],X[Q],Z[Q]),l=Math.hypot(X[i]-X[p],Z[i]-Z[p]),r=Math.hypot(X[q]-X[i],Z[q]-Z[i]),want=(r*before+l*after)/(l+r);
      const dx=X[q]-X[p],dz=Z[q]-Z[p],flat=((X[p]-M[i][0])*dz-(Z[p]-M[i][1])*dx)/((cx[i]*dz-cz[i]*dx)||1e-9),some=turn(X[p],Z[p],M[i][0]+cx[i]*(flat+.1),M[i][1]+cz[i]*(flat+.1),X[q],Z[q]);
      if(Math.abs(some)>1e-9)place(i,flat+.1*want/some);
     }
     if(span>1)for(let i=a;i<last;i+=span)for(let k=1;k<span;k++)place(i+k,o[i]+(o[i+span]-o[i])*k/span);
+    yield;
    }
-   yield;
   }
   for(let i=3;i<n-3;i++)curve[i]=Math.abs(turn(X[i-3],Z[i-3],X[i],Z[i],X[i+3],Z[i+3]));
   ways[name]={x:X,z:Z,off:o,bend:curve};

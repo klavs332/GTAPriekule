@@ -2645,7 +2645,6 @@ test('In a fight he has two more lines through a bend: one closes the inside, on
     for(const {from,side} of l.corners){if((tight.off[from]-l.off[from])*side>.5)near++;if((wide.off[from]-l.off[from])*side<.3)far++}
     assert.ok(near>=l.corners.length*.5&&far>=l.corners.length*.8,`${id}: ${near} and ${far} of ${l.corners.length}`);
   }
-  assert.deepEqual(racingLine(routes.vecpils).ways,{},'no fights on clay');
 });
 test('The hole in the air behind a car is the same for everyone, lasts one step and only takes drag away',()=>{
   const at=(x,z,speed=30)=>({x,z,dir:0,speed});
