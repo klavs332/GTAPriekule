@@ -1,6 +1,6 @@
 // Starts the game server on a free local port and plays with real connections.
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
+import {createHash,randomBytes} from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
@@ -129,6 +129,19 @@ test('Packed files are served, stale ones are not',async()=>{
   await run(async get=>{
     const r=await get('br, gzip');assert.equal(r.headers.get('content-encoding'),'gzip');assert.equal(await r.text(),text);
   });
+});
+test('Whoever leaves in the middle of the page does not close it for the others',async()=>{
+  const file=path.join(dir,'halfway.html'),text='<!DOCTYPE html>'+randomBytes(12e6).toString('base64');
+  fs.writeFileSync(file,text);fs.writeFileSync(file+'.gz',zlib.gzipSync(text,{level:1}));
+  const s=createServer({game:file});await new Promise(r=>s.listen(0,'127.0.0.1',r));const {port}=s.address();
+  try{
+    for(let i=0;i<3;i++)await new Promise((ok,no)=>{
+      const req=http.get({port,host:'127.0.0.1',agent:false,headers:{'accept-encoding':'gzip'}},res=>res.once('data',()=>{res.destroy();setTimeout(ok,60)}));
+      req.on('error',no);
+    });
+    const r=await fetch('http://127.0.0.1:'+port,{headers:{'accept-encoding':'gzip'}});
+    assert.equal(r.headers.get('content-encoding'),'gzip');assert.ok(await r.text()===text,'the whole page');
+  }finally{await s.stop()}
 });
 test('Songs from the folder are streamed, and no address or range stops the server',async()=>{
   const folder=fs.mkdtempSync(path.join(dir,'songs-')),file=path.join(folder,'game.html');

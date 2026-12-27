@@ -8,7 +8,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import {monitorEventLoopDelay} from 'node:perf_hooks';
-import {pipeline} from 'node:stream';
+import {Readable,pipeline} from 'node:stream';
 import v8 from 'node:v8';
 import vm from 'node:vm';
 import zlib from 'node:zlib';
@@ -337,6 +337,15 @@ function cutOf(fd,from,to){
   for(let n=0;n<b.length;){const got=fs.readSync(fd,b,n,b.length-n,from+n);if(!got)throw Error('Priekule.html ir mainīts');n+=got}
   return b;
 }
+/** The bytes of a file that stays open for everybody. A stream made by fs would close it when a visitor leaves halfway, even with
+ * autoClose:false. Its number then went to the next connection, and the server took the words of a stranger for its own. */
+async function* shared(fd,size){
+  for(let at=0;at<size;){
+    const b=Buffer.allocUnsafe(Math.min(65536,size-at)),n=await new Promise((ok,no)=>fs.read(fd,b,0,b.length,at,(e,n)=>e?no(e):ok(n)));
+    if(!n)throw Error('Priekule.html.gz ir mainīts');
+    at+=n;yield b.subarray(0,n);
+  }
+}
 const gains=(data,bytes)=>bytes.length<data.length*.97; // pictures and sounds are packed already, trying harder gives nothing
 /** Never leaves half a file under its real name. */
 async function keep(at,bytes,quick){await fs.promises.writeFile(at+'.jauns',bytes);await fs.promises.rename(at+'.jauns',at);return {path:at,size:bytes.length,quick}}
@@ -384,7 +393,7 @@ function shelf(files,fd,folder){
     const own=spawn(process.execPath,[fileURLToPath(import.meta.url),'--saspied',String(quality),JSON.stringify(jobs)],{stdio:[fd,'pipe','inherit']});
     children.add(own);try{os.setPriority(own.pid,quality<11?0:10)}catch{}
     let text='',n=0;own.stdout.setEncoding('utf8').on('data',s=>{
-      text+=s;for(let at;(at=text.indexOf('\n'))>=0;text=text.slice(at+1)){const [size,quick]=text.slice(0,at).split(' ').map(Number);tell(urls[n],{path:jobs[n][quick?3:4],size,quick:!!quick});n++}
+      text+=s;for(let at;n<urls.length&&(at=text.indexOf('\n'))>=0;text=text.slice(at+1)){const [size,quick]=text.slice(0,at).split(' ').map(Number);tell(urls[n],{path:jobs[n][quick?3:4],size,quick:!!quick});n++}
     });
     own.on('error',no);own.on('close',code=>{children.delete(own);code||n<urls.length?no(Error('saspiešana beidzās ar '+code)):ok()});
   });
@@ -419,7 +428,7 @@ function load(game,folder){
       file=fs.openSync(game+'.gz','r');const {size}=fs.fstatSync(file),ends=Buffer.alloc(10);
       fs.readSync(file,ends,0,2,0);fs.readSync(file,ends,2,8,Math.max(0,size-8));
       if(size>18&&ends.readUInt16BE(0)===0x1f8b&&ends.readUInt32LE(2)===zlib.crc32(page)&&ends.readUInt32LE(6)===page.length)
-        return {size,send:to=>pipeline(fs.createReadStream('',{fd:file,autoClose:false,start:0}),to,()=>{})}; // open as long as the server runs
+        return {size,send:to=>pipeline(Readable.from(shared(file,size),{objectMode:false}),to,()=>{})}; // open as long as the server runs
     }catch{}
     if(file!==undefined)fs.closeSync(file);return null;
   };
