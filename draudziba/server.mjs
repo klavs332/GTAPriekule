@@ -142,7 +142,12 @@ const state = me => ({
   invite: me.admin ? db.friendCode : undefined,
   users: db.users.map(({id, name, admin}) => ({id, name, admin: !!admin})),
   // Vietas dati ir gari un vajadzīgi tikai atvērtam ziņojumam un Claude.
-  items: db.items.map(({dati, ...i}) => dati ? {...i, vieta: true} : i),
+  items: db.items.map(({dati, ...i}) => {
+    // Arī vecajiem ieteikumiem rāda spēles jauno numerāciju. Saglabāto ierakstu nemaina.
+    if (i.version) i.version = i.version.replace(/^1\.(\d+)$/, '0.$1')
+    if (dati) i.vieta = true
+    return i
+  }),
   darbi: me.admin ? db.jobs : undefined,
   darbinieks: me.admin ? Date.now() - Math.min(lastSeen.kods, lastSeen.izlaide) < 12e4 : undefined
 })

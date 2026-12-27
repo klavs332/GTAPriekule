@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {tester} from './makonis.mjs';
-import {entry,nextVersion} from './apraksts.mjs';
+import {entry,nextVersion,renumber} from './apraksts.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),work=path.join(root,'.work'),lock=path.join(work,'izlaid.lock');
 const args=process.argv.slice(2),watch=args.includes('--sargs'),show=args.includes('--raksti'),make=args.includes('--versija'),odd=args.filter(a=>!['--sargs','--raksti','--versija'].includes(a));
 const NOTES='src/updates.js',PAGE='Priekule.html',YOUNG=180; // sekundes, cik ilgi gaida citu izlaidēju
@@ -27,7 +27,9 @@ function api(what){
   const js=gh.endsWith('.mjs'),out=execFileSync(js?process.execPath:gh,[...(js?[gh]:[]),'api','repos/'+repo()+'/'+what],{encoding:'utf8',timeout:30000,maxBuffer:1<<26,stdio:['ignore','pipe','pipe']});
   return JSON.parse(out);
 }
-const newest=(commit)=>/version:'([^']+)'/.exec(raw('show',commit+':'+NOTES))[1];
+const history=commit=>raw('show',commit+':'+NOTES).replaceAll('\r\n','\n');
+const firstVersion=notes=>/version:'([^']+)'/.exec(notes)[1];
+const newest=commit=>firstVersion(history(commit));
 
 const tested=tester(git,api);
 
@@ -135,11 +137,11 @@ async function once(){
 
   const numbers=lines(git('log','--first-parent','--reverse','--format=%s',live+'..'+good)).map(s=>/^Merge pull request #(\d+) /.exec(s)?.[1]).filter(Boolean);
   const prs=numbers.map(n=>{try{const {number,title,body}=api('pulls/'+n);return {number,title,body:body||''}}catch{return null}}).filter(Boolean);
-  const version=nextVersion(newest(good)),text=entry(prs,{version,date:new Date()});
+  const old=renumber(history(good)),version=nextVersion(firstVersion(old)),text=entry(prs,{version,date:new Date()});
   if(show){console.log(text);return 'izlaistu '+version+' no '+good.slice(0,7)+' (PR '+numbers.join(', ')+')'}
   say('Izlaiž '+version+' no '+good.slice(0,7)+', PR '+(numbers.join(', ')||'nav'));
   git('reset','--quiet','--hard',good);
-  const file=path.join(root,NOTES),old=fs.readFileSync(file,'utf8').replaceAll('\r\n','\n'),mark='export const updates=[\n';
+  const file=path.join(root,NOTES),mark='export const updates=[\n';
   if(old.split(mark).length!==2)throw new Stop(NOTES+' sākums nav atrasts.');
   fs.writeFileSync(file,old.replace(mark,()=>mark+text));
   const {updates}=await import(pathToFileURL(file)+'?'+good);

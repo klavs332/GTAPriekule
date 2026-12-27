@@ -14,7 +14,7 @@ function bench(usual=16){
   const run=n=>{for(let i=0;i<n;i++)frame()};
   return {count,frame,run,skip:ms=>{stamp+=ms;t=stamp}};
 }
-const M={versija:'1.276',grafika:'full',telefons:false,ziema:false,karte:'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)'};
+const M={versija:'0.276',grafika:'full',telefons:false,ziema:false,karte:'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)'};
 test('Every long frame is counted with what it was busy with',()=>{
   const {count,frame,run}=bench();run(200);
   frame(({count,spent})=>{count.to('satiksme');spent(40)});run(50);
@@ -79,6 +79,7 @@ test('Cards and browsers are known by their short name only',()=>{
   for(const [full,short] of [[M.karte,'RTX 3060'],['ANGLE (AMD, AMD Radeon RX 6600 XT Direct3D11 vs_5_0)','Radeon RX 6600 XT'],['ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11)','UHD Graphics 620'],['ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x9A49) Direct3D11)','Iris Xe Graphics'],['Apple GPU','Apple GPU'],['ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)','Apple M2 Pro'],['Adreno (TM) 740','Adreno 740'],['Mali-G78 MP14','Mali-G78'],['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))','bez videokartes'],['Jānis <b>','cita'],[undefined,'nav zināma']])assert.equal(cardFamily(full),short,full);
   assert.deepEqual(['Mozilla/5.0 (iPhone; CPU) CriOS/140 Safari/604','Chrome/140 Safari/537 Edg/140','Gecko/20100101 Firefox/146.0','Version/18 Safari/605',undefined].map(browserOf),['iOS','Edge','Firefox','Safari','cits'])});
 test('The report names the heaviest cause first and compares the versions',()=>{
-  const s=hitchSums();s.put(sums(1000,[['satiksme',9,900,90],['skaņa',90,400,20]]),'Chrome/1');s.put({...sums(1000,[['satiksme',1,30,40]]),versija:'1.300'},'Chrome/1');
-  const text=report(s.show());assert.ok(text.indexOf('satiksme')<text.indexOf('skaņa'));assert.ok(text.indexOf('1.300')<text.indexOf('1.276'));assert.equal(report([]),'Skaitītājā vēl nekā nav.');
+  const s=hitchSums();s.put(sums(1000,[['satiksme',9,900,90],['skaņa',90,400,20]]),'Chrome/1');s.put({...sums(1000,[['satiksme',1,30,40]]),versija:'0.300'},'Chrome/1');
+  const text=report(s.show());assert.ok(text.indexOf('satiksme')<text.indexOf('skaņa'));assert.ok(text.indexOf('0.300')<text.indexOf('0.276'));assert.equal(report([]),'Skaitītājā vēl nekā nav.');
+  assert.equal(report(s.show().map(r=>r.versija===M.versija?{...r,versija:'1.276'}:r)),text);
   assert.equal(total(s.show()).ravieni,100);assert.equal(over([90,0,0,0,0,0,0,0,0,9,0,0,0,1],.05),50);assert.equal(over([100,0,0,0,0,0,0,0,0,0,0,0,0,0],.01),6)});
