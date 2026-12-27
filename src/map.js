@@ -294,7 +294,8 @@ export function cartography(go,host){
        c.beginPath();c.arc(u,v,6,0,Math.PI*2);c.fillStyle=color;c.fill();
        c.strokeStyle=ink;c.lineWidth=2;c.stroke();
      }
-     const name=p.name||(p.me?'Tu':'Spēlētājs'),r=Math.min(88,c.measureText(name).width/2+9);
+     const name=p.name||(p.me?'Tu':'Spēlētājs'),badge=p.dev===true?38:0;
+     const r=Math.min(88,c.measureText(name).width/2+9)+badge/2;
      const a=clamp(u,r+2,w-r-2),start=v-(p.me?31:23);
      let b=start;
      // Stack neighbours and connect each label to its actual position.
@@ -305,12 +306,16 @@ export function cartography(go,host){
      if(b!==start||a!==u){
        c.beginPath();c.moveTo(u,v);c.lineTo(a,b);c.strokeStyle=color;c.lineWidth=1.5;c.stroke();
      }
-     labels.push({a,b,r,name,color});
+     labels.push({a,b,r,name,color,badge});
    }
-   for(const {a,b,r,name,color} of labels){
+   for(const {a,b,r,name,color,badge} of labels){
      c.beginPath();c.roundRect(a-r,b-10,r*2,21,6);
      c.fillStyle='#141619f5';c.fill();c.strokeStyle=color;c.lineWidth=1.5;c.stroke();
-     c.fillStyle='#fff';c.fillText(name,a,b+5,r*2-12);
+     if(badge){
+       c.beginPath();c.roundRect(a-r+4,b-7,33,15,3);c.fillStyle='#ffcf50';c.fill();
+       c.fillStyle='#241600';c.fillText('DEV',a-r+20.5,b+5,27);
+     }
+     c.fillStyle=badge?'#ffdc68':'#fff';c.fillText(name,a+badge/2,b+5,r*2-12-badge);
    }
  }
  function paint(){
