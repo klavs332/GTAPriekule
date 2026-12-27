@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.383',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.382',date:'27.12.2026.',title:'No vecās adreses līdz jaunajai pa Priekules ielām un vēl 3 jaunumi',changes:[
   ['No vienas adreses līdz otrai',
    'Pa veco saiti tevi sagaidīs Priekules karte. Zils rallija auto aizbrauks gar Zviedru vārtiem līdz jaunajai spēles adresei nfspriekule.lv',
