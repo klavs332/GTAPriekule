@@ -29,6 +29,7 @@ const out=await build({stdin:{resolveDir:process.cwd(),contents:`
   import {render} from './${entry.replaceAll('\\','/')}';
   const queries=${JSON.stringify(queries)};
   const send=(path,body)=>fetch(path,{method:'POST',body});
+  fetch('/alive').catch(()=>{});
   (async()=>{
     for(const [i,q] of queries.entries()){
       const canvas=await render(new URLSearchParams(q));
@@ -41,13 +42,17 @@ const out=await build({stdin:{resolveDir:process.cwd(),contents:`
 const script=out.outputFiles[0].text;
 const started=Date.now();
 let child,profile=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-shot-'));
+let over=false;
 function finish(code,message){
+  if(over)return;over=true;
   console.log(message,((Date.now()-started)/1000).toFixed(1)+' s');
   child?.kill();
   setTimeout(()=>{try{fs.rmSync(profile,{recursive:true,force:true})}catch{}process.exit(code)},500);
 }
 const server=http.createServer((req,res)=>{
   if(req.method==='GET'){
+    // Atbilde nekad nenāk. Ja pārlūks lapu nogalina (parasti atmiņas dēļ), savienojums pārtrūkst, un nav jāgaida līdz SHOT_LIMIT.
+    if(req.url==='/alive'){res.on('close',()=>finish(1,'LAPA NOMIRA, visbiežāk pietrūka atmiņas'));return}
     if(req.url==='/page.js'){res.setHeader('content-type','text/javascript');return res.end(script)}
     if(req.url.startsWith('/page')){
       res.setHeader('content-type','text/html; charset=utf-8');
