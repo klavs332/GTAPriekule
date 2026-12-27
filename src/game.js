@@ -1373,7 +1373,7 @@ async function run(){
        notify((record?'Jauns lēciena rekords! ':'Lēciens ')+far.toFixed(1).replace('.',',')+' m · '+time.toFixed(1).replace('.',',')+' s',2600);
      }
    }
-   if(!keys.size&&!pad.busy&&Math.abs(car.speed)<.001&&!inMotion())idleSince ||= now;else idleSince=0;
+   if(!keys.size&&!pad.busy&&!input.forward&&Math.abs(car.speed)<.001&&!inMotion())idleSince ||= now;else idleSince=0;
    if(hints&&car.km>.007){hints=false;$('controls').style.opacity=0}
    const rivals=mode.others(),others=company().concat(rivals);
    world.caps.show(roaming()?mode.life.state.korki:null);
@@ -1404,7 +1404,7 @@ async function run(){
    }
    perf.to('rādītāji');meters(s,sound);driftMeter();timed();recorder.tick();
    if(cover.on)idleSince=0,cover.step(now,false);else $('load').hidden=true;
-   perf.to('darbi stāvot');world.rest(Math.abs(car.speed)<.2&&!car.gas&&!occupied());perf.end();
+   perf.to('darbi stāvot');world.rest(Math.abs(car.speed)<.2&&!car.gas&&!input.forward&&!occupied());perf.end();
    requestAnimationFrame(frame);
  }
  dial(car.kind);
