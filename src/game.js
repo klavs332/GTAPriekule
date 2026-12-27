@@ -1,5 +1,6 @@
 import {localityAt} from './extent.js';
 import {loadCar,available} from './car-assets.js';
+import {PACKED_ICE} from './gramzda-ice.js';
 import {town,car,lineUp,places,drive,surface,wheelGround,ICE,onPond,blocked,carBlocked,spawn,closest,addresses,addressStart,wrap} from './town.js';
 import {plunge,sink,sinking,TOW} from './sink.js';
 import {atVecpils} from './vecpils.js';
@@ -191,7 +192,7 @@ function meters(s,sound){
  const speed=Math.abs(car.speed)*3.6;
  const locality=localityAt(car.x,car.z);
  setText('locality',locality);
- const label=s.r?.k==='raceway'?'Autotrase “Līgo”':sinking(car)?'Dīķis':s.type===ICE?'Dīķa ledus':s.type===2?'Ārpus ceļa':s.r?.name||((s.type===1)?'Grants ceļš':locality);
+ const label=s.r?.k==='raceway'?'Autotrase “Līgo”':sinking(car)?'Dīķis':s.type===PACKED_ICE?'Gramzdas ledus trase':s.type===ICE?'Dīķa ledus':s.type===2?'Ārpus ceļa':s.r?.name||((s.type===1)?'Grants ceļš':locality);
  const ref=s.type<2&&s.r?.ref;
  setText('street',label);$('road').hidden=!ref;setText('road',ref||'');
  setText('speed',Math.round(speed));setText('gear',car.engine?.manual?car.engine.free?'N':car.engine.gear<0?'R':String(car.engine.gear+1):speed<.3?'N':car.speed<0?'R':String(sound.gear+1));
@@ -713,7 +714,7 @@ async function run(){
    if(!keep)stopErrand();
    stopRace();endSlide(false);spawn(place,head);if(place.exact)Object.assign(car,{x:place.x,z:place.z,dir:place.dir});
    // A selected road can end inside a mapped building or at the playing boundary.
-   if([-1.12,0,1.12].some(d=>blocked(car.x+d*Math.sin(car.dir),car.z-d*Math.cos(car.dir)))){
+   if([-1.12,0,1.12].some(d=>blocked(car.x+d*Math.sin(car.dir),car.z-d*Math.cos(car.dir),.88,false,true,winter))){
      const q=closest(place.x,place.z,true,r=>r.w>=5&&r.p.every(([x,z])=>!blocked(x,z,1.8)));
      spawn(q.s?{x:q.x,z:q.z}:places[0],head);
    }
@@ -1331,7 +1332,7 @@ async function run(){
      perf.to('karjera un pretinieki');struck=Math.max(struck,mode.step(t,struck,input.hand));perf.to('fizika');
      hit=Math.max(hit,struck);sliding(t,struck);
      if(tin<0&&roaming()&&!gone&&!sinking(car))tin=touched(car,mode.life.state.korki);
-     s=surface();timing(t);if(!mode.choosing)errandStep(t,s.type);advanceImpacts(t);
+     s=surface();timing(t);if(!mode.choosing)errandStep(t,s.type===PACKED_ICE?ICE:s.type);advanceImpacts(t);
      const all=freshHits(takeHits(),now),hits=all.filter(h=>h.kind!=='tower'&&h.kind!=='rubble');
      for(const h of all)if(h.kind==='tower'){sound.collapse();if(!calm)pad.rumble(1);notify('Pils tornītis sabruka! '+(touch?'Pauzē':'Ar '+binds.label('rebuild'))+' to var uzcelt atpakaļ',4200)}
        else if(h.kind==='rubble')sound.rubble(h.speed/14,Math.hypot(h.x-car.x,h.z-car.z));
