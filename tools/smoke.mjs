@@ -619,7 +619,7 @@ function test(){
      const waits=()=>{el('toastText').textContent='';for(let i=0;i<250;i++)if(free())return true;return false};
      check(waits()&&!told(),'after it he hears where it is repaired: '+text('toast'));check(waits()&&!told(),'again when something took its place');run(70);check(told(),'he has read it');check(!waits(),'only once');
      hit('menu');check(!el('menu').hidden&&aim().matches('[data-close]'),'pause on resume');
-     for(let i=0;i<6&&aim()!==el('goSettings');i++)hit('down');check(aim()===el('goSettings'),'settings with the pad');
+     hit('down');check(aim()===el('goSettings'),'settings just below resume with the pad');
      hit('a');check(!el('settings').hidden&&el('padHelp').open&&el('padHelp').getClientRects().length>0,'pad help is open');
      const slot=(id,n=0)=>el('padList').querySelector('[data-action='+id+']').querySelectorAll('button')[n];
      for(let i=0;i<40&&aim()!==slot('camera');i++)hit(aim().closest('#padList')?'left':'down','down');check(aim()===slot('camera'),'the list of buttons can be reached '+aim()?.textContent);
@@ -628,7 +628,7 @@ function test(){
      hit('menu');check(el('overlay').hidden,'on the road');hit('x');check(text('toast')==='Vadītāja vieta'&&el('shop').hidden,'the camera is on X '+text('toast'));hit('x','x');
      hit('a');check(!el('map').hidden,'A opens the map');hit('b');check(el('map').hidden,'and B closes it');
      hit('menu');el('goSettings').click();run(1);el('padReset').click();check(slot('camera').textContent==='Y'&&slot('map').textContent==='View'&&el('padReset').hidden,'the usual buttons again');
-     hit('b','down');check(aim()===el('goCareer'),'back to the pause menu and down');hit('down');check(aim()===el('goGarage'),'the garage is next');
+     hit('b','down');check(aim()===el('goSettings'),'back to the pause menu and down');hit('down');check(aim()===el('goCareer'),'then the blacklist');hit('down');check(aim()===el('goGarage'),'the garage is next');
      hit('a');check(el('overlay').hidden&&!el('stalls').hidden&&el('stalls').dataset.car==='golf3','the garages, first the own car');hit('right');const next=el('stalls').dataset.car;hit('left');check(next!=='golf3'&&el('stalls').dataset.car==='golf3','to the next car and back');
      hit('y');check(!el('garage').hidden&&aim().dataset.car==='golf3','the seasons and the list, at the own car');hit('b');check(el('overlay').hidden&&!el('stalls').hidden,'back to the garages');hit('b');check(el('stalls').hidden&&el('overlay').hidden,'resume');
      hit('view');check(!el('map').hidden&&aim()?.matches('#legend summary'),'map');
@@ -647,6 +647,7 @@ function test(){
      // The same panels with the keys alone.
      const keysTo=(...l)=>{for(const k of l){press(k);run(1)}};
      keysTo('Escape');check(aim()?.matches('#menu [data-close]'),'the keyboard marks resume');
+     keysTo('ArrowDown');check(aim()===el('goSettings'),'settings just below resume with the keyboard');
      keysTo('ArrowDown','ArrowDown');check(aim()===el('goGarage'),'arrows move the mark');
      keysTo('Enter');check(!el('stalls').hidden&&el('overlay').hidden,'Enter opens the garages');
      keysTo('KeyG');check(!el('garage').hidden&&aim()?.dataset.car==='golf3','the list of cars');

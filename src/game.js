@@ -1227,6 +1227,7 @@ async function run(){
  $('camera').onclick=()=>{panel('');camera()};$('speaker').onclick=()=>volumeBox($('volumeBox').hidden);$('radar').onclick=$('goMap').onclick=toggleMap;
  $('menuVersion').textContent='v'+updates[0].version;
  $('goSettings').onclick=()=>panel('settings');
+ $('menuMore').ontoggle=()=>{if($('menuMore').open)$('menuMore').scrollIntoView({block:'nearest'})};
  $('menuFull').hidden=!document.fullscreenEnabled;
  $('menuFull').onclick=fullscreen;
  $('pause').onclick=$('backToMenu').onclick=()=>panel('menu');$('reset').onclick=reset;$('start').onclick=()=>start(trials[0]);
