@@ -67,7 +67,8 @@ export default [
   },
   {
     street:'Parka iela',dirt:true,gravel:'#be9e79',edge:'grass',fence:'hedge',height:1.22,
-    sections:{873164214:{road:'#aaa49a',gravelSouth:-737,roadWidth:3.55}},
+    // Asphalt from Raiņa iela to Brīvības iela, as wide as the wheels feel it. The rest stays gravel.
+    sections:{912168646:{dirt:false,road:'#aaa49a'},873164214:{dirt:false,road:'#aaa49a'},873164213:{dirt:false,road:'#aaa49a'}},
     houses:{
       655484192:{fence:'hedge',paint:'#3e5b2b',height:2.03,gate:'#665843'},
       655484231:{wall:'wood',tint:'#dcd1b5',trim:'#f1e7d2',roof:'#8f4039',sash:'#f5ecd9',window:10,
@@ -106,7 +107,7 @@ export default [
       [56.4490983,21.6019521,347,'m2DGjPr_iNaElaGmPy5Lkg'],
       [56.4490983,21.6019521,279,'m2DGjPr_iNaElaGmPy5Lkg',['Sārtā māja aiz dzīvžoga',895.66,-1042.54,-4]],
       [56.4498116,21.6028137,340,'kNLJv0NQR6234rIwCZeePg']],
-    note:'Pie Galvenās ielas gaiša grants. Pie 6. nama aiz ķieģeļu cokola tūjas, iesarkani dēļu vārti un gaiši stabi. Pretī sarkanu ķieģeļu māja ar baltiem logiem un sārtām koka durvīm. Ap 15. namu asfalts un ceriņi, pie 22. un 27. nama grants un zemas metāla sētas. Tālākais gals aiz Ganību ielas nav pārbaudīts.'
+    note:'Pie Galvenās ielas gaiša grants. Pie 6. nama aiz ķieģeļu cokola tūjas, iesarkani dēļu vārti un gaiši stabi. Pretī sarkanu ķieģeļu māja ar baltiem logiem un sārtām koka durvīm. Ap 15. namu asfalts un ceriņi, pie 22. un 27. nama grants un zemas metāla sētas. Tālākais gals aiz Ganību ielas nav pārbaudīts. Spēlē no Raiņa līdz Brīvības ielai viss ir asfalts.'
   },
   {
     street:'Peldu iela',road:'#898983',edge:'grass',fence:'open',
