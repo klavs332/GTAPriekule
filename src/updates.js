@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.413',date:'27.12.2026.',title:'Visiem auto trīs detalizācijas līmeņi, Civic riteņi īstajā izmērā',changes:[
+  ['Vieglāk telefonam, kad apkārt daudz auto',
+   'Tāliem auto telefons zīmē līdz 28 % mazāk, kad priekšā brauc viss bars',
+   'Honda Civic standarta riteņi atkal ir īstajā izmērā']
+ ]},
  {version:'0.412',date:'27.12.2026.',title:'Anda ir 7.: Cauri centram, duelis un savas sacīkstes',changes:[
   ['7. Anda un viņas duelis',
    'Anda melnajā sarakstā tagad ir 7., un viņas mīļākais režīms ir Seko līderim',
