@@ -220,10 +220,11 @@ const FINE_ROAD=`
     float trodden=0.,damp=0.,coarse=0.;
 `,STONES=`
       const mat2 spin=mat2(.336,.253,-.253,.336); // turned by 37 degrees and a quarter larger
-      vec4 chip=texture2DGradEXT(grit,world*${STONE.toFixed(4)},gx*${STONE.toFixed(4)},gy*${STONE.toFixed(4)});
-      vec4 chip2=texture2DGradEXT(grit,spin*world,spin*gx,spin*gy);
+      float swap=smoothstep(.42,.58,texture2D(clumps,world*.083).r),stony=1.-smoothstep(.9,1.8,sqrt(longest));
+      vec4 chip=textureLod(grit,vec2(.5),20.),chip2=chip; // the mean of all the stones, for the distance
+      if(stony>0.&&swap<1.)chip=mix(chip,texture2DGradEXT(grit,world*${STONE.toFixed(4)},gx*${STONE.toFixed(4)},gy*${STONE.toFixed(4)}),stony);
+      if(stony>0.&&swap>0.)chip2=mix(chip2,texture2DGradEXT(grit,spin*world,spin*gx,spin*gy),stony);
       vec2 lie=chip.gb-.5,lie2=(chip2.gb-.5)*mat2(.8,.6,-.6,.8);
-      float swap=smoothstep(.42,.58,texture2D(clumps,world*.083).r);
       chip=mix(chip,chip2,swap);lie=mix(lie,lie2,swap)*1.2;
       chips=(chip.r-.5)*1.5;
       color+=granules*.22;
@@ -303,6 +304,19 @@ const FINE_ROAD=`
   return mix(a,b,swap);
  }
 `;
+// How long a pixel is on the ground, and what follows from it. Most of a frame goes into the pictures of this shader, and seen from
+// the side every look at one of them costs up to four, with ultra sixteen. Chips and blades are worth that only while they can
+// be told apart. Farther away their picture is one even colour, the very number that is taken off it here, so it is not read at all.
+const FOOTPRINT=`
+    vec2 stepX=dFdx(world),stepY=dFdy(world);
+    float stepA=dot(stepX,stepX),stepB=dot(stepY,stepY),longest=max(stepA,stepB);
+    float chipped=1.-smoothstep(.15,.35,sqrt(longest)),bladed=1.-smoothstep(.7,1.4,sqrt(longest));
+    // Broad patches need no more than one look, at this level: log2 of metres.
+    float coarser=.5*log2(max(max(min(stepA,stepB),longest*.25),1e-12));
+`;
+/** Lets the broad patches of `code` take the cheap look: every picture that lies larger than two metres. */
+const broadly=code=>code.replace(/texture2D\((asphalt|dirt),(world(?:\.yx)?)\*(\.\d+)\)/g,(all,name,at,k)=>+k>.5?all:
+ `textureLod(${name},${at}*${k},coarser+log2(float(textureSize(${name},0).x))+${Math.log2(k).toFixed(3)})`);
 // Every layer is read only where it is visible. Explicit gradients keep the
 // mipmaps right inside the branches.
 const SUMMER=`
@@ -316,11 +330,13 @@ const SUMMER=`
     color=paint+grain*.21+mottling*.30+patina*.13;
     ${ultra?FINE_ROAD:''}
     if(road>.004||sand>.004||stone>.004){
-      granules=texture2DGradEXT(asphalt,world*.88,gx*.88,gy*.88).g-.312;
-      ${ultra?STONES:`chips=(texture2DGradEXT(grit,world*1.12,gx*1.12,gy*1.12).r-.5)*1.65;
+      if(chipped>0.)granules=(texture2DGradEXT(asphalt,world*.88,gx*.88,gy*.88).g-.312)*chipped;
+      ${ultra?STONES:`if(chipped>0.){
+      chips=(texture2DGradEXT(grit,world*1.12,gx*1.12,gy*1.12).r-.5)*1.65;
       ${light||medium?'':`// A coarser cut turned across the first, so that their repeats never line up.
       const mat2 turn=mat2(.48,.34,-.34,.48);
       chips+=.88*(texture2DGradEXT(grit,turn*world,turn*gx,turn*gy).r-.5);`}
+      chips*=chipped;}
       color+=granules*.29+chips*.149;`}
       // Dust clings to the low spots. Newer, darker repairs retain a
       // cooler tint than the sun-bleached aggregate on older streets.
@@ -373,9 +389,13 @@ const SUMMER=`
      if(grass>.004){
       // Blades seen from above, as a share of their average colour. A second,
       // turned and larger copy takes over in patches and hides the repeat.
-      vec3 sward=texture2DGradEXT(lawn,world*.417,gx*.417,gy*.417).rgb;
-      ${light?'':`mat2 turned=mat2(.186,.127,-.127,.186);
-      sward=mix(sward,texture2DGradEXT(lawn,turned*world,turned*gx,turned*gy).rgb,smoothstep(.42,.58,texture2D(clumps,world*.031).r));`}
+      vec3 sward=vec3(.36,.42,.20);
+      if(bladed>0.){
+       ${light?'vec3 blades=texture2DGradEXT(lawn,world*.417,gx*.417,gy*.417).rgb;':`float other=smoothstep(.42,.58,texture2DGradEXT(clumps,world*.031,gx*.031,gy*.031).r);vec3 blades=vec3(0.);
+       if(other<1.)blades=texture2DGradEXT(lawn,world*.417,gx*.417,gy*.417).rgb*(1.-other);
+       if(other>0.){const mat2 turned=mat2(.186,.127,-.127,.186);blades+=texture2DGradEXT(lawn,turned*world,turned*gx,turned*gy).rgb*other;}`}
+       sward=mix(sward,blades,bladed);
+      }
       sward/=vec3(.36,.42,.20);
       float height=dot(sward,vec3(.3,.6,.1))-1.;
       vec3 meadow=lawnColour(world,aerial)+.30*(paint-vec3(.62,.72,.36));
@@ -416,7 +436,7 @@ const PLAIN=`
     vec2 gx=dFdx(world),gy=dFdy(world);
     color=paint+mottling*.30+grain*.21;
     if(road>.004||sand>.004||stone>.004){
-      granules=texture2DGradEXT(asphalt,world*.88,gx*.88,gy*.88).g-.312;
+      if(chipped>0.)granules=(texture2DGradEXT(asphalt,world*.88,gx*.88,gy*.88).g-.312)*chipped;
       color+=granules*.42;
       color=mix(color,vec3(dot(color,vec3(.34,.5,.16)))*vec3(1.004,1.,.988),.62*road)*(1.+grain*.35*road);
       if(stone>.004){
@@ -442,7 +462,8 @@ const PLAIN=`
      vec3 aerial=texture2DGradEXT(photo,${onPhoto('world.x','world.y')},${photoStep}).rgb;
      vec3 local=clamp((aerial-vec3(.18,.20,.25))*1.28+vec3(.24,.34,.12),.10,.83);
      if(grass>.004){
-      vec3 sward=texture2DGradEXT(lawn,world*.417,gx*.417,gy*.417).rgb/vec3(.36,.42,.20);
+      vec3 sward=vec3(1.);
+      if(bladed>0.)sward=mix(sward,texture2DGradEXT(lawn,world*.417,gx*.417,gy*.417).rgb/vec3(.36,.42,.20),bladed);
       vec3 meadow=mix(vec3(.372,.408,.232),local*vec3(.95,.90,.89),.45);
       meadow=mix(meadow,vec3(.545,.505,.345),clamp(tufts.r*1.4-.72,0.,.38));
       meadow=mix(meadow,vec3(.272,.338,.188),clamp(.62-tufts.r*1.5,0.,.38));
@@ -472,7 +493,7 @@ const RAGGED=`
     vec4 tufts=texture2D(clumps,world*.137),fine=texture2D(clumps,world.yx*.71);
     vec2 aside=(tufts.rg-.5)*.95+(fine.gr-.5)*.55;
     aside*=min(1.,.27/max(length(aside),1e-4)); // less than a gutter
-    vec3 beside=texture2DGradEXT(map,vMapUv+aside/${W}.,dFdx(vMapUv),dFdy(vMapUv)).rgb;
+    vec3 beside=textureLod(map,vMapUv+aside/${W}.,coarser+log2(float(textureSize(map,0).x)/${W}.)).rgb;
     paint=mix(paint,beside,smoothstep(.06,.10,beside.g-beside.b)*(1.-smoothstep(.022,.045,paint.g-paint.b))
       *(1.-smoothstep(.57,.62,beside.r)*(1.-smoothstep(0.,.03,beside.g-beside.r))*(1.-smoothstep(.09,.12,beside.r-beside.g))));
     float chroma=paint.g-paint.b,ragged=(tufts.g-.5)*.55+(fine.r-.5)*.75;
@@ -560,7 +581,7 @@ function surfaceShader(shader){
  if(detail)Object.assign(shader.uniforms,roadOverlay);
  shader.vertexShader='varying vec2 world;\n'+(hollow?'attribute float bank;varying float vBank;\n':'')+shader.vertexShader.replace('#include <begin_vertex>',
    '#include <begin_vertex>\n world=(modelMatrix*vec4(position,1.)).xz;'+(hollow?'vBank=bank;':''));
- shader.fragmentShader=(hollow?'varying float vBank;\n':'')+(detail?'uniform sampler2D junction;\n':'')+(winter?'':'uniform sampler2D grit,stones;\n')+'uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+(winter?(ultra?'uniform sampler2D grit,clumps;\n':'')+(FROZEN?iceDeclare:'')+groundSnowDeclare:lawnColour+lawnBare)+(light||medium?'':PEBBLES)+PAVING+(ultra?PAVING_RELIEF+glint:'')+shader.fragmentShader.replace('#include <map_fragment>',`
+ shader.fragmentShader=(hollow?'varying float vBank;\n':'')+(detail?'uniform sampler2D junction;\n':'')+(winter?'':'uniform sampler2D grit,stones;\n')+'uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+(winter?(ultra?'uniform sampler2D grit,clumps;\n':'')+(FROZEN?iceDeclare:'')+groundSnowDeclare:lawnColour+lawnBare)+(light||medium?'':PEBBLES)+PAVING+(ultra?PAVING_RELIEF+glint:'')+shader.fragmentShader.replace('#include <map_fragment>',broadly(`${FOOTPRINT}
     vec4 terrain=texture2D(map,vMapUv);
     vec3 paint=terrain.rgb;
     ${winter?'float grass=smoothstep(.008,.064,paint.g-paint.r);':plain?EDGED:RAGGED}
@@ -588,7 +609,7 @@ function surfaceShader(shader){
     color*=1.-vec3(.105,.078,.050)*binder;`}
     ${winter?'':'color=mix(color,paint+grain*.32+granules*.38+mottling*.21,rubber);'}
     diffuseColor.rgb*=pow(max(color,vec3(.02)),vec3(2.2));
- `);
+ `));
  if(winter&&groundSnowNormal)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n'+groundSnowNormal);
  if(ultra)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
     normal=normalize(normal-(viewMatrix*vec4(slope.x,0.,slope.y,0.)).xyz);
@@ -1043,7 +1064,9 @@ function*tile(X,Z,high,tex){
  if(hasDitch(x,z))land=refineDitch(land,x,z);
  round(land);const m=new T.Mesh(land,mat);
  if(pool){round(pool.geometry);m.add(pool)}
- m.position.set(x+W/2,0,z+W/2);m.receiveShadow=true;m.userData.high=high;return m
+ m.position.set(x+W/2,0,z+W/2);m.receiveShadow=true;m.userData.high=high;
+ // No surface costs the card more. After the other solid things (0) and before the sky (1) it is worked out only where they leave it visible.
+ m.renderOrder=.5;return m
 }
 export function ground(scene,compact=false){
  const tiles=new Map(),stamp=makeShade(),queue=[];
