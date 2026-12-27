@@ -26,7 +26,7 @@ export const bosses={
   lose:['Man kapučīno, paldies.','Nekas, rīt atkal diena.']},
  eduards:{
   intro:['Šitais? Šitais ir universālis, te ģimene brauc. Bet tevi es apdzīšu arī ar bērnu krēsliņu.',
-   'Brauksim ātri, man bagāžniekā saldējums kūst.'],
+   'Brauksim ātri, man bagāžniekā saldējums kūst.','Tos radarus es zinu no galvas. Katru rudeni gar tiem vedu kartupeļus.'],
   win:['Nu labi, labi. Man vienkārši bagāžnieks bija pilns ar kartupeļiem.','Tu uzvarēji, bet ledusskapi gan tu ar savējo nepārvedīsi.'],
   lose:['Redzi? Universālis! Un vēl vieta skapim paliek.','Es pat radio nepagriezu klusāk.']},
  anda:{

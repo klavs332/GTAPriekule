@@ -15,7 +15,7 @@ const list=[
   road:'Aizputes iela centrā',about:'402 metri uz ziemeļiem',via:[[-198,-388],[-160,-1600]],skip:164},
  {who:'elina',by:'velta',track:'Drags 5',name:'Elīna',whom:'Elīnu',kind:'bora',color:'#d6d9dc',tune:{ecu:8},miss:.36,bold:.2,plate:'ELĪNA',look:['coat',7,0x475782],
   road:'Zāļu iela',about:'402 metri prom no centra',via:[[257,-887],[1063,-590]],skip:74},
- {who:'dainis',name:'Dainis',whom:'Daini',kind:'passat',color:'#2f4d3c',tune:{ecu:10},miss:.31,bold:.3,plate:'DAINIS',look:['jacket',12,0x638445],
+ {who:'dainis',by:'eduards',track:'Drags 6',name:'Dainis',whom:'Daini',kind:'passat',color:'#2f4d3c',tune:{ecu:10},miss:.31,bold:.3,plate:'DAINIS',look:['jacket',12,0x638445],
   road:'Raiņa iela',about:'402 metri uz centra pusi',via:[[974,-479],[37,-824]],skip:54},
  {who:'santa',name:'Santa',whom:'Santu',kind:'bmw',color:'#e3e4e1',tune:{},miss:.26,bold:.4,plate:'SANTA',look:['coat',17,0xd5d1ba],
   road:'Brīvības iela',about:'402 metri uz Aizputes ielas pusi',via:[[402,-1169],[-158,-1680]],skip:144},
