@@ -49,13 +49,13 @@ export function account({storage,close,flush,reload,changed,say,ask=post,availab
   const now=stored();if(now?.epoch!==epoch()){away();return true}
   me=now;return false; // with the marks another tab may have added
  }
- const fail=status=>status===401?(me.token='',keep(),say('Kontā jāieiet vēlreiz. Pauzē atver “Vēl” un “Konts”'),changed()):0;
+ const fail=status=>status===401?(me.token='',keep(),say('Kontā jāieiet vēlreiz. Pauzē atver “Konts”'),changed()):0;
  /** The server holds what this browser does not know, or what it does. `now` is the print of what is here. */
  function settle(answer,now){
   const {mark,history=[],data}=answer;
   if(me.known.some(([m])=>m===mark)){if(me.known.some(([m,p])=>m===mark&&p===now)){confirmed=now;savedAt=Date.now()}return}
   if(me.known.some(([m,p])=>p===now&&history.includes(m))){if(!adopt(answer))say('Pārlūks neļauj saglabāt konta progresu');return}
-  if(!conflict)say('Šajā kontā ir spēlēts arī citā ierīcē. Pauzē atver “Vēl” un “Konts” un izvēlies, ar ko turpināt');
+  if(!conflict)say('Šajā kontā ir spēlēts arī citā ierīcē. Pauzē atver “Konts” un izvēlies, ar ko turpināt');
   conflict={mark,data,history};changed();
  }
  /** Takes the progress of the server and starts the game anew with it. */

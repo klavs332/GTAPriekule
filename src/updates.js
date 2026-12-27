@@ -5,6 +5,25 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.447',date:'27.12.2026.',title:'Saulrieta izvēlne, oranža ielāde un ātra piekļuve saglabātajām spēlēm',changes:[
+  ['Saulriets Priekulē',
+   'Sākuma lapā redzi izvēlēto spēli, auto un karjeras progresu. Ar “Turpināt” vari uzreiz atsākt braukšanu',
+   'Konts un saglabātās spēles ir augšā pa labi gan sākuma lapā, gan pauzē',
+   'Iestatījumi un istabas atrodas sadaļā “Opcijas”. Kopā joprojām var spēlēt arī no pauzes izvēlnes',
+   'Ielādes josla un aktīvās pogas tagad ir oranžas']
+ ]},
+ {version:'0.446',date:'27.12.2026.',title:'Sacīkstes bez pretinieku teksta burbuļiem',changes:[
+  ['Sacīkstes bez pretinieku tekstiem',
+   'Sacīkšu laikā ekrānā vairs neparādās pretinieku teksta burbuļi',
+   'Gata, Tomasa un Barona videozvani paliek kā bija']
+ ]},
+ {version:'0.445',date:'27.12.2026.',title:'Pie Getza loga: jauni cilvēki un īstas kustības',changes:[
+  ['Pie Getza loga: jauni cilvēki',
+   'Gatis, Tomass un skatītāji izskatās kā īsti cilvēki, ar īstām sejām un drēbēm',
+   'Gatis iet, stāv un žestikulē kā dzīvs cilvēks',
+   'Skatītāji aplaudē, gavilē un filmē ar telefoniem',
+   'Jauni kadri: Gatis izkāpj no Golfa un sola tev visu kasti']
+ ],tip:'ainu vari noskatīties pauzē sadaļā Stāsts.'},
  {version:'0.444',date:'27.12.2026.',title:'Vārdi virs auto: mazāki, ar bultiņu',changes:[
   ['Mazāki vārdi virs auto',
    'Vārdi virs citiem auto ir mazāki un vairs neaizsedz ceļu',

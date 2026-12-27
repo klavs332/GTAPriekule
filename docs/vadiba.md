@@ -17,9 +17,9 @@
 
 ## Vadība
 
-Spēlē pārlūkā vai atver spēli no ikonas. Lai pievienotu ikonu, sākuma lapā izvēlies **Spēle** (telefonā **Vēl → Spēle**) vai pauzē **Iestatījumi → Spēle → Instalēt spēli**. Ja pārlūks neatpazīst instalēto spēli, spied **Man jau ir ikona**.
+Spēlē pārlūkā vai atver spēli no ikonas. Lai pievienotu ikonu, sākuma lapā izvēlies **Opcijas → Spēle** vai pauzē **Iestatījumi → Spēle → Instalēt spēli**. Ja pārlūks neatpazīst instalēto spēli, spied **Man jau ir ikona**.
 
-Sākuma lapā var ierakstīt vārdu, izvēlēties laiku, saglabāto spēli, istabu, grafiku, skaņu, grūtību un kontu. **Spēlēt** vai **Enter** sāk braukt. Taustiņus, pults pogas un USB stūri maina tikai spēlē.
+Sākuma lapā var ierakstīt vārdu, izvēlēties laiku, saglabāto spēli, istabu, grafiku, skaņu, grūtību un kontu. **Sākt spēli**, **Turpināt** vai **Enter** sāk braukt. **Konts** un **Saglabātās spēles** ir augšā pa labi, istabas ir zem **Opcijas → Istabas**. Taustiņus, pults pogas un USB stūri maina tikai spēlē.
 
 Sāc Vaiņodes ielā pie Zviedru vārtiem. Pauzē (**Esc**, telefonā poga augšā pa labi) ir viss vienuviet: melnais saraksts, garāža, karte, stāsts, kopīga spēle, kamera un skaņa. Fonā redzams tavs auto.
 
@@ -75,7 +75,7 @@ Xbox pārlūkā Microsoft Edge atver [priekule.autobums.lv/x](https://priekule.a
 
 Ja svira kustina kursoru, turi nospiestu **Menu ☰** un ieslēdz spēles vadību (**Use game controls**). Pārlūkam vajag piekļuvi pultij.
 
-Sākuma lapā ar **LB** un **RB** pārslēdz sadaļas, ar kreiso sviru vai krustu pārvietojies, ar **A** izvēlies, ar **B** atgriezies pie “Spēlēt”. Labā svira ritina. Pirmajā reizē vari uzreiz sākt ar piedāvāto viesvārdu vai to nomainīt. Savu pogu sarakstu redzēsi sadaļā **Vadība**.
+Sākuma lapā ar **LB** un **RB** pārslēdz sadaļas, ar kreiso sviru vai krustu pārvietojies, ar **A** izvēlies, ar **B** atgriezies pie galvenās braukšanas pogas. Labā svira ritina. Pirmajā reizē vari uzreiz sākt ar piedāvāto viesvārdu vai to nomainīt. Savu pogu sarakstu redzēsi sadaļā **Vadība**.
 
 Ja redzi **Spēlēt pilnekrānā**, nospied šo pogu ar Edge kursoru, pirms ieslēdz spēles vadību. Ja Edge neatļauj pilnekrānu, spēle turpinās logā.
 

@@ -20,6 +20,12 @@
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
  <symbol id="gate" viewBox="0 0 42 38"><path d="M2 32V13h8v19H2m30 0V13h8v19zm-22 0h4V22a7 7 0 0 1 14 0v10h4M10 13h22M2 13l4-5 4 5m22 0 4-5 4 5M8 10l13-7 13 7M21 18v14M14 24l7 6 7-6M6 22v3m30-3v3"/></symbol>
+ <symbol id="person-icon" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21q0-8 8-8t8 8z"/></symbol>
+ <symbol id="edit-icon" viewBox="0 0 24 24"><path d="M3 21l1-5L18 2l4 4L8 20zM15 5l4 4"/></symbol>
+ <symbol id="vasara-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"/></symbol>
+ <symbol id="lietus-icon" viewBox="0 0 24 24"><path d="M5 14a4 4 0 0 1 1-8 6 6 0 0 1 12 1 4 4 0 0 1 1 7ZM8 17l-2 4m7-4l-2 4m7-4l-2 4"/></symbol>
+ <symbol id="decembris-icon" viewBox="0 0 24 24"><path d="M12 2l6 8h-3l5 8H4l5-8H6zM12 18v4"/></symbol>
+ <symbol id="ziema-icon" viewBox="0 0 24 24"><path d="M12 2v20M3 7l18 10M3 17L21 7M9 3l3 3 3-3M9 21l3-3 3 3M3 11l4-2-1-4m0 14 1-4-4-2M18 5l-1 4 4 2m0 2-4 2 1 4"/></symbol>
  <symbol id="people-icon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 19c.5-4 3-6 6.5-6s6 2 6.5 6M16 5a3 3 0 0 1 0 6m2 2.5c2 .8 3.2 2.7 3.5 5.5"/></symbol>
  <symbol id="car-icon" viewBox="0 0 24 24"><path d="M3 17v-4l2-1 2.4-5h9.2l2.4 5 2 1v4zM5 12h14M5 17v2m14-2v2M6.5 14.5h2m7 0h2"/></symbol>
  <symbol id="map-icon" viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zm6-2v16m6-14v16"/></symbol>
@@ -114,7 +120,6 @@
   </div>
  </div>
  <div id="call" hidden><canvas id="callFace" width="160" height="200"></canvas><b id="callName"></b><span id="callText"></span></div>
- <div id="chat" hidden><b id="chatName"></b><span id="chatText"></span></div>
  <div id="count" hidden></div>
  <div id="talk" hidden role="dialog" aria-live="polite">
   <b id="talkName"></b><p id="talkText"></p>
@@ -202,6 +207,10 @@
     <div><div class="city">NFS Priekule</div><h1 id="menuTitle">Pauze</h1></div>
     <button data-close class="gold"><svg><use href="#play-icon"/></svg>Turpināt<kbd class="onkey">Esc</kbd><kbd class="onpad" data-pad="menu">Menu</kbd></button>
    </div>
+   <div class="profileLinks">
+    <button id="goAccount" hidden><svg aria-hidden="true"><use href="#person-icon"/></svg>Konts<small id="accountState"></small></button>
+    <button id="goSaves"><svg aria-hidden="true"><use href="#save-icon"/></svg>Saglabātās spēles</button>
+   </div>
    <button id="menuLive" class="live" title="Kas tagad spēlē" hidden></button>
    <button id="goSettings"><svg><use href="#settings-icon"/></svg>Iestatījumi</button>
    <button id="refreshGame" hidden><b>Pieejama jaunāka spēles versija</b><span>Pilnvērtīgai spēlei iesakām atjaunot lapu</span></button>
@@ -228,8 +237,6 @@
     <div>
      <button id="goUpdates">Kas jauns<span id="menuVersion"></span></button>
      <button id="goLeaders">Līderi</button>
-     <button id="goAccount" hidden>Konts<span id="accountState"></span></button>
-     <button id="goSaves">Saglabātās spēles</button>
      <button id="goHowto">Kā dabūt auto</button>
      <button id="goTour"><span id="goTourText">Zvanīt Martai</span></button>
     </div>
@@ -667,9 +674,8 @@
  </div>
 </section>
 <main id="front" hidden>
- <img src="data:image/webp;base64,/*MAP*/" alt=""><img id="startHouses" src="data:image/webp;base64,/*HOUSES*/" alt="">
+ <img src="data:image/jpeg;base64,/*SUNSET*/" alt="">
  <div id="startScroll"><div id="startFrame"></div></div>
- <div id="startDock"></div><div id="startMenu" role="tablist" aria-label="Sadaļas"></div>
 </main>
 <div id="load">
  <picture>
