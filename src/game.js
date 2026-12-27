@@ -20,7 +20,7 @@ import {CALM,FAST,evenPace,screenWatch} from './quality.js';
 import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,rainy,rememberRain,seasonLink} from './season.js';
-import {touch,apple,level,poor,ultra,hd,drawn,graphicsChoice,phoneChoice,below,slept,stepDown,phoneFallback,takeFall,underway,diedWhere,sceneWatch,cardName} from './device.js';
+import {touch,apple,level,basic,poor,ultra,hd,drawn,graphicsChoice,phoneChoice,below,slept,stepDown,phoneFallback,takeFall,underway,diedWhere,sceneWatch,cardName} from './device.js';
 import {xbox,guestName} from './xbox.js';
 import {graphicsKinds,graphicsNames,graphicsSays} from './graphics-choice.js';
 import {frameMeter,framePanel} from './fps.js';
@@ -127,6 +127,8 @@ let restart=()=>{straight();location.reload()};
 /** The next loading is the game's own: it goes past the start page, unless that is still open. */
 function straight(){if(!front?.open)globalThis.skipStart?.()}
 // A failed createShader can reach fail() before Safari dispatches webglcontextlost.
+let task='ielāde'; // what he does, for the note about a lost picture
+const LOST='priekule-3d-zuda';
 let recovering=false,back=-Infinity,sweptAway=false; // back: when the player came back to the page
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)back=performance.now()});
 function pictureLost(){
@@ -163,6 +165,9 @@ function pictureLost(){
  }
  if(document.hidden)return;
  if(slept())return restart();
+ if(recovering)return;recovering=true;
+ // The next game tells it without a name, see hitch-count.js: which graphics, doing what and after how many minutes.
+ try{localStorage.setItem(LOST,`dators, ${drawn}, ${task}, ${Math.round(performance.now()/60000)} min`)}catch{}
  if(stepDown())restart();
  else fail(Error('Videokarte pārstāja strādāt. Aizver citas programmas un atjauno lapu.'));
 }
@@ -339,11 +344,11 @@ async function run(){
  fitView();
  // The frame rate and the graphics level beside the clock, off until somebody wants to know.
  // 'ja' is that line, 'viss' the panel below it with the lows and the graph.
- const graphicsLevel=hd||ultra?drawn:poor?'poor':level;
+ const graphicsLevel=hd||ultra?drawn:poor?'poor':level,shownLevel=basic?'basic':graphicsLevel;
  const rateKinds=['nē','ja','viss'];let fps=null,rateKind;
  function showRate(kind){
    rateKind=rateKinds.includes(kind)?kind:'nē';const on=rateKind!=='nē',all=rateKind==='viss';
-   fps=all?framePanel(graphicsLevel,$):on?frameMeter(graphicsLevel,text=>{$('fps').textContent=text}):null;
+   fps=all?framePanel(shownLevel,$):on?frameMeter(shownLevel,text=>{$('fps').textContent=text}):null;
    $('fps').textContent='';$('fps').hidden=!on||all;$('fpsPanel').hidden=!all;
    for(const [button,state,yes] of [['showFps','fpsState',on],['showFpsAll','fpsAllState',all]]){$(state).textContent=yes?'Rāda':'Nerāda';$(button).setAttribute('aria-pressed',String(yes))}
  }
@@ -354,7 +359,8 @@ async function run(){
    parluks:navigator.userAgent,kodoli:navigator.hardwareConcurrency||0,atminaGB:navigator.deviceMemory||0,ekrans:[globalThis.screen.width,globalThis.screen.height,devicePixelRatio],attels:[$('scene').width,$('scene').height]})});
  // Why the frames of all players are uneven, in sums without a name. Always on, for everybody.
  {const counter=hitchCount();if(sendHitches(counter,()=>({versija:updates[0].version,grafika:graphicsLevel,telefons:touch,ziema:winter,karte:counter.card+(apple?` ${Math.min(globalThis.screen.width,globalThis.screen.height)}x${Math.max(globalThis.screen.width,globalThis.screen.height)}`:''),
-  b:[world.sharp,world.far,steady.every>1?1:0].map(v=>Math.round(v*100))}))){perf.count(counter);if(diedWhere())counter.tell('nokrita, '+diedWhere())}}
+  b:[world.sharp,world.far,steady.every>1?1:0].map(v=>Math.round(v*100))}))){perf.count(counter);if(diedWhere())counter.tell('nokrita, '+diedWhere());
+  try{const lost=localStorage.getItem(LOST);if(lost){localStorage.removeItem(LOST);counter.tell('nokrita, '+lost)}}catch{}}}
  // How strong the opponents of the career are, see difficulty.js. A race that is on keeps what it began with.
  let difficulty=Object.hasOwn(levels,read('grutiba'))?read('grutiba'):NORMAL;
  function showLevel(){
@@ -937,7 +943,7 @@ async function run(){
  function reload(snow,room,morning=false,rain=false,choice=false){
    if(!loading)savePosition();
    straight();const url=new URL(seasonLink(snow,'',morning,rain),location.href);
-   if(choice)for(const key of ['atrs','viegls','videjs','ultra','ultraplus','pilns'])url.searchParams.delete(key); // or the address would decide instead of the player
+   if(choice)for(const key of ['vienkarss','atrs','viegls','videjs','ultra','ultraplus','pilns'])url.searchParams.delete(key); // or the address would decide instead of the player
    if(room)url.searchParams.set('istaba',room);else url.searchParams.delete('istaba');
    location.assign(url);
  }
@@ -1394,7 +1400,8 @@ async function run(){
    // The accident moves the car while it is drawn, so there the car must not be put back.
    const putBack=smooth.show(simulation.share,story.rolling?[]:[car],passing.cars,rivals);
    try{
-   perf.where(car.x,car.z,car.speed,passing.cars.length,others.length,film.active?'aina':mode.choosing?'garāža':world.looking?'apskate':race||mode.racing?'sacīkste':'brauc',world.early);
+   task=film.active?'aina':mode.choosing?'garāža':world.looking?'apskate':race||mode.racing?'sacīkste':'brauc';
+  perf.where(car.x,car.z,car.speed,passing.cars.length,others.length,task,world.early);
    perf.to('mazā karte');map.radar(target,net.town?around().concat(rivals):others);
    if(!cover.first())world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
      {i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,races:mode.races},mode.smoke(others,film.active),course,mode.driftTrack,calmTown()?passing:null);

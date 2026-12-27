@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {isXbox} from '../src/xbox.js';
 import {graphicsKinds,isIOS17} from '../src/graphics-choice.js';
 import {gameContext,drawsAgain,pictureBack} from '../src/webgl.js';
-import {below,builtIn,hdFor,fallAt,newerPhone,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,plusFor,slowWatch,wellWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
+import {basicFor,below,builtIn,hdFor,fallAt,newerPhone,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,plusFor,slowWatch,wellWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
 const android={touch:true,agent:'Mozilla/5.0 (Linux; Android 10; K) Chrome/140',memory:8,cores:8,now:1e12};
 test('an ordinary Android phone gets the middle level',()=>{
  assert.equal(levelFor(android),'medium');assert.equal(levelFor({...android,memory:4}),'medium');
@@ -175,3 +175,8 @@ test('a computer waits for the 3D view the browser has taken away, but not for e
  slept=0;assert.equal(await pictureBack({draws:()=>false,sleep}),false);assert.equal(slept,180000);
  assert.equal(drawsAgain(()=>({getContext:()=>null})),false);assert.equal(drawsAgain(()=>({getContext(){throw Error()}})),false);
  let freed=0;assert.equal(drawsAgain(()=>({getContext:()=>({isContextLost:()=>false,getExtension:()=>({loseContext(){freed++}})})})),true);assert.equal(freed,1)});
+test('the simplest graphics are only for who asks, by the settings or the address',()=>{
+ const of=o=>{const level=levelFor(o),poor=poorFor({...o,level});return [level,poor,basicFor(o),nameOf({level,poor,basic:basicFor(o)})].join()};
+ for(const o of [{touch:true,choice:'vienkarsa'},{choice:'vienkarsa'},{...android,choice:'vienkarsa'},{touch:true,query:'?vienkarss'}])assert.equal(of(o),'light,true,true,vienkarsa');
+ assert.equal(of({touch:true,choice:'atra'}),'light,true,false,atra');assert(!basicFor({choice:'vienkarsa',query:'?viegls'}));
+ assert.equal(below('vienkarsa'),'');assert.equal(below('atra'),'');assert(graphicsKinds('',true,false).includes('vienkarsa'))});

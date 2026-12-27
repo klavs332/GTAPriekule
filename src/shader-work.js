@@ -4,7 +4,7 @@
 import {BufferGeometry,Float32BufferAttribute,Mesh} from 'three';
 import {PART} from './strips.js';
 const SLICE=3,GAP=5;    // milliseconds of this work in one frame, whoever asks for it, and the shortest time between two frames
-const PATIENCE=8000;    // never waits longer: better one slow frame than a car that nobody sees
+const PATIENCE=30000;   // never waits longer: better one slow frame than a car that nobody sees. Asked for too early, a heavy one has stopped a strong card for 8 seconds
 const BLIND=400;        // where the browser cannot tell what is finished: milliseconds it gets after the last one
 
 /**

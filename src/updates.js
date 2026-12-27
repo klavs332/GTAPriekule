@@ -5,6 +5,17 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.402',date:'27.12.2026.',title:'Testi dara mazāk lieka darba',changes:[
+  ['Testi dara mazāk lieka darba',
+   'Spēles kodu testi ielādē uzreiz (tools/fast_load.mjs). Node to atkodēja pa burtam, ap 2 s katrā no aptuveni 45 failiem. getz_test: bija 9 s, ir 5 s',
+   'town_test katram punktam pārskatīja visus šķēršļus, tagad tikai tuvējos: bija 86 s, ir 16 s. Ar nolūku ielikts stabs uz ceļa un pie durvīm joprojām tiek atrasts',
+   'Skolas logu tests: bija 13 s, ir mazāk par 1 s',
+   'sound_check mākonī iet ar quick: visas pārbaudes, tikai bez .wav failiem. Failus ar roku taisa kā līdz šim']
+ ]},
+ {version:'0.401',date:'27.12.2026.',title:'Atgriež iepriekšējo zīmēšanu: telefonā sacīkstes kļuva lēnākas',changes:[
+  ['Sacīkstes telefonā atkal kā agrāk',
+   'Iepriekšējā versijā sacīkstes telefonā kļuva lēnākas, tāpēc zīmēšana ir atgriezta tāda, kāda tā bija']
+ ]},
  {version:'0.400',date:'27.12.2026.',title:'Telefonā sacīkstēs uz pusi mazāk zīmējumu, bilde tā pati',changes:[
   ['Vieglākas sacīkstes telefonā',
    'Sacīkstēs ar pretiniekiem blakus telefonam jāzīmē uz pusi mazāk atsevišķu gabalu, un bilde ir tāda pati',

@@ -44,7 +44,7 @@ test('A second car of the same kind is there in the next frame',()=>{
 test('Behind the loading screen the browser gets all at once',()=>{
  const r=rig({driving:false}),ready=r.prepare(group(10));assert.equal(r.programs.length,10);assert.equal(r.frame(ready),false);while(!r.frame(ready));assert.equal(r.early,0)});
 test('A shader that is never finished does not hide a car for good',()=>{
- const r=rig({build:1e9}),ready=r.prepare(group(2));while(!r.frame(ready))assert.ok(r.now<10000);assert.equal(r.early,2)});
+ const r=rig({build:1e9}),ready=r.prepare(group(2));while(!r.frame(ready))assert.ok(r.now<32000);assert.equal(r.early,2)});
 test('Where the browser cannot tell, two cars at once do not wait for each other in the picture',()=>{
  const r=rig({tells:false}),a=r.prepare(group(10)),b=r.prepare(group(25));let A=false,B=false;
  for(let i=0;!(A&&B);i++){assert.ok(i<300);A=r.frame(a);B=b()}assert.equal(r.early,0)});

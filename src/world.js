@@ -40,7 +40,7 @@ import {xbox} from './xbox.js';
 import {ios17} from './graphics-choice.js';
 import {basicRenderer,simpleTree} from './basic-renderer.js';
 import {gameContext} from './webgl.js';
-import {level,light,medium,pick,poor,rememberSlow,slowWatch,touch,ultra,plus,hd,apple,crisp,clear,climb} from './device.js';
+import {basic,level,light,medium,pick,poor,rememberSlow,slowWatch,touch,ultra,plus,hd,apple,crisp,clear,climb} from './device.js';
 import {haunt,peers} from './peers.js';
 import {everyOutfit} from './outfits.js';
 import {beamHaze} from './beam-haze.js';
@@ -239,12 +239,13 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  const track=from('ligo-scene',ligoScene(scene));updates.push(land,track);
  let bays,heaps,saloons;
+ const extra=(name,make)=>basic?null:from(name,make()); // nobody needs it to drive
  // In parts, so that the loading bar moves and the page keeps answering.
  for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks,renderer,basicView?simpleTree:null,woodland))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>centre],[.55,()=>yards],
     [.56,()=>bays=from('parked',parked(scene))],[.62,()=>from('buildings',architecture(scene,town,excluded,nearby))],[.63,()=>from('wall-photos',photoWalls(scene,town))],[.65,()=>from('props',props(scene,town,basicView))],[.66,()=>from('schoolyard',schoolyard(scene))],
-    [.66,()=>from('holiday',decorations(scene))],
+    [.66,()=>extra('holiday',()=>decorations(scene))],
     // Each books its room before the next one looks for some, so the order matters.
-    [.66,()=>saloons=from('e46-yard',yardE46(scene,prepare))],[.66,()=>from('liepajas-yards',liepajasYards(scene))],[.66,()=>from('yards',gardens(scene,town,yardExclusions))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('bralu-kapi',braluKapi(scene))],[.67,()=>from('greenery',greenery(scene,town))],[.67,()=>from('judu-kapi',juduKapi(scene))],[.67,()=>from('airfield-yard',airfieldYard(scene))],[.67,()=>heaps=from('drifts',drifts(scene))]]){
+    [.66,()=>saloons=from('e46-yard',yardE46(scene,prepare))],[.66,()=>extra('liepajas-yards',()=>liepajasYards(scene))],[.66,()=>extra('yards',()=>gardens(scene,town,yardExclusions))],[.67,()=>extra('street-life',()=>streetLife(scene,town))],[.67,()=>from('bralu-kapi',braluKapi(scene))],[.67,()=>extra('greenery',()=>greenery(scene,town))],[.67,()=>from('judu-kapi',juduKapi(scene))],[.67,()=>from('airfield-yard',airfieldYard(scene))],[.67,()=>heaps=from('drifts',drifts(scene))]]){
   const update=make();if(update)updates.push(update);await step(part);
  }
  packNormals(scene);standStill(scene);const thin=hazeEnd(scene),lawn=bladeView(scene);
@@ -318,7 +319,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  function setCar(kind){
   accident.stop();tray.off();
   let old=null;
-  if(body){const from=auto,hurt=damage;old={group:body,drop(){scene.remove(from.group);hurt.dispose();from.dispose()}}}
+  if(body){const from=auto,hurt=damage,plain=slim;old={group:body,drop(){scene.remove(from.group);plain?.far.dispose();hurt.dispose();from.dispose()}}}
   if(change){old.drop();old=change.old;change=null} // chosen again before the last one was ever seen
   const made=spare?.key===keyOf(kind)?spare.whole?.()||spare:gentle?built(kind):build(kind),{glass}=made;if(made===spare)spare=null;
   auto=made.auto;body=auto.group;car.kind=kind;size=dimensions[kind];
@@ -332,7 +333,16 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   auto.connectMirrors(reflected.texture);
   body.rotation.order='YXZ';
   if(old&&gentle&&made.ready)change={old,made};else{old?.drop();scene.add(body)}
+  slim=basic&&kind!=='getz'?{far:farCar(auto,true),ready:null}:null;
   marks.reset();mirrorTime=Infinity;
+ }
+ /** With the simplest graphics his own car is a plain one, too, as long as he looks at it from behind. */
+ let slim=null;
+ function slimmer(whole){
+  if(!slim)return;const {far}=slim;
+  if(!far.mesh){if(far.work(2))slim.ready=prepare(far.mesh);return}
+  if(slim.ready?.())slim.ready=null;
+  far.show(!whole&&!slim.ready);
  }
  /** Is the old car still shown? Its place is that of the new one. */
  function changing(){
@@ -446,7 +456,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // The middle of a bent picture is spread out, so a strong card draws it finer.
   const finer=ultra?sharper(shape,seat.curve):1;
   const density=hd?2.5:pick(poor?roomy?CLEAR:1.25:crisp?CRISP:1.5,2,1.65,2);
-  const pixels=hd?2000000:pick(touch?poor?roomy?850000:480000:crisp?1100000:900000:poor?700000:1200000,touch?1200000:1700000,2350000,finer>1?10400000:8400000);
+  const pixels=hd?2000000:pick(touch?poor?basic?600000:roomy?850000:480000:crisp?1100000:900000:poor?700000:1200000,touch?1200000:1700000,2350000,finer>1?10400000:8400000);
   const ratio=Math.min(scale*finer,density,Math.sqrt(pixels/(width*height)));
   post.scale=post.reconstruct?quality.value:1;
   // An internal scale change with TAA leaves the display buffer intact.
@@ -674,7 +684,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // The wheels keep the same clock as the tumble. Once airborne the Getz
   // stops throwing snow and casting a pair of upright beams on the road.
   const rolling=fall&&!fall.upright;
-  auto.update(fall?.elapsed??dt,rolling?Math.abs(speed):speed,steer,braking&&!rolling,inside&&!reel?.outside,car.spin,rolling?0:lampGlass(),car.engine?.rpm,car.spinRear);
+  auto.update(fall?.elapsed??dt,rolling?Math.abs(speed):speed,steer,braking&&!rolling,inside&&!reel?.outside,car.spin,rolling?0:lampGlass(),car.engine?.rpm,car.spinRear);slimmer(inside||inspecting||!!reel||!!fall||services.boxes.filming);
   if(air||under)marks.reset();
   else if(!fall)marks.add(car,auto,type,dt);
   else if(fall.upright)marks.add({...car,slip:fall.slide*.24,phys:null},auto,type,dt); // four furrows in the gravel

@@ -58,7 +58,7 @@ if(season){
 for(const [name,query] of [['summer','?ultra'],['winter','?ultra&ziema'],['December','?ultra&decembris'],['summer rain (Ultra+)','?ultraplus&lietus']])
  test('The town of the ultra graphics can be built in '+name,{concurrency:true},async t=>{
   const {count,wrong}=await new Promise((done,fail)=>{
-   const child=fork(fileURLToPath(import.meta.url),[query],{execArgv:[]});child.on('message',done);child.on('error',fail);child.on('exit',c=>c&&fail(new Error('exit '+c)));
+   const child=fork(fileURLToPath(import.meta.url),[query],{execArgv:['--import',new URL('./fast_load.mjs',import.meta.url).href]});child.on('message',done);child.on('error',fail);child.on('exit',c=>c&&fail(new Error('exit '+c)));
   });
   t.diagnostic(JSON.stringify(count));assert.deepEqual(wrong,[]);assert(Object.values(count).reduce((a,b)=>a+b,0)>60);
  });
