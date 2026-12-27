@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.457',date:'27.12.2026.',title:'Starpposmu vārti stāv uz taisnas ielas, nevis krustojumā',changes:[
+  ['Vārti vairs nestāv krustojumos',
+   'Parka kvartālā dzeltenie vārti tagad stāv uz ielas pirms un pēc pagriezieniem, nevis krustojuma vidū',
+   'Tas pats salabots arī citās trasēs, kur vārti trāpīja līkumā']
+ ]},
  {version:'0.456',date:'27.12.2026.',title:'Telefonā var stūrēt arī ar labo roku',changes:[
   ['Stūrē ar labo roku',
    'Telefonā vari izvēlēties, ar kuru roku stūrēt: stūre vai bultiņas pāriet labajā pusē, pedāļi kreisajā',
