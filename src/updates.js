@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.398',date:'27.12.2026.',title:'Garākie mākoņa testi iet pa daļām',changes:[
+  ['Garākie mākoņa testi iet pa daļām',
+   'test.mjs pieci smagākie testi iet atsevišķā daļā. Pirms tam šis fails viens pats gāja līdz 156 s un aizkavēja visu mašīnu',
+   'Sākumlapas pārbaude, garākā pārlūka lapa, iet kopā ar #boss, bet #placis pāriet uz ziemas mašīnu',
+   'Mākoņa žurnālā redz katru gabalu, kas ilgst 5 s vai vairāk, lai turpmāk zinātu, ko dalīt']
+ ]},
  {version:'0.397',date:'27.12.2026.',title:'Datorā ar ātru ekrānu kadri ir vienmērīgi',changes:[
   ['Vienmērīgāka kustība datorā ar ātru ekrānu',
    'Ja dators netur visus 120 vai 144 kadrus sekundē, tas rāda vienmērīgus 60 vai 72, nevis lēkā starp abiem',
