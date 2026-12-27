@@ -19,7 +19,9 @@ export const plans=[
  {id:'eduards',name:'Radaru skrējiens (R)',about:'Aizputes, Liepājas, Bērzu un Raiņa iela',via:[[-264.13,296.38],[-212.36,-296.48],[-1035.88,-1130.8],[322.57,-526.68],[384.15,-698.24],[1016.26,-589.88],[1440.6,-977.26]],skip:30,length:5548,
   radars:[[242,BEND],[642,1],[1382,1],[2328,BEND],[3042,1],[3476,BEND],[3802,1],[4176,BEND],[4606,1],[5172,1]]},
  {id:'anda',name:'Cauri centram',about:'Bērzu, Paplakas, Raiņa, Uguns, Galvenā un Skolas iela',via:[[-1193.35,-1749.89],[-1035.88,-1130.8],[-185.88,-774.7],[-3.97,-667],[224.06,-706.62],[1016.26,-589.88],[1054.17,-685.3]],skip:0,length:3700},
- {id:'dubults',name:'Centra aplis',about:'Galvenā, Parka un Brīvības iela',via:[[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779],[-184,-857]]},
+ {id:'dubults',name:'Lidlauka skrējiens (R)',about:'Kalētu grants, tad Aizputes, Raiņa, Galvenā, Liepājas un Bērzu iela',gravel:true,via:[[-622.71,895.01],[-288.91,78.4],[-191.47,-540.79],[757.93,-441.37],[-795.16,-1515.11],[-627.72,-1255.49]],skip:2,length:6604,
+  radars:[[584,1],[1004,BEND],[1350,1],[1828,BEND],[2364,1],[2990,BEND],[3962,1],[4672,1],[5464,BEND],[5904,1],[6320,BEND]]},
+ {id:'eriks',name:'Centra aplis',about:'Galvenā, Parka un Brīvības iela',via:[[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779],[-184,-857]]},
  {id:'klavs',name:'Austrumu cilpa',about:'Ķieģeļu, Ganību, Parka un Zāļu iela',via:[[36,-626],[257,-887],[402,-1169],[601,-1452],[979,-1160],[781,-879],[635,-606],[168,-779],[257,-887],[1022,-606]]},
  {id:'gatis',name:'No Vaiņodes šosejas līdz centram',about:'P135 taisne, aplis un cauri visam centram',via:[[1428,159],[508,195],[-288,74],[-257,-87],[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779]]},
  {id:'barons',name:'Pilsētas caurbrauciens',about:'Visa Priekule, aplis un P135 taisne',via:[[979,-1160],[601,-1452],[402,-1169],[782,-869],[635,-606],[168,-779],[-184,-857],[-257,-87],[508,195],[1428,159]],length:4700},
@@ -31,6 +33,7 @@ export const plans=[
  {id:'piecas',name:'Piecas ielas',about:'Skolas, Galvenā, Parka, Raiņa un Aizputes iela',night:true,via:[[1111,-830],[974,-479],[635,-606],[541,-442],[36,-626],[-187,-714],[-184,-857],[-167,-1300]],skip:0,length:1830},
  {id:'kiwi',name:'Kiwi aplis',about:'Raiņa, Tirgoņu, Galvenā un Ķieģeļu iela',via:[[36.41,-626.16],[134.25,-601.75],[323,-527],[384,-698],[137,-740],[36.41,-626.16],[134.25,-601.75]],skip:0,length:920,laps:3},
  {id:'uguns',name:'Uguns līkumi',about:'Baznīcas, Aizputes, Galvenā, Raiņa, Uguns, Tirgoņu un Parka iela',via:[[477.88,-229.73],[-192.21,-509.82],[-52.98,-722.99],[224.06,-706.62],[541.1,-442.28],[799.79,-912.82]],skip:0,length:2984},
+ {id:'zalu',name:'Bānīša aplis',about:'Brīvības, Tirgus, Ganību, Parka, Zāļu, Ķieģeļu, Kalēju un Bānīša iela',gravel:true,via:[[401.75,-1168.97],[756.23,-1221.52],[701.83,-723.19],[257.33,-887.4],[166.95,-1046.75],[529.48,-1053.81],[401.75,-1168.97],[756.23,-1221.52]],skip:56,length:2642,laps:2},
  {id:'diena1',name:'Parka loks',about:'Parka un Brīvības iela',via:[[323,-527],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779]]},
  {id:'diena2',name:'Caur apli uz P135',about:'Aizputes iela, aplis un P135',via:[[-167,-1300],[-190,-612],[-257,-87],[508,195],[1022,180]]},
  {id:'nakts1',name:'Brīvības nakts sprints',about:'Brīvības iela no viena gala līdz otram',night:true,via:[[1549,-1099],[1111,-830],[782,-869],[402,-1169],[-167,-1681]]},
@@ -39,6 +42,7 @@ export const plans=[
  // The drags: a quarter of a mile, and as much again to slow down.
  {id:'arvids2',name:'Drags 1',about:'402 metri pa Liepājas ielu',via:[[-192.4,-857.56],[-579.01,-1275.41]],skip:46,length:402},
  {id:'velta2',name:'Veltas loks',about:'Raiņa, Tirgoņu, Galvenā un Ķieģeļu iela',via:[[134.25,-601.75],[323,-527],[384,-698],[-57,-842],[-53.42,-741.29],[36.41,-626.16],[134.25,-601.75],[323,-527]],skip:0,length:1230,laps:3},
+ {id:'dubults2',name:'Sprints līdz parkam',about:'Uzvaras, Liepu, Ozolu, Vaiņodes, Smilšu, Dārza, Raiņa, Rīta, Zāļu un Parka iela',gravel:true,via:[[127.64,654.45],[214.37,308.22],[1393.56,-151.94],[818.75,-679.88],[1198.82,-1604.29]],skip:8,length:4744},
  {id:'ligo2',name:'Durbes ceļš uz pilsētu',about:'402 metri Priekules virzienā',skip:20,via:[[-1021,-1764],[-633,-1336]],length:402},
  {id:'gatis2',name:'P135 taisne no apļa',about:'402 metri uz Vaiņodes pusi',via:[[508,195],[1349,156]],length:402},
  {id:'barons2',name:'Vaiņodes šoseja',about:'402 metri prom no pilsētas',via:[[1647,180],[2500,278]],length:402},
@@ -47,6 +51,9 @@ export const plans=[
  {id:'komandieris2',name:'Brīvības ielas taisne Vaiņodē',about:'402 metri prom no centra',via:[[5925,420],[6914,-7]],skip:340,length:402},
  {id:'arvids-drags1',name:'Drags 1',about:'402 metri pa Liepājas ielu',via:[[-192.4,-857.56],[-579.01,-1275.41]],skip:46,length:402},
  {id:'arvids-drags3',name:'Drags 3',about:'402 metri pa tumšu lauku ceļu',night:true,via:[[1557.31,332.71],[2155.43,638.12]],skip:12,length:402},
+ // The one bend is in its first 60 m, where everybody is still slow. From there it is straight up to the finish.
+ // The other way round the vans slide out of their lane on snow.
+ {id:'tomasa-drags',name:'Drags 7',about:'402 metri līdz Paplakas ielai',via:[[-1400,-622],[-187.04,-707.52]],skip:354,length:402},
  {id:'drags1',name:'Durbes ceļš',about:'402 metri prom no pilsētas',skip:40,via:[[-633,-1336],[-1021,-1764]],length:402},
  {id:'drags2',name:'Brīvības ielas taisne',about:'402 metri uz centra pusi',night:true,skip:60,via:[[-151,-1677],[637,-967]],length:402},
  {id:'drags3',name:'Uzvaras ielas taisne',about:'402 metri no Lietuvas puses',skip:160,via:[[506,984],[-206,374]],length:402},
@@ -59,6 +66,8 @@ export const plans=[
   radars:[[242,BEND],[642,1],[1382,1],[2328,BEND],[3042,1],[3476,BEND],[3802,1],[4176,BEND],[4606,1],[5172,1]]},
  {id:'radars3',name:'Līkumu radari',about:'Aizputes, Galvenā, Uguns, Raiņa, Liepājas, Lauku un Bērzu iela',via:[[-165,-1791],[-181,-1019],[-180,-857],[-57,-842],[-53,-727],[-18,-677],[21,-653],[168,-779],[202,-671],[159,-600],[2,-634],[-152,-712],[-185,-828],[-184,-849],[-292,-966],[-628,-1255],[-898,-1212],[-1091,-1241],[-1163,-1440],[-1222,-1866]],skip:0,length:4000,
   radars:[[450,1],[860,1],[1074,BEND],[1332,BEND],[1780,BEND],[2010,1],[2600,1],[2876,BEND],[3288,BEND],[3850,1]]},
+ {id:'radars4',name:'Lidlauka skrējiens',about:'Bērzu, Liepājas, Galvenā, Raiņa un Aizputes iela, tad Kalētu grants',gravel:true,via:[[-670.31,-1226.39],[-1180.63,-1651.21],[-165.56,-855.93],[731.8,-402.25],[-192.21,-509.82],[-368.68,81.68],[-590.31,969.67]],skip:46,length:6562,
+  radars:[[284,BEND],[700,1],[1140,BEND],[1932,1],[2642,1],[3614,BEND],[4240,1],[4776,BEND],[5254,1],[5558,BEND],[5978,1]]},
  // The knock-out. Klavs drew it: whoever is the last over the line is out, so four cars need three laps.
  {id:'izkrit1',name:'Apkārt depo',about:'Galvenā, Ķieģeļu, Raiņa un Aizputes iela',via:[[-57.12,-842.39],[136.86,-740.06],[-184.55,-845.04],[62.06,-819.29]],skip:2,length:952,laps:3},
  {id:'lauku',name:'Brīvības kvartāls',about:'Brīvības, Parka, Galvenā un Skolas iela',via:[[1111,-830],[782,-869],[702,-723],[635,-606],[795,-545],[974,-479],[1022,-606],[1054,-685],[1111,-830],[782,-869]],skip:30,length:1372,laps:3},
@@ -79,7 +88,9 @@ function graph(gravel,any){
    const a=at(r.p[i-1]),b=at(r.p[i]),d=Math.hypot(a.p[0]-b.p[0],a.p[1]-b.p[1]);
    // Wide streets first: a slightly longer way on them beats a narrow yard.
    const cost=d*(r.w<5.5?1.6:1)*(gravel==='all'&&r.dirt?ROUGH:1);
-   a.to.push([b,cost,r.w]);if(!r.one)b.to.push([a,cost,r.w]);
+   // A gravel street may be narrower than its place on the map: `bed` is what the wheels feel.
+   const w=gravel==='all'?r.bed||r.w:r.w;
+   a.to.push([b,cost,w]);if(!r.one)b.to.push([a,cost,w]);
   }
  }
  return any?nodes:[...nodes.values()];
@@ -243,7 +254,7 @@ let rough=null;
 export function routeOf(plan){
  if(!plan.gravel)return make(plan,nodes);
  const r=make(plan,rough??=graph('all'));let under=null;
- Object.defineProperty(r,'rough',{enumerable:true,get:()=>under??=r.track.map(([x,z])=>surface({x,z}).type===1)});return r;
+ r.gravel=true;Object.defineProperty(r,'rough',{enumerable:true,get:()=>under??=r.track.map(([x,z])=>surface({x,z}).type===1)});return r;
 }
 export const routes=Object.fromEntries(plans.map(p=>[p.id,routeOf(p)]));
 /** The race on the ploughed ice. It is known in every season, but driven only in winter, see seasonal() in career.js. */

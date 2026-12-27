@@ -1,4 +1,4 @@
-// A drift contest: a minute and a half or two between the walls on the old airfield, most points win. The closer to
+// A drift contest: a minute and a half or two between the walls on the old airfield, or on the streets, where gravel counts too, most points win. The closer to
 // a wall the more they are worth. The opponents have already been: only their points count, and nobody has to load
 // or draw their cars. Spectators stand behind the walls, see drift-fans.js. No drawing here. race() in rivals.js has
 // the same shape, so career-mode.js runs both the same way.
@@ -40,12 +40,12 @@ export const nearness=gap=>1+3*Math.max(0,1-gap/5)**2;
 // What each of them scores: [times what a good driver gets out of the player's own car, but never more than
 // this share of what one in a hundred gets]. The figures are in drift-par.js, made by tools/drift_par.mjs.
 // The last figure is the least: the computer hardly slides the front-driven cars on dry
-// asphalt, while short pulls on the handbrake alone give more than this.
+// asphalt, while short pulls on the handbrake alone give more than this. The street of Justs is short and has no walls, so his is low.
 export const SHARE={eduards:[1.2,.8,250],eriks:[1.4,.85,600],tomass:[1.6,.9,700],klavs:[2,1,450],
  // The strangers of the ordinary contests, easy at first.
- janka:[.8,.6,250],madara:[1.1,.75,300],rolands:[1.3,.85,400],justs:[1.5,.9,600],marks:[1.4,.8,500],sintija:[1.6,.9,600],donats:[1.8,1,700]};
+ janka:[.8,.6,250],madara:[1.1,.75,300],rolands:[1.3,.85,400],justs:[1.5,.9,250],marks:[1.4,.8,500],sintija:[1.6,.9,600],donats:[1.8,1,700]};
 const TRACK={eduards:'likloci',eriks:'astotnieks',tomass:'astotnieks',klavs:'abi',
- janka:'cilpa',madara:'angars',rolands:'likloci',justs:'astotnieks',marks:'otradi',sintija:'otradi',donats:'otradi'};
+ janka:'cilpa',madara:'angars',rolands:'likloci',justs:'smilsu',marks:'otradi',sintija:'otradi',donats:'otradi'};
 /** `level` is the difficulty, see difficulty.js. */
 export const score=(id,against,snow=winter,track=TRACK[id],level)=>{
  const [good,rare]=(par[track][against]||par[track].bmw)[snow?1:0],[times,most,least]=SHARE[id];
@@ -83,7 +83,7 @@ export function contest({id,snow=winter,player=null,against=player?.kind||'bmw',
    s.gap=clearance(beside(car),car);s.worth=nearness(s.gap);
    if(Math.max(hit,struck)>KNOCK)run=chain();
    // Along the wall and touching it the drift lives on, but earns nothing.
-   else if(slip(run,dt,car,fresh<1.2&&surface(car).type===0?rear(car):0,SLOW,touch?0:s.worth))bank();
+   else if(slip(run,dt,car,fresh<1.2&&surface(car).type<(track.town?2:1)?rear(car):0,SLOW,touch?0:s.worth))bank();
    s.place=1+s.field.findIndex(o=>o.me);
    if(open)s.left=track.length-marks[wrap(at)];
    if(s.time>=track.time-1e-6||open&&at>=n-3){

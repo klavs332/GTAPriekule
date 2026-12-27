@@ -97,7 +97,8 @@ const events=[
  {id:'velta',route:'velta',rivals:['velta']},
  {id:'eduards',route:'eduards',rivals:['eduards']},
  {id:'anda',route:'anda',rivals:['anda']},
- {id:'dubults',route:'dubults',rivals:['eriks','tomass']},
+ {id:'dubults',route:'dubults',rivals:['tomass']},
+ {id:'eriks',route:'eriks',rivals:['eriks']},
  {id:'klavs',route:'klavs',rivals:['klavs']},
  {id:'gatis',route:'gatis',rivals:['gatis']},
  {id:'barons',route:'barons',rivals:['barons']},
@@ -106,6 +107,7 @@ const events=[
  {id:'piecas',route:'piecas',rivals:['vietejais','liepajnieks'],night:true},
  {id:'kiwi',route:'kiwi',rivals:['maiznieks','lauksaimnieks']},
  {id:'uguns',route:'uguns',rivals:['lauksaimnieks','vietejais']},
+ {id:'zalu',route:'zalu',rivals:['maiznieks','ivo']},
  {id:'diena1',route:'diena1',rivals:['maiznieks','vietejais']},
  {id:'gramzda',track:iceRoute,rivals:['ilze','lauksaimnieks','maiznieks'],alike:true},
  {id:'vecpils',track:vecpilsRoute,rivals:['lauksaimnieks','ilze','maiznieks']},
@@ -121,7 +123,8 @@ const seconds=[
  {id:'velta2',route:'velta2',rivals:['velta']},
  {id:'eduards2',rivals:['eduards'],drift:true},
  {id:'anda2',rivals:['anda'],duel:true},
- {id:'dubults2',rivals:['eriks','tomass'],drift:true},
+ {id:'dubults2',route:'dubults2',rivals:['tomass']},
+ {id:'eriks2',rivals:['eriks'],drift:true},
  {id:'ligo2',route:'ligo2',rivals:['ligonis'],drag:true},
  {id:'klavs2',rivals:['klavs'],drift:true},
  {id:'gatis2',route:'gatis2',rivals:['gatis'],drag:true},
@@ -132,6 +135,7 @@ const seconds=[
 const strangers=[
  {id:'arvids-drags1',route:'arvids-drags1',rivals:['karlis'],drag:true},
  {id:'arvids-drags3',route:'arvids-drags3',rivals:['inga'],drag:true,night:true},
+ {id:'tomasa-drags',route:'tomasa-drags',rivals:['vilnis'],drag:true},
  {id:'drags1',route:'drags1',rivals:['rihards'],drag:true},
  {id:'drags2',route:'drags2',rivals:['lauma'],drag:true,night:true},
  {id:'drags3',route:'drags3',rivals:['vilnis'],drag:true},
@@ -149,7 +153,7 @@ const sliders=[
  {id:'drifts5',rivals:['marks','sintija','donats'],drift:true}
 ];
 /** And the radars, where the sum of the speeds counts. */
-const trapped=[{id:'radars1',route:'radars1',rivals:['ilze','ivo','zane']},{id:'radars2',route:'radars2',rivals:['ilze','ivo','zane']},{id:'radars3',route:'radars3',rivals:['ilze','ivo','zane']}];
+const trapped=[{id:'radars1',route:'radars1',rivals:['ilze','ivo','zane']},{id:'radars2',route:'radars2',rivals:['ilze','ivo','zane']},{id:'radars3',route:'radars3',rivals:['ilze','ivo','zane']},{id:'radars4',route:'radars4',rivals:['ilze','ivo','zane']}];
 /** The knock-out: `out`, the last one of every lap leaves the race. */
 const knockouts=[{id:'izkrit1',route:'izkrit1',rivals:['lauksaimnieks','ilze','maiznieks'],out:true},{id:'lauku',route:'lauku',rivals:['lauksaimnieks','ilze','ivo'],out:true},{id:'parka',route:'parka',rivals:['lauksaimnieks','ilze','maiznieks'],out:true}];
 /** Follow the leader: no route at all, see leader.js. */
