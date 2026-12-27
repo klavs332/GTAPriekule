@@ -886,8 +886,15 @@ function*painting(X,Z,high,stamp,pen=null,res=sizeOf(high)){
      // Two pressed wheel paths in each lane. A road in pieces gets them once, along its full line.
      if(r.whole){if(roads[n+1]?.whole===r.whole)continue;path(r.whole)}
      const lane=real>=5?real/4:0;
-     if(lane){stroke('#8f969dcc',2*lane+1.95);stroke('#c3c9ceff',2*lane+1.05);stroke('#8f969dcc',2*lane-1.05);stroke('#cfd4d8',Math.max(.5,2*lane-1.95))}
-     else{stroke('#8f969dcc',2.0);stroke('#cfd4d8',1.1)}
+     // Keep green close to red (no lawn). The dip in green gives frost.js
+     // the cross section, with a 24 cm polished strip inside the wider rut.
+     for(const span of lane?[2*lane+1.5,2*lane-1.5]:[1.5]){
+       if(high&&!light&&!medium){
+         stroke('#b5b7bc',span+.48);stroke('#8c8e94',span+.24);
+         stroke('#b5b7bc',span-.24);
+       }else stroke('#9fa1a7',span+.48);
+       stroke('#c8cacf',span-.48);
+     }
      continue;
    }
  }

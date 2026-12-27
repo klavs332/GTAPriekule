@@ -70,8 +70,58 @@ export function tracks(scene){
  return {add,reset,clear};
 }
 
-// Only a wheel on gravel throws anything up, in winter one on snow and not on ice. It goes by what is painted: many small streets look unpaved although they are driven like asphalt.
-const throws=(x,z)=>{const g=footing(x,z);return winter?g!==ICE:g>=1&&g<2};
+// A little fan at each contact patch. The four wheels take turns, even at a low frame rate.
+// Both clouds are shared with the other cars. A close race costs at most one more car's worth of spray.
+function wheelSnow(bits,cloud,rate){
+ const emitters=new WeakMap(),near=pick(30,45,65,80),nearby=[];
+ function emit(dt,c,shape,share){
+  const air=shape.air||c.air;
+  if(air?.flying||air?.roof)return;
+  const speed=Math.abs(c.speed),slip=c.slip||0,spin=c.gas?c.spin||0:0;
+  const roll=Math.min(1,Math.max(0,speed-2)/31),slide=Math.min(1,Math.abs(Math.sin(slip))*speed*.13+Math.abs(spin)*.10);
+  const energy=Math.min(1,roll*.72+slide);
+  if(!energy)return;
+  let wheel=emitters.get(shape);
+  if(!wheel)emitters.set(shape,wheel={owed:0,next:0});
+  wheel.owed=Math.min(12,wheel.owed+dt*rate*share*Math.min(120,roll*105+slide*120));
+  if(wheel.owed<1)return;
+  const f=Math.sin(c.dir),g=-Math.cos(c.dir),tx=Math.sin(c.dir+slip)*c.speed,tz=-Math.cos(c.dir+slip)*c.speed;
+  for(;wheel.owed>=1;wheel.owed--){
+   const i=wheel.next;wheel.next=(i+1)%4;
+   if((i<2?air?.front:air?.rear)?.free)continue;
+   const side=i&1?1:-1,z=shape.axles[i>>1],late=Math.random()*dt;
+   const x=c.x-f*z-g*side*shape.track-tx*late,Z=c.z-g*z+f*side*shape.track-tz*late;
+   if(footing(x,Z)===ICE)continue;
+   // A reduced particle count on phones and distant cars should not slow down the snow building up.
+   if(shape.snow)shape.snow.value=Math.min(1,shape.snow.value+1/(175*rate*Math.max(.1,share)));
+   const y=H(x,Z),out=side*(.35+Math.random()*(.65+energy*1.6)),back=spin*.35+Math.sign(c.speed)*roll*(1+Math.random()*3);
+   // Powder hangs in the air. Heavier grains keep more of the tyre's speed and fall back in a low arc.
+   cloud.add(x,y+.10,Z,tx*.38-f*back-g*out,.4+Math.random()*(.55+energy*.65+slide*1.7),tz*.38-g*back+f*out,
+    .65+Math.random()*.55+slide*.65,.22+Math.random()*.25,.8+Math.random()*.9+energy*.65+slide,.18+energy*.15+slide*.09);
+   bits.add(CRUMB,x,y+.09,Z,tx*.58-f*back-g*out*1.4,.6+Math.random()*(.8+energy*1.6+slide),tz*.58-g*back+f*out*1.4,
+    .32+Math.random()*.42,.012+Math.random()*(.018+slide*.014));
+  }
+ }
+ return (dt,c,shape,others,shapeOf,camera)=>{
+  if(!(dt>0))return;
+  emit(dt,c,shape,1);
+  if(!others?.length)return;
+  let total=0;
+  for(const o of others){
+   if(o.ghost||Math.abs(o.speed)<.5)continue;
+   const d=(o.x-camera.position.x)**2+(o.z-camera.position.z)**2;
+   if(d>=near*near)continue;
+   const model=shapeOf(o.id);if(!model?.axles||model.group?.visible===false)continue;
+   const weight=.65*(1-d/(near*near));
+   nearby.push(o,model,weight);total+=weight;
+  }
+  for(let i=0;i<nearby.length;i+=3)emit(dt,nearby[i],nearby[i+1],nearby[i+2]/Math.max(1,total));
+  nearby.length=0;
+ };
+}
+
+// Many small streets look unpaved although they are driven like asphalt.
+const throws=(x,z)=>{const g=footing(x,z);return g>=1&&g<2};
 /**
  * What the wheels throw up: snow in winter, dust and small stones on gravel, more of it on the dry clay of the Līgo
  * track, and in summer the leaves and petals along the road that whirl up behind a passing car.
@@ -80,45 +130,53 @@ export function spray(scene){
  const bits=flecks(scene),cloud=puffCloud(scene,winter?
   {name:'Priekule · sniega putekļi',limit:pick(90,150,260,460),tint:[.95,.98,1.02],dark:[.27,.29,.33],solid:.45,clear:[1,5],largest:300,drag:1.9,lift:-1.5,wind:[.3,.1],grow:.8,fade:1.1,soon:14,floor:H}:
   {name:'Priekule · ceļa putekļi',limit:pick(90,160,260,460),tint:december?[.52,.50,.46]:[.86,.80,.71],dark:[.12,.112,.10],solid:.5,clear:[1.2,4.6],largest:pick(180,260,420),drag:1.5,calm:1.1,lift:.05,wind:[.45,.16],grow:.62,fade:1.5,soon:7,rise:.18,floor:H});
- const rate=pick(.4,.6,1,1.6),puffs=winter?rate:pick(.8,.9,1.1,1.6),thick=pick(1.35,1.2,1,1); // phones have fewer, but denser puffs
- let owed=0,stones=0,burst=0,leaves=0,X=1e9,Z_=0,loose=false;
- return (dt,car,shape,height,type,dirt,heap=0)=>{
-  const v=Math.abs(car.speed),energy=Math.min(1,Math.abs(Math.sin(car.slip))*v*.13+Math.min(1,Math.abs(car.spin||0)*.10)*(car.gas?1:0)+Math.max(0,v-(winter?9:11))*.014);
+ const rate=pick(.4,.6,1,1.6),puffs=pick(.8,.9,1.1,1.6),thick=pick(1.35,1.2,1,1); // phones have fewer, but denser puffs
+ let owed=0,stones=0,leaves=0,X=1e9,Z_=0,loose=false;
+ function dust(dt,car,shape,type,dirt){
+  const v=Math.abs(car.speed),energy=Math.min(1,Math.abs(Math.sin(car.slip))*v*.13+Math.min(1,Math.abs(car.spin||0)*.10)*(car.gas?1:0)+Math.max(0,v-11)*.014);
   const fx=Math.sin(car.dir),fz=-Math.cos(car.dir),tx=Math.sin(car.dir+car.slip)*car.speed,tz=-Math.cos(car.dir+car.slip)*car.speed;
-  if(!winter&&(car.x-X)**2+(car.z-Z_)**2>4){X=car.x;Z_=car.z;loose=false;for(const z of shape.axles)for(let s=-1;s<2;s+=2)loose||=throws(X-fx*z-fz*s*shape.track,Z_-fz*z+fx*s*shape.track)} // every two metres is enough
-  const gravel=!winter&&loose;
-  const amount=winter?energy:dirt?Math.min(1,energy*.64+Math.max(0,v-3)*.035):gravel?Math.min(1,energy*.9+Math.max(0,v-3)*.05):0;
-  owed=Math.min(14,owed+dt*amount*puffs*(winter?120:december?22:85*(1-sky.wet))); // damp gravel hardly dusts, wet gravel not at all
+  if((car.x-X)**2+(car.z-Z_)**2>4){X=car.x;Z_=car.z;loose=false;for(const z of shape.axles)for(let s=-1;s<2;s+=2)loose||=throws(X-fx*z-fz*s*shape.track,Z_-fz*z+fx*s*shape.track)} // every two metres is enough
+  const gravel=loose;
+  const amount=dirt?Math.min(1,energy*.64+Math.max(0,v-3)*.035):gravel?Math.min(1,energy*.9+Math.max(0,v-3)*.05):0;
+  owed=Math.min(14,owed+dt*amount*puffs*(december?22:85*(1-sky.wet))); // damp gravel hardly dusts, wet gravel not at all
   for(;owed>=1;owed--){
    const s=Math.random()<.5?-1:1,z=shape.axles[Math.random()<(car.spinRear?.5:.8)?1:0],late=Math.random()*dt; // with four-wheel drive all four throw it
    const x=car.x-fx*z-fz*s*shape.track-tx*late,Z=car.z-fz*z+fx*s*shape.track-tz*late,back=(car.spin||0)*.35;
    if(!throws(x,Z))continue;
-   if(winter)cloud.add(x,H(x,Z)+.12,Z,tx*.40-fx*back+(Math.random()-.5)*2.2,.5+Math.random()*(.9+energy*2.2),tz*.40-fz*back+(Math.random()-.5)*2.2,
-    .8+Math.random()*1.1,.24+Math.random()*.3,.7+Math.random()*.9+energy*1.4,.16+.24*energy);
-   else cloud.add(x,H(x,Z)+.14,Z,tx*.30-fx*back+(Math.random()-.5)*1.5,.25+Math.random()*(.5+energy),tz*.30-fz*back+(Math.random()-.5)*1.5,
+   cloud.add(x,H(x,Z)+.14,Z,tx*.30-fx*back+(Math.random()-.5)*1.5,.25+Math.random()*(.5+energy),tz*.30-fz*back+(Math.random()-.5)*1.5,
     1.6+Math.random()*2.4,.3+Math.random()*.35,2.2+Math.random()*2.6,(.16+.26*amount)*thick);
   }
-  // Stones and crumbs of snow come off the tread in a low fan.
-  stones=Math.min(6,stones+(winter||gravel||dirt?dt*rate*(Math.max(0,v-5)*1.3+energy*46):0));
+  // Stones come off the tread in a low fan.
+  stones=Math.min(6,stones+(gravel||dirt?dt*rate*(Math.max(0,v-5)*1.3+energy*46):0));
   for(;stones>=1;stones--){
    const s=Math.random()<.5?-1:1,z=shape.axles[Math.random()<.7?1:0],x=car.x-fx*z-fz*s*shape.track,Z=car.z-fz*z+fx*s*shape.track,out=(Math.random()-.5)*2.6,back=1+Math.random()*(2.2+energy*5);
    if(!throws(x,Z))continue;
-   bits.add(winter?CRUMB:STONE,x,H(x,Z)+.10,Z,tx*.55-fx*back-fz*out,.6+Math.random()*(1.4+energy*1.8),tz*.55-fz*back+fx*out,.5+Math.random()*.7,winter?.012+Math.random()*.035:.008+Math.random()*Math.random()*.022);
+   bits.add(STONE,x,H(x,Z)+.10,Z,tx*.55-fx*back-fz*out,.6+Math.random()*(1.4+energy*1.8),tz*.55-fz*back+fx*out,.5+Math.random()*.7,.008+Math.random()*Math.random()*.022);
   }
-  if(!winter&&v>10&&!gravel&&!dirt){
+  if(v>10&&!gravel&&!dirt){
    leaves+=dt*rate*(v-9)*(type===2?.9:.32)*(1-sky.wet);
    for(;leaves>=1;leaves--){
     const b=(shape.axles[1]||1.3)+Math.random()*1.4,s=(Math.random()-.5)*2.6,x=car.x-fx*b-fz*s,Z=car.z-fz*b+fx*s;
     bits.add(LEAF,x,H(x,Z)+.05,Z,tx*(.25+.3*Math.random())-fz*s*.8,.9+Math.random()*1.5,tz*(.25+.3*Math.random())+fx*s*.8,1.6+Math.random()*1.6,.022+Math.random()*.03);
    }
   }
+ }
+ const snow=winter&&wheelSnow(bits,cloud,rate);
+ let burst=0;
+ function bank(car,shape,heap){
   // Through a bank: the loose snow bursts away from the bumper to both sides and hangs in the air behind.
+  const v=Math.abs(car.speed),fx=Math.sin(car.dir),fz=-Math.cos(car.dir),tx=Math.sin(car.dir+car.slip)*car.speed,tz=-Math.cos(car.dir+car.slip)*car.speed;
   burst=Math.min(24,burst+heap*rate*4*Math.min(1,v/6));
   for(;burst>=1;burst--){
    const s=Math.random()*2-1,ahead=v&&car.speed<0?shape.axles[1]:shape.axles[0],b=ahead*(1.3-Math.random()*.9),x=car.x-fx*b-fz*s*.95,Z=car.z-fz*b+fx*s*.95,out=s*(1+v*.16);
    cloud.add(x,H(x,Z)+.25+Math.random()*.3,Z,tx*.55-fz*out,.8+Math.random()*(1+Math.min(3,v*.16)),tz*.55+fx*out,.9+Math.random()*1.1,.3+Math.random()*.4,1.1+Math.random()*1.4,.34);
    if(Math.random()<.7)bits.add(CRUMB,x,H(x,Z)+.3,Z,tx*.6-fz*out*1.4,1+Math.random()*(1.5+v*.12),tz*.6+fx*out*1.4,.6+Math.random()*.7,.018+Math.random()*.045);
   }
+ }
+ return (dt,car,shape,height,type,dirt,heap=0,others,shapeOf,camera)=>{
+  if(winter)snow(dt,car,shape,others,shapeOf,camera);
+  else dust(dt,car,shape,type,dirt);
+  if(heap>0)bank(car,shape,heap);
   cloud.update(dt,height);bits.update(dt,height);
  };
 }

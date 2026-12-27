@@ -168,6 +168,7 @@ export function peers(scene,prepare=()=>()=>true){
    const {x,z,dir}=o,{y,pitch,bank}=stance(x,z,dir),body=p.auto.group;
    // Nor does the network tell heights: over the roundabout they follow from the way it goes.
    Object.assign(p.fly,{x,z,dir,speed:o.speed});hop(p.fly,Math.min(dt,.1));
+   p.auto.air=p.fly.air; // wheel spray follows the same jump as the visible car
    const up=p.fly.air?.y||0;
    const away=Math.hypot(x-camera.position.x,z-camera.position.z);
    // Drawn before its shaders are finished, it would stop the whole picture until they are.
