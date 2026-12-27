@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.378',date:'27.12.2026.',title:'Telefonā sacīkšu un darbnīcu poga reaģē uz pieskārienu',changes:[
+  ['Sacīkstes un darbnīcas telefonā',
+   'Kad auto apstājies, pieskaries sacīkstes vai vietas nosaukumam. Ar otru pirkstu vari turpināt turēt rokasbremzi',
+   'Tas darbojas arī pie angāra, auto plačiem un degvielas uzpildes stacijām']
+ ]},
  {version:'0.377',date:'27.12.2026.',title:'Telefonā angārs atveras bez sastinguma',changes:[
   ['Angārs telefonā',
    'Pirmoreiz atverot angāru telefonā, spēle vairs nesastingst: izvēlne strādā uzreiz, un angārs parādās pēc brīža']
