@@ -62,18 +62,29 @@ if(FAR){
  }
 `+lambert.fragmentShader;
 }
+// Ultra weighs the depths itself, see softShadow(). All others let the card compare: one look blends four texels, so four looks
+// give exactly the 3 x 3 window that took nine, and the weakest phones need a single one.
+const asked=!ultra,SHADOW=asked?'highp sampler2DShadow':'sampler2D';
+if(asked)T.ShaderChunk.shadowmap_pars_fragment=T.ShaderChunk.shadowmap_pars_fragment.replace('uniform sampler2D directionalShadowMap[ NUM_DIR_LIGHT_SHADOWS ];',`
+#if NUM_DIR_LIGHT_SHADOWS == 2
+ uniform highp sampler2DShadow directionalShadowMap[ NUM_DIR_LIGHT_SHADOWS ];
+#else
+ uniform sampler2D directionalShadowMap[ NUM_DIR_LIGHT_SHADOWS ];
+#endif`);
 T.ShaderChunk.shadowmap_pars_fragment+=`
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 2
  // Beyond is the answer outside the map.
- float sunShadow(sampler2D map,vec2 size,float bias,vec4 at,float beyond){
+ float sunShadow(${SHADOW} map,vec2 size,float bias,vec4 at,float beyond){
   vec3 p=at.xyz/at.w;p.z+=bias;
   vec2 rim=abs(p.xy-.5);float edge=max(rim.x,rim.y);
   if(edge>.497||p.z>1.)return beyond;
-  vec2 t=p.xy*size-.5,i=floor(t),f=t-i,one=1./size;i=(i+.5)*one;
+  ${poor?`return mix(texture(map,p),beyond,smoothstep(.44,.497,edge));`
+  :asked?`vec2 one=1./size;
+  float s=texture(map,p)+texture(map,p-vec3(one.x,0.,0.))+texture(map,p-vec3(0.,one.y,0.))+texture(map,p-vec3(one,0.));
+  return mix(s*.25,beyond,smoothstep(.44,.497,edge));`
+  :`vec2 t=p.xy*size-.5,i=floor(t),f=t-i,one=1./size;i=(i+.5)*one;
   #define TAP(X,Y) texture2DCompare(map,i+vec2(X,Y)*one,p.z)
-  ${poor?`// Four looks instead of nine.
-  float s=mix(mix(TAP(0.,0.),TAP(1.,0.),f.x),mix(TAP(0.,1.),TAP(1.,1.),f.x),f.y);
-  return mix(s,beyond,smoothstep(.44,.497,edge));`:`vec3 wx=vec3(1.-f.x,1.,f.x),wy=vec3(1.-f.y,1.,f.y);
+  vec3 wx=vec3(1.-f.x,1.,f.x),wy=vec3(1.-f.y,1.,f.y);
   float s=dot(wx,vec3(TAP(-1.,-1.),TAP(0.,-1.),TAP(1.,-1.)))*wy.x+dot(wx,vec3(TAP(-1.,0.),TAP(0.,0.),TAP(1.,0.)))+dot(wx,vec3(TAP(-1.,1.),TAP(0.,1.),TAP(1.,1.)))*wy.z;
   return mix(s*.25,beyond,smoothstep(.44,.497,edge));`}
  }
@@ -372,7 +383,15 @@ export function lights(scene,renderer){
  // a part in each frame, so that no single frame takes longer than the rest. In one piece they doubled the
  // triangles of a frame, several times a second at speed.
  const {shadowMap}=renderer,drawShadows=shadowMap.render,clear=renderer.clear,extra=[],casters=[],casting=new WeakSet();
- const plate=()=>new T.WebGLRenderTarget(SIZE,SIZE,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,...ultra?{depthTexture:new T.DepthTexture(SIZE,SIZE,T.UnsignedShortType)}:{}});
+ // Made at once: their first use comes a few metres after the start.
+ const plate=(size=SIZE)=>{
+  const map=new T.WebGLRenderTarget(size,size,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,...asked?{format:T.RedFormat,depthTexture:new T.DepthTexture(size,size,T.UnsignedIntType)}:ultra?{depthTexture:new T.DepthTexture(size,size,T.UnsignedShortType)}:{}});
+  if(asked){const d=map.depthTexture;d.compareFunction=T.LessEqualCompare;d.magFilter=d.minFilter=T.LinearFilter}
+  renderer.initRenderTarget(map);
+  // three.js hands the texture of a map to the shaders. Once the target is made, that may be the depth.
+  if(asked)Object.defineProperty(map,'texture',{value:map.depthTexture});
+  return map;
+ };
  const background=(parts,like,map,finish)=>{
   const light=new T.DirectionalLight(),{shadow}=light;
   Object.assign(shadow.camera,like);shadow.camera.updateProjectionMatrix();shadow.mapSize.setScalar(map.width);shadow.map=map;
@@ -386,14 +405,12 @@ export function lights(scene,renderer){
  };
  const box=r=>({left:-r,right:r,top:r,bottom:-r});
  let distant=null;
- sun.shadow.map=plate();
+ sun.shadow.map=plate();if(asked)near.shadow.map=plate(near.shadow.mapSize.x);
  const next=background(PARTS,{...box(REACH),near:.5,far:300},plate(),()=>{
   const {shadow}=next.light,shown=sun.shadow.map;
   sun.shadow.map=shadow.map;shadow.map=shown;sun.shadow.matrix.copy(shadow.matrix);
   sun.target.position.copy(next.light.target.position);sun.position.copy(next.light.position);
  });
- // Made now: their first use comes a few metres after the start.
- renderer.initRenderTarget(sun.shadow.map);renderer.initRenderTarget(next.light.shadow.map);
  if(FAR){
   renderer.initRenderTarget(farMap); // the mirrors may ask for it before the first shadows are drawn
   const hidden=farTarget();renderer.initRenderTarget(hidden);
