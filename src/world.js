@@ -332,7 +332,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   */
  function tryOn(look){
   const again=()=>{trial=look;try{setCar(car.kind)}finally{trial=null}};
-  if((look.kit||null)!==dress)return again();
+  if((look.kit||null)!==dress||look.livery!==auto.livery)return again();
   if(look.color!==colour){
    const paint=look.color||stock.get(car.kind);
    // The E46 has a second paint, for its small parts.
