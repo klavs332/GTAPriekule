@@ -80,12 +80,12 @@ export function presence({quiet=50000,most=5000,perAddress=24,clock=()=>performa
   const sweep=()=>{const now=clock();for(const [id,p] of seen)if(now-p.at>quiet)seen.delete(id)};
   return {
     // Only the authenticated chat socket can mark its page. An older socket may close after reconnect.
-    badge(id,socketId){if(typeof id==='string'&&/^[a-z0-9]{12}$/.test(id))badges.set(id,socketId)},
-    unbadge(id,socketId){if(badges.get(id)===socketId)badges.delete(id)},
+    badge(id,socketId,badge){if(typeof id==='string'&&/^[a-z0-9]{12}$/.test(id))badges.set(id,{socketId,badge})},
+    unbadge(id,socketId){if(badges.get(id)?.socketId===socketId)badges.delete(id)},
     count(){sweep();return seen.size},
     /** Everyone's name and car, whoever asks comes first and is marked with 1. The ids stay here. */
     who(id){
-      sweep();const own=seen.get(id),row=(p,me=0)=>badges.has(p.id)?[p.name,p.kind,me,true]:me?[p.name,p.kind,me]:[p.name,p.kind];
+      sweep();const own=seen.get(id),row=(p,me=0)=>badges.has(p.id)?[p.name,p.kind,me,badges.get(p.id).badge]:me?[p.name,p.kind,me]:[p.name,p.kind];
       return [...own?[row(own,1)]:[],...[...seen.values()].filter(p=>p!==own).map(p=>row(p))].slice(0,SHOWN);
     },
     here(id,address,name='Viesis',kind=null){
@@ -212,19 +212,22 @@ export const cleanEmail=s=>{const t=typeof s==='string'?s.normalize('NFC').trim(
 const digest=s=>createHash('sha256').update(s).digest('hex');
 const same=(a,b)=>{const x=Buffer.from(a,'hex'),y=Buffer.from(b,'hex');return x.length===y.length&&timingSafeEqual(x,y)};
 // Cosmetic only. Match the same account keys as the save files; never publish email addresses.
-const developers=new Set(["7d4bc54088a09817ea59688b398a5e0295fb4dd4e0ac5c129a19a40657ee5404","63b8e56bb21efcb67e2b7f51a831b61312d856a8e885c664c79ce6b477f0e75f","69658e741f29433f830cf63f0b2049a314f7b835320db9c762ebaf5b9b74f16c"]);
+// What the pages get is the value: `true` is the golden DEV, 'cm' the green CM (src/name-badge.js). One account has one mark.
+const developers=["7d4bc54088a09817ea59688b398a5e0295fb4dd4e0ac5c129a19a40657ee5404","63b8e56bb21efcb67e2b7f51a831b61312d856a8e885c664c79ce6b477f0e75f","69658e741f29433f830cf63f0b2049a314f7b835320db9c762ebaf5b9b74f16c"];
+const managers=["22431843984a651fbf5a41ba5c2f3f3c2f6ce48e35e958d61acdc25e66863446"];
+const badged=new Map([...managers.map(key=>[key,'cm']),...developers.map(key=>[key,true])]);
 // Same normalized account key as the save. Never send it to the other players.
 const scooterOwner='22431843984a651fbf5a41ba5c2f3f3c2f6ce48e35e958d61acdc25e66863446';
-export function accounts(folder,badges=developers,owner=scooterOwner){
+export function accounts(folder,badges=badged,owner=scooterOwner){
   const tickets=new Map();
   function takeRights(ticket){
     const t=tickets.get(ticket);if(!t)return {};
     tickets.delete(ticket);
     const valid=()=>{try{return !!load(t.key)?.tokens.includes(t.own)}catch{return false}};
     if(t.until<=Date.now()||!valid())return {};
-    return {dev:badges.has(t.key),scooter:t.key===owner?valid:null};
+    return {badge:badges.get(t.key)||false,scooter:t.key===owner?valid:null};
   }
-  const takeBadge=ticket=>!!takeRights(ticket).dev;
+  const takeBadge=ticket=>takeRights(ticket).badge||false;
   const dir=folder&&path.join(folder,'konti');let count=0,line=Promise.resolve(),waiting=0;
   const tries=new Map(),fresh=new Map(),calls=new Map(),wrong=new Map(),more=(map,key)=>{const n=(map.get(key)||0)+1;map.set(key,n);return n};
   if(dir)try{fs.mkdirSync(dir,{recursive:true,mode:0o700});count=fs.readdirSync(dir).filter(f=>f.endsWith('.json')).length}
@@ -636,9 +639,9 @@ limit(still?2200:9000);
 if(!still)(${playPlates})(go,limit,'/${PLATES}');
 })()</script></html>`;
 
-export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,packedRadio=radio,move=null,owner=scooterOwner}){
+export function createServer({game,data='',badges,owner=scooterOwner,trustProxy=false,tick=66,meet=MEET,packedRadio=radio,move=null}){
   const page=load(game,data);tidy();
-  const leaders=leaderboards(data),live=presence(),konti=accounts(data,developers,owner),posts=new Map(),felt=hitchSums(data),reports=new Map(),music=muzika(game,packedRadio);
+  const leaders=leaderboards(data),live=presence(),konti=accounts(data,badges,owner),posts=new Map(),felt=hitchSums(data),reports=new Map(),music=muzika(game,packedRadio);
   const rooms=new Map(),clients=new Set(),addresses=new Map(),started=performance.now();
   let nextId=1,said=[],spoken=new Map();
   // `races` there: gathering or on the way. A release waits for them, see quiet() in tools/serveris.mjs.
@@ -984,11 +987,11 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,pa
       c.name=cleanName(m.name);c.look=cleanLook(m.look);
       if((m.snow===true)!==room.snow){send(c,{t:'hi',id:0,room:code,snow:room.snow,host:0,players:[]});return}
       const rights=konti.takeRights(m.ticket);
-      c.dev=rights.dev;c.scooter=rights.scooter;
+      c.badge=rights.badge;c.scooter=rights.scooter;
       c.kind=KINDS.has(m.kind)||m.kind==='vespa'&&c.scooter?m.kind:'bmw';
       c.room=room;room.players.set(c.id,c);
-      send(c,{t:'hi',id:c.id,room:code,title:room.title,open:room.open,...town&&{town:true},snow:room.snow,host:hostOf(room),players:[...room.players.values()].map(p=>[p.id,p.name,p.kind,p.look,...p.dev?[p.doing,true]:p.doing?[p.doing]:[]])});
-      all(room,{t:'+',p:[c.id,c.name,c.kind,c.look,...c.dev?[0,true]:[]]},c);
+      send(c,{t:'hi',id:c.id,room:code,title:room.title,open:room.open,...town&&{town:true},snow:room.snow,host:hostOf(room),players:[...room.players.values()].map(p=>[p.id,p.name,p.kind,p.look,...p.badge?[p.doing,p.badge]:p.doing?[p.doing]:[]])});
+      all(room,{t:'+',p:[c.id,c.name,c.kind,c.look,...c.badge?[0,c.badge]:[]]},c);
       if(room.meet)send(c,calling(room.meet));
       if(room.tour?.until)gather(room);
       else{const g=tourFor(room);if(g)send(c,touring(g))}
@@ -1007,8 +1010,8 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,pa
     }
     // One chat for the whole server. The page listens on a connection of its own, so it works in a room and alone.
     else if(m.t==='cats'&&!c.chat){
-      c.chatDev=konti.takeBadge(m.ticket);c.chat=true;const since=Date.now()-CHAT.age;said=said.filter(s=>s[0]>since);
-      if(c.chatDev)live.badge(c.page=m.page,c.id);
+      c.chatBadge=konti.takeBadge(m.ticket);c.chat=true;const since=Date.now()-CHAT.age;said=said.filter(s=>s[0]>since);
+      if(c.chatBadge)live.badge(c.page=m.page,c.id,c.chatBadge);
       send(c,{t:'cats',s:said});
     }
     else if(m.t==='voice'&&c.chat)c.voice=m.on===true;
@@ -1018,7 +1021,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,pa
       if(c.said>=CHAT.each||used>=CHAT.address)return send(c,{t:'lenak'});
       c.said++;spoken.set(c.address,used+1);
       // The time is also the message's own number, so no two are the same.
-      const line=[Math.max(Date.now(),(said.at(-1)?.[0]||0)+1),cleanName(m.name),text,...c.chatDev?[true]:[]];
+      const line=[Math.max(Date.now(),(said.at(-1)?.[0]||0)+1),cleanName(m.name),text,...c.chatBadge?[c.chatBadge]:[]];
       said.push(line);if(said.length>CHAT.keep)said.shift();
       const data=frame(JSON.stringify({t:'c',s:line}));
       for(const o of clients)if(o.chat&&o!==c)write(o,data);
@@ -1080,7 +1083,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,pa
     socket.on('data',chunk=>read(c,chunk));
     socket.on('end',()=>socket.end());
     socket.on('close',()=>{
-      clients.delete(c);if(c.chatDev)live.unbadge(c.page,c.id);leave(c);
+      clients.delete(c);if(c.chatBadge)live.unbadge(c.page,c.id);leave(c);
       const n=addresses.get(address)-1;if(n>0)addresses.set(address,n);else addresses.delete(address);
     });
     if(head.length)read(c,head);

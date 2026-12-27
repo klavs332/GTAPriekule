@@ -10,6 +10,7 @@ import {lampGlass} from './night.js';
 import {wrap} from './town.js';
 import {pick,poor,touch} from './device.js';
 import {DOING} from './net.js';
+import {badgeLook} from './name-badge.js';
 import {farCar,isFar,isFarthest,wholeCars} from './far-car.js';
 
 // The plate over a car keeps its size on the screen, in CSS pixels like the panels of the HUD, and only gets a little smaller far away.
@@ -26,17 +27,17 @@ const shortName=o=>/^rival-/.test(o.id)?o.name.replace(/ no .*/,''):o.name;
  * The name over a car: a dark plate like the panels of the HUD with an arrow under it. The arrow of another player is blue as on the map
  * or in the colour of what he is busy with, `doing` ({text,color}), all others have a white one. `form`: 'words' writes that down as well, 'arrow' is the arrow alone.
  */
-export function label(name,{doing=null,dev=false,player=false,form='name'}={}){
- const c=document.createElement('canvas'),g=c.getContext('2d'),face='Bahnschrift,"Segoe UI",Roboto,sans-serif',font='600 13px '+face,small='600 11px '+face;
+export function label(name,{doing=null,badge=null,player=false,form='name'}={}){
+ const look=badgeLook(badge),c=document.createElement('canvas'),g=c.getContext('2d'),face='Bahnschrift,"Segoe UI",Roboto,sans-serif',font='600 13px '+face,small='600 11px '+face;
  const alone=form==='arrow',said=form==='words'&&doing?doing.text:'',pad=7;
  g.font=font;const own=Math.ceil(g.measureText(name).width);
- g.font=small;const more=said?Math.ceil(g.measureText(said).width)+6:0,badge=dev?Math.ceil(g.measureText('DEV').width)+5:0;
- const w=alone?14:pad+badge+own+more+pad;
+ g.font=small;const more=said?Math.ceil(g.measureText(said).width)+6:0,sign=look?Math.ceil(g.measureText(look.text).width)+5:0;
+ const w=alone?14:pad+sign+own+more+pad;
  c.width=w*FINE;c.height=HIGH*FINE;g.scale(FINE,FINE);g.textBaseline='middle';g.textAlign='left';
  if(!alone){
   g.fillStyle='#1a1716e0';g.beginPath();g.roundRect(0,0,w,BOX,4);g.fill();
   let x=pad;const write=(text,face,colour)=>{g.font=face;g.fillStyle=colour;g.fillText(text,x,BOX/2+.8)};
-  if(dev){write('DEV',small,'#ffd350');x+=badge}
+  if(look){write(look.text,small,look.over);x+=sign}
   write(name,font,'#f8fbfb');x+=own+6;
   if(said)write(said,small,doing.color);
  }
@@ -179,9 +180,9 @@ export function peers(scene,prepare=()=>()=>true){
    // A form lasts a little longer than it begins, so that it does not flicker at the border.
    const doing=o.doing||0,off=Math.hypot(o.x-camera.position.x,o.z-camera.position.z);
    const form=off>PLATE.name-(p.form==='arrow'?5:0)?'arrow':doing&&off<PLATE.words+(p.form==='words'?5:0)?'words':'name';
-   if((!named||!dt)&&(!p.tag||p.dev!==o.dev||p.doing!==doing||p.form!==form)){
-    named=true;untag(p);p.doing=doing;p.dev=o.dev;p.form=form;
-    p.tag=label(shortName(o),{doing:DOING[doing],dev:o.dev,player:typeof o.id==='number',form});scene.add(p.tag);
+   if((!named||!dt)&&(!p.tag||p.badge!==o.badge||p.doing!==doing||p.form!==form)){
+    named=true;untag(p);p.doing=doing;p.badge=o.badge;p.form=form;
+    p.tag=label(shortName(o),{doing:DOING[doing],badge:o.badge,player:typeof o.id==='number',form});scene.add(p.tag);
    }
    if(p.height!==(o.height||0))p.auto.raise(p.height=o.height||0);
    if(p.rims!==(o.rims||0)||p.rimStyle!==o.rimStyle||p.rimColor!==o.rimColor||p.offset!==(o.offset||0)||p.rearOffset!==o.rearOffset){p.auto.rims(p.rims=o.rims||0,p.rimStyle=o.rimStyle,p.rimColor=o.rimColor,p.offset=o.offset||0,p.rearOffset=o.rearOffset);refit(p)}

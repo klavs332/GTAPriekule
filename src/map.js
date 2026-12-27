@@ -1,5 +1,6 @@
 import {schoolTrack,trackWidth,trackBox,stadiumPads} from './stadium.js';
 import {DOING} from './net.js';
+import {badgeLook} from './name-badge.js';
 import {iceLoop,iceWidth} from './gramzda-ice.js';
 import {town,quarry,places,car,route,points,closest,overlaps,aabb,onAirfield,airfieldBox,streetStart,addresses,addressStart,streetLengths} from './town.js';
 import {airfieldPads,airfieldStart,runway,runwayWidth,runwayLength} from './airfield.js';
@@ -301,7 +302,7 @@ export function cartography(go,host){
        c.beginPath();c.arc(u,v,6,0,Math.PI*2);c.fillStyle=color;c.fill();
        c.strokeStyle=ink;c.lineWidth=2;c.stroke();
      }
-     const name=p.name||(p.me?'Tu':'Spēlētājs'),badge=p.dev===true?38:0;
+     const name=p.name||(p.me?'Tu':'Spēlētājs'),look=badgeLook(p.badge),badge=look?look.wide+5:0;
      const r=Math.min(88,c.measureText(name).width/2+9)+badge/2;
      const a=clamp(u,r+2,w-r-2),start=v-(p.me?31:23);
      let b=start;
@@ -313,16 +314,16 @@ export function cartography(go,host){
      if(b!==start||a!==u){
        c.beginPath();c.moveTo(u,v);c.lineTo(a,b);c.strokeStyle=color;c.lineWidth=1.5;c.stroke();
      }
-     labels.push({a,b,r,name,color,badge});
+     labels.push({a,b,r,name,color,look,badge});
    }
-   for(const {a,b,r,name,color,badge} of labels){
+   for(const {a,b,r,name,color,look,badge} of labels){
      c.beginPath();c.roundRect(a-r,b-10,r*2,21,6);
      c.fillStyle='#141619f5';c.fill();c.strokeStyle=color;c.lineWidth=1.5;c.stroke();
-     if(badge){
-       c.beginPath();c.roundRect(a-r+4,b-7,33,15,3);c.fillStyle='#ffcf50';c.fill();
-       c.fillStyle='#241600';c.fillText('DEV',a-r+20.5,b+5,27);
+     if(look){
+       c.beginPath();c.roundRect(a-r+4,b-7,look.wide,15,3);c.fillStyle=look.fill;c.fill();
+       c.fillStyle=look.ink;c.fillText(look.text,a-r+4+look.wide/2,b+5,look.wide-6);
      }
-     c.fillStyle=badge?'#ffdc68':'#fff';c.fillText(name,a+badge/2,b+5,r*2-12-badge);
+     c.fillStyle=look?look.name:'#fff';c.fillText(name,a+badge/2,b+5,r*2-12-badge);
    }
  }
  function paint(){

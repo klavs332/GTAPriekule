@@ -187,7 +187,14 @@ Savai kompānijai ir istabas. Spied **L** un ieraksti vārdu. Sarakstā “Atvē
 
 Kas tagad spēlē, arī citās istabās vai vienatnē, redz ar **Tab**. Telefonā pieskaras skaitlim “3 spēlē” pie naudas vai pauzes izvēlnē. Sarakstā ir vārds un auto. Kas vārdu vēl raksta, sarakstā nav. Kods ir `src/live.js` un `presence` failā `server/server.mjs`.
 
-Zeltaino DEV zīmi pie vārda virs auto, čatā, istabā un sarakstā “Kas tagad spēlē” piešķir tikai serveris pēc spēles konta pārbaudes. Katrs savienojums izmanto savu vienreizēju apliecinājumu, kas der 30 sekundes. Spēlētāji saņem tikai zīmes pazīmi. Tā nedod papildu tiesības.
+Pie vārda virs auto, čatā, istabā, lielajā kartē un sarakstā “Kas tagad spēlē” var būt zīme. Tā nedod papildu tiesības, un to nevar nopelnīt.
+
+| Zīme | Krāsa | Kam | Saraksts failā `server/server.mjs` |
+|---|---|---|---|
+| DEV | zelta | spēles izstrādātājiem | `developers` |
+| CM | zaļa | kopienas vadītājiem | `managers` |
+
+Sarakstā ir spēles konta atslēga: mazajiem burtiem rakstīta e-pasta SHA-256 (`digest`). Pašu e-pastu repozitorijā neraksta. Vienam kontam ir viena zīme, un, ja tas ir abos sarakstos, paliek DEV. Zīmi piešķir tikai serveris pēc spēles konta pārbaudes. Katrs savienojums izmanto savu vienreizēju apliecinājumu, kas der 30 sekundes. Spēlētāji saņem tikai zīmes pazīmi (`true` ir DEV, `'cm'` ir CM), un izskats ir `src/name-badge.js`.
 
 **Balss čats** (`src/world-voice.js`) ir kopīgs visam serverim. Atver čatu ar Enter vai pie naudas. **Klausīties** ļauj dzirdēt citus bez mikrofona. **Runāt** pieslēdz arī mikrofonu. Braucot to izslēdz ar sarkano pogu. Paslēpjot cilni vai zaudējot savienojumu, balss čats atvienojas. Serveris pārsūta 32 ms skaņas fragmentus tikai pieslēgtajiem klausītājiem un tos neglabā.
 

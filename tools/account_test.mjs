@@ -114,7 +114,7 @@ test('The server keeps accounts over a restart, without passwords or addresses i
 
 test('The developer badge belongs to the account, is single use and expires on logout',async()=>{
  const key=createHash('sha256').update(MAIL.toLowerCase()).digest('hex');
- const k=accounts(folder(),new Set([key]));
+ const k=accounts(folder(),new Map([[key,true],[createHash('sha256').update('cm@example.org').digest('hex'),'cm']]));
  const sign=async email=>(await k.ask({do:'jauns',email,password:PASS,mark:'aaaaaaaa',data:{}},'local'))[1].token;
  const token=await sign(MAIL),other=await sign('other@example.org');
  const ticket=async token=>(await k.ask({do:'zime',token},'local'))[1].ticket;
@@ -122,7 +122,8 @@ test('The developer badge belongs to the account, is single use and expires on l
  assert.equal(await ticket(key+'.'+'0'.repeat(64)),undefined);
  assert.equal(k.takeBadge('DEV'),false);
  const first=await ticket(token);
- assert.ok(k.takeBadge(first));assert.equal(k.takeBadge(first),false);
+ assert.equal(k.takeBadge(first),true);assert.equal(k.takeBadge(first),false);
+ assert.equal(k.takeBadge(await ticket(await sign('cm@example.org'))),'cm');
  const second=await ticket(token);
  await k.ask({do:'iziet',token},'local');
  assert.equal(k.takeBadge(second),false);
