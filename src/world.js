@@ -995,6 +995,21 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // Its shadow is in the big map of the standing things, which is not redrawn by itself.
   scene.traverse(o=>{if(o.isDirectionalLight)o.shadow.needsUpdate=true});
  }
+ /**
+  * Gets the things of an acted scene ready behind its loading screen, while they are still hidden. Shown any earlier, the next frame would wait for
+  * all their shaders at once, and that screen would stand still for seconds.
+  */
+ const curtain=basicView?null:shaderWork({renderer,scene,camera,upload,shadows:set=>updates[0].shades(set,camera),driving:()=>false});
+ async function rehearse(set){
+  if(basicView)return;
+  const frame=()=>new Promise(ok=>requestAnimationFrame(ok));
+  try{
+   const ready=curtain(set);while(!ready()&&!ready()&&!ready())await frame(); // nobody drives, so three parts a frame
+   let since=performance.now();
+   for(const _ of meet(set))if(performance.now()-since>8){await frame();since=performance.now()}
+   updates[0].prime(set);await frame();await frame(); // the shadows are drawn with the next picture
+  }catch(e){console.warn('Ainas sagatavošana: '+e.message)}
+ }
  /** An acted scene takes the camera and the colours. Afterwards the driver sits where the scene has left him, or `null` twice: as before. */
  function film(next){
   if(next&&!reel)before=mode;body.visible=true;
@@ -1004,7 +1019,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  return {basicView,/** Whether the houses he may see from here are back in memory, see paging.js. */get near(){return !pages||pages.ready},pages,/** The player looks at his car from all sides. */get looking(){return inspecting},/** On a computer: he drives before the shaders of all the other cars are there. */get early(){return !touch&&!xbox&&!light&&known.size<outfits.length},/** Below 1 a leap is shown in slow motion. */get rate(){return leap.rate},film,bend:shown.bend,seat:()=>auto,peer:id=>company.shape(id),
   /** Into the driver's seat for the race after a scene, and out of it again to the view the player had. */
   sit(on){if(on)mode=1;else if(before!==null)mode=before;if(!on)before=null},
-  crash,overturn,crashHits:accident.hits,crashRunUp:accident.runUp,get crashing(){return accident.progress},wreck,
+  rehearse,crash,overturn,crashHits:accident.hits,crashRunUp:accident.runUp,get crashing(){return accident.progress},wreck,
   /** The seat and the screen: per cent, centimetres and the radius of the screen in millimetres. */
   setFit({field,up,back,curve}){
    Object.assign(seat,{field:field/100,up:up/100,back:back/100,curve});

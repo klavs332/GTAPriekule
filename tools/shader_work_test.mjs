@@ -10,8 +10,8 @@ function rig({tells=true,driving=true,build=300}={}){
  const renderer={extensions:{has:()=>tells},info:{programs},properties:{get:m=>({programs:of.get(m)})},compile(what){
   const all=new Set();what.traverse(o=>{all.add(o.material);if(of.has(o.material))return;
    const at=now+build,p={usedTimes:1,name:o.material.name,asked:0,isReady:()=>!tells||now>=at,getUniforms(){if(now<at)early++;p.asked++}};programs.push(p);of.set(o.material,new Map([['a',p]]))});return all}};
- const scene=()=>shaderWork({renderer,upload:function*(m){for(const x of m){sent.push(x.name);yield}},driving:()=>driving,clock:()=>now});
- return {prepare:scene(),scene,programs,sent,frame(ready){now+=16;return ready()},get early(){return early},get now(){return now}};
+ const scene=more=>shaderWork({...more,renderer,upload:function*(m){for(const x of m){sent.push(x.name);yield}},driving:()=>driving,clock:()=>now});
+ return {prepare:scene(),scene,compile:renderer.compile,programs,sent,frame(ready){now+=16;return ready()},get early(){return early},get now(){return now}};
 }
 const group=n=>{const list=Array.from({length:n},(_,i)=>({isMesh:true,material:{name:'m'+i}}));return {traverse:f=>list.forEach(f)}};
 for(const tells of [true,false])test('One new shader a frame, asked for only when built, '+(tells?'the browser tells':'the browser cannot tell'),()=>{
@@ -25,6 +25,13 @@ for(const tells of [true,false])test('Two cars wait for the same unfinished prog
  assert.equal(r.frame(b),false);
  while(!r.frame(b))assert.ok(r.now<1000);
  assert.equal(a(),true);assert.equal(r.early,0);assert.equal(r.programs.length,1);assert.equal(r.programs[0].usedTimes,2);
+});
+test('An acted scene hands everything over at once, its shadows too, and nobody asks before all is built',()=>{
+ const r=rig({driving:false}),scene=group(6),dark=group(2);
+ const ready=r.scene({shadows:g=>{assert.equal(g,scene);return r.compile(dark)}})(scene);
+ assert.equal(r.programs.length,8);let frames=0;
+ while(!r.frame(ready))assert.ok(++frames<100);
+ assert.ok(r.now>=300);assert.equal(r.early,0);assert.ok(r.programs.every(p=>p.asked===1&&p.usedTimes===2));
 });
 test('Street and hangar share a single shader budget even across a long frame',()=>{
  const r=rig(),a=r.prepare(group(1)),b=r.scene()(group(1));

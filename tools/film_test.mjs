@@ -294,6 +294,19 @@ test('Recordings that never come do not hold the scene for ever',async()=>{
  await o.film.prepare('proba');o.film.play('proba');for(let i=0;i<300;i++)o.film.step(.02);assert.equal(o.film.time,0);
  for(let i=0;i<150;i++)o.film.step(.02);assert.ok(o.film.time>0);
 });
+test('Nobody sees a scene in the middle of the game before its shaders are ready',async()=>{
+ const o=theatre(),tick=()=>new Promise(ok=>setTimeout(ok,0)),{requestAnimationFrame:frames}=globalThis;let set=null,ready=null,over=null;
+ globalThis.requestAnimationFrame=f=>setTimeout(f,0);
+ try{
+  o.world.rehearse=s=>{assert.equal(s.parent,o.world.debug.scene);set=s;return new Promise(ok=>ready=ok)};
+  const done=o.film.act(['proba'],(skipped,shown)=>over=[skipped,shown]);
+  for(let i=0;i<200&&!set;i++)await tick();
+  assert.ok(o.film.active&&set&&!set.visible);assert.equal(o.film.begun,false,'the loading screen stays');
+  for(let i=0;i<5;i++)await tick();assert.equal(set.visible,false);assert.equal(o.world.reel,null);
+  ready();await tick();assert.equal(set.visible,true);assert.equal(o.world.reel,o.film);
+  o.film.skip();await done;assert.deepEqual(over,[true,1]);for(let i=0;i<5;i++)await tick();
+ }finally{globalThis.requestAnimationFrame=frames}
+});
 test('A weak phone or a missing model leaves the talk',async()=>{
  for(const how of [{fits:false},{breaks:true}]){const o=theatre(how),{warn}=console;console.warn=()=>{};try{assert.equal(await o.film.prepare('proba'),false)}finally{console.warn=warn}assert.equal(o.film.play('proba'),false);assert.equal(o.world.reel,null)}
 });

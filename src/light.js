@@ -508,23 +508,45 @@ export function lights(scene,renderer){
      distant.whole=strayed>60;
    }
  };
+ /** One thing of every kind that has a shadow shader of its own, with its material. */
+ const kindsOf=world=>{
+  const kinds=new Map();
+  world.traverse(o=>{
+   if(!o.isMesh||!o.castShadow&&!o.userData.casts||o.count===0&&!o.instanceMatrix)return;
+   for(const m of [].concat(o.material)){
+    const d=o.customDepthMaterial,cut=m.alphaTest>0||m.alphaToCoverage,key=[d?.uuid,m.shadowSide??m.side,m.visible,!!m.map,!!m.alphaMap,cut,o.isInstancedMesh,!!o.instanceColor,o.geometry.morphAttributes.position?.length,o.geometry.isInstancedBufferGeometry,!!o.isSkinnedMesh].join();
+    if(!kinds.has(key))kinds.set(key,[o,m]);
+   }
+  });
+  return [...kinds.values()];
+ };
  /**
   * Builds the shadow shaders of everything that will throw a shadow somewhere (`userData.casts`: only from near by), before anybody drives: renderer.compile() leaves them out,
   * and the first look at each kind of thing would then stop the picture. One thing of every kind is drawn into a tiny map, in the next
   * picture: only there three.js knows how many lights there are, and with another number it would build other shaders.
   */
+ /**
+  * Hands the shadow shaders of `world` over and waits for none of them: prime() alone would stop the picture for each. three.js keeps its own
+  * material for shadows to itself, but one that is made alike finds the same shaders. Returns those materials.
+  */
+ update.shades=(world,camera)=>{
+  if(!shadowMap.enabled)return [];
+  const twins=kindsOf(world).filter(([o])=>!o.customDepthMaterial).map(([o,m])=>{
+   const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:m.map||null,alphaMap:m.alphaMap||null,alphaTest:m.alphaToCoverage?.5:m.alphaTest,side:m.shadowSide??[T.BackSide,T.FrontSide,T.DoubleSide][m.side]});
+   return Object.create(o,{material:{value:depth}});
+  }),lamps=[],target=renderer.getRenderTarget();
+  scene.traverseVisible(o=>{if(o.isLight)lamps.push(o)});
+  try{
+   renderer.setRenderTarget(sun.shadow.map);
+   // Shadows are drawn under the lamps of the scene, but without its haze and its sky.
+   return [...renderer.compile({traverse:f=>twins.forEach(f),traverseVisible(){}},camera,{isScene:true,background:null,fog:null,environment:null,overrideMaterial:null,traverseVisible:f=>lamps.forEach(f)})];
+  }finally{renderer.setRenderTarget(target)}
+ };
  /** Both maps are drawn anew in the next frame: houses have come back to where he has jumped, see paging.js. */
  update.anew=()=>{X=farX=Infinity};
  update.prime=world=>{
-  const kinds=new Map(),{light}=background(1,box(1),new T.WebGLRenderTarget(4,4),()=>{}),{shadow}=light,old=[];
-  world.traverse(o=>{
-   if(!o.isMesh||!o.castShadow&&!o.userData.casts||o.count===0&&!o.instanceMatrix)return;
-   for(const m of [].concat(o.material)){
-    const d=o.customDepthMaterial,cut=m.alphaTest>0||m.alphaToCoverage,key=[d?.uuid,m.shadowSide??m.side,m.visible,!!m.map,!!m.alphaMap,cut,o.isInstancedMesh,!!o.instanceColor,!!o.morphTargetInfluences,o.geometry.isInstancedBufferGeometry,!!o.isSkinnedMesh].join();
-    if(!kinds.has(key))kinds.set(key,o);
-   }
-  });
-  const list=[...new Set(kinds.values())];
+  const {light}=background(1,box(1),new T.WebGLRenderTarget(4,4),()=>{}),{shadow}=light,old=[];
+  const list=[...new Set(kindsOf(world).map(([o])=>o))];
   // They share one material, and three.js looks for its shader again only when the next thing is instanced and the last was not, or the
   // other way round. So each comes after one of the other sort.
   const shared=o=>!o.customDepthMaterial&&![].concat(o.material).some(m=>m.alphaTest>0||m.alphaToCoverage),other=[true,false].map(many=>list.find(o=>!!o.isInstancedMesh===many&&shared(o)));
