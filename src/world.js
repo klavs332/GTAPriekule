@@ -344,7 +344,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const {street}=auto;
   if(!street||street.useTownView.value)return;
   if(!neighbourhood){
-   const cube=new T.WebGLCubeRenderTarget(192,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
+   const cube=new T.WebGLCubeRenderTarget(192,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,colorSpace:T.SRGBColorSpace});
+   // As in street-mirror.js: the very programs of the screen. Otherwise the whole town was built once more for this one picture, and the game stood still for seconds.
+   cube.isXRRenderTarget=true;cube.texture.internalFormat='RGBA8';
    neighbourhood=new T.CubeCamera(.32,695,cube);
   }
   neighbourhood.position.copy(body.position);
@@ -934,7 +936,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   reel=next;orbit=lift=0;drag=null;inspecting=showing=false;mirrorTime=Infinity;post.lens=next?next.lens:seat.curve?lens:null;
  }
  let before=0;
- return {basicView,/** Below 1 a leap is shown in slow motion. */get rate(){return leap.rate},film,bend:shown.bend,seat:()=>auto,peer:id=>company.shape(id),
+ return {basicView,/** The player looks at his car from all sides. */get looking(){return inspecting},/** Below 1 a leap is shown in slow motion. */get rate(){return leap.rate},film,bend:shown.bend,seat:()=>auto,peer:id=>company.shape(id),
   /** Into the driver's seat for the race after a scene, and out of it again to the view the player had. */
   sit(on){if(on)mode=1;else if(before!==null)mode=before;if(!on)before=null},
   crash,overturn,crashHits:accident.hits,crashRunUp:accident.runUp,get crashing(){return accident.progress},wreck,
