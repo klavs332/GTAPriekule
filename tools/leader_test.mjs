@@ -1,4 +1,4 @@
-// "Seko līderim": punkti par starpību, 200 m izšķir, un pretinieks brauc pats bez trases. Bez pārlūka.
+// Duelis: punkti par starpību, 200 m izšķir, un pretinieks brauc pats bez trases. Bez pārlūka.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
