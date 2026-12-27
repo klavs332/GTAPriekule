@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.420',date:'27.12.2026.',title:'Tas pats izskats, mazāk darba videokartei un procesoram',changes:[
+  ['Vieglāka grafika visos līmeņos',
+   'Spēle izskatās tāpat, bet videokartei un procesoram ir mazāk darba',
+   'Kokus aiz muguras vairs nezīmē',
+   'Ultra un Ultra+ vajag mazāk videokartes atmiņas']
+ ],tip:'ja spēle iepriekš raustījās, pamēģini vienu grafikas līmeni augstāk.'},
  {version:'0.419',date:'27.12.2026.',title:'Pie Brāļu kapiem atkal var uzpīpēt',changes:[
   ['Uzpīpēt pie Brāļu kapiem',
    'Pie Brāļu kapiem atkal var uzpīpēt, tagad brīvajā braukšanā bez misijas',
