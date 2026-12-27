@@ -18,6 +18,9 @@ export function engineCore(rate,spec){
   b:new Float64Array(list.map(m=>-Math.exp(-TAU*m[0]/m[1]/rate))),g:new Float64Array(list.map(m=>m[2]*2*Math.sin(TAU*m[0]/rate)*(1-Math.exp(-Math.PI*m[0]/m[1]/rate)))),
   y:new Float64Array(list.length),z:new Float64Array(list.length)});
  const block=bank(C.modes),tone=bank(S.formants);
+ // Optional fourth formant value: gain with the exhaust flowing at full load.
+ const pull=S.formants.findIndex(m=>m[3]!==undefined),restGain=tone.g[pull];
+ const fullGain=pull<0?0:restGain*S.formants[pull][3]/S.formants[pull][2];
  // Every cylinder sits elsewhere in the block and rings it differently.
  const reach=new Float64Array(N*block.n);
  for(let i=0;i<reach.length;i++)reach[i]=.45+.55*Math.abs(noise());
@@ -92,6 +95,7 @@ export function engineCore(rate,spec){
   drift+=(noise()-drift)*slow(60);wander+=(drift*9-wander)*slow(25);
   const fall=Math.max(0,(lastBoost-boost)*rate/BLOCK);lastBoost=boost;
   sigh+=(S.release*Math.min(1,fall/2.2)*Math.max(0,1-load*gate)*Math.min(1,boost*2.2)-sigh)*slow(sigh<S.release*fall/2.2?22:120);
+  if(pull>=0)tone.g[pull]=restGain+(fullGain-restGain)*Math.min(1,load)*gate;
   // Hotter exhaust under load shortens the wave's travel time. Let the gas cool gradually.
   if(P.hot)heat+=(Math.min(1,load)*gate-heat)*slow(load>heat?130:550);
   // A short descending resonance through the open tailpipe while the turbine runs down.

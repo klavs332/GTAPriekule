@@ -41,7 +41,7 @@ export const a4={
    pulse:{fall:[49,73],rise:[9,7],pump:.235},
    uneven:{force:[1,.82,.96,.83,.98,.85],cycle:.065,bankDelay:.00034},
    pipe:{length:4.12,hot:.129,closed:.47,open:.73,dull:920,turbo:1480,lowcut:86,steepen:.48,crest:1.1},
-   formants:[[77,1.85,1.18],[155,3.2,4.2],[224,2.1,1.65],[350,3,2.65],[460,2.55,2.15],[680,2,.75],[1180,2.2,.25]],
+   formants:[[77,1.85,1.18],[155,3.2,4.2],[224,2.1,1.65],[350,3,2.65],[460,4,2.15,9],[680,2,.75],[1180,2.2,.25]],
    clatter:{level:1.54,mech:.28,mask:.81},
    // Listening references: 9xFhCL-OLUQ and 4W5gIdwthmk. The short whistle on lift passes 650 to 500 Hz.
    turbo:{level:.058,air:.3,tone:.12,coast:{low:410,span:300,level:.143}}
