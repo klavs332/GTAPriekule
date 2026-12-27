@@ -13,6 +13,8 @@
 // GL=1 lists what goes to the graphics card in the middle of the drive: new shaders, and pictures of 256 x 256 or more.
 // Not together with PLAYERS.
 // STATE='{"hour":23}' is put into the kept game of the player before it starts, WAIT=2 leaves out the first seconds of the drive.
+// APVIENOT=1 together with NODRAW=1 (Linux only) estimates what joining draw calls could save at most. Every frame is, at random, drawn as it is,
+// without the repeats of one material, without the repeats of one shader, or without any draw. See docs/parskati/Zimejumu-apvienosana.md.
 // ALONE=0 does not wait for other tests, for several runs without drawing at the same time.
 // It measures the sources of the current folder, so another checkout can be compared with the same script.
 // Headless Chrome itself shows about 56 frames a second here, even of an empty page, so 56 is full speed.
@@ -44,11 +46,24 @@ const pilot=`;{const route=pilotRoute;let from=0,clock=0;const legs=[];let all=0
  window.__object=()=>'';window.__watch=world=>{window.__watch=null;const r=world.debug.renderer,f=r.renderBufferDirect;let now=null;r.renderBufferDirect=function(c,s,g,m,o,group){now=[o,m];try{return f.call(this,c,s,g,m,o,group)}finally{now=null}};
  window.__object=()=>{if(!now)return '';let [o,m]=now;const n=[],mat=m.name+' '+m.type;for(;o&&!o.isScene;o=o.parent)n.push(o.name||o.type+(o.userData.source?' '+o.userData.source:''));return ' @ '+n.slice(0,5).join(' < ')+' ['+mat+']'}};
  window.__seen=()=>window.__others().filter(o=>window.__peer(o.id)?.group.visible).length}`;
+const JOIN=process.env.APVIENOT&&process.env.NODRAW&&software;
+const join=`;window.__join=world=>{window.__join=null;const r=world.debug.renderer,draw=r.renderBufferDirect,ids=new WeakMap(),kinds=new Map(),same=new Set(),alike=new Set();let next=1,view=null,frame=-1,last=-1,mode=0;window.__modes=[];window.__drawn=[0,0,0,0];
+ const id=o=>{let v=ids.get(o);if(!v)ids.set(o,v=next++);return v};
+ const kind=g=>{let v=ids.get(g);if(!v){const k=Object.entries(g.attributes).map(([k,a])=>k+a.itemSize+a.array.constructor.name+a.normalized).sort().join()+!!g.index;if(!kinds.has(k))kinds.set(k,next++);ids.set(g,v=kinds.get(k))}return v};
+ r.renderBufferDirect=function(c,s,g,m,o,group){
+  const n=__work.length,now=r.info.render.frame;if(n!==last){last=n;__modes[n-1]=mode=Math.floor(Math.random()*4)}
+  if(c!==view||now!==frame){view=c;frame=now;same.clear();alike.clear()}
+  let a=false,b=false;
+  if(o.isMesh&&!o.isInstancedMesh&&!g.isInstancedBufferGeometry&&!o.isSkinnedMesh&&!m.transparent){
+   const p=r.properties.get(m).currentProgram,shader=((p?id(p):0)*4096+kind(g))*64+(o.receiveShadow?1:0)+(o.renderOrder*8|0)*2,material=shader*65536+id(m);
+   a=same.has(material);b=alike.has(shader);same.add(material);alike.add(shader)}
+  if(mode===3||mode===1&&a||mode===2&&b)return;
+  __drawn[mode]++;return draw.call(this,c,s,g,m,o,group)}}`;
 const out=await build({entryPoints:['src/game.js'],define:wallImages(),bundle:true,loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary','.mp3':'binary'},format:'iife',platform:'browser',target:'es2022',write:false,
   plugins:[{name:'three',setup:b=>b.onLoad({filter:/[\\/]three\.module\.js$/},a=>({resolveDir:path.dirname(a.path),contents:gameThree(fs.readFileSync(a.path,'utf8'))}))},{name:'pilot',setup:b=>b.onLoad({filter:/[\\/]src[\\/]game\.js$/},a=>{
     const s=fs.readFileSync(a.path,'utf8'),mark='let s=surface(),hit=0;';if(!s.includes(mark))throw Error('fps.mjs: '+mark+' is gone from game.js');
     const those='const around=()=>';if(!s.includes(those))throw Error('fps.mjs: '+those+' is gone from game.js');
-    return {contents:"import {route as pilotRoute} from './town.js';"+s.replace(mark,(process.env.GL?'window.__watch?.(world);':'')+'if(window.__go){window.__late=(window.__late||0)+(world.near===false);window.__away=Math.max(window.__away||0,world.pages?.state.away||0)}'+'window.__pilot(now);'+mark).replace(those,process.env.PLAYERS?'window.__peer=id=>world.peer(id);'+those+'window.__others?window.__others():':those)+pilot,loader:'js'}})}]});
+    return {contents:"import {route as pilotRoute} from './town.js';"+s.replace(mark,(process.env.GL?'window.__watch?.(world);':'')+(JOIN?'window.__join?.(world);':'')+'if(window.__go){window.__late=(window.__late||0)+(world.near===false);window.__away=Math.max(window.__away||0,world.pages?.state.away||0)}'+'window.__pilot(now);'+mark).replace(those,process.env.PLAYERS?'window.__peer=id=>world.peer(id);'+those+'window.__others?window.__others():':those)+pilot+(JOIN?join:''),loader:'js'}})}]});
 const html=fs.readFileSync('src/index.html','utf8').replace('/*CSS*/',()=>fs.readFileSync('src/style.css','utf8')).replace('/*GAME*/',()=>out.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
 if(process.env.ALONE!=='0')await turn();
 const server=http.createServer((q,r)=>{r.setHeader('content-type','text/html; charset=utf-8');r.end(q.url.startsWith('/page')?html:'')});await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -91,6 +106,9 @@ const r=await js(`new Promise(done=>{window.__go=true;window.__hold=false;window
  const t=[],size=[],scene=document.getElementById('scene');const f=now=>{t.push(now);size[Math.floor((now-t[0])/1000)]=scene.width;if(now-t[0]<${seconds*1000})requestAnimationFrame(f);else{const c=document.getElementById('scene');done({t,size,w:c.width,h:c.height,paused:!document.getElementById('overlay').hidden})}};requestAnimationFrame(f)})`);
 if(process.env.GL){const list=await js('__gl'),sum=new Map();for(const e of list){const k=e.what,o=sum.get(k)||{n:0,ms:0,max:0,at:[]};o.n++;o.ms+=e.ms;o.max=Math.max(o.max,e.ms);o.at.push(e.at);sum.set(k,o)}
  for(const [k,o] of [...sum].sort((a,b)=>b[1].max-a[1].max).slice(0,60))console.log(`  GL ${o.n}x ilgākais ${o.max.toFixed(1)} ms, kadros ${o.at.slice(0,6)}: ${k}`)}
+if(JOIN){const rows=await js(`(()=>{const by=[[],[],[],[]];for(let i=__w0;i<__work.length;i++)if(__modes[i]!==undefined)by[__modes[i]].push(__work[i]);
+ return by.map((l,m)=>{l.sort((a,b)=>a-b);const mid=l.slice(Math.floor(l.length*.1),Math.ceil(l.length*.9));return [Math.round(__drawn[m]/__modes.filter(v=>v===m).length),l[l.length>>1],mid.reduce((a,b)=>a+b,0)/mid.length,l.length]})})()`);
+ ['kā tagad','viens materiāls kopā','viens šeideris kopā','bez zīmējumiem'].forEach((name,i)=>console.log(`  ${name}: ${rows[i][0]} zīmējumi, vidējais ${rows[i][1].toFixed(1)} ms, vidēji bez galējībām ${rows[i][2].toFixed(2)} ms, ${rows[i][3]} kadri`))}
 if(process.env.NODRAW)console.log('  kadrā '+await js(`Math.round((__calls-__c0)/${r.t.length})+' zīmējumi, '+Math.round((__tri-__t0)/${r.t.length}/1000)+' tūkst. trijstūru'`));
 const show=(name,t)=>{const d=t.slice(1).map((x,i)=>x-t[i]).sort((a,b)=>a-b),all=d.reduce((a,b)=>a+b,0);
  console.log(`  ${name}: ${(d.length/all*1000).toFixed(0)} FPS, lēnākais 1 % ${(1000/d[Math.floor(d.length*.99)]).toFixed(0)} FPS, kadri virs 20 ms ${(100*d.filter(x=>x>20).length/d.length).toFixed(0)} %, ilgākais ${d.at(-1).toFixed(0)} ms`)};
