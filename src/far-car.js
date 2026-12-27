@@ -1,11 +1,11 @@
 // A car of another player or opponent far down the street. Close by it is 50 to 85 meshes, 19 of them in the wheels, and each is
 // a draw call of its own. From afar its paint, windows and lamps stay as they are, and everything else is one mesh in plain colours.
 import * as T from 'three';
-import {pick,poor} from './device.js';
+import {basic,pick,poor} from './device.js';
 
 // Metres from the camera, in the usual view. At this distance the whole car is about 30 pixels high.
 // A phone waits for its processor, and a car close by is seven times as many draw calls: there it is twice as high.
-const FAR=poor?14:pick(16,38,50,75),BACK=pick(2,4,4);
+const FAR=basic?0:poor?14:pick(16,38,50,75),BACK=pick(2,4,4);
 // So many cars at most are whole at the same time, the closest ones: at the start of a race all of them stand together.
 const WHOLE=poor?1:pick(2,Infinity,Infinity);
 const RUBBER=new T.Color(0x141517),NUMBER=new T.Color(0xc9ccc7),EMBLEM=new T.Color(0x70767a);
@@ -78,18 +78,20 @@ const alike=o=>Array.isArray(o.material)||o.isInstancedMesh||o.children.length||
 /**
  * The far shape of `auto` from makeCar. It takes some milliseconds, so work(ms) is called in every frame until it returns true.
  * `mesh` is then the new part, for its shaders, and show(on) changes between the two. The meshes it stands for are only taken
- * off the camera's layer: whoever shows and hides them for another reason knows nothing about it.
+ * off the camera's layer. `round` is for the player's own car: its wheels go on turning, and what gets dents stays by itself. Whoever shows and hides them for another reason knows nothing about it.
  */
-export function farCar(auto){
+export function farCar(auto,round=false){
  const {chassis,wheels}=auto,parts=[],gone=[],kin=new Map(),own=new Set(wheels.map(w=>w.pivot)),back=new T.Matrix4();
  auto.group.updateMatrixWorld(true);back.copy(chassis.matrixWorld).invert();
  const walk=(o,wheel)=>{
   if(!o.visible&&!wheel)return;
+  // Wheels that turn stay as they are, only what is behind the spokes is left out.
+  if(round&&own.has(o)){o.traverse(p=>{if(p.isMesh&&fate(p,true)==='out')gone.push(p)});return}
   wheel||=own.has(o);
   if(o.isMesh){
-   const what=fate(o,wheel);
+   const what=round&&known(o.material).userData?.plate?'own':fate(o,wheel);
    if(what!=='own')gone.push(o);
-   else if(!wheel){const key=alike(o);if(key)kin.has(key)?kin.get(key).push(o):kin.set(key,[o])}
+   else if(!wheel&&!round){const key=alike(o);if(key)kin.has(key)?kin.get(key).push(o):kin.set(key,[o])}
    if(what==='one')parts.push([o.geometry,back.clone().multiply(o.matrixWorld),colourOf(o,wheel)]);
   }
   for(const c of o.children)walk(c,wheel);

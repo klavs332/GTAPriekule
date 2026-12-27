@@ -274,9 +274,17 @@ test('The school has three storeys of windows on all four sides, clear of the st
   globalThis.document={createElement:()=>({getContext:()=>context})};
   try{
     const geo=landmark(627441591,town.buildings.find(b=>b.i===627441591).measure).children[0].geometry;
-    const ray=new Raycaster(),mesh=new Mesh(geo,new MeshBasicMaterial({side:DoubleSide}));
+    const ray=new Raycaster(),mesh=new Mesh(geo.clone(),new MeshBasicMaterial({side:DoubleSide}));
+    // Rays along one line of windows only meet the triangles that reach that line, a few of the many thousand.
+    const at=geo.attributes.position,all=geo.index?[...geo.index.array]:Array.from({length:at.count},(_,i)=>i);let line='';
+    const only=(axis,v)=>{
+      if(line===axis+v)return;line=axis+v;
+      const get=i=>axis==='x'?at.getX(i):at.getZ(i),list=[];
+      for(let i=0;i<all.length;i+=3){const a=get(all[i]),b=get(all[i+1]),c=get(all[i+2]);if(!(Math.min(a,b,c)>v+1e-3||Math.max(a,b,c)<v-1e-3))list.push(all[i],all[i+1],all[i+2])}
+      mesh.geometry.setIndex(list);
+    };
     // Glass stands back from the wall, so a ray at a window goes deeper than one beside it.
-    const deep=(x,y,z,dx,dz)=>{ray.set(new Vector3(x,y,z),new Vector3(dx,0,dz));return ray.intersectObject(mesh)[0].distance};
+    const deep=(x,y,z,dx,dz)=>{if(dx)only('z',z);else only('x',x);ray.set(new Vector3(x,y,z),new Vector3(dx,0,dz));return ray.intersectObject(mesh)[0].distance};
     const column=(x,z,dx,dz)=>{let rows=0,inside=false;for(let y=.7;y<9.9;y+=.05){const hit=deep(x,y,z,dx,dz)>40.03;if(hit&&!inside)rows++;inside=hit}return rows};
     for(const i of [-7,-4,-2,2,4,7])for(const s of [-1,1])assert.equal(column(-2.39+s*(i*3.23+.3),s*51.15,0,-s),3,'long side '+s+', bay '+i);
     for(const i of [-2,0,2])assert.equal(column(65.1,-(i*3.82+.3),-1,0),3,'east end, bay '+i);
@@ -288,7 +296,7 @@ test('The school has three storeys of windows on all four sides, clear of the st
     // The string courses end at the corners instead of sticking out into the air.
     geo.computeBoundingBox();const {min,max}=geo.boundingBox;
     assert.ok(min.x>-30.4&&max.x<25.9,'within the stair and eaves: '+min.x+' '+max.x);
-    geo.dispose();
+    geo.dispose();mesh.geometry.dispose();
   }finally{delete globalThis.document}
 });
 test('Own photo remains centred and on the correct wall after footprint reversal and refinement',()=>{

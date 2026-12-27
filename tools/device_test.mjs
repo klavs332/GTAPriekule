@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {isXbox} from '../src/xbox.js';
 import {graphicsKinds,isIOS17} from '../src/graphics-choice.js';
 import {gameContext} from '../src/webgl.js';
-import {below,builtIn,hdFor,fallAt,newerPhone,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,plusFor,slowWatch,wellWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
+import {basicFor,below,builtIn,hdFor,fallAt,newerPhone,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,plusFor,slowWatch,wellWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
 const android={touch:true,agent:'Mozilla/5.0 (Linux; Android 10; K) Chrome/140',memory:8,cores:8,now:1e12};
 test('an ordinary Android phone gets the middle level',()=>{
  assert.equal(levelFor(android),'medium');assert.equal(levelFor({...android,memory:4}),'medium');
@@ -168,3 +168,8 @@ test('a phone put to the cheapest graphics shows once in three weeks that it can
  assert.equal(run(now-20*day,1/60,true),0);assert.equal(run(now-22*day,1/60,true),1);
  // The next failure after such a try counts as the second one: the whole week.
  const kept=now-7*day,again=fallAt(kept,now+1e6);assert.equal(again,now+1e6)});
+test('the simplest graphics are only for who asks, by the settings or the address',()=>{
+ const of=o=>{const level=levelFor(o),poor=poorFor({...o,level});return [level,poor,basicFor(o),nameOf({level,poor,basic:basicFor(o)})].join()};
+ for(const o of [{touch:true,choice:'vienkarsa'},{choice:'vienkarsa'},{...android,choice:'vienkarsa'},{touch:true,query:'?vienkarss'}])assert.equal(of(o),'light,true,true,vienkarsa');
+ assert.equal(of({touch:true,choice:'atra'}),'light,true,false,atra');assert(!basicFor({choice:'vienkarsa',query:'?viegls'}));
+ assert.equal(below('vienkarsa'),'');assert.equal(below('atra'),'');assert(graphicsKinds('',true,false).includes('vienkarsa'))});

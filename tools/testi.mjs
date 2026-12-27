@@ -11,14 +11,14 @@ const all=['test','test:sacikstes','test:smagie','izlaid_test','town_test','getz
 // Telefona robežām vajag pārlūku, tāpēc tās pārbauda mākonis vai kas tās prasa pēc vārda.
 if(process.env.GITHUB_ACTIONS||only.some(o=>'telefona_budzets'.includes(o)))all.unshift('telefona_budzets');
 // Lēnāko testu sekundes mākonī. Tikai lai daļas būtu līdzīgas: katrs tests vienmēr ir tieši vienā daļā.
-const slow={test:90,'test:sacikstes':105,'test:smagie':80,sound_check:98,town_test:94,telefona_budzets:89,police_test:63,ultra_test:60,'ultra_test:ziema':60,'ultra_test:decembris':60,'ultra_test:lietus':60,career_test:50,olas_test:43,peers_test:40,rain_test:39,career_sound_test:35,life_test:31,segums_test:30,ligo_boss_test:25,wheel_test:24,leader_test:22,guide_test:18,ground_steps_test:18,far_car_test:18,condition_test:17,plain_car_test:16,place_test:16,field_test:16,ice_test:14,account_test:13,backfire_test:11,kupenas_test:10,hangar_test:10,getz_test:10};
+const slow={telefona_budzets:89,'test:sacikstes':90,test:85,sound_check:75,'test:smagie':65,police_test:55,career_test:45,peers_test:38,olas_test:40,ultra_test:35,'ultra_test:ziema':35,'ultra_test:decembris':35,'ultra_test:lietus':35,rain_test:33,career_sound_test:33,life_test:27,town_test:25,segums_test:26,ligo_boss_test:22,wheel_test:20,leader_test:18,guide_test:15,ground_steps_test:14,far_car_test:15,condition_test:16,plain_car_test:13,place_test:13,field_test:15,ice_test:12,account_test:12,backfire_test:9,kupenas_test:8,hangar_test:7,getz_test:6};
 // test.mjs viens pats bija garāks par visu pārējo, tāpēc tas iet trīs daļās: sacīkstes, smagākie un visi, kas nav šie. Arī pārdēvēts tests vienmēr ir vienā no tām.
 const RACES='^(Every opponent finishes|One kilometre of active|In a drag|Radars:|Knock-out:|Līgo |Changing up in the green|Revs at the lights|Race rules)';
 // Ultra pilsētu būvē četros gadalaikos, un katrs ir savs tests. "ultra_test" ir vasara un viss, kas nav pārējie trīs.
 const ULTRA={ziema:'in winter$',decembris:'in December$',lietus:'in summer rain'};
 const HEAVY='^(Registry joins|The school has three|Every kit of the paint shop|Golf and BMW reach|Turning tightly at walking)';
 const command=name=>name==='test'?['--test-skip-pattern='+RACES+'|'+HEAVY,'tools/test.mjs']:name==='test:smagie'?['--test-name-pattern='+HEAVY,'tools/test.mjs']:name==='test:sacikstes'?['--test-name-pattern='+RACES,'tools/test.mjs']
-  :name==='ultra_test'?['--test-skip-pattern='+Object.values(ULTRA).join('|'),'tools/ultra_test.mjs']:name.startsWith('ultra_test:')?['--test-name-pattern='+ULTRA[name.slice(11)],'tools/ultra_test.mjs']:['tools/'+name+'.mjs'];
+  :name==='ultra_test'?['--test-skip-pattern='+Object.values(ULTRA).join('|'),'tools/ultra_test.mjs']:name.startsWith('ultra_test:')?['--test-name-pattern='+ULTRA[name.slice(11)],'tools/ultra_test.mjs']:name==='sound_check'?['tools/sound_check.mjs','quick']:['tools/'+name+'.mjs']; // quick: visas pārbaudes, tikai bez .wav failiem
 const cost=t=>slow[t]||3;
 // Pēdējās daļas mašīna mākonī pēc tam palaiž arī servera testu, tāpēc tai tiek mazāk.
 function split(tests,count){
@@ -38,7 +38,7 @@ let bad=0;const began=Date.now(),secs=t=>((Date.now()-t)/1000).toFixed(0)+' s';
 // Mākonī parāda arī garākos gabalus failā, lai redzētu, ko dalīt tālāk.
 const long=out=>{for(const [,n,ms] of out.matchAll(/^✔ (.*) \((\d+)[\d.]*ms\)/gm))if(ms>=5000)console.log('         '+(ms/1000).toFixed(0)+' s  '+n)};
 const run=name=>new Promise(done=>{
-  const t=Date.now(),child=spawn(process.execPath,command(name),{cwd:root});let out='';
+  const t=Date.now(),child=spawn(process.execPath,['--import','./tools/fast_load.mjs',...command(name)],{cwd:root});let out='';
   child.stdout.on('data',d=>out+=d);child.stderr.on('data',d=>out+=d);
   child.on('error',e=>out+=e);
   child.on('close',code=>{if(code)bad++;console.log((code?'KRĪT   ':'iziet  ')+name+'  '+secs(t));if(code)console.log(out);else if(process.env.GITHUB_ACTIONS)long(out);done()});
