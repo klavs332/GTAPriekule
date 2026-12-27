@@ -176,7 +176,7 @@ function tucked(material,spec,chassis){
 // The simplified wheels made so far, as [geometry,name of the material,mesh]: cars of a kind differ only in their paint.
 const spare=new Map();
 function*wheelAt(parent,kind,side,z,spec,mats,own){
- const pivot=new T.Group();parent.add(pivot);pivot.position.set(side*spec.track,spec.radius,z);
+ const pivot=new T.Group();parent.add(pivot);pivot.position.set(side*(z>0?spec.rearTrack??spec.track:spec.track),spec.radius,z);
  const wheel=assembly(pivot);
  if(!spare.has(own))spare.set(own,new Map());
  const made=spare.get(own),key=[kind,side,z<0,detail.grid].join(),same=detail.grid<1&&made.get(key),known=same&&same.every(([,role])=>mats[role])?same:null;
