@@ -91,8 +91,8 @@ test('Every wheel feels its own ground, the front ones first',()=>{
  for(const T of [summer,winter]){
   put(T,'bmw',...VERGE);assert.deepEqual([...T.wheelGround()],[0,2,0,2],'right wheels on the verge');
   put(T,'bmw',...HALVES);assert.deepEqual([...T.wheelGround()],[1,1,0,0],'front axle on the gravel');
-  // Parka iela is unpaved to the eye, and the races that run on it keep the grip of asphalt.
-  put(T,'bmw',650,-631,2.63);assert.deepEqual([...T.wheelGround()],[0,0,0,0]);assert.deepEqual([...T.wheelGround(T.car,true)],[1,1,1,1]);
+  // Parka iela past Brīvības iela is unpaved to the eye, and the races that run on it keep the grip of asphalt.
+  put(T,'bmw',832.6,-956.3,2.494);assert.deepEqual([...T.wheelGround()],[0,0,0,0]);assert.deepEqual([...T.wheelGround(T.car,true)],[1,1,1,1]);
   for(const [kind,car] of [['bmw',{}],[{}]])for(let i=0;i<40;i++){ // the middle of the car says the same as surface()
    const x=-200+i*37,z=-900+i*23;assert.equal(T.wheelGround({kind,x,z,dir:0,spec:{mass:{length:1e-9,track:1e-9}},...car})[3],T.surface({x,z}).type);
   }
