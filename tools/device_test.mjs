@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {isXbox} from '../src/xbox.js';
 import {graphicsKinds,isIOS17} from '../src/graphics-choice.js';
 import {gameContext} from '../src/webgl.js';
-import {below,hdFor,fallAt,newerPhone,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,plusFor,slowWatch,wellWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
+import {below,builtIn,hdFor,fallAt,newerPhone,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,plusFor,slowWatch,wellWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
 const android={touch:true,agent:'Mozilla/5.0 (Linux; Android 10; K) Chrome/140',memory:8,cores:8,now:1e12};
 test('an ordinary Android phone gets the middle level',()=>{
  assert.equal(levelFor(android),'medium');assert.equal(levelFor({...android,memory:4}),'medium');
@@ -63,8 +63,16 @@ test('a computer with an old card or one that was too slow gets the middle, and 
  for(const name of ['ANGLE (Intel, Intel(R) HD Graphics 4000 Direct3D11 vs_5_0 ps_5_0)','Microsoft Basic Render Driver','ANGLE (NVIDIA, NVIDIA GeForce GT 730 Direct3D11)','ANGLE (AMD, AMD Radeon HD 7700 Series Direct3D11)','ANGLE (AMD, AMD Radeon(TM) R5 Graphics Direct3D11)'])assert(oldCard(name),name);
  for(const name of ['ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11)','ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11)','NVIDIA GeForce GTX 980, or similar','ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Direct3D11)','ANGLE (AMD, AMD Radeon RX 580 Direct3D11)','Apple M2',''])assert(!oldCard(name),name);
  const now=1e12,day=864e5;
- assert.equal(levelFor({now,card:()=>'Intel(R) HD Graphics 520'}),'medium');assert.equal(levelFor({now,card:()=>'Intel(R) HD Graphics 520',choice:'pilna'}),'full');
+ assert.equal(levelFor({now,card:()=>'GeForce GT 730'}),'medium');assert.equal(levelFor({now,card:()=>'GeForce GT 730',choice:'pilna'}),'full');
  assert.equal(levelFor({now,slow:now-day}),'medium');assert.equal(levelFor({now,slow:now-8*day}),'full');assert.equal(levelFor({now,slow:now-day,slower:now-day}),'light')});
+test('what is built into an Intel processor begins with the cheapest graphics, and so does a computer too slow for the light ones',()=>{
+ const now=1e12,day=864e5,start=o=>{const level=levelFor({now,...o,slow:0,slower:o.slower||0});return nameOf({level,poor:poorFor({now,...o,level})})};
+ for(const name of ['ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)','ANGLE (Intel, Intel(R) UHD Graphics 605 Direct3D11)','ANGLE (Intel, Intel(R) HD Graphics 630 Direct3D11)','Mesa Intel(R) UHD Graphics 620 (KBL GT2)']){
+  const card=()=>name;assert(builtIn(name),name);assert.equal(start({card}),'atra');
+  for(const choice of ['viegla','videja','pilna'])assert.equal(start({card,choice}),choice,'the player has the last word')}
+ for(const name of ['ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11)','ANGLE (Intel, Intel(R) Arc(TM) A750 Graphics Direct3D11)','Intel(R) HD Graphics 400, or similar','ANGLE (AMD, AMD Radeon(TM) Vega 8 Graphics Direct3D11)','ANGLE (NVIDIA, NVIDIA GeForce GTX 1650 Direct3D11)','Apple M2',''])assert(!builtIn(name),name);
+ assert.equal(start({slower:now-day}),'viegla');
+ const last={now,slower:now-day},level=levelFor(last);assert(poorFor({now,level,slow:now-day}));assert(!poorFor({now,level,slow:now-8*day}));assert(!poorFor({now,level:'medium',slow:now-day}))});
 test('a mark left behind is a crash, but not that of another window still open',()=>{
  const now=1e12,mark=(who,ago)=>JSON.stringify([who,now-ago]);
  assert(crashedFrom(mark('a',1000),'a',now),'the same tab');assert(crashedFrom(mark('b',60000),'a',now),'the computer went down');
