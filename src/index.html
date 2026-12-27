@@ -199,10 +199,11 @@
 <section id="overlay" hidden>
  <div id="menu" hidden class="card" role="dialog" aria-labelledby="menuTitle">
    <div class="head">
-    <svg class="logo"><use href="#gate"/></svg>
-    <div><div class="city"><span>NFS Priekule</span> <button id="menuLive" class="live" title="Kas tagad spēlē" hidden></button></div><h1 id="menuTitle">Pauze</h1></div>
+    <div><div class="city">NFS Priekule</div><h1 id="menuTitle">Pauze</h1></div>
     <button data-close class="gold"><svg><use href="#play-icon"/></svg>Turpināt<kbd class="onkey">Esc</kbd><kbd class="onpad" data-pad="menu">Menu</kbd></button>
    </div>
+   <button id="menuLive" class="live" title="Kas tagad spēlē" hidden></button>
+   <button id="goSettings"><svg><use href="#settings-icon"/></svg>Iestatījumi</button>
    <button id="refreshGame" hidden><b>Pieejama jaunāka spēles versija</b><span>Pilnvērtīgai spēlei iesakām atjaunot lapu</span></button>
    <p id="padLost" hidden>Pults vai stūre atvienojās. Pievieno to un nospied jebkuru pogu, vai turpini ar taustiņiem.</p>
    <div id="raceActions" hidden>
@@ -223,7 +224,6 @@
     <button id="reset"><svg><use href="#return-icon"/></svg>Uz ceļa<kbd data-bind="reset">R</kbd></button>
    </div>
    <div id="volumeBox" role="group" aria-label="Skaņu pults" hidden><label for="volumeQuick">Viss kopā</label><input id="volumeQuick" type="range" min="0" max="100" step="5" value="100" tabindex="-1"><output id="volumeQuickValue" for="volumeQuick">100%</output></div>
-   <button id="goSettings"><svg><use href="#settings-icon"/></svg>Iestatījumi</button>
    <details id="menuMore"><summary>Vēl</summary>
     <div>
      <button id="goUpdates">Kas jauns<span id="menuVersion"></span></button>
@@ -297,9 +297,9 @@
      <div class="rows">
       <button id="single" class="switch" aria-pressed="false"><span>Braukt vienam<small>Citus spēlētājus pilsētā neredz</small></span><b id="singleState"></b></button>
       <button id="subtitles" class="switch" aria-pressed="true"><span>Subtitri ainās<small>Teksts zem tā, ko runā</small></span><b id="subtitlesState"></b></button>
-      <button id="settingsHowto"><span>Ceļvedis: kā dabūt auto<small>Kas jāizdara, lai atvērtos nākamais</small></span></button>
       <button id="rebuild"><span>Atjaunot ceļmalas objektus<small>Nogāztie koki un stabi atkal stāv</small></span><kbd data-bind="rebuild">B</kbd></button>
       <button id="zeroTrip"><span>Atiestatīt brauciena skaitītāju<small>Metri zem spidometra sākas no nulles</small></span><kbd data-bind="trip">J</kbd></button>
+      <button id="settingsHowto"><span>Ceļvedis: kā dabūt auto<small>Kas jāizdara, lai atvērtos nākamais</small></span></button>
      </div>
      <details id="installHelp" hidden>
       <summary>Instalēt spēli</summary>
@@ -343,16 +343,18 @@
       <p id="graphicsNote" role="status"></p>
       <button id="graphicsNow" class="gold" hidden>Ieslēgt tagad (spēle ielādēsies no jauna)</button>
      </div>
+     <div class="rows">
+      <button id="menuFull"><span>Pilnekrāns<small>Pārlūka joslas pazūd</small></span></button>
+      <button id="fastFrames" aria-pressed="false"><span>Kadri sekundē<small>Vairāk kadru vai asāks attēls</small></span><b id="fastState"></b></button>
+     </div>
      <div class="blur-setting">
       <label for="motionBlur">Kustības izplūdums</label><output id="motionBlurValue" for="motionBlur">100%</output>
       <input id="motionBlur" type="range" min="0" max="100" step="5" value="100">
      </div>
      <div class="rows">
-      <button id="fastFrames" aria-pressed="false"><span>Kadri sekundē<small>Vairāk kadru vai asāks attēls</small></span><b id="fastState"></b></button>
       <button id="showFps" class="switch" data-tip="fps" aria-pressed="false" title="Mainīt skatu (F3)"><span>FPS un grafikas līmenis<small>Rāda blakus pulkstenim<span id="loadTime"></span></small></span><b id="fpsState"></b></button>
       <button id="showFpsAll" class="switch" aria-pressed="false" title="Mainīt skatu (F3)"><span>Detalizēts FPS<small>10 % un 1 % zemākie un kadru laika grafiks</small></span><b id="fpsAllState"></b></button>
       <button id="perfRecord" aria-pressed="false" hidden><span>Veiktspējas žurnāls<small>Ieraksta kadrus failā, līdz 10 minūtēm</small></span><b id="perfState"></b></button>
-      <button id="menuFull"><span>Pilnekrāns<small>Pārlūka joslas pazūd</small></span></button>
      </div>
     </section>
     <section data-on="skats" id="seat">
@@ -377,8 +379,8 @@
       <label for="musicVolume">Mūzikas skaļums</label><output id="musicVolumeValue" for="musicVolume">60%</output>
       <input id="musicVolume" type="range" min="0" max="100" step="5" value="60">
      </div>
-     <div class="block"><b>Motoru skaņu paraugi</b><div id="enginePreview"></div></div>
      <div id="mixMore" class="block"><b>Skaņu pults</b><div id="mixAll" class="blur-setting"></div></div>
+     <div class="block"><b>Motoru skaņu paraugi</b><div id="enginePreview"></div></div>
     </section>
    </div>
  </div>
