@@ -74,7 +74,7 @@ const SLIDE={lugs:.47,tops:.87,foot:.3,far:1.15};
 // `margin` keeps those revs under the ones it would change up at, so it does not hunt. `keep`: seconds after braking or full throttle
 // without a relaxed change up, `rest` times slower to run out while the car rolls on without screaming, so a tap of the throttle every few seconds
 // does not send it up and down. `roll`: with no pedal at all, a share of the revs of a relaxed change up, but not in a bend
-// taken harder than `bend` m/s2. `again`: the pause before the next change down.
+// taken harder than `bend` m/s2. First is never kept: with a strong engine every touch of the throttle would spin the wheels. `again`: the pause before the next change down.
 const DOWN={brake:.82,feel:.35,margin:.65,keep:1.6,rest:3.2,roll:.88,bend:4.5,again:.12}; // The computer's drivers and the police are tuned to the plain gearbox and do without all this.
 // Tapping the throttle in a slide he feathers it: off it the foot comes up over `off` seconds instead of a tenth, so the driven
 // wheels spin on until the next tap. The brake, the handbrake or an open clutch cuts it at once.
@@ -322,7 +322,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
     // Relaxed, the revs of the wheels count: a clutch still slipping lets the engine run ahead of them.
     const relaxed=B.early+(E.limiter.cut-600-B.early)*p.demand**2;
     const up=full||p.drift?faded&&!keen&&!p.drift||p.cuts>1&&p.limit>((keen||digs&&slides)&&road*B.ratios[e.gear]<low?4:sideways||c.locked||road*B.ratios[e.gear]<E.limiter.cut*.75?1.6:E.limiter.hold)
-     :!p.keep&&(quick?Math.min(e.rpm,line):e.rpm)>relaxed&&!c.braking&&road*B.ratios[e.gear+1]>E.idle*1.45;
+     :!(p.keep&&e.gear)&&(quick?Math.min(e.rpm,line):e.rpm)>relaxed&&!c.braking&&road*B.ratios[e.gear+1]>E.idle*1.45;
     const lower=e.gear>0?road*B.ratios[e.gear-1]:Infinity;
     const down=lower<(full?B.kick:B.lug*B.ratios[Math.max(0,e.gear-1)]/B.ratios[e.gear])&&!sideways||keen&&lower<low||digs&&slides&&(poised||road*B.ratios[e.gear]<E.limiter.cut*SLIDE.lugs)&&lower<E.limiter.cut*SLIDE.tops;
     // The highest revs he accepts in a lower gear, and the lowest gear that stays under them: braking hard from fourth it can be second.
