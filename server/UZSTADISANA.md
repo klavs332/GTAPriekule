@@ -1,7 +1,7 @@
 # Priekule uz sava servera
 
-Mape `.work/vps` satur visu vajadzīgo: `server.mjs`, `Priekule.html` ar saspiestām kopijām (`.gz`, `.br`) un `uzstadit.sh`. To izveido `node tools/pack.mjs`.
-Ja spēle ir mainījusies, saspiešana aizņem ap minūti.
+Mape `.work/vps` satur visu vajadzīgo: `server.mjs`, `Priekule.html` ar saspiestu kopiju (`.gz`), mūzikas arhīvu (`Priekule.html.br`) un `uzstadit.sh`. To izveido `node tools/pack.mjs`.
+Sadalītajai spēlei `Priekule.html.br` satur MP3 failus. Vienmēr uzstādi to kopā ar tās pašas būves `server.mjs`. Nginx nedrīkst izmantot šo failu kā lapas Brotli kopiju.
 Serverim vajag Linux ar systemd un Node.js 18 vai jaunāku. Citas pakotnes nav vajadzīgas.
 
 ## 1. Pārkopē failus

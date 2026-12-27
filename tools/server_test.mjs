@@ -149,6 +149,28 @@ test('Songs from the folder are streamed, and no address or range stops the serv
     assert.equal((await get('/'))[0],200);
   }finally{await s.stop()}
 });
+test('Packed instrumentals work without a music folder and stream only the requested track',async()=>{
+  const folder=fs.mkdtempSync(path.join(dir,'radio-')),game=path.join(folder,'game.html');
+  fs.writeFileSync(game,'<title>Priekule</title>');
+  const file='Ātra dziesma.instrumental.mp3',bytes=Buffer.alloc(100001);
+  for(let i=0;i<bytes.length;i++)bytes[i]=i%251;
+  fs.writeFileSync(game+'.br',Buffer.concat([Buffer.from('RADIO1\n'),bytes,Buffer.from('next')]));
+  const s=createServer({game,packedRadio:{[file]:{size:bytes.length,offset:7}}});
+  await new Promise(r=>s.listen(0,'127.0.0.1',r));
+  const base='http://127.0.0.1:'+s.address().port,url=base+'/muzika/'+encodeURIComponent(file);
+  try{
+    assert.deepEqual(await (await fetch(base+'/api/muzika')).json(),[{file,name:'Ātra dziesma',style:'bezvokala'}]);
+    assert.equal((await fetch(url,{method:'HEAD'})).headers.get('content-length'),String(bytes.length));
+    assert.deepEqual(Buffer.from(await (await fetch(url)).arrayBuffer()),bytes);
+    for(const [a,b] of [[1,1],[2,99999],[49151,49154],[99997,100000]]){
+      const r=await fetch(url,{headers:{range:'bytes='+a+'-'+b}});
+      assert.equal(r.status,206);
+      assert.equal(r.headers.get('content-range'),'bytes '+a+'-'+b+'/'+bytes.length);
+      assert.deepEqual(Buffer.from(await r.arrayBuffer()),bytes.subarray(a,b+1));
+    }
+    assert.equal((await fetch(url,{headers:{range:'bytes=100001-'}})).status,416);
+  }finally{await s.stop()}
+});
 test('The loading screen covers are separate, cacheable images only on the split page',async()=>{
   const picture='<picture><source srcset="data:image/webp;base64,QUJD"><img src="data:image/webp;base64,REU="></picture>';
   const html=picture+'<script type="text/plain" class="dati" data-id="abcdefghij_-ABCDEF12" data-files="data/a.bin 1">YQ==</script><script>/*spele*/start()</script>';
