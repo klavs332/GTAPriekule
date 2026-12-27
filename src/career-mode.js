@@ -12,7 +12,7 @@ import {bosses,gatis,shops as talk,police as radio,pick,suits} from './dialogue.
 import {receiver} from './police-radio.js';
 import {police,units,LEVELS} from './police.js';
 import {damageCount,treesDown} from './impacts.js';
-import {shops,nearShop,lotAt as placeAt} from './places.js';
+import {HG,shops,nearShop,lotAt as placeAt} from './places.js';
 import {PACKED_ICE,iceWidth} from './gramzda-ice.js';
 import {routes,storyRoute,ligoRoute,vecpilsRoute} from './routes.js';
 import {raceCourse,prepare as arrows,laid} from './guide.js';
@@ -661,7 +661,7 @@ export function careerMode(host){
  // Only completed work gets a scene, one for all of it, when the player leaves the counter.
  function serviced(reply){
   counter(reply);
-  if(shop.id==='turbo')host.shopFarewell('hades-garage');else sound.wrench();
+  if(shop.id==='turbo')host.shopFarewell('hg');else sound.wrench();
  }
  /** Coilovers, in the turbo workshop: bought once for a car, then set with a slider there and nowhere else. */
  function coilShop(box,rows){
@@ -702,7 +702,7 @@ export function careerMode(host){
   for(const b of bulbs){const l=list.find(l=>l.id===b.dataset.lamp);b.setAttribute('class',l?l.bad?'bad':'warn':'')}
   $('lamps').setAttribute('aria-label',list.map(l=>l.text).join('. '));
  }
- const LESSON='Pirmais bojājums! Salabo to pie Svilpes “Hades Garage”, Dambja ielā 4, cilnē “Stāvoklis”. Vietu atradīsi kartē';let seen=0,again=0;
+ const LESSON='Pirmais bojājums! Salabo to pie Svilpes darbnīcā “'+HG+'”, Dambja ielā 4, cilnē “Stāvoklis”. Vietu atradīsi kartē';let seen=0,again=0;
  /** The first fault ever: once, how it is repaired. At once when he is `free`, after a race or an errand otherwise. Another
   *  notice can take its place, so it counts as told when it has stood there for three seconds, and is tried again until then. */
  function firstFault(dt,free){
@@ -1063,7 +1063,7 @@ export function careerMode(host){
   /** Whether he is far enough to see this scene again, also in a career older than the scenes. */
   /** When a scene comes, in words. */
   reelOf(id){const e=ladder.find(e=>e.id===REELS[id]);return e&&(id==='pirma-vizite'?'pirmajā reizē pie Gata':Object.values(AFTER).some(l=>l.includes(id))?'pēc uzvaras pār '+(e.whom||e.name):'pirms izaicinājuma: '+e.name)},
-  told:id=>id==='asas-riepas'||id==='hades-garage'?false:id in REELS?ladder.findIndex(x=>x.id===REELS[id])<s.beaten:s.story>=2,
+  told:id=>id==='asas-riepas'||id==='hg'?false:id in REELS?ladder.findIndex(x=>x.id===REELS[id])<s.beaten:s.story>=2,
   prepare,rescue,fit,together,
   restartRace(){if(race&&!group&&!event.story)launch(event)},
   /** The numbers of those he races against together, or null. */

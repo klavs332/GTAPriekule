@@ -6,7 +6,7 @@ import {H} from './height.js';
 import {townFinish} from './facade-light.js';
 import {winter} from './season.js';
 import {light,calm} from './device.js';
-import {shops,isFuel,isLot,isRow,bays,baysOf,hadesCars,spot,lampsOf,paintCan} from './places.js';
+import {shops,isFuel,isLot,isRow,bays,baysOf,dambjaCars,spot,lampsOf,paintCan} from './places.js';
 import {lots,ladder,ROOM} from './career.js';
 import {standing} from './lots.js';
 import {paintOf} from './paints.js';
@@ -84,8 +84,8 @@ function picture(shop){
   g.fillStyle='#14171a';g.fillRect(0,0,1024,256);
   g.fillStyle='#ff692f';
   g.beginPath();for(const [x,y] of [[90,208],[90,162],[38,131],[38,54],[66,82],[66,115],[90,129],[90,59],[104,32],[118,59],[118,129],[142,115],[142,82],[170,54],[170,131],[118,162],[118,208]])g.lineTo(x,y);g.fill();
-  g.font='italic 900 102px Arial,sans-serif';g.fillStyle='#faf7ec';g.fillText('HADES GARAGE',200,137,786);
-  g.font='bold 43px Arial,sans-serif';g.fillStyle='#ffa46d';g.fillText('SVILPE   /   DAMBJA IELA 4',209,204);
+  g.textAlign='center';g.font='italic 900 142px Arial,sans-serif';g.fillStyle='#faf7ec';g.fillText(shop.short,590,137,786);
+  g.font='bold 43px Arial,sans-serif';g.fillStyle='#ffa46d';g.fillText('SVILPE   /   DAMBJA IELA 4',590,204,786);
  }
  else garageSigns(g,shop);
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;return map;
@@ -143,7 +143,7 @@ function totem(b,mid=8.9,part=TOTEM,w=2.4,y=3.3){
  b.glow(mid,y+w/2+.2,-9.35,1.7,.07,.12);
 }
 // Dambja iela 4: the original walls, lights, doors, equipment and concrete are in dambja-garage.js.
-function hades(b){
+function dambjaSign(b){
  b.box(dark,-4,2.52,13.33,2.62,.68,.09);
  b.sign(MAIN,-4,2.52,13.27,2.56,.64);
  b.glow(-4,2.87,13.27,2.56,.018,.025,0xff8844);
@@ -341,7 +341,7 @@ export function workshops(scene,prepare=()=>()=>true){
  let rollers=null,gatis=null,arm=null,boxes=null,can=null,greeting=0;
  for(const shop of shops){
   const b=builder(shop),look=looks[shop.id],group=new T.Group();
-  (isFuel(shop)?kingsLot:isLot(shop)?carLot:isRow(shop)?rowLot:shop.id==='gatis'?gatisLot:shop.id==='riepas'?tyreLot:shop.id==='turbo'?hades:paintLot)(b,shop,look);
+  (isFuel(shop)?kingsLot:isLot(shop)?carLot:isRow(shop)?rowLot:shop.id==='gatis'?gatisLot:shop.id==='riepas'?tyreLot:shop.id==='turbo'?dambjaSign:paintLot)(b,shop,look);
   group.position.set(shop.x,b.base,shop.z);group.rotation.y=-shop.dir;
   const join=(list,material,shadow)=>{const m=new T.Mesh(mergeGeometries(list),material);for(const g of list)g.dispose();m.castShadow=m.receiveShadow=shadow;group.add(m);return m};
   join(b.solid,paint,true);const lights=join(b.lamp,bulb,false);
@@ -359,7 +359,7 @@ export function workshops(scene,prepare=()=>()=>true){
   ring.renderOrder=2;scene.add(ring);
   if(isRow(shop))boxes=garageRow(group,b,shop,prepare);
   if(shop.id==='turbo'){
-   const u=hadesCars[0].u+1.34,v=hadesCars[0].v-1.6;
+   const u=dambjaCars[0].u+1.34,v=dambjaCars[0].v-1.6;
    svilpe.mesh.position.set(u,b.ground(u,v)+.01,-v);svilpe.mesh.rotation.y=Math.atan2(-u,v);
    const feet=shade(.74,.58);feet.position.set(0,.026,.045);svilpe.mesh.add(feet);group.add(svilpe.mesh);
   }
@@ -384,7 +384,7 @@ export function workshops(scene,prepare=()=>()=>true){
   }
   // Parked cars are built one by one when someone comes near: at the start nobody sees them.
   const sale=isLot(shop)?standing(lots.find(l=>l.id===shop.id).cars,bays.length).map((c,i)=>({kind:c.kind,u:bays[i][0],v:bays[i][1],color:paintOf(c.paint)?.color,plate:'PĀRDOD'})):
-   shop.id==='turbo'?hadesCars.map((c,i)=>({...c,kind:'bmw',plate:'HADES '+(i+1)})):[],wait=[...sale];
+   shop.id==='turbo'?dambjaCars.map((c,i)=>({...c,kind:'bmw',plate:shop.short+' '+(i+1)})):[],wait=[...sale];
   if(shop.id==='riepas')wait.push({kind:'golf3',u:-5.3,v:8.7,up:LIFT,plate:'GAIDU'}); // on the lift, with bare hubs in front
   // Lots never move. Each would otherwise have every matrix below it multiplied again in every frame.
   scene.add(group);group.updateMatrix();group.matrixAutoUpdate=false;group.updateMatrixWorld(true);

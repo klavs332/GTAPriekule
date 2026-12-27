@@ -301,8 +301,8 @@ function test(){
      press('KeyM');reach('career');press('KeyO');reach('next');for(const [id,lit] of [['next','nextBoss'],['bosses','blacklist'],['races','events'],['shops','shopList']]){reach(id);check(el(lit).classList.contains('lit')&&document.querySelectorAll('.lit').length===1,'lights '+lit)}
      reach('careerEnd');press('KeyO');reach('go');check(/^\\d.* k?m$/.test(text('tourAway'))&&text('tourText').includes('Svilpe'),'how far it is: '+text('tourAway')+text('tourText'));
      // The map opens the workshop directly and the guide follows.
-     press('KeyM');el('address').value='Hades Garage';el('find').requestSubmit();el('racePop').lastChild.click();reach('shop');
-     check(!el('shop').hidden&&text('shopName')==='Hades Garage','at Dambja iela 4');press('KeyE');reach('cars');reach('end');
+     press('KeyM');el('address').value='H.G.';el('find').requestSubmit();el('racePop').lastChild.click();reach('shop');
+     check(!el('shop').hidden&&text('shopName')==='H.G.','at Dambja iela 4');press('KeyE');reach('cars');reach('end');
      for(let i=0;i<150&&!el('tour').hidden;i++)look();check(el('tour').hidden&&guide()==='ja'&&!document.querySelector('.lit'),'all is told '+guide());
      check(told.join()===${JSON.stringify(steps.map(s=>s.id).join())},'every step in its order: '+told.join());
      // Once more out of the pause menu, only as far as the button "Tālāk" goes: whoever closes the map early goes on to the career.
@@ -582,8 +582,8 @@ function test(){
      for(const end=performance.now()+9000;!el('stalls').hidden&&performance.now()<end;)run(1);
      check(localStorage.getItem('priekule.car')==='golf'&&el('stalls').hidden,'in the Golf');
      run(4);press('KeyE');run(2);
-     // The row of garages stays by the paint shop. Return to Hades Garage in the Golf.
-     press('KeyM');el('address').value='Hades Garage';el('find').requestSubmit();el('racePop').lastChild.click();run(2);
+     // The row of garages stays by the paint shop. Return to H.G. in the Golf.
+     press('KeyM');el('address').value='HG';el('find').requestSubmit();el('racePop').lastChild.click();run(2);
      check(!el('shop').hidden&&names().includes('Taisnais izpūtējs')&&!names().includes('kompresors'),'the Golf has its own list: '+names()+el('toast').textContent);
      [...el('offers').children].find(b=>b.textContent.startsWith('Taisnais izpūtējs')).click();check(saved().money===3000&&saved().cars.golf.izputejs===true,'pipe for the Golf');
      press('Escape');press('Escape');let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'drives on, a wall is ahead: '+top);

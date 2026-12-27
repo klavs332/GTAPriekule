@@ -132,7 +132,7 @@ test('What she promises is so',()=>{
  const paint=at('krasotava'),turbo=at('turbo'),garage=T.town.buildings.find(b=>b.i===659613513);
  assert.ok(Math.hypot(paint.x-at('garazas').x,paint.z-at('garazas').z)<60);
  assert.deepEqual(steps[index('turbo')].pins.map(p=>p.id),['turbo','krasotava']);
- assert.match(turbo.name,/Hades Garage/);assert.ok(Math.hypot(garage.x-turbo.x,garage.z-turbo.z)<40,'Dambja iela 4');
+ assert.equal(turbo.name,'H.G. · Svilpe');assert.equal(turbo.short,'H.G.');assert.ok(Math.hypot(garage.x-turbo.x,garage.z-turbo.z)<40,'Dambja iela 4');
 });
 
 /** An MP3 frame by frame: its seconds, and what is not 48 kb/s mono. */

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {HG} from '../places.js';
 
 // One small atlas for the washed jersey, bib and straps. Mipmaps filter the
 // twill and the individual stitches as soon as the camera steps back.
@@ -19,7 +20,7 @@ function tailoring(badge){
   }
   g.restore();
  };
- g.fillStyle=badge==='HADES'?'#22252a':'#41474c';g.fillRect(0,0,512,260);
+ g.fillStyle=badge===HG?'#22252a':'#41474c';g.fillRect(0,0,512,260);
  g.save();g.translate(256,0);
  // Darker under the collar, the buckles and the raised edges of the webbing.
  crease(-145,145,48,-.4);crease(-153,163,43,-.63);crease(-37,176,57,-.15);
@@ -44,7 +45,7 @@ function tailoring(badge){
  stroke('M-36 -11h72v23h-72z','#db904a',1.45,[2.7,.7]);
  g.fillStyle='#f0e2c6';g.font='bold 16px sans-serif';g.textAlign='center';g.fillText(badge,0,6,58);
  g.restore();
- g.fillStyle=badge==='HADES'?'#282d34':'#4b627b';g.fillRect(0,260,512,252);
+ g.fillStyle=badge===HG?'#282d34':'#4b627b';g.fillRect(0,260,512,252);
  // Seam paths follow the islands of the original worksuit UV map.
  g.save();g.translate(0,271);g.scale(1.6,1.6);g.translate(-105,-230);
  stitch('M116 241 Q194 243 280 239');stitch('M118 245 Q194 247 278 243');

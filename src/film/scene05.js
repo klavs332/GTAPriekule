@@ -1,4 +1,4 @@
-// Hades Garage. The mechanic stands at the nose of the player's car.
+// H.G. The mechanic stands at the nose of the player's car.
 // The two insert shots look into the engine bay from behind the radiator.
 import * as T from 'three';
 import {shops,spot} from '../places.js';
@@ -14,7 +14,7 @@ import cloth from './voices/drebes.mp3';
 import slam from './voices/cirtiens.mp3';
 import ignition from './voices/starteris.mp3';
 
-export const id='hades-garage',title='Svilpe · Hades Garage',length=7.5,shop=shops.find(s=>s.id==='turbo');
+export const id='hg',length=7.5,shop=shops.find(s=>s.id==='turbo'),title='Svilpe · '+shop.short;
 export const hour=16,speech=[],clips={click,metal,cloth,slam,ignition};
 const v=(...p)=>new T.Vector3(...p),PI=Math.PI,OPEN=1.5,SHUT=4.75;
 const strokes=[2,2.54,3.08,3.62];

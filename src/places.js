@@ -11,9 +11,10 @@ export const kings={id:'degviela',name:'DUS “Kings”',short:'Kings',x:110.35,
 export const apron=[[-9.6,23],[-5,18],[0,16],[18.8,16],[18.8,-28.6],[1,-28.6],
  [-3,-29.4],[-6,-31],[-9.6,-35],[-9.6,-24],[-8.3,-23.6],[-7.45,-22.6],
  [-7.3,-21.5],[-7.3,9],[-7.6,10.4],[-8.3,11],[-9.6,11.4]];
+export const HG='H.G.';
 export const shops=[
  // The service circle faces the wide door of Dambja iela 4, 13.4 m out on the original forecourt.
- {id:'turbo',name:'Hades Garage · Svilpe',short:'Hades Garage',x:33.265,z:-21.483,r:4.7,dir:3.09373,icon:'turbo'},
+ {id:'turbo',name:HG+' · Svilpe',short:HG,x:33.265,z:-21.483,r:4.7,dir:3.09373,icon:'turbo'},
  {id:'gatis',name:'Gatis Čipotājs',short:'Gatis Čipotājs',x:-305.7,z:-1005.9,r:5,dir:.8946,icon:'cips'},
  kings,
  // The car lots. Which boss opens which one and what stands there for sale is in lots.js.
@@ -53,11 +54,11 @@ export const local=(s,x,z)=>{
  const f=Math.sin(s.dir),g=-Math.cos(s.dir),a=x-s.x,b=z-s.z;return [-g*a+f*b,f*a+g*b];
 };
 const box=(u,v,U,V)=>[[u,v],[U,v],[U,V],[u,V],[u,v]];
-// The two E46s at Hades Garage, facing out onto the concrete. Same positions for parking and collisions.
-export const hadesCars=[{u:-4.15,v:8.5,color:'#090a0d',rim:0xe9ebee},{u:.15,v:8.1,color:'#b9bec5',rim:0x363330}];
+// The two E46s at H.G., facing out onto the concrete. Same positions for parking and collisions.
+export const dambjaCars=[{u:-4.15,v:8.5,color:'#090a0d',rim:0xe9ebee},{u:.15,v:8.1,color:'#b9bec5',rim:0x363330}];
 // What stops a car, in lot axes. workshops.js puts its walls and posts on the same lines.
 export const solids={
- turbo:hadesCars.map(({u,v})=>box(u-.9,v-2.24,u+.9,v+2.24)),
+ turbo:dambjaCars.map(({u,v})=>box(u-.9,v-2.24,u+.9,v+2.24)),
  garage:[box(-6.5,5.2,6.5,11),box(7.6,-9.3,10.2,-9.1),box(-8.8,6.6,-7.4,8)],
  gatis:[[[-3.5,-3.2],[-3.5,5.6],[3.5,5.6],[3.5,-3.2]],box(3.7,-3,9.5,5.6),box(7.6,-9.3,10.2,-9.1),box(-7.9,-3.4,-6.1,1.0)],
  // The garage, the bed under its window, the board, the winged tyre and the old tyres.
