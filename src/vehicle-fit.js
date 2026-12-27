@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {threeVehicle} from './vehicles.mjs';
 import {specs,tachometer} from './specs.js';
+import {clsBody} from './cls-body.js';
 import {plate,contactShadow} from './car.js';
 import {clsDash,t5Dash,xc60Dash} from './dash-more.js';
 import {finish} from './car-finish.js';
@@ -27,7 +28,7 @@ function reversingLamps(material){
 }
 
 // Where the painted plates of a model are covered by the name of its owner: height, z, turn, tilt.
-const NAMED={t5vp:[[.444,-2.642,Math.PI,0],[.876,2.592,0,0]],cls500:[[.362,-2.466,Math.PI,-.03],[.684,2.515,0,-.10]]};
+const NAMED={t5vp:[[.444,-2.642,Math.PI,0],[.876,2.592,0,0]],cls500:[[.393,-2.406,Math.PI,-.03],[.798,2.412,0,-.10]]};
 export function*fitVehicle(kind,remote,phone,color,number){
  const {index,eye,dial,base=kind}=models[kind],{engine,drive}=specs[base],{front,rear,half}=dimensions[kind];
  const {root:group,nodes,materials,wheels,info,lights}=yield*threeVehicle(T,index,remote?2:phone?1:0);
@@ -41,6 +42,11 @@ export function*fitVehicle(kind,remote,phone,color,number){
  const street=remote||phone?null:{townView:{value:null},useTownView:{value:false}};
  for(const [name,role] of Object.entries({paint:'paint',windscreen:'glass',tinted:'glass',glass:'glass',chrome:'alloy',alloy:'alloy',clear:'clear'})){
   if(materials[name])finish(materials[name],role,street);
+ }
+ if(kind==='cls500'){
+  number??=info.plate;
+  nodes.Cabin.scale.set(.88,.9,.95);
+  yield*clsBody(nodes.Body,materials,remote||phone);
  }
  if(kind==='t5vp'){
   number??=info.plate;

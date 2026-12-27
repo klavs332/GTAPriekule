@@ -14,6 +14,15 @@ function drive(id,t,legs,fps=60){
  for(const [forward,seconds] of legs)for(let end=n+seconds*100;n<end;n++){move(c,.01,{...keys,forward},0,0,spec);if(n%every===0){const p=backfire(c.engine,spec,t,random);if(p)pops.push([n/100,p])}}
  return pops;
 }
+test('The EG6 also fires at the limiter with either chip, once per cut',()=>{
+ for(const fps of [20,50,100]){
+  assert.deepEqual(drive('civic',stock(),[[true,6]],fps),[]);
+  for(const raksturs of ['hardcut','liesmas']){
+   const pops=drive('civic',{...chip,raksturs},[[true,6]],fps);
+   assert.ok(pops.length>=2&&pops.every(([at],i)=>!i||at-pops[i-1][0]>.049));
+  }
+ }
+});
 test('A chipped petrol car pops a few times after lifting off, and only then',t=>{
  for(const id of petrol)for(const tune of [chip,two]){
   const pops=drive(id,tune,[[true,6],[false,4]]);

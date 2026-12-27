@@ -38,7 +38,7 @@ export function engineCore(rate,spec){
  let armed=0,shut0=0,puffed=0,vent=0,ventHz=0,open=0,beat=0,gust=0,jitter=0;
  // How much of the exhaust gets past the silencers, and the belt-driven compressor, if any.
  // `cone`: an open air filter, through which the engine is heard breathing in. See plan().
- const Q=S.cone,horn=bank(Q?Q.modes:[]);let draw=0,q1=0,q2=0;
+ const Q=S.cone,horn=bank(Q?Q.modes:[]);let cam=0,high=false,draw=0,q1=0,q2=0;
  // `jet`: turbines loud enough to sound like an airliner, see plan().
  const coast=T.coast;let heat=0,spool=0,tailGain=0,tailPhase=0,tailLow=0,tailBand=0;
  const J=T.jet,blades=new Float64Array(J?J.tones.length:0);let roar=0;
@@ -53,7 +53,7 @@ export function engineCore(rate,spec){
   heat=spool=tailGain=tailPhase=tailLow=tailBand=0;
   for(const list of [keep,pipe,back,tone.y,tone.z,block.y,block.z,horn.y,horn.z,blades,fuelIn])list.fill(0);
   for(const [k,v] of [['rpm',E.idle],['load',0],['boost',0],['fuel',1]])if(!Number.isFinite(want[k]))want[k]=v;
-  rpm=want.rpm;load=want.load;boost=lastBoost=want.boost;gate=1;shaft=.1;flow=air=whistle=sigh=wander=drift=gain=gust=jitter=vent=puffed=armed=draw=roar=screw=scream=0;
+  rpm=want.rpm;load=want.load;boost=lastBoost=want.boost;gate=1;high=false;cam=0;shaft=.1;flow=air=whistle=sigh=wander=drift=gain=gust=jitter=vent=puffed=armed=draw=roar=screw=scream=0;
  }
  // What changes slowly is worked out once per block.
  function plan(){
@@ -73,10 +73,15 @@ export function engineCore(rate,spec){
   // Every inlet valve that opens pulls a gulp of air, and the pipe to the cone rings with it. A shut
   // throttle keeps that in: `light` is what is left of it. It grows with the revs up to `top`.
   if(Q){
-   draw+=(Q.level*(Q.light+(1-Q.light)*Math.pow(Math.min(1.25,Math.max(0,load)),.8))*Math.pow(Math.min(1.1,rpm/Q.top),Q.rise)-draw)*slow(28);
+   if(S.vtec){
+    high=rpm>=S.vtec-(high?240:0)&&load>(high?.27:.4);
+    cam+=((high?1:0)-cam)*slow(14);
+    rough*=1+.72*cam;
+   }
+   draw+=(Q.level*(S.vtec?(.19+1.35*cam)*gate:1)*(Q.light+(1-Q.light)*Math.pow(Math.min(1.25,Math.max(0,load)),.8))*Math.pow(Math.min(1.1,rpm/Q.top),Q.rise)-draw)*slow(28);
    q1=Math.exp(-crank/Q.gulp[0]);q2=Math.exp(-crank/Q.gulp[1]);
   }
-  gain=S.level*(1-S.even*Math.min(1,Math.max(0,(r-.8)/3.9)));
+  gain=S.level*(1+.21*cam)*(1-S.even*Math.min(1,Math.max(0,(r-.8)/3.9)));
   // Turbo. The shaft follows boost and gas flow; what you hear is its imbalance
   // tone, never steady, inside a band of rushing air.
   const b=Math.min(1.15,Math.max(0,boost/T.full));

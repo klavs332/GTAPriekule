@@ -1,4 +1,8 @@
 import {perf} from './perf-log.js';
+import cls500 from '../data/cars/cls500.bin';
+import cls500Visibility from '../data/cars/cls500.ao.bin';
+import civic from '../data/cars/civic.bin';
+import civicVisibility from '../data/cars/civic.ao.bin';
 import a4 from '../data/cars/a4.bin';
 import a4Visibility from '../data/cars/a4.ao.bin';
 import golf from '../data/cars/golf.bin';
@@ -27,7 +31,7 @@ import g63 from '../data/cars/g63.bin';
 import g63Visibility from '../data/cars/g63.ao.bin';
 import bmw from '../data/cars/bmw.bin';
 import visibility from '../data/cars/bmw.ao.bin';
-export const files={a4:{raw:a4,visibility:a4Visibility},e91:{raw:e91,visibility:e91Visibility},bmw:{raw:bmw,visibility},golf:{raw:golf,visibility:golfVisibility},bora:{raw:bora,visibility:boraVisibility},tt:{raw:tt,visibility:ttVisibility},e39:{raw:e39,visibility:e39Visibility},b6:{raw:b6,visibility:b6Visibility},passat:{raw:passat,visibility:passatVisibility},e90:{raw:e90,visibility:e90Visibility},golf3:{raw:golf3,visibility:golf3Visibility},e36:{raw:e36,visibility:e36Visibility},m4:{raw:m4,visibility:m4Visibility},g63:{raw:g63,visibility:g63Visibility}};
+export const files={cls500:{raw:cls500,visibility:cls500Visibility},civic:{raw:civic,visibility:civicVisibility},a4:{raw:a4,visibility:a4Visibility},e91:{raw:e91,visibility:e91Visibility},bmw:{raw:bmw,visibility},golf:{raw:golf,visibility:golfVisibility},bora:{raw:bora,visibility:boraVisibility},tt:{raw:tt,visibility:ttVisibility},e39:{raw:e39,visibility:e39Visibility},b6:{raw:b6,visibility:b6Visibility},passat:{raw:passat,visibility:passatVisibility},e90:{raw:e90,visibility:e90Visibility},golf3:{raw:golf3,visibility:golf3Visibility},e36:{raw:e36,visibility:e36Visibility},m4:{raw:m4,visibility:m4Visibility},g63:{raw:g63,visibility:g63Visibility}};
 
 // The two variants share the body of the original model. Other cars
 // (including the Getz) are built entirely from code.

@@ -34,6 +34,7 @@ const byte=v=>v>=1?255:v<=0?0:Math.round(v*255),slope=v=>v>=1?32767:v<=-1?-32767
 /** One geometry of [[geometry,matrix,colour]], a part at each step. */
 function*join(parts){
  let n=0,m=0;for(const [g] of parts){n+=g.attributes.position.count;m+=(g.index||g.attributes.position).count}
+ const cavity=parts[0]?.[0].attributes.cavity&&parts.every(([g])=>g.attributes.cavity)?new Uint8Array(n):null;
  const pos=new Float32Array(n*3),nor=new Int16Array(n*4),rgb=new Uint8Array(n*4),index=n>65535?new Uint32Array(m):new Uint16Array(m),turn=new T.Matrix3();
  let o=0,k=0;
  for(const [g,{elements:e},{r,g:green,b}] of parts){
@@ -47,17 +48,19 @@ function*join(parts){
    const X=f[0]*u+f[3]*v+f[6]*w,Y=f[1]*u+f[4]*v+f[7]*w,Z=f[2]*u+f[5]*v+f[8]*w,l=Math.sqrt(X*X+Y*Y+Z*Z)||1;
    nor[c]=slope(X/l);nor[c+1]=slope(Y/l);nor[c+2]=slope(Z/l);rgb[c]=R;rgb[c+1]=G;rgb[c+2]=B;rgb[c+3]=255;
   }
+  if(cavity)cavity.set(g.attributes.cavity.array,o);
   if(ix){const I=ix.array;for(let i=0;i<all;i++)index[k++]=o+I[i]}else for(let i=0;i<all;i++)index[k++]=o+i;
   o+=count;yield;
  }
  const made=new T.BufferGeometry();made.setIndex(new T.BufferAttribute(index,1));
  made.setAttribute('position',new T.BufferAttribute(pos,3));made.setAttribute('normal',new T.BufferAttribute(nor,4,true));made.setAttribute('color',new T.BufferAttribute(rgb,4,true));
+ if(cavity)made.setAttribute('cavity',new T.BufferAttribute(cavity,1,true));
  return made;
 }
 const matrix=new T.Matrix4();
 /** What meshes must have in common to become one that looks the same: null for those that stay alone. */
-const alike=o=>Array.isArray(o.material)||o.isInstancedMesh||o.children.length||o.customDepthMaterial||Object.keys(o.geometry.attributes).sort().join()!=='normal,position'?null
- :[o.material.uuid,o.castShadow,o.receiveShadow,o.renderOrder].join();
+const alike=o=>Array.isArray(o.material)||o.isInstancedMesh||o.children.length||o.customDepthMaterial||!['normal,position','cavity,normal,position'].includes(Object.keys(o.geometry.attributes).sort().join())?null
+ :[o.material.uuid,!!o.geometry.attributes.cavity,o.castShadow,o.receiveShadow,o.renderOrder].join();
 /**
  * The far shape of `auto` from makeCar. It takes some milliseconds, so work(ms) is called in every frame until it returns true.
  * `mesh` is then the new part, for its shaders, and show(on) changes between the two. The meshes it stands for are only taken

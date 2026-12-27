@@ -43,8 +43,8 @@ export function golf3Dash(parent,spec,{redline=4800,paint,kind='golf3'}={}){
 }
 
 /** Hyundai Getz: two greys, a silver console, oval vents and a high lever. */
-export function getzDash(parent,spec,{redline,paint}={}){
- const amber=[.55,1.0,.45],cabin=cabinShell(parent,'getz',{paint,glow:[.035,.07,.03],
+export function getzDash(parent,spec,{redline,paint,civic=false}={}){
+ const amber=civic?[1,.44,.12]:[.55,1.0,.45],cabin=cabinShell(parent,civic?'civic':'getz',{paint,glow:[.035,.07,.03],
   tints:{charcoal:0x35373a,black:0x1b1c1e,trim:0x3c3e42,cloth:0x3c4250,pillar:0xa2a19b,headliner:0xb8b6ae,carpet:0x202124,leather:0x242528},dashTop:.905,dashFront:-.33});
  const {dash,m,look}=cabin,sheet=printSheet(look),silver=look.material(0x9a9da0,{rough:.38,metal:.55});
  const {front}=dashBody(cabin,{top:padTo(cabin.shell,[-.64,.904],[-.50,.916],[-.42,.916],[-.366,.906],[-.338,.886],[-.330,.866],[-.337,.856]),
@@ -64,13 +64,13 @@ export function getzDash(parent,spec,{redline,paint}={}){
  const pull=handbrake(dash.group,m,deck.on(0,.290,.012),{length:.19,grip:m.trim,button:m.black});
  lightSwitch(dash,m,sheet,onFace([-.705,.712,front(-.705,.712)+.006],[-.25,.06,0]),[-.25,.06,0],amber,.021);
  column(dash,m,{sheet});pedals(dash,m,{});
- const panel=instrumentPanel(dash.group,look,m,sheet,{name:'Getz',at:[driver,.872,-.324],limits:{revs:spec.revs,dial:spec.dial,red:redline},glow:amber,rings:silver,ringWidth:.0018,
+ const panel=instrumentPanel(dash.group,look,m,sheet,{name:civic?'Civic':'Getz',at:[driver,.872,-.324],limits:{revs:spec.revs,dial:spec.dial,red:redline},glow:amber,rings:silver,ringWidth:.0018,
   gauges:[['rpm',-.112,-.012,.047],['speed',0,.002,.060],['fuel',.092,.016,.025],['temp',.142,-.020,.025]],needle:0xff6a1f,needleGlow:[1,.35,.05],
   style:{face:['#1b1d20','#101113'],numbers:.66,size:1.0},
   back:part=>part.add(plate(.392,.145,.05,.01),m.black,[0,-.012,0]),
   lcd:[.0,-.040,.034,.012,(c,{gear,trip,w,h})=>{c.fillStyle='#1c1206';c.fillRect(0,0,w,h);text(c,trip,w*.36,h*.54,h*.78,'#ffbe5c',w*.62);text(c,gear,w*.84,h*.54,h*.86,'#ffbe5c')},7600],telltales:[.092,-.045]});
- const wheel=steeringWheel(dash.group,look,m,sheet,{name:'Getz wheel',radius:.185,thick:[.0150,.0175],rests:[[.42,.010],[pi-.42,.010]],stitch:false,grip:m.leather,cast:m.trim,castDepth:.018,
+ const wheel=steeringWheel(dash.group,look,m,sheet,{name:civic?'Civic wheel':'Getz wheel',radius:.185,thick:[.0150,.0175],rests:[[.42,.010],[pi-.42,.010]],stitch:false,grip:m.leather,cast:m.trim,castDepth:.018,
   spokes:[[-60,46],[60,46],[118,40],[172,30],[172,2],[128,-4],[96,-36],[90,-84],[104,-142],[74,-160],[56,-108],[40,-70],[-40,-70],[-56,-108],[-74,-160],[-104,-142],[-90,-84],[-96,-36],[-128,-4],[-172,2],[-172,30],[-118,40]],
-  pad:[[-60,48],[0,55],[60,48],[80,30],[78,-10],[56,-50],[0,-68],[-56,-50],[-78,-10],[-80,30]],padMat:m.trim,badge:'hyundai',badgeSize:.028,badgeRatio:.62,badgeY:.006,horn:-.040});
- return complete(cabin,{name:'Getz',wheel,panel,shift,brake:pull});
+  pad:[[-60,48],[0,55],[60,48],[80,30],[78,-10],[56,-50],[0,-68],[-56,-50],[-78,-10],[-80,30]],padMat:m.trim,badge:civic?'honda':'hyundai',badgeSize:.028,badgeRatio:.62,badgeY:.006,horn:-.040});
+ return complete(cabin,{name:civic?'Civic':'Getz',wheel,panel,shift,brake:pull});
 }
