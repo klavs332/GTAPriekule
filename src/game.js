@@ -549,7 +549,7 @@ async function run(){
  const pad=gamepad(undefined,id=>padBinds.keys(id));let away=false,onPad=false;
  const padBinds=keyBinds({saved:read('pultspogas'),save:text=>save('pultspogas',text),list:padActions,ok:padFree,share:padShare,name:n=>labels(pad.id)[n]||''}),keyList=keySetup(binds,padBinds);
  const pressFor=id=>(onPad?padBinds:binds).label(id);
- const menus=padMenu({close:()=>panel(''),back:()=>paused==='career'?mode.stepBack():paused==='map'&&map.back(),open:name=>name==='career'?mode.toggle():name==='howto'?mode.guide():panel(name),zoom:closer=>$(closer?'plus':'minus').click(),tab:turnTab});
+ const menus=padMenu({close:()=>panel(''),back:()=>paused==='career'?mode.stepBack():paused==='map'&&map.back(),open:name=>name==='career'?mode.toggle():name==='howto'?mode.guide():panel(name),aimMap:map.aimPad,zoom:closer=>$(closer?'plus':'minus').click(),tab:turnTab});
  // A steering wheel, pedals and a shifter: wheel.js. The gear lever of the player: gearbox.js.
  const rig=wheel({saved:read('sture'),save:text=>save('sture',text)}),box=gearbox({manual:read('karba')==='manuala',save:on=>save('karba',on?'manuala':'automats')});
  const force=ffb({turned:()=>rig.value('steer'),saved:read('speks'),save:text=>save('speks',text),facing:()=>rig.facing,
@@ -1442,7 +1442,7 @@ async function run(){
   perf.where(car.x,car.z,car.speed,passing.cars.length,others.length,task,world.early);
    perf.to('mazā karte');map.radar(target,net.town?around().concat(rivals):others);
    if(!cover.first())world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
-     {i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:puffing>=0?BREAK.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,races:mode.races},mode.smoke(others,film.active),course,mode.driftTrack,calmTown()?passing:null);
+     {look:pad.active&&!story.held&&!film.active?pad:null,i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:puffing>=0?BREAK.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,races:mode.races},mode.smoke(others,film.active),course,mode.driftTrack,calmTown()?passing:null);
    }finally{putBack();car.thud=0}
    if(story.rolling)for(const blow of world.crashHits()){
      sound.rollover(blow);
