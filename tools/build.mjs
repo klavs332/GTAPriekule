@@ -68,7 +68,7 @@ const texts=[...parts.values()].map(names=>{
   const small=packed(bytes);
   return {text:(small||bytes).toString('base64'),open:`<script type="text/plain" class="dati" data-id="${id}"${small?' data-packed="1"':''} data-files="${names.map(n=>n+' '+files.get(n).length).join()}">`};
 });
-const game='/*spele*/'+out.outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
+const game='/*spele*/if(window.canPlay){'+out.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')+'\n}';
 const html=read('src/index.html')
 .replace('/*STREAM*/',()=>loader.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'))
 .replace('/*CSS*/',()=>read('src/style.css'))

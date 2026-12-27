@@ -12,6 +12,8 @@
 
 ## Sākuma lapa
 
+Android, iPhone un datorā spēle jāatver instalētās lietotnes logā. `src/loader.js` pirms sākuma lapas un tiešajām saitēm pārbauda `display-mode: standalone` vai iPhone pazīmi `navigator.standalone`. Pārlūka cilnē `src/install.js` rāda instalēšanas soļus vai pārlūka piedāvāto pogu. Pilnekrāns, instalēšanas apstiprinājums, istabas saite un `?xbox` šo pārbaudi neapiet. Arī vienā failā iebūvēto kodu palaiž tikai pēc šīs pārbaudes. Xbox konsolei Edge paliek pieejams, jo instalēšanu atbalsta tikai daļa ierīču.
+
 Atverot spēli bez saites uz vietu vai istabu, vispirms ir sākuma lapa (`#front`). Kamēr spēlētājs raksta vārdu un iestata, fonā notiek vieglais darbs: lejupielāde, spēles koda palaišana un soļi no `src/ahead.js` (auto modeļi, zemes attēli, lapotnes, koku formas, māju virsmas, ievērojamās ēkas). Datorā pēc tam turpat top arī pilsēta (`makeWorld`) un tās šeideri (`shadersAhead()` failā `src/world.js`): īstā datorā no 41 s ielādes 37 s bija šeideri un tikai 3 s pilsēta. Telefonā pilsētu būvē tikai pēc **Spēlēt**, jo citādi lapa bremzētu. Pēc klikšķa ielādes ekrāns parāda to, kas vēl nav gatavs.
 
 - Lapa nāk kopā ar HTML pirms spēles, tāpēc `src/start-page.js` nedrīkst importēt `three`, `town.js`, `career.js`, `cars.js` vai `device.js`. Auto nosaukumus un jaunumus ieliek `tools/start-facts.mjs`.
@@ -31,7 +33,7 @@ Xbox sākuma lapā iepriekš neizveido pilsētu un fonā neielādē rezerves aut
 
 Ja abi WebGL 2 pieprasījumi neizdodas, tikai Xbox režīmā ieslēdzas `src/basic-renderer.js`. Tas saglabā karti, auto un braucēja kameru, bet vienkāršo pilsētas skatu un ielādē ēkas pa daļām (sk. [pilseta.md](pilseta.md)). `src/webgl1-renderer.js` zīmē ar WebGL 1. Ja arī šādu kontekstu nevar iegūt, `src/software-renderer.js` zīmē trijstūrus ar dziļuma buferi un izvada attēlu caur Canvas 2D. Skata tālums ir 135 m, kokiem ir vienkāršāki vainagi, sacīkšu zīme un aplis ir vienā attēlā. Nav spoguļu atspīdumu, pēcapstrādes un filmu. Izvēlnes un instrumenti saglabā ekrāna izšķirtspēju.
 
-Xbox režīmā `src/loader.js` izvēlas `/manifest.webmanifest?xbox`. Ja pārlūks atļauj instalēt tīmekļa lietotni, tā atver `/?xbox` un prasa pilnekrānu. Abiem manifestiem ir viens lietotnes identifikators. Pārlūka pārbaude `?xbox` izmanto imitētu pulti un instalēšanas piedāvājumu. Tā arī pārbauda braukšanu, ja pārlūks atsaka pilnekrānu un pirmo WebGL 2 pieprasījumu. Pārbaude `?xbox&atrs` atstāj tikai WebGL 1, bet `?xbox=1&atrs=1` testa laikā liedz abus WebGL kontekstus un salīdzina attēlu pirms un pēc gāzes nospiešanas.
+Xbox konsolē `src/loader.js` izvēlas `/manifest.webmanifest?xbox`. Ja pārlūks atļauj instalēt tīmekļa lietotni, tā atver `/?xbox` un prasa pilnekrānu. Abiem manifestiem ir viens lietotnes identifikators. Pārlūka pārbaude `?xbox` imitē konsoli, pulti un instalēšanas piedāvājumu. Tā arī pārbauda braukšanu, ja pārlūks atsaka pilnekrānu un pirmo WebGL 2 pieprasījumu. Pārbaude `?xbox&atrs` atstāj tikai WebGL 1, bet `?xbox=1&atrs=1` testa laikā liedz abus WebGL kontekstus un salīdzina attēlu pirms un pēc gāzes nospiešanas.
 
 ## Pārcelšanās uz nfspriekule.lv
 

@@ -16,7 +16,7 @@ import {padMenu} from './pad-menu.js';
 import {padActions,padFree,padShare} from './pad-binds.js';
 import {keyBinds} from './key-binds.js';
 import {gonka,trials} from './ligo.js';
-import {steps as installSteps,platform,installed} from './install.js';
+import {installed} from './install.js';
 const SKIP='priekule.uzreiz',TAB='priekule.lapa',QUIET=700,EVERY=10000,LIGHT=.8; // LIGHT: of the bar, when the town begins
 const $=id=>document.getElementById(id),online=/^https?:$/.test(globalThis.location?.protocol);
 const esc=text=>String(text??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -132,14 +132,13 @@ export function startPage(facts){
    ${block('Subtitri ainās',pick('subtitri',[['ja','Rāda'],['ne','Nerāda']],read('subtitri')==='ne'?'ne':'ja'))}${online?block('Citi spēlētāji pilsētā',pick('viens',[['ne','Redzami'],['ja','Braukt vienam']],read('viens')==='ja'?'ja':'ne')):''}`}],
   konts:['Konts',()=>accountHTML()+`<p id="startAccountSay" role="status">${esc(note)}</p>`],
   jaun:['Kas jauns',()=>`<div class="news">${facts.news.map(u=>`<div><h3>${esc(u.title)}</h3><small>Versija ${esc(u.version)} · ${esc(u.date)}</small>${u.changes.map(([group,...lines])=>`<h4>${esc(group)}</h4><ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`).join('')}</div>`).join('')}</div><p>Vecākas versijas ir spēlē, pauzes izvēlnē pie “Kas jauns”.</p>`],
-  ikona:['Uz sākuma ekrānu',()=>`<p>Spēle atveras pa visu ekrānu, bez pārlūka joslām.</p>${window.installOffer?button('Pievienot','data-do="install"','gold'):`<ol class="how">${installSteps[platform()].map(s=>`<li>${s}</li>`).join('')}</ol>`}`],
-  vel:['Vēl',()=>`<div class="tiles">${MORE.filter(k=>k!=='ikona'||touch&&online&&!installed()).map(k=>button(sections[k][0],`data-tab="${k}"`)).join('')}</div>`]
+  vel:['Vēl',()=>`<div class="tiles">${MORE.map(k=>button(sections[k][0],`data-tab="${k}"`)).join('')}</div>`]
  };
- const MORE=['saves','graf','vad','skana','spele','konts','jaun','ikona'];
+ const MORE=['saves','graf','vad','skana','spele','konts','jaun'];
  const ICONS={play:'M8 5l11 7-11 7z',kopa:'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm8 0a3 3 0 1 0 0-6M2 19c0-4 2-5 6-5s6 1 6 5m2-5c4 0 6 1 6 5',lideri:'M7 4h10v5a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4 5m10-5h4c0 4-2 5-4 5m-5 3v5m-4 1h8',vel:'M4 7h16M4 12h16M4 17h16'};
  if(!Object.hasOwn(sections,tab))tab='play';
- const side=Object.keys(sections).filter(k=>!['vel','ikona'].includes(k));
- $('startFrame').innerHTML=`<header><div><h1>NFS Priekule</h1><small>Brauc pa īstu Priekuli pārlūkā</small></div><div class="two">${button('Kas jauns','data-tab="jaun"','edge wide')}${document.fullscreenEnabled&&!touch?button('Pilnekrāns','data-do="full"'):''}${konts.available?button('','data-tab="konts" id="startWho"'):''}</div></header>
+ const side=Object.keys(sections).filter(k=>k!=='vel');
+ $('startFrame').innerHTML=`<header><div><h1>NFS Priekule</h1><small>Brauc pa īstu Priekuli</small></div><div class="two">${button('Kas jauns','data-tab="jaun"','edge wide')}${document.fullscreenEnabled&&!touch?button('Pilnekrāns','data-do="full"'):''}${konts.available?button('','data-tab="konts" id="startWho"'):''}</div></header>
   <div id="startTabs" role="tablist" aria-label="Sadaļas">${side.map(k=>`<button type="button" role="tab" data-tab="${k}">${sections[k][0]}</button>`).join('')}</div><section id="startBody" role="tabpanel"></section>`;
  $('startDock').innerHTML='<h1>NFS<br>PRIEKULE</h1><button type="button" id="startDockGo" class="gold"><span>Spēlēt</span><small></small><i></i></button>';
  $('startMenu').innerHTML=Object.keys(ICONS).map(k=>`<button type="button" role="tab" data-tab="${k}"><svg viewBox="0 0 24 24"><path d="${ICONS[k]}"/></svg>${k==='kopa'?'Kopā':sections[k][0]}</button>`).join('');
