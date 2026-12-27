@@ -3,7 +3,8 @@
 //   cover.jump(title,where)   until the pictures come quickly again; the game stands still meanwhile
 //   cover.wait(title,ready)   until ready() says so or hide() is called; `over` also lies above an open panel
 const LEAST=450,MOST=2500,QUICK=70,CALM=3; // ms: shown at least and at most, a quick frame, and how many of them in a row
-export function cover($){
+/** `near()` tells whether what he will see there has come back to memory. */
+export function cover($,near=()=>true){
  let now=null;
  const show=job=>{
   now={since:null,last:0,quick:0,drawn:false,...job};
@@ -31,7 +32,7 @@ export function cover($){
    if(paused)return me.hide(); // the player has opened a menu
    if(now.since===null||time<now.since){now.since=now.last=time;return}
    now.quick=time-now.last<QUICK?now.quick+1:0;now.last=time;
-   const shown=time-now.since;if(shown>=LEAST&&now.quick>=CALM||shown>=MOST)me.hide();
+   const shown=time-now.since;if(shown>=LEAST&&now.quick>=CALM&&near()||shown>=MOST)me.hide();
   }
  };
  return me;

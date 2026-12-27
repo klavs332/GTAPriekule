@@ -79,10 +79,13 @@ test('The server adds the reports up, keeps them and refuses what did not come f
     fs.writeFileSync(path.join(dir,'ravieni.json'),'{bojāts');assert.deepEqual(hitchSums(dir).show(),[]);
   }finally{fs.rmSync(dir,{recursive:true})}});
 test('Cards and browsers are known by their short name only',()=>{
-  for(const [full,short] of [[M.karte,'RTX 3060'],['ANGLE (AMD, AMD Radeon RX 6600 XT Direct3D11 vs_5_0)','Radeon RX 6600 XT'],['ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11)','UHD Graphics 620'],['ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x9A49) Direct3D11)','Iris Xe Graphics'],['Apple GPU','Apple GPU'],['ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)','Apple M2 Pro'],['Adreno (TM) 740','Adreno 740'],['Mali-G78 MP14','Mali-G78'],['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))','bez videokartes'],['Jānis <b>','cita'],[undefined,'nav zināma']])assert.equal(cardFamily(full),short,full);
+  for(const [full,short] of [[M.karte,'RTX 3060'],['ANGLE (AMD, AMD Radeon RX 6600 XT Direct3D11 vs_5_0)','Radeon RX 6600 XT'],['ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11)','UHD Graphics 620'],['ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x9A49) Direct3D11)','Iris Xe Graphics'],['Apple GPU','Apple GPU'],['Apple GPU 390x844','Apple GPU 390x844'],['ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)','Apple M2 Pro'],['Adreno (TM) 740','Adreno 740'],['Mali-G78 MP14','Mali-G78'],['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))','bez videokartes'],['Jānis <b>','cita'],[undefined,'nav zināma']])assert.equal(cardFamily(full),short,full);
   assert.deepEqual(['Mozilla/5.0 (iPhone; CPU) CriOS/140 Safari/604','Chrome/140 Safari/537 Edg/140','Gecko/20100101 Firefox/146.0','Version/18 Safari/605',undefined].map(browserOf),['iOS','Edge','Firefox','Safari','cits'])});
 test('The report names the heaviest cause first and compares the versions',()=>{
   const s=hitchSums();s.put(sums(1000,[['satiksme',9,900,90],['skaņa',90,400,20]]),'Chrome/1');s.put({...sums(1000,[['satiksme',1,30,40]]),versija:'0.300'},'Chrome/1');
   const text=report(s.show());assert.ok(text.indexOf('satiksme')<text.indexOf('skaņa'));assert.ok(text.indexOf('0.300')<text.indexOf('0.276'));assert.equal(report([]),'Skaitītājā vēl nekā nav.');
   assert.equal(report(s.show().map(r=>r.versija===M.versija?{...r,versija:'1.276'}:r)),text);
   assert.equal(total(s.show()).ravieni,100);assert.equal(over([90,0,0,0,0,0,0,0,0,9,0,0,0,1],.05),50);assert.equal(over([100,0,0,0,0,0,0,0,0,0,0,0,0,0],.01),6)});
+test('what happened once is told first and once',()=>{
+ const {count,run}=bench();count.tell('nokrita, Priekule');run(1500);assert.equal(count.take().c[0][0],'nokrita, Priekule');
+ run(1500);assert(!count.take().c.some(([k])=>k.startsWith('nokrita')))});

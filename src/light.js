@@ -484,6 +484,8 @@ export function lights(scene,renderer){
   * and the first look at each kind of thing would then stop the picture. One thing of every kind is drawn into a tiny map, in the next
   * picture: only there three.js knows how many lights there are, and with another number it would build other shaders.
   */
+ /** Both maps are drawn anew in the next frame: houses have come back to where he has jumped, see paging.js. */
+ update.anew=()=>{X=farX=Infinity};
  update.prime=world=>{
   const kinds=new Map(),{light}=background(1,box(1),new T.WebGLRenderTarget(4,4),()=>{}),{shadow}=light,old=[];
   world.traverse(o=>{

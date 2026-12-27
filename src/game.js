@@ -17,7 +17,7 @@ import {CALM,FAST,evenPace,screenWatch} from './quality.js';
 import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,rainy,rememberRain,seasonLink} from './season.js';
-import {touch,level,poor,ultra,plus,graphicsChoice,phoneChoice,below,nameOf,slept,stepDown,phoneFallback,takeFall,underway,diedWhere,sceneWatch,cardName} from './device.js';
+import {touch,apple,level,poor,ultra,plus,graphicsChoice,phoneChoice,below,nameOf,slept,stepDown,phoneFallback,takeFall,underway,diedWhere,sceneWatch,cardName} from './device.js';
 import {xbox,guestName} from './xbox.js';
 import {graphicsKinds,graphicsNames,graphicsSays} from './graphics-choice.js';
 import {frameMeter,framePanel} from './fps.js';
@@ -348,8 +348,8 @@ async function run(){
  const recorder=perfPanel({find:$,read,save,address:location.href,say:notify,info:()=>({versija:updates[0].version,grafika:ultra?drawn:poor?'poor':level,ziema:winter,telefons:touch,ekranaHz:hertz,kadruIzvele:rate,videokarte:cardName(),
    parluks:navigator.userAgent,kodoli:navigator.hardwareConcurrency||0,atminaGB:navigator.deviceMemory||0,ekrans:[globalThis.screen.width,globalThis.screen.height,devicePixelRatio],attels:[$('scene').width,$('scene').height]})});
  // Why the frames of all players are uneven, in sums without a name. Always on, for everybody.
- {const counter=hitchCount();if(sendHitches(counter,()=>({versija:updates[0].version,grafika:ultra?drawn:poor?'poor':level,telefons:touch,ziema:winter,karte:counter.card,
-  b:[world.sharp,world.far,steady.every>1?1:0].map(v=>Math.round(v*100))})))perf.count(counter)}
+ {const counter=hitchCount();if(sendHitches(counter,()=>({versija:updates[0].version,grafika:ultra?drawn:poor?'poor':level,telefons:touch,ziema:winter,karte:counter.card+(apple?` ${Math.min(globalThis.screen.width,globalThis.screen.height)}x${Math.max(globalThis.screen.width,globalThis.screen.height)}`:''),
+  b:[world.sharp,world.far,steady.every>1?1:0].map(v=>Math.round(v*100))}))){perf.count(counter);if(diedWhere())counter.tell('nokrita, '+diedWhere())}}
  // How strong the opponents of the career are, see difficulty.js. A race that is on keeps what it began with.
  let difficulty=Object.hasOwn(levels,read('grutiba'))?read('grutiba'):NORMAL;
  function showLevel(){
@@ -448,7 +448,7 @@ async function run(){
  window.addEventListener('click',wakeSound,{capture:true});
  // The acted scenes, see film/player.js. A weak phone keeps the talk instead.
  const filmed=sceneWatch(storage,document);
- const cover=loadingAgain($);
+ const cover=loadingAgain($,()=>world.near);
  const noFilms=poor||world.basicView;
  const film=films({cover,world,sound,$,read,save,fits:!noFilms,floor:groundHeight,golf:()=>world.peer('rival-spainis'),vehicle:()=>({kind:car.kind,look:looks(car.kind)}),
   at:()=>({x:car.x,z:car.z,dir:car.dir,speed:0}),

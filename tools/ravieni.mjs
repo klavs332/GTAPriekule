@@ -48,6 +48,7 @@ export function report(rows,{least=600}={}){
     const own=rows.filter(r=>!!r.telefons===phone);if(!own.length)continue;const t=total(own);
     say('\nKāpēc '+(phone?'telefonā':'datorā')+', smagākais pirmais:');
     say(table(['','zudis','reizes','vidēji','garākais'],[...t.c].sort((a,b)=>b[1][1]-a[1][1]).slice(0,16).map(([k,[n,lost,worst]])=>[k,n1(100*lost/(t.zuda||1))+' %',n,Math.round(lost/n)+' ms',worst+' ms'])));
+    const fell=[...t.c].filter(([k])=>k.startsWith('nokrita'));if(fell.length)say('Spēle nokrita: '+fell.map(([k,[n]])=>k.slice(9)+' '+n+' x').join('; '));
     const spots=[...t.p].filter(([,v])=>v[0]>2).sort((a,b)=>b[1][1]-a[1][1]).slice(0,8);
     if(spots.length)say('Vietas (x, z, kvadrāts 60 m): '+spots.map(([k,[n]])=>k.replace(',',', ')+': '+n+' x').join('; '));
   }

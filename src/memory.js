@@ -49,3 +49,36 @@ export function packNormals(root){
   g.setAttribute('normal',new T.BufferAttribute(small,3,true));
  });
 }
+const STILL=/^src\/(?:buildings|landmarks|props|verges|flats|centre-blocks|shops|yards|liepajas-yards)\.js$/;
+/** Room for `count` corners in steps of four numbers. Apple's chips read nothing in between: there the browser makes a wider copy of its own and keeps both. */
+function wide(from,Type,write){
+ const {itemSize,count,normalized}=from,array=new Type(count*4);
+ for(let i=0;i<count;i++)for(let k=0;k<itemSize;k++)array[i*4+k]=write(from.array[i*itemSize+k]);
+ const data=new T.InterleavedBuffer(array,4);
+ return {data,attribute:new T.InterleavedBufferAttribute(data,itemSize,0,normalized)};
+}
+/** How the corners of one shape are kept on a phone: colours in half the bits, everything in steps the chip can read. Exported for the test. */
+export function slimShape(g){
+ for(const [name,a] of Object.entries(g.attributes)){
+  // What falls over is bent again and again, and the places of the corners are asked for by look.js.
+  if(name==='position'||a.isInterleavedBufferAttribute||a.isInstancedBufferAttribute||a.usage!==T.StaticDrawUsage||a.count<3)continue;
+  let source=a;
+  if(name==='color'&&a.array instanceof Float32Array&&(a.itemSize===3||a.itemSize===4)){
+   const {data,attribute}=wide(a,Uint16Array,T.DataUtils.toHalfFloat);data.isFloat16BufferAttribute=true;g.setAttribute(name,attribute);source=data;
+  }else if(a.itemSize===3&&(a.array instanceof Int8Array||a.array instanceof Uint8Array)){
+   const {data,attribute}=wide(a,a.array.constructor,v=>v);g.setAttribute(name,attribute);source=data;
+  }
+  // Once it is on the graphics card nobody reads it again.
+  source.onUpload(()=>{source.array=new source.array.constructor(0)});
+ }
+}
+/** The town stands still, so a phone keeps its colours, directions and pictures' places only on the graphics card. Call it when all of it is built. */
+export function slimTown(scene){
+ if(!light&&!touch)return;
+ const done=new Set();
+ // The tower is sawn up when he drives into it.
+ for(const top of scene.children)if(STILL.test(top.userData.source)&&top.name!=='Pils tornītis')top.traverse(o=>{
+  const g=o.geometry;if(!g||o.isInstancedMesh||g.isInstancedBufferGeometry||done.has(g))return;
+  done.add(g);if(!g.boundingSphere)g.computeBoundingSphere();slimShape(g);
+ });
+}
