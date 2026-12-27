@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.327',date:'27.12.2026.',title:'Velta ir 9.: Parka kvartāls, Piecas ielas un Veltas loks',changes:[
+  ['Veltas sacīkstes',
+   'Velta melnajā sarakstā tagad ir 9. un brauc savas trases',
+   'Pirms viņas ir četras sacīkstes: izkrišana Parka kvartāls, nakts sprints Piecas ielas, Kiwi aplis un Drags 5 pret Elīnu',
+   'Uzvari jebkuras trīs, un Velta tevi pieņems',
+   'Pati Velta brauc Piecas ielas pretējā virzienā un trīs apļus pa Veltas loku']
+ ],numbers:[['Pirms Veltas jāuzvar','1 parasta','3 no viņas 4'],['Veltas trase','1,4 km','1,8 km']],
+ tip:'Parka kvartālā katrā aplī izkrīt pēdējais, tāpēc sargā savu vietu līdz līnijai.'},
  {version:'1.326',date:'27.12.2026.',title:'Telefonā vairāk vietas ceļam — Martas zvani, uzaicinājumi un līkumi',changes:[
   ['Telefonā vairāk vietas ceļam',
    'Turot telefonu guļus, Martas zvanu vari pieņemt ar zaļo klausuli vai noraidīt ar sarkano. Bez skaņas Martas teiktais parādās pa divām rindām',
