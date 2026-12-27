@@ -196,6 +196,8 @@ try {
   const pre = await fetch(B + '/api/zinojums', {method: 'OPTIONS', headers: from})
   assert.deepEqual([pre.status, pre.headers.get('access-control-allow-origin'), pre.headers.get('access-control-allow-credentials')], [204, G, 'true'])
   assert.equal((await fetch(B + '/api/stavoklis', {headers: {...from, Cookie: boss.c}})).headers.get('access-control-allow-origin'), null)
+  const N = 'https://nfspriekule.lv'
+  assert.equal((await fetch(B + '/api/zinojums', {method: 'OPTIONS', headers: {Origin: N}})).headers.get('access-control-allow-origin'), N)
   const spot = is(await go(null, 'POST', 'zinojums', told2, from), 201).id
   let r = (await see(boss)).items.find(i => i.id === spot)
   assert.deepEqual([r.title, r.kind, r.user, r.stage, r.saite, r.vieta, r.dati, r.images.length], ['Raiņa iela 5: Žogs par augstu', 'vietas', 'spele', 'jauns', link, true, undefined, 1])

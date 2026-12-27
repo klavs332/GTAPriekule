@@ -499,7 +499,27 @@ function muzika(game,packed){
   };
 }
 
-export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,packedRadio=radio}){
+/** The old address and the new one. PARCELTS=1 (server/domens.sh) makes the old one send everybody on. */
+export const MOVE={from:'priekule.autobums.lv',to:'https://nfspriekule.lv'};
+/** A plain redirect would lose the progress of every guest, because the browser keeps it for each address apart. So this page
+ * takes it along behind the #, where src/move-in.js picks it up. Nothing is erased here. Firefox takes links of up to 1 MB:
+ * if there is more, the largest ghosts stay behind. */
+export const movePage=to=>`<!DOCTYPE html><html lang="lv"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>NFS Priekule</title><link rel="canonical" href="${to}/">
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;text-align:center;background:#15161b;color:#fff;font:18px system-ui,sans-serif}a{color:#ffd34d}</style>
+<p>Spēle tagad ir <a id="a" href="${to}/">${to.replace('https://','')}</a></p>
+<script>(function(){
+var to=${JSON.stringify(to)},l=location,path=l.pathname+l.search,hash=l.hash,d={},i,k;
+if(l.pathname==='/parcelt'){path=new URLSearchParams(l.search).get('uz')||'/';if(path[0]!=='/')path='/';i=path.indexOf('#');hash=i<0?'':path.slice(i);if(i>=0)path=path.slice(0,i)}
+try{for(i=0;i<localStorage.length;i++){k=localStorage.key(i);d[k]=localStorage.getItem(k)}}catch(e){}
+function text(){return new TextEncoder().encode(JSON.stringify({h:hash,d:d}))}
+var ghosts=Object.keys(d).filter(function(k){return /^priekule\\.(s[23]\\.)?spoks\\./.test(k)}).sort(function(a,b){return d[a].length-d[b].length}),b=text(),size=b.length,s='',n;
+if(size>675000){while(size>675000&&ghosts.length){k=ghosts.pop();size-=k.length+d[k].length;delete d[k]}b=text()}
+for(n=0;n<b.length;n+=8192)s+=String.fromCharCode.apply(null,b.subarray(n,n+8192));
+var sent=btoa(s).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
+var url=to+path+'#parcelt='+sent;document.getElementById('a').href=url;l.replace(url);
+})()</script></html>`;
+
+export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,packedRadio=radio,move=null}){
   const page=load(game,data);tidy();
   const leaders=leaderboards(data),live=presence(),konti=accounts(data),posts=new Map(),felt=hitchSums(data),reports=new Map(),music=muzika(game,packedRadio);
   const rooms=new Map(),clients=new Set(),addresses=new Map(),started=performance.now();
@@ -602,6 +622,11 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,pa
     if(url==='/health'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,players:[...rooms.values()].reduce((n,r)=>n+r.players.size,0),live:live.count(),races:[...rooms.values()].reduce((n,r)=>n+!!r.meet+(r.runs?.size||0),0),konti:!!data,...req.headers['x-forwarded-for']?{}:{serveris:state()}}));return}
     if(url==='/icon.png'&&page.icon){res.setHeader('Cache-Control','max-age=86400');res.setHeader('Content-Type','image/png');res.end(page.icon);return}
     if(url==='/manifest.webmanifest'&&page.icon){res.setHeader('Content-Type','application/manifest+json');res.end(req.url==='/manifest.webmanifest?xbox'?XBOX_MANIFEST:MANIFEST);return}
+    // Pages that are still open at the old address keep their connection and their files, only a new visit goes on.
+    if(move&&req.headers.host===move.from&&(url==='/'||url==='/Priekule.html'||url==='/parcelt')){
+      res.setHeader('Access-Control-Allow-Origin',move.to);res.setHeader('Cache-Control','no-store');
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(req.method==='HEAD'?undefined:movePage(move.to));return;
+    }
     const file=page.files?.get(url);
     if(file){
       if(!accepts(req.headers['accept-encoding'],'br')){res.writeHead(406).end();return}
@@ -914,7 +939,7 @@ else if(started){
   const game=process.env.GAME||[path.join(here,'Priekule.html'),path.join(here,'..','Priekule.html')].find(f=>fs.existsSync(f));
   if(!game){console.error('Nav atrasts Priekule.html');process.exit(1)}
   const port=Number(process.env.PORT)||8080,host=process.env.HOST||'127.0.0.1';
-  const server=createServer({game,data:process.env.STATE_DIRECTORY,trustProxy:process.env.TRUST_PROXY==='1'});
+  const server=createServer({game,data:process.env.STATE_DIRECTORY,trustProxy:process.env.TRUST_PROXY==='1',move:process.env.PARCELTS==='1'?MOVE:null});
   server.listen(port,host,()=>console.log(`Priekule: http://${host}:${port}`));
   for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>server.stop().then(()=>process.exit(0)));
 }

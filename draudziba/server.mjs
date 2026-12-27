@@ -27,7 +27,7 @@ const IMAGE_MAX = 4 * 1024 * 1024
 const IMAGES_TOTAL = 2 * 1024 ** 3
 const DAY = 864e5
 // Spēles lapa, no kuras pieņem “Ziņot par vietu” arī bez uzaicinājuma. Autors tad ir “No spēles”.
-const GAME = process.env.SPELE_ADRESE || 'https://priekule.autobums.lv'
+const GAMES = process.env.SPELE_ADRESE ? [process.env.SPELE_ADRESE] : ['https://nfspriekule.lv', 'https://priekule.autobums.lv']
 const REPORT_IMAGE_MAX = 2 * 1024 * 1024
 const NOBODY = 'spele'
 const SITE = process.env.ADRESE || 'https://draudziba.autobums.lv'
@@ -305,7 +305,8 @@ async function saveImage(b, type, user) {
 
 // Poga “Ziņot par vietu” spēlē. Sūtītājs var būt jebkurš spēlētājs, tāpēc te ir stingrākas robežas.
 async function report(req, res) {
-  if (req.headers.origin !== GAME) fail(403, 'Ziņojumus pieņem tikai no spēles.')
+  const GAME = req.headers.origin
+  if (!GAMES.includes(GAME)) fail(403, 'Ziņojumus pieņem tikai no spēles.')
   res.setHeader('Access-Control-Allow-Origin', GAME)
   res.setHeader('Access-Control-Allow-Credentials', 'true')
   res.setHeader('Vary', 'Origin')
