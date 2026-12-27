@@ -502,6 +502,11 @@ function test(){
       let top=speed();for(let i=0;i<75;i++){run(1);top=Math.max(top,speed())}
       return top;
      }
+     // Take the Golf before its preview starts. Changing places must cancel that request.
+     press('ArrowRight');press('Enter');
+     check(!el('stalls').hidden&&localStorage.getItem('priekule.car')==='bora','a quick choice does not build the whole car on the key press');
+     press('ArrowLeft');run(3);
+     check(!el('stalls').hidden&&localStorage.getItem('priekule.car')==='bora'&&here()==='','leaving the selected place cancels the exit');
      press('ArrowRight');press('Enter');let top=exitSpeed();
      check(el('stalls').hidden&&localStorage.getItem('priekule.car')==='golf'&&top>5&&el('speed').textContent==='0','the Golf rolls out '+top);
      garages();const [first]=el('cars').children,bora=el('cars').children[2];check(bora.textContent.includes('1. vieta')&&first.textContent.includes('atpirkt par 900 €')&&!first.disabled,'the list says where: '+first.textContent);
@@ -537,7 +542,11 @@ function test(){
      press('Escape');press('Escape');press('KeyO');check(el('careerParts').textContent.includes('kompresors ✓')&&!el('careerParts').textContent.includes('turbīna'),'supercharger in the career menu');press('KeyO');
      // Another car from the garage is served at once as well.
      garages();[...el('cars').children].find(b=>b.dataset.car==='golf').click();check(!el('stalls').hidden&&el('stalls').dataset.car==='golf','the list leads to its garage');
-     press('Enter');run(4);press('KeyE');run(2);check(localStorage.getItem('priekule.car')==='golf'&&el('stalls').hidden,'in the Golf');
+     press('Enter');
+     // Wait for the model before skipping the roll-out. While the hangar is open E still means "take".
+     for(const end=performance.now()+9000;!el('stalls').hidden&&performance.now()<end;)run(1);
+     check(localStorage.getItem('priekule.car')==='golf'&&el('stalls').hidden,'in the Golf');
+     run(4);press('KeyE');run(2);
      // The row of garages stays by the paint shop. Return to Hades Garage in the Golf.
      press('KeyM');el('address').value='Hades Garage';el('find').requestSubmit();el('racePop').lastChild.click();run(2);
      check(!el('shop').hidden&&names().includes('Taisnais izpūtējs')&&!names().includes('kompresors'),'the Golf has its own list: '+names()+el('toast').textContent);

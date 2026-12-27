@@ -266,14 +266,14 @@ if(ultra){
   glass:`
    vec3 dye=vec3(.004,.007,.008);
    ${heated}
-   vec4 pane=windowpane(dye*nightState[0].w,face,eye,gl_FrontFacing?.46:.82);
+   vec4 pane=windowpane(dye*nightState[0].w,face,eye,gl_FrontFacing?.46:.82,carPoint);
    outgoingLight=pane.rgb;diffuseColor.a=pane.a;
   `,
   chrome:coating.chrome.replace(/outgoingLight=outgoingLight\*\.19[^;]*;/,'outgoingLight=outgoingLight*.08+env*vec3(.80,.815,.83)*(.84+.16*fresnel)+sunGlint(face,eye,.05)*.2;'),
   bright:'outgoingLight=outgoingLight*.08+env*vec3(.80,.815,.83)*(.84+.16*fresnel)+sunGlint(face,eye,.05)*.2;',
   gloss:'outgoingLight=outgoingLight*.9+env*(.045+.955*fresnel)+sunGlint(face,eye,.03)*.02;',
   alloy:'outgoingLight=outgoingLight*.46+env*(.30+.40*fresnel)+sunGlint(face,eye,.18)*.09;',
-  clear:'vec4 pane=windowpane(vec3(0.),face,eye,.9);outgoingLight=pane.rgb;diffuseColor.a=pane.a;',
+  clear:'vec4 pane=windowpane(vec3(0.),face,eye,.9,carPoint);outgoingLight=pane.rgb;diffuseColor.a=pane.a;',
   tail:'outgoingLight=outgoingLight*.91+env*(.06+.72*fresnel*fresnel)+sunGlint(face,eye,.03)*.02;',
   plastic:coating.hardware+dusty('.8'),
   black:coating.black+dusty()

@@ -30,7 +30,9 @@ Vasarā `grassTint()` failā `src/grass.js` piešķir laima zaļu toni mauriņie
 
 Visos grafikas līmeņos `src/light.js` pielāgo izkliedēto gaismu virsmas slīpumam un virzienam pret sauli. Gaisa perspektīva sākas 10 m no kameras. Tā pakāpeniski mazina tālu objektu kontrastu, pie zemes vairāk nekā koku galotnēs. Lietū efekts ir stiprāks. Parastā, Ultra un Ultra+ grafika izmanto debess krāsu skata virzienā no `src/heaven.js`, vieglākie līmeņi izmanto miglas krāsu. Redzamības robežu joprojām nosaka esošā migla.
 
-Asfalta šķembas veido `src/road-relief.js`. Parastajā grafikā tekstūra glabā gaišumu, Ultra grafikā arī šķembu augstumu un slīpumu. `src/ground.js` izceļ graudus starp riteņu sliedēm. Pie apļa `src/circle-surface.js` nosaka, kur asfalts pāriet bruģī un kur to klāj marķējums.
+Ultra+ grafikā virs gubu mākoņiem slīd plānas augsto mākoņu joslas. Gubu mākoņu malas pret sauli ir gaišākas. Caur lapotnes ārmalām spīd gaisma, un stumbriem līdz 14 m attālumam var saskatīt smalkākas mizas rievas. Vasarā stiebri maina gaišumu, liecoties vējā, un pļavas ziediem ir astoņas ziedlapas.
+
+Asfalta šķembas veido `src/road-relief.js`. Parastajā grafikā tekstūra glabā gaišumu, Ultra grafikā arī šķembu augstumu un slīpumu. `src/ground.js` izceļ graudus starp riteņu sliedēm. Ultra+ tuvumā pievieno trešo šķembu mērogu un izceļ riteņu nopulētās sliedes. `src/rain.js` plānā ūdens kārtā atspīdumu virzienu nosaka seguma slīpums, bet peļķēs ūdens virsma izlīdzinās. Pie apļa `src/circle-surface.js` nosaka, kur asfalts pāriet bruģī un kur to klāj marķējums.
 
 Ietvju bruģi ar tumšām šuvēm zīmē `src/sidewalks.js`. Pie veikaliem to pašu akmeņu pāru rakstu datorā un telefonā zīmē `drawPavers()` failā `src/surfaces.js`. Pagalmos un pie apļa bruģa mērogu nosaka `pavingSample()` failā `src/ground.js`.
 
@@ -136,6 +138,7 @@ Google panorāmām vajag internetu. Atverot salīdzinājumu, pārlūks ielādē 
 
 ## Kā atkārtot skatu salīdzināšanu
 
+- Ultra+ skatiem lieto `season=ultraplus`, `season=rainultraplus`, `season=winterultraplus` vai `season=decemberultraplus`. Piemēram, `node tools/shot.mjs tools/scenes.js .work/iela "season=ultraplus&car=bmw&place=0&name=diena&info=1&w=1152&h=648"`. Vienā palaišanas reizē visiem attēliem ir viens grafikas līmenis.
 - Gaisīgo, vēja liekto un apaļo liepu blakus parāda `node tools/shot.mjs tools/trees.js .work/liepas "name=liepas&season=ultra&type=0,8,12&far=26&gap=17&tall=17&w=1560&h=640"`. Pie Aizputes ielas dīķa un citviet vainaga formu izvēlas pēc tā platuma attiecībā pret koka augstumu. Apgrieztajām Raiņa ielas liepām paliek savs modelis.
 - Kokus un ceriņus pie Aizputes ielas dīķa var apskatīt ar `node tools/shot.mjs tools/scenes.js .work/iela "name=krumi&season=ultra&x=-186&z=-499.2&head=135&pitch=.191&up=1.6&w=1680&h=1050"`. Tuvumā pārbaudi zarus pie zemes un lapu ēnas, tālumā salīdzini vainagu kontūras. Ziemas skatam nomaini `season=ultra` uz `season=winterultra` un palaid komandu atsevišķi.
 - Saglabā vienu un to pašu skatu pirms un pēc izmaiņām. Pārbaudi arī skatu no braukšanas joslas dienā un krēslā. Piemēram, ar `node tools/shot.mjs tools/scenes.js .work/iela "name=diena&x=-191.7&z=-531&head=185&pitch=-0.16" "name=vakars&x=-191.7&z=-531&head=185&pitch=-0.16&hour=20"` iegūsi abus skatus Aizputes ielā.

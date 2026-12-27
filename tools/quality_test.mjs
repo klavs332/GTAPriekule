@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {effectSwitch,evenPace,pictureFor,pictureQuality,pictureSettings,screenWatch,viewShare} from '../src/quality.js';
+import {frameBudget,gpuSample} from '../src/frame-budget.js';
 import {betweenSteps,simulationClock} from '../src/timing.js';
 import * as T from 'three';
 import {packNormals,packSky} from '../src/memory.js';
@@ -276,3 +277,85 @@ test('a phone that saves power shows 30 whatever is drawn, and that is not slown
  const saving=pictureQuality(.7);play(saving,pixels(.005),60,1/30);assert(saving.capped);
  const slow=pictureQuality(.7);play(slow,pixels(.05),60);assert(!slow.capped);
  const fast=pictureQuality(.7);play(fast,pixels(.005),60);assert(!fast.capped)});
+
+test('Ultra+ keeps full sharpness after a brief load but still scales down under sustained load',()=>{
+ const old=pictureQuality(.5),guarded=pictureQuality(.5,1,60,true);
+ for(let i=0;i<60;i++){
+  const dt=i<12?1/30:1/60;
+  old.frame(dt);guarded.frame(dt);
+ }
+ assert(old.value<1);assert.equal(guarded.value,1);
+ for(let i=0;i<60;i++)guarded.frame(i<12?1/30:1/60);
+ assert(guarded.value<1,'recurring bursts still trigger a resize');
+ const slow=pictureQuality(.5,1,60,true);
+ for(let i=0;i<60;i++)slow.frame(i<48?1/30:1/60);
+ assert(slow.value<1);
+});
+test('Ultra+ reuses both display textures at a new internal scale but discards the old samples',()=>{
+ const camera=new T.PerspectiveCamera(),taa=temporal({shader:u=>u,paint(){},image:{},depth:{}});
+ const next=(w,h)=>{taa.begin(camera,w,h);taa.restore(camera);return taa.combine(camera,null)};
+ taa.prepare(1920,1080);
+ const a=next(1920,1080),b=next(1920,1080);
+ assert(taa.resolve.reuse.value);
+ taa.prepare(1920,1080);
+ assert.equal(next(1536,864),a);assert(!taa.resolve.reuse.value);
+ assert.equal(next(1536,864),b);
+ taa.prepare(1280,720);
+ assert.notEqual(next(1280,720),a);assert(!taa.resolve.reuse.value);taa.free();
+});
+test('Ultra+ reacts to repeated misses at the selected rate and eases back in stages',()=>{
+ for(const rate of [30,60,120,140]){
+  const guard=frameBudget(rate),step=1/rate;
+  for(let i=0;i<rate*6;i++)guard.frame(step);
+  assert.equal(guard.slices,5,'without a timer do not speculate about spare capacity');
+  guard.frame(.6);guard.frame(2*step);
+  for(let i=0;i<9;i++)guard.frame(step);
+  assert.equal(guard.slices,5);
+  for(let i=0;i<3;i++)guard.frame(2*step);
+  assert.equal(guard.slices,4);
+  for(let i=0;i<rate;i++)guard.frame(2*step);
+  assert.equal(guard.slices,3);assert.equal(guard.reflectionDelay,1/24);
+  for(let i=0;i<rate*3+2;i++)guard.frame(step);
+  assert.equal(guard.slices,4);
+  for(let i=0;i<rate*4;i++)guard.frame(step);
+  assert.equal(guard.slices,5);
+ }
+});
+test('Ultra+ can spend spare GPU time at full resolution and back off before a missed frame',()=>{
+ const guard=frameBudget(60),tick=1/60;
+ const run=(seconds,full)=>{for(let i=0;i<60*seconds;i++)guard.frame(tick,i%7?0:.010,full)};
+ run(5,false);assert.equal(guard.slices,5);
+ run(1,true);assert.equal(guard.slices,5);
+ run(5,true);assert.equal(guard.slices,6);
+ guard.frame(tick,.016);assert.equal(guard.slices,6);
+ guard.frame(tick,.016);assert.equal(guard.slices,5);
+ run(5,true);assert.equal(guard.slices,6);
+ for(let i=0;i<21;i++)guard.frame(tick);
+ assert.equal(guard.slices,5,'stale readings no longer justify more work');
+ guard.frame(tick,.016);guard.rest();guard.frame(tick,.016);assert.equal(guard.slices,5);
+});
+test('Ultra+ immediately reverses an expensive boost and waits longer to retry',()=>{
+ const guard=frameBudget(60),tick=1/60;
+ const spare=n=>{for(let i=0;i<n;i++)guard.frame(tick,i%7?0:.01)};
+ spare(242);assert.equal(guard.slices,6);
+ for(let i=0;i<8;i++)guard.frame(i===0||i===4||i===7?tick*1.2:tick);
+ assert.equal(guard.slices,5);
+ spare(300);assert.equal(guard.slices,5);
+ spare(185);assert.equal(guard.slices,6);
+});
+test('GPU timer has one outstanding query, never reads a pending result and ignores disjoint times',()=>{
+ assert.equal(gpuSample({getExtension:()=>null}),null);
+ let active=false,ready=false,broken=false,starts=0,reads=0;
+ const gl={getExtension:()=>({TIME_ELAPSED_EXT:1,GPU_DISJOINT_EXT:2}),createQuery:()=>({}),
+  QUERY_RESULT_AVAILABLE:3,QUERY_RESULT:4,getParameter:()=>broken,
+  beginQuery(){assert(!active);active=true;starts++},endQuery(){assert(active);active=false},
+  getQueryParameter(q,k){if(k===3)return ready;assert(ready);reads++;return 10e6}};
+ const timer=gpuSample(gl),step=()=>{const t=timer.read();timer.begin();timer.end();return t};
+ for(let i=0;i<8;i++)assert.equal(step(),0);
+ assert.equal(starts,1);ready=true;assert.equal(step(),.01);
+ broken=true;for(let i=0;i<10;i++)assert.equal(step(),0);
+ assert.equal(reads,1);
+ broken=false;for(let i=0;i<20&&starts<4;i++)step();assert.equal(starts,4);
+ timer.rest();for(let i=0;i<4;i++)assert.equal(step(),0);
+ assert(!active);
+});

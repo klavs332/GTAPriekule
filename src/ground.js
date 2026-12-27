@@ -36,7 +36,7 @@ import {shops as lots,kings,spot} from './places.js';
 import {RAIN} from './night.js';
 import {winter,december} from './season.js';
 import {groundSnow,groundSnowDeclare,groundSnowNormal,iceGloss} from './frost.js';
-import {light,medium,poor,ultra,pick} from './device.js';
+import {light,medium,poor,ultra,plus,pick} from './device.js';
 import {chippings,blocks,glint,CHIPPINGS} from './road-relief.js';
 import {soak,groundWater} from './rain.js';
 import {grass as blades,ditchGrass,lawnColour,lawnBare,clumps} from './grass.js';
@@ -204,16 +204,38 @@ const TRACKS=light||medium?'float trodden=smoothstep(.0,.08,.56-paint.r);':`
       trodden=smoothstep(.004,.045,wide.r-paint.r);
     }
 `;
+// The ordinary 3–14 mm chips disappear beneath a pixel quite close to the car.
+// In older patches a coarser cut still catches light. Reuse the same tile at
+// 5 m, across the two finer layers, and fade it by the footprint on the road.
+const EXPOSED=`
+      float surface=asphaltMask*(1.-rubber);
+      float bare=smoothstep(.16,.88,coarse+(fine.r-.5)*.8+(tufts.g-.5)*.4-.42*trodden);
+      float tar=clamp(trodden*.76+(1.-bare)*.26+(fine.g-.5)*.28,0.,1.);
+      color*=1.+surface*((bare-.5)*.082-tar*.092);
+      float detail=surface*(1.-smoothstep(.045,.15,sqrt(longest)));
+      if(detail>.001){
+        const mat2 turn=mat2(.8,-.6,.6,.8);
+        vec4 cut=texture2DGradEXT(grit,turn*world*.2,turn*gx*.2,turn*gy*.2);
+        float raised=detail*(.30+.70*bare)*(1.-.50*tar);
+        // Pale, warmer faces stand above the dark binder.
+        color+=raised*((cut.r-.5)*vec3(.30,.28,.25)-.050*(1.-smoothstep(.12,.33,cut.a)));
+        slope+=raised*((cut.gb-.5)*turn)*.54;
+      }
+      // The polished strips catch a narrower reflection from lamps and low sun.
+      burnish=surface*(.34*tar-.08*bare);
+`;
 // The higher stones bleach in the sun. Smooth tar in the wheel paths stays
 // darker and finer. Use the same grain in the streets and at the roundabout.
 const ASPHALT=`
     float asphaltMask=road*(1.-smoothstep(.64,.79,max(paint.g,color.g)));
+    ${plus?'float burnish=0.;':''}
     if(asphaltMask>.004){
       float dryLight=(1.-nightState[0].x)*(1.-.6*nightState[${RAIN}].y);
       float gritTone=grain*.34+mottling*.23+patina*.085+granules*.41;
       float exposed=1.-.42*trodden;
       color+=asphaltMask*((gritTone+chips*${ultra?'.025':'.12'})*exposed
              -color*(vec3(.135,.152,.170)+trodden*.062)*dryLight);
+      ${plus?EXPOSED:''}
     }
 `;
 const FINE_ROAD=`
@@ -506,7 +528,7 @@ const RAGGED=`
 // tracks and in fresh repairs, both of which are painted darker. Low light from
 // the far side glances off it, and so do headlights and street lamps.
 const GLANCE=`
-    float glossy=road*(1.-bank)*clamp(${ultra?'.30+(.545-paint.r)*2.6+.42*trodden+.45*damp-.16*coarse':'.42+(.545-paint.r)*5.'}+mottling*.9+(texture2D(clumps,world*.043).r-.5)*.7,.08,1.)*(1.-nightState[${RAIN}].y); // a wet road mirrors instead, see rain.js
+    float glossy=road*(1.-bank)*clamp(${ultra?'.30+(.545-paint.r)*2.6+.42*trodden+.45*damp-.16*coarse':'.42+(.545-paint.r)*5.'}${plus?'+burnish':''}+mottling*.9+(texture2D(clumps,world*.043).r-.5)*.7,.08,1.)*(1.-nightState[${RAIN}].y); // a wet road mirrors instead, see rain.js
     float pavers=stone*.30*(1.-nightState[${RAIN}].y);
     #if NUM_DIR_LIGHTS > 0
     if(glossy+pavers>.02){

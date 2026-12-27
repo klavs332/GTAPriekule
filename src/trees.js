@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {H} from './height.js';
 import {winter,festive} from './season.js';
 import {crowds} from './crowds.js';
-import {pick,light,poor} from './device.js';
+import {pick,light,poor,plus} from './device.js';
 import {RAIN} from './gloom.js';
 import {sight} from './haze.js';
 import {gusts,windTime,blow} from './wind.js';
@@ -58,6 +58,10 @@ const lighting=`
   // The sun filters through thin leaves, strongest around gaps in the canopy.
   float rim=(1.-with)*(1.-with),scatter=(.23+.82*rim+.32*max(0.,-facing));
   leaves+=lit*vec3(1.22,1.16,.45)*scatter*through*(.28+.86*through);
+  ${plus?`// Light passing through a single layer of leaves concentrates around
+  // the solar disc. Twigs and leaves deep inside the crown stay dark.
+  float green=smoothstep(.0,.065,material.diffuseColor.g-material.diffuseColor.b);
+  leaves+=lit*vec3(1.65,1.20,.30)*green*rim*rim*rim*through*through;`:''}
   ${light?'':`
   // The waxy upper surface catches small glints. Fade them before individual
   // leaves become subpixel, and broaden the reflection on wet foliage.
@@ -97,7 +101,10 @@ function lit(shader){
    #endif`}
    #if NUM_HEMI_LIGHTS > 0
    // Smooth leaves mirror a little of the sky.
-   reflectedLight.indirectDiffuse+=hemisphereLights[0].skyColor*.007*open*leafy;
+   ${plus&&!festive?`// A waxy leaf seen at a grazing angle reflects a strip of sky.
+   float edge=1.-min(1.,abs(dot(geometryViewDir,geometryNormal)));
+   reflectedLight.indirectDiffuse+=hemisphereLights[0].skyColor*(.003+.026*edge*edge*edge)*open*leafy;`:
+   'reflectedLight.indirectDiffuse+=hemisphereLights[0].skyColor*.007*open*leafy;'}
    #endif`);
 }
 const alphaRule=(soft,layer='0.',blend=false)=>`
@@ -220,6 +227,15 @@ function shapeMaterial(leaves,bark,thin=false){
      skin.a=min(1.,skin.a*.76+coarse.a*.62);`}
      diffuseColor.rgb=mix(vLook.yzw,vec3(.13,.12,.105),foot)*max(.08,rough*1.24-.24)*1.25;
      ${light?'':'slope=(skin.gb-.5)*2.;'}
+     ${plus?`// Fine fissures cross the broad ridges. Reuse this species' bark,
+     // including the pale paper on birch stems, only within a few metres.
+     float detail=1.-smoothstep(3.,14.,vViewPosition.z);
+     if(detail>0.){
+      vec2 scale=vec2(4.,2.);
+      vec3 ridges=textureGrad(bark,vec3(vBark.xy*scale+.31,vBark.z),barkX*scale,barkY*scale).rgb;
+      slope+=(ridges.gb-.5)*.8*detail;
+      diffuseColor.rgb*=1.+detail*(ridges.r-.5)*.42;
+     }`:''}
      ${winter?`// Snow lies on the limbs and the wind has pressed some of it into the bark on one side of the trunk.
      float lies=dot(normalize(vNormal),viewMatrix[1].xyz),blown=.5+.5*dot(normalize(vSpot.xz+vec2(1e-4)),vec2(.45,-.89));
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.72,.80),max(.85*smoothstep(.30,.80,lies+(rough-.7)*.25),.50*smoothstep(.62,1.05,blown+(.7-rough)*.35)));`:`

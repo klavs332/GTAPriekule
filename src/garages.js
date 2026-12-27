@@ -190,7 +190,8 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
   return m[place]===true;
  }
  /** The model of a car for the room, or null: until it is ready its plain shape stands in for it. */
- const within=o=>{const m=fresh(o);return m&&there(m,'hall')?m:null};
+ // Drawing must not advance every visible model a second time. Only update() works through the queue.
+ const within=o=>{const m=fresh(o);return m?.hall===true?m:null};
  /** Puts a model that is ready into its place, or takes it out of the scene. Tells which one stands there. */
  function stand(o,u,seen,was){
   const m=o&&seen&&fresh(o),auto=m&&there(m,'town')?m.auto:null;
@@ -212,12 +213,14 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
   for(let i=0;i<count;i++)cars[i]=stand(list[i]&&!list[i].away?list[i]:null,middle(i),seen,cars[i]);
   outside=stand(extra,YARD,seen,outside);
  }
- /** Those that still need a model: first the ones that stand here, last the one that is out. */
- const missing=()=>(index>=0?queue:[...list.filter(o=>o&&!o.away),extra,...list.filter(o=>o?.away)]).filter(o=>o&&!fresh(o));
+ // Only idle time may be spent on a parked copy of the car he is driving.
+ let street=[];
+ function lineup(){street=list.filter(o=>o&&!o.away);if(extra)street.push(extra)}
+ const slice=()=>index<0?Math.min(1.5,left()):left();
  const place=([u,y,v],to)=>{const [x,z]=spot(shop,u,v);return to.set(x,H(x,z)+y,z)},from=new T.Vector3(),to=new T.Vector3();
  const api={
   hold:null,shot:null,moved:null,cars,amount,room,
-  wide:false,get indoors(){return index>=0},
+  wide:false,depart:null,get indoors(){return index>=0},
   inventory(all){
    stock=all;
    for(const kind of models.keys())if(!stock.some(o=>o?.kind===kind)&&!list.some(o=>o?.kind===kind))drop(kind);
@@ -226,7 +229,7 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
    }
   },
   focus(n){
-   index=n;
+   index=n;api.depart=null;
    if(n<0){api.wide=false;inside?.clear();queue=[];return}
    preload();room();settle(false);
    const p=bay(n),distance=i=>Math.hypot(bay(i).x-p.x,bay(i).z-p.z);
@@ -241,6 +244,7 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
   get filming(){return !!api.shot},
   set(next,labels=[]){
    next.forEach((o,i)=>{list[i]=o});
+   lineup();
    for(const o of next){const m=o&&fresh(o);if(m)m.auto.rust.value=o.rust||0;else if(o&&models.has(o.kind))drop(o.kind)}
    for(let i=0;i<count;i++)if(cars[i]&&(!list[i]||list[i].away||fresh(list[i])?.auto!==cars[i])){group.remove(cars[i].group);cars[i]=null}
    const text=JSON.stringify(next.map(o=>o&&[o.kind,o.away,o.here]).concat(labels));if(text!==drawn){drawn=text;write(next,labels)}
@@ -249,20 +253,33 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
   /** After loading: whatever is ready goes to the graphics card. True when nothing is left. */
   finish(){let all=true;for(const m of models.values())if(!there(m,'town')||inside&&!there(m,'hall'))all=false;return all},
   /** All that are missing, `true` after a small step and nothing after a finished car. */
-  *ahead(){for(const o of missing())if(available(o.kind)){while(!build(o,left()))yield true;yield}},
-  wait(o){extra=o;if(o){build(o);const m=fresh(o);if(m)m.auto.rust.value=o.rust||0}},
+  *ahead(){
+   const all=index>=0?queue:street.concat(list.filter(o=>o?.away));
+   for(const o of all)if(!fresh(o)&&available(o.kind)){while(!build(o,left()))yield true;yield}
+  },
+  wait(o){extra=o;lineup();const m=o&&fresh(o);if(m)m.auto.rust.value=o.rust||0},
   /** Sets a door without moving it. */
   snap(i,value){amount[i]=wanted[i]=value;pose(i)},
   update(dt,x,z){
    const near=Math.hypot(shop.x-x,shop.z-z);if(opening?.())opening=null;
-   settle(index<0&&near<SHOWN&&local(shop,x,z)[1]<back);
+   const seen=index<0&&near<SHOWN&&local(shop,x,z)[1]<back;
+   settle(seen);
    if(near<45&&stock.length)preload();
-   if(index>=0&&api.wide)return;
+   if(index>=0&&(api.wide||api.depart))return;
    if(near>SEEN){if(near>FAR){making=null;for(const kind of [...models.keys()])drop(kind)}return}
    // One at a time, and the next one only when the last has all its shaders.
-   if(making){const o=missing().find(o=>keyOf(o)===making.key)??stock.find(o=>o&&keyOf(o)===making.key);if(o)build(o,left());else making=null}
-   else if((wait-=dt)<=0){wait=index<0?.25:0;let busy=false;for(const o of index<0?[...list,extra]:queue){const m=o&&fresh(o);if(m&&!there(m))busy=true}
-    const o=!busy&&missing()[0];if(o&&available(o.kind,true))build(o,left());
+   // An idle build outside this list can resume in ahead() without blocking the cars needed here.
+   const wantedCars=index<0?street:queue,current=making&&wantedCars.find(o=>keyOf(o)===making.key);
+   if(current)build(current,slice());
+   else if((wait-=dt)<=0){
+    let busy=false;
+    for(const o of wantedCars){
+     // Before the doors come into view, use every frame for shaders too. Once visible, settle already did that work.
+     const m=fresh(o);if(m&&(seen?m.town!==true:!there(m))){busy=true;break}
+    }
+    const o=!busy&&wantedCars.find(o=>!fresh(o));
+    if(o&&available(o.kind,true))build(o,slice());
+    else if(index<0&&!busy)wait=.25;
     // Then for the street as well: he may drive out and see them through the doors.
     if(index>=0&&!busy&&!o)for(const o of queue){const m=fresh(o);if(m&&!there(m,'town'))break}}
    const p=api.hold?null:atRow(x,z);

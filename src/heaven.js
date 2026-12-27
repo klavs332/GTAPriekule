@@ -4,7 +4,7 @@
 import * as T from 'three';
 import picture from '../data/materials/makoni.jpg';
 import {winter,december,showers} from './season.js';
-import {calm,light,medium,ultra} from './device.js';
+import {calm,light,medium,ultra,plus} from './device.js';
 import {fine} from './fine.js';
 import {SUN,gloom,nightDeclare,sky,veer} from './night.js';
 
@@ -132,6 +132,18 @@ ${december?'':`vec4 open(vec3 v){
  float cosine=max(0.,dot(v,sun)),off=distance(v,sun),up=max(v.y,0.),hidden=0.;
  // Bright haze round the sun, wide by day and glowing in the evening.
  col+=skyAir[6].rgb*(.17*pow(cosine,5.)+.45*pow(cosine,40.)+.8*pow(cosine,600.))*(1.-col*.55);
+ ${plus?`// Thin high clouds behind the banks of cumulus. Project onto a horizontal
+ // plane so the streaks converge in the distance without a seam overhead.
+ if(up>.045){
+  vec2 p=mat2(.8,.6,-.6,.8)*v.xz/(up+.12)+skyAir[0].w*vec2(.0013,-.0004);
+  float drift=grit(p*1.6);
+  p.y+=.21*drift+.04*grit(p*4.);
+  vec2 wind=p*vec2(2.4,14.);
+  float fibres=.54*grit(wind)+.30*grit(wind*2.7)+.16*grit(wind*6.7);
+  float veil=smoothstep(.04,.27,up)*smoothstep(.41,.89,.76*fibres+.24*drift);
+  col=mix(col,skyAir[4].rgb,.32*veil*(1.-.75*cosine*cosine));
+  hidden=.5*veil;
+ }`:''}
  float disc=(1.-smoothstep(.0050,.0066,off));
  vec2 at=vec2(atan(v.z,v.x)*.15915494+${(1230/2048-Math.atan2(sunlight.z,sunlight.x)/(2*Math.PI)).toFixed(6)}+skyAir[0].w*.00006,
   asin(clamp(v.y,-1.,1.))*${(180/Math.PI*PICTURED/NOON/SPAN).toFixed(5)});
@@ -150,11 +162,21 @@ ${december?'':`vec4 open(vec3 v){
   s=mix(s,clamp(1.15-s*.75,0.,1.),evening*.30*smoothstep(.02,.3,up));
   vec3 bright=mix(skyAir[4].rgb,mix(skyAir[1].rgb,skyAir[4].rgb,.42),evening*(1.-side*side));
   vec3 colour=mix(skyAir[5].rgb,bright,s*s*(1.6-.6*s));
+  ${plus?`// Look along the projected sunlight for the edge of the cloud. The
+  // sunward lip catches direct light while the thicker interior stays cool.
+  vec2 along=vec2(dot(sun.xz,vec2(-v.z,v.x))*.18,sun.y-v.y*cosine);
+  vec2 stepToSun=along*.026;
+  float ahead=texture2D(cover,at+stepToSun).r*.65+texture2D(cover,at+stepToSun*3.).r*.35;
+  float rim=max(0.,body-ahead);
+  float day=smoothstep(-.09,.02,sun.y);
+  colour*=1.-day*.19*ahead*(1.-.8*s);
+  colour+=day*rim*(.37*bright+.32*skyAir[6].rgb);
+  `:''}
   // Thin edges near the sun light up.
   colour+=skyAir[6].rgb*body*(1.-body)*2.2*(pow(cosine,10.)*.55+pow(cosine,90.)*.8);
   // The farther, the deeper in the haze.
   colour=mix(colour,clearSky(vec3(v.x,.01,v.z)),.80*exp(-up*8.5));
-  col=mix(col,colour,body);hidden=body;disc*=1.-body*.55;
+  col=mix(col,colour,body);hidden=${plus?'mix(hidden,1.,body)':'body'};disc*=1.-body*.55;
  }
  // Its glare lies over the clouds as well.
  col+=skyAir[6].rgb*(.42*pow(cosine,70.)+.9*pow(cosine,900.))*(1.-min(col,1.)*.75)*(1.-.45*hidden);

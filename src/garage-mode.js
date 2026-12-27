@@ -168,7 +168,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
  }
  /** The first press asks, the second one within a few seconds sells. */
  function sell(which='sell'){
-  if(!show||!life.sellable)return;
+  if(!show||doors.depart||!life.sellable)return;
   const kind=show.swap&&which==='sell'?show.swap:kindAt(show.at),next=which==='go'?show.swap:null;
   if(!kind)return;
   if(show.due)return;
@@ -194,7 +194,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
  }
  /** The golden button: into this car, on with the sale, or a new garage. */
  function take(){
-  if(!show)return;
+  if(!show||doors.depart||show.due)return;
   if(plan(show.at))return build();
   if(show.swap)return sell('go');
   const kind=kindAt(show.at);if(!kind)return;
@@ -232,9 +232,8 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
  /** Out of one car and into another. The first one is shut into its garage, the other rolls out of its own. */
  function drive(kind){
   const old=car.kind;if(kind===old||!life.has(kind))return;
-  const token=++selection;
   if(!available(kind)){
-   const view=show;
+   const token=++selection,view=show;
    loadCar(kind).then(()=>{
     if(token!==selection||view!==show||old!==car.kind)return;
     const p=where();
@@ -242,7 +241,13 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
    },()=>{if(token===selection)notify('Neizdevās ielādēt auto. Mēģini vēlreiz.',3500)});
    return;
   }
-  if(show)host.quietGoal(); // he goes on from here
+  // A quick press can beat the preview. Keep drawing the hangar while the full car is built.
+  if(show){
+   show.made=kind;
+   if(!world.ahead(kind)){doors.depart=kind;return}
+   doors.depart=null;
+   host.quietGoal();
+  }
   host.choose(kind);
   if(car.kind!==kind)return sync();
   roll(kind,old);
@@ -274,9 +279,10 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
   }else doors.shot=blend(first,outside,ease((t-begin)/1.1));
   doors.hold=hold;
  }
- /** Every frame, before the steps: the next car for whoever sells his own. It begins a frame later than the press, so that the button answers first. */
+ /** Before the steps: take the chosen car when ready, or prepare a replacement for a sale. */
  function prepare(){
   if(!show)return;
+  if(doors.depart)return drive(doors.depart);
   const {heir,due}=show;
   if(heir&&!available(heir,true))return;
   if(heir){show.heir=null;if(show.made!==heir){show.made=heir;world.ahead(heir)}}
