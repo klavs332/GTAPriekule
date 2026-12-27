@@ -117,6 +117,22 @@ test('The level road stays level, a car put elsewhere stands on it, and everybod
  assert.equal(aloft(c),null);hop(c,.01);assert.equal(c.air,null);
  assert.equal(blocked(island.x,island.z),true);assert.equal(carBlocked(island.x,island.z,0,'bmw',false),true);
 });
+test('A high jump from the roundabout lands on the school, then falls from the eaves',()=>{
+ restoreObjects();
+ const dir=-65*Math.PI/180;
+ const c={kind:'m4',dir,x:island.x-8*Math.sin(dir),z:island.z+8*Math.cos(dir),speed:200/3.6,slip:0,turn:0,steer:0,spin:0,km:0,blows:[]};
+ let roof=false,left=false;
+ for(let i=0;i<550;i++){
+  drive(.01,idle,undefined,false,c);
+  if(c.air?.roof){
+   assert.ok(!c.air.flying&&c.air.y>8&&c.leap.metres>80);
+   assert.ok(carBlocked(c.x,c.z,dir,c.kind,false),'the facade still blocks ground traffic');
+   roof=true;
+  }else if(roof&&c.air?.flying)left=true;
+  if(left&&!c.air)break;
+ }
+ assert.ok(roof&&left&&!c.air);
+});
 test('A car high above another does not touch it',()=>{
  const a={kind:'bmw',x:0,z:0,dir:0},b={kind:'golf',x:0,z:3,dir:0};
  assert.ok(overlap(a,b));assert.equal(overlap({...a,air:{y:2}},b),null);

@@ -2,6 +2,7 @@ import {perf} from './perf-log.js';
 import {available,loadCar} from './car-assets.js';
 import * as T from 'three';
 import {H,clamp,roadHeight} from './height.js';
+import {schoolRoof,overSchool} from './school-roof.js';
 import {aloft,mound} from './jump.js';
 import {sinking} from './sink.js';
 import {splashes} from './splash.js';
@@ -564,7 +565,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   checkpoint(next);arrows.update(course,car);barriers(drift?.walls,car);crowd(drift,car);
   const f=Math.sin(dir),g=-Math.cos(dir),v=Math.abs(speed);
   const [frontAxle,rearAxle]=size?auto.axles:[-1.35,1.35];
-  const {y,pitch:hill,bank}=stance(x,z,dir,frontAxle,rearAxle),air=fall?null:aloft(car),up=air?.y||0,pitch=hill+(air?.pitch||0);
+  const air=fall?null:aloft(car),up=air?.y||0;
+  const {y,pitch:hill,bank}=air?.roof?{y:H(x,z),pitch:0,bank:air.bank}:stance(x,z,dir,frontAxle,rearAxle);
+  const pitch=hill+(air?.pitch||0),aboveSchool=overSchool(car,air);
   if(!air?.crest&&car.thud>1)sagRate-=Math.min(1.5,car.thud*.22);
   for(let left=Math.min(dt,.1);left>1e-6;left-=.01){const s=Math.min(left,.01);sagRate-=s*(170*sag+11*sagRate);sag=clamp(sag+s*sagRate,-.085,.05)}
   acc+=(clamp(change,-14,10)-acc)*(1-Math.exp(-dt*5));
@@ -575,7 +578,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const bump=spring*(Math.sin(bob*2.7)+.42*Math.cos(bob*4.5))+impact*.052*Math.sin(48*bob);
   body.position.set(x,y+up+.027+bump,z);rollOver(x,y+up,z,dir,pitch);
   const shade=body.children.find(o=>o.userData.contactShadow);
-  if(shade){shade.visible=!under&&(!fall||fall.upright);shade.material.opacity=clamp(1-(up-mound(x,z))*.8,0,1)}
+  if(shade){shade.visible=!under&&(!fall||fall.upright);shade.material.opacity=air?.roof?1:clamp(1-(up-mound(x,z))*.8,0,1)}
   if(neonLight){neonLight.userData.rise=shade.visible?shade.material.opacity:0}
   if(fall){
     body.position.y=fall.y;body.rotation.set(fall.pitch,-fall.dir,fall.roll,'YXZ');
@@ -596,10 +599,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(air||under)marks.reset();
   else if(!fall)marks.add(car,auto,type,dt);
   else if(fall.upright)marks.add({...car,slip:fall.slide*.24,phys:null},auto,type,dt); // four furrows in the gravel
-  const ploughs=!(air?.flying||rolling),snow=ploughs?heaps.press(car,sizeOf(car)):null,heap=snow?.sunk||0;
+  const ploughs=!(air?.flying||air?.roof||rolling),snow=ploughs?heaps.press(car,sizeOf(car)):null,heap=snow?.sunk||0;
   if(ploughs&&!under)wade(car,snow);
   airLife(dt,car,others,life,tall);
-  powder(dt,rolling||under||air?.flying?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,soil.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460,heap);
+  powder(dt,rolling||under||air?.flying||air?.roof?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,soil.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460,heap);
   if(winter)for(const o of others)if(Math.abs(o.speed)>.5&&Math.hypot(o.x-x,o.z-z)<120){const snow=heaps.press(o,sizeOf(o));if(o.real)wade(o.real,snow)} // friends slow down on their own screens
   if(inspecting&&v>.15&&!staged)recentre();
   if(showing&&!drag)orbit=wrap(orbit+dt*.28);
@@ -637,8 +640,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     let d=goal;
     for(let i=2.7;i<=goal;i+=.4)if(blocked(x+dx*i,z+dz*i,.25,true)){d=Math.max(2.6,i-.36);break}
     const cx=x+dx*d,cz=z+dz*d;
-    camera.position.set(cx,Math.max(H(cx,cz)+.32,y+centre+Math.sin(elevation)*6.9*scale),cz);
-    camera.lookAt(x,y+centre,z);
+    camera.position.set(cx,Math.max(H(cx,cz)+.32,y+up+centre+Math.sin(elevation)*6.9*scale),cz);
+    camera.lookAt(x,y+up+centre,z);
     const {x:aside,y:above,w,h}=staged?.at||{x:0,y:0,w:1,h:1},slope=scale*Math.max(1.59/h,2.95/camera.aspect/w)/(d*zoom);
     camera.fov=2*Math.atan(slope)*180/Math.PI;
     if(staged){camera.rotateY(Math.atan(aside*slope*camera.aspect));camera.rotateX(-Math.atan(above*slope))}
@@ -678,10 +681,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     const near=clamp(1-distance/goal,0,1);
     const rise=(high?12.6:(behind?2.6:3.47)+extra)+Math.sin(lift)*7+near*2.7;
     const cx=x-dx*distance,cz=z-dz*distance;
-    camera.position.set(cx,Math.max(H(cx,cz)+1.2,y+up*.55+rise-slope*distance*.61)+bump*.36,cz);
+    camera.position.set(cx,Math.max(H(cx,cz)+1.2,aboveSchool?schoolRoof(cx,cz)+1.4:-Infinity,y+up*(aboveSchool?1:.55)+rise-slope*distance*.61)+bump*.36,cz);
     camera.fov=(high?57:51)+Math.max(0,1.47-camera.aspect)*17+near*15+slant*10;
     const far=(high?4:12)*(1-near)**2.4;
-    gaze.set(x+dx*far,y+up*.85+.06+slope*far*.52+(high?.5:extra*.35)+slant*1.35,z+dz*far);
+    gaze.set(x+dx*far,y+up*(aboveSchool?1:.85)+.06+slope*far*.52+(high?.5:extra*.35)+slant*1.35,z+dz*far);
     const view=services.boxes.view(car);
     room=services.boxes.filming&&!room?1:clamp(room+(view?dt:-dt)/.8,0,1);
     if(view)stand.copy(view.from);
