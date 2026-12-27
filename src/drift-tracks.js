@@ -99,6 +99,18 @@ const made={},plans={eduards2:bends,eriks2:eight,klavs2:both,
 /** The track of a contest. */
 export const trackOf=id=>made[id]??=build((plans[id]||bends)());
 
+/** Stacks side by side along the pieces of wall that are made of tyres. */
+export function stacks(walls){
+ const out=[],GAP=.655;let left=0,end=null;
+ for(const w of walls){
+  if(!w.tyres){end=null;continue}
+  const length=Math.hypot(w.dx,w.dz);if(!end||Math.hypot(w.x-end[0],w.z-end[1])>.01)left=0;
+  for(;left<length-.05;left+=GAP)out.push({x:w.x+w.dx*left/length,z:w.z+w.dz*left/length});
+  left-=length;end=[w.x+w.dx,w.z+w.dz];
+ }
+ return out;
+}
+
 /** Metres from a point to the face of the nearest wall. */
 export function gapAt(walls,x,z){
  let best=Infinity;

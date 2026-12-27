@@ -2,16 +2,20 @@ import * as T from 'three';
 import {roadHeight} from './height.js';
 import {atVecpils,circuit,walls,lanes,local} from './vecpils.js';
 import {edges as ligoEdges,grid,route as oval,ligoStart,beside,tracks as ligoTracks,closeTo} from './ligo.js';
-import {light,medium,pick} from './device.js';
+import {basic,light,medium,pick} from './device.js';
 import {festive} from './season.js';
 import {ligoDetails,earthBanks,soil} from './ligo-details.js';
 import {sample} from './shader-work.js';
-import {arrowWall,wallMaterial,wallShape} from './arrow-wall.js';
 
-// Repeated shapes are instanced.
+const PLAIN=basic?0:pick(18,28,38); // metres to a piece of the tyre wall, beyond which all of it is plain
+// Repeated shapes are instanced. Only the nearby sections need individual
+// tyre profiles. A continuous dark core remains visible from across the field.
 function build(group,cross=false){
  const route=cross?circuit.p:oval,tracks=cross?lanes:ligoTracks,edges=cross?walls:ligoEdges;
  const y=roadHeight(),cube=new T.BoxGeometry(),round=new T.CylinderGeometry(.5,.5,1,8);
+ const rubber=new T.LatheGeometry([[.20,-.12],[.36,-.12],[.42,-.082],[.42,.082],[.36,.12],[.20,.12],[.20,-.12]].map(p=>new T.Vector2(...p)),light?8:14);
+ // From some way off a tyre is only its outline. Most of them are that far.
+ const plain=new T.LatheGeometry([[.20,-.12],[.40,-.118],[.42,0],[.40,.118],[.20,.12]].map(p=>new T.Vector2(...p)),light?7:10);
  const pebble=new T.IcosahedronGeometry(.5,0);
  const batches=new Map(),parts=new Map(),material=new T.MeshLambertMaterial(),stony=new T.MeshLambertMaterial({flatShading:true});
  const obj=new T.Object3D(),color=new T.Color();
@@ -20,7 +24,7 @@ function build(group,cross=false){
  function place(geo,x,h,z,w,height,d,angle,paint,tilt=0,roll=0){
   obj.position.set(x,h,z);obj.rotation.set(tilt,-angle,roll,'YXZ');obj.scale.set(w,height,d);
   obj.updateMatrix();
-  const cell=geo===pebble?28:0,id=cell?cell+':'+Math.floor(x/cell)+','+Math.floor(z/cell):geo.uuid;
+  const cell=geo===rubber?40:geo===pebble?28:0,id=cell?cell+':'+Math.floor(x/cell)+','+Math.floor(z/cell):geo.uuid;
   if(!batches.has(id))batches.set(id,{geo,rows:[]});
   batches.get(id).rows.push([obj.matrix.clone(),paint]);
  }
@@ -50,7 +54,21 @@ function build(group,cross=false){
   }
  }
  for(const {line,bank,tops,side} of edges){
-  if(bank){if(banks)banks.add(line,side,tops);else earth(line,side,tops)}
+  if(bank){if(banks)banks.add(line,side,tops);else earth(line,side,tops);continue}
+  let along=.39;
+  for(let i=1;i<line.length;i++){
+   const [a,b]=line[i-1],[u,v]=line[i],dx=u-a,dz=v-b,len=Math.hypot(dx,dz);
+   const x=(a+u)/2,z=(b+v)/2,high=2+Number(x>2065&&z> -1365&&z< -1230);
+   place(cube,x,y(x,z)+.12,z,len+.04,high*.21,.48,Math.atan2(dz,dx),0x382e27,0,Math.atan2(y(u,v)-y(a,b),len));
+   for(;along<len;along+=.86){
+    const x=a+dx*along/len,z=b+dz*along/len,h=y(x,z),scale=.93+rand()*.1;
+    for(let k=0;k<high;k++){
+     const tint=[0x332d28,0x494138,0x423930,0x52473a,0x635444][Math.floor(rand()*5)];
+     place(rubber,x+rand()*.045,h+.087+k*.228,z+rand()*.045,scale,1,scale,rand()*3,tint,rand()*.09-.045,rand()*.08-.04);
+    }
+   }
+   along-=len;
+  }
  }
  // Stones thrown out of the lane lie along both sides of it.
  for(const {p,w} of tracks)for(const side of [-1,1])for(let i=1;i<p.length;i++){
@@ -196,21 +214,22 @@ function build(group,cross=false){
   }
   mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.castShadow=geo!==pebble;
   // Up to this distance, on a phone and on a computer.
-  mesh.userData.seen=geo===pebble?pick(0,22,34):0;
+  mesh.userData.seen=geo===pebble?pick(0,22,34):geo===rubber?light?57:126:0;
   group.add(mesh);
+  if(geo!==rubber)continue;
+  const far=new T.InstancedMesh(plain,material,rows.length);
+  far.instanceMatrix=mesh.instanceMatrix;far.instanceColor=mesh.instanceColor;far.boundingSphere=mesh.boundingSphere;
+  far.receiveShadow=far.castShadow=true;far.visible=false;group.add(far);
+  Object.assign(mesh.userData,{far,box:new T.Box2().setFromPoints(rows.map(([{elements:e}])=>new T.Vector2(e[12],e[14])))});
  }
  return banks?.update;
 }
 export function ligoScene(scene){
  let verge;
  const cross=new T.Group();cross.name='Vecpils';cross.visible=false;scene.add(cross,sample(soil(),'Vecpils vaļņi'));
- const group=new T.Group();group.name='Līgo';scene.add(group);let details=null;
+ const group=new T.Group(),here=new T.Vector2();group.name='Līgo';scene.add(group);let details=null;
  /** Ahead of time, while loading: otherwise the first drive there freezes the picture. */
- update.build=()=>{
-  if(group.children.length)return;if(light||medium)build(group);else details=ligoDetails(group);
-  // The lanes run along their edges, so the arrows do on both sides.
-  group.add(arrowWall(wallShape(ligoEdges.filter(e=>!e.bank).map(e=>({points:e.line})),roadHeight()),wallMaterial(),'Līgo · barjeras'));
- };
+ update.build=()=>{if(group.children.length)return;if(light||medium)build(group);else details=ligoDetails(group)};
  return update;
  function update(x,z){
   group.visible=x>1360&&x<2790&&z< -650&&z> -2000;
@@ -223,9 +242,11 @@ export function ligoScene(scene){
    update.build();
    if(details){details(x,z);return}
   }
+  here.set(x,z);
   for(const m of (cross.visible?cross:group).children)if(m.userData.seen){
    const {center,radius}=m.boundingSphere;
-   m.visible=Math.hypot(center.x-x,center.z-z)<radius+m.userData.seen;
+   const {far,box,seen}=m.userData,shown=Math.hypot(center.x-x,center.z-z)<radius+seen;
+   m.visible=shown&&(!far||box.distanceToPoint(here)<PLAIN);if(far)far.visible=shown&&!m.visible;
   }
  }
 }

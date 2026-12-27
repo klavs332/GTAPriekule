@@ -4,7 +4,6 @@
 import * as T from 'three';
 import {roadHeight} from './height.js';
 import {arrowWall,wallMaterial,wallShape} from './arrow-wall.js';
-import {closeTo,edges} from './ligo.js';
 import {lineBits,whole} from './rivals.js';
 import {iceWidth,PACKED_ICE} from './gramzda-ice.js';
 import {surface,blocked} from './town.js';
@@ -265,12 +264,9 @@ function* boardBits(path){
  }
  return list;
 }
-const fixed=edges.filter(e=>!e.bank).map(e=>e.line);
 function* boardShape(path){
  const runs=[];let last=null;
  for(const p of yield* boardBits(path)){
-  // The barriers of the Līgo track show the way themselves.
-  if(fixed.some(line=>closeTo([p.x,p.z],line,3)))continue;
   if(!last||last.bend!==p.bend||p.i-last.i>2)runs.push({points:[],span:[p.bend.from,p.bend.to,p.bend.level]});
   runs.at(-1).points.push([p.x,p.z]);last=p;
  }

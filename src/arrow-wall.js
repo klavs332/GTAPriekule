@@ -1,5 +1,5 @@
-// Every barrier of the game: a see-through orange wall whose arrows run the way one has to drive. The outside of
-// the bends (guide.js), a drift contest (drift-walls.js) and the edges of the Līgo track use the same one.
+// The wall on the outside of a bend in a race: see-through and orange, its arrows run the way one has to drive.
+// Where it stands is in guide.js.
 // Three looks to choose from, ?barjeras=1, 2 or 3 in the address.
 import * as T from 'three';
 import {calm} from './device.js';
@@ -8,31 +8,30 @@ import {calm} from './device.js';
 export const LOOKS={1:{name:'Neons',tall:1.4,step:3.2,pool:1.1},2:{name:'Hologramma',tall:2,step:1.1,pool:1.8},3:{name:'Paneļi',tall:1.2,step:2.4,pool:.7}};
 const asked=typeof location==='undefined'?null:new URLSearchParams(location.search).get('barjeras');
 export const chosen=Object.hasOwn(LOOKS,asked)?Number(asked):1;
-const THIN=.05,ALWAYS=[-1e6,1e6,1];
+const THIN=.05;
 
 /**
- * One mesh of many walls. A run is {points:[[x,z],...],ways,span}: `ways` holds for every piece which way the traffic goes on
- * its right and on its left, 1 along the points and -1 against them; without it all goes along them. `span` is
- * [from,to,level] of a bend in metres of the course: outside of it the wall is not shown.
+ * One mesh of many walls. A run is {points:[[x,z],...],span}: the arrows go along the points, and `span` is
+ * [from,to,level] of the bend in metres of the course: outside of it the wall is not shown.
  */
 export function wallShape(runs,height,look=chosen){
  const {tall,step,pool}=LOOKS[look],pos=[],wall=[],spans=[],index=[];
- for(const {points,ways,span=ALWAYS} of runs){
+ for(const {points,span} of runs){
   const n=points.length,marks=[0];for(let i=1;i<n;i++)marks.push(marks[i-1]+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));
   const total=marks[n-1];if(n<2||total<.4)continue;
-  const closed=Math.hypot(points[0][0]-points[n-1][0],points[0][1]-points[n-1][1])<.05,at=i=>points[closed?(i+n-1)%(n-1):Math.max(0,Math.min(n-1,i))];
-  // The pattern fits a whole number of times, so that a ring has no seam and no panel is cut.
+  const at=i=>points[Math.max(0,Math.min(n-1,i))];
+  // The pattern fits a whole number of times, so that no panel is cut.
   const fit=Math.max(1,Math.round(total/step))*step/total;
   const side=points.map(([x,z],i)=>{const [a,b]=at(i-1),[c,d]=at(i+1),l=Math.hypot(c-a,d-b)||1;return [-(d-b)/l,(c-a)/l]}); // to the right
   const spot=(i,off,up)=>{const x=points[i][0]+side[i][0]*off,z=points[i][1]+side[i][1]*off;return [x,height(x,z)+up,z]};
   for(let i=1;i<n;i++)for(const s of [1,-1]){
-   const way=ways?.[i-1][s>0?0:1]??1,ends=[i-1,i].map(k=>closed?9:Math.min(marks[k],total-marks[k]));
-   // Both sides turn their back to each other: one only ever sees the arrows of the lane one is in.
+   const ends=[i-1,i].map(k=>Math.min(marks[k],total-marks[k]));
+   // Both sides turn their back to each other, so one never sees the arrows of both.
    for(const flat of [0,1]){
     const k=pos.length/3;
     for(const [e,p] of [[0,i-1],[1,i]])for(const v of [0,1]){
      pos.push(...flat?spot(p,s*(THIN+v*pool),.045):spot(p,s*THIN,.02+v*tall));
-     wall.push(marks[p]*fit*way,flat?v:v*tall,flat,ends[e]);spans.push(...span);
+     wall.push(marks[p]*fit,flat?v:v*tall,flat,ends[e]);spans.push(...span);
     }
     if((s>0)===!!flat)index.push(k,k+1,k+3,k,k+3,k+2);else index.push(k,k+3,k+1,k,k+2,k+3);
    }
@@ -69,8 +68,8 @@ const PAINT={
    body=.72*pane;tint=vec3(.030,.017,.012);`
 };
 const time={value:0};
-/** `view` holds the metres of the course the car is at, for walls with a `span`. */
-export function wallMaterial(view={value:new T.Vector2()},look=chosen){
+/** `view` holds the metres of the course the car is at. */
+export function wallMaterial(view,look=chosen){
  const {tall}=LOOKS[look],m=new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8});
  m.defines={GLOW:1};m.customProgramCacheKey=()=>'arrow-wall-'+look;
  m.onBeforeCompile=s=>{
