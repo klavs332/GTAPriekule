@@ -11,3 +11,15 @@ export function gameContext(canvas,{antialias,xbox}){
  if(xbox)return null; // try WebGL 1 or draw into ImageData
  throw Error('WebGL context unavailable');
 }
+/** Whether the browser gives a 3D view just now. After the graphics driver has failed, Chrome refuses it to the page for about two minutes. */
+export function drawsAgain(make=()=>document.createElement('canvas')){
+ try{
+  const gl=make().getContext('webgl2');if(!gl||gl.isContextLost())return false;
+  gl.getExtension('WEBGL_lose_context')?.loseContext();return true;
+ }catch{return false}
+}
+/** Asks every `every` milliseconds until the 3D view is back. False when it did not come within `limit`: then only a new start of the browser helps. */
+export async function pictureBack({draws=drawsAgain,every=5000,limit=180000,sleep=ms=>new Promise(ok=>setTimeout(ok,ms))}={}){
+ for(let spent=0;spent<limit;spent+=every){await sleep(every);if(draws())return true}
+ return false;
+}

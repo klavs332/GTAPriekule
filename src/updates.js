@@ -5,6 +5,37 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.432',date:'27.12.2026.',title:'Tomass ir 6.: savas sacīkstes un cīņa, Ēriks 5',changes:[
+  ['6. Tomass un viņa radari',
+   'Tomass un Ēriks melnajā sarakstā tagad ir divi atsevišķi bosi: Tomass ir 6., Ēriks 5',
+   'Tomasa specialitāte ir radari, un viņam ir četras savas sacīkstes: Lidlauka skrējiens, Bānīša aplis, Drags 7 un Drifts Vaiņode-Smilšu',
+   'Uzvari jebkuras trīs, un Tomass tevi pieņems',
+   'Lidlauka skrējiens ir gara radaru trase: 6,56 km, 11 radari un gabals pa granti',
+   'Bānīša aplis ir divi apļi pa 2,64 km, un gandrīz trešdaļa ir grants',
+   'Drifts Vaiņode-Smilšu ir pirmais drifts pa pilsētas ielām: naktī, bez barjerām un gandrīz viss pa granti',
+   'Pats Tomass brauc Lidlauka skrējienu pretējā virzienā un pēc tam sprintu līdz parkam, kur gandrīz puse ir grants']
+ ],numbers:[['Bosi Priekulē','9','10'],['Pirms Tomasa jāuzvar','2 parastās','3 no viņa 4']],
+ tip:'radaros pēc līkuma katrs km/h dod vairāk punktu, tāpēc no stūra izbrauc ātri.'},
+ {version:'0.431',date:'27.12.2026.',title:'Spolēšana uz zāles, skaidrāks bojājumu signāls un piekares nolietojums…',changes:[
+  ['Ātrāk pa zāli',
+   'Ar pilnu gāzi uz zāles riteņi spolē un motors turas tuvu maksimālajiem apgriezieniem',
+   'Pēc smagas piezemēšanās mazliet cieš piekare. Nelieli palēcieni neko nebojā',
+   'Sadursmēs auto bojājas nedaudz vairāk. Lampiņas spidometrā ir mazliet augstāk, un brīdinājuma signāls ir skaļāks',
+   'Motora, piekares un bremžu lampiņas iedegas agrāk']
+ ],numbers:[['BMW ātrums pēc 10 s uz zāles','50 km/h','62 km/h'],['Golf 4 ātrums pēc 10 s uz zāles','46 km/h','55 km/h'],['BMW piekares zudums lēcienā pāri aplim ar 90 km/h','0 %','1,3 %']]},
+ {version:'0.430',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.429',date:'27.12.2026.',title:'Datorā spēle pati atgriežas pēc videokartes kļūmes',changes:[
+  ['Datorā spēle pati atgriežas pēc videokartes kļūmes',
+   'Ja videokarte pārstāj atbildēt un pārlūks izslēdz 3D skatu, spēle to sagaida un ielādējas no jauna',
+   'Ja 3D skats neatgriežas, spēle pasaka, ko darīt']
+ ]},
+ {version:'0.428',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.427',date:'27.12.2026.',title:'Kopīgs balss čats visam serverim datorā un telefonā',changes:[
   ['Balss čats visam serverim',
    'Atver čatu ar Enter vai pieskaries čata pogai pie naudas. Izvēlies “Klausīties” vai “Runāt”',

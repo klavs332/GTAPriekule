@@ -119,7 +119,8 @@ export function racecraft({line,limit,driver,style='balanced',snow,random,standi
   const before=corner&&i<corner.from;
   // Between two cars he looks after the one that matters more.
   const chase=front&&(!rear||front.gap*S.defend*hold<-rear.gap*1.4*S.attack*hunger);
-  if(rear&&!trap&&!chase&&before&&!plan.guarded&&far<Math.max(45,speed*3.2)&&-rear.gap>FIGHT.guard[0]){
+  // The inside costs time in the bend, so he closes it only for somebody who is near enough to use it.
+  if(rear&&-rear.gap<Math.max(9,-rear.closing*4+6)&&!trap&&!chase&&before&&!plan.guarded&&far<Math.max(45,speed*3.2)&&-rear.gap>FIGHT.guard[0]){
    plan.guarded=true; // one move, and he keeps to it
    if(plan.defend<Math.min(.97,S.defend*(.3+.7*bold)*(snow?.7:1)*hold)){plan.kind='guard';plan.o=rear.o;return}
   }
@@ -176,7 +177,7 @@ export function racecraft({line,limit,driver,style='balanced',snow,random,standi
     const side=corner?corner.side:1,m=Math.min(n-1,i+2),edge=o=>clamp(o,line.low[j],line.high[j])-line.off[j];
     const inner=clamp(inside(m,side)-line.off[m]-side*.2,-FIGHT.most,FIGHT.most),before=!corner||i<=corner.apex;
     move=kind;
-    if(kind==='guard')wish=inner*clamp(.4+.35*S.defend*bold+.1,.45,.9);
+    if(kind==='guard')wish=side*Math.max(0,inner*side-1.5); // no further than that no car fits through
     else if(kind==='dive')wish=before?inner:null;
     else if(kind==='shut')wish=clamp(inner,-1.2,1.2);
     else if(kind==='cross'){const outer=side>0?line.low[m]:line.high[m];wish=before?clamp(outer-line.off[m],-1.2,1.2):clamp(inner,-1.8,1.8)}
@@ -190,12 +191,12 @@ export function racecraft({line,limit,driver,style='balanced',snow,random,standi
    const f=Math.sin(car.dir),g=-Math.cos(car.dir);let want=wish??0,held=false;squeezed=false;beside=0;
    if(car.speed>4)for(const o of near){
     const dx=o.x-car.x,dz=o.z-car.z,along=dx*f+dz*g,aside=dz*f-dx*g,apart=Math.abs(aside);
-    if(Math.abs(along)>=FIGHT.beside+.8||apart>=FIGHT.room+2.2||apart<=1.2)continue;
+    if(along>=FIGHT.beside+.8||along<-4.2||apart>=FIGHT.room+2.2||apart<=1.2)continue;
     beside=Math.sign(aside);if(wish===null&&!held)want=bias;
     // Where they will be in half a second counts, so that he gives way before they touch and not after. Whoever is ahead owns the
-    // road: to somebody whose nose is only at his door he leaves a little less.
+    // road: to somebody whose nose is only at his door he leaves less, and nothing once he is a whole car ahead.
     const right=Math.sign(aside),drift=(o.speed*Math.sin(o.dir+(o.slip||0)-car.dir)-car.speed*Math.sin(car.slip||0))*right,first=along<-1.2;
-    const need=bias-right*(FIGHT.room-(first?.15:0)-apart+Math.min(first?.35:.6,Math.max(0,-drift)*.45)),end=(right>0?line.low[j]-.1:line.high[j]+.1)-line.off[j];
+    const need=bias-right*(FIGHT.room-(first?.4:0)-apart+Math.min(first?.35:.6,Math.max(0,-drift)*.45)),end=(right>0?line.low[j]-.1:line.high[j]+.1)-line.off[j];
     const most=right>0?Math.max(need,end):Math.min(need,end);
     if((want-most)*right>.15){want=most;held=true;if((end-need)*right>.3&&along>1.2)squeezed=true}
    }

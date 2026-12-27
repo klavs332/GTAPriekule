@@ -33,8 +33,8 @@ export function hitchCount({clock=()=>performance.now()}={}){
   if(extra>=over*.4)return names[part]+(picture?', jauns attēls':'');
   return waited-late>=over*.4?'cits darbs pārlūkā':'ārpus koda';
  }
- /** Something that happened once, not a long frame: told first in the next report. */
- const tell=name=>{causes.set(name,{n:1,lost:0,worst:0,first:1})};
+ /** Something that happened once, not a long frame: told first in the next report. With `n` 0 it is not counted with the long frames either, and `value` goes where the longest one is told. */
+ const tell=(name,n=1,value=0)=>{causes.set(name,{n,lost:0,worst:value,first:1})};
  function add(map,key,over,dt){const c=map.get(key);if(c){c.n++;c.lost+=over;c.worst=Math.max(c.worst,dt)}else map.set(key,{n:1,lost:over,worst:dt})}
  /** The frame that is over took `dt`. The browser let it wait `mine` milliseconds before its work began, and the next one `next`. */
  function judge(dt,next){

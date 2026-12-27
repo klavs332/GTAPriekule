@@ -47,8 +47,11 @@ export function report(rows,{least=600}={}){
   for(const phone of [false,true]){
     const own=rows.filter(r=>!!r.telefons===phone);if(!own.length)continue;const t=total(own);
     say('\nKāpēc '+(phone?'telefonā':'datorā')+', smagākais pirmais:');
-    say(table(['','zudis','reizes','vidēji','garākais'],[...t.c].sort((a,b)=>b[1][1]-a[1][1]).slice(0,16).map(([k,[n,lost,worst]])=>[k,n1(100*lost/(t.zuda||1))+' %',n,Math.round(lost/n)+' ms',worst+' ms'])));
+    say(table(['','zudis','reizes','vidēji','garākais'],[...t.c].filter(([,[n]])=>n).sort((a,b)=>b[1][1]-a[1][1]).slice(0,16).map(([k,[n,lost,worst]])=>[k,n1(100*lost/(t.zuda||1))+' %',n,Math.round(lost/n)+' ms',worst+' ms'])));
     const fell=[...t.c].filter(([k])=>k.startsWith('nokrita'));if(fell.length)say('Spēle nokrita: '+fell.map(([k,[n]])=>k.slice(9)+' '+n+' x').join('; '));
+    // What the game takes the screens for: no iPhone shows more than 120.
+    const screens=[...new Set(own.map(r=>r.parluks))].map(b=>[b,[...total(own.filter(r=>r.parluks===b)).c].filter(([k])=>k.startsWith('ekrāns ')).map(([,v])=>v[2]).sort((a,b)=>a-b)]).filter(([,l])=>l.length);
+    if(screens.length)say('Nomērītie ekrāni, Hz: '+screens.map(([b,l])=>b+' '+l.join(', ')).join('; '));
     const spots=[...t.p].filter(([,v])=>v[0]>2).sort((a,b)=>b[1][1]-a[1][1]).slice(0,8);
     if(spots.length)say('Vietas (x, z, kvadrāts 60 m): '+spots.map(([k,[n]])=>k.replace(',',', ')+': '+n+' x').join('; '));
   }

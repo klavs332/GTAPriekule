@@ -337,8 +337,8 @@ function test(){
      el('dynoClose').click();run(1);check(el('dyno').hidden,'dyno closes');
      garages();const cars=[...el('cars').children];check(cars.length===25&&cars[0].dataset.car==='golf3'&&!cars[0].disabled&&cars[0].getAttribute('aria-pressed')==='true'&&cars.slice(1).every(b=>b.disabled&&b.classList.contains('locked')),'an old game has the Golf 3 and no T5');
      check(cars[1].textContent.includes('Kvantas')&&cars[1].textContent.includes('Mārtiņu')&&cars[3].dataset.car==='b6'&&cars[3].textContent.includes('Mārtiņu')&&cars[4].textContent.includes('Uzvari: Velta'),'who has the key');press('KeyK');
-     {const seen=id=>el(id).getClientRects().length>0;press('KeyO');el('blacklist').children[0].click();check(seen('events')&&seen('nextBoss')&&!seen('blacklist'),'the boss and his races');press('Escape');el('goRaces').click();check(seen('others')&&!seen('blacklist')&&!seen('nextBoss')&&el('others').firstChild.textContent.includes('Pirmais izaicinājums')&&!el('others').firstChild.disabled,'the other races are one step away');press('Escape');check(seen('blacklist'),'back to the nine')}
-     check(!el('career').hidden&&el('blacklist').children.length===9&&[...el('blacklist').children].every(b=>{b.click();return el('bossGo').disabled})&&(el('blacklist').children[0].click(),el('events').children.length===4)&&[...el('events').children].every(b=>!b.disabled),'no boss before he is impressed');
+     {const seen=id=>el(id).getClientRects().length>0;press('KeyO');el('blacklist').children[0].click();check(seen('events')&&seen('nextBoss')&&!seen('blacklist'),'the boss and his races');press('Escape');el('goRaces').click();check(seen('others')&&!seen('blacklist')&&!seen('nextBoss')&&el('others').firstChild.textContent.includes('Pirmais izaicinājums')&&!el('others').firstChild.disabled,'the other races are one step away');press('Escape');check(seen('blacklist'),'back to the ten')}
+     check(!el('career').hidden&&el('blacklist').children.length===10&&[...el('blacklist').children].every(b=>{b.click();return el('bossGo').disabled})&&(el('blacklist').children[0].click(),el('events').children.length===4)&&[...el('events').children].every(b=>!b.disabled),'no boss before he is impressed');
      check(text('nextRaces')==='0 no 4 uzvarētas','what he wants');
      el('events').children[2].click();check(!el('intro').hidden&&text('introName')==='Dzirnavu līkumi'&&text('introSay').length>9,'introduction');
      el('introGo').click();run(2);check(!el('race').hidden&&!el('count').hidden,'countdown');
@@ -601,7 +601,7 @@ function test(){
      hit('down');check(aim().textContent.startsWith('Jaudas stends')&&getComputedStyle(aim()).outlineStyle==='solid','the mark moves and shows');
      hit('a');run(30);check(!el('dyno').hidden,'dyno');hit('b');check(el('dyno').hidden,'leaves the dyno');
      hit('up');check(!el('career').hidden&&aim()===el('blacklist').children[0],'career');
-     hit('a');run(1);check(aim()===el('events').children[0],'the boss, who wants his races first');hit('b');run(1);check(!el('career').hidden&&aim()===el('blacklist').children[0],'back to the nine');
+     hit('a');run(1);check(aim()===el('events').children[0],'the boss, who wants his races first');hit('b');run(1);check(!el('career').hidden&&aim()===el('blacklist').children[0],'back to the ten');
      const course=()=>{for(let i=0;i<4&&aim()!==el('events').children[2];i++)hit('down')};hit('a');run(1);course();check(aim()===el('events').children[2],'the third of his races');
      hit('a');check(!el('intro').hidden&&aim()===el('introGo'),'introduction');
      hit('b');check(!el('career').hidden&&el('intro').hidden,'one step back');
@@ -829,7 +829,7 @@ function test(){
    {
      // A drift between the barriers of the second field, straight into the first wall.
      let t=1000;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)};
-     boss(7);el('introRounds').children[1].click();
+     boss(8);el('introRounds').children[1].click();
      check(el('introCourse').textContent.includes('Viss lidlauks')&&el('introFacts').textContent.includes('jo tuvāk sienai'),'what a drift is about');
      el('introGo').click();run(70);check(!el('race').hidden&&el('raceInfo').textContent.includes('jāpārspēj'),'the drift');
      key('KeyW');run(80);release('KeyW');const far=el('distance').textContent;check(!el('race').hidden&&el('street').textContent.includes('lidlauks'),'the walls hold him '+far);
@@ -838,11 +838,11 @@ function test(){
      check(el('overlay').hidden&&!el('race').hidden&&!el('count').hidden,'same contest counts down again');
      press('Escape');el('leaveRace').click();run(1);check(el('overlay').hidden&&el('race').hidden,'the walls are gone');
      // The card of the boss of the Līgo track names his engine.
-     boss(5);
+     boss(6);
      check(el('introName').textContent==='E.Z'&&el('introCourse').textContent.includes('Līgo')&&/2[.]2 turbo.*[0-9]{3} ZS/.test(el('introVersus').textContent)&&el('introSpec').hidden&&el('introFacts').textContent.includes('viss pa granti'),'the 2.2 turbo '+el('introFacts').textContent);el('introBack').click();
      // The last of the contests against strangers: three of them, on the same field the other way round.
      // Every boss has his own races on his screen. Once all are beaten, the first on the list has them all.
-     check(!el('career').hidden&&el('nextTitle').textContent==='E.Z','back at his screen');el('blacklist').children[8].click();
+     check(!el('career').hidden&&el('nextTitle').textContent==='E.Z','back at his screen');el('blacklist').children[9].click();
      [...el('others').children].find(b=>b.textContent.includes('Lielais fināls')).click();
      check(['Marks','Sintija','Donāts'].every(x=>el('introVersus').textContent.includes(x))&&el('introCourse').textContent.includes('otrādi')&&el('introFacts').textContent.includes('Jāpārspēj'),'three to beat');
      el('introGo').click();run(70);check(!el('race').hidden&&el('racePlace').textContent==='4/4','the final');

@@ -46,9 +46,13 @@ export const bosses={
   win:['Labi, ņem manu ķirsi. Bet pucē viņu katru svētdienu!','Quattro man pietika, laimes gan ne. Atslēgas tavas.'],
   lose:['Ķirši nogatavojas ātrāk, nekā tu brauc.','Paklausies, kā skan pieci cilindri. No aizmugures tev labi dzirdams.']},
  dubults:{
-  intro:['Ēriks: Mēs esam divi, tu viens. Rēķināt proti?','Tomass: Man uz šo uzvalku nedrīkst uzkrist ne piliens. Tāpēc tu paliksi aizmugurē.'],
-  win:['Ēriks: Tomass man aizšķērsoja ceļu! Tomass: Tu biji man ceļā.','Tomass: Ņem to universāli. Man ir cits.'],
-  lose:['Ēriks: Vajag abus apdzīt. Abus! Viens neskaitās.','Tomass: Mēs jau alu atvērām, kamēr tevi gaidījām.']},
+  intro:['Man uz šo uzvalku nedrīkst uzkrist ne piliens. Tāpēc tu paliksi aizmugurē.','Radari mani pazīst. Es viņiem katru reizi pamāju, viņi man uztaisa bildi.'],
+  win:['Labi, ņem to universāli. Man ir cits.','Tas neskaitās, es bildēs vienmēr aizveru acis.'],
+  lose:['Es jau alu atvēru, kamēr tevi gaidīju.','Tavā bildē redzams tikai ceļš. Tu vēl nebiji atbraucis.']},
+ eriks:{
+  intro:['Tomass tevi palaida garām. Es rēķināju, ka tā būs.','Viens pret vienu. Rēķināt proti?'],
+  win:['Matemātika nesanāk. Pārrēķināšu mājās.','Labi, viens nulle. Tomasam nestāsti.'],
+  lose:['Es taču teicu, ka esmu izrēķinājis.','Atbrauc vēlreiz. Es atstāšu kalkulatoru mājās.']},
  klavs:{
   intro:['Aizmugures piedziņa, sešas pannas un nekādas žēlastības.','Es šitos līkumus zinu labāk nekā savu dzīvokli.'],
   win:['Nu nē... Tu to auto pie Gata taisīji, ja? Man viņš noteikti ielika lēnāku programmu.','Labi, tu esi ātrs. Savu BMW neatdodu, bet Ziemeļu vārtos stāv tādi paši. Un uzmanies no Tomasa.'],
@@ -86,6 +90,10 @@ export const bosses={
   intro:['Te neviens nesteidzas. Te visi brauc sāņus.','Punktus dod par dūmiem pie sienas. Par sienu punktus nedod.','Riepas vecas? Labi. Pēc šitā būs vēl vecākas.'],
   win:['Labi, nauda tava. Man tāpat jābrauc pēc riepām.','Tu brauc sāņus labāk nekā es taisni.','Skaisti! Siena vēl kūp, un tiesnesis arī.'],
   lose:['Tas nebija drifts, tu vienkārši netrāpīji līkumā.','Vairāk gāzes, mazāk domāšanas!','Redzēji, cik tuvu sienai es biju? Es ne, dūmi traucēja.']},
+ driftiIela:{
+  intro:['Te barjeru nav. Ir ceļš, grants un kaimiņu žogi.','Sāc pa asfaltu un met pa kreisi. Tālāk viss ir grants.','Punktus dod par leņķi un ātrumu. Par žogu punktus nedod.'],
+  win:['Labi, nauda tava. Putekļi vēl nav nosēdušies.','Tu pa granti brauc sāņus labāk nekā es taisni.'],
+  lose:['Tas nebija drifts, tu vienkārši netrāpīji līkumā.','Vairāk gāzes, mazāk domāšanas!','Garāku driftu vajag. Pa vienam metram nekrāj.']},
  ligo:{
   intro:['Šitā ir mana trase. Te katrs akmens mani sveicina vārdā.','Asfalts ir tiem, kas nemāk braukt. Trīs apļi, un tu mani redzēsi tikai startā.','Logu tīrītāju ieslēdz uzreiz. Aiz manis līst māls.','2.2 turbo, pieci cilindri. Kad viņš iepūš, tu dzirdi tikai to un akmeņus.'],
   win:['Nevar būt. Divdesmit gadus te neviens... Spied roku!','Labi, trase šodien ir tava. Rīt atkal mana.'],

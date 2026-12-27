@@ -37,6 +37,18 @@ test('One crash of several steps counts once, by its hardest blow',()=>{
  for(let i=0;i<8;i++)c.hurt('bmw',[front(i===0?14:9)]);assert.equal(c.car('bmw').stavoklis.dzese,once.dzese);
  const list=[front(14)],d=career();d.hurt('bmw',list);const was=d.car('bmw').stavoklis.dzese;d.step(1,'bmw',null);d.hurt('bmw',list);assert.equal(d.car('bmw').stavoklis.dzese,was,'the same blow is not felt twice');
 });
+test('Only hard landings wear the suspension, once per flight and within limits',()=>{
+ const life=career(),c=life.car('bmw').stavoklis;
+ for(const leap of [{time:.1,impact:8},{time:1,impact:3}])life.hurt('bmw',[],leap);
+ assert.deepEqual(c,whole());
+ const leap={time:1.5,impact:8};
+ for(let i=0;i<6;i++)life.hurt('bmw',[],leap);
+ assert.deepEqual(c,{...whole(),piekare:98.8});
+ life.hurt('bmw',[],{time:3,impact:30});
+ assert.equal(c.piekare,96.3);
+ for(let i=0;i<100;i++)life.hurt('bmw',[],{...leap});
+ assert.equal(c.piekare,FLOOR);
+});
 test('No whole car overheats, whatever is in it; a holed radiator is found out by a strong program first',()=>{
  for(const id in tanks){
   const hot=thrash(id,mighty(id),whole(),200);assert.ok(hot<HEAT.warn,id+' '+hot);

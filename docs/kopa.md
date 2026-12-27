@@ -70,6 +70,8 @@ Iemesli: faila vai daļas nosaukums ir spēles kods, `, jauns attēls` nozīmē,
 
 Pie videokartēm redz arī bildi: `asums` (izšķirtspējas daļa), `tālums` (redzamības daļa), `katrs otrais` (cik bieži rāda tikai katru otro kadru) un `spēles kods` (cik no laika strādā pati spēle). Ja asums un tālums jau ir zemākie un spēles koda ir maz, bremzē videokarte.
 
+Pie iemesliem ir arī `ekrāns 120 Hz` ar 0 reizēm: tas nav rāviens, bet cik kadru sekundē izvēlnē nomērīja `screenWatch()` (noapaļots, precīzais skaitlis ir pēdējais). No tā atkarīgs, cik kadru rāda `evenPace()`. Rīks tos raksta rindā “Nomērītie ekrāni”. iPhone kadru laiki ir neregulāri (ap 12 % īsāki par 15 ms, Samsung neviens), tāpēc tur mērījums var būt par lielu: vairāk par 120 iPhone nerāda.
+
 ## Pakāpeniska ielāde
 
 Pārlūkam ar Brotli atbalstu serveris no `Priekule.html` izdala kodu un failus ar satura atslēgām `/d/`. Pirmajā reizē vajag pilsētu, darbnīcas un pagalma auto, spēlētāja auto un ievadā arī tēlus. Pārlūks var izmantot iepriekš saņemtos failus arī pēc spēles atjauninājuma. Atsevišķi atvērtajā `Priekule.html` viss joprojām ir iekšā.
@@ -110,6 +112,8 @@ Karte aug, bet atmiņā ir tikai tas, kas ap auto. To dara `paging()` (`src/pagi
 - Tests: `node tools/testi.mjs paging`. Cik kadros braucot kaut kā trūka, pasaka `node tools/fps.mjs` (rinda "apkaimes").
 
 **Pazudis 3D skats.** iPhone to var atņemt, nepasakot `webglcontextlost`. Tāpēc telefonā `turn()` (`src/game.js`) ik pēc 2 s pats pajautā `isContextLost()` un tad dara to pašu, ko pēc notikuma (`pictureLost()`). Ja skats sastingst, bet pārlūks to nesauc par pazudušu, spēle to nepamana.
+
+Datorā pēc videokartes kļūmes Chrome lapai 3D skatu uz brīdi liedz ("Error creating WebGL context"). Tad `noPicture()` (`src/game.js`) ik pēc 5 s līdz 3 minūtēm pārbauda, vai tas ir atpakaļ (`pictureBack()` failā `src/webgl.js`), un spēli pārlādē. Ja nav, lūdz aizvērt pārlūku. Kad datorā skats pazūd, nākamā spēle to pieskaita rāvienu ziņojumam (grafika, ko darīja, pēc cik minūtēm), un `node tools/ravieni.mjs` to rāda rindā "Spēle nokrita".
 
 **Telefona robežas.** `node tools/telefona_budzets.mjs` īstajā spēlē ar iPhone izmēru septiņās vietās saskaita atmiņu, videokartes atmiņu, zīmējumus un trijstūrus. Ja kaut kas pārsniedz `LIMITS`, tests mākonī krīt, un PR nesavienojas. Tad ar `--viss` atrodi, kas pieaudzis, un to samazini. Robežu ceļ tikai ar pamatojumu PR aprakstā. Jaunai apkaimei pieliek vietu sarakstam `SPOTS`. Videokartes tam nevajag, `--dators` parāda to pašu datoram.
 
@@ -199,6 +203,8 @@ Grafikas līmeņi atkarīgi no ierīces. Vājākie Android telefoni (lēta video
 **Vienkārša** (`basic` failā `src/device.js`, adresē `?vienkarss`) ir tikai braukšanai, un to ieslēdz pats spēlētājs telefona iestatījumos. `poor` un `light` tad arī ir patiesi. Papildus nav krūmu, pagalmu, ielas sīkumu un svētku rotājumu (`extra()` failā `src/world.js`), migla sākas 26 m un beidzas 125 m, kustīgo auto ēnu vietā ir tikai tumšais plankums zem auto, pretinieki vienmēr ir tālajā izskatā un paša auto no aizmugures ir vienkāršots (`farCar(auto,true)`). Ceļš, mājas, zīmes, koki un sadursmes paliek. Telefonam, kas ar ātro pusminūti netur pat 27 kadrus, spēle to ieteic (`tooHeavy()` failā `src/game.js`), bet pati neieslēdz. Statistikā tā ir atsevišķi (`basic`); līdz 0.406 to skaitīja kopā ar ātro. 0.400 mēģināja to pašu panākt, sapludinot auto vienā formā un liekot kameru un gaismu kopīgā blokā: mākonī zīmējumu bija uz pusi mazāk, bet īstā iPhone sacīkstes palika lēnākas (20 kadri), un 0.401 to atcēla. Tādu darbu vispirms izmēra īstā telefonā.
 
 Telefonā HD ieslēdz tikai pats spēlētājs. Procesora slodzi var salīdzināt ar `node tools/fps.mjs telefons hd`. iPhone un iPad saglabā vieglās grafikas pilsētu, Android izmanto vidējo. HD zīmē līdz 2 miljoniem pikseļu, līdz 2,5 reizēm ekrāna CSS izmēram katrā virzienā. Tam ir sava pielāgojamā izšķirtspēja. Auto ēnu karte iPhone ir 1024 × 1024, Android 1536 × 1536. Debesis un gaisa perspektīva ir kā datorā. Ja HD ilgstoši bremzē, spēle iesaka attiecīgi “Viegla” vai “Vidēja”. Tas neietekmē “Auto” izvēli.
+
+Ultra un Ultra+ ar kadru izvēli “Līdz 140” nenokrīt zem 75 % izšķirtspējas (`FINE` failā `src/quality.js`), un ēnu un gaismas apstrāde paliek ieslēgta. Agrāk RTX 5060 rādīja 138 kadrus ar 62 % asumu, un bilde bija graudaina.
 
 Datorā Ultra+ ieslēdz ar “Grafika” → “Ultra+” vai `?ultraplus`. Automātiskā izvēle paliek līdz Ultra. Ja spēle nokrīt, nākamais līmenis ir Ultra. Abi izmanto tos pašus pilsētas datus, bet katram sava saglabātā izšķirtspēja. Uz telefona Ultra+ izvēles nav.
 

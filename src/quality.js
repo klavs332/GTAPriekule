@@ -13,6 +13,8 @@ export const CRISP=1.75;
 export const CLEAR=1.6;
 /** The choice of a computer with a fast screen. Its size is remembered separately. */
 export const FAST=140;
+/** Ultra stays at least this sharp for a fast screen. At half the size with 138 frames a second the picture was grainy; who wants the frames more has the level below. */
+export const FINE=.75;
 /** The choice of a computer that should work less: every other picture of an ordinary screen. */
 export const CALM=30;
 /** A screen of about 90 frames, as many phones of Samsung have. */
@@ -26,7 +28,7 @@ export function pictureFor(level,screen=0,ultra=false,computer=level==='full',pl
  // A computer may go coarser than a phone: its picture is larger.
  const own=plus?{...known,key:known.key+'.plus'}:computer&&level!=='full'?{key:known.key+'.dators',lowest:.55,rate:60}:known;
  if(computer&&screen===CALM)return {...own,key:own.key+'.30',rate:CALM};
- return computer&&screen>66?{...own,key:own.key+'.140',rate:Math.min(FAST,screen)}:own;
+ return computer&&screen>66?{...own,key:own.key+'.140',rate:Math.min(FAST,screen),...ultra&&{lowest:FINE}}:own;
 }
 /** Finds out how many frames a second the screen shows. Call while nothing is drawn, as in the menus. */
 export function screenWatch(){

@@ -90,6 +90,12 @@ test('The report names the heaviest cause first and compares the versions',()=>{
 test('what happened once is told first and once',()=>{
  const {count,run}=bench();count.tell('nokrita, Priekule');run(1500);assert.equal(count.take().c[0][0],'nokrita, Priekule');
  run(1500);assert(!count.take().c.some(([k])=>k.startsWith('nokrita')))});
+test('how fast the screen was measured is told without counting as a long frame',()=>{
+ const {count,run}=bench(),s=hitchSums(),log=perfLog();log.count(count);log.tell('ekrāns 170 Hz',0,167);run(1500);
+ const {s:seconds,n,j,h,c,p}=count.take();assert.deepEqual(c,[['ekrāns 170 Hz',0,0,167]]);
+ assert.ok(s.put({...M,telefons:true,s:seconds,n,j,h,c,p},'iPhone'),'the server takes it');const rows=s.show();
+ assert.equal(total(rows).ravieni,0);assert.equal(rows[0].k[0][1][1],0);
+ const text=report(rows);assert.ok(text.includes('Nomērītie ekrāni, Hz: iOS 167'));assert.ok(!text.includes('ekrāns 170'))});
 test('a shader without a name is told by the end of its key, not only by its kind',()=>{
  const key='lambert,NO_SNOW,1,highp,srgb,';
  assert.equal(shaderName({name:'zeme',type:'MeshLambertMaterial',cacheKey:key+'weathered-kit'}),'zeme');
