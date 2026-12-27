@@ -282,31 +282,37 @@ async function run(){
  const screen=screenWatch(),rates=['parasti','140','30'];let rate=rates.includes(read('kadri'))?read('kadri'):rates[0],due=0;
  const steady=evenPace(touch&&poor,!touch,apple);let hertz=0,told=false,noted=0; // told: the world knows how many the screen of this phone shows, noted: so does the counter of the long frames
  const measured=()=>screen.rate||Number(read('ekrans'))||0,screenNow=()=>apple?appleScreen(measured()):measured();
+ // Both selectors use the same wrap-around order for mouse, touch and gamepad.
+ function stepChoice(id,values,current,apply){
+   const [prev,next]=$(id).querySelectorAll('button');
+   const step=by=>{
+     const i=Math.max(0,values.indexOf(current()));
+     apply(values[(i+by+values.length)%values.length]);
+   };
+   prev.onclick=()=>step(-1);next.onclick=()=>step(1);
+ }
  function frames(){
    hertz=screenNow();
    if(touch)world.pace(steady.shows(hertz),steady.every);else world.aim(rate==='140'?screenNow():rate==='30'?CALM:0);
-   $('fastState').textContent=rate==='parasti'?'Parasti':'Līdz '+rate;$('fastFrames').setAttribute('aria-pressed',String(rate!=='parasti'));
+   $('fastState').textContent=rate==='parasti'?'Parasti':'Līdz '+rate;
  }
  frames();$('fastFrames').hidden=touch;
- $('fastFrames').onclick=()=>{
-   rate=rates[(rates.indexOf(rate)+1)%rates.length];save('kadri',rate);frames();
+ stepChoice('frameChoice',rates,()=>rate,value=>{
+   rate=value;save('kadri',rate);frames();
    const shows=screenNow();
    notify(rate==='parasti'?'Svarīgāks ir ass attēls un vienmērīga kustība':rate==='30'?'Mazāk kadru: dators mazāk karst un strādā vieglāk':shows&&shows<=66?`Tavs ekrāns tagad rāda ${shows} kadrus sekundē. Lai būtu vairāk, datora ekrāna iestatījumos izvēlies lielāku Hz`
      :'Svarīgāks ir kadru skaits. Ja dators netiks līdzi, attēls būs mazāk ass un kustība mazāk vienmērīga',6000);
- };
+ });
  // The graphics of a computer or a phone. Everything in the town is made for one level, so a new one starts with the next loading.
  const chosen=touch?phoneChoice:graphicsChoice,drawnFor=chosen.value;
  const kinds=graphicsKinds(drawn);
  function looksLike(){
    const now=chosen.value;
-   for(const b of $('graphics').children)b.setAttribute('aria-pressed',String(b.dataset.kind===now));
+   $('graphicsValue').textContent=graphicsNames[now]||'Auto';
    $('graphicsState').textContent='tagad '+graphicsNames[drawn];$('graphicsNote').textContent=graphicsSays[now]||'';
    $('graphicsNow').hidden=now?now===drawn:now===drawnFor;
  }
- for(const kind of kinds){
-   const b=document.createElement('button');b.dataset.kind=kind;b.textContent=graphicsNames[kind]||'Auto';$('graphics').append(b);
-   b.onclick=()=>{chosen.value=kind;looksLike()};
- }
+ stepChoice('graphics',kinds,()=>chosen.value,kind=>{chosen.value=kind;looksLike()});
  looksLike();
  $('graphicsNow').onclick=()=>reload(winter,net.room?invited:'',december,rainy,true);
  // The seat, the field of view and the curve of the screen. While they are being set, the driver's place is seen behind the panel.
@@ -336,6 +342,9 @@ async function run(){
  $('seatReset').onclick=()=>{Object.assign(place,{field:100,up:0,back:0});for(const [name,,,,key] of sliders)save(key,place[name]);fitView()};
  $('curve').hidden=level!=='full';
  // The parts of the settings: one at a time. The one he looked at last is open again until the game is loaded anew.
+ const horizontal=matchMedia('(max-width:680px) and (orientation:portrait),(max-width:560px)');
+ const orientTabs=()=>$('settingsTabs').setAttribute('aria-orientation',horizontal.matches?'horizontal':'vertical');
+ horizontal.addEventListener?.('change',orientTabs);orientTabs();
  const tabs=[...$('settingsTabs').querySelectorAll('[role=tab]')];tabs.find(b=>b.dataset.tab==='skats').hidden=touch;
  function settingsTab(id){
    $('settings').dataset.tab=id;for(const b of tabs)b.setAttribute('aria-selected',String(b.dataset.tab===id));
@@ -1250,6 +1259,8 @@ async function run(){
  });
  $('menuFull').hidden=!document.fullscreenEnabled;
  $('menuFull').onclick=fullscreen;
+ const fullState=()=>$('menuFull').setAttribute('aria-pressed',String(!!document.fullscreenElement));
+ document.addEventListener('fullscreenchange',fullState);fullState();
  $('pause').onclick=$('backToMenu').onclick=()=>panel('menu');$('reset').onclick=reset;$('start').onclick=()=>start(trials[0]);
  $('joker').onclick=()=>start(trials[1]);
  $('shiftUp').onpointerdown=$('shiftLeft').onpointerdown=()=>{shift=1};$('rebuild').onclick=rebuild;$('zeroTrip').onclick=zeroTrip;
