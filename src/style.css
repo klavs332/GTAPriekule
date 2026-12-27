@@ -463,9 +463,9 @@ body.filming #tour{display:none}
 #ghostChoice{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:15px;min-height:32px;cursor:pointer}
 #ghostChoice input{width:20px;height:20px;accent-color:var(--gold)}
 /* The plate about the police, made like the one with the street. Its bar is the lower edge. */
-#police{--c:#ffd34d;position:absolute;top:calc(var(--pad) + 74px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:9px 18px 13px 13px;border-radius:4px;background:var(--glass);box-shadow:0 3px 14px #0001,inset 0 0 0 1px #ffffff18;white-space:nowrap;font-variant-numeric:tabular-nums}
-/* The colours only ever get hotter: yellow, orange, red, all red. */
-#police[data-state=told]{--c:#ff9330}#police[data-state=wanted]{--c:#ff4d3d}
+#police{--c:#9fe6b4;position:absolute;top:calc(var(--pad) + 74px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:9px 18px 13px 13px;border-radius:4px;background:var(--glass);box-shadow:0 3px 14px #0001,inset 0 0 0 1px #ffffff18;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* The colours only ever get hotter: green, yellow, red, all red. */
+#police[data-state=told]{--c:#ffd34d}#police[data-state=wanted]{--c:#ff4d3d}
 #police:is([data-state=chase],[data-state=held]){--c:#fff;background:#5c1414f0;box-shadow:0 3px 14px #0003,inset 0 0 0 1px #ff443888}#police:is([data-state=chase],[data-state=held]) .city{color:#ffc2b8}
 #police[data-state=held]{background:#b81d12f5}#police[data-state=held] .city{color:#ffe0da}
 #police svg{width:34px;height:34px;flex:none;color:var(--c)}
