@@ -1,6 +1,6 @@
 import {atVecpils,relief} from './vecpils.js';
-import {vainodeHeight} from './vainode-height.js';
-import {photoEast,vainodeWest} from './extent.js';
+import {vainodeHeight,gramzdaHeight} from './vainode-height.js';
+import {photoEast,vainodeWest,townSouth,gramzdaNorth} from './extent.js';
 import {ligoRise} from './ligo.js';
 import raw from '../data/heights.json';
 import detail from '../data/center.bin';
@@ -29,6 +29,13 @@ function broad(x,z){
 const land=detailGrid(detail,broad);
 // Ease into the higher ground between the two measured approaches.
 function terrain(x,z){
+ if(z>townSouth&&x<vainodeWest){
+   if(z>=gramzdaNorth)return gramzdaHeight(x,z);
+   const t=(z-townSouth)/(gramzdaNorth-townSouth),s=t*t*(3-2*t);
+   const north=land(x,townSouth+60*(1-Math.exp((townSouth-z)/60)));
+   const south=gramzdaHeight(x,gramzdaNorth-60*(1-Math.exp((z-gramzdaNorth)/60)));
+   return north+(south-north)*s;
+ }
  if(x<=photoEast)return atVecpils(x,z)?relief(x,z,land(x,z)):land(x,z)+ligoRise(x,z);
  if(x>=vainodeWest)return vainodeHeight(x,z);
  const d=x-photoEast,t=d/(vainodeWest-photoEast),s=t*t*(3-2*t);
@@ -43,7 +50,7 @@ export const H=(x,z)=>terrain(x,z)-ditchDepth(x,z);
 // Dozens of modules ask, all for the same corners, so they share one memory of them.
 const corners=new Map();
 function sample(i,j){
- const key=i*2048+j;let y=corners.get(key);
+ const key=i*4096+j;let y=corners.get(key);
  if(y===undefined)corners.set(key,y=terrain(i*4,j*4));
  return y;
 }

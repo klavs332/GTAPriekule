@@ -1,4 +1,6 @@
 import addresses from '../data/addresses.json';
+import {townSouth,gramzdaNorth,vainodeWest} from './extent.js';
+import gramzda from '../data/gramzda.json';
 import village from '../data/vainode.json';
 import {closest} from './town.js';
 import {surveys} from './neighbourhoods.js';
@@ -96,12 +98,13 @@ export function comparisonLink(i){
 }
 export function gps(x,z){
  // Each survey has its own LKS-92 origin. Interpolate only on the fictional link.
- let t=Math.max(0,Math.min(1,(x-2500)/1300));
+ const south=z>townSouth&&x<vainodeWest;
+ let t=Math.max(0,Math.min(1,south?(z-townSouth)/(gramzdaNorth-townSouth):(x-2500)/1300));
  t=t*t*(3-2*t);
  x/=1000;z/=1000;
  const basis=[1,x,z,x*x,x*z,z*z];
  const fit=(geo,i)=>basis.reduce((a,v,j)=>a+v*geo[j][i],0);
- return [0,1].map(i=>(1-t)*fit(addresses.geo,i)+t*fit(village.geo,i));
+ return [0,1].map(i=>(1-t)*fit(addresses.geo,i)+t*fit(south?gramzda.geo:village.geo,i));
 }
 export function azimuth(x,z,dir){
  const [a,b]=gps(x,z),[c,d]=gps(x+Math.sin(dir),z-Math.cos(dir));

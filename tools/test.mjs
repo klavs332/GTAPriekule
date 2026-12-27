@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
-import {onLand} from '../src/extent.js';
+import {onLand,atGramzda,locality} from '../src/extent.js';
 import fs from 'node:fs';
 import {Vector2,Vector4} from 'three';
 import {speedEnvelope,vanishingPoint} from '../src/speed-view.js';
@@ -127,7 +127,11 @@ test('Xbox rebuilds nearby blocks when crossing the map and releases distant geo
 test('Registry joins, independently surveyed extra buildings and finite 3D surfaces',t=>{
   const all=town.buildings,extra=all.filter(b=>b.i<0),old=all.filter(b=>b.i>0);
   assert.equal(new Set(all.map(b=>b.i)).size,all.length);
-  assert.equal(old.filter(b=>b.x<3800).length,1017);
+  assert.equal(old.filter(b=>b.x<3800&&!atGramzda(b.x,b.z)).length,1017);
+  const gramzda=all.filter(b=>atGramzda(b.x,b.z));
+  assert.equal(gramzda.length,278);
+  assert.equal(gramzda.filter(b=>b.i>0).length,121);
+  assert.equal(gramzda.filter(b=>b.measure&&!b.measure.guess).length,273);
   assert.equal(old.filter(b=>b.x>=3800).length,291);
   assert.equal(all.filter(b=>b.x>=3800).length,1268);
   assert.ok(old.filter(b=>b.cad).length>=760);
@@ -239,10 +243,10 @@ test('Measured roof planes, wings and collision polygons are live on both drives
   assert.ok(railing>20);
   mesh.geometry.dispose();
 });
-test('Hospital wings, chapel, bakery, Raiņa shop, hangar and Vaiņode station are complete 3D meshes',()=>{
+test('Hospital wings, chapel, bakery, Raiņa shop, hangar, Gramzda church and Vaiņode station are complete 3D meshes',()=>{
   globalThis.document={createElement:()=>({getContext:()=>context})};
   try{
-    for(const id of [-64150080012001,-64150080012002,-64150030024001,663984062,170649898,663360213,170648833]){
+    for(const id of [-64150080012001,-64150080012002,-64150030024001,663984062,170649898,663360213,170648833,902131387]){
       const b=town.buildings.find(b=>b.i===id);
       const model=landmark(id,b.measure);
       const geo=model.children[0].geometry;
@@ -1849,7 +1853,7 @@ test('No tree, lamp, sign or parked car stands on the wider roads',()=>{
   for(const b of parking)if(b.used)for(const [x,z] of b.edges)assert.ok(!on(x,z,0),'parked car '+x.toFixed()+', '+z.toFixed());
 });
 test('Address search starts on a safe road near the selected house',t=>{
-  assert.equal(addresses.size,520+493);
+  assert.equal(addresses.size,520+493+44);
   let worst=0,far='';
   const missing=[];
   for(const [name,b] of addresses){
@@ -1864,8 +1868,19 @@ test('Address search starts on a safe road near the selected house',t=>{
   assert.deepEqual(missing,[]);
 });
 
-test('Twelve spawn locations are clear, on roads and drivable',()=>{
-  assert.equal(places.length,12);
+test('Gramzda has a southern sheet, a narrow link, and separate addresses',()=>{
+  for(const [x,z] of [[824,1350],[1150,1740],[1174,1950],[-1380,2010],[2460,5170]])assert.ok(onLand(x,z,10));
+  for(const [x,z] of [[500,1400],[1500,1949],[2600,2500],[5000,2210],[1200,5201]])assert.ok(!onLand(x,z));
+  assert.equal(locality(577,3907),'Gramzda');
+  assert.equal(locality(5502,662),'Vaiņode');
+  assert.equal(locality(0,0),'Priekule');
+  assert.equal(addresses.get('Gramzda, Skolas iela 11').i,902131387);
+  assert.notEqual(addresses.get('Gramzda, Uzvaras iela 2'),addresses.get('Uzvaras iela 2'));
+  assert.equal(new URL(mapsLink(577,3907,310)).searchParams.get('viewpoint'),'56.3650980,21.6037057');
+});
+
+test('Fifteen spawn locations are clear, on roads and drivable',()=>{
+  assert.equal(places.length,15);
   for(const place of places) {
     spawn(place);
     assert.equal(car.speed,0,place.name);

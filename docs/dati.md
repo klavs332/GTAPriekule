@@ -39,3 +39,9 @@ No projekta saknes šādā secībā palaiž Python rīkus ar Priekules datu apst
 3. `python tools/vainode_photo.py` saliek ortofoto, sagatavo 2 m attēlu spēlei un 1 m attēlu jumtu krāsām.
 4. `python tools/vainode_houses.py` savieno ēkas ar kadastru, izmēra jumtus un atlasa kontūras.
 5. `python tools/vainode_land.py trees` atlasa kokus, ņemot vērā ceļus un ēkas.
+
+## Gramzda
+
+Vajag tās pašas bibliotēkas kā Vaiņodei, arī requests, lxml un pyshp. No projekta saknes palaid `python tools/gramzda.py`. Atsevišķi soļi secībā ir `roads`, `terrain`, `photo`, `houses` un `trees`, piemēram, `python tools/gramzda.py houses trees`. Lejupielādes glabājas `.work/gramzda/` un Dienvidkurzemes kopīgajā `.work/cadastre/`. Kartes koordinātas ir x = E − 351400, z = 253200 − N. Pilnā 4 × 4 km reljefa un ortofoto režģa sākums ir (−1400, 1200), spēlē Gramzdai izmantota daļa no (−1400, 1950) līdz (2500, 5200). Reljefs ir 501 × 501 augstums ar soli 8 m, mazāk nozīmīgais baits pirmais, viens vienums ir 4 cm.
+
+Pēc jauna OSM izgriezuma pārbaudi ielu posmu dalījumu pēc VZD reģistra, dīķu loku savienojumus un P114 galus. Spēlei veidotais posms ir no (824,55, 1350) līdz (1174,35, 1950). Pārējā maršrutā no (506,01, 984,02) līdz (768,99, 3126,78) saglabātas īstās ceļa asis. GPS saites starpposmā ir aptuvenas.

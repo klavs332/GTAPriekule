@@ -6,7 +6,6 @@ laser returns and cycle 6 aerial imagery. See docs/avoti.md.
 """
 import math
 from collections import Counter
-from pathlib import Path
 from xml.etree import ElementTree
 
 import roof_fit
@@ -19,16 +18,16 @@ from scipy.spatial import cKDTree
 import shapely as s
 from pyproj import Transformer
 
-from vainode import AREA, WORK, extract
-from vainode_land import E0, N0, X0, Z0, TILES, mosaic
+from vainode import VAINODE, extract
+from vainode_land import mosaic
 
-OUTPUT = Path('data/vainode_houses.json')
 STATION = 170648833
 
 
-def osm():
+def osm(site):
+    AREA, WORK, (E0, N0) = site.area, site.work, site.origin
     ways, addresses, tags = [], {}, {}
-    for i, t, p in extract():
+    for i, t, p in extract(site):
         if 'building' not in t or len(p) < 4 or p[0] != p[-1]:
             continue
         shape = s.Polygon(p)
@@ -78,13 +77,14 @@ def building(i, poly, info, tags, addr, sites):
                 survey=dict(role=role), **({'cad': info} if info else {}))
 
 
-def outlines():
+def outlines(site):
+    AREA, WORK, (E0, N0) = site.area, site.work, site.origin
     cad.ORIGIN = E0, N0
     cad.CACHE.mkdir(parents=True, exist_ok=True)
     cad.fetch_inputs(False)
     polys = cad.polygons(AREA.bounds)
     records = cad.cached_attributes(polys)
-    ways, addresses, tags, sites = osm()
+    ways, addresses, tags, sites = osm(site)
     matched, overlaps = cad.join({'buildings': ways}, addresses, polys, records)
     plans = []
     for code, shape in sorted(polys.items()):
@@ -128,7 +128,8 @@ def outlines():
         yield building(i, p, info, tags.get(i, {}), label, sites)
 
 
-def rooftops():
+def rooftops(site):
+    WORK, TILES, (E0, N0) = site.work, site.tiles, site.origin
     points = []
     for tile in TILES:
         with laspy.open(WORK / 'las' / (tile['name'] + '.las')) as f:
@@ -138,16 +139,17 @@ def rooftops():
     return np.concatenate(points)
 
 
-def pixels(grid, region):
+def pixels(grid, region, site):
+    X0, Z0 = site.corner
     a, b, c, d = region.bounds
     x, z = np.arange(math.floor(a), math.ceil(c)), np.arange(math.floor(b), math.ceil(d))
     u, v = np.nonzero(s.contains_xy(region, x[None, :]+.5, z[:, None]+.5))
     return grid[z[u]-Z0, x[v]-X0]
 
 
-def colour(image, poly):
+def colour(image, poly, site):
     # As in aerial.py, omit vegetation, shadows and blown highlights.
-    rgb = pixels(image, poly.buffer(-.85)).astype(float)
+    rgb = pixels(image, poly.buffer(-.85), site).astype(float)
     if len(rgb) < 8:
         return None
     r, g, b = rgb.T
@@ -159,10 +161,11 @@ def colour(image, poly):
     return np.rint(np.median(core, axis=0)).astype(int).tolist()
 
 
-def make():
-    buildings = list(outlines())
+def make(site=VAINODE):
+    WORK = site.work
+    buildings = list(outlines(site))
     print('Candidates', len(buildings))
-    points, terrain = rooftops(), mosaic('dtm')
+    points, terrain = rooftops(site), mosaic('dtm', site)
     tree = cKDTree(points[:, :2])
     image = np.asarray(Image.open(WORK / 'ortho/mosaic.png').convert('RGB'))
     out = []
@@ -170,7 +173,7 @@ def make():
         p = s.Polygon(b['p'])
         near = points[tree.query_ball_point([b['x'], b['z']], math.hypot(b['l'], b['w'])/2+.1)]
         roof = near[s.contains_xy(p.buffer(-.5), near[:, 0], near[:, 1])]
-        ground = pixels(terrain, p.buffer(6).difference(p.buffer(1)))
+        ground = pixels(terrain, p.buffer(6).difference(p.buffer(1)), site)
         measure = lidar.building_result(p, roof, ground)
         if measure and measure['height'] > 2:
             b['measure'] = measure
@@ -184,7 +187,7 @@ def make():
                                 roof='pitched', guess=True)
         else:
             continue
-        rgb = colour(image, p)
+        rgb = colour(image, p, site)
         if rgb:
             b['roofColor'] = rgb
         out.append(b)
@@ -192,8 +195,9 @@ def make():
           'guessed', sum('guess' in b['measure'] for b in out))
     print('With data', Counter(k for b in out for k in ('cad', 'fit', 'roofColor', 'address') if b.get(k)))
     assert len(set(b['i'] for b in out)) == len(out)
-    assert any(b['i'] == STATION for b in out)
-    cad.save(OUTPUT, out)
+    if site is VAINODE:
+        assert any(b['i'] == STATION for b in out)
+    cad.save(site.output('_houses.json'), out)
 
 
 if __name__ == '__main__':

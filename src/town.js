@@ -6,7 +6,8 @@ import paplaka from '../data/paplaka.json';
 import {atVecpils,lanes as vecpils,vecpilsTrees,CLAY} from './vecpils.js';
 import {addVainodeRoad} from './vainode-road.js';
 import {addVainode} from './vainode.js';
-import {extent,onLand} from './extent.js';
+import {addGramzda} from './gramzda.js';
+import {extent,onLand,atGramzda} from './extent.js';
 import survey from '../data/survey.json';
 import roofs from '../data/roof_colors.json';
 import addressData from '../data/addresses.json';
@@ -234,6 +235,7 @@ town.trees=town.trees.filter(([x,z])=>{
 addLigo(town);
 addVainodeRoad(town);
 addVainode(town);
+addGramzda(town);
 widenRoads(town);
 const {roads,buildings,trees,streams,zones,bounds}=town;
 const poolsAtLigo=(x,z)=>x>1990&&x<2260&&z<-1380&&z>-1560&&pools.some(p=>inside(x,z,p));
@@ -519,12 +521,15 @@ export const places=[
  {name:'Knīveru krustojums',x:-182,z:-3699.7,start:[-110,-3701],dir:-1.571},
  {name:'Dobeļu dīķis',x:930,z:-2690,start:[1095.8,-2411.6],dir:.554},
  {name:'Judu kapi',x:-3103,z:-2219.7,start:[-3040,-2070],dir:-1.52},
- {name:'Vaiņodes stacija',x:5538.29,z:704.86,start:[5508,673],dir:2.66}
+ {name:'Vaiņodes stacija',x:5538.29,z:704.86,start:[5508,673],dir:2.66},
+ {name:'Gramzdas centrs',x:536.49,z:3593.27,start:[580,3585],dir:-2.57},
+ {name:'Gramzdas karjers',x:1380,z:4307,start:[1380,4336],dir:1.824},
+ {name:'Trekņu dzirnavu dīķis',x:412,z:2360,start:[391,2388],dir:1.52}
 ];
 export const car={x:0,z:0,dir:0,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind:'bmw',engine:null,body:null,blows:[]};
 export const addresses=new Map();
 for(const b of buildings)if(b.address){
- const key=b.x>=3800?'Vaiņode, '+b.address:b.address;
+ const key=atGramzda(b.x,b.z)?'Gramzda, '+b.address:b.x>=3800?'Vaiņode, '+b.address:b.address;
  if(!addresses.has(key)||addresses.get(key).l<b.l)addresses.set(key,b);
 }
 // Start on the addressed road if possible. Some blocks sit well behind it,
