@@ -42,14 +42,14 @@ export function ride(t){
 }
 /**
  * The tyres of “Ašās riepas”: how many times more than the factory ones they hold on asphalt, gravel and
- * grass, or on the same under snow and on the ice of a pond. How much sooner the car stops and how much
+ * grass, or under snow also pond ice, clay and ploughed ice. How much sooner the car stops and how much
  * faster it corners follows from that in dynamics.js. A summer set is worn or waits on the shelf, the
  * studded one goes on by itself in winter, when no summer set does anything.
  */
 export const tyres={
  sporta:{price:600,dry:[1.08,1.04,1]},
  trases:{price:1800,dry:[1.16,1,1]}, // semi-slicks: hardly any tread for loose ground
- radzes:{price:900,snow:[1.2,1.2,1.2,1.4]}
+ radzes:{price:900,snow:[1.2,1.2,1.2,1.4,1.2,1.8]}
 };
 /** Does this part go on this car? The workshops show nothing else. */
 // `diesel` parts go on every turbo engine, the petrol S4, TT and Passat as well: only the V8s have no turbo to change.

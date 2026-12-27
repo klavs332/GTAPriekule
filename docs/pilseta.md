@@ -114,6 +114,8 @@ No Priekules brauc gar lidlauku un Jūrniekiem pa V1211. Aiz vecās kartes malas
 
 Pa Uzvaras ielu izbrauc no Priekules un seko P114 zīmēm. No norādes **Gramzda 2,5** līdz Skolas ielas sākumam ir 2455 m, līdz centra startam pie tautas nama 2956 m. Tālāk pa Skolas ielu aiz baznīcas nogriezies pa kreisi uz Aizvīķiem. Lielais karjers būs ceļa kreisajā pusē. Ap to var apbraukt 1626 m garu grants loku. Blakus ir mazais karjers (1167 m) un meža dīķis (857 m).
 
+Ziemā uz lielā Gramzdas karjera dīķa izšķūrēta 20 m plata [ledus trase](sacikstes.md). Pa atvērumu kupenās dienvidu malā var uzbraukt uz ledus. Trase redzama arī kartē un braucama ārpus sacīkstēm.
+
 Spied **M** un izvēlies **Gramzdas centrs**, **Gramzdas karjers** vai **Trekņu dzirnavu dīķis**. Pie dzirnavu dīķa var nokļūt arī pirms ciema, nogriežoties pa labi no P114. Lokam ap to ir 849 m. Visi četri loki braucami abos virzienos. Adresi vari meklēt arī kā **Gramzda Meza 3**.
 
 ## Sāc pie konkrētas mājas

@@ -1,6 +1,7 @@
 import {schoolTrack,trackWidth,trackBox,stadiumPads} from './stadium.js';
 import {DOING} from './net.js';
-import {town,places,car,route,points,closest,overlaps,aabb,onAirfield,airfieldBox,streetStart,addresses,addressStart,streetLengths} from './town.js';
+import {iceLoop,iceWidth} from './gramzda-ice.js';
+import {town,quarry,places,car,route,points,closest,overlaps,aabb,onAirfield,airfieldBox,streetStart,addresses,addressStart,streetLengths} from './town.js';
 import {airfieldPads,airfieldStart,runway,runwayWidth,runwayLength} from './airfield.js';
 import {grid,joker} from './ligo.js';
 import {clamp} from './height.js';
@@ -60,7 +61,10 @@ function*streets(c,x,z,w,h,scale,all){
  const near=r=>overlaps(r.box,x-w,z-h,x+w,z+h);
  c.lineJoin=c.lineCap='round';
  const fill=(p,col)=>{path(c,p);c.fillStyle=col;c.fill()};
- for(const a of zones)if(colors[a.k]&&near(a))fill(a.p,colors[a.k]);
+ for(const a of zones)if(colors[a.k]&&near(a)){
+   if(a.p===quarry){fill(a.p,'#88a4b5');stroke(c,iceLoop,'#d7f4ff',iceWidth)}
+   else fill(a.p,colors[a.k]);
+ }
  for(const a of water)if(near(a))stroke(c,a.p,a.w?'#4384a3':'#6e6e71',Math.max(1.7/scale,a.w*1.25));
  if(near(airfield))airfieldPlan(c,scale);
  if(scale>.08&&near({box:trackBox})){

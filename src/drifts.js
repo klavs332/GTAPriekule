@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {iceLoop,iceWidth} from './gramzda-ice.js';
 import {H} from './height.js';
 import {blocked,surface,town} from './town.js';
 import {winter} from './season.js';
@@ -31,10 +32,15 @@ function sort(){
   run('wall',ring,area>0?-1:1,.02);
  }
  for(const p of town.fences.concat(town.streetYards.fences.map(([,p])=>p))){run('fence',p,1,0);run('fence',p,-1,0)}
- for(const r of town.roads)if(r.w>=3.4&&!r.circle&&!r.bridge&&r.k!=='raceway'&&r.k!=='airfield'&&(r.name||r.k!=='service'||far(r.p)))for(const s of [-1,1]){
-  const b=bank(r,s);if(!b)continue;
-  for(let i=0;i<b.last;i+=PIECE){const to=Math.min(b.last,i+PIECE),[x,z]=b.spot(i+to>>1);cellAt(x,z).banks.push([b,i,to])}
+ // The plough left high, crushable banks around the loop, with an entrance on the south shore.
+ function bothSides(r){
+  for(const s of [-1,1]){
+   const b=bank(r,s);if(!b)continue;
+   for(let i=0;i<b.last;i+=PIECE){const to=Math.min(b.last,i+PIECE),[x,z]=b.spot(i+to>>1);cellAt(x,z).banks.push([b,i,to])}
+  }
  }
+ bothSides({p:iceLoop,w:iceWidth,ice:true});
+ for(const r of town.roads)if(r.w>=3.4&&!r.circle&&!r.bridge&&r.k!=='raceway'&&r.k!=='airfield'&&(r.name||r.k!=='service'||far(r.p)))bothSides(r);
  for(const {p,w} of town.frontPaths)for(const [x,z] of p)cellAt(x,z).paths.push([x,z,w/2+.7]);
 }
 const smooth=(a,b,v)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t)};
@@ -53,6 +59,7 @@ function bank(r,side){
  /** Where loose ground begins, also behind a pavement, and how much of it there is: [from, width] or null. Drives and paths stay clear. */
  function fit(i){
   if(i<0||i>last)return null;
+  if(r.ice)return side<0&&Math.min(i,last-i)*STEP<7?null:[r.w/2,3.8];
   let f=fits.get(i);if(f!==undefined)return f;
   const [x,z,sx,sz]=frame(i),from=r.w/2+.3,paths=cellAt(x,z).paths;let start=-1,room=0;f=null;
   for(let d=0;d<REACH+3&&room<3.2;d+=PROBE){
@@ -82,7 +89,7 @@ function bank(r,side){
     if(broken(s>0?i+k:i-k-1)){gap=Math.min(gap,k*STEP);break}
     room=Math.min(room,fit(i+(k+1)*s)[1]+(k+1)*STEP*.5);
    }
-   const [x,z,sx,sz]=frame(i),X=x+sx*f[0],Z=z+sz*f[0],much=noise(X*.33,Z*.33),wide=Math.min(room,2+1.1*much),high=Math.min(.50+.46*much,wide*.38)*(.05+.95*smooth(0,3.4,gap));
+   const [x,z,sx,sz]=frame(i),X=x+sx*f[0],Z=z+sz*f[0],much=noise(X*.33,Z*.33),wide=Math.min(room,2+1.1*much),high=(r.ice?.85+.48*much:Math.min(.50+.46*much,wide*.38))*(.05+.95*smooth(0,3.4,gap));
    q=[];
    for(let k=0;k<COLS;k++){
     const t=k/(COLS-1),wave=(noise(X*1.3+k*.9,Z*1.3)-.5)*.14,u=X+sx*(wide*t+(k?wave:0)),v=Z+sz*(wide*t+(k?wave:0)),edge=!k||k===COLS-1||!gap;
