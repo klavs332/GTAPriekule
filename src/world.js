@@ -688,7 +688,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(air||under)marks.reset();
   else if(!fall)marks.add(car,auto,type,dt);
   else if(fall.upright)marks.add({...car,slip:fall.slide*.24,phys:null},auto,type,dt); // four furrows in the gravel
-  const ploughs=!(air?.flying||air?.roof||rolling),snow=ploughs?heaps.press(car,sizeOf(car)):null,heap=snow?.sunk||0;
+  const ploughs=!(air?.flying||air?.roof||rolling),snow=ploughs?heaps.press(car,sizeOf(car)):null,heap=snow?.sunk>0?{sunk:snow.sunk,along:snow.along,side:snow.side}:null;
   if(ploughs&&!under)wade(car,snow);
   airLife(dt,car,others,life,tall);
   if(winter)for(const o of others)if(Math.abs(o.speed)>.5&&Math.hypot(o.x-x,o.z-z)<120){const snow=heaps.press(o,sizeOf(o));if(o.real)wade(o.real,snow)} // friends slow down on their own screens
