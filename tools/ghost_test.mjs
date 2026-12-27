@@ -1,12 +1,12 @@
-// Tests of the ghost of the best run, and of what the opponents say on the road.
+// Tests of the ghost of the best run, and of noticing an overtaking.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
- export * from './ghost.js';export * from './chatter.js';export {haunt} from './peers.js';export {everyOutfit} from './outfits.js';export * as T from 'three'`},
+ export * from './ghost.js';export * from './overtakes.js';export {haunt} from './peers.js';export {everyOutfit} from './outfits.js';export * as T from 'three'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {ghosts,ghostKey,pack,unpack,gapText,STEP,LIMIT,chatter,lines,locals,voice,haunt,everyOutfit,T}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {ghosts,ghostKey,pack,unpack,gapText,STEP,LIMIT,overtakes,haunt,everyOutfit,T}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const store=()=>{const m=new Map();return {m,read:k=>m.get(k)??null,save:(k,v)=>m.set(k,v)}};
 // A straight run south to north; dir passes through the seam at pi.
 function drive(g,{seconds=60,speed=20,length=2000,won=true,id='gatis',kind='bmw',snow=false}={}){
@@ -65,34 +65,14 @@ test('A computer gets every look a car can have, a phone only the plain ones',()
  for(const what of ['ghost','rust','neon','rimStyle','kit','livery'])assert.ok(all.some(o=>o[what]),what);
  assert.ok(all.every(o=>kinds.includes(o.kind)))});
 
-const me={me:true},K={name:'Klāvs'},base={player:{x:0,z:0,speed:20},cars:[{name:'Klāvs',x:0,z:-30}],left:2000};
-function race(c,seconds,state,dt=.05){const said=[];for(let t=0;t<seconds;t+=dt){const s=c.step(dt,typeof state==='function'?state(t):state);if(s)said.push({...s,t})}return said}
-test('Overtaking, crashes, company, the finish and a long lead are remarked on',()=>{
- const ahead={...base,field:[K,me]},behind={...base,field:[me,K]};
- const one=(before,after)=>{const c=chatter({random:()=>0});assert.deepEqual(race(c,8,before),[]);return race(c,5,after)[0]?.text};
- assert.equal(one(ahead,behind),lines['Klāvs'].passed[0]);assert.equal(one(behind,ahead),lines['Klāvs'].passing[0]);
- assert.equal(one(ahead,t=>({...ahead,bump:t<.04?9:0})),lines['Klāvs'].crash[0]);
- assert.equal(one(ahead,{...ahead,cars:[{name:'Klāvs',x:2,z:1}]}),lines['Klāvs'].side[0]);
- assert.equal(one(ahead,{...ahead,left:300}),lines['Klāvs'].last[0]);
- const away=[{name:'Klāvs',x:0,z:200}],c=chatter({random:()=>0});
- assert.equal(race(c,8,{...ahead,cars:away})[0].text,lines['Klāvs'].ahead[0]);
- assert.equal(race(chatter({random:()=>0}),8,{...behind,cars:away})[0].text,lines['Klāvs'].behind[0]);
- assert.equal(race(chatter(),9,t=>t%.4<.2?ahead:behind).length,0,'swapping places for a moment is not overtaking');
-});
-test('Nobody talks more often than every seven seconds or repeats themselves at once',()=>{
- for(let round=0;round<20;round++){
-  const said=race(chatter(),240,t=>({...base,field:t%9<4.5?[K,me]:[me,K],bump:t%5<.05?9:0,cars:[{name:'Klāvs',x:2,z:t%40<20?1:300}]}));
-  assert.ok(said.length>10);
-  said.forEach((s,i)=>{if(i)assert.ok(s.t-said[i-1].t>6.9&&s.text!==said[i-1].text,s.text)});
- }
-});
-test('Everyone has their own short lines; strangers share theirs',()=>{
- const moments=Object.keys(locals),all=[];
- for(const name of ['Eduards','Ēriks','Tomass','Klāvs','Gatis','Lauma','Svešais'])for(const m of moments){
-  const list=voice(name)[m];assert.ok(list.length>1,name+' '+m);all.push(...list);
-  for(const l of list)assert.ok(l.length<=60,l);
- }
- assert.equal(new Set(all).size,all.length,'no line is shared');assert.equal(voice('Svešais no Liepājas'),locals);
+const me={me:true},K={name:'Klāvs'},ahead=[K,me],behind=[me,K];
+function race(c,seconds,field,dt=.05){const seen=[];for(let t=0;t<seconds;t+=dt){const s=c.step(dt,typeof field==='function'?field(t):field);if(s)seen.push({...s,t})}return seen}
+test('An overtaking is noticed once it has settled, at most every seven seconds',()=>{
+ const one=(before,after)=>{const c=overtakes();assert.deepEqual(race(c,8,before),[]);return race(c,5,after).map(s=>s.name+' '+s.moment)};
+ assert.deepEqual(one(ahead,behind),['Klāvs passed']);assert.deepEqual(one(behind,ahead),['Klāvs passing']);
+ assert.equal(race(overtakes(),9,t=>t%.4<.2?ahead:behind).length,0,'swapping places for a moment is not overtaking');
+ const seen=race(overtakes(),240,t=>t%9<4.5?ahead:behind);assert.ok(seen.length>10);
+ seen.forEach((s,i)=>{if(i)assert.ok(s.t-seen[i-1].t>6.9)});
 });
 
 test('Bunka positions survive a recording, beyond the northern edge is invalid',()=>{
