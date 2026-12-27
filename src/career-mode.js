@@ -1,6 +1,6 @@
 import {available,loadCar} from './car-assets.js';
 import {car,surface,spawn,lotFences} from './town.js';
-import {career,DAY,RESPRAY,NEON,AIR,WHEELS,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,keeper,rounds,bossOf,typeName,byPoints,isDrag,racesOf,common,seasonal} from './career.js';
+import {career,DAY,RESPRAY,NEON,AIR,WHEELS,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,townOf,shownTo,kingOf,keeper,rounds,bossOf,typeName,byPoints,isDrag,racesOf,common,seasonal} from './career.js';
 import {parts,tyres,remap,stage2,tanks,gain,turboGain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,ride,braking,tuned,INCHES} from './tuning.js';
 import {BAR,HEAT,health,lamps,remapRange,stage2Range,strength,systems} from './condition.js';
 import {warner} from './chime.js';
@@ -243,7 +243,7 @@ export function careerMode(host){
   const all=boss?rounds(boss):[],lot=live&&lotOf(boss);
   $('introPrize').querySelector('use').setAttribute('href',live&&boss.wins?'#car-icon':lot?'#placis-icon':'#cup-icon');
   $('introWin').textContent=live?'Pārspēj '+boss.whom+(all.length===2?' abās':' visās '+all.length):again?'Uzvara (atkārtoti)':'Uzvara';
-  $('introGet').textContent=live?boss.wins?'Tavs jaunais auto: '+nameOf(boss.wins):lot?'Atveras '+placeOf(lot).name.replace(/^A/,'a'):'Tava būs '+rank(boss)+'. vieta melnajā sarakstā':boss?boss.name+' jau ir pārspēts':'Ja zaudē, bet finišē: '+euro(e.lost);
+  $('introGet').textContent=live?boss.wins?'Tavs jaunais auto: '+nameOf(boss.wins):lot?'Atveras '+placeOf(lot).name.replace(/^A/,'a'):'Tava būs '+rank(boss)+'. vieta '+(boss.town?'Vaiņodes ':'')+'melnajā sarakstā':boss?boss.name+' jau ir pārspēts':'Ja zaudē, bet finišē: '+euro(e.lost);
   $('introPay').textContent=euro(live?all.reduce((sum,x)=>sum+(s.wins[x.id]?x.again:x.prize),0):again?e.again:e.prize);
   facts('introFacts',[...foes.flatMap(x=>[...(x.fit?[['Pretinieka auto',x.fit]]:[]),...(!drift&&x.shod?.radzes?[['Pretinieka riepas','radžotas ziemas riepas']]:!drift&&x.shod?.riepas?[['Pretinieka riepas','sliki']]:[])]),
    ...(drift?[['Laiks',r.time+' sekundes'],['Punkti','jo tuvāk sienai, jo vairāk, līdz ×4'],['Jāpārspēj',points(most)]]:r.free?[['Brauc','divreiz pa '+DUEL.time/60+' min, ceļu izvēlas līderis'],['1. brauciens','kuru izlozē, tas ved un krāj punktus'],['2. brauciens','ved otrs un šos punktus dedzina'],['Kurš uzvar','otrs, ja sadedzina visus, citādi pirmais'],['Uzvar uzreiz','par '+DUEL.far+' m priekšā vai '+DUEL.hold+' s pēc apdzīšanas']]:[...(r.ground===PACKED_ICE?[...seasonal(e)?[['Gadalaiks','ziema, spēle pārslēdzas pati']]:[],['Apļi',r.laps+' × '+r.length/r.laps+' m'],['Trase',iceWidth+' m plata, malās kupenas'],['Saķere ar radzēm',percent(tyres.radzes.snow[PACKED_ICE]-1)]]:r.loose?[['Apļi',r.laps+(r===vecpilsRoute?', māla segums':', viss pa granti')]]:r.laps?[['Apļi',r.laps+', katrs '+r.length/r.laps+' m'],...e.type!=='izkrisana'?[]:[['Noteikums','katrā aplī izkrīt tas, kurš līniju šķērso pēdējais'],['Kurš uzvar','kas pēc '+r.laps+' apļiem paliek vienīgais']]]:[])]),...(isDrag(e)?[['Starts','turi rokasbremzi, atlaid pie zaļā'],['Apgriezieni','pirms starta ar gāzi turi zaļajā zonā'],['Pārnesumi','slēdz augšup zaļajā zonā ('+(onPad()?'RB':coarse?'poga ekrānā':'Q')+')'],['Noteikums','paliec labajā joslā']]:[]),...(s.best[e.id]?[[byPoints(e)?'Tavs rekords':'Tavs labākais laiks',result(e,s.best[e.id])]]:[]),]);
@@ -363,7 +363,7 @@ export function careerMode(host){
   if(pay.beat&&e.talk==='barons'&&host.act(AFTER.barons))return;
   if(result.won)sound.win();
   asked=left||e;between(!!foe);$('resultsAgain').textContent=left?'Tagad '+typeName(left).toLowerCase():'Vēlreiz';$('resultsEvent').textContent=e.name+(bossOf(e)||e.type&&!e.name.startsWith(typeName(e))?' · '+typeName(e):'');$('resultsAgain').hidden=pay.beat;$('resultsGo').textContent=pay.car?'Saņemt atslēgas':pay.beat?'Saņemt balvu':foe?'Pārtraukt cīņu':e.winter&&host.homeward()||'Braukt tālāk';
-  $('resultsTitle').textContent=pay.champion?'Priekules karalis!':result.won?'Uzvara!':run.foul?'Diskvalificēts':result.out?'Izkriti '+result.out+'. aplī':result.time||drift?result.place+'. vieta':'Neizdevās finišēt';
+  $('resultsTitle').textContent=pay.champion?kingOf(e)+'!':result.won?'Uzvara!':run.foul?'Diskvalificēts':result.out?'Izkriti '+result.out+'. aplī':result.time||drift?result.place+'. vieta':'Neizdevās finišēt';
   $('resultsSay').textContent=left?'Lai uzvarētu bosu, viņš jāpārspēj visās viņa trasēs.':run.foul==='start'?'Divreiz aizbrauci pirms zaļās gaismas.':run.foul?'Tu iebrauci pretinieka joslā. Dragā jāpaliek savā.':result.why==='far'&&!result.won?'Līderis atrāvās par '+DUEL.far+' m.':result.why==='passed'&&!result.won?'Tevi apdzina, un '+DUEL.hold+' sekundēs netiki atpakaļ priekšā.':result.why==='left'?'Laiks beidzās, un '+points(result.points)+' no '+result.most.toLocaleString('lv')+(result.won?' tev palika.':' palika nesadedzināti.'):pick(result.won?lines.win:lines.lose);
   $('resultsOrder').replaceChildren(...result.order.map((o,i)=>{
    const li=document.createElement('li'),name=document.createElement('span'),time=document.createElement('span');
@@ -383,8 +383,8 @@ export function careerMode(host){
   // A saved game may open directly on the prize presentation.
   if(e.wins&&!full&&!available(e.wins,true))return;
   if(e.wins&&!full)host.choose(e.wins);host.place({x:car.x,z:car.z,dir:car.dir});scene={e,open:null,lot,full};
-  $('winRank').textContent=life.done?'Priekules karalis':'Melnais saraksts · '+rank(e)+'. vieta ir tava';
-  $('winName').textContent=e.wins?nameOf(e.wins):lot?placeOf(lot).name:e.name+' ir pārspēts';$('winSay').textContent=(lot&&!e.wins?'Placis ir vaļā, tur var pirkt auto.':full?'Auto ir tavs, bet angārs pilns, pēc balvas nopērc vietu vai izvēlies, kuru auto pārdot.':e.wins?'Atslēgas tavas.':'Savu auto viņš neatdod, bet nauda jau ir tavā makā.')+(lot&&e.wins?' '+placeOf(lot).name+' arī ir vaļā.':'')+' Izvēlies vienu no divām balvām.';
+  $('winRank').textContent=rank(e)===1?kingOf(e):(e.town||'Melnais saraksts')+' · '+rank(e)+'. vieta ir tava';
+  $('winName').textContent=e.wins?nameOf(e.wins):lot?placeOf(lot).name:e.name+' ir pārspēts';$('winSay').textContent=(lot&&!e.wins?'Placis ir vaļā, tur var pirkt auto.':full?'Auto ir tavs, bet angārs pilns, pēc balvas nopērc vietu vai izvēlies, kuru auto pārdot.':e.wins?'Atslēgas tavas.':'Savu auto '+e.name+' neatdod, bet nauda jau ir tavā makā.')+(lot&&e.wins?' '+placeOf(lot).name+' arī ir vaļā.':'')+' Izvēlies vienu no divām balvām.';
   [...$('winCards').children].forEach((b,i)=>{b.disabled=false;b.className='';b.firstChild.textContent='?';b.lastChild.textContent='Slēgta balva';
    b.onclick=()=>{
     const r=life.choose(i);if(!r)return;scene.open=r;fit();sound.win();
@@ -866,12 +866,12 @@ export function careerMode(host){
 
  // --- menus
  // The career is one screen after another: the blacklist, the chosen boss with his races. The workshops are a side step.
- let chosen=null,screen='list'; // the boss whose screen it is, and which one is open
+ const rows=new Map();let chosen=null,screen='list'; // the boss whose screen it is, and which one is open
  const prizeOf=e=>e.wins?nameOf(e.wins):lotOf(e)?placeOf(lotOf(e)).name:euro(rounds(e).reduce((sum,x)=>sum+x.prize,0));
  const before={boss:'list',races:'list',shops:'list'},titles={list:'Melnais saraksts',boss:'Izaicinājums',races:'Citas sacīkstes',shops:'Darbnīcas'};
  function leaf(to){
   screen=to;$('career').dataset.screen=to;$('careerTitle').textContent=titles[to];$('careerBack').hidden=!before[to];$('careerSide').scrollTop=0;
-  if(to==='list')$('blacklist').children[ladder.indexOf(chosen)].scrollIntoView({block:'nearest'});
+  if(to==='list')rows.get(chosen)?.scrollIntoView({block:'nearest'});
  }
  /** The races of no boss, from the list or from the screen of a boss who asks for them. */
  const races=from=>{before.races=from;leaf('races')};
@@ -886,14 +886,17 @@ export function careerMode(host){
   $('careerCar').textContent=[euro(s.money),player(),specs[car.kind]&&Math.round(peak(own()?life.spec(car.kind):specs[car.kind]).ps)+' ZS'].filter(Boolean).join(' · ');
   const t=own();
   $('careerParts').textContent=player()+(t?': '+percent(gain(t,specs[car.kind]))+' jaudas ('+[['turbo','turbīna','hibrids','hibrīdturbīna'],['sprauslas','sprauslas','lielsprauslas','lielās sprauslas'],['kompresors','kompresors']].filter(([id,,big])=>fits(car.kind,id)||big&&fits(car.kind,big)).map(([id,name,big,more])=>(t[big]?more+' ✓':name+' '+(t[id]?'✓':'–'))+', ').join('')+(t.stage2?'Stage 2 +'+t.stage2+' %':'čips '+(t.ecu?'+'+t.ecu+' %':'–'))+')':'')+(piped(own())?' · taisnais izpūtējs':'')+(t?.konuss?' · konusa filtrs':'')+(t?.pilnpiedzina?' · 4Motion'+(t.blokets?' 50/50':''):'')+(shed(t)?' · −'+shed(t)+' kg':'')+(t?.amortizatori?' · sporta piekare':t?.atsperes?' · sporta atsperes':'')+(t?.stabilizatori?' · stabilizatori':'')+(t?.kluci?' · sporta bremžu kluči':'')+(t?.bremzuDiski?' · lielie bremžu diski':'')+(t?.riepas?' · '+rubber[t.riepas].toLowerCase():'')+(t?.radzes?' · radžotās ziemas riepas':'');
-  $('quitRace').hidden=!race;$('blacklist').replaceChildren();$('shopList').replaceChildren();
-  for(const e of ladder){
+  $('quitRace').hidden=!race;$('blacklist').replaceChildren();rows.clear();$('shopList').replaceChildren();
+  let town='Priekule';
+  for(const e of shownTo(s.beaten)){
+   // Another town has its name above its bosses.
+   if(townOf(e)!==town){const h=document.createElement('h2');h.textContent=town=townOf(e);$('blacklist').append(h)}
    const i=ladder.indexOf(e),beaten=i<s.beaten,next=e===life.next(),b=document.createElement('button');
    for(const [tag,text] of [['i',rank(e)],['b',e.name],['span',beaten?'Pārspēts':'Balva: '+prizeOf(e)]]){const x=document.createElement(tag);x.textContent=text;b.append(x)}
    const {have,need,of}=life.asks(e);
    b.insertAdjacentHTML('beforeend','<div class="dots"><em>'+(of&&i<=s.beaten?have+' / '+of:next?have+' / '+need:'')+'</em><svg viewBox="0 0 24 24"><use href="#'+(beaten?'cup-icon':next?'flag-icon':'lock-icon')+'"/></svg></div>');
    b.classList.toggle('won',beaten);b.classList.toggle('next',next);b.classList.toggle('later',!beaten&&!next);
-   b.onclick=()=>{chosen=e;paintBoss();leaf('boss')};$('blacklist').append(b);
+   b.onclick=()=>{chosen=e;paintBoss();leaf('boss')};$('blacklist').append(b);rows.set(e,b);
   }
   for(const p of shops){
    const k=type(p),lot=lotAt(p),shut=lot&&!life.lotOpen(lot);
@@ -912,7 +915,7 @@ export function careerMode(host){
  /** The chosen boss: his own races on top, below them those that have to be won first and how many are. */
  function paintBoss(){
   const e=chosen,i=ladder.indexOf(e),next=e===life.next(),beaten=i<s.beaten,{have,need,of,left}=life.asks(e),his=rounds(e),done=his.filter(x=>life.won(x.id)).length;
-  [...$('blacklist').children].forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));
+  for(const [x,b] of rows)b.setAttribute('aria-pressed',String(x===e));
   $('bossRank').textContent=rank(e);$('nextTitle').textContent=e.name;$('bossCar').textContent=e.car+' · '+(e.likes?'specialitāte: '+e.likes:e.level);
   $('bossPrize').textContent=(beaten?'Pārspēts · balva: ':'Balva: ')+prizeOf(e);
   $('bossDone').textContent=done+' no '+his.length;$('bossDone').classList.toggle('all',done===his.length);
@@ -993,7 +996,7 @@ export function careerMode(host){
   /** Opens the screen of the career that `e` is on, for the guide of tour-mode.js. */
   reveal(e){const to=e.closest('[data-on]')?.dataset.on;if(to&&to!==screen)leaf(to);if(e.id==='events')$('racesHead').scrollIntoView({block:'start'})},
   /** Two short lines for the pause menu: who is next on the blacklist, and the car. */
-  get lines(){const e=life.next();return [e?life.ready?e.name+' tevi gaida!':rank(e)+'. vieta: '+e.name+' · '+life.asks(e).have+' / '+e.need.races:'Tu esi Priekules karalis',player()]},
+  get lines(){const e=life.next();return [e?life.ready?e.name+' tevi gaida!':(e.town?e.town+', ':'')+rank(e)+'. vieta: '+e.name+' · '+life.asks(e).have+' / '+e.need.races:'Tu esi '+kingOf(ladder.at(-1)),player()]},
   carStats(){
    const t=own(),spec=t?life.spec(car.kind):car.spec||specs[car.kind];
    $('carStats').hidden=!spec;if(!spec)return;

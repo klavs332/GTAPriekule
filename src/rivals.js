@@ -44,6 +44,9 @@ export const bosses={
  arvids:{name:'Mārtiņš',car:'VW Golf 3',kind:'golf3t',pace:.66,slip:.10,miss:.42,bold:.1,plate:'MĀRTIŅŠ',livery:'arvids',real:true,tune:built.arvids},
  velta:{name:'Velta',car:'Volvo XC60 D4',kind:'xc60',pace:.68,slip:.09,miss:.36,bold:.15,plate:'VELTA',livery:'velta',real:true,tune:built.velta},
  barons:{name:'Barons',car:'Mercedes-Benz CLS 500',kind:'cls500',pace:.84,slip:.02,miss:.06,bold:.75,plate:'BARONS',livery:'barons',real:true,tune:built.barons},
+ ralfs:{name:'Ralfs',car:'BMW M4',kind:'m4',color:'#1c2b3a',pace:.84,slip:.02,miss:.06,bold:.75,plate:'RALFS',livery:'ralfs',real:true,tune:built.ralfs},
+ skaidrite:{name:'Skaidrīte',car:'Chevrolet Corvette C5 Z06',kind:'c5',color:'#6d1420',pace:.84,slip:.02,miss:.06,bold:.6,plate:'SKAIDRA',livery:'skaidrite',real:true,tune:built.skaidrite},
+ komandieris:{name:'Komandieris',car:'Mercedes-Benz G63 Brabus',kind:'g63',color:'#3a4030',pace:.84,slip:.02,miss:.06,bold:.8,plate:'VAIŅODE 1',livery:'komandieris',real:true,tune:built.komandieris},
  maiznieks:{name:'Maizes Aldis',kind:'t5',pace:.70,slip:.09,bold:.2,plate:'MAIZE'},
  lauksaimnieks:{name:'Uldis no Kalētiem',kind:'xc60',pace:.74,slip:.07,bold:.35,plate:'KALĒTI'},
  eduards:{name:'Eduards',car:'BMW E91',kind:'e91',color:'#5d6a72',pace:.62,slip:.10,bold:.3,plate:'EDUARDS',livery:'eduards',real:true,tune:built.eduards},
@@ -98,6 +101,7 @@ const events=[
  {id:'klavs',route:'klavs',rivals:['klavs']},
  {id:'gatis',route:'gatis',rivals:['gatis']},
  {id:'barons',route:'barons',rivals:['barons']},
+ ...['ralfs','skaidrite','komandieris'].map(id=>({id,route:id,rivals:[id]})),
  {id:'dzirnavas',route:'dzirnavas',rivals:['maiznieks','vietejais']},
  {id:'piecas',route:'piecas',rivals:['vietejais','liepajnieks'],night:true},
  {id:'kiwi',route:'kiwi',rivals:['maiznieks','lauksaimnieks']},
@@ -121,7 +125,8 @@ const seconds=[
  {id:'ligo2',route:'ligo2',rivals:['ligonis'],drag:true},
  {id:'klavs2',rivals:['klavs'],drift:true},
  {id:'gatis2',route:'gatis2',rivals:['gatis'],drag:true},
- {id:'barons2',route:'barons2',rivals:['barons'],drag:true}
+ {id:'barons2',route:'barons2',rivals:['barons'],drag:true},
+ ...['ralfs','skaidrite','komandieris'].map(id=>({id:id+'2',route:id+'2',rivals:[id],drag:true}))
 ];
 /** Drags against strangers, among the ordinary races. */
 const strangers=[
