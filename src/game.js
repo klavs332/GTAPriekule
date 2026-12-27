@@ -999,7 +999,7 @@ async function run(){
  $('goSaves').onclick=()=>{showSaves();panel('saves')};
  // Playing together. The address of the page doubles as the invitation.
  let invited=roomCode(new URLSearchParams(location.search).get('istaba'));
- const net=network({
+ const net=network({badge:konts.badge,
    state:()=>[car.x,car.z,wrap(car.dir),paused?0:car.speed,car.steer,car.slip,(car.braking?1:0)|(car.locked?2:0)|(mode.popping?4:0)|mode.engineWord(paused)],
    onNotice:s=>tell(s),
    onSeason:(snow,room)=>reload(snow,room),onAlone:()=>wander(),onRace:m=>meets.hear(m),onLost:own=>meets.lost(own),
@@ -1080,7 +1080,7 @@ async function run(){
  $('live').onclick=()=>{$('live').blur();showWho($('who').hidden)};
  $('whoClose').onclick=()=>showWho(false);$('menuLive').onclick=()=>{panel('');if(!paused)showWho(true)};
  // One chat for everyone who plays, in any room or alone. It does not stop the car either.
- const cats=worldChat({$,available:net.available,name:()=>read('name')||'',read,save,notify,opened(){showWho(false);release()}});
+ const cats=worldChat({$,badge:konts.badge,available:net.available,name:()=>read('name')||'',read,save,notify,opened(){showWho(false);release()}});
  function toggleLobby(){panel(paused==='lobby'?'':'lobby')}
  $('playerName').value=read('name')||'';$('roomInput').value=invited;
  $('createRoom').classList.toggle('gold',!invited);$('joinForm').querySelector('button').classList.toggle('gold',!!invited);

@@ -202,7 +202,15 @@ export const ACCOUNT={size:220000,most:5000,devices:10,history:20,password:8,tri
 export const cleanEmail=s=>{const t=typeof s==='string'?s.normalize('NFC').trim().toLowerCase():'';return t.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)?t:null};
 const digest=s=>createHash('sha256').update(s).digest('hex');
 const same=(a,b)=>{const x=Buffer.from(a,'hex'),y=Buffer.from(b,'hex');return x.length===y.length&&timingSafeEqual(x,y)};
-export function accounts(folder){
+// Cosmetic only. Match the same account keys as the save files; never publish email addresses.
+const developers=new Set(["7d4bc54088a09817ea59688b398a5e0295fb4dd4e0ac5c129a19a40657ee5404","63b8e56bb21efcb67e2b7f51a831b61312d856a8e885c664c79ce6b477f0e75f"]);
+export function accounts(folder,badges=developers){
+  const tickets=new Map();
+  function takeBadge(ticket){
+    const t=tickets.get(ticket);if(!t)return false;
+    tickets.delete(ticket);
+    try{return t.until>Date.now()&&!!load(t.key)?.tokens.includes(t.own)}catch{return false}
+  }
   const dir=folder&&path.join(folder,'konti');let count=0,line=Promise.resolve(),waiting=0;
   const tries=new Map(),fresh=new Map(),calls=new Map(),wrong=new Map(),more=(map,key)=>{const n=(map.get(key)||0)+1;map.set(key,n);return n};
   if(dir)try{fs.mkdirSync(dir,{recursive:true,mode:0o700});count=fs.readdirSync(dir).filter(f=>f.endsWith('.json')).length}
@@ -224,7 +232,7 @@ export function accounts(folder){
   function device(key,a){const secret=randomBytes(32).toString('hex');a.tokens=[...a.tokens,digest(secret)].slice(-ACCOUNT.devices);return key+'.'+secret}
   function mark(a,m){a.mark=m.mark;a.history=[...a.history,m.mark].slice(-ACCOUNT.history);a.data=m.data;a.at=Date.now()}
   return {
-    minute(){tries.clear();calls.clear()},tenMinutes(){wrong.clear()},hour(){fresh.clear()},
+    takeBadge,minute(){tries.clear();calls.clear();for(const [id,t] of tickets)if(t.until<=Date.now())tickets.delete(id)},tenMinutes(){wrong.clear()},hour(){fresh.clear()},
     /** Answers [status, body]. */
     async ask(m,address){
       if(!dir)return [503,{}];
@@ -254,6 +262,12 @@ export function accounts(folder){
       const [,key,secret]=/^([0-9a-f]{64})\.([0-9a-f]{64})$/.exec(typeof m.token==='string'?m.token:'')||[];
       const a=key&&load(key),own=a&&digest(secret);
       if(!a||!a.tokens.some(t=>same(t,own)))return [401,{}];
+      if(m.do==='zime'){
+        if(!badges.has(key))return [200,{}];
+        const ticket=randomBytes(24).toString('hex');
+        tickets.set(ticket,{key,own,until:Date.now()+30000});
+        return [200,{ticket}];
+      }
       if(m.do==='lasit')return [200,shown(a)];
       if(m.do==='iziet'){a.tokens=a.tokens.filter(t=>t!==own);store(key,a);return [200,{}]}
       if(m.do==='glabat'){
@@ -743,9 +757,9 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
       if(room.players.size>=LIMIT.room)return refuse(c,'Istaba ir pilna');
       c.name=cleanName(m.name);c.kind=KINDS.has(m.kind)?m.kind:'bmw';c.look=cleanLook(m.look);
       if((m.snow===true)!==room.snow){send(c,{t:'hi',id:0,room:code,snow:room.snow,host:0,players:[]});return}
-      c.room=room;room.players.set(c.id,c);
-      send(c,{t:'hi',id:c.id,room:code,title:room.title,open:room.open,...town&&{town:true},snow:room.snow,host:hostOf(room),players:[...room.players.values()].map(p=>[p.id,p.name,p.kind,p.look,...p.doing?[p.doing]:[]])});
-      all(room,{t:'+',p:[c.id,c.name,c.kind,c.look]},c);
+      c.dev=konti.takeBadge(m.ticket);c.room=room;room.players.set(c.id,c);
+      send(c,{t:'hi',id:c.id,room:code,title:room.title,open:room.open,...town&&{town:true},snow:room.snow,host:hostOf(room),players:[...room.players.values()].map(p=>[p.id,p.name,p.kind,p.look,...p.dev?[p.doing,true]:p.doing?[p.doing]:[]])});
+      all(room,{t:'+',p:[c.id,c.name,c.kind,c.look,...c.dev?[0,true]:[]]},c);
       if(room.meet)send(c,calling(room.meet));
     }
     else if(m.t==='car'&&c.room&&KINDS.has(m.kind)){
@@ -762,7 +776,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
     }
     // One chat for the whole server. The page listens on a connection of its own, so it works in a room and alone.
     else if(m.t==='cats'&&!c.chat){
-      c.chat=true;const since=Date.now()-CHAT.age;said=said.filter(s=>s[0]>since);
+      c.chatDev=konti.takeBadge(m.ticket);c.chat=true;const since=Date.now()-CHAT.age;said=said.filter(s=>s[0]>since);
       send(c,{t:'cats',s:said});
     }
     else if(m.t==='c'&&c.chat){
@@ -771,7 +785,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
       if(c.said>=CHAT.each||used>=CHAT.address)return send(c,{t:'lenak'});
       c.said++;spoken.set(c.address,used+1);
       // The time is also the message's own number, so no two are the same.
-      const line=[Math.max(Date.now(),(said.at(-1)?.[0]||0)+1),cleanName(m.name),text];
+      const line=[Math.max(Date.now(),(said.at(-1)?.[0]||0)+1),cleanName(m.name),text,...c.chatDev?[true]:[]];
       said.push(line);if(said.length>CHAT.keep)said.shift();
       const data=frame(JSON.stringify({t:'c',s:line}));
       for(const o of clients)if(o.chat&&o!==c)write(o,data);

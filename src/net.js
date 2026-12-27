@@ -147,13 +147,13 @@ export function quickest(){
   return Math.min(now,before);
  };
 }
-export function network({state,onPlayers,onSeason,onNotice,onErrand,onAlone=()=>{},onRace=()=>{},onLost=()=>{}}){
+export function network({badge,state,onPlayers,onSeason,onNotice,onErrand,onAlone=()=>{},onRace=()=>{},onLost=()=>{}}){
  const players=new Map();
  const sent=[]; // [when, x, z] of the last own poses: they come back with those of the others and tell how long the way is
  let ahead=null,trip=null,socket=null,me=0,host=0,room='',title='',town=false,doing=0,wanted=null,offset=null,clock=quickest(),retry=0,timer=0;
  const available=typeof location!=='undefined'&&/^https?:$/.test(location.protocol);
  const send=message=>{if(socket?.readyState===1&&socket.bufferedAmount<20000)socket.send(JSON.stringify(message))};
- const add=([id,name,kind,look,d])=>players.set(id,{id,name,kind,doing:DOING[d]?d:0,...seen(look),trail:trail(),seen:performance.now()});
+ const add=([id,name,kind,look,d,dev])=>players.set(id,{id,name,kind,...dev===true&&{dev:true},doing:DOING[d]?d:0,...seen(look),trail:trail(),seen:performance.now()});
  function changed(){listAt=-Infinity;onPlayers([...players.values()],{me,host,room,title,town:!!me&&town,online:!!me&&!town})}
  function forget(){if(me)onLost(!wanted);players.clear();me=host=0;offset=trip=null;sent.length=0;clock=quickest();changed()}
  /** The clocks hide the quickest way of the messages, there and back: the own pose is thought to be from `at`, but the page knows better.
@@ -190,7 +190,10 @@ export function network({state,onPlayers,onSeason,onNotice,onErrand,onAlone=()=>
  function connect(){
   clearTimeout(timer);
   const s=socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
-  s.onopen=()=>send({t:'join',...wanted});
+  s.onopen=()=>{
+   const join=ticket=>{if(socket===s&&wanted)send({t:'join',...wanted,ticket})};
+   const proof=badge?.();if(proof)proof.then(join);else join();
+  };
   s.onmessage=e=>{if(s===socket){let m;try{m=JSON.parse(e.data)}catch{return}receive(m)}};
   s.onclose=()=>{
    if(s!==socket)return;
@@ -256,7 +259,7 @@ export function network({state,onPlayers,onSeason,onNotice,onErrand,onAlone=()=>
    list=[];listAt=now;
    for(const p of players.values())if(p.id!==me&&offset!==null&&real-p.seen<LOST){
     const pose=p.trail.at(now-offset,ahead?.has(p.id)?trip||0:null);
-    if(pose)list.push({id:p.id,name:p.name,kind:p.kind,color:p.color,rust:p.rust,neon:p.neon,height:p.height,rims:p.rims,rimStyle:p.rimStyle,rimColor:p.rimColor,offset:p.offset,rearOffset:p.rearOffset,kit:p.kit,doing:p.doing,x:pose[1],z:pose[2],dir:pose[3],speed:pose[4],steer:pose[5],slip:pose[6],braking:!!(pose[7]&1),hand:!!(pose[7]&2),...readWord(pose[7],p.kind)});
+    if(pose)list.push({id:p.id,name:p.name,...p.dev&&{dev:true},kind:p.kind,color:p.color,rust:p.rust,neon:p.neon,height:p.height,rims:p.rims,rimStyle:p.rimStyle,rimColor:p.rimColor,offset:p.offset,rearOffset:p.rearOffset,kit:p.kit,doing:p.doing,x:pose[1],z:pose[2],dir:pose[3],speed:pose[4],steer:pose[5],slip:pose[6],braking:!!(pose[7]&1),hand:!!(pose[7]&2),...readWord(pose[7],p.kind)});
    }
    return list.slice();
   }

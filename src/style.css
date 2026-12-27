@@ -443,6 +443,8 @@ button.live::after{content:"";position:absolute;inset:-12px -8px}
 #catsButton:not([hidden])::before{display:none}#catsButton svg{width:16px;height:16px;vertical-align:-3px}#catsButton i{font-style:normal;margin-left:4px}#catsButton i:empty{display:none}#catsButton.news{color:var(--gold)}
 #cats{position:absolute;left:var(--pad);bottom:calc(var(--pad) + clamp(155px,15vw,260px) + 24px);width:min(32vw,340px);font-size:15px;line-height:1.35;pointer-events:none}
 #cats ol{list-style:none;margin:0;padding:0;display:grid;gap:4px;justify-items:start}
+#cats li.developer b{color:#ffdc68;text-shadow:0 1px 3px #000}
+#cats .devBadge{display:inline-block;margin-right:6px;padding:1px 6px;border-radius:4px;background:linear-gradient(#ffeb93,#f6ae22);color:#241600;font:900 13px/18px "Segoe UI",sans-serif;letter-spacing:1px;text-shadow:none}
 #cats li{max-width:100%;padding:4px 10px;border-radius:4px;background:var(--glass);overflow-wrap:anywhere}#cats li b{color:#ffa47e;margin-right:6px}#cats li.me b{color:var(--gold)}#cats time{float:right;margin:2px 0 0 10px;font-size:12px;color:#bababd}
 #cats:not(.open) :is(.catsTop,form,time,li:not(.fresh)){display:none}
 #cats.open{z-index:3;pointer-events:auto;padding:10px 12px;border-radius:4px;background:#201d1bf2;box-shadow:0 8px 30px #0006,inset 0 0 0 1px #ffffff18}
