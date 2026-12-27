@@ -5,6 +5,22 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.354',date:'27.12.2026.',title:'Lukturu gaisma nāk no pašiem lukturiem visiem auto un vēl 2 jaunumi',changes:[
+  ['Lukturi spīd no lukturiem',
+   'Naktī gaisma visiem auto nāk no pašiem lukturiem, nevis no punkta gaisā priekšā vai aiz auto',
+   'Bremžu gaisma iedegas tur, kur auto ir bremžu lukturis',
+   'Gaisma turas pie luktura arī tad, kad auto sasveras vai ir nolaists'],
+  ['Vieglāka spēle telefonā un datorā',
+   'Atmiņā ir tikai tā kartes daļa, kas ir ap tevi, tālākās apkaimes atnāk pašas pirms tu tās ieraugi',
+   'iPhone 12 un jaunākos bilde ir asāka',
+   'Ja telefons vienreiz neturēja līdzi, vienkāršākā grafika paliek tikai uz dienu, nevis nedēļu',
+   'iPhone ar ieslēgtu baterijas taupīšanu vairs nezaudē labāko grafiku'],
+  ['Kopīgās sacīkstes visās trasēs',
+   'Ar draugiem var braukt 23 trasēs, arī “Kiwi aplī”, “Uguns līkumos” un “Lietuvas šosejā”',
+   'Trases ir sakārtotas grupās, un karte ir virs saraksta',
+   'Jaunas karjeras trases turpmāk šeit parādās pašas']
+ ],numbers:[['telefonā','963 MB','737 MB'],['datorā','1893 MB','1678 MB'],['Trases kopīgajās sacīkstēs','8','23']],
+ tip:'ja iPhone bilde ir vienkārša, iestatījumos pie “Grafika” izvēlies Auto. atver “Spēlēt kopā” un aicini visus uz “Kiwi apli”.'},
  {version:'0.353',date:'27.12.2026.',title:'Stāvošs auto vairs negriežas līdzi stūrei un vēl 1 jaunums',changes:[
   ['Stūrēšana uz vietas',
    'Kad auto stāv, grozot stūri, pagriežas tikai priekšējie riteņi. Pats auto vairs negriežas uz vietas'],
