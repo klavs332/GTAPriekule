@@ -30,10 +30,25 @@ Kad lietotājs palūdz uzlabojumu, izdari visu līdz galam bez jautāšanas: zar
 
 Testi vienam darbam iet vienu reizi, mākonī pie PR. Datorā tos pirms tam nelaiž un pēc savienošanas vai izlaižot neatkārto.
 
+## Cik pārbaudīt
+Lielākā daļa laika lai aiziet labojumam, nevis pārbaudēm. Pirms sūtīšanas dari tikai to, kas ir šajā tabulā, un tikai vienu reizi. Pārējo noķer mākonis.
+
+| Ja maini | Pirms sūtīšanas |
+|---|---|
+| tekstu, dokumentus, cenas, krāsas, datus | neko, uzreiz sūti |
+| izskatu, izvēlni | viena bilde "ir", bilde "bija" tikai tad, ja citādi atšķirību nesaprot |
+| fiziku, vadību | `node tools/drive_check.mjs` |
+| ātrdarbību | `node tools/fps.mjs` pamīšus ar veco versiju |
+| saglabāto progresu, kontus, naudu, serveri | pilna pārbaude: savs tests un mēģinājums pārlūkā. Te kļūda spēlētājiem maksā progresu |
+
+- Jaunu testu raksti tikai tad, ja kļūda sabojātu progresu, serveri vai fiziku vai ja tā pati kļūda jau ir atgriezusies.
+- Mākoņa testus negaidi. Pēc sūtīšanas turpini nākamo darbu un rezultātu paskaties vienu reizi pirms atbildes. Ja tie vēl iet, tā arī pasaki.
+- Ja pārbaude pati nestrādā (nav pārlūka, bibliotēkas vai videokartes), nemeklē apkārtceļus ilgāk par 5 minūtēm. Sūti un pasaki, kas nav pārbaudīts. Progresam, kontiem, naudai un serverim šis neder.
+
 ## Darba gaita
 Kopīgais `main` ir GitHub (klavs332/GTAPriekule). Tur nonāk viss pārbaudītais no visiem: Klava, Gata, Eduarda, Claude Code un Codex. Spēlētāji to redz tikai pēc izlaišanas. Servera `main` ir tas, kas ir dzīvajā.
 
-1. Katrai lietai savs zars no jaunākā GitHub `main`, savā mapē. Viena lieta, viens PR.
+1. Katrai lietai savs zars no jaunākā GitHub `main`, savā mapē. Viena lieta, viens PR. Vairākus sīkus labojumus no vienas sarunas liec kopā vienā PR.
    - Zaru sauc īsi pēc darba, bez `claude/` priekšā: `bosu-riepas`, nevis `claude/friendly-dirac-4zjzns`. GitHub ir zars `claude`, tāpēc `claude/...` nevar aizsūtīt (`directory file conflict`). Ja mākoņa sesijai iedots `claude/...` vārds, tā bez jautāšanas uztaisa savu: `git switch --no-track -c <zars> origin/main`. Lietotājs to ir atļāvis.
    - Ja vārds vai mape jau aizņemta, ņem citu (`bosu-riepas-2`) un turpini. Neapstājies, nejautā un svešu zaru nepārraksti (nekad `--force`).
 2. Labojums. `npm test` datorā nelaiž, to izdara mākonis. Datorā pārbauda tikai to, ko mākonis nevar:
@@ -94,6 +109,6 @@ Neviens dators un neviena sesija nav vajadzīga. Pēc zaļiem testiem `.github/w
 - Izlaišana restartē serveri, un spēlētājiem uz brīdi pārtrūkst savienojums. Ja kāds brauc kopīgās sacīkstēs, izlaišana gaida to beigas, ilgākais 20 minūtes (`quiet()` failā `tools/serveris.mjs`). Steidzami: `node tools/izlaist.mjs --tulit`.
 - Ātrumus un laikus nekad neieraksta tieši. Tie izriet no griezes momenta, pārnesumiem, pretestības un saķeres.
 - Katrs jauns spēles režīms vai sacīkšu veids tajā pašā PR dabū arī vietu brīvajā braukšanā: savu zīmi (forma, krāsa un zīmējums `src/race-kinds.js`, kluss un puscaurspīdīgs kā pārējie), rakstu gaismas aplī (`drawing()` failā `src/race-rings.js`) un starta vietu kartē un uz ielas (`src/race-spots.js`). Sacīkstes no `src/career.js` vietu dabū pašas, citam režīmam to pieliek klāt. Zīmes attēlu kartē, izvēlnē un uz asfalta parādi lietotājam. Pārbaude: `node tools/testi.mjs race_spots`.
-- Ja mainās kas redzams (auto, pilsēta, izvēlne, teksts, efekts), atbildē vienmēr parādi bildi ar izmaiņu pašā sarunā, lai lietotājs to redz uzreiz un neatver spēli. Ja kas bija arī iepriekš, parādi "bija" un "ir" no tās pašas vietas; izvēlnēm arī telefona izmēru. Bildi taisi no uzbūvētās spēles (`node tools/build.mjs`, pēc tam `git restore Priekule.html`), pats to vispirms apskati un repozitorijā neliec. Ja bildi nevar uztaisīt, pasaki, kāpēc.
+- Ja mainās kas redzams (auto, pilsēta, izvēlne, teksts, efekts), atbildē parādi vienu bildi ar izmaiņu pašā sarunā, lai lietotājs to redz uzreiz un neatver spēli. "Bija" un "ir" no tās pašas vietas rādi tikai tad, ja citādi atšķirību nesaprot; izvēlnēm izvēlies telefona izmēru. Bildi taisi no uzbūvētās spēles (`node tools/build.mjs`, pēc tam `git restore Priekule.html`), pats to vispirms apskati un repozitorijā neliec. Ja bildi nevar uztaisīt, pasaki, kāpēc.
 - Atskaitē raksti izmērītos skaitļus un to, ko nevarēji pārbaudīt.
 - `tools/server_test.mjs` vajag Node 22 (iebūvēts WebSocket), ar Node 20 daļa testu krīt.
