@@ -20,9 +20,9 @@ const BLACK='#0b0c0e',BLUE='#1c4384',ZINC='#8b9296',HALF=.8665,FRONT=2.11;
 // crooked the car stands. The touring was backed in, so that its tailgate opens towards the shed.
 const [X,Z]=[44.36,-383.48],WAY=Math.PI-Math.atan2(48.06-44.36,383.48-361.06);
 export const e46Cars=[
- {kind:'bmw',color:BLACK,plate:'E46-1',along:10.2,west:.25,turn:.02},
- {kind:'bmw',color:BLUE,plate:'E46-2',along:15.55,west:.6,turn:-.025},
- {kind:'e46t',color:ZINC,plate:'E46-3',along:20.9,west:.5,turn:Math.PI+.015}
+ {kind:'bmw',color:BLACK,plate:'E46-1',along:11.25,west:.25,turn:.02},
+ {kind:'bmw',color:BLUE,plate:'E46-2',along:16.27,west:.6,turn:-.025},
+ {kind:'e46t',color:ZINC,plate:'E46-3',along:21.33,west:.5,turn:Math.PI+.015}
 ].map(({along,west,turn,...c})=>{
  const x=X+Math.sin(WAY)*along+Math.cos(WAY)*west,z=Z-Math.cos(WAY)*along+Math.sin(WAY)*west,dir=WAY+turn;
  return parked({...c,x,z,dir},FRONT,c.kind==='e46t'?2.418:2.36);
