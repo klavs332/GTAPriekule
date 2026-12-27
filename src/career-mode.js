@@ -250,7 +250,7 @@ export function careerMode(host){
   $('introFacts').hidden=!$('introFacts').children.length;$('introBack').textContent=boss&&life.fight===boss?'Pārtraukt cīņu':'Atpakaļ';
   $('introWait').hidden=dark;$('introGo').hidden=!dark;
   $('ghostChoice').hidden=drift||!!r.free||!own()||!ghost.has(trace(e),car.kind,winter,r.length);$('ghostOn').checked=ghost.on;
-  $('introAll').hidden=!e.winter||!host.crowd();
+  $('introCar').hidden=!e.winter||life.cars.length<2;$('introAll').hidden=!e.winter||!host.crowd();$('introMore').hidden=$('introCar').hidden&&$('introAll').hidden;
   if(seasonal(e))gridCars=[];else getReady(e); // the others are built after the change to winter
   panel('intro');const [g]=drift?r.grid():[],c=$('introMap'),box=c.parentElement;c.height=Math.round(840*Math.min(1,box.clientHeight/box.clientWidth||.476));map.sketch(c,r.p,g&&[g.x,g.z],true,r.free?r.start.dir:null);
  }
@@ -1002,7 +1002,7 @@ export function careerMode(host){
   }
   start(asked);
  };
- $('introAll').onclick=()=>host.callAll(asked.id);
+ $('introAll').onclick=()=>host.meet(asked.id);$('introCar').onclick=()=>{const e=asked;host.pickCar(()=>show(e))};
  $('introWait').onclick=()=>{if(life.wait(22.5).length)rotted=true;host.hour(s.hour);show(asked)};
  $('resultsAgain').onclick=()=>show(asked);$('resultsCareer').onclick=()=>{panel('');toggle()};
  $('quitRace').onclick=()=>{stop();panel('');if(!goHome())notify('Sacīkste pārtraukta')};
