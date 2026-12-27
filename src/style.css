@@ -162,7 +162,7 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #menu .gold svg{width:17px}
 #menu .gold kbd{background:#5c1e004d;box-shadow:none;margin:0}
 /* The menu, the blacklist and the card of a race stand at the side, the player's own car fills the rest, see setStage() in game.js. */
-#overlay:has(:is(#menu,#intro):not([hidden])){justify-content:start;padding-left:calc(env(safe-area-inset-left,0px) + var(--pad))}
+#overlay:has(#menu:not([hidden])){justify-content:start;padding-left:calc(env(safe-area-inset-left,0px) + var(--pad))}
 #overlay.stage{backdrop-filter:none!important;background:linear-gradient(90deg,#07080cd9,#07080c59 38%,transparent 62%)!important}
 #overlay>#menu{width:min(460px,calc(100vw - 2*var(--pad)));padding:20px 5px}#overlay.stage>#menu{border:0;border-radius:0;box-shadow:none;background:none}#menuTitle{font-size:clamp(30px,3.4vw,50px);line-height:1;text-transform:uppercase;font-style:italic}#menu button{border-radius:3px}
 #menu .head{margin-bottom:14px}
@@ -261,9 +261,8 @@ body.pad :is(#menu button:not(.gold),.rows) kbd{display:none}
 }
 /* Upright the car stands above the panel. */
 @media(max-aspect-ratio:1/1){
- #overlay:has(:is(#menu,#intro):not([hidden])){justify-content:center;align-content:end;padding:0 0 calc(env(safe-area-inset-bottom,0px) + 10px)}
+ #overlay:has(#menu:not([hidden])){justify-content:center;align-content:end;padding:0 0 calc(env(safe-area-inset-bottom,0px) + 10px)}
  #overlay.stage{background:linear-gradient(0deg,#07080cd9,#07080c59 55%,transparent 75%)!important}
- #overlay.stage>#intro{max-height:66dvh}
 }
 #install{width:min(92vw,440px)}
 #install p{margin:0 0 4px;line-height:1.5;color:#dbdbdd}
@@ -547,7 +546,7 @@ body.filming #tour{display:none}
 @keyframes lampOn{50%{opacity:.2}}
 @media(prefers-reduced-motion:reduce){#lamps :is(.warn,.bad){animation:none}}
 #dyno{position:absolute;right:var(--pad);top:calc(var(--pad) + 66px);width:min(46vw,540px);padding:16px 18px;border-radius:4px;background:#201d1bf2;box-shadow:0 8px 40px #0107;pointer-events:auto}
-#dyno canvas,#introMap{display:block;width:100%;height:auto;border-radius:4px;background:#181615}
+#dyno canvas{display:block;width:100%;height:auto;border-radius:4px;background:#181615}
 .dynoHead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
 .dynoHead b{font:600 19px Bahnschrift,"Segoe UI",sans-serif}.dynoHead span{font-size:13px;color:#d0d0d2}
 .dynoNow{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:12px;font-size:13px;color:#d0d0d2;font-variant-numeric:tabular-nums}
@@ -555,9 +554,8 @@ body.filming #tour{display:none}
 .dynoNow i{display:inline-block;width:14px;height:3px;border-radius:2px;margin:0 6px 3px 0;background:#e0962b}.dynoNow i.nm{background:#3a9ad9}
 #dynoSay{margin:12px 0 0;font-size:17px;min-height:1.4em;color:var(--gold)}
 #dyno .actions{margin-top:10px}
-#intro,#shop,#results,#howto{width:min(92vw,560px)}
+#shop,#results,#howto{width:min(92vw,560px)}
 #howto h2{font:600 17px Bahnschrift,"Segoe UI",sans-serif;margin:20px 0 8px}
-#introCar{margin:0 0 14px;font-size:15px;line-height:1.5;color:#dbdbdd}
 #shopList button,#howCars button{grid-template-columns:34px 1fr auto;column-gap:14px;align-items:center;width:100%;padding:9px 14px}
 #shopList svg,#howCars svg{justify-self:center}#shopList svg,#howCars svg{grid-row:span 2}
 #shopList span,#howCars span{grid-column:2}
@@ -956,7 +954,47 @@ body:not([data-tour=map]) #overlay>#map{width:100%;height:100%;border:0;border-r
 #storyList i{grid-row:span 2;font:italic 700 22px/1 Bahnschrift,"Segoe UI",sans-serif;color:#ff7a45;font-variant-numeric:tabular-nums}#storyList b{font:600 16px Bahnschrift,"Segoe UI",sans-serif}#storyList span{grid-area:2/2;font-size:13px;color:#b7b7ba}#storyList span::first-letter{text-transform:uppercase}#storyList svg{grid-area:1/3/3/4;width:18px;height:18px;color:#ff7a45}
 @media(max-width:480px){#storyNow{grid-template-columns:1fr}#storyGo{grid-area:auto;order:1;margin-top:10px}#storyCount{margin-top:4px}}
 /* The blacklist, locked cars and the keys of a beaten boss. */
-#introRounds{display:flex;gap:8px;margin:0 0 10px}#introRounds[hidden]{display:none}#introRounds button{flex:1;justify-content:center;min-height:44px;border:1px solid #ffffff26}#introRounds [aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+/* The card before a race: no box, the game fades into black behind it. The map takes the height that is left. */
+#overlay:has(#intro:not([hidden])){place-content:stretch;grid-template:minmax(0,1fr)/minmax(0,1fr)}
+#overlay:has(#intro:not([hidden])),#overlay.stage:has(#intro:not([hidden])){background:linear-gradient(to top right,#07080cf7 23%,#07080cd9 29%,#07080c99 35%,#07080c4d 42%,#07080c1a 46%,transparent 50%) 0 100%/min(108vw,1900px) 104vh no-repeat,linear-gradient(90deg,#07080cf7,#07080cf0 min(30vw,420px),#07080cb8 min(42vw,560px),#07080c4d min(53vw,720px),transparent min(64vw,880px))!important}
+#overlay>#intro:not([hidden]){--low:clamp(14px,3.6vh,34px);display:flex;flex-direction:column;gap:14px;width:min(calc(490px + 2*var(--pad)),100vw);height:100%;max-height:820px;align-self:center;margin:0;padding:clamp(14px,3.6vh,34px) var(--pad);border:0;border-radius:0;background:none;box-shadow:none}
+#intro>*{flex:none;margin:0}
+#intro .head{display:flex;justify-content:start;align-items:center;gap:18px;min-height:92px}#intro .head>div{min-width:0}
+#intro .head button{position:fixed;right:calc(env(safe-area-inset-right,0px) + var(--pad));top:calc(env(safe-area-inset-top,0px) + clamp(14px,3.6vh,34px));background:#1a1716d9;border:1px solid #ffffff24}
+#introRank{font:italic 700 112px/.8 Bahnschrift,"Segoe UI",sans-serif;color:#d9460a;font-variant-numeric:tabular-nums;padding-right:4px}#introRank .sign{display:block;width:84px;height:84px}
+#introName{font-size:50px;line-height:1;font-style:italic;text-transform:uppercase;margin:0;overflow-wrap:anywhere}#introName.long{font-size:34px}
+#introSpec{margin:7px 0 0;font-size:16px;color:#dcdce0}#introSpec b{color:#fff;font-weight:600}
+#introRounds{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}#introRounds button{min-height:50px;display:flex;justify-content:center;align-items:center;gap:9px;border-radius:0;background:none;border-bottom:3px solid #ffffff2e;font-weight:600;color:#c9c9ce}#introRounds .sign{width:32px;height:32px}
+#introRounds [aria-pressed=true]{border-color:var(--gold);color:#fff}#introRounds button:hover:enabled{background:#ffffff14}#introRounds button:disabled{color:#a1a1a6;cursor:default}
+#introVersus{background:#ffffff12;border-radius:4px;padding:11px 14px;font-variant-numeric:tabular-nums}#introVersus :is(b,em,strong){font-family:Bahnschrift,"Segoe UI",sans-serif;font-style:italic;font-weight:700}
+#introVersus u{height:8px;background:#ffffff1c;display:flex;text-decoration:none}#introVersus u i{background:var(--gold)}
+.pair>div{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}.pair>div>:last-child{text-align:right}.pair small{display:block;font-size:13px;color:#c9c9ce}.pair b{font-size:19px}.pair strong{font-size:24px;color:var(--gold);padding:0 10px}
+#introVersus.pair>div:nth-child(2){grid-template-columns:1fr 1fr;gap:4px;margin:8px 0 5px}.pair u:first-child{justify-content:end}#introVersus.pair u:first-child i{background:#7fd8a0}.pair em{font-size:20px}.pair span{font-size:14px;font-weight:600;color:#7fd8a0;white-space:nowrap}.pair .less{color:#ffb38f}
+.field{display:grid;gap:7px}.field div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:10px;align-items:baseline}.field b{font-size:16px}.field span{font-size:14px;color:#c9c9ce;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.field em{font-size:16px}#introVersus.field u{height:4px;grid-column:1/-1;margin-top:3px}#introVersus.field .me u i{background:#7fd8a0}.field .me b,.field .me em{color:#7fd8a0}
+.field.many{grid-template-rows:repeat(var(--rows),auto);grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;gap:7px 20px}.many div{column-gap:8px}.many :is(b,em){font-size:15px;white-space:nowrap}.many span{font-size:13px}@media(max-width:600px){.many div{column-gap:3px}.many span{visibility:hidden}}
+#intro>#introTrack{flex:1 1 130px;min-height:140px;max-height:330px;display:flex;flex-direction:column}#introTrack p{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 7px;font-size:17px;font-variant-numeric:tabular-nums}#introTrack b{font:italic 700 21px/1.1 Bahnschrift,"Segoe UI",sans-serif}#introLength{white-space:nowrap}
+#introTrack div{flex:1;min-height:0;position:relative}#introMap{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:4px;background:#2f2f31}
+#introPrize{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:2px 14px;padding:10px 14px;border-radius:4px;background:linear-gradient(90deg,#ffd27d24,#ffd27d08);border-left:4px solid #ffd27d}
+#introPrize svg{width:30px;height:30px;color:#ffd27d;grid-row:span 2}#introPrize b{font:600 17px/1.2 Bahnschrift,"Segoe UI",sans-serif}#introPrize small{grid-column:2;font-size:13px;color:#c9c9ce}#introPrize em{grid-area:1/3/3/4;font:italic 700 28px/1 Bahnschrift,"Segoe UI",sans-serif;color:#ffd27d;font-variant-numeric:tabular-nums}
+#intro>dl{margin:0;font-size:14px}#intro dt,#intro dd{padding:4px 0}#intro dt{white-space:nowrap;padding-right:10px}#intro dt:first-of-type,#intro dd:first-of-type{border:0}
+#intro blockquote{font-size:16px;line-height:1.4}#intro>#ghostChoice{margin:0}
+#intro .actions{position:sticky;bottom:calc(0px - var(--low));z-index:1;display:grid;grid-template-columns:auto 1fr;margin:auto 0 calc(0px - var(--low));padding:6px 0 var(--low)}#intro .actions button{scroll-margin:0;min-height:52px;padding:0 20px;font-weight:600;background:#1e1d1f}#intro .actions .gold{color:#fff;font:italic 700 22px Bahnschrift,"Segoe UI",sans-serif;background:linear-gradient(90deg,#d9460a,#a8380a)}#intro .actions .gold:hover{background:#ee5514}
+@media(max-height:720px),(max-aspect-ratio:1/1){#intro .actions{background:linear-gradient(transparent,#07080c 8px)}}
+@media(max-height:720px){#overlay>#intro:not([hidden]){gap:9px}#intro .head{min-height:66px}#introRank{font-size:80px}#introRank .sign{width:62px;height:62px}#introName{font-size:40px}#introName.long{font-size:28px}#introRounds button{min-height:44px}#introPrize{padding:7px 12px}#intro .actions button{min-height:46px}}
+/* Upright the car stands above it. */
+@media(max-aspect-ratio:1/1){
+ #overlay:has(#intro:not([hidden])),#overlay.stage:has(#intro:not([hidden])){background:linear-gradient(0deg,#07080c 58%,#07080ce8 67%,#07080c8c 76%,transparent 86%)!important}
+ #overlay>#intro:not([hidden]){align-self:end;justify-self:center;height:auto;max-height:76dvh;--low:calc(env(safe-area-inset-bottom,0px) + 12px);gap:11px;padding:0 14px calc(env(safe-area-inset-bottom,0px) + 12px)}
+ #intro .head{gap:14px;min-height:60px}#introRank{font-size:72px}#introRank .sign{width:58px;height:58px}#introName{font-size:32px}#introName.long{font-size:25px}#introSpec{font-size:15px;margin-top:4px}
+ #intro>#introTrack{flex-basis:200px;min-height:138px}#intro:has(dl:not([hidden])) blockquote{display:none}.pair b{font-size:17px}.pair span{font-size:13px}#introPrize b{font-size:15px}#introPrize em{font-size:24px}#intro blockquote{font-size:15px}
+}
+/* A phone lying down: the map beside the rest. */
+@media(max-height:480px) and (min-aspect-ratio:1/1){
+ #overlay:has(#intro:not([hidden])),#overlay.stage:has(#intro:not([hidden])){background:#07080ce6!important}
+ #overlay>#intro:not([hidden]){display:grid;grid-template-columns:1.1fr 1fr;grid-template-rows:repeat(5,auto) minmax(0,1fr);gap:7px 16px;width:100%;padding:10px max(14px,env(safe-area-inset-right,0px)) 10px max(14px,env(safe-area-inset-left,0px))}
+ #intro>*{grid-column:1;min-width:0}#intro .head{min-height:44px;gap:12px}#introRank{font-size:52px}#introRank .sign{width:42px;height:42px}#introName{font-size:28px}#introName.long{font-size:21px}#introSpec{font-size:13px;margin-top:2px}#introRounds button{min-height:40px}#introVersus{padding:7px 12px}#intro blockquote{font-size:14px}
+ #intro .head button{top:10px;right:14px}#intro>#introTrack{grid-area:1/2/7/3;min-height:0;max-height:none;padding-right:54px}#intro>#introTrack div{min-height:120px}#intro>dl{grid-area:7/1/8/-1}#intro>.actions{grid-area:8/1/9/-1}#intro>#ghostChoice{grid-column:1}#intro:has(dl:not([hidden])) blockquote{display:none}#overlay>#intro:not([hidden]){--low:10px}#intro .actions button{min-height:44px}
+}
 #howNext{padding:14px 16px;border-radius:4px;background:#ff5f1f14;box-shadow:inset 0 0 0 1px #ff5f1f55}
 #howNext small{display:block;color:#dbdbdd;margin-bottom:3px}#howNext p{margin:6px 0 0;font-size:15px;line-height:1.5}#howGo{margin-top:12px;min-height:44px;padding:0 18px;font-weight:600}
 #howNext>b{font:600 18px Bahnschrift,"Segoe UI",sans-serif;color:var(--gold)}
