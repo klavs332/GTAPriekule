@@ -19,9 +19,9 @@ function box(values={},most=Infinity){
 }
 /** Run the actual handover script. Only the visible visits should wait for the intro. */
 function leave(at,storage,{skip=false,still=false,icon=false,ended=false,failed=false,muted=false}={}){
-  const url=new URL(at,OLD),intro=url.pathname!=='/parcelt',link={},button={};
-  const page=movePage(MOVE.to,intro),code=/<script>([\s\S]*)<\/script>/.exec(page)[1];
-  assert.equal(page.includes('id="skip"'),intro);
+  const url=new URL(at,OLD),link={},button={},stay={hidden:true};
+  const intro=icon?!storage.getItem('priekule-adrese-video'):url.pathname!=='/parcelt'||Object.keys(storage).some(k=>/karjera|konts/.test(k));
+  const page=movePage(MOVE.to),code=/<script>([\s\S]*)<\/script>/.exec(page)[1];
   if(intro){
     assert.ok(page.includes('<span>'+MOVE.from+'</span>'));
     assert.ok(page.includes('<span>'+new URL(MOVE.to).host+'</span>'));
@@ -42,10 +42,10 @@ function leave(at,storage,{skip=false,still=false,icon=false,ended=false,failed=
   vm.runInNewContext(code,{
     location:{pathname:url.pathname,search:url.search,hash:url.hash,replace(u){to=u}},
     localStorage:storage,URLSearchParams,TextEncoder,btoa,
-    document:{getElementById:id=>({a:link,skip:button,sound,film})[id],body:{classList}},
+    document:{getElementById:id=>({a:link,skip:button,sound,film,stay})[id],body:{classList}},
     navigator:{},matchMedia:q=>({matches:q.includes('standalone')?icon:still}),setTimeout(fn,ms){timer=fn;delay=ms},clearTimeout(){timer=null}
   });
-  if(icon){assert.equal(timer,undefined);return new URL(to,OLD)}
+  assert.equal(stay.hidden,!(icon&&intro));
   if(intro){
     assert.equal(to,'');
     assert.equal(delay,still?2200:9000);
@@ -68,8 +68,8 @@ function leave(at,storage,{skip=false,still=false,icon=false,ended=false,failed=
     if(skip)button.onclick();else if(ended)film.onended();else timer();
     assert.equal(timer,null);
   }else{assert.equal(timer,undefined);assert.equal(starts,0)}
-  assert.equal(to,link.href);
-  return new URL(to);
+  if(intro)assert.equal(to,link.href);
+  return new URL(to,OLD);
 }
 const referrer=OLD+'/',old={'priekule.karjera':'{"money":7600,"vārds":"Jānis 🚗"}','priekule.s2.karjera':'{}','priekule.name':'Žanis','priekule-grafika':'ultra','priekule.spoks.a':'x'.repeat(100)};
 
@@ -101,7 +101,9 @@ test('A first visit to the new address goes there and back',()=>{
   assert.equal(ask({origin:NEW,agent:'Firefox',storage:null}),false);
 });
 test('The game on the home screen stays where its progress is',()=>{
-  assert.equal(leave('/',box(old),{icon:true}).href,OLD+'/?ikona=1');
+  const phone=box(old);
+  for(const time of ['with the film','at once'])assert.equal(leave('/',phone,{icon:true}).href,OLD+'/?ikona=1',time);
+  assert.equal(phone['priekule-adrese-video'],'1');
   assert.equal(leave('/?ziema#boss',box(old),{icon:true}).href,OLD+'/?ziema&ikona=1#boss');
   const at=(search,installed=false,origin=OLD)=>plain({origin,search,installed});
   assert.equal(at('?ziema&ikona=1',true),null);assert.equal(at('?ziema'),null);assert.equal(at('?ikona=1',false,NEW),null);
