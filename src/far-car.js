@@ -1,10 +1,11 @@
 // A car of another player or opponent far down the street. Close by it is 50 to 85 meshes, 19 of them in the wheels, and each is
 // a draw call of its own. From afar its paint, windows and lamps stay as they are, and everything else is one mesh in plain colours.
 import * as T from 'three';
-import {pick} from './device.js';
+import {pick,poor} from './device.js';
 
 // Metres from the camera, in the usual view. At this distance the whole car is about 30 pixels high.
-const FAR=pick(30,38,50,75),BACK=4;
+// The weakest phone waits for its processor, and a car close by is five times as many draw calls: there it is twice as high.
+const FAR=poor?14:pick(30,38,50,75),BACK=poor?2:4;
 const RUBBER=new T.Color(0x141517),NUMBER=new T.Color(0xc9ccc7),EMBLEM=new T.Color(0x70767a);
 const plain=Math.tan(25.5*Math.PI/180);
 
@@ -54,13 +55,16 @@ function*join(parts){
  return made;
 }
 const matrix=new T.Matrix4();
+/** What meshes must have in common to become one that looks the same: null for those that stay alone. */
+const alike=o=>Array.isArray(o.material)||o.isInstancedMesh||o.children.length||o.customDepthMaterial||Object.keys(o.geometry.attributes).sort().join()!=='normal,position'?null
+ :[o.material.uuid,o.castShadow,o.receiveShadow,o.renderOrder].join();
 /**
  * The far shape of `auto` from makeCar. It takes some milliseconds, so work(ms) is called in every frame until it returns true.
  * `mesh` is then the new part, for its shaders, and show(on) changes between the two. The meshes it stands for are only taken
  * off the camera's layer: whoever shows and hides them for another reason knows nothing about it.
  */
 export function farCar(auto){
- const {chassis,wheels}=auto,parts=[],gone=[],own=new Set(wheels.map(w=>w.pivot)),back=new T.Matrix4();
+ const {chassis,wheels}=auto,parts=[],gone=[],kin=new Map(),own=new Set(wheels.map(w=>w.pivot)),back=new T.Matrix4();
  auto.group.updateMatrixWorld(true);back.copy(chassis.matrixWorld).invert();
  const walk=(o,wheel)=>{
   if(!o.visible&&!wheel)return;
@@ -68,23 +72,31 @@ export function farCar(auto){
   if(o.isMesh){
    const what=fate(o,wheel);
    if(what!=='own')gone.push(o);
+   else if(!wheel){const key=alike(o);if(key)kin.has(key)?kin.get(key).push(o):kin.set(key,[o])}
    if(what==='one')parts.push([o.geometry,back.clone().multiply(o.matrixWorld),colourOf(o,wheel)]);
   }
   for(const c of o.children)walk(c,wheel);
  };
  walk(auto.group,false);
- const steps=join(parts),masks=gone.map(o=>o.layers.mask);let mesh=null,far=false;
- return {get mesh(){return mesh},get shown(){return far},
+ // Doors and windows of some cars are a mesh for every piece. Those of one material are drawn as one.
+ const groups=[...kin.values()].filter(list=>list.length>1);for(const list of groups)gone.push(...list);
+ const jobs=[parts,...groups.map(list=>list.map(o=>[o.geometry,back.clone().multiply(o.matrixWorld),NUMBER]))],made=[];
+ const masks=gone.map(o=>o.layers.mask);let steps=null,far=false;
+ const finished=()=>made.length===jobs.length;
+ return {get mesh(){return finished()?made[0]:null},get shown(){return far},
   work(ms=1){
    const end=performance.now()+ms;
-   while(!mesh){
-    const {done,value}=steps.next();
-    if(done){mesh=new T.Mesh(value,dull());mesh.name='far car';mesh.castShadow=true;mesh.matrixAutoUpdate=false;mesh.layers.mask=0;chassis.add(mesh)}
-    else if(performance.now()>end)return false;
+   while(!finished()){
+    const {done,value}=(steps??=join(jobs[made.length])).next();
+    if(done){
+     const like=groups[made.length-1]?.[0],mesh=new T.Mesh(value,like?like.material:dull());steps=null;
+     mesh.name=like?'far '+like.material.name:'far car';mesh.castShadow=like?like.castShadow:true;mesh.receiveShadow=!!like?.receiveShadow;mesh.renderOrder=like?.renderOrder||0;
+     mesh.matrixAutoUpdate=false;mesh.layers.mask=0;made.push(mesh);chassis.add(mesh);
+    }else if(performance.now()>end)return false;
    }
    return true;
   },
-  show(on){if(!mesh||on===far)return;far=on;mesh.layers.mask=on?1:0;gone.forEach((o,i)=>o.layers.mask=on?0:masks[i])},
-  /** Before the car itself: the material belongs to all of them. */
-  dispose(){if(!mesh)return;chassis.remove(mesh);mesh.geometry.dispose()}};
+  show(on){if(!finished()||on===far)return;far=on;for(const m of made)m.layers.mask=on?1:0;gone.forEach((o,i)=>o.layers.mask=on?0:masks[i])},
+  /** Before the car itself: the materials belong to others. */
+  dispose(){for(const m of made){chassis.remove(m);m.geometry.dispose()}}};
 }
