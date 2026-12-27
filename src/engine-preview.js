@@ -13,7 +13,9 @@ export const voices=[
    pulse:{fall:[86,46],rise:[15,7],pump:.28},
    pipe:{length:3.34,speed:535,closed:.31,open:.35,dull:2550,turbo:1610,lowcut:42,steepen:.75},
    formants:[[65,1.15,1.36],[106,1.6,1.24],[188,1.6,.72],[320,1.55,.61],[610,2,.56],[980,2,.38]],
-   turbo:{...t18.turbo,full:1.13,level:.19,wake:[2300,3700]},valve:{...t18.valve,level:.145,fall:.145}}},
+   // The hollow notes grow with the revs, or the rushing air of the turbo covers them from 4000 rpm.
+   revs:{from:2700,to:5200,gain:[1.1,1.4,1.8,2.8,2.4,1.2]},
+   turbo:{...t18.turbo,full:1.13,level:.115,wake:[2300,3700]},valve:{...t18.valve,level:.145,fall:.145}}},
  {id:'gsx',name:'Eclipse GSX',engine:{...four,layout:'I4',idle:790},top:7040,
   sound:{...base,level:.71,exhaust:.86,idleFuel:.20,body:1.18,dark:3900,drive:[1.08,1.74],rasp:.41,
    uneven:{force:[1,.88,.97,.84],time:[0,.003,0,-.002],cycle:.052,arrival:[0,.018,.006,.02],runner:[0,.00029,.00009,.00032]},

@@ -131,7 +131,9 @@ function*bumperOf(out,mat,end,look,plateAt,fine){
   // shoulder to the panel at the seam, not the widest point below it.
   const edge=end.at(end.edge,f);
   const shoulder=look.seam?mix(edge,clamp(end.body(f,up),edge-.060,edge),1-smooth(u,.76,.93)):edge;
-  return mix(r,shoulder+.001,smooth(y,up-mix(.055,.10,smooth(u,.8,1)),up-.004));
+  r=mix(r,shoulder+.001,smooth(y,up-mix(.055,.10,smooth(u,.8,1)),up-.004));
+  // A bumper that reaches above the arch ends on the open wing, level with it.
+  return look.flush?mix(r,end.body(f,y)+.003,smooth(u,.80,.97)*smooth(y,look.flush-.08,look.flush)):r;
  }
  function at(s,y,off=0){
   const [f,q]=turnTo(s,y),r=radius(s,y,f)+off,m=s<0?-1:1;return [m*r*Math.sin(q),y,sign*(centre+r*Math.cos(q))];
@@ -374,7 +376,8 @@ const rline={front:{gain:.012,drop:-.012,holes:[{one:true,shape:middle(.385,0,1)
 const rs={front:{gain:.018,drop:-.014,holes:comb3(.42,{shape:corner(.50,.80,-.05,1.55),cell:26},{cell:26}),lip:{out:.020,high:.012,mat:'paint'}},
  rear:{gain:.016,holes:[diffuser(.66,.135,{posts:[.10,.20,.30]})],pipes:[{at:[.47,.066],r:.060,ry:.044}],marks:reflex(.225)},sills:{}};
 const looks={
- gc8:{rally:gti},gsx:{street:gti},c5:{track:gti},
+ gc8:{rally:gti},gsx:{street:{...gti,rear:{...gti.rear,flush:.58}}},
+ c5:{track:{...gti,front:{...gti.front,lines:[]},rear:{...gti.rear,lines:[],pipes:twin(.055,.055,.037,.092)}}},
  civic:{eg:{front:gti.front,sills:gti.sills,rear:{gain:.01,holes:[diffuser(.55,.132,{posts:[.12,.24]})],pipes:[{one:true,at:[.43,.055],r:.055,out:.038}]}}},
  e36:{m:{...m3,front:{...m3.front,seam:s=>.498+.022*smooth(s,.26,.45)+.004*smooth(s,.55,.80),returnDepth:.060,
   holes:[{one:true,shape:middle(.47,.0,1,.03),fill:'dark',deep:.036,slats:3},{shape:box(.54,.735,.12,.95,.01),fill:'comb',deep:.03}],lip:{out:.034,high:.018,mat:'black'},lines:[{mat:'black',wide:.032,out:.009,below:.058}]},
