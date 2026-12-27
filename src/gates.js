@@ -78,75 +78,75 @@ function ground(kind,wide=SIDE*2){
  return list;
 }
 
-// 2. Wings: blades that lean outwards, cut at an angle, and a banner that goes on with their slope.
-const LEAN=.25,WING=[2.25,4.2],BOARD=[14.9,1.4],LOW=4.42; // metres to the side for each one up, the wing, the banner and where it begins
-/** A slanting band of the wing, `from` and `to` metres from its inner edge, between two heights. */
-const slant=(g,from,to,low,high)=>{const x=(d,y)=>.06+d+y*LEAN;g.beginPath();g.moveTo(x(from,low),WING[1]-low);g.lineTo(x(to,low),WING[1]-low);g.lineTo(x(to,high),WING[1]-high);g.lineTo(x(from,high),WING[1]-high);g.closePath()};
-function wing(g,kind,ink){
- const [,h]=WING,cuts=[[0,.9],[.98,2.0],[2.08,3.1],[3.18,h]];
- cuts.forEach(([a,b],k)=>{
-  g.save();slant(g,0,.96,a,b);g.clip();g.fillStyle=ink;g.fillRect(0,0,WING[0],h);
-  if(kind==='finish')checks(g,0,0,WING[0],h,.21);
-  else{g.fillStyle='#ffffff30';g.fillRect(0,h-b,WING[0],.09)}
-  g.restore();
-  // Arrows on the lower three; a radar has the camera and lines instead.
-  const y=(a+b)/2,x=.06+.51+y*LEAN;
-  if(kind==='radar'){if(k===2){g.save();g.translate(x,h-y);g.scale(.0125,.0125);g.translate(-48,-30);camera(g,'#ffffff');g.restore()}
-   else if(k<2){g.fillStyle='#ffffff';for(const e of [-.3,0,.3])g.fillRect(x-.3+e*LEAN,h-y-e-.055,e?.36:.6,.11)}}
-  else if(kind!=='finish'&&k<3){g.fillStyle='#ffffff';chevron(g,x-.32,h-y-.33,.62,.66,.27)}
+/** A banner with a word that goes out at both ends, on both of the next two designs. */
+function sash(g,kind,ink,w,h){
+ const dark=kind==='finish',c=g.createLinearGradient(0,0,w,0),tint=dark?DARK:ink;
+ for(const [at,a] of [[0,'00'],[.16,'e0'],[.5,'ff'],[.84,'e0'],[1,'00']])c.addColorStop(at,tint+a);
+ g.fillStyle=c;g.fillRect(0,0,w,h);
+ if(dark)for(const y of [0,h-.3])checks(g,0,y,w,.3,.15);
+ else{g.fillStyle='#ffffff';g.fillRect(0,0,w,.05);g.fillRect(0,h-.05,w,.05)}
+ word(g,KINDS[kind].word,w/2,h/2,dark?.84:1.08,'#ffffff');
+ g.globalCompositeOperation='destination-in';const fade=g.createLinearGradient(0,0,w,0);for(const [at,a] of [[0,'2'],[.14,'f'],[.86,'f'],[1,'2']])fade.addColorStop(at,'#000'+a);g.fillStyle=fade;g.fillRect(0,0,w,h);
+}
+
+// 2. A corridor: three frames one behind the other, and between them low walls whose arrows run ahead.
+const POST=[.8,4.2],SIDEWALL=[7,1.25],DEEP=[3.5,0,-3.5],BEAM=[12.4,1.4]; // DEEP: metres before the gate
+const postOf=k=>[k*104,TOP,100,500],wallOf=k=>[560,TOP+k*96,1024,92];
+function post(g,kind,ink,w,h){
+ if(kind==='finish')checks(g,0,0,w,h,.2);
+ else{const c=g.createLinearGradient(0,0,w,0);c.addColorStop(0,ink);c.addColorStop(1,ink+'90');g.fillStyle=c;g.fillRect(0,0,w,h)}
+ g.fillStyle='#ffffff';g.fillRect(0,0,.07,h);
+ if(kind==='radar'){g.save();g.translate(w/2+.03,.95);g.scale(.0102,.0102);g.translate(-48,-30);camera(g,'#ffffff');g.restore();g.fillStyle='#ffffff';for(let k=0;k<7;k++)g.fillRect(.18,1.6+k*.34,k%2?.24:.46,.1)}
+}
+function along(g,kind,ink,w,h){
+ if(kind==='finish')checks(g,0,0,w,h,h/4);
+ else{g.fillStyle=ink+'c0';g.fillRect(0,0,w,h);g.fillStyle='#ffffff';for(let x=.35;x<w-.6;x+=1.1)chevron(g,x,.34,.55,.72,.22)}
+ g.globalCompositeOperation='destination-in';const up=g.createLinearGradient(0,0,0,h);up.addColorStop(0,'#0000');up.addColorStop(.5,'#000c');up.addColorStop(1,'#000');g.fillStyle=up;g.fillRect(0,0,w,h);
+ g.globalCompositeOperation='source-over';g.fillStyle=kind==='finish'?'#ffffff':ink;g.fillRect(0,h-.09,w,.09);
+}
+function corridor(kind,open){
+ const k=names.indexOf(kind),{ink,word}=KINDS[kind],arch=word&&!open,list=ground(kind);
+ DEEP.forEach((z,n)=>{
+  const h=arch?5.5:POST[1]-n*.55,wide=arch?.42:POST[0]-n*.14; // at a checkpoint they get smaller ahead
+  for(const s of [-1,1])list.push(...sheet(postOf(k),s*(SIDE+.05+wide/2),h/2+.03,wide,h,{mirror:s<0}).map(g=>g.translate(0,0,z)));
+  if(arch&&n)list.push(...sheet(WHITE,0,5.42,SIDE*2+.1,.2,{ink:kind==='finish'?DARK:ink}).map(g=>g.translate(0,0,z)));
  });
- g.fillStyle='#ffffff';slant(g,0,.07,0,h);g.fill();g.fillStyle=ink==='#faf9ee'?DARK:ink;slant(g,1.05,1.13,0,h);g.fill();
-}
-function board(g,kind,ink,w,h){
- const cut=h*LEAN;g.beginPath();g.moveTo(0,0);g.lineTo(w,0);g.lineTo(w-cut,h);g.lineTo(cut,h);g.closePath();g.clip();
- g.fillStyle=kind==='finish'?DARK:ink;g.fillRect(0,0,w,h);
- if(kind==='finish')for(const x of [0,w-4])checks(g,x,0,4,h,h/4);
- else for(const s of [-1,1])for(let k=0;k<5;k++){ // slanting stripes, weaker towards the word
-  const x=w/2+s*(6.9-k*.62);g.fillStyle='#ffffff'+['e0','b0','80','50','28'][k];g.beginPath();g.moveTo(x-.13+s*cut*.5,0);g.lineTo(x+.13+s*cut*.5,0);g.lineTo(x+.13-s*cut*.5,h);g.lineTo(x-.13-s*cut*.5,h);g.fill()}
- g.fillStyle='#ffffff';g.fillRect(0,h-.09,w,.09);word(g,KINDS[kind].word,w/2,h/2-.03,1.02,'#ffffff');
-}
-function wings(kind,open){
- const k=names.indexOf(kind),list=ground(kind);
- list.push(...[-1,1].flatMap(s=>sheet(cellOf(k),s*(SIDE-.06+WING[0]/2),.05+WING[1]/2,...WING,{mirror:s<0})));
- if(KINDS[kind].word&&!open)list.push(...sheet(stripOf(k),0,LOW+BOARD[1]/2,...BOARD));
+ for(const s of [-1,1])list.push(...sheet(wallOf(k),0,SIDEWALL[1]/2+.03,...SIDEWALL,{mirror:s<0,lone:true}).map(g=>g.rotateY(-s*Math.PI/2).translate(s*(SIDE+.05),0,0)));
+ if(arch)list.push(...sheet(stripOf(k),0,4.8,...BEAM).map(g=>g.translate(0,0,DEEP[0]+.04)));
  return mergeGeometries(list);
 }
 
-// 3. A round arch: one band of light over the whole road. At a checkpoint only its feet are there.
-const LOOP=[20,1.15],FEET=140,OUT=[6.35,5.5]; // the band in metres, its height in the picture, and the inner edge: half of the width, the height
-const bands=[...names,'lap open','finish open'],bandOf=k=>[0,k*FEET,WIDE,FEET];
-function band(g,name,w,h){
- const [kind,open]=name.split(' '),{ink,word:text}=KINDS[kind],feet=!text||open;
- if(kind==='finish'){checks(g,0,0,w,h,h/4);if(!feet){g.fillStyle=DARK;g.fillRect(w/2-3.6,0,7.2,h)}}
- else{g.fillStyle=ink;g.globalAlpha=.86;g.fillRect(0,0,w,h);g.globalAlpha=1}
- g.fillStyle='#ffffff';g.fillRect(0,h-.08,w,.08);g.fillRect(0,0,w,.04);
- // Along the band the arrows run up both feet to the top.
- if(kind==='radar')for(const s of [-1,1]){
-  g.save();g.translate(s<0?3.7:w-3.7,h/2);g.rotate(-s*Math.PI/2);g.scale(.0125,.0125);g.translate(-48,-30);camera(g,'#ffffff');g.restore();
-  g.fillStyle='#ffffff';for(let k=0;k<6;k++)g.fillRect((s<0?.5+k*.4:w-.6-k*.4),.2,.1,k%2?.38:.75);
- }else if(kind!=='finish')for(let k=0;k<5;k++)for(const s of [-1,1]){g.save();g.translate(s<0?.5+k*.85:w-.5-k*.85,0);g.scale(-s,1);g.scale(-1,1);g.globalAlpha=1-k*.12;g.fillStyle='#ffffff';chevron(g,-.45,.24,.45,h-.48,.2);g.restore()}
- if(!feet)word(g,text,w/2,h/2-.02,.88,'#ffffff');
- else{ // open in the middle
-  g.globalCompositeOperation='destination-in';const c=g.createLinearGradient(0,0,w,0);for(const [at,a] of [[0,'f'],[.2,'e'],[.27,'0'],[.73,'0'],[.8,'e'],[1,'f']])c.addColorStop(at,'#000'+a);g.fillStyle=c;g.fillRect(0,0,w,h);
- }
+// 3. A curtain: light that comes up out of the road, strong at the sides and thin in the middle, and one drives through it.
+const HALF=[6.6,3.4],halfOf=k=>[k%3*682,330+(k/3|0)*336,680,334],nameOf=k=>[k===2?1024:0,k===3?162:0,1024,160]; // half of it, the inner end on the left
+function curtain(g,kind,ink,w,h){
+ const arch=!!KINDS[kind].word;
+ if(kind==='finish')checks(g,0,0,w,h,.425);
+ else{g.fillStyle=ink;g.fillRect(0,0,w,h);
+  for(let x=0;x<w;x+=.22){g.fillStyle=(x/.22|0)%2?'#ffffff16':'#00000010';g.fillRect(x,0,.22,h)}}
+ // Out upwards and towards the middle.
+ g.globalCompositeOperation='destination-in';
+ const up=g.createLinearGradient(0,0,0,h);up.addColorStop(0,'#0000');up.addColorStop(.45,'#0009');up.addColorStop(1,'#000f');g.fillStyle=up;g.fillRect(0,0,w,h);
+ const side=g.createLinearGradient(0,0,w,0);for(const [at,a] of arch?[[0,'#0003'],[.5,'#0006'],[1,'#000f']]:[[0,'#0000'],[.42,'#0002'],[.62,'#000d'],[1,'#000f']])side.addColorStop(at,a);g.fillStyle=side;g.fillRect(0,0,w,h);
+ g.globalCompositeOperation='source-over';
+ if(kind==='radar'){g.save();g.translate(w-1.15,1.45);g.scale(.02,.02);g.translate(-48,-30);camera(g,'#ffffff');g.restore();g.fillStyle='#ffffff';for(let k=0;k<7;k++)g.fillRect(w-.42-k*.3,k%2?2.65:2.35,.1,k%2?.4:.7)}
+ else if(kind!=='finish')for(let k=0;k<3;k++){g.globalAlpha=1-k*.27;g.fillStyle='#ffffff';chevron(g,w-1.15-k*.95,1.45,.85,1.3,.38)}
+ g.globalAlpha=1;g.fillStyle='#ffffff';g.fillRect(w-.07,0,.07,h);
 }
-function loop(kind,open){
- const [,b,,d]=bandOf(bands.indexOf(kind+(open?' open':''))),n=56,list=ground(kind);
- for(const back of [false,true]){
-  const pos=[],uv=[],at=(i,out)=>{ // i from the left foot over the top to the right one
-   const a=Math.PI*(1-i/n),x=Math.cos(a)*(OUT[0]+out*LOOP[1]),y=Math.sin(a)*(OUT[1]+out*LOOP[1])+.03;
-   pos.push(x,y,back?-.03:0);uv.push((back?1-i/n:i/n)*(WIDE-2)/WIDE+1/WIDE,1-(b+1+(1-out)*(d-2))/TALL)};
-  for(let i=0;i<n;i++)for(const [e,out] of back?[[0,0],[0,1],[1,1],[0,0],[1,1],[1,0]]:[[0,0],[1,1],[0,1],[0,0],[1,0],[1,1]])at(i+e,out);
-  const g=new T.BufferGeometry(),count=pos.length/3;
-  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(new Float32Array(count*3).fill(1),3));
-  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('color',new T.BufferAttribute(new Float32Array(count*3).fill(1),3));list.push(g);
+function veil(kind,open){
+ const k=names.indexOf(kind),{ink,word}=KINDS[kind],list=ground(kind);
+ for(const s of [-1,1]){
+  // Its inner end is in the middle of the road, so the back is turned by hand.
+  const [front]=sheet(halfOf(k),0,0,...HALF,{mirror:s<0,lone:true}),[back]=sheet(halfOf(k),0,0,...HALF,{mirror:s>0,lone:true});
+  list.push(front.translate(s*HALF[0]/2,HALF[1]/2+.03,0),back.rotateY(Math.PI).translate(s*HALF[0]/2,HALF[1]/2+.03,-.03));
+  if(word&&!open)list.push(...sheet(WHITE,s*(HALF[0]-.035),2.75,.07,5.5));
  }
+ if(word&&!open)list.push(...sheet(nameOf(k),0,4.7,HALF[0]*2,1.6));
  return mergeGeometries(list);
 }
 const looks={
  1:{shape,parts:()=>names.flatMap((kind,i)=>{const {ink,word}=KINDS[kind];return [[cellOf(i),g=>blade(g,kind,ink),...CELL],...word?[[stripOf(i),g=>banner(g,kind,ink,...ARCH),...ARCH]]:[]]})},
- 2:{shape:wings,parts:()=>names.flatMap((kind,i)=>{const {ink,word}=KINDS[kind];return [[cellOf(i),g=>wing(g,kind,ink),...WING],...word?[[stripOf(i),g=>board(g,kind,ink,...BOARD),...BOARD]]:[]]})},
- 3:{shape:loop,parts:()=>bands.map((name,i)=>[bandOf(i),g=>band(g,name,...LOOP),...LOOP])}
+ 2:{shape:corridor,parts:()=>names.flatMap((kind,i)=>{const {ink,word}=KINDS[kind];return [[postOf(i),g=>post(g,kind,ink,...POST),...POST],[wallOf(i),g=>along(g,kind,ink,...SIDEWALL),...SIDEWALL],...word?[[stripOf(i),g=>sash(g,kind,ink,...BEAM),...BEAM]]:[]]})},
+ 3:{shape:veil,parts:()=>names.flatMap((kind,i)=>{const {ink,word}=KINDS[kind];return [[halfOf(i),g=>curtain(g,kind,ink,...HALF),...HALF],...word?[[nameOf(i),g=>sash(g,kind,ink,HALF[0]*2,1.6),HALF[0]*2,1.6]]:[]]})}
 };
 function paint(look){
  const canvas=document.createElement('canvas'),k=light?.5:1;canvas.width=WIDE*k;canvas.height=TALL*k;
