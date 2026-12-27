@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.373',date:'27.12.2026.',title:'Mazāk zīmējamu koku ārpus skata un kompaktāki apgaismojuma dati',changes:[
+  ['Mazāka slodze mežainos ceļa posmos',
+   'Spēle izlaiž koku grupas, kas paliek ārpus skata. Koku apgaismojuma dati aizņem uz pusi mazāk atmiņas']
+ ]},
  {version:'0.372',date:'27.12.2026.',title:'Ultra+ izmanto videokartes rezervi un pasargā attēla asumu slodzes brīžos',changes:[
   ['Ultra+ pielāgojas brauciena laikā',
    'Kad videokartei ir jaudas rezerve, saskares ēnas kļūst smalkākas',
