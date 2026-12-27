@@ -744,7 +744,7 @@ async function run(){
    trial=t;
    go(ligoStart);race=true;running=false;next=1;lap=0;
    passed=[];solo.clear();timed();$('race').hidden=false;
-   notify('Spied gāzi un seko bultām līdz finišam',3400);
+   notify(trial.name+' · spied gāzi un seko bultām līdz finišam',3400);
  }
  function reset(){
    if(film.active)return;

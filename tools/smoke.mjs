@@ -810,17 +810,17 @@ function test(){
    press('KeyJ');check(el('distance').textContent==='0,0 km','zero trip');
    press('KeyR');captured(700);check(Number(el('speed').textContent)===0,'reset');
    press('KeyC');el('start').click();captured(800);check(!el('race').hidden&&el('street').textContent.includes('Līgo'),'race');
-   check(el('timer').textContent==='0:00,00'&&el('record').textContent.includes('Pamataplis'),'stationary grid');
+   check(el('raceTimer').textContent==='0:00,0'&&el('raceLap').textContent==='1/12'&&el('toast').textContent.includes('Pamataplis'),'stationary grid');
    {const t=landed(800);key('KeyW');captured(t+300);captured(t+600);release('KeyW')} // allow the clutch to engage on the uphill grid
-   check(Number(el('speed').textContent)>0&&el('timer').textContent!=='0:00,00','timer follows motion');
+   check(Number(el('speed').textContent)>0&&el('raceTimer').textContent!=='0:00,0','timer follows motion');
    press('Escape');check(!el('raceActions').hidden&&!el('restartRace').hidden,'time trial pause actions');
    el('restartRace').click();captured(1420);
    check(el('overlay').hidden&&!el('race').hidden&&el('raceTimer').textContent==='0:00,0'&&Number(el('speed').textContent)===0,'restart from pause');
    press('Escape');el('leaveRace').click();press('Escape');
    check(el('race').hidden&&el('raceActions').hidden,'no race actions in free drive');press('Escape');
    press('KeyM');el('joker').click();captured(1450);
-   check(el('record').textContent.includes('Džokers')&&el('timer').textContent==='0:00,00','separate joker start');
-   press('KeyR');captured(1500);check(el('record').textContent.includes('Džokers'),'restart keeps the selected route');
+   check(el('toast').textContent.includes('Džokers')&&el('raceTimer').textContent==='0:00,0','separate joker start');
+   press('KeyR');captured(1500);check(el('toast').textContent.includes('Džokers'),'restart keeps the selected route');
    press('KeyM');el('exitRace').click();check(el('race').hidden,'exit');
    press('KeyN');check(el('volume').value==='0','N is silence');
    press('KeyN');check(el('volume').value==='40','N returns to the chosen volume');
