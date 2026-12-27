@@ -353,8 +353,9 @@ function mirrored(){
  const at=new T.Vector3(),found=new Int32Array(LAMPS+1),far=new Float64Array(LAMPS+1);let n=0;
  const put=(x,y,z,w,r,g,b)=>{if(n>=GLINTS)return;const i=n++;glint[i*4]=x;glint[i*4+1]=y;glint[i*4+2]=z;glint[i*4+3]=w;hue[i*3]=r;hue[i*3+1]=g;hue[i*3+2]=b};
  function lampsOf(car,camera){
-  const c=lampPlaces(car.kind),f=Math.sin(car.dir),g=-Math.cos(car.dir),coming=(camera.position.x-car.x)*f+(camera.position.z-car.z)*g>0,[w,h,d]=coming?c.head:car.braking?c.stop:c.tail,o=coming?d:-d,y=H(car.x,car.z)+h;
-  for(const s of [-w,w])coming?put(car.x+f*o-g*s,y,car.z+g*o+f*s,7,1,.94,.82):put(car.x+f*o-g*s,y,car.z+g*o+f*s,car.braking?14:5.5,1,.03,.015);
+  const c=lampPlaces(car.kind),f=Math.sin(car.dir),g=-Math.cos(car.dir),dx=camera.position.x-car.x,dz=camera.position.z-car.z,facing=(dx*f+dz*g)/Math.max(1,Math.hypot(dx,dz)),coming=facing>0,[w,h,d]=coming?c.head:car.braking?c.stop:c.tail,o=coming?d:-d,y=H(car.x,car.z)+h,k=Math.min(1,Math.abs(facing)/.35);
+  // From the side neither pair faces the camera: the car would stand in between.
+  if(k>.02)for(const s of [-w,w])coming?put(car.x+f*o-g*s,y,car.z+g*o+f*s,7*k,1,.94,.82):put(car.x+f*o-g*s,y,car.z+g*o+f*s,(car.braking?14:5.5)*k,1,.03,.015);
  }
  return (camera,car,others,shown)=>{
   if(sky.night<=.25||!wetness()){state[1]=0;return}

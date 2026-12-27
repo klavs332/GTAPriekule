@@ -84,8 +84,8 @@ export function atRow(x,z){
  const [u,v]=local(garages,x,z),i=Math.floor(u/row.wide+row.count/2);
  return i>=0&&i<row.count?{i,u,v}:null;
 }
-/** The camera keeps out of the building. */
-export const inRow=(x,z)=>{const p=atRow(x,z);return !!p&&p.v>row.door-.15&&p.v<row.back+.2};
+/** The camera keeps out of the building and of the board, the eaves and the lamps over its doors. */
+export const inRow=(x,z)=>{const p=atRow(x,z);return !!p&&p.v>row.door-.9&&p.v<row.back+.2};
 /** Is this inside the hall of the paint shop? The camera must not go in there: it would see nothing but the dark. */
 export const inHall=(x,z)=>shops.some(s=>{if(sort(s)!=='garage'||Math.abs(x-s.x)>14||Math.abs(z-s.z)>14)return false;const [u,v]=local(s,x,z);return Math.abs(u)<6.8&&v>4.9&&v<11.3});
 /** World places of the lamps, for whoever lights the night: x, z and height above ground. */

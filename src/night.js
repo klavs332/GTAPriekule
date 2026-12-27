@@ -193,7 +193,9 @@ vec3 nightGloss(vec3 p,vec3 from,vec3 up,float polish){
    if(e>.002){vec3 h=normalize(normalize(nightState[3+i*2].xyz-p)+from);sum+=beamColour(i)*e*(.05+flat_)*2.2*pow(max(0.,dot(h,up)),sharp*.6);}
   }
   vec4 t=nightState[${TAILS}+i];vec3 r=t.xyz-p;float d2=dot(r,r);
-  if(d2<900.){vec3 h=normalize(normalize(r)+from);sum+=vec3(1.,.035,.012)*t.w*(.04+flat_)*pow(max(0.,dot(h,up)),sharp)*8./(1.+d2*.05);}
+  float behind=dot(r,nightState[4+i*2].xyz);
+  // They look back: the road ahead of them only sees the car in between.
+  if(d2<900.&&behind>0.){vec3 h=normalize(normalize(r)+from);sum+=vec3(1.,.035,.012)*t.w*smoothstep(0.,.35,behind*inversesqrt(d2))*(.04+flat_)*pow(max(0.,dot(h,up)),sharp)*8./(1.+d2*.05);}
  }
  return sum*polish;
 }
