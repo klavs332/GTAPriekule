@@ -377,7 +377,8 @@ test('Video locations have a clear approach and street furniture stays off the r
   }
 });
 test('Special buildings, front gardens and fence collisions',t=>{
-  assert.equal(excluded.size,35+designs.size);
+  assert.equal(excluded.size,36+designs.size);
+  assert.equal(sites[902131387][0],'Gramzdas luterāņu baznīca');
   assert.ok(sites[663360213]);
   const shop=addresses.get('Aizputes iela 14B');
   assert.equal(shops.get(shop.i)[0],shop.address);
