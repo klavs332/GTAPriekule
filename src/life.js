@@ -476,12 +476,26 @@ export function life({random=Math.random,snow=winter,turns=random===Math.random?
  }
  function setWalker(run,s,way,friend=null){
   const kinds=['coat','jacket','jacket','granny','bag','coat'],kind=friend?'jacket':kinds[Math.floor(random()*kinds.length)];
-  const o={id:'gajejs-'+(++ids),run,s,way,up:.01,walk:friend?friend.walk:(kind==='granny'?.85:1.2+.25*random())*(snow?.9:1),pace:0,far:random()*2,x:0,z:0,dir:0,ax:0,az:0,wait:0,shown:1,fading:false,present:false,
+  const o={id:'gajejs-'+(++ids),run,s,way,up:.01,walk:friend?friend.walk:(kind==='granny'?.85:1.2+.25*random())*(snow?.9:1),pace:0,far:random()*2,x:0,z:0,dir:0,ax:0,az:0,wait:0,dash:null,present:false,
    look:{kind,seed:Math.floor(random()*1e6),tall:kind==='granny'?.92:.95+.12*random(),...(kind==='jacket'&&!friend&&!people.some(a=>a.look.dog)&&random()<.25?{dog:true}:{})}};
   const i=Math.floor(clamp(s,0,run.length-1.01)),a=run[i],b=run[i+1],t=s-i;
   o.dir=Math.atan2((b.x-a.x)*way,(a.z-b.z)*way);
   o.x=a.x+t*(b.x-a.x);o.z=a.z+t*(b.z-a.z);o.up=a.up+t*(b.up-a.up);
   o.pace=o.walk;people.push(o);return o;
+ }
+ // Try the nearer side first, then diagonal escapes along fences and walls.
+ function escape(o,rightX,rightZ,side,width){
+  for(let i=0;i<16;i++){
+   const angle=Math.ceil(i/2)*(i%2?1:-1)*Math.PI/8;
+   const across=(side<0?-1:1)*Math.cos(angle),along=Math.sin(angle);
+   const x=rightX*across+rightZ*along,z=rightZ*across-rightX*along;
+   for(let j=1;j<=16;j++){
+    const distance=j*.25;
+    if(!footing(o.x+x*distance,o.z+z*distance))break;
+    if(Math.abs(side+across*distance)>width+.6)return {x,z,left:distance};
+   }
+  }
+  return null;
  }
  /** False when he is gone. */
  function stroll(o,dt,p,think){
@@ -498,46 +512,59 @@ export function life({random=Math.random,snow=winter,turns=random===Math.random?
    const turn=wrap(Math.atan2(-dx,dz)-o.dir);
    o.lookAt=o.attention>0&&Math.abs(turn)<2.35?-clamp(turn,-1.05,1.05):0;
    if(d>100){if((o.gone=(o.gone||0)+LOOK)>4){o.gone=2;if(!seen(p,o))return false}}else o.gone=0;
-   // Will the car come here? Then away from its way, but never onto the asphalt.
-   o.flee=0;
-   if(d<45){
-    const vx=Math.sin(p.dir+p.slip)*p.speed,vz=-Math.cos(p.dir+p.slip)*p.speed,vv=vx*vx+vz*vz,t=vv>.2?clamp((dx*vx+dz*vz)/vv,0,2.4):0;
-    const u=dx-vx*t,v=dz-vz*t,miss=Math.hypot(u,v);
-    const roadside=closest(p.x,p.z),off=!(roadside.s&&roadside.d<roadside.s.r.w/2+.6);
-    if(miss<(off?4.2:2.1)&&(t<2.3||d<5)){
-     o.flee=1;const k=miss>.3?1/miss:0,sx=k?u*k:-vz/Math.sqrt(vv||1),sz=k?v*k:vx/Math.sqrt(vv||1);
-     o.fx=sx;o.fz=sz;
-    }
+  }
+  if(o.retry>0)o.retry-=dt;
+  if(o.jump>0)o.jump=Math.max(0,o.jump-dt*12);
+  // Check every physics step, including when reversing or sliding.
+  if(d<5+Math.abs(p.speed)*.45||o.dash){
+   const size=dimensions[p.kind],slip=p.slip||0,dir=p.dir+slip;
+   const rx=Math.cos(dir),rz=Math.sin(dir),side=dx*rx+dz*rz;
+   const ahead=(dx*rz-dz*rx)*(p.speed<0?-1:1);
+   const length=Math.max(size?.front??2.2,size?.rear??2.2)+.4;
+   const width=(size?.half??1)+.4+length*Math.abs(Math.sin(slip));
+   const danger=Math.abs(side)<width&&ahead>-length&&ahead<length+Math.abs(p.speed)*.42;
+   if(danger&&!o.dash&&!(o.retry>0)){
+    o.dash=escape(o,rx,rz,side,width);
+    o.retry=.1;
    }
-  }
-  // Nobody is ever hit: before the car arrives, he is not there any more.
-  const reach=(dimensions[p.kind]?.front??2.2)+.9+Math.abs(p.speed)*.28;
-  if(d<reach&&(o.flee||d<3)){
-   const along=dx*Math.sin(p.dir)-dz*Math.cos(p.dir),across=Math.abs(dx*Math.cos(p.dir)+dz*Math.sin(p.dir));
-   if(across<1.9&&Math.abs(along)<reach)o.fading=true;
-  }
-  if(o.fading)return (o.shown-=dt*5)>0;
-  if(o.flee){
-   const X=o.x+o.fx*2.6*dt,Z=o.z+o.fz*2.6*dt;
-   if(footing(X,Z)){o.ax+=X-o.x;o.az+=Z-o.z;o.x=X;o.z=Z;o.up=Math.max(0,o.up-dt*.4);o.pace=2.6;o.far+=2.6*dt;face(o,Math.atan2(o.fx,-o.fz),dt*2)}else{o.pace=0}
-   return true;
+
+   // If boxed in or surprised at point blank range, vault the car.
+   if(danger&&(!o.dash||Math.abs(ahead)<length)&&ahead<length+Math.abs(p.speed)*.14){
+    const time=Math.max(0,ahead-length)/Math.max(.01,Math.abs(p.speed));
+    const lift=(size?.height??1.6)+.15;
+    o.jump=Math.max(o.jump||0,lift*(1-time/.14));
+   }
+   if(o.dash){
+    const a=o.dash,step=Math.min(a.left,12*dt);
+    o.ax+=a.x*step;o.az+=a.z*step;o.x+=a.x*step;o.z+=a.z*step;
+    o.far+=step;o.pace=3.5;face(o,Math.atan2(a.x,-a.z),dt*8);
+    a.left-=step;
+    if(a.left<1e-6){o.dash=null;o.wait=.55;o.retry=0}
+    return true;
+   }
+   if(danger){o.pace=0;return true}
   }
   if(o.wait>0){o.wait-=dt;o.pace=Math.max(0,o.pace-dt*3);return true}
+  // Retrace the sidestep once the vehicle has passed.
+  if(o.ax||o.az){
+   const distance=Math.hypot(o.ax,o.az),step=Math.min(distance,dt*1.8);
+   const x=o.ax*step/distance,z=o.az*step/distance;
+   if(d<6&&Math.hypot(dx-x,dz-z)<4){o.pace=0;return true}
+   face(o,Math.atan2(-x,z),dt*2);
+   o.x-=x;o.z-=z;o.far+=step;o.pace=1.8;
+   if(step===distance)o.ax=o.az=0;
+   else{o.ax-=x;o.az-=z}
+   return true;
+  }
   o.pace+=(o.walk-o.pace)*(1-Math.exp(-4*dt));
   const k=Math.floor(clamp(o.s,0,o.run.length-1.001)),a=o.run[k],b=o.run[k+1],len=Math.sqrt((b.x-a.x)**2+(b.z-a.z)**2)||1;
   const heading=Math.atan2((b.x-a.x)*o.way,(a.z-b.z)*o.way),turn=Math.abs(wrap(heading-o.dir));
   face(o,heading,dt);
   // On the spot while turning round, so that nobody walks backwards.
   const step=o.pace*dt*(turn>1?0:1);o.s+=o.way*step/len;o.far+=turn>1?o.pace*dt*.4:step;
-  // After stepping aside he comes back to the path bit by bit.
-  if(o.ax||o.az){
-   const back=Math.exp(-step/2.5),bx=o.ax*back,bz=o.az*back;
-   if(footing(a.x+bx,a.z+bz)){o.ax=bx;o.az=bz}else{o.ax*=.98;o.az*=.98}
-   if(o.ax*o.ax+o.az*o.az<1e-6)o.ax=o.az=0;
-  }
   if(o.s<=0||o.s>=o.run.length-1.001){o.s=clamp(o.s,0,o.run.length-1.001);o.way=-o.way;o.wait=2+5*random();return true}
   const i=Math.floor(o.s),e=o.s-i,u=o.run[i],v=o.run[i+1];
-  o.up=(u.up+(v.up-u.up)*e)*Math.max(0,1-Math.sqrt(o.ax*o.ax+o.az*o.az)*1.3);o.x=u.x+(v.x-u.x)*e+o.ax;o.z=u.z+(v.z-u.z)*e+o.az;
+  o.up=u.up+(v.up-u.up)*e;o.x=u.x+(v.x-u.x)*e;o.z=u.z+(v.z-u.z)*e;
   return true;
  }
  function face(o,dir,dt){const w=wrap(dir-o.dir);o.dir=wrap(o.dir+clamp(w,-3.2*dt,3.2*dt))}
