@@ -5,12 +5,33 @@
 @font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(../data/pause/barlow-condensed-latin-ext-700-normal.woff2);unicode-range:U+0100-024F}
 @font-face{font-family:Marker;font-display:swap;src:url(../data/pause/permanent-marker-latin-400-normal.woff2)}
 
+/* Vienas un tās pašas pogas sākumā un pauzē. */
+#front,#overlay{
+ --fire:#ff7528;
+ --paper:#fff6e2;
+ --brush:url(../data/pause/brush.webp) center/100% 100% no-repeat
+}
+.profileLinks{display:flex;gap:clamp(7px,1vw,18px);color:var(--paper)}
+:is(#menu,#front) .profileLinks button{
+ display:flex;align-items:center;justify-content:center;gap:.55em;white-space:nowrap;transform:skew(-10deg);
+ font:400 clamp(14px,1.65vw,32px)/1.2 Anton,sans-serif;letter-spacing:.01em;text-transform:uppercase;
+ min-height:44px;background:#090807ee;padding:.52em .95em;border-left:.22em solid var(--fire);border-radius:0
+}
+.profileLinks svg{width:1.13em;height:1.13em;color:var(--fire)}
+:is(#menu,#front) .profileLinks button:is(:hover,:focus-visible,.aim){color:var(--fire);box-shadow:inset 0 -3px var(--fire)}
+#menu .profileLinks{position:fixed;right:calc(4vw + env(safe-area-inset-right));top:calc(4.5dvh + env(safe-area-inset-top))}
+#accountState{font:700 .8em Barlow;text-transform:none;color:#e0d7ca}
+#accountState:empty{display:none}
+@media(max-width:980px){
+ #accountState{position:absolute;right:0;top:100%;padding:2px 6px;background:#100e0bea}
+ :is(#menu,#front) .profileLinks button{padding:.45em .65em}
+}
+@media(max-width:680px){
+ #menu .profileLinks button{font-size:13px;min-height:36px;padding:0 .45em}
+}
 /* Izvēlnes platumu spēle izmanto, lai blakus iecentrētu auto. */
 #overlay:has(>#menu:not([hidden])){
  --u:min(1dvh,.95vw,12px);
- --fire:#ff5b19;
- --paper:#fff6e2;
- --brush:url(../data/pause/brush.webp) center/100% 100% no-repeat;
  --flag:repeating-conic-gradient(currentColor 0 25%,transparent 0 50%) 0 0/calc(2.5 * var(--u)) calc(2.5 * var(--u));
  justify-content:start;
  background:linear-gradient(0deg,#0e0b0999,transparent 28%,transparent 75%,#14090459),linear-gradient(90deg,#0c0b0b env(safe-area-inset-left,0px),transparent 50%)!important
@@ -27,7 +48,7 @@
 }
 #menu .head{display:block;margin:0}
 #menu #menuLive{
- position:fixed;top:calc(16px + env(safe-area-inset-top,0px));right:calc(4vw + env(safe-area-inset-right,0px));
+ position:fixed;top:calc(4.5dvh + max(62px,4.7vw) + env(safe-area-inset-top,0px));right:calc(4vw + env(safe-area-inset-right,0px));
  background:#100e0bea;padding:8px 14px;border-radius:2px;font:700 15px/1.2 Barlow,sans-serif
 }
 #menu .head>div{transform:rotate(-8deg) translateX(1em);margin-bottom:4.4em}
@@ -53,10 +74,10 @@
 }
 #menu kbd{font:700 max(11px,calc(1.7 * var(--u)))/1.3 Barlow,sans-serif;min-width:1.65em;margin:0 0 0 auto;padding:0 .25em;border:1px solid;border-radius:2px;box-shadow:none;color:inherit;opacity:.85;background:none;text-align:center}
 #menu .head .gold{
- height:auto;isolation:isolate;transform:rotate(-4deg) skew(-12deg);color:#0a0909;font-size:max(19px,5em);letter-spacing:0;
+ height:auto;isolation:isolate;transform:skew(-10deg);color:var(--fire);text-shadow:0 0 .6em #ff5c135e;font-size:max(19px,5em);letter-spacing:0;
  min-height:max(34px,calc(7.7 * var(--u)));margin-bottom:calc(1.4 * var(--u))
 }
-#menu .gold::before{content:"";position:absolute;inset:-.32em -1.6em -.32em -1.2em;z-index:-1;background:var(--paper);mask:var(--brush)}
+#menu .gold::before{content:"";position:absolute;inset:auto -.4em -.02em -.4em;height:.24em;z-index:-1;background:linear-gradient(90deg,#ff4b0d,#ffa729,#ff5311);mask:var(--brush);transform:rotate(-1.5deg)}
 #menu .head .gold svg{color:inherit;width:.68em;height:.68em}
 #menu .gold::after{content:"";order:1;width:1.15em;height:.8em;transform:skew(10deg);background:#ed4c0b;
  clip-path:polygon(0 0,28% 0,53% 50%,28% 100%,0 100%,25% 50%,0 0,47% 0,75% 0,100% 50%,75% 100%,47% 100%,72% 50%,47% 0)}
@@ -88,9 +109,8 @@
 }
 #menu :is(#goSettings,.menuBig button,.menuGrid button):is(.aim,:hover,:focus-visible) svg{color:white}
 #menu .gold.aim{outline:none!important;box-shadow:none}
-#menu .gold:is(:hover,:focus-visible)::before{background:var(--fire)}
-#menu .gold:is(:hover,:focus-visible)::after{background:#151412}
-#menu:has(.aim:not(.gold)) .gold:not(:hover)::before{background:#afa99d}
+#menu:has(.aim:not(.gold)) .gold:not(:hover){color:var(--paper);text-shadow:none}
+#menu:has(.aim:not(.gold)) .gold:not(:hover)::before{display:none}
 
 /* Auto raksturlielumi. Ja ir daudz detaļu, ritina tikai to sarakstu. */
 #carStats{
@@ -153,11 +173,17 @@
  #menu{width:100%;max-height:72dvh;padding:3em max(8vw,50vw - 240px) 1em;background:linear-gradient(transparent,#0c0b0bec 18%)}
  #menu .head>div{transform:rotate(-5deg);margin-bottom:3.2em}
  #menuTitle{font-size:9.5em}
- #menu #menuLive{left:calc(4vw + env(safe-area-inset-left,0px));right:auto}
+ #menu .profileLinks{top:calc(7px + env(safe-area-inset-top));left:0;right:0;justify-content:center}
+ #accountState{position:static;padding:0;background:none}
+ #menu #menuLive{top:calc(60px + env(safe-area-inset-top));left:calc(4vw + env(safe-area-inset-left,0px));right:auto}
  #menu .menuGrid{display:grid;grid-template-columns:1fr 1fr}
  #menu .menuGrid button,#menu #goSettings,#menuMore summary{min-height:39px}
  #menu .menuBig button{min-height:46px}
  #menu .head .gold{min-height:42px}
- #carStats{top:calc(1.5dvh + env(safe-area-inset-top,0px));bottom:auto;right:4vw;max-width:48vw;font-size:min(1vw,5px);transform:none}
- #statsParts:has([data-group]){max-height:10dvh;width:40vw}
+ #carStats{top:calc(61px + env(safe-area-inset-top,0px));bottom:auto;right:4vw;max-width:48vw;font-size:min(1vw,5px);transform:none}
+ #statsParts:has([data-group]){max-height:8dvh;width:40vw}
+ #menu{max-height:min(72dvh,100dvh - 156px - env(safe-area-inset-top))}
+}
+@media(max-aspect-ratio:1/1) and (max-width:460px){
+ #accountState{display:none}
 }

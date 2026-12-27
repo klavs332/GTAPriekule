@@ -97,7 +97,7 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 .trip{top:calc(var(--u)*175);font-size:calc(var(--u)*10);font-weight:600;color:#f6fafa;white-space:nowrap}#fuelText:not(:empty)::before{content:" · "}
 /* Keep the title in frame and the progress on the road, clear of the phone's home bar. */
 #load{
- --yellow:#ffde20;z-index:5;background:#090807;display:flex;align-items:flex-end;
+ --loadAccent:#ff7026;z-index:5;background:#090807;display:flex;align-items:flex-end;
  padding:env(safe-area-inset-top) max(6vw,env(safe-area-inset-right)) max(8vh,env(safe-area-inset-bottom)) max(6vw,env(safe-area-inset-left))
 }
 #load picture,#load::after{position:absolute;inset:0;pointer-events:none}
@@ -106,14 +106,14 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #load .loading{
  position:relative;z-index:1;display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:.45em .7em;
  width:clamp(280px,35vw,640px);max-width:100%;color:white;text-shadow:0 2px 6px #000;
- font:900 clamp(16px,1.7vw,34px)/1.1 "Arial Black",Arial,sans-serif
+ font:400 clamp(16px,1.7vw,34px)/1.18 Anton,sans-serif
 }
 #status,#loadPercent{transform:skewX(-12deg)}
 #status{letter-spacing:.025em;text-transform:uppercase}
-#status::before{content:"";display:inline-block;width:.87em;height:.75em;margin-right:.45em;transform:skewX(-13deg);background:repeating-linear-gradient(90deg,var(--yellow) 0 22%,transparent 22% 39%)}
-#loadPercent{color:var(--yellow);font-size:1.32em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#status::before{content:"";display:inline-block;width:.87em;height:.75em;margin-right:.45em;transform:skewX(-13deg);background:repeating-linear-gradient(90deg,var(--loadAccent) 0 22%,transparent 22% 39%)}
+#loadPercent{color:var(--loadAccent);font-size:1.32em;font-variant-numeric:tabular-nums;white-space:nowrap}
 #loadBar{grid-column:1/-1;height:clamp(7px,.43em,14px);background:#ffffff4d;transform:skewX(-25deg);box-shadow:0 1px 5px #0009}
-#loadBar i{display:block;height:100%;background:var(--yellow);transform:scaleX(0);transform-origin:left;transition:transform .2s ease-out}
+#loadBar i{display:block;height:100%;background:linear-gradient(90deg,#f6540c,var(--loadAccent));transform:scaleX(0);transform-origin:left;transition:transform .2s ease-out}
 @media(prefers-reduced-motion:reduce){#loadBar i{transition:none}}
 @media(min-aspect-ratio:2/1){
  #load .loading{width:clamp(244px,27vw,61vh);font-size:clamp(14px,1.42vw,3.2vh)}
@@ -142,7 +142,7 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 @keyframes loadAgain{from{transform:translateX(-100%)}to{transform:translateX(264%)}}
 @media(prefers-reduced-motion:reduce){#load.again #loadBar i{width:100%;transform:none;animation:none;opacity:.6}}
 .failed #loadWhere,.failed #loadBar,.failed #loadPercent,.failed #status::before{display:none}
-.failed #load .loading{display:block;width:min(100%,600px);padding:16px;background:#090c10e8;border-left:5px solid var(--yellow);font:500 16px/1.45 "Segoe UI",sans-serif}
+.failed #load .loading{display:block;width:min(100%,600px);padding:16px;background:#090c10e8;border-left:5px solid var(--loadAccent);font:500 16px/1.45 "Segoe UI",sans-serif}
 .failed #status{display:block;max-height:60vh;overflow:auto;touch-action:pan-y;overflow-wrap:anywhere;transform:none;text-transform:none;letter-spacing:normal}
 #overlay{display:grid;place-content:center;z-index:5;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);background:#171514b5;backdrop-filter:blur(7px)}
 /* Dark panels, straight corners, a leaning title and red for what matters. */

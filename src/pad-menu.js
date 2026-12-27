@@ -43,7 +43,7 @@ export function padMenu(host){
   const every=targets(),wares=every.filter(e=>!e.closest('#shopTabs')),all=wares.some(e=>!e.closest('.head'))?wares:every;
   if(panel==='front'){
    const body=all.filter(e=>e.closest('#startBody')&&!e.matches('.back'));
-   return point((page==='play'&&all.find(e=>e.matches('#startGo,#startDockGo')))||body.find(e=>e.matches('[aria-pressed=true]'))||body[0]||all.find(e=>e.matches('[aria-selected=true]'))||all[0]);
+   return point((page==='play'&&all.find(e=>e.matches('#startGo')))||body.find(e=>e.matches('[aria-pressed=true]'))||body[0]||all.find(e=>e.matches('[aria-selected=true]'))||all[0]);
   }
   point(all.find(e=>e.matches(first[panel]||'[aria-pressed=true]'))||all.find(e=>e.matches('.gold:not(form *)'))||all.find(e=>!e.closest('.head'))||all[0]||null);
  }
@@ -90,6 +90,11 @@ export function padMenu(host){
    aim.dispatchEvent(new Event('input',{bubbles:true}));aim.dispatchEvent(new Event('change',{bubbles:true}));return;
   }
   const all=targets().filter(e=>e!==aim),i=nearest(box(aim),all.map(box),to);
+  // Weather is now above the start bar. Keep Down as the shortcut from Play.
+  if(panel==='front'&&aim.id==='startGo'&&to==='down'&&i<0){
+   const weather=all.find(e=>e.matches('[data-set="laiks"][aria-pressed=true]'));
+   if(weather)return point(weather);
+  }
   if(i>=0)point(all[i]);
   else if(to==='up'||to==='down')scroller().scrollTop+=to==='up'?-90:90; // the text past the last button
  }

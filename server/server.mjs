@@ -316,8 +316,8 @@ function pieces(page){
   const url='/d/'+assetId(page.subarray(game+8,to))+'.js';
   pieces.push(page.subarray(at,game),Buffer.from('<script>loadGame("'+url+'")'),page.subarray(to));
   // The offline page carries both covers. Online, <picture> fetches just the one that fits and keeps it across releases.
-  const shell=Buffer.concat(pieces).toString().replace(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/g,(_,text)=>{
-    const image=Buffer.from(text,'base64'),path='/d/'+assetId(image)+'.webp';
+  const shell=Buffer.concat(pieces).toString().replace(/data:image\/(webp|jpeg);base64,([A-Za-z0-9+/=]+)/g,(_,type,text)=>{
+    const image=Buffer.from(text,'base64'),path='/d/'+assetId(image)+'.'+type;
     files.set(path,image);
     return path;
   });
@@ -373,7 +373,7 @@ function shelf(files,fd,folder){
   if(dir)try{
     fs.mkdirSync(dir,{recursive:true});
     // `<name>.br` is final, `<name>.5.br` was made in a hurry.
-    const list=fs.readdirSync(dir).map(f=>{const at=path.join(dir,f),stat=fs.statSync(at),[,name,quick]=/^([\w-]{20}(?:\.js|\.webp)?)(\.5)?\.br$/.exec(f)||[];return {path:at,size:stat.size,at:stat.mtimeMs,name,quick:!!quick}});
+    const list=fs.readdirSync(dir).map(f=>{const at=path.join(dir,f),stat=fs.statSync(at),[,name,quick]=/^([\w-]{20}(?:\.js|\.webp|\.jpeg)?)(\.5)?\.br$/.exec(f)||[];return {path:at,size:stat.size,at:stat.mtimeMs,name,quick:!!quick}});
     const best=new Map(list.filter(f=>!f.quick).map(f=>[f.name,f]));let room=KEPT.size;
     for(const f of list.sort((a,b)=>b.at-a.at)){
       const own=names.has(f.name),spare=!f.name||!f.size||f.quick&&best.has(f.name);
@@ -747,7 +747,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,pa
     const file=page.files?.get(url);
     if(file){
       if(!accepts(req.headers['accept-encoding'],'br')){res.writeHead(406).end();return}
-      res.setHeader('Content-Type',url.endsWith('.js')?'text/javascript; charset=utf-8':url.endsWith('.webp')?'image/webp':'application/octet-stream');
+      res.setHeader('Content-Type',url.endsWith('.js')?'text/javascript; charset=utf-8':url.endsWith('.webp')?'image/webp':url.endsWith('.jpeg')?'image/jpeg':'application/octet-stream');
       res.setHeader('Cache-Control','public, max-age=31536000, immutable');res.setHeader('Vary','Accept-Encoding');res.setHeader('Content-Encoding','br');
       Promise.resolve(file).then(f=>{
         res.setHeader('Content-Length',f.size);
