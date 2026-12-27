@@ -671,7 +671,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(winter)for(const o of others)if(Math.abs(o.speed)>.5&&Math.hypot(o.x-x,o.z-z)<120){const snow=heaps.press(o,sizeOf(o));if(o.real)wade(o.real,snow)} // friends slow down on their own screens
   if(inspecting&&v>.15&&!staged)recentre();
   if(showing&&!drag)orbit=wrap(orbit+dt*.28);
-  if(!drag&&!inspecting){
+  const stick=task.look,pan=stick?.lookX,tilt=stick?.scroll;
+  if((pan||tilt)&&!drag&&!staged&&!showing&&!behind&&!fall&&!under&&!leaping&&!reel&&!services.boxes.filming){
+   const angle=orbit+pan*real*3.6;
+   orbit=inside?clamp(angle,-1.35,1.35):wrap(angle);
+   lift=clamp(lift+tilt*real*1.6,-.18,inside?.21:.62);
+  }else if(!drag&&!inspecting){
    const recenter=Math.exp(-dt*(v>.2?4:2.5));
    orbit*=recenter;lift*=recenter;
   }

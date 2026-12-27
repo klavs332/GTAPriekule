@@ -173,9 +173,15 @@ export function padMenu(host){
    const to=pad.way;
    if(to!==way){way=to;again=now+400;if(to)move(to)}
    else if(to&&now>=again){again=now+(list?90:130);move(to)}
-   if(pad.scroll)scroller().scrollTop+=pad.scroll*dt*1100;
    if(panel==='map'&&pressed.has('rb'))host.zoom(true);
    if(panel==='map'&&pressed.has('lb'))host.zoom(false);
+   if(panel==='map'&&!list){
+    const before=aim,aiming=host.aimMap?.(pad,dt,pressed);
+    if(aiming&&aim&&before===aim)aim.classList.remove('aim');
+    else if(aim)aim.classList.add('aim');
+    if(aiming)return;
+   }else if(pad.scroll)scroller().scrollTop+=pad.scroll*dt*1100;
+
    if((panel==='settings'||panel==='front')&&(pressed.has('rb')||pressed.has('lb'))){host.tab(pressed.has('rb')?1:-1);point(null);begin()}
    if(pressed.has('a'))choose();
    else if(pressed.has('b'))back();
