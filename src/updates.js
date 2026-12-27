@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.375',date:'27.12.2026.',title:'Kamera pie angāra un Subaru aizmugure',changes:[
+  ['Kamera pie angāra un Subaru aizmugure',
+   'Izbraucot no angāra, kamera vairs neiestrēgst sienā virs vārtiem',
+   'Subaru Impreza aizmugurē lukturi un bagāžnieka vāks ir veseli, bez melniem robiem']
+ ]},
  {version:'0.374',date:'27.12.2026.',title:'Vienmērīgāki kadri telefonā un mazāk darba auto un zemes šeideriem',changes:[
   ['Vienmērīgāki kadri telefonā',
    'Grafikā “Ātra” spēle vairs neizlaiž kadrus, ja pēc izvēlnes ekrāns pārslēdzas no 60 uz 120 vai 144 Hz',
