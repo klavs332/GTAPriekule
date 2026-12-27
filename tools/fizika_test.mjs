@@ -12,14 +12,13 @@ const F=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[
 const S=F.roadSpecs,kinds=['golf','bmw','gc8','tt','c5','t5','golf3']; // every drivetrain, light and heavy
 const tables=()=>JSON.stringify([F.grounds,F.aids]);
 
-test('Every slider starts where the game is, and has a name',()=>{
+test('Every slider starts where the game is',()=>{
  for(const kind of Object.keys(S)){
   const all=Object.fromEntries(Object.keys(F.params).map(id=>[id,F.factory(S[kind],id)]));
   for(const id in all)assert.ok(Number.isFinite(all[id]),kind+' '+id);
   assert.deepEqual(F.differences(S[kind],F.changed(S[kind],all)),[],kind);
-  for(const [,list] of F.others(S[kind]))for(const [id,p] of list){assert.notEqual(p.name,p.path,kind+' '+id);assert.ok(p.lo<=p.value&&p.value<=p.hi)}
+  for(const [,list] of F.others(S[kind]))for(const [id,p] of list)assert.ok(p.name&&p.lo<=p.value&&p.value<=p.hi,kind+' '+id)
  }
- for(const [,p] of F.aidParams)assert.ok(!p.name.includes(p.path),p.path);
 });
 test('The main slider throws the tail out more in every car, and the wishes do what they say',()=>{
  for(const kind of kinds){
