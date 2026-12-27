@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {light} from './device.js';
 import {surface,ultraSurface} from './car-finish.js';
 
 // Smooth car bodies described by a plan outline, vertical profiles and a roof
@@ -269,6 +270,7 @@ export function artwork(w,h,fromX,toX,fromY,toY,paint){
 /** Clear-coated paint, plastic, lamps and glass share a program per layer. */
 export function coachwork([map,mask],{shine=70,arches=null,glass=false,lights}){
  const m=new T.MeshPhongMaterial({map,shininess:shine,specular:shine>100?0x303030:0x777777,side:T.DoubleSide,transparent:glass,depthWrite:!glass});
+ if(light&&!glass)arches||=[0,0,0,0]; // one program for all its parts
  m.defines={NO_SNOW:1};m.userData.finish=mask;if(!glass)m.userData.body='art';
  m.customProgramCacheKey=()=>'coachwork'+(glass?'g':'')+(arches?'a':'');
  m.onBeforeCompile=shader=>{

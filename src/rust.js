@@ -79,6 +79,7 @@ function rot(shader,art){
 /** `rust` is a uniform {value: 0..1}. `art` marks panels whose windows and trim are in the picture, `heavy` a rotten car. */
 function corrode(m,rust,axles,ends,art,heavy){
  const before=m.onBeforeCompile,key=m.customProgramCacheKey();
+ m.userData.dressed=true; // plain-car.js leaves it as it is
  m.customProgramCacheKey=()=>key+(heavy?'-rot':'-rust')+(art?'-art':'');
  m.onBeforeCompile=(shader,renderer)=>{
   before.call(m,shader,renderer);

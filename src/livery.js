@@ -208,6 +208,7 @@ function picture(id,base){
 const skin='smoothstep(.40,.47,trim.r)*(1.-smoothstep(.51,.53,trim.r))*(1.-step(.02,trim.g+trim.b))';
 function lay(m,design,base,art){
  const before=m.onBeforeCompile,key=m.customProgramCacheKey();
+ m.userData.dressed=true; // plain-car.js leaves it as it is
  m.customProgramCacheKey=()=>key+design.key+(art?'-art':'');
  m.onBeforeCompile=(shader,renderer)=>{
   before.call(m,shader,renderer);

@@ -14,6 +14,7 @@ import {paintLigo,gravelStones,gravelColour,gravelLight} from './ligo-surface.js
 import {paintAirfield} from './airfield-surface.js';
 import {parking} from './parking.js';
 import {island} from './roundabout.js';
+import {sample} from './shader-work.js';
 import {arms,asphaltDetail,junctionTexture,onJunction,aggregate,gateEdges,gateKerbs} from './circle-surface.js';
 import {kerbed,roadWear,paintWear,slimMarks} from './road-wear.js';
 import {streetStyle} from './neighbourhoods.js';
@@ -1043,16 +1044,19 @@ function round(geo){
  geo.boundingSphere=new T.Sphere(new T.Vector3(x,y,z),Math.sqrt(far));
 }
 let flat; // the grid of every tile, before the heights
-/** The mesh of a tile, also a part at a time. */
-function*tile(X,Z,high,tex){
- const x=X*W,z=Z*W;
+/** The material of a tile. Those round the Swedish gate have a shader of their own. */
+function surfaceOf(tex,gate){
  const mat=new T.MeshLambertMaterial({map:tex});mat.onBeforeCompile=surfaceShader;mat.defines={NO_SNOW:1};
- if(!winter&&onJunction(x,z,W)){
-   roadOverlay??={junction:{value:junctionTexture(town.roads)}};
-   mat.defines.AT_GATE=1;
- }
+ if(gate)mat.defines.AT_GATE=1;
  // The banks of a pond are wet, but nothing stands on them: the water itself lies in water.js.
  soak(mat,hollow?{...groundWater,film:groundWater.film.replace('+wet','+wet*.6'),pool:groundWater.pool.replace('max(wet,','max(0.,')}:groundWater);
+ return mat;
+}
+/** The mesh of a tile, also a part at a time. */
+function*tile(X,Z,high,tex){
+ const x=X*W,z=Z*W,gate=!winter&&onJunction(x,z,W);
+ if(gate)roadOverlay??={junction:{value:junctionTexture(town.roads)}};
+ const mat=surfaceOf(tex,gate);
  const wet=yield* withWater(x,z,W),pool=wet?.water;let land=wet?.geo;
  if(!land){
    land=(flat??=new T.PlaneGeometry(W,W,40,40).rotateX(-Math.PI/2)).clone();
@@ -1077,6 +1081,8 @@ function*tile(X,Z,high,tex){
 }
 export function ground(scene,compact=false){
  const tiles=new Map(),stamp=makeShade(),queue=[];
+ // The largest shader of the game. He who begins far from the gate would otherwise wait for it on the way there.
+ if(!winter&&!compact)scene.add(sample(surfaceOf(new T.DataTexture(new Uint8Array(4),1,1),true),'zeme pie vārtiem'));
  let centerX,centerZ,px=Infinity,pz=Infinity;
  let soft=false,visiting=false;
  const NEAR=60**2; // around the garages: all that is seen from their forecourt

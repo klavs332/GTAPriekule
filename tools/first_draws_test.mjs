@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import {PART,picturesIn} from '../src/strips.js';
 import {firstDraws} from '../src/first-draws.js';
-import {shaderWork} from '../src/shader-work.js';
+import {sample,shaderWork} from '../src/shader-work.js';
 
 /** A graphics card that remembers the rows it got, for pictures whose rows are numbered from the top. */
 function card(){
@@ -93,4 +93,11 @@ test('While the game loads every shader has its turn once, also those of lists t
  assert.equal(s.scene.children,children);assert.equal(list.count,0);
  assert.equal(s.frames.length,1);assert.deepEqual(s.frames[0].things.map(o=>o.id).sort(),s.scene.children.slice(1).map(o=>o.id).sort());
  all();assert.equal(s.frames.length,1);
+});
+test('A phone gets the first drawings a few in a picture, and the hidden sample of a thing that comes later is among them',()=>{
+ const s=stage(),{parts}=firstDraws({...s,samples:0}),late=sample(new T.MeshBasicMaterial(),'vēlāk');
+ s.scene.add(...auto(20,9).children,late);s.scene.updateMatrixWorld();
+ let steps=0;for(const _ of parts([],4))steps++;
+ assert.ok(steps>1);assert.equal(s.frames.length,steps);assert.ok(s.frames.every(f=>f.things.length<=4));
+ assert.ok(s.used.has(s.program(late.material)));assert.equal(late.visible,false);
 });
