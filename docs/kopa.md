@@ -180,7 +180,7 @@ Zeltaino DEV zīmi pie vārda virs auto, čatā, istabā un sarakstā “Kas tag
 
 Turot telefonu guļus, pēc mērķa izvēles tā nosaukums uz brīdi parādās virs mazās kartes.
 
-Telefonā spēle pirms pirmā brauciena jautā, kā stūrēt: ar divām pogām, ar ekrānā zīmētu stūri vai sverot telefonu. To var mainīt iestatījumos pie “Stūrēšana”. Sverot spēle katrā palaišanas reizē lūdz parādīt, kā telefonu tur, jo iPhone sensoru atļauj tikai pēc pieskāriena; braucot vidu nostāda ar pogu “Vidus”. Sensors strādā tikai https lapā. Kods ir `src/touch-steer.js`, pārbaude `node tools/testi.mjs touch_steer`.
+Telefonā spēle pirms pirmā brauciena jautā, kā stūrēt: ar divām pogām, ar ekrānā zīmētu stūri vai sverot telefonu. To var mainīt iestatījumos pie “Stūrēšana”. Ar pirkstu var pārslīdēt no vienas bultiņas uz otru. Noslīdot no abām, stūrēšana atlaižas, un ar otru pirkstu var turpināt turēt gāzi. Sverot spēle katrā palaišanas reizē lūdz parādīt, kā telefonu tur, jo iPhone sensoru atļauj tikai pēc pieskāriena; braucot vidu nostāda ar pogu “Vidus”. Sensors strādā tikai https lapā. Kods ir `src/touch-steer.js`, pārbaude `node tools/testi.mjs touch_steer`.
 
 Telefonā pilsētas šeiderus sagatavo pa 128 objektiem reizē. Ja pazūd 3D skats vai pārlūks nevar izveidot šeideri, spēle vienreiz pārlādējas ar grafiku “Ātra”. Režīmā “Auto” tā paliek uz nedēļu, manuālo izvēli var mainīt iestatījumos. Ja jau ir “Ātra”, līmenis norādīts adresē vai pārlūks neļauj saglabāt izvēli, atkārtotas pārlādes nav.
 

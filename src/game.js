@@ -34,7 +34,7 @@ import {updates} from './updates.js';
 import {hasNews,showNews,watchRelease} from './news.js';
 import {progress} from './loading.js';
 import {cover as loadingAgain} from './cover.js';
-import {touchSteer,cards,ways} from './touch-steer.js';
+import {touchButtons,touchSteer,cards,ways} from './touch-steer.js';
 import {gamepad,labels,travel} from './gamepad.js';
 import {wheel} from './wheel.js';
 import {wheelSetup} from './wheel-setup.js';
@@ -398,6 +398,7 @@ async function run(){
    if((await got)?.same)tell('Tabulā jau ir cits '+name+'. Ja tas neesi tu, pauzē pie “Līderi” nomaini vārdu',7000);
  };
  // How to steer on a phone: asked before anything else in the very first game. Who tilts it shows every time how he holds it. See touch-steer.js.
+ const releaseButtons=touchButtons($('touch').querySelectorAll('[data-key]'),keys);
  const steer=touchSteer({rim:$('rim'),saved:read('sturesana'),save:id=>save('sturesana',id)});
  let unsteered=false,steered=null,silent=false,asks=false;
  function showSteer(){
@@ -633,7 +634,7 @@ async function run(){
    menus.step(now,paused,pad,new Set());
  }
  function release(){
-   keys.clear();pad.release();steer.rest();document.querySelectorAll('#touch button').forEach(b=>b.classList.remove('on'));
+   keys.clear();pad.release();steer.rest();releaseButtons();
  }
  let closeTeam;
  function panel(name){
@@ -1196,10 +1197,6 @@ async function run(){
  };
  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>panel(''));
  $('overlay').onclick=e=>{if(e.target===$('overlay'))panel('')};
- document.querySelectorAll('[data-key]').forEach(b=>{
-   b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.key);b.classList.add('on')};
-   b.onlostpointercapture=()=>{keys.delete(b.dataset.key);b.classList.remove('on')};
- });
  function wake(){idleSince=0}
  const cheat=typed();let bare=false;
  window.addEventListener('pointerdown',e=>{wake();film.wake();pad.rest();menus.typed(false);wakeSound();keyList.stop()},{capture:true});

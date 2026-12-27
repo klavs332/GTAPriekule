@@ -1,6 +1,6 @@
 // How a player on a phone steers: two buttons, a wheel drawn on the screen or by tilting the phone. He chooses
-// before the very first drive and may change it in the settings. The buttons themselves are in game.js; here are
-// the other two. Both give a part of the lock, like the stick of a gamepad, and the car takes it the same way.
+// before the very first drive and may change it in the settings. The wheel and tilt give a part of the lock,
+// like the stick of a gamepad, and the car takes it the same way.
 export const ways=[
  {id:'pogas',name:'Divas pogas',how:'Spied pa kreisi vai pa labi',plus:'Vienkāršākais, kā līdz šim',sign:'‹ ›'},
  {id:'sture',name:'Stūre ekrānā',how:'Satver ar īkšķi un griez',plus:'Precīzāk: griez tik, cik vajag',sign:'Griez'},
@@ -20,6 +20,45 @@ export function lean(beta,gamma,turned=0){
  const B=beta/DEG,C=gamma/DEG,A=turned/DEG,x=Math.cos(B)*Math.sin(C),y=-Math.sin(B); // where down is, in the plane of the phone
  const side=x*Math.cos(A)-y*Math.sin(A),along=x*Math.sin(A)+y*Math.cos(A);
  return Math.atan2(side,Math.max(.25,Math.hypot(along,Math.cos(B)*Math.cos(C))))*DEG;
+}
+
+/** Keep each contact separate, even when two thumbs briefly hold the same button. */
+export function touchButtons(buttons,keys,host=globalThis){
+ const held=new Map(),arrow=b=>b?.dataset.key==='left'||b?.dataset.key==='right';
+ function press(finger,b){
+  const old=finger.button;
+  if(old===b)return;
+  finger.button=b;
+  if(b){keys.add(b.dataset.key);b.classList.add('on')}
+  if(!old)return;
+  for(const other of held.values())if(other.button===old)return;
+  keys.delete(old.dataset.key);old.classList.remove('on');
+ }
+ function lift(id){
+  const finger=held.get(id);
+  if(finger){held.delete(id);press(finger,null)}
+ }
+ for(const b of buttons){
+  b.onpointerdown=e=>{
+   lift(e.pointerId);
+   const finger={start:b,touch:e.pointerType==='touch',button:null};
+   held.set(e.pointerId,finger);press(finger,b);
+   try{b.setPointerCapture(e.pointerId)}catch{} // window still sees the release
+  };
+  if(arrow(b))b.onpointermove=e=>{
+   const finger=held.get(e.pointerId);
+   if(finger?.start!==b)return;
+   const over=host.document.elementFromPoint(e.clientX,e.clientY);
+   press(finger,arrow(over)?over:null);
+  };
+  b.onlostpointercapture=e=>{if(held.get(e.pointerId)?.start===b)lift(e.pointerId)};
+  // Safari can end a touch without reporting lost capture. Touch targets stay where the finger started.
+  b.ontouchend=b.ontouchcancel=e=>{
+   if(!e.targetTouches.length)for(const [id,finger] of held)if(finger.touch&&finger.start===b)lift(id);
+  };
+ }
+ for(const type of ['pointerup','pointercancel'])host.addEventListener(type,e=>lift(e.pointerId),true);
+ return ()=>{for(const id of held.keys())lift(id)};
 }
 
 /** `rim` is the drawn wheel. `saved` is what the player chose before, `save` keeps it. */

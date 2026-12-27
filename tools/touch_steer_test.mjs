@@ -1,7 +1,42 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {TILT,WHEEL,cards,lean,lock,touchSteer,ways} from '../src/touch-steer.js';
+import {TILT,WHEEL,cards,lean,lock,touchButtons,touchSteer,ways} from '../src/touch-steer.js';
 const near=(a,b,by=1)=>assert.ok(Math.abs(a-b)<by,a+' is not '+b);
+function buttons(){
+ const on={},keys=new Set(),button=key=>({dataset:{key},classList:new Set(),setPointerCapture(){}});
+ const left=button('left'),right=button('right'),gas=button('gas'),all=[left,right,gas];
+ for(const b of all)b.classList.remove=b.classList.delete;
+ const reset=touchButtons(all,keys,{addEventListener:(type,f)=>{on[type]=f},document:{elementFromPoint:x=>all[x]||null}});
+ const down=(b,pointerId)=>b.onpointerdown({pointerId,pointerType:'touch'});
+ function check(...held){
+  assert.deepEqual(keys,new Set(held.map(b=>b.dataset.key)));
+  for(const b of all)assert.equal(b.classList.has('on'),held.includes(b),b.dataset.key);
+ }
+ return {left,right,gas,on,down,reset,check};
+}
+test('lifting or cancelling steering without lost capture leaves the throttle alone',()=>{
+ const {left,right,gas,on,down,check}=buttons();
+ down(gas,1);down(left,2);check(gas,left);
+ on.pointerup({pointerId:2});check(gas);
+ right.setPointerCapture=()=>{throw Error('capture unavailable')};
+ down(right,3);check(gas,right);on.pointercancel({pointerId:3});check(gas);
+ gas.onlostpointercapture({pointerId:1});check();
+});
+test('a thumb can slide between arrows, leave them and lift with only a touch event',()=>{
+ const {left,right,gas,down,check}=buttons();
+ down(gas,1);down(left,2);
+ left.onpointermove({pointerId:2,clientX:-1});check(gas);
+ left.onpointermove({pointerId:2,clientX:1});check(gas,right);
+ left.ontouchend({targetTouches:[]});check(gas);
+ gas.ontouchcancel({targetTouches:[]});check();
+});
+test('the last finger releases a button and old events cannot restart steering after pause',()=>{
+ const {left,down,on,reset,check}=buttons();
+ down(left,1);down(left,2);on.pointerup({pointerId:1});
+ left.ontouchend({targetTouches:[{}]});left.onlostpointercapture({pointerId:1});check(left);
+ reset();left.onpointermove({pointerId:2,clientX:1});check();
+ down(left,3);on.pointerup({pointerId:2});check(left);on.pointerup({pointerId:3});check();
+});
 /** A drawn wheel 200 pixels wide with its middle at 100,100, and a phone whose sensor answers when told. */
 function phone(saved,{asks}={}){
  const on={},kept=[],host={screen:{orientation:{angle:0}},addEventListener:(name,f)=>{on[name]=f},...(asks?{DeviceOrientationEvent:{requestPermission:asks}}:{})};
