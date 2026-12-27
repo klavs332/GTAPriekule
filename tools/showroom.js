@@ -2,6 +2,8 @@
 // independent of town streaming so it can also be used for small A/B captures.
 import * as T from 'three';
 import {makeCar} from '../src/cars.js';
+import {oneCar} from '../src/one-car.js';
+import {atOnce} from '../src/steps.js';
 import {texturesReady} from '../src/imported.js';
 import {directionUV,probe,probeReady} from '../src/car-finish.js';
 import {light} from '../src/device.js';
@@ -75,14 +77,18 @@ export async function makeStage(id='bmw',kit){
  scene.add(new T.HemisphereLight(0xd8e8ff,0xd4c4ae,2.16),sun,sun.target);
  const car=makeCar(id,{phone:light,...!kit&&opponents[id],kit});
  scene.add(car.group);
+ let one=null;
  const paint=car.paint;
  await Promise.all([surroundings(scene),texturesReady(id==='e46t'?'bmw':id),probeReady]);
  return {id,kit,car,canvas:renderer.domElement,dispose(){
   car.dispose();renderer.dispose();renderer.forceContextLoss();
- },draw({w,h,angle,height,distance,ty=.65,fov=26,steer=0,brake,lamps=.1,color,offset,target}){
+ },draw({w,h,angle,height,distance,ty=.65,fov=26,steer=0,brake,lamps=.1,color,offset,target,speed=0,joined=false}){
   if(w!==renderer.domElement.width||h!==renderer.domElement.height)renderer.setSize(w,h,false);
   if(color&&paint)paint.set(color);
-  car.update(0,0,steer,brake,false,0,lamps);
+  car.update(0,speed,steer,brake,false,0,lamps);
+  // As the player drives it, see one-car.js: the picture must be the same.
+  if(joined&&!one){one=oneCar(car);if(one)atOnce(one.steps())}else if(!joined&&one){one.release();one=null}
+  one?.update(.016);
   camera.aspect=w/h;camera.fov=fov;camera.updateProjectionMatrix();
   const a=angle*Math.PI/180;
   camera.position.set(Math.sin(a)*distance,height,-Math.cos(a)*distance);
@@ -107,6 +113,6 @@ export async function render(q){
  const n=(k,v)=>q.has(k)?Number(q.get(k)):v;
  stage.draw({w:n('w',1440),h:n('h',810),angle:n('angle',43),height:n('height',1.08),
   distance:n('distance',6.6),fov:n('fov',26),ty:n('ty',.65),color:q.has('paint')?'#'+q.get('paint'):null,
-  offset:n('offset',undefined),steer:n('steer',0),brake:q.has('brake'),lamps:n('lamps',.1)});
+  offset:n('offset',undefined),steer:n('steer',0),brake:q.has('brake'),speed:n('speed',0),joined:q.has('joined'),lamps:n('lamps',.1)});
  return stage.canvas;
 }

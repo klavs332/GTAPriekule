@@ -51,6 +51,7 @@ import {raceRings} from './race-rings.js';
 import {PART,picturesIn} from './strips.js';
 import {firstDraws} from './first-draws.js';
 import {farCar} from './far-car.js';
+import {oneCar} from './one-car.js';
 import {streetFigure} from './street-folk.js';
 import {workshops} from './workshops.js';
 import {kings} from './places.js';
@@ -309,7 +310,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  /** The glass that can break and the scratches are part of the shaders, so they come with the car. */
  function build(kind){return later(()=>atOnce(parts(kind)))}
- function*parts(kind,look=lookOf(kind)){const auto=yield*carSteps(kind,look);yield;scuffPaint(auto.chassis);return {auto,glass:breakableGlass(auto,sizeOf({kind}),kind)}}
+ function*parts(kind,look=lookOf(kind)){const auto=yield*carSteps(kind,look);yield;scuffPaint(auto.chassis);const glass=breakableGlass(auto,sizeOf({kind}),kind);if(!basicView&&kind!=='getz'){auto.one=oneCar(auto);if(auto.one)yield*auto.one.steps()}return {auto,glass}}
  /**
   * The new car is his at once. During play the old one is still seen in its place until the shaders of the new one are there:
   * drawn without them the picture stood still, up to five seconds. `change` is null or {old,made}.
@@ -674,7 +675,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // The wheels keep the same clock as the tumble. Once airborne the Getz
   // stops throwing snow and casting a pair of upright beams on the road.
   const rolling=fall&&!fall.upright;
-  auto.update(fall?.elapsed??dt,rolling?Math.abs(speed):speed,steer,braking&&!rolling,inside&&!reel?.outside,car.spin,rolling?0:lampGlass(),car.engine?.rpm,car.spinRear);
+  auto.update(fall?.elapsed??dt,rolling?Math.abs(speed):speed,steer,braking&&!rolling,inside&&!reel?.outside,car.spin,rolling?0:lampGlass(),car.engine?.rpm,car.spinRear);if(!change)auto.one?.update(dt);
   if(air||under)marks.reset();
   else if(!fall)marks.add(car,auto,type,dt);
   else if(fall.upright)marks.add({...car,slip:fall.slide*.24,phys:null},auto,type,dt); // four furrows in the gravel
