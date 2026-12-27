@@ -17,6 +17,8 @@
 
 ## Vadība
 
+Telefonā un datorā instalē spēli un atver to no ikonas. Pārlūka cilnē ir instalēšanas pamācība.
+
 Sākuma lapā var ierakstīt vārdu, izvēlēties laiku, saglabāto spēli, istabu, grafiku, skaņu, grūtību un kontu. **Spēlēt** vai **Enter** sāk braukt. Taustiņus, pults pogas un USB stūri maina tikai spēlē.
 
 Sāc Vaiņodes ielā pie Zviedru vārtiem. Pauzē (**Esc**, telefonā poga augšā pa labi) ir viss vienuviet: melnais saraksts, garāža, karte, stāsts, kopīga spēle, kamera un skaņa. Fonā redzams tavs auto. Melnajā sarakstā izvēlies bosu, un atveras viņa ekrāns: balva, izaicinājums un **Sacīkstes**, kas vēl jāuzvar. Soli atpakaļ ved **Esc**, **Backspace** vai bultiņa augšā. **Iestatījumi** ir piecās daļās: Spēle, Vadība (arī tastatūras un pults pogu saraksti), Grafika, Skats un Skaņa (`settingsTab()` failā `src/game.js`; telefonā bez Skata). Atveras tā daļa, kuru skatījies pēdējo. Visās izvēlnēs vari pārvietoties ar bultiņām (vai **W A S D**), izvēlēties ar **Enter** un ar **Backspace** atgriezties soli atpakaļ. Ar **C** pārslēdzies uz vadītāja vietu. Ar **H** paslēp rādītājus, ar **F** ieslēdz pilnekrānu. Lai paskatītos sāņus, turi nospiestu peles pogu un velc.

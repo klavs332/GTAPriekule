@@ -35,7 +35,6 @@ import {hasNews,showNews,watchRelease} from './news.js';
 import {progress} from './loading.js';
 import {cover as loadingAgain} from './cover.js';
 import {touchSteer,cards,ways} from './touch-steer.js';
-import {setupInstall} from './install.js';
 import {gamepad,labels,travel} from './gamepad.js';
 import {wheel} from './wheel.js';
 import {wheelSetup} from './wheel-setup.js';
@@ -702,7 +701,7 @@ async function run(){
    const others=company().concat(mode.others());
    world.draw(0,surface().type,mode.gate||(next&&trial.gates[next]),0,0,others,{i:errand.goal??-1,act:'',cargo:errand.cargo,mood:0,shop:mode.shop,races:mode.races},[],mode.course,mode.driftTrack,calmTown()?passing:null);
  }
- const DURING=new Set(['','menu','settings','wheel','install','updates','saves','story','team','account','spot','howto','named','leaders','steerPick','steerHold']); // open while the story is told
+ const DURING=new Set(['','menu','settings','wheel','updates','saves','story','team','account','spot','howto','named','leaders','steerPick','steerHold']); // open while the story is told
  function stopRace(){
    race=running=false;next=0;$('clock').hidden=true;
  }
@@ -1434,8 +1433,6 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
    if(at){save('resume','null');notify(winter?'Ziema · sniegs un ledus, rokasbremze palaiž driftā':december?'Decembra rīts · vasaras saķere':rainy?'Vasaras lietus':'Vasara',4200)}
  }
  if(preview||model)world.inspect();
- const installable=setupInstall(()=>{if(paused==='install')panel('')});
- $('goInstall').onclick=()=>panel('install');
  nameless=net.available&&!reel&&!isName(read('name'));unsteered=touch&&(!steer.way||steer.way==='svere');
  if((act===0||reel)&&location.hash.length<=1){
    world.draw(0,surface().type,null,0,0,mode.others()); // the Golf stands on the grid
@@ -1457,7 +1454,7 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
  else if(where)waiting.unshift([`Spēle iepriekš nokrita${where}. Aizver citas cilnes un lietotnes, telefonam pietrūkst atmiņas`,8000]);
  if(waiting.length)notify(...waiting.shift());
  if(!story.active&&mode.life.waiting.length)tell('Garāžas ir pilnas. '+mode.life.waiting.length+' auto gaida vietu: '+(touch?'atver garāžas un izlem':'spied K un izlem')+', vai izbūvēt jaunu garāžu vai kādu pārdot',6500);
- // First draw the street. An invitation comes before the news, the installation can wait.
+ // First draw the street. An invitation comes before the news.
  if(front)save('versija',updates[0].version); // the start page has shown them
  newsPending=!film.active&&hasNews(read,save);
  function opening(){
@@ -1467,9 +1464,6 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
      if(read('name'))enter(invited);else panel('lobby');
    }else if(front?.lobby&&!story.active)panel('lobby');
    else if(newsPending)panel('updates');
-   else if(!story.active&&!guide.on&&installable&&read('ekrans')===null){
-     setTimeout(()=>{if(!paused){save('ekrans','redzets');panel('install')}},200);
-   }
  }
  function watchWho(){
    cats.start();

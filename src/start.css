@@ -65,8 +65,6 @@
 #front .keys{display:grid;grid-template-columns:1fr auto;gap:6px 16px;margin:8px 0 12px}
 #front .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #front .tiles button{min-height:60px}
-#front .how{display:grid;gap:10px;padding-left:20px}
-#front .how svg{width:18px;height:18px;vertical-align:-3px}
 #startDock,#startMenu{display:none}
 @media(prefers-reduced-motion:reduce){#startHouses,#startBar i{transition:none}}
 @media(max-width:820px),(max-height:500px){
@@ -108,3 +106,16 @@
 #startXbox kbd:not(:first-child){margin-left:8px}
 #startApp{border-top:1px solid var(--line);padding-top:10px}
 #startApp b{color:var(--gold)}
+#install{position:absolute;inset:0;display:flex;overflow:auto;touch-action:pan-y;padding:calc(16px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px));background:#100c0a55}
+#install section{width:min(100%,460px);margin:auto;padding:clamp(18px,4vw,30px);background:var(--panel);border-top:4px solid var(--gold);box-shadow:0 12px 48px #0008;display:grid;gap:18px}
+#install header{display:flex;align-items:center;gap:16px}
+#installIcon{border-radius:14px}
+#install h2,#installLink{color:var(--gold)}
+#front #installStatus{font-size:16px;color:#fff}
+#install ol{padding:0;list-style:none;counter-reset:step;color:var(--soft)}
+#install li{counter-increment:step;display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+#install li:last-child{padding-bottom:0}
+#install li::before{content:counter(step);flex:none;width:26px;height:26px;border-radius:50%;background:#ff7a4529;color:var(--gold);font-weight:700;display:grid;place-items:center}
+#install li b{color:#fff}
+#install li svg{vertical-align:-4px}
+#front #installNow{min-height:50px;font-size:17px}
