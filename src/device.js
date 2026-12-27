@@ -55,6 +55,10 @@ export function poorFor({query='',level='light',touch=false,agent='',memory,core
  if(!touch)return slow&&now-slow<WEEK||builtIn(card());
  return now-slow<WEEK||/Android/.test(agent)&&((memory??4)<=2||cores>0&&cores<=4||weakCard(card()));
 }
+/** Whether a computer draws the middle level the cheap way: the houses and cars stay, but shadows, air and ground are worked out as in the cheapest one.
+ * A card built into the processor managed 40 frames in the middle level at half the size, though the game's own code took no longer than in the cheapest.
+ * `?iebuveta` asks for it on any card, to look at it. */
+export const thriftyFor=({query='',level='',touch=false,card=()=>''})=>!touch&&level==='medium'&&(/[?&]iebuveta\b/.test(query)||builtIn(card()));
 function tooSlowAt(key=KEY){try{return Number(localStorage.getItem(key))||0}catch{return 0}}
 let asked;
 export function cardName(){
@@ -113,7 +117,7 @@ const forced=!!override(query,touch);
 function decide(){
  const now=Date.now(),device={query,touch,consoleMode:xbox,agent:nav.userAgent,memory:nav.deviceMemory,cores:nav.hardwareConcurrency,now,choice:(touch?phoneChoice:graphicsChoice).value,card:cardName};
  const level=levelFor({...device,slow:touch?Math.max(tooSlowAt(),tooSlowAt(POOR)):tooSlowAt(LONG),slower:Math.max(tooSlowAt(LONGER),touch?0:tooSlowAt(LONGEST))});
- return {level,hd:hdFor(device),plus:plusFor(device),basic:basicFor(device),poor:poorFor({...device,level,slow:tooSlowAt(touch?POOR:LONGEST)}),ultra:ultraFor({query,level,choice:graphicsChoice.value,slow:tooSlowAt(),now,card:cardName})};
+ return {level,hd:hdFor(device),plus:plusFor(device),basic:basicFor(device),thrifty:thriftyFor({...device,level}),poor:poorFor({...device,level,slow:tooSlowAt(touch?POOR:LONGEST)}),ultra:ultraFor({query,level,choice:graphicsChoice.value,slow:tooSlowAt(),now,card:cardName})};
 }
 let decided=decide(),beat=0;
 /** A phone can lose WebGL before the first frame. Retry only if the next load really will be cheaper. */
@@ -188,6 +192,8 @@ lastGraphics.value=drawn;
 export const light=level==='light',medium=level==='medium';
 /** The cheapest graphics. `light` is true as well, so only what is cheaper still has to ask for it. */
 export const {poor,ultra,plus,hd}=decided;
+/** The middle level of a card built into the processor, see thriftyFor(). `frugal` is what it shares with the cheapest graphics. */
+export const {thrifty}=decided,frugal=poor||thrifty;
 /** Cheaper still: `poor` and `light` are true as well, but there are no bushes, yards and small things, a nearer haze, and plain cars without moving shadows. */
 export const {basic}=decided;
 /** An iPhone from the 12 on, told by its screen: Safari does not name the chip. It draws a third more points, and fewer when it cannot keep up. */

@@ -20,13 +20,13 @@ export const CALM=30;
 /** A screen of about 90 frames, as many phones of Samsung have. */
 export const brisk=screen=>screen>75&&screen<=100;
 /** `every`: a phone with such a screen shows every frame, coarser if it must, or every second one, see evenPace(). Each pace has its own size. */
-export function pictureFor(level,screen=0,ultra=false,computer=level==='full',plus=false,every=1){
+export function pictureFor(level,screen=0,ultra=false,computer=level==='full',plus=false,every=1,thrifty=false){
  const known=pictureSettings[level==='full'&&ultra?'ultra':level];
  // Even fewer, down to 30, are the last resort of the cheapest graphics, see evenPace(). Then there is time for a sharp picture.
  if(!computer&&every>1&&screen/every<=50&&!(brisk(screen)&&every===2))return {...known,key:known.key+'.'+Math.round(screen/every),rate:screen/every};
  if(!computer&&brisk(screen))return every>1?{...known,key:known.key+'.45',rate:screen/2}:{...known,key:known.key+'.90',lowest:.7,rate:screen};
  // A computer may go coarser than a phone: its picture is larger.
- const own=plus?{...known,key:known.key+'.plus'}:computer&&level!=='full'?{key:known.key+'.dators',lowest:.55,rate:60}:known;
+ const own=plus?{...known,key:known.key+'.plus'}:computer&&level!=='full'?{key:known.key+(thrifty?'.iebuveta':'.dators'),lowest:.55,rate:60}:known;
  if(computer&&screen===CALM)return {...own,key:own.key+'.30',rate:CALM};
  return computer&&screen>66?{...own,key:own.key+'.140',rate:Math.min(FAST,screen),...ultra&&{lowest:FINE}}:own;
 }

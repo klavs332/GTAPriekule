@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.436',date:'27.12.2026.',title:'Vidējā grafika vājākiem datoriem ir daudz vieglāka',changes:[
+  ['“Vidējā” grafika vājākiem datoriem',
+   'Datoros ar Intel HD vai UHD karti “Vidējā” tagad ir daudz vieglāka: pilnās mājas un auto paliek, bet ēnas un zāle ir vienkāršākas',
+   'Citos datoros un telefonos nekas nemainās']
+ ],tip:'ja tev ir Intel UHD karte, iestatījumos pamēģini grafiku “Vidēja”.'},
  {version:'0.435',date:'27.12.2026.',title:'Parka iela no Raiņa līdz Brīvības ielai ir asfaltēta',changes:[
   ['Parka iela ir asfaltēta',
    'Priekulē no Raiņa ielas līdz Brīvības ielai grants vietā tagad ir asfalts']

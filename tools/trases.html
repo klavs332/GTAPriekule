@@ -23,7 +23,7 @@ canvas{display:block;width:100%}
 #map{position:absolute;inset:0;height:100%;touch-action:none;cursor:crosshair}
 #graph{height:74px;border-top:1px solid var(--line)}
 #zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}#zoom button{width:56px;padding:0}
-#go{position:absolute;left:12px;top:12px;width:176px;display:flex;flex-direction:column;gap:6px}#mini{width:176px;height:164px;border:2px solid var(--bar);border-radius:6px;background:var(--grass);cursor:pointer;touch-action:none}
+#go{position:absolute;left:12px;top:12px;width:264px;display:flex;flex-direction:column;gap:6px}#mini{width:264px;height:244px;border:2px solid var(--bar);border-radius:6px;background:var(--grass);cursor:pointer;touch-action:none}
 #tip{position:absolute;left:12px;bottom:12px;max-width:min(560px,calc(100% - 24px));margin:0;padding:8px 12px;background:var(--bar);border-radius:6px;pointer-events:none}
 #state{flex:1 1 100%;margin:0}#state b{font:600 22px "Barlow Condensed",sans-serif}#state span{color:var(--soft)}#state .bad{color:light-dark(#b3170d,#ff8d83);font-weight:600}
 dialog{border:0;border-radius:10px;padding:20px;width:min(560px,calc(100% - 32px));background:var(--bar);color:var(--ink)}dialog::backdrop{background:#000a}
@@ -516,7 +516,7 @@ function tyres(p){const r=Math.max(1.8,.34*view.s),q=dense(p,Math.max(.66,2.6*r/
 function label(t,x,y,fill='#fff',back='#17191a'){const w=c.measureText(t).width+14;c.fillStyle=back;c.beginPath();c.roundRect(x-w/2,y-12,w,24,5);c.fill();c.fillStyle=fill;c.fillText(t,x,y+1)}
 const dot=(x,y,r,fill,edge='#17191a',w=2.5)=>{c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=fill;c.fill();c.lineWidth=w;c.strokeStyle=edge;c.stroke()};
 const COL={T:'#fff',L:'#ffd400'};
-const PRIEKULE={a:-1500,b:2500,c:-2500,d:1350},TOWN={a:-6000,b:7800,c:-7500,d:5200},STRIP={a:-60,b:460,c:-220,d:90};let LOOK=TOWN; // how far the map goes, in metres
+const TOWN={a:-6000,b:7800,c:-7500,d:5200},STRIP={a:-60,b:460,c:-220,d:90};let LOOK=TOWN; // how far the map goes, in metres
 const PLACES=[['Priekule',0,-700],['Vaiņode',5500,500],['Bunka',-4500,-6050],['Paplaka',-3300,-950],['Purmsāti',-3094,2944],['Gramzda',650,3500]];
 function draw(){
  view.x=clamp(view.x,LOOK.a,LOOK.b);view.z=clamp(view.z,LOOK.c,LOOK.d);
@@ -609,20 +609,20 @@ function circuit(){
  for(const [p,w] of [[LAP.grid,16],[LAP.out,10.8],[LAP.main,12]]){path(p);c.lineCap=c.lineJoin='round';c.lineWidth=Math.max(5,w*view.s);c.strokeStyle='#cbb486';c.stroke()}
  const end=LAP.main[0],go=LAP.grid[0];if(!S.rev)lane(LAP.grid);if(S.joker!==0)lane(LAP.out,false,'#ffd400',S.rev);lane(S.joker===2?LAP.joker:LAP.main,true,'#2fa8ff',S.rev);
  c.font='600 14px Barlow,sans-serif';if(S.rev)label('Starts un finišs',X(end[0]),Y(end[1])-20,'#fff','#d3261b');else{label('Starts',X(go[0]),Y(go[1]),'#fff','#1d7a35');label('Finišs',X(end[0]),Y(end[1])-20,'#fff','#d3261b')}}
-const k2=$('mini').getContext('2d');let little=null,frame=null,sliding=false;
-/** The town in the corner, or all the roads there are, with the race and a frame around what the big map shows. */
+const k2=$('mini').getContext('2d');let little=null;
+/** The whole map in the corner, with the race and a frame around what the big map shows. */
 function mini(night){
  const el=$('mini'),w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;const dpr=Math.min(3,devicePixelRatio||1);if(el.width!==Math.round(w*dpr)||el.height!==Math.round(h*dpr)){el.width=Math.round(w*dpr);el.height=Math.round(h*dpr)}
- // Priekule alone as long as nothing beyond it is looked at. Not while a finger is on it, or the map would jump away under it.
- const N=PRIEKULE,home=LOOK===TOWN&&view.x>N.a&&view.x<N.b&&view.z>N.c&&view.z<N.d&&W/view.s<(N.b-N.a)*1.6&&H/view.s<(N.d-N.c)*1.6;if(!sliding||!frame)frame=home?PRIEKULE:LOOK;
- const L=frame,s=Math.min(w/(L.b-L.a),h/(L.d-L.c));little={s,x:w/2-(L.a+L.b)/2*s,y:h/2-(L.c+L.d)/2*s};
+ const L=LOOK,s=Math.min(w/(L.b-L.a),h/(L.d-L.c));little={s,x:w/2-(L.a+L.b)/2*s,y:h/2-(L.c+L.d)/2*s};
  k2.setTransform(1,0,0,1,0,0);k2.clearRect(0,0,el.width,el.height);k2.setTransform(dpr*s,0,0,dpr*s,dpr*little.x,dpr*little.y);k2.lineJoin=k2.lineCap='round';
  k2.strokeStyle=night?'#8b918e':'#5d6260';k2.lineWidth=1.1/s;for(const l of lanes.values())if(l.big)k2.stroke(l.P);
  if(R?.ok){k2.beginPath();for(let i=R.first;i<=R.last;i+=6)k2.lineTo(R.all[i][0],R.all[i][1]);k2.lineWidth=3/s;k2.strokeStyle='#2fa8ff';k2.stroke()}
  if(town()&&R?.p?.length>1){k2.beginPath();for(const q of R.p)k2.lineTo(q[0],q[1]);k2.lineWidth=3/s;k2.strokeStyle='#2fa8ff';k2.stroke()}
  k2.fillStyle='#d3261b';for(const p of duel()?S.duel?[S.duel]:[]:starts()?listed().map(s=>s.p):S.finds){k2.beginPath();k2.arc(p[0],p[1],2.5/s,0,7);k2.fill()}
  const a=Math.max(L.a,view.x-W/2/view.s),b=Math.min(L.b,view.x+W/2/view.s),c1=Math.max(L.c,view.z-H/2/view.s),d=Math.min(L.d,view.z+H/2/view.s),min=8/s,x=(a+b)/2,z=(c1+d)/2,u=Math.max(min,b-a),v=Math.max(min,d-c1);
- k2.fillStyle='#ffffff30';k2.fillRect(x-u/2,z-v/2,u,v);k2.lineWidth=2/s;k2.strokeStyle='#d3261b';k2.strokeRect(x-u/2,z-v/2,u,v)}
+ k2.fillStyle='#ffffff30';k2.fillRect(x-u/2,z-v/2,u,v);k2.lineWidth=2/s;k2.strokeStyle='#d3261b';k2.strokeRect(x-u/2,z-v/2,u,v);
+ // The names of the places, for the way there.
+ if(LOOK===TOWN){k2.font=600+' '+11/s+'px Barlow,sans-serif';k2.textAlign='center';k2.textBaseline='middle';k2.lineWidth=3/s;k2.strokeStyle=night?'#1b1d1c':'#fff';k2.fillStyle=night?'#f1f2ee':'#17191a';for(const [n,x,z] of PLACES){const e=k2.measureText(n).width/2+4/s,q=clamp(x,L.a+e,L.b-e);k2.strokeText(n,q,z);k2.fillText(n,q,z)}}}
 /** The speed along the whole race with the radars on it. */
 function chart(){
  const el=$('graph'),r=el.getBoundingClientRect();if(!r.width||!r.height)return;const dpr=Math.min(3,devicePixelRatio||1),w=r.width,h=r.height;if(el.width!==Math.round(w*dpr)||el.height!==Math.round(h*dpr)){el.width=Math.round(w*dpr);el.height=Math.round(h*dpr)}
@@ -730,9 +730,10 @@ m.addEventListener('wheel',e=>{e.preventDefault();const now=performance.now();if
  if(!e.ctrlKey&&!e.metaKey&&(pad||e.shiftKey)){view.x+=(e.deltaX||(e.shiftKey?e.deltaY:0))/view.s;view.z+=(e.shiftKey?0:e.deltaY)/view.s;return draw()}
  const r=m.getBoundingClientRect(),d=e.deltaMode?e.deltaY*33:e.deltaY;zoom(Math.exp(-clamp(d,-240,240)*(e.ctrlKey&&Math.abs(d)<40?.01:.0015)),e.clientX-r.left,e.clientY-r.top)},{passive:false});
 {const el=$('mini'),to=e=>{const r=el.getBoundingClientRect();if(!little)return;view.x=(e.clientX-r.left-el.clientLeft-little.x)/little.s;view.z=(e.clientY-r.top-el.clientTop-little.y)/little.s;draw()};
- el.onpointerdown=e=>{sliding=true;el.setPointerCapture(e.pointerId);to(e)};el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))to(e)};el.onlostpointercapture=()=>{sliding=false;draw()}}
+ el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);to(e)};el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))to(e)}}
 {const all=new Map;for(const r of GEO.roads)if(r.n&&!/—|, | - |-Maz/.test(r.n))all.set(r.n,[...(all.get(r.n)||[]),...r.p]);
- $('street').append(...[...all.keys()].sort((a,b)=>a.localeCompare(b,'lv')).map(n=>new Option(n)));
+ const villages=PLACES.slice(1).map(([n,x,z])=>{all.set(n,[[x-600,z-600],[x+600,z+600]]);return n}),list=document.createElement('optgroup');list.label='Citas vietas';list.append(...villages.map(n=>new Option(n)));
+ $('street').append(...[...all.keys()].filter(n=>!villages.includes(n)).sort((a,b)=>a.localeCompare(b,'lv')).map(n=>new Option(n)),list);
  $('street').onchange=e=>{const p=all.get(e.target.value);e.target.value='';e.target.blur();if(!p)return;const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),a=Math.min(...xs),b=Math.max(...xs),c1=Math.min(...zs),d=Math.max(...zs);view.s=clamp(Math.min(W*.7/(b-a||1),H*.6/(d-c1||1)),.25,2);view.x=(a+b)/2;view.z=(c1+d)/2;draw()}}
 // Held arrows, or W A S D as in the game, slide the map evenly, two at once also at a slant. Shift is faster.
 const MOVE={ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0],ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1]},held=new Set;let last=0,fast=false;
