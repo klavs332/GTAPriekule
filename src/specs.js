@@ -40,7 +40,7 @@ const xc60={
  suspension:{roll:.010,pitch:.0058,hz:1.57,damp:.42,delay:.095,frontRoll:.55},
  aero:{area:.91,roll:.012,soil:.049},
  // Drive-E: common rail with soft pilot injection, well wrapped, a longer pipe.
- sound:voice(golf.sound,{exhaust:.5,dark:3400,pipe:{length:4.4},clatter:{level:1.9,pilot:.6}},{pipe:{length:4.4,dull:2100},clatter:{level:2.35,pilot:.6}})
+ sound:voice(golf.sound,{rest:1,exhaust:.5,dark:3400,pipe:{length:4.4},clatter:{level:1.9,pilot:.6}},{pipe:{length:4.4,dull:2100},clatter:{level:2.35,pilot:.6}})
 };
 
 // C219 CLS 500, M113 4966 cm³, 225 kW, 7G-Tronic. No turbo or diesel clatter.
@@ -145,7 +145,7 @@ const t5={
  suspension:{roll:.0125,pitch:.0064,hz:1.43,damp:.38,delay:.12,frontRoll:.55},
  aero:{area:1.54,roll:.014,soil:.061},
  // A van: a long pipe under the bed and more of the engine in the cab.
- sound:voice(golf.sound,{exhaust:.58,dark:3300,pipe:{length:5.2,dull:750},formants:[[150,1.5,.6],[340,1.9,1.1],[820,2.2,1.1],[1500,2.6,.8],[2400,3,.45]]},{pipe:{length:5.2,dull:2000},uneven:{force:[1,.84,.9,.76]}})
+ sound:voice(golf.sound,{rest:1,exhaust:.58,dark:3300,pipe:{length:5.2,dull:750},formants:[[150,1.5,.6],[340,1.9,1.1],[820,2.2,1.1],[1500,2.6,.8],[2400,3,.45]]},{pipe:{length:5.2,dull:2000},uneven:{force:[1,.84,.9,.76]}})
 };
 
 // The two tourings on the E46's running gear. E91 320d: a heavier body and a longer wheelbase.
@@ -193,8 +193,8 @@ const golf3={
  suspension:{roll:.0122,pitch:.0064,hz:1.42,damp:.30,delay:.105,frontRoll:.53},
  aero:{area:.72,roll:.0125,soil:.055},
  // The older pump-injected engine, one spring in the nozzle: a harder knock, more of the valve gear and less turbo.
- // Less wrapping round it, and a small, thin-walled silencer.
- sound:voice(golf.sound,{level:.49,exhaust:.66,even:.30,body:.86,pipe:{length:3.5,dull:820},uneven:{force:[1,.82,.93,.76],cycle:.12},
+ // Less wrapping round it, and a small, thin-walled silencer. At idle it is held back more than the Golf 4 (`rest`).
+ sound:voice(golf.sound,{level:.49,rest:.28,exhaust:.66,even:.30,body:.86,pipe:{length:3.5,dull:820},uneven:{force:[1,.82,.93,.76],cycle:.12},
   clatter:{level:3.4,pilot:.18,mech:1.2,light:.92,idle:1.35,edge:.10},turbo:{full:.86,hz:[800,2900],level:.05}},
   {pipe:{length:3.5},clatter:{level:4,pilot:.18,mech:1.35},turbo:{level:.1}})
 };
