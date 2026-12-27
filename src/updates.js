@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.386',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.385',date:'27.12.2026.',title:'BMW E46 maina numurzīmi Priekules aplī, pārejot uz jauno adresi',changes:[
   ['Jauna numurzīme Priekules aplī',
    'Atverot priekule.autobums.lv, tumši zilajam BMW E46 nomaina priekšējo numurzīmi. Uz tās ir spēles jaunā adrese nfspriekule.lv',
