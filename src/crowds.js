@@ -43,16 +43,16 @@ function table(count,types,distances){
 /** While the town is built. Never wait for a worker or depend on one being allowed. */
 export function countAhead(trees,kindOf,types,distances){
  let worker,result,url;
- const stop=()=>{worker?.terminate();worker=null};
+ const stop=()=>{worker?.terminate();worker=null;if(url){URL.revokeObjectURL(url);url=null}};
  try{
   const code='onmessage=({data})=>postMessage(('+table+')(('+counter+')(data),data.types,data.distances))';
   url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
   worker=new Worker(url);
-  worker.onerror=stop;
+  worker.onerror=worker.onmessageerror=stop;
   worker.onmessage=({data})=>{result=data;stop()};
   const data=grid(trees,kindOf,25);
   worker.postMessage({...data,types,distances},[data.cells.buffer]);
- }catch{stop()}finally{if(url)URL.revokeObjectURL(url)}
+ }catch{stop()}
  return ()=>{
   stop();
   result??=table(counter(grid(trees,kindOf,25)),types,distances);

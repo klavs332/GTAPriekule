@@ -11,10 +11,11 @@ import {build} from 'esbuild';
 const paper=()=>new Proxy(function(){},{apply:()=>paper(),get:(t,k)=>k==='measureText'?()=>({width:10}):k==='getImageData'||k==='createImageData'?(a,b,w=a,h=b)=>({width:w|0,height:h|0,data:new Uint8ClampedArray((w|0)*(h|0)*4)}):k===Symbol.toPrimitive?()=>0:paper(),set:()=>true});
 globalThis.document={createElement:()=>({width:1,height:1,style:{},getContext:paper,toDataURL:()=>''})};
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
+ export {cabinFinish,later,cabinWork} from './cabin-finish.js';
  export {peers} from './peers.js';export {makeCar,carSteps} from './cars.js';export {atOnce,gradual,each} from './steps.js';export {specs} from './specs.js';
  export {kitsOf} from './kits.js';export {Scene,PerspectiveCamera} from 'three'`},
  bundle:true,write:false,format:'esm',platform:'node',target:'es2022',loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary'}});
-const {peers,makeCar,carSteps,atOnce,gradual,each,specs,kitsOf,Scene,PerspectiveCamera}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {cabinFinish,later,cabinWork,peers,makeCar,carSteps,atOnce,gradual,each,specs,kitsOf,Scene,PerspectiveCamera}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 /** The same for two cars only when every shape in them is. */
 function print(car){
  const h=createHash('sha1');car.group.updateMatrixWorld(true);
@@ -134,4 +135,17 @@ test('Cabin lighting is identical in a worker, on entry, and after a worker erro
  const error=start();w.onerror();assert.deepEqual(atOnce(error),expected);assert.ok(w.stopped);
  globalThis.Worker=class{constructor(){throw Error('disabled')}};
  assert.deepEqual(atOnce(daylightGrid(grid)),expected);
+});
+
+test('Abandoning a partly built preview also cancels its cabin lighting',t=>{
+ const original=globalThis.Worker;
+ t.after(()=>{if(original===undefined)delete globalThis.Worker;else globalThis.Worker=original});
+ let stopped=0;
+ globalThis.Worker=class{postMessage(){}terminate(){stopped++}};
+ const pending=[],look=cabinFinish({screen:[.7,-.8,1.3,-.4],belt:[.7,.8],rail:[1.3,.7],post:.12,roof:1.4});
+ later(()=>look.settle(new Scene()),pending);
+ assert.equal(pending.length,1);
+ cabinWork(1000);
+ pending[0]();assert.equal(stopped,1);
+ cabinWork();assert.equal(stopped,1);
 });

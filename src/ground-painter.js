@@ -112,16 +112,17 @@ export function recorder({calls,settings},images){
 export function groundPainter(images){
  let worker=null,ready=false,current=null,ids=0;
  let address;
- const stop=()=>{ready=false;if(current)current.failed=true;current=null;worker?.terminate();worker=null};
+ const release=()=>{if(address){URL.revokeObjectURL(address);address=null}};
+ const stop=()=>{release();ready=false;if(current)current.failed=true;current=null;worker?.terminate();worker=null};
  let write;
  try{
   address=URL.createObjectURL(new Blob(['('+brush+')(self)'],{type:'text/javascript'}));
   worker=new Worker(address);write=recorder(abilities(CanvasRenderingContext2D.prototype),images);
   worker.postMessage({names:write.names,images:images.map(i=>i.getContext('2d').getImageData(0,0,i.width,i.height))});
- }catch{worker?.terminate();return null}finally{if(address)URL.revokeObjectURL(address)}
- worker.onerror=stop;
+ }catch{stop();return null}
+ worker.onerror=worker.onmessageerror=stop;
  worker.onmessage=({data:m})=>{
-  if(m.ready!==undefined){if(m.ready)ready=true;else stop()}
+  if(m.ready!==undefined){release();if(m.ready)ready=true;else stop()}
   else if(m.failed){console.warn('Zemi krāso galvenais pavediens: '+m.failed);stop()}
   else if(m.id===current?.id){if(m.pixels)current.pixels=m.pixels;else current.strips.push(m)}
  };

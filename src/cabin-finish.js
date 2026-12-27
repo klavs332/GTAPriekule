@@ -79,9 +79,12 @@ const LOW=[-1,.24,-1.02],SPAN=[2,1.26,2.2],CELL=pick(.056,.05,.040,.034);
 const NX=Math.round(SPAN[0]/CELL),NY=Math.round(SPAN[1]/CELL),NZ=Math.round(SPAN[2]/CELL);
 const known=new Map(); // the same car is built again and again in the garage
 const jobs=new Set();
-let patient=false;
+let patient=null;
 /** While `make` builds a car, its daylight is left for cabinWork(): from outside nobody misses it. */
-export function later(make){patient=true;try{return make()}finally{patient=false}}
+export function later(make,pending=[]){
+ const previous=patient;patient=pending;
+ try{return make()}finally{patient=previous}
+}
 /** Goes on with the daylight that was left, for about so many milliseconds. Before anyone sits inside: all of it. */
 export function cabinWork(time=Infinity){
  if(!jobs.size)return;
@@ -102,8 +105,9 @@ function daylight(group,shell,skip,put){
  if(known.has(key)){show();return ()=>{}}
  const steps=measure(group,shell,skip),job=function*(){if(!known.has(key))known.set(key,yield*steps);show()}();
  job.next(); // where everything stands is noted before the car drives off
- if(patient)jobs.add(job);else while(!job.next(true).done);
- return ()=>{if(jobs.delete(job))job.return()};
+ const drop=()=>{if(jobs.delete(job))job.return()};
+ if(patient){jobs.add(job);patient.push(drop)}else while(!job.next(true).done);
+ return drop;
 }
 function*measure(group,shell,skip){
  const solid=new Uint8Array(NX*NY*NZ),cell=[SPAN[0]/NX,SPAN[1]/NY,SPAN[2]/NZ],at=(i,j,k)=>(k*NY+j)*NX+i;

@@ -269,7 +269,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  function keyOf(kind){return kind+JSON.stringify(lookOf(kind)??0)}
  /** True once setCar can take the model without building the rest in one frame. Shaders may still be pending. */
  function ahead(kind){
-  if(spare&&(!kind||spare.key!==keyOf(kind))){spare.auto?.dispose();spare=null}
+  if(spare&&(!kind||spare.key!==keyOf(kind))){if(spare.auto)spare.auto.dispose();else spare.cancel();spare=null}
   if(!kind||spare)return !!spare?.auto;
   spare=Object.assign(growing(kind),{key:keyOf(kind)}); // the same object: ready() replaces itself on it
   return false;
@@ -284,8 +284,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   * more than a second. Only as much as leaves room for the frame itself: at 144 a second it has 7 ms. whole() builds the rest at once, for whoever takes it sooner.
   */
  function growing(kind){
-  const work=gradual(parts(kind)),go=ms=>later(()=>work.work(ms)),made={
-   whole(){if(!made.auto){go(Infinity);built(kind,Object.assign(made,work.made))}return made},
+  // A cabin can already have a lighting job when the rest of the car has no dispose() yet.
+  const pending=[],work=gradual(parts(kind)),go=ms=>later(()=>work.work(ms),pending),made={
+   cancel(){for(const drop of pending)drop();pending.length=0},
+   whole(){if(!made.auto){go(Infinity);pending.length=0;built(kind,Object.assign(made,work.made))}return made},
    ready(){if(go(shows>70?3:6))made.whole()}};
   return made;
  }
