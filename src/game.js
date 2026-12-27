@@ -251,7 +251,7 @@ async function run(){
  // those take the graphics card half a minute. A phone would stop answering, so there the town waits for the click.
  let world=null,sits='';
  if(xbox)$('touch').hidden=true;
- if(front){await front.opened(ahead([...new Set(['golf','bmw',read('car')||FIRST])]),touch||xbox?null:async()=>{await choose();await build()});front.handOver(ofAccount)}
+ if(front){await front.opened(xbox?[]:ahead([...new Set(['golf','bmw',read('car')||FIRST])]),touch||xbox?null:async()=>{await choose();await build()});front.handOver(ofAccount)}
  const began=front?.clicked??0,unseen=hiddenTime(); // the time on the loading screen, without the start page
  try{await choose()}
  catch(error){if(globalThis.loadFailure)return globalThis.loadFailure();throw error}

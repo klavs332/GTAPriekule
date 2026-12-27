@@ -1,3 +1,4 @@
+import {xbox} from './xbox.js';
 import {perf} from './perf-log.js';
 import {handOver} from './memory.js';
 import * as T from 'three';
@@ -159,7 +160,8 @@ const grass={water:'#5a969e',forest:'#69853d',wood:'#77924a',park:'#96b958',gras
 export const groundMaps={};
 const uniforms=winter?ultra?{grit:{value:chippings()},clumps:{value:clumps()}}:{}:{grit:{value:ultra?chippings():aggregate()},clumps:{value:clumps()},stones:{value:gravelStones()}};
 const load=async url=>new T.TextureLoader().loadAsync(await asset(url));
-export const ready=Promise.all(Object.entries({asphalt,lawn,cobble,dirt,photo}).map(async ([name,url])=>{
+let maps;
+export const ready=()=>maps??=Promise.all(Object.entries({asphalt,lawn,cobble,dirt,photo}).map(async ([name,url])=>{
   const tex=await load(url);
   tex.wrapS=tex.wrapT=name==='photo'?T.ClampToEdgeWrapping:T.RepeatWrapping;
   tex.anisotropy=pick(poor?name==='photo'?1:2:4,4,4,name==='photo'?4:16);
@@ -169,6 +171,7 @@ export const ready=Promise.all(Object.entries({asphalt,lawn,cobble,dirt,photo}).
   // The blocks get their edges from a second picture. Both go into one texture.
   if(name==='cobble'&&ultra&&!winter)uniforms.cobble.value=blocks(tex.image,(await load(cobbleHeight)).image);
 }));
+if(!xbox)ready(); // Xbox waits until the game has a WebGL 2 context.
 // Trodden and ploughed snow is full of small lumps, and where nobody has been the wind has left soft waves.
 const SNOWFIELD=`
     vec2 lumps=texture2D(grit,world*.19).gb-.5,lumps2=texture2D(grit,world.yx*.071).bg-.5,waves=texture2D(clumps,world*.083).rg-.5,waves2=texture2D(clumps,world.yx*.29).gr-.5;
@@ -633,8 +636,8 @@ export const surface=(...a)=>whole(painting(...a));
 function whole(work){for(;;){const {done,value}=work.next();if(done)return value}}
 const sizeOf=high=>high?pick(768,1024,1536,2048):pick(192,256,320);
 /** The same a part at a time, so that no single frame waits for all of it. With a `pen` it is only written down, see ground-painter.js. */
-function*painting(X,Z,high,stamp,pen=null){
- const x=X*W,z=Z*W,res=sizeOf(high),canvas=pen?null:document.createElement('canvas');
+function*painting(X,Z,high,stamp,pen=null,res=sizeOf(high)){
+ const x=X*W,z=Z*W,canvas=pen?null:document.createElement('canvas');
  if(canvas)canvas.width=canvas.height=res;
  const c=pen||canvas.getContext('2d',{alpha:true,willReadFrequently:!high&&lawns});
  c.scale(res/W,res/W);c.translate(-x,-z);
@@ -1032,22 +1035,25 @@ function*tile(X,Z,high,tex){
  if(pool){round(pool.geometry);m.add(pool)}
  m.position.set(x+W/2,0,z+W/2);m.receiveShadow=true;m.userData.high=high;return m
 }
-export function ground(scene){
+export function ground(scene,compact=false){
  const tiles=new Map(),stamp=makeShade(),queue=[];
  let centerX,centerZ,px=Infinity,pz=Infinity;
  let soft=false,visiting=false;
  const NEAR=60**2; // around the garages: all that is seen from their forecourt
  let plans=winter?null:gradual(yardPlan());
  let job=null,rest=0; // a tile takes several frames: find the lawns, paint, show
- const painter=groundPainter([stamp]),WAIT={}; // WAIT: nothing more to do in this frame
+ // A 3 by 3 square of 160 m tiles covers the 135 m fallback view.
+ const reach=compact?2:13,detail=compact?1:2;
+ const resolution=high=>compact&&high?512:sizeOf(high);
+ const painter=compact?null:groundPainter([stamp]),WAIT={}; // WAIT: nothing more to do in this frame
  function plan(a,b,x,z){
    centerX=a;centerZ=b;
    queue.length=0;
    const needed=new Set();
    for(let i=a-3;i<=a+3;i++)for(let j=b-3;j<=b+3;j++){
      const d=(i-a)**2+(j-b)**2;
-     if(d>13)continue;
-     const id=key(i,j),high=d<=2;
+     if(d>reach)continue;
+     const id=key(i,j),high=d<=detail;
      needed.add(id);
      const existing=tiles.get(id);
      if(existing&&!existing.parent)scene.add(existing); // it waited while he was in his garages
@@ -1085,7 +1091,7 @@ export function ground(scene){
  const pavement=sidewalks(scene),banks=reeds(scene),shore=shores(scene);
  gateKerbs(scene,footway());
  const stripes=!winter&&roadMarkings(scene,uniforms);
- const details=!winter&&roadDetails(scene,town,seams);
+ const details=!winter&&!compact&&roadDetails(scene,town,seams);
  const field=blades(scene,lawnAt,uniforms,W);
  const verge=ditchGrass();
  scene.add(verge);
@@ -1099,7 +1105,7 @@ export function ground(scene){
    verge.visible=(x-getz.x)**2+(z-getz.z)**2<72**2;
    pavement(x,z);water.tick();digAhead(x,z,W);
    banks(x,z);shore(x,z);
-   if(!winter){stripes(x,z);details(x,z)}
+   if(!winter){stripes(x,z);if(details)details(x,z)}
    field.update(x,z);
    const a=Math.floor(x/W),b=Math.floor(z/W);
    const jump=(px-x)**2+(pz-z)**2>40**2;
@@ -1121,7 +1127,7 @@ export function ground(scene){
    }
    if(job){
      // The plan may have changed since the painting began, or he has turned away from it.
-     if((job.i-centerX)**2+(job.j-centerZ)**2>(job.high?2:13))return drop();
+     if((job.i-centerX)**2+(job.j-centerZ)**2>(job.high?detail:reach))return drop();
      if(job.ready){show(job,job.tex,job.mesh);job=null;rest=1;return}
      // Some milliseconds in each frame, more for ground that is missing close by.
      const end=performance.now()+(job.priority<100**2&&!tiles.has(job.id)?7:2.5);
@@ -1158,7 +1164,7 @@ export function ground(scene){
      // No answer: as without a worker.
      o.mesh?.geometry.dispose();o.mesh?.material.dispose();o.mesh?.children[0]?.geometry.dispose();o.tex.dispose();o.far=o.tex=o.mesh=null;
    }
-   o.tex=yield* painting(o.i,o.j,o.high,stamp);yield;
+   o.tex=yield* painting(o.i,o.j,o.high,stamp,null,resolution(o.high));yield;
    if(!tiles.has(o.id))o.mesh=yield* tile(o.i,o.j,o.high,o.tex);
  }
  /** False when the rest has to wait for the next frame. */
@@ -1186,7 +1192,7 @@ export function ground(scene){
    return true;
  }
  /** The plain version of a tile is kept while the detailed one is shown. */
- function paint({i,j,id,high}){return !high&&tiles.get(id)?.userData.low||surface(i,j,high,stamp)}
+ function paint({i,j,id,high}){return !high&&tiles.get(id)?.userData.low||surface(i,j,high,stamp,null,resolution(high))}
  function show({i,j,id,high},tex,made=null){
    perf.event('zeme gatava',id+(high?' smalki':''));
    const mesh=tiles.get(id);

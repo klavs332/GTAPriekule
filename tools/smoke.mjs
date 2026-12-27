@@ -15,6 +15,8 @@ if(location.search==='?ios17'){
  Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Version/17.5 Mobile/15E148 Safari/604.1'});
  const match=window.matchMedia.bind(window);
  window.matchMedia=q=>q==='(pointer:coarse)'?match('all'):match(q);
+}
+if(location.search==='?ios17'||location.search.includes('xbox')){
  const fetchFile=window.fetch;
  window.fetch=(url,options)=>{
   if(String(url).startsWith('/d/')&&options?.priority==='low')window.prefetched=true;
@@ -142,6 +144,11 @@ function test(){
       check(+el('speed').textContent>0&&!gas.classList.contains('on'),'iPhone accelerator and release');finish('PASSED');return;
      }
      if(consoleStart){
+      check(!window.prefetched,'no speculative file downloads on Xbox');
+      if(software||legacy){
+       const photo=document.querySelector('.dati[data-files*="priekule_2016_2018.webp"]');
+       check(photo&&!performance.getEntriesByName(location.origin+'/d/'+photo.dataset.id).length,'no aerial map without WebGL 2');
+      }
       check(el('overlay').hidden&&localStorage.getItem('priekule-grafika-pedeja')===(software||legacy?'atra':'viegla'),'light graphics, ready to drive');
       const sample=()=>{
        const c=el('scene'),ctx=c.getContext('2d');

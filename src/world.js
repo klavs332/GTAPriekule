@@ -15,10 +15,11 @@ import {airfieldYard} from './airfield-yard.js';
 import {ground,ready} from './ground.js';
 import {groundSheets} from './ground-painter.js';
 import {garageStudio} from './garage-studio.js';
-import {lights,radiance} from './light.js';
+import {lights,skyTexture} from './light.js';
 import {packNormals,packSky,standStill} from './memory.js';
 import {hazeEnd,sight} from './haze.js';
 import {bladeView} from './in-view.js';
+import {isLandmark} from './landmarks.js';
 import {landmarkOf} from './ahead.js';
 import {carSteps,makeCar} from './cars.js';
 import {gradual,left} from './steps.js';
@@ -56,9 +57,9 @@ import {schoolyard} from './schoolyard.js';
 import {decorations} from './holiday.js';
 import {vegetation} from './trees.js';
 import {props} from './props.js';
-import {architecture} from './buildings.js';
-import {flats} from './flats.js';
-import {centreBlocks} from './centre-blocks.js';
+import {architecture,nearbyBuildings} from './buildings.js';
+import {blocks,flats} from './flats.js';
+import {centreBlocks,designs} from './centre-blocks.js';
 import {shops} from './shops.js';
 import {verges} from './verges.js';
 import {parking} from './parking.js';
@@ -152,9 +153,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  scene.matrixAutoUpdate=false; // it never moves, and otherwise every matrix below it is multiplied again in every frame
  // What is hidden finds its place when it is shown again. Hundreds of parts wait like that: workshops, other cars, people.
  scene.updateMatrixWorld=force=>{const {children}=scene;for(let i=0;i<children.length;i++)if(children[i].visible||force)children[i].updateMatrixWorld(force)};
- await ready;packSky(radiance);
+ if(!basicView){await ready();packSky(skyTexture())}
  await step(.40);
- attachPhotos(town);
+ if(!basicView)attachPhotos(town);
  const inStrips=picturesIn(renderer);
  /** Sends every picture of these materials to the graphics card, one at a time, and large ones in strips while he drives. Most are only known to the shader: tyres, leaves, the light in a cabin. */
  function*upload(materials){
@@ -180,20 +181,32 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  /** The car he looks at in his garages, finished before he takes it. `null` lets go of it. The first one is that of the start: its pictures unpack in the meantime. */
  let studio=null,trial=null;const lookOf=kind=>trial??dressed(kind);
  let spare={...build(car.kind),key:keyOf(car.kind)};early([spare.auto.group]);
+ const nearby=basicView?nearbyBuildings(scene):null;
  for(const b of town.buildings){
-  const m=landmarkOf(b);
-  if(!m)continue;
-  m.position.y=H(m.position.x,m.position.z);
-  m.userData.building=b.i;scene.add(m);sites.push(m);excluded.add(b.i);
+  if(!isLandmark(b.i))continue;
+  excluded.add(b.i);
+  const make=()=>{
+   const m=landmarkOf(b);
+   m.position.y=H(m.position.x,m.position.z);
+   m.userData.building=b.i;
+   return m;
+  };
+  // The tower has its own persistent collapse simulation, even out of sight.
+  if(nearby&&b.i!==627762239){nearby.add([b],make);continue}
+  const m=make();scene.add(m);sites.push(m);
  }
  await step(.45);
  from('landmarks');
- const businesses=from('shops',shops(scene,town,excluded)),apartments=from('flats',flats(scene,town,excluded)),centre=from('centre-blocks',centreBlocks(scene,town,excluded));
+ const businesses=from('shops',shops(scene,town,excluded));
+ // The basic renderer uses the same nearby building generator for apartment blocks.
+ // Keep their yards reserved even though the detailed models are not built.
+ const yardExclusions=basicView?new Set([...excluded,...blocks.keys(),...designs.keys()]):excluded;
+ const apartments=basicView?null:from('flats',flats(scene,town,excluded)),centre=basicView?null:from('centre-blocks',centreBlocks(scene,town,excluded));
  await step(.48);
- const yards=from('verges',verges(scene,town,excluded));
+ const yards=from('verges',verges(scene,town,yardExclusions,basicView));
  await step(.51);
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
- const land=from('ground',ground(scene));
+ const land=from('ground',ground(scene,basicView));
  if(!basicView){
   // One corner pixel of a canvas goes to the graphics card, so that what was drawn on it is carried out now, see step() in ground.js.
   const gl=renderer.getContext(),speck=gl.createTexture();let ready=false;
@@ -208,11 +221,11 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let bays,heaps,saloons;
  // In parts, so that the loading bar moves and the page keeps answering.
  for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks,renderer,basicView?simpleTree:null))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>centre],[.55,()=>yards],
-    [.56,()=>bays=from('parked',parked(scene))],[.62,()=>from('buildings',architecture(scene,town,excluded))],[.63,()=>from('wall-photos',photoWalls(scene,town))],[.65,()=>from('props',props(scene,town))],[.66,()=>from('schoolyard',schoolyard(scene))],
+    [.56,()=>bays=from('parked',parked(scene))],[.62,()=>from('buildings',architecture(scene,town,excluded,nearby))],[.63,()=>from('wall-photos',photoWalls(scene,town))],[.65,()=>from('props',props(scene,town,basicView))],[.66,()=>from('schoolyard',schoolyard(scene))],
     [.66,()=>from('holiday',decorations(scene))],
     // Each books its room before the next one looks for some, so the order matters.
-    [.66,()=>saloons=from('e46-yard',yardE46(scene,prepare))],[.66,()=>from('liepajas-yards',liepajasYards(scene))],[.66,()=>from('yards',gardens(scene,town,excluded))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('greenery',greenery(scene,town))],[.67,()=>from('judu-kapi',juduKapi(scene))],[.67,()=>from('airfield-yard',airfieldYard(scene))],[.67,()=>heaps=from('drifts',drifts(scene))]]){
-  updates.push(make());await step(part);
+    [.66,()=>saloons=from('e46-yard',yardE46(scene,prepare))],[.66,()=>from('liepajas-yards',liepajasYards(scene))],[.66,()=>from('yards',gardens(scene,town,yardExclusions))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('greenery',greenery(scene,town))],[.67,()=>from('judu-kapi',juduKapi(scene))],[.67,()=>from('airfield-yard',airfieldYard(scene))],[.67,()=>heaps=from('drifts',drifts(scene))]]){
+  const update=make();if(update)updates.push(update);await step(part);
  }
  packNormals(scene);standStill(scene);const thin=hazeEnd(scene),lawn=bladeView(scene);
  const checkpoint=gates(scene),debris=fragments(scene),accident=crashView(scene,{reducedMotion}),leap=leapView(),splash=splashes(scene);
