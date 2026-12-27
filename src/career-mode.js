@@ -61,7 +61,7 @@ const AWAY={x:0,z:0,dir:0,speed:0,slip:0,spec:null};
 /** The acted scenes of the career, see film/scenes-career.js: what follows the victory over a boss, before his prize. */
 export const AFTER={arvids:['septita-vieta'],velta:['veltas-ieraksts'],eduards:['kurs-filmeja'],dubults:['prieksnieks'],gatis:['tresa-vieta-pec'],klavs:['klava-noteikums'],barons:['priekules-karalis','pec-titriem']};
 /** What comes before a race, when `when(state)` holds. */
-export const BEFORE={gatis:[['tresa-vieta',s=>s.wins.gatis2>0]],klavs:[['par-gati',()=>true]],barons:[['visa-priekule',s=>s.wins.barons2>0]],barons2:[['visa-priekule',s=>s.wins.barons>0]]};
+export const BEFORE={gatis:[['tresa-vieta',s=>s.wins.gatis2>0]],klavs:[['par-gati',()=>true]],barons2:[['visa-priekule',s=>s.wins.barons>0]]};
 /** Which boss must be beaten before a scene can be seen again by somebody who has not come across it, null for the beginning. */
 const REELS={'pirma-vizite':'arvids','tresa-vieta':'gatis','par-gati':'gatis','visa-priekule':'barons',...Object.fromEntries(Object.entries(AFTER).flatMap(([id,list])=>list.map(name=>[name,id])))};
 export function careerMode(host){
@@ -169,7 +169,11 @@ export function careerMode(host){
  // --- races
  const route=e=>e.story?storyRoute:e.type==='drifts'?trackOf(e.id):e.id===vecpilsRoute.id?vecpilsRoute:e.id===ligoRoute.id?ligoRoute:arenas[e.id]||routes[e.route||e.id],points=n=>n.toLocaleString('lv')+' p.',result=(e,n)=>byPoints(e)?points(n):clock(n);
  /** Under which race the ghost of this course is kept: two races on the same road share it. */
- const trace=e=>e.trace||e.id,PAST={drags:'draga',drifts:'drifta',sprints:'sprinta'};
+ const trace=e=>e.trace||e.id,past=e=>' · pēc '+({Drags:'draga',Drifts:'drifta','Apļi':'apļiem'}[typeName(e)]||'sprinta');
+ /** In the middle of the races of a boss going on is the golden button, and leaving says what it is. */
+ function between(on){$('resultsAgain').classList.toggle('gold',on);$('resultsGo').classList.toggle('gold',!on);$('resultsCareer').hidden=on}
+ /** Between two races of a boss he has gone somewhere else. */
+ function walkOff(){between(false);const boss=life.walkOff();if(boss)notify(boss.name+': cīņa pārtraukta. Nākamreiz jāsāk no pirmās sacīkstes',5200)}
  // The circuit has no exit onto a public road. Both kinds of race use
  // the same return point, including when a meeting ends on disconnection.
  let returnTo=null;
@@ -206,12 +210,12 @@ export function careerMode(host){
   if(first)return show(first);
   asked=e;$('introLevel').textContent=e.level+(boss&&!e.level.includes('apļi')?' · '+typeName(e):'');$('introName').textContent=e.name;
   $('introRounds').hidden=!boss;$('introRounds').replaceChildren(...(boss?rounds(boss):[]).map((x,i)=>{
-   const b=document.createElement('button');b.textContent=i+1+'. '+typeName(x)+(s.wins[x.id]?' ✓':'');b.setAttribute('aria-pressed',String(x===e));const wait=life.before(x.id);if(wait){b.disabled=true;b.textContent+=' · pēc '+PAST[wait.type]}b.onclick=()=>show(x);return b;
+   const b=document.createElement('button');const won=life.won(x.id),wait=life.before(x.id);b.textContent=i+1+'. '+typeName(x)+(won?' ✓':wait?past(rounds(boss)[i-1]):'');b.setAttribute('aria-pressed',String(x===e));b.disabled=!!wait;b.onclick=()=>show(x);return b;
   }));
   $('introCar').textContent=(boss?e.car:starters(e).map(x=>x.name+', '+(x.equal?nameOf(x.kind)+' ('+powerOf(x)+' ZS)':x.car)).join(' · '))+' · '+r.name;
   $('introSay').textContent=pick(suits(lines.intro,specs[car.kind]?.engine));
   facts('introFacts',[...(drift||!boss?[]:rivals(e.id).map((x,i,all)=>{const {ps,tune,shod}=brings(x.id,isDrag(e),host.level());return [all.length>1?x.name:'Pretinieks',[x.car,ps+' ZS',...(x.fit?[x.fit]:[fitted(tune)||(x.id==='arvids'?'motors jau noguris':'rūpnīcas'),shod.radzes?'radžotas ziemas riepas':shod.riepas?'sliki':'parastas riepas'])].join(' · ').replaceAll(' %','\u00a0%')]})),
-   ...(drift?[['Laiks',r.time+' sekundes'],['Trase',Math.round(r.length)+' m'+(r.closed?', aplis':' līdz finišam')],['Punkti','jo tuvāk sienai, jo vairāk, līdz ×4'],['Jāpārspēj',points(Math.max(...rivals(e.id).map(x=>score(x.id,car.kind,undefined,undefined,host.level()))))]]:r.free?[['Trase','nav, ceļu izvēlas tas, kurš priekšā'],['Starts','kustībā, abi ar '+Math.round(DUEL.roll*3.6)+' km/h'],['1. brauciens',DUEL.time/60+' min. Ved, kuru izlozē, un krāj punktus'],['2. brauciens',DUEL.time/60+' min. Ved otrs un šos punktus dedzina'],['Kurš uzvar','otrs, ja sadedzina visus, citādi pirmais'],['Uzreiz uzvar','līderis, kurš atraujas par '+DUEL.far+' m'],['Apdzīšana','punkti 1. braucienā deg '+PASSED+', 2. sasalst'],['Apdzinējs','uzvar, ja '+DUEL.hold+' s noturas priekšā']]:[['Garums',isDrag(e)?r.length+' m':(r.length/1000).toFixed(1).replace('.',',')+' km'],...(r.loose?[['Apļi',r.laps+(r===vecpilsRoute?', māla segums':', viss pa granti')]]:r.laps?[['Apļi',r.laps+', katrs '+r.length/r.laps+' m'],...e.type!=='izkrisana'?[]:[['Noteikums','katrā aplī izkrīt tas, kurš līniju šķērso pēdējais'],['Kurš uzvar','kas pēc '+r.laps+' apļiem paliek vienīgais']]]:[]),...(r.radars.length?[['Radari',r.radars.filter(q=>q.worth===1).length+' taisnēs, '+r.radars.filter(q=>q.worth>1).length+' pēc līkumiem'],['Punkti','1 km/h = 1 punkts, pēc līkuma ×'+String(Math.max(...r.radars.map(q=>q.worth))).replace('.',',')],['Sods','kad pirmais finišē, pārējiem −'+LATE.points+' punkti sekundē'],['Kurš uzvar','kam lielākā summa, nevis pirmais finišā']]:[])]),[again?'Uzvara (atkārtoti)':'Uzvara',euro(again?e.again:e.prize)],...(isDrag(e)?[['Starts','turi rokasbremzi, atlaid pie zaļā'],['Apgriezieni','pirms starta ar gāzi turi zaļajā zonā'],['Pārnesumi','slēdz augšup zaļajā zonā ('+(onPad()?'RB':coarse?'poga ekrānā':'Q')+')'],['Noteikums','paliec labajā joslā']]:[]),...(boss&&boss===life.next()?[boss.wins?['Uzvari abās un iegūsti',nameOf(boss.wins)]:lotOf(boss)?['Uzvari abās un atver',placeOf(lotOf(boss)).name]:['Uzvari abās un iegūsti',rank(boss)+'. vietu melnajā sarakstā']]:[]),['Par piedalīšanos',euro(e.lost)],['Pretinieku grūtība',levelOf(host.level()).name],
+   ...(drift?[['Laiks',r.time+' sekundes'],['Trase',Math.round(r.length)+' m'+(r.closed?', aplis':' līdz finišam')],['Punkti','jo tuvāk sienai, jo vairāk, līdz ×4'],['Jāpārspēj',points(Math.max(...rivals(e.id).map(x=>score(x.id,car.kind,undefined,undefined,host.level()))))]]:r.free?[['Trase','nav, ceļu izvēlas tas, kurš priekšā'],['Starts','kustībā, abi ar '+Math.round(DUEL.roll*3.6)+' km/h'],['1. brauciens',DUEL.time/60+' min. Ved, kuru izlozē, un krāj punktus'],['2. brauciens',DUEL.time/60+' min. Ved otrs un šos punktus dedzina'],['Kurš uzvar','otrs, ja sadedzina visus, citādi pirmais'],['Uzreiz uzvar','līderis, kurš atraujas par '+DUEL.far+' m'],['Apdzīšana','punkti 1. braucienā deg '+PASSED+', 2. sasalst'],['Apdzinējs','uzvar, ja '+DUEL.hold+' s noturas priekšā']]:[['Garums',isDrag(e)?r.length+' m':(r.length/1000).toFixed(1).replace('.',',')+' km'],...(r.loose?[['Apļi',r.laps+(r===vecpilsRoute?', māla segums':', viss pa granti')]]:r.laps?[['Apļi',r.laps+', katrs '+r.length/r.laps+' m'],...e.type!=='izkrisana'?[]:[['Noteikums','katrā aplī izkrīt tas, kurš līniju šķērso pēdējais'],['Kurš uzvar','kas pēc '+r.laps+' apļiem paliek vienīgais']]]:[]),...(r.radars.length?[['Radari',r.radars.filter(q=>q.worth===1).length+' taisnēs, '+r.radars.filter(q=>q.worth>1).length+' pēc līkumiem'],['Punkti','1 km/h = 1 punkts, pēc līkuma ×'+String(Math.max(...r.radars.map(q=>q.worth))).replace('.',',')],['Sods','kad pirmais finišē, pārējiem −'+LATE.points+' punkti sekundē'],['Kurš uzvar','kam lielākā summa, nevis pirmais finišā']]:[])]),[again?'Uzvara (atkārtoti)':'Uzvara',euro(again?e.again:e.prize)],...(isDrag(e)?[['Starts','turi rokasbremzi, atlaid pie zaļā'],['Apgriezieni','pirms starta ar gāzi turi zaļajā zonā'],['Pārnesumi','slēdz augšup zaļajā zonā ('+(onPad()?'RB':coarse?'poga ekrānā':'Q')+')'],['Noteikums','paliec labajā joslā']]:[]),...(boss&&boss===life.next()?[['Kārtība',rounds(boss).length+' sacīkstes pēc kārtas. Ja pa vidu aizbrauc, sāc no pirmās'],['Balva par visām',boss.wins?nameOf(boss.wins):lotOf(boss)?placeOf(lotOf(boss)).name:rank(boss)+'. vietu melnajā sarakstā']]:[]),...(boss?[]:[['Par piedalīšanos',euro(e.lost)]]),['Pretinieku grūtība',levelOf(host.level()).name],
    ...(s.best[e.id]?[[byPoints(e)?'Tavs rekords':'Tavs labākais laiks',result(e,s.best[e.id])]]:[]),['Tavs auto',[player(),...(specs[car.kind]?[Math.round(peak(own()?life.spec(car.kind):specs[car.kind]).ps)+' ZS']:[]),...(own()?[percent(gain(own(),specs[car.kind]))]:[])].join(' · ')]]);
   $('introWait').hidden=dark;$('introGo').hidden=!dark;
   $('ghostChoice').hidden=drift||!!r.free||!own()||!ghost.has(trace(e),car.kind,winter,r.length);$('ghostOn').checked=ghost.on;
@@ -240,7 +244,7 @@ export function careerMode(host){
  /** A race with the other players, see together.js: `o` is {race,route,left,over,quiet}, quiet when it decides itself who has won. Returns how to end it from outside, or null when he cannot come. */
  function together(o){
   if(!host.told()||test||scene||race||patrol.chasing||host.waiting())return null;
-  boxes.cancel();starting=true;host.leave();starting=false;stop();
+  boxes.cancel();starting=true;host.leave();starting=false;stop();walkOff();
   event=o.route;race=o.race;group=o;asked=meetOf(o.route);finished=0;dropped=null;talkers=null;hardest=bubble=0;$('raceGap').textContent='';phone.begin('');
   patrol.end();fallen=damageCount();grid(o.route);
   $('race').hidden=false;$('race').classList.remove('knock','duel','last','near');$('duelBar').hidden=$('board').hidden=true;shown='';panel('');
@@ -319,21 +323,21 @@ export function careerMode(host){
  function over(){
   if(group){const g=group,won=race.place===1&&race.result.time!==null;group=null;asked=meetOf(g.route);stop();if(won&&!g.quiet)sound.win();return g.over()}
   if(event.story)return start(event); // the ditch was missed: once more
-  const e=event,run=race,drift=e.type==='drifts',traps=!!race.table,result=race.result,pay=life.finish(e.id,result.won,traps?result.points:result.time||(result.laps?run.time:0)),lines=bosses[e.talk],left=pay.left;
+  const e=event,run=race,drift=e.type==='drifts',traps=!!race.table,result=race.result,pay=life.finish(e.id,result.won,traps?result.points:result.time||(result.laps?run.time:0)),lines=bosses[e.talk],left=pay.left,foe=life.fight,all=foe?rounds(foe):[],now=all.filter(x=>life.won(x.id)).length;
   ghost.finish(result.won,result.time,traps?pay.record:null);
   stop();
   // The last one ends in a scene, and nothing comes between it and the finish.
   if(pay.beat&&e.talk==='barons'&&host.act(AFTER.barons))return;
   if(result.won)sound.win();
-  asked=left||e;$('resultsAgain').textContent=left?'Tagad '+typeName(left).toLowerCase():'Vēlreiz';$('resultsEvent').textContent=e.name+(bossOf(e)||e.type&&!e.name.startsWith(typeName(e))?' · '+typeName(e):'');$('resultsAgain').hidden=pay.beat;$('resultsGo').textContent=pay.car?'Saņemt atslēgas':pay.beat?'Saņemt balvu':'Braukt tālāk';
+  asked=left||e;between(!!foe);$('resultsAgain').textContent=left?'Tagad '+typeName(left).toLowerCase():'Vēlreiz';$('resultsEvent').textContent=e.name+(bossOf(e)||e.type&&!e.name.startsWith(typeName(e))?' · '+typeName(e):'');$('resultsAgain').hidden=pay.beat;$('resultsGo').textContent=pay.car?'Saņemt atslēgas':pay.beat?'Saņemt balvu':foe?'Pārtraukt cīņu':'Braukt tālāk';
   $('resultsTitle').textContent=pay.champion?'Priekules karalis!':result.won?'Uzvara!':run.foul?'Diskvalificēts':result.out?'Izkriti '+result.out+'. aplī':result.time||drift?result.place+'. vieta':'Neizdevās finišēt';
-  $('resultsSay').textContent=left?'Vienā uzvarēji. '+(bossOf(e).wins?'Auto dabūsi'+(lotOf(bossOf(e))?' un placis atvērsies':''):lotOf(bossOf(e))?'Placis atvērsies':rank(bossOf(e))+'. vieta būs tava')+', kad uzvarēsi arī otrā: '+typeName(left).toLowerCase()+'.':run.foul==='start'?'Divreiz aizbrauci pirms zaļās gaismas.':run.foul?'Tu iebrauci pretinieka joslā. Dragā jāpaliek savā.':result.why==='far'&&!result.won?'Līderis atrāvās par '+DUEL.far+' m.':result.why==='passed'&&!result.won?'Tevi apdzina, un '+DUEL.hold+' sekundēs netiki atpakaļ priekšā.':result.why==='left'?'Laiks beidzās, un '+points(result.points)+' no '+result.most.toLocaleString('lv')+(result.won?' tev palika.':' palika nesadedzināti.'):pick(result.won?lines.win:lines.lose);
+  $('resultsSay').textContent=left?now+' no '+all.length+' uzvarēta. '+(bossOf(e).wins?'Auto dabūsi'+(lotOf(bossOf(e))?' un placis atvērsies':''):lotOf(bossOf(e))?'Placis atvērsies':rank(bossOf(e))+'. vieta būs tava')+', kad bez pārtraukuma uzvarēsi arī: '+all.slice(now).map(x=>typeName(x).toLowerCase()).join(', ')+'.':run.foul==='start'?'Divreiz aizbrauci pirms zaļās gaismas.':run.foul?'Tu iebrauci pretinieka joslā. Dragā jāpaliek savā.':result.why==='far'&&!result.won?'Līderis atrāvās par '+DUEL.far+' m.':result.why==='passed'&&!result.won?'Tevi apdzina, un '+DUEL.hold+' sekundēs netiki atpakaļ priekšā.':result.why==='left'?'Laiks beidzās, un '+points(result.points)+' no '+result.most.toLocaleString('lv')+(result.won?' tev palika.':' palika nesadedzināti.'):pick(result.won?lines.win:lines.lose);
   $('resultsOrder').replaceChildren(...result.order.map((o,i)=>{
    const li=document.createElement('li'),name=document.createElement('span'),time=document.createElement('span');
    if(o.me)li.className='me';name.textContent=(i+1)+'. '+(o.me?'Tu':o.name);time.textContent=run.duel?!!o.me!==result.mine?'':result.why==='burnt'?'viss sadedzināts':result.why==='left'?'palika '+points(result.points):points(result.points):run.knock?o.out?'izkrita '+o.out+'. aplī':o.time?clock(o.time):'vēl trasē':traps&&o.time!==null?points(o.points)+(o.late?' (sods −'+o.late+')':''):drift?points(o.points):o.time?clock(o.time):'nefinišēja';li.append(name,time);return li;
   }));
   facts('resultsFacts',[...(run.drag&&run.foul!=='start'?[['Tavs 0–100 km/h',run.sprint===null?'netika, lielākais '+Math.floor(run.top*3.6)+' km/h':run.sprint.toFixed(2).replace('.',',')+' s'],...run.cars.map(c=>['Pretinieka kļūdas',slips(c.gears.log)])]:[]),...(traps?[['Tavi radari, km/h',result.hits.map(v=>v??'–').join(' · ')],...(result.time?[['Tavs laiks',clock(result.time)]]:[])]:[]),...(pay.car?[['Tavs jaunais auto',nameOf(pay.car)]]:[]),...(pay.lot?[['Atvērts',placeOf(pay.lot).name]]:[]),['Nopelnīts',euro(pay.money)],['Tavā makā',euro(s.money)],
-   ...(pay.record?[[byPoints(e)?'Jauns rekords':'Jauns labākais laiks',traps?points(result.points):drift?points(result.time):clock(result.time)]]:[]),...pay.unlocked.map(u=>['Atvērts',u.name]),...(patrol.chasing?[['Policija','vēl dzenas pakaļ']]:[])]);
+   ...(pay.record?[[byPoints(e)?'Jauns rekords':'Jauns labākais laiks',traps?points(result.points):drift?points(result.time):clock(result.time)]]:[]),...pay.unlocked.map(u=>['Atvērts',u.name]),...(foe?[['Ja tagad aizbrauksi','cīņa būs jāsāk no pirmās sacīkstes']]:[]),...(patrol.chasing?[['Policija','vēl dzenas pakaļ']]:[])]);
   panel('results');
  }
 
@@ -815,7 +819,7 @@ export function careerMode(host){
  // --- menus
  // The career is one screen after another: the blacklist, the chosen boss with his races. The workshops are a side step.
  let chosen=null,screen='list'; // the boss whose screen it is, and which one is open
- const prizeOf=e=>e.wins?nameOf(e.wins):lotOf(e)?placeOf(lotOf(e)).name:euro(e.prize+e.second.prize);
+ const prizeOf=e=>e.wins?nameOf(e.wins):lotOf(e)?placeOf(lotOf(e)).name:euro(rounds(e).reduce((sum,x)=>sum+x.prize,0));
  const before={boss:'list',races:'list',shops:'list'},titles={list:'Melnais saraksts',boss:'Izaicinājums',races:'Citas sacīkstes',shops:'Darbnīcas'};
  function leaf(to){
   screen=to;$('career').dataset.screen=to;$('careerTitle').textContent=titles[to];$('careerBack').hidden=!before[to];$('careerSide').scrollTop=0;
@@ -829,6 +833,7 @@ export function careerMode(host){
  function toggle(back){
   street=false;
   if(host.paused()==='career')return panel('');
+  if(!race)walkOff();
   if(back!==true&&host.paused()!=='intro'||!chosen){chosen=life.next()||ladder.at(-1);screen='list'}
   $('careerCar').textContent=[euro(s.money),player(),specs[car.kind]&&Math.round(peak(own()?life.spec(car.kind):specs[car.kind]).ps)+' ZS'].filter(Boolean).join(' · ');
   const t=own();
@@ -851,19 +856,19 @@ export function careerMode(host){
  }
  /** One race on the screen of a boss: its sign, what kind it is, its name, and the best result or the prize. */
  function raceRow(x,{name,kind=typeName(x),open,note=''}){
-  const b=document.createElement('button'),wins=s.wins[x.id]>0;
+  const b=document.createElement('button'),wins=life.won(x.id);
   b.innerHTML=signSVG(x.by&&x.type==='ielas'?'drags':kindOf(x),{shut:!open,night:!!x.night,won:wins});
   for(const [tag,text] of [['span',kind+(x.night?', naktī':'')+note],['b',name],['em',wins?'✓ '+(s.best[x.id]?result(x,s.best[x.id]):'uzvarēta'):euro(x.prize)]]){const n=document.createElement(tag);n.textContent=text;b.append(n)}
   b.classList.toggle('won',wins);b.disabled=!open||!!race;b.onclick=()=>show(x);return b;
  }
  /** The chosen boss: his own races on top, below them those that have to be won first and how many are. */
  function paintBoss(){
-  const e=chosen,i=ladder.indexOf(e),next=e===life.next(),beaten=i<s.beaten,{have,need,of,left}=life.asks(e),his=rounds(e),done=his.filter(x=>s.wins[x.id]).length;
+  const e=chosen,i=ladder.indexOf(e),next=e===life.next(),beaten=i<s.beaten,{have,need,of,left}=life.asks(e),his=rounds(e),done=his.filter(x=>life.won(x.id)).length;
   [...$('blacklist').children].forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));
   $('bossRank').textContent=rank(e);$('nextTitle').textContent=e.name;$('bossCar').textContent=e.car+' · '+(e.likes?'mīļākais režīms: '+e.likes:e.level);
   $('bossPrize').textContent=(beaten?'Pārspēts · balva: ':'Balva: ')+prizeOf(e);
   $('bossDone').textContent=done+' no '+his.length;$('bossDone').classList.toggle('all',done===his.length);
-  $('bossRounds').replaceChildren(...his.map(x=>{const wait=life.before(x.id);return raceRow(x,{name:route(x).name,open:life.open(x.id)&&!wait,note:wait?' · pēc '+PAST[wait.type]:''})}));
+  $('bossRounds').replaceChildren(...his.map((x,k)=>{const wait=life.before(x.id);return raceRow(x,{name:route(x).name,open:life.open(x.id)&&!wait,note:wait&&!life.won(x.id)?past(his[k-1]):''})}));
   const go=$('bossGo');go.disabled=!!race||!life.open(e.id);go.onclick=()=>show(life.round(e));
   go.textContent=beaten?'Braukt vēlreiz':!next?'Vispirms uzvari '+ladder[i-1].whom:left?'Uzvari vēl '+left+(left===1?' sacīksti':' sacīkstes'):'Izaicināt '+e.whom;
   // A boss without races of his own takes any of the others, which have a screen to themselves: see paintOthers().
@@ -884,7 +889,7 @@ export function careerMode(host){
  }
  /** How to get every car: the next step on top, then all of them with the way there. */
  function guide(){
-  street=false;
+  street=false;if(!race)walkOff();
   const free=!race&&!test&&host.told()&&!patrol.chasing,{title,text,go}=nextStep(life,nameOf);
   $('howTitle').textContent=title;$('howText').textContent=text;
   $('howGo').hidden=!go||!free;$('howGo').textContent=go==='boss'?'Uz sacīksti':'Izvēlēties sacīksti';
@@ -1000,6 +1005,7 @@ export function careerMode(host){
   /** One step of the simulation after the player's car has moved. Returns a bump, if any. */
   step(dt,struck,hand){
    if(scene)return 0;
+   if(life.fight&&!race&&!host.paused())walkOff(); // on the road again without the next race
    if(boxes.step(dt))return 0;
    if(test){
     test.step(dt);if(life.step(dt,car.kind,test.engine).length)rotted=true;car.engine=test.engine;car.spin=test.wheel;car.gas=0;
