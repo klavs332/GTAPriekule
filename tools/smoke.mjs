@@ -433,7 +433,7 @@ function test(){
      offer().click();check(saved().money===3800&&saved().cars.golf.izputejs===true&&offer().textContent.includes('Uzlikts'),'pipe bought');
      const tab=id=>el('shopTabs').querySelector('[data-tab='+id+']').click(),four=()=>[...el('offers').children].find(b=>b.textContent.startsWith('4Motion'));const names=()=>[...el('offers').children].map(b=>b.querySelector('b').textContent).join('|');check(names()==='Uzlabota turbīna|Lielā hibrīdturbīna|Uzlabotas sprauslas|Lielās High-Flow sprauslas|Konusa gaisa filtrs|Apkope un sadauzītā labošana|Taisnais izpūtējs','only what fits the Golf: '+names());tab('piedzina');check(names()==='4Motion pilnpiedziņa|Haldex vienmēr ieslēgts','the drive has its own category: '+names());check(!four().disabled,'4Motion on offer');four().click();check(saved().money===1300&&saved().cars.golf.pilnpiedzina===true&&four().disabled&&four().textContent.includes('Uzlikta'),'4Motion bought');
      // Weight and suspension, only here.
-     tab('bremzes');check(names()==='Sporta bremžu kluči|Lielie bremžu diski','brakes: '+names());
+     tab('bremzes');check(names()==='Sporta bremžu kluči|Lielie bremžu diski|Regulējams bremžu balanss','brakes: '+names());
      tab('piekare');check(names()==='Sporta atsperes|Sporta piekare|Resnāki stabilizatori|Regulējamās koilas'&&el('offers').children[1].disabled,'suspension: '+names());
      // The coilovers: bought here, and the slider here is the only way to change the height.
      el('offers').children[3].click();const height=el('offers').querySelector('.height input');check(saved().money===500&&saved().cars.golf.gaiss&&!!height,'coilovers '+saved().money);

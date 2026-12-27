@@ -1,7 +1,7 @@
 import {available,loadCar} from './car-assets.js';
 import {car,surface,spawn,lotFences} from './town.js';
 import {career,DAY,RESPRAY,NEON,AIR,WHEELS,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,townOf,shownTo,kingOf,keeper,rounds,bossOf,typeName,byPoints,isDrag,racesOf,common,seasonal} from './career.js';
-import {parts,tyres,remap,stage2,tanks,gain,turboGain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,ride,braking,tuned,INCHES} from './tuning.js';
+import {parts,tyres,remap,stage2,tanks,gain,turboGain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,ride,braking,balance,BALANCE,tuned,INCHES} from './tuning.js';
 import {BAR,HEAT,health,lamps,remapRange,stage2Range,strength,systems} from './condition.js';
 import {warner} from './chime.js';
 import {backfire} from './backfire.js';
@@ -511,7 +511,7 @@ export function careerMode(host){
   choice(box,{title:'Nevienu',text:'Atpakaļ pie auto, ko te pārdod',act:()=>sale(lot,pick(talk.placis.hello))});
  }
  const rubber={sporta:'Sporta riepas',trases:'Trases riepas'};
- const fitted=t=>[[t.turbo,'turbīna'],[t.hibrids,'hibrīdturbīna'],[t.sprauslas,'sprauslas'],[t.lielsprauslas,'lielās sprauslas'],[t.ecu,'čips +'+t.ecu+' %'],[t.stage2,'Stage 2 +'+t.stage2+' %'],[t.pilnpiedzina,'pilnpiedziņa'+(t.blokets?' 50/50':'')],[shed(t),'−'+shed(t)+' kg'],[t.amortizatori||t.atsperes||t.stabilizatori,t.amortizatori?'sporta piekare':t.atsperes?'sporta atsperes':'stabilizatori'],[t.torque>1,'slepenā programma'],[t.load,'bagāžnieks pilns ar kartupeļiem'],[t.kluci,'sporta bremžu kluči'],[t.bremzuDiski,'lielie bremžu diski'],[t.riepas,rubber[t.riepas]?.toLowerCase()],[t.radzes,'radžotās ziemas riepas']].filter(([on])=>on).map(([,name])=>name).join(', ');
+ const fitted=t=>[[t.turbo,'turbīna'],[t.hibrids,'hibrīdturbīna'],[t.sprauslas,'sprauslas'],[t.lielsprauslas,'lielās sprauslas'],[t.ecu,'čips +'+t.ecu+' %'],[t.stage2,'Stage 2 +'+t.stage2+' %'],[t.pilnpiedzina,'pilnpiedziņa'+(t.blokets?' 50/50':'')],[shed(t),'−'+shed(t)+' kg'],[t.amortizatori||t.atsperes||t.stabilizatori,t.amortizatori?'sporta piekare':t.atsperes?'sporta atsperes':'stabilizatori'],[t.torque>1,'slepenā programma'],[t.load,'bagāžnieks pilns ar kartupeļiem'],[t.kluci,'sporta bremžu kluči'],[t.bremzuDiski,'lielie bremžu diski'],[t.balanss,'bremžu balanss'],[t.riepas,rubber[t.riepas]?.toLowerCase()],[t.radzes,'radžotās ziemas riepas']].filter(([on])=>on).map(([,name])=>name).join(', ');
  boxes=garageMode({life,host,sound,world,euro,nameOf,fitted});boxes.sync();
  /** Marks a shop on the map and shows the way. `told`: somebody says it already. */
  function lead(p,told=false){
@@ -685,6 +685,19 @@ export function careerMode(host){
   slider.oninput=()=>{life.raise(car.kind,Number(slider.value));tell();host.raised()};
   row.append(name,slider);tell();box.append(row);
   }
+ /** The brake balance: bought once for this car, then moved with a slider here for nothing. */
+ function balanceShop(box,rows,offer){
+  const t=own(),share=()=>Math.round(specs[car.kind].brakes.front*100)+balance(t);
+  if(!t?.balanss)return offer('balanss',{title:'Regulējams bremžu balanss',text:'Pats izvēlies, cik stipri bremzē priekša un cik aizmugure. Pēc tam maini šeit bez maksas',have:''});
+  const row=document.createElement('label'),name=document.createElement('b'),slider=document.createElement('input'),note=document.createElement('span');row.className='height';
+  Object.assign(slider,{type:'range',min:-BALANCE,max:BALANCE,step:1,value:t.balansa});slider.setAttribute('aria-label','Bremžu balanss, pa labi vairāk uz priekšu');
+  const tell=()=>{
+   const n=balance(t);name.textContent='Balanss: priekšā '+share()+' %, aizmugurē '+(100-share())+' %';slider.setAttribute('aria-valuetext',name.textContent);
+   note.textContent=n?n>0?'Vairāk uz priekšu: bremzējot līkumā auto ir stabilāks, bet griežas mazāk':'Vairāk uz aizmuguri: bremzējot auto labprātāk griežas līkumā, bet pakaļa slīd vieglāk':'Kā no rūpnīcas: taisnē apstājas visātrāk';
+  };
+  slider.oninput=()=>{life.balance(car.kind,Number(slider.value));tell();fit()};
+  row.append(name,slider,note);tell();box.append(row);
+ }
  /** The fault codes a program depends on, in one line. */
  const faults=t=>['motors','dzese','ella'].filter(id=>health(t.stavoklis,id)<systems[id].warn).map(id=>systems[id].code).join(', ')||'nav';
  const tells={motors:'Svarīgākais čipošanai. Slims motors velk vājāk',dzese:'Ja tek, motors ar čipu pārkarst',ella:'Bez eļļas spiediena motors dilst pats',bremzes:'Bremzēšanas spēks',piekare:'Līka svira velk stūri uz sāniem',riepas:'Tukša riepa tur sliktāk un velk uz savu pusi'};
@@ -746,6 +759,7 @@ export function careerMode(host){
     const bonus='+'+parts[id].braking+' % bremzēšanas spēka';
     offer(id,{title,text:bonus+'. Abus uzlabojumus var apvienot',have:'Uzlikti, '+bonus});
    }
+   balanceShop(box,rows,offer);
   }else if(k==='turbo'&&tab==='piekare'){
    const now=ride(t),minus=n=>'−'+Math.round((1-n)*100)+' %';
    rows.push(['Sasvere līkumā',now.roll<1?minus(now.roll):'kā no rūpnīcas'],['Saķere uz asfalta no piekares',now.grip>1?percent(now.grip-1):'kā no rūpnīcas']);
@@ -1049,6 +1063,7 @@ export function careerMode(host){
     group('brakes','Bremzes');
     if(t.kluci)add('kluci','Sporta kluči');
     if(t.bremzuDiski)add('bremzuDiski','Lielie bremžu diski');
+    if(t.balanss)add('balanss','Bremžu balanss '+(Math.round(specs[car.kind].brakes.front*100)+balance(t))+' % priekšā');
     group('wheels','Riteņi');
     if(t.dizains||t.diski||t.diskukrasa||t.iznesums||t.aizmugure)add('riepas',wheelName(t));
     if(winter?t.radzes:t.riepas)add('riepas',winter?'Radžotas riepas':rubber[t.riepas]);

@@ -205,7 +205,7 @@ function meters(s,sound){
  const ref=s.type<2&&s.r?.ref;
  setText('street',label);$('road').hidden=!ref;setText('road',ref||'');
  setText('speed',Math.round(speed));setText('gear',car.engine?.manual?car.engine.free?'N':car.engine.gear<0?'R':String(car.engine.gear+1):speed<.3?'N':car.speed<0?'R':String(sound.gear+1));
- $('abs').classList.toggle('on',!!car.abs);
+ $('abs').classList.toggle('on',!!car.abs||!!car.noAbs); // as in a real car the lamp stays on without ABS
  if(scaled!==car.kind)dial(car.kind);
  // A fifth of a hundredth is half a pixel to a pixel and a half of the arc.
  const part=(Math.round(Math.min(100,sound.rpm/scale.top*100)*5)/5).toFixed(1)+' 100';if(part!==turned)$('rev').setAttribute('stroke-dasharray',turned=part);
@@ -583,6 +583,11 @@ async function run(){
    document.body.classList.toggle('manual',box.manual);
  }
  function shifting(){box.set(!box.manual);showBox();notify(box.manual?['Manuālā pārnesumkārba',[['up','augstāk'],['down','zemāk']].filter(([id])=>pressFor(id)).map(([id,way])=>pressFor(id)+' '+way).join(', ')].filter(Boolean).join(': '):'Automātiskā pārnesumkārba')}
+ // Anti-lock brakes for the player's own car, whichever it is. The others always have them.
+ let abs=read('abs')!=='0';
+ function showAbs(){car.noAbs=!abs;$('absState').textContent=abs?'Ieslēgts':'Izslēgts'}
+ function switchAbs(){abs=!abs;save('abs',abs?'1':'0');showAbs();notify(abs?'ABS ieslēgts':'ABS izslēgts: stipri bremzējot, riteņi bloķējas')}
+ showAbs();$('absMode').onclick=switchAbs;
  showBox();$('gearMode').onclick=shifting;$('goWheel').onclick=()=>panel('wheel');
  function readRig(now){
    const {pressed,lost,took}=rig.poll(now),hit=n=>pressed.has(n);
@@ -655,6 +660,7 @@ async function run(){
      else if(does('garage'))toggleGarage();
      else if(does('reset'))reset();
      else if(does('gears'))shifting();
+     else if(does('abs'))switchAbs();
      else if(does('look'))notify(world.inspect());
      else if(does('clean'))$('hud').classList.toggle('clean');
    }else return menus.step(now,paused,pad,pressed);
@@ -1361,6 +1367,7 @@ async function run(){
      if(act==='rebuild')return rebuild();
      if(act==='trip')return zeroTrip();
      if(act==='gears')return shifting();
+     if(act==='abs')return switchAbs();
    }
    if(act==='enter'&&paused==='shop')return panel('');
    if(paused)return;
@@ -1416,7 +1423,7 @@ async function run(){
    lastPaint=now;perf.begin(now,came);fps?.frame(now);net.picture(now);
    if(refit){refit=false;world.resize()}
    const turned=!touch||pad.active||rig.on?0:steer.turn(now);
-   const input=controls({forward:down('gas'),back:down('brake'),left:down('left')||Math.max(0,-turned),right:down('right')||Math.max(0,turned),hand:down('hand')});
+   const input=controls({forward:down('gas'),back:down('brake'),left:down('left')||Math.max(0,-turned),right:down('right')||Math.max(0,turned),hand:down('hand')});input.abs=abs;
    car.wheel=input.wheel; // a real wheel: the one in the cabin turns with the player's hands
    world.lookBack(!story.held&&!film.active&&(down('behind')||pad.holds('behind')||(rig.value('behind')||0)>.5));
    const v=car.speed;
