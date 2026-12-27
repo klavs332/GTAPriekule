@@ -13,7 +13,7 @@
 
 Tēlus, portretus, ainu attēlus un balsis spēlē no servera ielādē pa daļām. Importēta faila saturu iegūst ar `await asset(fails)` no `src/stream.js`. Tas darbojas arī bezsaistes lapā un ainu veidošanas rīkos. Ainas atskaņotājs sagaida skaņas atkodēšanu. Videozvanam attēlu un balsi sagatavo kopā.
 
-Kamēr ainu spēles vidū gatavo (starp sacīkstēm un darbnīcās), redzams ielādes ekrāns “Sagatavo ainu…” (`src/cover.js`). Tas pazūd, kad aina sākas vai gaida pirmo pieskārienu.
+Kamēr ainu spēles vidū gatavo (starp sacīkstēm un darbnīcās), redzams ielādes ekrāns “Sagatavo ainu…” (`src/cover.js`). Tas pazūd, kad aina sākas vai gaida pirmo pieskārienu. Līdz tam aina ir neredzama: `rehearse()` failā `src/world.js` fonā sagatavo tās šeiderus, arī ēnu (`shades()` failā `src/light.js`), attēlus un formas. Ja ainu parāda agrāk, nākamais kadrs gaida tos visus un ekrāns sastingst uz sekundēm.
 
 ## Karjeras stāsts
 

@@ -165,12 +165,13 @@ export function films(host){
    try{
     stages.get(name)?.dispose();stages.delete(name);
     made=await s.build({golf:host.golf,floor:host.floor,seat:()=>world.seat(),vehicle:host.vehicle,services:world.services,renderer,scene});
-    // A workshop runs after the town has warmed up. Compile its actor before starting the sound clock.
-    if(s.shop)await renderer.compileAsync(made.set,camera,scene);
     made.name=name;scene.add(made.set);
     // Everything is in its place once, so that its shaders and shadows are ready with the rest of the town.
     // The flight looks down onto the other sets. Show each only on its own turn.
-    made.fix(world.seat().group.matrixWorld);made.set.visible=false;stages.set(name,made);return true;
+    made.fix(world.seat().group.matrixWorld);made.set.visible=false;
+    // A workshop runs after the town has warmed up. Its actor is ready before the sound clock starts.
+    if(s.shop)await world.rehearse?.(made.set);
+    stages.set(name,made);return true;
    }catch(e){made?.dispose();console.warn('Aina '+name+' nav pieejama: '+e.message);return false}
   },
   /**
@@ -185,7 +186,7 @@ export function films(host){
      // The building holds the page up: first the loading screen has to be seen.
      if(cover){cover.wait('Sagatavo ainu…',()=>film.begun);await new Promise(ok=>setTimeout(ok,40))}
      if(!film.ready(name)&&!await film.prepare(name))continue;
-     const {set}=stages.get(name);set.visible=true;await Promise.race([Promise.resolve(renderer.compileAsync?.(set,camera,scene)).catch(()=>{}),new Promise(ok=>setTimeout(ok,2500))]);
+     await world.rehearse?.(stages.get(name).set); // hidden until then, or the next frame would stop for its shaders
      shown++;skipped=await new Promise(ok=>{film.play(name,{done:ok});requestAnimationFrame(()=>requestAnimationFrame(()=>{veil.opacity=0}))});
     }
    }finally{pending=false;veil.opacity=0;cover?.hide();then?.(skipped,shown)}
