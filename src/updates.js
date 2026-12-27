@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.338',date:'27.12.2026.',title:'Zelta DEV zīme lielajā kartē',changes:[
+  ['Zelta DEV zīme lielajā kartē',
+   'Pie izstrādātāju vārdiem kartē redzama zelta DEV zīme arī tad, kad skaties pats uz savu auto']
+ ]},
  {version:'1.337',date:'27.12.2026.',title:'Zeltaina DEV zīme spēlētāju sarakstos',changes:[
   ['Spēlētāju saraksts',
    'Zeltainā DEV zīme pie izstrādātāju vārdiem tagad redzama arī sarakstā “Kas tagad spēlē” un istabas dalībnieku sarakstā']
