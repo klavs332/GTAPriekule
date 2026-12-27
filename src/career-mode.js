@@ -402,7 +402,7 @@ export function careerMode(host){
  function facts(id,rows){
   $(id).replaceChildren(...rows.flatMap(([a,b])=>{const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=a;d.textContent=b;return [t,d]}));
  }
- const partIcon=id=>({turbo:'turbo-icon',hibrids:'turbo-icon',lielsprauslas:'part-sprauslas',pilnpiedzina:'part-piedzina',blokets:'part-piedzina',kausi:'seat-icon',salons:'part-svars',riepas:'riepas-icon',motors:'lamp-motors',dzese:'lamp-temp',ella:'lamp-ella',bremzes:'part-bremzuDiski',piekare:'part-amortizatori',buferi:'bumper-icon',neons:'neon-icon',remonts:'wrench-icon',load:'box-icon',krasa:'paint-icon'})[id]||'part-'+id;
+ const partIcon=id=>({sadale:'lamp-motors',turbo:'turbo-icon',hibrids:'turbo-icon',lielsprauslas:'part-sprauslas',pilnpiedzina:'part-piedzina',blokets:'part-piedzina',kausi:'seat-icon',salons:'part-svars',riepas:'riepas-icon',motors:'lamp-motors',dzese:'lamp-temp',ella:'lamp-ella',bremzes:'part-bremzuDiski',piekare:'part-amortizatori',buferi:'bumper-icon',neons:'neon-icon',remonts:'wrench-icon',load:'box-icon',krasa:'paint-icon'})[id]||'part-'+id;
  function choice(box,{icon,sign,title,text,side='',disabled=false,won=false,act}){
   const b=document.createElement('button');
   if(sign)b.innerHTML=sign;
@@ -756,6 +756,7 @@ export function careerMode(host){
    offer('kompresors',{title:car.kind==='cls500'?'Rūpnīcas kompresors':'Kompresors',text:percent(parts.kompresors.gain)+' jaudas. Velk uzreiz un gaudo līdzi apgriezieniem un gāzei',have:'Uzlikts. Gaudo līdzi apgriezieniem un gāzei'});
    offer('sprauslas',{title:'Uzlabotas sprauslas',text:power('sprauslas'),have:t.lielsprauslas?'Noņemtas, vietā stāv lielās':'Jau uzstādītas šim auto'});
    offer('lielsprauslas',{title:'Lielās High-Flow sprauslas',text:big('lielsprauslas','sprauslas'),have:'Uzliktas. Lej vairāk, nekā prasīts'});
+   offer('sadale',{title:'Sporta sadalene',text:'Nevienmērīga V8 tukšgaita un 8000 apgr./min ierobežotājs',have:'Uzlikta · 8000 apgr./min'});
    offer('konuss',{title:'Konusa gaisa filtrs',text:'+'+parts.konuss.ps+' ZS. '+(specs[car.kind].sound.konuss?'Kastes vairs nav: gāzē dzirdi, kā motors rauj gaisu':'Dīzelim skaņa nemainās'),have:'Uzlikts, +'+parts.konuss.ps+' ZS'});
    if(own())repair();
    const {price,ps}=parts.izputejs;
@@ -1004,6 +1005,7 @@ export function careerMode(host){
     if(t.hibrids||t.turbo)add('turbo',t.hibrids?'Hibrīdturbīna':'Turbīna');
     if(t.kompresors)add('kompresors','Kompresors');
     if(t.lielsprauslas||t.sprauslas)add('sprauslas',t.lielsprauslas?'Lielās sprauslas':'Sprauslas');
+    if(t.sadale)add('sadale','Sporta sadalene · 8000 apgr./min');
     if(t.konuss)add('konuss','Konusa filtrs');
     if(piped(t))add('izputejs','Taisnais izpūtējs');
     group('drive','Piedziņa un piekare');

@@ -30,9 +30,12 @@ export const plans=[
   {kind:'bmw',price:10900,name:'Stage 2',paint:'dzeltens',tuned:{hibrids:true,lielsprauslas:true,stage2:38}}]},
  {id:'placis3',boss:'gatis',cars:[
   {kind:'e39',price:8900},
+  {kind:'gsx',price:11500},
+  {kind:'gc8',price:13900},
   {kind:'e90',price:14900},
   {kind:'superb',price:16900},
   {kind:'m4',price:21900},
+  {kind:'c5',price:25900},
   {kind:'g63',price:34900}]}
 ];
 /** Which cars stand on the lot when there is no room for all: one of every kind first, then the cheapest others. */

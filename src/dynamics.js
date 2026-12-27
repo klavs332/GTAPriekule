@@ -450,6 +450,12 @@ export function move(c,dt,input,type,slope,spec,snow=false){
    const before=we-line;we+=s*(net-joint)/E.inertia;
    if(cap>=1&&((we-line)*before<=0||met)){we=line;p.lock=true}
   }
+  // A high-overlap cam catches quickly and coasts down in the pauses.
+  if(E.cam&&!p.lock&&!e.shift&&p.throttle<.08&&Math.abs(u)<.5&&we*RPM<1120){
+   const phase=e.time*3.25+.035*Math.sin(e.time*7),cycle=phase%1,x=cycle<.26?cycle/.26:(1-cycle)/.74;
+   const target=E.idle+118*(2*x*x*(3-2*x)-1)+19*Math.sin(phase*3.33);
+   we+=(target/RPM-we)*(1-Math.exp(-s*74));
+  }
   e.rpm=clamp(we*RPM,E.idle*.6,E.limiter.cut+350);
 
   // --- the car itself

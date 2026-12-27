@@ -353,6 +353,19 @@ export const badges={
   c.fillStyle='#dfe4e8';c.beginPath();c.arc(0,0,100,0,2*pi);c.fill();c.fillStyle='#0a0b0c';c.beginPath();c.arc(0,0,88,0,2*pi);c.fill();
   c.textAlign='center';c.textBaseline='middle';c.fillStyle='#e9edf0';c.font='900 148px Georgia, "Times New Roman", serif';c.fillText('B',0,6);
  },
+ gsx(c){
+  c.fillStyle='#ed2934';
+  for(let i=0;i<3;i++){c.beginPath();c.moveTo(0,0);c.lineTo(-27,-43);c.lineTo(0,-89);c.lineTo(27,-43);c.fill();c.rotate(2*pi/3)}
+ },
+ gc8(c){
+  c.beginPath();c.ellipse(0,0,96,55,0,0,2*pi);c.fillStyle='#173e82';c.fill();c.lineWidth=7;c.strokeStyle='#d3e2f0';c.stroke();
+  c.fillStyle='#fff';for(const [x,y,r] of [[-36,-7,31],[17,-26,13],[27,19,12],[60,-7,13],[-12,23,11],[4,2,10]]){
+   c.beginPath();c.moveTo(x-r,y);c.lineTo(x,y-r*.6);c.lineTo(x+r,y);c.lineTo(x,y+r*.6);c.fill()
+  }
+ },
+ c5(c){
+  c.fillStyle='#e7e8ee';c.font='bold italic 108px Arial';c.textAlign='center';c.fillText('Z06',0,36,180);
+ },
  honda(c){
   c.strokeStyle='#e6e8ed';c.lineWidth=12;c.beginPath();c.roundRect(-90,-70,180,140,28);c.stroke();
   c.lineWidth=21;c.beginPath();for(const d of [-1,1]){c.moveTo(d*48,-64);c.lineTo(d*32,65)}c.moveTo(-36,8);c.lineTo(36,8);c.stroke();

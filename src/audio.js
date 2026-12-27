@@ -375,8 +375,8 @@ export class Sound {
     const t = this.ctx.currentTime;
     const smooth = (param, value, tau = .055) => glide(param, value, t, tau);
     // The straight pipe, the supercharger and the open filter make voices of their own, when they are first heard.
-    const parts = [this.open && 'straight', this.blown && 'kompresors', this.cone && 'konuss'].filter(p => p && specs[kind].sound[p]);
-    const voice = kind + parts.map(p => ({straight: '+', kompresors: 'k', konuss: 'i'})[p]).join('');
+    const parts = [this.cam && 'sadale', this.open && 'straight', this.blown && 'kompresors', this.cone && 'konuss'].filter(p => p && specs[kind].sound[p]);
+    const voice = kind + parts.map(p => ({sadale: 'c', straight: '+', kompresors: 'k', konuss: 'i'})[p]).join('');
     if (voice !== this.voice || kind !== this.kind) {
       this.voices[voice] ||= new EngineVoice(this.ctx, this.diesel, parts.length ? voiced(specs[kind], ...parts) : specs[kind]);
       this.voices[voice].loud(this.loud);
@@ -463,7 +463,13 @@ export class Sound {
     else if (this.off && !e.cutting) edges.push([e.time, this.off = 0]);
     for (const edge of edges) edge[0] = this.clock.at(edge[0]);
     // A tuned engine burns more than the factory's full load, and is heard to.
-    this.voices[this.voice].update(this.clock.at(e.time), e.rpm, this.held * this.power, e.boost, edges);
+    const rpm=e.rpm;let charge=0;
+    if(this.cam&&this.kind==='c5'&&rpm<1500){
+      const blend=Math.min(1,(1500-rpm)/480)*Math.max(0,1-this.held*2),phase=e.time*3.25+.035*Math.sin(e.time*7);
+      const cycle=phase%1;
+      charge=blend*Math.max(0,Math.cos((cycle-.12)*Math.PI*2))**3*.76;
+    }
+    this.voices[this.voice].update(this.clock.at(e.time),rpm,this.held*this.power+charge,e.boost,edges);
   }
 
   // The Getz hits gravel, metal and finally the roof in quick succession.
@@ -732,6 +738,7 @@ export class Sound {
     this.open = piped(t);
     this.blown = !!t?.kompresors;
     this.cone = !!t?.konuss;
+    this.cam = !!t?.sadale;
     this.power = 1 + .6 * clamp(gain, .7);
     this.loud = 1 + (t?.hibrids ? .5 : t?.turbo ? .3 : 0) + .3 * clamp((t?.ecu || 0) / 15) + (t?.stage2 ? .3 + (t.stage2 - 30) / 75 : 0);
     this.voices[this.voice]?.loud(this.loud);

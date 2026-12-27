@@ -1,6 +1,9 @@
 // The body kits of the paint shop, plain data: which car can have which, and what they cost. A save and the network carry only
 // the id. What they look like is in bodykits.js.
 export const kits={
+ gc8:[{id:'rally',name:'Rally',price:1300,text:'Zemāka lūpa, sānu sliekšņi un sporta difuzors'}],
+ gsx:[{id:'street',name:'Street',price:1250,text:'Plats priekšējais buferis, sliekšņi un difuzors'}],
+ c5:[{id:'track',name:'Track',price:1900,text:'Trases lūpa, sliekšņi un difuzors'}],
  civic:[{id:'eg',name:'EG Sport',price:850,text:'Priekšējā lūpa, sieti, sliekšņi un viens 110 mm izpūtēja gals'}],
  golf3:[{id:'gti',name:'GTI',price:700,text:'Melna lūpa, sarkanā līnija un tūnings kā 90. gados'},{id:'r',name:'R',price:950,text:'Trīs lielas ieplūdes, divi izpūtēji vidū'}],
  golf:[{id:'gti',name:'GTI',price:900,text:'Šūnu reste, sarkanā līnija, melna lūpa un jumta spoileris'},{id:'r',name:'R32',price:1300,text:'Trīs lielas ieplūdes un divi izpūtēji pašā vidū'}],

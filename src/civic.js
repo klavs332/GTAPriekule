@@ -6,17 +6,17 @@ import {carPanels} from './imported.js';
 
 // 1991 Honda Civic EG6 by rifdanzz, CC BY 4.0. See tools/hatch-saloon.mjs.
 export const civicBody={color:'#d32329',plate:'EG-160',dial:240,axles:[-1.285,1.285],track:.7375,radius:.289,arch:.335};
-export function*civicWheel(w,s,m){
+export function*civicWheel(w,s,m,radius=.289,spokes=6){
  const rot=[0,0,Math.PI/2],ring=(mat,r,h,x)=>w.add(new T.CylinderGeometry(r,r,h,40),mat,[s*x,0,0],rot);
  // Keep the centre open when the workshop replaces the stock wheel.
- w.add(new T.CylinderGeometry(.289,.289,.144,48,1,true),m.tread,[0,0,0],rot);
- const wall=[[.199,-.085],[.218,-.093],[.258,-.096],[.278,-.088],[.289,-.072]];
+ w.add(new T.CylinderGeometry(radius,radius,.16,48,1,true),m.tread,[0,0,0],rot);
+ const wall=[[.199,-.085],[.218,-.093],[radius-.031,-.096],[radius-.011,-.088],[radius,-.072]];
  for(const sign of [1,-1])w.add(new T.LatheGeometry(wall.map(([r,y])=>new T.Vector2(r,y)),48),m.rubber,[0,0,0],[0,0,sign*Math.PI/2]);
  ring(m.black,.207,.166,0);ring(m.steel,.132,.011,.085);
  w.add(new T.TorusGeometry(.192,.012,8,40),m.alloy,[s*.088,0,0],[0,Math.PI/2,0]);
  yield;
- for(let i=0;i<6;i++){
-  const a=i*Math.PI/3;
+ for(let i=0;i<spokes;i++){
+  const a=i*2*Math.PI/spokes;
   w.box(m.alloy,[s*.093,.115*Math.cos(a),.115*Math.sin(a)],[.016,.158,.039],.006,[a,0,0]);
  }
  ring(m.alloy,.059,.02,.094);ring(m.dark,.027,.005,.105);
