@@ -5,6 +5,17 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.351',date:'27.12.2026.',title:'Gramzda, 2,5 km pa P114 un četri grants loki ap dīķiem',changes:[
+  ['Pa P114 uz Gramzdu',
+   'No Priekules pa Uzvaras ielu dodies uz Gramzdu. No norādes līdz ciemam ir 2,5 km, līdz centram gandrīz 3 km',
+   'Kartē vari sameklēt visas sešas Gramzdas ielas un 44 adreses. Skolas ielā apskati baznīcu',
+   'Ap Trekņu dzirnavu dīķi ir 849 m garš grants loks. Pie karjeriem vari izbraukt vēl trīs lokus, garākais ir 1,63 km']
+ ],tip:'spied M un izvēlies Gramzdas centru, Gramzdas karjeru vai Trekņu dzirnavu dīķi.'},
+ {version:'0.350',date:'27.12.2026.',title:'Klāvs ierunā riepu servisa saukli',changes:[
+  ['Ašās riepas',
+   'Kad kamera nokrīt, Klāvs tagad saka “Āšākās riepas Priekulē”',
+   'Klāva lūpu kustības un subtitri seko jaunajai frāzei']
+ ]},
  {version:'0.349',date:'27.12.2026.',title:'Pa V1211 uz Purmsātiem un Mežupes pamatskolas pagalmu un vēl 1 jaunums',changes:[
   ['Purmsāti un Mežupes pamatskola',
    'Brauc gar Priekules lidlauku un Jūrniekiem pa V1211. Aiz vecā ceļa gala līdz Purmsātiem ir vēl 2,73 km',

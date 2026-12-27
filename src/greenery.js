@@ -5,6 +5,7 @@ import * as T from 'three';
 import {H,roadHeight} from './height.js';
 import {closest,inside,aabb,trunks} from './town.js';
 import {free,claim,patch,dice} from './clear.js';
+import {soilAt} from './soil.js';
 import {near,cornerAt} from './corners.js';
 import {fit} from './in-view.js';
 import {island} from './roundabout.js';
@@ -344,7 +345,7 @@ function plantBushes(town,put){
  const quiet=r=>r.w>=2.4;
  function plant(x,z,name,size=1){
   const [low,high,share,up,bright,warm]=bushes[name],h=(low+(high-low)*R())*size,yaw=R()*6.283,tone=.88+.24*R(),r=h*share*(.9+.25*R());
-  if(!open(x,z,r)||!free(x,z,r+.15))return false;
+  if(!open(x,z,r)||!free(x,z,r+.15)||soilAt(x,z)===0)return false;
   const q=closest(x,z,false,quiet),gap=q.s?q.d-q.s.r.w/2-r:9;
   if(yard(x,z)||gap<1.7||gap<4.5&&h>2.2)return false;
   claim(x,z,r*.9);

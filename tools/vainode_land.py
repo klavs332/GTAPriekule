@@ -54,7 +54,8 @@ def raster(tile, work=WORK):
             np.maximum.at(tops, (y[veg], x[veg]), h[veg])
     # Borrow the nearest ground height under houses and dense vegetation.
     holes = ~np.isfinite(ground)
-    assert holes.mean() < .6, name
+    # Less than 40% of metre cells have returns in the dense NE forest of Gramzda.
+    assert holes.mean() < (.75 if name == "3141-11-24" else .6), name
     nearest = nd.distance_transform_edt(holes, return_distances=False, return_indices=True)
     ground = ground[tuple(nearest)]
     np.maximum(0, tops - ground).astype("<f4").tofile(canopy)
@@ -89,7 +90,7 @@ def terrain(tiles=TILES, work=WORK, grid=mosaic, name="vainode"):
     np.rint(heights * 25).astype("<u2").tofile(f"data/{name}_land.bin")
 
 
-def trees(name="vainode", grid=mosaic, x0=X0, z0=Z0, *, clearances=None,
+def trees(name="vainode", grid=mosaic, x0=X0, z0=Z0, *, area=None, clearances=None,
           windows=((40, 15), (120, 29), (400, 47))):
     """Detect crown tops on the complete 1 m raster, across all tile seams."""
     town = json.loads(Path(f"data/{name}.json").read_text(encoding="utf-8"))
@@ -115,6 +116,8 @@ def trees(name="vainode", grid=mosaic, x0=X0, z0=Z0, *, clearances=None,
     hit, _ = s.STRtree(blocked).query(points, predicate="intersects")
     clear = np.ones(len(points), bool)
     clear[hit] = False
+    if area is not None:
+        clear &= s.contains(area, points)
     lanes = s.STRtree(roads)
     distance = s.distance(points, lanes.geometries.take(lanes.nearest(points)))
     # Keep detail by the roads. In the distance just the taller crowns in
