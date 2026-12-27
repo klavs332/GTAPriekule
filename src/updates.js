@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.437',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.436',date:'27.12.2026.',title:'Vidējā grafika vājākiem datoriem ir daudz vieglāka',changes:[
   ['“Vidējā” grafika vājākiem datoriem',
    'Datoros ar Intel HD vai UHD karti “Vidējā” tagad ir daudz vieglāka: pilnās mājas un auto paliek, bet ēnas un zāle ir vienkāršākas',
