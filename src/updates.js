@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.404',date:'27.12.2026.',title:'Subaru, Eclipse un Corvette: īstāks izskats, pilni buferi un Subaru skaņa',changes:[
+  ['Subaru, Eclipse un Corvette izskatās daudz īstāk',
+   'Dziļāka krāsa, īsti lukturi ar spuldzēm, režģi, jaunas riepas, bremžu diski un suporti',
+   'Katram auto savi oriģinālie diski, un Eclipse aizmugurējie riteņi sēž dziļāk arkās',
+   'Eclipse ar Street komplektu vairs nepaliek vecais buferis zem jaunā',
+   'Corvette Track komplektam ir četri izpūtēji vidū, un no tālienes vairs nepazūd aizmugurējais spārns',
+   'Subaru dobjā rūkoņa paliek dzirdama arī augstos apgriezienos']
+ ],tip:'garāžā uzliec Eclipse Street komplektu.'},
  {version:'0.403',date:'27.12.2026.',title:'Jauna grafika telefonam: Vienkārša',changes:[
   ['Jauna grafika telefonam: “Vienkārša”',
    'Tikai braukšanai: paliek ceļš, mājas, koki un auto, bet bez krūmiem, pagalmiem un sīkumiem',
