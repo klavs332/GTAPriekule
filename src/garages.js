@@ -1,3 +1,4 @@
+import {preload} from './hangar-small.js';
 import {hangar,bay} from './hangar.js';
 import {available} from './car-assets.js';
 import * as T from 'three';
@@ -170,7 +171,7 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
   const auto=work.made;making=null;auto.rust.value=o.rust||0;
   if(models.has(o.kind))drop(o.kind);
   models.set(o.kind,{auto,key,ready:prepare(auto.group),at:''});
-  for(const kind of [...models.keys()])if(models.size>KEEP&&!stock.some(o=>o?.kind===kind)&&kind!==extra?.kind&&!list.some(q=>q?.kind===kind))drop(kind);
+  for(const kind of [...models.keys()])if(models.size>KEEP&&kind!==extra?.kind&&!(index<0?list:queue).some(q=>q?.kind===kind))drop(kind);
   return true;
  }
  /** Puts a model that is ready into its place, or takes it out of the scene. Tells which one stands there. */
@@ -179,6 +180,7 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
   const auto=m&&!m.ready?m.auto:null;
   if(was&&was!==auto&&was.group.parent===group&&!cars.some((c,i)=>c===was&&middle(i)!==u))group.remove(was.group);
   if(!auto)return null;
+  auto.group.visible=true;
   const at=[u,o.nose].join();
   if(m.at!==at){
    m.at=at;const v=seat(o.kind,o.nose),f=o.nose?1:-1,g=auto.group;
@@ -195,11 +197,11 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
   outside=stand(extra,YARD,seen,outside);
  }
  /** Those that still need a model: first the ones that stand here, last the one that is out. */
- const missing=()=>(index>=0?queue:[...list.filter(o=>o&&!o.away),extra,...list.filter(o=>o?.away),...stock]).filter(o=>o&&!fresh(o));
+ const missing=()=>(index>=0?queue:[...list.filter(o=>o&&!o.away),extra,...list.filter(o=>o?.away)]).filter(o=>o&&!fresh(o));
  const place=([u,y,v],to)=>{const [x,z]=spot(shop,u,v);return to.set(x,H(x,z)+y,z)},from=new T.Vector3(),to=new T.Vector3();
  const api={
   hold:null,shot:null,moved:null,cars,amount,
-  wide:false,
+  wide:false,get indoors(){return index>=0},
   inventory(all){
    stock=all;
    for(const kind of models.keys())if(!stock.some(o=>o?.kind===kind)&&!list.some(o=>o?.kind===kind))drop(kind);
@@ -210,11 +212,10 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
   focus(n){
    index=n;
    if(n<0){api.wide=false;inside?.clear();queue=[];return}
-   inside??=hangar();settle(false);
+   preload();inside??=hangar();settle(false);
    const p=bay(n),distance=i=>Math.hypot(bay(i).x-p.x,bay(i).z-p.z);
-   queue=stock.map((o,i)=>({o,d:distance(i)})).sort((a,b)=>a.d-b.d).map(x=>x.o).filter(Boolean);
-   for(const o of queue)available(o.kind,true);
-   wait=0;
+   queue=stock.map((o,i)=>({o,d:distance(i)})).sort((a,b)=>a.d-b.d).map(x=>x.o).filter(Boolean).slice(0,light?1:3);
+   wait=.22;
   },
   interior(renderer,aspect,dt){
    if(index<0)return false;
@@ -239,11 +240,13 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
   update(dt,x,z){
    const near=Math.hypot(shop.x-x,shop.z-z);
    settle(index<0&&near<SHOWN&&local(shop,x,z)[1]<back);
+   if(near<45&&stock.length)preload();
+   if(index>=0&&api.wide)return;
    if(near>SEEN){if(near>FAR){making=null;for(const kind of [...models.keys()])drop(kind)}return}
    // One at a time, and the next one only when the last has all its shaders.
-   if(making){const o=missing().find(o=>keyOf(o)===making.key);if(o)build(o,left());else making=null}
+   if(making){const o=missing().find(o=>keyOf(o)===making.key)??stock.find(o=>o&&keyOf(o)===making.key);if(o)build(o,left());else making=null}
    else if((wait-=dt)<=0){wait=index<0?.25:0;let busy=false;for(const m of models.values())if(m.ready){if(m.ready())m.ready=null;else busy=true}
-    const o=!busy&&missing().find(o=>available(o.kind,true));if(o)build(o,left())}
+    const o=!busy&&missing()[0];if(o&&available(o.kind,true))build(o,left())}
    const p=api.hold?null:atRow(x,z);
    for(let i=0;i<count;i++){
     // A door opens for a car on its way in, and stays open over one that stands below it. When he looks round
