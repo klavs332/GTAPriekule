@@ -176,7 +176,7 @@ function tucked(material,spec,chassis){
 // The simplified wheels made so far, as [geometry,name of the material,mesh]: cars of a kind differ only in their paint.
 const spare=new Map();
 function*wheelAt(parent,kind,side,z,spec,mats,own){
- const pivot=new T.Group();parent.add(pivot);pivot.position.set(side*spec.track,spec.radius,z);
+ const pivot=new T.Group();parent.add(pivot);pivot.position.set(side*(z>0?spec.rearTrack??spec.track:spec.track),spec.radius,z);
  const wheel=assembly(pivot);
  if(!spare.has(own))spare.set(own,new Map());
  const made=spare.get(own),key=[kind,side,z<0,detail.grid].join(),same=detail.grid<1&&made.get(key),known=same&&same.every(([,role])=>mats[role])?same:null;
@@ -185,7 +185,7 @@ function*wheelAt(parent,kind,side,z,spec,mats,own){
   pivot.position.y=.313;
   yield*golfWheel(wheel,side,z,mats);
  }else if(own?.whole){
-  pivot.position.y=own.whole;yield*own(wheel,side,mats);
+  pivot.position.y=own.whole;yield*own(wheel,side,mats,z);
  }else{
   // The E91 keeps its own casting, with matching 18-inch tyres on both axles.
   pivot.position.y=.313;
@@ -203,7 +203,8 @@ function*wheelAt(parent,kind,side,z,spec,mats,own){
   }
   const brake=new T.Mesh(golfCaliper(side,z<0,detail.grid<1),mats.caliper);
   brake.name='Golf caliper';brake.receiveShadow=true;pivot.add(brake);
- }else{
+ }else if(own?.caliper)pivot.add(own.caliper(side,z,mats));
+ else{
   const caliper=assembly(pivot);
   caliper.box(mats.barrel,[side*.045,.02,z<0?.125:-.125],[.05,.12,.05],.012);caliper.finish();
  }
@@ -316,7 +317,7 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
   if(ultra&&!touring.cabin)finish(mats.mirror,'mirror'); // the Audi and the Škoda do it themselves
  }
  let illuminate;
- if(sport)illuminate=yield*buildSports(own,{outside,cabin,spec,lod:detail.grid<1?1:0,mats});
+ if(sport)illuminate=yield*buildSports(own,{outside,cabin,spec,lod:detail.grid<1?1:0,mats,lights,tucked:m=>tucked(m,spec,chassis)});
  else if(eg)illuminate=yield*buildCivic({kit,outside,cabin,spec,lod:detail.grid<1?1:0,mats});
  else if(avant)illuminate=yield*buildAvant({outside,cabin,spec,lod:detail.grid<1?1:0,mats,kit});
  else if(touring){

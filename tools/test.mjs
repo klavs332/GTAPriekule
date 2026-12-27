@@ -909,7 +909,7 @@ test('Every car in the garage is a finite, light enough model that turns its whe
       model.group.traverseVisible(o=>{if(o.geometry)exterior+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3});
       assert.equal(exterior,approved+2,id+' body and shadow');
       assert.ok(triangles-exterior<50000,id+' dashboard');
-    }else if(id==='e46t'||id==='bora'||id==='s4'||id==='audi80'||id==='passat'||id==='b6'||id==='a4'||id==='tt'||id==='superb'||id==='e36'||id==='e39'||id==='e90'||id==='m4'||id==='g63'||id==='golf3'||id==='golf3t'){
+    }else if(id==='e46t'||id==='bora'||id==='s4'||id==='audi80'||id==='passat'||id==='b6'||id==='a4'||id==='tt'||id==='superb'||id==='e36'||id==='e39'||id==='e90'||id==='m4'||id==='g63'||id==='golf3'||id==='golf3t'||id==='c5'){
       // The saloon's model with a longer tail, and the detailed Bora: judged by what is drawn at once, as above.
       let exterior=0;model.group.traverseVisible(o=>{const g=o.geometry;if(g)exterior+=(g.index?.count??g.attributes.position.count)/3});
       assert.ok(exterior>3000&&exterior<140000&&triangles-exterior<50000,id+' '+exterior);

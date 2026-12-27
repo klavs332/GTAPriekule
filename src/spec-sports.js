@@ -6,7 +6,7 @@ import {voices,cammed} from './engine-preview.js';
 function sports(id,torque,ratios,final,kg,length,track,radius){
  const v8=id==='c5',boxer=id==='gc8',base=v8?m4:tt;
  const {sound,engine,top}=voices.find(v=>v.id===id);
- const straight={...(boxer?{uneven:{...sound.uneven,arrival:[0,.015,.15,.13],runner:[0,.0001,.00072,.00065]}}:{}),level:sound.level*.77,rasp:sound.rasp*1.23,dark:sound.dark*1.32,
+ const straight={...(boxer?{uneven:{...sound.uneven,arrival:[0,.017,.17,.145],runner:[0,.00008,.00056,.0005]},revs:{...sound.revs,gain:[1.3,1.9,1.6,3,2.3,1.2]}}:{}),level:sound.level*.77,rasp:sound.rasp*1.23,dark:sound.dark*1.32,
   pipe:{...sound.pipe,dull:sound.pipe.dull*1.4,open:.47},exhaust:sound.exhaust*1.11};
  const a=length*(v8?.49:.41);
  return {...base,id,
