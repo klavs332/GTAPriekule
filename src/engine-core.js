@@ -84,6 +84,8 @@ export function engineCore(rate,spec){
    q1=Math.exp(-crank/Q.gulp[0]);q2=Math.exp(-crank/Q.gulp[1]);
   }
   gain=S.level*(1+.21*cam)*(1-S.even*Math.min(1,Math.max(0,(r-.8)/3.9)));
+  // Optional `rest`: how much of the level is left at idle. The rest comes back with the revs or the pedal.
+  if(S.rest)gain*=1-(1-S.rest)*idling*idling*(3-2*idling)*(1-Math.min(1,Math.max(0,(load-.1)/.5)));
   // Turbo. The shaft follows boost and gas flow; what you hear is its imbalance
   // tone, never steady, inside a band of rushing air.
   const b=Math.min(1.15,Math.max(0,boost/T.full));

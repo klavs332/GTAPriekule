@@ -35,7 +35,7 @@ export const b6={
  aero:{area:.715,roll:.0118,soil:.055},
  // The Golf's kind of engine, bigger and in a longer body: a deeper pipe under it, and on top the hard knock of worn
  // pump injectors and loose valve gear. The cylinders pull less evenly than they did when new.
- sound:{...sound,level:.45*10**(3/20),exhaust:.60,even:.28,dark:3500,body:.92,rasp:.6,idleFuel:.26,
+ sound:{...sound,rest:1,level:.45*10**(3/20),exhaust:.60,even:.28,dark:3500,body:.92,rasp:.6,idleFuel:.26,
   pulse:{fall:[48,74],rise:[13,8],pump:.35},
   uneven:{force:[1,.80,.94,.74],time:[0,.014,-.005,.010],cycle:.13},
   pipe:{...sound.pipe,length:4.6,dull:760,turbo:1700,lowcut:140},
