@@ -5,6 +5,15 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.455',date:'27.12.2026.',title:'Gaismas vārti trasēs un vēl 1 jaunums',changes:[
+  ['Vienmērīgāka braukšana vājākos telefonos',
+   'Ja telefons netur 60 kadrus sekundē, spēle ātrāk pāriet uz vienmērīgu ritmu un vairs nelēkā turp un atpakaļ',
+   'Bilde tad ir arī mazliet asāka'],
+  ['Jauni gaismas vārti sacīkstēs',
+   'Startam, katram aplim un finišam pāri ceļam ir sava gaismas arka',
+   'Starpposmus rāda dzeltenas gaismas joslas ceļa malās',
+   'Radaru sacīkstēs vietas, kur mēra ātrumu, ir tumši zilas, ar kameru']
+ ]},
  {version:'0.454',date:'27.12.2026.',title:'Visi auto tērē par 20 % mazāk degvielas',changes:[
   ['Auto tērē mazāk degvielas',
    'Visi auto tērē par 20 % mazāk degvielas',
