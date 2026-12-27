@@ -111,6 +111,8 @@ Karte aug, bet atmiņā ir tikai tas, kas ap auto. To dara `paging()` (`src/pagi
 
 **Pazudis 3D skats.** iPhone to var atņemt, nepasakot `webglcontextlost`. Tāpēc telefonā `turn()` (`src/game.js`) ik pēc 2 s pats pajautā `isContextLost()` un tad dara to pašu, ko pēc notikuma (`pictureLost()`). Ja skats sastingst, bet pārlūks to nesauc par pazudušu, spēle to nepamana.
 
+Datorā pēc videokartes kļūmes Chrome lapai 3D skatu uz brīdi liedz ("Error creating WebGL context"). Tad `noPicture()` (`src/game.js`) ik pēc 5 s līdz 3 minūtēm pārbauda, vai tas ir atpakaļ (`pictureBack()` failā `src/webgl.js`), un spēli pārlādē. Ja nav, lūdz aizvērt pārlūku. Kad datorā skats pazūd, nākamā spēle to pieskaita rāvienu ziņojumam (grafika, ko darīja, pēc cik minūtēm), un `node tools/ravieni.mjs` to rāda rindā "Spēle nokrita".
+
 **Telefona robežas.** `node tools/telefona_budzets.mjs` īstajā spēlē ar iPhone izmēru septiņās vietās saskaita atmiņu, videokartes atmiņu, zīmējumus un trijstūrus. Ja kaut kas pārsniedz `LIMITS`, tests mākonī krīt, un PR nesavienojas. Tad ar `--viss` atrodi, kas pieaudzis, un to samazini. Robežu ceļ tikai ar pamatojumu PR aprakstā. Jaunai apkaimei pieliek vietu sarakstam `SPOTS`. Videokartes tam nevajag, `--dators` parāda to pašu datoram.
 
 ## Vienmērīgi kadri

@@ -28,6 +28,7 @@ import {hiddenTime,loadSays} from './load-time.js';
 import {perf} from './perf-log.js';
 import {perfPanel} from './perf-panel.js';
 import {hitchCount,sendHitches} from './hitch-count.js';
+import {pictureBack} from './webgl.js';
 import {missions,errands,from,baked,delivery,better,MISSIONS,BREAK,atBreak} from './missions.js';
 import {eggs,pick} from './dialogue.js';
 import {updates} from './updates.js';
@@ -127,6 +128,8 @@ let restart=()=>{straight();location.reload()};
 /** The next loading is the game's own: it goes past the start page, unless that is still open. */
 function straight(){if(!front?.open)globalThis.skipStart?.()}
 // A failed createShader can reach fail() before Safari dispatches webglcontextlost.
+let task='ielāde'; // what he does, for the note about a lost picture
+const LOST='priekule-3d-zuda';
 let recovering=false,back=-Infinity,sweptAway=false; // back: when the player came back to the page
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)back=performance.now()});
 function pictureLost(){
@@ -163,6 +166,9 @@ function pictureLost(){
  }
  if(document.hidden)return;
  if(slept())return restart();
+ if(recovering)return;recovering=true;
+ // The next game tells it without a name, see hitch-count.js: which graphics, doing what and after how many minutes.
+ try{localStorage.setItem(LOST,`dators, ${drawn}, ${task}, ${Math.round(performance.now()/60000)} min`)}catch{}
  if(stepDown())restart();
  else fail(Error('Videokarte pārstāja strādāt. Aizver citas programmas un atjauno lapu.'));
 }
@@ -354,7 +360,8 @@ async function run(){
    parluks:navigator.userAgent,kodoli:navigator.hardwareConcurrency||0,atminaGB:navigator.deviceMemory||0,ekrans:[globalThis.screen.width,globalThis.screen.height,devicePixelRatio],attels:[$('scene').width,$('scene').height]})});
  // Why the frames of all players are uneven, in sums without a name. Always on, for everybody.
  {const counter=hitchCount();if(sendHitches(counter,()=>({versija:updates[0].version,grafika:graphicsLevel,telefons:touch,ziema:winter,karte:counter.card+(apple?` ${Math.min(globalThis.screen.width,globalThis.screen.height)}x${Math.max(globalThis.screen.width,globalThis.screen.height)}`:''),
-  b:[world.sharp,world.far,steady.every>1?1:0].map(v=>Math.round(v*100))}))){perf.count(counter);if(diedWhere())counter.tell('nokrita, '+diedWhere())}}
+  b:[world.sharp,world.far,steady.every>1?1:0].map(v=>Math.round(v*100))}))){perf.count(counter);if(diedWhere())counter.tell('nokrita, '+diedWhere());
+  try{const lost=localStorage.getItem(LOST);if(lost){localStorage.removeItem(LOST);counter.tell('nokrita, '+lost)}}catch{}}}
  // How strong the opponents of the career are, see difficulty.js. A race that is on keeps what it began with.
  let difficulty=Object.hasOwn(levels,read('grutiba'))?read('grutiba'):NORMAL;
  function showLevel(){
@@ -1426,7 +1433,8 @@ async function run(){
    // The accident moves the car while it is drawn, so there the car must not be put back.
    const putBack=smooth.show(simulation.share,story.rolling?[]:[car],passing.cars,rivals);
    try{
-   perf.where(car.x,car.z,car.speed,passing.cars.length,others.length,film.active?'aina':mode.choosing?'garāža':world.looking?'apskate':race||mode.racing?'sacīkste':'brauc',world.early);
+  task=film.active?'aina':mode.choosing?'garāža':world.looking?'apskate':race||mode.racing?'sacīkste':'brauc';
+  perf.where(car.x,car.z,car.speed,passing.cars.length,others.length,task,world.early);
    perf.to('mazā karte');map.radar(target,net.town?around().concat(rivals):others);
    if(!cover.first())world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
      {i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:puffing>=0?BREAK.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,races:mode.races},mode.smoke(others,film.active),course,mode.driftTrack,calmTown()?passing:null);
@@ -1526,6 +1534,19 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
    $('refreshGame').onclick=$('outdatedGo').onclick=()=>{if(!story.active&&!film.active)savePosition();home()};
  });
 }
+/** A computer whose browser gives no 3D view, mostly because the graphics driver has just failed. The game waits and loads itself again. */
+async function noPicture(){
+ if(recovering)return;recovering=true;
+ const say=text=>{document.body.classList.add('failed');$('load').hidden=false;$('status').textContent=text};
+ const byHand='Aizver visus pārlūka logus un atver spēli no jauna. Ja nepalīdz, pārlūka iestatījumos ieslēdz grafikas paātrinājumu vai pārstartē datoru.';
+ const KEY='priekule.3d';let last=0;try{last=Number(sessionStorage.getItem(KEY))||0}catch{}
+ // It has just loaded itself again and there is still no picture: not for ever.
+ if(Date.now()-last<60000)return say('Pārlūks nedod 3D skatu. '+byHand);
+ say('Videokarte pārstāja atbildēt, un pārlūks uz brīdi izslēdza 3D skatu. Spēle pati mēģina vēlreiz, tas var ilgt līdz 3 minūtēm. Negribi gaidīt? Aizver visus pārlūka logus un atver spēli no jauna.');
+ if(!await pictureBack())return say('3D skats neatgriezās. '+byHand);
+ try{sessionStorage.setItem(KEY,Date.now())}catch{}
+ restart();
+}
 function fail(error){
  // A picture that does not come tells an event without a message.
  const text=error?.message||'';
@@ -1533,6 +1554,7 @@ function fail(error){
   console.error(error);
   return pictureLost();
  }
+ if(!touch&&!xbox&&/creating WebGL context/i.test(text)){console.error(error);return void noPicture()}
  document.body.classList.add('failed');
  $('load').hidden=false;$('status').textContent=(xbox?'':touch?'Telefonā neizdevās palaist spēli. Aizver citas cilnes un atver lapu vēlreiz. Ja tā ir atvērta Facebook vai Messenger, atver to Safari vai Chrome. '
   :'Neizdevās palaist 3D skatu. Atver failu pārlūkā Chrome vai Edge ar ieslēgtu grafikas paātrinājumu. ')+text;
