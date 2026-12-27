@@ -428,9 +428,10 @@ function test(){
      card('Neons: zils').click();pay();check(saved().money===3450&&saved().cars.golf3t.neonkrasa==='zils','another colour is free');
      tab('Diski');card('Dizains: Siets').click();run(1);check(!saved().cars.golf3t.dizains&&el('shopBill').textContent.includes('Siets'),'preview only');
      card('Diski: Krāsa').click();card('Disku krāsa: Bronza').click();
-     card('Diski: Iznesums').click();const offset=card('Riteņu iznesums');offset.value=-2;offset.dispatchEvent(new Event('input'));
+     card('Diski: Iznesums').click();const offset=card('Priekšējā ass · iznesums');offset.value=-2;offset.dispatchEvent(new Event('input'));
+     const rearOffset=card('Aizmugurējā ass · iznesums');rearOffset.value=3;rearOffset.dispatchEvent(new Event('input'));
      card('Diski: Izmērs').click();card('Diski: +2 collas').click();pay();
-     check(saved().cars.golf3t.diskukrasa==='bronza'&&saved().cars.golf3t.iznesums===-2,'finish and offset saved');
+     check(saved().cars.golf3t.diskukrasa==='bronza'&&saved().cars.golf3t.iznesums===-2&&saved().cars.golf3t.aizmugure===3,'finish and offset saved');
      check(saved().money===3100&&saved().cars.golf3t.dizains==='siets'&&saved().cars.golf3t.diski===2&&!el('shop').hidden,'bigger wheels fitted '+saved().money);
      card('Dizains: Duets').click();card('Diski: Izmērs').click();card('Diski: rūpnīcas').click();el('shopUndo').click();check(el('shopBuy').hidden&&card('Dizains: Siets').getAttribute('aria-pressed')==='true'&&card('Diski: +2 collas').getAttribute('aria-pressed')==='true','taken back');
      tab('Krāsa');card('Rūpnīcas krāsa').click();press('KeyE');run(2);check(el('shop').hidden&&saved().cars.golf3t.krasa==='laims'&&saved().money===3100,'leaves without paying for what he only tried');

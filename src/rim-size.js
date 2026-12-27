@@ -53,12 +53,13 @@ function measure({pivot,rolling}){
 }
 export function rimSize(wheels){
  const centers=wheels.map(w=>w.pivot.position.x);
- let parts=null,now=0,style,model,clampMesh,finish,shift=0;
- return (inches,id,color,offset=0)=>{
+ let parts=null,now=0,style,model,clampMesh,finish,shift=0,rearShift=0;
+ return (inches,id,color,offset=0,rearOffset=offset)=>{
   const move=validOffset(offset)?offset:0;
-  if(move!==shift){
-   wheels.forEach(({pivot},i)=>{pivot.position.x=centers[i]+Math.sign(centers[i])*move/100});
-   shift=move;
+  const back=validOffset(rearOffset)?rearOffset:move;
+  if(move!==shift||back!==rearShift){
+   wheels.forEach(({pivot,front},i)=>{pivot.position.x=centers[i]+Math.sign(centers[i])*(front?move:back)/100});
+   shift=move;rearShift=back;
   }
   const next=styleOf(id),tone=finishOf(color);
   if(inches===now&&next===style&&tone===finish)return !!style;
