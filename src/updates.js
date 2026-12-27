@@ -57,7 +57,7 @@ export const updates=[
   ['Trīs auto pie Ziemeļu vārtiem',
    'Pēc uzvaras pār Gati placī “Ziemeļu vārti” vari nopirkt Mitsubishi Eclipse GSX par 11 500 €, Subaru Impreza WRX STI GC8 par 13 900 € un Chevrolet Corvette Z06 C5 par 25 900 €',
    'Eclipse un Subaru ir pilnpiedziņa. Eclipse dzirdama asa turbomotora skaņa, bet Subaru ir dobjš boksermotora ritms',
-   'Corvette ir aizmugures piedziņa un 5,7 litru V8. Pie Hades par 1800 € uzliec sporta sadaleni, lai tukšgaitā dzirdētu asus izplūdes sitienus un paceltu ierobežotāju no 7100 līdz 8000 apgr./min']
+   'Corvette ir aizmugures piedziņa un 5,7 litru V8. Darbnīcā “H.G.” par 1800 € uzliec sporta sadaleni, lai tukšgaitā dzirdētu asus izplūdes sitienus un paceltu ierobežotāju no 7100 līdz 8000 apgr./min']
  ]},
  {version:'0.365',date:'27.12.2026.',title:'Uz ledus pilna gāze līkumā var sagriezt auto',changes:[
   ['Sānslīde uz ledus',
@@ -203,7 +203,7 @@ export const updates=[
   ['Civic un darbnīcas',
    'Civic var nosēdināt arī ar EG Sport buferi. Sānos vairs nav melno līstu, protektors neaizsedz diskus un abiem buferiem ir viens 110 mm izpūtēja gals',
    'Civic pie Gata vari uzlikt Stage 2 kopā ar trūkstošajām detaļām. Par jau uzliktajām nav jāmaksā vēlreiz',
-   'Arī nelielu rūsu tagad vari salabot krāsotavā vai Hades Garage sadaļā “Stāvoklis”']
+   'Arī nelielu rūsu tagad vari salabot krāsotavā vai H.G. sadaļā “Stāvoklis”']
  ],numbers:[['Pirms Eduarda jāuzvar','2 parastās','3 no viņa 4'],['Eduarda pirmā trase','1,5 km','5,5 km']],
  tip:'radaros uzvar lielākā ātrumu summa, tāpēc ar rūpnīcas Golf 3 pie Eduarda nebrauc.'},
  {version:'0.347',date:'27.12.2026.',title:'Aizvērti caurumi Līgo trases vaļņos un vēl 2 jaunumi',changes:[
@@ -463,7 +463,7 @@ export const updates=[
    'Taustiņu un pogu var mainīt iestatījumos, sadaļā Vadība'],
   ['Auto bojājumi',
    'Pēc daudzām sadursmēm cieš motors, dzesēšana, eļļa, bremzes, piekare un riepas, un to jūt braucot',
-   'Salabot var pie Svilpes “Hades Garage”, cilnē “Stāvoklis”. Ja naudas nepietiek visam, viņš izdara daļu darba',
+   'Salabot var pie Svilpes “H.G.”, cilnē “Stāvoklis”. Ja naudas nepietiek visam, viņš izdara daļu darba',
    'Kad notiek pirmais bojājums, spēle pasaka, kur to labot'],
   ['Jauns spidometrs',
    'Brīdinājuma lampiņas ir pašā spidometrā: dzeltena brīdina, sarkana mirgo, kad ir nopietni',
@@ -640,7 +640,7 @@ export const updates=[
   ['Tūninga izpūtēji',
    'Dūmi un tvaiks nāk no visiem tūninga bufera izpūtēju galiem un seko virsbūves kustībām',
    'Pie slodzes dīzeļiem redzami kvēpi, bet bez kvēpiem redzama viegla izplūdes dūmaka'],
-  ['Bremzes darbnīcā “Hades Garage”',
+  ['Bremzes darbnīcā “H.G.”',
    'Sporta bremžu kluči par 500 € palielina bremzēšanas spēku par 6 %, lielie bremžu diski par 1200 € vēl par 10 %',
    'Vari uzlikt abus uzlabojumus vai izvēlēties tikai vienu. Rokasbremze darbojas kā agrāk',
    'Ar abiem uzlabojumiem Golfam no 100 km/h uz sausa asfalta pietiek ar 35,8 m agrāko 40,8 m vietā'],
@@ -943,8 +943,8 @@ export const updates=[
    'Jo augstāki apgriezieni, jo niknāka skaņa',
    'Taisnais izpūtējs un atvērtais gaisa filtrs pieskaņoti jaunajai balsij']
  ],tip:'izbrauc ar M4 un izgriez motoru līdz galam.'},
- {version:'0.236',date:'26.12.2026.',title:'Svilpes aina tikai, izejot no Hades Garage izvēlnes',changes:[
-  ['Hades Garage bez liekām pauzēm',
+ {version:'0.236',date:'26.12.2026.',title:'Svilpes aina tikai, izejot no H.G. izvēlnes',changes:[
+  ['H.G. bez liekām pauzēm',
    'Svilpes aina tagad parādās vienu reizi, kad izej no viņa izvēlnes, nevis pēc katra pirkuma',
    'Vairākas detaļas var uzlikt pēc kārtas, un pēc ainas uzreiz brauc tālāk']
  ]},
@@ -989,11 +989,11 @@ export const updates=[
    'Starp lapām var redzēt, kā lielie zari izliecas un sadalās sīkākos zaros. Ziemā labāk redzami arī smalkie zariņi',
    'Ceriņiem un jasmīniem ziedkopas aug arī uz sānu dzinumiem. Dzīvžogiem ir kuplākas malas un izteiktākas lapu ēnas']
  ]},
- {version:'0.227',date:'26.12.2026.',title:'Svilpem kuplāka bārda un dzīvāka mīmika Hades Garage',changes:[
-  ['Svilpe darbnīcā “Hades Garage”',
+ {version:'0.227',date:'26.12.2026.',title:'Svilpem kuplāka bārda un dzīvāka mīmika H.G.',changes:[
+  ['Svilpe darbnīcā “H.G.”',
    'Svilpem ir savi sejas vaibsti, zilas acis un kuplāka bārda. Jauno bārdu redzēsi arī pie darbnīcas vārtiem',
    'Pievelkot skrūvi, viņš ciešāk satver atslēgu. Kad darbs galā, Svilpe paskatās uz tevi, pasmaida un pamāj ar galvu']
- ],tip:'pauzes izvēlnē atver “Stāsts” un izvēlies “Svilpe · Hades Garage”.'},
+ ],tip:'pauzes izvēlnē atver “Stāsts” un izvēlies “Svilpe · H.G.”.'},
  {version:'0.226',date:'26.12.2026.',title:'Pakāpeniska spēles ielāde un vēl 2 jaunumi',changes:[
   ['Ātrāks spēles sākums',
    'Spēle vispirms ielādē pilsētu un pirmajam braucienam vajadzīgos auto. Pārējie auto, tēli un skaņas ielādējas fonā',
@@ -1005,9 +1005,9 @@ export const updates=[
   ['Stāvošo auto ielāde',
    'Novērsta kļūda, kuras dēļ spēle varēja apstāties ielādes laikā, kamēr vēl nebija gatavi stāvošo auto modeļi']
  ],numbers:[['Pirmā ielāde brīvajam braucienam','38,88 MB','15,86 MB'],['Pirmā ielāde ar ievadfilmu','38,88 MB','18,62 MB']]},
- {version:'0.225',date:'26.12.2026.',title:'Svilpe pārceļas uz Hades Garage Dambja ielā 4',changes:[
-  ['Hades Garage',
-   'Svilpe tagad strādā Dambja ielā 4. Kartē meklē “Hades Garage” vai “Svilpe”',
+ {version:'0.225',date:'26.12.2026.',title:'Svilpe pārceļas uz H.G. Dambja ielā 4',changes:[
+  ['H.G.',
+   'Svilpe tagad strādā Dambja ielā 4. Kartē meklē “H.G.” vai “Svilpe”',
    'Pagalmā stāv melns un sudrabains BMW E46. Piebraucot mehāniķis tev pamāj',
    'Pēc remonta vai uzlabojuma redzēsi 7,5 sekunžu ainu, kurā Svilpe strādā pie tava auto',
    'Ainu vari izlaist ar Enter un vēlāk noskatīties vēlreiz izvēlnē “Stāsts”']
