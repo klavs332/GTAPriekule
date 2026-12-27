@@ -18,7 +18,7 @@ import {report} from './impacts.js';
 import {levelOf} from './difficulty.js';
 import {field,fit,rubber,twins} from './field.js';
 import {racers} from './street-racers.js';
-import {racecraft,styleOf,tow,FIGHT,NONE} from './racecraft.js';
+import {racecraft,styleOf,tow,FIGHT,EDGE} from './racecraft.js';
 const G=9.81,STEP=2,TICK=.01;
 const SIDE=1,ROUNDS=60,SPARE=.7,LOOSE=.35; // SIDE: metres from the middle of a car to the edge of the asphalt he leaves himself, SPARE that much more on the way in and out of a bend, LOOSE the same on gravel
 
@@ -408,13 +408,14 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
    }
    if(lane!==null)wish=lane-line.off[i];
    // From the grid he goes straight on and joins the line as he gathers speed.
-   const ahead=4+speed*(snow?.50:.45)+speed*speed*.004,j=Math.min(n-1,i+Math.round(ahead/STEP));
+   // Beside somebody on a straight he looks further ahead and steers calmly, or the tail begins to swing.
+   const calmly=!!craft?.beside&&line.bend[i]<.006&&line.bend[Math.min(n-1,i+15)]<.006,ahead=(4+speed*(snow?.50:.45)+speed*speed*.004)*(calmly?1.5:1),j=Math.min(n-1,i+Math.round(ahead/STEP));
    const race=craft&&craft.aim(dt,car,i,j,near,bias);if(craft&&race!==null)wish=race;
-   const move=craft?.move||null,fault=craft?craft.fault(i):NONE;
-   const quick=craft?.beside&&(wish-bias)*craft.beside>0?.9:move==='room'?snow?2.4:3.6:(1.8+.9*bold)*(craft&&input.back&&speed>15?.6:1),rate=fresh?Math.min(quick,speed*.12):quick;if(Math.abs(wish-bias)<.15)fresh=false;
+   const move=craft?.move||null,yields=craft?craft.yields:1;
+   const quick=craft?.beside&&(wish-bias)*craft.beside>0?.9:move==='room'?clamp(Math.abs(wish-bias)*2,.5,snow?2:2.6):(1.8+.9*bold)*(craft&&input.back&&speed>15?.6:1),rate=fresh?Math.min(quick,speed*.12):quick;if(Math.abs(wish-bias)<.15)fresh=false;
    bias+=clamp(wish-bias,-dt*rate,dt*rate);phase+=dt;
    // Whoever is carried wide aims further in. On snow that would only turn the car round.
-   const beside=(car.x-line.x[i])*line.cx[i]+(car.z-line.z[i])*line.cz[i]-bias,wide=snow?0:clamp(beside*.3,-1,1);
+   const beside=(car.x-line.x[i])*line.cx[i]+(car.z-line.z[i])*line.cz[i]-bias,wide=snow||calmly?0:clamp(beside*.3,-1,1);
    const shift=clamp(line.off[j]+bias-wide+Math.sin(phase*.7)*driver.slip*1.6*(1-Math.max(0,push)*(chase?.calm||0)),line.low[j],line.high[j])-line.off[j];
    const tx=line.x[j]+line.cx[j]*shift,tz=line.z[j]+line.cz[j]*shift;
    const d=Math.max(2,Math.hypot(tx-car.x,tz-car.z)),angle=wrap(Math.atan2(tx-car.x,car.z-tz)-car.dir);
@@ -431,7 +432,7 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
    input.left=s<-.02?-s:0;input.right=s>.02?s:0;
    // Too far out in a bend: off the throttle until the car is back, or the way out of it ends on the grass.
    const out=lane===null&&Math.abs(bend)>.01?clamp(-Math.sign(bend)*beside-(route.loose?.3:.1),0,1):0;
-   const goal=Math.min(Math.min(reach(Math.max(0,i-fault.late),bias),reach(Math.min(n-1,Math.max(0,i+1+Math.round(speed*.12/STEP)-fault.late)),bias))*pace*fault.pace*(push<0?1+level.wait*(1-.4*bold)*push:1)*(move==='dive'?1+.03*bold:1)*(1-(route.loose?.4:.5)*out),follow,Math.abs(angle)>1?5:99);
+   const goal=Math.min(Math.min(reach(i,bias),reach(Math.min(n-1,i+1+Math.round(speed*.12/STEP)),bias))*pace*yields*(1+EDGE*(craft?craft.heat:0))*(push<0?1+level.wait*(1-.4*bold)*push:1)*(move==='dive'?1+.03*bold:1)*(1-(route.loose?.4:.5)*out),follow,Math.abs(angle)>1?5:99);
    // Lifting calms a rear-driven car. A front-driven one is pulled straight by the throttle. With the power of the comeback he lifts sooner, or the tail swings from side to side.
    const loose=Math.abs(car.slip)>(snow?.12:push>0&&!pulls?.11-.05*push:.11)&&speed>4,wild=loose&&!pulls||snow&&Math.abs(car.spin)>1.1+random()*.6&&speed>1.5||pulls&&Math.abs(s)>.8&&speed>6;
    // A sliding car is left to roll, but not when it is much too fast for what comes: ABS leaves it some steering.
@@ -705,7 +706,8 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
  function standing(k){
   const c=cars[k],far=c.track.metres,others=cars.filter(o=>o!==c&&!o.gone&&!(knock&&knock.all.find(q=>q.c===o).out!==null)),of=others.length+2;
   const place=1+others.filter(o=>o.track.time!==null||o.track.metres>far).length+(me.time!==null||me.metres>far);
-  return {place,of,left:road.length-far,danger:!!knock&&place===of,stakes:traps?.5:1};
+  const left=road.length-far,lap=road.laps>1?left%(road.length/road.laps):null,trap=traps?road.radars.find(q=>(q.i-road.first)*STEP>far):null;
+  return {place,of,left,danger:!!knock&&place===of,stakes:traps?.5:1,lap,last:lap!==null&&left<road.length/road.laps,out:!!knock,trap:trap?(trap.i-road.first)*STEP-far:Infinity};
  }
  function roll(dt,player){
   let hit=0;

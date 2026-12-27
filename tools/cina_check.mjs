@@ -18,7 +18,7 @@ if(!args.includes('--one')){
   p.stdout.on('data',d=>text+=d);p.on('close',c=>{if(c)return fail(Error(id));all.push(...JSON.parse(text));ok()});
  })}}));
  const sum=(l,k)=>l.reduce((a,o)=>a+(o[k]??0),0),row=l=>{const t=sum(l,'time'),r=sum(l,'driven');return {
-  races:l.length,won:l.filter(o=>o.won).length,'margin s':+(sum(l,'margin')/l.length).toFixed(1),'places changed':+(sum(l,'swaps')/l.length).toFixed(1),
+  races:l.length,won:l.filter(o=>o.won).length,'player ahead s':+(sum(l,'lead')/l.length).toFixed(2),'m ahead at 12 s':+(sum(l,'early')/l.length).toFixed(1),'margin s':+(sum(l,'margin')/l.length).toFixed(1),'places changed':+(sum(l,'swaps')/l.length).toFixed(1),
   'within 15 m %':+(sum(l,'close')/t*100).toFixed(1),'side by side %':+(sum(l,'beside')/t*100).toFixed(1),'longest fight s':+(sum(l,'longest')/l.length).toFixed(1),
   'hits on player':+(sum(l,'hits')/l.length).toFixed(1),'hard ones':+(sum(l,'hard')/l.length).toFixed(2),'rivals touching %':+(sum(l,'touch')/t*100).toFixed(2),'off road %':+(sum(l,'off')/r*100).toFixed(2),'wheel turns /s':+(sum(l,'turns')/r).toFixed(2),'us a step':+(sum(l,'us')/l.length).toFixed(0)}};
  const table=Object.fromEntries(ids.map(id=>[id,row(all.filter(o=>o.id===id))]));table.ALL=row(all);console.table(table);
@@ -52,6 +52,7 @@ for(const [who,tune] of TUNES)for(let seed=1;seed<=seeds;seed++){
    film.push(c.id+' '+(c.pilot.move||'-')+' a'+(dx*f+dz*g).toFixed(1)+' s'+(dz*f-dx*g).toFixed(1)+' v'+c.car.speed.toFixed(0)+'/'+car.speed.toFixed(0)+' lat'+lat(c.pilot.index,c.car)+'/'+lat(me.index,car)+' road'+L.low[c.pilot.index].toFixed(1)+'..'+L.high[c.pilot.index].toFixed(1));if(film.length>12)film.shift()}
   const from=performance.now(),hit=r.step(.01,car);o.us+=performance.now()-from;sincehit+=.01;if(hit>.3)for(const a of all)if(a.c&&Math.hypot(a.car.x-car.x,a.car.z-car.z)<6)a.bumped=true;if(hit>1&&sincehit>.5){o.hits++;if(hit>3){o.hard++;if(process.env.WHY)console.error('HARD',o.id,seed,who,'t',r.time.toFixed(1),hit.toFixed(1),(film||[]).filter((_,i)=>i%2===0).join(' | '))}sincehit=0;const c=r.cars.reduce((a,b)=>Math.hypot(b.car.x-car.x,b.car.z-car.z)<Math.hypot(a.car.x-car.x,a.car.z-car.z)?b:a),ahead=(c.car.x-car.x)*Math.sin(car.dir)-(c.car.z-car.z)*Math.cos(car.dir);tally(o.blows,(c.pilot.move||'none')+(ahead>2.5?' in front':ahead<-2.5?' behind':' beside'),1)}
   T.advanceImpacts(.01);T.takeHits();if(!run||r.time<4)continue;
+  if(o.early==null&&r.time>=12)o.early=all[0].far()-Math.max(...all.slice(1).map(a=>a.far()));
   let close=false,pair=false,touch=false;
   all.forEach((a,i)=>{
    if(a.c&&(a.c.gone||a.c.track.time!==null))return;
@@ -67,7 +68,7 @@ for(const [who,tune] of TUNES)for(let seed=1;seed<=seeds;seed++){
   if(close){o.close+=.01;fight+=.01;lost=0;o.longest=Math.max(o.longest,fight)}else if((lost+=.01)>3)fight=0;if(pair)o.beside+=.01;if(touch)o.touch+=.01;
  }
  const times=r.result?.order?.filter(x=>!x.me).map(x=>x.time??999)||[999],mine=r.result?.time;
- o.time=r.time;o.us=o.us/steps*1000;o.won=!!r.result?.won;o.margin=mine==null||!r.result.order||r.knock||r.table?0:Math.min(30,Math.abs(Math.min(...times)-mine));rows.push(o);
+ o.time=r.time;o.us=o.us/steps*1000;o.won=!!r.result?.won;o.margin=mine==null||!r.result.order||r.knock||r.table?0:Math.min(30,Math.abs(Math.min(...times)-mine));o.lead=mine==null||!r.result.order||r.knock||r.table?0:Math.max(-30,Math.min(30,Math.min(...times)-mine));rows.push(o);
 }
 if(process.env.WHY)for(const k in long)if(long[k]>1.5)console.error('LONG',k,long[k].toFixed(1));
 console.log(JSON.stringify(rows));

@@ -1,19 +1,19 @@
 // Racecraft: how an opponent fights for a place. pilot() in rivals.js drives the car, this only tells it how far beside the racing line
-// to be, and what went wrong under pressure. It looks round ten times a second and keeps to what it has decided: nothing in here adds
+// to be. It looks round ten times a second and keeps to what it has decided: nothing in here adds
 // speed, grip or power. No drawing and no other state than that of one driver.
 import {clamp} from './height.js';
 const STEP=2,LOOK=.1; // metres between two points of the line, seconds between two looks round
 
 /**
  * Characters. `attack` and `defend`: how readily he does it, `risk`: how small a chance he takes, `waits`: the share of his attacks he
- * makes without the other having left him an opening, `nerve`: how much pressure tells on him.
+ * makes without the other having left him an opening.
  */
 export const styles={
- aggressive:{attack:1.15,defend:1,risk:1,waits:1,nerve:1.15},
- defensive:{attack:.6,defend:1.35,risk:.4,waits:.8,nerve:.9},
- opportunist:{attack:1.1,defend:.7,risk:.6,waits:.4,nerve:.85},
- balanced:{attack:.9,defend:.9,risk:.6,waits:.9,nerve:1},
- cautious:{attack:.55,defend:.55,risk:.15,waits:.8,nerve:.8}
+ aggressive:{attack:1.15,defend:1,risk:1,waits:1},
+ defensive:{attack:.6,defend:1.35,risk:.4,waits:.8},
+ opportunist:{attack:1.1,defend:.7,risk:.6,waits:.4},
+ balanced:{attack:.9,defend:.9,risk:.6,waits:.9},
+ cautious:{attack:.55,defend:.55,risk:.15,waits:.8}
 };
 const characters={
  aggressive:['tomass','klavs','ralfs','komandieris','liepajnieks','vainodnieks','leisis'],
@@ -29,6 +29,8 @@ export const styleOf=id=>Object.keys(characters).find(k=>characters[k].includes(
 // car needs between the other one and the edge. leader.js uses the first four, too.
 export const FIGHT={guard:[5,24],dive:[4,26],beside:4.6,room:2.3,most:3.4,car:1.9};
 
+/** How much more of the grip he has a driver dares to use in a fight. The car stays the same. */
+export const EDGE=.04;
 /** The hole a car leaves in the air, for everyone alike: the share of the drag that is gone behind it. */
 export const TOW={most:.35,from:4,to:28,half:1.8};
 export function tow(car,others){
@@ -41,10 +43,11 @@ export function tow(car,others){
  return best;
 }
 
-/** `line` from racingLine(), `limit(i)` how fast he may be at a point, `standing()` tells {place,of,left,danger,stakes} of the moment. */
+/** `line` from racingLine(), `limit(i)` how fast he may be at a point, `standing()` tells {place,of,left,danger,stakes} of the moment, and by the kind of the
+ * race `lap`: metres to the line of this lap, `last`: whether it is the last one, `out`: whether somebody goes out there, `trap`: metres to the next radar. */
 export function racecraft({line,limit,driver,style='balanced',snow,random,standing=()=>null}){
  const S=styles[style]||styles.balanced,n=line.x.length,bold=driver.bold||0,risk=S.risk*(snow?.5:1),will=(.25+.75*bold)*(snow?.6:1); // on snow every change of line costs grip, so he picks his moments
- let wait=random()*LOOK,next=0,plan=null,front=null,rear=null,stress=0,place=null,lost=0,move=null,last=null,squeezed=false,beside=0;
+ let wait=random()*LOOK,next=0,plan=null,front=null,rear=null,place=null,lost=0,move=null,last=null,squeezed=false,beside=0,itch=0,heat=0;
  /** Where somebody is on the road: metres ahead and his place across it, or null when he is not on this part of it. */
  function locate(o,car,i,own){
   const dx=o.x-car.x,dz=o.z-car.z;if(dx*dx+dz*dz>3600)return null;
@@ -63,37 +66,35 @@ export function racecraft({line,limit,driver,style='balanced',snow,random,standi
  }
  function look(car,i,near){
   const speed=Math.abs(car.speed),own=(car.x-line.x[i])*line.cz[i]-(car.z-line.z[i])*line.cx[i],me=(car.x-line.x[i])*line.cx[i]+(car.z-line.z[i])*line.cz[i]+line.off[i];
-  front=rear=null;let tight=false;
+  front=rear=null;
   for(const o of near){
    if(!(o.speed>3))continue; // whoever stands is an obstacle, not a rival
    const a=locate(o,car,i,own);if(!a)continue;
-   if(Math.abs(a.gap)<10)tight=true;
    if(a.gap>3&&a.gap<Math.max(FIGHT.dive[1],speed*1.4)){if(!front||a.gap<front.gap)front=a}
    else if(a.gap<-3&&-a.gap<FIGHT.guard[1]&&a.closing<4){if(!rear||a.gap>rear.gap)rear=a}
   }
-  stress=clamp(stress+(tight?LOOK/6*(rear&&-rear.gap<10?1.3:1):-LOOK/8),0,1);
-  // How much a place is worth now: the last 400 metres, the last one of a knock-out, a place he has just lost, the lead.
+  heat=clamp(heat+(front&&front.gap<FIGHT.dive[1]||rear&&rear.gap>-14||lost?LOOK:-LOOK),0,1);
+  // The longer he has been held up, the surer he is to try something.
+  itch=clamp(itch+(front&&front.gap<FIGHT.dive[1]?LOOK:-LOOK/2),0,12);
+  // How much a place is worth now: the last 400 metres, a place he has just lost, the lead. In laps there is time: he waits for a mistake
+  // and presses until the last one. In a knock-out only the last place at the line of a lap counts, so there everybody fights for it.
   const s=standing();let hunger=1,hold=1;
   if(s){
    if(place!==null&&s.place>place)lost=8;place=s.place;lost=Math.max(0,lost-LOOK);
-   const end=s.left<400?.25:0;
-   hunger=(1+end+(s.place===s.of?.15:0)+(lost?.3:0)+(s.danger?.5:0))*s.stakes;
-   hold=(1+end+(s.place===1?.3:0)+(s.danger?.5:0))*s.stakes;
+   const end=s.left<400||s.out&&s.lap<350?.25:0,patient=s.lap!=null&&!s.last&&!s.out?.75:1;
+   hunger=(1+end+(s.place===s.of?.15:0)+(lost?.3:0)+(s.danger?s.lap<600?.7:.3:0))*s.stakes*patient;
+   hold=(1+end+(s.place===1?.3:0)+(s.out&&s.place===s.of-1?.5:0))*s.stakes;
   }
   while(next<line.corners.length&&line.corners[next].to<i)next++;
   const corner=line.corners[next]||null,far=corner?(corner.from-i)*STEP:Infinity;
+  if(plan&&!plan.kind&&(plan.age+=LOOK)>3){plan.age=0;plan.attack=random()} // on a long straight he thinks again
   if(!plan||plan.corner!==corner){
    if(plan?.kind)last={o:plan.o,kind:plan.kind};
    // The dice of this bend. What he will do still depends on what he finds there.
-   plan={corner,attack:random(),defend:random(),mood:random(),kind:plan?.kind==='pass'&&far>60?'pass':null,o:plan?.o,way:plan?.way,slip:null,judged:false,open:false};
+   plan={corner,attack:random(),defend:random(),mood:random(),kind:plan?.kind==='pass'&&far>60?'pass':null,o:plan?.o,way:plan?.way,open:false,age:0};
   }
   const near_=Math.max(35,speed*2.4),{side}=corner||{side:1};
-  // Under pressure he sometimes gets a bend wrong, the good ones seldom.
-  if(corner&&!plan.judged&&far<near_*.6){
-   plan.judged=true;const hard=plan.kind==='dive'||plan.kind==='outside'?1.5:plan.kind==='guard'?1.25:1;
-   if(random()<Math.min(.2,stress*driver.slip*1.3*S.nerve*hard))plan.slip=['late','wide','exit'][Math.floor(random()*3)];
-  }
-  const attacks=()=>{const open=opening(front,corner);plan.open||=open;return plan.attack<Math.min(.97,S.attack*will*hunger*(open?1.6:S.waits))};
+  const attacks=()=>{const open=opening(front,corner);plan.open||=open;return plan.attack<Math.min(.97,S.attack*will*hunger*(open?1.6:S.waits)*(1+itch/8))};
   // A plan ends when there is nobody left it was made for.
   const him=plan.kind&&(front?.o===plan.o?front:rear?.o===plan.o?rear:null);
   if(plan.kind==='pass'){
@@ -113,15 +114,17 @@ export function racecraft({line,limit,driver,style='balanced',snow,random,standi
   // The other one cuts back behind him on the way out: he closes the inside once more, but never beside him.
   if(plan.kind==='guard'&&(!rear&&!him||i>corner.apex))plan.kind=rear&&i<=corner.to&&rear.gap<-5.5&&rear.gap>-14&&(rear.lat-me)*side>.8&&!plan.shut?(plan.shut=true,'shut'):plan.kind==='guard'&&i>corner.apex?null:plan.kind;
   if(plan.kind)return;
+  // A radar counts the speed and not the place: up to it he keeps to the fastest line and uses at most the hole in the air.
+  const trap=s?.trap<Math.max(90,speed*4);
   const before=corner&&i<corner.from;
   // Between two cars he looks after the one that matters more.
   const chase=front&&(!rear||front.gap*S.defend*hold<-rear.gap*1.4*S.attack*hunger);
-  if(rear&&!chase&&before&&!plan.guarded&&far<Math.max(45,speed*3.2)&&-rear.gap>FIGHT.guard[0]){
+  if(rear&&!trap&&!chase&&before&&!plan.guarded&&far<Math.max(45,speed*3.2)&&-rear.gap>FIGHT.guard[0]){
    plan.guarded=true; // one move, and he keeps to it
    if(plan.defend<Math.min(.97,S.defend*(.3+.7*bold)*(snow?.7:1)*hold)){plan.kind='guard';plan.o=rear.o;return}
   }
   // Too late to close the door: he takes the bend wide and cuts back on the way out.
-  if(rear&&!chase&&before&&far<near_&&-rear.gap<=FIGHT.guard[0]+1&&rear.closing<-.5&&(rear.lat-me)*side>1.2&&plan.defend<S.defend*will*hold){plan.kind='cross';plan.o=rear.o;plan.lat=rear.lat;return}
+  if(rear&&!trap&&!chase&&before&&far<near_&&-rear.gap<=FIGHT.guard[0]+1&&rear.closing<-.5&&(rear.lat-me)*side>1.2&&plan.defend<S.defend*will*hold){plan.kind='cross';plan.o=rear.o;plan.lat=rear.lat;return}
   if(!front)return;
   if(far>=near_){
    // Changing over takes a piece of straight road: in a sweep his tyres have enough to do.
@@ -138,7 +141,7 @@ export function racecraft({line,limit,driver,style='balanced',snow,random,standi
    if(!snow&&speed>14&&front.gap>5){Object.assign(plan,{kind:'draft',o:front.o,lat:front.lat})}
    return;
   }
-  if(corner&&i<=corner.apex&&front.gap<FIGHT.dive[1]){
+  if(!trap&&corner&&i<=corner.apex&&front.gap<FIGHT.dive[1]){
    const go=attacks(),k=clamp(front.k,i,Math.max(i,corner.apex)),at=(inside(k,side)-front.lat)*side,out=(front.lat-(side>0?line.low[k]:line.high[k]))*side;
    // How far behind he will still be where the bend begins, if he brakes as late as he dares.
    const behind=front.gap-front.closing*Math.max(0,far)/Math.max(5,speed)-1-2.5*bold*risk,tried=last?.o===front.o?last.kind:null,ease=plan.open?2:0;
@@ -163,7 +166,7 @@ export function racecraft({line,limit,driver,style='balanced',snow,random,standi
  }
  return {
   /** What he is doing about the others: 'guard', 'shut', 'dive', 'outside', 'cross', 'pass', 'draft', 'press', 'room' or null. */
-  get move(){return move},get stress(){return stress},get slip(){return plan?.slip||null},
+  get move(){return move},
   /** Every step: metres beside the racing line, or null when there is nothing to fight for. `j` is the point he aims at, `bias` where he is now. */
   aim(dt,car,i,j,near,bias){
    move=null;
@@ -183,13 +186,12 @@ export function racecraft({line,limit,driver,style='balanced',snow,random,standi
     else if(kind==='press')wish=clamp(edge(plan.lat+side*.9),-1.8,1.8);
     if(wish===null)move=null;
    }
-   if(plan?.slip==='wide'&&corner&&i>=corner.from-4&&i<=corner.to)wish=(wish??0)-corner.side*.8;
-   // Beside each other there is a car's width between them, whatever he is up to.
+   // Beside each other there is a car's width between them, whatever he is up to, and he stays in his lane until they are apart.
    const f=Math.sin(car.dir),g=-Math.cos(car.dir);let want=wish??0,held=false;squeezed=false;beside=0;
    if(car.speed>4)for(const o of near){
     const dx=o.x-car.x,dz=o.z-car.z,along=dx*f+dz*g,aside=dz*f-dx*g,apart=Math.abs(aside);
     if(Math.abs(along)>=FIGHT.beside+.8||apart>=FIGHT.room+2.2||apart<=1.2)continue;
-    beside=Math.sign(aside);
+    beside=Math.sign(aside);if(wish===null&&!held)want=bias;
     // Where they will be in half a second counts, so that he gives way before they touch and not after. Whoever is ahead owns the
     // road: to somebody whose nose is only at his door he leaves a little less.
     const right=Math.sign(aside),drift=(o.speed*Math.sin(o.dir+(o.slip||0)-car.dir)-car.speed*Math.sin(car.slip||0))*right,first=along<-1.2;
@@ -197,22 +199,16 @@ export function racecraft({line,limit,driver,style='balanced',snow,random,standi
     const most=right>0?Math.max(need,end):Math.min(need,end);
     if((want-most)*right>.15){want=most;held=true;if((end-need)*right>.3&&along>1.2)squeezed=true}
    }
-   if(held){move='room';return want}
+   if(held||beside&&wish===null){move='room';return want}
    return wish;
   },
   /** The side somebody is beside him on: 1 right, -1 left, 0 nobody. Towards him he moves only gently. */
   get beside(){return beside},
+  /** 0 to 1: how hard he is fighting now, see EDGE. */
+  get heat(){return heat},
   /** How much a bend costs him off his line, 0 to 1: on the inside he has to turn more sharply, on the outside hardly. */
-  cost(bias){const c=plan?.corner;return Math.min(.9,Math.abs(bias)/1.8)*(c&&bias*c.side<0?plan.kind==='cross'?0:.35:1)},
-  /** How the pressure shows in his speed: points of the line by which he brakes too late, and the share of it he has on the way out. */
-  fault(i){
-   if(squeezed)return YIELD; // no road left on his side: he lets the other one go first
-   const c=plan?.corner,k=plan?.slip;if(!c||!k)return NONE;
-   if(k==='late'&&i<c.from+2)return LATE;
-   if(k==='exit'&&i>c.apex)return DULL;
-   return NONE;
-  }
+  cost(bias){const c=plan?.corner;return Math.min(.6,Math.abs(bias)/2.6)*(c&&bias*c.side<0?plan.kind==='cross'?0:.35:1)},
+  /** The share of his speed he keeps: with no road left on his side he lets the other one go first. */
+  get yields(){return squeezed?.88:1}
  };
 }
-export const NONE={late:0,pace:1}; // no fault
-const LATE={late:3,pace:1},DULL={late:0,pace:.93},YIELD={late:0,pace:.88};
