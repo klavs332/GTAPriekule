@@ -543,10 +543,14 @@
    <div id="introVersus"></div>
    <div id="introTrack"><p><b id="introCourse"></b><span id="introLength"></span></p><div><canvas id="introMap" width="840" height="400" aria-label="Trase"></canvas></div></div>
    <div id="introPrize"><svg><use href="#cup-icon"/></svg><b id="introWin"></b><small id="introGet"></small><em id="introPay"></em></div>
-   <button id="introAll" hidden><svg><use href="#people-icon"/></svg><span>Aicināt visus, kas tagad brauc</span></button>
+   <div id="introMore" hidden><button id="introCar"><svg><use href="#car-icon"/></svg><span>Izvēlēties auto</span></button><button id="introAll"><svg><use href="#people-icon"/></svg><span>Aicināt visus</span></button></div>
    <dl id="introFacts"></dl>
    <label id="ghostChoice" hidden><input type="checkbox" id="ghostOn"> Braukt pret savu labāko braucienu</label>
    <div class="actions"><button id="introBack">Atpakaļ</button><button id="introWait" class="gold">Pagaidīt līdz naktij</button><button id="introGo" class="gold">Uz startu</button></div>
+ </div>
+ <div id="carPick" hidden class="card">
+   <div class="head"><div><div class="city" id="carPickFor"></div><h1>Izvēlies auto</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div id="carRows" class="choice"></div>
  </div>
  <div id="studs" hidden class="card">
    <div class="head"><div><div class="city">Gramzdas ledus aplis</div><h1>Uzmontēt ziemenes?</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>

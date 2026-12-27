@@ -796,7 +796,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,pa
   // or in a room to that room alone. Whoever comes along gets the code of a new winter room, loads the page there, and when all have arrived they start.
   const tours=new Set(),period=k=>meet[k]??MEET[k];
   const tourFor=room=>[...tours].find(g=>!g.room||g.room===room);
-  const touring=g=>({t:'rt',no:g.no,by:g.by,name:g.in.get(g.by).name,r:g.r,left:Math.max(0,Math.round(g.at-performance.now())),in:[...g.in.keys()]});
+  const touring=g=>({t:'rt',no:g.no,by:g.by,name:g.in.get(g.by).name,r:g.r,...g.drive&&{drive:g.drive},left:Math.max(0,Math.round(g.at-performance.now())),in:[...g.in.keys()]});
   const invited=(g,m,except)=>{const data=frame(JSON.stringify(m));for(const c of clients)if(c.room&&(!g.room||c.room===g.room)&&!except?.has(c.id))write(c,data)};
   function board(g,c){
     if(c.meet||c.tour||g.in.size>=LIMIT.grid)return;
@@ -833,7 +833,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,pa
       if(g)return board(g,c);
       if(c.toured>now)return send(c,{t:'rt',no:0,end:'velak'});
       c.toured=now+period('again');
-      const next={no:races++,r:m.r,title:TOURS[m.r],room:c.room.town?null:c.room,by:c.id,at:now+period('tour'),in:new Map()};
+      const next={no:races++,r:m.r,title:TOURS[m.r],drive:['AWD','RWD','FWD'].includes(m.drive)?m.drive:null,room:c.room.town?null:c.room,by:c.id,at:now+period('tour'),in:new Map()};
       tours.add(next);board(next,c);
     }else if(!g||g.no!==m.no)return;
     else if(m.in===1)board(g,c);

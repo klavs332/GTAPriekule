@@ -387,7 +387,7 @@ test('A race in the winter: everyone in the game is asked, whoever comes along m
     const a=await come('Anna'),w=await come('Ziema',{town:true},true),r=await come('Istaba',{room:'SAVEJIE'}),q=await come('Cits',{room:'SAVEJIE'});
     for(const r of ['velta','../x',5,null,'constructor'])a.send({t:'rt',r});
     a.send({t:'rt',r:'gramzda'});
-    const call=await w.get(open);assert.deepEqual([call.by,call.name,call.r,call.in],[a.id,'Anna','gramzda',[a.id]]);assert.ok(call.left>55000);
+    const call=await w.get(open);assert.deepEqual([call.by,call.name,call.r,call.in],[a.id,'Anna','gramzda',[a.id]]);assert.ok(call.left>55000&&!('drive' in call));
     assert.equal((await r.get(open)).no,call.no);const late=await come('Vēlais');assert.equal((await late.get(open)).no,call.no);assert.equal(await going(),1,'no release meanwhile');
     a.send({t:'rt',no:call.no,go:1});w.send({t:'rt',no:call.no,go:1}); // alone, and by somebody else
     w.send({t:'rt',r:'gramzda'}); // two calls at once are one
@@ -411,7 +411,7 @@ test('A race in the winter: everyone in the game is asked, whoever comes along m
     q.send({t:'rt',r:'gramzda'});const three=await r2.get(m=>open(m)&&m.by===q.id).catch(()=>null);assert.equal(three,null,'a call in a room stays there');
     q.send({t:'rt',r:'gramzda'});q.ws.close();
     late.send({t:'rt',r:'gramzda'});assert.equal((await late.get(gone)).end,'velak','not one call after the other');
-    r2.send({t:'rt',r:'gramzda'});const four=await a2.get(m=>open(m)&&m.by===r2.id);a2.send({t:'rt',no:four.no,in:1});await r2.get(m=>open(m)&&m.in.length===2);r2.ws.close();
+    r2.send({t:'rt',r:'gramzda',drive:'AWD'});const four=await a2.get(m=>open(m)&&m.by===r2.id);assert.equal(four.drive,'AWD');a2.send({t:'rt',no:four.no,in:1});await r2.get(m=>open(m)&&m.in.length===2);r2.ws.close();
     assert.equal((await a2.get(m=>open(m)&&m.by===a2.id)).in.length,1,'it goes on without the one who called');a2.send({t:'rt',no:four.no,in:0});assert.equal((await a2.get(gone)).end,'atsauc');
   }finally{await s.stop()}
 });
