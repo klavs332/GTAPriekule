@@ -65,7 +65,7 @@ const calendar=[
  {id:'uguns',by:'eduards',type:'sprints',name:'Uguns līkumi',level:'Dienā un naktī',talk:'diena',after:0,prize:400,again:250,lost:40},
  {id:'drifts1',by:'eduards',type:'drifts',name:'Drifts 1',level:'Dienā un naktī',talk:'drifti',after:0,prize:350,again:210,lost:40},
  {id:'diena1',name:'Pirmais izaicinājums',level:'Dienā un naktī',talk:'diena',after:0,prize:250,again:200,lost:40},
- {id:'gramzda',type:'aplis',winter:true,name:'Gramzdas ledus aplis',level:'3 apļi pa ledu · tikai ziemā',talk:'diena',after:0,prize:450,again:300,lost:50},
+ {id:'gramzda',type:'aplis',winter:true,name:'Gramzdas ledus aplis',level:'3 apļi pa ledu · ziemā',talk:'diena',after:0,prize:450,again:300,lost:50},
  {id:'vecpils',type:'aplis',name:'Vecpils autokross',level:'3 apļi pa mālu',away:true,talk:'diena',after:0,prize:450,again:300,lost:50},
  {id:'diena2',name:'Dienvidu izrāviens',level:'Dienā un naktī',talk:'diena',after:2,prize:450,again:300,lost:50},
  {id:'nakts1',night:true,name:'Pusnakts sprints',level:'Nakts · nelegāli',talk:'nakts',after:1,prize:350,again:250,lost:40},
@@ -85,7 +85,9 @@ const calendar=[
  {id:'drifts5',type:'drifts',name:'Lielais fināls',level:'Drifts · jāpārspēj visi trīs',talk:'drifti',after:7,prize:1000,again:480,lost:85},
  ...racers.map(({id,name,whom,ps,prize,again,by,track})=>({id,...by&&{by},type:'ielas',name:track||name,whom,ps,level:(track?name:'Ielas drags')+' · dienā un naktī',talk:'ielas',after:0,prize,again,lost:PAY.lost}))
 ];
-export const events=calendar.filter(e=>!e.winter||winter);
+export const events=calendar;
+/** A race for the other season: it waits in summer, too, and whoever starts it is taken to the winter, see winterRace() in game.js. */
+export const seasonal=e=>!!e.winter&&!winter;
 if(ALL_OPEN)for(const e of events)if(e.after)for(const k in MIDDLE)e[k]=Math.min(e[k],MIDDLE[k]);
 /** The second race of each boss. Those with a BMW drift, the others run a drag. */
 const seconds={arvids:['drags',200,80],velta:['aplis',250,90],eduards:['drifts',300,110],anda:['drags',400,140],dubults:['drifts',500,170],ligo:['drags',600,200],
@@ -115,7 +117,6 @@ export const common=e=>!e.boss&&!e.by&&e.type!=='ielas';
 export const isDrag=e=>e.type==='drags'||e.type==='ielas';
 /** Races won by points, where more is better, and not by time. */
 export const byPoints=e=>e.type==='drifts'||e.type==='radars';
-// Keep seasonal results in the save even when the race is unavailable.
 const all=()=>[...calendar,...ladder.flatMap(e=>rounds(e).filter(r=>r!==e))],find=id=>all().find(e=>e.id===id);
 /** Whose race this is, or undefined for an ordinary one. */
 export const bossOf=e=>e.boss?e:ladder.find(b=>b.id===e.of);
@@ -418,7 +419,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
    own(offer.kind);if(swap)c.sell(instead,offer.kind);
    s.money-=offer.price;deliver(offer.kind,offer.tuned);if(offer.paint)s.cars[offer.kind].krasa=offer.paint;house();c.store();return 'ok';
   },
-  open(id){const e=find(id),i=ladder.indexOf(bossOf(e));if(e.winter&&!winter)return false;return i>=0?i<s.beaten||i===s.beaten&&c.ready:ALL_OPEN||s.beaten>=e.after},
+  open(id){const e=find(id),i=ladder.indexOf(bossOf(e));return i>=0?i<s.beaten||i===s.beaten&&c.ready:ALL_OPEN||s.beaten>=e.after},
   /** Is this race won? Against the next boss only what has been won since the fight began counts. */
   won(id){const boss=bossOf(find(id));return boss&&boss===c.next()?rounds(boss).findIndex(e=>e.id===id)<fought(boss):s.wins[id]>0},
   /** The race against this boss that is to be driven now. A beaten one races in any order. */

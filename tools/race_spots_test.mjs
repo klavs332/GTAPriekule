@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:'src',contents:`export {raceSpots,nearRace,RING} from './race-spots.js';export {kinds,kindOf,signSVG} from './race-kinds.js';export {events,typeName,career} from './career.js';
+const out=await build({stdin:{resolveDir:'src',contents:`export {raceSpots,nearRace,RING} from './race-spots.js';export {kinds,kindOf,signSVG} from './race-kinds.js';export {events,typeName,career,seasonal} from './career.js';
  export {routes} from './routes.js';export {courses,gridOf} from './together.js';
  export {surface,wheelGround,onPond,specs} from './town.js';export {gripOn} from './dynamics.js';
  export {tuned} from './tuning.js';export {PACKED_ICE} from './gramzda-ice.js';
@@ -73,7 +73,7 @@ test('Beside every start of a street drag a person waits with his car, off the a
  }
 });
 
-test('Gramzdas ledus aplis is on the frozen quarry only in winter',async()=>{
+test('Gramzdas ledus aplis is driven on the frozen quarry in winter and waits on the road beside it in summer',async()=>{
  globalThis.location={search:'?ziema',pathname:'/'};
  let W;
  try{W=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64')+'#winter')}
@@ -95,9 +95,12 @@ test('Gramzdas ledus aplis is on the frozen quarry only in winter',async()=>{
  const car=W.specs.golf3,hold=spec=>W.gripOn(spec.tyre,W.PACKED_ICE,true);
  assert.ok(Math.abs(hold(W.tuned(car,{radzes:true}))/hold(car)-1.8)<1e-6);
  for(const place of W.gridOf(r))assert.ok(W.wheelGround({...place,kind:'golf3'}).every(g=>g===W.PACKED_ICE));
- assert.ok(!G.routes[id]&&!G.courses.some(o=>o.id===id)&&!spots.some(o=>o.id===id));
+ assert.ok(!G.routes[id]&&!G.courses.some(o=>o.id===id));
+ const ashore=spots.find(o=>o.id===id),q=G.closest(ashore.x,ashore.z,true);
+ assert.ok(q.d<.1&&q.s.r.dirt&&ashore.loose&&!G.onPond(ashore.x,ashore.z)&&far(ashore,r.start)<100);
+ assert.ok(G.seasonal(ashore.event)&&!W.seasonal(spot.event));
  const summer=G.career({saved:JSON.stringify({wins:{[id]:2},best:{[id]:212}})});
- assert.ok(!summer.open(id));
+ assert.ok(summer.open(id));
  const winter=W.career({saved:JSON.stringify(summer.state)});
  assert.equal(winter.state.wins[id],2);assert.equal(winter.state.best[id],212);
 });
