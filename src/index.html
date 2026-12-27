@@ -297,6 +297,13 @@
       <button id="rebuild"><span>Atjaunot ceļmalas objektus<small>Nogāztie koki un stabi atkal stāv</small></span><kbd data-bind="rebuild">B</kbd></button>
       <button id="zeroTrip"><span>Atiestatīt brauciena skaitītāju<small>Metri zem spidometra sākas no nulles</small></span><kbd data-bind="trip">J</kbd></button>
      </div>
+     <details id="installHelp" hidden>
+      <summary>Instalēt spēli</summary>
+      <p>Pievieno spēles ikonu ātrai palaišanai. Pirms instalēšanas saglabā progresu kontā.</p>
+      <button id="installNow" class="gold" hidden>Instalēt spēli</button>
+      <ol id="installSteps"></ol>
+      <button id="haveIcon" class="edge">Man jau ir ikona</button>
+     </details>
     </section>
     <section data-on="vadiba">
      <div id="steerSetting" class="block" hidden><b id="steersTitle">Stūrēšana</b><div id="steers" role="group" aria-labelledby="steersTitle"></div></div>
@@ -644,15 +651,6 @@
 </section>
 <main id="front" hidden>
  <img src="data:image/webp;base64,/*MAP*/" alt=""><img id="startHouses" src="data:image/webp;base64,/*HOUSES*/" alt="">
- <div id="install" hidden>
-  <section aria-labelledby="installTitle">
-   <header><img id="installIcon" width="64" height="64" alt=""><div><h1>NFS Priekule</h1><h2 id="installTitle">Instalē spēli</h2></div></header>
-   <p id="installStatus" role="status">Lai spēlētu, atver NFS Priekule no lietotnes ikonas. Pārlūka cilnē spēle nesākas.</p>
-   <ol id="installSteps" hidden></ol>
-   <button id="installNow" class="gold" hidden>Instalēt spēli</button>
-   <a id="installLink" href="https://nfspriekule.lv/" hidden>Atvērt nfspriekule.lv instalēšanai</a>
-  </section>
- </div>
  <div id="startScroll"><div id="startFrame"></div></div>
  <div id="startDock"></div><div id="startMenu" role="tablist" aria-label="Sadaļas"></div>
 </main>

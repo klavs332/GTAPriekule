@@ -17,7 +17,7 @@
 
 ## Vadība
 
-Telefonā un datorā instalē spēli un atver to no ikonas. Pārlūka cilnē ir instalēšanas pamācība.
+Spēlē pārlūkā vai atver spēli no ikonas. Lai pievienotu ikonu, sākuma lapā izvēlies **Spēle** (telefonā **Vēl → Spēle**) vai pauzē **Iestatījumi → Spēle → Instalēt spēli**. Ja pārlūks neatpazīst instalēto spēli, spied **Man jau ir ikona**.
 
 Sākuma lapā var ierakstīt vārdu, izvēlēties laiku, saglabāto spēli, istabu, grafiku, skaņu, grūtību un kontu. **Spēlēt** vai **Enter** sāk braukt. Taustiņus, pults pogas un USB stūri maina tikai spēlē.
 

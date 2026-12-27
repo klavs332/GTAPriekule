@@ -24,7 +24,7 @@ const steps={
  edge:['Edge izvēlnē <b>•••</b> atver <b>Lietotnes</b>.','Izvēlies <b>Instalēt šo vietni kā lietotni</b> un apstiprini.'],
  desktop:['Atver šo lapu pārlūkā <b>Chrome</b> vai <b>Edge</b>.','Adreses joslā nospied instalēšanas ikonu un izvēlies <b>Instalēt</b>.','Ja ikonas nav, Chrome izvēlnē <b>⋮</b> pie kopīgošanas iespējām izvēlies <b>Instalēt lapu kā lietotni</b>.']
 };
-// The same equipment on the installation page and in the desktop controls tab.
+// Equipment in the desktop controls tab.
 export const pcGear=`<div class="pcGear">
  <h3>Vadība datorā</h3>
  <ul>
@@ -36,25 +36,24 @@ export const pcGear=`<div class="pcGear">
  <p>Pievieno pulti un nospied jebkuru pogu. Lai iestatītu simulatora aprīkojumu, spēlē atver <b>Esc → Iestatījumi → Vadība</b>.</p>
 </div>`;
 const $=id=>document.getElementById(id);
-export function showInstall(){
- const root=$('front'),button=$('installNow'),list=$('installSteps'),status=$('installStatus');
- $('load').hidden=true;
- $('startScroll').hidden=$('startDock').hidden=$('startMenu').hidden=true;
- $('installIcon').src=document.querySelector('link[rel=icon]').href;
- $('install').querySelector('section').insertAdjacentHTML('beforeend',pcGear);
- $('install').hidden=root.hidden=false;
- if(location.protocol==='file:'||!window.isSecureContext){
-  $('installLink').hidden=false;
-  return;
- }
- list.innerHTML=steps[platform()].map(s=>'<li><span>'+s+'</span></li>').join('');
- const paint=()=>{button.hidden=!window.installOffer;list.hidden=!button.hidden};
+// The browser and its installed app may share storage. On iOS they can be separate,
+// so the player can also hide the instructions in the browser.
+export function setupInstall(){
+ const help=$('installHelp'),button=$('installNow'),list=$('installSteps'),key='nfs-ikona';
+ let added=false;
  const done=()=>{
-  window.installOffer=null;
-  button.hidden=list.hidden=true;
-  $('installTitle').textContent='Atver spēli no ikonas';
-  status.textContent='Pēc instalēšanas aizver šo cilni un atrodi NFS Priekule ikonu savā ierīcē.';
+  added=true;help.hidden=true;window.installOffer=null;
+  try{localStorage.setItem(key,'1')}catch{}
  };
+ if(installed())return done();
+ if(location.protocol==='file:'||!window.isSecureContext)return;
+ try{added=!!localStorage.getItem(key)}catch{}
+ const paint=()=>{
+  help.hidden=installed()||added;
+  button.hidden=!window.installOffer;list.hidden=!button.hidden;
+ };
+ list.innerHTML=steps[platform()].map(s=>'<li>'+s+'</li>').join('');
+ $('haveIcon').onclick=done;
  button.onclick=async()=>{
   const offer=window.installOffer;if(!offer)return;
   window.installOffer=null;button.hidden=true;
@@ -66,7 +65,7 @@ export function showInstall(){
  };
  window.addEventListener('beforeinstallprompt',paint);
  window.addEventListener('appinstalled',done);
- // Chrome can move this same page into the new app window after installation.
- matchMedia('(display-mode: standalone)').addEventListener?.('change',e=>{if(e.matches)location.reload()});
+ window.addEventListener('storage',e=>{if(e.key===key&&e.newValue)done()});
+ matchMedia('(display-mode: standalone)').addEventListener?.('change',e=>{if(e.matches)done()});
  paint();
 }

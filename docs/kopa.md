@@ -12,9 +12,9 @@
 
 ## Sākuma lapa
 
-Android, iPhone un datorā spēle jāatver instalētās lietotnes logā. `src/loader.js` pirms sākuma lapas un tiešajām saitēm pārbauda `display-mode: standalone` vai iPhone pazīmi `navigator.standalone`. Pārlūka cilnē `src/install.js` rāda instalēšanas soļus vai pārlūka piedāvāto pogu. Pilnekrāns, instalēšanas apstiprinājums, istabas saite un `?xbox` šo pārbaudi neapiet. Arī vienā failā iebūvēto kodu palaiž tikai pēc šīs pārbaudes. Xbox konsolei Edge paliek pieejams, jo instalēšanu atbalsta tikai daļa ierīču.
+Spēlēt var gan pārlūkā, gan no ikonas. Instalēšanas pamācība ir sākuma lapas sadaļā **Spēle** un pauzē pie **Iestatījumi → Spēle**. `src/install.js` pielāgo soļus ierīcei un izmanto pārlūka instalēšanas piedāvājumu tikai pēc pogas nospiešanas. Lietotnē (`display-mode: standalone` vai `navigator.standalone`), pēc instalēšanas un pēc **Man jau ir ikona** pamācību paslēpj. Izvēli saglabā šajā pārlūkā (`nfs-ikona`). Xbox konsolei ir sava sadaļa.
 
-Instalēšanas ekrānā un datora sākuma lapas sadaļā **Vadība** redzama stūre, pedāļi, rokasbremze un spēļu pults. Kā tās pieslēgt un iestatīt, skaties [vadiba.md](vadiba.md).
+Datora sākuma lapas sadaļā **Vadība** redzama stūre, pedāļi, rokasbremze un spēļu pults. Kā tās pieslēgt un iestatīt, skaties [vadiba.md](vadiba.md).
 
 Atverot spēli bez saites uz vietu vai istabu, vispirms ir sākuma lapa (`#front`). Kamēr spēlētājs raksta vārdu un iestata, fonā notiek vieglais darbs: lejupielāde, spēles koda palaišana un soļi no `src/ahead.js` (auto modeļi, zemes attēli, lapotnes, koku formas, māju virsmas, ievērojamās ēkas). Datorā pēc tam turpat top arī pilsēta (`makeWorld`) un tās šeideri (`shadersAhead()` failā `src/world.js`): īstā datorā no 41 s ielādes 37 s bija šeideri un tikai 3 s pilsēta. Telefonā pilsētu būvē tikai pēc **Spēlēt**, jo citādi lapa bremzētu. Pēc klikšķa ielādes ekrāns parāda to, kas vēl nav gatavs.
 
@@ -41,11 +41,11 @@ Xbox konsolē `src/loader.js` izvēlas `/manifest.webmanifest?xbox`. Ja pārlūk
 
 Pārlūks progresu glabā katrai adresei atsevišķi, tāpēc parasts redirect viesiem to pazaudētu. Ar `PARCELTS=1` serveris vecajā adresē `priekule.autobums.lv` spēles vietā dod mazu lapu (`movePage` failā `server/server.mjs`). Tā paņem visu no pārlūka krātuves un aizsūta aiz saites `#`, ko serveris neredz. `src/move-in.js` jaunajā adresē to ieraksta, pirms kaut kas cits lasa krātuvi. Jau iesāktu karjeru vai kontu nepārraksta, un vecajā adresē nekas netiek dzēsts.
 
-- Ienākot pa veco saiti, 6,4 sekundēs tumši zilajam BMW E46 Priekules aplī nomaina priekšējo numurzīmi. Uz vecās ir priekule.autobums.lv, uz jaunās nfspriekule.lv. Ja pārlūks aizliedz skaņu, video sākas klusi un skaņu var ieslēgt ar pogu. Pāriet uzreiz var ar **Izlaist**, klikšķi uz jaunās adreses vai **Esc**. Ja kustība ir samazināta vai video nevar atskaņot, adresi rāda nekustīgi 2,2 s. Ja ielāde iestrēgst, pāreja notiek pēc 9 s.
+- Pirmoreiz pārlūkā atverot veco saiti, 6,4 sekundēs tumši zilajam BMW E46 Priekules aplī nomaina priekšējo numurzīmi. Uz vecās ir priekule.autobums.lv, uz jaunās nfspriekule.lv. Ja pārlūks aizliedz skaņu, video sākas klusi un skaņu var ieslēgt ar pogu. Pāriet uzreiz var ar **Izlaist**, klikšķi uz jaunās adreses vai **Esc**. Ja kustība ir samazināta vai video nevar atskaņot, adresi rāda nekustīgi 2,2 s. Ja ielāde iestrēgst, pāreja notiek pēc 9 s.
 - Video ar skaņu ir `server/numurzimes.mp4` (1920 × 1080, 25 kadri sekundē). Tajā izmantots [spēles E46 sedans ar M buferi](auto.md#auto-un-ziema) un [spēles karte](avoti.md#datu-avoti-un-licences). `tools/pack.mjs` to pievieno servera multivides faila beigās. Video nav radio sarakstā, un spēles lapa to neielādē.
 - Kas pirmo reizi atver uzreiz jauno adresi, vienreiz aiziet uz veco un atpakaļ (`/parcelt`). Ja vecā neatbild 3 s, spēle turpina bez tās.
-- Animāciju redz arī no vecās ikonas, vienu reizi (`priekule-adrese-video`), un tad spēle turpinās turpat. Kas uzreiz atver jauno adresi un vecajā ir spēlējis, to redz ceļā pēc progresa (`/parcelt`). Jauns spēlētājs to neredz.
-- Sākuma ekrāna ikona paliek vecajā adresē (`?ikona=1`) ar savu progresu un lietotnes logu, citādi `installed()` tur prasītu instalēt no jauna. Instalēta spēle jaunajā adresē uz veco arī neiet. iPhone katrai ikonai ir sava krātuve, tāpēc jaunā ikonā progress pats neatnāktu, vajag kontu.
+- Pirms animācijas sākuma vecā adrese saglabā atzīmi `priekule-adrese-video`. Pārlādējot, atkārtoti atverot saiti vai tad, ja atzīmi nevar saglabāt, pāriet uzreiz. Atverot jauno adresi, arī progresa pārcelšana (`/parcelt`) notiek bez animācijas un atzīmes.
+- Vecā sākuma ekrāna ikona uzreiz atver spēli vecajā adresē (`?ikona=1`) ar savu progresu. Instalēta spēle jaunajā adresē uz veco arī neiet. iPhone katrai ikonai ir sava krātuve, tāpēc pirms jaunas ikonas pievienošanas saglabā progresu kontā.
 - Firefox saitē ņem līdz 1 MB. Ja ir vairāk, garākie spoki paliek vecajā adresē.
 - Ieslēdz `sudo sh server/domens.sh`, atceļ `sudo sh server/domens.sh atpakal`. Veco domēnu un tā sertifikātu patur.
 - Pārbaude: `node tools/testi.mjs move`.

@@ -38,6 +38,8 @@ export function summary(saved,car,names){
 export function startPage(facts){
  const root=$('front');
  if(straight(location.hash,location.search,session.get(SKIP))||!root)return null;
+ // Share one install offer between the two Spēle tabs.
+ const help=$('installHelp'),settings=help.parentElement;
  let storage=null;try{storage=localStorage}catch{}
  let store=saves(storage),tab=session.get(TAB)||'play',draft=store.read('name')||(xbox?guestName():''),lobby=false,gone=false,running=false,built=false,part=0,armed=0;
  const read=key=>store.read(key),save=(key,value)=>store.save(key,value);
@@ -161,6 +163,7 @@ export function startPage(facts){
   if(gone)return;
   const now=document.activeElement,name=now?.dataset?.set,value=now?.dataset?.value;
   $('startBody').innerHTML=(MORE.includes(tab)?button('‹ Vēl','data-tab="vel"','edge back'):'')+(tab==='play'?'':`<h2>${sections[tab][0]}</h2>`)+sections[tab][1]();$('startBody').dataset.tab=tab;
+  if(tab==='spele')$('startBody').append(help);
   for(const b of $('startTabs').children)b.setAttribute('aria-selected',String(b.dataset.tab===tab));
   for(const b of $('startMenu').children)b.setAttribute('aria-selected',String(b.dataset.tab===(MORE.includes(tab)?'vel':tab)));
   if(name)root.querySelector(`[data-set="${name}"][data-value="${value}"]`)?.focus();
@@ -240,6 +243,7 @@ export function startPage(facts){
   // A real click can grant fullscreen now. An emulated gamepad click may be denied, so keep playing in the window.
   if(fullAtStart())document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
   document.removeEventListener('fullscreenchange',fullLabel);
+  help.open=false;settings.append(help);
   clearInterval(asks);clearInterval(pads);root.hidden=true;$('startFrame').replaceChildren();$('load').hidden=false;
   for(const i of root.querySelectorAll('img'))i.removeAttribute('src'); // the map and its houses are 30 MB once unpacked
   setTimeout(release,40); // the loading screen is drawn first
