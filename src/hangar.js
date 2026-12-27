@@ -67,8 +67,11 @@ export function hangar(){
  const rim=new T.PointLight(0x90dfff,48,11),key=new T.PointLight(0xffdbac,54,12);scene.add(rim,key);
  const mark=new T.Mesh(new T.BoxGeometry(.13,.04,3.6),new T.MeshBasicMaterial({color:gold}));scene.add(mark);
  const small=silhouettes();scene.add(sample(small.material,'auto kopskatā'));
+ const empty=new T.Scene();empty.background=scene.background;
  let z,angle,at;
  return {scene,camera,
+  /** Nothing but the colour of the air: that needs no shader. */
+  dark(renderer){renderer.render(empty,camera)},
   clear(){cars.clear();at=z=undefined},
   draw(renderer,aspect,dt,index,list,model,wide){
    const target=bay(index),sign=target.side,goal=sign*(Math.PI/2+.42*Math.tanh(target.z/6));
