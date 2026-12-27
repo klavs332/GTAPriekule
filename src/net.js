@@ -241,6 +241,7 @@ export function network({badge,state,onPlayers,onSeason,onNotice,onErrand,onAlon
   player:id=>id===me?undefined:players.get(id),get mates(){return [...players.values()].filter(p=>p.id!==me)},
   /** A moment of the server's clock in that of this page, or null before the first word from there. */
   when:n=>offset===null?null:n+offset,get id(){return me},
+  get dev(){return players.get(me)?.dev===true},
   /** Tells the others what this player is busy with, a number from DOING. */
   doing(d){if(d===doing)return;doing=d;const p=players.get(me);if(p){p.doing=d;send({t:'d',d});changed()}},
   season(snow){send({t:'season',snow})},
