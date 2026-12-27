@@ -1,3 +1,4 @@
+import {hangar,bay} from './hangar.js';
 import {available} from './car-assets.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -156,10 +157,10 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
  }
  for(let i=0;i<count;i++)pose(i);
  const models=new Map(); // kind -> {auto,key,ready,at}
- let extra=null,outside=null;
+ let extra=null,outside=null,inside=null,index=-1,stock=[],queue=[];
  const keyOf=o=>o.kind+','+o.color+','+o.neon+','+(o.height||0)+','+(o.rims||0)+','+(o.kit||'')+','+(o.rimStyle||'')+','+(o.rimColor||'')+','+(o.offset||0)+','+(o.rearOffset??o.offset??0),fresh=o=>{const m=models.get(o.kind);return m?.key===keyOf(o)?m:null};
  let making=null; // the car being built, {key,o,work}
- function drop(kind){const m=models.get(kind);group.remove(m.auto.group);m.auto.dispose();models.delete(kind)}
+ function drop(kind){const m=models.get(kind);m.auto.group.removeFromParent();m.auto.dispose();models.delete(kind)}
  /** The model of this car, built if there is none, for `ms` at a time. Tells whether that is done. */
  function build(o,ms=Infinity){
   if(fresh(o)||!available(o.kind,true))return true;
@@ -169,7 +170,7 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
   const auto=work.made;making=null;auto.rust.value=o.rust||0;
   if(models.has(o.kind))drop(o.kind);
   models.set(o.kind,{auto,key,ready:prepare(auto.group),at:''});
-  for(const kind of [...models.keys()])if(models.size>KEEP&&kind!==extra?.kind&&!list.some(q=>q?.kind===kind))drop(kind);
+  for(const kind of [...models.keys()])if(models.size>KEEP&&!stock.some(o=>o?.kind===kind)&&kind!==extra?.kind&&!list.some(q=>q?.kind===kind))drop(kind);
   return true;
  }
  /** Puts a model that is ready into its place, or takes it out of the scene. Tells which one stands there. */
@@ -194,10 +195,32 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
   outside=stand(extra,YARD,seen,outside);
  }
  /** Those that still need a model: first the ones that stand here, last the one that is out. */
- const missing=()=>[...list.filter(o=>o&&!o.away),extra,...list.filter(o=>o?.away)].filter(o=>o&&!fresh(o));
+ const missing=()=>(index>=0?queue:[...list.filter(o=>o&&!o.away),extra,...list.filter(o=>o?.away),...stock]).filter(o=>o&&!fresh(o));
  const place=([u,y,v],to)=>{const [x,z]=spot(shop,u,v);return to.set(x,H(x,z)+y,z)},from=new T.Vector3(),to=new T.Vector3();
  const api={
   hold:null,shot:null,moved:null,cars,amount,
+  wide:false,
+  inventory(all){
+   stock=all;
+   for(const kind of models.keys())if(!stock.some(o=>o?.kind===kind)&&!list.some(o=>o?.kind===kind))drop(kind);
+   for(const o of all)if(o){
+    const m=fresh(o);if(m)m.auto.rust.value=o.rust||0;else if(models.has(o.kind))drop(o.kind);
+   }
+  },
+  focus(n){
+   index=n;
+   if(n<0){api.wide=false;inside?.clear();queue=[];return}
+   inside??=hangar();settle(false);
+   const p=bay(n),distance=i=>Math.hypot(bay(i).x-p.x,bay(i).z-p.z);
+   queue=stock.map((o,i)=>({o,d:distance(i)})).sort((a,b)=>a.d-b.d).map(x=>x.o).filter(Boolean);
+   for(const o of queue)available(o.kind,true);
+   wait=0;
+  },
+  interior(renderer,aspect,dt){
+   if(index<0)return false;
+   inside.draw(renderer,aspect,dt,index,stock,o=>{const m=fresh(o);return m&&!m.ready?m:null},api.wide);
+   return true;
+  },
   get filming(){return !!api.shot},
   set(next,labels=[]){
    next.forEach((o,i)=>{list[i]=o});
@@ -215,12 +238,12 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
   snap(i,value){amount[i]=wanted[i]=value;pose(i)},
   update(dt,x,z){
    const near=Math.hypot(shop.x-x,shop.z-z);
-   settle(near<SHOWN&&local(shop,x,z)[1]<back);
+   settle(index<0&&near<SHOWN&&local(shop,x,z)[1]<back);
    if(near>SEEN){if(near>FAR){making=null;for(const kind of [...models.keys()])drop(kind)}return}
    // One at a time, and the next one only when the last has all its shaders.
    if(making){const o=missing().find(o=>keyOf(o)===making.key);if(o)build(o,left());else making=null}
-   else if((wait-=dt)<=0){wait=.25;let busy=false;for(const m of models.values())if(m.ready){if(m.ready())m.ready=null;else busy=true}
-    const [o]=busy?[]:missing();if(o)build(o,left())}
+   else if((wait-=dt)<=0){wait=index<0?.25:0;let busy=false;for(const m of models.values())if(m.ready){if(m.ready())m.ready=null;else busy=true}
+    const o=!busy&&missing().find(o=>available(o.kind,true));if(o)build(o,left())}
    const p=api.hold?null:atRow(x,z);
    for(let i=0;i<count;i++){
     // A door opens for a car on its way in, and stays open over one that stands below it. When he looks round

@@ -478,6 +478,7 @@ function test(){
       boxes=()=>saved().boxes.map(b=>b?b.kind+(b.nose?'+':''):'-').join(' ');
      run(3);check(el('promptText').textContent==='Atstāt auto · 1. vieta','the prompt inside: '+el('promptText').textContent);
      press('KeyE');check(boxes()==='bora+ golf3 golf -'&&!el('stalls').hidden&&here()==='bora'&&el('stallGo').textContent.includes('Izbraukt'),'parked: '+boxes()+' '+here());
+     const wide=el('stallWide');wide.click();run(1);check(wide.getAttribute('aria-pressed')==='true'&&here()==='bora','all bays at once');wide.click();
      const studio=el('stallStudio'),lit=()=>studio.getAttribute('aria-pressed')==='true';
      studio.click();run(1);check(lit()&&here()==='bora','studio shows the parked Bora');
      studio.click();check(!lit(),'back to the same garage');
