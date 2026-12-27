@@ -188,13 +188,13 @@ export function careerMode(host){
   patrol.finish();ghost.stop();talkers=null;phone.end();$('chat').hidden=true;
   if(race.drift)$('drift').hidden=true;
   $('lights').hidden=$('shifts').hidden=$('trap').hidden=true;mark=null;caughtBy=null;
-  const quit=group;group=null;
+  const quit=group;group=null;if(shoes&&!host.homeward())shoe(null);
   how=null;race=event=null;$('race').hidden=$('board').hidden=$('count').hidden=true;map.course(null);
   if(returnTo){host.place(returnTo,'Pārceļamies…');returnTo=null}
   quit?.left();return true;
  }
  /** Who starts and in what: the strangers in cars about as quick as this one, whatever is in its tank. Other ones after every win. */
- const starters=e=>e.story?undefined:lineup(e.id,specs[car.kind]&&(own()?tuned(specs[car.kind],own()):specs[car.kind]),{snow:winter||!!e.winter,turn:s.wins[e.id]||0});
+ const starters=e=>e.story?undefined:lineup(e.id,specs[car.kind]&&(own()?tuned(specs[car.kind],life.fitted(car.kind)):specs[car.kind]),{snow:winter||!!e.winter,turn:s.wins[e.id]||0});
  /** Everything slow about a start is done while its card is being read, so that the lights do not stutter. */
  let gridCars=[],entering=null;
  function getReady(e){
@@ -250,6 +250,7 @@ export function careerMode(host){
   $('introFacts').hidden=!$('introFacts').children.length;$('introBack').textContent=boss&&life.fight===boss?'Pārtraukt cīņu':'Atpakaļ';
   $('introWait').hidden=dark;$('introGo').hidden=!dark;
   $('ghostChoice').hidden=drift||!!r.free||!own()||!ghost.has(trace(e),car.kind,winter,r.length);$('ghostOn').checked=ghost.on;
+  $('introAll').hidden=!e.winter||!host.crowd();
   if(seasonal(e))gridCars=[];else getReady(e); // the others are built after the change to winter
   panel('intro');const [g]=drift?r.grid():[],c=$('introMap'),box=c.parentElement;c.height=Math.round(840*Math.min(1,box.clientHeight/box.clientWidth||.476));map.sketch(c,r.p,g&&[g.x,g.z],true,r.free?r.start.dir:null);
  }
@@ -257,14 +258,36 @@ export function careerMode(host){
   if(!e.story&&!life.has(car.kind)){host.garage();return}
   if(e.night&&sky.night<DARK)return show(e);
   if(patrol.chasing){panel('');return notify('Vispirms tiec vaļā no policijas',3200)}
+  if(e.winter&&!shoeing()&&own())return studs(()=>{show(e);$('introGo').click()}); // the opponents come on the same tyres as he does
   if(seasonal(e))return host.winterRace(e.id);
   const first=(BEFORE[e.id]||[]).filter(([,when])=>!s.wins[e.id]&&when(s)).map(([name])=>name);
   if(first.length&&host.act(first,()=>start(e)))return;
   launch(e);
  }
+ // --- before a race on the ice: with the studded tyres or without. `shoes`: what he has said about which car, {how: 'on' or 'off',kind}. It holds for the whole trip
+ // from another season, and for whoever drives in the winter anyway until the race is over. In summer they are never on the car, see tuned().
+ let shoes=null,answered=null;
+ const shoeing=()=>shoes?.kind===car.kind?shoes.how:null;
+ function shoe(how){shoes=how?{how,kind:car.kind}:null;life.unshod(how==='off'?car.kind:null);if(own())car.spec=life.spec(car.kind)}
+ /** Asks, and `then` goes on once he has answered. */
+ function studs(then){
+  const {price,snow}=tyres.radzes,has=own().radzes,poor=!has&&s.money<price,better=percent(snow[PACKED_ICE]-1);
+  answered=then;
+  $('studsSay').textContent='Radžotās ziemas riepas uz Gramzdas ledus tur par '+better.replace('+','')+' labāk. '+(winter&&!host.homeward()?'':'Kad atgriezīsies vasarā, tās noņemsies pašas.');
+  $('studsMoney').textContent=has?'Tev tās jau ir.':'Tev to vēl nav. Tās maksā '+euro(price)+' un paliek tavas. Makā ir '+euro(s.money)+'.';
+  $('studsNo').textContent='Braukt ar parastajām';$('studsGo').textContent=has?'Uzmontēt':poor?'Nepietiek naudas':'Nopirkt un uzmontēt';
+  $('studsGo').disabled=poor;$('studsGo').classList.toggle('gold',!poor);$('studsNo').classList.toggle('gold',poor);
+  panel('studs');
+ }
+ function answer(how){if(!answered)return;const then=answered;answered=null;shoe(how);panel('');then()}
+ $('studsNo').onclick=()=>answer('off');
+ $('studsGo').onclick=()=>{
+  if(!own().radzes){if(life.buyTyres(car.kind,'radzes')!=='ok')return;sound.cash();fit()}
+  answer('on');
+ };
  // Restart the active event directly, even if dawn has broken since the start.
  function launch(e){
-  boxes.cancel();starting=true;host.leave();starting=false;stop();
+  const worn=shoeing();boxes.cancel();starting=true;host.leave();starting=false;stop();if(worn)shoe(worn);
   event=e;finished=0;dropped=null;
   const r=route(e),snow=winter,level=e.story?undefined:host.level(); // the story goes its own way
   race=e.type==='drifts'?contest({id:e.id,snow,player:car,level}):r.free?leader({id:e.id,snow,player:car,level,entries:starters(e)}):newRace({id:e.id,route:r,snow,player:car,level,entries:starters(e)});
@@ -961,7 +984,7 @@ export function careerMode(host){
  $('prompt').addEventListener('touchstart',e=>{e.preventDefault();enter()},{passive:false});
  $('prompt').onclick=enter;$('dynoClose').onclick=endTest;
  /** After a race on the ice whoever came for it from another season goes back there. */
- const goHome=()=>{if(!asked?.winter||!host.homeward())return false;host.goHome();return true};
+ const goHome=()=>{if(!asked?.winter&&!host.away()||!host.homeward())return false;host.goHome();return true};
  $('resultsGo').addEventListener('click',goHome);
  $('introBack').onclick=()=>{const back=!street;panel('');if(!goHome()&&back)toggle(true)};
  $('ghostOn').onchange=()=>{ghost.on=$('ghostOn').checked};
@@ -979,6 +1002,7 @@ export function careerMode(host){
   }
   start(asked);
  };
+ $('introAll').onclick=()=>host.callAll(asked.id);
  $('introWait').onclick=()=>{if(life.wait(22.5).length)rotted=true;host.hour(s.hour);show(asked)};
  $('resultsAgain').onclick=()=>show(asked);$('resultsCareer').onclick=()=>{panel('');toggle()};
  $('quitRace').onclick=()=>{stop();panel('');if(!goHome())notify('Sacīkste pārtraukta')};
@@ -1075,7 +1099,13 @@ export function careerMode(host){
   told:id=>id==='asas-riepas'||id==='hg'?false:id in REELS?ladder.findIndex(x=>x.id===REELS[id])<s.beaten:s.story>=2,
   prepare,rescue,fit,together,
   /** The page has been loaded anew in winter for this race: straight to the grid. */
-  arrive(id){const e=events.find(e=>e.id===id);if(e&&!seasonal(e)){show(e);$('introGo').click()}},goHome,
+  arrive(id,how){const e=events.find(e=>e.id===id);if(how)shoe(how);if(e&&!seasonal(e)){show(e);$('introGo').click()}},goHome,
+  /** The card of a race, when nobody else came along to it. */
+  offer(id){const e=events.find(e=>e.id===id);if(e)show(e)},
+  /** The question about the tyres for a race together, and what he has answered. */
+  studs(){if(own()&&!shoeing())studs(()=>{})},get shoes(){return shoeing()},shoe,
+  /** The race did not come about: whoever drives in the winter anyway has his studs back. */
+  unasked(){if(!host.homeward())shoe(null)},
   restartRace(){if(race&&!group&&!event.story)launch(event)},
   /** The numbers of those he races against together, or null. */
   get group(){return group?.race.group||null},quit:stop,garages:boxes.open,

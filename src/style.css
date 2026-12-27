@@ -494,6 +494,7 @@ button.live::after{content:"";position:absolute;inset:-12px -8px}
 body.filming #tour{display:none}
 @media(prefers-reduced-motion:reduce){#call{animation:none}}
 #chat b{display:block;font:600 13px Bahnschrift,"Segoe UI",sans-serif;color:#b33a08}
+#introAll{display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;margin-top:12px;font-weight:600;font-size:15px}#introAll svg{width:22px;height:22px}#studs p{margin:0 0 12px;line-height:1.5;color:#dcdcde}
 #ghostChoice{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:15px;min-height:32px;cursor:pointer}
 #ghostChoice input{width:20px;height:20px;accent-color:var(--gold)}
 #police{position:absolute;top:calc(var(--pad) + 84px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 14px;border-radius:4px;background:var(--glass);box-shadow:inset 0 0 0 1px #ff7a4588;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -995,7 +996,7 @@ body:not([data-tour=map]) #overlay>#map{width:100%;height:100%;border:0;border-r
 #introPrize{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:2px 14px;padding:10px 14px;border-radius:4px;background:linear-gradient(90deg,#ffd27d24,#ffd27d08);border-left:4px solid #ffd27d}
 #introPrize svg{width:30px;height:30px;color:#ffd27d;grid-row:span 2}#introPrize b{font:600 17px/1.2 Bahnschrift,"Segoe UI",sans-serif}#introPrize small{grid-column:2;font-size:13px;color:#c9c9ce}#introPrize em{grid-area:1/3/3/4;font:italic 700 28px/1 Bahnschrift,"Segoe UI",sans-serif;color:#ffd27d;font-variant-numeric:tabular-nums}
 #intro>dl{margin:0;font-size:14px}#intro dt,#intro dd{padding:4px 0}#intro dt{white-space:nowrap;padding-right:10px}#intro dt:first-of-type,#intro dd:first-of-type{border:0}
-#intro blockquote{font-size:16px;line-height:1.4}#intro>#ghostChoice{margin:0}
+#intro blockquote{font-size:16px;line-height:1.4}#intro>#ghostChoice,#intro>#introAll{margin:0}
 #intro .actions{position:sticky;bottom:calc(0px - var(--low));z-index:1;display:grid;grid-template-columns:auto 1fr;margin:auto 0 calc(0px - var(--low));padding:6px 0 var(--low)}#intro .actions button{scroll-margin:0;min-height:52px;padding:0 20px;font-weight:600;background:#1e1d1f}#intro .actions .gold{color:#fff;font:italic 700 22px Bahnschrift,"Segoe UI",sans-serif;background:linear-gradient(90deg,#d9460a,#a8380a)}#intro .actions .gold:hover{background:#ee5514}
 @media(max-height:720px),(max-aspect-ratio:1/1){#intro .actions{background:linear-gradient(transparent,#07080c 8px)}}
 @media(max-height:720px){#overlay>#intro:not([hidden]){gap:9px}#intro .head{min-height:66px}#introRank{font-size:80px}#introRank .sign{width:62px;height:62px}#introName{font-size:40px}#introName.long{font-size:28px}#introRounds button{min-height:44px}#introPrize{padding:7px 12px}#intro .actions button{min-height:46px}}
@@ -1011,7 +1012,7 @@ body:not([data-tour=map]) #overlay>#map{width:100%;height:100%;border:0;border-r
  #overlay:has(#intro:not([hidden])),#overlay.stage:has(#intro:not([hidden])){background:#07080ce6!important}
  #overlay>#intro:not([hidden]){display:grid;grid-template-columns:1.1fr 1fr;grid-template-rows:repeat(5,auto) minmax(0,1fr);gap:7px 16px;width:100%;padding:10px max(14px,env(safe-area-inset-right,0px)) 10px max(14px,env(safe-area-inset-left,0px))}
  #intro>*{grid-column:1;min-width:0}#intro .head{min-height:44px;gap:12px}#introRank{font-size:52px}#introRank .sign{width:42px;height:42px}#introName{font-size:28px}#introName.long{font-size:21px}#introSpec{font-size:13px;margin-top:2px}#introRounds button{min-height:40px}#introVersus{padding:7px 12px}#intro blockquote{font-size:14px}
- #intro .head button{top:10px;right:14px}#intro>#introTrack{grid-area:1/2/7/3;min-height:0;max-height:none;padding-right:54px}#intro>#introTrack div{min-height:120px}#intro>dl{grid-area:7/1/8/-1}#intro>.actions{grid-area:8/1/9/-1}#intro>#ghostChoice{grid-column:1}#intro:has(dl:not([hidden])) blockquote{display:none}#overlay>#intro:not([hidden]){--low:10px}#intro .actions button{min-height:44px}
+ #intro .head button{top:10px;right:14px}#intro>#introTrack{grid-area:1/2/7/3;min-height:0;max-height:none;padding-right:54px}#intro>#introTrack div{min-height:120px}#intro>dl{grid-area:7/1/8/-1}#intro>.actions{grid-area:8/1/9/-1}#intro>#ghostChoice,#intro>#introAll{grid-column:1}#intro:has(dl:not([hidden])) blockquote{display:none}#overlay>#intro:not([hidden]){--low:10px}#intro .actions button{min-height:44px}
 }
 #howNext{padding:14px 16px;border-radius:4px;background:#ff5f1f14;box-shadow:inset 0 0 0 1px #ff5f1f55}
 #howNext small{display:block;color:#dbdbdd;margin-bottom:3px}#howNext p{margin:6px 0 0;font-size:15px;line-height:1.5}#howGo{margin-top:12px;min-height:44px;padding:0 18px;font-weight:600}
