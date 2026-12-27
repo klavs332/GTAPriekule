@@ -3,7 +3,8 @@ import './move-in.js';
 import {guess,library} from './stream.js';
 import {xbox,consoleXbox} from './xbox.js';
 import {setupInstall} from './install.js';
-import {touch,ios17} from './graphics-choice.js';
+import {touch,ios17,graphicsChoice,phoneChoice,lastGraphics} from './graphics-choice.js';
+import {saves} from './saves.js';
 import {skipStart,startPage} from './start-page.js';
 
 // tools/build.mjs puts the facts here. The page is null when the game starts at once, see start-page.js.
@@ -24,20 +25,27 @@ window.dati=name=>catalog().data(name);
 window.song=name=>catalog().song(name);
 // Before the game runs nobody knows the graphics and the car for sure: those of the last time, or the usual ones.
 function soon(){
- let grafika='',car='';try{grafika=localStorage.getItem('priekule-grafika-pedeja')||'';car=localStorage.getItem('priekule.car')||''}catch{}
  // The aerial photos are only sampled by the WebGL 2 shader. Wait for the actual renderer on Xbox.
  if(xbox)return name=>name==='data/cars/golf.bin'||name==='data/cars/bmw.bin';
- return guess({grafika:grafika||(touch?'viegla':'pilna'),cars:['golf','bmw',{golf3t:'golf3',e46t:'bmw'}[car]||car||'golf3']});
+ let car;try{car=saves(localStorage).read('car')}catch{}
+ const grafika=(touch?phoneChoice:graphicsChoice).value||lastGraphics.value||(touch?'viegla':'pilna');
+ return guess({grafika,cars:['golf','bmw',{golf3t:'golf3',e46t:'bmw'}[car]||car||'golf3']});
 }
 window.loadGame=async code=>{
  const early=document.createElement('link');early.rel='preload';early.as='script';early.href=code;document.head.append(early);
  try{
-  await catalog().start(f=>window.loadProgress(.35*f),soon());
+  // Cached responses can deliver hundreds of chunks before the browser paints the bar once.
+  let painted=-Infinity;
+  await catalog().start(f=>{
+   const now=performance.now();
+   if(f===1||now-painted>=16){painted=now;window.loadProgress(.35*f)}
+  },soon());
+  let background;
   window.loadBackground=()=>{
    try{sessionStorage.removeItem('priekule.velreiz')}catch{}
    // Even a cache-only fetch temporarily buffers a whole file. Leave spare cars and scenes on the server on iOS 17 and Xbox.
    if(ios17||xbox)return Promise.resolve();
-   return files.background(!touch);
+   return background??=files.background(!touch);
   };
   // Running the code holds the page up for a moment, so not while the player is typing.
   await start?.quiet();start?.running();

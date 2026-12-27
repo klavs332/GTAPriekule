@@ -27,7 +27,7 @@ export function firstDraws({renderer,scene,camera,samples}){
    for(const o of list){o.visible=true;o.frustumCulled=false;o.children=[];o.layers.mask=1;o.onBeforeRender=o.onAfterRender=nothing;if(o.isInstancedMesh)o.count||=1}
    // In the scene itself: under the lamps of another one three.js would look for every shader again, now and once more in the town.
    scene.children=[...children.filter(o=>o.isLight),...list];shadowMap.autoUpdate=scene.matrixWorldAutoUpdate=false;
-   renderer.setRenderTarget(target);renderer.render(scene,camera);
+   renderer.setRenderTarget(target);renderer.render(scene,camera);return true;
   }catch(e){console.warn('Pirmā zīmēšana: '+e.message)}
   finally{
    Object.assign(scene,{children,matrixWorldAutoUpdate});renderer.setRenderTarget(was);shadowMap.autoUpdate=autoUpdate;
@@ -42,9 +42,13 @@ export function firstDraws({renderer,scene,camera,samples}){
   const best=new Map(),weight=o=>{const g=o.geometry;return (g.index||g.attributes.position)?.count??Infinity};
   const see=o=>{for(const p of fresh(o))if(!(weight(best.get(p)??o)<weight(o)))best.set(p,o)};
   scene.traverse(see);for(const auto of cars)auto.group.traverse(see);
-  for(const p of best.keys())drawn.add(p);
   const list=[...new Set(best.values())];
-  while(list.length){draw(list.splice(0,most));yield}
+  // The player can leave the start page between batches. Leave the rest for warm().
+  for(let i=0;i<list.length;i+=most){
+   const batch=list.slice(i,i+most),programs=batch.flatMap(fresh);
+   if(draw(batch))for(const p of programs)drawn.add(p);
+   yield (i+batch.length)/list.length;
+  }
  }
  const all=cars=>{for(const _ of parts(cars));};
  const carrier=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({visible:false}));carrier.geometry.boundingSphere=new T.Sphere();

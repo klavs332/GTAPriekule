@@ -1,5 +1,6 @@
 import {perf} from './perf-log.js';
 import {available,loadCar} from './car-assets.js';
+import {within} from './own-error.js';
 import * as T from 'three';
 import {H,clamp,roadHeight} from './height.js';
 import {schoolRoof,overSchool} from './school-roof.js';
@@ -159,6 +160,15 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  // What is hidden finds its place when it is shown again. Hundreds of parts wait like that: workshops, other cars, people.
  scene.updateMatrixWorld=force=>{const {children}=scene;for(let i=0;i<children.length;i++)if(children[i].visible||force)children[i].updateMatrixWorld(force)};
  if(!basicView){await ready();packSky(skyTexture())}
+ const blind=basicView||!renderer.extensions.has('KHR_parallel_shader_compile'); // see fleet()
+ // Where fleet() needs every model before the drive, let two arrive at a time while the town is built.
+ if(blind&&!light&&!touch&&!xbox&&!navigator.connection?.saveData){
+  const queue=Object.keys(specs).filter(kind=>!available(kind));
+  async function fetchCars(){
+   while(queue.length)try{await loadCar(queue.shift())}catch{} // fleet() can try again
+  }
+  void fetchCars();void fetchCars();
+ }
  await step(.40);
  const woodland=basicView?undefined:treesAhead(town.trees,trunks);
  if(woodland)await step(.41);
@@ -845,7 +855,6 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   do await step(.98,true);while(gl.getSyncParameter(done,gl.SYNC_STATUS)!==gl.SIGNALED&&!gl.isContextLost()&&performance.now()-from<15000);
   gl.deleteSync(done);
  }
- const blind=basicView||!renderer.extensions.has('KHR_parallel_shader_compile'); // see fleet()
  /**
   * What would only make him wait before the first drive, a car at each step. `true` after a small step, the next may follow in the next frame.
   * A weak phone has no memory for cars nobody sees, except for those whose model it has already.
@@ -884,7 +893,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   * Where the browser cannot build shaders beside the game (Firefox), each one that is new while driving stops the picture for a third of a second.
   * So there every model that can come along is made once before the drive, and its shaders stay. One at a time, on the start page if there is time.
   */
- const cars=[],known=new Set(),outfits=everyOutfit(Object.keys(specs),touch||xbox||light);
+ const cars=[],known=new Set(),missed=new Set(),outfits=everyOutfit(Object.keys(specs),touch||xbox||light);
  function*stranger({kind,ghost,...look}){const auto=yield*carSteps(kind,{remote:true,plate:'BEMBIS',...look});if(ghost)haunt(auto.group);return auto}
  async function fleet(enough,step){
   if(!blind||touch||light)return;
@@ -892,8 +901,11 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    const {kind}=outfit;
    if(enough())return;
    if(known.has(outfit))continue;
-   await Promise.race([loadCar(kind).catch(()=>{}),new Promise(done=>setTimeout(done,10000))]);
-   if(!available(kind))continue;
+   if(!available(kind)){
+    if(missed.has(kind))continue;
+    await within(loadCar(kind).catch(()=>{}),10000);
+    if(!available(kind)){missed.add(kind);continue}
+   }
    const auto=atOnce(stranger(outfit)),before=renderer.info.programs.length;known.add(outfit);
    prepare.compile(auto.group);
    // Kept until everything has been drawn once. A car without a shader of its own has nothing to show there.
@@ -933,16 +945,31 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   track.build();track(2100,-1300);await step(.02);
   for(const [i,f] of updates.entries()){if(enough())return;f(at.x,at.z);await step(.02+.13*(i+1)/updates.length)}
   scene.updateMatrixWorld(true);
-  await compileParts(renderer,scene,camera,part=>step(.15+.2*part));
+  await compileParts(renderer,scene,camera,part=>step(.15+.2*part),enough);
   if(enough())return;
-  post.compile();await fleet(enough,part=>step(.35+.6*part));
+  post.compile();await fleet(enough,part=>step(.35+.45*part));
   const {programs}=renderer.info;
   while(!enough()){
    const done=programs.filter(p=>p.isReady()).length;if(done===programs.length)break;
-   await step(.35+.65*done/programs.length,true);
+   await step(.35+.45*done/programs.length,true);
+  }
+  // Drivers finish a program on its first draw. Use the same small target and record of drawn programs as warm().
+  if(enough())return;
+  for(const part of drawParts(cars,4)){
+   await step(.8+.15*part);
+   if(enough())return;
+  }
+  if(!light)for(const bytes of townPictures()){
+   if(bytes)await step(.95);
+   if(enough())return;
   }
   // Nobody waits for these, and the page says that all is ready.
   if(!blind&&!touch&&!xbox&&!enough())meeting=strangers(enough,(part,wait)=>step(1,wait)).catch(e=>console.warn(e));
+ }
+ function* townPictures(){
+  const all=new Set();
+  scene.traverse(o=>{for(const m of [].concat(o.material||[],o.customDepthMaterial||[]))all.add(m)});
+  yield* upload([...all]);
  }
  /** Gets everything ready for the first drive. Tells how long its parts took, in milliseconds: the wait for the shaders and the first drawing with each. */
  async function warm(){
@@ -958,7 +985,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   for(const [i,f] of updates.entries()){f(car.x,car.z);await step(.68+.08*(i+1)/updates.length)}
   if(basicView){unveiled=true;land.gently(gentle=true);await step(.98);return took}
   const handing=performance.now(); // the shaders begin here
-  if(touch||xbox)await compileParts(renderer,scene,camera,part=>step(.76+.02*part,true));
+  if(touch||xbox)await compileParts(renderer,scene,camera,part=>step(.76+.02*part));
   else{renderer.compile(scene,camera);services.boxes.room()}
   await fleet(()=>false,part=>step(.76+.02*part));
   // All cars far away share one shader. A box is enough of a car for it, otherwise the first player far down the street stops the picture.
@@ -979,12 +1006,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // What three asks about each of them at first use, also for those that are not in sight yet.
   for(const [i,p] of [...programs].entries()){if(p.isReady())p.getUniforms();if(i%20===19)await step(.98)}
   // A phone gets a few at a time: it must go on answering.
-  if(light)for(const _ of drawParts(cars,6))await step(.98,true);else drawAll(cars);
+  if(light)for(const _ of drawParts(cars,6))await step(.98);else drawAll(cars);
   // three.js measures a thing when it first looks for it, and the fences of the town alone have 120 000 corners.
   scene.traverse(o=>{const g=o.geometry;if(g&&!o.isInstancedMesh&&!g.boundingSphere&&g.attributes.position)g.computeBoundingSphere()});
   took.first=performance.now()-drawing;prepare.keep();for(const auto of cars)auto.dispose();cars.length=0;
   // The first look at a wood or a workshop would otherwise wait for its pictures.
-  if(!light){const all=new Set();scene.traverse(o=>{for(const m of [].concat(o.material||[],o.customDepthMaterial||[]))all.add(m)});let n=0;for(const _ of upload([...all]))if(n++%12===11)await step(.98)}
+  if(!light)for(const bytes of townPictures())if(bytes)await step(.98);
   await sitInside();unveiled=true;pages?.begin(car.x,car.z);
   // From here on somebody is driving: a jump to the start of a race must not stop the picture.
   land.gently(gentle=true);return took;

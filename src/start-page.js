@@ -259,10 +259,10 @@ export function startPage(facts){
   while(!gone&&!document.hidden){
    const left=pressed&&performance.now()-last<5000?200:last+QUIET-performance.now();
    if(!last||left<=0)break;
-   await sleep(left);
+   await Promise.race([sleep(left),clicked]);
   }
   if(document.hidden)return breath();
-  if(!gone)await new Promise(done=>window.requestIdleCallback?requestIdleCallback(done,{timeout:400}):setTimeout(done,17));
+  if(!gone)await Promise.race([clicked,new Promise(done=>window.requestIdleCallback?requestIdleCallback(done,{timeout:400}):setTimeout(done,17))]);
  }
  root.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled||gone)return;const d=b.dataset;
@@ -323,6 +323,7 @@ export function startPage(facts){
  }
  async function board(){if(!online)return;const got=await ask('/api/tabula');table=got?.boards?got:undefined;if(!gone&&$('startBoard'))$('startBoard').innerHTML=boardHTML()}
  const asks=setInterval(look,EVERY);look();
+ let since=-Infinity;
  $('load').hidden=true;root.hidden=false;head();show(tab);
  if(!touch&&!xbox&&!draft&&tab==='play')$('startName').focus();
  return {
@@ -342,12 +343,16 @@ export function startPage(facts){
   get unseen(){return unseen},
   /** Between two pieces of heavy work on this page: how far it is, 0..1, and time for the player. `wait`: only the graphics card is working. */
   async pace(f,wait=false){
-   part=Math.max(part,Math.min(.999,LIGHT+(1-LIGHT)*f));if(!gone)paint();
+   part=Math.max(part,Math.min(.999,LIGHT+(1-LIGHT)*f));
+   // Several short batches fit into one idle turn. Do not spend a whole frame waiting after each.
+   if(!wait&&performance.now()-since<8)return;
+   if(!gone)paint();
    await (wait?sleep(100):quiet());
+   since=performance.now();
   },
   /** `heavy`: the town and its shaders are made here as well, see run() in game.js. Then any other saved game needs the page anew. */
   async opened(steps,heavy=null){
-   running=true;let since=performance.now();
+   running=true;
    for(let i=0;i<steps.length&&!gone;i++){
     if(!i||performance.now()-since>12){await quiet();since=performance.now();if(gone)break}
     try{await steps[i]()}catch(e){console.warn(e)} // the town tries again and tells what is wrong

@@ -123,13 +123,20 @@ export function library(parts,fetchFile=fetch){
  }
  async function start(report=()=>{},soon=()=>false){
   online=true;
-  const core=parts.filter(p=>!later(p.first)||soon(p.first));
+  // Only synchronous imports hold up the script. Start the biggest ones first and use freed slots
+  // for guesses. A real request for a car or a picture joins its download through get().
+  const core=parts.filter(p=>!later(p.first)).sort((a,b)=>b.size-a.size);
+  const guesses=parts.filter(p=>later(p.first)&&soon(p.first));
   const size=core.reduce((n,p)=>n+p.size,0);
   let have=0;
-  // If one that may come later fails, the game asks for it again.
-  const queue=[...core];
+  async function anticipate(){
+   for(let p;p=guesses.shift();)try{await get(p)}catch{} // demand can retry
+  }
   await Promise.all(Array.from({length:AT_ONCE},async()=>{
-   for(let p;p=queue.shift();)await get(p,'high',n=>report((have+=n)/size)).catch(e=>{if(!later(p.first)){queue.length=0;throw e}});
+   try{
+    for(let p;p=core.shift();)await get(p,'high',n=>report((have+=n)/size));
+   }catch(e){core.length=guesses.length=0;throw e}
+   void anticipate();
   }));
  }
  /** Without `keep` the bytes stay only in the cache of the browser: a phone has no memory for what may never be shown. */
