@@ -128,6 +128,18 @@ test('The BMWs have six gears, and both the lever and the automatic reach sixth'
   assert.equal(go(fresh(),k,{forward:1},60).engine.gear,5,k+' flat out');
  }
 });
+test('Turning the wheel at rest turns only the front wheels, also after braking',()=>{
+ for(const k of ['golf','bmw','s4']){
+  const c=go(fresh(),k,{wheel:1},2);
+  near(c.steer,.61,.001);assert.equal(c.speed,0,k);assert.equal(c.dir,0,k);
+  go(c,k,{forward:1,gear:1,wheel:1},1.5);assert.ok(c.dir>0,k);
+  go(c,k,{back:1,gear:1,wheel:.8},3);assert.equal(c.speed,0,k);
+  const dir=c.dir;
+  go(c,k,{wheel:-1},2);
+  near(c.steer,-.61,.001);assert.equal(c.speed,0,k);assert.equal(c.dir,dir,k);
+  go(c,k,{wheel:-1,back:1},1.5);assert.ok(c.speed<0&&c.dir>dir,k);
+ }
+});
 test('The wheel sets the angle of the front wheels directly',()=>{
  const slow=go(fresh(),'golf',{forward:.5,wheel:.5,right:.5},1.5);near(slow.steer,.305,.01);assert.ok(slow.turn>.05);
  const c=go(fresh(),'golf',{forward:1},8);go(c,'golf',{wheel:.05,right:.05},1);near(c.steer,.0305,.003);assert.ok(c.turn>0);

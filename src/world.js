@@ -669,15 +669,16 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     camera.fov=shape<1?79:66;
     auto.chassis.updateWorldMatrix(true,false);
     const {head}=neck;
-    if(!reducedMotion&&dt)neck.step(dt,car,acc,bump);
+    if(!reducedMotion&&dt)neck.step(dt,car,acc);
+    const down=lookDown(auto.tilt??.07,seen());
     camera.position.copy(auto.cockpit);
-    camera.position.x+=head.x;camera.position.y+=seat.up+head.y;camera.position.z+=seat.back+head.z;
+    camera.position.x+=head.x;camera.position.y+=seat.up;camera.position.z+=seat.back+head.z;
     camera.position.applyMatrix4(auto.chassis.matrixWorld);
     camera.quaternion.setFromRotationMatrix(auto.chassis.matrixWorld);
-    camera.rotateZ(head.roll);camera.rotateY(-orbit-head.turn);camera.rotateX(-lookDown(auto.tilt??.07,seen())-lift-head.pitch);
+    camera.rotateY(-orbit-head.turn);camera.rotateX(-down-lift);
     if(reel){
-      const {x,y,z}=auto.cockpit,usual=Math.tan(camera.fov*Math.PI/360)*share(CABIN)*seat.field;orbit=lift=0;
-      scenic=reel.paint(camera,{shape,slope:usual,seat:{group:body,home:auto.cockpit,move:{x:head.x,y:seat.up+head.y,z:seat.back+head.z},down:lookDown(auto.tilt??.07,seen())+head.pitch,matrix:auto.chassis.matrixWorld}});
+      const usual=Math.tan(camera.fov*Math.PI/360)*share(CABIN)*seat.field;orbit=lift=0;
+      scenic=reel.paint(camera,{shape,slope:usual,seat:{group:body,home:auto.cockpit,move:{x:head.x,y:seat.up,z:seat.back+head.z},down,matrix:auto.chassis.matrixWorld}});
     }
     if(reel)body.visible=!reel.away;
     // Both side mirrors use different parts of a wide, mirrored rear view.
