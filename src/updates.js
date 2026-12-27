@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.463',date:'28.12.2026.',title:'BMW nullē ar taustiņiem pārmetas uz otru pusi',changes:[
+  ['Nulles ar BMW uz klaviatūras',
+   'Metot nulli, turi gāzi un pagriez uz otru pusi: auto pārmetas, un aplis paliek šaurs',
+   'Pārmetoties apgriezieni īsi nokrīt un tad atkal uzkāpj',
+   'Tas pats strādā ar pulti un citiem aizmugures piedziņas auto']
+ ],numbers:[['ātrums nullē','36 km/h','15 km/h']],
+ tip:'turi W un D, tad pārej uz W un A.'},
  {version:'0.462',date:'28.12.2026.',title:'Lēts dators ar grafiku “Ātra” rāda vienmērīgus 30 kadrus',changes:[
   ['Vienmērīgāka braukšana lētos datoros',
    'Ja dators ar grafiku “Ātra” netur 60 kadrus sekundē, tas tagad rāda vienmērīgus 30, un kustība vairs neraustās',
