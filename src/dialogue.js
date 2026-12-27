@@ -46,9 +46,13 @@ export const bosses={
   win:['Labi, ņem manu ķirsi. Bet pucē viņu katru svētdienu!','Quattro man pietika, laimes gan ne. Atslēgas tavas.'],
   lose:['Ķirši nogatavojas ātrāk, nekā tu brauc.','Paklausies, kā skan pieci cilindri. No aizmugures tev labi dzirdams.']},
  dubults:{
-  intro:['Ēriks: Mēs esam divi, tu viens. Rēķināt proti?','Tomass: Man uz šo uzvalku nedrīkst uzkrist ne piliens. Tāpēc tu paliksi aizmugurē.'],
-  win:['Ēriks: Tomass man aizšķērsoja ceļu! Tomass: Tu biji man ceļā.','Tomass: Ņem to universāli. Man ir cits.'],
-  lose:['Ēriks: Vajag abus apdzīt. Abus! Viens neskaitās.','Tomass: Mēs jau alu atvērām, kamēr tevi gaidījām.']},
+  intro:['Man uz šo uzvalku nedrīkst uzkrist ne piliens. Tāpēc tu paliksi aizmugurē.','Radari mani pazīst. Es viņiem katru reizi pamāju, viņi man uztaisa bildi.'],
+  win:['Labi, ņem to universāli. Man ir cits.','Tas neskaitās, es bildēs vienmēr aizveru acis.'],
+  lose:['Es jau alu atvēru, kamēr tevi gaidīju.','Tavā bildē redzams tikai ceļš. Tu vēl nebiji atbraucis.']},
+ eriks:{
+  intro:['Tomass tevi palaida garām. Es rēķināju, ka tā būs.','Viens pret vienu. Rēķināt proti?'],
+  win:['Matemātika nesanāk. Pārrēķināšu mājās.','Labi, viens nulle. Tomasam nestāsti.'],
+  lose:['Es taču teicu, ka esmu izrēķinājis.','Atbrauc vēlreiz. Es atstāšu kalkulatoru mājās.']},
  klavs:{
   intro:['Aizmugures piedziņa, sešas pannas un nekādas žēlastības.','Es šitos līkumus zinu labāk nekā savu dzīvokli.'],
   win:['Nu nē... Tu to auto pie Gata taisīji, ja? Man viņš noteikti ielika lēnāku programmu.','Labi, tu esi ātrs. Savu BMW neatdodu, bet Ziemeļu vārtos stāv tādi paši. Un uzmanies no Tomasa.'],

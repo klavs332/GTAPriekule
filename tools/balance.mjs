@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import {spawn} from 'node:child_process';
 const GOAL={arvids2:1,ligonis2:.98,gatis2:.975,barons2:.97,ralfs2:.97,skaidrite2:.97,komandieris2:.97},SNOW={arvids:1.04,arvids2:1.08,eduards:1.04,anda:1.03,gatis2:1.04,barons2:1.03}; // SNOW: upgrades help little on snow, so there he gives some away. Mārtiņš meets somebody new on bare tyres, for whom studs are still too dear
 const one={turbo:true,sprauslas:true},two={hibrids:true,lielsprauslas:true,stage2:37};
-const AIM={arvids:['golf3',{},1.05],velta:['golf3',{...one,ecu:12},1.07],eduards:['bora',{...one,ecu:10},1.04],anda:['golf',{...one,ecu:10},1.02],eriks:['e91',{ecu:10},1.01],tomass:['e91',{ecu:10},1.015],
+const AIM={arvids:['golf3',{},1.05],velta:['golf3',{...one,ecu:12},1.07],eduards:['bora',{...one,ecu:10},1.04],anda:['golf',{...one,ecu:10},1.02],eriks:['e91',{ecu:10},1.01],tomass:['e91',{ecu:10},1.04],
  gatis:['e46t',two,1.005],klavs:['s4',{...one,ecu:15},.985],barons:['s4',{...one,ecu:15},.985],
  ralfs:['m4',two,1.04],skaidrite:['m4',two,1.01],komandieris:['m4',two,1.02]},OWN=.15,WHITE=.5,CLUMSY=.62; // CLUMSY: how much more careful than his own pace he may get, his strong car makes up for it
 // Every boss has studs on snow. The first two are met before the player can pay for his own, from then on the goal is his time with them.

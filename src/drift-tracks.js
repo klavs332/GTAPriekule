@@ -91,7 +91,7 @@ function build({id,name,time,walls,way,closed=true}){
   /** The arrows on the road need a little more than a lap, see guide.js. */
   path:Array.from({length:closed?n+Math.min(n,90):n},(_,i)=>[...p[i%n],marks[i%n]+(i>=n?marks[n]:0)])};
 }
-const made={},plans={eduards2:bends,dubults2:eight,klavs2:both,
+const made={},plans={eduards2:bends,eriks2:eight,klavs2:both,
  drifts1:loop,drifts2:hangar,drifts3:bends,drifts4:eight,drifts5:reversed};
 /** The track of a contest. */
 export const trackOf=id=>made[id]??=build((plans[id]||bends)());

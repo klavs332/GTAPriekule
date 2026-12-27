@@ -28,6 +28,7 @@ const arena=(id,name,about,x,z,dir)=>{
   grid:()=>[start,{x:x+Math.sin(dir)*HEADSTART,z:z-Math.cos(dir)*HEADSTART,dir}]};
 };
 arena('lideris1','Brīvs ceļš pa pilsētu','Trases nav, ceļu izvēlas līderis',306,-726.5,-1.224);
+arena('lideris2','No Paplakas ielas','Trases nav, sākums Paplakas ielā uz centra pusi',-546.7,-649.5,1.407);
 arena('anda2','Andas duelis','Trases nav, sākums Vaiņodes ielā uz apļa pusi',11.9,146.7,-1.376);
 const dice=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
 const away=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
