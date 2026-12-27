@@ -153,6 +153,8 @@ events.push(...seconds,...strangers,...trapped,...knockouts,...street,...duels,.
 export const drags=events.filter(e=>e.drag).map(e=>e.route);
 /** Everything that is driven on a route; drift contests and duels have none. */
 export const races=events.filter(e=>!e.drift&&!e.story&&!e.track&&!e.duel);
+/** The courses of everything that is won on the road, for races of the players: all but the drags. A new race of the career is among them by itself. */
+export const circuits=events.filter(e=>!e.drag&&(e.track||e.route)).map(e=>e.track||routes[e.route]);
 export const rivals=id=>{const e=events.find(e=>e.id===id);return e.rivals.map(key=>({id:key,...bosses[key],...e.drag&&dragCar(key)}))};
 /** What he brings to a drag when it is another car: `drag` above, as soon as the game has that car. */
 export const dragCar=id=>{const d=bosses[id].drag;return d&&d.kind in specs?d:null};
