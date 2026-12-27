@@ -1649,6 +1649,15 @@ test('Hard fuel cut before flat-out upshifts only, and the driver does not get s
     assert.ok(ups>=1&&!calm.cuts.length,kind+' relaxed gearchanges');
   }
 });
+test('The automatic gearbox changes down while braking and does not change up as the throttle comes back',()=>{
+  const slow=kind=>{
+    const r=rig(kind),{c}=r;r.run('w',c=>kmh(c)>=143);const from=c.engine.gear;r.run('s',c=>kmh(c)<=42);const braked=c.engine.gear;
+    r.run('',.3);let top=c.engine.gear;r.run('w',.7,c=>top=Math.max(top,c.engine.gear));return {from,braked,top};
+  };
+  for(const kind of ['audi80','golf','bmw','tt','e39','m4']){
+    const {from,braked,top}=slow(kind);assert.ok(from>=2&&braked<from&&braked>=1&&braked<=2,kind+': braked from '+(from+1)+' into '+(braked+1));assert.ok(top<=braked,kind+' changes up as he gets back on the throttle');
+  }
+});
 test('Handling: Golf pushes wide, BMW power-slides and can be held, neither gains speed sideways',t=>{
   const most=(r,keys,time)=>{let m=0;r.run(keys,time,c=>m=Math.max(m,Math.abs(c.slip)*57.3));return m};
   const at=(kind,v)=>{const r=rig(kind);r.run('w',c=>kmh(c)>=v);return r};

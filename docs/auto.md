@@ -15,6 +15,8 @@
 
 Gāze kopā ar rokasbremzi (`poised` failā `src/dynamics.js`): automātiskajā kārbā sajūgs ir nospiests un dzinējs tur apgriezienus, arī stāvot uz vietas. Atlaižot rokasbremzi, auto uzreiz velk.
 
+Automātiskā kārba (`DOWN` failā `src/dynamics.js`): bremzējot tā pati iet uz leju un, ja vajag, izlaiž pārnesumu (no 4. uz 2.), bez gāzes ripojot pārslēdzas pakāpeniski 4, 3, 2. Pēc bremzēšanas vai pilnas gāzes tā brīdi neslēdzas augšup. Uz 1. bremzējot tā iet tikai pavisam lēnā gaitā. Sniegā, uz grants un sānslīdē bremzēšana agrāk nepārslēdz. Datora vadītāji un policija brauc ar vienkāršo kārbu: ar jauno Barons un Ralfs trasē apmaldījās.
+
 Nulles un pārmešanās (aizmugures piedziņa, taustiņi un pults): nullē ar nospiestu gāzi pagriežot uz otru pusi, palīgs īsi atlaiž gāzi, līdz auto gandrīz iztaisnojas, tad apgriezieni atkal kāpj (`FLIP` failā `src/dynamics.js`). Pēc pārmešanās aizmugure drīkst iznākt tikpat plaši kā pirmajā nullē, tāpēc aplis paliek šaurs. USB stūrei šī palīga nav.
 
 Ātrumus un laikus neieraksta tieši, tie izriet no fizikas. Skaņa ir [skana.md](skana.md).
