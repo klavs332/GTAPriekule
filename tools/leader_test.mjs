@@ -139,6 +139,15 @@ test('He sees a bend while the player is still taking it, and takes the same str
  }
  assert.ok(time>20&&astray/time<.01&&far/time<30,`${time.toFixed(0)} s, off his way ${astray.toFixed(1)} s, on average ${(far/time).toFixed(0)} m behind`);
 });
+test('A player who stops in front of him, straight or across the street, is driven round and loses the lead',()=>{
+ for(const snow of [false,true])for(const across of [0,.9])for(const seed of [5,14]){
+  const [r,me]=begin(seed,snow,'me'),w=G.roam(r.grid.x,r.grid.z,r.grid.dir,dice(seed*991)).grow(3000).points;let at=20,stood=0;
+  while(r.state==='run'&&r.duel.leads&&stood<30){
+   const speed=Math.max(0,Math.min(14,(5-r.time)*6));if(!speed)stood+=.01;at+=speed*.01/2;const i=Math.floor(at),[x,z]=w[i],[u,v]=w[i+1];
+   Object.assign(me,{x:x+(u-x)*(at-i),z:z+(v-z)*(at-i),dir:Math.atan2(u-x,z-v)+(speed?0:across),speed,turn:0});on(r,me)}
+  assert.ok(r.state==='run'&&!r.duel.leads&&stood>.5,`${snow?'winter':'summer'} ${across} ${seed}: ${stood.toFixed(1)} s`);
+ }
+});
 test('Put back on the road he stands on a street, clear of the other car',()=>{
  const [r,me,his]=begin();for(let i=0;i<600;i++)on(r,me);
  const [x,z,dir]=r.back({...me,x:me.x+40});assert.ok(!G.blocked(x,z,.9)&&G.closest(x,z,true).d<1&&Number.isFinite(dir)&&Math.hypot(x-his.x,z-his.z)>6);
