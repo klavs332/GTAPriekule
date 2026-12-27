@@ -11,7 +11,7 @@ if(season){
  const {build}=await import('esbuild');
  const parts={landmarks:'landmark',shops:'shops',flats:'flats','centre-blocks':'centreBlocks',verges:'verges',trees:'vegetation',parked:'parked',buildings:'architecture','wall-photos':'photoWalls',props:'props',schoolyard:'schoolyard',
   holiday:'decorations','liepajas-yards':'liepajasYards',yards:'yards','street-life':'streetLife',greenery:'greenery','airfield-yard':'airfieldYard',drifts:'drifts','ligo-scene':'ligoScene'};
- const out=await build({stdin:{resolveDir:'src',contents:`export * from './town.js';export {kings} from './places.js';export * as T from 'three';`+Object.entries(parts).map(([f,n])=>`export {${n} as part_${n}} from './${f}.js';`).join('')},
+ const out=await build({stdin:{resolveDir:'src',contents:`export * from './town.js';export {plus} from './device.js';export {kings} from './places.js';export * as T from 'three';`+Object.entries(parts).map(([f,n])=>`export {${n} as part_${n}} from './${f}.js';`).join('')},
   bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
  // The painted canvases do not matter here.
  const ctx=new Proxy({},{get:(o,k)=>k in o?o[k]:k==='measureText'?()=>({width:10}):k==='getImageData'||k==='createImageData'?(a,b,w=a,h=b)=>({data:new Uint8ClampedArray(Math.max(4,w*h*4))}):()=>({addColorStop(){}}),set:(o,k,v)=>(o[k]=v,true)});
@@ -19,6 +19,7 @@ if(season){
  globalThis.document={createElement:()=>({width:0,height:0,style:{},getContext:()=>ctx}),createElementNS:()=>({style:{},addEventListener(){},removeEventListener(){}})};
  const wrong=[];console.error=(...a)=>wrong.push(a.join(' '));
  const G=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+ assert.equal(G.plus,season.includes('ultraplus'));
  const scene=new G.T.Scene(),{town}=G,excluded=new Set([G.kings.store,G.kings.canopy]),count={};
  // Nothing is drawn: every call to the graphics card does nothing.
  const renderer=new Proxy({capabilities:{getMaxAnisotropy:()=>8,maxTextureSize:16384},shadowMap:{},domElement:{addEventListener(){}}},{get:(o,k)=>k in o?o[k]:()=>null});
@@ -41,7 +42,7 @@ if(season){
  });
  process.send({count,wrong:[...new Set(wrong)]});process.exit(0);
 }
-for(const [name,query] of [['summer','?ultra'],['winter','?ultra&ziema'],['December','?ultra&decembris']])
+for(const [name,query] of [['summer','?ultra'],['winter','?ultra&ziema'],['December','?ultra&decembris'],['summer rain (Ultra+)','?ultraplus&lietus']])
  test('The town of the ultra graphics can be built in '+name,{concurrency:true},async t=>{
   const {count,wrong}=await new Promise((done,fail)=>{
    const child=fork(fileURLToPath(import.meta.url),[query],{execArgv:[]});child.on('message',done);child.on('error',fail);child.on('exit',c=>c&&fail(new Error('exit '+c)));

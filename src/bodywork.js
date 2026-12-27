@@ -291,7 +291,7 @@ export function coachwork([map,mask],{shine=70,arches=null,glass=false,lights}){
   `).replace('#include <specularmap_fragment>','float specularStrength=trim.r*1.7;').replace('#include <opaque_fragment>',ultraSurface?`{
    ${ultraSurface.begin}
    ${glass?`
-    vec4 pane=windowpane(vec3(.004,.007,.008)*nightState[0].w,face,eye,gl_FrontFacing?.46:.82);
+    vec4 pane=windowpane(vec3(.004,.007,.008)*nightState[0].w,face,eye,gl_FrontFacing?.46:.82,body);
     outgoingLight=rollOff(pane.rgb);diffuseColor.a=pane.a;
    `:`
     // The artwork tells paint from trim, lamps and seals by their gloss.
