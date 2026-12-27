@@ -3,6 +3,7 @@
 // for the self-contained page, and share a single request per part.
 // The developer tools bundle the same imports as ordinary byte arrays
 // and URLs. Only the server-backed build needs to wait for them.
+
 export const asset=file=>file?.load?file.load():file;
 
 function decode(text){
@@ -42,7 +43,7 @@ function idle(){
 // for some twenty seconds, as the server is away for a moment at every release.
 const STALL=30000,AT_ONCE=6,TRIES=7;
 
-export function library(parts,fetchFile=fetch,inflateSync=globalThis.inflatePart){
+export function library(parts,fetchFile=fetch){
  const entries=new Map();
  for(const part of parts){
   part.size=part.left=0;
@@ -96,7 +97,7 @@ export function library(parts,fetchFile=fetch,inflateSync=globalThis.inflatePart
   if(!part.bytes){
    if(!part.textContent)throw Error('Trūkst faila '+name);
    part.bytes=decode(part.textContent);
-   if(part.dataset.packed)part.bytes=inflateSync(part.bytes,{out:new Uint8Array(part.size)});
+   if(part.dataset.packed)part.bytes=globalThis.inflatePart(part.bytes,{out:new Uint8Array(part.size)});
    part.textContent='';
   }
   // A car shares a buffer with its shadows. Avoid a second large

@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
+import {iceLoop} from '../src/gramzda-ice.js';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:"export * from './town.js';export {drifts} from './drifts.js';export {wade,sizeOf} from './contact.js';export {Scene} from 'three'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary'}});
 const load=async search=>{globalThis.location={search,pathname:'/'};return import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64')+'#'+search).then(m=>({...m}))};
 const full=await load('?ziema&pilns'),poor=await load('?ziema&atrs');delete globalThis.location;
@@ -30,6 +31,30 @@ function cross(T,[x,z,dir],kmh,kind,keys={},seconds=1.6){
 }
 const mean=(list,f)=>list.reduce((s,o)=>s+f(o),0)/list.length;
 const places=banks(full);
+test('Gramzda: powered rear wheels kick the tail back onto the ice on either bank',()=>{
+ const snow=full.snow||=full.drifts(new full.Scene());
+ const [x,z]=iceLoop[24],[a,b]=iceLoop[25],dir=Math.atan2(a-x,z-b);
+ snow(x,z);
+ for(const side of [-1,1]){
+  const pose={kind:'bmw',dir:dir-side*.45,x:x+side*8.8*Math.cos(dir),z:z+side*8.8*Math.sin(dir)};
+  const hit={...snow.press(pose,full.sizeOf(pose))};
+  assert.ok(hit.rearIce>hit.volume*.9);
+  function strike(kind,changes={},bank=hit){
+   const c={...pose,kind,gas:1,phys:{wr:65,nmR:1500,pitchRate:0,rollRate:0},speed:15,slip:side*.6,turn:0,...changes};
+   full.wade(c,bank);return c;
+  }
+  for(const kind of ['bmw','s4']){
+   const c=strike(kind);
+   assert.ok(c.speed>15&&c.speed<16);
+   assert.ok(side*(c.speed*Math.sin(c.dir+c.slip-dir)-1.36*c.turn*Math.cos(c.dir-dir))<0);
+   for(const change of [{gas:0},{locked:true},{braking:true},{dir:dir+side*.45,slip:0}]){
+    const plain={volume:hit.volume,side:hit.side};
+    assert.deepEqual(strike(kind,change),strike(kind,change,plain));
+   }
+  }
+  assert.ok(strike('golf').speed<15);
+ }
+});
 test('A bank slows a car down, the same with coarse and fine snow',t=>{
  const some=places.slice(0,13),fine=some.map(b=>cross(full,b,50,'golf')),again=some.map(b=>cross(full,b,50,'golf')),coarse=some.map(b=>cross(poor,b,50,'golf'));
  const [a,b,c]=[fine,again,coarse].map(l=>mean(l,o=>o.kmh)),[V,,W]=[fine,again,coarse].map(l=>mean(l,o=>o.volume));
