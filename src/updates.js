@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.401',date:'27.12.2026.',title:'Atgriež iepriekšējo zīmēšanu: telefonā sacīkstes kļuva lēnākas',changes:[
+  ['Sacīkstes telefonā atkal kā agrāk',
+   'Iepriekšējā versijā sacīkstes telefonā kļuva lēnākas, tāpēc zīmēšana ir atgriezta tāda, kāda tā bija']
+ ]},
  {version:'0.400',date:'27.12.2026.',title:'Telefonā sacīkstēs uz pusi mazāk zīmējumu, bilde tā pati',changes:[
   ['Vieglākas sacīkstes telefonā',
    'Sacīkstēs ar pretiniekiem blakus telefonam jāzīmē uz pusi mazāk atsevišķu gabalu, un bilde ir tāda pati',
