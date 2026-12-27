@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.328',date:'27.12.2026.',title:'29 jauni disku dizaini pie Pulvera',changes:[
+  ['Vēl 29 diski pie Pulvera',
+   'Jaunajā atlasē ir BBS LM divās krāsās, Rotiform CCV un OZR, BBS CI-R, CH-R un CS/CSL, Enkei TS10 un NT03+M, WORK VS-XX un Vossen LC104T',
+   'No attēlu komplekta Nr. 30 pievienoti 18 atšķirīgi silueti']
+ ]},
  {version:'1.327',date:'27.12.2026.',title:'Velta ir 9.: Parka kvartāls, Piecas ielas un Veltas loks',changes:[
   ['Veltas sacīkstes',
    'Velta melnajā sarakstā tagad ir 9. un brauc savas trases',
