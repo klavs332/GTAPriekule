@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.459',date:'27.12.2026.',title:'Regulējams bremžu balanss visiem auto un ABS izslēgšana',changes:[
+  ['Bremžu balanss un ABS poga',
+   'Darbnīcā “H.G.”, cilnē Bremzes, katram auto vari nopirkt regulējamu bremžu balansu par 350 €',
+   'Slīdni uz aizmuguri: bremzējot auto labprātāk griežas līkumā, bet pakaļa slīd vieglāk. Uz priekšu: auto ir stabilāks, bet griežas mazāk',
+   'Ar G vai Opcijas → Vadība vari izslēgt ABS. Tad, stipri bremzējot, riteņi bloķējas un auto neklausa stūrei']
+ ],numbers:[['bremzēšanas ceļš','33,1 m','38,7 m']],
+ tip:'ja auto bremzējot negrib griezties, pabīdi balansu uz aizmuguri.'},
  {version:'0.458',date:'27.12.2026.',title:'1.9 TDI brīvgaitā klusāks, visvairāk Golf 3',changes:[
   ['Klusāks 1.9 TDI brīvgaitā',
    'Golf 3 stāvot uz vietas ir daudz klusāks',
