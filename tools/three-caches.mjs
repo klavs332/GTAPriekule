@@ -77,7 +77,8 @@ const put=(text,from,to)=>{if(text.split(from).length!==2)throw Error('three.js 
 // Several InstancedMesh of one shape each have their own places. three.js keeps one vertex array for the shape and describes all attributes
 // anew whenever the next one is drawn, in every picture. Here each has its own. One that nobody has used for long is taken for the next.
 const MANY=48,IDLE=200000; // the most for one shape and shader, and after how many drawings one is free
-const instanced=text=>put(put(text,'const state = getBindingState( geometry, program, material );','const state = getBindingState( geometry, program, material, object );'),
+const instanced=text=>put(put(put(text,'const state = getBindingState( geometry, program, material );','const state = getBindingState( geometry, program, material, object );'),
+ 'function getBindingState( geometry, program, material ) {','function getBindingState( geometry, program, material, object ) {'),
 `		let state = stateMap[ wireframe ];
 `,`		turn ++;
 		if ( object.isInstancedMesh === true ) {

@@ -339,7 +339,7 @@ export function workshops(scene,prepare=()=>()=>true){
  const paint=K.rich?K.surfaces():townFinish(new T.MeshLambertMaterial({vertexColors:true}),{key:'workshops',grime:'.2'}),bulb=Object.assign(new T.MeshBasicMaterial({color:0xffffff,vertexColors:true}),{defines:{GLOW:1}}),dead=new T.MeshBasicMaterial({color:0x6f7371,vertexColors:true}); // a lamp without power
  const dim=new T.Color(0x9ea3a0),lit=new T.Color(0xfff0c8),sites=[],prints=[];
  const svilpe=bystander({kind:'mechanic',seed:14,tall:1.04,wear:{top:'#191d23',legs:'#232f43'}});
- let rollers=null,gatis=null,arm=null,boxes=null,can=null,greeting=0;
+ let rollers=null,wreck=null,gatis=null,arm=null,boxes=null,can=null,greeting=0;
  for(const shop of shops){
   const b=builder(shop),look=looks[shop.id],group=new T.Group();
   (isFuel(shop)?kingsLot:isLot(shop)?carLot:isRow(shop)?rowLot:shop.id==='gatis'?gatisLot:shop.id==='riepas'?tyreLot:shop.id==='turbo'?dambjaSign:paintLot)(b,shop,look);
@@ -376,7 +376,7 @@ export function workshops(scene,prepare=()=>()=>true){
     }
     const m=new T.Mesh(mergeGeometries(parts),steelRoll);m.position.set(0,b.ground(0,v+o)-.125,-(v+o));m.rotation.order='ZYX';m.rotation.z=b.lean(v+o);m.receiveShadow=true;group.add(m);rollers.push(m);
    }
-   const wreck=makeCar('golf',{remote:true,color:0x26302b,plate:'NAV LAIKA'});
+   wreck=makeCar('golf',{remote:true,color:0x26302b,plate:'NAV LAIKA'});
    const [u,v]=[-7,-1.2];wreck.group.position.set(u,b.ground(u,v)+.03,-v);wreck.lean(0,.035,.05);
    for(const o of [...wreck.group.children])if(o!==wreck.chassis&&o.position.y>.2&&o.position.z<-.5)wreck.group.remove(o);
    wreck.group.traverse(o=>{o.userData.moves=false});
@@ -459,6 +459,10 @@ export function workshops(scene,prepare=()=>()=>true){
      spin+=(wanted-spin)*(1-Math.exp(-dt*(wanted>spin?5:.9)));
      if(Math.abs(spin)>.01)for(const m of rollers)m.rotation.x=(m.rotation.x+spin/.17*dt)%(pi*2);
      arm.rotation.z=-.35+.25*Math.sin(clock*(d<12?4:1.6));
+    }
+    if(shop.id==='gatis'&&group.visible){
+     standFar(wreck,x,z,prepare,boxes.filming);
+     for(const m of rollers)m.visible=d<120; // flush with the concrete
     }
    }
   },
