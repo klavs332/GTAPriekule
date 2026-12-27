@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {roadHeight} from './height.js';
 import {atVecpils,circuit,walls,lanes,local} from './vecpils.js';
 import {edges as ligoEdges,grid,route as oval,ligoStart,beside,tracks as ligoTracks,closeTo} from './ligo.js';
@@ -17,7 +18,7 @@ function build(group,cross=false){
  // From some way off a tyre is only its outline. Most of them are that far.
  const plain=new T.LatheGeometry([[.20,-.12],[.40,-.118],[.42,0],[.40,.118],[.20,.12]].map(p=>new T.Vector2(...p)),light?7:10);
  const pebble=new T.IcosahedronGeometry(.5,0);
- const batches=new Map(),parts=new Map(),material=new T.MeshLambertMaterial(),stony=new T.MeshLambertMaterial({flatShading:true});
+ const batches=new Map(),parts=new Map(),boards=[],material=new T.MeshLambertMaterial(),stony=new T.MeshLambertMaterial({flatShading:true});
  const obj=new T.Object3D(),color=new T.Color();
  let seed=2506;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -107,17 +108,8 @@ function build(group,cross=false){
   }
   function sign(u,b,v,w,t,label,bg,fg='#fff6df'){
    const [X,Z]=at(u,v),id=label+bg;
-   if(!parts.has(id)){
-    const el=document.createElement('canvas');el.width=512;el.height=128;
-    const ctx=el.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,512,128);
-    ctx.strokeStyle=fg;ctx.lineWidth=5;ctx.strokeRect(6,6,500,116);
-    ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 88px Arial';
-    ctx.fillText(label,256,69,458);
-    const map=new T.CanvasTexture(el);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
-    parts.set(id,new T.MeshLambertMaterial({map,side:T.DoubleSide}));
-   }
-   const board=new T.Mesh(new T.PlaneGeometry(w,t),parts.get(id));
-   board.position.set(X,h+b,Z);board.rotation.y=-dir;board.receiveShadow=true;group.add(board);
+   if(!parts.has(id))parts.set(id,{label,bg,fg,row:parts.size});
+   boards.push([new T.PlaneGeometry(w,t).rotateY(-dir).translate(X,h+b,Z),parts.get(id).row]);
   }
   return {at,box,sign,h};
  }
@@ -206,6 +198,19 @@ function build(group,cross=false){
   for(const a of [-2,2])for(const b of [-2,2])box(a,.97,b,.065,2.66,.065,steel);
   box(0,2.29,0,4.38,.33,4.38,col);
   box(0,2.84,0,1,.85,1,col,new T.CylinderGeometry(.37,3.09,1,4).rotateY(Math.PI/4));
+ }
+ // All boards are one mesh with one picture: each label a row of it, with some of its own colour around, so that from afar none runs into the next.
+ if(boards.length){
+  const ROW=160,EDGE=16,el=document.createElement('canvas');el.width=512;el.height=ROW*parts.size;
+  const ctx=el.getContext('2d');ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 88px Arial';ctx.lineWidth=5;
+  for(const {label,bg,fg,row} of parts.values()){
+   const top=row*ROW;ctx.fillStyle=bg;ctx.fillRect(0,top,512,ROW);
+   ctx.strokeStyle=ctx.fillStyle=fg;ctx.strokeRect(6,top+EDGE+6,500,116);ctx.fillText(label,256,top+EDGE+69,458);
+  }
+  const map=new T.CanvasTexture(el);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+  for(const [g,row] of boards){const {uv}=g.attributes;for(let i=0;i<uv.count;i++)uv.setY(i,1-(row*ROW+EDGE+128*(1-uv.getY(i)))/el.height)}
+  const all=new T.Mesh(mergeGeometries(boards.map(([g])=>g)),new T.MeshLambertMaterial({map,side:T.DoubleSide}));all.receiveShadow=true;group.add(all);
+  for(const [g] of boards)g.dispose();
  }
  for(const {geo,rows} of batches.values()){
   const mesh=new T.InstancedMesh(geo,geo===pebble?stony:material,rows.length);

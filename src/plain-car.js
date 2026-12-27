@@ -6,6 +6,7 @@ import {finish} from './car-finish.js';
 import {silver} from './cast-wheels.js';
 import {coachwork} from './bodywork.js';
 import {sample} from './shader-work.js';
+import {streetKinds} from './one-car.js';
 
 /** Hides the part of a tyre that would come through the wing at full lock. `uniforms`: {into,arches}, see tucked() in cars.js. */
 export function tuckedIn(material,uniforms){
@@ -148,5 +149,13 @@ export function samples(){
  map.needsUpdate=true;for(const glass of [false,true])list.push(coachwork([map,map],{glass,lights:{value:new T.Vector2()}}));
  // The disc of the turning spokes has an alpha in the colours of its corners, and so have the rims of the Volvo and the vans.
  const clear=[...list.filter(m=>'SPUN' in m.defines),silver({vertexColors:true,userData:{}},dipped(),form,face)];list.push(clear.at(-1));
- return list.map((m,i)=>{m.forceSinglePass=true;const s=sample(m,'auto '+i);if(clear.includes(m))s.geometry.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(12),4));return s});
+ // Joined, as they are close by: the wheels turn in one mesh, so tyres and rims need another shader for that.
+ const {seen,shades}=streetKinds(list.find(m=>m.customProgramCacheKey()==='street car'),list.filter(m=>!/^coachwork/.test(m.customProgramCacheKey())&&(m.map||/-dip/.test(m.customProgramCacheKey()))));
+ for(const m of seen)if(m.vertexColors)clear.push(m); // joined colours always have an alpha, see gather()
+ list.push(...seen);
+ return list.map((m,i)=>{
+  m.forceSinglePass=true;const s=sample(m,'auto '+i);if(clear.includes(m))s.geometry.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(12),4));
+  const shade=shades[seen.indexOf(m)];if(shade){s.customDepthMaterial=shade;s.userData.casts=true;s.userData.moves=true}
+  return s;
+ });
 }

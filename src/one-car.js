@@ -153,11 +153,12 @@ const placed=()=>({bones:{value:new Float32Array(BONES*16)},boneAt:{value:new Fl
 /**
  * `auto` from makeCar with everything that changes its shaders done. steps() joins it, update(dt) looks every frame whether something is
  * different now. The whole of it goes away with the car. Null where it does not help: a strong card with the finest graphics does not wait.
+ * With `prepare`, see shader-work.js, a joined car is first handed to the card in small parts and shown when all of it is there.
  */
-export function oneCar(auto){
+export function oneCar(auto,prepare=null){
  const {group,chassis,wheels,cabinGroup}=auto,inside=chassis.children.find(o=>o.userData.cabin)||chassis,dispose=auto.dispose;
  if(ultra)return null;
- const masks=new WeakMap(),apart=new Map(),inverse=new T.Matrix4();let now=null,steps=null,quiet=0,rims=auto.fitted,rough=false;
+ const masks=new WeakMap(),apart=new Map(),inverse=new T.Matrix4();let now=null,steps=null,waiting=null,resting=false,quiet=0,rims=auto.fitted,rough=false;
 
  function collect(){
   const list=[],styled=wheels.some(w=>w.rolling.children.some(o=>o.name==='Pulveris'));
@@ -278,11 +279,11 @@ export function oneCar(auto){
   if(!now)return;
   for(const s of now.list){const was=masks.get(s.o);if(was){s.o.layers.mask=was.mask;s.o.castShadow=was.cast}}
   for(const {mesh,still} of now.sets){group.remove(mesh);mesh.geometry.dispose();if(!still)mesh.material.dispose();mesh.customDepthMaterial?.dispose()}
-  now=null;apart.clear();
+  now=null;resting=false;apart.clear();
  }
  function show(made){
   release();now=made;rough=true;
-  for(const {mesh,sources} of made.sets){mesh.renderOrder=sources[0].o.renderOrder;mesh.layers.mask=1;group.add(mesh)}
+  for(const {mesh,sources} of made.sets){mesh.renderOrder=sources[0].o.renderOrder;mesh.layers.mask=1;mesh.visible=true;group.add(mesh)}
   for(const s of made.list)drawn(s,false);
  }
  /** This one is different now: its corners in the joined mesh fall into one point, and it is drawn by itself. */
@@ -292,34 +293,66 @@ export function oneCar(auto){
   if(s.set)cut(s.set,s.from);
   if(now.casters.includes(s))cut(now.sets.find(set=>set.mesh.castShadow),s.shadeFrom);
  }
+ /** A joined car that is ready to be shown, or null while it is on its way to the card. One that has changed meanwhile is thrown away. */
+ function arrive(){
+  const {made,ready}=waiting;if(!ready())return;
+  waiting=null;if(made.list.some(changed)){throwAway(made);quiet=0}else show(made);
+ }
+ /** Keeps what join() has made. */
+ function take(made){
+  steps=null;
+  if(made.list.some(changed)){throwAway(made);quiet=0;return}
+  if(!prepare){show(made);return}
+  const set=new T.Group();for(const {mesh} of made.sets)set.add(mesh);
+  waiting={made,ready:prepare(set)};
+ }
+ const forget=()=>{steps=null;if(waiting){throwAway(waiting.made);waiting=null}};
  const throwAway=made=>{for(const {mesh,still} of made.sets){mesh.geometry.dispose();if(!still)mesh.material.dispose();mesh.customDepthMaterial?.dispose()}};
- auto.dispose=()=>{release();dispose()};
+ auto.dispose=()=>{forget();release();dispose()};
  return {
   get joined(){return !!now},
   /** Joins it for the first time, in small steps. */
   *steps(){const made=yield*join();show(made)},
+  /** The same for a car that others drive: for `ms` at a time, in every frame until it is joined. */
+  work(ms){
+   if(now)return;if(waiting){arrive();return}
+   steps??=join();const end=performance.now()+ms;
+   do{const {done,value}=steps.next();if(done){take(value);return}}while(performance.now()<end);
+  },
+  /** While it is seen as a far car the joined one is off, and the old meshes are as they were, for far-car.js. */
+  rest(on){
+   if(!now||on===resting)return;resting=on;
+   for(const {mesh} of now.sets)mesh.visible=!on;
+   for(const s of now.list){if(on){const was=masks.get(s.o);if(was){s.o.layers.mask=was.mask;s.o.castShadow=was.cast}}else drawn(s,apart.has(s))}
+  },
   update(dt){
-   if(!now)return;
-   // By now the card has the joined car, so it need not keep the old one as well.
-   if(rough){rough=false;for(const s of now.list)if(s.set)s.geometry.dispose()}
+   if(!now||resting)return;
+   // By now the card has the joined car, so it need not keep the old one as well. The shapes of other cars are shared.
+   if(prepare)rough=false;else if(rough){rough=false;for(const s of now.list)if(s.set)s.geometry.dispose()}
    for(const set of now.sets)if(set.still){
     set.now=inside.visible?set.all:set.body;set.mesh.visible=set.now>0;set.mesh.geometry.drawRange.count=set.now;
    }
    let more=false;
    for(const s of now.list)if(!apart.has(s)&&changed(s)){part(s);more=true}
-   if(rims!==auto.fitted){rims=auto.fitted;quiet=0;steps=null;apart.set(auto,true)}
-   if(more){quiet=0;steps=null}
+   if(rims!==auto.fitted){rims=auto.fitted;quiet=0;forget();apart.set(auto,true)}
+   if(more){quiet=0;forget()}
    if(!apart.size)return;
-   for(const s of apart.keys())if(s.position){const p=s.o.geometry.attributes.position;if(s.latest!==p||s.seen!==p.version){s.latest=p;s.seen=p.version;quiet=0;steps=null}}
+   for(const s of apart.keys())if(s.position){const p=s.o.geometry.attributes.position;if(s.latest!==p||s.seen!==p.version){s.latest=p;s.seen=p.version;quiet=0;forget()}}
    if((quiet+=dt)<QUIET)return;
+   if(waiting){arrive();return}
    steps??=join();
    const end=performance.now()+SLICE;
    for(;;){
     const {done,value}=steps.next();
-    if(done){steps=null;if(value.list.some(changed)){throwAway(value);quiet=0}else show(value);return}
+    if(done){take(value);return}
     if(performance.now()>=end)return;
    }
   },
   /** Back to the meshes it was made of. */
-  release};
+  release(){forget();release()}};
+}
+/** One material of every kind that a street car is joined with, for samples() in plain-car.js: `like` is one of its plain ones, `others` have shaders of their own. */
+export function streetKinds(like,others){
+ const uniforms={...placed(),parts:{value:new Float32Array(PARTS*4*STREET)}};
+ return {seen:[crowd(like,uniforms),...others.map(m=>jointed(m,uniforms))],shades:[false,true].map(one=>shading(uniforms,one))};
 }

@@ -897,6 +897,34 @@ function shopDoors(scene,town){
   return made;
 }
 
+/**
+ * The shops stand round one corner and have the same seven materials, so they are drawn as one: seven draw calls and not seven for each.
+ * Places are counted from the first of them, with the numbers of the corners as they were.
+ */
+function together(list){
+  const turn=new T.Matrix4(),home=list[0].position.clone(),byMaterial=new Map();
+  for(const m of list){
+    const g=m.geometry;m.updateMatrix();g.applyMatrix4(turn.makeTranslation(-home.x,-home.y,-home.z).multiply(m.matrix));
+    for(const {start,count,materialIndex:i} of g.groups){if(!byMaterial.has(i))byMaterial.set(i,[]);byMaterial.get(i).push([m,start,count])}
+  }
+  const g=new T.BufferGeometry(),index=[],first=new Map();let n=0;
+  for(const m of list){first.set(m,n);n+=m.geometry.attributes.position.count}
+  for(const name of ['position','normal','uv','color']){
+    const size=name==='uv'?2:3,all=new Float32Array(n*size);
+    for(const m of list)all.set(m.geometry.attributes[name].array,first.get(m)*size);
+    g.setAttribute(name,new T.BufferAttribute(all,size));
+  }
+  for(const [i,parts] of [...byMaterial].sort((a,b)=>a[0]-b[0])){
+    const from=index.length;
+    for(const [m,start,count] of parts){const {array}=m.geometry.index;for(let k=start;k<start+count;k++)index.push(array[k]+first.get(m))}
+    g.addGroup(from,index.length-from,i);
+  }
+  g.setIndex(index);g.computeBoundingSphere();
+  const mesh=new T.Mesh(g,list[0].material);mesh.position.copy(home);mesh.receiveShadow=true;mesh.name=list.map(m=>m.name).join(', ');
+  mesh.userData.corners=list.map(m=>m.position);
+  for(const m of list)m.geometry.dispose();
+  return mesh;
+}
 export function shops(scene,town,excluded){
   const items=[],palette=finishes();
   for(const b of town.buildings){
@@ -907,13 +935,16 @@ export function shops(scene,town,excluded){
     const ground=H((a[0]+d[0])/2,(a[1]+d[1])/2);
     const kit=building(palette,a,angle,ground);
     const mesh=model(kit,b)??kit.finish();
-    mesh.name=name;items.push(mesh);scene.add(mesh);excluded.add(b.i);
+    mesh.name=name;items.push(mesh);excluded.add(b.i);
   }
+  const alike=items.filter(m=>m.material===palette.maps&&!m.children.length);
+  if(alike.length>1)items.splice(0,Infinity,together(alike),...items.filter(m=>!alike.includes(m)));
+  for(const m of items)scene.add(m);
   let complete=!ultra;
   return function update(x,z){
     if(!complete){complete=true;items.push(...shopDoors(scene,town))} // by now the walls stand
     for(const m of items){
-      const dist=Math.hypot(x-m.position.x,z-m.position.z);
+      let dist=Infinity;for(const p of m.userData.corners||[m.position])dist=Math.min(dist,Math.sqrt((x-p.x)**2+(z-p.z)**2));
       m.visible=dist<449;
       m.castShadow=dist<137;
     }

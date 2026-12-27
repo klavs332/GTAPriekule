@@ -485,9 +485,10 @@ function*finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,s
  }
  const fit=rimSize(wheels);
  /** Rims some inches bigger or smaller in a tyre as much thinner or thicker: the wheel and the car stay as tall as they were. */
- let custom=false,fitted=0;cabin.userData.cabin=true;
+ let custom=false,fitted=0,worn='0,,,0,0';cabin.userData.cabin=true;
  function rims(level=0,style,color,offset,rearOffset){
-  fitted++;custom=fit(Number.isInteger(level)?clamp(level,-INCHES,INCHES):0,style,color,offset,rearOffset);
+  const now=[level||0,style||'',color||'',offset||0,rearOffset??offset??0].join();if(now!==worn){worn=now;fitted++}
+  custom=fit(Number.isInteger(level)?clamp(level,-INCHES,INCHES):0,style,color,offset,rearOffset);
  }
  function update(dt,speed,steering,braking,cockpitMode=false,wheelspin=0,headlights=.1,revs,otherSpin=0){
   if(ride.h!==ride.to)settle(ride.h+clamp(ride.to-ride.h,-dt*.09,dt*.09));
