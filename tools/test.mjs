@@ -2085,6 +2085,21 @@ test('Līgo tyres throw the car back a little, and an earth bank lets it halfway
   }
 });
 
+test('Leaning on an earth bank flat out costs speed, so it is no way round a bend',()=>{
+  const {line,side}=ligoEdges.filter(e=>e.bank).sort((a,b)=>b.line.length-a.line.length)[0];
+  for(const kind of ['s4','gc8']){
+    let sum=0,n=0;
+    for(let i=5;i<line.length-12;i+=4,n++){
+      const [x,z]=line[i],[u,v]=line[i+1],l=Math.hypot(u-x,v-z),nx=-(v-z)/l*side,nz=(u-x)/l*side,a=12*Math.PI/180;
+      const dx=nx*Math.sin(a)+(u-x)/l*Math.cos(a),dz=nz*Math.sin(a)+(v-z)/l*Math.cos(a);
+      const c={...car,kind,phys:null,spec:null,x:x-nx*3,z:z-nz*3,dir:Math.atan2(dx,-dz),speed:20,steer:0,turn:0,slip:0};
+      for(let t=0;t<100;t++)drive(.01,{...idle,forward:true},undefined,false,c);
+      sum+=Math.abs(c.speed);
+    }
+    assert.ok(n>3&&sum/n<18&&sum/n>9,kind+' keeps '+(sum/n*3.6).toFixed(0)+' of 72 km/h');
+  }
+});
+
 // Project onto the current route segment, then walk ahead along the actual
 // bends. Steering and throttle are ordinary key presses at each physics tick.
 // Everyone brakes for the hairpin.
