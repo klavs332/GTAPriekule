@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.441',date:'27.12.2026.',title:'Līkumu dēļu vietā oranža hologrammas siena ar bultām',changes:[
+  ['Jaunas līkumu barjeras',
+   'Sacīkšu līkumos dēļu vietā ir caurspīdīga oranža gaismas siena',
+   'Bultas uz tās skrien uz to pusi, kur jābrauc']
+ ]},
  {version:'0.440',date:'27.12.2026.',title:'Esc izvēlne ar grafiti kroni un iestatījumiem uzreiz zem “Turpināt”',changes:[
   ['Jauna pauzes izvēlne',
    'Virs pogām ir grafiti uzraksts ar kroni, bet blakus redzams tavs auto un tā jauda',
