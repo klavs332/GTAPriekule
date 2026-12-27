@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.439',date:'27.12.2026.',title:'Aina “Pie Getza loga”: īstu cilvēku kustības un sešas jaunas kameras',changes:[
+  ['Pie Getza loga kā kino',
+   'Gatis pirmajā ainā iet, žestikulē un pārliek svaru kā īsts cilvēks',
+   'Sešas jaunas kameras: no asfalta, gar Tomasu, korķa tuvplāns, acis un pudeles nodošana',
+   'Uz svarīgākajiem vārdiem viņš paceļ uzacis un pamāj']
+ ],tip:'stāsta izvēlnē spied “Noskatīties vēlreiz” pie “Pie Getza loga”.'},
  {version:'0.438',date:'27.12.2026.',title:'Viens sacensību tablo visos režīmos',changes:[
   ['Viens tablo visās sacīkstēs',
    'Augšā pa labi vienmēr redzi savu vietu, laiku un to, cik jau nobraukts',
