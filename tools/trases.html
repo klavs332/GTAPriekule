@@ -370,10 +370,11 @@ function work(quick){
  for(let i=R.first;i<=R.last;i+=2){let q=99;for(const w of S.items){const s=shape(w);if(hyp(s[0],t.all[i])>400)continue;for(let k=1;k<s.length&&q>2.3;k++)q=Math.min(q,seg(t.all[i],s[k-1],s[k]))}if(q<2.3)R.tight.push(t.all[i])}
  S.radars.forEach((r,i)=>{if(i&&r.m-S.radars[i-1].m<240)R.near.push(i)});
 }
-/** Every stretch of street that leads on without turning round, as roam.js in the game has them: the leader never meets a dead end. */
-let NET=null;
+/** Every stretch of street that leads on without turning round, as roam.js in the game has them: the leader never meets a dead end.
+ * The map ends at EXITS, but these three roads go on in the game: to Aizpute, to Lithuania and to Vaiņode. */
+const EXITS=new Set([[-152.09,-2500],[824.55,1350],[2500,278.73]].map(key));let NET=null;
 function net(){if(NET)return NET;let all=nodes.flatMap(a=>a.to.map(([b,,w])=>({a,b,half:w/2,dir:Math.atan2(b.p[0]-a.p[0],a.p[1]-b.p[1])})));
- for(let n=0;n!==all.length;){n=all.length;const from=new Map;for(const r of all)from.has(r.a)?from.get(r.a).push(r):from.set(r.a,[r]);all=all.filter(r=>(from.get(r.b)||[]).some(q=>q.b!==r.a))}
+ for(let n=0;n!==all.length;){n=all.length;const from=new Map;for(const r of all)from.has(r.a)?from.get(r.a).push(r):from.set(r.a,[r]);all=all.filter(r=>EXITS.has(key(r.b.p))||(from.get(r.b)||[]).some(q=>q.b!==r.a))}
  return NET=all}
 /** The street beside a point, for somebody who looks this way: {x,z,dir,half,away}. `turn`: metres that the wrong way counts. */
 function onStreet(x,z,dir,turn=15){let best=null,least=Infinity;for(const r of net()){const [ax,az]=r.a.p,u=r.b.p[0]-ax,v=r.b.p[1]-az,t=clamp(((x-ax)*u+(z-az)*v)/(u*u+v*v||1),0,1),px=ax+u*t,pz=az+v*t,away=Math.hypot(x-px,z-pz),k=away+(1-Math.cos(r.dir-dir))*turn;if(k<least){least=k;best={x:px,z:pz,dir:r.dir,half:r.half,away}}}return best}
@@ -745,7 +746,7 @@ function reverse(){
 $('flip').onclick=()=>{const copyNow=copyOf();
  if(mode==='drifts')return change(()=>{S.way=S.closed?[S.way[0],...S.way.slice(1).reverse()]:[...S.way].reverse();S.rev=!S.rev});
  if(mode==='ligo')return change(()=>{S.rev=!S.rev});
- if(duel()){const d=S.duel[2];change(()=>{const p=front(S.duel),r=put(p,d+Math.PI,15);if(Math.cos(r.dir-d)>-.7)S.duel=JSON.parse(copyNow).duel;else S.rev=!S.rev});return hint(S.duel[2]===d?'Šī ir vienvirziena iela, pretēji te braukt nevar.':'')}
+ if(duel()){const d=S.duel[2];change(()=>{const p=front(S.duel),r=put(p,d+Math.PI,15);if(Math.cos(r.dir-d)>-.7)S.duel=JSON.parse(copyNow).duel;else S.rev=!S.rev});return hint(S.duel[2]===d?'Pretēji te sākt nevar: iela uz to pusi ir vienvirziena vai strupceļš, un līderim nebūtu, kur braukt.':'')}
  if(mode==='drags'){if(R.ok)change(()=>{S.via=[R.all[R.last],R.all[R.first]].map(q=>round2(q.slice(0,2)));S.rev=!S.rev;ends()});return hint()}
  const was=copyOf();
  if(pair?.now===was){S=JSON.parse(pair.was);pair={now:pair.was,was};noted(was);return hint(S.rev?'Tagad jābrauc pretējā virzienā: starts ir finiša vietā.':'Atkal sākotnējais virziens.')} // unchanged since: exactly the road it was
