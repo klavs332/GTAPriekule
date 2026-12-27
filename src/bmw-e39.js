@@ -117,7 +117,7 @@ export function*buildE39({remote,phone,low,color,number,tucked,emblem,medal}){
  yield*parts.steps();
  let dash=null;
  if(!remote){
-  dash=e46Interior(chassis,spec,{kind:'e39',paint:mats.paint});
+  dash=yield*e46Interior(chassis,spec,{kind:'e39',paint:mats.paint});
  }
  yield;
  yield*contactShadow(group,[-2.26,2.48],.90,body);

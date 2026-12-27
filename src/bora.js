@@ -142,7 +142,7 @@ export function*buildBora({remote,phone,low,color,number,tucked}){
  let dash=null;
  if(!remote){
   mirrorFoot(chassis,cabin);
-  dash=vwDash(chassis,spec,{kind:'bora',paint:mats.paint});
+  dash=yield*vwDash(chassis,spec,{kind:'bora',paint:mats.paint});
  }
  yield;
  yield*contactShadow(group,[-2.15,2.23],.87,model);

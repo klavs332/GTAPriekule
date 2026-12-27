@@ -273,12 +273,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  /**
   * The same, but the car itself is built a few milliseconds a frame as well: at once it takes up to a quarter of a second, and a phone stood still for
-  * more than a second. Nothing moves meanwhile, so it may be more than left() gives. whole() builds the rest at once, for whoever takes it sooner.
+  * more than a second. Only as much as leaves room for the frame itself: at 144 a second it has 7 ms. whole() builds the rest at once, for whoever takes it sooner.
   */
  function growing(kind){
   const work=gradual(parts(kind)),go=ms=>later(()=>work.work(ms)),made={
    whole(){if(!made.auto){go(Infinity);built(kind,Object.assign(made,work.made))}return made},
-   ready(){if(go(light?12:8))made.whole()}};
+   ready(){if(go(shows>70?3:6))made.whole()}};
   return made;
  }
  /** Is the car asked for with ahead() finished? Works on it for a few milliseconds. Also true when there is nothing to wait for. */

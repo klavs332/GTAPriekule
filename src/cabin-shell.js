@@ -71,7 +71,7 @@ function housing(w,h,r,depth,k=.62){
  * triangle at the mirror, `crank` window winders, `paint` the car's own paint for the mirrors, `bonnet` a
  * drawn bonnet for cars whose body is not seen from inside.
  */
-export function cabinShell(parent,kind,{tints={},cloth='cloth',strip=null,crank=false,paint=null,mirror='black',glow=[.02,.02,.02],dashTop=.915,dashFront=-.33,armrest=true,visors=true,seat='cloth',seatSide=null,wipers=true,bonnet=null,headroom=0,speaker=true}={}){
+export function*cabinShell(parent,kind,{tints={},cloth='cloth',strip=null,crank=false,paint=null,mirror='black',glow=[.02,.02,.02],dashTop=.915,dashFront=-.33,armrest=true,visors=true,seat='cloth',seatSide=null,wipers=true,bonnet=null,headroom=0,speaker=true}={}){
  const body=bodies[kind],[dy,dz]=body.at,[by,bz]=body.screen,ty=body.screen[2]+HEADER,tz=body.screen[3]+HEADER*(body.screen[3]-bz)/(body.screen[2]-by),shell={
   screen:[by-dy,bz-dz,ty-dy,tz-dz],belt:[body.belt[0]-dy,body.belt[1]],rail:[body.rail[0]-dy,body.rail[1]],roof:Math.max(body.roof-.035,ty+.030)-dy+headroom,
   post:.62,rear:1.1,dash:[dashTop,dashFront],glow};
@@ -80,7 +80,7 @@ export function cabinShell(parent,kind,{tints={},cloth='cloth',strip=null,crank=
  const [y0,z0,y1,z1]=shell.screen,[belt,wide]=shell.belt,[rail,narrow]=shell.rail,roof=shell.roof,lean=(wide-narrow)/(rail-belt);
  const flank=y=>wide-lean*(y-belt),glassZ=y=>mix(z0,z1,(y-y0)/(y1-y0)),apart=new Set(),lining=m.pillar;
  const covered=m[cloth]||m.cloth;
- for(const s of [-1,1]){
+ yield;for(const s of [-1,1]){
   // --- A pillar: a rounded cover over the corner between the windscreen and the door glass.
   const steps=segments(14,8),along=new T.Vector3(s*(flank(y1)-flank(y0)),y1-y0,z1-z0).normalize();
   const inward=new T.Vector3(-s,0,0).addScaledVector(along,along.x*s).normalize(),back=new T.Vector3().crossVectors(along,inward).multiplyScalar(s).normalize();
@@ -101,6 +101,7 @@ export function cabinShell(parent,kind,{tints={},cloth='cloth',strip=null,crank=
    const k=smooth(z,z0+.02,z0+.47),top=mix(y0-.012,belt+.022,k),w=mix(.150,.070,k),end=smooth(z,z0+.38,z0+.47);
    return rounded([[wide+.012,top-.085],[wide+.012,top-.012],[wide+.002,top-.002],[wide-.05*w/.1,top+.002],[wide-w+.012,top-.002],[wide-w,top-.012],[wide-w-.004,top-.085]],2).map(([x,y])=>[s*x,y-.05*end**3,z]);
   });
+  yield;
   // --- roof rail and the B pillar with the belt.
   const sideRail=[[s*(flank(y1)-.045),y1-.004,z1+.02],[s*(narrow-.030),rail+.004,z1+.24],[s*(narrow-.026),rail+.012,.35],[s*(narrow-.035),rail+.004,.95]];
   tube(dash,lining,sideRail,.030,12,10);tube(dash,m.rubber,sideRail.map(([x,y,z])=>[x+s*.020,y-.021,z]),.0105,8,10);
@@ -111,6 +112,7 @@ export function cabinShell(parent,kind,{tints={},cloth='cloth',strip=null,crank=
   box(m.black,[post(rail-.13,.056),rail-.13,shell.post],[.018,.045,.062],.007,[0,0,s*.4]);
   // Behind it the rear side window ends at the C pillar.
   sweep(dash,lining,0,1,5,t=>[0,.5,1].map(k=>{const y=mix(belt-.02,rail+.02,k);return [post(y,.03+.02*t+.10*t*t),y,mix(1.02+.06*k,1.34-.22*k,t)]}));
+  yield;
   // --- door card, from the front edge of the door to the B pillar.
   const front=z0+.10,end=shell.post-.045,n=segments(26,12),into=(z,a,b,c,d)=>smooth(z,a,b)*(1-smooth(z,c,d)),rest=z=>armrest?into(z,-.30,-.16,.44,.54):0;
   const X=d=>s*(wide-d);
@@ -122,9 +124,11 @@ export function cabinShell(parent,kind,{tints={},cloth='cloth',strip=null,crank=
   if(strip)card(strip,()=>[[.066,belt-.071],[.0715,belt-.075],[.0715,belt-.096],[.066,belt-.100]]);
   const under=strip?.100:.070;
   card(covered,z=>[[.064,belt-under],[.070,belt-under-.010],[.069,belt-.150],[.066+.014*rest(z),belt-.196]]);
+  yield;
   // The armrest grows out of the lower half.
   card(m.leather,z=>{const r=rest(z);return [[.066+.014*r,belt-.196],[.070+.075*r,belt-.200],[.074+.090*r,belt-.212],[.074+.090*r,belt-.236],[.070+.062*r,belt-.262]]});
   card(m.trim,z=>{const r=rest(z),pocket=into(z,front+.10,front+.24,.40,.52);return [[.070+.062*r,belt-.262],[.066+.012*r,belt-.300],[.066,belt-.36],[.068+.045*pocket,belt-.375],[.070+.055*pocket,belt-.52],[.05,.34]]});
+  yield;
   // Handle in its recess, lock pin, switches or a winder.
   const hz=-.075,hy=belt-.118;
   add(plate(.128,.052,.022,.010),m.black,[X(.0665),hy,hz],[0,-s*pi/2,0]);
@@ -137,10 +141,12 @@ export function cabinShell(parent,kind,{tints={},cloth='cloth',strip=null,crank=
    const c=[X(.128),belt-.1965,.00];box(m.black,c,[.052,.010,.150],.004,[0,0,0]);
    for(let i=0;i<(s<0?4:1);i++)box(m.trim,[c[0]+(i%2?-.012:.012)*(s<0?1:0),c[1]+.0062,c[2]+(i<2?-.034:.018)],[.018,.0075,.034],.003);
   }
+  yield;
   if(speaker){
    const c=[X(.071),.49,front+.24];add(new T.CylinderGeometry(.078,.084,.012,segments(40,18)).rotateZ(pi/2),m.black,c);
    for(let i=1;i<segments(6,3);i++)add(new T.TorusGeometry(.012*i+.004,.0014,5,segments(36,16)).rotateY(pi/2),m.trim,[c[0]-s*.0066,c[1],c[2]]);
   }
+  yield;
   // The triangle where the mirror is fixed, with the small loudspeaker of the better cars.
   const r=[belt+.104,glassZ(belt+.104)+.080],a=[belt+.004,glassZ(belt)+.060],q=[belt+.004,r[1]+.060],sail=new T.Shape();
   sail.moveTo(a[1],a[0]);sail.lineTo(q[1]-.02,q[0]);sail.quadraticCurveTo(q[1]-.005,q[0]+.004,q[1]-.02,q[0]+.022);sail.lineTo(r[1]+.022,r[0]-.008);sail.quadraticCurveTo(r[1]+.006,r[0]+.004,r[1]-.012,r[0]-.012);sail.closePath();
@@ -150,6 +156,7 @@ export function cabinShell(parent,kind,{tints={},cloth='cloth',strip=null,crank=
   add(tri,m.black);
   if(speaker&&!crank)for(let i=1;i<4;i++)add(new T.TorusGeometry(.006*i,.0011,5,segments(26,12)).rotateY(pi/2),m.trim,[s*(flank(belt+.045)-.034),belt+.045,a[1]+.085]);
   if(crank)rod(m.black,[s*(flank(belt+.05)-.03),belt+.045,a[1]+.09],[s*(flank(belt+.05)-.062),belt+.050,a[1]+.105],.0075,segments(12,6));
+  yield;
   // --- the mirror outside. The camera behind it gives a picture of 2.2 to 1.
   const own=body.lens,[w,h]=own?own.slice(3):[.206,.100],[mx,my,mz]=own||body.pod||[],turn=own?[0,-s*own[5],0,'YXZ']:[-.10,-s*.25,0,'YXZ'];
   const at=mx?[s*mx,my-dy,mz-dz]:[s*(wide+.235),belt+.052,glassZ(belt)+.295],on=onFace(at,turn),shellMat=paint||m[mirror];
@@ -169,6 +176,7 @@ export function cabinShell(parent,kind,{tints={},cloth='cloth',strip=null,crank=
  // One material each for the mirrors and the windows; made on first use.
  function glass(){return glass.m??=glowing(placeholder())}
  function panes(){return panes.m??=look.glass()}
+ yield;
  // Headliner: rises behind the header and rolls down to both rails.
  const rows=segments(9,6),crown=z=>mix(y1+.018,roof,smooth(z,z1-.02,z1+.30))-.03*smooth(z,.7,1.1);
  sweep(dash,m.headliner,-1,1,segments(22,12),t=>Array.from({length:rows+1},(_,i)=>{
@@ -176,6 +184,7 @@ export function cabinShell(parent,kind,{tints={},cloth='cloth',strip=null,crank=
   return [t*half,crown(z)-(crown(z)-edge)*Math.abs(t)**4.5-.010*t*t,z];
  }));
  sweep(dash,m.headliner,-1,1,segments(16,8),t=>rounded([[y1+.030,z1+.030],[y1+.018,z1+.012],[y1-.004,z1-.004],[y1-.012,z1+.006],[y1-.004,z1+.022]],2).map(([y,z])=>[t*(flank(y1)-.045),y-.012*t*t,z]));
+ yield;
  // Dark print along the upper and lower edge of the windscreen, and the black foot behind the mirror.
  const onScreen=(y,off=0)=>[y+off*.8,glassZ(y)+off*.55];
  sweep(dash,m.gloss,-1,1,8,t=>[[y1-.020,-.004],[y1+.01,-.004]].map(([y,o])=>{const [Y,Z]=onScreen(y,o);return [t*(flank(y)-.04),Y-.010*t*t,Z]}));
@@ -187,9 +196,11 @@ export function cabinShell(parent,kind,{tints={},cloth='cloth',strip=null,crank=
   box(lining,on(s*-.183,.004,-.074),[.018,.020,.018],.005,rot);
   if(s>0){add(plate(.125,.070,.008,.004).rotateX(pi/2),lining,on(0,-.0085,.0),rot)}
  }
+ yield;
  // Reading lights between the visors.
  {const at=[0,crown(z1+.145)-.013,z1+.145],rot=[-.16,0,0],on=onFace(at,rot);box(lining,at,[.170,.024,.105],.010,rot);
   for(const s of [-1,1]){add(plate(.052,.040,.008,.004).rotateX(pi/2),m.edge,on(s*.046,-.0135,.018),rot);box(m.black,on(s*.030,-.0135,-.030),[.022,.005,.013],.002,rot)}}
+ yield;
  // The mirror hangs from its foot on the glass, in a tall car lower down, where the driver still sees all of it.
  {const y=Math.min(y1-.052,1.345),foot=[0,...onScreen(y,-.010)],at=[-.004,y-.044,foot[2]+.062],tilt=[.115,-.235,0],on=onFace(at,tilt);
   add(new T.CylinderGeometry(.021,.024,.010,segments(24,12)).rotateX(pi/2),m.black,foot,[-Math.atan2(z1-z0,y1-y0)*.9,0,0]);
@@ -198,6 +209,7 @@ export function cabinShell(parent,kind,{tints={},cloth='cloth',strip=null,crank=
   add(shaped(outline(.247,.069,.026),.006,.002),m.black,on(0,0,.0025),tilt);
   add(mirrorGlass(.230,.053,.020,false),glass(),on(0,0,.0036),tilt);
   box(m.black,on(0,-.038,.0),[.030,.010,.016],.004,tilt);}
+ yield;
  // Grab handles above the doors, on the passenger's side also in front.
  for(const [s,z] of [[1,.06],[1,.92],[-1,.92]]){
   const x=s*(narrow-.060),y=rail-.004;tube(dash,lining,[[x+s*.012,y+.018,z-.085],[x-s*.012,y-.006,z-.068],[x-s*.016,y-.012,z],[x-s*.012,y-.006,z+.068],[x+s*.012,y+.018,z+.085]],.0085,8,14);
@@ -217,13 +229,15 @@ export function cabinShell(parent,kind,{tints={},cloth='cloth',strip=null,crank=
   const [hy,hz]=at(.70,.045);for(const k of [-1,1]){const p=at(.56,.05),q=at(.68,.05);rod(m.chrome,[x+k*.062,...p],[x+k*.062,...q],.0055,segments(10,6))}
   box(middle,[x,hy,hz],[.262,.165,.105],.044,[.12,0,0]);
  }
- chair(-driver);chair(driver);
+ yield;chair(-driver);yield;chair(driver);yield;
  box(side,[0,.62,1.10],[1.24,.34,.26],.07,[.1,0,0]);box(side,[0,.90,1.24],[1.20,.42,.14],.06,[.32,0,0]);
  for(const s of [-1,1])box(side,[s*.36,1.16,1.30],[.24,.13,.09],.04,[.2,0,0]);
  box(m.carpet,[0,.318,.15],[1.7,.02,2.2]);sweep(dash,m.carpet,-1,1,4,t=>rounded([[.33,-.40],[.36,-.56],[.52,-.70],[.70,-.74]],2).map(([y,z])=>[t*.78,y,z]));
+ yield;
  // Rubber mats.
  for(const x of [driver,-driver]){box(m.rubber,[x,.333,-.10],[.44,.010,.58],.004);if(fineness>1)for(let i=0;i<8;i++)box(m.black,[x-.17+i*.0485,.340,-.10],[.012,.006,.50],.002)}
 
+ yield;
  // --- outside the glass.
  const mirrorsAndWipers=assembly(group);
  if(wipers){
@@ -238,12 +252,14 @@ export function cabinShell(parent,kind,{tints={},cloth='cloth',strip=null,crank=
    tube(o,m.rubber,blade,.0036,5,8);tube(o,m.black,blade.map(([x,yy,z],i)=>[x,yy+.007+.004*Math.sin(i/4*pi),z-.004]),.0040,6,8);
   }
  }
+ yield;
  if(bonnet){
   const [w,length,drop,rise=.03]=bonnet;
   sweep(mirrorsAndWipers,paint||m.black,-1,1,segments(26,14),t=>Array.from({length:segments(9,6)+1},(_,i)=>{const k=i/segments(9,6);
    return [t*w*(1-.07*k*k),y0-.045+rise*Math.sin(k*pi*.55)*.4-drop*k*k-.050*t*t-.10*smooth(Math.abs(t),.86,1)+.012*smooth(Math.abs(t),.55,.75)*(1-smooth(Math.abs(t),.75,.92)),z0-.125+.060*t*t-length*k]}));
  }
  mirrorsAndWipers.finish();apart.add(mirrorsAndWipers.group);
+ yield;
  // The windscreen, slightly bent.
  if(!light){
   const n=segments(14,8);
@@ -269,11 +285,11 @@ export function cabinShell(parent,kind,{tints={},cloth='cloth',strip=null,crank=
   mat.needsUpdate=true;
  }
  /** Call when everything is in: merges the parts and works out the daylight. */
- function finish(){
-  dash.finish();
+ function*finish(){
+  yield*dash.steps();
   for(const o of group.children)if(o.material===panes.m){o.renderOrder=5;o.raycast=()=>{}}
   const outside=o=>{for(let p=o;p;p=p.parent)if(apart.has(p))return true;return o.material===glass.m};
-  look.settle(group,outside);
+  yield;look.settle(group,outside);
   return group;
  }
  return {dash,m,look,shell,apart,finish,connectMirrors,flank,glassZ,crown,

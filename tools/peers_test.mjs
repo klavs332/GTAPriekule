@@ -35,10 +35,13 @@ test('Every car is built in many steps, and what is built in between does not ch
  const kinds=Object.keys(specs),dress=kind=>({remote:true,color:0x224488,height:-6,rims:1,neon:0xff00ff,rust:.4,kit:kitsOf(kind)[0]?.id});
  // Two at a time, a step of each in turns: the other one is a car in full detail.
  for(const [i,kind] of kinds.entries()){
-  const other=kinds[(i+1)%kinds.length],a=carSteps(kind,dress(kind)),b=carSteps(other);let x,y,n=0;
-  do{if(!x?.done){x=a.next();n++}if(!y?.done)y=b.next()}while(!x.done||!y.done);
+  const other=kinds[(i+1)%kinds.length],a=carSteps(kind,dress(kind)),b=carSteps(other);let x,y,n=0,cabin=0;
+  do{if(!x?.done){x=a.next();n++}if(!y?.done){y=b.next();cabin++}}while(!x.done||!y.done);
   if(kind!=='getz')assert.ok(n>40,kind+' takes only '+n+' steps'); // the Getz is only in the story, built before it begins
   assert.equal(print(x.value),print(makeCar(kind,dress(kind))),kind);
+  // His own car has a cabin as well, at once it took a fifth of a second. The two with a cabin of their own are quick.
+  assert.equal(print(y.value),print(makeCar(other)),other+' in full detail');
+  if(!['e90','m4'].includes(other)){const outside=carSteps(other,{remote:true});let m=0;while(!outside.next().done)m++;assert.ok(cabin>m+30,other+': the cabin takes only '+(cabin-m)+' steps')}
  }
 });
 const o=(id,z,more={})=>({id,name:id,kind:'golf3',color:0x224488,plate:'AA-1',x:0,z,dir:0,speed:10,steer:0,...more});

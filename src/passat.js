@@ -144,7 +144,7 @@ export function*buildPassat({remote,phone,low,color,number,tucked,emblem,medal})
  // The radiator closes the grille and the lower intake.
  parts.box(mats.dark,[0,.50,-2.02],[.90,.50,.02]);
  yield*parts.steps();
- const dash=remote?null:passatInterior(chassis,spec,{paint:mats.paint});
+ const dash=remote?null:yield*passatInterior(chassis,spec,{paint:mats.paint});
  yield;
  yield*contactShadow(group,[-2.2,2.32],.87,model);
  yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.45,paint:mats.paint.color,street};
