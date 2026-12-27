@@ -31,6 +31,24 @@ export function byMaterial(group){
  group.traverse(o=>{if(o.isMesh||o.isPoints||o.isLine||o.isSprite)for(const m of [].concat(o.material||[])){if(!lists.has(m))lists.set(m,[]);lists.get(m).push(o)}});
  return [...lists.values()];
 }
+// The street and the hangar use the same graphics card. They can even ask for the same unfinished program.
+const budgets=new WeakMap();
+function budgetFor(renderer){
+ if(!budgets.has(renderer))budgets.set(renderer,{kept:new WeakSet(),pending:new WeakSet(),end:-Infinity,last:-Infinity,sent:0});
+ return budgets.get(renderer);
+}
+/** Three traverses the entire target scene for lights at every compile. Keep the scene itself (fog, environment)
+ * and visit just its lamps for each batch, as in first-draws.js. Restore it before yielding to the game. */
+function batches(renderer,scene,camera){
+ const lamps=[];
+ scene?.traverseVisible?.(o=>{if(o.isLight)lamps.push(o)});
+ return batch=>{
+  if(!scene?.children)return renderer.compile(batch,camera,scene);
+  const {children}=scene;
+  try{scene.children=lamps;return renderer.compile(batch,camera,scene)}
+  finally{scene.children=children}
+ };
+}
 /**
  * prepare(group) returns a function to be called in every frame, which tells whether the shaders and pictures are there.
  * `driving()` is false behind the loading screen, where the browser gets all of them at once. `upload(materials)` sends pictures, one or a part of one
@@ -38,26 +56,36 @@ export function byMaterial(group){
  * prepare.keep() holds on to every shader there is: thrown away with the last car that had it, it would be built again for the next one.
  */
 export function shaderWork({renderer,scene,camera,upload,meet=()=>[],driving,clock=()=>performance.now()}){
- const kept=new WeakSet(),tells=renderer.extensions.has('KHR_parallel_shader_compile');
+ const budget=budgetFor(renderer),{kept,pending}=budget,tells=renderer.extensions.has('KHR_parallel_shader_compile');
+ // The town puts all lights in place before the first batch. The hangar has its own fixed set.
+ let batch;
+ const compile=what=>(batch??=batches(renderer,scene,camera))(what);
  const hold=p=>{if(!kept.has(p)){kept.add(p);p.usedTimes++}};
- let end=-Infinity,last=-Infinity,sent=0; // of the present slice, when the browser got its last shader, whoever it was for, and the bytes in this frame
  /** Is that enough for this frame? Then the others that wait get nothing more in it either. */
- const enough=(bytes=0)=>{if(!driving()||(sent+=bytes)*2<PART)return false;sent=0;end=clock();return true};
+ const enough=(bytes=0)=>{if(!driving()||(budget.sent+=bytes)*2<PART)return false;budget.sent=0;budget.end=clock();return true};
  function*work(group,shapes){
-  const materials=new Set(),known=new Set(renderer.info.programs);
-  const add=what=>{for(const m of renderer.compile(what,camera,scene))materials.add(m)};
-  if(driving())for(const list of byMaterial(group)){
-   const before=renderer.info.programs.length;
-   add({traverse:f=>list.forEach(f),traverseVisible(){}});
-   const one=renderer.info.programs.length>before;if(one)last=clock();
-   yield one; // a new one: the next in another frame
+  const materials=new Set(),all=renderer.info.programs;
+  const add=what=>{
+   const before=all.length;
+   for(const m of what===scene?renderer.compile(what,camera):compile(what))materials.add(m);
+   for(let i=before;i<all.length;i++)pending.add(all[i]);
+   return all.length>before;
+  };
+  if(driving()){
+   for(const list of byMaterial(group)){
+    const one=add({traverse:f=>list.forEach(f),traverseVisible(){}});
+    if(one)budget.end=budget.last=clock();
+    yield one;
+   }
   }else{add(group);yield true}
   const programs=new Set();
   for(const m of materials)for(const p of renderer.properties.get(m).programs?.values()||[]){programs.add(p);hold(p)}
-  const from=clock(),fresh=[...programs].some(p=>!known.has(p)),early=()=>!tells&&driving()&&clock()-last<BLIND&&clock()-from<PATIENCE;
-  if(fresh)while(tells?clock()-from<PATIENCE&&![...programs].every(p=>p.isReady()):early())yield true;
-  // What three asks about a shader at first use and every picture for the graphics card: now, not all in the frame that shows it.
-  for(const p of programs){while(fresh&&early())yield true;p.getUniforms();yield false}
+  const from=clock();
+  // A second car can reuse a program before the first car has finished waiting for it.
+  for(const p of programs){
+   while(pending.has(p)&&clock()-from<PATIENCE&&(tells?!p.isReady():driving()&&clock()-budget.last<BLIND))yield true;
+   p.getUniforms();pending.delete(p);yield false;
+  }
   for(const bytes of upload([...materials]))yield enough(bytes);
   if(driving())for(const bytes of meet(group,shapes))yield enough(bytes);
  }
@@ -68,8 +96,8 @@ export function shaderWork({renderer,scene,camera,upload,meet=()=>[],driving,clo
   return ()=>{
    if(done)return true;
    const now=clock();
-   if(!driving()||now>end+GAP)end=now+SLICE;
-   while(clock()<end){
+   if(!driving()||budget.end===null||!budget.framed&&now>budget.end+GAP)budget.end=now+SLICE;
+   while(clock()<budget.end){
     const step=steps.next();
     if(step.done)return done=true;
     if(step.value)return false;
@@ -77,6 +105,10 @@ export function shaderWork({renderer,scene,camera,upload,meet=()=>[],driving,clo
    return false;
   };
  }
+ // One allowance per actual frame, even when other work between two cars has taken longer than GAP.
+ // Outside the game loop (tools, previews) use the gap between calls instead.
+ prepare.beginFrame=()=>{budget.framed=true;budget.end=null;budget.sent=0};
+ prepare.compile=compile;
  prepare.keep=()=>{for(const p of renderer.info.programs)hold(p)};
  return prepare;
 }
@@ -85,11 +117,11 @@ export function shaderWork({renderer,scene,camera,upload,meet=()=>[],driving,clo
 export async function compileParts(renderer,scene,camera,step){
  const objects=[];
  scene.traverse(o=>{if(o.isMesh||o.isPoints||o.isLine||o.isSprite)objects.push(o)});
- const gl=renderer.getContext();
+ const gl=renderer.getContext(),compile=batches(renderer,scene,camera);
  for(let i=0;i<objects.length;i+=128){
   if(gl.isContextLost())throw Error('WebGL context lost');
   const batch=objects.slice(i,i+128);
-  renderer.compile({traverse:f=>batch.forEach(f),traverseVisible(){}},camera,scene);
+  compile({traverse:f=>batch.forEach(f),traverseVisible(){}});
   await step((i+batch.length)/objects.length);
  }
  if(gl.isContextLost())throw Error('WebGL context lost');

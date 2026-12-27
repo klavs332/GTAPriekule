@@ -175,7 +175,7 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
   for(const kind of [...models.keys()])if(models.size>KEEP&&kind!==extra?.kind&&!(index<0?list:queue).some(q=>q?.kind===kind))drop(kind);
   return true;
  }
- /** The room behind the doors. Made while the game loads, its shaders are there before he comes in. */
+ /** The room behind the doors. Made at first entry on a phone. Until then only the street shaders can be prepared. */
  function room(){
   if(inside)return;
   inside=hangar();lit=prepare.within?.(inside.scene,inside.camera);opening=lit?.(inside.scene);
@@ -251,7 +251,7 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
   },
   now(i){const o=list[i];if(o&&!o.away)build(o)},
   /** After loading: whatever is ready goes to the graphics card. True when nothing is left. */
-  finish(){let all=true;for(const m of models.values())if(!there(m,'town')||!there(m,'hall'))all=false;return all},
+  finish(){let all=true;for(const m of models.values())if(!there(m,'town')||inside&&!there(m,'hall'))all=false;return all},
   /** All that are missing, `true` after a small step and nothing after a finished car. */
   *ahead(){
    const all=index>=0?queue:street.concat(list.filter(o=>o?.away));

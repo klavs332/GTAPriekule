@@ -599,10 +599,16 @@ const DAMP=`
       }
     }
 `;
+// Every tile has its own map and uniforms. The shader text is identical except at the Swedish gate.
+const tileShaders=[];
 function surfaceShader(shader){
  Object.assign(shader.uniforms,uniforms,FROZEN&&iceMaps());
  const detail=!!this.defines.AT_GATE;
  if(detail)Object.assign(shader.uniforms,roadOverlay);
+ const slot=detail?1:0,cached=tileShaders[slot],{vertexShader,fragmentShader}=shader;
+ if(cached&&cached.vertexShader===vertexShader&&cached.fragmentShader===fragmentShader){
+  shader.vertexShader=cached.vertex;shader.fragmentShader=cached.fragment;return;
+ }
  shader.vertexShader='varying vec2 world;\n'+(hollow?'attribute float bank;varying float vBank;\n':'')+shader.vertexShader.replace('#include <begin_vertex>',
    '#include <begin_vertex>\n world=(modelMatrix*vec4(position,1.)).xz;'+(hollow?'vBank=bank;':''));
  shader.fragmentShader=(hollow?'varying float vBank;\n':'')+(detail?'uniform sampler2D junction;\n':'')+(winter?'':'uniform sampler2D grit,stones;\n')+'uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+(winter?(ultra?'uniform sampler2D grit,clumps;\n':'')+(FROZEN?iceDeclare:'')+groundSnowDeclare:lawnColour+lawnBare)+(light||medium?'':PEBBLES)+PAVING+(ultra?PAVING_RELIEF+glint:'')+shader.fragmentShader.replace('#include <map_fragment>',broadly(`${FOOTPRINT}
@@ -656,6 +662,7 @@ function surfaceShader(shader){
     ${plain?'':GLANCE}
     `}
  `);
+ tileShaders[slot]={vertexShader,fragmentShader,vertex:shader.vertexShader,fragment:shader.fragmentShader};
 }
 function makeShade(){
  const stamp=document.createElement('canvas');
@@ -1068,7 +1075,7 @@ function round(geo){
 let flat; // the grid of every tile, before the heights
 /** The material of a tile. Those round the Swedish gate have a shader of their own. */
 function surfaceOf(tex,gate){
- const mat=new T.MeshLambertMaterial({map:tex});mat.onBeforeCompile=surfaceShader;mat.defines={NO_SNOW:1};
+ const mat=new T.MeshLambertMaterial({map:tex});mat.onBeforeCompile=surfaceShader;mat.customProgramCacheKey=()=>'ground-tile';mat.defines={NO_SNOW:1};
  mat.name=gate?'zeme pie vārtiem':'zeme'; // for hitch-count.js
  if(gate)mat.defines.AT_GATE=1;
  // The banks of a pond are wet, but nothing stands on them: the water itself lies in water.js.

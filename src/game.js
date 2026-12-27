@@ -1294,7 +1294,7 @@ async function run(){
  resume=()=>requestAnimationFrame(frame);
  function turn(now){
    if(recovering)return;
-   const came=performance.now();readPad(now);guide.step(now);mode.prepare();
+   const came=performance.now();world.beginFrame?.();readPad(now);guide.step(now);mode.prepare();
    if(paused||away||!rig.on)letGo();
    if(paused)cover.step(now,true);
    if(paused){world.rest((paused==='updates'||paused==='menu')&&!occupied(),true);if(screen.see(now)){save('ekrans',String(screen.rate));hertz=screen.rate;world.screen(hertz);if(touch||rate==='140')frames()}fps?.rest();perf.rest();steady.rest();backdrop(now);requestAnimationFrame(frame);return}
@@ -1351,9 +1351,12 @@ async function run(){
    if(gone&&!paused){pulledOut(towed);s=surface()}
    const rub=car.engine?car.scrub:Math.abs(car.slip)*2+(input.hand?.42:0);
    // The rim shakes by the rougher ground of the two front wheels, the gamepad by that of all four.
-   const [fl,fr,rl,rr]=wheelGround(car,true);
-   if(rig.on&&!away)force.push(now,mode.held||mode.parked||story.held?0:hands.step(dt,car,rig.value('steer')||0,Math.max(fl,fr),material?Math.max(hit,5):hit));
-   if(!calm&&!winter&&!mode.held&&!mode.parked&&!story.held)pad.road(Math.max(fl,fr,rl,rr),car.speed,rub);
+   const feedback=rig.on&&!away,rumble=pad.active&&!calm&&!winter&&!mode.held&&!mode.parked&&!story.held;
+   if(feedback||rumble){
+    const [fl,fr,rl,rr]=wheelGround(car,true);
+    if(feedback)force.push(now,mode.held||mode.parked||story.held?0:hands.step(dt,car,rig.value('steer')||0,Math.max(fl,fr),material?Math.max(hit,5):hit));
+    if(rumble)pad.road(Math.max(fl,fr,rl,rr),car.speed,rub);
+   }
    if(hit>1.4||material){
      const hard=Math.max(hit/18,material==='car'||material==='wall'?.14:material?.38:0);
      sound.bump(hard,material);if(!calm)pad.rumble(hard);

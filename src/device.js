@@ -111,9 +111,10 @@ function decide(){
 let decided=decide(),beat=0;
 /** A phone can lose WebGL before the first frame. Retry only if the next load really will be cheaper. */
 export function phoneFallback(){
- if(!touch||forced||decided.poor)return false;
+ if(!touch||forced)return false;
  try{
   localStorage.setItem(TRIED,Date.now());
+  if(decided.poor)return false; // no retry, but a crash here also rules out an early climb
   // An iPhone is closed for its memory, not for a weak chip: it decides by itself again and does not stay there for good.
   if(phoneChoice.value&&!apple)phoneChoice.value='atra';
   else phoneChoice.value='',localStorage.setItem(POOR,fallAt(tooSlowAt(POOR),Date.now()));

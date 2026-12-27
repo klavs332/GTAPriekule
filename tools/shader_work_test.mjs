@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {Group,Mesh,Scene,PointLight} from 'three';
 import {shaderWork,compileParts} from '../src/shader-work.js';
 import {plainCaches} from './three-caches.mjs';
 function rig({tells=true,driving=true,build=300}={}){
@@ -9,14 +10,27 @@ function rig({tells=true,driving=true,build=300}={}){
  const renderer={extensions:{has:()=>tells},info:{programs},properties:{get:m=>({programs:of.get(m)})},compile(what){
   const all=new Set();what.traverse(o=>{all.add(o.material);if(of.has(o.material))return;
    const at=now+build,p={usedTimes:1,name:o.material.name,asked:0,isReady:()=>!tells||now>=at,getUniforms(){if(now<at)early++;p.asked++}};programs.push(p);of.set(o.material,new Map([['a',p]]))});return all}};
- const prepare=shaderWork({renderer,upload:function*(m){for(const x of m){sent.push(x.name);yield}},driving:()=>driving,clock:()=>now});
- return {prepare,programs,sent,frame(ready){now+=16;return ready()},get early(){return early},get now(){return now}};
+ const scene=()=>shaderWork({renderer,upload:function*(m){for(const x of m){sent.push(x.name);yield}},driving:()=>driving,clock:()=>now});
+ return {prepare:scene(),scene,programs,sent,frame(ready){now+=16;return ready()},get early(){return early},get now(){return now}};
 }
 const group=n=>{const list=Array.from({length:n},(_,i)=>({isMesh:true,material:{name:'m'+i}}));return {traverse:f=>list.forEach(f)}};
 for(const tells of [true,false])test('One new shader a frame, asked for only when built, '+(tells?'the browser tells':'the browser cannot tell'),()=>{
  const r=rig({tells}),ready=r.prepare(group(10));let frames=0;assert.equal(r.programs.length,0);
  for(;;){const n=r.programs.length,done=r.frame(ready);frames++;assert.ok(r.programs.length-n<=1);if(done)break;assert.ok(frames<100)}
  assert.equal(r.early,0);assert.ok(r.programs.every(p=>p.asked===1&&p.usedTimes===2));assert.equal(r.sent.length,10);assert.equal(ready(),true)});
+for(const tells of [true,false])test('Two cars wait for the same unfinished program, parallel compile '+tells,()=>{
+ const r=rig({tells}),g=group(1),a=r.prepare(g),b=r.scene()(g);
+ assert.equal(r.frame(a),false);
+ // The other car may even finish asking before the first one gets another turn.
+ assert.equal(r.frame(b),false);
+ while(!r.frame(b))assert.ok(r.now<1000);
+ assert.equal(a(),true);assert.equal(r.early,0);assert.equal(r.programs.length,1);assert.equal(r.programs[0].usedTimes,2);
+});
+test('Street and hangar share a single shader budget even across a long frame',()=>{
+ const r=rig(),a=r.prepare(group(1)),b=r.scene()(group(1));
+ r.prepare.beginFrame();a();r.frame(b);assert.equal(r.programs.length,1);
+ r.prepare.beginFrame();b();assert.equal(r.programs.length,2);
+});
 test('A second car of the same kind is there in the next frame',()=>{
  const r=rig(),g=group(10),first=r.prepare(g);while(!r.frame(first));
  assert.equal(r.frame(r.prepare(g)),true);assert.equal(r.programs.length,10);assert.ok(r.programs.every(p=>p.usedTimes===2))});
@@ -49,4 +63,18 @@ test('Phone prepares the whole town in batches with the original lights and stop
  sizes.length=0;
  await assert.rejects(compileParts(renderer,scene,camera,()=>{lost=true}),/WebGL context lost/);
  assert.deepEqual(sizes,[128]);
+});
+
+test('Every batch sees the original lights and gives the scene back even on failure',async()=>{
+ const scene=new Scene(),lamp=new PointLight(),hidden=new Group(),group=new Group(),mesh=new Mesh();
+ hidden.visible=false;hidden.add(new PointLight());group.add(lamp);scene.add(hidden,group,mesh);
+ for(let i=0;i<130;i++)group.add(new Mesh(mesh.geometry,mesh.material));
+ const {children}=scene;let calls=0;
+ const renderer={getContext:()=>({isContextLost:()=>false}),compile(batch,camera,target){
+  assert.equal(target,scene);const lights=[];
+  target.traverseVisible(o=>{assert.ok(!o.isMesh);if(o.isLight)lights.push(o)});
+  assert.deepEqual(lights,[lamp]);if(++calls===2)throw Error('compile failed');
+ }};
+ await assert.rejects(compileParts(renderer,scene,{},()=>assert.equal(scene.children,children)),/compile failed/);
+ assert.equal(scene.children,children);assert.equal(lamp.parent,group);
 });

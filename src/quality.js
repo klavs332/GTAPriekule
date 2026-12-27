@@ -75,7 +75,8 @@ export function evenPace(last=false){
    }
    const rate=shows(screen);if(rate===60&&!last)return true;
    const tick=1000/rate,gone=drawn===null?Infinity:now-drawn;
-   if(gone<(every-.5)*tick)return false;
+   // A screen measured at 60 in a menu may already be back at 120 or 144. Only skip ticks on purpose.
+   if(every>1&&gone<(every-.5)*tick)return false;
    drawn=now;if(gone>100)return true;
    held+=gone/1000;times++;if(gone>(every+.5)*tick)late++;
    if(every>1&&held>wait&&times>=90&&late<times*(rate/every<=36?.08:.03)){turn(every-1);return true}

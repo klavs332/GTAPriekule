@@ -8,7 +8,7 @@ import {later,levelled} from '../src/stream.js';
 import {packSky} from './sky-pack.mjs';
 import {wallImages} from './wall-images.mjs';
 import {startFacts} from './start-facts.mjs';
-import {plainCaches} from './three-caches.mjs';
+import {gameThree} from './three-caches.mjs';
 const read=file=>fs.readFileSync(file,'utf8');
 // Models, pictures, sounds and map data stay out of the code: each part is a script of its own in the page, in base64.
 // The server sends them as files that browsers keep, so a new version downloads only the code. window.dati in src/loader.js reads them.
@@ -22,16 +22,8 @@ const data={name:'dati',setup(b){
   if(!n)throw Error('No long text in vehicles.mjs any more: update tools/build.mjs');
   return {contents};
  });
- // three.js builds a shader again for every new name in customProgramCacheKey, also when the text is the same. Then the one that is there will do:
- // each costs a graphics card on Windows a third of a second.
  b.onLoad({filter:/[\\/]three\.module\.js$/},({path})=>{
-  const miss='if ( program === undefined ) {\n\n\t\t\tprogram = new WebGLProgram( renderer, cacheKey, parameters, bindingStates );',text=plainCaches(read(path));
-  if(text.split(miss).length!==2)throw Error('three.js has changed: update acquireProgram in tools/build.mjs');
-  return {resolveDir:dirname(path),contents:text.replace(miss,()=>`const named=parameters.customProgramCacheKey;parameters.customProgramCacheKey='';
-   const text=program?'':[getProgramCacheKey(parameters),parameters.index0AttributeName,parameters.glslVersion,parameters.vertexShader,parameters.fragmentShader].join('\\n');
-   parameters.customProgramCacheKey=named;
-   if(program===undefined){program=programs.find(p=>p.text===text);if(program)++program.usedTimes}
-   ${miss}program.text=text;`)};
+  return {resolveDir:dirname(path),contents:gameThree(read(path))};
  });
  b.onLoad({filter:/\.(jpg|hdr|bin|mp3|json)$/},({path})=>{
   const name=path.replaceAll('\\','/').replace(process.cwd().replaceAll('\\','/')+'/','');

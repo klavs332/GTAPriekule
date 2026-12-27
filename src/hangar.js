@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {silhouettes,preload} from './hangar-small.js';
 import {ROOM} from './career.js';
+import {handOver} from './memory.js';
 import {sample} from './shader-work.js';
 
 // Twice along the same aisle. At either end the next car is across from this one.
@@ -30,7 +31,7 @@ export function hangar(){
  }
  const sheet=document.createElement('canvas');sheet.width=2048;sheet.height=1024;
  const ctx=sheet.getContext('2d');ctx.fillStyle='#18273b';ctx.fillRect(0,0,2048,1024);
- const numbers=new T.CanvasTexture(sheet);numbers.colorSpace=T.SRGBColorSpace;
+ const numbers=handOver(new T.CanvasTexture(sheet));numbers.colorSpace=T.SRGBColorSpace;
  const signs=new T.MeshBasicMaterial({map:numbers});
  const shadows=[],cars=new T.Group();scene.add(cars);
  const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'varying vec2 p; void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 p; void main(){vec2 q=abs(p);gl_FragColor=vec4(.008,.01,.015,.69*(1.-smoothstep(.48,1.,length(q*q))));}'});

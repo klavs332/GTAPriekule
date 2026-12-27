@@ -423,19 +423,31 @@ export function lights(scene,renderer){
    state.bindFramebuffer(gl.READ_FRAMEBUFFER,null);renderer.setRenderTarget(target);
   });
  }
- /** What stands too far away to throw a shadow into the town map belongs into the coarse one: everything
-  * made of a material that throws a shadow somewhere. The larger town map of strong cards takes it, too. */
+ // The near map needs the visible casters and all unbounded meshes, even in a hidden group.
+ // Only a far map needs to remember which materials cast a shadow elsewhere in the town.
+ function visit(o,visible){
+  visible=visible&&o.visible;
+  if(o.isMesh){
+   if(!o.frustumCulled)boundless.add(o);
+   if(!o.userData.moves){
+    if(o.castShadow){
+     if(FAR)casting.add(o.material);
+     if(visible)casters.push(o);
+    }else if(FAR&&visible)extra.push(o);
+   }
+  }
+  const {children}=o;
+  for(let i=0;i<children.length;i++)visit(children[i],visible);
+ }
  function gather(world){
   boundless.clear();extra.length=casters.length=0;
-  world.traverse(o=>{
-   if(!o.isMesh)return;
-   if(!o.frustumCulled)boundless.add(o);
-   if(o.castShadow&&!o.userData.moves)casting.add(o.material);
-  });
-  world.traverseVisible(o=>{
-   if(!o.isMesh||o.userData.moves)return;
-   if(o.castShadow)casters.push(o);else if(FAR&&casting.has(o.material))extra.push(o);
-  });
+  visit(world,true);
+  // A caster using the same material may have come later in the tree.
+  if(FAR){
+   let n=0;
+   for(const o of extra)if(casting.has(o.material))extra[n++]=o;
+   extra.length=n;
+  }
  }
  function draw(lamps,world,camera,all){
   for(const o of boundless)o.frustumCulled=true;

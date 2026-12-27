@@ -181,7 +181,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(basicView)return;
   const all={traverse:f=>{for(const o of things)o.traverse(f)},traverseVisible(){}}; // not a group: the lights would count twice
   if(ultra&&renderer.extensions.has('EXT_color_buffer_float'))all.traverse(o=>{for(const m of [].concat(o.material||[]))soften(m)});
-  renderer.compile(all,camera,scene);
+  prepare.compile(all);
  }
  // The lights and the haze come first, every shader depends on them.
  const updates=basicView?[]:[from('light',lights(scene,renderer))];
@@ -605,7 +605,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   camera.aspect=shape;
   if(Math.abs(speed)>1&&!spared)watch(apple&&quality.capped?1/60:real*half,shows); // an iPhone that saves its battery shows 30, whatever is drawn
-  if(Math.abs(speed)>1)climb(real,every===1&&quality.value>.98&&farther.value===1);
+  if(Math.abs(speed)>1)climb(real,half===1&&quality.value>.98&&farther.value===1);
   const driving=budget&&real>0&&real<.25&&Math.abs(speed)>1&&!reel&&!inspecting&&!staged;
   const measure=driving&&timer&&!perf.on;
   if(budget){
@@ -889,7 +889,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    await Promise.race([loadCar(kind).catch(()=>{}),new Promise(done=>setTimeout(done,10000))]);
    if(!available(kind))continue;
    const auto=atOnce(stranger(outfit)),before=renderer.info.programs.length;known.add(outfit);
-   renderer.compile(auto.group,camera,scene);
+   prepare.compile(auto.group);
    // Kept until everything has been drawn once. A car without a shader of its own has nothing to show there.
    if(renderer.info.programs.length>before)cars.push(auto);else auto.dispose();
    await step((i+1)/outfits.length);
@@ -910,7 +910,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(enough())return;
    if(!available(kind))continue;
    const work=gradual(stranger(outfit));while(!work.work(enough()?Infinity:8))await pause();
-   const auto=work.made,old=new Set(programs);renderer.compile(auto.group,camera,scene);prepare.keep();known.add(outfit);
+   const auto=work.made,old=new Set(programs);prepare.compile(auto.group);prepare.keep();known.add(outfit);
    const fresh=programs.filter(p=>!old.has(p));
    while(!enough()&&!fresh.every(p=>p.isReady()))await pause(true);
    if(!enough()){for(const p of fresh)p.getUniforms();for(const _ of meet(auto.group,false)){await pause();if(enough())break}}
@@ -957,7 +957,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   await fleet(()=>false,part=>step(.76+.02*part));
   // All cars far away share one shader. A box is enough of a car for it, otherwise the first player far down the street stops the picture.
   const box=new T.Group(),far=farCar({group:box,chassis:box.add(new T.Mesh(new T.BoxGeometry(),new T.MeshPhongMaterial())),wheels:[]});
-  far.work(Infinity);renderer.compile(far.mesh,camera,scene);cars.push({group:far.mesh,dispose:far.dispose});
+  far.work(Infinity);prepare.compile(far.mesh);cars.push({group:far.mesh,dispose:far.dispose});
   post.compile();updates[0].prime(scene);
   // The browser builds the shaders in the background. Where it cannot, all of them count as ready at once.
   const from=performance.now(),{programs}=renderer.info;let most=-1,moved=from;
@@ -1010,7 +1010,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(peeked)[mode,inspecting]=on?[1,false]:peeked;
    if(!on)peeked=null;
   },
-  studioCar,
+  studioCar,beginFrame:prepare.beginFrame,
   /** The cars of a race that may start soon, see peers.js. */
   caps:tins,expect:company.expect,ahead,finished,get changing(){return !!change},visit:land.visit,warm,shadersAhead,resize,reset,rest,straighten,cycle,lookBack(on){backward=on},inspect,show,stage,turnStage,turnTo,setCar,neon,tryOn,screen(rate){shows=rate},pace,get spent(){return quality.spent},get sharp(){return quality.value},get far(){return farther.value},raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting||wasBehind?Math.PI:0),debug:{renderer,scene,camera,post}};
 }
