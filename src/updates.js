@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.368',date:'27.12.2026.',title:'Telefonā vienmērīgi kadri un asāka bilde, iPhone neiestrēgst grafikā “Ātra”',changes:[
+  ['Gludāk un asāk telefonā',
+   'iPhone 12 un jaunākos bilde ir asāka arī grafikā “Ātra”',
+   'Ja telefons ar vienkāršāko grafiku brauc gludi, nākamreiz tas pats atgriežas pie labākas',
+   'Vājākos Samsung un citos Android telefonos kadri nāk vienmērīgi, nevis raustās, un bilde tad ir asāka']
+ ],numbers:[['iPhone attēls grafikā “Ātra”','1019x470','1350x624']],
+ tip:'ja telefonā bilde ir vienkārša, iestatījumos pie “Grafika” izvēlies Auto.'},
  {version:'0.367',date:'27.12.2026.',title:'Angārā auto šeideri top fonā, nevis apturot attēlu',changes:[
   ['Angārs atveras uzreiz',
    'Atverot angāru vai pārslēdzot auto, attēls vairs nesastingst',
