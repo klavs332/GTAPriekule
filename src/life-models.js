@@ -416,7 +416,9 @@ export function passersBy(scene){
     if(dt&&!o.present){if(sewn)continue;sewn=true;const r=f.work.next();if(!r.done)continue;wear(f,r.value)}else wear(f,drain(f.work));
    }
    const away=Math.hypot(o.x-eye.x,o.z-eye.z),m=f.mesh;m.visible=away<WALK_SEEN;if(!m.visible)continue;
-   m.position.set(o.x,ground(o.x,o.z)+o.up+(o.jump||0),o.z);m.rotation.y=Math.PI-o.dir;m.castShadow=away<SHADOW;
+   // The raised paving ends as the walker leaves the path.
+   const paving=o.up*Math.max(0,1-Math.hypot(o.ax,o.az)/1.2);
+   m.position.set(o.x,ground(o.x,o.z)+paving+(o.jump||0),o.z);m.rotation.y=Math.PI-o.dir;m.castShadow=away<SHADOW;
    walk(f,o,dt);
    if(o.look.dog){walked=o;leash(o,f,dt);dog.mesh.castShadow=m.castShadow}
   }
