@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import {H} from './height.js';
 import {winter,festive} from './season.js';
-import {crowds} from './crowds.js';
+import {crowds,countAhead} from './crowds.js';
 import {pick,light,poor,plus} from './device.js';
 import {RAIN} from './gloom.js';
 import {sight} from './haze.js';
@@ -398,7 +398,7 @@ function stand(x,z,height,sample){
  return rest<birches?4+Math.floor(rest/birches*1.999):Math.min(3,Math.floor((rest-birches)/(1-birches)*4));
 }
 
-export function vegetation(scene, trees, trunks, renderer=null, simple=null) {
+function grove(trees,trunks){
   const random = seeded();
   // Each type has its own meshes, so the three groups can move independently.
   const groups=Array.from({length:3},()=>({cells:new Map(),meshes:[],generation:0})),cellSize=100;
@@ -487,9 +487,19 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null) {
     cells.get(id).push(tree);
     if(trunks){trunks[index].tree=tree;trunks[index].pose=pose}
   }
-  const batches=[],room=crowds(trees,kindOf,variants);
+  return {groups,groupOf,cellSize,key,packed,dirty,matrix,kindOf};
+}
+const ends=[REACH[0],REACH[1],REACH[2]-BLEND/2-SPARE];
+export function treesAhead(trees,trunks){
+  const plan=grove(trees,trunks);
+  plan.room=countAhead(trees,plan.kindOf,variants,ends.map(to=>to+BLEND/2+SPARE));
+  return plan;
+}
+export function vegetation(scene, trees, trunks, renderer=null, simple=null, plan=grove(trees,trunks)) {
+  const {groups,groupOf,cellSize,key,packed,dirty,matrix}=plan;
+  const batches=[],room=plan.room?plan.room():crowds(trees,plan.kindOf,variants);
   // The last level is gone at its reach.
-  const limits=simple?[135]:[REACH[0],REACH[1],REACH[2]-BLEND/2-SPARE];
+  const limits=simple?[135]:ends;
   function add(mesh){
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*3),3);

@@ -17,6 +17,10 @@ Datu precizitāte un avoti ir [avoti.md](avoti.md), datu pārrēķins ir [dati.m
 
 **Testi:** `node tools/testi.mjs <vārds>`, vārdi `town`, `segums`, `life`, `wind`, `rain`, `tornitis`, `ultra`.
 
+## Ēku grupas
+
+Ēkām `src/buildings.js` meklē tuvākās ielas 134 m platās kartes joslās. `roadRows()` katrā joslā iekļauj arī ceļus 250 m aiz tās abām malām. Katras ēku grupas centriem jāatrodas vienā joslā. Ceļu secību saglabā, lai arī pie vienāda attāluma durvis paliktu tajā pašā pusē.
+
 ## Xbox bez WebGL 2
 
 `nearbyBuildings` failā `src/buildings.js` ik pēc 12 nobrauktiem metriem pārbauda attālumu līdz ēku grupu robežām. Tuvāk par 180 m izveido modeļus, tālāk par 224 m atbrīvo to ģeometriju. Sadursmju kontūras paliek visā kartē. Pils tornītis paliek ainā arī tālumā, jo tam ir sava sabrukšanas animācija.

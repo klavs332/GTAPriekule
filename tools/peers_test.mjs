@@ -2,6 +2,8 @@
 //   node tools/peers_test.mjs
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {resolveObjectURL} from 'node:buffer';
+import {daylightGrid} from '../src/cabin-light.js';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
@@ -9,10 +11,11 @@ import {build} from 'esbuild';
 const paper=()=>new Proxy(function(){},{apply:()=>paper(),get:(t,k)=>k==='measureText'?()=>({width:10}):k==='getImageData'||k==='createImageData'?(a,b,w=a,h=b)=>({width:w|0,height:h|0,data:new Uint8ClampedArray((w|0)*(h|0)*4)}):k===Symbol.toPrimitive?()=>0:paper(),set:()=>true});
 globalThis.document={createElement:()=>({width:1,height:1,style:{},getContext:paper,toDataURL:()=>''})};
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
+ export {cabinFinish,later,cabinWork} from './cabin-finish.js';
  export {peers} from './peers.js';export {makeCar,carSteps} from './cars.js';export {atOnce,gradual,each} from './steps.js';export {specs} from './specs.js';
  export {kitsOf} from './kits.js';export {Scene,PerspectiveCamera} from 'three'`},
  bundle:true,write:false,format:'esm',platform:'node',target:'es2022',loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary'}});
-const {peers,makeCar,carSteps,atOnce,gradual,each,specs,kitsOf,Scene,PerspectiveCamera}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {cabinFinish,later,cabinWork,peers,makeCar,carSteps,atOnce,gradual,each,specs,kitsOf,Scene,PerspectiveCamera}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 /** The same for two cars only when every shape in them is. */
 function print(car){
  const h=createHash('sha1');car.group.updateMatrixWorld(true);
@@ -105,4 +108,44 @@ test('New rims are seen from afar too',()=>{
  const list=[o('a',-150,{rims:2})];until(list,()=>far()&&far()!==before);
  assert.ok([...far().geometry.attributes.position.array].some((v,i)=>v!==before.geometry.attributes.position.array[i]));
  const after=far();for(let i=0;i<50;i++)go(list);assert.equal(far(),after,'made once');
+});
+
+test('Cabin lighting is identical in a worker, on entry, and after a worker error',async t=>{
+ const solid=Uint8Array.from({length:12*9*8},(_,i)=>+(i%7===0)),grid={solid,NX:12,NY:9,NZ:8};
+ const expected=atOnce(daylightGrid(grid,true));
+ const original=globalThis.Worker;
+ t.after(()=>{if(original===undefined)delete globalThis.Worker;else globalThis.Worker=original});
+ let w;
+ globalThis.Worker=class{
+  constructor(url){w=this;this.source=resolveObjectURL(url).text()}
+  postMessage(data){this.grid=structuredClone(data)}
+  terminate(){this.stopped=true}
+ };
+ const start=()=>{const job=daylightGrid(grid);assert.equal(job.next().value,true);return job};
+ const job=start();
+ // A second car must not start another worker while the first is busy.
+ assert.deepEqual(atOnce(daylightGrid(grid)),expected);
+ const run=new Function('postMessage','let onmessage;'+await w.source+';return onmessage');
+ run(data=>w.onmessage({data}))({data:w.grid});
+ assert.ok(w.stopped);assert.deepEqual(job.next(),{done:true,value:expected});
+ const cancelled=start();cancelled.return();assert.ok(w.stopped);
+ const inside=start();let step=inside.next(true);assert.ok(w.stopped);
+ while(!step.done)step=inside.next(true);
+ assert.deepEqual(step.value,expected);
+ const error=start();w.onerror();assert.deepEqual(atOnce(error),expected);assert.ok(w.stopped);
+ globalThis.Worker=class{constructor(){throw Error('disabled')}};
+ assert.deepEqual(atOnce(daylightGrid(grid)),expected);
+});
+
+test('Abandoning a partly built preview also cancels its cabin lighting',t=>{
+ const original=globalThis.Worker;
+ t.after(()=>{if(original===undefined)delete globalThis.Worker;else globalThis.Worker=original});
+ let stopped=0;
+ globalThis.Worker=class{postMessage(){}terminate(){stopped++}};
+ const pending=[],look=cabinFinish({screen:[.7,-.8,1.3,-.4],belt:[.7,.8],rail:[1.3,.7],post:.12,roof:1.4});
+ later(()=>look.settle(new Scene()),pending);
+ assert.equal(pending.length,1);
+ cabinWork(1000);
+ pending[0]();assert.equal(stopped,1);
+ cabinWork();assert.equal(stopped,1);
 });

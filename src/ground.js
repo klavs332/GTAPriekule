@@ -704,7 +704,7 @@ function*painting(X,Z,high,stamp,pen=null,res=sizeOf(high)){
  c.scale(res/W,res/W);c.translate(-x,-z);
  yield canvas; // see step()
  const {areas,streams,roads,buildings,trees,shrubs,walks,fences,wear,corners}=paintCells.get(key(X,Z))||empty;
- const path=p=>{c.beginPath();for(let i=0;i<p.length;i++)c.lineTo(p[i][0],p[i][1])};
+ const path=pen?.path||(p=>{c.beginPath();for(let i=0;i<p.length;i++)c.lineTo(p[i][0],p[i][1])});
  const stroke=(color,width)=>{c.lineWidth=width;c.strokeStyle=color;c.stroke()};
  c.fillStyle='#a5ba64';c.fillRect(x,z,W,W);c.lineJoin=c.lineCap='round';
  for(const a of areas){
@@ -1019,9 +1019,9 @@ function*painting(X,Z,high,stamp,pen=null,res=sizeOf(high)){
    if(a>x-10&&a<x+W+10&&b>z-10&&b<z+W+10)shade([[a,b],[u,v]],w);
  }
  if(junction)for(const p of gateEdges)shade(p,.23);
- function shadow(u,v,r,opacity){
+ const shadow=pen?.shadow||((u,v,r,opacity)=>{
    c.globalAlpha=opacity;c.drawImage(stamp,u-r,v-r,2*r,2*r);
- }
+ });
  let n=0;
  for(const tree of trees){
     if(++n%40===0)yield;

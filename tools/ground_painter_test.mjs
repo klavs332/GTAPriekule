@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {brush,recorder,groundPainter} from '../src/ground-painter.js';
-const CALLS=['save','restore','moveTo','lineTo','fill','fillRect','drawImage','setLineDash','createLinearGradient','putImageData','getImageData'],SETTINGS=['fillStyle','globalAlpha'];
+const CALLS=['beginPath','save','restore','moveTo','lineTo','fill','fillRect','drawImage','setLineDash','createLinearGradient','putImageData','getImageData'],SETTINGS=['fillStyle','globalAlpha'];
 /** The worker without a thread: a canvas that keeps a list of what it was told. Its pixels tell their row. */
 function worker(){
  const log=[],sent=[],asked=[],scope={postMessage:m=>sent.push(m)};
@@ -49,3 +49,16 @@ test('No picture of the worker lies on the graphics card: each tree would be rea
  const w=worker();w.tell({names:[],images:[{width:4,height:4}]});w.tell({id:1,size:16});
  assert.ok(w.asked.length>1);assert.ok(w.asked.every(how=>how?.willReadFrequently),JSON.stringify(w.asked))});
 test('Without a worker the game paints by itself',()=>assert.equal(groundPainter([]),null));
+
+test('Small writes wait for the last flush and expand to the same paths and shadows',()=>{
+ const stamp={width:3,height:3},r=recorder({calls:CALLS,settings:SETTINGS},[stamp]),w=worker();
+ w.tell({names:r.names,images:[stamp]});w.log.length=0;w.tell({id:1,size:512});
+ r.pen.path([]);r.pen.path([[.1,-.3],[23,4]]);r.pen.shadow(10,11,2,.58);
+ assert.equal(r.take(4096),null);
+ r.pen.lineTo(-1,4);r.pen.fillStyle='#ffe';r.pen.fill();
+ w.tell({id:1,...r.take()});
+ assert.deepEqual(w.log.slice(0,5),[['beginPath'],['beginPath'],['lineTo',.1,-.3],['lineTo',23,4],['globalAlpha',.58]]);
+ assert.equal(w.log[5][0],'drawImage');assert.equal(w.log[5][1].width,3);
+ assert.deepEqual(w.log[5].slice(2),[8,9,4,4]);
+ assert.deepEqual(w.log.slice(6),[['lineTo',-1,4],['fillStyle','#ffe'],['fill']]);
+});

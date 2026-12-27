@@ -58,7 +58,7 @@ import {drifts} from './drifts.js';
 import {rainfall} from './rain.js';
 import {schoolyard} from './schoolyard.js';
 import {decorations} from './holiday.js';
-import {vegetation} from './trees.js';
+import {vegetation,treesAhead} from './trees.js';
 import {props} from './props.js';
 import {architecture,nearbyBuildings} from './buildings.js';
 import {blocks,flats} from './flats.js';
@@ -160,6 +160,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  scene.updateMatrixWorld=force=>{const {children}=scene;for(let i=0;i<children.length;i++)if(children[i].visible||force)children[i].updateMatrixWorld(force)};
  if(!basicView){await ready();packSky(skyTexture())}
  await step(.40);
+ const woodland=basicView?undefined:treesAhead(town.trees,trunks);
+ if(woodland)await step(.41);
  if(!basicView)attachPhotos(town);
  const inStrips=picturesIn(renderer);
  /** Sends every picture of these materials to the graphics card, one at a time, and large ones in strips while he drives. Most are only known to the shader: tyres, leaves, the light in a cabin. */
@@ -228,7 +230,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const track=from('ligo-scene',ligoScene(scene));updates.push(land,track);
  let bays,heaps,saloons;
  // In parts, so that the loading bar moves and the page keeps answering.
- for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks,renderer,basicView?simpleTree:null))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>centre],[.55,()=>yards],
+ for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks,renderer,basicView?simpleTree:null,woodland))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>centre],[.55,()=>yards],
     [.56,()=>bays=from('parked',parked(scene))],[.62,()=>from('buildings',architecture(scene,town,excluded,nearby))],[.63,()=>from('wall-photos',photoWalls(scene,town))],[.65,()=>from('props',props(scene,town,basicView))],[.66,()=>from('schoolyard',schoolyard(scene))],
     [.66,()=>from('holiday',decorations(scene))],
     // Each books its room before the next one looks for some, so the order matters.
@@ -267,7 +269,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  function keyOf(kind){return kind+JSON.stringify(lookOf(kind)??0)}
  /** True once setCar can take the model without building the rest in one frame. Shaders may still be pending. */
  function ahead(kind){
-  if(spare&&(!kind||spare.key!==keyOf(kind))){spare.auto?.dispose();spare=null}
+  if(spare&&(!kind||spare.key!==keyOf(kind))){if(spare.auto)spare.auto.dispose();else spare.cancel();spare=null}
   if(!kind||spare)return !!spare?.auto;
   spare=Object.assign(growing(kind),{key:keyOf(kind)}); // the same object: ready() replaces itself on it
   return false;
@@ -282,8 +284,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   * more than a second. Only as much as leaves room for the frame itself: at 144 a second it has 7 ms. whole() builds the rest at once, for whoever takes it sooner.
   */
  function growing(kind){
-  const work=gradual(parts(kind)),go=ms=>later(()=>work.work(ms)),made={
-   whole(){if(!made.auto){go(Infinity);built(kind,Object.assign(made,work.made))}return made},
+  // A cabin can already have a lighting job when the rest of the car has no dispose() yet.
+  const pending=[],work=gradual(parts(kind)),go=ms=>later(()=>work.work(ms),pending),made={
+   cancel(){for(const drop of pending)drop();pending.length=0},
+   whole(){if(!made.auto){go(Infinity);pending.length=0;built(kind,Object.assign(made,work.made))}return made},
    ready(){if(go(shows>70?3:6))made.whole()}};
   return made;
  }
