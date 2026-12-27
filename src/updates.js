@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.408',date:'27.12.2026.',title:'Ziemā ar aizmuguri var uzbraukt kupenai, un tā izšķīst',changes:[
+  ['Ziemā ar aizmuguri var uzbraukt kupenai',
+   'Braucot atpakaļgaitā vai slīdot ar aizmuguri pa priekšu un dodot gāzi, auto uzbrauc ceļmalas kupenai, un sniegs to gandrīz nebremzē',
+   'Kupena izšķīst tur, kur tai uzbrauc, arī zem aizmugures']
+ ],numbers:[['Golf 4 atpakaļgaitā pāri kupenai no vietas','3,7 s','3,4 s'],['BMW atpakaļgaitā pāri kupenai no vietas','4,7 s','4,1 s']],
+ tip:'ieslēdz ziemu un atpakaļgaitā uzbrauc kupenai ceļa malā.'},
  {version:'0.407',date:'27.12.2026.',title:'Ar pagrieztu stūri auto no vietas vairs neslīd sāniski',changes:[
   ['Auto no vietas sāk braukt īsti',
    'Ar pagrieztu stūri auto vairs neslīd sāniski un atpakaļ, bet uzreiz brauc turp, kur rāda riteņi',
