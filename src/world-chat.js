@@ -1,11 +1,20 @@
 // The chat of everyone who has the game open, in any room or alone. It has its own connection to server/server.mjs:
 // the one in net.js exists only in a room. Messages come as [time and number, name, text, optional DEV flag].
 const SHOWN=9000,KEEP=60,FRESH=4,MOST=5,SPAN=10000;
+/** Render the same server-verified mark in chat, in the room and on the live list. */
+export function playerName(name,dev){
+ const b=document.createElement('b');
+ if(dev===true){
+  const chip=document.createElement('span');chip.textContent='DEV';chip.className='devBadge';
+  b.className='developer';b.append(chip,' ');
+ }
+ b.append(name);return b;
+}
 /**
  * `opened` is called when the player starts writing. Returns start() to connect, open() to write
  * (false where there is no chat) and close().
  */
-export function worldChat({$,badge,available,name,read,save,notify,opened}){
+export function worldChat({$,page,badge,available,name,read,save,notify,opened}){
  const box=$('cats'),rows=$('catsRows'),input=$('catsInput'),button=$('catsButton');
  let socket=null,timer=0,retry=0,started=false,known=false,last=0,unread=0,quiet=read('cats')==='ne',sent=[];
  const isOpen=()=>box.classList.contains('open');
@@ -17,12 +26,8 @@ export function worldChat({$,badge,available,name,read,save,notify,opened}){
  function add([at,who,text,dev],{me=false,old=false}={}){
   if(at<=last)return; // after a new connection the server repeats the last ones
   last=at;
-  const li=document.createElement('li'),b=document.createElement('b'),time=document.createElement('time');
-  b.textContent=who;time.textContent=new Date(at).toLocaleTimeString('lv',{hour:'2-digit',minute:'2-digit'});
-  if(dev===true){
-   const chip=document.createElement('span');chip.textContent='DEV';chip.className='devBadge';
-   b.prepend(chip);li.classList.add('developer');
-  }
+  const li=document.createElement('li'),b=playerName(who,dev),time=document.createElement('time');
+  time.textContent=new Date(at).toLocaleTimeString('lv',{hour:'2-digit',minute:'2-digit'});
   li.append(time,b,text);li.classList.toggle('me',me);
   const low=rows.scrollHeight-rows.scrollTop-rows.clientHeight<40;
   rows.append(li);while(rows.children.length>KEEP)rows.firstChild.remove();
@@ -40,7 +45,7 @@ export function worldChat({$,badge,available,name,read,save,notify,opened}){
   if(socket||document.hidden)return;
   const s=socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
   s.onopen=()=>{
-   const listen=ticket=>{if(s===socket&&s.readyState===1)s.send(JSON.stringify({t:'cats',ticket}))};
+   const listen=ticket=>{if(s===socket&&s.readyState===1)s.send(JSON.stringify({t:'cats',ticket,page}))};
    const proof=badge?.();if(proof)proof.then(listen);else listen();
   };
   s.onmessage=e=>{

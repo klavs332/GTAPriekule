@@ -70,13 +70,16 @@ export const cleanRoom=s=>typeof s==='string'&&/^[A-Z0-9]{3,8}$/.test(s)?s:null;
 
 /** Who has the game open right now. A page repeats its id every 20 seconds (src/live.js); one that has gone silent is forgotten. */
 export function presence({quiet=50000,most=5000,perAddress=24,clock=()=>performance.now()}={}){
-  const seen=new Map();
+  const seen=new Map(),badges=new Map();
   const sweep=()=>{const now=clock();for(const [id,p] of seen)if(now-p.at>quiet)seen.delete(id)};
   return {
+    // Only the authenticated chat socket can mark its page. An older socket may close after reconnect.
+    badge(id,socketId){if(typeof id==='string'&&/^[a-z0-9]{12}$/.test(id))badges.set(id,socketId)},
+    unbadge(id,socketId){if(badges.get(id)===socketId)badges.delete(id)},
     count(){sweep();return seen.size},
     /** Everyone's name and car, whoever asks comes first and is marked with 1. The ids stay here. */
     who(id){
-      sweep();const own=seen.get(id),row=(p,...me)=>[p.name,p.kind,...me];
+      sweep();const own=seen.get(id),row=(p,me=0)=>badges.has(p.id)?[p.name,p.kind,me,true]:me?[p.name,p.kind,me]:[p.name,p.kind];
       return [...own?[row(own,1)]:[],...[...seen.values()].filter(p=>p!==own).map(p=>row(p))].slice(0,SHOWN);
     },
     here(id,address,name='Viesis',kind=null){
@@ -86,7 +89,7 @@ export function presence({quiet=50000,most=5000,perAddress=24,clock=()=>performa
         let n=0;for(const p of seen.values())if(p.address===address)n++;
         if(n>=perAddress)return;
       }
-      seen.set(id,{at:clock(),address,name,kind});
+      seen.set(id,{id,at:clock(),address,name,kind});
     },
     gone(id){seen.delete(id)}
   };
@@ -777,6 +780,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
     // One chat for the whole server. The page listens on a connection of its own, so it works in a room and alone.
     else if(m.t==='cats'&&!c.chat){
       c.chatDev=konti.takeBadge(m.ticket);c.chat=true;const since=Date.now()-CHAT.age;said=said.filter(s=>s[0]>since);
+      if(c.chatDev)live.badge(c.page=m.page,c.id);
       send(c,{t:'cats',s:said});
     }
     else if(m.t==='c'&&c.chat){
@@ -837,7 +841,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
     socket.on('data',chunk=>read(c,chunk));
     socket.on('end',()=>socket.end());
     socket.on('close',()=>{
-      clients.delete(c);leave(c);
+      clients.delete(c);if(c.chatDev)live.unbadge(c.page,c.id);leave(c);
       const n=addresses.get(address)-1;if(n>0)addresses.set(address,n);else addresses.delete(address);
     });
     if(head.length)read(c,head);
