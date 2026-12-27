@@ -240,6 +240,18 @@ if(process.argv[1].endsWith('sound_check.mjs')){
    check(main>10,`A4 V6 TDI at ${rpm}: ${f} Hz firing tone ${f1(main)} dB over a four-cylinder beat`);
   }
  }
+ {
+  const spec=straight(cars.a4),pull=spectrum(run(spec,2,{rpm:3400,load:1,boost:1.3}),16);
+  const second=10*Math.log10(band(pull,338,342)/band(pull,168,172));
+  check(second>-13&&second<-2,'A4 open pipe under load: 340 Hz relative to 170 Hz '+f1(second)+' dB');
+  // X-pipe fly-by: the third harmonic stands out after the shift.
+  const afterShift=spectrum(run(spec,2,{rpm:3200,load:1,boost:1.3}),16);
+  const third=10*Math.log10(band(afterShift,478,482)/band(afterShift,158,162));
+  check(third>-10&&third<-1,'A4 X-pipe: 480 Hz relative to 160 Hz '+f1(third)+' dB');
+  const ride=drive('a4',['',1.4],['w',c=>c.speed>100/3.6],['',2.2]);
+  const audio=play(ride,60,spec).out;steady(audio,'A4 open pipe 0-100 and lift');
+  if(!quick)wav(dir+'/a4-v6-straight.wav',audio);
+ }
  if(!quick)wav(dir+'/a4-v6-tdi.wav',run(cars.a4,8,t=>({
   rpm:t<2?cars.a4.engine.idle:t<6?cars.a4.engine.idle+(4200-cars.a4.engine.idle)*(t-2)/4:4200-(4200-cars.a4.engine.idle)*(t-6)/2,
   load:t>=2&&t<6?1:0,boost:t>=2&&t<6?Math.min(1,t-2)*cars.a4.sound.turbo.full:0
