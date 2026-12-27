@@ -6,7 +6,7 @@
 - Drags `src/drag.js`. Drifts `src/drift.js`, `src/drift-*.js` (`src/drift-par.js` izveido `tools/drift_par.mjs`). Duelis `src/leader.js`
 - Līgo: `src/ligo.js`, `src/ligo-*.js`, `src/cushion.js`. Līderu tabula: `src/leaders.js`
 - Zīmes un starti brīvajā braukšanā: `src/race-kinds.js`, `src/race-rings.js`, `src/race-spots.js`
-- Vārti trasē `src/gates.js`, visi no gaismas: starpposmi ir dzelteni, radara vārti tumši zili ar kameru un mērjoslu uz ceļa, startam (zaļš), apļa beigām (violets) un finišam (rūtots) ir arka pāri ceļam. Veidu dod `gate` failā `src/rivals.js` (`kind`, `radar`). “Līgo” trasē arkas nav (`open`), tur stāv īsta. Bilde: `tools/scenes.js` ar `race=radars1&m=416&gate=1`
+- Vārti trasē `src/gates.js`, visi no gaismas: starpposmi ir dzelteni, radara vārti tumši zili ar kameru un mērjoslu uz ceļa, startam (zaļš), apļa beigām (violets) un finišam (rūtots) ir arka pāri ceļam. Veidu dod `gate` failā `src/rivals.js` (`kind`, `radar`). “Līgo” trasē arkas nav (`open`), tur stāv īsta. Kamēr forma nav izvēlēta, ir trīs: `?karogi=1` (vārti), `2` (spārni) vai `3` (loks). Bilde: `tools/scenes.js` ar `race=radars1&m=416&gate=1` un `karogi=2`
 - Ielas drags: cilvēki un balvas `src/street-racers.js`, kur viņi stāv `src/street-stand.js`, zīmē `src/street-folk.js`
 - Kopīgās sacīkstes un drags pret citiem spēlētājiem: `src/together.js`, servera puse `begin()`, `challenge()` un `racing()` failā `server/server.mjs`
 - Sacīkšu līkumu ārpusē ir caurspīdīga oranža siena ar bultām braukšanas virzienā (`src/arrow-wall.js`, vietas `boards()` failā `src/guide.js`), tai var izbraukt cauri
