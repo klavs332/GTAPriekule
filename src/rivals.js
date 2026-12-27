@@ -20,7 +20,7 @@ import {field,fit,rubber,twins} from './field.js';
 import {racers} from './street-racers.js';
 import {racecraft,styleOf,tow,FIGHT} from './racecraft.js';
 const G=9.81,STEP=2,TICK=.01;
-const SIDE=.92,ROUNDS=60,SPARE=.7,LOOSE=.35; // SIDE: metres from the middle of a car to the edge of the asphalt he leaves himself, a metre on gravel, SPARE that much more on the way in and out of a bend, LOOSE the same on gravel
+const SIDE=1,ROUNDS=60,SPARE=.7,LOOSE=.35; // SIDE: metres from the middle of a car to the edge of the asphalt he leaves himself, SPARE that much more on the way in and out of a bend, LOOSE the same on gravel
 
 const scaled=(table,k)=>table?.map(([x,y])=>[x,y*k]);
 /** A copy of a car's figures with more torque, better tyres and other changes. */
@@ -246,11 +246,11 @@ export function* lineBits(route){
  plotting.delete(route);return lines.get(route);
 }
 function* plot(route){
- const T=route.track,n=T.length,SIDE_=route.loose?1:SIDE,[cx,cz,low,high,off,x,z,bend]=Array.from({length:8},()=>new Float64Array(n));
+ const T=route.track,n=T.length,[cx,cz,low,high,off,x,z,bend]=Array.from({length:8},()=>new Float64Array(n));
  // Where the middle of his car may be: anywhere on his own road, and on the asphalt of the rounded corner on the inside of a bend.
- const own=(u,v,i,more=-SIDE_)=>{for(let d=0;d<=12;d++)for(const k of d?[i-d,i+d]:[i])if(k>=0&&k<n&&(T[k][0]-u)**2+(T[k][1]-v)**2<=(T[k][2]+more)**2+1)return true;return false};
+ const own=(u,v,i,more=-SIDE)=>{for(let d=0;d<=12;d++)for(const k of d?[i-d,i+d]:[i])if(k>=0&&k<n&&(T[k][0]-u)**2+(T[k][1]-v)**2<=(T[k][2]+more)**2+1)return true;return false};
  const paved=(u,v)=>cornerAt(u,v,.24)&&!surface({x:u,z:v}).type;
- const open=(u,v,i,inside)=>(own(u,v,i)||inside&&[-SIDE_,SIDE_].every(s=>own(u+cx[i]*s,v+cz[i]*s,i,0)||paved(u+cx[i]*s,v+cz[i]*s)))&&!blocked(u,v,1.3,false,true,winter);
+ const open=(u,v,i,inside)=>(own(u,v,i)||inside&&[-SIDE,SIDE].every(s=>own(u+cx[i]*s,v+cz[i]*s,i,0)||paved(u+cx[i]*s,v+cz[i]*s)))&&!blocked(u,v,1.3,false,true,winter);
  // The rays across the road start from its middle with the junctions rounded off, so that they never cross on the
  // way to the inside of a sharp corner. The bends at Līgo are round already.
  const M=route.loose?T:rounded(T);
