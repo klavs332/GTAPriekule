@@ -24,7 +24,7 @@ export function nextStep(life,nameOf){
  */
 export function waysTo(life){
  return collection.map(kind=>{
-  if(life.owns(kind))return {kind,state:'own',text:life.has(kind)?'Tavs, stāv '+(life.boxOf(kind)+1)+'. garāžā':'Tavs, gaida vietu garāžā',side:'✓'};
+  if(life.owns(kind))return {kind,state:'own',text:life.has(kind)?'Tavs, stāv '+(life.boxOf(kind)+1)+'. vietā':'Tavs, gaida vietu garāžā',side:'✓'};
   const back=life.backFor(kind);
   if(back!==null)return {kind,state:'back',text:'Pārdots. Atpirkt var auto sarakstā pie garāžām',side:euro(back)};
   const boss=keeper(kind),lot=lotWith(kind),price=lot&&Math.min(...lot.cars.filter(c=>c.kind===kind).map(c=>c.price)),side=lot?euro(price):'';

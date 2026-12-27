@@ -334,11 +334,11 @@ export const lotStains=[[0,-8.4,7.6,1.6,2.2],[0,1.6,8,1.8,2],[1,-3.4,7.4,1.5,1.5
 /** The four garages: a long shed with a room for every car. The doors and the cars are in garages.js. */
 export function row(b,look,top,OPEN){
  const {count,wide,door,back,middle}=plan,W=look.wall,depth=back-door,mid=(door+back)/2,low=-.35,roof=top+.62,long=count*wide,I=.42,o={...fixed,inside:I};
- // Sheets outside, brick between the garages, painted halfway up.
+ // Sheet steel outside, deep blue wainscoting on the perimeter.
  for(const s of [-1,1])b.box(W,s*long/2,(roof+low)/2,mid,.14,roof-low,depth,{...fixed,s:K.SHEET});
  b.box(W,0,(roof+low)/2,back,long+.14,roof-low,.14,{...fixed,s:K.SHEET});
- for(let i=0;i<=count;i++){const x=(i-count/2)*wide,end=i===0?1:i===count?-1:0;b.box(0xd9d5ca,x+end*.085,(top+low)/2+.1,mid,end?.03:.13,top-low+.2,depth-.02,{...o,s:K.SILICATE});b.box(0x5a7d74,x+end*.095,.5,mid+.1,end?.03:.145,1.1,depth-.2,o)}
- b.box(0xd9d5ca,0,(top+low)/2+.1,back-.09,long-.1,top-low+.2,.03,{...o,s:K.SILICATE});b.box(0x5a7d74,0,.5,back-.115,long-.1,1.1,.03,o);
+ for(const i of [0,count]){const x=(i-count/2)*wide,end=i===0?1:i===count?-1:0;b.box(0xd9d5ca,x+end*.085,(top+low)/2+.1,mid,end?.03:.13,top-low+.2,depth-.02,{...o,s:K.SILICATE});b.box(0x263850,x+end*.095,.5,mid+.1,end?.03:.145,1.1,depth-.2,o)}
+ b.box(0xd9d5ca,0,(top+low)/2+.1,back-.09,long-.1,top-low+.2,.03,{...o,s:K.SILICATE});b.box(0x263850,0,.5,back-.115,long-.1,1.1,.03,o);
  b.box(0xd6d8d2,0,top+.2,mid+.1,long,.06,depth-.2,{...fixed,s:K.SHEET,inside:I*.8});
  b.box(0x565d5f,0,roof+.02,mid,long+.36,.1,depth+.46,{...fixed,s:K.FELT});
  for(const [a,c,w,d] of [[0,door-.24,long+.44,.06],[0,back+.24,long+.44,.06],[-long/2-.2,mid,.06,depth+.5],[long/2+.2,mid,.06,depth+.5]])b.box(look.trim,a,roof+.0,c,w,.26,d,fixed);
@@ -349,9 +349,7 @@ export function row(b,look,top,OPEN){
   const y=b.ground(x,door);for(let k=0;k<4;k++)b.box(k%2?black:0xe0b421,x,y+.12+k*.16,door-.135,.21,.16,.012,fixed)}
  for(let i=0;i<count;i++){
   const u=middle(i),wall=back-.13;
-  for(let v=door+.5;v<back;v++)b.box(0xa3a098,u,-.085,v,wide-.14,.2,1.01,{s:K.CONCRETE,inside:I*.7});
   b.box(0xd3a21e,u,-.082,door+.05,wide-.24,.2,.12);
-  for(const s of [-1,1])for(let v=door+.8;v<back-1;v++)b.box(0xd6d2c4,u+s*1.32,-.078,v,.07,.2,1.0,{inside:I*.7}); // lines to park between
   const g=b.ground(u,mid-.6);b.box(0xe3e5e1,u,g+OPEN+.05,mid-.6,.26,.06,3.2,{...fixed,inside:.8});for(const s of [-.06,.06])b.glow(u+s,OPEN+.0,mid-.6,.035,.035,3);
   // A shelf over the bonnet with tins and boxes, tools on a board, and by turns tyres, a barrel or a cabinet.
   const y=b.ground(u,wall-.3),tins=[0xb5381f,0x2f6a8c,0xd3a21e,0x3f7d45,0x5f686c,0xcdbd98];
@@ -363,7 +361,6 @@ export function row(b,look,top,OPEN){
   if(i%3===0)for(let k=0;k<3;k++)tyre(b,side,y+.1+k*.19,wall-.32,{inside:.35});
   else if(i%3===1)barrel(b,side,wall-.34,0x2f5f8c);
   else {b.box(0xa02c22,side,y+.5,wall-.25,.46,.98,.4,o);for(let k=0;k<5;k++)b.box(0xc3c7c6,side,y+.2+k*.17,wall-.46,.3,.014,.02,o)}
-  b.box(0xe9ebe8,u-(i%2?-1.62:1.62)*1,y+1.2,door+1.2,.05,.13,.09,o); // the switch
  }
  // The board with its lamps, and the sign at the side.
  b.box(dark,0,roof+.92,door-.02,6.5,1.7,.28,fixed);b.sign([0,0,1,.25],0,roof+.92-b.ground(0,door-.18),door-.18,6.3,1.55);neon(b,0,roof+.92,door-.2,6.52,1.74,look.neon);

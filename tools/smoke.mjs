@@ -382,7 +382,7 @@ function test(){
      press('KeyE');check(offers()[1].disabled&&offers()[1].textContent.includes('jau ir'),'only once');
      // That was the fourth: the next one has to be paid for with one of them, and what it brings counts.
      check(!offers()[0].disabled,'dearer than the purse, but not with a car in part payment');offers()[0].click();
-     check(offers().length===6&&offers()[0].disabled&&offers()[0].textContent.includes('Izbūvēt 5. garāžu')&&el('shopSay').textContent.includes('Kuru atdosi')&&saved().money===600,'which one: '+el('offers').textContent);
+     check(offers().length===6&&offers()[0].disabled&&offers()[0].textContent.includes('Pirkt 5. vietu')&&el('shopSay').textContent.includes('Kuru atdosi')&&saved().money===600,'which one: '+el('offers').textContent);
      offers()[1].click();arrives('golf3t');check(saved().money>0&&saved().money<600&&saved().boxes.map(b=>b.kind).join()==='golf3t,xc60,e91,bora'&&saved().sold.join()==='golf3'&&localStorage.getItem('priekule.car')==='golf3t','the first Golf 3 for the one with grey arches '+saved().money);
      let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'and drives off '+top);
      garages();check([...el('cars').children].find(b=>b.dataset.car==='golf').textContent.match(/Uzvari|Placis/),'the way to the next car');press('KeyK');
@@ -476,23 +476,23 @@ function test(){
      // The Bora stands in the first garage: look round from there, take the Golf 3, then swap back.
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},saved=()=>JSON.parse(localStorage.getItem('priekule.karjera')),here=()=>el('stalls').dataset.car,
       boxes=()=>saved().boxes.map(b=>b?b.kind+(b.nose?'+':''):'-').join(' ');
-     run(3);check(el('promptText').textContent==='Atstāt auto · 1. garāža','the prompt inside: '+el('promptText').textContent);
-     press('KeyE');check(boxes()==='bora+ golf3 golf -'&&!el('stalls').hidden&&here()==='bora'&&el('stallGo').textContent.includes('Atpakaļ'),'parked: '+boxes()+' '+here());
+     run(3);check(el('promptText').textContent==='Atstāt auto · 1. vieta','the prompt inside: '+el('promptText').textContent);
+     press('KeyE');check(boxes()==='bora+ golf3 golf -'&&!el('stalls').hidden&&here()==='bora'&&el('stallGo').textContent.includes('Izbraukt'),'parked: '+boxes()+' '+here());
      const studio=el('stallStudio'),lit=()=>studio.getAttribute('aria-pressed')==='true';
      studio.click();run(1);check(lit()&&here()==='bora','studio shows the parked Bora');
      studio.click();check(!lit(),'back to the same garage');
      studio.click();
-     press('ArrowRight');run(25);check(!lit()&&here()==='golf3'&&el('stallNo').textContent==='2. garāža','the next garage');press('ArrowRight');run(25);
+     press('ArrowRight');run(25);check(!lit()&&here()==='golf3'&&el('stallNo').textContent==='2. vieta','the next garage');press('ArrowRight');run(25);
      check(here()==='golf'&&el('stallInfo').textContent.includes('Laima zaļš')&&el('stallInfo').textContent.includes('turbīna'),'the garage remembers: '+el('stallInfo').textContent);
      press('ArrowRight');check(here()===''&&el('stallGo').disabled&&el('stallSell').hidden&&studio.hidden,'an empty one');
-     press('ArrowRight');run(25);check(here()===''&&el('stallNo').textContent==='5. garāža'&&!el('stallGo').disabled&&el('stallGo').textContent.includes('Izbūvēt'),'a garage to build: '+el('stallGo').textContent);
+     press('ArrowRight');run(25);check(here()===''&&el('stallNo').textContent==='5. vieta'&&!el('stallGo').disabled&&el('stallGo').textContent.includes('Pirkt'),'a garage to build: '+el('stallGo').textContent);
      press('ArrowRight');check(here()==='bora','round and round');
      // The first press on the sale only asks, and going on takes the question back.
      press('ArrowRight');press('KeyX');check(el('stallSell').textContent.includes('Tiešām')&&saved().money===5000,'asks first');press('ArrowRight');press('ArrowLeft');check(!el('stallSell').textContent.includes('Tiešām'),'forgotten');
      press('KeyX');press('KeyX');check(saved().money>5000&&saved().sold.join()==='golf3'&&boxes()==='bora+ - golf -','sold: '+saved().money+' '+boxes());
      press('ArrowRight');press('Enter');let top=0;for(let i=0;i<90;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}
      check(el('stalls').hidden&&localStorage.getItem('priekule.car')==='golf'&&top>5&&el('speed').textContent==='0','the Golf rolls out '+top);
-     garages();const [first]=el('cars').children,bora=el('cars').children[2];check(bora.textContent.includes('1. garāža')&&first.textContent.includes('atpirkt par 900 €')&&!first.disabled,'the list says where: '+first.textContent);
+     garages();const [first]=el('cars').children,bora=el('cars').children[2];check(bora.textContent.includes('1. vieta')&&first.textContent.includes('atpirkt par 900 €')&&!first.disabled,'the list says where: '+first.textContent);
      first.click();check(!el('stalls').hidden&&here()==='golf3'&&boxes()==='bora+ golf3 golf -','bought back: '+boxes());
      press('Escape');check(el('stalls').hidden&&localStorage.getItem('priekule.car')==='golf','back in the Golf');run(1);
      press('KeyE');check(!el('stalls').hidden&&here()==='golf','from the forecourt');press('ArrowLeft');press('ArrowLeft');press('Enter');
@@ -500,9 +500,12 @@ function test(){
      check(boxes()==='bora+ golf3 golf -'&&localStorage.getItem('priekule.car')==='bora'&&top>5&&el('speed').textContent==='0','rolled out: '+boxes()+' '+top);
      check(saved().cars.golf.krasa==='laims'&&saved().cars.golf.turbo===true&&saved().cars.bora.ecu===7,'nothing is lost');
      top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'drives on '+top);
-     // A fifth garage for money, below the first one.
+     press('KeyK');run(3);check(el('stallCapacity').textContent==='Angārs 4/20','four places at first');
+     press('Enter');top=0;for(let i=0;i<90;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}
+     check(el('stalls').hidden&&top>5&&localStorage.getItem('priekule.car')==='bora','driving out in the same car');
+     // A fifth space for money.
      const had=saved().money;press('KeyK');check(el('stalls').hidden===false,'looking round');press('ArrowLeft');run(25);press('Enter');run(3);
-     check(saved().money===had-1000&&saved().boxes.length===5&&el('stallNo').textContent==='5. garāža'&&el('stallName').textContent==='Brīva garāža','built: '+saved().money+' '+boxes());
+     check(saved().money===had-1000&&saved().boxes.length===5&&el('stallNo').textContent==='5. vieta'&&el('stallName').textContent==='Brīva vieta','built: '+saved().money+' '+boxes());
      press('ArrowRight');check(el('stallGo').textContent.includes('1250')||el('stallGo').textContent.includes('1 250'),'the next one costs more: '+el('stallGo').textContent);
      // The car he drives: the next one is made first, then he sits in it.
      for(let i=0;i<9&&here()!=='bora';i++)press('ArrowRight');run(1);const purse=saved().money;press('KeyX');run(1);press('KeyX');
@@ -674,7 +677,7 @@ function test(){
        press('Enter');for(const end=performance.now()+9000;boxes().includes(last)&&performance.now()<end;)captured(2310+i);
        check(el('stalls').dataset.car===ids[i]&&boxes().includes(ids[i])&&!boxes().includes(last)&&boxes().length===4,'sold and replaced '+boxes());
      }
-     press('Enter');if(ids[i]!=='golf3t'||last!=='golf3t')press('KeyE');captured(2311+i);last=ids[i];
+     press('Enter');press('KeyE');captured(2311+i);last=ids[i];
      check(el('stalls').hidden&&localStorage.getItem('priekule.car')===ids[i],'choose car '+i);
      if(![1,5,9].includes(i)){
        press('KeyR');captured(2350);key('KeyW');captured(2850);captured(3350);release('KeyW');

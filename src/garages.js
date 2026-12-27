@@ -19,16 +19,55 @@ const nameOf=kind=>garage.find(g=>g.id===kind)?.name||'';
 /** Where a car without a garage waits: right of the row, level with those inside. */
 export const YARD=-end-2.4;
 /** How far in the middle of a parked car stands: as much air before it as behind. */
-export function seat(kind,nose){const s=dimensions[kind],off=s?(s.front-s.rear)/2:0;return (door+back)/2+(nose?-off:off)}
+export function seat(kind,nose){const s=dimensions[kind],off=s?(s.front-s.rear)/2:0;return (back-3.7)+(nose?-off:off)}
 /** Height of the opening above the lowest point of the lot; the floor follows the ground. */
 const headroom=ground=>Math.max(...[-end,0,end].flatMap(u=>[ground(u,door),ground(u,back)]))+OPEN;
 
+// Open workshop. Low rails protect cars in the neighbouring lanes.
+function hall(b,top){
+ const steel=0x202c3b,ice=0x9feaff,gold=0xffac41,fixed={fixed:true,inside:.65};
+ // Follow the slope continuously, including both edges of the painted lines.
+ function surface(u,v,w,d,h,color){
+  const g=new T.PlaneGeometry(w,d,Math.ceil(w),Math.ceil(d*2)).rotateX(-pi/2),p=g.attributes.position;
+  for(let i=0;i<p.count;i++)p.setY(i,b.ground(u+p.getX(i),v-p.getZ(i))+h);
+  b.add(g,color,u,0,v,{fixed:true,inside:.46,s:K.CONCRETE});
+ }
+ surface(0,(door+back)/2,count*wide,depth,.016,0x586776);
+ for(let i=0;i<=count;i++){
+  const u=(i-count/2)*wide;
+  b.box(steel,u,top+.02,7.15,.18,.21,8.5,fixed);
+  b.box(steel,u*.976,1.34,back-.21,.22,2.7,.17);
+  b.glow(u*.976,1.43,back-.31,.05,2.38,.025,ice);
+  if(i===0||i===count)continue;
+  for(let k=0;k<8;k++)b.box(k%2?steel:0xe79826,u,.067,door+.65+k,.14,.15,1);
+ }
+ for(let i=0;i<count;i++){
+  const u=middle(i);
+  for(const s of [-1,1]){
+   b.box(steel,u+s*1.12,top-.04,7.6,.15,.09,5.6,fixed);
+   b.glow(u+s*1.12,top-.1,7.6,.075,.025,5.54,ice,true);
+   b.glow(u,top-.1,7.6+s*2.74,2.24,.025,.075,ice,true);
+   surface(u+s*1.48,7.35,.055,7.4,.026,0xffb43a);
+   for(const v of [4.1,10.6])surface(u+s*1.19,v,.63,.06,.03,0xffb43a);
+  }
+  b.box(steel,u,2.54,back-.2,wide-.25,.44,.12);
+  b.glow(u,2.54,back-.27,2.92,.045,.02,gold);
+  b.glow(u,1.9,back-.49,2.78,.036,.035,ice);
+ }
+ for(const s of [-1,1]){
+  const u=s*(end-.15);
+  for(let k=0;k<8;k++)b.box(steel,u,1.4,door+.65+k,.08,2.85,.11);
+  for(const y of [.42,2.4])b.glow(u-s*.055,y,7.04,.04,.055,8.75,gold);
+ }
+}
+
 /** What never moves: walls, roof, floor and a shelf in every garage. */
 export function rowLot(b,shop,look){
+ hall(b,headroom(b.ground));
  if(K.rich)return richRow(b,look,headroom(b.ground),OPEN);
  const top=headroom(b.ground),W=look.wall,mid=(door+back)/2,low=-.35,roof=top+.62;
  const fixed={fixed:true},wall=(u,v,w,d)=>b.box(W,u,(roof+low)/2,v,w,roof-low,d,fixed);
- for(let i=0;i<=count;i++)wall((i-count/2)*wide,mid,.14,depth);
+ for(const side of [-1,1])wall(side*end,mid,.14,depth);
  wall(0,back,count*wide+.14,.14);
  b.box(0xe4e6e0,0,top+.2,mid+.1,count*wide,.08,depth-.2,fixed);
  b.box(0x4a4f50,0,roof+.02,mid,count*wide+.3,.1,depth+.4,fixed);b.box(look.trim,0,roof+.04,door-.12,count*wide+.5,.2,.2,fixed);
@@ -36,7 +75,6 @@ export function rowLot(b,shop,look){
  for(let i=0;i<=count;i++)b.box(look.trim,(i-count/2)*wide,(top+low)/2,door-.03,.22,top-low,.2,fixed);
  for(let i=0;i<count;i++){
   const u=middle(i);
-  for(let v=door+.5;v<back;v++)b.box(0x8f918b,u,-.085,v,wide-.14,.2,1.01);
   b.box(0xd3a21e,u,-.082,door+.05,wide-.24,.2,.12);
   b.glow(u,OPEN-.02,mid-.6,.13,.05,3);b.box(0xd8dcd9,u,OPEN+.05,mid-.6,.26,.06,3.2);
   // A shelf over the bonnet, and by turns tyres, a barrel or a cupboard in the corner.
@@ -195,7 +233,7 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
   /** Where the camera stands to look into a garage: in front of its door, a little to the middle of the lot. */
   frame:(u,v)=>({from:[u-Math.sign(u)*(2.2+(8-v)*.32),2.05,Math.min(-4.6,v-10.4)],to:[u,.75,v]}),
   /** The same from close by, to look at the cars one after another. */
-  near(u,v,kind){const far=4.7+(dimensions[kind]?dimensions[kind].front+dimensions[kind].rear:4.4)/2;return {from:[u-(Math.sign(u)||1)*far*.29,1.55,v-far],to:[u,.34,v-.6]}},
+  near(u,v){return {from:[u-Math.sign(u)*1.95,1.21,door+.42],to:[u,-.1,v-.4]}},
   /** {from,to} for the camera, or null while the car is not in a garage and no film runs. */
   view(car){
    const p=api.shot?null:atRow(car.x,car.z),out=Math.cos(car.dir-shop.dir)<0;

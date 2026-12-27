@@ -1103,7 +1103,7 @@ async function run(){
    for(const b of $('cars').children){
      const {car:id}=b.dataset,open=mode.life.owns(id),back=mode.life.backFor(id);
      b.setAttribute('aria-pressed',String(id===car.kind));b.disabled=!open&&!(back!==null&&mode.life.state.money>=back);b.classList.toggle('locked',!open);
-     b.querySelector('span').textContent=open?(mode.life.boxOf(id)>=0?mode.life.boxOf(id)+1+'. garāža · ':'Gaida vietu garāžā · ')+(mode.life.car(id)?.pilnpiedzina?'Pilnpiedziņa 4Motion':garage.find(g=>g.id===id).detail):mode.source(id);b.querySelector('svg').style.display=open?'none':'';
+     b.querySelector('span').textContent=open?(mode.life.boxOf(id)>=0?mode.life.boxOf(id)+1+'. vieta · ':'Gaida vietu garāžā · ')+(mode.life.car(id)?.pilnpiedzina?'Pilnpiedziņa 4Motion':garage.find(g=>g.id===id).detail):mode.source(id);b.querySelector('svg').style.display=open?'none':'';
    }
    $('summer').setAttribute('aria-pressed',String(!winter&&!december&&!rainy));$('winter').setAttribute('aria-pressed',String(winter));
    $('december').setAttribute('aria-pressed',String(december));$('rain').setAttribute('aria-pressed',String(rainy));

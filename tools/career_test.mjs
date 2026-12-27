@@ -287,16 +287,17 @@ test('There are four garages, every car that can be driven stands in one, and it
  for(const boxes of [5,'x',{},[5,{kind:'nav'},{kind:'cls500'},{kind:'golf3'},{kind:'golf3'}]])assert.deepEqual(where(career({saved:JSON.stringify({version:3,boxes})})).filter(Boolean).sort(),['golf3']);
  for(const sold of [5,['golf3'],[null,'nav']])assert.ok(career({saved:JSON.stringify({version:3,story:2,sold})}).cars.length,'never without a car');
 });
-test('More garages can be built for money, up to room for every car, and they stay',()=>{
+test('The hangar grows from four to twenty spaces and keeps overflow cars',()=>{
  let text=null;const {first,step,most}=ROOM,c=career({saved:JSON.stringify({version:4,story:2,money:first+step,owned:collection,boxes:[{kind:'golf3'}]}),driving:'golf3',save:t=>text=t});
- assert.ok(most>=collection.length&&c.full&&c.cars.length===4);
+ assert.ok(most===20&&c.full&&c.cars.length===4);
  const [a,b]=c.waiting,next=c.waiting.at(-1);assert.ok(a&&b);
  assert.equal(c.roomPrice,first);assert.equal(c.addRoom(next),'ok');assert.ok(c.boxOf(next)===4&&c.state.money===step&&c.has(next)&&!c.has(a));
  assert.equal(c.roomPrice,first+step);assert.equal(c.addRoom(),'money');assert.ok(c.state.boxes.length===5&&c.state.money===step);
  const again=career({saved:text,driving:next});assert.deepEqual(again.state.boxes,c.state.boxes);assert.equal(again.roomPrice,c.roomPrice);assert.deepEqual(carsIn(text,next),c.cars);
  c.state.money=1e6;while(c.roomPrice!==null)assert.equal(c.addRoom(),'ok');
- assert.ok(c.addRoom()==='full'&&c.state.boxes.length===most&&!c.waiting.length&&!c.full);assert.equal(c.cars.length,collection.length);
- assert.ok(c.park('golf3',most-1,true)&&c.state.boxes[0]===null);assert.deepEqual(career({saved:text}).state.boxes,c.state.boxes);
+ assert.ok(c.addRoom()==='full'&&c.state.boxes.length===most&&c.full);assert.equal(c.cars.length,most);assert.equal(c.waiting.length,collection.length-most);
+ const restored=career({saved:text,driving:'golf3'});assert.deepEqual(restored.state.boxes,c.state.boxes);assert.deepEqual(restored.waiting,c.waiting);
+ const few=career({saved:JSON.stringify({version:4,built:16,owned:['golf3']})});assert.ok(few.park('golf3',most-1,true)&&few.state.boxes[0]===null);
  for(const built of [-1,'x',null,{}])assert.equal(career({saved:JSON.stringify({version:4,built})}).state.boxes.length,4);
  assert.equal(career({saved:'{"version":4,"built":999}'}).state.boxes.length,most);
 });

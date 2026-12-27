@@ -22,7 +22,7 @@ export const shops=[
  {id:'placis3',name:'Auto placis “Ziemeļu vārti”',short:'Ziemeļu vārti',x:-200,z:-1040,r:6.5,dir:-1.5547,icon:'placis'},
  // The paint shop and the four garages share a drive.
  {id:'krasotava',name:'Gata krāsotava “Pulveris”',short:'Pulveris',x:369.02,z:-23.46,r:6.5,dir:1.2469,icon:'krasotava'},
- {id:'garazas',name:'Garāžas “Pie Pulvera”',short:'Garāžas',x:348.82,z:12.3,r:6.5,dir:-1.8947,icon:'garazas'},
+ {id:'garazas',name:'Angārs “Pie Pulvera”',short:'Angārs',x:348.82,z:12.3,r:6.5,dir:-1.8947,icon:'garazas'},
  // Tyres, in the garage that stands in the yard of Baznīcas iela 18. Its own drive from the street passes the doors.
  {id:'riepas',name:'Riepu serviss “Ašās riepas”',short:'Ašās riepas',x:89.7,z:-345.25,r:6.5,dir:3.04603,icon:'riepas',
   instead:-64150060006002,drives:[1424860139,1424860148]}
@@ -37,10 +37,10 @@ export const LOT=12;
 // The fence of a lot that is still shut, in lot axes: half its width, the side to the road, the far side, half the gate. See lot-shut.js.
 export const FENCE={side:11.6,front:-11,back:11.75,gate:2.4};
 // The row of garages in lot axes: how many, the width of one, the doors and the back wall.
-export const row={count:4,wide:3.6,door:4.2,back:11.6,middle:i=>(i-1.5)*3.6};
+export const row={count:4,wide:3.6,door:2.5,back:11.6,middle:i=>(i-1.5)*3.6};
 export const petrolPrice=1.72,fuelPrice=1.65; // euros for a litre, painted on the boards
 // Lamps in lot axes: right, ahead, height above the ground.
-const lamps={turbo:[[-4,11.8,3.2]],garage:[[-4,4.6,3.9],[4,4.6,3.9],[9,-9.6,4.9]],gatis:[[0,1,3.1],[6.6,-3.6,3.0],[9,-9.6,4.9]],riepas:[[-5.3,4.4,3.3],[-.75,4.4,3.3],[4.9,4.4,3.3],[7.1,-9.6,4.9]],row:[[-5.4,3.4,3.2],[5.4,3.4,3.2],[11.2,-9.75,4.9]],placis:[[-6,5.2,4.9],[-1,5.2,4.9],[9,-9.6,4.9]],fuel:[[1,-2,5],[1,2,5],[7,-2,5],[7,2,5],[10,-21.35,7.55],[10,-18.65,7.55]]};
+const lamps={turbo:[[-4,11.8,3.2]],garage:[[-4,4.6,3.9],[4,4.6,3.9],[9,-9.6,4.9]],gatis:[[0,1,3.1],[6.6,-3.6,3.0],[9,-9.6,4.9]],riepas:[[-5.3,4.4,3.3],[-.75,4.4,3.3],[4.9,4.4,3.3],[7.1,-9.6,4.9]],row:[[-5.4,1.7,3.2],[5.4,1.7,3.2],[11.2,-9.75,4.9]],placis:[[-6,5.2,4.9],[-1,5.2,4.9],[9,-9.6,4.9]],fuel:[[1,-2,5],[1,2,5],[7,-2,5],[7,2,5],[10,-21.35,7.55],[10,-18.65,7.55]]};
 /** From a lot's own axes to the map. */
 export const spot=(s,u,v)=>{
  const f=Math.sin(s.dir),g=-Math.cos(s.dir);return [s.x-g*u+f*v,s.z+f*u+g*v];
@@ -59,7 +59,7 @@ export const solids={
  gatis:[[[-3.5,-3.2],[-3.5,5.6],[3.5,5.6],[3.5,-3.2]],box(3.7,-3,9.5,5.6),box(7.6,-9.3,10.2,-9.1),box(-7.9,-3.4,-6.1,1.0)],
  // The garage, the bed under its window, the board, the winged tyre and the old tyres.
  riepas:[box(-7.75,5.2,7.75,11.8),box(2.7,4.4,7.6,5.2),box(5.8,-9.3,8.4,-9.1),box(-10.3,-9.2,-8.5,-8),box(8.3,6.6,9.9,8.1)],
- row:[box(-7.2,11.6,7.2,11.7),box(11.5,-11,11.7,-8.5),...Array.from({length:row.count+1},(_,i)=>[[(i-row.count/2)*3.6,4.2],[(i-row.count/2)*3.6,11.6]])],
+ row:[box(-7.2,11.6,7.2,11.7),box(11.5,-11,11.7,-8.5),...Array.from({length:row.count+1},(_,i)=>[[(i-row.count/2)*3.6,row.door],[(i-row.count/2)*3.6,11.6]])],
  // The office and the board at the road. The cars are added below.
  placis:[box(5.6,5.6,10.6,10),box(7.6,-9.3,10.2,-9.1)],
  fuel:[box(2.04,-3.45,3.16,3.45),box(9.35,-3.16,9.77,-2.74),box(9.35,2.74,9.77,3.16),
