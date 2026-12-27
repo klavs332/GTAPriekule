@@ -34,11 +34,13 @@ if(flag){
 }
 if(!list.length){console.error('Tādu testu nav. Ir: '+all.join(', '));process.exit(1)}
 let bad=0;const began=Date.now(),secs=t=>((Date.now()-t)/1000).toFixed(0)+' s';
+// Mākonī parāda arī garākos gabalus failā, lai redzētu, ko dalīt tālāk.
+const long=out=>{for(const [,n,ms] of out.matchAll(/^✔ (.*) \((\d+)[\d.]*ms\)/gm))if(ms>=5000)console.log('         '+(ms/1000).toFixed(0)+' s  '+n)};
 const run=name=>new Promise(done=>{
   const t=Date.now(),child=spawn(process.execPath,command(name),{cwd:root});let out='';
   child.stdout.on('data',d=>out+=d);child.stderr.on('data',d=>out+=d);
   child.on('error',e=>out+=e);
-  child.on('close',code=>{if(code)bad++;console.log((code?'KRĪT   ':'iziet  ')+name+'  '+secs(t));if(code)console.log(out);done()});
+  child.on('close',code=>{if(code)bad++;console.log((code?'KRĪT   ':'iziet  ')+name+'  '+secs(t));if(code)console.log(out);else if(process.env.GITHUB_ACTIONS)long(out);done()});
 });
 const work=async()=>{while(list.length)await run(list.shift())};
 await Promise.all(Array.from({length:Math.max(1,Math.min(4,os.availableParallelism()-(process.env.CI?0:1)))},work));
