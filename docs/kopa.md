@@ -171,4 +171,6 @@ Saspiestos `/d/` failus serveris glabā mapē `/var/lib/priekule/faili` (`shelf(
 
 Serveris ir `server/server.mjs`, uzstādīšana aprakstīta failā [server/UZSTADISANA.md](../server/UZSTADISANA.md). Datorā to palaiž ar `node server/server.mjs` un atver `http://localhost:8080`. Pārbaudes: `node tools/server_test.mjs` un `node tools/two_players.mjs .work/two` (ar `season` beigās pārbauda gadalaika maiņu, ar `many` divpadsmit spēlētājus un misijas telefonā). Failus serverim savāc `node tools/pack.mjs`.
 
+Izlaidējs pārkopē četrus noteiktus failus. Sadalītajai spēlei pilnas lapas Brotli kopija nav vajadzīga, jo serveris saspiež katru daļu atsevišķi. Tāpēc `tools/pack.mjs` failā `Priekule.html.br` glabā mūzikas arhīvu ar galveni `RADIO1` un katra MP3 atrašanās vietu ieraksta izlaiduma `server.mjs`. Serveris nolasa tikai pieprasīto baitu intervālu. Šo failu nedrīkst pasniegt pārlūkam kā saspiestu HTML lapu.
+
 Lielajā kartē spēlētāju vārdus un vietas zīmē atsevišķā slānī ik pēc 100 ms (`live` failā `src/map.js`). Tur rāda visus, no kuriem pienāk pozīcijas, arī ārpus 3D skata. Ielas pārzīmē tikai tad, kad mainās kartes skats.
