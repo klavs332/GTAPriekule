@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.353',date:'27.12.2026.',title:'Stāvošs auto vairs negriežas līdzi stūrei un vēl 1 jaunums',changes:[
+  ['Stūrēšana uz vietas',
+   'Kad auto stāv, grozot stūri, pagriežas tikai priekšējie riteņi. Pats auto vairs negriežas uz vietas'],
+  ['Priekules skola un stadions',
+   'Pie stāvlaukuma meklē sarkano ieeju ar uzrakstu “Priekules vidusskola”. Parka pusē kāpnes ved uz lieveni ar trim arkām',
+   'Stadionā vari izbraukt sarkano trīs joslu apli. Pie tribīnēm ir garāka četru joslu taisne, bet laukuma galos ir tāllēkšanas un mešanas sektori']
+ ]},
  {version:'0.352',date:'27.12.2026.',title:'Salona kamera seko virsbūves svārstībām',changes:[
   ['Skats no vadītāja vietas',
    'Braucot pāri nelīdzenumiem, kamera kustas un sasveras līdzi auto. Stūre un panelis vairs nekratās atsevišķi no skata']
