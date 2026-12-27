@@ -11,6 +11,29 @@ const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.
  bundle:true,write:false,format:'esm',platform:'node',target:'es2022',loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary'}});
 const {workshops,shops,isRow,Scene}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 
+test('Passing the garages only prepares parked cars, one shader step per frame even before they are visible',()=>{
+ const shop=shops.find(isRow),calls=[];
+ let frame=0;
+ const {boxes}=workshops(new Scene(),()=>{const steps=[];calls.push(steps);return ()=>steps.push(frame)>=20});
+ const update=distance=>{frame++;boxes.update(1/60,shop.x+distance,shop.z)};
+ const mine={kind:'golf3',away:true},parked={kind:'golf'};
+ boxes.set([mine,parked,null,null]);
+ for(let i=0;i<2000&&!calls.length;i++)update(100);
+ assert.equal(calls.length,1);
+ for(let i=0;i<10;i++)update(100);
+ assert.equal(calls[0].length,11,'work continues before the doors come into view');
+ for(let i=0;i<600;i++)update(0);
+ assert.equal(new Set(calls[0]).size,20);
+ assert.equal(calls.length,1,'no second copy of the car on the road');
+ assert.ok(boxes.cars[1]);assert.equal(boxes.cars[0],null);
+ const idle=boxes.ahead();
+ for(let i=0;i<2000&&!idle.next().done;i++)update(0);
+ assert.equal(calls.length,2,'idle work can finish the spare model between driving frames');
+ boxes.wait({kind:'bmw'});assert.equal(calls.length,2,'no synchronous build when selecting an overflow car');
+ for(let i=0;i<2000&&calls.length===2;i++)update(0);
+ assert.equal(calls.length,3);
+});
+
 test('In the hangar a plain shape stands in for a car until its shaders for the lamps in there are ready',()=>{
  const asked={town:[],hall:[]},ready={town:false,hall:false};let room=null;
  const ask=place=>group=>{asked[place].push(group);return ()=>ready[place]};
@@ -24,7 +47,9 @@ test('In the hangar a plain shape stands in for a car until its shaders for the 
  const [first]=asked.hall.slice(1);assert.ok(first,'the first car is built');
  assert.equal(asked.hall.length,2,'the next one waits for it');assert.equal(asked.town.length,0,'and nobody asks for the street yet');
  assert.ok(!inside(first));
- ready.hall=true;frames(600);
+ boxes.depart=kinds[0];ready.hall=true;frames(30);
+ assert.ok(!inside(first));assert.equal(asked.hall.length,2,'no more previews while preparing to drive out');
+ boxes.focus(0);assert.equal(boxes.depart,null);frames(600);
  assert.equal(asked.hall.length,3);for(const group of asked.hall.slice(1))assert.ok(inside(group));
  // With nothing else to do: he may drive out next.
  assert.equal(asked.town[0],first);ready.town=true;frames(60);assert.deepEqual(asked.town,asked.hall.slice(1));

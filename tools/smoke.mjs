@@ -502,6 +502,11 @@ function test(){
       let top=speed();for(let i=0;i<75;i++){run(1);top=Math.max(top,speed())}
       return top;
      }
+     // Take the Golf before its preview starts. Changing places must cancel that request.
+     press('ArrowRight');press('Enter');
+     check(!el('stalls').hidden&&localStorage.getItem('priekule.car')==='bora','a quick choice does not build the whole car on the key press');
+     press('ArrowLeft');run(3);
+     check(!el('stalls').hidden&&localStorage.getItem('priekule.car')==='bora'&&here()==='','leaving the selected place cancels the exit');
      press('ArrowRight');press('Enter');let top=exitSpeed();
      check(el('stalls').hidden&&localStorage.getItem('priekule.car')==='golf'&&top>5&&el('speed').textContent==='0','the Golf rolls out '+top);
      garages();const [first]=el('cars').children,bora=el('cars').children[2];check(bora.textContent.includes('1. vieta')&&first.textContent.includes('atpirkt par 900 €')&&!first.disabled,'the list says where: '+first.textContent);
