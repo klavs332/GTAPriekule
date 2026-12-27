@@ -95,7 +95,7 @@ test('Gramzdas ledus aplis is driven on the frozen quarry in winter and waits on
  const car=W.specs.golf3,hold=spec=>W.gripOn(spec.tyre,W.PACKED_ICE,true);
  assert.ok(Math.abs(hold(W.tuned(car,{radzes:true}))/hold(car)-1.8)<1e-6);
  for(const place of W.gridOf(r))assert.ok(W.wheelGround({...place,kind:'golf3'}).every(g=>g===W.PACKED_ICE));
- assert.ok(!G.routes[id]&&!G.courses.some(o=>o.id===id));
+ const called=G.courses.find(o=>o.id===id);assert.ok(!G.routes[id]&&called,'in summer the others can be asked along');assert.deepEqual(G.gridOf(called),W.gridOf(r));
  const ashore=spots.find(o=>o.id===id),q=G.closest(ashore.x,ashore.z,true);
  assert.ok(q.d<.1&&q.s.r.dirt&&ashore.loose&&!G.onPond(ashore.x,ashore.z)&&far(ashore,r.start)<100);
  assert.ok(G.seasonal(ashore.event)&&!W.seasonal(spot.event));

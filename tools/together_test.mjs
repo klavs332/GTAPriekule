@@ -162,6 +162,7 @@ function table(others){
  globalThis.document={createElement:node};
  t.m=G.meeting({$,notify:s=>t.said.push(s),panel:p=>{t.panel=p},paused:()=>t.panel,map:{sketch(){}},metres:n=>n+' m',clock:String,sound:{win(){},detector(){}},free:()=>true,busy:()=>false,car:t.car,carName:k=>k.toUpperCase(),
   net:{id:1,race:o=>t.sent.push(o),when:n=>n,player:id=>others.find(o=>o.id===id),mates:others,others:()=>others,predict:ids=>t.ahead=ids&&[...ids]},
+  studs:()=>t.asked=(t.asked||0)+1,unasked:()=>t.asked=0,depart:c=>t.code=c,homeward:()=>t.back||'',goHome:()=>t.home=true,alone:()=>t.alone=true,
   garage:()=>t.owned,fuel:()=>({level:5,capacity:55,litres:50,cost:83}),fill:k=>{t.filled=k;return {litres:50,cost:83}},preload:k=>t.loaded=k,choose:k=>{t.car.kind=k;return true},
   finished:(r,s)=>t.done=[r.id,s],start:o=>{t.race=o;t.panel='';return ()=>{}},money:()=>t.euros,bet:n=>{const d=Math.max(-t.euros,n);t.euros+=d;return d}});
  t.type=v=>{$('betEuro').value=v;$('betEuro').oninput()};
@@ -262,4 +263,27 @@ test('The phone flag opens and closes a race invitation without joining',()=>{
  $('meetPeek').onclick();invite(42);assert.equal(state['aria-expanded'],'false');
  assert.deepEqual(sent,[]);
  $('meetPeek').onclick();$('meetGo').onclick();assert.deepEqual(sent,[{t:'rj',no:42}]);
+});
+
+test('The ice of Gramzda is offered to everybody in any season, and whoever comes along goes to the winter room',()=>{
+ const ice=G.courses.find(r=>r.id==='gramzda');assert.ok(ice&&G.gridOf(ice).length>=8,'eight places on the ice, in summer too');
+ const t=table([]),{m,$}=t,last=()=>t.sent.at(-1),rt=o=>m.hear({t:'rt',no:3,by:2,name:'Anna',r:'gramzda',left:30000,in:[2],...o});
+ m.open('gramzda');assert.match($('meetSay').textContent,/ziemā/);$('meetInvite').onclick();assert.deepEqual(last(),{t:'rt',r:'gramzda'});assert.equal(t.asked,1,'asked about the tyres');
+ // His own call: alone he waits, with somebody he can go at once.
+ rt({by:1,name:'Es',in:[1]});assert.ok($('meetGo').disabled);assert.match($('meetText').textContent,/Gaidi citus/);assert.equal(m.enter(),false);
+ rt({by:1,name:'Es',in:[1,2]});assert.match($('meetText').textContent,/Sākt tagad/);assert.ok(m.enter());assert.deepEqual(last(),{t:'rt',no:3,go:1});
+ $('meetNo').onclick();assert.deepEqual(last(),{t:'rt',no:3,in:0});assert.equal(t.asked,0);assert.ok($('meetCall').hidden);
+ // Another one calls: nothing happens before he says yes.
+ const n=t.sent.length;rt({no:4});assert.match($('meetTitle').textContent,/^Anna aicina: .*ziemā/);assert.equal(t.sent.length,n);
+ rt({no:4,go:'ABCDEFGH',in:undefined});assert.equal(t.code,undefined,'he is not along');
+ assert.ok(m.enter());assert.deepEqual(last(),{t:'rt',no:4,in:1});assert.equal(t.asked,1);rt({no:4,in:[2,1]});assert.match($('meetText').textContent,/Tu brauc/);
+ m.hear({t:'rt',no:4,go:'ABCDEFGH'});assert.equal(t.code,'ABCDEFGH');
+ // Nobody has come along, or it is called off.
+ const u=table([]);u.m.callAll();u.m.hear({t:'rt',no:5,by:1,name:'Es',r:'gramzda',left:30000,in:[1]});u.m.hear({t:'rt',no:5,end:'viens'});assert.match(u.said.at(-1),/neviens nepieteicās/);assert.ok(u.$('meetCall').hidden);
+ // In the winter room: they wait for each other, start like in any race, and the way home is on the results.
+ const w=table([]);w.back='Atpakaļ uz vasaru';w.m.hear({t:'rt',wait:[1,2],left:60000});assert.match(w.$('meetTitle').textContent,/1 no 2/);assert.equal(w.$('meetNo').textContent,w.back);assert.equal(w.m.enter(),false);
+ w.m.hear({t:'rn',no:9,r:'gramzda',by:1,name:'Es',left:4000,in:[1,2]});assert.match(w.$('meetTitle').textContent,/^Gramzdas/);
+ w.m.hear({t:'rs',no:9,r:'gramzda',left:5000,n:performance.now()+5000,in:[[1,'Es','golf'],[2,'Anna','bmw']]});assert.equal(w.race.route.id,'gramzda');
+ w.race.race.state='done';w.race.race.result={time:120};w.race.over();assert.equal(w.$('resultsGo').textContent,w.back);
+ const x=table([]);x.m.hear({t:'rt',wait:[1,2],left:60000});x.$('meetNo').onclick();assert.ok(x.home);x.m.hear({t:'rt',end:'viens'});assert.ok(x.alone,'against the computer then');
 });

@@ -3,7 +3,7 @@
 // until it is at least as quick. Nobody is ever made weaker, only stronger. How quick is quick: rating.js says. The bosses never come here, their cars are what they are.
 // No drawing here, and nothing of the rating is ever shown.
 import {specs} from './specs.js';
-import {tuned,fits} from './tuning.js';
+import {tuned,fits,peak} from './tuning.js';
 import {rating} from './rating.js';
 import {gripOn} from './dynamics.js';
 /** `near`: how much quicker than the player's a car may be and still count as equal, `short` how much slower, which nobody can feel. On snow the engine hardly tells, so there
@@ -80,4 +80,29 @@ export function field(id,home,spec,{drag=false,snow=false,turn=0,only=null}={}){
   for(const c of list){got=c;if((left-=weight(c))<0)break}
   taken.add(got.kind);return got;
  });
+}
+
+/** How a car is driven, with any all-wheel drive as one kind. */
+export const driveOf=spec=>spec.coupling?'awd':spec.drive;
+/** `ps`: how far the horsepower of a twin may be from the player's, `off`: with too few of those, how far from his the rating of the others may be. */
+export const TWIN={ps:.08,off:.05};
+/**
+ * `count` cars for a race of like against like: the same driven wheels as the player's and about the same horsepower, each of them
+ * another kind of car. Where the engines give too few of those the ones that are as quick as his come too, and only then the same kind twice.
+ */
+export function twins(id,count,spec,{snow=false,turn=0}={}){
+ const how={drag:false,snow},tyres=rubber(spec,snow),drive=driveOf(spec),mine=peak(spec).ps,random=dice([id,turn,Math.round(mine),drive].join()),list=[];
+ for(const kind of pool){
+  const extra=drive==='awd'&&!specs[kind].coupling&&fits(kind,'pilnpiedzina')?{pilnpiedzina:true}:{};
+  if(driveOf(fit(kind,extra))!==drive)continue;
+  // Of the stages with his horsepower the one that is as quick as he is, otherwise the one nearest to him.
+  const all=stages(kind,tyres,false).map(t=>{const tune={...t,...extra,...tyres},car=fit(kind,tune);return {kind,tune,ps:peak(car).ps/mine-1,off:rating(car,how)/rating(spec,how)-1}});
+  const near=all.filter(c=>Math.abs(c.ps)<=TWIN.ps),by=near.length?c=>Math.abs(c.off):c=>Math.abs(c.ps);
+  if(all.length)list.push((near.length?near:all).reduce((a,b)=>by(b)<by(a)?b:a));
+ }
+ const same=list.filter(c=>Math.abs(c.ps)<=TWIN.ps),rest=list.filter(c=>!same.includes(c)).sort((a,b)=>Math.abs(a.ps)-Math.abs(b.ps)),quick=rest.filter(c=>Math.abs(c.off)<=TWIN.off);
+ const from=same.length>=count?same:[...same,...quick].slice(0,count),free=[...from.length?from:rest.slice(0,1)],got=[];
+ while(got.length<count&&free.length)got.push(...free.splice(Math.floor(random()*free.length),1));
+ for(let i=0;got.length<count;i++)got.push(got[i]);
+ return got;
 }
