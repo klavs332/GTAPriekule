@@ -1,5 +1,6 @@
 // The centre island of the roundabout is a low mound, and a car that comes fast enough leaves the ground on it.
 // Nothing here knows how far a car should fly: that follows from its speed, the slope and gravity.
+import {schoolRoof,roofPose,eaves} from './school-roof.js';
 import {nearCrest} from './vecpils.js';
 import {H,clamp} from './height.js';
 import {report} from './impacts.js';
@@ -78,6 +79,25 @@ export function hop(c,dt,input={}){
  if(!(dt>0))return;
  const f=Math.sin(c.dir),g=-Math.cos(c.dir),[nose,tail]=axles(c.x,c.z,f,g,a.crest?H:mound);
  if(a.crest)return crestRide(c,a,dt,nose,tail,input);
+ // Landing is a downward crossing of the visible roof, including its uphill face.
+ const roof=schoolRoof(c.x,c.z),base=Number.isFinite(roof)||a.roof?H(c.x,c.z):0;
+ if(Number.isFinite(roof)&&(a.roof||a.flying&&a.y+base+a.v*dt-G*dt*dt<=roof&&
+    a.y+H(a.x,a.z)>=Math.max(eaves(),schoolRoof(a.x,a.z)))){
+  const pose=roofPose(c,roof);
+  if(!a.roof){
+   c.leap={metres:Math.hypot(c.x-a.from[0],c.z-a.from[1]),time:a.time};
+   const slope=Math.tan(pose.pitch),closing=c.speed*slope-a.v;
+   c.thud=Math.max(c.thud||0,closing);
+   c.speed-=Math.max(0,closing)*slope/(1+slope*slope);
+   if(c.phys)c.phys.v=c.speed;
+  }
+  Object.assign(a,{x:c.x,z:c.z,roof:true,flying:false,y:roof-base,ground:roof-base,v:0,turn:0,...pose});
+  return;
+ }
+ if(a.roof){
+  a.roof=false;a.departed=true;a.y+=H(a.x,a.z)-base;a.v=Math.min(0,c.speed*Math.tan(a.pitch));
+  a.ground=0;a.bank=0;
+ }
  const hill=Math.atan((nose-tail)/(2*AXLE));
  const ground=(nose+tail)/2,rise=a.fresh?0:(ground-a.ground)/dt,was=a.v;
  a.fresh=false;a.ground=ground;a.x=c.x;a.z=c.z;
