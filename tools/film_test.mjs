@@ -199,7 +199,7 @@ test('Ašās riepas: the wheel comes off, a new one goes on, the old one hits th
  let face;
  const {tyres}=M,actor={...bones(),face(weights){face=weights},look(){}},group=()=>new T.Group();
  const stage={actor,rig:M.puppet(actor),car:{group:group()},shadow:{position:new T.Vector3(),material:{}},gun:group(),hub:group(),lift:group(),
-  cap:group(),stripes:group(),feet:group(),patch:{position:new T.Vector3(),material:{}},loose:group(),pivot:group(),floor:()=>0,services:{hide(){}}};
+  cap:group(),stripes:group(),feet:group(),patch:new T.Mesh(),scatter(){},loose:group(),pivot:group(),floor:()=>0,services:{hide(){}}};
  const frame=t=>{
   const {eye,at,fov,away}=tyres.view(t);
   tyres.pose(t,stage);

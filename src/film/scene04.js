@@ -24,6 +24,7 @@ export const stamp={from:STOP,to:sign.from,name:'RIEPAS',trade:'UZLIKTAS',deed:'
 export const speech=[{t:6.34,end:8.96,who:'klavs',text:sign.text,clip:'slogan'}];
 const mouth=mouths(speech,{slogan:[.8,
  'ā.07 š.22 ā.30 k.45 ā.52 s.70 _.82 r.96 i1.10 e1.22 p1.34 a1.42 s1.50 _1.58 p1.68 r1.74 i1.84 e1.98 k2.08 u2.17 l2.26 ē2.31 _2.49']});
+const LAND=2.57,BOUNCE=.25,HALF_G=9.81/2;
 const bolts=[1.25,1.50,1.75,3.83,4.04,4.25];
 // The hammer and its run-down, triggered on the same frames as the kick of the socket.
 function airGun(ctx){
@@ -49,15 +50,15 @@ function rolling(ctx){
 }
 export const clips={airGun,rolling,slogan,click,thud,slam,glass,cloth};
 export const cues=[{t:.14,clip:'cloth'},{t:.87,clip:'thud',gain:.7},...bolts.map(t=>({t,clip:'airGun'})),
- {t:2.55,clip:'thud'},{t:3.54,clip:'slam',gain:.65},{t:4.46,clip:'rolling'},{t:4.59,clip:'thud'},{t:HIT-.03,clip:'slam',gain:1.6},
+ {t:LAND,clip:'thud'},{t:LAND+BOUNCE,clip:'thud',gain:.32},{t:3.54,clip:'slam',gain:.65},{t:4.46,clip:'rolling'},{t:4.59,clip:'thud'},{t:HIT-.03,clip:'slam',gain:1.6},
  {t:HIT+.07,clip:'glass',gain:.57},{t:GROUND,clip:'cloth'},{t:STOP,clip:'click'}].sort((a,b)=>a.t-b.t);
 
 // The wheel rolls without slipping, diagonally towards the lens. One short bounce on the paving.
 const angle=.36,dx=-Math.cos(angle),dz=Math.sin(angle),distance=t=>1.48*Math.max(0,t-2.52);
 const lens=[dx*(distance(HIT)+.32),.31,.45+dz*(distance(HIT)+.32)];
 const wheelAt=t=>{
- const d=distance(t),drop=rise(t,2.29,2.57),s=clamp((t-2.57)/.25);
- return [dx*d,.28*(1-drop)+.31*s*(1-s),.45*rise(t,2.08,2.43)+dz*d];
+ const d=distance(t),drop=clamp((t-2.33)/(LAND-2.33)),s=clamp((t-LAND)/BOUNCE);
+ return [dx*d,.28*(1-drop*drop)+HALF_G*BOUNCE*BOUNCE*s*(1-s),.45*rise(t,2.08,2.43)+dz*d];
 };
 export function view(t){
  const base={roll:0,focus:5,open:.28,steady:0,grade:1,bars:1,away:true};
@@ -69,24 +70,36 @@ export function view(t){
   const k=t<2.04?t-1.125:t-3.75,shake=bolts.reduce((a,b)=>a+Math.exp(-Math.abs(t-b)*28),0);
   return {...base,eye:[-.68+.2*k,.43+.17*k,1.06],at:[.075,.61+.012*shake,.17],fov:34-5*k,roll:-.085+.014*shake,focus:1.1,open:.6};
  }
- if(t<3.04){
-  const u=rise(t,2.1,3.05);
+ if(t<2.46){
+  const u=rise(t,2.1,2.66);
   return {...base,eye:[-1.31+.8*u,.58+.23*u,1.95],at:[.17-.26*u,.69,.25],fov:39,roll:.03,focus:1.9};
+ }
+ // Cut down to the contact patch just before the tyre lands.
+ if(t<3.04){
+  const [x,y,z]=wheelAt(t),u=rise(t,2.46,3.04);
+  return {...base,eye:[-.68+x*.72,.085+.055*u,1.34],at:[x-.06,.24+.4*y,z],fov:36,
+   focus:1.04-.29*u,open:.46,roll:.04*(1-u)};
  }
  if(t<3.75){
   const u=rise(t,3.04,3.64);
   return {...base,eye:[-.92,.28+.21*u,1.25],at:[-.06,.46+.16*u,.27],fov:45,roll:.09*(1-u),focus:1.04,open:.56};
  }
+ // Track beside the rim, then let the wheel overtake the camera and fill the lens.
+ if(t<4.96){
+  const [x,,z]=wheelAt(t),u=rise(t,4.46,4.96);
+  return {...base,eye:[x-1.08+.36*u,.16-.06*u,z+.76],at:[x-.1,.32,z],
+   fov:39+4*u,focus:1.23-.29*u,open:.42,roll:-.06*u};
+ }
  if(t<HIT){
-  const u=rise(t,4.46,HIT),[x,y,z]=wheelAt(t);
-  return {...base,eye:[lens[0],lens[1],lens[2]+.32*(1-u)],at:[x+.35*(1-u),y+.32+.1*(1-u),z],fov:49+10*u,focus:Math.max(.26,1.6*(1-u)),open:.16};
+  const u=rise(t,4.96,HIT),[x,y,z]=wheelAt(t);
+  return {...base,eye:[lens[0],lens[1],lens[2]+.32*(1-u)],at:[x+.35*(1-u),y+.32+.1*(1-u),z],fov:49+10*u,focus:Math.max(.24,Math.hypot(x-lens[0],z-lens[2]-.32*(1-u))-.28),open:.16};
  }
  if(t<GROUND){
   const u=(t-HIT)/(GROUND-HIT);
-  return {...base,eye:[lens[0]-.45*u,.31+.24*Math.sin(PI*u)-.18*u,lens[2]+.43*u],at:[0,1.2+5*u,-1],fov:61,roll:-1.12*u,veil:1-rise(t,HIT+.04,HIT+.16)};
+  return {...base,eye:[lens[0]-.45*u,.31+.24*Math.sin(PI*u)-.18*u,lens[2]+.43*u],at:[0,1.2+5*u,-1],fov:61,roll:-1.12*u*u,veil:1-rise(t,HIT+.04,HIT+.16)};
  }
- const lean=rise(t,GROUND,6.36);
- return {...base,eye:[-1.5,.105,1.45],at:[-1.04,.96,.51],fov:50-20*lean,roll:-.32+.065*Math.sin((t-GROUND)*35)*(1-lean),focus:1.16,open:.48,veil:t>=sign.from?1:0};
+ const lean=rise(t,GROUND,6.36),settle=Math.exp(-10*(t-GROUND))*Math.sin(38*(t-GROUND));
+ return {...base,eye:[-1.5,.105+.046*Math.abs(settle),1.45],at:[-1.04,.96,.51],fov:50-20*lean,roll:-.32+.19*settle,focus:1.16,open:.48,veil:t>=sign.from?1:0};
 }
 
 // A yellow impact wrench with a long steel socket, and the disc left behind the wheel.
@@ -107,8 +120,18 @@ function equipment(radius){
  box(gun,black,.043,.15,.046,0,0,0);box(gun,red,.032,.031,.013,0,.033,-.027);
  box(gun,yellow,.074,.025,.113,0,-.071,0);box(gun,black,.081,.044,.126,0,-.10,0);
  for(const side of [-1,1])for(let i=0;i<4;i++)box(gun,black,.003,.044,.006,side*.052,.102,.008+i*.014);
+ // Socket collar, rubber bumper and battery release.
+ cyl(gun,black,.055,.014,-.062,0,.102);
+ cyl(gun,steel,.017,.007,-.17,0,.102);
+ box(gun,red,.042,.016,.009,0,-.093,-.064);
+ for(const side of [-1,1]){
+  box(gun,black,.004,.026,.057,side*.052,.102,-.019);
+  for(let i=0;i<3;i++)box(gun,yellow,.005,.014,.004,side*.053,.102,-.032+.012*i).rotation.x=.38;
+ }
  cyl(hub,black,.155,.05,-.036);cyl(hub,steel,.15,.012,-.005);cyl(hub,black,.062,.047,.017);
  for(let i=0;i<5;i++)cyl(hub,steel,.008,.035,.05,.044*Math.cos(2*i*PI/5),.044*Math.sin(2*i*PI/5),6);
+ const iron=metal(0x747579);
+ for(const r of [.079,.085,.133,.144])add(hub,new T.TorusGeometry(r,.0012,5,48),iron,0,0,.001);
  box(hub,red,.065,.132,.066,.12,.04,.012);
  for(const z of [-.08,-1.34]){
   box(lift,black,1.56,.06,.33,1.22,.04,z);
@@ -126,7 +149,27 @@ function equipment(radius){
  add(cap,new T.TorusGeometry(.016,.006,8,24),black,.004,.094,.03).rotation.x=-.44;
  for(let i=0;i<3;i++)box(cap,black,.03-i*.006,.004,.005,-.026,.105-i*.009,.019+i*.004);
  const feet=shade(1.02,.92),patch=shade(.52,.38,.84);props.add(feet,patch);
- return {props,gun,hub,lift,cap,feet,patch,stripes};
+ // A few grains of grit kicked sideways by the two impacts. Evaluate from
+ // the shot clock so scrubbing backwards gives the same positions.
+ const grit=new T.InstancedMesh(new T.IcosahedronGeometry(1),metal(0xa58e74),28);
+ grit.frustumCulled=false;grit.userData.moves=true;props.add(grit);
+ const grain=new T.Object3D();
+ function scatter(t,floor){
+  grit.visible=t>=LAND&&t<3.04;
+  if(!grit.visible)return;
+  for(let i=0;i<grit.count;i++){
+   const second=i>=20,start=LAND+(second?BOUNCE:0),elapsed=t-start;
+   const [x,,z]=wheelAt(start),side=i%2?1:-1,size=.003+.004*(i%7)/6;
+   const speed=(second ? .42 : .76)*(1+.12*(i%6)),dt=clamp(elapsed*HALF_G/speed)*speed/HALF_G;
+   const a=x+.045*Math.sin(i*7)+dt*.57*Math.cos(i*4),b=z+side*(.064+dt*(.35+.09*(i%5)));
+   grain.position.set(a,floor(a,b)+.02+size+dt*(speed-HALF_G*dt),b);
+   grain.rotation.set(i,dt*22,i+dt*13);
+   grain.scale.set(1.34,.72,1).multiplyScalar(elapsed<0?0:size);
+   grain.updateMatrix();grit.setMatrixAt(i,grain.matrix);
+  }
+  grit.instanceMatrix.needsUpdate=true;
+ }
+ return {props,gun,hub,lift,cap,feet,patch,stripes,scatter,grit};
 }
 
 export async function build({vehicle,services,floor}){
@@ -159,7 +202,7 @@ export async function build({vehicle,services,floor}){
   fix(){set.updateMatrixWorld(true)},
   leave(){stage.dispose()},
   dispose(){
-   if(disposed)return;disposed=true;set.removeFromParent();actor.dispose();car.dispose();
+   if(disposed)return;disposed=true;set.removeFromParent();actor.dispose();car.dispose();tools.grit.dispose();
    for(const m of rubber)m.dispose();
    const materials=new Set();tools.props.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)materials.add(o.material)});
    for(const m of materials)m.dispose();
@@ -196,7 +239,10 @@ export function pose(time,stage){
  const {stripes}=stage;stripes.visible=t>=3.04;
  if(!old){stripes.position.copy(loose.position);stripes.rotation.copy(loose.rotation)}
  else{stripes.position.set(0,h,0);stripes.rotation.set(0,0,0)}
- patch.visible=loose.visible;patch.position.set(wx,.03+floor(wx,wz),wz);patch.material.opacity=.83-1.6*up;
+ stage.scatter(t,floor);
+ patch.rotation.y=loose.rotation.y;
+ patch.scale.set(1+up,1,1+up);
+ patch.visible=loose.visible;patch.position.set(wx,.03+floor(wx,wz),wz);patch.material.opacity=.9-2.3*up;
  const fallen=t>=GROUND,lean=rise(t,GROUND,6.38),startle=during(t,HIT,HIT+.08,HIT+.14,GROUND);
  const [x,y,z,yaw]=fallen?[-.82,1-.49*lean,.19,-.45]:stance(t);
  const bend=fallen?.28+.62*lean:.18+.36*during(t,.48,1.08,4.42,5.1);
