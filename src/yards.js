@@ -6,7 +6,7 @@ import {closest,registerFences,blocked} from './town.js';
 import {free,freeLine,claim,patch,dice} from './clear.js';
 import {near} from './corners.js';
 import {instances} from './instances.js';
-import {homeCar,homeFinish} from './parked.js';
+import {COARSE,homeCar,homeFinish} from './parked.js';
 import {winter,festive} from './season.js';
 import {pick,light,ultra} from './device.js';
 import {yardCars} from './liepajas-map.js';
@@ -35,7 +35,7 @@ export function yards(scene,town,excluded){
   trailer:kind('piekabe',more.trailer()),tractor:kind('traktoriņš',more.tractor()),heap:kind('grants kaudze',more.gravelHeap(),{reach:small}),
   kennel:kind('suņu būda',more.kennel(),{reach:small}),tyre:kind('puķu riepa',more.flowerTyre(),{reach:small,shadow:0})
  };
- const cars=[0,1,2].map(t=>instances(scene,{name:'auto pagalmā '+t,near:homeCar(t,false),far:homeCar(t,true),material:homeFinish(),lod:pick(14,22,34,46),reach:pick(110,150,200),shadow:light?0:pick(14,22,34,46)}));
+ const cars=[0,1,2].map(t=>instances(scene,{name:'auto pagalmā '+t,near:homeCar(t,false),far:homeCar(t,true),least:homeCar(t,2),last:COARSE,material:homeFinish(),lod:pick(14,22,34,46),reach:pick(110,150,200),shadow:light?0:pick(14,22,34,46)}));
 
  const trees=near(64);for(const t of town.trees)trees.add(t,t,45,t);
  const doors=near(16);for(const {doorPoint:p} of town.buildings)if(p)doors.add(p,p,12.1,p);

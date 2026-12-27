@@ -3,7 +3,7 @@
 import {atOnce} from './steps.js';
 import * as T from 'three';
 import {clamp,roadHeight} from './height.js';
-import {parkedCar,trafficFinish} from './parked.js';
+import {COARSE,homeCar,parkedCar,trafficFinish} from './parked.js';
 import {contactShadow} from './car.js';
 import {CAR_SEEN,WALK_SEEN,WALKERS,footing,prepare,drain} from './life.js';
 import {wrap} from './town.js';
@@ -30,7 +30,7 @@ function pieces(seed){
   g.setIndex(list);if(move)g.translate(...move);return g;
  };
  // The shader darkens what is low on a car. A turning wheel keeps one height for it, or the shade would turn too.
- const made={body:part(0),wheels:[-1,1].map(s=>part(s,[0,RISE-HUB,-rear])),far:parkedCar(seed,true).geometry,axles:[front,rear]};
+ const made={body:part(0),wheels:[-1,1].map(s=>part(s,[0,RISE-HUB,-rear])),far:parkedCar(seed,true).geometry,least:homeCar(type,2),axles:[front,rear]};
  bodies.set(type,made);return made;
 }
 const LOOKS=18,seedOf=look=>5+(look%LOOKS)*7,typeOf=seed=>(Math.floor(seed/4)+Math.floor(seed/29))%3;
@@ -44,7 +44,7 @@ function finish(seed){
 }
 const shade=(group,axles)=>atOnce(contactShadow(group,[-2.05,2.05],.84,{axles:[axles[0],axles[1]],track:.75}));
 function makeCar(look,ground){
- const seed=seedOf(look),{body,wheels,far,axles}=pieces(seed),paint=coats.get(seed)??finish(seed),{material,bulbs}=paint,group=new T.Group(),lean=new T.Group();
+ const seed=seedOf(look),{body,wheels,far,least,axles}=pieces(seed),paint=coats.get(seed)??finish(seed),{material,bulbs}=paint,group=new T.Group(),lean=new T.Group();
  coats.delete(seed);
  const mesh=g=>{const m=new T.Mesh(g,material);m.receiveShadow=m.castShadow=m.userData.moves=true;return m};
  const shell=mesh(body),low=new T.Mesh(far,material);low.receiveShadow=true;low.userData.moves=true;lean.add(shell,low);group.add(lean);
@@ -73,7 +73,7 @@ function makeCar(look,ground){
    spin=(spin+c.speed*dt/HUB)%TAU;
   }
   lean.rotation.set(pitch,0,roll);
-  const near=away<NEAR;shell.visible=near;low.visible=!near;
+  const near=away<NEAR;shell.visible=near;low.visible=!near;low.geometry=away>Math.max(COARSE,NEAR+10)?least:far;
   shell.castShadow=away<SHADOW;
   for(const w of turning){w.pivot.visible=near;if(!near)continue;w.hub.rotation.x=spin;w.pivot.rotation.y=w.steers?-steer:0;w.hub.children[0].castShadow=away<SHADOW}
  }};
