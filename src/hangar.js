@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {silhouettes,preload} from './hangar-small.js';
 import {ROOM} from './career.js';
 
 // Twice along the same aisle. At either end the next car is across from this one.
@@ -63,6 +64,7 @@ export function hangar(){
  }
  const rim=new T.PointLight(0x90dfff,48,11),key=new T.PointLight(0xffdbac,54,12);scene.add(rim,key);
  const mark=new T.Mesh(new T.BoxGeometry(.13,.04,3.6),new T.MeshBasicMaterial({color:gold}));scene.add(mark);
+ const small=silhouettes();
  let z,angle,at;
  return {
   clear(){cars.clear();at=z=undefined},
@@ -79,11 +81,15 @@ export function hangar(){
    camera.setViewOffset(aspect*1000,1000,0,aspect<1?125:164,aspect*1000,1000);
    camera.lookAt(x,.86,z);
    rim.position.set(x,3,z-3);key.position.set(x*.54,3.8,z+2);
+   preload();small.begin();
    for(const g of cars.children)g.visible=false;
-   for(let i=0;i<ROOM.most;i++){
-    const o=list[i],m=o&&model(o),shadow=shadows[i];
+   for(let k=0;k<ROOM.most;k++){
+    const i=(index+k)%ROOM.most,p=bay(i),o=list[i],shadow=shadows[i];
+    if(!o||!wide&&Math.abs(z-p.z)>15){shadow.visible=false;continue}
+    const m=(!wide&&model(o))||small.model(o);
+
     shadow.visible=!!m;if(!m)continue;
-    const g=m.auto.group,p=bay(i);
+    const g=m.auto.group;
     if(g.parent!==cars)cars.add(g);
     m.at='hall';g.visible=true;g.position.set(p.x,.05,p.z);g.rotation.set(0,p.yaw+(o.nose?Math.PI:0),0);
     g.updateMatrix();shadow.position.set(p.x,.028,p.z);shadow.rotation.y=p.yaw-Math.PI/2;

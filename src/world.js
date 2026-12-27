@@ -573,6 +573,14 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const pipesOf=id=>(id==='me'?auto:company.shape(id))?.pipes;
  const sources=[];
  function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[],course=null,drift=null,life=null){
+  // The town is behind the garage menu. Only advance the selected models.
+  if(services.boxes.indoors){
+   changing();
+   if(spare?.ready?.())spare.ready=null;
+   if(studio)return studio.draw(shape);
+   services.boxes.update(dt,car.x,car.z);
+   services.boxes.interior(renderer,shape,dt);return;
+  }
   perf.to('kamera un auto');
   const fall=accident.progress===null?null:accident.step(dt);
   if(fall)Object.assign(car,{x:fall.x,z:fall.z,dir:wrap(fall.dir),speed:fall.v*Math.cos(fall.way-fall.dir),slip:0,steer:fall.steer,
@@ -737,7 +745,6 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   perf.to('satiksmes auto un laiks');flakes(dt,camera,tall);tins.update(dt,x,z);passers.update(dt,life,camera.position);dark(camera,tall,car,pitch,life?.cars.length?others.concat(life.cars):others,!rolling);
   rain(dt,camera,tall,car,others);lawn(camera,x,z);
   if(studio)return studio.draw(shape);
-  if(services.boxes.interior(renderer,shape,dt))return;
   if(basicView)return renderer.render(scene,camera);
   perf.to('ūdens spogulis');water.reflect(renderer,scene,camera,dt);perf.to('zīmēšana');
   mask(inside&&post.masks);
