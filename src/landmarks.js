@@ -140,9 +140,14 @@ function kit() {
     g.fillStyle=bg;g.fillRect(0,0,512,canvas.height);
     g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';
     g.font='bold '+Math.min(canvas.height*.71,90)+'px Segoe UI';
+    const letters=bg==='transparent';
+    if(letters){
+      g.font='bold '+canvas.height*.78+'px sans-serif';
+      g.shadowColor='#49291f';g.shadowOffsetX=3;g.shadowOffsetY=4;
+    }
     g.fillText(text,256,canvas.height*.48,479);
     const map=handOver(new T.CanvasTexture(canvas));map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
-    const board=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshLambertMaterial({map,alphaTest:bg==='transparent'?.4:0}));
+    const board=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshLambertMaterial({map,transparent:letters,depthWrite:!letters}));
     board.position.set(x,y,z);board.applyMatrix4(base);signs.push(board);
   }
   /** A cloth flag whose upper corner at the staff is at (x,y,z). `turn` is the way it flies. */
@@ -1020,8 +1025,8 @@ function schoolEntrance({box,wall,window,cut,limb,label}){
     box(s*.44,1.03,z+.07,.78,.48,.035,0xd7d8d0);
   }
   limb([.11,1.64,z+.1],[.11,1.98,z+.1],.036,rail);
-  label('P R I E K U L E S',0,4.53,26.225,3.35,.54,'transparent','#ffffff');
-  label('V I D U S S K O L A',0,4.04,26.225,3.35,.54,'transparent','#ffffff');
+  label('PRIEKULES',0,4.53,26.24,3.35,.63,'transparent','#ffffff');
+  label('VIDUSSKOLA',0,4.04,26.24,3.35,.63,'transparent','#ffffff');
   box(0,5.04,26.41,2.28,.045,.07,iron);
   for(const x of [-1,0,1])box(x,5.08,26.34,.16,.07,.29,iron);
   // Landing, six stone treads and tubular handrails.
