@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.434',date:'27.12.2026.',title:'iPhone kadri iet vienmērīgā ritmā arī tad, ja Safari kādu nokavē',changes:[
+  ['Vienmērīgāka kustība iPhone',
+   'iPhone ar 120 Hz ekrānu kadri iet vienmērīgākā ritmā un spēle mazāk raustās']
+ ]},
  {version:'0.433',date:'27.12.2026.',title:'Ultra vairs nepaliek graudaina ātrā ekrānā',changes:[
   ['Ultra vairs nepaliek graudaina',
    'Ar kadru izvēli “Līdz 140” Ultra un Ultra+ bilde paliek asa, un ēnas un gaismas vairs nepazūd',
