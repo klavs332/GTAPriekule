@@ -102,9 +102,13 @@ No Priekules brauc pa V1206 līdz krustojumam ar P106 un turpini pa asfaltu Bunk
 
 Kartē (**M**) meklē **Bunkas dome pie kultūras nama**, lai atzīmētu mērķi vai sāktu pie laukuma. Ciemā var izbraukt Lielo, Kalna, Krasta un Dzirnavu ielu un šķērsot Vārtāju pie Bunkas dzirnavu ezera. Meklētājā var rakstīt **Bunka Liela 5**.
 
+## Uz Purmsātiem un Mežupes pamatskolu
+
+No Priekules brauc gar lidlauku un Jūrniekiem pa V1211. Aiz vecās kartes malas līdz **14. Purmsāti** ir 2,73 km. Ja brauc uz skolu, kartē nospied **M**, meklē **Mežupes pamatskola** un atzīmē mērķi. Maršruts pa Jauno ielu ved caur rietumu iebrauktuvi līdz pagalmam (2,93 km no tās pašas malas). Ar **15. Mežupes pamatskola** vari sākt tieši uz iebrauktuves. Gar internātu var izbraukt arī uz ziemeļiem.
+
 ## Sāc pie konkrētas mājas
 
-Spied **M**, ieraksti ielu un numuru, piemēram, **Aizputes 16**, un spied **Enter** vai bultiņu blakus meklētājam. Var rakstīt bez garumzīmēm. Spēle pazīst 1035 atšķirīgas adreses (520 Priekulē, 493 Vaiņodē un 22 Bunkā) no OpenStreetMap un VZD. Tirkīza atzīme mazajā kartē rāda meklēto ēku. Vēlreiz atverot karti, redzēsi šo vietu tuvplānā. Spēle novieto auto uz tuvumā esoša ceļa. Pie dažām mājām piebraucamais ceļš datos trūkst. Priekulē pārbaudītajos startos lielākais attālums līdz ēkas centram ir ap 175 m.
+Spied **M**, ieraksti ielu un numuru, piemēram, **Aizputes 16**, un spied **Enter** vai bultiņu blakus meklētājam. Var rakstīt bez garumzīmēm. Spēle pazīst 1054 atšķirīgas adreses (520 Priekulē, 493 Vaiņodē, 22 Bunkā un 19 Purmsātos) no OpenStreetMap un VZD. Lai atrastu Dārza ielu Purmsātos, raksti **Purmsati Darza 8**. Tirkīza atzīme mazajā kartē rāda meklēto ēku. Vēlreiz atverot karti, redzēsi šo vietu tuvplānā. Spēle novieto auto uz tuvumā esoša ceļa. Pie dažām mājām piebraucamais ceļš datos trūkst. Priekulē pārbaudītajos startos lielākais attālums līdz ēkas centram ir ap 175 m.
 
 ## Salīdzini ar īsto Priekuli
 
