@@ -2366,7 +2366,7 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
     const site=yard.sites.find(x=>x.shop===s),n=site.sale.length;
     assert.equal(site.wait.length+site.autos.length,n);
     if(s.id==='turbo')assert.deepEqual(site.wait.map(({kind})=>kind),['bmw','bmw']);
-    else {assert.equal(n,baysOf(s).length);assert.ok(n===(s.id==='placis3'?5:7))}
+    else {assert.equal(n,baysOf(s).length);assert.ok(n===(s.id==='placis3'?5:s.id==='placis2'?8:7))}
     if(s.id==='placis3')assert.ok(!blocked(...spot(s,4.15,8.4),.9),'nothing stops a car in an empty bay');
     globalThis.document={createElement:()=>({getContext:()=>context})}; // the police car draws its own stickers
     try{

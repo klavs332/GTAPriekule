@@ -25,6 +25,7 @@ export function*buildCivic({outside,cabin,spec,lod,mats}){
  const glass=finish(enamel(0x102432,280,0x353639),'glass');
  glass.transparent=true;glass.depthWrite=false;glass.opacity=.48;
  const lamp=enamel(0xb9c5cc,190,0x999999),amber=enamel(0xe68620,110),tail=enamel(0x981221,120);
+ mats.paint.name='paint';glass.name='glass';lamp.name='lamp';tail.name='tail';
  yield*carPanels('civic',{chassis:outside,cabin,lod,mats:{...mats,glass,lamp,amber,tail}});
  for(const o of outside.children)if(o.name==='body lamp'||o.name==='body tail')lens(o,'civic');
  const a=assembly(outside);
