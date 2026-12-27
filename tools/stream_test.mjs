@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
+import {deflateSync} from 'three/examples/jsm/libs/fflate.module.js';
 import {library,asset,guess} from '../src/stream.js';
 import {packGrid,unpackGrid,unpackSky} from '../src/map-data.js';
 import {packSky} from './sky-pack.mjs';
@@ -128,4 +129,13 @@ test('The city height grid and every channel of the sky survive packing',()=>{
  // The page gets it without the half below the horizon, everything above is the same.
  const rows=536,part=parse(unpackSky(packSky(hdr,rows))).data,n=rows*before.width*4;
  assert.deepEqual(part.subarray(0,n),before.data.subarray(0,n));assert.deepEqual(part.subarray(-4*before.width),part.subarray(n-4*before.width,n));
+});
+
+test('The page on disk unpacks what lies packed in it. Online the server has done that',async()=>{
+ const map=[1,2,'ā'.repeat(500)],raw=Buffer.concat([Buffer.from(JSON.stringify(map)),Buffer.from([7,8])]),size=raw.length-2;
+ const make=()=>{const p=part('town','data/map.json '+size+',data/b.bin 2',Buffer.from(deflateSync(raw,{level:9})).toString('base64'));p.dataset.packed='1';return p};
+ const disk=library([make()]);
+ assert.deepEqual(disk.data('data/map.json'),map);assert.deepEqual([...disk.data('data/b.bin')],[7,8]);
+ const online=library([make()],async()=>new Response(raw));await online.start();
+ assert.deepEqual(online.data('data/map.json'),map);assert.deepEqual([...online.data('data/b.bin')],[7,8]);
 });
