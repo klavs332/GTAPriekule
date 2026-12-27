@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.372',date:'27.12.2026.',title:'Ultra+ izmanto videokartes rezervi un pasargā attēla asumu slodzes brīžos',changes:[
+  ['Ultra+ pielāgojas brauciena laikā',
+   'Kad videokartei ir jaudas rezerve, saskares ēnas kļūst smalkākas',
+   'Pie lielas slodzes spēle vispirms atvieglo ēnu un auto atspulgu zīmēšanu, lai attēls ilgāk paliktu ass',
+   'Arī lielā ātrumā auto atspulgs atjaunojas pa daļām, lai vienā kadrā būtu mazāk darba']
+ ]},
  {version:'0.371',date:'27.12.2026.',title:'Mazāk rāvienu pie angāra un ātri izvēloties citu auto',changes:[
   ['Vienmērīgāka braukšana pie angāra',
    'Piebraucot pie “Pulvera”, spēle mazāk laika katrā kadrā velta novietoto auto sagatavošanai',
