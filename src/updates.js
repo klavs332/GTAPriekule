@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.464',date:'28.12.2026.',title:'Subaru uz māla vairs neiet taisni ārā no līkuma',changes:[
+  ['Subaru Impreza klausa stūrei',
+   'Uz māla Vecpilī auto vairs neiet taisni ārā no līkuma, kad atlaid gāzi un griez',
+   'Saķeres ir mazāk, tāpēc aplis Vecpilī ir par gandrīz sekundi lēnāks un aizmugure vieglāk izslīd',
+   'Jūtams gan ar taustiņiem, gan ar stūri']
+ ],numbers:[['Pagrieziens 2 sekundēs, 90 km/h bez gāzes, taustiņi','42°','52°'],['Tas pats ar stūri','43°','53°']]},
  {version:'0.463',date:'28.12.2026.',title:'BMW nullē ar taustiņiem pārmetas uz otru pusi',changes:[
   ['Nulles ar BMW uz klaviatūras',
    'Metot nulli, turi gāzi un pagriez uz otru pusi: auto pārmetas, un aplis paliek šaurs',
