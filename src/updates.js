@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.431',date:'27.12.2026.',title:'Spolēšana uz zāles, skaidrāks bojājumu signāls un piekares nolietojums…',changes:[
+  ['Ātrāk pa zāli',
+   'Ar pilnu gāzi uz zāles riteņi spolē un motors turas tuvu maksimālajiem apgriezieniem',
+   'Pēc smagas piezemēšanās mazliet cieš piekare. Nelieli palēcieni neko nebojā',
+   'Sadursmēs auto bojājas nedaudz vairāk. Lampiņas spidometrā ir mazliet augstāk, un brīdinājuma signāls ir skaļāks',
+   'Motora, piekares un bremžu lampiņas iedegas agrāk']
+ ],numbers:[['BMW ātrums pēc 10 s uz zāles','50 km/h','62 km/h'],['Golf 4 ātrums pēc 10 s uz zāles','46 km/h','55 km/h'],['BMW piekares zudums lēcienā pāri aplim ar 90 km/h','0 %','1,3 %']]},
  {version:'0.430',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
