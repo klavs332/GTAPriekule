@@ -105,6 +105,12 @@ function*bodyPanels(kind,options){
  yield*panels(d,options);
  return d;
 }
+export function*a4Panels(options){
+ const d=read('a4'),m=options.mats;
+ m.inside.map=m.badge.map=picture(d,'badge');
+ m.lamp.emissiveMap=m.rear.emissiveMap=m.tail.map=m.rear.map=m.lamp.map=picture(d,'lamp');
+ yield*panels(d,options);
+}
 export const golfPanels=options=>bodyPanels('golf',options);
 export const e39Panels=options=>bodyPanels('e39',options);
 export const b6Panels=options=>bodyPanels('b6',options);
