@@ -284,18 +284,18 @@ function join(list){
   const a=new A(base*k);let o=0;for(const p of list){a.set(p.attributes[n].array,o);o+=p.attributes[n].array.length}g.setAttribute(n,new T.BufferAttribute(a,k))}
  g.setIndex(index);g.boundingSphere=new T.Sphere(new T.Vector3(0,.3,0),.9);for(const p of list)p.dispose();return g;
 }
-function figure(rig,shape,solid,ghost){
+function figure(rig,shape,solid){
  const bones=rig.map(([p,x,y,z])=>{const b=new T.Bone(),o=p<0?[0,0,0,0]:rig[p];b.position.set(x-o[1],y-o[2],z-o[3]);return b});
  rig.forEach(([p],i)=>{if(p>=0)bones[p].add(bones[i])});
  const mesh=new T.SkinnedMesh(shape,solid);mesh.add(bones[0]);mesh.updateMatrixWorld(true);mesh.bind(new T.Skeleton(bones));
  mesh.receiveShadow=true;mesh.userData.moves=true;mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),1.6);mesh.rotation.order='YXZ';mesh.visible=false;
- return {mesh,bones,ghost,solid,id:'',phase:0,far:0,home:bones.map(b=>b.position.clone())};
+ return {mesh,bones,id:'',phase:0,far:0,home:bones.map(b=>b.position.clone())};
 }
 
 /** Somebody who stands and waits with both arms free. pose() turns the joints: `hold` 0..1 carries something before the chest, `wave` 0..1. */
 export function bystander(look){
  const cloth=new T.MeshLambertMaterial({vertexColors:true});cloth.defines={NO_SNOW:1};
- const f=figure(BONES,personShape(look),cloth,null),b=f.bones;
+ const f=figure(BONES,personShape(look),cloth),b=f.bones;
  f.mesh.scale.setScalar(look.tall||1);f.mesh.castShadow=true;f.mesh.visible=true;
  return {mesh:f.mesh,pose(t,hold,wave){
   const breath=Math.sin(t*1.7);
@@ -315,13 +315,10 @@ export function passersBy(scene){
  // The three kinds of cars and the shade under them, so that the first one does not stop the picture.
  for(let look=0;look<LOOKS;look++){const {axles}=pieces(seedOf(look)),spare=new T.Group();shade(spare,axles);spare.children[0].geometry.dispose()}
  const ground=roadHeight(),cars=new Map(),cloth=new T.MeshLambertMaterial({vertexColors:true,defines:{NO_SNOW:1}});
- const veil=()=>new T.MeshLambertMaterial({vertexColors:true,transparent:true,defines:{NO_SNOW:1}});
  // Made with the town, so that nothing stops when the first one appears.
- const people=Array.from({length:WALKERS},(_,i)=>figure(BONES,personShape({kind:i?'jacket':'coat',seed:i}),cloth,veil())),dog=figure(DOG,dogShape(0),cloth,people[0].ghost);
- // The other kind of cloth is only seen for a moment. Its shader has to be ready as well.
- const spare=figure(BONES,people[0].mesh.geometry,people[0].ghost,null).mesh;
+ const people=Array.from({length:WALKERS},(_,i)=>figure(BONES,personShape({kind:i?'jacket':'coat',seed:i}),cloth)),dog=figure(DOG,dogShape(0),cloth);
  const lead=new T.Mesh(new T.CylinderGeometry(.006,.006,1,4),new T.MeshLambertMaterial({color:0x2a2420,defines:{NO_SNOW:1}}));lead.visible=false;lead.userData.moves=true;
- for(const f of [...people,dog])scene.add(f.mesh);scene.add(spare,lead);
+ for(const f of [...people,dog])scene.add(f.mesh);scene.add(lead);
  for(let look=0;look<LOOKS;look++)pieces(seedOf(look));
  const first=seedOf(0),paint=finish(first),sample=new T.Mesh(pieces(first).far,paint.material);
  sample.visible=false;scene.add(sample);coats.set(first,paint);
@@ -371,7 +368,7 @@ export function passersBy(scene){
   hand.set(0,-.29,.02).applyMatrix4(owner.bones[FORE[0]].matrixWorld);collar.set(0,.03,.02).applyMatrix4(dog.bones[1].matrixWorld);
   lead.position.copy(hand).add(collar).multiplyScalar(.5);collar.sub(hand);lead.scale.set(1,collar.length(),1);lead.quaternion.setFromUnitVectors(up,collar.normalize());
  }
- function wear(f,shape){if(f.mesh.geometry!==spare.geometry)f.mesh.geometry.dispose();f.mesh.geometry=shape;f.work=null}
+ function wear(f,shape){f.mesh.geometry.dispose();f.mesh.geometry=shape;f.work=null}
  /** `life` is null while there is nobody. */
  function update(dt,life,eye){
   const list=life?.cars||[];
@@ -395,12 +392,11 @@ export function passersBy(scene){
     if(dt&&!o.present){if(sewn)continue;sewn=true;const r=f.work.next();if(!r.done)continue;wear(f,r.value)}else wear(f,drain(f.work));
    }
    const away=Math.hypot(o.x-eye.x,o.z-eye.z),m=f.mesh;m.visible=away<WALK_SEEN;if(!m.visible)continue;
-   m.position.set(o.x,ground(o.x,o.z)+o.up,o.z);m.rotation.y=Math.PI-o.dir;m.castShadow=away<SHADOW;
-   const veiled=o.shown<1;m.material=veiled?f.ghost:f.solid;if(veiled)f.ghost.opacity=clamp(o.shown,0,1);
+   m.position.set(o.x,ground(o.x,o.z)+o.up+(o.jump||0),o.z);m.rotation.y=Math.PI-o.dir;m.castShadow=away<SHADOW;
    walk(f,o,dt);
-   if(o.look.dog){walked=o;leash(o,f,dt);dog.mesh.material=m.material;dog.mesh.castShadow=m.castShadow}
+   if(o.look.dog){walked=o;leash(o,f,dt);dog.mesh.castShadow=m.castShadow}
   }
-  dog.mesh.visible=!!walked;lead.visible=!!walked&&walked.shown>=1;
+  dog.mesh.visible=!!walked;lead.visible=!!walked;
  }
  return {update,/** For the wall photographs and other pictures of the town alone. */hide(){for(const c of cars.values())c.group.visible=false;for(const f of [...people,dog])f.mesh.visible=false;lead.visible=false}};
 }
