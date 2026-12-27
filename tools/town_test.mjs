@@ -72,11 +72,13 @@ test('The camera behind the car has room where a player starts at an address',()
  assert.equal(tight,0);
 });
 test('Every place along every race and named street is as open as before',()=>{
+ const around=G.near(24);
+ for(const o of G.obstacles.slice(old)){assert.ok([o.x,o.z,o.x2,o.z2,o.radius].every(Number.isFinite),o.kind+' has no place');around.add([o.x,o.z],[o.x,o.z],12.1,o)}
  for(const [id,r] of Object.entries(G.routes))for(let i=2;i<r.track.length-2;i+=2){
   const [x,z,half]=r.track[i],dir=r.heading(i);
   for(const s of [-1,-.5,0,.5,1]){
    const off=s*(half-1),X=x+Math.cos(dir)*off,Z=z+Math.sin(dir)*off;
-   for(const o of G.obstacles.slice(old)){if(Math.abs(o.x-X)>12||Math.abs(o.z-Z)>12)continue;const [u,v]=G.foot(X,Z,[o.x,o.z],[o.x2,o.z2+1e-6]);assert.ok(Math.hypot(u-X,v-Z)>.95+o.radius,id+' '+o.kind+' '+o.x.toFixed(1)+', '+o.z.toFixed(1))}
+   for(const o of around.at(X,Z)){if(Math.abs(o.x-X)>12||Math.abs(o.z-Z)>12)continue;const [u,v]=G.foot(X,Z,[o.x,o.z],[o.x2,o.z2+1e-6]);assert.ok(Math.hypot(u-X,v-Z)>.95+o.radius,id+' '+o.kind+' '+o.x.toFixed(1)+', '+o.z.toFixed(1))}
   }
  }
 });
@@ -87,7 +89,8 @@ test('The yards on Liepājas iela: gravel, asphalt and grass where they are, and
  // Every car traced from the air found its place.
  for(const [x,z] of G.yard.yardCars)assert.ok(G.blocked(x,z,1.1),'no car at '+x+', '+z);
  // A door that cannot be reached is no door.
- const own=o=>!G.obstacles.slice(old).some(p=>{const [u,v]=G.foot(...o,[p.x,p.z],[p.x2,p.z2+1e-6]);return Math.hypot(u-o[0],v-o[1])<p.radius+.3});
+ const fresh=G.obstacles.slice(old),apart=(q,a,b,d)=>q<Math.min(a,b)-d||q>Math.max(a,b)+d; // far from the whole obstacle, no need to measure
+ const own=o=>!fresh.some(p=>{if(apart(o[0],p.x,p.x2,p.radius+.31)||apart(o[1],p.z,p.z2,p.radius+.31))return false;const [u,v]=G.foot(...o,[p.x,p.z],[p.x2,p.z2+1e-6]);return Math.hypot(u-o[0],v-o[1])<p.radius+.3});
  for(const {b,list} of G.yardDoors())for(const [x,z,u,v] of list)for(const d of [.9,1.5,2.2])assert.ok(own([x+u*d,z+v*d]),b.address+': something stands '+d+' m before the door '+x+', '+z);
  // The longest car goes round in a circle of 5.6 m or through in both directions.
  const open=(x,z,dir)=>!G.carBlocked(x,z,dir,'bmw')&&own([x,z]);
