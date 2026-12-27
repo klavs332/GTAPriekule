@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.343',date:'27.12.2026.',title:'Mazāk sastingumu, kad tuvojas citi auto vai rekorda spoks',changes:[
+  ['Mazāk sastingumu, kad tuvojas citi auto',
+   'Datorā spēle retāk sastingst, kad braucot pirmo reizi parādās auto ar rūsu, neonu, citiem diskiem vai bosa krāsojumu',
+   'Sacīkstes ar tava rekorda spoku sākas bez raustīšanās']
+ ]},
  {version:'1.342',date:'27.12.2026.',title:'Jauns logs pirms sacīkstes bosiem un parastajām sacīkstēm',changes:[
   ['Jauns logs pirms sacīkstēm',
    'Uzreiz redzi savu auto un jaudu pret pretiniekiem',
