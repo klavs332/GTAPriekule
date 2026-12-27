@@ -5,6 +5,25 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.363',date:'27.12.2026.',title:'Telefonā citu auto vairs neaptur attēlu un vēl 5 jaunumi',changes:[
+  ['Gludāk, kad telefonā satiec citus auto',
+   'Telefonā attēls vairs neapstājas, kad pirmoreiz piebrauc cita modeļa auto',
+   'Citu auto lukturi telefonā ir nedaudz vienkāršāki, bet bremzē un spīd kā agrāk'],
+  ['Garāža bez raustīšanās',
+   'Garāžā, apstājoties pie auto, attēls vairs nesaraustās, arī ar Ultra+ grafiku un ātru ekrānu'],
+  ['Vieglāks angārs',
+   'Visas 20 vietas paliek savās vietās. Kopskatā auto redzami ar mazāk detaļām',
+   'Pārslēdzot auto, spēle detalizēti ielādē izvēlēto un līdz diviem tuvākajiem auto. Vieglajā grafikā tikai izvēlēto'],
+  ['Priekules Brāļu kapi',
+   'No ceļa redzams 12 metrus augstais piemineklis “Māte Dzimtene”',
+   'Abpus piemineklim izvietotas piemiņas plāksnes'],
+  ['Gājēju lēciens',
+   'Kad brauc tieši virsū, gājēji zibenīgi lec sānis. Kājas uzšaujas gaisā jau lēcienā, un gājēji piezemējas ar seju pa priekšu',
+   'Pēc kritiena viņi pieceļas un turpina ceļu'],
+  ['Gramzdas ziemas trase',
+   'Ja sānslīdē ar aizmuguri aizķer kupenu un turpini dot gāzi, auto ar aizmugures piedziņu vai pilnpiedziņu var atsisties atpakaļ uz ledus un mazliet paātrināties',
+   'Ja kupenā iebrauc ar priekšu, sniegs joprojām velk dziļāk un bremzē']
+ ],numbers:[['Jauni šeideri, satiekot visus auto modeļus','130','2'],['BMW E46 garāžā, garākais kadrs ar Ultra+','155 ms','31 ms']]},
  {version:'0.362',date:'27.12.2026.',title:'Gājēji strauji izvairās no auto un paliek redzami un vēl 3 jaunumi',changes:[
   ['Četrkrāsu auto pie “Pulvera”',
    'Brīvajā braukšanā izbrauc cauri lielajam baloniņam pie krāsotavas. Tava auto detaļas uzreiz būs sarkanas, dzeltenas, zilas un zaļas',
