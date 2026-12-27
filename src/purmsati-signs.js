@@ -17,5 +17,6 @@ export function purmsatiSigns({signpost,box,free,reserve,print}){
  board(approach[40],approach[39],'Priekule   2');
  board([-2907,2841],[-2938.49,2858.64],'PURMSĀTI');
  board([-2907,2841],[-2628.8,2681.75],'Priekule   4');
+ board([-3259.6,2904],[-3250.21,2928.23],'← Mežupes pamatskola',4.4);
  board([-3229.5,3018],[-3239,2976.88],'Mežupes pamatskola →',4.4);
 }
