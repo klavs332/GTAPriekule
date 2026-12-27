@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.345',date:'27.12.2026.',title:'Honda Civic EG6 VTEC un Mercedes-Benz CLS 500 virsbūve',changes:[
+  ['Honda Civic EG6 VTi un Mercedes-Benz CLS 500',
+   'Pēc uzvaras pār Eduardu otrajā placī par 4900 € vari nopirkt priekšpiedziņas Civic ar 160 ZS. Pie 5500 apgr./min dzirdēsi VTEC, pēc čipošanas pie 8200 apgr./min izpūtējs šauj',
+   'Ar hibrīdturbīnu, lielajām sprauslām, konusa filtru, taisno izpūtēju un Stage 2 +44 % iegūsi 600 ZS. Spolē arī trešajā pārnesumā',
+   'CLS 500 ieguvis jaunu W219 virsbūvi, lukturus un četrus izpūtēja uzgaļus']
+ ]},
  {version:'0.344',date:'27.12.2026.',title:'Spēles versijas sākas ar 0',changes:[
   ['Versiju numuri',
    'Spēles izvēlnē un visā sadaļā “Kas jauns” versiju numuri tagad sākas ar 0',
