@@ -16,7 +16,7 @@ export function badge(patrol,racing,metres){
   const told=patrol.heat>REPORTED;
   return {state:told?'told':'suspect',text:told?'Tiek ziņots':'Aizdomīgs',more:'',bar:Math.min(1,patrol.heat/LEVELS[0])};
  }
- if(patrol.held>0)return {state:'held',text:'Brauc prom!',more:'',bar:patrol.grip};
+ if(patrol.held>0)return {state:'held',text:'Tiek aizturēts',more:'',bar:patrol.grip};
  // Before the patrol has found him there is nothing to count down yet.
  if(!patrol.seen)return {state:'wanted',text:'Meklēts',more:'',bar:0};
  if(patrol.blind>BLIND)return {state:'wanted',text:'Meklēts',more:Math.max(1,Math.ceil(LOST-patrol.out))+' s',bar:patrol.escape};
