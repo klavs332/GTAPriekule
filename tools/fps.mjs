@@ -2,6 +2,7 @@
 //   node tools/fps.mjs                     computer, 1600x900
 //   node tools/fps.mjs telefons            phone mode: small screen, light graphics, processor slowed 4x
 //   node tools/fps.mjs telefons videjs     the same with the graphics of an ordinary Android phone
+//   node tools/fps.mjs telefons hd         HD on a phone with the light town (iOS)
 //   node tools/fps.mjs dators ziema        a query for the page may follow
 // PROFILE=1 also lists the functions that take the most time while driving. SECONDS sets the length of the drive.
 // RACE=1 drives the same way as a time trial, with the arrows on the road.
@@ -28,7 +29,8 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {turn} from './rinda.mjs';
 import {gameThree} from './three-caches.mjs';
-const phone=process.argv[2]==='telefons',query=[phone&&!/videjs|pilns|atrs/.test(process.argv[3])&&'viegls',process.argv[3]].filter(Boolean).join('&'),seconds=Number(process.env.SECONDS||14);
+const phone=process.argv[2]==='telefons',hd=phone&&process.argv[3]==='hd';
+const query=hd?'':[phone&&!/videjs|pilns|atrs/.test(process.argv[3])&&'viegls',process.argv[3]].filter(Boolean).join('&'),seconds=Number(process.env.SECONDS||14);
 const SPEED=Number(process.env.SPEED||14);
 const software=process.platform!=='win32';
 const {wallImages}=await import(pathToFileURL(path.resolve('tools/wall-images.mjs')));
@@ -66,7 +68,7 @@ await c('Page.enable');
 await c('Emulation.setDeviceMetricsOverride',phone?{width:844,height:390,deviceScaleFactor:software?.5:3,mobile:true}:{width:software?480:1600,height:software?270:900,deviceScaleFactor:1,mobile:false});
 if(phone)await c('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
 if(phone&&!software)await c('Emulation.setCPUThrottlingRate',{rate:4});
-await c('Page.addScriptToEvaluateOnNewDocument',{source:`try{${process.env.STATE?`localStorage.setItem('priekule.karjera',JSON.stringify(${process.env.STATE}));`:''}localStorage.setItem('priekule.sturesana','pogas');localStorage.setItem('priekule.name','Tests');localStorage.setItem('priekule.ekrans','redzets')}catch{}window.__long=[];${process.env.GL?`window.__gl=[];{const P=WebGL2RenderingContext.prototype,who=()=>new Error().stack.split('\\n').slice(3).map(l=>/at (\\S+).*?:(\\d+):\\d+\\)?$/.exec(l)).filter(Boolean).map(m=>m[1].replace('WebGLRenderer.','')+':'+m[2]).filter(n=>!/^(?:render|setProgram|getProgram|acquireProgram|upload|setValue|setTexture|uploadTexture|Object|window|frame|draw)/.test(n)).slice(0,6).join(' < ');
+await c('Page.addScriptToEvaluateOnNewDocument',{source:`try{${hd?`localStorage.setItem('priekule-grafika-telefonam','hd');`:''}${process.env.STATE?`localStorage.setItem('priekule.karjera',JSON.stringify(${process.env.STATE}));`:''}localStorage.setItem('priekule.sturesana','pogas');localStorage.setItem('priekule.name','Tests');localStorage.setItem('priekule.ekrans','redzets')}catch{}window.__long=[];${process.env.GL?`window.__gl=[];{const P=WebGL2RenderingContext.prototype,who=()=>new Error().stack.split('\\n').slice(3).map(l=>/at (\\S+).*?:(\\d+):\\d+\\)?$/.exec(l)).filter(Boolean).map(m=>m[1].replace('WebGLRenderer.','')+':'+m[2]).filter(n=>!/^(?:render|setProgram|getProgram|acquireProgram|upload|setValue|setTexture|uploadTexture|Object|window|frame|draw)/.test(n)).slice(0,6).join(' < ');
  const log=(what,ms)=>{if(window.__go)__gl.push({at:__work.length-(__w0||0),what:what+(window.__object?.()||''),ms})};
  const src=P.shaderSource,link=P.linkProgram;const names=new WeakMap();P.shaderSource=function(s,t){names.set(s,(/SHADER_NAME (\\S+)/.exec(t)||[])[1]+' '+t.length+' '+(t.match(/^#define (?!SHADER|TONE|PI|EPS|LOG|RECIP|saturate|white|varying|attribute|texture|gl_|low|high|medium|NUM_|MAX|ENV|OPA|USE_FOG|FOG|SHADOW)\\S+/gm)||[]).slice(0,30).map(d=>d.slice(8)).join(','));return src.call(this,s,t)};
  const att=P.attachShader,of=new WeakMap();P.attachShader=function(p,s){of.set(p,names.get(s));return att.call(this,p,s)};
@@ -77,7 +79,8 @@ while(!await js("document.getElementById('load')?.hidden===true"))await sleep(10
 // An address with something behind # skips the opening scenes of a new player: they would be measured instead of the drive.
 const load=(Date.now()-t0)/1000;await sleep(300);
 const freeze=await js('Math.max(0,...__long)');
-console.log(`${phone?'telefons':'dators'} ${query}  ielāde ${load.toFixed(1)} s, garākais sastingums ${(freeze/1000).toFixed(1)} s`);
+if(hd&&await js("localStorage.getItem('priekule-grafika-pedeja')")!=='hd'){console.error('HD neieslēdzās');await end(1)}
+console.log(`${phone?'telefons':'dators'} ${hd?'hd':query}  ielāde ${load.toFixed(1)} s, garākais sastingums ${(freeze/1000).toFixed(1)} s`);
 await sleep(300);const shut=()=>js("(()=>{for(let i=0;i<3&&!document.getElementById('overlay').hidden;i++)[...document.getElementById('overlay').children].find(e=>!e.hidden)?.querySelector('[data-close],#newsDone,.gold')?.click();return document.getElementById('overlay').hidden||[...document.getElementById('overlay').children].find(e=>!e.hidden)?.id})()");console.log('  panelis aizvērts: '+await shut());
 if(process.env.PLAYERS){await js("window.__hold=window.__go=true;document.getElementById('install')?.hidden===false&&document.querySelector('[data-close]').click()");const from=Date.now();let seen=0;while(Date.now()-from<(process.env.MEET?1:40000)&&(seen=await js('__seen()'))<Number(process.env.PLAYERS))await sleep(200);console.log(`  citu auto redzami ${seen}, pēc ${((Date.now()-from)/1000).toFixed(1)} s`)}
 const heap=async()=>{await c('HeapProfiler.collectGarbage');const {usedSize,backingStorageSize}=await c('Runtime.getHeapUsage');return {usedSize,backingStorageSize}};

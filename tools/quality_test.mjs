@@ -130,8 +130,8 @@ test('nobody is put to 30 who shows 60 with an odd late frame, whose screen show
  const p=evenPace(true);for(let i=0;i<3000;i++)assert.equal(p.due(i*1000/30,60),true);assert.equal(p.every,1);
  assert.equal(phone90(()=>15,{real:60,told:60}).every,1)});
 test('a phone with a screen of 90 remembers a size for each pace and the others are left as they were',()=>{
- const keys=['poor','light','medium'].flatMap(level=>[1,2].map(every=>pictureFor(level,90,false,false,false,every)));
- assert.equal(new Set([...keys,...Object.values(pictureSettings)].map(p=>p.key)).size,keys.length+5);assert.deepEqual(keys.map(p=>p.rate),[90,45,90,45,90,45]);
+ const keys=['poor','light','medium','hd'].flatMap(level=>[1,2].map(every=>pictureFor(level,90,false,false,false,every)));
+ assert.equal(new Set([...keys,...Object.values(pictureSettings)].map(p=>p.key)).size,keys.length+Object.keys(pictureSettings).length);assert.deepEqual(keys.map(p=>p.rate),[90,45,90,45,90,45,90,45]);
  for(const hz of [0,60,120])assert.equal(pictureFor('poor',hz,false,false),pictureSettings.poor);assert.equal(pictureFor('light',90,false,true).rate,90)});
 test('the cheapest graphics may get coarser than the others and keep a size of their own',()=>{
  const {poor,light}=pictureSettings;assert.notEqual(poor.key,light.key);assert.equal(pictureFor('poor'),poor);

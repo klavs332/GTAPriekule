@@ -7,7 +7,7 @@ import {Casters,boundless} from './shadow-parts.js';
 import {colourGrade,weatherTones} from './colour-grade.js';
 import {inMotion,damageCount} from './impacts.js';
 import {winter,december,showers} from './season.js';
-import {light,pick,poor,ultra,plus,calm} from './device.js';
+import {light,pick,poor,ultra,plus,hd,calm} from './device.js';
 import {SUN,air,gloom,veer,nightDeclare,nightUniforms,sky as time} from './night.js';
 import {makeStars} from './stars.js';
 import {airDeclare,airUniforms,clouds,drift,heaven,rich,tintAir} from './heaven.js';
@@ -306,7 +306,7 @@ export function lights(scene,renderer){
  const sun=new T.DirectionalLight(december?0xdfe7ee:winter?0xffe9d0:0xffebd0,december?.49:winter?1.95:3.55),near=new T.DirectionalLight(0,1);
  scene.add(sun,sun.target,near,near.target);
  sun.castShadow=true;sun.shadow.mapSize.setScalar(SIZE);
- near.castShadow=true;near.shadow.mapSize.setScalar(plus?3072:pick(512,1024,1024,2048));
+ near.castShadow=true;near.shadow.mapSize.setScalar(plus?3072:pick(hd?1024:512,hd?1536:1024,1024,2048));
  for(const [lamp,r] of [[sun,REACH],[near,pick(11,16,19)]]){
    Object.assign(lamp.shadow.camera,{left:-r,right:r,top:r,bottom:-r,near:.5,far:300});
    lamp.shadow.camera.updateProjectionMatrix();

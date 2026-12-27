@@ -39,7 +39,7 @@ import {xbox} from './xbox.js';
 import {ios17} from './graphics-choice.js';
 import {basicRenderer,simpleTree} from './basic-renderer.js';
 import {gameContext} from './webgl.js';
-import {level,light,medium,pick,poor,rememberSlow,slowWatch,touch,ultra,plus,apple,crisp,clear,climb} from './device.js';
+import {level,light,medium,pick,poor,rememberSlow,slowWatch,touch,ultra,plus,hd,apple,crisp,clear,climb} from './device.js';
 import {haunt,peers} from './peers.js';
 import {everyOutfit} from './outfits.js';
 import {beamHaze} from './beam-haze.js';
@@ -389,7 +389,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let sag=0,sagRate=0; // how far the body is pressed into its springs after a jump
  let intro=false,distance=8.8,bob=0,slant=0;
  let sway=0;
- const heavy=()=>{rememberSlow();onHeavy()},watch=ultra?slowWatch(heavy,.024):!light||touch&&!poor?slowWatch(heavy):()=>{};
+ const heavy=()=>{if(!hd)rememberSlow();onHeavy()},watch=ultra?slowWatch(heavy,.024):!light||touch&&!poor?slowWatch(heavy):()=>{};
  let spared=false; // the player has asked for fewer pictures, so they do not mean a slow computer
  const timer=plus&&!basicView?gpuSample(renderer.getContext()):null;
  let budget;
@@ -398,7 +398,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let half=1;const paces=new Map(); // half: the share of 60 frames that a phone means to show, paces: what it has found out about each pace of its screen
  /** `screen` is how many frames a second the screen shows, when the player wants them all, or CALM for few. Otherwise 0. `every`: see pictureFor(). */
  function aim(screen=0,every=1){
-  const known=pictureFor(poor?'poor':level,screen,ultra,!touch,plus,every),{rate}=known;roomy=clear||touch&&poor&&rate<=36;
+  const known=pictureFor(hd?'hd':poor?'poor':level,screen,ultra,!touch,plus,every),{rate}=known;roomy=clear||touch&&poor&&rate<=36;
   if(plus){budget=frameBudget(rate);timer?.rest()}
   const key=known.key+(crisp||clear?'.asais':''),lowest=known.lowest*(crisp?1.5/CRISP:roomy?.75:1);spared=screen===CALM;
   let own=touch&&paces.get(key);
@@ -430,7 +430,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   shape=width/height;
   // The middle of a bent picture is spread out, so a strong card draws it finer.
   const finer=ultra?sharper(shape,seat.curve):1;
-  const ratio=Math.min(scale*finer,pick(poor?roomy?CLEAR:1.25:crisp?CRISP:1.5,2,1.65,2),Math.sqrt(pick(touch?poor?roomy?850000:480000:crisp?1100000:900000:poor?700000:1200000,touch?1200000:1700000,2350000,finer>1?10400000:8400000)/(width*height)));
+  const density=hd?2.5:pick(poor?roomy?CLEAR:1.25:crisp?CRISP:1.5,2,1.65,2);
+  const pixels=hd?2000000:pick(touch?poor?roomy?850000:480000:crisp?1100000:900000:poor?700000:1200000,touch?1200000:1700000,2350000,finer>1?10400000:8400000);
+  const ratio=Math.min(scale*finer,density,Math.sqrt(pixels/(width*height)));
   post.scale=post.reconstruct?quality.value:1;
   // An internal scale change with TAA leaves the display buffer intact.
   if(!post.reconstruct||renderer.getPixelRatio()!==ratio||canvas.width!==Math.floor(width*ratio)||canvas.height!==Math.floor(height*ratio))
