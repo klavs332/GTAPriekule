@@ -152,6 +152,13 @@ test('the cheapest graphics show 30 even frames where even the least picture com
   assert.ok(raw.late>.2,'without it '+raw.late);assert.ok(r.late<.1,real+' late '+r.late);assert.ok(r.fps>28&&r.fps<37,'fps '+r.fps);assert.ok(r.size>.93,'size '+r.size)}
  for(const real of [60,90]){const pace=evenPace(true),plans=new Map();phone90(()=>real===60?17:25,{real,told:real,pace,plans});assert.ok(pace.every>1);
   const r=phone90(()=>6,{real,told:real,pace,plans,before:400});assert.equal(r.every,1);assert.ok(r.fps>real-3,'fps '+r.fps)}});
+test('at the end of the cheapest graphics every fourth late frame is too many, and an easy street does not bring the uneven ones back for long',()=>{
+ const some=phone90(()=>15.1,{real:60,told:60,pace:evenPace(true),before:100,seconds:300}),raw=phone90(()=>15.1,{real:60,told:60});
+ assert.ok(raw.late>.2&&raw.late<.3,'without it '+raw.late);assert.ok(some.late<.1,'late '+some.late);assert.ok(some.fps>28&&some.fps<37,'fps '+some.fps);
+ // A minute and a half of town and then a minute of easier road, over and over.
+ const pace=evenPace(true);let ups=0,was=1,now=0;
+ while(now<1800e3){const heavy=now%150e3<9e4;if(pace.due(now,60,true)){if(pace.every<was)ups++;was=pace.every}now+=1000/60*(pace.every===1&&heavy&&Math.floor(now/50)%2?2:1)}
+ assert.ok(ups<=8,'back to 60 '+ups+' times in half an hour')});
 test('a phone too slow for a finer level shows 30 even frames for the rest of the drive, not before',()=>{
  for(const level of ['light','medium','hd'])for(const [real,need] of [[60,()=>17],[90,()=>25]]){
   const pace=evenPace(),plans=new Map(),drive={level,real,told:real,pace,plans},raw=phone90(need,drive);
