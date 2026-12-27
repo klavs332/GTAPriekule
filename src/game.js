@@ -9,6 +9,7 @@ import {gonka,ligoStart,trials} from './ligo.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {Sound,ahead as waves} from './audio.js';
 import {write} from './text.js';
+import {raceBoard,soloView} from './race-board.js';
 import {Music} from './music.js';
 import {mixer} from './mixer.js';
 import {cartography} from './map.js';
@@ -380,7 +381,7 @@ async function run(){
  const simulation=simulationClock(),smooth=betweenSteps(),freshHits=onlyFresh();
  let newsPending=false;
  let paused='',race=false,next=0,lap=0,running=false;
- let trial=trials[0];
+ let trial=trials[0],passed=[];const solo=raceBoard($);
  const bestKey=t=>'ligo.'+t.key+(winter?'.ziema':'');
  const personal=t=>Number(read(bestKey(t)))||0;
  // The shared leaderboard. Nobody plays from the server before he has said what he is called, also when the leaderboard does not answer.
@@ -715,7 +716,7 @@ async function run(){
  }
  const DURING=new Set(['','menu','settings','wheel','updates','saves','story','team','account','spot','howto','named','leaders','steerPick','steerHold']); // open while the story is told
  function stopRace(){
-   race=running=false;next=0;$('clock').hidden=true;
+   race=running=false;next=0;$('race').hidden=true;
  }
  /** After the car has been moved from `from`: a place that is far away takes a moment to draw, and nobody should look at a frozen street. */
  const FAR=250;
@@ -742,10 +743,8 @@ async function run(){
    if(story.active)return;
    trial=t;
    go(ligoStart);race=true;running=false;next=1;lap=0;
-   const best=personal(trial);
-   $('timer').textContent=clock(0);$('lap').textContent='1 / '+(trial.gates.length-1);
-   $('clock').hidden=false;$('record').textContent=trial.name+(best?' · '+clock(best):'');
-   notify('Spied gāzi un seko bultām līdz finišam',3400);
+   passed=[];solo.clear();timed();$('race').hidden=false;
+   notify(trial.name+' · spied gāzi un seko bultām līdz finišam',3400);
  }
  function reset(){
    if(film.active)return;
@@ -1205,13 +1204,16 @@ async function run(){
    if(d<8&&running){
      if(next===trial.gates.length-1){
        if((car.x-u)*Math.sin(dir)-(car.z-v)*Math.cos(dir)>=0){
-         const record=ligoRecord(trial,lap);
+         const old=personal(trial),record=ligoRecord(trial,lap);keepSplits(old,record);
          stopRace();sound.win();notify((record?'Jauns rekords! ':'Finišs! ')+clock(lap),6000);return;
        }
-     }else next++;
+     }else{next++;passed.push(lap)}
    }
  }
- function timed(){if(race){setText('lap',next+' / '+(trial.gates.length-1));setText('timer',clock(lap))}}
+ function timed(){if(race){const best=personal(trial);solo.draw(soloView({time:lap,gates:passed,splits:best?splits()?.concat(best)??null:null,best,of:trial.gates.length-1}))}}
+ // The times of the record at the checkpoints, for how far ahead of it he is. A record from before they were kept gets those of the next run, brought to its time.
+ function splits(){try{const a=JSON.parse(read(bestKey(trial)+'.posmi'));return Array.isArray(a)&&a.length===trial.gates.length-2&&a.every(Number.isFinite)?a:null}catch{return null}}
+ function keepSplits(old,record){if(record||!splits())save(bestKey(trial)+'.posmi',JSON.stringify(passed.map(t=>Math.round(t*(record?1:old/lap)*100)/100)))}
  function toggleMap(){panel(paused==='map'?'':'map')}
  function camera(){if(!story.held&&!film.active){views++;notify(world.cycle())}}
  function fullscreen(){

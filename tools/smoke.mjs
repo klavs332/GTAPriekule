@@ -226,7 +226,7 @@ function test(){
      const slide=()=>{run(1);key('KeyW');run(110);key('KeyD');key('Space');run(14);release('Space');run(26)};
      // The far start comes with the loading screen, and nothing moves behind it.
      el('start').click();check(!el('load').hidden,'loading screen at a jump');t=landed(t);slide();
-     check(!el('clock').hidden&&el('drift').hidden,'no free-drive points during a race');
+     check(!el('race').hidden&&el('drift').hidden,'no free-drive points during a race');
      release('KeyW');release('KeyD');
      el('start').click();el('exitRace').click();slide();
      const before=Number(el('speed').textContent);check(before>5,'moving on snow');
@@ -343,11 +343,11 @@ function test(){
      el('events').children[2].click();check(!el('intro').hidden&&text('introName')==='Dzirnavu līkumi'&&text('introSay').length>9,'introduction');
      el('introGo').click();run(2);check(!el('race').hidden&&!el('count').hidden,'countdown');
      key('KeyW');run(20);check(text('speed')==='0','held on the grid');run(120);release('KeyW');
-     check(Number(text('speed'))>5&&text('raceTimer')!=='0:00,00','race runs');press('KeyR');run(1);check(!el('race').hidden,'R keeps the race');
+     check(Number(text('speed'))>5&&text('raceTimer')!=='0:00,0','race runs');press('KeyR');run(1);check(!el('race').hidden,'R keeps the race');
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'quit the race');
      {const here=text('street');press('KeyO');el('blacklist').children[1].click();
       [...el('others').children].find(b=>b.textContent.includes('Vecpils autokross')).click();
-      el('introGo').click();run(3);check(text('street')==='Vecpils autokross'&&text('raceLap')==='Aplis 1/3','on the closed circuit');
+      el('introGo').click();run(3);check(text('street')==='Vecpils autokross'&&text('raceLap')==='1/3','on the closed circuit');
       press('KeyO');el('quitRace').click();run(3);check(el('race').hidden&&text('street')===here,'back from Vecpils');}
      press('KeyO');el('blacklist').children[1].click();check([...el('others').children].find(b=>b.textContent.includes('Pusnakts sprints')).disabled===false&&[...el('others').children].every(b=>!b.disabled),'every other race is open');press('KeyO');
      const word=()=>{for(const l of 'HESOYAM')press('Key'+l)},purse=saved().money,clean=el('hud').classList.contains('clean');word();run(1);
@@ -809,29 +809,29 @@ function test(){
    el('goSettings').click();el('rebuild').click();check(el('overlay').hidden,'resume');
    press('KeyJ');check(el('distance').textContent==='0,0 km','zero trip');
    press('KeyR');captured(700);check(Number(el('speed').textContent)===0,'reset');
-   press('KeyC');el('start').click();captured(800);check(!el('clock').hidden&&el('street').textContent.includes('Līgo'),'race');
-   check(el('timer').textContent==='0:00,00'&&el('record').textContent.includes('Pamataplis'),'stationary grid');
+   press('KeyC');el('start').click();captured(800);check(!el('race').hidden&&el('street').textContent.includes('Līgo'),'race');
+   check(el('raceTimer').textContent==='0:00,0'&&el('raceLap').textContent==='1/12'&&el('toast').textContent.includes('Pamataplis'),'stationary grid');
    {const t=landed(800);key('KeyW');captured(t+300);captured(t+600);release('KeyW')} // allow the clutch to engage on the uphill grid
-   check(Number(el('speed').textContent)>0&&el('timer').textContent!=='0:00,00','timer follows motion');
+   check(Number(el('speed').textContent)>0&&el('raceTimer').textContent!=='0:00,0','timer follows motion');
    press('Escape');check(!el('raceActions').hidden&&!el('restartRace').hidden,'time trial pause actions');
    el('restartRace').click();captured(1420);
-   check(el('overlay').hidden&&!el('clock').hidden&&el('timer').textContent==='0:00,00'&&Number(el('speed').textContent)===0,'restart from pause');
+   check(el('overlay').hidden&&!el('race').hidden&&el('raceTimer').textContent==='0:00,0'&&Number(el('speed').textContent)===0,'restart from pause');
    press('Escape');el('leaveRace').click();press('Escape');
-   check(el('clock').hidden&&el('raceActions').hidden,'no race actions in free drive');press('Escape');
+   check(el('race').hidden&&el('raceActions').hidden,'no race actions in free drive');press('Escape');
    press('KeyM');el('joker').click();captured(1450);
-   check(el('record').textContent.includes('Džokers')&&el('timer').textContent==='0:00,00','separate joker start');
-   press('KeyR');captured(1500);check(el('record').textContent.includes('Džokers'),'restart keeps the selected route');
-   press('KeyM');el('exitRace').click();check(el('clock').hidden,'exit');
+   check(el('toast').textContent.includes('Džokers')&&el('raceTimer').textContent==='0:00,0','separate joker start');
+   press('KeyR');captured(1500);check(el('toast').textContent.includes('Džokers'),'restart keeps the selected route');
+   press('KeyM');el('exitRace').click();check(el('race').hidden,'exit');
    press('KeyN');check(el('volume').value==='0','N is silence');
    press('KeyN');check(el('volume').value==='40','N returns to the chosen volume');
    press('Escape');el('speaker').click();check(!el('volumeBox').hidden&&el('volumeQuick').getClientRects().length>0,'the sliders in the menu');el('speaker').click();check(el('volumeBox').hidden,'and away');press('Escape');
    check(el('load').hidden,'webgl');
    {
      // A drift between the barriers of the second field, straight into the first wall.
-     let t=1000;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)};
+     let t=1000;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},text=id=>el(id).textContent;
      boss(8);el('introRounds').children[1].click();
      check(el('introCourse').textContent.includes('Viss lidlauks')&&el('introFacts').textContent.includes('jo tuvāk sienai'),'what a drift is about');
-     el('introGo').click();run(70);check(!el('race').hidden&&el('raceInfo').textContent.includes('jāpārspēj'),'the drift');
+     el('introGo').click();run(70);check(!el('race').hidden&&text('raceLapName')==='Vēl'&&text('raceMain').endsWith(' p.'),'the drift');
      key('KeyW');run(80);release('KeyW');const far=el('distance').textContent;check(!el('race').hidden&&el('street').textContent.includes('lidlauks'),'the walls hold him '+far);
      press('Escape');check(!el('raceActions').hidden&&!el('restartRace').hidden,'career pause actions');
      el('restartRace').click();run(2);
@@ -850,17 +850,17 @@ function test(){
      // The radars: the next one in the bar, points instead of the clock, and the card only once a radar has caught him.
      press('KeyO');[...el('others').children].find(b=>b.textContent.includes('Radaru skrējiens (R)')).click();
      check(el('introSpec').textContent.startsWith('Radari')&&el('introVersus').children.length===4&&!/Radari|Punkti|Sods/.test(el('introFacts').textContent),'the radars, without a list of rules');
-     el('introGo').click();run(90);check(el('racePlace').textContent.endsWith('/4')&&el('raceTimer').textContent==='0 p.'&&el('raceInfo').textContent.startsWith('Radars 1 no 10')&&el('trap').hidden&&!el('board').hidden&&el('board').children.length===4&&!el('raceOrder').children.length,'the radars '+el('raceInfo').textContent);
-     press('KeyO');el('quitRace').click();run(1);check(el('race').hidden&&el('board').hidden,'the radars are off');
+     el('introGo').click();run(90);check(el('racePlace').textContent.endsWith('/4')&&el('raceTime').hidden&&text('raceMain')==='Radars 0/10'&&el('trap').hidden&&el('raceOrder').children.length===4&&text('raceOrder').includes('0 p.'),'the radars '+el('race').textContent);
+     press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'the radars are off');
      // The knock-out: the laps, the line instead of the finish, and all four on the board.
      press('KeyO');[...el('others').children].find(b=>b.textContent.includes('Pēdējais paliek ārā')).click();
      check(['3, katrs 952 m','izkrīt'].every(x=>el('introFacts').textContent.includes(x)),'the rules of the knock-out');
-     el('introGo').click();run(90);check(el('racePlace').textContent.endsWith('/4')&&el('raceLap').textContent==='Aplis 1/3'&&el('raceInfo').textContent.startsWith('Līdz līnijai')&&el('raceOrder').children.length===4&&el('board').hidden&&getComputedStyle(el('race')).right!=='auto'&&el('race').getBoundingClientRect().right>innerWidth*.8,'the knock-out '+el('raceInfo').textContent);
-     press('KeyO');el('quitRace').click();run(1);check(el('race').hidden&&el('board').hidden,'the knock-out is off');
+     el('introGo').click();run(90);check(el('racePlace').textContent.endsWith('/4')&&el('raceLap').textContent==='1/3'&&/ k?m$/.test(text('raceMain'))&&el('raceOrder').children.length===4&&getComputedStyle(el('race')).right!=='auto'&&el('race').getBoundingClientRect().right>innerWidth*.8,'the knock-out '+el('raceInfo').textContent);
+     press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'the knock-out is off');
      // Follow the leader: no course and no checkpoint, only the gap and the points of both.
      press('KeyO');el('blacklist').children[3].click();[...el('events').children].find(b=>b.textContent.includes('Līdera duelis')).click();
      check(['izlozē','dedzina','200 m','10 s'].every(x=>el('introFacts').textContent.includes(x))&&el('introLength').textContent==='starts ar 50 km/h'&&el('ghostChoice').hidden,'the rules of the duel '+el('introFacts').textContent);
-     el('introGo').click();run(90);const lead=el('racePlace').textContent==='1/2',rows=[...el('raceOrder').children].map(o=>o.textContent);check(/^[12]\\/2$/.test(el('racePlace').textContent)&&/^\\d+ m$/.test(el('raceTimer').textContent)&&/^1:5\\d$/.test(el('raceLap').textContent)&&el('raceInfo').textContent==='1. brauciens · '+(lead?'krāj!':'seko!')&&rows.length===2&&!el('duelBar').hidden&&/p\\.$/.test(rows[0])&&(lead?rows[0].startsWith('1. Tu')&&!/p\\.$/.test(rows[1]):rows[1]==='2. Tu'),'the duel '+el('race').textContent);
+     el('introGo').click();run(90);const lead=el('racePlace').textContent==='1/2',rows=[...el('raceOrder').children].map(o=>o.textContent);check(/^[12]\\/2$/.test(el('racePlace').textContent)&&text('raceLap')==='1/2'&&/^1:5\\d$/.test(text('raceMain'))&&text('raceInfo')===(lead?'Krāj punktus!':'Turies klāt!')&&rows.length===2&&/p\\.līderis$/.test(rows[0])&&rows[lead?0:1].startsWith(lead?'1Tu':'2Tu')&&/^\\D*2\\D+\\d+ m$/.test(rows[1]),'the duel '+el('race').textContent);
      press('KeyR');run(3);check(!el('race').hidden,'put back in a duel');
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'the duel is off');
    }

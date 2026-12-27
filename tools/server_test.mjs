@@ -366,6 +366,9 @@ test('A race with each other: one calls, others join, all start at once and the 
     a.send({t:'rg',no:call.no});const go=await Promise.all([a,b,c,late].map(p=>p.get(is('rs'))));
     assert.deepEqual(go[0],go[1]);assert.equal(go[0].left,100);assert.ok(go[0].n>100,'the moment on the clock of the server, the same for all');assert.deepEqual(go[0].in.map(p=>p[0]).sort(),[a.id,b.id,c.id].sort());
     b.send({t:'rm',no:call.no,m:120});b.send({t:'rm',no:call.no,m:-5});assert.deepEqual(await a.get(is('rm')),{t:'rm',no:call.no,id:b.id,m:120});
+    // At Līgo: he has been round the Joker. Anything but 1 is left out.
+    b.send({t:'rm',no:call.no,m:140,j:'x'});assert.deepEqual(await a.get(m=>m.t==='rm'&&m.m===140),{t:'rm',no:call.no,id:b.id,m:140});
+    b.send({t:'rm',no:call.no,m:160,j:1});assert.deepEqual(await a.get(m=>m.t==='rm'&&m.m===160),{t:'rm',no:call.no,id:b.id,m:160,j:1});
     a.send({t:'rf',no:call.no,s:.5}); // nobody is home so soon
     await new Promise(r=>setTimeout(r,1250));
     a.send({t:'rf',no:call.no,s:1.1});let r=await c.get(is('rr'));

@@ -38,7 +38,7 @@ export function gridOf(route){
 /**
  * The race of one of them, in the shape of race() in rivals.js. `drivers` are the others, [{id,name,metres,time}], and change while it goes on:
  * `time` is undefined on the way, null for whoever has given up. The clock is the real one from `startAt` (milliseconds of `now()`),
- * so a pause does not stop it. `crowd` gives the cars of the network, as they are at the moment `picture()`. `tell` hears {metres} now and then and {time} once at the end, null without a finish.
+ * so a pause does not stop it. `crowd` gives the cars of the network, as they are at the moment `picture()`. `tell` hears {metres}, at Līgo with `joker` once he has been round it, now and then and {time} once at the end, null without a finish.
  */
 export function groupRace({route,slot,drivers,startAt,tell,crowd=()=>[],now=()=>performance.now(),picture=now}){
  // Only those who are still on their way are in anybody's way.
@@ -58,7 +58,7 @@ export function groupRace({route,slot,drivers,startAt,tell,crowd=()=>[],now=()=>
   const hit=touch&&s.state!=='done'?touch.step(dt,player,near()):0; // before the start it learns who only stands there
   const list=first();s.place=1+list.findIndex(d=>d.me);
   if(s.state==='done'&&!over){over=true;tell({time:s.result.time})}
-  else if(s.state==='run'&&now()-told>400){told=now();tell({metres:Math.max(0,Math.round(mine()))})}
+  else if(s.state==='run'&&now()-told>400){told=now();tell({metres:Math.max(0,Math.round(mine())),...s.joker?.done&&{joker:true}})}
   return hit;
  };
  return s;
@@ -433,16 +433,16 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
     }
     const drivers=m.in.filter(p=>p[0]!==net.id).map(([id,name])=>({id,name,metres:0,time:undefined})),no=m.no,startAt=net.when(m.n)??now()+m.left,mine=run={no,route,drivers,over:false,who,startAt,euro:0};
     if(who){mine.euro=-bet(-m.e)||0;held.set(no,{euro:mine.euro,startAt})}
-    mine.race=groupRace({route,slot,drivers,startAt,crowd:()=>net.others(),picture:()=>net.pictured??performance.now(),tell:o=>net.race('time' in o?o.time===null?{t:'rq',no}:{t:'rf',no,s:o.time}:{t:'rm',no,m:o.metres})});
+    mine.race=groupRace({route,slot,drivers,startAt,crowd:()=>net.others(),picture:()=>net.pictured??performance.now(),tell:o=>net.race('time' in o?o.time===null?{t:'rq',no}:{t:'rf',no,s:o.time}:{t:'rm',no,m:o.metres,...o.joker&&{j:1}})});
     // `stop`: takes him out of the race on the screen. `left`: he has given up himself.
-    mine.stop=start({race:mine.race,route,quiet:!!who,left(){if(!mine.over){mine.over=true;net.race({t:'rq',no});if(run===mine)run=null}},
+    mine.stop=start({race:mine.race,route,quiet:!!who,stake:mine.euro,left(){if(!mine.over){mine.over=true;net.race({t:'rq',no});if(run===mine)run=null}},
      over(){mine.over=true;if(mine.race.result?.time)finished(route,mine.race.result.time);results();panel('results');paint()}});
     if(!mine.stop){run=null;net.race({t:'rq',no})}
    }else if(m.t==='rr'&&m.end&&held.has(m.no)&&run?.no!==m.no){
     // He has given up himself.
     const {euro:n}=held.get(m.no);settle(m.no,m.w);if(n)notify(m.w?'Tu padevies, likme '+euro(n)+' zaudēta':'Likme '+euro(n)+' ir atmaksāta',4200);
    }else if(run?.no===m.no){
-    if(m.t==='rm'){const d=run.drivers.find(d=>d.id===m.id);if(d)d.metres=m.m}
+    if(m.t==='rm'){const d=run.drivers.find(d=>d.id===m.id);if(d){d.metres=m.m;if(m.j)d.joker=true}}
     else if(m.t==='rr'){
      for(const [id,,time] of m.in){const d=run.drivers.find(d=>d.id===id);if(d)d.time=time==='on'?undefined:time}
      if(m.end&&run.who&&!run.end){run.end=m.w===net.id?'won':m.w?'lost':'even';settle(m.no,m.w);if(run.end==='won')sound.win();if(run.over&&paused()!=='results')notify(run.end==='won'?'Uzvara pret '+run.who.name+'!':run.end==='lost'?'Zaudēji pret '+run.who.name:'Neizšķirts',4200)}

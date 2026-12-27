@@ -106,10 +106,13 @@
  <div id="wallet"><b id="money"></b><span id="time"></span><small id="fps" hidden></small><button id="live" class="live" title="Kas tagad spēlē (Tab)" aria-expanded="false" aria-controls="who" hidden></button><button id="voiceMute" hidden title="Izslēgt mikrofonu"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3"/></svg></button><button id="catsButton" class="live" title="Čats ar visiem (Enter)" aria-label="Čats ar visiem" aria-expanded="false" aria-controls="cats" hidden><svg><use href="#talk-icon"/></svg><i id="catsNew"></i></button><div id="fpsPanel" hidden><b id="fpsNow"></b><dl><div><dt>10 % zemākie</dt><dd id="fpsLow10">–</dd></div><div><dt>1 % zemākie</dt><dd id="fpsLow1">–</dd></div><div><dt>Kadrs</dt><dd id="fpsTime">–</dd></div><div><dt>Garākais</dt><dd id="fpsLongest">–</dd></div></dl><div class="fpsPlot"><canvas id="fpsGraph" width="540" height="150"></canvas><i>33 ms</i><i>17 ms</i></div></div></div>
  <div id="pace">
   <div id="bend" hidden><svg id="bendIcon" viewBox="0 0 48 48" aria-hidden="true"><path id="bendArrow"/></svg><div><strong><span id="bendBrake" hidden>Bremzē pēc </span><b id="bendLeft"></b></strong><span id="bendText"></span></div></div>
-  <div id="clock" hidden><span id="lap"></span><strong id="timer"></strong><small id="record"></small></div>
-  <div id="race" hidden><strong id="racePlace"></strong><span id="raceLap" hidden></span><div><b><span id="raceTimer"></span> <em id="raceGap"></em></b><span id="raceInfo"></span></div><i id="duelBar" hidden><b></b></i><ol id="raceOrder"></ol></div>
+  <div id="race" hidden>
+   <div class="raceTop"><strong id="racePlace"><span></span><i></i></strong><div id="raceTime"><small>Laiks</small><b id="raceTimer"></b> <em id="raceGap"></em></div><div id="raceCount"><small id="raceLapName"></small><b id="raceLap"></b></div></div>
+   <div id="raceBar"></div>
+   <ol id="raceOrder" aria-label="Braucēji"></ol>
+   <div id="raceFoot" hidden><b id="raceMain"></b><span id="raceInfo"></span></div>
+  </div>
  </div>
- <ol id="board" hidden aria-label="Punkti"></ol>
  <div id="call" hidden><canvas id="callFace" width="160" height="200"></canvas><b id="callName"></b><span id="callText"></span></div>
  <div id="chat" hidden><b id="chatName"></b><span id="chatText"></span></div>
  <div id="count" hidden></div>
