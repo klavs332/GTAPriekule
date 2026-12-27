@@ -16,7 +16,9 @@ ${RICH?`
 /** Crystals that flash and go out as the eye moves. "p" lies in the plane of the snow, in metres. */
 float crystals(vec2 p,vec3 eye,float away){
  // The grains keep the size of about two pixels, so that they neither swim nor flicker in the distance.
- float foot=max(.004,sqrt(length(dFdx(p))*length(dFdy(p)))*1.5),level=log2(foot/.004),step_=floor(level),sum=0.;
+ float foot=max(.004,sqrt(length(dFdx(p))*length(dFdy(p)))*1.5);
+ if(away>=${ultra?'30.':'20.'})return 0.; // none can be seen out there
+ float level=log2(foot/.004),step_=floor(level),sum=0.;
  for(int k=0;k<2;k++){
   float size=.004*exp2(step_+float(k)),share=k==0?1.-fract(level):fract(level);
   vec2 cell=floor(p/size),r=vec2(frostHash(cell),frostHash(cell+91.7));
@@ -67,13 +69,17 @@ export const groundSnow=(width,pond)=>`
     fresh+=(1.-terrain.a)*vec3(-.02,.0,.03);
     // Cars wander a little from the road axis. Sample the ruts at that offset,
     // leaving the actual kerbs, the ice and the tree shadows where they are.
-    vec2 wander=vec2(frostNoise(world*.16),frostNoise(world*.19+27.))-.5;
-    vec2 edge=min(vMapUv,1.-vMapUv)*${width}.;
-    vec2 shift=(wander*.56+(vec2(clods,bits)-.5)*vec2(.085,.028))*smoothstep(vec2(0.),vec2(1.2),edge);
-    vec2 shifted=vMapUv+shift*vec2(1.,-1.)/${width}.;
-    float span=max(.20,sqrt(longest))/${width}.;
-    float wheel=texture2DGradEXT(map,shifted,vec2(span,0.),vec2(0.,span)).g;
-    vec3 verge=texture2DGradEXT(map,vMapUv,vec2(1.,0.)/${width}.,vec2(0.,1.)/${width}.).rgb;
+    // Beside the street everything that follows from them is multiplied by nought.
+    float wheel=.78;vec3 verge=vec3(0.);
+    if(lane>0.){
+     vec2 wander=vec2(frostNoise(world*.16),frostNoise(world*.19+27.))-.5;
+     vec2 edge=min(vMapUv,1.-vMapUv)*${width}.;
+     vec2 shift=(wander*.56+(vec2(clods,bits)-.5)*vec2(.085,.028))*smoothstep(vec2(0.),vec2(1.2),edge);
+     vec2 shifted=vMapUv+shift*vec2(1.,-1.)/${width}.;
+     float span=max(.20,sqrt(longest))/${width}.;
+     wheel=texture2DGradEXT(map,shifted,vec2(span,0.),vec2(0.,span)).g;
+     verge=texture2DGradEXT(map,vMapUv,vec2(1.,0.)/${width}.,vec2(0.,1.)/${width}.).rgb;
+    }
     // Green grass on the broad mask marks a bank. Fresh snow spills across
     // the verge and collects in irregular patches on the road itself.
     float crumbs=(clods-.5)*.52+(bits-.5)*.36;
