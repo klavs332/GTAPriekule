@@ -374,6 +374,7 @@ const rline={front:{gain:.012,drop:-.012,holes:[{one:true,shape:middle(.385,0,1)
 const rs={front:{gain:.018,drop:-.014,holes:comb3(.42,{shape:corner(.50,.80,-.05,1.55),cell:26},{cell:26}),lip:{out:.020,high:.012,mat:'paint'}},
  rear:{gain:.016,holes:[diffuser(.66,.135,{posts:[.10,.20,.30]})],pipes:[{at:[.47,.066],r:.060,ry:.044}],marks:reflex(.225)},sills:{}};
 const looks={
+ gc8:{rally:gti},gsx:{street:gti},c5:{track:gti},
  civic:{eg:{front:gti.front,sills:gti.sills,rear:{gain:.01,holes:[diffuser(.55,.132,{posts:[.12,.24]})],pipes:[{one:true,at:[.43,.055],r:.055,out:.038}]}}},
  e36:{m:{...m3,front:{...m3.front,seam:s=>.498+.022*smooth(s,.26,.45)+.004*smooth(s,.55,.80),returnDepth:.060,
   holes:[{one:true,shape:middle(.47,.0,1,.03),fill:'dark',deep:.036,slats:3},{shape:box(.54,.735,.12,.95,.01),fill:'comb',deep:.03}],lip:{out:.034,high:.018,mat:'black'},lines:[{mat:'black',wide:.032,out:.009,below:.058}]},

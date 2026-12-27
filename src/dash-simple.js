@@ -43,8 +43,8 @@ export function*golf3Dash(parent,spec,{redline=4800,paint,kind='golf3'}={}){
 }
 
 /** Hyundai Getz: two greys, a silver console, oval vents and a high lever. */
-export function*getzDash(parent,spec,{redline,paint,civic=false}={}){
- const amber=civic?[1,.44,.12]:[.55,1.0,.45],cabin=yield*cabinShell(parent,civic?'civic':'getz',{paint,glow:[.035,.07,.03],
+export function*getzDash(parent,spec,{redline,paint,civic=false,badge}={}){
+ const amber=badge==='gc8'?[.95,.16,.09]:badge==='gsx'?[.5,.9,1]:civic?[1,.44,.12]:[.55,1.0,.45],cabin=yield*cabinShell(parent,civic?'civic':'getz',{paint,glow:[.035,.07,.03],
   tints:{charcoal:0x35373a,black:0x1b1c1e,trim:0x3c3e42,cloth:0x3c4250,pillar:0xa2a19b,headliner:0xb8b6ae,carpet:0x202124,leather:0x242528},dashTop:.905,dashFront:-.33});
  const {dash,m,look}=cabin,sheet=printSheet(look),silver=look.material(0x9a9da0,{rough:.38,metal:.55});
  yield;const {front}=dashBody(cabin,{top:padTo(cabin.shell,[-.64,.904],[-.50,.916],[-.42,.916],[-.366,.906],[-.338,.886],[-.330,.866],[-.337,.856]),
@@ -71,6 +71,6 @@ export function*getzDash(parent,spec,{redline,paint,civic=false}={}){
   lcd:[.0,-.040,.034,.012,(c,{gear,trip,w,h})=>{c.fillStyle='#1c1206';c.fillRect(0,0,w,h);text(c,trip,w*.36,h*.54,h*.78,'#ffbe5c',w*.62);text(c,gear,w*.84,h*.54,h*.86,'#ffbe5c')},7600],telltales:[.092,-.045]});
  yield;const wheel=steeringWheel(dash.group,look,m,sheet,{name:civic?'Civic wheel':'Getz wheel',radius:.185,thick:[.0150,.0175],rests:[[.42,.010],[pi-.42,.010]],stitch:false,grip:m.leather,cast:m.trim,castDepth:.018,
   spokes:[[-60,46],[60,46],[118,40],[172,30],[172,2],[128,-4],[96,-36],[90,-84],[104,-142],[74,-160],[56,-108],[40,-70],[-40,-70],[-56,-108],[-74,-160],[-104,-142],[-90,-84],[-96,-36],[-128,-4],[-172,2],[-172,30],[-118,40]],
-  pad:[[-60,48],[0,55],[60,48],[80,30],[78,-10],[56,-50],[0,-68],[-56,-50],[-78,-10],[-80,30]],padMat:m.trim,badge:civic?'honda':'hyundai',badgeSize:.028,badgeRatio:.62,badgeY:.006,horn:-.040});
+  pad:[[-60,48],[0,55],[60,48],[80,30],[78,-10],[56,-50],[0,-68],[-56,-50],[-78,-10],[-80,30]],padMat:m.trim,badge:badge||(civic?'honda':'hyundai'),badgeSize:.028,badgeRatio:.62,badgeY:.006,horn:-.040});
  yield;return yield*complete(cabin,{name:civic?'Civic':'Getz',wheel,panel,shift,brake:pull});
 }

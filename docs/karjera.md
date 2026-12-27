@@ -55,3 +55,5 @@ Pārbaudes: `node tools/race_check.mjs` izbrauc visas sacīkstes bez ekrāna, `n
 Pēc uzvaras pār Eduardu otrajā placī par 4900 €. Ar turbīnu iegūst 296 ZS. Hibrīdturbīna, lielās sprauslas, konusa filtrs, taisnais izpūtējs un Stage 2 +44 % kopā dod 600 ZS un 563 Nm. Ar rūpnīcas riepām spolē arī trešajā pārnesumā.
 
 Civic pie Gata var nopirkt Stage 2 kopā ar trūkstošajām detaļām. Programma maksā 1200 €, hibrīdturbīna 2200 € un lielās sprauslas 1600 €. Jau uzliktās detaļas atkārtoti neapmaksā. Rūsu var salabot arī Hades Garage cilnē “Stāvoklis”. Ja rūsas ir mazāk par 1 %, minimālā maksa ir 6 €.
+
+Placī “Ziemeļu vārti” pēc uzvaras pār Gati var nopirkt Eclipse GSX (11 500 €), Impreza WRX STI GC8 (13 900 €) un Corvette Z06 C5 (25 900 €). C5 pie Hades var uzlikt sporta sadaleni par 1800 €.
