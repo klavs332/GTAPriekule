@@ -2689,7 +2689,7 @@ test('Knock-out: three laps of one road, the last one over the line is out, and 
   // Those who are out are soon gone from the road.
   assert.ok(r.others().length<=1);
   // Crawling along he is last in the first lap: out when his time is up.
-  let warned;[r,drops,warned]=go(8);assert.deepEqual(drops,[['Tu',1]]);assert.ok(warned<=476&&warned>470,'warned from the middle of the lap: '+warned);assert.deepEqual([r.result.won,r.result.place,r.result.out,r.result.time],[false,4,1,null]);assert.equal(r.others().length,3);
+  let warned;[r,drops,warned]=go(9);assert.deepEqual(drops,[['Tu',1]]);assert.ok(warned<=476&&warned>470,'warned from the middle of the lap: '+warned);assert.deepEqual([r.result.won,r.result.place,r.result.out,r.result.time],[false,4,1,null]);assert.equal(r.others().length,3);
   // Left standing on the grid he has not done a lap.
   [r]=go(0);assert.deepEqual([r.state,r.result.place,r.result.laps],['done',4,0]);
 });
