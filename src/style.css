@@ -1168,6 +1168,12 @@ body.filming #hud,body.filming #touch{display:none}
 #film>i:nth-child(4){right:0;top:0;bottom:0;width:var(--side)}
 #filmVeil{position:absolute;inset:0;background:#000;opacity:0}
 #filmRec{position:absolute;left:calc(var(--side) + var(--high)*.05);right:calc(var(--side) + var(--high)*.05);top:calc(var(--bar) + var(--high)*.05);margin:0;font:700 calc(var(--high)*.036)/1.2 "Courier New",monospace;color:#f6f2d8;text-shadow:0 0 3px #000,0 0 9px #000}
+/* Fractures in the protective glass of the workshop camera. */
+#filmRec.cracked::after{
+ content:"";position:fixed;inset:var(--bar) var(--side);pointer-events:none;
+ background:center/100% 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 960 540' preserveAspectRatio='none'%3E%3Cpath d='M960 45L882 110L869 111L846 136L811 153L796 180L776 192L770 219L741 236L732 279L704 316M811 153L818 106L806 78L820 0M811 153L781 132L747 131L720 112L683 108L640 83M811 153L894 169L901 179L960 186M811 153L839 202L839 228L877 271L888 337L903 347L941 471M811 153L772 161L747 181L678 196L649 212M811 153L812 204L791 256M780 159L792 141L816 130L847 139L851 161L832 189L808 191L781 186ZM747 131L757 169L770 202L815 212L839 208L887 168L885 113M818 106L842 79L844 43M770 219L745 208L720 210' fill='none' stroke='white' stroke-opacity='.58' stroke-width='1.25'/%3E%3Cpath d='M810 154L842 139L817 162L831 188ZM811 154L787 163L778 189Z' fill='white' fill-opacity='.27'/%3E%3C/svg%3E");
+ filter:drop-shadow(1px 1px 1px #000b)
+}
 #filmTitle{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);margin:0;text-align:center;font:900 calc(var(--high)*.115)/1 Impact,"Arial Narrow",Arial,sans-serif;letter-spacing:.02em;color:#d9b23c}
 #filmStamp{position:absolute;left:calc(var(--side) + 2%);bottom:calc(var(--bar) + var(--high)*.05);height:calc(var(--high)*.44)}
 #filmStamp canvas{height:100%;display:block}

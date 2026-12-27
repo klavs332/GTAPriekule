@@ -199,7 +199,7 @@ test('Ašās riepas: the wheel comes off, a new one goes on, the old one hits th
  let face;
  const {tyres}=M,actor={...bones(),face(weights){face=weights},look(){}},group=()=>new T.Group();
  const stage={actor,rig:M.puppet(actor),car:{group:group()},shadow:{position:new T.Vector3(),material:{}},gun:group(),hub:group(),lift:group(),
-  cap:group(),stripes:group(),feet:group(),patch:{position:new T.Vector3(),material:{}},loose:group(),pivot:group(),floor:()=>0,services:{hide(){}}};
+  cap:group(),stripes:group(),feet:group(),patch:new T.Mesh(),scatter(){},loose:group(),pivot:group(),floor:()=>0,services:{hide(){}}};
  const frame=t=>{
   const {eye,at,fov,away}=tyres.view(t);
   tyres.pose(t,stage);
@@ -211,16 +211,16 @@ test('Ašās riepas: the wheel comes off, a new one goes on, the old one hits th
  };
  for(const r of [.29,.36]){
   stage.radius=r;
-  const before=frame(2.42);assert.ok(stage.hub.visible&&stage.loose.position.z>.35);
+  const before=frame(3.49);assert.ok(stage.hub.visible&&stage.loose.position.z>.35);
   for(let i=0;i<tyres.length*24;i++)frame(i/24);
-  frame(4);assert.ok(stage.pivot.visible&&!stage.loose.visible);
-  frame(5.45);assert.ok(stage.loose.visible&&stage.loose.position.distanceTo(new T.Vector3(...tyres.view(5.45).eye))<.43);
-  frame(6.31);const start=stage.cap.quaternion.clone();
-  frame(6.75);const nod=stage.cap.quaternion.clone();
+  frame(6.2);assert.ok(stage.pivot.visible&&!stage.loose.visible);
+  frame(8.45);assert.ok(stage.loose.visible&&stage.loose.position.distanceTo(new T.Vector3(...tyres.view(8.45).eye))<.43);
+  frame(9.31);const start=stage.cap.quaternion.clone();
+  frame(9.75);const nod=stage.cap.quaternion.clone();
   assert.ok(start.angleTo(nod)>.10,'Klāvs turns and nods');
-  frame(7.14);frame(6.75);assert.ok(nod.angleTo(stage.cap.quaternion)<1e-6,'same gesture after seeking');
+  frame(10.14);frame(9.75);assert.ok(nod.angleTo(stage.cap.quaternion)<1e-6,'same gesture after seeking');
   assert.deepEqual(frame(tyres.stamp.from),frame(tyres.length-.01));
-  assert.deepEqual(frame(2.42),before);
+  assert.deepEqual(frame(3.49),before);
  }
  const [line]=tyres.speech;
  assert.equal(line.who,'klavs');
