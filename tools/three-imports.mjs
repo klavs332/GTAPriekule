@@ -37,7 +37,12 @@ function convert(p,m){
  const role=roles[p.material]||'black';
  const xyz=read(p.attributes.POSITION).map(v=>{
   const {x,y,z}=new T.Vector3(...v).applyMatrix4(m);
-  return sub?[(x+15.24)*.247,(y+.076)*.252,(z+12.67)*.251]:v8?[-x,y-.058+(z-.036)*.019,(.036-z)*1.034]:[-x,y-.014,-z-.042];
+  if(sub){
+   const v=[(x+15.24)*.247,(y+.076)*.252,(z+12.67)*.251];
+   // The dark parts under the boot lid and the tail lamps, simplified, would stick out through them.
+   return role==='black'&&v[2]>1.45&&v[1]>.63&&v[1]<1&&Math.abs(v[0])<.86?[v[0]*.99,v[1]-.035,v[2]-.06]:v;
+  }
+  return v8?[-x,y-.058+(z-.036)*.019,(.036-z)*1.034]:[-x,y-.014,-z-.042];
  });
  const normal=new T.Matrix3().getNormalMatrix(m);
  const normals=read(p.attributes.NORMAL).map(v=>{const {x,y,z}=new T.Vector3(...v).applyMatrix3(normal).normalize();return sub?[x,y,z]:[-x,y,-z]});

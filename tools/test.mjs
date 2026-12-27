@@ -2471,7 +2471,7 @@ test('The four garages let every car in and stop one that is taken',()=>{
       for(let v=-6;v<=end;v+=.25)assert.ok(fits(v,dir),id+' garage '+(i+1)+' at '+v);
       const g=gates[i];g.open=false;assert.ok(fits(end,dir)&&!fits(row.door,dir),id+' behind a shut door');g.open=true;
     }
-    assert.deepEqual([atRow(...spot(s,u,8)).i,inRow(...spot(s,u,8)),inRow(...spot(s,u,2))],[i,true,false]);
+    assert.deepEqual([atRow(...spot(s,u,8)).i,inRow(...spot(s,u,8)),inRow(...spot(s,u,1.5))],[i,true,false]);
   }
   const {boxes}=yard,look=i=>boxes.cars[i]?.group,run=(n,v,...cars)=>{for(let k=0;k<n||k<9999&&!cars.every(look);k++)yard.update(.1,...spot(s,row.middle(2),v),0,'')};
   boxes.set([{kind:'golf',color:'#6da31c',rust:0},{kind:'t5',away:true},null,{kind:'bora',nose:true,rust:0}]);
