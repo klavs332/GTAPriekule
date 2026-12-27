@@ -1246,15 +1246,15 @@ function*clsTrim({front,rear,box,ball,tube,grid,poly,plate,write,beam}){
   // Three raised spokes, split at their ridges to pick up a second reflection.
   function star(S,r,solid,n){
     const P=(u,v,h)=>S(r*u,r*v,h*r);
-    const w=solid?.128:.15;
-    rings(P,0,0,1,1,n,[[1.048,-.092],[1.022,-.01,'dark'],[.001,.003,solid?'black':'#121b27']]);
-    rings(P,0,0,1,1,n,[[1.024,-.027],[1.008,.044,'chrome'],[.971,.083,'silver'],[solid?.936:.9,.069,'chrome'],[solid?.925:.878,.012,'silver']]);
+    const w=solid?.18:.16;
+    rings(P,0,0,1,1,n,[[1.048,-.092],[1.022,-.01,'dark'],[.001,.003,solid?'#141c23':'paint']]);
+    rings(P,0,0,1,1,n,[[1.024,-.027],[1.008,.044,'chrome'],[.971,.083,'silver'],[.913,.069,'#e1e6eb'],[.875,.012,'chrome']]);
     const C=P(0,0,.135);
     for(let i=0;i<3;i++){
       const t=TAU*i/3,A=(x,y,h)=>P(x*cos(t)+y*sin(t),y*cos(t)-x*sin(t),h);
       const l=A(-w,.577*w,.033),b=A(w,.577*w,.033),e=A(0,.962,.072);
       const q=A(-.019,.94,.062),s=A(.019,.94,.062);
-      poly('reflector',[l,q,e,C]);poly('chrome',[C,e,s,b]);
+      poly('#e1e6eb',[l,q,e,C]);poly('chrome',[C,e,s,b]);
       poly('chrome',[l,A(-w,.577*w,0),q]);poly('dark',[b,s,A(w,.577*w,0)]);
       poly('silver',[C,A(.023,.12,.13),e]);
     }
@@ -1294,7 +1294,7 @@ function*clsTrim({front,rear,box,ball,tube,grid,poly,plate,write,beam}){
    yield;
   }
   yield;
-  star((x,y,d)=>[x,.596+y,-2.464+.158*y-d],.096,true,40);
+  star((x,y,d)=>[x,.596+y,-2.464+.158*y-d],.11,true,48);
 
   // Swept low-beam housing. The bottom and the outboard wing of the lens
   // form one lit area, with the two round optics set into its rising floor.
@@ -1574,6 +1574,14 @@ function*clsTrim({front,rear,box,ball,tube,grid,poly,plate,write,beam}){
   skin(rear,'reflector',lip,.035,.315,.522,1,2);
   for(const s of [-1,1])box('led',[s*.139,.769,2.405],[.066,.006,.02]);
   star((x,y,d)=>rear(x,.862+y,.011+d),.043,false,32);
+  // The six separate chrome letters sit on the curved left side of the boot lid.
+  const C=[[6,7],[5,8],[1,8],[0,7],[0,1],[1,0],[5,0],[6,1]],
+    L=[[0,8],[0,0],[6,0]],S=[[6,7],[5,8],[1,8],[0,7],[0,5],[1,4],[5,4],[6,3],[6,1],[5,0],[1,0],[0,1]],
+    five=[[6,8],[.5,8],[0,4],[5,4],[6,3],[6,1],[5,0],[1,0],[0,1]],zero=[...C,[6,7]];
+  [C,L,S,five,zero,zero].forEach((glyph,i)=>{
+    const path=glyph.map(([x,y])=>[-.436+.034*i+(i>2?.012:0)+x*.004,.849+y*.004]);
+    rule(rear,'dark',path,.006,.007);rule(rear,'#dde3e8',path,.0047,.009);
+  });
   registration(rear,1,.691,2.407);
 
   // The aperture under each exhaust still reads as a hole in a low view:
