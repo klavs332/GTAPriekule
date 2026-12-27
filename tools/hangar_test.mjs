@@ -38,7 +38,8 @@ test('On a phone, finishing a car in the street before the first visit does not 
  const {boxes}=workshops(new Scene(),prepare),stock=[{kind:'bmw',nose:false}];
  boxes.set(stock);boxes.inventory(stock);boxes.now(0);assert.ok(boxes.finish());
  assert.equal(town.length,1);assert.equal(hall.length,0);
- boxes.focus(0);const draw=()=>boxes.interior({render(){}},1.6,1/60);
+ boxes.focus(0);const shop=shops.find(isRow);
+ const draw=()=>{boxes.update(.25,shop.x,shop.z);boxes.interior({render(){}},1.6,1/60)};
  draw();assert.equal(hall.length,2);assert.equal(hall[1],town[0]);
  const shown=()=>{for(let g=town[0];g;g=g.parent)if(g===hall[0])return true;return false};
  assert.ok(!shown());ready=true;draw();assert.ok(shown());
