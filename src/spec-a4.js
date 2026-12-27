@@ -1,9 +1,10 @@
-import {tt} from './spec-tt.js';
+import {s4} from './spec-s4.js';
 
 // A4 Avant B6 2.5 TDI quattro, six-speed 01E. Audi technical sheet, March 2003.
 // Torque away from the rated points, boost, losses, mass distribution and chassis are estimates.
 export const a4={
- ...tt,id:'a4',
+ // Use the S4 Avant's 40/60 quattro, tyres, steering and suspension.
+ ...s4,id:'a4',
  engine:{
   cylinders:6,layout:'V6',fuel:'diesel',displacement:2.496,idle:800,
   limiter:{cut:4800,off:.045,on:.035,hold:.12},
@@ -15,13 +16,9 @@ export const a4={
  },
  gearbox:{ratios:[3.75,35/17,1.32,28/30,27/38,23/41],reverse:38/11,final:35/9,efficiency:.90,
   time:.20,bite:.075,early:1950,lug:1050,kick:3100,open:.25},
- coupling:{...tt.coupling,split:.5,bias:.17},
  mass:{kg:1645,length:2.65,a:1.07,b:1.58,height:.52,track:1.523,yaw:2760},
  wheel:{radius:.317,inertia:1.17}, // 235/45 R17
- tyre:{...tt.tyre,grip:1.11,front:.149,rear:.13},
- steering:{...tt.steering,quick:9.1,steady:.38},
  brakes:{force:23100,front:.72,hand:5800},
- suspension:{roll:.0068,pitch:.0046,hz:1.72,damp:.41,delay:.077,frontRoll:.55},
  aero:{area:.33*2.14,roll:.0118,soil:.055},
  // 2.5 V6 TDI. Firing order 1-4-3-6-2-5, alternating banks every 120 degrees.
  // bankDelay is an estimated path difference to the common turbine, in seconds.
