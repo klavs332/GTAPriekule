@@ -13,7 +13,12 @@ const query=typeof location==='undefined'?'':location.search;
 /** The visitor asked their system for less motion: nothing sways in the wind. */
 export const calm=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 // Not "priekule.…": those keys tell game.js that somebody has played here before.
-const KEY='priekule-grafika',POOR='priekule-grafika-atra',WEEK=7*864e5;
+/** Every browser on an iPhone or iPad. */
+export const apple=touch&&typeof navigator!=='undefined'&&!/Android/.test(navigator.userAgent);
+// An iPhone that fell before the town took less memory gets another try, hence the other name.
+const KEY='priekule-grafika',POOR='priekule-grafika-atra'+(apple?'-2':''),DAY=864e5,WEEK=7*DAY;
+/** What to write down for a phone that was too slow or has died, `last` is what was written before. The first time it only has the cheapest graphics for a day. */
+export const fallAt=(last,now)=>now-last<3*WEEK?now:now-WEEK+DAY;
 /** Graphics chips of cheap and old phones. Eight cores and four gigabytes say nothing about them. */
 export const weakCard=name=>/PowerVR.*(?:SGX|G[E6])|Mali-(?:[34]\d\d|T\d|G31\b)|Adreno.*?\b(?:[2-4]\d\d|50\d)\b/i.test(name);
 /** Old graphics chips in computers. Firefox names only the family, see `strongCard`. SwiftShader is not here: our tests draw with it. */
@@ -74,7 +79,7 @@ const MARK='priekule-grafika-iet',FELL='priekule-grafika-krita',ME='priekule-gra
 export function crashedFrom(mark,me,now){
  try{const [who,at]=JSON.parse(mark);return Number.isFinite(at)&&(who===me||now-at>GONE)}catch{return false}
 }
-const STRIKE='priekule-grafika-aizdomas',SOON=60000,DAY=864e5;
+const STRIKE='priekule-grafika-aizdomas',SOON=60000;
 /**
  * The same for a phone. Its browser starts a page that has died again by itself, so the same tab soon after is a crash. Anything else
  * may be a game that was swept away: only the second one within a day counts. `strike` is when the last one was.
@@ -108,7 +113,7 @@ export function phoneFallback(){
  if(!touch||forced||decided.poor)return false;
  try{
   if(phoneChoice.value)phoneChoice.value='atra';
-  else localStorage.setItem(POOR,Date.now());
+  else localStorage.setItem(POOR,fallAt(tooSlowAt(POOR),Date.now()));
   if(!decide().poor)return false;
   localStorage.setItem('priekule-grafika-pedeja','atra');
   localStorage.setItem(FELL,'atra');
@@ -171,14 +176,17 @@ lastGraphics.value=nameOf(decided);
 export const light=level==='light',medium=level==='medium';
 /** The cheapest graphics. `light` is true as well, so only what is cheaper still has to ask for it. */
 export const {poor,ultra,plus}=decided;
+/** An iPhone from the 12 on, told by its screen: Safari does not name the chip. It draws a third more points, and fewer when it cannot keep up. */
+export const newerPhone=({apple,ratio=1,width=0,height=0})=>!!apple&&ratio>=3&&Math.max(width,height)>=844;
+export const crisp=light&&!poor&&newerPhone({apple,ratio:globalThis.devicePixelRatio,width:globalThis.screen?.width,height:globalThis.screen?.height});
 /** The first value for a weak phone, the second for an ordinary one, the third for a computer and the last for a strong one. */
 export const pick=(weak,middle,full,best=full)=>light?weak:medium?middle:ultra?best:full;
 
 /** Next time one level lower, for a week. */
-export const rememberSlow=()=>{try{localStorage.setItem(touch?light?POOR:KEY:ultra?KEY:medium?LONGER:LONG,Date.now())}catch{}};
+export const rememberSlow=()=>{try{const now=Date.now();localStorage.setItem(touch?light?POOR:KEY:ultra?KEY:medium?LONGER:LONG,touch&&light?fallAt(tooSlowAt(POOR),now):now)}catch{}};
 /**
  * Counts driving time that is not smooth: under 48 frames a second on a screen that is known to show 60, otherwise under 27, as phones
- * that save power show only 30. After half a minute of it the next start has the next lower graphics, for a week. By then the picture
+ * that save power show only 30. After half a minute of it the next start has the next lower graphics, for a week (a phone at first for a day). By then the picture
  * and the view have already given what they can, see quality.js. Ultra graphics go back to the ordinary ones already under 42.
  * `screen` is how many frames a second the screen shows, 0 when nobody knows.
  */

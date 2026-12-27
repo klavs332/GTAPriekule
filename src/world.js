@@ -16,8 +16,9 @@ import {ground,ready} from './ground.js';
 import {groundSheets} from './ground-painter.js';
 import {garageStudio} from './garage-studio.js';
 import {lights,skyTexture} from './light.js';
-import {packNormals,packSky,standStill} from './memory.js';
+import {packNormals,slimTown,packSky,standStill} from './memory.js';
 import {hazeEnd,sight} from './haze.js';
+import {paging} from './paging.js';
 import {bladeView} from './in-view.js';
 import {isLandmark} from './landmarks.js';
 import {landmarkOf} from './ahead.js';
@@ -37,7 +38,7 @@ import {xbox} from './xbox.js';
 import {ios17} from './graphics-choice.js';
 import {basicRenderer,simpleTree} from './basic-renderer.js';
 import {gameContext} from './webgl.js';
-import {level,light,medium,pick,poor,rememberSlow,slowWatch,touch,ultra,plus} from './device.js';
+import {level,light,medium,pick,poor,rememberSlow,slowWatch,touch,ultra,plus,apple,crisp} from './device.js';
 import {haunt,peers} from './peers.js';
 import {everyOutfit} from './outfits.js';
 import {beamHaze} from './beam-haze.js';
@@ -82,7 +83,7 @@ import {liepajasYards} from './liepajas-yards.js';
 import {streetLife} from './street-life.js';
 import {greenery} from './greenery.js';
 import {juduKapi} from './judu-kapi.js';
-import {CALM,effectSwitch,pictureFor,pictureQuality,viewShare} from './quality.js';
+import {CALM,CRISP,effectSwitch,pictureFor,pictureQuality,viewShare} from './quality.js';
 import {postEffects} from './post.js';
 import {soften} from './post-fine.js';
 import {passersBy} from './life-models.js';
@@ -231,6 +232,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  packNormals(scene);standStill(scene);const thin=hazeEnd(scene),lawn=bladeView(scene);
  const checkpoint=gates(scene),debris=fragments(scene),accident=crashView(scene,{reducedMotion}),leap=leapView(),splash=splashes(scene);
  const tornitis=towerFall(scene,sites.find(m=>m.name==='Pils tornītis'));
+ slimTown(scene);
+ const pages=basicView?null:paging(scene,{late:()=>updates[0].anew()});await pages?.save(()=>step(.67));
  const radar=document.getElementById('mini');
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
  // On a strong computer the mirrors are as sharp as the screen shows them, and bright lamps and dark nights keep their shades.
@@ -373,7 +376,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let half=1;const paces=new Map(); // half: the share of 60 frames that a phone means to show, paces: what it has found out about each pace of its screen
  /** `screen` is how many frames a second the screen shows, when the player wants them all, or CALM for few. Otherwise 0. `every`: see pictureFor(). */
  function aim(screen=0,every=1){
-  const {key,lowest,rate}=pictureFor(poor?'poor':level,screen,ultra,!touch,plus,every);spared=screen===CALM;
+  const known=pictureFor(poor?'poor':level,screen,ultra,!touch,plus,every),{rate}=known,key=known.key+(crisp?'.asais':''),lowest=crisp?known.lowest*1.5/CRISP:known.lowest;spared=screen===CALM;
   let own=touch&&paces.get(key);
   if(!own){
    let known;try{known=Number(localStorage.getItem(key))||1}catch{}
@@ -403,7 +406,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   shape=width/height;
   // The middle of a bent picture is spread out, so a strong card draws it finer.
   const finer=ultra?sharper(shape,seat.curve):1;
-  const ratio=Math.min(scale*finer,pick(poor?1.25:1.5,2,1.65,2),Math.sqrt(pick(touch?poor?480000:900000:poor?700000:1200000,touch?1200000:1700000,2350000,finer>1?10400000:8400000)/(width*height)));
+  const ratio=Math.min(scale*finer,pick(poor?1.25:crisp?CRISP:1.5,2,1.65,2),Math.sqrt(pick(touch?poor?480000:crisp?1100000:900000:poor?700000:1200000,touch?1200000:1700000,2350000,finer>1?10400000:8400000)/(width*height)));
   post.scale=post.reconstruct?quality.value:1;
   renderer.setDrawingBufferSize(width,height,post.reconstruct?ratio:ratio*quality.value); // both at once: each on its own makes the picture anew
   tall=post.scale*renderer.domElement.height;
@@ -567,7 +570,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const leaping=leap.step(real,car,!!fall||reducedMotion||!!reel||inspecting||services.boxes.filming),under=fall?null:sinking(car),behind=backward&&!fall&&!leaping&&!under&&!reel&&!inspecting&&!services.boxes.filming,inside=!!reel||(cockpit()&&!fall||!!fall&&accident.within)&&!leaping&&!under&&!behind; // it is seen from outside as it goes down
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   camera.aspect=shape;
-  if(Math.abs(speed)>1&&!spared)watch(real*half,shows);
+  if(Math.abs(speed)>1&&!spared)watch(apple&&quality.capped?1/60:real*half,shows); // an iPhone that saves its battery shows 30, whatever is drawn
   if(dt>0&&Math.abs(speed)>1&&farther.frame(real,quality.spent))sight.goal=farther.value;
   if(dt>0&&Math.abs(speed)>1&&quality.frame(real)){
    perf.event('izšķirtspēja',quality.value.toFixed(2));post.enable(effects(quality.value));resize();land.grass(quality.value);
@@ -577,7 +580,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   else for(const f of updates)f(x,z);
   perf.to('kamera un auto');
   for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
-  thin(x,z);
+  thin(x,z);pages?.update(x,z);
   checkpoint(next);arrows.update(course,car);barriers(drift?.walls,car);crowd(drift,car);
   const f=Math.sin(dir),g=-Math.cos(dir),v=Math.abs(speed);
   const [frontAxle,rearAxle]=size?auto.axles:[-1.35,1.35];
@@ -926,7 +929,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   took.first=performance.now()-drawing;prepare.keep();for(const auto of cars)auto.dispose();cars.length=0;
   // The first look at a wood or a workshop would otherwise wait for its pictures.
   if(!light){const all=new Set();scene.traverse(o=>{for(const m of [].concat(o.material||[],o.customDepthMaterial||[]))all.add(m)});let n=0;for(const _ of upload([...all]))if(n++%12===11)await step(.98)}
-  await sitInside();unveiled=true;
+  await sitInside();unveiled=true;pages?.begin(car.x,car.z);
   // From here on somebody is driving: a jump to the start of a race must not stop the picture.
   land.gently(gentle=true);return took;
  }
@@ -942,7 +945,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   reel=next;orbit=lift=0;drag=null;inspecting=showing=false;mirrorTime=Infinity;post.lens=next?next.lens:seat.curve?lens:null;
  }
  let before=0;
- return {basicView,/** The player looks at his car from all sides. */get looking(){return inspecting},/** On a computer: he drives before the shaders of all the other cars are there. */get early(){return !touch&&!xbox&&!light&&known.size<outfits.length},/** Below 1 a leap is shown in slow motion. */get rate(){return leap.rate},film,bend:shown.bend,seat:()=>auto,peer:id=>company.shape(id),
+ return {basicView,/** Whether the houses he may see from here are back in memory, see paging.js. */get near(){return !pages||pages.ready},pages,/** The player looks at his car from all sides. */get looking(){return inspecting},/** On a computer: he drives before the shaders of all the other cars are there. */get early(){return !touch&&!xbox&&!light&&known.size<outfits.length},/** Below 1 a leap is shown in slow motion. */get rate(){return leap.rate},film,bend:shown.bend,seat:()=>auto,peer:id=>company.shape(id),
   /** Into the driver's seat for the race after a scene, and out of it again to the view the player had. */
   sit(on){if(on)mode=1;else if(before!==null)mode=before;if(!on)before=null},
   crash,overturn,crashHits:accident.hits,crashRunUp:accident.runUp,get crashing(){return accident.progress},wreck,

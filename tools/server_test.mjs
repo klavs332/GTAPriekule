@@ -363,8 +363,8 @@ test('Track races lock the class and give everyone the same garage deadline befo
     const start=await a.get(is('rs'));assert.equal(start.drive,'AWD');
     assert.deepEqual(start.in.map(p=>p[2]).sort(),['audi80','s4']);assert.equal(start.n,(await b.get(is('rs'))).n);
     a.send({t:'rq',no});b.send({t:'rq',no});await a.get(m=>m.t==='rr'&&m.end);
-    a.send({t:'rn',r:'ligo5',drive:'RWD',kind:'bmw'});
-    const other=await b.get(m=>m.t==='rn'&&m.r==='ligo5');
+    a.send({t:'rn',r:'jauna1',drive:'RWD',kind:'bmw'});
+    const other=await b.get(m=>m.t==='rn'&&m.r==='jauna1'); // a track that the server has never heard of
     b.send({t:'rj',no:other.no,kind:'m4'});await a.get(m=>m.no===other.no&&m.in.length===2);
     a.send({t:'rg',no:other.no});await b.get(m=>m.no===other.no&&m.pick);b.ws.close();
     assert.equal((await a.get(is('rx'))).no,other.no);

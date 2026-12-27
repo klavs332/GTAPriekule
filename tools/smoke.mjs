@@ -42,6 +42,17 @@ if(location.hash==='#test')localStorage.setItem('priekule.motionBlur','55');
 // Nobody unexpected in the way.
  localStorage.setItem('priekule.satiksme','ne');
  window.requestAnimationFrame=f=>{captured=f;return 1};
+// The frames come without a pause here, so nothing the browser hands over later would ever arrive. The shapes of far places, see
+// src/paging.js, are therefore given back at once.
+{const Plain=window.Blob,at=v=>({then(f){f?.(v);return this},catch(){return this},finally(f){f();return this}});
+ window.Blob=class extends Plain{
+  constructor(parts,options){super(parts,options);if(!options&&parts?.length&&parts.every(ArrayBuffer.isView))this.shape=parts}
+  arrayBuffer(){
+   if(!this.shape)return super.arrayBuffer();
+   const all=new Uint8Array(this.size);let n=0;for(const p of this.shape){all.set(new Uint8Array(p.buffer,p.byteOffset,p.byteLength),n);n+=p.byteLength}
+   window.shapesBack=(window.shapesBack||0)+1;return at(all.buffer);
+  }};
+}
 // For #sture: a wheel that takes USB standard forces, and turns when it is pushed.
 const ffbWheel={level:0,running:false,sent:0};
 if(location.hash==='#sture'){

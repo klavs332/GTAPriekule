@@ -7,6 +7,8 @@ export const pictureSettings={
  full:{key:'priekule.kvalitate',lowest:.55,rate:60},
  ultra:{key:'priekule.kvalitate.ultra',lowest:.5,rate:60}
 };
+/** Points of the picture to one of the page on a newer iPhone. It may go as coarse as the others, see world.js. */
+export const CRISP=1.75;
 /** The choice of a computer with a fast screen. Its size is remembered separately. */
 export const FAST=140;
 /** The choice of a computer that should work less: every other picture of an ordinary screen. */
@@ -93,6 +95,8 @@ export function pictureQuality(lowest,known=1,rate=60){
   get value(){return value},
   /** Fewer pixels cannot help any further: it is at the end of its way, or they do not matter. */
   get spent(){return !!useless||value<=lowest+.001},
+  /** The screen itself shows no more than 30: fewer pixels have changed nothing. */
+  get capped(){return !!useless&&Math.abs(useless.mean*30-1)<.06},
   /** Call with the length of every frame while driving. True when the size has changed. */
   frame(dt){
    times.push(dt);if(times.length<WINDOW)return false;

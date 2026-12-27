@@ -256,3 +256,7 @@ test('temporal samples reproject the previous view, leave the camera intact and 
  camera.rotation.y=1;render(false);
  taa.free();taa.prepare(800,450);assert.equal(render(false).image.width,800);taa.free();
 });
+test('a phone that saves power shows 30 whatever is drawn, and that is not slowness',()=>{
+ const saving=pictureQuality(.7);play(saving,pixels(.005),60,1/30);assert(saving.capped);
+ const slow=pictureQuality(.7);play(slow,pixels(.05),60);assert(!slow.capped);
+ const fast=pictureQuality(.7);play(fast,pixels(.005),60);assert(!fast.capped)});
