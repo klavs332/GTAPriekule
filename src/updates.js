@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.465',date:'28.12.2026.',title:'Līgo vaļņi auto piebremzē, nevis palīdz',changes:[
+  ['Līgo trases vaļņi',
+   'Zemes vaļņi un riepu sienas tagad auto nedaudz piebremzē',
+   'Braukt gar valni ar pilnu gāzi vairs nav izdevīgi',
+   'Tāpat ir arī Vecpils autokrosā']
+ ]},
  {version:'0.464',date:'28.12.2026.',title:'Subaru uz māla vairs neiet taisni ārā no līkuma',changes:[
   ['Subaru Impreza klausa stūrei',
    'Uz māla Vecpilī auto vairs neiet taisni ārā no līkuma, kad atlaid gāzi un griez',
