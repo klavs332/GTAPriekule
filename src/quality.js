@@ -49,13 +49,14 @@ export function screenWatch(){
  * Even frames on a phone. When it cannot keep up, some frames stay on the screen for one tick and some for two, and that
  * trembles more than fewer frames that all stay equally long. The phone gets less hot as well. A screen of 120 or 144 goes down to a half,
  * and so does one of 90, but only when fewer pixels are of no more use (`spent`): half of 90 is a good deal less than half of 120.
- * `last`: the cheapest graphics have nothing lighter below them, so they may go down to 30, also on a screen of 60.
+ * `last`: the cheapest graphics have nothing lighter below them, so they may go down to 30, also on a screen of 60. For any other level
+ * settle() says the same: it was too slow for half a minute, and the lighter one only comes with the next start.
  * `desk`: a computer. A short burst or one late frame in eight is hardly seen there, so it takes more to slow it down, and never below 60.
  */
 export function evenPace(last=false,desk=false){
  let every=1,drawn=null,times=0,late=0;
  // Many phones change between 90 and 60 by themselves, to save power or for a menu, so the frames tell: null until they have.
- let called=null,full=0,longer=0,ninety=null;
+ let called=null,full=0,longer=0,ninety=null,quick=false;
  const is90=screen=>ninety??brisk(screen);
  const shows=screen=>screen>100?screen:is90(screen)?90:60;
  let seen=[],found=0; // a computer: the short times between two calls, and how many frames a second they tell of
@@ -66,6 +67,9 @@ export function evenPace(last=false,desk=false){
   get every(){return every},
   /** How many frames a second the screen of `screen` shows just now. */
   shows,
+  settle(){last=true},
+  /** Frames of a sixtieth or less have come while driving, so the screen shows at least 60, also when no menu has measured it. */
+  get quick(){return quick},
   /** The next frame does not follow on the last one: there was a menu, or the car stood still. */
   rest(){drawn=called=null},
   /** Whether to draw now. `screen` is how many frames a second the screen shows, `spent` whether fewer pixels are of no more use. */
@@ -80,7 +84,7 @@ export function evenPace(last=false,desk=false){
    if(!fast){
     const ticks=called===null?0:(now-called)*.09;called=now;
     if(ticks>.85&&ticks<1.25)full++;else if(ticks>1.35&&ticks<1.65)longer++;
-    if(full+longer>=90){const was=is90(screen);ninety=full>longer;if(ninety!==was)turn(1);full=longer=0}
+    if(full+longer>=90){const was=is90(screen);ninety=full>longer;if(ninety!==was)turn(1);full=longer=0;quick=true}
    }
    const rate=shows(screen);if(rate===60&&!last)return true;
    const tick=1000/rate,gone=drawn===null?Infinity:now-drawn;
