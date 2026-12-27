@@ -780,7 +780,17 @@ function test(){
    press('Escape');check(!el('menu').hidden&&el('menu').scrollHeight===el('menu').clientHeight,'pause without scrolling');
    el('goStory').click();check(!el('story').hidden&&el('storyList').children.length>14&&/ no /.test(el('storyCount').textContent),'the story '+el('storyList').children.length+' '+el('storyCount').textContent);press('Escape');
    el('goSettings').click();check(!el('settings').hidden&&!el('keyHelp').open,'settings');
-   {const loop=captured;for(const b of document.querySelectorAll('#settingsTabs button')){b.click();check([...el('settingsBody').children].filter(s=>s.getClientRects().length).every(s=>s.dataset.on===b.dataset.tab)&&el('settingsBody').clientHeight>200,'part of the settings '+b.dataset.tab)}captured=loop} // the driver's view asks for a picture of its own
+   {const loop=captured;
+    for(const b of document.querySelectorAll('#settingsTabs button')){
+     b.click();
+     check([...el('settingsBody').children].filter(s=>s.getClientRects().length).every(s=>s.dataset.on===b.dataset.tab)&&el('settingsBody').clientHeight>200,'part of the settings '+b.dataset.tab);
+     if(b.dataset.tab==='grafika'){
+      const [prev,next]=el('graphics').querySelectorAll('button'),value=el('graphicsValue'),before=value.textContent;
+      next.click();check(value.textContent!==before,'next graphics level');
+      prev.click();check(value.textContent===before,'back to the selected graphics level');
+     }
+    }
+    captured=loop} // the driver's view asks for a picture of its own
    {
      const volume=el('volume'),to=v=>{volume.value=v;volume.dispatchEvent(new Event('input'));volume.dispatchEvent(new Event('change'))},icon=()=>el('speaker').querySelector('use').getAttribute('href');
      check(volume.value==='100','full volume at first');to(40);
@@ -825,7 +835,11 @@ function test(){
    press('KeyM');el('exitRace').click();check(el('race').hidden,'exit');
    press('KeyN');check(el('volume').value==='0','N is silence');
    press('KeyN');check(el('volume').value==='40','N returns to the chosen volume');
-   press('Escape');el('speaker').click();check(!el('volumeBox').hidden&&el('volumeQuick').getClientRects().length>0,'the sliders in the menu');el('speaker').click();check(el('volumeBox').hidden,'and away');press('Escape');
+   press('Escape');el('menuMore').querySelector('summary').click();
+   check(el('menuMore').open&&el('speaker').getClientRects().length>0,'the speaker is in More');
+   el('speaker').click();check(!el('volumeBox').hidden&&el('volumeQuick').getClientRects().length>0,'the sliders in the menu');
+   el('speaker').click();check(el('volumeBox').hidden,'and away');
+   press('Escape');check(!el('menuMore').open&&!el('menu').hidden,'back from More');press('Escape');
    check(el('load').hidden,'webgl');
    {
      // A drift between the barriers of the second field, straight into the first wall.

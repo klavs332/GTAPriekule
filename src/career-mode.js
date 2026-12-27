@@ -11,6 +11,7 @@ import {dyno} from './dyno.js';
 import {bosses,gatis,shops as talk,police as radio,pick,suits} from './dialogue.js';
 import {receiver} from './police-radio.js';
 import {police,units,LEVELS} from './police.js';
+import {badge} from './police-badge.js';
 import {damageCount,treesDown} from './impacts.js';
 import {HG,shops,nearShop,lotAt as placeAt} from './places.js';
 import {PACKED_ICE,iceWidth} from './gramzda-ice.js';
@@ -154,18 +155,15 @@ export function careerMode(host){
  }
  let busted=false;
  function paintPolice(){
-  // Before anyone is called, the bar shows how close it is.
-  const warned=!patrol.chasing&&!race&&patrol.heat>30;
   const message=patrol.chasing?scanner.text:'';
   $('dispatch').hidden=!message;
   if(message)write('transmission',message);
-  $('police').hidden=!patrol.chasing&&!warned;$('police').classList.toggle('warned',warned);
+  const said=badge(patrol,!!race,host.metres);
+  $('police').hidden=!said;if(!said)return;
+  if($('police').dataset.state!==said.state){$('police').dataset.state=said.state;$('policeIcon').setAttribute('href','#police-'+said.state)}
   write('policeLevel',patrol.chasing?'●'.repeat(patrol.level)+'○'.repeat(LEVELS.length-patrol.level):'');
-  if(warned){$('police').classList.remove('held');write('policeText','Kāds grib zvanīt');$('policeBar').style.transform='scaleX('+Math.min(1,patrol.heat/LEVELS[0]).toFixed(3)+')'}
-  if(!patrol.chasing)return;
-  const held=patrol.held>0;$('police').classList.toggle('held',held);
-  write('policeText',held?'Brauc prom!':!patrol.seen?'Tuvojas':patrol.out>0?'Gandrīz aizmuki':host.metres(patrol.distance));
-  $('policeBar').style.transform='scaleX('+(held?patrol.grip:patrol.escape).toFixed(3)+')';
+  write('policeText',said.text);write('policeMore',said.more);
+  $('policeBar').style.transform='scaleX('+said.bar.toFixed(3)+')';
  }
 
  // --- races
