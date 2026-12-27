@@ -214,7 +214,7 @@ const same=(a,b)=>{const x=Buffer.from(a,'hex'),y=Buffer.from(b,'hex');return x.
 // Cosmetic only. Match the same account keys as the save files; never publish email addresses.
 // What the pages get is the value: `true` is the golden DEV, 'cm' the green CM (src/name-badge.js). One account has one mark.
 const developers=["7d4bc54088a09817ea59688b398a5e0295fb4dd4e0ac5c129a19a40657ee5404","63b8e56bb21efcb67e2b7f51a831b61312d856a8e885c664c79ce6b477f0e75f","69658e741f29433f830cf63f0b2049a314f7b835320db9c762ebaf5b9b74f16c"];
-const managers=[];
+const managers=["22431843984a651fbf5a41ba5c2f3f3c2f6ce48e35e958d61acdc25e66863446"];
 const badged=new Map([...managers.map(key=>[key,'cm']),...developers.map(key=>[key,true])]);
 export function accounts(folder,badges=badged){
   const tickets=new Map();
