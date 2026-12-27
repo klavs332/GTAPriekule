@@ -43,6 +43,7 @@ Pārlūks progresu glabā katrai adresei atsevišķi, tāpēc parasts redirect v
 
 - Ienākot pa veco saiti, pirms pārejas redz 5,6 s animāciju. Auto spēles kartē aizbrauc no vecās adreses ceļazīmes gar Zviedru vārtiem līdz jaunajai. Kartes fonu no `#front` attēla ieliek pārejas lapā, koordinātas metros atbilst `tools/start_map.mjs` laukumam. To izlaiž ar **Izlaist**, klikšķi uz adreses vai **Esc**. Ja ierīcē samazināta kustība, adresi rāda nekustīgi 2,2 s. Animācija ir pašā pārejas lapā un neprasa spēles failus.
 - Kas pirmo reizi atver uzreiz jauno adresi, vienreiz aiziet uz veco un atpakaļ bez animācijas (`/parcelt`). Ja vecā neatbild 3 s, spēle turpina bez tās.
+- Sākuma ekrāna ikona paliek vecajā adresē (`?ikona=1`) ar savu progresu un lietotnes logu, citādi `installed()` tur prasītu instalēt no jauna. Instalēta spēle jaunajā adresē uz veco arī neiet. iPhone katrai ikonai ir sava krātuve, tāpēc jaunā ikonā progress pats neatnāktu, vajag kontu.
 - Firefox saitē ņem līdz 1 MB. Ja ir vairāk, garākie spoki paliek vecajā adresē.
 - Ieslēdz `sudo sh server/domens.sh`, atceļ `sudo sh server/domens.sh atpakal`. Veco domēnu un tā sertifikātu patur.
 - Pārbaude: `node tools/testi.mjs move`.

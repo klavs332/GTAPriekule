@@ -684,11 +684,13 @@ function followRoad(still){
 
 /** A plain redirect would lose the progress of every guest, because the browser keeps it for each address apart. So this page
  * takes it along behind the #, where src/move-in.js picks it up. Nothing is erased here. Firefox takes links of up to 1 MB:
- * if there is more, the largest ghosts stay behind. */
+ * if there is more, the largest ghosts stay behind.
+ * An installed game stays here (`ikona`): elsewhere it would no longer count as installed, and a new icon on an iPhone starts empty. */
 export const movePage=(to,intro=true,map='')=>`<!DOCTYPE html><html lang="lv"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NFS Priekule</title><link rel="canonical" href="${to}/">
 ${intro?atlas(new URL(to).host,map):`<a id="a" href="${to}/">${to}</a>`}
 <script>(function(){
 var to=${JSON.stringify(to)},l=location,path=l.pathname+l.search,hash=l.hash,d={},i,k;
+if(l.pathname!=='/parcelt'&&(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches))return l.replace(path+(l.search?'&':'?')+'ikona=1'+hash);
 if(l.pathname==='/parcelt'){path=new URLSearchParams(l.search).get('uz')||'/';if(path[0]!=='/')path='/';i=path.indexOf('#');hash=i<0?'':path.slice(i);if(i>=0)path=path.slice(0,i)}
 try{for(i=0;i<localStorage.length;i++){k=localStorage.key(i);d[k]=localStorage.getItem(k)}}catch(e){}
 function text(){return new TextEncoder().encode(JSON.stringify({h:hash,d:d}))}
@@ -813,7 +815,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,pa
       // Chrome on Android renews the icon on the home screen when its address changes, so the address follows the picture.
       res.end((req.url==='/manifest.webmanifest?xbox'?XBOX_MANIFEST:MANIFEST).replace('/icon.png','/icon.png?'+assetId(page.icon).slice(0,8)));return}
     // Pages that are still open at the old address keep their connection and their files, only a new visit goes on.
-    if(move&&req.headers.host===move.from&&(url==='/'||url==='/Priekule.html'||url==='/parcelt')){
+    if(move&&req.headers.host===move.from&&(url==='/parcelt'||(url==='/'||url==='/Priekule.html')&&!new URLSearchParams(req.url.split('?')[1]).has('ikona'))){
       res.setHeader('Access-Control-Allow-Origin',move.to);res.setHeader('Cache-Control','no-store');
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(req.method==='HEAD'?undefined:movePage(move.to,url!=='/parcelt',page.map));return;
     }

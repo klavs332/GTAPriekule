@@ -7,7 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import vm from 'node:vm';
 import {createServer,MOVE,movePage} from '../server/server.mjs';
-import {ask,receive,OLD,NEW} from '../src/move-in.js';
+import {ask,plain,receive,OLD,NEW} from '../src/move-in.js';
 
 /** Like localStorage: the values are its own keys, the methods are not. */
 function box(values={},most=Infinity){
@@ -18,7 +18,7 @@ function box(values={},most=Infinity){
   return Object.assign(s,values);
 }
 /** Run the actual handover script. Only the visible visits should wait for the intro. */
-function leave(at,storage,{skip=false,still=false}={}){
+function leave(at,storage,{skip=false,still=false,icon=false}={}){
   const url=new URL(at,OLD),intro=url.pathname!=='/parcelt',link={},button={};
   const page=movePage(MOVE.to,intro),code=/<script>([\s\S]*)<\/script>/.exec(page)[1];
   assert.equal(page.includes('id="skip"'),intro);
@@ -31,8 +31,9 @@ function leave(at,storage,{skip=false,still=false}={}){
     location:{pathname:url.pathname,search:url.search,hash:url.hash,replace(u){to=u}},
     localStorage:storage,URLSearchParams,TextEncoder,btoa,
     document:{getElementById:id=>id==='a'?link:button},
-    matchMedia:()=>({matches:still}),setTimeout(fn,ms){timer=fn;delay=ms},clearTimeout(){timer=null}
+    navigator:{},matchMedia:q=>({matches:q.includes('standalone')?icon:still}),setTimeout(fn,ms){timer=fn;delay=ms},clearTimeout(){timer=null}
   });
+  if(icon){assert.equal(timer,undefined);return new URL(to,OLD)}
   if(intro){
     assert.equal(to,'');
     assert.equal(delay,still?2200:5600);
@@ -68,6 +69,13 @@ test('A first visit to the new address goes there and back',()=>{
   assert.equal(ask({origin:'http://localhost:8080',agent:'Firefox',storage:box()}),false);
   assert.equal(ask({origin:NEW,agent:'Firefox',storage:null}),false);
 });
+test('The game on the home screen stays where its progress is',()=>{
+  assert.equal(leave('/',box(old),{icon:true}).href,OLD+'/?ikona=1');
+  assert.equal(leave('/?ziema#boss',box(old),{icon:true}).href,OLD+'/?ziema&ikona=1#boss');
+  const at=(search,installed=false,origin=OLD)=>plain({origin,search,installed});
+  assert.equal(at('?ziema&ikona=1',true),null);assert.equal(at('?ziema'),null);assert.equal(at('?ikona=1',false,NEW),null);
+  assert.equal(at('?ikona=1'),'');assert.equal(at('?istaba=ABC&ikona=1'),'?istaba=ABC');
+});
 test('Never leads to a strange address',()=>{
   for(const uz of ['https://cits.lv/','//cits.lv/','@cits.lv','.cits.lv'])assert.equal(leave('/parcelt?uz='+encodeURIComponent(uz),box()).origin,NEW);
 });
@@ -99,6 +107,7 @@ test('The server sends on only from the old address, and only when told to',asyn
       for(const p of ['/','/Priekule.html?ziema']){
         assert.equal((await get(s,MOVE.from,p)).moved,!!move);
         assert.equal((await get(s,'nfspriekule.lv',p)).moved,false);
+        assert.equal((await get(s,MOVE.from,p+(p.includes('?')?'&':'?')+'ikona=1')).moved,false);
       }
       const there=await get(s,MOVE.from,'/parcelt');
       assert.deepEqual([there.code,there.cors],move?[200,MOVE.to]:[404,undefined]);
