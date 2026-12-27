@@ -529,13 +529,24 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null) {
       const mesh=new THREE.InstancedMesh(geometry,!bare?lod<2?solid:flat:lod<2?[solid,thin]:thinFlat,room(type,limits[lod]+BLEND/2+SPARE));
       if(bare)mesh.renderOrder=1.62-lod*.01; // from far to near
       mesh.customDepthMaterial=lod<2?solidShadow:flatShadow;
-      // Player-centred streaming handles culling. The sphere always passes the test,
-      // which still sorts the trees into the right shadow map.
-      mesh.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e5);
+      // Distant billboards turn in the shader and cover the whole neighbourhood.
+      if(lod===2)mesh.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e5);
       mesh.castShadow=lod!==1; // the middle ones stand beyond the town map, and the far map takes them anyway
       mesh.receiveShadow=lod===0||lod===1&&!light;
       add(mesh);
     }
+  }
+  // Bound the detailed trees as a group for each camera (including the sun).
+  // Allow for growth and wind in the vertex shader, even on a tilted trunk.
+  const crown=new THREE.Sphere();
+  function includeTree(mesh,index){
+    const g=mesh.geometry;
+    if(!g.boundingSphere)g.computeBoundingSphere();
+    mesh.getMatrixAt(index,matrix);
+    crown.copy(g.boundingSphere);
+    crown.radius+=.2;
+    crown.applyMatrix4(matrix);
+    mesh.boundingSphere.union(crown);
   }
   function refill(group,x,z){
     const {cells,meshes}=group,generation=++group.generation;
@@ -572,6 +583,11 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null) {
     for (const mesh of meshes) {
       mesh.visible = mesh.count > 0;
       if (!mesh.visible) continue;
+      if(!simple&&!mesh.geometry.attributes.plate){
+        mesh.boundingSphere??=new THREE.Sphere();
+        mesh.boundingSphere.makeEmpty();
+        for(let i=0;i<mesh.count;i++)includeTree(mesh,i);
+      }
       for (const attr of [mesh.instanceMatrix,mesh.instanceColor]) {
         attr.clearUpdateRanges();
         attr.addUpdateRange(0,mesh.count*attr.itemSize);
@@ -596,6 +612,8 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null) {
       for(let k=0;k<tree.count;k+=2){
         const mesh=tree.drawn[k],index=tree.drawn[k+1];
         mesh.setMatrixAt(index,tree.matrix);
+        // Keep the new pose inside until the next refill tightens the bounds.
+        if(!simple&&!mesh.geometry.attributes.plate)includeTree(mesh,index);
         mesh.instanceMatrix.addUpdateRange(index*16,16);
         mesh.instanceMatrix.needsUpdate=true;
       }
