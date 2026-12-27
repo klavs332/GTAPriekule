@@ -8,7 +8,7 @@ import {cluster,connectMirrors,mirrorGlass,wholePicture,windscreen} from './e90-
 
 // The driver's place of the M4. All panels, the wheel and the seats are those of the converted model;
 // the dials, the screen and the front of the climate control are drawn here.
-const AXIS=[-.371,.886,-.278],TILT=.36; // steering wheel: centre and lean
+const AXIS=[-.371,.904,-.285],TILT=.36; // steering wheel: centre of the rim, 19 mm above the emblem, and lean
 
 // Windscreen [y,z below, y,z above], waistline and roof rail [y, half width].
 const shell={screen:[.960,-.875,1.330,-.19],belt:[.925,.79],rail:[1.30,.60],roof:1.38,post:.47,rear:1.24,dash:[.95,-.50],glow:bmwSpill,cluster:[-.369,.94,-.51]};
@@ -49,6 +49,17 @@ function bonnetEnd(g){
  for(let i=0;i<ix.length;i+=3)if([0,1,2].every(k=>p.getZ(ix[i+k])<-.74&&p.getY(ix[i+k])<1.02))keep.push(ix[i],ix[i+1],ix[i+2]);
  g.setIndex(keep);return g;
 }
+/** The model keeps the leather on top of the steering wheel in one piece with the seats. `top` takes the triangles on the rim,
+ * in the place of the wheel, otherwise what remains for the seats. */
+function rimLeather(g,top){
+ const p=g.attributes.position,ix=g.index.array,keep=[],at=new T.Vector3(),v=new T.Vector3(),axis=new T.Vector3(...AXIS);
+ for(let i=0;i<ix.length;i+=3){
+  at.set(0,0,0);for(let k=0;k<3;k++)at.add(v.fromBufferAttribute(p,ix[i+k]));
+  at.divideScalar(3).sub(axis).applyAxisAngle(v.set(1,0,0),TILT);
+  if((Math.hypot(at.x,at.y)<.21&&Math.abs(at.z)<.03)===top)keep.push(ix[i],ix[i+1],ix[i+2]);
+ }
+ g.setIndex(keep);return top?g.toNonIndexed():g;
+}
 // The model has no trim between the frame of the side window and the headliner: [x,y,z] of both edges, from the pillar back.
 const RAIL=[[-.634,1.236,-.160],[-.622,1.264,-.100],[-.606,1.284,-.030],[-.592,1.306,.060],[-.583,1.325,.194],[-.576,1.335,.388],[-.572,1.336,.560],[-.572,1.332,.690],[-.590,1.313,.830],[-.598,1.294,.900]],
  ROOF=[[-.566,1.262,-.205],[-.546,1.296,-.150],[-.541,1.330,-.040],[-.532,1.350,.060],[-.522,1.367,.194],[-.514,1.379,.388],[-.511,1.379,.560],[-.512,1.371,.690],[-.519,1.358,.830],[-.524,1.350,.900]];
@@ -68,12 +79,14 @@ export function m4Cabin(parent,{inside,paint,spec,emblem,medal}){
  const mirror=mirrorGlass();dash.add(wholePicture(inside('lens').toNonIndexed()),mirror);
  const put=(role,mat,to=group)=>{const o=new T.Mesh(inside(role),mat);o.name='M4 '+role;to.add(o);return o};
  for(const [role,mat] of [['dash',m.charcoal],['panel',m.black],['console',m.black],['satin',m.satin],['inlay',m.satin],['door',m.leather],['leather',m.leather],['carpet',m.black],['frame',m.black],['housing',paint]])put(role,mat);
+ rimLeather(group.getObjectByName('M4 leather').geometry,false);
  slimStem(put('lining',m.pillar).geometry);for(const side of [-1,1])add(rail(side),m.pillar);
  const end=new T.Mesh(bonnetEnd(inside('paint','cabin')),paint);end.name='M4 bonnet';group.add(end);
  const wheel=new T.Group();group.add(wheel);wheel.position.set(...AXIS);wheel.rotation.x=-TILT;wheel.name='M4 wheel';
  const turn=new T.Group();wheel.add(turn);
  for(const [role,mat] of [['steer',m.leather],['pad',m.black],['spoke',m.satin],['keys',m.black]])put(role,mat,turn).geometry.translate(...AXIS.map(v=>-v)).rotateX(TILT);
- const badge=new T.Mesh(medal(.022,40),emblem);badge.position.set(0,.006,.052);turn.add(badge);
+ const top=new T.Mesh(rimLeather(inside('leather'),true).translate(...AXIS.map(v=>-v)).rotateX(TILT),m.leather);top.name='M4 wheel top';turn.add(top);
+ const badge=new T.Mesh(medal(.022,40),emblem);badge.position.set(0,-.013,.052);turn.add(badge);
  // The wide screen stands free on top of the dashboard. It and the middle panel are turned a little to the driver.
  const nav=navigation(),front=glowing(paintedLabel(1024,384,climate));
  box(m.black,[.016,1.001,-.5535],[.212,.084,.006],.003,[-.20,-.065,0,'YXZ']);
