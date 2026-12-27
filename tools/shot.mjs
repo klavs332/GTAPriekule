@@ -1,6 +1,6 @@
 // Renders pictures of the real game code in one headless browser session.
 //   node tools/shot.mjs tools/studio.js out-folder "car=bmw&angle=35" "car=golf&angle=200"
-//   node tools/shot.mjs tools/scenes.js out-folder "x=1&z=2&head=90" ...  (add season=winter as the first argument's query); barjeras=1..3 is the look of the barriers
+//   node tools/shot.mjs tools/scenes.js out-folder "x=1&z=2&head=90" ...  (add season=winter as the first argument's query)
 //   node tools/shot.mjs tools/car_look.js out-folder "model=.work/m4/m4.glb" "zebra=m4"
 // The page module exports `render(query) -> canvas`; every query is one PNG.
 import {build} from 'esbuild';
@@ -23,7 +23,7 @@ for(let turns=Number(process.env.SHOT_TURNS||0),k=0;turns;k=(k+1)%turns){
   if(free){slot.unref();break}
   await new Promise(r=>setTimeout(r,300+Math.random()*400));
 }
-const flags=[queries.map(q=>/barjeras=\d/.exec(q)?.[0]).find(Boolean),queries.some(q=>/season=winter/.test(q))&&'ziema',queries.some(q=>/season=december/.test(q))&&'decembris',queries.some(q=>/season=rain/.test(q))&&'lietus',queries.some(q=>/season=[a-z]*poor/.test(q))&&'atrs',queries.some(q=>/season=[a-z]*light/.test(q))&&'viegls',queries.some(q=>/iebuveta=1/.test(q))&&'iebuveta',queries.some(q=>/season=[a-z]*medium/.test(q))&&'videjs',queries.some(q=>/season=[a-z]*full/.test(q))&&'pilns',queries.some(q=>/season=[a-z]*ultraplus/.test(q))?'ultraplus':queries.some(q=>/season=[a-z]*ultra/.test(q))&&'ultra'].filter(Boolean).join('&');
+const flags=[queries.some(q=>/season=winter/.test(q))&&'ziema',queries.some(q=>/season=december/.test(q))&&'decembris',queries.some(q=>/season=rain/.test(q))&&'lietus',queries.some(q=>/season=[a-z]*poor/.test(q))&&'atrs',queries.some(q=>/season=[a-z]*light/.test(q))&&'viegls',queries.some(q=>/iebuveta=1/.test(q))&&'iebuveta',queries.some(q=>/season=[a-z]*medium/.test(q))&&'videjs',queries.some(q=>/season=[a-z]*full/.test(q))&&'pilns',queries.some(q=>/season=[a-z]*ultraplus/.test(q))?'ultraplus':queries.some(q=>/season=[a-z]*ultra/.test(q))&&'ultra'].filter(Boolean).join('&');
 const chrome=[process.env.CHROME,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','/opt/pw-browsers/chromium','/usr/bin/google-chrome'].find(p=>p&&fs.existsSync(p));
 fs.mkdirSync(folder,{recursive:true});
 const out=await build({stdin:{resolveDir:process.cwd(),contents:`
