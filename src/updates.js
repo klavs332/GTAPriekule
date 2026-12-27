@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.458',date:'27.12.2026.',title:'1.9 TDI brīvgaitā klusāks, visvairāk Golf 3',changes:[
+  ['Klusāks 1.9 TDI brīvgaitā',
+   'Golf 3 stāvot uz vietas ir daudz klusāks',
+   'Arī Golf 4 un Bora brīvgaitā vairs tik skaļi neklab',
+   'Uzspiežot gāzi, motors skan tikpat skaļi kā agrāk']
+ ],numbers:[['Golf 3 brīvgaitā','-21,8 dB','-32,8 dB'],['Golf 4 un Bora brīvgaitā','-24,2 dB','-31,2 dB']]},
  {version:'0.457',date:'27.12.2026.',title:'Starpposmu vārti stāv uz taisnas ielas, nevis krustojumā',changes:[
   ['Vārti vairs nestāv krustojumos',
    'Parka kvartālā dzeltenie vārti tagad stāv uz ielas pirms un pēc pagriezieniem, nevis krustojuma vidū',
