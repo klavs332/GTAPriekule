@@ -38,6 +38,7 @@ Xbox režīmā `src/loader.js` izvēlas `/manifest.webmanifest?xbox`. Ja pārlū
 Pārlūks progresu glabā katrai adresei atsevišķi, tāpēc parasts redirect viesiem to pazaudētu. Ar `PARCELTS=1` serveris vecajā adresē `priekule.autobums.lv` spēles vietā dod mazu lapu (`movePage` failā `server/server.mjs`). Tā paņem visu no pārlūka krātuves un aizsūta aiz saites `#`, ko serveris neredz. `src/move-in.js` jaunajā adresē to ieraksta, pirms kaut kas cits lasa krātuvi. Jau iesāktu karjeru vai kontu nepārraksta, un vecajā adresē nekas netiek dzēsts.
 
 - Kas pirmo reizi atver uzreiz jauno adresi, vienreiz aiziet uz veco un atpakaļ. Ja vecā neatbild 3 s, spēle turpina bez tās.
+- Sākuma ekrāna ikona paliek vecajā adresē (`?ikona=1`) ar savu progresu un pilnekrānu. iPhone katrai ikonai ir sava krātuve, tāpēc jaunā ikonā progress pats neatnāktu, vajag kontu.
 - Firefox saitē ņem līdz 1 MB. Ja ir vairāk, garākie spoki paliek vecajā adresē.
 - Ieslēdz `sudo sh server/domens.sh`, atceļ `sudo sh server/domens.sh atpakal`. Veco domēnu un tā sertifikātu patur.
 - Pārbaude: `node tools/testi.mjs move`.
