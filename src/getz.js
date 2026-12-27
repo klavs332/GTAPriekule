@@ -50,7 +50,7 @@ export function*buildGetz(remote=false,phone=false,color){
   return {pivot,rolling,front:z<0};
  }));
  const spec={track:TRACK,axles:AXLES,radius:RADIUS,drive:'front',dial:200,revs:tachometer('getz').top};
- const dash=remote?null:getzDash(chassis,spec,{redline:tachometer('getz').red,paint});
+ const dash=remote?null:yield*getzDash(chassis,spec,{redline:tachometer('getz').red,paint});
  const {front,rear,half}=dimensions.getz;yield*contactShadow(group,[-front,rear],half,spec);
  return {group,chassis,cabin,dash,wheels,lights:lamps,spec,rearView:rear+.08,paint:paint.color,street:null};
 }

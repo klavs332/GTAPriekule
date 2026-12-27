@@ -411,8 +411,8 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
  yield*inside.steps();
  }
  if(remote)return yield*complete(null);
- const dash=touring?.cabin?touring.cabin(chassis,spec,{paint}):e46?e46Interior(chassis,spec,{kind,paint}):
-  vwDash(chassis,spec,{paint});
+ const dash=touring?.cabin?yield*touring.cabin(chassis,spec,{paint}):e46?yield*e46Interior(chassis,spec,{kind,paint}):
+  yield*vwDash(chassis,spec,{paint});
  return yield*complete(dash);
  function*complete(dash){
  const lod=detail.grid<1?1:0;
