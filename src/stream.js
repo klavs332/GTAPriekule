@@ -3,7 +3,7 @@
 // for the self-contained page, and share a single request per part.
 // The developer tools bundle the same imports as ordinary byte arrays
 // and URLs. Only the server-backed build needs to wait for them.
-import {inflateSync} from 'three/examples/jsm/libs/fflate.module.js';
+
 export const asset=file=>file?.load?file.load():file;
 
 function decode(text){
@@ -97,7 +97,7 @@ export function library(parts,fetchFile=fetch){
   if(!part.bytes){
    if(!part.textContent)throw Error('Trūkst faila '+name);
    part.bytes=decode(part.textContent);
-   if(part.dataset.packed)part.bytes=inflateSync(part.bytes,{out:new Uint8Array(part.size)});
+   if(part.dataset.packed)part.bytes=globalThis.inflatePart(part.bytes,{out:new Uint8Array(part.size)});
    part.textContent='';
   }
   // A car shares a buffer with its shadows. Avoid a second large
