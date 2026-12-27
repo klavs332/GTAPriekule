@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.334',date:'27.12.2026.',title:'Audi A4 B6 2.5 TDI V6 taisnās izplūdes skaņa gaitā',changes:[
+  ['Audi A4 B6 2.5 TDI V6',
+   'Ar taisno izpūtēju sešinieks tukšgaitā rūc dziļāk. Ieskrienoties tonis mainās līdz ar slodzi, bet pēc gāzes atlaišanas īsi dzirdama turbīna',
+   'Rūpnīcas izpūtējam paliek iepriekšējā skaņa']
+ ]},
  {version:'1.333',date:'27.12.2026.',title:'Naudu par bosa sacīkstēm ieskaita, kad viņš pārspēts visās',changes:[
   ['Nauda par bosu cīņām',
    'Naudu par bosa sacīkstēm dabū tikai tad, kad viņš pārspēts visās savās trasēs',
