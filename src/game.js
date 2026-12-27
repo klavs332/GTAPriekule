@@ -80,6 +80,7 @@ import {saves} from './saves.js';
 import {ownError,retries,within} from './own-error.js';
 import {savesMenu} from './saves-menu.js';
 import {account} from './account.js';
+import {physics} from './fizika.js';
 import {accountMenu} from './account-menu.js';
 import {leaderPanel} from './leaders.js';
 import {pageId,watchPlayers} from './live.js';
@@ -940,7 +941,8 @@ async function run(){
  }
  function endSlide(keep){
    const s=slideRun,points=Math.round(s.points);
-   if(keep&&points>=60){
+   if(keep&&points>=60&&lab.on)notify('Drifts '+points+' · ar savu fiziku neskaitās',2600);
+   else if(keep&&points>=60){
      const record=points>s.best;
      if(record){s.best=points;save(driftKey,points)}
      const pay=mode.testing||mode.trying?0:mode.life.drift(car.kind,points);
@@ -1042,6 +1044,8 @@ async function run(){
    chosen(id){save('car',id);net.car(id);showGarage()},
    tip:id=>guide.tip(id),ended:()=>guide.first()});
  const occupied=()=>loading||story.active||film.active||race||mode.racing||mode.trying||mode.testing||mode.scene||mode.chasing||mode.choosing||mode.parked;
+ // The physics panel of one account, see fizika.js.
+ const lab=physics({car,free:()=>roaming()&&!mode.chasing&&!mode.group,ground:()=>surface().type,snow:winter,name:id=>garage.find(g=>g.id===id)?.name||'Vespa',wheel:()=>rig.on,read,save,notify,hud:$('hud')});
  // Marta, who shows a new player round. She is silent while anything else goes on.
  let views=0;
  const guide=tourMode({map,steer:()=>ways.find(w=>w.id===steer.way)?.sign,sound,read,save,notify,metres,story:()=>story,button:n=>{const a=padActions.find(a=>a.keys[0]===n);return a?padBinds.label(a.id):labels(pad.id)[n]},key:letter=>binds.label(actions.find(a=>a.keys[0]==='Key'+letter).id),lead:id=>mode.lead(id),reveal:e=>mode.reveal(e),
@@ -1327,7 +1331,7 @@ async function run(){
    // Arrows, Enter and Backspace in an open panel, see pad-menu.js.
    const open=paused||(mode.scene?'win':'');
    if(open&&menus.key(e,open)){e.preventDefault();wake();wakeSound();return}
-   if((e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement)&&e.code!=='Escape'&&!e.target.closest('#volumeBox')&&!((e.target===blur||e.target.closest('#volumeSetting,#mixMore'))&&binds.action(e.code)==='pause'))return;
+   if((e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement)&&e.code!=='Escape'&&!e.target.closest('#volumeBox,#fizika input')&&!((e.target===blur||e.target.closest('#volumeSetting,#mixMore'))&&binds.action(e.code)==='pause'))return;
    const k=e.code,act=binds.action(k);
    // Such keys would scroll the page, search it or open the browser's help.
    if(act||!paused&&(k.startsWith('Arrow')||k==='Space'))e.preventDefault();
@@ -1359,6 +1363,7 @@ async function run(){
    if(k==='Escape'&&paused==='menu'&&closePauseDetails())return;
    if(k==='Escape'&&paused==='settings')return panel('menu');
    if(k==='Escape'||act==='pause')return panel(paused?'':'menu');
+   if(!paused&&lab.key(k)){e.preventDefault();return}
    if(act==='spot')return reportPlace();
    if(act==='fps')return switchRate();
    if(act==='map')return toggleMap();
@@ -1444,7 +1449,7 @@ async function run(){
      let struck=0;
      if(mode.parked||story.rolling||gone);
      else if(sinking(car))gone=sink(car,t);
-     else struck=drive(t,mode.rolling&&!story.held?mode.rolling:mode.held||story.held?mode.drag?{...braked,rev:travel(input.forward)}:mode.revs&&!story.held?{...braked,forward:input.forward}:braked:input);
+     else struck=lab.drive(()=>drive(t,mode.rolling&&!story.held?mode.rolling:mode.held||story.held?mode.drag?{...braked,rev:travel(input.forward)}:mode.revs&&!story.held?{...braked,forward:input.forward}:braked:input));
      if(!mode.parked&&!story.rolling&&plunge(car)){
        const hard=Math.min(1,.35+car.sink.speed/22);
        towed=mode.life.tow(TOW);sound.splash(hard);if(!calm)pad.rumble(hard);endSlide(false);
@@ -1484,7 +1489,7 @@ async function run(){
    if(car.leap){
      const {metres:far,time}=car.leap;car.leap=null;
      if(far>=5){
-       const best=Number(read('leciens'))||0,record=far>best;if(record)save('leciens',far.toFixed(1));
+       const best=Number(read('leciens'))||0,record=far>best&&!lab.on;if(record)save('leciens',far.toFixed(1));
        notify((record?'Jauns lēciena rekords! ':'Lēciens ')+far.toFixed(1).replace('.',',')+' m · '+time.toFixed(1).replace('.',',')+' s',2600);
      }
    }
@@ -1518,7 +1523,7 @@ async function run(){
      sound.rollover(blow);
      if(!calm)pad.rumble(blow.strength);
    }
-   perf.to('rādītāji');meters(s,sound);driftMeter();timed();recorder.tick();
+   perf.to('rādītāji');meters(s,sound);driftMeter();lab.paint(now);timed();recorder.tick();
    if(cover.on)idleSince=0,cover.step(now,false);else $('load').hidden=true;
    perf.to('darbi stāvot');world.rest(Math.abs(car.speed)<.2&&!car.gas&&!input.forward&&!occupied());perf.end();
    requestAnimationFrame(frame);
@@ -1567,6 +1572,7 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
  // The click on the start page counts as the tap that lets a page play sounds.
  if(front)wakeSound();
  if(reel){if(!film.play(reel,{done:home}))return home();globalThis.filmTool?.(film,()=>{world.beginFrame?.();setHour(film.hour);world.draw(1/24,surface().type,null,0,0,mode.others())},()=>mode.others().every(o=>world.peer(o.id)?.group.visible))}else story.open();
+ konts.physics?.().then(ok=>ok&&lab.allow());
  loading=false;$('hud').inert=false;frame(0);simulation.reset();$('loadTime').textContent=loadSays(performance.now()-began,{...took,town:took.began-began,hidden:unseen.time(),before:front?.ready,unseen:front?.unseen});
  globalThis.loadBackground?.();front?.done();
  underway();

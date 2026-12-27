@@ -17,6 +17,8 @@ dry[CLAY]={mu:.845,soft:1.35,roll:1.45,slide:1.05};
 snowy[CLAY]=snowy[1];
 // The scraped surface is rougher than wind-polished pond ice.
 snowy[PACKED_ICE]={...snowy[3],mu:.32};
+/** Both tables, for the panel in fizika.js. Outside it nothing changes them. */
+export const grounds={dry,snowy};
 const onIce=surface=>surface===3||surface===PACKED_ICE;
 /** What these tyres hold on this ground: asphalt, gravel, grass, packed clay and in winter ice. A bought set, see tuning.js,
  *  has in `tyre.on` how many times more than the factory one, for every ground, `dry` and under `snow`. */
@@ -86,6 +88,8 @@ const FLIP={wait:.12,rise:.12,least:.3,far:.3,ring:2,stay:.4};
 // themselves, `most` radians at the utmost. Only while the tail still runs away, faster than `runs[0]` rad/s and fully at `runs[1]`, he also
 // eases off the throttle: over `over` radians more the wheelspin falls to `least` of it. In a slide that is held the engine sings on.
 const CATCH={feel:.3,from:[.8,.2],ring:7,steer:.8,most:.3,over:.3,least:.25,runs:[.2,.8]};
+/** What the driver does for the player in every car, for fizika.js like `grounds`. */
+export const aids={SLIDE,PART,FEATHER,FLIP,CATCH,VERGE};
 const watts=new WeakMap();
 /** Peak engine power per kilo of car, W/kg. */
 function punch(spec){
@@ -170,6 +174,9 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const hands=spec.coupling&&(!input.racing&&!input.patrol&&spec.coupling.player||spec.coupling),play=hands&&(snow||p.thrown?hands.snow:loose?hands.gravel:hands.dry);
  const speed=Math.hypot(u,w);
  const {length:L,a,b,height:h}=M,m=M.kg;
+ // What presses the car down beside its weight: the air, `press` times the weight at 200 km/h, and a made-up pull of `load` g.
+ // No car of the game has either, see fizika.js. The tyres take it like weight, but the car gets no heavier to move.
+ const down=A.press||A.load?m*G*((A.press||0)*u*u/3086+(A.load||0)):0,noseDown=A.pressFront??b/L,held=1+down/(m*G);
  // With his own gear lever (input.gear) the player has a brake that only brakes, and may use both
  // pedals at once. Otherwise the gearbox shifts by itself and the brake is also the way back.
  const clutch=clamp(((input.clutch||0)-.25)/.5,0,1);
@@ -185,7 +192,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const revving=input.rev!=null;
  if(revving)p.start=null;
  const mu0=(muF+muR)/2,peakF=T.front*groundF.soft,peakR=T.rear*groundR.soft;
- const own=input.wheel!=null,turn=own?input.wheel:+input.right- +input.left,lock=Math.min(.61,L*mu0*G/Math.max(1,speed*speed)+peakF*spec.steering.past);
+ const own=input.wheel!=null,turn=own?input.wheel:+input.right- +input.left,lock=Math.min(.61,L*mu0*G*held/Math.max(1,speed*speed)+peakF*spec.steering.past);
  const pressed=revving?input.rev:manual?(e.gear<0&&u<-7?0:+input.forward||0):poised?asked:wants?(input.back&&u<-7?0:asked):0;
  // The player's foot on a part of the throttle, see PART. On snow the engine breaks the tyres loose without this.
  const partly=pressed<1&&!!input.forward&&!input.back&&!c.braking&&!revving&&!poised&&!input.racing&&!input.patrol&&(spec.drive==='rear'||!!spec.coupling);
@@ -388,8 +395,8 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   let joint=p.lock?net:Math.sign(we-line/RPM)*cap;
 
   // --- loads: weight moves with the accelerations the body has felt
-  const shift=m*p.ax*h/L,Nf=Math.max(m*G*.08,m*G*b/L-shift),Nr=Math.max(m*G*.08,m*G*a/L+shift);
-  const side=Math.abs(m*p.ay*h/M.track),corner=m*G/4;
+  const shift=m*p.ax*h/L,Nf=Math.max(m*G*.08,m*G*b/L-shift+down*noseDown),Nr=Math.max(m*G*.08,m*G*a/L+shift+down*(1-noseDown));
+  const side=Math.abs(m*p.ay*h/M.track),corner=(m*G+down)/4;
   // The laden outer tyre gains less grip than the unladen inner one loses.
   const grip=(N,share,own,mu)=>{const d=Math.min(N/2,side*share);return {d,mu:mu*own*(1+T.loss-T.loss*(N*N/2+2*d*d)/(N*corner))}};
   const F=grip(Nf,S.frontRoll,T.balance[0],muF),R=grip(Nr,1-S.frontRoll,T.balance[1],muR);

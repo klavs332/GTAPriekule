@@ -25,6 +25,13 @@ Subaru GC8 spēlētāja rokās (`player` failā `src/spec-sports.js`): turot st�
 
 **Testi:** `node tools/testi.mjs <vārds>`, vārdi `crash`, `ice_test`, `kupenas`, `marks`, `segums`, `getz`, `tyre_smoke`.
 
+## Fizikas panelis (F6)
+`src/fizika.js` ir panelis, kurā braucot maina auto fiziku. To redz viens konts: serveris atbild uz `fizika` (`tuners` failā `server/server.mjs`), pārējiem panelis netiek izveidots. Regulatori, saliktais "Cik aizmugure met ārā" (`tail`) un mērījumi ir `src/fizika-dati.js`.
+- Mainītie skaitļi ir spēkā tikai paša auto solī brīvajā braukšanā (`lab.drive()` failā `src/game.js`). Pirms un pēc soļa `car.spec` un tabulas `grounds` un `aids` failā `src/dynamics.js` ir spēles. Sacīkstēs, policijas pakaļdzīšanās laikā un kopīgās sacīkstēs panelis neko nemaina, un drifta un lēcienu rekordi un nauda par driftu neskaitās.
+- "Nokopēt iestatījumus" dod sarakstu "bija -> ir". Lai to ieliktu spēlē visiem, ieraksti skaitļus `src/spec-*.js` vai `src/dynamics.js` un palaid `drive_check`.
+- `aero.press` (piespiedējspēks) un `aero.load` (iedomāts g spēks) ir tikai panelī, nevienam auto tie nav ierakstīti.
+- Jaunam skaitlim auto failā nosaukumu ieliec `words` vai `helps`. Pārbaude: `node tools/testi.mjs fizika`.
+
 ## Auto atspīdumi
 
 Ultra un Ultra+ braucot atspoguļo apkārtni no `src/street-mirror.js`. Ultra+ režīmā `src/car-paint.js` rēķina atstarojumu no lakas un abām stikla virsmām pēc Fresnela vienādojumiem. Zem lakas metāliskā krāsa atspoguļo ielu izplūdušāk. Laternu un lukturu atspīdumiem izmanto gaismu no `src/night.js`. Vasaras lietū tuvplānā uz krāsas un stikla redzamas ūdens lāses, kas izzūd, kad auto nožūst. To vietas nosaka pēc modeļa koordinātām metros.
