@@ -43,6 +43,7 @@ Lielākā daļa laika lai aiziet labojumam, nevis pārbaudēm. Pirms sūtīšana
 
 - Renderi ir dārgākais: decembrī šajā serverī tie kopā ar bilžu apskati aizņēma ap trešdaļu no sesiju laika. Vispirms pabeidz visu labojumu, tad renderē. Parastam labojumam pietiek ar vienu palaišanu un vēl vienu, ja bildē bija kļūda. Jaunam auto vai pilsētai renderē pēc katra posma, nevis pēc katra labojuma.
 - Visus vajadzīgos skatus uztaisi vienā palaišanā un saliec vienā bildē. Apskati to vienu reizi. Ko var pārbaudīt ar skaitli (izmērs, vieta, krāsa), to pārbaudi ar skaitli, nevis bildi.
+- `tools/shot.mjs` bez videokartes pirmajam skatam vajag 45-98 s, jo tas uzbūvē visu pilsētu, bet nākamajam tajā pašā palaišanā tikai 2-4 s. Tāpēc visus skatus dod vienā komandā. Formai, vietai un krāsai pietiek ar `season=poor` un `w=640&h=360` (45 s). Pilno grafiku ņem tikai tad, ja maini pašu gaismu, materiālus vai zāli, un `SHOT_LIMIT` liec 200. Auto bez pilsētas rādi ar `tools/showroom.js`.
 - Jaunu testu raksti tikai tad, ja kļūda sabojātu progresu, serveri vai fiziku vai ja tā pati kļūda jau ir atgriezusies.
 - Mākoņa testus negaidi. Pēc sūtīšanas turpini nākamo darbu un rezultātu paskaties vienu reizi pirms atbildes. Ja tie vēl iet, tā arī pasaki.
 - Ja pārbaude pati nestrādā (nav pārlūka, bibliotēkas vai videokartes), nemeklē apkārtceļus ilgāk par 5 minūtēm. Sūti un pasaki, kas nav pārbaudīts. Progresam, kontiem, naudai un serverim šis neder.
