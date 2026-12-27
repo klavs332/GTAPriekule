@@ -26,7 +26,7 @@ export const plans=[
  // The bosses of Vaiņode.
  {id:'ralfs',name:'Vaiņodes centra aplis',about:'Brīvības, Sporta un Raiņa iela',via:[[5502,663],[5925,420],[5723,239],[5495,576],[5502,663],[5925,420]],skip:0,length:1256,laps:3},
  {id:'skaidrite',name:'Cauri visai Vaiņodei',about:'Raiņa, Brīvības un Tirgoņu iela',via:[[6634,-1284],[5797,136],[5502,663],[5232,824],[4457,398],[3876,316]],skip:0},
- {id:'komandieris',name:'No lidlauka līdz šosejai',about:'Lidlauka ceļš un visa Tirgoņu iela',via:[[6878,1117],[5808,1246],[5232,824],[4457,398],[3876,316]],skip:0},
+ {id:'komandieris',name:'No lidlauka cauri centram',about:'Lidlauka ceļš, Raiņa, Sporta un Brīvības iela',via:[[6878,1117],[5808,1246],[5232,824],[5502,663],[5495,576],[5723,239],[5925,420],[6914,-7]],skip:0},
  {id:'dzirnavas',name:'Dzirnavu līkumi',about:'Aizputes, Vaiņodes, Dambja un Dzirnavu iela',via:[[-192.21,-509.82],[-288.91,78.4],[44.16,-152.61],[664.64,187.55]],skip:6,length:2342},
  {id:'piecas',name:'Piecas ielas',about:'Skolas, Galvenā, Parka, Raiņa un Aizputes iela',night:true,via:[[1111,-830],[974,-479],[635,-606],[541,-442],[36,-626],[-187,-714],[-184,-857],[-167,-1300]],skip:0,length:1830},
  {id:'kiwi',name:'Kiwi aplis',about:'Raiņa, Tirgoņu, Galvenā un Ķieģeļu iela',via:[[36.41,-626.16],[134.25,-601.75],[323,-527],[384,-698],[137,-740],[36.41,-626.16],[134.25,-601.75]],skip:0,length:920,laps:3},
