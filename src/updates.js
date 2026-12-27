@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.341',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'1.340',date:'27.12.2026.',title:'Mercedes-Benz CLS 500 hroma emblēmas',changes:[
   ['Mercedes-Benz CLS 500 hroma emblēmas',
    'Uz bagāžnieka vāka ir hromēts CLS 500 uzraksts un zvaigzne virsbūves krāsas fonā',
