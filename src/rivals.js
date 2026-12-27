@@ -8,7 +8,7 @@ import {specs} from './specs.js';
 import {balance} from './balance.js';
 import {built,shod} from './boss-cars.js';
 import {tuned,tyres,peak} from './tuning.js';
-import {routes,ligoRoute,vecpilsRoute} from './routes.js';
+import {routes,ligoRoute,vecpilsRoute,iceRoute} from './routes.js';
 import {audi80r} from './spec-audi80.js';
 import {gripOn} from './dynamics.js';
 import {winter} from './season.js';
@@ -103,7 +103,7 @@ const events=[
  {id:'kiwi',route:'kiwi',rivals:['maiznieks','lauksaimnieks']},
  {id:'uguns',route:'uguns',rivals:['lauksaimnieks','vietejais']},
  {id:'diena1',route:'diena1',rivals:['maiznieks','vietejais']},
- ...winter?[{id:'gramzda',track:routes.gramzda,rivals:['ilze','lauksaimnieks','maiznieks']}]:[],
+ {id:'gramzda',track:iceRoute,rivals:['ilze','lauksaimnieks','maiznieks']},
  {id:'vecpils',track:vecpilsRoute,rivals:['lauksaimnieks','ilze','maiznieks']},
  {id:'diena2',route:'diena2',rivals:['lauksaimnieks','maiznieks']},
  {id:'nakts1',route:'nakts1',rivals:['vietejais','liepajnieks'],night:true},
@@ -155,7 +155,7 @@ export const drags=events.filter(e=>e.drag).map(e=>e.route);
 /** Everything that is driven on a route; drift contests and duels have none. */
 export const races=events.filter(e=>!e.drift&&!e.story&&!e.track&&!e.duel);
 /** The courses of everything that is won on the road, for races of the players: all but the drags. A new race of the career is among them by itself. */
-export const circuits=events.filter(e=>!e.drag&&(e.track||e.route)).map(e=>e.track||routes[e.route]);
+export const circuits=events.filter(e=>!e.drag&&(e.track||e.route)&&(winter||e.track!==iceRoute)).map(e=>e.track||routes[e.route]);
 export const rivals=id=>{const e=events.find(e=>e.id===id);return e.rivals.map(key=>({id:key,...bosses[key],...e.drag&&dragCar(key)}))};
 /** What he brings to a drag when it is another car: `drag` above, as soon as the game has that car. */
 export const dragCar=id=>{const d=bosses[id].drag;return d&&d.kind in specs?d:null};

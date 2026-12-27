@@ -5,6 +5,56 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.410',date:'27.12.2026.',title:'Gāze strādā arī atskaites laikā un ar norautu rokasbremzi',changes:[
+  ['Gāze strādā arī atskaites laikā un ar norautu rokasbremzi',
+   'Atskaites laikā vari celt apgriezienus, bet auto sāk braukt tikai pēc starta',
+   'Turi rokasbremzi un spied gāzi: dzinējs uzņem apgriezienus, arī stāvot uz vietas',
+   'Atlaid rokasbremzi, un auto uzreiz aizrauj',
+   'Slīdē ar rokasbremzi dzinējs vairs nenokrīt zemos apgriezienos']
+ ],numbers:[['BMW E46 apgriezieni ar gāzi un rokasbremzi','720','3360'],['Audi S4 apgriezieni ar gāzi un rokasbremzi','760','4990']],
+ tip:'apstājies, turi rokasbremzi, spied gāzi un tad atlaid rokasbremzi.'},
+ {version:'0.409',date:'27.12.2026.',title:'Telefonam, kam arī “Ātra” ir par smagu, iesaka “Vienkārša”',changes:[
+  ['Padoms lēniem telefoniem',
+   'Ja telefons arī ar grafiku “Ātra” netiek līdzi, spēle pasaka, ka var izmēģināt “Vienkārša”',
+   'Pati grafika nepārslēdzas, to izvēlies tu']
+ ],tip:'Iestatījumi → Grafika → Vienkārša, ja sacīkstēs ir maz kadru.'},
+ {version:'0.408',date:'27.12.2026.',title:'Ziemā ar aizmuguri var uzbraukt kupenai, un tā izšķīst',changes:[
+  ['Ziemā ar aizmuguri var uzbraukt kupenai',
+   'Braucot atpakaļgaitā vai slīdot ar aizmuguri pa priekšu un dodot gāzi, auto uzbrauc ceļmalas kupenai, un sniegs to gandrīz nebremzē',
+   'Kupena izšķīst tur, kur tai uzbrauc, arī zem aizmugures']
+ ],numbers:[['Golf 4 atpakaļgaitā pāri kupenai no vietas','3,7 s','3,4 s'],['BMW atpakaļgaitā pāri kupenai no vietas','4,7 s','4,1 s']],
+ tip:'ieslēdz ziemu un atpakaļgaitā uzbrauc kupenai ceļa malā.'},
+ {version:'0.407',date:'27.12.2026.',title:'Ar pagrieztu stūri auto no vietas vairs neslīd sāniski',changes:[
+  ['Auto no vietas sāk braukt īsti',
+   'Ar pagrieztu stūri auto vairs neslīd sāniski un atpakaļ, bet uzreiz brauc turp, kur rāda riteņi',
+   'Tas pats atpakaļgaitā un sniegā']
+ ],tip:'apstājies, pagriez stūri līdz galam un lēnām piespied gāzi.'},
+ {version:'0.406',date:'27.12.2026.',title:'Vienmērīgāka braukšana lēnākos telefonos un vēl 1 jaunums',changes:[
+  ['Ziemas sacīkste arī vasarā',
+   'Gramzdas ledus aplis tagad ir kartē visu gadu',
+   'Kad to sāc vasarā, spēle pati pāriet uz ziemu un uzreiz sāk sacīksti',
+   'Pēc sacīkstes atgriezies vasarā tajā pašā vietā'],
+  ['Vienmērīgāka braukšana lēnākos telefonos',
+   'Ja telefonam izvēlētā grafika ir par smagu, spēle pēc pusminūtes pāriet uz vienmērīgiem 30 kadriem, nevis raustās starp 30 un 60',
+   'Tiklīdz telefons spēj, tā pati atgriežas pie 60']
+ ],tip:'spied M un sadaļā Sacīkstes izvēlies Gramzdas ledus apli. ja gribi 60 kadrus arī vājākā telefonā, iestatījumos pie “Grafika” izvēlies “Ātra”.'},
+ {version:'0.405',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.404',date:'27.12.2026.',title:'Subaru, Eclipse un Corvette: īstāks izskats, pilni buferi un Subaru skaņa',changes:[
+  ['Subaru, Eclipse un Corvette izskatās daudz īstāk',
+   'Dziļāka krāsa, īsti lukturi ar spuldzēm, režģi, jaunas riepas, bremžu diski un suporti',
+   'Katram auto savi oriģinālie diski, un Eclipse aizmugurējie riteņi sēž dziļāk arkās',
+   'Eclipse ar Street komplektu vairs nepaliek vecais buferis zem jaunā',
+   'Corvette Track komplektam ir četri izpūtēji vidū, un no tālienes vairs nepazūd aizmugurējais spārns',
+   'Subaru dobjā rūkoņa paliek dzirdama arī augstos apgriezienos']
+ ],tip:'garāžā uzliec Eclipse Street komplektu.'},
+ {version:'0.403',date:'27.12.2026.',title:'Jauna grafika telefonam: Vienkārša',changes:[
+  ['Jauna grafika telefonam: “Vienkārša”',
+   'Tikai braukšanai: paliek ceļš, mājas, koki un auto, bet bez krūmiem, pagalmiem un sīkumiem',
+   'Domāta telefoniem, kuros sacīkstes raustās. Ieslēdz: Iestatījumi → Grafika → Vienkārša']
+ ],tip:'ja sacīkstēs ir maz kadru, izmēģini grafiku “Vienkārša”.'},
  {version:'0.402',date:'27.12.2026.',title:'Testi dara mazāk lieka darba',changes:[
   ['Testi dara mazāk lieka darba',
    'Spēles kodu testi ielādē uzreiz (tools/fast_load.mjs). Node to atkodēja pa burtam, ap 2 s katrā no aptuveni 45 failiem. getz_test: bija 9 s, ir 5 s',

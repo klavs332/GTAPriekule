@@ -127,6 +127,11 @@ export function*e90Panels(options){
  const {model,rim}=yield*boraPanels(options,'e90');
  return {model,rim,inside:role=>atOnce(shape(model,model.parts.find(p=>p.group==='dash'&&p.role===role),options.lod))};
 }
+export function*stockCasting(kind,lod){
+ const model=read(kind),rim=model.parts.find(p=>p.group==='wheel'&&p.role==='alloy');
+ return yield*shape(model,rim,lod);
+}
+
 /** A car with everything of its own. `part(group,role)` gives any panel that is not hung up here: 'wheel' and 'still'
  * lie around the origin with the outside towards +X, 'dash' is the cabin around the driver. */
 export function*carPanels(kind,options){

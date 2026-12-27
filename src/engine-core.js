@@ -21,6 +21,8 @@ export function engineCore(rate,spec){
  // Optional fourth formant value: gain with the exhaust flowing at full load.
  const pull=S.formants.findIndex(m=>m[3]!==undefined),restGain=tone.g[pull];
  const fullGain=pull<0?0:restGain*S.formants[pull][3]/S.formants[pull][2];
+ // Optional `revs`: a gain for every formant that comes in between two engine speeds, so a hollow note does not fade at the top.
+ const calm=S.revs?tone.g.slice():null;
  // Every cylinder sits elsewhere in the block and rings it differently.
  const reach=new Float64Array(N*block.n);
  for(let i=0;i<reach.length;i++)reach[i]=.45+.55*Math.abs(noise());
@@ -100,6 +102,7 @@ export function engineCore(rate,spec){
   drift+=(noise()-drift)*slow(60);wander+=(drift*9-wander)*slow(25);
   const fall=Math.max(0,(lastBoost-boost)*rate/BLOCK);lastBoost=boost;
   sigh+=(S.release*Math.min(1,fall/2.2)*Math.max(0,1-load*gate)*Math.min(1,boost*2.2)-sigh)*slow(sigh<S.release*fall/2.2?22:120);
+  if(calm){const h=Math.min(1,Math.max(0,(rpm-S.revs.from)/(S.revs.to-S.revs.from)));for(let m=0;m<tone.n;m++)tone.g[m]=calm[m]*(1+(S.revs.gain[m]-1)*h)}
   if(pull>=0)tone.g[pull]=restGain+(fullGain-restGain)*Math.min(1,load)*gate;
   // Hotter exhaust under load shortens the wave's travel time. Let the gas cool gradually.
   if(P.hot)heat+=(Math.min(1,load)*gate-heat)*slow(load>heat?130:550);

@@ -176,8 +176,9 @@ function* build(cell){
  return geo;
 }
 const LEFT=.05,HALF=.86,SOFT=.6; // what stays under a car, half its width, and how far the snow slumps beside it
-/** What a car has just pressed down: metres all points sank, cubic metres of snow, and their mean distance to the right of its middle. */
-const moved={sunk:0,volume:0,side:0,rearIce:0,inX:0,inZ:0};
+/** What a car has just pressed down: metres all points sank, cubic metres of snow, their mean distance to the right of its middle and
+ *  ahead of it, and how much of the snow lay under the tail. */
+const moved={sunk:0,volume:0,side:0,along:0,rear:0,rearIce:0,inX:0,inZ:0};
 /** Presses the snow of a square down under a car and adds it to `moved`, `side` still times the volume. */
 function press(cell,x,z,f,g,half){
  const P=cell.mesh.geometry.attributes.position,N=cell.mesh.geometry.attributes.normal,p=P.array,m=N.array,far=half+SOFT;
@@ -186,11 +187,13 @@ function press(cell,x,z,f,g,half){
   let lo=1e9,hi=-1;
   for(let i=0;i<ground.length;i++){
    const v=first+i,o=v*3,dx=p[o]-x,dz=p[o+2]-z,l=Math.abs(dx*f+dz*g)-half,s=Math.abs(dx*g-dz*f)-HALF;if(l>SOFT||s>SOFT)continue;
+   // The edge breaks off in uneven lumps instead of a clean cut.
    const floor=ground[i]+LEFT,tall=cell.fresh[v]-floor;if(tall<=0)continue;
-   const w=smooth(0,SOFT,Math.hypot(Math.max(0,l),Math.max(0,s))),y=floor+tall*w;
+   const w=smooth(0,SOFT*(.45+.75*noise(p[o]*4.1,p[o+2]*4.1)),Math.hypot(Math.max(0,l),Math.max(0,s))),y=floor+tall*w;
    if(y>p[o+1]-.004)continue;
-   const sank=p[o+1]-y,much=sank*cell.area[v];moved.sunk+=sank;moved.volume+=much;moved.side+=much*(dz*f-dx*g);p[o+1]=y;
-   if(ice&&dx*f+dz*g< -half*.45){
+   const sank=p[o+1]-y,much=sank*cell.area[v];moved.sunk+=sank;moved.volume+=much;moved.side+=much*(dz*f-dx*g);moved.along+=much*(dx*f+dz*g);p[o+1]=y;
+   const tail=dx*f+dz*g< -half*.45;if(tail)moved.rear+=much;
+   if(ice&&tail){
     // Each row starts at the track and ends outside it. Weight its inward normal by fresh snow.
     const a=o-3*(i%COLS),b=a+3*(COLS-1),nx=p[a]-p[b],nz=p[a+2]-p[b+2],weight=much/Math.hypot(nx,nz);
     moved.rearIce+=much;moved.inX+=nx*weight;moved.inZ+=nz*weight;
@@ -274,11 +277,11 @@ export function drifts(scene){
  }
  /** The snow gives way to a car at `c`, so long from its middle to both ends. Returns `moved`, for the powder that flies up and for what it costs the car. Read at once. */
  update.press=(c,{front,rear})=>{
-  const f=Math.sin(c.dir),g=-Math.cos(c.dir),half=(front+rear)/2,r=half+SOFT+3;moved.sunk=moved.volume=moved.side=moved.rearIce=moved.inX=moved.inZ=0;
+  const f=Math.sin(c.dir),g=-Math.cos(c.dir),half=(front+rear)/2,r=half+SOFT+3;moved.sunk=moved.volume=moved.side=moved.along=moved.rear=moved.rearIce=moved.inX=moved.inZ=0;
   for(let u=Math.floor((c.x-r)/CELL-.2);u<=Math.floor((c.x+r)/CELL+.2);u++)for(let v=Math.floor((c.z-r)/CELL-.2);v<=Math.floor((c.z+r)/CELL+.2);v++){
    const cell=cells.get(key(u+2000,v+2000));if(cell?.mesh)press(cell,c.x,c.z,f,g,half);
   }
-  if(moved.volume)moved.side/=moved.volume;
+  if(moved.volume){moved.side/=moved.volume;moved.along/=moved.volume}
   return moved;
  };
  return update;

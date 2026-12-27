@@ -21,6 +21,8 @@ Datu precizitāte un avoti ir [avoti.md](avoti.md), datu pārrēķins ir [dati.m
 
 Ēkām `src/buildings.js` meklē tuvākās ielas 134 m platās kartes joslās. `roadRows()` katrā joslā iekļauj arī ceļus 250 m aiz tās abām malām. Katras ēku grupas centriem jāatrodas vienā joslā. Ceļu secību saglabā, lai arī pie vienāda attāluma durvis paliktu tajā pašā pusē.
 
+Daudzdzīvokļu mājām Liepājas un Smilšu ielā (`src/flats.js`) ir trīs detalizācijas līmeņi. No 60 m nezīmē to, kas plānāks par 6 cm, no 150 m to, kas plānāks par 15 cm (Ultra no 120 m un 300 m). `bySize()` failā `src/by-size.js` ielādējot saliek biezākos trijstūrus sākumā, tāpēc tālumā tikai saīsina zīmējamo daļu: zīmējumu skaits un atmiņa nemainās.
+
 ## Xbox bez WebGL 2
 
 `nearbyBuildings` failā `src/buildings.js` ik pēc 12 nobrauktiem metriem pārbauda attālumu līdz ēku grupu robežām. Tuvāk par 180 m izveido modeļus, tālāk par 224 m atbrīvo to ģeometriju. Sadursmju kontūras paliek visā kartē. Pils tornītis paliek ainā arī tālumā, jo tam ir sava sabrukšanas animācija.

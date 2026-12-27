@@ -4,8 +4,8 @@ import {seams,split} from './bumpers.js';
 
 const COLS=37,ROWS=56,LOW=.08,STEP=.02; // every 2.5 degrees from straight ahead to the side; heights in metres
 export const smooth=T.MathUtils.smoothstep,clamp=T.MathUtils.clamp,mix=T.MathUtils.lerp;
-/** What the seams of a car leave out: the radius of its arches and how low its bumpers reach. */
-const own={xc60:{arch:.40,low:[.23,.27],hook:6},superb:{arch:.375},b6:{arch:.365},cls500:{arch:.375},m4:{arch:.37}};
+/** What the seams of a car leave out: the radius of its arches, one or [front,rear], and how low its bumpers reach. */
+const own={xc60:{arch:.40,low:[.23,.27],hook:6},superb:{arch:.375},b6:{arch:.365},cls500:{arch:.375},m4:{arch:.37},gsx:{arch:[.36,.31]}};
 
 /** Every mesh on the springs that is part of the outside, with its place in the car. */
 export function skins({chassis,cabinGroup}){
@@ -65,7 +65,7 @@ const measured=new Map();
  */
 export function*endOf(kind,list,axles,sign){
  const key=kind+sign;if(measured.has(key))return measured.get(key);
- const rear=sign>0?1:0,seam=seams[kind],{arch=.36,low=[.165,.185],hook=0}=own[kind]||{},axle=Math.abs(axles[rear]),centre=axle+.30,top=seam[rear+2];
+ const rear=sign>0?1:0,seam=seams[kind],{arch:arches=.36,low=[.165,.185],hook=0}=own[kind]||{},arch=arches[rear]??arches,axle=Math.abs(axles[rear]),centre=axle+.30,top=seam[rear+2];
  const grid=Array.from({length:ROWS},()=>new Float32Array(COLS)),half=Math.PI/2;
  for(const skin of list)if(!plated(skin)){yield;triangles(skin,(...c)=>{
   const t=[[c[0],c[1],c[2]*sign-centre],[c[3],c[4],c[5]*sign-centre],[c[6],c[7],c[8]*sign-centre]];
@@ -103,7 +103,7 @@ export function*endOf(kind,list,axles,sign){
 /** The outside of a flank between the arches: x for a height and a place along the car. */
 export function*sideOf(kind,list,axles){
  const key=kind+'|';if(measured.has(key))return measured.get(key);
- const arch=own[kind]?.arch||.36,from=axles[0]+arch+.045,to=axles[1]-arch-.045,N=25,M=20;
+ const arch=Math.max(...[own[kind]?.arch||.36].flat()),from=axles[0]+arch+.045,to=axles[1]-arch-.045,N=25,M=20;
  const grid=Array.from({length:M},()=>new Float32Array(N));
  for(const skin of list)if(!plated(skin)){yield;triangles(skin,(...c)=>{
   if(Math.max(c[0],c[3],c[6])<.5)return;

@@ -909,7 +909,7 @@ test('Every car in the garage is a finite, light enough model that turns its whe
       model.group.traverseVisible(o=>{if(o.geometry)exterior+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3});
       assert.equal(exterior,approved+2,id+' body and shadow');
       assert.ok(triangles-exterior<50000,id+' dashboard');
-    }else if(id==='e46t'||id==='bora'||id==='s4'||id==='audi80'||id==='passat'||id==='b6'||id==='a4'||id==='tt'||id==='superb'||id==='e36'||id==='e39'||id==='e90'||id==='m4'||id==='g63'||id==='golf3'||id==='golf3t'){
+    }else if(id==='e46t'||id==='bora'||id==='s4'||id==='audi80'||id==='passat'||id==='b6'||id==='a4'||id==='tt'||id==='superb'||id==='e36'||id==='e39'||id==='e90'||id==='m4'||id==='g63'||id==='golf3'||id==='golf3t'||id==='c5'){
       // The saloon's model with a longer tail, and the detailed Bora: judged by what is drawn at once, as above.
       let exterior=0;model.group.traverseVisible(o=>{const g=o.geometry;if(g)exterior+=(g.index?.count??g.attributes.position.count)/3});
       assert.ok(exterior>3000&&exterior<140000&&triangles-exterior<50000,id+' '+exterior);
@@ -1508,6 +1508,14 @@ function rig(kind,{fps=60,type=0,snow=false}={}){
   return r;
 }
 const kmh=c=>c.speed*3.6;
+test('With the wheels turned a car pulls away the way they point, it does not creep back or sideways first',()=>{
+  for(const snow of [false,true])for(const kind of Object.keys(specs))for(const [keys,way] of [['wd',1],['sd',-1]]){
+    const r=rig(kind,{snow}),{c}=r;r.run('d',.6);assert.ok(!c.speed&&!c.dir,kind+' moves with nobody on the pedals');
+    let back=0,side=0;
+    r.run(keys,c=>{const u=c.speed*Math.cos(c.slip)*way;back=Math.max(back,-u);side=Math.max(side,Math.abs(c.speed*Math.sin(c.slip)));return u>.5||r.t>3});
+    assert.ok(back<.05&&side<.4&&r.t<3,`${kind} ${keys}${snow?' in snow':''}: back ${back.toFixed(2)}, sideways ${side.toFixed(2)} m/s`);
+  }
+});
 test('Rear-wheel drive cuts tight doughnuts on asphalt with the engine singing',t=>{
   for(const kind of ['bmw','e91','e46t','cls500','e36','e39']){
     const r=rig(kind),{c}=r,cut=specs[kind].engine.limiter.cut,x=[],z=[];let sum=0,n=0,back=0;

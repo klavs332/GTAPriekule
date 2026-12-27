@@ -230,12 +230,14 @@ export const vecpilsRoute=(laps=>{
  return {...lay({id:'vecpils',name,about,length,at,dense:all}),laps,lapAt,loose:true,ground:CLAY,solid:true,away:true};
 })(3);
 export const routes=Object.fromEntries(plans.map(p=>[p.id,make(p,nodes)]));
-if(winter){
+/** The race on the ploughed ice. It is known in every season, but driven only in winter, see seasonal() in career.js. */
+export const iceRoute=(()=>{
  const lap=iceLoop.map(p=>({p,w:iceWidth})),length=STEP*Math.round(lapOf(lap)/STEP),laps=3;
  // Keep the 24 m before the line for the grid. A gate about every 90 m follows the bends.
  const at=Array.from({length:10*laps},(_,i)=>12+Math.round((i+1)*length/(10*STEP)));
  const plan={id:'gramzda',name:'Gramzdas karjers',about:'Izšķūrēta ledus trase',length,laps,at};
- routes.gramzda={...lay(plan,lap.concat(lap.slice(1))),loose:true,ground:PACKED_ICE};
-}
+ return {...lay(plan,lap.concat(lap.slice(1))),loose:true,ground:PACKED_ICE};
+})();
+if(winter)routes.gramzda=iceRoute;
 /** The race of the story: from the shop through the circle and past the school to the ditch where the Getz still lies. */
 export const storyRoute=make({id:'sakums',name:'No Gaismas uz Kalētiem',about:'Aizputes iela, aplis un ceļš gar skolu',via:[[-184,-857],[-190,-612],[-257,-87],[-784,610]],length:1320},graph(true));

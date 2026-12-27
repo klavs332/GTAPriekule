@@ -5,7 +5,7 @@ import {clamp} from './height.js';
 // Nothing here knows a target time or speed. Those follow from the spec files.
 // u and w are the forward and rightward speed of the centre of mass, r the yaw
 // rate; positive steering and yaw turn right.
-const G=9.81,RPM=60/(2*Math.PI),SUB=5,V0=5;
+const G=9.81,RPM=60/(2*Math.PI),SUB=5,V0=5,ROLLS=3; // ROLLS: from this speed in m/s the front wheels steer with their whole angle
 // Tyre grip, how much more slip the peak needs, and rolling resistance on
 // asphalt, gravel and grass, dry and under snow, and on the ice of a pond.
 const dry=[{mu:1,soft:1,roll:1,slide:1},{mu:.66,soft:1.9,roll:2.2,slide:1.12},{mu:.50,soft:2,roll:7.5,slide:1.12}];
@@ -168,8 +168,8 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  // Feet are not switches: the pedals travel, the brake pressure builds up.
  // A key asks for the whole pedal, the trigger of a gamepad for a part of it.
  const asked=+(manual?input.back:input.forward||input.back)||0;
- // Gas and handbrake together with driven front wheels: clutch down, revs up, ready for the way out.
- const poised=!!pulls&&!manual&&!!input.hand&&!!input.forward&&!input.back&&speed>1.5;
+ // Gas and handbrake together, also at a standstill: clutch down, revs up, ready for the way out.
+ const poised=!manual&&!!input.hand&&!!input.forward&&!input.back;
  // Held at the lights of a drag, `input.rev` is the pedal: the clutch is open and it only turns the engine.
  const revving=input.rev!=null;
  if(revving)p.start=null;
@@ -293,7 +293,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
     const up=full||p.drift?faded&&!keen&&!p.drift||p.cuts>1&&p.limit>((keen||digs&&slides)&&road*B.ratios[e.gear]<low?4:sideways||c.locked||road*B.ratios[e.gear]<E.limiter.cut*.75?1.6:E.limiter.hold)
      :e.rpm>B.early+(E.limiter.cut-600-B.early)*p.demand**2&&(!c.braking)&&road*B.ratios[e.gear+1]>E.idle*1.45;
     const lower=e.gear>0?road*B.ratios[e.gear-1]:Infinity;
-    const down=lower<(full?B.kick:B.lug*B.ratios[Math.max(0,e.gear-1)]/B.ratios[e.gear])&&!sideways||keen&&lower<low||digs&&slides&&road*B.ratios[e.gear]<E.limiter.cut*SLIDE.lugs&&lower<E.limiter.cut*SLIDE.tops;
+    const down=lower<(full?B.kick:B.lug*B.ratios[Math.max(0,e.gear-1)]/B.ratios[e.gear])&&!sideways||keen&&lower<low||digs&&slides&&(poised||road*B.ratios[e.gear]<E.limiter.cut*SLIDE.lugs)&&lower<E.limiter.cut*SLIDE.tops;
     if(up&&!poised&&e.gear<B.ratios.length-1){p.next=e.gear+1;e.shift=B.time;p.limit=0}
     else if(down){p.next=e.gear-1;e.shift=B.time*.8;p.limit=0}
    }
@@ -363,10 +363,8 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   const F=grip(Nf,S.frontRoll,T.balance[0],muF),R=grip(Nr,1-S.frontRoll,T.balance[1],muR);
   if(wild){if(spec.drive==='front'||spec.coupling)F.mu*=LAUNCH.smoking;if(spec.drive==='rear'||spec.coupling)R.mu*=LAUNCH.smoking}
   // --- slip of both axles; the angle builds up over a short rolling distance
-  // When rolling to a stop, fade out the side force from steering alone.
-  // Keep the full angle under power so the driven wheels can still spin.
-  const stopping=(!wants||apart===1)&&(speed<.6||speed<1.5&&Math.abs(u)<.3);
-  const way=stopping?clamp(u/.6,-1,1):u<-.3?-1:1,fast=Math.max(V0,Math.abs(u));
+  // A turned front wheel pushes sideways only once it rolls, or the car would creep sideways and backwards as it pulls away.
+  const way=clamp(u/ROLLS,-1,1),fast=Math.max(V0,Math.abs(u));
   const pulling=spec.drive==='front'?joint*ratio/W.radius/(m*G)*(centre??1):0;
   const tug=spec.steering.torqueSteer*pulling*(.65+.35*Math.sin(p.way*1.1)+.5*Math.min(1,Math.abs(spinning)/3));
   const steer=c.steer+tug+(spec.steering.bent||0); // `bent`: a knocked arm or a flat tyre, see condition.js
