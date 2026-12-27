@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.416',date:'27.12.2026.',title:'Ašās riepas — Meistars, Nakts maiņa un Bēgošais ritenis',changes:[
+  ['Ašās riepas',
+   'Klāva servisā tagad var tuvumā redzēt, kā vecais ritenis atsedz bremžu disku un tā vietā nonāk jauna riepa ar krāsainām joslām',
+   'Kad ritenis atsitas pret bruģi, pašķīst sīki akmentiņi. Kamera nonāk tieši tam ceļā']
+ ]},
  {version:'0.415',date:'27.12.2026.',title:'Pēc Priekules atklājas trīs Vaiņodes bosi',changes:[
   ['Vaiņodes bosi',
    'Pēc uzvaras pār Baronu melnajā sarakstā atklājas Vaiņode un trīs jauni bosi',
