@@ -48,3 +48,7 @@ Sākumā ir vieta četriem auto, katram sava garāža rindā “Pie Pulvera”. 
 - **Progress:** viesim glabājas tikai šajā pārlūkā, ar kontu arī serverī (`priekule.karjera`, otrajai un trešajai spēlei `priekule.s2.karjera` un `priekule.s3.karjera`). Vecā karjera saglabā naudu, pārspētos bosus un visus auto, arī Boru. Divi jaunie bosi tai skaitās uzvarēti. Kas Eduardu jau bija pārspējis un ticis tālāk, tam uzvarēta skaitās arī Anda, un viņas Audi 80 ir klāt.
 
 Pārbaudes: `node tools/race_check.mjs` izbrauc visas sacīkstes bez ekrāna, `node tools/police_test.mjs show` parāda pakaļdzīšanās. Vājā datorā pārlūka testu paātrina `SMOKE_FAST=1`.
+
+## Honda Civic EG6 VTi
+
+Pēc uzvaras pār Eduardu otrajā placī par 4900 €. Ar turbīnu iegūst 296 ZS. Hibrīdturbīna, lielās sprauslas, konusa filtrs, taisnais izpūtējs un Stage 2 +44 % kopā dod 600 ZS un 563 Nm. Ar rūpnīcas riepām spolē arī trešajā pārnesumā.

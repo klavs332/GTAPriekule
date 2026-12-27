@@ -291,7 +291,7 @@ function adminTools(i) {
       oninput: e => { shown.textContent = e.target.value + ' %' }, onchange: e => set({percent: +e.target.value}).catch(x => toast(x.message))})))
   }
   if (i.stage === 'gatavs') {
-    const input = el('input', {value: i.version, maxLength: 12, placeholder: '1.17'})
+    const input = el('input', {value: i.version, maxLength: 12, placeholder: '0.17'})
     out.push(el('form', {className: 'version', onsubmit: e => { e.preventDefault(); act(e.target.querySelector('button'), async () => { await set({version: input.value}); toast('Versija saglabāta') }) }}, el('label', {}, 'Kurā versijā', input), el('button', {className: 'blue'}, 'Saglabāt')))
   }
   return out

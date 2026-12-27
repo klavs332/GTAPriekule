@@ -5,6 +5,23 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.343',date:'27.12.2026.',title:'Mazāk sastingumu, kad tuvojas citi auto vai rekorda spoks',changes:[
+  ['Mazāk sastingumu, kad tuvojas citi auto',
+   'Datorā spēle retāk sastingst, kad braucot pirmo reizi parādās auto ar rūsu, neonu, citiem diskiem vai bosa krāsojumu',
+   'Sacīkstes ar tava rekorda spoku sākas bez raustīšanās']
+ ]},
+ {version:'1.342',date:'27.12.2026.',title:'Jauns logs pirms sacīkstes bosiem un parastajām sacīkstēm',changes:[
+  ['Jauns logs pirms sacīkstēm',
+   'Uzreiz redzi savu auto un jaudu pret pretiniekiem',
+   'Poga “Uz startu” vienmēr ir redzama, līdz tai vairs nav jāritina',
+   'Bosam redzama visa balva par abām sacīkstēm kopā un viņa specialitāte',
+   'Kartē ir pierakstīts, kur ir starts un kur finišs',
+   'Līdera duelī redzi starta vietu un virzienu, noteikumi ir īsāki']
+ ],tip:'atver melno sarakstu un izaicini Mārtiņu.'},
+ {version:'1.341',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'1.340',date:'27.12.2026.',title:'Mercedes-Benz CLS 500 hroma emblēmas',changes:[
   ['Mercedes-Benz CLS 500 hroma emblēmas',
    'Uz bagāžnieka vāka ir hromēts CLS 500 uzraksts un zvaigzne virsbūves krāsas fonā',

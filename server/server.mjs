@@ -15,7 +15,7 @@ import zlib from 'node:zlib';
 import {createHash,randomBytes,scrypt,timingSafeEqual} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 
-const KINDS=new Set(['bmw','golf','bora','golf3','golf3t','xc60','e91','e46t','cls500','t5','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63']);
+const KINDS=new Set(['bmw','golf','bora','golf3','golf3t','civic','xc60','e91','e46t','cls500','t5','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63']);
 // The server ships without the game's car models or career saves. Validate
 // possible drivetrains here. The garage checks ownership and fitted 4Motion.
 const AWD=new Set(['s4','a4','audi80','tt','superb','g63']),RWD=new Set(['bmw','e91','e46t','cls500','e36','e39','e90','m4']);

@@ -59,7 +59,7 @@ test('Short Xbox links open the game with the lightest graphics',async()=>{
 });
 test('Adds up the long frames that pages report',async()=>{
   const at='http://'+host,url=at+'/api/ravieni',h=Array(HITCH.columns).fill(0);h[5]=6000;
-  const sums={versija:'1.276',grafika:'full',telefons:false,ziema:false,karte:'Apple M2',s:100,n:6000,h,c:[['satiksme',2,60,48]],p:[[60,-120,2,60]]};
+  const sums={versija:'0.276',grafika:'full',telefons:false,ziema:false,karte:'Apple M2',s:100,n:6000,h,c:[['satiksme',2,60,48]],p:[[60,-120,2,60]]};
   const post=(m,origin=at)=>fetch(url,{method:'POST',headers:{origin},body:typeof m==='string'?m:JSON.stringify(m)}).then(r=>r.status);
   assert.deepEqual([await post(sums),await post(sums,'http://cits.lv'),await post('{'),await post('x'.repeat(HITCH.body+1))],[200,403,400,413]);
   const {rows}=await (await fetch(url)).json();assert.equal(rows.length,1);assert.deepEqual([rows[0].s,rows[0].c,rows[0].k],[100,[['satiksme',[2,60,48]]],[['Apple M2',[100,2,60,0,0,0,0,0]]]]);
@@ -261,7 +261,7 @@ test('Two players see each other, a third room does not',async()=>{
   // The last number is how many milliseconds old the position is.
   const [[...seen]]=(await a.get(is('s'))).p,age=seen.pop();
   assert.deepEqual(seen,[hb.id,12.35,-7,1,10,0,0,1]);assert.ok(Number.isInteger(age)&&age>=0&&age<1000,'age '+age);
-  for(const kind of ['golf3','golf3t','xc60','cls500','t5']){
+  for(const kind of ['golf3','golf3t','xc60','cls500','civic','t5']){
     b.send({t:'car',kind});assert.equal((await a.get(is('k'))).kind,kind);
   }
   // A new colour of the same car is news too, anything that is not a colour id is not passed on.

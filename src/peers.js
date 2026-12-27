@@ -34,16 +34,26 @@ export function label(name,doing=null,dev=false){
  const sprite=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,fog:false}));
  sprite.renderOrder=6;sprite.userData.aspect=w/80;sprite.userData.rows=c.height/80;return sprite;
 }
-/** Makes a finished car see-through: the player's own best run. */
+/**
+ * Makes a finished car see-through: the player's own best run. Every part gets a plain material of its colour. Paint, tyres and lamps have shaders of their own,
+ * and a see-through thing needs another one of each: up to 29 for this one car, just when the race begins. These few do for the ghost of any car.
+ */
 export function haunt(group){
+ const veils=new Map();
+ function veil(m){
+  if(veils.has(m))return veils.get(m);
+  const flat=m.isMeshBasicMaterial,ghost=new (flat?T.MeshBasicMaterial:T.MeshPhongMaterial)({name:m.name,map:m.map||null,side:m.side,opacity:m.opacity*.35,transparent:true,forceSinglePass:true,blending:m.blending,depthWrite:m.depthWrite});
+  // The same objects, so that the brake lamps still light up.
+  ghost.color=m.color;if(!flat){ghost.defines={NO_SNOW:1};if(m.emissive)ghost.emissive=m.emissive}
+  veils.set(m,ghost);return ghost;
+ }
  group.traverse(o=>{
   if(!o.isMesh)return;
   o.castShadow=o.receiveShadow=false;
-  for(const m of [].concat(o.material)){
-   // Windows that work out their own opacity would stay dark.
-   if(m.transparent&&m.userData.finish)o.visible=false;
-   if(!m.userData.haunted){m.userData.haunted=true;m.opacity*=.35;m.transparent=true;m.needsUpdate=true}
-  }
+  const list=[].concat(o.material);
+  // Windows that work out their own opacity would stay dark.
+  if(list.some(m=>m.transparent&&m.userData.finish))o.visible=false;
+  o.material=Array.isArray(o.material)?list.map(veil):veil(o.material);
  });
 }
 // The far shape knows only the rims it was made with: with others it is made again.
