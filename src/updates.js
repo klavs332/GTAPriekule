@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.350',date:'27.12.2026.',title:'Klāvs ierunā riepu servisa saukli',changes:[
+  ['Ašās riepas',
+   'Kad kamera nokrīt, Klāvs tagad saka “Āšākās riepas Priekulē”',
+   'Klāva lūpu kustības un subtitri seko jaunajai frāzei']
+ ]},
  {version:'0.349',date:'27.12.2026.',title:'Pa V1211 uz Purmsātiem un Mežupes pamatskolas pagalmu un vēl 1 jaunums',changes:[
   ['Purmsāti un Mežupes pamatskola',
    'Brauc gar Priekules lidlauku un Jūrniekiem pa V1211. Aiz vecā ceļa gala līdz Purmsātiem ir vēl 2,73 km',
