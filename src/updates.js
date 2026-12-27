@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.429',date:'27.12.2026.',title:'Datorā spēle pati atgriežas pēc videokartes kļūmes',changes:[
+  ['Datorā spēle pati atgriežas pēc videokartes kļūmes',
+   'Ja videokarte pārstāj atbildēt un pārlūks izslēdz 3D skatu, spēle to sagaida un ielādējas no jauna',
+   'Ja 3D skats neatgriežas, spēle pasaka, ko darīt']
+ ]},
  {version:'0.428',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
