@@ -351,13 +351,15 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   const F=grip(Nf,S.frontRoll,T.balance[0],muF),R=grip(Nr,1-S.frontRoll,T.balance[1],muR);
   if(wild){if(spec.drive==='front'||spec.coupling)F.mu*=LAUNCH.smoking;if(spec.drive==='rear'||spec.coupling)R.mu*=LAUNCH.smoking}
   // --- slip of both axles; the angle builds up over a short rolling distance
-  const way=u<-.3?-1:1,fast=Math.max(V0,Math.abs(u));
+  const fast=Math.max(V0,Math.abs(u));
   const pulling=spec.drive==='front'?joint*ratio/W.radius/(m*G)*(centre??1):0;
   const tug=spec.steering.torqueSteer*pulling*(.65+.35*Math.sin(p.way*1.1)+.5*Math.min(1,Math.abs(spinning)/3));
   const steer=c.steer+tug+(spec.steering.bent||0); // `bent`: a knocked arm or a flat tyre, see condition.js
   p.way+=u*s;
   const relax=1-Math.exp(-s*Math.max(V0,speed)/T.relax);
-  p.af+=(Math.atan2(w+a*r,fast)-steer*way-p.af)*relax;
+  // Below V0 scale the steering contribution like the lateral speed.
+  // At rest turning the wheels alone cannot generate a side force.
+  p.af+=(Math.atan2(w+a*r,fast)-steer*(u/fast)-p.af)*relax;
   p.ar+=(Math.atan2(w-b*r,fast)-p.ar)*relax;
   const axle=(omega,angle,peak,ground,N,g,power)=>{
    const kx=(omega*W.radius-u)/fast/(T.along*ground.soft),ky=Math.tan(clamp(angle,-1.3,1.3))/peak;
@@ -479,7 +481,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   p.rollRate=spring(z.roll,p.rollRate,-clamp(p.ay,-12,12)*S.roll,S.hz,S.damp);z.roll+=s*p.rollRate;
   p.pitchRate=spring(z.pitch,p.pitchRate,clamp(p.ax,-12,8)*S.pitch,S.hz,S.damp);z.pitch+=s*p.pitchRate;
  }
- if(!wants&&Math.hypot(u,w)<.06){u=w=r=0;p.wf=p.wr=0}
+ if(!wants&&Math.hypot(u,w)<.06){u=w=r=0;p.wf=p.wr=p.af=p.ar=0}
  if(![u,w,r].every(Number.isFinite))u=w=r=0;
  const total=Math.hypot(u,w),sign=u<0?-1:1;
  c.speed=p.v=sign*total;c.slip=total>.04?Math.atan(w/(Math.abs(u)<1e-4?sign*1e-4:u)):0;c.turn=r;
