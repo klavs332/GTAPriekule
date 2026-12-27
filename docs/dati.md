@@ -39,3 +39,9 @@ No projekta saknes šādā secībā palaiž Python rīkus ar Priekules datu apst
 3. `python tools/vainode_photo.py` saliek ortofoto, sagatavo 2 m attēlu spēlei un 1 m attēlu jumtu krāsām.
 4. `python tools/vainode_houses.py` savieno ēkas ar kadastru, izmēra jumtus un atlasa kontūras.
 5. `python tools/vainode_land.py trees` atlasa kokus, ņemot vērā ceļus un ēkas.
+
+## Bunka
+
+No saknes palaid `python tools/bunka.py` ar tām pašām bibliotēkām kā Vaiņodei. Rīks secīgi apstrādā OSM, zemes un vainagu rastrus, ortofoto, ēku kontūras un jumtus, tad atlasa kokus. Kopīgajām funkcijām failos `tools/vainode*.py` nodod Bunkas robežas un nobīdes. Lejupielādes glabājas `.work/bunka/` un Dienvidkurzemes novada kopīgajā `.work/cadastre/`. Izvade ir `data/bunka*.json`, `data/bunka_land.bin`, `data/materials/bunka.jpg` un `data/web/bunka.webp`.
+
+LKS-92 TM robežas ir E 345000–348000, N 263000–266000. Spēlē x = E − 351000 un z = 258500 − N. Augstumi ir 376 × 376 punkti ik pēc 8 m, mazākā baita secībā, 4 cm vienībā. `src/bunka.js` savieno V1206 galus (−3351,68, −4100) un (−3575,32, −4500). Tikai starp tiem GPS ir interpolēts. `src/extent.js` izvieto Bunkas ortofoto brīvajā 1500 × 1000 laukumā pa labi no Vaiņodes.

@@ -1,22 +1,29 @@
-// Keep both surveys at their original metre scale. Only the connecting road is shortened.
+// Keep all surveys at their original metre scale. Only the connecting road is shortened.
 export const photoEast=2500,vainodeWest=3800;
-export const extent=[-3700,-4100,7800,2200];
+export const extent=[-6000,-7500,7800,2200];
 const WEST=-1500,SOUTH=-200,DEEP=2600;
-const [x0,z0,x1,z1]=extent,townSouth=1350,wide=photoEast-x0,deep=townSouth-z0;
-export const onLand=(x,z,pad=0)=>x>=x0+pad&&x<=x1-pad&&z>=z0+pad&&z<=z1-pad
+export const northEdge=-4100,bunkaSouth=-4500;
+export const inBunka=(x,z)=>z<=bunkaSouth&&x<=-3000&&x>=extent[0]&&z>=extent[1];
+// Retain the old envelope for saved runs and shared links, plus the northern sheet.
+export const validPosition=(x,z)=>x>=-6000&&x<=7800&&Math.abs(z)<=6000||inBunka(x,z);
+const x0=-3700,z0=northEdge,[,,x1,z1]=extent,townSouth=1350,wide=photoEast-x0,deep=townSouth-z0;
+export const onLand=(x,z,pad=0)=>x>=extent[0]+pad&&x<=x1-pad&&z>=extent[1]+pad&&z<=z1-pad
+ &&(x>=x0+pad||z<=bunkaSouth-pad)&&(x<=-3000-pad||z>=northEdge+pad)
  &&(x>=WEST+pad||z<=SOUTH-pad)&&(x>=vainodeWest+pad||z<=townSouth-pad)
  &&(x<=photoEast-pad||z>=-600+pad||x>=vainodeWest+pad&&z>=-1800+pad);
 
 // One texture for the ground, grass and tyre marks. Two halves of the 2 m
 // orthophoto fit in one extra strip below the three Priekule sheets.
 const height=deep+1000;
-export const onPhoto=(x,z)=>`((${x}>=3800.)?
+export const onPhoto=(x,z)=>`((${z}<-4100.)?
+ vec2((4000.+clamp(${x}+6000.,3.,2997.)*.5)/6200.,(1000.-clamp(3000.-abs(${z}+4500.),3.,2997.)/3.)/6450.)
+ :(${x}>=3800.)?
  vec2((clamp(${x}-3800.,1.,3999.)*.5+step(200.,${z})*2000.)/6200.,
  (1000.-mod(clamp(${z}+1800.,1.,3999.),2000.)*.5)/6450.)
  :vec2((6200.-abs(2500.-${x}))/6200.,(2350.-min(1349.,${z}))/6450.))`;
 export const photoStep=`gx/vec2(${wide}.,${height}.),gy/vec2(${wide}.,${height}.)`;
 /** The pictures of the town, the north and the west as one, `scale` pixels a metre. They may come smaller than a pixel a metre. */
-export function joinPhotos(town,north,west,east,scale){
+export function joinPhotos(town,north,west,east,bunka,scale){
  const c=document.createElement('canvas'),g=c.getContext('2d',{alpha:false}),at=v=>Math.round(v*scale);
  c.width=at(wide);c.height=at(height);
  g.imageSmoothingQuality='high';
@@ -30,5 +37,7 @@ export function joinPhotos(town,north,west,east,scale){
  draw(west,x0,-2500,WEST,end);draw(north,x0,z0,photoEast,-2500);draw(town,WEST,-2500,photoEast,townSouth);
  for(let i=0;i<2;i++)g.drawImage(east,0,i*east.height/2,east.width,east.height/2,
    at(i*2000),at(deep),at(2000),at(1000));
+ // The remaining 2200 x 1000 strip keeps the atlas size unchanged.
+ g.drawImage(bunka,at(4000),at(deep),at(1500),at(1000));
  return c;
 }
