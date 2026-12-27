@@ -1,12 +1,13 @@
 // Cik videokartei maksā katra ainas daļa: laiks, zīmējumi un trijstūri vienā kadrā, dārgākais pirmais.
 //   node tools/shot.mjs tools/izmaksas.js .work/izmaksas "season=ultraplus&spot=centrs" "spot=liepajas" ...
-// season: poor, light, medium, (nekas) = Parasta, ultra, ultraplus; ar winter vai rain kopā, piemēram, rainultraplus.
+// season: poor, light, medium, full = Parasta, ultra, ultraplus; ar winter vai rain kopā, piemēram, rainultraplus.
 // spot: vieta no SPOTS vai x=&z=&dir=; mode=1 ir vadītāja vieta; w=&h= bildes izmērs; hour=, rain=; frames= mērāmie kadri; full=1 rāda visas rindas.
 // Laiku dod videokartes taimeris. Linux bez videokartes zīmē procesors, un laiks ir ap to pašu darbu, tikai daudz lēnāk: tur salīdzini
 // tikai "bija, ir" vienā datorā, un nekas cits tikmēr nedrīkst strādāt. Bilde blakus ir attēla salīdzināšanai (tools/starpiba.mjs).
 import {car,surface} from '../src/town.js';
 import {makeWorld} from '../src/world.js';
 import {setHour,setRain} from '../src/night.js';
+import {cardName} from '../src/device.js';
 const SPOTS={centrs:[-240,-180,.6],liepajas:[-180,-840,.6],dzirnavu:[120,600,.6],ligo:[2100,-1300,.6],vainode:[5508,673,.6],bunka:[-4777,-5975,.6],purmsati:[-3094,2944,.6]};
 const log=body=>fetch('/log',{method:'POST',body}),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let world,canvas;
@@ -58,7 +59,7 @@ export async function render(q){
  };
  try{for(let i=0;i<frames;i++){draw(.13);await timer.settle()}}finally{renderer.renderBufferDirect=direct}
  whole.sort((a,b)=>a-b);const list=[...rows].sort((a,b)=>b[1].ms-a[1].ms||b[1].calls-a[1].calls),sum=list.reduce((s,[,r])=>s+r.ms,0)/frames;
- await log(`${q}\n${renderer.domElement.width}x${renderer.domElement.height}, kadrs ${whole.length?whole[whole.length>>1].toFixed(2)+' ms (vidējais no '+frames+')':'?'}, daļas kopā ${sum.toFixed(2)} ms, ${(count/frames).toFixed(0)} zīmējumi, ${(tri/frames/1000).toFixed(0)} tūkst. trijstūru\n`+
+ await log(`${q}, ${cardName()||'nezināma videokarte'}\n${renderer.domElement.width}x${renderer.domElement.height}, kadrs ${whole.length?whole[whole.length>>1].toFixed(2)+' ms (vidējais no '+frames+')':'?'}, daļas kopā ${sum.toFixed(2)} ms, ${(count/frames).toFixed(0)} zīmējumi, ${(tri/frames/1000).toFixed(0)} tūkst. trijstūru\n`+
   list.slice(0,q.has('full')?999:22).map(([k,r])=>`${(r.ms/frames).toFixed(2).padStart(9)} ms ${(r.calls/frames).toFixed(1).padStart(6)} zīm. ${(r.tri/frames/1000).toFixed(1).padStart(7)} tk  ${k}`).join('\n')+'\n');
  draw(0);return canvas;
 }
