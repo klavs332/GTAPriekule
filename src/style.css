@@ -653,7 +653,7 @@ kbd:empty{display:none}
 #racePop p{margin:10px 0 0;font-size:14px;line-height:1.4;color:#d0d0d2}
 #mapCard.low #racePop dl{display:flex;gap:2px 6px;flex-wrap:wrap;margin:7px 0 0}#mapCard.low #racePop dd{margin-right:10px}#mapCard.low #racePop:not([hidden]){display:flex;flex-wrap:wrap;gap:0 8px}#mapCard.low #racePop .raceHead,#mapCard.low #racePop dl,#mapCard.low #racePop p{flex:1 0 100%}#mapCard.low #racePop button{flex:1 1 0;width:auto;padding:4px 6px;font-size:13px}
 .stops p{font-size:14px;color:#dbdbdd;line-height:1.45;margin:0}
-#touch,#rim,#steerLevel{display:none}
+#touch,#rim,#steerLevel,#shiftLeft{display:none}
 body{--rim:min(170px,44vw,46vh)}#rim svg{display:block;width:100%;height:100%;stroke:none}
 @media(min-height:950px){.credits{bottom:11px}}
 @media(max-width:850px),(max-height:590px){
@@ -703,6 +703,21 @@ body{--rim:min(170px,44vw,46vh)}#rim svg{display:block;width:100%;height:100%;st
 @media(max-height:590px){#lights{top:132px;padding:8px 14px}#lights i{width:30px;height:30px}#lights b{font-size:15px}}
 @media(max-width:660px){#shifts{width:calc(100vw - 24px)}#lights{padding:10px 14px}#lights i{width:30px;height:30px}#lights b{font-size:14px}}
 @media(pointer:coarse) and (max-width:660px){#shifts{bottom:calc(28vw + 110px)}}
+/* A drag on a phone takes two thumbs. The right one stays on the throttle. The left one has one large button above the steering:
+   the handbrake at the lights and the gear change after them. Nobody needs the small map there, so it makes room. */
+@media(pointer:coarse){
+ body{--left:calc(2*clamp(58px,10vw,90px) + 8px)}body[data-steer=sture]{--left:var(--rim)}
+ body:not(.pad) #shiftUp{display:none}body:not(.pad) #shifts :is(b,.bar){grid-column:1/3}
+ body:not(.pad) #hud:has(#shifts:not([hidden])){
+  & #radar{display:none}
+  & #touch :is([data-key=hand],#shiftLeft){position:absolute;left:0;bottom:calc(100% + 8px);width:var(--left);height:76px;justify-content:center}
+  & #shiftLeft{font-size:21px;font-weight:600}
+  &:has(#shifts:not([data-start])) #touch{& [data-key=hand]{display:none}& #shiftLeft{display:flex}}
+  &:has(#shifts[data-zone=green]) #shiftLeft{background:#1d7a3c}& #shiftLeft:active{background:var(--red)}
+  &:has(#shifts[data-zone=last]) #shiftLeft{visibility:hidden}
+ }
+ body[data-steer=sture]:not(.pad) #hud:has(#shifts:not([hidden])) #cats{bottom:calc(var(--rim) + 116px)}
+}
 @media(max-width:380px){#street{max-width:22vw}}
 /* It stays between the radar and the dial. */
 @media(pointer:coarse) and (max-height:590px){#toast{bottom:28%;box-sizing:border-box;width:max-content;max-width:calc(100vw - 2*(min(37vw,38vh) + var(--pad) + 14px))}}
