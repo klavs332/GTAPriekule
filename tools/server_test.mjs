@@ -76,13 +76,19 @@ test('Counts everyone who has the game open',async()=>{
   assert.equal((await here('id=aaaaaaaaaaaa',{origin:'http://cits.lv'})).status,403);
   assert.equal((await here('id=aaaaaaaaaaaa',{},'GET')).status,405);
   const tell=async(id,m)=>(await (await fetch(at+'/api/klat?id='+id,{method:'POST',headers:{origin:at},body:typeof m==='string'?m:JSON.stringify(m)})).json()).who;
-  assert.deepEqual(await tell('aaaaaaaaaaaa',{name:' Jānis<b> ',kind:'golf'}),[['Jānisb','golf',1]]);
+  assert.deepEqual(await tell('aaaaaaaaaaaa',{name:' Jānis<b> ',kind:'golf',dev:true}),[['Jānisb','golf',1]]);
   assert.deepEqual(await tell('bbbbbbbbbbbb',{name:'',kind:'tanks'}),[['Viesis',null,1],['Jānisb','golf']],'whoever asks comes first, nobody sees an id');
   assert.deepEqual(await tell('bbbbbbbbbbbb','{'),[['Viesis',null,1],['Jānisb','golf']]);
   assert.equal((await fetch(at+'/api/klat?id=cccccccccccc',{method:'POST',headers:{origin:at},body:'x'.repeat(5000)})).status,413);
   assert.equal(await n('id=aaaaaaaaaaaa&prom'),1);assert.equal(await n('id=bbbbbbbbbbbb&prom'),0);
   let now=0;const p=presence({clock:()=>now,perAddress:2});
   p.here('a','1');p.here('b','1');p.here('c','1');assert.equal(p.count(),2,'one address cannot fill the count');
+  const list=presence(),id='aaaaaaaaaaaa';
+  list.here(id,'1','Gatis','a4');list.badge(id,1);
+  assert.deepEqual(list.who(id),[['Gatis','a4',1,true]]);
+  list.badge(id,2);list.unbadge(id,1);
+  assert.deepEqual(list.who('other'),[['Gatis','a4',0,true]]);
+  list.unbadge(id,2);assert.deepEqual(list.who(id),[['Gatis','a4',1]]);
   now=40000;p.here('a','1');now=60000;assert.equal(p.count(),1,'a silent page is forgotten');
 });
 test('Icon and manifest for the home screen come out of the page',async()=>{
