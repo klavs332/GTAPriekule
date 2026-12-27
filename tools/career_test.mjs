@@ -473,7 +473,8 @@ test('A4 Avant comes with quattro on the second lot and keeps it through Stage 2
  for(const id of ['turbo','sprauslas','hibrids','lielsprauslas','izputejs'])assert.equal(c.buy('a4',id),'ok',id);
  assert.equal(c.stage2('a4').result,'ok');assert.ok(peak(c.spec('a4')).ps>p.ps*1.45&&c.spec('a4').coupling===plain.coupling);
 });
-test('The Audi TT 1.9T is sold on the last lot: 230 PS of petrol and four driven wheels from the factory',t=>{
+test('The Audi TT 1.8T is sold on the last lot: 230 PS of petrol and four driven wheels from the factory',t=>{
+ assert.equal(specs.tt.engine.displacement,1.781);
  const plain=specs.tt,p=peak(plain),c=rich();assert.ok(Math.abs(p.ps-230)<1.5&&p.nm===320&&lotWith('tt').boss==='eduards'&&lotWith('bmw').boss==='eduards');
  assert.equal(c.price('tt'),c.price('cls500'),'petrol');assert.equal(c.buy('tt','pilnpiedzina'),'none');
  for(const id of ['turbo','sprauslas','hibrids','lielsprauslas','izputejs'])assert.equal(c.buy('tt',id),'ok',id);
