@@ -115,8 +115,9 @@ function notify(s,duration=2100,destination){
    if(waiting.length)notify(...waiting.shift());
  },duration);
 }
-/** The graphics have been slow for half a minute. A level the player has chosen stays until they change it. */
+/** The graphics have been slow for half a minute. A level the player has chosen stays until they change it. Below “Ātra” is only what nobody gets unasked. */
 function tooHeavy(){
+ if(poor)return tell('Šim telefonam arī grafika “Ātra” ir par smagu. Iestatījumos pie “Grafika” izmēģini “Vienkārša”',5000);
  const lighter=graphicsNames[below(drawn)],what=touch?'telefonam':'datoram';
  tell((touch?phoneChoice:graphicsChoice).value?`Šī grafika ${what} ir par smagu. Iestatījumos pie “Grafika” izvēlies “${lighter}”, un spēle ies gludāk`
   :`Šī grafika ${what} ir par smagu. Nākamreiz spēle sāksies ar vieglāku un ies gludāk`,7000);
@@ -338,11 +339,11 @@ async function run(){
  fitView();
  // The frame rate and the graphics level beside the clock, off until somebody wants to know.
  // 'ja' is that line, 'viss' the panel below it with the lows and the graph.
- const graphicsLevel=hd||ultra?drawn:poor?'poor':level,shownLevel=basic?'basic':graphicsLevel;
+ const graphicsLevel=basic?'basic':hd||ultra?drawn:poor?'poor':level;
  const rateKinds=['nē','ja','viss'];let fps=null,rateKind;
  function showRate(kind){
    rateKind=rateKinds.includes(kind)?kind:'nē';const on=rateKind!=='nē',all=rateKind==='viss';
-   fps=all?framePanel(shownLevel,$):on?frameMeter(shownLevel,text=>{$('fps').textContent=text}):null;
+   fps=all?framePanel(graphicsLevel,$):on?frameMeter(graphicsLevel,text=>{$('fps').textContent=text}):null;
    $('fps').textContent='';$('fps').hidden=!on||all;$('fpsPanel').hidden=!all;
    for(const [button,state,yes] of [['showFps','fpsState',on],['showFpsAll','fpsAllState',all]]){$(state).textContent=yes?'Rāda':'Nerāda';$(button).setAttribute('aria-pressed',String(yes))}
  }
