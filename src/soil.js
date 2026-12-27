@@ -6,7 +6,7 @@ const step=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2
 export function kindOf(hex){
  const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
  if(step(.022,.05,g-r)>.5||step(.22,.29,g-b)*step(.028,.052,r-g)>.5)return 2;
- return step(.094,.119,r-g)>.5?1:0;
+ return step(.094,.119,r-g)*(1-step(.30,.35,r-g))>.5?1:0; // the reddest surface is the hard school track
 }
 function add(item,points,pad,layer){
  item.order=layer*1e6+count++;

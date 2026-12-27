@@ -1,4 +1,4 @@
-import {schoolTrack,trackWidth,trackBox} from './stadium.js';
+import {schoolTrack,trackWidth,trackBox,stadiumPads} from './stadium.js';
 import {DOING} from './net.js';
 import {town,places,car,route,points,closest,overlaps,aabb,onAirfield,airfieldBox,streetStart,addresses,addressStart,streetLengths} from './town.js';
 import {airfieldPads,airfieldStart,runway,runwayWidth,runwayLength} from './airfield.js';
@@ -63,7 +63,10 @@ function*streets(c,x,z,w,h,scale,all){
  for(const a of zones)if(colors[a.k]&&near(a))fill(a.p,colors[a.k]);
  for(const a of water)if(near(a))stroke(c,a.p,a.w?'#4384a3':'#6e6e71',Math.max(1.7/scale,a.w*1.25));
  if(near(airfield))airfieldPlan(c,scale);
- if(scale>.08&&near({box:trackBox}))stroke(c,schoolTrack,'#d7a890',Math.max(trackWidth,1.4/scale));
+ if(scale>.08&&near({box:trackBox})){
+   stroke(c,schoolTrack,'#d85849',Math.max(trackWidth,1.4/scale));
+   if(scale>.38)for(const {p,type} of stadiumPads)fill(p,type?'#c6a68a':'#d85849');
+ }
  yield;
  if(scale>.38){
    // Near by the houses stand up: a dark wall below each roof.

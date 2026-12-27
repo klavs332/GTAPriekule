@@ -562,7 +562,10 @@ function surfaceShader(shader){
     vec4 terrain=texture2D(map,vMapUv);
     vec3 paint=terrain.rgb;
     ${winter?'float grass=smoothstep(.008,.064,paint.g-paint.r);':plain?EDGED:RAGGED}
-    float sand=smoothstep(.094,.119,paint.r-paint.g);
+    // Rubber is redder than the clay roads. Keep its pigment and the
+    // fine grain of the hard surface, without the gravel or asphalt tint.
+    float rubber=smoothstep(.30,.35,paint.r-paint.g);
+    float sand=smoothstep(.094,.119,paint.r-paint.g)*(1.-rubber);
     // Warm light paving and neutral parking/forecourt asphalt have
     // similar luminance. Separate them by chroma before tiling pavers.
     // Where gravel blends into lawn the red and green cross, but blue stays low.
@@ -581,6 +584,7 @@ function surfaceShader(shader){
     ${december?DAMP:winter?'':`// Cool the sunlit asphalt without darkening chalk, kerbs or the night road.
     float binder=road*(1.-smoothstep(.56,.74,color.g))*(1.-nightState[0].x);
     color*=1.-vec3(.105,.078,.050)*binder;`}
+    ${winter?'':'color=mix(color,paint+grain*.32+granules*.38+mottling*.21,rubber);'}
     diffuseColor.rgb*=pow(max(color,vec3(.02)),vec3(2.2));
  `);
  if(winter&&groundSnowNormal)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n'+groundSnowNormal);
@@ -900,7 +904,7 @@ function*painting(X,Z,high,stamp,pen=null,res=sizeOf(high)){
      c.restore();
    }
  }
- if(overlaps(trackBox,x-1,z-1,x+W+1,z+W+1))paintStadium(path,stroke,winter,high);
+ if(overlaps(trackBox,x-1,z-1,x+W+1,z+W+1))paintStadium(c,path,stroke,winter,high);
  if(hasDitch(x,z)){
    c.save();c.translate(getz.x,getz.z);c.rotate(getz.dir);
    // Damp grass in the bottom of the ditch and two short ruts.

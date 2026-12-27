@@ -80,6 +80,9 @@ export const squares=[
    [109,-597],[78,-608],[62,-613]],'#b49179','#b7babc'],
  // School car park beside the stadium, from the LĢIA orthophoto.
  [schoolLot,'#8b8984','#c9ced3'],
+ // Paving from the west drive to the school steps and around the service side.
+ [[[-454,5],[-440,6],[-443,27],[-450,27],[-454,23]],'#ada597','#c9ced3'],
+ [[[-446,39],[-436,35],[-424,34],[-416,35],[-417,38],[-436,38],[-446,42]],'#bdb59c','#c9ced3'],
  // Follow the inside of the L-shaped school wing. The paved court
  // continues through the arch and joins the drive on the west side.
  ...hardGround.slice(10,14).map(p=>[p,'#c3b9a2','#c9ced3']),

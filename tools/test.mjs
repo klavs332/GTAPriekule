@@ -209,10 +209,12 @@ test('Measured roof planes, wings and collision polygons are live on both drives
   const steps=all.find(b=>b.i===796279851).projections;
   assert.equal(steps.length,1);
   assert.equal(steps[0].kind,'stair');
-  assert.equal(list.length,25+steps.length);
+  const school=all.find(b=>b.i===627441591).projections;
+  assert.equal(school.length,3);
+  assert.equal(list.length,25+steps.length+school.length);
   const outside=list.filter(a=>!a.embedded&&a.kind!=='steps');
   assert.ok(outside.includes(steps[0]));
-  assert.equal(outside.length,9+steps.length);
+  assert.equal(outside.length,9+steps.length+school.length);
   for(const {p} of outside){
     const x=p.reduce((s,q)=>s+q[0],0)/p.length,z=p.reduce((s,q)=>s+q[1],0)/p.length;
     assert.ok(blocked(x,z,.12));
@@ -273,10 +275,15 @@ test('The school has three storeys of windows on all four sides, clear of the st
     const deep=(x,y,z,dx,dz)=>{ray.set(new Vector3(x,y,z),new Vector3(dx,0,dz));return ray.intersectObject(mesh)[0].distance};
     const column=(x,z,dx,dz)=>{let rows=0,inside=false;for(let y=.7;y<9.9;y+=.05){const hit=deep(x,y,z,dx,dz)>40.03;if(hit&&!inside)rows++;inside=hit}return rows};
     for(const i of [-7,-4,-2,2,4,7])for(const s of [-1,1])assert.equal(column(-2.39+s*(i*3.23+.3),s*51.15,0,-s),3,'long side '+s+', bay '+i);
-    for(const i of [-2,0,2])for(const s of [-1,1])assert.equal(column(-.8+s*65.9,-s*(i*3.82+.3),-s,0),3,'end '+s+', bay '+i);
+    for(const i of [-2,0,2])assert.equal(column(65.1,-(i*3.82+.3),-1,0),3,'east end, bay '+i);
+    for(const z of [-3.22,3.22])assert.equal(column(-67,z+.25,1,0),3,'west entrance windows');
+    assert.ok(deep(-67,2,.4,1,0)>40,'inset doors');
+    assert.ok(deep(-67,2,6,1,0)<40,'plain wings project beyond doors');
+    for(const x of [-3.12,0,3.12])assert.ok(deep(-2.39+x,4,-20,0,1)>6,'open arcade');
+    assert.ok(deep(-2.39+1.56,4,-20,0,1)<5,'masonry pier');
     // The string courses end at the corners instead of sticking out into the air.
     geo.computeBoundingBox();const {min,max}=geo.boundingBox;
-    assert.ok(min.x>-27.5&&max.x<25.9,'nothing beyond the eaves: '+min.x+' '+max.x);
+    assert.ok(min.x>-30.4&&max.x<25.9,'within the stair and eaves: '+min.x+' '+max.x);
     geo.dispose();
   }finally{delete globalThis.document}
 });

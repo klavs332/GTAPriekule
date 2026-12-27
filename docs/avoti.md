@@ -2,6 +2,12 @@
 
 Šo lasi, kad vajag zināt, no kurienes ir kāda ēka, karte vai materiāls. Jaunu avotu ar licenci ieraksti šeit. Auto modeļu autori ir [auto.md](auto.md).
 
+## Priekules skola un stadions
+
+Galvenā ieeja veidota pēc [Liepājniekiem.lv foto ar izkārtni](https://www.liepajniekiem.lv/zinas/sabiedriba/liepajas-dzintara-vidusskola-un-priekules-vidusskola-ir-parmainu-prieksa/) un [LSM 2026. gada 22. jūlija fotogrāfijām](https://www.lsm.lv/raksts/zinas/latvija/22.07.2026-pec-75-gadu-darba-beigs-pastavet-priekules-vidusskola-pilseta-bus-tikai-pamatskola.a655838/). Spēlē saglabāts vidusskolas laika nosaukums. [Parka kāpnes](https://www.liepajniekiem.lv/zinas/novados/priekules-vidusskola-atguvusi-pils-skaistumu/) un [tribīnes](https://www.liepajniekiem.lv/zinas/novados/parakstu-vaksana-maina-domes-lemumu-priekules-stadionu-tomer-atjaunos/) salīdzinātas ar Liepājniekiem.lv attēliem. Fotogrāfijas spēlē neizmanto.
+
+Celiņu, skrejceļa un sektoru novietojums nolasīts no © LĢIA 6. cikla ortofoto lapas 3141-21_3 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Kāpņu, logu, joslu un tribīņu izmēri ir aptuveni.
+
 ## Vaiņode
 
 Vaiņodes 4 × 4 km kartē iekļautas 1268 ēku kontūras, 1235 no tām piesaistīti VZD kadastra dati. 1261 ēkai augstums mērīts ar lāzeru, septiņām aplēsts. 749 jumtu formas pielāgotas lāzera punktiem, 1062 jumtu krāsas ņemtas no ortofoto. Pēc vainagu virsotnēm atrastas 9954 iespējamās koku vietas.

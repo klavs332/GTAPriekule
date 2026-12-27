@@ -354,7 +354,7 @@ export function streetLife(scene,town){
 
  // A board and two tubs of flowers at the doors of the shops, tubs at the public buildings. Last, so that all the rest keeps its place.
  // The shops have fronts of their own (shops.js, corridor.js, local-buildings.js, landmarks.js), so their doors are given here; `clear` is the way in.
- for(const [id,x,z,clear,board] of [[627441594,-166.15,-839.25,2.2],[627441601,-150.7,-879.8,2.5,1],[663984062,-212.9,-551.8,2.4,1],[627441600,76.9,-971,4.4],[627441605,-40.65,-526.7,2.2],[627441591,-419.5,32.5,4.4]]){
+ for(const [id,x,z,clear,board] of [[627441594,-166.15,-839.25,2.2],[627441601,-150.7,-879.8,2.5,1],[663984062,-212.9,-551.8,2.4,1],[627441600,76.9,-971,4.4],[627441605,-40.65,-526.7,2.2],[627441591,-443,15.4,3.8]]){
   const b=byId.get(id);if(!b)continue;const spot=[x,z];
   for(let i=0;i<2;i++)wallSpot(b,'tub',.75,{long:.9,deep:.9,height:.7,kind:'fence',clear,within:9},spot);
   if(board)wallSpot(b,'board',1.3,{long:.75,deep:.6,height:1.1,clear,within:9},spot);

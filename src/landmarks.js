@@ -142,7 +142,7 @@ function kit() {
     g.font='bold '+Math.min(canvas.height*.71,90)+'px Segoe UI';
     g.fillText(text,256,canvas.height*.48,479);
     const map=handOver(new T.CanvasTexture(canvas));map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
-    const board=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshLambertMaterial({map}));
+    const board=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshLambertMaterial({map,alphaTest:bg==='transparent'?.4:0}));
     board.position.set(x,y,z);board.applyMatrix4(base);signs.push(board);
   }
   /** A cloth flag whose upper corner at the staff is at (x,y,z). `turn` is the way it flies. */
@@ -1001,7 +1001,89 @@ function watchtower({local,box,drum,ball,window,arch,flag,unlit}) {
 // Three storeys as in the LSM report of 22 July 2026: short windows of
 // the half-sunken ground storey, then two full storeys. String courses between.
 const schoolRows=[[.82,1.35],[3.05,2.1],[6.9,1.95]],schoolCourses=[2.56,5.85];
-function school({local,put,box,window,roof,block,arch,drum,weathered}) {
+// The car park entrance on the west end is recessed between two plain wings.
+function schoolEntrance({box,wall,window,cut,limb,label}){
+  const red=0xd56a50,rail=0x67696b;
+  wall(0,25.89,8.4,.62,11.44,red,-.8);
+  for(const s of side){
+    box(s*7.68,4.87,26.42,6.96,11.73,1.08,0xcbccca);
+    box(s*7.68,10.76,26.42,7.04,.09,1.18,iron);
+    window(s*3.22,.04,26.2,1.24,1.33);
+    window(s*3.22,2.77,26.2,1.24,2.52);
+  }
+  for(const x of [-3.22,0,3.22])window(x,6.89,26.2,1.24,2.23);
+  box(0,10.57,26.21,8.39,.12,.17,iron);
+  const z=cut(0,.68,26.2,1.84,2.61,{deep:.21})?.back??26.21;
+  box(0,1.99,z+.03,1.84,2.61,.06,white);
+  for(const s of side){
+    box(s*.44,2.28,z+.07,.79,1.84,.045,glass);
+    box(s*.44,1.03,z+.07,.78,.48,.035,0xd7d8d0);
+  }
+  limb([.11,1.64,z+.1],[.11,1.98,z+.1],.036,rail);
+  label('P R I E K U L E S',0,4.53,26.225,3.35,.54,'transparent','#ffffff');
+  label('V I D U S S K O L A',0,4.04,26.225,3.35,.54,'transparent','#ffffff');
+  box(0,5.04,26.41,2.28,.045,.07,iron);
+  for(const x of [-1,0,1])box(x,5.08,26.34,.16,.07,.29,iron);
+  // Landing, six stone treads and tubular handrails.
+  box(0,-.08,26.82,3.51,1.56,1.54,stone);
+  for(let i=0;i<6;i++)box(0,-.16-i*.085,27.74+i*.32,3.18,1.36-i*.17,.33,0xcabda6);
+  for(const s of side){
+    const x=s*1.52;
+    for(const [d,h] of [[26.29,.7],[27.58,.7],[29.43,-.29]])box(x,h+.48,d,.055,1,.055,rail);
+    for(const h of [.23,.47,.71,.97]){
+      limb([x,.7+h,26.22],[x,.7+h,27.58],.026,rail);
+      limb([x,.7+h,27.58],[x,h-.29,29.43],.026,rail);
+    }
+  }
+}
+
+// Park façade. The three openings go right through the front of the porch.
+function schoolPorch({box,block,window,shape,limb}){
+  const render=0xc3c1bb;
+  block(0,12.21,10.4,2.92,11.5,render,3.8);
+  for(const x of [-3.12,0,3.12]){
+    window(x,7.18,13.67,1.46,2.37);
+    if(x)window(x,2.78,13.67,1.58,2.63);
+    else{
+      box(0,3.96,13.7,1.94,3.03,.12,chalk);
+      for(const s of side)box(.45*s,3.91,13.78,.78,2.6,.04,glass);
+    }
+  }
+  box(0,.32,14.61,10.13,4.24,2.23,render);
+  box(0,6.68,14.61,10.44,.27,2.45,chalk);
+  for(const x of [-4.68,-1.56,1.56,4.68]){
+    box(x,4.5,15.38,.79,4.21,.69,render);
+    box(x,5.36,15.38,.92,.11,.82,chalk);
+    box(x,7.35,15.45,.54,1.19,.55,render);
+    shape([[-.38,0],[0,.36],[.38,0]],chalk,x,7.91,15.12,.66);
+  }
+  for(const x of [-3.12,0,3.12]){
+    shape([[-1.2,0],[-1.03,.19],[0,.57],[1.03,.19],[1.2,0],[1.2,1.03],[-1.2,1.03]],render,x,5.57,15.04,.68);
+    box(x,7.16,15.44,2.65,.72,.24,render);
+    if(!x){
+      box(0,7.16,15.58,2.59,.52,.06,0x777472);
+      for(let i=-2;i<=2;i++)for(const s of side)box(i*.51,7.16,15.63,.69,.07,.06,chalk,s*pi/4);
+    }else{
+      box(x,3.32,15.49,2.43,.12,.31,chalk);
+      for(let i=-4;i<=4;i++)box(x+i*.25,2.86,15.49,.1,.84,.15,chalk);
+    }
+  }
+  // Narrow upper flight meets the existing park path at the foot of the hill.
+  for(let i=0;i<23;i++){
+    const y=2.44-i*.177,z=15.85+i*.34;
+    box(0,y-.96,z,3.45,1.92,.35,stone);
+    box(0,y-.025,z+.17,3.45,.05,.05,sill);
+  }
+  for(const s of side){
+    const x=s*1.86;
+    box(x,.04,19.59,.32,2.52,8.83,render,0,.48);
+    box(x,1.47,19.59,.43,.12,8.91,chalk,0,.48);
+    limb([x,3.37,15.84],[x,3.37,15.41],.055,chalk);
+  }
+}
+
+function school(kit) {
+  const {local,box,window,roof,block,drum,weathered}=kit;
   weathered(.10);
   const facade=0xb6b8b2, copper=0x5b7972;
   block(-.8,0,51.8,22.3,10.2,facade,3.8);
@@ -1011,49 +1093,26 @@ function school({local,put,box,window,roof,block,arch,drum,weathered}) {
       if(Math.abs(i)<2)continue;
       for(const [y,h] of schoolRows) window(i*3.23,y,11.16,1.39,h);
     }
-    for(const y of schoolCourses) box(-s*1.59,y,11.18,51.8,.22,.33,chalk); // the whole wall, whose middle is off the entrance axis
-    block(0,12.81,10.4,4.78,11.5,facade,3.8);
+    for(const y of schoolCourses) box(-s*1.59,y,11.18,51.8,.22,.33,chalk);
     roof(0,11.6,11.17,11.42,9.21,3.2,copper,4.6);
-    for(const x of [-4.78,-2.55,2.55,4.78]) {
-      box(x,6.44,15.26,.38,9.33,.27,lime);
-      box(x,10.98,15.28,.64,.31,.48,chalk);
-    }
-    arch(0,6.19,15.21,4.43,4.38,chalk);
-    arch(0,6.2,15.27,3.93,4.11,glass);
-    for(const x of [-1,0,1])box(x,8.02,15.34,.079,3.63,.092,chalk);
-    for(const x of [-3.65,3.65]) window(x,6.69,15.2,1.25,2.57);
-    // Four panelled leaves with glass above, in a deep timber frame.
-    box(0,4.09,15.20,3.96,3.61,.13,0x2c1b14);
-    for(const [x,w] of [[-1.90,.16],[-.95,.10],[0,.10],[.95,.10],[1.90,.16]])box(x,4.09,15.33,w,3.61,.15,wood);
-    for(const y of [2.36,4.86,5.84])box(0,y,15.325,3.96,.12,.14,wood);
-    for(let i=0;i<4;i++){
-      const x=(i-1.5)*.95;
-      box(x,5.35,15.285,.85,.86,.03,glass);box(x,4.08,15.285,.60,1.10,.03,glass);
-      for(const t of side)box(x+t*.36,3.60,15.29,.12,2.40,.05,wood);
-      for(const y of [2.55,3.40,4.70])box(x,y,15.29,.72,.16,.05,wood);
-      box(x,2.97,15.285,.62,.72,.03,0x55291a);
-      if(i===1||i===2)box(x+(i===1?.36:-.36),3.55,15.345,.03,.34,.05,0xa9a58f);
-    }
-    box(0,6.06,15.81,6.09,.36,1.98,chalk);
-    for (const x of [-2.63,2.63])drum(x,4.02,16.51,.21,4.16,lime);
-    for(let i=-10;i<=10;i++) box(i*.28,6.68,16.72,.095,.86,.09,iron);
-    box(0,7.13,16.72,5.89,.094,.1,iron);
-    const count=s===1?32:7;
-    for(let i=0;i<count;i++){
-      const z=15.45+i*(s===1?.262:.36);
-      box(0,1.16-i*.18,z,6,2.45,.42,stone);
-      if(i%2===0||!fine)box(0,2.37-i*.18,z+(s===1?.13:.18),6,.03,.05,0x9a928c);
-    }
-    // Sloping cheek walls with a coping, following the flight.
-    {
-      const step=s===1?.262:.36,long=(count-1)*step+.43,drop=(count-1)*.18,a=Math.atan2(drop,long),len=Math.hypot(drop,long),mid=15.45+(count-1)*step/2;
-      for(const x of [-3,3]){
-        put(new T.BoxGeometry(.40,3.0,len),chalk,x,1.70-drop/2,mid,0,a);
-        put(new T.BoxGeometry(.50,.10,len+.1),sill,x,1.70-drop/2+1.5/Math.cos(a)+.04,mid,0,a);
+    if(s===1)schoolPorch(kit);
+    else{
+      // Service side facing the lawn, with a low metal canopy.
+      block(0,12.8,10.4,4.8,11.5,facade,3.8);
+      for(const x of [-3.26,0,3.26]){
+        window(x,6.95,15.2,1.48,2.34);
+        window(x,3.16,15.2,1.48,2.05);
       }
+      box(0,1.49,15.24,1.7,2.28,.1,iron);
+      box(0,2.85,16.75,8.8,.19,3.45,0x454444);
+      box(0,.27,16.75,8.8,.5,3.45,stone);
+      for(const x of [-4,0,4])box(x,1.63,18.19,.1,2.37,.1,iron);
     }
+    for(const x of [-4.91,4.91])box(x,5.82,s===1?13.73:15.26,.46,11.24,.23,facade);
+    if(fine)for(let i=-19;i<=19;i++)box(i*.247,10.28,s===1?13.72:15.25,.126,.22,.19,facade);
   });
-  for(const s of side)local(-.8,0,s*pi/2,()=>{
+  local(-.8,0,-pi/2,()=>schoolEntrance(kit));
+  local(-.8,0,pi/2,()=>{
     for(let i=-2;i<=2;i++)for(const [y,h] of schoolRows)window(i*3.82,y,25.92,1.53,h);
     for(const y of schoolCourses)box(0,y,25.96,22.34,.22,.33,chalk);
     box(0,10.06,25.96,22.59,.23,.41,lime);
