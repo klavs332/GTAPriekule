@@ -28,7 +28,7 @@ function player(join,origin='http://'+host,at=host){
     }};
   ws.addEventListener('error',()=>{});
   ws.addEventListener('message',e=>{
-    const m=JSON.parse(e.data),i=waiting.findIndex(w=>w.match(m));
+    const m=typeof e.data==='string'?JSON.parse(e.data):e.data,i=waiting.findIndex(w=>w.match(m));
     if(i>=0)waiting.splice(i,1)[0].ok(m);else log.push(m);
   });
   if(join)ws.addEventListener('open',()=>p.send({t:'join',...join}));
@@ -556,6 +556,28 @@ test('Unmasked and split frames',async()=>{
   for(const byte of Buffer.concat([Buffer.from([0x81,0x80|body.length,0,0,0,0]),body]))slow.write(Buffer.from([byte]));
   assert.match((await answer).toString(),/"room":"LENA"/);slow.destroy();
 });
+test('Voice reaches only listeners, without echo, history or room membership',async()=>{
+  const connect=async on=>{
+    const p=player();p.ws.binaryType='arraybuffer';
+    await new Promise(r=>p.ws.addEventListener('open',r));
+    p.send({t:'cats'});p.send({t:'voice',on});
+    await p.get(is('cats'));
+    return p;
+  };
+  const a=await connect(true),b=await connect(true),c=await connect(false);
+  const audio=m=>m instanceof ArrayBuffer;
+  a.ws.send(new Uint8Array(1024).fill(7));
+  const packet=await b.get(audio);
+  assert.equal(packet.byteLength,1028);
+  assert.ok(new Uint8Array(packet,4).every(n=>n===7));
+  b.send({t:'voice',on:false});
+  b.ws.send(new Uint8Array(1024));
+  await Promise.all([a,b,c].map(async p=>{
+    await assert.rejects(p.get(audio,100),/no message/);
+    p.ws.close();
+  }));
+});
+
 test('The chat reaches everyone, in any room and in none',async()=>{
   const listen=async()=>{const p=player();await new Promise(r=>p.ws.addEventListener('open',r));p.send({t:'cats'});p.old=(await p.get(is('cats'))).s;return p};
   const room=player({room:'CATS',name:'Istabā',kind:'bmw',snow:false});await room.get(is('hi'));

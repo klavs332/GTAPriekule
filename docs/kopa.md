@@ -182,6 +182,8 @@ Kas tagad spēlē, arī citās istabās vai vienatnē, redz ar **Tab**. Telefon�
 
 Zeltaino DEV zīmi pie vārda virs auto, čatā, istabā un sarakstā “Kas tagad spēlē” piešķir tikai serveris pēc spēles konta pārbaudes. Katrs savienojums izmanto savu vienreizēju apliecinājumu, kas der 30 sekundes. Spēlētāji saņem tikai zīmes pazīmi. Tā nedod papildu tiesības.
 
+**Balss čats** (`src/world-voice.js`) ir kopīgs visam serverim. Atver čatu ar Enter vai pie naudas. **Klausīties** ļauj dzirdēt citus bez mikrofona. **Runāt** pieslēdz arī mikrofonu. Braucot to izslēdz ar sarkano pogu. Paslēpjot cilni vai zaudējot savienojumu, balss čats atvienojas. Serveris pārsūta 32 ms skaņas fragmentus tikai pieslēgtajiem klausītājiem un tos neglabā.
+
 Čats ir viens visam serverim: raksta un lasa visi, kam spēle vaļā, arī citās istabās un vienatnē. Atver ar **Enter** vai pogu pie naudas. Jauna ziņa 9 sekundes redzama virs mazās kartes, un to var izslēgt čata logā. Viena lapa var sūtīt 5 ziņas 10 sekundēs, ziņā ir līdz 160 zīmēm. Serveris atceras pēdējās 40 ziņas stundu, tikai atmiņā, tāpēc pēc izlaišanas čats sākas tukšs. Kods ir `src/world-chat.js` un `CHAT` failā `server/server.mjs`.
 
 Turot telefonu guļus, pēc mērķa izvēles tā nosaukums uz brīdi parādās virs mazās kartes.
