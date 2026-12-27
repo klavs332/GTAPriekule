@@ -9,7 +9,7 @@ import {m4} from '../../src/spec-m4.js';
 const bundle=await build({entryPoints:['tools/liepaja/drive.js'],bundle:true,format:'esm',write:false,loader:{'.bin':'binary'}});
 const {drive,duration,fps}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
 const track=drive(),folder='.work/liepaja',frames=folder+'/kadri',rate=48000;
-const movie=folder+'/Liepaja-Kurzeme-2.mp4',audio=folder+'/m4.f32';
+const movie=folder+'/Liepaja-Kurzeme-3.mp4',audio=folder+'/m4.f32';
 fs.mkdirSync(frames,{recursive:true});
 console.log('Brauciens, m:',track.at(-1).distance.toFixed(2));
 

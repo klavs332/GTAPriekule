@@ -7,7 +7,8 @@ import {leafAtlas} from '../../src/tree-pictures.js';
 import {parkedCar} from '../../src/parked.js';
 import {bystander} from '../../src/life-models.js';
 import {fine} from '../../src/fine.js';
-import {kurzeme,square,rails,roadAt,roadAngle} from './map.js';
+import {shop} from './shop.js';
+import {square,rails,roadAt,roadAngle} from './map.js';
 import lawn from '../../data/materials/lawn.jpg';
 import pavers from '../../data/materials/concrete_pavers.jpg';
 
@@ -74,78 +75,6 @@ export function street(scene){
   const mesh=new T.Mesh(geo,material);mesh.position.y=y;mesh.receiveShadow=mesh.castShadow=true;
   scene.add(mesh);return mesh;
  }
- function shop(){
-  const shell=new T.MeshLambertMaterial({color:0xbdb9b2});
-  solid(kurzeme,.12,13.88,shell);
-  const trim=0x343b40,aluminium=0xb3b4b1;
-  // Each panel reflects the actual square and tree line, captured once before filming.
-  const mirror=new T.WebGLCubeRenderTarget(512,{generateMipmaps:true,minFilter:T.LinearMipMapLinearFilter});
-  const eye=new T.CubeCamera(.15,270,mirror);
-  eye.position.set(-11,6,1.15);
-  scene.add(eye);
-  const panes=new T.Group();scene.add(panes);
-  const reflect=new T.MeshBasicMaterial({envMap:mirror.texture,combine:T.MixOperation,reflectivity:.43,color:0x203545});
-  const shopfront=reflect.clone();shopfront.transparent=true;shopfront.opacity=.49;
-  function pane(x,y,z,w,h,side=false){
-   const face=new T.Mesh(plane,y<4?shopfront:reflect);face.position.set(x,y,z);face.scale.set(w,h,1);
-   if(side)face.rotation.y=-Math.PI/2;
-   panes.add(face);
-  }
-  for(const [x0,z,width,count] of [[-23.3,0,46.6,16],[23.4,-1.4,11.9,4]]){
-   const bay=width/count,middle=x0+width/2;
-   for(let i=0;i<count;i++){
-    const x=x0+(i+.5)*bay;
-    box(x,2.24,z+.08,bay-.065,3.96,.14,glass[i%3]);
-    pane(x,2.24,z+.155,bay-.065,3.96);
-    box(x-bay/2,2.34,z+.23,.115,4.24,.27,trim);
-    box(x,2.3,z+.17,.045,4,.09,trim);
-    for(const y of [6.24,10.36]){
-     pane(x,y,z+.23,bay-.068,2.88);
-     box(x-bay/2,y,z+.29,.11,3.1,.2,trim);
-     box(x,y,z+.28,.048,3,.14,metal);
-     box(x,y+.76,z+.29,bay,.05,.17,metal);
-    }
-    for(const y of [4.42,8.31,12.82]){
-     box(x,y,z+.27,bay-.03,y===4.42?.6:y===8.31?1.18:1.88,.44,aluminium);
-     box(x,y-.27,z+.51,bay-.025,.024,.03,metal);
-    }
-   }
-   for(const y of [.24,3.35,4.07,7.75,11.83,13.91])box(middle,y,z+.26,width,.14,.62,trim);
-  }
-  // Side wall facing Rožu laukums.
-  for(let i=0;i<12;i++){
-   const x=i<4?-23.3:i<8?-26.8:-25.55,z=-1.52-3.04*i;
-   box(x-.13,2.24,z,.28,4,3.02,glass[(i+1)%3]);
-   for(const y of [6.24,10.36])pane(x-.24,y,z,3,2.85,true);
-   box(x-.34,7.8,z-1.5,.34,12,.09,metal);
-   for(const y of [4.3,8.3,12.87])box(x-.22,y,z,.58,y===12.87?1.84:.98,3.02,aluminium);
-  }
-  // Red letters above a strip of shadow at the roofline.
-  label(-10.7,12.84,.58,16.4,2.42,'KURZEME','#ce1825');
-  const endSign=label(-27.21,12.85,-19,12,2.12,'KURZEME','#ce1825');
-  endSign.rotation.y=-Math.PI/2;
-  for(const x of [-21.55,-18.95,-16.35]){
-   box(x,1.85,.30,2.54,3.36,.18,0x243239);
-   for(const k of [-1,1]){
-    box(x+k*.62,1.78,.41,1.13,3,.065,glass[2]);
-    box(x+k*.62,1.38,.47,1.1,.065,.065,white);
-   }
-  }
-  box(-18.85,3.72,1.41,9.25,.25,2.94,trim);
-  box(-18.85,3.58,2.83,9,.055,.05,warm);
-  for(const x of [-23,-14.7])box(x,1.85,2.6,.15,3.62,.15,metal);
-  label(-18.8,3.73,2.95,3.65,.43,'KURZEME','#ffffff','#b52028');
-  for(const [x,z,name,ink,paper] of [[-11,0,'NARVESEN','#ffffff','#0c4e7e'],[-5,0,'EUROAPTIEKA','#ffffff','#238360'],[6,0,'MAXIMA X','#ffffff','#154177'],[18,0,'ecco','#ffffff','#121315'],[29,-1.4,'POLARIS','#ffffff','#36383a']]){
-   label(x,3.78,z+.47,4.1,.76,name,ink,paper);
-  }
-  for(const x of [-5,3,12,27]){
-   box(x,14.4,-13,4,1.32,3,metal);
-   for(let i=0;i<7;i++)box(x,14.1+i*.12,-11.48,3.8,.05,.05,dark);
-  }
-  return renderer=>{
-   panes.visible=false;eye.update(renderer,scene);panes.visible=true;
-  };
- }
  function houses(){
   let x=90;
   for(let i=0;i<11;i++){
@@ -173,7 +102,7 @@ export function street(scene){
    x+=w+.1;
   }
  }
- const capture=shop();
+ const capture=shop(scene,{box,label,solid,picture,glass});
  // Approximate blocks beyond the bend.
  houses();
  const paving=fine(pavers,{colour:true});paving.repeat.set(78,55);
@@ -244,19 +173,35 @@ export function street(scene){
   const a=roadAngle(x),z=roadAt(x);
   for(let i=-4;i<=4;i++)box(x-Math.sin(a)*i,.035,z+Math.cos(a)*i,3.8,.012,.51,0xd4d3c7,-a);
   box(x-3,1.69,z-5.3,.085,3.4,.085,metal);
-  label(x-3,3.11,z-5.2,2.35,.49,'Lielā iela','#ffffff','#133a65');
+  const crossing=picture(256,256,c=>{
+   c.fillStyle='#1355a6';c.fillRect(0,0,256,256);
+   c.fillStyle='#ffffff';c.beginPath();c.moveTo(128,10);c.lineTo(13,232);c.lineTo(243,232);c.fill();
+   c.fillStyle='#101010';c.beginPath();c.arc(132,85,11,0,2*Math.PI);c.fill();
+   c.strokeStyle='#101010';c.lineWidth=12;
+   c.beginPath();c.moveTo(84,150);c.lineTo(130,104);c.lineTo(157,122);c.lineTo(157,147);
+   c.moveTo(130,106);c.lineTo(113,153);c.lineTo(140,173);c.lineTo(155,201);
+   c.moveTo(116,151);c.lineTo(84,201);c.stroke();
+   for(let i=0;i<5;i++)c.fillRect(33+40*i,209,29,14);
+  });
+  const sign=new T.Mesh(plane,new T.MeshBasicMaterial({map:crossing,side:T.DoubleSide}));
+  sign.position.set(x-3,3.11,z-5.2);sign.rotation.y=-1.24;sign.scale.set(.78,.78,1);scene.add(sign);
  }
  // LMT clock on the edge of the square.
- box(-51.8,2.17,-2.7,.24,4.34,.24,dark);
+ box(-51.8,2.48,-2.7,.8,4.92,1.12,0x847d73);
  const clock=picture(256,256,c=>{
-  c.fillStyle='#242727';c.fillRect(0,0,256,256);c.translate(128,128);
-  c.fillStyle='#f9f9e8';c.beginPath();c.arc(0,0,119,0,Math.PI*2);c.fill();
-  c.fillStyle='#181818';for(let i=0;i<12;i++){c.fillRect(-3,-111,6,16);c.rotate(Math.PI/6)}
-  c.rotate(2.1);c.fillRect(-3,-91,6,95);c.rotate(2.3);c.fillRect(-5,-66,10,69);
+  c.translate(128,128);c.fillStyle='#faf8ed';c.beginPath();c.arc(0,0,128,0,Math.PI*2);c.fill();
+  c.strokeStyle='#c64230';c.lineWidth=16;
+  for(let i=0;i<2;i++){
+   c.beginPath();c.moveTo(-115,-58);c.lineTo(-54,0);c.lineTo(-115,58);c.stroke();c.rotate(Math.PI);
+  }
+  c.fillStyle='#252422';for(let i=0;i<12;i++){c.fillRect(-3,-119,6,13);c.rotate(Math.PI/6)}
+  c.rotate(5.53);c.fillRect(-3,-98,6,101);c.rotate(-1.39);c.fillRect(-5,-66,10,69);
  });
- const dial=new T.Mesh(new T.BoxGeometry(1.37,1.37,1.37),new T.MeshBasicMaterial({map:clock}));
- dial.position.set(-51.8,4.41,-2.7);scene.add(dial);
- label(-51.8,3.34,-2.49,.96,.58,'LMT','#ffffff','#b51a28');
+ const dial=new T.Mesh(new T.CylinderGeometry(.63,.63,1.02,48),[
+  new T.MeshLambertMaterial({color:0xb6b1a3}),...Array(2).fill(new T.MeshBasicMaterial({map:clock}))
+ ]);
+ dial.rotation.z=Math.PI/2;dial.position.set(-51.8,4.93,-2.7);scene.add(dial);
+ label(-51.8,3.24,-2.119,.61,.41,'lmt','#ffffff');
  // The columned university beyond the park in the square photograph.
  box(-111.4,8,81,75,16,16,0xbaae96);
  box(-111.4,16,80.8,76,.6,17.6,stone);
@@ -285,10 +230,19 @@ export function street(scene){
   const other=parkedCar(x*4);
   other.position.set(x,.04,x<75?1:10);other.rotation.y=x<75?.18:-1.6;scene.add(other);
  }
- for(const [x,z] of [[-71,-9],[-52,-4],[-33,1],[-28,2],[-20,3.45],[-19.1,3.5],[-10,1.88],[15,2],[16,2.4],[32,.8],[50,5]]){
+ for(const [x,z] of [[-71,-9],[-52,-4],[-33,1],[-28,2],[-26.8,-6.6],[-26.5,-7.2],[-10,1.88],[15,2],[16,2.4],[32,.8],[50,5]]){
   const person=bystander({kind:'coat',seed:Math.round(random()*1000),tall:.94+random()*.1});
   person.mesh.position.set(x,.025,z);person.mesh.rotation.y=x%2?1.32:-1.25;
   person.pose(x,.28,0);scene.add(person.mesh);
+ }
+ // Young hawthorns along the shop after the 2023 street works.
+ const saplings=[-15,-5,4,14,24];
+ for(const x of saplings){
+  const z=roadAt(x)-5.29;
+  box(x,.008,z,1.17,.048,.88,0x382e28);
+  box(x,.93,z,.076,1.86,.076,0x514138);
+  for(const k of [-1,1])box(x+k*.32,.8,z,.055,1.62,.055,0x947657);
+  box(x,1.54,z,.73,.079,.068,0x736158);
  }
  // Separate instanced batches for each surface.
  for(const [color,matrices] of blocks){
@@ -323,5 +277,10 @@ export function street(scene){
  for(let x=-126;x<70;x+=12)treeAt(x,-42+random()*3,9);
  for(let x=70;x<200;x+=13)treeAt(x,roadAt(x)+19+random()*5,10);
  for(const x of [46,67,84,110])treeAt(x,roadAt(x)-8,6);
+ for(const x of saplings){
+  const tree=new T.Mesh(treeShapes(13)[1],leaves);
+  tree.position.set(x,1.28,roadAt(x)-5.29);tree.rotation.y=x;
+  tree.scale.set(2.28,2.8+random()*.72,2.28);scene.add(tree);
+ }
  return capture;
 }

@@ -81,7 +81,7 @@ async function setup(w,h){
  car.group.visible=false;road.visible=false;capture(renderer);car.group.visible=true;
  const track=drive(),smooth=T.MathUtils.smoothstep;
  let last=0;
- return frame=>{
+ return (frame,square)=>{
   if(!Number.isInteger(frame)||frame<0||frame>=duration*fps)throw Error('Nederīgs kadra numurs');
   const t=frame/fps,index=t*100,i=Math.floor(index),a=track[i],b=track[i+1];
   const x=T.MathUtils.lerp(a.x,b.x,index-i),heading=roadAngle(x),z=roadAt(x)+2;
@@ -89,10 +89,22 @@ async function setup(w,h){
   car.update(t-last,a.speed,0,false,false,0,1.5,a.rpm);
   car.chassis.rotation.x=a.pitch;last=t;drift(t+52);
   // Descend from the square, then move out over the tracks for the facade.
-  const pan=smooth(t,1.96,6.18)*(1-smooth(t,6.65,9.84)),intro=1-smooth(t,0,2.8);
-  const angle=.18+pan*1.41+intro*.63-heading,range=7.1+pan*4.68+intro*22;
-  camera.position.set(x-range*Math.cos(angle),1.85-.24*pan+intro*20,z+range*Math.sin(angle));
-  const aim=new T.Vector3(x+1.4*intro,1.65+pan*2.27,z-intro*10);
+  const pan=smooth(t,3.25,6.18)*(1-smooth(t,6.65,9.84)),intro=1-smooth(t,0,2.45);
+  const approach=1-smooth(t,3.6,5.3);
+  const angle=.18+pan*1.41+intro*.36+approach*.23-heading;
+  const range=7.1+pan*4.68+intro*17+approach*6.6;
+  // Move inside the contact wires before descending to their height.
+  const across=range*Math.sin(angle)-intro*(1-intro)*17.5;
+  camera.position.set(x-range*Math.cos(angle),1.85-.24*pan+intro*17+approach*1.55,z+across);
+  const aim=new T.Vector3(x+1.4*intro+approach*6,1.65+pan*2.27+approach*(2.88+1.6*smooth(t,3.15,4.35)),z-intro*10-approach*5.7);
+  // A fixed comparison view from the square, outside the film track.
+  if(square){
+   camera.position.set(-63,1.75,-10);
+   aim.set(-24,6.6,-16.3);
+  }
+  for(const view of [camera,reflected]){
+   view.fov=square?32:51;view.updateProjectionMatrix();
+  }
   camera.lookAt(aim);
   reflected.position.copy(camera.position);reflected.position.y*=-1;
   aim.y*=-1;reflected.lookAt(aim);
@@ -105,5 +117,5 @@ async function setup(w,h){
 let shot;
 export async function render(q){
  shot??=await setup(Number(q.get('w')||1280),Number(q.get('h')||720));
- return shot(Number(q.get('frame')||0));
+ return shot(Number(q.get('frame')||0),q.get('view')==='laukums');
 }
