@@ -179,7 +179,7 @@ export function startPage(facts){
   laiks(v){if(v==='vasara'||v==='lietus')rememberRain(v==='lietus');renew(seasonLink(v==='ziema','',v==='decembris',v==='lietus'))},
   grafika(v){
    const same=v&&v===lastGraphics.value;chosen.value=v;
-   const url=new URL(location.href);for(const key of ['atrs','viegls','videjs','ultra','ultraplus','pilns'])url.searchParams.delete(key);
+   const url=new URL(location.href);for(const key of ['vienkarss','atrs','viegls','videjs','ultra','ultraplus','pilns'])url.searchParams.delete(key);
    if(same&&url.href===location.href)draw();else renew(url.href);
   },
   trase(v){track=v;draw()},sezona(v){snow=v==='ziema';draw()}
