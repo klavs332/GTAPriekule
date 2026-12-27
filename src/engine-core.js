@@ -18,11 +18,14 @@ export function engineCore(rate,spec){
   b:new Float64Array(list.map(m=>-Math.exp(-TAU*m[0]/m[1]/rate))),g:new Float64Array(list.map(m=>m[2]*2*Math.sin(TAU*m[0]/rate)*(1-Math.exp(-Math.PI*m[0]/m[1]/rate)))),
   y:new Float64Array(list.length),z:new Float64Array(list.length)});
  const block=bank(C.modes),tone=bank(S.formants);
+ // Optional fourth formant value: gain with the exhaust flowing at full load.
+ const pull=S.formants.findIndex(m=>m[3]!==undefined),restGain=tone.g[pull];
+ const fullGain=pull<0?0:restGain*S.formants[pull][3]/S.formants[pull][2];
  // Every cylinder sits elsewhere in the block and rings it differently.
  const reach=new Float64Array(N*block.n);
  for(let i=0;i<reach.length;i++)reach[i]=.45+.55*Math.abs(noise());
  const size=1<<Math.ceil(Math.log2(rate*(2*P.length/P.speed+.02))),pipe=new Float32Array(size),back=new Float32Array(size),mask=size-1;
- const trip=P.length/P.speed*rate,fuelIn=new Float64Array(N),late=new Float64Array(N);
+ const coldTrip=P.length/P.speed*rate,fuelIn=new Float64Array(N),late=new Float64Array(N);
  // Per-sample state. Kept in locals while rendering: closures would box every number.
  const keep=new Float64Array(45);let head=0;
  let rpm=E.idle,load=0,boost=0,gate=1,flow=0,air=0,shaft=.1,whistle=0,sigh=0,lastBoost=0,wander=0,drift=0;
@@ -37,6 +40,7 @@ export function engineCore(rate,spec){
  // `cone`: an open air filter, through which the engine is heard breathing in. See plan().
  const Q=S.cone,horn=bank(Q?Q.modes:[]);let draw=0,q1=0,q2=0;
  // `jet`: turbines loud enough to sound like an airliner, see plan().
+ const coast=T.coast;let heat=0,spool=0,tailGain=0,tailPhase=0,tailLow=0,tailBand=0;
  const J=T.jet,blades=new Float64Array(J?J.tones.length:0);let roar=0;
  const loudness=S.exhaust??1;let screw=0,scream=0;
  const wt=new Float64Array(W?W.tones.map(t=>t[0]):0),wl=new Float64Array(W?W.tones.map(t=>t[1]):0),rotor=W?TAU*W.lobes:TAU;
@@ -46,6 +50,7 @@ export function engineCore(rate,spec){
  core.reset=()=>{keep.fill(0,0,5);keep[37]=0;rpm=want.rpm;load=want.load;boost=lastBoost=want.boost;gate=want.fuel};
  /** Starts afresh from silence, if a number has run away in spite of all. */
  function restart(){
+  heat=spool=tailGain=tailPhase=tailLow=tailBand=0;
   for(const list of [keep,pipe,back,tone.y,tone.z,block.y,block.z,horn.y,horn.z,blades,fuelIn])list.fill(0);
   for(const [k,v] of [['rpm',E.idle],['load',0],['boost',0],['fuel',1]])if(!Number.isFinite(want[k]))want[k]=v;
   rpm=want.rpm;load=want.load;boost=lastBoost=want.boost;gate=1;shaft=.1;flow=air=whistle=sigh=wander=drift=gain=gust=jitter=vent=puffed=armed=draw=roar=screw=scream=0;
@@ -90,6 +95,17 @@ export function engineCore(rate,spec){
   drift+=(noise()-drift)*slow(60);wander+=(drift*9-wander)*slow(25);
   const fall=Math.max(0,(lastBoost-boost)*rate/BLOCK);lastBoost=boost;
   sigh+=(S.release*Math.min(1,fall/2.2)*Math.max(0,1-load*gate)*Math.min(1,boost*2.2)-sigh)*slow(sigh<S.release*fall/2.2?22:120);
+  if(pull>=0)tone.g[pull]=restGain+(fullGain-restGain)*Math.min(1,load)*gate;
+  // Hotter exhaust under load shortens the wave's travel time. Let the gas cool gradually.
+  if(P.hot)heat+=(Math.min(1,load)*gate-heat)*slow(load>heat?130:550);
+  // A short descending resonance through the open tailpipe while the turbine runs down.
+  // Follow boost under load, then let the rotor coast independently of a sudden fuel cut.
+  if(coast){
+   const demand=Math.min(1,b)*Math.min(1,load*1.6);
+   spool+=(demand-spool)*slow(demand>spool?110:420);
+   const target=coast.level*Math.max(0,spool-demand)*Math.max(0,1-load*2);
+   tailGain+=(target-tailGain)*slow(target>tailGain?55:48);
+  }
   // Shutting the throttle on a spinning turbo: the first burst through the blow-off valve, then the
   // air bounces between the shut throttle and the compressor and lets go in beats, stu-tu-tu-tu,
   // each weaker, duller and later than the one before.
@@ -123,6 +139,9 @@ export function engineCore(rate,spec){
   for(let end=at+n;at<end;){
    const stop=Math.min(end,at+BLOCK);seed=rnd;plan();rnd=seed;
    const step=rpm/120/rate,fall=k1,rise=k2,air1=air,gain1=gain,rough1=rough,mech1=mech,whistle1=whistle,sigh1=sigh,draw1=draw,qa=q1,qb=q2,fq=Q?svf(Q.hiss[0]):0,hush=Q?Q.hiss[1]:0,aQ=low(60),turnBy=1+wander*.02,shimmer=T.tone*(.8+wander*.5),hz=T.hz[0]+(T.hz[1]-T.hz[0])*shaft,fw=svf(hz),fs=svf(700+2300*Math.min(1,boost/T.full)),fi=svf(S.air),dt=TAU*hz/rate,scream1=scream*(T.boosted||1),vent1=vent,fv=V?svf(V.hz[0]*ventHz):0,fv2=V?svf(V.hz[1]*ventHz):0,rush=J?roar:T.rush||0,fr=svf(J?J.low[0]+(J.low[1]-J.low[0])*shaft:hz*.42),sway=1+wander*.02+jitter*.07,sway2=.996-wander*.014+jitter*.05,aV=low(700),aM=low(3400),turnScrew=W?TAU*W.ratio*rpm/60/rate:0;
+   const trip=P.hot?coldTrip/(1+P.hot*heat):coldTrip,delay=trip|0,frac=trip-delay;
+   const tailHz=coast?(coast.low+coast.span*spool)*(1+.018*wander):0,tailStep=TAU*tailHz/rate,tailFilter=coast?svf(tailHz):0;
+   const crest=P.crest?P.crest*Math.min(1,load*gate):0;
    const bend=P.steepen*rate*.001,drive=S.drive[0]+(S.drive[1]-S.drive[0])*load*gate;
    for(;at<stop;at++){
     rnd=Math.imul(rnd,1664525)+1013904223|0;const w=rnd*4.6566e-10;
@@ -154,11 +173,11 @@ export function engineCore(rate,spec){
      const puff=e1-e2;tip+=(puff*(1+rough1*(hiss-hiss2)*3.2)-tip)*aT;
      // Pipe: out to the open end and back. A strong pulse travels faster at its
      // crest, which steepens the front - the rasp of a straight pipe.
-     const i=pos&mask,far=pipe[(pos-(trip|0))&mask];
+     const i=pos&mask,far=pipe[(pos-delay)&mask];
      let d=trip-bend*Math.min(1.6,Math.max(-.3,far));const j=d|0;d-=j;
      const f=pipe[(pos-j)&mask]*(1-d)+pipe[(pos-j-1)&mask]*d;
      wide+=(f-wide)*aR;back[i]=-P.open*wide;
-     const ret=back[(pos-(trip|0))&mask];shut+=(ret-shut)*aT;
+     const ret=P.hot?back[(pos-delay)&mask]*(1-frac)+back[(pos-delay-1)&mask]*frac:back[(pos-delay)&mask];shut+=(ret-shut)*aT;
      pipe[i]=tip+P.closed*shut+w*1e-9;pos=pos+1|0;
      // Sound pressure outside follows the change of flow, so lows are held back.
      const u=f+P.open*wide;smooth+=(u-smooth)*aH;
@@ -167,6 +186,8 @@ export function engineCore(rate,spec){
      for(let m=0;m<tn;m++){const v=ta[m]*ty[m]+tb[m]*tz[m]+tg[m]*x;tz[m]=ty[m];ty[m]=v;ex+=v}
      // Soft, slightly lopsided overload: rounds the crests, not the troughs.
      ex+=.12*ex*ex/(1+ex*ex);ex/=1+.55*Math.abs(ex);
+     // A pressure crest radiates more strongly than the trough under load.
+     if(crest)ex+=crest*ex*ex/(1+ex*ex);
      // Block and injectors.
      burst-=burst*aB;snap-=snap*aK;tail-=tail*aS;
      const g=w*(burst+tail+mech1*(.35+puff))+snap*.35;
@@ -207,6 +228,11 @@ export function engineCore(rate,spec){
       ra+=fr*rb;const rh=w2-ra-1.1*rb;rb+=fr*rh;
       mild+=(whistle1*(wb*T.air+rb*rush+.5*(Math.sin(turn)+Math.sin(turn2))*shimmer)-mild)*aM;y+=mild+sigh1*sb;
      }else y+=whistle1*(wb*T.air+Math.sin(turn)*shimmer*(1-.35*tip))+sigh1*sb;
+     if(coast&&tailGain>.0001){
+      tailPhase+=tailStep;if(tailPhase>TAU)tailPhase-=TAU;
+      tailLow+=tailFilter*tailBand;tailBand+=tailFilter*(w2-tailLow-.095*tailBand);
+      y+=tailGain*(.58*tailBand+.6*Math.sin(tailPhase))*(1-.18*tip);
+     }
      if(vent1>1e-4){
       // Wide-band hiss without its lows, a little fuller at the two resonances of the valve.
       vh1+=(w2-vh1)*aV;const jet=w2-vh1;
