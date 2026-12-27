@@ -705,7 +705,8 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
     }
     if(m.t==='rn'){
       if(g||typeof m.r!=='string'||!/^[a-z0-9]{1,16}$/.test(m.r))return;
-      const circuit=m.r==='ligo5'||m.r==='vecpils';
+      // Where the cars collide the page names a class. A new track needs no change here.
+      const circuit=m.drive!=null||m.r==='ligo5'||m.r==='vecpils';
       if(circuit&&!raceCar(m.kind,m.drive))return;
       if(room.meet){
         if(!room.meet.drive&&!circuit)return racing(c,{t:'rj',no:room.meet.no});
