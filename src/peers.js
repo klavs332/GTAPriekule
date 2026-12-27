@@ -8,31 +8,45 @@ import {gradual} from './steps.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {lampGlass} from './night.js';
 import {wrap} from './town.js';
-import {pick,poor} from './device.js';
+import {pick,poor,touch} from './device.js';
 import {DOING} from './net.js';
 import {farCar,isFar,isFarthest,wholeCars} from './far-car.js';
 
-/** The name over a car, and above it in a colour of its own what the player is busy with ({text,color}). */
-export function label(name,doing=null,dev=false){
- const c=document.createElement('canvas'),g=c.getContext('2d'),font='600 52px "Segoe UI",Roboto,sans-serif',small='700 44px "Segoe UI",Roboto,sans-serif',up=doing?76:0;
- const badge=dev?151:0;g.font=font;let w=Math.ceil(g.measureText(name).width+48+badge);const own=w;
- g.font=small;const chip=doing?Math.ceil(g.measureText(doing.text).width+40):0;w=Math.max(w,chip);
- c.width=w;c.height=80+up;
- if(doing){
-  g.font=small;g.textAlign='center';g.textBaseline='middle';
-  g.fillStyle=doing.color;g.beginPath();g.roundRect((w-chip)/2,0,chip,68,34);g.fill();
-  g.fillStyle='#15161b';g.fillText(doing.text,w/2,37);
+// The plate over a car keeps its size on the screen, in CSS pixels like the panels of the HUD, and only gets a little smaller far away.
+// A phone has less room: a smaller plate, and none for the cars far down the road.
+const PLATE=touch?{dot:.76,least:.9,fade:85,end:110,words:0,name:40}:{dot:1,least:.8,fade:125,end:160,words:30,name:55};
+// `words`: metres from the camera, closer than that it also says what the player is busy with. On a phone the colour has to do.
+// `name`: further away than that only the arrow stays, so that the names do not cover each other and the road.
+const HIGH=25,BOX=18,FINE=3; // the plate and the arrow under it, drawn with three dots to a unit
+/** How large the plate is and how well it is seen from so far: share of the full size, and opacity. */
+export const plateAt=away=>({size:1-(1-PLATE.least)*clamp((away-30)/80,0,1),seen:clamp((PLATE.end-away)/(PLATE.end-PLATE.fade),0,1)});
+/** Opponents of the career come from somewhere, "Ilze no Pāvilostas". The first name is enough over the car. */
+const shortName=o=>/^rival-/.test(o.id)?o.name.replace(/ no .*/,''):o.name;
+/**
+ * The name over a car: a dark plate like the panels of the HUD with an arrow under it. The arrow of another player is blue as on the map
+ * or in the colour of what he is busy with, `doing` ({text,color}), all others have a white one. `form`: 'words' writes that down as well, 'arrow' is the arrow alone.
+ */
+export function label(name,{doing=null,dev=false,player=false,form='name'}={}){
+ const c=document.createElement('canvas'),g=c.getContext('2d'),face='Bahnschrift,"Segoe UI",Roboto,sans-serif',font='600 13px '+face,small='600 11px '+face;
+ const alone=form==='arrow',said=form==='words'&&doing?doing.text:'',pad=7;
+ g.font=font;const own=Math.ceil(g.measureText(name).width);
+ g.font=small;const more=said?Math.ceil(g.measureText(said).width)+6:0,badge=dev?Math.ceil(g.measureText('DEV').width)+5:0;
+ const w=alone?14:pad+badge+own+more+pad;
+ c.width=w*FINE;c.height=HIGH*FINE;g.scale(FINE,FINE);g.textBaseline='middle';g.textAlign='left';
+ if(!alone){
+  g.fillStyle='#1a1716e0';g.beginPath();g.roundRect(0,0,w,BOX,4);g.fill();
+  let x=pad;const write=(text,face,colour)=>{g.font=face;g.fillStyle=colour;g.fillText(text,x,BOX/2+.8)};
+  if(dev){write('DEV',small,'#ffd350');x+=badge}
+  write(name,font,'#f8fbfb');x+=own+6;
+  if(said)write(said,small,doing.color);
  }
- g.translate((w-own)/2,up);g.font=font;g.textAlign='center';g.textBaseline='middle';
- g.fillStyle='#15161bc8';g.beginPath();g.roundRect(0,0,own,80,24);g.fill();
- if(dev){
-  g.fillStyle='#ffd350';g.beginPath();g.roundRect(9,8,badge-4,64,16);g.fill();
-  g.font='900 48px "Segoe UI",sans-serif';g.fillStyle='#241600';g.fillText('DEV',82,42,126);
- }
- g.font=font;g.fillStyle=dev?'#ffdc68':'#fff';g.fillText(name,(own+badge)/2,43);
+ g.beginPath();g.moveTo(w/2-5,BOX+1);g.lineTo(w/2+5,BOX+1);g.lineTo(w/2,HIGH-1);g.closePath();
+ g.lineWidth=1.5;g.lineJoin='round';g.strokeStyle='#131111c0';g.stroke();
+ g.fillStyle=doing?doing.color:player?'#57c7ff':'#f8fbfb';g.fill();
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
  const sprite=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,fog:false}));
- sprite.renderOrder=6;sprite.userData.aspect=w/80;sprite.userData.rows=c.height/80;return sprite;
+ sprite.center.set(.5,0); // it stands on the roof and grows upwards
+ sprite.renderOrder=6;sprite.userData.aspect=w/HIGH;return sprite;
 }
 /**
  * Makes a finished car see-through: the player's own best run. Every part gets a plain material of its colour. Paint, tyres and lamps have shaders of their own,
@@ -125,10 +139,12 @@ export function peers(scene,prepare=()=>()=>true){
   scene.remove(p.auto.group);untag(p);
   p.far?.show(false);put(p.key,{auto:p.auto,ready:p.ready,far:p.far,farReady:p.farReady});trim();
  }
- function update(dt,list,camera){
+ /** `tall` is the height of the picture on the page, in CSS pixels. */
+ function update(dt,list,camera,tall=1080){
   const present=new Set(list.map(p=>p.id));
   for(const id of [...shown.keys()])if(!present.has(id))drop(id);
   let built=false,named=false,next=null,near=Infinity,rough=null;
+  const dot=2*Math.tan(camera.fov*Math.PI/360)/tall; // one CSS pixel, seen from a metre away
   whole.clear();const view=camera.matrixWorld.elements;
   for(const o of list){
    const p=shown.get(o.id),dx=o.x-camera.position.x,dz=o.z-camera.position.z;
@@ -160,8 +176,12 @@ export function peers(scene,prepare=()=>()=>true){
     }
    }
    // One name a frame: each is a picture of its own. A still picture gets all of them.
-   if((!named||!dt)&&(!p.tag||p.dev!==o.dev||p.doing!==(o.doing||0))){
-    named=true;untag(p);p.doing=o.doing||0;p.tag=label(o.name,DOING[p.doing],p.dev=o.dev);scene.add(p.tag);
+   // A form lasts a little longer than it begins, so that it does not flicker at the border.
+   const doing=o.doing||0,off=Math.hypot(o.x-camera.position.x,o.z-camera.position.z);
+   const form=off>PLATE.name-(p.form==='arrow'?5:0)?'arrow':doing&&off<PLATE.words+(p.form==='words'?5:0)?'words':'name';
+   if((!named||!dt)&&(!p.tag||p.dev!==o.dev||p.doing!==doing||p.form!==form)){
+    named=true;untag(p);p.doing=doing;p.dev=o.dev;p.form=form;
+    p.tag=label(shortName(o),{doing:DOING[doing],dev:o.dev,player:typeof o.id==='number',form});scene.add(p.tag);
    }
    if(p.height!==(o.height||0))p.auto.raise(p.height=o.height||0);
    if(p.rims!==(o.rims||0)||p.rimStyle!==o.rimStyle||p.rimColor!==o.rimColor||p.offset!==(o.offset||0)||p.rearOffset!==o.rearOffset){p.auto.rims(p.rims=o.rims||0,p.rimStyle=o.rimStyle,p.rimColor=o.rimColor,p.offset=o.offset||0,p.rearOffset=o.rearOffset);refit(p)}
@@ -173,7 +193,7 @@ export function peers(scene,prepare=()=>()=>true){
    const away=Math.hypot(x-camera.position.x,z-camera.position.z);
    // Drawn before its shaders are finished, it would stop the whole picture until they are.
    if(p.ready?.())p.ready=null;
-   body.visible=away<300&&!p.ready;if(p.tag)p.tag.visible=away<220&&away>5;
+   body.visible=away<300&&!p.ready;if(p.tag)p.tag.visible=away<PLATE.end&&away>5;
    if(away>=300)continue;
    // Its far shape is made when it is first needed, a millisecond in a frame. A ghost is see-through, there every part would show.
    if(!o.ghost&&!p.ready){
@@ -192,9 +212,11 @@ export function peers(scene,prepare=()=>()=>true){
     p.v=o.speed;p.dir=dir;p.auto.lean(p.roll,p.pitch+(p.fly.air?.lean||0),p.fly.air?.sag||0);
    }
    p.auto.update(dt,o.speed,o.steer,o.braking,false,o.hand?-o.speed:0,lampGlass());
-   const size=clamp(away*.036,.3,4);
-   const top=dimensions[o.kind]?.height??1.7;
-   if(p.tag){p.tag.position.set(x,y+up+top+size*(.2+p.tag.userData.rows/2),z);p.tag.scale.set(size*p.tag.userData.aspect,size*p.tag.userData.rows,1)}
+   if(p.tag?.visible){
+    const top=y+up+(dimensions[o.kind]?.height??1.7),depth=-((x-camera.position.x)*view[8]+(top-camera.position.y)*view[9]+(z-camera.position.z)*view[10]);
+    const {size,seen}=plateAt(away),high=HIGH*PLATE.dot*size*dot*Math.max(depth,3);
+    p.tag.material.opacity=seen;p.tag.position.set(x,top+.12+high*.3,z);p.tag.scale.set(high*p.tag.userData.aspect,high,1);
+   }
   }
   const still=eye.distanceToSquared(camera.position)<1e-4;eye.copy(camera.position);
   if(dt&&(next||making))build(next,still?STILL:near<CLOSE?NEAR:CALM);
