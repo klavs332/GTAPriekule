@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.452',date:'27.12.2026.',title:'Privāta Vespa ar braucēju brīvajā braukšanā',changes:[
+  ['Vespa Priekulē',
+   'Kopīgajā spēlē vari sastapt gaiši zilu motorolleri ar braucēju ķiverē',
+   'Ar šo Vespa var braukt tikai tās īpašnieks']
+ ]},
  {version:'0.451',date:'27.12.2026.',title:'Zaļa CM zīme pie vārda',changes:[
   ['Zaļa CM zīme pie vārda',
    'Kopienas vadītāju vari atpazīt pēc zaļās CM zīmes pie vārda virs auto, čatā, spēlētāju sarakstos un kartē']
