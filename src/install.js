@@ -24,12 +24,24 @@ const steps={
  edge:['Edge izvēlnē <b>•••</b> atver <b>Lietotnes</b>.','Izvēlies <b>Instalēt šo vietni kā lietotni</b> un apstiprini.'],
  desktop:['Atver šo lapu pārlūkā <b>Chrome</b> vai <b>Edge</b>.','Adreses joslā nospied instalēšanas ikonu un izvēlies <b>Instalēt</b>.','Ja ikonas nav, Chrome izvēlnē <b>⋮</b> pie kopīgošanas iespējām izvēlies <b>Instalēt lapu kā lietotni</b>.']
 };
+// The same equipment on the installation page and in the desktop controls tab.
+export const pcGear=`<div class="pcGear">
+ <h3>Vadība datorā</h3>
+ <ul>
+  <li><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16"/><circle cx="20" cy="20" r="4"/><path d="M5 16q15-4 30 0M5 20q13 0 13 15m4 0q0-15 13-15M20 5v4"/></svg>Stūre</li>
+  <li><svg viewBox="0 0 40 40"><path d="M5 35h30M9 34v-8m11 8v-8m11 8v-8"/><rect x="5" y="9" width="8" height="17" rx="2"/><rect x="16" y="9" width="8" height="17" rx="2"/><rect x="27" y="5" width="8" height="21" rx="2"/><path d="M9 14v7m11-7v7m11-11v11"/></svg>Pedāļi</li>
+  <li><svg viewBox="0 0 40 40"><path d="M5 35v-4l4-4h14l4 4h8v4zM12 27l6-10m4 2-5 8M18 16l7-12q1-2 3-1l3 2q2 1 1 3l-7 12zM24 7l6 4"/><circle cx="14" cy="31" r="1"/></svg>Rokasbremze</li>
+  <li><svg viewBox="0 0 40 40"><path d="M15 10h10q9-4 11 8l2 10q0 7-6 4l-6-6H14l-6 6q-6 3-6-4l2-10q2-12 11-8zM9 17h7m-3.5-3.5v7m14-2h.4m3-4h.4"/><circle cx="17" cy="22" r="1.5"/><circle cx="23" cy="22" r="1.5"/></svg>Spēļu pults</li>
+ </ul>
+ <p>Pievieno pulti un nospied jebkuru pogu. Lai iestatītu simulatora aprīkojumu, spēlē atver <b>Esc → Iestatījumi → Vadība</b>.</p>
+</div>`;
 const $=id=>document.getElementById(id);
 export function showInstall(){
  const root=$('front'),button=$('installNow'),list=$('installSteps'),status=$('installStatus');
  $('load').hidden=true;
  $('startScroll').hidden=$('startDock').hidden=$('startMenu').hidden=true;
  $('installIcon').src=document.querySelector('link[rel=icon]').href;
+ $('install').querySelector('section').insertAdjacentHTML('beforeend',pcGear);
  $('install').hidden=root.hidden=false;
  if(location.protocol==='file:'||!window.isSecureContext){
   $('installLink').hidden=false;

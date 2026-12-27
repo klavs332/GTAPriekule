@@ -52,7 +52,7 @@ export function wheelSetup(wheel,ready,force){
   close(){queue=[];wheel.cancel()},
   /** One frame with the panel open. */
   paint(){
-   $('wheelFound').textContent=wheel.names.length?'Atrasts: '+wheel.names.join(', '):'Nekas nav atrasts. Pievieno stūri un nospied uz tās jebkuru pogu';
+   $('wheelFound').textContent=wheel.names.length?'Atrasts: '+wheel.names.join(', '):'Pievieno USB ierīci un pagriez stūri, nospied pedāli vai pavelc rokasbremzi.';
    if(wheel.task)return ask();
    for(const [id,u] of bars){
     const v=wheel.value(id)||0;

@@ -14,6 +14,8 @@
 
 Android, iPhone un datorā spēle jāatver instalētās lietotnes logā. `src/loader.js` pirms sākuma lapas un tiešajām saitēm pārbauda `display-mode: standalone` vai iPhone pazīmi `navigator.standalone`. Pārlūka cilnē `src/install.js` rāda instalēšanas soļus vai pārlūka piedāvāto pogu. Pilnekrāns, instalēšanas apstiprinājums, istabas saite un `?xbox` šo pārbaudi neapiet. Arī vienā failā iebūvēto kodu palaiž tikai pēc šīs pārbaudes. Xbox konsolei Edge paliek pieejams, jo instalēšanu atbalsta tikai daļa ierīču.
 
+Instalēšanas ekrānā un datora sākuma lapas sadaļā **Vadība** redzama stūre, pedāļi, rokasbremze un spēļu pults. Kā tās pieslēgt un iestatīt, skaties [vadiba.md](vadiba.md).
+
 Atverot spēli bez saites uz vietu vai istabu, vispirms ir sākuma lapa (`#front`). Kamēr spēlētājs raksta vārdu un iestata, fonā notiek vieglais darbs: lejupielāde, spēles koda palaišana un soļi no `src/ahead.js` (auto modeļi, zemes attēli, lapotnes, koku formas, māju virsmas, ievērojamās ēkas). Datorā pēc tam turpat top arī pilsēta (`makeWorld`) un tās šeideri (`shadersAhead()` failā `src/world.js`): īstā datorā no 41 s ielādes 37 s bija šeideri un tikai 3 s pilsēta. Telefonā pilsētu būvē tikai pēc **Spēlēt**, jo citādi lapa bremzētu. Pēc klikšķa ielādes ekrāns parāda to, kas vēl nav gatavs.
 
 - Lapa nāk kopā ar HTML pirms spēles, tāpēc `src/start-page.js` nedrīkst importēt `three`, `town.js`, `career.js`, `cars.js` vai `device.js`. Auto nosaukumus un jaunumus ieliek `tools/start-facts.mjs`.

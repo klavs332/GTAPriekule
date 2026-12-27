@@ -115,9 +115,18 @@
 #install h2,#installLink{color:var(--gold)}
 #front #installStatus{font-size:16px;color:#fff}
 #install ol{padding:0;list-style:none;counter-reset:step;color:var(--soft)}
-#install li{counter-increment:step;display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
-#install li:last-child{padding-bottom:0}
-#install li::before{content:counter(step);flex:none;width:26px;height:26px;border-radius:50%;background:#ff7a4529;color:var(--gold);font-weight:700;display:grid;place-items:center}
-#install li b{color:#fff}
-#install li svg{vertical-align:-4px}
+#install ol li{counter-increment:step;display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+#install ol li:last-child{padding-bottom:0}
+#install ol li::before{content:counter(step);flex:none;width:26px;height:26px;border-radius:50%;background:#ff7a4529;color:var(--gold);font-weight:700;display:grid;place-items:center}
+#install ol li b{color:#fff}
+#install ol li svg{vertical-align:-4px}
 #front #installNow{min-height:50px;font-size:17px}
+.pcGear{display:grid;gap:12px}
+#install .pcGear{padding-top:16px;border-top:1px solid var(--line)}
+#front .pcGear h3{color:var(--gold)}
+#front .pcGear ul{padding:0;display:grid;grid-template-columns:1fr 1fr 1.4fr 1.2fr;gap:6px;list-style:none}
+.pcGear li{display:grid;justify-items:center;gap:5px;padding:10px 0;background:var(--deep);border:1px solid var(--line);font-size:13px;font-weight:600}
+.pcGear svg{width:36px;height:36px;color:var(--gold);stroke-width:2}
+#startBody .pcGear h3{display:none}
+.pcGear b{color:#fff;white-space:nowrap}
+@media(max-width:370px){#front .pcGear ul{grid-template-columns:1fr 1fr}}
