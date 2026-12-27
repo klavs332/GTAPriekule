@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.357',date:'27.12.2026.',title:'Subaru, Eclipse un Corvette motoru skaņu paraugi',changes:[
+  ['Trīs motoru skaņas',
+   'Iestatījumos sadaļā “Skaņa” noklausies Subaru Impreza GC8, Mitsubishi Eclipse GSX un Corvette C5 Z06. Dzirdēsi tukšgaitu, paātrinājumu un divas pārslēgšanās. Šie auto vēl nav garāžā',
+   'Tikai Corvette C5 vari ieslēgt sporta sadaleni. Tukšgaita kļūst nevienmērīga, un motors griežas līdz 8000 apgr./min ierasto 7100 vietā']
+ ]},
  {version:'0.356',date:'27.12.2026.',title:'Divi jauni roka instrumentāļi braucieniem',changes:[
   ['Divas jaunas roka starpspēles',
    'Starp dziesmām tagad skan arī straujie “Grants putekļi” un mierīgākās “Tālās gaismas”. Kopā vēl 76 sekundes mūzikas',
