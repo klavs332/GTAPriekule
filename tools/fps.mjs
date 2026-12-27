@@ -27,7 +27,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {turn} from './rinda.mjs';
-import {plainCaches} from './three-caches.mjs';
+import {gameThree} from './three-caches.mjs';
 const phone=process.argv[2]==='telefons',query=[phone&&!/videjs|pilns|atrs/.test(process.argv[3])&&'viegls',process.argv[3]].filter(Boolean).join('&'),seconds=Number(process.env.SECONDS||14);
 const SPEED=Number(process.env.SPEED||14);
 const software=process.platform!=='win32';
@@ -43,7 +43,7 @@ const pilot=`;{const route=pilotRoute;let from=0,clock=0;const legs=[];let all=0
  window.__object=()=>{if(!now)return '';let [o,m]=now;const n=[],mat=m.name+' '+m.type;for(;o&&!o.isScene;o=o.parent)n.push(o.name||o.type+(o.userData.source?' '+o.userData.source:''));return ' @ '+n.slice(0,5).join(' < ')+' ['+mat+']'}};
  window.__seen=()=>window.__others().filter(o=>window.__peer(o.id)?.group.visible).length}`;
 const out=await build({entryPoints:['src/game.js'],define:wallImages(),bundle:true,loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary','.mp3':'binary'},format:'iife',platform:'browser',target:'es2022',write:false,
-  plugins:[{name:'three',setup:b=>b.onLoad({filter:/[\\/]three\.module\.js$/},a=>({resolveDir:path.dirname(a.path),contents:plainCaches(fs.readFileSync(a.path,'utf8'))}))},{name:'pilot',setup:b=>b.onLoad({filter:/[\\/]src[\\/]game\.js$/},a=>{
+  plugins:[{name:'three',setup:b=>b.onLoad({filter:/[\\/]three\.module\.js$/},a=>({resolveDir:path.dirname(a.path),contents:gameThree(fs.readFileSync(a.path,'utf8'))}))},{name:'pilot',setup:b=>b.onLoad({filter:/[\\/]src[\\/]game\.js$/},a=>{
     const s=fs.readFileSync(a.path,'utf8'),mark='let s=surface(),hit=0;';if(!s.includes(mark))throw Error('fps.mjs: '+mark+' is gone from game.js');
     const those='const around=()=>';if(!s.includes(those))throw Error('fps.mjs: '+those+' is gone from game.js');
     return {contents:"import {route as pilotRoute} from './town.js';"+s.replace(mark,(process.env.GL?'window.__watch?.(world);':'')+'if(window.__go){window.__late=(window.__late||0)+(world.near===false);window.__away=Math.max(window.__away||0,world.pages?.state.away||0)}'+'window.__pilot(now);'+mark).replace(those,process.env.PLAYERS?'window.__peer=id=>world.peer(id);'+those+'window.__others?window.__others():':those)+pilot,loader:'js'}})}]});
@@ -64,6 +64,7 @@ const {targetId}=await call('Target.createTarget',{url:'about:blank'}),{sessionI
 const c=(m,p)=>call(m,p,sessionId),js=async e=>(await c('Runtime.evaluate',{expression:e,returnByValue:true,awaitPromise:true}))?.result?.value;
 await c('Page.enable');
 await c('Emulation.setDeviceMetricsOverride',phone?{width:844,height:390,deviceScaleFactor:software?.5:3,mobile:true}:{width:software?480:1600,height:software?270:900,deviceScaleFactor:1,mobile:false});
+if(phone)await c('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
 if(phone&&!software)await c('Emulation.setCPUThrottlingRate',{rate:4});
 await c('Page.addScriptToEvaluateOnNewDocument',{source:`try{${process.env.STATE?`localStorage.setItem('priekule.karjera',JSON.stringify(${process.env.STATE}));`:''}localStorage.setItem('priekule.sturesana','pogas');localStorage.setItem('priekule.name','Tests');localStorage.setItem('priekule.ekrans','redzets')}catch{}window.__long=[];${process.env.GL?`window.__gl=[];{const P=WebGL2RenderingContext.prototype,who=()=>new Error().stack.split('\\n').slice(3).map(l=>/at (\\S+).*?:(\\d+):\\d+\\)?$/.exec(l)).filter(Boolean).map(m=>m[1].replace('WebGLRenderer.','')+':'+m[2]).filter(n=>!/^(?:render|setProgram|getProgram|acquireProgram|upload|setValue|setTexture|uploadTexture|Object|window|frame|draw)/.test(n)).slice(0,6).join(' < ');
  const log=(what,ms)=>{if(window.__go)__gl.push({at:__work.length-(__w0||0),what:what+(window.__object?.()||''),ms})};

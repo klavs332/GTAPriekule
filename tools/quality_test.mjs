@@ -73,6 +73,12 @@ function phoneScreen(pace,hz,cost,seconds){
  return shown;
 }
 const uneven=l=>l.slice(1).filter((n,i)=>n!==l[i]).length/l.length;
+test('Fast graphics draw every tick when the screen speeds up after the menu',()=>{
+ for(const told of [0,60])for(const hz of [120,144]){
+  const p=evenPace(true);
+  for(let i=0;i<hz*60;i++)assert.ok(p.due(i*1000/hz,told,false));
+ }
+});
 test('a phone with a fast screen that keeps up shows every frame',()=>{const p=evenPace();phoneScreen(p,120,()=>.006,30);assert.equal(p.every,1)});
 test('one that does not keep up shows even frames, and tries again only now and then',()=>{
  let n=0;const cost=()=>++n%3?.006:.011,p=evenPace(),shown=phoneScreen(p,120,cost,300);

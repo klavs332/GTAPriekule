@@ -37,3 +37,15 @@ export function plainCaches(text){
  }
  return text;
 }
+
+// three.js builds a shader again for every new name in customProgramCacheKey, also when the text is the same. Then the one that is there will do:
+// each costs a graphics card on Windows a third of a second.
+export function gameThree(source){
+  const miss='if ( program === undefined ) {\n\n\t\t\tprogram = new WebGLProgram( renderer, cacheKey, parameters, bindingStates );',text=plainCaches(source);
+  if(text.split(miss).length!==2)throw Error('three.js has changed: update acquireProgram in tools/three-caches.mjs');
+  return text.replace(miss,()=>`const named=parameters.customProgramCacheKey;parameters.customProgramCacheKey='';
+   const text=program?'':[getProgramCacheKey(parameters),parameters.index0AttributeName,parameters.glslVersion,parameters.vertexShader,parameters.fragmentShader].join('\\n');
+   parameters.customProgramCacheKey=named;
+   if(program===undefined){program=programs.find(p=>p.text===text);if(program)++program.usedTimes}
+   ${miss}program.text=text;`);
+}
