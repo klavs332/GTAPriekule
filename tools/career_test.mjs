@@ -431,7 +431,7 @@ test('The straight pipe goes on every car, costs once, adds eight horsepower whi
  }
 });
 test('Each car is offered only what goes on it',()=>{
- const every=['kluci','bremzuDiski','amortizatori','atsperes','karbons','kausi','salons','stabilizatori','stikli'];for(const id of Object.keys(tanks))assert.ok(every.every(p=>fits(id,p)),id);
+ const every=['balanss','kluci','bremzuDiski','amortizatori','atsperes','karbons','kausi','salons','stabilizatori','stikli'];for(const id of Object.keys(tanks))assert.ok(every.every(p=>fits(id,p)),id);
  const offers=kind=>Object.keys(parts).filter(p=>fits(kind,p)&&!every.includes(p)).sort().join();
  for(const id of eights)assert.equal(offers(id),'izputejs,kompresors,konuss,lielsprauslas');for(const id of ['golf','bora'])assert.equal(offers(id),'blokets,hibrids,izputejs,konuss,lielsprauslas,pilnpiedzina,sprauslas,turbo');
  for(const id of ['bmw','t5','xc60','e91','e46t','s4','audi80','passat','b6','a4','tt','superb','e36','e90','m4','g63','civic'])assert.equal(offers(id),'hibrids,izputejs,konuss,lielsprauslas,sprauslas,turbo');
@@ -687,6 +687,30 @@ test('Brake parts stay on the car and work together',()=>{
  assert.equal(back.spec('golf').brakes.force,base.force*1.16);
  assert.equal(back.spec('golf').brakes.hand,base.hand);
  for(const p of ['kluci','bremzuDiski'])assert.deepEqual(Object.keys(tanks).filter(k=>back.car(k)[p]),['golf']);
+});
+test('Brake balance: bought once, set for nothing, kept with its car, and felt in every car',()=>{
+ let text=null;const c=rich({save:s=>text=s}),front=specs.golf.brakes.front;
+ assert.equal(c.balance('golf',5),null,'not without the part');assert.equal(c.buy('golf','balanss'),'ok');assert.equal(c.state.money,1e6-350);
+ assert.deepEqual(c.spec('golf').brakes,specs.golf.brakes,'as from the factory until it is moved');
+ assert.equal(c.balance('golf',-99),-10);assert.equal(c.balance('golf',-6),-6);assert.equal(c.state.money,1e6-350);
+ const back=career({saved:text});assert.ok(Math.abs(back.spec('golf').brakes.front-front+.06)<1e-9);assert.equal(back.spec('golf').brakes.force,specs.golf.brakes.force);
+ assert.deepEqual(Object.keys(tanks).filter(k=>back.car(k).balanss||back.car(k).balansa),['golf']);
+ for(const [balanss,balansa] of [[false,5],[true,11],[true,'5'],[true,1.5]])assert.equal(career({saved:JSON.stringify({cars:{golf:{balanss,balansa}}})}).car('golf').balansa,0);
+ const brake=(spec,right)=>{const c={speed:100/3.6,slip:0,steer:0,turn:0,dir:0};let m=0,turned=0,slip=0;for(let i=0;c.speed>.2&&i<4000;i++){turned+=move(c,.01,{...keys,forward:false,back:true,right},0,0,spec);m+=c.speed*.01;if(c.speed>3)slip=Math.max(slip,Math.abs(c.slip))}return {m,turned:Math.abs(turned),slip}};
+ for(const id in tanks)for(const more of [false,true]){
+  const [rear,plain,nose]=[-10,0,10].map(balansa=>tuned(specs[id],{...stock(),kluci:more,bremzuDiski:more,balanss:true,balansa})),[r,p,n]=[rear,plain,nose].map(s=>brake(s,true));
+  assert.ok(r.turned>p.turned*1.05&&n.turned<p.turned*.98,id+' turns '+[r.turned,p.turned,n.turned]);assert.ok(r.slip<.8,id+' does not spin '+r.slip);
+  const [a,b,d]=[rear,plain,nose].map(s=>brake(s,false).m);assert.ok(a>b&&d>b&&a<b*1.25&&d<b*1.25,id+' stops '+[a,b,d]);
+ }
+});
+test('Without ABS the pedal locks the wheels: the car stops later and does not answer the steering',t=>{
+ for(const id in tanks){
+  const go=(abs,right=false,snow=false)=>{const c={speed:90/3.6,slip:0,steer:0,turn:0,dir:0};let m=0,x=0,dir=0,locked=0,lamp=false;for(let i=0;c.speed>.3&&i<4000;i++){dir+=move(c,.01,{...keys,forward:false,back:true,right,abs},0,0,specs[id],snow);m+=c.speed*.01;x+=Math.sin(dir+c.slip)*c.speed*.01;lamp||=!!c.abs;if(c.speed>5&&c.phys.wf<1)locked++}return {m,x:Math.abs(x),locked,lamp}};
+  const [on,off,bend,straight,ice,slide]=[go(true),go(false),go(true,true),go(false,true),go(true,false,true),go(false,false,true)];
+  t.diagnostic(`${id} 90-0: ${on.m.toFixed(1)} -> ${off.m.toFixed(1)} m, sideways ${bend.x.toFixed(1)} -> ${straight.x.toFixed(1)} m, snow ${ice.m.toFixed(1)} -> ${slide.m.toFixed(1)} m`);
+  assert.deepEqual(go(undefined,true),bend,id+': the others keep it');
+  assert.ok(off.locked>20&&!off.lamp&&on.locked===0&&on.lamp,id+' '+JSON.stringify([on,off]));assert.ok(off.m>on.m&&Math.abs(slide.m/ice.m-1)<.15&&straight.x<bend.x*.6,id+' '+JSON.stringify([on,off,bend,straight,ice,slide]));
+ }
 });
 test('Weight and suspension: lighter is quicker, stiffer corners harder, and both stay with their car',t=>{
  let text=null;const c=rich({save:s=>text=s}),kg=['salons','kausi','stikli','karbons'],stiff=['atsperes','amortizatori','stabilizatori'];

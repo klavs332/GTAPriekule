@@ -24,6 +24,9 @@ export const gripOn=(tyre,type,snow)=>tyre.grip*(snow?snowy:dry)[type].mu*((snow
 
 // Two wheels on the verge: the share of the pull the driver does not hold against, and the speed in m/s above which it
 // grows no more. All of it would turn the car round before a thumb on a key or on glass has caught it.
+// How much more slip the ABS allows an axle for each share of the brakes moved to it in the workshop (`shift`), and how much less the other.
+// Without it the ABS would hide the balance, as it brakes both axles to the limit. An estimate, set by measuring.
+const BIAS=3;
 const VERGE={pull:.3,fast:15};
 // What lies under the axles: grip, the row of the table for each axle, resistance to rolling and soft soil as means of
 // the four wheels, how much more of both on the right than on the left, and whether two or more wheels stand on loose
@@ -190,7 +193,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const foot=c.braking&&asked&&!poised?asked:!wants&&!input.hand&&speed<.6?.35:0;
  // Sustained hard braking by the player. A pedal tap or a pull on the
  // handbrake keeps the usual response, as do the patrol and race drivers.
- const emergency=p.brake>=.95&&foot>=.75&&u>1.5&&!input.hand&&!input.racing&&!input.patrol;
+ const emergency=p.brake>=.95&&foot>=.75&&u>1.5&&!input.hand&&!input.racing&&!input.patrol&&input.abs!==false; // without ABS the wheels lock and nothing steadies the car
  p.brake+=clamp(foot-p.brake,-dt/.08,dt/.12);
  // How hard the driver has been asking lately decides when to change gear.
  p.demand+=(pedal-p.demand)*(1-Math.exp(-dt/(pedal>p.demand?.45:1.3)));
@@ -410,13 +413,14 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   // ABS, one channel per axle. Below walking pace it leaves the brakes alone.
   p.absOn=Math.max(0,p.absOn-s);
   const abs=(key,request,omega,free,response,angle,peak,ground)=>{
-   if(!request||p.brake<.02||speed<1.5){p[key]=1;return request}
-   const side=(angle/peak)**2,rear=key==='absR';
+   if(!request||input.abs===false||p.brake<.02||speed<1.5){p[key]=1;return request}
+   // The balance set in the workshop: the axle that brakes more may slip more, so it has less left for the bend.
+   const side=(angle/peak)**2,rear=key==='absR',share=1+(rear?-1:1)*BIAS*(K.shift||0);
    if(emergency){
     // Predict slip from the speed without braking and the response to one Nm.
     // Keep the front braking in a bend, ease off the rear earlier for lateral grip.
     const most=rear?.97*Math.sqrt(clamp(1-2*side,.01,1)):Math.sqrt(clamp(1-.35*side,.75,1));
-    const target=(u-fast*T.along*ground.soft*most)/W.radius;
+    const target=(u-fast*T.along*ground.soft*most*share)/W.radius;
     const limit=clamp((free-target)/response,0,request);
     if(limit<request)p.absOn=.12;
     p[key]=limit/request;
@@ -424,7 +428,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
    }
    // Under normal braking bleed pressure as the wheel slows and rebuild it as it recovers.
    const lag=(Math.abs(u)-Math.max(0,omega*Math.sign(u))*W.radius)/fast/(T.along*ground.soft);
-   const most=Math.sqrt(clamp(1-side*(rear?1.3:.6),rear?.08:.2,1))*(rear?.9:1);
+   const most=Math.sqrt(clamp(1-side*(rear?1.3:.6),rear?.08:.2,1))*(rear?.9:1)*share;
    if(lag>most*1.1){p[key]=Math.max(.04,p[key]-s*18*Math.min(3,lag/most));p.absOn=.12}
    else if(lag<most*.95)p[key]=Math.min(1,p[key]+s*7);
    return request*p[key];
@@ -517,7 +521,8 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  c.spin=input.hand?-c.speed*(swing?1-clamp(p.wr*W.radius/(u||1),0,1):1):wants&&Math.abs(first)>.35?first:0;
  const rear=spec.coupling&&(c.spin||p.aft)&&!input.hand?p.wr*W.radius-u:0;c.spinRear=Math.abs(rear)>.35?rear:0; // the axle behind, with four-wheel drive
  // How far past the peak the tyres work, which is what squeals.
- c.scrub=total<1?0:clamp(Math.max(Math.abs(p.af)/peakF,Math.abs(p.ar)/peakR,c.gas?Math.abs(spinning)/Math.max(V0,total)/T.along*.6:0,p.brake>.8?.9:0,input.hand?1.6:0)-.8,0,1);
+ const stuck=input.abs===false&&p.brake>.1&&u>1&&Math.min(p.wf,p.wr)*W.radius<u*.5; // a wheel locked by the pedal
+ c.scrub=total<1?0:clamp(Math.max(Math.abs(p.af)/peakF,Math.abs(p.ar)/peakR,c.gas?Math.abs(spinning)/Math.max(V0,total)/T.along*.6:0,p.brake>.8?.9:0,input.hand||stuck?1.6:0)-.8,0,1);
  c.abs=p.absOn>0&&total>1.5;
  e.throttle=p.throttle;e.cutting=!!p.fuel&&!soft;
  if(e.events.length>64)e.events.splice(0,e.events.length-64);
