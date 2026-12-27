@@ -5,6 +5,21 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.348',date:'27.12.2026.',title:'Eduards ir 8. un vēl 1 jaunums',changes:[
+  ['8. Eduards un viņa radari',
+   'Eduards melnajā sarakstā tagad ir 8., un viņa mīļākais režīms ir Radari',
+   'Pirms viņa ir četras sacīkstes: Radaru skrējiens, jaunais sprints Uguns līkumi, Drifts 1 un Drags 6 pret Daini',
+   'Uzvari jebkuras trīs, un Eduards tevi pieņems',
+   'Uguns līkumi ir 2,98 km ar 15 līkumiem pa pašu pilsētas centru',
+   'Drags 6 tagad ir uz Vaiņodes šosejas, un finišs ir pie Priekules zīmes',
+   'Pats Eduards brauc Radaru skrējienu (R) ar desmit radariem un pēc tam driftē pa Eduarda līkločiem',
+   'Viņš ir pirmais grūtākais boss un tagad brauc ātrāk'],
+  ['Civic un darbnīcas',
+   'Civic var nosēdināt arī ar EG Sport buferi. Sānos vairs nav melno līstu, protektors neaizsedz diskus un abiem buferiem ir viens 110 mm izpūtēja gals',
+   'Civic pie Gata vari uzlikt Stage 2 kopā ar trūkstošajām detaļām. Par jau uzliktajām nav jāmaksā vēlreiz',
+   'Arī nelielu rūsu tagad vari salabot krāsotavā vai Hades Garage sadaļā “Stāvoklis”']
+ ],numbers:[['Pirms Eduarda jāuzvar','2 parastās','3 no viņa 4'],['Eduarda pirmā trase','1,5 km','5,5 km']],
+ tip:'radaros uzvar lielākā ātrumu summa, tāpēc ar rūpnīcas Golf 3 pie Eduarda nebrauc.'},
  {version:'0.347',date:'27.12.2026.',title:'Aizvērti caurumi Līgo trases vaļņos un vēl 2 jaunumi',changes:[
   ['Līgo trases vaļņi',
    'Zemes vaļņiem vairs nevar redzēt cauri',
