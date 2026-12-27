@@ -15,7 +15,7 @@ import {mixer} from './mixer.js';
 import {cartography} from './map.js';
 import {makeWorld} from './world.js';
 import {ahead} from './ahead.js';
-import {advanceImpacts,inMotion,onlyFresh,restoreObjects,takeHits} from './impacts.js';
+import {advanceImpacts,inMotion,onlyFresh,restoreObjects,showImpacts,takeHits} from './impacts.js';
 import {betweenSteps,simulationClock} from './timing.js';
 import {CALM,FAST,appleScreen,evenPace,screenWatch} from './quality.js';
 import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
@@ -1394,6 +1394,7 @@ async function run(){
      material??=hits[0]?.kind;
      world.fragments(t,hits);
    },world.rate);
+   showImpacts();
    perf.to('spēles gaita');
    net.drawn(now-simulation.share*10);
    if(gone&&!paused){pulledOut(towed);s=surface()}

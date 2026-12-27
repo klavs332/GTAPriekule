@@ -1,9 +1,9 @@
 // Impact simulation in metres, seconds and radians. Street furniture is
-// indexed once. Only objects still moving need a per-frame pose update.
+// indexed once. Only objects still moving need a pose update, once per drawn frame.
 import {H,clamp} from './height.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {against,massOf,pointSpeed,world} from './contact.js';
-const cells=new Map(),moving=new Set(),damaged=new Set(),events=[];
+const cells=new Map(),moving=new Set(),stale=new Set(),damaged=new Set(),events=[];
 const cell=x=>Math.floor(x/14),key=(i,j)=>i*1000+j;
 const materials={
  // minimum break speed (m/s), speed retained after yielding, travel, restitution
@@ -150,10 +150,18 @@ export function advanceImpacts(dt){
        o.bounced=true;o.omega*=-materials[o.kind][3];
      }
    }
-   const t=settled?1:clamp(o.time/o.duration,0,1);
-   o.pose?.(o.angle,o.dx,o.dz,o.travel*(2*t-t*t),o.jump*4*t*(1-t));
+   stale.add(o);
    if(settled)moving.delete(o);
  }
+}
+/** Puts everything that has moved where it now is. For each drawn frame, not for each step: a sign can have thousands
+ *  of corners, all of which look for the ground, and a slow phone that takes several steps a frame would never catch up. */
+export function showImpacts(){
+ for(const o of stale){
+   const t=moving.has(o)?clamp(o.time/o.duration,0,1):1;
+   o.pose?.(o.angle,o.dx,o.dz,o.travel*(2*t-t*t),o.jump*4*t*(1-t));
+ }
+ stale.clear();
 }
 export function takeHits(){return events.splice(0)}
 /** One crash of two cars, or into a wall, touches for several steps: only the first, or a clearly harder one, throws splinters. */
@@ -171,7 +179,7 @@ export function restoreObjects(){
  for(const o of damaged){
    o.down=false;o.angle=0;o.pose?.(0,0,0,0,0);
  }
- moving.clear();damaged.clear();events.length=0;return count;
+ moving.clear();stale.clear();damaged.clear();events.length=0;return count;
 }
 export const damageCount=()=>damaged.size;
 /** How many trees lie felled; street furniture does not count. */
