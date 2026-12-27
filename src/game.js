@@ -706,7 +706,7 @@ async function run(){
      showNews();
      if(newsPending){save('versija',updates[0].version);newsPending=false}
    }
-   if(name==='menu')$(name).querySelector('[data-close]').focus({preventScroll:true});
+   if(name==='menu')$(name).focus({preventScroll:true});
    setStage(name);
  }
  // Behind the pause menu and the blacklist the player's car is seen from all sides. While something is acted or shown, the picture stays as it is.
@@ -1310,6 +1310,8 @@ async function run(){
  const cheat=typed();let bare=false;
  window.addEventListener('pointerdown',e=>{wake();film.wake();pad.rest();menus.typed(false);wakeSound();keyList.stop()},{capture:true});
  window.addEventListener('pointermove',e=>{if(e.buttons)wake()});
+ // In the pause menu the button under a moving mouse is the chosen one, not the one marked before with the keys.
+ $('menu').addEventListener('pointermove',e=>{if(!pad.active&&(e.movementX||e.movementY))menus.hide()});
  window.addEventListener('click',wake,{capture:true});
  window.addEventListener('keydown',e=>{
    if(keyList.waits){e.preventDefault();return keyList.key(e)}
