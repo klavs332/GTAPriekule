@@ -277,7 +277,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
    outside.from[0]=u+(outside.from[0]-u)*ease((k-.35)/.65);
    doors.shot=blend({...first,from:[u+(first.from[0]-u)*(1-ease((t-SHUT)/.76)),...first.from.slice(1)]},outside,k);
   }else doors.shot=blend(first,outside,ease((t-begin)/1.1));
- doors.hold=hold;
+  doors.hold=hold;
  }
  /** Every frame, before the steps: the next car for whoever sells his own. It begins a frame later than the press, so that the button answers first. */
  function prepare(){
