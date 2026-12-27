@@ -135,6 +135,7 @@ const seconds=[
 const strangers=[
  {id:'arvids-drags1',route:'arvids-drags1',rivals:['karlis'],drag:true},
  {id:'arvids-drags3',route:'arvids-drags3',rivals:['inga'],drag:true,night:true},
+ {id:'tomasa-drags',route:'tomasa-drags',rivals:['vilnis'],drag:true},
  {id:'drags1',route:'drags1',rivals:['rihards'],drag:true},
  {id:'drags2',route:'drags2',rivals:['lauma'],drag:true,night:true},
  {id:'drags3',route:'drags3',rivals:['vilnis'],drag:true},
@@ -156,7 +157,7 @@ const trapped=[{id:'radars1',route:'radars1',rivals:['ilze','ivo','zane']},{id:'
 /** The knock-out: `out`, the last one of every lap leaves the race. */
 const knockouts=[{id:'izkrit1',route:'izkrit1',rivals:['lauksaimnieks','ilze','maiznieks'],out:true},{id:'lauku',route:'lauku',rivals:['lauksaimnieks','ilze','ivo'],out:true},{id:'parka',route:'parka',rivals:['lauksaimnieks','ilze','maiznieks'],out:true}];
 /** Follow the leader: no route at all, see leader.js. */
-const duels=[{id:'lideris1',rivals:['zane'],duel:true},{id:'lideris2',rivals:['ivo'],duel:true}];
+const duels=[{id:'lideris1',rivals:['zane'],duel:true}];
 events.push(...seconds,...strangers,...trapped,...knockouts,...street,...duels,...sliders,{id:'sakums',rivals:['spainis'],story:true,lead:6},{id:'ligo',rivals:['ligonis'],track:ligoRoute}); // lead: the Golf stands where film/scene02.js needs it
 /** The routes of all drags. */
 export const drags=events.filter(e=>e.drag).map(e=>e.route);

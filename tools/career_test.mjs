@@ -96,7 +96,7 @@ test('Anda wants any three of her four, is followed without a course in the end,
  assert.ok(!career({saved:'{"version":8,"beaten":3,"races":1}'}).ready&&!career({saved:'{"version":9,"beaten":3,"races":5}'}).ready);
 });
 test('Tomass wants any three of his four, races for points and in a knock-out, and Ēriks comes after him with the old two',()=>{
- const [tomass,eriks]=ladder.slice(4),own=racesOf(tomass).map(e=>e.id);assert.deepEqual([tomass.id,tomass.name,eriks.id],['dubults','Tomass','eriks']);assert.deepEqual(own,['radars4','zalu','lideris2','drifts4']);
+ const [tomass,eriks]=ladder.slice(4),own=racesOf(tomass).map(e=>e.id);assert.deepEqual([tomass.id,tomass.name,eriks.id],['dubults','Tomass','eriks']);assert.deepEqual(own,['radars4','zalu','tomasa-drags','drifts4']);
  assert.deepEqual([rounds(tomass),rounds(eriks)].map(l=>l.map(typeName)),[['Radari','Izkrišana'],['Sprints','Drifts']]);assert.deepEqual(rivals('dubults2').map(r=>r.id),['tomass','ivo','zane']);
  for(const out of own){
   const c=career({saved:'{"version":10,"beaten":4}'});c.finish('diena1',true,99);assert.ok(!c.ready&&c.asks(tomass).left===3,'others do not count');
