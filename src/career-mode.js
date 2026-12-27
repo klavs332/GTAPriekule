@@ -984,12 +984,20 @@ export function careerMode(host){
    $('statsPower').textContent=Math.round(p.ps);
    $('statsTorque').textContent=Math.round(p.nm);
    const list=$('statsParts');list.replaceChildren();
+   let name,section,items;
+   const group=(id,title)=>{section=id;name=title;items=null};
    const add=(icon,label)=>{
+    if(!items){
+     const block=document.createElement('li'),heading=document.createElement('strong');
+     block.dataset.group=section;heading.textContent=name;items=document.createElement('ul');
+     block.append(heading,items);list.append(block);
+    }
     const row=document.createElement('li');
-    if(icon)row.innerHTML='<svg aria-hidden="true"><use href="#'+partIcon(icon)+'"/></svg>';
-    row.append(label);list.append(row);
+    row.innerHTML='<svg aria-hidden="true"><use href="#'+partIcon(icon)+'"/></svg>';
+    row.append(label);items.append(row);
    };
    if(t){
+    group('motor','Motors un jauda');
     if(t.stage2||t.ecu)add('ecu',(t.stage2?'Stage 2':'Čips')+' +'+(t.stage2||t.ecu)+' %');
     if(t.torque>1)add('ecu','Slepenā programma');
     if(t.hibrids||t.turbo)add('turbo',t.hibrids?'Hibrīdturbīna':'Turbīna');
@@ -997,22 +1005,27 @@ export function careerMode(host){
     if(t.lielsprauslas||t.sprauslas)add('sprauslas',t.lielsprauslas?'Lielās sprauslas':'Sprauslas');
     if(t.konuss)add('konuss','Konusa filtrs');
     if(piped(t))add('izputejs','Taisnais izpūtējs');
+    group('drive','Piedziņa un piekare');
     if(t.pilnpiedzina)add('piedzina',t.blokets?'4Motion 50/50':'4Motion');
     if(t.amortizatori)add('amortizatori','Sporta piekare');
     else if(t.atsperes)add('atsperes','Sporta atsperes');
     if(t.stabilizatori)add('stabilizatori','Stabilizatori');
     if(t.gaiss)add('amortizatori','Koilas');
+    group('brakes','Bremzes');
     if(t.kluci)add('kluci','Sporta kluči');
     if(t.bremzuDiski)add('bremzuDiski','Lielie bremžu diski');
+    group('wheels','Riteņi');
+    if(t.dizains||t.diski||t.diskukrasa||t.iznesums||t.aizmugure)add('riepas',wheelName(t));
     if(winter?t.radzes:t.riepas)add('riepas',winter?'Radžotas riepas':rubber[t.riepas]);
+    group('body','Virsbūve un salons');
+    if(t.krasa)add('krasa',paintName(t.krasa));
     for(const [id,label] of [['salons','Tukšs salons'],['kausi','Kausa sēdekļi'],['stikli','Plastmasas stikli'],['karbons','Karbona detaļas']])
      if(t[id])add(id,label+' −'+parts[id].kg+' kg');
     if(t.load)add('load','Kartupeļi');
     if(t.buferi)add('buferi',kitName(t.buferi));
-    if(t.dizains||t.diski||t.diskukrasa||t.iznesums||t.aizmugure)add('riepas',wheelName(t));
     if(t.neonkrasa)add('neons','Neons');
    }
-   if(!list.childElementCount)add(null,'Bez uzlabojumiem');
+   if(!list.childElementCount){const note=document.createElement('li');note.textContent='Bez uzlabojumiem';list.append(note)}
   },
   /** How to get this car, for the garage. */
   source(kind){
