@@ -1540,6 +1540,17 @@ test('On the keys a rear-wheel drive car goes from one doughnut straight into th
     }
   }
 });
+test('With a key held on the throttle the front wheels of the Subaru stay in the bend, the tail comes out and the revs climb',t=>{
+  const spec=specs.gc8,cut=spec.engine.limiter.cut,keys={forward:false,back:false,left:false,right:false,hand:false};
+  for(const [ground,snow] of [[4,false],[0,false],[0,true]])for(const from of [40,70]){
+    const c={dir:0,speed:0,slip:0,steer:0,turn:0,spin:0},go=(k,time)=>{for(let i=0;i<time*60;i++){c.dir+=move(c,1/60,{...keys,...k},ground,0,spec,snow);each()}};let each=()=>{};
+    while(c.speed*3.6<from)go({forward:true},1/60);go({right:true},.5);
+    let far=0,against=0,revs=0,n=0;each=()=>{far=Math.max(far,-c.slip*57.3);if(c.steer<0)against+=1/60;revs+=c.engine.rpm/cut;n++};
+    go({forward:true,right:true},3);const held=revs/n;each=()=>{};go({forward:true},2);
+    const what=`ground ${ground}${snow?' snow':''} ${from} km/h: ${far.toFixed(0)} degrees out, ${against.toFixed(1)} s of countersteer, ${(held*100).toFixed(0)} % of the revs, then ${(Math.abs(c.slip)*57.3).toFixed(0)}`;
+    t.diagnostic(what);assert.ok(far>21&&far<45&&against<.8&&held>.72&&Math.abs(c.slip)<.1,what);
+  }
+});
 test('Rear-wheel drive keeps the engine in its power sideways, also after a shove from another car',t=>{
   const keys=c=>{const a=-c.slip*57.3;return 'w'+(a<24?'d':a>38?'a':'')};
   for(const snow of [false,true])for(const kind of ['bmw','e91','e46t','cls500','e36','e39'])for(const from of [40,60,80,100]){
