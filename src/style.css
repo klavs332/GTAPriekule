@@ -201,8 +201,10 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #levels button,#steers button{min-height:48px;justify-content:center;text-align:center;border:1px solid #ffffff26;border-radius:4px;font-weight:600}
 .hands{margin-top:14px}.hands>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:9px}
 .hands button{min-height:48px;justify-content:center;text-align:center;border:1px solid #ffffff26;border-radius:4px;font-weight:600}
-#steerPick .hands{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:9px 14px}#steerPick .hands>div{margin:0;width:min(100%,320px)}#steerPick .hands [aria-pressed=true]{border-color:var(--gold);background:#ff7a4529}
+#steerPick .hands{margin:0 0 12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:9px 14px}#steerPick .hands>div{margin:0;width:min(100%,320px)}#steerPick .hands [aria-pressed=true]{border-color:var(--gold);background:#ff7a4529}
 body[data-hand=laba] #steerCards .thumb{transform:translateX(76px)}
+/* The cards start the game at once, so the hand stands above them, and lying down everything has to fit. */
+@media(max-height:590px) and (min-width:620px){#steerPick #steerSay:not(.lost){display:none}#steerPick .hands{margin:8px 0}#steerPick .hands button{min-height:44px}#steerPick #steerCards svg{max-width:min(210px,38vh)}}
 #levelSay{margin:9px 0 0;font-size:14px;line-height:1.45;min-height:2.9em;color:#dbdbdd}
 #account{width:min(92vw,460px)}#account p,#saves p{font-size:14px;line-height:1.5;color:#dbdbdd;margin:0 0 14px}
 #saveFromRow{display:grid;gap:6px;font-size:13px;color:#d0d0d2;margin-bottom:14px}
