@@ -41,8 +41,9 @@ function sees(a,b){
 }
 const free=(x,z,dir,r=.95)=>[-1.12,0,1.12].every(d=>!blocked(x+d*Math.sin(dir),z-d*Math.cos(dir),r,false,true,winter));
 
-/** Drives a car along `trail`, a growing list of points two metres apart, or `side` metres to the right of it. */
-export function follower(car,trail,{snow=winter,at=0}={}){
+/** Drives a car along `trail`, a growing list of points two metres apart, or `side` metres to the right of it. `keen`, for a duel:
+ * carried wide he turns in harder and brakes for the bend back to the trail, also when the car already slides a little. */
+export function follower(car,trail,{snow=winter,at=0,keen=false}={}){
  const input={forward:false,back:false,left:0,right:0,hand:false,patrol:true},f={at,stuck:0,tries:0,reverse:0,limit:0,side:0,input};
  let tick=0;
  const heading=i=>{const a=trail[Math.max(0,i-2)],b=trail[Math.min(trail.length-1,i+2)];return Math.atan2(b[0]-a[0],a[1]-b[1])};
@@ -72,16 +73,17 @@ export function follower(car,trail,{snow=winter,at=0}={}){
   }
   const L=car.spec.mass.length,tail=speed>3?car.slip:0,
    // Past him and facing away: turn round on the spot, not in a wide circle through the gardens.
-   bend=2*Math.sin(clamp(angle-tail,-1.4,1.4))/(target&&Math.abs(angle)>1.2&&speed<9?Math.min(d,9):d);
+   bend=2*Math.sin(clamp(angle-tail,-1.4,1.4))/(target&&Math.abs(angle)>1.2&&speed<9?Math.min(d,9):keen&&Math.abs(angle)>.5?Math.min(d,Math.max(9,speed*.9)):d);
   const wanted=Math.atan(bend*L)+bend*speed*speed*(snow?.004:.0022)+tail*(snow?.5:.4)-(speed>3?clamp((car.turn-bend*speed)*(snow?.14:.05),-.25,.25):0);
   const lock=Math.min(.61,L*mu*G/Math.max(1,speed*speed)+car.spec.tyre.front*(snow?1.4:1)*car.spec.steering.past),s=clamp(wanted/lock,-1,1);
   // He stops beside the player, not in his boot, and brakes soon enough for that.
-  const left=Math.max(0,away-stop),goal=Math.min(f.limit,Math.abs(angle)>1?5:99,aim?aim.speed:target?Math.max(0,Math.abs(target.speed)+(attack?4:0)+Math.min((away-stop)*.7,Math.sqrt(2*mu*G*.6*left))):99);
-  const wild=Math.abs(car.slip)>.12&&speed>4||snow&&Math.abs(car.spin)>1.4&&speed>1.5;
+  const left=Math.max(0,away-stop),goal=Math.min(f.limit,Math.abs(angle)>1?5:99,aim?aim.speed:target?Math.max(0,Math.abs(target.speed)+(attack?4:0)+Math.min((away-stop)*(keen?.55:.7),Math.sqrt(2*mu*G*(keen?.35:.6)*left))):99);
+  const over=keen?Math.min(goal,Math.max(4,1.1*Math.sqrt(mu*pace*G/Math.max(Math.abs(bend),.002)))):goal,hold=keen&&!snow&&car.speed>over+2?.4:.12;
+  const wild=Math.abs(car.slip)>(keen&&!snow?.18:.12)&&speed>4||snow&&Math.abs(car.spin)>1.4&&speed>1.5;
   input.left=s<-.02?-s:0;input.right=s>.02?s:0;
   input.hand=goal<.6&&speed<1.2;
-  input.back=!input.hand&&car.speed>goal+.8&&car.speed>1.2&&Math.abs(car.slip)<.12;
-  input.forward=!input.hand&&!input.back&&car.speed<goal&&!wild;
+  input.back=!input.hand&&car.speed>over+.8&&car.speed>1.2&&Math.abs(car.slip)<hold;
+  input.forward=!input.hand&&!input.back&&car.speed<over&&!wild;
   if(speed<.8&&goal>2){if((f.stuck+=dt)>1.5){f.stuck=0;f.tries++;f.reverse=snow?2:1.2}}else{f.stuck=0;if(speed>5)f.tries=0}
   return input;
  };
