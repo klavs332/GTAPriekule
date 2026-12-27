@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.405',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.404',date:'27.12.2026.',title:'Subaru, Eclipse un Corvette: īstāks izskats, pilni buferi un Subaru skaņa',changes:[
   ['Subaru, Eclipse un Corvette izskatās daudz īstāk',
    'Dziļāka krāsa, īsti lukturi ar spuldzēm, režģi, jaunas riepas, bremžu diski un suporti',
