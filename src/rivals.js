@@ -123,7 +123,7 @@ const seconds=[
  {id:'velta2',route:'velta2',rivals:['velta']},
  {id:'eduards2',rivals:['eduards'],drift:true},
  {id:'anda2',rivals:['anda'],duel:true},
- {id:'dubults2',route:'dubults2',rivals:['tomass','ivo','zane'],out:true},
+ {id:'dubults2',route:'dubults2',rivals:['tomass']},
  {id:'eriks2',rivals:['eriks'],drift:true},
  {id:'ligo2',route:'ligo2',rivals:['ligonis'],drag:true},
  {id:'klavs2',rivals:['klavs'],drift:true},

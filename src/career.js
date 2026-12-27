@@ -100,7 +100,7 @@ export const events=calendar;
 export const seasonal=e=>!!e.winter&&!winter;
 if(ALL_OPEN)for(const e of events)if(e.after)for(const k in MIDDLE)e[k]=Math.min(e[k],MIDDLE[k]);
 /** The second race of each boss. Those with a BMW drift, Anda is followed without a course, most others run a drag. */
-const seconds={arvids:['drags',200,80],velta:['aplis',250,90],eduards:['drifts',300,110],anda:['lideris',400,140],dubults:['izkrisana',500,170],eriks:['drifts',600,200],ligo:['drags',600,200],
+const seconds={arvids:['drags',200,80],velta:['aplis',250,90],eduards:['drifts',300,110],anda:['lideris',400,140],dubults:['sprints',500,170],eriks:['drifts',600,200],ligo:['drags',600,200],
  gatis:['drags',750,250],klavs:['drifts',1500,400],barons:['drags',2500,550],ralfs:['drags',2500,500],skaidrite:['drags',3000,600],komandieris:['drags',5000,800]};
 // A drift pays, on snow and on a dry road, one euro for this many points, `DRIFT.most` at the best. What was
 // earned today counts against it, so a whole day of sliding stays below `DRIFT.day`.

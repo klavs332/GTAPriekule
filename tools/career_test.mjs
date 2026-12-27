@@ -95,9 +95,9 @@ test('Anda wants any three of her four, is followed without a course in the end,
  assert.ok(old.ready&&old.open('anda'));assert.deepEqual([old.state.best.anda,old.state.best.anda2,old.state.best.drifts2,old.state.wins.drifts2],[undefined,undefined,2500,1],'only the times on her old roads go');
  assert.ok(!career({saved:'{"version":8,"beaten":3,"races":1}'}).ready&&!career({saved:'{"version":9,"beaten":3,"races":5}'}).ready);
 });
-test('Tomass wants any three of his four, races for points and in a knock-out, and Ēriks comes after him with the old two',()=>{
+test('Tomass wants any three of his four, races for points and then against the clock, and Ēriks comes after him with the old two',()=>{
  const [tomass,eriks]=ladder.slice(4),own=racesOf(tomass).map(e=>e.id);assert.deepEqual([tomass.id,tomass.name,eriks.id],['dubults','Tomass','eriks']);assert.deepEqual(own,['radars4','zalu','tomasa-drags','drifts4']);
- assert.deepEqual([rounds(tomass),rounds(eriks)].map(l=>l.map(typeName)),[['Radari','Izkrišana'],['Sprints','Drifts']]);assert.deepEqual(rivals('dubults2').map(r=>r.id),['tomass','ivo','zane']);
+ assert.deepEqual([rounds(tomass),rounds(eriks)].map(l=>l.map(typeName)),[['Radari','Sprints'],['Sprints','Drifts']]);assert.deepEqual(rivals('dubults2').map(r=>r.id),['tomass']);
  for(const out of own){
   const c=career({saved:'{"version":10,"beaten":4}'});c.finish('diena1',true,99);assert.ok(!c.ready&&c.asks(tomass).left===3,'others do not count');
   for(const id of own)if(id!==out){assert.ok(!c.ready);c.finish(id,true,90)}
@@ -182,7 +182,7 @@ test('Two closed prizes: one holds money, the other a part that fits, and only o
 });
 test('Every boss has two races: a BMW drifts, Velta drives laps, Anda is followed, Tomass brings two more for a knock-out, the others run a drag, and they are won one after another without leaving',()=>{
  for(const e of ladder){
-  const [a,b]=e.id==='gatis'?rounds(e).reverse():rounds(e);assert.equal(a,e);assert.equal(b.type,{velta:'aplis',anda:'lideris',dubults:'izkrisana'}[e.id]||(rivals(e.id).every(r=>['e91','bmw'].includes(r.kind))?'drifts':'drags'),e.id);
+  const [a,b]=e.id==='gatis'?rounds(e).reverse():rounds(e);assert.equal(a,e);assert.equal(b.type,{velta:'aplis',anda:'lideris',dubults:'sprints'}[e.id]||(rivals(e.id).every(r=>['e91','bmw'].includes(r.kind))?'drifts':'drags'),e.id);
   assert.deepEqual(rivals(b.id).filter(r=>r.tune).map(r=>r.id),rivals(e.id).map(r=>r.id));
  }
  let text=null;const c=career({save:s=>text=s});prove(c);assert.ok(c.open('arvids2')&&!c.open('velta2'));assert.equal(c.round(ladder[0]).id,'arvids');
