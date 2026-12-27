@@ -185,21 +185,21 @@ test('Packed instrumentals work without a music folder and stream only the reque
   }finally{await s.stop()}
 });
 test('The loading screen covers are separate, cacheable images only on the split page',async()=>{
-  const picture='<picture><source srcset="data:image/webp;base64,QUJD"><img src="data:image/webp;base64,REU="></picture>';
+  const picture='<picture><source srcset="data:image/webp;base64,QUJD"><img src="data:image/webp;base64,REU="></picture><img src="data:image/jpeg;base64,Rg==">';
   const html=picture+'<script type="text/plain" class="dati" data-id="abcdefghij_-ABCDEF12" data-files="data/a.bin 1">YQ==</script><script>/*spele*/start()</script>';
   const file=path.join(dir,'covers.html');fs.writeFileSync(file,html);
   const s=createServer({game:file});await new Promise(r=>s.listen(0,'127.0.0.1',r));
   const get=(url,encoding='br')=>fetch('http://127.0.0.1:'+s.address().port+url,{headers:{'accept-encoding':encoding}});
   try{
     const shell=await (await get('/')).text();
-    assert.ok(!shell.includes('data:image/webp'));
-    const urls=shell.match(/\/d\/[\w-]{20}\.webp/g);
-    assert.equal(urls.length,2);
+    assert.ok(!shell.includes('data:image/'));
+    const urls=shell.match(/\/d\/[\w-]{20}\.(?:webp|jpeg)/g);
+    assert.equal(urls.length,3);
     for(const [i,url] of urls.entries()){
       const image=await get(url);
-      assert.equal(image.headers.get('content-type'),'image/webp');
+      assert.equal(image.headers.get('content-type'),i===2?'image/jpeg':'image/webp');
       assert.match(image.headers.get('cache-control'),/immutable/);
-      assert.equal(await image.text(),['ABC','DE'][i]);
+      assert.equal(await image.text(),['ABC','DE','F'][i]);
     }
     assert.equal(await (await get('/','gzip')).text(),html);
   }finally{await s.stop()}

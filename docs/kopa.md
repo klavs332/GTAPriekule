@@ -16,7 +16,7 @@ Spēlēt var gan pārlūkā, gan no ikonas. Instalēšanas pamācība ir sākuma
 
 Datora sākuma lapas sadaļā **Vadība** redzama stūre, pedāļi, rokasbremze un spēļu pults. Kā tās pieslēgt un iestatīt, skaties [vadiba.md](vadiba.md).
 
-Atverot spēli bez saites uz vietu vai istabu, vispirms ir sākuma lapa (`#front`). Kamēr spēlētājs raksta vārdu un iestata, fonā notiek vieglais darbs: lejupielāde, spēles koda palaišana un soļi no `src/ahead.js` (auto modeļi, zemes attēli, lapotnes, koku formas, māju virsmas, ievērojamās ēkas). Datorā sākuma lapā top arī pilsēta (`makeWorld`). Pēc tam `shadersAhead()` failā `src/world.js` sagatavo šeiderus, izmēģina tos neredzamā attēlā pa četrām lietām reizē un ārpus vieglās grafikas nosūta pilsētas tekstūras videokartei. Nospiežot **Spēlēt**, `warm()` pabeidz iesākto un sagatavo braucēja skatu. Telefonā pilsētu būvē tikai pēc **Spēlēt**, jo citādi lapa bremzētu. Pēc klikšķa ielādes ekrāns parāda to, kas vēl nav gatavs.
+Atverot spēli bez saites uz vietu vai istabu, vispirms ir sākuma lapa (`#front`). Kamēr spēlētājs raksta vārdu un iestata, fonā notiek vieglais darbs: lejupielāde, spēles koda palaišana un soļi no `src/ahead.js` (auto modeļi, zemes attēli, lapotnes, koku formas, māju virsmas, ievērojamās ēkas). Datorā sākuma lapā top arī pilsēta (`makeWorld`). Pēc tam `shadersAhead()` failā `src/world.js` sagatavo šeiderus, izmēģina tos neredzamā attēlā pa četrām lietām reizē un ārpus vieglās grafikas nosūta pilsētas tekstūras videokartei. Nospiežot **Sākt spēli** vai **Turpināt**, `warm()` pabeidz iesākto un sagatavo braucēja skatu. Telefonā pilsētu būvē tikai pēc šī klikšķa, jo citādi lapa bremzētu. Pēc klikšķa ielādes ekrāns parāda to, kas vēl nav gatavs.
 
 - Lapa nāk kopā ar HTML pirms spēles, tāpēc `src/start-page.js` nedrīkst importēt `three`, `town.js`, `career.js`, `cars.js` vai `device.js`. Auto nosaukumus un jaunumus ieliek `tools/start-facts.mjs`.
 - Iestatījumi ir tie paši, kas spēlē, ar tām pašām atslēgām. Ja pieliec jaunu, kas jāzina pirms braukšanas, pieliec arī te. `run()` tos lasa tikai pēc klikšķa. Izņēmums ir auto un tā izskats, ko prasa `makeWorld`: tāpēc saglabātās spēles maiņa vai dzēšana pēc būves sākuma lapu pārlādē (`built`), un `choose()` pēc klikšķa auto pārbauda vēlreiz.
@@ -25,7 +25,7 @@ Atverot spēli bez saites uz vietu vai istabu, vispirms ir sākuma lapa (`#front
 - Ja spēle pati pārlādē lapu, vispirms izsauc `straight()`, citādi spēlētājs atkal nonāk sākuma lapā.
 - Kļūdu ekrānu rāda tikai par pašas spēles kļūdām (`ownError` failā `src/own-error.js`). Facebook, Messenger un citu lietotņu pārlūki lapā palaiž savus skriptus, un to kļūdas iPhone agrāk aizsedza sākuma lapu. Ja braucot neizdodas viens kadrs, spēle turpina ar nākamo, bet pēc 5 kļūdām 10 sekundēs apstājas. Kas var neatbildēt, tam liek termiņu (`within`).
 - Ko vecāks Safari (līdz iOS 16) neprot, pieliek `src/old-browser.js`.
-- Fona karti `data/start-map.webp` un `data/start-houses.webp` taisa `node tools/start_map.mjs`.
+- Sākuma lapas fons ir `data/start-sunset.jpg`. Serveris to izdala atsevišķā failā tāpat kā ielādes attēlus. Konts un saglabātās spēles ir augšā, iestatījumi un istabas atrodas sadaļā **Opcijas**.
 
 ### Xbox pārlūkā Edge
 
