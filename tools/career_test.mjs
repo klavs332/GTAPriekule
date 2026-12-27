@@ -8,7 +8,7 @@ const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.
  export * from './career.js';export * from './tuning.js';export * from './dyno.js';export {move} from './dynamics.js';
  export {specs} from './specs.js';export {standing} from './lots.js';export {rivals,brings,rivalSpec,dragSpec,driverOf} from './rivals.js';export {levels,levelOf,NORMAL} from './difficulty.js';export {score} from './drift.js';export {nextStep,waysTo} from './car-guide.js';export {balance} from './balance.js';export {liveries} from './livery.js';export {race} from './rivals.js';export {routes} from './routes.js';export {bays} from './places.js';export {paintOf} from './paints.js';export {gatis,bosses,shops,suits} from './dialogue.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {racesOf,standing,typeName,byPoints,rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,kingOf,shownTo,routes,keeper,carsIn,stage2,missing,covered,program,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance,liveries,race,ROOM,bays,paintOf}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {TRIAL,racesOf,standing,typeName,byPoints,rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,kingOf,shownTo,routes,keeper,carsIn,stage2,missing,covered,program,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance,liveries,race,ROOM,bays,paintOf}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const eights=['cls500','e39'];
 const {bmw,golf}=specs,keys={forward:true,back:false,left:false,right:false,hand:false};
 const sprint=(spec,to=100,dt=.01)=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let t=0;while(c.speed*3.6<to&&t<60){move(c,dt,keys,0,0,spec);t+=dt}return t};
@@ -156,6 +156,21 @@ test('Three car lots, one after another, each with stronger and dearer cars, and
  c.state.money=ready.price+5;assert.equal(c.buyCar(one,ready),'ok');assert.ok(c.state.money===5&&c.has('bora')&&c.car('bora').turbo&&c.car('bora').ecu===ready.tuned.ecu&&c.car('bora').krasa===ready.paint);
  c.state.money=1e5;assert.equal(c.buyCar(one,bora),'have');assert.equal(c.state.money,1e5);assert.equal(c.buyCar(one,turquoise),'ok');assert.equal(c.buyCar(lots[1],lots[1].cars[0]),'closed');
  const again=career({saved:text});assert.deepEqual(again.cars,['golf3','golf3t','bora']);assert.deepEqual(carsIn(text),again.cars);assert.ok(again.car('bora').turbo);
+});
+test('A car off an open lot is lent for 50 euros, and nothing of it stays',()=>{
+ let text=null;const c=career({save:s=>text=s}),[one]=lots,ready=one.cars.find(x=>x.kind==='bora'&&x.tuned),fee=TRIAL.price;c.state.money=1000;
+ assert.ok(fee===50&&TRIAL.seconds===60);assert.equal(c.lend(one,ready),'closed');assert.ok(c.state.money===1000&&c.lent===null);
+ prove(c);beat(c,'arvids');c.state.money=fee-1;assert.equal(c.lend(one,ready),'money');assert.equal(c.state.money,fee-1);
+ c.state.money=fee;const before=structuredClone(c.state);assert.equal(c.lend(one,ready),'ok');
+ assert.ok(c.state.money===0&&c.lent==='bora'&&!c.has('bora')&&!c.owns('bora')&&c.cars.join()==='golf3');
+ assert.ok(c.car('bora').turbo&&c.look('bora').color===paintOf(ready.paint).color&&peak(c.spec('bora')).ps>peak(specs.bora).ps*1.1,'it goes as it stands on the lot');
+ // Driven hard and against a wall: only the lent one suffers.
+ c.hit('bora',20);c.hurt('bora',[{speed:15,x:0,z:-1,side:0,front:1}]);for(let i=0;i<600;i++)c.step(.1,'bora',{rpm:4000,load:1,gas:1,gear:2},25);
+ assert.ok(c.car('bora').shape<100&&c.car('bora').fuel<tanks.bora);
+ assert.deepEqual({...c.state,hour:0,busy:0,mood:0},{...before,money:0,hour:0,busy:0,mood:0});c.flush();
+ const again=career({saved:text});assert.ok(again.state.money===0&&again.lent===null&&!again.owns('bora')&&!again.car('bora').turbo,'a reload ends it');
+ c.giveBack();assert.ok(c.lent===null&&!c.car('bora').turbo&&c.car('bora').shape===100);
+ c.state.money=1e5;assert.equal(c.buyCar(one,one.cars.find(x=>x.kind==='bora')),'ok');assert.equal(c.lend(one,ready),'have');assert.equal(c.state.money,1e5-one.cars.find(x=>x.kind==='bora').price);
 });
 test('The money of the races is enough for a car from every lot as soon as it opens',()=>{
  // Every ordinary race once for each boss and nothing else: no drifting, no races twice for the money.

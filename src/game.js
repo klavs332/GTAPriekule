@@ -396,7 +396,7 @@ async function run(){
  // The shared leaderboard. Nobody plays from the server before he has said what he is called, also when the leaderboard does not answer.
  const isName=name=>/[\p{L}\p{N}]/u.test(name||'');
  let nameless=false,named=null;
- const leaders=leaderPanel({read,save,trials:[...trials,gonka],winter,clock,carName:id=>garage.find(g=>g.id===id)?.name||'',start:t=>t===gonka?meets.open('ligo5'):start(t)});
+ const leaders=leaderPanel({read,save,trials:[...trials,gonka],winter,clock,carName:id=>garage.find(g=>g.id===id)?.name||'',start:t=>t===gonka?mode.busy()||meets.open('ligo5'):start(t)});
  /** Keeps a time on Līgo if it is the player's best there, and says which place it gets among everyone's. True for a record. */
  function ligoRecord(t,time){
    const best=personal(t),board=bestKey(t);if(best&&time>=best)return false;
@@ -687,8 +687,8 @@ async function run(){
    $('overlay').hidden=!name;
    for(const card of $('overlay').children)card.hidden=card.id!==name;
    if(name==='menu'){
-     $('raceActions').hidden=story.active||film.active||!(race||mode.racing);
-     $('restartRace').hidden=!!mode.group;
+     $('raceActions').hidden=story.active||film.active||!(race||mode.racing||mode.trying);
+     $('restartRace').hidden=!!mode.group||mode.trying;$('leaveRaceText').textContent=mode.trying?'Beigt izmēģinājumu':'Iziet no gonkas';
      guide.menu();[$('menuBoss').textContent,$('menuCar').textContent]=mode.lines;$('menuMore').open=false;
      $('carStats').open=false;mode.carStats()}
    if(name==='menu'||name==='settings')$(name).scrollTop=0;
@@ -766,7 +766,7 @@ async function run(){
    else if(place.name||lost||quit)notify([place.name,quit?'Sacīkste pārtraukta':lost?'Misija pārtraukta':''].filter(Boolean).join(' · '));
  }
  function start(t){
-   if(story.active)return;
+   if(story.active||mode.busy())return;
    trial=t;
    go(ligoStart);race=true;running=false;next=1;lap=0;
    passed=[];solo.clear();timed();$('race').hidden=false;
@@ -804,6 +804,7 @@ async function run(){
    errand.stop();showErrand();
  }
  function startErrand(i,round=false){
+   if(mode.busy())return;
    go(from(i,places[0]),missions[i].head);if(net.room)queue();
    errand.start(i,round);showErrand();notify(missions[i].task,4200);if(missions[i].pickup)tell(pick(eggs.ask),5200);
  }
@@ -885,7 +886,7 @@ async function run(){
  }
  function toggleErrands(){listErrands();panel(paused==='missions'?'':'missions')}
  // The caps, see caps.js. They are there only while he drives freely, and nothing on the screen or the map tells of them before he takes one.
- const roaming=()=>!race&&errand.i<0&&!mode.racing&&!mode.testing&&!mode.scene&&!mode.choosing&&!mode.parked&&!story.active;
+ const roaming=()=>!race&&errand.i<0&&!mode.racing&&!mode.trying&&!mode.testing&&!mode.scene&&!mode.choosing&&!mode.parked&&!story.active;
  let capTimer=0;
  function capTaken(i){
    const got=mode.life.collect(i);if(!got)return;
@@ -942,7 +943,7 @@ async function run(){
    if(keep&&points>=60){
      const record=points>s.best;
      if(record){s.best=points;save(driftKey,points)}
-     const pay=mode.testing?0:mode.life.drift(car.kind,points);
+     const pay=mode.testing||mode.trying?0:mode.life.drift(car.kind,points);
      notify((record?'Jauns drifta rekords! ':'Drifts ')+points+(pay?' · +'+pay+' €':''),2600);
    }
    s.points=s.time=s.rest=0;$('drift').hidden=true;
@@ -1020,7 +1021,7 @@ async function run(){
  restart=()=>reload(winter,net.room?invited:'',december,rainy,true);
  // The career. Its rules are in career.js, races and workshops in career-mode.js.
  const mode=careerMode({rest,online:/^https?:$/.test(location.protocol),meet:id=>meets.open(id),panel,shopFilm,shopFarewell,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
-   choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),season(){showGarage();panel('garage')},winterRace,homeward,goHome,away:()=>onTrip(),crowd:()=>!!net.id&&!(winter&&net.room),pickCar:then=>meets.pickCar('',then),key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,errand:()=>race||errand.i>=0,teleport:p=>go({x:p.x,z:p.z,dir:p.dir,name:p.event.name,exact:true}),told:()=>!story.active,act:acted,words:()=>film.subtitles,waiting:()=>story.waiting||film.active,level:()=>difficulty,rolling:()=>story.rolling,
+   choose:id=>chooseCar(id,true),drive:id=>driveVehicle(id),room:()=>!!net.room,garage:()=>toggleGarage(),season(){showGarage();panel('garage')},winterRace,homeward,goHome,away:()=>onTrip(),crowd:()=>!!net.id&&!(winter&&net.room),pickCar:then=>meets.pickCar('',then),key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,errand:()=>race||errand.i>=0,teleport:p=>go({x:p.x,z:p.z,dir:p.dir,name:p.event.name,exact:true}),told:()=>!story.active,act:acted,words:()=>film.subtitles,waiting:()=>story.waiting||film.active,level:()=>difficulty,rolling:()=>story.rolling,
    repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind))},
    lit(){world.neon(looks(car.kind).neon);net.car(car.kind,shownLook(car.kind))},
    // What he only looks at, on top of what the car has. Nobody else in the room sees it.
@@ -1040,7 +1041,7 @@ async function run(){
    spawn(){spawn(places[0]);world.reset(true)},
    chosen(id){save('car',id);net.car(id);showGarage()},
    tip:id=>guide.tip(id),ended:()=>guide.first()});
- const occupied=()=>loading||story.active||film.active||race||mode.racing||mode.testing||mode.scene||mode.chasing||mode.choosing||mode.parked;
+ const occupied=()=>loading||story.active||film.active||race||mode.racing||mode.trying||mode.testing||mode.scene||mode.chasing||mode.choosing||mode.parked;
  // Marta, who shows a new player round. She is silent while anything else goes on.
  let views=0;
  const guide=tourMode({map,steer:()=>ways.find(w=>w.id===steer.way)?.sign,sound,read,save,notify,metres,story:()=>story,button:n=>{const a=padActions.find(a=>a.keys[0]===n);return a?padBinds.label(a.id):labels(pad.id)[n]},key:letter=>binds.label(actions.find(a=>a.keys[0]==='Key'+letter).id),lead:id=>mode.lead(id),reveal:e=>mode.reveal(e),
@@ -1116,7 +1117,7 @@ async function run(){
  // Whoever is in no room is in the common town, unless he has chosen to drive alone.
  const single=()=>read('viens')==='ja';
  function wander(){if(net.available&&!net.room&&!single()&&isName(read('name')))net.roam(read('name'),car.kind,winter,shownLook(car.kind))}
- const doing=()=>film.active||mode.scene?4:mode.chasing?3:race||mode.racing?2:errand.i>=0||story.active?1:0;
+ const doing=()=>film.active||mode.scene?4:mode.chasing?3:mode.trying?5:race||mode.racing?2:errand.i>=0||story.active?1:0;
  // In the common town strangers are not in the way of a race, a scene or the garages. A weak phone draws only the nearest.
  const inSight=new Set(),MOST=poor?3:touch?6:15;
  function company(){
@@ -1145,8 +1146,9 @@ async function run(){
    car,carName:kind=>garage.find(g=>g.id===kind)?.name||'',money:()=>mode.life.state.money,bet:n=>mode.life.bet(n),
    studs:()=>mode.studs(),unasked:()=>mode.unasked(),depart:code=>winterRace('gramzda',code),homeward,goHome:()=>mode.goHome(),alone:()=>mode.offer('gramzda'),
    finished:(route,time)=>{if(route.id==='ligo5'&&ligoRecord(gonka,time))notify('Jauns gonkas rekords! '+clock(time),6000)}});
- $('goMeet').onclick=()=>meets.open();
+ $('goMeet').onclick=()=>mode.busy()||meets.open();
  function enter(code,made){
+   if(mode.busy())return;
    const name=$('playerName').value.trim();
    if(!isName(name)){$('playerName').focus();return notify('Ieraksti savu vārdu, ar burtiem vai cipariem')}
    if(code.length<3)return notify('Ieraksti istabas kodu');
@@ -1200,6 +1202,7 @@ async function run(){
  function toggleGarage(){
    if(mode.choosing){const over=paused&&paused!=='garage';panel('');return over?undefined:mode.leaveGarages()}
    if(paused==='garage')return panel('');
+   if(mode.busy())return;
    if(story.active||race||mode.racing||mode.testing||mode.chasing){showGarage();return panel('garage')}
    visitGarages();
  }
@@ -1297,6 +1300,7 @@ async function run(){
  $('shiftUp').onpointerdown=$('shiftLeft').onpointerdown=()=>{shift=1};$('rebuild').onclick=rebuild;$('zeroTrip').onclick=zeroTrip;
  $('restartRace').onclick=()=>race?start(trial):mode.restartRace();
  $('leaveRace').onclick=$('exitRace').onclick=()=>{
+   if(mode.trying){panel('');return void mode.handBack()}
    if(!race&&!mode.quit())return;
    const own=!race;stopRace();panel('');if(own&&mode.goHome())return;notify('Brīvais brauciens');
  };
