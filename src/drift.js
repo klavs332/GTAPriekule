@@ -63,7 +63,7 @@ export function contest({id,snow=winter,player=null,against=player?.kind||'bmw',
  const beside=c=>{if(Math.hypot(c.x-from[0],c.z-from[1])>2){from=[c.x,c.z];around=walls.filter(w=>Math.hypot(w.x-c.x,w.z-c.z)<14)}return around};
  const s={id,drift:true,route:track,grid:first,state:'countdown',count:3,time:0,wrong:false,place:cars.length+1,result:null,cars,left:open?track.length:Infinity,
   /** The finish, if there is one and it is near. */
-  get gate(){return open&&s.state==='run'&&s.left<130?{at:near(n-1),dir:track.heading(n-1),last:true}:null},
+  get gate(){return open&&s.state==='run'&&s.left<130?{at:near(n-1),dir:track.heading(n-1),last:true,kind:'finish',half:9}:null},
   /** Metres to the nearest wall and what the points are worth there. */
   gap:Infinity,worth:1,
   /** Points that are safe, and the drift that is still going on. */

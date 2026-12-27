@@ -10,7 +10,7 @@ import {splashes} from './splash.js';
 import {rollOver} from './roundabout.js';
 import {terrainShadow} from './car.js';
 import {stance} from './cushion.js';
-import {car,specs,town,wrap,wheelGround,blocked,points,route,registerFences,trunks,wreck as wreckSolid} from './town.js';
+import {car,specs,town,wrap,wheelGround,blocked,registerFences,trunks,wreck as wreckSolid} from './town.js';
 import {ligoScene} from './ligo-scene.js';
 import {airfieldYard} from './airfield-yard.js';
 import {ground,ready} from './ground.js';
@@ -100,50 +100,12 @@ import {streetMirror} from './street-mirror.js';
 import {cabinMask} from './cabin-mask.js';
 import {CABIN,LENS,ROAD,headMovement,lensAt,lookDown,onScreen,sharper,wideShare} from './view-fit.js';
 import {water} from './water.js';
+import {gates} from './gates.js';
 import {capField} from './cap.js';
 import {caps} from './caps.js';
 
 // How far the springs tremble on asphalt, gravel, grass and ice, in metres.
 const SHAKE=[.003,.006,.015,.003];
-function gates(scene){
- const group=new T.Group();
- const flag=new T.MeshBasicMaterial({color:0xffb52c});flag.defines={GLOW:1};
- const stripe=new T.MeshBasicMaterial({color:0xfaf9ee});stripe.defines={GLOW:1};
- const black=new T.MeshBasicMaterial({color:0x171f25});
- for(const sign of [-1,1]){
-  const m=new T.Mesh(new T.CylinderGeometry(.075,.085,3,7),stripe);
-  m.position.set(sign*6,1.35,0);
-  const cloth=new T.Mesh(new T.BoxGeometry(.8,2,.07),flag);
-  cloth.position.set(sign*6.37,1.84,0);
-  group.add(m,cloth);
-  for(let i=0;i<3;i++){
-   const band=new T.Mesh(new T.BoxGeometry(.43,.11,.08),black);
-   band.position.set(sign*6.37,1.35+i*.29,0);band.rotation.z=-sign*.38;group.add(band);
-  }
- }
- // Over the flags where a radar measures hangs the sign of a speed camera, and the road shows through it.
- const sheet=document.createElement('canvas');sheet.width=384;sheet.height=240;
- {const g=sheet.getContext('2d');g.scale(4,4);g.lineJoin='round';g.fillStyle='#ffb52cb0';g.strokeStyle='#0d1215';
-  g.beginPath();g.roundRect(1,1,94,58,6);g.fill();g.lineWidth=3;g.beginPath();g.roundRect(4,4,88,52,4);g.stroke();
-  g.lineWidth=4.4;g.stroke(new Path2D('M19 20h15l4-8h20l4 8h15v28H19z'));g.beginPath();g.arc(48,33,9.5,0,7);g.stroke();g.fillStyle='#0d1215';g.beginPath();g.arc(48,33,3.6,0,7);g.fill();g.fillRect(66,25.5,6,3.5)}
- const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
- const film=new T.MeshBasicMaterial({map,transparent:true,opacity:.85,depthWrite:false});film.defines={GLOW:1};
- const sign=new T.Mesh(new T.PlaneGeometry(5.12,3.2),film);group.add(sign);
- scene.add(group);
- return target=>{
-  group.visible=!!target;
-  if(!target)return;
-  if(sign.visible=!!target.radar){ // about as large on the screen from afar as from near, and near it also gives way
-   const far=Math.hypot(car.x-target.at[0],car.z-target.at[1]),s=Math.min(1.9,Math.max(.42,far/62));
-   sign.scale.set(s,s,1);sign.position.y=3.3+1.6*s;film.opacity=.85*Math.min(1,.45+far/45);
-  }
-  if(target.at){const [x,z]=target.at;group.position.set(x,H(x,z),z);group.rotation.y=-target.dir;return}
-  const [x,z]=points[target],i=route.indexOf(points[target]);
-  const a=route[i-1],b=route[i+1]||route[1];
-  group.position.set(x,H(x,z),z);
-  group.rotation.y=Math.atan2(a[0]-b[0],a[1]-b[1]);
- };
-}
 export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=false,look:dressed=()=>({}),onHeavy=()=>{},onGlass}={}){
  const context=xbox||ios17?gameContext(canvas,{antialias:!light&&!thrifty,xbox}):null;
  const basicView=xbox&&!context;
@@ -261,7 +223,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const update=make();if(update)updates.push(update);await step(part);
  }
  packNormals(scene);standStill(scene);const thin=hazeEnd(scene),lawn=bladeView(scene);
- const checkpoint=gates(scene),debris=fragments(scene),accident=crashView(scene,{reducedMotion}),leap=leapView(),splash=splashes(scene);
+ const checkpoint=gates(scene,car),debris=fragments(scene),accident=crashView(scene,{reducedMotion}),leap=leapView(),splash=splashes(scene);
  const tornitis=towerFall(scene,sites.find(m=>m.name==='Pils tornītis'));
  slimTown(scene);
  const pages=basicView?null:paging(scene,{late:()=>updates[0].anew(),turn});await pages?.save(()=>step(.67));
