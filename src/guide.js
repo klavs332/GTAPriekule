@@ -4,6 +4,7 @@
 import * as T from 'three';
 import {roadHeight,H} from './height.js';
 import {lineBits,whole} from './rivals.js';
+import {iceWidth,PACKED_ICE} from './gramzda-ice.js';
 import {surface,blocked} from './town.js';
 import {winter} from './season.js';
 import {gripOn} from './dynamics.js';
@@ -243,10 +244,11 @@ function* boardBits(path){
    const i=Math.round(a+(b-a)*(.3+.7*k/(count-1))),[x,z]=path[i],p=path[Math.max(0,i-2)],q=path[Math.min(path.length-1,i+2)],l=Math.hypot(q[0]-p[0],q[1]-p[1])||1;
    // To the outside of the bend, just past the edge of the road. Straight on at a junction ten metres are enough.
    const ox=way*(q[1]-p[1])/l,oz=-way*(q[0]-p[0])/l;let d=CLEAR;
-   while(d<10&&surface({x:x+ox*d,z:z+oz*d}).type!==2)d+=.5;
-   d+=.7;while(d>CLEAR&&blocked(x+ox*d,z+oz*d,1))d-=.5;
+   const reach=winter&&surface({x,z}).type===PACKED_ICE?iceWidth+1:10;
+   while(d<reach&&surface({x:x+ox*d,z:z+oz*d}).type!==2)d+=.5;
+   d+=.7;while(d>CLEAR&&blocked(x+ox*d,z+oz*d,1,false,true,winter))d-=.5;
    const u=x+ox*d,v=z+oz*d;
-   if(blocked(u,v,1)||last&&Math.hypot(u-last.x,v-last.z)<WIDE+.4||path.some(([s,t])=>(s-u)**2+(t-v)**2<(CLEAR-.4)**2))continue;
+   if(blocked(u,v,1,false,true,winter)||last&&Math.hypot(u-last.x,v-last.z)<WIDE+.4||path.some(([s,t])=>(s-u)**2+(t-v)**2<(CLEAR-.4)**2))continue;
    // Turned to whoever is coming towards the bend.
    const [s,t]=path[Math.max(0,Math.min(i-14,a-8))];
    list.push(last={x:u,z:v,face:Math.atan2(s-u,t-v),bend});

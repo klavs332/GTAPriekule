@@ -38,6 +38,10 @@ Brīvajā braucienā `src/life.js` izvēlas gājējiem brīvus ietvju posmus un 
 
 `src/birds.js` zīmē putnus virs jumtiem un ceļmalās. `src/outdoors.js` ziemā un decembrī ceļ dūmus no māju skursteņiem, vasarā pilnajā un ultra grafikā vējš no lapkokiem atraisa lapas. Putnus, krītošās lapas un skursteņu dūmus izlaiž ātrajā grafikā un ar sistēmā samazinātu kustību.
 
+## Zvaigznes virs Priekules
+
+Vasaras naktīs `src/stars.js` rāda [XHIP kataloga zvaigznes](avoti.md#zvaigznes) Priekules platuma grādiem (56,44° Z). Zvaigžņotā debess griežas līdzi spēles pulkstenim. Par atskaiti izvēlēta vasaras nogale ar vietējo zvaigžņu laiku 20 h spēles pusnaktī. Pie apvāršņa un Mēness gaismā zvaigznes kļūst blāvākas. Pilnajā un Ultra grafikā tās aizsedz arī kustīgie mākoņi.
+
 ## Decembra rīts Priekulē
 
 Spied **K → Decembra rīts** vai atver [centru](../Priekule.html?decembris#adrese=Aizputes%20iela%2014A) un [Raiņa ielu 3/5](../Priekule.html?decembris#adrese=Rai%C5%86a%20iela%203%2F5). Šajā skatā ceļi izskatās mitri, koki ir bez lapām un darbojas svētku apgaismojums. Auto saķere, rekordi un spēļu istabas darbojas kā vasarā. Izvēloties **Ziema**, rotājumi paliek un ieslēdzas sniegs un sānslīde. Vasarā katrā spēles stundā ir 10 % iespēja, ka uznāks lietus. Tas līst vienu spēles stundu (braucot minūti), tad ceļš pamazām žūst (`src/weather.js`). **Vasaras lietus** (`?lietus`) nozīmē, ka līst visu laiku. Lietus maina tikai izskatu un skaņu, saķere paliek vasaras.
@@ -109,6 +113,8 @@ No Priekules brauc gar lidlauku un Jūrniekiem pa V1211. Aiz vecās kartes malas
 ## Uz Gramzdu
 
 Pa Uzvaras ielu izbrauc no Priekules un seko P114 zīmēm. No norādes **Gramzda 2,5** līdz Skolas ielas sākumam ir 2455 m, līdz centra startam pie tautas nama 2956 m. Tālāk pa Skolas ielu aiz baznīcas nogriezies pa kreisi uz Aizvīķiem. Lielais karjers būs ceļa kreisajā pusē. Ap to var apbraukt 1626 m garu grants loku. Blakus ir mazais karjers (1167 m) un meža dīķis (857 m).
+
+Ziemā uz lielā Gramzdas karjera dīķa izšķūrēta 20 m plata [ledus trase](sacikstes.md). Pa atvērumu kupenās dienvidu malā var uzbraukt uz ledus. Trase redzama arī kartē un braucama ārpus sacīkstēm.
 
 Spied **M** un izvēlies **Gramzdas centrs**, **Gramzdas karjers** vai **Trekņu dzirnavu dīķis**. Pie dzirnavu dīķa var nokļūt arī pirms ciema, nogriežoties pa labi no P114. Lokam ap to ir 849 m. Visi četri loki braucami abos virzienos. Adresi vari meklēt arī kā **Gramzda Meza 3**.
 

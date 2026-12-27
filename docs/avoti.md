@@ -2,6 +2,12 @@
 
 Šo lasi, kad vajag zināt, no kurienes ir kāda ēka, karte vai materiāls. Jaunu avotu ar licenci ieraksti šeit. Auto modeļu autori ir [auto.md](auto.md).
 
+## Zvaigznes
+
+Zvaigžņu koordinātas, redzamais spožums un krāsas indekss B−V nāk no Anderson un Francis (2012) [XHIP kataloga](https://cdsarc.cds.unistra.fr/viz-bin/cat/V/137D). Izmantots Olaf Frohn [d3-celestial izvilkums līdz 6. zvaigžņlielumam](https://github.com/ofrohn/d3-celestial/blob/master/data/stars.6.json) ([BSD 3-Clause](https://github.com/ofrohn/d3-celestial/blob/master/LICENSE), licences teksts iekļauts `src/stars.js` un spēles būvējumā).
+
+Ar `node tools/star-pack.mjs stars.6.json` var atkārtoti izveidot `data/stars.bin`. No 5044 zvaigznēm atlasītas 3672, kas Priekules platuma grādos var pacelties virs horizonta.
+
 ## Gramzda
 
 Ielas, takas, meži, ūdeņi un ēkas no [© OpenStreetMap dalībniekiem](https://www.openstreetmap.org/copyright) (ODbL 1.0, [izgriezums](https://api.openstreetmap.org/api/0.6/map?bbox=21.56,56.33,21.66,56.39)). Sešu ielu nosaukumu piesaistei izmantots [VZD adrešu reģistrs](https://data.gov.lv/dati/dataset/varis-atvertie-dati), ciems 100145597. Ēkām izmantoti [VZD kadastra telpiskie dati](https://data.gov.lv/dati/dataset/kadastra-informacijas-sistemas-atverti-telpiskie-dati) un [ieraksti](https://data.gov.lv/dati/dataset/kadastra-informacijas-sistemas-atvertie-dati) par Dienvidkurzemes novadu (0027000, 22.12.2026.). No 278 kontūrām 260 piesaistīti kadastra dati. Meklēšanā ir 44 adreses pie atlasītajām ēkām.

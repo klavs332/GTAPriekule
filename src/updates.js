@@ -5,6 +5,19 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.361',date:'27.12.2026.',title:'Lielais angārs ar 20 pastāvīgām vietām un kopskatu un vēl 1 jaunums',changes:[
+  ['Kolekcija vienā angārā',
+   'Pie Pulvera agrāko četru mainīgo vietu vietā tagad ir divas rindas pa desmit vietām. Katrs auto paliek savā vietā',
+   'Ar bultiņām pārvieto kameru. Poga “Kopskats” parāda abas rindas no augšas',
+   'Auto ielādējas pakāpeniski, sākot ar tuvākajiem'],
+  ['Skaļāks Audi A4 B6',
+   '2.5 TDI V6 motors ar rūpnīcas izpūtēju un ar taisno trubu skan par 3 dB skaļāk']
+ ]},
+ {version:'0.360',date:'27.12.2026.',title:'Īstas zvaigznes virs Priekules vasaras naktīs',changes:[
+  ['Zvaigznes virs Priekules',
+   'Skaidrās vasaras naktīs vari atpazīt Lielos Greizos Ratus un atrast Polārzvaigzni',
+   'Zvaigznes atšķiras pēc krāsas un spožuma. Nakts gaitā tās lēnām pārvietojas pa debesīm']
+ ],tip:'pusnaktī no lidlauka paskaties uz ziemeļrietumiem.'},
  {version:'0.359',date:'27.12.2026.',title:'Gandrīz stunda jaunas mūzikas braucieniem',changes:[
   ['Vēl 21 skaņdarbs braucieniem',
    'Tiešsaistē skan vēl 58 minūtes un 30 sekundes mūzikas bez vokāla. Izmēģini “Bez bremzēm” ātram startam un “Neona lietu” nakts braucienam',

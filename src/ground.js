@@ -6,7 +6,8 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {H,roadHeight} from './height.js';
 import {getz} from './ditch.js';
 import {obstacles} from './impacts.js';
-import {town,aabb,inside,airfieldBox,overlaps} from './town.js';
+import {iceLoop,iceWidth} from './gramzda-ice.js';
+import {town,quarry,aabb,inside,airfieldBox,overlaps} from './town.js';
 import {paved,pavedOver} from './paving.js';
 import {lanes as vecpils} from './vecpils.js';
 import {paintLigo,gravelStones,gravelColour,gravelLight} from './ligo-surface.js';
@@ -187,7 +188,7 @@ const SNOWFIELD=`
 // frequency material in metres so it stays sharp even in the driver's view.
 const FROZEN=winter&&!light&&!medium; // cracked ice on the ponds, see water.js
 // The colour of the snow, the ruts and the ice in them are in frost.js.
-const SNOW=(ultra?SNOWFIELD:'')+groundSnow(FROZEN?'if(wet>.004){vec3 around=texture2DGradEXT(map,vMapUv,vec2(.025,0.),vec2(0.,.025)).rgb;vec4 sheet=pondIce(world,fresh,crust,smoothstep(.078,.145,around.b-around.r));ice=sheet.rgb;icy=sheet.a*wet*(1.-lane);}':'');
+const SNOW=(ultra?SNOWFIELD:'')+groundSnow(FROZEN?'if(wet>.004){vec3 around=texture2DGradEXT(map,vMapUv,vec2(.025,0.),vec2(0.,.025)).rgb;vec4 sheet=pondIce(world,fresh,crust,smoothstep(.078,.145,around.b-around.r),cleared);ice=sheet.rgb;icy=sheet.a*wet*(1.-lane);}':'');
 // Strong computers see the stones themselves. `slope` is the rise of the surface to the east and to the
 // south, which turns the normal before any light falls on it. All of it comes out of textures with
 // mipmaps, so that it lies down flat in the distance instead of flickering.
@@ -678,6 +679,12 @@ function*painting(X,Z,high,stamp,pen=null,res=sizeOf(high)){
  const stroke=(color,width)=>{c.lineWidth=width;c.strokeStyle=color;c.stroke()};
  c.fillStyle='#a5ba64';c.fillRect(x,z,W,W);c.lineJoin=c.lineCap='round';
  for(const a of areas){
+   if(winter&&a.p===quarry){
+     // Green in the winter mask is undisturbed snow. A strong blue channel marks scraped ice.
+     path(a.p);c.fillStyle=grass.grass;c.fill();
+     path(iceLoop);c.closePath();stroke('#699abf',iceWidth);stroke('#467ead',iceWidth-1.6);
+     continue;
+   }
    path(a.p);c.fillStyle=grass[a.k]||'#98ae5d';c.fill();
    if(a.k==='water'&&!winter){
      c.closePath();stroke('#69794c',.76);stroke('#55736d',.29);

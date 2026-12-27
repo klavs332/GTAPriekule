@@ -8,9 +8,9 @@ const paper=()=>new Proxy(function(){},{apply:()=>paper(),get:(t,k)=>k==='measur
 globalThis.document={createElement:()=>({width:1,height:1,style:{},getContext:paper,toDataURL:()=>''})};
 globalThis.location={search:'?viegls',hash:'',href:''};globalThis.matchMedia=q=>({matches:/coarse/.test(q),addEventListener(){}});
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
- export {makeCar} from './cars.js';export {specs} from './specs.js';export {samples} from './plain-car.js';export {light} from './device.js'`},
+ export {makeCar} from './cars.js';export {specs} from './specs.js';export {samples} from './plain-car.js';export {light} from './device.js';export {doors as painted} from './harlequin.js'`},
  bundle:true,write:false,format:'esm',platform:'node',target:'es2022',loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary'}});
-const {makeCar,specs,samples,light}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {makeCar,specs,samples,light,painted}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 /** What three.js builds a program for. */
 const program=({material:m,geometry:g})=>[m.type,m.customProgramCacheKey(),!!m.map,m.vertexColors&&(g.attributes.color?.itemSize??0),m.transparent,m.alphaTest>0,m.side,m.flatShading,JSON.stringify(m.defines||{})].join('|');
 const meshes=auto=>{const list=[];auto.group.traverse(o=>{if(o.isMesh&&!Array.isArray(o.material)&&!o.userData.contactShadow&&!o.userData.underglow)list.push(o)});return list};
@@ -41,6 +41,7 @@ test('The simple car still brakes, shines, changes its colour and keeps rust and
   auto.dispose();
  }
  const rusty=makeCar('golf',{remote:true,rust:.6});assert.ok(meshes(rusty).some(o=>/-rust|-rot(?!or)/.test(o.material.customProgramCacheKey())));rusty.dispose();
+ for(const kind of kinds){const auto=makeCar(kind,{remote:true,livery:'raibsa'}),drawn=meshes(auto).filter(o=>uniforms(o.material).liveryBase);if(painted[kind])assert.ok(drawn.length,kind+' keeps its four colours');auto.dispose()}
 });
 test('Throwing the car away frees the pictures of the materials it was built with',()=>{
  const auto=makeCar('civic',{remote:true,plate:'BEMBIS'}),plate=meshes(auto).find(o=>o.name==='numurs').material;let gone=0;

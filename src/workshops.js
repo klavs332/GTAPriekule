@@ -6,7 +6,7 @@ import {H} from './height.js';
 import {townFinish} from './facade-light.js';
 import {winter} from './season.js';
 import {light,calm} from './device.js';
-import {shops,isFuel,isLot,isRow,bays,baysOf,hadesCars,spot,lampsOf} from './places.js';
+import {shops,isFuel,isLot,isRow,bays,baysOf,hadesCars,spot,lampsOf,paintCan} from './places.js';
 import {lots,ladder,ROOM} from './career.js';
 import {standing} from './lots.js';
 import {paintOf} from './paints.js';
@@ -148,17 +148,17 @@ function hades(b){
  b.sign(MAIN,-4,2.52,13.27,2.56,.64);
  b.glow(-4,2.87,13.27,2.56,.018,.025,0xff8844);
 }
-/** A spray can three metres tall, colour cards and a wing that came too late. */
+/** A separate mesh so the can can disappear while the car passes through. */
 function sprayCan(b,u,v){
  b.box(concrete,u,.05,v,1.3,.3,1.3);
  b.cyl(0x5b2f86,u,1.45,v,.5,2.5,{n:24});b.cyl(0xe3b23a,u,1.5,v,.507,.75,{n:24});for(const y of [.24,2.7])b.cyl(0xc4c9cb,u,y,v,.53,.09,{n:24});
  b.cyl(0xc4c9cb,u,2.88,v,.5,.3,{top:.25,n:24});b.cyl(0xe8e6dc,u,3.18,v,.15,.32);b.cyl(0x17181a,u,3.23,v-.15,.05,.08,{rx:pi/2});
- paints.forEach((p,i)=>b.box(new T.Color(p.color).getHex(),3.55+(i%7)*.42,.55+Math.floor(i/7)*.52,5.22,.38,.46,.05));
- b.box(0x6b3a1e,7.2,.5,8.4,.06,.95,1.5,{rz:.3});b.box(0x3f2113,7.24,.3,8.0,.07,.4,.5,{rz:.3});
 }
 
 function paintLot(b,shop,look){
- if(K.rich){parts.paintShop(b,{...look,parts:{MAIN,STRIP,POSTER,SMALL}});totem(b);sprayCan(b,-9.4,-8.6);return}
+ paints.forEach((p,i)=>b.box(new T.Color(p.color).getHex(),3.55+(i%7)*.42,.55+Math.floor(i/7)*.52,5.22,.38,.46,.05));
+ b.box(0x6b3a1e,7.2,.5,8.4,.06,.95,1.5,{rz:.3});b.box(0x3f2113,7.24,.3,8.0,.07,.4,.5,{rz:.3});
+ if(K.rich){parts.paintShop(b,{...look,parts:{MAIN,STRIP,POSTER,SMALL}});totem(b);return}
  hall(b,-6.4,5.3,6.4,10.9,4.0,look.wall,look.trim);
  door(b,-3.1,5.3,3.4,2.9,0);door(b,1.0,5.3,3.4,2.9,.35);
  b.box(dark,-.2,4.62,5.12,7.9,1.98,.14);b.sign(MAIN,-.2,4.62,5.04,7.7,1.88);b.sign(STRIP,-1.05,3.3,5.2,7.2,.42);
@@ -167,7 +167,6 @@ function paintLot(b,shop,look){
  totem(b);
  tyres(b,-7.7,7.0,5);tyres(b,-8.35,7.1,3);tyres(b,-8.1,7.65,4);
  barrel(b,6.9,5.9,0x2f5f8c);barrel(b,7.5,6.2,0x9b3a2c);
- sprayCan(b,-9.4,-8.6);
 }
 /** A wheel with its middle at `y`; upright it shows its face to the road, `flat` it lies down. */
 function wheel(b,u,y,v,{flat=false,ry=0,rim=0xb9bfc2,r=.23}={}){
@@ -339,13 +338,16 @@ export function workshops(scene,prepare=()=>()=>true){
  const paint=K.rich?K.surfaces():townFinish(new T.MeshLambertMaterial({vertexColors:true}),{key:'workshops',grime:'.2'}),bulb=Object.assign(new T.MeshBasicMaterial({color:0xffffff,vertexColors:true}),{defines:{GLOW:1}}),dead=new T.MeshBasicMaterial({color:0x6f7371,vertexColors:true}); // a lamp without power
  const dim=new T.Color(0x9ea3a0),lit=new T.Color(0xfff0c8),sites=[],prints=[];
  const svilpe=bystander({kind:'mechanic',seed:14,tall:1.04,wear:{top:'#191d23',legs:'#232f43'}});
- let rollers=null,gatis=null,arm=null,boxes=null,greeting=0;
+ let rollers=null,gatis=null,arm=null,boxes=null,can=null,greeting=0;
  for(const shop of shops){
   const b=builder(shop),look=looks[shop.id],group=new T.Group();
   (isFuel(shop)?kingsLot:isLot(shop)?carLot:isRow(shop)?rowLot:shop.id==='gatis'?gatisLot:shop.id==='riepas'?tyreLot:shop.id==='turbo'?hades:paintLot)(b,shop,look);
   group.position.set(shop.x,b.base,shop.z);group.rotation.y=-shop.dir;
   const join=(list,material,shadow)=>{const m=new T.Mesh(mergeGeometries(list),material);for(const g of list)g.dispose();m.castShadow=m.receiveShadow=shadow;group.add(m);return m};
   join(b.solid,paint,true);const lights=join(b.lamp,bulb,false);
+  if(shop.id==='krasotava'){
+   const pickup=builder(shop);sprayCan(pickup,paintCan.u,paintCan.v);can=join(pickup.solid,paint,true);
+  }
   const board=Object.assign(new T.MeshBasicMaterial({map:picture(shop)}),{defines:{GLOW:1}});board.userData.night=look?.night??1;prints.push(board);join(b.print,board,false);
   if(K.rich&&shop.id!=='turbo')parts.stains(group,shop,b.base,isFuel(shop)?parts.fuelStains:isLot(shop)?parts.lotStains:isRow(shop)?parts.rowStains:shop.id==='gatis'?parts.gatisStains:shop.id==='riepas'?parts.tyreStains:parts.garageStains);
   // Ring on the ground around the zone, in the map's own axes.
@@ -411,7 +413,7 @@ export function workshops(scene,prepare=()=>()=>true){
   making=null;next=.4;coming={body:work.made,group,cars,ready:prepare(work.made)};
  }
  return {
-  sites,
+  sites,can,
   /** The garages of the player: doors, cars and name plates. */
   boxes,
   update(dt,x,z,night=0,active=''){

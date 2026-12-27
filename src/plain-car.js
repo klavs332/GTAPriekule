@@ -93,7 +93,7 @@ const dipped=(by=1)=>({key:'dip',uniforms:{rimDip:{value:by}},declare:'uniform f
 function replaced(m,tinted){
  const key=own(m),role=/-finish-(\w+)/.exec(key)?.[1]||'',{map}=m,color=m.color;
  // Rust and the drawing of a boss lie on the paint and are worth their shaders.
- if(/-rust|-rot(?!or)|-livery|^coachwork/.test(key))return m;
+ if(m.userData.dressed||/^coachwork/.test(key))return m;
  if(m.isMeshPhongMaterial&&key===PLAIN&&!map&&!tinted&&!m.transparent&&!m.alphaTest&&m.side===T.DoubleSide&&!m.emissive.getHex()&&m.defines?.NO_SNOW&&Object.keys(m.defines).length===1&&!/lamp|tail|rear/.test(m.name))return m;
  if(role==='paint'||m.userData.body==='paint'||/carbon/.test(key))return paintOf(color);
  const uniforms=added(m);
