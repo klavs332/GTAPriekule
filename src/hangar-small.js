@@ -42,5 +42,5 @@ export function silhouettes(){
   const item={auto:{group},paint:o.color};
   kept.set(o.kind,item);return item;
  }
- return {begin(){made=false},model};
+ return {material,begin(){made=false},model};
 }
