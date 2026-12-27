@@ -60,16 +60,12 @@ function banner(g,kind,ink,w,h){
 }
 /** The shape of one kind. `open`: without the arch, a real one already stands there. */
 function shape(kind,open){
- const k=names.indexOf(kind),{ink,word}=KINDS[kind],cell=cellOf(k),edge=[cell[0]+6,cell[1]+440,12,60],arch=word&&!open,tall=arch?5.6:4.2,wide=word?1.2:1.5;
+ const k=names.indexOf(kind),{word}=KINDS[kind],cell=cellOf(k),arch=word&&!open,tall=arch?5.6:4.2,wide=word?1.2:1.5;
  const list=[-1,1].flatMap(s=>sheet(cell,s*(SIDE+(word?.55:.7)),tall/2+.05,wide,tall,{mirror:s<0}));
- if(kind==='finish')for(let i=0;i<12;i++)for(let j=0;j<2;j++)list.push(...lying(WHITE,i-5.5,j*.8-.4,1,.8,(i+j)%2?DARK:null));
- // Where a radar measures two lines and the bars between them lie across the road.
- else if(kind==='radar'){for(const z of [-.95,.95])list.push(...lying(WHITE,0,z,SIDE*2,.16,ink));for(let x=-5.4;x<6;x+=1.2)list.push(...lying(WHITE,x,0,.5,1.3,ink))}
- else list.push(...lying(edge,0,0,SIDE*2,word?.5:.22,ink));
  if(arch)list.push(...sheet(stripOf(k),0,4.85,12,ARCH[1]));
  return mergeGeometries(list);
 }
-/** What lies on the road between the marks, the same in every design. */
+/** What lies on the road between the marks. The first design has nothing there. */
 function ground(kind,wide=SIDE*2){
  const {ink,word}=KINDS[kind],list=[];
  if(kind==='finish')for(let i=0;i<12;i++)for(let j=0;j<2;j++)list.push(...lying(WHITE,i-5.5,j*.8-.4,1,.8,(i+j)%2?DARK:null));
