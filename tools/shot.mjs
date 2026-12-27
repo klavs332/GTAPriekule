@@ -39,7 +39,7 @@ const out=await build({stdin:{resolveDir:process.cwd(),contents:`
     await send('/done','');
   })().catch(e=>send('/fail',String(e.stack||e)));
 `},define:wallImages(),plugins:[{name:'three',setup:b=>b.onLoad({filter:/[\\/]three\.module\.js$/},a=>({resolveDir:path.dirname(a.path),contents:gameThree(fs.readFileSync(a.path,'utf8'))}))}],bundle:true,write:false,format:'iife',target:'es2022',
-  loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary'}});
+  loader:{'.jpg':'dataurl','.png':'dataurl','.webp':'dataurl','.mp3':'binary','.glb':'binary','.hdr':'binary','.bin':'binary'}});
 const script=out.outputFiles[0].text;
 const started=Date.now();
 let child,profile=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-shot-'));

@@ -79,7 +79,12 @@ test('The picture stops under the receipt long enough to read it and never runs 
  assert.equal(scene.shown(5.7),scene.shown(7.05));assert.equal(scene.shown(9),8);assert.ok(Math.abs(scene.stamp.to-scene.stamp.from-1.5)<1e-9);
 });
 test('The view moves without jumps and ends as the view of the driver',()=>{
- let a=scene.view(0);for(let t=1/60;t<=29;t+=1/60){const b=scene.view(t);assert.ok(Math.abs(b.left-a.left)<.06&&Math.abs(b.down-a.down)<.06&&Math.abs(b.fov-a.fov)<.7,'jump at '+t.toFixed(2));a=b}
+ let a=scene.gazeOf(0);for(let t=1/60;t<=29;t+=1/60){const b=scene.gazeOf(t);assert.ok(Math.abs(b.left-a.left)<.06&&Math.abs(b.down-a.down)<.06&&Math.abs(b.fov-a.fov)<.7,'jump at '+t.toFixed(2));a=b}
+ // Between two cuts the camera never jumps, and no shot is over before it can be read.
+ const jumps=[0,...scene.cuts,29];for(let i=1;i<jumps.length;i++)assert.ok(jumps[i]-jumps[i-1]>.5,'too short before '+jumps[i]);
+ let was=scene.view(0);for(let t=1/60;t<=29;t+=1/60){const now=scene.view(t);if(!scene.cuts.some(c=>c>t-1/60-1e-9&&c<=t+1e-9)){
+  assert.equal(!!now.eye,!!was.eye,'cut at '+t.toFixed(2));assert.ok(Math.abs(now.fov-was.fov)<.7&&Math.abs(now.left-was.left)<.06);
+  if(now.eye)assert.ok(Math.hypot(...now.eye.map((q,i)=>q-was.eye[i]))<.05&&Math.hypot(...now.at.map((q,i)=>q-was.at[i]))<.09,'the camera jumps at '+t.toFixed(2))}was=now}
  const e=scene.view(29);assert.equal(e.steady,1);assert.equal(e.grade,0);assert.equal(e.bars,0);
  assert.ok(scene.pedal(16.6)>.5&&scene.pedal(16)===0&&scene.pedal(17)===0);
  assert.deepEqual(scene.view(9.3),scene.view(9.3));
