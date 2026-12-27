@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.453',date:'27.12.2026.',title:'Salonā savējais motors skaļāks par citiem auto',changes:[
+  ['Salonā dzirdi savu motoru',
+   'Skatā no salona citi auto skan klusāk un dobjāk, kā caur aizvērtiem logiem',
+   'Tavs motors vairs nepieklust, kad kāds brauc cieši aiz tevis']
+ ],tip:'ar C pārslēdz skatu uz salonu un paklausies, kā skaņa mainās.'},
  {version:'0.452',date:'27.12.2026.',title:'Privāta Vespa ar braucēju brīvajā braukšanā',changes:[
   ['Vespa Priekulē',
    'Kopīgajā spēlē vari sastapt gaiši zilu motorolleri ar braucēju ķiverē',
