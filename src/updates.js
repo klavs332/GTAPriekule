@@ -5,6 +5,15 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.450',date:'27.12.2026.',title:'Pauzes josla un iestatījumi ar sadaļām kreisajā pusē',changes:[
+  ['Auto pauzes centrā',
+   'Pauzes apakšā vienuviet ir “Turpināt”, “Opcijas”, “Karte”, “Garāža”, “Melnais saraksts” un “Vēl”. Izvēlies ar bultiņām pa kreisi un pa labi',
+   'Zem “Vēl” atradīsi stāstu, kopspēli, kameru, skaņu un citas darbības',
+   'Konts un saglabātās spēles paliek augšā pa labi. Auto jauda un griezes moments redzami apakšā pa kreisi'],
+  ['Iestatījumi',
+   'Spied “Opcijas” un izvēlies sadaļu kreisajā pusē. Šaurā ekrānā sadaļas ir augšā',
+   'Grafikas līmeni un kadru režīmu vari mainīt ar bultiņām. Oranžais slēdzis rāda, kad ieslēgts pilnekrāns']
+ ],tip:'uzspied auto nosaukumam, lai apskatītu dzinēju un uzlabojumus.'},
  {version:'0.449',date:'27.12.2026.',title:'Jauna policijas plāksne',changes:[
   ['Jauna policijas plāksne',
    'Uzreiz redzams, vai esi aizdomīgs, tiek ziņots vai policija tevi jau meklē',
