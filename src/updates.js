@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.390',date:'27.12.2026.',title:'Spēlē pārlūkā bez instalēšanas un redzi adreses maiņu tikai vienreiz',changes:[
+  ['Spēlē uzreiz pārlūkā',
+   'Instalēšana vairs nekavē spēles sākumu. Ja vēlies spēli palaist no ikonas, atver “Iestatījumi” → “Spēle” → “Instalēt spēli”',
+   'Ja ikona jau ir, pamācību vari paslēpt ar “Man jau ir ikona”',
+   'BMW numurzīmes maiņu redzēsi tikai vienreiz, pārlūkā atverot priekule.autobums.lv. No vecās ikonas spēle atveras uzreiz ar tavu progresu']
+ ],tip:'Telefonā instalēšanas pamācību atradīsi arī sākuma lapā pie “Vēl” → “Spēle”.'},
  {version:'0.389',date:'27.12.2026.',title:'Telefonā stūrēšanas pogas atlaižas arī pēc pārtraukta pieskāriena',changes:[
   ['Stūrēšana ar pogām telefonā',
    'Kad pacel pirkstu vai telefons pārtrauc pieskārienu, poga atlaižas',
