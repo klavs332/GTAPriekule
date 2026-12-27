@@ -1,40 +1,57 @@
-// The two semicircles follow the ends of the school pitch in town.zones.
-// Distances here are metres along and across the touchline.
-const angle=Math.atan2(17.6,88),cos=Math.cos(angle),sin=Math.sin(angle);
-const at=(u,v)=>[-567.5+u*cos-v*sin,7.4+u*sin+v*cos];
-const radius=27;
-export const trackWidth=6,trackBox=[-643,-33,-492,48];
+// LĢIA 3141-21_3, 0.25 m/pixel. In the frame of the two straights,
+// u runs towards the school and v towards the sports hall.
+export const trackAngle=Math.atan2(1,5);
+const cos=Math.cos(trackAngle),sin=Math.sin(trackAngle);
+export const stadiumPoint=(u,v)=>[-568+u*cos-v*sin,7.5+u*sin+v*cos];
+const half=45,radius=25.6,lane=1.4;
+export const trackWidth=3*lane,trackBox=[-643,-33,-492,53];
+const points=p=>p.map(([u,v])=>stadiumPoint(u,v));
 function arc(u,v,r,start,end,n){
  return Array.from({length:n+1},(_,i)=>{
   const t=start+(end-start)*i/n;
-  return at(u+r*Math.cos(t),v+r*Math.sin(t));
+  return stadiumPoint(u+r*Math.cos(t),v+r*Math.sin(t));
  });
-}
-export function nearSchoolTrack(x,z,pad=0){
- if(x<-643-pad||x>-492+pad||z<-33-pad||z>48+pad)return false;
- const a=x+567.5,b=z-7.4,u=Math.abs(a*cos+b*sin),v=b*cos-a*sin;
- return Math.abs(Math.hypot(Math.max(0,u-44),v)-radius)<trackWidth/2+pad;
 }
 export function schoolOval(offset=0){
  const r=radius+offset,h=Math.PI/2;
- const p=[...arc(44,0,r,-h,h,48),...arc(-44,0,r,h,3*h,48)];
+ const p=[...arc(half,0,r,-h,h,48),...arc(-half,0,r,h,3*h,48)];
  return [...p,p[0]];
 }
 export const schoolTrack=schoolOval();
-const lanes=Array.from({length:6},(_,i)=>schoolOval((i-2.5)*1.16));
-export function paintStadium(path,stroke,winter,high){
- path(schoolTrack);stroke(winter?'#c9ced3':'#907c77',trackWidth);
- const white=winter?'#f4f4f2':'#eee9d9';
- for(const [i,p] of lanes.entries()){
-  const edge=i===0||i===lanes.length-1;
-  path(p);stroke(white,edge?.22:high?.13:.18)
+const inner=radius-trackWidth/2,outer=inner+lane*4;
+const sprint=points([[-65,inner],[45,inner],[45,outer],[-65,outer]]);
+const jump=points([[48,-23.5],[53,-22],[59,-19],[59,19],[53,22],[48,23.5]]);
+const pit=points([[48,-23],[52,-22],[52,-15],[48,-15]]);
+const sector=[stadiumPoint(-56,16),...arc(-56,16,13,-2.14,-1.02,16)];
+export const stadiumPads=[
+ {p:sprint,color:'#b04941',type:0},{p:jump,color:'#ac5149',type:0},
+ {p:pit,color:'#c6a68a',type:1},{p:sector,color:'#c6a68a',type:1}
+];
+export function nearSchoolTrack(x,z,pad=0){
+ if(x<trackBox[0]-pad||x>trackBox[2]+pad||z<trackBox[1]-pad||z>trackBox[3]+pad)return false;
+ const a=x+568,b=z-7.5,u=a*cos+b*sin,v=b*cos-a*sin;
+ // Keep the infield, the extended sprint start and the stands clear too.
+ return Math.hypot(Math.max(0,Math.abs(u)-half),v)<radius+trackWidth/2+pad||
+  u>=-65-pad&&u<=56+pad&&v>=inner-pad&&v<=34+pad;
+}
+const lanes=Array.from({length:4},(_,i)=>schoolOval((i-1.5)*lane));
+export function paintStadium(c,path,stroke,winter,high){
+ const red=winter?'#c9ced3':stadiumPads[0].color,white=winter?'#f4f4f2':'#eee9d9';
+ const fill=(p,color)=>{path(p);c.fillStyle=winter?'#c9ced3':color;c.fill()};
+ const line=(...p)=>{path(points(p));stroke(white,high?.13:.18)};
+ c.save();c.lineCap='butt';
+ path(schoolTrack);stroke(red,trackWidth);
+ for(const {p,color} of stadiumPads)fill(p,color);
+ path(arc(-56,16,1.08,0,Math.PI*2,36));stroke(white,.2);
+ line([48.3,-13],[51.7,-13]);
+ line([51.7,-15],[51.7,21]);
+ for(const p of lanes){path(p);stroke(white,high?.115:.17)}
+ for(let i=0;i<5;i++){
+  const v=inner+i*lane;
+  line([-65,v],[i===4?45:-45,v]);
+  if(i<4)line([-63,v+.33],[-63,v+lane-.33]);
  }
- const line=(...p)=>{path(p.map(([u,v])=>at(u,v)));stroke(white,.21)};
- line([-42,-20],[42,-20],[42,20],[-42,20],[-42,-20]);
- line([0,-20],[0,20]);
- path(arc(0,0,6.5,0,Math.PI*2,48));stroke(white,.21);
- for(const d of [-1,1]){
-  for(const [u,v] of [[30,13],[37,7]])line([42*d,-v],[u*d,-v],[u*d,v],[42*d,v]);
- }
- line([39,24],[39,30]);
+ for(const u of [-62,-52,-12,18,38])line([u,inner],[u,outer]);
+ for(let i=0;i<3;i++)line([-24+i*7,-inner-i*lane],[-24+i*7,-inner-(i+1)*lane]);
+ c.restore();
 }

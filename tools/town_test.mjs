@@ -13,7 +13,7 @@ const load=async more=>{
 // The painted canvases do not matter here.
 const ctx=new Proxy({},{get:(o,k)=>k in o?o[k]:k==='measureText'?()=>({width:10}):k==='getImageData'||k==='createImageData'?(a,b,w=a,h=b)=>({data:new Uint8ClampedArray(Math.max(4,w*h*4))}):()=>({addColorStop(){}}),set:(o,k,v)=>{o[k]=v;return true}});
 globalThis.document??={createElement:()=>({width:0,height:0,style:{},getContext:()=>ctx})};
-const G=await load("export {schoolOval} from './stadium.js';export {soilAt} from './soil.js'"),{town}=G,scene=new G.Scene(),excluded=new Set();
+const G=await load("export {schoolOval,stadiumPoint} from './stadium.js';export {soilAt} from './soil.js'"),{town}=G,scene=new G.Scene(),excluded=new Set();
 G.verges(scene,town,excluded);G.props(scene,town);
 const old=G.obstacles.length,updates=[];
 const time={};for(const [name,make] of [['yardE46',s=>G.yardE46(s)],['liepajasYards',G.liepajasYards],['yards',G.yards],['streetLife',G.streetLife],['greenery',G.greenery]]){const t=performance.now();updates.push(make(scene,town,excluded));time[name]=Math.round(performance.now()-t)}
@@ -226,4 +226,9 @@ test('The school oval has clear asphalt on both bends and straights, grass in th
   }
  }
  assert.equal(G.surface({x:-567.5,z:7.4}).type,2);
+ for(const [u,v,type] of [[-63,28,0],[0,28.5,0],[50,0,0],[50,-19,1],[-56,7,1],[-55,-4,2]]){
+  const [x,z]=G.stadiumPoint(u,v);
+  assert.equal(G.surface({x,z}).type,type,'stadium surface at '+u+', '+v);
+  assert.ok(!G.blocked(x,z,.95),'obstacle at '+x+', '+z);
+ }
 });

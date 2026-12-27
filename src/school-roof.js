@@ -4,6 +4,9 @@ import survey from '../data/survey.json';
 // Same local frame and hipped roof dimensions as school() in landmarks.js.
 export const SCHOOL=627441591;
 const co=Math.cos(-.135),si=Math.sin(-.135);
+// The two flights and the service landing extend beyond the footprint.
+export const schoolSteps=[[-30.31,-1.76,-26.4,1.76],[-4.43,-23.63,-.35,-14],[-6.79,14,2.01,18.48]].map(
+ ([a,b,c,d])=>({kind:'stair',p:[[a,b],[c,b],[c,d],[a,d]].map(([u,v])=>[-416+co*u+si*v,19-si*u+co*v])}));
 const scale=survey.buildings[SCHOOL].height/16.2;
 export const eaves=()=>H(-416,19)+scale*(10.29+.54);
 function hip(x,z,w,d,cut,rise){
