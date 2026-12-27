@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.419',date:'27.12.2026.',title:'Pie Brāļu kapiem atkal var uzpīpēt',changes:[
+  ['Uzpīpēt pie Brāļu kapiem',
+   'Pie Brāļu kapiem atkal var uzpīpēt, tagad brīvajā braukšanā bez misijas',
+   'Apstājies pie kapiem un spied E, telefonā pieskaries uzrakstam']
+ ],tip:'aizbrauc uz Brāļu kapiem un apstājies.'},
  {version:'0.418',date:'27.12.2026.',title:'Duelī pretinieks seko bremzēšanai un līkumiem',changes:[
   ['Duelī pretinieks vairs neatlaižas',
    'Viņš redz, ka tu bremzē vai griezies, un dara to pašu, nevis aizbrauc taisni',
