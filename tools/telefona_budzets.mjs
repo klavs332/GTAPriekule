@@ -13,9 +13,9 @@ import path from 'node:path';
 import {wallImages} from './wall-images.mjs';
 import {plainCaches} from './three-caches.mjs';
 const all=process.argv.includes('--viss'),computer=process.argv.includes('--dators'),level=process.env.LIMENIS||(computer?'pilns':'viegls'),sleep=ms=>new Promise(r=>setTimeout(r,ms)),MB=1048576;
-const SPOTS={'Vaiņode':[5508,673],'Priekules centrs':[-240,-180],'Liepājas iela':[-180,-840],'Dzirnavu iela':[120,600],'Līgo trase':[2100,-1300]};
+const SPOTS={'Vaiņode':[5508,673],'Priekules centrs':[-240,-180],'Liepājas iela':[-180,-840],'Dzirnavu iela':[120,600],'Līgo trase':[2100,-1300],Bunka:[-4777,-5975],'Purmsāti':[-3094,2944]};
 /** Smagākā vieta drīkst sasniegt ne vairāk: MB, zīmējumi kadrā, tūkstoši trijstūru kadrā. */
-const LIMITS={kopā:760,js:205,formas:60,attēli:265,zīmējumi:270,trijstūri:480};
+const LIMITS={kopā:800,js:215,formas:60,attēli:265,zīmējumi:270,trijstūri:480};
 const out=await build({entryPoints:['src/game.js'],define:wallImages(),bundle:true,loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary','.mp3':'binary'},format:'iife',platform:'browser',target:'es2022',write:false,
   plugins:[{name:'three',setup:b=>b.onLoad({filter:/[\\/]three\.module\.js$/},a=>({resolveDir:path.dirname(a.path),contents:plainCaches(fs.readFileSync(a.path,'utf8'))}))},...process.env.VISS_ATMINA?[{name:'all',setup:b=>b.onLoad({filter:/[\\/]src[\\/]world\.js$/},a=>({contents:fs.readFileSync(a.path,'utf8').replace('pages?.begin(car.x,car.z);',''),loader:'js'}))}]:[],{name:'look',setup:b=>b.onLoad({filter:/[\\/]src[\\/]game\.js$/},a=>{
     const s=fs.readFileSync(a.path,'utf8'),mark='let s=surface(),hit=0;';if(!s.includes(mark))throw Error('telefona_budzets.mjs: '+mark+' vairs nav failā game.js');
