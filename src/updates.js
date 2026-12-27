@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.454',date:'27.12.2026.',title:'Visi auto tērē par 20 % mazāk degvielas',changes:[
+  ['Auto tērē mazāk degvielas',
+   'Visi auto tērē par 20 % mazāk degvielas',
+   'Ar pilnu bāku var braukt par ceturtdaļu ilgāk']
+ ],numbers:[['Golf','17,2 min','21,6 min'],['BMW M4','5,6 min','7,0 min'],['Mercedes G 63','5,2 min','6,5 min']]},
  {version:'0.453',date:'27.12.2026.',title:'Salonā savējais motors skaļāks par citiem auto',changes:[
   ['Salonā dzirdi savu motoru',
    'Skatā no salona citi auto skan klusāk un dobjāk, kā caur aizvērtiem logiem',
