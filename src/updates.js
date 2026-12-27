@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.385',date:'27.12.2026.',title:'BMW E46 maina numurzīmi Priekules aplī, pārejot uz jauno adresi',changes:[
+  ['Jauna numurzīme Priekules aplī',
+   'Atverot priekule.autobums.lv, tumši zilajam BMW E46 nomaina priekšējo numurzīmi. Uz tās ir spēles jaunā adrese nfspriekule.lv',
+   'Ieslēdz skaņu, lai dzirdētu skrūvgriezi, plāksnes klaudzēšanu un motora rūcienu',
+   'Lai uzreiz tiktu spēlē, spied Izlaist vai Esc']
+ ]},
  {version:'0.384',date:'27.12.2026.',title:'Telefonā sacīkstēs citas mašīnas vairs nebremzē',changes:[
   ['Telefonā gludākas sacīkstes',
    'Pretinieku mašīnas telefonam prasa trīs reizes mazāk darba, tāpēc starta barā un cīņā blakus attēls mazāk raustās',
