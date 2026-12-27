@@ -101,6 +101,7 @@ const events=[
  {id:'dzirnavas',route:'dzirnavas',rivals:['maiznieks','vietejais']},
  {id:'piecas',route:'piecas',rivals:['vietejais','liepajnieks'],night:true},
  {id:'kiwi',route:'kiwi',rivals:['maiznieks','lauksaimnieks']},
+ {id:'uguns',route:'uguns',rivals:['lauksaimnieks','vietejais']},
  {id:'diena1',route:'diena1',rivals:['maiznieks','vietejais']},
  {id:'vecpils',track:vecpilsRoute,rivals:['lauksaimnieks','ilze','maiznieks']},
  {id:'diena2',route:'diena2',rivals:['lauksaimnieks','maiznieks']},
