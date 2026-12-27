@@ -25,6 +25,7 @@ import {buildTurquoise} from './golf3-turquoise.js';
 import {civicBody,buildCivic,civicWheel} from './civic.js';
 import {getzDash} from './dash-simple.js';
 import {buildGetz} from './getz.js';
+import {buildVespa} from './vespa.js';
 import {buildTT} from './tt.js';
 import {buildB6} from './passat-b6.js';
 import {buildE39} from './bmw-e39.js';
@@ -578,6 +579,10 @@ function*finishWhole(kind,remote,phone,color,number){
 export const makeCar=(kind,options)=>atOnce(carSteps(kind,options));
 /** The same car a small step at a time: a generator, see steps.js. */
 export function*carSteps(kind='bmw',options={}){
+ if(kind==='vespa'){
+  const car=yield*buildVespa(!!options.remote||light);
+  return {...car,rust:{value:0},neon(){},dispose(){disposeCar(car.group)}};
+ }
  const car=yield*assemble(kind,options),rust=car.rust={value:options.rust||0};
  yield;if(options.kit)car.pipes=yield*fitKit(car,kind,options.kit,{low:!!options.remote||options.phone||light,number:options.plate||garage.find(g=>g.id===kind)?.plate});
  if(!options.remote||options.ages||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles),new T.Vector4(...bumperEnds(kind,car.axles)),rotten(kind));

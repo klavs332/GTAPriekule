@@ -600,3 +600,36 @@ test('The chat reaches everyone, in any room and in none',async()=>{
   assert.equal(cleanText('x'.repeat(159)+'😀'),'x'.repeat(159),'no half of an emoji');
   for(const p of [room,a,b,late]){assert.equal(p.ws.readyState,1);p.ws.close()}
 });
+
+test('Private Vespa follows the authenticated account on join and vehicle change',async t=>{
+ const email='ride@example.org',owner=createHash('sha256').update(email).digest('hex');
+ const instance=createServer({game,data:path.join(dir,'scooter'),owner});
+ await new Promise(ok=>instance.listen(0,'127.0.0.1',ok));
+ t.after(()=>instance.stop());
+ const at='127.0.0.1:'+instance.address().port,origin='http://'+at;
+ const ask=async body=>{
+  const r=await fetch(origin+'/api/konts',{method:'POST',headers:{origin},body:JSON.stringify(body)});
+  assert.equal(r.status,200);return r.json();
+ };
+ const sign=email=>ask({do:'jauns',email,password:'example-pass',mark:'aaaaaaaa',data:{}});
+ const {token}=await sign(email.toUpperCase()),other=await sign('other@example.org');
+ assert.equal((await ask({do:'vespa',token})).allowed,true);
+ assert.equal((await ask({do:'vespa',token:other.token})).allowed,false);
+ const {ticket}=await ask({do:'zime',token});
+ const join=async ticket=>{
+  const p=player({name:'Tests',room:'RIDE',kind:'vespa',ticket},origin,at);
+  const hi=await p.get(is('hi')),self=hi.players.find(q=>q[0]===hi.id);
+  assert.ok(!self[5]);return {p,id:hi.id,kind:self[2]};
+ };
+ const rider=await join(ticket);assert.equal(rider.kind,'vespa');
+ const guest=await join(ticket);assert.equal(guest.kind,'bmw','ticket is single use');
+ const otherPlayer=await join((await ask({do:'zime',token:other.token})).ticket);
+ assert.equal(otherPlayer.kind,'bmw');
+ guest.p.send({t:'car',kind:'vespa'});guest.p.send({t:'car',kind:'golf'});
+ assert.equal((await rider.p.get(is('k'))).kind,'golf');
+ for(const kind of ['bmw','vespa']){
+  rider.p.send({t:'car',kind});assert.equal((await guest.p.get(m=>m.t==='k'&&m.id===rider.id)).kind,kind);
+ }
+ await ask({do:'iziet',token});
+ await guest.p.get(is('-'),5000);
+});

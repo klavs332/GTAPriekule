@@ -1,7 +1,7 @@
 // The engines of the other cars: opponents, friends, the police and the cars that pass by. The nearest ones get
 // an engine voice of their own (engine-sound.js) that comes from where the car is, dull from afar and clear up close.
 // One that closes in from behind is heard before it can be seen, louder and louder.
-import {specs} from './specs.js';
+import {roadSpecs as specs} from './specs.js';
 import {EngineVoice,SimClock,voiced,piped} from './engine-sound.js';
 import {pick} from './device.js';
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));

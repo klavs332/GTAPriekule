@@ -58,3 +58,7 @@ Pēc uzvaras pār Eduardu otrajā placī par 4900 €. Ar turbīnu iegūst 296 Z
 Civic pie Gata var nopirkt Stage 2 kopā ar trūkstošajām detaļām. Programma maksā 1200 €, hibrīdturbīna 2200 € un lielās sprauslas 1600 €. Jau uzliktās detaļas atkārtoti neapmaksā. Rūsu var salabot arī H.G. cilnē “Stāvoklis”. Ja rūsas ir mazāk par 1 %, minimālā maksa ir 6 €.
 
 Placī “Ziemeļu vārti” pēc uzvaras pār Gati var nopirkt Eclipse GSX (11 500 €), Impreza WRX STI GC8 (13 900 €) un Corvette Z06 C5 (25 900 €). C5 darbnīcā “H.G.” var uzlikt sporta sadaleni par 1800 €.
+
+## Privātais motorolleris
+
+Norādītajā kontā brīvajā braukšanā apstājies un pauzē atver **Konts → Braukt ar Vespa**. Turpat var atgriezties savā auto. Vespa neaizņem garāžas vietu, to nevar nopirkt vai pārdot. Ielādējot spēli no jauna, brauc ar iepriekš saglabāto auto.

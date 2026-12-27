@@ -41,10 +41,10 @@ for(const p of parts){
 // Bake the broad shadow of the current wheel envelopes under the wings.
 for(const z of axles){
   const {track,height}=kind!=='bmw'?{track:halfTrack,height:kind==='golf'?.313:radius}:wheelCentre(z>0);
-  const tyres=kind!=='bmw'?[new CylinderGeometry(radius,radius,.205,36).rotateZ(Math.PI/2)]:Object.values(bmwTyres(z>0,1));
+  const tyres=kind!=='bmw'?[new CylinderGeometry(radius,radius,halfTrack===0?.069:.205,36).rotateZ(Math.PI/2)]:Object.values(bmwTyres(z>0,1));
   for(const g of tyres){
     const p=g.attributes.position,ids=g.index.array;
-    for(const side of [-1,1]){
+    for(const side of halfTrack===0?[1]:[-1,1]){
       const vertices=Array.from({length:p.count},(_,i)=>
         new Vector3(side*(track+p.getX(i)),height+p.getY(i),z+side*p.getZ(i)));
       for(let i=0;i<ids.length;i+=3)shell.push(new Triangle(vertices[ids[i]],vertices[ids[i+1]],vertices[ids[i+2]]));
