@@ -651,7 +651,7 @@ function test(){
      key('KeyW');run(1);check(!document.body.classList.contains('pad'),'the keyboard takes over');release('KeyW');
      // The same panels with the keys alone.
      const keysTo=(...l)=>{for(const k of l){press(k);run(1)}};
-     keysTo('Escape');check(aim()?.matches('#menu [data-close]'),'the keyboard marks resume');
+     keysTo('Escape');check(!aim()&&!el('menu').hidden,'nothing is marked in the pause menu at first');keysTo('ArrowDown');check(aim()?.matches('#menu [data-close]'),'the first arrow marks resume');
      keysTo('ArrowDown');check(aim()===el('goSettings'),'settings just below resume with the keyboard');
      keysTo('ArrowDown','ArrowDown');check(aim()===el('goGarage'),'arrows move the mark');
      keysTo('Enter');check(!el('stalls').hidden&&el('overlay').hidden,'Enter opens the garages');
