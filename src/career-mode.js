@@ -515,7 +515,8 @@ export function careerMode(host){
  function wear(){
   const now=wears();
   if(Object.keys(now).some(k=>now[k]!==plan[k])){
-   tried=true;host.tryOn({color:paintOf(plan.krasa)?.color,kit:plan.buferi||undefined,rims:plan.diski,rimStyle:plan.dizains,rimColor:plan.diskukrasa,offset:plan.iznesums,rearOffset:plan.aizmugure,neon:neonOf(plan.neons)?.color});
+   const paint=paintOf(plan.krasa);
+   tried=true;host.tryOn({color:paint?.color,livery:paint?.livery,kit:plan.buferi||undefined,rims:plan.diski,rimStyle:plan.dizains,rimColor:plan.diskukrasa,offset:plan.iznesums,rearOffset:plan.aizmugure,neon:neonOf(plan.neons)?.color});
   }else bare();
   bill();
  }

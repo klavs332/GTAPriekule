@@ -9,6 +9,7 @@ import {inMotion,damageCount} from './impacts.js';
 import {winter,december,showers} from './season.js';
 import {light,pick,poor,ultra,calm} from './device.js';
 import {SUN,air,gloom,veer,nightDeclare,nightUniforms,sky as time} from './night.js';
+import {makeStars} from './stars.js';
 import {airDeclare,airUniforms,clouds,drift,heaven,rich,tintAir} from './heaven.js';
 
 // Looking west from Vaiņodes iela the light is over the park, behind the
@@ -321,11 +322,6 @@ export function lights(scene,renderer){
  void main(){
    ${rich?'vec3 v=normalize(dir);vec4 all=heaven(v);vec3 col=all.rgb;float open=1.-all.a;':'vec3 v=normalize(dir),col=outdoors(v);const float open=1.;'}
    if(nightState[2].z>0.&&v.y>${rich?'.045':'.02'}){
-    // Stars on a cube grid, and the moon where the sun stood.
-    vec3 a=abs(v),c=v/max(a.x,max(a.y,a.z))*${light?'46.':'64.'},cell=floor(c),q=fract(c)-.5;
-    vec3 h=fract(sin(vec3(dot(cell,vec3(127.1,311.7,74.7)),dot(cell,vec3(269.5,183.3,246.1)),dot(cell,vec3(113.5,271.9,124.6))))*43758.5453);
-    float star=step(.80,h.x)*(1.-smoothstep(.04,.17+.08*h.z,length(q-(h-.5)*.6)));
-    col+=star*(.16+.95*h.y*h.y)*mix(vec3(.75,.85,1.),vec3(1.,.88,.7),h.z)*smoothstep(.03,.3,v.y)*nightState[2].z*open*open;
     float moon=distance(v,normalize(vec3(-.62,.36,-.70)));
     vec2 face=(v-normalize(vec3(-.62,.36,-.70))).xy*46.;
     float seas=.82+.18*sin(face.x*2.3+1.)*sin(face.y*2.9+sin(face.x*3.));
@@ -338,6 +334,7 @@ export function lights(scene,renderer){
  }`
  }));sky.renderOrder=1; // after the solid things, only where they leave it visible
  scene.add(sky);
+ const stars=winter||december?null:makeStars(scene,sky,sunlight);
  // Move the large map in whole texels so that its edges do not crawl.
  const way=sunlight.clone(),side=new T.Vector3(),up=new T.Vector3(),aim=new T.Vector3();
  const turn=()=>{side.set(0,1,0).cross(way).normalize();up.copy(way).cross(side)};turn();
@@ -350,6 +347,7 @@ export function lights(scene,renderer){
  const moon=new T.Color(0x9db9ff),low=new T.Color(0xff9a52),gold=new T.Color(0xffc583),soil=new T.Color(0x56607a);
  function daylight(){
    seen=time.version;const {night,warm}=time;
+   stars?.(time.hour,nightUniforms.nightState.value[10]);
    if(rich)tintAir(scene.fog.color);else air(scene.fog.color);
    scene.background.copy(scene.fog.color);
    const {rain}=time;

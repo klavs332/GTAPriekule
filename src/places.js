@@ -45,6 +45,9 @@ const lamps={turbo:[[-4,11.8,3.2]],garage:[[-4,4.6,3.9],[4,4.6,3.9],[9,-9.6,4.9]
 export const spot=(s,u,v)=>{
  const f=Math.sin(s.dir),g=-Math.cos(s.dir);return [s.x-g*u+f*v,s.z+f*u+g*v];
 };
+// The drive-through can at Pulveris, in both lot and map coordinates.
+const canU=-9.4,canV=-8.6,[canX,canZ]=spot(shops.find(s=>s.id==='krasotava'),canU,canV);
+export const paintCan={u:canU,v:canV,x:canX,z:canZ};
 /** From the map to the axes of the lot. */
 export const local=(s,x,z)=>{
  const f=Math.sin(s.dir),g=-Math.cos(s.dir),a=x-s.x,b=z-s.z;return [-g*a+f*b,f*a+g*b];

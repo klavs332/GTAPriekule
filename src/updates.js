@@ -5,6 +5,16 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.360',date:'27.12.2026.',title:'Īstas zvaigznes virs Priekules vasaras naktīs',changes:[
+  ['Zvaigznes virs Priekules',
+   'Skaidrās vasaras naktīs vari atpazīt Lielos Greizos Ratus un atrast Polārzvaigzni',
+   'Zvaigznes atšķiras pēc krāsas un spožuma. Nakts gaitā tās lēnām pārvietojas pa debesīm']
+ ],tip:'pusnaktī no lidlauka paskaties uz ziemeļrietumiem.'},
+ {version:'0.359',date:'27.12.2026.',title:'Gandrīz stunda jaunas mūzikas braucieniem',changes:[
+  ['Vēl 21 skaņdarbs braucieniem',
+   'Tiešsaistē skan vēl 58 minūtes un 30 sekundes mūzikas bez vokāla. Izmēģini “Bez bremzēm” ātram startam un “Neona lietu” nakts braucienam',
+   'Spēle ielādē katru ierakstu atsevišķi, kad pienāk tā kārta']
+ ],tip:'skaņu pultī izvēlies “Viss” vai “Bez vokāla”.'},
  {version:'0.358',date:'27.12.2026.',title:'Viens angārs pie Pulvera ar 4 līdz 20 vietām un izbraukšanu',changes:[
   ['Angārs pie Pulvera',
    'Vienā angārā ir četras vietas. Piekto vari nopirkt par 1000 €, katra nākamā maksā par 250 € vairāk. Kopā līdz 20 vietām',

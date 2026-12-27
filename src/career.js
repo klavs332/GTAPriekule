@@ -1,15 +1,15 @@
 import {styleOf,finishOf,validOffset} from './rim-styles.js';
 import {clamp} from './height.js';
-import {fuelPrice,petrolPrice,row} from './places.js';
+import {fuelPrice,petrolPrice,row,paintCan} from './places.js';
 import {specs} from './specs.js';
 import {costOf,live,mend,remapRange,restored,stage2Range,strike,systems,worn} from './condition.js';
 import {characters,characterOf,parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program,lighter,rides,brakeParts,INCHES} from './tuning.js';
 import {gatis,pick} from './dialogue.js';
-import {paintOf,neonOf} from './paints.js';
+import {paintOf,neonOf,harlequins} from './paints.js';
 import {kitOf} from './kits.js';
 import {plans,worth} from './lots.js';
 import {given} from './boss-cars.js';
-import {REWARD,caps,known} from './caps.js';
+import {REWARD,caps,known,touches} from './caps.js';
 import {racers,PAY} from './street-racers.js';
 import {winter} from './season.js';
 import {idle} from './idle.js';
@@ -273,6 +273,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
  // `money` is what they bring, paid out only when he is beaten: until then a win is not counted in `wins` either.
  const NONE={boss:null,won:0,money:0};let bout=NONE;const fought=boss=>bout.boss===boss?bout.won:0;
  let knock={left:0,worst:0};const felt=new WeakSet();
+ let canTaken=false;
  let since=0,changed=false,kept=!!saved; // kept: something is stored already
  /** Seconds pass for the cars whose rust comes back. Those of the player's that are rotten through again just now. */
  function age(dt){
@@ -289,7 +290,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   car:kind=>s.cars[kind]||null,
   spec(kind){const t=s.cars[kind];return t?worn(tuned(specs[kind],t,t.fuel<=0),t.stavoklis):null},
   /** Colour, rust, neon, height and body kit of this car, as makeCar takes them: no `color` for the factory one, no `neon` without light. */
-  look(kind){const t=c.car(kind),p=paintOf(t?.krasa),n=neonOf(t?.neonkrasa);return {...(p?{color:p.color}:{}),...(n?{neon:n.color}:{}),...(t?.augstums?{height:t.augstums}:{}),...(t?.iznesums?{offset:t.iznesums}:{}),...(t&&t.aizmugure!==t.iznesums?{rearOffset:t.aizmugure}:{}),...(t?.diskukrasa?{rimColor:t.diskukrasa}:{}),...(t?.dizains?{rimStyle:t.dizains}:{}),...(t?.diski?{rims:t.diski}:{}),...(t?.buferi?{kit:t.buferi}:{}),rust:(t?.rusa||0)/100}},
+  look(kind){const t=c.car(kind),p=paintOf(t?.krasa),n=neonOf(t?.neonkrasa);return {...(p?{color:p.color}:{}),...(p?.livery?{livery:p.livery}:{}),...(n?{neon:n.color}:{}),...(t?.augstums?{height:t.augstums}:{}),...(t?.iznesums?{offset:t.iznesums}:{}),...(t&&t.aizmugure!==t.iznesums?{rearOffset:t.aizmugure}:{}),...(t?.diskukrasa?{rimColor:t.diskukrasa}:{}),...(t?.dizains?{rimStyle:t.dizains}:{}),...(t?.diski?{rims:t.diski}:{}),...(t?.buferi?{kit:t.buferi}:{}),rust:(t?.rusa||0)/100}},
   /** Metres on the road. Salt eats three times as fast, but never a car that has been repaired. */
   corrode(kind,metres,salt){const t=c.car(kind);if(t&&!t.bezrusas&&!RUST.back[kind])t.rusa=Math.min(100,t.rusa+metres/1000*(salt?RUST.salt:RUST.dry))},
   /** Is this one of the cars whose rust comes back within a day? */
@@ -298,6 +299,16 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   derust(kind){
    const cost=c.rustCost(kind);if(cost<=0)return 'have';if(s.money<cost)return 'money';
    s.money-=cost;Object.assign(c.car(kind),{rusa:0,bezrusas:!RUST.back[kind]});c.store();return 'ok';
+  },
+  /** Free random paint outside Pulveris. Leave enough room to turn around before the can returns. */
+  get canTaken(){return canTaken},
+  driveThroughCan(car){
+   const {x,z,kind}=car,d2=(x-paintCan.x)**2+(z-paintCan.z)**2;
+   if(d2>4**2){canTaken=false;return null}
+   if(canTaken||!touches(car,paintCan.x,paintCan.z,.53)||!c.has(kind))return null;
+   const t=c.car(kind),choices=harlequins.filter(p=>p.id!==t.krasa),paint=choices[Math.floor(random()*choices.length)];
+   canTaken=true;t.krasa=paint.id;c.store();
+   return paint;
   },
   /** A new colour by its id, or null for the factory one. */
   respray(kind,id){

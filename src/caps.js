@@ -14,13 +14,17 @@ export const caps=[
 /** A stored list, without anything that is not a cap. */
 export const known=list=>Array.isArray(list)?[...new Set(list)].filter(i=>Number.isInteger(i)&&i>=0&&i<caps.length):[];
 const REACH=.7; // metres from the body of the car to the middle of a cap
+/** Contact with a round pickup, including the front and rear bumpers. */
+export function touches(car,u,v,reach){
+ const size=dimensions[car.kind],f=Math.sin(car.dir),g=-Math.cos(car.dir),r=(size?.half??.88)+reach;
+ return (size?.offsets??[-1.12,0,1.12]).some(o=>Math.hypot(car.x+f*o-u,car.z+g*o-v)<r);
+}
 /** The number of the cap this car touches, -1 for none. `had` are those collected already. */
 export function touched(car,had){
  const {x,z}=car;
  for(let i=0;i<caps.length;i++){ // asked in every step, and hardly ever is one near
   const u=caps[i][0],v=caps[i][1];if(Math.abs(u-x)>5||Math.abs(v-z)>5||had.includes(i))continue;
-  const size=dimensions[car.kind],f=Math.sin(car.dir),g=-Math.cos(car.dir),r=(size?.half??.88)+REACH;
-  if((size?.offsets??[-1.12,0,1.12]).some(o=>Math.hypot(x+f*o-u,z+g*o-v)<r))return i;
+  if(touches(car,u,v,REACH))return i;
  }
  return -1;
 }

@@ -332,7 +332,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   */
  function tryOn(look){
   const again=()=>{trial=look;try{setCar(car.kind)}finally{trial=null}};
-  if((look.kit||null)!==dress)return again();
+  if((look.kit||null)!==dress||look.livery!==auto.livery)return again();
   if(look.color!==colour){
    const paint=look.color||stock.get(car.kind);
    // The E46 has a second paint, for its small parts.
@@ -737,6 +737,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   perf.to('satiksmes auto un laiks');flakes(dt,camera,tall);tins.update(dt,x,z);passers.update(dt,life,camera.position);dark(camera,tall,car,pitch,life?.cars.length?others.concat(life.cars):others,!rolling);
   rain(dt,camera,tall,car,others);lawn(camera,x,z);
   if(studio)return studio.draw(shape);
+  if(services.boxes.interior(renderer,shape,dt))return;
   if(basicView)return renderer.render(scene,camera);
   perf.to('ūdens spogulis');water.reflect(renderer,scene,camera,dt);perf.to('zīmēšana');
   mask(inside&&post.masks);

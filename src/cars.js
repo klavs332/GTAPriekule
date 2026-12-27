@@ -566,7 +566,7 @@ function*finishWhole(kind,remote,phone,color,number){
  * `height` -10..10 is the level of the coilovers, `car.raise(level)` changes it.
  * `rims` -2..2 is how many inches bigger the rims are, the tyres are thinner by as much, `car.rims(level, rimStyle, rimColor, offset, rearOffset)` changes it.
  * `kit` is the id of a body kit from kits.js. The car is built with it, `car.pipes` are then its new tailpipes.
- * `livery` is the drawing of a boss over his paint, by its name in livery.js.
+ * `livery` is a boss drawing or a four-colour finish from the can at Pulveris.
  * `rust` 0..1 can be changed later on the player's own car and with `ages`: `car.rust.value`.
  */
 export const makeCar=(kind,options)=>atOnce(carSteps(kind,options));
@@ -575,7 +575,12 @@ export function*carSteps(kind,options={}){
  const car=yield*assemble(kind,options),rust=car.rust={value:options.rust||0};
  yield;if(options.kit)car.pipes=yield*fitKit(car,kind,options.kit,{low:!!options.remote||options.phone||light,number:options.plate||garage.find(g=>g.id===kind)?.plate});
  if(!options.remote||options.ages||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles),new T.Vector4(...bumperEnds(kind,car.axles)),rotten(kind));
- if(options.livery){const undress=dress(car.group,options.livery,car.paint||new T.Color(options.color??garage.find(g=>g.id===kind)?.color)),dispose=car.dispose;car.dispose=()=>{undress();dispose()}}
+ if(options.livery){
+  car.livery=options.livery;
+  const base=car.paint||new T.Color(options.color??garage.find(g=>g.id===kind)?.color);
+  const undress=dress(car.group,car.livery,base,kind,bumperEnds(kind,car.axles)),dispose=car.dispose;
+  car.dispose=()=>{undress();dispose()};
+ }
  yield;
  // three.js would draw the back and the front of such glass apart and look for its shader anew both times, in every frame.
  car.group.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.transparent&&m.side===T.DoubleSide)m.forceSinglePass=true});
