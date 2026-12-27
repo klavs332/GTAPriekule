@@ -432,6 +432,7 @@ export function careerMode(host){
    if(Math.abs(car.speed)>=.6)return notify('Vispirms apstājies');
    show(ring.event);street=true;return;
   }
+  if(!shop&&!race&&!test&&host.rest.near())return host.rest.start();
   if(!shop||race||test)return;
   if(patrol.chasing)return notify('Ne tagad, policija pakaļ!');
   if(Math.abs(car.speed)>=.6)return notify('Vispirms apstājies');
@@ -1190,7 +1191,8 @@ export function careerMode(host){
    lock();shop=busy?null:box?.shop||nearShop(car.x,car.z)||!nearRace(car.x,car.z)&&barred()||null;
    const ok=ready();
    openRaces();{const near=known&&!shop?nearRace(car.x,car.z):null;ring=near&&spots.includes(near)?near:null}
-   const home=race?.state==='home';$('prompt').hidden=!home&&!ring&&(!shop||!!test);
+   const home=race?.state==='home',rest=!busy&&!test&&!shop&&!ring&&host.rest.near();$('prompt').hidden=!home&&!ring&&!rest&&(!shop||!!test);
+   if(rest){const still=Math.abs(car.speed)<.6;$('prompt').classList.toggle('far',!still);write('promptText',(still?'':'Apstājies · ')+host.rest.offer)}
    if(home){$('prompt').classList.remove('far');write('promptText','Negaidīt pārējos')}
    if(shop&&!test){$('prompt').classList.toggle('far',!ok);write('promptText',(ok?'':'Apstājies · ')+(box?.text||shop.name+(barred()?' · slēgts: uzvari '+whoOpens(shop):'')))}
    if(ring){const still=Math.abs(car.speed)<.6,{shut,event:e}=ring;$('prompt').classList.toggle('far',!still||shut);write('promptText',shut?e.name+' · atvērsies '+waits(e):(still?'':'Apstājies · ')+(e.ps?'Izaicināt '+e.whom+' · '+e.ps+' ZS · '+euro(s.wins[e.id]?e.again:e.prize):e.name))}
