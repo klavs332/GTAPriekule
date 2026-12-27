@@ -930,16 +930,16 @@ async function run(){
    reload(snow,net.available?invited:'',morning,rain);
  }
  // A race on the ice started in another season: the page loads in winter, straight on its grid, and afterwards goes back.
- const TRIP='priekule.ziemasGonka';let trip=null;
- try{if(winter)trip=JSON.parse(sessionStorage.getItem(TRIP));sessionStorage.removeItem(TRIP)}catch{}
+ const TRIP='priekule.ziemasGonka';let wayBack=null;
+ try{if(winter)wayBack=JSON.parse(sessionStorage.getItem(TRIP));sessionStorage.removeItem(TRIP)}catch{}
  function winterRace(id){
    if(net.room)return notify('Šī sacīkste notiek ziemā. Istabā gadalaiku maina saimnieks',4200);
    const {x,z,dir}=mode.returnTo||car;
    try{sessionStorage.setItem(TRIP,JSON.stringify({id,at:[x,z,dir],morning:december,rain:rainy}))}catch{}
    reload(true,'');
  }
- const homeward=()=>!trip||net.room?'':trip.morning?'Atpakaļ uz decembri':'Atpakaļ uz vasaru';
- function goHome(){reload(false,'',trip.morning,trip.rain);save('resume',JSON.stringify(trip.at))}
+ const homeward=()=>!wayBack||net.room?'':wayBack.morning?'Atpakaļ uz decembri':'Atpakaļ uz vasaru';
+ function goHome(){reload(false,'',wayBack.morning,wayBack.rain);save('resume',JSON.stringify(wayBack.at))}
  function savePosition(){
    const {x,z,dir}=mode.returnTo||car;
    save('resume',JSON.stringify([x,z,dir]));
@@ -1474,7 +1474,7 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
  if(front)save('versija',updates[0].version); // the start page has shown them
  newsPending=!film.active&&hasNews(read,save);
  function opening(){
-   if(trip&&!story.active&&!film.active&&!invited){newsPending=false;return mode.arrive(trip.id)} // the news come with the next loading
+   if(wayBack&&!story.active&&!film.active&&!invited){newsPending=false;return mode.arrive(wayBack.id)} // the news come with the next loading
    // The guide goes on after a reload, but not in a room or where a link has led to.
    if(!story.active&&!film.active&&!invited&&location.hash.length<=1)guide.resume();
    if(invited&&net.available){
