@@ -17,6 +17,8 @@ Gāze kopā ar rokasbremzi (`poised` failā `src/dynamics.js`): automātiskajā 
 
 Nulles un pārmešanās (aizmugures piedziņa, taustiņi un pults): nullē ar nospiestu gāzi pagriežot uz otru pusi, palīgs īsi atlaiž gāzi, līdz auto gandrīz iztaisnojas, tad apgriezieni atkal kāpj (`FLIP` failā `src/dynamics.js`). Pēc pārmešanās aizmugure drīkst iznākt tikpat plaši kā pirmajā nullē, tāpēc aplis paliek šaurs. USB stūrei šī palīga nav.
 
+Subaru GC8 spēlētāja rokās (`player` failā `src/spec-sports.js`): turot stūres taustiņu ar gāzi, priekšējie riteņi paliek pagriezti līkumā (`keeps`), aizmugure iznāk līdz ap 35°. Ja taustiņu tur ilgāk par 0,25 s, kārba uzreiz ieslēdz zemāku pārnesumu un, ja apgriezieni ir zemi, reizi slīdē īsi atlaiž sajūgu (`kick`). Īsi piesitieni to neieslēdz. Pretiniekiem un policijai tā nav. USB stūrei darbojas tikai ātrākā pārslēgšana, tās leņķi spēle nemaina.
+
 Ātrumus un laikus neieraksta tieši, tie izriet no fizikas. Skaņa ir [skana.md](skana.md).
 
 **Pārbaude:** fizikai `node tools/drive_check.mjs` un `node tools/drive_check.mjs handling`, pilnpiedziņai arī `node tools/awd_check.mjs`. Izskatam `node tools/shot.mjs tools/showroom.js .work/auto "car=golf&angle=37&name=prieksa"`, komplektam klāt `&kit=gti`.

@@ -5,6 +5,21 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.467',date:'28.12.2026.',title:'Subaru',changes:[
+  ['Subaru Impreza slīd, kamēr turi stūri',
+   'Turot stūres taustiņu ar gāzi, priekšējie riteņi vairs neiztaisnojas paši',
+   'Aizmugure iznāk vairāk un apgriezieni kāpj ātrāk',
+   'Atlaid taustiņu, un auto iztaisnojas']
+ ],numbers:[['Slīdes leņķis uz māla, 70 km/h','27°','35°'],['Cik ilgi riteņi griežas pretī 3 sekunžu slīdē','2,6 s','0,2 s']],
+ tip:'Vecpils trasē turi stūri un gāzi, nevis piesit pa taustiņu.'},
+ {version:'0.466',date:'28.12.2026.',title:'BMW M4 stūre griežas visa kopā un vēl 1 jaunums',changes:[
+  ['BMW M4 stūre',
+   'Stūres augšējā daļa griežas kopā ar pārējo stūri',
+   'Stūre griežoties vairs nesvaidās uz sāniem'],
+  ['Gludāka braukšana lētos datoros',
+   'Ar grafiku “Ātra” dators tagad pats nedaudz samazina bildes asumu, ja atsevišķi kadri kavējas',
+   'Ja tas nepalīdz, asums atgriežas']
+ ]},
  {version:'0.465',date:'28.12.2026.',title:'Līgo vaļņi auto piebremzē, nevis palīdz',changes:[
   ['Līgo trases vaļņi',
    'Zemes vaļņi un riepu sienas tagad auto nedaudz piebremzē',
