@@ -230,7 +230,7 @@ export function careerMode(host){
   $('introSpec').hidden=!!boss&&!boss.likes;$('introSpec').replaceChildren(...(boss?['Specialitāte: ',bit('b',boss.likes)]:[e.level]));
   $('introRounds').hidden=!boss;$('introRounds').replaceChildren(...(boss?rounds(boss):[]).map((x,i)=>{
    const b=document.createElement('button'),won=life.won(x.id),wait=life.before(x.id),name=i+1+'. '+typeName(x);
-   b.innerHTML=signSVG(signOf(x),{shut:!!wait,won,chosen:x===e});b.append(name);b.setAttribute('aria-label',name+(won?', uzvarēta':wait?past(rounds(boss)[i-1]):''));b.setAttribute('aria-pressed',String(x===e));b.disabled=!!wait;b.onclick=()=>show(x);return b;
+   b.innerHTML=signSVG(signOf(x),{shut:!!wait&&!won,won,chosen:x===e});b.append(name);b.setAttribute('aria-label',name+(won?', uzvarēta':wait?past(rounds(boss)[i-1]):''));b.setAttribute('aria-pressed',String(x===e));b.disabled=!!wait;b.onclick=()=>show(x);return b;
   }));
   $('introSay').hidden=!!boss;$('introSay').textContent=boss?'':pick(suits(lines.intro,specs[car.kind]?.engine));
   const most=drift?Math.max(...rivals(e.id).map(x=>score(x.id,car.kind,undefined,undefined,host.level()))):0;
