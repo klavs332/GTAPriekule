@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.355',date:'27.12.2026.',title:'Garāžā auto būvē pa daļām, lai attēls nesastingst un vēl 1 jaunums',changes:[
+  ['Garāža bez sastingšanas',
+   'Garāžā, apstājoties pie auto, attēls un pogas vairs tik ilgi nesastingst, arī telefonā'],
+  ['Vieglāka grafika',
+   'Ielas, zāle un ēnas videokartei prasa mazāk darba visos grafikas līmeņos',
+   'Izskats paliek tāds pats, tikai spēlei vieglāk noturēt vienmērīgus kadrus']
+ ],numbers:[['Audi S4 garāžā, garākā pauze datorā','0,31 s','0,05 s']]},
  {version:'0.354',date:'27.12.2026.',title:'Lukturu gaisma nāk no pašiem lukturiem visiem auto un vēl 2 jaunumi',changes:[
   ['Lukturi spīd no lukturiem',
    'Naktī gaisma visiem auto nāk no pašiem lukturiem, nevis no punkta gaisā priekšā vai aiz auto',
