@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.342',date:'27.12.2026.',title:'Jauns logs pirms sacīkstes bosiem un parastajām sacīkstēm',changes:[
+  ['Jauns logs pirms sacīkstēm',
+   'Uzreiz redzi savu auto un jaudu pret pretiniekiem',
+   'Poga “Uz startu” vienmēr ir redzama, līdz tai vairs nav jāritina',
+   'Bosam redzama visa balva par abām sacīkstēm kopā un viņa specialitāte',
+   'Kartē ir pierakstīts, kur ir starts un kur finišs',
+   'Līdera duelī redzi starta vietu un virzienu, noteikumi ir īsāki']
+ ],tip:'atver melno sarakstu un izaicini Mārtiņu.'},
  {version:'1.341',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
