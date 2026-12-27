@@ -57,7 +57,7 @@ export const garage=[
  {id:'audi80',name:'Audi 80 quattro',detail:'Ķiršsarkans sedans · 2,3 benzīns · 133 ZS · quattro',color:audi80Body.color,plate:audi80Body.plate},
  {id:'passat',name:'VW Passat B5.5',detail:'Sudraba sedans · 1.8 T · 150 ZS',color:passatLook.color,plate:passatLook.plate},
  {id:'b6',name:'VW Passat B6',detail:'Sarūsējis universālis · 2.0 TDI · 140 ZS',color:'#7d858c',plate:'RŪSA'},
- {id:'a4',name:'Audi A4 B6 Avant quattro',detail:'Universālis · 1,8 turbo · 190 ZS · quattro',color:a4Body.color,plate:a4Body.plate},
+ {id:'a4',name:'Audi A4 B6 Avant quattro',detail:'Universālis · 2,5 TDI V6 · 180 ZS · quattro',color:a4Body.color,plate:a4Body.plate},
  {id:'tt',name:'Audi TT 1.9T',detail:'Kupeja · 1,9 turbo · 230 ZS · quattro',color:'#8f959b',plate:'TT 1.9T'},
  {id:'superb',name:'Škoda Superb',detail:'2.0 TSI · 400 ZS · 4x4',color:superbBody.color,plate:superbBody.plate},
  {id:'e36',name:'BMW 328i E36',detail:'Violets sedans · 2,8 l rindas sešnieks · 193 ZS · aizmugures piedziņa',color:e36Color,plate:'BMW 328'},
@@ -245,11 +245,11 @@ function*hullOf(kind,spec){
 }
 // `touring` is a car from `drawn`: BMW fittings on a body of its own, unless it brings them along.
 // `estate` is the E46 touring: the saloon model with another rear, from estate.js.
-function*build(kind,remote=false,{color,plate:number,patrol=false}={}){
+function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
  const touring=drawn[kind],own=kind,estate=kind==='e46t';if(estate)kind='bmw';
  const e46=kind==='bmw';
  const model=!touring;if(touring)kind='bmw';
- const spec={...touring?touring.spec:kind==='bmw'?bmw:golf,drive:kind==='golf'||touring?.cabin?'front':'rear',revs:touring?.cabin?8000:6000,patrol}; // `patrol`: the Superb with its livery and blue lights
+ const spec={...touring?touring.spec:kind==='bmw'?bmw:golf,drive:kind==='golf'||touring?.cabin?'front':'rear',revs:touring?.cabin&&own!=='a4'?8000:6000,patrol}; // `patrol`: the Superb with its livery and blue lights
  if(color!=null)spec.color='#'+new T.Color(color).getHexString();
  if(number)spec.plate=number;
  const art=(name,draw)=>{
@@ -360,7 +360,7 @@ function*build(kind,remote=false,{color,plate:number,patrol=false}={}){
  }
  box(mats.floor,[0,.225,0],[1.5,.06,2*spec.axles[1]-.72]);
  box(mats.floor,[0,.3,spec.axles[0]-.1],[.82,.2,1.1]);box(mats.floor,[0,.32,spec.axles[1]+.05],[.82,.22,1.1]);
- yield*touring.trim({T,lights,parts,mats,body,band,tube,pod,decal,plate:plateMat,roofEdge:roof.edge,roofPoint:roof.point,badge,upper,sides,medal,deckHeight,RoundedBoxGeometry,over,label:paintedLabel});
+ yield*touring.trim({T,kit,lights,parts,mats,body,band,tube,pod,decal,plate:plateMat,roofEdge:roof.edge,roofPoint:roof.point,badge,upper,sides,medal,deckHeight,RoundedBoxGeometry,over,label:paintedLabel});
  yield*parts.steps();yield*over.steps();
  }else if(kind==='golf'){
   yield*golfTrim({outside,cabin,mats,lights,number:spec.plate});
@@ -571,11 +571,11 @@ export function*carSteps(kind,options={}){
  if(options.rims||options.rimStyle||options.rimColor||options.offset){yield;car.rims(options.rims,options.rimStyle,options.rimColor,options.offset)}
  return car;
 }
-function*assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate,patrol}={}){
+function*assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate,kit,patrol}={}){
  if(models[kind])return yield*finishCar({...yield*fitVehicle(kind,remote,phone,color,plate),kind,low:remote||phone});
  if(kind==='getz')return yield*finishCar({...yield*buildGetz(remote,phone,color),kind}); // only in the story, never in the garage
  const level=remote&&(color!=null&&!whole[kind]||drawn[kind]||kind==='e46t')&&!phone?{grid:.6,art:.5}:remote?{grid:.4,art:.25}:phone?{grid:.5,art:.5}:{grid:1,art:1};
- const steps=whole[kind]?finishWhole(kind,remote,phone,color,plate):build(kind,remote,{color,plate,patrol});
+ const steps=whole[kind]?finishWhole(kind,remote,phone,color,plate):build(kind,remote,{color,plate,kit,patrol});
  // Between two steps something else may be built, in full detail.
  for(;;){
   let step;Object.assign(detail,level);
