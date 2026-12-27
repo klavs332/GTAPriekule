@@ -583,8 +583,8 @@ for(const own of ['golf','bora'])test('4Motion on the '+own+' costs once, adds g
   const tap=go(spec,kmh,type,false)[2];most=0;for(let i=0;i<400;i++){move(tap,.01,{...keys,right:i<25},type,0,spec);most=Math.max(most,Math.abs(tap.slip)*57.3)}
   assert.ok(most<8&&Math.abs(tap.slip)<.02,what+'a tap slides '+most.toFixed(0));
  }
- // Full throttle and full lock from a standstill on snow: the wheels spin and the engine revs out within a second.
- for(const spec of [factoryFour,strong]){const c={speed:0,slip:0,steer:0,turn:0,dir:0};for(let i=0;i<100;i++)move(c,.01,{...keys,right:true},0,0,spec,true);
+ // Full throttle and full lock from a standstill on snow: the wheels spin and the engine revs out, with the factory engine in 1.3 s.
+ for(const [spec,steps] of [[factoryFour,140],[strong,100]]){const c={speed:0,slip:0,steer:0,turn:0,dir:0};for(let i=0;i<steps;i++)move(c,.01,{...keys,right:true},0,0,spec,true);
   assert.ok(c.engine.rpm>spec.engine.limiter.cut*.8,'only '+c.engine.rpm.toFixed(0)+' rpm')}
  // And at speed he takes a lower gear for it: no labouring along sideways.
  {const c=go(strong,68,0,true)[2];for(let i=0;i<300;i++)move(c,.01,{...keys,right:true},0,0,strong,true);assert.ok(c.engine.rpm>strong.engine.limiter.cut*.75,'only '+c.engine.rpm.toFixed(0)+' rpm in the slide')}

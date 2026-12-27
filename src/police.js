@@ -82,7 +82,7 @@ export function follower(car,trail,{snow=winter,at=0}={}){
   input.hand=goal<.6&&speed<1.2;
   input.back=!input.hand&&car.speed>goal+.8&&car.speed>1.2&&Math.abs(car.slip)<.12;
   input.forward=!input.hand&&!input.back&&car.speed<goal&&!wild;
-  if(speed<.8&&goal>2){if((f.stuck+=dt)>1.5){f.stuck=0;f.tries++;f.reverse=1.2}}else{f.stuck=0;if(speed>5)f.tries=0}
+  if(speed<.8&&goal>2){if((f.stuck+=dt)>1.5){f.stuck=0;f.tries++;f.reverse=snow?2:1.2}}else{f.stuck=0;if(speed>5)f.tries=0}
   return input;
  };
  return f;

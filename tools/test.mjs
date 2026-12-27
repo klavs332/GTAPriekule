@@ -1508,6 +1508,14 @@ function rig(kind,{fps=60,type=0,snow=false}={}){
   return r;
 }
 const kmh=c=>c.speed*3.6;
+test('With the wheels turned a car pulls away the way they point, it does not creep back or sideways first',()=>{
+  for(const snow of [false,true])for(const kind of Object.keys(specs))for(const [keys,way] of [['wd',1],['sd',-1]]){
+    const r=rig(kind,{snow}),{c}=r;r.run('d',.6);assert.ok(!c.speed&&!c.dir,kind+' moves with nobody on the pedals');
+    let back=0,side=0;
+    r.run(keys,c=>{const u=c.speed*Math.cos(c.slip)*way;back=Math.max(back,-u);side=Math.max(side,Math.abs(c.speed*Math.sin(c.slip)));return u>.5||r.t>3});
+    assert.ok(back<.05&&side<.4&&r.t<3,`${kind} ${keys}${snow?' in snow':''}: back ${back.toFixed(2)}, sideways ${side.toFixed(2)} m/s`);
+  }
+});
 test('Rear-wheel drive cuts tight doughnuts on asphalt with the engine singing',t=>{
   for(const kind of ['bmw','e91','e46t','cls500','e36','e39']){
     const r=rig(kind),{c}=r,cut=specs[kind].engine.limiter.cut,x=[],z=[];let sum=0,n=0,back=0;
