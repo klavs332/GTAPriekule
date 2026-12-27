@@ -1,27 +1,24 @@
-import {tt} from './spec-tt.js';
+import {s4} from './spec-s4.js';
 
 // A4 Avant B6 2.5 TDI quattro, six-speed 01E. Audi technical sheet, March 2003.
 // Torque away from the rated points, boost, losses, mass distribution and chassis are estimates.
 export const a4={
- ...tt,id:'a4',
+ // Use the S4 Avant's 40/60 quattro, tyres, steering and suspension.
+ ...s4,id:'a4',
  engine:{
   cylinders:6,layout:'V6',fuel:'diesel',displacement:2.496,idle:800,
   limiter:{cut:4800,off:.045,on:.035,hold:.12},
-  // VP44 distributor pump, variable-geometry turbo. 370 Nm at 1500–2500 rpm, 132 kW at 4000.
-  torque:[[650,117],[800,154],[1000,209],[1200,280],[1300,314.5],[1400,349],[1500,370],[2500,370],[3000,360],[3500,344],[3800,327],[4000,315.2],[4300,284],[4600,227],[4800,180],[5050,70]],
+  // VP44 distributor pump, variable-geometry turbo. Mild in-game tune from the factory 180 PS / 370 Nm to 195 PS / 400 Nm.
+  torque:[[650,117],[800,154],[1000,209],[1200,287],[1300,328],[1400,367],[1500,390],[1700,400],[2500,400],[3000,390],[3500,372],[3800,354],[4000,342.4],[4300,307],[4600,242],[4800,186],[5050,70]],
   boost:[[800,.07],[1000,.32],[1200,.73],[1500,1.24],[1850,1.3],[3200,1.26],[4000,1.13],[4800,.82]],
   spool:[[800,1],[1200,.58],[1500,.37],[1900,.24],[3000,.15],[4500,.12]],breathe:.54,coast:1.55,
   friction:[23,16],inertia:.22,governor:95,clutch:495,pullAway:306,launch:[1450,2150]
  },
  gearbox:{ratios:[3.75,35/17,1.32,28/30,27/38,23/41],reverse:38/11,final:35/9,efficiency:.90,
   time:.20,bite:.075,early:1950,lug:1050,kick:3100,open:.25},
- coupling:{...tt.coupling,split:.5,bias:.17},
  mass:{kg:1645,length:2.65,a:1.07,b:1.58,height:.52,track:1.523,yaw:2760},
  wheel:{radius:.317,inertia:1.17}, // 235/45 R17
- tyre:{...tt.tyre,grip:1.11,front:.149,rear:.13},
- steering:{...tt.steering,quick:9.1,steady:.38},
  brakes:{force:23100,front:.72,hand:5800},
- suspension:{roll:.0068,pitch:.0046,hz:1.72,damp:.41,delay:.077,frontRoll:.55},
  aero:{area:.33*2.14,roll:.0118,soil:.055},
  // 2.5 V6 TDI. Firing order 1-4-3-6-2-5, alternating banks every 120 degrees.
  // bankDelay is an estimated path difference to the common turbine, in seconds.
