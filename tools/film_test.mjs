@@ -244,7 +244,7 @@ test('Turning away, looking back and passing the bottle never flip a head or a w
   return {actor,rig:M.puppet(actor)};
  };
  const men={gatis:person(),tomass:person()},stage={men,door(){},floor:()=>0,fans:[],legs:group(),mobile:group(),
-  beer:{group:group(),cap:group()},loose:group(),fire:{group:group()},sworkshop:[group(),group(),group()]};
+  beer:{group:group(),cap:group()},loose:group(),fire:{group:group()},shades:[group(),group(),group()]};
  let last;
  for(let frame=0;frame<24*scene.length;frame++){
   const t=frame/24;scene.pose(t,stage);
