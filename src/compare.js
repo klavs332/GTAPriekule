@@ -1,6 +1,7 @@
 import addresses from '../data/addresses.json';
 import bunka from '../data/bunka.json';
-import {northEdge,bunkaSouth} from './extent.js';
+import purmsati from '../data/purmsati.json';
+import {northEdge,bunkaSouth,purmsatiWeight} from './extent.js';
 import village from '../data/vainode.json';
 import {closest} from './town.js';
 import {surveys} from './neighbourhoods.js';
@@ -98,12 +99,14 @@ export function comparisonLink(i){
 }
 export function gps(x,z){
  // Each survey has its own LKS-92 origin. Interpolate only on the fictional link.
+ const south=purmsatiWeight(x,z);
  const north=z<northEdge;
  let t=Math.max(0,Math.min(1,north?(northEdge-z)/(northEdge-bunkaSouth):(x-2500)/1300));
  t=t*t*(3-2*t);
  x/=1000;z/=1000;
  const basis=[1,x,z,x*x,x*z,z*z];
  const fit=(geo,i)=>basis.reduce((a,v,j)=>a+v*geo[j][i],0);
+ if(south)return [0,1].map(i=>(1-south)*fit(addresses.geo,i)+south*fit(purmsati.geo,i));
  return [0,1].map(i=>(1-t)*fit(addresses.geo,i)+t*fit(north?bunka.geo:village.geo,i));
 }
 export function azimuth(x,z,dir){

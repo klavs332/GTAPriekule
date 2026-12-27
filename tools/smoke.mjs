@@ -676,7 +676,7 @@ function test(){
    let link='';window.open=url=>link=url;press('KeyG');press('KeyV');
    check(!link&&el('overlay').hidden&&!document.querySelector('iframe'),'no Google view');
    press('KeyM');check(!el('map').hidden,'map');
-   check(el('destinations').children.length===13,'landmarks');
+   check(el('destinations').children.length===15,'landmarks');
    el('destinations').children[7].click();el('racePop').lastChild.click();captured(.6);
    check(el('overlay').hidden&&el('street').textContent==='Priekules lidlauks','start on the runway');
    checkBlur();
@@ -688,7 +688,11 @@ function test(){
      check(el('overlay').hidden&&el('street').textContent===street,'start on a street '+street+' '+el('street').textContent);
      press('KeyM');
    }
-   check(el('houses').options.length===1035,'address count');
+   check(el('houses').options.length===1013+22+19,'address count');
+   el('address').value='mezupes pamatskola';el('find').requestSubmit();
+   check(el('racePop').textContent.includes('Mežupes pamatskola'),'school without diacritics');
+   el('address').value='purmsati darza 8';el('find').requestSubmit();
+   check(el('racePop').textContent.includes('Purmsāti, Dārza iela 8'),'village address without diacritics');
    el('address').value='bunka liela 5';el('find').requestSubmit();
    check(el('racePop').textContent.includes('Bunka, Lielā iela 5'),'Bunka address without accents');
    el('address').value='Bunkas dome';el('find').requestSubmit();

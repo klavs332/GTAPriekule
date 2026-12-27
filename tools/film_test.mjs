@@ -196,7 +196,8 @@ test('Hades Garage: the socket stays on the bolt as the handle turns, then the c
 });
 
 test('Ašās riepas: the wheel comes off, a new one goes on, the old one hits the camera',async()=>{
- const {tyres}=M,actor={...bones(),face(){},look(){}},group=()=>new T.Group();
+ let face;
+ const {tyres}=M,actor={...bones(),face(weights){face=weights},look(){}},group=()=>new T.Group();
  const stage={actor,rig:M.puppet(actor),car:{group:group()},shadow:{position:new T.Vector3(),material:{}},gun:group(),hub:group(),lift:group(),
   cap:group(),stripes:group(),feet:group(),patch:{position:new T.Vector3(),material:{}},loose:group(),pivot:group(),floor:()=>0,services:{hide(){}}};
  const frame=t=>{
@@ -221,7 +222,13 @@ test('Ašās riepas: the wheel comes off, a new one goes on, the old one hits th
   assert.deepEqual(frame(tyres.stamp.from),frame(tyres.length-.01));
   assert.deepEqual(frame(2.42),before);
  }
- assert.equal(tyres.speech[0].who,'klavs');
+ const [line]=tyres.speech;
+ assert.equal(line.who,'klavs');
+ assert.equal(line.text,tyres.sign.text);
+ assert.ok(line.end+.15<=tyres.stamp.from,'the line and subtitle finish before the receipt');
+ frame(line.t+1.72);assert.ok(face.closed>.8,'lips close for the P in Priekulē');
+ frame(line.t+2.35);assert.ok(face.jaw>.2,'the final vowel is animated');
+ frame(tyres.stamp.from);assert.equal(face.jaw,0);
  assert.equal(tyres.stamp.to,tyres.sign.from);
  assert.equal(tyres.sign.to,tyres.length);
  assert.equal(tyres.sign.text,'Āšākās riepas Priekulē');
