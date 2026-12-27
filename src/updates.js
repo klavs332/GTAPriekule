@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.403',date:'27.12.2026.',title:'Jauna grafika telefonam: Vienkārša',changes:[
+  ['Jauna grafika telefonam: “Vienkārša”',
+   'Tikai braukšanai: paliek ceļš, mājas, koki un auto, bet bez krūmiem, pagalmiem un sīkumiem',
+   'Domāta telefoniem, kuros sacīkstes raustās. Ieslēdz: Iestatījumi → Grafika → Vienkārša']
+ ],tip:'ja sacīkstēs ir maz kadru, izmēģini grafiku “Vienkārša”.'},
  {version:'0.402',date:'27.12.2026.',title:'Testi dara mazāk lieka darba',changes:[
   ['Testi dara mazāk lieka darba',
    'Spēles kodu testi ielādē uzreiz (tools/fast_load.mjs). Node to atkodēja pa burtam, ap 2 s katrā no aptuveni 45 failiem. getz_test: bija 9 s, ir 5 s',
