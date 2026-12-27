@@ -1548,7 +1548,21 @@ test('With a key held on the throttle the front wheels of the Subaru stay in the
     let far=0,against=0,revs=0,n=0;each=()=>{far=Math.max(far,-c.slip*57.3);if(c.steer<0)against+=1/60;revs+=c.engine.rpm/cut;n++};
     go({forward:true,right:true},3);const held=revs/n;each=()=>{};go({forward:true},2);
     const what=`ground ${ground}${snow?' snow':''} ${from} km/h: ${far.toFixed(0)} degrees out, ${against.toFixed(1)} s of countersteer, ${(held*100).toFixed(0)} % of the revs, then ${(Math.abs(c.slip)*57.3).toFixed(0)}`;
-    t.diagnostic(what);assert.ok(far>21&&far<45&&against<.8&&held>.72&&Math.abs(c.slip)<.1,what);
+    t.diagnostic(what);assert.ok(far>21&&far<60&&against<.8&&held>.72&&Math.abs(c.slip)<.1,what);
+  }
+});
+test('With a key held on the throttle every four-wheel drive leaves the slide to the player, a rival stays calm',t=>{
+  const keys={forward:false,back:false,left:false,right:false,hand:false};
+  for(const kind of ['s4','tt','gsx','a4','gc8'])for(const from of [50,70]){
+    const spec=specs[kind],cut=spec.engine.limiter.cut;
+    const run=extra=>{
+      const c={dir:0,speed:0,slip:0,steer:0,turn:0,spin:0},r={far:0,against:0,revs:0,back:0},go=(k,time,each)=>{for(let i=0;i<time*60;i++){c.dir+=move(c,1/60,{...keys,...extra,...k},4,0,spec);each?.(i/60)}};
+      while(c.speed*3.6<from)go({forward:true},1/60);
+      go({forward:true,right:true},3,()=>{r.far=Math.max(r.far,-c.slip*57.3);r.revs=Math.max(r.revs,-c.slip>.2?c.engine.rpm/cut:0);if(c.steer<0)r.against+=1/60});
+      go({forward:true,left:true},2,time=>{if(!r.back&&Math.abs(c.slip)<.14)r.back=time+.01});return r;
+    };
+    const own=run({}),rival=run({racing:true}),what=`${kind} ${from} km/h: ${own.far.toFixed(0)} degrees out, ${(own.revs*100).toFixed(0)} % of the revs, ${own.against.toFixed(1)} s of countersteer, back in ${own.back.toFixed(1)} s; a rival ${rival.far.toFixed(0)}`;
+    t.diagnostic(what);assert.ok(own.far>38&&own.far<60&&own.revs>.8&&own.against<.3&&own.back>0&&own.back<1.2&&rival.far<own.far-5,what);
   }
 });
 test('Rear-wheel drive keeps the engine in its power sideways, also after a shove from another car',t=>{
