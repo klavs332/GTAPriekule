@@ -1,4 +1,5 @@
 import './old-browser.js';
+import './move-in.js';
 import {guess,library} from './stream.js';
 import {xbox} from './xbox.js';
 import {touch,ios17} from './graphics-choice.js';

@@ -33,6 +33,15 @@ Ja abi WebGL 2 pieprasījumi neizdodas, tikai Xbox režīmā ieslēdzas `src/bas
 
 Xbox režīmā `src/loader.js` izvēlas `/manifest.webmanifest?xbox`. Ja pārlūks atļauj instalēt tīmekļa lietotni, tā atver `/?xbox` un prasa pilnekrānu. Abiem manifestiem ir viens lietotnes identifikators. Pārlūka pārbaude `?xbox` izmanto imitētu pulti un instalēšanas piedāvājumu. Tā arī pārbauda braukšanu, ja pārlūks atsaka pilnekrānu un pirmo WebGL 2 pieprasījumu. Pārbaude `?xbox&atrs` atstāj tikai WebGL 1, bet `?xbox=1&atrs=1` testa laikā liedz abus WebGL kontekstus un salīdzina attēlu pirms un pēc gāzes nospiešanas.
 
+## Pārcelšanās uz nfspriekule.lv
+
+Pārlūks progresu glabā katrai adresei atsevišķi, tāpēc parasts redirect viesiem to pazaudētu. Ar `PARCELTS=1` serveris vecajā adresē `priekule.autobums.lv` spēles vietā dod mazu lapu (`movePage` failā `server/server.mjs`). Tā paņem visu no pārlūka krātuves un aizsūta aiz saites `#`, ko serveris neredz. `src/move-in.js` jaunajā adresē to ieraksta, pirms kaut kas cits lasa krātuvi. Jau iesāktu karjeru vai kontu nepārraksta, un vecajā adresē nekas netiek dzēsts.
+
+- Kas pirmo reizi atver uzreiz jauno adresi, vienreiz aiziet uz veco un atpakaļ. Ja vecā neatbild 3 s, spēle turpina bez tās.
+- Firefox saitē ņem līdz 1 MB. Ja ir vairāk, garākie spoki paliek vecajā adresē.
+- Ieslēdz `sudo sh server/domens.sh`, atceļ `sudo sh server/domens.sh atpakal`. Veco domēnu un tā sertifikātu patur.
+- Pārbaude: `node tools/testi.mjs move`.
+
 ## Veiktspējas žurnāls
 
 Izstrādātājiem, lai saprastu, kāpēc rausta. Vienreiz atver spēli ar `?zurnals`, un pārlūks to atceras (`?zurnals=nav` paslēpj). Sākuma lapā pie Grafikas var izvēlēties, lai ieraksts sākas līdz ar braukšanu. **Iestatījumi** → **Grafika** → **Veiktspējas žurnāls** sāk ierakstu, **F4** atzīmē rāvienu, un tas pats slēdzis beidz un lejupielādē `priekule-zurnals-*.json`. Serverim šo failu nesūta, un vārda, istabas un čata tajā nav. Garākais ieraksts ir 10 minūtes, un, pārlādējot spēli, nesaglabātais pazūd. Žurnālus repozitorijā neliek.

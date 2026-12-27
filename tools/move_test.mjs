@@ -1,0 +1,87 @@
+// Moving from the old address to the new one: the page of the server and src/move-in.js together.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import vm from 'node:vm';
+import {createServer,MOVE,movePage} from '../server/server.mjs';
+import {ask,receive,OLD,NEW} from '../src/move-in.js';
+
+/** Like localStorage: the values are its own keys, the methods are not. */
+function box(values={},most=Infinity){
+  const s=Object.create({
+    getItem(k){return Object.hasOwn(this,k)?this[k]:null},
+    setItem(k,v){const n=Object.entries(this).reduce((n,[a,b])=>n+(a===k?0:a.length+b.length),k.length+String(v).length);if(n>most)throw Error('full');this[k]=String(v)},
+    key(i){return Object.keys(this)[i]??null},get length(){return Object.keys(this).length}});
+  return Object.assign(s,values);
+}
+const code=/<script>([\s\S]*)<\/script>/.exec(movePage(MOVE.to))[1];
+/** Where the page at the old address sends the browser. */
+function leave(at,storage){
+  const url=new URL(at,OLD);let to='';
+  vm.runInNewContext(code,{location:{pathname:url.pathname,search:url.search,hash:url.hash,replace(u){to=u}},localStorage:storage,document:{getElementById:()=>({})},URLSearchParams,TextEncoder,btoa});
+  return new URL(to);
+}
+const referrer=OLD+'/',old={'priekule.karjera':'{"money":7600,"vārds":"Jānis 🚗"}','priekule.s2.karjera':'{}','priekule.name':'Žanis','priekule-grafika':'ultra','priekule.spoks.a':'x'.repeat(100)};
+
+test('The addresses are the same in the game and on the server',()=>{assert.equal(OLD,'https://'+MOVE.from);assert.equal(NEW,MOVE.to)});
+test('Everything comes along, and so does the link',()=>{
+  const u=leave('/?ziema&istaba=ABC#skats=1,2,3',box(old)),here=box();
+  assert.equal(u.origin+u.pathname+u.search,NEW+'/?ziema&istaba=ABC');
+  assert.equal(receive({hash:u.hash,referrer,storage:here}),'#skats=1,2,3');
+  assert.deepEqual({...here},{...old,'priekule-parcelts':'1'});
+});
+test('A first visit to the new address goes there and back',()=>{
+  const here=box();assert.equal(ask({origin:NEW,agent:'Firefox',storage:here}),true);
+  const u=leave('/parcelt?uz='+encodeURIComponent('/?ziema#boss'),box(old));
+  assert.equal(u.origin+u.pathname+u.search,NEW+'/?ziema');
+  assert.equal(receive({hash:u.hash,referrer,storage:here}),'#boss');
+  assert.equal(here['priekule.karjera'],old['priekule.karjera']);
+  assert.equal(ask({origin:NEW,agent:'Firefox',storage:box({'priekule-parcelts':'1'})}),false,'only once');
+  assert.equal(ask({origin:NEW,agent:'Firefox',storage:box(old)}),false);
+  assert.equal(ask({origin:NEW,agent:'Googlebot',storage:box()}),false);
+  assert.equal(ask({origin:'http://localhost:8080',agent:'Firefox',storage:box()}),false);
+  assert.equal(ask({origin:NEW,agent:'Firefox',storage:null}),false);
+});
+test('Never leads to a strange address',()=>{
+  for(const uz of ['https://cits.lv/','//cits.lv/','@cits.lv','.cits.lv'])assert.equal(leave('/parcelt?uz='+encodeURIComponent(uz),box()).origin,NEW);
+});
+test('What has been played at the new address stays',()=>{
+  for(const key of ['priekule.karjera','priekule.s3.karjera','priekule.konts']){
+    const here=box({[key]:'mans'});receive({hash:leave('/',box(old)).hash,referrer,storage:here});
+    assert.deepEqual({...here},{[key]:'mans','priekule-parcelts':'1'});
+  }
+});
+test('Only the old address may bring anything',()=>{
+  const {hash}=leave('/#boss',box(old));
+  for(const from of ['','https://cits.lv/',OLD+'.cits.lv/']){const here=box();assert.equal(receive({hash,referrer:from,storage:here}),'#boss');assert.deepEqual({...here},{})}
+  assert.equal(receive({hash:'#parcelt=%%%',referrer,storage:box()}),'');
+  assert.equal(receive({hash:'#skats=1,2',referrer,storage:box()}),null);
+  assert.equal(receive({hash,referrer,storage:null}),'#boss');
+});
+test('Too many ghosts: the career still arrives',()=>{
+  const many={...old};for(let i=0;i<90;i++)many['priekule.spoks.'+i]='y'.repeat(15000+i);
+  const u=leave('/',box(many));assert.ok(u.href.length<1e6);
+  const here=box({},200000);receive({hash:u.hash,referrer,storage:here});
+  assert.equal(here['priekule.karjera'],old['priekule.karjera']);assert.equal(here['priekule.name'],'Žanis');
+});
+test('The server sends on only from the old address, and only when told to',async()=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-')),game=path.join(dir,'game.html');fs.writeFileSync(game,'<!DOCTYPE html>spele');
+  const get=(s,host,path)=>new Promise((ok,no)=>http.get({port:s.address().port,host:'127.0.0.1',path,headers:{host}},r=>{let text='';r.on('data',d=>text+=d);r.on('end',()=>ok({code:r.statusCode,cors:r.headers['access-control-allow-origin'],moved:text.includes('#parcelt=')}))}).on('error',no));
+  for(const move of [null,MOVE]){
+    const s=createServer({game,move});await new Promise(r=>s.listen(0,'127.0.0.1',r));
+    try{
+      for(const p of ['/','/Priekule.html?ziema']){
+        assert.equal((await get(s,MOVE.from,p)).moved,!!move);
+        assert.equal((await get(s,'nfspriekule.lv',p)).moved,false);
+      }
+      const there=await get(s,MOVE.from,'/parcelt');
+      assert.deepEqual([there.code,there.cors],move?[200,MOVE.to]:[404,undefined]);
+      assert.equal((await get(s,'nfspriekule.lv','/parcelt')).code,404);
+      assert.equal((await get(s,MOVE.from,'/health')).code,200);
+    }finally{await s.stop()}
+  }
+  fs.rmSync(dir,{recursive:true});
+});
