@@ -52,7 +52,7 @@ export const plans=[
   radars:[[450,1],[860,1],[1074,BEND],[1332,BEND],[1780,BEND],[2010,1],[2600,1],[2876,BEND],[3288,BEND],[3850,1]]},
  // The knock-out. Klavs drew it: whoever is the last over the line is out, so four cars need three laps.
  {id:'izkrit1',name:'Apkārt depo',about:'Galvenā, Ķieģeļu, Raiņa un Aizputes iela',via:[[-57.12,-842.39],[136.86,-740.06],[-184.55,-845.04],[62.06,-819.29]],skip:2,length:952,laps:3},
- {id:'lauku',name:'Lauku kvartāls',about:'Lauku, Liepājas, Bērzu un Ozolu iela',via:[[-659,-1365],[-898,-1212],[-841,-1122],[-628,-1255],[-587,-1284],[-659,-1365],[-898,-1212]],skip:0,length:804,laps:3},
+ {id:'lauku',name:'Brīvības kvartāls',about:'Brīvības, Parka, Galvenā un Skolas iela',via:[[1111,-830],[782,-869],[702,-723],[635,-606],[795,-545],[974,-479],[1022,-606],[1054,-685],[1111,-830],[782,-869]],skip:30,length:1372,laps:3},
  {id:'parka',name:'Parka kvartāls',about:'Raiņa, Parka, Galvenā un Tirgoņu iela',via:[[372,-522],[541,-442],[635,-606],[384,-698],[323,-527],[372,-522],[541,-442]],skip:0,length:876,laps:3},
  // The drags of the people who wait beside the road, each from where he stands.
  ...racers.map(({id,road,about,via,skip})=>({id,name:road,about,via,skip,length:402}))
