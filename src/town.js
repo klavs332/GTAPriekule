@@ -168,6 +168,11 @@ town.roads.push({i:-2,k:'service',w:3.7,name:'',ref:'',circle:false,dirt:false,b
  r.whole=r.p;town.roads.push({...r,i:-4,dirt:false,p:[r.p[0],edge]});r.p=[edge,...r.p.slice(1)];
  path.p=[...path.p.slice(0,-1),[472,-213.75]];
 }
+{ // The old Bunka road is gravel only up to the way from the roundabout: the last 17 m to Liepājas iela are asphalt,
+ // or no race could come into the town here.
+ const r=town.roads.find(r=>r.i===115791626&&r.p.some(p=>p[0]===-1032.79)),k=r.p.findIndex(p=>p[0]===-1032.79);
+ town.roads.push({...r,i:-5,dirt:false,p:r.p.slice(k)});r.p=r.p.slice(0,k+1);
+}
 for(const b of town.buildings){
  b.survey=facadeSurvey[b.i]||b.survey||{role:'public',vzd:true};
  b.entry=entrances[b.i];b.stacks=chimneys[b.i];b.visual=extraPhotos[b.i]||corridorPhotos[b.i]||visualMatches[b.i];
