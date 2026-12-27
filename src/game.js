@@ -648,7 +648,8 @@ async function run(){
    if(name==='menu'){
      $('raceActions').hidden=story.active||film.active||!(race||mode.racing);
      $('restartRace').hidden=!!mode.group;
-     guide.menu();[$('menuBoss').textContent,$('menuCar').textContent]=mode.lines;$('menuMore').open=false}
+     guide.menu();[$('menuBoss').textContent,$('menuCar').textContent]=mode.lines;$('menuMore').open=false;
+     mode.carStats()}
    if(name==='menu'||name==='settings')$(name).scrollTop=0;
    $('hud').hidden=!!name;$('padLost').hidden=true;
    if(name==='lobby')lookForRooms();
