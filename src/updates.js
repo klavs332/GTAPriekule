@@ -5,6 +5,20 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.330',date:'27.12.2026.',title:'Atsevišķs riteņu iznesums priekšā un aizmugurē un vēl 2 jaunumi',changes:[
+  ['Riteņu iznesums',
+   'Pie Pulvera sadaļā Diski → Iznesums priekšējos un aizmugurējos riteņus tagad var regulēt atsevišķi',
+   'Katru asi var pabīdīt līdz 4 cm uz iekšu vai uz āru bez maksas'],
+  ['Spēlētāji lielajā kartē',
+   'Atver karti, lai redzētu, kur brauc pārējie. Virs katra spēlētāja redzams viņa vārds',
+   'Atzīmes pārvietojas arī tad, kad karte paliek atvērta'],
+  ['Cīņas ar bosiem',
+   'Bosa sacīkstes jāuzvar viena pēc otras: vispirms pirmā, tad uzreiz nākamā',
+   'Ja pa vidu aizbrauc, cīņa jāsāk no pirmās sacīkstes',
+   'Ja zaudē otrajā, to var uzreiz braukt vēlreiz',
+   'Par zaudētu bosa sacīksti naudas vairs nav']
+ ],numbers:[['Nauda, zaudējot Mārtiņam sprintā','50 €','0 €'],['Nauda, zaudējot Baronam sprintā','200 €','0 €']],
+ tip:'pirms cīņas pielej degvielu, starp sacīkstēm to nevar.'},
  {version:'1.329',date:'27.12.2026.',title:'Vājākos telefonos citu spēlētāju auto zīmē vieglāk un vēl 4 jaunumi',changes:[
   ['Vājākos telefonos gludāk, kad apkārt ir citi',
    'Grafikā “Ātra” citu spēlētāju auto telefonam ir daudz vieglāk uzzīmēt',
