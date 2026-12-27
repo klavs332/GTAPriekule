@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.336',date:'27.12.2026.',title:'Auto apskate datorā vairs nesastindzina spēli',changes:[
+  ['Auto apskate vairs neaptur spēli',
+   'Datorā, pirmo reizi apskatot savu auto no visām pusēm, spēle vairs nesastingst']
+ ]},
  {version:'1.335',date:'27.12.2026.',title:'Audi A4 B6 quattro ar 195 ZS un S4 Avant vadāmību',changes:[
   ['Audi A4 B6 quattro',
    'A4 2.5 TDI V6 tagad ir 195 ZS un 400 Nm. Līdz 100 km/h tas ieskrienas 8,03 sekundēs iepriekšējo 8,61 vietā',
