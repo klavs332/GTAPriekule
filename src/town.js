@@ -39,7 +39,7 @@ import {addObstacle,occupied,strike,report,partFrom,topple} from './impacts.js';
 import {against,world,setWorld} from './contact.js';
 import {winter} from './season.js';
 import {move} from './dynamics.js';
-import {SCHOOL,overSchool} from './school-roof.js';
+import {SCHOOL,schoolSteps,overSchool} from './school-roof.js';
 import {aloft,hop,mound} from './jump.js';
 import {shops as lots,lotAt,kings,spot,local,isRow,isLot,row,inRow,inHall,FENCE} from './places.js';
 import {specs} from './specs.js';
@@ -53,7 +53,7 @@ import {pavedAt} from './paving.js';
 import {yardFirm} from './liepajas-map.js';
 import {cornerAt} from './corners.js';
 import {streetStyle} from './neighbourhoods.js';
-import {schoolTrack,trackWidth} from './stadium.js';
+import {schoolTrack,trackWidth,stadiumPads} from './stadium.js';
 import {soilAt,overAt,lay,strip,kindOf,LAND,SQUARE,LOT,PATH,OVER} from './soil.js';
 import {asphaltLots,turningYard} from './forecourts.js';
 export {town,H,specs};
@@ -173,6 +173,7 @@ for(const b of town.buildings){
  b.fit=roofPlanes[b.i]||b.fit;
  b.dormers=dormers[b.i];
  const porch=porches[b.i];
+ if(b.i===SCHOOL)b.projections=schoolSteps;
  if(porch)b.projections=[porch,...porch.extra||[]];
  if(b.i===-64150060099001)b.address='Baznīcas iela 23A';
  if(b.i===-64150080012022)b.address='Aizputes iela 5A';
@@ -366,6 +367,7 @@ for(const [x,z,height] of [[84.26,-623.78,6.6],[93.82,-621.27,6.1],[99.81,-619.7
 town.trees.push(Object.assign([-161.1,-864.2,2.38],{spruce:true}));
 town.trees.push(Object.assign([-164.1,-896.9,14.4],{spruce:true}));
 strip(schoolTrack,trackWidth,0,OVER);
+for(const {p,type} of stadiumPads)lay(p,type,OVER);
 clearRoads(town);
 // A crown seen from the air can have its trunk beside the paving below it.
 for(const t of town.trees)if(!t.pollard&&!t.spruce&&soilAt(t[0],t[1])===0){

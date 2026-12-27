@@ -5,14 +5,46 @@ import {addObstacle} from './impacts.js';
 import {registerFences} from './town.js';
 import {flagMesh} from './karogi.js';
 import {light} from './device.js';
+import {stadiumPoint,trackAngle} from './stadium.js';
 
 // Flagpoles and the memorial boulder between the school car park and the
 // stadium. Placed from the LĢIA orthophoto and the owner's own photographs.
 const FROM=[-500,39.6],TO=[-493,33.8],STONE=[-493.6,43.2];
 const cloths=['lv','eu','red','red','ua',null];
 
+// The hall side has two blocks of seats with a stair between them.
+function stands(group){
+ const parts=[],tint=new T.Color();
+ function box(u,v,y,w,h,d,color,tilt=0){
+  const [x,z]=stadiumPoint(u,v);
+  const g=new T.BoxGeometry(w,h,d).rotateX(tilt).rotateY(-trackAngle).translate(x,y,z);
+  tint.setHex(color);
+  const colors=[];
+  for(let i=0;i<g.attributes.position.count;i++)colors.push(tint.r,tint.g,tint.b);
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));parts.push(g);
+ }
+ const base=H(...stadiumPoint(42,32));
+ for(let row=0;row<4;row++){
+  const v=30.25+row*.86,y=base+.25+row*.39;
+  box(42,v,(y+base-1)/2,24,y-base+1,.86,0x93908a);
+  for(const u of [30.64,42,53.36])box(u,v-.22,y-.1,1.26,.2,.43,0xb7b5af);
+  for(const u of [36.3,47.7]){
+   box(u,v,y+.13,9.85,.26,.4,0x56595c);
+   for(let i=0;i<18;i++){
+    const x=u+(i-8.5)*.54;
+    box(x,v-.05,y+.32,.49,.12,.43,0xe6b07d);
+    if(!light)box(x,v+.15,y+.53,.49,.4,.09,0xefbc8a,.14);
+   }
+  }
+ }
+ const mesh=new T.Mesh(mergeGeometries(parts),new T.MeshLambertMaterial({vertexColors:true}));
+ mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);
+ registerFences([[[30,29.8],[54,29.8],[54,33.3],[30,33.3],[30,29.8]].map(p=>stadiumPoint(...p))],true);
+}
+
 export function schoolyard(scene){
  const group=new T.Group();group.name='Skolas laukums';
+ stands(group);
  const steel=new T.MeshLambertMaterial({color:0xd9dcdc});
  // The mast stands in a flanged foot. It has a round cap, a halyard and a cleat for it.
  const shaft=mergeGeometries([new T.CylinderGeometry(.035,.062,8.4,light?8:14).translate(0,4.15,0),

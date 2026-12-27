@@ -69,7 +69,7 @@ const step=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2
  *  2 grass or field, 4 water. `sure` is false on blended edges and on the dust beside the asphalt. */
 export function read(r,g,b){
  r/=255;g/=255;b/=255;
- const grass=step(.022,.05,g-r),sand=step(.094,.119,r-g),field=step(.22,.29,g-b)*step(.028,.052,r-g);
+ const grass=step(.022,.05,g-r),sand=step(.094,.119,r-g)*(1-step(.30,.35,r-g)),field=step(.22,.29,g-b)*step(.028,.052,r-g);
  if(step(.078,.145,b-r)>.5)return {type:4,sure:true};
  const all=[1-Math.max(grass,sand,field),sand*(1-grass),Math.max(grass,field)],type=all.indexOf(Math.max(...all));
  const stone=(1-step(.225,.25,r-b))*step(.594,.695,r)*step(.088,.125,r-b)*(1-step(.04,.065,r-g));

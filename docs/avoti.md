@@ -10,6 +10,12 @@ Ielas, takas, meži, ūdeņi un ēkas no [© OpenStreetMap dalībniekiem](https:
 
 Starp abām kartēm P114 saīsināts, ceļmalas apstādījumi un zīmes veidoti spēlei. Trūkstošās grants loku daļas pie Trekņu dzirnavu dīķa un karjeriem ir izdomātas, brauktuves slīpums izlīdzināts. Karjeru un meža dīķa nosaukumi ir spēles orientieri. Salīdzināti ortofoto un spēles skati pie iebrauktuves, centra krustojuma, baznīcas, Meža ielā, uz Aizvīķu ceļa un pie karjera. Street View šajās vietās prasīja cilvēka pārbaudi, tāpēc jaunākās fasādes un ceļa zīmes nav apstiprinātas.
 
+## Priekules skola un stadions
+
+Galvenā ieeja veidota pēc [Liepājniekiem.lv foto ar izkārtni](https://www.liepajniekiem.lv/zinas/sabiedriba/liepajas-dzintara-vidusskola-un-priekules-vidusskola-ir-parmainu-prieksa/) un [LSM 2026. gada 22. jūlija fotogrāfijām](https://www.lsm.lv/raksts/zinas/latvija/22.07.2026-pec-75-gadu-darba-beigs-pastavet-priekules-vidusskola-pilseta-bus-tikai-pamatskola.a655838/). Spēlē saglabāts vidusskolas laika nosaukums. [Parka kāpnes](https://www.liepajniekiem.lv/zinas/novados/priekules-vidusskola-atguvusi-pils-skaistumu/) un [tribīnes](https://www.liepajniekiem.lv/zinas/novados/parakstu-vaksana-maina-domes-lemumu-priekules-stadionu-tomer-atjaunos/) salīdzinātas ar Liepājniekiem.lv attēliem. Fotogrāfijas spēlē neizmanto.
+
+Celiņu, skrejceļa un sektoru novietojums nolasīts no © LĢIA 6. cikla ortofoto lapas 3141-21_3 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Kāpņu, logu, joslu un tribīņu izmēri ir aptuveni.
+
 ## Vaiņode
 
 Vaiņodes 4 × 4 km kartē iekļautas 1268 ēku kontūras, 1235 no tām piesaistīti VZD kadastra dati. 1261 ēkai augstums mērīts ar lāzeru, septiņām aplēsts. 749 jumtu formas pielāgotas lāzera punktiem, 1062 jumtu krāsas ņemtas no ortofoto. Pēc vainagu virsotnēm atrastas 9954 iespējamās koku vietas.
