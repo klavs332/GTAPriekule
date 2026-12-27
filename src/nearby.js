@@ -19,6 +19,8 @@ const FADE=80,HALF=12,AIR=340,LOUD=1.9; // where the end of the range begins to 
 // From straight behind there is no side to tell the car by, and the player's own engine covers it. So it carries
 // further from there, and the own engine steps back for one that follows closely.
 const BEHIND={loud:.7,half:12,steep:.2,clear:14},ASIDE=.4;
+// The driver's seat has closed windows: the others are quieter and duller in there, and the own engine never steps back for them.
+export const CABIN={level:.22,hz:1600},OPEN={level:1,hz:20000};
 const SPARE=4; // silent voices kept for the next car of the same kind
 
 /** How `car` hears the engine of `o`: distance, level 0..3, low-pass in Hz, side -1..1, pitch (Doppler),
@@ -84,7 +86,12 @@ export function voiceOf(o){
 
 export class Nearby{
  /** `out` is where all of them go, `most` how many are heard at once. `own` is the gain of the player's engine, if it is to step back. */
- constructor(ctx,out,most=pick(2,3,5)){Object.assign(this,{ctx,out,most,own:null,on:new Map(),spare:[]})}
+ constructor(ctx,out,most=pick(2,3,5)){
+  const windows=ctx.createGain(),glass=ctx.createBiquadFilter();
+  glass.type='lowpass';glass.Q.value=0;glass.frequency.value=glass.frequency.aim=OPEN.hz;windows.gain.value=windows.gain.aim=OPEN.level;
+  windows.connect(glass).connect(out);
+  Object.assign(this,{ctx,out:windows,glass,most,own:null,on:new Map(),spare:[]});
+ }
  make({key,spec}){
   const i=this.spare.findIndex(v=>v.key===key);if(i>=0)return this.spare.splice(i,1)[0];
   const ctx=this.ctx,air=ctx.createBiquadFilter(),gain=ctx.createGain(),pan=ctx.createStereoPanner?.();
@@ -98,9 +105,10 @@ export class Nearby{
   this.spare.push(v);
   if(this.spare.length>SPARE){const old=this.spare.shift();old.voice.close();setTimeout(()=>old.gain.disconnect(),600)}
  }
- /** Every frame: `car` is the player's, `list` everybody else in the shape of net.others(). */
- update(dt,car,list){
-  const t=this.ctx.currentTime,all=[];
+ /** Every frame: `car` is the player's, `list` everybody else in the shape of net.others(), `inside` whether he sits behind closed windows. */
+ update(dt,car,list,inside=false){
+  const t=this.ctx.currentTime,all=[],air=inside?CABIN:OPEN;
+  glide(this.out.gain,air.level,t,.08);glide(this.glass.frequency,air.hz,t,.08);
   for(const o of list){
    if(o.ghost)continue;
    const h=heard(car,o);
@@ -109,7 +117,7 @@ export class Nearby{
   }
   all.sort((a,b)=>b.rank-a.rank);all.length=Math.min(all.length,this.most);
   const chosen=new Map();for(const a of all){const v=voiceOf(a.o);if(v)chosen.set(a.o.id,{...a,v})}
-  if(this.own)glide(this.own.gain,1-ASIDE*Math.max(0,...[...chosen.values()].map(c=>c.h.follows)),t,.25);
+  if(this.own)glide(this.own.gain,inside?1:1-ASIDE*Math.max(0,...[...chosen.values()].map(c=>c.h.follows)),t,.25);
   for(const [id,s] of [...this.on])if(chosen.get(id)?.v.key!==s.key)this.drop(id);
   for(const [id,{o,h,v}] of chosen){
    let s=this.on.get(id);

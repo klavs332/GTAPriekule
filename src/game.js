@@ -1479,7 +1479,7 @@ async function run(){
    // The full driving model knows how hard the tyres slide.
    perf.to('skaņa');
    sound.update(dt,car,rub*(winter?.16:1),winter?s.look!==0&&s.look!==ICE:s.look,false,story.rolling||!!sinking(car),film.active||mode.parked||mode.testing?null:sky);
-   sound.others(dt,car,film.active?[]:calmTown()?others.concat(passing.cars):others);
+   sound.others(dt,car,film.active?[]:calmTown()?others.concat(passing.cars):others,world.seated&&car.kind!=='vespa');
    perf.to('spēles gaita');world.services.setGatis(errand.i!==1&&!mode.away);
    const target=mode.gate||(next&&trial.gates[next]),course=mode.course||(race?trialCourse(trial.path,trial.marks,next):null);
    bend.paint(film.active||mode.scene?null:course,car);
