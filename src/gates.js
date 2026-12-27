@@ -7,7 +7,7 @@ import {light} from './device.js';
 
 const SIDE=6,DARK='#14191d',PALE='#faf9ee'; // metres from the middle of the road to a blade
 /** Every kind has a colour and, on its arch, a word. */
-const KINDS={gate:{ink:'#ffb52c'},start:{ink:'#1fae54',word:'STARTS'},lap:{ink:'#2467c9',word:'APLIS'},finish:{ink:PALE,word:'FINIŠS'},radar:{ink:'#1440c4'}},names=Object.keys(KINDS);
+const KINDS={gate:{ink:'#ffb52c'},start:{ink:'#1fae54',word:'STARTS'},lap:{ink:'#7d2be0',word:'APLIS'},finish:{ink:PALE,word:'FINIŠS'},radar:{ink:'#1440c4'}},names=Object.keys(KINDS);
 
 // One picture holds everything: a strip for each arch, below them a tall cell for each blade, and a white corner for what has only a colour.
 const WIDE=2048,TALL=1024,STRIP=160,CELL=[256,512],TOP=500,ARCH=[12.4,1.9]; // ARCH: the strip in metres
@@ -38,7 +38,7 @@ const lying=(area,x,z,w,deep,ink)=>sheet(area,0,0,w,deep,{lone:true,ink}).map(g=
 
 function blade(g,kind,ink){
  const plain=kind==='gate'||kind==='radar',side=g.createLinearGradient(0,0,256,0);
- side.addColorStop(0,ink);side.addColorStop(plain?.6:.12,ink+(plain?'d8':'a0'));side.addColorStop(1,ink+'00');g.fillStyle=side;g.fillRect(0,0,256,512);
+ side.addColorStop(0,ink);side.addColorStop(plain?.6:.12,ink+(plain||kind==='lap'?'d8':'a0'));side.addColorStop(1,ink+'00');g.fillStyle=side;g.fillRect(0,0,256,512);
  g.fillStyle='#ffffff';g.fillRect(6,0,12,512);
  if(kind==='finish')for(let i=0;i<4;i++)for(let j=0;j<12;j++){g.fillStyle=(i+j)%2?'#14191dd0':'#ffffffe0';g.fillRect(24+i*42,j*42.7,42,42.7)}
  else if(kind==='radar'){ // the camera, and below it a scale as on a speedometer
@@ -51,7 +51,7 @@ function blade(g,kind,ink){
 function banner(g,kind,ink,w,h){
  const band=1.42;
  if(kind==='finish'){g.globalAlpha=.9;checks(g,0,0,w,band,band/4);g.globalAlpha=1;g.clearRect(3.1,0,w-6.2,band);g.fillStyle='#14191dd8';g.fillRect(3.1,0,w-6.2,band)}
- else{const c=g.createLinearGradient(0,0,w,0);c.addColorStop(0,ink+'60');c.addColorStop(.5,ink+'e8');c.addColorStop(1,ink+'60');g.fillStyle=c;g.fillRect(0,0,w,band)}
+ else{const c=g.createLinearGradient(0,0,w,0);const ends=ink+(kind==='lap'?'c8':'60');c.addColorStop(0,ends);c.addColorStop(.5,ink+(kind==='lap'?'':'e8'));c.addColorStop(1,ends);g.fillStyle=c;g.fillRect(0,0,w,band)}
  g.fillStyle='#ffffff';g.fillRect(0,0,w,.05);g.fillRect(0,band-.05,w,.05);
  const drip=g.createLinearGradient(0,band,0,h);drip.addColorStop(0,ink+'90');drip.addColorStop(1,ink+'00');g.fillStyle=drip;g.fillRect(0,band,w,h-band);
  word(g,KINDS[kind].word,w/2,band/2,1.02,'#ffffff');
