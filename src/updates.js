@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.444',date:'27.12.2026.',title:'Vārdi virs auto: mazāki, ar bultiņu',changes:[
+  ['Mazāki vārdi virs auto',
+   'Vārdi virs citiem auto ir mazāki un vairs neaizsedz ceļu',
+   'Tāliem auto vārda vietā ir tikai bultiņa',
+   'Bultiņas krāsa rāda, ar ko spēlētājs aizņemts, pretiniekiem tā ir balta']
+ ]},
  {version:'0.443',date:'27.12.2026.',title:'Notriekta zīme vairs neaptur spēli',changes:[
   ['Notriekta zīme vairs neaptur spēli',
    'Lēnākos telefonos spēle vairs neiestrēgst, kad notriec zīmi, stabu vai žogu']
