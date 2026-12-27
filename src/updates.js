@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.333',date:'27.12.2026.',title:'Naudu par bosa sacīkstēm ieskaita, kad viņš pārspēts visās',changes:[
+  ['Nauda par bosu cīņām',
+   'Naudu par bosa sacīkstēm dabū tikai tad, kad viņš pārspēts visās savās trasēs',
+   'Ja cīņu pārtrauc pa vidu, naudu par uzvarētajām sacīkstēm neieskaita']
+ ],numbers:[['Mārtiņš, uzreiz pēc pirmās uzvaras','400 €','0 €'],['Mārtiņš, pēc abām uzvarām kopā','600 €','600 €']]},
  {version:'1.332',date:'27.12.2026.',title:'Zeltaina DEV zīme virs auto un čatā',changes:[
   ['Izstrādātāji spēlē',
    'Spēles izstrādātājus vari atpazīt pēc zeltainās DEV zīmes pie vārda virs auto un čatā']
