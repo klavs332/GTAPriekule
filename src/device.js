@@ -17,6 +17,7 @@ export const calm=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-m
 export const apple=touch&&typeof navigator!=='undefined'&&!/Android/.test(navigator.userAgent);
 // An iPhone that fell before the town took less memory gets another try, hence the other name.
 const KEY='priekule-grafika',POOR='priekule-grafika-atra'+(apple?'-2':''),DAY=864e5,WEEK=7*DAY;
+const TRIED='priekule-grafika-atra-meginats'; // when a phone last left the cheapest graphics early, or died, see `climb`
 /** What to write down for a phone that was too slow or has died, `last` is what was written before. The first time it only has the cheapest graphics for a day. */
 export const fallAt=(last,now)=>now-last<3*WEEK?now:now-WEEK+DAY;
 /** Graphics chips of cheap and old phones. Eight cores and four gigabytes say nothing about them. */
@@ -112,8 +113,10 @@ let decided=decide(),beat=0;
 export function phoneFallback(){
  if(!touch||forced||decided.poor)return false;
  try{
-  if(phoneChoice.value)phoneChoice.value='atra';
-  else localStorage.setItem(POOR,fallAt(tooSlowAt(POOR),Date.now()));
+  localStorage.setItem(TRIED,Date.now());
+  // An iPhone is closed for its memory, not for a weak chip: it decides by itself again and does not stay there for good.
+  if(phoneChoice.value&&!apple)phoneChoice.value='atra';
+  else phoneChoice.value='',localStorage.setItem(POOR,fallAt(tooSlowAt(POOR),Date.now()));
   if(!decide().poor)return false;
   localStorage.setItem('priekule-grafika-pedeja','atra');
   localStorage.setItem(FELL,'atra');
@@ -178,10 +181,30 @@ export const light=level==='light',medium=level==='medium';
 export const {poor,ultra,plus}=decided;
 /** An iPhone from the 12 on, told by its screen: Safari does not name the chip. It draws a third more points, and fewer when it cannot keep up. */
 export const newerPhone=({apple,ratio=1,width=0,height=0})=>!!apple&&ratio>=3&&Math.max(width,height)>=844;
-export const crisp=light&&!poor&&newerPhone({apple,ratio:globalThis.devicePixelRatio,width:globalThis.screen?.width,height:globalThis.screen?.height});
+const newer=light&&newerPhone({apple,ratio:globalThis.devicePixelRatio,width:globalThis.screen?.width,height:globalThis.screen?.height});
+export const crisp=newer&&!poor;
+/** Such an iPhone with the cheapest graphics, mostly because its memory was once too little. Its chip is not weak: the picture stays clear. */
+export const clear=newer&&poor;
 /** The first value for a weak phone, the second for an ordinary one, the third for a computer and the last for a strong one. */
 export const pick=(weak,middle,full,best=full)=>light?weak:medium?middle:ultra?best:full;
 
+/**
+ * A phone was put to the cheapest graphics because of a slow drive. Once in three weeks it may show that it can do more: after five minutes
+ * of even 60 with the whole picture and the far view `fit(now)` is called. `last` is when it did so before. One that has died waits as long.
+ */
+export function wellWatch(fit,last=0,clock=Date.now){
+ let mean=1/60,good=0,done=clock()-last<3*WEEK;
+ return (dt,whole)=>{
+  if(done||dt<=0||dt>.5)return;
+  mean+=(dt-mean)*Math.min(1,dt);
+  good=whole&&mean<.0178?good+dt:Math.max(0,good-dt*3);
+  if(good>300){done=true;fit(clock())}
+ };
+}
+/** For the world: the next start has the usual graphics again. That it was slow is remembered, so the next time it stays for the whole week. */
+export const climb=touch&&poor&&!forced&&!phoneChoice.value&&tooSlowAt(POOR)?wellWatch(now=>{
+ try{localStorage.setItem(TRIED,now);localStorage.setItem(POOR,Math.min(tooSlowAt(POOR),now-WEEK))}catch{}
+},tooSlowAt(TRIED)):()=>{};
 /** Next time one level lower, for a week. */
 export const rememberSlow=()=>{try{const now=Date.now();localStorage.setItem(touch?light?POOR:KEY:ultra?KEY:medium?LONGER:LONG,touch&&light?fallAt(tooSlowAt(POOR),now):now)}catch{}};
 /**

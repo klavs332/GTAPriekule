@@ -39,7 +39,7 @@ import {xbox} from './xbox.js';
 import {ios17} from './graphics-choice.js';
 import {basicRenderer,simpleTree} from './basic-renderer.js';
 import {gameContext} from './webgl.js';
-import {level,light,medium,pick,poor,rememberSlow,slowWatch,touch,ultra,plus,apple,crisp} from './device.js';
+import {level,light,medium,pick,poor,rememberSlow,slowWatch,touch,ultra,plus,apple,crisp,clear,climb} from './device.js';
 import {haunt,peers} from './peers.js';
 import {everyOutfit} from './outfits.js';
 import {beamHaze} from './beam-haze.js';
@@ -85,7 +85,7 @@ import {streetLife} from './street-life.js';
 import {greenery} from './greenery.js';
 import {braluKapi} from './bralu-kapi.js';
 import {juduKapi} from './judu-kapi.js';
-import {CALM,CRISP,effectSwitch,pictureFor,pictureQuality,viewShare} from './quality.js';
+import {CALM,CLEAR,CRISP,effectSwitch,pictureFor,pictureQuality,viewShare} from './quality.js';
 import {postEffects} from './post.js';
 import {soften} from './post-fine.js';
 import {passersBy} from './life-models.js';
@@ -389,10 +389,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const heavy=()=>{rememberSlow();onHeavy()},watch=ultra?slowWatch(heavy,.024):!light||touch&&!poor?slowWatch(heavy):()=>{};
  let spared=false; // the player has asked for fewer pictures, so they do not mean a slow computer
  let sizeKey,quality,effects,farther,shows=0; // shows: how many frames a second the screen is known to show
+ let roomy=clear; // the cheapest graphics with time for a clear picture: a good chip, or only 30 frames to show
  let half=1;const paces=new Map(); // half: the share of 60 frames that a phone means to show, paces: what it has found out about each pace of its screen
  /** `screen` is how many frames a second the screen shows, when the player wants them all, or CALM for few. Otherwise 0. `every`: see pictureFor(). */
  function aim(screen=0,every=1){
-  const known=pictureFor(poor?'poor':level,screen,ultra,!touch,plus,every),{rate}=known,key=known.key+(crisp?'.asais':''),lowest=crisp?known.lowest*1.5/CRISP:known.lowest;spared=screen===CALM;
+  const known=pictureFor(poor?'poor':level,screen,ultra,!touch,plus,every),{rate}=known;roomy=clear||touch&&poor&&rate<=36;
+  const key=known.key+(crisp||clear?'.asais':''),lowest=known.lowest*(crisp?1.5/CRISP:roomy?.75:1);spared=screen===CALM;
   let own=touch&&paces.get(key);
   if(!own){
    let known;try{known=Number(localStorage.getItem(key))||1}catch{}
@@ -407,8 +409,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  /** For a phone: how many frames its screen shows just now, and whether it draws every one of them or every second. */
  function pace(screen,step){
   if(screen===ticks&&step===every)return;
-  const size=quality.value;ticks=screen;every=step;aim(screen,step);perf.event('kadru solis',screen+' / '+step);
-  if(size!==quality.value)resize();
+  const size=quality.value,was=roomy;ticks=screen;every=step;aim(screen,step);perf.event('kadru solis',screen+' / '+step);
+  if(size!==quality.value||was!==roomy)resize();
  }
  // Inside a garage, and while a car rolls out of one, the camera stands on the forecourt instead.
  let room=0;const stand=new T.Vector3(),gaze=new T.Vector3(),middle=new T.Vector3();
@@ -422,7 +424,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   shape=width/height;
   // The middle of a bent picture is spread out, so a strong card draws it finer.
   const finer=ultra?sharper(shape,seat.curve):1;
-  const ratio=Math.min(scale*finer,pick(poor?1.25:crisp?CRISP:1.5,2,1.65,2),Math.sqrt(pick(touch?poor?480000:crisp?1100000:900000:poor?700000:1200000,touch?1200000:1700000,2350000,finer>1?10400000:8400000)/(width*height)));
+  const ratio=Math.min(scale*finer,pick(poor?roomy?CLEAR:1.25:crisp?CRISP:1.5,2,1.65,2),Math.sqrt(pick(touch?poor?roomy?850000:480000:crisp?1100000:900000:poor?700000:1200000,touch?1200000:1700000,2350000,finer>1?10400000:8400000)/(width*height)));
   post.scale=post.reconstruct?quality.value:1;
   renderer.setDrawingBufferSize(width,height,post.reconstruct?ratio:ratio*quality.value); // both at once: each on its own makes the picture anew
   tall=post.scale*renderer.domElement.height;
@@ -595,6 +597,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   camera.aspect=shape;
   if(Math.abs(speed)>1&&!spared)watch(apple&&quality.capped?1/60:real*half,shows); // an iPhone that saves its battery shows 30, whatever is drawn
+  if(Math.abs(speed)>1)climb(real,every===1&&quality.value>.98&&farther.value===1);
   if(dt>0&&Math.abs(speed)>1&&farther.frame(real,quality.spent))sight.goal=farther.value;
   if(dt>0&&Math.abs(speed)>1&&quality.frame(real)){
    perf.event('izšķirtspēja',quality.value.toFixed(2));post.enable(effects(quality.value));resize();land.grass(quality.value);

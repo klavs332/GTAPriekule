@@ -9,6 +9,8 @@ export const pictureSettings={
 };
 /** Points of the picture to one of the page on a newer iPhone. It may go as coarse as the others, see world.js. */
 export const CRISP=1.75;
+/** The same for the cheapest graphics there: enough to read the signs, the light ones have 1.75. */
+export const CLEAR=1.6;
 /** The choice of a computer with a fast screen. Its size is remembered separately. */
 export const FAST=140;
 /** The choice of a computer that should work less: every other picture of an ordinary screen. */
@@ -18,6 +20,8 @@ export const brisk=screen=>screen>75&&screen<=100;
 /** `every`: a phone with such a screen shows every frame, coarser if it must, or every second one, see evenPace(). Each pace has its own size. */
 export function pictureFor(level,screen=0,ultra=false,computer=level==='full',plus=false,every=1){
  const known=pictureSettings[level==='full'&&ultra?'ultra':level];
+ // Even fewer, down to 30, are the last resort of the cheapest graphics, see evenPace(). Then there is time for a sharp picture.
+ if(!computer&&every>1&&screen/every<=50&&!(brisk(screen)&&every===2))return {...known,key:known.key+'.'+Math.round(screen/every),rate:screen/every};
  if(!computer&&brisk(screen))return every>1?{...known,key:known.key+'.45',rate:screen/2}:{...known,key:known.key+'.90',lowest:.7,rate:screen};
  // A computer may go coarser than a phone: its picture is larger.
  const own=plus?{...known,key:known.key+'.plus'}:computer&&level!=='full'?{key:known.key+'.dators',lowest:.55,rate:60}:known;
@@ -42,41 +46,44 @@ export function screenWatch(){
  };
 }
 /**
- * Even frames on a phone with a screen of 90, 120 or 144. When it cannot keep up, some frames stay on the screen for one
- * tick and some for two, and that trembles more than half as many frames that all stay for two. The phone gets less hot as well.
- * Half of 90 is a good deal less than half of 120, so there fewer pixels are tried first (`spent`) and a little more is let pass.
+ * Even frames on a phone. When it cannot keep up, some frames stay on the screen for one tick and some for two, and that
+ * trembles more than fewer frames that all stay equally long. The phone gets less hot as well. A screen of 120 or 144 goes down to a half,
+ * and so does one of 90, but only when fewer pixels are of no more use (`spent`): half of 90 is a good deal less than half of 120.
+ * `last`: the cheapest graphics have nothing lighter below them, so they may go down to 30, also on a screen of 60.
  */
-export function evenPace(){
- let every=1,last=null,times=0,late=0;
- // Such a phone changes between 90 and 60 by itself, to save power or for a menu, so the frames tell: null until they have.
+export function evenPace(last=false){
+ let every=1,drawn=null,times=0,late=0;
+ // Many phones change between 90 and 60 by themselves, to save power or for a menu, so the frames tell: null until they have.
  let called=null,full=0,longer=0,ninety=null;
  const is90=screen=>ninety??brisk(screen);
- let held=0,wait=10; // seconds since the last change, and how long to stay with half as many
+ const shows=screen=>screen>100?screen:is90(screen)?90:60;
+ let held=0,wait=10; // seconds since the last change, and how long to stay with fewer
  const turn=n=>{every=n;held=times=late=0};
  return {
   get every(){return every},
   /** How many frames a second the screen of `screen` shows just now. */
-  shows:screen=>screen>100?screen:is90(screen)?90:60,
+  shows,
   /** The next frame does not follow on the last one: there was a menu, or the car stood still. */
-  rest(){last=called=null},
+  rest(){drawn=called=null},
   /** Whether to draw now. `screen` is how many frames a second the screen shows, `spent` whether fewer pixels are of no more use. */
   due(now,screen,spent=true){
-   const fast=screen>100,tick=1000/(fast?screen:90),gone=last===null?Infinity:now-last;
+   const fast=screen>100;
    if(!fast){
-    const ticks=called===null?0:(now-called)/tick;called=now;
+    const ticks=called===null?0:(now-called)*.09;called=now;
     if(ticks>.85&&ticks<1.25)full++;else if(ticks>1.35&&ticks<1.65)longer++;
     if(full+longer>=90){const was=is90(screen);ninety=full>longer;if(ninety!==was)turn(1);full=longer=0}
-    if(!is90(screen))return true;
    }
+   const rate=shows(screen);if(rate===60&&!last)return true;
+   const tick=1000/rate,gone=drawn===null?Infinity:now-drawn;
    if(gone<(every-.5)*tick)return false;
-   last=now;if(gone>100)return true;
+   drawn=now;if(gone>100)return true;
    held+=gone/1000;times++;if(gone>(every+.5)*tick)late++;
-   if(every===2){
-    if(held>wait){if(late<times*.03)turn(1);else held=times=late=0}
-   }else if(times===90){
-    // Every try that does not last puts the next one off for longer.
-    if(late>times*(fast?.12:.2)&&(fast||spent)){wait=held<10?Math.min(320,wait*2):20;turn(2)}else times=late=0;
-   }
+   if(every>1&&held>wait&&times>=90&&late<times*(rate/every<=36?.08:.03)){turn(every-1);return true}
+   if(times<90)return true;
+   const share=late/times,more=every<(last?Math.round(rate/30):2);
+   // Every try that does not last puts the next one off for longer: with `last` it may be a while until the pixels are `spent`. A screen that itself shows 30 is late all the time, and even.
+   if(more&&(every===1&&fast?share>.12:spent&&share>(every===1&&rate>60?.2:.3)&&(rate>60||share<.9))){wait=held<(last?40:10)?Math.min(320,wait*2):20;turn(every+1)}
+   else if(more||held>wait){times=late=0;if(every>1&&held>wait)held=0}
    return true;
   }
  };
