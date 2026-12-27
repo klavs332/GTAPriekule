@@ -68,10 +68,13 @@ export function roadMeshes(scene,cells,material,name,reach){
     for(const list of [xyz,uv,index,rgb])if(list)list.length=0; // the geometry has its own copy
   }
   cells.clear();
+  // In a list of numbers: looking each one up in its shape took longer than anything else the game does in a frame.
+  const rings=new Float64Array(meshes.length*3);
+  meshes.forEach(({geometry:{boundingSphere:{center,radius}}},i)=>rings.set([center.x,center.z,(radius+reach)**2],i*3));
   return (x,z)=>{
-    for(const m of meshes){
-      const {center,radius}=m.geometry.boundingSphere;
-      m.visible=(x-center.x)**2+(z-center.z)**2<(radius+reach)**2;
+    for(let i=0,k=0;i<meshes.length;i++,k+=3){
+      const near=(x-rings[k])**2+(z-rings[k+1])**2<rings[k+2];
+      if(meshes[i].visible!==near)meshes[i].visible=near;
     }
   };
 }

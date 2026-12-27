@@ -26,7 +26,34 @@ function setValueV3f( gl, v ) {
 	cache[ 2 ] = vec3array[ 2 ];
 
 }
-`]
+`],
+ // It remembers a list of numbers no better than nothing: the lamps of the night, the colours of the sky and the lights in the puddles went
+ // to the card again with every material, unchanged. The numbers are kept as the card keeps them, so a longer one is not new every time.
+ ...[['V1f','uniform1fv( this.addr, v )'],['V3f','uniform3fv( this.addr, data )'],['V4f','uniform4fv( this.addr, data )'],['M4','uniformMatrix4fv( this.addr, false, data )']].map(([kind,send])=>
+  [new RegExp('(function setValue'+kind+'Array\\( gl, v \\) \\{[^}]*?)gl\\.'+send.replace(/[(){}.]/g,'\\$&')),`$1if ( sameNumbers( this, ${kind==='V1f'?'v':'data'} ) ) return;\n\n\tgl.${send}`]),
+ [/(function setValueV1fArray\( gl, v \))/,`function sameNumbers( uniform, data ) {
+
+	const n = data.length;
+	let kept = uniform.kept, same = true;
+	if ( kept === undefined || kept.length !== n ) { kept = uniform.kept = new Float32Array( n ); same = false; }
+	for ( let i = 0; i < n; i ++ ) {
+
+		const v = Math.fround( data[ i ] );
+		if ( kept[ i ] !== v ) { kept[ i ] = v; same = false; }
+
+	}
+	return same;
+
+}
+
+$1`],
+ // Every kind of tree or thing on a shelf of its own is an InstancedMesh, and several share one shape. The arrangement of the buffers was kept
+ // for the shape alone, so each of them set all of it anew, in every picture. Now each has its own, as in later versions of three.js.
+ [/getBindingState\( geometry, program, material \);/,'getBindingState( geometry, program, material, object );'],
+ [/function getBindingState\( geometry, program, material \) \{\s*const wireframe = \( material\.wireframe === true \);/,'function getBindingState( geometry, program, material, object ) {\n\n\t\tconst wireframe = object.isInstancedMesh === true ? object.id : ( material.wireframe === true );'],
+ // The part of the town that is away or hidden, see `awake` in src/world.js.
+ [/(function projectObject\([\s\S]*?)const children = object\.children;/,'$1const children = object.awake === undefined ? object.children : object.awake();'],
+ [/(function renderObject\( object, camera, shadowCamera, light, type \)[\s\S]*?)const children = object\.children;/,'$1const children = object.awake === undefined ? object.children : object.awake();']
 ];
 /** The text of three.module.js with that changed, for tools/build.mjs and tools/fps.mjs. */
 export function plainCaches(text){
