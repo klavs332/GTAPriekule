@@ -28,6 +28,7 @@ import {hiddenTime,loadSays} from './load-time.js';
 import {perf} from './perf-log.js';
 import {perfPanel} from './perf-panel.js';
 import {hitchCount,sendHitches} from './hitch-count.js';
+import {pictureBack} from './webgl.js';
 import {missions,errands,from,baked,delivery,better,MISSIONS} from './missions.js';
 import {eggs,pick} from './dialogue.js';
 import {updates} from './updates.js';
@@ -1488,6 +1489,19 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
    $('refreshGame').onclick=$('outdatedGo').onclick=()=>{if(!story.active&&!film.active)savePosition();home()};
  });
 }
+/** A computer whose browser gives no 3D view, mostly because the graphics driver has just failed. The game waits and loads itself again. */
+async function noPicture(){
+ if(recovering)return;recovering=true;
+ const say=text=>{document.body.classList.add('failed');$('load').hidden=false;$('status').textContent=text};
+ const byHand='Aizver visus pārlūka logus un atver spēli no jauna. Ja nepalīdz, pārlūka iestatījumos ieslēdz grafikas paātrinājumu vai pārstartē datoru.';
+ const KEY='priekule.3d';let last=0;try{last=Number(sessionStorage.getItem(KEY))||0}catch{}
+ // It has just loaded itself again and there is still no picture: not for ever.
+ if(Date.now()-last<60000)return say('Pārlūks nedod 3D skatu. '+byHand);
+ say('Videokarte pārstāja atbildēt, un pārlūks uz brīdi izslēdza 3D skatu. Spēle pati mēģina vēlreiz, tas var ilgt līdz 3 minūtēm. Negribi gaidīt? Aizver visus pārlūka logus un atver spēli no jauna.');
+ if(!await pictureBack())return say('3D skats neatgriezās. '+byHand);
+ try{sessionStorage.setItem(KEY,Date.now())}catch{}
+ restart();
+}
 function fail(error){
  // A picture that does not come tells an event without a message.
  const text=error?.message||'';
@@ -1495,6 +1509,7 @@ function fail(error){
   console.error(error);
   return pictureLost();
  }
+ if(!touch&&!xbox&&/creating WebGL context/i.test(text)){console.error(error);return void noPicture()}
  document.body.classList.add('failed');
  $('load').hidden=false;$('status').textContent=(xbox?'':touch?'Telefonā neizdevās palaist spēli. Aizver citas cilnes un atver lapu vēlreiz. Ja tā ir atvērta Facebook vai Messenger, atver to Safari vai Chrome. '
   :'Neizdevās palaist 3D skatu. Atver failu pārlūkā Chrome vai Edge ar ieslēgtu grafikas paātrinājumu. ')+text;

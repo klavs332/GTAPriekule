@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {isXbox} from '../src/xbox.js';
 import {graphicsKinds,isIOS17} from '../src/graphics-choice.js';
-import {gameContext} from '../src/webgl.js';
+import {gameContext,drawsAgain,pictureBack} from '../src/webgl.js';
 import {below,builtIn,hdFor,fallAt,newerPhone,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,plusFor,slowWatch,wellWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
 const android={touch:true,agent:'Mozilla/5.0 (Linux; Android 10; K) Chrome/140',memory:8,cores:8,now:1e12};
 test('an ordinary Android phone gets the middle level',()=>{
@@ -168,3 +168,10 @@ test('a phone put to the cheapest graphics shows once in three weeks that it can
  assert.equal(run(now-20*day,1/60,true),0);assert.equal(run(now-22*day,1/60,true),1);
  // The next failure after such a try counts as the second one: the whole week.
  const kept=now-7*day,again=fallAt(kept,now+1e6);assert.equal(again,now+1e6)});
+
+test('a computer waits for the 3D view the browser has taken away, but not for ever',async()=>{
+ let asked=0,slept=0;const sleep=async ms=>{slept+=ms};
+ assert.equal(await pictureBack({draws:()=>++asked===4,sleep}),true);assert.equal(slept,20000);
+ slept=0;assert.equal(await pictureBack({draws:()=>false,sleep}),false);assert.equal(slept,180000);
+ assert.equal(drawsAgain(()=>({getContext:()=>null})),false);assert.equal(drawsAgain(()=>({getContext(){throw Error()}})),false);
+ let freed=0;assert.equal(drawsAgain(()=>({getContext:()=>({isContextLost:()=>false,getExtension:()=>({loseContext(){freed++}})})})),true);assert.equal(freed,1)});
