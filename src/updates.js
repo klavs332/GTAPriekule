@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.377',date:'27.12.2026.',title:'Telefonā angārs atveras bez sastinguma',changes:[
+  ['Angārs telefonā',
+   'Pirmoreiz atverot angāru telefonā, spēle vairs nesastingst: izvēlne strādā uzreiz, un angārs parādās pēc brīža']
+ ]},
  {version:'0.376',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
