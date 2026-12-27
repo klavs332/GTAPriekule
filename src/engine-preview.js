@@ -35,8 +35,8 @@ export const voices=[
 // A high-overlap cam on the C5 only. Weak burns at idle alternate with recovery under load.
 const v8=voices.find(v=>v.id==='c5');
 export const cammed={...v8,id:'c5-cam',top:8000,engine:{...v8.engine,idle:905},
- sound:{...v8.sound,idleFuel:.095,rasp:.34,pulse:{...v8.sound.pulse,pump:.17},
- uneven:{...v8.sound.uneven,cycle:.115},pipe:{...v8.sound.pipe,dull:3550}}};
+ sound:{...v8.sound,idleFuel:.055,rasp:.4,pulse:{fall:[58,47],rise:[7,5.8],pump:.11},
+ uneven:{...v8.sound.uneven,cycle:.115},pipe:{...v8.sound.pipe,dull:4250}}};
 
 const duration=spec=>spec===cammed?13.95:11.5;
 // A blip, a pull through two shifts and engine braking. One block per step for live playback.
@@ -59,8 +59,9 @@ export function* audition(spec,rate){
    phase+=turn*128/rate*(3.25+.29*Math.sin(elapsed*6.8)+.22*Math.sin(elapsed*11.4));
    // A quick recovery followed by a longer coast. Smooth both ends of each stroke.
    const cycle=phase/turn%1,rise=.26,x=cycle<rise?cycle/rise:(1-cycle)/(1-rise);
-   const recovery=Math.max(0,Math.cos(phase-turn*rise*.45)+.23);
-   charge=blend*recovery*.36*(1+.19*Math.sin(phase*.47));
+   // A tight burst of strong fires, then quieter pumping between bursts.
+   const recovery=Math.max(0,Math.cos(phase-turn*rise*.46));
+   charge=blend*recovery**3*.76*(1+.14*Math.sin(phase*.47));
    surge=blend*(118*(2*x*x*(3-2*x)-1)+19*Math.sin(phase*.53));
   }
   Object.assign(core.want,{rpm:rpm+surge,load:load+charge,boost,fuel:load<.02&&rpm>1900?0:1});
