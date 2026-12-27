@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.396',date:'27.12.2026.',title:'Mākoņa testi sadalīti vienmērīgāk',changes:[
+  ['Mākoņa testi sadalīti vienmērīgāk',
+   'ultra_test pilsētu būvē četros gadalaikos. Agrāk visi četri gāja vienā mašīnā reizē (vidēji 141 s), tagad katrs ir savs tests un tos var sadalīt pa mašīnām']
+ ]},
  {version:'0.395',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
