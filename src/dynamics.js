@@ -76,6 +76,11 @@ const FEATHER={off:.45};
 // would never break the tyres loose. He then gives the engine what it needs, from `hold` of the pedal in a slide and from `start`
 // before it, fully `over` later, once the stick is `turn` of the way over, or a real wheel `wheel` of what the tyres can use. The wheels spin less for it, down to `least` of the full pedal's.
 const PART={hold:.42,start:.52,over:.12,turn:.75,wheel:.5,least:.6,rise:.12};
+// Rear-wheel drive on keys or a gamepad, from a doughnut one way straight into one the other way with the foot still down. With the
+// wheels singing the tail would never let go of the old way. Once he has steered against the slide for `wait` seconds he eases off over
+// `rise` more, to `least` of the wheelspin, until the car is within `far` radians of straight, and then the revs climb again. For the
+// new ring, until the wheel has been straight for `stay` seconds, the tail may come right round from `ring` m/s more, so it is as tight as the old one.
+const FLIP={wait:.12,rise:.12,least:.3,far:.3,ring:2,stay:.4};
 // A real wheel has no seat to feel the tail with, so with rear-wheel drive he is helped a little. Once the tail is, or in `feel` seconds
 // will be, farther out than `from` radians (slow, faster than `ring` m/s), the front wheels turn `steer` of the rest towards the slide by
 // themselves, `most` radians at the utmost. Only while the tail still runs away, faster than `runs[0]` rad/s and fully at `runs[1]`, he also
@@ -88,7 +93,7 @@ function punch(spec){
  return watts.get(spec);
 }
 const fresh=(id,spec)=>({id,v:0,wf:0,wr:0,af:0,ar:0,ax:0,ay:0,throttle:0,brake:0,demand:0,close:1,next:0,ring:0,aft:false,
- ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,nmF:0,nmR:0,absF:1,absR:1,absOn:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,drift:0,thrown:false,flung:false,push:0,lever:0,far:0,alert:0,
+ ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,nmF:0,nmR:0,absF:1,absR:1,absOn:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,drift:0,thrown:false,flung:false,push:0,flip:0,again:0,lever:0,far:0,alert:0,
  engine:{rpm:spec.engine.idle,gear:0,shift:0,throttle:0,load:0,boost:0,cutting:false,limiting:false,time:0,events:[]},
  body:{roll:0,pitch:0,heave:0}});
 
@@ -214,7 +219,11 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const aft=p.ring>(p.aft?0:.5);if(aft!==p.aft){p.aft=aft;p.lock=false} // the engine meets the other axle through the clutch
  const burn=spins?p.ring?spins:null:spec.drive==='rear'&&!snow&&!loose&&felt>.3&&!c.braking&&spec.driver.burn||null;
  const sings=spins?p.ring:burn?clamp(Math.max(Math.abs(turn),own?Math.abs(slipping)*4:0)*1.6-.2,0,1):0;
- const angle=burn?burn.angle[1]+(burn.angle[0]-burn.angle[1])*clamp((burn.ring-speed)/4,0,1):0;
+ const flips=spec.drive==='rear'&&!own&&!input.racing&&!input.patrol&&!input.hand&&!c.braking&&!revving&&u>-1&&speed>1&&felt>.3&&Math.abs(turn)>.7&&turn*slipping>.1;
+ p.flip=flips?Math.min(1,p.flip+dt):Math.max(0,p.flip-dt*4);
+ const flip=flips?clamp((p.flip-FLIP.wait)/FLIP.rise,0,1)*clamp((Math.abs(slipping)-.1)/FLIP.far,0,1):0;
+ p.again=!input.forward||input.hand?0:flip?FLIP.stay:turn?p.again:Math.max(0,p.again-dt);
+ const angle=burn?burn.angle[1]+(burn.angle[0]-burn.angle[1])*clamp((burn.ring+(p.again?FLIP.ring:0)-speed)/4,0,1):0;
  // Rear- or four-wheel drive sideways, on any ground: from the pull at the handbrake until a moment after the slide, from one bend to the next, he keeps the engine
  // in its power. `drift` is what is left of that moment. The computer lifts off to catch a slide, so not in his car, nor in that of the police.
  // In a tight bend at walking pace the middle of the car goes sideways too, but its rear wheels roll or are pushed the other way. That is no slide.
@@ -320,7 +329,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   // With the wheels spinning up he eases off. Steering into it means he wants the
   // slide: then much later, unless the angle grows too large.
   // Holding a slide with four driven wheels he keeps his foot down: `rev` m/s more, so the engine revs out.
-  const D=play||spec.driver,free=(1+.26*iceGas)*meant*saved*(p.flung?D.fling*(1+ground.soft)/2+Math.max(0,-u):
+  const D=play||spec.driver,free=(1+.26*iceGas)*meant*saved*(1-flip*(1-FLIP.least))*(p.flung?D.fling*(1+ground.soft)/2+Math.max(0,-u):
    sings?(D.slide+(burn.rev-D.slide)*sings+T.along*Math.abs(u)*1.2)*clamp(1-(Math.abs(slipping)-1)/.4,burn.floor,1):((turn?D.slide+(play?play.rev*p.hold:0):sideways?D.slide*.2:D.spin)+T.along*Math.abs(u)*1.2)*(1+ground.soft)/2*clamp(1.75-Math.abs(slipping)*2,.12+(digs?SLIDE.foot*clamp((SLIDE.far-Math.abs(slipping))/.25,0,1):0),1));
   // After revving far too high at the lights he has no feel for the wheels until they grip.
   const start=p.start,wild=start?.how==='red';

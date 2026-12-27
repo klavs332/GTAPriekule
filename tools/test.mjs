@@ -1529,6 +1529,17 @@ test('Rear-wheel drive cuts tight doughnuts on asphalt with the engine singing',
     assert.ok(sum/n>.75,kind+' revs '+(sum/n).toFixed(2));assert.ok(size<13&&!back,kind+' '+size.toFixed(1)+' m, back '+back);
   }
 });
+test('On the keys a rear-wheel drive car goes from one doughnut straight into the other way round, over and over',t=>{
+  for(const kind of ['bmw','e91','e46t','e36','e39','e90','m4']){
+    const r=rig(kind),{c}=r,cut=specs[kind].engine.limiter.cut;r.run('wd',3);
+    for(const [keys,way] of [['wa',-1],['wd',1],['wa',-1]]){
+      let turned=0,out=0,fast=0,revs=0,n=0;
+      r.run(keys,7,(c,t)=>{if(!turned&&c.turn*way>.3)turned=t;if(!out&&c.slip*way<-.5&&c.turn*way>0)out=t;if(t>5){fast=Math.max(fast,Math.abs(kmh(c)));revs+=c.engine.rpm/cut;n++}});
+      const what=`${kind} ${keys}: turns after ${turned.toFixed(1)} s, sideways after ${out.toFixed(1)} s, then ${fast.toFixed(0)} km/h at ${(revs/n*100).toFixed(0)} % of the revs`;
+      t.diagnostic(what);assert.ok(turned&&turned<1.5&&out&&out<2.7&&fast<24&&revs/n>.6,what);
+    }
+  }
+});
 test('Rear-wheel drive keeps the engine in its power sideways, also after a shove from another car',t=>{
   const keys=c=>{const a=-c.slip*57.3;return 'w'+(a<24?'d':a>38?'a':'')};
   for(const snow of [false,true])for(const kind of ['bmw','e91','e46t','cls500','e36','e39'])for(const from of [40,60,80,100]){
