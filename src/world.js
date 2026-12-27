@@ -805,7 +805,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    const work=gradual(stranger(next));while(!work.work(left()))yield true;
    const auto=work.made,ready=prepare(auto.group,false);
    yield;while(!ready())yield true;
-   auto.dispose();yield;
+   known.add(next);auto.dispose();yield;
   }
  }
  /**
@@ -941,7 +941,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   reel=next;orbit=lift=0;drag=null;inspecting=showing=false;mirrorTime=Infinity;post.lens=next?next.lens:seat.curve?lens:null;
  }
  let before=0;
- return {basicView,/** The player looks at his car from all sides. */get looking(){return inspecting},/** Below 1 a leap is shown in slow motion. */get rate(){return leap.rate},film,bend:shown.bend,seat:()=>auto,peer:id=>company.shape(id),
+ return {basicView,/** The player looks at his car from all sides. */get looking(){return inspecting},/** On a computer: he drives before the shaders of all the other cars are there. */get early(){return !touch&&!xbox&&!light&&known.size<outfits.length},/** Below 1 a leap is shown in slow motion. */get rate(){return leap.rate},film,bend:shown.bend,seat:()=>auto,peer:id=>company.shape(id),
   /** Into the driver's seat for the race after a scene, and out of it again to the view the player had. */
   sit(on){if(on)mode=1;else if(before!==null)mode=before;if(!on)before=null},
   crash,overturn,crashHits:accident.hits,crashRunUp:accident.runUp,get crashing(){return accident.progress},wreck,

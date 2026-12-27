@@ -29,9 +29,12 @@ test('Every long frame is counted with what it was busy with',()=>{
   assert.deepEqual(sums.p[0].slice(0,2),[120,-180]);assert.equal(count.take(),null,'it begins again from nothing')});
 test('A new shader is told with what he was doing, and whether it was one or a whole town',()=>{
   const {count,frame,run}=bench();run(200);
-  const add=(n,task)=>{frame(({spent,renderer})=>{count.where(0,0,task);for(let i=0;i<n;i++)renderer.info.programs.push({});spent(90)});run(50)};
-  add(1);add(60,'apskate');add(2,'aina');run(1200);
-  assert.deepEqual(Object.fromEntries(count.take().c.map(([k,n])=>[k,n])),{'jauns šeideris':1,'jauns šeideris, aina':1,'jauns šeideris, daudz, apskate':1})});
+  const add=(n,task,early,name)=>{frame(({spent,renderer})=>{count.where(0,0,task,early);for(let i=0;i<n;i++)renderer.info.programs.push({name,type:'MeshPhongMaterial'});spent(90)});run(50)};
+  add(1);add(60,'apskate',false,'paint');add(2,'aina',true,'kit_<b>&'+'x'.repeat(50));run(1200);
+  const names=Object.fromEntries(count.take().c.map(([k,n])=>[k,n]));
+  assert.deepEqual(names,{'jauns šeideris, Phong':1,'jauns šeideris, daudz, apskate, paint':1,['jauns šeideris, aina, agri, kit  b  '+'x'.repeat(10)]:1});
+  // The server throws the whole report away for one name it does not take.
+  for(const k of Object.keys(names))assert.match(k,/^[\p{Ll}\p{Lu}\d .,-]{1,60}$/u)});
 test('A menu, a slow computer and a sleeping one are no hitches',()=>{
   const {count,frame,run,skip}=bench(33);run(400);count.rest();skip(4000);run(400);skip(60000);run(300);
   const sums=count.take();assert.deepEqual(sums.c,[]);assert.ok(sums.s<40)});
