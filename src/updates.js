@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.415',date:'27.12.2026.',title:'Pēc Priekules atklājas trīs Vaiņodes bosi',changes:[
+  ['Vaiņodes bosi',
+   'Pēc uzvaras pār Baronu melnajā sarakstā atklājas Vaiņode un trīs jauni bosi',
+   'Ralfs brauc ar BMW M4, Skaidrīte ar Corvette, Komandieris ar G63 Brabus, kam ir ap 1300 ZS',
+   'Sešas jaunas trases pa Vaiņodes ielām: apļi, divi sprinti un trīs dragi',
+   'Balvā 7500, 9500 un 14 000 €, un pēc Komandiera tu esi Vaiņodes karalis']
+ ],tip:'pirms Skaidrītes draga sataisi Corvette vai G63.'},
  {version:'0.414',date:'27.12.2026.',title:'“Seko līderim” tagad ir “Duelis”',changes:[
   ['“Seko līderim” tagad ir Duelis',
    'Sacīkšu veidu “Seko līderim” visur spēlē sauc Duelis, noteikumi ir tie paši',
