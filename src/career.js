@@ -61,7 +61,7 @@ export const events=[
  {id:'piecas',by:'velta',type:'sprints',night:true,name:'Piecas ielas',level:'Nakts · nelegāli',talk:'nakts',after:0,prize:400,again:250,lost:40},
  {id:'kiwi',by:'velta',type:'aplis',name:'Kiwi aplis',level:'3 apļi · dienā un naktī',talk:'diena',after:0,prize:400,again:250,lost:40},
  {id:'radars1',by:'eduards',type:'radars',name:'Radaru skrējiens',level:'Dienā un naktī',talk:'radari',after:0,prize:450,again:270,lost:45},
- {id:'kartupeli',by:'eduards',type:'sprints',name:'Kartupeļu ceļš',level:'Dienā un naktī',talk:'diena',after:0,prize:400,again:250,lost:40},
+ {id:'uguns',by:'eduards',type:'sprints',name:'Uguns līkumi',level:'Dienā un naktī',talk:'diena',after:0,prize:400,again:250,lost:40},
  {id:'drifts1',by:'eduards',type:'drifts',name:'Drifts 1',level:'Dienā un naktī',talk:'drifti',after:0,prize:350,again:210,lost:40},
  {id:'diena1',name:'Pirmais izaicinājums',level:'Dienā un naktī',talk:'diena',after:0,prize:250,again:200,lost:40},
  {id:'vecpils',type:'aplis',name:'Vecpils autokross',level:'3 apļi pa mālu',away:true,talk:'diena',after:0,prize:450,again:300,lost:50},

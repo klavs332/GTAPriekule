@@ -12,7 +12,7 @@
 // The strangers of the ordinary races need no row: they come in cars as quick as the player's, see src/field.js.
 import fs from 'node:fs';
 import {spawn} from 'node:child_process';
-const GOAL={arvids2:1,anda2:.99,ligonis2:.98,gatis2:.975,barons2:.97},SNOW={arvids:1.04,arvids2:1.08,eduards:.98,gatis2:1.04,barons2:1.03}; // SNOW: upgrades help little on snow, so there he gives a little away. Mārtiņš meets somebody new on bare tyres, for whom studs are still too dear
+const GOAL={arvids2:1,anda2:.99,ligonis2:.98,gatis2:.975,barons2:.97},SNOW={arvids:1.04,arvids2:1.08,eduards:1.04,gatis2:1.04,barons2:1.03}; // SNOW: upgrades help little on snow, so there he gives some away. Mārtiņš meets somebody new on bare tyres, for whom studs are still too dear
 const one={turbo:true,sprauslas:true},two={hibrids:true,lielsprauslas:true,stage2:37};
 const AIM={arvids:['golf3',{},1.05],velta:['golf3',{...one,ecu:12},1.07],eduards:['bora',{...one,ecu:10},1.04],anda:['golf',{...one,ecu:10},1.02],eriks:['e91',{ecu:10},1.01],tomass:['e91',{ecu:10},1.015],
  gatis:['e46t',two,1.005],klavs:['s4',{...one,ecu:15},.985],barons:['s4',{...one,ecu:15},.985]},OWN=.15,WHITE=.5,CLUMSY=.62; // CLUMSY: how much more careful than his own pace he may get, his strong car makes up for it
