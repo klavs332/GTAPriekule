@@ -4,7 +4,7 @@ import {town,places,car,route,points,closest,overlaps,aabb,onAirfield,airfieldBo
 import {airfieldPads,airfieldStart,runway,runwayWidth,runwayLength} from './airfield.js';
 import {grid,joker} from './ligo.js';
 import {clamp} from './height.js';
-import {extent,photoEast} from './extent.js';
+import {extent,photoEast,inBunka} from './extent.js';
 import {calm} from './device.js';
 import {drawSign,signSVG} from './race-kinds.js';
 import {wayTo} from './routes.js';
@@ -335,7 +335,10 @@ export function cartography(go,host){
    const c=big.getContext('2d');
    c.scale(dpr,dpr);c.translate(w/2,h/2);
    c.save();c.scale(scale,scale);c.translate(-x,-z);
-   c.fillStyle=far;c.fillRect(x-w/scale,z-h/scale,2*w/scale,2*h/scale);c.fillStyle=land;c.fillRect(X0,Z0,X1-X0,Z1-Z0);
+   c.fillStyle=far;c.fillRect(x-w/scale,z-h/scale,2*w/scale,2*h/scale);c.fillStyle=land;
+   c.fillRect(-3700,-4100,X1+3700,Z1+4100);
+   c.fillRect(X0,Z0,-3000-X0,-4500-Z0);
+   c.fillRect(-3700,-4500,700,400);
    {const g=scale>.6?100:500,a=x-w/2/scale,b=z-h/2/scale;c.fillStyle='#ffffff0d';for(let q=Math.ceil(a/g)*g;q<a+w/scale;q+=g)c.fillRect(q,b,1/scale,h/scale);for(let q=Math.ceil(b/g)*g;q<b+h/scale;q+=g)c.fillRect(a,q,w/scale,1/scale)}
    roads(c,x,z,w/(2*scale),h/(2*scale),scale,true);line(c,scale);
    if(trace?.length>1&&!course){stroke(c,trace,ink,9/scale);stroke(c,trace,'#ff5f1f',5/scale)}
@@ -485,6 +488,11 @@ export function cartography(go,host){
    pick(under(e.offsetX-w/2,e.offsetY-h/2,e.pointerType==='touch'));
  };
  const names=Object.keys(streetLengths);
+ const bunkaStreets=new Map();
+ for(const r of town.roads)if(r.w>4&&inBunka(...r.p[0])&&r.name.endsWith(' iela')){
+   const [x,z]=r.p[Math.floor(r.p.length/2)],name='Bunka, '+r.name;
+   bunkaStreets.set(name,{name,x,z});
+ }
  const address=$('address'),namesByKey=new Map();
  const normalize=s=>s.toLowerCase().replace(/,/g,' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+iela\s+/,' ').replace(/\s+/g,' ');
  const sort=new Intl.Collator('lv',{numeric:true});
@@ -498,6 +506,7 @@ export function cartography(go,host){
    const found=[],add=(t,run)=>{const n=normalize(t.name),i=n.indexOf(want);if(i>=0)found.push({name:t.name,kind:(t.what||titles[t.kind])+(t.shut?', slēgta':''),run:run||(()=>pick(t,true)),rank:i===0?0:n[i-1]===' '?1:2})};
    for(const kind of Object.keys(titles))for(const t of items(kind))add(t);
    for(const name of names)if(streetStart(name)){const p=streetStart(name);add({name,what:'Iela · '+Math.round(streetLengths[name])+' m',x:p.x,z:p.z,run:()=>go(p)})}
+   for(const p of bunkaStreets.values())add({...p,what:'Iela',run:()=>go(p)});
    found.sort((a,b)=>a.rank-b.rank);
    if(/\d/.test(want)||found.length<7)for(const [n,name] of namesByKey)if(n.startsWith(want)&&found.length<40)found.push({name,kind:'Adrese',run:()=>drive(name)});
    return found.slice(0,7);
@@ -546,7 +555,7 @@ export function cartography(go,host){
  }
  /** The whole town, or both the car and the goal. */
  function whole(){
-   if(!goal&&car.x>photoEast)return aside({x:car.x,z:car.z,zoom:1.6});
+   if(!goal&&(car.x>photoEast||inBunka(car.x,car.z)))return aside({x:car.x,z:car.z,zoom:1.6});
    if(!goal)return aside(car.z>-2500&&car.x>-1500?{x:500,z:-575,zoom:.9}:{x:(X0+X1)/2,z:(Z0+Z1)/2,zoom:ALL});
    return aside({x:(goal.x+car.x)/2,z:(goal.z+car.z)/2,zoom:clamp(Math.min(4200/(Math.abs(goal.x-car.x)*1.35+1),4050/(Math.abs(goal.z-car.z)*1.35+1)),ALL,7)});
  }

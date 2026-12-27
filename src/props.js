@@ -7,6 +7,7 @@ import {mound} from './jump.js';
 import { level, poor, ultra } from './device.js';
 import { signArt } from './sign-art.js';
 import {vainodeSigns} from './vainode-signs.js';
+import {bunkaSigns} from './bunka.js';
 import {knivereSigns} from './north-signs.js';
 import { BOARD, CONCRETE, LOG, PAINT, PLAIN, ZINC, clearPane, grained, grainOf, surfaceOf, weathered } from './street-surface.js';
 import { cutWire, hangWire, wireList, wireMesh } from './wires.js';
@@ -510,6 +511,7 @@ export function props(scene,town,compact=false) {
   gravelStops({site,stop,beam});
   airfieldProps({batch,vec,obstacle});
   vainodeSigns({signpost,box,free,reserve,print});
+  bunkaSigns({signpost,box,free,reserve,print});
   knivereSigns({signpost,sign,nameplate,free,reserve});
   // Both crossings at Galvenā / Aizputes. The backing boards stand
   // beyond the paved apron so a falling post takes both faces with it.

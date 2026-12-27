@@ -26,14 +26,14 @@ TILES = [dict(name=f"3141-{1 if n < 255 else 2}4-{n % 5 + 1}{e % 5 + 1}",
               e=e * 1000, n=n * 1000) for n in range(253, 257) for e in range(366, 370)]
 
 
-def raster(tile):
+def raster(tile, work=WORK):
     """1 m grids, rows running north to south, in the same format as lidar.py."""
     name, e, n = tile["name"], tile["e"], tile["n"]
-    las = WORK / "las" / (name + ".las")
-    terrain = WORK / "dtm" / (name + ".f32")
-    canopy = WORK / "canopy" / (name + ".f32")
+    las = work / "las" / (name + ".las")
+    terrain = work / "dtm" / (name + ".f32")
+    canopy = work / "canopy" / (name + ".f32")
     if not las.exists():
-        url = f"https://s3.storage.pub.lvdc.gov.lv/lgia-opendata/las/3141/{name}.las"
+        url = f"https://s3.storage.pub.lvdc.gov.lv/lgia-opendata/las/{name[:4]}/{name}.las"
         part = las.with_suffix(".part")
         urlretrieve(url, part)
         part.replace(las)
@@ -63,40 +63,42 @@ def raster(tile):
     print(name, "ground", ground.min(), ground.max(), "holes", round(holes.mean(), 3), flush=True)
 
 
-def mosaic(folder):
-    full = np.empty((4000, 4000), np.float32)
-    for tile in TILES:
-        x = tile["e"] - E0 - X0
-        z = N0 - tile["n"] - 1000 - Z0
-        path = WORK / folder / (tile["name"] + ".f32")
+def mosaic(folder, tiles=TILES, west=366000, north=257000, size=4000, work=WORK):
+    full = np.empty((size, size), np.float32)
+    for tile in tiles:
+        x = tile["e"] - west
+        z = north - tile["n"] - 1000
+        path = work / folder / (tile["name"] + ".f32")
         full[z:z+1000, x:x+1000] = np.fromfile(path, "<f4").reshape(1000, 1000)
     return full
 
 
-def terrain():
+def terrain(tiles=TILES, work=WORK, grid=mosaic, name="vainode"):
     for folder in ("las", "dtm", "canopy"):
-        (WORK / folder).mkdir(parents=True, exist_ok=True)
-    (WORK / "tiles.json").write_text(json.dumps(TILES))
+        (work / folder).mkdir(parents=True, exist_ok=True)
+    (work / "tiles.json").write_text(json.dumps(tiles))
     with ThreadPoolExecutor(4) as pool:
-        list(pool.map(raster, TILES))
+        list(pool.map(lambda t: raster(t, work), tiles))
     # Centre each 8 m square on its grid point and smooth away short dips.
-    bins = np.pad(mosaic("dtm"), 4, mode="edge").reshape(501, 8, 501, 8)
+    dtm = grid("dtm")
+    n = len(dtm) // 8 + 1
+    bins = np.pad(dtm, 4, mode="edge").reshape(n, 8, n, 8)
     heights = nd.gaussian_filter(np.median(bins, axis=(1, 3)), .75)
     assert 0 < heights.min() < heights.max() < 200
     print("Terrain in metres:", heights.min(), heights.max())
-    np.rint(heights * 25).astype("<u2").tofile("data/vainode_land.bin")
+    np.rint(heights * 25).astype("<u2").tofile(f"data/{name}_land.bin")
 
 
-def trees():
+def trees(name="vainode", grid=mosaic, x0=X0, z0=Z0):
     """Detect crown tops on the complete 1 m raster, across all tile seams."""
-    town = json.loads(Path("data/vainode.json").read_text(encoding="utf-8"))
-    houses = json.loads(Path("data/vainode_houses.json").read_text(encoding="utf-8"))
-    crowns = mosaic("canopy")
+    town = json.loads(Path(f"data/{name}.json").read_text(encoding="utf-8"))
+    houses = json.loads(Path(f"data/{name}_houses.json").read_text(encoding="utf-8"))
+    crowns = grid("canopy")
     # Reject isolated posts and wires. A crown has foliage at least 3 m across.
     full = nd.binary_opening(crowns > 2, np.ones((3, 3)))
     peaks = (crowns >= 4) & (crowns <= 45) & (crowns == nd.maximum_filter(crowns, 5))
     rows, cols = np.nonzero(peaks & nd.binary_dilation(full))
-    points = s.points(X0 + cols + .5, Z0 + rows + .5)
+    points = s.points(x0 + cols + .5, z0 + rows + .5)
     # Match the widened asphalt in road-width.js and leave space for the sidewalk.
     width = dict(primary=9.4, secondary=9, unclassified=7.4, residential=7.4, living_street=5.4)
     roads, blocked = [], []
@@ -123,7 +125,7 @@ def trees():
     # Several nearly equal maxima may be part of a single broad crown.
     # Start with the tallest and discard lower neighbours within its radius.
     indices = np.flatnonzero(selected)
-    sites = np.column_stack((cols[indices] + X0 + .5, rows[indices] + Z0 + .5))
+    sites = np.column_stack((cols[indices] + x0 + .5, rows[indices] + z0 + .5))
     tree = cKDTree(sites)
     free = np.ones(len(indices), bool)
     kept = []
@@ -135,7 +137,7 @@ def trees():
         free[tree.query_ball_point(sites[k], max(3.5, .22 * h))] = False
     kept.sort()
     print(len(kept), "trees")
-    Path("data/vainode_trees.json").write_text(json.dumps(kept, separators=(",", ":")))
+    Path(f"data/{name}_trees.json").write_text(json.dumps(kept, separators=(",", ":")))
 
 
 if __name__ == "__main__":

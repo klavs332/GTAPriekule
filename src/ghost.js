@@ -1,3 +1,4 @@
+import {validPosition} from './extent.js';
 import {wrap} from './town.js';
 // The player's best winning run of each race, driven again beside them. Only poses are
 // kept: whole numbers, each the difference from the one before, so a run is some 15 kB.
@@ -19,7 +20,7 @@ export function unpack(text,length){
  const last=[0,0,0,0,0],poses=[];
  for(let k=0;k<count;k++){
   const p=last.map((v,i)=>(last[i]=v+o.n[k*5+i])/SCALE[i]);
-  if(p[0]< -6000||p[0]>7800||Math.abs(p[1])>6000||Math.abs(p[3])>120)return null;
+  if(!validPosition(p[0],p[1])||Math.abs(p[3])>120)return null;
   poses.push(p);
  }
  return {time:o.time,length,poses};
