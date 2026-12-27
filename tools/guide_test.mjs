@@ -36,6 +36,12 @@ test('Līgo starts off Dārza iela, with clear lanes, separate forks and one fin
   const edge=edges.find(e=>e.bank===bank&&e.line.length>25);
   assert.ok(blocked(...edge.line[15],.3));
  }
+ // The outside of the joker rejoins the main lap without a gap or an end stop.
+ const tyres=edges.filter(e=>!e.bank).flatMap(e=>[e.line[0],e.line.at(-1)]);
+ for(const {bank,line} of edges)if(bank){
+  for(const end of [line[0],line.at(-1)])assert.ok(tyres.includes(end),'open bank at '+end);
+ }
+ assert.ok(blocked(2217.46,-1272.25,.3),'gap at the joker exit');
 });
 
 test('The arrows lie on the road, just above the ground, on every course',()=>{
