@@ -109,9 +109,11 @@ Pievieno pulti un nospied jebkuru pogu. Der Xbox, PlayStation un citas pultis, k
 | View | Create vai Share | Karte | Aizvērt karti |
 | RS (piespiest labo sviru) | R3 | Skats atpakaļ, kamēr tur | |
 | Menu | Options | Pauze | Aizvērt izvēlni |
-| Labā svira | Labā svira | | Ritināt |
+| Labā svira | Labā svira | Pagriezt kameru un mainīt skata augstumu | Kartē pārvietot tēmekli, citur ritināt |
 
 Pogas var mainīt: **Opcijas** → **Vadība** → **Spēļu pults**, izvēlies pogu sarakstā un nospied jaunu uz pults. Tā pati poga to noņem, Menu atceļ. Arī te katrai darbībai var būt divas, un aizņemta poga samainās vietām. Brīvs ir arī kreisās sviras spiediens (LS) un trīs darbības bez parastās pogas: kārbas maiņa, stāvoša auto apskate un rādītāju paslēpšana. Stūre vienmēr ir kreisā svira, pauze ir Menu, un izvēlnēs pogas nemainās. Darbību sarakstu nosaka `src/pad-binds.js`.
+
+Kartē ar labo sviru virzi tēmekli. Pie malas karte pabīdās. Ar ✕ (Xbox A) atver vietas kartīti, ar kreiso sviru vai virzienu pogām atgriezies pie izvēlnes. Braucot atlaid labo sviru, lai kamera atgrieztos sākuma skatā.
 
 Sarakstos (piemēram, ielu izvēlē) pirmais A atver izvēli, krusts maina vērtību, otrais A apstiprina, B atceļ. Vārdu un istabas kodu kopīgai spēlei un adresi kartē joprojām raksta ar tastatūru. Pults vibrē sadursmēs, ja pārlūks un pults to prot.
 
