@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.349',date:'27.12.2026.',title:'Pa V1211 uz Purmsātiem un Mežupes pamatskolas pagalmu un vēl 1 jaunums',changes:[
+  ['Purmsāti un Mežupes pamatskola',
+   'Brauc gar Priekules lidlauku un Jūrniekiem pa V1211. Aiz vecā ceļa gala līdz Purmsātiem ir vēl 2,73 km',
+   'Izbrauc Jauno un Dārza ielu, iegriezies Mežupes pamatskolas pagalmā un izbrauc gar internātu',
+   'Kartē ir 19 Purmsātu adreses un divi jauni starti — 14. Purmsāti un 15. Mežupes pamatskola'],
+  ['Auto uzlabojumi pauzes izvēlnē',
+   'Zem ZS un Nm uzlabojumi sadalīti grupās. Motoru, piekari, bremzes, riteņus un virsbūvi tagad vari atšķirt pēc virsrakstiem un ikonu krāsām']
+ ],tip:'spied M un ieraksti “Mezupes pamatskola”.'},
  {version:'0.348',date:'27.12.2026.',title:'Eduards ir 8. un vēl 1 jaunums',changes:[
   ['8. Eduards un viņa radari',
    'Eduards melnajā sarakstā tagad ir 8., un viņa mīļākais režīms ir Radari',
