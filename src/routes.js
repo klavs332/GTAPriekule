@@ -24,7 +24,7 @@ export const plans=[
  {id:'dzirnavas',name:'Dzirnavu līkumi',about:'Aizputes, Vaiņodes, Dambja un Dzirnavu iela',via:[[-192.21,-509.82],[-288.91,78.4],[44.16,-152.61],[664.64,187.55]],skip:6,length:2342},
  {id:'piecas',name:'Piecas ielas',about:'Skolas, Galvenā, Parka, Raiņa un Aizputes iela',night:true,via:[[1111,-830],[974,-479],[635,-606],[541,-442],[36,-626],[-187,-714],[-184,-857],[-167,-1300]],skip:0,length:1830},
  {id:'kiwi',name:'Kiwi aplis',about:'Raiņa, Tirgoņu, Galvenā un Ķieģeļu iela',via:[[36.41,-626.16],[134.25,-601.75],[323,-527],[384,-698],[137,-740],[36.41,-626.16],[134.25,-601.75]],skip:0,length:920,laps:3},
- {id:'uguns',name:'Uguns līkumi',about:'Baznīcas, Aizputes, Galvenā, Raiņa, Uguns un Tirgoņu iela',via:[[478,-230],[400,-299],[60,-388],[-198,-388],[-187,-714],[-128,-853],[-55,-796],[-21,-681],[36,-626],[160,-603],[222,-703],[384,-698],[323,-527],[863,-249]],skip:0,length:2450},
+ {id:'uguns',name:'Uguns līkumi',about:'Baznīcas, Aizputes, Galvenā, Raiņa, Uguns, Tirgoņu un Parka iela',via:[[477.88,-229.73],[-192.21,-509.82],[-52.98,-722.99],[224.06,-706.62],[541.1,-442.28],[799.79,-912.82]],skip:0,length:2984},
  {id:'diena1',name:'Parka loks',about:'Parka un Brīvības iela',via:[[323,-527],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779]]},
  {id:'diena2',name:'Caur apli uz P135',about:'Aizputes iela, aplis un P135',via:[[-167,-1300],[-190,-612],[-257,-87],[508,195],[1022,180]]},
  {id:'nakts1',name:'Brīvības nakts sprints',about:'Brīvības iela no viena gala līdz otram',night:true,via:[[1549,-1099],[1111,-830],[782,-869],[402,-1169],[-167,-1681]]},
