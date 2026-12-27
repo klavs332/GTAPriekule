@@ -621,7 +621,9 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,pa
     if(/^\/x(box)?\/?$/i.test(url)){res.writeHead(302,{Location:'/?xbox=1&atrs=1'}).end();return}
     if(url==='/health'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,players:[...rooms.values()].reduce((n,r)=>n+r.players.size,0),live:live.count(),races:[...rooms.values()].reduce((n,r)=>n+!!r.meet+(r.runs?.size||0),0),konti:!!data,...req.headers['x-forwarded-for']?{}:{serveris:state()}}));return}
     if(url==='/icon.png'&&page.icon){res.setHeader('Cache-Control','max-age=86400');res.setHeader('Content-Type','image/png');res.end(page.icon);return}
-    if(url==='/manifest.webmanifest'&&page.icon){res.setHeader('Content-Type','application/manifest+json');res.end(req.url==='/manifest.webmanifest?xbox'?XBOX_MANIFEST:MANIFEST);return}
+    if(url==='/manifest.webmanifest'&&page.icon){res.setHeader('Content-Type','application/manifest+json');
+      // Chrome on Android renews the icon on the home screen when its address changes, so the address follows the picture.
+      res.end((req.url==='/manifest.webmanifest?xbox'?XBOX_MANIFEST:MANIFEST).replace('/icon.png','/icon.png?'+assetId(page.icon).slice(0,8)));return}
     // Pages that are still open at the old address keep their connection and their files, only a new visit goes on.
     if(move&&req.headers.host===move.from&&(url==='/'||url==='/Priekule.html'||url==='/parcelt')){
       res.setHeader('Access-Control-Allow-Origin',move.to);res.setHeader('Cache-Control','no-store');
