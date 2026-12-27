@@ -5,6 +5,31 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.435',date:'27.12.2026.',title:'Parka iela no Raiņa līdz Brīvības ielai ir asfaltēta',changes:[
+  ['Parka iela ir asfaltēta',
+   'Priekulē no Raiņa ielas līdz Brīvības ielai grants vietā tagad ir asfalts']
+ ],numbers:[['Asfalts Parka ielas posmā','151 m','500 m']],
+ tip:'izbrauc pa Parka ielu no Raiņa ielas.'},
+ {version:'0.434',date:'27.12.2026.',title:'iPhone kadri iet vienmērīgā ritmā arī tad, ja Safari kādu nokavē',changes:[
+  ['Vienmērīgāka kustība iPhone',
+   'iPhone ar 120 Hz ekrānu kadri iet vienmērīgākā ritmā un spēle mazāk raustās']
+ ]},
+ {version:'0.433',date:'27.12.2026.',title:'Ultra vairs nepaliek graudaina ātrā ekrānā',changes:[
+  ['Ultra vairs nepaliek graudaina',
+   'Ar kadru izvēli “Līdz 140” Ultra un Ultra+ bilde paliek asa, un ēnas un gaismas vairs nepazūd',
+   'Ja gribi pēc iespējas vairāk kadru, izvēlies grafiku “Parasta”']
+ ]},
+ {version:'0.432',date:'27.12.2026.',title:'Tomass ir 6.: savas sacīkstes un cīņa, Ēriks 5',changes:[
+  ['6. Tomass un viņa radari',
+   'Tomass un Ēriks melnajā sarakstā tagad ir divi atsevišķi bosi: Tomass ir 6., Ēriks 5',
+   'Tomasa specialitāte ir radari, un viņam ir četras savas sacīkstes: Lidlauka skrējiens, Bānīša aplis, Drags 7 un Drifts Vaiņode-Smilšu',
+   'Uzvari jebkuras trīs, un Tomass tevi pieņems',
+   'Lidlauka skrējiens ir gara radaru trase: 6,56 km, 11 radari un gabals pa granti',
+   'Bānīša aplis ir divi apļi pa 2,64 km, un gandrīz trešdaļa ir grants',
+   'Drifts Vaiņode-Smilšu ir pirmais drifts pa pilsētas ielām: naktī, bez barjerām un gandrīz viss pa granti',
+   'Pats Tomass brauc Lidlauka skrējienu pretējā virzienā un pēc tam sprintu līdz parkam, kur gandrīz puse ir grants']
+ ],numbers:[['Bosi Priekulē','9','10'],['Pirms Tomasa jāuzvar','2 parastās','3 no viņa 4']],
+ tip:'radaros pēc līkuma katrs km/h dod vairāk punktu, tāpēc no stūra izbrauc ātri.'},
  {version:'0.431',date:'27.12.2026.',title:'Spolēšana uz zāles, skaidrāks bojājumu signāls un piekares nolietojums…',changes:[
   ['Ātrāk pa zāli',
    'Ar pilnu gāzi uz zāles riteņi spolē un motors turas tuvu maksimālajiem apgriezieniem',

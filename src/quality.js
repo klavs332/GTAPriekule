@@ -13,6 +13,8 @@ export const CRISP=1.75;
 export const CLEAR=1.6;
 /** The choice of a computer with a fast screen. Its size is remembered separately. */
 export const FAST=140;
+/** Ultra stays at least this sharp for a fast screen. At half the size with 138 frames a second the picture was grainy; who wants the frames more has the level below. */
+export const FINE=.75;
 /** The choice of a computer that should work less: every other picture of an ordinary screen. */
 export const CALM=30;
 /** A screen of about 90 frames, as many phones of Samsung have. */
@@ -26,8 +28,11 @@ export function pictureFor(level,screen=0,ultra=false,computer=level==='full',pl
  // A computer may go coarser than a phone: its picture is larger.
  const own=plus?{...known,key:known.key+'.plus'}:computer&&level!=='full'?{key:known.key+'.dators',lowest:.55,rate:60}:known;
  if(computer&&screen===CALM)return {...own,key:own.key+'.30',rate:CALM};
- return computer&&screen>66?{...own,key:own.key+'.140',rate:Math.min(FAST,screen)}:own;
+ return computer&&screen>66?{...own,key:own.key+'.140',rate:Math.min(FAST,screen),...ultra&&{lowest:FINE}}:own;
 }
+/** What the screen of an iPhone or iPad really shows, from what was measured. There are only those of 60 and of 120, but Safari tells when it got round to a frame,
+ * not when the screen changed, so players had 62 to 75 for a screen of 60 and 105 for one of 120. In a slow menu it may be far more than 120 as well. */
+export const appleScreen=measured=>measured>90?120:measured?60:0;
 /** Finds out how many frames a second the screen shows. Call while nothing is drawn, as in the menus. */
 export function screenWatch(){
  let last=null,times=[],best=0;
@@ -51,10 +56,11 @@ export function screenWatch(){
  * and so does one of 90, but only when fewer pixels are of no more use (`spent`): half of 90 is a good deal less than half of 120.
  * `last`: the cheapest graphics have nothing lighter below them, so they may go down to 30, also on a screen of 60. For any other level
  * settle() says the same: it was too slow for half a minute, and the lighter one only comes with the next start.
+ * `loose`: the calls of Safari come some milliseconds late now and then. The beat goes on from where the last frame was due, or every late one would shift those after it.
  * `desk`: a computer. A short burst or one late frame in eight is hardly seen there, so it takes more to slow it down, and never below 60.
  */
-export function evenPace(last=false,desk=false){
- let every=1,drawn=null,times=0,late=0;
+export function evenPace(last=false,desk=false,loose=false){
+ let every=1,drawn=null,times=0,late=0,beat=0; // beat: when the last frame was due
  // Many phones change between 90 and 60 by themselves, to save power or for a menu, so the frames tell: null until they have.
  let called=null,full=0,longer=0,ninety=null,quick=false;
  const is90=screen=>ninety??brisk(screen);
@@ -89,7 +95,9 @@ export function evenPace(last=false,desk=false){
    const rate=shows(screen);if(rate===60&&!last)return true;
    const tick=1000/rate,gone=drawn===null?Infinity:now-drawn;
    // A screen measured at 60 in a menu may already be back at 120 or 144. Only skip ticks on purpose.
-   if(every>1&&gone<(every-.5)*tick)return false;
+   if(every>1&&(loose?now-beat:gone)<(every-.5)*tick)return false;
+   // A little of the delay stays, so that the beat follows the screen.
+   if(loose){const over=now-beat-every*tick;beat=every>1&&over<tick?now-over*.9:now}
    drawn=now;if(gone>100)return true;
    held+=gone/1000;times++;if(gone>(every+.5)*tick)late++;
    if(every>1&&held>wait&&times>=90&&late<times*(rate/every<=36?.08:.03)){turn(every-1);return true}

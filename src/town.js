@@ -363,6 +363,7 @@ for(const [x,z,u,v] of [
  [-217.5,-315.5,-232.7,-313.6],[-402.5,89.5,-403,84.2],
  [464.5,-450.5,470.9,-447.4],[471.5,-465.5,479.5,-464],
  [-176.5,-966.5,-175.2,-966],[1005.5,-548.5,1007.9,-546.1],
+ [623.5,-603.5,621.4,-600.9], // beside the footway round the corner of Galvenā iela and Parka iela
  [-346.5,146.5,-349.4,147.2] // behind the hedge of Uzvaras iela 2, not among its parked cars
 ]){
  const tree=town.trees.find(([a,b])=>x===a&&z===b);
