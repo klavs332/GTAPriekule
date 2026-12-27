@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.356',date:'27.12.2026.',title:'Divi jauni roka instrumentāļi braucieniem',changes:[
+  ['Divas jaunas roka starpspēles',
+   'Starp dziesmām tagad skan arī straujie “Grants putekļi” un mierīgākās “Tālās gaismas”. Kopā vēl 76 sekundes mūzikas',
+   'Abus gabalus dzirdēsi, ja skaņu pultī izvēlēsies “Viss” vai “Bez vokāla”']
+ ]},
  {version:'0.355',date:'27.12.2026.',title:'Garāžā auto būvē pa daļām, lai attēls nesastingst un vēl 1 jaunums',changes:[
   ['Garāža bez sastingšanas',
    'Garāžā, apstājoties pie auto, attēls un pogas vairs tik ilgi nesastingst, arī telefonā'],
