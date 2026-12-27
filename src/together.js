@@ -74,10 +74,10 @@ export function nudge(n,way){
 
 /**
  * The invitation, the card where a race is called, the challenge to a drag, and the results. `host`: {$, net, notify, panel, paused, map, metres, clock, sound,
- * free() may he be asked now, start(o) into the race, finished(route,time) he has come home, busy() something at the car already wants the same key,
+ * free() may he be asked now, start(o) into the race, finished(route,time) he has come home, met(o) a race against people has ended, see met() in statistics.js, busy() something at the car already wants the same key,
  * car, carName(kind), money() in his purse, bet(n) puts n euros into it or takes them out and returns the change}.
  */
-export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,start,busy,car,carName,garage,fuel,fill,preload,choose,money,bet,finished=()=>{},studs=()=>{},unasked=()=>{},depart=()=>{},homeward=()=>'',goHome=()=>{},alone=()=>{}}){
+export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,start,busy,car,carName,garage,fuel,fill,preload,choose,money,bet,finished=()=>{},met=()=>{},studs=()=>{},unasked=()=>{},depart=()=>{},homeward=()=>'',goHome=()=>{},alone=()=>{}}){
  let dare=null; // a drag of two that is being agreed on: {no,who:{id,name,kind},euro,ask: it is his turn to answer,first: he has asked for it,at}
  let card=null; // the open card of the stake: {who,answer: it is about `dare`}
  let last=STAKE; // euros he has offered before
@@ -351,6 +351,13 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
   const b=held.get(no);if(!b)return;held.delete(no);
   if(b.euro&&winner!==undefined&&(winner===net.id||!winner))bet(winner?2*b.euro:b.euro);
  }
+ /** Tells the statistics once how race `r` has ended. Before the green light it has not been one. */
+ function tally(r,o={}){
+  if(!r||r.told||now()<r.startAt)return;r.told=true;
+  met(r.who?{duel:true,...o}:{won:!!r.race.field[0].me&&r.race.result?.time!=null,...o});
+ }
+ /** The one before: he did not wait for the last ones, so the places are those he has seen. */
+ const settled=()=>{if(run?.over&&!run.who)tally(run)};
  /** The button for another drag, on the results of the last one. */
  function again(){
   if(paused()!=='results'||$('resultsEvent').textContent!==headline())return;
@@ -387,6 +394,7 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
   enter:()=>!!(call||dare||side||tour)&&!$('meetCall').hidden&&!busy()&&act(),
   /** The connection is gone: the numbers of the players mean nothing any more. A stake comes back, unless he has gone away himself (`own`) after the green light. */
   lost(own=false){
+   settled();if(own&&run&&(run.who||!run.over))tally(run,{won:false,quit:true,money:-run.euro});
    for(const [no,b] of [...held]){const back=!own||now()<b.startAt;settle(no,back?0:undefined);if(run?.no===no&&run.over){run.end=back?'even':'lost';if(paused()==='results')results()}}
    if(paused()==='bet')panel('');
    closePick();call=dare=side=waiting=null;if(!going)tour=null;if(run&&!run.over){const r=run;run=null;r.stop();notify('Savienojums pārtrūka, kopīgās sacīkstes beigušās',4200)}paint()},
@@ -431,11 +439,12 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
       net.race({t:'rq',no:m.no});notify('Ar izvēlēto auto šobrīd nevar startēt',3600);return;
      }
     }
-    const drivers=m.in.filter(p=>p[0]!==net.id).map(([id,name])=>({id,name,metres:0,time:undefined})),no=m.no,startAt=net.when(m.n)??now()+m.left,mine=run={no,route,drivers,over:false,who,startAt,euro:0};
+    const drivers=m.in.filter(p=>p[0]!==net.id).map(([id,name])=>({id,name,metres:0,time:undefined})),no=m.no,startAt=net.when(m.n)??now()+m.left;settled();
+    const mine=run={no,route,drivers,over:false,who,startAt,euro:0};
     if(who){mine.euro=-bet(-m.e)||0;held.set(no,{euro:mine.euro,startAt})}
     mine.race=groupRace({route,slot,drivers,startAt,crowd:()=>net.others(),picture:()=>net.pictured??performance.now(),tell:o=>net.race('time' in o?o.time===null?{t:'rq',no}:{t:'rf',no,s:o.time}:{t:'rm',no,m:o.metres,...o.joker&&{j:1}})});
     // `stop`: takes him out of the race on the screen. `left`: he has given up himself.
-    mine.stop=start({race:mine.race,route,quiet:!!who,stake:mine.euro,left(){if(!mine.over){mine.over=true;net.race({t:'rq',no});if(run===mine)run=null}},
+    mine.stop=start({race:mine.race,route,quiet:!!who,stake:mine.euro,left(){if(!mine.over){mine.over=true;tally(mine,{won:false,quit:true,money:-mine.euro});net.race({t:'rq',no});if(run===mine)run=null}},
      over(){mine.over=true;if(mine.race.result?.time)finished(route,mine.race.result.time);results();panel('results');paint()}});
     if(!mine.stop){run=null;net.race({t:'rq',no})}
    }else if(m.t==='rr'&&m.end&&held.has(m.no)&&run?.no!==m.no){
@@ -445,10 +454,11 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
     if(m.t==='rm'){const d=run.drivers.find(d=>d.id===m.id);if(d){d.metres=m.m;if(m.j)d.joker=true}}
     else if(m.t==='rr'){
      for(const [id,,time] of m.in){const d=run.drivers.find(d=>d.id===id);if(d)d.time=time==='on'?undefined:time}
-     if(m.end&&run.who&&!run.end){run.end=m.w===net.id?'won':m.w?'lost':'even';settle(m.no,m.w);if(run.end==='won')sound.win();if(run.over&&paused()!=='results')notify(run.end==='won'?'Uzvara pret '+run.who.name+'!':run.end==='lost'?'Zaudēji pret '+run.who.name:'Neizšķirts',4200)}
+     if(m.end&&run.who&&!run.end){run.end=m.w===net.id?'won':m.w?'lost':'even';settle(m.no,m.w);tally(run,{won:run.end==='won',even:run.end==='even',money:{won:run.euro,lost:-run.euro,even:0}[run.end]});if(run.end==='won')sound.win();if(run.over&&paused()!=='results')notify(run.end==='won'?'Uzvara pret '+run.who.name+'!':run.end==='lost'?'Zaudēji pret '+run.who.name:'Neizšķirts',4200)}
      // The minute after the first one is up, or the other one of a drag is home, and he is still on the way.
      if(m.end&&!run.over&&run.race.state!=='done'){run.over=true;run.race.result={time:null};run.stop();results();panel('results')}
      else if(run.over&&paused()==='results'&&$('resultsEvent').textContent===headline())results();
+     if(m.end)settled();
     }
    }
    paint();

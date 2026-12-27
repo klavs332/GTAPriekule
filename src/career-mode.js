@@ -135,7 +135,7 @@ export function careerMode(host){
  }
  const patrol=police({snow:winter,bump,dispatch});let fallen=0,timber=0,look=0,track=false,awaited=false;
  function chased(dt,struck){
-  const now=damageCount(),felled=now>fallen,down=treesDown(),trees=Math.max(0,down-timber);fallen=now;timber=down;
+  const now=damageCount(),felled=now>fallen,down=treesDown(),trees=Math.max(0,down-timber);fallen=now;timber=down;if(trees)life.stats.felled(trees);
   if(look--<=0){look=20;const q=surface(car);track=q.r?.k==='raceway'}
   // Halfway to a call his car is built already, so that it does not happen in the frame he comes.
   if(!race&&!patrol.chasing)if(patrol.heat>LEVELS[0]/2){if(!awaited){awaited=true;world.expect(units)}}else if(!patrol.heat)awaited=false;
@@ -146,7 +146,7 @@ export function careerMode(host){
    const unit=patrol.cars.at(-1).look;
    scanner.send(unit.unmarked?unit.kind:'call',unit.unmarked?nameOf(unit.kind):'');
   }else if(what==='seen')scanner.send('seen',player());
-  else if(what==='escaped'){scanner.send(what);notify(pick(radio.escaped),3600)}
+  else if(what==='escaped'){life.stats.escaped();scanner.send(what);notify(pick(radio.escaped),3600)}
   return patrol.hit;
  }
  /** The fine. In a race it is also the end of the race, and that one is lost. */
@@ -154,11 +154,12 @@ export function careerMode(host){
   scanner.send('caught');
   const cost=life.fine(patrol.top||patrol.last?.level);patrol.end();
   if(!race||race.state==='done')return notify(say+' Sods '+euro(cost),5600);
+  if(!group&&!event.story)life.stats.raced(typeName(event),false);reckoned=race;
   asked=event;$('resultsAgain').hidden=false;$('resultsAgain').textContent='Vēlreiz';$('resultsGo').textContent='Braukt tālāk';$('resultsEvent').textContent=event.name;$('resultsTitle').textContent='Pieķerts!';$('resultsSay').textContent=say;
   $('resultsOrder').replaceChildren();facts('resultsFacts',[['Sods',euro(cost)],['Sacīkste','zaudēta'],['Tavā makā',euro(s.money)]]);
   busted=true;
  }
- let busted=false;
+ let busted=false,reckoned=null; // the race that the police has ended, already told to the statistics
  function paintPolice(){
   const message=patrol.chasing?scanner.text:'';
   $('dispatch').hidden=!message;
@@ -189,7 +190,8 @@ export function careerMode(host){
  }
  function stop(){
   if(!race)return false;
-  patrol.finish();ghost.stop();passes=null;phone.end();
+  if(!group&&!event.story&&race!==reckoned&&race.state!=='countdown'&&race.state!=='done')life.stats.left();
+  reckoned=null;patrol.finish();ghost.stop();passes=null;phone.end();
   if(race.drift)$('drift').hidden=true;
   $('lights').hidden=$('shifts').hidden=$('trap').hidden=true;mark=null;caughtBy=null;
   const quit=group;group=null;if(shoes&&!host.homeward())shoe(null);
@@ -371,6 +373,7 @@ export function careerMode(host){
  function over(){
   if(group){const g=group,won=race.place===1&&race.result.time!==null;group=null;asked=meetOf(g.route);stop();if(won&&!g.quiet)sound.win();return g.over()}
   if(event.story)return start(event); // the ditch was missed: once more
+  life.stats.raced(typeName(event),race.result.won);
   const e=event,run=race,drift=e.type==='drifts',traps=!!race.table,result=race.result,pay=life.finish(e.id,result.won,traps?result.points:result.time||(result.laps?run.time:0)),lines=bosses[e.talk],left=pay.left,foe=life.fight;
   ghost.finish(result.won,result.time,traps?pay.record:null);
   stop();
@@ -1210,7 +1213,7 @@ export function careerMode(host){
    }
    life.corrode(car.kind,Math.abs(car.speed)*dt,winter);
    life.hurt(car.kind,car.blows,car.leap);
-   if(life.step(dt,car.kind,car.engine,car.speed).length)rotted=true;life.hit(car.kind,struck);
+   if(life.step(dt,car.kind,car.engine,car.speed,host.room()).length)rotted=true;life.hit(car.kind,struck);life.stats.hit(struck);
    if(own())car.spec=life.spec(car.kind); // the same object until a fault can be felt
    if(empty===false&&own()?.fuel<=0){fit();notify('Bāka tukša! Čunčini līdz uzpildei',5200)}
    const push=Math.max(folk.step(dt,car,!!known),race?.state==='countdown'?0:chased(dt,struck));
@@ -1219,7 +1222,7 @@ export function careerMode(host){
    contact=Math.max(push,race.step(dt,host.rolling()?AWAY:car,struck,!!hand)||0);
    // The handbrake is off: the revs of this moment make the start.
    if(armed&&race.lights.launched&&car.spec&&car.engine){how=startGrade(car.spec,car.engine.rpm);letGo(car,how)}
-   life.hit(car.kind,contact);
+   life.hit(car.kind,contact);life.stats.hit(contact);
    if(race.state==='run'&&!race.duel)ghost.step(race.time,race.left,car);
    if(race.state==='done')finished+=dt;
    return contact;

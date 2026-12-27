@@ -13,6 +13,7 @@ import {REWARD,caps,known,touches} from './caps.js';
 import {racers,PAY} from './street-racers.js';
 import {winter} from './season.js';
 import {idle} from './idle.js';
+import {statistics} from './statistics.js';
 // The career without any drawing: money, races won, and the state of each car.
 export const FIRST='golf3'; // the car everyone starts with: the pay for the errand in story.js
 export const BUS='t5'; // the van of that errand is only borrowed: it never stands in his garage
@@ -242,6 +243,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   busy:number(old.busy,0,300,0),mood:number(old.mood,0,1,random()),refused:old.refused===true,
   remonts:old.remonts===true // he has been told once where faults are repaired
  };
+ const stats=statistics(old.stats);s.stats=stats.state;
  for(const e of all()){
   s.wins[e.id]=Math.floor(number(old.wins?.[e.id],0,1e6,0));
   const best=old.version<6&&bossOf(e)?.id==='arvids'||old.version<7&&bossOf(e)?.id==='velta'||old.version<8&&e.id==='eduards'||old.version<9&&bossOf(e)?.id==='anda'||old.version<10&&(bossOf(e)?.id==='dubults'||e.id==='drifts4')?0:number(old.best?.[e.id],1,byPoints(e)?1e6:36000,0);if(best)s.best[e.id]=best;
@@ -312,7 +314,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
  // The car lent by a lot, {kind,car}. It is never in `s`, so nothing of it is stored and nothing that happens to it stays.
  let loan=null;const at=kind=>loan?.kind===kind?loan.car:s.cars[kind];
  let off=null,bare={}; // the car that goes without its studs, and what it is then: everything else is read from the car itself
- const c={state:s,
+ const c={state:s,stats,
   store(){since=0;changed=false;kept=true;save(JSON.stringify(s))},
   /** This car, or null for one that takes no part in the career. */
   car:kind=>at(kind)||null,
@@ -490,11 +492,12 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   get done(){return s.beaten===ladder.length},
   next:()=>ladder[s.beaten]||null,
   /** Time, fuel and wear while driving. Returns the cars that have just rusted through again. */
-  step(dt,kind,engine,speed=0){
+  step(dt,kind,engine,speed=0,room=false){
    s.hour+=dt*24/DAY;if(s.hour>=24){s.hour%=24;s.drift=0}
    s.busy=Math.max(0,s.busy-dt);changed=true;
-   const t=at(kind);
-   if(t&&engine){const now=c.spec(kind);t.fuel=Math.max(0,t.fuel-burn(dt,engine,now,t));live(t.stavoklis,dt,engine,specs[kind],now,speed)}
+   const t=at(kind);let used=0;
+   if(t&&engine){const now=c.spec(kind),had=t.fuel;t.fuel=Math.max(0,t.fuel-burn(dt,engine,now,t));used=had-t.fuel;live(t.stavoklis,dt,engine,specs[kind],now,speed)}
+   stats.drive(dt,kind,speed,used,room);
    knock.left-=dt;
    const through=age(dt);if(through.length||!kept&&since+dt>8)c.store();else if((since+=dt)>8){since=0;later(()=>{if(changed)c.store()})}
    return through;
@@ -552,7 +555,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
     }
     unlocked=events.filter(x=>c.open(x.id)&&!before.includes(x));
    }
-   house();s.money+=money;c.store();return {money,first,record,unlocked,car,lot,left,beat,champion:beat&&rank(boss)===1};
+   house();s.money+=money;stats.earn(money);c.store();return {money,first,record,unlocked,car,lot,left,beat,champion:beat&&rank(boss)===1};
   },
   /**
    * One of the two closed prizes of the last boss: money in one, a part in the other. Which
@@ -562,13 +565,13 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
    const e=ladder.find(e=>e.id===s.prize);if(!e)return null;
    const cards=[{money:200+100*ladder.indexOf(e)},gift(e)||{money:400+100*ladder.indexOf(e)}];if(random()<.5)cards.reverse();
    const got=cards[i?1:0];s.prize=null;
-   if(got.part==='ecu')s.cars[got.kind].ecu=got.n;else if(got.part)s.cars[got.kind][got.part]=true;else s.money+=got.money;
+   if(got.part==='ecu')s.cars[got.kind].ecu=got.n;else if(got.part)s.cars[got.kind][got.part]=true;else{s.money+=got.money;stats.earn(got.money)}
    c.store();return {cards,got};
   },
   /** He has driven through a cap: how many he has now, `first` and `all` of them, and the euros. Null for one he had. */
   collect(i){
    if(!caps[i]||s.korki.includes(i))return null;
-   s.korki.push(i);s.money+=REWARD;c.store();
+   s.korki.push(i);s.money+=REWARD;stats.earn(REWARD);c.store();
    const n=s.korki.length;return {n,of:caps.length,money:REWARD,first:n===1,all:n===caps.length};
   },
   /** 'ok', 'have', 'money', or 'none' for a part that does not go on this car. */
@@ -664,20 +667,21 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   /** Euros for a finished drift with this many points; whole euros, 0 for other cars. */
   drift(kind,points){
    if(!s.cars[kind]||!(points>0))return 0;
+   stats.drifted(points);
    const pay=Math.floor(Math.min(DRIFT.most,points/DRIFT.points)*(1-s.drift/DRIFT.day));
    if(pay<1)return 0;
-   s.money+=pay;s.drift+=pay;c.store();return pay;
+   s.money+=pay;s.drift+=pay;stats.earn(pay);c.store();return pay;
   },
   /** The stake of a drag against another player: `n` euros out of the purse or into it, never more than there is. Returns what has changed. */
   bet(n){const d=Math.max(-s.money,n);s.money+=d;c.store();return d},
   /** An errand done with this grade, 1 to 3. A better one than ever before adds what is missing to its full pay. */
   favour(id,grade){
    const best=s.favours[id]||0,pay=Math.max(FAVOUR.again[grade],FAVOUR.first[grade]-FAVOUR.first[best]);
-   s.favours[id]=Math.max(best,grade);s.money+=pay;c.store();return pay;
+   s.favours[id]=Math.max(best,grade);s.money+=pay;stats.earn(pay);c.store();return pay;
   },
   /** Caught by the police: a tenth of the purse, 40 to 300 euros, half as much again for every level, never more than there is. */
   fine(level=1){
-   const cost=Math.min(s.money,Math.round(clamp(s.money*.1,40,300)*(.5+.5*clamp(level,1,5))));s.money-=cost;c.store();return cost;
+   const cost=Math.min(s.money,Math.round(clamp(s.money*.1,40,300)*(.5+.5*clamp(level,1,5))));s.money-=cost;stats.caught(cost);c.store();return cost;
   },
   /** The cheat word, see cheat.js: money for nothing, as often as he likes, up to what a saved game can hold. */
   cheat(){const got=Math.max(0,Math.min(CHEAT,1e7-s.money));s.money+=got;c.store();return got},

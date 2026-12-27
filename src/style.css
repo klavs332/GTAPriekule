@@ -258,6 +258,17 @@ body.pad :is(#menu button:not(.gold),.rows) kbd{display:none}
 #leaderRows em{font:600 17px Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;grid-row:span 2}
 #leaderRows small{grid-column:2;color:#d0d0d2}
 #leaderRows .me{background:#ff5f1f20;border-radius:4px}
+#statistics{width:min(94vw,720px)}
+#statisticsBody{max-height:calc(86dvh - 110px);overflow:auto;overscroll-behavior:contain;font-size:15px;font-variant-numeric:tabular-nums}
+#statistics :is(dl,dd){margin:0}#statistics :is(dt,th[scope=row]){color:#d0d0d2;font-weight:400}#statistics dd{font-weight:600}
+.statTiles{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.statTiles div{display:flex;flex-direction:column;padding:10px 12px;border:1px solid #ffffff26;border-radius:4px}
+.statTiles dt{font-size:13px}.statTiles dd{font:600 20px Bahnschrift,"Segoe UI",sans-serif;white-space:nowrap}
+#statistics table{width:100%;margin:14px 0 4px;border-collapse:collapse}
+#statistics tr+tr{border-top:1px solid #ffffff19}#statistics :is(td,th){padding:6px 0;text-align:right;font-weight:600}#statistics tr>:first-child{text-align:left}#statistics :is(td,th)+:is(td,th){padding-left:14px}#statistics th[scope=col]{color:var(--gold);font-size:13px}
+.statParts{columns:2;column-gap:28px}.statParts section{break-inside:avoid;padding-top:14px}
+.statParts h2{margin:0 0 4px;font-size:15px}.statParts dl div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid #ffffff19}.statParts dd{text-align:right}
+@media(max-width:560px){.statTiles{grid-template-columns:1fr 1fr}.statParts{columns:1}}
 #lobby{width:min(92vw,440px)}
 #lobby p{margin:0 0 12px;line-height:1.5;color:#dbdbdd}
 #lobby label{display:grid;gap:6px;font-size:13px;color:#d0d0d2;flex:1;min-width:0}

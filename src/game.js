@@ -61,7 +61,7 @@ import {trialCourse} from './guide.js';
 import {bendNote} from './bend-note.js';
 import {placePanel,inbox} from './place-panel.js';
 import {parsePlace} from './place-report.js';
-import {carsIn,lookIn,storyIn,FIRST,TOLD,collection} from './career.js';
+import {carsIn,lookIn,storyIn,FIRST,TOLD,collection,ladder} from './career.js';
 import {ONE_BY_ONE,storyMode,OPENING,DITCH} from './story-mode.js';
 const BEGINNING=new Set([...OPENING,DITCH]); // these have the Getz and the place of the first race around them
 const oldWorkshopScene='hades-garage'; // links and saved replays from before the rename
@@ -72,7 +72,7 @@ import {films,scenes} from './film/player.js';
 import {H as groundHeight} from './height.js';
 import {ACTS} from './story.js';
 import {getz} from './ditch.js';
-import {REWARD,touched} from './caps.js';
+import {REWARD,caps,touched} from './caps.js';
 import {capPicture} from './cap.js';
 import {tourMode} from './tour-mode.js';
 import {tanks} from './tuning.js';
@@ -82,6 +82,7 @@ import {savesMenu} from './saves-menu.js';
 import {account} from './account.js';
 import {accountMenu} from './account-menu.js';
 import {leaderPanel} from './leaders.js';
+import {statisticsPanel} from './statistics-panel.js';
 import {pageId,watchPlayers} from './live.js';
 import {playerName,worldChat} from './world-chat.js';
 import {falling,setHour,sky} from './night.js';
@@ -740,7 +741,7 @@ async function run(){
    const others=company().concat(mode.others());
    world.draw(0,surface().type,mode.gate||(next&&trial.gates[next]),0,0,others,{i:errand.goal??-1,act:'',cargo:errand.cargo,mood:0,shop:mode.shop,races:mode.races},[],mode.course,mode.driftTrack,calmTown()?passing:null);
  }
- const DURING=new Set(['','menu','settings','wheel','updates','saves','story','team','account','spot','howto','named','leaders','steerPick','steerHold']); // open while the story is told
+ const DURING=new Set(['','menu','settings','wheel','updates','saves','story','team','account','spot','howto','named','leaders','statistics','steerPick','steerHold']); // open while the story is told
  function stopRace(){
    race=running=false;next=0;$('race').hidden=true;
  }
@@ -1055,6 +1056,8 @@ async function run(){
  if(params.has('testi'))save('testi','ja');
  const showSaves=savesMenu({store,life:mode.life,testing:read('testi')==='ja',notify,
    reload(){straight();location.hash='';location.reload()}}); // a link to a car or a place is done with
+ const showStatistics=statisticsPanel({$,life:mode.life,facts:()=>({bosses:[mode.life.state.beaten,ladder.length],caps:[mode.life.state.korki.length,caps.length],carName:id=>garage.find(g=>g.id===id)?.name||''})});
+ $('goStatistics').onclick=()=>{showStatistics();panel('statistics')};
  $('replayStory').onclick=()=>{location.hash='sakums';location.reload()};
  $('goLeaders').onclick=$('mapLeaders').onclick=showLeaders;
  // From the spot where he is now into the scene and back again.
@@ -1143,7 +1146,7 @@ async function run(){
     if(car.kind!==kind)chooseCar(kind,true);
     return car.kind===kind;
    },
-   car,carName:kind=>garage.find(g=>g.id===kind)?.name||'',money:()=>mode.life.state.money,bet:n=>mode.life.bet(n),
+   car,carName:kind=>garage.find(g=>g.id===kind)?.name||'',money:()=>mode.life.state.money,bet:n=>mode.life.bet(n),met:o=>{mode.life.stats.met(o);mode.life.store()},
    studs:()=>mode.studs(),unasked:()=>mode.unasked(),depart:code=>winterRace('gramzda',code),homeward,goHome:()=>mode.goHome(),alone:()=>mode.offer('gramzda'),
    finished:(route,time)=>{if(route.id==='ligo5'&&ligoRecord(gonka,time))notify('Jauns gonkas rekords! '+clock(time),6000)}});
  $('goMeet').onclick=()=>mode.busy()||meets.open();
@@ -1484,6 +1487,7 @@ async function run(){
    if(car.leap){
      const {metres:far,time}=car.leap;car.leap=null;
      if(far>=5){
+       mode.life.stats.jumped(far);
        const best=Number(read('leciens'))||0,record=far>best;if(record)save('leciens',far.toFixed(1));
        notify((record?'Jauns lēciena rekords! ':'Lēciens ')+far.toFixed(1).replace('.',',')+' m · '+time.toFixed(1).replace('.',',')+' s',2600);
      }
