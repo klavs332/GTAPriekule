@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.471',date:'28.12.2026.',title:'Telefons pamana nokavētos kadrus arī vienmērīgajā ritmā',changes:[
+  ['Gludāka braukšana telefonā',
+   'Ja telefons rāda vienmērīgus 30 vai 60 kadrus un daži tomēr kavējas, spēle to tagad pamana un nedaudz samazina bildes asumu',
+   'Ja tas nepalīdz, asums atgriežas']
+ ]},
  {version:'0.470',date:'28.12.2026.',title:'Pults labā svira griež kameru tikai visapkārt',changes:[
   ['Kamera ar labo sviru',
    'Labā svira griež kameru tikai apkārt auto, skata augstums vairs nemainās']
