@@ -23,7 +23,7 @@ export function landmarkOf(b){
 /** The steps in the order in which they help the most. `cars` are those needed first. */
 export const ahead=cars=>[
  ...cars.map(kind=>async()=>{await loadCar(kind);await texturesReady(kind)}),
- ()=>ready,fineReady,
+ ready,fineReady,
  foliage,blockAtlas,houseSkins,plantAtlas,leafAtlas,barkPictures,detailsAtlas,
  ...kinds.map((_,type)=>()=>treeShapes(type)),
  ...town.buildings.filter(b=>isLandmark(b.i)).map(b=>()=>{made.set(b.i,landmark(b.i,b.measure))})

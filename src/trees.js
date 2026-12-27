@@ -389,9 +389,13 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null) {
   const counts = Array(variants).fill(0);
   const key = (i,j) => i * 1000 + j;
   const matrix = new THREE.Matrix4(), scale = new THREE.Vector3();
+  // The simplified trees only need an editable matrix after an impact. Keep the
+  // original transforms and tints together instead of a Matrix4 and Color per tree.
+  const packed=simple&&light?new Float32Array(trees.length*19):null,shade=new THREE.Color();
   const dirty=new Set(),fall=new THREE.Matrix4(),axis=new THREE.Vector3();
   function pose(angle,dx,dz,shift,lift){
     const tree=this.tree;
+    if(packed)tree.matrix??=new THREE.Matrix4().fromArray(packed,tree.at);
     if(angle===0)tree.matrix.copy(tree.home||tree.matrix); // felled, but it has not begun to lean yet
     else{
       tree.home??=tree.matrix.clone();
@@ -452,13 +456,15 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null) {
     matrix.makeRotationY(random()*TAU).scale(scale.set(width,height,width*(.82+.31*random())));
     matrix.setPosition(x,H(x,z)-.06,z);
     const early=random()<.012&&type%8<6;
-    const hue=random(),value=random(),silver=random(),tint=new THREE.Color();
+    const hue=random(),value=random(),silver=random(),tint=packed?shade:new THREE.Color();
     // Every tree has a tone of its own: some are yellower, some deeper, some already turn in August.
     const bare=festive&&twigs[kinds[type].leaf],[red,green,blue]=bare||summer[kinds[type].leaf],warm=(early?.55:0)+(hue-.42)*(kinds[type].cone||kinds[type].bare?.14:.30),deep=.80+.34*value;
     if(bare)tint.setRGB(red*deep*(1+.08*hue),green*deep,blue*deep*(1-.10*hue+.06*silver)); // always more red than green, by that the shaders know them
     else if(winter)tint.setRGB(red*.8,green*.8,blue*.9);
     else tint.setRGB(red*deep*(1+warm),green*deep*(1+warm*.10),blue*deep*(1+.35*silver-.55*warm));
-    const tree={x,z,type,matrix:matrix.clone(),tint};
+    const at=index*19;
+    const tree=packed?{x,z,type,at}:{x,z,type,matrix:matrix.clone(),tint};
+    if(packed){matrix.toArray(packed,at);tint.toArray(packed,at+16)}
     const {cells}=groupOf(type);
     if(!cells.has(id))cells.set(id,[]);
     cells.get(id).push(tree);
@@ -517,7 +523,7 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null) {
   function refill(group,x,z){
     const {cells,meshes}=group,generation=++group.generation;
     for(const mesh of meshes)mesh.count=0;
-    const far=REACH[2]*sight.share, around=Math.ceil(far/cellSize), i = Math.floor(x/cellSize), j = Math.floor(z/cellSize);
+    const far=simple?limits[0]+BLEND/2+SPARE:REACH[2]*sight.share, around=Math.ceil(far/cellSize), i = Math.floor(x/cellSize), j = Math.floor(z/cellSize);
     for (let a = i-around; a <= i+around; ++a) for (let b = j-around; b <= j+around; ++b) {
       const cell = cells.get(key(a,b));
       if (!cell) continue;
@@ -531,9 +537,17 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null) {
           const mesh=batches[tree.type+variants*lod];
           drawn[tree.count++]=mesh;drawn[tree.count++]=mesh.count; // in pairs
           // Some thousand trees every three metres, so the numbers are copied right here.
-          const to=mesh.instanceMatrix.array,tint=mesh.instanceColor.array,from=tree.matrix.elements,at=mesh.count*16,rgb=mesh.count*3;
-          for(let k=0;k<16;k++)to[at+k]=from[k];
-          tint[rgb]=tree.tint.r;tint[rgb+1]=tree.tint.g;tint[rgb+2]=tree.tint.b;mesh.count++;
+          const to=mesh.instanceMatrix.array,tint=mesh.instanceColor.array,at=mesh.count*16,rgb=mesh.count*3;
+          if(packed){
+            if(tree.matrix)tree.matrix.toArray(to,at);
+            else for(let k=0;k<16;k++)to[at+k]=packed[tree.at+k];
+            for(let k=0;k<3;k++)tint[rgb+k]=packed[tree.at+16+k];
+          }else{
+            const from=tree.matrix.elements;
+            for(let k=0;k<16;k++)to[at+k]=from[k];
+            tint[rgb]=tree.tint.r;tint[rgb+1]=tree.tint.g;tint[rgb+2]=tree.tint.b;
+          }
+          mesh.count++;
         }
       }
     }
