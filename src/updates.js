@@ -5,6 +5,18 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.325',date:'27.12.2026.',title:'Vidējas balvas, kamēr visas sacīkstes ir vaļā un vēl 2 jaunumi',changes:[
+  ['Balvas citās sacīkstēs',
+   'Grūtākās sacīkstes zem “Citas sacīkstes” tagad maksā vidējas balvas, jo tās var braukt jau no pirmās dienas',
+   'Bosu un ielas draga balvas paliek tādas pašas'],
+  ['Mazāk rāvienu, kad garām brauc citi',
+   'Datorā citu spēlētāju auto sagatavojas jau sākuma lapā, tāpēc satiekot jaunu modeli, bilde mazāk apstājas',
+   'Telefonā cita spēlētāja auto parādās pa daļām sagatavots, nevis viss vienā kadrā'],
+  ['Policija mēģina nogriezt ceļu',
+   'No otrā līmeņa uz platām ielām viena ekipāža var apdzīt, iegriezties priekšā un piebremzēt',
+   'No trešā līmeņa brīvajā braukšanā vienu no atpalikušajiem auto var aizstāt policijas VW T5. Tas aizšķērso vienu joslu un pēc apbraukšanas dzenas pakaļ',
+   'Rācijā dzirdēsi, pa kuru pusi tevi apdzīs. Policisti ziņo arī par tavu bremzēšanu, ātruma uzņemšanu un virziena maiņu']
+ ],numbers:[['Lielais fināls, pirmā uzvara','1000 €','350 €'],['Pēdējā nakts, pirmā uzvara','900 €','350 €'],['Pēdējā nakts, atkārtoti','600 €','250 €'],['Policijas auto kopā ar blokādi','līdz 4','līdz 3'],['Rācijas frāzes','10','25'],['Īsākais laiks starp blokādēm 5. līmenī','22 s','10 s']]},
  {version:'1.324',date:'27.12.2026.',title:'Xbox palaiž to pašu 3D pilsētu arī bez WebGL 2 un vēl 2 jaunumi',changes:[
   ['Xbox var braukt arī bez WebGL 2',
    'Xbox pārlūkā Edge atver priekule.autobums.lv/x un spied “Spēlēt”',
