@@ -637,7 +637,7 @@ function test(){
      hit('up');check(aim()===list,'a list '+(aim()?.outerHTML||'').slice(0,90));
      hit('a','down','down');check(list.selectedIndex===2,'chooses in a list');hit('b');check(list.selectedIndex===0&&!el('map').hidden,'gives it up');
      hit('menu');
-     hit('view');el('destinations').children[0].click();run(1);check(el('racePop').contains(aim())&&!el('map').hidden,'the mark goes to the card');hit('b');check(el('racePop').hidden&&!el('map').hidden,'B closes the card first');el('destinations').children[0].click();el('racePop').lastChild.click();run(1);set('rt',.6);pad.axes[0]=.3;run(50);const fast=Number(text('speed'));check(fast>5,'drives on part of the throttle '+fast);
+     hit('view');el('destinations').children[0].click();run(1);check(el('racePop').contains(aim())&&!el('map').hidden,'the mark goes to the card');hit('b');check(el('racePop').hidden&&!el('map').hidden,'B closes the card first');el('destinations').children[0].click();el('racePop').lastChild.click();run(1);set('rt',.6);pad.axes[0]=.38;run(50);const fast=Number(text('speed'));check(fast>5,'drives on part of the throttle '+fast);
      plugged=false;run(1);check(!el('menu').hidden&&!el('padLost').hidden&&!document.body.classList.contains('pad'),'unplugged: pause');
      press('Escape');run(60);check(Number(text('speed'))<fast,'nothing stays pressed');
      // On that drive from Zviedru vārti lies the first cap: its card stops the game, and the golden button goes on.
