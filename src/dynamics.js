@@ -351,15 +351,16 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   const F=grip(Nf,S.frontRoll,T.balance[0],muF),R=grip(Nr,1-S.frontRoll,T.balance[1],muR);
   if(wild){if(spec.drive==='front'||spec.coupling)F.mu*=LAUNCH.smoking;if(spec.drive==='rear'||spec.coupling)R.mu*=LAUNCH.smoking}
   // --- slip of both axles; the angle builds up over a short rolling distance
-  const fast=Math.max(V0,Math.abs(u));
+  // When rolling to a stop, fade out the side force from steering alone.
+  // Keep the full angle under power so the driven wheels can still spin.
+  const stopping=(!wants||apart===1)&&(speed<.6||Math.abs(u)<.3);
+  const way=stopping?clamp(u/.6,-1,1):u<-.3?-1:1,fast=Math.max(V0,Math.abs(u));
   const pulling=spec.drive==='front'?joint*ratio/W.radius/(m*G)*(centre??1):0;
   const tug=spec.steering.torqueSteer*pulling*(.65+.35*Math.sin(p.way*1.1)+.5*Math.min(1,Math.abs(spinning)/3));
   const steer=c.steer+tug+(spec.steering.bent||0); // `bent`: a knocked arm or a flat tyre, see condition.js
   p.way+=u*s;
   const relax=1-Math.exp(-s*Math.max(V0,speed)/T.relax);
-  // Below V0 scale the steering contribution like the lateral speed.
-  // At rest turning the wheels alone cannot generate a side force.
-  p.af+=(Math.atan2(w+a*r,fast)-steer*(u/fast)-p.af)*relax;
+  p.af+=(Math.atan2(w+a*r,fast)-steer*way-p.af)*relax;
   p.ar+=(Math.atan2(w-b*r,fast)-p.ar)*relax;
   const axle=(omega,angle,peak,ground,N,g,power)=>{
    const kx=(omega*W.radius-u)/fast/(T.along*ground.soft),ky=Math.tan(clamp(angle,-1.3,1.3))/peak;
