@@ -212,7 +212,9 @@ export function careerMode(host){
   if(foes.length>1){
    const rows=foes.map(x=>({name:x.name,car:x.car,n:value?value(x):x.ps}));if(!value&&mine)rows.push({name:'Tu',car:player(),n:mine,me:true});
    rows.sort((a,b)=>b.n-a.n);
-   return box.replaceChildren(...rows.map(x=>{const d=bit('div','',x.me?'me':'');d.append(bit('b',x.name),bit('span',x.car),bit('em',value?points(x.n):x.n+' ZS'),bar(x.n,rows[0].n));return d}));
+   // More than four go down the first column and then the second, without "no Skrundas", or the list would push the map out.
+   const many=rows.length>4;box.classList.toggle('many',many);box.style.setProperty('--rows',Math.ceil(rows.length/2));
+   return box.replaceChildren(...rows.map(x=>{const d=bit('div','',x.me?'me':'');d.append(bit('b',many?x.name.replace(/ no .*/,''):x.name),bit('span',x.car),bit('em',value?points(x.n):x.n+' ZS'),bar(x.n,rows[0].n));return d}));
   }
   const [x]=foes,more=mine-x.ps,top=Math.max(mine||0,x.ps),row=(...list)=>{const d=bit('div','');d.append(...list);return d},side=(who,what)=>row(bit('small',who),bit('b',what));
   box.replaceChildren(row(side('Tu',player()),bit('strong','VS'),side(x.name,x.car)),...(mine?[row(bar(mine,top),bar(x.ps,top)),
