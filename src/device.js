@@ -34,8 +34,8 @@ const override=(query,touch=false)=>{
  const name=/[?&](atrs|viegls|videjs|pilns|ultra|ultraplus)\b/.exec(query)?.[1];
  return touch&&name==='ultraplus'?undefined:name;
 };
-/** Our own tests and pictures draw without a graphics card, but mean to see the level that everybody has. */
-const tested=agent=>/HeadlessChrome/.test(agent);
+/** Our own tests and pictures draw without a graphics card, but mean to see the level that everybody has. An Xbox always has one, so there it is a test, too. */
+const tested=(agent,query)=>/HeadlessChrome/.test(agent)||isXbox(agent,query);
 /** Which level suits the device: 'light', 'medium' or 'full'. `choice` is what the player has set, `card` is only asked for when needed.
  * `slow` is when the level above was too slow, on a computer `slower` when the middle or the light one was, too. */
 export function levelFor({query='',touch=false,agent='',consoleMode=isXbox(agent,query),memory,cores=0,slow=0,slower=0,now=0,choice='',card=()=>''}){
@@ -45,7 +45,7 @@ export function levelFor({query='',touch=false,agent='',consoleMode=isXbox(agent
   if(choice)return {atra:'light',viegla:'light',videja:'medium'}[choice]||'full';
   if(consoleMode||slower&&now-slower<WEEK)return 'light';
   const name=card();
-  if(builtIn(name)||noCard(name)&&!tested(agent))return 'light';
+  if(builtIn(name)||noCard(name)&&!tested(agent,query))return 'light';
   return slow&&now-slow<WEEK||oldCard(name)?'medium':'full';
  }
  if(choice)return choice==='videja'||choice==='hd'&&/Android/.test(agent)?'medium':'light';
@@ -58,7 +58,7 @@ export function poorFor({query='',level='light',touch=false,agent='',memory,core
  if(level!=='light'||/[?&]viegls\b/.test(query))return false;
  if(/[?&]atrs\b/.test(query))return true;
  if(choice)return choice==='atra';
- if(!touch){const name=card();return slow>0&&now-slow<WEEK||builtIn(name)||noCard(name)&&!tested(agent)}
+ if(!touch){const name=card();return slow>0&&now-slow<WEEK||builtIn(name)||noCard(name)&&!tested(agent,query)}
  return now-slow<WEEK||/Android/.test(agent)&&((memory??4)<=2||cores>0&&cores<=4||weakCard(card()));
 }
 function tooSlowAt(key=KEY){try{return Number(localStorage.getItem(key))||0}catch{return 0}}

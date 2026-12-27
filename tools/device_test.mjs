@@ -78,7 +78,7 @@ test('without a graphics card the cheapest level comes at once, but not in our o
   assert(noCard(name)&&!oldCard(name)&&!strongCard(name),name);
   const d={card:()=>name},level=levelFor(d),poor=poorFor({...d,level});assert.equal(nameOf({level,poor}),'atra');
   const own={...d,agent:'Mozilla/5.0 (X11; Linux x86_64) HeadlessChrome/140.0.0.0'};
-  assert.equal(levelFor(own),'full');assert(!poorFor({...own,level:'light'}));
+  assert.equal(levelFor(own),'full');assert(!poorFor({...own,level:'light'}));assert(!poorFor({...d,query:'?xbox',level:'light'}));
   assert.equal(levelFor({...d,choice:'pilna'}),'full');}
  for(const name of ['','Apple M2','Intel(R) UHD Graphics 605'])assert(!noCard(name),name)});
 test('a computer far too slow for its level waits ten seconds, not thirty',()=>{
