@@ -13,7 +13,7 @@ const load=async more=>{
 // The painted canvases do not matter here.
 const ctx=new Proxy({},{get:(o,k)=>k in o?o[k]:k==='measureText'?()=>({width:10}):k==='getImageData'||k==='createImageData'?(a,b,w=a,h=b)=>({data:new Uint8ClampedArray(Math.max(4,w*h*4))}):()=>({addColorStop(){}}),set:(o,k,v)=>{o[k]=v;return true}});
 globalThis.document??={createElement:()=>({width:0,height:0,style:{},getContext:()=>ctx})};
-const G=await load("export {soilAt} from './soil.js'"),{town}=G,scene=new G.Scene(),excluded=new Set();
+const G=await load("export {schoolOval} from './stadium.js';export {soilAt} from './soil.js'"),{town}=G,scene=new G.Scene(),excluded=new Set();
 G.verges(scene,town,excluded);G.props(scene,town);
 const old=G.obstacles.length,updates=[];
 const time={};for(const [name,make] of [['yardE46',s=>G.yardE46(s)],['liepajasYards',G.liepajasYards],['yards',G.yards],['streetLife',G.streetLife],['greenery',G.greenery]]){const t=performance.now();updates.push(make(scene,town,excluded));time[name]=Math.round(performance.now()-t)}
@@ -210,4 +210,20 @@ test('The stripped E46 stands behind Baznīcas iela 16 and the old tractor spot 
  assert.equal(feet.size,4);
  assert.ok(!shell.children.some(o=>/tyre|wheel|tread|glass/i.test(o.material.name)));
  show(x+300,z);assert.ok(!shell.visible);
+});
+
+test('The school oval has clear asphalt on both bends and straights, grass in the middle',()=>{
+ for(const offset of [-2,0,2]){
+  const p=G.schoolOval(offset);
+  for(let i=1;i<p.length;i++){
+   const [a,b]=p[i-1],[u,v]=p[i],n=Math.ceil(Math.hypot(u-a,v-b)*2);
+   for(let j=0;j<n;j++){
+    const x=a+(u-a)*j/n,z=b+(v-b)*j/n;
+    assert.equal(G.surface({x,z}).type,0);
+    assert.equal(G.lookAt(x,z),0);
+    assert.ok(!G.blocked(x,z,.95),'obstacle at '+x+', '+z);
+   }
+  }
+ }
+ assert.equal(G.surface({x:-567.5,z:7.4}).type,2);
 });

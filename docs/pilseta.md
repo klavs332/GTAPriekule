@@ -122,3 +122,7 @@ Google panorāmām vajag internetu. Atverot salīdzinājumu, pārlūks ielādē 
 - Ielu apraksti un skatu punkti ir failos `src/survey-a.js` līdz `src/survey-d.js`. Lai skats parādītos salīdzinājumā, panorāmai pievieno nosaukumu, spēles koordinātas un kameras slīpumu. Papildu vietas apkopo `src/compare.js`. Viena funkcija `comparisonCamera` nosaka 3D kameru pārbaudes rīkos. Lai atkārtotu vārtu kadru, palaid `node tools/shot.mjs tools/scenes.js bildes "view=7&name=Zviedru-varti"`.
 - Ar `node tools/compare.mjs --render` izveido visus 69 spēles kadrus mapē `.work/skati` un atjauno `Salidzini.html`. Ja kadri jau sagatavoti, pietiek ar `node tools/compare.mjs .work/skati`. Bez parametriem rīks izmanto astoņus sākotnējos kadrus.
 - Auto salīdzinājumam saglabā vienādu kameras augstumu un attālumu. Piemēram, `node tools/shot.mjs tools/showroom.js .work/auto "car=golf&angle=37&name=prieksa" "car=golf&angle=142&brake&name=bremzes"`. Citi modeļi ir `bmw`, `e91` un `e46t`. Rīkiem vajadzīgs Chrome vai Edge. Mainīgais `CHROME` var norādīt ceļu uz pārlūku.
+
+## Skolas stadions
+
+Pie sporta halles ir sešus metrus plats skrejceļš ar asfalta saķeri. Laukuma vidū paliek zāle. Ovālu abām kartēm, segumam un joslu līnijām nosaka src/stadium.js pēc skolas laukuma kontūrām. Soliņiem un citiem priekšmetiem atstāj vietu ārpus apļa.

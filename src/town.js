@@ -50,7 +50,8 @@ import {pavedAt} from './paving.js';
 import {yardFirm} from './liepajas-map.js';
 import {cornerAt} from './corners.js';
 import {streetStyle} from './neighbourhoods.js';
-import {soilAt,overAt,lay,strip,kindOf,LAND,SQUARE,LOT,PATH} from './soil.js';
+import {schoolTrack,trackWidth} from './stadium.js';
+import {soilAt,overAt,lay,strip,kindOf,LAND,SQUARE,LOT,PATH,OVER} from './soil.js';
 import {asphaltLots,turningYard} from './forecourts.js';
 export {town,H,specs};
 export const streetLengths=streets.metres;
@@ -357,6 +358,7 @@ for(const [x,z,height] of [[84.26,-623.78,6.6],[93.82,-621.27,6.1],[99.81,-619.7
 }
 town.trees.push(Object.assign([-161.1,-864.2,2.38],{spruce:true}));
 town.trees.push(Object.assign([-164.1,-896.9,14.4],{spruce:true}));
+strip(schoolTrack,trackWidth,0,OVER);
 clearRoads(town);
 // A crown seen from the air can have its trunk beside the paving below it.
 for(const t of town.trees)if(!t.pollard&&!t.spruce&&soilAt(t[0],t[1])===0){
