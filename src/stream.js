@@ -28,7 +28,7 @@ export const guess=({grafika,cars=[]})=>{
   name===CLOUDS?full||grafika==='pilna'||grafika==='hd':cars.some(c=>name==='data/cars/'+c+'.bin');
 };
 const music=name=>name.startsWith('src/music/');
-export const later=name=>levelled(name)||name.startsWith('src/film/')||name.endsWith('.mp3')||
+export const later=name=>levelled(name)||name.startsWith('src/film/')||name.startsWith('src/kino/')||name.endsWith('.mp3')||
  name.startsWith('data/cars/')&&name.endsWith('.bin');
 
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
