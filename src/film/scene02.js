@@ -5,6 +5,7 @@
 import * as T from 'three';
 import {castActor} from './actors.js';
 import * as sound from './scene02-sound.js';
+import {gait,live,stress,together} from './alive.js';
 import {bottle,carDoor,crown,lighter,phone,shade} from './props.js';
 import {clamp,drift,during,footwork,keyed,mix,puppet,rise,stride,turned} from './puppet.js';
 import {onlookers} from '../onlookers.js';
@@ -67,12 +68,12 @@ const way=(t,side,up,ahead)=>{const [yaw]=facing(t),s=Math.sin(yaw),c=Math.cos(y
 const round=(c,f,palm,along=.085,out=.040)=>[0,1,2].map(i=>c[i]-f[i]*along-palm[i]*out);
 const swing=s=>t=>{
  // The arm is ahead with the other foot.
- const k=pace(t),a=-s*Math.cos(2*PI*beats(t)-.24)*k;
- return {at:body(t,s*(.27-.03*k),.95+.065*a*a,.10+.22*a),pole:body(t,s*.42,1.05,-.6),f:way(t,-s*.10,-1,.10+.35*Math.max(0,a)),palm:way(t,-s,-.1,-.15),curl:.38,hang:1};
+ const k=pace(t),g=gait('heavy',beats(t)),n=s>0?'left':'right',a=1.75*g[n+'Ahead']*k;
+ return {at:body(t,s*(.28+.035*k)+g[n+'Side']*k,.95+.75*g[n+'Up']*k,.09+a),pole:body(t,s*.42,1.05,-.6),f:way(t,-s*.10,-1,.10+1.5*Math.max(0,a)),palm:way(t,-s*.8,-.1,-.5),curl:.38,hang:1};
 };
 const carry=t=>{ // the bottle by its neck, held a little away from the leg
- const k=pace(t),a=Math.cos(2*PI*beats(t))*k;
- return {at:body(t,-.30,.98+.018*a,.12+.085*a),pole:body(t,-.5,1.0,-.6),f:way(t,.12,-.42,.9),palm:way(t,1,0,-.13),curl:[.75,.86,.9,.9,.9],hang:1};
+ const k=pace(t),g=gait('heavy',beats(t));
+ return {at:body(t,-.31+.5*g.rightSide*k,.98+.4*g.rightUp*k,.12+1.1*g.rightAhead*k),pole:body(t,-.5,1.0,-.6),f:way(t,.12,-.42,.9),palm:way(t,1,0,-.13),curl:[.75,.86,.9,.9,.9],hang:1};
 };
 const C=[-.735,.985,.065],HOLD=[unit([.80,-.04,-.6]),unit([-.6,0,-.8])];
 const GIVE=[-3.22,1.14,-2.22],GAVE=[unit([-.95,.04,-.30]),unit([-.30,0,.95])],TOOK=[unit([.90,.08,.42]),unit([.42,0,-.90])];
@@ -126,7 +127,10 @@ const hands=(list,poses)=>t=>{
  if(!i||t>=b)return next(t);
  // Keep the arc fixed even as the arm swings past a half-turn.
  const last=poses[list[i-1][2]];
- return fix(last(t),next(t),rise(t,a,b),last(a),next(b));
+ // A hand is fastest early on its way and settles slowly. It never goes along a ruler either: the farther, the higher the arc.
+ const u=clamp((t-a)/(b-a)),h=fix(last(t),next(t),rise(b-a<.2?u:u**.78,0,1),last(a),next(b)),from=last(a).at,to=next(b).at;
+ if(b-a>.2)h.at[1]+=.11*Math.hypot(...from.map((q,i)=>q-to[i]))*Math.sin(PI*u**.78);
+ return h;
 };
 const leftHand=hands(leftWay,left),rightHand=hands(rightWay,right);
 /** Hands that are lifted over the edge of the door do not go through it. */
@@ -152,14 +156,55 @@ const faceOf=(who,t,own)=>{
 const nod=keyed([[0,0],[8.35,0],[8.78,.045],[9.2,0],[12.45,0],[12.87,.065],[13.28,0],[14.53,.022],[15.04,-.074],[15.47,-.05],[15.66,-.09],[16.36,.018],[17.22,.052],[18.2,0],[20.6,0],[21.38,.043],[22.4,0]]);
 const cocked=keyed([[0,0],[4.8,0],[5.5,.09],[7.4,-.10],[9.2,.14],[10.6,.02],[12.3,-.08],[14.6,.12],[15.9,.03],[16.4,0],[21.8,0],[22.5,.06],[24,0]]);
 
+// --- what a living body adds, from people who were recorded: leaning over somebody, explaining, waiting (alive.js).
+/** The second of the recording at which each line begins: chosen so that the big moves of the head fall on the stressed words (tools/film_words.mjs). */
+const TELLS=[2.95,14.15,11.15,6.90];
+/** He moves less the closer he comes: the threat is said without a move. */
+const still=keyed([[0,1],[15.6,1],[16.3,.45],[21.9,.35],[22.4,1]]);
+const stir=s=>{
+ const lines=sound.speech.map((l,i)=>[l,TELLS[i],during(s,l.t-.35,l.t+.15,l.end-.25,l.end+.45)]).filter(([,,k])=>k>0);
+ return together([...lines.map(([l,at,k])=>[live('explain',at+s-l.t),k]),[live('loom',s*.62),.62*(1-.6*Math.min(1,lines.reduce((k,q)=>k+q[2],0)))]]);
+};
+
 // --- the player's eyes: [time, turned left, down, to the side, up, ahead, view, distance in focus, how shallow]
 const deg=PI/180;
 const looks=keyed([[0,31,1,0,0,0,39,7,.52],[1.6,34,0,0,0,.02,36,6.6,.6,'go'],[3.0,41,0,0,0,.02,38,4,.7,'go'],[3.85,48,-4,-.01,0,0,42,2.48,.8,'go'],[4.62,60,-11,-.015,0,0,46,1.12,.8],[5.32,54,3,-.01,0,0,39,.74,.95],[6.9,54,3,-.01,0,0,39,.74,.95],
  [7.55,36,13,0,.01,-.03,41,.95,1],[8.05,38,12,0,.01,-.03,41,.90,1],[8.75,56,4,0,0,0,39,.74,.9],[9.52,61,13,0,.01,0,32,.46,1],[10.13,61,13,0,.01,0,32,.46,1],[10.7,57,3,0,0,0,40,.74,.9],
  [11.05,56,5,0,0,0,41,.72,.9],[11.38,14,47,0,0,0,46,.60,.9],[11.72,14,47,0,0,0,46,.60,.9],[12.2,57,2,.01,0,0,41,.80,.8],[14.0,61,2,.01,0,0,41,.80,.85],[15.3,57,2,.01,0,0,39,.78,.9],[16.4,54,2,.015,.005,.01,35,.61,1],[21.9,54,2,.015,.005,.01,32,.59,1],
  [22.45,58,0,.01,0,0,42,.9,.7],[23.1,53,-5,.01,0,0,45,2.1,.65],[23.96,50,0,.01,0,0,31,3.65,.88],[24.36,49,0,.01,0,0,32,3.9,.85],[25.24,34,1,0,0,0,48,6,.46,'go'],[25.9,17,.5,0,0,0,59,7,.22,'go'],[27.2,0,0,0,0,0,66,9,0],[28,0,0,0,0,0,66,9,0]]);
-/** Where the player looks: metres and radians on top of the driver's usual place. `steady` 1 at the end: exactly the game's own view. */
+/**
+ * The cuts, in the time of the tables: between them everything is seen by the driver. `eye` and `at` are places outside the car. A shot
+ * without them stays in the car and only says what is different from the driver's own look. Nobody sits in the Getz, so no
+ * shot from outside may look in through the open window.
+ */
+const near=(a,b,t,from,to)=>a.map((q,i)=>mix(q,b[i],rise(t,from,to)));
+const SHOTS=[
+ // From the asphalt he comes straight on. Not earlier: the open door of the Golf is only made for a look from afar.
+ {from:1.45,to:2.28,eye:s=>near([-4.88,.42,-1.95],[-4.80,.46,-1.75],s,1.4,2.4),at:s=>{const [x,z]=where(s);return [x+.02,1.16,z]},fov:s=>mix(31,35,rise(s,1.4,2.3)),open:.7},
+ // Along with him past Tomass.
+ {from:2.28,to:3.42,eye:s=>near([-1.55,.95,-3.75],[-1.15,1.05,-3.35],s,1.6,3.8),at:s=>{const [x,z]=where(s+.10);return [x,1.18,z]},fov:s=>mix(33,37,rise(s,2,3.4)),open:.8},
+ // The cap.
+ {from:9.34,to:10.62,seat:{left:103,down:3,x:.235,y:-.06,z:-.41,focus:.64,open:1},fov:s=>mix(27,24,rise(s,9.3,10.1))},
+ // The eyes, for the threat.
+ {from:18.70,to:21.98,seat:{left:55.4,down:3.2,x:.015,y:.005,z:.01,focus:.60,open:1},fov:s=>mix(21,17.5,rise(s,18.7,21.6))},
+ // The slap on the door is felt from the seat. Then he walks off past the bonnet.
+ {from:22.74,to:23.62,eye:s=>near([-2.05,.55,-3.7],[-1.95,.62,-3.8],s,22.2,23.7),at:s=>{const [x,z]=where(s+.12);return [mix(x,-1.25,1-rise(s,22.6,23.2)),1.10,z]},fov:()=>34,open:.75},
+ // The bottle for Tomass.
+ {from:23.62,to:24.62,eye:s=>near([-3.05,1.30,.15],[-3.12,1.30,-.05],s,23.6,24.7),at:()=>[-3.20,1.24,-2.22],fov:()=>31,open:.9}
+];
+const real=s=>s<=FREEZE[0]?s:s+EXTRA;
+/** The seconds at which the picture jumps. */
+export const cuts=[...new Set(SHOTS.flatMap(c=>[c.from,c.to]))].filter(s=>s>0).map(real);
+/** What is seen at `t`: the driver's own look, or one of the shots. */
 export function view(t){
+ const own=gazeOf(t),s=shown(t),shot=SHOTS.find(c=>s>=c.from&&s<c.to);if(!shot)return own;
+ const n=SHOTS.indexOf(shot),fov=shot.fov(s);
+ if(shot.seat){const q=shot.seat,h=.35;return {...own,left:q.left*deg+h*.0085*drift(s*1.25,n),down:q.down*deg+h*.0065*drift(s*1.4,n+2),roll:.003*drift(s*.9,n),x:q.x,y:q.y,z:q.z,fov,focus:q.focus,open:q.open}}
+ const eye=shot.eye(s).map((c,i)=>c+.007*drift(s*(1.1+.2*i),n*3+i)),at=shot.at(s).map((c,i)=>c+.010*drift(s*(.9+.25*i),n*5+i));
+ return {...own,eye,at,roll:.005*drift(s*.8,n+3),fov,focus:Math.hypot(...eye.map((c,i)=>c-at[i])),open:shot.open};
+}
+/** Where the player looks: metres and radians on top of the driver's usual place. `steady` 1 at the end: exactly the game's own view. */
+export function gazeOf(t){
  const s=shown(t),[left0,down,x,y,z,fov,focus,open]=looks(s),still=mix(1,.28,during(s,16,16.5,21.8,22.2)),hand=(1-rise(s,25.6,27.2))*still,breath=Math.sin(s*1.55)*.0022;
  // The slap on the door is felt.
  const knock=s>22.4?Math.exp(-(s-22.4)*9)*Math.sin((s-22.4)*62)*.010:0;
@@ -247,41 +292,46 @@ export async function build(host){
 const NECK=.078,BELLY=-.022,Yup=v(0,1,0),turnOf=(x,y,z)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z));
 const doorWay=keyed([[0,0],[.33,0],[.85,1.12],[26.85,1.12],[27.25,.95],[27.6,0]]);
 /** The whole scene at the time `t`. */
-export function pose(t,stage,cam=view(t)){
- const s=shown(t),{men:{gatis,tomass},beer,loose,fire,mobile,shades}=stage,eye=EYE.clone().add(v(cam.x,cam.y,cam.z)),here=t<length-.02;
+export function pose(t,stage,seen=view(t)){
+ const cam=gazeOf(t),s=shown(t),{men:{gatis,tomass},beer,loose,fire,mobile,shades}=stage,eye=EYE.clone().add(v(cam.x,cam.y,cam.z)),here=t<length-.02;
  stage.door(doorWay(s));
  { // --- Gatis
-  const {rig,actor}=gatis,[x,z]=where(s),[yaw]=facing(s),[fwd,twist,side]=lean(s),k=low(s),sit=seated(s),walk=pace(s),beat=2*PI*beats(s),sy=Math.sin(yaw),cy=Math.cos(yaw);
-  const breath=Math.sin(s*1.9)*.012,shift=.026*walk*Math.cos(beat-.8)+.012*drift(s*.7,7)*(1-walk),high=rig.hipHeight+hipsHigh(s)[0]-.028*walk-.015*walk*Math.cos(beat*2-.5);
-  const at=v(x+cy*shift-sy*.30*k,mix(high,SEAT.y+.02,sit),z-sy*shift-cy*.30*k);
+  const {rig,actor}=gatis,[x,z]=where(s),[yaw]=facing(s),[fwd,twist,side]=lean(s),k=low(s),sit=seated(s),walk=pace(s),step=gait('heavy',beats(s)),sy=Math.sin(yaw),cy=Math.cos(yaw);
+  const breath=Math.sin(s*1.9)*.012,shift=.72*step.side*walk+.012*drift(s*.7,7)*(1-walk),high=rig.hipHeight+hipsHigh(s)[0]-.028*walk+step.up*walk;
+  const alive=stir(s),calm=still(s)[0]*k,beatOf=stress(sound.mouth,'gatis',s)*k,add=n=>(step[n]*walk+alive[n]*calm);
+  const onward=step.ahead*walk-.30*k,at=v(x+cy*shift+sy*onward,mix(high,SEAT.y+.02,sit),z-sy*shift+cy*onward);
   if(sit>0){at.x=mix(at.x,SEAT.x,sit);at.z=mix(at.z,SEAT.z,sit)}
-  const e=eyesAt(s),from=v(x,1.62,z).lerp(v(...e),k);
+  const e=eyesAt(s);{const l=alive.headSide*calm,f=clamp(alive.headAhead*calm*.8,-.05,.035);e[0]+=cy*l+sy*f;e[1]+=alive.headUp*calm*.8;e[2]+=-sy*l+cy*f}
+  const from=v(x,1.62,z).lerp(v(...e),k);
   const [glance,pitch]=aimAt(s-.07,eye,.45,target=>{
    const d=target.clone().sub(from),a=Math.atan2(d.x,d.z)-yaw;
    return [clamp(Math.atan2(Math.sin(a),Math.cos(a)),-1.15,1.15)*.86,clamp(-Math.atan2(d.y,Math.hypot(d.x,d.z)),-.5,.75)*.8];
   });
   // Lead the turn away from the door with the head, then settle on Tomass.
   const turn=mix(glance,facing(s+.12)[0]-yaw,during(s,22.34,22.52,23.02,23.32));
-  const chest=turned(yaw+twist+turn*.18-.085*walk*Math.cos(beat),fwd+breath*.6,side-.024*walk*Math.cos(beat-.8)),hips=turned(yaw+.11*walk*Math.cos(beat),fwd*mix(.35,.78,k),side*.5);
-  const head=turned(yaw+turn,pitch+nod(s)[0]+.014*walk*Math.cos(beat*2),cocked(s)[0]+.02*drift(s*.8,11)*(1-during(s,16,16.4,21.6,22)));
+  const chest=turned(yaw+twist+turn*.18+add('chestYaw')*.8,fwd+breath*.6+add('chestPitch'),side+add('chestRoll')*.75),hips=turned(yaw+add('hipsYaw')*.8,fwd*mix(.35,.78,k)+add('hipsPitch'),side*.5+add('hipsRoll')*.8);
+  const head=turned(yaw+turn+step.headYaw*walk*.25+alive.headYaw*calm*.55,pitch+nod(s)[0]+.055*beatOf*mix(.6,1,still(s)[0])+step.headPitch*walk*.6+alive.headPitch*calm*.7,cocked(s)[0]+step.headRoll*walk*.45+alive.headRoll*calm+.02*drift(s*.8,11)*(1-during(s,16,16.4,21.6,22)));
   const l=leftHand(s),r=rightHand(s);
-  over(l,s,4.40,5.05,.10);over(l,s,7.15,7.88,.05);over(r,s,4.4,5.15,.06);r.at[1]+=breath*.25; // breathing lifts what does not lie on the door
+  over(l,s,4.40,5.05,.10);over(l,s,7.15,7.88,.05);over(r,s,4.4,5.15,.06);r.at[1]+=breath*.25;
+  { // the hand that is free goes with what he says
+   const free=during(s,12.7,13.1,14.5,14.9)*.9+during(s,8.5,8.8,9.0,9.3)*.4,a=alive.leftSide*free,b=alive.leftAhead*free;l.at=[l.at[0]+cy*a+sy*b,l.at[1]+alive.leftUp*free+.02*beatOf*free,l.at[2]-sy*a+cy*b];
+  } // breathing lifts what does not lie on the door
   const stand=[feet(1,s),feet(-1,s)].map(f=>sit?{...f,x:mix(f.x,SEAT.x+.05,sit),z:mix(f.z,SEAT.z-.55,sit),lift:f.lift+.22*sit}:f);
   rig.pose({chest,hips,head,at,eyes:{x:e[0],y:e[1]+breath*.3,z:e[2]},held:k,feet:stand,floor:stage.floor,knees:mix(.12,.42,k),left:l,right:r});
   // Eyes jump, they do not glide.
   const [a,b,distance]=aimAt(s,eye,.1,target=>{const [u,w]=rig.towards(target);return [clamp(u,-.58,.58),clamp(w,-.4,.4),Math.max(.35,target.distanceTo(rig.eyes()))]});
   actor.look(a+.012*Math.sin(Math.floor(s*2.3)*12.9),b+.006*Math.sin(Math.floor(s*3.1)*7.7),distance);
-  const m=mienAt(s);actor.face({...faceOf('gatis',t,Object.fromEntries(MIEN.map((n,i)=>[n,m[i]*FORCE[i]]))),blink:lids(s)});
+  const m=mienAt(s);actor.face({...faceOf('gatis',t,Object.fromEntries(MIEN.map((n,i)=>[n,m[i]*FORCE[i]+(n==='browUp'?.16*Math.max(0,beatOf)*(m[3]<.5?1:0):n==='browDown'?.14*Math.max(0,beatOf)*(m[3]>=.5?1:0):n==='squint'?.10*Math.max(0,beatOf):0)]))),blink:lids(s)});
   actor.group.visible=here;
  }
  { // --- Tomass in his suit, the hands folded in front of him until there is a beer in it for him
-  const {rig,actor}=tomass,[x,z]=TOMASS,yaw=1.25,sy=Math.sin(yaw),cy=Math.cos(yaw),arm=during(s,23.4,23.95,25.4,26.2),back=rise(s,24.12,24.7),sway=.016*drift(s*.45,13);
+  const {rig,actor}=tomass,[x,z]=TOMASS,yaw=1.25,sy=Math.sin(yaw),cy=Math.cos(yaw),arm=during(s,23.4,23.95,25.4,26.2),back=rise(s,24.12,24.7),idle=live('wait',s*.55+2),sway=.6*idle.side+.008*drift(s*.45,13);
   const at=(side,up,ahead)=>[x+cy*side+sy*ahead,up,z-sy*side+cy*ahead],to=(side,up,ahead)=>unit([cy*side+sy*ahead,up,-sy*side+cy*ahead]);
   const folded=q=>({at:at(q*.075,.885+(q<0?.022:0),.175+(q<0?.03:0)),pole:at(q*.46,1.08,-.30),f:to(-q*.72,-.68,.12),palm:to(0,-.15,-1),curl:[.3,.42,.46,.5,.5]});
   const take={at:round([mix(GIVE[0],GIVE[0]-.13,back),GIVE[1]+.05*back,mix(GIVE[2],GIVE[2]-.05,back)],...TOOK),pole:at(-.6,.7,-.3),f:TOOK[0],palm:TOOK[1],curl:mix(.12,.6,rise(s,23.98,24.10))};
   const look=v(-1.2,1.35,-.1).lerp(v(-2.9,1.2,-2.2),rise(s,22.94,23.72)).lerp(eye,rise(s,24.32,25.04)),d=look.clone().sub(v(x,1.6,z));
   const plant=a=>({x:x+cy*.12*a,z:z-sy*.12*a+(a>0?.05:-.03),yaw:yaw+a*.2,lift:0,roll:0});
-  rig.pose({chest:turned(yaw+.04*drift(s*.4,14),-.03+Math.sin(s*1.6)*.008+.10*arm,.02),hips:turned(yaw,0,sway*1.5),head:turned(mix(yaw,Math.atan2(d.x,d.z),.8),clamp(-Math.atan2(d.y,Math.hypot(d.x,d.z)),-.4,.4)-.05,.05),
+  rig.pose({chest:turned(yaw+.35*idle.chestYaw,-.03+Math.sin(s*1.6)*.008+.10*arm+.6*idle.chestPitch,.02+.8*idle.chestRoll),hips:turned(yaw+.3*idle.hipsYaw,.5*idle.hipsPitch,idle.hipsRoll),head:turned(mix(yaw,Math.atan2(d.x,d.z),.8)+.2*idle.headYaw,clamp(-Math.atan2(d.y,Math.hypot(d.x,d.z)),-.4,.4)-.05+.25*idle.headPitch,.05+.5*idle.headRoll),
    at:v(x+cy*sway,rig.hipHeight-.012,z-sy*sway),held:0,feet:[plant(1),plant(-1)],floor:stage.floor,left:folded(1),right:fix(folded(-1),take,arm)});
   const [a,b]=rig.towards(look);actor.look(clamp(a,-.5,.5),clamp(b,-.3,.3));
   actor.face({...faceOf('tomass',t,{smile:.2+.5*back,squint:.18+.2*back,press:.1,sneer:.08,browUp:.42*arm}),blink:blink((s+1.3)%3.7)});
@@ -319,6 +369,6 @@ export function pose(t,stage,cam=view(t)){
   one.rotation.z=.018*drift(s*.8,seed);one.rotation.x=.012*drift(s*1.1,seed+1);
  }
  // Eduards reaches around the windscreen pillar. Only the sleeve and this hand come into view.
- const held=during(s,2.5,3.2,4.65,5.2);mobile.visible=held>0;
+ const held=during(s,2.5,3.2,4.65,5.2);mobile.visible=held>0&&!seen.eye; // there is only a sleeve of him
  mobile.position.set(mix(-.83,-1.08,held)+.006*drift(s*1.6,21),1.285+.005*drift(s*1.3,22)-.26*(1-held),mix(-1.51,-1.22,held));mobile.rotation.set(.02,PI+.62+.02*drift(s,23),.03);
 }
