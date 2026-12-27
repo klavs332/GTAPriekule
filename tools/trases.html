@@ -808,13 +808,20 @@ const BOSSES=[
   {id:'drifts2',m:'drifts',as:'Drifts, naktī',n:'Drifts 2',night:true,game:4}],fight:[
   {id:'anda-1',m:'sprints',as:'Sprints',n:'Cauri centram',there:true,game:{via:[[-1193.35,-1749.89],[-1035.88,-1130.8],[-185.88,-774.7],[-3.97,-667],[224.06,-706.62],[1016.26,-589.88],[1054.17,-685.3]],skip:0,len:3700},say:'No Bērzu ielas cauri centram līdz Skolas ielai.'},
   {id:'anda-2',m:'lideris',as:'Seko līderim',n:'Andas duelis',game:2}]},
- {id:'dubults',name:'Ēriks un Tomass',likes:'Apļi un izkrišana',need:3,races:[
-  {id:'depo',m:'izkrisana',as:'Izkrišana',n:'Apkārt depo',game:{via:[[-57.12,-842.39],[136.86,-740.06],[-184.55,-845.04],[62.06,-819.29]],skip:2,len:952}},
-  {id:'tirgus',m:'aplis',as:'Apļi',n:'Tirgus aplis',laps:3,say:'Ceļš vēl jāatrod: Tirgus iela spēlē ir grants.'},
-  {id:'tirgus-r',m:'izkrisana',as:'Izkrišana',n:'Tirgus aplis (R)',of:'tirgus',rev:true},
+ {id:'tomass',place:6,name:'Tomass',likes:'Izkrišana',need:3,races:[
+  {id:'zalu',m:'izkrisana',as:'Izkrišana',n:'Zāļu kvartāls',plan:{via:[[402,-1169],[782,-869],[749,-809],[432,-822],[257,-887],[402,-1169],[782,-869],[749,-809]],skip:60,len:1450},say:'Brīvības, Parka, Zāļu un Ķieģeļu iela, trīs apļi.'},
+  {id:'reiss',m:'sprints',as:'Sprints',n:'Lidostas reiss',plan:{via:[[79,612],[-206,374],[-257,-87],[-184,-857],[-57,-835],[-53,-741],[-18,-677],[36,-626],[541,-442],[635,-606],[782,-869],[1111,-830],[1022,-606]],skip:0,len:3540},say:'No lidlauka puses pa Uzvaras un Aizputes ielu, cauri centram līdz Skolas ielai.'},
+  {id:'drifts3',m:'drifts',as:'Drifts, naktī',n:'Drifts 3',night:true,game:1},
   {id:'edzus',m:'drags',as:'Drags',n:'Drags 7',game:{via:[[37,-824],[974,-479]],skip:84,len:402},more:' Pretinieks: Edžus.'}],fight:[
-  {id:'centrs',m:'aplis',as:'Apļi',n:'Lielais centrs',laps:3,say:'Lielāks aplis pa centru.'},
-  {id:'dubults-2',m:'izkrisana',as:'Izkrišana trijatā',n:'Apkārt depo',of:'depo',more:' Te brauc trīs, nevis četri.'}]},
+  {id:'tomass-1',m:'izkrisana',as:'Izkrišana',n:'Septiņi stūri',plan:{via:[[-187,-714],[36,-626],[157,-597],[222,-703],[51,-639],[-53,-741],[-57,-835],[-184,-857],[-187,-714],[36,-626],[157,-597]],skip:40,len:1344},say:'Raiņa, Uguns, Galvenā, Ķieģeļu un Aizputes iela, trīs apļi pa asfaltu. Tomass un vēl divi pretinieki.'},
+  {id:'tomass-2',m:'drifts',as:'Drifts',n:'Lielais astotnieks',game:1}]},
+ {id:'eriks',place:5,name:'Ēriks',likes:'Apļi, tikai pa asfaltu',need:3,races:[
+  {id:'tirgonu',m:'aplis',as:'Apļi',n:'Tirgoņu aplis',laps:4,plan:{via:[[36.41,-626.16],[359.78,-634.73],[36.41,-626.16],[291.29,-533.66]],skip:76,len:918},say:'Ķieģeļu, Raiņa, Tirgoņu un Galvenā iela, viss asfalts. Īss, četri asi stūri.'},
+  {id:'raina',m:'aplis',as:'Apļi, naktī',n:'Raiņa aplis',laps:3,night:true,plan:{via:[[9.77,-829.58],[322.57,-526.68],[-180.46,-857.17],[249.03,-747.12]],skip:26,len:1468},say:'Galvenā, Tirgoņu, Raiņa un Aizputes iela, viss asfalts.'},
+  {id:'uzvaras',m:'aplis',as:'Apļi',n:'Uzvaras aplis',laps:2,plan:{via:[[-231.33,98.45],[412.19,832.45],[-46.84,135.13]],skip:18,len:2472},say:'Vaiņodes iela, Lietuvas šoseja un Uzvaras iela, viss asfalts. Ātrākais no visiem.'},
+  {id:'berzu',m:'aplis',as:'Apļi',n:'Bērzu aplis',laps:2,plan:{via:[[-192.4,-857.56],[-1034.3,-1006.72],[-319.92,-996.94]],skip:22,len:2566},say:'Liepājas, Bērzu, Paplakas un Aizputes iela, viss asfalts.'}],fight:[
+  {id:'eriks-1',m:'aplis',as:'Apļi',n:'Raiņa aplis (R)',laps:3,of:'raina',rev:true},
+  {id:'eriks-2',m:'aplis',as:'Apļi',n:'Bērzu aplis (R)',laps:2,of:'berzu',rev:true}]},
  {id:'ligo',name:'E.Z',likes:'Grants, tikai Līgo trasē',need:3,races:[
   {id:'ligo1',m:'ligo',as:'Apļi',n:'Līgo pamataplis',laps:3,joker:0,game:0},
   {id:'ligo2',m:'ligo',as:'Apļi',n:'Līgo ar Džokeru',laps:3,joker:1,game:0},
@@ -842,7 +849,7 @@ const BOSSES=[
   {id:'robeza',m:'sprints',as:'Sprints, naktī',n:'Lietuvas robeža',night:true,say:'Garš, no Lietuvas puses cauri pilsētai.'},
   {id:'barona-r',m:'radari',as:'Radari',n:'Barona radari (R)',of:'barons-1',rev:true},
   {id:'lideris-b',m:'lideris',as:'Seko līderim',n:'Barona duelis',game:0},
-  {id:'drifts3',m:'drifts',as:'Drifts',n:'Drifts 3'},
+  {id:'drifts4',m:'drifts',as:'Drifts',n:'Drifts 4'},
   {id:'priekule',m:'sprints',as:'Pret laiku',n:'Cauri visai Priekulei'}],fight:[
   {id:'barons-1',m:'radari',as:'1. posms: Radari',n:'Barona radari',say:'Paplakas un Aizputes iela.'},
   {id:'barons-2',m:'drags',as:'2. posms: Drags',n:'Drags 2',of:'drags2'},
