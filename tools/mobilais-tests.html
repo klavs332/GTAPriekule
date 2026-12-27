@@ -1,0 +1,33 @@
+<style>
+#tests{position:fixed;z-index:2147483647;inset:0;font:16px/1.5 system-ui,sans-serif;color:#fff;-webkit-user-select:text;user-select:text}
+#tests [hidden]{display:none}
+#tests.page{background:#17343a;overflow:auto;padding:max(24px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 32px max(20px,env(safe-area-inset-left))}
+#tests.bar{inset:0 0 auto;pointer-events:none;text-align:center;padding-top:max(8px,env(safe-area-inset-top))}
+#tests section{max-width:620px;margin:0 auto}
+#tests h1{font-size:32px;line-height:1.1;margin:0 0 12px;color:#fff}
+#tests h2{font-size:16px;margin:0;color:#cfe3e0}
+#tests p,#tests li{margin:0 0 12px;color:#e8f1ef}#tests ul{padding-left:20px;margin:0}
+#tests label{display:block;margin:8px 0 4px}
+#tests input,#tests textarea{width:100%;box-sizing:border-box;font:16px/1.4 system-ui,sans-serif;padding:11px;border:1px solid #7fa09c;border-radius:6px;background:#0d2226;color:#fff}
+#tests textarea{height:190px;font-size:13px;margin-top:12px}
+#tests button{min-height:48px;font:600 17px system-ui,sans-serif;padding:0 22px;margin:14px 8px 0 0;border:0;border-radius:6px;background:#f2c230;color:#17201c}
+#tests #tAgain{background:#33565b;color:#fff}
+#tests button:focus-visible,#tests input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#tests article{padding:14px 0;border-top:1px solid #4d7075}#tests article b{font-size:22px;line-height:1.25;display:block;margin:2px 0}#tests article p{margin:0}
+#tests #tNow{display:inline-block;background:#17343ae6;padding:6px 14px;border-radius:6px;margin:0;font-size:14px}
+</style>
+<div id="tests" class="page">
+<section id="tStart">
+<h1>Zīmējumu tests telefonam</h1>
+<p>Auto pats brauc pa Liepājas ielu un mēra, cik ātrāka spēle kļūtu, ja detaļas zīmētu kopā. Tests ilgst ap trīsarpus minūtēm pēc ielādes.</p>
+<label for="tModel">Telefona modelis, piemēram, iPhone 12</label><input id="tModel" autocomplete="off" maxlength="60">
+<button id="tGo" type="button">Sākt testu</button>
+<ul style="margin-top:18px"><li>Lejupielādē ap MEGABAITI MB, tāpēc lieto Wi-Fi.</li><li>Izslēdz enerģijas taupīšanu un aizver citas lietotnes.</li><li>Turi telefonu sāniski un testa laikā neaiztiec ekrānu.</li><li>Bildē uz brīdi trūks detaļu. Tas ir ar nolūku.</li></ul>
+</section>
+<p id="tNow" hidden role="status"></p>
+<section id="tEnd" hidden>
+<h1>Rezultāts</h1><div id="tCards"></div>
+<label for="tText">Nokopē un atsūti šo tekstu</label><textarea id="tText" readonly></textarea>
+<button id="tCopy" type="button">Kopēt rezultātu</button><button id="tAgain" type="button">Vēlreiz</button>
+</section>
+</div>

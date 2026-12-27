@@ -6,6 +6,7 @@
 //   node tools/fps.mjs dators ziema        a query for the page may follow
 // PROFILE=1 also lists the functions that take the most time while driving. SECONDS sets the length of the drive.
 // RACE=1 drives the same way as a time trial, with the arrows on the road.
+// IELA=1 drives along Liepājas iela, between the blocks of flats. The usual route is the track of Līgo, outside the town.
 // PLAYERS=15 adds that many cars of other players, spread along the same way.
 // MEET=1 together with PLAYERS lets them come the other way along the whole route: they appear, pass by and go out of sight, as in the real town.
 // NODRAW=1 leaves out the drawing itself: only the processor's part, fast also without a graphics card. It counts what would have been drawn.
@@ -38,7 +39,7 @@ const software=process.platform!=='win32';
 const {wallImages}=await import(pathToFileURL(path.resolve('tools/wall-images.mjs')));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // The car follows the race route by the clock, so every version sees the same streets.
-const pilot=`;{const route=pilotRoute;let from=0,clock=0;const legs=[];let all=0;for(let i=1;i<route.length;i++){const [a,b]=route[i-1],[c,d]=route[i],n=Math.hypot(c-a,d-b);legs.push([all,n,a,b,c,d]);all+=n}
+const pilot=`;{const route=${process.env.IELA?'[[-184.37,-848.78],[-262.04,-933.68],[-291.78,-966.17],[-308.09,-984.01],[-319.92,-996.94],[-353.84,-1034.01],[-356.66,-1037.09],[-413.5,-1099.23],[-426.47,-1113.4],[-540.03,-1234.01],[-579.01,-1275.41],[-586.91,-1283.8],[-633.29,-1336.36]]':'pilotRoute'};let from=0,clock=0;const legs=[];let all=0;for(let i=1;i<route.length;i++){const [a,b]=route[i-1],[c,d]=route[i],n=Math.hypot(c-a,d-b);legs.push([all,n,a,b,c,d]);all+=n}
  window.__pilot=now=>{clock=now;if(!window.__go)return;if(!from||window.__hold)from=now;const at=(now-from)/1000*${SPEED}%all,[s,n,a,b,c,d]=legs.findLast(l=>l[0]<=at),k=(at-s)/n;
   car.x=a+(c-a)*k;car.z=b+(d-b)*k;car.dir=Math.atan2(c-a,b-d);car.speed=${SPEED}};
  const kinds=['bmw','golf','s4','golf3','audi80','passat','bora','e46t','b6','superb'],spot=m=>{const at=(m%all+all)%all,[s,n,a,b,c,d]=legs.findLast(l=>l[0]<=at),k=(at-s)/n;return [a+(c-a)*k,b+(d-b)*k,Math.atan2(c-a,b-d)]};
