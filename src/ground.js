@@ -6,13 +6,15 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {H,roadHeight} from './height.js';
 import {getz} from './ditch.js';
 import {obstacles} from './impacts.js';
-import {town,aabb,inside,airfieldBox,overlaps} from './town.js';
+import {iceLoop,iceWidth} from './gramzda-ice.js';
+import {town,quarry,aabb,inside,airfieldBox,overlaps} from './town.js';
 import {paved,pavedOver} from './paving.js';
 import {lanes as vecpils} from './vecpils.js';
 import {paintLigo,gravelStones,gravelColour,gravelLight} from './ligo-surface.js';
 import {paintAirfield} from './airfield-surface.js';
 import {parking} from './parking.js';
 import {island} from './roundabout.js';
+import {sample} from './shader-work.js';
 import {arms,asphaltDetail,junctionTexture,onJunction,aggregate,gateEdges,gateKerbs} from './circle-surface.js';
 import {kerbed,roadWear,paintWear,slimMarks} from './road-wear.js';
 import {streetStyle} from './neighbourhoods.js';
@@ -186,7 +188,7 @@ const SNOWFIELD=`
 // frequency material in metres so it stays sharp even in the driver's view.
 const FROZEN=winter&&!light&&!medium; // cracked ice on the ponds, see water.js
 // The colour of the snow, the ruts and the ice in them are in frost.js.
-const SNOW=(ultra?SNOWFIELD:'')+groundSnow(FROZEN?'if(wet>.004){vec3 around=texture2DGradEXT(map,vMapUv,vec2(.025,0.),vec2(0.,.025)).rgb;vec4 sheet=pondIce(world,fresh,crust,smoothstep(.078,.145,around.b-around.r));ice=sheet.rgb;icy=sheet.a*wet*(1.-lane);}':'');
+const SNOW=(ultra?SNOWFIELD:'')+groundSnow(FROZEN?'if(wet>.004){vec3 around=texture2DGradEXT(map,vMapUv,vec2(.025,0.),vec2(0.,.025)).rgb;vec4 sheet=pondIce(world,fresh,crust,smoothstep(.078,.145,around.b-around.r),cleared);ice=sheet.rgb;icy=sheet.a*wet*(1.-lane);}':'');
 // Strong computers see the stones themselves. `slope` is the rise of the surface to the east and to the
 // south, which turns the normal before any light falls on it. All of it comes out of textures with
 // mipmaps, so that it lies down flat in the distance instead of flickering.
@@ -677,6 +679,12 @@ function*painting(X,Z,high,stamp,pen=null,res=sizeOf(high)){
  const stroke=(color,width)=>{c.lineWidth=width;c.strokeStyle=color;c.stroke()};
  c.fillStyle='#a5ba64';c.fillRect(x,z,W,W);c.lineJoin=c.lineCap='round';
  for(const a of areas){
+   if(winter&&a.p===quarry){
+     // Green in the winter mask is undisturbed snow. A strong blue channel marks scraped ice.
+     path(a.p);c.fillStyle=grass.grass;c.fill();
+     path(iceLoop);c.closePath();stroke('#699abf',iceWidth);stroke('#467ead',iceWidth-1.6);
+     continue;
+   }
    path(a.p);c.fillStyle=grass[a.k]||'#98ae5d';c.fill();
    if(a.k==='water'&&!winter){
      c.closePath();stroke('#69794c',.76);stroke('#55736d',.29);
@@ -1036,16 +1044,19 @@ function round(geo){
  geo.boundingSphere=new T.Sphere(new T.Vector3(x,y,z),Math.sqrt(far));
 }
 let flat; // the grid of every tile, before the heights
-/** The mesh of a tile, also a part at a time. */
-function*tile(X,Z,high,tex){
- const x=X*W,z=Z*W;
+/** The material of a tile. Those round the Swedish gate have a shader of their own. */
+function surfaceOf(tex,gate){
  const mat=new T.MeshLambertMaterial({map:tex});mat.onBeforeCompile=surfaceShader;mat.defines={NO_SNOW:1};
- if(!winter&&onJunction(x,z,W)){
-   roadOverlay??={junction:{value:junctionTexture(town.roads)}};
-   mat.defines.AT_GATE=1;
- }
+ if(gate)mat.defines.AT_GATE=1;
  // The banks of a pond are wet, but nothing stands on them: the water itself lies in water.js.
  soak(mat,hollow?{...groundWater,film:groundWater.film.replace('+wet','+wet*.6'),pool:groundWater.pool.replace('max(wet,','max(0.,')}:groundWater);
+ return mat;
+}
+/** The mesh of a tile, also a part at a time. */
+function*tile(X,Z,high,tex){
+ const x=X*W,z=Z*W,gate=!winter&&onJunction(x,z,W);
+ if(gate)roadOverlay??={junction:{value:junctionTexture(town.roads)}};
+ const mat=surfaceOf(tex,gate);
  const wet=yield* withWater(x,z,W),pool=wet?.water;let land=wet?.geo;
  if(!land){
    land=(flat??=new T.PlaneGeometry(W,W,40,40).rotateX(-Math.PI/2)).clone();
@@ -1070,6 +1081,8 @@ function*tile(X,Z,high,tex){
 }
 export function ground(scene,compact=false){
  const tiles=new Map(),stamp=makeShade(),queue=[];
+ // The largest shader of the game. He who begins far from the gate would otherwise wait for it on the way there.
+ if(!winter&&!compact)scene.add(sample(surfaceOf(new T.DataTexture(new Uint8Array(4),1,1),true),'zeme pie vārtiem'));
  let centerX,centerZ,px=Infinity,pz=Infinity;
  let soft=false,visiting=false;
  const NEAR=60**2; // around the garages: all that is seen from their forecourt

@@ -567,7 +567,7 @@ export function verges(scene,town,excluded=new Set(),compact=false){
   const green=compact?null:hedges(scene);
   for(const list of groups.values()){
     const m=build(list,material,green);
-    if(m){scene.add(m);meshes.push(m)}
+    if(m){m.userData.casts=true;scene.add(m);meshes.push(m)}
   }
   const gravel=compact?[]:shoulders(scene,town,material),foliage=green?.finish();
   if(foliage)meshes.push(...foliage.meshes);

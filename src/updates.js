@@ -5,6 +5,31 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.362',date:'27.12.2026.',title:'Gājēji strauji izvairās no auto un paliek redzami un vēl 3 jaunumi',changes:[
+  ['Četrkrāsu auto pie “Pulvera”',
+   'Brīvajā braukšanā izbrauc cauri lielajam baloniņam pie krāsotavas. Tava auto detaļas uzreiz būs sarkanas, dzeltenas, zilas un zaļas',
+   'Krāsojums “Arlekīns” ir bez maksas visiem 22 garāžas auto. To redz arī draugi',
+   'Pabrauc vairāk nekā 4 m prom un izbrauc cauri vēlreiz, lai krāsas mainītos vietām. Ir četri izkārtojumi'],
+  ['Gramzdas ledus aplis',
+   'Ziemā uz Gramzdas lielā karjera dīķa izšķūrēta 20 m plata trase ar ātriem līkumiem. Ja izslīdēsi kupenā, sniegs tevi piebremzēs',
+   'Brauc trīs 934 m apļus pret trim pretiniekiem vai sacenties ar draugiem. Pirmā uzvara karjerā dod 450 €, nākamās 300 €',
+   'Radžotās riepas uz izšķūrētās trases dod par 80 % vairāk saķeres nekā parastās ziemas riepas'],
+  ['Gājēji metas malā',
+   'Ja brauc tieši virsū, gājēji zibenīgi metas sāņus un pēc tam turpina ceļu',
+   'Ja nav vietas, kur izvairīties, gājējs pārlec pāri auto'],
+  ['No kartes uzreiz angārā',
+   'Izvēlies kartē angāru “Pie Pulvera” un spied “Teleportēties”. Uzreiz redzēsi savu auto angārā',
+   'Darbnīcās, krāsotavā, DUS un atvērtajos auto plačos uzreiz atveras izvēlne. Vairs nav jāpiebrauc un jāspiež E',
+   'Pie slēgtiem auto plačiem paliksi uz ceļa']
+ ],tip:'ziemā spied M un sadaļā “Sacīkstes” izvēlies “Gramzdas ledus aplis”.'},
+ {version:'0.361',date:'27.12.2026.',title:'Lielais angārs ar 20 pastāvīgām vietām un kopskatu un vēl 1 jaunums',changes:[
+  ['Kolekcija vienā angārā',
+   'Pie Pulvera agrāko četru mainīgo vietu vietā tagad ir divas rindas pa desmit vietām. Katrs auto paliek savā vietā',
+   'Ar bultiņām pārvieto kameru. Poga “Kopskats” parāda abas rindas no augšas',
+   'Auto ielādējas pakāpeniski, sākot ar tuvākajiem'],
+  ['Skaļāks Audi A4 B6',
+   '2.5 TDI V6 motors ar rūpnīcas izpūtēju un ar taisno trubu skan par 3 dB skaļāk']
+ ]},
  {version:'0.360',date:'27.12.2026.',title:'Īstas zvaigznes virs Priekules vasaras naktīs',changes:[
   ['Zvaigznes virs Priekules',
    'Skaidrās vasaras naktīs vari atpazīt Lielos Greizos Ratus un atrast Polārzvaigzni',

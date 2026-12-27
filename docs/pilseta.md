@@ -34,7 +34,7 @@ Asfalta šķembas veido `src/road-relief.js`. Parastajā grafikā tekstūra glab
 
 Ietvju bruģi ar tumšām šuvēm zīmē `src/sidewalks.js`. Pie veikaliem to pašu akmeņu pāru rakstu datorā un telefonā zīmē `drawPavers()` failā `src/surfaces.js`. Pagalmos un pie apļa bruģa mērogu nosaka `pavingSample()` failā `src/ground.js`.
 
-Brīvajā braucienā `src/life.js` izvēlas gājējiem brīvus ietvju posmus un satiksmes auto paredz pagriezienus. Vienlaikus pilsētā var būt divi garāmbraucēji un atkarībā no grafikas 2, 3, 5 vai 6 gājēji. Naktī jauni gājēji nāk pa vienam. Kustības un lukturus zīmē `src/life-models.js` un `src/parked.js`.
+Brīvajā braucienā `src/life.js` izvēlas gājējiem brīvus ietvju posmus un satiksmes auto paredz pagriezienus. Ja auto brauc tieši virsū, gājējs strauji metas uz brīvo pusi un pēc tam atgriežas uz ietves. Ja nav vietas, viņš pārlec auto. Vienlaikus pilsētā var būt divi garāmbraucēji un atkarībā no grafikas 2, 3, 5 vai 6 gājēji. Naktī jauni gājēji nāk pa vienam. Kustības un lukturus zīmē `src/life-models.js` un `src/parked.js`.
 
 `src/birds.js` zīmē putnus virs jumtiem un ceļmalās. `src/outdoors.js` ziemā un decembrī ceļ dūmus no māju skursteņiem, vasarā pilnajā un ultra grafikā vējš no lapkokiem atraisa lapas. Putnus, krītošās lapas un skursteņu dūmus izlaiž ātrajā grafikā un ar sistēmā samazinātu kustību.
 
@@ -113,6 +113,8 @@ No Priekules brauc gar lidlauku un Jūrniekiem pa V1211. Aiz vecās kartes malas
 ## Uz Gramzdu
 
 Pa Uzvaras ielu izbrauc no Priekules un seko P114 zīmēm. No norādes **Gramzda 2,5** līdz Skolas ielas sākumam ir 2455 m, līdz centra startam pie tautas nama 2956 m. Tālāk pa Skolas ielu aiz baznīcas nogriezies pa kreisi uz Aizvīķiem. Lielais karjers būs ceļa kreisajā pusē. Ap to var apbraukt 1626 m garu grants loku. Blakus ir mazais karjers (1167 m) un meža dīķis (857 m).
+
+Ziemā uz lielā Gramzdas karjera dīķa izšķūrēta 20 m plata [ledus trase](sacikstes.md). Pa atvērumu kupenās dienvidu malā var uzbraukt uz ledus. Trase redzama arī kartē un braucama ārpus sacīkstēm.
 
 Spied **M** un izvēlies **Gramzdas centrs**, **Gramzdas karjers** vai **Trekņu dzirnavu dīķis**. Pie dzirnavu dīķa var nokļūt arī pirms ciema, nogriežoties pa labi no P114. Lokam ap to ir 849 m. Visi četri loki braucami abos virzienos. Adresi vari meklēt arī kā **Gramzda Meza 3**.
 

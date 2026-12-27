@@ -155,7 +155,7 @@ export function*buildE36({remote,phone,low,color,number,tucked,emblem,medal}){
  }
  parts.box(mats.floor,[0,.20,0],[1.42,.05,1.95]);parts.box(mats.floor,[0,.30,-1.42],[.84,.2,.9]);parts.box(mats.floor,[0,.32,1.50],[.84,.2,1.2]);
  yield*parts.steps();
- const dash=remote?null:e36Interior(chassis,spec,{paint:mats.paint});
+ const dash=remote?null:yield*e36Interior(chassis,spec,{paint:mats.paint});
  yield;
  yield*contactShadow(group,[-2.10,2.34],.85,model);
  yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.40,paint:mats.paint.color,street};

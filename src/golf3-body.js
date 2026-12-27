@@ -111,7 +111,7 @@ export function*golf3Body({remote,phone,color,number,tucked,emblem,kind,name,tyr
  inside.box(mats.trim,[0,1.245,-.25],[.22,.06,.02],.008);
  if(spoiler)inside.add(spoiler,mats.black);
  yield*inside.steps();
- const dash=remote?null:golf3Dash(chassis,spec,{paint:mats.paint,kind});
+ const dash=remote?null:yield*golf3Dash(chassis,spec,{paint:mats.paint,kind});
  yield;
  yield*contactShadow(group,[-2.05,1.97],.85,model);
  yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.08,paint:mats.paint.color,street};

@@ -27,6 +27,7 @@ import {atOnce,gradual,left} from './steps.js';
 import {scuffPaint} from './scuffs.js';
 import {cabinWork,later} from './cabin-finish.js';
 import {quietShaders,shaderWork,compileParts} from './shader-work.js';
+import {samples} from './plain-car.js';
 import {carDamage} from './car-damage.js';
 import {breakableGlass} from './broken-glass.js';
 import {sizeOf,wade} from './contact.js';
@@ -166,7 +167,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  // False behind the loading screen, true once somebody is driving.
  let gentle=false;
- const {all:drawAll,meet}=firstDraws({renderer,scene,camera,samples:light?0:4}),prepare=basicView?()=>()=>true:shaderWork({renderer,scene,camera,upload,meet,driving:()=>gentle});
+ const {all:drawAll,parts:drawParts,meet}=firstDraws({renderer,scene,camera,samples:light?0:4}),prepare=basicView?()=>()=>true:shaderWork({renderer,scene,camera,upload,meet,driving:()=>gentle});
  const sites=[],excluded=new Set([kings.store,kings.canopy]);
  // Most of the town is merged into nameless meshes. Remember which module made each, for look().
  let tagged=0;const madeBy=new Map();
@@ -208,6 +209,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const yards=from('verges',verges(scene,town,yardExclusions,basicView));
  await step(.51);
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
+ if(light&&!basicView)scene.add(...samples());
  const land=from('ground',ground(scene,basicView));
  if(!basicView){
   // One corner pixel of a canvas goes to the graphics card, so that what was drawn on it is carried out now, see step() in ground.js.
@@ -271,12 +273,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  /**
   * The same, but the car itself is built a few milliseconds a frame as well: at once it takes up to a quarter of a second, and a phone stood still for
-  * more than a second. Nothing moves meanwhile, so it may be more than left() gives. whole() builds the rest at once, for whoever takes it sooner.
+  * more than a second. Only as much as leaves room for the frame itself: at 144 a second it has 7 ms. whole() builds the rest at once, for whoever takes it sooner.
   */
  function growing(kind){
   const work=gradual(parts(kind)),go=ms=>later(()=>work.work(ms)),made={
    whole(){if(!made.auto){go(Infinity);built(kind,Object.assign(made,work.made))}return made},
-   ready(){if(go(light?12:8))made.whole()}};
+   ready(){if(go(shows>70?3:6))made.whole()}};
   return made;
  }
  /** Is the car asked for with ahead() finished? Works on it for a few milliseconds. Also true when there is nothing to wait for. */
@@ -745,7 +747,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   speedFx.render(renderer,camera,filmed||staged||inside&&level!=='full'?0:envelope.blur,dir+car.slip+(behind?Math.PI:0),behind?-pitch:pitch,body,auto.cabinGroup);
   mask(false);
   perf.to('slapja iela');if(mirrored)mirrored(body,dt,inside);else if(inspecting&&!staged&&!change)reflectStreet();
+  // A shader built on the way stays too: thrown away with a piece of the ground, it would stop him again at the next visit.
+  const {length}=renderer.info.programs;if(length!==held){prepare.keep();held=length}
  }
+ let held=0;
  function picture(target,x,z,dir,pitch=0,zoom=1,hour=13,life=null,lift=2.45){
    const now=sky.hour;setHour(hour); // compared with photographs taken by day
    // A second view of our own geometry.
@@ -935,7 +940,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   took.shaders=performance.now()-handing;const drawing=performance.now();
   // What three asks about each of them at first use, also for those that are not in sight yet.
   for(const [i,p] of [...programs].entries()){if(p.isReady())p.getUniforms();if(i%20===19)await step(.98)}
-  if(!light)drawAll(cars);
+  // A phone gets a few at a time: it must go on answering.
+  if(light)for(const _ of drawParts(cars,6))await step(.98,true);else drawAll(cars);
   // three.js measures a thing when it first looks for it, and the fences of the town alone have 120 000 corners.
   scene.traverse(o=>{const g=o.geometry;if(g&&!o.isInstancedMesh&&!g.boundingSphere&&g.attributes.position)g.computeBoundingSphere()});
   took.first=performance.now()-drawing;prepare.keep();for(const auto of cars)auto.dispose();cars.length=0;

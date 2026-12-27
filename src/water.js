@@ -349,12 +349,13 @@ export const iceDeclare=`uniform sampler2D waves;
   for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=cell+vec2(float(i),float(j)),r=g+iceDice(n+g)-f,to=r-near_;if(dot(to,to)>1e-5)edge=min(edge,dot(.5*(near_+r),normalize(to)));}
   return vec2(edge,sqrt(d));
  }
- vec4 pondIce(vec2 at,vec3 fresh,float crust,float shore){
+ vec4 pondIce(vec2 at,vec3 fresh,float crust,float shore,float cleared){
   float foot=max(length(dFdx(at)),length(dFdy(at)));
   vec2 wind=vec2(at.x*.91+at.y*.41,at.y*.91-at.x*.41),bend=vec2(texture2D(waves,at*.047).a,texture2D(waves,at.yx*.053+.4).a)-.5;
   // Snow lies in long tongues behind the wind, with bare ice between them.
   float tongue=(texture2D(waves,wind*vec2(.0063,.0187)).a-.5)+(texture2D(waves,wind*vec2(.0151,.047)+.3).b-.5)*.55+(texture2D(waves,wind*vec2(.061,.23)).b-.5)*.22+crust*2.2;
   float snow=max(smoothstep(-.07,.17,tongue),1.-smoothstep(.50,.92,shore-tongue*.5+(texture2D(waves,at*.19).b-.5)*.35));
+  snow*=1.-cleared*.94;
   float milk=clamp(.42+(texture2D(waves,at*.019+.6).a-.5)*1.5+(texture2D(waves,at*.13).b-.5)*.55+crust*2.5,0.,1.);
   vec3 ice=mix(vec3(.135,.205,.235),vec3(.395,.505,.570),milk*milk);
   // Cracks: a few long ones through the whole sheet, finer ones between them, each with a pale face inside.

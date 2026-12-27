@@ -172,7 +172,7 @@ export function*buildG63({remote,phone,low,color,number,tucked}){
  // Behind the grille and the intakes.
  parts.box(mats.floor,[0,.905,-2.14],[.98,.30,.02]);parts.box(mats.floor,[0,.56,-2.20],[1.16,.24,.02]);for(const s of [-1,1])parts.box(mats.floor,[s*.72,.56,-2.10],[.36,.24,.02],0,[0,s*-.50,0]);
  yield*parts.steps();yield*over.steps();
- const dash=remote?null:g63Dash(chassis,spec,{paint:mats.paint});
+ const dash=remote?null:yield*g63Dash(chassis,spec,{paint:mats.paint});
  yield;
  yield*contactShadow(group,[-2.30,2.45],1.0,model);
  yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.56,paint:mats.paint.color,street};

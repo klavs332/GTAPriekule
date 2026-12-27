@@ -37,14 +37,16 @@ export function firstDraws({renderer,scene,camera,samples}){
    });
   }
  }
- /** One small thing with every shader there is in the scene and in `cars`, all at once. */
- function all(cars=[]){
+ /** One small thing with every shader there is in the scene and in `cars`, `most` in one picture. */
+ function*parts(cars=[],most=Infinity){
   const best=new Map(),weight=o=>{const g=o.geometry;return (g.index||g.attributes.position)?.count??Infinity};
   const see=o=>{for(const p of fresh(o))if(!(weight(best.get(p)??o)<weight(o)))best.set(p,o)};
   scene.traverse(see);for(const auto of cars)auto.group.traverse(see);
   for(const p of best.keys())drawn.add(p);
-  if(best.size)draw([...new Set(best.values())]);
+  const list=[...new Set(best.values())];
+  while(list.length){draw(list.splice(0,most));yield}
  }
+ const all=cars=>{for(const _ of parts(cars));};
  const carrier=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({visible:false}));carrier.geometry.boundingSphere=new T.Sphere();
  /**
   * For what comes into the picture in the middle of a drive, a little in each frame. A car is fifty meshes, two megabytes and a dozen shaders,
@@ -73,5 +75,5 @@ export function firstDraws({renderer,scene,camera,samples}){
   }
   while(plain.length){draw(plain.splice(0,PART>>15));yield PART}
  }
- return {all,meet};
+ return {all,parts,meet};
 }

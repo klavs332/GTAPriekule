@@ -1,3 +1,4 @@
+import {PACKED_ICE} from './gramzda-ice.js';
 import {CLAY} from './vecpils.js';
 import {clamp} from './height.js';
 // Engine, turbo, clutch, gearbox, tyres and body for the cars in specs.js.
@@ -14,6 +15,8 @@ const snowy=[{mu:.46,soft:1.4,roll:1.6,slide:1.1},{mu:.42,soft:1.7,roll:2.2,slid
 // dirt surfaces. Under snow the base makes no difference between the two.
 dry[CLAY]={mu:.845,soft:1.35,roll:1.45,slide:1.05};
 snowy[CLAY]=snowy[1];
+// The scraped surface is rougher than wind-polished pond ice.
+snowy[PACKED_ICE]={...snowy[3],mu:.32};
 /** What these tyres hold on this ground: asphalt, gravel, grass, packed clay and in winter ice. A bought set, see tuning.js,
  *  has in `tyre.on` how many times more than the factory one, for every ground, `dry` and under `snow`. */
 export const gripOn=(tyre,type,snow)=>tyre.grip*(snow?snowy:dry)[type].mu*((snow?tyre.on?.snow:tyre.on?.dry)?.[type===CLAY?1:type]??1);

@@ -103,6 +103,7 @@ const events=[
  {id:'kiwi',route:'kiwi',rivals:['maiznieks','lauksaimnieks']},
  {id:'uguns',route:'uguns',rivals:['lauksaimnieks','vietejais']},
  {id:'diena1',route:'diena1',rivals:['maiznieks','vietejais']},
+ ...winter?[{id:'gramzda',track:routes.gramzda,rivals:['ilze','lauksaimnieks','maiznieks']}]:[],
  {id:'vecpils',track:vecpilsRoute,rivals:['lauksaimnieks','ilze','maiznieks']},
  {id:'diena2',route:'diena2',rivals:['lauksaimnieks','maiznieks']},
  {id:'nakts1',route:'nakts1',rivals:['vietejais','liepajnieks'],night:true},
@@ -239,7 +240,7 @@ function* plot(route){
  // Where the middle of his car may be: anywhere on his own road, and on the asphalt of the rounded corner on the inside of a bend.
  const own=(u,v,i,more=-SIDE)=>{for(let d=0;d<=12;d++)for(const k of d?[i-d,i+d]:[i])if(k>=0&&k<n&&(T[k][0]-u)**2+(T[k][1]-v)**2<=(T[k][2]+more)**2+1)return true;return false};
  const paved=(u,v)=>cornerAt(u,v,.24)&&!surface({x:u,z:v}).type;
- const open=(u,v,i,inside)=>(own(u,v,i)||inside&&[-SIDE,SIDE].every(s=>own(u+cx[i]*s,v+cz[i]*s,i,0)||paved(u+cx[i]*s,v+cz[i]*s)))&&!blocked(u,v,1.3);
+ const open=(u,v,i,inside)=>(own(u,v,i)||inside&&[-SIDE,SIDE].every(s=>own(u+cx[i]*s,v+cz[i]*s,i,0)||paved(u+cx[i]*s,v+cz[i]*s)))&&!blocked(u,v,1.3,false,true,winter);
  // The rays across the road start from its middle with the junctions rounded off, so that they never cross on the
  // way to the inside of a sharp corner. The bends at Līgo are round already.
  const M=route.loose?T:rounded(T);
@@ -466,7 +467,7 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null}){
   }};
 }
 
-const free=(c,x,z)=>[-1.12,0,1.12].every(d=>!blocked(x+d*Math.sin(c.dir),z-d*Math.cos(c.dir),.88));
+const free=(c,x,z)=>[-1.12,0,1.12].every(d=>!blocked(x+d*Math.sin(c.dir),z-d*Math.cos(c.dir),.88,false,true,winter));
 /** Two cars touching: they part and trade momentum and spin at the point of contact. */
 export function bump(a,b){
  const o=overlap(a,b);if(!o)return 0;

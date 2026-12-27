@@ -13,12 +13,14 @@ const plain=Math.tan(25.5*Math.PI/180);
 export const isFar=(away,fov,was)=>away*Math.tan(fov*Math.PI/360)/plain>FAR-(was?BACK:0);
 
 const PLAIN=new T.Material().customProgramCacheKey();
+/** On a phone a car near by has other materials, see plain-car.js. */
+const known=m=>m.userData?.base||m;
 const count=g=>(g.index||g.attributes.position).count/3;
 /** Its plain colour. The spokes of a wheel leave gaps and shade each other, which a colour alone does not know. */
-const colourOf=({material:m,geometry:g},wheel)=>m.map?wheel?RUBBER:m.userData.plate?NUMBER:EMBLEM:wheel?m.color.clone().multiplyScalar(.6):m.color;
+const colourOf=({material,geometry:g},wheel,m=known(material))=>m.map?wheel?RUBBER:m.userData.plate?NUMBER:EMBLEM:wheel?m.color.clone().multiplyScalar(.6):m.color;
 /** What becomes of a mesh in the far car: it stays 'own', becomes part of the 'one' mesh or is left 'out'. */
 function fate(o,wheel){
- const m=o.material,tri=count(o.geometry);
+ const m=known(o.material),tri=count(o.geometry);
  if(Array.isArray(m)||o.userData.contactShadow||o.userData.underglow)return 'own';
  if(wheel)return m.transparent||/hardware|rotor|caliper/.test(o.name+m.name)?'out':'one';
  if(m.userData.plate)return 'one';

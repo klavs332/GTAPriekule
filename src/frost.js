@@ -56,6 +56,7 @@ export const settledSnow=`
 /** The ground of ground.js in winter: `paint` is the painted map, `world` the place in metres, `pond` the code of the ice on ponds (water.js). */
 export const groundSnow=pond=>`
     float crust=texture2D(dirt,world*.11).g-.345,drift=texture2D(asphalt,world*.013).g-.312;
+    float cleared=smoothstep(.29,.335,paint.b-paint.r);
     float lane=(1.-grass)*(1.-field)*(1.-wet)*(1.-stone);
     ${RICH?`
     float away=length(vViewPosition),near=smoothstep(34.,10.,away);
@@ -87,6 +88,7 @@ export const groundSnow=pond=>`
     // Ploughed roads keep a polished, greyer lane; grit shows through the ruts.
     vec3 packed=paint+crust*.55+grain*.30+mottling*.28;
     vec3 ice=mix(vec3(.60,.68,.74),fresh,.42+.5*smoothstep(-.05,.1,drift+crust*.5));
+    ice=mix(ice,vec3(.29,.43,.53)+grain*.25+crust*.38+drift*.25,cleared);
     color=mix(mix(fresh,packed,lane),ice,wet*(1.-lane));
     // Dead grass tips where the cover is thin.
     color=mix(color,vec3(.55,.52,.42),.30*grass*smoothstep(.10,.26,crust+grain*.6-drift*.6));`}

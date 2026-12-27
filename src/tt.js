@@ -137,7 +137,7 @@ export function*buildTT({remote,phone,low,color,number,tucked}){
  yield*parts.steps();yield*furnish(cabin,m,low);
  let dash=null;
  if(!remote){
-  dash=ttInterior(chassis,spec,{paint:m.paint});
+  dash=yield*ttInterior(chassis,spec,{paint:m.paint});
  }
  yield;
  yield*contactShadow(group,[-2.08,1.94],.87,model);
