@@ -18,6 +18,7 @@ import {bystander} from './life-models.js';
 import {shade} from './film/props.js';
 import {kingsLot,kingsSigns} from './kings.js';
 import {garageRow,park,rowLot} from './garages.js';
+import {forgetFar,standFar} from './parked-far.js';
 import * as K from './surfaces.js';
 import * as parts from './workshop-parts.js';
 import {shutLot} from './lot-shut.js';
@@ -432,9 +433,10 @@ export function workshops(scene,prepare=()=>()=>true){
     const d=Math.hypot(shop.x-x,shop.z-z);
     group.visible=d<(light?230:winter?340:420);ring.visible=d<170&&!shut;
     for(const o of cars)o.visible=d<170; // seven cars are too much to draw for a speck far away
+    if(d<170)for(const a of autos)if(a.group.parent===group)standFar(a,x,z,prepare,boxes.filming);
     // A weak phone has no room for the cars of all three lots at once: Safari closes heavy pages.
     if(light&&sale.length&&autos.length&&!group.visible&&coming?.cars!==cars){
-     for(const a of autos){group.remove(a.group);a.dispose()}
+     for(const a of autos){group.remove(a.group);forgetFar(a);a.dispose()}
      autos.length=cars.length=0;wait.splice(0,Infinity,...sale);
     }
     // A map jump (or a replay) can start inside the circle. The two
@@ -470,7 +472,7 @@ export function workshops(scene,prepare=()=>()=>true){
     if(shut){
      s.barred=s.fence();for(const m of s.barred)m.updateMatrixWorld(true);
      if(coming?.cars===s.cars)coming=null;
-     for(const a of s.autos){s.group.remove(a.group);a.dispose()}
+     for(const a of s.autos){s.group.remove(a.group);forgetFar(a);a.dispose()}
      s.autos.length=s.cars.length=0;s.wait.splice(0,Infinity,...s.sale);
     }else{for(const m of s.barred){s.group.remove(m);m.geometry.dispose()}s.barred=null}
    }
