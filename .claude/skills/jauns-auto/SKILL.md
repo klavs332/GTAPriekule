@@ -92,6 +92,7 @@ node tools/drift_par.mjs m4
 ## 9. Testi un apraksti
 - `tools/test.mjs`: garāžas secība, auto saraksti, izmēru tests (kopē "M4 has the factory size"), rūpnīcas skaitļi (`goal`)
 - `tools/career_test.mjs` (placis, degviela, jaudas uzlabojumi), `tools/career_sound_test.mjs`, `tools/backfire_test.mjs`, `tools/field_test.mjs`, `tools/police_test.mjs`, `tools/smoke.mjs`
+- Katram auto vienmēr ir trīs detalizācijas līmeņi: tuvs, tāls un pavisam rupjš. Tālos `src/far-car.js` izveido pats, bet tikai tad, ja materiāliem ir pareizie `name`: `paint`, `glass`, `tail`, `lamp`, `blinker`. Palaid `node tools/far_car_test.mjs` un, ja auto to neiztur, labo modeli vai materiālus, nevis testu.
 - Robežu testā maini tikai tad, ja īstais auto tiešām ir ārpus tās, un pieraksti kāpēc.
 - `docs/auto.md` (rindkopa ar autoru un datiem), `docs/karjera.md` (placis un cena)
 

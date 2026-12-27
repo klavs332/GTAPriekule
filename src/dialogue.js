@@ -20,6 +20,18 @@ export const bosses={
   intro:['Tomass: Pieci litri, astoņi cilindri. Tavs dīzelis man ir kabatas lampiņa.','Tomass: Visi pārējie sarakstā strādā pie manis. Viņi tikai to nezināja.'],
   win:['Tomass: Neticami. Uzvalks netīrs, mersis tavs.','Tomass: Labi. Priekule tagad ir tava. Es braucu uz Liepāju ar autobusu.'],
   lose:['Tomass: Es pat gaisa kondicionētāju neizslēdzu.','Tomass: Nāc, kad būs vēl četri cilindri. Alus paliek pie manis.']},
+ ralfs:{
+  intro:['Priekules karalis? Vaiņodē tas skaitās tūrists.','Trīs apļi pa centru. Pie stacijas nebremzēju, tur mani jau pazīst.'],
+  win:['Labi, Priekulē tomēr māk braukt. Skaidrītei gan to nesaki.','Es paslīdēju. Trīs apļus pēc kārtas. Nauda tava.'],
+  lose:['Priekule ir uz to pusi, četri kilometri. Ceļu zini.','Vaiņodē zaļā gaisma ir īsāka. Pierod.']},
+ skaidrite:{
+  intro:['Tomātus aplaistīju, kaķi pabaroju. Man ir tieši desmit minūtes.','Pensija maza, bet astoņi cilindri lieli.'],
+  win:['Nu re, un es vēl siltumnīcas durvis atstāju vaļā. Nauda tava.','Labi brauci. Aizved Komandierim burciņu gurķu, ja panāksi.'],
+  lose:['Mans kaķis pāri ceļam iet ātrāk.','Atbrauc rudenī, kad kartupeļi būs norakti. Tad došu tev priekšroku.']},
+ komandieris:{
+  intro:['No šejienes kādreiz cēlās lidmašīnas. Tagad ceļos es.','Divarpus tonnas un tūkstotis trīssimt zirgu. Atkāpties vari tagad.'],
+  win:['Ziņoju: Vaiņode kritusi. Pilsēta ir tava.','Brīvi! Pirmo reizi divdesmit gados kāds izbrauca no Vaiņodes ātrāk par mani.'],
+  lose:['Uz vietas soļos marš! Tu jau tāpat stāvi.','Pacelšanās neizdevās. Atpakaļ uz angāru.']},
  diena:{
   intro:['Brauciens godīgs, balva maza, prieks liels.','Kas pēdējais, tas visiem pērk kafiju.'],
   win:['Labi, labi, nauda tava. Kafiju gan mēs paši.','Tu to pa īstam? Dienas laikā?'],

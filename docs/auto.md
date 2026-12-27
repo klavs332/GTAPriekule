@@ -13,6 +13,8 @@
 - Sadursmes `src/contact.js`, `src/impacts.js`, ar citiem spēlētājiem `src/group-contact.js`. Bojājumi `src/dents.js`, `src/scuffs.js`, `src/car-damage.js`, rūsa `src/rust.js`
 - Pēdas `src/marks.js` un `src/snow.js`, segums zem riteņa `src/soil.js`, dūmi `src/smoke.js` un `src/tyre-smoke.js`
 
+Gāze kopā ar rokasbremzi (`poised` failā `src/dynamics.js`): automātiskajā kārbā sajūgs ir nospiests un dzinējs tur apgriezienus, arī stāvot uz vietas. Atlaižot rokasbremzi, auto uzreiz velk.
+
 Ātrumus un laikus neieraksta tieši, tie izriet no fizikas. Skaņa ir [skana.md](skana.md).
 
 **Pārbaude:** fizikai `node tools/drive_check.mjs` un `node tools/drive_check.mjs handling`, pilnpiedziņai arī `node tools/awd_check.mjs`. Izskatam `node tools/shot.mjs tools/showroom.js .work/auto "car=golf&angle=37&name=prieksa"`, komplektam klāt `&kit=gti`.
@@ -101,6 +103,8 @@ Ziemā ceļš ir slidens. BMW ir aizmugures piedziņa, tāpēc ar gāzi līkumā
 Uz Gramzdas karjera izšķūrētā ledus radzes palielina saķeri par 80 %, uz pārējo dīķu ledus par 40 %, sniegā par 20 %. Katram ritenim segumu nosaka atsevišķi. Ārpus trases dīķi klāj sniegs, un abās malās ir izbraucamas kupenas (`src/drifts.js`).
 
 Gramzdā, sānslīdē aizķerot kupenu ar aizmuguri, velkošie aizmugurējie riteņi palīdz atsisties atpakaļ uz ledus un nedaudz paātrināties. Tas darbojas ar aizmugures piedziņu un pilnpiedziņu, kad dod gāzi. Ar priekšu iebraucot kupenā, sniegs joprojām bremzē un velk auto dziļāk kupenā.
+
+Visās ceļmalu kupenās ar aizmuguri pa priekšu (atpakaļgaitā vai sānslīdē) un gāzi velkošais auto uzbrauc kupenai virsū: 85 % sniega zem aizmugures nebremzē (`climb` failā `src/contact.js`). Bez gāzes, bremzējot vai ar rokasbremzi sniegs bremzē kā parasti. Sniegs izšķīst tajā auto galā vai pusē, kas kupenu salauž (`along` un `side` no `press()`), un iespiestās vietas mala ir nelīdzena.
 
 Ziemā no spēlētāja un tuvāko braucēju riteņiem ceļas sniega putekļi un sīki graudi. Ātrumā tie veido zemas šaltis, sānslīdē sniegs lido augstāk. Uz tīra ledus un lēcienā sniegs no riepām nelido. Parastajā grafikā katra sniega pika lidojumā izkliedējas 12 graudos, Ultra un Ultra+ grafikā 16. Visiem auto ir kopīgs daļiņu skaita limits (`src/snow.js`, `src/flecks.js`).
 

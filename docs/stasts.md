@@ -49,7 +49,9 @@ Lai mainītu sākuma izskatu visiem spēlētājiem, labo failus mapē `src/film/
 
 Misijas pagaidām ir izņemtas no izvēlnes un pamācības: `MISSIONS=false` failā `src/missions.js`. Kods, panelis un tests (`smoke` režīms `misija`) palika. Ar `true` tās atgriežas panelī **Stāsts** ar pogu **Misijas**.
 
-Tur izvēlies misiju vai **Abas pēc kārtas**. Brauc uz zilgano staru, apstājies aplī un pagaidi.
+Uzpīpēt pie Brāļu kapiem var arī bez misijas: brīvajā braukšanā apstājies 30 m apkārtnē un spied **E** (`BREAK` failā `src/missions.js`, `rest` un `puffPaint()` failā `src/game.js`). Laiku un rekordus tas neskaita, aizbraucot tas beidzas.
+
+Panelī izvēlies misiju vai **Abas pēc kārtas**. Brauc uz zilgano staru, apstājies aplī un pagaidi.
 
 1. **Klusuma brīdis.** Aizbrauc uz Brāļu kapiem uzpīpēt.
 2. **Vakars pie Gata.** Aizbrauc uz aliem.

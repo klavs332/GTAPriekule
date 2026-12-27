@@ -36,7 +36,7 @@ import {shops as lots,kings,spot} from './places.js';
 import {RAIN} from './night.js';
 import {winter,december} from './season.js';
 import {groundSnow,groundSnowDeclare,groundSnowNormal,iceGloss} from './frost.js';
-import {light,medium,poor,ultra,plus,pick} from './device.js';
+import {light,medium,poor,ultra,plus,pick,touch} from './device.js';
 import {chippings,blocks,glint,CHIPPINGS} from './road-relief.js';
 import {soak,groundWater} from './rain.js';
 import {grass as blades,ditchGrass,lawnColour,lawnBare,clumps} from './grass.js';
@@ -1153,11 +1153,14 @@ export function ground(scene,compact=false){
  const NEAR=60**2; // around the garages: all that is seen from their forecourt
  let plans=winter?null:gradual(yardPlan());
  let job=null,rest=0; // a tile takes several frames: find the lawns, paint, show
+ // The ground he sees, and the one the last jump has led to. A race that is begun again jumps back there, so it stays in memory:
+ // painting it anew stopped the first frame and sent up to 90 megabytes to the graphics card at every start.
+ let area=new Set(),home=area;
  // A 3 by 3 square of 160 m tiles covers the 135 m fallback view.
  const reach=compact?2:13,detail=compact?1:2;
  const resolution=high=>compact&&high?512:sizeOf(high);
  const painter=compact?null:groundPainter([stamp]),WAIT={}; // WAIT: nothing more to do in this frame
- function plan(a,b,x,z){
+ function plan(a,b,x,z,jump){
    centerX=a;centerZ=b;
    queue.length=0;
    const needed=new Set();
@@ -1168,7 +1171,7 @@ export function ground(scene,compact=false){
      needed.add(id);
      const existing=tiles.get(id);
      if(existing&&!existing.parent)scene.add(existing); // it waited while he was in his garages
-     if(existing?.userData.high===high)continue;
+     if(existing?.userData.high===high||existing?.userData.high&&!touch&&home.has(id))continue;
      const dx=Math.max(0,Math.abs((i+.5)*W-x)-W*.5);
      const dz=Math.max(0,Math.abs((j+.5)*W-z)-W*.5);
      // Keep previous resolution visible until the replacement is ready.
@@ -1178,9 +1181,15 @@ export function ground(scene,compact=false){
      queue.push({i,j,id,high,priority,turn:existing&&high?1e6+priority:priority});
    }
    queue.sort((a,b)=>b.turn-a.turn);
+   area=needed;if(jump)home=area;
    for(const [id,m] of tiles)if(!needed.has(id)){
      scene.remove(m);
      if(visiting)continue;
+     if(home.has(id)){
+       // A phone has little memory: there only the plain ones wait.
+       if(!touch||!m.userData.high)continue;
+       if(m.userData.low){m.material.map.dispose();m.material.map=m.userData.low;m.userData.low=null;m.userData.high=false;continue}
+     }
      m.userData.low?.dispose();m.material.map.dispose();m.material.dispose();m.geometry.dispose();m.children[0]?.geometry.dispose();
      tiles.delete(id);
    }
@@ -1221,9 +1230,9 @@ export function ground(scene,compact=false){
    const a=Math.floor(x/W),b=Math.floor(z/W);
    const jump=(px-x)**2+(pz-z)**2>40**2;
    px=x;pz=z;
-   if(a!==centerX||b!==centerZ)plan(a,b,x,z);
+   if(a!==centerX||b!==centerZ)plan(a,b,x,z,jump&&!visiting);else if(jump&&!visiting)home=area;
    if(jump){
-     if(job){const {i,j,id,high,priority}=job;drop();if(!queue.some(q=>q.id===id))queue.push({i,j,id,high,priority})}
+     if(job){const {i,j,id,high,priority}=job;drop();if(area.has(id)&&!queue.some(q=>q.id===id))queue.push({i,j,id,high,priority})}
      const later=[];
      while(queue.length){
        const q=queue.pop();

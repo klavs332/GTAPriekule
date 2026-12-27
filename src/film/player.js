@@ -115,8 +115,8 @@ export function films(host){
   const {clientWidth:W,clientHeight:H}=$('scene'),high=Math.min(H,W/WIDE),wide=Math.min(W,H*WIDE),y=(H-high)/2*v.bars,x=(W-wide)/2*v.bars,css=[y,x].map(n=>n.toFixed(1)).join();
   if(css!==shown){shown=css;const s=$('film').style;s.setProperty('--bar',y.toFixed(1)+'px');s.setProperty('--side',x.toFixed(1)+'px');s.setProperty('--high',high.toFixed(0)+'px')}
   // `rec` is the print of a dashcam, `veil` 0..1 is black, `phone` the frame of a phone held upright round the picture, `title` the name of what follows.
-  const m=now.sign,cloth=[v.veil||0,v.rec||'',m&&t>=m.from&&t<m.to?1:0].join();
-  if(cloth!==cover){cover=cloth;$('filmVeil').style.opacity=(v.veil||0).toFixed(3);$('filmRec').hidden=!v.rec;$('filmRec').textContent=v.rec||'';$('filmTitle').hidden=!cloth.endsWith('1');if(cloth.endsWith('1'))$('filmTitle').textContent=m.text}
+  const m=now.sign,cloth=[v.veil||0,v.rec||'',!!v.cracked,m&&t>=m.from&&t<m.to?1:0].join();
+  if(cloth!==cover){cover=cloth;$('filmVeil').style.opacity=(v.veil||0).toFixed(3);$('filmRec').hidden=!v.rec;$('filmRec').classList.toggle('cracked',!!v.cracked);$('filmRec').textContent=v.rec||'';$('filmTitle').hidden=!cloth.endsWith('1');if(cloth.endsWith('1'))$('filmTitle').textContent=m.text}
   const s=now.stamp,on=!!s&&t>=s.from&&t<s.to;
   if(on){
    if(stampFor!==now){stampFor=now;$('filmStamp').replaceChildren(receipt(s))}

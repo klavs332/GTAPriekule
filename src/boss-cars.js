@@ -15,7 +15,11 @@ export const built={
  gatis:{hibrids:true,lielsprauslas:true,stage2:45,pilnpiedzina:true,torque:1.2},
  gatisDrags:{}, // his S4 as it left the factory, slower than the Golf
  klavs:{hibrids:true,lielsprauslas:true,stage2:38},
- barons:{kompresors:true,ecu:15}
+ barons:{kompresors:true,ecu:15},
+ // Vaiņode: the strongest cars of the last lot with nearly everything the workshops have.
+ ralfs:{hibrids:true,lielsprauslas:true,stage2:35},
+ skaidrite:{sadale:true,hibrids:true,lielsprauslas:true,stage2:44},
+ komandieris:{hibrids:true,lielsprauslas:true,stage2:44}
 };
 /** The parts that come along when he loses his car: his tyres he keeps. */
 export const given=id=>{const {torque,load,...rest}=built[id];return rest};

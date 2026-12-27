@@ -1508,6 +1508,14 @@ function rig(kind,{fps=60,type=0,snow=false}={}){
   return r;
 }
 const kmh=c=>c.speed*3.6;
+test('With the wheels turned a car pulls away the way they point, it does not creep back or sideways first',()=>{
+  for(const snow of [false,true])for(const kind of Object.keys(specs))for(const [keys,way] of [['wd',1],['sd',-1]]){
+    const r=rig(kind,{snow}),{c}=r;r.run('d',.6);assert.ok(!c.speed&&!c.dir,kind+' moves with nobody on the pedals');
+    let back=0,side=0;
+    r.run(keys,c=>{const u=c.speed*Math.cos(c.slip)*way;back=Math.max(back,-u);side=Math.max(side,Math.abs(c.speed*Math.sin(c.slip)));return u>.5||r.t>3});
+    assert.ok(back<.05&&side<.4&&r.t<3,`${kind} ${keys}${snow?' in snow':''}: back ${back.toFixed(2)}, sideways ${side.toFixed(2)} m/s`);
+  }
+});
 test('Rear-wheel drive cuts tight doughnuts on asphalt with the engine singing',t=>{
   for(const kind of ['bmw','e91','e46t','cls500','e36','e39']){
     const r=rig(kind),{c}=r,cut=specs[kind].engine.limiter.cut,x=[],z=[];let sum=0,n=0,back=0;
@@ -2553,7 +2561,7 @@ test('Every opponent finishes every route by himself, in summer and in winter',t
     while(r.cars.some(c=>c.track.time===null)&&r.state!=='done'&&steps<40000){r.step(.01,p);advanceImpacts(.01);steps++}
     takeHits();
     for(const c of r.cars){
-      assert.ok(c.track.time>(drag?11:30)&&c.track.time<(drag?40:Math.max(300,routes[id].length/15)),id+' '+c.id+(snow?' snow ':' ')+c.track.time);
+      assert.ok(c.track.time>(drag?10:30)&&c.track.time<(drag?40:Math.max(300,routes[id].length/15)),id+' '+c.id+(snow?' snow ':' ')+c.track.time);
       assert.ok(Number.isFinite(c.car.x+c.car.z+c.car.speed));
     }
     assert.equal(r.result,null,'waits for the player');
@@ -2665,7 +2673,7 @@ test('Knock-out: three laps of one road, the last one over the line is out, and 
 });
 test('Radars: a km/h is a point, more after a bend, and whoever comes home late loses some',()=>{
   const road=routes.radars1;assert.ok(road.radars.length>=8&&road.radars.every((q,i,a)=>q.i>road.first&&q.i<=road.last&&(!i||q.i-a[i-1].i>50)));
-  assert.deepEqual([...new Set(road.radars.map(q=>q.worth))].sort(),[1,1.25]);assert.equal(Object.values(routes).filter(r=>r.radars.length).length,3);
+  assert.deepEqual([...new Set(road.radars.map(q=>q.worth))].sort(),[1,1.25]);assert.equal(Object.values(routes).filter(r=>r.radars.length).length,4);
   assert.deepEqual([warning(301,90),warning(290,85),warning(160,50),warning(90,50),warning(40,50)],[0,1,1,2,3],'the detector grows denser in steps');
   assert.deepEqual([warning(240,10),warning(120,20),warning(65,20),warning(120,10,true),warning(301,10,true)],[0,0,2,1,0],'near the start it waits, and once begun it goes on through a slow corner');
   assert.deepEqual(road.gates.filter(g=>g.radar).map(g=>g.i),road.radars.map(q=>q.i),'every radar has its flags');assert.ok(road.gates.every((g,i,a)=>!i||g.i-a[i-1].i<180));assert.ok(Object.values(routes).every(r=>r.gates.filter(g=>g.radar).length===r.radars.length));

@@ -250,8 +250,10 @@ const poolsAtLigo=(x,z)=>x>1990&&x<2260&&z<-1380&&z>-1560&&pools.some(p=>inside(
 // along z they are gravel. The races were balanced on asphalt, so the streets they run on keep its grip,
 // and so do two gravel drives at the corners of Dambja iela and Dzirnavu iela, which the racing line cuts.
 const RACED=new Set([251816335,970020177,1209153224,251816347,251816372,251816377,251816383,683805939,873164210,873164211,873164212,873164213,873164214,873164215,912168646,912168649,944265919,1315470131]);
+// The paved streets of the bosses in Vaiņode: a gravel street that joins or crosses them takes none of their grip.
+const FIRM=new Set([117791511,753713574,170358020,170648831,922888556,251736440,873181672,170327646,753713575,859595977]);
 for(const r of roads){
- r.raced=RACED.has(r.i);
+ r.raced=RACED.has(r.i);r.firm=FIRM.has(r.i);
  if(!r.name||r.outside||r.k==='raceway')continue;
  const street=streetStyle(r.name),style={...street,...street.sections?.[r.i]},{gravelNorth:north,gravelSouth:south}=style;
  if(r.w<3.4&&!style.track)continue;
@@ -667,6 +669,7 @@ function groundAt(x,z,r,d){
   const hard=bend?.roads.find(s=>s.raced)||(bend?null:r.raced&&r)||hardBy(x,z)?.r;
   if(hard){type=0;if(!looseAt(hard,z))look=0}
  }
+ if(type===1&&lanes.at(x,z).some(s=>s.r.firm&&dist2(x,z,s)<(s.r.w/2)**2))type=0;
  return type+8*look;
 }
 /** `type` is what the wheels feel. `look` is what lies there to the eye: gravel also on the unpaved streets of the races. */

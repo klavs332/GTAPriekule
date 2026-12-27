@@ -36,7 +36,7 @@ function push(c,jx,jz,rx,rz,twist=1){
   p.rollRate=clamp(p.rollRate-(jz*f-jx*g)/m*.11,-1.3,1.3);
  }
 }
-const SNOW={dense:190,firm:1200,half:.86,twist:.3,crawl:1.6}; // kg/m3 of a ploughed bank, J to press a m3 together, half a car, share of the push that turns it, m/s that are always left
+const SNOW={dense:190,firm:1200,half:.86,twist:.3,crawl:1.6,climb:.85}; // kg/m3 of a ploughed bank, J to press a m3 together, half a car, share of the push that turns it, m/s that are always left, share of the snow under the tail that driven wheels climb over
 /** At Gramzda a powered rear axle can catch the bank and kick back towards the ice. */
 function rearGrip(c,{volume,rearIce,inX,inZ}){
  const p=c.phys,s=c.spec||specs[c.kind];
@@ -55,11 +55,13 @@ function rearGrip(c,{volume,rearIce,inX,inZ}){
 /**
  * The car ploughs through loose snow: `volume` m3 of it, on average `side` metres to the right of its middle.
  * The snow is carried along, so it takes speed by its mass, and pressing it together takes a little work as well.
- * With one side in the bank the car is drawn towards it. Below walking pace it always gets through: nobody stays stuck.
+ * With one side in the bank the car is drawn towards it. Tail first and under power the wheels climb onto the bank
+ * instead of pushing it, in reverse as well as in a slide; locked or braked wheels plough. Below walking pace it always gets through: nobody stays stuck.
  */
 export function wade(c,snow){
  let {volume,side}=snow;
- if(snow.rearIce)volume-=rearGrip(c,snow);
+ const kicked=snow.rearIce?rearGrip(c,snow):0;
+ volume-=kicked||(snow.rear&&c.gas&&!c.locked&&!c.braking?snow.rear*SNOW.climb:0);
  const v=Math.abs(c.speed);if(!(volume>0)||v<=SNOW.crawl)return 0;
  const {m}=weigh(c),lost=Math.min(v-SNOW.crawl,v*(1-Math.exp(-volume*SNOW.dense/m))+volume*SNOW.firm/(m*v));
  const [vx,vz]=world(c),j=-m*lost/v,off=clamp(side,-SNOW.half,SNOW.half);
