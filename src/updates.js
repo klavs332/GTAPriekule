@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.380',date:'27.12.2026.',title:'Telefonā un datorā atver spēli no ikonas',changes:[
+  ['Atver spēli no ikonas',
+   'Android telefonā, iPhone un datorā vispirms instalē NFS Priekule. Pārlūkā redzēsi savai ierīcei piemērotu pamācību',
+   'Lai brauktu, atver spēli no lietotnes ikonas. Parastā pārlūka cilnē spēle vairs nesākas',
+   'iPhone pārlūkā Safari spied “Kopīgot” un izvēlies “Pievienot sākuma ekrānam”']
+ ]},
  {version:'0.379',date:'27.12.2026.',title:'Sacīkšu starta animācija ceļā uz nfspriekule.lv',changes:[
   ['Starts jaunajā adresē',
    'Kad spēle pārcelsies uz nfspriekule.lv, pa veco saiti tevi sagaidīs brauciens cauri gaismu tunelim',
