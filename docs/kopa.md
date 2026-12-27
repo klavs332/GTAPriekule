@@ -111,9 +111,11 @@ Karte aug, bet atmiņā ir tikai tas, kas ap auto. To dara `paging()` (`src/pagi
 
 **Pazudis 3D skats.** iPhone to var atņemt, nepasakot `webglcontextlost`. Tāpēc telefonā `turn()` (`src/game.js`) ik pēc 2 s pats pajautā `isContextLost()` un tad dara to pašu, ko pēc notikuma (`pictureLost()`). Ja skats sastingst, bet pārlūks to nesauc par pazudušu, spēle to nepamana.
 
-**Telefona robežas.** `node tools/telefona_budzets.mjs` īstajā spēlē ar iPhone izmēru piecās vietās saskaita atmiņu, videokartes atmiņu, zīmējumus un trijstūrus. Ja kaut kas pārsniedz `LIMITS`, tests mākonī krīt, un PR nesavienojas. Tad ar `--viss` atrodi, kas pieaudzis, un to samazini. Robežu ceļ tikai ar pamatojumu PR aprakstā. Jaunai apkaimei pieliek vietu sarakstam `SPOTS`. Videokartes tam nevajag, `--dators` parāda to pašu datoram.
+**Telefona robežas.** `node tools/telefona_budzets.mjs` īstajā spēlē ar iPhone izmēru septiņās vietās saskaita atmiņu, videokartes atmiņu, zīmējumus un trijstūrus. Ja kaut kas pārsniedz `LIMITS`, tests mākonī krīt, un PR nesavienojas. Tad ar `--viss` atrodi, kas pieaudzis, un to samazini. Robežu ceļ tikai ar pamatojumu PR aprakstā. Jaunai apkaimei pieliek vietu sarakstam `SPOTS`. Videokartes tam nevajag, `--dators` parāda to pašu datoram.
 
 ## Vienmērīgi kadri
+
+Ar `node tools/telefona_budzets.mjs --zimejumi` var redzēt katras ainas daļas zīmējumus un trijstūrus atsevišķi galvenajā skatā, ēnās un citos skatos. Datoram pieliec `--dators`. Apstājoties spēle izlaiž daļu kadru, tāpēc sadalījums ir uz zīmētu kadru. Robežas joprojām pārbauda pēc visiem 30 ekrāna atsvaidzinājumiem. [0.390 audits un WebGPU izmēģinājums](parskati/FPS-0.390.md) apraksta mērījumus un ierobežojumus.
 
 Raustīšanos rada nevis vidējais kadrs, bet atsevišķi gari. Tāpēc darbu, kas rodas braucot, dala pa kadriem:
 - Kamēr ielādējas ēkas, atsevišķs pavediens aprēķina vietu katra koku veida trīs attālumu sarakstiem (`treesAhead()` un `countAhead()` failos `src/trees.js` un `src/crowds.js`). Katram kokam nosūta tikai rūtiņas numuru un veidu. Pēc atbildes pavediens beidz darbu. Ja līdz koku zīmēšanai atbildes nav, spēle aprēķina ietilpību pati, negaidot pavedienu.
