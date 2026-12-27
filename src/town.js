@@ -134,9 +134,9 @@ town.roads=town.roads.flatMap((r,i)=>{
 }).concat(streets.extra);
 // The country round the north of the town: Knīveri, the pond of Dobeļi, Judu kapi and the gravel roads between them, see tools/north.py.
 town.bounds=extent;
-// The old map cut the pond in half and did not know that these roads are gravel. The street name ends at the last houses.
+// The old map cut the pond in half and did not know that these roads are gravel, nor that Brīvības iela stays gravel past the track at Līgo. The street names end at the last houses.
 town.zones.splice(town.zones.findIndex(([k,p])=>k==='water'&&p.some(([x,z])=>x===896.64&&z===-2099.93)),1);
-for(const r of town.roads)if([251816351,256949615,1257222113].includes(r.i)||r.i===251801677&&!r.name)r.dirt=true;
+for(const r of town.roads)if([251816351,256949615,1257222113].includes(r.i)||[251801677,683805938].includes(r.i)&&!r.name)r.dirt=true;
 for(const r of north.roads)if(r.i===251801677)r.name='';
 // The loop round a small island of grass at the end of this road. Traffic keeps right there, so nobody drives it the wrong way.
 town.roads.find(r=>r.i===251816374&&r.p[0].join()===r.p.at(-1).join()).one=true;
