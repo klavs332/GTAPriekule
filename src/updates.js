@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.326',date:'27.12.2026.',title:'Telefonā vairāk vietas ceļam — Martas zvani, uzaicinājumi un līkumi',changes:[
+  ['Telefonā vairāk vietas ceļam',
+   'Turot telefonu guļus, Martas zvanu vari pieņemt ar zaļo klausuli vai noraidīt ar sarkano. Bez skaņas Martas teiktais parādās pa divām rindām',
+   'Sacīkšu uzaicinājumu atver ar karodziņu augšējā labajā stūrī. Blakus redzi, cik sekundes atlikušas',
+   'Izvēloties mērķi, tā nosaukums parādās virs mazās kartes',
+   'Līkuma norāde un laiks redzami vienā joslā ekrāna augšā']
+ ],tip:'pieskaries karodziņam un spied “Piedalīties”, ja gribi braukt.'},
  {version:'1.325',date:'27.12.2026.',title:'Vidējas balvas, kamēr visas sacīkstes ir vaļā un vēl 2 jaunumi',changes:[
   ['Balvas citās sacīkstēs',
    'Grūtākās sacīkstes zem “Citas sacīkstes” tagad maksā vidējas balvas, jo tās var braukt jau no pirmās dienas',
