@@ -16,7 +16,7 @@ function pack(ext,compress,unpack){
 pack('.gz',()=>zlib.gzipSync(page,{level:9}),zlib.gunzipSync);
 // The installed release helper copies four fixed filenames. A split game never uses
 // the whole-page .br (the server compresses the shell and each asset separately).
-// Use that slot for seekable MP3s. The server carries only their byte offsets.
+// Use that slot for seekable MP3s and the domain handover video. The server carries only their byte offsets.
 let server=fs.readFileSync('server/server.mjs','utf8').replace(/\r\n/g,'\n');
 if(page.includes('<script>/*spele*/')&&page.includes('class="dati"')){
   const index={};
@@ -29,6 +29,9 @@ if(page.includes('<script>/*spele*/')&&page.includes('class="dati"')){
     fs.appendFileSync(html+'.br',bytes);
     offset+=bytes.length;
   }
+  const intro=fs.readFileSync('server/numurzimes.mp4');
+  index['numurzimes.mp4']={offset,size:intro.length};
+  fs.appendFileSync(html+'.br',intro);
   if(!server.includes('/*RADIO*/{}'))throw Error('Missing radio marker in server/server.mjs');
   server=server.replace('/*RADIO*/{}',()=>JSON.stringify(index));
 }else pack('.br',()=>zlib.brotliCompressSync(page,{params:{[K.BROTLI_PARAM_QUALITY]:fast?5:11,[K.BROTLI_PARAM_LGWIN]:fast?22:24,[K.BROTLI_PARAM_SIZE_HINT]:page.length}}),zlib.brotliDecompressSync);

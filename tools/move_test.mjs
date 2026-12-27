@@ -18,7 +18,7 @@ function box(values={},most=Infinity){
   return Object.assign(s,values);
 }
 /** Run the actual handover script. Only the visible visits should wait for the intro. */
-function leave(at,storage,{skip=false,still=false,icon=false}={}){
+function leave(at,storage,{skip=false,still=false,icon=false,ended=false,failed=false,muted=false}={}){
   const url=new URL(at,OLD),intro=url.pathname!=='/parcelt',link={},button={};
   const page=movePage(MOVE.to,intro),code=/<script>([\s\S]*)<\/script>/.exec(page)[1];
   assert.equal(page.includes('id="skip"'),intro);
@@ -26,20 +26,48 @@ function leave(at,storage,{skip=false,still=false,icon=false}={}){
     assert.ok(page.includes('<span>'+MOVE.from+'</span>'));
     assert.ok(page.includes('<span>'+new URL(MOVE.to).host+'</span>'));
   }
-  let to='',timer,delay;
+  let to='',timer,delay,starts=0;
+  const classes=new Set(),classList={
+    add(name){classes.add(name)},
+    remove(...names){for(const name of names)classes.delete(name)},
+    toggle(name,on){if(on)classes.add(name);else classes.delete(name)}
+  };
+  const sound={hidden:true},film={
+    play(){
+      starts++;
+      return {catch(reject){if(muted&&!film.muted)reject()}};
+    },
+    pause(){}
+  };
   vm.runInNewContext(code,{
     location:{pathname:url.pathname,search:url.search,hash:url.hash,replace(u){to=u}},
     localStorage:storage,URLSearchParams,TextEncoder,btoa,
-    document:{getElementById:id=>id==='a'?link:button},
+    document:{getElementById:id=>({a:link,skip:button,sound,film})[id],body:{classList}},
     navigator:{},matchMedia:q=>({matches:q.includes('standalone')?icon:still}),setTimeout(fn,ms){timer=fn;delay=ms},clearTimeout(){timer=null}
   });
   if(icon){assert.equal(timer,undefined);return new URL(to,OLD)}
   if(intro){
     assert.equal(to,'');
-    assert.equal(delay,still?2200:5600);
-    if(skip)button.onclick();else timer();
+    assert.equal(delay,still?2200:9000);
+    assert.equal(starts,still?0:muted?2:1);
+    if(!still){
+      assert.equal(film.src,'/numurzimes.mp4');
+      assert.deepEqual([...classes],['waiting']);
+    }
+    if(ended){
+      film.onplaying();assert.equal(sound.hidden,false);
+      film.currentTime=3.6;film.ontimeupdate();
+      assert.deepEqual([...classes],['playing','replaced']);
+      film.currentTime=4.8;film.ontimeupdate();
+      assert.ok(classes.has('arrived'));
+    }
+    if(muted){
+      assert.equal(film.muted,true);sound.onclick();assert.equal(film.muted,false);
+    }
+    if(failed){film.onerror();assert.equal(delay,2200);assert.equal(sound.hidden,true);assert.equal(classes.size,0)}
+    if(skip)button.onclick();else if(ended)film.onended();else timer();
     assert.equal(timer,null);
-  }else assert.equal(timer,undefined);
+  }else{assert.equal(timer,undefined);assert.equal(starts,0)}
   assert.equal(to,link.href);
   return new URL(to);
 }
@@ -56,6 +84,9 @@ test('Skipping and reduced motion keep exactly the same destination and progress
   const visit=options=>leave('/Priekule.html?istaba=ABC#boss',box(old),options).href;
   assert.equal(visit({skip:true}),visit());
   assert.equal(visit({still:true}),visit());
+  assert.equal(visit({ended:true}),visit());
+  assert.equal(visit({muted:true,ended:true}),visit());
+  assert.equal(visit({failed:true}),visit());
 });
 test('A first visit to the new address goes there and back',()=>{
   const here=box();assert.equal(ask({origin:NEW,agent:'Firefox',storage:here}),true);
@@ -116,4 +147,31 @@ test('The server sends on only from the old address, and only when told to',asyn
     }finally{await s.stop()}
   }
   fs.rmSync(dir,{recursive:true});
+});
+
+test('Only the old address streams the movie, separate from the radio and the game',async t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'numurzimes-')),game=path.join(dir,'game.html');
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  fs.writeFileSync(game,'<!DOCTYPE html>spele');
+  const file='numurzimes.mp4';
+  fs.mkdirSync(path.join(dir,'server'));
+  fs.writeFileSync(path.join(dir,'server',file),'12345');
+  fs.writeFileSync(game+'.br','RADIO1\nabc12345xyz');
+  for(const packedRadio of [{},{[file]:{offset:10,size:5}}]){
+    const s=createServer({game,move:MOVE,packedRadio});
+    await new Promise(r=>s.listen(0,'127.0.0.1',r));
+    const get=(host,path,range)=>new Promise((resolve,reject)=>{
+      http.get({host:'127.0.0.1',port:s.address().port,path,headers:range?{host,range}:{host}},res=>{
+        let body='';res.on('data',d=>body+=d);
+        res.on('end',()=>resolve([res.statusCode,body,res.headers['content-type']]));
+      }).on('error',reject);
+    });
+    try{
+      assert.deepEqual(await get(MOVE.from,'/'+file,'bytes=1-3'),[206,'234','video/mp4']);
+      assert.deepEqual(await get(MOVE.from,'/'+file),[200,'12345','video/mp4']);
+      assert.equal((await get('nfspriekule.lv','/'+file))[0],404);
+      assert.equal((await get(MOVE.from,'/muzika/'+file))[0],404);
+      assert.deepEqual(JSON.parse((await get(MOVE.from,'/api/muzika'))[1]),[]);
+    }finally{await s.stop()}
+  }
 });
