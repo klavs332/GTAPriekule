@@ -69,6 +69,13 @@ export const letGo=(c,how)=>{const p=c.phys;if(!p)return;p.start={how,left:LAUNC
 // Rear-wheel drive held sideways: he changes down when the engine would drop below `lugs` of its fuel cut, if the lower gear
 // stays under `tops` of it. Unless he burns rubber, which has its own figures, he keeps `foot` more of the throttle's leeway, until the car is `far` radians round.
 const SLIDE={lugs:.47,tops:.87,foot:.3,far:1.15};
+// The automatic gearbox slowing down. Under braking it takes the lower gear once that turns no faster than `brake` times the kick-down speed,
+// a light or short touch of the pedal, felt over `feel` seconds, less. On the throttle it changes down the sooner the longer the pedal is down:
+// `margin` keeps those revs under the ones it would change up at, so it does not hunt. `keep`: seconds after braking or full throttle
+// without a relaxed change up, `rest` times slower to run out while the car rolls on without screaming, so a tap of the throttle every few seconds
+// does not send it up and down. `roll`: with no pedal at all, a share of the revs of a relaxed change up, but not in a bend
+// taken harder than `bend` m/s2. First is never kept: with a strong engine every touch of the throttle would spin the wheels. `again`: the pause before the next change down.
+const DOWN={brake:.82,feel:.35,margin:.65,keep:1.6,rest:3.2,roll:.88,bend:4.5,again:.12}; // The computer's drivers and the police are tuned to the plain gearbox and do without all this.
 // Tapping the throttle in a slide he feathers it: off it the foot comes up over `off` seconds instead of a tenth, so the driven
 // wheels spin on until the next tap. The brake, the handbrake or an open clutch cuts it at once.
 const FEATHER={off:.45};
@@ -92,7 +99,7 @@ function punch(spec){
  if(!watts.has(spec))watts.set(spec,Math.max(...spec.engine.torque.map(([n,t])=>n/RPM*t))/spec.mass.kg);
  return watts.get(spec);
 }
-const fresh=(id,spec)=>({id,v:0,wf:0,wr:0,af:0,ar:0,ax:0,ay:0,throttle:0,brake:0,demand:0,close:1,next:0,ring:0,aft:false,
+const fresh=(id,spec)=>({id,v:0,wf:0,wr:0,af:0,ar:0,ax:0,ay:0,throttle:0,brake:0,demand:0,slows:0,keep:0,close:1,next:0,ring:0,aft:false,
  ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,nmF:0,nmR:0,absF:1,absR:1,absOn:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,drift:0,thrown:false,flung:false,push:0,flip:0,again:0,lever:0,far:0,alert:0,
  engine:{rpm:spec.engine.idle,gear:0,shift:0,throttle:0,load:0,boost:0,cutting:false,limiting:false,time:0,events:[]},
  body:{roll:0,pitch:0,heave:0}});
@@ -202,6 +209,10 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  p.brake+=clamp(foot-p.brake,-dt/.08,dt/.12);
  // How hard the driver has been asking lately decides when to change gear.
  p.demand+=(pedal-p.demand)*(1-Math.exp(-dt/(pedal>p.demand?.45:1.3)));
+ const quick=!input.racing&&!input.patrol,slowing=quick&&c.braking&&!input.hand&&u>1;
+ p.slows+=((slowing?p.brake:0)-p.slows)*(1-Math.exp(-dt/DOWN.feel));
+ const bend=Math.abs(p.ay)>DOWN.bend; // in one the engine brake would unsettle the tail
+ p.keep=!quick||snow||loose?0:slowing||p.demand>.8&&p.throttle>.9?DOWN.keep:Math.max(0,p.keep-dt/(p.throttle<.05&&!bend&&e.rpm<E.limiter.cut*.75?DOWN.rest:1));
 
  // Steering. Lock is limited to a little past the grip peak, so it narrows with
  // speed. In a slide the castor turns the front wheels to where the car goes.
@@ -295,7 +306,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   const full=p.demand>.80&&p.throttle>.9,sideways=Math.abs(slipping)>.16&&speed>4;
   if(e.shift>0){
    e.shift=Math.max(0,e.shift-s);p.close=0;
-   if(!e.shift){e.gear=p.next;p.wait=.35;p.limit=p.cuts=0}
+   if(!e.shift){const was=e.gear;e.gear=p.next;p.wait=quick&&p.next<was?DOWN.again:.35;p.limit=p.cuts=0}
   }else{
    p.close=poised?0:Math.min(1,p.close+s/B.bite);p.wait=Math.max(0,p.wait-s);
    if(!manual&&!clutch&&e.gear>=0&&!p.wait&&(u>1||p.flung)){
@@ -308,14 +319,22 @@ export function move(c,dt,input,type,slope,spec,snow=false){
     // In a slide held with four driven wheels, thrown round with two in front or burning rubber with two behind, he wants revs: he takes the
     // lower gear if the car is slow enough for it, also with the handbrake still up, and does not give it up again just because the wheels have run into the cut.
     const keen=full&&(p.hold>.5||p.flung||sings>.5&&sideways||grassGas>.8),low=E.limiter.cut*.82;
+    // Relaxed, the revs of the wheels count: a clutch still slipping lets the engine run ahead of them.
+    const relaxed=B.early+(E.limiter.cut-600-B.early)*p.demand**2;
     const up=full||p.drift?faded&&!keen&&!p.drift||p.cuts>1&&p.limit>((keen||digs&&slides)&&road*B.ratios[e.gear]<low?4:sideways||c.locked||road*B.ratios[e.gear]<E.limiter.cut*.75?1.6:E.limiter.hold)
-     :e.rpm>B.early+(E.limiter.cut-600-B.early)*p.demand**2&&(!c.braking)&&road*B.ratios[e.gear+1]>E.idle*1.45;
+     :!(p.keep&&e.gear)&&(quick?Math.min(e.rpm,line):e.rpm)>relaxed&&!c.braking&&road*B.ratios[e.gear+1]>E.idle*1.45;
     const lower=e.gear>0?road*B.ratios[e.gear-1]:Infinity;
     const down=lower<(full?B.kick:B.lug*B.ratios[Math.max(0,e.gear-1)]/B.ratios[e.gear])&&!sideways||keen&&lower<low||digs&&slides&&(poised||road*B.ratios[e.gear]<E.limiter.cut*SLIDE.lugs)&&lower<E.limiter.cut*SLIDE.tops;
+    // The highest revs he accepts in a lower gear, and the lowest gear that stays under them: braking hard from fourth it can be second.
+    // First is only for pulling away, unless he asks for all of it. On snow and in a slide the wheels are left alone.
+    const most=!quick||sideways||p.drift?0:full?B.kick:p.throttle>.5&&!c.braking?Math.min(B.kick,relaxed*DOWN.margin)
+     :Math.max(p.throttle<.05&&!bend?B.early*DOWN.roll:0,slowing&&!snow&&!loose?B.kick*DOWN.brake*p.slows:0);
+    let to=e.gear-1;while(to>(full?0:1)&&road*B.ratios[to-1]<most)to--;
+    const sooner=e.gear>(full?0:1)&&lower<most;
     // Let road speed catch up with the spinning wheels before changing up.
     const spinningOnGrass=grassGas>.8&&road*B.ratios[e.gear]<E.limiter.cut*.86;
     if(up&&!poised&&!spinningOnGrass&&e.gear<B.ratios.length-1){p.next=e.gear+1;e.shift=B.time;p.limit=0}
-    else if(down){p.next=e.gear-1;e.shift=B.time*.8;p.limit=0}
+    else if(down||sooner){p.next=sooner?to:e.gear-1;if(quick)p.keep=Math.max(p.keep,.5);e.shift=B.time*.8;p.limit=0}
    }
   }
   // --- fuel: hard cut in pulses at the limiter. The factory's diesel governor is `soft`: it holds the revs with
