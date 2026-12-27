@@ -443,6 +443,8 @@ test('Bad input is dropped and never reaches others',async()=>{
   assert.equal(cleanName('  \u202eĀ  b!! '),'Ā b');assert.equal(cleanName(5),'Viesis');
   assert.equal(cleanPose([-4810,-6340,0,12,0,0,0])?.[1],-6340);
   for(const [x,z] of [[-4810,-7501],[0,-6001],[-6001,-6400]])assert.equal(cleanPose([x,z,0,0,0,0,0]),null);
+  assert.deepEqual(cleanPose([1380,4336,1.824,22,0,0,0]),[1380,4336,1.824,22,0,0,0]);
+  assert.equal(cleanPose([1380,6001,1.824,22,0,0,0]),null);
   assert.equal(cleanRoom('ab'),null);assert.equal(cleanPose([0,0,0,0,0,0,NaN]),null);assert.equal(cleanPose([0,0,0,0,0,0,2**24+15])?.[6],15,'24 bits: brakes, handbrake, flames and the engine');
 });
 test('Mission results reach the others, bad ones nobody',async()=>{

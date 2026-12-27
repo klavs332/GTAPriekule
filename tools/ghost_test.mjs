@@ -25,6 +25,11 @@ test('Only the best winning run is kept, for each race, car and season',()=>{
  for(const text of s.m.values())assert.ok(text.length<20000,text.length+' bytes');
  assert.ok(!drive(g,{id:'nakts1',seconds:LIMIT*STEP+20,speed:1}),'an endless run is not stored');
 });
+test('Recorded runs fit the Gramzda quarry and still reject out-of-range poses',()=>{
+ const replay=z=>unpack(pack({time:STEP,length:100,poses:[[1380,4336,1.8,20,100],[1383,z,1.8,20,97]]}),100);
+ assert.equal(replay(4337).poses[1][1],4337);
+ assert.equal(replay(6001),null);
+});
 test('The ghost drives where the player drove',()=>{
  const g=ghosts(store());drive(g);g.begin('gatis','bmw',false,2000);
  for(let t=.5;t<59.9;t+=.37){

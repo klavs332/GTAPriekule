@@ -64,15 +64,23 @@ test('odd settings are the ordinary ones',()=>{
  assert.deepEqual(from({redzeslauks:'900',sedeklis:'-40',attalums:'3',liekums:'1500'}),{field:FIELD[1],up:UP[0],back:3,curve:1500});
  assert.ok(BACK[0]<0&&BACK[1]>0);
 });
+test('suspension movement leaves the driver in the same place relative to the cabin',()=>{
+ const neck=headMovement(),car={speed:18,turn:0,steer:0,slip:0};
+ const level={...neck.step(1/60,car)};
+ for(const sign of [1,-1,0]){
+  car.body={roll:sign*.075,pitch:-sign*.045,heave:sign*.015};
+  assert.deepEqual(neck.step(1/60,car),level);
+ }
+});
 test('the head moves a little, quickly and always comes back',()=>{
- const drive=(car,acc=0,bump=0,seconds=2,neck=headMovement(),dt=1/60)=>{for(let t=0;t<seconds;t+=dt)neck.step(dt,car,acc,bump);return neck};
+ const drive=(car,acc=0,seconds=2,neck=headMovement(),dt=1/60)=>{for(let t=0;t<seconds;t+=dt)neck.step(dt,car,acc);return neck};
  const corner={speed:14,turn:.46,steer:.12,slip:0,body:{roll:-.03,pitch:.01}};
  const n=drive(corner);assert.ok(n.head.turn>.08&&n.head.turn<.131,'looks into the corner '+n.head.turn);assert.ok(n.head.x<-.01&&n.head.x>-.033);
  assert.equal(Math.sign(drive({...corner,turn:-.46,steer:-.12}).head.turn),-1);
  assert.ok(drive({speed:20,turn:0,steer:0,slip:0},-9).head.z<-.025,'forward under the brakes');
- const still={speed:0,turn:0,steer:.6,slip:0};drive(still,0,0,2,n);
+ const still={speed:0,turn:0,steer:.6,slip:0};drive(still,0,2,n);
  for(const [k,v] of Object.entries(n.head))near(v,0,1e-3,k);
- assert.ok(drive(corner,0,0,.25).head.turn>.05,'and it does so within a quarter of a second');
+ assert.ok(drive(corner,0,.25).head.turn>.05,'and it does so within a quarter of a second');
  // The same at 60 and 144 frames.
- near(drive(corner,0,0,.5).head.turn,drive(corner,0,0,.5,headMovement(),1/144).head.turn,.004);
+ near(drive(corner,0,.5).head.turn,drive(corner,0,.5,headMovement(),1/144).head.turn,.004);
 });

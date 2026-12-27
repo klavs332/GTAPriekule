@@ -72,16 +72,16 @@ export function degreesAcross(aspect,field=100,curve=0){
 export const sharper=(aspect,curve)=>curve?Math.min(1.3,1+TALL*aspect/2/curve*.6):1;
 
 /**
- * The head of the driver. It looks a little into the corner, leans against the turn and nods under the brakes.
- * The view itself is fixed to the car, only these small things come on top, so the car never lags behind the wheel.
- * Metres and radians, positive to the right, up and back.
+ * The driver looks into the corner, leans against the turn and moves forward under braking.
+ * Bumps, roll and pitch already reach the camera through the chassis matrix.
+ * Metres and radians, positive to the right and back.
  */
 export function headMovement(){
- const head={turn:0,x:0,z:0,y:0,roll:0,pitch:0};
+ const head={turn:0,x:0,z:0};
  const rest=()=>{for(const k of Object.keys(head))head[k]=0};
  return {head,rest,
-  /** `acc` is the smoothed acceleration, `bump` how far the springs have moved the car. */
-  step(dt,car,acc=0,bump=0){
+  /** `acc` is the smoothed acceleration. */
+  step(dt,car,acc=0){
    const v=Math.abs(car.speed),round=finite(car.turn,0)*(car.speed<0?-1:1);
    // Where the car will be heading in a third of a second. In a slide the eyes stay on the way it goes.
    const ahead=v<.3?0:round*.3+finite(car.slip,0)*.35*clamp(v/6,0,1)+car.steer*.12*clamp(1-v/9,0,1);
@@ -90,9 +90,6 @@ export function headMovement(){
    const give=1-Math.exp(-dt/.11);
    head.x+=(clamp(-v*round*.0034,-.032,.032)-head.x)*give;
    head.z+=(clamp(acc*.0036,-.038,.018)-head.z)*give;
-   // The neck evens out part of what the springs do. At once, not after a while.
-   head.y=clamp(-bump*.6,-.02,.02);
-   head.roll=finite(car.body?.roll,0)*.4;head.pitch=finite(car.body?.pitch,0)*.3;
    return head;
   }
  };

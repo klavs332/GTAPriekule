@@ -4,7 +4,7 @@ import {town,places,car,route,points,closest,overlaps,aabb,onAirfield,airfieldBo
 import {airfieldPads,airfieldStart,runway,runwayWidth,runwayLength} from './airfield.js';
 import {grid,joker} from './ligo.js';
 import {clamp} from './height.js';
-import {extent,photoEast,inBunka,inPurmsati} from './extent.js';
+import {extent,photoEast,townSouth,inBunka,atGramzda,inPurmsati,localityAt} from './extent.js';
 import {calm} from './device.js';
 import {drawSign,signSVG} from './race-kinds.js';
 import {wayTo} from './routes.js';
@@ -496,10 +496,10 @@ export function cartography(go,host){
    village.set(r.name,(village.get(r.name)||0)+long(r.p));
  }
  for(const [name,length] of village)streetOptions.push({name,length,purmsati:true});
- const bunkaStreets=new Map();
- for(const r of town.roads)if(r.w>4&&inBunka(...r.p[0])&&r.name.endsWith(' iela')){
-   const [x,z]=r.p[Math.floor(r.p.length/2)],name='Bunka, '+r.name;
-   bunkaStreets.set(name,{name,x,z});
+ const villageStreets=new Map();
+ for(const r of town.roads)if(r.w>4&&(inBunka(...r.p[0])||atGramzda(...r.p[0]))&&r.name?.endsWith(' iela')){
+   const [x,z]=r.p[Math.floor(r.p.length/2)],name=localityAt(x,z)+', '+r.name;
+   villageStreets.set(name,{name,x,z});
  }
  const address=$('address'),namesByKey=new Map();
  const normalize=s=>s.toLowerCase().replace(/,/g,' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+iela\s+/,' ').replace(/\s+/g,' ');
@@ -517,7 +517,7 @@ export function cartography(go,host){
      const p=streetStart(name,purmsati);
      if(p)add({name:purmsati?'Purmsāti, '+name:name,what:'Iela · '+Math.round(length)+' m',x:p.x,z:p.z,run:()=>go(p)});
    }
-   for(const p of bunkaStreets.values())add({...p,what:'Iela',run:()=>go(p)});
+   for(const p of villageStreets.values())add({...p,what:'Iela',run:()=>go(p)});
    found.sort((a,b)=>a.rank-b.rank);
    if(/\d/.test(want)||found.length<7)for(const [n,name] of namesByKey)if((n.startsWith(want)||n.startsWith('purmsati '+want))&&found.length<40)found.push({name,kind:'Adrese',run:()=>drive(name)});
    return found.slice(0,7);
@@ -566,7 +566,7 @@ export function cartography(go,host){
  }
  /** The whole town, or both the car and the goal. */
  function whole(){
-   if(!goal&&(car.x>photoEast||car.z>1350||inBunka(car.x,car.z)))return aside({x:car.x,z:car.z,zoom:1.6});
+   if(!goal&&(car.x>photoEast||car.z>townSouth||inBunka(car.x,car.z)))return aside({x:car.x,z:car.z,zoom:1.6});
    if(!goal)return aside(car.z>-2500&&car.x>-1500?{x:500,z:-575,zoom:.9}:{x:(X0+X1)/2,z:(Z0+Z1)/2,zoom:ALL});
    return aside({x:(goal.x+car.x)/2,z:(goal.z+car.z)/2,zoom:clamp(Math.min(4200/(Math.abs(goal.x-car.x)*1.35+1),4050/(Math.abs(goal.z-car.z)*1.35+1)),ALL,7)});
  }

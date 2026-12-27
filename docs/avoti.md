@@ -2,6 +2,14 @@
 
 Šo lasi, kad vajag zināt, no kurienes ir kāda ēka, karte vai materiāls. Jaunu avotu ar licenci ieraksti šeit. Auto modeļu autori ir [auto.md](auto.md).
 
+## Gramzda
+
+Ielas, takas, meži, ūdeņi un ēkas no [© OpenStreetMap dalībniekiem](https://www.openstreetmap.org/copyright) (ODbL 1.0, [izgriezums](https://api.openstreetmap.org/api/0.6/map?bbox=21.56,56.33,21.66,56.39)). Sešu ielu nosaukumu piesaistei izmantots [VZD adrešu reģistrs](https://data.gov.lv/dati/dataset/varis-atvertie-dati), ciems 100145597. Ēkām izmantoti [VZD kadastra telpiskie dati](https://data.gov.lv/dati/dataset/kadastra-informacijas-sistemas-atverti-telpiskie-dati) un [ieraksti](https://data.gov.lv/dati/dataset/kadastra-informacijas-sistemas-atvertie-dati) par Dienvidkurzemes novadu (0027000, 22.12.2026.). No 278 kontūrām 260 piesaistīti kadastra dati. Meklēšanā ir 44 adreses pie atlasītajām ēkām.
+
+© LĢIA [atvērtie dati](https://www.lgia.gov.lv/lv/atvertie-dati), 16 lāzerskenējuma lapas 3123-51-41…44, 51…54 un 3141-11-11…14, 21…24. 273 ēku augstumi mērīti, pieci aplēsti. 183 jumtiem noteiktas plaknes, atlasītas 6433 koku vietas. 6. cikla ortofoto (2016.–2018., 3123-51_3 un _4, 3141-11_1 un _2) izmantots zemes un 258 jumtu toņiem, mazā karjera kontūrai un baznīcas atvērtajām spārēm. Baznīcas plāns atbilst kadastra ēkai 64580010225001. Apdare, torņa detaļas un logi ir aptuveni. VZD un LĢIA dati apstrādāti saskaņā ar [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Starp abām kartēm P114 saīsināts, ceļmalas apstādījumi un zīmes veidoti spēlei. Trūkstošās grants loku daļas pie Trekņu dzirnavu dīķa un karjeriem ir izdomātas, brauktuves slīpums izlīdzināts. Karjeru un meža dīķa nosaukumi ir spēles orientieri. Salīdzināti ortofoto un spēles skati pie iebrauktuves, centra krustojuma, baznīcas, Meža ielā, uz Aizvīķu ceļa un pie karjera. Street View šajās vietās prasīja cilvēka pārbaudi, tāpēc jaunākās fasādes un ceļa zīmes nav apstiprinātas.
+
 ## Priekules skola un stadions
 
 Galvenā ieeja veidota pēc [Liepājniekiem.lv foto ar izkārtni](https://www.liepajniekiem.lv/zinas/sabiedriba/liepajas-dzintara-vidusskola-un-priekules-vidusskola-ir-parmainu-prieksa/) un [LSM 2026. gada 22. jūlija fotogrāfijām](https://www.lsm.lv/raksts/zinas/latvija/22.07.2026-pec-75-gadu-darba-beigs-pastavet-priekules-vidusskola-pilseta-bus-tikai-pamatskola.a655838/). Spēlē saglabāts vidusskolas laika nosaukums. [Parka kāpnes](https://www.liepajniekiem.lv/zinas/novados/priekules-vidusskola-atguvusi-pils-skaistumu/) un [tribīnes](https://www.liepajniekiem.lv/zinas/novados/parakstu-vaksana-maina-domes-lemumu-priekules-stadionu-tomer-atjaunos/) salīdzinātas ar Liepājniekiem.lv attēliem. Fotogrāfijas spēlē neizmanto.

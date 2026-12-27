@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
-import {onLand,inBunka,inPurmsati,localityAt} from '../src/extent.js';
+import {onLand,inBunka,atGramzda,inPurmsati,localityAt} from '../src/extent.js';
 import fs from 'node:fs';
 import {Vector2,Vector4} from 'three';
 import {speedEnvelope,vanishingPoint} from '../src/speed-view.js';
@@ -127,12 +127,16 @@ test('Xbox rebuilds nearby blocks when crossing the map and releases distant geo
 test('Registry joins, independently surveyed extra buildings and finite 3D surfaces',t=>{
   const all=town.buildings,extra=all.filter(b=>b.i<0),old=all.filter(b=>b.i>0);
   assert.equal(new Set(all.map(b=>b.i)).size,all.length);
-  assert.equal(old.filter(b=>b.x<3800&&!inBunka(b.x,b.z)&&!inPurmsati(b.x,b.z)).length,1017);
+  assert.equal(old.filter(b=>b.x<3800&&!atGramzda(b.x,b.z)&&!inBunka(b.x,b.z)&&!inPurmsati(b.x,b.z)).length,1017);
   const purmsati=all.filter(b=>inPurmsati(b.x,b.z));
   assert.equal(purmsati.length,154);
   assert.ok(purmsati.every(b=>b.measure?.height>2&&!b.measure.guess&&b.cad?.source));
   assert.equal(old.filter(b=>inBunka(b.x,b.z)).length,85);
   assert.equal(all.filter(b=>inBunka(b.x,b.z)).length,223);
+  const gramzda=all.filter(b=>atGramzda(b.x,b.z));
+  assert.equal(gramzda.length,278);
+  assert.equal(gramzda.filter(b=>b.i>0).length,121);
+  assert.equal(gramzda.filter(b=>b.measure&&!b.measure.guess).length,273);
   assert.equal(old.filter(b=>b.x>=3800).length,291);
   assert.equal(all.filter(b=>b.x>=3800).length,1268);
   assert.ok(old.filter(b=>b.cad).length>=760);
@@ -250,10 +254,10 @@ test('Measured roof planes, wings and collision polygons are live on both drives
   assert.ok(railing>20);
   mesh.geometry.dispose();
 });
-test('Hospital wings, chapel, bakery, Raiņa shop, hangar and Vaiņode station are complete 3D meshes',()=>{
+test('Hospital wings, chapel, bakery, Raiņa shop, hangar, Gramzda church and Vaiņode station are complete 3D meshes',()=>{
   globalThis.document={createElement:()=>({getContext:()=>context})};
   try{
-    for(const id of [-64150080012001,-64150080012002,-64150030024001,663984062,170649898,663360213,170648833,143349707,796279851]){
+    for(const id of [-64150080012001,-64150080012002,-64150030024001,663984062,170649898,663360213,170648833,143349707,796279851,902131387]){
       const b=town.buildings.find(b=>b.i===id);
       const model=landmark(id,b.measure);
       const geo=model.children[0].geometry;
@@ -390,7 +394,8 @@ test('Video locations have a clear approach and street furniture stays off the r
 });
 test('Special buildings, front gardens and fence collisions',t=>{
   assert.equal(sites[796279851][0],'Mežupes pamatskola');
-  assert.equal(excluded.size,37+designs.size);
+  assert.equal(excluded.size,38+designs.size);
+  assert.equal(sites[902131387][0],'Gramzdas luterāņu baznīca');
   assert.ok(sites[663360213]);
   const shop=addresses.get('Aizputes iela 14B');
   assert.equal(shops.get(shop.i)[0],shop.address);
@@ -1866,7 +1871,7 @@ test('No tree, lamp, sign or parked car stands on the wider roads',()=>{
   for(const b of parking)if(b.used)for(const [x,z] of b.edges)assert.ok(!on(x,z,0),'parked car '+x.toFixed()+', '+z.toFixed());
 });
 test('Address search starts on a safe road near the selected house',t=>{
-  assert.equal(addresses.size,520+493+22+19);
+  assert.equal(addresses.size,520+493+22+19+44);
   let worst=0,far='';
   const missing=[];
   for(const [name,b] of addresses){
@@ -1879,6 +1884,17 @@ test('Address search starts on a safe road near the selected house',t=>{
   }
   t.diagnostic('Longest start distance '+worst.toFixed(1)+' m at '+far);
   assert.deepEqual(missing,[]);
+});
+
+test('Gramzda has a southern sheet, a narrow link, and separate addresses',()=>{
+  for(const [x,z] of [[824,1350],[1150,1740],[1174,1950],[-1380,2010],[2460,5170]])assert.ok(onLand(x,z,10));
+  for(const [x,z] of [[500,1400],[1500,1949],[2600,2500],[5000,2210],[1200,5201]])assert.ok(!onLand(x,z));
+  assert.equal(localityAt(577,3907),'Gramzda');
+  assert.equal(localityAt(5502,662),'Vaiņode');
+  assert.equal(localityAt(0,0),'Priekule');
+  assert.equal(addresses.get('Gramzda, Skolas iela 11').i,902131387);
+  assert.notEqual(addresses.get('Gramzda, Uzvaras iela 2'),addresses.get('Uzvaras iela 2'));
+  assert.equal(new URL(mapsLink(577,3907,310)).searchParams.get('viewpoint'),'56.3650980,21.6037057');
 });
 
 test('Purmsāti uses the south-west survey and keeps its own street names',()=>{
@@ -1896,9 +1912,9 @@ test('Purmsāti uses the south-west survey and keeps its own street names',()=>{
   assert.ok(streetStart('Dārza iela',true).x<-2500);
 });
 
-test('Fifteen spawn locations are clear, on roads and drivable',()=>{
-  assert.equal(places.length,15);
-  assert.deepEqual(places.slice(12).map(p=>p.name),['Bunkas dome pie kultūras nama','Purmsāti','Mežupes pamatskola']);
+test('Eighteen spawn locations are clear, on roads and drivable',()=>{
+  assert.equal(places.length,18);
+  assert.deepEqual(places.slice(12).map(p=>p.name),['Bunkas dome pie kultūras nama','Purmsāti','Mežupes pamatskola','Gramzdas centrs','Gramzdas karjers','Trekņu dzirnavu dīķis']);
   for(const place of places) {
     spawn(place);
     assert.equal(car.speed,0,place.name);
