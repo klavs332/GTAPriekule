@@ -1,7 +1,7 @@
 // Moving about in the panels with a gamepad or the keyboard. It works on whatever buttons, lists and
 // boxes the open panel has, so new ones need nothing here.
 // Where to begin, if not at the chosen or the golden button. The top of a long panel stays in view.
-const first={intro:'#introGo',studs:'.gold',carPick:'[aria-pressed=true]',named:'#nameForm button',menu:'.head button',updates:'#updateGo',map:'#legend summary',settings:'#levels [aria-pressed=true],[data-on]:not([data-on=spele]) :is(button,input,summary)',story:'#storyGo',career:'#blacklist [aria-pressed=true],#bossGo,#events button,#toRaces,#others button'};
+const first={intro:'#introGo',studs:'.gold',carPick:'[aria-pressed=true]',named:'#nameForm button',menu:'#pauseBar [data-close]',updates:'#updateGo',map:'#legend summary',settings:'#levels [aria-pressed=true],[data-on]:not([data-on=spele]) :is(button,input,summary)',story:'#storyGo',career:'#blacklist [aria-pressed=true],#bossGo,#events button,#toRaces,#others button'};
 
 /**
  * The best box to go to from `from`, or -1. Boxes are {left,top,right,bottom}. Prefers what lies
@@ -88,6 +88,11 @@ export function padMenu(host){
   if(aim.matches('[type=range]')&&(to==='left'||to==='right')){
    if(to==='right')aim.stepUp();else aim.stepDown();
    aim.dispatchEvent(new Event('input',{bubbles:true}));aim.dispatchEvent(new Event('change',{bubbles:true}));return;
+  }
+  // Left/right follow the visible bar. Keep the existing Down shortcuts for keyboard and pad.
+  if(panel==='menu'&&to==='down'&&aim.parentElement.id==='pauseBar'){
+   const next=aim.hasAttribute('data-close')?'goSettings':{goSettings:'goCareer',goCareer:'goGarage',goGarage:'goMap'}[aim.id];
+   if(next)return point(document.getElementById(next));
   }
   const all=targets().filter(e=>e!==aim),i=nearest(box(aim),all.map(box),to);
   // Weather is now above the start bar. Keep Down as the shortcut from Play.

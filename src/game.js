@@ -549,7 +549,7 @@ async function run(){
  const pad=gamepad(undefined,id=>padBinds.keys(id));let away=false,onPad=false;
  const padBinds=keyBinds({saved:read('pultspogas'),save:text=>save('pultspogas',text),list:padActions,ok:padFree,share:padShare,name:n=>labels(pad.id)[n]||''}),keyList=keySetup(binds,padBinds);
  const pressFor=id=>(onPad?padBinds:binds).label(id);
- const menus=padMenu({close:()=>panel(''),back:()=>paused==='career'?mode.stepBack():paused==='map'&&map.back(),open:name=>name==='career'?mode.toggle():name==='howto'?mode.guide():panel(name),zoom:closer=>$(closer?'plus':'minus').click(),tab:turnTab});
+ const menus=padMenu({close:()=>panel(''),back:()=>paused==='menu'?closePauseDetails():paused==='career'?mode.stepBack():paused==='map'&&map.back(),open:name=>name==='career'?mode.toggle():name==='howto'?mode.guide():panel(name),zoom:closer=>$(closer?'plus':'minus').click(),tab:turnTab});
  // A steering wheel, pedals and a shifter: wheel.js. The gear lever of the player: gearbox.js.
  const rig=wheel({saved:read('sture'),save:text=>save('sture',text)}),box=gearbox({manual:read('karba')==='manuala',save:on=>save('karba',on?'manuala':'automats')});
  const force=ffb({turned:()=>rig.value('steer'),saved:read('speks'),save:text=>save('speks',text),facing:()=>rig.facing,
@@ -666,7 +666,7 @@ async function run(){
      $('raceActions').hidden=story.active||film.active||!(race||mode.racing);
      $('restartRace').hidden=!!mode.group;
      guide.menu();[$('menuBoss').textContent,$('menuCar').textContent]=mode.lines;$('menuMore').open=false;
-     mode.carStats()}
+     $('carStats').open=false;mode.carStats()}
    if(name==='menu'||name==='settings')$(name).scrollTop=0;
    $('hud').hidden=!!name;$('padLost').hidden=true;
    if(name==='lobby')lookForRooms();
@@ -682,15 +682,17 @@ async function run(){
      showNews();
      if(newsPending){save('versija',updates[0].version);newsPending=false}
    }
-   if(name==='menu')$(name).querySelector('button:not(.live)').focus({preventScroll:true});
+   if(name==='menu')$(name).querySelector('[data-close]').focus({preventScroll:true});
    setStage(name);
  }
  // Behind the pause menu and the blacklist the player's car is seen from all sides. While something is acted or shown, the picture stays as it is.
  const STAGE=new Set(['menu','career','intro','shop']);let staged=false,shot=0,slow=0,resized=false;
  /** The part of the screen that the open panel leaves free, for world.stage(). */
  function freeSpace(name){
-   const {clientWidth:W,clientHeight:H}=$('scene'),r=$(name==='career'?'careerSpace':name).getBoundingClientRect();
-   let [l,t,right,b]=name==='career'?[r.left,r.top,r.right,r.bottom]:r.width<W*.7?[r.right,0,W,H]:[0,0,W,r.top];
+   const {clientWidth:W,clientHeight:H}=$('scene');
+   const space=name==='career'?'careerSpace':name==='menu'?'pauseSpace':name;
+   const r=$(space).getBoundingClientRect();
+   let [l,t,right,b]=space!==name?[r.left,r.top,r.right,r.bottom]:r.width<W*.7?[r.right,0,W,H]:[0,0,W,r.top];
    if(right-l<W*.15||b-t<H*.15)return {x:0,y:0,w:.55,h:.7};
    return {x:(l+right)/W-1,y:1-(t+b)/H,w:(right-l)/W,h:(b-t)/H};
  }
@@ -1227,7 +1229,25 @@ async function run(){
  $('camera').onclick=()=>{panel('');camera()};$('speaker').onclick=()=>volumeBox($('volumeBox').hidden);$('radar').onclick=$('goMap').onclick=toggleMap;
  $('menuVersion').textContent='v'+updates[0].version;
  $('goSettings').onclick=()=>panel('settings');
- $('menuMore').ontoggle=()=>{if($('menuMore').open)$('menuMore').scrollIntoView({block:'nearest'})};
+ function closePauseDetails(){
+   const open=$('menu').querySelector('details[open]');
+   if(!open)return false;
+   open.open=false;
+   const summary=open.querySelector('summary');
+   if(open.contains(document.activeElement))summary.focus({preventScroll:true});
+   menus.at(summary);return true;
+ }
+ $('menuMore').ontoggle=()=>{
+   if(!$('menuMore').open)return volumeBox(false);
+   $('carStats').open=false;
+   $('menuMore').querySelector('div').scrollTop=0;
+   menus.at($('goStory'));
+ };
+ $('carStats').ontoggle=()=>{if($('carStats').open)$('menuMore').open=false};
+ $('menu').addEventListener('pointerdown',e=>{
+   const open=$('menu').querySelector('details[open]');
+   if(open&&!open.contains(e.target))open.open=false;
+ });
  $('menuFull').hidden=!document.fullscreenEnabled;
  $('menuFull').onclick=fullscreen;
  $('pause').onclick=$('backToMenu').onclick=()=>panel('menu');$('reset').onclick=reset;$('start').onclick=()=>start(trials[0]);
@@ -1288,6 +1308,7 @@ async function run(){
    if(k==='Escape'&&paused==='career'&&mode.stepBack())return;
    if(k==='Escape'&&paused==='map'&&map.back())return;
    if(k==='Escape'&&paused==='team')return panel('story');
+   if(k==='Escape'&&paused==='menu'&&closePauseDetails())return;
    if(k==='Escape'&&paused==='settings')return panel('menu');
    if(k==='Escape'||act==='pause')return panel(paused?'':'menu');
    if(act==='spot')return reportPlace();
