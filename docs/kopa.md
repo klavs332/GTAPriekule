@@ -115,7 +115,7 @@ Karte aug, bet atmiņā ir tikai tas, kas ap auto. To dara `paging()` (`src/pagi
 
 ## Vienmērīgi kadri
 
-Ar `node tools/telefona_budzets.mjs --zimejumi` var redzēt katras ainas daļas zīmējumus un trijstūrus atsevišķi galvenajā skatā, ēnās un citos skatos. Datoram pieliec `--dators`. Apstājoties spēle izlaiž daļu kadru, tāpēc sadalījums ir uz zīmētu kadru. Robežas joprojām pārbauda pēc visiem 30 ekrāna atsvaidzinājumiem. [0.390 audits un WebGPU izmēģinājums](parskati/FPS-0.390.md) apraksta mērījumus un ierobežojumus.
+Ar `node tools/telefona_budzets.mjs --zimejumi` var redzēt katras ainas daļas zīmējumus un trijstūrus atsevišķi galvenajā skatā, ēnās un citos skatos. Datoram pieliec `--dators`. Apstājoties spēle izlaiž daļu kadru, tāpēc sadalījums ir uz zīmētu kadru. Robežas joprojām pārbauda pēc visiem 30 ekrāna atsvaidzinājumiem. [0.390 audits un WebGPU izmēģinājums](parskati/FPS-0.390.md) apraksta mērījumus un ierobežojumus. Cik no uzzīmētā aizsedz mājas un pats auto, rāda `node tools/aizsegtais.mjs`, secinājumi ir [šeit](parskati/Aizsegtais-0.404.md).
 
 Raustīšanos rada nevis vidējais kadrs, bet atsevišķi gari. Tāpēc darbu, kas rodas braucot, dala pa kadriem:
 - Kamēr ielādējas ēkas, atsevišķs pavediens aprēķina vietu katra koku veida trīs attālumu sarakstiem (`treesAhead()` un `countAhead()` failos `src/trees.js` un `src/crowds.js`). Katram kokam nosūta tikai rūtiņas numuru un veidu. Pēc atbildes pavediens beidz darbu. Ja līdz koku zīmēšanai atbildes nav, spēle aprēķina ietilpību pati, negaidot pavedienu.
