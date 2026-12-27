@@ -168,8 +168,8 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  // Feet are not switches: the pedals travel, the brake pressure builds up.
  // A key asks for the whole pedal, the trigger of a gamepad for a part of it.
  const asked=+(manual?input.back:input.forward||input.back)||0;
- // Gas and handbrake together with driven front wheels: clutch down, revs up, ready for the way out.
- const poised=!!pulls&&!manual&&!!input.hand&&!!input.forward&&!input.back&&speed>1.5;
+ // Gas and handbrake together, also at a standstill: clutch down, revs up, ready for the way out.
+ const poised=!manual&&!!input.hand&&!!input.forward&&!input.back;
  // Held at the lights of a drag, `input.rev` is the pedal: the clutch is open and it only turns the engine.
  const revving=input.rev!=null;
  if(revving)p.start=null;
@@ -293,7 +293,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
     const up=full||p.drift?faded&&!keen&&!p.drift||p.cuts>1&&p.limit>((keen||digs&&slides)&&road*B.ratios[e.gear]<low?4:sideways||c.locked||road*B.ratios[e.gear]<E.limiter.cut*.75?1.6:E.limiter.hold)
      :e.rpm>B.early+(E.limiter.cut-600-B.early)*p.demand**2&&(!c.braking)&&road*B.ratios[e.gear+1]>E.idle*1.45;
     const lower=e.gear>0?road*B.ratios[e.gear-1]:Infinity;
-    const down=lower<(full?B.kick:B.lug*B.ratios[Math.max(0,e.gear-1)]/B.ratios[e.gear])&&!sideways||keen&&lower<low||digs&&slides&&road*B.ratios[e.gear]<E.limiter.cut*SLIDE.lugs&&lower<E.limiter.cut*SLIDE.tops;
+    const down=lower<(full?B.kick:B.lug*B.ratios[Math.max(0,e.gear-1)]/B.ratios[e.gear])&&!sideways||keen&&lower<low||digs&&slides&&(poised||road*B.ratios[e.gear]<E.limiter.cut*SLIDE.lugs)&&lower<E.limiter.cut*SLIDE.tops;
     if(up&&!poised&&e.gear<B.ratios.length-1){p.next=e.gear+1;e.shift=B.time;p.limit=0}
     else if(down){p.next=e.gear-1;e.shift=B.time*.8;p.limit=0}
    }
