@@ -76,7 +76,7 @@ const {
   baysOf,lotFences,ligoEdges,stance,dimensions,lampPlaces,placed,registerFences,frontages,sites,shops,blocks,designs,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
   island,islandGarden,roadHeight,gateKerbs,arms,onJunction,aggregate,chippings,slopes,terrainShadow,
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
-  streetLengths,props,stopNames,verges,vegetation,raceRings,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,
+  streetLengths,props,stopNames,verges,vegetation,raceRings,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,showImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
   nightSky,kits,kitsOf,kitOf,specs,move,routes,routeOf,race,races,rivals,bump,warning,racingLine,pushOf,PROUD,levels,contest,score,nearness,cruise,chain,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,nearby,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,roadRows,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth,gps
 }=await import('data:text/javascript;base64,'+source);
@@ -2205,7 +2205,7 @@ test('Slow contact, knockdown, follow-through, reverse, settling and restoration
       if(!hit||!o.down||car.speed<=0){reset();continue}
       assert.ok(car.speed<23&&inMotion()&&damageCount()>0);
       assert.ok(takeHits().some(h=>h.kind===kind));
-      advanceImpacts(.09);
+      advanceImpacts(.09);showImpacts();
       assert.ok(o.angle>0&&o.angle<1.6);
       if(saved){
         updateTrees(x,z);
@@ -2213,7 +2213,7 @@ test('Slow contact, knockdown, follow-through, reverse, settling and restoration
         updateTrees(x+500,z);updateTrees(x,z);
         assert.ok(!saved.equals(o.tree.matrix));
       }
-      advanceImpacts(8);
+      advanceImpacts(8);showImpacts();
       assert.ok(!inMotion()&&o.angle>1);
       if(occupied(x,z,.15)){reset();continue}
       for(let i=0;i<120&&(car.x-x)*ux+(car.z-z)*uz<.15;i++)drive(.01,input,0);
