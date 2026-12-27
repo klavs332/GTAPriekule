@@ -186,7 +186,8 @@ export function oneCar(auto,prepare=null){
   const list=collect(),families=new Map(),sets=[];yield;
   if(list.some(s=>s.material.customProgramCacheKey()===STREET_KEY))for(const s of list)s.plain=street(s.material);
   for(const s of list){
-   const key=s.plain?'plain':[s.material.uuid,attributesOf(s.geometry),s.o.receiveShadow].join();
+   // Through one window he sees another. Those are drawn from far to near, so each stays by itself.
+   const key=s.plain?'plain':[s.material.transparent&&!s.wheel?s.o.uuid:s.material.uuid,attributesOf(s.geometry),s.o.receiveShadow].join();
    if(!families.has(key))families.set(key,[]);families.get(key).push(s);
   }
   for(const family of families.values()){

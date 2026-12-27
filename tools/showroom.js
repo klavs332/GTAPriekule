@@ -64,7 +64,7 @@ async function surroundings(scene){
   new T.ShadowMaterial({opacity:.39,color:0x101a24,depthWrite:false}));
  shadow.receiveShadow=true;scene.add(shadow);
 }
-export async function makeStage(id='bmw',kit){
+export async function makeStage(id='bmw',kit,remote=false){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(26,1,.04,144);
  const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
  renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error(gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
@@ -75,12 +75,12 @@ export async function makeStage(id='bmw',kit){
  sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.setScalar(1024);
  sun.shadow.normalBias=.012;sun.shadow.bias=-.00015;sun.shadow.radius=6;
  scene.add(new T.HemisphereLight(0xd8e8ff,0xd4c4ae,2.16),sun,sun.target);
- const car=makeCar(id,{phone:light,...!kit&&opponents[id],kit});
+ const car=makeCar(id,{...remote?{remote}:{phone:light},...!kit&&opponents[id],kit});
  scene.add(car.group);
  let one=null;
  const paint=car.paint;
  await Promise.all([surroundings(scene),texturesReady(id==='e46t'?'bmw':id),probeReady]);
- return {id,kit,car,canvas:renderer.domElement,dispose(){
+ return {id,kit,remote,car,canvas:renderer.domElement,dispose(){
   car.dispose();renderer.dispose();renderer.forceContextLoss();
  },draw({w,h,angle,height,distance,ty=.65,fov=26,steer=0,brake,lamps=.1,color,offset,target,speed=0,joined=false}){
   if(w!==renderer.domElement.width||h!==renderer.domElement.height)renderer.setSize(w,h,false);
@@ -105,10 +105,10 @@ let stage;
 // node tools/shot.mjs tools/showroom.js .work/photos "name=front&angle=38&w=1920&h=1080" "car=golf&kit=gti"
 export async function render(q){
  const id=q.get('car')||'bmw';
- const kit=q.get('kit')||undefined;
- if(stage?.id!==id||stage.kit!==kit){
+ const kit=q.get('kit')||undefined,remote=q.has('remote'); // as the car of another player
+ if(stage?.id!==id||stage.kit!==kit||stage.remote!==remote){
   stage?.dispose();
-  stage=await makeStage(id,kit);
+  stage=await makeStage(id,kit,remote);
  }
  const n=(k,v)=>q.has(k)?Number(q.get(k)):v;
  stage.draw({w:n('w',1440),h:n('h',810),angle:n('angle',43),height:n('height',1.08),
