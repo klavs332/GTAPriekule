@@ -462,15 +462,24 @@ body.filming #tour{display:none}
 #introMore{display:flex;gap:8px;margin-top:12px}#introMore button{flex:1;display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;font-weight:600;font-size:15px}#introMore svg{width:22px;height:22px;flex:none}#carRows{margin-bottom:4px}#studs p{margin:0 0 12px;line-height:1.5;color:#dcdcde}
 #ghostChoice{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:15px;min-height:32px;cursor:pointer}
 #ghostChoice input{width:20px;height:20px;accent-color:var(--gold)}
-#police{position:absolute;top:calc(var(--pad) + 84px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 14px;border-radius:4px;background:var(--glass);box-shadow:inset 0 0 0 1px #ff7a4588;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* The plate about the police, made like the one with the street. Its bar is the lower edge. */
+#police{--c:#9fe6b4;position:absolute;top:calc(var(--pad) + 74px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:9px 18px 13px 13px;border-radius:4px;background:var(--glass);box-shadow:0 3px 14px #0001,inset 0 0 0 1px #ffffff18;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* The colours only ever get hotter: green, yellow, red, all red. */
+#police[data-state=told]{--c:#ffd34d}#police[data-state=wanted]{--c:#ff4d3d}
+#police:is([data-state=chase],[data-state=held]){--c:#fff;background:#5c1414f0;box-shadow:0 3px 14px #0003,inset 0 0 0 1px #ff443888}#police:is([data-state=chase],[data-state=held]) .city{color:#ffc2b8}
+#police[data-state=held]{background:#b81d12f5}#police[data-state=held] .city{color:#ffe0da}
+#police svg{width:34px;height:34px;flex:none;color:var(--c)}
 #dispatch{display:flex;align-items:center;gap:10px;position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);width:max-content;max-width:min(410px,94vw);padding:7px 12px;box-sizing:border-box;border-left:3px solid var(--gold);border-radius:3px;background:var(--glass);color:white;white-space:normal;line-height:1.3}
 #dispatch strong{font-size:.84em;text-transform:uppercase;letter-spacing:.08em;color:var(--gold)}
 #dispatch strong::before{content:"";display:inline-block;width:11px;height:12px;margin-right:6px;vertical-align:-1px;background:linear-gradient(currentColor 0 0) 0 50%/2px 6px,linear-gradient(currentColor 0 0) 50% 50%/2px 12px,linear-gradient(currentColor 0 0) 100% 50%/2px 8px;background-repeat:no-repeat}
-#police b{font:600 16px Bahnschrift,"Segoe UI",sans-serif}
-#police i{display:block;width:90px;height:7px;border-radius:4px;background:#ffffff2b;overflow:hidden}
-#police u{display:block;width:100%;height:100%;background:#9fe6b4;transform-origin:0 0}
-#police.held{background:#8a1c1ce6}#police.held u{background:#ff9a86}
-@media(max-width:850px),(max-height:590px){#police{top:136px;padding:5px 10px;font-size:12px}#police i{width:60px}}
+#police b{display:block;font:600 20px/1.15 Bahnschrift,"Segoe UI",sans-serif}#policeMore:not(:empty){margin-left:10px;color:var(--c)}
+#police i{position:absolute;inset:auto 0 0;height:4px;border-radius:0 0 4px 4px;background:#ffffff2b;overflow:hidden}
+#police u{display:block;width:100%;height:100%;background:var(--c);transform-origin:0 0}
+/* In sight: the two lights of a patrol car, one after the other. */
+#police[data-state=chase] i{height:5px}#police[data-state=chase] u{background:linear-gradient(90deg,#ff4438 50%,#1d3f78 50%);animation:beacons .8s steps(1) infinite}
+@keyframes beacons{50%{background:linear-gradient(90deg,#7a2019 50%,#3d8bff 50%)}}
+@media(prefers-reduced-motion:reduce){#police[data-state=chase] u{animation:none;background:linear-gradient(90deg,#ff4438 50%,#3d8bff 50%)}}
+@media(max-width:850px),(max-height:590px){#police{top:136px;gap:9px;padding:5px 12px 9px 9px}#police svg{width:26px;height:26px}#police b{font-size:16px}}
 /* The start and the gears of a drag. */
 #lights{position:absolute;left:50%;top:24%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:14px 20px;border-radius:4px;background:var(--glass);white-space:nowrap}
 #lights i{width:44px;height:44px;border-radius:50%;background:#ffffff1c}#lights b{font-size:18px;padding-left:6px}
@@ -1063,8 +1072,7 @@ body[data-tour=career] #nextBoss{background:#0c0d12d9}
 #cars svg{position:absolute;right:12px;top:12px;width:20px;height:20px;color:inherit}
 #cars .locked{background:#0c0b0bb0;border-color:#ffffff12;cursor:default}
 #cars .locked b,#cars .locked svg{color:#a1a1a4}#cars .locked span{color:#c3c3c6}
-#police em{font-style:normal;letter-spacing:2px;color:#ffd27d}
-#police.warned{background:#342f2de6;box-shadow:inset 0 0 0 1px #ffbf5666}#police.warned u{background:#ffbf56}
+#police em{margin-left:8px;font-style:normal;letter-spacing:2px;color:#ffd27d}
 #hud.scene>:not(#win,#stalls,#toast){display:none}
 #win{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:var(--pad);pointer-events:none}
 .winHead{display:flex;align-items:center;gap:18px;padding:16px 24px;border-radius:4px;background:var(--glass);max-width:min(92vw,620px)}
