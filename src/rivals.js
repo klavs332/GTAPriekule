@@ -303,7 +303,7 @@ function* plot(route){
  lines.set(route,{x,z,bend,low,high,cx,cz,off,corners});
 }
 /** What his tyres hold on the road of this race. */
-const holds=(spec,route,snow)=>route.loose?gripOn(spec.tyre,route.ground??1,snow):spec.tyre.grip*(snow?.46:1);
+const holds=(spec,route,snow,rough=route.loose)=>rough?gripOn(spec.tyre,route.ground??1,snow):spec.tyre.grip*(snow?.46:1);
 /**
  * Comeback: an opponent drives by how the player does. `push` begins while he is still a little ahead, so that he can
  * also overtake and get away, and grows to 1 when he is far behind and down to -1 when he is far ahead. He gets it back in his engine and his tyres, so his speed still comes
@@ -331,7 +331,8 @@ export function strengthen(spec){
 /** How fast each point may be taken, looking back from the corners to brake in time. */
 function limits(route,line,spec,driver,snow,random){
  // Past four fifths of the grip more courage mostly ends on the grass, so the boldest gain only a little there.
- const n=line.x.length,v=new Float64Array(n),dare=snow?driver.pace:Math.min(driver.pace,.8+(driver.pace-.8)*.3),mu=holds(spec,route,snow)*dare*(spec.drive==='front'?.88:1); // front drive pushes wide
+ const n=line.x.length,v=new Float64Array(n),dare=snow?driver.pace:Math.min(driver.pace,.8+(driver.pace-.8)*.3),on=rough=>holds(spec,route,snow,rough)*dare*(spec.drive==='front'?.88:1),mu=on(route.loose); // front drive pushes wide
+ const {rough}=route,soft=rough&&on(true),under=i=>rough?.[i]?soft:mu; // where the ground changes on the way, every point has its own
  const [knee,over]=route.loose?[38,.6]:[spec.drive==='front'?28:32,.5]; // m/s from which a bend is a fast sweep, and how much of the rest he dares
  let miss=1,inside=false;
  for(let i=0;i<n;i++){
@@ -340,16 +341,16 @@ function limits(route,line,spec,driver,snow,random){
   if(corner&&!inside)miss=1-driver.slip*(random()*1.5-.25);
   inside=corner;
   // In a fast sweep there is no time to correct anything, so there he leaves himself more.
-  const fast=Math.sqrt(mu*G/Math.max(k,.0008));
+  const fast=Math.sqrt(under(i)*G/Math.max(k,.0008));
   v[i]=Math.min(62,fast>knee?knee+(fast-knee)*over:fast)*(corner?miss:1);
  }
  // Tyres that already corner have less left for braking.
  // The Golf's light tail wants to overtake it, so it brakes earlier and in dabs.
  // On the brakes even a careful driver dares more than in a bend.
- const brake=mu*dare**-.5*G*((snow?.78:spec.drive==='front'?route.loose?.50:.47:.70)+(snow?0:.05*(driver.bold||0)));
+ const brake=(mu,loose)=>mu*dare**-.5*G*((snow?.78:spec.drive==='front'?loose?.50:.47:.70)+(snow?0:.05*(driver.bold||0))),firm=brake(mu,route.loose),crumbly=rough&&brake(soft,true);
  for(let i=n-2;i>=0;i--){
-  const used=Math.min(.92,v[i+1]**2*line.bend[i]/(mu*G));
-  v[i]=Math.min(v[i],Math.sqrt(v[i+1]**2+2*brake*Math.sqrt(1-used*used)*STEP));
+  const used=Math.min(.92,v[i+1]**2*line.bend[i]/(under(i)*G));
+  v[i]=Math.min(v[i],Math.sqrt(v[i+1]**2+2*(rough?.[i]?crumbly:firm)*Math.sqrt(1-used*used)*STEP));
  }
  return v;
 }
@@ -451,7 +452,7 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null}){
    // more lock with speed because the front slides out. When the tail steps out, or the
    // car turns faster than the circle asks, he steers against it.
    const L=spec.mass.length,tail=speed>3?car.slip:0,bend=2*Math.sin(clamp(angle-tail,-1.4,1.4))/d,angleWanted=Math.atan(bend*L)+bend*speed*speed*(snow?.004:.0022)+tail*(snow?.5:.4)-(speed>3?clamp((car.turn-bend*speed)*(snow?.14:.05+(route.loose?0:.006)*Math.max(0,speed-25)),-.25,.25):0);
-   const mu=holds(spec,route,snow),lock=Math.min(.61,L*mu*G/Math.max(1,speed*speed)+spec.tyre.front*(snow?1.4:1)*spec.steering.past);
+   const mu=holds(spec,route,snow,route.rough?.[i]||route.loose),lock=Math.min(.61,L*mu*G/Math.max(1,speed*speed)+spec.tyre.front*(snow?1.4:1)*spec.steering.past);
    const s=clamp(angleWanted/lock,-1,1);
    input.left=s<-.02?-s:0;input.right=s>.02?s:0;
    // Too far out in a bend: off the throttle until the car is back, or the way out of it ends on the grass.

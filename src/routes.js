@@ -1,7 +1,7 @@
 // Race routes on the real streets. Only the corner points are chosen by hand; the
 // way between them is searched on the road map. The last leg runs past the finish,
 // so that everyone has room to brake.
-import {town,blocked,closest} from './town.js';
+import {town,blocked,closest,surface} from './town.js';
 import {route as oval,trials,tracks,gonka} from './ligo.js';
 import {circuit,launch,firstLap,CLAY} from './vecpils.js';
 import {winter} from './season.js';
@@ -12,7 +12,7 @@ const STEP=2,OUT=80; // metres between points, and from the finish to the end of
 /** via: points the race passes, in order. length ends a race
  * before the last point, skip starts it that many metres after the first. `radars` are
  * the speed traps of a race: [metres from the start, what a km/h is worth there]. With `laps` the `length` is that of
- * one lap: the road comes back to its start and is driven so many times. */
+ * one lap: the road comes back to its start and is driven so many times. With `gravel` it may take the wide gravel roads. */
 export const plans=[
  {id:'arvids',name:'Dzirnavu līkumi (R)',about:'Vaiņodes, Dzirnavu, Dambja un Aizputes iela',via:[[664.64,187.55],[44.16,-152.61],[-288.93,33.01],[-189.91,-606.6]],skip:82,length:2306},
  {id:'velta',name:'Piecas ielas (R)',about:'Skolas, Galvenā, Parka, Raiņa un Aizputes iela',via:[[-186,-900],[-184.7,-803],[-187,-714],[36,-626],[541,-442],[635,-606],[974,-479],[1111,-830],[782,-869]],skip:0,length:1830},
@@ -74,15 +74,17 @@ export const plans=[
 ];
 
 const key=p=>Math.round(p[0]*10)+','+Math.round(p[1]*10);
-/** Junctions and bends of every paved street a race may use, with `gravel` the main gravel roads too. */
+const ROUGH=3; // how many times longer a gravel road counts, so that a race takes one only where its points ask for it
+/** Junctions and bends of every paved street a race may use, with `gravel` the main gravel roads too, with 'all' every gravel road that is wide enough. */
 function graph(gravel,any){
+ const loose=r=>gravel==='all'?r.k!=='track':gravel&&r.k==='secondary';
  const nodes=new Map(),at=p=>{const k=key(p);if(!nodes.has(k))nodes.set(k,{p,to:[]});return nodes.get(k)};
  for(const r of town.roads){
-  if(any?r.w<2:r.w<4.7||r.dirt&&!(gravel&&r.k==='secondary')||r.k==='raceway')continue;
+  if(any?r.w<2:r.w<4.7||r.dirt&&!loose(r)||r.k==='raceway')continue;
   for(let i=1;i<r.p.length;i++){
    const a=at(r.p[i-1]),b=at(r.p[i]),d=Math.hypot(a.p[0]-b.p[0],a.p[1]-b.p[1]);
    // Wide streets first: a slightly longer way on them beats a narrow yard.
-   const cost=d*(r.w<5.5?1.6:1);
+   const cost=d*(r.w<5.5?1.6:1)*(gravel==='all'&&r.dirt?ROUGH:1);
    a.to.push([b,cost,r.w]);if(!r.one)b.to.push([a,cost,r.w]);
   }
  }
@@ -242,7 +244,14 @@ export const vecpilsRoute=(laps=>{
  const lapAt=left=>Math.max(1,Math.min(laps,laps+1-Math.ceil(left/(loop.length*STEP))));
  return {...lay({id:'vecpils',name,about,length,at,dense:all}),laps,lapAt,loose:true,ground:CLAY,solid:true,away:true};
 })(3);
-export const routes=Object.fromEntries(plans.map(p=>[p.id,make(p,nodes)]));
+let rough=null;
+/** The route of a plan. On one with `gravel`, `rough` tells for every point of the track whether gravel lies there, see limits() in rivals.js. */
+export function routeOf(plan){
+ if(!plan.gravel)return make(plan,nodes);
+ const r=make(plan,rough??=graph('all'));let under=null;
+ Object.defineProperty(r,'rough',{enumerable:true,get:()=>under??=r.track.map(([x,z])=>surface({x,z}).type===1)});return r;
+}
+export const routes=Object.fromEntries(plans.map(p=>[p.id,routeOf(p)]));
 /** The race on the ploughed ice. It is known in every season, but driven only in winter, see seasonal() in career.js. */
 export const iceRoute=(()=>{
  const lap=iceLoop.map(p=>({p,w:iceWidth})),length=STEP*Math.round(lapOf(lap)/STEP),laps=3;
