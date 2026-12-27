@@ -273,7 +273,7 @@ async function run(){
  // As many frames as a fast screen can show, up to 140, even if the picture gets less sharp. Or only 30, so that
  // a weak or hot computer has half the work. Only for computers.
  const screen=screenWatch(),rates=['parasti','140','30'];let rate=rates.includes(read('kadri'))?read('kadri'):rates[0],due=0;
- const steady=evenPace(touch&&poor,!touch);let hertz=0,told=false; // told: the world knows how many the screen of this phone shows
+ const steady=evenPace(touch&&poor,!touch);let hertz=0,told=false,noted=0; // told: the world knows how many the screen of this phone shows, noted: so does the counter of the long frames
  const screenNow=()=>screen.rate||Number(read('ekrans'))||0;
  function frames(){
    hertz=screenNow();
@@ -1341,6 +1341,7 @@ async function run(){
     const interval=passing.walking(car)?32:birds?(touch?60:40):120;
     if(now-lastPaint<interval){fps?.rest();perf.rest();steady.rest();requestAnimationFrame(frame);return}
    }
+   if(hertz!==noted){noted=hertz;perf.tell(`ekrāns ${Math.round(hertz/10)*10} Hz`,0,Math.round(hertz))}
    if(rate==='30'){if(now<due-2){requestAnimationFrame(frame);return}due=Math.max(due+1000/CALM,now)}
    else if(touch){if(!steady.due(now,hertz,world.spent)){requestAnimationFrame(frame);return}world.pace(steady.shows(hertz),steady.every);if(steady.quick&&!told){told=true;world.screen(Math.max(hertz,60))}}
    // 144 and 72 by turns tremble more than 72 all the time. Whoever has asked for every frame gets every one.

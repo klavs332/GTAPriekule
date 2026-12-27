@@ -70,6 +70,8 @@ Iemesli: faila vai daļas nosaukums ir spēles kods, `, jauns attēls` nozīmē,
 
 Pie videokartēm redz arī bildi: `asums` (izšķirtspējas daļa), `tālums` (redzamības daļa), `katrs otrais` (cik bieži rāda tikai katru otro kadru) un `spēles kods` (cik no laika strādā pati spēle). Ja asums un tālums jau ir zemākie un spēles koda ir maz, bremzē videokarte.
 
+Pie iemesliem ir arī `ekrāns 120 Hz` ar 0 reizēm: tas nav rāviens, bet cik kadru sekundē izvēlnē nomērīja `screenWatch()` (noapaļots, precīzais skaitlis ir pēdējais). No tā atkarīgs, cik kadru rāda `evenPace()`. Rīks tos raksta rindā “Nomērītie ekrāni”. iPhone kadru laiki ir neregulāri (ap 12 % īsāki par 15 ms, Samsung neviens), tāpēc tur mērījums var būt par lielu: vairāk par 120 iPhone nerāda.
+
 ## Pakāpeniska ielāde
 
 Pārlūkam ar Brotli atbalstu serveris no `Priekule.html` izdala kodu un failus ar satura atslēgām `/d/`. Pirmajā reizē vajag pilsētu, darbnīcas un pagalma auto, spēlētāja auto un ievadā arī tēlus. Pārlūks var izmantot iepriekš saņemtos failus arī pēc spēles atjauninājuma. Atsevišķi atvērtajā `Priekule.html` viss joprojām ir iekšā.
