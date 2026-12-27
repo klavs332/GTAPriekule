@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.379',date:'27.12.2026.',title:'Sacīkšu starta animācija ceļā uz nfspriekule.lv',changes:[
+  ['Starts jaunajā adresē',
+   'Kad spēle pārcelsies uz nfspriekule.lv, pa veco saiti tevi sagaidīs brauciens cauri gaismu tunelim',
+   'Ar pogu “Izlaist” vari uzreiz doties uz spēli']
+ ]},
  {version:'0.378',date:'27.12.2026.',title:'Telefonā sacīkšu un darbnīcu poga reaģē uz pieskārienu',changes:[
   ['Sacīkstes un darbnīcas telefonā',
    'Kad auto apstājies, pieskaries sacīkstes vai vietas nosaukumam. Ar otru pirkstu vari turpināt turēt rokasbremzi',
