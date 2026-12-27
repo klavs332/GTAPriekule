@@ -400,7 +400,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const known=pictureFor(hd?'hd':poor?'poor':level,screen,ultra,!touch,plus,every,thrifty),{rate}=known;roomy=clear||touch&&poor&&rate<=36;
   if(plus){budget=frameBudget(rate);timer?.rest()}
   const key=known.key+(crisp||clear?'.asais':''),lowest=known.lowest*(crisp?1.5/CRISP:roomy?.75:1);spared=screen===CALM;
-  let own=touch&&paces.get(key);
+  let own=(touch||poor)&&paces.get(key);
   if(!own){
    let known;try{known=Number(localStorage.getItem(key))||1}catch{}
    paces.set(key,own={quality:pictureQuality(lowest,known,rate,plus,touch),farther:viewShare(Math.min(rate,60))});
