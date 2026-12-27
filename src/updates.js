@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.422',date:'27.12.2026.',title:'Gramzdas ledus aplis: ziemenes, līdzīgi pretinieki un aicinājums visiem',changes:[
+  ['Gramzdas ledus aplis kopā ar citiem',
+   'Pirms starta spēle pajautā, vai uzmontēt ziemenes. Ja to nav, tās var uzreiz nopirkt par 900 €',
+   'Atgriežoties vasarā, ziemenes noņemas pašas',
+   'Ar “Aicināt visus, kas tagad brauc” uz ledu var uzaicināt visus spēlētājus, arī no vasaras. Spēle pati pārslēdzas uz ziemu un pēc tam atpakaļ',
+   'Pretinieki brauc ar dažādiem auto, kuriem ir tāda pati piedziņa un līdzīga jauda']
+ ],numbers:[['Pretinieki pret Corvette C5','trīs Corvette','BMW, Mercedes un citi ar 380-452 ZS']],
+ tip:'piebrauc pie Gramzdas ledus apļa un uzaicini pārējos.'},
  {version:'0.421',date:'27.12.2026.',title:'Angārs vairs nesastingst, kamēr gatavojas cits auto',changes:[
   ['Angārs vairs nesastingst',
    'Kad angārā maini auto, attēls kustas arī tad, ja dators jauno auto gatavo ilgi',
