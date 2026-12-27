@@ -348,7 +348,7 @@ const holds=(spec,route,snow,rough=route.loose)=>rough?gripOn(spec.tyre,route.gr
  * also overtake and get away, and grows to 1 when he is far behind and down to -1 when he is far ahead. He gets it back in his engine and his tyres, so his speed still comes
  * from the physics. Side by side a quarter of it is left.
  */
-export const COMEBACK={behind:[-20,60],ahead:[8,45],rate:1,home:40}; // metres where it begins and where it is all there, below 0 on the other side of the player, change a second, metres to the finish in which it fades
+export const COMEBACK={behind:[-20,60],ahead:[20,50],rate:1,home:40}; // metres where it begins and where it is all there, below 0 on the other side of the player, change a second, metres to the finish in which it fades
 export function pushOf(lead,left,[a,b]=COMEBACK.behind){
  const {ahead:[c,d],home}=COMEBACK;
  return (lead<-a?clamp((-lead-a)/(b-a),0,1):-clamp((lead-c)/(d-c),0,1))*clamp(left/home,0,1);
