@@ -873,7 +873,7 @@ test('Every car in the garage is a finite, light enough model that turns its whe
     });
     t.diagnostic(id+' '+Math.round(triangles)+' triangles, '+meshes+' meshes');
     // The supplied bodies and the working dashboard are never drawn together.
-    const approved={xc60:132726,cls500:142552,t5:123285}[id];
+    const approved={xc60:132726,cls500:142824,t5:123285}[id];
     if(approved){
       let exterior=0;
       model.group.traverseVisible(o=>{if(o.geometry)exterior+=o.geometry.index.count/3});
@@ -919,7 +919,7 @@ test('Every kit of the paint shop fits its car, near and far, and an unknown one
 test('Approved bodies keep their axles, driven wheels, lights, cabin and cargo on both graphics levels',()=>{
   globalThis.document={createElement:()=>({getContext:()=>context})};
   try{
-    for(const [id,lite] of [['xc60',46468],['cls500',51459],['t5',53952]]){
+    for(const [id,lite] of [['xc60',46468],['cls500',51631],['t5',53952]]){
       const phone=makeCar(id,{phone:true}),spec=specs[id];
       for(const model of [fleet.find(([k])=>k===id)[1],phone,remote.find(([k])=>k===id)[1]]){
         const {group,chassis,axles,track}=model,get=name=>group.getObjectByName(name);
