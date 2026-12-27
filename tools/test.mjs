@@ -2638,6 +2638,15 @@ test('A rival fights for his place: he closes the inside of a bend, dives into i
   assert.equal(moves('barons',-200).steps,0,'nobody near, nothing to fight for');assert.equal(moves('ligo',-12).steps,0,'not at Līgo');
   restoreObjects();
 });
+test('In a fight he has two more lines through a bend: one closes the inside, one stays outside and is early on the throttle',()=>{
+  for(const id of ['klavs','anda','izkrit1']){
+    const l=racingLine(routes[id]),{tight,wide}=l.ways;let near=0,far=0;
+    for(const w of [tight,wide])for(let i=0;i<w.off.length;i++)assert.ok(w.off[i]>=l.low[i]-1e-6&&w.off[i]<=l.high[i]+1e-6&&Number.isFinite(w.bend[i]),id+' '+i);
+    for(const {from,side} of l.corners){if((tight.off[from]-l.off[from])*side>.5)near++;if((wide.off[from]-l.off[from])*side<.3)far++}
+    assert.ok(near>=l.corners.length*.5&&far>=l.corners.length*.8,`${id}: ${near} and ${far} of ${l.corners.length}`);
+  }
+  assert.deepEqual(racingLine(routes.vecpils).ways,{},'no fights on clay');
+});
 test('The hole in the air behind a car is the same for everyone, lasts one step and only takes drag away',()=>{
   const at=(x,z,speed=30)=>({x,z,dir:0,speed});
   assert.equal(tow(at(0,0),[]),0);assert.equal(tow(at(0,0),[at(0,20)]),0,'not from behind');assert.equal(tow(at(0,0),[at(3,-8)]),0,'not beside');

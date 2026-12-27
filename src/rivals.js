@@ -307,8 +307,40 @@ function* plot(route){
   const from=i;let apex=i;while(i<n-1&&bend[i]>.016){if(bend[i]>bend[apex])apex=i;i++}
   const p=apex-3,q=apex+3;if(p>=0&&q<n)corners.push({from,apex,to:i,side:Math.sign((x[apex]-x[p])*(z[q]-z[apex])-(z[apex]-z[p])*(x[q]-x[apex]))||1});
  }
- lines.set(route,{x,z,bend,road,low,high,cx,cz,off,corners});
+ // Two more ways through every bend, for a fight. `tight` closes the inside from the way in to the apex, for defending and for an attack there:
+ // slower, but nobody gets past on that side. `wide` stays outside, turns in late and is early on the throttle: to go round somebody or to cut back behind him.
+ const ways={};if(!route.loose)for(const name of ['tight','wide']){
+  const o=off.slice(),X=x.slice(),Z=z.slice(),lo=low.slice(),hi=high.slice(),curve=bend.slice();
+  const place=(i,d)=>{o[i]=clamp(d,lo[i],hi[i]);X[i]=M[i][0]+cx[i]*o[i];Z[i]=M[i][1]+cz[i]*o[i]};
+  for(let c=0;c<corners.length;c++){
+   const {from,apex,to,side}=corners[c],a=Math.max(3,from-30,c?corners[c-1].to:0),b=Math.min(n-4,to+24,c+1<corners.length?corners[c+1].from:n);if(b-a<8)continue;
+   const until=name==='tight'?apex:Math.round((from+apex)/2),into=Math.min(from,a+18);
+   let least=Infinity,most=-Infinity;for(let i=a;i<=b;i++){least=Math.min(least,off[i]);most=Math.max(most,off[i])}
+   for(let i=a+1;i<=until;i++){
+    const t=clamp((i-a)/Math.max(1,into-a),0,1),room=(high[i]-low[i])*(1-t)+Math.min(LANES[name],high[i]-low[i])*t;
+    // Where a side street opens the road is much wider: no further out than the racing line goes in this bend.
+    if((side>0)===(name==='tight'))lo[i]=Math.max(low[i],Math.min(high[i]-room,most));else hi[i]=Math.min(high[i],Math.max(low[i]+room,least));
+   }
+   for(let i=a;i<=b;i++)place(i,o[i]);
+   for(const span of [8,4,2,1]){
+    if((b-a)<4*span)continue;
+    const last=a+Math.floor((b-a)/span)*span;
+    for(let round=0;round<30*Math.sqrt(span);round++)for(let i=a+span;i<=last-span;i+=span){
+     const p=i-span,q=i+span,P=Math.max(0,p-span),Q=Math.min(n-1,q+span),before=turn(X[P],Z[P],X[p],Z[p],X[i],Z[i]),after=turn(X[i],Z[i],X[q],Z[q],X[Q],Z[Q]),l=Math.hypot(X[i]-X[p],Z[i]-Z[p]),r=Math.hypot(X[q]-X[i],Z[q]-Z[i]),want=(r*before+l*after)/(l+r);
+     const dx=X[q]-X[p],dz=Z[q]-Z[p],flat=((X[p]-M[i][0])*dz-(Z[p]-M[i][1])*dx)/((cx[i]*dz-cz[i]*dx)||1e-9),some=turn(X[p],Z[p],M[i][0]+cx[i]*(flat+.1),M[i][1]+cz[i]*(flat+.1),X[q],Z[q]);
+     if(Math.abs(some)>1e-9)place(i,flat+.1*want/some);
+    }
+    if(span>1)for(let i=a;i<last;i+=span)for(let k=1;k<span;k++)place(i+k,o[i]+(o[i+span]-o[i])*k/span);
+   }
+   yield;
+  }
+  for(let i=3;i<n-3;i++)curve[i]=Math.abs(turn(X[i-3],Z[i-3],X[i],Z[i],X[i+3],Z[i+3]));
+  ways[name]={x:X,z:Z,off:o,bend:curve};
+ }
+ lines.set(route,{x,z,bend,road,low,high,cx,cz,off,corners,ways});
 }
+/** Metres of the road the two fighting lines keep to on the way into a bend. */
+const LANES={tight:1.5,wide:1.4};
 /** What his tyres hold on the road of this race. */
 const holds=(spec,route,snow,rough=route.loose)=>rough?gripOn(spec.tyre,route.ground??1,snow):spec.tyre.grip*(snow?.46:1);
 /**
@@ -377,7 +409,12 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
  const craft=style&&bold&&lane===null?racecraft({line,limit:pick,driver,style,snow,random,standing}):null;
  // Off his line he has to take the bends as the road goes, so he brakes for those.
  const held=craft&&limits(route,{x:line.x,bend:line.road},spec,driver,snow,()=>1/6);
- const reach=(i,bias)=>{const free=pick(i);if(!held)return free;const own=held[i]*free/v[i];return own<free?free+(own-free)*craft.cost(bias):free};
+ const ways=craft&&line.ways.tight?Object.fromEntries(Object.entries(line.ways).map(([k,w])=>[k,limits(route,w,spec,driver,snow,()=>1/6)])):null;
+ /** On the inside he brakes for the tighter bend from the start, on the outside he is as fast as he has got over to that line. */
+ const reach=(i,bias)=>{
+  const free=pick(i);if(!held)return free;const way=ways&&craft.way;
+  if(way){const there=way==='tight'?1:clamp(Math.abs(bias)/Math.max(.4,Math.abs(line.ways[way].off[i]-line.off[i])),0,1);return free+(ways[way][i]*free/v[i]-free)*there}
+  const own=held[i]*free/v[i];return own<free?free+(own-free)*craft.cost(bias):free};
  return {input,get index(){return i},get push(){return push},
   /** What he is doing about the others: see racecraft(), or null. */
   get move(){return craft?.move||null},get craft(){return craft},
@@ -765,4 +802,4 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
  }
  return s;
 }
-export {pilot,racingLine,tune,bases,body};
+export {pilot,racingLine,limits,tune,bases,body};

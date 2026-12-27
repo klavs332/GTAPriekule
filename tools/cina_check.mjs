@@ -19,7 +19,7 @@ if(!args.includes('--one')){
  })}}));
  const sum=(l,k)=>l.reduce((a,o)=>a+(o[k]??0),0),row=l=>{const t=sum(l,'time'),r=sum(l,'driven');return {
   races:l.length,won:l.filter(o=>o.won).length,'player ahead s':+(sum(l,'lead')/l.length).toFixed(2),'m ahead at 12 s':+(sum(l,'early')/l.length).toFixed(1),'margin s':+(sum(l,'margin')/l.length).toFixed(1),'places changed':+(sum(l,'swaps')/l.length).toFixed(1),
-  'within 15 m %':+(sum(l,'close')/t*100).toFixed(1),'side by side %':+(sum(l,'beside')/t*100).toFixed(1),'longest fight s':+(sum(l,'longest')/l.length).toFixed(1),
+  'answered within 20 s':+(sum(l,'answers')/l.length).toFixed(2),'within 15 m %':+(sum(l,'close')/t*100).toFixed(1),'side by side %':+(sum(l,'beside')/t*100).toFixed(1),'longest fight s':+(sum(l,'longest')/l.length).toFixed(1),
   'hits on player':+(sum(l,'hits')/l.length).toFixed(1),'hard ones':+(sum(l,'hard')/l.length).toFixed(2),'rivals touching %':+(sum(l,'touch')/t*100).toFixed(2),'off road %':+(sum(l,'off')/r*100).toFixed(2),'wheel turns /s':+(sum(l,'turns')/r).toFixed(2),'us a step':+(sum(l,'us')/l.length).toFixed(0)}};
  const table=Object.fromEntries(ids.map(id=>[id,row(all.filter(o=>o.id===id))]));table.ALL=row(all);console.table(table);
  const moves={};for(const o of all)for(const k in o.moves)moves[k]=(moves[k]||0)+o.moves[k];
@@ -34,7 +34,7 @@ for(const [who,tune] of TUNES)for(let seed=1;seed<=seeds;seed++){
  T.restoreObjects();
  const kind='bmw',spec=tune?T.tuned(T.specs[kind],tune):T.specs[kind],car={...T.car,speed:0,slip:0,turn:0,steer:0,kind,spec,phys:null},r=T.race({id:ids[0],snow,seed:seed*77+5,player:car,level});Object.assign(car,r.grid);
  let n=seed;const random=()=>(n=(n*16807)%2147483647)/2147483647;random();
- const me=T.pilot(car,r.route,players[who],{snow,random,at:r.route.first}),o={id:ids[0],swaps:0,close:0,beside:0,longest:0,hits:0,hard:0,touch:0,off:0,turns:0,driven:0,moves:{},offs:{},blows:{},us:0};
+ const me=T.pilot(car,r.route,players[who],{snow,random,at:r.route.first}),o={id:ids[0],swaps:0,answers:0,close:0,beside:0,longest:0,hits:0,hard:0,touch:0,off:0,turns:0,driven:0,moves:{},offs:{},blows:{},us:0};
  const line=T.racingLine(r.route),away=a=>{const i=a.c.pilot.index,l=(a.car.x-line.x[i])*line.cx[i]+(a.car.z-line.z[i])*line.cz[i]+line.off[i];return Math.max(line.low[i]-l,l-line.high[i])}; // metres past where the middle of his car belongs
  const all=[{car,far:()=>r.route.length-r.left},...r.cars.map(c=>({car:c.car,c,far:()=>c.track.metres}))],order=new Map();let fight=0,lost=0,steps=0,sincehit=1,film=[],beside=[];
  while(r.state!=='done'&&steps<60000){
@@ -63,7 +63,7 @@ for(const [who,tune] of TUNES)for(let seed=1;seed<=seeds;seed++){
     const dx=b.car.x-a.car.x,dz=b.car.z-a.car.z,f=Math.sin(a.car.dir),g=-Math.cos(a.car.dir),along=Math.abs(dx*f+dz*g),side=Math.abs(dx*-g+dz*f);
     if(!b.c&&along<15&&side<8)close=true;if(along<4.5&&side>1.4&&side<4.5)pair=true;if(b.c&&along<4.3&&side<1.8)touch=true;
     // A place has changed hands when the other one has been five metres ahead for a second.
-    const d=a.far()-b.far(),key=i*9+j,q=order.get(key)||{ahead:Math.sign(d),t:0};if(Math.abs(d)>5&&Math.sign(d)!==q.ahead){if((q.t+=.01)>1){q.ahead=Math.sign(d);q.t=0;o.swaps++}}else q.t=0;order.set(key,q)}
+    const d=a.far()-b.far(),key=i*9+j,q=order.get(key)||{ahead:Math.sign(d),t:0};if(Math.abs(d)>5&&Math.sign(d)!==q.ahead){if((q.t+=.01)>1){q.ahead=Math.sign(d);q.t=0;o.swaps++;if(r.time-(q.last??-99)<20)o.answers++;q.last=r.time}}else q.t=0;order.set(key,q)}
   });
   if(close){o.close+=.01;fight+=.01;lost=0;o.longest=Math.max(o.longest,fight)}else if((lost+=.01)>3)fight=0;if(pair)o.beside+=.01;if(touch)o.touch+=.01;
  }
