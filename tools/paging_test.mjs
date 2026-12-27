@@ -1,6 +1,8 @@
 // Tālās mājas nav atmiņā un laikus ir atpakaļ, skaties src/paging.js. Un kā telefons glabā virsotnes (slimShape failā src/memory.js).
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {fileURLToPath} from 'node:url';
+import {build} from 'esbuild';
 import * as T from 'three';
 import {FETCH,LEAVE,paging} from '../src/paging.js';
 import {slimShape} from '../src/memory.js';
@@ -47,4 +49,18 @@ test('On a phone corners take steps the chip can read, colours half the room, an
  const scene=new T.Scene();scene.add(m);const was=read(g.attributes.color),pages=paging(scene,{haze:()=>300,spare:true});await pages.save();
  g.attributes.color.data.onUploadCallback();assert.equal(g.attributes.color.data.array.length,0);
  pages.begin(0,0);assert.equal(pages.state.away,1);pages.update(3000,0);await settle();assert.deepEqual(read(g.attributes.color),was);
+});
+test('A hedge can be run down and stands again after the town was made smaller for a phone',async()=>{
+ const {outputFiles:[{text}]}=await build({stdin:{contents:"export {hedges} from './hedge.js';export {packNormals,slimShape} from './memory.js';export * as T from 'three';",resolveDir:fileURLToPath(new URL('../src',import.meta.url))},
+  bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'},logLevel:'silent'});
+ const {hedges,packNormals,slimShape,T}=await import('data:text/javascript;base64,'+Buffer.from(text).toString('base64'));
+ const pen=new Proxy({},{get:(o,k)=>k in o?o[k]:k==='getImageData'||k==='createImageData'?(...a)=>({data:new Uint8ClampedArray(a.at(-2)*a.at(-1)*4)}):()=>pen,set:(o,k,v)=>(o[k]=v,true)});
+ const had=globalThis.document;globalThis.document={createElement:()=>({getContext:()=>pen})};
+ try{
+  const scene=new T.Scene(),green=hedges(scene),lean=green.bay({X:0,Z:0,pt:(s,v=0)=>[s,v],from:0,to:12,height:1.5,width:.4,colour:0x557744,wild:.2,seed:7,first:true,last:true});
+  const [{geometry:g}]=green.finish().meshes;packNormals(scene);slimShape(g);
+  const now=()=>['position','normal'].map(n=>Array.from(g.attributes[n].array)),was=now();
+  lean(1.2,1,0,.3,.05);const [P,N]=now();assert(P.some((v,i)=>Math.abs(v-was[0][i])>.5));for(let i=0;i<N.length;i+=3)assert(Math.abs(Math.hypot(N[i],N[i+1],N[i+2])-1)<.01,'the light still falls on it');
+  lean(0,0,0,0,0);now().forEach((list,k)=>list.forEach((v,i)=>assert(Math.abs(v-was[k][i])<1e-6)));
+ }finally{globalThis.document=had}
 });

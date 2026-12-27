@@ -229,6 +229,8 @@ export function hedges(scene){
   for(const b of bodies.values()){
    const geo=b.geo=new T.BufferGeometry();
    for(const [name,list] of [['position',b.xyz],['normal',b.normal],['color',b.rgb],['leaf',b.leaf]])geo.setAttribute(name,new T.Float32BufferAttribute(list,3));
+   // A bay that is run down bends both. Without this packNormals() and slimTown() would pack them, and on a phone the drive ended there.
+   for(const name of ['position','normal'])geo.attributes[name].setUsage(T.DynamicDrawUsage);
    geo.setIndex(b.index);geo.normalizeNormals();geo.computeBoundingSphere();geo.boundingSphere.radius+=3; // room to fall over
    b.xyz={length:b.xyz.length};b.normal=b.rgb=b.leaf=b.index=null;
    const mesh=new T.Mesh(geo,plain);mesh.name='Priekule · dzīvžogi';mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;scene.add(mesh);meshes.push(mesh);
