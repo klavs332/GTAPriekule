@@ -637,7 +637,7 @@ function test(){
      hit('up');check(aim()===list,'a list '+(aim()?.outerHTML||'').slice(0,90));
      hit('a','down','down');check(list.selectedIndex===2,'chooses in a list');hit('b');check(list.selectedIndex===0&&!el('map').hidden,'gives it up');
      hit('menu');
-     hit('view');el('destinations').children[0].click();run(1);check(el('racePop').contains(aim())&&!el('map').hidden,'the mark goes to the card');hit('b');check(el('racePop').hidden&&!el('map').hidden,'B closes the card first');el('destinations').children[0].click();el('racePop').lastChild.click();run(1);set('rt',.6);pad.axes[0]=.3;run(50);const fast=Number(text('speed'));check(fast>5,'drives on part of the throttle '+fast);
+     hit('view');el('destinations').children[0].click();run(1);check(el('racePop').contains(aim())&&!el('map').hidden,'the mark goes to the card');hit('b');check(el('racePop').hidden&&!el('map').hidden,'B closes the card first');el('destinations').children[0].click();el('racePop').lastChild.click();run(1);set('rt',.6);pad.axes[0]=.38;run(50);const fast=Number(text('speed'));check(fast>5,'drives on part of the throttle '+fast);
      plugged=false;run(1);check(!el('menu').hidden&&!el('padLost').hidden&&!document.body.classList.contains('pad'),'unplugged: pause');
      press('Escape');run(60);check(Number(text('speed'))<fast,'nothing stays pressed');
      // On that drive from Zviedru vārti lies the first cap: its card stops the game, and the golden button goes on.
@@ -858,7 +858,7 @@ function test(){
      el('introGo').click();run(90);check(el('racePlace').textContent.endsWith('/4')&&el('raceLap').textContent==='Aplis 1/3'&&el('raceInfo').textContent.startsWith('Līdz līnijai')&&el('raceOrder').children.length===4&&el('board').hidden&&getComputedStyle(el('race')).right!=='auto'&&el('race').getBoundingClientRect().right>innerWidth*.8,'the knock-out '+el('raceInfo').textContent);
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden&&el('board').hidden,'the knock-out is off');
      // Follow the leader: no course and no checkpoint, only the gap and the points of both.
-     press('KeyO');[...el('others').children].find(b=>b.textContent.includes('Līdera duelis')).click();
+     press('KeyO');el('blacklist').children[3].click();[...el('events').children].find(b=>b.textContent.includes('Līdera duelis')).click();
      check(['izlozē','dedzina','200 m','10 s'].every(x=>el('introFacts').textContent.includes(x))&&el('introLength').textContent==='starts ar 50 km/h'&&el('ghostChoice').hidden,'the rules of the duel '+el('introFacts').textContent);
      el('introGo').click();run(90);const lead=el('racePlace').textContent==='1/2',rows=[...el('raceOrder').children].map(o=>o.textContent);check(/^[12]\\/2$/.test(el('racePlace').textContent)&&/^\\d+ m$/.test(el('raceTimer').textContent)&&/^1:5\\d$/.test(el('raceLap').textContent)&&el('raceInfo').textContent==='1. brauciens · '+(lead?'krāj!':'seko!')&&rows.length===2&&!el('duelBar').hidden&&/p\\.$/.test(rows[0])&&(lead?rows[0].startsWith('1. Tu')&&!/p\\.$/.test(rows[1]):rows[1]==='2. Tu'),'the duel '+el('race').textContent);
      press('KeyR');run(3);check(!el('race').hidden,'put back in a duel');

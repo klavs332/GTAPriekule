@@ -33,8 +33,11 @@ export const BOARDS=Object.fromEntries(Object.entries({'ligo.main':{from:25,to:3
 export const CHAT={length:160,keep:40,age:3600000,each:5,address:20};
 /** Races of the players (src/together.js), in milliseconds: how long others may join, from the start signal to green, for those behind the first one home, and at most.
  * `ask`: how long somebody may think about a stake in a drag, `again`: how long he has peace from the same player after a no,
- * `close`: how long after the first finish of a drag the other one's time may still be on its way here. */
-export const MEET={gather:20000,pick:15000,ask:30000,again:30000,close:600,count:5000,late:60000,most:900000};
+ * `close`: how long after the first finish of a drag the other one's time may still be on its way here.
+ * `tour`: how long everybody in the game may come along to a race in another season, `travel`: how long those are waited for whose page is loading, `ready`: from the last one there to the start signal. */
+export const MEET={gather:20000,tour:30000,travel:90000,ready:4000,pick:15000,ask:30000,again:30000,close:600,count:5000,late:60000,most:900000};
+/** The races for which people come from another season, by the id of the course, and the name of their room. */
+const TOURS={gramzda:'Gramzdas ledus aplis'};
 const TOP=20,SHOWN=100,BODY=4096,PLAYERS=5000,POSTS=30;
 const round=(v,n)=>Math.round(v*n)/n;
 /** The smallest delay of the last five to ten seconds, which marks how far apart two clocks are (also in src/net.js). A phone that slept has another one. */
@@ -178,7 +181,7 @@ export function hitchSums(folder,{clock=()=>Date.now()}={}){
     flush,show,
     /** False if it did not come from the game. */
     put(m,agent){
-      if(!m||typeof m!=='object'||!/^\d{1,3}\.\d{1,5}$/.test(m.versija)||!['poor','light','medium','hd','full','ultra','ultraplus'].includes(m.grafika))return false;
+      if(!m||typeof m!=='object'||!/^\d{1,3}\.\d{1,5}$/.test(m.versija)||!['basic','poor','light','medium','hd','full','ultra','ultraplus'].includes(m.grafika))return false;
       const {s,n,h,c,p}=m,ms=s*1000;
       if(!Number.isFinite(s)||s<1||s>HITCH.seconds||!whole(n,s*400)||!Array.isArray(h)||h.length!==HITCH.columns||!h.every(v=>whole(v,n))||h.reduce((a,b)=>a+b,0)!==n)return false;
       if(!Array.isArray(c)||c.length>24||!c.every(r=>Array.isArray(r)&&r.length===4&&typeof r[0]==='string'&&/^[\p{Ll}\p{Lu}\d .,-]{1,60}$/u.test(r[0])&&whole(r[1],n)&&whole(r[2],ms)&&whole(r[3],ms)))return false;
@@ -727,7 +730,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,pa
     }
     if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return}
     if(/^\/x(box)?\/?$/i.test(url)){res.writeHead(302,{Location:'/?xbox=1&atrs=1'}).end();return}
-    if(url==='/health'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,players:[...rooms.values()].reduce((n,r)=>n+r.players.size,0),live:live.count(),races:[...rooms.values()].reduce((n,r)=>n+!!r.meet+(r.runs?.size||0),0),konti:!!data,...req.headers['x-forwarded-for']?{}:{serveris:state()}}));return}
+    if(url==='/health'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,players:[...rooms.values()].reduce((n,r)=>n+r.players.size,0),live:live.count(),races:[...rooms.values()].reduce((n,r)=>n+!!r.meet+!!(r.tour?.until&&r.players.size)+(r.runs?.size||0),tours.size),konti:!!data,...req.headers['x-forwarded-for']?{}:{serveris:state()}}));return}
     if(url==='/icon.png'&&page.icon){res.setHeader('Cache-Control','max-age=86400');res.setHeader('Content-Type','image/png');res.end(page.icon);return}
     if(url==='/manifest.webmanifest'&&page.icon){res.setHeader('Content-Type','application/manifest+json');
       // Chrome on Android renews the icon on the home screen when its address changes, so the address follows the picture.
@@ -789,6 +792,55 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,pa
   const calling=g=>({t:'rn',no:g.no,by:g.by,name:g.in.get(g.by).name,r:g.r,
     ...g.drive&&{drive:g.drive},...g.picking&&{pick:true,cars:[...g.in.values()].map(p=>p.kind)},left:Math.max(0,Math.round(g.at-performance.now())),in:[...g.in.keys()]});
   const those=(g,m,except)=>{const data=frame(JSON.stringify(m));for(const p of g.in.values())if(p.c!==except&&p.c.room===g.room)write(p.c,data)};
+  // A race in another season (`TOURS`, the client's half is `tour` in src/together.js). It is offered to everyone who plays, whatever their season,
+  // or in a room to that room alone. Whoever comes along gets the code of a new winter room, loads the page there, and when all have arrived they start.
+  const tours=new Set(),period=k=>meet[k]??MEET[k];
+  const tourFor=room=>[...tours].find(g=>!g.room||g.room===room);
+  const touring=g=>({t:'rt',no:g.no,by:g.by,name:g.in.get(g.by).name,r:g.r,...g.drive&&{drive:g.drive},left:Math.max(0,Math.round(g.at-performance.now())),in:[...g.in.keys()]});
+  const invited=(g,m,except)=>{const data=frame(JSON.stringify(m));for(const c of clients)if(c.room&&(!g.room||c.room===g.room)&&!except?.has(c.id))write(c,data)};
+  function board(g,c){
+    if(c.meet||c.tour||g.in.size>=LIMIT.grid)return;
+    if(c.asked)settle(c.asked,'aiznemts');
+    c.tour=g;g.in.set(c.id,c);invited(g,touring(g));
+  }
+  function alight(c){
+    const g=c.tour;if(!g)return;c.tour=null;g.in.delete(c.id);
+    if(!g.in.size){tours.delete(g);return invited(g,{t:'rt',no:g.no,end:'atsauc'})}
+    if(g.by===c.id)g.by=g.in.keys().next().value;
+    invited(g,touring(g));
+  }
+  function depart(g){
+    tours.delete(g);for(const c of g.in.values())c.tour=null;
+    if(g.in.size<2||rooms.size>=LIMIT.rooms)return invited(g,{t:'rt',no:g.no,end:'viens'});
+    let code;do code=Array.from(randomBytes(8),n=>'ABCDEFGHJKLMNPRSTUVZ23456789'[n%28]).join('');while(rooms.has(code));
+    rooms.set(code,{code,title:g.title,open:false,snow:true,players:new Map(),empty:Date.now(),tour:{r:g.r,want:g.in.size,until:performance.now()+period('travel')}});
+    for(const c of g.in.values())send(c,{t:'rt',no:g.no,go:code});
+    invited(g,{t:'rt',no:g.no,end:''},g.in);
+  }
+  /** Somebody has come to the room of such a race, has gone, or the time is up. */
+  function gather(room){
+    const t=room.tour,now=performance.now(),n=room.players.size,late=now>=t.until;if(!t.until)return;
+    if(n<t.want&&!late)return all(room,{t:'rt',wait:[n,t.want],left:Math.round(t.until-now)});
+    t.until=0;if(n<2)return all(room,{t:'rt',end:'viens'});
+    const g=room.meet={no:races++,room,r:t.r,drive:null,by:hostOf(room),at:now+period('ready'),start:0,end:0,in:new Map()};
+    for(const c of [...room.players.values()].slice(0,LIMIT.grid))enlist(g,c);
+    all(room,calling(g));
+  }
+  function tour(c,m){
+    const g=tourFor(c.room),now=performance.now();
+    if(m.r!==undefined){
+      if(!Object.hasOwn(TOURS,m.r)||c.meet||c.tour||c.room.tour?.until)return;
+      if(g)return board(g,c);
+      if(c.toured>now)return send(c,{t:'rt',no:0,end:'velak'});
+      c.toured=now+period('again');
+      const next={no:races++,r:m.r,title:TOURS[m.r],drive:['AWD','RWD','FWD'].includes(m.drive)?m.drive:null,room:c.room.town?null:c.room,by:c.id,at:now+period('tour'),in:new Map()};
+      tours.add(next);board(next,c);
+    }else if(!g||g.no!==m.no)return;
+    else if(m.in===1)board(g,c);
+    else if(c.tour!==g)return;
+    else if(m.in===0)alight(c);
+    else if(m.go===1&&g.by===c.id&&g.in.size>1)depart(g);
+  }
   const enlist=(g,c,kind=c.kind)=>{if(c.asked)settle(c.asked,'aiznemts');c.meet=g;g.in.set(c.id,{c,name:c.name,kind,time:undefined})};
   /** Who has won a drag of two and with it the stake, 0 for nobody. */
   function winner(g){
@@ -816,7 +868,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,pa
   function challenge(c,m){
     const room=c.room,to=room.players.get(m.to),now=performance.now();
     if(c.meet||c.asked||!to||to===c||typeof m.r!=='string'||!/^[a-z0-9]{1,16}$/.test(m.r)||!isStake(m.e))return;
-    if(to.meet||to.asked||to.doing)return send(c,{t:'rx',no:0,why:'aiznemts'});
+    if(to.meet||to.asked||to.tour||to.doing)return send(c,{t:'rx',no:0,why:'aiznemts'});
     if(c.refused?.get(to.id)>now)return send(c,{t:'rx',no:0,why:'velak'});
     const g={no:races++,room,r:m.r,by:c.id,to,at:0,start:0,end:0,in:new Map()};
     enlist(g,c);to.asked=g;(room.asks??=new Set()).add(g);offer(g,m.e,to);
@@ -852,6 +904,8 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,pa
   }
   function racing(c,m){
     const room=c.room,g=c.meet,now=performance.now(),talk=c.asked||(g?.to&&!g.start?g:null);
+    if(m.t==='rt')return tour(c,m);
+    if((c.tour||room.tour?.until)&&/^r[cnj]$/.test(m.t))return; // he is on his way to another race
     if(m.t==='rc')return challenge(c,m);
     if(talk&&m.no===talk.no){
       const to=talk.to,by=room.players.get(talk.by);
@@ -895,8 +949,8 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,pa
   }
   function leave(c){
     const room=c.room;if(!room)return;
-    c.room=null;room.players.delete(c.id);room.empty=Date.now();if(c.asked)settle(c.asked,'');drop(c);
-    all(room,{t:'-',id:c.id,host:hostOf(room)});
+    c.room=null;room.players.delete(c.id);room.empty=Date.now();if(c.asked)settle(c.asked,'');drop(c);alight(c);
+    all(room,{t:'-',id:c.id,host:hostOf(room)});if(room.tour?.until&&room.players.size)gather(room);
   }
   function refuse(c,why){send(c,{t:'no',why});c.socket.end(frame(Buffer.alloc(0),8))}
   function handle(c,m){
@@ -927,6 +981,8 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,pa
       send(c,{t:'hi',id:c.id,room:code,title:room.title,open:room.open,...town&&{town:true},snow:room.snow,host:hostOf(room),players:[...room.players.values()].map(p=>[p.id,p.name,p.kind,p.look,...p.dev?[p.doing,true]:p.doing?[p.doing]:[]])});
       all(room,{t:'+',p:[c.id,c.name,c.kind,c.look,...c.dev?[0,true]:[]]},c);
       if(room.meet)send(c,calling(room.meet));
+      if(room.tour?.until)gather(room);
+      else{const g=tourFor(room);if(g)send(c,touring(g))}
     }
     else if(m.t==='car'&&c.room&&KINDS.has(m.kind)){
       if(c.meet?.start&&c.meet.drive&&c.meet.in.get(c.id).kind!==m.kind)return;
@@ -946,6 +1002,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,pa
       if(c.chatDev)live.badge(c.page=m.page,c.id);
       send(c,{t:'cats',s:said});
     }
+    else if(m.t==='voice'&&c.chat)c.voice=m.on===true;
     else if(m.t==='c'&&c.chat){
       const text=cleanText(m.s);if(!text)return;
       const used=spoken.get(c.address)||0;
@@ -958,7 +1015,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,pa
       for(const o of clients)if(o.chat&&o!==c)write(o,data);
       send(c,{t:'c',s:line,me:1});
     }
-    else if(m.t==='season'&&c.room&&!c.room.town&&hostOf(c.room)===c.id&&(m.snow===true)!==c.room.snow){c.room.snow=m.snow===true;all(c.room,{t:'season',snow:c.room.snow})}
+    else if(m.t==='season'&&c.room&&!c.room.town&&!c.room.tour&&hostOf(c.room)===c.id&&(m.snow===true)!==c.room.snow){c.room.snow=m.snow===true;all(c.room,{t:'season',snow:c.room.snow})}
   }
 
   function read(c,chunk){
@@ -977,6 +1034,16 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,pa
       if(opcode===8){c.socket.end(frame(Buffer.alloc(0),8));return}
       if(opcode===9){if(n<=125)write(c,frame(data,10));continue}
       if(opcode===10)continue;
+      if(opcode===2&&c.chat&&n===1024){
+        // 62.5 packets per two-second window, with room for jitter. Never echo or store voice.
+        if(++c.count>LIMIT.flood)return c.socket.destroy();
+        if(!c.voice||c.count>80)continue;
+        const packet=Buffer.alloc(1028);
+        packet.writeUInt32BE(c.id>>>0);data.copy(packet,4);
+        const speech=frame(packet,2);
+        for(const peer of clients)if(peer.voice&&peer!==c&&peer.socket.writableLength<LIMIT.late)write(peer,speech);
+        continue;
+      }
       if(opcode!==1)return c.socket.destroy();
       // Skip positions that pile up after a network stall; cut off a real flood.
       if(++c.count>LIMIT.flood)return c.socket.destroy();
@@ -999,7 +1066,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,pa
     socket.setNoDelay(true);socket.setTimeout(0);
     socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+
       createHash('sha1').update(key+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64')+'\r\n\r\n');
-    const c={id:nextId++,socket,address,chat:false,said:0,buffer:Buffer.alloc(0),heard:Date.now(),count:0,room:null,pose:null,fresh:false,doing:0,meet:null,mission:-Infinity};
+    const c={id:nextId++,socket,address,chat:false,said:0,buffer:Buffer.alloc(0),heard:Date.now(),count:0,room:null,pose:null,fresh:false,doing:0,meet:null,tour:null,toured:0,mission:-Infinity};
     clients.add(c);
     socket.on('data',chunk=>read(c,chunk));
     socket.on('end',()=>socket.end());
@@ -1012,7 +1079,9 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,pa
 
   const relay=setInterval(()=>{
     const n=Math.round(performance.now()-started);
+    for(const g of tours)if(performance.now()>=g.at)depart(g);
     for(const room of rooms.values()){
+      if(room.tour?.until&&performance.now()>=room.tour.until)gather(room);
       if(room.meet&&performance.now()>=room.meet.at)begin(room.meet);
       for(const g of room.asks||[])if(performance.now()>=g.at)settle(g,'laiks');
       for(const g of room.runs||[])if(performance.now()>=g.end){for(const p of g.in.values())if(p.time===undefined){p.time=null;if(p.c.meet===g)p.c.meet=null}standings(g)}

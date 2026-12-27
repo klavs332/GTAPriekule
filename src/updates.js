@@ -5,6 +5,151 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.427',date:'27.12.2026.',title:'Kopīgs balss čats visam serverim datorā un telefonā',changes:[
+  ['Balss čats visam serverim',
+   'Atver čatu ar Enter vai pieskaries čata pogai pie naudas. Izvēlies “Klausīties” vai “Runāt”',
+   'Vari sarunāties ar spēlētājiem arī citās istabās. Mikrofonu braucot izslēdz ar sarkano pogu pie naudas',
+   'Telefonā tastatūra atveras tikai tad, kad pieskaries ziņas laukam']
+ ]},
+ {version:'0.426',date:'27.12.2026.',title:'Jaudas stends un ziņas braucot vairs neaptur kadrus',changes:[
+  ['Jaudas stends un ziņas braucot',
+   'Pie Gata uz jaudas stenda attēls vairs neraustās, arī kad rezultāts stāv ekrānā',
+   'Līkuma zīmes, radari, čats un zvani braucot parādās bez aizķeršanās']
+ ]},
+ {version:'0.425',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.424',date:'27.12.2026.',title:'Zīmētājā trase turpinās uz priekšu, un no apļa var iebraukt Liepājas ielā',changes:[
+  ['Asfalts pie Liepājas ielas',
+   'Liepājas ielas galā, kur piebrauc no apļa, vairs nav 17 m grants gabaliņa, tur tagad ir asfalts']
+ ]},
+ {version:'0.423',date:'27.12.2026.',title:'Gramzdas ledus aplis: auto izvēle un piedziņas klase',changes:[
+  ['Gramzdas ledus aplim izvēlies auto un klasi',
+   'Sacīkstes kartītē ar “Izvēlēties auto” var paņemt jebkuru auto no savas garāžas',
+   'Aicinot citus, izvēlies klasi: visi auto, pilnpiedziņa, aizmugurējā vai priekšpiedziņa',
+   'Kas piesakās, arī izvēlas auto pirms starta']
+ ],tip:'Gramzdas ledus apļa kartītē spied “Izvēlēties auto”.'},
+ {version:'0.422',date:'27.12.2026.',title:'Gramzdas ledus aplis: ziemenes, līdzīgi pretinieki un aicinājums visiem',changes:[
+  ['Gramzdas ledus aplis kopā ar citiem',
+   'Pirms starta spēle pajautā, vai uzmontēt ziemenes. Ja to nav, tās var uzreiz nopirkt par 900 €',
+   'Atgriežoties vasarā, ziemenes noņemas pašas',
+   'Ar “Aicināt visus, kas tagad brauc” uz ledu var uzaicināt visus spēlētājus, arī no vasaras. Spēle pati pārslēdzas uz ziemu un pēc tam atpakaļ',
+   'Pretinieki brauc ar dažādiem auto, kuriem ir tāda pati piedziņa un līdzīga jauda']
+ ],numbers:[['Pretinieki pret Corvette C5','trīs Corvette','BMW, Mercedes un citi ar 380-452 ZS']],
+ tip:'piebrauc pie Gramzdas ledus apļa un uzaicini pārējos.'},
+ {version:'0.421',date:'27.12.2026.',title:'Angārs vairs nesastingst, kamēr gatavojas cits auto',changes:[
+  ['Angārs vairs nesastingst',
+   'Kad angārā maini auto, attēls kustas arī tad, ja dators jauno auto gatavo ilgi',
+   'Vājos datoros spēle vairs neapstājas uz vairākām sekundēm']
+ ]},
+ {version:'0.420',date:'27.12.2026.',title:'Tas pats izskats, mazāk darba videokartei un procesoram',changes:[
+  ['Vieglāka grafika visos līmeņos',
+   'Spēle izskatās tāpat, bet videokartei un procesoram ir mazāk darba',
+   'Kokus aiz muguras vairs nezīmē',
+   'Ultra un Ultra+ vajag mazāk videokartes atmiņas']
+ ],tip:'ja spēle iepriekš raustījās, pamēģini vienu grafikas līmeni augstāk.'},
+ {version:'0.419',date:'27.12.2026.',title:'Pie Brāļu kapiem atkal var uzpīpēt',changes:[
+  ['Uzpīpēt pie Brāļu kapiem',
+   'Pie Brāļu kapiem atkal var uzpīpēt, tagad brīvajā braukšanā bez misijas',
+   'Apstājies pie kapiem un spied E, telefonā pieskaries uzrakstam']
+ ],tip:'aizbrauc uz Brāļu kapiem un apstājies.'},
+ {version:'0.418',date:'27.12.2026.',title:'Duelī pretinieks seko bremzēšanai un līkumiem',changes:[
+  ['Duelī pretinieks vairs neatlaižas',
+   'Viņš redz, ka tu bremzē vai griezies, un dara to pašu, nevis aizbrauc taisni',
+   'Ja apdzenot viņš tikai paskrien garām krustojumam, kurā tu nogriezies, līderis paliec tu',
+   'Atrauties ir daudz grūtāk, arī ziemā']
+ ],numbers:[['Vidējais attālums aiz tevis vasarā','35 m','25 m'],['Vidējais attālums aiz tevis ziemā','43 m','28 m']],
+ tip:'izmēģini Līdera dueli 1 un negaidīti nobremzē pirms krustojuma.'},
+ {version:'0.417',date:'27.12.2026.',title:'Sacīkstes restarts vairs neaizķeras',changes:[
+  ['Sacīkstes sākas gludāk',
+   'Kad sacīksti sāc no jauna, starts vairs neaizķeras',
+   'Starta vieta uzreiz ir asa, nav jāgaida, kamēr ielādējas zeme']
+ ],numbers:[['Aizķeršanās restartā, dators','līdz 0,27 s','0,03 s']]},
+ {version:'0.416',date:'27.12.2026.',title:'Ašās riepas — Meistars, Nakts maiņa un Bēgošais ritenis',changes:[
+  ['Ašās riepas',
+   'Klāva servisā tagad var tuvumā redzēt, kā vecais ritenis atsedz bremžu disku un tā vietā nonāk jauna riepa ar krāsainām joslām',
+   'Kad ritenis atsitas pret bruģi, pašķīst sīki akmentiņi. Kamera nonāk tieši tam ceļā']
+ ]},
+ {version:'0.415',date:'27.12.2026.',title:'Pēc Priekules atklājas trīs Vaiņodes bosi',changes:[
+  ['Vaiņodes bosi',
+   'Pēc uzvaras pār Baronu melnajā sarakstā atklājas Vaiņode un trīs jauni bosi',
+   'Ralfs brauc ar BMW M4, Skaidrīte ar Corvette, Komandieris ar G63 Brabus, kam ir ap 1300 ZS',
+   'Sešas jaunas trases pa Vaiņodes ielām: apļi, divi sprinti un trīs dragi',
+   'Balvā 7500, 9500 un 14 000 €, un pēc Komandiera tu esi Vaiņodes karalis']
+ ],tip:'pirms Skaidrītes draga sataisi Corvette vai G63.'},
+ {version:'0.414',date:'27.12.2026.',title:'“Seko līderim” tagad ir “Duelis”',changes:[
+  ['“Seko līderim” tagad ir Duelis',
+   'Sacīkšu veidu “Seko līderim” visur spēlē sauc Duelis, noteikumi ir tie paši',
+   'Panelī “Kā dabūt auto” pie Andas atkal redzams viss: viņa jāuzvar sprintā un duelī']
+ ]},
+ {version:'0.413',date:'27.12.2026.',title:'Visiem auto trīs detalizācijas līmeņi, Civic riteņi īstajā izmērā',changes:[
+  ['Vieglāk telefonam, kad apkārt daudz auto',
+   'Tāliem auto telefons zīmē līdz 28 % mazāk, kad priekšā brauc viss bars',
+   'Honda Civic standarta riteņi atkal ir īstajā izmērā']
+ ]},
+ {version:'0.412',date:'27.12.2026.',title:'Anda ir 7.: Cauri centram, duelis un savas sacīkstes',changes:[
+  ['7. Anda un viņas duelis',
+   'Anda melnajā sarakstā tagad ir 7., un viņas mīļākais režīms ir Seko līderim',
+   'Pirms viņas ir četras sacīkstes: Līdera duelis 1, jaunā izkrišana Brīvības kvartāls, jaunie Līkumu radari un Drifts 2',
+   'Uzvari jebkuras trīs, un Anda tevi pieņems',
+   'Pati Anda brauc jauno sprintu Cauri centram, 3,7 km no pilsētas malas cauri centram, un pēc tam dueli bez trases, kas sākas Vaiņodes ielā']
+ ],numbers:[['Pirms Andas jāuzvar','2 parastās','3 no viņas 4']],
+ tip:'duelī uzvar uzreiz, ja no Andas atraujies par 200 m.'},
+ {version:'0.411',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.410',date:'27.12.2026.',title:'Gāze strādā arī atskaites laikā un ar norautu rokasbremzi',changes:[
+  ['Gāze strādā arī atskaites laikā un ar norautu rokasbremzi',
+   'Atskaites laikā vari celt apgriezienus, bet auto sāk braukt tikai pēc starta',
+   'Turi rokasbremzi un spied gāzi: dzinējs uzņem apgriezienus, arī stāvot uz vietas',
+   'Atlaid rokasbremzi, un auto uzreiz aizrauj',
+   'Slīdē ar rokasbremzi dzinējs vairs nenokrīt zemos apgriezienos']
+ ],numbers:[['BMW E46 apgriezieni ar gāzi un rokasbremzi','720','3360'],['Audi S4 apgriezieni ar gāzi un rokasbremzi','760','4990']],
+ tip:'apstājies, turi rokasbremzi, spied gāzi un tad atlaid rokasbremzi.'},
+ {version:'0.409',date:'27.12.2026.',title:'Telefonam, kam arī “Ātra” ir par smagu, iesaka “Vienkārša”',changes:[
+  ['Padoms lēniem telefoniem',
+   'Ja telefons arī ar grafiku “Ātra” netiek līdzi, spēle pasaka, ka var izmēģināt “Vienkārša”',
+   'Pati grafika nepārslēdzas, to izvēlies tu']
+ ],tip:'Iestatījumi → Grafika → Vienkārša, ja sacīkstēs ir maz kadru.'},
+ {version:'0.408',date:'27.12.2026.',title:'Ziemā ar aizmuguri var uzbraukt kupenai, un tā izšķīst',changes:[
+  ['Ziemā ar aizmuguri var uzbraukt kupenai',
+   'Braucot atpakaļgaitā vai slīdot ar aizmuguri pa priekšu un dodot gāzi, auto uzbrauc ceļmalas kupenai, un sniegs to gandrīz nebremzē',
+   'Kupena izšķīst tur, kur tai uzbrauc, arī zem aizmugures']
+ ],numbers:[['Golf 4 atpakaļgaitā pāri kupenai no vietas','3,7 s','3,4 s'],['BMW atpakaļgaitā pāri kupenai no vietas','4,7 s','4,1 s']],
+ tip:'ieslēdz ziemu un atpakaļgaitā uzbrauc kupenai ceļa malā.'},
+ {version:'0.407',date:'27.12.2026.',title:'Ar pagrieztu stūri auto no vietas vairs neslīd sāniski',changes:[
+  ['Auto no vietas sāk braukt īsti',
+   'Ar pagrieztu stūri auto vairs neslīd sāniski un atpakaļ, bet uzreiz brauc turp, kur rāda riteņi',
+   'Tas pats atpakaļgaitā un sniegā']
+ ],tip:'apstājies, pagriez stūri līdz galam un lēnām piespied gāzi.'},
+ {version:'0.406',date:'27.12.2026.',title:'Vienmērīgāka braukšana lēnākos telefonos un vēl 1 jaunums',changes:[
+  ['Ziemas sacīkste arī vasarā',
+   'Gramzdas ledus aplis tagad ir kartē visu gadu',
+   'Kad to sāc vasarā, spēle pati pāriet uz ziemu un uzreiz sāk sacīksti',
+   'Pēc sacīkstes atgriezies vasarā tajā pašā vietā'],
+  ['Vienmērīgāka braukšana lēnākos telefonos',
+   'Ja telefonam izvēlētā grafika ir par smagu, spēle pēc pusminūtes pāriet uz vienmērīgiem 30 kadriem, nevis raustās starp 30 un 60',
+   'Tiklīdz telefons spēj, tā pati atgriežas pie 60']
+ ],tip:'spied M un sadaļā Sacīkstes izvēlies Gramzdas ledus apli. ja gribi 60 kadrus arī vājākā telefonā, iestatījumos pie “Grafika” izvēlies “Ātra”.'},
+ {version:'0.405',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.404',date:'27.12.2026.',title:'Subaru, Eclipse un Corvette: īstāks izskats, pilni buferi un Subaru skaņa',changes:[
+  ['Subaru, Eclipse un Corvette izskatās daudz īstāk',
+   'Dziļāka krāsa, īsti lukturi ar spuldzēm, režģi, jaunas riepas, bremžu diski un suporti',
+   'Katram auto savi oriģinālie diski, un Eclipse aizmugurējie riteņi sēž dziļāk arkās',
+   'Eclipse ar Street komplektu vairs nepaliek vecais buferis zem jaunā',
+   'Corvette Track komplektam ir četri izpūtēji vidū, un no tālienes vairs nepazūd aizmugurējais spārns',
+   'Subaru dobjā rūkoņa paliek dzirdama arī augstos apgriezienos']
+ ],tip:'garāžā uzliec Eclipse Street komplektu.'},
+ {version:'0.403',date:'27.12.2026.',title:'Jauna grafika telefonam: Vienkārša',changes:[
+  ['Jauna grafika telefonam: “Vienkārša”',
+   'Tikai braukšanai: paliek ceļš, mājas, koki un auto, bet bez krūmiem, pagalmiem un sīkumiem',
+   'Domāta telefoniem, kuros sacīkstes raustās. Ieslēdz: Iestatījumi → Grafika → Vienkārša']
+ ],tip:'ja sacīkstēs ir maz kadru, izmēģini grafiku “Vienkārša”.'},
  {version:'0.402',date:'27.12.2026.',title:'Testi dara mazāk lieka darba',changes:[
   ['Testi dara mazāk lieka darba',
    'Spēles kodu testi ielādē uzreiz (tools/fast_load.mjs). Node to atkodēja pa burtam, ap 2 s katrā no aptuveni 45 failiem. getz_test: bija 9 s, ir 5 s',

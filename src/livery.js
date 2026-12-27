@@ -193,6 +193,36 @@ export const liveries={
    });
   },
   top(g){for(const s of [-1,1]){stroke(g,[[-2.3,s*.20],[-1.6,s*.30],[-.8,s*.44]],'#b8975a',.009);stroke(g,[[-2.3,s*.175],[-1.6,s*.275],[-.8,s*.415]],'#b8975a',.0045)}}
+ },
+ // Ralfs: the railway of Vaiņode, along the sill and up over the rear wing.
+ ralfs:{
+  side(g){
+   const way=z=>.34+.52*ease(z,.35,1.9),pale='#c3ccd2',rail=d=>Array.from({length:52},(_,i)=>{const z=-1.0+i*.07;return [z,way(z)+d]});
+   for(let i=0;i<40;i++){const z=-.96+i*.088,y=way(z),lean=(way(z+.02)-way(z-.02))/.04,n=Math.hypot(1,lean),show=.35+.65*ease(z,-1,1.2);g.globalAlpha=show;straight(g,[[z+lean/n*.085,y-.085/n],[z-lean/n*.085,y+.085/n]],'#c87a3c',.026)}
+   g.globalAlpha=1;stroke(g,rail(-.05),pale,.013);stroke(g,rail(.05),pale,.013);
+  },
+  top(g){for(const s of [-1,1])straight(g,[[-2.1,s*.05],[-.75,s*.05]],'#c3ccd2',.013);for(let i=0;i<15;i++)straight(g,[[-2.05+i*.09,-.085],[-2.05+i*.09,.085]],'#c87a3c',.024)}
+ },
+ // Skaidrīte: the band of a mitten she has knitted herself.
+ skaidrite:{
+  side(g){
+   const s=.0175,cream='#e6dcc3',moss='#8d9a6a',star=['100010001','010111010','001101100','011010110','110101011','011010110','001101100','010111010','100010001'],edge=['1000','0100','0010','0001'];
+   const knit=(rows,z,y,colour)=>{g.fillStyle=colour;rows.forEach((row,j)=>[...row].forEach((c,i)=>{if(c==='1')g.fillRect(z+i*s,y+j*s,s*.84,s*.84)}))};
+   for(let z=-2.5;z<2.5;z+=12*s){knit(star,z,.50,cream);knit(['010','111','010'],z+9*s,.50+3*s,moss)}
+   for(let z=-2.5;z<2.5;z+=4*s){knit(edge,z,.50-6*s,moss);knit([...edge].reverse(),z,.50+11*s,moss)}
+  },
+  top(){}
+ },
+ // Komandieris: the runway of the old airfield, and an aeroplane that has just left it.
+ komandieris:{
+  side(g){
+   const white='#d8d6c6';
+   for(let i=0;i<6;i++)fill(g,[[-.95,.50+i*.075],[-.55,.50+i*.075],[-.55,.54+i*.075],[-.95,.54+i*.075]],white);
+   for(let i=0;i<5;i++)fill(g,[[-.35+i*.36,.69],[-.13+i*.36,.69],[-.13+i*.36,.715],[-.35+i*.36,.715]],white);
+   straight(g,[[-.95,.45],[1.6,.45]],white,.010);straight(g,[[-.95,.965],[1.6,.965]],white,.010);
+   put(g,1.78,1.12,-.35,.17,g=>{fill(g,[[-1,0],[-.75,.13],[.8,.10],[1,.42],[1.12,.42],[1.05,0],[.8,-.10],[-.75,-.13]],white);fill(g,[[-.25,.05],[.30,-.62],[.52,-.62],[.28,.05]],white)});
+  },
+  top(g){for(let i=0;i<6;i++)fill(g,[[-1.95,-.41+i*.15],[-1.5,-.41+i*.15],[-1.5,-.34+i*.15],[-1.95,-.34+i*.15]],'#d8d6c6')}
  }
 };
 

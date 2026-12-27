@@ -1,4 +1,4 @@
-// "Seko līderim": punkti par starpību, 200 m izšķir, un pretinieks brauc pats bez trases. Bez pārlūka.
+// Duelis: punkti par starpību, 200 m izšķir, un pretinieks brauc pats bez trases. Bez pārlūka.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
@@ -10,7 +10,7 @@ const begin=(seed=5,snow=false,first='he')=>{G.restoreObjects();const r=G.leader
 const on=(r,me)=>{r.step(.01,me);G.advanceImpacts(.01);G.takeHits()};
 test('A way nobody has planned stays on the paved streets and never ends',()=>{
  for(let s=1;s<=12;s++){
-  const {start}=G.arenas.lideris1,w=G.roam(start.x,start.z,start.dir+s,dice(s*77));w.grow(600);const first=w.points.slice(0,200).map(String);w.grow(2500);
+  const {start}=G.arenas[s%2?'lideris1':'anda2'],w=G.roam(start.x,start.z,start.dir+s,dice(s*77));w.grow(600);const first=w.points.slice(0,200).map(String);w.grow(2500);
   assert.deepEqual(w.points.slice(0,200).map(String),first,'what he has driven stays');assert.ok(w.points.length>1500);
   w.points.forEach(([x,z],i)=>{const q=G.closest(x,z,true);assert.ok(q.d<q.s.r.w/2+1&&!q.s.r.dirt&&!G.blocked(x,z,1.1),s+' '+i);if(i)assert.ok(Math.hypot(x-w.points[i-1][0],z-w.points[i-1][1])<2.3)});
  }
@@ -19,6 +19,11 @@ test('The gap is measured along the way of the leader, and circles do not make i
  const t=G.trail({x:0,z:0,dir:0});for(let i=1;i<=50;i++)t.mark({x:0,z:-i});for(let i=1;i<=50;i++)t.mark({x:i,z:-50});
  assert.ok(Math.abs((t.points.length-1)*2-100)<=2);assert.ok(Math.abs(t.dir-Math.PI/2)<.01);
  assert.equal(t.find({x:1,z:-20}),10);assert.equal(t.find({x:-60,z:-20}),10,'off the trail he stays where he was');assert.equal(t.find({x:40,z:-49}),45,'a short cut that comes back counts');
+});
+test('Every duel has a clear, straight street ahead of its rolling start',()=>{
+ for(const {id,grid,start:{dir}} of Object.values(G.arenas))for(const {x,z} of grid())for(let d=0;d<=70;d+=2){
+  const u=x+Math.sin(dir)*d,v=z-Math.cos(dir)*d,q=G.closest(u,v,true);assert.ok(q.d<1&&!q.s.r.dirt&&!G.blocked(u,v,1.2),id+' '+d+' m');
+ }
 });
 const put=(me,his,d,extra=0)=>Object.assign(me,{x:his.x-Math.sin(his.dir)*d,z:his.z+Math.cos(his.dir)*d,dir:his.dir,speed:his.speed+extra,slip:0});
 test('Both runs begin rolling: 50 km/h, one behind the other on the street, and nothing counts before the start',()=>{
@@ -119,6 +124,21 @@ test('Behind a slow player he follows him wherever he goes and at last overtakes
   assert.ok(passed&&led>3&&most<120&&!r.result,seed+': '+most.toFixed(0)+' m, '+r.time.toFixed(0)+' s '+JSON.stringify(r.result));
  }
 });
+test('He sees a bend while the player is still taking it, and takes the same streets instead of running straight on',()=>{
+ const straight=G.foresee({x:0,z:0,dir:0,speed:20,turn:0}).at(-1),right=G.foresee({x:0,z:0,dir:0,speed:10,turn:1}).at(-1);
+ assert.ok(Math.abs(straight[0])<.01&&straight[1]<-20&&right[0]>4&&G.foresee({x:0,z:0,dir:0,speed:0}).length>=5,straight+' / '+right);
+ let astray=0,time=0,far=0;for(const seed of [2,9,14,23]){
+  const [r,me,his]=begin(seed,false,'me'),w=G.roam(r.grid.x,r.grid.z,r.grid.dir,dice(seed*991)).grow(3000).points;let at=20,speed=14;
+  while(r.state==='run'&&r.duel.leads&&r.time<60){
+   // Quick on the straights, and a hard brake just before every corner.
+   const i=Math.floor(at),dir=k=>Math.atan2(w[k+1][0]-w[k][0],w[k][1]-w[k+1][1]),bend=Math.max(...[2,4,6,8,10].map(k=>Math.abs(G.wrap(dir(i+k)-dir(i)))));
+   speed+=Math.max(-.09,Math.min(.05,(bend>.4?8:20)-speed));at+=speed*.01/2;const j=Math.floor(at),[x,z]=w[j],[u,v]=w[j+1],to=Math.atan2(u-x,z-v);
+   Object.assign(me,{x:x+(u-x)*(at-j),z:z+(v-z)*(at-j),turn:G.wrap(dir(j+2)-dir(Math.max(0,j-2)))/8*speed,dir:to,speed});on(r,me);
+   time+=.01;far+=r.duel.gap*.01;if(Math.min(...w.slice(Math.max(0,j-60),j+15).map(([a,b])=>Math.hypot(a-his.x,b-his.z)))>8)astray+=.01;
+  }
+ }
+ assert.ok(time>20&&astray/time<.01&&far/time<30,`${time.toFixed(0)} s, off his way ${astray.toFixed(1)} s, on average ${(far/time).toFixed(0)} m behind`);
+});
 test('Put back on the road he stands on a street, clear of the other car',()=>{
  const [r,me,his]=begin();for(let i=0;i<600;i++)on(r,me);
  const [x,z,dir]=r.back({...me,x:me.x+40});assert.ok(!G.blocked(x,z,.9)&&G.closest(x,z,true).d<1&&Number.isFinite(dir)&&Math.hypot(x-his.x,z-his.z)>6);
@@ -127,14 +147,14 @@ test('In the career it is an ordinary race against one stranger',()=>{
  const [e]=G.events.filter(e=>e.type==='lideris');assert.ok(e.after===0&&!G.byPoints(e)&&G.rivals(e.id).length===1&&G.arenas[e.id]);
 });
 test('The comeback works here too: far behind he gets engine and grip, at the bumper and in front nothing, and far ahead he waits',()=>{
- assert.ok([-12,-5,0,20,35].every(m=>Math.abs(G.helpOf(m))<1e-9));assert.ok(G.helpOf(-70)===1&&G.helpOf(-40)>0&&G.helpOf(120)===-1);
+ assert.ok([-8,-5,0,20,35].every(m=>Math.abs(G.helpOf(m))<1e-9));assert.ok(G.helpOf(-70)===1&&G.helpOf(-40)>0&&G.helpOf(120)===-1);
  const power=c=>Math.max(...c.spec.engine.torque.map(q=>q[1]));
  for(const level of ['viegli','normali','gruti'])for(const snow of [false,true]){
   // The player goes his own way in front of him, or sits so many metres behind.
   const at=(first,gap)=>{G.restoreObjects();const r=G.leader({id:'lideris1',snow,seed:5,first,level}),me={...G.car,...r.grid,speed:0,slip:0,kind:'bmw',spec:G.specs.bmw},his=r.cars[0].car,from=[power(his),his.spec.tyre.grip];
    while(r.state==='countdown')r.step(.01,me);for(let i=0;i<500&&r.state==='run';i++){put(me,his,gap);on(r,me)}return [power(his)/from[0],his.spec.tyre.grip/from[1],r.push]};
   const {chase,wait}=G.levels[level],share=snow?G.HELP.snow:G.HELP.share,near=(a,b)=>a.forEach((v,i)=>assert.ok(Math.abs(v-b[i])<.01,level+' '+a+' / '+b));
-  near(at('me',-90),[1+chase.power*share,1+chase.grip*share,1]);near(at('me',-11),[1,1,0]);near(at('he',20),[1,1,0]);near(at('he',130),[1-wait,1,-1]);
+  near(at('me',-90),[1+chase.power*share,1+chase.grip*share,1]);near(at('me',-7),[1,1,0]);near(at('he',20),[1,1,0]);near(at('he',130),[1-wait,1,-1]);
  }
 });
 test('He fights for his place: in front he closes the inside of a bend, behind he attacks there, and far apart neither',()=>{

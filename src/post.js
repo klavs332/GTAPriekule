@@ -169,7 +169,8 @@ export function postEffects(renderer,scene,supported=true){
   if(main?.width===w&&main.height===h&&size.x===width&&size.y===height)return;
   size.set(width,height);
   free(true);
-  main=new T.WebGLRenderTarget(w,h,{samples:Math.min(4,renderer.capabilities.maxSamples),colorSpace:T.SRGBColorSpace,resolveDepthBuffer:!!taa,
+  // Together with the eight places of TAA two samples give each edge sixteen steps.
+  main=new T.WebGLRenderTarget(w,h,{samples:Math.min(taa?2:4,renderer.capabilities.maxSamples),colorSpace:T.SRGBColorSpace,resolveDepthBuffer:!!taa,
    depthTexture:new T.DepthTexture(w,h,T.UnsignedIntType)});
   // three then gives every material the very programs and colours of the canvas.
   main.isXRRenderTarget=true;

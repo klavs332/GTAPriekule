@@ -29,7 +29,7 @@ import {perf} from './perf-log.js';
 import {perfPanel} from './perf-panel.js';
 import {hitchCount,sendHitches} from './hitch-count.js';
 import {pictureBack} from './webgl.js';
-import {missions,errands,from,baked,delivery,better,MISSIONS} from './missions.js';
+import {missions,errands,from,baked,delivery,better,MISSIONS,BREAK,atBreak} from './missions.js';
 import {eggs,pick} from './dialogue.js';
 import {updates} from './updates.js';
 import {hasNews,showNews,watchRelease} from './news.js';
@@ -116,8 +116,9 @@ function notify(s,duration=2100,destination){
    if(waiting.length)notify(...waiting.shift());
  },duration);
 }
-/** The graphics have been slow for half a minute. A level the player has chosen stays until they change it. */
+/** The graphics have been slow for half a minute. A level the player has chosen stays until they change it. Below “Ātra” is only what nobody gets unasked. */
 function tooHeavy(){
+ if(poor)return tell('Šim telefonam arī grafika “Ātra” ir par smagu. Iestatījumos pie “Grafika” izmēģini “Vienkārša”',5000);
  const lighter=graphicsNames[below(drawn)],what=touch?'telefonam':'datoram';
  tell((touch?phoneChoice:graphicsChoice).value?`Šī grafika ${what} ir par smagu. Iestatījumos pie “Grafika” izvēlies “${lighter}”, un spēle ies gludāk`
   :`Šī grafika ${what} ir par smagu. Nākamreiz spēle sāksies ar vieglāku un ies gludāk`,7000);
@@ -249,7 +250,7 @@ async function run(){
   const step=(part,wait)=>front?.open?front.pace(Math.max(0,part-.4),wait):progress(part,wait);
   $('scene').addEventListener('webglcontextlost',e=>{if(e.target.isConnected)pictureLost()});
   world=await makeWorld($('scene'),preview?.color,step,{reducedMotion:calm,look:kind=>preview||model?{}:looks(kind),
-   onHeavy:tooHeavy,onGlass:(speed,windscreen)=>sound?.glass(speed,windscreen)});
+   onHeavy(){tooHeavy();if(touch)steady.settle()},onGlass:(speed,windscreen)=>sound?.glass(speed,windscreen)});
   sits=car.kind;
   if(!front?.open)return;
   let at=null;try{at=JSON.parse(read('resume'))}catch{}
@@ -278,7 +279,7 @@ async function run(){
  // As many frames as a fast screen can show, up to 140, even if the picture gets less sharp. Or only 30, so that
  // a weak or hot computer has half the work. Only for computers.
  const screen=screenWatch(),rates=['parasti','140','30'];let rate=rates.includes(read('kadri'))?read('kadri'):rates[0],due=0;
- const steady=evenPace(touch&&poor,!touch);let hertz=0;
+ const steady=evenPace(touch&&poor,!touch);let hertz=0,told=false; // told: the world knows how many the screen of this phone shows
  const screenNow=()=>screen.rate||Number(read('ekrans'))||0;
  function frames(){
    hertz=screenNow();
@@ -344,11 +345,11 @@ async function run(){
  fitView();
  // The frame rate and the graphics level beside the clock, off until somebody wants to know.
  // 'ja' is that line, 'viss' the panel below it with the lows and the graph.
- const graphicsLevel=hd||ultra?drawn:poor?'poor':level,shownLevel=basic?'basic':graphicsLevel;
+ const graphicsLevel=basic?'basic':hd||ultra?drawn:poor?'poor':level;
  const rateKinds=['nē','ja','viss'];let fps=null,rateKind;
  function showRate(kind){
    rateKind=rateKinds.includes(kind)?kind:'nē';const on=rateKind!=='nē',all=rateKind==='viss';
-   fps=all?framePanel(shownLevel,$):on?frameMeter(shownLevel,text=>{$('fps').textContent=text}):null;
+   fps=all?framePanel(graphicsLevel,$):on?frameMeter(graphicsLevel,text=>{$('fps').textContent=text}):null;
    $('fps').textContent='';$('fps').hidden=!on||all;$('fpsPanel').hidden=!all;
    for(const [button,state,yes] of [['showFps','fpsState',on],['showFpsAll','fpsAllState',all]]){$(state).textContent=yes?'Rāda':'Nerāda';$(button).setAttribute('aria-pressed',String(yes))}
  }
@@ -450,7 +451,7 @@ async function run(){
  // or in the scripted tests, which must go the same way every time (tools/smoke.mjs).
  const passing=life(),empty=read('satiksme')==='ne',calmTown=()=>!empty&&!race&&errand.i<0&&!net.room&&!mode.racing&&!mode.testing&&!mode.scene&&!film.active&&!mode.chasing;
  const errand=errands(winter),errandKey=key=>'misija.'+key+(winter?'.ziema':'');
- let mood=0,sipAt=0,whole=0;
+ let mood=0,sipAt=0,whole=0,puffing=-1; // seconds into a cigarette in free driving, or -1
  // The music in the background goes on through panels and races. It has a slider of its own, and the volume of the game turns it down too.
  const music=new Music();music.setActed(true); // even an early tap waits for the first frame
  // Server-streamed songs from the muzika/ folder: fetch the list and add them.
@@ -785,6 +786,20 @@ async function run(){
    const best=Number(read(key))||0;if(best&&best<=time)return false;
    save(key,time);return true;
  }
+ // A cigarette at Brāļu kapi in free driving: no clock, no record, and driving off ends it.
+ const mayPuff=()=>roaming()&&!mode.chasing&&!film.active&&!sinking(car)&&atBreak(car);
+ const rest={offer:BREAK.offer,near:()=>puffing<0&&mayPuff(),start(){
+   if(Math.abs(car.speed)>=.6)return notify('Vispirms apstājies');
+   puffing=sipAt=0;$('actionIcon').setAttribute('href','#'+BREAK.icon);$('actionText').textContent=BREAK.doing;
+ }};
+ function puffPaint(dt){
+   if(puffing<0)return;
+   const off=!mayPuff()||Math.abs(car.speed)>1.5;
+   if(!off&&!paused)puffing+=dt;
+   if(off||puffing>=BREAK.seconds){puffing=-1;$('action').hidden=true;if(!off)notify(BREAK.done);return}
+   $('action').hidden=false;$('actionBar').style.transform='scaleX('+(puffing/BREAK.seconds).toFixed(3)+')';
+   if(puffing>=sipAt){sipAt=puffing+1.9;sound.sip(BREAK.icon)}
+ }
  function errandStep(t,type){
    const event=errand.step(t,car,type);
    if(event==='stop')sipAt=0;
@@ -928,6 +943,7 @@ async function run(){
  function season(snow,morning=false,rain=false){
    if(snow===winter&&morning===december&&rain===rainy)return panel('');
    mode.leaveGarages();
+   if(!snow&&onTrip()&&homeward())return mode.goHome();
    if(net.room&&snow!==winter){
      if(morning||rain)return notify('Vispirms istabā izvēlieties vasaras saķeri',3200);
      if(net.host)net.season(snow);else notify('Gadalaiku istabā maina tās saimnieks',3200);
@@ -935,6 +951,22 @@ async function run(){
    }
    if(!snow&&!morning)rememberRain(rain);
    reload(snow,net.available?invited:'',morning,rain);
+ }
+ // A race on the ice started in another season: the page loads in winter, straight on its grid, and afterwards goes back.
+ const TRIP='priekule.ziemasGonka';let wayBack=null;
+ try{if(winter)wayBack=JSON.parse(sessionStorage.getItem(TRIP));sessionStorage.removeItem(TRIP)}catch{}
+ /** `code`: the room where the others come together who race along, see `tour` in together.js. */
+ function winterRace(id,code=''){
+   const {x,z,dir}=mode.returnTo||car;
+   try{sessionStorage.setItem(TRIP,JSON.stringify({id,code,room:net.room,snow:winter,shoes:mode.shoes,at:[x,z,dir],morning:december,rain:rainy}))}catch{}
+   reload(true,code);
+ }
+ /** He is in the room of such a race together. */
+ const onTrip=()=>!!wayBack?.code&&net.room===wayBack.code;
+ const homeward=()=>!wayBack||net.room&&!onTrip()?'':wayBack.snow?'Atpakaļ uz pilsētu':wayBack.morning?'Atpakaļ uz decembri':'Atpakaļ uz vasaru';
+ function goHome(){
+   if(mode.shoes==='on'&&!wayBack.snow)try{sessionStorage.setItem(TRIP+'.riepas','ja')}catch{}
+   reload(wayBack.snow,wayBack.room,wayBack.morning,wayBack.rain);save('resume',JSON.stringify(wayBack.at));
  }
  function savePosition(){
    const {x,z,dir}=mode.returnTo||car;
@@ -949,8 +981,8 @@ async function run(){
  }
  restart=()=>reload(winter,net.room?invited:'',december,rainy,true);
  // The career. Its rules are in career.js, races and workshops in career-mode.js.
- const mode=careerMode({online:/^https?:$/.test(location.protocol),meet:id=>meets.open(id),panel,shopFilm,shopFarewell,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
-   choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),season(){showGarage();panel('garage')},key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,errand:()=>race||errand.i>=0,teleport:p=>go({x:p.x,z:p.z,dir:p.dir,name:p.event.name,exact:true}),told:()=>!story.active,act:acted,words:()=>film.subtitles,waiting:()=>story.waiting||film.active,level:()=>difficulty,rolling:()=>story.rolling,
+ const mode=careerMode({rest,online:/^https?:$/.test(location.protocol),meet:id=>meets.open(id),panel,shopFilm,shopFarewell,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
+   choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),season(){showGarage();panel('garage')},winterRace,homeward,goHome,away:()=>onTrip(),crowd:()=>!!net.id&&!(winter&&net.room),pickCar:then=>meets.pickCar('',then),key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,errand:()=>race||errand.i>=0,teleport:p=>go({x:p.x,z:p.z,dir:p.dir,name:p.event.name,exact:true}),told:()=>!story.active,act:acted,words:()=>film.subtitles,waiting:()=>story.waiting||film.active,level:()=>difficulty,rolling:()=>story.rolling,
    repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind))},
    lit(){world.neon(looks(car.kind).neon);net.car(car.kind,shownLook(car.kind))},
    // What he only looks at, on top of what the car has. Nobody else in the room sees it.
@@ -1070,6 +1102,7 @@ async function run(){
     return car.kind===kind;
    },
    car,carName:kind=>garage.find(g=>g.id===kind)?.name||'',money:()=>mode.life.state.money,bet:n=>mode.life.bet(n),
+   studs:()=>mode.studs(),unasked:()=>mode.unasked(),depart:code=>winterRace('gramzda',code),homeward,goHome:()=>mode.goHome(),alone:()=>mode.offer('gramzda'),
    finished:(route,time)=>{if(route.id==='ligo5'&&ligoRecord(gonka,time))notify('Jauns gonkas rekords! '+clock(time),6000)}});
  $('goMeet').onclick=()=>meets.open();
  function enter(code,made){
@@ -1200,7 +1233,7 @@ async function run(){
  $('restartRace').onclick=()=>race?start(trial):mode.restartRace();
  $('leaveRace').onclick=$('exitRace').onclick=()=>{
    if(!race&&!mode.quit())return;
-   stopRace();panel('');notify('Brīvais brauciens');
+   const own=!race;stopRace();panel('');if(own&&mode.goHome())return;notify('Brīvais brauciens');
  };
  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>panel(''));
  $('overlay').onclick=e=>{if(e.target===$('overlay'))panel('')};
@@ -1316,7 +1349,7 @@ async function run(){
     if(now-lastPaint<interval){fps?.rest();perf.rest();steady.rest();requestAnimationFrame(frame);return}
    }
    if(rate==='30'){if(now<due-2){requestAnimationFrame(frame);return}due=Math.max(due+1000/CALM,now)}
-   else if(touch){if(!steady.due(now,hertz,world.spent)){requestAnimationFrame(frame);return}world.pace(steady.shows(hertz),steady.every)}
+   else if(touch){if(!steady.due(now,hertz,world.spent)){requestAnimationFrame(frame);return}world.pace(steady.shows(hertz),steady.every);if(steady.quick&&!told){told=true;world.screen(Math.max(hertz,60))}}
    // 144 and 72 by turns tremble more than 72 all the time. Whoever has asked for every frame gets every one.
    else if(rate==='parasti'&&!steady.due(now,hertz)){requestAnimationFrame(frame);return}
    lastPaint=now;perf.begin(now,came);fps?.frame(now);net.picture(now);
@@ -1337,7 +1370,7 @@ async function run(){
      let struck=0;
      if(mode.parked||story.rolling||gone);
      else if(sinking(car))gone=sink(car,t);
-     else struck=drive(t,mode.rolling&&!story.held?mode.rolling:mode.held||story.held?mode.drag?{...braked,rev:travel(input.forward)}:braked:input);
+     else struck=drive(t,mode.rolling&&!story.held?mode.rolling:mode.held||story.held?mode.drag?{...braked,rev:travel(input.forward)}:mode.revs&&!story.held?{...braked,forward:input.forward}:braked:input);
      if(!mode.parked&&!story.rolling&&plunge(car)){
        const hard=Math.min(1,.35+car.sink.speed/22);
        towed=mode.life.tow(TOW);sound.splash(hard);if(!calm)pad.rumble(hard);endSlide(false);
@@ -1380,14 +1413,14 @@ async function run(){
        notify((record?'Jauns lēciena rekords! ':'Lēciens ')+far.toFixed(1).replace('.',',')+' m · '+time.toFixed(1).replace('.',',')+' s',2600);
      }
    }
-   if(!keys.size&&!pad.busy&&Math.abs(car.speed)<.001&&!inMotion())idleSince ||= now;else idleSince=0;
+   if(!keys.size&&!pad.busy&&!input.forward&&Math.abs(car.speed)<.001&&!inMotion())idleSince ||= now;else idleSince=0;
    if(hints&&car.km>.007){hints=false;$('controls').style.opacity=0}
    const rivals=mode.others(),others=company().concat(rivals);
    world.caps.show(roaming()?mode.life.state.korki:null);
    world.services.can.visible=!mode.life.canTaken;
-   if(world.caps.near(car.x,car.z)||others.length||passing.driving(car)||mood||errand.hold||mode.parked||mode.scene||story.held||film.active||sinking(car)||falling())idleSince=0;
+   if(world.caps.near(car.x,car.z)||others.length||passing.driving(car)||mood||errand.hold||puffing>=0||mode.parked||mode.scene||story.held||film.active||sinking(car)||falling())idleSince=0;
    if(film.active)film.step(dt);else{filmed.end();film.tidy(car.x,car.z)}
-   music.setActed(film.active);if(!paused&&!film.active){showers(dt,mode.life.state.hour);sound.falling=falling();sound.wet=sky.wet}setHour(film.hour??mode.life.state.hour);errandPaint(dt);mode.paint(dt);if(!film.active)story.step(dt);story.paint();
+   music.setActed(film.active);if(!paused&&!film.active){showers(dt,mode.life.state.hour);sound.falling=falling();sound.wet=sky.wet}setHour(film.hour??mode.life.state.hour);errandPaint(dt);puffPaint(dt);mode.paint(dt);if(!film.active)story.step(dt);story.paint();
    if(tin>=0&&!paused&&roaming())capTaken(tin);
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
    // The full driving model knows how hard the tyres slide.
@@ -1400,11 +1433,11 @@ async function run(){
    // The accident moves the car while it is drawn, so there the car must not be put back.
    const putBack=smooth.show(simulation.share,story.rolling?[]:[car],passing.cars,rivals);
    try{
-   task=film.active?'aina':mode.choosing?'garāža':world.looking?'apskate':race||mode.racing?'sacīkste':'brauc';
+  task=film.active?'aina':mode.choosing?'garāža':world.looking?'apskate':race||mode.racing?'sacīkste':'brauc';
   perf.where(car.x,car.z,car.speed,passing.cars.length,others.length,task,world.early);
    perf.to('mazā karte');map.radar(target,net.town?around().concat(rivals):others);
    if(!cover.first())world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
-     {i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,races:mode.races},mode.smoke(others,film.active),course,mode.driftTrack,calmTown()?passing:null);
+     {i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:puffing>=0?BREAK.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,races:mode.races},mode.smoke(others,film.active),course,mode.driftTrack,calmTown()?passing:null);
    }finally{putBack();car.thud=0}
    if(story.rolling)for(const blow of world.crashHits()){
      sound.rollover(blow);
@@ -1412,7 +1445,7 @@ async function run(){
    }
    perf.to('rādītāji');meters(s,sound);driftMeter();timed();recorder.tick();
    if(cover.on)idleSince=0,cover.step(now,false);else $('load').hidden=true;
-   perf.to('darbi stāvot');world.rest(Math.abs(car.speed)<.2&&!car.gas&&!occupied());perf.end();
+   perf.to('darbi stāvot');world.rest(Math.abs(car.speed)<.2&&!car.gas&&!input.forward&&!occupied());perf.end();
    requestAnimationFrame(frame);
  }
  dial(car.kind);
@@ -1471,6 +1504,11 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
  if(front)save('versija',updates[0].version); // the start page has shown them
  newsPending=!film.active&&hasNews(read,save);
  function opening(){
+   if(wayBack&&!story.active&&!film.active&&invited===(wayBack.code||'')){ // the news come with the next loading
+     newsPending=false;if(!invited)return mode.arrive(wayBack.id,wayBack.shoes);
+     if(wayBack.shoes)mode.shoe(wayBack.shoes);return enter(invited);
+   }
+   try{if(!winter&&sessionStorage.getItem(TRIP+'.riepas'))tell('Ziemenes noņemtas, atkal vasaras riepas',4200);sessionStorage.removeItem(TRIP+'.riepas')}catch{}
    // The guide goes on after a reload, but not in a room or where a link has led to.
    if(!story.active&&!film.active&&!invited&&location.hash.length<=1)guide.resume();
    if(invited&&net.available){

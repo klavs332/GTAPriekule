@@ -4,7 +4,7 @@
 import {BufferGeometry,Float32BufferAttribute,Mesh} from 'three';
 import {PART} from './strips.js';
 const SLICE=3,GAP=5;    // milliseconds of this work in one frame, whoever asks for it, and the shortest time between two frames
-const PATIENCE=30000;   // never waits longer: better one slow frame than a car that nobody sees. Asked for too early, a heavy one has stopped a strong card for 8 seconds
+const PATIENCE=8000;    // never waits longer: better one slow frame than a car that nobody sees
 const BLIND=400;        // where the browser cannot tell what is finished: milliseconds it gets after the last one
 
 /**
@@ -34,7 +34,7 @@ export function byMaterial(group){
 // The street and the hangar use the same graphics card. They can even ask for the same unfinished program.
 const budgets=new WeakMap();
 function budgetFor(renderer){
- if(!budgets.has(renderer))budgets.set(renderer,{kept:new WeakSet(),pending:new WeakSet(),end:-Infinity,last:-Infinity,sent:0});
+ if(!budgets.has(renderer))budgets.set(renderer,{kept:new WeakSet(),pending:new Set(),end:-Infinity,last:-Infinity,moved:-Infinity,sent:0});
  return budgets.get(renderer);
 }
 /** Three traverses the entire target scene for lights at every compile. Keep the scene itself (fog, environment)
@@ -61,6 +61,15 @@ export function shaderWork({renderer,scene,camera,upload,meet=()=>[],shadows=()=
  // The town puts all lights in place before the first batch. The hangar has its own fixed set.
  let batch;
  const compile=what=>(batch??=batches(renderer,scene,camera))(what);
+ /**
+  * When the browser last finished a shader, whoever waits for it. A weak computer needs a second for each and a car has thirty: as long as
+  * they keep coming he waits, for a question would stop the picture until all of them are done. All are looked at only when it seems too long.
+  */
+ const stuck=from=>{
+  if(clock()-Math.max(from,budget.moved)<PATIENCE)return false;
+  let some=false;if(tells)for(const p of pending)if(!p.program||p.isReady()){pending.delete(p);some=true}
+  if(some)budget.moved=clock();return !some;
+ };
  const hold=p=>{if(!kept.has(p)){kept.add(p);p.usedTimes++}};
  /** Is that enough for this frame? Then the others that wait get nothing more in it either. */
  const enough=(bytes=0)=>{if(!driving()||(budget.sent+=bytes)*2<PART)return false;budget.sent=0;budget.end=clock();return true};
@@ -88,8 +97,10 @@ export function shaderWork({renderer,scene,camera,upload,meet=()=>[],shadows=()=
   const from=clock();
   // A second car can reuse a program before the first car has finished waiting for it.
   for(const p of programs){
-   while(pending.has(p)&&clock()-from<PATIENCE&&(tells?!p.isReady():driving()&&clock()-budget.last<BLIND))yield true;
-   p.getUniforms();pending.delete(p);yield false;
+   let late=false;
+   while(pending.has(p)&&(tells?!p.isReady():driving()&&clock()-budget.last<BLIND)&&!(late=stuck(from)))yield true;
+   if(pending.delete(p)&&tells&&!late)budget.moved=clock();
+   p.getUniforms();yield false;
   }
   for(const bytes of upload([...materials]))yield enough(bytes);
   if(driving())for(const bytes of meet(group,shapes))yield enough(bytes);

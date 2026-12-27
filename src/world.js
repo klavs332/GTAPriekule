@@ -157,8 +157,20 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1,.05,705);
  if(basicView)scene.fog=new T.Fog(0xc8d7dc,55,135);
  scene.matrixAutoUpdate=false; // it never moves, and otherwise every matrix below it is multiplied again in every frame
+ // Of the 4000 things in the town a few hundred are shown, the rest is hidden or away (paging.js). Every picture and every shadow map went through
+ // all of them. Now it is done once at the start of a picture, and three.js asks here for what is left (tools/three-caches.mjs). While somebody has
+ // put other things into the scene, those count.
+ const awake=[],standing=[],whole=scene.children;let turned=true,drawing=false;
+ const turn=()=>{turned=true};scene.addEventListener('childadded',turn);scene.addEventListener('childremoved',turn);
+ scene.awake=()=>scene.children!==whole?scene.children:drawing?standing:whole;
+ scene.onAfterRender=()=>{drawing=false};
  // What is hidden finds its place when it is shown again. Hundreds of parts wait like that: workshops, other cars, people.
- scene.updateMatrixWorld=force=>{const {children}=scene;for(let i=0;i<children.length;i++)if(children[i].visible||force)children[i].updateMatrixWorld(force)};
+ scene.updateMatrixWorld=force=>{
+  if(force||scene.children!==whole){drawing=false;const {children}=scene;for(let i=0;i<children.length;i++)if(children[i].visible||force)children[i].updateMatrixWorld(force);return}
+  if(turned){turned=false;awake.length=0;for(const o of whole)if(o.layers.mask||o.children.length)awake.push(o)}
+  let n=0;for(let i=0;i<awake.length;i++){const o=awake[i];if(o.visible){standing[n++]=o;o.updateMatrixWorld()}}
+  standing.length=n;drawing=true;
+ };
  if(!basicView){await ready();packSky(skyTexture())}
  const blind=basicView||!renderer.extensions.has('KHR_parallel_shader_compile'); // see fleet()
  // Where fleet() needs every model before the drive, let two arrive at a time while the town is built.
@@ -252,7 +264,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const checkpoint=gates(scene),debris=fragments(scene),accident=crashView(scene,{reducedMotion}),leap=leapView(),splash=splashes(scene);
  const tornitis=towerFall(scene,sites.find(m=>m.name==='Pils tornītis'));
  slimTown(scene);
- const pages=basicView?null:paging(scene,{late:()=>updates[0].anew()});await pages?.save(()=>step(.67));
+ const pages=basicView?null:paging(scene,{late:()=>updates[0].anew(),turn});await pages?.save(()=>step(.67));
  const radar=document.getElementById('mini');
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
  // On a strong computer the mirrors are as sharp as the screen shows them, and bright lamps and dark nights keep their shades.
@@ -414,7 +426,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let sag=0,sagRate=0; // how far the body is pressed into its springs after a jump
  let intro=false,distance=8.8,bob=0,slant=0;
  let sway=0;
- const heavy=()=>{if(!hd)rememberSlow();onHeavy()},watch=ultra?slowWatch(heavy,.024):poor||light&&xbox?()=>{}:slowWatch(heavy);
+ const heavy=()=>{if(!hd)rememberSlow();onHeavy()},watch=ultra?slowWatch(heavy,.024):poor&&touch&&!basic?slowWatch(onHeavy):poor||light&&xbox?()=>{}:slowWatch(heavy);
  let spared=false; // the player has asked for fewer pictures, so they do not mean a slow computer
  const timer=plus&&!basicView?gpuSample(renderer.getContext()):null;
  let budget;
@@ -617,7 +629,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[],course=null,drift=null,life=null){
   // The town is behind the garage menu. Only advance the selected models.
   if(services.boxes.indoors){
-   changing();
+   perf.to('angārs');changing();
    if(spare?.ready?.())spare.ready=null;
    if(studio)return studio.draw(shape);
    services.boxes.update(dt,car.x,car.z);
@@ -631,7 +643,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const leaping=leap.step(real,car,!!fall||reducedMotion||!!reel||inspecting||services.boxes.filming),under=fall?null:sinking(car),behind=backward&&!fall&&!leaping&&!under&&!reel&&!inspecting&&!services.boxes.filming,inside=!!reel||(cockpit()&&!fall||!!fall&&accident.within)&&!leaping&&!under&&!behind; // it is seen from outside as it goes down
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   camera.aspect=shape;
-  if(Math.abs(speed)>1&&!spared)watch(apple&&quality.capped?1/60:real*half,shows); // an iPhone that saves its battery shows 30, whatever is drawn
+  if(Math.abs(speed)>1&&!spared){
+   if(poor)watch(real); // even 30 are as good as it gets there, only less than that is worth a word
+   else watch(apple&&quality.capped?1/60:real*half,shows); // an iPhone that saves its battery shows 30, whatever is drawn
+  }
   if(Math.abs(speed)>1)climb(real,half===1&&quality.value>.98&&farther.value===1);
   const driving=budget&&real>0&&real<.25&&Math.abs(speed)>1&&!reel&&!inspecting&&!staged;
   const measure=driving&&timer&&!perf.on;
@@ -688,7 +703,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(air||under)marks.reset();
   else if(!fall)marks.add(car,auto,type,dt);
   else if(fall.upright)marks.add({...car,slip:fall.slide*.24,phys:null},auto,type,dt); // four furrows in the gravel
-  const ploughs=!(air?.flying||air?.roof||rolling),snow=ploughs?heaps.press(car,sizeOf(car)):null,heap=snow?.sunk||0;
+  const ploughs=!(air?.flying||air?.roof||rolling),snow=ploughs?heaps.press(car,sizeOf(car)):null,heap=snow?.sunk>0?{sunk:snow.sunk,along:snow.along,side:snow.side}:null;
   if(ploughs&&!under)wade(car,snow);
   airLife(dt,car,others,life,tall);
   if(winter)for(const o of others)if(Math.abs(o.speed)>.5&&Math.hypot(o.x-x,o.z-z)<120){const snow=heaps.press(o,sizeOf(o));if(o.real)wade(o.real,snow)} // friends slow down on their own screens

@@ -2,12 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:'src',contents:`export {rating} from './rating.js';export {field,fit,FAIR} from './field.js';export {specs} from './specs.js';export {tuned,fits,parts} from './tuning.js';
+const out=await build({stdin:{resolveDir:'src',contents:`export {rating} from './rating.js';export {field,fit,FAIR,TWIN,driveOf} from './field.js';export {specs} from './specs.js';export {tuned,fits,parts,peak} from './tuning.js';
  export {lineup,rivals,race,rivalSpec,powerOf} from './rivals.js';export {events} from './career.js'`},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {rating,field,fit,FAIR,specs,tuned,fits,parts,lineup,rivals,race,rivalSpec,powerOf,events}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {rating,field,fit,FAIR,TWIN,driveOf,specs,tuned,fits,parts,peak,lineup,rivals,race,rivalSpec,powerOf,events}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const mild={turbo:true,sprauslas:true,ecu:10},wild={hibrids:true,lielsprauslas:true,stage2:40,amortizatori:true};
 const full=t=>!!t.stage2;
-const ordinary=events.filter(e=>!e.boss&&e.id!=='ligo'&&e.type!=='ielas'),cars=['gc8','gsx','c5','civic','golf3','golf3t','bora','b6','xc60','audi80','passat','golf','e91','e46t','bmw','s4','a4','tt','cls500','e36','e39','e90','m4','g63'];
+const ordinary=events.filter(e=>!e.boss&&e.id!=='ligo'&&e.type!=='ielas'&&e.id!=='gramzda'),cars=['gc8','gsx','c5','civic','golf3','golf3t','bora','b6','xc60','audi80','passat','golf','e91','e46t','bmw','s4','a4','tt','cls500','e36','e39','e90','m4','g63'];
 
 test('The rating follows what is done to a car: power, tyres and less weight make it quicker',()=>{
  for(const kind of cars)for(const drag of [false,true]){
@@ -35,6 +35,18 @@ test('In every ordinary race every stranger comes in a car as quick as the playe
    if(b.tune.stage2)assert.ok(b.tune.lielsprauslas&&(b.tune.hibrids||b.tune.kompresors),what);
   }
  }
+});
+test('On the ice everyone has the driven wheels of the player and his horsepower, and not all the same car',()=>{
+ for(const kind of cars)for(const t of [{},mild,wild,{pilnpiedzina:true}])for(const radzes of [false,true])for(const turn of [0,1,2]){
+  const tune=Object.fromEntries(Object.entries({...t,radzes}).filter(([p])=>!(p in parts)||fits(kind,p)));if(tune.stage2&&fits(kind,'kompresors'))tune.kompresors=true;
+  const spec=tuned(specs[kind],tune),mine=rating(spec,{snow:true}),list=lineup('gramzda',spec,{snow:true,turn}),what=[kind,JSON.stringify(tune),turn,list.map(b=>b.kind+' '+powerOf(b))].join(' ');
+  assert.equal(list.length,3);assert.ok(new Set(list.map(b=>b.kind)).size>1,'all the same: '+what);
+  for(const b of list){
+   const car=fit(b.kind,b.tune);assert.equal(driveOf(car),driveOf(spec),what);assert.equal(!!b.tune.radzes,!!tune.radzes,what);assert.ok(!(b.tune.torque<1),what);
+   assert.ok(Math.abs(peak(car).ps/peak(spec).ps-1)<=TWIN.ps||Math.abs(rating(car,{snow:true})/mine-1)<=TWIN.off,what);
+  }
+ }
+ for(let turn=0;turn<8;turn++)assert.ok(lineup('gramzda',specs.c5,{snow:true,turn}).filter(b=>b.kind==='c5').length<2,'not only Corvettes');
 });
 test('Better parts bring better opponents, and nobody is told apart by his tyres',()=>{
  const mean=t=>{const list=lineup('radars1',tuned(specs.bmw,t),{snow:false});return list.reduce((s,b)=>s+rating(fit(b.kind,b.tune)),0)/list.length};

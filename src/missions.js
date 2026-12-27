@@ -19,6 +19,9 @@ export const missions=[
   pickup:{name:'Kiwi Market',icon:'egg-icon',doing:'Liek olas uz sēdekļa',x:97.6,z:-612.2,seconds:4,who:'clerk',side:-.15,out:8}}
 ];
 export const NEAR=10;
+/** In free driving one can still stop for a cigarette at Brāļu kapi, by the road or at the foot of the statue. */
+export const BREAK={...missions[0],reach:30,offer:'Uzpīpēt pie Brāļu kapiem'};
+export const atBreak=car=>Math.hypot(car.x-BREAK.x,car.z-BREAK.z)<BREAK.reach;
 export const from=(i,first)=>missions[i]?.alone?{x:missions[i].x,z:missions[i].z}:i?{x:missions[i-1].x,z:missions[i-1].z}:first;
 
 /** What Velta can bake: 3 a cake, 2 pancakes, 1 an omelette. A late cake is no cake any more. */

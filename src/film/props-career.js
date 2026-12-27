@@ -20,7 +20,7 @@ export function board(){
   const chalk=(f)=>{for(const [dx,dy,a] of [[0,0,.85],[1.6,.8,.35],[-1.2,1.4,.3]]){g.save();g.translate(dx,dy);g.globalAlpha=a;f();g.restore()}};
   g.fillStyle=g.strokeStyle='#e9e7de';g.lineCap='round';g.textBaseline='middle';
   chalk(()=>{g.font='italic bold 58px "Segoe Print","Comic Sans MS",cursive';g.textAlign='center';g.fillText('MELNAIS SARAKSTS',w/2,58);g.lineWidth=4;g.beginPath();g.moveTo(180,94);g.lineTo(w-190,90);g.stroke()});
-  NAMES.forEach((n,i)=>{const y=142+i*69,gone=n==='MĀRTIŅŠ'?wiped:0,out=stage>=2?i>1:false;chalk(()=>{g.globalAlpha*=(1-gone)*(out?.30:1);g.font='bold '+(i===0?60:52)+'px "Segoe Print","Comic Sans MS",cursive';g.textAlign='left';g.fillText('#'+(i<6?i+1:i+2),200+((i*13)%9),y);g.fillText(n,320+((i*7)%11),y+((i*5)%6)-3)});
+  NAMES.forEach((n,i)=>{const y=142+i*69,gone=n==='MĀRTIŅŠ'?wiped:0,out=stage>=2?i>1:false;chalk(()=>{g.globalAlpha*=(1-gone)*(out?.30:1);g.font='bold '+(i===0?60:52)+'px "Segoe Print","Comic Sans MS",cursive';g.textAlign='left';g.fillText('#'+(i<5?i+1:i+2),200+((i*13)%9),y);g.fillText(n,320+((i*7)%11),y+((i*5)%6)-3)});
    if(gone){g.globalAlpha=.16*gone;g.beginPath();g.ellipse(470,y,230,34,.02,0,7);g.fill();g.globalAlpha=1}
    if(out||n==='KLĀVS'&&crossed>0){const k=out?1:crossed;chalk(()=>{g.lineWidth=out?5:9;g.globalAlpha*=out?.35:1;g.beginPath();g.moveTo(190,y+6);g.lineTo(190+(n.length*36+170)*k,y-7*k+2);g.stroke()})}});
   for(let r=0;r<2;r++){const k=Math.max(0,Math.min(1,rings-r));if(k>0)chalk(()=>{g.lineWidth=8;g.beginPath();g.ellipse(418+r*6,142+2*69+r*3,150+r*14,41+r*8,-.03-r*.03,-2.2,-2.2+6.5*k);g.stroke()})}

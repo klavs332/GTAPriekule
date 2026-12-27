@@ -6,7 +6,7 @@ import {carPanels} from './imported.js';
 
 // 1991 Honda Civic EG6 by rifdanzz, CC BY 4.0. See tools/hatch-saloon.mjs.
 export const civicBody={color:'#d32329',plate:'EG-160',dial:240,axles:[-1.285,1.285],track:.7375,radius:.289,arch:.335};
-export function*civicWheel(w,s,m,radius=.289,spokes=6,light=false){
+export function*civicWheel(w,s,m,z,radius=.289,spokes=6,light=false){
  const rot=[0,0,Math.PI/2],ring=(mat,r,h,x)=>w.add(new T.CylinderGeometry(r,r,h,light?14:40),mat,[s*x,0,0],rot);
  // Keep the centre open when the workshop replaces the stock wheel.
  w.add(new T.CylinderGeometry(radius,radius,.144,light?18:48,1,true),m.tread,[0,0,0],rot);

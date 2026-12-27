@@ -2,7 +2,7 @@
 // career-mode.js. All of it follows from the rules in career.js, so nothing has to be kept up by hand.
 import {collection,keeper,lotOf,lotWith,rank,rounds,typeName} from './career.js';
 import {shops} from './places.js';
-const euro=n=>Math.round(n).toLocaleString('lv')+' €',where={Sprints:'sprintā','Apļi':'apļos',Drags:'dragā',Drifts:'driftā',Radari:'radaros'};
+const euro=n=>Math.round(n).toLocaleString('lv')+' €',where={Sprints:'sprintā','Apļi':'apļos',Drags:'dragā',Drifts:'driftā',Radari:'radaros',Duelis:'duelī'};
 const place=lot=>shops.find(p=>p.id===lot.id),kinds=list=>list.map(r=>where[typeName(r)]).join(', ').replace(/, ([^,]*)$/,' un $1'),inRow=list=>kinds(list)+(list.length>1?' pēc kārtas':'');
 
 /**
@@ -12,7 +12,7 @@ const place=lot=>shops.find(p=>p.id===lot.id),kinds=list=>list.map(r=>where[type
 export function nextStep(life,nameOf){
  const e=life.next();
  if(!e)return {title:'Visi bosi uzvarēti',text:'Placos vari nopirkt visus auto, kuru tev vēl nav.',go:null};
- const lot=lotOf(e),prize=[e.wins&&nameOf(e.wins)+' ir tavs',lot&&'atveras auto placis “'+place(lot).short+'”'].filter(Boolean).join(' un ')||rank(e)+'. vieta melnajā sarakstā ir tava';
+ const lot=lotOf(e),prize=[e.wins&&nameOf(e.wins)+' ir tavs',lot&&'atveras auto placis “'+place(lot).short+'”'].filter(Boolean).join(' un ')||rank(e)+'. vieta '+(e.town?'Vaiņodes ':'')+'melnajā sarakstā ir tava';
  if(life.ready)return {title:'Izaicini '+e.whom,text:'Uzvari '+inRow(rounds(e).filter(r=>!life.won(r.id)))+', un '+prize+'.',go:'boss'};
  const {left:n,of}=life.asks(e);
  return {title:'Uzvari vēl '+n+(of?' no '+of+' sacīkstēm':n===1?' parastā sacīkstē':' parastās sacīkstēs'),text:'Tad varēsi izaicināt '+e.whom+'. Uzvari '+inRow(rounds(e))+', un '+prize+'.',go:'race'};

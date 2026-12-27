@@ -1,6 +1,6 @@
 import {available,loadCar} from './car-assets.js';
 import {car,surface,spawn,lotFences} from './town.js';
-import {career,DAY,RESPRAY,NEON,AIR,WHEELS,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,keeper,rounds,bossOf,typeName,byPoints,isDrag,racesOf,common} from './career.js';
+import {career,DAY,RESPRAY,NEON,AIR,WHEELS,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,townOf,shownTo,kingOf,keeper,rounds,bossOf,typeName,byPoints,isDrag,racesOf,common,seasonal} from './career.js';
 import {parts,tyres,remap,stage2,tanks,gain,turboGain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,ride,braking,tuned,INCHES} from './tuning.js';
 import {BAR,HEAT,health,lamps,remapRange,stage2Range,strength,systems} from './condition.js';
 import {warner} from './chime.js';
@@ -14,7 +14,7 @@ import {police,units,LEVELS} from './police.js';
 import {damageCount,treesDown} from './impacts.js';
 import {HG,shops,nearShop,lotAt as placeAt} from './places.js';
 import {PACKED_ICE,iceWidth} from './gramzda-ice.js';
-import {routes,storyRoute,ligoRoute,vecpilsRoute} from './routes.js';
+import {routes,storyRoute,ligoRoute,vecpilsRoute,iceRoute} from './routes.js';
 import {raceCourse,prepare as arrows,laid} from './guide.js';
 import {zone,grade,startZone,startGrade} from './drag.js';
 import {letGo} from './dynamics.js';
@@ -112,7 +112,7 @@ export function careerMode(host){
   const e=p.event,r=e.together?null:route(e),head=document.createElement('div'),words=document.createElement('div'),b=document.createElement('b'),small=document.createElement('small'),dl=document.createElement('dl');
   head.className='raceHead';head.innerHTML=signSVG(p.kind,{shut:p.shut,chosen:!p.shut,night:p.night,won:p.won});
   b.textContent=e.name;small.textContent=r?typeName(e)+' · '+r.name:'Ar citiem spēlētājiem, visi startē reizē';words.append(b,small);head.append(words);
-  for(const [k,v] of [...!r?[...e.type==='gonka'?[['Trase',ligoRoute.name],['Apļi','5, vienā Džokers']]:[['Trase','izvēlies pats']],['Brauc','2 līdz 8']]:[e.type==='drifts'?['Laiks',r.time+' s']:r.free?['Trase','nav']:['Garums',(r.laps?r.laps+' × ':'')+host.metres(r.length/(r.laps||1))],['Balva',p.pay]],...(e.ps?[['Auto',nameOf(racerOf(e.id).kind)+', '+e.ps+' ZS']]:[]),...(p.night?[['Kad','tikai naktī']]:[]),['Līdz startam',host.metres(Math.hypot(p.x-car.x,p.z-car.z))]]){const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=k;d.textContent=v;dl.append(t,d)}
+  for(const [k,v] of [...!r?[...e.type==='gonka'?[['Trase',ligoRoute.name],['Apļi','5, vienā Džokers']]:[['Trase','izvēlies pats']],['Brauc','2 līdz 8']]:[e.type==='drifts'?['Laiks',r.time+' s']:r.free?['Trase','nav']:['Garums',(r.laps?r.laps+' × ':'')+host.metres(r.length/(r.laps||1))],['Balva',p.pay]],...(e.ps?[['Auto',nameOf(racerOf(e.id).kind)+', '+e.ps+' ZS']]:[]),...(p.night?[['Kad','tikai naktī']]:[]),...(seasonal(e)?[['Kad','ziemā, spēle pārslēdzas pati']]:[]),['Līdz startam',host.metres(Math.hypot(p.x-car.x,p.z-car.z))]]){const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=k;d.textContent=v;dl.append(t,d)}
   box.replaceChildren(head,dl);
   if(p.shut){const t=document.createElement('p');t.textContent=shutBy(e);box.append(t);return}
   const button=(text,act,gold)=>{const x=document.createElement('button');x.textContent=text;x.classList.toggle('gold',!!gold);x.onclick=act;box.append(x)};
@@ -168,9 +168,9 @@ export function careerMode(host){
  }
 
  // --- races
- const route=e=>e.story?storyRoute:e.type==='drifts'?trackOf(e.id):e.id===vecpilsRoute.id?vecpilsRoute:e.id===ligoRoute.id?ligoRoute:arenas[e.id]||routes[e.route||e.id],points=n=>n.toLocaleString('lv')+' p.',result=(e,n)=>byPoints(e)?points(n):clock(n);
+ const route=e=>e.story?storyRoute:e.type==='drifts'?trackOf(e.id):e.id===vecpilsRoute.id?vecpilsRoute:e.id===ligoRoute.id?ligoRoute:e.winter?iceRoute:arenas[e.id]||routes[e.route||e.id],points=n=>n.toLocaleString('lv')+' p.',result=(e,n)=>byPoints(e)?points(n):clock(n);
  /** Under which race the ghost of this course is kept: two races on the same road share it. */
- const trace=e=>e.trace||e.id,past=e=>' · pēc '+({Drags:'draga',Drifts:'drifta','Apļi':'apļiem',Radari:'radariem'}[typeName(e)]||'sprinta');
+ const trace=e=>e.trace||e.id,past=e=>' · pēc '+({Drags:'draga',Drifts:'drifta','Apļi':'apļiem',Radari:'radariem',Duelis:'dueļa'}[typeName(e)]||'sprinta');
  /** In the middle of the races of a boss going on is the golden button, and leaving says what it is. */
  function between(on){$('resultsAgain').classList.toggle('gold',on);$('resultsGo').classList.toggle('gold',!on);$('resultsCareer').hidden=on}
  /** Between two races of a boss he has gone somewhere else. */
@@ -188,13 +188,13 @@ export function careerMode(host){
   patrol.finish();ghost.stop();talkers=null;phone.end();$('chat').hidden=true;
   if(race.drift)$('drift').hidden=true;
   $('lights').hidden=$('shifts').hidden=$('trap').hidden=true;mark=null;caughtBy=null;
-  const quit=group;group=null;
+  const quit=group;group=null;if(shoes&&!host.homeward())shoe(null);
   how=null;race=event=null;$('race').hidden=$('board').hidden=$('count').hidden=true;map.course(null);
   if(returnTo){host.place(returnTo,'Pārceļamies…');returnTo=null}
   quit?.left();return true;
  }
  /** Who starts and in what: the strangers in cars about as quick as this one, whatever is in its tank. Other ones after every win. */
- const starters=e=>e.story?undefined:lineup(e.id,specs[car.kind]&&(own()?tuned(specs[car.kind],own()):specs[car.kind]),{snow:winter,turn:s.wins[e.id]||0});
+ const starters=e=>e.story?undefined:lineup(e.id,specs[car.kind]&&(own()?tuned(specs[car.kind],life.fitted(car.kind)):specs[car.kind]),{snow:winter||!!e.winter,turn:s.wins[e.id]||0});
  /** Everything slow about a start is done while its card is being read, so that the lights do not stutter. */
  let gridCars=[],entering=null;
  function getReady(e){
@@ -243,26 +243,51 @@ export function careerMode(host){
   const all=boss?rounds(boss):[],lot=live&&lotOf(boss);
   $('introPrize').querySelector('use').setAttribute('href',live&&boss.wins?'#car-icon':lot?'#placis-icon':'#cup-icon');
   $('introWin').textContent=live?'Pārspēj '+boss.whom+(all.length===2?' abās':' visās '+all.length):again?'Uzvara (atkārtoti)':'Uzvara';
-  $('introGet').textContent=live?boss.wins?'Tavs jaunais auto: '+nameOf(boss.wins):lot?'Atveras '+placeOf(lot).name.replace(/^A/,'a'):'Tava būs '+rank(boss)+'. vieta melnajā sarakstā':boss?boss.name+' jau ir pārspēts':'Ja zaudē, bet finišē: '+euro(e.lost);
+  $('introGet').textContent=live?boss.wins?'Tavs jaunais auto: '+nameOf(boss.wins):lot?'Atveras '+placeOf(lot).name.replace(/^A/,'a'):'Tava būs '+rank(boss)+'. vieta '+(boss.town?'Vaiņodes ':'')+'melnajā sarakstā':boss?boss.name+' jau ir pārspēts':'Ja zaudē, bet finišē: '+euro(e.lost);
   $('introPay').textContent=euro(live?all.reduce((sum,x)=>sum+(s.wins[x.id]?x.again:x.prize),0):again?e.again:e.prize);
   facts('introFacts',[...foes.flatMap(x=>[...(x.fit?[['Pretinieka auto',x.fit]]:[]),...(!drift&&x.shod?.radzes?[['Pretinieka riepas','radžotas ziemas riepas']]:!drift&&x.shod?.riepas?[['Pretinieka riepas','sliki']]:[])]),
-   ...(drift?[['Laiks',r.time+' sekundes'],['Punkti','jo tuvāk sienai, jo vairāk, līdz ×4'],['Jāpārspēj',points(most)]]:r.free?[['Brauc','divreiz pa '+DUEL.time/60+' min, ceļu izvēlas līderis'],['1. brauciens','kuru izlozē, tas ved un krāj punktus'],['2. brauciens','ved otrs un šos punktus dedzina'],['Kurš uzvar','otrs, ja sadedzina visus, citādi pirmais'],['Uzvar uzreiz','par '+DUEL.far+' m priekšā vai '+DUEL.hold+' s pēc apdzīšanas']]:[...(r.ground===PACKED_ICE?[['Apļi',r.laps+' × '+r.length/r.laps+' m'],['Trase',iceWidth+' m plata, malās kupenas'],['Saķere ar radzēm',percent(tyres.radzes.snow[PACKED_ICE]-1)]]:r.loose?[['Apļi',r.laps+(r===vecpilsRoute?', māla segums':', viss pa granti')]]:r.laps?[['Apļi',r.laps+', katrs '+r.length/r.laps+' m'],...e.type!=='izkrisana'?[]:[['Noteikums','katrā aplī izkrīt tas, kurš līniju šķērso pēdējais'],['Kurš uzvar','kas pēc '+r.laps+' apļiem paliek vienīgais']]]:[])]),...(isDrag(e)?[['Starts','turi rokasbremzi, atlaid pie zaļā'],['Apgriezieni','pirms starta ar gāzi turi zaļajā zonā'],['Pārnesumi','slēdz augšup zaļajā zonā ('+(onPad()?'RB':coarse?'poga ekrānā':'Q')+')'],['Noteikums','paliec labajā joslā']]:[]),...(s.best[e.id]?[[byPoints(e)?'Tavs rekords':'Tavs labākais laiks',result(e,s.best[e.id])]]:[]),]);
+   ...(drift?[['Laiks',r.time+' sekundes'],['Punkti','jo tuvāk sienai, jo vairāk, līdz ×4'],['Jāpārspēj',points(most)]]:r.free?[['Brauc','divreiz pa '+DUEL.time/60+' min, ceļu izvēlas līderis'],['1. brauciens','kuru izlozē, tas ved un krāj punktus'],['2. brauciens','ved otrs un šos punktus dedzina'],['Kurš uzvar','otrs, ja sadedzina visus, citādi pirmais'],['Uzvar uzreiz','par '+DUEL.far+' m priekšā vai '+DUEL.hold+' s pēc apdzīšanas']]:[...(r.ground===PACKED_ICE?[...seasonal(e)?[['Gadalaiks','ziema, spēle pārslēdzas pati']]:[],['Apļi',r.laps+' × '+r.length/r.laps+' m'],['Trase',iceWidth+' m plata, malās kupenas'],['Saķere ar radzēm',percent(tyres.radzes.snow[PACKED_ICE]-1)]]:r.loose?[['Apļi',r.laps+(r===vecpilsRoute?', māla segums':', viss pa granti')]]:r.laps?[['Apļi',r.laps+', katrs '+r.length/r.laps+' m'],...e.type!=='izkrisana'?[]:[['Noteikums','katrā aplī izkrīt tas, kurš līniju šķērso pēdējais'],['Kurš uzvar','kas pēc '+r.laps+' apļiem paliek vienīgais']]]:[])]),...(isDrag(e)?[['Starts','turi rokasbremzi, atlaid pie zaļā'],['Apgriezieni','pirms starta ar gāzi turi zaļajā zonā'],['Pārnesumi','slēdz augšup zaļajā zonā ('+(onPad()?'RB':coarse?'poga ekrānā':'Q')+')'],['Noteikums','paliec labajā joslā']]:[]),...(s.best[e.id]?[[byPoints(e)?'Tavs rekords':'Tavs labākais laiks',result(e,s.best[e.id])]]:[]),]);
   $('introFacts').hidden=!$('introFacts').children.length;$('introBack').textContent=boss&&life.fight===boss?'Pārtraukt cīņu':'Atpakaļ';
   $('introWait').hidden=dark;$('introGo').hidden=!dark;
   $('ghostChoice').hidden=drift||!!r.free||!own()||!ghost.has(trace(e),car.kind,winter,r.length);$('ghostOn').checked=ghost.on;
-  getReady(e);panel('intro');const [g]=drift?r.grid():[],c=$('introMap'),box=c.parentElement;c.height=Math.round(840*Math.min(1,box.clientHeight/box.clientWidth||.476));map.sketch(c,r.p,g&&[g.x,g.z],true,r.free?r.start.dir:null);
+  $('introCar').hidden=!e.winter||life.cars.length<2;$('introAll').hidden=!e.winter||!host.crowd();$('introMore').hidden=$('introCar').hidden&&$('introAll').hidden;
+  if(seasonal(e))gridCars=[];else getReady(e); // the others are built after the change to winter
+  panel('intro');const [g]=drift?r.grid():[],c=$('introMap'),box=c.parentElement;c.height=Math.round(840*Math.min(1,box.clientHeight/box.clientWidth||.476));map.sketch(c,r.p,g&&[g.x,g.z],true,r.free?r.start.dir:null);
  }
  function start(e){
   if(!e.story&&!life.has(car.kind)){host.garage();return}
   if(e.night&&sky.night<DARK)return show(e);
   if(patrol.chasing){panel('');return notify('Vispirms tiec vaļā no policijas',3200)}
+  if(e.winter&&!shoeing()&&own())return studs(()=>{show(e);$('introGo').click()}); // the opponents come on the same tyres as he does
+  if(seasonal(e))return host.winterRace(e.id);
   const first=(BEFORE[e.id]||[]).filter(([,when])=>!s.wins[e.id]&&when(s)).map(([name])=>name);
   if(first.length&&host.act(first,()=>start(e)))return;
   launch(e);
  }
+ // --- before a race on the ice: with the studded tyres or without. `shoes`: what he has said about which car, {how: 'on' or 'off',kind}. It holds for the whole trip
+ // from another season, and for whoever drives in the winter anyway until the race is over. In summer they are never on the car, see tuned().
+ let shoes=null,answered=null;
+ const shoeing=()=>shoes?.kind===car.kind?shoes.how:null;
+ function shoe(how){shoes=how?{how,kind:car.kind}:null;life.unshod(how==='off'?car.kind:null);if(own())car.spec=life.spec(car.kind)}
+ /** Asks, and `then` goes on once he has answered. */
+ function studs(then){
+  const {price,snow}=tyres.radzes,has=own().radzes,poor=!has&&s.money<price,better=percent(snow[PACKED_ICE]-1);
+  answered=then;
+  $('studsSay').textContent='Radžotās ziemas riepas uz Gramzdas ledus tur par '+better.replace('+','')+' labāk. '+(winter&&!host.homeward()?'':'Kad atgriezīsies vasarā, tās noņemsies pašas.');
+  $('studsMoney').textContent=has?'Tev tās jau ir.':'Tev to vēl nav. Tās maksā '+euro(price)+' un paliek tavas. Makā ir '+euro(s.money)+'.';
+  $('studsNo').textContent='Braukt ar parastajām';$('studsGo').textContent=has?'Uzmontēt':poor?'Nepietiek naudas':'Nopirkt un uzmontēt';
+  $('studsGo').disabled=poor;$('studsGo').classList.toggle('gold',!poor);$('studsNo').classList.toggle('gold',poor);
+  panel('studs');
+ }
+ function answer(how){if(!answered)return;const then=answered;answered=null;shoe(how);panel('');then()}
+ $('studsNo').onclick=()=>answer('off');
+ $('studsGo').onclick=()=>{
+  if(!own().radzes){if(life.buyTyres(car.kind,'radzes')!=='ok')return;sound.cash();fit()}
+  answer('on');
+ };
  // Restart the active event directly, even if dawn has broken since the start.
  function launch(e){
-  boxes.cancel();starting=true;host.leave();starting=false;stop();
+  const worn=shoeing();boxes.cancel();starting=true;host.leave();starting=false;stop();if(worn)shoe(worn);
   event=e;finished=0;dropped=null;
   const r=route(e),snow=winter,level=e.story?undefined:host.level(); // the story goes its own way
   race=e.type==='drifts'?contest({id:e.id,snow,player:car,level}):r.free?leader({id:e.id,snow,player:car,level,entries:starters(e)}):newRace({id:e.id,route:r,snow,player:car,level,entries:starters(e)});
@@ -360,8 +385,8 @@ export function careerMode(host){
   // The last one ends in a scene, and nothing comes between it and the finish.
   if(pay.beat&&e.talk==='barons'&&host.act(AFTER.barons))return;
   if(result.won)sound.win();
-  asked=left||e;between(!!foe);$('resultsAgain').textContent=left?'Tagad '+typeName(left).toLowerCase():'Vēlreiz';$('resultsEvent').textContent=e.name+(bossOf(e)||e.type&&!e.name.startsWith(typeName(e))?' · '+typeName(e):'');$('resultsAgain').hidden=pay.beat;$('resultsGo').textContent=pay.car?'Saņemt atslēgas':pay.beat?'Saņemt balvu':foe?'Pārtraukt cīņu':'Braukt tālāk';
-  $('resultsTitle').textContent=pay.champion?'Priekules karalis!':result.won?'Uzvara!':run.foul?'Diskvalificēts':result.out?'Izkriti '+result.out+'. aplī':result.time||drift?result.place+'. vieta':'Neizdevās finišēt';
+  asked=left||e;between(!!foe);$('resultsAgain').textContent=left?'Tagad '+typeName(left).toLowerCase():'Vēlreiz';$('resultsEvent').textContent=e.name+(bossOf(e)||e.type&&!e.name.startsWith(typeName(e))?' · '+typeName(e):'');$('resultsAgain').hidden=pay.beat;$('resultsGo').textContent=pay.car?'Saņemt atslēgas':pay.beat?'Saņemt balvu':foe?'Pārtraukt cīņu':e.winter&&host.homeward()||'Braukt tālāk';
+  $('resultsTitle').textContent=pay.champion?kingOf(e)+'!':result.won?'Uzvara!':run.foul?'Diskvalificēts':result.out?'Izkriti '+result.out+'. aplī':result.time||drift?result.place+'. vieta':'Neizdevās finišēt';
   $('resultsSay').textContent=left?'Lai uzvarētu bosu, viņš jāpārspēj visās viņa trasēs.':run.foul==='start'?'Divreiz aizbrauci pirms zaļās gaismas.':run.foul?'Tu iebrauci pretinieka joslā. Dragā jāpaliek savā.':result.why==='far'&&!result.won?'Līderis atrāvās par '+DUEL.far+' m.':result.why==='passed'&&!result.won?'Tevi apdzina, un '+DUEL.hold+' sekundēs netiki atpakaļ priekšā.':result.why==='left'?'Laiks beidzās, un '+points(result.points)+' no '+result.most.toLocaleString('lv')+(result.won?' tev palika.':' palika nesadedzināti.'):pick(result.won?lines.win:lines.lose);
   $('resultsOrder').replaceChildren(...result.order.map((o,i)=>{
    const li=document.createElement('li'),name=document.createElement('span'),time=document.createElement('span');
@@ -381,8 +406,8 @@ export function careerMode(host){
   // A saved game may open directly on the prize presentation.
   if(e.wins&&!full&&!available(e.wins,true))return;
   if(e.wins&&!full)host.choose(e.wins);host.place({x:car.x,z:car.z,dir:car.dir});scene={e,open:null,lot,full};
-  $('winRank').textContent=life.done?'Priekules karalis':'Melnais saraksts · '+rank(e)+'. vieta ir tava';
-  $('winName').textContent=e.wins?nameOf(e.wins):lot?placeOf(lot).name:e.name+' ir pārspēts';$('winSay').textContent=(lot&&!e.wins?'Placis ir vaļā, tur var pirkt auto.':full?'Auto ir tavs, bet angārs pilns, pēc balvas nopērc vietu vai izvēlies, kuru auto pārdot.':e.wins?'Atslēgas tavas.':'Savu auto viņš neatdod, bet nauda jau ir tavā makā.')+(lot&&e.wins?' '+placeOf(lot).name+' arī ir vaļā.':'')+' Izvēlies vienu no divām balvām.';
+  $('winRank').textContent=rank(e)===1?kingOf(e):(e.town||'Melnais saraksts')+' · '+rank(e)+'. vieta ir tava';
+  $('winName').textContent=e.wins?nameOf(e.wins):lot?placeOf(lot).name:e.name+' ir pārspēts';$('winSay').textContent=(lot&&!e.wins?'Placis ir vaļā, tur var pirkt auto.':full?'Auto ir tavs, bet angārs pilns, pēc balvas nopērc vietu vai izvēlies, kuru auto pārdot.':e.wins?'Atslēgas tavas.':'Savu auto '+e.name+' neatdod, bet nauda jau ir tavā makā.')+(lot&&e.wins?' '+placeOf(lot).name+' arī ir vaļā.':'')+' Izvēlies vienu no divām balvām.';
   [...$('winCards').children].forEach((b,i)=>{b.disabled=false;b.className='';b.firstChild.textContent='?';b.lastChild.textContent='Slēgta balva';
    b.onclick=()=>{
     const r=life.choose(i);if(!r)return;scene.open=r;fit();sound.win();
@@ -430,6 +455,7 @@ export function careerMode(host){
    if(Math.abs(car.speed)>=.6)return notify('Vispirms apstājies');
    show(ring.event);street=true;return;
   }
+  if(!shop&&!race&&!test&&host.rest.near())return host.rest.start();
   if(!shop||race||test)return;
   if(patrol.chasing)return notify('Ne tagad, policija pakaļ!');
   if(Math.abs(car.speed)>=.6)return notify('Vispirms apstājies');
@@ -855,21 +881,22 @@ export function careerMode(host){
    if(old){$('dynoChange').hidden=false;$('dynoDiff').textContent=by(Math.round(test.ps)-old.ps)+' ZS · '+by(Math.round(test.nm)-old.nm)+' Nm'}
    life.measured(car.kind,test);
   }
-  $('dynoState').textContent={start:'Uzsilda',sweep:'Mēra',cut:life.spec(car.kind).engine.limiter.soft?'Ierobežotājs':'Hardcut!',coast:'Rezultāts',done:'Rezultāts'}[phase];
-  $('dynoPower').textContent=over?Math.round(test.kw)+' kW / '+Math.round(test.ps)+' ZS pie '+Math.round(test.rpm/10)*10:Math.round(now.kw)+' kW / '+Math.round(now.kw*1.35962)+' ZS';
-  $('dynoTorque').textContent=over?Math.round(test.nm)+' Nm pie '+Math.round(test.at/10)*10:Math.round(now.nm)+' Nm';
-  $('dynoRpm').parentElement.hidden=over;$('dynoRpm').textContent=String(Math.round(engine.rpm/10)*10);
-  graph();
+  write('dynoState',{start:'Uzsilda',sweep:'Mēra',cut:life.spec(car.kind).engine.limiter.soft?'Ierobežotājs':'Hardcut!',coast:'Rezultāts',done:'Rezultāts'}[phase]);
+  write('dynoPower',over?Math.round(test.kw)+' kW / '+Math.round(test.ps)+' ZS pie '+Math.round(test.rpm/10)*10:Math.round(now.kw)+' kW / '+Math.round(now.kw*1.35962)+' ZS');
+  write('dynoTorque',over?Math.round(test.nm)+' Nm pie '+Math.round(test.at/10)*10:Math.round(now.nm)+' Nm');
+  $('dynoRpm').parentElement.hidden=over;write('dynoRpm',Math.round(engine.rpm/10)*10);
+  // The result may stay on the screen for a minute: the graph is drawn only when it has something new.
+  if(test.shown!==phase+test.points.length){test.shown=phase+test.points.length;graph()}
  }
 
  // --- menus
  // The career is one screen after another: the blacklist, the chosen boss with his races. The workshops are a side step.
- let chosen=null,screen='list'; // the boss whose screen it is, and which one is open
+ const rows=new Map();let chosen=null,screen='list'; // the boss whose screen it is, and which one is open
  const prizeOf=e=>e.wins?nameOf(e.wins):lotOf(e)?placeOf(lotOf(e)).name:euro(rounds(e).reduce((sum,x)=>sum+x.prize,0));
  const before={boss:'list',races:'list',shops:'list'},titles={list:'Melnais saraksts',boss:'Izaicinājums',races:'Citas sacīkstes',shops:'Darbnīcas'};
  function leaf(to){
   screen=to;$('career').dataset.screen=to;$('careerTitle').textContent=titles[to];$('careerBack').hidden=!before[to];$('careerSide').scrollTop=0;
-  if(to==='list')$('blacklist').children[ladder.indexOf(chosen)].scrollIntoView({block:'nearest'});
+  if(to==='list')rows.get(chosen)?.scrollIntoView({block:'nearest'});
  }
  /** The races of no boss, from the list or from the screen of a boss who asks for them. */
  const races=from=>{before.races=from;leaf('races')};
@@ -884,14 +911,17 @@ export function careerMode(host){
   $('careerCar').textContent=[euro(s.money),player(),specs[car.kind]&&Math.round(peak(own()?life.spec(car.kind):specs[car.kind]).ps)+' ZS'].filter(Boolean).join(' · ');
   const t=own();
   $('careerParts').textContent=player()+(t?': '+percent(gain(t,specs[car.kind]))+' jaudas ('+[['turbo','turbīna','hibrids','hibrīdturbīna'],['sprauslas','sprauslas','lielsprauslas','lielās sprauslas'],['kompresors','kompresors']].filter(([id,,big])=>fits(car.kind,id)||big&&fits(car.kind,big)).map(([id,name,big,more])=>(t[big]?more+' ✓':name+' '+(t[id]?'✓':'–'))+', ').join('')+(t.stage2?'Stage 2 +'+t.stage2+' %':'čips '+(t.ecu?'+'+t.ecu+' %':'–'))+')':'')+(piped(own())?' · taisnais izpūtējs':'')+(t?.konuss?' · konusa filtrs':'')+(t?.pilnpiedzina?' · 4Motion'+(t.blokets?' 50/50':''):'')+(shed(t)?' · −'+shed(t)+' kg':'')+(t?.amortizatori?' · sporta piekare':t?.atsperes?' · sporta atsperes':'')+(t?.stabilizatori?' · stabilizatori':'')+(t?.kluci?' · sporta bremžu kluči':'')+(t?.bremzuDiski?' · lielie bremžu diski':'')+(t?.riepas?' · '+rubber[t.riepas].toLowerCase():'')+(t?.radzes?' · radžotās ziemas riepas':'');
-  $('quitRace').hidden=!race;$('blacklist').replaceChildren();$('shopList').replaceChildren();
-  for(const e of ladder){
+  $('quitRace').hidden=!race;$('blacklist').replaceChildren();rows.clear();$('shopList').replaceChildren();
+  let town='Priekule';
+  for(const e of shownTo(s.beaten)){
+   // Another town has its name above its bosses.
+   if(townOf(e)!==town){const h=document.createElement('h2');h.textContent=town=townOf(e);$('blacklist').append(h)}
    const i=ladder.indexOf(e),beaten=i<s.beaten,next=e===life.next(),b=document.createElement('button');
    for(const [tag,text] of [['i',rank(e)],['b',e.name],['span',beaten?'Pārspēts':'Balva: '+prizeOf(e)]]){const x=document.createElement(tag);x.textContent=text;b.append(x)}
    const {have,need,of}=life.asks(e);
    b.insertAdjacentHTML('beforeend','<div class="dots"><em>'+(of&&i<=s.beaten?have+' / '+of:next?have+' / '+need:'')+'</em><svg viewBox="0 0 24 24"><use href="#'+(beaten?'cup-icon':next?'flag-icon':'lock-icon')+'"/></svg></div>');
    b.classList.toggle('won',beaten);b.classList.toggle('next',next);b.classList.toggle('later',!beaten&&!next);
-   b.onclick=()=>{chosen=e;paintBoss();leaf('boss')};$('blacklist').append(b);
+   b.onclick=()=>{chosen=e;paintBoss();leaf('boss')};$('blacklist').append(b);rows.set(e,b);
   }
   for(const p of shops){
    const k=type(p),lot=lotAt(p),shut=lot&&!life.lotOpen(lot);
@@ -910,7 +940,7 @@ export function careerMode(host){
  /** The chosen boss: his own races on top, below them those that have to be won first and how many are. */
  function paintBoss(){
   const e=chosen,i=ladder.indexOf(e),next=e===life.next(),beaten=i<s.beaten,{have,need,of,left}=life.asks(e),his=rounds(e),done=his.filter(x=>life.won(x.id)).length;
-  [...$('blacklist').children].forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));
+  for(const [x,b] of rows)b.setAttribute('aria-pressed',String(x===e));
   $('bossRank').textContent=rank(e);$('nextTitle').textContent=e.name;$('bossCar').textContent=e.car+' · '+(e.likes?'specialitāte: '+e.likes:e.level);
   $('bossPrize').textContent=(beaten?'Pārspēts · balva: ':'Balva: ')+prizeOf(e);
   $('bossDone').textContent=done+' no '+his.length;$('bossDone').classList.toggle('all',done===his.length);
@@ -954,7 +984,10 @@ export function careerMode(host){
  // Cancel the tap's follow-up click so it cannot also press a button in the newly opened panel.
  $('prompt').addEventListener('touchstart',e=>{e.preventDefault();enter()},{passive:false});
  $('prompt').onclick=enter;$('dynoClose').onclick=endTest;
- $('introBack').onclick=()=>{const back=!street;panel('');if(back)toggle(true)};
+ /** After a race on the ice whoever came for it from another season goes back there. */
+ const goHome=()=>{if(!asked?.winter&&!host.away()||!host.homeward())return false;host.goHome();return true};
+ $('resultsGo').addEventListener('click',goHome);
+ $('introBack').onclick=()=>{const back=!street;panel('');if(!goHome()&&back)toggle(true)};
  $('ghostOn').onchange=()=>{ghost.on=$('ghostOn').checked};
  $('introGo').onclick=async()=>{
   // The player can press start faster than a slow connection can
@@ -970,9 +1003,10 @@ export function careerMode(host){
   }
   start(asked);
  };
+ $('introAll').onclick=()=>host.meet(asked.id);$('introCar').onclick=()=>{const e=asked;host.pickCar(()=>show(e))};
  $('introWait').onclick=()=>{if(life.wait(22.5).length)rotted=true;host.hour(s.hour);show(asked)};
  $('resultsAgain').onclick=()=>show(asked);$('resultsCareer').onclick=()=>{panel('');toggle()};
- $('quitRace').onclick=()=>{stop();panel('');notify('Sacīkste pārtraukta')};
+ $('quitRace').onclick=()=>{stop();panel('');if(!goHome())notify('Sacīkste pārtraukta')};
  addEventListener('pagehide',()=>life.flush());
 
  return {
@@ -988,7 +1022,7 @@ export function careerMode(host){
   /** Opens the screen of the career that `e` is on, for the guide of tour-mode.js. */
   reveal(e){const to=e.closest('[data-on]')?.dataset.on;if(to&&to!==screen)leaf(to);if(e.id==='events')$('racesHead').scrollIntoView({block:'start'})},
   /** Two short lines for the pause menu: who is next on the blacklist, and the car. */
-  get lines(){const e=life.next();return [e?life.ready?e.name+' tevi gaida!':rank(e)+'. vieta: '+e.name+' · '+life.asks(e).have+' / '+e.need.races:'Tu esi Priekules karalis',player()]},
+  get lines(){const e=life.next();return [e?life.ready?e.name+' tevi gaida!':(e.town?e.town+', ':'')+rank(e)+'. vieta: '+e.name+' · '+life.asks(e).have+' / '+e.need.races:'Tu esi '+kingOf(ladder.at(-1)),player()]},
   carStats(){
    const t=own(),spec=t?life.spec(car.kind):car.spec||specs[car.kind];
    $('carStats').hidden=!spec;if(!spec)return;
@@ -1065,6 +1099,14 @@ export function careerMode(host){
   reelOf(id){const e=ladder.find(e=>e.id===REELS[id]);return e&&(id==='pirma-vizite'?'pirmajā reizē pie Gata':Object.values(AFTER).some(l=>l.includes(id))?'pēc uzvaras pār '+(e.whom||e.name):'pirms izaicinājuma: '+e.name)},
   told:id=>id==='asas-riepas'||id==='hg'?false:id in REELS?ladder.findIndex(x=>x.id===REELS[id])<s.beaten:s.story>=2,
   prepare,rescue,fit,together,
+  /** The page has been loaded anew in winter for this race: straight to the grid. */
+  arrive(id,how){const e=events.find(e=>e.id===id);if(how)shoe(how);if(e&&!seasonal(e)){show(e);$('introGo').click()}},goHome,
+  /** The card of a race, when nobody else came along to it. */
+  offer(id){const e=events.find(e=>e.id===id);if(e)show(e)},
+  /** The question about the tyres for a race together, and what he has answered. */
+  studs(){if(own()&&!shoeing())studs(()=>{})},get shoes(){return shoeing()},shoe,
+  /** The race did not come about: whoever drives in the winter anyway has his studs back. */
+  unasked(){if(!host.homeward())shoe(null)},
   restartRace(){if(race&&!group&&!event.story)launch(event)},
   /** The numbers of those he races against together, or null. */
   get group(){return group?.race.group||null},quit:stop,garages:boxes.open,
@@ -1078,6 +1120,8 @@ export function careerMode(host){
   get parked(){return !!test||boxes.moving},
   /** Held on the brakes, as on the starting grid. */
   get held(){return !!scene||race?.state==='countdown'||!!race?.armed},
+  /** On the grid he may already rev the engine, but the car stays where it is until the start. */
+  get revs(){return !scene&&race?.state==='countdown'},
   /** A drag, where the player changes the gears himself. */
   /** The pedals of a rolling start, or null. */
   get rolling(){return race?.rolling||null},
@@ -1178,7 +1222,8 @@ export function careerMode(host){
    lock();shop=busy?null:box?.shop||nearShop(car.x,car.z)||!nearRace(car.x,car.z)&&barred()||null;
    const ok=ready();
    openRaces();{const near=known&&!shop?nearRace(car.x,car.z):null;ring=near&&spots.includes(near)?near:null}
-   const home=race?.state==='home';$('prompt').hidden=!home&&!ring&&(!shop||!!test);
+   const home=race?.state==='home',rest=!busy&&!test&&!shop&&!ring&&host.rest.near();$('prompt').hidden=!home&&!ring&&!rest&&(!shop||!!test);
+   if(rest){const still=Math.abs(car.speed)<.6;$('prompt').classList.toggle('far',!still);write('promptText',(still?'':'Apstājies · ')+host.rest.offer)}
    if(home){$('prompt').classList.remove('far');write('promptText','Negaidīt pārējos')}
    if(shop&&!test){$('prompt').classList.toggle('far',!ok);write('promptText',(ok?'':'Apstājies · ')+(box?.text||shop.name+(barred()?' · slēgts: uzvari '+whoOpens(shop):'')))}
    if(ring){const still=Math.abs(car.speed)<.6,{shut,event:e}=ring;$('prompt').classList.toggle('far',!still||shut);write('promptText',shut?e.name+' · atvērsies '+waits(e):(still?'':'Apstājies · ')+(e.ps?'Izaicināt '+e.whom+' · '+e.ps+' ZS · '+euro(s.wins[e.id]?e.again:e.prize):e.name))}

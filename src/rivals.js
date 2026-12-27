@@ -8,7 +8,7 @@ import {specs} from './specs.js';
 import {balance} from './balance.js';
 import {built,shod} from './boss-cars.js';
 import {tuned,tyres,peak} from './tuning.js';
-import {routes,ligoRoute,vecpilsRoute} from './routes.js';
+import {routes,ligoRoute,vecpilsRoute,iceRoute} from './routes.js';
 import {audi80r} from './spec-audi80.js';
 import {gripOn} from './dynamics.js';
 import {winter} from './season.js';
@@ -16,7 +16,7 @@ import {tree,gears,LIGHTS} from './drag.js';
 import {world,massOf,overlap,trade} from './contact.js';
 import {report} from './impacts.js';
 import {levelOf} from './difficulty.js';
-import {field,fit,rubber} from './field.js';
+import {field,fit,rubber,twins} from './field.js';
 import {racers} from './street-racers.js';
 const G=9.81,STEP=2,TICK=.01;
 const SIDE=1,ROUNDS=60,SPARE=.7,LOOSE=.35; // SIDE: metres from the middle of a car to the edge of the asphalt he leaves himself, SPARE that much more on the way in and out of a bend, LOOSE the same on gravel
@@ -44,6 +44,9 @@ export const bosses={
  arvids:{name:'Mārtiņš',car:'VW Golf 3',kind:'golf3t',pace:.66,slip:.10,miss:.42,bold:.1,plate:'MĀRTIŅŠ',livery:'arvids',real:true,tune:built.arvids},
  velta:{name:'Velta',car:'Volvo XC60 D4',kind:'xc60',pace:.68,slip:.09,miss:.36,bold:.15,plate:'VELTA',livery:'velta',real:true,tune:built.velta},
  barons:{name:'Barons',car:'Mercedes-Benz CLS 500',kind:'cls500',pace:.84,slip:.02,miss:.06,bold:.75,plate:'BARONS',livery:'barons',real:true,tune:built.barons},
+ ralfs:{name:'Ralfs',car:'BMW M4',kind:'m4',color:'#1c2b3a',pace:.84,slip:.02,miss:.06,bold:.75,plate:'RALFS',livery:'ralfs',real:true,tune:built.ralfs},
+ skaidrite:{name:'Skaidrīte',car:'Chevrolet Corvette C5 Z06',kind:'c5',color:'#6d1420',pace:.84,slip:.02,miss:.06,bold:.6,plate:'SKAIDRA',livery:'skaidrite',real:true,tune:built.skaidrite},
+ komandieris:{name:'Komandieris',car:'Mercedes-Benz G63 Brabus',kind:'g63',color:'#3a4030',pace:.84,slip:.02,miss:.06,bold:.8,plate:'VAIŅODE 1',livery:'komandieris',real:true,tune:built.komandieris},
  maiznieks:{name:'Maizes Aldis',kind:'t5',pace:.70,slip:.09,bold:.2,plate:'MAIZE'},
  lauksaimnieks:{name:'Uldis no Kalētiem',kind:'xc60',pace:.74,slip:.07,bold:.35,plate:'KALĒTI'},
  eduards:{name:'Eduards',car:'BMW E91',kind:'e91',color:'#5d6a72',pace:.62,slip:.10,bold:.3,plate:'EDUARDS',livery:'eduards',real:true,tune:built.eduards},
@@ -98,12 +101,13 @@ const events=[
  {id:'klavs',route:'klavs',rivals:['klavs']},
  {id:'gatis',route:'gatis',rivals:['gatis']},
  {id:'barons',route:'barons',rivals:['barons']},
+ ...['ralfs','skaidrite','komandieris'].map(id=>({id,route:id,rivals:[id]})),
  {id:'dzirnavas',route:'dzirnavas',rivals:['maiznieks','vietejais']},
  {id:'piecas',route:'piecas',rivals:['vietejais','liepajnieks'],night:true},
  {id:'kiwi',route:'kiwi',rivals:['maiznieks','lauksaimnieks']},
  {id:'uguns',route:'uguns',rivals:['lauksaimnieks','vietejais']},
  {id:'diena1',route:'diena1',rivals:['maiznieks','vietejais']},
- ...winter?[{id:'gramzda',track:routes.gramzda,rivals:['ilze','lauksaimnieks','maiznieks']}]:[],
+ {id:'gramzda',track:iceRoute,rivals:['ilze','lauksaimnieks','maiznieks'],alike:true},
  {id:'vecpils',track:vecpilsRoute,rivals:['lauksaimnieks','ilze','maiznieks']},
  {id:'diena2',route:'diena2',rivals:['lauksaimnieks','maiznieks']},
  {id:'nakts1',route:'nakts1',rivals:['vietejais','liepajnieks'],night:true},
@@ -116,12 +120,13 @@ const seconds=[
  {id:'arvids2',route:'arvids2',rivals:['arvids'],drag:true},
  {id:'velta2',route:'velta2',rivals:['velta']},
  {id:'eduards2',rivals:['eduards'],drift:true},
- {id:'anda2',route:'anda2',rivals:['anda'],drag:true},
+ {id:'anda2',rivals:['anda'],duel:true},
  {id:'dubults2',rivals:['eriks','tomass'],drift:true},
  {id:'ligo2',route:'ligo2',rivals:['ligonis'],drag:true},
  {id:'klavs2',rivals:['klavs'],drift:true},
  {id:'gatis2',route:'gatis2',rivals:['gatis'],drag:true},
- {id:'barons2',route:'barons2',rivals:['barons'],drag:true}
+ {id:'barons2',route:'barons2',rivals:['barons'],drag:true},
+ ...['ralfs','skaidrite','komandieris'].map(id=>({id:id+'2',route:id+'2',rivals:[id],drag:true}))
 ];
 /** Drags against strangers, among the ordinary races. */
 const strangers=[
@@ -144,9 +149,9 @@ const sliders=[
  {id:'drifts5',rivals:['marks','sintija','donats'],drift:true}
 ];
 /** And the radars, where the sum of the speeds counts. */
-const trapped=[{id:'radars1',route:'radars1',rivals:['ilze','ivo','zane']},{id:'radars2',route:'radars2',rivals:['ilze','ivo','zane']}];
+const trapped=[{id:'radars1',route:'radars1',rivals:['ilze','ivo','zane']},{id:'radars2',route:'radars2',rivals:['ilze','ivo','zane']},{id:'radars3',route:'radars3',rivals:['ilze','ivo','zane']}];
 /** The knock-out: `out`, the last one of every lap leaves the race. */
-const knockouts=[{id:'izkrit1',route:'izkrit1',rivals:['lauksaimnieks','ilze','maiznieks'],out:true},{id:'parka',route:'parka',rivals:['lauksaimnieks','ilze','maiznieks'],out:true}];
+const knockouts=[{id:'izkrit1',route:'izkrit1',rivals:['lauksaimnieks','ilze','maiznieks'],out:true},{id:'lauku',route:'lauku',rivals:['lauksaimnieks','ilze','ivo'],out:true},{id:'parka',route:'parka',rivals:['lauksaimnieks','ilze','maiznieks'],out:true}];
 /** Follow the leader: no route at all, see leader.js. */
 const duels=[{id:'lideris1',rivals:['zane'],duel:true}];
 events.push(...seconds,...strangers,...trapped,...knockouts,...street,...duels,...sliders,{id:'sakums',rivals:['spainis'],story:true,lead:6},{id:'ligo',rivals:['ligonis'],track:ligoRoute}); // lead: the Golf stands where film/scene02.js needs it
@@ -155,7 +160,7 @@ export const drags=events.filter(e=>e.drag).map(e=>e.route);
 /** Everything that is driven on a route; drift contests and duels have none. */
 export const races=events.filter(e=>!e.drift&&!e.story&&!e.track&&!e.duel);
 /** The courses of everything that is won on the road, for races of the players: all but the drags. A new race of the career is among them by itself. */
-export const circuits=events.filter(e=>!e.drag&&(e.track||e.route)).map(e=>e.track||routes[e.route]);
+export const circuits=events.filter(e=>!e.drag&&(e.track||e.route)&&(winter||e.track!==iceRoute)).map(e=>e.track||routes[e.route]);
 export const rivals=id=>{const e=events.find(e=>e.id===id);return e.rivals.map(key=>({id:key,...bosses[key],...e.drag&&dragCar(key)}))};
 /** What he brings to a drag when it is another car: `drag` above, as soon as the game has that car. */
 export const dragCar=id=>{const d=bosses[id].drag;return d&&d.kind in specs?d:null};
@@ -164,11 +169,11 @@ const guest=b=>!b.tune;
 /**
  * Everyone who starts in this race against the player's car as it is now, `spec`: the bosses as they are, the strangers in
  * cars that are about as quick, each with `kind`, `tune` and the tyres in `tune`. `turn` is how often the race has been won: after
- * every win they choose again. The same figures always give the same list. In a drift contest nobody comes without rear-wheel drive.
+ * every win they choose again. With `alike` they have his driven wheels and his horsepower, too. The same figures always give the same list. In a drift contest nobody comes without rear-wheel drive.
  */
 export function lineup(id,spec=specs.bmw,{snow=winter,turn=0}={}){
  const e=events.find(e=>e.id===id),all=rivals(id),guests=all.filter(guest);
- const cars=field(id,guests.map(b=>b.kind),spec,{drag:!!e.drag,snow,turn,only:e.drift?s=>s.drive==='rear'&&!s.coupling:null});
+ const cars=e.alike?twins(id,guests.length,spec,{snow,turn}):field(id,guests.map(b=>b.kind),spec,{drag:!!e.drag,snow,turn,only:e.drift?s=>s.drive==='rear'&&!s.coupling:null});
  return all.map(b=>{const i=guests.indexOf(b);return b.street?owner(b,spec,snow):i<0?b:{...b,kind:cars[i].kind,tune:cars[i].tune,equal:true}});
 }
 /** Somebody from beside the road in his own car, on the same kind of tyres as the player. */
@@ -295,7 +300,7 @@ function* plot(route){
  lines.set(route,{x,z,bend,low,high,cx,cz,off,corners});
 }
 /** What his tyres hold on the road of this race. */
-const holds=(spec,route,snow)=>route.loose?gripOn(spec.tyre,route.ground??1,snow):spec.tyre.grip*(snow?.46:1);
+const holds=(spec,route,snow,rough=route.loose)=>rough?gripOn(spec.tyre,route.ground??1,snow):spec.tyre.grip*(snow?.46:1);
 /**
  * Comeback: an opponent drives by how the player does. `push` begins while he is still a little ahead, so that he can
  * also overtake and get away, and grows to 1 when he is far behind and down to -1 when he is far ahead. He gets it back in his engine and his tyres, so his speed still comes
@@ -323,7 +328,8 @@ export function strengthen(spec){
 /** How fast each point may be taken, looking back from the corners to brake in time. */
 function limits(route,line,spec,driver,snow,random){
  // Past four fifths of the grip more courage mostly ends on the grass, so the boldest gain only a little there.
- const n=line.x.length,v=new Float64Array(n),dare=snow?driver.pace:Math.min(driver.pace,.8+(driver.pace-.8)*.3),mu=holds(spec,route,snow)*dare*(spec.drive==='front'?.88:1); // front drive pushes wide
+ const n=line.x.length,v=new Float64Array(n),dare=snow?driver.pace:Math.min(driver.pace,.8+(driver.pace-.8)*.3),on=rough=>holds(spec,route,snow,rough)*dare*(spec.drive==='front'?.88:1),mu=on(route.loose); // front drive pushes wide
+ const {rough}=route,soft=rough&&on(true),under=i=>rough?.[i]?soft:mu; // where the ground changes on the way, every point has its own
  const [knee,over]=route.loose?[38,.6]:[spec.drive==='front'?28:32,.5]; // m/s from which a bend is a fast sweep, and how much of the rest he dares
  let miss=1,inside=false;
  for(let i=0;i<n;i++){
@@ -332,16 +338,16 @@ function limits(route,line,spec,driver,snow,random){
   if(corner&&!inside)miss=1-driver.slip*(random()*1.5-.25);
   inside=corner;
   // In a fast sweep there is no time to correct anything, so there he leaves himself more.
-  const fast=Math.sqrt(mu*G/Math.max(k,.0008));
+  const fast=Math.sqrt(under(i)*G/Math.max(k,.0008));
   v[i]=Math.min(62,fast>knee?knee+(fast-knee)*over:fast)*(corner?miss:1);
  }
  // Tyres that already corner have less left for braking.
  // The Golf's light tail wants to overtake it, so it brakes earlier and in dabs.
  // On the brakes even a careful driver dares more than in a bend.
- const brake=mu*dare**-.5*G*((snow?.78:spec.drive==='front'?route.loose?.50:.47:.70)+(snow?0:.05*(driver.bold||0)));
+ const brake=(mu,loose)=>mu*dare**-.5*G*((snow?.78:spec.drive==='front'?loose?.50:.47:.70)+(snow?0:.05*(driver.bold||0))),firm=brake(mu,route.loose),crumbly=rough&&brake(soft,true);
  for(let i=n-2;i>=0;i--){
-  const used=Math.min(.92,v[i+1]**2*line.bend[i]/(mu*G));
-  v[i]=Math.min(v[i],Math.sqrt(v[i+1]**2+2*brake*Math.sqrt(1-used*used)*STEP));
+  const used=Math.min(.92,v[i+1]**2*line.bend[i]/(under(i)*G));
+  v[i]=Math.min(v[i],Math.sqrt(v[i+1]**2+2*(rough?.[i]?crumbly:firm)*Math.sqrt(1-used*used)*STEP));
  }
  return v;
 }
@@ -443,7 +449,7 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null}){
    // more lock with speed because the front slides out. When the tail steps out, or the
    // car turns faster than the circle asks, he steers against it.
    const L=spec.mass.length,tail=speed>3?car.slip:0,bend=2*Math.sin(clamp(angle-tail,-1.4,1.4))/d,angleWanted=Math.atan(bend*L)+bend*speed*speed*(snow?.004:.0022)+tail*(snow?.5:.4)-(speed>3?clamp((car.turn-bend*speed)*(snow?.14:.05+(route.loose?0:.006)*Math.max(0,speed-25)),-.25,.25):0);
-   const mu=holds(spec,route,snow),lock=Math.min(.61,L*mu*G/Math.max(1,speed*speed)+spec.tyre.front*(snow?1.4:1)*spec.steering.past);
+   const mu=holds(spec,route,snow,route.rough?.[i]||route.loose),lock=Math.min(.61,L*mu*G/Math.max(1,speed*speed)+spec.tyre.front*(snow?1.4:1)*spec.steering.past);
    const s=clamp(angleWanted/lock,-1,1);
    input.left=s<-.02?-s:0;input.right=s>.02?s:0;
    // Too far out in a bend: off the throttle until the car is back, or the way out of it ends on the grass.

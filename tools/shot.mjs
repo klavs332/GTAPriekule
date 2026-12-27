@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {wallImages} from './wall-images.mjs';
+import {gameThree} from './three-caches.mjs';
 
 const [entry,folder,...queries]=process.argv.slice(2);
 // Stay out of the way of whatever else is running on this computer. Child
@@ -22,13 +23,14 @@ for(let turns=Number(process.env.SHOT_TURNS||0),k=0;turns;k=(k+1)%turns){
   if(free){slot.unref();break}
   await new Promise(r=>setTimeout(r,300+Math.random()*400));
 }
-const flags=[queries.some(q=>/season=winter/.test(q))&&'ziema',queries.some(q=>/season=december/.test(q))&&'decembris',queries.some(q=>/season=rain/.test(q))&&'lietus',queries.some(q=>/season=[a-z]*poor/.test(q))&&'atrs',queries.some(q=>/season=[a-z]*light/.test(q))&&'viegls',queries.some(q=>/season=[a-z]*medium/.test(q))&&'videjs',queries.some(q=>/season=[a-z]*ultraplus/.test(q))?'ultraplus':queries.some(q=>/season=[a-z]*ultra/.test(q))&&'ultra'].filter(Boolean).join('&');
+const flags=[queries.some(q=>/season=winter/.test(q))&&'ziema',queries.some(q=>/season=december/.test(q))&&'decembris',queries.some(q=>/season=rain/.test(q))&&'lietus',queries.some(q=>/season=[a-z]*poor/.test(q))&&'atrs',queries.some(q=>/season=[a-z]*light/.test(q))&&'viegls',queries.some(q=>/season=[a-z]*medium/.test(q))&&'videjs',queries.some(q=>/season=[a-z]*full/.test(q))&&'pilns',queries.some(q=>/season=[a-z]*ultraplus/.test(q))?'ultraplus':queries.some(q=>/season=[a-z]*ultra/.test(q))&&'ultra'].filter(Boolean).join('&');
 const chrome=[process.env.CHROME,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','/opt/pw-browsers/chromium','/usr/bin/google-chrome'].find(p=>p&&fs.existsSync(p));
 fs.mkdirSync(folder,{recursive:true});
 const out=await build({stdin:{resolveDir:process.cwd(),contents:`
   import {render} from './${entry.replaceAll('\\','/')}';
   const queries=${JSON.stringify(queries)};
   const send=(path,body)=>fetch(path,{method:'POST',body});
+  fetch('/alive').catch(()=>{});
   (async()=>{
     for(const [i,q] of queries.entries()){
       const canvas=await render(new URLSearchParams(q));
@@ -36,18 +38,22 @@ const out=await build({stdin:{resolveDir:process.cwd(),contents:`
     }
     await send('/done','');
   })().catch(e=>send('/fail',String(e.stack||e)));
-`},define:wallImages(),bundle:true,write:false,format:'iife',target:'es2022',
+`},define:wallImages(),plugins:[{name:'three',setup:b=>b.onLoad({filter:/[\\/]three\.module\.js$/},a=>({resolveDir:path.dirname(a.path),contents:gameThree(fs.readFileSync(a.path,'utf8'))}))}],bundle:true,write:false,format:'iife',target:'es2022',
   loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary'}});
 const script=out.outputFiles[0].text;
 const started=Date.now();
 let child,profile=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-shot-'));
+let over=false;
 function finish(code,message){
+  if(over)return;over=true;
   console.log(message,((Date.now()-started)/1000).toFixed(1)+' s');
   child?.kill();
   setTimeout(()=>{try{fs.rmSync(profile,{recursive:true,force:true})}catch{}process.exit(code)},500);
 }
 const server=http.createServer((req,res)=>{
   if(req.method==='GET'){
+    // Atbilde nekad nenāk. Ja pārlūks lapu nogalina (parasti atmiņas dēļ), savienojums pārtrūkst, un nav jāgaida līdz SHOT_LIMIT.
+    if(req.url==='/alive'){res.on('close',()=>finish(1,'LAPA NOMIRA, visbiežāk pietrūka atmiņas'));return}
     if(req.url==='/page.js'){res.setHeader('content-type','text/javascript');return res.end(script)}
     if(req.url.startsWith('/page')){
       res.setHeader('content-type','text/html; charset=utf-8');

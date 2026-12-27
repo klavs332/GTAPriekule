@@ -7,8 +7,10 @@ import {plus} from './device.js';
 import {sky} from './night.js';
 
 // What it may cost. SIZE: pixels across one side. THINGS and REACH: how many things may be in the
-// mirror and how far away, in metres. EVERY: the least time between two sides, in seconds.
-const SIZE=plus?768:512,THINGS=plus?54:34,REACH=plus?125:100,EVERY=1/75;
+// mirror and how far away, in metres. EVERY and SLOW: the least and the longest time between two sides
+// while driving, in seconds. In between there is one for every STRIDE metres, so in town two frames share one.
+const SLOW=1/32,STRIDE=.45;
+const SIZE=512,THINGS=plus?54:34,REACH=plus?125:100,EVERY=1/75;
 // The driver sees only the bonnet and a few edges shine.
 const SEATED=1/32;
 const LAYER=7,FLOOR=8,EYE=1.05;
@@ -112,26 +114,31 @@ export function streetMirror(renderer,scene){
   streetFrom.value[1].copy(streetFrom.value[0]);streetFrom.value[0].copy(from);
   streetUniforms.streetNow.value=now.texture;streetUniforms.streetWas.value=was.texture;
  }
- let lastX=0,lastZ=0;
+ let lastX=0,lastZ=0,pace=0;
  return (body,dt=0,inside=false,interval=EVERY)=>{
   const {position:p}=body,known=streetFrom.value[0],distance=Math.hypot(p.x-known.x,p.z-known.z);
   // A fast car can travel over 25 m while the two cubes are being drawn.
   // Only a jump between frames should force six views at once in Ultra+.
   const jumped=plus?Math.hypot(p.x-lastX,p.z-lastZ)>25:distance>25;
+  if(dt>0)pace+=(Math.hypot(p.x-lastX,p.z-lastZ)/dt-pace)*Math.min(1,dt*4);
   lastX=p.x;lastZ=p.z;
   if(!streetUniforms.streetOn.value||jumped||Math.abs(sky.hour-hour)>.4){
    // Just set down here, or at another time of day: all six at once.
    hour=sky.hour;
    start(body);for(let k=0;k<6;k++)shoot(k);
-   swap();streetUniforms.streetOn.value=1;streetUniforms.streetOlder.value=older=0;start(body);return;
+   pace=0;swap();streetUniforms.streetOn.value=1;streetUniforms.streetOlder.value=older=0;start(body);return;
   }
   // A parked car sees hardly anything change.
+  interval=Math.max(interval,Math.min(SLOW,STRIDE/pace));
   if(inside)interval=Math.max(SEATED,interval);
   if(plus&&distance>12)interval=Math.min(interval,EVERY); // catch up at speed
-  wait+=dt;if(wait<(distance<.02?.12:interval))return;
+  if(distance<.02)interval=.12;
+  // The older cube fades in every frame, also in those without a side.
+  wait+=dt;older=Math.min(older,Math.max(0,1-(side+Math.min(1,wait/interval))/6));
+  streetUniforms.streetOlder.value=older;
+  if(wait<interval)return;
   wait=0;
   shoot(side++);
-  older=Math.max(0,older-1/6);
   if(side===6){swap();older=1;hour=sky.hour;start(body)}
   streetUniforms.streetOlder.value=older;
  };

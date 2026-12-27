@@ -20,7 +20,7 @@
 // Without one (Linux) the processor draws a small picture, so there the frames a second mean nothing. Use
 // PROFILE=1 there: milliseconds of the game's own code in a frame, bytes it allocates, memory and loading.
 // Every frame then counts as 1/60 s, so SECONDS=10 is 600 frames and takes a minute or two (LIMIT=300).
-import {build} from 'esbuild';
+import {build,stop} from 'esbuild';
 import {spawn} from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -50,6 +50,7 @@ const out=await build({entryPoints:['src/game.js'],define:wallImages(),bundle:tr
     const those='const around=()=>';if(!s.includes(those))throw Error('fps.mjs: '+those+' is gone from game.js');
     return {contents:"import {route as pilotRoute} from './town.js';"+s.replace(mark,(process.env.GL?'window.__watch?.(world);':'')+'if(window.__go){window.__late=(window.__late||0)+(world.near===false);window.__away=Math.max(window.__away||0,world.pages?.state.away||0)}'+'window.__pilot(now);'+mark).replace(those,process.env.PLAYERS?'window.__peer=id=>world.peer(id);'+those+'window.__others?window.__others():':those)+pilot,loader:'js'}})}]});
 const html=fs.readFileSync('src/index.html','utf8').replace('/*CSS*/',()=>fs.readFileSync('src/style.css','utf8')).replace('/*GAME*/',()=>out.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
+stop(); // it keeps 1-2 GB, which the page needs
 if(process.env.ALONE!=='0')await turn();
 const server=http.createServer((q,r)=>{r.setHeader('content-type','text/html; charset=utf-8');r.end(q.url.startsWith('/page')?html:'')});await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-fps-'));
@@ -60,11 +61,11 @@ async function end(code){child.kill();server.closeAllConnections();server.close(
 setTimeout(()=>{console.log('TIMEOUT');end(1)},Number(process.env.LIMIT||150)*1000).unref();
 const address=await new Promise(ok=>{let s='';child.stderr.on('data',d=>{s+=d;const m=/ws:\/\/\S+/.exec(s);if(m)ok(m[0])})});
 const ws=new WebSocket(address);await new Promise(r=>ws.onopen=r);
-let id=0;const calls=new Map();ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id)calls.get(m.id)(m.result??m.error)};
+let id=0;const calls=new Map();ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.method==='Inspector.targetCrashed'){console.log('LAPA NOMIRA, visbiežāk pietrūka atmiņas');end(1)}else if(m.id)calls.get(m.id)(m.result??m.error)};
 const call=(method,params={},sessionId)=>new Promise(ok=>{calls.set(++id,ok);ws.send(JSON.stringify({id,method,params,sessionId}))});
 const {targetId}=await call('Target.createTarget',{url:'about:blank'}),{sessionId}=await call('Target.attachToTarget',{targetId,flatten:true});
 const c=(m,p)=>call(m,p,sessionId),js=async e=>(await c('Runtime.evaluate',{expression:e,returnByValue:true,awaitPromise:true}))?.result?.value;
-await c('Page.enable');
+await c('Page.enable');await c('Inspector.enable');
 await c('Emulation.setDeviceMetricsOverride',phone?{width:844,height:390,deviceScaleFactor:software?.5:3,mobile:true}:{width:software?480:1600,height:software?270:900,deviceScaleFactor:1,mobile:false});
 if(phone)await c('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
 if(phone&&!software)await c('Emulation.setCPUThrottlingRate',{rate:4});

@@ -103,7 +103,7 @@
   <button id="pause" title="Izvēlne (Esc)" aria-label="Pauze un izvēlne"><svg><use href="#pause-icon"/></svg></button>
  </nav>
  <div id="haze" hidden></div>
- <div id="wallet"><b id="money"></b><span id="time"></span><small id="fps" hidden></small><button id="live" class="live" title="Kas tagad spēlē (Tab)" aria-expanded="false" aria-controls="who" hidden></button><button id="catsButton" class="live" title="Čats ar visiem (Enter)" aria-label="Čats ar visiem" aria-expanded="false" aria-controls="cats" hidden><svg><use href="#talk-icon"/></svg><i id="catsNew"></i></button><div id="fpsPanel" hidden><b id="fpsNow"></b><dl><div><dt>10 % zemākie</dt><dd id="fpsLow10">–</dd></div><div><dt>1 % zemākie</dt><dd id="fpsLow1">–</dd></div><div><dt>Kadrs</dt><dd id="fpsTime">–</dd></div><div><dt>Garākais</dt><dd id="fpsLongest">–</dd></div></dl><div class="fpsPlot"><canvas id="fpsGraph" width="540" height="150"></canvas><i>33 ms</i><i>17 ms</i></div></div></div>
+ <div id="wallet"><b id="money"></b><span id="time"></span><small id="fps" hidden></small><button id="live" class="live" title="Kas tagad spēlē (Tab)" aria-expanded="false" aria-controls="who" hidden></button><button id="voiceMute" hidden title="Izslēgt mikrofonu"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3"/></svg></button><button id="catsButton" class="live" title="Čats ar visiem (Enter)" aria-label="Čats ar visiem" aria-expanded="false" aria-controls="cats" hidden><svg><use href="#talk-icon"/></svg><i id="catsNew"></i></button><div id="fpsPanel" hidden><b id="fpsNow"></b><dl><div><dt>10 % zemākie</dt><dd id="fpsLow10">–</dd></div><div><dt>1 % zemākie</dt><dd id="fpsLow1">–</dd></div><div><dt>Kadrs</dt><dd id="fpsTime">–</dd></div><div><dt>Garākais</dt><dd id="fpsLongest">–</dd></div></dl><div class="fpsPlot"><canvas id="fpsGraph" width="540" height="150"></canvas><i>33 ms</i><i>17 ms</i></div></div></div>
  <div id="pace">
   <div id="bend" hidden><svg id="bendIcon" viewBox="0 0 48 48" aria-hidden="true"><path id="bendArrow"/></svg><div><strong><span id="bendBrake" hidden>Bremzē pēc </span><b id="bendLeft"></b></strong><span id="bendText"></span></div></div>
   <div id="clock" hidden><span id="lap"></span><strong id="timer"></strong><small id="record"></small></div>
@@ -157,6 +157,7 @@
  </div>
  <div id="cats" hidden role="region" aria-label="Čats ar visiem">
   <div class="catsTop"><b>Čats ar visiem</b><button id="catsQuiet"></button><button id="catsClose" aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+  <div class="catsTop voiceBar"><span id="voiceState">Balss čats visam serverim</span><button id="voiceListen">Klausīties</button><button id="voiceTalk">Runāt</button></div>
   <ol id="catsRows" aria-live="polite"></ol>
   <form id="catsForm"><input id="catsInput" maxlength="160" autocomplete="off" enterkeyhint="send" placeholder="Raksti visiem" aria-label="Ziņa visiem"><button class="gold">Sūtīt</button></form>
  </div>
@@ -543,9 +544,20 @@
    <div id="introVersus"></div>
    <div id="introTrack"><p><b id="introCourse"></b><span id="introLength"></span></p><div><canvas id="introMap" width="840" height="400" aria-label="Trase"></canvas></div></div>
    <div id="introPrize"><svg><use href="#cup-icon"/></svg><b id="introWin"></b><small id="introGet"></small><em id="introPay"></em></div>
+   <div id="introMore" hidden><button id="introCar"><svg><use href="#car-icon"/></svg><span>Izvēlēties auto</span></button><button id="introAll"><svg><use href="#people-icon"/></svg><span>Aicināt visus</span></button></div>
    <dl id="introFacts"></dl>
    <label id="ghostChoice" hidden><input type="checkbox" id="ghostOn"> Braukt pret savu labāko braucienu</label>
    <div class="actions"><button id="introBack">Atpakaļ</button><button id="introWait" class="gold">Pagaidīt līdz naktij</button><button id="introGo" class="gold">Uz startu</button></div>
+ </div>
+ <div id="carPick" hidden class="card">
+   <div class="head"><div><div class="city" id="carPickFor"></div><h1>Izvēlies auto</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div id="carRows" class="choice"></div>
+ </div>
+ <div id="studs" hidden class="card">
+   <div class="head"><div><div class="city">Gramzdas ledus aplis</div><h1>Uzmontēt ziemenes?</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <p id="studsSay"></p>
+   <p id="studsMoney"></p>
+   <div class="actions"><button id="studsNo"></button><button id="studsGo" class="gold"></button></div>
  </div>
  <div id="shop" hidden class="card">
    <div class="head"><div><div class="city" id="shopKind"></div><h1 id="shopName"></h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>

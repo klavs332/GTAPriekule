@@ -168,6 +168,11 @@ town.roads.push({i:-2,k:'service',w:3.7,name:'',ref:'',circle:false,dirt:false,b
  r.whole=r.p;town.roads.push({...r,i:-4,dirt:false,p:[r.p[0],edge]});r.p=[edge,...r.p.slice(1)];
  path.p=[...path.p.slice(0,-1),[472,-213.75]];
 }
+{ // The old Bunka road is gravel only up to the way from the roundabout: the last 17 m to Liepājas iela are asphalt,
+ // or no race could come into the town here.
+ const r=town.roads.find(r=>r.i===115791626&&r.p.some(p=>p[0]===-1032.79)),k=r.p.findIndex(p=>p[0]===-1032.79);
+ town.roads.push({...r,i:-5,dirt:false,p:r.p.slice(k)});r.p=r.p.slice(0,k+1);
+}
 for(const b of town.buildings){
  b.survey=facadeSurvey[b.i]||b.survey||{role:'public',vzd:true};
  b.entry=entrances[b.i];b.stacks=chimneys[b.i];b.visual=extraPhotos[b.i]||corridorPhotos[b.i]||visualMatches[b.i];
@@ -250,8 +255,10 @@ const poolsAtLigo=(x,z)=>x>1990&&x<2260&&z<-1380&&z>-1560&&pools.some(p=>inside(
 // along z they are gravel. The races were balanced on asphalt, so the streets they run on keep its grip,
 // and so do two gravel drives at the corners of Dambja iela and Dzirnavu iela, which the racing line cuts.
 const RACED=new Set([251816335,970020177,1209153224,251816347,251816372,251816377,251816383,683805939,873164210,873164211,873164212,873164213,873164214,873164215,912168646,912168649,944265919,1315470131]);
+// The paved streets of the bosses in Vaiņode: a gravel street that joins or crosses them takes none of their grip.
+const FIRM=new Set([117791511,753713574,170358020,170648831,922888556,251736440,873181672,170327646,753713575,859595977]);
 for(const r of roads){
- r.raced=RACED.has(r.i);
+ r.raced=RACED.has(r.i);r.firm=FIRM.has(r.i);
  if(!r.name||r.outside||r.k==='raceway')continue;
  const street=streetStyle(r.name),style={...street,...street.sections?.[r.i]},{gravelNorth:north,gravelSouth:south}=style;
  if(r.w<3.4&&!style.track)continue;
@@ -667,6 +674,7 @@ function groundAt(x,z,r,d){
   const hard=bend?.roads.find(s=>s.raced)||(bend?null:r.raced&&r)||hardBy(x,z)?.r;
   if(hard){type=0;if(!looseAt(hard,z))look=0}
  }
+ if(type===1&&lanes.at(x,z).some(s=>s.r.firm&&dist2(x,z,s)<(s.r.w/2)**2))type=0;
  return type+8*look;
 }
 /** `type` is what the wheels feel. `look` is what lies there to the eye: gravel also on the unpaved streets of the races. */

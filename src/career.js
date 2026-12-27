@@ -36,9 +36,10 @@ export const MIDDLE={prize:350,again:250,lost:40};
 const TEST=100000; // euros of a career that starts further on, for trying things out
 const S4='s4' in specs; // until the Audi is in the game Gatis gives his Golf
 /**
- * The blacklist: bosses in this order, the last one is number 1. A boss races only someone
+ * The blacklist: bosses in this order, the last one of every town is number 1. Those with a `town` come after all of Priekule,
+ * in the strongest cars there are, and are not shown before, see `townOf` and `shownTo`. A boss races only someone
  * who has beaten the one before and since then won as many ordinary races as `need` says. A boss with races of his own, those
- * with `by`, wants `need.races` different ones of them, any, and no other race counts for him. So far only Mārtiņš, Velta and Eduards have them. His id is still `arvids`, his name before: saved games, records and ghosts know him by it.
+ * with `by`, wants `need.races` different ones of them, any, and no other race counts for him. So far only Mārtiņš, Velta, Eduards and Anda have them. His id is still `arvids`, his name before: saved games, records and ghosts know him by it.
  * Beating him wins a car, `wins`, with what he had done
  * to it, `tuned`, or opens a car lot, see lots.js, and Gatis does both. Only E.Z and Klāvs have neither: they pay more. `whom` is his name as the object of "beat".
  * Ordinary races open along the way (`after` = bosses beaten) unless ALL_OPEN, those with `night` run only
@@ -49,12 +50,15 @@ const calendar=[
  {id:'arvids',boss:true,place:10,name:'Mārtiņš',whom:'Mārtiņu',car:'VW Golf 3',likes:'Drags',need:{races:2},type:'sprints',level:'Iesācējam',talk:'arvids',prize:400,again:160},
  {id:'velta',boss:true,place:9,name:'Velta',whom:'Veltu',car:'Volvo XC60 D4',wins:'xc60',likes:'Apļi',need:{races:3},type:'sprints',level:'Viegls',talk:'velta',prize:500,again:180},
  {id:'eduards',boss:true,place:8,name:'Eduards',whom:'Eduardu',car:'BMW E91',likes:'Radari',need:{races:3},type:'radars',level:'Vidējs',talk:'eduards',prize:600,again:220},
- {id:'anda',boss:true,name:'Anda',whom:'Andu',wins:'audi80',tuned:given('anda'),need:{races:2},car:'Audi 80 quattro',level:'Vidējs',talk:'anda',prize:800,again:280},
+ {id:'anda',boss:true,name:'Anda',whom:'Andu',place:7,wins:'audi80',tuned:given('anda'),likes:'Duelis',need:{races:3},type:'sprints',car:'Audi 80 quattro',level:'Vidējs',talk:'anda',prize:800,again:280},
  {id:'dubults',boss:true,name:'Ēriks un Tomass',whom:'Ēriku un Tomasu',wins:'e46t',tuned:given('tomass'),need:{races:2},car:'BMW E91 un melns BMW E46 universālis',level:'Vidējs · jāpārspēj abi',talk:'dubults',prize:1000,again:350},
  {id:'ligo',boss:true,name:'E.Z',whom:'E.Z',need:{races:2},car:'Audi 80 quattro 2.2 turbo',level:'Grūts · 3 apļi pa granti',talk:'ligo',prize:3000,again:700},
  {id:'gatis',boss:true,name:'Gatis',whom:'Gati',wins:S4?'s4':'golf',tuned:{turbo:true,sprauslas:true,ecu:15},need:{races:3},car:'Golf 4 1.9 TDI',level:'Grūtākais no visiem',first:'drags',talk:'gatis',prize:1500,again:500},
  {id:'klavs',boss:true,name:'Klāvs',whom:'Klāvu',need:{races:3},car:'BMW E46',level:'Ļoti grūts',talk:'klavs',prize:4000,again:900},
- {id:'barons',boss:true,name:'Barons',whom:'Baronu',car:'Mercedes-Benz CLS 500',wins:'cls500',tuned:given('barons'),need:{races:3},level:'Pēdējais',talk:'barons',prize:6000,again:1200},
+ {id:'barons',boss:true,name:'Barons',whom:'Baronu',car:'Mercedes-Benz CLS 500',wins:'cls500',tuned:given('barons'),need:{races:3},level:'Pēdējais Priekulē',talk:'barons',prize:6000,again:1200},
+ {id:'ralfs',boss:true,town:'Vaiņode',name:'Ralfs',whom:'Ralfu',car:'BMW M4',need:{races:3},type:'aplis',level:'Vaiņode · ļoti grūts',talk:'ralfs',prize:5000,again:1000},
+ {id:'skaidrite',boss:true,town:'Vaiņode',name:'Skaidrīte',whom:'Skaidrīti',car:'Chevrolet Corvette C5 Z06',need:{races:3},level:'Vaiņode · ļoti grūts',talk:'skaidrite',prize:6500,again:1200},
+ {id:'komandieris',boss:true,town:'Vaiņode',name:'Komandieris',whom:'Komandieri',car:'Mercedes-Benz G63 Brabus',need:{races:3},level:'Vaiņode · pēdējais',talk:'komandieris',prize:9000,again:1500},
  {id:'arvids-drags1',by:'arvids',type:'drags',name:'Drags 1',level:'Dienā un naktī',talk:'dragi',after:0,prize:250,again:170,lost:35},
  {id:'arvids-drags3',by:'arvids',type:'drags',night:true,name:'Drags 3',level:'Nakts · nelegāli',talk:'dragi',after:0,prize:300,again:190,lost:35},
  {id:'dzirnavas',by:'arvids',type:'sprints',name:'Dzirnavu līkumi',level:'Dienā un naktī',talk:'diena',after:0,prize:350,again:230,lost:40},
@@ -64,8 +68,12 @@ const calendar=[
  {id:'radars1',by:'eduards',type:'radars',name:'Radaru skrējiens',level:'Dienā un naktī',talk:'radari',after:0,prize:450,again:270,lost:45},
  {id:'uguns',by:'eduards',type:'sprints',name:'Uguns līkumi',level:'Dienā un naktī',talk:'diena',after:0,prize:400,again:250,lost:40},
  {id:'drifts1',by:'eduards',type:'drifts',name:'Drifts 1',level:'Dienā un naktī',talk:'drifti',after:0,prize:350,again:210,lost:40},
+ {id:'lideris1',by:'anda',type:'lideris',name:'Līdera duelis 1',level:'Divi auto, trases nav · dienā un naktī',talk:'lideris',after:0,prize:500,again:300,lost:50},
+ {id:'lauku',by:'anda',type:'izkrisana',name:'Brīvības kvartāls',level:'3 apļi · dienā un naktī',talk:'izkrisana',after:0,prize:400,again:250,lost:40},
+ {id:'radars3',by:'anda',type:'radars',name:'Līkumu radari',level:'Dienā un naktī',talk:'radari',after:0,prize:500,again:300,lost:50},
+ {id:'drifts2',by:'anda',type:'drifts',night:true,name:'Drifts 2',level:'Nakts · nelegāli',talk:'drifti',after:0,prize:450,again:260,lost:45},
  {id:'diena1',name:'Pirmais izaicinājums',level:'Dienā un naktī',talk:'diena',after:0,prize:250,again:200,lost:40},
- {id:'gramzda',type:'aplis',winter:true,name:'Gramzdas ledus aplis',level:'3 apļi pa ledu · tikai ziemā',talk:'diena',after:0,prize:450,again:300,lost:50},
+ {id:'gramzda',type:'aplis',winter:true,name:'Gramzdas ledus aplis',level:'3 apļi pa ledu · ziemā',talk:'diena',after:0,prize:450,again:300,lost:50},
  {id:'vecpils',type:'aplis',name:'Vecpils autokross',level:'3 apļi pa mālu',away:true,talk:'diena',after:0,prize:450,again:300,lost:50},
  {id:'diena2',name:'Dienvidu izrāviens',level:'Dienā un naktī',talk:'diena',after:2,prize:450,again:300,lost:50},
  {id:'nakts1',night:true,name:'Pusnakts sprints',level:'Nakts · nelegāli',talk:'nakts',after:1,prize:350,again:250,lost:40},
@@ -78,18 +86,18 @@ const calendar=[
  {id:'drags5',type:'drags',name:'Pēdējā taisne',level:'Drags · dienā un naktī',talk:'dragi',after:7,prize:900,again:450,lost:80},
  {id:'radars2',type:'radars',name:'Radaru skrējiens (R)',level:'Radari · dienā un naktī · pretējā virzienā',talk:'radari',after:0,prize:350,again:230,lost:40},
  {id:'izkrit1',type:'izkrisana',name:'Pēdējais paliek ārā',level:'Izkrišana · dienā un naktī',talk:'izkrisana',after:0,prize:300,again:200,lost:40},
- {id:'lideris1',type:'lideris',name:'Līdera duelis',level:'Divi auto, trases nav · dienā un naktī',talk:'lideris',after:0,prize:350,again:230,lost:40},
- {id:'drifts2',type:'drifts',night:true,name:'Melnais astotnieks',level:'Drifts · nakts',talk:'drifti',after:1,prize:350,again:200,lost:40},
  {id:'drifts3',type:'drifts',name:'Līkloču duelis',level:'Drifts · dienā un naktī',talk:'drifti',after:3,prize:500,again:270,lost:50},
  {id:'drifts4',type:'drifts',night:true,name:'Tumsas zona',level:'Drifts · nakts',talk:'drifti',after:5,prize:700,again:360,lost:65},
  {id:'drifts5',type:'drifts',name:'Lielais fināls',level:'Drifts · jāpārspēj visi trīs',talk:'drifti',after:7,prize:1000,again:480,lost:85},
  ...racers.map(({id,name,whom,ps,prize,again,by,track})=>({id,...by&&{by},type:'ielas',name:track||name,whom,ps,level:(track?name:'Ielas drags')+' · dienā un naktī',talk:'ielas',after:0,prize,again,lost:PAY.lost}))
 ];
-export const events=calendar.filter(e=>!e.winter||winter);
+export const events=calendar;
+/** A race for the other season: it waits in summer, too, and whoever starts it is taken to the winter, see winterRace() in game.js. */
+export const seasonal=e=>!!e.winter&&!winter;
 if(ALL_OPEN)for(const e of events)if(e.after)for(const k in MIDDLE)e[k]=Math.min(e[k],MIDDLE[k]);
-/** The second race of each boss. Those with a BMW drift, the others run a drag. */
-const seconds={arvids:['drags',200,80],velta:['aplis',250,90],eduards:['drifts',300,110],anda:['drags',400,140],dubults:['drifts',500,170],ligo:['drags',600,200],
- gatis:['drags',750,250],klavs:['drifts',1500,400],barons:['drags',2500,550]};
+/** The second race of each boss. Those with a BMW drift, Anda is followed without a course, most others run a drag. */
+const seconds={arvids:['drags',200,80],velta:['aplis',250,90],eduards:['drifts',300,110],anda:['lideris',400,140],dubults:['drifts',500,170],ligo:['drags',600,200],
+ gatis:['drags',750,250],klavs:['drifts',1500,400],barons:['drags',2500,550],ralfs:['drags',2500,500],skaidrite:['drags',3000,600],komandieris:['drags',5000,800]};
 // A drift pays, on snow and on a dry road, one euro for this many points, `DRIFT.most` at the best. What was
 // earned today counts against it, so a whole day of sliding stays below `DRIFT.day`.
 const KNOCK=.4; // seconds in which one crash counts once, by its hardest blow
@@ -106,7 +114,7 @@ for(const e of ladder){
 }
 /** All races of a boss in the order they are driven, however many: the course through the town first unless he wants it otherwise. */
 export const rounds=boss=>{const all=[boss,boss.second,...boss.more||[]],a=boss.first&&all.find(e=>e.type===boss.first);return a?[a,...all.filter(e=>e!==a)]:all};
-export const typeName=e=>e.by&&e.type==='ielas'?'Drags':({aplis:'Apļi',drags:'Drags',drifts:'Drifts',radars:'Radari',izkrisana:'Izkrišana',lideris:'Seko līderim',ielas:'Ielas drags'})[e.type]||(e.id==='ligo'?'Apļi':'Sprints');
+export const typeName=e=>e.by&&e.type==='ielas'?'Drags':({aplis:'Apļi',drags:'Drags',drifts:'Drifts',radars:'Radari',izkrisana:'Izkrišana',lideris:'Duelis',ielas:'Ielas drags'})[e.type]||(e.id==='ligo'?'Apļi':'Sprints');
 /** The ordinary races that belong to this boss alone. Empty for one who takes any. */
 export const racesOf=boss=>events.filter(e=>e.by===boss.id);
 /** Races anyone's win counts for who has none of his own. */
@@ -115,12 +123,15 @@ export const common=e=>!e.boss&&!e.by&&e.type!=='ielas';
 export const isDrag=e=>e.type==='drags'||e.type==='ielas';
 /** Races won by points, where more is better, and not by time. */
 export const byPoints=e=>e.type==='drifts'||e.type==='radars';
-// Keep seasonal results in the save even when the race is unavailable.
 const all=()=>[...calendar,...ladder.flatMap(e=>rounds(e).filter(r=>r!==e))],find=id=>all().find(e=>e.id===id);
 /** Whose race this is, or undefined for an ordinary one. */
 export const bossOf=e=>e.boss?e:ladder.find(b=>b.id===e.of);
-/** Number on the blacklist, 1 for the last boss. `place` is a number of his own: Mārtiņš is tenth, Velta ninth and Eduards eighth, and the seventh is free for now. */
-export const rank=e=>e.place||ladder.length-ladder.indexOf(e);
+/** The town whose list a boss is on, those of one town, and what whoever has beaten them all is called. */
+export const townOf=e=>e.town||'Priekule',townsmen=town=>ladder.filter(e=>townOf(e)===town),kingOf=e=>({Priekule:'Priekules',Vaiņode:'Vaiņodes'})[townOf(e)]+' karalis';
+/** The bosses a player with so many beaten knows of: the next town shows up when the one before is done. */
+export const shownTo=beaten=>ladder.filter(e=>beaten>=ladder.indexOf(townsmen(townOf(e))[0]));
+/** Number on the blacklist of his town, 1 for the last boss. `place` is a number of his own: Mārtiņš is tenth, Velta ninth, Eduards eighth and Anda seventh, and the sixth is free for now. */
+export const rank=e=>{const list=townsmen(townOf(e));return e.place||list.length-list.indexOf(e)};
 /** The car lots, without the cars that can only be won. */
 export const lots=plans.map(l=>({...l,cars:l.cars.filter(c=>!ladder.some(e=>e.wins===c.kind))}));
 /** The lot this boss opens, undefined when he opens none, and the one that sells this car. */
@@ -154,8 +165,8 @@ const RED='classic',REFUND=700;
 // Before version 3 every boss gave his car, Klāvs came before Gatis and the Bora was free. Before
 // version 2 the first two bosses were missing. Such a save keeps every car and every boss.
 // Before version 6 Mārtiņš took any ordinary race and drove on other roads: whoever had won one may still race him, and only the old times are gone.
-// Before version 7 the same goes for Velta, and before version 8 for Eduards, who wanted two. His old times would count as points now.
-const VERSION=8,EIGHT=8,SEVEN=7,ANDA=3,EZ=5,BEFORE=[RED,'xc60','e91','e46t','bmw','golf','cls500'];
+// Before version 7 the same goes for Velta, and before version 8 for Eduards, who wanted two. His old times would count as points now. Before version 9 it goes for Anda, who wanted two as well.
+const VERSION=9,EIGHT=8,SEVEN=7,ANDA=3,EZ=5,BEFORE=[RED,'xc60','e91','e46t','bmw','golf','cls500'];
 /** {beaten,owned,red,anda,ez,klavs,golf} of a stored career; `red`: had the red coupe; `klavs`: beaten, but Gatis comes first now; `golf`: Gatis' own, to be fitted. */
 function reached(old){
  const red=[old.owned].flat().includes(RED);
@@ -185,8 +196,8 @@ function sheet(r){
 }
 
 /**
- * The text of a new career. 0 is the real beginning; the rest is for testing: 1 to 9 stand
- * right before that boss with everything he asks for done, 10 has beaten them all.
+ * The text of a new career. 0 is the real beginning; the rest is for testing: 1 to 12 stand
+ * right before that boss with everything he asks for done, one more has beaten them all.
  */
 export function fresh(from=0){
  if(!from)return JSON.stringify(career().state);
@@ -208,7 +219,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   built:Math.floor(number(old.built,0,ROOM.most-row.count,0)), // garages paid for, beside the four everyone has
   // Towards the next boss, and the boss whose two closed prizes still wait.
   races:Math.floor(number(old.races,0,1e6,0)),
-  pass:old.version<6&&!beaten&&old.races>=1?'arvids':old.version<7&&beaten===1&&old.races>=1?'velta':old.version<8&&beaten===2&&old.races>=2?'eduards':ladder.some(e=>e.id===old.pass)?old.pass:null, // the boss who races him without asking for anything more
+  pass:old.version<6&&!beaten&&old.races>=1?'arvids':old.version<7&&beaten===1&&old.races>=1?'velta':old.version<8&&beaten===2&&old.races>=2?'eduards':old.version<9&&beaten===3&&old.races>=2?'anda':ladder.some(e=>e.id===old.pass)?old.pass:null, // the boss who races him without asking for anything more
  prize:ladder.some(e=>e.id===old.prize)?old.prize:null,
   films:Array.isArray(old.films)?[...new Set(old.films)].filter(f=>typeof f==='string'&&/^[a-z0-9-]{1,40}$/.test(f)).slice(0,60):[], // acted scenes he has seen, worth nothing
   wins:{},best:{},cars:{},hour:number(old.hour,0,23.999,10),
@@ -221,7 +232,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
  };
  for(const e of all()){
   s.wins[e.id]=Math.floor(number(old.wins?.[e.id],0,1e6,0));
-  const best=old.version<6&&bossOf(e)?.id==='arvids'||old.version<7&&bossOf(e)?.id==='velta'||old.version<8&&e.id==='eduards'?0:number(old.best?.[e.id],1,byPoints(e)?1e6:36000,0);if(best)s.best[e.id]=best;
+  const best=old.version<6&&bossOf(e)?.id==='arvids'||old.version<7&&bossOf(e)?.id==='velta'||old.version<8&&e.id==='eduards'||old.version<9&&bossOf(e)?.id==='anda'?0:number(old.best?.[e.id],1,byPoints(e)?1e6:36000,0);if(best)s.best[e.id]=best;
  }
  for(const [id,n] of Object.entries(old.favours||{}).slice(0,20))if(whole(n,3)&&n)s.favours[id]=n;
  if(anda)for(const id of ['anda','anda2'])s.wins[id]=Math.max(1,s.wins[id]);
@@ -284,11 +295,18 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   }
   return through;
  }
+ let off=null,bare={}; // the car that goes without its studs, and what it is then: everything else is read from the car itself
  const c={state:s,
   store(){since=0;changed=false;kept=true;save(JSON.stringify(s))},
   /** This car, or null for one that takes no part in the career. */
   car:kind=>s.cars[kind]||null,
-  spec(kind){const t=s.cars[kind];return t?worn(tuned(specs[kind],t,t.fuel<=0),t.stavoklis):null},
+  spec(kind){const t=c.fitted(kind);return t?worn(tuned(specs[kind],t,t.fuel<=0),t.stavoklis):null},
+  /** The car as it goes now: for a race he may leave his studded tyres off (`unshod`). They stay his, and nothing of it is saved. */
+  fitted(kind){
+   const t=s.cars[kind];if(!t||off!==kind||!t.radzes)return t||null;
+   if(Object.getPrototypeOf(bare)!==t)bare=Object.create(t,{radzes:{value:false}});return bare;
+  },
+  unshod(kind){off=kind||null},
   /** Colour, rust, neon, height and body kit of this car, as makeCar takes them: no `color` for the factory one, no `neon` without light. */
   look(kind){const t=c.car(kind),p=paintOf(t?.krasa),n=neonOf(t?.neonkrasa);return {...(p?{color:p.color}:{}),...(p?.livery?{livery:p.livery}:{}),...(n?{neon:n.color}:{}),...(t?.augstums?{height:t.augstums}:{}),...(t?.iznesums?{offset:t.iznesums}:{}),...(t&&t.aizmugure!==t.iznesums?{rearOffset:t.aizmugure}:{}),...(t?.diskukrasa?{rimColor:t.diskukrasa}:{}),...(t?.dizains?{rimStyle:t.dizains}:{}),...(t?.diski?{rims:t.diski}:{}),...(t?.buferi?{kit:t.buferi}:{}),rust:(t?.rusa||0)/100}},
   /** Metres on the road. Salt eats three times as fast, but never a car that has been repaired. */
@@ -418,7 +436,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
    own(offer.kind);if(swap)c.sell(instead,offer.kind);
    s.money-=offer.price;deliver(offer.kind,offer.tuned);if(offer.paint)s.cars[offer.kind].krasa=offer.paint;house();c.store();return 'ok';
   },
-  open(id){const e=find(id),i=ladder.indexOf(bossOf(e));if(e.winter&&!winter)return false;return i>=0?i<s.beaten||i===s.beaten&&c.ready:ALL_OPEN||s.beaten>=e.after},
+  open(id){const e=find(id),i=ladder.indexOf(bossOf(e));return i>=0?i<s.beaten||i===s.beaten&&c.ready:ALL_OPEN||s.beaten>=e.after},
   /** Is this race won? Against the next boss only what has been won since the fight began counts. */
   won(id){const boss=bossOf(find(id));return boss&&boss===c.next()?rounds(boss).findIndex(e=>e.id===id)<fought(boss):s.wins[id]>0},
   /** The race against this boss that is to be driven now. A beaten one races in any order. */
@@ -501,7 +519,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
     }
     unlocked=events.filter(x=>c.open(x.id)&&!before.includes(x));
    }
-   house();s.money+=money;c.store();return {money,first,record,unlocked,car,lot,left,beat,champion:beat&&c.done};
+   house();s.money+=money;c.store();return {money,first,record,unlocked,car,lot,left,beat,champion:beat&&rank(boss)===1};
   },
   /**
    * One of the two closed prizes of the last boss: money in one, a part in the other. Which

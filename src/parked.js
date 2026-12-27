@@ -8,6 +8,7 @@ import {light,pick,ultra} from './device.js';
 import {directionUV,probe} from './car-finish.js';
 import {townAir} from './facade-light.js';
 import {crushGetz,wreckMarks,wreckFinish} from './getz-wreck.js';
+import {coarser} from './coarse.js';
 import {GETZ,parkedBody} from './parked-body.js';
 
 // One indexed mesh per car. All bays reuse three shapes at two distances.
@@ -249,11 +250,12 @@ function coat(seed,car,bulbs){
  return m;
 }
 
+/** `far` is false, true or 2: the coarse one for the distance. */
 function shape(type,far){
- const key=type*2+Number(far);
+ const key=type*3+Number(far);
  if(!shapes.has(key)){
-  const body=parkedBody(type,far);
-  shapes.set(key,type===GETZ?crushGetz(body,3):body);
+  if(far===2)shapes.set(key,coarser(shape(type,true),.15));
+  else{const body=parkedBody(type,far);shapes.set(key,type===GETZ?crushGetz(body,3):body)}
  }
  return shapes.get(key);
 }
@@ -267,6 +269,8 @@ export function parkedCar(seed,far=false){
  return obj;
 }
 
+/** Metres from which a parked or passing car is the coarse one. */
+export const COARSE=pick(45,60,80,110);
 /** Shape and paint of the cars in the yards, for instancing. `type` 0 to 2, see parked-body.js. */
 export const homeCar=(type,far)=>shape(type,far);
 export const homeFinish=()=>finish(HOME);
@@ -319,7 +323,7 @@ export function parked(scene){
    for(const obj of items){
      const d=(obj.position.x-x)**2+(obj.position.z-z)**2;
      obj.visible=d<260**2&&(lying||obj!==getzCar);obj.castShadow=d<85**2;
-     if(obj.visible)obj.geometry=shape(obj.userData.type,d>pick(24,48,48,62)**2);
+     if(obj.visible)obj.geometry=shape(obj.userData.type,d>COARSE**2?2:d>pick(24,48,48,62)**2);
    }
  };
  /** Before its accident the Getz does not lie in the ditch yet. */

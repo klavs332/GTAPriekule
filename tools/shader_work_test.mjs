@@ -5,11 +5,12 @@ import fs from 'node:fs';
 import {Group,Mesh,Scene,PointLight} from 'three';
 import {shaderWork,compileParts} from '../src/shader-work.js';
 import {plainCaches} from './three-caches.mjs';
-function rig({tells=true,driving=true,build=300}={}){
- let now=0,early=0;const programs=[],of=new Map(),sent=[];
+/** `queue`: the browser builds one after another, not all side by side. */
+function rig({tells=true,driving=true,build=300,queue=false}={}){
+ let now=0,early=0,line=queue?1:0;const programs=[],of=new Map(),sent=[];
  const renderer={extensions:{has:()=>tells},info:{programs},properties:{get:m=>({programs:of.get(m)})},compile(what){
   const all=new Set();what.traverse(o=>{all.add(o.material);if(of.has(o.material))return;
-   const at=now+build,p={usedTimes:1,name:o.material.name,asked:0,isReady:()=>!tells||now>=at,getUniforms(){if(now<at)early++;p.asked++}};programs.push(p);of.set(o.material,new Map([['a',p]]))});return all}};
+   const at=line?(line=Math.max(line,now)+build):now+build,p={program:{},usedTimes:1,name:o.material.name,asked:0,isReady:()=>!tells||now>=at,getUniforms(){if(now<at)early++;p.asked++}};programs.push(p);of.set(o.material,new Map([['a',p]]))});return all}};
  const scene=more=>shaderWork({...more,renderer,upload:function*(m){for(const x of m){sent.push(x.name);yield}},driving:()=>driving,clock:()=>now});
  return {prepare:scene(),scene,compile:renderer.compile,programs,sent,frame(ready){now+=16;return ready()},get early(){return early},get now(){return now}};
 }
@@ -44,7 +45,14 @@ test('A second car of the same kind is there in the next frame',()=>{
 test('Behind the loading screen the browser gets all at once',()=>{
  const r=rig({driving:false}),ready=r.prepare(group(10));assert.equal(r.programs.length,10);assert.equal(r.frame(ready),false);while(!r.frame(ready));assert.equal(r.early,0)});
 test('A shader that is never finished does not hide a car for good',()=>{
- const r=rig({build:1e9}),ready=r.prepare(group(2));while(!r.frame(ready))assert.ok(r.now<32000);assert.equal(r.early,2)});
+ const r=rig({build:1e9}),ready=r.prepare(group(2));while(!r.frame(ready))assert.ok(r.now<10000);assert.equal(r.early,2)});
+test('A slow computer builds a car for longer than the patience lasts: as long as something gets done, nobody asks',()=>{
+ const r=rig({build:1200,queue:true}),a=r.prepare(group(30)),b=r.scene()(group(30));let A=false,B=false,frames=0;
+ while(!(A&&B)){A=r.frame(a);B=b();assert.ok(++frames<6000)}
+ assert.ok(r.now>60*1200);assert.equal(r.early,0);assert.ok(r.programs.every(p=>p.asked===1))});
+test('Shaders of a car that has gone do not count for ever',()=>{
+ const r=rig({build:1e9}),gone=r.prepare(group(3)),ready=r.prepare(group(2));for(let i=0;i<9;i++)r.frame(gone);for(const p of r.programs)p.program=undefined;
+ while(!r.frame(ready))assert.ok(r.now<70000);assert.equal(r.early,2)});
 test('Where the browser cannot tell, two cars at once do not wait for each other in the picture',()=>{
  const r=rig({tells:false}),a=r.prepare(group(10)),b=r.prepare(group(25));let A=false,B=false;
  for(let i=0;!(A&&B);i++){assert.ok(i<300);A=r.frame(a);B=b()}assert.equal(r.early,0)});

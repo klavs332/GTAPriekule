@@ -51,10 +51,11 @@ export const plainMaterial=(use='')=>shared[use]??=weathered(new T.MeshLambertMa
 const axis=new T.Vector3(),fall=new T.Quaternion(),turn=new T.Quaternion(),euler=new T.Euler(),at=new T.Vector3(),size=new T.Vector3(),matrix=new T.Matrix4();
 /**
  * `near` and `far` are geometries (`far` may be null: then the near one is used all the way),
+ * `least` an even simpler one from `last` metres on,
  * `lod` metres where they change, `reach` metres where the kind disappears, `shadow` metres with a sun shadow (or 0).
  * Returns {put,update,count}. Call update(x,z) every frame.
  */
-export function instances(scene,{name,near,far=null,material=null,depthMaterial,lod=45,reach=150,shadow=0}){
+export function instances(scene,{name,near,far=null,material=null,depthMaterial,lod=45,least=null,last=0,reach=150,shadow=0}){
  const cells=new Map(),items=[],bent=new Set(),layers=[];
  // Every kind has a distance of its own, or all of them would be filled again in the same frame.
  const again=(MOVED-2.6*(++made*.618%1))**2;
@@ -86,8 +87,8 @@ export function instances(scene,{name,near,far=null,material=null,depthMaterial,
    if(tinted)mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*3).fill(1),3).setUsage(T.DynamicDrawUsage);
    scene.add(mesh);layers.push({mesh,from,to});
   };
-  const cuts=[...new Set([0,shadow&&Math.min(shadow,reach),far&&Math.min(lod,reach),reach].filter(v=>v===0||v))].sort((a,b)=>a-b);
-  for(let i=1;i<cuts.length;i++)layer(far&&cuts[i]>lod?far:near,cuts[i-1],cuts[i],cuts[i]<=shadow,i>1?' '+i:'');
+  const cuts=[...new Set([0,shadow&&Math.min(shadow,reach),far&&Math.min(lod,reach),least&&Math.min(last,reach),reach].filter(v=>v===0||v))].sort((a,b)=>a-b);
+  for(let i=1;i<cuts.length;i++)layer(least&&cuts[i]>last?least:far&&cuts[i]>lod?far:near,cuts[i-1],cuts[i],cuts[i]<=shadow,i>1?' '+i:'');
  }
  function place(o){
   turn.copy(o.q);at.set(o.x,o.y,o.z);
