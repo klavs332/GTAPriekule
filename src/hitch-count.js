@@ -6,6 +6,8 @@ import {idle} from './idle.js';
 const SECTIONS=96,NEAR=120,FIRST=20,SPOT=60,ASLEEP=10000; // sections, frames that make the usual one, frames before the first verdict, metres of a place, and what is no frame any more
 /** The upper ends of the columns of the frame times, in milliseconds. One more column holds the rest. The server knows how many there are. */
 export const EDGES=[6,8,10,13,15,18,21,26,35,50,75,120,250];
+/** What to call a shader: the name of its material, or else the end of its key (`customProgramCacheKey`), as "Lambert" alone may be any wall, tree or road. */
+export const shaderName=({name,type,cacheKey})=>String(name||/[\p{L}][\p{L}\d .-]*$/u.exec(String(cacheKey||'').slice(-40))?.[0]||type||'');
 export function hitchCount({clock=()=>performance.now()}={}){
  const names=[''],ids=new Map([['',0]]),spent=new Float64Array(SECTIONS),usual=new Float64Array(SECTIONS),near=new Float32Array(NEAR),sorted=new Float32Array(NEAR);
  const columns=new Uint32Array(EDGES.length+1),causes=new Map(),spots=new Map();
@@ -21,7 +23,7 @@ export function hitchCount({clock=()=>performance.now()}={}){
   if(!open)return;
   to('');open=false;cpu=0;for(let i=1;i<names.length;i++)cpu+=spent[i];
   own+=cpu;if(shader)shader--;picture=false;
-  if(info){const p=info.programs?.length||0,t=info.memory.textures;if(p>programs){fresh=(shader?fresh:0)+p-programs;shader=2;const {name,type}=info.programs[p-1];which=String(name||type||'').replace(/^Mesh|Material$/g,'').replace(/[^\p{L}\d .-]/gu,' ').slice(0,18)}picture=t>textures;programs=p;textures=t}
+  if(info){const p=info.programs?.length||0,t=info.memory.textures;if(p>programs){fresh=(shader?fresh:0)+p-programs;shader=2;which=shaderName(info.programs[p-1]).replace(/^Mesh|Material$/g,'').replace(/[^\p{L}\d .-]/gu,' ').slice(0,18)}picture=t>textures;programs=p;textures=t}
  }
  function cause(over,waited){
   let extra=cpu,most=0,part=0;

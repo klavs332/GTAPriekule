@@ -1069,6 +1069,7 @@ let flat; // the grid of every tile, before the heights
 /** The material of a tile. Those round the Swedish gate have a shader of their own. */
 function surfaceOf(tex,gate){
  const mat=new T.MeshLambertMaterial({map:tex});mat.onBeforeCompile=surfaceShader;mat.defines={NO_SNOW:1};
+ mat.name=gate?'zeme pie vārtiem':'zeme'; // for hitch-count.js
  if(gate)mat.defines.AT_GATE=1;
  // The banks of a pond are wet, but nothing stands on them: the water itself lies in water.js.
  soak(mat,hollow?{...groundWater,film:groundWater.film.replace('+wet','+wet*.6'),pool:groundWater.pool.replace('max(wet,','max(0.,')}:groundWater);

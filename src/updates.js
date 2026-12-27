@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.369',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.368',date:'27.12.2026.',title:'Telefonā vienmērīgi kadri un asāka bilde, iPhone neiestrēgst grafikā “Ātra”',changes:[
   ['Gludāk un asāk telefonā',
    'iPhone 12 un jaunākos bilde ir asāka arī grafikā “Ātra”',
