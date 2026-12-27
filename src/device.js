@@ -24,19 +24,22 @@ export const fallAt=(last,now)=>now-last<3*WEEK?now:now-WEEK+DAY;
 export const weakCard=name=>/PowerVR.*(?:SGX|G[E6])|Mali-(?:[34]\d\d|T\d|G31\b)|Adreno.*?\b(?:[2-4]\d\d|50\d)\b/i.test(name);
 /** Old graphics chips in computers. Firefox names only the family, see `strongCard`. SwiftShader is not here: our tests draw with it. */
 export const oldCard=name=>/Intel.*\bHD Graphics|Basic Render|GeForce (?:GT |GTS |[2-8]\d\dM|9[1-4]0M|MX1[1-3]0)|Radeon.*(?:\bHD \d{4}|R[2-7] M?\d{3}|R[2-7] Graphics)/i.test(name)&&!strongCard(name);
+/** What Intel builds into its processors. The game of all players has shown it even only with the cheapest graphics: 62 frames a second there, 38 with the light
+ * ones and 22 with more. Firefox calls much faster ones by the same name, so there it is only an old one. */
+export const builtIn=name=>/Intel.*\bU?HD Graphics/i.test(name)&&!/or similar/i.test(name);
 // Keep the graphics flags in one place. A shared Ultra+ link leaves a phone on its usual level.
 const override=(query,touch=false)=>{
  const name=/[?&](atrs|viegls|videjs|pilns|ultra|ultraplus)\b/.exec(query)?.[1];
  return touch&&name==='ultraplus'?undefined:name;
 };
 /** Which level suits the device: 'light', 'medium' or 'full'. `choice` is what the player has set, `card` is only asked for when needed.
- * `slow` is when the level above was too slow, on a computer `slower` when the middle one was, too. */
+ * `slow` is when the level above was too slow, on a computer `slower` when the middle or the light one was, too. */
 export function levelFor({query='',touch=false,agent='',consoleMode=isXbox(agent,query),memory,cores=0,slow=0,slower=0,now=0,choice='',card=()=>''}){
  const forced=override(query,touch);
  if(forced)return {atrs:'light',viegls:'light',videjs:'medium',pilns:'full',ultra:'full',ultraplus:'full'}[forced];
  if(!touch){
   if(choice)return {atra:'light',viegla:'light',videja:'medium'}[choice]||'full';
-  if(consoleMode||slower&&now-slower<WEEK)return 'light';
+  if(consoleMode||slower&&now-slower<WEEK||builtIn(card()))return 'light';
   return slow&&now-slow<WEEK||oldCard(card())?'medium':'full';
  }
  if(choice)return choice==='videja'||choice==='hd'&&/Android/.test(agent)?'medium':'light';
@@ -44,12 +47,12 @@ export function levelFor({query='',touch=false,agent='',consoleMode=isXbox(agent
  if(!/Android/.test(agent)||(memory??4)<4||cores<6)return 'light';
  return now-slow<WEEK||weakCard(card())?'light':'medium';
 }
-/** Whether a phone with the light level needs the cheapest graphics: a weak chip, little memory, or the light ones were too slow lately. */
+/** Whether a device with the light level needs the cheapest graphics: a weak chip, a phone with little memory, or the light ones were too slow lately. */
 export function poorFor({query='',level='light',touch=false,agent='',memory,cores=0,slow=0,now=0,choice='',card=()=>''}){
  if(level!=='light'||/[?&]viegls\b/.test(query))return false;
  if(/[?&]atrs\b/.test(query))return true;
  if(choice)return choice==='atra';
- if(!touch)return false;
+ if(!touch)return slow&&now-slow<WEEK||builtIn(card());
  return now-slow<WEEK||/Android/.test(agent)&&((memory??4)<=2||cores>0&&cores<=4||weakCard(card()));
 }
 function tooSlowAt(key=KEY){try{return Number(localStorage.getItem(key))||0}catch{return 0}}
@@ -101,14 +104,14 @@ export const plusFor=({query='',touch=false,choice=''})=>!touch&&(override(query
 export const hdFor=({query='',touch=false,choice=''})=>touch&&!override(query,touch)&&choice==='hd';
 export const nameOf=({level,poor,ultra,plus,hd})=>hd?'hd':level==='full'?plus?'ultraplus':ultra?'ultra':'pilna':level==='medium'?'videja':poor?'atra':'viegla';
 
-const LONG='priekule-grafika-pilna-lena',LONGER='priekule-grafika-videja-lena'; // when a computer was too slow for the full and for the middle level
+const LONG='priekule-grafika-pilna-lena',LONGER='priekule-grafika-videja-lena',LONGEST='priekule-grafika-viegla-lena'; // when a computer was too slow for the full, the middle and the light level
 const nav=typeof navigator==='undefined'?{}:navigator;
 /** The address has the last word, then nothing here may change the level. */
 const forced=!!override(query,touch);
 function decide(){
  const now=Date.now(),device={query,touch,consoleMode:xbox,agent:nav.userAgent,memory:nav.deviceMemory,cores:nav.hardwareConcurrency,now,choice:(touch?phoneChoice:graphicsChoice).value,card:cardName};
- const level=levelFor({...device,slow:touch?Math.max(tooSlowAt(),tooSlowAt(POOR)):tooSlowAt(LONG),slower:tooSlowAt(LONGER)});
- return {level,hd:hdFor(device),plus:plusFor(device),poor:poorFor({...device,level,slow:tooSlowAt(POOR)}),ultra:ultraFor({query,level,choice:graphicsChoice.value,slow:tooSlowAt(),now,card:cardName})};
+ const level=levelFor({...device,slow:touch?Math.max(tooSlowAt(),tooSlowAt(POOR)):tooSlowAt(LONG),slower:Math.max(tooSlowAt(LONGER),touch?0:tooSlowAt(LONGEST))});
+ return {level,hd:hdFor(device),plus:plusFor(device),poor:poorFor({...device,level,slow:tooSlowAt(touch?POOR:LONGEST)}),ultra:ultraFor({query,level,choice:graphicsChoice.value,slow:tooSlowAt(),now,card:cardName})};
 }
 let decided=decide(),beat=0;
 /** A phone can lose WebGL before the first frame. Retry only if the next load really will be cheaper. */
@@ -210,7 +213,7 @@ export const climb=touch&&poor&&!forced&&!phoneChoice.value&&tooSlowAt(POOR)?wel
  try{localStorage.setItem(TRIED,now);localStorage.setItem(POOR,Math.min(tooSlowAt(POOR),now-WEEK))}catch{}
 },tooSlowAt(TRIED)):()=>{};
 /** Next time one level lower, for a week. */
-export const rememberSlow=()=>{try{const now=Date.now();localStorage.setItem(touch?light?POOR:KEY:ultra?KEY:medium?LONGER:LONG,touch&&light?fallAt(tooSlowAt(POOR),now):now)}catch{}};
+export const rememberSlow=()=>{try{const now=Date.now();localStorage.setItem(touch?light?POOR:KEY:ultra?KEY:light?LONGEST:medium?LONGER:LONG,touch&&light?fallAt(tooSlowAt(POOR),now):now)}catch{}};
 /**
  * Counts driving time that is not smooth: under 48 frames a second on a screen that is known to show 60, otherwise under 27, as phones
  * that save power show only 30. After half a minute of it the next start has the next lower graphics, for a week (a phone at first for a day). By then the picture
