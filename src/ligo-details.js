@@ -1,4 +1,4 @@
-// The Līgo track for computers: earth walls with grass on their backs, tyre walls of single tyres, the
+// The Līgo track for computers: earth walls with grass on their backs, the
 // finish gate, marshals' posts, banners, nets before the spectators and the paddock with its tents and
 // trailers. Phones draw the plain scene of ligo-scene.js. The sponsors do not exist.
 import * as T from 'three';
@@ -8,7 +8,6 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {instances,kit,plainMaterial} from './instances.js';
 import {town} from './town.js';
 import {near,foot} from './corners.js';
-import {tread,tyre} from './tyres.js';
 import {COLOURS,POSES,onlookers,plainFigure,standing} from './onlookers.js';
 import {groundMaps} from './ground.js';
 import {grassTint} from './grass.js';
@@ -293,33 +292,11 @@ export function ligoDetails(group){
  /** Is this spot within `m` metres of the edge of a lane, other than `mine`? */
  const onLane=(x,z,m,mine)=>lanes.at(x,z).some(([a,b,t])=>{if(t===mine)return false;const [u,v]=foot(x,z,a,b);return Math.hypot(u-x,v-z)<t.w/2+m});
 
- // Banks and tyre walls. The profile of a bank is the one that cars feel, see cushion.js.
- const tyres=many('riepas',tyre(pick(8,10,12,18)),{far:tyre(8,true),lod:pick(20,24,26,42),reach:pick(57,90,126,190),shadow:pick(0,30,40,70),
-  material:new T.MeshLambertMaterial({map:tread()})}),banks=earthBanks(group,y,random);updates.push(banks.update);
- const rows=[],core=kit();
- for(const {line,bank,tops,side} of edges){
-  if(bank){
-   banks.add(line,side,tops);
-   continue;
-  }
-  let along=.39,n=0;
-  for(let i=1;i<line.length;i++){
-   const [a,b]=line[i-1],[u,v]=line[i],dx=u-a,dz=v-b,len=Math.hypot(dx,dz),x=(a+u)/2,z=(b+v)/2,high=2+Number(x>2065&&z> -1365&&z< -1230);
-   core.box(.32,high*.20,len+.04,0x1d1b19,[x,y(x,z)+high*.105,z],[-Math.atan2(y(u,v)-y(a,b),len),Math.atan2(dx,dz),0]);
-   for(;along<len;along+=.86,n++){
-    const X=a+dx*along/len,Z=b+dz*along/len,h=y(X,Z);
-    // Some stretches are painted in groups of red and white, most tyres are just old.
-    const painted=cloud(X,Z,31)>.52,group_=Math.floor(n/4)%2,tilt=random()<.06;
-    for(let k=0;k<high;k++){
-     const paint=painted&&(k===high-1||group_)?(group_?0xd8433a:0xf6f1e4):[0x5a5754,0x66625d,0x4d4b49,0x77706a,0x847a6d][Math.floor(random()*5)];
-     tyres.put({x:X+(random()-.5)*.07,y:h+.105+k*.236,z:Z+(random()-.5)*.07,yaw:random()*6,pitch:(random()-.5)*(tilt?.22:.07),roll:(random()-.5)*.07,scale:.94+random()*.1,color:paint});
-    }
-   }
-   along-=len;
-  }
-  rows.push({line,side});
- }
- banks.finish('Līgo');solid(core.done(),plainMaterial()).name='Līgo · riepu serde';
+ // Banks. The barriers between them are in ligo-scene.js. The profile of a bank is the one that cars feel, see cushion.js.
+ const banks=earthBanks(group,y,random);updates.push(banks.update);
+ const rows=edges.filter(e=>!e.bank);
+ for(const {line,bank,tops,side} of edges)if(bank)banks.add(line,side,tops);
+ banks.finish('Līgo');
 
  // Stones thrown out of the lane lie along both sides of it.
  const pebble=many('šķembas',kit().add(new T.IcosahedronGeometry(.5,0),0xffffff,[0,.1,0],[0,0,0],.55).done(),{reach:pick(0,22,34,48)});
@@ -331,7 +308,7 @@ export function ligoDetails(group){
    pebble.put({x,z,y:y(x,z),yaw:random()*6,pitch:random()*.7,roll:random()*.7,scale:size*(1+random()*.5),sy:size*(.55+random()*.4),color:[0xa39c90,0xb9ac98,0x8b867d,0xc4b79f,0xa8957b][Math.floor(random()*5)]});
   }
  }
- // Printed cloth on posts behind some of the tyre walls, never where another lane or the way to the paddock runs.
+ // Printed cloth on posts behind some of the barriers, never where another lane or the way to the paddock runs.
  const ways=town.roads.filter(r=>r.k==='track'&&r.box[2]>1890&&r.box[0]<2260&&r.box[3]>-1470&&r.box[1]<-1160),clear=(x,z,m)=>!onLane(x,z,m)&&!ways.some(r=>closeTo([x,z],r.p,r.w/2+m-.8));
  const frames=kit(),W=5.2;let ad=0,framed=0;
  for(const {line,side} of rows){
