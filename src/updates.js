@@ -5,8 +5,8 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
- {version:'0.381',date:'27.12.2026.',title:'Svilpes darbnīca tagad saucas H.G un vēl 1 jaunums',changes:[
-  ['Svilpes darbnīca H.G',
+ {version:'0.381',date:'27.12.2026.',title:'Svilpes darbnīca “H.G.” un stabilāks serveris',changes:[
+  ['Svilpes darbnīca “H.G.”',
    'Dambja ielā 4 meklē H.G. Jaunais nosaukums ir uz plāksnes, Svilpes darba tērpa un abu BMW numurzīmēm',
    'Kartē ieraksti “H.G.”, “HG” vai “Svilpe”, lai atrastu darbnīcu'],
   ['Stabilāks serveris',
