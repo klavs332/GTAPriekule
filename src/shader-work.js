@@ -119,11 +119,12 @@ export function shaderWork({renderer,scene,camera,upload,meet=()=>[],shadows=()=
 }
 
 /** Hands the shaders of the scene over in parts, with step(0..1) after each: a phone needs the time, and so does the start page. The real scene still supplies all lights and fog. */
-export async function compileParts(renderer,scene,camera,step){
+export async function compileParts(renderer,scene,camera,step,enough=()=>false){
  const objects=[];
  scene.traverse(o=>{if(o.isMesh||o.isPoints||o.isLine||o.isSprite)objects.push(o)});
  const gl=renderer.getContext(),compile=batches(renderer,scene,camera);
  for(let i=0;i<objects.length;i+=128){
+  if(enough())return;
   if(gl.isContextLost())throw Error('WebGL context lost');
   const batch=objects.slice(i,i+128);
   compile({traverse:f=>batch.forEach(f),traverseVisible(){}});
