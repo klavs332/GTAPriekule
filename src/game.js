@@ -456,7 +456,7 @@ async function run(){
  // The acted scenes, see film/player.js. A weak phone keeps the talk instead.
  const filmed=sceneWatch(storage,document);
  const cover=loadingAgain($,()=>world.near);
- const noFilms=poor||world.basicView;
+ const noFilms=poor&&(touch||xbox)||world.basicView; // weak phones and the Xbox have no memory for them
  const film=films({cover,world,sound,$,read,save,fits:!noFilms,floor:groundHeight,golf:()=>world.peer('rival-spainis'),vehicle:()=>({kind:car.kind,look:looks(car.kind)}),
   at:()=>({x:car.x,z:car.z,dir:car.dir,speed:0}),
   put(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:p.speed||0,steer:0,slip:0,turn:0,spin:0,spinRear:0,gas:0,braking:false,locked:false,phys:null})}});

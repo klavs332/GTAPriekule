@@ -405,7 +405,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let sag=0,sagRate=0; // how far the body is pressed into its springs after a jump
  let intro=false,distance=8.8,bob=0,slant=0;
  let sway=0;
- const heavy=()=>{if(!hd)rememberSlow();onHeavy()},watch=ultra?slowWatch(heavy,.024):poor?()=>{}:slowWatch(heavy);
+ const heavy=()=>{if(!hd)rememberSlow();onHeavy()},watch=ultra?slowWatch(heavy,.024):poor||light&&xbox?()=>{}:slowWatch(heavy);
  let spared=false; // the player has asked for fewer pictures, so they do not mean a slow computer
  const timer=plus&&!basicView?gpuSample(renderer.getContext()):null;
  let budget;

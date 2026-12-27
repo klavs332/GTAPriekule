@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.399',date:'27.12.2026.',title:'Gludāka spēle datoros ar Intel videokarti',changes:[
+  ['Gludāka spēle datoros ar Intel videokarti',
+   'Dators ar iebūvēto Intel HD vai UHD Graphics pats sāk ar grafiku “Ātra”, un kustība ir gluda',
+   'Ja datoram par smagu ir arī “Viegla”, nākamreiz tas pats izvēlas “Ātra”',
+   'Stāsta ainas datorā tagad rāda arī ar grafiku “Ātra”']
+ ],numbers:[['Kadri sekundē','ap 23','ap 60']],
+ tip:'ja gribi skaistāku attēlu, iestatījumos pie “Grafika” izvēlies citu līmeni.'},
  {version:'0.398',date:'27.12.2026.',title:'Garākie mākoņa testi iet pa daļām',changes:[
   ['Garākie mākoņa testi iet pa daļām',
    'test.mjs pieci smagākie testi iet atsevišķā daļā. Pirms tam šis fails viens pats gāja līdz 156 s un aizkavēja visu mašīnu',
