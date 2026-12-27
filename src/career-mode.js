@@ -474,18 +474,18 @@ export function careerMode(host){
  // A single button at the bottom pays for all of it. Unpaid it comes off again when he leaves.
  let tried=false,plan=null;
  const bare=()=>{if(tried){tried=false;host.tryOn({})}},untried=()=>{plan=null;bare()};
- const wears=()=>{const t=own();return {krasa:t.krasa,buferi:t.buferi,diski:t.diski,dizains:t.dizains,diskukrasa:t.diskukrasa,iznesums:t.iznesums,neons:t.neonkrasa}};
+ const wears=()=>{const t=own();return {krasa:t.krasa,buferi:t.buferi,diski:t.diski,dizains:t.dizains,diskukrasa:t.diskukrasa,iznesums:t.iznesums,aizmugure:t.aizmugure,neons:t.neonkrasa}};
  /** Puts the plan on the car, and writes under the list what it costs. */
  function wear(){
   const now=wears();
   if(Object.keys(now).some(k=>now[k]!==plan[k])){
-   tried=true;host.tryOn({color:paintOf(plan.krasa)?.color,kit:plan.buferi||undefined,rims:plan.diski,rimStyle:plan.dizains,rimColor:plan.diskukrasa,offset:plan.iznesums,neon:neonOf(plan.neons)?.color});
+   tried=true;host.tryOn({color:paintOf(plan.krasa)?.color,kit:plan.buferi||undefined,rims:plan.diski,rimStyle:plan.dizains,rimColor:plan.diskukrasa,offset:plan.iznesums,rearOffset:plan.aizmugure,neon:neonOf(plan.neons)?.color});
   }else bare();
   bill();
  }
  const paintName=id=>paintOf(id)?.name||'rūpnīcas krāsa',kitName=id=>kitOf(car.kind,id)?.name||'rūpnīcas',neonName=id=>neonOf(id)?.name||'izslēgts';
  const offsetName=n=>n?(n>0?'+':'−')+Math.abs(n)+' cm':'0 cm';
- const wheelName=o=>(styleOf(o.dizains)?.name||'Rūpnīcas')+(o.diski?' '+inches(o.diski):'')+(o.diskukrasa?' · '+finishOf(o.diskukrasa).name:'')+(o.iznesums?' · '+offsetName(o.iznesums):'');
+ const wheelName=o=>(styleOf(o.dizains)?.name||'Rūpnīcas')+(o.diski?' '+inches(o.diski):'')+(o.diskukrasa?' · '+finishOf(o.diskukrasa).name:'')+(o.iznesums!==o.aizmugure?' · priekšā '+offsetName(o.iznesums)+', aizmugurē '+offsetName(o.aizmugure):o.iznesums?' · '+offsetName(o.iznesums):'');
  const inches=n=>n?(n>0?'+':'−')+Math.abs(n)+(Math.abs(n)===1?' colla':' collas'):'rūpnīcas';
  /** What the plan changes: [tab, words, euros]. */
  function changes(){
@@ -493,7 +493,7 @@ export function careerMode(host){
   if(plan.krasa!==t.krasa)list.push(['krasa','Krāsa: '+paintName(plan.krasa),RESPRAY]);
   if(plan.buferi!==t.buferi)list.push(['buferi','Buferi: '+kitName(plan.buferi),life.kitPrice(car.kind,plan.buferi)]);
   const wheels=plan.diski!==t.diski||plan.dizains!==t.dizains;
-  if(wheels||plan.diskukrasa!==t.diskukrasa||plan.iznesums!==t.iznesums)list.push(['diski','Diski: '+wheelName(plan),wheels&&(plan.diski||plan.dizains)?WHEELS:0]);
+  if(wheels||plan.diskukrasa!==t.diskukrasa||plan.iznesums!==t.iznesums||plan.aizmugure!==t.aizmugure)list.push(['diski','Diski: '+wheelName(plan),wheels&&(plan.diski||plan.dizains)?WHEELS:0]);
   if(plan.neons!==t.neonkrasa)list.push(['neons','Neons: '+neonName(plan.neons),t.neons?0:NEON]);
   return list;
  }
@@ -506,12 +506,12 @@ export function careerMode(host){
  }
  $('shopUndo').onclick=()=>{untried();counter(words);$('shopTabs').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})};
  $('shopPay').onclick=()=>{
-  const list=changes(),done=new Set(list.map(([id])=>id)),kind=car.kind,{krasa,buferi,diski,dizains,diskukrasa,iznesums,neons:light}=plan||{};
+  const list=changes(),done=new Set(list.map(([id])=>id)),kind=car.kind,{krasa,buferi,diski,dizains,diskukrasa,iznesums,aizmugure,neons:light}=plan||{};
   if(!list.length||list.reduce((n,x)=>n+x[2],0)>s.money)return;
   if(done.has('krasa'))life.respray(kind,krasa);if(done.has('buferi'))life.dress(kind,buferi);
-  if(done.has('diski'))life.rims(kind,diski,dizains,diskukrasa,iznesums);if(done.has('neons'))life.light(kind,light);
+  if(done.has('diski'))life.rims(kind,diski,dizains,diskukrasa,iznesums,aizmugure);if(done.has('neons'))life.light(kind,light);
   // The car already looks like this, only the others in the room and the shop have to hear of it.
-  const say=talk.krasotava,lines=done.has('buferi')?buferi?say.kit:say.plain:done.has('krasa')?say.sold:done.has('diski')&&(dizains||diskukrasa||iznesums)?['Diski gatavi!']:done.has('diski')?say[diski>0?'bigger':diski<0?'smaller':'usual']:light?say.neon:['Neons izslēgts'];
+  const say=talk.krasotava,lines=done.has('buferi')?buferi?say.kit:say.plain:done.has('krasa')?say.sold:done.has('diski')&&(dizains||diskukrasa||iznesums||aizmugure)?['Diski gatavi!']:done.has('diski')?say[diski>0?'bigger':diski<0?'smaller':'usual']:light?say.neon:['Neons izslēgts'];
   plan=null;tried=false;if(done.has('diski'))fit();
   if(done.has('krasa'))sound.spray();else sound.wrench();
   if(done.size===1&&done.has('neons'))host.lit();else host.repainted();
@@ -560,12 +560,18 @@ export function careerMode(host){
    },()=>{tint();say()});
    tint();
    const sizes=picks(box,'swatches sizes',Array.from({length:2*INCHES+1},(_,i)=>({id:i-INCHES,label:'Diski: '+inches(i-INCHES)})),'diski',(b,o)=>{b.textContent=o.id?(o.id>0?'+':'−')+Math.abs(o.id)+'″':'0″'},()=>say());
-   const depth=document.createElement('label'),value=document.createElement('b'),slider=document.createElement('input');
-   depth.className='height';slider.setAttribute('aria-label','Riteņu iznesums');
-   Object.assign(slider,{type:'range',min:-OFFSET,max:OFFSET,step:1,value:plan.iznesums});
-   const tell=()=>{value.textContent='Dziļāk arkā  ←  '+offsetName(plan.iznesums)+'  →  Uz āru'};
-   slider.oninput=()=>{plan.iznesums=Number(slider.value);tell();wear();say()};
-   depth.append(value,slider);box.append(depth);tell();
+   const depth=document.createElement('div');
+   for(const [key,title] of [['iznesums','Priekšējā ass'],['aizmugure','Aizmugurējā ass']]){
+    const label=document.createElement('label'),value=document.createElement('b'),slider=document.createElement('input');
+    label.className='height';slider.setAttribute('aria-label',title+' · iznesums');
+    Object.assign(slider,{type:'range',min:-OFFSET,max:OFFSET,step:1,value:plan[key]});
+    const tell=()=>{value.textContent=title+'  ·  '+offsetName(plan[key]);slider.setAttribute('aria-valuetext',offsetName(plan[key]))};
+    slider.oninput=()=>{plan[key]=Number(slider.value);tell();wear();say()};
+    label.append(value,slider);depth.append(label);tell();
+   }
+   const hint=note(depth),out=document.createElement('span');
+   out.style.float='right';out.textContent='Uz āru →';hint.append(out,'← Dziļāk arkā');
+   box.append(depth);
    const panes=[designs,colors,sizes,depth];
    ['Dizains','Krāsa','Izmērs','Iznesums'].forEach((label,i)=>{
     const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-label','Diski: '+label);

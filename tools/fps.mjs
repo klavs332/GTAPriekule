@@ -34,11 +34,11 @@ const software=process.platform!=='win32';
 const {wallImages}=await import(pathToFileURL(path.resolve('tools/wall-images.mjs')));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // The car follows the race route by the clock, so every version sees the same streets.
-const pilot=`;{const route=pilotRoute;let from=0;const legs=[];let all=0;for(let i=1;i<route.length;i++){const [a,b]=route[i-1],[c,d]=route[i],n=Math.hypot(c-a,d-b);legs.push([all,n,a,b,c,d]);all+=n}
- window.__pilot=now=>{if(!window.__go)return;if(!from||window.__hold)from=now;const at=(now-from)/1000*${SPEED}%all,[s,n,a,b,c,d]=legs.findLast(l=>l[0]<=at),k=(at-s)/n;
+const pilot=`;{const route=pilotRoute;let from=0,clock=0;const legs=[];let all=0;for(let i=1;i<route.length;i++){const [a,b]=route[i-1],[c,d]=route[i],n=Math.hypot(c-a,d-b);legs.push([all,n,a,b,c,d]);all+=n}
+ window.__pilot=now=>{clock=now;if(!window.__go)return;if(!from||window.__hold)from=now;const at=(now-from)/1000*${SPEED}%all,[s,n,a,b,c,d]=legs.findLast(l=>l[0]<=at),k=(at-s)/n;
   car.x=a+(c-a)*k;car.z=b+(d-b)*k;car.dir=Math.atan2(c-a,b-d);car.speed=${SPEED}};
  const kinds=['bmw','golf','s4','golf3','audi80','passat','bora','e46t','b6','superb'],spot=m=>{const at=(m%all+all)%all,[s,n,a,b,c,d]=legs.findLast(l=>l[0]<=at),k=(at-s)/n;return [a+(c-a)*k,b+(d-b)*k,Math.atan2(c-a,b-d)]};
- window.__others=()=>{const now=performance.now(),m=from?(now-from)/1000*${SPEED}:0;return Array.from({length:${Number(process.env.PLAYERS||0)}},(_,i)=>{const [x,z,dir]=${process.env.MEET?`spot(i*all/${Number(process.env.PLAYERS||1)}+60-m)`:'spot(m+(i%2?-1:1)*(9+(i>>1)*11))'};return {id:1000+i,name:'Bots '+i,kind:kinds[i%kinds.length],color:undefined,rust:0,neon:undefined,height:0,doing:0,x,z,dir:dir${process.env.MEET?'+Math.PI':''},speed:${SPEED},steer:.02,slip:0,braking:false,hand:false,popping:false}})};
+ window.__others=()=>{const m=from?(clock-from)/1000*${SPEED}:0;return Array.from({length:${Number(process.env.PLAYERS||0)}},(_,i)=>{const [x,z,dir]=${process.env.MEET?`spot(i*all/${Number(process.env.PLAYERS||1)}+60-m)`:'spot(m+(i%2?-1:1)*(9+(i>>1)*11))'};return {id:1000+i,name:'Bots '+i,kind:kinds[i%kinds.length],color:undefined,rust:0,neon:undefined,height:0,doing:0,x,z,dir:dir${process.env.MEET?'+Math.PI':''},speed:${SPEED},steer:.02,slip:0,braking:false,hand:false,popping:false}})};
  window.__object=()=>'';window.__watch=world=>{window.__watch=null;const r=world.debug.renderer,f=r.renderBufferDirect;let now=null;r.renderBufferDirect=function(c,s,g,m,o,group){now=[o,m];try{return f.call(this,c,s,g,m,o,group)}finally{now=null}};
  window.__object=()=>{if(!now)return '';let [o,m]=now;const n=[],mat=m.name+' '+m.type;for(;o&&!o.isScene;o=o.parent)n.push(o.name||o.type+(o.userData.source?' '+o.userData.source:''));return ' @ '+n.slice(0,5).join(' < ')+' ['+mat+']'}};
  window.__seen=()=>window.__others().filter(o=>window.__peer(o.id)?.group.visible).length}`;

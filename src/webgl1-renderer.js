@@ -99,8 +99,20 @@ export function webgl1Renderer(gl){
   gl.enableVertexAttribArray(slot);
   gl.vertexAttribPointer(slot,a.itemSize,type,a.normalized,(data.stride||0)*bytes,(a.offset||0)*bytes);
  }
+ // Drop the GPU copies when a streamed building or terrain tile leaves the scene.
+ const watched=new WeakSet();
+ function release({target:geo}){
+  const copy=expanded.get(geo)||geo;
+  for(const a of [...Object.values(copy.attributes),copy.index]){
+   if(!a)continue;
+   const data=a.isInterleavedBufferAttribute?a.data:a,entry=buffers.get(data);
+   if(entry){gl.deleteBuffer(entry.handle);buffers.delete(data)}
+  }
+  expanded.delete(geo);watched.delete(geo);geo.removeEventListener('dispose',release);
+ }
  function mesh(o,world,mat,first,last,land,colour){
   let geo=o.geometry;
+  if(!watched.has(geo)){geo.addEventListener('dispose',release);watched.add(geo)}
   if(!uint&&geo.index?.array instanceof Uint32Array){
    if(!expanded.has(geo))expanded.set(geo,geo.toNonIndexed());
    geo=expanded.get(geo);

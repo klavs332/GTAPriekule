@@ -36,6 +36,7 @@ import {addObstacle,occupied,strike,report,partFrom,topple} from './impacts.js';
 import {against,world,setWorld} from './contact.js';
 import {winter} from './season.js';
 import {move} from './dynamics.js';
+import {SCHOOL,overSchool} from './school-roof.js';
 import {aloft,hop,mound} from './jump.js';
 import {shops as lots,lotAt,kings,spot,local,isRow,isLot,row,inRow,inHall,FENCE} from './places.js';
 import {specs} from './specs.js';
@@ -454,7 +455,7 @@ function stands(x,z,s){
  * Where a car standing there cuts into walls and fixed fences, one entry for each way a wall faces: {x,z} the middle
  * of the contact, {nx,nz} out of the wall and `depth`. Empty for something without a face, such as a stream.
  */
-function wallAt(x,z,dir,kind){
+function wallAt(x,z,dir,kind,above=false){
  const size=dimensions[kind],r=size?.half??.88,f=Math.sin(dir),g=-Math.cos(dir);
  const faces=[];
  const touch=(u,v,s,reach,within=false,house=null)=>{
@@ -471,7 +472,7 @@ function wallAt(x,z,dir,kind){
  for(const o of size?.offsets??[-1.12,0,1.12]){
   const u=x+f*o,v=z+g*o;
   for(const s of barriers.at(u,v))if(!s.open&&dist2(u,v,s)<(r+.055)**2&&stands(u,v,s))touch(u,v,s,r+.055);
-  for(const b of solid.at(u,v))if(overlaps(b.box,u-r,v-r,u+r,v+r)&&!archway(b,u,v,r)){
+  for(const b of solid.at(u,v))if((!above||b.i!==SCHOOL)&&overlaps(b.box,u-r,v-r,u+r,v+r)&&!archway(b,u,v,r)){
    const within=inside(u,v,b.p);let near=null,least=within?Infinity:r*r;
    for(const s of b.edges){const d=dist2(u,v,s);if(d<least){least=d;near=s}}
    if(near)touch(u,v,near,r,within,b);
@@ -482,14 +483,14 @@ function wallAt(x,z,dir,kind){
 /** Ground without the frozen ponds is what placing things needs, so `ice` is only on for cars.
  *  `soft` counts the tyres and banks at Līgo, which a moving car may touch, see cushion.js, and the island of the
  *  roundabout, which it may drive over, see jump.js. */
-export function blocked(x,z,r=.88,camera=false,includeMoving=true,ice=false,soft=true){
+export function blocked(x,z,r=.88,camera=false,includeMoving=true,ice=false,soft=true,above=false){
  if(!onLand(x,z,6)&&!atVecpils(x,z))return true;
  if(soft&&!camera&&(x+298.6)**2+(z-73)**2<(4.42+r)**2)return true;
  if(camera&&(inRow(x,z)||inHall(x,z)))return true;
  if(includeMoving&&occupied(x,z,r,camera))return true;
  if(soft&&!camera&&cushioned(x,z,r))return true;
  if(!camera)for(const s of barriers.at(x,z))if(!s.open&&dist2(x,z,s)<(r+.055)**2&&stands(x,z,s))return true;
- for(const b of solid.at(x,z))if(overlaps(b.box,x-r,z-r,x+r,z+r) && (inside(x,z,b.p)||b.edges.some(s=>dist2(x,z,s)<r*r))&&!archway(b,x,z,r))return true;
+ for(const b of solid.at(x,z))if((!above||b.i!==SCHOOL)&&overlaps(b.box,x-r,z-r,x+r,z+r) && (inside(x,z,b.p)||b.edges.some(s=>dist2(x,z,s)<r*r))&&!archway(b,x,z,r))return true;
  if(!camera&&!(ice&&onPond(x,z)))for(const w of wet.at(x,z))if(w.p?inside(x,z,w.p):dist2(x,z,w)<(w.r*.45)**2){
    const q=closest(x,z);
    if(!q.s||q.d>q.s.r.w/2+1)return true;
@@ -497,10 +498,10 @@ export function blocked(x,z,r=.88,camera=false,includeMoving=true,ice=false,soft
  return false;
 }
 /** `ponds` lets the car over the water: in winter the ice carries it, see also sink.js. */
-export function carBlocked(x,z,dir,kind,includeMoving=true,soft=true,ponds=winter){
+export function carBlocked(x,z,dir,kind,includeMoving=true,soft=true,ponds=winter,above=false){
  const size=dimensions[kind],f=Math.sin(dir),g=-Math.cos(dir);
  for(const d of size?.offsets??[-1.12,0,1.12]){
-  if(blocked(x+f*d,z+g*d,size?.half??.88,false,includeMoving,ponds,soft))return true;
+  if(blocked(x+f*d,z+g*d,size?.half??.88,false,includeMoving,ponds,soft,above))return true;
  }
  return false;
 }
@@ -668,6 +669,7 @@ export function wheelGround(c=car,seen=false,out=wheels){
  *  Without a `type` every wheel looks for its own ground. With one, or a list as from wheelGround(), it is that. */
 export function drive(dt,input,type,snow=winter,c=car){
  if(!aloft(c)?.flying){
+  if(aloft(c)?.roof)type=0;
   type??=wheelGround(c);
   if(typeof type!=='number'&&type[0]===type[1]&&type[0]===type[2]&&type[0]===type[3])type=type[0];
   const hit=roll(dt,input,type,snow,c);hop(c,dt,input);return hit;
@@ -681,6 +683,7 @@ export function drive(dt,input,type,snow=winter,c=car){
 }
 /** Slope of the ground under the car, along it. */
 function incline(c){
+ if(aloft(c)?.roof)return Math.tan(c.air.pitch);
  const f=Math.sin(c.dir),g=-Math.cos(c.dir),at=(x,z)=>H(x,z)+mound(x,z);
  return (at(c.x+f,c.z+g)-at(c.x-f,c.z-g))*.5;
 }
@@ -690,14 +693,14 @@ function roll(dt,input,type,snow,c){
 }
 // Turn and move the body. A wall throws it back or lets it scrape along, a standing trunk holds it.
 function advance(c,dt,turn,abs,sign){
- const before=c.dir,px=c.x,pz=c.z,standsAt=(x,z,dir)=>!carBlocked(x,z,dir,c.kind,false,false,winter||!!c.wades);
+ const above=overSchool(c,aloft(c)),before=c.dir,px=c.x,pz=c.z,standsAt=(x,z,dir)=>!carBlocked(x,z,dir,c.kind,false,false,winter||!!c.wades,above);
  c.dir=wrap(c.dir+turn);
  const step=dt*c.speed;
  c.x+=Math.sin(c.dir+c.slip)*step;c.z-=Math.cos(c.dir+c.slip)*step;
  const soft=cushion(c,dt,px,pz);let {x,z,dir}=c,hit=0;
  c.x=px;c.z=pz;
  if(!standsAt(x,z,dir)){
-   const faces=wallAt(x,z,dir,c.kind);
+   const faces=wallAt(x,z,dir,c.kind,above);
    if(!faces.length){c.dir=before;c.speed=-sign*Math.min(abs*.18,3);c.slip=0;c.turn*=-.25;return abs}
    const way=c.dir+c.slip+(c.speed<0?Math.PI:0);
    let u=x,v=z;

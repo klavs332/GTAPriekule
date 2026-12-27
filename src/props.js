@@ -180,7 +180,7 @@ function signPainter(){
 
 // Merge repeated primitives directly into spatial batches. Each visible batch
 // uses one draw per populated material (solid, printed, shelter glass).
-export function props(scene,town) {
+export function props(scene,town,compact=false) {
   const free = clearance(town);
   const atlas=signPainter();
   const material=weathered(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));
@@ -194,8 +194,8 @@ export function props(scene,town) {
   const unit=new THREE.Vector3(0,1,0), vec=(x,y,z)=>new THREE.Vector3(x,y,z);
   const pos=new THREE.Vector3(),rot=new THREE.Quaternion(),scale=new THREE.Vector3();
   const color=new THREE.Color(),point=new THREE.Vector3(),matrix=new THREE.Matrix4();
-  const cube=new THREE.BoxGeometry(),sides=ultra?14:phone?6:8,pole=new THREE.CylinderGeometry(.76,1,1,ultra?14:7);
-  const pipe=new THREE.CylinderGeometry(1,1,1,sides),thin=new THREE.CylinderGeometry(1,1,1,phone?4:ultra?8:5);
+  const cube=new THREE.BoxGeometry(),sides=compact?4:ultra?14:phone?6:8,pole=new THREE.CylinderGeometry(.76,1,1,compact?4:ultra?14:7,1,compact);
+  const pipe=new THREE.CylinderGeometry(1,1,1,sides,1,compact),thin=new THREE.CylinderGeometry(1,1,1,phone?4:ultra?8:5,1,compact);
   let stuff=null; // what the next parts are made of, or null to go by their colour
   const cellsz=248;
   let activeCell=null;

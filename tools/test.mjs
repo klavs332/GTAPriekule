@@ -42,7 +42,7 @@ const bundle=await build({
     export {simulationClock} from './timing.js';
     export * from './impacts.js';
     export {Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3} from 'three';
-    export {meshCell,roadVectors} from './buildings.js';
+    export {meshCell,roadVectors,architecture,nearbyBuildings} from './buildings.js';
     export {sites,landmark} from './landmarks.js';
     export {attachPhotos,cropAspect} from './wall-photos.js';
     export {sites as shops} from './shops.js';
@@ -72,7 +72,7 @@ const bundle=await build({
 const source=Buffer.from(bundle.outputFiles[0].contents).toString('base64');
 const {
   surveys,houseStyle,streetStyle,corridorFit,
-  paved, pavedAt, town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell,
+  paved, pavedAt, town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell, architecture, nearbyBuildings,
   baysOf,lotFences,ligoEdges,stance,dimensions,registerFences,frontages,sites,shops,blocks,designs,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
   island,islandGarden,roadHeight,gateKerbs,arms,onJunction,aggregate,chippings,slopes,terrainShadow,
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
@@ -105,6 +105,25 @@ const yard=workshops(new Scene());
 // The driving tests below are measured with this car.
 car.kind='golf';
 delete globalThis.document;
+test('Xbox rebuilds nearby blocks when crossing the map and releases distant geometry',()=>{
+  const scene=new Scene(),nearby=nearbyBuildings(scene);
+  const update=architecture(scene,town,excluded,nearby);
+  assert.equal(scene.children.length,0);
+  update(-320,82);
+  const first=scene.children.slice();
+  assert(first.length>0&&first.length<40);
+  let dropped=0;
+  for(const m of first)m.geometry.addEventListener('dispose',()=>dropped++);
+  update(-318,85);
+  assert.equal(dropped,0);
+  update(5538,705);
+  assert.equal(dropped,first.length);
+  assert(scene.children.length>0&&scene.children.every(m=>!first.includes(m)));
+  update(-320,82);
+  assert.equal(scene.children.length,first.length);
+  assert(scene.children.every(m=>m.geometry.attributes.position.array.every(Number.isFinite)));
+});
+
 test('Registry joins, independently surveyed extra buildings and finite 3D surfaces',t=>{
   const all=town.buildings,extra=all.filter(b=>b.i<0),old=all.filter(b=>b.i>0);
   assert.equal(new Set(all.map(b=>b.i)).size,all.length);
@@ -1333,7 +1352,7 @@ test('E46 saloon and Touring have a working M wheel, gauges and 16:9 monitor onl
   }
   for(const [,model] of remote)assert.ok(!model.monitor);
 });
-for(const [kind,label,full,high] of [['s4','S4',8000,280],['audi80','80',8000,240],['passat','Passat',8000,260],['a4','A4',8000,260],['tt','TT',8000,260],['superb','Superb',8000,300]])
+for(const [kind,label,full,high] of [['s4','S4',8000,280],['audi80','80',8000,240],['passat','Passat',8000,260],['a4','A4',6000,260],['tt','TT',8000,260],['superb','Superb',8000,300]])
 test(label+' has its own cabin: a map nothing covers, needles to its own limits and a wheel that turns',()=>{
   const model=fleet.find(([id])=>id===kind)[1],dash=model.group.getObjectByName(label),part=name=>dash.getObjectByName(label+' '+name),{screen,toggle}=model.monitor;
   const state={engine:{gear:5,manual:true,rpm:full/2},speed:20,fuelFraction:.5,km:1.2,dir:0},radar={width:424};
@@ -1547,7 +1566,7 @@ test('XC60, petrol CLS and loaded T5 accelerate, shift, steer, brake and reverse
   }
 });
 test('Golf and BMW reach their real figures from the torque curve, at any frame rate',t=>{
-  const goal={a4:{ps:190,nm:[239,241],sprint:[8.2,9.1],top:[224,236],stop:41},e36:{ps:193,nm:[279,281],sprint:[7.2,7.8],top:[232,244],stop:40},golf:{ps:150,nm:[320,350],sprint:[8,8.8],top:[210,220],stop:42},e90:{ps:377,nm:[740,780],sprint:[5.2,5.8],top:[290,305],stop:39},m4:{ps:431,nm:[540,560],sprint:[4.4,4.9],top:[290,310],stop:37},g63:{ps:800,nm:[990,1010],sprint:[3.9,4.5],top:[275,295],stop:42},bmw:{ps:204,nm:[410,450],sprint:[7,7.6],top:[236,248],stop:40}};
+  const goal={a4:{ps:180,nm:[369,371],sprint:[8.1,9.0],top:[219,230],stop:41},e36:{ps:193,nm:[279,281],sprint:[7.2,7.8],top:[232,244],stop:40},golf:{ps:150,nm:[320,350],sprint:[8,8.8],top:[210,220],stop:42},e90:{ps:377,nm:[740,780],sprint:[5.2,5.8],top:[290,305],stop:39},m4:{ps:431,nm:[540,560],sprint:[4.4,4.9],top:[290,310],stop:37},g63:{ps:800,nm:[990,1010],sprint:[3.9,4.5],top:[275,295],stop:42},bmw:{ps:204,nm:[410,450],sprint:[7,7.6],top:[236,248],stop:40}};
   for(const [kind,g] of Object.entries(goal)){
     const curve=specs[kind].engine.torque,within=(v,[a,b],what)=>assert.ok(v>=a&&v<=b,kind+' '+what+' '+v);
     assert.ok(Math.abs(Math.max(...curve.map(([n,m])=>n*m/9549*1.35962))-g.ps)<2,kind+' power');

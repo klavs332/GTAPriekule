@@ -5,6 +5,30 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.329',date:'27.12.2026.',title:'Vājākos telefonos citu spēlētāju auto zīmē vieglāk un vēl 4 jaunumi',changes:[
+  ['Vājākos telefonos gludāk, kad apkārt ir citi',
+   'Grafikā “Ātra” citu spēlētāju auto telefonam ir daudz vieglāk uzzīmēt',
+   'Ja cits spēlētājs pie Pulvera nomaina diskus, tos tagad redz arī no tālienes'],
+  ['Audi A4 B6 Avant 2.5 TDI V6',
+   'Tagad Audi ir 180 ZS V6 dīzelis ar sešu pārnesumu manuālo kārbu. Jau pie 1500 apgr./min pieejami 370 Nm',
+   'Tukšgaitā dzirdama dīzeļa klaboņa, ieskrienoties pievienojas turbīnas svilpe. Ar taisno izpūtēju sešinieks rūc dziļāk',
+   'S4 B6 komplektā ir sudraboti spoguļi, krāsoti sliekšņi un divas ierāmētas restes'],
+  ['Lēciens uz vidusskolas jumta',
+   'Pārlecot pāri dzegai, vari piezemēties uz slīpā jumta un nobraukt no otras malas',
+   'Kamera seko auto arī virs skolas'],
+  ['Jauna Audi A4 B6 Avant virsbūve',
+   'Sudrabainajam universālim ir precīzākas riteņu arkas, jumta sliedes un lukturi',
+   'Ar S4 apdari spoguļi kļūst sudrabaini un aizmugurē redzami četri izpūtēja gali'],
+  ['Xbox spēles sākumā vajag mazāk atmiņas',
+   'Ja Xbox pārlūkā nav pieejams WebGL 2, spēle ielādē tuvākās mājas un braucot atbrīvo tālās. Ēkas un žogi izskatās vienkāršāk',
+   'Sākuma ekrānā spēle vairs nelādē papildu auto un ainas fonā']
+ ],numbers:[['zīmējumi kadrā ar 8 auto apkārt','289','183'],['Griezes moments','240 Nm','370 Nm'],['0–100 km/h','8,73 s','8,61 s'],['Lielākais ātrums','229 km/h','224 km/h']],
+ tip:'pie Pulvera atver cilni Buferi un izvēlies S4 B6. ar BMW M4 mēģini trāpīt apļa vidū ar aptuveni 200 km/h un tēmē uz vidusskolu.'},
+ {version:'1.328',date:'27.12.2026.',title:'29 jauni disku dizaini pie Pulvera',changes:[
+  ['Vēl 29 diski pie Pulvera',
+   'Jaunajā atlasē ir BBS LM divās krāsās, Rotiform CCV un OZR, BBS CI-R, CH-R un CS/CSL, Enkei TS10 un NT03+M, WORK VS-XX un Vossen LC104T',
+   'No attēlu komplekta Nr. 30 pievienoti 18 atšķirīgi silueti']
+ ]},
  {version:'1.327',date:'27.12.2026.',title:'Velta ir 9.: Parka kvartāls, Piecas ielas un Veltas loks',changes:[
   ['Veltas sacīkstes',
    'Velta melnajā sarakstā tagad ir 9. un brauc savas trases',

@@ -22,7 +22,9 @@ window.song=name=>catalog().song(name);
 // Before the game runs nobody knows the graphics and the car for sure: those of the last time, or the usual ones.
 function soon(){
  let grafika='',car='';try{grafika=localStorage.getItem('priekule-grafika-pedeja')||'';car=localStorage.getItem('priekule.car')||''}catch{}
- return guess({grafika:grafika||(touch||xbox?'viegla':'pilna'),cars:['golf','bmw',{golf3t:'golf3',e46t:'bmw'}[car]||car||'golf3']});
+ // The aerial photos are only sampled by the WebGL 2 shader. Wait for the actual renderer on Xbox.
+ if(xbox)return name=>name==='data/cars/golf.bin'||name==='data/cars/bmw.bin';
+ return guess({grafika:grafika||(touch?'viegla':'pilna'),cars:['golf','bmw',{golf3t:'golf3',e46t:'bmw'}[car]||car||'golf3']});
 }
 window.loadGame=async code=>{
  const early=document.createElement('link');early.rel='preload';early.as='script';early.href=code;document.head.append(early);
@@ -30,9 +32,9 @@ window.loadGame=async code=>{
   await catalog().start(f=>window.loadProgress(.35*f),soon());
   window.loadBackground=()=>{
    try{sessionStorage.removeItem('priekule.velreiz')}catch{}
-   // Even a cache-only fetch temporarily buffers a whole file. Leave spare cars and scenes on the server on iOS 17.
-   if(ios17)return Promise.resolve();
-   return files.background(!touch&&!xbox);
+   // Even a cache-only fetch temporarily buffers a whole file. Leave spare cars and scenes on the server on iOS 17 and Xbox.
+   if(ios17||xbox)return Promise.resolve();
+   return files.background(!touch);
   };
   // Running the code holds the page up for a moment, so not while the player is typing.
   await start?.quiet();start?.running();

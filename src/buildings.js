@@ -1281,9 +1281,9 @@ function house(b,roads,[shell,facade,near,tiny]){
 
 // One opaque draw per cell. Order the indices by detail so a smaller
 // draw range drops close-up trim first, then the windows in heavy fog.
-export function meshCell(list,roads,material){
+export function meshCell(list,roads,material,compact=false){
   // The smallest things are only made for strong computers.
-  const parts=[layer(),layer(),layer(),layer(ultra)];
+  const parts=[layer(),layer(),layer(!compact),layer(ultra&&!compact)];
   for(const b of list)house(b,roads,parts);
   const geo=new T.BufferGeometry();
   const nv=parts.reduce((s,p)=>s+p.count,0);
@@ -1294,11 +1294,21 @@ export function meshCell(list,roads,material){
     geo.setAttribute(name,new T.BufferAttribute(array,size,normalized));
   }
   attribute('xyz','position',3,Float32Array);
-  attribute('tex','uv',2,Float32Array);
+  if(!compact)attribute('tex','uv',2,Float32Array);
   attribute('rgb','color',3,Uint8Array,true);
   attribute('normal','normal',3,Int8Array,true);
-  attribute('tile','tile',1,Uint8Array);
-  if(rich)attribute('about','about',4,Uint8Array);
+  if(compact){
+    // No material atlas shader. Paint window glass directly in the vertex colours.
+    const rgb=geo.attributes.color.array;
+    let i=0;
+    for(const part of parts)for(const slot of part.part('tile',1)){
+      if(slot>=10&&slot<=14||slot>=20){rgb[i]=25;rgb[i+1]=39;rgb[i+2]=48}
+      i+=3;
+    }
+  }else{
+    attribute('tile','tile',1,Uint8Array);
+    if(rich)attribute('about','about',4,Uint8Array);
+  }
   const ni=parts.reduce((s,p)=>s+p.indices.length,0);
   const indices=nv<65536?new Uint16Array(ni):new Uint32Array(ni);
   const counts=[];
@@ -1337,14 +1347,54 @@ function roadsNear(list,roads){
   const R=250;
   return roads.filter(([x,z,u,v])=>Math.min(x,x+u)<c+R&&Math.max(x,x+u)>a-R&&Math.min(z,z+v)<d+R&&Math.max(z,z+v)>b-R);
 }
-export function architecture(scene,town,excluded=new Set()){
-  const groups=new Map(),cells=[],material=surfaces(),roads=roadVectors(town);
+// The fallback sees 135 m. Build small groups before they enter view and keep a margin
+// when turning back. Collision footprints in town.js stay in place across the whole map.
+export function nearbyBuildings(scene){
+  const cells=[],point=new T.Vector2(Infinity,Infinity);
+  function add(list,make){
+    const box=new T.Box2();
+    for(const {box:[x,z,X,Z]} of list){
+      box.expandByPoint(new T.Vector2(x,z));box.expandByPoint(new T.Vector2(X,Z));
+    }
+    cells.push({box,make,mesh:null});
+  }
+  function update(x,z){
+    if((x-point.x)**2+(z-point.y)**2<12**2)return;
+    point.set(x,z);
+    for(const cell of cells){
+      const d=cell.box.distanceToPoint(point);
+      if(!cell.mesh&&d<180){
+        cell.mesh=cell.make();
+        scene.add(cell.mesh);
+      }else if(cell.mesh&&d>224){
+        scene.remove(cell.mesh);
+        // Materials can be shared by other blocks, but the geometry belongs to this one.
+        cell.mesh.traverse(o=>o.geometry?.dispose());
+        cell.mesh=null;
+      }
+    }
+  }
+  return {add,update};
+}
+export function architecture(scene,town,excluded=new Set(),nearby=null){
+  const groups=new Map(),cells=[],roads=roadVectors(town);
   for(const b of town.buildings){
     if(excluded.has(b.i)||b.p.length<3)continue;
     const key=Math.floor(b.x/134)*1000+Math.floor(b.z/134);
     if(!groups.has(key))groups.set(key,[]);
     groups.get(key).push(b);
   }
+  if(nearby){
+    const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+    for(const list of groups.values())nearby.add(list,()=>{
+      // The builder annotates its working copy with doors, chimneys and panes.
+      const {mesh}=meshCell(list.map(b=>({...b})),roadsNear(list,roads),material,true);
+      mesh.userData.source='src/buildings.js';
+      return mesh;
+    });
+    return nearby.update;
+  }
+  const material=surfaces();
   for(const list of groups.values()){
     const cell=meshCell(list,roadsNear(list,roads),material);
     scene.add(cell.mesh);cells.push(cell);

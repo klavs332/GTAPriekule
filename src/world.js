@@ -2,6 +2,7 @@ import {perf} from './perf-log.js';
 import {available,loadCar} from './car-assets.js';
 import * as T from 'three';
 import {H,clamp,roadHeight} from './height.js';
+import {schoolRoof,overSchool} from './school-roof.js';
 import {aloft,mound} from './jump.js';
 import {sinking} from './sink.js';
 import {splashes} from './splash.js';
@@ -14,10 +15,11 @@ import {airfieldYard} from './airfield-yard.js';
 import {ground,ready} from './ground.js';
 import {groundSheets} from './ground-painter.js';
 import {garageStudio} from './garage-studio.js';
-import {lights,radiance} from './light.js';
+import {lights,skyTexture} from './light.js';
 import {packNormals,packSky,standStill} from './memory.js';
 import {hazeEnd,sight} from './haze.js';
 import {bladeView} from './in-view.js';
+import {isLandmark} from './landmarks.js';
 import {landmarkOf} from './ahead.js';
 import {carSteps,makeCar} from './cars.js';
 import {gradual,left} from './steps.js';
@@ -55,9 +57,9 @@ import {schoolyard} from './schoolyard.js';
 import {decorations} from './holiday.js';
 import {vegetation} from './trees.js';
 import {props} from './props.js';
-import {architecture} from './buildings.js';
-import {flats} from './flats.js';
-import {centreBlocks} from './centre-blocks.js';
+import {architecture,nearbyBuildings} from './buildings.js';
+import {blocks,flats} from './flats.js';
+import {centreBlocks,designs} from './centre-blocks.js';
 import {shops} from './shops.js';
 import {verges} from './verges.js';
 import {parking} from './parking.js';
@@ -151,9 +153,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  scene.matrixAutoUpdate=false; // it never moves, and otherwise every matrix below it is multiplied again in every frame
  // What is hidden finds its place when it is shown again. Hundreds of parts wait like that: workshops, other cars, people.
  scene.updateMatrixWorld=force=>{const {children}=scene;for(let i=0;i<children.length;i++)if(children[i].visible||force)children[i].updateMatrixWorld(force)};
- await ready;packSky(radiance);
+ if(!basicView){await ready();packSky(skyTexture())}
  await step(.40);
- attachPhotos(town);
+ if(!basicView)attachPhotos(town);
  const inStrips=picturesIn(renderer);
  /** Sends every picture of these materials to the graphics card, one at a time, and large ones in strips while he drives. Most are only known to the shader: tyres, leaves, the light in a cabin. */
  function*upload(materials){
@@ -179,20 +181,32 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  /** The car he looks at in his garages, finished before he takes it. `null` lets go of it. The first one is that of the start: its pictures unpack in the meantime. */
  let studio=null,trial=null;const lookOf=kind=>trial??dressed(kind);
  let spare={...build(car.kind),key:keyOf(car.kind)};early([spare.auto.group]);
+ const nearby=basicView?nearbyBuildings(scene):null;
  for(const b of town.buildings){
-  const m=landmarkOf(b);
-  if(!m)continue;
-  m.position.y=H(m.position.x,m.position.z);
-  m.userData.building=b.i;scene.add(m);sites.push(m);excluded.add(b.i);
+  if(!isLandmark(b.i))continue;
+  excluded.add(b.i);
+  const make=()=>{
+   const m=landmarkOf(b);
+   m.position.y=H(m.position.x,m.position.z);
+   m.userData.building=b.i;
+   return m;
+  };
+  // The tower has its own persistent collapse simulation, even out of sight.
+  if(nearby&&b.i!==627762239){nearby.add([b],make);continue}
+  const m=make();scene.add(m);sites.push(m);
  }
  await step(.45);
  from('landmarks');
- const businesses=from('shops',shops(scene,town,excluded)),apartments=from('flats',flats(scene,town,excluded)),centre=from('centre-blocks',centreBlocks(scene,town,excluded));
+ const businesses=from('shops',shops(scene,town,excluded));
+ // The basic renderer uses the same nearby building generator for apartment blocks.
+ // Keep their yards reserved even though the detailed models are not built.
+ const yardExclusions=basicView?new Set([...excluded,...blocks.keys(),...designs.keys()]):excluded;
+ const apartments=basicView?null:from('flats',flats(scene,town,excluded)),centre=basicView?null:from('centre-blocks',centreBlocks(scene,town,excluded));
  await step(.48);
- const yards=from('verges',verges(scene,town,excluded));
+ const yards=from('verges',verges(scene,town,yardExclusions,basicView));
  await step(.51);
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
- const land=from('ground',ground(scene));
+ const land=from('ground',ground(scene,basicView));
  if(!basicView){
   // One corner pixel of a canvas goes to the graphics card, so that what was drawn on it is carried out now, see step() in ground.js.
   const gl=renderer.getContext(),speck=gl.createTexture();let ready=false;
@@ -207,11 +221,11 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let bays,heaps,saloons;
  // In parts, so that the loading bar moves and the page keeps answering.
  for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks,renderer,basicView?simpleTree:null))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>centre],[.55,()=>yards],
-    [.56,()=>bays=from('parked',parked(scene))],[.62,()=>from('buildings',architecture(scene,town,excluded))],[.63,()=>from('wall-photos',photoWalls(scene,town))],[.65,()=>from('props',props(scene,town))],[.66,()=>from('schoolyard',schoolyard(scene))],
+    [.56,()=>bays=from('parked',parked(scene))],[.62,()=>from('buildings',architecture(scene,town,excluded,nearby))],[.63,()=>from('wall-photos',photoWalls(scene,town))],[.65,()=>from('props',props(scene,town,basicView))],[.66,()=>from('schoolyard',schoolyard(scene))],
     [.66,()=>from('holiday',decorations(scene))],
     // Each books its room before the next one looks for some, so the order matters.
-    [.66,()=>saloons=from('e46-yard',yardE46(scene,prepare))],[.66,()=>from('liepajas-yards',liepajasYards(scene))],[.66,()=>from('yards',gardens(scene,town,excluded))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('greenery',greenery(scene,town))],[.67,()=>from('judu-kapi',juduKapi(scene))],[.67,()=>from('airfield-yard',airfieldYard(scene))],[.67,()=>heaps=from('drifts',drifts(scene))]]){
-  updates.push(make());await step(part);
+    [.66,()=>saloons=from('e46-yard',yardE46(scene,prepare))],[.66,()=>from('liepajas-yards',liepajasYards(scene))],[.66,()=>from('yards',gardens(scene,town,yardExclusions))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('greenery',greenery(scene,town))],[.67,()=>from('judu-kapi',juduKapi(scene))],[.67,()=>from('airfield-yard',airfieldYard(scene))],[.67,()=>heaps=from('drifts',drifts(scene))]]){
+  const update=make();if(update)updates.push(update);await step(part);
  }
  packNormals(scene);standStill(scene);const thin=hazeEnd(scene),lawn=bladeView(scene);
  const checkpoint=gates(scene),debris=fragments(scene),accident=crashView(scene,{reducedMotion}),leap=leapView(),splash=splashes(scene);
@@ -310,7 +324,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(auto.paint&&paint){auto.group.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.userData.body==='paint')m.color.set(paint)});colour=look.color}
    else return again();
   }
-  neon(look.neon);auto.rims(look.rims,look.rimStyle,look.rimColor,look.offset);
+  neon(look.neon);auto.rims(look.rims,look.rimStyle,look.rimColor,look.offset,look.rearOffset);
  }
  let mirrorTime=Infinity;
  let unveiled=false; // the first picture from the driver's place, behind the loading screen, does not wait for the daylight in there
@@ -564,7 +578,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   checkpoint(next);arrows.update(course,car);barriers(drift?.walls,car);crowd(drift,car);
   const f=Math.sin(dir),g=-Math.cos(dir),v=Math.abs(speed);
   const [frontAxle,rearAxle]=size?auto.axles:[-1.35,1.35];
-  const {y,pitch:hill,bank}=stance(x,z,dir,frontAxle,rearAxle),air=fall?null:aloft(car),up=air?.y||0,pitch=hill+(air?.pitch||0);
+  const air=fall?null:aloft(car),up=air?.y||0;
+  const {y,pitch:hill,bank}=air?.roof?{y:H(x,z),pitch:0,bank:air.bank}:stance(x,z,dir,frontAxle,rearAxle);
+  const pitch=hill+(air?.pitch||0),aboveSchool=overSchool(car,air);
   if(!air?.crest&&car.thud>1)sagRate-=Math.min(1.5,car.thud*.22);
   for(let left=Math.min(dt,.1);left>1e-6;left-=.01){const s=Math.min(left,.01);sagRate-=s*(170*sag+11*sagRate);sag=clamp(sag+s*sagRate,-.085,.05)}
   acc+=(clamp(change,-14,10)-acc)*(1-Math.exp(-dt*5));
@@ -575,7 +591,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const bump=spring*(Math.sin(bob*2.7)+.42*Math.cos(bob*4.5))+impact*.052*Math.sin(48*bob);
   body.position.set(x,y+up+.027+bump,z);rollOver(x,y+up,z,dir,pitch);
   const shade=body.children.find(o=>o.userData.contactShadow);
-  if(shade){shade.visible=!under&&(!fall||fall.upright);shade.material.opacity=clamp(1-(up-mound(x,z))*.8,0,1)}
+  if(shade){shade.visible=!under&&(!fall||fall.upright);shade.material.opacity=air?.roof?1:clamp(1-(up-mound(x,z))*.8,0,1)}
   if(neonLight){neonLight.userData.rise=shade.visible?shade.material.opacity:0}
   if(fall){
     body.position.y=fall.y;body.rotation.set(fall.pitch,-fall.dir,fall.roll,'YXZ');
@@ -596,10 +612,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(air||under)marks.reset();
   else if(!fall)marks.add(car,auto,type,dt);
   else if(fall.upright)marks.add({...car,slip:fall.slide*.24,phys:null},auto,type,dt); // four furrows in the gravel
-  const ploughs=!(air?.flying||rolling),snow=ploughs?heaps.press(car,sizeOf(car)):null,heap=snow?.sunk||0;
+  const ploughs=!(air?.flying||air?.roof||rolling),snow=ploughs?heaps.press(car,sizeOf(car)):null,heap=snow?.sunk||0;
   if(ploughs&&!under)wade(car,snow);
   airLife(dt,car,others,life,tall);
-  powder(dt,rolling||under||air?.flying?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,soil.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460,heap);
+  powder(dt,rolling||under||air?.flying||air?.roof?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,soil.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460,heap);
   if(winter)for(const o of others)if(Math.abs(o.speed)>.5&&Math.hypot(o.x-x,o.z-z)<120){const snow=heaps.press(o,sizeOf(o));if(o.real)wade(o.real,snow)} // friends slow down on their own screens
   if(inspecting&&v>.15&&!staged)recentre();
   if(showing&&!drag)orbit=wrap(orbit+dt*.28);
@@ -637,8 +653,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     let d=goal;
     for(let i=2.7;i<=goal;i+=.4)if(blocked(x+dx*i,z+dz*i,.25,true)){d=Math.max(2.6,i-.36);break}
     const cx=x+dx*d,cz=z+dz*d;
-    camera.position.set(cx,Math.max(H(cx,cz)+.32,y+centre+Math.sin(elevation)*6.9*scale),cz);
-    camera.lookAt(x,y+centre,z);
+    camera.position.set(cx,Math.max(H(cx,cz)+.32,y+up+centre+Math.sin(elevation)*6.9*scale),cz);
+    camera.lookAt(x,y+up+centre,z);
     const {x:aside,y:above,w,h}=staged?.at||{x:0,y:0,w:1,h:1},slope=scale*Math.max(1.59/h,2.95/camera.aspect/w)/(d*zoom);
     camera.fov=2*Math.atan(slope)*180/Math.PI;
     if(staged){camera.rotateY(Math.atan(aside*slope*camera.aspect));camera.rotateX(-Math.atan(above*slope))}
@@ -678,10 +694,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     const near=clamp(1-distance/goal,0,1);
     const rise=(high?12.6:(behind?2.6:3.47)+extra)+Math.sin(lift)*7+near*2.7;
     const cx=x-dx*distance,cz=z-dz*distance;
-    camera.position.set(cx,Math.max(H(cx,cz)+1.2,y+up*.55+rise-slope*distance*.61)+bump*.36,cz);
+    camera.position.set(cx,Math.max(H(cx,cz)+1.2,aboveSchool?schoolRoof(cx,cz)+1.4:-Infinity,y+up*(aboveSchool?1:.55)+rise-slope*distance*.61)+bump*.36,cz);
     camera.fov=(high?57:51)+Math.max(0,1.47-camera.aspect)*17+near*15+slant*10;
     const far=(high?4:12)*(1-near)**2.4;
-    gaze.set(x+dx*far,y+up*.85+.06+slope*far*.52+(high?.5:extra*.35)+slant*1.35,z+dz*far);
+    gaze.set(x+dx*far,y+up*(aboveSchool?1:.85)+.06+slope*far*.52+(high?.5:extra*.35)+slant*1.35,z+dz*far);
     const view=services.boxes.view(car);
     room=services.boxes.filming&&!room?1:clamp(room+(view?dt:-dt)/.8,0,1);
     if(view)stand.copy(view.from);

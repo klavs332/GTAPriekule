@@ -17,6 +17,11 @@ Datu precizitāte un avoti ir [avoti.md](avoti.md), datu pārrēķins ir [dati.m
 
 **Testi:** `node tools/testi.mjs <vārds>`, vārdi `town`, `segums`, `life`, `wind`, `rain`, `tornitis`, `ultra`.
 
+## Xbox bez WebGL 2
+
+`nearbyBuildings` failā `src/buildings.js` ik pēc 12 nobrauktiem metriem pārbauda attālumu līdz ēku grupu robežām. Tuvāk par 180 m izveido modeļus, tālāk par 224 m atbrīvo to ģeometriju. Sadursmju kontūras paliek visā kartē. Pils tornītis paliek ainā arī tālumā, jo tam ir sava sabrukšanas animācija.
+Šajā režīmā daudzstāvu namiem izmanto parasto ēku veidotāju, žogiem ir vienkāršāka forma. Koku novietojumus un toņus vieglajā grafikā glabā vienā masīvā. Skatam līdz 135 m pietiek ar 9 zemes gabaliem iepriekšējo 45 vietā.
+
 ## Krāsas un kustība pilsētā
 
 Vasarā `grassTint()` failā `src/grass.js` piešķir laima zaļu toni mauriņiem, pļavām, stiebriem un zālei zem riteņiem. To lieto arī ātrā grafika. Decembrī un ziemā saglabājas sausās zāles un sniega toņi.

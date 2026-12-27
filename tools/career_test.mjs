@@ -461,9 +461,10 @@ test('A4 Avant comes with quattro on the second lot and keeps it through Stage 2
  for(const e of ladder.slice(0,3)){prove(c);beat(c,e.id)}
  c.state.money=1e5;assert.equal(c.buyCar(lot,offer),'ok');
  const plain=c.spec('a4'),p=peak(plain);
- assert.ok(Math.abs(p.ps-190)<1&&p.nm===240&&plain.coupling===specs.s4.coupling);
+ assert.ok(Math.abs(p.ps-180)<1&&p.nm===370&&plain.coupling.split===.5);
  assert.equal(plain.gearbox.ratios.length,6);assert.equal(tanks.a4,66);
- assert.equal(c.price('a4'),c.price('tt'));assert.equal(c.buy('a4','pilnpiedzina'),'none');
+ assert.deepEqual([plain.engine.layout,plain.engine.cylinders,plain.engine.displacement,plain.engine.fuel],['V6',6,2.496,'diesel']);
+ assert.equal(c.price('a4'),c.price('golf'));assert.equal(c.buy('a4','pilnpiedzina'),'none');
  for(const id of ['turbo','sprauslas','hibrids','lielsprauslas','izputejs'])assert.equal(c.buy('a4',id),'ok',id);
  assert.equal(c.stage2('a4').result,'ok');assert.ok(peak(c.spec('a4')).ps>p.ps*1.45&&c.spec('a4').coupling===plain.coupling);
 });

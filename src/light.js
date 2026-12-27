@@ -227,12 +227,18 @@ T.ShaderChunk.fog_fragment=T.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb 
 #else
  gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);
 #endif`);
-const skyData=new HDRLoader().parse(hdr.buffer);
-export const radiance=new T.DataTexture(skyData.data,skyData.width,skyData.height,T.RGBAFormat,T.HalfFloatType);
+export const radiance=new T.DataTexture(null,1,1,T.RGBAFormat,T.HalfFloatType);
+// Water and paint share the texture object. Decode its HDR pixels only for the full renderer.
+export function skyTexture(){
+ if(!radiance.image.data){
+  const {data,width,height}=new HDRLoader().parse(hdr.buffer);
+  radiance.image={data,width,height};radiance.needsUpdate=true;
+ }
+ return radiance;
+}
 radiance.flipY=true;
 radiance.wrapS=T.RepeatWrapping;
 radiance.magFilter=radiance.minFilter=T.LinearFilter;
-radiance.needsUpdate=true;
 export const skyShader=nightDeclare+`
  uniform sampler2D clouds;
  vec3 daylight(vec3 v) {

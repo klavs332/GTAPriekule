@@ -407,9 +407,9 @@ function build(list,material,green){
         if(hedge&&!bush&&[s,(s+t)/2,t].some(u=>{const [x,z]=pt(u);return soilAt(x,z)===0}))continue;
         // The post nearest the drive belongs to this bay, as does the
         // terminal post of the final bay. The mailbox moves with its post.
-        if(!leaf&&!bush&&!cabinet&&(!j||!hedge))support(s,!j);
-        if(!leaf&&!hedge&&!cabinet&&j===steps-1)support(t,false);
-        if(!leaf&&!bush&&!j&&a===wings[0][0]&&mailbox){
+        if(green&&!leaf&&!bush&&!cabinet&&(!j||!hedge))support(s,!j);
+        if(green&&!leaf&&!hedge&&!cabinet&&j===steps-1)support(t,false);
+        if(green&&!leaf&&!bush&&!j&&a===wings[0][0]&&mailbox){
           const h=Math.min(.99,height-.09);
           const v=finish.pier?(seed===660320488?-.257:-.187):-.147;
           box(s,v,h-.22,.34,.31,.14,mailbox);
@@ -417,7 +417,10 @@ function build(list,material,green){
           box(s,v-.078,h,.24,.028,.018,0x202323);
           box(s,v-.073,h-.135,.125,.053,.012,0xcac3af);
         }
-        if(cabinet){
+        // A single panel keeps the same surveyed span and the same impact pivot.
+        if(!green){
+          quad(point(s,0,0),point(t,0,0),point(t,height,0),point(s,height,0),hedge?0x668347:tint,hedge?3:style);
+        }else if(cabinet){
           box(0,0,-.12,span-.065,.39,.255,0x777871);
           box(0,0,.24,span,height-.24,.29,0xa9aea9);
           box(0,0,height,span+.036,.038,.34,0xb7bbb8);
@@ -544,7 +547,7 @@ function shoulders(scene,town,material){
 
 /** Where the front gardens have room for a flower bed inside the fence, for greenery.js: {pt,a,b,seed}. */
 export const bedRuns=[];
-export function verges(scene,town,excluded=new Set()){
+export function verges(scene,town,excluded=new Set(),compact=false){
   const groups=new Map(),meshes=[],fences=[];
   const material=new T.MeshLambertMaterial({map:atlas(),vertexColors:true,side:T.DoubleSide,alphaTest:.49});
   swayingYards(material);
@@ -561,16 +564,16 @@ export function verges(scene,town,excluded=new Set()){
       fences.push([leaf.pt(0),leaf.pt(leaf.wings[0][1])]);
     }
   }
-  const green=hedges(scene);
+  const green=compact?null:hedges(scene);
   for(const list of groups.values()){
     const m=build(list,material,green);
     if(m){scene.add(m);meshes.push(m)}
   }
-  const gravel=shoulders(scene,town,material),foliage=green.finish();
-  meshes.push(...foliage.meshes);
+  const gravel=compact?[]:shoulders(scene,town,material),foliage=green?.finish();
+  if(foliage)meshes.push(...foliage.meshes);
   function update(x,z){
     blow();
-    foliage.update(x,z);
+    foliage?.update(x,z);
     for(const mesh of meshes){
       const {center,radius}=mesh.geometry.boundingSphere;
       const d=(x-center.x)**2+(z-center.z)**2;

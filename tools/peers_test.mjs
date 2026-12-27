@@ -96,3 +96,10 @@ test('The police T5 and the longer loaded Doka have independent bodies',()=>{
  assert.ok(body.geometry.attributes.uv.array.every(Number.isFinite));
  assert.ok(van.group.getObjectByName('tail').material.emissiveIntensity>1);
 });
+test('New rims are seen from afar too',()=>{
+ const {company,go,until}=street(),far=()=>{const all=[];company.shape('a')?.group.traverse(m=>{if(m.name==='far car')all.push(m)});assert.ok(all.length<2);return all[0]?.layers.mask?all[0]:null};
+ until([o('a',-150)],far);const before=far();
+ const list=[o('a',-150,{rims:2})];until(list,()=>far()&&far()!==before);
+ assert.ok([...far().geometry.attributes.position.array].some((v,i)=>v!==before.geometry.attributes.position.array[i]));
+ const after=far();for(let i=0;i<50;i++)go(list);assert.equal(far(),after,'made once');
+});
