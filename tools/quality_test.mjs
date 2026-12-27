@@ -139,9 +139,15 @@ test('the cheapest graphics show 30 even frames where even the least picture com
   assert.ok(raw.late>.2,'without it '+raw.late);assert.ok(r.late<.1,real+' late '+r.late);assert.ok(r.fps>28&&r.fps<37,'fps '+r.fps);assert.ok(r.size>.93,'size '+r.size)}
  for(const real of [60,90]){const pace=evenPace(true),plans=new Map();phone90(()=>real===60?17:25,{real,told:real,pace,plans});assert.ok(pace.every>1);
   const r=phone90(()=>6,{real,told:real,pace,plans,before:400});assert.equal(r.every,1);assert.ok(r.fps>real-3,'fps '+r.fps)}});
+test('a phone too slow for a finer level shows 30 even frames for the rest of the drive, not before',()=>{
+ for(const level of ['light','medium','hd'])for(const [real,need] of [[60,()=>17],[90,()=>25]]){
+  const pace=evenPace(),plans=new Map(),drive={level,real,told:real,pace,plans},raw=phone90(need,drive);
+  assert.ok(raw.late>.2,level+' '+raw.late);assert.equal(raw.every,real===60?1:2);if(real===60)assert.ok(pace.quick,'the screen shows 60');pace.settle();pace.rest();
+  const r=phone90(need,{...drive,before:100,seconds:300});assert.ok(r.late<.1,level+' '+real+' late '+r.late);assert.ok(r.fps>28&&r.fps<37,'fps '+r.fps);assert.ok(r.size>.93,'size '+r.size);
+  pace.rest();const free=phone90(()=>6,{...drive,before:800});assert.equal(free.every,1);assert.ok(free.fps>real-3,'fps '+free.fps)}});
 test('nobody is put to 30 who shows 60 with an odd late frame, whose screen shows 30 by itself, or who has a cheaper level left',()=>{
  for(const need of [()=>9,()=>12]){const r=phone90(need,{real:60,told:60,pace:evenPace(true)});assert.equal(r.every,1);assert.ok(r.fps>54,'fps '+r.fps)}
- const p=evenPace(true);for(let i=0;i<3000;i++)assert.equal(p.due(i*1000/30,60),true);assert.equal(p.every,1);
+ const p=evenPace(true);for(let i=0;i<3000;i++)assert.equal(p.due(i*1000/30,60),true);assert.equal(p.every,1);assert.ok(!p.quick);
  assert.equal(phone90(()=>15,{real:60,told:60}).every,1)});
 test('a phone with a screen of 90 remembers a size for each pace and the others are left as they were',()=>{
  const keys=['poor','light','medium','hd'].flatMap(level=>[1,2].map(every=>pictureFor(level,90,false,false,false,every)));
