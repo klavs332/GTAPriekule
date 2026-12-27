@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.466',date:'28.12.2026.',title:'BMW M4 stūre griežas visa kopā un vēl 1 jaunums',changes:[
+  ['BMW M4 stūre',
+   'Stūres augšējā daļa griežas kopā ar pārējo stūri',
+   'Stūre griežoties vairs nesvaidās uz sāniem'],
+  ['Gludāka braukšana lētos datoros',
+   'Ar grafiku “Ātra” dators tagad pats nedaudz samazina bildes asumu, ja atsevišķi kadri kavējas',
+   'Ja tas nepalīdz, asums atgriežas']
+ ]},
  {version:'0.465',date:'28.12.2026.',title:'Līgo vaļņi auto piebremzē, nevis palīdz',changes:[
   ['Līgo trases vaļņi',
    'Zemes vaļņi un riepu sienas tagad auto nedaudz piebremzē',
