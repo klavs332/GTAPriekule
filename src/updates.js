@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.426',date:'27.12.2026.',title:'Jaudas stends un ziņas braucot vairs neaptur kadrus',changes:[
+  ['Jaudas stends un ziņas braucot',
+   'Pie Gata uz jaudas stenda attēls vairs neraustās, arī kad rezultāts stāv ekrānā',
+   'Līkuma zīmes, radari, čats un zvani braucot parādās bez aizķeršanās']
+ ]},
  {version:'0.425',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
