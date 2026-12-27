@@ -85,6 +85,20 @@ test('one that does not keep up shows even frames, and tries again only now and 
  let n=0;const cost=()=>++n%3?.006:.011,p=evenPace(),shown=phoneScreen(p,120,cost,300);
  assert.ok(uneven(shown)<.04,'uneven '+uneven(shown));assert.ok(shown.filter(k=>k===2).length>shown.length*.9);
  let m=0;const raw=phoneScreen({due:()=>true},120,()=>++m%3?.006:.011,300);assert.ok(uneven(raw)>.6,'without it '+uneven(raw))});
+test('a computer with a fast screen shows even frames as well, and is not slowed down for a trifle',()=>{
+ // Real laptop with 144 Hz: 47 % of the frames took one tick, 46 % two and the rest three.
+ const busy=()=>{let seed=7;return ()=>{seed=seed*16807%2147483647;const r=seed/2147483647;return r<.47?.006:r<.93?.011:.018}};
+ const raw=phoneScreen({due:()=>true},144,busy(),120),p=evenPace(false,true),shown=phoneScreen(p,144,busy(),120);
+ assert.ok(uneven(raw)>.5,'without it '+uneven(raw));assert.equal(p.every,2);assert.ok(uneven(shown)<.17,'uneven '+uneven(shown));
+ let n=0;const quick=evenPace(false,true);phoneScreen(quick,144,()=>++n%7?.006:.011,60);assert.equal(quick.every,1,'one in seven is late');
+ const burst=evenPace(false,true);phoneScreen(burst,144,t=>t%10>9.6?.011:.004,60);assert.equal(burst.every,1,'a street is being prepared');
+ const once=evenPace(false,true);phoneScreen(once,144,()=>.011,30);assert.equal(once.every,2);phoneScreen(once,144,()=>.004,90);assert.equal(once.every,1,'the load is gone');
+ // The menu took it for a screen of 60.
+ for(const [told,hz] of [[60,144],[0,120],[72,144]]){const q=evenPace(false,true);assert.ok(uneven(phoneScreen({due:now=>q.due(now,told)},hz,busy(),120))<.17);assert.equal(q.every,2)}
+ for(const hz of [60,75,90,100]){const q=evenPace(false,true);phoneScreen(q,hz,()=>.018,60);assert.equal(q.every,1,hz+' is left alone')}
+ const monitor=evenPace(false,true);phoneScreen(monitor,240,()=>.011,30);assert.equal(monitor.every,3);
+ for(const hz of [120,144,165])for(const cost of [.011,.03]){const q=evenPace(false,true);phoneScreen(q,hz,()=>cost,60);assert.equal(q.every,2,hz+' never below 60')}
+});
 test('once the load is gone the fast screen is used again',()=>{const p=evenPace();phoneScreen(p,120,()=>.011,30);assert.equal(p.every,2);phoneScreen(p,120,()=>.005,90);assert.equal(p.every,1)});
 test('a screen of 60 is left alone, also when a fast one slows down by itself',()=>{
  for(const hz of [0,60]){const p=evenPace();for(let i=0;i<600;i++)assert.equal(p.due(i*1000/60*(i%2?1.2:1),hz),true)}
