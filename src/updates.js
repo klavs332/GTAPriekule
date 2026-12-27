@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.469',date:'28.12.2026.',title:'Ceļš aiz Līgo trases ir grants',changes:[
+  ['Grants ceļš pie Līgo trases',
+   'Ceļš no Līgo trases gar dīķi līdz kartes malai tagad ir grants, nevis asfalts']
+ ],numbers:[['segums 732 m garā posmā','asfalts','grants']]},
  {version:'0.468',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
