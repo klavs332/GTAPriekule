@@ -17,7 +17,7 @@ const list=[
   road:'Zāļu iela',about:'402 metri prom no centra',via:[[257,-887],[1063,-590]],skip:74},
  {who:'dainis',by:'eduards',track:'Drags 6',name:'Dainis',whom:'Daini',kind:'passat',color:'#2f4d3c',tune:{ecu:10},miss:.31,bold:.3,plate:'DAINIS',look:['jacket',12,0x638445],
   road:'Vaiņodes šoseja',about:'402 metri līdz Priekules zīmei',via:[[1428,159],[282,200]],skip:524},
- {who:'santa',name:'Santa',whom:'Santu',kind:'bmw',color:'#e3e4e1',tune:{},miss:.26,bold:.4,plate:'SANTA',look:['coat',17,0xd5d1ba],
+ {who:'santa',by:'anda',track:'Drags 7',name:'Santa',whom:'Santu',kind:'bmw',color:'#e3e4e1',tune:{},miss:.26,bold:.4,plate:'SANTA',look:['coat',17,0xd5d1ba],
   road:'Brīvības iela',about:'402 metri uz Aizputes ielas pusi',via:[[402,-1169],[-158,-1680]],skip:144},
  {who:'edzus',name:'Edžus',whom:'Edžu',kind:'tt',color:'#d9a21b',tune:{ecu:12},miss:.21,bold:.5,plate:'EDŽUS',look:['jacket',22,0xc0ad40],
   road:'Galvenā iela',about:'402 metri uz Raiņa ielu',via:[[37,-824],[974,-479]],skip:84},
