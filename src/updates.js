@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.358',date:'27.12.2026.',title:'Viens angārs pie Pulvera ar 4 līdz 20 vietām un izbraukšanu',changes:[
+  ['Angārs pie Pulvera',
+   'Vienā angārā ir četras vietas. Piekto vari nopirkt par 1000 €, katra nākamā maksā par 250 € vairāk. Kopā līdz 20 vietām',
+   'Ar K atver angāru, ar bultiņām izvēlies auto un ar Enter izbrauc pa vārtiem. Ar Esc atgriezies tur, kur biji',
+   'Lai piepirktu vietu, izvēlies plusu aiz pēdējās vietas']
+ ]},
  {version:'0.357',date:'27.12.2026.',title:'Subaru, Eclipse un Corvette motoru skaņu paraugi',changes:[
   ['Trīs motoru skaņas',
    'Iestatījumos sadaļā “Skaņa” noklausies Subaru Impreza GC8, Mitsubishi Eclipse GSX un Corvette C5 Z06. Dzirdēsi tukšgaitu, paātrinājumu un divas pārslēgšanās. Šie auto vēl nav garāžā',
