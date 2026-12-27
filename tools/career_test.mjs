@@ -112,7 +112,7 @@ test('Ēriks and Tomass were one boss once: whoever had beaten them has beaten b
   c.store();const again=career({saved:text});assert.deepEqual([again.state.beaten,again.next()?.id],[c.state.beaten,next],'only moved once');
  }
  const old=career({saved:'{"version":9,"beaten":4,"races":2,"wins":{"drifts4":1},"best":{"dubults":95,"dubults2":3100,"drifts4":2900,"diena1":80}}'});
- assert.ok(old.ready&&old.open('dubults')&&old.next().id==='dubults');assert.deepEqual([old.state.best.dubults,old.state.best.dubults2,old.state.best.drifts4,old.state.best.diena1,old.state.wins.drifts4],[undefined,undefined,2900,80,1],'only what was won against both goes');
+ assert.ok(old.ready&&old.open('dubults')&&old.next().id==='dubults');assert.deepEqual([old.state.best.dubults,old.state.best.dubults2,old.state.best.drifts4,old.state.best.diena1,old.state.wins.drifts4],[undefined,undefined,undefined,80,1],'what was won against both goes, and the points of the drift that has moved to the streets');
  assert.ok(!career({saved:'{"version":9,"beaten":4,"races":1}'}).ready&&!career({saved:'{"version":10,"beaten":4,"races":5}'}).ready);
  assert.equal(career({saved:'{"version":10,"beaten":5,"best":{"dubults":1150}}'}).state.best.dubults,1150);assert.equal(career({saved:'{"version":10,"beaten":5}'}).next().id,'eriks');
 });

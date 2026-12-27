@@ -5,7 +5,7 @@ import {runwayPoint} from './airfield.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {dent} from './contact.js';
 import {clamp} from './height.js';
-import {drawn,likloci} from './drift-drawn.js';
+import {drawn,likloci,smilsu} from './drift-drawn.js';
 
 export const THICK=.3; // half the width of a barrier
 const PI=Math.PI,at=(d,t,r,a)=>[d+r*Math.cos(a),t+r*Math.sin(a)];
@@ -76,8 +76,11 @@ function smooth(list,closed=true){
  for(let pass=0;pass<(closed?3:6);pass++)out=out.map((q,i)=>{const w=closed?2:Math.min(2,i,m-1-i),sum=[0,0];for(let o=-w;o<=w;o++){const a=out[(i+o+m)%m];sum[0]+=a[0]/(2*w+1);sum[1]+=a[1]/(2*w+1)}return sum});
  return out;
 }
-function build({id,name,time,walls,way,closed=true}){
- const world=p=>runwayPoint(...p),p=smooth(way,closed).map(world),n=p.length,marks=[0],pieces=[];
+/** On the streets, with or without walls, instead of on the airfield. */
+const street=()=>({id:'smilsu',name:'Drifts Vaiņode-Smilšu',time:90,...drawn(smilsu)});
+/** `town`: the points are those of the town map. */
+function build({id,name,time,walls,way,closed=true,town=false}){
+ const world=p=>town?p:runwayPoint(...p),p=smooth(way,closed).map(world),n=p.length,marks=[0],pieces=[];
  for(let i=1;i<(closed?n+1:n);i++)marks.push(marks[i-1]+Math.hypot(p[i%n][0]-p[i-1][0],p[i%n][1]-p[i-1][1]));
  for(const w of walls)for(let i=1;i<w.length;i++){
   const [a,b]=[world(w[i-1]),world(w[i])],length=Math.hypot(b[0]-a[0],b[1]-a[1]);if(length<.05)continue;
@@ -86,13 +89,13 @@ function build({id,name,time,walls,way,closed=true}){
   for(let k=0;k<m;k++)pieces.push({x:a[0]+dx*k,z:a[1]+dz*k,dx,dz,inv:1/(dx*dx+dz*dz),tyres:!!w.tyres});
  }
  const heading=i=>{const a=p[closed?(i+n-1)%n:Math.max(0,i-1)],b=p[closed?(i+1)%n:Math.min(n-1,i+1)];return Math.atan2(b[0]-a[0],a[1]-b[1])};
- return {id,name,time,length:marks.at(-1),track:p,marks,walls:pieces,heading,p:closed?[...p,p[0]]:p,closed,
+ return {id,name,time,length:marks.at(-1),track:p,marks,walls:pieces,town,heading,p:closed?[...p,p[0]]:p,closed,
   grid(){const [x,z]=p[0];return [{x,z,dir:heading(0)}]},
   /** The arrows on the road need a little more than a lap, see guide.js. */
   path:Array.from({length:closed?n+Math.min(n,90):n},(_,i)=>[...p[i%n],marks[i%n]+(i>=n?marks[n]:0)])};
 }
 const made={},plans={eduards2:bends,eriks2:eight,klavs2:both,
- drifts1:loop,drifts2:hangar,drifts3:bends,drifts4:eight,drifts5:reversed};
+ drifts1:loop,drifts2:hangar,drifts3:bends,drifts4:street,drifts5:reversed};
 /** The track of a contest. */
 export const trackOf=id=>made[id]??=build((plans[id]||bends)());
 

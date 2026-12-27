@@ -90,6 +90,10 @@ export const bosses={
   intro:['Te neviens nesteidzas. Te visi brauc sāņus.','Punktus dod par dūmiem pie sienas. Par sienu punktus nedod.','Riepas vecas? Labi. Pēc šitā būs vēl vecākas.'],
   win:['Labi, nauda tava. Man tāpat jābrauc pēc riepām.','Tu brauc sāņus labāk nekā es taisni.','Skaisti! Siena vēl kūp, un tiesnesis arī.'],
   lose:['Tas nebija drifts, tu vienkārši netrāpīji līkumā.','Vairāk gāzes, mazāk domāšanas!','Redzēji, cik tuvu sienai es biju? Es ne, dūmi traucēja.']},
+ driftiIela:{
+  intro:['Te barjeru nav. Ir ceļš, grants un kaimiņu žogi.','Sāc pa asfaltu un met pa kreisi. Tālāk viss ir grants.','Punktus dod par leņķi un ātrumu. Par žogu punktus nedod.'],
+  win:['Labi, nauda tava. Putekļi vēl nav nosēdušies.','Tu pa granti brauc sāņus labāk nekā es taisni.'],
+  lose:['Tas nebija drifts, tu vienkārši netrāpīji līkumā.','Vairāk gāzes, mazāk domāšanas!','Garāku driftu vajag. Pa vienam metram nekrāj.']},
  ligo:{
   intro:['Šitā ir mana trase. Te katrs akmens mani sveicina vārdā.','Asfalts ir tiem, kas nemāk braukt. Trīs apļi, un tu mani redzēsi tikai startā.','Logu tīrītāju ieslēdz uzreiz. Aiz manis līst māls.','2.2 turbo, pieci cilindri. Kad viņš iepūš, tu dzirdi tikai to un akmeņus.'],
   win:['Nevar būt. Divdesmit gadus te neviens... Spied roku!','Labi, trase šodien ir tava. Rīt atkal mana.'],

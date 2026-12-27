@@ -76,7 +76,7 @@ const calendar=[
  {id:'radars4',by:'dubults',type:'radars',name:'Lidlauka skrējiens',level:'Dienā un naktī',talk:'radari',after:0,prize:550,again:320,lost:50},
  {id:'zalu',by:'dubults',type:'aplis',name:'Bānīša aplis',level:'2 apļi · dienā un naktī',talk:'diena',after:0,prize:500,again:300,lost:50},
  {id:'tomasa-drags',by:'dubults',type:'drags',name:'Drags 7',level:'Dienā un naktī',talk:'dragi',after:0,prize:500,again:280,lost:50},
- {id:'drifts4',by:'dubults',type:'drifts',night:true,name:'Drifts 3',level:'Nakts · nelegāli',talk:'drifti',after:0,prize:500,again:280,lost:50},
+ {id:'drifts4',by:'dubults',type:'drifts',night:true,name:'Drifts Vaiņode-Smilšu',level:'Nakts · nelegāli',talk:'driftiIela',after:0,prize:500,again:280,lost:50},
  {id:'diena1',name:'Pirmais izaicinājums',level:'Dienā un naktī',talk:'diena',after:0,prize:250,again:200,lost:40},
  {id:'gramzda',type:'aplis',winter:true,name:'Gramzdas ledus aplis',level:'3 apļi pa ledu · ziemā',talk:'diena',after:0,prize:450,again:300,lost:50},
  {id:'vecpils',type:'aplis',name:'Vecpils autokross',level:'3 apļi pa mālu',away:true,talk:'diena',after:0,prize:450,again:300,lost:50},
@@ -170,7 +170,7 @@ const RED='classic',REFUND=700;
 // version 2 the first two bosses were missing. Such a save keeps every car and every boss.
 // Before version 6 Mārtiņš took any ordinary race and drove on other roads: whoever had won one may still race him, and only the old times are gone.
 // Before version 7 the same goes for Velta, and before version 8 for Eduards, who wanted two. His old times would count as points now. Before version 9 it goes for Anda, who wanted two as well.
-// Before version 10 Ēriks and Tomass were one boss, who wanted two: whoever had got past them has both counted as won, and their old times and drift points are gone.
+// Before version 10 Ēriks and Tomass were one boss, who wanted two: whoever had got past them has both counted as won, and their old times and drift points are gone. So are those of the drift that was on the airfield then and is on the streets now.
 const VERSION=10,EIGHT=8,SEVEN=7,ANDA=3,EZ=5,PAIR=4,BEFORE=[RED,'xc60','e91','e46t','bmw','golf','cls500'];
 /** {beaten,owned,red,anda,ez,klavs,golf,pair} of a stored career; `pair`: Ēriks and Tomass were beaten as one; `red`: had the red coupe; `klavs`: beaten, but Gatis comes first now; `golf`: Gatis' own, to be fitted. */
 function reached(old){
@@ -242,7 +242,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
  };
  for(const e of all()){
   s.wins[e.id]=Math.floor(number(old.wins?.[e.id],0,1e6,0));
-  const best=old.version<6&&bossOf(e)?.id==='arvids'||old.version<7&&bossOf(e)?.id==='velta'||old.version<8&&e.id==='eduards'||old.version<9&&bossOf(e)?.id==='anda'||old.version<10&&bossOf(e)?.id==='dubults'?0:number(old.best?.[e.id],1,byPoints(e)?1e6:36000,0);if(best)s.best[e.id]=best;
+  const best=old.version<6&&bossOf(e)?.id==='arvids'||old.version<7&&bossOf(e)?.id==='velta'||old.version<8&&e.id==='eduards'||old.version<9&&bossOf(e)?.id==='anda'||old.version<10&&(bossOf(e)?.id==='dubults'||e.id==='drifts4')?0:number(old.best?.[e.id],1,byPoints(e)?1e6:36000,0);if(best)s.best[e.id]=best;
  }
  for(const [id,n] of Object.entries(old.favours||{}).slice(0,20))if(whole(n,3)&&n)s.favours[id]=n;
  if(anda)for(const id of ['anda','anda2'])s.wins[id]=Math.max(1,s.wins[id]);

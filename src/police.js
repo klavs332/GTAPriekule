@@ -128,7 +128,7 @@ export function police({snow=winter,bump=()=>0,dispatch=()=>{}}={}){
   /** What a siren needs: metres to the nearest patrol, Infinity without one. */
   get siren(){return {on:cars.length>0,distance:p.distance}},
   /** A night race of so many metres begins. A decent drive ends before the limit. */
-  start(length){clear();p.heat=0;p.race={time:0,limit:20+length/(snow?12:16)}},
+  start(length,limit=20+length/(snow?12:16)){clear();p.heat=0;p.race={time:0,limit}},
   /** The race is over; only a chase that is already on goes on. */
   finish(){p.race=null;p.heat=cars.length?Math.min(p.heat,LEVELS[0]):0;if(cars.length)calls=cars.length},
   end(){clear();p.race=null;p.heat=0},

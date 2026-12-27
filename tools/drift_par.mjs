@@ -9,7 +9,7 @@ import {spawn} from 'node:child_process';
 import {build} from 'esbuild';
 const kinds=['t5','golf3','golf3t','gc8','gsx','c5','civic','xc60','e91','e46t','bmw','golf','bora','cls500','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63'],args=process.argv.slice(2),kind=kinds.find(k=>k===args[0]);
 // A contest on every track.
-const contests={likloci:'eduards2',astotnieks:'eriks2',abi:'klavs2',cilpa:'drifts1',angars:'drifts2',otradi:'drifts5'},chosen=args.filter(a=>a!==kind),tracks=chosen.length?chosen:Object.keys(contests);
+const contests={likloci:'eduards2',astotnieks:'eriks2',abi:'klavs2',cilpa:'drifts1',angars:'drifts2',otradi:'drifts5',smilsu:'drifts4'},chosen=args.filter(a=>a!==kind),tracks=chosen.length?chosen:Object.keys(contests);
 export async function load(){
  const out=await build({stdin:{resolveDir:'src',contents:"export * from './town.js';export * from './drift.js';export * from './drift-tracks.js';export * from './airfield.js';export {par} from './drift-par.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
  const T=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));

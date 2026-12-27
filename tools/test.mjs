@@ -2741,7 +2741,7 @@ test('In a drag everyone keeps to his own lane, against every car of the player'
 });
 test('The drift tracks stand on the asphalt, clear of everything, and use both fields',()=>{
   const seen=[];
-  for(const id of ['eduards2','eriks2','klavs2','drifts1','drifts2','drifts3','drifts4','drifts5']){
+  for(const id of ['eduards2','eriks2','klavs2','drifts1','drifts2','drifts3','drifts5']){
     const t=trackOf(id),n=t.track.length;let strip=0,apron=0;
     for(const [i,[x,z]] of t.track.entries()){
       assert.ok(onAirfield(x,z)&&!blocked(x,z,1.5),id+' way');assert.ok(gapAt(t.walls,x,z)>2,id+' room '+gapAt(t.walls,x,z).toFixed(1));
@@ -2761,11 +2761,23 @@ test('The drift tracks stand on the asphalt, clear of everything, and use both f
     }
   }
   // Everything there is, but the loop for beginners keeps to the runway and the small eight to the apron.
-  assert.deepEqual(seen,[[true,true],[true,true],[true,true],[true,false],[false,true],[true,true],[true,true],[true,true]]);
+  assert.deepEqual(seen,[[true,true],[true,true],[true,true],[true,false],[false,true],[true,true],[true,true]]);
   // Every track has figures of its own for every car, and the last contest runs against the way of Klāvs.
-  assert.equal(trackOf('drifts3').name,trackOf('eduards2').name);assert.equal(trackOf('drifts4').name,trackOf('eriks2').name);
+  assert.equal(trackOf('drifts3').name,trackOf('eduards2').name);
   const [a,b]=[trackOf('klavs2'),trackOf('drifts5')],[x,z]=b.track[200],near=a.track.reduce((m,p,i)=>Math.hypot(p[0]-x,p[1]-z)<Math.hypot(a.track[m][0]-x,a.track[m][1]-z)?i:m,0);
   assert.ok(Math.cos(a.heading(near)-b.heading(200))<-.95);
+});
+test('The drift in the town keeps to its streets, and gravel counts there',()=>{
+  const t=trackOf('drifts4'),n=t.track.length;let loose=0;assert.ok(t.town&&!t.closed&&!t.walls.length&&t.length>420&&t.length<450,'length '+t.length);
+  for(const [i,[x,z]] of t.track.entries()){
+    const {type}=surface({x,z});assert.ok(type<2&&!onAirfield(x,z)&&!blocked(x,z,1.5),'way '+[i,x,z]);loose+=type===1;
+    // The corner off Vaiņodes iela is a right one.
+    assert.ok(Math.abs(wrap(t.heading(Math.min(n-1,i+3))-t.heading(i)))<.62,'too tight '+i);
+  }
+  assert.ok(loose/n>.75&&loose/n<.9,'gravel '+loose/n);assert.deepEqual(fansOf(t),[]);
+  const r=contest({id:'drifts4',snow:false,player:far(),against:'bmw'}),p={...far(),...r.grid,turn:0};for(let i=0;i<300;i++)r.step(.01,p);
+  let i=0;while(r.state==='run'){i=Math.min(n-1,i+.1);const k=Math.floor(i),[x,z]=t.track[k];Object.assign(p,{x,z,dir:t.heading(k)-.6,slip:.6,speed:10,turn:0});r.step(.01,p);assert.equal(r.worth,1)}
+  assert.ok(r.time<50&&r.result.won&&r.result.time>score('justs','bmw',false),r.time+' '+r.result.time);
 });
 test('A drift contest pays for sliding along the track, more beside a wall, and most points win',()=>{
   // On rails along the way, `aside` metres to the right of it, sliding or not.
