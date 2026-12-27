@@ -936,6 +936,7 @@ async function run(){
  function season(snow,morning=false,rain=false){
    if(snow===winter&&morning===december&&rain===rainy)return panel('');
    mode.leaveGarages();
+   if(!snow&&onTrip()&&homeward())return mode.goHome();
    if(net.room&&snow!==winter){
      if(morning||rain)return notify('Vispirms istabā izvēlieties vasaras saķeri',3200);
      if(net.host)net.season(snow);else notify('Gadalaiku istabā maina tās saimnieks',3200);
@@ -947,14 +948,19 @@ async function run(){
  // A race on the ice started in another season: the page loads in winter, straight on its grid, and afterwards goes back.
  const TRIP='priekule.ziemasGonka';let wayBack=null;
  try{if(winter)wayBack=JSON.parse(sessionStorage.getItem(TRIP));sessionStorage.removeItem(TRIP)}catch{}
- function winterRace(id){
-   if(net.room)return notify('Šī sacīkste notiek ziemā. Istabā gadalaiku maina saimnieks',4200);
+ /** `code`: the room where the others come together who race along, see `tour` in together.js. */
+ function winterRace(id,code=''){
    const {x,z,dir}=mode.returnTo||car;
-   try{sessionStorage.setItem(TRIP,JSON.stringify({id,at:[x,z,dir],morning:december,rain:rainy}))}catch{}
-   reload(true,'');
+   try{sessionStorage.setItem(TRIP,JSON.stringify({id,code,room:net.room,snow:winter,shoes:mode.shoes,at:[x,z,dir],morning:december,rain:rainy}))}catch{}
+   reload(true,code);
  }
- const homeward=()=>!wayBack||net.room?'':wayBack.morning?'Atpakaļ uz decembri':'Atpakaļ uz vasaru';
- function goHome(){reload(false,'',wayBack.morning,wayBack.rain);save('resume',JSON.stringify(wayBack.at))}
+ /** He is in the room of such a race together. */
+ const onTrip=()=>!!wayBack?.code&&net.room===wayBack.code;
+ const homeward=()=>!wayBack||net.room&&!onTrip()?'':wayBack.snow?'Atpakaļ uz pilsētu':wayBack.morning?'Atpakaļ uz decembri':'Atpakaļ uz vasaru';
+ function goHome(){
+   if(mode.shoes==='on'&&!wayBack.snow)try{sessionStorage.setItem(TRIP+'.riepas','ja')}catch{}
+   reload(wayBack.snow,wayBack.room,wayBack.morning,wayBack.rain);save('resume',JSON.stringify(wayBack.at));
+ }
  function savePosition(){
    const {x,z,dir}=mode.returnTo||car;
    save('resume',JSON.stringify([x,z,dir]));
@@ -969,7 +975,7 @@ async function run(){
  restart=()=>reload(winter,net.room?invited:'',december,rainy,true);
  // The career. Its rules are in career.js, races and workshops in career-mode.js.
  const mode=careerMode({rest,online:/^https?:$/.test(location.protocol),meet:id=>meets.open(id),panel,shopFilm,shopFarewell,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
-   choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),season(){showGarage();panel('garage')},winterRace,homeward,goHome,key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,errand:()=>race||errand.i>=0,teleport:p=>go({x:p.x,z:p.z,dir:p.dir,name:p.event.name,exact:true}),told:()=>!story.active,act:acted,words:()=>film.subtitles,waiting:()=>story.waiting||film.active,level:()=>difficulty,rolling:()=>story.rolling,
+   choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),season(){showGarage();panel('garage')},winterRace,homeward,goHome,away:()=>onTrip(),crowd:()=>!!net.id&&!(winter&&net.room),pickCar:then=>meets.pickCar('',then),key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,errand:()=>race||errand.i>=0,teleport:p=>go({x:p.x,z:p.z,dir:p.dir,name:p.event.name,exact:true}),told:()=>!story.active,act:acted,words:()=>film.subtitles,waiting:()=>story.waiting||film.active,level:()=>difficulty,rolling:()=>story.rolling,
    repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind))},
    lit(){world.neon(looks(car.kind).neon);net.car(car.kind,shownLook(car.kind))},
    // What he only looks at, on top of what the car has. Nobody else in the room sees it.
@@ -1089,6 +1095,7 @@ async function run(){
     return car.kind===kind;
    },
    car,carName:kind=>garage.find(g=>g.id===kind)?.name||'',money:()=>mode.life.state.money,bet:n=>mode.life.bet(n),
+   studs:()=>mode.studs(),unasked:()=>mode.unasked(),depart:code=>winterRace('gramzda',code),homeward,goHome:()=>mode.goHome(),alone:()=>mode.offer('gramzda'),
    finished:(route,time)=>{if(route.id==='ligo5'&&ligoRecord(gonka,time))notify('Jauns gonkas rekords! '+clock(time),6000)}});
  $('goMeet').onclick=()=>meets.open();
  function enter(code,made){
@@ -1489,7 +1496,11 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
  if(front)save('versija',updates[0].version); // the start page has shown them
  newsPending=!film.active&&hasNews(read,save);
  function opening(){
-   if(wayBack&&!story.active&&!film.active&&!invited){newsPending=false;return mode.arrive(wayBack.id)} // the news come with the next loading
+   if(wayBack&&!story.active&&!film.active&&invited===(wayBack.code||'')){ // the news come with the next loading
+     newsPending=false;if(!invited)return mode.arrive(wayBack.id,wayBack.shoes);
+     if(wayBack.shoes)mode.shoe(wayBack.shoes);return enter(invited);
+   }
+   try{if(!winter&&sessionStorage.getItem(TRIP+'.riepas'))tell('Ziemenes noņemtas, atkal vasaras riepas',4200);sessionStorage.removeItem(TRIP+'.riepas')}catch{}
    // The guide goes on after a reload, but not in a room or where a link has led to.
    if(!story.active&&!film.active&&!invited&&location.hash.length<=1)guide.resume();
    if(invited&&net.available){

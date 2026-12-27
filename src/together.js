@@ -1,11 +1,12 @@
 import {race,drags,circuits} from './rivals.js';
 import {sharedTree} from './drag.js';
 import {signSVG} from './race-kinds.js';
-import {routes,ligoRoute,gonkaRoute} from './routes.js';
+import {routes,ligoRoute,gonkaRoute,iceRoute} from './routes.js';
 import {contacts} from './group-contact.js';
 import {winter} from './season.js';
 import {blocked,car} from './town.js';
 import {prepare} from './guide.js';
+import {peak} from './tuning.js';
 // Races against real people: one invites, whoever wants to joins, and the server starts them all at the same moment.
 // Everybody drives on his own computer. The others are the cars that come over the network. On the streets they drive through each other,
 // at Līgo (`solid` on the route) they collide: every page works out the blow for its own car, see group-contact.js.
@@ -17,7 +18,7 @@ const same=(a,b)=>a.length===b.length&&a.laps===b.laps&&a.p.length===b.p.length&
 /** The courses by groups, short ones first in each. They come from the career (rivals.js), so nobody has to add a new one here. At Līgo the players have a race of their own. */
 export const courseGroups=(all=>[['No starta līdz finišam',r=>!r.laps],['Apļi',r=>r.laps&&!r.solid],['Autotrases · auto saduras',r=>r.laps&&r.solid]]
  .map(([name,is])=>({name,courses:all.filter(is).sort((a,b)=>a.length-b.length)})).filter(g=>g.courses.length))
- (circuits.map(r=>r===ligoRoute?gonkaRoute:plain(r)).filter((r,i,all)=>all.findIndex(o=>same(o,r))===i));
+ ([...circuits,...circuits.includes(iceRoute)?[]:[iceRoute]].map(r=>r===ligoRoute?gonkaRoute:plain(r)).filter((r,i,all)=>all.findIndex(o=>same(o,r))===i));
 export const courses=courseGroups.flatMap(g=>g.courses);
 /** The straights for a drag of two, the same as against the people of the town. Drags 1 is there twice, for Mārtiņš and before him. The one nearest to whoever challenges is taken. */
 export const straights=drags.filter(id=>id!=='arvids-drags1').map(id=>routes[id]);
@@ -29,7 +30,7 @@ export function gridOf(route){
  const out=[];
  for(let i=route.first;i>=2;i-=3)for(const side of [1,-1]){
   const [x,z,half]=route.track[i],dir=route.heading(i),off=side*Math.min(half-1.05,1.75),X=x+Math.cos(dir)*off,Z=z+Math.sin(dir)*off;
-  if([-1.12,0,1.12].some(d=>blocked(X+d*Math.sin(dir),Z-d*Math.cos(dir),.88,false,true,winter)))continue;
+  if([-1.12,0,1.12].some(d=>blocked(X+d*Math.sin(dir),Z-d*Math.cos(dir),.88,false,true,winter||route===iceRoute)))continue;
   out.push({x:X,z:Z,dir});
  }
  return out;
@@ -76,7 +77,7 @@ export function nudge(n,way){
  * free() may he be asked now, start(o) into the race, finished(route,time) he has come home, busy() something at the car already wants the same key,
  * car, carName(kind), money() in his purse, bet(n) puts n euros into it or takes them out and returns the change}.
  */
-export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,start,busy,car,carName,garage,fuel,fill,preload,choose,money,bet,finished=()=>{}}){
+export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,start,busy,car,carName,garage,fuel,fill,preload,choose,money,bet,finished=()=>{},studs=()=>{},unasked=()=>{},depart=()=>{},homeward=()=>'',goHome=()=>{},alone=()=>{}}){
  let dare=null; // a drag of two that is being agreed on: {no,who:{id,name,kind},euro,ask: it is his turn to answer,first: he has asked for it,at}
  let card=null; // the open card of the stake: {who,answer: it is about `dare`}
  let last=STAKE; // euros he has offered before
@@ -85,6 +86,10 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
  let call=null,chosen=courses[0],run=null,shown='',unknown=0;
  // The flag only opens the invitation. Joining still takes an explicit tap on meetGo.
  let expanded=false;
+ // A race in the winter to which people come from any season: {no,by,name,route,at,in}. Whoever comes along gets the code of a room (`go`), and there
+ // `waiting`, {here,want,at}, counts until all have loaded the page. Then it is a race like any other.
+ let tour=null,waiting=null,going=false;
+ const abroad=route=>route===iceRoute&&!(winter&&net.room),aboard=()=>!!tour?.in.includes(net.id),rest=o=>Math.max(0,Math.ceil((o.at-now())/1000));
  function expand(value){
   expanded=value;$('meetPeek').setAttribute('aria-expanded',String(value));
   $('meetCall').classList.toggle('expanded',value);
@@ -99,23 +104,40 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
  const drive=spec=>spec.coupling?'AWD':spec.drive==='rear'?'RWD':'FWD';
  const eligible=d=>garage().filter(o=>drive(o.spec)===d);
  const first=d=>{const cars=eligible(d);return cars.find(o=>o.kind===car.kind)||cars[0]};
- let category=null;
+ let category=null,iceClass=''; // on the ice everybody may come in what he likes, unless the one who calls names a class
  function showClass(){
-  $('meetClass').hidden=!chosen.solid;$('meetInvite').disabled=false;
-  if(!chosen.solid)return;
+  const ice=chosen===iceRoute,all=ice?{'':'Jebkura piedziņa',...classes}:classes;
+  $('meetClass').hidden=!chosen.solid&&!ice;$('meetInvite').disabled=false;
+  if(!chosen.solid&&!ice)return;
   category??=drive((garage().find(o=>o.kind===car.kind)||garage()[0]).spec);
   function select(d){
-   category=d;
-   Object.keys(classes).forEach((key,i)=>$('meetDrives').children[i].setAttribute('aria-pressed',String(key===d)));
+   if(ice)iceClass=d;else category=d;
+   Object.keys(all).forEach((key,i)=>$('meetDrives').children[i].setAttribute('aria-pressed',String(key===d)));
    const n=eligible(d).length;
    $('meetInvite').disabled=!n;
-   $('meetHint').textContent=n?'Tavā garāžā ir '+n+' šīs klases auto. Izvēlei pirms starta būs 15 sekundes.':'Tavā garāžā nav '+d+' auto. Izvēlies citu klasi.';
+   if(!d){$('meetInvite').disabled=false;return void($('meetHint').textContent='Katrs brauc ar to auto, ko pats izvēlas.')}
+   $('meetHint').textContent=n?ice&&abroad(chosen)?'Tavā garāžā ir '+n+' šīs klases auto. To izvēlēsies uzreiz pēc aicinājuma.':'Tavā garāžā ir '+n+' šīs klases auto. Izvēlei pirms starta būs 15 sekundes.':'Tavā garāžā nav '+d+' auto. Izvēlies citu klasi.';
   }
-  $('meetDrives').replaceChildren(...Object.entries(classes).map(([d,label])=>{
+  $('meetDrives').replaceChildren(...Object.entries(all).map(([d,label])=>{
    const b=document.createElement('button'),title=document.createElement('b'),info=document.createElement('span');
-   title.textContent=d;info.textContent=label;b.append(title,info);b.onclick=()=>select(d);return b;
+   title.textContent=d||'Visi';info.textContent=label;b.append(title,info);b.onclick=()=>select(d);return b;
   }));
-  select(category);
+  select(ice?iceClass:category);
+ }
+ /** The cars of his garage with these driven wheels, or all of them. `then` goes on in the one he has chosen. */
+ function pickCar(d,then){
+  const cars=d?eligible(d):garage(),choosing={};if(cars.length<2&&cars[0]?.kind===car.kind)return then();
+  pickCar.open=choosing;$('carPickFor').textContent='Gramzdas ledus aplis'+(d?' · '+d:'');
+  $('carRows').replaceChildren(...cars.map(({kind,spec})=>{
+   const b=document.createElement('button'),name=document.createElement('b'),text=document.createElement('span');
+   name.textContent=carName(kind);text.textContent=drive(spec)+' · '+Math.round(peak(spec).ps)+' ZS';b.append(name,text);b.setAttribute('aria-pressed',String(kind===car.kind));
+   b.onclick=async()=>{
+    if(kind!==car.kind){text.textContent='Ielādē…';if(!await preload(kind)||pickCar.open!==choosing||paused()!=='carPick')return void(text.textContent=drive(spec)+' · '+Math.round(peak(spec).ps)+' ZS')}
+    panel('');if(choose(kind))then();
+   };
+   return b;
+  }));
+  panel('carPick');
  }
  function closePick(){if(paused()==='racePick')panel('')}
  let pending=null;
@@ -195,10 +217,12 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
  };
  /** No to the other one, or his own challenge taken back. */
  function refuse(){if(dare){net.race({t:'rq',no:dare.no});dare=null;paint()}}
+ /** Not along any more, or no longer waiting for the others. */
+ function getOff(){if(waiting)goHome();else if(aboard()){net.race({t:'rt',no:tour.no,in:0});tour=null;unasked();paint()}}
  let side=null; // who is offered at the moment
  /** The box at the top as it speaks of a drag, or false when it does not. */
  function paintDare(){
-  side=dare||paused()?null:beside();
+  side=dare||paused()||aboard()||waiting?null:beside();
   if(paused()||!side&&!dare||dare?.ask&&!free())return false;
   const [title,text,no]=side?[side.name+' · '+carName(side.kind),'Izaicināt uz dragu','']
    :!dare.ask?[dare.who.name+' · '+(dare.euro?'likme '+euro(dare.euro):'bez naudas'),'Gaidi atbildi · '+wait()+' s','Atsaukt']
@@ -208,11 +232,52 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
   $('meetTitle').textContent=title;$('meetText').textContent=text;$('meetGo').disabled=idle;$('meetNo').hidden=!no;$('meetNo').textContent=no;
   $('meetGo').classList.toggle('keyless',idle||busy());$('meetCall').hidden=false;return true;
  }
+ /** The same box for a race to which people come from any season, or false when there is none. */
+ function paintTour(){
+  const mine=aboard();if(!waiting&&!tour||paused()||!mine&&!waiting&&(call&&inside()||!free()))return false;
+  const n=tour?.in.length,none=!!tour?.drive&&!mine&&!first(tour.drive),full=n>=8,go=mine&&!going&&tour.by===net.id&&n>1;
+  const [title,text,able,no]=waiting?['Gaidām pārējos: '+waiting.here+' no '+waiting.want,'Sāksim, kad visi būs klāt · '+rest(waiting)+' s',false,homeward()]
+   :[(mine?'':tour.name+' aicina: ')+'Gramzdas ledus aplis'+(mine?'':' · '+metres(tour.route.length))+' · ziemā'+(tour.drive?' · '+tour.drive:'')+' · piesakušies: '+n,(going?'Dodamies uz ziemu':none?'Nav '+tour.drive+' auto':go?'Sākt tagad':mine?n>1?'Tu brauc':'Gaidi citus':full?'Vietu vairs nav':'Piedalīties')+(going?'':' · '+rest(tour)+' s'),go||!mine&&!full&&!none,mine&&!going?'Izstāties':''];
+  const key=['t',title,text,no,busy()].join('|');if(key===shown)return true;shown=key;
+  $('meetCall').classList.toggle('invitation',!mine&&!waiting);$('meetSeconds').textContent=rest(waiting||tour)+' s';
+  $('meetTitle').textContent=title;$('meetText').textContent=text;$('meetGo').disabled=!able;$('meetNo').hidden=!no;$('meetNo').textContent=no;
+  $('meetGo').classList.toggle('keyless',!able||busy());$('meetCall').hidden=false;return true;
+ }
+ /** Everybody is asked along, whatever their season. */
+ function callAll(d=''){
+  if(!net.id)return notify('Kopīgajām sacīkstēm vajag savienojumu ar citiem. Izslēdz “Braukt vienam” vai pagaidi brīdi',4200);
+  panel('');if(!aboard()){net.race({t:'rt',r:iceRoute.id,...d&&{drive:d}});pickCar(d,studs)}
+ }
+ function hearTour(m){
+  if(m.wait){tour=null;waiting={here:m.wait[0],want:m.wait[1],at:now()+m.left};return}
+  if(m.go){
+   if(!aboard())return;
+   // Whoever is still at the question about the tyres has a moment to answer.
+   const till=now()+12000,d=tour.drive;going=true;
+   const leave=async()=>{
+    if(!going)return;if(['studs','carPick'].includes(paused())&&now()<till)return void setTimeout(leave,300);
+    // He has not chosen, and his car is of another class.
+    const o=d&&!eligible(d).some(o=>o.kind===car.kind)&&first(d);if(o&&await preload(o.kind))choose(o.kind);
+    depart(m.go);
+   };
+   return leave();
+  }
+  if(m.end!==undefined){
+   if(waiting){waiting=null;notify('Pārējie neatbrauca. Vari braukt pret datoru',4200);return alone()}
+   if(m.end==='velak')return notify('Tikko jau aicināji. Pamēģini pēc brīža',3200);
+   if(tour?.no!==m.no)return;
+   const mine=aboard();tour=null;if(mine){unasked();notify('Šoreiz neviens nepieteicās. Vari braukt pret datoru',4200)}return;
+  }
+  const route=courses.find(r=>r.id===m.r);if(!route)return;
+  const fresh=tour?.no!==m.no;if(fresh){expand(false);going=false}
+  tour={no:m.no,by:m.by,name:m.name,route,drive:m.drive,at:now()+m.left,in:m.in};
+  if(fresh&&(m.by===net.id||free())&&!paused())sound.detector(1);
+ }
  function paint(){
   net.predict?.(run&&!run.over&&run.route.solid?run.race.group:null);
   if(run?.who&&run.over)again();
   if(paused()!=='bet')card=null;else if(card?.answer)paintCard();
-  if(paintDare())return;
+  if(paintDare()||paintTour())return;
   if(call?.pick&&paused()==='racePick')$('pickClock').textContent=left()+' s';
   const on=!!call&&(inside()||!call.pick&&free())&&!paused();
   if(!on){if(shown){shown='';$('meetCall').hidden=true}return}
@@ -227,6 +292,12 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
  function act(){
   if(dare){if(!dare.ask)return false;stakeCard(net.player(dare.who.id));return true}
   if(side){stakeCard(side);return true}
+  if(waiting)return false;
+  if(tour&&!(call&&inside())){
+   if(going||aboard()&&(tour.by!==net.id||tour.in.length<2)||!aboard()&&(tour.in.length>=8||tour.drive&&!first(tour.drive)))return false;
+   if(aboard())net.race({t:'rt',no:tour.no,go:1});else{net.race({t:'rt',no:tour.no,in:1});pickCar(tour.drive,studs)}
+   return true;
+  }
   const what=deed();if(!what)return false;
   if(what==='pick'){showPick();return true}
   if(what==='join'&&call.drive){
@@ -248,7 +319,7 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
   $('meetCourses').replaceChildren(...courseGroups.flatMap(g=>{const head=document.createElement('h3');head.textContent=g.name+' · '+g.courses.length;return [head,...g.courses.map(r=>{
    const b=document.createElement('button'),name=document.createElement('b'),text=document.createElement('span');
    name.textContent=r.name;text.textContent=metres(r.length)+' · '+(r.laps&&!r.solid?r.laps+' apļi · ':'')+r.about;b.setAttribute('aria-pressed',String(r===chosen));
-   b.onclick=()=>{chosen=r;showClass();if(r.solid)$('meetClass').scrollIntoView?.({block:'center'});for(const x of buttons.values())x.setAttribute('aria-pressed',String(x===b));map.sketch($('meetMap'),r.p);$('meetSay').textContent=say()};b.append(name,text);buttons.set(r,b);return b;
+   b.onclick=()=>{chosen=r;showClass();if(!$('meetClass').hidden)$('meetClass').scrollIntoView?.({block:'center'});for(const x of buttons.values())x.setAttribute('aria-pressed',String(x===b));map.sketch($('meetMap'),r.p);$('meetSay').textContent=say()};b.append(name,text);buttons.set(r,b);return b;
   })]}));
   const free1=net.mates.filter(open2).sort((a,b)=>a.name.localeCompare(b.name,'lv'));
   $('duelSign').innerHTML=signSVG('ielas',{chosen:true});$('duelNone').hidden=free1.length>0;
@@ -256,20 +327,23 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
    const b=document.createElement('button'),name=document.createElement('b'),text=document.createElement('span');
    name.textContent=p.name;text.textContent=carName(p.kind);b.onclick=()=>stakeCard(net.player(p.id));b.append(name,text);return b;
   }));
+  $('meet').classList.toggle('only',id===iceRoute.id); // from its own card there is nothing else to choose here
   showClass();panel('meet');map.sketch($('meetMap'),chosen.p);
-  if(chosen.solid)$('meetClass').scrollIntoView?.({block:'center'});
+  if(chosen.solid||id===iceRoute.id)$('meetClass').scrollIntoView?.({block:'center'});
   else if(id)buttons.get(chosen).scrollIntoView?.({block:'center'});
  }
- const say=()=>'Izvēlies trasi un aicini. Citiem ir 20 sekundes, lai pieteiktos. '+(chosen.joker?'Šeit auto saduras, un vienā no '+chosen.laps+' apļiem katram jāizbrauc Džokers.':chosen.solid?'Šeit auto saduras. Pēc finiša atgriezīsies Priekulē.':'Auto brauc cits citam cauri.');
+ const say=()=>abroad(chosen)?'Šī trase ir ziemā. Aicinājumu redz visi, kas tagad brauc, un viņiem ir 30 sekundes, lai pieteiktos. Spēle pati pārslēgsies uz ziemu un pēc tam atpakaļ.':'Izvēlies trasi un aicini. Citiem ir 20 sekundes, lai pieteiktos. '+(chosen.joker?'Šeit auto saduras, un vienā no '+chosen.laps+' apļiem katram jāizbrauc Džokers.':chosen.solid?'Šeit auto saduras. Pēc finiša atgriezīsies Priekulē.':'Auto brauc cits citam cauri.');
  $('meetInvite').onclick=()=>{
+  if(abroad(chosen))return callAll(iceClass);
   const m={t:'rn',r:chosen.id};
-  if(chosen.solid){
-   const o=first(category);if(!o)return;
-   m.drive=category;m.kind=o.kind;preload(o.kind);
+  const d=chosen.solid?category:chosen===iceRoute?iceClass:'';
+  if(d){
+   const o=first(d);if(!o)return;
+   m.drive=d;m.kind=o.kind;preload(o.kind);
   }
   net.race(m);panel('');
  };
- $('meetGo').onclick=()=>{$('meetGo').blur();act()};$('meetNo').onclick=()=>{$('meetNo').blur();refuse()};
+ $('meetGo').onclick=()=>{$('meetGo').blur();act()};$('meetNo').onclick=()=>{$('meetNo').blur();dare?refuse():getOff()};
  const headline=()=>run.who?'Drags · tu pret '+run.who.name:'Kopīgās sacīkstes · '+run.route.name;
  const seconds=n=>n.toFixed(2).replace('.',',')+' s';
  /** A drag is over: the stake goes to `winner`, or back to both when that is 0. */
@@ -298,7 +372,7 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
  function results(){
   if(run.who)return dragResults();
   const list=run.race.field,place=1+list.findIndex(d=>d.me),me=list[place-1],on=list.filter(d=>d.time===undefined).length;
-  $('resultsEvent').textContent=headline();$('resultsAgain').hidden=false;$('resultsAgain').textContent='Jaunas sacīkstes';$('resultsGo').textContent='Braukt tālāk';
+  $('resultsEvent').textContent=headline();$('resultsAgain').hidden=false;$('resultsAgain').textContent='Jaunas sacīkstes';$('resultsGo').textContent=homeward()||'Braukt tālāk';
   $('resultsTitle').textContent=me.time==null?'Neizdevās finišēt':place===1?'Uzvara!':place+'. vieta';
   $('resultsSay').textContent=on?'Vēl trasē: '+on+'. Tabula mainās pati.':'Visi ir galā.';
   $('resultsOrder').replaceChildren(...list.map((d,i)=>{
@@ -308,17 +382,18 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
   $('resultsFacts').replaceChildren();
  }
  return {
-  open,paint,
+  open,paint,callAll,pickCar,
   /** The key at the car. True when the invitation took it. */
-  enter:()=>!!(call||dare||side)&&!$('meetCall').hidden&&!busy()&&act(),
+  enter:()=>!!(call||dare||side||tour)&&!$('meetCall').hidden&&!busy()&&act(),
   /** The connection is gone: the numbers of the players mean nothing any more. A stake comes back, unless he has gone away himself (`own`) after the green light. */
   lost(own=false){
    for(const [no,b] of [...held]){const back=!own||now()<b.startAt;settle(no,back?0:undefined);if(run?.no===no&&run.over){run.end=back?'even':'lost';if(paused()==='results')results()}}
    if(paused()==='bet')panel('');
-   closePick();call=dare=side=null;if(run&&!run.over){const r=run;run=null;r.stop();notify('Savienojums pārtrūka, kopīgās sacīkstes beigušās',4200)}paint()},
+   closePick();call=dare=side=waiting=null;if(!going)tour=null;if(run&&!run.over){const r=run;run=null;r.stop();notify('Savienojums pārtrūka, kopīgās sacīkstes beigušās',4200)}paint()},
   /** What the server says about the races of this town or room. */
   hear(m){
-   if(m.t==='rc'){
+   if(m.t==='rt')hearTour(m);
+   else if(m.t==='rc'){
     const mine=m.by===net.id,p=net.player(mine?m.to:m.by),route=straights.find(r=>r.id===m.r);if(!p||!route)return;
     // What the open card says no longer holds, and nobody should press yes to something else.
     if(paused()==='bet')panel('');
@@ -337,15 +412,15 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
     const route=courses.find(r=>r.id===m.r);
     // Somebody with a newer page drives where this one knows no road yet.
     if(!route){if(unknown!==m.no&&free())notify(m.name+' aicina uz jaunu trasi. Pārlādē lapu, lai to dabūtu',6000);unknown=m.no;return}
-    const fresh=call?.no!==m.no,opening=m.pick&&(fresh||!call.pick);
+    waiting=null;const fresh=call?.no!==m.no,opening=m.pick&&(fresh||!call.pick);
     if(fresh)expand(false);
     call={no:m.no,by:m.by,name:m.name,route,at:now()+m.left,in:m.in,drive:m.drive,pick:m.pick,kind:m.cars?.[m.in.indexOf(net.id)]};
     if(inside()){
-     prepare(route,car,{ms:3});
+     prepare(route,car,{ms:3});if(fresh&&route===iceRoute)studs();
      if(opening){pending=null;preload(call.kind);showPick()}
     }else closePick();
     if(fresh&&(m.by===net.id||free())&&!paused())sound.detector(1);
-   }else if(m.t==='rx'){if(call?.no!==m.no)return;const mine=inside(),picking=call.pick;call=null;closePick();if(mine&&m.why)notify(picking?'Sacīkstēm vajag vismaz divus braucējus.':'Šoreiz neviens nepieteicās. Pamēģini vēlreiz, kad ir vairāk spēlētāju',4200)}
+   }else if(m.t==='rx'){if(call?.no!==m.no)return;const mine=inside(),picking=call.pick;if(mine&&call.route===iceRoute)unasked();call=null;closePick();if(mine&&m.why)notify(picking?'Sacīkstēm vajag vismaz divus braucējus.':'Šoreiz neviens nepieteicās. Pamēģini vēlreiz, kad ir vairāk spēlētāju',4200)}
    else if(m.t==='rs'){
     if(call?.no===m.no){closePick();call=null}
     const who=dare?.no===m.no?dare.who:null;if(who)dare=null;

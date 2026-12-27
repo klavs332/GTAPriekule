@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:'src',contents:"export {gripOn} from './dynamics.js';export {CLAY,lanes,vecpilsTrees} from './vecpils.js';export {berm} from './cushion.js';export {beside,closeTo} from './ligo.js';export {surface,wheelGround,blocked,closest} from './town.js';export {race,circuits} from './rivals.js';export {courses,courseGroups,straights,straightNear,nudge,gridOf,groupRace,meeting,meetSpot} from './together.js';export {sharedTree,SLOW} from './drag.js';export {career} from './career.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
+const out=await build({stdin:{resolveDir:'src',contents:"export {specs} from './specs.js';export {gripOn} from './dynamics.js';export {CLAY,lanes,vecpilsTrees} from './vecpils.js';export {berm} from './cushion.js';export {beside,closeTo} from './ligo.js';export {surface,wheelGround,blocked,closest} from './town.js';export {race,circuits} from './rivals.js';export {courses,courseGroups,straights,straightNear,nudge,gridOf,groupRace,meeting,meetSpot} from './together.js';export {sharedTree,SLOW} from './drag.js';export {career} from './career.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const G=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 test('Every course has a free place for all eight',()=>{
  for(const r of G.courses){
@@ -158,10 +158,11 @@ test('The purse gives a stake and takes one, and the buttons beside it go in rou
 function table(others){
  const node=()=>({textContent:'',text:'',get value(){return this.text},set value(v){this.text=String(v)},hidden:true,disabled:false,kids:[],onclick:null,innerHTML:'',classList:{toggle(){}},setAttribute(){},blur(){},append(...k){this.kids.push(...k)},replaceChildren(...k){this.kids=k},get children(){return this.kids},
   get all(){return this.textContent+this.kids.map(k=>k.all??k).join(' ')}});
- const nodes={},$=id=>nodes[id]??=node(),t={$,sent:[],said:[],euros:1000,panel:'',race:null,car:{kind:'golf',x:0,z:0,speed:0},owned:[{kind:'golf',spec:{drive:'front'}},{kind:'bmw',spec:{drive:'rear'}},{kind:'s4',spec:{coupling:{}}},{kind:'bora',spec:{drive:'front',coupling:{}}}]};
+ const nodes={},$=id=>nodes[id]??=node(),t={$,sent:[],said:[],euros:1000,panel:'',race:null,car:{kind:'golf',x:0,z:0,speed:0},owned:[{kind:'golf',spec:G.specs.golf},{kind:'bmw',spec:G.specs.bmw},{kind:'s4',spec:G.specs.s4},{kind:'bora',spec:{...G.specs.bora,coupling:{}}}]};
  globalThis.document={createElement:node};
  t.m=G.meeting({$,notify:s=>t.said.push(s),panel:p=>{t.panel=p},paused:()=>t.panel,map:{sketch(){}},metres:n=>n+' m',clock:String,sound:{win(){},detector(){}},free:()=>true,busy:()=>false,car:t.car,carName:k=>k.toUpperCase(),
   net:{id:1,race:o=>t.sent.push(o),when:n=>n,player:id=>others.find(o=>o.id===id),mates:others,others:()=>others,predict:ids=>t.ahead=ids&&[...ids]},
+  studs:()=>t.asked=(t.asked||0)+1,unasked:()=>t.asked=0,depart:c=>t.code=c,homeward:()=>t.back||'',goHome:()=>t.home=true,alone:()=>t.alone=true,
   garage:()=>t.owned,fuel:()=>({level:5,capacity:55,litres:50,cost:83}),fill:k=>{t.filled=k;return {litres:50,cost:83}},preload:k=>t.loaded=k,choose:k=>{t.car.kind=k;return true},
   finished:(r,s)=>t.done=[r.id,s],start:o=>{t.race=o;t.panel='';return ()=>{}},money:()=>t.euros,bet:n=>{const d=Math.max(-t.euros,n);t.euros+=d;return d}});
  t.type=v=>{$('betEuro').value=v;$('betEuro').oninput()};
@@ -262,4 +263,32 @@ test('The phone flag opens and closes a race invitation without joining',()=>{
  $('meetPeek').onclick();invite(42);assert.equal(state['aria-expanded'],'false');
  assert.deepEqual(sent,[]);
  $('meetPeek').onclick();$('meetGo').onclick();assert.deepEqual(sent,[{t:'rj',no:42}]);
+});
+
+test('The ice of Gramzda is offered to everybody in any season, and whoever comes along goes to the winter room',async()=>{
+ const ice=G.courses.find(r=>r.id==='gramzda');assert.ok(ice&&G.gridOf(ice).length>=8,'eight places on the ice, in summer too');
+ const t=table([]),{m,$}=t,last=()=>t.sent.at(-1),rt=o=>m.hear({t:'rt',no:3,by:2,name:'Anna',r:'gramzda',left:30000,in:[2],...o});
+ m.open('gramzda');assert.match($('meetSay').textContent,/ziemā/);assert.equal($('meetDrives').kids.length,4,'any car, or one class');
+ $('meetInvite').onclick();assert.deepEqual(last(),{t:'rt',r:'gramzda'});assert.equal(t.panel,'carPick');assert.equal($('carRows').kids.length,4);await $('carRows').kids[0].onclick();assert.equal(t.asked,1,'asked about the tyres');
+ // His own call: alone he waits, with somebody he can go at once.
+ rt({by:1,name:'Es',in:[1]});assert.ok($('meetGo').disabled);assert.match($('meetText').textContent,/Gaidi citus/);assert.equal(m.enter(),false);
+ rt({by:1,name:'Es',in:[1,2]});assert.match($('meetText').textContent,/Sākt tagad/);assert.ok(m.enter());assert.deepEqual(last(),{t:'rt',no:3,go:1});
+ $('meetNo').onclick();assert.deepEqual(last(),{t:'rt',no:3,in:0});assert.equal(t.asked,0);assert.ok($('meetCall').hidden);
+ // Another one calls: nothing happens before he says yes.
+ const n=t.sent.length;rt({no:4});assert.match($('meetTitle').textContent,/^Anna aicina: .*ziemā/);assert.equal(t.sent.length,n);
+ rt({no:4,go:'ABCDEFGH',in:undefined});assert.equal(t.code,undefined,'he is not along');
+ assert.ok(m.enter());assert.deepEqual(last(),{t:'rt',no:4,in:1});assert.equal($('carRows').kids.length,4);await $('carRows').kids[1].onclick();assert.equal(t.car.kind,'bmw');assert.equal(t.asked,1);rt({no:4,in:[2,1]});assert.match($('meetText').textContent,/Tu brauc/);
+ m.hear({t:'rt',no:4,go:'ABCDEFGH'});assert.equal(t.code,'ABCDEFGH');
+ // With a class: only its cars, and nobody without one gets on. Whoever has not chosen goes in the first that fits.
+ const c=table([]),$2=c.$;c.m.open('gramzda');$2('meetDrives').kids[1].onclick();$2('meetInvite').onclick();assert.deepEqual(c.sent.at(-1),{t:'rt',r:'gramzda',drive:'AWD'});assert.match($2('carRows').all,/S4.*BORA/);assert.doesNotMatch($2('carRows').all,/BMW|GOLF/);c.panel='';
+ c.m.hear({t:'rt',no:6,by:1,name:'Es',r:'gramzda',drive:'AWD',left:30000,in:[1,2]});assert.match($2('meetTitle').textContent,/AWD/);c.m.hear({t:'rt',no:6,go:'ABCDEFGH'});await new Promise(r=>setTimeout(r));assert.equal(c.car.kind,'s4');assert.equal(c.code,'ABCDEFGH');
+ const p=table([]);p.owned=p.owned.slice(0,1);p.m.hear({t:'rt',no:7,by:2,name:'Anna',r:'gramzda',drive:'RWD',left:30000,in:[2]});assert.ok(p.$('meetGo').disabled);assert.match(p.$('meetText').textContent,/Nav RWD auto/);assert.equal(p.m.enter(),false);assert.equal(p.sent.length,0);
+ // Nobody has come along, or it is called off.
+ const u=table([]);u.m.callAll();u.m.hear({t:'rt',no:5,by:1,name:'Es',r:'gramzda',left:30000,in:[1]});u.m.hear({t:'rt',no:5,end:'viens'});assert.match(u.said.at(-1),/neviens nepieteicās/);assert.ok(u.$('meetCall').hidden);
+ // In the winter room: they wait for each other, start like in any race, and the way home is on the results.
+ const w=table([]);w.back='Atpakaļ uz vasaru';w.m.hear({t:'rt',wait:[1,2],left:60000});assert.match(w.$('meetTitle').textContent,/1 no 2/);assert.equal(w.$('meetNo').textContent,w.back);assert.equal(w.m.enter(),false);
+ w.m.hear({t:'rn',no:9,r:'gramzda',by:1,name:'Es',left:4000,in:[1,2]});assert.match(w.$('meetTitle').textContent,/^Gramzdas/);
+ w.m.hear({t:'rs',no:9,r:'gramzda',left:5000,n:performance.now()+5000,in:[[1,'Es','golf'],[2,'Anna','bmw']]});assert.equal(w.race.route.id,'gramzda');
+ w.race.race.state='done';w.race.race.result={time:120};w.race.over();assert.equal(w.$('resultsGo').textContent,w.back);
+ const x=table([]);x.m.hear({t:'rt',wait:[1,2],left:60000});x.$('meetNo').onclick();assert.ok(x.home);x.m.hear({t:'rt',end:'viens'});assert.ok(x.alone,'against the computer then');
 });

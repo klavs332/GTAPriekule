@@ -16,7 +16,7 @@ import {tree,gears,LIGHTS} from './drag.js';
 import {world,massOf,overlap,trade} from './contact.js';
 import {report} from './impacts.js';
 import {levelOf} from './difficulty.js';
-import {field,fit,rubber} from './field.js';
+import {field,fit,rubber,twins} from './field.js';
 import {racers} from './street-racers.js';
 const G=9.81,STEP=2,TICK=.01;
 const SIDE=1,ROUNDS=60,SPARE=.7,LOOSE=.35; // SIDE: metres from the middle of a car to the edge of the asphalt he leaves himself, SPARE that much more on the way in and out of a bend, LOOSE the same on gravel
@@ -109,7 +109,7 @@ const events=[
  {id:'uguns',route:'uguns',rivals:['lauksaimnieks','vietejais']},
  {id:'zalu',route:'zalu',rivals:['maiznieks','ivo']},
  {id:'diena1',route:'diena1',rivals:['maiznieks','vietejais']},
- {id:'gramzda',track:iceRoute,rivals:['ilze','lauksaimnieks','maiznieks']},
+ {id:'gramzda',track:iceRoute,rivals:['ilze','lauksaimnieks','maiznieks'],alike:true},
  {id:'vecpils',track:vecpilsRoute,rivals:['lauksaimnieks','ilze','maiznieks']},
  {id:'diena2',route:'diena2',rivals:['lauksaimnieks','maiznieks']},
  {id:'nakts1',route:'nakts1',rivals:['vietejais','liepajnieks'],night:true},
@@ -172,11 +172,11 @@ const guest=b=>!b.tune;
 /**
  * Everyone who starts in this race against the player's car as it is now, `spec`: the bosses as they are, the strangers in
  * cars that are about as quick, each with `kind`, `tune` and the tyres in `tune`. `turn` is how often the race has been won: after
- * every win they choose again. The same figures always give the same list. In a drift contest nobody comes without rear-wheel drive.
+ * every win they choose again. With `alike` they have his driven wheels and his horsepower, too. The same figures always give the same list. In a drift contest nobody comes without rear-wheel drive.
  */
 export function lineup(id,spec=specs.bmw,{snow=winter,turn=0}={}){
  const e=events.find(e=>e.id===id),all=rivals(id),guests=all.filter(guest);
- const cars=field(id,guests.map(b=>b.kind),spec,{drag:!!e.drag,snow,turn,only:e.drift?s=>s.drive==='rear'&&!s.coupling:null});
+ const cars=e.alike?twins(id,guests.length,spec,{snow,turn}):field(id,guests.map(b=>b.kind),spec,{drag:!!e.drag,snow,turn,only:e.drift?s=>s.drive==='rear'&&!s.coupling:null});
  return all.map(b=>{const i=guests.indexOf(b);return b.street?owner(b,spec,snow):i<0?b:{...b,kind:cars[i].kind,tune:cars[i].tune,equal:true}});
 }
 /** Somebody from beside the road in his own car, on the same kind of tyres as the player. */

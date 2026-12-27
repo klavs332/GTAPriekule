@@ -84,15 +84,19 @@ T.ShaderChunk.shadowmap_pars_fragment+=`
   float s=texture(map,p)+texture(map,p-vec3(one.x,0.,0.))+texture(map,p-vec3(0.,one.y,0.))+texture(map,p-vec3(one,0.));
   return mix(s*.25,beyond,smoothstep(.44,.497,edge));`
   :`vec2 t=p.xy*size-.5,i=floor(t),f=t-i,one=1./size;i=(i+.5)*one;
-  #define TAP(X,Y) texture2DCompare(map,i+vec2(X,Y)*one,p.z)
+  #define TAP(X,Y) step(p.z,texture2D(map,i+vec2(X,Y)*one).r)
   vec3 wx=vec3(1.-f.x,1.,f.x),wy=vec3(1.-f.y,1.,f.y);
-  float s=dot(wx,vec3(TAP(-1.,-1.),TAP(0.,-1.),TAP(1.,-1.)))*wy.x+dot(wx,vec3(TAP(-1.,0.),TAP(0.,0.),TAP(1.,0.)))+dot(wx,vec3(TAP(-1.,1.),TAP(0.,1.),TAP(1.,1.)))*wy.z;
+  // Where the corners and the middle agree, so does nearly always the rest.
+  vec4 rims=vec4(TAP(-1.,-1.),TAP(1.,-1.),TAP(-1.,1.),TAP(1.,1.));float middle=TAP(0.,0.),same=dot(rims,vec4(1.))+middle;
+  if(same==0.||same==5.)return mix(same*.2,beyond,smoothstep(.44,.497,edge));
+  float s=dot(wx,vec3(rims.x,TAP(0.,-1.),rims.y))*wy.x+dot(wx,vec3(TAP(-1.,0.),middle,TAP(1.,0.)))+dot(wx,vec3(rims.z,TAP(0.,1.),rims.w))*wy.z;
   return mix(s*.25,beyond,smoothstep(.44,.497,edge));`}
  }
  ${ultra?`// The sun is a disc, so a shadow grows softer the farther away the thing is that throws it. One look at the
  // 6 x 6 texels round the spot tells how far that is and the light behind a narrow, a middling and a wide window.
  // Every second of them, like on a chessboard, is enough where all is in the sun or all in the shade: most of the town.
- float softShadow(sampler2D map,vec2 size,float bias,vec4 at,vec2 lie,float beyond){
+ // Farther away, where a point of the picture (lie.z, in texels) is larger than a texel, it always is.
+ float softShadow(sampler2D map,vec2 size,float bias,vec4 at,vec3 lie,float beyond){
   vec3 p=at.xyz/at.w;p.z+=bias;
   vec2 rim=abs(p.xy-.5);float edge=max(rim.x,rim.y);
   if(edge>.497||p.z>1.)return beyond;
@@ -102,9 +106,10 @@ T.ShaderChunk.shadowmap_pars_fragment+=`
    if(k==18){
     if(count==0.)return mix(1.,beyond,smoothstep(.40,.497,edge));
     if(count==18.)return mix(0.,beyond,smoothstep(.40,.497,edge));
+    if(lie.z>1.5){dark=min(dark*2.,vec3(2.89,9.,25.));break;}
    }
    int n=k%18,y=n/3,x=(n%3)*2+((y+k/18)&1);
-   float u=float(x-2)-f.x,v=float(y-2)-f.y,behind=p.z+u*lie.x+v*lie.y-unpackRGBAToDepth(texelFetch(map,o+ivec2(x-2,y-2),0));
+   float u=float(x-2)-f.x,v=float(y-2)-f.y,behind=p.z+u*lie.x+v*lie.y-texelFetch(map,o+ivec2(x-2,y-2),0).r;
    if(behind>0.){dark+=clamp(vec3(1.35,2.,3.)-abs(v),0.,1.)*clamp(vec3(1.35,2.,3.)-abs(u),0.,1.);gap+=behind;count+=1.;}
   }
   dark/=vec3(2.89,9.,25.);
@@ -134,9 +139,10 @@ T.ShaderChunk.lights_fragment_begin=T.ShaderChunk.lights_fragment_begin.replace(
  #ifdef USE_SHADOWMAP
  ${ultra?`// How the depth of this very surface changes from texel to texel, or a wide window would see it as its own shadow.
  vec3 shadowX=dFdx(vDirectionalShadowCoord[0].xyz),shadowY=dFdy(vDirectionalShadowCoord[0].xyz);
- vec2 shadowLean=vec2(shadowY.y*shadowX.z-shadowX.y*shadowY.z,shadowX.x*shadowY.z-shadowY.x*shadowX.z);
+ vec3 shadowLean=vec3(shadowY.y*shadowX.z-shadowX.y*shadowY.z,shadowX.x*shadowY.z-shadowY.x*shadowX.z,0.);
  float shadowTurn=shadowX.x*shadowY.y-shadowX.y*shadowY.x;
- shadowLean=clamp(shadowLean/(abs(shadowTurn)<1e-16?1e-16:shadowTurn)/directionalLightShadows[0].shadowMapSize,-${(2*REACH/SIZE*5/DEEP).toFixed(7)},${(2*REACH/SIZE*5/DEEP).toFixed(7)});`:''}
+ shadowLean.xy=clamp(shadowLean.xy/(abs(shadowTurn)<1e-16?1e-16:shadowTurn)/directionalLightShadows[0].shadowMapSize,-${(2*REACH/SIZE*5/DEEP).toFixed(7)},${(2*REACH/SIZE*5/DEEP).toFixed(7)});
+ shadowLean.z=abs(shadowTurn)*directionalLightShadows[0].shadowMapSize.x*directionalLightShadows[0].shadowMapSize.y;`:''}
  if(receiveShadow&&dot(geometryNormal,directLight.direction)>0.){
   float beyond=1.;
   #ifdef FAR_SUN
@@ -386,13 +392,24 @@ export function lights(scene,renderer){
  // a part in each frame, so that no single frame takes longer than the rest. In one piece they doubled the
  // triangles of a frame, several times a second at speed.
  const {shadowMap}=renderer,drawShadows=shadowMap.render,clear=renderer.clear,extra=[],casters=[],casting=new WeakSet();
+ // three.js always gives a target colours as well. Here nobody reads them, and at 4096 x 4096 they would only cost memory and filling.
+ const colourless=map=>{
+  const {state,properties}=renderer,gl=renderer.getContext(),target=renderer.getRenderTarget(),colours=properties.get(map.texture).__webglTexture;
+  if(!colours)return; // a renderer that draws nothing
+  state.bindFramebuffer(gl.FRAMEBUFFER,properties.get(map).__webglFramebuffer);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,null,0);
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE)gl.deleteTexture(colours);
+  else gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,colours,0);
+  state.bindFramebuffer(gl.FRAMEBUFFER,null);renderer.setRenderTarget(target);
+ };
  // Made at once: their first use comes a few metres after the start.
  const plate=(size=SIZE)=>{
-  const map=new T.WebGLRenderTarget(size,size,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,...asked?{format:T.RedFormat,depthTexture:new T.DepthTexture(size,size,T.UnsignedIntType)}:ultra?{depthTexture:new T.DepthTexture(size,size,T.UnsignedShortType)}:{}});
+  // 16 bits are steps of 5 mm, a quarter of the least gap between a surface and its shadow.
+  const map=new T.WebGLRenderTarget(size,size,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,format:T.RedFormat,depthTexture:new T.DepthTexture(size,size,ultra?T.UnsignedShortType:T.UnsignedIntType)});
   if(asked){const d=map.depthTexture;d.compareFunction=T.LessEqualCompare;d.magFilter=d.minFilter=T.LinearFilter}
-  renderer.initRenderTarget(map);
+  renderer.initRenderTarget(map);if(ultra)colourless(map);
   // three.js hands the texture of a map to the shaders. Once the target is made, that may be the depth.
-  if(asked)Object.defineProperty(map,'texture',{value:map.depthTexture});
+  Object.defineProperty(map,'texture',{value:map.depthTexture});
   return map;
  };
  const background=(parts,like,map,finish)=>{
@@ -408,15 +425,15 @@ export function lights(scene,renderer){
  };
  const box=r=>({left:-r,right:r,top:r,bottom:-r});
  let distant=null;
- sun.shadow.map=plate();if(asked)near.shadow.map=plate(near.shadow.mapSize.x);
+ sun.shadow.map=plate();near.shadow.map=plate(near.shadow.mapSize.x);
  const next=background(PARTS,{...box(REACH),near:.5,far:300},plate(),()=>{
   const {shadow}=next.light,shown=sun.shadow.map;
   sun.shadow.map=shadow.map;shadow.map=shown;sun.shadow.matrix.copy(shadow.matrix);
   sun.target.position.copy(next.light.target.position);sun.position.copy(next.light.position);
  });
  if(FAR){
-  renderer.initRenderTarget(farMap); // the mirrors may ask for it before the first shadows are drawn
-  const hidden=farTarget();renderer.initRenderTarget(hidden);
+  renderer.initRenderTarget(farMap);if(ultra)colourless(farMap); // the mirrors may ask for it before the first shadows are drawn
+  const hidden=farTarget();renderer.initRenderTarget(hidden);if(ultra)colourless(hidden);
   distant=background(ultra?8:PARTS,{...box(FAR),near:1,far:1100},hidden,()=>{
    distant.light.shadow.matrix.toArray(farMatrix);
    const {state,properties}=renderer,gl=renderer.getContext(),target=renderer.getRenderTarget();

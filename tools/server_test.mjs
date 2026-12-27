@@ -378,6 +378,43 @@ test('A race with each other: one calls, others join, all start at once and the 
     c.ws.close();assert.equal((await a.get(m=>m.no===next.no&&m.by===b.id)).name,'Jānis');b.send({t:'rq',no:next.no});await a.get(m=>m.t==='rx'&&m.no===next.no);
   }finally{await s.stop()}
 });
+test('A race in the winter: everyone in the game is asked, whoever comes along meets in a winter room and all start at once',async()=>{
+  assert.deepEqual([MEET.tour,MEET.travel],[30000,90000]);
+  const s=createServer({game,meet:{gather:60000,count:100,late:60000,most:60000,tour:60000,travel:700,ready:80,again:60000}});await new Promise(r=>s.listen(0,'127.0.0.1',r));
+  const at='127.0.0.1:'+s.address().port,come=async(name,o={town:true},snow=false)=>{const p=player({name,kind:'bmw',snow,...o},'http://'+at,at);p.hi=await p.get(is('hi'));p.id=p.hi.id;return p};
+  const going=async()=>(await (await fetch('http://'+at+'/health')).json()).races,open=m=>m.t==='rt'&&m.in,gone=m=>m.t==='rt'&&m.end!==undefined;
+  try{
+    const a=await come('Anna'),w=await come('Ziema',{town:true},true),r=await come('Istaba',{room:'SAVEJIE'}),q=await come('Cits',{room:'SAVEJIE'});
+    for(const r of ['velta','../x',5,null,'constructor'])a.send({t:'rt',r});
+    a.send({t:'rt',r:'gramzda'});
+    const call=await w.get(open);assert.deepEqual([call.by,call.name,call.r,call.in],[a.id,'Anna','gramzda',[a.id]]);assert.ok(call.left>55000&&!('drive' in call));
+    assert.equal((await r.get(open)).no,call.no);const late=await come('Vēlais');assert.equal((await late.get(open)).no,call.no);assert.equal(await going(),1,'no release meanwhile');
+    a.send({t:'rt',no:call.no,go:1});w.send({t:'rt',no:call.no,go:1}); // alone, and by somebody else
+    w.send({t:'rt',r:'gramzda'}); // two calls at once are one
+    r.send({t:'rt',no:call.no,in:1});q.send({t:'rt',no:call.no,in:1});await a.get(m=>open(m)&&m.in.length===4);
+    q.send({t:'rt',no:call.no,in:0});await a.get(m=>open(m)&&m.in.length===3);
+    a.send({t:'rn',r:'velta'});a.send({t:'rt',no:call.no,go:1});
+    const codes=(await Promise.all([a,w,r].map(p=>p.get(m=>m.t==='rt'&&m.go)))).map(m=>m.go);assert.match(codes[0],/^[A-Z0-9]{8}$/);assert.equal(new Set(codes).size,1);
+    assert.equal((await late.get(gone)).end,'');assert.equal((await q.get(gone)).end,'');assert.equal(late.log.some(m=>m.go||m.t==='rn'),false,'the code is only for those who come along');
+    for(const p of [a,w,r])p.ws.close();
+    // In the winter: they are counted, nobody can change the season, and the last one starts it.
+    const room=codes[0],a2=await come('Anna',{room},true);assert.deepEqual((await a2.get(m=>m.wait)).wait,[1,3]);
+    a2.send({t:'season',snow:false});const w2=await come('Ziema',{room},true);assert.deepEqual((await a2.get(m=>m.wait)).wait,[2,3]);assert.equal(a2.log.filter(is('rs')).length,0);
+    const r2=await come('Istaba',{room},true),ready=await a2.get(is('rn'));assert.equal(ready.r,'gramzda');assert.deepEqual([...ready.in].sort(),[a2.id,w2.id,r2.id].sort());
+    const go=await Promise.all([a2,w2,r2].map(p=>p.get(is('rs'))));assert.equal(go[0].n,go[2].n);assert.equal(go[0].in.length,3);assert.equal(a2.log.filter(is('season')).length,0);
+    // One of them never gets there: after a while the others go without him.
+    a2.send({t:'rq',no:ready.no});w2.send({t:'rq',no:ready.no});r2.send({t:'rq',no:ready.no});await a2.get(m=>m.t==='rr'&&m.end);
+    late.send({t:'rt',r:'gramzda'});const two=await a2.get(open);a2.send({t:'rt',no:two.no,in:1});w2.send({t:'rt',no:two.no,in:1});await late.get(m=>open(m)&&m.in.length===3);
+    late.send({t:'rt',no:two.no,go:1});const {go:next}=await late.get(m=>m.t==='rt'&&m.go),x=await come('Viens',{room:next},true);await x.get(m=>m.wait);
+    const y=await come('Divi',{room:next},true);assert.equal((await x.get(is('rs'))).in.length,2);y.ws.close();
+    // And alone there is no race.
+    q.send({t:'rt',r:'gramzda'});const three=await r2.get(m=>open(m)&&m.by===q.id).catch(()=>null);assert.equal(three,null,'a call in a room stays there');
+    q.send({t:'rt',r:'gramzda'});q.ws.close();
+    late.send({t:'rt',r:'gramzda'});assert.equal((await late.get(gone)).end,'velak','not one call after the other');
+    r2.send({t:'rt',r:'gramzda',drive:'AWD'});const four=await a2.get(m=>open(m)&&m.by===r2.id);assert.equal(four.drive,'AWD');a2.send({t:'rt',no:four.no,in:1});await r2.get(m=>open(m)&&m.in.length===2);r2.ws.close();
+    assert.equal((await a2.get(m=>open(m)&&m.by===a2.id)).in.length,1,'it goes on without the one who called');a2.send({t:'rt',no:four.no,in:0});assert.equal((await a2.get(gone)).end,'atsauc');
+  }finally{await s.stop()}
+});
 test('Track races lock the class and give everyone the same garage deadline before the countdown',async()=>{
   assert.equal(MEET.pick,15000);
   assert.ok(raceCar('golf','AWD')&&raceCar('golf','FWD')&&raceCar('bmw','RWD')&&!raceCar('m4','AWD'));

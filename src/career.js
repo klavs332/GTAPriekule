@@ -306,11 +306,18 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   }
   return through;
  }
+ let off=null,bare={}; // the car that goes without its studs, and what it is then: everything else is read from the car itself
  const c={state:s,
   store(){since=0;changed=false;kept=true;save(JSON.stringify(s))},
   /** This car, or null for one that takes no part in the career. */
   car:kind=>s.cars[kind]||null,
-  spec(kind){const t=s.cars[kind];return t?worn(tuned(specs[kind],t,t.fuel<=0),t.stavoklis):null},
+  spec(kind){const t=c.fitted(kind);return t?worn(tuned(specs[kind],t,t.fuel<=0),t.stavoklis):null},
+  /** The car as it goes now: for a race he may leave his studded tyres off (`unshod`). They stay his, and nothing of it is saved. */
+  fitted(kind){
+   const t=s.cars[kind];if(!t||off!==kind||!t.radzes)return t||null;
+   if(Object.getPrototypeOf(bare)!==t)bare=Object.create(t,{radzes:{value:false}});return bare;
+  },
+  unshod(kind){off=kind||null},
   /** Colour, rust, neon, height and body kit of this car, as makeCar takes them: no `color` for the factory one, no `neon` without light. */
   look(kind){const t=c.car(kind),p=paintOf(t?.krasa),n=neonOf(t?.neonkrasa);return {...(p?{color:p.color}:{}),...(p?.livery?{livery:p.livery}:{}),...(n?{neon:n.color}:{}),...(t?.augstums?{height:t.augstums}:{}),...(t?.iznesums?{offset:t.iznesums}:{}),...(t&&t.aizmugure!==t.iznesums?{rearOffset:t.aizmugure}:{}),...(t?.diskukrasa?{rimColor:t.diskukrasa}:{}),...(t?.dizains?{rimStyle:t.dizains}:{}),...(t?.diski?{rims:t.diski}:{}),...(t?.buferi?{kit:t.buferi}:{}),rust:(t?.rusa||0)/100}},
   /** Metres on the road. Salt eats three times as fast, but never a car that has been repaired. */

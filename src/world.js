@@ -157,8 +157,20 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1,.05,705);
  if(basicView)scene.fog=new T.Fog(0xc8d7dc,55,135);
  scene.matrixAutoUpdate=false; // it never moves, and otherwise every matrix below it is multiplied again in every frame
+ // Of the 4000 things in the town a few hundred are shown, the rest is hidden or away (paging.js). Every picture and every shadow map went through
+ // all of them. Now it is done once at the start of a picture, and three.js asks here for what is left (tools/three-caches.mjs). While somebody has
+ // put other things into the scene, those count.
+ const awake=[],standing=[],whole=scene.children;let turned=true,drawing=false;
+ const turn=()=>{turned=true};scene.addEventListener('childadded',turn);scene.addEventListener('childremoved',turn);
+ scene.awake=()=>scene.children!==whole?scene.children:drawing?standing:whole;
+ scene.onAfterRender=()=>{drawing=false};
  // What is hidden finds its place when it is shown again. Hundreds of parts wait like that: workshops, other cars, people.
- scene.updateMatrixWorld=force=>{const {children}=scene;for(let i=0;i<children.length;i++)if(children[i].visible||force)children[i].updateMatrixWorld(force)};
+ scene.updateMatrixWorld=force=>{
+  if(force||scene.children!==whole){drawing=false;const {children}=scene;for(let i=0;i<children.length;i++)if(children[i].visible||force)children[i].updateMatrixWorld(force);return}
+  if(turned){turned=false;awake.length=0;for(const o of whole)if(o.layers.mask||o.children.length)awake.push(o)}
+  let n=0;for(let i=0;i<awake.length;i++){const o=awake[i];if(o.visible){standing[n++]=o;o.updateMatrixWorld()}}
+  standing.length=n;drawing=true;
+ };
  if(!basicView){await ready();packSky(skyTexture())}
  const blind=basicView||!renderer.extensions.has('KHR_parallel_shader_compile'); // see fleet()
  // Where fleet() needs every model before the drive, let two arrive at a time while the town is built.
@@ -252,7 +264,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const checkpoint=gates(scene),debris=fragments(scene),accident=crashView(scene,{reducedMotion}),leap=leapView(),splash=splashes(scene);
  const tornitis=towerFall(scene,sites.find(m=>m.name==='Pils tornītis'));
  slimTown(scene);
- const pages=basicView?null:paging(scene,{late:()=>updates[0].anew()});await pages?.save(()=>step(.67));
+ const pages=basicView?null:paging(scene,{late:()=>updates[0].anew(),turn});await pages?.save(()=>step(.67));
  const radar=document.getElementById('mini');
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
  // On a strong computer the mirrors are as sharp as the screen shows them, and bright lamps and dark nights keep their shades.
@@ -617,7 +629,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[],course=null,drift=null,life=null){
   // The town is behind the garage menu. Only advance the selected models.
   if(services.boxes.indoors){
-   changing();
+   perf.to('angārs');changing();
    if(spare?.ready?.())spare.ready=null;
    if(studio)return studio.draw(shape);
    services.boxes.update(dt,car.x,car.z);
