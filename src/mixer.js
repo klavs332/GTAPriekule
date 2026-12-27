@@ -1,5 +1,6 @@
 // The mixer: a slider for every kind of sound, the style of the music and the next song.
 // The same rows are under the loudspeaker on the road and in the settings, and they move together.
+import {previewButtons} from './engine-preview.js';
 import {styles} from './music.js';
 export const channels=[['motors','Motors'],['cels','Riepas un ceļš'],['efekti','Efekti'],['policija','Policija un radari'],['balsis','Balsis']];
 
@@ -46,4 +47,5 @@ export function mixer({sound,music,read,save,quiet}){
  for(const [id] of channels)set(id,mix[id]);
  music.onsong=name=>{for(const t of tracks)t.textContent=name?'Skan: '+name:''};
  style(read('stils'));
+ previewButtons($('enginePreview'),sound);
 }

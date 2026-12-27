@@ -280,6 +280,7 @@ export class Sound {
         const bus = volume(ctx, limiter);
         // Tills and tools are heard with a panel open, when the bus of the road is shut.
         this.ui = volume(ctx, limiter);
+        this.preview = channel('motors', this.ui);
         // Crashes and signals on the road, the police, the actors of a scene and the guide, who is heard with a panel open.
         this.events = channel('efekti', bus);
         this.tools = channel('efekti', this.ui);
