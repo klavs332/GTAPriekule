@@ -412,7 +412,13 @@ function shape(type,lod,{kind,half,wood,cards,glow}){
   }else{let k=0;for(const c of cards){k++;if(k>=share){k-=share;card(c,size,true)}}}
  }
  const g=new T.BufferGeometry();
- for(const [name,data,size] of [['position',p,3],['normal',n,3],['uv',uv,2],['look',look,4],['glow',lit,4]])g.setAttribute(name,new T.Float32BufferAttribute(data,size));
+ for(const [name,data,size] of [['position',p,3],['normal',n,3],['uv',uv,2],['look',look,4]])g.setAttribute(name,new T.Float32BufferAttribute(data,size));
+ // Baked light and its direction fit in signed normalised shorts. Keep the
+ // full range if a future crown concentrates more light in one direction.
+ const glowData=new Int16Array(lit.length);
+ let i=0;
+ for(;i<lit.length&&Math.abs(lit[i])<=1;i++)glowData[i]=Math.round(lit[i]*32767);
+ g.setAttribute('glow',i===lit.length?new T.BufferAttribute(glowData,4,true):new T.Float32BufferAttribute(lit,4));
  // Without leaves trunk and limbs are drawn first, the thin rest by itself, see trees.js.
  if(kind.leafless){g.addGroup(0,solid,0);g.addGroup(solid,index.length-solid,1)}
  g.setIndex(index);g.userData.half=max(half,...cards.map(c=>{const q=point(c,0,1);return hypot(q[0],q[2])}))+.03;
