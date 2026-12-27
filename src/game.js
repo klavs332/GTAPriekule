@@ -15,7 +15,7 @@ import {mixer} from './mixer.js';
 import {cartography} from './map.js';
 import {makeWorld} from './world.js';
 import {ahead} from './ahead.js';
-import {advanceImpacts,inMotion,onlyFresh,restoreObjects,takeHits} from './impacts.js';
+import {advanceImpacts,inMotion,onlyFresh,restoreObjects,showImpacts,takeHits} from './impacts.js';
 import {betweenSteps,simulationClock} from './timing.js';
 import {CALM,FAST,appleScreen,evenPace,screenWatch} from './quality.js';
 import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
@@ -1227,11 +1227,12 @@ async function run(){
  $('camera').onclick=()=>{panel('');camera()};$('speaker').onclick=()=>volumeBox($('volumeBox').hidden);$('radar').onclick=$('goMap').onclick=toggleMap;
  $('menuVersion').textContent='v'+updates[0].version;
  $('goSettings').onclick=()=>panel('settings');
+ $('menuMore').ontoggle=()=>{if($('menuMore').open)$('menuMore').scrollIntoView({block:'nearest'})};
  $('menuFull').hidden=!document.fullscreenEnabled;
  $('menuFull').onclick=fullscreen;
  $('pause').onclick=$('backToMenu').onclick=()=>panel('menu');$('reset').onclick=reset;$('start').onclick=()=>start(trials[0]);
  $('joker').onclick=()=>start(trials[1]);
- $('shiftUp').onpointerdown=()=>{shift=1};$('rebuild').onclick=rebuild;$('zeroTrip').onclick=zeroTrip;
+ $('shiftUp').onpointerdown=$('shiftLeft').onpointerdown=()=>{shift=1};$('rebuild').onclick=rebuild;$('zeroTrip').onclick=zeroTrip;
  $('restartRace').onclick=()=>race?start(trial):mode.restartRace();
  $('leaveRace').onclick=$('exitRace').onclick=()=>{
    if(!race&&!mode.quit())return;
@@ -1393,6 +1394,7 @@ async function run(){
      material??=hits[0]?.kind;
      world.fragments(t,hits);
    },world.rate);
+   showImpacts();
    perf.to('spēles gaita');
    net.drawn(now-simulation.share*10);
    if(gone&&!paused){pulledOut(towed);s=surface()}

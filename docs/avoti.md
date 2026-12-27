@@ -2,6 +2,10 @@
 
 Šo lasi, kad vajag zināt, no kurienes ir kāda ēka, karte vai materiāls. Jaunu avotu ar licenci ieraksti šeit. Auto modeļu autori ir [auto.md](auto.md).
 
+## Pauzes izvēlnes burti
+
+Mapē `data/pause/` ir [Anton](https://fontsource.org/fonts/anton) un [Barlow Condensed](https://fontsource.org/fonts/barlow-condensed) (SIL Open Font License 1.1), kā arī [Permanent Marker](https://fontsource.org/fonts/permanent-marker) (Apache License 2.0) WOFF2 formātā no Fontsource. Licences ir blakus fontiem, un `tools/build.mjs` tās kopā ar fontiem iekļauj spēles failā. Kronis, otas triepiens un krāsas šļakatas ir veidotas spēlei.
+
 ## Zvaigznes
 
 Zvaigžņu koordinātas, redzamais spožums un krāsas indekss B−V nāk no Anderson un Francis (2012) [XHIP kataloga](https://cdsarc.cds.unistra.fr/viz-bin/cat/V/137D). Izmantots Olaf Frohn [d3-celestial izvilkums līdz 6. zvaigžņlielumam](https://github.com/ofrohn/d3-celestial/blob/master/data/stars.6.json) ([BSD 3-Clause](https://github.com/ofrohn/d3-celestial/blob/master/LICENSE), licences teksts iekļauts `src/stars.js` un spēles būvējumā).

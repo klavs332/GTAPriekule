@@ -145,30 +145,15 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 .failed #load .loading{display:block;width:min(100%,600px);padding:16px;background:#090c10e8;border-left:5px solid var(--yellow);font:500 16px/1.45 "Segoe UI",sans-serif}
 .failed #status{display:block;max-height:60vh;overflow:auto;touch-action:pan-y;overflow-wrap:anywhere;transform:none;text-transform:none;letter-spacing:normal}
 #overlay{display:grid;place-content:center;z-index:5;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);background:#171514b5;backdrop-filter:blur(7px)}
-/* Every panel looks like the pause menu: dark, straight corners, a leaning title and red for what matters. */
+/* Dark panels, straight corners, a leaning title and red for what matters. */
 .card{--mark:linear-gradient(var(--red),var(--red)) no-repeat;background:var(--mark) 0 0/26px 2px,var(--mark) 0 0/2px 26px,var(--mark) 100% 100%/26px 2px,var(--mark) 100% 100%/2px 26px,linear-gradient(125deg,#322d2bfa,#1d1a19fc 72%);padding:26px;border-radius:6px;border:1px solid #ffffff25;box-shadow:0 8px 64px #09080860;max-height:93vh;overflow:auto;touch-action:pan-y}
-/* Pauzes izvēlne. Visas brauciena pogas ir sasniedzamas bez ritināšanas. */
-#menu,#updates{
+#updates{
  width:min(640px,92vw,calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px));
  max-height:min(93dvh,calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px))
 }
-#menu .head,#settings .head{align-items:center;gap:14px}
-#menu .city{color:#fff}
-#menu .logo{width:50px;height:50px;stroke-width:1.55}
-#menu .gold{width:auto;height:48px;display:flex;gap:9px;margin-left:auto;padding:0 18px;font-weight:700}
-#menu .gold svg{width:17px}
-#menu .gold kbd{background:#5c1e004d;box-shadow:none;margin:0}
-/* The menu, the blacklist and the card of a race stand at the side, the player's own car fills the rest, see setStage() in game.js. */
-#overlay:has(#menu:not([hidden])){justify-content:start;padding-left:calc(env(safe-area-inset-left,0px) + var(--pad))}
+#settings .head{align-items:center;gap:14px}
 #overlay.stage{backdrop-filter:none!important;background:linear-gradient(90deg,#07080cd9,#07080c59 38%,transparent 62%)!important}
-#overlay>#menu{width:min(460px,calc(100vw - 2*var(--pad)));padding:20px 5px}#overlay.stage>#menu{border:0;border-radius:0;box-shadow:none;background:none}#menuTitle{font-size:clamp(30px,3.4vw,50px);line-height:1;text-transform:uppercase;font-style:italic}#menu button{border-radius:3px}
-#menu .head{margin-bottom:14px}
-#carStats{margin-top:14px;padding:13px 16px;border-left:3px solid var(--gold);border-radius:3px;background:linear-gradient(115deg,#231f1df7,#111216ed);box-shadow:0 6px 24px #0004;line-height:1.35}
-#carStats b,#statsEngine{display:block}#carStats b{font-size:18px}#statsEngine{color:#d5d3d2;font-size:14px}
-#carStats div{color:var(--gold);font-size:14px;font-weight:800;margin:4px 0;font-variant-numeric:tabular-nums}
-#carStats div strong{color:white;font-size:28px;font-style:italic}#statsTorque{margin-left:14px;padding-left:17px;border-left:1px solid #ffffff35}
-#carStats small{display:flex;align-items:center;gap:6px;margin-top:3px}
-#carStats svg{flex:none;color:var(--gold);width:19px;height:19px}
+/* Pauzes izvēlne ir pause.css. Auto uzlabojumi ir ritināmi atsevišķi. */
 #statsParts,#statsParts ul{list-style:none;margin:0;padding:0}
 #statsParts{border-top:1px solid #ffffff24;margin-top:8px;font-size:13px;color:#cac7c4}
 #statsParts>li{padding-top:8px}
@@ -183,26 +168,11 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #statsParts ul li{display:flex;align-items:center;gap:6px;line-height:1.25;font-weight:600;color:#f2efec;overflow-wrap:anywhere}
 #statsParts ul li:last-child:nth-child(odd),#statsParts [data-group=wheels] li:first-child{grid-column:1/-1}
 #carStats #statsParts svg{width:24px;height:24px;padding:3px;border-radius:5px;color:var(--accent);background:color-mix(in srgb,currentColor 12%,transparent)}
-@media(min-width:880px),(min-width:600px) and (max-height:440px){
- #carStats{position:fixed;right:calc(var(--pad) + env(safe-area-inset-right,0px));bottom:calc(var(--pad) + env(safe-area-inset-bottom,0px));width:min(360px,38vw);max-height:80vh;overflow:auto;touch-action:pan-y}
-}
-#menu kbd{margin:0;min-width:22px;text-align:center;background:#0a090852;color:#c9c9ce;box-shadow:inset 0 0 0 1px #ffffff24}
 #raceActions{display:flex;gap:8px;margin-bottom:10px}
 #raceActions button{display:flex;justify-content:center;flex:1;min-width:0;min-height:46px;padding:6px;gap:6px;font-size:clamp(13px,3.7vw,16px);font-weight:700;background:#211e1ced;border:1px solid #ffffff36}
 #raceActions svg{width:19px;height:19px;flex:none;color:var(--gold)}
 #raceActions button:hover{border-color:var(--gold)}
-.menuBig{display:grid;gap:9px}
-.menuBig button{display:grid;grid-template-columns:40px 1fr auto;column-gap:14px;text-align:left;justify-items:start;padding:16px;border:0;border-left:4px solid #ffffff40;background:linear-gradient(90deg,#1a1716f2,#1a1716a6)}
-.menuBig #goCareer{background:linear-gradient(90deg,#d9460a,#7a2a0acc);border-color:#fff;padding-block:20px}
-.menuBig svg{width:34px;height:34px;grid-row:span 2}.menuBig kbd{grid-area:1/3/3/4}
-.menuBig b{font:italic 700 24px/1.15 Bahnschrift,"Segoe UI",sans-serif}.menuBig small{grid-column:2;font-size:14px;color:#dcdce0}#goCareer small{color:#ffe6da}
-.menuBig button:hover,.menuGrid button:hover{border-color:#ff7a458c}#menu #goCareer.aim{outline-color:#fff!important;background:linear-gradient(100deg,#f25c1a,#a8380a)}
-.menuGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:9px}
-.menuGrid button{position:relative;align-content:center;gap:5px;min-height:74px;padding:8px 4px;font-size:14px;font-weight:600;line-height:1.2;text-align:center;border:1px solid #ffffff14;background:#1a1716d9}
-.menuGrid svg{width:24px;height:24px;color:#ff7a45}.menuGrid kbd{position:absolute;right:6px;top:6px;font-size:10px;line-height:14px;min-width:0}
 #goLobby.live{border-color:#ff7a45}#people{font-style:normal;color:#ff9468}
-#goSettings{display:flex;justify-content:start;gap:12px;width:100%;min-height:46px;margin-top:9px;padding:0 16px;font-weight:600;background:#1a1716d9}#goSettings svg{color:#dddde1}
-#menuMore summary{padding:12px 16px 4px;font-size:14px;font-weight:600;color:#c4c4c7;cursor:pointer;border-radius:4px}
 #menuMore>div{display:flex;flex-wrap:wrap;gap:7px;padding-top:8px}#menuMore button{display:flex;gap:7px;min-height:40px;padding:0 13px;font-size:14px}
 #menuVersion,#updateVersion{font-size:12px;color:#ff9468;background:#ff6a2a1c;border-radius:5px;padding:3px 6px}
 #settings .head button{flex:none}
@@ -255,26 +225,10 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 body.pad :is(#menu button:not(.gold),.rows) kbd{display:none}
 @media(pointer:coarse),(max-width:570px){#menu .onkey,#menu button:not(.gold) kbd,.rows kbd{display:none}}
 @media(max-width:570px),(max-height:620px){
- #menu .head,#settings .head{margin-bottom:10px;gap:9px}
- #menu .logo{width:32px;height:32px}
- #menuTitle{font-size:22px}
- #menu .gold{height:42px;font-size:15px;padding:0 13px;gap:6px}
- #overlay>#menu{padding:13px}
- .menuBig,.menuGrid{gap:6px}.menuGrid,#goSettings,#volumeBox{margin-top:6px}
- .menuBig button,.menuBig #goCareer{padding:9px 12px;grid-template-columns:28px 1fr auto}.menuBig svg{width:26px;height:26px}.menuBig b{font-size:18px}.menuBig small{font-size:13px}
- .menuGrid button{min-height:56px;font-size:13px;gap:2px}.menuGrid svg{width:20px;height:20px}
- #goSettings{min-height:42px}#menuMore summary{padding:9px 12px 2px}
+ #settings .head{margin-bottom:10px;gap:9px}
 }
 @media(max-width:500px){#menuVersion{margin-left:auto}}
-/* A phone lying down: the two big ones side by side, so that nothing has to be scrolled. */
-@media(max-height:440px) and (min-width:501px){
- #overlay>#menu{width:min(54vw,460px)}
- .menuBig{grid-template-columns:1fr 1fr}.menuBig button,.menuBig #goCareer{padding:7px 9px;column-gap:8px;grid-template-columns:24px 1fr}.menuBig svg{width:22px;height:22px}.menuBig b{font-size:15px}.menuBig small{font-size:12px}
- .menuGrid button{min-height:46px}#goSettings{min-height:38px}#menu .head{margin-bottom:7px}
-}
-/* Upright the car stands above the panel. */
 @media(max-aspect-ratio:1/1){
- #overlay:has(#menu:not([hidden])){justify-content:center;align-content:end;padding:0 0 calc(env(safe-area-inset-bottom,0px) + 10px)}
  #overlay.stage{background:linear-gradient(0deg,#07080cd9,#07080c59 55%,transparent 75%)!important}
 }
 /* How to steer on a phone: three cards before the first drive. */
@@ -478,8 +432,6 @@ button.live::after{content:"";position:absolute;inset:-12px -8px}
 :is(#chat,#call):not([hidden])~#cats:not(.open),body[data-tour] #cats:not(.open){display:none}
 @media(pointer:coarse){#cats{bottom:calc(108px + min(28vw,24vh));width:min(60vw,340px)}body[data-steer=sture]:not(.pad) #cats{bottom:calc(var(--rim) + 32px)}@media(max-width:660px){body[data-steer=sture]:not(.pad) #cats{bottom:calc(var(--rim) + 46px + min(28vw,24vh))}}
  #cats.open#cats{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto;transform:translateX(-50%);width:min(94vw,460px)}#cats.open ol{max-height:22vh}}
-#menu #menuLive{width:auto;height:auto}
-#menuLive{letter-spacing:0;text-transform:none}#menu .city span:first-child{margin-right:8px}#menuLive[hidden]{display:none}
 /* The board of a race, src/race-board.js: the place and the clock, how much is done, everybody, and what this race is about. */
 #race{position:absolute;top:var(--pad);right:calc(var(--pad) + 54px);width:264px;border-radius:4px;background:var(--glass);box-shadow:0 3px 14px #0003,inset 0 0 0 1px #ffffff18;font:500 16px/1.2 Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 #race small,#raceInfo{font:13px/1.25 "Segoe UI",sans-serif;color:#d0d0d2}#race small{display:block}
@@ -701,7 +653,7 @@ kbd:empty{display:none}
 #racePop p{margin:10px 0 0;font-size:14px;line-height:1.4;color:#d0d0d2}
 #mapCard.low #racePop dl{display:flex;gap:2px 6px;flex-wrap:wrap;margin:7px 0 0}#mapCard.low #racePop dd{margin-right:10px}#mapCard.low #racePop:not([hidden]){display:flex;flex-wrap:wrap;gap:0 8px}#mapCard.low #racePop .raceHead,#mapCard.low #racePop dl,#mapCard.low #racePop p{flex:1 0 100%}#mapCard.low #racePop button{flex:1 1 0;width:auto;padding:4px 6px;font-size:13px}
 .stops p{font-size:14px;color:#dbdbdd;line-height:1.45;margin:0}
-#touch,#rim,#steerLevel{display:none}
+#touch,#rim,#steerLevel,#shiftLeft{display:none}
 body{--rim:min(170px,44vw,46vh)}#rim svg{display:block;width:100%;height:100%;stroke:none}
 @media(min-height:950px){.credits{bottom:11px}}
 @media(max-width:850px),(max-height:590px){
@@ -751,6 +703,21 @@ body{--rim:min(170px,44vw,46vh)}#rim svg{display:block;width:100%;height:100%;st
 @media(max-height:590px){#lights{top:132px;padding:8px 14px}#lights i{width:30px;height:30px}#lights b{font-size:15px}}
 @media(max-width:660px){#shifts{width:calc(100vw - 24px)}#lights{padding:10px 14px}#lights i{width:30px;height:30px}#lights b{font-size:14px}}
 @media(pointer:coarse) and (max-width:660px){#shifts{bottom:calc(28vw + 110px)}}
+/* A drag on a phone takes two thumbs. The right one stays on the throttle. The left one has one large button above the steering:
+   the handbrake at the lights and the gear change after them. Nobody needs the small map there, so it makes room. */
+@media(pointer:coarse){
+ body{--left:calc(2*clamp(58px,10vw,90px) + 8px)}body[data-steer=sture]{--left:var(--rim)}
+ body:not(.pad) #shiftUp{display:none}body:not(.pad) #shifts :is(b,.bar){grid-column:1/3}
+ body:not(.pad) #hud:has(#shifts:not([hidden])){
+  & #radar{display:none}
+  & #touch :is([data-key=hand],#shiftLeft){position:absolute;left:0;bottom:calc(100% + 8px);width:var(--left);height:76px;justify-content:center}
+  & #shiftLeft{font-size:21px;font-weight:600}
+  &:has(#shifts:not([data-start])) #touch{& [data-key=hand]{display:none}& #shiftLeft{display:flex}}
+  &:has(#shifts[data-zone=green]) #shiftLeft{background:#1d7a3c}& #shiftLeft:active{background:var(--red)}
+  &:has(#shifts[data-zone=last]) #shiftLeft{visibility:hidden}
+ }
+ body[data-steer=sture]:not(.pad) #hud:has(#shifts:not([hidden])) #cats{bottom:calc(var(--rim) + 116px)}
+}
 @media(max-width:380px){#street{max-width:22vw}}
 /* It stays between the radar and the dial. */
 @media(pointer:coarse) and (max-height:590px){#toast{bottom:28%;box-sizing:border-box;width:max-content;max-width:calc(100vw - 2*(min(37vw,38vh) + var(--pad) + 14px))}}
@@ -773,6 +740,17 @@ a{color:inherit}
 @keyframes tabIn{from{opacity:0;transform:translateX(10px)}}
 @media(prefers-reduced-motion:reduce){#settingsBody>section{animation:none!important}}
 #settingsBody .blur-setting{margin:0 0 14px;padding:12px 16px;font-size:15px;font-weight:600;background:#1a1716d9;border-left:3px solid #ffffff26}
+@media(min-width:740px){
+ #graphicsSetting+.rows{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+}
+@media(max-height:480px){
+ #graphics{gap:4px;margin-top:5px}
+ #graphics button{min-height:34px}
+ #graphicsNote{min-height:0;margin-top:5px}
+ #graphicsSetting{margin-bottom:8px}
+ #graphicsSetting+.rows button{padding:5px 10px;min-height:48px}
+}
+#settingsBody .rows+.blur-setting{margin-top:14px}
 #settingsBody .blur-setting input:not(:last-of-type){margin-bottom:8px}#enginePreview{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 #enginePreview button{flex:1 0 auto;padding:10px;font-size:14px;background:#ffffff0d;border:1px solid #ffffff24;border-radius:6px}
 #enginePreview button:before{content:"▶";color:var(--gold);margin-right:6px}#enginePreview [aria-pressed=true]{border-color:var(--gold);background:#ff78351a}#enginePreview [aria-pressed=true]:before{content:"■"}

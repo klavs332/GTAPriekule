@@ -9,7 +9,7 @@ import {shops,spot} from '../src/places.js';
 import {routes} from '../src/routes.js';
 import {makeCap} from '../src/cap.js';
 import {trackOf} from '../src/drift-tracks.js';
-import {racePath,trialCourse} from '../src/guide.js';
+import {racePath,trialCourse,finish} from '../src/guide.js';
 import {life,line,walkOn,streets,footways,stretches} from '../src/life.js';
 let world,canvas;const caps=[];
 /** life=1: a car about `cars` metres ahead of the camera (same=1 going away) and somebody about `walk` metres ahead. */
@@ -111,6 +111,7 @@ export async function render(q){
   if(q.has('act'))for(let i=0;i<60;i++)world.draw(.05,surface().type,0,0,0,others,task,[],course,field);
   // cap=9,0,40 puts the crown cap 9 m ahead, 0 m to the right, turned by 40 degrees. More after a semicolon.
   for(const a of (q.get('cap')||'').split(';').filter(Boolean)){const [d,s=0,turn=0]=a.split(',').map(Number),one=makeCap(),x=car.x+Math.sin(car.dir)*d+Math.cos(car.dir)*s,z=car.z-Math.cos(car.dir)*d+Math.sin(car.dir)*s;one.group.position.set(x,H(x,z),z);one.group.rotation.y=-car.dir;one.cap.rotation.y=turn*Math.PI/180;world.debug.scene.add(one.group);caps.push(one.group)}
+  if(course)finish(course,car);
   whole();
   world.draw(t?.001:0,surface().type,0,0,0,others,task,[],course,field,about);
   // eye=-3,-2,1.4&to=0,-5 looks from 3 m left, 2 m behind and 1.4 m up at a point 5 m behind the car.
