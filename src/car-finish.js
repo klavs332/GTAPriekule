@@ -44,9 +44,10 @@ const still=`
   c+=vec3(.19,.235,.3)*smoothstep(-.075,.41,d.y);
   #ifdef LOCAL_REFLECTIONS
    if(useTownView){
-    // The local capture contains linear display colours. Restore some of the
+    // The local capture contains the colours of the screen. Restore some of the
     // sky's intensity and retain fine details from the photograph.
     vec3 street=textureLod(townView,r,max(0.,max(mip,blur)-1.4)).rgb;
+    street=mix(pow((street+.055)/1.055,vec3(2.4)),street/12.92,vec3(lessThanEqual(street,vec3(.04045))));
     float sky=smoothstep(.43,.88,street.b)*smoothstep(-.02,.16,r.y);
     c=mix(c,street*(1.3+1.18*sky),.84);
    }
