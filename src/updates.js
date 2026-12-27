@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.391',date:'27.12.2026.',title:'Ātrāka spēles ielāde un īsāka gaidīšana pēc “Spēlēt”',changes:[
+  ['Ātrāka spēles ielāde',
+   'Datorā spēle jau sākuma lapā sagatavo vairāk no pirmā skata, tāpēc pēc “Spēlēt” mazāk jāgaida',
+   'Telefonā spēle ielādē pilsētu ar mazāk pauzēm',
+   'Ja spēlē vairākus saglabājumus, spēle laikus ielādē izvēlētā saglabājuma auto']
+ ]},
  {version:'0.390',date:'27.12.2026.',title:'Spēlē pārlūkā bez instalēšanas un redzi adreses maiņu tikai vienreiz',changes:[
   ['Spēlē uzreiz pārlūkā',
    'Instalēšana vairs nekavē spēles sākumu. Ja vēlies spēli palaist no ikonas, atver “Iestatījumi” → “Spēle” → “Instalēt spēli”',
