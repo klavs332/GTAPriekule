@@ -34,7 +34,7 @@ import {winter} from './season.js';
 import {sky} from './night.js';
 import {ghosts} from './ghost.js';
 import {follow,raceBoard} from './race-board.js';
-import {chatter,lines} from './chatter.js';
+import {overtakes} from './overtakes.js';
 import {calls} from './calls.js';
 import {garageMode} from './garage-mode.js';
 import {levelOf} from './difficulty.js';
@@ -78,7 +78,7 @@ export function careerMode(host){
  fit();
  const board=raceBoard($);let views=null,cash=NaN; // what the board of this race shows, see race-board.js; and the money last shown
  let popped=-1e9,shots=0,force=0,counted=new Map();const lit=new Set(); // when the own exhaust last went off, how often and how hard, how often the others' did, and whose is alight
- const ghost=ghosts(host);let talkers=null,hardest=0,bubble=0;const phone=calls({$,sound,words:()=>host.words()});
+ const ghost=ghosts(host);let passes=null;const phone=calls({$,sound,words:()=>host.words()});
 
  // --- a car lot is fenced off until its boss is beaten: on the ground, for the car and on the map
  let shutAt=-1;
@@ -186,7 +186,7 @@ export function careerMode(host){
  }
  function stop(){
   if(!race)return false;
-  patrol.finish();ghost.stop();talkers=null;phone.end();$('chat').hidden=true;
+  patrol.finish();ghost.stop();passes=null;phone.end();
   if(race.drift)$('drift').hidden=true;
   $('lights').hidden=$('shifts').hidden=$('trap').hidden=true;mark=null;caughtBy=null;
   const quit=group;group=null;if(shoes&&!host.homeward())shoe(null);
@@ -293,8 +293,8 @@ export function careerMode(host){
   event=e;finished=0;dropped=null;
   const r=route(e),snow=winter,level=e.story?undefined:host.level(); // the story goes its own way
   race=e.type==='drifts'?contest({id:e.id,snow,player:car,level}):r.free?leader({id:e.id,snow,player:car,level,entries:starters(e)}):newRace({id:e.id,route:r,snow,player:car,level,entries:starters(e)});
-  if(!race.drift){if(!r.free)ghost.begin(trace(e),car.kind,snow,r.length);talkers=chatter(e.story?{speaks:()=>lines['Sākums']}:{})}
-  hardest=bubble=0;phone.begin(e.story?'':e.talk);
+  if(!race.drift){if(!r.free)ghost.begin(trace(e),car.kind,snow,r.length);passes=overtakes()}
+  phone.begin(e.story?'':e.talk);
   patrol.end();fallen=damageCount();if(e.night&&!(race.drift&&!r.town))patrol.start(r.length,race.drift?r.time:undefined); // nobody lives by the airfield
   grid(r);showBoard();panel('');
   if(own()?.fuel<tanks[car.kind]*.12)notify('Bākā maz degvielas. Var nepietikt līdz finišam',4200);
@@ -303,7 +303,7 @@ export function careerMode(host){
  function together(o){
   if(!host.told()||test||scene||race||patrol.chasing||host.waiting())return null;
   boxes.cancel();starting=true;host.leave();starting=false;stop();walkOff();
-  event=o.route;race=o.race;group=o;asked=meetOf(o.route);finished=0;dropped=null;talkers=null;hardest=bubble=0;phone.begin('');
+  event=o.route;race=o.race;group=o;asked=meetOf(o.route);finished=0;dropped=null;passes=null;phone.begin('');
   patrol.end();fallen=damageCount();grid(o.route);
   showBoard(o.stake);panel('');
   return ()=>{if(group===o){group=null;stop()}};
@@ -1166,7 +1166,7 @@ export function careerMode(host){
    // The handbrake is off: the revs of this moment make the start.
    if(armed&&race.lights.launched&&car.spec&&car.engine){how=startGrade(car.spec,car.engine.rpm);letGo(car,how)}
    life.hit(car.kind,contact);
-   if(race.state==='run'){if(!race.duel)ghost.step(race.time,race.left,car);hardest=Math.max(hardest,struck,contact)}
+   if(race.state==='run'&&!race.duel)ghost.step(race.time,race.left,car);
    if(race.state==='done')finished+=dt;
    return contact;
   },
@@ -1182,10 +1182,9 @@ export function careerMode(host){
     $('count').hidden=!!race.lights||state!=='countdown'&&time>1;paintDrag(dt);write('count',state==='countdown'?String(n):'Aiziet!');$('count').classList.toggle('go',state!=='countdown');
     if(table)paintTraps(dt);else if(knock)paintKnock(knock);else if(duel)paintDuel(duel);
     board.draw(views.view(dt,state==='run'&&!race.drift?ghost.gap(time,race.left):null));
-    if((bubble-=dt)<=0)$('chat').hidden=true;
-    const said=state==='run'&&talkers?talkers.step(dt,{field,cars:race.others(),player:car,bump:hardest,left:race.left}):null;hardest=0;
+    const pass=state==='run'&&passes?passes.step(dt,field):null;
     if(!host.paused())phone.step(dt);
-    if(said&&!phone.moment(said.name,said.moment)&&!phone.busy){bubble=talkers.shown;$('chatName').textContent=said.name;$('chatText').textContent=said.text;$('chat').hidden=false}
+    if(pass)phone.moment(pass.name,pass.moment);
    }
    if(test)paintTest();
    world.rust(life.look(car.kind).rust);

@@ -63,7 +63,7 @@ export function calls({$,sound,words}){
  function ring(clip){
   if(load(clip).waiting){hang();after=clip;wait=0;return}
   $('callFace').getContext('2d').clearRect(0,0,WIDE,HIGH);
-  now=clip;t=0;drawn=-1;after=said[clip][3]||null;$('callName').textContent=said[clip][0];$('callText').textContent=words()?said[clip][1]:'';$('call').hidden=false;$('chat').hidden=true;if(after)load(after);sound.say(voices[clip]);
+  now=clip;t=0;drawn=-1;after=said[clip][3]||null;$('callName').textContent=said[clip][0];$('callText').textContent=words()?said[clip][1]:'';$('call').hidden=false;if(after)load(after);sound.say(voices[clip]);
  }
  function hang(){if(now)sound.say(null);now=after=null;$('call').hidden=true}
  return {
