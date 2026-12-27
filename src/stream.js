@@ -1,3 +1,4 @@
+import {inflateSync} from 'three/addons/libs/fflate.module.js';
 // Online the HTML contains only the directory of /d/ parts. On disk it
 // also carries their bytes. Keep the synchronous path for the city and
 // for the self-contained page, and share a single request per part.
@@ -95,7 +96,8 @@ export function library(parts,fetchFile=fetch){
   const {part,offset,length,name}=entry;
   if(!part.bytes){
    if(!part.textContent)throw Error('Trūkst faila '+name);
-   part.bytes=decode(part.textContent);
+   const text=part.textContent;
+   part.bytes=text.startsWith('!')?inflateSync(decode(text.slice(1))):decode(text);
    part.textContent='';
   }
   // A car shares a buffer with its shadows. Avoid a second large

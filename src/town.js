@@ -336,6 +336,13 @@ town.trees=town.trees.filter((tree,i)=>{
  if(crown)tree.crown=crown;
  return !crown||crown[0]>0;
 });
+// Keep the memorial pedestal and its approach clear of tree trunks.
+town.trees=town.trees.filter(([x,z])=>{
+ const dx=x-645.1,dz=z-914.7;
+ if(Math.abs(dx)>40||Math.abs(dz)>40)return true;
+ const u=Math.abs(dx*.9-dz*.435),v=dx*.435+dz*.9;
+ return !(u<6&&v>-4&&v<22||u<31&&Math.abs(v-5)<1.2);
+});
 // Several crowns overlap in the aerial survey. Smaller roadside trunks
 // visible from the street sit between them, clear of the walking paths.
 town.trees.push(

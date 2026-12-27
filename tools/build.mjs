@@ -1,3 +1,4 @@
+import {deflateRawSync} from 'node:zlib';
 import {build} from 'esbuild';
 import {createHash} from 'node:crypto';
 import fs from 'node:fs';
@@ -68,7 +69,9 @@ const texts=[...parts.values()].map(names=>{
   // The model's typed arrays require an aligned start.
   if(names[0].endsWith('.ao.bin'))names.reverse();
   const bytes=Buffer.concat(names.map(n=>files.get(n))),id=createHash('sha256').update(bytes).digest('base64url').slice(0,20);
-  return {text:bytes.toString('base64'),open:`<script type="text/plain" class="dati" data-id="${id}" data-files="${names.map(n=>n+' '+files.get(n).length).join()}">`};
+  // Only the self-contained page stores compressed car parts. URLs still identify the original bytes.
+  const text=names[0].startsWith('data/cars/')?'!'+deflateRawSync(bytes).toString('base64'):bytes.toString('base64');
+  return {text,open:`<script type="text/plain" class="dati" data-id="${id}" data-files="${names.map(n=>n+' '+files.get(n).length).join()}">`};
 });
 const game='/*spele*/'+out.outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
 const html=read('src/index.html')

@@ -320,7 +320,13 @@ function pieces(page){
   });
   return {shell:Buffer.from(shell),files:new Map([[url,[game+8,to,0]],...files])};
 }
-const plainBytes=(file,cut)=>!Array.isArray(file)?file:file[2]?Buffer.from(cut(file[0],file[1]).toString('latin1'),'base64'):cut(file[0],file[1]);
+function plainBytes(file,cut){
+  if(!Array.isArray(file))return file;
+  const data=cut(file[0],file[1]);
+  if(!file[2])return data;
+  // Restore the original car bytes before HTTP compression and cache checks.
+  return data[0]===33?zlib.inflateRawSync(Buffer.from(data.toString('latin1',1),'base64')):Buffer.from(data.toString('latin1'),'base64');
+}
 /** The same with the bytes of every file. */
 export function split(page){
   const apart=pieces(page);if(!apart)return null;
