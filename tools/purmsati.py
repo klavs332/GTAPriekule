@@ -90,6 +90,12 @@ def make():
             if k in ('grass', 'grassland', 'forest', 'wood', 'park', 'pitch', 'residential', 'industrial', 'water', 'parking'):
                 for q in rings(AREA.intersection(s.make_valid(s.Polygon(p))), 12):
                     zones.append([k, q])
+    # Dārza iela has no OSM surface tag. Sheet 3132-15_3 shows a narrow
+    # gravel road curving around the field rather than a square corner.
+    darza = next(r for r in roads if r['i'] == 1215054492)
+    darza['dirt'] = True
+    i = darza['p'].index([-3522.89, 3002.2])
+    darza['p'][i:i+2] = [[-3517, 3001], [-3520.5, 3002.4], [-3522.5, 3005], [-3522.4, 3009]]
     # The OSM turn by the silos is only 1.95 m from the wall. Round it
     # within the open yard so a turning car clears VZD 64980040201009.
     bend = next(r['p'] for r in roads if r['i'] == 1215054485)

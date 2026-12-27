@@ -204,9 +204,13 @@ test('Measured roof planes, wings and collision polygons are live on both drives
   assert.equal(raised.length,17);
   assert.equal(raised.flatMap(b=>b.dormers).length,22);
   const list=all.filter(b=>b.projections?.length).flatMap(b=>b.projections);
-  assert.equal(list.length,25);
+  const steps=all.find(b=>b.i===796279851).projections;
+  assert.equal(steps.length,1);
+  assert.equal(steps[0].kind,'stair');
+  assert.equal(list.length,25+steps.length);
   const outside=list.filter(a=>!a.embedded&&a.kind!=='steps');
-  assert.equal(outside.length,9);
+  assert.ok(outside.includes(steps[0]));
+  assert.equal(outside.length,9+steps.length);
   for(const {p} of outside){
     const x=p.reduce((s,q)=>s+q[0],0)/p.length,z=p.reduce((s,q)=>s+q[1],0)/p.length;
     assert.ok(blocked(x,z,.12));
@@ -376,7 +380,8 @@ test('Video locations have a clear approach and street furniture stays off the r
   }
 });
 test('Special buildings, front gardens and fence collisions',t=>{
-  assert.equal(excluded.size,35+designs.size);
+  assert.equal(sites[796279851][0],'Mežupes pamatskola');
+  assert.equal(excluded.size,36+designs.size);
   assert.ok(sites[663360213]);
   const shop=addresses.get('Aizputes iela 14B');
   assert.equal(shops.get(shop.i)[0],shop.address);
