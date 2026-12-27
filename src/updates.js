@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.410',date:'27.12.2026.',title:'Gāze strādā arī atskaites laikā un ar norautu rokasbremzi',changes:[
+  ['Gāze strādā arī atskaites laikā un ar norautu rokasbremzi',
+   'Atskaites laikā vari celt apgriezienus, bet auto sāk braukt tikai pēc starta',
+   'Turi rokasbremzi un spied gāzi: dzinējs uzņem apgriezienus, arī stāvot uz vietas',
+   'Atlaid rokasbremzi, un auto uzreiz aizrauj',
+   'Slīdē ar rokasbremzi dzinējs vairs nenokrīt zemos apgriezienos']
+ ],numbers:[['BMW E46 apgriezieni ar gāzi un rokasbremzi','720','3360'],['Audi S4 apgriezieni ar gāzi un rokasbremzi','760','4990']],
+ tip:'apstājies, turi rokasbremzi, spied gāzi un tad atlaid rokasbremzi.'},
  {version:'0.409',date:'27.12.2026.',title:'Telefonam, kam arī “Ātra” ir par smagu, iesaka “Vienkārša”',changes:[
   ['Padoms lēniem telefoniem',
    'Ja telefons arī ar grafiku “Ātra” netiek līdzi, spēle pasaka, ka var izmēģināt “Vienkārša”',
