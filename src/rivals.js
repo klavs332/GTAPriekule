@@ -20,7 +20,7 @@ import {field,fit,rubber,twins} from './field.js';
 import {racers} from './street-racers.js';
 import {racecraft,styleOf,tow,FIGHT} from './racecraft.js';
 const G=9.81,STEP=2,TICK=.01;
-const SIDE=1,ROUNDS=60,SPARE=.7,LOOSE=.35; // SIDE: metres from the middle of a car to the edge of the asphalt he leaves himself, SPARE that much more on the way in and out of a bend, LOOSE the same on gravel
+const SIDE=.92,ROUNDS=60,SPARE=.7,LOOSE=.35; // SIDE: metres from the middle of a car to the edge of the asphalt he leaves himself, a metre on gravel, SPARE that much more on the way in and out of a bend, LOOSE the same on gravel
 
 const scaled=(table,k)=>table?.map(([x,y])=>[x,y*k]);
 /** A copy of a car's figures with more torque, better tyres and other changes. */
@@ -48,8 +48,8 @@ export const bosses={
  ralfs:{name:'Ralfs',car:'BMW M4',kind:'m4',color:'#1c2b3a',pace:.84,slip:.02,miss:.06,bold:.75,plate:'RALFS',livery:'ralfs',real:true,tune:built.ralfs},
  skaidrite:{name:'Skaidrīte',car:'Chevrolet Corvette C5 Z06',kind:'c5',color:'#6d1420',pace:.84,slip:.02,miss:.06,bold:.6,plate:'SKAIDRA',livery:'skaidrite',real:true,tune:built.skaidrite},
  komandieris:{name:'Komandieris',car:'Mercedes-Benz G63 Brabus',kind:'g63',color:'#3a4030',pace:.84,slip:.02,miss:.06,bold:.8,plate:'VAIŅODE 1',livery:'komandieris',real:true,tune:built.komandieris},
- maiznieks:{name:'Maizes Aldis',kind:'t5',pace:.70,slip:.09,bold:.2,plate:'MAIZE'},
- lauksaimnieks:{name:'Uldis no Kalētiem',kind:'xc60',pace:.74,slip:.07,bold:.35,plate:'KALĒTI'},
+ maiznieks:{name:'Maizes Aldis',kind:'t5',pace:.75,slip:.09,bold:.2,plate:'MAIZE'},
+ lauksaimnieks:{name:'Uldis no Kalētiem',kind:'xc60',pace:.77,slip:.07,bold:.35,plate:'KALĒTI'},
  eduards:{name:'Eduards',car:'BMW E91',kind:'e91',color:'#5d6a72',pace:.62,slip:.10,bold:.3,plate:'EDUARDS',livery:'eduards',real:true,tune:built.eduards},
  anda:{name:'Anda',car:'Audi 80 quattro',kind:'audi80',pace:.74,slip:.08,miss:.3,bold:.4,plate:'ANDA',livery:'anda',real:true,tune:built.anda},
  eriks:{name:'Ēriks',car:'BMW E91',kind:'e91',color:'#7c858c',pace:.76,slip:.07,bold:.45,plate:'ĒRIKS',livery:'eriks',real:true,tune:built.eriks},
@@ -57,7 +57,7 @@ export const bosses={
  klavs:{name:'Klāvs',car:'BMW E46',kind:'bmw',color:'#7d1420',pace:.795,slip:.05,bold:.7,plate:'KLĀVS',livery:'klavs',real:true,tune:built.klavs},
  gatis:{name:'Gatis',car:'VW Golf 4 1.9 TDI',kind:'golf',color:'#0f1012',pace:.87,slip:.02,miss:.15,bold:.75,plate:'GATIS',livery:'gatis',real:true,tune:built.gatis,
   drag:{kind:'s4',car:'Audi S4 B5',color:undefined,tune:built.gatisDrags}},
- vietejais:{name:'Klusais no Dārza ielas',kind:'golf',color:'#24543a',pace:.76,slip:.07,bold:.35,night:true,plate:'KLUSAIS'},
+ vietejais:{name:'Klusais no Dārza ielas',kind:'golf',color:'#24543a',pace:.78,slip:.07,bold:.35,night:true,plate:'KLUSAIS'},
  liepajnieks:{name:'Svešais no Liepājas',kind:'bmw',color:'#d8d9d4',pace:.79,slip:.06,bold:.45,night:true,plate:'LIEPĀJA'},
  vainodnieks:{name:'Vaiņodes Zibens',kind:'e91',color:'#c25a12',pace:.77,slip:.06,bold:.6,night:true,plate:'ZIBENS'},
  pensionars:{name:'Vectētiņš',kind:'golf',color:'#8a7a52',pace:.79,slip:.05,bold:.55,night:true,plate:'VECTĒVS'},
@@ -246,11 +246,11 @@ export function* lineBits(route){
  plotting.delete(route);return lines.get(route);
 }
 function* plot(route){
- const T=route.track,n=T.length,[cx,cz,low,high,off,x,z,bend]=Array.from({length:8},()=>new Float64Array(n));
+ const T=route.track,n=T.length,SIDE_=route.loose?1:SIDE,[cx,cz,low,high,off,x,z,bend]=Array.from({length:8},()=>new Float64Array(n));
  // Where the middle of his car may be: anywhere on his own road, and on the asphalt of the rounded corner on the inside of a bend.
- const own=(u,v,i,more=-SIDE)=>{for(let d=0;d<=12;d++)for(const k of d?[i-d,i+d]:[i])if(k>=0&&k<n&&(T[k][0]-u)**2+(T[k][1]-v)**2<=(T[k][2]+more)**2+1)return true;return false};
+ const own=(u,v,i,more=-SIDE_)=>{for(let d=0;d<=12;d++)for(const k of d?[i-d,i+d]:[i])if(k>=0&&k<n&&(T[k][0]-u)**2+(T[k][1]-v)**2<=(T[k][2]+more)**2+1)return true;return false};
  const paved=(u,v)=>cornerAt(u,v,.24)&&!surface({x:u,z:v}).type;
- const open=(u,v,i,inside)=>(own(u,v,i)||inside&&[-SIDE,SIDE].every(s=>own(u+cx[i]*s,v+cz[i]*s,i,0)||paved(u+cx[i]*s,v+cz[i]*s)))&&!blocked(u,v,1.3,false,true,winter);
+ const open=(u,v,i,inside)=>(own(u,v,i)||inside&&[-SIDE_,SIDE_].every(s=>own(u+cx[i]*s,v+cz[i]*s,i,0)||paved(u+cx[i]*s,v+cz[i]*s)))&&!blocked(u,v,1.3,false,true,winter);
  // The rays across the road start from its middle with the junctions rounded off, so that they never cross on the
  // way to the inside of a sharp corner. The bends at Līgo are round already.
  const M=route.loose?T:rounded(T);
@@ -358,7 +358,7 @@ export function pushOf(lead,left,[a,b]=COMEBACK.behind){
  * what a stranger does, and nothing before he really is behind.
  */
 export const PROUD={behind:[0,60],share:.5};
-const proud=L=>({...L,chase:Object.fromEntries(Object.entries(L.chase).map(([k,v])=>[k,v*PROUD.share]))});
+const proud=L=>{const less=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,v*PROUD.share]));return {...L,chase:less(L.chase),full:less(L.full)}};
 /** His own spec with the engine and the tyres of that moment. Every opponent has his own copy, see tune(). */
 export function strengthen(spec){
  const E=spec.engine,T=spec.tyre,torque=E.torque.map(q=>q[1]),{clutch}=E,{grip}=T;let was=[1,1];
@@ -370,9 +370,9 @@ export function strengthen(spec){
 /** How fast each point may be taken, looking back from the corners to brake in time. */
 function limits(route,line,spec,driver,snow,random){
  // Past four fifths of the grip more courage mostly ends on the grass, so the boldest gain only a little there.
- const n=line.x.length,v=new Float64Array(n),dare=snow?driver.pace:Math.min(driver.pace,.8+(driver.pace-.8)*.3),on=rough=>holds(spec,route,snow,rough)*dare*(spec.drive==='front'?.88:1),mu=on(route.loose); // front drive pushes wide
+ const n=line.x.length,v=new Float64Array(n),dare=snow?driver.pace:Math.min(driver.pace,.8+(driver.pace-.8)*.4),on=rough=>holds(spec,route,snow,rough)*dare*(spec.drive==='front'?.88:1),mu=on(route.loose); // front drive pushes wide
  const {rough}=route,soft=rough&&on(true),under=i=>rough?.[i]?soft:mu; // where the ground changes on the way, every point has its own
- const [knee,over]=route.loose?[38,.6]:[spec.drive==='front'?28:32,.5]; // m/s from which a bend is a fast sweep, and how much of the rest he dares
+ const [knee,over]=route.loose?[38,.6]:[spec.drive==='front'?28:32,snow?.5:.8]; // m/s from which a bend is a fast sweep, and how much of the rest he dares
  let miss=1,inside=false;
  for(let i=0;i<n;i++){
   const k=Math.max(line.bend[i],i+1<n?line.bend[i+1]:0,i?line.bend[i-1]:0),corner=k>.012;
@@ -384,11 +384,11 @@ function limits(route,line,spec,driver,snow,random){
   v[i]=Math.min(62,fast>knee?knee+(fast-knee)*over:fast)*(corner?miss:1);
  }
  // Tyres that already corner have less left for braking.
- // The Golf's light tail wants to overtake it, so it brakes earlier and in dabs.
- // On the brakes even a careful driver dares more than in a bend.
- const brake=(mu,loose)=>mu*dare**-.5*G*((snow?.78:spec.drive==='front'?loose?.50:.47:.70)+(snow?0:.05*(driver.bold||0))),firm=brake(mu,route.loose),crumbly=rough&&brake(soft,true);
+ // On the brakes even a careful driver dares more than in a bend: in a straight line the car holds itself. A player stops a Golf with .8 g. A heavy one (the G63) sways, so it gets more room.
+ const firmly=loose=>loose?(spec.drive==='front'?.50:.70)+.05*(driver.bold||0):(spec.drive==='front'?1.05:.97)*(1-.3*clamp((spec.mass.kg-1500)/1000,0,1));
+ const brake=(mu,loose)=>snow?mu*dare**-.5*G*.78:mu*dare**(loose?-.5:-.75)*G*firmly(loose),firm=brake(mu,route.loose),crumbly=rough&&brake(soft,true);
  for(let i=n-2;i>=0;i--){
-  const used=Math.min(.92,v[i+1]**2*line.bend[i]/(under(i)*G));
+  const used=Math.min(snow||route.loose?.92:.97,v[i+1]**2*line.bend[i]/(under(i)*G)*(snow||route.loose?1:1.5));
   v[i]=Math.min(v[i],Math.sqrt(v[i+1]**2+2*(rough?.[i]?crumbly:firm)*Math.sqrt(1-used*used)*STEP));
  }
  return v;
@@ -401,9 +401,9 @@ export {FIGHT}; // how they fight for a place, see racecraft.js
 function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,standing}){
  const line=racingLine(route),spec=car.spec,pulls=spec.drive==='front',v=limits(route,line,spec,driver,snow,random),n=line.x.length;
  // With `level` he can come back: `best` is how he drives with all of it.
- const chase=level&&(snow?{...level.chase,power:level.chase.power*.6,grip:level.chase.grip*.35}:level.chase),best=chase&&limits(route,line,{...spec,tyre:{...spec.tyre,grip:spec.tyre.grip*(1+chase.grip)}},{...driver,pace:driver.pace*(1+chase.pace),slip:driver.slip*(1-chase.calm)},snow,()=>.5),make=chase&&strengthen(spec);let push=0;
+ const chase=level&&(snow?{...level.chase,power:level.full.power*.6,grip:level.full.grip*.35}:level.chase),best=chase&&limits(route,line,{...spec,tyre:{...spec.tyre,grip:spec.tyre.grip*(1+chase.grip)}},{...driver,pace:driver.pace*(1+chase.pace),slip:driver.slip*(1-chase.calm)},snow,()=>.5),make=chase&&strengthen(spec);let push=0;
  const pick=i=>push>0?v[i]+(best[i]-v[i])*push:v[i];
- const input={forward:false,back:false,left:0,right:0,hand:false,racing:true},bold=driver.bold||0; // `racing`: no doughnuts, see dynamics.js
+ const input={forward:false,back:false,left:0,right:0,hand:false,racing:true,abs:!snow&&!route.loose&&lane===null},bold=driver.bold||0; // `racing`: no doughnuts, see dynamics.js
  let i=at,bias=null,fresh=true,stuck=0,reverse=0,tries=0,calm=0,phase=random()*9,gas=true;
  // With a `style` he fights for his place.
  const craft=style&&bold&&lane===null?racecraft({line,limit:pick,driver,style,snow,random,standing}):null;
@@ -471,13 +471,18 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
    const mu=holds(spec,route,snow,route.rough?.[i]||route.loose),lock=Math.min(.61,L*mu*G/Math.max(1,speed*speed)+spec.tyre.front*(snow?1.4:1)*spec.steering.past);
    const s=clamp(angleWanted/lock,-1,1);
    input.left=s<-.02?-s:0;input.right=s>.02?s:0;
-   // Too far out in a bend: off the throttle until the car is back, or the way out of it ends on the grass.
-   const out=lane===null&&Math.abs(bend)>.01?clamp(-Math.sign(bend)*beside-(route.loose?.3:.1),0,1):0;
+   // Too far out in a bend: off the throttle until the car is back, or the way out of it ends on the grass. On dry asphalt only when the
+   // edge of the road is near: beside his line with metres of road to spare he loses nothing.
+   const across=line.off[i]+beside+bias,room=bend>0?across-line.low[i]:line.high[i]-across,tight=route.loose||route.rough?.[i]||snow?1:clamp(1-room,0,1);
+   const out=lane===null&&Math.abs(bend)>.01?clamp(-Math.sign(bend)*beside-(route.loose?.3:.1),0,1)*tight:0;
    const goal=Math.min(Math.min(reach(i,bias),reach(Math.min(n-1,i+1+Math.round(speed*.12/STEP)),bias))*pace*yields*(push<0?1+level.wait*(1-.4*bold)*push:1)*(move==='dive'?1+.03*bold:1)*(1-(route.loose?.4:.5)*out),follow,Math.abs(angle)>1?5:99);
    // Lifting calms a rear-driven car. A front-driven one is pulled straight by the throttle. With the power of the comeback he lifts sooner, or the tail swings from side to side.
    const loose=Math.abs(car.slip)>(snow?.12:push>0&&!pulls?.11-.05*push:.11)&&speed>4,wild=loose&&!pulls||snow&&Math.abs(car.spin)>1.1+random()*.6&&speed>1.5||pulls&&Math.abs(s)>.8&&speed>6;
    // A sliding car is left to roll, but not when it is much too fast for what comes: ABS leaves it some steering.
    input.back=car.speed>goal+(snow?.9:.7)&&car.speed>1.5&&(Math.abs(car.slip)<(speed>18?pulls?.025:.05:.11)&&!(pulls&&speed>18&&Math.abs(car.turn-bend*speed)>.16)||car.speed>goal+3&&Math.abs(car.slip)<.22);
+   // On asphalt he presses the pedal as far as he needs it, as with the trigger of a gamepad: all of it in a straight line, less as he turns in and none when the tail begins to come round, unless he is far too fast.
+   const over=car.speed-goal;
+   if(lane===null&&!snow&&!route.loose)input.back=over>.25&&car.speed>1.5&&Math.abs(car.slip)<.3?Math.min(clamp(.2+over*.6,0,1),speed>12?clamp(1-(Math.abs(car.slip)-(pulls?.024:.04)-clamp((over-1.5)*.03,0,.25))/.08,0,1):1):0;
    gas=car.speed<goal-(gas?0:.35)&&!wild||pulls&&loose&&car.speed<goal+5;input.forward=gas&&!input.back;
    if(speed<.8&&goal>2){
     if((stuck+=dt)>1.6){

@@ -188,9 +188,9 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  p.throttle+=clamp(pedal-p.throttle,-dt/(lets?FEATHER.off:.10),dt/.10);
  const felt=lets?Math.max(pedal,p.throttle):pedal; // what the car still gets of it
  const foot=c.braking&&asked&&!poised?asked:!wants&&!input.hand&&speed<.6?.35:0;
- // Sustained hard braking by the player. A pedal tap or a pull on the
- // handbrake keeps the usual response, as do the patrol and race drivers.
- const emergency=p.brake>=.95&&foot>=.75&&u>1.5&&!input.hand&&!input.racing&&!input.patrol;
+ // Sustained hard braking, for the player and on asphalt for his opponents alike (`abs`). A pedal tap or a pull on the
+ // handbrake keeps the usual response, as does the patrol.
+ const emergency=p.brake>=.95&&foot>=.75&&u>1.5&&!input.hand&&(!input.racing||input.abs)&&!input.patrol;
  p.brake+=clamp(foot-p.brake,-dt/.08,dt/.12);
  // How hard the driver has been asking lately decides when to change gear.
  p.demand+=(pedal-p.demand)*(1-Math.exp(-dt/(pedal>p.demand?.45:1.3)));

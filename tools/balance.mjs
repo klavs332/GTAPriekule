@@ -1,5 +1,5 @@
 // Balances the opponents for every car the player may bring, and writes src/balance.js.
-//   node tools/balance.mjs          all cars, one process each
+//   node tools/balance.mjs          all cars, a few minutes
 //   node tools/balance.mjs gatis    only this opponent (or several), the others stay
 //   node tools/balance.mjs t5       only this car, printed
 //   node tools/balance.mjs arvids2  the drag against him. Its row is [power, grip, grip on snow]
@@ -11,6 +11,7 @@
 // GOAL is how many times the player's own time he needs.
 // The strangers of the ordinary races need no row: they come in cars as quick as the player's, see src/field.js.
 import fs from 'node:fs';
+import os from 'node:os';
 import {spawn} from 'node:child_process';
 const GOAL={arvids2:1,ligonis2:.98,gatis2:.975,barons2:.97,ralfs2:.97,skaidrite2:.97,komandieris2:.97},SNOW={arvids:1.04,arvids2:1.08,eduards:1.04,anda:1.03,gatis2:1.04,barons2:1.03}; // SNOW: upgrades help little on snow, so there he gives some away. Mārtiņš meets somebody new on bare tyres, for whom studs are still too dear
 const one={turbo:true,sprauslas:true},two={hibrids:true,lielsprauslas:true,stage2:37};
@@ -55,10 +56,11 @@ if(only){
 }
 const all=Object.fromEntries(kinds.map(k=>[k,{}])),old=chosen.length?(await import('../src/balance.js')).balance:{};
 for(const w in old)for(const k in old[w])all[k][w]=old[w][k];
-await Promise.all(kinds.map(kind=>new Promise((ok,fail)=>{
+const queue=[...kinds]; // a process for each processor: all the cars at once need more memory than 16 GB
+await Promise.all(Array.from({length:os.availableParallelism()},async()=>{for(let kind;kind=queue.shift();)await new Promise((ok,fail)=>{
  const p=spawn(process.execPath,['tools/balance.mjs',kind,...chosen],{stdio:['ignore','pipe','inherit']});let text='';
  p.stdout.on('data',d=>text+=d);p.on('close',code=>{if(code)return fail(Error(kind));const lines=text.trim().split('\n');console.log(lines.slice(0,-1).join('\n'));Object.assign(all[kind],JSON.parse(lines.at(-1)));ok()});
-})));
+})}));
 const who=[...new Set(kinds.flatMap(k=>Object.keys(all[k])))];
 fs.writeFileSync(file,`// Made by tools/balance.mjs. Opponent: {the player's car: [power, pace, snow]}, see rivals.js.\nexport const balance={\n${who.map(w=>` ${w}:{${kinds.filter(k=>all[k][w]).map(k=>k+':['+all[k][w].join()+']').join()}}`).join(',\n')}\n};\n`);
 console.log('written',file);

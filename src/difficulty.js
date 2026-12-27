@@ -6,13 +6,16 @@
 // `chase` is what an opponent gets on top once he has fallen well behind the player, see COMEBACK in rivals.js: shares of
 // engine power and of grip, of the courage in bends, and how much of his mistakes he leaves away. `wait` is the
 // share of his pace and power he holds back when he is far ahead. Nobody waits on the hardest level.
+// It is small: they brake and turn in as well as a good player, so they need no engine out of nowhere to keep up.
+// `full` is the same in a duel, see HELP in leader.js, where a gap ends the whole contest at once, and on snow, where they brake as
+// carefully as ever: there it is larger.
 export const levels={
- viegli:{name:'Viegli',say:'Pretinieki brauc piesardzīgāk un dragā biežāk kļūdās. Viņiem ir vājāki motori un sliktākas riepas. Ja esi tālu aiz viņiem, viņi tevi pagaida',pace:.95,slip:1.3,power:.94,grip:.93,miss:1.6,score:.7,
-  chase:{power:.8,grip:.32,pace:.06,calm:.7},wait:.14},
+ viegli:{name:'Viegli',say:'Pretinieki brauc piesardzīgāk un dragā biežāk kļūdās. Viņiem ir vājāki motori un sliktākas riepas. Ja esi tālu aiz viņiem, viņi tevi pagaida',pace:.84,slip:1.3,power:.94,grip:.93,miss:1.6,score:.7,
+  chase:{power:.2,grip:.07,pace:.06,calm:.7},full:{power:.8,grip:.32},wait:.14},
  normali:{name:'Normāli',say:'Pretinieki brauc tā, kā karjera iecerēta. Ja aizbrauc tālu, viņi spiež stiprāk, ja atpaliec, mazliet pagaida',pace:1,slip:1,power:1,grip:1,miss:1,score:1,
-  chase:{power:1.4,grip:.55,pace:.10,calm:1},wait:.08},
+  chase:{power:.3,grip:.11,pace:.10,calm:1},full:{power:1.4,grip:.55},wait:.08},
  gruti:{name:'Grūti',say:'Pretinieki brauc uz robežas un dragā gandrīz nekļūdās. Viņiem ir stiprāki motori un labākas riepas. Atpalikuši viņi spiež vēl stiprāk un tevi negaida',pace:1.01,slip:.6,power:1.05,grip:1.06,miss:.4,score:1.15,
-  chase:{power:1.7,grip:.62,pace:.12,calm:1},wait:0}
+  chase:{power:.5,grip:.18,pace:.12,calm:1},full:{power:1.7,grip:.62},wait:0}
 };
 export const NORMAL='normali';
 /** The figures of a level by its id, those of the normal one for anything unknown. */

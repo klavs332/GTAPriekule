@@ -15,7 +15,7 @@ import {roam,onStreet} from './roam.js';
 /** Metres of a gap that win at once, points for every metre and second of the gap, seconds of a run, those between the two, those the one who overtook has to stay in front, how much faster his gap counts, and the metres per second of the rolling start. */
 export const DUEL={far:200,rate:.1,time:120,rest:4,hold:10,passed:1.5,roll:50/3.6};
 /** Comeback, as COMEBACK in rivals.js: how far behind it begins and is all there, how far ahead he begins to wait and waits most, which
- * share of `chase` he gets, in summer and on snow, its change a second, and how much of his attacks is left on snow. At the player's bumper there is none: he who overtakes and stays in front has won. */
+ * share of `full` he gets, in summer and on snow, its change a second, and how much of his attacks is left on snow. At the player's bumper there is none: he who overtakes and stays in front has won. */
 export const HELP={behind:[8,45],ahead:[35,120],share:.8,snow:.6,rate:.5,slippery:.15};
 /** Between -1 and 1 for a gap in metres, below 0 when the opponent is in front. */
 export const helpOf=lead=>{const {behind:[a,b],ahead:[c,d]}=HELP;return lead<0?clamp((-lead-a)/(b-a),0,1):-clamp((lead-c)/(d-c),0,1)};
@@ -75,7 +75,7 @@ export function foresee(c){
  * has won, or null. `first` says who leads first, without it the lot does. `entries`: the opponent, from lineup() in rivals.js. */
 export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',seed=Math.random()*1e9|0,level,first,entries=lineup(id,player?.spec||specs[against],{snow})}){
  const place=arenas[id],[b]=entries,random=dice(seed),starts=first?first==='me':random()<.5,[mine,his]=starts?place.grid().reverse():place.grid(),him=driverOf(b,against,snow,level),car=body(b.kind,rivalSpec(b,against,snow,level),his);
- const c={id:b.id,name:b.name,kind:b.kind,color:b.color,plate:b.plate,livery:b.livery,tune:b.tune,car},{chase,wait}=levelOf(level),make=strengthen(car.spec),share=snow?HELP.snow:HELP.share;let push=0,move=null,turn=null,aside=0,was=0,slows=0,calm=0,lostFor=0,past=null,itch=0;
+ const c={id:b.id,name:b.name,kind:b.kind,color:b.color,plate:b.plate,livery:b.livery,tune:b.tune,car},{full:chase,wait}=levelOf(level),make=strengthen(car.spec),share=snow?HELP.snow:HELP.share;let push=0,move=null,turn=null,aside=0,was=0,slows=0,calm=0,lostFor=0,past=null,itch=0;
  // `front` leads.
  const me={me:true,name:'Tu'},he={me:false,name:b.name},owner=starts?me:he,other=starts?he:me;let run=1,points=0,most=0,total=0,pause=0,held=0;
  let front=owner,way=trail(starts?mine:his),plan=null,pilot=null,ahead=0,passing=0,rest=starts?4:2,gap=HEADSTART,moved=false,from=mine;
