@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.411',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.410',date:'27.12.2026.',title:'Gāze strādā arī atskaites laikā un ar norautu rokasbremzi',changes:[
   ['Gāze strādā arī atskaites laikā un ar norautu rokasbremzi',
    'Atskaites laikā vari celt apgriezienus, bet auto sāk braukt tikai pēc starta',
