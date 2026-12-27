@@ -56,10 +56,12 @@ export function* audition(spec,rate){
   let surge=0,charge=0;
   if(chop&&rpm<1500){
    const blend=Math.min(1,(1500-rpm)/480),turn=2*Math.PI;
-   phase+=turn*128/rate*(3.52+.29*Math.sin(elapsed*6.8)+.22*Math.sin(elapsed*11.4));
-   const recovery=Math.max(0,Math.cos(phase)+.23);
+   phase+=turn*128/rate*(3.25+.29*Math.sin(elapsed*6.8)+.22*Math.sin(elapsed*11.4));
+   // A quick recovery followed by a longer coast. Smooth both ends of each stroke.
+   const cycle=phase/turn%1,rise=.26,x=cycle<rise?cycle/rise:(1-cycle)/(1-rise);
+   const recovery=Math.max(0,Math.cos(phase-turn*rise*.45)+.23);
    charge=blend*recovery*.36*(1+.19*Math.sin(phase*.47));
-   surge=blend*(118*Math.sin(phase+.12)+26*Math.sin(phase*2)+19*Math.sin(phase*.53));
+   surge=blend*(118*(2*x*x*(3-2*x)-1)+19*Math.sin(phase*.53));
   }
   Object.assign(core.want,{rpm:rpm+surge,load:load+charge,boost,fuel:load<.02&&rpm>1900?0:1});
   const data=new Float32Array(Math.min(128,Math.round(duration(spec)*rate)-i));core.render(data,0,data.length);
