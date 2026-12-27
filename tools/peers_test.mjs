@@ -2,6 +2,8 @@
 //   node tools/peers_test.mjs
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {resolveObjectURL} from 'node:buffer';
+import {daylightGrid} from '../src/cabin-light.js';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
@@ -105,4 +107,31 @@ test('New rims are seen from afar too',()=>{
  const list=[o('a',-150,{rims:2})];until(list,()=>far()&&far()!==before);
  assert.ok([...far().geometry.attributes.position.array].some((v,i)=>v!==before.geometry.attributes.position.array[i]));
  const after=far();for(let i=0;i<50;i++)go(list);assert.equal(far(),after,'made once');
+});
+
+test('Cabin lighting is identical in a worker, on entry, and after a worker error',async t=>{
+ const solid=Uint8Array.from({length:12*9*8},(_,i)=>+(i%7===0)),grid={solid,NX:12,NY:9,NZ:8};
+ const expected=atOnce(daylightGrid(grid,true));
+ const original=globalThis.Worker;
+ t.after(()=>{if(original===undefined)delete globalThis.Worker;else globalThis.Worker=original});
+ let w;
+ globalThis.Worker=class{
+  constructor(url){w=this;this.source=resolveObjectURL(url).text()}
+  postMessage(data){this.grid=structuredClone(data)}
+  terminate(){this.stopped=true}
+ };
+ const start=()=>{const job=daylightGrid(grid);assert.equal(job.next().value,true);return job};
+ const job=start();
+ // A second car must not start another worker while the first is busy.
+ assert.deepEqual(atOnce(daylightGrid(grid)),expected);
+ const run=new Function('postMessage','let onmessage;'+await w.source+';return onmessage');
+ run(data=>w.onmessage({data}))({data:w.grid});
+ assert.ok(w.stopped);assert.deepEqual(job.next(),{done:true,value:expected});
+ const cancelled=start();cancelled.return();assert.ok(w.stopped);
+ const inside=start();let step=inside.next(true);assert.ok(w.stopped);
+ while(!step.done)step=inside.next(true);
+ assert.deepEqual(step.value,expected);
+ const error=start();w.onerror();assert.deepEqual(atOnce(error),expected);assert.ok(w.stopped);
+ globalThis.Worker=class{constructor(){throw Error('disabled')}};
+ assert.deepEqual(atOnce(daylightGrid(grid)),expected);
 });

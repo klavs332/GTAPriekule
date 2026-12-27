@@ -42,7 +42,7 @@ const bundle=await build({
     export {simulationClock} from './timing.js';
     export * from './impacts.js';
     export {Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3} from 'three';
-    export {meshCell,roadVectors,architecture,nearbyBuildings} from './buildings.js';
+    export {meshCell,roadVectors,roadRows,architecture,nearbyBuildings} from './buildings.js';
     export {sites,landmark} from './landmarks.js';
     export {attachPhotos,cropAspect} from './wall-photos.js';
     export {sites as shops} from './shops.js';
@@ -78,7 +78,7 @@ const {
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,raceRings,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  nightSky,kits,kitsOf,kitOf,specs,move,routes,race,races,rivals,bump,warning,racingLine,pushOf,PROUD,levels,contest,score,nearness,cruise,chain,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,nearby,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth,gps
+  nightSky,kits,kitsOf,kitOf,specs,move,routes,race,races,rivals,bump,warning,racingLine,pushOf,PROUD,levels,contest,score,nearness,cruise,chain,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,nearby,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,roadRows,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth,gps
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys(),...designs.keys(),kings.canopy,kings.store]);
@@ -2970,4 +2970,12 @@ test('Bunka survey, road bridges, border and shared GPS coordinates',()=>{
    assert.ok(Math.abs(H(X,Z)-H(X+2*Math.sin(dir),Z-2*Math.cos(dir)))<.4);
   }
  }
+});
+
+test('Street segments at both edges of a building row stay in map order',()=>{
+  const roads=[[0,500,0,-900],[0,384,0,-2],[0,-250,0,.1],[0,10,1,0],[0,384,1,0],[0,-251,0,1]];
+  const near=roadRows(roads);
+  assert.deepEqual(near([{x:0,z:0},{x:0,z:133}]),roads.slice(0,4));
+  assert.deepEqual(near([{x:0,z:-134}]),[roads[0],...roads.slice(2,4),roads[5]]);
+  assert.deepEqual(near([{x:0,z:2000}]),[]);
 });

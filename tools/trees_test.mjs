@@ -1,7 +1,9 @@
 // Koku sarakstos ir vieta tikai tiem, ko var redzēt no vienas vietas: jauns ciems citur tos nepalielina (crowds failā src/crowds.js).
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {crowds} from '../src/crowds.js';
+import {resolveObjectURL} from 'node:buffer';
+import {runInNewContext} from 'node:vm';
+import {crowds,countAhead} from '../src/crowds.js';
 test('There is room for every tree that can be in reach, and a wood elsewhere takes none',()=>{
  let seed=7;const dice=()=>(seed=seed*16807%2147483647)/2147483647,wood=(x,z,n)=>Array.from({length:n},()=>[x+dice()*600,z+dice()*600,9]);
  const near=[...wood(0,0,900),...wood(-3000,2000,300)],kinds=n=>Uint8Array.from({length:n},(_,i)=>i%2),room=crowds(near,kinds(near.length),2);
@@ -38,4 +40,26 @@ test('Detailed trees leave the view behind the camera and follow a falling trunk
  assert.ok(mesh.boundingSphere.center.distanceTo(crown.center)+crown.radius<=mesh.boundingSphere.radius);
  update(500,500);assert.equal(mesh.visible,false);
  update(0,0);assert.equal(view.intersectsObject(mesh),true);
+});
+
+test('Tree counts use the same cells and never wait for the worker',async t=>{
+ const trees=[[-100,0],[-75,0],[-75.00000001,0],[0,200],[20,205]],kinds=new Uint8Array([0,0,1,1,1]);
+ const reaches=[1,45,300],expected=crowds(trees,kinds,2);
+ const check=room=>{for(const r of reaches)for(let i=0;i<2;i++)assert.equal(room(i,r),expected(i,r))};
+ const original=globalThis.Worker;
+ t.after(()=>{if(original===undefined)delete globalThis.Worker;else globalThis.Worker=original});
+ let w;
+ globalThis.Worker=class{
+  constructor(url){w=this;this.source=resolveObjectURL(url).text()}
+  postMessage(data,transfer){this.data=structuredClone(data,{transfer})}
+  terminate(){this.stopped=true}
+ };
+ const start=()=>countAhead(trees,kinds,2,reaches);
+ const prepared=start(),scope={postMessage:data=>w.onmessage({data})};
+ runInNewContext(await w.source,scope);
+ scope.onmessage({data:w.data});assert.ok(w.stopped);check(prepared());
+ const late=start();check(late());assert.ok(w.stopped);
+ const failed=start();w.onerror();check(failed());assert.ok(w.stopped);
+ globalThis.Worker=class{constructor(){throw Error('disabled')}};
+ check(start()());
 });

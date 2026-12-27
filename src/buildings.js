@@ -1339,12 +1339,26 @@ export function roadVectors(town){
   }
   return roads;
 }
+const block=134,margin=250;
+// Each group of buildings lies in one row. Index the road segments once in their original order,
+// including both sides of each row so a house at the edge can still find the next street.
+export function roadRows(roads){
+  const rows=new Map();
+  for(const road of roads){
+    const z=road[1],end=z+road[3],last=Math.floor((Math.max(z,end)+margin)/block);
+    for(let i=Math.floor((Math.min(z,end)-margin)/block);i<=last;i++){
+      if(!rows.has(i))rows.set(i,[]);
+      rows.get(i).push(road);
+    }
+  }
+  return list=>roadsNear(list,rows.get(Math.floor(list[0].z/block))||[]);
+}
 /** Only the roads that streetSide() can find from these buildings, in the same order. The whole network for each house took a phone half a second. */
 function roadsNear(list,roads){
   let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;
   for(const {x,z} of list){a=Math.min(a,x);b=Math.min(b,z);c=Math.max(c,x);d=Math.max(d,z)}
   // Parts of a building have a middle of their own, so there is some room to spare.
-  const R=250;
+  const R=margin;
   return roads.filter(([x,z,u,v])=>Math.min(x,x+u)<c+R&&Math.max(x,x+u)>a-R&&Math.min(z,z+v)<d+R&&Math.max(z,z+v)>b-R);
 }
 // The fallback sees 135 m. Build small groups before they enter view and keep a margin
@@ -1377,10 +1391,10 @@ export function nearbyBuildings(scene){
   return {add,update};
 }
 export function architecture(scene,town,excluded=new Set(),nearby=null){
-  const groups=new Map(),cells=[],roads=roadVectors(town);
+  const groups=new Map(),cells=[],near=roadRows(roadVectors(town));
   for(const b of town.buildings){
     if(excluded.has(b.i)||b.p.length<3)continue;
-    const key=Math.floor(b.x/134)*1000+Math.floor(b.z/134);
+    const key=Math.floor(b.x/block)*1000+Math.floor(b.z/block);
     if(!groups.has(key))groups.set(key,[]);
     groups.get(key).push(b);
   }
@@ -1388,7 +1402,7 @@ export function architecture(scene,town,excluded=new Set(),nearby=null){
     const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
     for(const list of groups.values())nearby.add(list,()=>{
       // The builder annotates its working copy with doors, chimneys and panes.
-      const {mesh}=meshCell(list.map(b=>({...b})),roadsNear(list,roads),material,true);
+      const {mesh}=meshCell(list.map(b=>({...b})),near(list),material,true);
       mesh.userData.source='src/buildings.js';
       return mesh;
     });
@@ -1396,7 +1410,7 @@ export function architecture(scene,town,excluded=new Set(),nearby=null){
   }
   const material=surfaces();
   for(const list of groups.values()){
-    const cell=meshCell(list,roadsNear(list,roads),material);
+    const cell=meshCell(list,near(list),material);
     scene.add(cell.mesh);cells.push(cell);
   }
   return function update(x,z){

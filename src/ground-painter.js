@@ -16,7 +16,18 @@ export function brush(scope){
    else things.push(t&&t.image!==undefined?images[t.image]:t);
   }
   for(let i=0;i<ops.length;){
-   const name=names[ops[i]],n=ops[i+1],mask=ops[i+2],args=[];i+=3;
+   // Negative codes contain numbers only. Expand the common paths and shadow stamps here.
+   const op=ops[i++];
+   if(op===-1){c.lineTo(ops[i++],ops[i++]);continue}
+   if(op===-2){
+    const x=ops[i++],z=ops[i++],r=ops[i++];c.globalAlpha=ops[i++];c.drawImage(images[0],x-r,z-r,2*r,2*r);continue;
+   }
+   if(op<=-3){
+    c.beginPath();
+    for(let k=-3-op;k>0;k--)c.lineTo(ops[i++],ops[i++]);
+    continue;
+   }
+   const name=names[op],n=ops[i++],mask=ops[i++],args=[];
    for(let k=0;k<n;k++)args.push(mask>>k&1?things[ops[i+k]]:ops[i+k]);
    i+=n;
    if(typeof c[name]==='function')c[name](...args);else c[name]=args[0];
@@ -62,13 +73,23 @@ export function recorder({calls,settings},images){
  const add=(key,value)=>{let i=known.get(key);if(i===undefined){known.set(key,i=count++);fresh.push(value)}return i};
  // Numbers go as they are, anything else as its place in a list that grows with the picture.
  const thing=v=>typeof v==='object'&&v?v.gradient!==undefined?add(v,v):images.includes(v)?add(v,{image:images.indexOf(v)}):add({},Array.from(v)):add(v,v);
+ function reserve(need){
+  if(need>ops.length){const more=new Float64Array(Math.max(need,ops.length*2));more.set(ops.subarray(0,n));ops=more}
+ }
  function write(op,args){
-  const need=n+3+args.length;if(need>ops.length){const more=new Float64Array(Math.max(need,ops.length*2));more.set(ops.subarray(0,n));ops=more}
+  const need=n+3+args.length;reserve(need);
   let mask=0;ops[n]=op;ops[n+1]=args.length;
   for(let k=0;k<args.length;k++){const v=args[k];if(typeof v==='number')ops[n+3+k]=v;else{mask|=1<<k;ops[n+3+k]=thing(v)}}
   ops[n+2]=mask;n=need;
  }
+ // One header per path. Coordinates keep their full precision even far from town.
+ pen.path=p=>{
+  reserve(n+1+2*p.length);ops[n++]=-3-p.length;
+  for(let i=0;i<p.length;i++){ops[n++]=p[i][0];ops[n++]=p[i][1]}
+ };
+ pen.shadow=(x,z,r,alpha)=>{reserve(n+5);ops[n++]=-2;ops[n++]=x;ops[n++]=z;ops[n++]=r;ops[n++]=alpha};
  for(const name of calls){
+  if(name==='lineTo'){pen.lineTo=(x,y)=>{reserve(n+3);ops[n++]=-1;ops[n++]=x;ops[n++]=y};continue}
   const op=code.get(name);
   pen[name]=/^create\w+Gradient$/.test(name)?(...at)=>{const stops=[];return {gradient:op,at,stops,addColorStop(a,b){stops.push([a,b])}}}:(...args)=>write(op,args);
  }
@@ -77,8 +98,8 @@ export function recorder({calls,settings},images){
   /** Another picture begins: the list is empty again. */
   clear(){n=0;fresh=[];known=new Map();count=0},
   /** What has been written since the last time, or null. */
-  take(){
-   if(!n)return null;
+  take(minimum=1){
+   if(n<minimum)return null;
    const out={ops:ops.slice(0,n),fresh:fresh.map(t=>t?.gradient!==undefined?{gradient:t.gradient,at:t.at,stops:t.stops}:t)};
    n=0;fresh=[];return out;
   }};
@@ -90,13 +111,14 @@ export function recorder({calls,settings},images){
  */
 export function groundPainter(images){
  let worker=null,ready=false,current=null,ids=0;
+ let address;
  const stop=()=>{ready=false;if(current)current.failed=true;current=null;worker?.terminate();worker=null};
  let write;
  try{
-  const address=URL.createObjectURL(new Blob(['('+brush+')(self)'],{type:'text/javascript'}));
+  address=URL.createObjectURL(new Blob(['('+brush+')(self)'],{type:'text/javascript'}));
   worker=new Worker(address);write=recorder(abilities(CanvasRenderingContext2D.prototype),images);
   worker.postMessage({names:write.names,images:images.map(i=>i.getContext('2d').getImageData(0,0,i.width,i.height))});
- }catch{worker?.terminate();return null}
+ }catch{worker?.terminate();return null}finally{if(address)URL.revokeObjectURL(address)}
  worker.onerror=stop;
  worker.onmessage=({data:m})=>{
   if(m.ready!==undefined){if(m.ready)ready=true;else stop()}
@@ -108,8 +130,8 @@ export function groundPainter(images){
   begin(size,keep=false){
    const id=++ids;write.clear();worker.postMessage({id,size});let asked=0;
    const job=current={id,size,pen:write.pen,strips:[],pixels:null,failed:false,
-    flush(){const part=!job.failed&&write.take();if(part)worker.postMessage({id,...part},[part.ops.buffer])},
-    finish(){job.flush();if(!job.failed)worker.postMessage({id,finish:true,keep});asked=performance.now()},
+    flush(final=false){const part=!job.failed&&write.take(final?1:4096);if(part)worker.postMessage({id,...part},[part.ops.buffer])},
+    finish(){job.flush(true);if(!job.failed)worker.postMessage({id,finish:true,keep});asked=performance.now()},
     /** The next strip or null. A worker that says nothing for seconds is given up. */
     strip(){if(!job.strips.length&&performance.now()-asked>8000)stop();return job.strips.shift()||null},
     drop(){if(current===job)current=null}};
