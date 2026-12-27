@@ -577,7 +577,8 @@ async function run(){
    if(pad.active||keys.forward||keys.back||keys.left||keys.right)rig.rest();
    const spec=specs[car.kind]||null,drag=mode.drag&&!!spec;if(drag&&mode.held)shift=0; // first the lights
    const manual=(box.manual||drag)&&!!spec;
-   const own=rig.drive(car.speed,manual),input=own?{...own,hand:own.hand||keys.hand}:pad.drive(keys,car.speed,manual),{gear,refused}=(drag?dragBox:box).want(car,spec,shift,rig.lever);
+   const input=rig.drive(car.speed,manual,rig.on?keys:pad.drive(keys,car.speed,manual));
+   const {gear,refused}=(drag?dragBox:box).want(car,spec,shift,rig.lever);
    if(mode.rolling)box.follow(car.phys,(car.engine?.gear??0)+1);
    shift=0;if(refused&&!mode.rolling)notify('Šim ātrumam pārnesums neder',1200);
    if(!drag){lastGear=1;left=0;return gear===null?input:{...input,gear}}
