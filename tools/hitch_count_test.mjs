@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {EDGES,hitchCount,sendHitches} from '../src/hitch-count.js';
+import {EDGES,shaderName,hitchCount,sendHitches} from '../src/hitch-count.js';
 import {perfLog} from '../src/perf-log.js';
 import {HITCH,browserOf,cardFamily,hitchSums} from '../server/server.mjs';
 import {over,report,total} from './ravieni.mjs';
@@ -89,3 +89,9 @@ test('The report names the heaviest cause first and compares the versions',()=>{
 test('what happened once is told first and once',()=>{
  const {count,run}=bench();count.tell('nokrita, Priekule');run(1500);assert.equal(count.take().c[0][0],'nokrita, Priekule');
  run(1500);assert(!count.take().c.some(([k])=>k.startsWith('nokrita')))});
+test('a shader without a name is told by the end of its key, not only by its kind',()=>{
+ const key='lambert,NO_SNOW,1,highp,srgb,';
+ assert.equal(shaderName({name:'zeme',type:'MeshLambertMaterial',cacheKey:key+'weathered-kit'}),'zeme');
+ assert.equal(shaderName({name:'',type:'MeshLambertMaterial',cacheKey:key+'weathered-kit'}),'weathered-kit');
+ assert.equal(shaderName({name:'',type:'MeshLambertMaterial',cacheKey:key+'onBeforeCompile() {\n    }'}),'MeshLambertMaterial');
+ assert.equal(shaderName({type:'MeshPhongMaterial'}),'MeshPhongMaterial')});

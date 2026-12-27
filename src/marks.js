@@ -81,7 +81,7 @@ export function marks(scene,land){
  let at=0;for(const [name,n] of [['position',3],['lean',2],['trace',4],['sort',3]]){geo.setAttribute(name,new T.InterleavedBufferAttribute(buffer,n,at));at+=n}
  geo.setIndex(new T.BufferAttribute(index,1));geo.setDrawRange(0,0);
  const material=new T.MeshLambertMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6});
- material.defines={NO_SNOW:1};
+ material.defines={NO_SNOW:1};material.name='riepu pēdas';
  const head={value:0};
  material.onBeforeCompile=shader=>{
   const {photo,clumps,stones,grit,lawn}=land.look;
