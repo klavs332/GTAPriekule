@@ -43,7 +43,8 @@ Pārlūks progresu glabā katrai adresei atsevišķi, tāpēc parasts redirect v
 
 - Ienākot pa veco saiti, 6,4 sekundēs tumši zilajam BMW E46 Priekules aplī nomaina priekšējo numurzīmi. Uz vecās ir priekule.autobums.lv, uz jaunās nfspriekule.lv. Ja pārlūks aizliedz skaņu, video sākas klusi un skaņu var ieslēgt ar pogu. Pāriet uzreiz var ar **Izlaist**, klikšķi uz jaunās adreses vai **Esc**. Ja kustība ir samazināta vai video nevar atskaņot, adresi rāda nekustīgi 2,2 s. Ja ielāde iestrēgst, pāreja notiek pēc 9 s.
 - Video ar skaņu ir `server/numurzimes.mp4` (1920 × 1080, 25 kadri sekundē). Tajā izmantots [spēles E46 sedans ar M buferi](auto.md#auto-un-ziema) un [spēles karte](avoti.md#datu-avoti-un-licences). `tools/pack.mjs` to pievieno servera multivides faila beigās. Video nav radio sarakstā, un spēles lapa to neielādē.
-- Kas pirmo reizi atver uzreiz jauno adresi, vienreiz aiziet uz veco un atpakaļ bez animācijas (`/parcelt`). Ja vecā neatbild 3 s, spēle turpina bez tās.
+- Kas pirmo reizi atver uzreiz jauno adresi, vienreiz aiziet uz veco un atpakaļ (`/parcelt`). Ja vecā neatbild 3 s, spēle turpina bez tās.
+- Animāciju redz arī no vecās ikonas, vienu reizi (`priekule-adrese-video`), un tad spēle turpinās turpat. Kas uzreiz atver jauno adresi un vecajā ir spēlējis, to redz ceļā pēc progresa (`/parcelt`). Jauns spēlētājs to neredz.
 - Sākuma ekrāna ikona paliek vecajā adresē (`?ikona=1`) ar savu progresu un lietotnes logu, citādi `installed()` tur prasītu instalēt no jauna. Instalēta spēle jaunajā adresē uz veco arī neiet. iPhone katrai ikonai ir sava krātuve, tāpēc jaunā ikonā progress pats neatnāktu, vajag kontu.
 - Firefox saitē ņem līdz 1 MB. Ja ir vairāk, garākie spoki paliek vecajā adresē.
 - Ieslēdz `sudo sh server/domens.sh`, atceļ `sudo sh server/domens.sh atpakal`. Veco domēnu un tā sertifikātu patur.
