@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.423',date:'27.12.2026.',title:'Gramzdas ledus aplis: auto izvēle un piedziņas klase',changes:[
+  ['Gramzdas ledus aplim izvēlies auto un klasi',
+   'Sacīkstes kartītē ar “Izvēlēties auto” var paņemt jebkuru auto no savas garāžas',
+   'Aicinot citus, izvēlies klasi: visi auto, pilnpiedziņa, aizmugurējā vai priekšpiedziņa',
+   'Kas piesakās, arī izvēlas auto pirms starta']
+ ],tip:'Gramzdas ledus apļa kartītē spied “Izvēlēties auto”.'},
  {version:'0.422',date:'27.12.2026.',title:'Gramzdas ledus aplis: ziemenes, līdzīgi pretinieki un aicinājums visiem',changes:[
   ['Gramzdas ledus aplis kopā ar citiem',
    'Pirms starta spēle pajautā, vai uzmontēt ziemenes. Ja to nav, tās var uzreiz nopirkt par 900 €',
