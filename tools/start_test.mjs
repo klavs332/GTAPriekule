@@ -16,7 +16,7 @@ test('Links and the loadings of the game itself go past the start page',()=>{
 });
 test('A saved game in one line, also an empty or damaged one',()=>{
  const {cars}=startFacts();
- assert.deepEqual(summary('{"version":5,"story":2,"money":4250.4,"beaten":2}','tt',cars),{title:'Audi TT 1.9T',text:'4250 € · uzvarēti 2 bosi',begun:true});
+ assert.deepEqual(summary('{"version":5,"story":2,"money":4250.4,"beaten":2}','tt',cars),{title:'Audi TT 1.8T',text:'4250 € · uzvarēti 2 bosi',begun:true});
  assert.equal(summary('{"story":2,"money":1,"beaten":1}',null,cars).text,'1 € · uzvarēts 1 boss');
  for(const nothing of [null,'{}','{"story":0}','x'])assert.equal(summary(nothing,null,cars).title,'Jauna spēle');
 });
