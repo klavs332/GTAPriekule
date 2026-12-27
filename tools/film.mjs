@@ -5,6 +5,7 @@
 //   node tools/film.mjs --t=2,5.8,13                tikai šie brīži, PNG (viena lapa: bez videokartes vairākas viena otru nosmacē)
 //   node tools/film.mjs --no=12 --lidz=16 --izmers=1280x720 --lapas=4
 // Iesāktu video turpina: gatavos kadrus no jauna netaisa. Pēc izmaiņām kodā --no-jauna.
+// --stunda=18.5,19.4 (kopā ar --t) tos pašus brīžus parāda citā dienas laikā.
 // --grafika=ultra|pilns|videjs, --aktieri=cits/actors.js ieliek citus aktierus.
 import {build} from 'esbuild';
 import http from 'node:http';
@@ -50,8 +51,9 @@ async function open(){
   await page.waitForTimeout(100)}
  return page;
 }
-async function shoot(page,t,file){await page.evaluate(t=>window.filmDraw(t),t);await page.screenshot({path:file+'.tmp',type:'png',timeout:240000});fs.renameSync(file+'.tmp',file)}
-const jobs=stills?stills.map(t=>[t,path.join(frames,name+'-'+t.toFixed(2)+'.png')]):Array.from({length:Math.round((to-from)*FPS)},(_,i)=>{const n=Math.round(from*FPS)+i;return [n/FPS+1e-4,path.join(frames,String(n).padStart(5,'0')+'.png')]}).filter(([,f])=>!fs.existsSync(f));
+async function shoot(page,t,file,hour){await page.evaluate(([t,h])=>{window.filmReady.clock=h;window.filmDraw(t);if(h)window.filmDraw(t)},[t,hour]);await page.screenshot({path:file+'.tmp',type:'png',timeout:240000});fs.renameSync(file+'.tmp',file)}
+const hours=opt.stunda?String(opt.stunda).split(',').map(Number):[undefined];
+const jobs=stills?hours.flatMap(h=>stills.map(t=>[t,path.join(frames,name+(h?'-st'+h:'')+'-'+t.toFixed(2)+'.png'),h])):Array.from({length:Math.round((to-from)*FPS)},(_,i)=>{const n=Math.round(from*FPS)+i;return [n/FPS+1e-4,path.join(frames,String(n).padStart(5,'0')+'.png')]}).filter(([,f])=>!fs.existsSync(f));
 const all=jobs.length,count=Math.max(1,Math.min(Number(opt.lapas||(stills?1:3)),all||1));let sound=null,blips=[],ready=0;
 await Promise.all(Array.from({length:count},async(_,k)=>{
  const page=await open();if(!k)console.log('ielādēts '+secs());

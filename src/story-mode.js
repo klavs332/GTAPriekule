@@ -80,6 +80,8 @@ export function storyMode(host){
   /** When the loading screen goes: the film begins, or they talk. */
   open(){if(s)show()},
   get active(){return !!s},
+  /** The first race is driven in the sunset in which Gatis came to the window. */
+  get hour(){return s?.act===0?19.9:null},
   get talking(){return !!s?.line&&!filming()},
   /** The car stands on its brakes. */
   get held(){return !!s&&s.scene!=='drive'},

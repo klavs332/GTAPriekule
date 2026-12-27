@@ -13,7 +13,7 @@ import {bottle,carDoor,crown,lighter,phone,shade} from './props.js';
 import {clamp,drift,during,footwork,keyed,mix,puppet,rise,stride,turned} from './puppet.js';
 import {enamel} from '../car.js';
 
-export const id='getza-logs',length=29,title='Pie Getza loga';
+export const id='getza-logs',length=29,title='Pie Getza loga',hour=19.9; // the sun goes down over it, and over the race that follows
 /** The sky at which the sun is on his face, see skyTime in light.js. */
 export const clouds=4;
 /** The picture stops under the receipt long enough to read it, then catches up: [stops, goes on, has caught up]. */
@@ -313,7 +313,9 @@ const doorWay=keyed([[0,0],[.33,0],[.75,1.12],[1.12,1.12],[1.42,0],[26.1,0],[26.
 export function pose(t,stage,seen=view(t)){
  const cam=gazeOf(t),s=shown(t),{men:{gatis,tomass},moves,beer,loose,fire,mobile,shades}=stage,eye=EYE.clone().add(v(cam.x,cam.y,cam.z)),here=t<length-.02;
  stage.door(doorWay(s));
- {const k=1-rise(told(t),25.4,26.6);lamps.rim.value.setRGB(1.5,1.22,.92).multiplyScalar(k*(seen.rim||.8));lamps.fill.value.setRGB(.30,.33,.38).multiplyScalar(k)}
+ {const k=1-rise(told(t),25.4,26.6);lamps.rim.value.setRGB(1.7,1.05,.62).multiplyScalar(k*(seen.rim||.8));lamps.fill.value.setRGB(.10,.12,.17).multiplyScalar(k);
+  // The low sun on one half of the face, the other half falls into the blue of the evening.
+  const side=seen.key||1;lamps.key.value.setRGB(1.25,.74,.42).multiplyScalar(k*.26);lamps.way.value.set(.80*side,.34,.42);lamps.from.value.set(-.70*side,.40,-.62);lamps.shape.value=.55*k}
  { // --- Gatis
   const {rig,actor,man}=gatis,[x,z]=where(s),[yaw]=facing(s),[fwd,twist,side]=lean(s),k=low(s),sit=seated(s),walk=pace(s),step=gait('heavy',beats(s)),sy=Math.sin(yaw),cy=Math.cos(yaw);
   const breath=Math.sin(s*1.9)*.012,shift=.72*step.side*walk+.012*drift(s*.7,7)*(1-walk),high=rig.hipHeight+hipsHigh(s)[0]-.028*walk+step.up*walk;

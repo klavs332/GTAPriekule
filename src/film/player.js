@@ -146,7 +146,7 @@ export function films(host){
   tell?.(skipped,was.id);
  }
  const film={lens,FPS,
-  get active(){return !!now||pending},get time(){return t},get length(){return now?.length||0},get running(){return running},get hour(){return now?now.hour??10:null},
+  get active(){return !!now||pending},get time(){return t},get length(){return now?.length||0},get running(){return running},get hour(){return now?film.clock??now.hour??10:null},
   /** The picture moves, or it waits for the first tap. */
   get begun(){return !!now&&(running||locked())},
   /** 0..1, how far the player's foot is on the gas. */

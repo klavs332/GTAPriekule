@@ -49,6 +49,32 @@ def cloth(a, blue=None, white=None):
         m = soft((1 - ramp(sat, .13, .19)) * ramp(hi, 45, 80), 1)[..., None]; l = (lum(a) / 190)[..., None]; out = out * (1 - m) + np.clip(np.array(white) * l ** 1.4, 0, 255) * m
     return np.clip(out, 0, 255)
 
+def noise(n, cells, seed, wide=1):
+    """Soft spots 0..1, `cells` of them across."""
+    a = np.random.default_rng(seed).random((max(2, cells), max(2, int(cells / wide)))); im = Image.fromarray((a * 255).astype('uint8')).resize((n, n), Image.BICUBIC); return np.asarray(im, 'f') / 255
+def worn(a, bumps):
+    """Working clothes: pale on the folds, dark between them, oil on the bib, the thighs and the fingers."""
+    n = a.shape[0]; x, y = grid(n); raw = a.astype('f'); r, b = raw[..., 0], raw[..., 2]; hi = raw.max(-1); sat = (hi - raw.min(-1)) / (hi + 1)
+    skin = soft(ramp(r - b, 24, 50) * ((x < .30) | (x > .70)) * (y > .60), 2); boots = soft(ramp(r - b, 20, 45) * ((y > .69) & (np.abs(x - .5) > .17)) * (1 - ((x < .22) | (x > .78))), 2); fabric = np.clip(1 - skin - boots, 0, 1)
+    out = cloth(a, (57, 76, 104), (86, 81, 74))
+    nx, ny = (bumps[..., 0].astype('f') / 127.5 - 1), (bumps[..., 1].astype('f') / 127.5 - 1)
+    wave = np.fft.rfft2(np.gradient(nx, axis=1) - np.gradient(ny, axis=0)); q2 = np.fft.fftfreq(n)[:, None] ** 2 + np.fft.rfftfreq(n)[None] ** 2
+    fold = lambda s: np.fft.irfft2(wave * np.exp(-2 * (np.pi * s) ** 2 * q2), (n, n)).astype('f') * s * 1.6
+    ridge = np.clip(fold(n / 300) * 1.3 + fold(n / 1000) * .8, -1, 1); ridge = ridge * (1 - .72 * soft((1 - ramp(sat, .16, .3)) * (hi > 45), 3));  # a shirt is no silk
+    cloud = .55 * noise(n, 9, 1) + .3 * noise(n, 40, 2) + .15 * noise(n, 220, 3)
+    shade = (1 + .55 * ridge) * (.80 + .42 * cloud); grey = lum(out)[..., None]; pale = np.clip(ridge * 1.4, 0, 1)[..., None] * .35
+    c = (out * (1 - pale) + (grey * .75 + 26) * pale) * shade[..., None]
+    # oil: where he leans over engines and wipes his hands
+    spots = np.exp(-((x - .49) / .12) ** 2 - ((y - .72) / .07) ** 2) + sum(np.exp(-((x - q) / .10) ** 2 - ((y - .13) / .09) ** 2) for q in (.14, .86)) + .6 * np.exp(-((x - .5) / .10) ** 2 - ((y - .33) / .08) ** 2)
+    smear = .34 * noise(n, 22, 5, 2.6) + .33 * noise(n, 90, 6, 1.8) + .33 * noise(n, 300, 8, 1.4); drops = ramp(noise(n, 70, 7), .84, .90) * .8
+    oil = np.clip(ramp(smear * (.35 + .75 * np.clip(spots, 0, 1)), .44, .72) * .85 + drops * np.clip(spots * 1.4, .06, 1), 0, .86) * fabric
+    c = c * (1 - oil[..., None]) + np.array([20, 18, 16]) * oil[..., None]
+    dust = (ramp(noise(n, 14, 9), .5, .85) * .22 * fabric)[..., None]; c = c * (1 - dust) + np.array([112, 102, 86]) * dust * (.5 + .5 * shade[..., None])
+    out = raw * boots[..., None] * np.array([.42, .36, .32]) * (.8 + .4 * cloud[..., None]) + c * (1 - boots[..., None])
+    # the grease in the hands is never quite washed off
+    dirt = np.clip(ramp(.3 * noise(n, 40, 11) + .3 * noise(n, 130, 12) + .4 * noise(n, 420, 13), .30, .75) * (.10 + .26 * ramp(y, .74, .92)) + .42 * ramp(-ridge, .12, .7) * ramp(y, .72, .86), 0, .6)[..., None]
+    hand = raw * np.array([.93, .90, .88]) * (1 - dirt) + np.array([44, 42, 40]) * dirt; out = out * (1 - skin[..., None]) + hand * skin[..., None]
+    out[(hi < 6)] = raw[(hi < 6)]; return np.clip(out, 0, 255), oil
 def grid(n): y, x = np.mgrid[0:n, 0:n] / n; return x, y
 def gatis_head(pic):
     face = pic('Professions/Police_Male_06', 'head_color').astype('f'); hairy = pic('Professions/Delivery_Male_01', 'head_color').astype('f'); own = pic('Professions/Construction_Male_04', 'head_color').astype('f')
@@ -61,7 +87,7 @@ def gatis_head(pic):
     dark = 1 - ramp(lum(hairy), 62, 112)
     oval = ramp(1 - np.hypot((x - .5) / .245, (y - .385) / .20), 0, .16); mouth = 1 - ramp(1 - np.hypot((x - .5) / .062, (y - .407) / .021), 0, .5)
     cheek = 1 - ramp(np.maximum(.352 + .16 * np.abs(x - .5) - y, 0) * (np.abs(x - .5) < .17), .0, .03)
-    where = oval * ramp(y, .30, .345) * mouth * cheek
+    edge = ramp(np.abs(x - .5), .12, .19); where = oval * ramp(y, .30 - .05 * edge, .345 + .01 * edge) * mouth * cheek * (1 - .25 * edge * (1 - ramp(y, .33, .37)))
     m = soft(np.clip(dark * 1.25, 0, 1), n / 700) * where
     brown = np.clip((hairy * .75 + lum(hairy)[..., None] * .5) * 1.25 * np.array([1.12, .94, .78]) + np.array([12, 8, 5]), 0, 255)
     base = base * (1 - m[..., None] * .96) + brown * m[..., None] * .96
@@ -77,7 +103,7 @@ def gatis_bumps(pic):
     a, b = pic('Professions/Police_Male_06', 'head_normal').astype('f'), pic('Professions/Delivery_Male_01', 'head_normal').astype('f'); n = a.shape[0]; b = b if b.shape == a.shape else np.asarray(Image.fromarray(b.astype('uint8')).resize((n, n)), 'f'); x, y = grid(n)
     m = soft(ramp(1 - np.hypot((x - .5) / .245, (y - .385) / .20), 0, .2) * ramp(y, .33, .37), n / 200)[..., None]; return a * (1 - m) + b * m
 PEOPLE = {
-    'gatis': dict(src='Professions/Construction_Male_04', drop=('helmet', 'tools'), head=gatis_head, bumps=gatis_bumps, normal='Professions/Police_Male_06', body=lambda a: cloth(a, (66, 88, 126), (52, 58, 70)), belly=.085, girth=1.10, tall=1.045, size=2048),
+    'gatis': dict(src='Professions/Construction_Male_04', drop=('helmet', 'tools'), head=gatis_head, bumps=gatis_bumps, normal='Professions/Police_Male_06', worn=1, belly=.085, girth=1.10, tall=1.045, size=2048),
     'tomass': dict(src='Professions/Business_Male_03', drop=('opacity',), head=tomass_head, normal='Adults/Male_Adult_11', body=navy, tall=1.0, size=1024),
     'janis': dict(src='Adults/Male_Adult_05', size=512, few=1), 'ivars': dict(src='Adults/Male_Adult_14', size=512, few=1), 'martins': dict(src='Adults/Male_Adult_16', size=512, few=1),
     'karlis': dict(src='Adults/Male_Adult_08', size=512, few=1), 'liga': dict(src='Adults/Female_Adult_01', size=512, few=1), 'anna': dict(src='Adults/Female_Adult_08', size=512, few=1), 'ilze': dict(src='Adults/Female_Adult_17', size=512, few=1)}
@@ -148,11 +174,14 @@ def build(root, name, o):
     size = o['size']; pics = []
     def save(tag, a, s, q):
         f = io.BytesIO(); im = Image.fromarray(np.clip(a, 0, 255).astype('uint8')); im = im.resize((s, s), Image.LANCZOS) if im.size[0] != s else im; im.save(f, 'webp', quality=q, method=6); pics.append((tag, f.getvalue()))
-    head = o['head'](pic) if 'head' in o else pic(o['src'], 'head_color'); body = pic(o['src'], 'body_color'); body = o['body'](body) if 'body' in o else body
-    save('head', head, size, 82); save('body', body, min(size, 1024) if not o.get('few') else 512, 80)
+    head = o['head'](pic) if 'head' in o else pic(o['src'], 'head_color'); body = pic(o['src'], 'body_color'); body = o['body'](body) if 'body' in o else body; oil = None
+    if 'worn' in o: body, oil = worn(body, pic(o['src'], 'body_normal'))
+    save('head', head, size, 82); save('body', body, min(size, 2048 if 'worn' in o else 1024) if not o.get('few') else 512, 80)
     if not o.get('few'):  # x and y of the normal, and in blue how much it shines
         for tag, src in (('head', o.get('normal', o['src'])), ('body', o['src'])):
-            a = (o['bumps'](pic) if tag == 'head' and 'bumps' in o else pic(src, tag + '_normal')).copy(); s = pic(src, tag + '_specular'); s = np.asarray(Image.fromarray(s).resize(a.shape[1::-1])); a[..., 2] = lum(s.astype('f')); save(tag + 'n', a, 1024, 78)
+            a = (o['bumps'](pic) if tag == 'head' and 'bumps' in o else pic(src, tag + '_normal')).copy(); s = pic(src, tag + '_specular'); s = np.asarray(Image.fromarray(s).resize(a.shape[1::-1])); a[..., 2] = lum(s.astype('f'))
+            if tag == 'body' and oil is not None: a[..., 2] = np.maximum(a[..., 2] * .7, np.asarray(Image.fromarray((oil * 150).astype('uint8')).resize(a.shape[1::-1]), 'f'))
+            save(tag + 'n', a, 1024, 82)
     if any(r[0] == 'opacity' for r in rows):
         f = io.BytesIO(); Image.open(glob.glob(folder(o['src']) + '/Textures/*opacity_color.tga')[0]).convert('RGBA').resize((size // 2,) * 2, Image.LANCZOS).save(f, 'webp', quality=80); pics.append(('opacity', f.getvalue()))
     bones = [[b[0], INDEX[b[2]] if b[2] else -1, *[round(float(x), 5) for x in (joint[b[0]] - (joint[b[2]] if b[2] else 0)) * tall]] for b in BONES]
