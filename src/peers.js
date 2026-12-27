@@ -14,38 +14,39 @@ import {farCar,isFar,isFarthest,wholeCars} from './far-car.js';
 
 // The plate over a car keeps its size on the screen, in CSS pixels like the panels of the HUD, and only gets a little smaller far away.
 // A phone has less room: a smaller plate, and none for the cars far down the road.
-const PLATE=touch?{high:14.5,least:.9,fade:85,end:110}:{high:19,least:.8,fade:125,end:160};
-const FULL=19,FINE=3; // the plate is drawn 19 units high, three dots to a unit
-const NEAR_TEXT=touch?0:30; // metres: closer than that it also says in words what the player is busy with. On a phone the colour has to do
+const PLATE=touch?{dot:.76,least:.9,fade:85,end:110,words:0,name:40}:{dot:1,least:.8,fade:125,end:160,words:30,name:55};
+// `words`: metres from the camera, closer than that it also says what the player is busy with. On a phone the colour has to do.
+// `name`: further away than that only the arrow stays, so that the names do not cover each other and the road.
+const HIGH=25,BOX=18,FINE=3; // the plate and the arrow under it, drawn with three dots to a unit
 /** How large the plate is and how well it is seen from so far: share of the full size, and opacity. */
 export const plateAt=away=>({size:1-(1-PLATE.least)*clamp((away-30)/80,0,1),seen:clamp((PLATE.end-away)/(PLATE.end-PLATE.fade),0,1)});
 /** Opponents of the career come from somewhere, "Ilze no Pāvilostas". The first name is enough over the car. */
 const shortName=o=>/^rival-/.test(o.id)?o.name.replace(/ no .*/,''):o.name;
 /**
- * The name over a car: a dark plate like the panels of the HUD. Another player has a stripe on the left, blue as on the map
- * or in the colour of what he is busy with, `doing` ({text,color}). `words` writes that down as well.
+ * The name over a car: a dark plate like the panels of the HUD with an arrow under it. The arrow of another player is blue as on the map
+ * or in the colour of what he is busy with, `doing` ({text,color}), all others have a white one. `form`: 'words' writes that down as well, 'arrow' is the arrow alone.
  */
-export function label(name,{doing=null,dev=false,player=false,words=false}={}){
+export function label(name,{doing=null,dev=false,player=false,form='name'}={}){
  const c=document.createElement('canvas'),g=c.getContext('2d'),face='Bahnschrift,"Segoe UI",Roboto,sans-serif',font='600 13px '+face,small='600 11px '+face;
- const said=words&&doing?doing.text:'',stripe=player?3:0,pad=6;
+ const alone=form==='arrow',said=form==='words'&&doing?doing.text:'',pad=7;
  g.font=font;const own=Math.ceil(g.measureText(name).width);
- g.font=small;const more=said?Math.ceil(g.measureText(said).width)+7:0,badge=dev?Math.ceil(g.measureText('DEV').width)+13:0;
- const w=stripe+pad+badge+own+more+pad;
- c.width=w*FINE;c.height=FULL*FINE;g.scale(FINE,FINE);g.textBaseline='middle';g.textAlign='left';
- g.beginPath();g.roundRect(0,0,w,FULL,4);g.clip();
- g.fillStyle='#1a1716e0';g.fillRect(0,0,w,FULL);
- if(stripe){g.fillStyle=doing?doing.color:'#57c7ff';g.fillRect(0,0,stripe,FULL)}
- let x=stripe+pad;
- if(dev){
-  g.fillStyle='#ffd350';g.beginPath();g.roundRect(x,3,badge-5,FULL-6,2);g.fill();
-  g.font=small;g.fillStyle='#241600';g.fillText('DEV',x+4,FULL/2+.7);x+=badge;
+ g.font=small;const more=said?Math.ceil(g.measureText(said).width)+6:0,badge=dev?Math.ceil(g.measureText('DEV').width)+5:0;
+ const w=alone?14:pad+badge+own+more+pad;
+ c.width=w*FINE;c.height=HIGH*FINE;g.scale(FINE,FINE);g.textBaseline='middle';g.textAlign='left';
+ if(!alone){
+  g.fillStyle='#1a1716e0';g.beginPath();g.roundRect(0,0,w,BOX,4);g.fill();
+  let x=pad;const write=(text,face,colour)=>{g.font=face;g.fillStyle=colour;g.fillText(text,x,BOX/2+.8)};
+  if(dev){write('DEV',small,'#ffd350');x+=badge}
+  write(name,font,'#f8fbfb');x+=own+6;
+  if(said)write(said,small,doing.color);
  }
- g.font=font;g.fillStyle='#f8fbfb';g.fillText(name,x,FULL/2+.8);x+=own+7;
- if(said){g.font=small;g.fillStyle=doing.color;g.fillText(said,x,FULL/2+.9)}
+ g.beginPath();g.moveTo(w/2-5,BOX+1);g.lineTo(w/2+5,BOX+1);g.lineTo(w/2,HIGH-1);g.closePath();
+ g.lineWidth=1.5;g.lineJoin='round';g.strokeStyle='#131111c0';g.stroke();
+ g.fillStyle=doing?doing.color:player?'#57c7ff':'#f8fbfb';g.fill();
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
  const sprite=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,fog:false}));
  sprite.center.set(.5,0); // it stands on the roof and grows upwards
- sprite.renderOrder=6;sprite.userData.aspect=w/FULL;return sprite;
+ sprite.renderOrder=6;sprite.userData.aspect=w/HIGH;return sprite;
 }
 /**
  * Makes a finished car see-through: the player's own best run. Every part gets a plain material of its colour. Paint, tyres and lamps have shaders of their own,
@@ -175,10 +176,12 @@ export function peers(scene,prepare=()=>()=>true){
     }
    }
    // One name a frame: each is a picture of its own. A still picture gets all of them.
-   const doing=o.doing||0,words=!!doing&&Math.hypot(o.x-camera.position.x,o.z-camera.position.z)<NEAR_TEXT+(p.words?10:0);
-   if((!named||!dt)&&(!p.tag||p.dev!==o.dev||p.doing!==doing||p.words!==words)){
-    named=true;untag(p);p.doing=doing;p.dev=o.dev;p.words=words;
-    p.tag=label(shortName(o),{doing:DOING[doing],dev:o.dev,player:typeof o.id==='number',words});scene.add(p.tag);
+   // A form lasts a little longer than it begins, so that it does not flicker at the border.
+   const doing=o.doing||0,off=Math.hypot(o.x-camera.position.x,o.z-camera.position.z);
+   const form=off>PLATE.name-(p.form==='arrow'?5:0)?'arrow':doing&&off<PLATE.words+(p.form==='words'?5:0)?'words':'name';
+   if((!named||!dt)&&(!p.tag||p.dev!==o.dev||p.doing!==doing||p.form!==form)){
+    named=true;untag(p);p.doing=doing;p.dev=o.dev;p.form=form;
+    p.tag=label(shortName(o),{doing:DOING[doing],dev:o.dev,player:typeof o.id==='number',form});scene.add(p.tag);
    }
    if(p.height!==(o.height||0))p.auto.raise(p.height=o.height||0);
    if(p.rims!==(o.rims||0)||p.rimStyle!==o.rimStyle||p.rimColor!==o.rimColor||p.offset!==(o.offset||0)||p.rearOffset!==o.rearOffset){p.auto.rims(p.rims=o.rims||0,p.rimStyle=o.rimStyle,p.rimColor=o.rimColor,p.offset=o.offset||0,p.rearOffset=o.rearOffset);refit(p)}
@@ -211,7 +214,7 @@ export function peers(scene,prepare=()=>()=>true){
    p.auto.update(dt,o.speed,o.steer,o.braking,false,o.hand?-o.speed:0,lampGlass());
    if(p.tag?.visible){
     const top=y+up+(dimensions[o.kind]?.height??1.7),depth=-((x-camera.position.x)*view[8]+(top-camera.position.y)*view[9]+(z-camera.position.z)*view[10]);
-    const {size,seen}=plateAt(away),high=PLATE.high*size*dot*Math.max(depth,3);
+    const {size,seen}=plateAt(away),high=HIGH*PLATE.dot*size*dot*Math.max(depth,3);
     p.tag.material.opacity=seen;p.tag.position.set(x,top+.12+high*.3,z);p.tag.scale.set(high*p.tag.userData.aspect,high,1);
    }
   }
