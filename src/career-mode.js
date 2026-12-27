@@ -11,6 +11,7 @@ import {dyno} from './dyno.js';
 import {bosses,gatis,shops as talk,police as radio,pick,suits} from './dialogue.js';
 import {receiver} from './police-radio.js';
 import {police,units,LEVELS} from './police.js';
+import {badge} from './police-badge.js';
 import {damageCount,treesDown} from './impacts.js';
 import {HG,shops,nearShop,lotAt as placeAt} from './places.js';
 import {PACKED_ICE,iceWidth} from './gramzda-ice.js';
@@ -25,7 +26,7 @@ import {trackOf} from './drift-tracks.js';
 import {leader,arenas,DUEL} from './leader.js';
 import {onStreet} from './roam.js';
 import {fansOf} from './drift-fans.js';
-import {specs} from './specs.js';
+import {roadSpecs as specs} from './specs.js';
 import {styles,styleOf,rimIcon,finishes,finishOf,OFFSET} from './rim-styles.js';
 import {paints,paintOf,neons,neonOf} from './paints.js';
 import {kitsOf,kitOf} from './kits.js';
@@ -47,7 +48,7 @@ import {write as words} from './text.js';
 // The career on the screen: races, workshops, fuel and the rolling road. The rules
 // are in career.js, the opponents in rivals.js. game.js calls step() and paint().
 const $=id=>document.getElementById(id),write=(id,text)=>words($(id),text),
- nameOf=kind=>garage.find(g=>g.id===kind).name;
+ nameOf=kind=>kind==='vespa'?'Vespa':garage.find(g=>g.id===kind).name;
 const euro=n=>Math.round(n).toLocaleString('lv')+' €',litres=n=>n.toFixed(n<10?1:0).replace('.',',')+' l';
 const percent=n=>'+'+Math.round(n*100)+' %';
 const DYNO=30;
@@ -154,18 +155,15 @@ export function careerMode(host){
  }
  let busted=false;
  function paintPolice(){
-  // Before anyone is called, the bar shows how close it is.
-  const warned=!patrol.chasing&&!race&&patrol.heat>30;
   const message=patrol.chasing?scanner.text:'';
   $('dispatch').hidden=!message;
   if(message)write('transmission',message);
-  $('police').hidden=!patrol.chasing&&!warned;$('police').classList.toggle('warned',warned);
+  const said=badge(patrol,!!race,host.metres);
+  $('police').hidden=!said;if(!said)return;
+  if($('police').dataset.state!==said.state){$('police').dataset.state=said.state;$('policeIcon').setAttribute('href','#police-'+said.state)}
   write('policeLevel',patrol.chasing?'●'.repeat(patrol.level)+'○'.repeat(LEVELS.length-patrol.level):'');
-  if(warned){$('police').classList.remove('held');write('policeText','Kāds grib zvanīt');$('policeBar').style.transform='scaleX('+Math.min(1,patrol.heat/LEVELS[0]).toFixed(3)+')'}
-  if(!patrol.chasing)return;
-  const held=patrol.held>0;$('police').classList.toggle('held',held);
-  write('policeText',held?'Brauc prom!':!patrol.seen?'Tuvojas':patrol.out>0?'Gandrīz aizmuki':host.metres(patrol.distance));
-  $('policeBar').style.transform='scaleX('+(held?patrol.grip:patrol.escape).toFixed(3)+')';
+  write('policeText',said.text);write('policeMore',said.more);
+  $('policeBar').style.transform='scaleX('+said.bar.toFixed(3)+')';
  }
 
  // --- races
@@ -195,7 +193,7 @@ export function careerMode(host){
   quit?.left();return true;
  }
  /** Who starts and in what: the strangers in cars about as quick as this one, whatever is in its tank. Other ones after every win. */
- const starters=e=>e.story?undefined:lineup(e.id,specs[car.kind]&&(own()?tuned(specs[car.kind],life.fitted(car.kind)):specs[car.kind]),{snow:winter||!!e.winter,turn:s.wins[e.id]||0});
+ const starters=e=>e.story?undefined:car.kind==='vespa'?[]:lineup(e.id,specs[car.kind]&&(own()?tuned(specs[car.kind],life.fitted(car.kind)):specs[car.kind]),{snow:winter||!!e.winter,turn:s.wins[e.id]||0});
  /** Everything slow about a start is done while its card is being read, so that the lights do not stutter. */
  let gridCars=[],entering=null;
  function getReady(e){

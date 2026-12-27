@@ -212,8 +212,12 @@ import {civic} from './spec-civic.js';
 import {gc8,gsx,c5} from './spec-sports.js';
 export const specs={gc8,gsx,c5,civic,golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4,audi80,passat,b6,a4,tt,superb,e36,e39,e90,m4,g63,golf3,golf3t,getz};
 
+// The private scooter can be driven in free roam, outside the car collection and race balance.
+import {vespa} from './spec-vespa.js';
+export const roadSpecs={...specs,vespa};
+
 /** The rev counter's end and where its red begins, in the cabin and on the screen. */
 export function tachometer(kind){
- const {fuel,limiter}=specs[kind].engine;
+ const {fuel,limiter}=roadSpecs[kind].engine;
  return {top:kind==='civic'?10000:fuel==='petrol'?8000:6000,red:limiter.cut};
 }

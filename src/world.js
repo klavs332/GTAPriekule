@@ -355,7 +355,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  await texturesReady(car.kind);await fineReady();
  await step(.68);
  let yaw=0,orbit=0,lift=0,mode=0,acc=0,impact=0,drag=null;
- let backward=false,wasBehind=false; // the player holds the key that shows the car from the front and the road behind it
+ let backward=false,wasBehind=false,seated=false; // the player holds the key that shows the car from the front and the road behind it
  let inspecting=false,showing=false,zoom=1,peeked=null,reel=null; // reel: an acted scene has the camera, see film/player.js
  // Capture the neighbourhood once when parked, reusing the normal shadow
  // maps. Driving, remote cars and light mode use just the shared panorama.
@@ -403,7 +403,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   let own=touch&&paces.get(key);
   if(!own){
    let known;try{known=Number(localStorage.getItem(key))||1}catch{}
-   paces.set(key,own={quality:pictureQuality(lowest,known,rate,plus),farther:viewShare(Math.min(rate,60))});
+   paces.set(key,own={quality:pictureQuality(lowest,known,rate,plus,touch),farther:viewShare(Math.min(rate,60))});
   }
   sizeKey=key;({quality,farther}=own);sight.goal=farther.value;half=touch?Math.min(1,rate/60):1;
   if(!touch||!effects)effects=effectSwitch(ultra?.68:.9);
@@ -683,7 +683,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     slant*=Math.exp(-dt*2);
   }
   if(spare?.ready?.())spare.ready=null;
-  perf.to('salons');cabinWork(inside&&unveiled?Infinity:2);perf.to('citi auto un cilvēki');
+  seated=inside&&!reel?.outside;perf.to('salons');cabinWork(inside&&unveiled?Infinity:2);perf.to('citi auto un cilvēki');
   const folk=task.races?.folk;company.update(dt,folk?others.concat(folk.car):others,camera,page);waiting.update(dt,folk,camera.position);if(reel)company.film({x:Infinity,z:0}); // no names in a scene
   errand.update(dt,task.i,task.act,car,tall,task.cargo);tray.update(auto,task.cargo);services.update(dt,x,z,sky.night,task.shop||'');starts.update(dt,x,z,sky.night,task.races?.list,task.races?.active,task.races?.goal);
   perf.to('dūmi un pēdas');patrol(dt,others,sky.night);smoke(dt,smoking,camera,tall,pipesOf,chassisOf);fire(dt,smoking,camera,tall,sky.night,chassisOf,pipesOf);
@@ -1031,7 +1031,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   reel=next;orbit=lift=0;drag=null;inspecting=showing=false;mirrorTime=Infinity;post.lens=next?next.lens:seat.curve?lens:null;
  }
  let before=0;
- return {basicView,/** Whether the houses he may see from here are back in memory, see paging.js. */get near(){return !pages||pages.ready},pages,/** The player looks at his car from all sides. */get looking(){return inspecting},/** On a computer: he drives before the shaders of all the other cars are there. */get early(){return !touch&&!xbox&&!light&&known.size<outfits.length},/** Below 1 a leap is shown in slow motion. */get rate(){return leap.rate},film,bend:shown.bend,seat:()=>auto,peer:id=>company.shape(id),
+ return {basicView,/** Whether the houses he may see from here are back in memory, see paging.js. */get near(){return !pages||pages.ready},pages,/** The player looks at his car from all sides. */get looking(){return inspecting},/** The last picture was from the driver's seat. */get seated(){return seated},/** On a computer: he drives before the shaders of all the other cars are there. */get early(){return !touch&&!xbox&&!light&&known.size<outfits.length},/** Below 1 a leap is shown in slow motion. */get rate(){return leap.rate},film,bend:shown.bend,seat:()=>auto,peer:id=>company.shape(id),
   /** Into the driver's seat for the race after a scene, and out of it again to the view the player had. */
   sit(on){if(on)mode=1;else if(before!==null)mode=before;if(!on)before=null},
   rehearse,crash,overturn,crashHits:accident.hits,crashRunUp:accident.runUp,get crashing(){return accident.progress},wreck,

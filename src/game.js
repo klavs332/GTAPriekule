@@ -44,7 +44,7 @@ import {ffb} from './ffb.js';
 import {feel} from './feel.js';
 import {gearbox} from './gearbox.js';
 import {grade,PACE} from './drag.js';
-import {specs,tachometer} from './specs.js';
+import {roadSpecs as specs,tachometer} from './specs.js';
 import {padMenu} from './pad-menu.js';
 import {actions,keyBinds} from './key-binds.js';
 import {typed} from './cheat.js';
@@ -282,31 +282,37 @@ async function run(){
  const screen=screenWatch(),rates=['parasti','140','30'];let rate=rates.includes(read('kadri'))?read('kadri'):rates[0],due=0;
  const steady=evenPace(touch&&poor,!touch,apple);let hertz=0,told=false,noted=0; // told: the world knows how many the screen of this phone shows, noted: so does the counter of the long frames
  const measured=()=>screen.rate||Number(read('ekrans'))||0,screenNow=()=>apple?appleScreen(measured()):measured();
+ // Both selectors use the same wrap-around order for mouse, touch and gamepad.
+ function stepChoice(id,values,current,apply){
+   const [prev,next]=$(id).querySelectorAll('button');
+   const step=by=>{
+     const i=Math.max(0,values.indexOf(current()));
+     apply(values[(i+by+values.length)%values.length]);
+   };
+   prev.onclick=()=>step(-1);next.onclick=()=>step(1);
+ }
  function frames(){
    hertz=screenNow();
    if(touch)world.pace(steady.shows(hertz),steady.every);else world.aim(rate==='140'?screenNow():rate==='30'?CALM:0);
-   $('fastState').textContent=rate==='parasti'?'Parasti':'Līdz '+rate;$('fastFrames').setAttribute('aria-pressed',String(rate!=='parasti'));
+   $('fastState').textContent=rate==='parasti'?'Parasti':'Līdz '+rate;
  }
  frames();$('fastFrames').hidden=touch;
- $('fastFrames').onclick=()=>{
-   rate=rates[(rates.indexOf(rate)+1)%rates.length];save('kadri',rate);frames();
+ stepChoice('frameChoice',rates,()=>rate,value=>{
+   rate=value;save('kadri',rate);frames();
    const shows=screenNow();
    notify(rate==='parasti'?'Svarīgāks ir ass attēls un vienmērīga kustība':rate==='30'?'Mazāk kadru: dators mazāk karst un strādā vieglāk':shows&&shows<=66?`Tavs ekrāns tagad rāda ${shows} kadrus sekundē. Lai būtu vairāk, datora ekrāna iestatījumos izvēlies lielāku Hz`
      :'Svarīgāks ir kadru skaits. Ja dators netiks līdzi, attēls būs mazāk ass un kustība mazāk vienmērīga',6000);
- };
+ });
  // The graphics of a computer or a phone. Everything in the town is made for one level, so a new one starts with the next loading.
  const chosen=touch?phoneChoice:graphicsChoice,drawnFor=chosen.value;
  const kinds=graphicsKinds(drawn);
  function looksLike(){
    const now=chosen.value;
-   for(const b of $('graphics').children)b.setAttribute('aria-pressed',String(b.dataset.kind===now));
+   $('graphicsValue').textContent=graphicsNames[now]||'Auto';
    $('graphicsState').textContent='tagad '+graphicsNames[drawn];$('graphicsNote').textContent=graphicsSays[now]||'';
    $('graphicsNow').hidden=now?now===drawn:now===drawnFor;
  }
- for(const kind of kinds){
-   const b=document.createElement('button');b.dataset.kind=kind;b.textContent=graphicsNames[kind]||'Auto';$('graphics').append(b);
-   b.onclick=()=>{chosen.value=kind;looksLike()};
- }
+ stepChoice('graphics',kinds,()=>chosen.value,kind=>{chosen.value=kind;looksLike()});
  looksLike();
  $('graphicsNow').onclick=()=>reload(winter,net.room?invited:'',december,rainy,true);
  // The seat, the field of view and the curve of the screen. While they are being set, the driver's place is seen behind the panel.
@@ -336,6 +342,9 @@ async function run(){
  $('seatReset').onclick=()=>{Object.assign(place,{field:100,up:0,back:0});for(const [name,,,,key] of sliders)save(key,place[name]);fitView()};
  $('curve').hidden=level!=='full';
  // The parts of the settings: one at a time. The one he looked at last is open again until the game is loaded anew.
+ const horizontal=matchMedia('(max-width:680px) and (orientation:portrait),(max-width:560px)');
+ const orientTabs=()=>$('settingsTabs').setAttribute('aria-orientation',horizontal.matches?'horizontal':'vertical');
+ horizontal.addEventListener?.('change',orientTabs);orientTabs();
  const tabs=[...$('settingsTabs').querySelectorAll('[role=tab]')];tabs.find(b=>b.dataset.tab==='skats').hidden=touch;
  function settingsTab(id){
    $('settings').dataset.tab=id;for(const b of tabs)b.setAttribute('aria-selected',String(b.dataset.tab===id));
@@ -374,7 +383,7 @@ async function run(){
    b.onclick=()=>{difficulty=id;save('grutiba',id);showLevel();if(mode.racing)notify('Jaunā grūtība sāksies nākamajā sacīkstē',3600)};
  }
  showLevel();
- const keys=new Set(),map=cartography(go,{drivers:()=>net.id?[{name:read('name'),x:car.x,z:car.z,me:true,dev:net.dev},...net.others()]:[],
+ const keys=new Set(),map=cartography(go,{drivers:()=>net.id?[{name:read('name'),x:car.x,z:car.z,me:true,badge:net.badge},...net.others()]:[],
    visit(p){go({...p,exact:true});mode.visit(p.id)},
    aim:p=>mode.aim(p),there:name=>notify('Klāt: '+name),focus:e=>menus.at(e)});
  const bend=bendNote($);
@@ -549,7 +558,7 @@ async function run(){
  const pad=gamepad(undefined,id=>padBinds.keys(id));let away=false,onPad=false;
  const padBinds=keyBinds({saved:read('pultspogas'),save:text=>save('pultspogas',text),list:padActions,ok:padFree,share:padShare,name:n=>labels(pad.id)[n]||''}),keyList=keySetup(binds,padBinds);
  const pressFor=id=>(onPad?padBinds:binds).label(id);
- const menus=padMenu({close:()=>panel(''),back:()=>paused==='career'?mode.stepBack():paused==='map'&&map.back(),open:name=>name==='career'?mode.toggle():name==='howto'?mode.guide():panel(name),zoom:closer=>$(closer?'plus':'minus').click(),tab:turnTab});
+ const menus=padMenu({close:()=>panel(''),back:()=>paused==='menu'?closePauseDetails():paused==='career'?mode.stepBack():paused==='map'&&map.back(),open:name=>name==='career'?mode.toggle():name==='howto'?mode.guide():panel(name),zoom:closer=>$(closer?'plus':'minus').click(),tab:turnTab});
  // A steering wheel, pedals and a shifter: wheel.js. The gear lever of the player: gearbox.js.
  const rig=wheel({saved:read('sture'),save:text=>save('sture',text)}),box=gearbox({manual:read('karba')==='manuala',save:on=>save('karba',on?'manuala':'automats')});
  const force=ffb({turned:()=>rig.value('steer'),saved:read('speks'),save:text=>save('speks',text),facing:()=>rig.facing,
@@ -666,7 +675,7 @@ async function run(){
      $('raceActions').hidden=story.active||film.active||!(race||mode.racing);
      $('restartRace').hidden=!!mode.group;
      guide.menu();[$('menuBoss').textContent,$('menuCar').textContent]=mode.lines;$('menuMore').open=false;
-     mode.carStats()}
+     $('carStats').open=false;mode.carStats()}
    if(name==='menu'||name==='settings')$(name).scrollTop=0;
    $('hud').hidden=!!name;$('padLost').hidden=true;
    if(name==='lobby')lookForRooms();
@@ -682,15 +691,17 @@ async function run(){
      showNews();
      if(newsPending){save('versija',updates[0].version);newsPending=false}
    }
-   if(name==='menu')$(name).querySelector('button:not(.live)').focus({preventScroll:true});
+   if(name==='menu')$(name).querySelector('[data-close]').focus({preventScroll:true});
    setStage(name);
  }
  // Behind the pause menu and the blacklist the player's car is seen from all sides. While something is acted or shown, the picture stays as it is.
  const STAGE=new Set(['menu','career','intro','shop']);let staged=false,shot=0,slow=0,resized=false;
  /** The part of the screen that the open panel leaves free, for world.stage(). */
  function freeSpace(name){
-   const {clientWidth:W,clientHeight:H}=$('scene'),r=$(name==='career'?'careerSpace':name).getBoundingClientRect();
-   let [l,t,right,b]=name==='career'?[r.left,r.top,r.right,r.bottom]:r.width<W*.7?[r.right,0,W,H]:[0,0,W,r.top];
+   const {clientWidth:W,clientHeight:H}=$('scene');
+   const space=name==='career'?'careerSpace':name==='menu'?'pauseSpace':name;
+   const r=$(space).getBoundingClientRect();
+   let [l,t,right,b]=space!==name?[r.left,r.top,r.right,r.bottom]:r.width<W*.7?[r.right,0,W,H]:[0,0,W,r.top];
    if(right-l<W*.15||b-t<H*.15)return {x:0,y:0,w:.55,h:.7};
    return {x:(l+right)/W-1,y:1-(t+b)/H,w:(right-l)/W,h:(b-t)/H};
  }
@@ -931,12 +942,25 @@ async function run(){
    if(mode.chasing){panel('');return notify('Ne tagad, policija pakaļ!')}
    if(mode.testing)mode.cancel();
    const quit=id!==car.kind&&mode.quit();
-   save('car',id);net.car(id,shownLook(id));endSlide(false);world.setCar(id);car.phys=null;mode.fit();showGarage();
+   save('car',id);driveVehicle(id);
+   panel('');if(!quiet)notify((quit?'Sacīkste pārtraukta · ':'')+garage.find(g=>g.id===id).name);
+ }
+ function driveVehicle(id){
+   net.car(id,shownLook(id));endSlide(false);world.setCar(id);car.phys=null;mode.fit();showGarage();
    // A longer car can reach a wall behind the previous parking spot.
    if(dimensions[id]&&carBlocked(car.x,car.z,car.dir,id,false)){
      spawn({x:car.x,z:car.z},car.dir);world.reset();
    }
-   panel('');if(!quiet)notify((quit?'Sacīkste pārtraukta · ':'')+garage.find(g=>g.id===id).name);
+ }
+ // This loan never changes the saved car, the garage or the public #auto links.
+ async function scooter(){
+  if(!roaming()||occupied()||nameless||sinking(car))return 'Vespa pieejama brīvajā braukšanā.';
+  if(Math.abs(car.speed)>.5)return 'Vispirms apstājies.';
+  const id=car.kind==='vespa'?(mode.life.has(read('car'))?read('car'):mode.life.cars[0]):'vespa';
+  try{await loadCar(id)}catch{return 'Neizdevās ielādēt modeli.'}
+  if(id==='vespa'&&!await konts.scooter())return 'Neizdevās apstiprināt piekļuvi.';
+  if(paused!=='account'||!roaming()||occupied())return;
+  driveVehicle(id);panel('');notify(id==='vespa'?'Vespa · brīvā braukšana':'Atkal savā auto');
  }
  // The world is built for one season. Reload and carry on from the same spot.
  function season(snow,morning=false,rain=false){
@@ -1041,8 +1065,11 @@ async function run(){
  $('openTeam').onclick=()=>panel('team');
  $('storyGo').onclick=()=>mode.toggle();
  flushCareer=()=>mode.life.flush();
- accountPanel=accountMenu({konts,notify,close:()=>panel(nameless?'named':'')});
- $('goAccount').onclick=$('nameAccount').onclick=()=>{panel('account');accountPanel.open()};
+ accountPanel=accountMenu({konts,notify,scooter,close:()=>panel(nameless?'named':'')});
+ $('goAccount').onclick=$('nameAccount').onclick=()=>{
+  $('scooterRide').textContent=car.kind==='vespa'?'Atgriezties savā auto':'Braukt ar Vespa';
+  panel('account');accountPanel.open()
+ };
  $('goSaves').onclick=()=>{showSaves();panel('saves')};
  // Playing together. The address of the page doubles as the invitation.
  let invited=roomCode(new URLSearchParams(location.search).get('istaba'));
@@ -1064,8 +1091,8 @@ async function run(){
      if(joined)makeRoom();
      invited=info.room;$('roomName').textContent=info.room;$('roomTitle').textContent=info.title||'Istaba';
      $('players').replaceChildren(...list.map(p=>{
-       const li=document.createElement('li'),b=playerName(p.name,p.dev);
-       li.append(b,' · '+garage.find(g=>g.id===p.kind)?.name+(p.id===info.me?' · tu':'')+(p.id===info.host?' · saimnieks':'')+(p.done?' · misijas '+missions.filter((m,i)=>p.done>>i&1).length+'/'+missions.length:'')+(DOING[p.doing]?' · '+DOING[p.doing].text:''));
+       const li=document.createElement('li'),b=playerName(p.name,p.badge);
+       li.append(b,' · '+(p.kind==='vespa'?'Vespa':garage.find(g=>g.id===p.kind)?.name)+(p.id===info.me?' · tu':'')+(p.id===info.host?' · saimnieks':'')+(p.done?' · misijas '+missions.filter((m,i)=>p.done>>i&1).length+'/'+missions.length:'')+(DOING[p.doing]?' · '+DOING[p.doing].text:''));
        return li;
      }));
      const url=new URL(location.href);url.searchParams.set('istaba',info.room);url.hash='';history.replaceState(null,'',url);
@@ -1115,8 +1142,8 @@ async function run(){
  function drawWho(){
    const [n,who]=playing,say=!net.available?'Spēlētājus redz, kad spēle atvērta no servera, nevis no faila datorā.':!n?'Serveris neatbild.':n>who.length&&who.length?'un vēl '+(n-who.length):'';
    $('whoHead').textContent=n?'Tagad spēlē: '+n:'Kas tagad spēlē';$('whoSay').textContent=say;$('whoSay').hidden=!say;
-   $('whoRows').replaceChildren(...who.map(([name,kind,me,dev])=>{
-     const li=document.createElement('li'),b=playerName(name+(me?' · tu':''),dev),small=document.createElement('small');
+   $('whoRows').replaceChildren(...who.map(([name,kind,me,badge])=>{
+     const li=document.createElement('li'),b=playerName(name+(me?' · tu':''),badge),small=document.createElement('small');
      small.textContent=garage.find(g=>g.id===kind)?.name||'';li.classList.toggle('me',!!me);li.append(b,small);return li;
    }));
  }
@@ -1227,9 +1254,29 @@ async function run(){
  $('camera').onclick=()=>{panel('');camera()};$('speaker').onclick=()=>volumeBox($('volumeBox').hidden);$('radar').onclick=$('goMap').onclick=toggleMap;
  $('menuVersion').textContent='v'+updates[0].version;
  $('goSettings').onclick=()=>panel('settings');
- $('menuMore').ontoggle=()=>{if($('menuMore').open)$('menuMore').scrollIntoView({block:'nearest'})};
+ function closePauseDetails(){
+   const open=$('menu').querySelector('details[open]');
+   if(!open)return false;
+   open.open=false;
+   const summary=open.querySelector('summary');
+   if(open.contains(document.activeElement))summary.focus({preventScroll:true});
+   menus.at(summary);return true;
+ }
+ $('menuMore').ontoggle=()=>{
+   if(!$('menuMore').open)return volumeBox(false);
+   $('carStats').open=false;
+   $('menuMore').querySelector('div').scrollTop=0;
+   menus.at($('goStory'));
+ };
+ $('carStats').ontoggle=()=>{if($('carStats').open)$('menuMore').open=false};
+ $('menu').addEventListener('pointerdown',e=>{
+   const open=$('menu').querySelector('details[open]');
+   if(open&&!open.contains(e.target))open.open=false;
+ });
  $('menuFull').hidden=!document.fullscreenEnabled;
  $('menuFull').onclick=fullscreen;
+ const fullState=()=>$('menuFull').setAttribute('aria-pressed',String(!!document.fullscreenElement));
+ document.addEventListener('fullscreenchange',fullState);fullState();
  $('pause').onclick=$('backToMenu').onclick=()=>panel('menu');$('reset').onclick=reset;$('start').onclick=()=>start(trials[0]);
  $('joker').onclick=()=>start(trials[1]);
  $('shiftUp').onpointerdown=$('shiftLeft').onpointerdown=()=>{shift=1};$('rebuild').onclick=rebuild;$('zeroTrip').onclick=zeroTrip;
@@ -1288,6 +1335,7 @@ async function run(){
    if(k==='Escape'&&paused==='career'&&mode.stepBack())return;
    if(k==='Escape'&&paused==='map'&&map.back())return;
    if(k==='Escape'&&paused==='team')return panel('story');
+   if(k==='Escape'&&paused==='menu'&&closePauseDetails())return;
    if(k==='Escape'&&paused==='settings')return panel('menu');
    if(k==='Escape'||act==='pause')return panel(paused?'':'menu');
    if(act==='spot')return reportPlace();
@@ -1431,7 +1479,7 @@ async function run(){
    // The full driving model knows how hard the tyres slide.
    perf.to('skaņa');
    sound.update(dt,car,rub*(winter?.16:1),winter?s.look!==0&&s.look!==ICE:s.look,false,story.rolling||!!sinking(car),film.active||mode.parked||mode.testing?null:sky);
-   sound.others(dt,car,film.active?[]:calmTown()?others.concat(passing.cars):others);
+   sound.others(dt,car,film.active?[]:calmTown()?others.concat(passing.cars):others,world.seated&&car.kind!=='vespa');
    perf.to('spēles gaita');world.services.setGatis(errand.i!==1&&!mode.away);
    const target=mode.gate||(next&&trial.gates[next]),course=mode.course||(race?trialCourse(trial.path,trial.marks,next):null);
    bend.paint(film.active||mode.scene?null:course,car);

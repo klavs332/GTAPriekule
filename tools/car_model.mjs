@@ -26,6 +26,7 @@ import {b55,b55Role} from './b55.mjs';
 import {golf3,golf3Role} from './golf3.mjs';
 import {e90,e90Pieces,e90Role} from './e90.mjs';
 import {m4} from './m4.mjs';
+import {vespa} from './vespa.mjs';
 import {g63} from './g63.mjs';
 import {e36} from './e36.mjs';
 import {seenOnly} from './car_seen.mjs';
@@ -35,7 +36,7 @@ import {MeshoptSimplifier} from 'meshoptimizer';
 const [file,kind]=process.argv.slice(2),b=fs.readFileSync(file),L=b.readUInt32LE(12),j=JSON.parse(b.subarray(20,20+L)),bin=b.subarray(28+L);
 // What each source material is in the game. `null` drops it.
 const recipe={
- golf,bora,tt,e39,e91,b6,passat:b55,e90,golf3,m4,g63,e36,
+ golf,bora,tt,e39,e91,b6,passat:b55,e90,golf3,m4,g63,e36,vespa,
  bmw:{
   base:2.725,wheel:/^(tire|type-68 rim)/,still:/^brake/,
   role:{Carpaint_Flakes_Ruby:'paint',Acrylic_Opaque_Black_Dirty:'black',car_0:'black',car_1:'black',Material_185:'black',Material_620:'black',
@@ -66,7 +67,7 @@ const pieces=[];
   g.setAttribute('uv',new T.BufferAttribute(p.attributes.TEXCOORD_0!=null?new Float32Array(accessor(p.attributes.TEXCOORD_0)):new Float32Array(g.attributes.position.count*2),2));
   g.setIndex([...accessor(p.indices)]);if(!g.attributes.normal)g.computeVertexNormals();
   g.applyMatrix4(m);if(m.determinant()<0){const x=g.index.array;for(let k=0;k<x.length;k+=3)[x[k],x[k+1]]=[x[k+1],x[k]]}
-  pieces.push({name:partRole&&kind!=='e39'&&kind!=='e90'?above:n.name||'',material:j.materials[p.material].name,g});
+  pieces.push({node:n.name,materialIndex:p.material,name:partRole&&kind!=='e39'&&kind!=='e90'?above:n.name||'',material:j.materials[p.material].name,g});
  }
  for(const c of n.children||[])walk(c,m,n.name||'');
 })(j.scenes[j.scene||0].nodes[0],new T.Matrix4());
@@ -122,7 +123,7 @@ function put(group,role,p,offset,keep){
  for(let i=0;i<a.position.count;i++){o.pos.push(a.position.getX(i)-offset.x,a.position.getY(i)-offset.y,a.position.getZ(i)-offset.z);o.nor.push(a.normal.getX(i),a.normal.getY(i),a.normal.getZ(i));o.uv.push(a.uv.getX(i),a.uv.getY(i))}
  const x=p.g.index.array;for(let i=0;i<x.length;i+=3)if(!keep||keep((a.position.getY(x[i])+a.position.getY(x[i+1])+a.position.getY(x[i+2]))/3,(a.position.getZ(x[i])+a.position.getZ(x[i+1])+a.position.getZ(x[i+2]))/3))o.idx.push(base+x[i],base+x[i+1],base+x[i+2]);
 }
-const zero=new T.Vector3(),right=spot.findIndex(p=>p.x>0&&p.z<0);
+const zero=new T.Vector3(),right=spot.findIndex(p=>p.x>=0&&p.z<0);
 const near=p=>{const c=boxOf(p.g).getCenter(new T.Vector3());return spot.map((s,i)=>[s.distanceTo(c),i]).sort((a,b)=>a[0]-b[0])[0][1]};
 for(const p of pieces){
  if(byPart){
@@ -199,7 +200,7 @@ for(const [key,o] of bins){
  const part={group,role,count,lo,hi,pos:push(q),nor:push(Normal.from(nor,v=>Math.max(-scale,Math.min(scale,Math.round(v*scale)))))};
  if(polished)part.normal16=true;
  if(textured)part.uv=push(new Float32Array(uv));
- part.lods=lods.map((x,i)=>{total[i]+=x.length/3*(group==='wheel'||group==='still'?4:1);const a=count<65536?new Uint16Array(x):x;return [push(a),x.length,a.BYTES_PER_ELEMENT]});
+ part.lods=lods.map((x,i)=>{total[i]+=x.length/3*(group==='wheel'||group==='still'?(track===0?2:4):1);const a=count<65536?new Uint16Array(x):x;return [push(a),x.length,a.BYTES_PER_ELEMENT]});
  parts.push(part);console.log(key.padEnd(16),count,'vertices',lods.map(x=>x.length/3).join(' / '),'triangles');
 }
 const pictures={};for(const [role,i] of Object.entries(recipe.pictures)){const im=j.images[i],v=j.bufferViews[im.bufferView];pictures[role]=[push(new Uint8Array(bin.subarray(v.byteOffset||0,(v.byteOffset||0)+v.byteLength))),v.byteLength,im.mimeType]}

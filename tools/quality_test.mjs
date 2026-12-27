@@ -43,7 +43,7 @@ test('phone graphics levels remember separate sizes and leave desktop settings a
  for(const {key} of [light,medium])assert.ok(![full.key,'priekule.kvalitate.videja'].includes(key));
 });
 for(const level of ['light','medium']){
- const {lowest,rate}=pictureSettings[level],phone=known=>pictureQuality(lowest,known,rate);
+ const {lowest,rate}=pictureSettings[level],phone=known=>pictureQuality(lowest,known,rate,false,true);
  test(level+' phone keeps the full picture at 60 fps',()=>{
   const q=phone(.62);assert.equal(q.value,1);
   assert.equal(play(q,pixels(.012),120).changes,0);assert.equal(q.value,1);
@@ -124,7 +124,7 @@ function phone90(need,{level='poor',real=90,told=90,seconds=60,before=60,pace=ev
   let next=1;
   if(pace.due(now,told,at?.spent)){
    const picture=pictureFor(level,pace.shows(told),false,false,false,pace.every);
-   if(!plans.has(picture.key))plans.set(picture.key,pictureQuality(picture.lowest,1,picture.rate));at=plans.get(picture.key);
+   if(!plans.has(picture.key))plans.set(picture.key,pictureQuality(picture.lowest,1,picture.rate,false,true));at=plans.get(picture.key);
    const dt=(now-last)/1000;if(dt<.5)at.frame(dt);
    if(now>before*1000){shown.push(Math.round((now-last)/tick));sizes+=at.value*dt;time+=dt}
    last=now;size=at.value;next=Math.max(1,Math.ceil(need(size)*(.8+.4*random()+(random()<.02?1:0))/tick-1e-6));
@@ -171,6 +171,27 @@ test('the cheapest graphics may get coarser than the others and keep a size of t
  const q=pictureQuality(poor.lowest,1,poor.rate),cost=pixels(.09);let low=1;
  for(let i=0;i<4000;i++){q.frame(cost(q.value));low=Math.min(low,q.value)}
  assert.equal(low,.55)});
+/** A phone of 60 whose graphics chip works on one frame while the next is prepared: a little too much shows as a few late frames a second.
+ * `full` and `rest` are ms of the chip with and without the pixels, `busy` the share of frames for which the processor is late. The town is heavier here and lighter there. */
+function chip(even,{full=14,rest=7,busy=.004,seconds=1200}={}){
+ const {lowest,rate}=pictureSettings.poor,q=pictureQuality(lowest,1,rate,false,even),tick=1000/60;
+ let seed=11,now=0,last=0,done=0,late=0,n=0,sizes=0;const random=()=>(seed=seed*16807%2147483647)/2147483647;
+ while(now<seconds*1000){
+  const dt=now-last;last=now;if(dt)q.frame(dt/1000);
+  if(now>60000){n++;sizes+=q.value;if(dt>1.5*tick)late++}
+  const t=now/1000,town=1+.25*(Math.sin(t/17)*.5+Math.sin(t/41+2)*.3+Math.sin(t/6+4)*.2),ours=3+.6*random()+(random()<busy?30*random():0);
+  done=Math.max(now+ours,done)+(rest+full*q.value**2)*town*(1+.12*(random()+random()-1));
+  now=Math.max(now+tick,Math.ceil(Math.max(now+ours,done-tick)/tick-1e-6)*tick);
+ }
+ return {late:late/n*60,size:sizes/n}; // late frames a second
+}
+test('a phone gives up a little sharpness for the few frames a second that come late',()=>{
+ for(const heavy of [{},{full:12,rest:5}]){
+  const was=chip(false,heavy),is=chip(true,heavy);
+  assert.ok(was.late>1,'without it '+was.late);assert.ok(is.late<was.late*.6,was.late+' '+is.late);assert.ok(is.size>was.size-.08,was.size+' '+is.size)}
+ const strong=chip(true,{full:6,rest:4});assert.equal(strong.size,1)});
+test('it stays sharp where the processor makes them late',()=>{
+ for(const busy of [.03,.05]){const r=chip(true,{full:6,rest:4,busy});assert.ok(r.late>.8,'late '+r.late);assert.ok(r.size>.95,busy+' size '+r.size)}});
 test('contact shadows go before the picture gets coarse and return only once',()=>{
  const on=effectSwitch();
  assert.equal(on(1),true);assert.equal(on(.94),true);

@@ -11,7 +11,7 @@ globalThis.document={createElement:()=>({width:1,height:1,style:{},getContext:pa
 async function game(search){
  globalThis.location={search,hash:'',href:''};globalThis.matchMedia=q=>({matches:/coarse/.test(q),addEventListener(){}});
  const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
-  export {makeCar} from './cars.js';export {specs} from './specs.js';export {farCar,isFar,isFarthest,wholeCars} from './far-car.js';export {homeCar} from './parked.js';export {poor} from './device.js';export {Box3,Vector3} from 'three';export const asked='${search}'`},
+  export {makeCar} from './cars.js';export {roadSpecs as specs} from './specs.js';export {farCar,isFar,isFarthest,wholeCars} from './far-car.js';export {homeCar} from './parked.js';export {poor} from './device.js';export {Box3,Vector3} from 'three';export const asked='${search}'`},
   bundle:true,write:false,format:'esm',platform:'node',target:'es2022',loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary'}});
  return import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 }

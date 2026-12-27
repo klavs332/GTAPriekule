@@ -5,6 +5,40 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.453',date:'27.12.2026.',title:'Salonā savējais motors skaļāks par citiem auto',changes:[
+  ['Salonā dzirdi savu motoru',
+   'Skatā no salona citi auto skan klusāk un dobjāk, kā caur aizvērtiem logiem',
+   'Tavs motors vairs nepieklust, kad kāds brauc cieši aiz tevis']
+ ],tip:'ar C pārslēdz skatu uz salonu un paklausies, kā skaņa mainās.'},
+ {version:'0.452',date:'27.12.2026.',title:'Privāta Vespa ar braucēju brīvajā braukšanā',changes:[
+  ['Vespa Priekulē',
+   'Kopīgajā spēlē vari sastapt gaiši zilu motorolleri ar braucēju ķiverē',
+   'Ar šo Vespa var braukt tikai tās īpašnieks']
+ ]},
+ {version:'0.451',date:'27.12.2026.',title:'Zaļa CM zīme pie vārda',changes:[
+  ['Zaļa CM zīme pie vārda',
+   'Kopienas vadītāju vari atpazīt pēc zaļās CM zīmes pie vārda virs auto, čatā, spēlētāju sarakstos un kartē']
+ ]},
+ {version:'0.450',date:'27.12.2026.',title:'Pauzes josla un iestatījumi ar sadaļām kreisajā pusē',changes:[
+  ['Auto pauzes centrā',
+   'Pauzes apakšā vienuviet ir “Turpināt”, “Opcijas”, “Karte”, “Garāža”, “Melnais saraksts” un “Vēl”. Izvēlies ar bultiņām pa kreisi un pa labi',
+   'Zem “Vēl” atradīsi stāstu, kopspēli, kameru, skaņu un citas darbības',
+   'Konts un saglabātās spēles paliek augšā pa labi. Auto jauda un griezes moments redzami apakšā pa kreisi'],
+  ['Iestatījumi',
+   'Spied “Opcijas” un izvēlies sadaļu kreisajā pusē. Šaurā ekrānā sadaļas ir augšā',
+   'Grafikas līmeni un kadru režīmu vari mainīt ar bultiņām. Oranžais slēdzis rāda, kad ieslēgts pilnekrāns']
+ ],tip:'uzspied auto nosaukumam, lai apskatītu dzinēju un uzlabojumus.'},
+ {version:'0.449',date:'27.12.2026.',title:'Jauna policijas plāksne',changes:[
+  ['Jauna policijas plāksne',
+   'Uzreiz redzams, vai esi aizdomīgs, tiek ziņots vai policija tevi jau meklē',
+   'Kad policija tevi neredz, plāksne skaita sekundes, cik vēl jāslēpjas',
+   'Kad policija tevi redz, plāksne kļūst sarkana, mirgo bākugunis un redzams attālums']
+ ]},
+ {version:'0.448',date:'27.12.2026.',title:'Telefonā mazāk raustīšanās: asums seko katram nokavētam kadram',changes:[
+  ['Telefonā mazāk raustīšanās',
+   'Kad telefons sāk netikt līdzi, bilde uz brīdi kļūst mazliet mazāk asa, lai kadri nekavētos',
+   'Asāka tā atkal kļūst tikai tad, kad telefonam tam pietiek jaudas']
+ ]},
  {version:'0.447',date:'27.12.2026.',title:'Saulrieta izvēlne, oranža ielāde un ātra piekļuve saglabātajām spēlēm',changes:[
   ['Saulriets Priekulē',
    'Sākuma lapā redzi izvēlēto spēli, auto un karjeras progresu. Ar “Turpināt” vari uzreiz atsākt braukšanu',

@@ -10,7 +10,7 @@ export function summary(data){
 }
 
 /** `konts` is account(). `close` leaves the panel. */
-export function accountMenu({konts,notify,close}){
+export function accountMenu({konts,notify,close,scooter}){
  let working=false,sure=false;
  const say=text=>{$('accountSay').textContent=text};
  $('goAccount').hidden=$('nameAccount').hidden=!konts.available;
@@ -27,6 +27,7 @@ export function accountMenu({konts,notify,close}){
    const box=put($('accountChoice'),'div');box.className='save';put(box,'b',title);put(box,'span',summary(data));
    const line=put(box,'div');line.className='actions';put(line,'button','Turpināt ar šo').onclick=()=>run(async()=>{if(!await konts.choose(mine))say('Neizdevās. Pamēģini vēlreiz.')});
   }
+  if(!signed||conflict||!scooter)$('scooterChoice').hidden=true;
   $('accountGuest').hidden=!!email;$('accountSave').hidden=!signed||!!conflict;$('accountLeave').hidden=!email;
   $('accountLeave').textContent=sure?'Iziet un zaudēt nesaglabāto':'Iziet no konta';$('accountLeave').classList.toggle('sure',sure);
   for(const b of $('account').querySelectorAll('button:not([data-close])'))b.disabled=working;
@@ -47,11 +48,18 @@ export function accountMenu({konts,notify,close}){
    if(anew){notify('Konts izveidots, progress saglabāts',3600);close()}
   });
  };
+ if(scooter)$('scooterRide').onclick=()=>run(async()=>{
+  const why=await scooter();if(why)say(why);
+ });
  $('accountForm').onsubmit=e=>{e.preventDefault();enter(false)};
  $('accountNew').onclick=()=>enter(true);
  $('accountGuest').onclick=()=>close();
  $('accountSave').onclick=()=>run(async()=>say(await konts.push()?'Viss ir saglabāts.':konts.conflict?'':'Neizdevās saglabāt. Pamēģini vēlreiz.'));
  $('accountLeave').onclick=()=>run(async()=>{if(await konts.leave(sure))return;sure=true;say('Pēdējais progress kontā nav nonācis.')});
  draw();
- return {draw,open(){sure=false;say('');draw()}};
+ return {draw,async open(){
+  sure=false;say('');draw();
+  $('scooterChoice').hidden=true;
+  if(scooter&&await konts.scooter())$('scooterChoice').hidden=false;
+ }};
 }
