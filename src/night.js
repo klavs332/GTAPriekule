@@ -122,14 +122,17 @@ export function bakeLamps(around=null){
  for(let j=J0;j<=J1;j++){
   const a=j*w+I0,b=j*w+I1+1;data.fill(0,a*DEEP,b*DEEP);glow.fill(0,a,b);best.fill(0,a,b);whole?.fill(0,a,b);
  }
+ // The larger map can put a lamp between samples more than 5 m apart.
+ // Add the rectangular texel's spatial variance to the light footprint.
+ const variance=(sx*sx+sz*sz)/12;
  for(let n=0;n<lampHeads.length;n++){
   const l=lampHeads[n],shade=shades?.[n];
   if(l.o?.down)continue;
-  const tall=Math.max(3,l.o?.height||6),top=half(l.y);
+  const radius=Math.sqrt(Math.max(3,l.o?.height||6)**2+variance),top=half(l.y);
   for(let j=Math.max(J0,Math.floor((l.z-REACH-Z)/sz));j<=Math.min(J1,(l.z+REACH-Z)/sz);j++)
    for(let i=Math.max(I0,Math.floor((l.x-REACH-X)/sx));i<=Math.min(I1,(l.x+REACH-X)/sx);i++){
     const d=Math.hypot(X+(i+.5)*sx-l.x,Z+(j+.5)*sz-l.z);if(d>=REACH)continue;
-    const k=j*w+i,q=d/tall,e=(1-smooth(REACH*.55,REACH-2,d))/(1+q*q*1.05)**2+1e-4;
+    const k=j*w+i,q=d/radius,e=(1-smooth(REACH*.55,REACH-2,d))/(1+q*q*1.05)**2+1e-4;
     if(shade){
      whole[k]+=e;
      if(!shade.open[(j-shade.j0)*shade.w+i-shade.i0])continue; // in the shade of a house

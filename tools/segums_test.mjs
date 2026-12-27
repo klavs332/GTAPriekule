@@ -148,3 +148,46 @@ test('P106 to Bunka and the council car park, on asphalt in both directions',()=
   assert.ok(Math.abs(length-(to===entry?2360:2997))<1,length+' m');
  }
 });
+
+test('P114, all four Gramzda pond circuits and V1214 are driveable both ways',t=>{
+ const route=(via,kind)=>{
+  const at=([x,z])=>({x,z});
+  const p=via.slice(1).flatMap((b,i)=>{
+   const q=G.wayTo(at(via[i]),at(b));
+   assert.ok(q?.length>1,'no road to '+b);
+   return q;
+  });
+  let length=0;
+  for(let i=1;i<p.length;i++){
+   const [a,b]=p[i-1],[u,v]=p[i],d=Math.hypot(u-a,v-b),dir=Math.atan2(u-a,b-v);
+   length+=d;
+   for(let j=0;j<d;j+=2){
+    const x=a+(u-a)*j/d,z=b+(v-b)*j/d,where=x+', '+z;
+    assert.ok(!G.carBlocked(x,z,dir,'golf'),where);
+    assert.equal(G.surface({x,z}).type,kind,where);
+    const h=G.H(x,z),dx=2*Math.sin(dir),dz=-2*Math.cos(dir);
+    const slope=(G.H(x+dx,z+dz)-h)/2;
+    assert.ok(Math.abs(slope)<.17&&Math.abs(slope-(h-G.H(x-dx,z-dz))/2)<.09,where);
+   }
+  }
+  return {p,length};
+ };
+ const exit=[506.01,984.02],entry=[768.99,3126.78],centre=G.places.find(p=>p.name==='Gramzdas centrs').start;
+ for(const reverse of [false,true]){
+  const both=via=>reverse?via.toReversed():via;
+  assert.ok(Math.abs(route(both([exit,entry]),0).length-2455)<1);
+  assert.ok(Math.abs(route(both([exit,centre]),0).length-2956)<1);
+  route(both([[2260,4508],[2440,4463]]),0);
+  // Successive waypoints force the router around the water instead of taking a shortcut.
+  for(const [pond,metres,...loop] of [
+   [[410,2310],849,[266.86,2186.23],[507,2181],[526,2325],[307.62,2342.89]],
+   [[1160,3700],857,[1094.47,3666.09],[1156.02,3584.32],[1286.48,3590.5],[1219.65,3875.11],[1083,3808]],
+   [[1280,4180],1626,[1009.67,4274.38],[1203.07,3942.72],[1341.67,3985.03],[1496,4087],[1536.84,4376.23]],
+   [[952,4110],1167,[928,4282.18],[853,4033],[948.52,3943.54],[1203.07,3942.72],[1009.67,4274.38]]
+  ]){
+   const {p,length}=route(both([...loop,loop[0]]),1);
+   assert.ok(G.onPond(...pond)&&G.inside(...pond,p)&&Math.abs(length-metres)<1,pond+' '+length);
+   t.diagnostic(pond+' '+length.toFixed(1)+' m');
+  }
+ }
+});

@@ -106,9 +106,15 @@ Kartē (**M**) meklē **Bunkas dome pie kultūras nama**, lai atzīmētu mērķi
 
 No Priekules brauc gar lidlauku un Jūrniekiem pa V1211. Aiz vecās kartes malas līdz **14. Purmsāti** ir 2,73 km. Ja brauc uz skolu, kartē nospied **M**, meklē **Mežupes pamatskola** un atzīmē mērķi. Maršruts pa Jauno ielu ved caur rietumu iebrauktuvi līdz pagalmam (2,93 km no tās pašas malas). Ar **15. Mežupes pamatskola** vari sākt tieši uz iebrauktuves. Gar internātu var izbraukt arī uz ziemeļiem.
 
+## Uz Gramzdu
+
+Pa Uzvaras ielu izbrauc no Priekules un seko P114 zīmēm. No norādes **Gramzda 2,5** līdz Skolas ielas sākumam ir 2455 m, līdz centra startam pie tautas nama 2956 m. Tālāk pa Skolas ielu aiz baznīcas nogriezies pa kreisi uz Aizvīķiem. Lielais karjers būs ceļa kreisajā pusē. Ap to var apbraukt 1626 m garu grants loku. Blakus ir mazais karjers (1167 m) un meža dīķis (857 m).
+
+Spied **M** un izvēlies **Gramzdas centrs**, **Gramzdas karjers** vai **Trekņu dzirnavu dīķis**. Pie dzirnavu dīķa var nokļūt arī pirms ciema, nogriežoties pa labi no P114. Lokam ap to ir 849 m. Visi četri loki braucami abos virzienos. Adresi vari meklēt arī kā **Gramzda Meza 3**.
+
 ## Sāc pie konkrētas mājas
 
-Spied **M**, ieraksti ielu un numuru, piemēram, **Aizputes 16**, un spied **Enter** vai bultiņu blakus meklētājam. Var rakstīt bez garumzīmēm. Spēle pazīst 1054 atšķirīgas adreses (520 Priekulē, 493 Vaiņodē, 22 Bunkā un 19 Purmsātos) no OpenStreetMap un VZD. Lai atrastu Dārza ielu Purmsātos, raksti **Purmsati Darza 8**. Tirkīza atzīme mazajā kartē rāda meklēto ēku. Vēlreiz atverot karti, redzēsi šo vietu tuvplānā. Spēle novieto auto uz tuvumā esoša ceļa. Pie dažām mājām piebraucamais ceļš datos trūkst. Priekulē pārbaudītajos startos lielākais attālums līdz ēkas centram ir ap 175 m.
+Spied **M**, ieraksti ielu un numuru, piemēram, **Aizputes 16**, un spied **Enter** vai bultiņu blakus meklētājam. Var rakstīt bez garumzīmēm. Spēle pazīst 1098 atšķirīgas adreses (520 Priekulē, 493 Vaiņodē, 22 Bunkā, 19 Purmsātos un 44 Gramzdā) no OpenStreetMap un VZD. Lai atrastu Dārza ielu Purmsātos, raksti **Purmsati Darza 8**. Tirkīza atzīme mazajā kartē rāda meklēto ēku. Vēlreiz atverot karti, redzēsi šo vietu tuvplānā. Spēle novieto auto uz tuvumā esoša ceļa. Pie dažām mājām piebraucamais ceļš datos trūkst. Priekulē pārbaudītajos startos lielākais attālums līdz ēkas centram ir ap 175 m.
 
 ## Salīdzini ar īsto Priekuli
 
