@@ -9,7 +9,6 @@ import {dimensions} from './vehicle-dimensions.js';
 import {H} from './height.js';
 import {garage,carSteps} from './cars.js';
 import {gradual,left} from './steps.js';
-import {forgetFar,standFar,standNear} from './parked-far.js';
 import * as K from './surfaces.js';
 import {row as richRow} from './workshop-parts.js';
 // The garages by the paint shop: the building with its four doors, its glazed doors and the cars behind them.
@@ -163,7 +162,7 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
  let extra=null,outside=null,inside=null,lit=null,opening=null,index=-1,stock=[],queue=[];
  const keyOf=o=>o.kind+','+o.color+','+(o.livery||'')+','+o.neon+','+(o.height||0)+','+(o.rims||0)+','+(o.kit||'')+','+(o.rimStyle||'')+','+(o.rimColor||'')+','+(o.offset||0)+','+(o.rearOffset??o.offset??0),fresh=o=>{const m=models.get(o.kind);return m?.key===keyOf(o)?m:null};
  let making=null; // the car being built, {key,o,work}
- function drop(kind){const m=models.get(kind);m.auto.group.removeFromParent();forgetFar(m.auto);m.auto.dispose();models.delete(kind)}
+ function drop(kind){const m=models.get(kind);m.auto.group.removeFromParent();m.auto.dispose();models.delete(kind)}
  /** The model of this car, built if there is none, for `ms` at a time. Tells whether that is done. */
  function build(o,ms=Infinity){
   if(fresh(o)||!available(o.kind,true))return true;
@@ -197,7 +196,7 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
  /** Puts a model that is ready into its place, or takes it out of the scene. Tells which one stands there. */
  function stand(o,u,seen,was){
   const m=o&&seen&&fresh(o),auto=m&&there(m,'town')?m.auto:null;
-  if(was&&was!==auto&&was.group.parent===group&&!cars.some((c,i)=>c===was&&middle(i)!==u)){group.remove(was.group);standNear(was)}
+  if(was&&was!==auto&&was.group.parent===group&&!cars.some((c,i)=>c===was&&middle(i)!==u))group.remove(was.group);
   if(!auto)return null;
   auto.group.visible=true;
   const at=[u,o.nose].join();
@@ -249,7 +248,7 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
    next.forEach((o,i)=>{list[i]=o});
    lineup();
    for(const o of next){const m=o&&fresh(o);if(m)m.auto.rust.value=o.rust||0;else if(o&&models.has(o.kind))drop(o.kind)}
-   for(let i=0;i<count;i++)if(cars[i]&&(!list[i]||list[i].away||fresh(list[i])?.auto!==cars[i])){group.remove(cars[i].group);standNear(cars[i]);cars[i]=null}
+   for(let i=0;i<count;i++)if(cars[i]&&(!list[i]||list[i].away||fresh(list[i])?.auto!==cars[i])){group.remove(cars[i].group);cars[i]=null}
    const text=JSON.stringify(next.map(o=>o&&[o.kind,o.away,o.here]).concat(labels));if(text!==drawn){drawn=text;write(next,labels)}
   },
   now(i){const o=list[i];if(o&&!o.away)build(o)},
@@ -267,7 +266,6 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
    const near=Math.hypot(shop.x-x,shop.z-z);if(opening?.())opening=null;
    const seen=index<0&&near<SHOWN&&local(shop,x,z)[1]<back;
    settle(seen);
-   if(seen)for(const a of new Set([...cars,outside]))if(a)standFar(a,x,z,prepare,!!api.shot||!!api.hold);
    if(near<45&&stock.length)preload();
    if(index>=0&&(api.wide||api.depart))return;
    if(near>SEEN){if(near>FAR){making=null;for(const kind of [...models.keys()])drop(kind)}return}

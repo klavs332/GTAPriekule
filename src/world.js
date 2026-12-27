@@ -51,7 +51,6 @@ import {raceRings} from './race-rings.js';
 import {PART,picturesIn} from './strips.js';
 import {firstDraws} from './first-draws.js';
 import {farCar} from './far-car.js';
-import {oneCar} from './one-car.js';
 import {streetFigure} from './street-folk.js';
 import {workshops} from './workshops.js';
 import {kings} from './places.js';
@@ -310,7 +309,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  /** The glass that can break and the scratches are part of the shaders, so they come with the car. */
  function build(kind){return later(()=>atOnce(parts(kind)))}
- function*parts(kind,look=lookOf(kind)){const auto=yield*carSteps(kind,look);yield;scuffPaint(auto.chassis);const glass=breakableGlass(auto,sizeOf({kind}),kind);if(!basicView&&kind!=='getz'){auto.one=oneCar(auto);if(auto.one)yield*auto.one.steps()}return {auto,glass}}
+ function*parts(kind,look=lookOf(kind)){const auto=yield*carSteps(kind,look);yield;scuffPaint(auto.chassis);return {auto,glass:breakableGlass(auto,sizeOf({kind}),kind)}}
  /**
   * The new car is his at once. During play the old one is still seen in its place until the shaders of the new one are there:
   * drawn without them the picture stood still, up to five seconds. `change` is null or {old,made}.
@@ -622,7 +621,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const leaping=leap.step(real,car,!!fall||reducedMotion||!!reel||inspecting||services.boxes.filming),under=fall?null:sinking(car),behind=backward&&!fall&&!leaping&&!under&&!reel&&!inspecting&&!services.boxes.filming,inside=!!reel||(cockpit()&&!fall||!!fall&&accident.within)&&!leaping&&!under&&!behind; // it is seen from outside as it goes down
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   camera.aspect=shape;
-  if(Math.abs(speed)>1&&!spared)watch(apple&&quality.capped?1/60:real*half,shows,touch?undefined:quality.room); // an iPhone that saves its battery shows 30, whatever is drawn
+  if(Math.abs(speed)>1&&!spared)watch(apple&&quality.capped?1/60:real*half,shows); // an iPhone that saves its battery shows 30, whatever is drawn
   if(Math.abs(speed)>1)climb(real,half===1&&quality.value>.98&&farther.value===1);
   const driving=budget&&real>0&&real<.25&&Math.abs(speed)>1&&!reel&&!inspecting&&!staged;
   const measure=driving&&timer&&!perf.on;
@@ -675,7 +674,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // The wheels keep the same clock as the tumble. Once airborne the Getz
   // stops throwing snow and casting a pair of upright beams on the road.
   const rolling=fall&&!fall.upright;
-  auto.update(fall?.elapsed??dt,rolling?Math.abs(speed):speed,steer,braking&&!rolling,inside&&!reel?.outside,car.spin,rolling?0:lampGlass(),car.engine?.rpm,car.spinRear);if(!change)auto.one?.update(dt);
+  auto.update(fall?.elapsed??dt,rolling?Math.abs(speed):speed,steer,braking&&!rolling,inside&&!reel?.outside,car.spin,rolling?0:lampGlass(),car.engine?.rpm,car.spinRear);
   if(air||under)marks.reset();
   else if(!fall)marks.add(car,auto,type,dt);
   else if(fall.upright)marks.add({...car,slip:fall.slide*.24,phys:null},auto,type,dt); // four furrows in the gravel

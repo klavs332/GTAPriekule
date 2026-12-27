@@ -485,9 +485,8 @@ function*finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,s
  }
  const fit=rimSize(wheels);
  /** Rims some inches bigger or smaller in a tyre as much thinner or thicker: the wheel and the car stay as tall as they were. */
- let custom=false,fitted=0,worn='0,,,0,0';cabin.userData.cabin=true;
+ let custom=false;
  function rims(level=0,style,color,offset,rearOffset){
-  const now=[level||0,style||'',color||'',offset||0,rearOffset??offset??0].join();if(now!==worn){worn=now;fitted++}
   custom=fit(Number.isInteger(level)?clamp(level,-INCHES,INCHES):0,style,color,offset,rearOffset);
  }
  function update(dt,speed,steering,braking,cockpitMode=false,wheelspin=0,headlights=.1,revs,otherSpin=0){
@@ -518,7 +517,7 @@ function*finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,s
   dash.needles[1].rotation.z=2.34-4.68*Math.min(1,kmh/spec.dial);
  }
  update(0,0,0,false,false);
- return {group,chassis,paint,street,wheels,lean,update,rideOf,rims,/** How often the wheels were changed, for one-car.js. */get fitted(){return fitted},
+ return {group,chassis,paint,street,wheels,lean,update,rideOf,rims,
   /** Looks for the lowest point ahead of the first raise() below zero, a small step at a time. */
   *measure(){ride.under??=yield*underside(chassis,dash?.group)},
   /** Moves the coilovers to a level, slowly or `now`. */

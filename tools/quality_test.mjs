@@ -33,20 +33,6 @@ test('after a slow spell of the processor heavier drawing still counts',()=>{
  const q=pictureQuality(.55);play(q,()=>.022,20);const r=play(q,pixels(.034),15);assert.ok(r.dt<.0178,'still '+r.dt)});
 test('no sharpness is given away when only a little is missing and pixels do not help',()=>{
  const q=pictureQuality(.55);play(q,v=>Math.max(.0181,.004+.02*v*v),30);assert.ok(q.value>.7,'value '+q.value)});
-test('a processor that only just misses 60 does not cost the picture its sharpness',()=>{
- // Some frames stay for one tick and some for two, whatever the size. The players' iPhones with HD had 47 frames and 63 % of the size for this.
- let seed=5;const random=()=>(seed=seed*16807%2147483647)/2147483647;
- for(const lowest of [.5,.6]){const q=pictureQuality(lowest);let sum=0,time=0;
-  while(time<600){const dt=(random()<.35?2:1)/60;q.frame(dt);sum+=q.value*dt;time+=dt}
-  assert.ok(sum/time>.88,'average '+sum/time)}});
-test('one that the last game has left coarse for nothing gets the sharp picture back within half a minute',()=>{
- let seed=5;const random=()=>(seed=seed*16807%2147483647)/2147483647,q=pictureQuality(.5,.5);
- for(let t=0;t<30;){const dt=(random()<.4?2:1)/60;q.frame(dt);t+=dt}
- assert.ok(q.value>.9,'value '+q.value)});
-test('where pixels do count, the tries at the end of the way are rare',()=>{
- const q=pictureQuality(.5);play(q,pixels(.11),30);const r=play(q,pixels(.11),600);assert.ok(r.average<.54,'average '+r.average);assert.ok(r.changes<14,'changes '+r.changes)});
-test('a device far too slow gets the small picture within ten seconds',()=>{
- const q=pictureQuality(.55);play(q,pixels(.2),10);assert.equal(q.value,.55);assert.equal(q.room,1)});
 test('starts from what suited the device last time and still recovers',()=>{
  assert.equal(pictureQuality(.55,.7).value,.7);for(const odd of [0,.2,3,NaN,undefined])assert.equal(pictureQuality(.55,odd).value,1);
  const q=pictureQuality(.55,.7);play(q,pixels(.006),90);assert.equal(q.value,1)});

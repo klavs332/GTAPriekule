@@ -401,7 +401,7 @@ function stand(x,z,height,sample){
 function grove(trees,trunks){
   const random = seeded();
   // Each type has its own meshes, so the three groups can move independently.
-  const groups=Array.from({length:3},(_,id)=>({id,cells:new Map(),meshes:[],generation:0})),cellSize=100;
+  const groups=Array.from({length:3},()=>({cells:new Map(),meshes:[],generation:0})),cellSize=100;
   const groupOf=type=>groups[type%groups.length];
   const kindOf=new Uint8Array(trees.length);
   const key = (i,j) => i * 1000 + j;
@@ -497,18 +497,17 @@ export function treesAhead(trees,trunks){
 }
 export function vegetation(scene, trees, trunks, renderer=null, simple=null, plan=grove(trees,trunks)) {
   const {groups,groupOf,cellSize,key,packed,dirty,matrix}=plan;
-  const halves=[]; // half the width of the picture of each type
   const batches=[],room=plan.room?plan.room():crowds(trees,plan.kindOf,variants);
   // The last level is gone at its reach.
   const limits=simple?[135]:ends;
-  function add(mesh,group=groupOf(batches.length%variants)){
+  function add(mesh){
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*3),3);
     mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
     mesh.name='Priekule · koki';
     mesh.count=0;
     scene.add(mesh);
-    group.meshes.push(mesh);batches.push(mesh);
+    groupOf(batches.length%variants).meshes.push(mesh);batches.push(mesh);
   }
   if(simple){
     kinds.forEach((kind,type)=>{
@@ -520,7 +519,6 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null, pla
     // The same for every tree of a mesh.
     const constant=(...v)=>new THREE.InstancedBufferAttribute(new Float32Array(v),v.length,false,1e6);
     const pairs=kinds.map((_,type)=>treeShapes(type)),shapes=[0,1].map(lod=>pairs.map(p=>p[lod])),target=portraits(renderer,shapes[0],leaves,bark);
-    for(const g of shapes[0])halves.push(g.userData.half);
     const solid=shapeMaterial(leaves,bark),flat=plateMaterial(target);
     // Seen from the contact shadows in post.js a crown of thin twigs is a dark cave, and black would be all in it. So they
     // are drawn right after those shadows, before the blur of speed, and blended: all are of one colour, so their order does not matter.
@@ -528,34 +526,24 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null, pla
     const solidShadow=shadowOf('tree shape',shader=>{shader.vertexShader='attribute vec4 look;varying float wood;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n wood=step(1.5,look.x);'+growth)},
       {head:'varying float wood;\n',body:'if(wood<.5&&texture2D(map,vMapUv,-.5).a<.40)discard;'});
     const flatShadow=shadowOf('tree picture',plateVertex(true),{head:'varying vec4 sides;\n',body:'if(texture2D(map,sides.xy).a<.40)discard;'});
-    // Far away every tree is the same upright picture, and only the number of its type differs. So one mesh draws all types of a group
-    // that share a material: at most three in summer, where there was one for each type.
-    const plates=new Map();
     for(let lod=0;lod<3;lod++)for(let type=0;type<variants;type++){
-      const bare=festive&&!!twigs[kinds[type].leaf],group=groupOf(type),key=group.id+(bare?' bare':'');
-      if(lod===2&&plates.has(key)){batches.push(plates.get(key));continue}
-      const geometry=lod<2?shapes[lod][type]:new THREE.BufferGeometry();
-      let places=lod<2?room(type,limits[lod]+BLEND/2+SPARE):0;
+      const geometry=lod<2?shapes[lod][type]:new THREE.BufferGeometry(),bare=festive&&!!twigs[kinds[type].leaf];
       if(lod===2){
         geometry.setAttribute('position',new THREE.Float32BufferAttribute([-1,0,0,1,0,0,1,1,0,-1,1,0],3));
         geometry.setAttribute('normal',new THREE.Float32BufferAttribute([0,1,0,0,1,0,0,1,0,0,1,0],3));
         geometry.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));
-        geometry.setIndex([0,1,2,0,2,3]);
-        for(let other=0;other<variants;other++)if(groupOf(other)===group&&(festive&&!!twigs[kinds[other].leaf])===bare)places+=room(other,limits[2]+BLEND/2+SPARE);
-        geometry.setAttribute('plate',new THREE.InstancedBufferAttribute(new Float32Array(places*2),2));
-        geometry.attributes.plate.setUsage(THREE.DynamicDrawUsage);
+        geometry.setIndex([0,1,2,0,2,3]);geometry.setAttribute('plate',constant(type,shapes[0][type].userData.half));
       }
       const from=lod?limits[lod-1]:-2*BLEND,to=limits[lod];
       geometry.setAttribute('span',constant(from-BLEND/2,from,to,to+BLEND/2));
-      const mesh=new THREE.InstancedMesh(geometry,!bare?lod<2?solid:flat:lod<2?[solid,thin]:thinFlat,places);
+      const mesh=new THREE.InstancedMesh(geometry,!bare?lod<2?solid:flat:lod<2?[solid,thin]:thinFlat,room(type,limits[lod]+BLEND/2+SPARE));
       if(bare)mesh.renderOrder=1.62-lod*.01; // from far to near
       mesh.customDepthMaterial=lod<2?solidShadow:flatShadow;
       // Distant billboards turn in the shader and cover the whole neighbourhood.
       if(lod===2)mesh.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e5);
       mesh.castShadow=lod!==1; // the middle ones stand beyond the town map, and the far map takes them anyway
       mesh.receiveShadow=lod===0||lod===1&&!light;
-      if(lod===2)plates.set(key,mesh);
-      add(mesh,group);
+      add(mesh);
     }
   }
   // Bound the detailed trees as a group for each camera (including the sun).
@@ -598,7 +586,6 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null, pla
             for(let k=0;k<16;k++)to[at+k]=from[k];
             tint[rgb]=tree.tint.r;tint[rgb+1]=tree.tint.g;tint[rgb+2]=tree.tint.b;
           }
-          if(lod===2){const {array}=mesh.geometry.attributes.plate;array[mesh.count*2]=tree.type;array[mesh.count*2+1]=halves[tree.type]}
           mesh.count++;
         }
       }
@@ -611,8 +598,7 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null, pla
         mesh.boundingSphere.makeEmpty();
         for(let i=0;i<mesh.count;i++)includeTree(mesh,i);
       }
-      const {plate}=mesh.geometry.attributes;
-      for (const attr of plate?[mesh.instanceMatrix,mesh.instanceColor,plate]:[mesh.instanceMatrix,mesh.instanceColor]) {
+      for (const attr of [mesh.instanceMatrix,mesh.instanceColor]) {
         attr.clearUpdateRanges();
         attr.addUpdateRange(0,mesh.count*attr.itemSize);
         attr.needsUpdate = true;
