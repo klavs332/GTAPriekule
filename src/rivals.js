@@ -173,11 +173,11 @@ const guest=b=>!b.tune;
 /**
  * Everyone who starts in this race against the player's car as it is now, `spec`: the bosses as they are, the strangers in
  * cars that are about as quick, each with `kind`, `tune` and the tyres in `tune`. `turn` is how often the race has been won: after
- * every win they choose again. With `alike` they have his driven wheels and his horsepower, too. The same figures always give the same list. In a drift contest nobody comes without rear-wheel drive.
+ * every win they choose again. With `alike` they have his driven wheels and his horsepower, too. The same figures always give the same list. In a drift contest nobody comes without rear-wheel drive. To the radars nobody brings the Civic: Gatis wanted it out.
  */
 export function lineup(id,spec=specs.bmw,{snow=winter,turn=0}={}){
  const e=events.find(e=>e.id===id),all=rivals(id),guests=all.filter(guest);
- const cars=e.alike?twins(id,guests.length,spec,{snow,turn}):field(id,guests.map(b=>b.kind),spec,{drag:!!e.drag,snow,turn,only:e.drift?s=>s.drive==='rear'&&!s.coupling:null});
+ const cars=e.alike?twins(id,guests.length,spec,{snow,turn}):field(id,guests.map(b=>b.kind),spec,{drag:!!e.drag,snow,turn,only:e.drift?s=>s.drive==='rear'&&!s.coupling:trapped.includes(e)?s=>s!==specs.civic:null});
  return all.map(b=>{const i=guests.indexOf(b);return b.street?owner(b,spec,snow):i<0?b:{...b,kind:cars[i].kind,tune:cars[i].tune,equal:true}});
 }
 /** Somebody from beside the road in his own car, on the same kind of tyres as the player. */
