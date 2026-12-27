@@ -50,6 +50,10 @@ export function temporal({shader,paint,image,depth}){
  return {
   resolve,
   prepare(w,h){
+   // A change of internal scale invalidates the samples, not their storage.
+   step=0;
+   if(frames.length&&outputSize.value.x===w&&outputSize.value.y===h)return;
+   for(const f of frames)f.dispose();
    outputSize.value.set(w,h);
    frames=[0,1].map(()=>new T.WebGLRenderTarget(w,h,{depthBuffer:false,type:T.HalfFloatType}));
   },

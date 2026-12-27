@@ -97,13 +97,14 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
   }`);
  const halve=shader({image},`uniform highp sampler2D image;
   void main(){gl_FragColor=texelFetch(image,ivec2(gl_FragCoord.xy)*2,0);}`);
- // For three slices through each point the highest things on both sides are found. What they leave open of
+ // For each slice through a point the highest things on both sides are found. What they leave open of
  // the sky, weighed by the angle to the surface, is the light that arrives. Open ground stays at exactly 1.
- const look=shader({near0:near[0],near1:near[1],near2:near[2],whole,lens:view,shift,image},`uniform vec2 shift;
+ const slices={value:5};
+ const look=shader({slices,near0:near[0],near1:near[1],near2:near[2],whole,lens:view,shift,image},`uniform vec2 shift;
   uniform highp sampler2D near0,near1,near2;uniform vec2 whole;${common}
   ${plus?`// One diffuse bounce from nearby surfaces, using the same samples as the
   // horizon search. The sky and the cabin outline were excluded by flatten().
-  uniform sampler2D image;
+  uniform int slices;uniform sampler2D image;
   vec3 bounce(vec3 delta,vec3 normal,float distance_,vec2 pixel){
    float cosine=dot(normal,delta)/max(.001,distance_);
    if(cosine<.06||distance_>=2.6)return vec3(0.);
@@ -163,7 +164,7 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
    }
    // Slices along the view weigh more than those across it, so a point can come out above 1. Room for that until it is smoothed.
    gl_FragColor=vec4(min(1.,open/float(SLICES)*.75),${plus?'spill*(1.-smoothstep(24.,48.,far))/float(SLICES)':'pack(far),1.'});
-  }`,{defines:{SLICES:plus?5:3,STEPS:plus?8:6}});
+  }`,{defines:{SLICES:plus?'slices':3,STEPS:plus?8:6}});
  // Along the surface itself: a road seen at a grazing angle is smoothed as well as a wall.
  // In Ultra+ the other three channels carry reflected light. Read the
  // matching depth directly from the first level instead of packing it again.
@@ -336,7 +337,7 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
  const away=new T.Vector3(),ahead=new T.Vector3();
  return {
   /** Its shade is multiplied onto the town with this. */
-  multiply,finish,
+  multiply,finish,slices,
   /** Compile them for this one: programs differ between the screen and textures. */
   get sample(){return half[0]},
   materials:[flatten,halve,look,smooth,bright,spread,widen,gaps,draw],

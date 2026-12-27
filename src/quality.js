@@ -91,10 +91,11 @@ export function evenPace(last=false){
 const WINDOW=60;
 /** `lowest` is the smallest share of the full width and height, 0..1, `known` what suited this device last time,
  * `rate` the frames a second to aim at. */
-export function pictureQuality(lowest,known=1,rate=60){
+export function pictureQuality(lowest,known=1,rate=60,guarded=false){
  const aim=1/rate,slow=aim*1.068,smooth=aim*1.032;
  let value=known>=lowest&&known<1?known:1,times=[];
  let pause=20,rest=value<1?pause:0,raised=Infinity;  // seconds until a sharper picture may be tried, and since it was
+ let deferred=false; // only spare one window if the same burst keeps happening
  let start=null,bottom=0;              // where the present way down began, and seconds spent at the end of it
  let steps=[];                         // [size, mean] before each step of that way
  let useless=null;                     // fewer pixels did not help: {mean, left}
@@ -108,13 +109,20 @@ export function pictureQuality(lowest,known=1,rate=60){
   frame(dt){
    times.push(dt);if(times.length<WINDOW)return false;
    const total=times.reduce((a,b)=>a+b,0);
+   // Ultra+ can already have shed enough work with cheaper shadows and reflections.
+   // Avoid reallocating the scene for a burst that ended within this window.
+   let settled=guarded;
+   if(guarded)for(let i=WINDOW-12;i<WINDOW;i++)if(times[i]>slow){settled=false;break}
    // A few long frames are streets being prepared. Fewer pixels would not help them.
    const usual=times.sort((a,b)=>a-b).slice(0,-3),mean=usual.reduce((a,b)=>a+b,0)/usual.length,middle=times[WINDOW>>1];
+   const brief=settled&&times[WINDOW-16]<=slow&&mean>slow;
+   const defer=brief&&!deferred;
+   deferred=brief;
    times=[];rest-=total;raised+=total;
    if(useless&&((useless.left-=total)<0||mean>useless.mean*1.15))useless=null;
    const before=value;
    if(mean>slow){
-    if(useless)return false;
+    if(useless||defer)return false;
     if(value>lowest){
      start??={value,mean,middle};bottom=0;
      // Close to the goal two steps without any gain are enough to know that pixels are not the reason.

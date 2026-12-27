@@ -94,6 +94,7 @@ import {driftWalls} from './drift-walls.js';
 import {driftCrowd} from './drift-crowd.js';
 import {speedEnvelope,speedView} from './speed-view.js';
 import {looker} from './look.js';
+import {frameBudget,gpuSample} from './frame-budget.js';
 import {streetMirror} from './street-mirror.js';
 import {cabinMask} from './cabin-mask.js';
 import {CABIN,LENS,ROAD,headMovement,lensAt,lookDown,onScreen,sharper,wideShare} from './view-fit.js';
@@ -390,17 +391,20 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let sway=0;
  const heavy=()=>{rememberSlow();onHeavy()},watch=ultra?slowWatch(heavy,.024):!light||touch&&!poor?slowWatch(heavy):()=>{};
  let spared=false; // the player has asked for fewer pictures, so they do not mean a slow computer
+ const timer=plus&&!basicView?gpuSample(renderer.getContext()):null;
+ let budget;
  let sizeKey,quality,effects,farther,shows=0; // shows: how many frames a second the screen is known to show
  let roomy=clear; // the cheapest graphics with time for a clear picture: a good chip, or only 30 frames to show
  let half=1;const paces=new Map(); // half: the share of 60 frames that a phone means to show, paces: what it has found out about each pace of its screen
  /** `screen` is how many frames a second the screen shows, when the player wants them all, or CALM for few. Otherwise 0. `every`: see pictureFor(). */
  function aim(screen=0,every=1){
   const known=pictureFor(poor?'poor':level,screen,ultra,!touch,plus,every),{rate}=known;roomy=clear||touch&&poor&&rate<=36;
+  if(plus){budget=frameBudget(rate);timer?.rest()}
   const key=known.key+(crisp||clear?'.asais':''),lowest=known.lowest*(crisp?1.5/CRISP:roomy?.75:1);spared=screen===CALM;
   let own=touch&&paces.get(key);
   if(!own){
    let known;try{known=Number(localStorage.getItem(key))||1}catch{}
-   paces.set(key,own={quality:pictureQuality(lowest,known,rate),farther:viewShare(Math.min(rate,60))});
+   paces.set(key,own={quality:pictureQuality(lowest,known,rate,plus),farther:viewShare(Math.min(rate,60))});
   }
   sizeKey=key;({quality,farther}=own);sight.goal=farther.value;half=touch?Math.min(1,rate/60):1;
   if(!touch||!effects)effects=effectSwitch(plus?.68:.9);
@@ -428,7 +432,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const finer=ultra?sharper(shape,seat.curve):1;
   const ratio=Math.min(scale*finer,pick(poor?roomy?CLEAR:1.25:crisp?CRISP:1.5,2,1.65,2),Math.sqrt(pick(touch?poor?roomy?850000:480000:crisp?1100000:900000:poor?700000:1200000,touch?1200000:1700000,2350000,finer>1?10400000:8400000)/(width*height)));
   post.scale=post.reconstruct?quality.value:1;
-  renderer.setDrawingBufferSize(width,height,post.reconstruct?ratio:ratio*quality.value); // both at once: each on its own makes the picture anew
+  // An internal scale change with TAA leaves the display buffer intact.
+  if(!post.reconstruct||renderer.getPixelRatio()!==ratio||canvas.width!==Math.floor(width*ratio)||canvas.height!==Math.floor(height*ratio))
+   renderer.setDrawingBufferSize(width,height,post.reconstruct?ratio:ratio*quality.value);
   tall=post.scale*renderer.domElement.height;
   camera.aspect=shape;camera.updateProjectionMatrix();
  }
@@ -600,6 +606,14 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   camera.aspect=shape;
   if(Math.abs(speed)>1&&!spared)watch(apple&&quality.capped?1/60:real*half,shows); // an iPhone that saves its battery shows 30, whatever is drawn
   if(Math.abs(speed)>1)climb(real,every===1&&quality.value>.98&&farther.value===1);
+  const driving=budget&&real>0&&real<.25&&Math.abs(speed)>1&&!reel&&!inspecting&&!staged;
+  const measure=driving&&timer&&!perf.on;
+  if(budget){
+   if(!measure)timer?.rest();
+   if(driving)budget.frame(real,measure?timer.read():0,quality.value===1);
+   else budget.rest();
+   post.shadowSlices=budget.slices;
+  }
   if(dt>0&&Math.abs(speed)>1&&farther.frame(real,quality.spent))sight.goal=farther.value;
   if(dt>0&&Math.abs(speed)>1&&quality.frame(real)){
    perf.event('izšķirtspēja',quality.value.toFixed(2));post.enable(effects(quality.value));resize();land.grass(quality.value);
@@ -756,12 +770,15 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   rain(dt,camera,tall,car,others);lawn(camera,x,z);
   if(studio)return studio.draw(shape);
   if(basicView)return renderer.render(scene,camera);
-  perf.to('ūdens spogulis');water.reflect(renderer,scene,camera,dt);perf.to('zīmēšana');
-  mask(inside&&post.masks);
-  // From the driver's seat a phone goes without the blur: little of it is seen there, and the car can be drawn first.
-  speedFx.render(renderer,camera,filmed||staged||inside&&level!=='full'?0:envelope.blur,dir+car.slip+(behind?Math.PI:0),behind?-pitch:pitch,body,auto.cabinGroup);
-  mask(false);
-  perf.to('slapja iela');if(mirrored)mirrored(body,dt,inside);else if(inspecting&&!staged&&!change)reflectStreet();
+  if(measure)timer.begin();
+  try{
+   perf.to('ūdens spogulis');water.reflect(renderer,scene,camera,dt);perf.to('zīmēšana');
+   mask(inside&&post.masks);
+   // From the driver's seat a phone goes without the blur: little of it is seen there, and the car can be drawn first.
+   speedFx.render(renderer,camera,filmed||staged||inside&&level!=='full'?0:envelope.blur,dir+car.slip+(behind?Math.PI:0),behind?-pitch:pitch,body,auto.cabinGroup);
+   mask(false);
+   perf.to('slapja iela');if(mirrored)mirrored(body,dt,inside,budget?.reflectionDelay);else if(inspecting&&!staged&&!change)reflectStreet();
+  }finally{if(measure)timer.end()}
   // A shader built on the way stays too: thrown away with a piece of the ground, it would stop him again at the next visit.
   const {length}=renderer.info.programs;if(length!==held){prepare.keep();held=length}
  }

@@ -112,16 +112,23 @@ export function streetMirror(renderer,scene){
   streetFrom.value[1].copy(streetFrom.value[0]);streetFrom.value[0].copy(from);
   streetUniforms.streetNow.value=now.texture;streetUniforms.streetWas.value=was.texture;
  }
- return (body,dt=0,inside=false)=>{
-  const {position:p}=body,known=streetFrom.value[0];
-  if(!streetUniforms.streetOn.value||Math.hypot(p.x-known.x,p.z-known.z)>25||Math.abs(sky.hour-hour)>.4){
+ let lastX=0,lastZ=0;
+ return (body,dt=0,inside=false,interval=EVERY)=>{
+  const {position:p}=body,known=streetFrom.value[0],distance=Math.hypot(p.x-known.x,p.z-known.z);
+  // A fast car can travel over 25 m while the two cubes are being drawn.
+  // Only a jump between frames should force six views at once in Ultra+.
+  const jumped=plus?Math.hypot(p.x-lastX,p.z-lastZ)>25:distance>25;
+  lastX=p.x;lastZ=p.z;
+  if(!streetUniforms.streetOn.value||jumped||Math.abs(sky.hour-hour)>.4){
    // Just set down here, or at another time of day: all six at once.
    hour=sky.hour;
    start(body);for(let k=0;k<6;k++)shoot(k);
    swap();streetUniforms.streetOn.value=1;streetUniforms.streetOlder.value=older=0;start(body);return;
   }
   // A parked car sees hardly anything change.
-  wait+=dt;if(wait<(Math.hypot(p.x-known.x,p.z-known.z)<.02?.12:inside?SEATED:EVERY))return;
+  if(inside)interval=Math.max(SEATED,interval);
+  if(plus&&distance>12)interval=Math.min(interval,EVERY); // catch up at speed
+  wait+=dt;if(wait<(distance<.02?.12:interval))return;
   wait=0;
   shoot(side++);
   older=Math.max(0,older-1/6);
