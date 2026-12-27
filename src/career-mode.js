@@ -1167,7 +1167,7 @@ export function careerMode(host){
     return 0;
    }
    life.corrode(car.kind,Math.abs(car.speed)*dt,winter);
-   life.hurt(car.kind,car.blows);
+   life.hurt(car.kind,car.blows,car.leap);
    if(life.step(dt,car.kind,car.engine,car.speed).length)rotted=true;life.hit(car.kind,struck);
    if(own())car.spec=life.spec(car.kind); // the same object until a fault can be felt
    if(empty===false&&own()?.fuel<=0){fit();notify('Bāka tukša! Čunčini līdz uzpildei',5200)}

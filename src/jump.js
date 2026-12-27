@@ -26,6 +26,10 @@ function balance(a,dt,input){
  const goal=input.forward===undefined?0:brake?-DIVE*brake:LIFT*gas-DROOP*(1-gas);
  a.turn+=((goal-a.pitch)*PULL-a.turn*CALM)*dt;a.pitch+=a.turn*dt;
 }
+// Keep the closing speed at touchdown separate from earlier bumps in the same frame.
+function landed(c,a,impact){
+ c.leap={metres:Math.hypot(c.x-a.from[0],c.z-a.from[1]),time:a.time,impact:Math.max(0,impact)};
+}
 // Sprung mass above each axle on the Vecpils crest. At rest the spring carries
 // its share of gravity. At full droop the wheel leaves the dirt and can no
 // longer pull the body down. A rising road compresses the damper faster.
@@ -48,15 +52,17 @@ function crestRide(c,a,dt,nose,tail,input){
  // body is opposite at the two axles and cannot add height to the flight.
  const torque=a.flying?(.76*gas-.88*brake)*Math.exp(-a.time*4)-.48*(front.v-rear.v):0;
  const n=front.road,r=rear.road,steps=Math.ceil(dt/.01),step=dt/steps;
+ let impact=0;
  for(let i=1;i<=steps;i++){
   const hit=Math.max(suspension(front,n+(nose-n)*i/steps,step,torque),suspension(rear,r+(tail-r)*i/steps,step,-torque));
-  if(hit>1)c.thud=Math.max(c.thud||0,hit);
+  impact=Math.max(impact,hit);
  }
+ if(impact>1)c.thud=Math.max(c.thud||0,impact);
  const airborne=front.free>0&&rear.free>0;
  if(airborne){
   if(!a.flying){a.from=[c.x,c.z];a.time=0}
   a.time+=dt;
- }else if(a.flying)c.leap={metres:Math.hypot(c.x-a.from[0],c.z-a.from[1]),time:a.time};
+ }else if(a.flying)landed(c,a,impact);
  a.flying=airborne;a.x=c.x;a.z=c.z;
  a.ground=(nose+tail)/2;a.v=(front.v+rear.v)/2;a.y=(front.free+rear.free)/2;
  a.hill=Math.atan((nose-tail)/(2*AXLE));
@@ -67,7 +73,7 @@ function crestRide(c,a,dt,nose,tail,input){
 }
 /**
  * Call after the car has moved for `dt`. `c.air` is {y,v,pitch} above the road and whether it is `flying`, `c.thud`
- * how hard it met the ground in m/s until somebody takes it, and `c.leap` the last whole flight, {metres,time}. `input` are the pedals, which tilt a flying car.
+ * how hard it met the ground in m/s until somebody takes it, and `c.leap` the last whole flight, {metres,time,impact}. `input` are the pedals, which tilt a flying car.
  */
 export function hop(c,dt,input={}){
  let a=aloft(c,dt);
@@ -85,8 +91,8 @@ export function hop(c,dt,input={}){
     a.y+H(a.x,a.z)>=Math.max(eaves(),schoolRoof(a.x,a.z)))){
   const pose=roofPose(c,roof);
   if(!a.roof){
-   c.leap={metres:Math.hypot(c.x-a.from[0],c.z-a.from[1]),time:a.time};
    const slope=Math.tan(pose.pitch),closing=c.speed*slope-a.v;
+   landed(c,a,closing);
    c.thud=Math.max(c.thud||0,closing);
    c.speed-=Math.max(0,closing)*slope/(1+slope*slope);
    if(c.phys)c.phys.v=c.speed;
@@ -116,7 +122,7 @@ export function hop(c,dt,input={}){
   if(rise>0&&rise>was&&Math.abs(c.speed)>1){
    c.speed*=Math.sqrt(clamp(1-(rise*rise-Math.max(0,was)**2)/c.speed**2,.5,1));if(c.phys)c.phys.v=c.speed;
   }
-  if(a.flying){c.leap={metres:Math.hypot(c.x-a.from[0],c.z-a.from[1]),time:a.time};a.flying=false}
+  if(a.flying){landed(c,a,rise-a.v);a.flying=false}
   a.y=ground;a.v=rise;
   a.pitch+=(hill-a.pitch)*(1-Math.exp(-dt*25));
   if(!ground&&Math.abs(a.pitch)<.004&&Math.hypot(c.x-ISLE.x,c.z-ISLE.z)>NEAR)c.air=null;

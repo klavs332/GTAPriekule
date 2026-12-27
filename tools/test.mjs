@@ -823,12 +823,16 @@ test('Level ground speed and grass braking',t=>{
     Object.assign(car,pad);
     assert.equal(surface().type,2);
     assert.equal(H(-88,-499),H(-88,-497));
-    for(const [type,low,high] of [[0,190,217],[1,180,205],[2,85,115]]){
+    for(const [type,low,high] of [[0,190,217],[1,180,205],[2,110,130]]){
       car.speed=0;
       for(let i=0;i<2400;i++){
         Object.assign(car,pad);
         assert.equal(drive(dt,{...idle,forward:true},type),0);
-        if(i===299&&type===2)assert.ok(car.speed*3.6>22);
+        if(i===119&&type===2){
+          assert.ok(car.spin>5,'driven wheels spin on the grass');
+          assert.ok(car.engine.rpm>specs.golf.engine.limiter.cut*.9,'near the limiter');
+        }
+        if(i===299&&type===2)assert.ok(car.speed*3.6>28);
       }
       t.diagnostic(['asphalt','gravel','grass'][type]+' '+(car.speed*3.6).toFixed(1)+' km/h');
       assert.ok(car.speed*3.6>low&&car.speed*3.6<high);const top=car.speed;

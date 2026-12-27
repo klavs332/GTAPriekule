@@ -89,10 +89,10 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #dial{z-index:-1;background:radial-gradient(circle calc(var(--u)*110) at 50% 53.900%,#141211d9,#141211c7 72%,transparent);filter:drop-shadow(0 1px 2px #23201eaa);will-change:transform}
 #rev{stroke-width:4}#rev .dark{stroke:#23201e33;stroke-width:7;transform:translateY(1px)}
 #dial text{stroke:none;font-size:11px;font-weight:600;text-anchor:middle;dominant-baseline:central}
-#meter #speed{top:calc(var(--u)*66);width:max-content;margin:auto;font-size:calc(var(--u)*58);font-weight:600;letter-spacing:-.035em}
-#meter .line{top:calc(var(--u)*120);font-size:calc(var(--u)*9);font-weight:600;letter-spacing:.1em;color:#cfd2d2}
+#meter #speed{top:calc(var(--u)*62);width:max-content;margin:auto;font-size:calc(var(--u)*58);font-weight:600;letter-spacing:-.035em}
+#meter .line{top:calc(var(--u)*116);font-size:calc(var(--u)*9);font-weight:600;letter-spacing:.1em;color:#cfd2d2}
 /* A place for every lamp: hardly to be seen while it is off, amber, and red with a slow blink when it is serious. See condition.js. */
-#lamps{top:calc(var(--u)*131);display:grid;gap:calc(var(--u)*1)}#lamps div{display:flex;justify-content:center;gap:calc(var(--u)*8)}#lamps div+div{gap:calc(var(--u)*5)}
+#lamps{top:calc(var(--u)*127);display:grid;gap:calc(var(--u)*1)}#lamps div{display:flex;justify-content:center;gap:calc(var(--u)*8)}#lamps div+div{gap:calc(var(--u)*5)}
 #lamps svg{width:calc(var(--u)*19);height:calc(var(--u)*19);stroke-width:1.900;opacity:.15}
 #lamps :is(.warn,.bad,.on){color:#ffb020;opacity:1}#lamps .warn{filter:drop-shadow(0 0 3px #ffb020aa);animation:lampOn .35s 4}
 #lamps .bad{color:#ff4a36;filter:drop-shadow(0 0 4px #ff4a36);animation:lampOn 1s infinite}

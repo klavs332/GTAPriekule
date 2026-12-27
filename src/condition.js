@@ -8,11 +8,11 @@ import {peak,remap,stage2} from './tuning.js';
 
 /** Euros for one per cent, the fault code Gatis' computer shows, below what the lamp is amber (`warn`) and red (`bad`). */
 export const systems={
- motors:{name:'Motors',code:'P0300',price:12,warn:75,bad:40},
+ motors:{name:'Motors',code:'P0300',price:12,warn:88,bad:40},
  dzese:{name:'Dzesēšana',code:'P0217',price:4,warn:60,bad:30},
  ella:{name:'Eļļas sistēma',code:'P0520',price:3,warn:60,bad:35},
- bremzes:{name:'Bremzes',code:'C0035',price:5,warn:70,bad:40},
- piekare:{name:'Piekare un stūre',code:'C0455',price:6,warn:70,bad:40},
+ bremzes:{name:'Bremzes',code:'C0035',price:5,warn:80,bad:40},
+ piekare:{name:'Piekare un stūre',code:'C0455',price:6,warn:80,bad:40},
  riepas:{name:'Riepas',code:'C0750',price:1.5,warn:75,bad:45} // for each of the four
 };
 const single=Object.keys(systems).filter(id=>id!=='riepas');
@@ -34,7 +34,13 @@ export function restored(o){
 export const health=(c,id)=>id==='riepas'?Math.min(...c.riepas):c[id];
 
 // --- how it breaks
-const FROM=6,MOST=24,GENTLE=.25/3; // m/s into the obstacle: less only scratches, more does no more
+const FROM=6,MOST=24,GENTLE=.095; // m/s into the obstacle: less only scratches, more does no more
+/** Closing speed against the landing surface in m/s. A short hop just compresses the springs. */
+export function land(c,{impact,time}){
+ if(!(time>=.25&&impact>4))return false;
+ c.piekare=Math.max(FLOOR,c.piekare-Math.min(2.5,(impact-4)*.3));
+ return true;
+}
 /** One blow in the space of the car: x to the right, z to the rear, as in contact.js. The place decides what breaks. */
 export function strike(c,{x,z,nx,nz,speed}){
  if(!(speed>FROM))return false;
@@ -105,7 +111,7 @@ const words={
  temp:c=>c.temp>HEAT.bad?'Motors vārās! Atlaid gāzi':c.temp>HEAT.warn?'Motors karst: '+Math.round(c.temp)+'°':'Dzesēšanas šķidrums tek',
  ella:c=>c.ella<systems.ella.bad?'Nav eļļas spiediena! Motors dilst':'Maz eļļas',
  riepas:c=>{const p=Math.min(...c.riepas);return 'Riepa '+corners[c.riepas.indexOf(p)]+': '+bars(p)+' bar'},
- bremzes:c=>'Bremzes ķer vājāk',piekare:()=>'Stūre velk uz sāniem'};
+ bremzes:c=>'Bremzes ķer vājāk',piekare:c=>c.greizs?'Stūre velk uz sāniem':'Bojāta piekare'};
 /** Lamps that are lit, always in the same order: {id,bad,text}. */
 export function lamps(c){
  const list=[],add=(id,warn,bad)=>{if(warn||bad)list.push({id,bad,text:words[id](c)})};
