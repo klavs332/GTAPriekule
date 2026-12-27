@@ -629,7 +629,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[],course=null,drift=null,life=null){
   // The town is behind the garage menu. Only advance the selected models.
   if(services.boxes.indoors){
-   changing();
+   perf.to('angārs');changing();
    if(spare?.ready?.())spare.ready=null;
    if(studio)return studio.draw(shape);
    services.boxes.update(dt,car.x,car.z);
