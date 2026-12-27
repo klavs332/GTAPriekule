@@ -5,6 +5,22 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.382',date:'27.12.2026.',title:'No vecās adreses līdz jaunajai pa Priekules ielām un vēl 3 jaunumi',changes:[
+  ['No vienas adreses līdz otrai',
+   'Pa veco saiti tevi sagaidīs Priekules karte. Zils rallija auto aizbrauks gar Zviedru vārtiem līdz jaunajai spēles adresei nfspriekule.lv',
+   'Pieskaries jaunajai ceļazīmei vai spied “Izlaist”, lai uzreiz atvērtu spēli'],
+  ['HD grafika telefonā',
+   'Jaudīgā iPhone vai Android telefonā vari izvēlēties asāku attēlu un smalkākas auto ēnas',
+   'Mākoņi slīd pāri debesīm, un tālumā pilsēta iekrāsojas debess toņos',
+   'Sākuma lapā atver “Vēl” → “Grafika” → “HD”. “Auto” izvēle paliek kā līdz šim'],
+  ['Pilsētas sagatavošana fonā',
+   'Kamēr ielādējas ēkas, spēle atsevišķā pavedienā aprēķina, cik koku būs redzami',
+   'Spēle fonā aprēķina, kā gaisma pa logiem ieplūst auto salonā',
+   'Braucot spēle mazāk noslogo galveno pavedienu, sagatavojot ceļus un koku ēnas'],
+  ['Vadība datorā',
+   'Instalēšanas ekrānā un sadaļā “Vadība” redzēsi, kā pieslēgt simulatora stūri, pedāļus, rokasbremzi un spēļu pulti',
+   'Atsevišķu USB rokasbremzi tagad vari lietot arī tad, ja stūrē ar pulti vai tastatūru']
+ ],tip:'spied Esc un izvēlies “Iestatījumi” → “Vadība” → “Simulatora aprīkojums”.'},
  {version:'0.381',date:'27.12.2026.',title:'Svilpes darbnīca “H.G.” un stabilāks serveris',changes:[
   ['Svilpes darbnīca “H.G.”',
    'Dambja ielā 4 meklē H.G. Jaunais nosaukums ir uz plāksnes, Svilpes darba tērpa un abu BMW numurzīmēm',
