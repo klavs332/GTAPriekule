@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.456',date:'27.12.2026.',title:'Telefonā var stūrēt arī ar labo roku',changes:[
+  ['Stūrē ar labo roku',
+   'Telefonā vari izvēlēties, ar kuru roku stūrēt: stūre vai bultiņas pāriet labajā pusē, pedāļi kreisajā',
+   'Ja stūrē, sverot telefonu, vari izvēlēties, ar kuru roku spiest gāzi']
+ ],tip:'Opcijas → Vadība → Stūrē ar.'},
  {version:'0.455',date:'27.12.2026.',title:'Gaismas vārti trasēs un vēl 1 jaunums',changes:[
   ['Vienmērīgāka braukšana vājākos telefonos',
    'Ja telefons netur 60 kadrus sekundē, spēle ātrāk pāriet uz vienmērīgu ritmu un vairs nelēkā turp un atpakaļ',
