@@ -176,6 +176,7 @@ function mirrorView(post){
    vec3 c=(texelFetch(image,p,0).rgb+texelFetch(image,p+ivec2(1,0),0).rgb+texelFetch(image,p+ivec2(0,1),0).rgb+texelFetch(image,p+1,0).rgb)*.25;
    gl_FragColor=vec4(pow(max(c,0.),vec3(2.2)),(lens.y-d*(lens.y-lens.x))/(lens.x*lens.y));
   }`});
+ post.also.push(copy);
  const keep=(main,paint,camera)=>{
   const w=main.width>>1,h=main.height>>1;
   if(target?.width!==w||target.height!==h){
