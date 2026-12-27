@@ -1,5 +1,6 @@
 // The chat of everyone who has the game open, in any room or alone. It has its own connection to server/server.mjs:
 // the one in net.js exists only in a room. Messages come as [time and number, name, text, optional DEV flag].
+import {worldVoice} from './world-voice.js';
 const SHOWN=9000,KEEP=60,FRESH=4,MOST=5,SPAN=10000;
 /** Render the same server-verified mark in chat, in the room and on the live list. */
 export function playerName(name,dev){
@@ -17,6 +18,7 @@ export function playerName(name,dev){
 export function worldChat({$,page,badge,available,name,read,save,notify,opened}){
  const box=$('cats'),rows=$('catsRows'),input=$('catsInput'),button=$('catsButton');
  let socket=null,timer=0,retry=0,started=false,known=false,last=0,unread=0,quiet=read('cats')==='ne',sent=[];
+ const voice=worldVoice($,()=>socket,notify);
  const isOpen=()=>box.classList.contains('open');
  function show(){
   box.hidden=!isOpen()&&!rows.querySelector('.fresh');
@@ -44,23 +46,25 @@ export function worldChat({$,page,badge,available,name,read,save,notify,opened})
   clearTimeout(timer);
   if(socket||document.hidden)return;
   const s=socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
+  s.binaryType='arraybuffer';
   s.onopen=()=>{
    const listen=ticket=>{if(s===socket&&s.readyState===1)s.send(JSON.stringify({t:'cats',ticket,page}))};
    const proof=badge?.();if(proof)proof.then(listen);else listen();
   };
   s.onmessage=e=>{
+   if(e.data instanceof ArrayBuffer)return voice.play(e.data);
    let m;try{m=JSON.parse(e.data)}catch{return}
    if(m.t==='cats'){retry=0;m.s.forEach(line=>add(line,{old:!known}));known=true;button.hidden=false}
    else if(m.t==='c')add(m.s,{me:!!m.me});
    else if(m.t==='lenak')notify('Pārāk daudz ziņu. Pagaidi 10 sekundes');
   };
-  s.onclose=()=>{socket=null;timer=setTimeout(connect,Math.min(30000,1000*2**retry++))};
+  s.onclose=()=>{socket=null;voice.stop();timer=setTimeout(connect,Math.min(30000,1000*2**retry++))};
  }
  function open(){
   if(!available||!started)return false;
   if(isOpen()){input.focus();return true}
   opened();box.classList.add('open');button.setAttribute('aria-expanded','true');unread=0;show();
-  rows.scrollTop=rows.scrollHeight;input.focus({preventScroll:true});return true;
+  rows.scrollTop=rows.scrollHeight;if(!matchMedia('(pointer:coarse)').matches)input.focus({preventScroll:true});return true;
  }
  function close(){
   if(!isOpen())return;

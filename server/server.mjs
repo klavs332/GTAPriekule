@@ -1002,6 +1002,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,pa
       if(c.chatDev)live.badge(c.page=m.page,c.id);
       send(c,{t:'cats',s:said});
     }
+    else if(m.t==='voice'&&c.chat)c.voice=m.on===true;
     else if(m.t==='c'&&c.chat){
       const text=cleanText(m.s);if(!text)return;
       const used=spoken.get(c.address)||0;
@@ -1033,6 +1034,16 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,pa
       if(opcode===8){c.socket.end(frame(Buffer.alloc(0),8));return}
       if(opcode===9){if(n<=125)write(c,frame(data,10));continue}
       if(opcode===10)continue;
+      if(opcode===2&&c.chat&&n===1024){
+        // 62.5 packets per two-second window, with room for jitter. Never echo or store voice.
+        if(++c.count>LIMIT.flood)return c.socket.destroy();
+        if(!c.voice||c.count>80)continue;
+        const packet=Buffer.alloc(1028);
+        packet.writeUInt32BE(c.id>>>0);data.copy(packet,4);
+        const speech=frame(packet,2);
+        for(const peer of clients)if(peer.voice&&peer!==c&&peer.socket.writableLength<LIMIT.late)write(peer,speech);
+        continue;
+      }
       if(opcode!==1)return c.socket.destroy();
       // Skip positions that pile up after a network stall; cut off a real flood.
       if(++c.count>LIMIT.flood)return c.socket.destroy();
