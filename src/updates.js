@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.448',date:'27.12.2026.',title:'Telefonā mazāk raustīšanās: asums seko katram nokavētam kadram',changes:[
+  ['Telefonā mazāk raustīšanās',
+   'Kad telefons sāk netikt līdzi, bilde uz brīdi kļūst mazliet mazāk asa, lai kadri nekavētos',
+   'Asāka tā atkal kļūst tikai tad, kad telefonam tam pietiek jaudas']
+ ]},
  {version:'0.447',date:'27.12.2026.',title:'Saulrieta izvēlne, oranža ielāde un ātra piekļuve saglabātajām spēlēm',changes:[
   ['Saulriets Priekulē',
    'Sākuma lapā redzi izvēlēto spēli, auto un karjeras progresu. Ar “Turpināt” vari uzreiz atsākt braukšanu',
