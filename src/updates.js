@@ -5,6 +5,28 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.339',date:'27.12.2026.',title:'Auto motors, jauda un uzlabojumi pauzes izvēlnē',changes:[
+  ['Tava auto dati pauzes izvēlnē',
+   'Nospied Esc, lai redzētu motoru, ZS, Nm un uzliktos uzlabojumus',
+   'Datorā dati ir apakšējā labajā stūrī, šaurā ekrānā zem izvēlnes pogām']
+ ]},
+ {version:'1.338',date:'27.12.2026.',title:'Zelta DEV zīme lielajā kartē',changes:[
+  ['Zelta DEV zīme lielajā kartē',
+   'Pie izstrādātāju vārdiem kartē redzama zelta DEV zīme arī tad, kad skaties pats uz savu auto']
+ ]},
+ {version:'1.337',date:'27.12.2026.',title:'Zeltaina DEV zīme spēlētāju sarakstos',changes:[
+  ['Spēlētāju saraksts',
+   'Zeltainā DEV zīme pie izstrādātāju vārdiem tagad redzama arī sarakstā “Kas tagad spēlē” un istabas dalībnieku sarakstā']
+ ]},
+ {version:'1.336',date:'27.12.2026.',title:'Auto apskate datorā vairs nesastindzina spēli',changes:[
+  ['Auto apskate vairs neaptur spēli',
+   'Datorā, pirmo reizi apskatot savu auto no visām pusēm, spēle vairs nesastingst']
+ ]},
+ {version:'1.335',date:'27.12.2026.',title:'Audi A4 B6 quattro ar 195 ZS un S4 Avant vadāmību',changes:[
+  ['Audi A4 B6 quattro',
+   'A4 2.5 TDI V6 tagad ir 195 ZS un 400 Nm. Līdz 100 km/h tas ieskrienas 8,03 sekundēs iepriekšējo 8,61 vietā',
+   'B6 tagad stūrējas līdzīgi S4 Avant un līkumā labprātāk slīd ar aizmuguri. Pilnpiedziņa sāk ar 40 % vilkmes priekšā un 60 % aizmugurē']
+ ]},
  {version:'1.334',date:'27.12.2026.',title:'Audi A4 B6 2.5 TDI V6 taisnās izplūdes skaņa gaitā',changes:[
   ['Audi A4 B6 2.5 TDI V6',
    'Ar taisno izpūtēju sešinieks tukšgaitā rūc dziļāk. Ieskrienoties tonis mainās līdz ar slodzi, bet pēc gāzes atlaišanas īsi dzirdama turbīna',

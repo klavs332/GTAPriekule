@@ -166,6 +166,15 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #overlay.stage{backdrop-filter:none!important;background:linear-gradient(90deg,#07080cd9,#07080c59 38%,transparent 62%)!important}
 #overlay>#menu{width:min(460px,calc(100vw - 2*var(--pad)));padding:20px 5px}#overlay.stage>#menu{border:0;border-radius:0;box-shadow:none;background:none}#menuTitle{font-size:clamp(30px,3.4vw,50px);line-height:1;text-transform:uppercase;font-style:italic}#menu button{border-radius:3px}
 #menu .head{margin-bottom:14px}
+#carStats{margin-top:14px;padding:13px 16px;border-left:3px solid var(--gold);border-radius:3px;background:linear-gradient(115deg,#231f1df7,#111216ed);box-shadow:0 6px 24px #0004;line-height:1.35}
+#carStats b,#statsEngine{display:block}#carStats b{font-size:18px}#statsEngine{color:#d5d3d2;font-size:14px}
+#carStats div{color:var(--gold);font-size:14px;font-weight:800;margin:4px 0;font-variant-numeric:tabular-nums}
+#carStats strong{color:white;font-size:28px;font-style:italic}#statsTorque{margin-left:14px;padding-left:17px;border-left:1px solid #ffffff35}
+#statsParts{font-size:14px;color:#e5e3e1;margin:0;padding-top:7px;border-top:1px solid #ffffff24;overflow-wrap:anywhere}
+#statsParts::first-letter{text-transform:uppercase}
+@media(min-width:880px),(min-width:600px) and (max-height:440px){
+ #carStats{position:fixed;right:calc(var(--pad) + env(safe-area-inset-right,0px));bottom:calc(var(--pad) + env(safe-area-inset-bottom,0px));width:min(360px,38vw);max-height:80vh;overflow:auto;touch-action:pan-y}
+}
 #menu kbd{margin:0;min-width:22px;text-align:center;background:#0a090852;color:#c9c9ce;box-shadow:inset 0 0 0 1px #ffffff24}
 #raceActions{display:flex;gap:8px;margin-bottom:10px}
 #raceActions button{display:flex;justify-content:center;flex:1;min-width:0;min-height:46px;padding:6px;gap:6px;font-size:clamp(13px,3.7vw,16px);font-weight:700;background:#211e1ced;border:1px solid #ffffff36}
@@ -443,8 +452,8 @@ button.live::after{content:"";position:absolute;inset:-12px -8px}
 #catsButton:not([hidden])::before{display:none}#catsButton svg{width:16px;height:16px;vertical-align:-3px}#catsButton i{font-style:normal;margin-left:4px}#catsButton i:empty{display:none}#catsButton.news{color:var(--gold)}
 #cats{position:absolute;left:var(--pad);bottom:calc(var(--pad) + clamp(155px,15vw,260px) + 24px);width:min(32vw,340px);font-size:15px;line-height:1.35;pointer-events:none}
 #cats ol{list-style:none;margin:0;padding:0;display:grid;gap:4px;justify-items:start}
-#cats li.developer b{color:#ffdc68;text-shadow:0 1px 3px #000}
-#cats .devBadge{display:inline-block;margin-right:6px;padding:1px 6px;border-radius:4px;background:linear-gradient(#ffeb93,#f6ae22);color:#241600;font:900 13px/18px "Segoe UI",sans-serif;letter-spacing:1px;text-shadow:none}
+:is(#cats,#players,#whoRows) li b.developer{color:#ffdc68;text-shadow:0 1px 3px #000}
+:is(#cats,#players,#whoRows) .devBadge{display:inline-block;margin-right:2px;padding:1px 6px;border-radius:4px;background:linear-gradient(#ffeb93,#f6ae22);color:#241600;font:900 13px/18px "Segoe UI",sans-serif;letter-spacing:1px;text-shadow:none}
 #cats li{max-width:100%;padding:4px 10px;border-radius:4px;background:var(--glass);overflow-wrap:anywhere}#cats li b{color:#ffa47e;margin-right:6px}#cats li.me b{color:var(--gold)}#cats time{float:right;margin:2px 0 0 10px;font-size:12px;color:#bababd}
 #cats:not(.open) :is(.catsTop,form,time,li:not(.fresh)){display:none}
 #cats.open{z-index:3;pointer-events:auto;padding:10px 12px;border-radius:4px;background:#201d1bf2;box-shadow:0 8px 30px #0006,inset 0 0 0 1px #ffffff18}

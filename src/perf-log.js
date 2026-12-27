@@ -122,7 +122,7 @@ export function perfLog({clock=()=>performance.now(),heap=()=>globalThis.perform
    [row,base]=at(count++);row[base+T]=stamp-started;row[base+LATE]=came-stamp;row[base+GPU]=-1;row[base+HEAP]=heap()/1048576;
    last=stamp;first=since=came;now=id('vadība');open=true;answers();ask();
   },
-  where(x,z,speed,cars,players){if(!on)counter?.where(x,z);else if(open){row[base+X]=x;row[base+Z]=z;row[base+SPEED]=speed*3.6;row[base+CARS]=cars;row[base+PLAYERS]=players}},
+  where(x,z,speed,cars,players,task){if(!on)counter?.where(x,z,task);else if(open){row[base+X]=x;row[base+Z]=z;row[base+SPEED]=speed*3.6;row[base+CARS]=cars;row[base+PLAYERS]=players}},
   /** The next frame does not follow on this one: a menu, or a car at rest. */
   rest(){if(on){end();last=null}else counter?.rest()},
   mark(){if(on){marks.push(Math.max(0,count-1));event('atzīme')}},

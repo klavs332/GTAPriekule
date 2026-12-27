@@ -4,9 +4,9 @@ import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:'src',contents:"export {move} from './dynamics.js';export {specs} from './specs.js';export {tuned,stock} from './tuning.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary'}});
 const {move,specs,tuned,stock}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const none={forward:false,back:false,left:false,right:false,hand:false},DEG=180/Math.PI,four={...stock(),pilnpiedzina:true},big={hibrids:true,lielsprauslas:true,stage2:40};
-const cars={s4:specs.s4,'s4 Stage 2':tuned(specs.s4,{...stock(),...big}),tt:specs.tt,'tt Stage 2':tuned(specs.tt,{...stock(),...big}),superb:specs.superb,
+const cars={a4:specs.a4,'a4 Stage 2':tuned(specs.a4,{...stock(),...big}),s4:specs.s4,'s4 Stage 2':tuned(specs.s4,{...stock(),...big}),tt:specs.tt,'tt Stage 2':tuned(specs.tt,{...stock(),...big}),superb:specs.superb,
  'golf 4Motion':tuned(specs.golf,four),'golf 4Motion 50/50':tuned(specs.golf,{...four,blokets:true}),'golf 4Motion Stage 2':tuned(specs.golf,{...four,...big}),'golf 4Motion 50/50 Stage 2':tuned(specs.golf,{...four,...big,blokets:true})};
-const share=p=>(100*p.nmF/(p.nmF+p.nmR)).toFixed(0)+'/'+(100*p.nmR/(p.nmF+p.nmR)).toFixed(0);
+const share=p=>Math.abs(p.nmF+p.nmR)<1?'coasting':(100*p.nmF/(p.nmF+p.nmR)).toFixed(0)+'/'+(100*p.nmR/(p.nmF+p.nmR)).toFixed(0);
 for(const [name,spec] of Object.entries(cars)){
  const to=kmh=>{const c={dir:0,speed:0,slip:0,steer:0,turn:0,spin:0};while(c.speed*3.6<kmh)move(c,.01,{...none,forward:true},0,0,spec);return c};
  const cruise=to(60);for(let i=0;i<150;i++)move(cruise,.01,{...none,forward:.4},0,0,spec);

@@ -77,8 +77,8 @@ import {savesMenu} from './saves-menu.js';
 import {account} from './account.js';
 import {accountMenu} from './account-menu.js';
 import {leaderPanel} from './leaders.js';
-import {watchPlayers} from './live.js';
-import {worldChat} from './world-chat.js';
+import {pageId,watchPlayers} from './live.js';
+import {playerName,worldChat} from './world-chat.js';
 import {falling,setHour,sky} from './night.js';
 import {weather} from './weather.js';
 import {life} from './life.js';
@@ -361,7 +361,7 @@ async function run(){
    b.onclick=()=>{difficulty=id;save('grutiba',id);showLevel();if(mode.racing)notify('Jaunā grūtība sāksies nākamajā sacīkstē',3600)};
  }
  showLevel();
- const keys=new Set(),map=cartography(go,{drivers:()=>net.id?[{name:read('name'),x:car.x,z:car.z,me:true},...net.others()]:[],aim:p=>mode.aim(p),there:name=>notify('Klāt: '+name),focus:e=>menus.at(e)});
+ const keys=new Set(),map=cartography(go,{drivers:()=>net.id?[{name:read('name'),x:car.x,z:car.z,me:true,dev:net.dev},...net.others()]:[],aim:p=>mode.aim(p),there:name=>notify('Klāt: '+name),focus:e=>menus.at(e)});
  const bend=bendNote($);
  const simulation=simulationClock(),smooth=betweenSteps(),freshHits=onlyFresh();
  let newsPending=false;
@@ -648,7 +648,8 @@ async function run(){
    if(name==='menu'){
      $('raceActions').hidden=story.active||film.active||!(race||mode.racing);
      $('restartRace').hidden=!!mode.group;
-     guide.menu();[$('menuBoss').textContent,$('menuCar').textContent]=mode.lines;$('menuMore').open=false}
+     guide.menu();[$('menuBoss').textContent,$('menuCar').textContent]=mode.lines;$('menuMore').open=false;
+     mode.carStats()}
    if(name==='menu'||name==='settings')$(name).scrollTop=0;
    $('hud').hidden=!!name;$('padLost').hidden=true;
    if(name==='lobby')lookForRooms();
@@ -1017,8 +1018,7 @@ async function run(){
      if(joined)makeRoom();
      invited=info.room;$('roomName').textContent=info.room;$('roomTitle').textContent=info.title||'Istaba';
      $('players').replaceChildren(...list.map(p=>{
-       const li=document.createElement('li'),b=document.createElement('b');
-       b.textContent=p.name;
+       const li=document.createElement('li'),b=playerName(p.name,p.dev);
        li.append(b,' · '+garage.find(g=>g.id===p.kind)?.name+(p.id===info.me?' · tu':'')+(p.id===info.host?' · saimnieks':'')+(p.done?' · misijas '+missions.filter((m,i)=>p.done>>i&1).length+'/'+missions.length:'')+(DOING[p.doing]?' · '+DOING[p.doing].text:''));
        return li;
      }));
@@ -1068,9 +1068,9 @@ async function run(){
  function drawWho(){
    const [n,who]=playing,say=!net.available?'Spēlētājus redz, kad spēle atvērta no servera, nevis no faila datorā.':!n?'Serveris neatbild.':n>who.length&&who.length?'un vēl '+(n-who.length):'';
    $('whoHead').textContent=n?'Tagad spēlē: '+n:'Kas tagad spēlē';$('whoSay').textContent=say;$('whoSay').hidden=!say;
-   $('whoRows').replaceChildren(...who.map(([name,kind,me])=>{
-     const li=document.createElement('li'),b=document.createElement('b'),small=document.createElement('small');
-     b.textContent=name+(me?' · tu':'');small.textContent=garage.find(g=>g.id===kind)?.name||'';li.classList.toggle('me',!!me);li.append(b,small);return li;
+   $('whoRows').replaceChildren(...who.map(([name,kind,me,dev])=>{
+     const li=document.createElement('li'),b=playerName(name+(me?' · tu':''),dev),small=document.createElement('small');
+     small.textContent=garage.find(g=>g.id===kind)?.name||'';li.classList.toggle('me',!!me);li.append(b,small);return li;
    }));
  }
  function showWho(open){
@@ -1080,7 +1080,7 @@ async function run(){
  $('live').onclick=()=>{$('live').blur();showWho($('who').hidden)};
  $('whoClose').onclick=()=>showWho(false);$('menuLive').onclick=()=>{panel('');if(!paused)showWho(true)};
  // One chat for everyone who plays, in any room or alone. It does not stop the car either.
- const cats=worldChat({$,badge:konts.badge,available:net.available,name:()=>read('name')||'',read,save,notify,opened(){showWho(false);release()}});
+ const page=net.available?pageId():undefined,cats=worldChat({$,page,badge:konts.badge,available:net.available,name:()=>read('name')||'',read,save,notify,opened(){showWho(false);release()}});
  function toggleLobby(){panel(paused==='lobby'?'':'lobby')}
  $('playerName').value=read('name')||'';$('roomInput').value=invited;
  $('createRoom').classList.toggle('gold',!invited);$('joinForm').querySelector('button').classList.toggle('gold',!!invited);
@@ -1376,7 +1376,7 @@ async function run(){
    // The accident moves the car while it is drawn, so there the car must not be put back.
    const putBack=smooth.show(simulation.share,story.rolling?[]:[car],passing.cars,rivals);
    try{
-   perf.where(car.x,car.z,car.speed,passing.cars.length,others.length);
+   perf.where(car.x,car.z,car.speed,passing.cars.length,others.length,film.active?'aina':mode.choosing?'garāža':world.looking?'apskate':race||mode.racing?'sacīkste':'');
    perf.to('mazā karte');map.radar(target,net.town?around().concat(rivals):others);
    if(!cover.first())world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
      {i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,races:mode.races},mode.smoke(others,film.active),course,mode.driftTrack,calmTown()?passing:null);
@@ -1460,7 +1460,7 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
  }
  function watchWho(){
    cats.start();
-   askOften=watchPlayers(()=>({name:read('name')||'',kind:car.kind}),(n,who)=>{playing=[n,who];for(const e of [$('live'),$('menuLive')]){e.hidden=!n;e.textContent=n+' spēlē'}if(!$('who').hidden)drawWho()});
+   askOften=watchPlayers(()=>({name:read('name')||'',kind:car.kind}),(n,who)=>{playing=[n,who];for(const e of [$('live'),$('menuLive')]){e.hidden=!n;e.textContent=n+' spēlē'}if(!$('who').hidden)drawWho()},page);
    if(!$('who').hidden)askOften?.(true);
  }
  // Whoever is still at the question does not play yet, so the list of players waits as well.

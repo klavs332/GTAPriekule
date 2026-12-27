@@ -49,7 +49,7 @@ Ik pēc 2 braukšanas minūtēm un aizverot lapu tas aizsūta summas uz `/api/ra
 
 `node tools/ravieni.mjs` parāda, kur zūd visvairāk laika un vai jaunākā versija ir gludāka. Klava datorā tas nolasa serveri pa SSH, citur no spēles publiskās adreses. Atslēgu nevajag. Mākonī adresei `priekule.autobums.lv` jābūt atļautai vides tīklā: ja rīks saka, ka netiek klāt, Claude to palūdz ar `update_environment`. Kā pēc tā uzlabot spēli, ir prasmē `gludi-kadri` (`.claude/skills/gludi-kadri/SKILL.md`).
 
-Iemesli: faila vai daļas nosaukums ir spēles kods, `, jauns attēls` nozīmē, ka videokarte tajā kadrā saņēma jaunu tekstūru, `jauns šeideris` ir šeidera būvēšana, `cits darbs pārlūkā` ir kas cits galvenajā pavedienā (arī atmiņas tīrīšana starp kadriem), `ārpus koda` ir videokarte, draiveris vai cita programma.
+Iemesli: faila vai daļas nosaukums ir spēles kods, `, jauns attēls` nozīmē, ka videokarte tajā kadrā saņēma jaunu tekstūru, `jauns šeideris` ir šeidera būvēšana (`, daudz` ir vismaz 10 reizē, tālāk ir, ko spēlētājs dara: `aina`, `garāža`, `apskate`, `sacīkste`), `cits darbs pārlūkā` ir kas cits galvenajā pavedienā (arī atmiņas tīrīšana starp kadriem), `ārpus koda` ir videokarte, draiveris vai cita programma.
 
 Pie videokartēm redz arī bildi: `asums` (izšķirtspējas daļa), `tālums` (redzamības daļa), `katrs otrais` (cik bieži rāda tikai katru otro kadru) un `spēles kods` (cik no laika strādā pati spēle). Ja asums un tālums jau ir zemākie un spēles koda ir maz, bremzē videokarte.
 
@@ -126,7 +126,7 @@ Savai kompānijai ir istabas. Spied **L** un ieraksti vārdu. Sarakstā “Atvē
 
 Kas tagad spēlē, arī citās istabās vai vienatnē, redz ar **Tab**. Telefonā pieskaras skaitlim “3 spēlē” pie naudas vai pauzes izvēlnē. Sarakstā ir vārds un auto. Kas vārdu vēl raksta, sarakstā nav. Kods ir `src/live.js` un `presence` failā `server/server.mjs`.
 
-Zeltaino DEV zīmi pie vārda virs auto un čatā piešķir tikai serveris pēc spēles konta pārbaudes. Katrs savienojums izmanto savu vienreizēju apliecinājumu, kas der 30 sekundes. Spēlētāji saņem tikai zīmes pazīmi. Tā nedod papildu tiesības.
+Zeltaino DEV zīmi pie vārda virs auto, čatā, istabā un sarakstā “Kas tagad spēlē” piešķir tikai serveris pēc spēles konta pārbaudes. Katrs savienojums izmanto savu vienreizēju apliecinājumu, kas der 30 sekundes. Spēlētāji saņem tikai zīmes pazīmi. Tā nedod papildu tiesības.
 
 Čats ir viens visam serverim: raksta un lasa visi, kam spēle vaļā, arī citās istabās un vienatnē. Atver ar **Enter** vai pogu pie naudas. Jauna ziņa 9 sekundes redzama virs mazās kartes, un to var izslēgt čata logā. Viena lapa var sūtīt 5 ziņas 10 sekundēs, ziņā ir līdz 160 zīmēm. Serveris atceras pēdējās 40 ziņas stundu, tikai atmiņā, tāpēc pēc izlaišanas čats sākas tukšs. Kods ir `src/world-chat.js` un `CHAT` failā `server/server.mjs`.
 

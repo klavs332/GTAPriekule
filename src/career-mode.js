@@ -938,6 +938,22 @@ export function careerMode(host){
   reveal(e){const to=e.closest('[data-on]')?.dataset.on;if(to&&to!==screen)leaf(to);if(e.id==='events')$('racesHead').scrollIntoView({block:'start'})},
   /** Two short lines for the pause menu: who is next on the blacklist, and the car. */
   get lines(){const e=life.next();return [e?life.ready?e.name+' tevi gaida!':rank(e)+'. vieta: '+e.name+' · '+life.asks(e).have+' / '+e.need.races:'Tu esi Priekules karalis',player()]},
+  carStats(){
+   const t=own(),spec=t?life.spec(car.kind):car.spec||specs[car.kind];
+   $('carStats').hidden=!spec;if(!spec)return;
+   const e=spec.engine,p=peak(spec),litres=e.displacement.toFixed(1).replace('.',',');
+   $('statsName').textContent=player();
+   $('statsEngine').textContent=litres+' '+(car.kind==='a4'?'TDI V6 · dīzelis':(e.layout||'R'+e.cylinders)+' · '+(e.fuel==='petrol'?'benzīns':'dīzelis'));
+   $('statsPower').textContent=Math.round(p.ps);
+   $('statsTorque').textContent=Math.round(p.nm);
+   const list=t?[fitted({...t,turbo:t.turbo&&!t.hibrids,sprauslas:t.sprauslas&&!t.lielsprauslas,ecu:!t.stage2&&t.ecu,
+      riepas:!winter&&t.riepas,radzes:winter&&t.radzes}),
+     t.kompresors&&'kompresors',t.konuss&&'konusa filtrs',piped(t)&&'taisnais izpūtējs',
+     t.stabilizatori&&(t.atsperes||t.amortizatori)&&'stabilizatori',t.gaiss&&'pneimopiekare',
+     t.buferi&&kitName(t.buferi),(t.dizains||t.diski||t.diskukrasa||t.iznesums||t.aizmugure)&&wheelName(t),
+     t.neonkrasa&&'neons'].filter(Boolean):[];
+   $('statsParts').textContent=list.length?list.join(', '):'Bez uzlabojumiem';
+  },
   /** How to get this car, for the garage. */
   source(kind){
    const e=keeper(kind),lot=lotWith(kind),price=life.backFor(kind);
