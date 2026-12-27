@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.388',date:'27.12.2026.',title:'Telefonā pamana pazudušu 3D skatu arī bez pārlūka ziņas',changes:[
+  ['Telefonā melns ekrāns vairs nepaliek',
+   'Ja telefons braucot atņem spēlei 3D skatu, spēle to pamana pati un sākas no jauna vai pasaka, ko darīt']
+ ]},
  {version:'0.387',date:'27.12.2026.',title:'Telefonā spēle vairs neapstājas, kad notriec dzīvžogu un vēl 2 jaunumi',changes:[
   ['Telefonā spēle vairs neapstājas pie dzīvžoga',
    'Notriecot dzīvžogu, brauciens turpinās, un kļūdas ekrāna vairs nav'],
