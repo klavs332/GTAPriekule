@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.414',date:'27.12.2026.',title:'“Seko līderim” tagad ir “Duelis”',changes:[
+  ['“Seko līderim” tagad ir Duelis',
+   'Sacīkšu veidu “Seko līderim” visur spēlē sauc Duelis, noteikumi ir tie paši',
+   'Panelī “Kā dabūt auto” pie Andas atkal redzams viss: viņa jāuzvar sprintā un duelī']
+ ]},
  {version:'0.413',date:'27.12.2026.',title:'Visiem auto trīs detalizācijas līmeņi, Civic riteņi īstajā izmērā',changes:[
   ['Vieglāk telefonam, kad apkārt daudz auto',
    'Tāliem auto telefons zīmē līdz 28 % mazāk, kad priekšā brauc viss bars',
