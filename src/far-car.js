@@ -117,7 +117,7 @@ export function farCar(auto,round=false){
  const jobs=[parts,...groups.map(list=>list.map(o=>[o.geometry,back.clone().multiply(o.matrixWorld),NUMBER]))],made=[];
  const masks=gone.map(o=>o.layers.mask),lone=alone.filter(o=>!gone.includes(o)),aside=lone.map(o=>o.layers.mask);let steps=null,level=0,last=null,making=null;
  const finished=()=>made.length===jobs.length;
- return {get mesh(){return finished()?made[0]:null},get shown(){return level>0},get coarse(){return level===2},
+ return {get mesh(){return finished()?made[0]:null},get shown(){return level>0},get coarse(){return level===2},get done(){return !!last||!rough.length},
   /** After work(): the coarse shape, also some milliseconds. True when there is nothing left to do. */
   shrink(ms=1){
    const end=performance.now()+ms;

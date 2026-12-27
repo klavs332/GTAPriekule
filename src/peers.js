@@ -128,7 +128,7 @@ export function peers(scene,prepare=()=>()=>true){
  function update(dt,list,camera){
   const present=new Set(list.map(p=>p.id));
   for(const id of [...shown.keys()])if(!present.has(id))drop(id);
-  let built=false,named=false,next=null,near=Infinity;
+  let built=false,named=false,next=null,near=Infinity,rough=null;
   whole.clear();const view=camera.matrixWorld.elements;
   for(const o of list){
    const p=shown.get(o.id),dx=o.x-camera.position.x,dz=o.z-camera.position.z;
@@ -180,7 +180,7 @@ export function peers(scene,prepare=()=>()=>true){
     const was=!!p.far?.shown,far=isFar(away,camera.fov,was)||whole.far(away,was);
     if(far&&!p.far?.mesh&&!built){built=true;p.far??=Object.assign(farCar(p.auto),{worn:worn(p)});if(p.far.work())p.farReady=prepare(p.far.mesh)}
     if(p.farReady?.())p.farReady=null;
-    if(far&&p.far?.mesh&&!built&&!p.far.shrink(0))built=true;
+    if(p.far?.mesh&&!p.far.done&&isFarthest(away+12,camera.fov)&&(!rough||away<rough.away))rough={far:p.far,away};
     p.far?.show(far&&!p.farReady,isFarthest(away,camera.fov,!!p.far.coarse));
    }
    body.position.set(x,y+.027+up,z);
@@ -198,6 +198,8 @@ export function peers(scene,prepare=()=>()=>true){
   }
   const still=eye.distanceToSquared(camera.position)<1e-4;eye.copy(camera.position);
   if(dt&&(next||making))build(next,still?STILL:near<CLOSE?NEAR:CALM);
+  // The coarse shapes come last: until then a car far away is seen in its second level.
+  else if(rough&&!built)rough.far.shrink(still?4:1);
  }
  return {update,expect,/** The model of a car, once it is built. */shape:id=>shown.get(id)?.auto,/** A film camera beside the road: no names, and nobody drives through the lens. */
   film(eye){for(const p of shown.values()){if(p.tag)p.tag.visible=false;const at=p.auto.group.position;if(Math.hypot(at.x-eye.x,at.z-eye.z)<8)p.auto.group.visible=false}},
