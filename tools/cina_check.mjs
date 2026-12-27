@@ -2,6 +2,7 @@
 //   node tools/cina_check.mjs                    all of RACES in summer
 //   node tools/cina_check.mjs gatis izkrit1      only these; also "winter", and "viegli" or "gruti" for the level
 //   SRC=../old/src node tools/cina_check.mjs     the same with another copy of the game, for "bija, ir"
+//   "cinas": the player fights back as an opponent does, otherwise he only drives his line
 //   SEEDS=4 repeats every race. A process for each processor.
 import os from 'node:os';
 import path from 'node:path';
@@ -9,17 +10,17 @@ import {spawn} from 'node:child_process';
 import {build} from 'esbuild';
 const RACES=['eduards','anda','dubults','klavs','gatis','barons','dzirnavas','kiwi','diena1','nakts2','radars1','izkrit1','lauku','vecpils'];
 const TUNES=[['average',null],['good',null],['good',{turbo:true,sprauslas:true,ecu:12}]],players={average:{pace:.70,slip:.09},good:{pace:.86,slip:.03}};
-const args=process.argv.slice(2),snow=args.includes('winter'),level=args.find(a=>['viegli','normali','gruti'].includes(a))||'normali',seeds=Number(process.env.SEEDS||2);
-let ids=args.filter(a=>!['winter','viegli','normali','gruti'].includes(a)&&!a.startsWith('--'));if(!ids.length)ids=RACES;
+const args=process.argv.slice(2),snow=args.includes('winter'),fighter=args.includes('cinas'),level=args.find(a=>['viegli','normali','gruti'].includes(a))||'normali',seeds=Number(process.env.SEEDS||2);
+let ids=args.filter(a=>!['winter','cinas','viegli','normali','gruti'].includes(a)&&!a.startsWith('--'));if(!ids.length)ids=RACES;
 if(!args.includes('--one')){
  const queue=[...ids],all=[];
  await Promise.all(Array.from({length:os.availableParallelism()},async()=>{while(queue.length){const id=queue.shift();await new Promise((ok,fail)=>{
-  const p=spawn(process.execPath,[process.argv[1],'--one',id,level,...snow?['winter']:[]],{stdio:['ignore','pipe','inherit']});let text='';
+  const p=spawn(process.execPath,[process.argv[1],'--one',id,level,...snow?['winter']:[],...fighter?['cinas']:[]],{stdio:['ignore','pipe','inherit']});let text='';
   p.stdout.on('data',d=>text+=d);p.on('close',c=>{if(c)return fail(Error(id));all.push(...JSON.parse(text));ok()});
  })}}));
  const sum=(l,k)=>l.reduce((a,o)=>a+(o[k]??0),0),row=l=>{const t=sum(l,'time'),r=sum(l,'driven');return {
   races:l.length,won:l.filter(o=>o.won).length,'player ahead s':+(sum(l,'lead')/l.length).toFixed(2),'m ahead at 12 s':+(sum(l,'early')/l.length).toFixed(1),'margin s':+(sum(l,'margin')/l.length).toFixed(1),'places changed':+(sum(l,'swaps')/l.length).toFixed(1),
-  'answered within 20 s':+(sum(l,'answers')/l.length).toFixed(2),'within 15 m %':+(sum(l,'close')/t*100).toFixed(1),'side by side %':+(sum(l,'beside')/t*100).toFixed(1),'longest fight s':+(sum(l,'longest')/l.length).toFixed(1),
+  'answered within 20 s':+(sum(l,'answers')/l.length).toFixed(2),'within 15 m %':+(sum(l,'close')/t*100).toFixed(1),'side by side %':+(sum(l,'beside')/t*100).toFixed(1),'fighting %':+(sum(l,'fought')/t*100).toFixed(1),'longest fight s':+(sum(l,'longest')/l.length).toFixed(1),
   'hits on player':+(sum(l,'hits')/l.length).toFixed(1),'hard ones':+(sum(l,'hard')/l.length).toFixed(2),'rivals touching %':+(sum(l,'touch')/t*100).toFixed(2),'off road %':+(sum(l,'off')/r*100).toFixed(2),'wheel turns /s':+(sum(l,'turns')/r).toFixed(2),'us a step':+(sum(l,'us')/l.length).toFixed(0)}};
  const table=Object.fromEntries(ids.map(id=>[id,row(all.filter(o=>o.id===id))]));table.ALL=row(all);console.table(table);
  const moves={};for(const o of all)for(const k in o.moves)moves[k]=(moves[k]||0)+o.moves[k];
@@ -34,7 +35,7 @@ for(const [who,tune] of TUNES)for(let seed=1;seed<=seeds;seed++){
  T.restoreObjects();
  const kind='bmw',spec=tune?T.tuned(T.specs[kind],tune):T.specs[kind],car={...T.car,speed:0,slip:0,turn:0,steer:0,kind,spec,phys:null},r=T.race({id:ids[0],snow,seed:seed*77+5,player:car,level});Object.assign(car,r.grid);
  let n=seed;const random=()=>(n=(n*16807)%2147483647)/2147483647;random();
- const me=T.pilot(car,r.route,players[who],{snow,random,at:r.route.first}),o={id:ids[0],swaps:0,answers:0,close:0,beside:0,longest:0,hits:0,hard:0,touch:0,off:0,turns:0,driven:0,moves:{},offs:{},blows:{},us:0};
+ const me=T.pilot(car,r.route,{...players[who],...fighter&&{bold:.6}},{snow,random,at:r.route.first,...fighter&&{style:'balanced',standing:()=>null}}),o={id:ids[0],swaps:0,answers:0,fought:0,close:0,beside:0,longest:0,hits:0,hard:0,touch:0,off:0,turns:0,driven:0,moves:{},offs:{},blows:{},us:0};
  const line=T.racingLine(r.route),away=a=>{const i=a.c.pilot.index,l=(a.car.x-line.x[i])*line.cx[i]+(a.car.z-line.z[i])*line.cz[i]+line.off[i];return Math.max(line.low[i]-l,l-line.high[i])}; // metres past where the middle of his car belongs
  const all=[{car,far:()=>r.route.length-r.left},...r.cars.map(c=>({car:c.car,c,far:()=>c.track.metres}))],order=new Map();let fight=0,lost=0,steps=0,sincehit=1,film=[],beside=[];
  while(r.state!=='done'&&steps<60000){
@@ -65,7 +66,10 @@ for(const [who,tune] of TUNES)for(let seed=1;seed<=seeds;seed++){
     // A place has changed hands when the other one has been five metres ahead for a second.
     const d=a.far()-b.far(),key=i*9+j,q=order.get(key)||{ahead:Math.sign(d),t:0};if(Math.abs(d)>5&&Math.sign(d)!==q.ahead){if((q.t+=.01)>1){q.ahead=Math.sign(d);q.t=0;o.swaps++;if(r.time-(q.last??-99)<20)o.answers++;q.last=r.time}}else q.t=0;order.set(key,q)}
   });
-  if(close){o.close+=.01;fight+=.01;lost=0;o.longest=Math.max(o.longest,fight)}else if((lost+=.01)>3)fight=0;if(pair)o.beside+=.01;if(touch)o.touch+=.01;
+  if(close)o.close+=.01;
+  // A fight is less than 1.2 seconds apart, however fast they are, and ends when it is more for three seconds.
+  const mine_=r.route.length-r.left,duel=r.cars.some(c=>!c.gone&&c.track.time===null&&Math.abs(c.track.metres-mine_)<Math.max(8,1.2*car.speed));
+  if(duel){o.fought+=.01;fight+=.01;lost=0;o.longest=Math.max(o.longest,fight)}else if((lost+=.01)>3)fight=0;if(pair)o.beside+=.01;if(touch)o.touch+=.01;
  }
  const times=r.result?.order?.filter(x=>!x.me).map(x=>x.time??999)||[999],mine=r.result?.time;
  o.time=r.time;o.us=o.us/steps*1000;o.won=!!r.result?.won;o.margin=mine==null||!r.result.order||r.knock||r.table?0:Math.min(30,Math.abs(Math.min(...times)-mine));o.lead=mine==null||!r.result.order||r.knock||r.table?0:Math.max(-30,Math.min(30,Math.min(...times)-mine));rows.push(o);

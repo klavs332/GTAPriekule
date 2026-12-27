@@ -29,8 +29,6 @@ export const styleOf=id=>Object.keys(characters).find(k=>characters[k].includes(
 // car needs between the other one and the edge. leader.js uses the first four, too.
 export const FIGHT={guard:[5,24],dive:[4,26],beside:4.6,room:2.3,most:3.4,car:1.9};
 
-/** How much more of the grip he has a driver dares to use in a fight. The car stays the same. */
-export const EDGE=.05;
 /** The hole a car leaves in the air, for everyone alike: the share of the drag that is gone behind it. */
 export const TOW={most:.35,from:4,to:28,half:1.8};
 export function tow(car,others){
@@ -221,7 +219,7 @@ export function racecraft({line,limit,driver,style='balanced',snow,random,standi
   get way(){return way},
   /** The side somebody is beside him on: 1 right, -1 left, 0 nobody. Towards him he moves only gently. */
   get beside(){return beside},
-  /** 0 to 1: how hard he is fighting now, see EDGE. */
+  /** 0 to 1: how hard he is fighting now. It makes him try more, never drive faster: with more speed in the bends the leaders only got away. */
   get heat(){return heat},
   /** How much a bend costs him off his line, 0 to 1: on the inside he has to turn more sharply, on the outside hardly. */
   cost(bias){const c=plan?.corner;return Math.min(.6,Math.abs(bias)/2.6)*(c&&bias*c.side<0?plan.kind==='cross'?0:.35:1)},
