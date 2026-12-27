@@ -27,6 +27,11 @@ test('Every long frame is counted with what it was busy with',()=>{
   assert.deepEqual(by.satiksme,[1,32,48]);assert.deepEqual(by['ārpus koda'],[1,80,96]);
   assert.equal(sums.h.reduce((a,b)=>a+b,0),sums.n);assert.equal(sums.h.length,EDGES.length+1);
   assert.deepEqual(sums.p[0].slice(0,2),[120,-180]);assert.equal(count.take(),null,'it begins again from nothing')});
+test('A new shader is told with what he was doing, and whether it was one or a whole town',()=>{
+  const {count,frame,run}=bench();run(200);
+  const add=(n,task)=>{frame(({spent,renderer})=>{count.where(0,0,task);for(let i=0;i<n;i++)renderer.info.programs.push({});spent(90)});run(50)};
+  add(1);add(60,'apskate');add(2,'aina');run(1200);
+  assert.deepEqual(Object.fromEntries(count.take().c.map(([k,n])=>[k,n])),{'jauns šeideris':1,'jauns šeideris, aina':1,'jauns šeideris, daudz, apskate':1})});
 test('A menu, a slow computer and a sleeping one are no hitches',()=>{
   const {count,frame,run,skip}=bench(33);run(400);count.rest();skip(4000);run(400);skip(60000);run(300);
   const sums=count.take();assert.deepEqual(sums.c,[]);assert.ok(sums.s<40)});

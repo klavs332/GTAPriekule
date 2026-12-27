@@ -49,7 +49,7 @@ Ik pēc 2 braukšanas minūtēm un aizverot lapu tas aizsūta summas uz `/api/ra
 
 `node tools/ravieni.mjs` parāda, kur zūd visvairāk laika un vai jaunākā versija ir gludāka. Klava datorā tas nolasa serveri pa SSH, citur no spēles publiskās adreses. Atslēgu nevajag. Mākonī adresei `priekule.autobums.lv` jābūt atļautai vides tīklā: ja rīks saka, ka netiek klāt, Claude to palūdz ar `update_environment`. Kā pēc tā uzlabot spēli, ir prasmē `gludi-kadri` (`.claude/skills/gludi-kadri/SKILL.md`).
 
-Iemesli: faila vai daļas nosaukums ir spēles kods, `, jauns attēls` nozīmē, ka videokarte tajā kadrā saņēma jaunu tekstūru, `jauns šeideris` ir šeidera būvēšana, `cits darbs pārlūkā` ir kas cits galvenajā pavedienā (arī atmiņas tīrīšana starp kadriem), `ārpus koda` ir videokarte, draiveris vai cita programma.
+Iemesli: faila vai daļas nosaukums ir spēles kods, `, jauns attēls` nozīmē, ka videokarte tajā kadrā saņēma jaunu tekstūru, `jauns šeideris` ir šeidera būvēšana (`, daudz` ir vismaz 10 reizē, tālāk ir, ko spēlētājs dara: `aina`, `garāža`, `apskate`, `sacīkste`), `cits darbs pārlūkā` ir kas cits galvenajā pavedienā (arī atmiņas tīrīšana starp kadriem), `ārpus koda` ir videokarte, draiveris vai cita programma.
 
 Pie videokartēm redz arī bildi: `asums` (izšķirtspējas daļa), `tālums` (redzamības daļa), `katrs otrais` (cik bieži rāda tikai katru otro kadru) un `spēles kods` (cik no laika strādā pati spēle). Ja asums un tālums jau ir zemākie un spēles koda ir maz, bremzē videokarte.
 
