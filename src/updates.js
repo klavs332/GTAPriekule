@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.365',date:'27.12.2026.',title:'Uz ledus pilna gāze līkumā var sagriezt auto',changes:[
+  ['Sānslīde uz ledus',
+   'Ar aizmugures piedziņu un pilnpiedziņu uz ledus pilnā gāzē riteņi vieglāk izslīd un motors var uzņemt vairāk apgriezienu',
+   'Ja līkumā turi gāzi grīdā, auto var sagriezties. Lai savāktu slīdi, laikus atlaid gāzi un iztaisno stūri']
+ ]},
  {version:'0.364',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
