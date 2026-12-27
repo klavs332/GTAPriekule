@@ -170,7 +170,7 @@ export function careerMode(host){
  // --- races
  const route=e=>e.story?storyRoute:e.type==='drifts'?trackOf(e.id):e.id===vecpilsRoute.id?vecpilsRoute:e.id===ligoRoute.id?ligoRoute:e.winter?iceRoute:arenas[e.id]||routes[e.route||e.id],points=n=>n.toLocaleString('lv')+' p.',result=(e,n)=>byPoints(e)?points(n):clock(n);
  /** Under which race the ghost of this course is kept: two races on the same road share it. */
- const trace=e=>e.trace||e.id,past=e=>' · pēc '+({Drags:'draga',Drifts:'drifta','Apļi':'apļiem',Radari:'radariem','Seko līderim':'dueļa'}[typeName(e)]||'sprinta');
+ const trace=e=>e.trace||e.id,past=e=>' · pēc '+({Drags:'draga',Drifts:'drifta','Apļi':'apļiem',Radari:'radariem',Duelis:'dueļa'}[typeName(e)]||'sprinta');
  /** In the middle of the races of a boss going on is the golden button, and leaving says what it is. */
  function between(on){$('resultsAgain').classList.toggle('gold',on);$('resultsGo').classList.toggle('gold',!on);$('resultsCareer').hidden=on}
  /** Between two races of a boss he has gone somewhere else. */

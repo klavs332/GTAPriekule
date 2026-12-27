@@ -2,7 +2,7 @@
 // career-mode.js. All of it follows from the rules in career.js, so nothing has to be kept up by hand.
 import {collection,keeper,lotOf,lotWith,rank,rounds,typeName} from './career.js';
 import {shops} from './places.js';
-const euro=n=>Math.round(n).toLocaleString('lv')+' €',where={Sprints:'sprintā','Apļi':'apļos',Drags:'dragā',Drifts:'driftā',Radari:'radaros'};
+const euro=n=>Math.round(n).toLocaleString('lv')+' €',where={Sprints:'sprintā','Apļi':'apļos',Drags:'dragā',Drifts:'driftā',Radari:'radaros',Duelis:'duelī'};
 const place=lot=>shops.find(p=>p.id===lot.id),kinds=list=>list.map(r=>where[typeName(r)]).join(', ').replace(/, ([^,]*)$/,' un $1'),inRow=list=>kinds(list)+(list.length>1?' pēc kārtas':'');
 
 /**

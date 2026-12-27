@@ -8,7 +8,7 @@ import {carSteps} from './cars.js';
 import {gradual,left} from './steps.js';
 import {strippedE46} from './e46-shell.js';
 import {bmwPlate} from './bmw-details.js';
-import {homeCar,homeFinish} from './parked.js';
+import {COARSE,homeCar,homeFinish} from './parked.js';
 import {stance} from './cushion.js';
 import {registerFences} from './town.js';
 import {claim} from './clear.js';
@@ -166,7 +166,7 @@ export function yardE46(scene,prepare=()=>()=>true){
   if(!there&&d<NEAR+AHEAD)build();
   near.visible=there&&d<NEAR;
   if(there)shell.visible=Math.hypot(donor.x-x,donor.z-z)<NEAR+20;
-  for(const m of far)m.visible=d<SEEN&&!near.visible;
+  far.forEach((m,i)=>{m.visible=d<SEEN&&!near.visible;m.geometry=homeCar(i+1,d>COARSE+10?2:true)});
   if(near.visible)for(const m of small)m.visible=d<FINE+6;
  }
  update.finish=(x,z)=>{
