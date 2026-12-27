@@ -9,20 +9,21 @@ import {groom} from './team/groom.js';
 import {clamp,during,keyed,mix,puppet,rise,turned} from './puppet.js';
 import {shade} from './props.js';
 import {mouths} from './voice.js';
-import dzivs from '../voices/ditch1.mp3';
+import slogan from './voices/asakas-riepas.mp3';
 import click from './voices/klikskis.mp3';
 import thud from './voices/nolikt.mp3';
 import slam from './voices/cirtiens.mp3';
 import cloth from './voices/drebes.mp3';
 import glass from './voices/stikls.mp3';
 
-export const id='asas-riepas',title='Ašās riepas',length=10.5,shop=shops.find(s=>s.id==='riepas');
-const PI=Math.PI,v=(...a)=>new T.Vector3(...a),HIT=5.5,GROUND=5.875,STOP=7.25;
-export const sign={from:8.75,to:length,text:'Āšākās riepas Priekulē'};
+export const id='asas-riepas',title='Ašās riepas',length=12.375,shop=shops.find(s=>s.id==='riepas');
+const PI=Math.PI,v=(...a)=>new T.Vector3(...a),HIT=5.5,GROUND=5.875,STOP=9.125;
+export const sign={from:STOP+1.5,to:length,text:'Āšākās riepas Priekulē'};
 export const stamp={from:STOP,to:sign.from,name:'RIEPAS',trade:'UZLIKTAS',deed:'OPERATORS NOGĀZTS',firm:'SERVISS “AŠĀS RIEPAS”',number:'0018',
  lines:[['Riepu montāža','4 gab.'],['Kameras remonts','1 gab.']]};
-export const speech=[{t:6.42,end:7.08,who:'klavs',text:'Dzīvs.',clip:'dzivs'}];
-const mouth=mouths(speech,{dzivs:[.8,'d.08 z.14 ī.26 v.44 s.52 _.68']});
+export const speech=[{t:6.34,end:8.96,who:'klavs',text:sign.text,clip:'slogan'}];
+const mouth=mouths(speech,{slogan:[.8,
+ 'ā.07 š.22 ā.30 k.45 ā.52 s.70 _.82 r.96 i1.10 e1.22 p1.34 a1.42 s1.50 _1.58 p1.68 r1.74 i1.84 e1.98 k2.08 u2.17 l2.26 ē2.31 _2.49']});
 const bolts=[1.25,1.50,1.75,3.83,4.04,4.25];
 // The hammer and its run-down, triggered on the same frames as the kick of the socket.
 function airGun(ctx){
@@ -46,7 +47,7 @@ function rolling(ctx){
  }
  return b;
 }
-export const clips={airGun,rolling,dzivs,click,thud,slam,glass,cloth};
+export const clips={airGun,rolling,slogan,click,thud,slam,glass,cloth};
 export const cues=[{t:.14,clip:'cloth'},{t:.87,clip:'thud',gain:.7},...bolts.map(t=>({t,clip:'airGun'})),
  {t:2.55,clip:'thud'},{t:3.54,clip:'slam',gain:.65},{t:4.46,clip:'rolling'},{t:4.59,clip:'thud'},{t:HIT-.03,clip:'slam',gain:1.6},
  {t:HIT+.07,clip:'glass',gain:.57},{t:GROUND,clip:'cloth'},{t:STOP,clip:'click'}].sort((a,b)=>a.t-b.t);
@@ -167,13 +168,14 @@ export async function build({vehicle,services,floor}){
 }
 
 // Short head turn captured from a single view. Relative yaw, downward
-// pitch and roll in radians, smoothed and timed to "Dzīvs". The shoulders
+// pitch and roll in radians, smoothed and timed to the opening word. The shoulders
 // follow a little later. Keep the rig aiming the eyes at the fallen lens.
 const reaction=keyed([
  [6.16,0,0,0],[6.31,-.015,.004,.008,'go'],[6.44,.084,-.023,.034,'go'],
  [6.57,.14,.044,.048,'go'],[6.69,.16,.102,-.019,'go'],[6.75,.17,.105,-.054,'go'],
  [6.85,.19,.012,.005,'go'],[6.96,.122,-.031,.028,'go'],[7.08,.065,-.009,.019,'go'],
- [STOP,0,0,.053]
+ [7.28,0,0,.053],[7.81,-.055,.024,.016],[8.18,-.034,-.025,-.013],
+ [8.44,.023,.042,.006,'go'],[8.75,.038,.004,.028],[STOP,0,0,.053]
 ]);
 // His hips stay over the same two boots until the cut to the fallen camera.
 const stance=keyed([[0,.74,.92,.72,-2.36],[1.18,.63,.47,.68,-2.30],[2.12,.64,.48,.64,-2.30],
@@ -221,6 +223,6 @@ export function pose(time,stage){
  cap.position.copy(rig.eyes());cap.quaternion.copy(rig.skull());
  actor.look(...rig.towards(fallen?v(-1.5,.105,1.45):look?v(wx,wy,wz):v(0,h,0)));
  actor.face({...mouth('klavs',t),squint:.3-.3*look+.35*nod,blink:during(t,5.5,5.55,5.61,5.74)+during(t,6.19,6.23,6.28,6.35),
-  browUp:fallen?.42:.72*look,smile:.58*rise(t,6.94,7.24),browDown:.3*(1-look)});
+  browUp:fallen?.42:.72*look,smile:.58*rise(t,8.75,STOP),browDown:.3*(1-look)});
  feet.position.set(x,floor(x,z)+.023,z);
 }
