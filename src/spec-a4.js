@@ -37,13 +37,14 @@ export const a4={
   turbo:{full:1.3,hz:[720,2750],level:.057,air:.34,tone:.15,width:.078,wake:[1100,1900],inertia:95},
   samples:null,
   straight:{
-   level:.365,exhaust:1,even:.18,idleFuel:.22,dark:3400,body:1,drive:[1,1.95],rasp:.4,release:.2,
-   pulse:{fall:[51,76],rise:[14,9],pump:.32},
-   uneven:{force:[1,.87,.98,.85,.96,.88],cycle:.045},
-   pipe:{closed:.51,open:.74,dull:1100,turbo:1740,lowcut:57,steepen:.64},
-   formants:[[85,1.3,1.16],[156,1.6,1.5],[270,1.75,1.68],[450,1.9,1.9],[790,2,1.23],[1410,2.4,.38]],
-   clatter:{level:1.35,mech:.24},
-   turbo:{level:.072}
+   level:.397,exhaust:1,even:.21,idleFuel:.205,dark:2700,body:.88,drive:[.9,1.97],rasp:.26,release:.085,
+   pulse:{fall:[49,73],rise:[9,7],pump:.235},
+   uneven:{force:[1,.82,.96,.83,.98,.85],cycle:.065,bankDelay:.00034},
+   pipe:{length:4.12,hot:.129,closed:.47,open:.73,dull:920,turbo:1480,lowcut:86,steepen:.48,crest:1.1},
+   formants:[[77,1.85,1.18],[155,3.2,4.2],[224,2.1,1.65],[350,3,2.65],[460,2.55,2.15],[680,2,.75],[1180,2.2,.25]],
+   clatter:{level:1.54,mech:.28,mask:.81},
+   // Listening references: 9xFhCL-OLUQ and 4W5gIdwthmk. The short whistle on lift passes 650 to 500 Hz.
+   turbo:{level:.058,air:.3,tone:.12,coast:{low:410,span:300,level:.143}}
   }
  }
 };
