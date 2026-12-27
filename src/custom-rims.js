@@ -6,7 +6,7 @@ const tau=2*Math.PI,silver='#d9e0ea',dark='#191c23';
 // One indexed mesh per wheel, axle along X, zero at the polished outer edge.
 export function customRim(s){
  const pos=[],rgb=[],idx=[],paint=new T.Color(),r=1-s.lip,d=-s.depth;
- const mesh=s.id==='siets',blade=s.id==='turbina',wide=s.id==='muskulis',six=s.id==='stars';
+ const mesh=s.id==='siets'||s.id==='lace',blade=s.id==='turbina',wide=s.id==='muskulis',six=s.id==='stars';
  const hub=d+.017;
  function point(x,y,z,color,light=1){
   pos.push(x,y,z);paint.set(color).multiplyScalar(light);rgb.push(paint.r,paint.g,paint.b);
@@ -40,7 +40,7 @@ export function customRim(s){
   ring(-.441,0,-.441,.012,dark,7,radius*Math.cos(a),radius*Math.sin(a));
  }
  // A rolled bead, a recessed channel and a turned step down to the bolt flange.
- const lip=mesh||wide||blade?silver:s.color;
+ const lip=s.polished||mesh||wide||blade?silver:s.color;
  profile([[-.03,1],[-.009,.993,'#717782'],[0,.978,silver],[0,.961,lip],[-.006,.953,silver],
   [-.022,.949,dark],[-.031,.941,lip],[-.035,.935,lip,.52],[d+.052,r+.024,lip],
   [d+.044,r+.02,lip,.45],[d+.04,r+.019,silver],[d+.04,r-.026,lip],
@@ -52,10 +52,10 @@ export function customRim(s){
  spokes(s,(a,start,left,end,right,w1,w2)=>{
   const fork=s.fork&&start>.4;
   // Sections follow the actual radius so both arms meet the Y at the same depth.
-  const steps=blade?10:mesh?2:4;
+  const steps=blade?10:mesh||s.branch?2:4;
   for(let j=0;j<=steps;j++){
    const t=j/steps,y=start+(end-start)*t,z=blade?0:left+(right-left)*t;
-   const angle=blade?a+s.sweep*t*t:a,c=Math.cos(angle),q=Math.sin(angle);
+   const angle=blade?a+s.sweep*t*t:a+(s.twist||0)*t,c=Math.cos(angle),q=Math.sin(angle);
    const f=T.MathUtils.clamp((Math.hypot(y,z)-.2)/(r-.2),0,1);
    const w=(w1+(w2-w1)*t)*.5*(wide?1:(1+(mesh?.16:.36)*f**7+(fork?0:.22)*(1-f)**6));
    // A flat machined face, rolled shoulders and dark inner walls.
@@ -66,7 +66,7 @@ export function customRim(s){
     const shift=z+u*w;
     // Clip the swept blade to the circular seat behind the lip.
     const radial=blade?Math.sqrt(Math.min(y,r-.015)**2-shift**2):Math.min(y,Math.sqrt((r-.015)**2-shift**2));
-    const bright=s.fork&&Math.abs(u)===.81||blade&&u<-.68&&u>-.95||wide&&Math.abs(u)===.81;
+    const bright=(s.fork||s.edge)&&Math.abs(u)===.81||s.diamond&&Math.abs(u)===.69||blade&&u<-.68&&u>-.95||wide&&Math.abs(u)===.81;
     const color=bright?silver:s.color;
     const k=point(d+.011+v,radial*c-shift*q,radial*q+shift*c,color,l*(.85+.15*Math.sin(Math.PI*f)));
     if(j&&u!==-1)join(k-n-1,k-1,k,k-n);
@@ -74,6 +74,14 @@ export function customRim(s){
    }
   }
  });
+ // Annular braces and flat aero covers sit just above the spoke edges.
+ if(s.band){
+  const [lo,hi]=s.band;
+  profile([[d-.055,lo],[d+.01,lo,s.color,.45],[d+.019,lo+.009,s.color,1.3],
+   [d+.019,hi-.009,s.color],[d+.01,hi,s.color,.76],[d-.055,hi,s.color,.34]]);
+ }
+ if(s.cover)profile([[d-.03,s.cover],[d+.009,s.cover,s.color,.45],
+  [d+.016,s.cover-.016,s.color,1.3],[d+.016,.212,s.color]]);
  // Domed centre, recessed lug seats, hex heads and a stepped enamel cap.
  profile([[-.43,.22],[hub-.033,.234,s.color,.42],[hub-.008,.224,s.color,.76],
   [hub,.202,s.color],[hub+.006,.11,s.color],[hub+.006,0,s.color,.52]],48);
