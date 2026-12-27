@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 // Tests of the accounts: several browsers against a real server. Nothing a player has driven may get lost on the way.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -109,4 +110,20 @@ test('The server keeps accounts over a restart, without passwords or addresses i
   let last=0;for(let i=0;i<ACCOUNT.tries+1;i++)last=(await ask({do:'ienakt',email:MAIL,password:'x'}))[0];assert.equal(last,429);
  }finally{await s.stop()}
  assert.equal((await accounts('').ask(up,'z'))[0],503,'no folder, no accounts');
+});
+
+test('The developer badge belongs to the account, is single use and expires on logout',async()=>{
+ const key=createHash('sha256').update(MAIL.toLowerCase()).digest('hex');
+ const k=accounts(folder(),new Set([key]));
+ const sign=async email=>(await k.ask({do:'jauns',email,password:PASS,mark:'aaaaaaaa',data:{}},'local'))[1].token;
+ const token=await sign(MAIL),other=await sign('other@example.org');
+ const ticket=async token=>(await k.ask({do:'zime',token},'local'))[1].ticket;
+ assert.equal(await ticket(other),undefined);
+ assert.equal(await ticket(key+'.'+'0'.repeat(64)),undefined);
+ assert.equal(k.takeBadge('DEV'),false);
+ const first=await ticket(token);
+ assert.ok(k.takeBadge(first));assert.equal(k.takeBadge(first),false);
+ const second=await ticket(token);
+ await k.ask({do:'iziet',token},'local');
+ assert.equal(k.takeBadge(second),false);
 });

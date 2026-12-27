@@ -13,9 +13,9 @@ import {DOING} from './net.js';
 import {farCar,isFar} from './far-car.js';
 
 /** The name over a car, and above it in a colour of its own what the player is busy with ({text,color}). */
-export function label(name,doing=null){
+export function label(name,doing=null,dev=false){
  const c=document.createElement('canvas'),g=c.getContext('2d'),font='600 52px "Segoe UI",Roboto,sans-serif',small='700 44px "Segoe UI",Roboto,sans-serif',up=doing?76:0;
- g.font=font;let w=Math.ceil(g.measureText(name).width+48);const own=w;
+ const badge=dev?151:0;g.font=font;let w=Math.ceil(g.measureText(name).width+48+badge);const own=w;
  g.font=small;const chip=doing?Math.ceil(g.measureText(doing.text).width+40):0;w=Math.max(w,chip);
  c.width=w;c.height=80+up;
  if(doing){
@@ -25,7 +25,11 @@ export function label(name,doing=null){
  }
  g.translate((w-own)/2,up);g.font=font;g.textAlign='center';g.textBaseline='middle';
  g.fillStyle='#15161bc8';g.beginPath();g.roundRect(0,0,own,80,24);g.fill();
- g.fillStyle='#fff';g.fillText(name,own/2,43);
+ if(dev){
+  g.fillStyle='#ffd350';g.beginPath();g.roundRect(9,8,badge-4,64,16);g.fill();
+  g.font='900 48px "Segoe UI",sans-serif';g.fillStyle='#241600';g.fillText('DEV',82,42,126);
+ }
+ g.font=font;g.fillStyle=dev?'#ffdc68':'#fff';g.fillText(name,(own+badge)/2,43);
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
  const sprite=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,fog:false}));
  sprite.renderOrder=6;sprite.userData.aspect=w/80;sprite.userData.rows=c.height/80;return sprite;
@@ -140,8 +144,8 @@ export function peers(scene,prepare=()=>()=>true){
     }
    }
    // One name a frame: each is a picture of its own. A still picture gets all of them.
-   if((!named||!dt)&&(!p.tag||p.doing!==(o.doing||0))){
-    named=true;untag(p);p.doing=o.doing||0;p.tag=label(o.name,DOING[p.doing]);scene.add(p.tag);
+   if((!named||!dt)&&(!p.tag||p.dev!==o.dev||p.doing!==(o.doing||0))){
+    named=true;untag(p);p.doing=o.doing||0;p.tag=label(o.name,DOING[p.doing],p.dev=o.dev);scene.add(p.tag);
    }
    if(p.height!==(o.height||0))p.auto.raise(p.height=o.height||0);
    if(p.rims!==(o.rims||0)||p.rimStyle!==o.rimStyle||p.rimColor!==o.rimColor||p.offset!==(o.offset||0)||p.rearOffset!==o.rearOffset){p.auto.rims(p.rims=o.rims||0,p.rimStyle=o.rimStyle,p.rimColor=o.rimColor,p.offset=o.offset||0,p.rearOffset=o.rearOffset);refit(p)}
