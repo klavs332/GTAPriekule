@@ -332,6 +332,7 @@ export function passersBy(scene){
   const s=f.swing,sin=Math.sin(f.phase),cos=Math.cos(f.phase);
   for(let i=0;i<2;i++){
    const k=i?-1:1,fore=sin*k,lift=Math.max(0,cos*k);
+   b[LEG[i]].rotation.z=0;
    b[LEG[i]].rotation.x=-s*fore-.06*lift*s;
    b[SHIN[i]].rotation.x=.05+s*(1.55*lift**1.4+.28*Math.max(0,-fore));
    // The heel comes down first, then the foot lies flat, and the toes push off last.
@@ -352,6 +353,29 @@ export function passersBy(scene){
   b[0].rotation.set(stoop?.08:0,.10*s*sin,-.07*s*cos+.018*shift);
   b[1].rotation.set((stoop?.20:.02)+.05*Math.max(0,pace-1.5)+.011*breath,-.22*s*sin+.23*f.gaze,.06*s*cos);
   b[2].rotation.set((stoop?-.18:-.02)+.012*breath,.12*s*sin+.77*f.gaze+.18*idle*Math.sin(.93*f.time),.03*shift);
+  if(o.dash||o.landed!=null)dive(b,o);
+ }
+ // Pitch about the hips. Lift the heels in flight and keep the face down as the legs settle.
+ function dive(b,o){
+  const flight=o.dash?1-o.dash.left/o.dash.distance:1,t=o.landed||0;
+  const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+  const rise=smooth((t-.72)/.53),flat=smooth(flight)*(1-rise);
+  const kick=smooth(flight/.72)*(1-smooth((t-.36)/.38));
+  const pitch=flat*Math.PI/2+.24*kick;
+  const hips=b[HIPS];
+  hips.rotation.set(pitch,0,0);
+  hips.position.x=0;
+  hips.position.y=.14+.79*Math.cos(flat*Math.PI/2)+.16*kick+1.65*flight*(1-flight);
+  b[CHEST].rotation.set(0,0,0);
+  b[HEAD].rotation.set(-.12*kick,0,0);
+  for(let i=0;i<2;i++){
+   const k=i?-1:1;
+   b[LEG[i]].rotation.set(kick*(.76+k*.13),0,k*.22*flat);
+   b[SHIN[i]].rotation.x=.1+kick*(.78-k*.17);
+   b[FOOT[i]].rotation.x=.38*flat;
+   b[ARM[i]].rotation.set(-1.6*flat,0,k*1.39*flat);
+   b[FORE[i]].rotation.x=-.65*flat;
+  }
  }
  function leash(o,owner,dt){
   const f=Math.sin(o.dir),g=-Math.cos(o.dir),m=dog.mesh;
@@ -392,7 +416,9 @@ export function passersBy(scene){
     if(dt&&!o.present){if(sewn)continue;sewn=true;const r=f.work.next();if(!r.done)continue;wear(f,r.value)}else wear(f,drain(f.work));
    }
    const away=Math.hypot(o.x-eye.x,o.z-eye.z),m=f.mesh;m.visible=away<WALK_SEEN;if(!m.visible)continue;
-   m.position.set(o.x,ground(o.x,o.z)+o.up+(o.jump||0),o.z);m.rotation.y=Math.PI-o.dir;m.castShadow=away<SHADOW;
+   // The raised paving ends as the walker leaves the path.
+   const paving=o.up*Math.max(0,1-Math.hypot(o.ax,o.az)/1.2);
+   m.position.set(o.x,ground(o.x,o.z)+paving+(o.jump||0),o.z);m.rotation.y=Math.PI-o.dir;m.castShadow=away<SHADOW;
    walk(f,o,dt);
    if(o.look.dog){walked=o;leash(o,f,dt);dog.mesh.castShadow=m.castShadow}
   }

@@ -492,7 +492,7 @@ export function life({random=Math.random,snow=winter,turns=random===Math.random?
    for(let j=1;j<=16;j++){
     const distance=j*.25;
     if(!footing(o.x+x*distance,o.z+z*distance))break;
-    if(Math.abs(side+across*distance)>width+.6)return {x,z,left:distance};
+    if(Math.abs(side+across*distance)>width+.6)return {x,z,left:distance,distance};
    }
   }
   return null;
@@ -525,6 +525,7 @@ export function life({random=Math.random,snow=winter,turns=random===Math.random?
    const danger=Math.abs(side)<width&&ahead>-length&&ahead<length+Math.abs(p.speed)*.42;
    if(danger&&!o.dash&&!(o.retry>0)){
     o.dash=escape(o,rx,rz,side,width);
+    if(o.dash){o.landed=null;o.wait=0}
     o.retry=.1;
    }
 
@@ -535,14 +536,19 @@ export function life({random=Math.random,snow=winter,turns=random===Math.random?
     o.jump=Math.max(o.jump||0,lift*(1-time/.14));
    }
    if(o.dash){
-    const a=o.dash,step=Math.min(a.left,12*dt);
+    const a=o.dash,step=Math.min(a.left,Math.min(16,a.distance/.15)*dt);
     o.ax+=a.x*step;o.az+=a.z*step;o.x+=a.x*step;o.z+=a.z*step;
-    o.far+=step;o.pace=3.5;face(o,Math.atan2(a.x,-a.z),dt*8);
+    o.pace=0;face(o,Math.atan2(a.x,-a.z),dt*16);
     a.left-=step;
-    if(a.left<1e-6){o.dash=null;o.wait=.55;o.retry=0}
+    if(a.left<1e-6){o.dash=null;o.landed=0;o.retry=0}
     return true;
    }
    if(danger){o.pace=0;return true}
+  }
+  if(o.landed!=null){
+   o.landed+=dt;
+   if(o.landed<1.25)return true;
+   o.landed=null;
   }
   if(o.wait>0){o.wait-=dt;o.pace=Math.max(0,o.pace-dt*3);return true}
   // Retrace the sidestep once the vehicle has passed.
