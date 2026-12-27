@@ -1,6 +1,7 @@
 // Uztaisa ainu par attēliem vai video no īstās spēles, kadru pa kadram, ar skaņu pēc norādēm.
 //   node tools/film.mjs                             visa aina: .work/film/getza-logs.mp4
 //   node tools/film.mjs --aina=pie-gaismas          cita aina (tomasa-leciens, pie-gaismas, getza-logs, gravis)
+//   node tools/film.mjs --aina=asas-riepas --riepas=meistars   arī nakts vai rats
 //   node tools/film.mjs --t=2,5.8,13                tikai šie brīži, PNG
 //   node tools/film.mjs --no=12 --lidz=16 --izmers=1280x720 --lapas=4
 // Iesāktu video turpina: gatavos kadrus no jauna netaisa. Pēc izmaiņām kodā --no-jauna.
@@ -20,7 +21,9 @@ const opt=Object.fromEntries(process.argv.slice(2).map(a=>{const [k,...v]=a.repl
 const name=opt.aina||'getza-logs',FPS=24,[W,H]=(opt.izmers||'960x540').split('x').map(Number),level=opt.grafika||'pilns';
 const stills=opt.t?String(opt.t).split(',').map(Number):null,from=Number(opt.no||0),to=Number(opt.lidz||lengths[name]);
 if(!lengths[name]){console.error('Nav ainas '+name+'. Ir: '+Object.keys(lengths).join(', '));process.exit(1)}
-const folder=path.resolve(opt.mape||'.work/film'),frames=stills?folder:path.join(folder,`${name}-${W}x${H}-${level}`);
+const cut=opt.riepas;
+if(cut&&(name!=='asas-riepas'||!['meistars','nakts','rats'].includes(cut)))throw Error('Riepu ainas varianti: meistars, nakts, rats');
+const folder=path.resolve(opt.mape||path.join('.work/film',cut||'')),frames=stills?folder:path.join(folder,`${name}-${W}x${H}-${level}`);
 if(opt['no-jauna'])fs.rmSync(frames,{recursive:true,force:true});fs.mkdirSync(frames,{recursive:true});
 // The page is built apart from Priekule.html, so nothing else is touched.
 const read=f=>fs.readFileSync(f,'utf8'),swap=opt.aktieri&&{name:'aktieri',setup(b){b.onResolve({filter:/\/actors\.js$/},()=>({path:path.resolve(opt.aktieri)}))}};
@@ -37,7 +40,7 @@ async function open(){
  // The loop of the game ends as soon as the tool has the scene.
  await page.addInitScript(()=>{const raf=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>window.filmReady?0:raf(f);localStorage.setItem('priekule.karjera','{"version":0,"story":2}');localStorage.setItem('priekule.pamaciba','beigta');localStorage.setItem('priekule.mute','yes');localStorage.setItem('priekule.name','Kino');
   window.filmTool=(film,draw)=>{window.filmReady=film;window.filmDraw=t=>{film.seek(t);draw()}}});
- await page.goto(`http://127.0.0.1:${server.address().port}/?${level}#aina=${name}`);
+ await page.goto(`http://127.0.0.1:${server.address().port}/?${level}${cut?'&riepas='+cut:''}#aina=${name}`);
  await page.waitForFunction(()=>window.filmReady||document.body.classList.contains('failed'),null,{timeout:300000,polling:300});
  if(await page.evaluate(()=>!window.filmReady))throw Error(await page.textContent('#status'));
  await page.evaluate(()=>{document.getElementById('load').hidden=true;window.filmDraw(0)});
