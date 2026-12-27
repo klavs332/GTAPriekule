@@ -3,7 +3,7 @@ import {iceLoop,iceWidth} from './gramzda-ice.js';
 import {H} from './height.js';
 import {blocked,surface,town} from './town.js';
 import {winter} from './season.js';
-import {pick} from './device.js';
+import {pick,light,medium} from './device.js';
 // Snow that has gathered: soft drifts along house walls and fences, and the banks that the plough leaves on both
 // sides of a street. The snow is loose, gives way under a car and stays pressed down. What the car moves slows it, see wade() in contact.js.
 // A square of the town gets its snow when the car first comes near.
@@ -161,6 +161,11 @@ function* build(cell){
  const geo=new T.BufferGeometry();
  // Dynamic: a car presses it down.
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage));geo.setAttribute('normal',new T.Float32BufferAttribute(nor,3).setUsage(T.DynamicDrawUsage));geo.setIndex(index);geo.computeBoundingSphere();
+ if(!light&&!medium){
+  const floor=new Float32Array(pos.length/3);
+  for(const part of pieces)floor.set(part.ground,part.first);
+  geo.setAttribute('bankFloor',new T.BufferAttribute(floor,1));
+ }
  // The ground each point stands for, so that the same bank weighs the same with a coarse and with a fine mesh.
  const area=cell.area=new Float32Array(pos.length/3);
  for(let i=0;i<index.length;i+=3){
@@ -197,11 +202,48 @@ function press(cell,x,z,f,g,half){
   if(hi>=0)for(const a of [P,N]){a.addUpdateRange(lo,hi-lo+3);a.needsUpdate=true}
  }
 }
+// Loose ridges left by the plough. Their shape is tied to metres in the
+// town so the same row in two neighbouring cells joins without a seam.
+// The powder disappears as the wheels press the bank flat. The volume
+// that resists the car still comes from the original mesh in press().
+function windblown(shader){
+ shader.vertexShader='attribute float bankFloor;varying float bankDepth;\n'+shader.vertexShader
+  .replace('#include <begin_vertex>',`#include <begin_vertex>
+   bankDepth=position.y-bankFloor;
+   vec2 p=position.xz;
+   float tuft=sin(.86*p.x+1.52*p.y+sin(p.y*.59)*2.1)*cos(p.y*1.12-.43*p.x);
+   float ridge=sin(2.83*p.x-1.36*p.y+tuft*1.7);
+   transformed.y+=smoothstep(.06,.48,bankDepth)*(.125*tuft+.072*ridge);
+  `);
+ shader.fragmentShader='varying float bankDepth;\n'+shader.fragmentShader
+  .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+   // Clumps on the cut face. Cold light in the gaps, soft sun on the lip.
+   vec3 driftAt=cameraPosition-vViewPosition*mat3(viewMatrix);
+   vec2 cut=driftAt.xz+driftAt.y*vec2(.31,.67);
+   float grains=frostNoise(cut*12.5);
+   float crust=frostNoise(cut*3.2+grains*.42);
+   float dent=(crust-.5)*.064+(grains-.5)*.013;
+   vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
+   vec3 a=cross(dy,normal),b=cross(normal,dx);
+   float det=dot(dx,a),closeUp=1.-smoothstep(12.,38.,length(vViewPosition));
+   vec3 slope=(dFdx(dent)*a+dFdy(dent)*b)*sign(det)/max(1e-7,abs(det));
+   normal=normalize(normal-clamp(slope,vec3(-.6),vec3(.6))*closeUp);
+   float fresh=smoothstep(.04,.44,bankDepth+dent);
+   diffuseColor.rgb*=mix(vec3(.66,.73,.81),vec3(1.),fresh)*(1.+dent*4.5*closeUp);
+  `)
+  .replace('#include <aomap_fragment>',`#include <aomap_fragment>
+   #if NUM_DIR_LIGHTS > 0
+    float toward=max(0.,-dot(directionalLights[0].direction,geometryViewDir));
+    reflectedLight.directDiffuse*=1.+vec3(.46,.29,.12)*fresh*toward*toward;
+   #endif
+  `);
+}
 /** Returns what world.js calls with the place of the car. */
 export function drifts(scene){
  if(!winter)return Object.assign(()=>{},{press:()=>moved});
  sort();
  const material=new T.MeshLambertMaterial({color:0xdfe6ee}),reach=pick(70,90,130,210),shown=new Set();
+ if(!light&&!medium)material.onBeforeCompile=windblown;
  let I=null,J=null,waiting=[];
  /** Goes on with a square until `until` on the clock. Returns whether it is finished. */
  function make(cell,until=Infinity){

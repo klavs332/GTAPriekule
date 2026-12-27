@@ -32,7 +32,9 @@ Vasarā `grassTint()` failā `src/grass.js` piešķir laima zaļu toni mauriņie
 
 `src/colour-grade.js` pielāgo ēnu, saules un zaļumu toņus diennakts laikam, nokrišņiem un gadalaikam. Visvairāk tas pastiprina blāvās krāsas, mazāk jau košos toņus, dziļas ēnas un spilgtu gaismu. `src/light.js` šo korekciju lieto visos grafikas līmeņos. Arī debesis un ūdens izmanto to pašu krāsu korekciju. Izvēlnes un instrumenti paliek savās krāsās.
 
-Ziemā saule dienas vidū ir 19° virs apvāršņa. Garākas ēnas sniegā ir zilganas, bet pret sauli sniega malas mirdz silti. `src/ground.js` iezīmē ceļa rises. Parastajā, Ultra un Ultra+ grafikā `src/frost.js` pēc rišu dziļuma aprēķina virsmas slīpumu un spīdumu. Tuvumā var saskatīt protektoru. Vieglākajos līmeņos paliek tumšākas joslas.
+Ziemā saule dienas vidū ir 19° virs apvāršņa. Garākas ēnas sniegā ir zilganas, bet pret sauli sniega malas mirdz silti. `src/ground.js` iezīmē ceļa rises. Parastajā, Ultra un Ultra+ grafikā `src/frost.js` pēc rišu dziļuma aprēķina virsmas slīpumu un spīdumu. Izbraukātā josla ir 94 cm plata, un tās līkumiem vietām pāri sniedzas svaigs sniegs. Tuvumā var saskatīt protektoru. Vieglākajos līmeņos paliek tumšākas joslas.
+
+Uz egļu un priežu zariem sniegs sakrājas pikās (`src/tree-pictures.js`). Parastajā, Ultra un Ultra+ grafikā `src/drifts.js` piešķir kupenām nelīdzenas virsotnes un tumšākas iedobes. Braucot pāri, irdenā kārta saplok kopā ar kupenu. Šis reljefs neietekmē aprēķināto sniega pretestību.
 
 Ultra un Ultra+ grafikā, braucot pa aizsalušu dīķi vai Gramzdas karjeru, kailajā ledū atspīd auto un krasts. `src/water.js` veido spoguļskatu pēc ledus augstuma kameras tuvumā. Tur, kur ledus augstums atšķiras vai virsū ir sniegs, atspulgs pakāpeniski izzūd.
 

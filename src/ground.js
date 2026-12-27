@@ -188,7 +188,7 @@ const SNOWFIELD=`
 // frequency material in metres so it stays sharp even in the driver's view.
 const FROZEN=winter&&!light&&!medium; // cracked ice on the ponds, see water.js
 // The colour of the snow, the ruts and the ice in them are in frost.js.
-const SNOW=(ultra?SNOWFIELD:'')+groundSnow(FROZEN?'if(wet>.004){vec3 around=texture2DGradEXT(map,vMapUv,vec2(.025,0.),vec2(0.,.025)).rgb;vec4 sheet=pondIce(world,fresh,crust,smoothstep(.078,.145,around.b-around.r),cleared);ice=sheet.rgb;icy=sheet.a*wet*(1.-lane);}':'');
+const SNOW=(ultra?SNOWFIELD:'')+groundSnow(W,FROZEN?'if(wet>.004){vec3 around=texture2DGradEXT(map,vMapUv,vec2(.025,0.),vec2(0.,.025)).rgb;vec4 sheet=pondIce(world,fresh,crust,smoothstep(.078,.145,around.b-around.r),cleared);ice=sheet.rgb;icy=sheet.a*wet*(1.-lane);}':'');
 // Strong computers see the stones themselves. `slope` is the rise of the surface to the east and to the
 // south, which turns the normal before any light falls on it. All of it comes out of textures with
 // mipmaps, so that it lies down flat in the distance instead of flickering.
@@ -887,13 +887,13 @@ function*painting(X,Z,high,stamp,pen=null,res=sizeOf(high)){
      if(r.whole){if(roads[n+1]?.whole===r.whole)continue;path(r.whole)}
      const lane=real>=5?real/4:0;
      // Keep green close to red (no lawn). The dip in green gives frost.js
-     // the cross section, with a 24 cm polished strip inside the wider rut.
+     // the cross section of the many overlapping tracks in a lane.
      for(const span of lane?[2*lane+1.5,2*lane-1.5]:[1.5]){
        if(high&&!light&&!medium){
-         stroke('#b5b7bc',span+.48);stroke('#8c8e94',span+.24);
-         stroke('#b5b7bc',span-.24);
-       }else stroke('#9fa1a7',span+.48);
-       stroke('#c8cacf',span-.48);
+         stroke('#afb1b6',span+.94);stroke('#8c8e94',span+.44);
+         stroke('#afb1b6',span-.44);
+       }else stroke('#aaacb2',span+.94);
+       stroke('#c8cacf',span-.94);
      }
      continue;
    }

@@ -54,7 +54,7 @@ export const settledSnow=`
 #endif
 `;
 /** The ground of ground.js in winter: `paint` is the painted map, `world` the place in metres, `pond` the code of the ice on ponds (water.js). */
-export const groundSnow=pond=>`
+export const groundSnow=(width,pond)=>`
     float crust=texture2D(dirt,world*.11).g-.345,drift=texture2D(asphalt,world*.013).g-.312;
     float cleared=smoothstep(.29,.335,paint.b-paint.r);
     float lane=(1.-grass)*(1.-field)*(1.-wet)*(1.-stone);
@@ -65,10 +65,24 @@ export const groundSnow=pond=>`
     vec3 fresh=vec3(.845,.880,.925)+crust*.10+drift*.30+(ripple-.5)*.045+(clods-.5)*.03;
     // Along walls, fences and hedges the sky is half hidden (alpha of the map): there the snow lies deeper and bluer.
     fresh+=(1.-terrain.a)*vec3(-.02,.0,.03);
-    // The paint is a cross section, deepest where a tyre has polished the snow.
-    float depth=clamp((.78-paint.g)*4.5,0.,1.)*lane;
-    float rim=4.*depth*(1.-depth),crumbs=(clods-.5)*.52+(bits-.5)*.36;
-    float rut=clamp(depth+rim*crumbs,0.,1.);
+    // Cars wander a little from the road axis. Sample the ruts at that offset,
+    // leaving the actual kerbs, the ice and the tree shadows where they are.
+    vec2 wander=vec2(frostNoise(world*.16),frostNoise(world*.19+27.))-.5;
+    vec2 edge=min(vMapUv,1.-vMapUv)*${width}.;
+    vec2 shift=(wander*.56+(vec2(clods,bits)-.5)*vec2(.085,.028))*smoothstep(vec2(0.),vec2(1.2),edge);
+    vec2 shifted=vMapUv+shift*vec2(1.,-1.)/${width}.;
+    float span=max(.20,sqrt(longest))/${width}.;
+    float wheel=texture2DGradEXT(map,shifted,vec2(span,0.),vec2(0.,span)).g;
+    vec3 verge=texture2DGradEXT(map,vMapUv,vec2(1.,0.)/${width}.,vec2(0.,1.)/${width}.).rgb;
+    // Green grass on the broad mask marks a bank. Fresh snow spills across
+    // the verge and collects in irregular patches on the road itself.
+    float crumbs=(clods-.5)*.52+(bits-.5)*.36;
+    float lip=smoothstep(-.012,.12,verge.g-verge.b+crumbs*.12);
+    float powder=smoothstep(.55,.82,ripple*.72+clods*.28+crumbs*.23+drift);
+    float loose=max(lip,powder);
+    float depth=clamp((.78-wheel)*4.5,0.,1.)*lane*(1.-lip);
+    float rim=4.*depth*(1.-depth);
+    float rut=clamp(depth*(1.-powder*.88)+rim*(crumbs+(ripple-.5)*.4),0.,1.);
     // Turn the screen derivatives of this profile back into east/south slopes.
     // The tread bends into a V across each rut. Blend the two projections on
     // bends and filter the 13 cm blocks away before they alias in the distance.
@@ -78,23 +92,24 @@ export const groundSnow=pond=>`
     vec2 phase=abs(fract(world*7.7+depth*.77)-.5);
     vec2 blocks=smoothstep(vec2(.20),vec2(.41),phase);
     vec2 weight=across.yx*across.yx+vec2(.07);
-    weight*=smoothstep(.06,.68,depth)*(1.-smoothstep(.024,.078,sqrt(longest)))/(weight.x+weight.y);
+    weight*=smoothstep(.19,.83,rut)*(1.-smoothstep(.024,.078,sqrt(longest)))/(weight.x+weight.y);
     float tread=dot(weight,blocks);
     // A raised, broken shoulder and a narrow shadow on its inner wall.
-    snowIce=clamp(rut*(.60+.49*ripple+.28*crumbs)-tread*.37,0.,1.);
-    float roughSnow=1.+rim*.73-snowIce*.78;
-    float relief=-.037*rut+rim*(.012+.022*crumbs);
+    snowIce=clamp(rut*(.98-.48*ripple+.42*crumbs)-tread*.34,0.,1.);
+    float roughSnow=1.+rim*.65+lane*.25-snowIce*.93;
+    float relief=-.043*rut+rim*(.016+.029*crumbs)+lane*(.015*loose+.024*clods+.009*bits);
     // At full quality take the slope of the grains already used for the colour.
     // Ultra has a finer, mipmapped slope of its own.
     vec4 levels=vec4(relief,blocks*.007,${ultra?'0.':'clods*.041+bits*.011'});
     vec4 mixHeight=vec4(1.,weight,roughSnow*mix(1.,.75,lane));
     vec2 bank=toGround*vec2(dot(dFdx(levels),mixHeight),dot(dFdy(levels),mixHeight));
     bank=clamp(bank,vec2(-.45),vec2(.45))*near;
-    vec3 packed=paint+crust*.36+grain*.23+mottling*.24+(clods-.5)*.065;
-    vec3 slush=vec3(.73,.74,.75)+crust*.65+grain*.36+crumbs*.25;
-    packed=mix(packed,slush,rim*.68);
-    vec3 bare=vec3(.46,.51,.57)+grain*.36+crust*.28+(ripple-.5)*.16;
-    packed=mix(packed,bare,rut*.85)+tread*vec3(.15,.16,.17)-rim*depth*.11;
+    vec3 packed=vec3(.77,.80,.84)+crust*.49+grain*.34+mottling*.28+crumbs*.26;
+    vec3 slush=vec3(.65,.665,.69)+crust*.74+grain*.42+crumbs*.39;
+    packed=mix(packed,slush,rim*.58);
+    vec3 bare=vec3(.46,.51,.57)+grain*.40+crust*.38+(ripple-.5)*.19;
+    packed=mix(packed,bare,rut*.90)+tread*vec3(.14,.15,.16)-rim*depth*.10;
+    packed=mix(packed,fresh+crumbs*.09,loose);
     vec3 ice=mix(vec3(.56,.66,.73),fresh,.30+.6*smoothstep(-.05,.1,drift+crust*.5));float icy=0.;
     ${pond}
     color=mix(mix(fresh,packed,lane),ice,wet*(1.-lane));
@@ -103,7 +118,7 @@ export const groundSnow=pond=>`
     snowGlint=(1.-lane*.28-snowIce*.61)*(1.-wet)*crystals(world,normalize(vViewPosition)*mat3(viewMatrix),away);`:`
     vec3 fresh=vec3(.845,.875,.915)+crust*.16+drift*.34;
     // Ploughed roads keep a polished, greyer lane; grit shows through the ruts.
-    vec3 packed=paint+crust*.55+grain*.30+mottling*.28;
+    vec3 packed=mix(paint+crust*.55+grain*.36+mottling*.32,fresh,smoothstep(.01,.12,drift+crust*.45));
     vec3 ice=mix(vec3(.60,.68,.74),fresh,.42+.5*smoothstep(-.05,.1,drift+crust*.5));
     ice=mix(ice,vec3(.29,.43,.53)+grain*.25+crust*.38+drift*.25,cleared);
     color=mix(mix(fresh,packed,lane),ice,wet*(1.-lane));
@@ -125,8 +140,8 @@ export const iceGloss=RICH?`
      #if NUM_DIR_LIGHTS > 0
      vec3 sun=directionalLights[0].direction,midway=normalize(sun+geometryViewDir);
      vec3 full=directionalLights[0].color*max(.001,dot(geometryNormal,sun))*BRDF_Lambert(material.diffuseColor);
-     float lit=clamp(dot(reflectedLight.directDiffuse,vec3(1.))/max(1e-4,dot(full,vec3(1.))),0.,1.),sharp=mix(16.,138.,snowIce*snowIce);
-     reflectedLight.directDiffuse+=directionalLights[0].color*lit*snowIce*(.03+.97*pow(1.-max(0.,dot(geometryViewDir,midway)),5.))*(sharp+8.)*.04*pow(max(0.,dot(geometryNormal,midway)),sharp);
+     float lit=clamp(dot(reflectedLight.directDiffuse,vec3(1.))/max(1e-4,dot(full,vec3(1.))),0.,1.),sharp=mix(14.,88.,snowIce*snowIce);
+     reflectedLight.directDiffuse+=directionalLights[0].color*lit*snowIce*(.03+.97*pow(1.-max(0.,dot(geometryViewDir,midway)),5.))*(sharp+8.)*.025*pow(max(0.,dot(geometryNormal,midway)),sharp);
      #endif
      float low=pow(1.-clamp(dot(geometryNormal,geometryViewDir),0.,1.),4.);
      #ifdef USE_FOG

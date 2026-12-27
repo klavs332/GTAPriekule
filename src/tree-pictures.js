@@ -156,6 +156,18 @@ export const leafAtlas=once(()=>{
    }
   });
  }
+ // The top of a spray catches a broken ridge of snow. Its underside is
+ // darker, with the needles showing between the clumps. Use a separate
+ // seed so a fall of snow never changes the arrangement of the branches.
+ const snow=seeded(73413);
+ function cap(x,y,X,Y,width){
+  for(let t=.08+snow()*.24;t<.96;t+=.10+snow()*.22){
+   const end=min(.98,t+.06+snow()*.23),w=width*(.58+.67*snow());
+   const u=x+(X-x)*t,v=y+(Y-y)*t,a=x+(X-x)*end,b=y+(Y-y)*end;
+   line(u,v,a,b,w,ink(.58,.65));
+   line(u,v-w*.23,a,b-w*.23,w*.74,ink(.99,.97));
+  }
+ }
  /** Needles close around a twig. */
  function needles(x,y,X,Y,lum,len,step,open=.78){
   const l=Math.hypot(X-x,Y-y)||1,dx=(X-x)/l,dy=(Y-y)/l;
@@ -164,6 +176,7 @@ export const leafAtlas=once(()=>{
    const t=d/l,m=S*len*(.65+.6*R())*(1-.3*t),lean=open*(.75+.5*R()),fx=dx*(1-lean*.45)-dy*side*lean,fy=dy*(1-lean*.45)+dx*side*lean,px=x+dx*d,py=y+dy*d;
    line(px,py,px+fx*m,py+fy*m,max(.75,S*.0040),ink(lum*(.72+.6*R())*(.82+.40*t),winter?.12+.75*R()*R():.42+(t>.72?.15:0)+(R()-.5)*.1,.5+side*.18));
   }
+  if(winter&&l>S*.09)cap(x,y,X,Y,S*len*1.35);
  }
  /** A bough of a spruce from above: fingers with gaps between them grow forward from the stem, their fresh tips are lighter. */
  function bough(){
@@ -195,6 +208,7 @@ export const leafAtlas=once(()=>{
     const b=a+(R()-.5)*(i<count*.4?5.6:3.4),l=S*size*(.70+.45*R()),foot=S*size*.40*(R()-.45),px=x-sin(a)*foot,py=y+cos(a)*foot;
     line(px,py,px+sin(b)*l,py-cos(b)*l,max(.75,S*.0036),ink(lum*(.70+.62*R())*(1-.13*Math.abs(b-a)),winter?.10+.8*R()*R():.44+q.tone*.5+(R()-.5)*.12,.5+q.tilt*.5+.2*sin(b)));
    }
+   if(winter)cap(x-S*size*.48,y-S*size*.28,x+S*size*.48,y-S*size*.42,S*size*.67);
   });
  }
  /** Birch: thin shoots of uneven length hang down from the foot of the tile. */
