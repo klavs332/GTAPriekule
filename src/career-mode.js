@@ -1078,6 +1078,8 @@ export function careerMode(host){
   get parked(){return !!test||boxes.moving},
   /** Held on the brakes, as on the starting grid. */
   get held(){return !!scene||race?.state==='countdown'||!!race?.armed},
+  /** On the grid he may already rev the engine, but the car stays where it is until the start. */
+  get revs(){return !scene&&race?.state==='countdown'},
   /** A drag, where the player changes the gears himself. */
   /** The pedals of a rolling start, or null. */
   get rolling(){return race?.rolling||null},
