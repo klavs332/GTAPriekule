@@ -264,10 +264,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(kind)studio=garageStudio(renderer,kind,dressed(kind));
  }
  function keyOf(kind){return kind+JSON.stringify(lookOf(kind)??0)}
+ /** True once setCar can take the model without building the rest in one frame. Shaders may still be pending. */
  function ahead(kind){
   if(spare&&(!kind||spare.key!==keyOf(kind))){spare.auto?.dispose();spare=null}
-  if(!kind||spare)return;
+  if(!kind||spare)return !!spare?.auto;
   spare=Object.assign(growing(kind),{key:keyOf(kind)}); // the same object: ready() replaces itself on it
+  return false;
  }
  /** A car whose shaders are begun in the next frame and not all at once: ready() works on them until it says true. */
  function built(kind,made=build(kind)){
