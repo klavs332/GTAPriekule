@@ -82,10 +82,15 @@ export function stance(x,z,dir,front=-1.35,rear=1.35){
 }
 /** Is a tyre wall or an earth bank within `r`? For everything that only asks for free ground. */
 export function cushioned(x,z,r){
- return around(x,z).strips.some(({segs})=>segs.some(s=>{
-  const t=clamp(((x-s.x)*s.dx+(z-s.z)*s.dz)*s.inv,0,1);
-  return (x-s.x-t*s.dx)**2+(z-s.z-t*s.dz)**2<(r+.055)**2;
- }));
+ const {strips}=around(x,z);
+ for(let i=0;i<strips.length;i++){
+  const {segs}=strips[i];
+  for(let j=0;j<segs.length;j++){
+   const s=segs[j],t=clamp(((x-s.x)*s.dx+(z-s.z)*s.dz)*s.inv,0,1);
+   if((x-s.x-t*s.dx)**2+(z-s.z-t*s.dz)**2<(r+.055)**2)return true;
+  }
+ }
+ return false;
 }
 /**
  * The car, already moved from (px,pz), against the tyres and banks: pushes it out and changes its

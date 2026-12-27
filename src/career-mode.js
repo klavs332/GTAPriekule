@@ -1105,6 +1105,11 @@ export function careerMode(host){
    const list=(race?race.others():[]).concat(patrol.others()),own=race?.state==='run'?ghost.pose(race.time,car):null;
    return own?[...list,own]:list;
   },
+  /** Where the cars of others() are, with their ids. A hundred times a second, so nothing more is put together than that. */
+  moving(){
+   const list=race?race.moving||race.others():patrol.others(),police=race?patrol.others():[],own=race?.state==='run'?ghost.pose(race.time,car):null;
+   return police.length||own?list.concat(police,own||[]):list;
+  },
   /** For the siren: {on,distance} of the nearest patrol. */
   get siren(){return patrol.siren},
   /** Any jump across the map: the race is off. */

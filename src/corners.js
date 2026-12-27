@@ -9,6 +9,7 @@ export function foot(x,z,[a,b],[u,v]){
  const dx=u-a,dz=v-b,t=Math.min(1,Math.max(0,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)));
  return [a+dx*t,b+dz*t];
 }
+const NONE=[]; // handed out for every empty square: nobody may change it
 /** Line pieces in a grid, for "what is near this point". */
 export function near(size){
  const cells=new Map(),key=(i,j)=>i*4096+j;
@@ -19,7 +20,7 @@ export function near(size){
      const k=key(i,j);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(item);
     }
   },
-  at:(x,z)=>cells.get(key(Math.floor(x/size),Math.floor(z/size)))||[]
+  at:(x,z)=>cells.get(key(Math.floor(x/size),Math.floor(z/size)))||NONE
  };
 }
 const REACH=34,LONGEST=15,LEAST=1.5,EDGE=.35,TAU=Math.PI*2;
@@ -116,20 +117,21 @@ export function roundCorners(town,space){
 }
 // Between the two touching points as seen from the centre, and how far out.
 function inWedge({c,edge},x,z){
- const [a,b]=[edge[0],edge.at(-1)],turn=(u,v,s,t)=>u*t-v*s,ax=a[0]-c[0],az=a[1]-c[1],bx=b[0]-c[0],bz=b[1]-c[1],side=Math.sign(turn(ax,az,bx,bz));
+ const a=edge[0],b=edge[edge.length-1],turn=(u,v,s,t)=>u*t-v*s,ax=a[0]-c[0],az=a[1]-c[1],bx=b[0]-c[0],bz=b[1]-c[1],side=Math.sign(turn(ax,az,bx,bz));
  return turn(ax,az,x-c[0],z-c[1])*side>=0&&turn(x-c[0],z-c[1],bx,bz)*side>=0;
 }
 function within(x,z,p){
  let yes=false;
  for(let i=0,j=p.length-1;i<p.length;j=i++){
-  const [a,b]=p[i],[u,v]=p[j];if((b>z)!==(v>z)&&x<(u-a)*(z-b)/(v-b)+a)yes=!yes;
+  const m=p[i],n=p[j],a=m[0],b=m[1],u=n[0],v=n[1];if((b>z)!==(v>z)&&x<(u-a)*(z-b)/(v-b)+a)yes=!yes;
  }
  return yes;
 }
 /** The corner whose asphalt reaches [x,z], or comes within `gap` metres of it. */
 export function cornerAt(x,z,gap=0){
- for(const c of grid.at(x,z)){
-  if(x<c.box[0]-gap||x>c.box[2]+gap||z<c.box[1]-gap||z>c.box[3]+gap)continue;
+ const list=grid.at(x,z);
+ for(let i=0;i<list.length;i++){
+  const c=list[i];if(x<c.box[0]-gap||x>c.box[2]+gap||z<c.box[1]-gap||z>c.box[3]+gap)continue;
   const d=Math.hypot(x-c.c[0],z-c.c[1]);
   if(d>=c.R?within(x,z,c.shape):d>c.R-gap&&inWedge(c,x,z))return c;
  }

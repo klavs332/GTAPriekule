@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import {Group,Mesh,Scene,PointLight} from 'three';
 import {shaderWork,compileParts} from '../src/shader-work.js';
 import {plainCaches} from './three-caches.mjs';
+import {sharedCode} from './three-shared.mjs';
 function rig({tells=true,driving=true,build=300}={}){
  let now=0,early=0;const programs=[],of=new Map(),sent=[];
  const renderer={extensions:{has:()=>tells},info:{programs},properties:{get:m=>({programs:of.get(m)})},compile(what){
@@ -51,12 +52,24 @@ test('Where the browser cannot tell, two cars at once do not wait for each other
 test('Uniforms: each value goes to the card once, and the lists of what it has hold numbers only',()=>{
  const text=plainCaches(fs.readFileSync(new URL('../node_modules/three/build/three.module.js',import.meta.url),'utf8')),cut=name=>text.slice(text.indexOf('function '+name+'('),text.indexOf('\n}',text.indexOf('function '+name+'('))+2);
  const sent=[],gl=new Proxy({},{get:(_,name)=>(at,...v)=>sent.push(name+' '+v.map(v=>ArrayBuffer.isView(v)?[...v]:v))});
- const make=name=>{const f=new Function('const vec3array=new Float32Array(3);'+cut('arraysEqual')+cut('copyArray')+cut(name)+'return '+name)(),u={cache:[]};return v=>{sent.length=0;f.call(u,gl,v);assert.ok(u.cache.every(n=>typeof n==='number'));return sent.join()}};
+ const make=name=>{const f=new Function('const vec3array=new Float32Array(3);'+cut('arraysEqual')+cut('copyArray')+cut('sameNumbers')+cut('sameList')+cut(name)+'return '+name)(),u={cache:[],kept:null};return v=>{sent.length=0;f.call(u,gl,v);assert.ok(u.cache.every(n=>typeof n==='number'));return sent.join()}};
  const flag=make('setValueV1i');assert.equal(flag(true),'uniform1i 1');assert.equal(flag(true),'');assert.equal(flag(false),'uniform1i 0');assert.equal(make('setValueV1i')(false),'uniform1i 0','also when it is the first');
  const one=make('setValueV1f');assert.equal(one(0),'uniform1f 0');assert.equal(one(0),'');assert.equal(one(.5),'uniform1f 0.5');
  const three=make('setValueV3f');assert.equal(three({x:0,y:0,z:0}),'uniform3fv 0,0,0');assert.equal(three({x:0,y:0,z:0}),'');assert.equal(three({x:0,y:0,z:2}),'uniform3fv 0,0,2');
  assert.equal(three({r:0,g:0,b:2}),'');assert.equal(three({r:.5,g:0,b:2}),'uniform3fv 0.5,0,2');assert.equal(three([.5,0,2]),'');assert.equal(three([1,0,2]),'uniform3fv 1,0,2');
  assert.equal(make('setValueV3f')([0,0,0]),'uniform3fv 0,0,0');
+ const place=make('setValueM4'),elements=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];assert.equal(place({elements}),'uniformMatrix4fv false,'+elements);assert.equal(place({elements}),'');
+ elements[12]=.1;assert.ok(place({elements}));assert.equal(place({elements}),'','kept as the card has it, in 32 bits');
+ const list=make('setValueV1fArray');assert.ok(list([1,2]));assert.equal(list([1,2]),'');assert.ok(list([1,3]));
+});
+test('The numbers of the whole picture are read from one block, in both texts or in neither',()=>{
+ const readShared=new Function(sharedCode+'return readShared')();
+ const both=body=>'#version 300 es\n#define X\nuniform mat4 viewMatrix;\n'+body;
+ const {texts,used}=readShared([both('uniform mat4 projectionMatrix;uniform vec3 cameraPosition;void main(){}'),both('uniform vec3 cameraPosition;struct DirectionalLight{vec3 direction;vec3 color;};uniform DirectionalLight directionalLights[2];void main(){vec3 a=directionalLights[1].color;}')]);
+ for(const t of texts){assert.ok(!/uniform mat4 viewMatrix|uniform vec3 cameraPosition/.test(t));assert.equal(t.split('uniform FrameNumbers').length,2)}
+ assert.ok(texts[1].includes('vec3 a=frameSuns[3].xyz'));assert.deepEqual([...used].sort(),['cameraPosition','directionalLights','projectionMatrix','viewMatrix']);
+ const many=readShared([both('void main(){}'),both('struct DirectionalLight{vec3 direction;vec3 color;};uniform DirectionalLight directionalLights[3];void main(){vec3 a=directionalLights[2].color;}')]);
+ assert.ok(!many.used.has('directionalLights')&&many.texts[1].includes('directionalLights[2].color'),'more lamps than there is room for');
 });
 test('Phone prepares the whole town in batches with the original lights and stops on context loss',async()=>{
  const scene=group(270),camera={},seen=new Set(),sizes=[];

@@ -715,6 +715,8 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
    return hit;
   },
   /** Opponents in the shape of net.others(), and what their exhaust needs. */
+  /** The cars themselves, each with the `id` it has in others(): for whoever only wants to know where they are, in every step. */
+  moving:cars.map(c=>{c.car.id='rival-'+c.id;return c.car}),
   others:()=>cars.filter(c=>!c.gone).map(({id,name,kind,color,plate,livery,tune,car:c})=>({id:'rival-'+id,name,kind,color,plate,livery,x:c.x,z:c.z,dir:c.dir,speed:c.speed,steer:c.steer,slip:c.slip,braking:c.braking,hand:c.locked,spin:c.spin,gas:c.gas,
    engine:c.engine,spec:c.spec,tune,real:c}))
  };
@@ -733,7 +735,7 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
    const lead=track.metres-me.metres;
    if(!plain)c.pilot.help(dt,home||me.time!==null?0:pushOf(traps?ahead(c,lead)+45:lead,road.length-Math.max(me.metres,track.metres),c.real?PROUD.behind:undefined));
    const pace=home?.6:!plain?1:lead>40?1-Math.min(.04,(lead-40)/3000)*(1-.8*c.bold):1+Math.min(.02,Math.max(0,-lead-60)/6000)*(1+c.bold);
-   const near=[player];for(const o of cars)if(o!==c&&!o.gone)near.push(o.car);
+   const near=c.near||=[];near.length=0;near.push(player);for(const o of cars)if(o!==c&&!o.gone)near.push(o.car); // the same list in every step
    const off=s.time>=c.react;let input=c.pilot.step(dt,pace,near,off&&!(home&&c.pilot.index>=road.last+20));
    if(c.gears&&!home)input=!off?c.gears.hold(true):Object.assign(input,c.gears.step(dt),input.back&&car.speed<1?{gear:null}:null);
    else if(c.gears)input.gear=null; // past the finish the gearbox may slow him down by itself

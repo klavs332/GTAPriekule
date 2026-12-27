@@ -8,7 +8,9 @@ import {gradual} from './steps.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {lampGlass} from './night.js';
 import {wrap} from './town.js';
-import {pick,poor} from './device.js';
+import {light,pick,poor} from './device.js';
+import {oneCar} from './one-car.js';
+import {left} from './steps.js';
 import {DOING} from './net.js';
 import {farCar,isFar,wholeCars} from './far-car.js';
 
@@ -66,6 +68,7 @@ const KEEP=poor?0:pick(1,3,6);
 // A new car takes a tenth of a second to build, on a phone much longer. It is made in small steps, so many milliseconds in a frame:
 // while driving, for a car that is close already, and while the camera stands still, as before a start.
 const CALM=3,NEAR=5,STILL=10,CLOSE=90;
+const PARTED=6; // seconds a car is far away before the joined one is thrown away, see one-car.js
 /**
  * Simplified cars of the other players, with their names overhead. `prepare(group)` starts building the
  * shaders of a new model and returns a function that tells whether they are there.
@@ -123,7 +126,7 @@ export function peers(scene,prepare=()=>()=>true){
  function drop(id){
   const p=shown.get(id);shown.delete(id);
   scene.remove(p.auto.group);untag(p);
-  p.far?.show(false);put(p.key,{auto:p.auto,ready:p.ready,far:p.far,farReady:p.farReady});trim();
+  p.far?.show(false);p.one?.release();put(p.key,{auto:p.auto,ready:p.ready,far:p.far,farReady:p.farReady});trim();
  }
  function update(dt,list,camera){
   const present=new Set(list.map(p=>p.id));
@@ -178,9 +181,20 @@ export function peers(scene,prepare=()=>()=>true){
    // Its far shape is made when it is first needed, a millisecond in a frame. A ghost is see-through, there every part would show.
    if(!o.ghost&&!p.ready){
     const was=!!p.far?.shown,far=isFar(away,camera.fov,was)||whole.far(away,was);
-    if(far&&!p.far?.mesh&&!built){built=true;p.far??=Object.assign(farCar(p.auto),{worn:worn(p)});if(p.far.work())p.farReady=prepare(p.far.mesh)}
+    if(far&&!p.far?.mesh&&!built){built=true;if(!p.far){p.one?.rest(true);p.far=Object.assign(farCar(p.auto),{worn:worn(p)});p.one?.rest(false)}if(p.far.work())p.farReady=prepare(p.far.mesh)}
     if(p.farReady?.())p.farReady=null;
-    p.far?.show(far&&!p.farReady);
+    const small=far&&!p.farReady&&!!p.far?.mesh;
+    if(small)p.one?.rest(true);
+    p.far?.show(small);
+    if(light){
+     // On a phone a car close by is drawn as a few meshes and not as sixty, see one-car.js.
+     if(small){if(p.one&&(p.parted=(p.parted||0)+dt)>PARTED){p.one.release();p.one=null}}
+     else{
+      p.parted=0;p.one??=oneCar(p.auto,prepare);p.one.rest(false);
+      if(!far&&!p.one.joined&&!built){built=true;p.one.work(Math.min(1.5,left()))}
+      p.one.update(dt);
+     }
+    }
    }
    body.position.set(x,y+.027+up,z);
    body.rotation.set(pitch+(p.fly.air?.pitch||0),-dir,bank,'YXZ');

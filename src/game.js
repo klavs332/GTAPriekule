@@ -369,7 +369,7 @@ async function run(){
    visit(p){go({...p,exact:true});mode.visit(p.id)},
    aim:p=>mode.aim(p),there:name=>notify('Klāt: '+name),focus:e=>menus.at(e)});
  const bend=bendNote($);
- const simulation=simulationClock(),smooth=betweenSteps(),freshHits=onlyFresh();
+ const simulation=simulationClock(),smooth=betweenSteps(),mine=[car],freshHits=onlyFresh();
  let newsPending=false;
  let paused='',race=false,next=0,lap=0,running=false;
  let trial=trials[0];
@@ -1326,7 +1326,7 @@ async function run(){
      if(cover.still){s=surface();return}
      // While a scene is acted the car stands on its brakes and nothing else in the town goes on.
      if(film.active){if(!film.scene?.shop)drive(t,{...braked,rev:film.rev});s=surface();return}
-     smooth.before([car],passing.cars,mode.others());
+     smooth.before(mine,passing.cars,mode.moving());
      let struck=0;
      if(mode.parked||story.rolling||gone);
      else if(sinking(car))gone=sink(car,t);
