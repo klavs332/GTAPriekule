@@ -102,7 +102,7 @@ Uz Gramzdas karjera izšķūrētā ledus radzes palielina saķeri par 80 %, uz p
 
 Gramzdā, sānslīdē aizķerot kupenu ar aizmuguri, velkošie aizmugurējie riteņi palīdz atsisties atpakaļ uz ledus un nedaudz paātrināties. Tas darbojas ar aizmugures piedziņu un pilnpiedziņu, kad dod gāzi. Ar priekšu iebraucot kupenā, sniegs joprojām bremzē un velk auto dziļāk kupenā.
 
-Ziemā no spēlētāja un tuvāko braucēju riteņiem ceļas sniega putekļi un sīki graudi. Ātrumā tie veido zemas šaltis, sānslīdē sniegs lido augstāk. Uz tīra ledus un lēcienā sniegs no riepām nelido. Visiem auto ir kopīgs daļiņu skaita limits (`src/snow.js`, `src/flecks.js`).
+Ziemā no spēlētāja un tuvāko braucēju riteņiem ceļas sniega putekļi un sīki graudi. Ātrumā tie veido zemas šaltis, sānslīdē sniegs lido augstāk. Uz tīra ledus un lēcienā sniegs no riepām nelido. Parastajā grafikā katra sniega pika lidojumā izkliedējas 12 graudos, Ultra un Ultra+ grafikā 16. Visiem auto ir kopīgs daļiņu skaita limits (`src/snow.js`, `src/flecks.js`).
 
 Riepu saceltais sniegs pakāpeniski pielīp pie krāsotajām virsbūves detaļām (`src/car-snow.js`). Visvairāk to redz uz aizmugures bufera un ap riteņu arkām. Pielaikojot krāsu, auto atkal ir tīrs.
 

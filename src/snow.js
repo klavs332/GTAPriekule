@@ -94,12 +94,15 @@ function wheelSnow(bits,cloud,rate){
    if(footing(x,Z)===ICE)continue;
    // A reduced particle count on phones and distant cars should not slow down the snow building up.
    if(shape.snow)shape.snow.value=Math.min(1,shape.snow.value+1/(175*rate*Math.max(.1,share)));
-   const y=H(x,Z),out=side*(.35+Math.random()*(.65+energy*1.6)),back=spin*.35+Math.sign(c.speed)*roll*(1+Math.random()*3);
-   // Powder hangs in the air. Heavier grains keep more of the tyre's speed and fall back in a low arc.
-   cloud.add(x,y+.10,Z,tx*.38-f*back-g*out,.4+Math.random()*(.55+energy*.65+slide*1.7),tz*.38-g*back+f*out,
-    .65+Math.random()*.55+slide*.65,.22+Math.random()*.25,.8+Math.random()*.9+energy*.65+slide,.18+energy*.15+slide*.09);
-   bits.add(CRUMB,x,y+.09,Z,tx*.58-f*back-g*out*1.4,.6+Math.random()*(.8+energy*1.6+slide),tz*.58-g*back+f*out*1.4,
-    .32+Math.random()*.42,.012+Math.random()*(.018+slide*.014));
+   const y=H(x,Z),out=side*(.45+energy+Math.random()*(.55+energy*3.7)),back=spin*.35+Math.sign(c.speed)*roll*(1+Math.random()*3);
+   // A narrow bright core just behind the tyre opens into a plume of fine powder.
+   const trail=.38+Math.random()*.26;
+   cloud.add(x,y+.09,Z,tx*trail-f*back-g*out,.28+Math.random()*(.5+energy*.9+slide*1.6),tz*trail-g*back+f*out,
+    .65+Math.random()*.5+slide*.55,.36+Math.random()*.32,.95+Math.random()*.9+energy*1.15+slide,.32+energy*.35+slide*.08);
+   // A handful of grains shares one trajectory. The shader spreads them out as they fall.
+   const carry=.46+Math.random()*.31;
+   bits.add(CRUMB,x,y+.09,Z,tx*carry-f*back-g*out*1.16,.65+Math.random()*(.75+energy*1.85+slide),tz*carry-g*back+f*out*1.16,
+    .29+Math.random()*.22,.016+Math.random()*(.014+slide*.009));
   }
  }
  return (dt,c,shape,others,shapeOf,camera)=>{
@@ -128,7 +131,7 @@ const throws=(x,z)=>{const g=footing(x,z);return g>=1&&g<2};
  */
 export function spray(scene){
  const bits=flecks(scene),cloud=puffCloud(scene,winter?
-  {name:'Priekule · sniega putekļi',limit:pick(90,150,260,460),tint:[.95,.98,1.02],dark:[.27,.29,.33],solid:.45,clear:[1,5],largest:300,drag:1.9,lift:-1.5,wind:[.3,.1],grow:.8,fade:1.1,soon:14,floor:H}:
+  {name:'Priekule · sniega putekļi',limit:pick(90,150,260,460),tint:[1.16,1.21,1.28],dark:[.32,.37,.45],solid:.32,clear:[1,4],largest:300,drag:1.9,lift:-1.5,wind:[.3,.1],grow:.58,fade:1.25,soon:27,rise:.13,floor:H}:
   {name:'Priekule · ceļa putekļi',limit:pick(90,160,260,460),tint:december?[.52,.50,.46]:[.86,.80,.71],dark:[.12,.112,.10],solid:.5,clear:[1.2,4.6],largest:pick(180,260,420),drag:1.5,calm:1.1,lift:.05,wind:[.45,.16],grow:.62,fade:1.5,soon:7,rise:.18,floor:H});
  const rate=pick(.4,.6,1,1.6),puffs=pick(.8,.9,1.1,1.6),thick=pick(1.35,1.2,1,1); // phones have fewer, but denser puffs
  let owed=0,stones=0,leaves=0,X=1e9,Z_=0,loose=false;

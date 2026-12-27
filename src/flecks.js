@@ -18,13 +18,35 @@ function few(scene){
 export function flecks(scene){
  if(scenes.has(scene))return scenes.get(scene);
  if(light||medium){const it=few(scene);scenes.set(scene,it);return it}
- const limit=pick(70,130,300,520),live=new Float32Array(limit*STRIDE),pos=new Float32Array(limit*3),way=new Float32Array(limit*3),look=new Float32Array(limit*4),geo=new T.BufferGeometry();
+ const limit=pick(70,130,300,520),live=new Float32Array(limit*STRIDE),pos=new Float32Array(limit*3),way=new Float32Array(limit*3),look=new Float32Array(limit*4);
+ // Render a whole spray from each simulated crumb, without extra ground samples or draw calls.
+ const geo=winter?new T.InstancedBufferGeometry():new T.BufferGeometry();
+ if(winter)geo.instanceCount=pick(1,1,12,16);
  const put=(name,array,size)=>geo.setAttribute(name,new T.BufferAttribute(array,size).setUsage(T.DynamicDrawUsage));
  put('position',pos,3);put('way',way,3);put('look',look,4);geo.setDrawRange(0,0);
  const material=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
   uniforms:{scale:{value:600},...nightUniforms},
   vertexShader:nightDeclare+`attribute vec3 way;attribute vec4 look;uniform float scale;varying vec4 v;varying vec2 along;varying vec3 lit;
   void main(){
+   ${winter?'if(look.x!=3.&&gl_InstanceID!=0){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;}':''}
+   lit=vec3(mix(1.,.20,nightState[0].x));
+   if(nightState[0].x>.05){int cars=int(nightState[0].y);for(int i=0;i<3;i++){if(i>=cars)break;lit+=headlight(position,i)*beamColour(i)*1.1;}lit+=lampsAt(position)*vec3(.8,.55,.32);}
+   ${winter?`if(look.x==3.){
+    // Grains tumble and separate in flight. Stick to a stable seed when older particles leave the buffer.
+    float age=way.x,above=way.y;
+    vec4 grain=fract((float(gl_InstanceID)+look.z*41.)*vec4(.75488,.56984,.43858,.31371));
+    grain=fract(grain*(grain.yzwx+17.1));
+    vec3 spread=(grain.xyz-.5)*vec3(.14+age*3.6,.09+age*2.7,.14+age*3.6);
+    spread.y=clamp(spread.y,-above,above);
+    vec4 centre=modelViewMatrix*vec4(position+spread,1.);
+    float dist=max(.1,-centre.z),diameter=look.y*(.35+grain.w*grain.w*1.1)*scale/dist;
+    float angle=6.2832*(grain.x+age*(1.4+grain.y*2.));
+    along=vec2(cos(angle),sin(angle));
+    lit*=.95+.42*smoothstep(.86,1.,along.x);
+    gl_Position=projectionMatrix*centre;gl_PointSize=clamp(diameter,1.65,7.);
+    v=vec4(3.,.6+.4*grain.z,grain.w,look.w*smoothstep(.8,2.4,dist)*min(1.,diameter/.85));
+    return;
+   }`:''}
    vec4 p=modelViewMatrix*vec4(position,1.),q=projectionMatrix*p;float far=max(.1,-p.z),size=look.y*scale/far;
    // How far it goes while the shutter is open.
    vec4 r=projectionMatrix*(p-vec4(mat3(viewMatrix)*way,0.)*(look.x==1.?.030:.012));
@@ -34,15 +56,17 @@ export function flecks(scene){
    v=vec4(look.x,max(1.6,size)/whole,look.z,look.w);
    gl_Position=q;gl_PointSize=min(160.,whole);
    v.w*=smoothstep(.4,1.4,far)*min(1.,size/1.1);
-   lit=vec3(mix(1.,.20,nightState[0].x));
-   if(nightState[0].x>.05){int cars=int(nightState[0].y);for(int i=0;i<3;i++){if(i>=cars)break;lit+=headlight(position,i)*beamColour(i)*1.1;}lit+=lampsAt(position)*vec3(.8,.55,.32);}
-   ${winter?`// A rotating face of a snow crystal briefly catches sunlight or a headlamp.
-   if(look.x==3.)lit*=.92+.65*smoothstep(.92,1.,sin(look.z*6.2832));`:''}
   }`,
   fragmentShader:`varying vec4 v;varying vec2 along;varying vec3 lit;
   void main(){
    vec2 c=(gl_PointCoord-.5)*2.;c.y=-c.y;
    float s=dot(c,along),t=dot(c,vec2(-along.y,along.x));
+   ${winter?`if(v.x==3.){
+    float edge=s*s+t*t/(v.y*v.y);
+    float alpha=v.w*(1.-smoothstep(.24,1.12,edge))*(.7+.3*v.z);
+    gl_FragColor=vec4(vec3(.94,.97,1.)*min(vec3(1.16),lit)*alpha,alpha);
+    return;
+   }`:''}
    if(v.x>1.5&&v.x<2.5){ // a leaf, turning over
     float a=v.z*41.,b=abs(sin(v.z*23.));s=dot(c,vec2(cos(a),sin(a)))/v.y;t=dot(c,vec2(-sin(a),cos(a)))/(v.y*(.22+.42*b));
     if(s*s+t*t>1.)discard;
@@ -79,7 +103,9 @@ export function flecks(scene){
     if(live[a+1]<low){live[a+1]=low;live[a+4]=Math.abs(live[a+4])*(kind===CRUMB?.05:.34);if(!leaf){live[a+3]*=.6;live[a+5]*=.6}}
     const left=1-age/live[a+7];
     pos[n*3]=live[a];pos[n*3+1]=live[a+1];pos[n*3+2]=live[a+2];way[n*3]=live[a+3];way[n*3+1]=live[a+4];way[n*3+2]=live[a+5];
-    look[n*4]=leaf?kind+.4*live[a+10]:kind;look[n*4+1]=live[a+8];look[n*4+2]=live[a+10]+(leaf?age*.09:kind===CRUMB?age*2.7:0);look[n*4+3]=Math.min(1,left*(kind===SPARK?1.6:4));n++;
+    // Snow needs the age and clearance over the ground instead of motion blur.
+    if(winter&&kind===CRUMB){way[n*3]=age;way[n*3+1]=live[a+1]-low}
+    look[n*4]=leaf?kind+.4*live[a+10]:kind;look[n*4+1]=live[a+8];look[n*4+2]=live[a+10]+(leaf?age*.09:0);look[n*4+3]=Math.min(1,left*(kind===SPARK?1.6:4));n++;
    }
    count=n;geo.setDrawRange(0,n);cloud.visible=n>0;material.uniforms.scale.value=height*1.05;
    if(n)geo.attributes.position.needsUpdate=geo.attributes.way.needsUpdate=geo.attributes.look.needsUpdate=true;

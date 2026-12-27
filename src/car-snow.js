@@ -5,37 +5,47 @@ import {seams} from './bumpers.js';
 // The pattern follows the panels. The two projections keep it irregular round corners.
 const patches=`
  float stuck=0.;
- {
+ if(sprayLoad>0.){
   vec3 p=sprayPoint;
-  float pixel=length(fwidth(p));
-  if(sprayLoad>0. && p.y<1.16){
+  float pixel=max(length(dFdx(p)),length(dFdy(p))),thickness=0.;
+  if(p.y<1.22){
    float low=1.-smoothstep(.20,.70,p.y);
    float side=smoothstep(.48,.78,abs(p.x));
    float wheel=length(vec2(min(abs(p.z-sprayShape.x),abs(p.z-sprayShape.y)),p.y-.33));
-   float arch=side*(1.-smoothstep(.36,.58,wheel));
-   float tail=smoothstep(sprayShape.z-.46,sprayShape.z-.15,p.z);
+   float arch=side*(1.-smoothstep(.36,.69,wheel));
+   float tail=smoothstep(sprayShape.z-.58,sprayShape.z-.23,p.z);
    float above=p.y-sprayShape.w;
-   float back=tail*(1.-smoothstep(-.15,.42,above));
-   float load=.21*low+.17*arch+back*(.20+.075*side);
+   float back=tail*(1.-smoothstep(.04,.50,above));
+   float load=.20*low+.21*arch+back*(.33+.045*side);
    if(load>0.){
     vec2 a=vec2(p.x+p.z,p.y+.13*p.x),b=vec2(p.x-p.z,p.y-.23*p.z);
-    float clump=frostNoise(a*vec2(6.,9.));
-    float crumb=frostNoise(b*24.+clump*.7);
-    float grain=mix(frostNoise(a*78.+crumb),.5,smoothstep(.005,.023,pixel));
-    float level=.43*clump+.35*crumb+.22*grain+load-.80-.34*(1.-sqrt(sprayLoad));
-    float edge=min(.13,.022+pixel*1.9);
-    stuck=smoothstep(-edge,edge,level)*smoothstep(0.,.065,load);
+    float clump=frostNoise(a*vec2(6.,8.));
+    float crumb=frostNoise(b*19.+clump*.7);
+    float grain=mix(frostNoise(a*46.+crumb),.5,smoothstep(.011,.033,pixel));
+    float level=.40*clump+.30*crumb+.30*grain+load-.80-.48*(1.-sqrt(sprayLoad));
+    // Fine spray reaches beyond the crust on the boot and quarters.
+    float scatter=max(tail*(1.-smoothstep(.31,.50,above)),arch);
+    level=max(level,grain+.10*crumb-.925-.23*(1.-sprayLoad)-.32*(1.-scatter));
+    float edge=min(.14,.018+pixel*2.);
+    stuck=smoothstep(-edge,edge,level)*smoothstep(0.,.04,load)*smoothstep(0.,.16,sprayLoad);
     // On drawn cars the same texture also contains lamps, windows and trim.
     #ifdef SPRAY_ART
      stuck*=smoothstep(.40,.47,trim.r)*(1.-smoothstep(.51,.53,trim.r))*(1.-step(.02,trim.g+trim.b));
     #endif
-    vec3 crust=mix(vec3(.44,.51,.60),vec3(.80,.86,.92),smoothstep(-.04,.10,level))*(.85+.22*grain);
+    thickness=stuck*(.002+.008*smoothstep(-.06,.22,level)+.003*grain);
+    vec3 crust=mix(vec3(.40,.49,.59),vec3(.81,.87,.94),smoothstep(-.04,.085,level))*(.83+.28*grain);
     diffuseColor.rgb=mix(diffuseColor.rgb,crust,stuck);
     #ifdef STANDARD
      metalnessFactor*=1.-stuck;
     #endif
    }
   }
+  // Slope of the crust in view space, so light catches the raised edges as the car turns.
+  vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
+  vec3 x=cross(dy,normal),y=cross(normal,dx);
+  float area=dot(dx,x);
+  vec3 slope=(dFdx(thickness)*x+dFdy(thickness)*y)*sign(area)/max(abs(area),1.e-6);
+  normal=normalize(normal-slope*stuck*min(1.,.55/max(.001,length(slope))));
  }
 `;
 
