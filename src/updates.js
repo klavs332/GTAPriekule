@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.451',date:'27.12.2026.',title:'Zaļa CM zīme pie vārda',changes:[
+  ['Zaļa CM zīme pie vārda',
+   'Kopienas vadītāju vari atpazīt pēc zaļās CM zīmes pie vārda virs auto, čatā, spēlētāju sarakstos un kartē']
+ ]},
  {version:'0.450',date:'27.12.2026.',title:'Pauzes josla un iestatījumi ar sadaļām kreisajā pusē',changes:[
   ['Auto pauzes centrā',
    'Pauzes apakšā vienuviet ir “Turpināt”, “Opcijas”, “Karte”, “Garāža”, “Melnais saraksts” un “Vēl”. Izvēlies ar bultiņām pa kreisi un pa labi',
