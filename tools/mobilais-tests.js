@@ -11,7 +11,7 @@ const box=()=>{const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setIt
 for(const name of ['localStorage','sessionStorage'])Object.defineProperty(window,name,{configurable:true,value:box()});
 for(const [k,v] of [['priekule.sturesana','pogas'],['priekule.name','Tests'],['priekule.ekrans','60']])localStorage.setItem(k,v);
 const load=window.fetch.bind(window);
-window.fetch=(url,options)=>{const m=/^\/d\/([\w-]+)$/.exec(String(url));return m&&FILES.has(m[1])?load('d/'+FILES.get(m[1])+'.bin',{signal:options?.signal}):Promise.resolve(new Response('',{status:404}))};
+window.fetch=(url,options)=>{const m=/^\/d\/([\w-]+)$/.exec(String(url));return m&&FILES.has(m[1])?load('d/'+FILES.get(m[1]),{signal:options?.signal}):Promise.resolve(new Response('',{status:404}))};
 navigator.sendBeacon=()=>true; // these odd frames do not belong to the statistics of the players
 window.WebSocket=class extends EventTarget{constructor(){super();this.readyState=3}send(){}close(){}};
 // Cars and scenes that nobody will see would be fetched in the middle of the drive.

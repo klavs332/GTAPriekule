@@ -27,10 +27,12 @@ const {shell,files}=split(fs.readFileSync(page));fs.rmSync(page);
 let html=shell.toString(),sum=0,other=0;const names=new Map([...html.matchAll(/data-id="([\w-]+)"[^>]*data-files="([^" ]+)/g)].map(m=>[m[1],m[2]])),kept=[];
 // Songs, voices, scenes and the pictures of Ultra are never asked for in the drive.
 const unused=n=>/^src\/(?:music|film|voices|tour-voices)\//.test(n)||/^data\/materials\/priekule_/.test(n)||n.endsWith('limenis');
+// A picture must carry its own name, or it cannot be published.
+const kindOf=b=>b.toString('latin1',0,3)==='\xff\xd8\xff'?'.jpg':b.toString('latin1',8,12)==='WEBP'?'.webp':b.toString('latin1',1,4)==='PNG'?'.png':b.toString('latin1',0,3)==='ID3'||b[0]===255&&(b[1]&0xe6)===0xe2?'.mp3':'.bin';
 for(const [url,bytes] of files){
  const id=/^\/d\/([\w-]+)(\.\w+)?$/.exec(url);
- if(!id[2]){if(unused(names.get(id[1])))continue;kept.push([id[1],kept.length])}
- const at='d/'+(id[2]?'x'+other++:kept.length-1)+(id[2]||'.bin');fs.writeFileSync(path.join(dir,at),bytes);sum+=bytes.length;html=html.replaceAll(url+'"','./'+at+'"');
+ if(!id[2]){if(unused(names.get(id[1])))continue;kept.push([id[1],kept.length+kindOf(bytes)])}
+ const at='d/'+(id[2]?'x'+other++ +id[2]:kept.at(-1)[1]);fs.writeFileSync(path.join(dir,at),bytes);sum+=bytes.length;html=html.replaceAll(url+'"','./'+at+'"');
 }
 const script=fs.readFileSync('tools/mobilais-tests.js','utf8').replace(/<\/script/gi,'<\\/script'),version=JSON.stringify(new Date().toISOString().slice(0,10));
 html=put(html,[['<meta charset="utf-8">','<meta charset="utf-8">\n<script>const FILES=new Map('+JSON.stringify(kept)+'),BUILD='+version+';'+script+'</script>']],'index.html')
