@@ -67,6 +67,12 @@ test('Every car, also a new one, has a third level: far fewer triangles, its siz
  t.diagnostic('draws and triangles on average: '+[0,1,2].map(l=>[0,1].map(k=>Math.round(list.reduce((n,r)=>n+r[l][k],0)/list.length)).join('/')).join(' -> '));
  for(const type of [0,1,2]){const [a,b,c]=[false,true,2].map(l=>phone.homeCar(type,l).index.count/3);t.diagnostic(`parked ${type}: ${a} -> ${b} -> ${c}`);assert.ok(b<a/3&&c<b*.7)}
 });
+test('The coarse shape of a second car of the same kind is there at once, in its own colour',()=>{
+ const make=color=>{const auto=phone.makeCar('golf',{remote:true,color,plate:'X'}),far=phone.farCar(auto);far.work(Infinity);let steps=1;while(!far.shrink(0))steps++;let mesh;auto.group.traverse(o=>{if(o.name==='coarse car')mesh=o});return {steps,g:mesh.geometry}};
+ const a=make('#ff0000'),b=make('#0000ff');assert.ok(b.steps<=2,b.steps+' steps');
+ assert.deepEqual(b.g.attributes.position.array,a.g.attributes.position.array);assert.notEqual(b.g.attributes.position.array,a.g.attributes.position.array,'each has a copy to throw away');
+ assert.notDeepEqual(b.g.attributes.color.array,a.g.attributes.color.array);
+});
 test('The weakest phone simplifies a car sooner, and it does not go to and fro at the edge',()=>{
  const edge=(game,was)=>{let m=1;while(!game.isFar(m,51,was))m+=.5;return m};
  assert.ok(weak.poor&&!phone.poor);

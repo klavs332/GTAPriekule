@@ -107,7 +107,7 @@ export function farCar(auto,round=false){
    const at=what==='out'?null:back.clone().multiply(o.matrixWorld),m=known(o.material);
    if(what==='one')parts.push([o.geometry,at,colourOf(o,wheel),m.vertexColors]);
    if(!round&&what==='one')rough.push(parts.at(-1));
-   else if(!round&&what==='own'&&!stays(o)){alone.push(o);const pane=PANES.test(m.name)||m.transparent;rough.push([o.geometry,at,pane?PANE:m.name==='paint'?m.color.clone().lerp(SKY,.07):m.color,!pane&&m.vertexColors,pane?.03:0])}
+   else if(!round&&what==='own'&&!stays(o)){alone.push(o);const pane=PANES.test(m.name)||m.transparent;rough.push([o.geometry,at,pane?PANE:m.color.clone().lerp(SKY,.07),!pane&&m.vertexColors,pane?.03:0])}
   }
   for(const c of o.children)walk(c,wheel);
  };
