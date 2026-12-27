@@ -973,6 +973,14 @@ export function careerMode(host){
 
  return {
   life,toggle,enter,guide,stepBack,
+  /** A map jump arrives before the next frame updates the prompt. A blocked landing may have put us on a road instead. */
+  visit(id){
+   const here=nearShop(car.x,car.z);
+   if(here?.id!==id||!free()||host.paused())return;
+   shop=here;
+   // At the hangar start with the car we came in, regardless of which door is opposite the pin.
+   if(type(shop)==='garazas')boxes.open();else enter();
+  },
   /** Opens the screen of the career that `e` is on, for the guide of tour-mode.js. */
   reveal(e){const to=e.closest('[data-on]')?.dataset.on;if(to&&to!==screen)leaf(to);if(e.id==='events')$('racesHead').scrollIntoView({block:'start'})},
   /** Two short lines for the pause menu: who is next on the blacklist, and the car. */

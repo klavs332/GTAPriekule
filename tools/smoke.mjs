@@ -279,9 +279,9 @@ function test(){
      press('KeyM');reach('garages');check(el('rings').textContent==='Angārs','the garages are ringed');reach('turbo');check(el('rings').children.length===2,'two places');reach('mapEnd');check(!el('rings').children.length&&el('map').querySelector('[data-close]').classList.contains('lit'),'the way out of the map');
      press('KeyM');reach('career');press('KeyO');reach('next');for(const [id,lit] of [['next','nextBoss'],['bosses','blacklist'],['races','events'],['shops','shopList']]){reach(id);check(el(lit).classList.contains('lit')&&document.querySelectorAll('.lit').length===1,'lights '+lit)}
      reach('careerEnd');press('KeyO');reach('go');check(/^\\d.* k?m$/.test(text('tourAway'))&&text('tourText').includes('Svilpe'),'how far it is: '+text('tourAway')+text('tourText'));
-     // Find the actual workshop, land in its service circle and keep the guide active.
-     press('KeyM');el('address').value='Hades Garage';el('find').requestSubmit();el('racePop').lastChild.click();reach('go');look();check(!el('prompt').hidden&&text('promptText').includes('Hades Garage'),'at Dambja iela 4');
-     press('KeyE');look();check(!el('shop').hidden&&step()==='shop','at the workshop '+step()+text('tourAway')+' '+text('promptText'));press('KeyE');reach('cars');reach('end');
+     // The map opens the workshop directly and the guide follows.
+     press('KeyM');el('address').value='Hades Garage';el('find').requestSubmit();el('racePop').lastChild.click();reach('shop');
+     check(!el('shop').hidden&&text('shopName')==='Hades Garage','at Dambja iela 4');press('KeyE');reach('cars');reach('end');
      for(let i=0;i<150&&!el('tour').hidden;i++)look();check(el('tour').hidden&&guide()==='ja'&&!document.querySelector('.lit'),'all is told '+guide());
      check(told.join()===${JSON.stringify(steps.map(s=>s.id).join())},'every step in its order: '+told.join());
      // Once more out of the pause menu, only as far as the button "Tālāk" goes: whoever closes the map early goes on to the career.
@@ -335,7 +335,11 @@ function test(){
      pickRace('diena1');check(pop().length===2&&el('racePop').textContent.includes('Pirmais izaicinājums'),'card of a race');pop()[0].click();run(2);check(el('overlay').hidden&&el('race').hidden,'marked as the goal');
      pickRace('diena1');pop()[1].click();run(2);check(!el('prompt').hidden&&text('promptText')==='Pirmais izaicinājums'&&el('race').hidden,'in the ring: '+text('promptText'));
      press('KeyE');check(!el('intro').hidden&&text('introName')==='Pirmais izaicinājums','E opens the race');el('introBack').click();run(1);check(el('overlay').hidden,'back to the street, not to the menu');
-     press('KeyM');run(1);press('KeyM');
+     const visit=id=>{press('KeyM');run(1);el(id).firstElementChild.click();pop()[1].click();run(2)};
+     visit('lotItems');check(el('shop').hidden&&el('overlay').hidden,'a closed lot stays closed');
+     visit('fuelItems');check(!el('shop').hidden&&text('shopName').includes('Kings'),'straight to the pump');press('Escape');
+     visit('garageItems');check(!el('stalls').hidden&&el('stalls').dataset.car==='golf3','straight into the hangar with the current car');
+     press('Escape');run(1);check(el('stalls').hidden&&text('promptText').includes('vieta'),'back at the hangar doors');
      press('Escape');el('goSaves').click();const games=()=>[...el('saveList').children];check(!el('saves').hidden&&games().length===3&&games()[0].className==='save mine'&&games()[1].textContent.includes('Tukša')&&el('saveFromRow').hidden,'saved games');
      const kept=localStorage.getItem('priekule.karjera'),again=()=>games()[0].querySelector('button');again().click();check(again().textContent==='Tiešām dzēst progresu?'&&localStorage.getItem('priekule.karjera')===kept,'asks before clearing');
      finish('PASSED');return;
@@ -536,7 +540,7 @@ function test(){
      press('Enter');run(4);press('KeyE');run(2);check(localStorage.getItem('priekule.car')==='golf'&&el('stalls').hidden,'in the Golf');
      // The row of garages stays by the paint shop. Return to Hades Garage in the Golf.
      press('KeyM');el('address').value='Hades Garage';el('find').requestSubmit();el('racePop').lastChild.click();run(2);
-     press('KeyE');check(!el('shop').hidden&&names().includes('Taisnais izpūtējs')&&!names().includes('kompresors'),'the Golf has its own list: '+names()+el('toast').textContent);
+     check(!el('shop').hidden&&names().includes('Taisnais izpūtējs')&&!names().includes('kompresors'),'the Golf has its own list: '+names()+el('toast').textContent);
      [...el('offers').children].find(b=>b.textContent.startsWith('Taisnais izpūtējs')).click();check(saved().money===3000&&saved().cars.golf.izputejs===true,'pipe for the Golf');
      press('Escape');press('Escape');let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'drives on, a wall is ahead: '+top);
      finish('PASSED');return;

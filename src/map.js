@@ -99,7 +99,7 @@ function player(c,x,z,ang){
 }
 /** What the panel beside the big map covers of it, in pixels. */
 const covered=()=>{const s=document.querySelector('.stops');return s.offsetWidth&&getComputedStyle(s).position==='absolute'?s.offsetWidth+14:0};
-/** `host`: {aim(place): makes it the goal, there(name): he has come to the goal he chose, focus(button): the mark of the pad goes there}. */
+/** `host`: {visit(pin): takes him straight into an open shop, aim(place): makes it the goal, there(name): he has come to the goal he chose, focus(button): the mark of the pad goes there}. */
 export function cartography(go,host){
  const mini=$('mini'),big=$('full');let base=document.createElement('canvas'),spare=document.createElement('canvas');
  base.width=base.height=spare.width=spare.height=832;
@@ -138,7 +138,7 @@ export function cartography(go,host){
  const groups={turbo:'shops',gatis:'shops',riepas:'shops',krasotava:'shops'},titles={races:'Sacīkste',shops:'Darbnīca',placis:'Auto placis',garazas:'Garāža',degviela:'Degviela',places:'Vieta'};
  const items=kind=>kind==='places'?places.map(p=>({kind,name:p.name,x:p.x,z:p.z,run:()=>go(p)}))
    :kind==='races'?races.map(p=>({kind,name:p.event.name,x:p.x,z:p.z,shut:p.shut,spot:p}))
-   :pins.filter(p=>(groups[p.type]||p.type)===kind).map(p=>({kind,name:p.name,short:p.short,x:p.x,z:p.z,shut:p.shut,type:p.type,r:p.r,run:()=>go(p.exact?p:near(p))}));
+   :pins.filter(p=>(groups[p.type]||p.type)===kind).map(p=>({kind,name:p.name,short:p.short,x:p.x,z:p.z,shut:p.shut,type:p.type,r:p.r,run:()=>p.shut?go(near(p)):host.visit(p)}));
  const far2=p=>Math.hypot(p.x-car.x,p.z-car.z),byWay=list=>[...list].sort((a,b)=>far2(a)-far2(b)),metres=d=>d<950?Math.round(d/10)*10+' m':(d/1000).toFixed(1).replace('.',',')+' km';
  const long=p=>p.slice(1).reduce((n,q,i)=>n+Math.hypot(q[0]-p[i][0],q[1]-p[i][1]),0);
  /** Opens the card of one place, or closes it with null. `come`: the map flies there. */
