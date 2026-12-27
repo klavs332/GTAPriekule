@@ -194,10 +194,9 @@ function soil(){
  const m=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
  m.onBeforeCompile=s=>{
   s.uniforms.dirt=groundMaps.dirt;s.uniforms.lawn=groundMaps.lawn;
-  s.vertexShader='attribute float sod;varying float vSod;varying vec3 clod;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n clod=position;vSod=sod;');
-  s.fragmentShader=grassTint+'uniform sampler2D dirt,lawn;varying float vSod;varying vec3 clod;\n'+s.fragmentShader.replace('#include <map_fragment>',`
-   // Steep sides are read along the slope, so nothing is stretched.
-   vec2 at=clod.xz+vec2(clod.y*.62,clod.y*.48);
+  s.vertexShader='attribute float sod;varying float vSod;varying vec2 clod;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n clod=uv;vSod=sod;');
+  s.fragmentShader=grassTint+'uniform sampler2D dirt,lawn;varying float vSod;varying vec2 clod;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+   vec2 at=clod;
    vec3 near_=texture2D(dirt,at*.41).rgb,far_=texture2D(dirt,at*.093+.4).rgb;
    float grain=near_.g-.345,rise=grain*1.6+(far_.g-.345)*1.5;
    vec3 earth=mix(vec3(.385,.325,.255),vec3(.575,.505,.415),smoothstep(-.35,.45,rise))+grain*.95;
@@ -216,16 +215,37 @@ function soil(){
 
 // The same profile, dirt, turf and distance limits on both circuits.
 export function earthBanks(group,y,random){
- const wall={p:[],c:[],sod:[],index:[]},grass=instances(group,{name:group.name+' · zāle uz vaļņiem',near:weeds(),reach:pick(22,30,42,75)});
+ const wall={p:[],c:[],sod:[],uv:[],index:[]},grass=instances(group,{name:group.name+' · zāle uz vaļņiem',near:weeds(),reach:pick(22,30,42,75)});
+ // Join the exact, uneven rim to a point below ground. Separate vertices
+ // keep the end face from changing the lighting along the slope.
+ function cap(row,width,dir){
+  const centre=wall.p.length/3,crest=3*(row+Math.floor(width/2));
+  const x=wall.p[crest],z=wall.p[crest+2],base=y(x,z)-.2;
+  // Measure across the cut and up, so the dirt never stretches into streaks.
+  const across=i=>Math.hypot(wall.p[i]-wall.p[row*3],wall.p[i+2]-wall.p[row*3+2]);
+  wall.uv.push(across(crest),base);
+  wall.p.push(x,base,z);wall.c.push(.76,.76,.76);wall.sod.push(0);
+  for(let k=0;k<width;k++){
+   const i=(row+k)*3;
+   wall.p.push(wall.p[i],wall.p[i+1],wall.p[i+2]);
+   wall.c.push(wall.c[i],wall.c[i+1],wall.c[i+2]);wall.sod.push(wall.sod[row+k]);
+   wall.uv.push(across(i),wall.p[i+1]);
+   if(!k)continue;
+   const a=centre+k,b=a+1;
+   if(dir>0)wall.index.push(centre,a,b);else wall.index.push(centre,b,a);
+  }
+ }
  function add(line,side,tops){
+   const first=wall.p.length/3;
    const parts=pick(1,2,2,3),density=pick(.82,.55,.3,.62),PROFILE=[[-.74,-.14,0],[-.42,.24,0],[-.08,.66,0],[.26,1,0],[.72,.99,.45],[1.3,.88,.85],[2.2,.42,1],[3.3,-.20,1]];let last=null;
    for(let i=0;i<line.length;i++)for(let q=0;q<(i<line.length-1?parts:1);q++){
     const t=q/parts,row=wall.p.length/3,top=tops[i]+((tops[i+1]??tops[i])-tops[i])*t;
     PROFILE.forEach(([u,h,sod],k)=>{
      const A=beside(line,i,side*u),B=i<line.length-1?beside(line,i+1,side*u):A,j=k&&k<7?.09:0,x=A[0]+(B[0]-A[0])*t+(random()-.5)*j*2,z=A[1]+(B[1]-A[1])*t+(random()-.5)*j*2;
      const height=h<0?h:h*top+(random()-.5)*j*1.1;
-     wall.p.push(x,y(x,z)+height,z);const s=.86+random()*.2-(k<2?.14:0);wall.c.push(s,s,s);wall.sod.push(Math.min(1,sod*.9+(cloud(x,z,2.3)-.5)*.7));
-     if(sod>.4&&k<7&&random()<density)grass.put({x:x+(random()-.5)*.18,z:z+(random()-.5)*.18,y:y(x,z)+height-.04,yaw:random()*6,scale:.75+random()*.8,color:[0xffffff,0xe6dcc0,0xd8e0c0][Math.floor(random()*3)]});
+     const ground=y(x,z)+height;wall.p.push(x,ground,z);wall.uv.push(x+ground*.62,z+ground*.48);
+     const s=.86+random()*.2-(k<2?.14:0);wall.c.push(s,s,s);wall.sod.push(Math.min(1,sod*.9+(cloud(x,z,2.3)-.5)*.7));
+     if(sod>.4&&k<7&&random()<density)grass.put({x:x+(random()-.5)*.18,z:z+(random()-.5)*.18,y:ground-.04,yaw:random()*6,scale:.75+random()*.8,color:[0xffffff,0xe6dcc0,0xd8e0c0][Math.floor(random()*3)]});
     });
     if(last!==null)for(let k=0;k<7;k++){
      if(side>0)wall.index.push(last+k,row+k+1,row+k,last+k,last+k+1,row+k+1);
@@ -233,9 +253,14 @@ export function earthBanks(group,y,random){
     }
     last=row;
    }
+   if(line[0]!==line.at(-1)){
+    cap(first,PROFILE.length,-side);
+    cap(last,PROFILE.length,side);
+   }
  }
  function finish(name){
   const g=new T.BufferGeometry();
+  g.setAttribute('uv',new T.Float32BufferAttribute(wall.uv,2));
   g.setAttribute('position',new T.Float32BufferAttribute(wall.p,3));g.setAttribute('color',new T.Float32BufferAttribute(wall.c,3));g.setAttribute('sod',new T.Float32BufferAttribute(wall.sod,1));g.setIndex(wall.index);g.computeVertexNormals();
   const mesh=new T.Mesh(g,soil());mesh.name=name+' · zemes vaļņi';
   mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);

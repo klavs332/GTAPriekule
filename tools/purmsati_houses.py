@@ -4,10 +4,13 @@ VZD and LĢIA (CC BY 4.0), © OpenStreetMap contributors (ODbL 1.0).
 from pathlib import Path
 from math import cos, sin
 
+import numpy as np
+from PIL import Image
+
 import cadastre as cad
 import purmsati as village
 import purmsati_land as land
-from vainode_houses import outlines, survey_buildings
+from vainode_houses import outlines, measure, rooftops
 
 SCHOOL = 796279851
 
@@ -20,7 +23,7 @@ def stairs():
 
 
 def make():
-    buildings = list(outlines(village, land))
+    buildings = list(outlines(village.AREA, village.extract, village.WORK, land.E0, land.N0))
     for b in buildings:
         # The manor and its southern wing form one registered school building.
         if b.get('cad', {}).get('source') == '64980040149001':
@@ -34,7 +37,9 @@ def make():
         b = places.get(row.findtext('.//{*}ObjectCadastreNr'))
         if b and row.findtext('.//{*}Village') == 'Purmsāti':
             b['address'] = row.findtext('.//{*}House') or b['address']
-    out = survey_buildings(buildings, village, land)
+    image = np.asarray(Image.open(village.WORK / 'ortho/mosaic.png').convert('RGB'))
+    points = rooftops(land.TILES, village.WORK, land.E0, land.N0)
+    out = measure(buildings, points, land.mosaic('dtm'), image, land.X0, land.Z0)
     assert sum(b['i'] == SCHOOL for b in out) == 1
     cad.save(Path('data/purmsati_houses.json'), out)
 

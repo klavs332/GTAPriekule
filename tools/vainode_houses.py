@@ -19,35 +19,38 @@ from scipy.spatial import cKDTree
 import shapely as s
 from pyproj import Transformer
 
-import vainode
-import vainode_land
+from vainode import AREA, WORK, extract
+from vainode_land import E0, N0, X0, Z0, TILES, mosaic
 
 OUTPUT = Path('data/vainode_houses.json')
 STATION = 170648833
 
 
-def osm(village, land):
+def osm(area=AREA, extract=extract, work=WORK, e0=E0, n0=N0):
     ways, addresses, tags = [], {}, {}
-    for i, t, p in village.extract():
+    for i, t, p in extract():
         if 'building' not in t or len(p) < 4 or p[0] != p[-1]:
             continue
         shape = s.Polygon(p)
-        if not shape.is_valid or not village.AREA.contains(shape):
+        if not shape.is_valid or not area.contains(shape):
             continue
         street, number = t.get('addr:street'), t.get('addr:housenumber')
-        addresses[str(i)] = [t['building'], f'{street} {number}' if street and number else '']
+        label = f'{street} {number}' if street and number else ''
+        if not label and t.get('addr:city') == 'Bunka':
+            label = t.get('addr:housename', '')
+        addresses[str(i)] = [t['building'], label]
         ways.append(dict(i=i, p=p[:-1]))
         tags[i] = t
     # Public places mapped as nodes, attached only to their own address.
     sites = {}
     project = Transformer.from_crs(4326, 3059, always_xy=True).transform
-    for node in ElementTree.parse(village.WORK / 'map.osm').findall('node'):
+    for node in ElementTree.parse(work / 'map.osm').findall('node'):
         t = {q.get('k'): q.get('v') for q in node.findall('tag')}
         if t.get('name') and (t.get('shop') or t.get('amenity') in (
                 'post_office', 'hospital', 'music_school', 'arts_centre', 'townhall', 'community_centre')):
             if 'addr:street' in t and 'addr:housenumber' in t:
                 e, n = project(float(node.get('lon')), float(node.get('lat')))
-                sites[t['addr:street'] + ' ' + t['addr:housenumber']] = (s.Point(e-land.E0, land.N0-n), t)
+                sites[t['addr:street'] + ' ' + t['addr:housenumber']] = (s.Point(e-e0, n0-n), t)
     return ways, addresses, tags, sites
 
 
@@ -78,13 +81,13 @@ def building(i, poly, info, tags, addr, sites):
                 survey=dict(role=role), **({'cad': info} if info else {}))
 
 
-def outlines(village, land):
-    cad.ORIGIN = land.E0, land.N0
+def outlines(area=AREA, extract=extract, work=WORK, e0=E0, n0=N0):
+    cad.ORIGIN = e0, n0
     cad.CACHE.mkdir(parents=True, exist_ok=True)
     cad.fetch_inputs(False)
-    polys = cad.polygons(village.AREA.bounds)
+    polys = cad.polygons(area.bounds)
     records = cad.cached_attributes(polys)
-    ways, addresses, tags, sites = osm(village, land)
+    ways, addresses, tags, sites = osm(area, extract, work, e0, n0)
     matched, overlaps = cad.join({'buildings': ways}, addresses, polys, records)
     plans = []
     for code, shape in sorted(polys.items()):
@@ -103,11 +106,11 @@ def outlines(village, land):
         if i not in seen:
             plans.append((i, s.Polygon(way['p']), {}, addresses[str(i)][1]))
 
-    roads = cad.load(village.WORK / 'roads.json')
+    roads = cad.load(work / 'roads.json')
     obstacles = [s.LineString(r['p']).buffer(r['w']/2+.12) for r in roads if r['w'] >= 2]
-    obstacles += [s.Polygon(p).buffer(.2) for k, p in cad.load(village.WORK / 'zones.json') if k == 'water']
+    obstacles += [s.Polygon(p).buffer(.2) for k, p in cad.load(work / 'zones.json') if k == 'water']
     avoid = s.STRtree(obstacles)
-    inner = village.AREA.buffer(-30)
+    inner = area.buffer(-30)
     walls = s.STRtree([p for _, p, _, _ in plans])
     for i, poly, info, label in plans:
         if poly.area < 25 or not inner.contains(poly):
@@ -128,26 +131,26 @@ def outlines(village, land):
         yield building(i, p, info, tags.get(i, {}), label, sites)
 
 
-def rooftops(village, land):
+def rooftops(tiles=TILES, work=WORK, e0=E0, n0=N0):
     points = []
-    for tile in land.TILES:
-        with laspy.open(village.WORK / 'las' / (tile['name'] + '.las')) as f:
+    for tile in tiles:
+        with laspy.open(work / 'las' / (tile['name'] + '.las')) as f:
             for pts in f.chunk_iterator(500000):
                 roofs = pts[np.asarray(pts.classification) == lidar.BUILDING]
-                points.append(np.column_stack((np.asarray(roofs.x)-land.E0, land.N0-np.asarray(roofs.y), roofs.z)))
+                points.append(np.column_stack((np.asarray(roofs.x)-e0, n0-np.asarray(roofs.y), roofs.z)))
     return np.concatenate(points)
 
 
-def pixels(grid, region, land):
+def pixels(grid, region, x0, z0):
     a, b, c, d = region.bounds
     x, z = np.arange(math.floor(a), math.ceil(c)), np.arange(math.floor(b), math.ceil(d))
     u, v = np.nonzero(s.contains_xy(region, x[None, :]+.5, z[:, None]+.5))
-    return grid[z[u]-land.Z0, x[v]-land.X0]
+    return grid[z[u]-z0, x[v]-x0]
 
 
-def colour(image, poly, land):
+def colour(image, poly, x0, z0):
     # As in aerial.py, omit vegetation, shadows and blown highlights.
-    rgb = pixels(image, poly.buffer(-.85), land).astype(float)
+    rgb = pixels(image, poly.buffer(-.85), x0, z0).astype(float)
     if len(rgb) < 8:
         return None
     r, g, b = rgb.T
@@ -159,17 +162,15 @@ def colour(image, poly, land):
     return np.rint(np.median(core, axis=0)).astype(int).tolist()
 
 
-def survey_buildings(buildings, village, land):
+def measure(buildings, points, terrain, image, x0, z0):
     print('Candidates', len(buildings))
-    points, terrain = rooftops(village, land), land.mosaic('dtm')
     tree = cKDTree(points[:, :2])
-    image = np.asarray(Image.open(village.WORK / 'ortho/mosaic.png').convert('RGB'))
     out = []
     for b in buildings:
         p = s.Polygon(b['p'])
         near = points[tree.query_ball_point([b['x'], b['z']], math.hypot(b['l'], b['w'])/2+.1)]
         roof = near[s.contains_xy(p.buffer(-.5), near[:, 0], near[:, 1])]
-        ground = pixels(terrain, p.buffer(6).difference(p.buffer(1)), land)
+        ground = pixels(terrain, p.buffer(6).difference(p.buffer(1)), x0, z0)
         measure = lidar.building_result(p, roof, ground)
         if measure and measure['height'] > 2:
             b['measure'] = measure
@@ -183,7 +184,7 @@ def survey_buildings(buildings, village, land):
                                 roof='pitched', guess=True)
         else:
             continue
-        rgb = colour(image, p, land)
+        rgb = colour(image, p, x0, z0)
         if rgb:
             b['roofColor'] = rgb
         out.append(b)
@@ -195,7 +196,8 @@ def survey_buildings(buildings, village, land):
 
 
 def make():
-    out = survey_buildings(list(outlines(vainode, vainode_land)), vainode, vainode_land)
+    image = np.asarray(Image.open(WORK / 'ortho/mosaic.png').convert('RGB'))
+    out = measure(list(outlines()), rooftops(), mosaic('dtm'), image, X0, Z0)
     assert any(b['i'] == STATION for b in out)
     cad.save(OUTPUT, out)
 

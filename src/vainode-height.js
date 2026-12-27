@@ -1,5 +1,6 @@
 // 8 m grid of bare-earth heights from tools/vainode_land.py. One repeated
 // sample around the edge lets the same cubic interpolate up to the boundary.
+import north from '../data/bunka_land.bin';
 import data from '../data/vainode_land.bin';
 
 function cubic(a,b,c,d,t){
@@ -24,3 +25,4 @@ export function heightGrid(bytes,x0,z0,size){
 }
 
 export const vainodeHeight=heightGrid(data,3800,-1800,4000);
+export const bunkaHeight=heightGrid(north,-6000,-7500,3000);

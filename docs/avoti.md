@@ -89,6 +89,14 @@ Kopā 32 ēkām apdare precizēta pēc publiskām fotogrāfijām. Vēl četriem 
 - Zāliena tekstūra `data/materials/lawn.jpg` ir pašu zīmēta: `python tools/lawn_texture.py`.
 - Three.js MIT licences teksts ir iekļauts spēles HTML failā.
 
+## Bunka
+
+Bunkas 3 × 3 km izgriezums ietver [ciema robežu](https://www.openstreetmap.org/relation/18537498). Ielas, ēkas, adreses, Vārtāja un [Bunkas dzirnavu ezers ar salu](https://www.openstreetmap.org/relation/14352179) ir no [© OpenStreetMap līdzautoru datiem](https://www.openstreetmap.org/copyright), ODbL 1.0. No 223 ēkām 206 ir © VZD kadastra dati (Dienvidkurzemes novads, 0027000, 2026. gada 22. decembra ieraksti). VZD un LĢIA avoti un CC BY 4.0 licence norādīti augstāk.
+
+Reljefs, 222 ēku augstumi un 2451 koku galotne iegūta no © LĢIA LAS lapām 3132-35-41 līdz 43, 51 līdz 53 un 3132-45-11 līdz 13. Vienas ēkas augstums aplēsts. Zemes un jumtu toņi, kā arī laukumi pie kultūras nama veidoti pēc 6. cikla ortofoto 3132-35_3, 35_4, 45_1 un 45_2. Četri koki izlaisti, lai būtu redzama ieeja. Saīsinātais V1206 savienojums un koku rinda tajā veidoti spēlei.
+
+[Kultūras nama](https://www.openstreetmap.org/way/143349707) modelis balstīts kadastra kontūrā 64460050233001, 12,2 m augstumā un ortofoto redzamajos jumtos. Pagasta pārvaldes vieta pie kultūras nama ir spēles orientieris. Fasādes, ieeja, karogs un zīmes interpretētas. Street View salīdzinājums nebija pieejams.
+
 ## Purmsāti
 
 - © [OpenStreetMap līdzautori](https://www.openstreetmap.org/copyright), [OSM API izgriezums](https://api.openstreetmap.org/api/0.6/map?bbox=21.495,56.388,21.555,56.430) ap visu ciema robežu (relācija 18537484). Spēlei pielāgotie ceļi, zonas, ūdeņi, bijušā dzelzceļa posmi un ar kadastru savietotās ēkas ir failos `data/purmsati.json` un `data/purmsati_houses.json` ar [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).

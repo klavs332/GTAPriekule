@@ -105,6 +105,7 @@ export function clearOfLigo(x,z){
 // A continuous collision line under each row. Omit whole spans at the start,
 // paddock exit and both ends of the joker. Check between samples as well.
 export const edges=[];
+const jokerEdges=[];
 for(const {p,w} of tracks)for(const side of [-1,1]){
  let strip=null;
  const open=at=>tracks.some(t=>t.p!==p&&closeTo(at,t.p,t.w/2+.63))||closeTo(at,drives[1],5);
@@ -116,13 +117,32 @@ for(const {p,w} of tracks)for(const side of [-1,1]){
   if(open(a)||open(mid)||open(b))strip=null;
   else{
    if(!strip||strip.bank!==bank){
-    strip={bank,side,line:[a]};edges.push(strip);
+    strip={bank,side,line:[a]};
+    (p===joker?jokerEdges:edges).push(strip);
    }
    strip.line.push(b);
   }
   a=b;
  }
 }
+// Omitting whole spans leaves up to one sample between the ends at each
+// fork. Join the outside bank as one slope, without a collision stop in it.
+for(const edge of jokerEdges){
+ const {line,side}=edge;
+ const before=edges.find(e=>distance(e.line.at(side>0?-1:0),line[0])<3);
+ const after=edges.find(e=>distance(e.line.at(side>0?0:-1),line.at(-1))<3);
+ if(side>0){
+  if(before)before.line.push(line[0]);
+  if(after){
+   line.push(...after.line);
+   edges.splice(edges.indexOf(after),1);
+  }
+ }else{
+  if(before)line.unshift(before.line[0]);
+  if(after)line.push(after.line.at(-1));
+ }
+}
+edges.push(...jokerEdges);
 // Height of the banks at each point of their line, for the picture and for the wheels.
 export const bankTops=line=>line.map(([x,z],i)=>.89+.23*Math.abs(Math.sin(x*12.9+z*78.2))+.21*Math.sin(i*.48));
 for(const e of edges)e.tops=bankTops(e.line);

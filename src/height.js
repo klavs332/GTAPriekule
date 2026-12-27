@@ -1,7 +1,7 @@
 import {atVecpils,relief} from './vecpils.js';
-import {vainodeHeight} from './vainode-height.js';
+import {vainodeHeight,bunkaHeight} from './vainode-height.js';
 import {purmsatiHeight} from './purmsati-height.js';
-import {photoEast,vainodeWest,purmsatiWeight} from './extent.js';
+import {photoEast,purmsatiWeight,vainodeWest,northEdge,bunkaSouth} from './extent.js';
 import {ligoRise} from './ligo.js';
 import raw from '../data/heights.json';
 import detail from '../data/center.bin';
@@ -35,6 +35,12 @@ function terrain(x,z){
   if(t===1)return south;
   const north=land(x,z);
   return north+(south-north)*t;
+ }
+ if(z<=bunkaSouth)return bunkaHeight(x,z);
+ if(z<northEdge){
+  const d=northEdge-z,t=d/(northEdge-bunkaSouth),s=t*t*(3-2*t);
+  const south=land(x,northEdge-60*(1-Math.exp(-d/60)));
+  return south+(bunkaHeight(x,bunkaSouth)-south)*s;
  }
  if(x<=photoEast)return atVecpils(x,z)?relief(x,z,land(x,z)):land(x,z)+ligoRise(x,z);
  if(x>=vainodeWest)return vainodeHeight(x,z);

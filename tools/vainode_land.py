@@ -63,7 +63,7 @@ def raster(tile, work=WORK):
     print(name, "ground", ground.min(), ground.max(), "holes", round(holes.mean(), 3), flush=True)
 
 
-def mosaic(folder, work=WORK, tiles=TILES, west=E0+X0, north=N0-Z0, size=4000):
+def mosaic(folder, tiles=TILES, west=366000, north=257000, size=4000, work=WORK):
     full = np.empty((size, size), np.float32)
     for tile in tiles:
         x = tile["e"] - west
@@ -73,28 +73,28 @@ def mosaic(folder, work=WORK, tiles=TILES, west=E0+X0, north=N0-Z0, size=4000):
     return full
 
 
-def terrain(name="vainode", work=WORK, tiles=TILES, read=mosaic):
+def terrain(tiles=TILES, work=WORK, grid=mosaic, name="vainode"):
     for folder in ("las", "dtm", "canopy"):
         (work / folder).mkdir(parents=True, exist_ok=True)
     (work / "tiles.json").write_text(json.dumps(tiles))
     with ThreadPoolExecutor(4) as pool:
-        list(pool.map(lambda tile: raster(tile, work), tiles))
+        list(pool.map(lambda t: raster(t, work), tiles))
     # Centre each 8 m square on its grid point and smooth away short dips.
-    soil = read("dtm")
-    rows, cols = (n // 8 + 1 for n in soil.shape)
-    bins = np.pad(soil, 4, mode="edge").reshape(rows, 8, cols, 8)
+    dtm = grid("dtm")
+    n = len(dtm) // 8 + 1
+    bins = np.pad(dtm, 4, mode="edge").reshape(n, 8, n, 8)
     heights = nd.gaussian_filter(np.median(bins, axis=(1, 3)), .75)
     assert 0 < heights.min() < heights.max() < 200
     print("Terrain in metres:", heights.min(), heights.max())
     np.rint(heights * 25).astype("<u2").tofile(f"data/{name}_land.bin")
 
 
-def trees(name="vainode", x0=X0, z0=Z0, read=mosaic, *, clearances=None,
+def trees(name="vainode", grid=mosaic, x0=X0, z0=Z0, *, clearances=None,
           windows=((40, 15), (120, 29), (400, 47))):
     """Detect crown tops on the complete 1 m raster, across all tile seams."""
     town = json.loads(Path(f"data/{name}.json").read_text(encoding="utf-8"))
     houses = json.loads(Path(f"data/{name}_houses.json").read_text(encoding="utf-8"))
-    crowns = read("canopy")
+    crowns = grid("canopy")
     # Reject isolated posts and wires. A crown has foliage at least 3 m across.
     full = nd.binary_opening(crowns > 2, np.ones((3, 3)))
     peaks = (crowns >= 4) & (crowns <= 45) & (crowns == nd.maximum_filter(crowns, 5))
