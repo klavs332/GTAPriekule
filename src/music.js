@@ -48,7 +48,7 @@ export class Music{
  }
  /** Add songs from the server. Called once when the game starts. */
  addServerSongs(list){
-  for(const s of list)this.list.push({name:s.name,style:'vokals',url:'/muzika/'+encodeURIComponent(s.file)});
+  for(const s of list)this.list.push({name:s.name,style:s.style==='bezvokala'?'bezvokala':'vokals',url:'/muzika/'+encodeURIComponent(s.file)});
   this.queue=[];
  }
  /** Fetch the next song early, unless the music is off. A failure is met again when its turn comes. */

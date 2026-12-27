@@ -29,6 +29,14 @@ test('A style keeps to its songs, ends one of another style at once, and the but
  for(const style of ['bezvokala','vokals']){m.setStyle(style);for(let i=0;i<9;i++){assert.equal(m.now.style,style);const was=m.now;m.skip();assert.notEqual(m.now,was);assert.equal(name,m.now.name);assert.ok(!el.paused)}}
  const now=m.now;m.setStyle('visi');assert.equal(m.now,now,'it may play to the end');m.setStyle('nav tada');assert.equal(m.style,'visi');
 });
+test('Server tracks join the shuffle and respect both filters, including older servers',()=>{
+ const m=new Music([],media);
+ m.addServerSongs([{file:'Ātra dziesma.instrumental.mp3',name:'Ātra dziesma',style:'bezvokala'},{file:'balss.mp3',name:'Balss'}]);
+ m.setStyle('bezvokala');m.unlock(ctx(),node());
+ assert.equal(m.el.url,'/muzika/'+encodeURIComponent('Ātra dziesma.instrumental.mp3'));
+ m.setStyle('vokals');assert.equal(m.el.url,'/muzika/balss.mp3');
+ m.setStyle('visi');m.skip();assert.equal(m.now.name,'Ātra dziesma');
+});
 test('It begins with the first click, goes through the volume of the game and rests when it cannot be heard',()=>{
  const {m,el,out}=fresh();assert.ok(!el.paused);assert.equal(m.gain.to,out);
  const plays=el.plays;m.unlock(ctx(),out);assert.equal(el.plays,plays,'further clicks do not disturb it');
