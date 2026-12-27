@@ -437,10 +437,7 @@ function load(game,folder){
   const br=apart?zlib.brotliCompressSync(apart.shell):packed('.br',zlib.brotliDecompressSync);
   let files=null;if(apart)files=shelf(apart.files,fd,folder);else fs.closeSync(fd);
   // Browsers that take Brotli get the small page and keep the rest. Others, and curl, get everything in one file.
-  // The first picture of #front is the map. Include it inline so the transfer needs no other requests.
-  const front=page.subarray(0,1000000).indexOf('<main id="front"');
-  const map=front<0?'':page.toString('latin1',front,front+80000).match(/<img src="(data:image\/webp;base64,[A-Za-z0-9+/=]+)"/)?.[1];
-  const sent={map,icon:icon&&Buffer.from(icon[1],'base64'),size:page.length,hash:assetId(page),files,br:br&&whole(br),gzip:gz()||whole(zlib.gzipSync(page,{level:9}))};
+  const sent={icon:icon&&Buffer.from(icon[1],'base64'),size:page.length,hash:assetId(page),files,br:br&&whole(br),gzip:gz()||whole(zlib.gzipSync(page,{level:9}))};
   page=null; // the functions above would hold it
   return sent;
 }
@@ -451,9 +448,10 @@ const manifest=(start_url,display)=>JSON.stringify({id:'/',start_url,scope:'/',n
   icons:[{src:'/icon.png',sizes:'512x512',type:'image/png',purpose:'any'}]});
 const MANIFEST=manifest('/','standalone'),XBOX_MANIFEST=manifest('/?xbox','fullscreen');
 
-// tools/pack.mjs writes the radio index here and the MP3 bytes to the unused
-// whole-page .br slot of a split release. Local development uses muzika/ directly.
+// tools/pack.mjs writes the media index here and the MP3 and MP4 bytes to the unused
+// whole-page .br slot of a split release. Local development reads muzika/ and server/.
 const radio=/*RADIO*/{};
+const PLATES='numurzimes.mp4';
 /** The MP3 files in `muzika/` next to the game. Rescanned every minute, so new files appear without a restart. */
 function muzika(game,packed){
   const dir=path.join(path.dirname(game),'muzika');
@@ -469,7 +467,7 @@ function muzika(game,packed){
   let list=[],at=0;
   function scan(){
     at=Date.now();
-    const files=new Set(Object.keys(packed));
+    const files=new Set(Object.keys(packed).filter(name=>name!==PLATES));
     try{
       for(const f of fs.readdirSync(dir,{withFileTypes:true}))if(f.isFile()&&/\.mp3$/i.test(f.name))files.add(f.name);
     }catch{}
@@ -481,213 +479,126 @@ function muzika(game,packed){
   scan();
   return {
     list(){if(Date.now()-at>60000)scan();return list},
+    intro(req,res){return media(PLATES,path.join(path.dirname(game),'server',PLATES),'video/mp4',req,res)},
     /** Serve a song by the address in the list. Returns false when it is not there. Whatever a stranger asks for must not throw: that would stop the server for everybody. */
     serve(address,req,res){
       let name;try{name=decodeURIComponent(address)}catch{return false}
       if(!this.list().some(s=>s.file===name))return false;
-      const song=packed[name],range=req.headers.range;
-      const full=song?game+'.br':path.join(dir,name),offset=song?.offset??0;
-      let size=song?.size;
-      if(!song){
-        let stat;try{stat=fs.statSync(full)}catch{return false}
-        if(!stat.isFile())return false;
-        size=stat.size;
-      }
-      let start=0,end=size-1;
-      res.setHeader('Content-Type','audio/mpeg');
-      res.setHeader('Accept-Ranges','bytes');
-      res.setHeader('Cache-Control','public, max-age=86400');
-      if(range){
-        const m=range.match(/bytes=(\d+)-(\d*)/);
-        if(!m){res.writeHead(416,{'Content-Range':'bytes */'+size}).end();return true}
-        start=parseInt(m[1]);if(m[2])end=Math.min(parseInt(m[2]),size-1);
-        if(start>end){res.writeHead(416,{'Content-Range':'bytes */'+size}).end();return true}
-        res.writeHead(206,{'Content-Range':'bytes '+start+'-'+end+'/'+size,'Content-Length':end-start+1});
-      }else res.writeHead(200,{'Content-Length':size});
-      if(req.method==='HEAD'||!size)return res.end(),true;
-      pipeline(fs.createReadStream(full,{start:start+offset,end:end+offset}),res,()=>{});
-      return true;
+      return media(name,path.join(dir,name),'audio/mpeg',req,res);
     }
   };
+  function media(name,local,type,req,res){
+    const part=packed[name],range=req.headers.range;
+    const full=part?game+'.br':local,offset=part?.offset??0;
+    let size=part?.size;
+    if(!part){
+      let stat;try{stat=fs.statSync(full)}catch{return false}
+      if(!stat.isFile())return false;
+      size=stat.size;
+    }
+    let start=0,end=size-1;
+    res.setHeader('Content-Type',type);
+    res.setHeader('Accept-Ranges','bytes');
+    res.setHeader('Cache-Control','public, max-age=86400');
+    if(range){
+      const m=range.match(/bytes=(\d+)-(\d*)/);
+      if(!m){res.writeHead(416,{'Content-Range':'bytes */'+size}).end();return true}
+      start=parseInt(m[1]);if(m[2])end=Math.min(parseInt(m[2]),size-1);
+      if(start>end){res.writeHead(416,{'Content-Range':'bytes */'+size}).end();return true}
+      res.writeHead(206,{'Content-Range':'bytes '+start+'-'+end+'/'+size,'Content-Length':end-start+1});
+    }else res.writeHead(200,{'Content-Length':size});
+    if(req.method==='HEAD'||!size)return res.end(),true;
+    pipeline(fs.createReadStream(full,{start:start+offset,end:end+offset}),res,()=>{});
+    return true;
+  }
 }
 
 /** The old address and the new one. PARCELTS=1 (server/domens.sh) makes the old one send everybody on. */
 export const MOVE={from:'priekule.autobums.lv',to:'https://nfspriekule.lv'};
-// The old address serves only this page. Reuse the printed map from the game without loading any game code.
-const atlas=(host,map)=>`
+// The old domain serves this page on its own. No game code or assets are needed for the handover.
+const plates=host=>`
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#f8f3e5;color:#111927;font-family:Arial,sans-serif}
-#paper{position:fixed;inset:0;overflow:hidden;--blue:#1748ed}
-#paper:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent 23%,#87643413 24.9%,#fff9 25%,transparent 26%,transparent 71%,#87643416 74.9%,#fff9 75%,transparent 77%),linear-gradient(0deg,transparent 44%,#87643413 49.8%,#fff9 50%,transparent 52%);mix-blend-mode:multiply}
-#map{position:absolute;width:1600px;height:900px;transform-origin:0 0;will-change:transform}
-#map image{filter:grayscale(1) invert(1) brightness(.666) contrast(450%);opacity:.84}
-#map{mix-blend-mode:multiply}
-#map text{font:bold 14px Arial;fill:#56605f;stroke:#f8f3e5;paint-order:stroke;stroke-width:4;letter-spacing:1px}
-#map .town{font:700 28px Georgia,serif;letter-spacing:8px;fill:#172133}
-#old,#a,#gate{position:absolute;left:0;top:0;will-change:transform}
-#old,#a{width:0;height:0;color:#131921}
-#old{font-size:min(3.2vw,5.6vh)}
-#a{font-size:min(6.7vw,11.3vh);color:var(--blue)}
-.sign{position:absolute;white-space:nowrap;bottom:1.04em;padding:.16em .42em .22em;left:0;border:.07em solid #131921;outline:.07em solid #fffef6;border-radius:.16em;box-shadow:0 .12em 0 #111b2c,0 .21em .28em #2e291c35;background:#fffef6;color:#111722;font-weight:700;line-height:1;letter-spacing:-.05em;transform-origin:50% 100%}
-.sign span{display:block;transform:scaleX(.89)}
-#old .sign:after{position:absolute;content:"";background:#e83028;inset:-.06em;clip-path:polygon(0 87%,95% 0,100% 0,100% 12%,5% 100%,0 100%);transform-origin:left;transform:scaleX(var(--cross,0))}
-.post{position:absolute;left:-.055em;bottom:0;background:#111927;width:.11em;height:1.1em}
-.dot{position:absolute;left:0;top:0;width:.45em;height:.45em;border-radius:50%;transform:translate(-50%,-50%);background:currentColor;border:.09em solid #fffef6;box-shadow:0 0 0 .05em currentColor}
-#old .dot{font-size:1.4em}
-.sign small{position:absolute;background:var(--blue);color:white;top:calc(100% + .52em);left:50%;transform:translateX(-50%);border-radius:.2em;outline:.12em solid #fffef6;padding:.36em 1em;font-size:.23em;letter-spacing:.14em;text-transform:uppercase}
-#car{position:absolute;width:min(10vw,16vh);pointer-events:none;filter:drop-shadow(1px 3px 1px #0f17354d)}
-
-#a .dot:before,#a .dot:after{position:absolute;content:"";inset:-1em;border:1px solid currentColor;border-radius:50%;animation:ripple 1.4s 2.85s both}
-#a .dot:after{animation-delay:3.15s}
-@keyframes ripple{from{transform:scale(.15)}to{transform:scale(1.35);opacity:0}}
-#gate{width:min(10vw,15vh);text-align:center;font:italic 700 min(1.3vw,2.4vh) Georgia,serif;white-space:nowrap;text-shadow:0 0 4px #fff,0 0 4px #fff}
-#gate svg{display:block;width:100%;margin-bottom:3px}
-#skip{position:absolute;right:4%;top:5%;border:none;background:none;cursor:pointer;font:700 15px Arial;padding:12px;color:#192336;text-decoration:underline;text-underline-offset:5px}
-#credit{position:absolute;bottom:2.5%;left:3%;font-size:11px;color:#34404d;text-decoration:none}
-#compass{position:absolute;left:4%;top:5%;width:clamp(36px,6vw,78px)}
-#grain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.13;mix-blend-mode:multiply}
-#film{position:absolute;inset:auto 0 0;height:4px;background:var(--blue);transform-origin:left;animation:across 5.6s linear both}
-@keyframes across{from{transform:scaleX(0)}}
-@media(min-aspect-ratio:1/1){
- #old .sign{top:1.04em;bottom:auto}#old .post{top:0}
-}
+body{margin:0;min-height:100vh;overflow:hidden;background:radial-gradient(ellipse at center,#13264b,#040711 72%) #040711;color:#fff;font:600 16px system-ui,sans-serif}
+video{position:fixed;left:50%;top:50%;width:min(100vw,177.78vh);transform:translate(-50%,-50%);opacity:0}
+nav{position:fixed;inset:max(16px,env(safe-area-inset-top)) 4% auto;display:flex;justify-content:space-between;align-items:center}
+button{color:white;background:#040914cf;border:1px solid #ffffff50;border-radius:6px;min-height:44px;padding:0 16px;font:inherit;cursor:pointer}
+button:hover,button:focus-visible{background:#fff;color:#09172b}
+#skip{margin-left:auto}
+main{position:fixed;left:0;right:0;top:50%;text-align:center;transform:translateY(-50%)}
+del{color:#cad6e5;text-decoration-color:#fa5947;font-size:clamp(16px,3vw,34px)}
+small{display:block;color:#aec6ec;font-size:clamp(12px,1.5vw,17px);letter-spacing:.18em;text-transform:uppercase;margin-top:1.6em}
+a{display:inline-block;font-size:min(12vw,14vh);font-weight:800;letter-spacing:-.05em;color:white;text-decoration:none}
+.waiting del{text-decoration:none}
+.waiting main div{display:none}
+.playing video{opacity:1}
+.playing main{top:93%;pointer-events:none}
+.playing main div{opacity:0;transform:translateY(12px);transition:opacity .28s,transform .28s}
+.playing main:focus-within div,.playing.arrived main div{opacity:1;transform:none;pointer-events:auto}
+.playing a{font-size:clamp(18px,3.8vh,40px);text-shadow:0 1px 5px #000}
+.playing del,.playing small{display:none}
 @media(max-aspect-ratio:1/1){
- #map text:not(.town){display:none}
- #car{width:17vw}
- .sign small{top:auto;bottom:calc(100% + .52em)}
- #old .sign{top:auto;bottom:1.04em}#old .post{top:auto}
- #a .sign{top:1.97em;bottom:auto}#a .post{top:0;height:2em}
-
- #old{font-size:min(6.6vw,4.4vh)}#a{font-size:min(12.1vw,8.3vh)}
- #gate{width:min(23vw,13vh);font-size:min(3vw,2vh)}
+ video{width:119vw;mask-image:linear-gradient(transparent,#000 6%,#000 94%,transparent)}
+ .playing main{top:calc(74% + 13vw)}
+ .playing small{display:block;margin:0 0 .4em}
+ .playing a{font-size:min(10vw,6vh)}
 }
-@media(prefers-reduced-motion:reduce){#film,#a .dot:before,#a .dot:after{display:none}}
+@media(max-aspect-ratio:3/4){
+ .playing main{inset:0;transform:none}
+ .playing main div{position:absolute;inset:calc(62% + 19vw) 0 auto}
+ .playing del{display:block;position:absolute;inset:auto 0 calc(60% + 17vw);font-size:6.5vw;text-decoration:none}
+ .playing del span{position:relative}
+ .playing del span::after{content:"";position:absolute;inset:76% -3% auto;height:.11em;background:#fa4939;transform:rotate(-5deg) scaleX(0);transition:transform .35s;transform-origin:left}
+ .playing.replaced del span::after{transform:rotate(-5deg) scaleX(1)}
+}
 </style>
-<main id="paper">
-<svg id="map" viewBox="-950 -390 1600 900" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
- <defs>
-  <pattern id="grid" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M0 100V0H100" stroke="#626e8238" stroke-width="1.5"/><path d="M0 9V0H9" stroke="#5d687671" stroke-width="2"/></pattern>
-  <radialGradient id="fade"><stop offset=".58" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
-  <mask id="edges"><rect x="-950" y="-390" width="1600" height="900" fill="url(#fade)"/></mask>
-  <path id="road" d="M-471 163L-442 129Q-421 105 -402 96L-345 71Q-331 65 -308 68A11 11 0 1 1 -288 75Q-261 94 -231 98L225 189Q234 191 237 178Q244 149 225 98Q219 80 202 70L155 50L132 38"/>
- </defs>
- ${map?`<image x="-950" y="-390" width="1600" height="900" href="${map}" mask="url(#edges)"/>`:''}
- <rect x="-3000" y="-3000" width="6000" height="6000" fill="url(#grid)"/>
- <text class="town" x="-128" y="12" text-anchor="middle">PRIEKULE</text>
- <text transform="translate(-253 -74) rotate(-74)">Aizputes iela</text>
- <text transform="translate(-126 148) rotate(11)">Vaiņodes iela</text>
+<video id="film" playsinline preload="none" aria-label="Priekules aplī BMW E46 maina priekšējo numurzīmi"></video>
+<main><del><span>${MOVE.from}</span></del><div><small>Spēles jaunā adrese</small><a id="a" href="https://${host}/"><span>${host}</span></a></div></main>
+<nav><button id="sound" hidden>Ieslēgt skaņu</button><button id="skip">Izlaist</button></nav>`;
 
-
- <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-  <use href="#road" stroke="#fffdf3" stroke-width="19"/>
-  <use href="#road" stroke="#777b83" stroke-width="3" stroke-dasharray="3 9"/>
-  <use id="route" href="#road" stroke="#1748ed" stroke-width="11"/>
- </g>
-
-</svg>
-<div id="gate" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 152 114" aria-hidden="true">
- <g stroke-linejoin="round" stroke-linecap="round">
-  <path d="M7 46 39 22 58 20V11L67 10V19L86 17V8L95 7V16L108 15 145 48 141 49V100L115 95 11 106V48Z" fill="#fffdf3" stroke="#fffdf3" stroke-width="12"/>
-  <g stroke="#11203a" stroke-width="3" fill="#fffdf3">
-   <path d="M114 32 141 44V99L114 94Z" fill="#164bff"/>
-   <path d="m120 47 5 2v12l-5-2zm11 4 5 2v12l-5-2zm-11 21 5 2v12l-5-2zm11 4 5 2v12l-5-2z" stroke-width="2"/>
-   <path d="m107 15 38 33-27-8Z" fill="#11203a"/>
-   <g transform="skewY(-6)">
-    <path d="M58 31V17H67V31M86 31V17H95V31" fill="#164bff"/>
-    <path d="M57 17H68M85 17H96" stroke-width="4"/>
-    <path d="M11 47H114V107H11Z"/>
-    <path d="M7 48 39 26H107L118 48Z" fill="#164bff"/>
-    <path d="M18 45 39 30M29 45 45 30M40 45 52 30M51 45 59 30M62 45 66 30M73 45V30M84 45 80 30M95 45 87 30M106 45 94 30" stroke-width="1.6"/>
-    <path d="M11 51H114M11 77H114M11 103H114" stroke-width="2"/>
-    <path fill="#11203a" d="M21 57H30V69H21ZM59 57H68V69H59ZM96 57H105V69H96ZM22 102V89A4 4 0 0 1 30 89V102ZM96 102V89A4 4 0 0 1 104 89V102ZM49 107V92A14 14 0 0 1 77 92V107Z"/>
-    <path d="M25 57V69M63 57V69M100 57V69M21 63H30M59 63H68M96 63H105" stroke="#fffdf3" stroke-width="1.7"/>
-    <path d="M53 107V93A10 10 0 0 1 73 93V107" stroke="#164bff" fill="none"/>
-    <path d="M37 59H51V71L46 78V106H41V78L37 71ZM75 59H89V71L85 78V106H80V78L75 71Z" stroke-width="2"/>
-    <path d="M35 59 44 52 53 59ZM73 59 82 52 91 59ZM61 73H65L64 80H62Z" fill="#164bff" stroke-width="2"/>
-    <path d="M45 62V69M83 62V69M38 71H50M76 71H88" stroke-width="2"/>
-   </g>
-  </g>
- </g>
-</svg><span>Zviedru vārti</span></div>
-<div id="old"><i class="post"></i><i class="dot"></i><div class="sign"><span>${MOVE.from}</span></div></div>
-<a id="a" href="https://${host}/"><i class="post"></i><i class="dot"></i><div class="sign"><span>${host}</span><small>Jaunā adrese</small></div></a>
-<svg id="car" xmlns="http://www.w3.org/2000/svg" viewBox="-50 -25 100 50" aria-hidden="true">
- <g stroke-linecap="round" stroke-linejoin="round">
-  <path d="M-46-17H-39L-36-21H-20L-17-18H9L13-22 17-18H20L22-21H36L40-17Q47-16 47-8V8Q47 16 40 17L36 21H22L20 18H17L13 22 9 18H-17L-20 21H-36L-39 17H-46Z" stroke="#fffdf3" stroke-width="5" fill="#11203a"/>
-  <g stroke="#11203a" stroke-width="2.4">
-   <path d="M-41-15Q-40-18-33-18H29Q46-18 46-10V10Q46 18 29 18H-33Q-40 18-41 15Z" fill="#164bff"/>
-   <path d="M-40-4H45V4H-40Z" fill="#fffdf3" stroke="none"/>
-   <path d="M-29-12-17-15-20-8V8L-17 15-29 12ZM-12-14H8L15-10H-16ZM-12 14H8L15 10H-16ZM11-10 23-14Q28 0 23 14L11 10Q15 0 11-10Z" fill="#11203a" stroke-width="1.5"/>
-   <path d="M-45-16H-39V16H-45Z" fill="#164bff"/>
-   <path d="M-37-15V-8M-37 15V8" stroke="#ff463e" stroke-width="4"/>
-   <path d="M41-13 43-7M41 13 43 7" stroke="#ffe274" stroke-width="4"/>
-   <path d="M31-10H35M31 10H35M13-17V-21M13 17V21"/>
-   <path d="M16-8 20-9M19-5 21-5" stroke="#fffdf3" stroke-width="1.3"/>
-  </g>
- </g>
-</svg>
-<svg id="grain" aria-hidden="true"><pattern id="paperTile" width="160" height="160" patternUnits="userSpaceOnUse"><filter id="fibres"><feTurbulence type="fractalNoise" baseFrequency=".73" numOctaves="3" stitchTiles="stitch"/></filter><rect width="160" height="160" filter="url(#fibres)"/></pattern><rect width="100%" height="100%" fill="url(#paperTile)"/></svg>
-<svg id="compass" viewBox="-36 -36 72 72" aria-hidden="true">
- <circle r="23" fill="#f8f3e5" stroke="#111927"/><path d="M-29 0H29M0 -25V28" stroke="#111927"/>
- <path fill="#111927" d="M0 -22L8 13L0 8L-8 13Z"/><path fill="#fffdf3" d="M1 -14V7L6 10Z"/>
- <text text-anchor="middle" y="-26" font-size="12" font-weight="700">Z</text>
-</svg>
-<button type="button" id="skip">Izlaist</button>
-<a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap dalībnieki · LĢIA · VZD</a>
-<div id="film"></div>
-</main>`;
-
-// Project the road and the upright signs from the same world coordinates in metres (tools/start_map.mjs).
-function followRoad(still){
-  const find=id=>document.getElementById(id);
-  const road=find('road'),length=road.getTotalLength(),line=find('route'),car=find('car');
-  const from=road.getPointAtLength(0),to=road.getPointAtLength(length),start=performance.now();
-  const old=find('old'),next=find('a'),gate=find('gate'),map=find('map'),north=find('compass');
-  const clamp=x=>Math.min(1,Math.max(0,x)),ease=x=>clamp(x)**2*(3-2*clamp(x));
-  line.style.strokeDasharray=length;
-  function frame(now){
-    const t=still?5.6:(now-start)/1000,p=ease((t-1)/2.05),distance=length*p;
-    const here=road.getPointAtLength(distance),pull=ease((t-2.44)/1.02);
-    const w=innerWidth,h=innerHeight,tall=w<=h;
-    const angle=(tall?1.52:-.08)+(.035-.24*p)*(1-pull);
-    const base=tall?Math.min(h*.00055,w*.00121):Math.min(w*.00075,h*.0016);
-    const zoom=1+(1-pull)*(.54+1.15*Math.sin(Math.PI*p));
-    const a=base*zoom*Math.cos(angle),b=base*zoom*Math.sin(angle);
-    // Follow the car, then pull back to frame the midpoint of the two signs.
-    const midX=(from.x+to.x)/2,midY=(from.y+to.y)/2;
-    const cx=here.x*(1-pull)+midX*pull,cy=here.y*(1-pull)+midY*pull;
-    const x=w*.5-a*cx+b*cy,y=h*(tall ? .48 : .43+.13*pull)-b*cx-a*cy;
-    const pos=(u,v)=>'translate('+(x+u*a-v*b)+'px,'+(y+u*b+v*a)+'px)';
-    map.style.transform=pos(-950,-390)+' rotate('+angle+'rad) scale('+(base*zoom)+')';
-    north.style.transform='rotate('+angle+'rad)';
-    gate.style.transform=pos(-320,82)+(tall?' translate(43%,-62%)':' translate(-50%,-135%)')+' scale('+Math.min(zoom,1.35)+')';
-    line.style.strokeDashoffset=length-distance;
-    const ahead=road.getPointAtLength(distance+21),behind=road.getPointAtLength(distance-21);
-    const heading=angle+Math.atan2(ahead.y-behind.y,ahead.x-behind.x);
-    const size=ease((t-.75)/.36)*(1-ease((t-2.85)/.31));
-    car.style.transform=pos(here.x,here.y)+' translate(-50%,-50%) rotate('+heading+'rad) scale('+size+')';
-    old.style.transform=pos(from.x,from.y)+' scale('+(1+(tall ? .21 : .50)*(1-p))+')';
-    old.style.setProperty('--cross',ease((t-.57)/.36));
-    const pop=clamp((t-2.92)/.58);
-    next.style.transform=pos(to.x,to.y)+' scale('+(1+(pop-1)**2*(2.8*pop-1))+')';
-    for(const sign of [old,next]){
-      const point=sign===old?from:to;
-      const offset=tall&&pull?pull*(a*(point.x-midX)-b*(point.y-midY)):0;
-      sign.lastElementChild.style.transform='translateX(calc(-50% - '+offset+'px))';
-    }
-    if(t<5.6)requestAnimationFrame(frame);
+// Try with sound first. Mobile browsers generally allow only muted playback before the first tap.
+function playPlates(go,limit,src){
+  const film=document.getElementById('film'),sound=document.getElementById('sound');
+  let failed=false;
+  function fallback(){
+    if(failed)return;
+    failed=true;
+    film.pause();sound.hidden=true;
+    document.body.classList.remove('waiting','playing','replaced','arrived');
+    limit(2200);
   }
-  frame(start);
-  if(still)addEventListener('resize',()=>frame(start));
+  function label(){sound.textContent=film.muted?'Ieslēgt skaņu':'Izslēgt skaņu'}
+  film.onended=go;
+  film.onerror=fallback;
+  film.onplaying=()=>{
+    if(failed){film.pause();return}
+    document.body.classList.remove('waiting');
+    document.body.classList.add('playing');
+    label();sound.hidden=false;
+  };
+  film.ontimeupdate=()=>{
+    document.body.classList.toggle('replaced',film.currentTime>=3.4);
+    document.body.classList.toggle('arrived',film.currentTime>=4.4);
+  };
+  sound.onclick=()=>{
+    film.muted=!film.muted;label();
+    if(film.paused)film.play().catch(fallback);
+  };
+  document.body.classList.add('waiting');
+  film.src=src;
+  film.play().catch(()=>{
+    if(failed)return;
+    film.muted=true;
+    film.play().catch(fallback);
+  });
 }
 
 /** A plain redirect would lose the progress of every guest, because the browser keeps it for each address apart. So this page
  * takes it along behind the #, where src/move-in.js picks it up. Nothing is erased here. Firefox takes links of up to 1 MB:
  * if there is more, the largest ghosts stay behind.
  * An installed game stays here (`ikona`): elsewhere it would no longer count as installed, and a new icon on an iPhone starts empty. */
-export const movePage=(to,intro=true,map='')=>`<!DOCTYPE html><html lang="lv"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NFS Priekule</title><link rel="canonical" href="${to}/">
-${intro?atlas(new URL(to).host,map):`<a id="a" href="${to}/">${to}</a>`}
+export const movePage=(to,intro=true)=>`<!DOCTYPE html><html lang="lv"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NFS Priekule</title><link rel="canonical" href="${to}/">
+${intro?plates(new URL(to).host):`<a id="a" href="${to}/">${to}</a>`}
 <script>(function(){
 var to=${JSON.stringify(to)},l=location,path=l.pathname+l.search,hash=l.hash,d={},i,k;
 if(l.pathname!=='/parcelt'&&(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches))return l.replace(path+(l.search?'&':'?')+'ikona=1'+hash);
@@ -702,11 +613,12 @@ var url=to+path+'#parcelt='+sent,link=document.getElementById('a');link.href=url
 if(l.pathname==='/parcelt')return l.replace(url);
 var timer,still=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 function go(){clearTimeout(timer);l.replace(url)}
+function limit(ms){clearTimeout(timer);timer=setTimeout(go,ms)}
 link.onclick=function(e){e.preventDefault();go()};
 document.getElementById('skip').onclick=go;
 document.onkeydown=function(e){if(e.key==='Escape')go()};
-timer=setTimeout(go,still?2200:5600);
-${intro?`if(typeof requestAnimationFrame==='function')(${followRoad})(still);`:''}
+limit(still?2200:9000);
+${intro?`if(!still)(${playPlates})(go,limit,'/${PLATES}');`:''}
 })()</script></html>`;
 
 export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,packedRadio=radio,move=null}){
@@ -814,10 +726,14 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,pa
     if(url==='/manifest.webmanifest'&&page.icon){res.setHeader('Content-Type','application/manifest+json');
       // Chrome on Android renews the icon on the home screen when its address changes, so the address follows the picture.
       res.end((req.url==='/manifest.webmanifest?xbox'?XBOX_MANIFEST:MANIFEST).replace('/icon.png','/icon.png?'+assetId(page.icon).slice(0,8)));return}
+    if(move&&req.headers.host===move.from&&url==='/'+PLATES){
+      if(!music.intro(req,res))res.writeHead(404).end();
+      return;
+    }
     // Pages that are still open at the old address keep their connection and their files, only a new visit goes on.
     if(move&&req.headers.host===move.from&&(url==='/parcelt'||(url==='/'||url==='/Priekule.html')&&!new URLSearchParams(req.url.split('?')[1]).has('ikona'))){
       res.setHeader('Access-Control-Allow-Origin',move.to);res.setHeader('Cache-Control','no-store');
-      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(req.method==='HEAD'?undefined:movePage(move.to,url!=='/parcelt',page.map));return;
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(req.method==='HEAD'?undefined:movePage(move.to,url!=='/parcelt'));return;
     }
     const file=page.files?.get(url);
     if(file){
