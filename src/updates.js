@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.418',date:'27.12.2026.',title:'Duelī pretinieks seko bremzēšanai un līkumiem',changes:[
+  ['Duelī pretinieks vairs neatlaižas',
+   'Viņš redz, ka tu bremzē vai griezies, un dara to pašu, nevis aizbrauc taisni',
+   'Ja apdzenot viņš tikai paskrien garām krustojumam, kurā tu nogriezies, līderis paliec tu',
+   'Atrauties ir daudz grūtāk, arī ziemā']
+ ],numbers:[['Vidējais attālums aiz tevis vasarā','35 m','25 m'],['Vidējais attālums aiz tevis ziemā','43 m','28 m']],
+ tip:'izmēģini Līdera dueli 1 un negaidīti nobremzē pirms krustojuma.'},
  {version:'0.417',date:'27.12.2026.',title:'Sacīkstes restarts vairs neaizķeras',changes:[
   ['Sacīkstes sākas gludāk',
    'Kad sacīksti sāc no jauna, starts vairs neaizķeras',
