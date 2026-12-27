@@ -18,7 +18,7 @@ export const plans=[
  {id:'velta',name:'Piecas ielas (R)',about:'Skolas, Galvenā, Parka, Raiņa un Aizputes iela',via:[[-186,-900],[-184.7,-803],[-187,-714],[36,-626],[541,-442],[635,-606],[974,-479],[1111,-830],[782,-869]],skip:0,length:1830},
  {id:'eduards',name:'Radaru skrējiens (R)',about:'Aizputes, Liepājas, Bērzu un Raiņa iela',via:[[-264.13,296.38],[-212.36,-296.48],[-1035.88,-1130.8],[322.57,-526.68],[384.15,-698.24],[1016.26,-589.88],[1440.6,-977.26]],skip:30,length:5548,
   radars:[[242,BEND],[642,1],[1382,1],[2328,BEND],[3042,1],[3476,BEND],[3802,1],[4176,BEND],[4606,1],[5172,1]]},
- {id:'anda',name:'Skolas aplis',about:'Raiņa, Dārza, Parka un Brīvības iela',via:[[1080,-317],[863,-249],[-187,-714],[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169]]},
+ {id:'anda',name:'Cauri centram',about:'Bērzu, Paplakas, Raiņa, Uguns, Galvenā un Skolas iela',via:[[-1193.35,-1749.89],[-1035.88,-1130.8],[-185.88,-774.7],[-3.97,-667],[224.06,-706.62],[1016.26,-589.88],[1054.17,-685.3]],skip:0,length:3700},
  {id:'dubults',name:'Centra aplis',about:'Galvenā, Parka un Brīvības iela',via:[[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779],[-184,-857]]},
  {id:'klavs',name:'Austrumu cilpa',about:'Ķieģeļu, Ganību, Parka un Zāļu iela',via:[[36,-626],[257,-887],[402,-1169],[601,-1452],[979,-1160],[781,-879],[635,-606],[168,-779],[257,-887],[1022,-606]]},
  {id:'gatis',name:'No Vaiņodes šosejas līdz centram',about:'P135 taisne, aplis un cauri visam centram',via:[[1428,159],[508,195],[-288,74],[-257,-87],[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779]]},
@@ -35,7 +35,6 @@ export const plans=[
  // The drags: a quarter of a mile, and as much again to slow down.
  {id:'arvids2',name:'Drags 1',about:'402 metri pa Liepājas ielu',via:[[-192.4,-857.56],[-579.01,-1275.41]],skip:46,length:402},
  {id:'velta2',name:'Veltas loks',about:'Raiņa, Tirgoņu, Galvenā un Ķieģeļu iela',via:[[134.25,-601.75],[323,-527],[384,-698],[-57,-842],[-53.42,-741.29],[36.41,-626.16],[134.25,-601.75],[323,-527]],skip:0,length:1230,laps:3},
- {id:'anda2',name:'Aizputes šoseja no pilsētas',about:'402 metri uz ziemeļiem',skip:40,via:[[-167,-1681],[-152,-2500]],length:402},
  {id:'ligo2',name:'Durbes ceļš uz pilsētu',about:'402 metri Priekules virzienā',skip:20,via:[[-1021,-1764],[-633,-1336]],length:402},
  {id:'gatis2',name:'P135 taisne no apļa',about:'402 metri uz Vaiņodes pusi',via:[[508,195],[1349,156]],length:402},
  {id:'barons2',name:'Vaiņodes šoseja',about:'402 metri prom no pilsētas',via:[[1647,180],[2500,278]],length:402},
@@ -51,8 +50,11 @@ export const plans=[
   radars:[[434,1],[1022,1],[1558,BEND],[2072,BEND],[2506,1],[3370,BEND],[4166,1],[4988,1],[5440,BEND]]},
  {id:'radars2',name:'No apļa caur visu pilsētu',about:'Aizputes, Liepājas, Bērzu un Raiņa iela',via:[[-264.13,296.38],[-212.36,-296.48],[-1035.88,-1130.8],[322.57,-526.68],[384.15,-698.24],[1016.26,-589.88],[1440.6,-977.26]],skip:30,length:5548,
   radars:[[242,BEND],[642,1],[1382,1],[2328,BEND],[3042,1],[3476,BEND],[3802,1],[4176,BEND],[4606,1],[5172,1]]},
+ {id:'radars3',name:'Līkumu radari',about:'Aizputes, Galvenā, Uguns, Raiņa, Liepājas, Lauku un Bērzu iela',via:[[-165,-1791],[-181,-1019],[-180,-857],[-57,-842],[-53,-727],[-18,-677],[21,-653],[168,-779],[202,-671],[159,-600],[2,-634],[-152,-712],[-185,-828],[-184,-849],[-292,-966],[-628,-1255],[-898,-1212],[-1091,-1241],[-1163,-1440],[-1222,-1866]],skip:0,length:4000,
+  radars:[[450,1],[860,1],[1074,BEND],[1332,BEND],[1780,BEND],[2010,1],[2600,1],[2876,BEND],[3288,BEND],[3850,1]]},
  // The knock-out. Klavs drew it: whoever is the last over the line is out, so four cars need three laps.
  {id:'izkrit1',name:'Apkārt depo',about:'Galvenā, Ķieģeļu, Raiņa un Aizputes iela',via:[[-57.12,-842.39],[136.86,-740.06],[-184.55,-845.04],[62.06,-819.29]],skip:2,length:952,laps:3},
+ {id:'lauku',name:'Brīvības kvartāls',about:'Brīvības, Parka, Galvenā un Skolas iela',via:[[1111,-830],[782,-869],[702,-723],[635,-606],[795,-545],[974,-479],[1022,-606],[1054,-685],[1111,-830],[782,-869]],skip:30,length:1372,laps:3},
  {id:'parka',name:'Parka kvartāls',about:'Raiņa, Parka, Galvenā un Tirgoņu iela',via:[[372,-522],[541,-442],[635,-606],[384,-698],[323,-527],[372,-522],[541,-442]],skip:0,length:876,laps:3},
  // The drags of the people who wait beside the road, each from where he stands.
  ...racers.map(({id,road,about,via,skip})=>({id,name:road,about,via,skip,length:402}))

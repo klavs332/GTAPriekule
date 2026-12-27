@@ -10,7 +10,7 @@ const begin=(seed=5,snow=false,first='he')=>{G.restoreObjects();const r=G.leader
 const on=(r,me)=>{r.step(.01,me);G.advanceImpacts(.01);G.takeHits()};
 test('A way nobody has planned stays on the paved streets and never ends',()=>{
  for(let s=1;s<=12;s++){
-  const {start}=G.arenas.lideris1,w=G.roam(start.x,start.z,start.dir+s,dice(s*77));w.grow(600);const first=w.points.slice(0,200).map(String);w.grow(2500);
+  const {start}=G.arenas[s%2?'lideris1':'anda2'],w=G.roam(start.x,start.z,start.dir+s,dice(s*77));w.grow(600);const first=w.points.slice(0,200).map(String);w.grow(2500);
   assert.deepEqual(w.points.slice(0,200).map(String),first,'what he has driven stays');assert.ok(w.points.length>1500);
   w.points.forEach(([x,z],i)=>{const q=G.closest(x,z,true);assert.ok(q.d<q.s.r.w/2+1&&!q.s.r.dirt&&!G.blocked(x,z,1.1),s+' '+i);if(i)assert.ok(Math.hypot(x-w.points[i-1][0],z-w.points[i-1][1])<2.3)});
  }
@@ -19,6 +19,11 @@ test('The gap is measured along the way of the leader, and circles do not make i
  const t=G.trail({x:0,z:0,dir:0});for(let i=1;i<=50;i++)t.mark({x:0,z:-i});for(let i=1;i<=50;i++)t.mark({x:i,z:-50});
  assert.ok(Math.abs((t.points.length-1)*2-100)<=2);assert.ok(Math.abs(t.dir-Math.PI/2)<.01);
  assert.equal(t.find({x:1,z:-20}),10);assert.equal(t.find({x:-60,z:-20}),10,'off the trail he stays where he was');assert.equal(t.find({x:40,z:-49}),45,'a short cut that comes back counts');
+});
+test('Every duel has a clear, straight street ahead of its rolling start',()=>{
+ for(const {id,grid,start:{dir}} of Object.values(G.arenas))for(const {x,z} of grid())for(let d=0;d<=70;d+=2){
+  const u=x+Math.sin(dir)*d,v=z-Math.cos(dir)*d,q=G.closest(u,v,true);assert.ok(q.d<1&&!q.s.r.dirt&&!G.blocked(u,v,1.2),id+' '+d+' m');
+ }
 });
 const put=(me,his,d,extra=0)=>Object.assign(me,{x:his.x-Math.sin(his.dir)*d,z:his.z+Math.cos(his.dir)*d,dir:his.dir,speed:his.speed+extra,slip:0});
 test('Both runs begin rolling: 50 km/h, one behind the other on the street, and nothing counts before the start',()=>{
