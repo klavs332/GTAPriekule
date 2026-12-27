@@ -2,8 +2,6 @@
 // independent of town streaming so it can also be used for small A/B captures.
 import * as T from 'three';
 import {makeCar} from '../src/cars.js';
-import {oneCar} from '../src/one-car.js';
-import {atOnce} from '../src/steps.js';
 import {texturesReady} from '../src/imported.js';
 import {directionUV,probe,probeReady} from '../src/car-finish.js';
 import {light} from '../src/device.js';
@@ -64,7 +62,7 @@ async function surroundings(scene){
   new T.ShadowMaterial({opacity:.39,color:0x101a24,depthWrite:false}));
  shadow.receiveShadow=true;scene.add(shadow);
 }
-export async function makeStage(id='bmw',kit,remote=false){
+export async function makeStage(id='bmw',kit){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(26,1,.04,144);
  const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
  renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error(gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
@@ -75,20 +73,16 @@ export async function makeStage(id='bmw',kit,remote=false){
  sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.setScalar(1024);
  sun.shadow.normalBias=.012;sun.shadow.bias=-.00015;sun.shadow.radius=6;
  scene.add(new T.HemisphereLight(0xd8e8ff,0xd4c4ae,2.16),sun,sun.target);
- const car=makeCar(id,{...remote?{remote}:{phone:light},...!kit&&opponents[id],kit});
+ const car=makeCar(id,{phone:light,...!kit&&opponents[id],kit});
  scene.add(car.group);
- let one=null;
  const paint=car.paint;
  await Promise.all([surroundings(scene),texturesReady(id==='e46t'?'bmw':id),probeReady]);
- return {id,kit,remote,car,canvas:renderer.domElement,dispose(){
+ return {id,kit,car,canvas:renderer.domElement,dispose(){
   car.dispose();renderer.dispose();renderer.forceContextLoss();
- },draw({w,h,angle,height,distance,ty=.65,fov=26,steer=0,brake,lamps=.1,color,offset,target,speed=0,joined=false}){
+ },draw({w,h,angle,height,distance,ty=.65,fov=26,steer=0,brake,lamps=.1,color,offset,target}){
   if(w!==renderer.domElement.width||h!==renderer.domElement.height)renderer.setSize(w,h,false);
   if(color&&paint)paint.set(color);
-  car.update(0,speed,steer,brake,false,0,lamps);
-  // As the player drives it, see one-car.js: the picture must be the same.
-  if(joined&&!one){one=oneCar(car);if(one)atOnce(one.steps())}else if(!joined&&one){one.release();one=null}
-  one?.update(.016);
+  car.update(0,0,steer,brake,false,0,lamps);
   camera.aspect=w/h;camera.fov=fov;camera.updateProjectionMatrix();
   const a=angle*Math.PI/180;
   camera.position.set(Math.sin(a)*distance,height,-Math.cos(a)*distance);
@@ -105,14 +99,14 @@ let stage;
 // node tools/shot.mjs tools/showroom.js .work/photos "name=front&angle=38&w=1920&h=1080" "car=golf&kit=gti"
 export async function render(q){
  const id=q.get('car')||'bmw';
- const kit=q.get('kit')||undefined,remote=q.has('remote'); // as the car of another player
- if(stage?.id!==id||stage.kit!==kit||stage.remote!==remote){
+ const kit=q.get('kit')||undefined;
+ if(stage?.id!==id||stage.kit!==kit){
   stage?.dispose();
-  stage=await makeStage(id,kit,remote);
+  stage=await makeStage(id,kit);
  }
  const n=(k,v)=>q.has(k)?Number(q.get(k)):v;
  stage.draw({w:n('w',1440),h:n('h',810),angle:n('angle',43),height:n('height',1.08),
   distance:n('distance',6.6),fov:n('fov',26),ty:n('ty',.65),color:q.has('paint')?'#'+q.get('paint'):null,
-  offset:n('offset',undefined),steer:n('steer',0),brake:q.has('brake'),speed:n('speed',0),joined:q.has('joined'),lamps:n('lamps',.1)});
+  offset:n('offset',undefined),steer:n('steer',0),brake:q.has('brake'),lamps:n('lamps',.1)});
  return stage.canvas;
 }

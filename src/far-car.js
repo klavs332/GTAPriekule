@@ -84,7 +84,7 @@ export function farCar(auto){
  const {chassis,wheels}=auto,parts=[],gone=[],kin=new Map(),own=new Set(wheels.map(w=>w.pivot)),back=new T.Matrix4();
  auto.group.updateMatrixWorld(true);back.copy(chassis.matrixWorld).invert();
  const walk=(o,wheel)=>{
-  if(!o.visible&&!wheel||o.userData.joined)return;
+  if(!o.visible&&!wheel)return;
   wheel||=own.has(o);
   if(o.isMesh){
    const what=fate(o,wheel);

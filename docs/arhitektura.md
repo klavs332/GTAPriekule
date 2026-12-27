@@ -53,8 +53,6 @@ Būtiska atšķirība ir starp datu lejupielādi un glabāšanu. Pašreizējā `
 
 Katru rindu var pārbaudīt un atgriezt atsevišķi. Ja ieguvums neatkārtojas vai attēls pasliktinās, atstājam iepriekšējo variantu.
 
-Izdarīts: 2. rinda visam auto uzreiz (vieglajā grafikā ap 60 komandu vietā 12-19), 3. rinda tālajiem kokiem (31 → 19) un no 4. rindas Līgo dēļi un stūra veikali. Kā tas strādā, ir [kopa.md](kopa.md#vienmērīgi-kadri).
-
 | Darbs | Pirmais izmēģinājums | Kad turpināt |
 |---|---|---|
 | 1. Salīdzināmi mērījumi | Atkārtot septiņus skatus un vienādu braucienu ar 0 un 15 papildu auto. Pierakstīt ierīci, versiju, faktisko izšķirtspēju, tālumu un temperatūras ietekmi pēc ilgāka brauciena. | Viena varianta atkārtojumi parāda dabiskās svārstības. Ir zināms, vai kavē procesors, videokarte vai ielāde. |

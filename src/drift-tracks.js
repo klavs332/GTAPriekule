@@ -128,10 +128,10 @@ export function clearance(walls,c){
 export function scrape(walls,c,bounce=.2,drag=.25){
  const {half,offsets}=body(c.kind),reach=half+THICK;let hit=0;
  for(const off of offsets){
-  const f=Math.sin(c.dir),g=-Math.cos(c.dir),x=c.x+f*off,z=c.z+g*off;let near=false,nu=0,nv=0,least=reach*reach;
-  for(let i=0;i<walls.length;i++){const s=walls[i],t=clamp(((x-s.x)*s.dx+(z-s.z)*s.dz)*s.inv,0,1),u=x-s.x-t*s.dx,v=z-s.z-t*s.dz,d=u*u+v*v;if(d<least){least=d;near=true;nu=u;nv=v}}
+  const f=Math.sin(c.dir),g=-Math.cos(c.dir),x=c.x+f*off,z=c.z+g*off;let near=null,least=reach*reach;
+  for(const s of walls){const t=clamp(((x-s.x)*s.dx+(z-s.z)*s.dz)*s.inv,0,1),u=x-s.x-t*s.dx,v=z-s.z-t*s.dz,d=u*u+v*v;if(d<least){least=d;near=[u,v]}}
   if(!near)continue;
-  const d=Math.sqrt(least)||1e-3,nx=nu/d,nz=nv/d;
+  const d=Math.sqrt(least)||1e-3,nx=near[0]/d,nz=near[1]/d;
   c.x+=nx*(reach-d);c.z+=nz*(reach-d);
   const way=c.dir+c.slip;let vx=Math.sin(way)*c.speed,vz=-Math.cos(way)*c.speed;const into=-(vx*nx+vz*nz);
   if(into<=0)continue;

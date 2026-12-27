@@ -286,7 +286,6 @@ export function aabb(p){
 export function overlaps(rect,x,z,X,Z){
  return rect[0]<X && rect[1]<Z && rect[2]>x && rect[3]>z;
 }
-const EMPTY=[]; // what every empty square of a grid answers
 class Grid{
  constructor(){this.cells=new Map()}
  add(p,item,r){
@@ -298,7 +297,7 @@ class Grid{
   }
  }
  remove(item){for(const cell of this.cells.values()){const i=cell.indexOf(item);if(i>=0)cell.splice(i,1)}}
- at(x,z){return this.cells.get(Math.floor(x/40)*1000+Math.floor(z/40))||EMPTY}
+ at(x,z){return this.cells.get(Math.floor(x/40)*1000+Math.floor(z/40))||[]}
 }
 const lanes=new Grid,solid=new Grid,wet=new Grid,barriers=new Grid,segments=[];
 function segment(a,b,r){
@@ -442,17 +441,13 @@ if(winter)for(let i=1;i<iceLoop.length;i++){
  ploughed.add([a,b],segment(a,b),iceWidth/2);
 }
 /** In winter the ponds are frozen and carry a car. Streams never freeze. */
-export function pondAt(x,z){
- const list=wet.at(x,z);
- for(let i=0;i<list.length;i++){const {p}=list[i];if(p&&inside(x,z,p))return p}
-}
+export const pondAt=(x,z)=>wet.at(x,z).find(w=>w.p&&inside(x,z,w.p))?.p;
 export const onPond=(x,z)=>!!pondAt(x,z);
 function nearestT(x,z,s){return clamp(((x-s.a[0])*s.dx+(z-s.a[1])*s.dz)*s.inv,0,1)}
 function dist2(x,z,s){
  const t=nearestT(x,z,s);
  return (s.a[0]+s.dx*t-x)**2+(s.a[1]+s.dz*t-z)**2;
 }
-function anyNear(edges,x,z,r2){for(let i=0;i<edges.length;i++)if(dist2(x,z,edges[i])<r2)return true;return false}
 let away=Infinity; // how far the last lane was that nearest() found
 function nearest(list,x,z,filter){
  let best=null,score=Infinity,least=Infinity;
@@ -521,22 +516,20 @@ export function blocked(x,z,r=.88,camera=false,includeMoving=true,ice=false,soft
  if(camera&&(inRow(x,z)||inHall(x,z)))return true;
  if(includeMoving&&occupied(x,z,r,camera))return true;
  if(soft&&!camera&&cushioned(x,z,r))return true;
- // Three times for every car in every step, so the lists are gone through without leaving anything behind.
- if(!camera){const list=barriers.at(x,z);for(let i=0;i<list.length;i++){const s=list[i];if(!s.open&&dist2(x,z,s)<(r+.055)**2&&stands(x,z,s))return true}}
- {const list=solid.at(x,z);for(let i=0;i<list.length;i++){const b=list[i];if((!above||b.i!==SCHOOL)&&overlaps(b.box,x-r,z-r,x+r,z+r)&&(inside(x,z,b.p)||anyNear(b.edges,x,z,r*r))&&!archway(b,x,z,r))return true}}
- const wets=camera?EMPTY:wet.at(x,z);
- if(wets.length&&!(ice&&onPond(x,z)))for(const w of wets)if(w.p?inside(x,z,w.p):dist2(x,z,w)<(w.r*.45)**2){
+ if(!camera)for(const s of barriers.at(x,z))if(!s.open&&dist2(x,z,s)<(r+.055)**2&&stands(x,z,s))return true;
+ for(const b of solid.at(x,z))if((!above||b.i!==SCHOOL)&&overlaps(b.box,x-r,z-r,x+r,z+r) && (inside(x,z,b.p)||b.edges.some(s=>dist2(x,z,s)<r*r))&&!archway(b,x,z,r))return true;
+ if(!camera&&!(ice&&onPond(x,z)))for(const w of wet.at(x,z))if(w.p?inside(x,z,w.p):dist2(x,z,w)<(w.r*.45)**2){
    const q=closest(x,z);
    if(!q.s||q.d>q.s.r.w/2+1)return true;
  }
  return false;
 }
-const PLAIN=[-1.12,0,1.12];
 /** `ponds` lets the car over the water: in winter the ice carries it, see also sink.js. */
 export function carBlocked(x,z,dir,kind,includeMoving=true,soft=true,ponds=winter,above=false){
  const size=dimensions[kind],f=Math.sin(dir),g=-Math.cos(dir);
- const offsets=size?.offsets??PLAIN,half=size?.half??.88;
- for(let i=0;i<offsets.length;i++)if(blocked(x+f*offsets[i],z+g*offsets[i],half,false,includeMoving,ponds,soft,above))return true;
+ for(const d of size?.offsets??[-1.12,0,1.12]){
+  if(blocked(x+f*d,z+g*d,size?.half??.88,false,includeMoving,ponds,soft,above))return true;
+ }
  return false;
 }
 export const places=[
@@ -655,10 +648,7 @@ export function onAirfield(x,z){
 export const ICE=3;
 const looseAt=(r,z)=>r.loose?z>=r.loose[0]&&z<=r.loose[1]:r.dirt;
 /** At the mouth of a gravel street the wheels are still on the asphalt of the other one. */
-function hardBy(x,z){
- const list=lanes.at(x,z);
- for(let i=0;i<list.length;i++){const s=list[i];if((s.r.raced||!looseAt(s.r,z))&&s.r.k!=='airfield'&&dist2(x,z,s)<((s.r.bed||s.r.w)/2+.24)**2)return s}
-}
+const hardBy=(x,z)=>lanes.at(x,z).find(s=>(s.r.raced||!looseAt(s.r,z))&&s.r.k!=='airfield'&&dist2(x,z,s)<((s.r.bed||s.r.w)/2+.24)**2);
 const onStreet=r=>r.k!=='airfield';
 /** The ground at a point, type and eight times look, with `d` metres to the lane of `r` nearest to it. Every wheel asks at every step, so no object is made. */
 function groundAt(x,z,r,d){
@@ -733,8 +723,8 @@ export function drive(dt,input,type,snow=winter,c=car){
 /** Slope of the ground under the car, along it. */
 function incline(c){
  if(aloft(c)?.roof)return Math.tan(c.air.pitch);
- const f=Math.sin(c.dir),g=-Math.cos(c.dir),x=c.x+f,z=c.z+g,u=c.x-f,v=c.z-g;
- return (H(x,z)+mound(x,z)-(H(u,v)+mound(u,v)))*.5;
+ const f=Math.sin(c.dir),g=-Math.cos(c.dir),at=(x,z)=>H(x,z)+mound(x,z);
+ return (at(c.x+f,c.z+g)-at(c.x-f,c.z-g))*.5;
 }
 function roll(dt,input,type,snow,c){
  const abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,slope=type===ICE||type===PACKED_ICE?0:incline(c);c.locked=input.hand;
