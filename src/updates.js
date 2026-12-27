@@ -5,6 +5,15 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.438',date:'27.12.2026.',title:'Viens sacensību tablo visos režīmos',changes:[
+  ['Viens tablo visās sacīkstēs',
+   'Augšā pa labi vienmēr redzi savu vietu, laiku un to, cik jau nobraukts',
+   'Pie katra braucēja ir intervāls sekundēs līdz tam, kurš ir priekšā',
+   'Radaros redzi, cik radaru jau izbraukts, un katra ātrumu pēdējā radarā',
+   'Apļos redzi šī apļa laiku un labāko apli šajā sacīkstē',
+   'Līgo laika braucienā visu laiku redzi starpību pret savu rekordu',
+   'Telefonā tablo rāda trīs braucējus ap tevi']
+ ],tip:'palaid jebkuru sacīksti un paskaties augšā pa labi.'},
  {version:'0.437',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
