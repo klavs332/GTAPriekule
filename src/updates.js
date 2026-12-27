@@ -5,6 +5,22 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.461',date:'28.12.2026.',title:'Izmēģinājuma brauciens auto placī un vēl 3 jaunumi',changes:[
+  ['Kamera un karte ar pulti',
+   'Ar labo sviru braucot apskati auto no visām pusēm, salonā paskaties sānis',
+   'Atlaid sviru, un kamera pati atgriežas braukšanas skatā',
+   'Kartē ar labo sviru pārvieto tēmekli, ar A (PlayStation ✕) atver vietas kartīti'],
+  ['Izmēģinājuma brauciens',
+   'Atvērtā auto placī par 50 € vari minūti pabraukt ar auto, pirms to pērc',
+   'Izmēģināt var arī sataisītos auto, un skrāpējumi nav jāapmaksā',
+   'Beigt vari jebkurā brīdī ar pogu “Beigt”'],
+  ['Uz grants riepas vairs neskan',
+   'Braucot un slīdot pa granti, vairs nedzird akmeņus un čirkstoņu, tikai motoru un vēju',
+   'Asfalts, zāle un sniegs skan kā līdz šim'],
+  ['Pauzes izvēlne',
+   'Oranža ir tikai tā poga, kuru esi izvēlējies',
+   'Turpināt vairs nav oranža, kamēr nekas nav izvēlēts']
+ ],tip:'auto placī atver cilni “Izmēģināt”.'},
  {version:'0.460',date:'27.12.2026.',title:'Radaru sacīkstēs pretinieki vairs nebrauc ar Honda Civic',changes:[
   ['Radari bez Honda Civic',
    'Radaru sacīkstēs pretinieki vairs nebrauc ar Honda Civic',
