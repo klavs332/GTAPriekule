@@ -41,7 +41,7 @@ export function gamepad(list=()=>navigator.getGamepads?.()||[],keys=id=>usual.ge
  const held=p=>new Set(names.filter(n=>{const b=p.buttons[buttons[n]];return b&&(b.pressed||b.value>.5)}));
  /** How far the buttons of an action are pressed. A trigger held since a panel goes on, any other button waits. */
  const press=id=>Math.max(0,...keys(id).filter(n=>n&&(n==='lt'||n==='rt'||!muted.has(n))).map(n=>trigger(pad.buttons[buttons[n]])));
- const moved=p=>held(p).size>0||p.axes.slice(0,4).some(x=>Math.abs(x)>.4)||trigger(p.buttons[6])>.1||trigger(p.buttons[7])>.1;
+ const moved=p=>held(p).size>0||p.axes.slice(0,4).some((x,i)=>Math.abs(x)>(i<2?.4:.2))||trigger(p.buttons[6])>.1||trigger(p.buttons[7])>.1;
  return {
   /** The pad was the last thing the player touched. */
   get active(){return active},
@@ -86,6 +86,7 @@ export function gamepad(list=()=>navigator.getGamepads?.()||[],keys=id=>usual.ge
   },
   /** Whether a button of the action is held down now. */
   holds:id=>!!pad&&keys(id).some(n=>down.has(n)&&!muted.has(n)),
+  get lookX(){return steering(pad?.axes[2]||0,.2)},
   get scroll(){const y=pad?.axes[3]||0;return steering(y,.2)},
   /** The pedals and the wheel, on top of the keys. Any key that drives has the last word. */
   drive(typed,speed=0,manual=false){
