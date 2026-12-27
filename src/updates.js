@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.376',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.375',date:'27.12.2026.',title:'Kamera pie angāra un Subaru aizmugure',changes:[
   ['Kamera pie angāra un Subaru aizmugure',
    'Izbraucot no angāra, kamera vairs neiestrēgst sienā virs vārtiem',
