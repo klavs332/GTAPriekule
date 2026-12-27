@@ -13,7 +13,7 @@ export const apron=[[-9.6,23],[-5,18],[0,16],[18.8,16],[18.8,-28.6],[1,-28.6],
  [-7.3,-21.5],[-7.3,9],[-7.6,10.4],[-8.3,11],[-9.6,11.4]];
 export const shops=[
  // The service circle faces the wide door of Dambja iela 4, 13.4 m out on the original forecourt.
- {id:'turbo',name:'Hades Garage · Svilpe',short:'Hades Garage',x:33.265,z:-21.483,r:4.7,dir:3.09373,icon:'turbo',exact:true},
+ {id:'turbo',name:'Hades Garage · Svilpe',short:'Hades Garage',x:33.265,z:-21.483,r:4.7,dir:3.09373,icon:'turbo'},
  {id:'gatis',name:'Gatis Čipotājs',short:'Gatis Čipotājs',x:-305.7,z:-1005.9,r:5,dir:.8946,icon:'cips'},
  kings,
  // The car lots. Which boss opens which one and what stands there for sale is in lots.js.
