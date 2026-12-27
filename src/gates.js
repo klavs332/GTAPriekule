@@ -1,12 +1,12 @@
 // The gates of a race: a pair of marks at every checkpoint, and an arch over the road where it starts, where a lap ends and at the finish.
-// Three designs to choose from, `?karogi=1`, `2` or `3`: cloth flags, light, and the boards and blown-up arches of a rally.
+// Designs to choose from with `?karogi=`: 1 cloth flags, 2 light, 3 the boards and blown-up arches of a rally, 4 neon signs, 5 beams into the sky.
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {H} from './height.js';
 import {light} from './device.js';
 
-/** Which design stands on the road: 1, 2 or 3. tools/scenes.js changes it between two pictures. */
-export const design={value:Math.min(3,Math.max(1,Number(typeof location==='object'&&/[?&]karogi=(\d)/.exec(location.search)?.[1])||1))};
+/** Which design stands on the road: 1 to 5. tools/scenes.js changes it between two pictures. */
+export const design={value:Math.min(5,Math.max(1,Number(typeof location==='object'&&/[?&]karogi=(\d)/.exec(location.search)?.[1])||1))};
 const SIDE=6,DARK='#14191d',PALE='#faf9ee'; // metres from the middle of the road to a mark
 /** Every kind has a colour and, on its arch, a word. */
 const KINDS={gate:{ink:'#ffb52c'},start:{ink:'#1fae54',word:'STARTS'},lap:{ink:'#2467c9',word:'APLIS'},finish:{ink:PALE,word:'FINIŠS'}},names=Object.keys(KINDS);
@@ -17,6 +17,12 @@ const cellOf=k=>[k*CELL[0],TOP,...CELL],stripOf=k=>[0,(k-1)*STRIP,WIDE,STRIP],WH
 const checks=(g,x,y,w,h,size,a=DARK,b=PALE)=>{for(let i=0;i*size<w-.01;i++)for(let j=0;j*size<h-.01;j++){g.fillStyle=(i+j)%2?a:b;g.fillRect(x+i*size,y+j*size,Math.min(size,w-i*size)+.004,Math.min(size,h-j*size)+.004)}};
 const chevron=(g,x,y,w,h,t)=>{g.beginPath();g.moveTo(x+w,y);g.lineTo(x+w-t,y);g.lineTo(x,y+h/2);g.lineTo(x+w-t,y+h);g.lineTo(x+w,y+h);g.lineTo(x+t,y+h/2);g.closePath();g.fill()}; // points to the left, where the road is
 const word=(g,text,x,y,size,ink)=>{g.fillStyle=ink;g.font=`italic 900 ${size}px "Arial Black",Arial,sans-serif`;g.textAlign='center';g.textBaseline='alphabetic';g.fillText(text,x,y+size*.36)};
+
+/** Draws a line as a neon tube: a halo, the colour, and a white core. */
+const neon=(g,ink,wide,line)=>{
+ g.save();g.lineJoin=g.lineCap='round';g.strokeStyle=ink;g.shadowColor=ink;g.shadowBlur=22;g.lineWidth=wide;line();line();
+ g.shadowBlur=0;g.strokeStyle='#ffffffd8';g.lineWidth=wide*.36;line();g.restore();
+};
 
 /** A flat or bent sheet with a piece of the picture on both of its faces. `bend` moves a point [x,y] of it and gives its z. */
 function sheet(area,x,y,w,h,{mirror=false,bend=null,nx=1,ny=1,z=0,both=true}={}){
@@ -135,6 +141,60 @@ const designs={
     const [front,back]=sheet(strip,0,5.75,8.6,.92,{z:R+.03});back.translate(0,0,-2*R-.03);
     list.push(front,back);
    }
+   return list;
+  }},
+ // 4. Light as neon: glowing tubes on smoked glass, which keeps them readable in the sun.
+ 4:{
+  glass:true,strip:[12.4,1.5],
+  cell(g,kind,ink){
+   g.fillStyle='#0b1016c8';g.beginPath();g.roundRect(14,10,228,492,44);g.fill();
+   neon(g,ink,13,()=>{g.beginPath();g.roundRect(26,22,204,468,34);g.stroke()});
+   if(kind==='finish')for(let i=0;i<3;i++)for(let j=0;j<8;j++){if((i+j)%2===0){g.fillStyle=PALE;g.fillRect(53+i*50,56+j*50,50,50)}}
+   else for(const y of [70,200,330])neon(g,ink,20,()=>{g.beginPath();g.moveTo(170,y);g.lineTo(92,y+56);g.lineTo(170,y+112);g.stroke()});
+  },
+  paint(g,kind,ink,w,h){
+   g.fillStyle='#0b1016d0';g.beginPath();g.roundRect(.06,.05,w-.12,h-.1,.3);g.fill();
+   neon(g,ink,.09,()=>{g.beginPath();g.roundRect(.14,.13,w-.28,h-.26,.24);g.stroke()});
+   for(const s of [-1,1]){
+    if(kind==='finish')for(let i=0;i<8;i++)for(let j=0;j<4;j++){if((i+j)%2){g.fillStyle=PALE;g.fillRect(w/2+s*4.6-.94+i*.235,.28+j*.235,.235,.235)}}
+    else for(const k of [0,1,2])neon(g,ink,.12,()=>{const x=w/2+s*(5.2-k*.55);g.beginPath();g.moveTo(x,.4);g.lineTo(x-s*.33,h/2);g.lineTo(x,h-.4);g.stroke()});
+   }
+   g.font='italic 900 .95px "Arial Black",Arial,sans-serif';g.textAlign='center';g.textBaseline='alphabetic';
+   if(kind!=='finish')neon(g,ink,.1,()=>g.strokeText(KINDS[kind].word,w/2,h/2+.34)); // white on white would run together
+   g.fillStyle='#ffffff';g.fillText(KINDS[kind].word,w/2,h/2+.34);
+  },
+  build(kind,cell,strip,open){
+   const arch=strip&&!open,ink=kind==='finish'?'#ffffff':KINDS[kind].ink,list=both(s=>sheet(cell,s*(SIDE+.6),arch?2.2:1.75,arch?1.2:1.3,arch?3.9:3,{mirror:s<0}));
+   if(arch)list.push(...both(s=>[rod(s*(SIDE-.08),0,5.9,.07,ink)]),...sheet(strip,0,5.1,12.1,1.5));
+   return list;
+  }},
+ // 5. Light as beams: they go high up, over the trees, so the next gate is seen from far away.
+ 5:{
+  glass:true,strip:[12.4,1.7],
+  cell(g,kind,ink){ // the beam in the upper half, the ring on the ground in the lower one
+   const glow=g.createLinearGradient(0,0,256,0);for(const [at,a] of [[0,'00'],[.22,'50'],[.38,'e0'],[.62,'e0'],[.78,'50'],[1,'00']])glow.addColorStop(at,ink+a);
+   g.fillStyle=glow;g.fillRect(0,0,256,256);
+   if(kind==='finish')for(let i=0;i<2;i++)for(let j=0;j<32;j++){g.fillStyle=(i+j)%2?DARK:'#ffffff';g.fillRect(88+i*40,j*8,40,8)}
+   else{g.fillStyle='#ffffff';g.fillRect(112,0,32,256)}
+   g.save();g.beginPath();g.rect(0,0,256,256);g.clip();g.globalCompositeOperation='destination-in';const up=g.createLinearGradient(0,0,0,256);up.addColorStop(0,'#0000');up.addColorStop(.7,'#000d');up.addColorStop(1,'#000');g.fillStyle=up;g.fillRect(0,0,256,256);g.restore();
+   const pool=g.createRadialGradient(128,384,20,128,384,124);pool.addColorStop(0,ink+'f0');pool.addColorStop(1,ink+'00');g.fillStyle=pool;g.fillRect(0,258,256,254);
+   g.strokeStyle='#ffffff';g.lineWidth=9;g.beginPath();g.arc(128,384,82,0,7);g.stroke();
+  },
+  paint(g,kind,ink,w,h){ // the word hangs in the air between them, without a frame
+   const text=KINDS[kind].word,band=g.createLinearGradient(0,0,w,0),tint=kind==='finish'?DARK:ink,full=kind==='finish'?'':'d0';
+   band.addColorStop(0,tint+'00');band.addColorStop(.25,tint+full);band.addColorStop(.75,tint+full);band.addColorStop(1,tint+'00');g.fillStyle=band;g.fillRect(0,.2,w,h-.4);
+   if(kind==='finish')for(const y of [0,h-.3])checks(g,2,y,w-4,.3,.15);
+   else{const line=g.createLinearGradient(0,0,w,0);line.addColorStop(0,'#fff0');line.addColorStop(.3,'#fff');line.addColorStop(.7,'#fff');line.addColorStop(1,'#fff0');g.fillStyle=line;g.fillRect(0,.2,w,.07);g.fillRect(0,h-.27,w,.07)}
+   word(g,text,w/2,h/2,1.15,'#ffffff');
+  },
+  build(kind,cell,strip,open){
+   const [a,b]=cell,beam=[a,b,256,256],ring=[a,b+258,256,252],arch=strip&&!open,tall=strip?16:11,wide=strip?1.5:1.9;
+   const list=both(s=>{
+    const x=s*(SIDE+.3),[pool]=sheet(ring,0,0,2.4,2.4,{both:false});pool.rotateX(-Math.PI/2);pool.translate(x,.07,0);
+    const across=sheet(beam,0,tall/2,wide,tall);for(const g of across){g.rotateY(Math.PI/2);g.translate(x,0,0)} // seen from the side it is a beam too
+    return [pool,...across,...sheet(beam,x,tall/2,wide,tall)];
+   });
+   if(arch)list.push(...sheet(strip,0,4.9,11.4,1.7));
    return list;
   }}
 };

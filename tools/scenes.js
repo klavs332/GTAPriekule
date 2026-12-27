@@ -114,7 +114,7 @@ export async function render(q){
   // cap=9,0,40 puts the crown cap 9 m ahead, 0 m to the right, turned by 40 degrees. More after a semicolon.
   for(const a of (q.get('cap')||'').split(';').filter(Boolean)){const [d,s=0,turn=0]=a.split(',').map(Number),one=makeCap(),x=car.x+Math.sin(car.dir)*d+Math.cos(car.dir)*s,z=car.z-Math.cos(car.dir)*d+Math.sin(car.dir)*s;one.group.position.set(x,H(x,z),z);one.group.rotation.y=-car.dir;one.cap.rotation.y=turn*Math.PI/180;world.debug.scene.add(one.group);caps.push(one.group)}
   if(course)finish(course,car);
-  // gate=start, gate=finish, gate=lap or gate=4 (the number of a checkpoint) shows it on the course of `race`, karogi=1..3 in which design.
+  // gate=start, gate=finish, gate=lap or gate=4 (the number of a checkpoint) shows it on the course of `race`, karogi=1..5 in which design.
   let gate=0;
   if(q.has('gate')){
     const r=routes[q.get('race')],k=q.get('gate'),g=r.gates[k==='finish'?r.gates.length-1:k==='lap'?r.gates.length/r.laps-1:Number(k)||0],kind=/finish|lap/.test(k)?k:'gate';
