@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.460',date:'27.12.2026.',title:'Radaru sacīkstēs pretinieki vairs nebrauc ar Honda Civic',changes:[
+  ['Radari bez Honda Civic',
+   'Radaru sacīkstēs pretinieki vairs nebrauc ar Honda Civic',
+   'Ar savu Civic tur joprojām vari startēt']
+ ]},
  {version:'0.459',date:'27.12.2026.',title:'Regulējams bremžu balanss visiem auto un ABS izslēgšana',changes:[
   ['Bremžu balanss un ABS poga',
    'Darbnīcā “H.G.”, cilnē Bremzes, katram auto vari nopirkt regulējamu bremžu balansu par 350 €',
