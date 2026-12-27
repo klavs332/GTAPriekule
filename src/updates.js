@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.470',date:'28.12.2026.',title:'Pults labā svira griež kameru tikai visapkārt',changes:[
+  ['Kamera ar labo sviru',
+   'Labā svira griež kameru tikai apkārt auto, skata augstums vairs nemainās']
+ ]},
  {version:'0.469',date:'28.12.2026.',title:'Ceļš aiz Līgo trases ir grants',changes:[
   ['Grants ceļš pie Līgo trases',
    'Ceļš no Līgo trases gar dīķi līdz kartes malai tagad ir grants, nevis asfalts']
