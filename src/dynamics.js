@@ -353,7 +353,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   // --- slip of both axles; the angle builds up over a short rolling distance
   // When rolling to a stop, fade out the side force from steering alone.
   // Keep the full angle under power so the driven wheels can still spin.
-  const stopping=(!wants||apart===1)&&(speed<.6||Math.abs(u)<.3);
+  const stopping=(!wants||apart===1)&&(speed<.6||speed<1.5&&Math.abs(u)<.3);
   const way=stopping?clamp(u/.6,-1,1):u<-.3?-1:1,fast=Math.max(V0,Math.abs(u));
   const pulling=spec.drive==='front'?joint*ratio/W.radius/(m*G)*(centre??1):0;
   const tug=spec.steering.torqueSteer*pulling*(.65+.35*Math.sin(p.way*1.1)+.5*Math.min(1,Math.abs(spinning)/3));
