@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {isXbox} from '../src/xbox.js';
 import {isIOS17} from '../src/graphics-choice.js';
 import {gameContext} from '../src/webgl.js';
-import {below,fallAt,newerPhone,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,plusFor,slowWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
+import {below,fallAt,newerPhone,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,plusFor,slowWatch,wellWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
 const android={touch:true,agent:'Mozilla/5.0 (Linux; Android 10; K) Chrome/140',memory:8,cores:8,now:1e12};
 test('an ordinary Android phone gets the middle level',()=>{
  assert.equal(levelFor(android),'medium');assert.equal(levelFor({...android,memory:4}),'medium');
@@ -141,3 +141,10 @@ test('only an iPhone from the 12 on draws more points',()=>{
  assert(phone(390,844));assert(phone(844,390),'lying');assert(phone(430,932));
  for(const old of [[375,812],[414,896,2],[375,667,2],[820,1180,2]])assert(!phone(...old),old.join());
  assert(!phone(412,915,3,false),'an Android phone')});
+test('a phone put to the cheapest graphics shows once in three weeks that it can do more',()=>{
+ const day=864e5,now=1e12,run=(last,dt,whole,seconds=400)=>{let n=0;const w=wellWatch(()=>n++,last,()=>now);for(let t=0;t<seconds;t+=dt)w(dt,whole);return n};
+ assert.equal(run(0,1/60,true),1);assert.equal(run(0,1/60,true,200),0,'five minutes, not a good moment');
+ assert.equal(run(0,1/60,false),0,'not with a coarse picture');assert.equal(run(0,1/45,true),0);assert.equal(run(0,1/30,true),0);
+ assert.equal(run(now-20*day,1/60,true),0);assert.equal(run(now-22*day,1/60,true),1);
+ // The next failure after such a try counts as the second one: the whole week.
+ const kept=now-7*day,again=fallAt(kept,now+1e6);assert.equal(again,now+1e6)});

@@ -112,6 +112,16 @@ test('one that keeps up stays as it is, and one that shows 60 to save power is n
  const pace=evenPace(),plans=new Map();phone90(()=>9,{real:60,pace,plans});assert.equal(phone90(()=>6,{pace,plans}).rate,90,'the screen is back at 90');
  for(const told of [0,60]){const r=phone90(v=>4+6.6*v*v,{told});assert.equal(r.rate,90,'the menu was shown at 60');assert.ok(r.late<.13,'late '+r.late);
   assert.equal(phone90(()=>9,{told,real:60}).rate,60);assert.equal(phone90(()=>5,{told,real:120}).rate,60,'not a screen of 90')}});
+test('the cheapest graphics show 30 even frames where even the least picture comes unevenly, and 60 or 90 again when they can',()=>{
+ for(const [real,need] of [[60,()=>17],[90,()=>25]]){
+  const raw=phone90(need,{real,told:real,pace:evenPace()}),r=phone90(need,{real,told:real,pace:evenPace(true),before:100,seconds:300});
+  assert.ok(raw.late>.2,'without it '+raw.late);assert.ok(r.late<.1,real+' late '+r.late);assert.ok(r.fps>28&&r.fps<37,'fps '+r.fps);assert.ok(r.size>.93,'size '+r.size)}
+ for(const real of [60,90]){const pace=evenPace(true),plans=new Map();phone90(()=>real===60?17:25,{real,told:real,pace,plans});assert.ok(pace.every>1);
+  const r=phone90(()=>6,{real,told:real,pace,plans,before:400});assert.equal(r.every,1);assert.ok(r.fps>real-3,'fps '+r.fps)}});
+test('nobody is put to 30 who shows 60 with an odd late frame, whose screen shows 30 by itself, or who has a cheaper level left',()=>{
+ for(const need of [()=>9,()=>12]){const r=phone90(need,{real:60,told:60,pace:evenPace(true)});assert.equal(r.every,1);assert.ok(r.fps>54,'fps '+r.fps)}
+ const p=evenPace(true);for(let i=0;i<3000;i++)assert.equal(p.due(i*1000/30,60),true);assert.equal(p.every,1);
+ assert.equal(phone90(()=>15,{real:60,told:60}).every,1)});
 test('a phone with a screen of 90 remembers a size for each pace and the others are left as they were',()=>{
  const keys=['poor','light','medium'].flatMap(level=>[1,2].map(every=>pictureFor(level,90,false,false,false,every)));
  assert.equal(new Set([...keys,...Object.values(pictureSettings)].map(p=>p.key)).size,keys.length+5);assert.deepEqual(keys.map(p=>p.rate),[90,45,90,45,90,45]);
