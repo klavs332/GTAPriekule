@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.352',date:'27.12.2026.',title:'Salona kamera seko virsbūves svārstībām',changes:[
+  ['Skats no vadītāja vietas',
+   'Braucot pāri nelīdzenumiem, kamera kustas un sasveras līdzi auto. Stūre un panelis vairs nekratās atsevišķi no skata']
+ ]},
  {version:'0.351',date:'27.12.2026.',title:'Gramzda, 2,5 km pa P114 un četri grants loki ap dīķiem',changes:[
   ['Pa P114 uz Gramzdu',
    'No Priekules pa Uzvaras ielu dodies uz Gramzdu. No norādes līdz ciemam ir 2,5 km, līdz centram gandrīz 3 km',
