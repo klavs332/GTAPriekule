@@ -395,6 +395,13 @@ function washedOut(roads,marks,seams){
 
 // Lay out dry-road wear once, in metres. A tile on either side of a seam
 // paints the same part of a repair, including the wandering edge of the tar.
+/** On a phone the corners of half a million marks are kept as plain numbers. As pairs they come back only while their tile is painted. */
+class Mark{
+  #at;
+  constructor({p,...rest}){this.#at=Float32Array.from(p.flat());Object.assign(this,rest)}
+  get p(){const at=this.#at,p=[];for(let i=0;i<at.length;i+=2)p.push([at[i],at[i+1]]);return p}
+}
+export const slimMarks=list=>{for(let i=0;i<list.length;i++)list[i]=new Mark(list[i]);return list};
 export function roadWear(roads){
   const marks=[],seams=[];
   for(const r of roads){

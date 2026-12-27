@@ -31,6 +31,8 @@ export function hitchCount({clock=()=>performance.now()}={}){
   if(extra>=over*.4)return names[part]+(picture?', jauns attēls':'');
   return waited-late>=over*.4?'cits darbs pārlūkā':'ārpus koda';
  }
+ /** Something that happened once, not a long frame: told first in the next report. */
+ const tell=name=>{causes.set(name,{n:1,lost:0,worst:0,first:1})};
  function add(map,key,over,dt){const c=map.get(key);if(c){c.n++;c.lost+=over;c.worst=Math.max(c.worst,dt)}else map.set(key,{n:1,lost:over,worst:dt})}
  /** The frame that is over took `dt`. The browser let it wait `mine` milliseconds before its work began, and the next one `next`. */
  function judge(dt,next){
@@ -55,7 +57,7 @@ export function hitchCount({clock=()=>performance.now()}={}){
    info=renderer?.info||null;programs=info?.programs?.length||0;textures=info?.memory.textures||0;
    try{const gl=renderer.getContext(),names=gl.getExtension('WEBGL_debug_renderer_info');card=String(gl.getParameter(names?names.UNMASKED_RENDERER_WEBGL:gl.RENDERER))}catch{}
   },
-  to,end,
+  to,end,tell,
   /** As in perf-log.js: `stamp` is what requestAnimationFrame told, `came` when its work began. */
   begin(stamp,came=clock()){
    end();if(last!==null)judge(stamp-last,came-stamp);
@@ -67,7 +69,7 @@ export function hitchCount({clock=()=>performance.now()}={}){
   /** The sums since the last time, or null when there was hardly any driving. They begin again from nothing. */
   take(least=20){
    if(time<least*1000)return null;
-   const list=(map,most,row)=>[...map].sort((a,b)=>b[1].lost-a[1].lost).slice(0,most).map(row),r=Math.round;
+   const list=(map,most,row)=>[...map].sort((a,b)=>(b[1].first||0)-(a[1].first||0)||b[1].lost-a[1].lost).slice(0,most).map(row),r=Math.round;
    const sums={s:r(time/100)/10,n:frames,j:r(own),h:[...columns],c:list(causes,24,([k,c])=>[k,c.n,r(c.lost),r(c.worst)]),p:list(spots,12,([k,c])=>[...k.split(',').map(Number),c.n,r(c.lost)])};
    columns.fill(0);causes.clear();spots.clear();frames=time=own=0;return sums;
   }

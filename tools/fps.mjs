@@ -46,7 +46,7 @@ const out=await build({entryPoints:['src/game.js'],define:wallImages(),bundle:tr
   plugins:[{name:'three',setup:b=>b.onLoad({filter:/[\\/]three\.module\.js$/},a=>({resolveDir:path.dirname(a.path),contents:plainCaches(fs.readFileSync(a.path,'utf8'))}))},{name:'pilot',setup:b=>b.onLoad({filter:/[\\/]src[\\/]game\.js$/},a=>{
     const s=fs.readFileSync(a.path,'utf8'),mark='let s=surface(),hit=0;';if(!s.includes(mark))throw Error('fps.mjs: '+mark+' is gone from game.js');
     const those='const around=()=>';if(!s.includes(those))throw Error('fps.mjs: '+those+' is gone from game.js');
-    return {contents:"import {route as pilotRoute} from './town.js';"+s.replace(mark,(process.env.GL?'window.__watch?.(world);':'')+'window.__pilot(now);'+mark).replace(those,process.env.PLAYERS?'window.__peer=id=>world.peer(id);'+those+'window.__others?window.__others():':those)+pilot,loader:'js'}})}]});
+    return {contents:"import {route as pilotRoute} from './town.js';"+s.replace(mark,(process.env.GL?'window.__watch?.(world);':'')+'if(window.__go){window.__late=(window.__late||0)+(world.near===false);window.__away=Math.max(window.__away||0,world.pages?.state.away||0)}'+'window.__pilot(now);'+mark).replace(those,process.env.PLAYERS?'window.__peer=id=>world.peer(id);'+those+'window.__others?window.__others():':those)+pilot,loader:'js'}})}]});
 const html=fs.readFileSync('src/index.html','utf8').replace('/*CSS*/',()=>fs.readFileSync('src/style.css','utf8')).replace('/*GAME*/',()=>out.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
 if(process.env.ALONE!=='0')await turn();
 const server=http.createServer((q,r)=>{r.setHeader('content-type','text/html; charset=utf-8');r.end(q.url.startsWith('/page')?html:'')});await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -92,6 +92,7 @@ const show=(name,t)=>{const d=t.slice(1).map((x,i)=>x-t[i]).sort((a,b)=>a-b),all
  console.log(`  ${name}: ${(d.length/all*1000).toFixed(0)} FPS, lēnākais 1 % ${(1000/d[Math.floor(d.length*.99)]).toFixed(0)} FPS, kadri virs 20 ms ${(100*d.filter(x=>x>20).length/d.length).toFixed(0)} %, ilgākais ${d.at(-1).toFixed(0)} ms`)};
 if(software){const w=(await js('__work.slice(__w0)')).sort((a,b)=>a-b),at=q=>w[Math.min(w.length-1,Math.floor(w.length*q))].toFixed(1);
  console.log(`  procesora darbs kadrā: vidēji ${(w.reduce((a,b)=>a+b,0)/w.length).toFixed(1)} ms, vidējais ${at(.5)}, 95 % ${at(.95)}, 99 % ${at(.99)}, ilgākais ${at(1)}, virs 8 ms ${w.filter(x=>x>8).length}, virs 16 ms ${w.filter(x=>x>16).length} no ${w.length}`)}
+{const [late,away]=await js('[window.__late,window.__away]')||[];if(away)console.log(`  apkaimes: līdz ${away} formām nav atmiņā, kadri, kuros trūka kāda redzama: ${late}`)}
 const half=r.t[0]+seconds*500;
 show('viss brauciens ',r.t);show('otrā puse       ',r.t.filter(t=>t>half));
 console.log('  pa sekundēm FPS/platums: '+r.size.map((w,i)=>r.t.filter(t=>Math.floor((t-r.t[0])/1000)===i).length+'/'+w).join(' '));

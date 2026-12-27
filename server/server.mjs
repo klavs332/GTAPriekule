@@ -153,7 +153,7 @@ export const HITCH={columns:14,body:6144,posts:6,days:21,rows:1200,names:160,pla
 export function cardFamily(name){
   if(typeof name!=='string')return 'nav zināma';
   if(/SwiftShader|llvmpipe|Basic Render/i.test(name))return 'bez videokartes';
-  const m=/(?:RTX|GTX|GT|MX) ?\d{3,4}(?: ?(?:Ti|Super|Laptop))*|Radeon(?:\(TM\)|\(R\))? ?(?:RX |Pro |R\d |HD |Vega |\d{3}M)[ \w]{0,12}|Radeon|Arc(?:\(TM\))? \w{4,5}|(?:Iris|UHD|HD)[ \w()]{0,6} Graphics(?: \d{3,4})?|Apple (?:M\d+(?: (?:Pro|Max|Ultra))?|GPU)|Adreno(?: \(TM\))? \d{3,4}|Mali-\w{2,6}|Xclipse \d{3,4}|PowerVR \w[ \w]{0,12}/i.exec(name.slice(0,300).replace(/Direct3D.*|OpenGL.*|\(0x.*|\/PCI.*/i,''));
+  const m=/(?:RTX|GTX|GT|MX) ?\d{3,4}(?: ?(?:Ti|Super|Laptop))*|Radeon(?:\(TM\)|\(R\))? ?(?:RX |Pro |R\d |HD |Vega |\d{3}M)[ \w]{0,12}|Radeon|Arc(?:\(TM\))? \w{4,5}|(?:Iris|UHD|HD)[ \w()]{0,6} Graphics(?: \d{3,4})?|Apple (?:M\d+(?: (?:Pro|Max|Ultra))?|GPU(?: \d{3,4}x\d{3,4})?)|Adreno(?: \(TM\))? \d{3,4}|Mali-\w{2,6}|Xclipse \d{3,4}|PowerVR \w[ \w]{0,12}/i.exec(name.slice(0,300).replace(/Direct3D.*|OpenGL.*|\(0x.*|\/PCI.*/i,''));
   return m?m[0].replace(/\((?:TM|R)\)/gi,'').replace(/\s+/g,' ').trim():'cita';
 }
 export const browserOf=agent=>[[/iPhone|iPad|CriOS|FxiOS/,'iOS'],[/Edg/,'Edge'],[/OPR\//,'Opera'],[/SamsungBrowser/,'Samsung'],[/Firefox\//,'Firefox'],[/Chrome\//,'Chrome'],[/Safari\//,'Safari']].find(([like])=>like.test(agent||''))?.[1]||'cits';
