@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.494',date:'28.12.2026.',title:'Vājā telefonā stāsta auto maiņu atkal sagatavo aiz ielādes ekrāna',changes:[
+  ['Stāsts telefonā',
+   'Ar grafiku “Ātra” spēle vairs nesastingst, kad stāsts iedod citu auto']
+ ]},
  {version:'0.493',date:'28.12.2026.',title:'Grafikā “Ātra” zeme, koki un mājas zīmējas ātrāk',changes:[
   ['Ātrāka grafika “Ātra”',
    'Datorā bez videokartes spēle grafikā “Ātra” iet manāmi gludāk',
