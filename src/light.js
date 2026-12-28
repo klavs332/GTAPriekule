@@ -7,10 +7,12 @@ import {Casters,boundless} from './shadow-parts.js';
 import {colourGrade,weatherTones} from './colour-grade.js';
 import {inMotion,damageCount} from './impacts.js';
 import {winter,december,showers} from './season.js';
-import {basic,light,pick,poor,thrifty,frugal,ultra,plus,hd,calm} from './device.js';
+import {basic,light,frugal,calm,part} from './device.js';
 import {SUN,air,gloom,veer,nightDeclare,nightUniforms,sky as time} from './night.js';
 import {makeStars} from './stars.js';
 import {airDeclare,airUniforms,clouds,drift,heaven,rich,tintAir} from './heaven.js';
+// The shadows and the end of the haze may have a step of their own. The air and the light of the sky go with the level.
+const shade=part('enas'),{pick,poor,thrifty,ultra,plus,hd}=shade,view=part('talums');
 
 // Looking west from Vaiņodes iela the light is over the park, behind the
 // gate. Keep both shadow cameras and the bright part of the sky in sync.
@@ -31,7 +33,7 @@ const rotation=(1228/2048-Math.atan2(sunlight.z,sunlight.x)/(2*Math.PI)).toFixed
 const REACH=pick(poor?30:36,thrifty?36:46,56,72),SIZE=pick(poor?768:1024,thrifty?1024:2048,2048,4096),DEEP=299.5,SOFT=(DEEP*.0052/(2*REACH/SIZE)).toFixed(2);
 
 // Metres between a surface and its own shadow. Four looks at larger texels show stripes sooner than nine.
-const AWAY=frugal?.07:.026;
+const AWAY=shade.frugal?.07:.026;
 // How many frames share the work of one map.
 const PARTS=4;
 
@@ -79,7 +81,7 @@ T.ShaderChunk.shadowmap_pars_fragment+=`
   vec3 p=at.xyz/at.w;p.z+=bias;
   vec2 rim=abs(p.xy-.5);float edge=max(rim.x,rim.y);
   if(edge>.497||p.z>1.)return beyond;
-  ${frugal?`return mix(texture(map,p),beyond,smoothstep(.44,.497,edge));`
+  ${shade.frugal?`return mix(texture(map,p),beyond,smoothstep(.44,.497,edge));`
   :asked?`vec2 one=1./size;
   float s=texture(map,p)+texture(map,p-vec3(one.x,0.,0.))+texture(map,p-vec3(0.,one.y,0.))+texture(map,p-vec3(one,0.));
   return mix(s*.25,beyond,smoothstep(.44,.497,edge));`
@@ -308,8 +310,8 @@ export const skyShader=nightDeclare+`
  }`;
 export function lights(scene,renderer){
  const haze=december?0xa3b0bd:winter?0xe4eaf0:0xd2dfe9;
- scene.background=new T.Color(haze);scene.fog=new T.Fog(haze,december?20:basic?26:poor?34:light?42:rich?winter?130:180:winter?46:88,basic?125:poor?180:december?pick(235,thrifty?235:260,280):winter?pick(235,thrifty?250:300,345,400):pick(235,thrifty?270:340,424));
- const {near:NEAR,far:END}=scene.fog,rainEnd=basic?125:pick(215,thrifty?235:280,330,360);
+ scene.background=new T.Color(haze);scene.fog=new T.Fog(haze,december?20:view.basic?26:view.poor?34:view.light?42:rich?winter?130:180:winter?46:88,view.basic?125:view.poor?180:december?view.pick(235,view.thrifty?235:260,280):winter?view.pick(235,view.thrifty?250:300,345,400):view.pick(235,view.thrifty?270:340,424));
+ const {near:NEAR,far:END}=scene.fog,rainEnd=view.basic?125:view.pick(215,view.thrifty?235:280,330,360);
  const dome=december?new T.HemisphereLight(0xcedbf4,0xb6adb2,1.83):
    winter?new T.HemisphereLight(0xd7e6ff,0xb9c3cf,1.98):new T.HemisphereLight(0xe4eeff,0xb5b3ab,2.05);scene.add(dome);
  const sun=new T.DirectionalLight(december?0xdfe7ee:winter?0xffe4c2:0xffebd0,december?.49:3.55),near=new T.DirectionalLight(0,1);

@@ -8,6 +8,7 @@ import {saves,SLOTS} from './saves.js';
 import {account} from './account.js';
 import {seasonOf,seasonLink,rememberRain} from './season-link.js';
 import {touch,graphicsChoice,phoneChoice,lastGraphics,graphicsKinds,graphicsNames,graphicsSays,cardHelp} from './graphics-choice.js';
+import {graphicsParts,partSteps,partChoice,setPart} from './graphics-parts.js';
 import {levels,NORMAL} from './difficulty.js';
 import {handOf,handChoice,ways} from './touch-steer.js';
 import {xbox,guestName} from './xbox.js';
@@ -64,6 +65,10 @@ export function startPage(facts){
  const block=(title,body)=>`<div><b>${title}</b>${body}</div>`,row=(title,small,end='')=>`<div class="row"><span><b>${title}</b><small>${small}</small></span>${end}</div>`;
  const slider=(name,title,value)=>`<div><label for="start-${name}">${title} <output>${value} %</output></label><input id="start-${name}" data-slide="${name}" type="range" min="0" max="100" step="5" value="${value}"></div>`;
  const number=(key,other)=>{const n=Number.parseFloat(read(key));return n>=0&&n<=100?n:other};
+ let partsBuilt=JSON.stringify(partChoice.value);
+ let partsOpen=false; // the list of single things stays open while the page is drawn again
+ const partsHTML=()=>{const own=partChoice.value,count=Object.keys(own).length;return chosen.value==='vienkarsa'?'':`<details id="startParts" ${partsOpen?'open':''}><summary>Pielāgot sīkāk<small>${count?'Mainīts: '+count:'Koki, ēnas, tekstūras un citi'}</small></summary>${
+  Object.entries(graphicsParts).map(([name,p])=>{const steps=partSteps(name);return steps.length>1?block(p.name,`<small>${p.say}</small>`+pick('dala-'+name,steps.map(s=>[s,p.steps[s]||'Kā līmenī']),own[name]||'')):''}).join('')}${count?button('Viss kā līmenī','data-do="level"'):''}</details>`};
  const season=()=>{const s=seasonOf(location.search);return s.winter?'ziema':s.december?'decembris':s.rainy?'lietus':'vasara'};
  const slot=(i=store.active)=>summary(store.career(i),store.car(i),facts.cars);
  const chosen=touch?phoneChoice:graphicsChoice;
@@ -154,6 +159,7 @@ export function startPage(facts){
   kopa:['Istabas',()=>`<div id="startRooms">${roomsHTML()}</div>${online?`<form id="startJoin"><label>Istabas kods<input id="startCode" maxlength="8" autocomplete="off" autocapitalize="characters"></label><button class="edge">Pievienoties ar kodu</button></form><div>${button('Izveidot savu istabu','data-do="room"')}<p>Istabas nosaukumu izvēlēsies, kad pilsēta būs gatava.</p></div>`:''}`],
   lideri:['Līderi',()=>`${pick('trase',[...trials,gonka].map(t=>[t.key,t.name]),track)}${pick('sezona',[['vasara','Vasara'],['ziema','Ziema']],snow?'ziema':'vasara')}<div id="startBoard">${boardHTML()}</div>`],
   graf:['Grafika',()=>{const now=chosen.value,drawn=lastGraphics.value;return `${bare?cardPanel():''}${block('Līmenis',pick('grafika',graphicsKinds(drawn).map(k=>[k,graphicsNames[k]||'Auto']),now)+`<p>${esc(graphicsSays[now]||'')}${!now&&graphicsNames[drawn]?' Tagad: '+graphicsNames[drawn]+'.':''}</p>`)}
+   ${partsHTML()}
    ${slider('motionBlur','Kustības izplūdums',number('motionBlur',100))}${touch?'':block('Kadri sekundē',pick('kadri',[['parasti','Parasti'],['140','Līdz 140'],['30','Līdz 30']],read('kadri')||'parasti'))}${block('FPS un grafikas līmenis blakus pulkstenim',pick('fps',[['nē','Nerāda'],['ja','Rāda'],['viss','Ar grafiku']],read('fps')||'nē'))}${logs(read('zurnals'))?block('Veiktspējas žurnāls',pick('zurnals',[['ja','Sākšu spēlē'],['sāk','Sākt līdz ar braukšanu']],read('zurnals'))+'<p>Beidz un saglabā spēlē: Iestatījumi, Grafika.</p>'):''}`}],
   vad:['Vadība',()=>`${touch?steering():xbox?'':pcGear}${block('Pārnesumkārba',pick('karba',[['automats','Automātiskā'],['manuala','Manuālā']],read('karba')||'automats')+'<p>Manuālajā pārnesumus slēdz pats.</p>')}
    ${xbox?`<div><b>Xbox pults</b><div class="keys">${xboxKeys()}</div><p>Pogas maina spēlē. Nospied Menu, tad izvēlies “Iestatījumi” un “Vadība”.</p></div>`:touch?'':`<div><b>Taustiņi</b><div class="keys">${keyList()}</div><p>Taustiņus un pults pogas vari mainīt tajā pašā vadības izvēlnē.</p></div>`}`],
@@ -200,15 +206,18 @@ export function startPage(facts){
   if(xbox){padStatus();appStatus()}
   paint();
  }
- function show(id){tab=id;armed=0;sure=false;note='';draw();$('startScroll').scrollTop=0;if(id==='lideri')board();if(id==='kopa')look()}
+ /** Whether the game behind this page was built with other single things than are set now. He sets several, so it loads anew only once: when he leaves the list. */
+ const partsChanged=()=>running&&chosen.value!=='vienkarsa'&&JSON.stringify(partChoice.value)!==partsBuilt;
+ function show(id){if(id!==tab&&partsChanged()){tab=id;return renew(ownGraphics())}tab=id;armed=0;sure=false;note='';draw();$('startScroll').scrollTop=0;if(id==='lideri')board();if(id==='kopa')look()}
 
  // --- What the buttons do ---
+ /** This page without a level in its address, which would decide instead of the player. */
+ const ownGraphics=()=>{const url=new URL(location.href);for(const key of ['vienkarss','atrs','viegls','videjs','ultra','ultraplus','pilns'])url.searchParams.delete(key);return url.href};
  const set={
   laiks(v){if(v==='vasara'||v==='lietus')rememberRain(v==='lietus');renew(seasonLink(v==='ziema','',v==='decembris',v==='lietus'))},
   grafika(v){
-   const same=v&&v===lastGraphics.value;chosen.value=v;
-   const url=new URL(location.href);for(const key of ['vienkarss','atrs','viegls','videjs','ultra','ultraplus','pilns'])url.searchParams.delete(key);
-   if(same&&url.href===location.href)draw();else renew(url.href);
+   const same=v&&v===lastGraphics.value;chosen.value=v;const url=ownGraphics();
+   if(same&&url===location.href&&!partsChanged())draw();else renew(url);
   },
   trase(v){track=v;draw()},sezona(v){snow=v==='ziema';draw()}
  };
@@ -227,6 +236,7 @@ export function startPage(facts){
   job(async()=>{note=await konts.enter(anew,email,password)||(anew?'Konts izveidots, progress saglabāts.':'')});
  };
  const actions={
+  level(){partChoice.value={};draw()},
   full(){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())?.catch(()=>{})},
   anew:()=>enter($('startAccount'),true),
   push:()=>job(async()=>{note=await konts.push()?'Viss ir saglabāts.':'Neizdevās saglabāt. Pamēģini vēlreiz.'}),
@@ -301,12 +311,14 @@ export function startPage(facts){
  root.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled||gone)return;const d=b.dataset;
   if(d.tab)return show(d.tab);
+  if(d.set?.startsWith('dala-')){setPart(d.set.slice(5),d.value);return draw()}
   if(d.set){if(set[d.set])set[d.set](d.value);else{save(d.set,d.value);draw()}return}
   if(d.slot){if(store.open(+d.slot)){store=saves(storage);renew()}return}
   if(d.fresh)return fresh(+d.fresh);
   if(d.room)return join(d.room,rooms?.find(r=>r.code===d.room)?.snow);
   actions[d.do]?.();
  });
+ root.addEventListener('toggle',e=>{if(e.target.id==='startParts')partsOpen=e.target.open},true);
  root.addEventListener('input',e=>{
   const {target}=e,name=target.dataset.slide;
   if(target.id==='startName'){draft=target.value;$('startSay').textContent=''}
@@ -371,7 +383,7 @@ export function startPage(facts){
   /** The game has found that the browser draws without the graphics card. */
   noCard(){if(gone||bare)return;bare=true;$('startPlay')?.querySelector('.startPrep').insertAdjacentHTML('afterend',cardPanel())},
   /** The code of the game is about to run: from now on a new season or other graphics need the page anew. */
-  running(){running=true},
+  running(){running=true;partsBuilt=JSON.stringify(partChoice.value)},
   /** The game does its light work, step by step, whenever the player rests. Comes back after the click. */
   get open(){return !gone},
   /** When he clicked, on the clock of the page. */

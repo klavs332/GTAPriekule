@@ -4,6 +4,7 @@ import {guess,library} from './stream.js';
 import {xbox,consoleXbox} from './xbox.js';
 import {setupInstall} from './install.js';
 import {touch,ios17,graphicsChoice,phoneChoice,lastGraphics} from './graphics-choice.js';
+import {partChoice} from './graphics-parts.js';
 import {saves} from './saves.js';
 import {skipStart,startPage} from './start-page.js';
 import {bujHTML,bujPictures} from './buj.js';
@@ -32,7 +33,7 @@ function soon(){
  if(xbox)return name=>name==='data/cars/golf.bin'||name==='data/cars/bmw.bin';
  let car;try{car=saves(localStorage).read('car')}catch{}
  const grafika=(touch?phoneChoice:graphicsChoice).value||lastGraphics.value||(touch?'viegla':'pilna');
- return guess({grafika,cars:['golf','bmw',{golf3t:'golf3',e46t:'bmw'}[car]||car||'golf3']});
+ return guess({grafika,teksturas:partChoice.value.teksturas,cars:['golf','bmw',{golf3t:'golf3',e46t:'bmw'}[car]||car||'golf3']});
 }
 window.loadGame=async code=>{
  const early=document.createElement('link');early.rel='preload';early.as='script';early.href=code;document.head.append(early);

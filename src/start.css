@@ -182,3 +182,11 @@
  #startPlay nav button+button::before{display:none}
 }
 @media(prefers-reduced-motion:reduce){#startBar i{transition:none}}
+/* Atsevišķās grafikas lietas zem līmeņa. */
+#startParts{background:var(--deep);border:1px solid var(--line);border-radius:6px;padding:0 14px}
+#startParts summary{cursor:pointer;font-weight:600;padding:12px 0}
+#startParts summary::marker{color:var(--gold)}
+#startParts summary small{display:block;margin:2px 0 0 1.1em;font-weight:400;color:var(--soft)}
+#startParts>div:not(.picks){padding:8px 0;border-top:1px solid var(--line)}
+#startParts>div>small{display:block;color:var(--soft)}
+#startParts>button{margin:6px 0 14px}
