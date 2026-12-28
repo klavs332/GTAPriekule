@@ -285,7 +285,7 @@
  </div>
  <div id="leaders" hidden class="card" role="dialog" aria-labelledby="leadersTitle">
    <div class="head"><div><div class="city">Autotrase “Līgo”</div><h1 id="leadersTitle">Līderi</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
-   <div id="leaderTracks" class="pick" role="group" aria-label="Trase"></div>
+   <div class="padRow"><kbd class="onpad" data-pad="lb">LB</kbd><div id="leaderTracks" class="pick" role="group" aria-label="Trase"></div><kbd class="onpad" data-pad="rb">RB</kbd></div>
    <div id="leaderSeasons" class="pick" role="group" aria-label="Gadalaiks"></div>
    <ol id="leaderRows"></ol>
    <p id="leaderSay" role="status"></p>
@@ -372,7 +372,7 @@
      <span>Stūre</span><b>Kreisā svira</b><span>Pauze</span><b><i data-pad="menu">Menu</i></b>
      <span>Izvēlnē: pārvietoties</span><b>Krusts / kreisā svira</b>
      <span>Izvēlnē: izvēlēties, atpakaļ</span><b><i data-pad="a b">A / B</i></b><span>Izvēlnē: ritināt</span><b>Labā svira</b>
-     <span>Kartē: tālināt, tuvināt</span><b><i data-pad="lb rb">LB / RB</i></b>
+     <span>Izvēlnē: iepriekšējā, nākamā sadaļa</span><b><i data-pad="lb rb">LB / RB</i></b><span>Kartē: tālināt, tuvināt</span><b><i data-pad="lb rb">LB / RB</i></b>
     </div>
     <small>Viena poga var būt rokasbremze un pārnesums: ar manuālo kārbu tā slēdz pārnesumu.</small>
    </details>
@@ -528,6 +528,7 @@
    <div class="head">
     <button id="careerBack" aria-label="Atpakaļ"><svg><use href="#back-icon"/></svg></button>
     <div><h1 id="careerTitle"></h1><p id="careerCar"></p></div>
+    <small class="onpad bossTurn"><kbd data-pad="lb">LB</kbd><kbd data-pad="rb">RB</kbd>Cits boss</small>
     <button id="quitRace" hidden>Beigt sacīksti</button>
     <button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button>
    </div>
@@ -632,7 +633,7 @@
    <div class="head"><div><div class="city" id="shopKind"></div><h1 id="shopName"></h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
    <blockquote id="shopSay"></blockquote>
    <dl id="shopFacts"></dl>
-   <div id="shopTabs" role="group" aria-label="Kategorijas" hidden></div>
+   <div class="padRow"><kbd class="onpad" data-pad="lb">LB</kbd><div id="shopTabs" role="group" aria-label="Kategorijas" hidden></div><kbd class="onpad" data-pad="rb">RB</kbd></div>
    <div id="offers" class="choice"></div>
    <div id="shopBuy" hidden><ul id="shopBill"></ul><div class="actions"><button id="shopUndo">Noņemt</button><button id="shopPay" class="gold"></button></div></div>
  </div>

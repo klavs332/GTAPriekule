@@ -104,7 +104,7 @@ Pievieno pulti un nospied jebkuru pogu. Der Xbox, PlayStation un citas pultis, k
 | B | ○ | Beigt jaudas mērījumu | Atpakaļ |
 | X | □ | Iebraukt darbnīcā vai uzpildīties | |
 | Y | △ | Kamera | |
-| RB, LB | R1, L1 | RB (R1) ir arī rokasbremze | Kartē tuvināt un tālināt, iestatījumos nākamā un iepriekšējā daļa |
+| RB, LB | R1, L1 | RB (R1) ir arī rokasbremze | Kartē tuvināt un tālināt, citur nākamā un iepriekšējā sadaļa: iestatījumos, krāsotavā, HG darbnīcā un auto placī, līderos trase, bosa ekrānā nākamais boss (`strips` failā `src/pad-menu.js`) |
 | Krusts ↑ ↓ | Krusts ↑ ↓ | Karjera, atpakaļ uz ceļa | Pārvietoties |
 | Krusts ← → | Krusts ← → | Stāsts, auto un gadalaiks | Pārvietoties |
 | View | Create vai Share | Karte | Aizvērt karti |
