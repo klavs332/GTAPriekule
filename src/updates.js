@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.523',date:'28.12.2026.',title:'Pumpura iela 5 m plata',changes:[
+  ['Pumpura iela ir platāka',
+   'Pumpura iela tagad ir tikpat plata kā ceļš uz jauno tiltu, un tajā var samainīties divi auto']
+ ],numbers:[['Pumpura ielas platums','3,7 m','5 m']]},
  {version:'0.522',date:'28.12.2026.',title:'Vespa piekļuve trešajam kontam',changes:[
   ['Vespa vēl vienam kontam',
    'Ar privāto Vespu tagad var braukt trīs izvēlēti konti']
