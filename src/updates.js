@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.490',date:'28.12.2026.',title:'Škoda Fabia I brīvajā braukšanā visiem spēlētājiem',changes:[
+  ['Škoda Fabia I',
+   'Tagad ikviens, arī viesis, var bez maksas braukt ar sarkanu Škoda Fabia 1,4 MPI. Tai ir 68 ZS, pieci pārnesumi un priekšpiedziņa',
+   'Brīvajā braukšanā apstājies un izvēlies Pauze → Vēl → Braukt ar Škoda Fabia. Turpat vari atgriezties savā auto']
+ ]},
  {version:'0.489',date:'28.12.2026.',title:'Vespa piekļuve otram kontam',changes:[
   ['Vespa pieejama vēl vienam braucējam',
    'Abi braucēji brīvajā braukšanā var apstāties un pauzes izvēlnē atvērt “Konts” → “Braukt ar Vespa”']
