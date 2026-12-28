@@ -10,12 +10,15 @@ import {extent,photoEast,townSouth,inBunka,atGramzda,inPurmsati,localityAt} from
 import {calm} from './device.js';
 import {drawSign,signSVG} from './race-kinds.js';
 import {wayTo} from './routes.js';
+import {paved} from './paving.js';
 const $=id=>document.getElementById(id);
 // At zoom 1 the map shows the town, at ALL also the country round it.
 const [X0,Z0,X1,Z1]=extent,ALL=Math.min(4200/(X1-X0+200),4050/(Z1-Z0+200));
 const amber='#ffc05b',ink='#1b1b1e',land='#343437',far='#1b1b1e',main='#f0f3f5';
 const zones=town.zones.map(([k,p])=>({k,p,box:aabb(p)}));
 const water=town.streams.map(([p,w])=>({p,w,box:aabb(p)}));
+// The asphalt in front of the old station joins the gravel lane over the rails to Raiņa iela. The other paving lies along streets that are drawn anyway.
+const stationYard=paved.find(a=>overlaps(a.box,445,-470,445,-470));
 const airfield={box:airfieldBox};
 const [strip,...aprons]=airfieldPads;
 const colors={forest:'#264030',wood:'#264030',scrub:'#27382f',park:'#33503c',water:'#34779b',grass:'#2e4135',industrial:'#3e3e41',residential:'#3c3c3f',pitch:'#3a5742'};
@@ -82,6 +85,7 @@ function*streets(c,x,z,w,h,scale,all){
  }
  yield;
  if(all){c.setLineDash([6/scale,6/scale]);stroke(c,town.border,'#f3d9ac42',1/scale);c.setLineDash([])}
+ if(near(stationYard))fill(stationYard.rings[0],'#8f8f92');
  for(let i=0;i<3;i++)for(const r of town.roads)if(near(r)&&r.w>2&&(r.real>=6?2:r.real>=4.5?1:0)===i){
    const line=Math.max([1.2,2.4,3.8][i]/scale,r.w);
    stroke(c,r.p,r.dirt?'#ab8669':['#8f8f92','#c9c9cb',main][i],line);
