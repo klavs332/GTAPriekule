@@ -514,22 +514,23 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   * The backdrop of the pause menu: the car stands beside the panel and the camera goes slowly to and fro. `at` is the free part of the
   * screen, {x,y} its middle from -1 to 1 and {w,h} its share of the picture; null gives the player his own view back.
   * With `round`, in a workshop, the camera goes all the way round, and turns back where a wall is in the way.
-  * After byHand(true) it stays there where the player leaves it.
+  * It does so until hold().
   */
- let staged=null,handed=false;
+ let staged=null,rims=false; // rims: he is choosing wheels
  function stage(at,round=false){
   if(!at){
    if(!staged)return;
-   ({mode,inspecting,showing,orbit,lift,zoom}=staged.back);staged=null;drag=null;mirrorTime=Infinity;return;
+   ({mode,inspecting,showing,orbit,lift,zoom}=staged.back);staged=null;rims=false;drag=null;mirrorTime=Infinity;return;
   }
   if(staged&&inspecting){staged.to=at;return} // an acted scene that ends meanwhile gives the camera back to the driver
   const back={mode,inspecting,showing,orbit,lift,zoom};
   // The first of the good angles with nothing in the way, or the one with the most room.
   const room=o=>{const a=car.dir+o;let i=2.7;while(i<8&&!blocked(car.x+Math.sin(a)*i,car.z-Math.cos(a)*i,.25,true))i+=.4;return i};
   const middle=[-.75,.75,-2.4,2.4].reduce((a,b)=>room(b)>room(a)+.2?b:a);
-  staged={back,to:at,at:{...at},middle,time:0,round,room,way:1,pace:0,wait:0,left:0};mode=0;inspecting=true;showing=false;drag=null;orbit=middle;lift=round?.1:.05;zoom=1;
+  staged={back,to:at,at:{...at},middle,time:0,round,room,way:1,pace:0,left:0,still:false,near:0,aim:null,wheel:null};mode=0;inspecting=true;showing=false;drag=null;orbit=middle;lift=round?.1:.05;zoom=1;
+  if(round&&rims)turnTo(1);
  }
- /** Shows the car on the stage from the front (0), the side (1) or the back (2), then it stands still for a while. */
+ /** Shows the car on the stage from the front (0), the side (1) or the back (2), then it stands still. */
  function turnTo(way){
   if(!staged)return;
   const {room}=staged,side=orbit<0?-1:1,middle=[0,1.45,Math.PI][way];
@@ -538,25 +539,36 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const to=angles.find(a=>room(a)>6.5)??angles.reduce((a,b)=>room(b)>room(a)+.2?b:a);
   // It goes round the way that does not lead through a wall.
   const near=wrap(to-orbit),far=near-Math.sign(near||1)*Math.PI*2,least=turn=>Math.min(...Array.from({length:12},(_,i)=>room(orbit+turn*(i+1)/12)));
-  staged.left=least(near)<5&&least(far)>least(near)+1?far:near;staged.pace=0;staged.wait=7;drag=null;
+  staged.left=least(near)<5&&least(far)>least(near)+1?far:near;hold();drag=null;
  }
- function linger(){staged.wait=2.5;staged.pace=0;staged.left=0}
- /** Whether the camera of a workshop waits for the player's hand instead of going round by itself. */
- function byHand(on){handed=on;if(staged){staged.wait=0;staged.pace=0}}
+ /** From here on the camera of a workshop stands where it is: the player has turned the car or picked something and wants to look at it. */
+ function hold(){if(staged){staged.still=true;staged.pace=0}}
+ /** Whether the player chooses wheels: then the camera goes to the side of the car and close to a wheel. */
+ function wheels(on){
+  if(on===rims)return;
+  rims=on;if(on&&staged)turnTo(1);
+ }
+ /** The wheel that is seen best from where the camera stands, as {ahead,side} in metres from the middle of the car. A little past the middle it is still the same one. */
+ function bestWheel(){
+  const w=staged.wheel??={front:true,right:Math.sin(orbit+(staged.left||0))>0},c=Math.cos(orbit),s=Math.sin(orbit);
+  if(Math.abs(c)>.15)w.front=c>0;if(Math.abs(s)>.15)w.right=s>0;
+  return {ahead:-auto.axles[w.front?0:1],side:(auto.track??.75)*(w.right?1:-1)};
+ }
  /** The right stick on that stage: `x` goes round the car, `y` up and down, both in radians. */
  function orbitBy(x,y){
   if(!staged?.round||drag)return;
-  linger();orbit=wrap(orbit+x);lift=clamp(lift+y,-.18,.62);
+  hold();staged.left=0;orbit=wrap(orbit+x);lift=clamp(lift+y,-.18,.62);
  }
  /** Seconds pass on that stage. Without any the car is at its place at once. */
  function turnStage(dt){
   if(!staged)return;
   const {at,to}=staged,k=dt?1-Math.exp(-dt*6):1;for(const n in to)at[n]+=(to[n]-at[n])*k;
   if(staged.round){
-   // Whoever turns the car by hand gets a moment to look.
-   if(drag)return linger();
+   const goal=bestWheel(),aim=staged.aim??={...goal};for(const n in goal)aim[n]+=(goal[n]-aim[n])*k;
+   staged.near+=((rims?1:0)-staged.near)*(dt?1-Math.exp(-dt*3.5):1);
+   if(drag){hold();staged.left=0;return}
    if(staged.left){const go=dt?staged.left*(1-Math.exp(-dt*4)):staged.left;orbit=wrap(orbit+go);staged.left=Math.abs(staged.left-go)<.004?0:staged.left-go}
-   if(handed||(staged.wait-=dt)>0)return;
+   if(staged.still)return;
    const {room,way}=staged,free=room(orbit+way*.45);
    if(free<7&&room(orbit-way*.45)>free)staged.way=-way;
    staged.pace+=(staged.way*.3-staged.pace)*(1-Math.exp(-dt*2.5));orbit=wrap(orbit+staged.pace*dt);return;
@@ -731,8 +743,15 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     const cx=x+dx*d,cz=z+dz*d;
     camera.position.set(cx,Math.max(H(cx,cz)+.32,y+up+centre+Math.sin(elevation)*6.9*scale),cz);
     camera.lookAt(x,y+up+centre,z);
-    const {x:aside,y:above,w,h}=staged?.at||{x:0,y:0,w:1,h:1},slope=scale*Math.max(1.59/h,2.95/camera.aspect/w)/(d*zoom);
+    const {x:aside,y:above,w,h}=staged?.at||{x:0,y:0,w:1,h:1};let slope=scale*Math.max(1.59/h,2.95/camera.aspect/w)/(d*zoom);
     camera.fov=2*Math.atan(slope)*180/Math.PI;
+    if(staged?.near>.001){
+     // Close to a wheel: the camera stays where it is, looks at the wheel and takes a longer lens.
+     const k=staged.near,{ahead,side}=staged.aim,s=Math.sin(dir),c=Math.cos(dir),wx=x+s*ahead+c*side,wy=y+up+.34,wz=z-c*ahead+s*side;
+     const close=Math.max(.52/h,.62/camera.aspect/w)/(Math.hypot(camera.position.x-wx,camera.position.y-wy,camera.position.z-wz)*zoom);
+     camera.lookAt(x+(wx-x)*k,y+up+centre+(.34-centre)*k,z+(wz-z)*k);
+     slope*=(close/slope)**k;camera.fov=2*Math.atan(slope)*180/Math.PI;
+    }
     if(staged){camera.rotateY(Math.atan(aside*slope*camera.aspect));camera.rotateX(-Math.atan(above*slope))}
   }else if(inside){
     auto.instruments?.(dt,car,sky,radar);
@@ -1073,5 +1092,5 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   },
   studioCar,get posed(){return posed},beginFrame:prepare.beginFrame,
   /** The cars of a race that may start soon, see peers.js. */
-  caps:tins,expect:company.expect,ahead,finished,get changing(){return !!change},/** While `covered()`, the car he is changing to gets all of its shaders at once and not one in a frame. */hasten(covered){hidden=covered},visit:land.visit,warm,shadersAhead,resize,reset,rest,straighten,cycle,lookBack(on){backward=on},inspect,show,stage,turnStage,turnTo,byHand,orbitBy,setCar,neon,tryOn,screen(rate){shows=rate},pace,get spent(){return quality.spent},get sharp(){return quality.value},/** The screen shows 30 whatever is drawn, see quality.js. */get capped(){return quality.capped},get far(){return farther.value},raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting||wasBehind?Math.PI:0),debug:{renderer,scene,camera,post}};
+  caps:tins,expect:company.expect,ahead,finished,get changing(){return !!change},/** While `covered()`, the car he is changing to gets all of its shaders at once and not one in a frame. */hasten(covered){hidden=covered},visit:land.visit,warm,shadersAhead,resize,reset,rest,straighten,cycle,lookBack(on){backward=on},inspect,show,stage,turnStage,turnTo,hold,wheels,orbitBy,setCar,neon,tryOn,screen(rate){shows=rate},pace,get spent(){return quality.spent},get sharp(){return quality.value},/** The screen shows 30 whatever is drawn, see quality.js. */get capped(){return quality.capped},get far(){return farther.value},raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting||wasBehind?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

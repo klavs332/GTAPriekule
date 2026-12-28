@@ -758,21 +758,10 @@ async function run(){
    if(!staged)return world.stage(null);
    world.stage(freeSpace(name),name==='shop');if(!was){shot=0;slow=0}resized=true;
  }
- // In a workshop the camera goes round the car by itself or, if the player wants that, only by hand: mouse, finger or right stick.
- // Where the picture stands still anyway there is nothing to choose.
- const motionless=poor||calm||empty;let byHand=motionless||read('grozisana')==='roka';$('shopTurn').hidden=motionless;
- function showTurn(){
-   world.byHand(byHand);$('shopTurn').lastChild.textContent=byHand?'Kamera: ar roku':'Kamera: automātiski';
-   $('shopTurn').title=byHand?'Kamera stāv. Velc auto ar peli vai pirkstu, vai groza labā svira':'Kamera pati riņķo ap auto';
-   $('shopTurn').setAttribute('aria-label','Kameras grozīšana: '+(byHand?'ar roku':'automātiski'));
- }
- showTurn();$('shopTurn').onclick=()=>{byHand=!byHand;save('grozisana',byHand?'roka':'pati');showTurn()};
- /** The right stick in a workshop. Left alone by itself, up and down still scroll the list. */
+ /** The right stick in a workshop turns the car. Straight up or down it still scrolls the list. */
  function turnCar(pad,dt){
-   if(!staged||paused!=='shop')return false;
-   const x=pad.lookX,y=byHand?pad.lookY:0;
-   if(x||y){world.orbitBy(x*dt*2.4,y*dt*1.1);resized=true}
-   return byHand;
+   if(!staged||paused!=='shop'||!pad.lookX)return false;
+   world.orbitBy(pad.lookX*dt*2.4,pad.lookY*dt*1.1);resized=true;return true;
  }
  // In a workshop the car can be turned by hand, also where the picture otherwise stands still.
  $('scene').addEventListener('pointermove',e=>{if(staged&&e.buttons)resized=true});$('scene').addEventListener('wheel',()=>{if(staged)resized=true},{passive:true});
@@ -1078,6 +1067,7 @@ async function run(){
    // What he only looks at, on top of what the car has. Nobody else in the room sees it.
    tryOn(change){world.tryOn({...looks(car.kind),...change});resized=true},
    turn(way){world.turnTo(way);resized=true},
+   hold(){world.hold()},wheels(on){world.wheels(on);resized=true},
    framed(){if(staged){world.stage(freeSpace(paused));resized=true}},
    raised(){world.raise(looks(car.kind).height,true);net.car(car.kind,shownLook(car.kind));still()},
    quietGoal(){if(errand.i>=0)stopErrand()},
