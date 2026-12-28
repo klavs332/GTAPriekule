@@ -3,7 +3,7 @@
 // The sums go to the server without a name or an id (`stutters` in server/server.mjs), and `node tools/ravieni.mjs` reads them.
 // The whole record of one drive is perf-log.js. While that one runs, this one waits: it holds the frames up itself.
 import {idle} from './idle.js';
-const SECTIONS=96,NEAR=120,FIRST=20,SPOT=60,ASLEEP=10000; // sections, frames that make the usual one, frames before the first verdict, metres of a place, and what is no frame any more
+const SECTIONS=96,NEAR=120,FIRST=20,SPOT=60,ASLEEP=10000,STILL=120; // sections, frames that make the usual one, frames before the first verdict, metres of a place, what is no frame any more, and from how many lost milliseconds the picture stood still
 /** The upper ends of the columns of the frame times, in milliseconds. One more column holds the rest. The server knows how many there are. */
 export const EDGES=[6,8,10,13,15,18,21,26,35,50,75,120,250];
 /** The loading screen in the middle of the game (cover.js): how often, how long together and the longest. Nobody sees the frames under it, so they are no long ones. */
@@ -15,6 +15,7 @@ export function hitchCount({clock=()=>performance.now()}={}){
  const columns=new Uint32Array(EDGES.length+1),causes=new Map(),spots=new Map();
  let info=null,card='',open=false,last=null,since=0,now=0,cpu=0,own=0,seen=0,middle=0,late=0,mine=0,frames=0,time=0,x=0,z=0;
  let programs=0,textures=0,shader=0,picture=false,fresh=0,which='',doing='',soon=false; // what the card has got; `shader` is 2 in the frame of a new one and 1 in the next, `fresh` how many came, `which` the last of them
+ let built=-Infinity,sent=-Infinity,turned=-Infinity; // when the card last got a shader and a picture, and when he last went to another window or came back
  let covered=false,hidden=0; // is the loading screen over this frame, and for how long already
  const MANY=10; // so many at once are not one new thing but the town or a car made anew for another light or picture
  const id=name=>{let i=ids.get(name);if(i===undefined){i=Math.min(names.length,SECTIONS-1);if(i===names.length)names.push(i===SECTIONS-1?'pārējais':name);ids.set(name,i)}return i};
@@ -26,15 +27,19 @@ export function hitchCount({clock=()=>performance.now()}={}){
   if(!open)return;
   to('');open=false;cpu=0;for(let i=1;i<names.length;i++)cpu+=spent[i];
   if(!covered)own+=cpu;if(shader)shader--;picture=false;
-  if(info){const p=info.programs?.length||0,t=info.memory.textures;if(p>programs){fresh=(shader?fresh:0)+p-programs;shader=2;which=shaderName(info.programs[p-1]).replace(/^Mesh|Material$/g,'').replace(/[^\p{L}\d .-]/gu,' ').slice(0,18)}picture=t>textures;programs=p;textures=t}
+  if(info){const p=info.programs?.length||0,t=info.memory.textures;if(p>programs){fresh=(shader?fresh:0)+p-programs;shader=2;which=shaderName(info.programs[p-1]).replace(/^Mesh|Material$/g,'').replace(/[^\p{L}\d .-]/gu,' ').slice(0,18)}picture=t>textures;if(p>programs)built=clock();if(picture)sent=clock();programs=p;textures=t}
  }
- function cause(over,waited){
+ function cause(over,waited,dt){
   let extra=cpu,most=0,part=0;
   for(let i=1;i<names.length;i++){const more=spent[i]-usual[i];extra-=usual[i];if(more>most){most=more;part=i}}
   // The browser may stop for a new shader in the frame it came in or in the next one, wherever something waits for the card.
   if(shader&&over>30)return 'jauns šeideris'+(fresh<MANY?'':', daudz')+(doing&&', '+doing)+(soon?', agri':'')+(which&&', '+which);
   if(extra>=over*.4)return names[part]+(picture?', jauns attēls':'');
-  return waited-late>=over*.4?'cits darbs pārlūkā':'ārpus koda';
+  const kind=waited-late>=over*.4?'cits darbs pārlūkā':'ārpus koda';
+  if(over<STILL)return kind;
+  // Nothing of ours took that long, so it is told what had come just before: the card may still be busy with it.
+  const from=clock()-dt-1000;
+  return kind+', ilgi'+(turned>from?', cits logs':built>from?', pēc šeidera':sent>from?', pēc attēla':'')+(doing&&', '+doing);
  }
  /** Something that happened once, not a long frame: told first in the next report. With `n` 0 it is not counted with the long frames either, and `value` goes where the longest one is told. */
  const tell=(name,n=1,value=0)=>{causes.set(name,{n,lost:0,worst:value,first:1})};
@@ -48,7 +53,7 @@ export function hitchCount({clock=()=>performance.now()}={}){
   let k=0;while(k<EDGES.length&&dt>EDGES[k])k++;
   columns[k]++;frames++;time+=dt;
   if(middle&&dt>Math.max(middle*1.7,middle+8)){
-   const over=dt-middle;add(causes,cause(over,waited),over,dt);add(spots,Math.round(x/SPOT)*SPOT+','+Math.round(z/SPOT)*SPOT,over,dt);
+   const over=dt-middle;add(causes,cause(over,waited,dt),over,dt);add(spots,Math.round(x/SPOT)*SPOT+','+Math.round(z/SPOT)*SPOT,over,dt);
   }else{
    const share=seen<FIRST?.3:.03;late+=(waited-late)*share;
    for(let i=1;i<names.length;i++)usual[i]+=(spent[i]-usual[i])*share;
@@ -67,6 +72,8 @@ export function hitchCount({clock=()=>performance.now()}={}){
    try{const gl=renderer.getContext(),names=gl.getExtension('WEBGL_debug_renderer_info');card=String(gl.getParameter(names?names.UNMASKED_RENDERER_WEBGL:gl.RENDERER))}catch{}
   },
   to,end,tell,
+  /** He has gone to another window or come back from it. */
+  turn(){turned=clock()},
   /** As in perf-log.js: `stamp` is what requestAnimationFrame told, `came` when its work began, `cover` whether the loading screen lies over this frame. */
   begin(stamp,came=clock(),cover=false){
    end();
@@ -101,6 +108,7 @@ export function sendHitches(counter,info,{page=document,screen=globalThis,nav=na
   try{return nav.sendBeacon('/api/ravieni',JSON.stringify({...info(),...sums}))}catch{return false}
  };
  every(()=>{if(counter.seconds>=EVERY)idle(()=>send(EVERY))});
+ for(const k of ['blur','focus'])screen.addEventListener(k,()=>counter.turn());
  page.addEventListener('visibilitychange',()=>{if(page.hidden)send(20)});screen.addEventListener('pagehide',()=>send(20));
  return send;
 }
