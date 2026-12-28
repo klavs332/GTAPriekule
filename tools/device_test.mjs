@@ -12,13 +12,13 @@ test('weak phones, iPhones and phones that were too slow stay light',()=>{
  for(const odd of [{memory:2},{cores:4},{agent:'iPhone',memory:undefined},{slow:1e12-864e5}])assert.equal(levelFor({...android,...odd}),'light');
  assert.equal(levelFor({...android,slow:1e12-8*864e5}),'medium')});
 test('the chip tells a cheap phone from an ordinary one',()=>{
- for(const name of ['PowerVR Rogue GE8320','ANGLE (Imagination Technologies, PowerVR Rogue GE8300, OpenGL ES 3.2)','Mali-G31','Mali-T830','Mali-400 MP','ANGLE (ARM, Mali-T720, OpenGL ES 3.1)','Adreno (TM) 306','Adreno (TM) 505','ANGLE (Qualcomm, Adreno (TM) 506, OpenGL ES 3.2)'])assert(weakCard(name),name);
- for(const name of ['Mali-G52 MC2','Mali-G57','Mali-G310','Mali-G715','ANGLE (ARM, Mali-G78, OpenGL ES 3.2)','Adreno (TM) 610','Adreno (TM) 650','Adreno (TM) 740','Adreno (TM) 830','PowerVR Rogue GM9446','Apple GPU','Xclipse 920',''])assert(!weakCard(name),name);
+ for(const name of ['PowerVR Rogue GE8320','ANGLE (Imagination Technologies, PowerVR Rogue GE8300, OpenGL ES 3.2)','Mali-G31','Mali-T830','Mali-400 MP','ANGLE (ARM, Mali-T720, OpenGL ES 3.1)','Adreno (TM) 306','Adreno (TM) 505','ANGLE (Qualcomm, Adreno (TM) 506, OpenGL ES 3.2)','Mali-G52 MC2','Mali-G57','ANGLE (ARM, Mali-G57 MC2, OpenGL ES 3.2)','Mali-G68','Adreno (TM) 610','ANGLE (Qualcomm, Adreno (TM) 619, OpenGL ES 3.2)'])assert(weakCard(name),name);
+ for(const name of ['Mali-G310','Mali-G510','Mali-G610','Mali-G76','Mali-G715','ANGLE (ARM, Mali-G78, OpenGL ES 3.2)','Adreno (TM) 620','Adreno (TM) 650','Adreno (TM) 740','Adreno (TM) 830','PowerVR Rogue GM9446','Apple GPU','Xclipse 920',''])assert(!weakCard(name),name);
  // Eight cores and four gigabytes, but a chip that cannot draw the middle level.
  const cheap={...android,memory:4,card:()=>'PowerVR Rogue GE8320'};
  assert.equal(levelFor(cheap),'light');assert(poorFor({...cheap,level:'light'}))});
 test('only weak phones and those that were too slow with the light level get the cheapest graphics',()=>{
- const phone={...android,level:'light',card:()=>'Mali-G57'};
+ const phone={...android,level:'light',card:()=>'Mali-G78'};
  assert(!poorFor(phone));assert(poorFor({...phone,memory:2}));assert(poorFor({...phone,cores:4}));assert(!poorFor({...phone,memory:undefined}));
  const iphone={...phone,agent:'iPhone',memory:undefined,cores:4};
  assert(!poorFor(iphone));assert(poorFor({...iphone,slow:1e12-864e5}));assert(!poorFor({...iphone,slow:1e12-8*864e5}));
