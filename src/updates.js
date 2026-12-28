@@ -5,7 +5,7 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
- {version:'0.542',date:'29.12.2026.',title:'E.Z trases (melnraksts)',changes:[
+ {version:'0.542',date:'29.12.2026.',title:'E.Z trases',changes:[
   ['E.Z trases',
    'Četras jaunas sacīkstes, gandrīz visas pa granti: jāuzvar jebkuras trīs',
    'Bosa cīņa tagad ir trīs autotrasēs pa četriem apļiem: Vecpils māls, Līgo ar Džokeru un Gramzdas ledus',
