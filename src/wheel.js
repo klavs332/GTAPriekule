@@ -1,4 +1,5 @@
 import {pedals} from './gamepad.js';
+import {pads} from './pads.js';
 // Steering wheels, pedals and shifters. A browser does not say what their axes and buttons
 // are, and every maker numbers them differently, so the player shows each one once and it is
 // remembered. The parts may be separate USB devices.
@@ -25,7 +26,7 @@ const sound=b=>b&&typeof b.d==='string'&&(Number.isInteger(b.b)||Number.isIntege
 const pressed=b=>!!b&&(b.pressed||b.value>.5);
 
 /** `list` returns what navigator.getGamepads() does, `saved` is the text `save` was given. */
-export function wheel({list=()=>navigator.getGamepads?.()||[],saved=null,save=()=>{}}={}){
+export function wheel({list=pads,saved=null,save=()=>{}}={}){
  let map={},devices=[],handReady=false,on=false,asleep=false,was={},last={},task=null;
  try{const o=JSON.parse(saved);for(const {id} of actions)if(sound(o?.[id]))map[id]=o[id]}catch{}
  const device=b=>devices.find(p=>p.id===b.d);

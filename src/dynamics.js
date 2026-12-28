@@ -1,10 +1,20 @@
 import {PACKED_ICE} from './gramzda-ice.js';
 import {CLAY} from './vecpils.js';
-import {clamp} from './height.js';
 // Engine, turbo, clutch, gearbox, tyres and body for the cars in specs.js.
 // Nothing here knows a target time or speed. Those follow from the spec files.
 // u and w are the forward and rightward speed of the centre of mass, r the yaw
 // rate; positive steering and yaw turn right.
+// This runs a hundred times a second for every car, each time in five steps, and on a weak phone half of all garbage came from here:
+// functions made anew inside move(), objects they returned, and numbers put into an object for a call too large to be unfolded.
+// So move() makes no functions, lists or objects. What it hands on lies in TYRES, written over in every step.
+const clamp=(a,b,c)=>a<b?b:a>c?c:a;
+/** Math.hypot(), digit for digit as Chrome works it out, but without a call for which both numbers and the answer become objects. */
+const length=(x,y)=>{const m=Math.max(Math.abs(x),Math.abs(y)),a=x/m,b=y/m;return m===0?0:Math.sqrt(a*a+b*b)*m};
+/** Torque through the gears, `axles` is how fast the wheels turn: forwards the friction takes its share, backwards it adds one. */
+const through=(t,ratio,axles,good)=>t*ratio*(t*ratio*axles>=0?good:1/good);
+/** What an axle turns faster after a step by its `own` torque and by that of the `other`, which a closed clutch ties to it. */
+const spun=(s,J,own,both,other,det)=>s*(J*own-both*other)/det;
+const TYRES=[{fx:.1,fy:.1,stiff:.1},{fx:.1,fy:.1,stiff:.1}];
 const G=9.81,RPM=60/(2*Math.PI),SUB=5,V0=5,ROLLS=3; // ROLLS: from this speed in m/s the front wheels steer with their whole angle
 // Tyre grip, how much more slip the peak needs, and rolling resistance on
 // asphalt, gravel and grass, dry and under snow, and on the ice of a pond.
@@ -54,7 +64,7 @@ function stand(tyre,type,snow){
 export function curve(table,x){
  if(x<=table[0][0])return table[0][1];
  for(let i=1;i<table.length;i++)if(x<=table[i][0]){
-  const [a,p]=table[i-1],[b,q]=table[i];return p+(q-p)*(x-a)/(b-a);
+  const from=table[i-1],to=table[i],a=from[0],p=from[1];return p+(to[1]-p)*(x-a)/(to[0]-a);
  }
  return table[table.length-1][1];
 }
@@ -144,6 +154,18 @@ function gearFor(spec,u){
  return g.ratios.length-1;
 }
 
+/** The player's lever. A gear that does not fit the speed yet leaves the clutch open until it does. */
+function choose(spec,p,e,input,u){
+ const B=spec.gearbox;
+ const n=Math.max(-1,Math.min(B.ratios.length,input.gear)),to=n>0?n-1:n;
+ e.free=p.free=!n||!fits(spec,u,n);
+ if(p.free){e.shift=0;p.close=0;return}
+ if(e.shift>0&&p.next===to||e.gear===to&&!e.shift)return;
+ p.limit=p.cuts=0;
+ if(to<0||e.gear<0){e.gear=to;e.shift=0;p.close=0}
+ else{p.next=to;e.shift=B.time*(input.pace||1)} // in a drag it depends on the moment, see drag.js
+}
+
 /**
  * Advances speed, slip angle, yaw rate, steering, engine and body of `c`.
  * Returns the heading change; the caller moves the car and tests collisions. `type` is the ground, see stand().
@@ -178,18 +200,18 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  // Front-wheel drive thrown round by the handbrake: until it is straight again he wants the front wheels to spin
  // and drag the nose out, also when the car already slides backwards.
  const pulls=spec.driver.fling&&!spec.coupling;
- p.flung=!!pulls&&!input.back&&(p.flung?Math.hypot(u,w)>1&&Math.abs(Math.atan2(w,u))>.12:!!input.hand&&Math.abs(c.slip)>.12&&u>4);
+ p.flung=!!pulls&&!input.back&&(p.flung?length(u,w)>1&&Math.abs(Math.atan2(w,u))>.12:!!input.hand&&Math.abs(c.slip)>.12&&u>4);
  // He does not yank the lever and wait to see what happens: he looks `feel` seconds ahead at how far the tail will
  // be out and lets the rear wheels roll again before it is farther than he wants. That is `far`: `first` radians
  // at the pull and `more` for every second he keeps holding, so a short pull is a slide and only a long one turns
  // the car round. When the tail is to go nowhere, pulled straight, he keeps it behind the car.
- const swing=pulls&&spec.driver.swing,sliding=Math.hypot(u,w)>2?Math.atan2(w,u):0,out=Math.abs(sliding);
+ const swing=pulls&&spec.driver.swing,sliding=length(u,w)>2?Math.atan2(w,u):0,out=Math.abs(sliding);
  if(swing){
   const steered=input.wheel!=null?Math.abs(input.wheel)>.1:!!(+input.right- +input.left);
   if(!input.hand)p.lever=p.far=0;
   else{
    p.far=p.far?p.far+(steered?swing.more*dt:0):Math.min(out,1)+swing.first;
-   const ahead=out+swing.feel*Math.sign(sliding)*clamp(p.ay/Math.max(4,Math.hypot(u,w))-r,-3,3);
+   const ahead=out+swing.feel*Math.sign(sliding)*clamp(p.ay/Math.max(4,length(u,w))-r,-3,3);
    const want=p.far>swing.over?1:clamp(1-(ahead-p.far)/swing.soft,0,1);
    p.lever+=clamp(want-p.lever,-dt/swing.time,dt/swing.time);
   }
@@ -198,7 +220,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  // Four-wheel drive has another driver and another clutch on each surface. Thrown sideways on gravel is like snow.
  // `player` is another set of the three for a car that the player drives, see spec-sports.js.
  const hands=spec.coupling&&(!input.racing&&!input.patrol&&spec.coupling.player||spec.coupling),play=hands&&(snow||p.thrown?hands.snow:loose?hands.gravel:hands.dry);
- const speed=Math.hypot(u,w);
+ const speed=length(u,w);
  const {length:L,a,b,height:h}=M,m=M.kg;
  // What presses the car down beside its weight: the air, `press` times the weight at 200 km/h, and a made-up pull of `load` g.
  // No car of the game has either, see fizika.js. The tyres take it like weight, but the car gets no heavier to move.
@@ -329,31 +351,21 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const rounds=burn&&p.spun?spins?sings:sings*clamp((10-speed)/2,0,1):0,aim=puts?target+way*clamp((Math.abs(turn)-.4)/.4,0,1)*(1-rounds)*Math.max(0,Math.abs(turn)*p.put-target*way):kept;
  c.steer+=(aim-c.steer)*(1-Math.exp(-dt*(own?25:turn?spec.steering.quick/(1+speed/45):spec.steering.quick*1.4)));
 
- /** The player's lever. A gear that does not fit the speed yet leaves the clutch open until it does. */
- function choose(){
-  const n=Math.max(-1,Math.min(B.ratios.length,input.gear)),to=n>0?n-1:n;
-  e.free=p.free=!n||!fits(spec,u,n);
-  if(p.free){e.shift=0;p.close=0;return}
-  if(e.shift>0&&p.next===to||e.gear===to&&!e.shift)return;
-  p.limit=p.cuts=0;
-  if(to<0||e.gear<0){e.gear=to;e.shift=0;p.close=0}
-  else{p.next=to;e.shift=B.time*(input.pace||1)} // in a drag it depends on the moment, see drag.js
- }
  // How much of the torque goes to the front axle. With a centre differential, `split`, it is always the same share, and
  // the engine turns with the mean of both axles. Otherwise one axle has it all and a clutch passes some on to the other.
- const centre=spec.coupling?.split,ahead=p.aft?0:centre??(spec.drive==='front'?1:0),behind=1-ahead,turning=()=>ahead*p.wf+behind*p.wr;
+ const centre=spec.coupling?.split,ahead=p.aft?0:centre??(spec.drive==='front'?1:0),behind=1-ahead;
  const soft=governed(E.limiter),s=dt/SUB;
- let heading=0,spinning=turning()*W.radius-u;
+ let heading=0,spinning=(ahead*p.wf+behind*p.wr)*W.radius-u;
  const area=.6*A.area*(1-(c.tow||0));if(c.tow)c.tow=0; // `tow`: the hole in the air behind another car, given anew every step of a race, see racecraft.js
  for(let step=0;step<SUB;step++){
   e.time+=s;
   // --- gearbox: which gear, and is the clutch closed
   const reverse=!manual&&input.back&&!c.braking&&u<.5;
-  if(manual)choose();
+  if(manual)choose(spec,p,e,input,u);
   else if(reverse&&e.gear>=0&&u<.5){e.gear=-1;p.close=0;e.shift=0}
   else if(e.gear<0&&input.forward&&u>-.4){e.gear=0;p.close=0;e.shift=0}
   const ratio=(e.gear<0?-B.reverse:B.ratios[e.gear])*B.final;
-  let line=turning()*ratio*RPM; // engine speed the wheels would dictate
+  const axles=ahead*p.wf+behind*p.wr;let line=axles*ratio*RPM; // engine speed the wheels would dictate
   const full=p.demand>.80&&p.throttle>.9,sideways=Math.abs(slipping)>.16&&speed>4;
   if(e.shift>0){
    e.shift=Math.max(0,e.shift-s);p.close=0;
@@ -423,20 +435,20 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   // Idle governor, also what keeps the engine alive while the clutch bites.
   const governor=clamp((E.idle-e.rpm)*.9,0,E.governor)*(p.fuel?0:1);
   // --- clutch and driven axle
-  const bite=()=>{
-   const share=spec.coupling?1:(spec.drive==='front'?b*G-p.ax*h:a*G+p.ax*h)/L/G,best=Math.max(V0,Math.abs(u))*T.along*ground.soft*LAUNCH.slip*(spec.coupling?2.5:1);
-   return (spec.coupling?mu0:spec.drive==='front'?muF:muR)*m*G*share*W.radius/(ratio*B.efficiency)*clamp(1+LAUNCH.touch*(1-spinning/best),.3,1.4);
-  };
   // Good revs: he lets in just as much clutch as keeps the driven tyres at the peak of their grip.
   // Too many: all of it at once. Either way he does not let the engine die.
-  const dumped=start&&start.how!=='early'&&p.throttle>.5&&!e.shift&&e.gear===0;
+  const dumped=start&&start.how!=='early'&&p.throttle>.5&&!e.shift&&e.gear===0;let bite=0;
+  if(dumped&&!wild){
+   const share=spec.coupling?1:(spec.drive==='front'?b*G-p.ax*h:a*G+p.ax*h)/L/G,best=Math.max(V0,Math.abs(u))*T.along*ground.soft*LAUNCH.slip*(spec.coupling?2.5:1);
+   bite=(spec.coupling?mu0:spec.drive==='front'?muF:muR)*m*G*share*W.radius/(ratio*B.efficiency)*clamp(1+LAUNCH.touch*(1-spinning/best),.3,1.4);
+  }
   // Thrown round he lets it bite only where the engine pulls, so it does not bog down.
   const bites=p.flung&&p.throttle>.5?E.launch[1]:E.launch[0];
-  const cap=dumped?(wild?spec.coupling?Math.min(E.clutch,T.grip*m*G*W.radius/(ratio*B.efficiency)*LAUNCH.burnt):E.clutch:Math.min(E.clutch,bite()))*clamp((e.rpm-E.launch[0])/(E.launch[1]-E.launch[0]),0,1)*(input.hand?0:1)*(1-apart):(e.gear<1&&!p.flung?E.pullAway+(E.clutch-E.pullAway)*clamp((line-E.launch[0])/800,0,1):E.clutch)*(input.hand&&(spec.drive==='rear'||centre!=null)?0:p.close)*(1-apart)*clamp(Math.max((e.rpm-bites)/(E.launch[1]-E.launch[0]),p.throttle>.5?(line-E.launch[0])/300:(line-E.idle*.95)/(E.idle*.35)),0,1);
+  const cap=dumped?(wild?spec.coupling?Math.min(E.clutch,T.grip*m*G*W.radius/(ratio*B.efficiency)*LAUNCH.burnt):E.clutch:Math.min(E.clutch,bite))*clamp((e.rpm-E.launch[0])/(E.launch[1]-E.launch[0]),0,1)*(input.hand?0:1)*(1-apart):(e.gear<1&&!p.flung?E.pullAway+(E.clutch-E.pullAway)*clamp((line-E.launch[0])/800,0,1):E.clutch)*(input.hand&&(spec.drive==='rear'||centre!=null)?0:p.close)*(1-apart)*clamp(Math.max((e.rpm-bites)/(E.launch[1]-E.launch[0]),p.throttle>.5?(line-E.launch[0])/300:(line-E.idle*.95)/(E.idle*.35)),0,1);
   let we=e.rpm/RPM;
-  const net=made+governor-loss,passes=t=>t*ratio*(t*ratio*turning()>=0?B.efficiency:1/B.efficiency);
+  const net=made+governor-loss;
   if(e.shift>0&&e.rpm>E.idle){ // rev match for the coming gear
-   const match=Math.max(E.idle,turning()*B.ratios[p.next]*B.final*RPM)/RPM;
+   const match=Math.max(E.idle,axles*B.ratios[p.next]*B.final*RPM)/RPM;
    we+=(match-we)*(1-Math.exp(-s/.11));
   }
   if(cap<1)p.lock=false;
@@ -448,9 +460,9 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   const shift=m*p.ax*h/L,Nf=Math.max(m*G*.08,m*G*b/L-shift+down*noseDown),Nr=Math.max(m*G*.08,m*G*a/L+shift+down*(1-noseDown));
   const side=Math.abs(m*p.ay*h/M.track),corner=(m*G+down)/4;
   // The laden outer tyre gains less grip than the unladen inner one loses.
-  const grip=(N,share,own,mu)=>{const d=Math.min(N/2,side*share);return {d,mu:mu*own*(1+T.loss-T.loss*(N*N/2+2*d*d)/(N*corner))}};
-  const F=grip(Nf,S.frontRoll,T.balance[0],muF),R=grip(Nr,1-S.frontRoll,T.balance[1],muR);
-  if(wild){if(spec.drive==='front'||spec.coupling)F.mu*=LAUNCH.smoking;if(spec.drive==='rear'||spec.coupling)R.mu*=LAUNCH.smoking}
+  const dF=Math.min(Nf/2,side*S.frontRoll),dR=Math.min(Nr/2,side*(1-S.frontRoll));
+  let gripF=muF*T.balance[0]*(1+T.loss-T.loss*(Nf*Nf/2+2*dF*dF)/(Nf*corner)),gripR=muR*T.balance[1]*(1+T.loss-T.loss*(Nr*Nr/2+2*dR*dR)/(Nr*corner));
+  if(wild){if(spec.drive==='front'||spec.coupling)gripF*=LAUNCH.smoking;if(spec.drive==='rear'||spec.coupling)gripR*=LAUNCH.smoking}
   // --- slip of both axles; the angle builds up over a short rolling distance
   // A turned front wheel pushes sideways only once it rolls, or the car would creep sideways and backwards as it pulls away.
   const way=clamp(u/ROLLS,-1,1),fast=Math.max(V0,Math.abs(u));
@@ -461,60 +473,63 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   const relax=1-Math.exp(-s*Math.max(V0,speed)/T.relax);
   p.af+=(Math.atan2(w+a*r,fast)-steer*way-p.af)*relax;
   p.ar+=(Math.atan2(w-b*r,fast)-p.ar)*relax;
-  const axle=(omega,angle,peak,ground,N,g,power)=>{
-   const kx=(omega*W.radius-u)/fast/(T.along*ground.soft),ky=Math.tan(clamp(angle,-1.3,1.3))/peak;
-   const q=Math.hypot(kx,ky),k=g.mu*N*(q>1e-6?hold(q,T.slide*Math.min(1.12,ground.slide))/q:1.5);
+  for(let i=0;i<2;i++){
+   const rear=i===1,omega=rear?p.wr:p.wf,peak=rear?peakR:peakF,below=rear?groundR:groundF,N=rear?Nr:Nf,power=spec.drive===(rear?'rear':'front')||rear&&!!spec.coupling;
+   const kx=(omega*W.radius-u)/fast/(T.along*below.soft),ky=Math.tan(clamp(rear?p.ar:p.af,-1.3,1.3))/peak;
+   const q=length(kx,ky),k=(rear?gripR:gripF)*N*(q>1e-6?hold(q,T.slide*Math.min(1.12,below.slide))/q:1.5);
    // An open differential passes on only what the unladen inner wheel can hold.
-   const open=power&&kx*u>0?1-B.open*g.d/(N/2):1;
+   const open=power&&kx*u>0?1-B.open*(rear?dR:dF)/(N/2):1;
    // ABS already limits wheel torque. Apply the extra longitudinal force only under pedal braking.
-   const longitudinal=K.boost&&p.brake&&kx*u<0&&!input.hand?open*(1+K.boost*p.brake):open;
-   return {fx:k*kx*longitudinal,fy:-k*ky,stiff:k*longitudinal/(fast*T.along*ground.soft)*W.radius};
-  };
-  const f=axle(p.wf,p.af,peakF,groundF,Nf,F,spec.drive==='front'),q=axle(p.wr,p.ar,peakR,groundR,Nr,R,spec.drive==='rear'||!!spec.coupling);
+   const longitudinal=K.boost&&p.brake&&kx*u<0&&!input.hand?open*(1+K.boost*p.brake):open,out=TYRES[i];
+   out.fx=k*kx*longitudinal;out.fy=-k*ky;out.stiff=k*longitudinal/(fast*T.along*below.soft)*W.radius;
+  }
+  const f=TYRES[0],q=TYRES[1];
   if(clayRear&&u>0&&joint>0)q.fy*=1-.035*clayRear*p.throttle;
   if(icePower)q.fy*=1-.32*icePower*clamp(((p.wr*W.radius-u)/fast-.16)/.35,0,1);
   // --- wheels. Solved implicitly, the tyre is far stiffer than the time step.
   // A closed clutch ties the engine's inertia to both axles, to each by its share, so they are solved together.
   const mass=p.lock?E.inertia*ratio*ratio:0,both=mass*ahead*behind;
   const Jf=W.inertia*2+mass*ahead*ahead+s*f.stiff*W.radius,Jr=W.inertia*2+mass*behind*behind+s*q.stiff*W.radius,det=Jf*Jr-both*both;
-  const turnF=(tf,tr)=>s*(Jr*tf-both*tr)/det,turnR=(tf,tr)=>s*(Jf*tr-both*tf)/det;
   // Friction only brings the two sides together. All of it for a whole step would throw the light wheels past the engine and
   // tear them back in the next one, and a car would pull away by luck: it gives no more than makes them meet in this step.
   let met=false;
   if(!p.lock&&cap&&!(e.shift>0)){
-   const meets=(tf,tr)=>ratio*(ahead*turnF(tf,tr)+behind*turnR(tf,tr)),gap=we+s*net/E.inertia-line/RPM-meets(-f.fx*W.radius,-q.fx*W.radius),way=Math.sign(gap);
-   joint=clamp(gap/(meets(ahead,behind)*passes(way)*way+s/E.inertia),-cap,cap);met=Math.abs(joint)<cap;
+   const tf=-f.fx*W.radius,tr=-q.fx*W.radius,gap=we+s*net/E.inertia-line/RPM-ratio*(ahead*spun(s,Jr,tf,both,tr,det)+behind*spun(s,Jf,tr,both,tf,det)),way=Math.sign(gap);
+   joint=clamp(gap/(ratio*(ahead*spun(s,Jr,ahead,both,behind,det)+behind*spun(s,Jf,behind,both,ahead,det))*through(way,ratio,axles,B.efficiency)*way+s/E.inertia),-cap,cap);met=Math.abs(joint)<cap;
   }
-  const given=passes(joint);
+  const given=through(joint,ratio,axles,B.efficiency);
   p.nmF=given*ahead;p.nmR=given*behind; // what each axle gets, for the tests
-  const pushF=given*ahead-f.fx*W.radius,pushR=given*behind-q.fx*W.radius,of=p.wf+turnF(pushF,pushR),or=p.wr+turnR(pushF,pushR);
+  const pushF=given*ahead-f.fx*W.radius,pushR=given*behind-q.fx*W.radius,of=p.wf+spun(s,Jr,pushF,both,pushR,det),or=p.wr+spun(s,Jf,pushR,both,pushF,det);
   // ABS, one channel per axle. Below walking pace it leaves the brakes alone.
   p.absOn=Math.max(0,p.absOn-s);
-  const abs=(key,request,omega,free,response,angle,peak,ground)=>{
-   if(!request||input.abs===false||p.brake<.02||speed<1.5){p[key]=1;return request}
-   // The balance set in the workshop: the axle that brakes more may slip more, so it has less left for the bend.
-   const side=(angle/peak)**2,rear=key==='absR',share=1+(rear?-1:1)*BIAS*(K.shift||0);
-   if(emergency){
-    // Predict slip from the speed without braking and the response to one Nm.
-    // Keep the front braking in a bend, ease off the rear earlier for lateral grip.
-    const most=rear?.97*Math.sqrt(clamp(1-2*side,.01,1)):Math.sqrt(clamp(1-.35*side,.75,1));
-    const target=(u-fast*T.along*ground.soft*most*share)/W.radius;
-    const limit=clamp((free-target)/response,0,request);
-    if(limit<request)p.absOn=.12;
-    p[key]=limit/request;
-    return limit;
-   }
-   // Under normal braking bleed pressure as the wheel slows and rebuild it as it recovers.
-   const lag=(Math.abs(u)-Math.max(0,omega*Math.sign(u))*W.radius)/fast/(T.along*ground.soft);
-   const most=Math.sqrt(clamp(1-side*(rear?1.3:.6),rear?.08:.2,1))*(rear?.9:1)*share;
-   if(lag>most*1.1){p[key]=Math.max(.04,p[key]-s*18*Math.min(3,lag/most));p.absOn=.12}
-   else if(lag<most*.95)p[key]=Math.min(1,p[key]+s*7);
-   return request*p[key];
-  };
   const press=p.brake*K.force*W.radius;
-  const stopF=abs('absF',press*K.front,p.wf,of,turnF(1,0),p.af,peakF,groundF);
-  const stopR=input.hand?K.hand*W.radius*(swing?p.lever:1):abs('absR',press*(1-K.front),p.wr,or,turnR(0,1),p.ar,peakR,groundR);
-  const bf=stopF*Math.sign(of),br=stopR*Math.sign(or),lessF=turnF(bf,br),lessR=turnR(bf,br);
+  let stopF=press*K.front,stopR=input.hand?K.hand*W.radius*(swing?p.lever:1):press*(1-K.front);
+  for(let i=0;i<(input.hand?1:2);i++){
+   const rear=i===1,request=rear?stopR:stopF,below=rear?groundR:groundF;let bled=rear?p.absR:p.absF,stop=request;
+   if(!request||input.abs===false||p.brake<.02||speed<1.5)bled=1;
+   else{
+    // The balance set in the workshop: the axle that brakes more may slip more, so it has less left for the bend.
+    const side=((rear?p.ar:p.af)/(rear?peakR:peakF))**2,share=1+(rear?-1:1)*BIAS*(K.shift||0);
+    if(emergency){
+     // Predict slip from the speed without braking and the response to one Nm.
+     // Keep the front braking in a bend, ease off the rear earlier for lateral grip.
+     const most=rear?.97*Math.sqrt(clamp(1-2*side,.01,1)):Math.sqrt(clamp(1-.35*side,.75,1));
+     const target=(u-fast*T.along*below.soft*most*share)/W.radius;
+     stop=clamp(((rear?or:of)-target)/(rear?spun(s,Jf,1,both,0,det):spun(s,Jr,1,both,0,det)),0,request);
+     if(stop<request)p.absOn=.12;
+     bled=stop/request;
+    }else{
+     // Under normal braking bleed pressure as the wheel slows and rebuild it as it recovers.
+     const omega=rear?p.wr:p.wf,lag=(Math.abs(u)-Math.max(0,omega*Math.sign(u))*W.radius)/fast/(T.along*below.soft);
+     const most=Math.sqrt(clamp(1-side*(rear?1.3:.6),rear?.08:.2,1))*(rear?.9:1)*share;
+     if(lag>most*1.1){bled=Math.max(.04,bled-s*18*Math.min(3,lag/most));p.absOn=.12}
+     else if(lag<most*.95)bled=Math.min(1,bled+s*7);
+     stop=request*bled;
+    }
+   }
+   if(rear){p.absR=bled;stopR=stop}else{p.absF=bled;stopF=stop}
+  }
+  const bf=stopF*Math.sign(of),br=stopR*Math.sign(or),lessF=spun(s,Jr,bf,both,br,det),lessR=spun(s,Jf,br,both,bf,det);
   p.wf=stopF&&Math.abs(of)<=Math.abs(lessF)?0:of-lessF;p.wr=stopR&&Math.abs(or)<=Math.abs(lessR)?0:or-lessR;
   // Four-wheel drive: the clutch to the rear axle closes on the throttle, opens for the brakes and the
   // handbrake, and carries torque from the faster axle to the slower one. Solved implicitly as well.
@@ -530,14 +545,14 @@ export function move(c,dt,input,type,slope,spec,snow=false){
     const lead=play&&!p.aft?1+play.lead*p.hold*clamp((play.far-Math.abs(slipping))/.2,0,1):1;
     // The friction of a centre differential grows with the torque in it, by `bias`: that much more it can send to the axle that grips.
     const can=p.aft?spins.front:centre!=null?(H.preload+H.bias*Math.abs(given))*p.joined:H.most*p.joined;
-    const front=-turnF(-lead,1),back=turnR(-lead,1),torque=clamp((p.wf*lead-p.wr)/(1/(H.gain*p.joined)+front*lead+back),-can,can);
+    const front=-spun(s,Jr,-lead,both,1,det),back=spun(s,Jf,1,both,-lead,det),torque=clamp((p.wf*lead-p.wr)/(1/(H.gain*p.joined)+front*lead+back),-can,can);
     p.wf-=torque*front;p.wr+=torque*back;p.nmF-=torque*lead;p.nmR+=torque;
    }
   }
   if(Math.abs(p.wf)>400)p.wf=400*Math.sign(p.wf);
   if(Math.abs(p.wr)>400)p.wr=400*Math.sign(p.wr);
-  spinning=turning()*W.radius-u;
-  line=turning()*ratio;
+  const turns=ahead*p.wf+behind*p.wr;spinning=turns*W.radius-u;
+  line=turns*ratio;
   if(p.lock){
    // More than the clutch can hold, as after a sudden wheel lock: it slips again.
    if(Math.abs(net-E.inertia*(line-we)/s)>cap*1.02)p.lock=false;else we=line;
@@ -560,14 +575,14 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   e.rpm=clamp(we*RPM,E.idle*.6,E.limiter.cut+350);
 
   // --- the car itself
-  const cs=Math.cos(steer),sn=Math.sin(steer),v=Math.hypot(u,w),i=v>.02?1/v:0;
+  const cs=Math.cos(steer),sn=Math.sin(steer),v=length(u,w),i=v>.02?1/v:0;
   const rolling=A.roll*rolls*m*G*Math.min(1,v),plough=soil?m*v*soilDrag*soil:0,resist=(rolling+area*v*v+plough)*i;
   // The side in the softer ground is held back and draws the car over to it, see VERGE. On the brakes the tyres of the
   // other side hold more and draw it the opposite way, so then only a little of it is left.
   const drawn=tugs||sink?VERGE.pull*mu0*(rolling*tugs/rolls+m*Math.min(v,VERGE.fast)*A.soil*sink)*u*i*M.track/2*(1-.95*p.brake):0;
   const X=f.fx*cs-f.fy*sn+q.fx-resist*u,Y=f.fy*cs+f.fx*sn+q.fy-resist*w;
   const ax=X/m,ay=Y/m;
-  u+=s*(ax+w*r-G*slope/Math.hypot(1,slope)*Math.min(1,v*2+(c.gas?1:0)));
+  u+=s*(ax+w*r-G*slope/length(1,slope)*Math.min(1,v*2+(c.gas?1:0)));
   w+=s*(ay-u*r);
   // Stability control: look .18 s ahead at rear slip. Moving up to 38% of
   // front braking from the inner to the outer wheel produces a restoring moment.
@@ -585,13 +600,13 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   r*=Math.exp(-s*spec.steering.steady);
   heading+=r*s;
   // --- body on its springs: leans outwards, squats and dives
-  const z=p.body,spring=(value,rate,goal,hz,damp)=>{const o=2*Math.PI*hz;return rate+s*(o*o*(goal-value)-2*damp*o*rate)};
-  p.rollRate=spring(z.roll,p.rollRate,-clamp(p.ay,-12,12)*S.roll,S.hz,S.damp);z.roll+=s*p.rollRate;
-  p.pitchRate=spring(z.pitch,p.pitchRate,clamp(p.ax,-12,8)*S.pitch,S.hz,S.damp);z.pitch+=s*p.pitchRate;
+  const z=p.body,o=2*Math.PI*S.hz;
+  p.rollRate+=s*(o*o*(-clamp(p.ay,-12,12)*S.roll-z.roll)-2*S.damp*o*p.rollRate);z.roll+=s*p.rollRate;
+  p.pitchRate+=s*(o*o*(clamp(p.ax,-12,8)*S.pitch-z.pitch)-2*S.damp*o*p.pitchRate);z.pitch+=s*p.pitchRate;
  }
- if(!wants&&Math.hypot(u,w)<.06){u=w=r=0;p.wf=p.wr=p.af=p.ar=0}
- if(![u,w,r].every(Number.isFinite))u=w=r=0;
- const total=Math.hypot(u,w),sign=u<0?-1:1;
+ if(!wants&&length(u,w)<.06){u=w=r=0;p.wf=p.wr=p.af=p.ar=0}
+ if(!Number.isFinite(u)||!Number.isFinite(w)||!Number.isFinite(r))u=w=r=0;
+ const total=length(u,w),sign=u<0?-1:1;
  c.speed=p.v=sign*total;c.slip=total>.04?Math.atan(w/(Math.abs(u)<1e-4?sign*1e-4:u)):0;c.turn=r;
  // For the wheels, tyre marks and squeal: surface speed of the driven wheels, or
  // minus the car's own speed while the handbrake holds the rear ones.
