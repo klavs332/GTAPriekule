@@ -83,7 +83,7 @@ import {savesMenu} from './saves-menu.js';
 import {account} from './account.js';
 import {physics} from './fizika.js';
 import {accountMenu} from './account-menu.js';
-import {leaderPanel} from './leaders.js';
+import {leaderPanel,secretId} from './leaders.js';
 import {pageId,watchPlayers} from './live.js';
 import {playerName,worldChat} from './world-chat.js';
 import {falling,setHour,sky} from './night.js';
@@ -1117,7 +1117,8 @@ async function run(){
  $('goSaves').onclick=()=>{showSaves();panel('saves')};
  // Playing together. The address of the page doubles as the invitation.
  let invited=roomCode(new URLSearchParams(location.search).get('istaba'));
- const net=network({badge:konts.badge,
+ const es=()=>secretId(read,save);
+ const net=network({badge:konts.badge,es,
    state:()=>[car.x,car.z,wrap(car.dir),paused?0:car.speed,car.steer,car.slip,(car.braking?1:0)|(car.locked?2:0)|(mode.popping?4:0)|mode.engineWord(paused)],
    onNotice:s=>tell(s),
    onSeason:(snow,room)=>reload(snow,room),onAlone:()=>wander(),onRace:m=>meets.hear(m),onLost:own=>meets.lost(own),
@@ -1135,7 +1136,7 @@ async function run(){
      if(joined)makeRoom();
      invited=info.room;$('roomName').textContent=info.room;$('roomTitle').textContent=info.title||'Istaba';
      $('players').replaceChildren(...list.map(p=>{
-       const li=document.createElement('li'),b=playerName(p.name,p.badge);
+       const li=document.createElement('li'),b=playerName(p.name,p.badge,p.number);
        li.append(b,' · '+(loanVehicles[p.kind]||garage.find(g=>g.id===p.kind)?.name)+(p.id===info.me?' · tu':'')+(p.id===info.host?' · saimnieks':'')+(p.done?' · misijas '+missions.filter((m,i)=>p.done>>i&1).length+'/'+missions.length:'')+(DOING[p.doing]?' · '+DOING[p.doing].text:''));
        return li;
      }));
@@ -1187,9 +1188,9 @@ async function run(){
  function drawWho(){
    const [n,who]=playing,say=!net.available?'Spēlētājus redz, kad spēle atvērta no servera, nevis no faila datorā.':!n?'Serveris neatbild.':n>who.length&&who.length?'un vēl '+(n-who.length):'';
    $('whoHead').textContent=n?'Tagad spēlē: '+n:'Kas tagad spēlē';$('whoSay').textContent=say;$('whoSay').hidden=!say;
-   $('whoRows').replaceChildren(...who.map(([name,kind,me,badge])=>{
-     const li=document.createElement('li'),b=playerName(name+(me?' · tu':''),badge),small=document.createElement('small');
-     small.textContent=garage.find(g=>g.id===kind)?.name||'';li.classList.toggle('me',!!me);li.append(b,small);return li;
+   $('whoRows').replaceChildren(...who.map(([name,kind,me,badge,number])=>{
+     const li=document.createElement('li'),b=playerName(name,badge,number),small=document.createElement('small');
+     small.textContent=garage.find(g=>g.id===kind)?.name||'';li.classList.toggle('me',!!me);if(me)b.append(' · tu');li.append(b,small);return li;
    }));
  }
  function showWho(open){
@@ -1199,7 +1200,7 @@ async function run(){
  $('live').onclick=()=>{$('live').blur();showWho($('who').hidden)};
  $('whoClose').onclick=()=>showWho(false);$('menuLive').onclick=()=>{panel('');if(!paused)showWho(true)};
  // One chat for everyone who plays, in any room or alone. It does not stop the car either.
- const page=net.available?pageId():undefined,cats=worldChat({$,page,badge:konts.badge,available:net.available,name:()=>read('name')||'',read,save,notify,opened(){showWho(false);release()}});
+ const page=net.available?pageId():undefined,cats=worldChat({$,page,badge:konts.badge,es,available:net.available,name:()=>read('name')||'',read,save,notify,opened(){showWho(false);release()}});
  function toggleLobby(){panel(paused==='lobby'?'':'lobby')}
  $('playerName').value=read('name')||'';$('roomInput').value=invited;
  $('createRoom').classList.toggle('gold',!invited);$('joinForm').querySelector('button').classList.toggle('gold',!!invited);

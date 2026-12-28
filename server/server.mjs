@@ -78,17 +78,22 @@ export const cleanRoom=s=>typeof s==='string'&&/^[A-Z0-9]{3,8}$/.test(s)?s:null;
 
 /** Who has the game open right now. A page repeats its id every 20 seconds (src/live.js); one that has gone silent is forgotten. */
 export function presence({quiet=50000,most=5000,perAddress=24,clock=()=>performance.now()}={}){
-  const seen=new Map(),badges=new Map();
+  const seen=new Map(),badges=new Map(),people=new Map();
   const sweep=()=>{const now=clock();for(const [id,p] of seen)if(now-p.at>quiet)seen.delete(id)};
   return {
     // Only the authenticated chat socket can mark its page. An older socket may close after reconnect.
     badge(id,socketId,badge){if(typeof id==='string'&&/^[a-z0-9]{12}$/.test(id))badges.set(id,{socketId,badge})},
     unbadge(id,socketId){if(badges.get(id)?.socketId===socketId)badges.delete(id)},
+    /** Which player the page belongs to: his number, and for the staff `staff()`, whether he may still see those of the others. */
+    person(id,socketId,number,staff=null){if(typeof id==='string'&&/^[a-z0-9]{12}$/.test(id))people.set(id,{socketId,number,staff})},
+    unperson(id,socketId){if(people.get(id)?.socketId===socketId)people.delete(id)},
     count(){sweep();return seen.size},
-    /** Everyone's name and car, whoever asks comes first and is marked with 1. The ids stay here. */
+    /** Everyone's name and car, whoever asks comes first and is marked with 1. The ids stay here.
+     * Only the staff also gets the number of each player, as the fifth in the row. */
     who(id){
       sweep();const own=seen.get(id),row=(p,me=0)=>badges.has(p.id)?[p.name,p.kind,me,badges.get(p.id).badge]:me?[p.name,p.kind,me]:[p.name,p.kind];
-      return [...own?[row(own,1)]:[],...[...seen.values()].filter(p=>p!==own).map(p=>row(p))].slice(0,SHOWN);
+      const rows=[...own?[own]:[],...[...seen.values()].filter(p=>p!==own)].slice(0,SHOWN),staff=!!people.get(id)?.staff?.();
+      return rows.map(p=>{const r=row(p,p===own?1:0),number=staff&&people.get(p.id)?.number;return number?[r[0],r[1],r[2]||0,r[3]||0,number]:r});
     },
     here(id,address,name='Viesis',kind=null){
       sweep();
@@ -207,6 +212,41 @@ export function hitchSums(folder,{clock=()=>Date.now()}={}){
   };
 }
 
+/** The number of every player, 1, 2, 3 and so on, by which the staff tells people apart whatever name they use. An account has its own.
+ * A guest is known by the secret id his browser holds (`speletajs`, src/leaders.js), and keeps his number when he makes an account.
+ * `folder` holds the list, a line for everyone: the number, k for an account or v for a guest, and a digest. Lines are only added, so
+ * a write that breaks off harms nobody else's. A list that cannot be read is left alone, and then nobody has a number.
+ * `fresh`: how many new guests one address may bring in an hour, `most`: how many lines there may be. */
+export function playerNumbers(folder,{fresh=30,most=200000}={}){
+  const file=folder&&path.join(folder,'speletaju-id.txt'),known=new Map(),taken=new Set(),guests=new Map();let last=0,works=true;
+  const learn=(n,key)=>{known.set(key,n);if(key[0]==='k')taken.add(n);last=Math.max(last,n)};
+  if(file)try{
+    for(const line of fs.readFileSync(file,'utf8').split('\n')){const m=/^([1-9]\d{0,8}) ([kv][\w-]{22})$/.exec(line);if(m)learn(+m[1],m[2])}
+  }catch(e){if(e.code!=='ENOENT'){works=false;console.error('Spēlētāju ID nevar nolasīt: '+e.message)}}
+  const keyOf=(kind,text)=>kind+createHash('sha256').update(kind+':'+text).digest('base64url').slice(0,22);
+  /** 0 when it could not be written down: the same number must not go to somebody else after a restart. */
+  function give(key,n=last+1){
+    if(!works||known.size>=most)return 0;
+    if(file)try{fs.mkdirSync(folder,{recursive:true});fs.appendFileSync(file,'\n'+n+' '+key,{mode:0o600})}
+    catch(e){console.error('Spēlētāja ID nevar saglabāt: '+e.message);return 0}
+    learn(n,key);return n;
+  }
+  const guestKey=id=>typeof id==='string'&&/^[A-Za-z0-9]{16,40}$/.test(id)?keyOf('v',id):'';
+  return {
+    hour(){guests.clear()},
+    account(key,id){
+      const own=keyOf('k',key),before=known.get(guestKey(id));
+      return known.get(own)||give(own,before&&!taken.has(before)?before:undefined);
+    },
+    guest(id,address){
+      const key=guestKey(id);if(!key)return 0;
+      if(known.has(key))return known.get(key);
+      const n=guests.get(address)||0;if(n>=fresh)return 0;
+      guests.set(address,n+1);return give(key);
+    }
+  };
+}
+
 /** Accounts that carry the progress from one device to another (src/account.js). Nobody checks whose the e-mail is and nothing is
  * ever sent to it: it is only the name of the account. The file does not hold it either, just its digest and that of the password.
  * `tries`: how often a minute one address may sign in or up; `fresh`: how many accounts it may open in an hour;
@@ -215,7 +255,7 @@ export const ACCOUNT={size:220000,most:5000,devices:10,history:20,password:8,tri
 export const cleanEmail=s=>{const t=typeof s==='string'?s.normalize('NFC').trim().toLowerCase():'';return t.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)?t:null};
 const digest=s=>createHash('sha256').update(s).digest('hex');
 const same=(a,b)=>{const x=Buffer.from(a,'hex'),y=Buffer.from(b,'hex');return x.length===y.length&&timingSafeEqual(x,y)};
-// Cosmetic only. Match the same account keys as the save files; never publish email addresses.
+// Whoever has a mark also sees the numbers of the players, otherwise it is cosmetic. Match the same account keys as the save files; never publish email addresses.
 // What the pages get is the value: `true` is the golden DEV, 'cm' the green CM (src/name-badge.js). One account has one mark.
 const developers=["7d4bc54088a09817ea59688b398a5e0295fb4dd4e0ac5c129a19a40657ee5404","63b8e56bb21efcb67e2b7f51a831b61312d856a8e885c664c79ce6b477f0e75f","69658e741f29433f830cf63f0b2049a314f7b835320db9c762ebaf5b9b74f16c"];
 const managers=["22431843984a651fbf5a41ba5c2f3f3c2f6ce48e35e958d61acdc25e66863446"];
@@ -234,7 +274,8 @@ export function accounts(folder,badges=badged,riders=scooterRiders,physics=tuner
     tickets.delete(ticket);
     const valid=()=>{try{return !!load(t.key)?.tokens.includes(t.own)}catch{return false}};
     if(t.until<=Date.now()||!valid())return {};
-    return {badge:badges.get(t.key)||false,scooter:riders.has(t.key)?valid:null};
+    // `staff`: whoever has a mark, DEV or CM, may see the numbers of the players until he signs out.
+    return {key:t.key,badge:badges.get(t.key)||false,staff:badges.has(t.key)?valid:null,scooter:riders.has(t.key)?valid:null};
   }
   const takeBadge=ticket=>takeRights(ticket).badge||false;
   const dir=folder&&path.join(folder,'konti');let count=0,line=Promise.resolve(),waiting=0;
@@ -291,7 +332,7 @@ export function accounts(folder,badges=badged,riders=scooterRiders,physics=tuner
       if(m.do==='vespa')return [200,{allowed:riders.has(key)}];
       if(m.do==='fizika')return [200,{allowed:physics.has(key)}];
       if(m.do==='zime'){
-        if(!badges.has(key)&&!riders.has(key))return [200,{}];
+        // Everybody gets one: it also tells whose the connection is, for the number of the player.
         const ticket=randomBytes(24).toString('hex');
         tickets.set(ticket,{key,own,until:Date.now()+30000});
         return [200,{ticket}];
@@ -651,8 +692,9 @@ if(!still)(${playPlates})(go,limit,'/${PLATES}');
 
 export function createServer({game,data='',badges,riders=scooterRiders,physics,trustProxy=false,tick=66,meet=MEET,packedRadio=radio,move=null}){
   const page=load(game,data);tidy();
-  const leaders=leaderboards(data),live=presence(),konti=accounts(data,badges,riders,physics),posts=new Map(),felt=hitchSums(data),reports=new Map(),music=muzika(game,packedRadio);
+  const leaders=leaderboards(data),live=presence(),konti=accounts(data,badges,riders,physics),numbers=playerNumbers(data),posts=new Map(),felt=hitchSums(data),reports=new Map(),music=muzika(game,packedRadio);
   const rooms=new Map(),clients=new Set(),addresses=new Map(),started=performance.now();
+  const whose=new WeakMap(); // the number of whoever wrote a line of the chat
   let nextId=1,said=[],spoken=new Map();
   // `races` there: gathering or on the way. A release waits for them, see quiet() in tools/serveris.mjs.
   // For /health, only asked on the server itself: seconds since the start, memory in MB, and of the last whole minute the share of one processor core and the longest delay of an answer in ms.
@@ -810,6 +852,14 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,t
   let races=1;
   const calling=g=>({t:'rn',no:g.no,by:g.by,name:g.in.get(g.by).name,r:g.r,
     ...g.drive&&{drive:g.drive},...g.picking&&{pick:true,cars:[...g.in.values()].map(p=>p.kind)},left:Math.max(0,Math.round(g.at-performance.now())),in:[...g.in.keys()]});
+  /** Who has connected: the account that the ticket proves, otherwise the guest his browser says he is. */
+  function person(c,m){
+    const rights=konti.takeRights(m.ticket);
+    c.number=rights.key?numbers.account(rights.key,m.es):numbers.guest(m.es,c.address);c.staff=rights.staff||null;return rights;
+  }
+  /** A row about a player. Only the staff gets his number, and it comes last. */
+  const inRoom=(p,to)=>{const number=p.number&&to.staff?.();return [p.id,p.name,p.kind,p.look,...number||p.badge?[p.doing,p.badge||0]:p.doing?[p.doing]:[],...number?[p.number]:[]]};
+  const inChat=(s,to)=>{const number=whose.get(s);return number&&to.staff?.()?[s[0],s[1],s[2],s[3]||0,number]:s};
   const those=(g,m,except)=>{const data=frame(JSON.stringify(m));for(const p of g.in.values())if(p.c!==except&&p.c.room===g.room)write(p.c,data)};
   // A race in another season (`TOURS`, the client's half is `tour` in src/together.js). It is offered to everyone who plays, whatever their season,
   // or in a room to that room alone. Whoever comes along gets the code of a new winter room, loads the page there, and when all have arrived they start.
@@ -996,12 +1046,12 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,t
       if(room.players.size>=LIMIT.room)return refuse(c,'Istaba ir pilna');
       c.name=cleanName(m.name);c.look=cleanLook(m.look);
       if((m.snow===true)!==room.snow){send(c,{t:'hi',id:0,room:code,snow:room.snow,host:0,players:[]});return}
-      const rights=konti.takeRights(m.ticket);
+      const rights=person(c,m);
       c.badge=rights.badge;c.scooter=rights.scooter;
       c.kind=canDrive(m.kind,c)?m.kind:'bmw';
       c.room=room;room.players.set(c.id,c);
-      send(c,{t:'hi',id:c.id,room:code,title:room.title,open:room.open,...town&&{town:true},snow:room.snow,host:hostOf(room),players:[...room.players.values()].map(p=>[p.id,p.name,p.kind,p.look,...p.badge?[p.doing,p.badge]:p.doing?[p.doing]:[]])});
-      all(room,{t:'+',p:[c.id,c.name,c.kind,c.look,...c.badge?[0,c.badge]:[]]},c);
+      send(c,{t:'hi',id:c.id,room:code,title:room.title,open:room.open,...town&&{town:true},snow:room.snow,host:hostOf(room),players:[...room.players.values()].map(p=>inRoom(p,c))});
+      for(const o of room.players.values())if(o!==c)send(o,{t:'+',p:inRoom(c,o)});
       if(room.meet)send(c,calling(room.meet));
       if(room.tour?.until)gather(room);
       else{const g=tourFor(room);if(g)send(c,touring(g))}
@@ -1020,9 +1070,10 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,t
     }
     // One chat for the whole server. The page listens on a connection of its own, so it works in a room and alone.
     else if(m.t==='cats'&&!c.chat){
-      c.chatBadge=konti.takeBadge(m.ticket);c.chat=true;const since=Date.now()-CHAT.age;said=said.filter(s=>s[0]>since);
-      if(c.chatBadge)live.badge(c.page=m.page,c.id,c.chatBadge);
-      send(c,{t:'cats',s:said});
+      c.chatBadge=person(c,m).badge||false;c.chat=true;const since=Date.now()-CHAT.age;said=said.filter(s=>s[0]>since);
+      c.page=m.page;if(c.chatBadge)live.badge(c.page,c.id,c.chatBadge);
+      if(c.number||c.staff)live.person(c.page,c.id,c.number,c.staff);
+      send(c,{t:'cats',s:said.map(s=>inChat(s,c))});
     }
     else if(m.t==='voice'&&c.chat)c.voice=m.on===true;
     else if(m.t==='c'&&c.chat){
@@ -1032,10 +1083,11 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,t
       c.said++;spoken.set(c.address,used+1);
       // The time is also the message's own number, so no two are the same.
       const line=[Math.max(Date.now(),(said.at(-1)?.[0]||0)+1),cleanName(m.name),text,...c.chatBadge?[c.chatBadge]:[]];
+      if(c.number)whose.set(line,c.number);
       said.push(line);if(said.length>CHAT.keep)said.shift();
       const data=frame(JSON.stringify({t:'c',s:line}));
-      for(const o of clients)if(o.chat&&o!==c)write(o,data);
-      send(c,{t:'c',s:line,me:1});
+      for(const o of clients)if(o.chat&&o!==c)if(o.staff)send(o,{t:'c',s:inChat(line,o)});else write(o,data);
+      send(c,{t:'c',s:inChat(line,c),me:1});
     }
     else if(m.t==='season'&&c.room&&!c.room.town&&!c.room.tour&&hostOf(c.room)===c.id&&(m.snow===true)!==c.room.snow){c.room.snow=m.snow===true;all(c.room,{t:'season',snow:c.room.snow})}
   }
@@ -1093,7 +1145,7 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,t
     socket.on('data',chunk=>read(c,chunk));
     socket.on('end',()=>socket.end());
     socket.on('close',()=>{
-      clients.delete(c);if(c.chatBadge)live.unbadge(c.page,c.id);leave(c);
+      clients.delete(c);if(c.chatBadge)live.unbadge(c.page,c.id);live.unperson(c.page,c.id);leave(c);
       const n=addresses.get(address)-1;if(n>0)addresses.set(address,n);else addresses.delete(address);
     });
     if(head.length)read(c,head);
@@ -1123,7 +1175,7 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,t
       const {user,system}=process.cpuUsage(used);used=process.cpuUsage();minute={cpu:Math.round((user+system)/600000),aizture:Math.round(late.max/1e6)};late.reset();
     }
     if(beat%300===0)konti.tenMinutes();
-    if(beat%1800===0){konti.hour();page.files?.touch()}
+    if(beat%1800===0){konti.hour();numbers.hour();page.files?.touch()}
     if(beat%5===0){spoken.clear();for(const c of clients)c.said=0}
     for(const c of clients){
       c.count=0;

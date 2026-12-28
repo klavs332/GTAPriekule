@@ -148,13 +148,13 @@ export function quickest(){
   return Math.min(now,before);
  };
 }
-export function network({badge,state,onPlayers,onSeason,onNotice,onErrand,onAlone=()=>{},onRace=()=>{},onLost=()=>{}}){
+export function network({badge,es,state,onPlayers,onSeason,onNotice,onErrand,onAlone=()=>{},onRace=()=>{},onLost=()=>{}}){
  const players=new Map();
  const sent=[]; // [when, x, z] of the last own poses: they come back with those of the others and tell how long the way is
  let ahead=null,trip=null,socket=null,me=0,host=0,room='',title='',town=false,doing=0,wanted=null,offset=null,clock=quickest(),retry=0,timer=0;
  const available=typeof location!=='undefined'&&/^https?:$/.test(location.protocol);
  const send=message=>{if(socket?.readyState===1&&socket.bufferedAmount<20000)socket.send(JSON.stringify(message))};
- const add=([id,name,kind,look,d,badge])=>players.set(id,{id,name,kind,...badgeLook(badge)&&{badge},doing:DOING[d]?d:0,...seen(look),trail:trail(),seen:performance.now()});
+ const add=([id,name,kind,look,d,badge,number])=>players.set(id,{id,name,kind,...badgeLook(badge)&&{badge},...number&&{number},doing:DOING[d]?d:0,...seen(look),trail:trail(),seen:performance.now()});
  function changed(){listAt=-Infinity;onPlayers([...players.values()],{me,host,room,title,town:!!me&&town,online:!!me&&!town})}
  function forget(){if(me)onLost(!wanted);players.clear();me=host=0;offset=trip=null;sent.length=0;clock=quickest();changed()}
  /** The clocks hide the quickest way of the messages, there and back: the own pose is thought to be from `at`, but the page knows better.
@@ -192,7 +192,7 @@ export function network({badge,state,onPlayers,onSeason,onNotice,onErrand,onAlon
   clearTimeout(timer);
   const s=socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
   s.onopen=()=>{
-   const join=ticket=>{if(socket===s&&wanted)send({t:'join',...wanted,ticket})};
+   const join=ticket=>{if(socket===s&&wanted)send({t:'join',...wanted,ticket,es:es?.()})};
    const proof=badge?.();if(proof)proof.then(join);else join();
   };
   s.onmessage=e=>{if(s===socket){let m;try{m=JSON.parse(e.data)}catch{return}receive(m)}};
