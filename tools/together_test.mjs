@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:'src',contents:"export {specs} from './specs.js';export {gripOn} from './dynamics.js';export {CLAY,lanes,vecpilsTrees} from './vecpils.js';export {berm} from './cushion.js';export {beside,closeTo} from './ligo.js';export {surface,wheelGround,blocked,closest} from './town.js';export {race,circuits} from './rivals.js';export {courses,courseGroups,straights,straightNear,nudge,gridOf,groupRace,meeting,meetSpot} from './together.js';export {sharedTree,SLOW} from './drag.js';export {career} from './career.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
+const out=await build({stdin:{resolveDir:'src',contents:"export {specs} from './specs.js';export {gripOn} from './dynamics.js';export {CLAY,lanes,vecpilsTrees} from './vecpils.js';export {berm} from './cushion.js';export {beside,closeTo} from './ligo.js';export {surface,wheelGround,blocked,closest} from './town.js';export {race,circuits} from './rivals.js';export {courses,courseGroups,straights,straightNear,nudge,gridOf,groupRace,meeting,meetSpot} from './together.js';export {crew,pickBots} from './group-bots.js';export {sharedTree,SLOW} from './drag.js';export {career} from './career.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const G=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 test('Every course has a free place for all eight',()=>{
  for(const r of G.courses){
@@ -192,6 +192,29 @@ test('Only track races use the garage, including the fitted 4Motion. The server 
  assert.ok($('meetGo').disabled);m.enter();assert.equal(t.sent.length,1);
  m.hear({t:'rn',r:'ligo5',no:10,by:2,name:'A',drive:'AWD',in:[1,2],pick:true,cars:['s4','tt'],left:15000});
  m.lost();assert.equal(t.panel,'');
+});
+test('Drivers of the computer all come home, also from the middle of the way, and at Līgo each takes the Joker',()=>{
+ for(const [id,metres] of [['velta',0],['velta',900],['vecpils',1200],['ligo5',0]]){
+  const r=G.courses.find(r=>r.id===id),grid=G.gridOf(r),home=[];let t=0,poses=null;
+  const list=G.pickBots(4,G.specs.golf,{alike:!!r.solid}).map(([name,kind,color],k)=>{const i=metres?r.first+(metres-k*12)/2:0,[x,z]=r.track[i];return {id:k+10,name,kind,color,metres:metres&&metres-k*12,speed:metres?8:0,place:metres?{x,z,dir:r.heading(i)}:grid[k+1]}});
+  const c=G.crew({route:r,list,spec:G.specs.golf,startAt:0,now:()=>t,send:o=>{if(o.f)home.push(o.f);else poses=o.p}});
+  while(home.length<4&&t<6e5){t+=10;c.step(null)}
+  c.stop();assert.equal(home.length,4,id);for(const [,s] of home)assert.ok((r.length-metres)/s<45&&(r.length-metres)/s>8,id+' '+s);
+  assert.equal(poses.length,4);if(r.joker)assert.ok(poses.every(p=>p[9]===1));
+ }
+});
+test('Whoever invites may let the computer fill the grid, and the page named by the server drives',()=>{
+ const t=table([]),{m,$}=t;m.open('velta');assert.equal($('meetFills').kids.length,4);
+ $('meetFills').kids[1].onclick();$('meetInvite').onclick();assert.deepEqual(t.sent.at(-1),{t:'rn',r:'velta',fill:4});
+ m.hear({t:'rn',r:'velta',no:5,by:1,name:'Es',in:[1],fill:4,left:20000});assert.match($('meetTitle').textContent,/ar datoru 4/);
+ assert.ok(m.enter());assert.deepEqual(t.sent.at(-1),{t:'rg',no:5});
+ m.hear({t:'rs',r:'velta',no:5,left:5000,n:performance.now()+5000,in:[[1,'Es','golf']],bots:[7,8,9],wheel:1});
+ const {cars}=t.sent.at(-1);assert.equal(cars.length,3);assert.equal(t.race.race.others().length,3);
+ assert.deepEqual(t.race.race.field.filter(d=>!d.me).map(d=>d.name).sort(),cars.map(c=>c[0]).sort());
+ // Another page goes on with them: they are no longer driven here.
+ m.hear({t:'rb',no:5,wheel:2});assert.equal(t.race.race.others().length,0);
+ m.hear({t:'rb',no:5,n:1,p:[[8,0,0,0,9,0,0,0,120,0]]});assert.equal(t.race.race.field.find(d=>d.id===8).metres,120);
+ m.lost();
 });
 test('From the challenge beside another car over the stake to the money and another go',()=>{
  const real=performance.now,at={t:1000};performance.now=()=>at.t;

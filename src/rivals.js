@@ -782,4 +782,4 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
  }
  return s;
 }
-export {pilot,racingLine,tune,bases,body};
+export {pilot,racingLine,tune,bases,body,follow};

@@ -493,12 +493,12 @@ body.filming #tour{display:none}
 #prompt{position:absolute;left:50%;bottom:31%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:12px 20px;font-size:17px;background:var(--glass);box-shadow:inset 0 0 0 1px #ff7a45aa;border-radius:4px;white-space:nowrap}
 #meetCall{position:absolute;left:50%;top:calc(var(--pad) + 64px);transform:translateX(-50%);display:flex;align-items:center;gap:14px;max-width:min(92vw,680px);padding:8px 8px 8px 16px;border-radius:6px;background:#221f1df2;box-shadow:inset 0 0 0 1px #f0b7d299,0 6px 24px #0106;pointer-events:auto}
 #meetCall b{font-weight:600;font-size:15px;line-height:1.3}#meetGo{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}#meetNo{min-height:44px;padding:0 14px;margin-left:-6px}#meetGo:disabled{opacity:1;background:none;color:#d0d0d2}#meetGo.keyless kbd{display:none}
-#meetClass{margin:16px 0 12px}
-#meetDrives{grid-template-columns:repeat(3,minmax(0,1fr))}
-#meetDrives button{padding:10px 4px;justify-items:center;text-align:center}
-#meetDrives b{font-size:20px;letter-spacing:1px}
-#meetDrives span{font-size:12px}
-#meet #meetHint,#racePick p{font-size:14px;line-height:1.45;color:#dcdcde;margin:10px 0 14px}
+#meetClass,#meetFill{margin:16px 0 12px}
+#meetDrives{grid-template-columns:repeat(3,minmax(0,1fr))}#meetFills{grid-template-columns:repeat(4,minmax(0,1fr))}
+#meetDrives button,#meetFills button{padding:10px 4px;justify-items:center;text-align:center}
+#meetDrives b,#meetFills b{font-size:20px;letter-spacing:1px}
+#meetDrives span,#meetFills span{font-size:12px}
+#meet #meetHint,#meet #fillHint,#racePick p{font-size:14px;line-height:1.45;color:#dcdcde;margin:10px 0 14px}
 #racePick{width:min(92vw,510px)}
 #racePick .head{margin-bottom:8px;align-items:center}
 #pickClock{white-space:nowrap;color:var(--gold);font:italic 700 28px Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
@@ -516,7 +516,7 @@ body.filming #tour{display:none}
 /* The map stays in sight while he looks through the courses, where there is room for it. */
 @media(min-height:600px){#meetMap{position:sticky;top:-26px;z-index:1;box-shadow:0 0 0 1px #ffffff1c,0 8px 14px #201d1c}}
 #goMeet{width:100%;min-height:46px;font-weight:600;margin:0 0 14px}
-#meet .actions{position:sticky;bottom:-26px;margin:0 -26px -26px;padding:14px 26px 26px;background:#201d1c}
+#meet .actions{position:sticky;z-index:2;bottom:-26px;margin:0 -26px -26px;padding:14px 26px 26px;background:#201d1c}
 @media(max-height:480px) and (min-width:661px){#meetCall{top:var(--pad);left:auto;right:76px;transform:none;max-width:calc(100vw - 326px)}}
 @media(max-width:660px){#meetCall{top:108px;width:max-content;flex-wrap:wrap;padding-left:12px;gap:8px}#meetCall b{font-size:14px}#meetGo{flex:1;justify-content:center}#meetNo{margin:0}}
 #prompt:hover{background:#312c2aee}
