@@ -5,6 +5,21 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.524',date:'28.12.2026.',title:'Pretinieku AI ir pārstrādāts un daudz spēcīgāks',changes:[
+  ['Pretinieku AI ir pārstrādāts',
+   'Uzmanies: pretinieki tagad ir daudz spēcīgāki, un uzvarēt ir grūtāk nekā iepriekš',
+   'Viņi ātrāk startē, vēlāk bremzē un ātrāk brauc līkumos un pa granti',
+   'Viņi brauc tavā aizvējā, uzbrūk pa iekšpusi vai ārpusi un izmanto katru tavu kļūdu',
+   'Ja apdzen viņus pa ārmalu, nākamajā līkumā gaidi atbildi pa iekšmalu',
+   'Katram ir savs raksturs: Klāvs un Tomass uzbrūk, Barons sargā vietu, Gatis gaida tavu kļūdu'],
+  ['Bosi un dueļi',
+   'Jau uzvarēts boss atkārtotā cīņā vairs netaupās un vasarā brauc, cik labi vien māk',
+   'Duelī pretinieks retāk atstāj iekšpusi vaļā un reaģē uz tavu bremzēšanu un viltus pagriezieniem',
+   'Ja duelī apstājies, viņš tevi uzreiz apdzen'],
+  ['Arī tev',
+   'Cita auto aizvējā tu ātrāk uzņem ātrumu']
+ ],numbers:[['Testa braucējs uzvar','9 no 16','2 no 16']],
+ tip:'turies pretiniekam cieši aiz muguras un apdzen tieši pirms līkuma. Ja ir par grūtu, iestatījumos izvēlies “Viegli”.'},
  {version:'0.523',date:'28.12.2026.',title:'Pumpura iela 5 m plata',changes:[
   ['Pumpura iela ir platāka',
    'Pumpura iela tagad ir tikpat plata kā ceļš uz jauno tiltu, un tajā var samainīties divi auto']
