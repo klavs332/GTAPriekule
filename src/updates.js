@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.525',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.524',date:'28.12.2026.',title:'Pretinieku AI ir pārstrādāts un daudz spēcīgāks',changes:[
   ['Pretinieku AI ir pārstrādāts',
    'Uzmanies: pretinieki tagad ir daudz spēcīgāki, un uzvarēt ir grūtāk nekā iepriekš',
