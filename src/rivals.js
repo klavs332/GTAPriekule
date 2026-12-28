@@ -460,7 +460,7 @@ const heavyOf=spec=>clamp((spec.mass.kg-1500)/1000,0,1); // a van or a G63 sways
 /** How fast each point may be taken, looking back from the corners to brake in time. */
 function limits(route,line,spec,driver,snow,random){
  // Past four fifths of the grip more courage mostly ends on the grass, so the boldest gain only a little there.
- const n=line.x.length,v=new Float64Array(n),dare=snow?driver.pace:Math.min(driver.pace,.8+(driver.pace-.8)*.4),on=rough=>holds(spec,route,snow,rough)*dare*(spec.drive==='front'?.88:1),mu=on(route.loose); // front drive pushes wide
+ const n=line.x.length,v=new Float64Array(n),dare=snow?driver.pace:Math.min(driver.pace,.8+(driver.pace-.8)*.4),on=rough=>holds(spec,route,snow,rough)*dare*(spec.drive!=='front'?1:spec.coupling&&!snow&&!rough?.92:.88),mu=on(route.loose); // front drive pushes wide, on dry asphalt less so with the rear wheels driven as well
  const {rough}=route,soft=rough&&on(true),under=i=>rough?.[i]?soft:mu; // where the ground changes on the way, every point has its own
  const [knee,over]=route.loose?[38,.6]:[spec.drive==='front'?28:32,snow?.5:.8]; // m/s from which a bend is a fast sweep, and how much of the rest he dares
  let miss=1,inside=false;
@@ -470,8 +470,9 @@ function limits(route,line,spec,driver,snow,random){
   if(corner&&!inside)miss=1-driver.slip*(random()*1.5-.25);
   inside=corner;
   // In a fast sweep there is no time to correct anything, so there he leaves himself more.
-  const fast=Math.sqrt(under(i)*G/Math.max(k,.0008));
-  v[i]=Math.min(62,fast>knee?knee+(fast-knee)*over:fast)*(corner?miss:1);
+  // On gravel that begins sooner: a car that slides there at 110 km/h is on the grass before it grips again.
+  const fast=Math.sqrt(under(i)*G/Math.max(k,.0008)),dirty=rough?.[i]&&!snow,from=dirty?24:knee;
+  v[i]=Math.min(62,fast>from?from+(fast-from)*(dirty?.4:over):fast)*(corner?miss:1);
  }
  // Tyres that already corner have less left for braking.
  // On the brakes even a careful driver dares more than in a bend: in a straight line the car holds itself. A player stops a Golf with .8 g. A heavy one (the G63) sways, so it gets more room.
