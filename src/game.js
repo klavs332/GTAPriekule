@@ -92,6 +92,7 @@ import {entering} from './puddles.js';
 import {plash} from './puddle-sound.js';
 import {life} from './life.js';
 import {viewpoint,views,sections,sectionStart} from './compare.js';
+import {discord} from './discord.js';
 const $=id=>document.getElementById(id);
 /** Writes only what has changed: the same words anew may still make the browser lay out the line, and these come in every frame. */
 const setText=(id,text)=>write($(id),text);
@@ -1114,6 +1115,7 @@ async function run(){
   $('scooterRide').textContent=car.kind==='vespa'?'Atgriezties savā auto':'Braukt ar Vespa';
   panel('account');accountPanel.open()
  };
+ $('goSaves').insertAdjacentHTML('afterend',discord());$('lobby').insertAdjacentHTML('beforeend',discord('Atrodi, ar ko braukt, mūsu Discord'));
  $('goSaves').onclick=()=>{showSaves();panel('saves')};
  // Playing together. The address of the page doubles as the invitation.
  let invited=roomCode(new URLSearchParams(location.search).get('istaba'));

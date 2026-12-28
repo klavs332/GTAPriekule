@@ -17,6 +17,7 @@ import {padActions,padFree,padShare} from './pad-binds.js';
 import {keyBinds} from './key-binds.js';
 import {gonka,trials} from './ligo.js';
 import {installed,pcGear} from './install.js';
+import {discord} from './discord.js';
 const SKIP='priekule.uzreiz',TAB='priekule.lapa',QUIET=700,EVERY=10000,LIGHT=.8; // LIGHT: of the bar, when the town begins
 const $=id=>document.getElementById(id),online=/^https?:$/.test(globalThis.location?.protocol);
 const esc=text=>String(text??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -124,6 +125,7 @@ export function startPage(facts){
     <div class="profileLinks">
      <button data-tab="konts" id="startWho">${icon('person')}Konts</button>
      <button data-tab="saves">${icon('save')}Saglabātās spēles</button>
+     ${discord()}
     </div>
    </header>
    <div class="startPrep"><div id="startHow" role="status"><span></span><span></span></div><div id="startBar"><i></i></div></div>

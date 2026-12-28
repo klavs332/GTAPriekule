@@ -18,6 +18,13 @@
  min-height:44px;background:#090807ee;padding:.52em .95em;border-left:.22em solid var(--fire);border-radius:0
 }
 .profileLinks svg{width:1.13em;height:1.13em;color:var(--fire)}
+:is(#menu,#front) .profileLinks .discord{
+ display:grid;place-items:center;box-sizing:border-box;min-width:44px;padding:0 .6em;transform:skew(-10deg);
+ color:#fff;background:#090807ee;border-left:4px solid #5865f2;font-size:clamp(14px,1.65vw,32px)
+}
+.profileLinks .discord svg{width:1.45em;height:1.45em;color:inherit;transform:skew(10deg)}
+:is(#menu,#front) .profileLinks .discord:is(:hover,:focus-visible,.aim){background:#5865f2}
+#lobby .discord{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;margin-top:14px;padding:0 12px;border-radius:4px;background:#5865f2;color:#fff;font-weight:600;text-decoration:none}
 :is(#menu,#front) .profileLinks button:is(:hover,:focus-visible,.aim){color:var(--fire);box-shadow:inset 0 -3px var(--fire)}
 #accountState{font:700 .8em Barlow;text-transform:none;color:#e0d7ca}
 #accountState:empty{display:none}
