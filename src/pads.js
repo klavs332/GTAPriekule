@@ -4,7 +4,7 @@ const none=[],EVERY=6;let rest=0,asked;
 export function pads(){
  const ask=navigator.getGamepads;
  if(rest>0&&ask===asked){rest--;return none}
- asked=ask;const all=navigator.getGamepads?.()||none;
+ asked=ask;rest=0;const all=navigator.getGamepads?.()||none;
  for(const p of all)if(p)return all;
  rest=EVERY-1;return none;
 }

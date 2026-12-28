@@ -17,5 +17,5 @@ test('Without a gamepad the browser is asked in every third frame, and one that 
  list=[null];assert.ok(a.poll().lost,'unplugged: seen at once');
 });
 test('Another list, as a test puts there, counts at once',()=>{
- list=[];pads();pads();navigator.getGamepads=()=>[pad];assert.deepEqual(pads(),[pad]);
+ list=[];pads();pads();navigator.getGamepads=()=>[pad];for(let i=0;i<4;i++)assert.deepEqual(pads(),[pad]);
 });
