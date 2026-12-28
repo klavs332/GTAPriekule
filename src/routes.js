@@ -182,7 +182,7 @@ function lay(plan,list){
 export const streets=graph();
 let every=null,open=null,lost=null; // every road, those that are among them, and the last two stretches between which there was no way
 /** Over the asphalt in front of the old station, from the gravel lane behind it to Raiņa iela, both ways along it. Only for wayTo(): it is no road, so no race goes here. */
-const yard=[[[424.9,-455.8],[438.5,-468]],[[438.5,-468],[443.09,-494.79]],[[438.5,-468],[453.18,-490.14]]];
+const yard=[[[424.3,-454.73],[438.5,-468]],[[438.5,-468],[443.09,-494.79]],[[438.5,-468],[453.18,-490.14]]];
 function everyRoad(){
  const all=graph(true,true),at=p=>{const k=key(p);if(!all.has(k))all.set(k,{p,to:[]});return all.get(k)};
  for(const [p,q] of yard){const a=at(p),b=at(q),cost=1.6*Math.hypot(p[0]-q[0],p[1]-q[1]);a.to.push([b,cost,5]);b.to.push([a,cost,5])}
