@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.472',date:'28.12.2026.',title:'RWD auto nullē griežas ap priekšējo asi arī no ripošanas',changes:[
+  ['Nulles ap priekšējo asi',
+   'Visi aizmugures piedziņas auto uz asfalta met šauru nulli, un priekša paliek gandrīz uz vietas',
+   'Tas sanāk arī no ripošanas, ne tikai no vietas',
+   'Turi gāzi un stūri līdz galam, un auto pats ievelkas nullē']
+ ],numbers:[['BMW E46','19 m','2,2 m'],['BMW M4','28 m','2,0 m']],
+ tip:'ieripo laukumā ar 20 km/h un turi W un D.'},
  {version:'0.471',date:'28.12.2026.',title:'Telefons pamana nokavētos kadrus arī vienmērīgajā ritmā',changes:[
   ['Gludāka braukšana telefonā',
    'Ja telefons rāda vienmērīgus 30 vai 60 kadrus un daži tomēr kavējas, spēle to tagad pamana un nedaudz samazina bildes asumu',
