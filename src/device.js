@@ -17,6 +17,7 @@ export const calm=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-m
 export const apple=touch&&typeof navigator!=='undefined'&&!/Android/.test(navigator.userAgent);
 // An iPhone that fell before the town took less memory gets another try, hence the other name.
 const KEY='priekule-grafika',POOR='priekule-grafika-atra'+(apple?'-2':''),DAY=864e5,WEEK=7*DAY;
+const SIMPLE='priekule-grafika-vienkarsa-lidz';
 const TRIED='priekule-grafika-atra-meginats'; // when a phone last left the cheapest graphics early, or died, see `climb`
 /** What to write down for a phone that was too slow or has died, `last` is what was written before. The first time it only has the cheapest graphics for a day. */
 export const fallAt=(last,now)=>now-last<3*WEEK?now:now-WEEK+DAY;
@@ -115,7 +116,7 @@ export const below=(name,ios=apple)=>name==='hd'?(ios?'viegla':'videja'):ORDER[O
 export const plusFor=({query='',touch=false,choice=''})=>!touch&&(override(query)||choice)==='ultraplus';
 // HD keeps the light town on iOS and the medium one on Android. No automatic upgrades.
 export const hdFor=({query='',touch=false,choice=''})=>touch&&!override(query,touch)&&choice==='hd';
-/** Only what is needed to drive, see `basic`. Nobody gets it without asking. */
+/** Only what is needed to drive, see `basic`. */
 export const basicFor=({query='',choice=''})=>(override(query)||(choice==='vienkarsa'?'vienkarss':''))==='vienkarss';
 export const nameOf=({level,poor,ultra,plus,hd,basic})=>basic?'vienkarsa':hd?'hd':level==='full'?plus?'ultraplus':ultra?'ultra':'pilna':level==='medium'?'videja':poor?'atra':'viegla';
 
@@ -125,6 +126,7 @@ const nav=typeof navigator==='undefined'?{}:navigator;
 const forced=!!override(query,touch);
 function decide(){
  const now=Date.now(),device={query,touch,consoleMode:xbox,agent:nav.userAgent,memory:nav.deviceMemory,cores:nav.hardwareConcurrency,now,choice:(touch?phoneChoice:graphicsChoice).value,card:cardName};
+ if(apple&&!forced&&!device.choice&&tooSlowAt(SIMPLE)>now)device.choice='vienkarsa';
  const level=levelFor({...device,slow:touch?Math.max(tooSlowAt(),tooSlowAt(POOR)):tooSlowAt(LONG),slower:Math.max(tooSlowAt(LONGER),touch?0:tooSlowAt(LONGEST))});
  return {level,hd:hdFor(device),plus:plusFor(device),basic:basicFor(device),thrifty:thriftyFor({...device,level}),poor:poorFor({...device,level,slow:tooSlowAt(touch?POOR:LONGEST)}),ultra:ultraFor({query,level,choice:graphicsChoice.value,slow:tooSlowAt(),now,card:cardName})};
 }
@@ -179,13 +181,26 @@ function watchCrash(){
   me=sessionStorage.getItem(ME);if(!me)sessionStorage.setItem(ME,me=String(Math.random()));
   mark=localStorage.getItem(MARK);
  }catch{return}
+ let autoFast=false;
  let left=false; // on its way out a page may still say that it is seen
- const live=()=>{beat=Date.now();if(!left)try{localStorage.setItem(MARK,JSON.stringify([me,beat,driving?1:0]))}catch{}},rest=()=>{try{localStorage.removeItem(MARK)}catch{}};
+ const live=()=>{beat=Date.now();if(!left)try{localStorage.setItem(MARK,JSON.stringify([me,beat,driving?1:0,autoFast]))}catch{}},rest=()=>{try{localStorage.removeItem(MARK)}catch{}};
  if(!touch){if(!forced&&crashedFrom(mark,me,now)&&stepDown())decided=decide()}
  else{
   const what=phoneDied(mark,me,now,tooSlowAt(STRIKE));
   try{if(what==='strike')localStorage.setItem(STRIKE,now);else if(what)localStorage.removeItem(STRIKE)}catch{}
-  if(what==='died'){diedIn=JSON.parse(mark)[2]?'braucot':'ielādējoties';if(phoneFallback())decided=decide()}
+  if(what==='died'){
+   const [,,started,wasAutoFast]=JSON.parse(mark);
+   diedIn=started?'braucot':'ielādējoties';
+   // Only after Auto itself failed at the fast level. A manual selection or a link always wins.
+   if(wasAutoFast&&apple&&!forced&&!phoneChoice.value){
+    try{
+     localStorage.setItem(SIMPLE,now+DAY);
+     decided=decide();
+     if(decided.basic)localStorage.setItem(FELL,'vienkarsa');
+    }catch{}
+   }else if(!wasAutoFast&&phoneFallback())decided=decide();
+  }
+  autoFast=apple&&!forced&&!phoneChoice.value&&decided.poor&&!decided.basic;
  }
  const see=()=>document.hidden?rest():live();
  see();setInterval(()=>{if(document.hidden)beat=Date.now();else live()},BEAT);

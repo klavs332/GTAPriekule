@@ -6,7 +6,8 @@ import {light,touch} from './device.js';
 
 const SOURCES=/^src\/(?:buildings|landmarks|props|verges|flats|centre-blocks|shops|yards|liepajas-yards|ground)\.js$/;
 /** Metres past the end of the haze: from there a shape is fetched, and somewhat farther it is let go. `SMALL` bytes are not worth the way. */
-export const FETCH=360,LEAVE=560,SMALL=6000;
+// On a phone, start a little under three seconds ahead at 200 km/h. Keep a wider margin for tall silhouettes.
+export const FETCH=touch?160:360,LEAVE=touch?260:560,SMALL=6000;
 const MOVED=16,AT_ONCE=6,LET_GO=24; // no more than so many go in one frame
 const store=a=>a.isInterleavedBufferAttribute?a.data:a;
 /** Everything of a shape that has numbers, each once. */
@@ -18,6 +19,7 @@ export function paging(scene,{haze=()=>scene.fog.far,save=bytes=>new Blob(bytes)
  function add(top){
   if(!SOURCES.test(top.userData.source)||top.name==='Pils tornītis')return; // the tower keeps its shape to fall apart
   const ground=/ground\.js$/.test(top.userData.source);
+  const tall=touch&&/^src\/(?:landmarks|buildings|flats|shops)\.js$/.test(top.userData.source);
   top.traverse(o=>{
    const g=o.geometry;
    // The tiles of the ground come and go by themselves, see ground.js.
@@ -27,7 +29,14 @@ export function paging(scene,{haze=()=>scene.fog.far,save=bytes=>new Blob(bytes)
    const own=parts(g);if(own.some(a=>!a.array?.length)||own.reduce((n,a)=>n+a.array.byteLength,0)<SMALL)return;
    if(!g.boundingSphere)g.computeBoundingSphere();o.updateWorldMatrix(true,false);
    const ball=g.boundingSphere.clone().applyMatrix4(o.matrixWorld);
-   const p={o,g,parts:own,versions:own.map(a=>a.version),x:ball.center.x,z:ball.center.z,r:ball.radius,mask:o.layers.mask,blob:null,away:false,coming:false,shared:false};
+   // hazeEnd() lets tall buildings show beyond the fog. Only extend their margin, never the fog itself.
+   let extra=0;
+   if(tall){
+    if(!g.boundingBox)g.computeBoundingBox();
+    const box=g.boundingBox.clone().applyMatrix4(o.matrixWorld);
+    extra=Math.max(0,Math.min(200,(box.max.y-box.min.y)*10+12-FETCH));
+   }
+   const p={o,g,parts:own,versions:own.map(a=>a.version),x:ball.center.x,z:ball.center.z,r:ball.radius+extra,mask:o.layers.mask,blob:null,away:false,coming:false,shared:false};
    for(const a of own){const other=owner.get(a);if(other)other.shared=p.shared=true;else owner.set(a,p)}
    known.set(g,p);list.push(p);
   });

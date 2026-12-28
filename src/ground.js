@@ -39,7 +39,7 @@ import {shops as lots,kings,spot} from './places.js';
 import {RAIN} from './night.js';
 import {winter,december} from './season.js';
 import {groundSnow,groundSnowDeclare,groundSnowNormal,iceGloss} from './frost.js';
-import {light,medium,poor,frugal,ultra,plus,pick,touch} from './device.js';
+import {light,medium,poor,frugal,ultra,plus,pick,touch,hd} from './device.js';
 import {chippings,blocks,glint,CHIPPINGS} from './road-relief.js';
 import {soak,groundWater} from './rain.js';
 import {grass as blades,ditchGrass,lawnColour,lawnBare,clumps} from './grass.js';
@@ -57,7 +57,7 @@ import bunka from '../data/materials/bunka.jpg';
 import south from '../data/materials/gramzda.jpg';
 import east from '../data/materials/vainode.jpg';
 import west from '../data/materials/priekule_rietumi.jpg';
-import {onPhoto,photoStep,photoWide,joinPhotos} from './extent.js';
+import {onPhoto,photoStep,photoWide,photoSheet} from './extent.js';
 const W=160,kingsBounds=aabb(kings.lot);
 const hasDitch=(x,z)=>getz.x>=x&&getz.x<x+W&&getz.z>=z&&getz.z<z+W;
 const key=(x,z)=>1000*x+z;
@@ -168,14 +168,35 @@ const grass={water:'#5a969e',forest:'#69853d',wood:'#77924a',park:'#96b958',gras
 export const groundMaps={};
 const uniforms=winter?ultra?{grit:{value:chippings()},clumps:{value:clumps()}}:{}:{grit:{value:ultra?chippings():aggregate()},clumps:{value:clumps()},stones:{value:gravelStones()}};
 const load=async url=>new T.TextureLoader().loadAsync(await asset(url));
+async function aerial(){
+ const parts=Object.entries({west,north,town:photo,east,south,bunka,purmsati});
+ if(!touch){
+  const pictures=await Promise.all(parts.map(([,url])=>load(url)));
+  const sheet=photoSheet(ultra?1:pick(poor?.3:.42,.6,.66));
+  parts.forEach(([name],i)=>sheet[name](pictures[i].image));
+  const tex=new T.Texture(sheet.canvas);tex.needsUpdate=true;return tex;
+ }
+ // Only the broad colour of the land comes from the survey. Avoid keeping seven decoded photos at once.
+ const sheet=photoSheet(poor?.2:hd?.32:.24);
+ for(const [name,url] of parts){
+  const {image}=await load(url);
+  sheet[name](image);
+  image.removeAttribute('src');
+ }
+ return new T.CanvasTexture(sheet.canvas);
+}
 let maps;
 export const ready=()=>maps??=Promise.all(Object.entries({asphalt,lawn,cobble,dirt,photo}).map(async ([name,url])=>{
-  const tex=await load(url);
+  const tex=name==='photo'?await aerial():await load(url);
+  // The repeated square surfaces have no lettering. Leave the HD detail and the road markings alone.
+  if(touch&&light&&!hd&&name!=='photo'&&tex.image.width>512){
+   const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*tex.image.height/tex.image.width);
+   const g=c.getContext('2d',{alpha:false});g.imageSmoothingQuality='high';
+   g.drawImage(tex.image,0,0,c.width,c.height);tex.image=c;
+  }
   tex.wrapS=tex.wrapT=name==='photo'?T.ClampToEdgeWrapping:T.RepeatWrapping;
   // A point of the photograph is over two metres of lawn there: seen from the side it is no sharper with more looks at it.
   tex.anisotropy=name==='photo'?pick(poor?1:2,frugal?1:2,4):pick(poor?2:4,frugal?2:4,4,8);
-  // At one pixel a metre the view from the air would take 180 MB, so only the strongest computers get that.
-  if(name==='photo')tex.image=joinPhotos(tex.image,...(await Promise.all([north,west,east,south,bunka,purmsati].map(load))).map(t=>t.image),ultra?1:pick(poor?.3:.42,.6,.66));
   uniforms[name]=groundMaps[name]={value:handOver(tex)};
   // The blocks get their edges from a second picture. Both go into one texture.
   if(name==='cobble'&&ultra&&!winter)uniforms.cobble.value=blocks(tex.image,(await load(cobbleHeight)).image);
@@ -731,7 +752,8 @@ const MASK=320,lawns=!light&&!medium&&!winter;
 /** Paints a tile at once. */
 export const surface=(...a)=>whole(painting(...a));
 function whole(work){for(;;){const {done,value}=work.next();if(done)return value}}
-const sizeOf=high=>high?pick(768,1024,1536,2048):pick(192,256,320);
+const detailSize=touch&&!hd?pick(poor?512:576,768,1536):pick(768,1024,1536,2048);
+const sizeOf=high=>high?detailSize:pick(192,256,320);
 /** The same a part at a time, so that no single frame waits for all of it. With a `pen` it is only written down, see ground-painter.js. */
 function*painting(X,Z,high,stamp,pen=null,res=sizeOf(high)){
  const x=X*W,z=Z*W,canvas=pen?null:document.createElement('canvas');
@@ -1089,7 +1111,7 @@ function*painting(X,Z,high,stamp,pen=null,res=sizeOf(high)){
  if(pen)return null;
  const tex=new T.CanvasTexture(canvas);tex.anisotropy=pick(2,4,6,8);
  // The graphics card has it then, and the canvas of a detailed tile takes as much room again.
- if(high)tex.onUpdate=()=>{tex.onUpdate=null;canvas.width=canvas.height=0};
+ if(high||touch&&!lawns)tex.onUpdate=()=>{tex.onUpdate=null;canvas.width=canvas.height=0};
  return tex;
 }
 let roadOverlay;
