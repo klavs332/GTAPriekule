@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {isXbox} from '../src/xbox.js';
 import {cardHelp,graphicsKinds,isIOS17} from '../src/graphics-choice.js';
 import {gameContext,drawsAgain,pictureBack} from '../src/webgl.js';
-import {basicFor,below,builtIn,hdFor,fallAt,newerPhone,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,noCard,setAside,oldCard,poorFor,plusFor,slowWatch,wellWatch,strongCard,thriftyFor,ultraFor,weakCard} from '../src/device.js';
+import {basicFor,below,builtIn,hdFor,fallAt,newerPhone,onceADay,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,noCard,setAside,oldCard,poorFor,plusFor,slowWatch,wellWatch,strongCard,thriftyFor,ultraFor,weakCard} from '../src/device.js';
 const android={touch:true,agent:'Mozilla/5.0 (Linux; Android 10; K) Chrome/140',memory:8,cores:8,now:1e12};
 test('an ordinary Android phone gets the middle level',()=>{
  assert.equal(levelFor(android),'medium');assert.equal(levelFor({...android,memory:4}),'medium');
@@ -198,3 +198,8 @@ test('only the middle level of a computer with a built-in card is drawn the chea
  assert(thriftyFor({level:'medium',card}));for(const level of ['light','full'])assert(!thriftyFor({level,card}));
  assert(!thriftyFor({level:'medium',card:strong}));assert(!thriftyFor({level:'medium',touch:true,card}));
  assert(thriftyFor({level:'medium',query:'?videjs&iebuveta',card:strong}))});
+test('what only the player can change is told once a day, each thing on its own',()=>{
+ const kept={},was=globalThis.localStorage;Object.defineProperty(globalThis,'localStorage',{configurable:true,writable:true,value:{getItem:k=>kept[k]??null,setItem(k,v){kept[k]=String(v)}}});
+ try{const now=1.8e12,hour=36e5;assert(onceADay('a',now));assert(!onceADay('a',now+hour));assert(onceADay('b',now+hour));assert(onceADay('a',now+25*hour))}
+ finally{Object.defineProperty(globalThis,'localStorage',{configurable:true,writable:true,value:was})}
+ assert(onceADay('a'),'also where nothing can be kept')});
