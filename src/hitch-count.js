@@ -59,6 +59,8 @@ export function hitchCount({clock=()=>performance.now()}={}){
  return {
   get seconds(){return time/1000},
   get card(){return card},
+  /** The milliseconds of the game's own work in a usual frame. */
+  get work(){let ms=0;for(let i=1;i<names.length;i++)ms+=usual[i];return ms},
   /** The name of the card is asked here, while loading: later the question itself could hold a frame up. */
   attach(renderer){
    info=renderer?.info||null;programs=info?.programs?.length||0;textures=info?.memory.textures||0;

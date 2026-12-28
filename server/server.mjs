@@ -189,14 +189,15 @@ export function hitchSums(folder,{clock=()=>Date.now()}={}){
       if(!Number.isFinite(s)||s<1||s>HITCH.seconds||!whole(n,s*400)||!Array.isArray(h)||h.length!==HITCH.columns||!h.every(v=>whole(v,n))||h.reduce((a,b)=>a+b,0)!==n)return false;
       if(!Array.isArray(c)||c.length>24||!c.every(r=>Array.isArray(r)&&r.length===4&&typeof r[0]==='string'&&/^[\p{Ll}\p{Lu}\d .,-]{1,60}$/u.test(r[0])&&whole(r[1],n)&&whole(r[2],ms)&&whole(r[3],ms)))return false;
       if(!Array.isArray(p)||p.length>12||!p.every(r=>Array.isArray(r)&&r.length===4&&Number.isInteger(r[0])&&Number.isInteger(r[1])&&validPosition(r[0],r[1])&&whole(r[2],n)&&whole(r[3],ms)))return false;
-      // The game's own milliseconds, and the picture when it was sent: how sharp, how far one sees and whether every second frame is left out, in per cent.
-      const {j=0,b=[]}=m,told=Array.isArray(b)&&b.length===3;if(!whole(j,ms*2)||!Array.isArray(b)||b.length&&!told||!b.every(v=>whole(v,100)))return false;
+      // The game's own milliseconds, and the picture when it was sent, in per cent: how sharp, how far one sees, whether every second frame is left out,
+      // and in newer versions whether the device itself shows only 30 and whether the player has chosen that.
+      const {j=0,b=[]}=m,told=Array.isArray(b)&&(b.length===3||b.length===5);if(!whole(j,ms*2)||!Array.isArray(b)||b.length&&!told||!b.every(v=>whole(v,100)))return false;
       const row={diena:day(),versija:m.versija,grafika:m.grafika,telefons:!!m.telefons,ziema:!!m.ziema,parluks:browserOf(agent),lapas:0,s:0,n:0,h:Array(HITCH.columns).fill(0),c:new Map(),p:new Map(),k:new Map()},key=keyOf(row);
       const old=rows.get(key)||row;
       old.lapas++;old.s=Math.round((old.s+s)*10)/10;old.n+=n;h.forEach((v,i)=>{old.h[i]+=v});
       for(const [name,...sums] of c)add(old.c,name,HITCH.names,sums,true);
       for(const [x,z,...sums] of p)add(old.p,x+','+z,HITCH.places,sums);
-      add(old.k,cardFamily(m.karte),HITCH.cards,[s,...[1,2].map(i=>c.reduce((a,r)=>r[0]===COVER?a:a+r[i],0)),...told?[s,j,...b.map(v=>v*s)]:[0,0,0,0,0]]);
+      add(old.k,cardFamily(m.karte),HITCH.cards,[s,...[1,2].map(i=>c.reduce((a,r)=>r[0]===COVER?a:a+r[i],0)),...told?[s,j,...[0,1,2,3,4].map(i=>(b[i]||0)*s)]:Array(7).fill(0)]);
       rows.delete(key);rows.set(key,old); // the oldest are the first to go
       const past=new Date(clock()-HITCH.days*864e5).toISOString().slice(0,10);
       for(const [k,r] of rows)if(r.diena<past||rows.size>HITCH.rows)rows.delete(k);

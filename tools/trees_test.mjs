@@ -56,6 +56,8 @@ test('No camera misses a tree it can see, and one looking ahead leaves out those
  const trees=Array.from({length:2500},()=>[dice()*900-450,dice()*900-450,5+dice()*22]),trunks=trees.map(()=>({}));
  const scene=new T.Scene(),update=vegetation(scene,trees,trunks),renderer={getRenderTarget:()=>null,domElement:{width:800,height:450}};
  const meshes=scene.children.filter(m=>m.isInstancedMesh),camera=new T.PerspectiveCamera(51,16/9,.05,705),mirror=new T.PerspectiveCamera(40,2,.1,700);
+ // A list for every kind would be a draw of its own in every frame, for a few pictures of two triangles each.
+ const pictured=new Set();assert.equal(meshes.filter(m=>m.plate).length,3);
  const frustum=new T.Frustum(),matrix=new T.Matrix4(),at=new T.Vector3(),size=new T.Vector3(),turn=new T.Quaternion(),ball=new T.Sphere(),counts=new Map();
  /** Draws one view as three.js does and looks for trees it left out. */
  function look(camera,what){
@@ -68,6 +70,7 @@ test('No camera misses a tree it can see, and one looking ahead leaves out those
   }
   for(const {tree} of trunks)if(tree.generation)for(let k=0;k<tree.count;k+=2){
    const m=tree.drawn[k],i=tree.drawn[k+1];if(i<counts.get(m)||tree.drawn[k].group.generation!==tree.generation)continue;
+   if(m.plate){assert.equal(m.plate.array[i*2],tree.type);assert.ok(m.plate.array[i*2+1]>0);pictured.add(tree.type)}
    m.getMatrixAt(i,matrix);matrix.decompose(at,turn,size);
    // A ball that is surely inside the crown, and the whole trunk when it lies.
    for(const h of [.1,.5,.9]){ball.center.set(0,h,0).applyMatrix4(matrix);ball.radius=.23*Math.min(size.x,size.z);assert.ok(!frustum.intersectsSphere(ball),what+': a tree is missing')}
@@ -88,6 +91,7 @@ test('No camera misses a tree it can see, and one looking ahead leaves out those
   mirror.position.copy(camera.position);mirror.rotation.set(0,-dir+Math.PI,0,'YXZ');
   look(mirror,'mirror '+i);look(camera,'view '+i);
  }
+ assert.ok(pictured.size>8,'each distant tree shows a picture of its own kind');
  // Standing still and looking on, the lists settle within a few frames. Also after a jump ahead, where the old wedge still holds the view.
  camera.fov=51;camera.aspect=16/9;x=0;z=200;
  for(const turn of [0,0,1.5,3,4.5]){

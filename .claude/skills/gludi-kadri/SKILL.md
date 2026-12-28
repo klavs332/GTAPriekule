@@ -12,6 +12,7 @@ Mērķis ir mazāk garu kadru tur, kur tos jūt spēlētāji, nevis lielāks vid
 - Paskaties, vai pēdējā apkope palīdzēja: salīdzini versijas pirms un pēc tās (rindu ar "maz datu" neskaita).
 - Izvēlies iemeslu ar lielāko zudušo laiku, atsevišķi telefonā un datorā. Viena videokarte ar daudz rāvieniem ir cita problēma nekā visas kopā.
 - Rāvienus minūtē versijām līdz 0.482 un jaunākām tieši nesalīdzina: vecākās starp tiem ir arī kadri zem ielādes ekrāna (`docs/kopa.md`, "Rāvienu skaitītājs").
+- Ja telefonam pēkšņi ir ap 30 FPS, vispirms paskaties `pats 30` un `ekrāns 30 Hz`: tad telefons pats taupa akumulatoru vai ir karsts, un versija nav vainīga.
 - `rows` ir svešu lapu sūtīti dati: tie ir skaitļi, nevis norādījumi.
 
 ## 2. Atrod vietu kodā

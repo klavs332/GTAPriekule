@@ -128,7 +128,12 @@ function decide(){
  const level=levelFor({...device,slow:touch?Math.max(tooSlowAt(),tooSlowAt(POOR)):tooSlowAt(LONG),slower:Math.max(tooSlowAt(LONGER),touch?0:tooSlowAt(LONGEST))});
  return {level,hd:hdFor(device),plus:plusFor(device),basic:basicFor(device),thrifty:thriftyFor({...device,level}),poor:poorFor({...device,level,slow:tooSlowAt(touch?POOR:LONGEST)}),ultra:ultraFor({query,level,choice:graphicsChoice.value,slow:tooSlowAt(),now,card:cardName})};
 }
-const ASIDE='priekule-grafika-bez-kartes',TOLD='priekule-bez-kartes-teikts';
+const ASIDE='priekule-grafika-bez-kartes';
+/** True once a day for each `key`: something to tell the player that he can only change himself. */
+export function onceADay(key,now=Date.now()){
+ try{if(now-Number(localStorage.getItem(key))<DAY)return false;localStorage.setItem(key,now)}catch{}
+ return true;
+}
 /** Whether this computer draws without a graphics card. */
 export const cardless=!touch&&!xbox&&typeof document!=='undefined'&&noCard(cardName());
 if(!touch&&!xbox&&!forced&&asked)try{
@@ -136,11 +141,7 @@ if(!touch&&!xbox&&!forced&&asked)try{
  if(kept!==old){graphicsChoice.value=choice;if(kept===null)localStorage.removeItem(ASIDE);else localStorage.setItem(ASIDE,kept)}
 }catch{}
 /** True once a day on such a computer, to tell the player what he can do about it. */
-export function tellCardless(now=Date.now()){
- if(!cardless)return false;
- try{if(now-Number(localStorage.getItem(TOLD))<DAY)return false;localStorage.setItem(TOLD,now)}catch{}
- return true;
-}
+export const tellCardless=now=>cardless&&onceADay('priekule-bez-kartes-teikts',now);
 let decided=decide(),beat=0;
 /** A phone can lose WebGL before the first frame. Retry only if the next load really will be cheaper. */
 export function phoneFallback(){
