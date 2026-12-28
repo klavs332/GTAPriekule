@@ -142,7 +142,7 @@ export function account({storage,close,flush,reload,changed,say,ask=post,availab
   return !moved()&&me?.token===token&&!conflict&&a.status===200&&a.allowed===true;
  }
  return {available,enter,leave,choose,push,check,here:copy,
-  privateDrive:()=>may('privatie'),
+  scooter:()=>may('vespa'),
   /** Whether this account may change the physics, see fizika.js. */
   physics:()=>may('fizika'),
   // A single socket may redeem this badge. Its ticket cannot read or change the save.

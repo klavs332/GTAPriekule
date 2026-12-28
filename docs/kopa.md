@@ -239,6 +239,10 @@ Izlaidējs pārkopē četrus noteiktus failus. Sadalītajai spēlei pilnas lapas
 
 Lielajā kartē spēlētāju vārdus un vietas zīmē atsevišķā slānī ik pēc 100 ms (`live` failā `src/map.js`). Tur rāda visus, no kuriem pienāk pozīcijas, arī ārpus 3D skata. Ielas pārzīmē tikai tad, kad mainās kartes skats.
 
-## Vespa un Škoda Fabia kopīgajā spēlē
+## Vespa kopīgajā spēlē
 
-Serveris pārbauda konta sesiju un to, vai konta atslēga ir sarakstā `privateDrivers`. Pirms braukšanas izvēles to pārbauda arī viena spēlētāja režīmā. Istabā tiesības piesaista savienojumam ar vienreizēju biļeti, pārbauda, mainot transportlīdzekli, un brauciena laikā. Pārējie redz izvēlēto transportlīdzekli. Piekļuve nav atkarīga no vārda, zīmes vai saglabātā progresa. Konta e-pasta piederību spēle nepārbauda.
+Serveris pārbauda konta sesiju un to, vai konta atslēga ir sarakstā `scooterRiders`. Pirms braukšanas izvēles to pārbauda arī viena spēlētāja režīmā. Istabā tiesības piesaista savienojumam ar vienreizēju biļeti, pārbauda, mainot transportlīdzekli, un brauciena laikā. Pārējie redz braucēju un motorolleri. Piekļuve nav atkarīga no vārda, zīmes vai saglabātā progresa. Konta e-pasta piederību spēle nepārbauda.
+
+## Škoda Fabia kopīgajā spēlē
+
+Ar Fabia istabā var pievienoties arī viesi un brauciena laikā var pārslēgties uz to. Serverī `canDrive` to atļauj brīvajai braukšanai. Sacīkšu un līderu tabulas auto sarakstā `KINDS` tā neietilpst.

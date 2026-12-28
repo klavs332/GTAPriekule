@@ -61,6 +61,10 @@ Civic pie Gata var nopirkt Stage 2 kopā ar trūkstošajām detaļām. Programma
 
 Placī “Ziemeļu vārti” pēc uzvaras pār Gati var nopirkt Eclipse GSX (11 500 €), Impreza WRX STI GC8 (13 900 €) un Corvette Z06 C5 (25 900 €). C5 darbnīcā “H.G.” var uzlikt sporta sadaleni par 1800 €.
 
-## Privātie braucamie
+## Privātais motorolleris
 
-Vespa un Škoda Fabia I ir pieejamas tiem pašiem diviem kontiem. Brīvajā braukšanā apstājies un pauzē atver **Konts**. Tur vari izvēlēties **Braukt ar Vespa**, **Braukt ar Škoda Fabia** vai **Atgriezties savā auto**. Abi braucamie ir ārpus garāžas, tos nevar nopirkt vai pārdot. Ielādējot spēli no jauna, brauc ar iepriekš saglabāto auto.
+Ar Vespa var braukt divi konti. Brīvajā braukšanā apstājies un pauzē atver **Konts → Braukt ar Vespa**. Turpat var atgriezties savā auto. Vespa neaizņem garāžas vietu, to nevar nopirkt vai pārdot. Ielādējot spēli no jauna, brauc ar iepriekš saglabāto auto.
+
+## Škoda Fabia brīvajā braukšanā
+
+Visi spēlētāji, arī viesi, var bez maksas braukt ar Škoda Fabia I. Apstājies un izvēlies **Pauze → Vēl → Braukt ar Škoda Fabia**. Turpat spied **Atgriezties savā auto**. Fabia neaizņem garāžas vietu, nepiedalās sacīkstēs un nemaina saglabāto auto.
