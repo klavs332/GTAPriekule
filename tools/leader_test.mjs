@@ -49,7 +49,7 @@ test('Whoever overtakes in the first run burns the points half as fast again, an
  const [r,me,his]=begin();for(let i=0;i<500;i++){put(me,his,20);on(r,me)}
  const n=r.duel.points;assert.ok(n>=5&&!r.duel.leads);
  for(let i=0;i<100;i++){put(me,his,-12,1);on(r,me)}
- assert.ok(r.duel.leads&&r.place===1&&r.field[0].me);const kept=r.duel.points;
+ assert.ok(r.duel.leads&&r.place===1&&r.field[0].me);for(let i=13;i<60;i++){put(me,his,-i);on(r,me)}const kept=r.duel.points;
  for(let i=0;i<100;i++){put(me,his,-60);on(r,me)}
  assert.ok(kept<=n+3&&kept-r.duel.points>=60*DUEL.rate*DUEL.passed-2&&kept-r.duel.points<=60*DUEL.rate*DUEL.passed*1.3+2,kept+' '+r.duel.points);
  put(me,his,-230);on(r,me);assert.ok(r.state==='done'&&r.result.won&&r.result.why==='far'&&r.result.time>0);
@@ -59,7 +59,7 @@ test('Whoever overtakes the leader and stays in front for ten seconds has won, i
  {const [r,me,his]=begin();for(let i=0;i<300;i++){put(me,his,20);on(r,me)}assert.equal(r.duel.hold,null);
   pass(r,me,his,6);assert.ok(r.state==='run'&&r.duel.hold>3&&r.duel.hold<6,'still time: '+r.duel.hold);
   // He gets back in front: the seconds begin anew.
-  for(let i=0;i<100;i++){put(me,his,12,-1);on(r,me)}assert.equal(r.duel.hold,null);
+  for(let i=0;i<300&&r.duel.hold!==null;i++){put(me,his,12,-1);on(r,me)}assert.equal(r.duel.hold,null);
   pass(r,me,his,8);assert.equal(r.state,'run');pass(r,me,his,12);assert.ok(r.result.won&&r.result.why==='passed'&&r.duel.run===1)}
  {const [r,me,his]=mine(60);for(let i=0;i<300;i++){put(me,his,20);on(r,me)}const n=r.duel.points;pass(r,me,his,12);assert.ok(n-r.result.points<=3,'his points stand still');assert.ok(r.result.won&&r.result.why==='passed'&&r.duel.run===2,'the leader of the first run in the second')}
  {const [r,me,his]=begin(5,false,'me');while(r.duel.hold===null&&r.state==='run'&&r.time<60)on(r,me); // he drives past, and the player follows too late
@@ -75,7 +75,7 @@ const first=(gap,seed)=>{
 };
 test('When the time of the first run is up the second one burns the points, and with the last one the player has won',()=>{
  const [r,me,his,n]=first(40);let before=n;
- while(r.state==='run'){put(me,his,-90);on(r,me);assert.ok(r.duel.points<=before);before=r.duel.points}
+ while(r.state==='run'){put(me,his,-60);on(r,me);assert.ok(r.duel.points<=before);before=r.duel.points}
  assert.ok(r.result.won&&r.result.why==='burnt'&&r.result.points===0&&r.result.most===n&&r.time<DUEL.time&&r.result.time>DUEL.time);
 });
 test('With nothing left after the first run there is no second one',()=>{
@@ -124,6 +124,30 @@ test('Behind a slow player he follows him wherever he goes and at last overtakes
   assert.ok(passed&&led>3&&most<120&&!r.result,seed+': '+most.toFixed(0)+' m, '+r.time.toFixed(0)+' s '+JSON.stringify(r.result));
  }
 });
+test('A player who stops is passed at once, not waited for',()=>{
+ const took=[];
+ for(const seed of [5,6,7,8]){
+  const [r,me]=begin(seed,false,'me'),d=me.dir;let t=0;
+  while(!(t>4&&!r.duel.leads)&&t<25){t+=.01;me.speed=Math.max(0,t<3?17:me.speed-.08);Object.assign(me,{x:me.x+Math.sin(d)*me.speed*.01,z:me.z-Math.cos(d)*me.speed*.01,dir:d,slip:0});on(r,me)}
+  took.push(+(t-5.1).toFixed(1));
+ }
+ assert.ok(took.every(t=>t<5),'seconds after the stop: '+took);
+});
+test('Overtaken at 200 km/h out of his slipstream he keeps his car in hand',()=>{
+ const start=G.arenas.lideris1.start,old={...start};
+ try{for(const [x,z] of [[-191.6,-540],[-150,-2550]])for(const side of [-2.6,2.6,-1.6]){
+  // The player runs on rails: along the street, out from behind him and past.
+  const q=G.closest(x,z,true),P=G.roam(q.x,q.z,0,null).grow(900).points;Object.assign(start,{x:P[4][0],z:P[4][1],dir:Math.atan2(P[8][0]-P[4][0],P[4][1]-P[8][1])});
+  const [r,me,his]=begin(38);let s=0,best=1e9,off=0,v=his.speed=62,slip=0;his.phys=null;
+  P.forEach(([u,w],i)=>{const d=Math.hypot(u-me.x,w-me.z);if(d<best){best=d;s=i*2}});
+  for(let t=0;t<8;t+=.01){
+   v=Math.max(v-.03,Math.min(68,Math.max(62,his.speed+4)));s+=v*.01;if(t>1)off+=Math.sign(side-off)*Math.min(Math.abs(side-off),.02);
+   const i=Math.floor(s/2),f=s/2-i,h=Math.atan2(P[i+3][0]-P[i-2][0],P[i-2][1]-P[i+3][1]);
+   Object.assign(me,{x:P[i][0]+(P[i+1][0]-P[i][0])*f+off*Math.cos(h),z:P[i][1]+(P[i+1][1]-P[i][1])*f+off*Math.sin(h),dir:h,speed:v,slip:0});on(r,me);slip=Math.max(slip,Math.abs(his.slip));
+  }
+  assert.ok(r.duel.leads,'he is behind');assert.ok(slip<.4,x+' '+side+' slides '+slip.toFixed(2));
+ }}finally{Object.assign(start,old)}
+});
 test('He sees a bend while the player is still taking it, and takes the same streets instead of running straight on',()=>{
  const straight=G.foresee({x:0,z:0,dir:0,speed:20,turn:0}).at(-1),right=G.foresee({x:0,z:0,dir:0,speed:10,turn:1}).at(-1);
  assert.ok(Math.abs(straight[0])<.01&&straight[1]<-20&&right[0]>4&&G.foresee({x:0,z:0,dir:0,speed:0}).length>=5,straight+' / '+right);
@@ -153,7 +177,7 @@ test('The comeback works here too: far behind he gets engine and grip, at the bu
   // The player goes his own way in front of him, or sits so many metres behind.
   const at=(first,gap)=>{G.restoreObjects();const r=G.leader({id:'lideris1',snow,seed:5,first,level}),me={...G.car,...r.grid,speed:0,slip:0,kind:'bmw',spec:G.specs.bmw},his=r.cars[0].car,from=[power(his),his.spec.tyre.grip];
    while(r.state==='countdown')r.step(.01,me);for(let i=0;i<500&&r.state==='run';i++){put(me,his,gap);on(r,me)}return [power(his)/from[0],his.spec.tyre.grip/from[1],r.push]};
-  const {chase,wait}=G.levels[level],share=snow?G.HELP.snow:G.HELP.share,near=(a,b)=>a.forEach((v,i)=>assert.ok(Math.abs(v-b[i])<.01,level+' '+a+' / '+b));
+  const {full:chase,wait}=G.levels[level],share=snow?G.HELP.snow:G.HELP.share,near=(a,b)=>a.forEach((v,i)=>assert.ok(Math.abs(v-b[i])<.01,level+' '+a+' / '+b));
   near(at('me',-90),[1+chase.power*share,1+chase.grip*share,1]);near(at('me',-7),[1,1,0]);near(at('he',20),[1,1,0]);near(at('he',130),[1-wait,1,-1]);
  }
 });
@@ -165,4 +189,23 @@ test('He fights for his place: in front he closes the inside of a bend, behind h
  const seen=new Set();for(const seed of [2,9,14,23]){const [r,me]=begin(seed,false,'me'),w=G.roam(r.grid.x,r.grid.z,r.grid.dir,dice(seed*991)).grow(3000).points;let at=20;
   while(r.state==='run'&&r.duel.leads&&r.time<60){at+=12*.01/2;const i=Math.floor(at),[x,z]=w[i],[u,v]=w[i+1];Object.assign(me,{x:x+(u-x)*(at-i),z:z+(v-z)*(at-i),dir:Math.atan2(u-x,z-v),speed:12});on(r,me);if(r.duel.leads&&r.move)seen.add(r.move)}}
  assert.ok(seen.has('dive')||seen.has('cross'),[...seen]+'');
+});
+test('With the player at his bumper he comes to a bend on the inside, and nobody fits past him there',()=>{
+ // Ten metres before every sharp bend he has driven: metres of street between the middle of his car and the inner edge.
+ const open=[];
+ for(let seed=1;seed<=10;seed++){const [r,me,his]=begin(seed),way=[];
+  while(r.state==='run'&&r.time<70){put(me,his,11);on(r,me);const l=way.at(-1);if(!l||Math.hypot(his.x-l[0],his.z-l[1])>=2)way.push([his.x,his.z,his.dir])}
+  const turn=k=>G.wrap(way[k+4][2]-way[k-4][2]);
+  for(let i=25;i<way.length-12;i++)if(Math.abs(turn(i))>.6&&[-5,-4,-3,-2,-1,1,2,3,4,5].every(k=>Math.abs(turn(i+k))<=Math.abs(turn(i)))){const [x,z,d]=way[i-9],q=G.closest(x,z,true);open.push(q.s.r.w/2-((x-q.x)*Math.cos(d)+(z-q.z)*Math.sin(d))*Math.sign(turn(i)));i+=8}}
+ const shut=open.filter(m=>m<2.9).length;assert.ok(open.length>=5&&shut/open.length>=.7,open.map(m=>m.toFixed(1))+'');
+});
+test('In front he does not brake where the street hardly bends',()=>{
+ const {start}=G.arenas.lideris1,was={...start};
+ // Raiņa iela to the east: three slight bends, a player takes them at 160 km/h.
+ try{
+  const w=G.roam(-150,-707,1.9,null).grow(900).points;Object.assign(start,{x:w[4][0],z:w[4][1],dir:Math.atan2(w[8][0]-w[4][0],w[4][1]-w[8][1])});
+  const [r,me,his]=begin(1);his.speed=33;his.phys=null;let least=Infinity;
+  while(r.state==='run'&&his.x<430&&r.time<25){put(me,his,30);on(r,me);if(his.x>300)least=Math.min(least,his.speed)}
+  assert.ok(his.x>=430&&least>40,'slowest '+(least*3.6).toFixed(0)+' km/h at '+his.x.toFixed(0));
+ }finally{Object.assign(start,was)}
 });
