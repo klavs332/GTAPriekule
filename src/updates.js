@@ -5,6 +5,22 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.537',date:'29.12.2026.',title:'Sacīkstēs R strādā tikai zem 10 km/h, Gludāks drags un vēl 2 jaunumi',changes:[
+  ['Sacīkstēs R strādā tikai zem 10 km/h',
+   'Ja izlidoji no trases, vispirms nobremzē un tad spied R',
+   'Brīvajā braukšanā R strādā kā līdz šim'],
+  ['Sadaļas ar LB un RB',
+   'Krāsotavā, HG darbnīcā un auto placī ar pults LB un RB pārslēdz sadaļas',
+   'Diskiem ar LT un RT pārslēdz Dizainu, Krāsu, Izmēru un Iznesumu',
+   'Līderu tabulā LB un RB maina trasi, bosa ekrānā ved pie nākamā bosa'],
+  ['Grafikas iestatījumi',
+   'Kokiem, ēnām, tekstūrām, lietum, peļķēm un vēl vienpadsmit lietām tagad var izvēlēties savu kvalitāti',
+   'Kokiem atsevišķi maina detaļas, tālumu un ēnas',
+   'Izvēles ir iestatījumos pie “Grafika”, sadaļā “Pielāgot sīkāk”, un arī sākuma lapā'],
+  ['Gludāks drags un braukšana',
+   'Dragā telefonam un datoram ir mazāk lieka darba, tāpēc josla ar apgriezieniem kustas vienmērīgāk',
+   'Arī parastā braukšanā pārlūks katrā kadrā dara mazāk']
+ ],tip:'ja spēle bremzē, vispirms samazini attēla asumu un koku tālumu.'},
  {version:'0.536',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
