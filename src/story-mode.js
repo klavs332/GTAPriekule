@@ -5,16 +5,13 @@ import {spoken} from './voices.js';
 import {getz} from './ditch.js';
 import {storyRoute} from './routes.js';
 import {tanks} from './tuning.js';
-import {light,touch} from './device.js';
+import {touch} from './device.js';
 // The beginning of the game on the screen. What happens when is in story.js, the race itself is
 // one of career-mode.js. game.js calls step() while driving, paint() with every frame.
 const $=id=>document.getElementById(id);
 export const OPENING=['tomasa-leciens','pie-gaismas','getza-logs'],DITCH='gravis',MORNING='atlikums',PAID='atlikums-golfs'; // acted instead of the talk, see film/
 const ditch=(()=>{let best=Infinity,at=0;storyRoute.track.forEach(([x,z],i)=>{const d=(x-getz.x)**2+(z-getz.z)**2;if(d<best){best=d;at=i}});return storyRoute.length-(at-storyRoute.first)*2})(); // metres from it to the finish
 const ring={x:drop.x,z:drop.z,address:drop.name,p:Array.from({length:20},(_,k)=>[drop.x+drop.r*Math.sin(k*.31416),drop.z-drop.r*Math.cos(k*.31416)])};
-
-/** Two sets with their actors at once are too much for the memory of an iPhone. Then only the first is built while the game loads. */
-export const ONE_BY_ONE=light&&touch;
 
 /** `host`: {mode, world, map, sound, film, notify, metres, place, spawn, panel, chosen, describe, tip, ended}. `describe` gives the name of a car and what it can do. `ended` tells whether the guide goes on from here. */
 export function storyMode(host){
@@ -45,22 +42,24 @@ export function storyMode(host){
  const filming=()=>!!host.film?.active;
  /** The scene at the window. Whether he saw all of it or not, the race is next. */
  function show(){
-  const list=OPENING.filter(name=>host.film?.ready(name));if(s.act!==0||!list.length)return;
+  const list=touch&&host.film?.ready(OPENING[0])?[...OPENING]:OPENING.filter(name=>host.film?.ready(name));if(s.act!==0||!list.length)return;
   const over=skipped=>{while(s.line)s.next();if(!skipped)world.sit(true)};
   const next=()=>{
    const name=list.shift();
-   host.film.play(name,{done(skipped){
+   function done(skipped,shown){
     if(!s)return;
-    mode.life.saw(name);if(list.length)return next();
-    // What a small phone had no room for beside the first scene is built now, behind a black picture. If that fails, they talk.
-    if(ONE_BY_ONE&&name!==OPENING.at(-1))return host.film.act([OPENING.at(-1)],(left,shown)=>{if(!s||!shown)return;mode.life.saw(OPENING.at(-1));over(left)});
-    over(skipped);
-   }});
+    if(shown)mode.life.saw(name);
+    if(list.length)return next();
+    if(shown)over(skipped); // otherwise keep the dialogue at the window
+   }
+   if(host.film.ready(name))host.film.play(name,{done:skipped=>done(skipped,true)});
+   else host.film.act([name],done);
   };
   next();
  }
  /** What he sees from the wreck. It ends in black, and the morning after comes out of that. */
  function lie(){
+  if(touch)return host.act?.([DITCH],(_,shown)=>{if(shown)s?.pass()},true);
   if(host.film?.ready(DITCH))host.film.play(DITCH,{done(){if(s){mode.life.saw(DITCH);s.pass()}}});
  }
  function next(){

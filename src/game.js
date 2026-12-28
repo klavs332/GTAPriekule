@@ -63,7 +63,7 @@ import {bendNote} from './bend-note.js';
 import {placePanel,inbox} from './place-panel.js';
 import {parsePlace} from './place-report.js';
 import {carsIn,lookIn,storyIn,FIRST,STARTERS,TOLD,collection} from './career.js';
-import {ONE_BY_ONE,storyMode,OPENING,DITCH} from './story-mode.js';
+import {storyMode,OPENING,DITCH} from './story-mode.js';
 const BEGINNING=new Set([...OPENING,DITCH]); // these have the Getz and the place of the first race around them
 const oldWorkshopScene='hades-garage'; // links and saved replays from before the rename
 /** The acted scenes in the order of the story. */
@@ -484,10 +484,10 @@ async function run(){
  mixer({sound,music,read,save,quiet:()=>!!paused});
  // A phone counts the end of a touch as a click, not its beginning, and only a click may start music.
  window.addEventListener('click',wakeSound,{capture:true});
- // The acted scenes, see film/player.js. A weak phone keeps the talk instead.
+ // The acted scenes, see film/player.js. Keep the dialogue if a scene cannot load.
  const filmed=sceneWatch(storage,document);
  const cover=loadingAgain($,()=>world.near&&!world.changing);
- const noFilms=poor&&(touch||xbox)||world.basicView; // weak phones and the Xbox have no memory for them
+ const noFilms=poor&&xbox||world.basicView;
  const film=films({cover,world,sound,$,read,save,fits:!noFilms,floor:groundHeight,golf:()=>world.peer('rival-spainis'),vehicle:()=>({kind:car.kind,look:looks(car.kind)}),
   at:()=>({x:car.x,z:car.z,dir:car.dir,speed:0}),
   put(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:p.speed||0,steer:0,slip:0,turn:0,spin:0,spinRear:0,gas:0,braking:false,locked:false,phys:null})}});
@@ -1576,8 +1576,8 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
  nameless=net.available&&!reel&&!isName(read('name'));unsteered=touch&&(!steer.way||steer.way==='svere');
  if((act===0||reel)&&location.hash.length<=1){
    world.draw(0,surface().type,null,0,0,mode.others()); // the Golf stands on the grid
-   // The jump shares Tomass's meshes and textures with the starting grid. Phones still omit the yard and the ditch.
-   const reels=reel?[reel]:!touch?[...OPENING,DITCH]:filmed.begin()?['tomasa-leciens',...ONE_BY_ONE?[]:['getza-logs']]:[];
+   // Phones build the next set only after the previous scene has ended.
+   const reels=noFilms?[]:reel?[reel]:!touch?[...OPENING,DITCH]:filmed.begin()?[OPENING[0]]:[];
    // Without its scene the story is told in words, so the town does not wait long for one.
    for(const name of reels)await within(film.prepare(name),30000);
  }
