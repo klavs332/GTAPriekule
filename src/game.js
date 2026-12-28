@@ -1050,7 +1050,7 @@ async function run(){
    place(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});world.reset(false)},
    spawn(){spawn(places[0]);world.reset(true)},
    // A weak phone needs seconds for the shaders of another car, and the picture is black for less than half a one.
-   veil(){if(!noFilms||world.basicView||loading||!world.changing)return;world.hasten(()=>cover.still);cover.jump('Sagatavo auto…','',8000)},
+   veil(){if(!poor||!touch&&!xbox||world.basicView||loading||film.active||!world.changing)return;world.hasten(()=>cover.still);cover.jump('Sagatavo auto…','',8000)},
    chosen(id){save('car',id);net.car(id);showGarage()},
    describe(id){const {name,detail}=garage.find(g=>g.id===id);return {name,facts:detail}},tip:id=>guide.tip(id),ended:()=>guide.first()});
  const occupied=()=>loading||story.active||film.active||race||mode.racing||mode.trying||mode.testing||mode.scene||mode.chasing||mode.choosing||mode.parked;
