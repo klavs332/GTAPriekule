@@ -120,7 +120,7 @@ export function entering(at=puddleAt,ground=footing){
   const deep=m=>{let most=0;for(const s of [-.72,.72]){const x=c.x+f*m*way-g*s,z=c.z+g*m*way+f*s,d=at(x,z,wet);if(d>most&&ground(x,z)<2)most=d}return most};
   const now=deep(1.3);
   if(inside){if(now<.12)inside=false;return null}
-  if(now<.45||since<.9)return null;
+  if(now<.45||since<1.2)return null;
   inside=true;let m=1.8;told.deep=now;
   for(;m<9.3;m+=.75){const d=deep(m);if(d<.12)break;told.deep=Math.max(told.deep,d)}
   // One after the other they are less of a surprise.

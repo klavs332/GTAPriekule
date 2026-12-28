@@ -1,22 +1,37 @@
-// A car runs into a puddle: the slap of the tyres and a sheet of water to either side, once for the front wheels and once
-// for the rear ones. Worked out from the noise that audio.js keeps, so there is no recording to load.
-const clamp=v=>Math.min(1,Math.max(0,v)),rand=(a,b)=>a+Math.random()*(b-a);
-function rush(ctx,out,noise,t,{type='bandpass',from,to,q=.7,rise=.008,hold=0,fall,level,pan=0}){
- const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain(),end=t+rise+hold+fall,side=pan&&ctx.createStereoPanner?.();
- s.buffer=noise;s.loop=true;f.type=type;f.Q.value=q;
- f.frequency.setValueAtTime(from,t);f.frequency.exponentialRampToValueAtTime(to,end);
- g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(level,t+rise);g.gain.setValueAtTime(level,t+rise+hold);g.gain.exponentialRampToValueAtTime(.0001,end);
- s.connect(f).connect(g);
- if(side){side.pan.value=pan;g.connect(side).connect(out)}else g.connect(out);
- s.start(t,rand(0,2));s.stop(end+.02);
+// A car runs into a puddle, after the way a real one sounds: the first thing is a burst of high tones as the tyres break the
+// surface, then the thrown water fills in below it, and all of it sinks for a second. It is noise in six bands, each with a
+// curve of its own, so there is no recording to load.
+const clamp=v=>Math.min(1,Math.max(0,v));
+const TIMES=[0,.03,.06,.1,.16,.24,.34,.46,.6,.8,1,1.25,1.5];
+/** Middle of each band in hertz, and its level in decibels at TIMES. */
+const BANDS=[
+ [270,[-17,-11,-5,-1,-1,-3,-4,-4,-3,-4,-7,-10,-12]],
+ [640,[3,-5,-4,0,2,2,2,1,-2,-6,-9,-12,-12]],
+ [1270,[-4,-3,3,0,-2,-1,1,2,1,-2,-5,-8,-10]],
+ [2550,[-11,-2,-5,-7,-7,-8,-8,-6,-7,-9,-14,-21,-32]],
+ [5100,[-13,-10,-14,-15,-18,-22,-22,-18,-16,-15,-16,-23,-35]],
+ [10400,[-15,-10,-18,-23,-27,-29,-28,-27,-29,-32,-37,-44,-51]]
+];
+const spatters=new WeakMap();
+/** Two seconds of noise that is a little uneven, as water in the air is, different in either ear. */
+function spatter(ctx){
+ let b=spatters.get(ctx);if(b)return b;
+ const rate=ctx.sampleRate,n=rate*2,step=Math.round(rate*.004);b=ctx.createBuffer(2,n,rate);
+ for(let c=0;c<2;c++){const d=b.getChannelData(c);let a=1,next=1;for(let i=0;i<n;i++){if(i%step===0){a=next;next=.55+.9*Math.random()}d[i]=(Math.random()*2-1)*(a+(next-a)*(i%step)/step)}}
+ spatters.set(ctx,b);return b;
 }
 /** `v` m/s, `deep` 0..1, `long` metres of water. `dull` is heard through closed windows. */
-export function plash(ctx,out,noise,time,v,deep,long,dull=false){
- const fast=clamp(v/26),hit=Math.max(.02,deep*(.14+.86*fast**1.2)),high=dull?.45:1;
- for(const [at,share] of [[0,1],[Math.min(.5,2.6/v),.5]]){
-  const t=time+at,k=hit*share;
-  rush(ctx,out,noise,t,{type:'lowpass',from:520,to:180,fall:.13,level:.75*k});
-  for(const pan of [-.55,.55])rush(ctx,out,noise,t+rand(0,.012),{from:(1500+1500*fast)*high,to:750*high,q:.5,rise:.02,hold:Math.min(.25,long/v*.4),fall:.28+.3*fast,level:.62*k,pan});
-  if(!dull)rush(ctx,out,noise,t+.03,{type:'highpass',from:4200,to:6500,rise:.04,fall:.3+.35*fast,level:.16*k});
- }
+export function plash(ctx,out,time,v,deep,long=4,dull=false){
+ const fast=clamp(v/26),hit=deep*(.22+.78*fast)*.42,lasts=(.62+.38*fast)*(.85+.04*Math.min(8,long)),src=ctx.createBufferSource();
+ src.buffer=spatter(ctx);src.loop=true;let end=time;
+ BANDS.forEach(([hz,levels],k)=>{
+  if(dull&&k>3)return;
+  // Slow wheels hardly break the water: less of the top.
+  const add=-(1-fast)*Math.max(0,k-2)*3-(dull?k*4:0),f=ctx.createBiquadFilter(),g=ctx.createGain();
+  f.type='bandpass';f.frequency.value=hz;f.Q.value=1.4;g.gain.setValueAtTime(0,time);
+  levels.forEach((db,i)=>{const at=time+.008+TIMES[i]*(i>3?lasts:1),l=hit*10**((db+add)/20);i?g.gain.exponentialRampToValueAtTime(l,at):g.gain.linearRampToValueAtTime(l,at)});
+  const stop=time+.008+1.5*lasts+.3;g.gain.exponentialRampToValueAtTime(1e-4,stop);end=Math.max(end,stop);
+  src.connect(f).connect(g).connect(out);
+ });
+ src.start(time,Math.random()*1.9);src.stop(end+.02);
 }

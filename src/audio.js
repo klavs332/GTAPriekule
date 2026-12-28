@@ -580,7 +580,7 @@ export class Sound {
   puddle(v, {deep, long}, inside = false) {
     const ctx = this.ctx;
     if (!ctx || this.muted || this.paused || ctx.state !== 'running') return;
-    plash(ctx, this.events, this.noise, ctx.currentTime + .005, v, deep * (inside ? .6 : 1), long, inside);
+    plash(ctx, this.events, ctx.currentTime + .005, v, deep, long, inside);
   }
 
   /** One drag on a cigarette, or a swallow of beer. */
