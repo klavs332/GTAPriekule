@@ -470,10 +470,11 @@ export function cartography(go,host){
    if(dx||dy){
      fly=null;
      if(picked)pick(null);
-     const right=Math.max(w/2,w-covered()-12);
+     // The list on the right and the bar at the top lie over the map.
+     const right=Math.max(w/2,w-covered()-12),top=clamp($('map').querySelector('.head').getBoundingClientRect().bottom-big.getBoundingClientRect().top,12,h/2);
      cursor??={u:right/2,v:h/2};
      const u=cursor.u+dx,v=cursor.v+dy;
-     cursor.u=clamp(u,12,right);cursor.v=clamp(v,12,h-12);
+     cursor.u=clamp(u,12,right);cursor.v=clamp(v,top,h-12);
      if(u!==cursor.u||v!==cursor.v){
        x=clamp(x+(u-cursor.u)/scale,X0,X1);
        z=clamp(z+(v-cursor.v)/scale,Z0,Z1);
