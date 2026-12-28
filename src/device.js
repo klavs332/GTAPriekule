@@ -22,11 +22,18 @@ const TRIED='priekule-grafika-atra-meginats'; // when a phone last left the chea
 export const fallAt=(last,now)=>now-last<3*WEEK?now:now-WEEK+DAY;
 /** Graphics chips of cheap and old phones. Eight cores and four gigabytes say nothing about them. */
 export const weakCard=name=>/PowerVR.*(?:SGX|G[E6])|Mali-(?:[34]\d\d|T\d|G31\b)|Adreno.*?\b(?:[2-4]\d\d|50\d)\b/i.test(name);
-/** Old graphics chips in computers. Firefox names only the family, see `strongCard`. SwiftShader is not here: our tests draw with it. */
-export const oldCard=name=>/Intel.*\bHD Graphics|Basic Render|GeForce (?:GT |GTS |[2-8]\d\dM|9[1-4]0M|MX1[1-3]0)|Radeon.*(?:\bHD \d{4}|R[2-7] M?\d{3}|R[2-7] Graphics)/i.test(name)&&!strongCard(name);
+/** Old graphics chips in computers. Firefox names only the family, see `strongCard`. */
+export const oldCard=name=>/Intel.*\bHD Graphics|GeForce (?:GT |GTS |[2-8]\d\dM|9[1-4]0M|MX1[1-3]0)|Radeon.*(?:\bHD \d{4}|R[2-7] M?\d{3}|R[2-7] Graphics)/i.test(name)&&!strongCard(name);
 /** What Intel builds into its processors. The game of all players has shown it even only with the cheapest graphics: 62 frames a second there, 38 with the light
  * ones and 22 with more. Firefox calls much faster ones by the same name, so there it is only an old one. */
 export const builtIn=name=>/Intel.*\bU?HD Graphics/i.test(name)&&!/or similar/i.test(name);
+/** The browser draws with the processor: there is no graphics card, or it was given up after its driver had failed. 14 frames a second with the light graphics,
+ * 30 with the cheapest. SwiftShader is not here: our tests draw with it. */
+export const noCard=name=>/Basic Render|llvmpipe/i.test(name);
+const slowest=name=>builtIn(name)||noCard(name);
+/** What the player has chosen for his card is put aside while the browser has to do without one: Ultra showed one frame a second there. It comes back with the
+ * card, and what he chooses meanwhile counts until then. `kept` is what was put aside, null for nothing. `card` is '' when nobody knows. */
+export const setAside=(card,choice,kept)=>noCard(card)?kept===null?{choice:'',kept:choice}:{choice,kept}:card&&kept!==null?{choice:kept,kept:null}:{choice,kept};
 // Keep the graphics flags in one place. A shared Ultra+ link leaves a phone on its usual level.
 const override=(query,touch=false)=>{
  const name=/[?&](vienkarss|atrs|viegls|videjs|pilns|ultra|ultraplus)\b/.exec(query)?.[1];
@@ -39,7 +46,7 @@ export function levelFor({query='',touch=false,agent='',consoleMode=isXbox(agent
  if(forced)return {vienkarss:'light',atrs:'light',viegls:'light',videjs:'medium',pilns:'full',ultra:'full',ultraplus:'full'}[forced];
  if(!touch){
   if(choice)return {vienkarsa:'light',atra:'light',viegla:'light',videja:'medium'}[choice]||'full';
-  if(consoleMode||slower&&now-slower<WEEK||builtIn(card()))return 'light';
+  if(consoleMode||slower&&now-slower<WEEK||slowest(card()))return 'light';
   return slow&&now-slow<WEEK||oldCard(card())?'medium':'full';
  }
  if(choice)return choice==='videja'||choice==='hd'&&/Android/.test(agent)?'medium':'light';
@@ -52,13 +59,13 @@ export function poorFor({query='',level='light',touch=false,agent='',memory,core
  if(level!=='light'||/[?&]viegls\b/.test(query))return false;
  if(/[?&](?:atrs|vienkarss)\b/.test(query))return true;
  if(choice)return choice==='atra'||choice==='vienkarsa';
- if(!touch)return slow&&now-slow<WEEK||builtIn(card());
+ if(!touch)return slow&&now-slow<WEEK||slowest(card());
  return now-slow<WEEK||/Android/.test(agent)&&((memory??4)<=2||cores>0&&cores<=4||weakCard(card()));
 }
 /** Whether a computer draws the middle level the cheap way: the houses and cars stay, but shadows, air and ground are worked out as in the cheapest one.
  * A card built into the processor managed 40 frames in the middle level at half the size, though the game's own code took no longer than in the cheapest.
  * `?iebuveta` asks for it on any card, to look at it. */
-export const thriftyFor=({query='',level='',touch=false,card=()=>''})=>!touch&&level==='medium'&&(/[?&]iebuveta\b/.test(query)||builtIn(card()));
+export const thriftyFor=({query='',level='',touch=false,card=()=>''})=>!touch&&level==='medium'&&(/[?&]iebuveta\b/.test(query)||slowest(card()));
 function tooSlowAt(key=KEY){try{return Number(localStorage.getItem(key))||0}catch{return 0}}
 let asked;
 export function cardName(){
@@ -118,6 +125,19 @@ function decide(){
  const now=Date.now(),device={query,touch,consoleMode:xbox,agent:nav.userAgent,memory:nav.deviceMemory,cores:nav.hardwareConcurrency,now,choice:(touch?phoneChoice:graphicsChoice).value,card:cardName};
  const level=levelFor({...device,slow:touch?Math.max(tooSlowAt(),tooSlowAt(POOR)):tooSlowAt(LONG),slower:Math.max(tooSlowAt(LONGER),touch?0:tooSlowAt(LONGEST))});
  return {level,hd:hdFor(device),plus:plusFor(device),basic:basicFor(device),thrifty:thriftyFor({...device,level}),poor:poorFor({...device,level,slow:tooSlowAt(touch?POOR:LONGEST)}),ultra:ultraFor({query,level,choice:graphicsChoice.value,slow:tooSlowAt(),now,card:cardName})};
+}
+const ASIDE='priekule-grafika-bez-kartes',TOLD='priekule-bez-kartes-teikts';
+/** Whether this computer draws without a graphics card. */
+export const cardless=!touch&&!xbox&&typeof document!=='undefined'&&noCard(cardName());
+if(!touch&&!xbox&&!forced&&asked)try{
+ const old=localStorage.getItem(ASIDE),{choice,kept}=setAside(asked,graphicsChoice.value,old);
+ if(kept!==old){graphicsChoice.value=choice;if(kept===null)localStorage.removeItem(ASIDE);else localStorage.setItem(ASIDE,kept)}
+}catch{}
+/** True once a day on such a computer, to tell the player what he can do about it. */
+export function tellCardless(now=Date.now()){
+ if(!cardless)return false;
+ try{if(now-Number(localStorage.getItem(TOLD))<DAY)return false;localStorage.setItem(TOLD,now)}catch{}
+ return true;
 }
 let decided=decide(),beat=0;
 /** A phone can lose WebGL before the first frame. Retry only if the next load really will be cheaper. */
