@@ -1,6 +1,8 @@
 // Where water stands on a wet road, for the game's own code, and what the wheels do to it: they push it aside, it
 // closes behind them, and waves run off to both sides. The water itself is drawn by rain.js.
-import {pick} from './device.js';
+import {light,medium,plus,ultra} from './device.js';
+import {aloft} from './jump.js';
+import {showers} from './season.js';
 import {footing} from './tread.js';
 
 /** Hollows of the road in four numbers: the size of three noises and how much each of them counts. rain.js writes them into its shader. */
@@ -26,7 +28,9 @@ export function puddleAt(x,z,wet){
 
 // ---- the wakes of the wheels ----
 
-const LIMIT=pick(4,6,10,12),LIFE=2.6,LONG=7; // straight pieces, seconds until the water is still, metres
+/** Waves and thrown water are seen from "Parasta" upwards. The levels below neither draw nor work them out, they only hear the puddle. */
+export const WADES=showers&&!light&&!medium;
+const LIMIT=plus?16:ultra?12:10,LIFE=plus?3.4:ultra?3:2.6,LONG=7; // straight pieces, seconds until the water is still, metres
 const line=new Float32Array(LIMIT*4),time=new Float32Array(LIMIT*4),count={value:0};
 /** Straight pieces of the way of a wheel [x,z,x,z], and for each: seconds since both ends, strength, half the width of the tyre. */
 export const wakeUniforms={wakeLine:{value:line},wakeTime:{value:time},wakes:count};
@@ -40,10 +44,13 @@ vec4 wetWake(vec2 p){
   vec2 a=wakeLine[i].xy,way=wakeLine[i].zw-a,o=p-a;
   float h=clamp(dot(o,way)/(dot(way,way)+1e-4),0.,1.);o-=way*h;
   float d=length(o),t=mix(wakeTime[i].x,wakeTime[i].y,h);
-  if(d>2.6||t>${LIFE})continue;
+  if(d>2.6||t>${LIFE.toFixed(1)})continue;
   float power=wakeTime[i].z,wide=wakeTime[i].w,q=d-wide-.8*t;
   // Two or three crests that run off sideways. The wheel passed later further on, so they open behind it like those of a boat.
-  sum.xy+=o/max(d,.02)*sin(q*19.)*exp(-q*q*9.-t*1.25)*smoothstep(${LIFE},${LIFE-.7},t)*power;
+  float wave=sin(q*19.)*exp(-q*q*9.-t*${plus?'1.0':ultra?'1.1':'1.25'});
+  ${ultra?`// Finer ones ride on them for as long as the water is still wild.
+  wave+=sin(q*47.+wetNoise(p*3.)*2.)*exp(-q*q*${plus?'5.':'8.'}-t*2.1)*${plus?'.42':'.28'};`:''}
+  sum.xy+=o/max(d,.02)*wave*smoothstep(${LIFE.toFixed(1)},${(LIFE-.7).toFixed(1)},t)*power;
   sum.z=max(sum.z,smoothstep(wide*1.35,wide*.75,d+ragged)*(1.-smoothstep(.25,1.3,t))*min(1.,power*1.4));
   sum.w=max(sum.w,smoothstep(.12+.5*t,0.,abs(d-wide-.35*t)+ragged)*exp(-t*2.2)*power);
  }
@@ -97,5 +104,27 @@ export function wading(splash,at=puddleAt,ground=footing){
   }
   count.value=wet>0?n:0;
   return n;
+ };
+}
+
+// ---- what is heard, with every level of graphics ----
+
+/** Tells once of each puddle that the front wheels of the player's car run into: how deep it is and how many metres of it lie ahead. */
+export function entering(at=puddleAt,ground=footing){
+ let inside=false,since=9;const told={deep:0,long:0};
+ return (dt,wet,c)=>{
+  since+=dt;
+  const v=Math.abs(c.speed);
+  if(!(wet>.05)||v<1.5||aloft(c)?.flying){inside=false;return null}
+  const way=c.speed<0?-1:1,f=Math.sin(c.dir),g=-Math.cos(c.dir);
+  const deep=m=>{let most=0;for(const s of [-.72,.72]){const x=c.x+f*m*way-g*s,z=c.z+g*m*way+f*s,d=at(x,z,wet);if(d>most&&ground(x,z)<2)most=d}return most};
+  const now=deep(1.3);
+  if(inside){if(now<.12)inside=false;return null}
+  if(now<.45||since<.9)return null;
+  inside=true;let m=1.8;told.deep=now;
+  for(;m<9.3;m+=.75){const d=deep(m);if(d<.12)break;told.deep=Math.max(told.deep,d)}
+  // One after the other they are less of a surprise.
+  told.deep*=.55+.45*Math.min(1,since/3);told.long=m-1.3;since=0;
+  return told;
  };
 }
