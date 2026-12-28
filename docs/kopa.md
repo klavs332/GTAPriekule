@@ -124,6 +124,8 @@ Datorā pēc videokartes kļūmes Chrome lapai 3D skatu uz brīdi liedz ("Error 
 
 Ar `node tools/telefona_budzets.mjs --zimejumi` var redzēt katras ainas daļas zīmējumus un trijstūrus atsevišķi galvenajā skatā, ēnās un citos skatos. Datoram pieliec `--dators`. Apstājoties spēle izlaiž daļu kadru, tāpēc sadalījums ir uz zīmētu kadru. Robežas joprojām pārbauda pēc visiem 30 ekrāna atsvaidzinājumiem. [0.390 audits un WebGPU izmēģinājums](parskati/FPS-0.390.md) apraksta mērījumus un ierobežojumus.
 
+Tas pats rīks ar `--atlase` parāda, cik izlaiž ārpus skata, cik zīmē lieki un ko prasa skats atpakaļ (V). Rezultāti un ieteikumi ir [Kadra-atlase.md](parskati/Kadra-atlase.md).
+
 Raustīšanos rada nevis vidējais kadrs, bet atsevišķi gari. Tāpēc darbu, kas rodas braucot, dala pa kadriem:
 - Pārlūks ik pa laikam tīra atmiņu un tad apskata katru objektu, kas spēlē vēl dzīvs. Pilnas tīrīšanas laikā attēls stāv: mākoņa mašīnā "Ultra+" 0,6 s, "Vieglajā" 0,3 s. Tāpēc to, kā ir simtiem tūkstošu (koku vietas un krāsas `grove()`, ceļu nodiluma punkti `slimMarks()`), visās ierīcēs glabā skaitļu masīvos, nevis objektos, un režģi, ko vajag tikai būvējot, pēc tam iztukšo (`near().clear()` failā `src/corners.js`). Ar to "Ultra+" sīko objektu ir 290 MB, nevis 390, un tīrīšana ir par piektdaļu īsāka.
 - Kamēr ielādējas ēkas, atsevišķs pavediens aprēķina vietu katra koku veida trīs attālumu sarakstiem (`treesAhead()` un `countAhead()` failos `src/trees.js` un `src/crowds.js`). Katram kokam nosūta tikai rūtiņas numuru un veidu. Pēc atbildes pavediens beidz darbu. Ja līdz koku zīmēšanai atbildes nav, spēle aprēķina ietilpību pati, negaidot pavedienu.
