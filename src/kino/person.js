@@ -5,7 +5,7 @@ import {asset} from '../stream.js';
 // The bones, face() and look() are named as in src/film/actors.js, so puppet() works with both.
 import * as T from 'three';
 import {light,level} from '../device.js';
-import {refine,groom,attachHair,complexion,portraitLight,workwear} from './portrait.js';
+import {sculpt,refine,groom,attachHair,complexion,portraitLight,workwear} from './portrait.js';
 const load={gatis:()=>import('./people/gatis.bin'),tomass:()=>import('./people/tomass.bin'),janis:()=>import('./people/janis.bin'),ivars:()=>import('./people/ivars.bin'),martins:()=>import('./people/martins.bin'),
  karlis:()=>import('./people/karlis.bin'),liga:()=>import('./people/liga.bin'),anna:()=>import('./people/anna.bin'),ilze:()=>import('./people/ilze.bin')};
 export const PEOPLE=Object.keys(load);
@@ -33,6 +33,8 @@ async function unpack(id){
  const n=info.points,v=info.vertices,q=read(Uint16Array,n,3),bones=read(Uint8Array,n,4),shares=read(Uint8Array,n,4),pair=read(Uint16Array,v),st=read(Uint16Array,v,2),tris=read(Uint16Array,info.indices);
  const p=new Float32Array(n*3);for(let i=0;i<p.length;i++)p[i]=q[i]/65535*info.span+info.at[i%3];
  const wide=(a,w,Kind=Float32Array)=>{const o=new Kind(v*w);for(let i=0;i<v;i++)for(let j=0;j<w;j++)o[i*w+j]=a[pair[i]*w+j];return o};
+ const close=id==='gatis'&&level==='full';
+ if(close)sculpt(p,bones,info.bones.findIndex(([name])=>name==='Head'));
  const g=new T.BufferGeometry(),flat=normals(p,tris,pair,new Float32Array(n*3)),uv=new Float32Array(v*2);
  for(let i=0;i<v*2;i++)uv[i]=st[i]/65535*info.uv[2+i%2]+info.uv[i%2];
  g.setAttribute('position',new T.BufferAttribute(wide(p,3),3));g.setAttribute('normal',new T.BufferAttribute(wide(flat,3),3));g.setAttribute('uv',new T.BufferAttribute(uv,2));
@@ -57,7 +59,7 @@ async function unpack(id){
    if(light)t.onUpdate=()=>{t.onUpdate=null;img.close()};
   });
  }));
- if(id==='gatis'&&level==='full'){
+ if(close){
   shapes.head=refine(shapes.head);
   shapes.rest=refine(shapes.rest);
   shapes.hair=groom(shapes.head,pic.head.image);
@@ -107,11 +109,12 @@ const chunk=(s,name,edit)=>{s.fragmentShader=s.fragmentShader.replace(`#include 
 function surface(pic,name,close,eyes=[],folds={value:new T.Vector2()}){
  const skin=name==='head',eye=eyes.map(i=>`abs(skinIndex.x-${i}.)<.5`).join('||')||'false',n=pic[name+'n'],m=new T.MeshStandardMaterial({map:pic[name],roughness:skin?.56:.97,envMapIntensity:skin?.8:.6,...n?{normalMap:n,normalScale:new T.Vector2(skin?.8:1.5,skin?.8:1.5)}:{},
   ...name==='opacity'?{alphaTest:.35,side:T.DoubleSide,roughness:.6}:{}});
+ if(close&&skin)m.normalScale.setScalar(.52);
  m.name='Cilvēks · '+name;m.defines={...m.defines,NO_SNOW:1,...close?{KINO_CLOSE:1}:{},...skin?{WET:1}:{}};
  m.onBeforeCompile=s=>{
   s.uniforms.kinoFill=lamps.fill;s.uniforms.kinoRim=lamps.rim;s.uniforms.kinoFrom=lamps.from;s.uniforms.kinoKey=lamps.key;s.uniforms.kinoWay=lamps.way;s.uniforms.kinoShape=lamps.shape;if(skin)s.uniforms.kinoFold=folds;
   s.fragmentShader=CLOTH+s.fragmentShader;
-  s.fragmentShader='uniform vec3 kinoFill,kinoRim,kinoFrom,kinoKey,kinoWay;uniform float kinoShape;\n#define KINO_SOFT '+(skin?'vec3(.42,.18,.12)':'vec3(.12)')+'\n#define KINO_SHINE '+(skin?'.22':'.03')+'\n'+s.fragmentShader.replace('#include <opaque_fragment>',LAMPS);
+  s.fragmentShader='uniform vec3 kinoFill,kinoRim,kinoFrom,kinoKey,kinoWay;uniform float kinoShape;\n#define KINO_SOFT '+(skin?'vec3(.42,.18,.12)':'vec3(.12)')+'\n#define KINO_SHINE '+(skin?(close?'.095':'.22'):'.03')+'\n'+s.fragmentShader.replace('#include <opaque_fragment>',LAMPS);
   if(skin){ // wet eyes under the shade of the lids, and pores
    s.vertexShader='varying float vWet;\n'+s.vertexShader.replace('#include <skinning_vertex>',`#include <skinning_vertex>\n vWet=(${eye})?1.:0.;`);
    s.fragmentShader='varying float vWet;\nuniform vec2 kinoFold;\n'+PORES+FOLDS+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
@@ -119,8 +122,8 @@ function surface(pic,name,close,eyes=[],folds={value:new T.Vector2()}){
  diffuseColor.rgb*=mix(1.,.94+.12*pore(vMapUv*46.),1.-vWet)*mix(1.,mix(1.,.5,smoothstep(.10,.55,normalize(vNormal).y)),vWet);`);
   }
   if(close)s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',(skin?complexion:workwear)+'\n#include <color_fragment>');
-  if(n){chunk(s,'roughnessmap_fragment',()=>`float roughnessFactor=clamp(roughness*(${skin?'1.12-.9':'1.08-.6'}*texture2D(normalMap,vNormalMapUv).b),.22,1.);${skin?'roughnessFactor=mix(roughnessFactor,.09,vWet);':''}`);
-   chunk(s,'normal_fragment_maps',c=>c.replace(/vec3 mapN = [^;]*;/,`vec3 mapN;mapN.xy=texture2D(normalMap,vNormalMapUv).xy*2.-1.;${skin?'mapN.xy=mapN.xy*(1.-vWet)+(1.-vWet)*(grain(vNormalMapUv)+wrinkle(vec2(vNormalMapUv.x,1.-vNormalMapUv.y),kinoFold));':'mapN.xy+=weave(vNormalMapUv);'}mapN.z=sqrt(max(.05,1.-dot(mapN.xy,mapN.xy)));`))}
+  if(n){chunk(s,'roughnessmap_fragment',()=>`float roughnessFactor=clamp(roughness*(${skin?'1.12-.9':'1.08-.6'}*texture2D(normalMap,vNormalMapUv).b),.22,1.);${close&&skin?'roughnessFactor=mix(.56,.78,roughnessFactor)-.055*blush;':''}${skin?'roughnessFactor=mix(roughnessFactor,.09,vWet);':''}`);
+   chunk(s,'normal_fragment_maps',c=>c.replace(/vec3 mapN = [^;]*;/,`vec3 mapN;mapN.xy=texture2D(normalMap,vNormalMapUv).xy*2.-1.;${skin?'mapN.xy=mapN.xy*(1.-vWet)+(1.-vWet)*(grain(vNormalMapUv)+wrinkle(vec2(vNormalMapUv.x,1.-vNormalMapUv.y),kinoFold));':close?'mapN.xy+=weave(vNormalMapUv)*(1.-hand);':'mapN.xy+=weave(vNormalMapUv);'}mapN.z=sqrt(max(.05,1.-dot(mapN.xy,mapN.xy)));`))}
   if(name!=='opacity')chunk(s,'lights_physical_pars_fragment',c=>c.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert',skin?
    'float bend=dot(geometryNormal,directLight.direction);reflectedLight.directDiffuse+=mix(vec3(dotNL),clamp((bend+vec3(.34,.13,.09))/(1.+vec3(.34,.13,.09)),0.,1.),.75)*directLight.color*BRDF_Lambert':'reflectedLight.directDiffuse += irradiance * BRDF_Lambert'));
  };
@@ -128,6 +131,7 @@ function surface(pic,name,close,eyes=[],folds={value:new T.Vector2()}){
 }
 // The recorded shapes are shy. A film face needs more of them.
 const FORCE={smile:1.7,browDown:1.8,browUp:1.7,browInner:1.6,squint:1.4,sneer:1.4,frown:1.5,press:1.4};
+const PORTRAIT_FORCE={...FORCE,browDown:1.23,browInner:1.14,browUp:1.35,squint:1.22};
 const TWO=['smile','browDown','browUp','blink'],cast={};
 function raise(info,group,bones,list){
  for(const [name,parent,x,y,z] of info.bones){const b=new T.Bone();b.name=name;b.position.set(x,y,z);b.userData.rest=new T.Quaternion();b.userData.at=b.position.clone();bones[name]=b;list.push(b);(parent<0?group:list[parent]).add(b)}
@@ -146,9 +150,10 @@ export async function person(id,{shades=true}={}){
  const folds={value:new T.Vector2()},mats=[surface(pic,'head',!!shapes.hair,info.bones.map(([n],i)=>/Eye$/.test(n)?i:-1).filter(i=>i>=0),folds),...shapes.names.map(n=>surface(pic,n,!!shapes.hair))],skeleton=new T.Skeleton(list),add=(g,m,name)=>{const o=new T.SkinnedMesh(g,m);o.name=id+' '+name;o.bind(skeleton,new T.Matrix4());o.frustumCulled=false;o.castShadow=shades;o.receiveShadow=name!=='seja';o.userData.moves=true;group.add(o);return o};
  const mesh=add(shapes.head,mats[0],'seja');add(shapes.rest,mats.length>2?mats.slice(1):mats[1],'ķermenis');
  if(shapes.hair)mats.push(attachHair(bones.Head,shapes.hair,mesh));
+ const force=shapes.hair?PORTRAIT_FORCE:FORCE;
  const slot=Object.fromEntries(info.morphs.map(([n],i)=>[n,i])),now={};let gaze=0;
  function paint(){
-  const w={...now},put=(n,x)=>{if(n in slot)mesh.morphTargetInfluences[slot[n]]=clamp(x)*(FORCE[n.replace(/Left$|Right$/,'')]||1)};
+  const w={...now},put=(n,x)=>{if(n in slot)mesh.morphTargetInfluences[slot[n]]=clamp(x)*(force[n.replace(/Left$|Right$/,'')]||1)};
   for(const k of TWO)for(const s of ['Left','Right'])put(k+s,Math.max(w[k]||0,w[k+s]||0));
   const shut=w.blink||0;
   for(const k in slot)if(!/Left$|Right$|^lid/.test(k))put(k,w[k]||0);
