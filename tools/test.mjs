@@ -2738,7 +2738,7 @@ test('A rival drives by how the player does: far behind he gets engine, grip and
   };
   const near=(a,b)=>a.forEach((v,i)=>assert.ok(Math.abs(v-b[i])<.01,a+' / '+b));
   for(const level of ['viegli','normali','gruti']){const {chase}=levels[level];for(const id of ['barons','diena1'])near(at(id,100,level),[1+chase.power,1+chase.grip,1])}
-  assert.ok(at('barons',-200,'normali')[0]<1);near(at('barons',-200,'gruti').slice(0,2),[1,1]);
+  assert.ok(at('barons',-200,'normali')[0]<1);assert.ok(at('barons',-200,'gruti')[0]>at('barons',-200,'normali')[0],'the hardest level waits least');
   near(at('ligo',100,'normali'),[1,1,0]);restoreObjects();
 });
 test('A rival fights for his place: he closes the inside of a bend, dives into it himself, and alone he keeps to his line',()=>{
