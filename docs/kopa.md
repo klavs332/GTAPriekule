@@ -121,7 +121,7 @@ Datorā pēc videokartes kļūmes Chrome lapai 3D skatu uz brīdi liedz ("Error 
 
 ## Vienmērīgi kadri
 
-Ar `node tools/telefona_budzets.mjs --zimejumi` var redzēt katras ainas daļas zīmējumus un trijstūrus atsevišķi galvenajā skatā, ēnās un citos skatos. Datoram pieliec `--dators`. Apstājoties spēle izlaiž daļu kadru, tāpēc sadalījums ir uz zīmētu kadru. Robežas joprojām pārbauda pēc visiem 30 ekrāna atsvaidzinājumiem. [0.390 audits un WebGPU izmēģinājums](parskati/FPS-0.390.md) apraksta mērījumus un ierobežojumus.
+Ar `node tools/telefona_budzets.mjs --zimejumi` var redzēt katras ainas daļas zīmējumus un trijstūrus atsevišķi galvenajā skatā, ēnās un citos skatos. Datoram pieliec `--dators`. Apstājoties spēle izlaiž daļu kadru, tāpēc sadalījums ir uz zīmētu kadru. Robežas joprojām pārbauda pēc visiem 30 ekrāna atsvaidzinājumiem. [0.390 audits un WebGPU izmēģinājums](parskati/FPS-0.390.md) apraksta mērījumus un ierobežojumus. Cik no uzzīmētā aizsedz mājas un pats auto, rāda `node tools/aizsegtais.mjs`, secinājumi ir [šeit](parskati/Aizsegtais-0.404.md).
 
 Raustīšanos rada nevis vidējais kadrs, bet atsevišķi gari. Tāpēc darbu, kas rodas braucot, dala pa kadriem:
 - Pārlūks ik pa laikam tīra atmiņu un tad apskata katru objektu, kas spēlē vēl dzīvs. Pilnas tīrīšanas laikā attēls stāv: mākoņa mašīnā "Ultra+" 0,6 s, "Vieglajā" 0,3 s. Tāpēc to, kā ir simtiem tūkstošu (koku vietas un krāsas `grove()`, ceļu nodiluma punkti `slimMarks()`), visās ierīcēs glabā skaitļu masīvos, nevis objektos, un režģi, ko vajag tikai būvējot, pēc tam iztukšo (`near().clear()` failā `src/corners.js`). Ar to "Ultra+" sīko objektu ir 290 MB, nevis 390, un tīrīšana ir par piektdaļu īsāka.
