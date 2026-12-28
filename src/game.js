@@ -21,7 +21,7 @@ import {CALM,FAST,appleScreen,evenPace,screenWatch} from './quality.js';
 import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,rainy,rememberRain,seasonLink} from './season.js';
-import {touch,apple,level,basic,poor,ultra,hd,drawn,graphicsChoice,phoneChoice,below,slept,stepDown,phoneFallback,takeFall,cardless,tellCardless,underway,diedWhere,sceneWatch,cardName} from './device.js';
+import {touch,apple,level,basic,poor,ultra,hd,drawn,graphicsChoice,phoneChoice,below,slept,stepDown,phoneFallback,takeFall,cardless,tellCardless,onceADay,underway,diedWhere,sceneWatch,cardName} from './device.js';
 import {xbox,guestName} from './xbox.js';
 import {graphicsKinds,graphicsNames,graphicsSays,cardHelp} from './graphics-choice.js';
 import {frameMeter,framePanel} from './fps.js';
@@ -284,6 +284,8 @@ async function run(){
  // a weak or hot computer has half the work. Only for computers.
  const screen=screenWatch(),rates=['parasti','140','30'];let rate=rates.includes(read('kadri'))?read('kadri'):rates[0],due=0;
  const steady=evenPace(poor,!touch,apple);let low=false,hertz=0,told=false,noted=0; // low: this computer now shows 30, told: the world knows how many the screen of this phone shows, noted: so does the counter of the long frames
+ /** The phone itself or its browser shows only 30, to spare the battery or because it is hot: fewer pixels change nothing, and the game would be ready in time for 60. */
+ const spares=()=>world.capped&&perf.work<14;
  const measured=()=>screen.rate||Number(read('ekrans'))||0,screenNow=()=>apple?appleScreen(measured()):measured();
  // Both selectors use the same wrap-around order for mouse, touch and gamepad.
  function stepChoice(id,values,current,apply){
@@ -374,8 +376,14 @@ async function run(){
    parluks:navigator.userAgent,kodoli:navigator.hardwareConcurrency||0,atminaGB:navigator.deviceMemory||0,ekrans:[globalThis.screen.width,globalThis.screen.height,devicePixelRatio],attels:[$('scene').width,$('scene').height]})});
  // Why the frames of all players are uneven, in sums without a name. Always on, for everybody.
  {const counter=hitchCount();if(sendHitches(counter,()=>({versija:updates[0].version,grafika:graphicsLevel,telefons:touch,ziema:winter,karte:counter.card+(apple?` ${Math.min(globalThis.screen.width,globalThis.screen.height)}x${Math.max(globalThis.screen.width,globalThis.screen.height)}`:''),
-  b:[world.sharp,world.far,steady.every>1?1:0].map(v=>Math.round(v*100))}))){perf.count(counter);if(diedWhere())counter.tell('nokrita, '+diedWhere());
+  b:[world.sharp,world.far,steady.every>1?1:0,spares()?1:0,rate==='30'?1:0].map(v=>Math.round(v*100))}))){perf.count(counter);if(diedWhere())counter.tell('nokrita, '+diedWhere());
   try{const lost=localStorage.getItem(LOST);if(lost){localStorage.removeItem(LOST);counter.tell('nokrita, '+lost)}}catch{}}}
+ // An iPhone at 30 is not slow, it spares its battery or is hot. Only the player can change that.
+ if(apple){let seen=0;const watch=setInterval(()=>{
+  if(paused||mode.racing||film.active||story.active||Math.abs(car.speed)<1)return;
+  seen=spares()?seen+1:0;if(seen<4)return;clearInterval(watch); // by then a shorter view has not helped either
+  if(onceADay('priekule-taupa-teikts'))notify('Telefons pats rāda tikai 30 kadrus sekundē. Izslēdz akumulatora taupīšanu (Low Power Mode) vai ļauj tam atdzist',9000);
+ },5000)}
  // How strong the opponents of the career are, see difficulty.js. A race that is on keeps what it began with.
  let difficulty=Object.hasOwn(levels,read('grutiba'))?read('grutiba'):NORMAL;
  function showLevel(){

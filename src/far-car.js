@@ -49,6 +49,12 @@ function fate(o,wheel){
  // The glass of the lamps is white, its colour comes from the shader.
  return m.name==='badge'?'out':!m.map&&m.color?.getHex()===0xffffff&&m.customProgramCacheKey()!==PLAIN?'own':'one';
 }
+const FRONT=/headlight|reflector/,SEEN=/^body (?!floor)|mirror|stop/,light=c=>c?.2126*c.r+.7152*c.g+.0722*c.b:0;
+/**
+ * What the player's own car keeps although a far one does without: whatever casts its shadow (also windows without a name) and the plates.
+ * Unless it is the simplest graphics also all that he can see of it from behind: only what lies `inside`, under it or at its front becomes one.
+ */
+const kept=(o,inside,m=known(o.material))=>o.castShadow||m.userData?.plate||!basic&&!inside&&!FRONT.test(o.name+m.name)&&(!!m.map||m.name==='badge'||SEEN.test(o.name)||/^(stop|mirror)$/.test(m.name)||m.transparent||m.shininess>=60||light(m.color)>.2);
 const PANE=new T.Color(0x22364a),SKY=new T.Color(0xa9bccb); // the coarse car mirrors nothing, so its paint has some of the sky in it
 /** Whether a mesh that is its own far away stays so in the coarse car: what shines, and paint with a picture on it. */
 const stays=(o,m=known(o.material))=>Array.isArray(m)||o.userData.contactShadow||o.userData.underglow||!!m.map||!!m.userData.dressed
@@ -95,13 +101,14 @@ const alike=o=>Array.isArray(o.material)||o.isInstancedMesh||o.children.length||
 export function farCar(auto,round=false){
  const {chassis,wheels}=auto,parts=[],gone=[],rough=[],alone=[],kin=new Map(),own=new Set(wheels.map(w=>w.pivot)),back=new T.Matrix4();
  auto.group.updateMatrixWorld(true);back.copy(chassis.matrixWorld).invert();
- const walk=(o,wheel)=>{
+ const walk=(o,wheel,inside)=>{
   if(!o.visible&&!wheel)return;
-  // Wheels that turn stay as they are, only what is behind the spokes is left out.
+  // Wheels that turn stay as they are, only what is behind the spokes is left out. So does the handlebar of the Vespa.
+  if(round&&o.userData.turns)return;
   if(round&&own.has(o)){o.traverse(p=>{if(p.isMesh&&fate(p,true)==='out')gone.push(p)});return}
-  wheel||=own.has(o);
+  wheel||=own.has(o);inside||=o===auto.cabinGroup;
   if(o.isMesh){
-   const what=round&&known(o.material).userData?.plate?'own':fate(o,wheel);
+   const what=round&&kept(o,inside)?'own':fate(o,wheel);
    if(what!=='own')gone.push(o);
    else if(!wheel&&!round){const key=alike(o);if(key)kin.has(key)?kin.get(key).push(o):kin.set(key,[o])}
    const at=what==='out'?null:back.clone().multiply(o.matrixWorld),m=known(o.material);
@@ -109,15 +116,15 @@ export function farCar(auto,round=false){
    if(!round&&what==='one')rough.push(parts.at(-1));
    else if(!round&&what==='own'&&!stays(o)){alone.push(o);const pane=PANES.test(m.name)||m.transparent;rough.push([o.geometry,at,pane?PANE:m.color.clone().lerp(SKY,.07),!pane&&m.vertexColors,pane?.03:0])}
   }
-  for(const c of o.children)walk(c,wheel);
+  for(const c of o.children)walk(c,wheel,inside);
  };
- walk(auto.group,false);
+ walk(auto.group,false,false);
  // Doors and windows of some cars are a mesh for every piece. Those of one material are drawn as one.
  const groups=[...kin.values()].filter(list=>list.length>1);for(const list of groups)gone.push(...list);
  const jobs=[parts,...groups.map(list=>list.map(o=>[o.geometry,back.clone().multiply(o.matrixWorld),NUMBER]))],made=[];
  const masks=gone.map(o=>o.layers.mask),lone=alone.filter(o=>!gone.includes(o)),aside=lone.map(o=>o.layers.mask);let steps=null,level=0,last=null,making=null;
  const finished=()=>made.length===jobs.length;
- return {get mesh(){return finished()?made[0]:null},get shown(){return level>0},get coarse(){return level===2},get done(){return !!last||!rough.length},
+ return {/** So many draw calls fewer. */saves:gone.length-jobs.length,get mesh(){return finished()?made[0]:null},get shown(){return level>0},get coarse(){return level===2},get done(){return !!last||!rough.length},
   /** After work(): the coarse shape, also some milliseconds. True when there is nothing left to do. */
   shrink(ms=1){
    const end=performance.now()+ms;
@@ -135,7 +142,8 @@ export function farCar(auto,round=false){
     const {done,value}=(steps??=join(jobs[made.length])).next();
     if(done){
      const like=groups[made.length-1]?.[0],mesh=new T.Mesh(value,like?like.material:dull());steps=null;
-     mesh.name=like?'far '+like.material.name:'far car';mesh.castShadow=like?like.castShadow:true;mesh.receiveShadow=!!like?.receiveShadow;mesh.renderOrder=like?.renderOrder||0;
+     mesh.name=like?'far '+like.material.name:'far car';mesh.castShadow=like?like.castShadow:!round;mesh.receiveShadow=like?like.receiveShadow:round; // nothing of his own car that becomes one casts a shadow of its own
+     mesh.renderOrder=like?.renderOrder||0;
      mesh.userData.moves=true; // else its shadow is drawn into the map of the standing town, see light.js
      mesh.matrixAutoUpdate=false;mesh.layers.mask=0;made.push(mesh);chassis.add(mesh);
     }else if(performance.now()>end)return false;
