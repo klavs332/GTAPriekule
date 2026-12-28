@@ -6,6 +6,7 @@ import {blocked,closest,inside} from './town.js';
 import {addObstacle} from './impacts.js';
 import {festive} from './season.js';
 import {swayingYards,blow} from './wind.js';
+import {seldom} from './seldom.js';
 import {shops as lots} from './places.js';
 import {houseStyle,streetStyle} from './neighbourhoods.js';
 import {surveyedYards,ironwork} from './survey-yards.js';
@@ -571,9 +572,7 @@ export function verges(scene,town,excluded=new Set(),compact=false){
   }
   const gravel=compact?[]:shoulders(scene,town,material),foliage=green?.finish();
   if(foliage)meshes.push(...foliage.meshes);
-  function update(x,z){
-    blow();
-    foliage?.update(x,z);
+  const near=seldom((x,z)=>{
     for(const mesh of meshes){
       const {center,radius}=mesh.geometry.boundingSphere;
       const d=(x-center.x)**2+(z-center.z)**2;
@@ -584,7 +583,8 @@ export function verges(scene,town,excluded=new Set(),compact=false){
       const {center,radius}=mesh.geometry.boundingSphere;
       mesh.visible=(x-center.x)**2+(z-center.z)**2<(65+radius)**2;
     }
-  }
+  });
+  const update=(x,z)=>{blow();foliage?.update(x,z);near(x,z)};
   update.fences=fences;
   return update;
 }

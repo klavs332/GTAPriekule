@@ -1148,8 +1148,8 @@ function*tile(X,Z,high,tex){
  }
  if(hasDitch(x,z))land=refineDitch(land,x,z);
  round(land);const m=new T.Mesh(land,mat);
- if(pool){round(pool.geometry);m.add(pool)}
- m.position.set(x+W/2,0,z+W/2);m.receiveShadow=true;m.userData.high=high;m.onBeforeRender=forWhom;
+ if(pool){round(pool.geometry);pool.matrixAutoUpdate=false;m.add(pool)}
+ m.position.set(x+W/2,0,z+W/2);m.updateMatrix();m.matrixAutoUpdate=false;m.receiveShadow=true;m.userData.high=high;m.onBeforeRender=forWhom;
  // No surface costs the card more. After the other solid things (0) and before the sky (1) it is worked out only where they leave it visible.
  m.renderOrder=.5;return m
 }

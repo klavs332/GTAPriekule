@@ -5,6 +5,7 @@ import {winter,december} from './season.js';
 import {pick} from './device.js';
 import {hollow,waterAt} from './water-bed.js';
 import {gusts,windTime,blow} from './wind.js';
+import {seldom} from './seldom.js';
 
 // Low, fan-shaped fountain seen across the pond from Aizputes iela 12.
 const jet={x:-150,z:-529};
@@ -177,12 +178,12 @@ export function reeds(scene){
    }
  }
  const spray=fountain(scene,ground),reach=pick(32,54,78);
- return (x,z)=>{
-   blow();
+ const near=seldom((x,z)=>{
    spray.visible=!december&&(x-jet.x)**2+(z-jet.z)**2<128**2;
    for(const mesh of meshes){
      const {center,radius}=mesh.boundingSphere;
      mesh.visible=(x-center.x)**2+(z-center.z)**2<(reach+radius)**2;
    }
- };
+ });
+ return (x,z)=>{blow();near(x,z)};
 }
