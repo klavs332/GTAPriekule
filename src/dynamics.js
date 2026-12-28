@@ -108,11 +108,10 @@ const HOLD={angle:.6,from:.25,rise:.25,stay:.8,away:1,turn:1.6,feel:.6,sings:.9,
 const CATCH={feel:.3,from:[.8,.2],ring:7,steer:.8,most:.3,over:.3,least:.25,runs:[.2,.8]};
 /** What the driver does for the player in every car, for fizika.js like `grounds`. */
 export const aids={SLIDE,PART,FEATHER,FLIP,RING,HOLD,CATCH,VERGE};
-// Four-wheel drive on keys or a gamepad, hard round with the key held and the foot down: the car leaves the slide to the player, as with a real
-// wheel. The front wheels stay in the bend, `keeps` (explained where it is used): [for a tap, for a key held on], he means the second from
-// `means[0]` seconds, fully `means[1]` later. By then, once the tail is out, he also keeps all of the throttle up to `foot[0]` radians of slide and `foot[2]` of it
-// `foot[1]` later. `kick`: after `held` seconds he changes down without waiting, and if the revs are still low he kicks the clutch, see there.
-const KEYS={keeps:[[.1,.65,.4],[.3,.8,.5]],means:[.6,.4],foot:[.65,.5,.55],kick:{held:.25,under:.8,time:.2}};
+// Four-wheel drive on keys or a gamepad, hard round with the key held and the foot down. From `means[0]` seconds, fully `means[1]` later and once
+// the tail is out, he keeps all of the throttle up to `foot[0]` radians of slide and `foot[2]` of it `foot[1]` later. `kick`: after `held` seconds
+// he changes down without waiting, and if the revs are still low he kicks the clutch, see there. In every car the front wheels stay where he puts them, see `put`.
+const KEYS={means:[.6,.4],foot:[.65,.5,.55],kick:{held:.25,under:.8,time:.2}};
 const watts=new WeakMap();
 /** Peak engine power per kilo of car, W/kg. */
 function punch(spec){
@@ -120,7 +119,7 @@ function punch(spec){
  return watts.get(spec);
 }
 const fresh=(id,spec)=>({id,v:0,wf:0,wr:0,af:0,ar:0,ax:0,ay:0,throttle:0,brake:0,demand:0,keep:0,close:1,next:0,ring:0,aft:false,
- ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,nmF:0,nmR:0,absF:1,absR:1,absOn:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,drift:0,thrown:false,flung:false,push:0,flip:0,again:0,round:0,entry:0,long:0,kick:0,kicked:false,held:0,lever:0,far:0,alert:0,
+ ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,nmF:0,nmR:0,absF:1,absR:1,absOn:0,put:0,side:0,spun:false,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,drift:0,thrown:false,flung:false,push:0,flip:0,again:0,round:0,entry:0,long:0,kick:0,kicked:false,held:0,lever:0,far:0,alert:0,
  engine:{rpm:spec.engine.idle,gear:0,shift:0,throttle:0,load:0,boost:0,cutting:false,limiting:false,time:0,events:[]},
  body:{roll:0,pitch:0,heave:0}});
 
@@ -236,7 +235,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const mine=!!play&&!input.racing&&!input.patrol,kick=play?.kick||KEYS.kick;
  const round=mine&&(!own||!!play.kick)&&!manual&&pedal>.9&&+input.forward>(own?0:.9)&&!input.back&&!c.braking&&!revving&&!poised&&Math.abs(turn)>(own?.35:.7)&&speed>5&&!p.ring;
  p.held=round?p.held+dt:0;const hard=round&&p.held>kick.held;
- const deep=clamp((p.held-KEYS.means[0])/KEYS.means[1],0,1),keeps=KEYS.keeps[0].map((v,i)=>v+(KEYS.keeps[1][i]-v)*deep);
+ const deep=clamp((p.held-KEYS.means[0])/KEYS.means[1],0,1);
  p.demand+=(pedal-p.demand)*(1-Math.exp(-dt/(pedal>p.demand?hard?.1:.45:1.3)));
 
  // Slowing down with the brake pedal he already wants the gear for the way out, see DOWN.
@@ -298,7 +297,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  // The gear is too tall for the engine to spin four wheels: on keys or a gamepad he kicks the clutch. It is open for `kick.time` seconds,
  // the revs fly up and their momentum breaks the tyres loose. Only below `kick.under` of the fuel cut, and once in a slide.
  p.kick=hard?Math.max(0,p.kick-dt):0;if(p.hold<.3)p.kicked=false;if(hard)p.wait=Math.min(p.wait,.1);
- if(hard&&!own&&!p.kicked&&p.close===1&&!p.aft&&e.gear>=0&&!e.shift&&p.hold>.5&&turn*slipping<0&&Math.abs(slipping)<keeps[1]&&!(e.gear&&u/W.radius*B.ratios[e.gear-1]*B.final*RPM<E.limiter.cut*.82)&&e.rpm<E.limiter.cut*kick.under){p.kick=kick.time;p.kicked=true}
+ if(hard&&!own&&!p.kicked&&p.close===1&&!p.aft&&e.gear>=0&&!e.shift&&p.hold>.5&&turn*slipping<0&&Math.abs(slipping)<KEYS.foot[0]&&!(e.gear&&u/W.radius*B.ratios[e.gear-1]*B.final*RPM<E.limiter.cut*.82)&&e.rpm<E.limiter.cut*kick.under){p.kick=kick.time;p.kicked=true}
  p.peak=peakF; // for the force in a real wheel
  // On snow he also feels how fast the tail is moving and meets it: no overshoot, no snap back.
  // On gravel and asphalt not under braking: there the wheels stay where he turns them.
@@ -309,8 +308,8 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const caught=clamp(beyond*(turn?spec.steering.castorHeld+(care?care.save*clamp((going*Math.sign(slipping)-.1-.2*p.hold)/.25,0,1):0):spec.steering.castor+(play?p.hold*(play.castor-spec.steering.castor):0)),-.6,.6);
  // Past that angle he unwinds the wheel and meets the tail before it comes round.
  const over=burn&&turn*slipping<0?sings*clamp((going*Math.sign(slipping)-angle)/burn.save,0,1):0;
- // A real wheel sets the angle of the front wheels, but for the little help of CATCH. Thrown round on purpose, by the handbrake, there is none.
- const helped=own&&spec.drive==='rear'&&!input.racing&&!input.hand&&speed>4&&u>0;
+ // A real wheel sets the angle of the front wheels, but for the little help of CATCH. With a key held only the foot of it helps. Thrown round on purpose, by the handbrake, there is none.
+ const helped=spec.drive==='rear'&&(own||!!turn&&turn*slipping<0&&!input.patrol&&!(burn&&speed<9))&&!input.racing&&!input.hand&&speed>4&&u>0;
  const swings=helped?p.ay/speed-r:0,tail=slipping+CATCH.feel*clamp(swings,-1.5,1.5);
  const wide=helped&&tail*slipping>0?Math.max(0,Math.abs(tail)-CATCH.from[1]-(CATCH.from[0]-CATCH.from[1])*clamp((CATCH.ring-speed)/3,0,1)):0;
  const saved=1-(1-CATCH.least)*clamp(wide/CATCH.over,0,1)*clamp((Math.sign(tail)*swings-CATCH.runs[0])/(CATCH.runs[1]-CATCH.runs[0]),0,1);
@@ -318,10 +317,12 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const assist=turn*slipping<0?1-icePower*(spec.coupling?.85:.14):1;
  const target=own?clamp(turn*.61+Math.sign(tail)*Math.min(CATCH.most,wide*CATCH.steer),-.61,.61):clamp((turn*lock+caught*assist*(1-(burn?RING.free*rings*clamp((speed-5)/3,0,1):0)))*(1-over)+clamp(going,-.66,.66)*over,-.66,.66);
  const bend=-Math.sign(slipping),steady=slipping+bend*HOLD.turn*(HOLD.angle-out)-HOLD.feel*(r-p.ay/Math.max(4,speed)),kept=target+(clamp(steady,-.66,.66)-target)*(turn?0:keep);
- // `keeps`: as long as the key is held on the throttle the front wheels stay up to `keeps[0]` radians into the bend. Only when the
- // tail is, or soon will be, farther out than `keeps[1]` does he meet it, fully `keeps[2]` later.
- const into=round&&!own&&felt>.3&&!input.hand&&turn*going<0?clamp(1-(Math.abs(going)-keeps[1])/keeps[2],0,1):0;
- const aim=into?target+Math.sign(turn)*into*Math.max(0,keeps[0]*Math.abs(turn)-target*Math.sign(turn)):kept;
+ // As long as he holds the key the front wheels stay where he has put them: nothing turns them back or against the slide but his other key.
+ // Without a slide they still follow `lock`, which narrows with speed. In a slide they do not come back at all.
+ const way=Math.sign(turn),puts=!own&&!input.racing&&!input.patrol&&turn&&u>0;
+ p.put=puts&&way===p.side?Math.abs(slipping)>.1&&turn*slipping<0?Math.max(p.put,lock):lock:lock;if(way!==p.side){p.side=way;p.spun=!!(spins||burn)&&speed<9}
+ // A stick only part of the way over is still helped as before. Only in a doughnut, begun slower than 9 m/s, he plays with the wheel as before: it needs that to stay round.
+ const rounds=burn&&p.spun?spins?sings:sings*clamp((10-speed)/2,0,1):0,aim=puts?target+way*clamp((Math.abs(turn)-.4)/.4,0,1)*(1-rounds)*Math.max(0,Math.abs(turn)*p.put-target*way):kept;
  c.steer+=(aim-c.steer)*(1-Math.exp(-dt*(own?25:turn?spec.steering.quick/(1+speed/45):spec.steering.quick*1.4)));
 
  /** The player's lever. A gear that does not fit the speed yet leaves the clutch open until it does. */
