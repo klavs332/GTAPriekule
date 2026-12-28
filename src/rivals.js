@@ -251,8 +251,8 @@ function* plot(route){
  const own=(u,v,i,more=-SIDE)=>{for(let d=0;d<=12;d++)for(const k of d?[i-d,i+d]:[i])if(k>=0&&k<n&&(T[k][0]-u)**2+(T[k][1]-v)**2<=(T[k][2]+more)**2+1)return true;return false};
  const paved=(u,v,i)=>Math.hypot(T[i][0]-u,T[i][1]-v)<T[i][2]+8&&cornerAt(u,v,.24)&&!surface({x:u,z:v}).type;
  // By a roundabout the asphalt goes on past the edge of the road drawn on the map, up to the kerbs of its islands: two metres of that are his as well, where they lie beside his own.
- const round=new Uint8Array(n);if(!route.loose)for(let i=0;i<n;i++)if(closest(T[i][0],T[i][1],true).s?.r.circle)for(let k=Math.max(0,i-14);k<Math.min(n,i+15);k++)round[k]=1;
- const apron=(u,v,i)=>[-SIDE,SIDE].every(s=>{const a=u+cx[i]*s,b=v+cz[i]*s,q=closest(a,b,true);return q.s&&q.d<q.s.r.w/2+2&&!surface({x:a,z:b}).type});
+ const round=new Uint8Array(n);if(!route.loose)for(let i=0;i<n;i++)if(closest(T[i][0],T[i][1]).s?.r.circle)for(let k=Math.max(0,i-14);k<Math.min(n,i+15);k++)round[k]=1;
+ const apron=(u,v,i)=>[-SIDE,SIDE].every(s=>{const a=u+cx[i]*s,b=v+cz[i]*s,q=closest(a,b);return q.s&&q.d<q.s.r.w/2+2&&!surface({x:a,z:b}).type});
  const open=(u,v,i,inside)=>(own(u,v,i)||inside&&[-SIDE,SIDE].every(s=>own(u+cx[i]*s,v+cz[i]*s,i,0)||paved(u+cx[i]*s,v+cz[i]*s,i)))&&!blocked(u,v,1.3,false,true,winter);
  // The rays across the road start from its middle with the junctions rounded off, so that they never cross on the
  // way to the inside of a sharp corner. The bends at Līgo are round already.
@@ -510,7 +510,7 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
    const move=craft?.move||null,yields=craft?craft.yields:1;
    // Off the line with no bend near he does not hurry back to it: a jerk of the wheel costs more than a metre of road. `settles`: 0 on the way into a bend and in it, 1 with two seconds of road before the next one.
    while(turn<line.corners.length&&line.corners[turn].to<i+2)turn++;
-   const settles=route.loose||snow?0:clamp((((line.corners[turn]?.from??n)-i)*STEP/Math.max(6,speed)-.7)/1.4,0,1);
+   const settles=route.loose||snow||lane!==null?0:clamp((((line.corners[turn]?.from??n)-i)*STEP/Math.max(6,speed)-.7)/1.4,0,1);
    const quick=craft?.beside&&(wish-bias)*craft.beside>0?.9:move==='room'?clamp(Math.abs(wish-bias)*2,.5,snow?2:2.6):(1.8+.9*bold)*(craft&&input.back&&speed>15?.6:1)*(Math.abs(wish)<Math.abs(bias)&&wish*bias>=0?1-.65*settles:1),rate=fresh?Math.min(quick,speed*.12):quick;if(Math.abs(wish-bias)<.15)fresh=false;
    bias+=clamp(wish-bias,-dt*rate,dt*rate);phase+=dt;
    // Whoever is carried wide aims further in. On snow that would only turn the car round.
