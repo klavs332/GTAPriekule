@@ -21,7 +21,7 @@ import {CALM,FAST,appleScreen,evenPace,screenWatch} from './quality.js';
 import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,rainy,rememberRain,seasonLink} from './season.js';
-import {touch,apple,level,basic,poor,ultra,hd,drawn,graphicsChoice,phoneChoice,below,slept,stepDown,phoneFallback,takeFall,underway,diedWhere,sceneWatch,cardName} from './device.js';
+import {touch,apple,level,basic,poor,ultra,hd,drawn,graphicsChoice,phoneChoice,below,slept,stepDown,phoneFallback,takeFall,tellCardless,underway,diedWhere,sceneWatch,cardName} from './device.js';
 import {xbox,guestName} from './xbox.js';
 import {graphicsKinds,graphicsNames,graphicsSays} from './graphics-choice.js';
 import {frameMeter,framePanel} from './fps.js';
@@ -1580,6 +1580,7 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
  const fell=graphicsNames[takeFall()],where=diedWhere()?' '+diedWhere():'';
  if(fell)waiting.unshift([`Spēle iepriekš nokrita${where}, tāpēc grafika tagad ir “${fell}”. Mainīt var iestatījumos`,8000]);
  else if(where)waiting.unshift([`Spēle iepriekš nokrita${where}. Aizver citas cilnes un lietotnes, telefonam pietrūkst atmiņas`,8000]);
+ if(tellCardless())waiting.unshift(['Pārlūks zīmē bez videokartes, tāpēc spēle iet lēni',5000],['Aizver visus pārlūka logus un atver no jauna vai ieslēdz tajā aparatūras paātrinājumu',9000]);
  if(waiting.length)notify(...waiting.shift());
  if(!story.active&&mode.life.waiting.length)tell('Garāžas ir pilnas. '+mode.life.waiting.length+' auto gaida vietu: '+(touch?'atver garāžas un izlem':'spied K un izlem')+', vai izbūvēt jaunu garāžu vai kādu pārdot',6500);
  // First draw the street. An invitation comes before the news.
