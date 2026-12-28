@@ -1,4 +1,4 @@
-import {career,fresh,ladder,FIRST} from './career.js';
+import {career,fresh,ladder} from './career.js';
 import {garage} from './cars.js';
 import {SLOTS} from './saves.js';
 // The panel with the saved games. What is stored where is in saves.js.
@@ -23,7 +23,7 @@ export function savesMenu({store,life,testing,notify,reload}){
   put(box,'b',slot+'. spēle'+(mine?' · šī':''));
   if(saved===null)put(box,'span','Tukša');
   else{
-   const s=career({saved}).state,car=garage.find(g=>g.id===(store.car(slot)||FIRST));
+   const s=career({saved}).state,car=garage.find(g=>g.id===(store.car(slot)||s.first));
    put(box,'span',s.money.toLocaleString('lv')+' € · bosi '+s.beaten+' no '+ladder.length+(car?' · '+car.name:''));
   }
   const line=put(box,'div');line.className='actions';

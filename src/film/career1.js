@@ -81,12 +81,12 @@ const rits=staged({
  }
 });
 
-// The delivery is done: the video, the phone goes off, and a green Golf comes out of the dark.
+// The delivery is done: the video, the phone goes off, and the car with the paper on it comes out of the dark. Which one he takes, he chooses after it.
 let P4,D4,keysA,doorB,adB,shedB;const X4=6.35,Z4=1.35,GOLF=[-.1,-7.6];
 const samaksa=staged({
- id:'atlikums-golfs',length:21.4,title:'Deviņdesmit zirgi',place:{x:drop.x-1,z:drop.z-2,dir:0},clouds:2,lift:.10,
+ id:'atlikums-golfs',length:21.4,title:'Alga par kravu',place:{x:drop.x-1,z:drop.z-2,dir:0},clouds:2,lift:.10,
  veil:[[-1,0,0,.35],[9.42,9.56,9.62,9.72],[21.0,21.38,99,100]],
- lines:[[1.15,'vija','Redzēji, ko par tevi salikuši? Pilns esot bijis.','pay1'],[5.75,'vija','Es tev to alu pārdevu. Tu pat pie pudeles netiki.','pay2'],[12.4,'vija','Par piegādi. Deviņdesmit zirgi. Vienam laikam šodien brīvs.','mine1']],
+ lines:[[1.15,'vija','Redzēji, ko par tevi salikuši? Pilns esot bijis.','pay1'],[5.75,'vija','Es tev to alu pārdevu. Tu pat pie pudeles netiki.','pay2'],[12.9,'vija','Par piegādi. Vienam laikam šodien brīvs.','mine1']],
  cues:[[.45,'nolikt',.9],[.47,'klikskis',.5],[5.3,'klikskis',.8],[9.7,'durvis',.6],[9.95,'kaste',.35],[10.5,'kaste',.35],[11.7,'drebes',.6],[16.4,'roka',.6],[17.5,'starteris',.9],[19.2,'starteris',1]],
  shots:[
   {t:0,eye:[4.95,1.62,.75],at:[X4-.1,1.0,Z4],fov:40,hand:1.2},
@@ -102,7 +102,7 @@ const samaksa=staged({
   hands:{right:[[0,'hang'],[.8,'phone'],[2.0,'show',()=>[X4-.30,1.36,Z4+.08]],[5.15,'phone',null,.3],[7.4,'talk'],[9.5,'reach',()=>[GOLF[0]+1.0,1.9,GOLF[1]+3.6]],[11.0,'hang'],[11.5,'reach',()=>[GOLF[0]+.15,1.24,GOLF[1]+2.35]],[12.35,'hips'],[15.8,'give',()=>[GOLF[0]+.06,1.16,GOLF[1]+3.66],.4],[17.0,'hang']],left:[[0,'lean',()=>[X4+.10,.92,Z4+.32]],[9.5,'hang'],[12.5,'hips'],[17.4,'crossed']]},
   gaze:[[0,'lens'],[2.0,()=>P4.position.toArray()],[4.1,'lens'],[5.2,()=>P4.position.toArray()],[5.8,'lens'],[9.6,()=>[GOLF[0],1,GOLF[1]]],[12.4,'lens'],[14.1,()=>[GOLF[0],1,GOLF[1]+1]],[15.0,'lens'],[17.4,()=>[GOLF[0],1,GOLF[1]+1]]],
   face:[[0,{browUp:.3}],[4.2,{browDown:.35,press:.3}],[5.8,{browDown:.5,sneer:.15}],[8.2,{smile:.2,browDown:.2}],[12.4,{smile:.35,browUp:.2}],[15.3,{smile:.55,squint:.3}],[18.3,{browUp:.6,press:.5}],[19.6,{smile:.6,squint:.4}]],lean:[[0,.10,0],[2,.16,0],[5.2,.12,0],[9.5,.05,0],[25,.05,0]]}},
- cars:{golf:{kind:'golf3',show:[[9.4,99]],path:[[0,GOLF[0],GOLF[1],3.14],[19.9,GOLF[0],GOLF[1],3.14],[21.6,GOLF[0],GOLF[1]+1.7,3.14]]}},
+ cars:{golf:{kind:'zigulis',show:[[9.4,99]],path:[[0,GOLF[0],GOLF[1],3.14],[19.9,GOLF[0],GOLF[1],3.14],[21.6,GOLF[0],GOLF[1]+1.7,3.14]]}},
  me:{show:[[0,1.05],[16.3,17.35]],right:[[0,'point',[X4-.12,1.0,Z4-.1]],[.42,'reach',[X4-.16,.98,Z4-.06],.12],[.7,'hang',null,.4],[16.25,'hang'],[16.4,'give',()=>[GOLF[0]+.02,1.12,GOLF[1]+3.70],.35]]},
  async props(stage){
   const T4=table(1.5,.94,.55);T4.position.set(X4,stage.floor(X4,Z4),Z4);T4.rotation.y=Math.PI/2;stage.set.add(T4);const c=crate(20);c.position.set(X4+.05,1.10,Z4-.45);c.rotation.y=.3;stage.set.add(c);
@@ -112,7 +112,7 @@ const samaksa=staged({
   shedB=new T.Group();const iron=enamel(0x4b5046,8,0x101010);iron.side=T.DoubleSide;const wall=(w,h,x,y,z,r=0)=>{const o=new T.Mesh(new T.PlaneGeometry(w,h),iron);o.position.set(x,y,z);o.rotation.y=r;shedB.add(o)};
   const [gx,gz]=[GOLF[0],GOLF[1]];wall(5.4,2.8,gx,1.4,gz-3.4);wall(6.0,2.8,gx-1.9,1.4,gz-.4,Math.PI/2);wall(6.0,2.8,gx+1.9,1.4,gz-.4,Math.PI/2);const roof=new T.Mesh(new T.PlaneGeometry(3.8,6.0).rotateX(Math.PI/2),iron);roof.position.set(gx,2.7,gz-.4);shedB.add(roof);const slab=new T.Mesh(new T.PlaneGeometry(3.8,6.0).rotateX(-Math.PI/2),enamel(0x55564f,6,0x0a0a0a));slab.position.set(gx,.035,gz-.4);shedB.add(slab);
   doorB=new T.Group();const leaf=enamel(0x7f867c,26,0x333333);for(let i=0;i<13;i++){const o=new T.Mesh(new T.BoxGeometry(3.76,.205,.035),leaf);o.position.y=.11+i*.208;o.rotation.x=.10;doorB.add(o)}doorB.position.set(gx,0,gz+2.55);shedB.add(doorB);own(shedB);stage.set.add(shedB);
-  const ad=picture(420,260,(g,w,h)=>{g.fillStyle='#e8d21c';g.fillRect(0,0,w,h);g.fillStyle='#14161a';g.textAlign='center';g.font='900 64px Arial';g.fillText('PĀRDOD',w/2,76);g.font='bold 40px Arial';g.fillText('Golfs · 1.9 TDI · 90 ZS',w/2,140,w-30);g.font='bold 44px Arial';g.fillText('jautāt Gaismā',w/2,206)},false);ad.redraw();
+  const ad=picture(420,260,(g,w,h)=>{g.fillStyle='#e8d21c';g.fillRect(0,0,w,h);g.fillStyle='#14161a';g.textAlign='center';g.font='900 64px Arial';g.fillText('PĀRDOD',w/2,76);g.font='bold 40px Arial';g.fillText('Žigulis vai Twingo',w/2,140,w-30);g.font='bold 44px Arial';g.fillText('jautāt Gaismā',w/2,206)},false);ad.redraw();
   const m=enamel(0xffffff,8,0x111111);m.map=ad.map;adB=new T.Mesh(new T.PlaneGeometry(.46,.285),m);stage.set.add(own(adB));
  },
  act(t,stage){
