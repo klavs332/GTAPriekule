@@ -216,7 +216,7 @@ function* bendBits(path){
  for(const {way,a,b,top} of found){
   let sum=0;for(let i=a;i<=b;i++)sum+=turn[i]*(i?Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]):0);
   const angle=Math.abs(sum)*180/Math.PI,radius=1/Math.abs(turn[top]);
-  if(angle<20||radius>58)continue;
+  if(angle<(radius<50?12:20)||radius>58)continue; // past the middle of a roundabout he hardly turns, but brakes he must
   list.push({way,angle,radius,level:radius<22.5&&angle>70?3:radius<34&&angle>30?2:1,a,b,from:path[a][2],apex:path[top][2],to:path[b][2]});
  }
  bendsOf.set(path,list);return list;

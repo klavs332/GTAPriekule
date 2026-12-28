@@ -153,7 +153,7 @@ test('Every real bend is told in time: which way, how sharp and how far, and boa
  for(const [id,path] of all){
   const list=bends(path),signs=boards(path);if(!list.length)none.push(id);
   for(const b of list){
-   assert.ok(b.from<=b.apex&&b.apex<=b.to&&b.angle>=20,id+' '+b.from);
+   assert.ok(b.from<=b.apex&&b.apex<=b.to&&b.angle>=12,id+' '+b.from);
    const mine=signs.filter(s=>s.bend===b);
    if(b.level===1){assert.equal(mine.length,0);continue}
    assert.ok(mine.length>=2,id+' has too few boards at '+b.from.toFixed());

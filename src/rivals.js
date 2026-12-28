@@ -250,10 +250,10 @@ function* plot(route){
  // Where the middle of his car may be: anywhere on his own road, and on the asphalt of the rounded corner on the inside of a bend.
  const own=(u,v,i,more=-SIDE)=>{for(let d=0;d<=12;d++)for(const k of d?[i-d,i+d]:[i])if(k>=0&&k<n&&(T[k][0]-u)**2+(T[k][1]-v)**2<=(T[k][2]+more)**2+1)return true;return false};
  const paved=(u,v,i)=>Math.hypot(T[i][0]-u,T[i][1]-v)<T[i][2]+8&&cornerAt(u,v,.24)&&!surface({x:u,z:v}).type;
- // By a roundabout the asphalt goes on past the edge of the road drawn on the map, up to the kerbs of its islands: two metres of that are his as well.
+ // By a roundabout the asphalt goes on past the edge of the road drawn on the map, up to the kerbs of its islands: two metres of that are his as well, where they lie beside his own.
  const round=new Uint8Array(n);if(!route.loose)for(let i=0;i<n;i++)if(closest(T[i][0],T[i][1],true).s?.r.circle)for(let k=Math.max(0,i-14);k<Math.min(n,i+15);k++)round[k]=1;
- const apron=(u,v,i)=>round[i]&&[-SIDE,SIDE].every(s=>{const a=u+cx[i]*s,b=v+cz[i]*s,q=closest(a,b,true);return q.s&&q.d<q.s.r.w/2+2&&!surface({x:a,z:b}).type});
- const open=(u,v,i,inside)=>(own(u,v,i)||apron(u,v,i)||inside&&[-SIDE,SIDE].every(s=>own(u+cx[i]*s,v+cz[i]*s,i,0)||paved(u+cx[i]*s,v+cz[i]*s,i)))&&!blocked(u,v,1.3,false,true,winter);
+ const apron=(u,v,i)=>[-SIDE,SIDE].every(s=>{const a=u+cx[i]*s,b=v+cz[i]*s,q=closest(a,b,true);return q.s&&q.d<q.s.r.w/2+2&&!surface({x:a,z:b}).type});
+ const open=(u,v,i,inside)=>(own(u,v,i)||inside&&[-SIDE,SIDE].every(s=>own(u+cx[i]*s,v+cz[i]*s,i,0)||paved(u+cx[i]*s,v+cz[i]*s,i)))&&!blocked(u,v,1.3,false,true,winter);
  // The rays across the road start from its middle with the junctions rounded off, so that they never cross on the
  // way to the inside of a sharp corner. The bends at Līgo are round already.
  const M=route.loose?T:rounded(T);
@@ -264,10 +264,10 @@ function* plot(route){
   const e=T[Math.max(0,i-8)],f=T[Math.min(n-1,i+8)],way=(T[i][0]-e[0])*(f[1]-T[i][1])-(T[i][1]-e[1])*(f[0]-T[i][0]);
   const mid=(u-T[i][0])*cx[i]+(v-T[i][1])*cz[i];
   // Of the stretches that are open along the ray the one nearest to the middle is his.
-  const reach=Math.abs(way)>30?REACH:Math.min(REACH,Math.ceil((T[i][2]+Math.abs(mid)+2)*5));let from=null,best=Infinity;
+  const reach=Math.abs(way)>30?REACH:Math.min(REACH,Math.ceil((T[i][2]+Math.abs(mid)+2)*5));let from=null,best=Infinity,real=false;
   for(let k=-reach;k<=reach+1;k++){
-   const d=k*.2,yes=k<=reach&&open(u+cx[i]*d,v+cz[i]*d,i,(d+mid)*way>0&&Math.abs(way)>30);
-   if(yes)from??=d;else if(from!==null){const to=d-.2,far=Math.max(0,from,-to);if(far<best){best=far;low[i]=from;high[i]=to}from=null}
+   const d=k*.2,X=u+cx[i]*d,Z=v+cz[i]*d,his=k<=reach&&open(X,Z,i,(d+mid)*way>0&&Math.abs(way)>30),yes=his||k<=reach&&round[i]&&apron(X,Z,i)&&!blocked(X,Z,1.3,false,true,winter);
+   if(yes){from??=d;real||=his}else if(from!==null){const to=d-.2,far=Math.max(0,from,-to);if(real&&far<best){best=far;low[i]=from;high[i]=to}from=null;real=false}
   }
   // Out of a bend a car drifts wide, so only the inner edge is taken to the last inch.
   const spare=Math.min(route.loose?LOOSE:SPARE,(high[i]-low[i])/2);
