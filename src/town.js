@@ -70,7 +70,7 @@ town.lowPlants.rows=town.lowPlants.rows.filter(([x,z])=>!(x===-206.7&&z===-383.2
 town.lowPlants.rows=town.lowPlants.rows.map(([x,z,u,v,h,r,...rest])=>
   x>=-47&&x<=-6&&z>=-375&&z<=-364?[x,z,u,v,1.09,.49,...rest]:[x,z,u,v,h,r,...rest]);
 // Dense green down to the ground between Aizputes iela and the car park at Peldu iela 3.
-town.lowPlants.rows.push([-187,-428,-187.6,-419,2.9,.9],[-187.6,-419,-188.2,-410,3.1,.9],[-188.2,-410,-188.9,-400,2.8,.9]);
+town.lowPlants.rows.push([-187,-428,-187.6,-419,2.9,.9],[-187.6,-419,-188.2,-410,2.95,.9],[-188.2,-410,-188.9,-400,2.8,.9]);
 // A continuous dark panel fence, previously inferred to be a hedge.
 const yardFence=town.fences.findIndex(p=>p.some(([x,z])=>x===42.85&&z===-673.38));
 if(yardFence>=0){
@@ -387,7 +387,7 @@ for(const [x,z,u,v] of [
  [464.5,-450.5,470.9,-447.4],[471.5,-465.5,479.5,-464],
  [-176.5,-966.5,-175.2,-966],[1005.5,-548.5,1007.9,-546.1],
  [623.5,-603.5,621.4,-600.9], // beside the footway round the corner of Galvenā iela and Parka iela
- [-160.5,-414.5,-164.2,-410.9],[-153.5,-428.5,-153.1,-427.2], // at the car park of Peldu iela 3 and behind the footway from it
+ [-160.5,-414.5,-164.2,-410.9],[-153.5,-428.5,-153.1,-427.2],[-160.5,-425.5,-159.6,-423.7], // at the car park of Peldu iela 3 and behind the footway from it
  [-346.5,146.5,-349.4,147.2] // behind the hedge of Uzvaras iela 2, not among its parked cars
 ]){
  const tree=town.trees.find(([a,b])=>x===a&&z===b);
