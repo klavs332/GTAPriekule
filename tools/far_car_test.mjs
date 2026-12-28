@@ -107,3 +107,20 @@ test('Civic coilovers clear the road with stock and EG Sport bumpers',t=>{
   car.dispose();
  }
 });
+
+const within=(o,group)=>{for(;o;o=o.parent)if(o===group)return true;return false};
+test('His own car from behind: what is hidden behind the glass is one, what he sees of the car stays its own',t=>{
+ const list=[];
+ for(const kind of Object.keys(weak.specs)){if(kind==='getz')continue; // that of the story stays whole, see world.js
+  const auto=weak.makeCar(kind,{plate:'BEMBIS'}),near=seen(auto,weak),shade=[];auto.group.traverse(o=>{if(o.isMesh&&o.castShadow&&o.visible)shade.push(o)});
+  const far=weak.farCar(auto,true);far.work(Infinity);far.show(true);
+  const slim=seen(auto,weak);assert.ok(slim.draws<=near.draws,kind+': '+near.draws+' -> '+slim.draws);
+  for(const o of shade)assert.ok(o.layers.mask&1,kind+': the shadow of '+o.name+' '+o.material.name);assert.ok(!far.mesh.castShadow&&far.mesh.receiveShadow,kind);
+  auto.group.traverse(o=>{const m=o.material;if(o.isMesh&&o.visible&&!Array.isArray(m)&&!m.transparent&&(m.userData.plate||m.name==='badge'||m.shininess>=300||/^(tail|stop|blinker|chrome|mirror)$/.test(m.name)&&!within(o,auto.cabinGroup)||o.name==='cabin chrome'))assert.ok(o.layers.mask&1,kind+': '+o.name+' '+m.name)});
+  if(kind==='vespa'){let turns=0;auto.group.traverse(o=>{if(o.userData.turns)o.traverse(p=>{if(p.isMesh&&p.visible){turns++;assert.ok(p.layers.mask&1,'the handlebar and the arms go on turning')}})});assert.ok(turns>9,turns)}
+  far.show(false);assert.equal(seen(auto,weak).draws,near.draws,kind+': from the driver\'s seat it is whole again');
+  list.push([kind,near.draws,slim.draws]);far.dispose();
+ }
+ const mean=i=>Math.round(list.reduce((n,r)=>n+r[i],0)/list.length);assert.ok(mean(2)<mean(1)*.8,mean(1)+' -> '+mean(2));
+ t.diagnostic('draws of his own car: '+mean(1)+' -> '+mean(2)+' | '+list.map(r=>r.join(' ')).join(', '));
+});
