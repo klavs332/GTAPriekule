@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.542',date:'29.12.2026.',title:'E.Z trases (melnraksts)',changes:[
+  ['E.Z trases',
+   'Četras jaunas sacīkstes, gandrīz visas pa granti: jāuzvar jebkuras trīs',
+   'Bosa cīņa tagad ir trīs autotrasēs pa četriem apļiem: Vecpils māls, Līgo ar Džokeru un Gramzdas ledus',
+   'Uz ledus apli spēle pati pārslēdzas ziemā, un cīņa turpinās',
+   'Cīņai ar E.Z uz ledus spēle iedod radžotās riepas, un pēc tam auto atkal ir tavējās',
+   'E.Z ir viens no grūtākajiem bosiem']
+ ],tip:'pirms cīņas ar E.Z kārtīgi uzlabo auto.'},
  {version:'0.541',date:'29.12.2026.',title:'Pretinieki ar pilnpiedziņu asfalta līkumos brauc ātrāk',changes:[
   ['Pretinieki ar pilnpiedziņu',
    'Pretinieki ar Audi, Subaru un citiem pilnpiedziņas auto asfalta līkumos brauc ātrāk',
