@@ -6,6 +6,7 @@ import * as T from 'three';
 import {H} from './height.js';
 import {blockGeometry as geometry,flatFinish} from './flats.js';
 import {registerFences} from './town.js';
+import {seldom} from './seldom.js';
 
 /** The finishes in the canvas of flats.js. Every one is multiplied by a colour. */
 export const TILE={plain:0,brick:1,plaster:2,sheet:3,win:4,winTwo:5,winBlind:6,winSide:7,winTwoBlind:8,winWood:9,winDark:10,slats:11,doorGreen:12,doorBrown:13,stain:15};
@@ -209,7 +210,7 @@ export function blocks(scene,town,excluded,designs){
   });
   set.push({b,meshes});excluded.add(id);
  }
- return (x,z)=>{for(const {b,meshes} of set){
+ return seldom((x,z)=>{for(const {b,meshes} of set){
   const main=meshes[0],near=meshes[1],d=Math.sqrt((x-b.x)**2+(z-b.z)**2)-b.l*.56;main.visible=d<435;main.castShadow=d<114;near.visible=d<105;near.castShadow=d<32;
- }};
+ }});
 }

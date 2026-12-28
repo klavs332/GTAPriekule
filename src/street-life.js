@@ -6,6 +6,7 @@ import {H} from './height.js';
 import {festive} from './season.js';
 import {cutWire,hangWire,wireList,wireMesh} from './wires.js';
 import {pick} from './device.js';
+import {seldom} from './seldom.js';
 import {free,freeLine,claim,dice} from './clear.js';
 import {near,foot} from './corners.js';
 import {instances} from './instances.js';
@@ -365,8 +366,6 @@ export function streetLife(scene,town){
  }
 
  for(const grid of [lamps,walls,tall,roads,homes])grid.clear();
- return (x,z)=>{
-  for(const k of kinds)k.update(x,z);
-  for(const area of cables)area.mesh.visible=span2(area.x,area.z,x,z)<(far+WIDE*.6)**2;
- };
+ const wired=seldom((x,z)=>{for(const area of cables)area.mesh.visible=span2(area.x,area.z,x,z)<(far+WIDE*.6)**2});
+ return (x,z)=>{for(const k of kinds)k.update(x,z);wired(x,z)};
 }

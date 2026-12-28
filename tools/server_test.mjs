@@ -381,6 +381,34 @@ test('A race with each other: one calls, others join, all start at once and the 
     c.ws.close();assert.equal((await a.get(m=>m.no===next.no&&m.by===b.id)).name,'Jānis');b.send({t:'rq',no:next.no});await a.get(m=>m.t==='rx'&&m.no===next.no);
   }finally{await s.stop()}
 });
+test('The computer takes the empty places, one page drives them, and another one goes on when that page is gone or silent',async()=>{
+  const s=createServer({game,meet:{gather:60000,count:50,late:60000,most:60000,silent:700}});await new Promise(r=>s.listen(0,'127.0.0.1',r));
+  const at='127.0.0.1:'+s.address().port,come=async name=>{const p=player({room:'DATORS',name,kind:'golf'},'http://'+at,at);p.id=(await p.get(is('hi'))).id;return p};
+  try{
+    const a=await come('Anna'),b=await come('Jānis'),c=await come('Pēteris'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+    for(const fill of [9,1,'4']){a.send({t:'rn',r:'velta',fill});const m=await a.get(is('rn'));assert.equal(m.fill,undefined);a.send({t:'rq',no:m.no});await a.get(is('rx'))}
+    a.send({t:'rn',r:'velta',fill:5});const {no,fill}=await b.get(m=>m.t==='rn'&&m.fill);assert.equal(fill,5);
+    b.send({t:'rj',no});c.send({t:'rj',no});await a.get(m=>m.t==='rn'&&m.in.length===3);a.send({t:'rg',no});
+    const go=await a.get(is('rs'));assert.equal(go.in.length,3);assert.equal(go.bots.length,2);assert.equal(go.wheel,a.id);
+    const [x,y]=go.bots,cars=[['Ilze','bora','#c8a02a'],['Ivo','passat','#5a1f28']],poses=at=>({t:'rb',no,at,p:[[x,5,6,1,10,0,0,1,40,0],[y,7,8,1,9,0,0,1,30,1]]});
+    b.send({t:'rb',no,cars});a.send({t:'rb',no,cars:[cars[0],['X','tanks','#c8a02a']]});a.send({t:'rb',no,cars});
+    assert.deepEqual((await b.get(m=>m.cars)).cars,cars);assert.equal(b.log.some(m=>m.cars),false);
+    a.send(poses(1));const p=await b.get(m=>m.t==='rb'&&m.p);assert.deepEqual(p.p[0],[x,5,6,1,10,0,0,1,40,0]);assert.equal(a.log.some(m=>m.p&&m.t==='rb'),false);
+    // Silent for a while: the next one, and the first is no longer heard.
+    const next=await b.get(m=>m.t==='rb'&&m.wheel);assert.equal(next.wheel,b.id);
+    a.send({t:'rb',no,f:[x,1.1]});await sleep(600);b.send(poses(1));await c.get(m=>m.p?.[0][0]===x);
+    b.send({t:'rb',no,f:[x,1.2]});const r=await c.get(is('rr'));assert.equal(r.end,false);assert.equal(typeof r.in.find(o=>o[0]===x)[2],'number');assert.equal(r.in.find(o=>o[0]===x)[1],'Ilze');
+    // The one who drives them closes his page.
+    b.ws.close();const w=await c.get(m=>m.t==='rb'&&m.wheel&&m.wheel!==b.id);assert.ok([a.id,c.id].includes(w.wheel));
+    // Nobody is left on the road, so they do not drive on either.
+    a.send({t:'rq',no});c.send({t:'rq',no});const end=await c.get(m=>m.t==='rr'&&m.end);assert.equal(end.in.find(o=>o[0]===y)[2],null);
+    assert.equal((await (await fetch('http://'+at+'/health')).json()).races,0);
+    // Alone against the computer.
+    a.send({t:'rn',r:'velta',fill:4});const solo=await a.get(m=>m.t==='rn'&&m.no!==no&&m.fill);a.send({t:'rg',no:solo.no});
+    const one=await a.get(m=>m.t==='rs'&&m.no===solo.no);assert.deepEqual([one.in.length,one.bots.length],[1,3]);
+    a.ws.close();await sleep(150);assert.equal((await (await fetch('http://'+at+'/health')).json()).races,0);
+  }finally{await s.stop()}
+});
 test('A race in the winter: everyone in the game is asked, whoever comes along meets in a winter room and all start at once',async()=>{
   assert.deepEqual([MEET.tour,MEET.travel],[30000,90000]);
   const s=createServer({game,meet:{gather:60000,count:100,late:60000,most:60000,tour:60000,travel:700,ready:80,again:60000}});await new Promise(r=>s.listen(0,'127.0.0.1',r));

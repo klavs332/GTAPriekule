@@ -6,6 +6,7 @@ import {litWindow,paneNumber} from './night.js';
 import {townFinish} from './facade-light.js';
 import {H} from './height.js';
 import {ultra} from './device.js';
+import {seldom} from './seldom.js';
 import {lookAt} from './picture-level.js';
 import {bySize} from './by-size.js';
 import {festive} from './season.js';
@@ -689,7 +690,7 @@ export function flats(scene,town,excluded=new Set()){
     else mesh=model(b,spec,material,slot);
     set.push({mesh,b,counts:bySize(mesh.geometry,LEVELS.map(l=>l[1]))});scene.add(mesh);excluded.add(id);
   }
-  return (x,z)=>{
+  return seldom((x,z)=>{
     for(const {mesh,b,counts} of set){
       const distance=Math.hypot(x-b.x,z-b.z)-.56*b.l;
       mesh.visible=distance<435;
@@ -697,5 +698,5 @@ export function flats(scene,town,excluded=new Set()){
       const level=LEVELS.findIndex(([from])=>distance>=from);
       mesh.geometry.setDrawRange(0,counts[level<0?LEVELS.length:level]);
     }
-  };
+  });
 }
