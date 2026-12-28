@@ -2,6 +2,7 @@
 
 **Faili**
 - Fizika un vadāmība: `src/dynamics.js`. Visi viena auto skaitļi: `src/spec-*.js`, saraksts `src/specs.js`
+- `move()` tajā failā iet 100 reizes sekundē katram auto. Tajā neveido jaunas funkcijas, sarakstus un objektus un neliek `Math.hypot()`: pārlūks šos atkritumus vāc, un vājā telefonā tas ir rāviens. To pārbauda `node tools/testi.mjs step_test`
 - Lēcieni `src/jump.js`. No apļa var piezemēties uz vidusskolas slīpā jumta. Jumta plaknes un abu ieeju jumti ir `src/school-roof.js`, to izmēri atbilst `school()` failā `src/landmarks.js`. Vecpils tramplīnā priekšējai un aizmugurējai asij atsevišķi aprēķina atsperi, amortizatoru un kontaktu ar zemi. Abiem riteņu pāriem atraujoties, augstumu nosaka gravitācija, slīpumu nedaudz var ietekmēt ar pedāļiem. Pārbaude `jump`.
 - Izskats kopā: `src/cars.js`, `src/bodywork.js`, krāsa `src/car-paint.js`, atspīdumi `src/car-finish.js`
 - BMW E46 `src/bmw-*.js`, Golfs 4 `src/golf-*.js`, Golfs 3 `src/golf3*.js`, Audi S4 `src/audi-s4.js`, Audi A4 B6 `src/audi-a4.js`. Pārējiem ir fails ar auto vārdu: `src/tt.js`, `src/passat.js`, `src/passat-b6.js`, `src/superb.js`, `src/e90.js`, `src/m4.js`, `src/g63.js`, `src/bmw-e39.js`, `src/e36.js`, `src/bora.js`, `src/getz.js`, `src/audi80.js`
@@ -15,13 +16,24 @@
 
 Gāze kopā ar rokasbremzi (`poised` failā `src/dynamics.js`): automātiskajā kārbā sajūgs ir nospiests un dzinējs tur apgriezienus, arī stāvot uz vietas. Atlaižot rokasbremzi, auto uzreiz velk.
 
-Nulles un pārmešanās (aizmugures piedziņa, taustiņi un pults): nullē ar nospiestu gāzi pagriežot uz otru pusi, palīgs īsi atlaiž gāzi, līdz auto gandrīz iztaisnojas, tad apgriezieni atkal kāpj (`FLIP` failā `src/dynamics.js`). Pēc pārmešanās aizmugure drīkst iznākt tikpat plaši kā pirmajā nullē, tāpēc aplis paliek šaurs. USB stūrei šī palīga nav.
+Automātiskā kārba bremzējot (`DOWN` failā `src/dynamics.js`): kamēr spēlētājs spiež bremzi, kārba slēdz uz zemāko pārnesumu līdz 2., ko apgriezieni atļauj (starpā esošos izlaiž), un pēc bremzes 2,5 s neslēdz agri augšup. Pavisam lēnā gaitā un stāvot tā no jebkura pārnesuma uzreiz ieliek 1. Tas ir uz visiem segumiem, bet ne sānslīdē un ne ar rokasbremzi. Pretinieki un policija brauc ar vienkāršo kārbu, jo viņu braukšana ir noregulēta uz to.
+
+Nulles un pārmešanās (aizmugures piedziņa, taustiņi un pults): nullē ar nospiestu gāzi pagriežot uz otru pusi, palīgs īsi atlaiž gāzi, līdz auto gandrīz iztaisnojas, tad apgriezieni atkal kāpj (`FLIP` failā `src/dynamics.js`). Pēc pārmešanās aizmugure drīkst iznākt tikpat plaši kā pirmajā nullē, tāpēc aplis paliek šaurs. USB stūrei šī palīga nav. Ja uz asfalta stūre un gāze ir līdz galam un auto jau pagriezies vairāk nekā parastā krustojumā, tas arī no ripošanas ieiet šaurā nullē un griežas ap priekšējo asi (`RING` turpat). Ja slīdē iegāja ātrāk par ap 40 km/h, tā ir gara slīde: pēc pretstūrēšanas ar nospiestu gāzi palīgs tur leņķi, kamēr stūres taustiņš atlaists, riteņi turpina spolēt, un kārba izvēlas pārnesumu ar apgriezienu rezervi (`HOLD`). Cik ilgi tā turas, nosaka motors un pārnesums. Automāts šādā slīdē uz asfalta slēdz augšup, pirms riteņiem beidzas apgriezieni, ko spolēt (`room`, `near`), bet tikai tad, ja nākamajā pārnesumā motors vēl spēj izgriezt riteņus (`pull`). Vājš motors paliek zemākajā. Pārslēgšana tad ir ātra (`snap`), lai riepas pa to laiku nesaķeras.
+
+Taustiņi un pults, visi auto: kamēr stūres taustiņš ir nospiests, priekšējie riteņi paliek tur, kur spēlētājs tos pagriezis (`p.put` failā `src/dynamics.js`). Slīdē spēle tos ne atgriež, ne stūrē pretī, to dara tikai atlaists vai pretējs taustiņš. Bez slīdiena leņķis ar ātrumu mazliet sašaurinās. Ja pults svira izgriezta mazāk par pusi, spēle piepalīdz kā agrāk. Izņēmums ir nulle uz asfalta, kas sākta lēnāk par 9 m/s. Turot taustiņu ilgi, auto uz māla un sniega apgriežas, tāpat kā ar USB stūri. Aizmugures piedziņai palīgs tad tikai pielaiž gāzi (`CATCH`), bet pilnpiedziņai pēc 0,25 s uzreiz ieslēdz zemāku pārnesumu un zemos apgriezienos reizi slīdē īsi atlaiž sajūgu (`KEYS`). Pretiniekiem un policijai tā nav. USB stūrei tikai Subaru (`player` failā `src/spec-sports.js`) ātrāk pārslēdz pārnesumu.
 
 Ātrumus un laikus neieraksta tieši, tie izriet no fizikas. Skaņa ir [skana.md](skana.md).
 
 **Pārbaude:** fizikai `node tools/drive_check.mjs` un `node tools/drive_check.mjs handling`, pilnpiedziņai arī `node tools/awd_check.mjs`. Izskatam `node tools/shot.mjs tools/showroom.js .work/auto "car=golf&angle=37&name=prieksa"`, komplektam klāt `&kit=gti`.
 
 **Testi:** `node tools/testi.mjs <vārds>`, vārdi `crash`, `ice_test`, `kupenas`, `marks`, `segums`, `getz`, `tyre_smoke`.
+
+## Fizikas panelis (F6)
+`src/fizika.js` ir panelis, kurā braucot maina auto fiziku. To redz viens konts: serveris atbild uz `fizika` (`tuners` failā `server/server.mjs`), pārējiem panelis netiek izveidots. Regulatori, saliktais "Cik aizmugure met ārā" (`tail`) un mērījumi ir `src/fizika-dati.js`.
+- Mainītie skaitļi ir spēkā tikai paša auto solī brīvajā braukšanā (`lab.drive()` failā `src/game.js`). Pirms un pēc soļa `car.spec` un tabulas `grounds` un `aids` failā `src/dynamics.js` ir spēles. Sacīkstēs, policijas pakaļdzīšanās laikā un kopīgās sacīkstēs panelis neko nemaina, un drifta un lēcienu rekordi un nauda par driftu neskaitās.
+- "Nokopēt iestatījumus" dod sarakstu "bija -> ir". Lai to ieliktu spēlē visiem, ieraksti skaitļus `src/spec-*.js` vai `src/dynamics.js` un palaid `drive_check`.
+- `aero.press` (piespiedējspēks) un `aero.load` (iedomāts g spēks) ir tikai panelī, nevienam auto tie nav ierakstīti.
+- Jaunam skaitlim auto failā nosaukumu ieliec `words` vai `helps`. Pārbaude: `node tools/testi.mjs fizika`.
 
 ## Auto atspīdumi
 
@@ -49,6 +61,8 @@ Sudrabotais Audi A4 B6 Avant quattro maksā 5900 € placī "Starp servisiem". V
 A4 taisnās izplūdes skaņai izmantoti [76 mm izplūdes brauciena beigu kadri](https://www.youtube.com/watch?v=5DU48j3cOcI&t=24s), [X caurule](https://www.youtube.com/watch?v=9xFhCL-OLUQ&t=12s), [Y caurule](https://www.youtube.com/watch?v=4W5gIdwthmk&t=28s) un [180 ZS quattro ieskrējiens](https://www.youtube.com/watch?v=o0fkS6l_2Sw). Tie ir salīdzinājumi pēc dzirdes un spektra. Skaņu spēle ģenerē pati. Sasilstot mainās viļņa izplatīšanās laiks caurulē, slodzē pastiprinās otrā harmonika, bet pēc gāzes atlaišanas īsi dzirdama lejupejoša turbīnas skaņa. Parametri ir aplēses. Ieskrējiena paraugu ģenerē `node tools/sound_check.mjs` failā `.work/sound/a4-v6-straight.wav`.
 
 Sudrabaino Audi TT 1.8T pārdod "Ziemeļu vārtos". Virsbūve un diski ir no ngmodels modeļa [3D AUDI TT 2001](https://sketchfab.com/3d-models/3d-audi-tt-2001-dcc020506cc1410f8c9f55797fa85db8), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), pārveidoti ar `tools/tt.mjs`. Lukturi, salons, bremzes un riepas ir zīmēti spēlei (`src/tt.js`). Dzinējs, sešu pārnesumu kārba un pilnpiedziņa ir `src/spec-tt.js` (īstajam ir *Haldex*, spēlē *quattro* vienmēr velk 40/60 kā S4): 1,8 l benzīna turbo, 230 ZS, 320 Nm. Griezes momenta līkne, saķere, atsperes un bremzes ir aplēses.
+
+Sākuma auto Žigulis un Twingo lieto kopīgu būvi `src/starter-car.js` (materiāli, riepas, numuri, apakša) un salonus `src/starter-cabins.js`. Paši auto ir `src/zigulis.js` un `src/twingo.js`. Žigulis ir VAZ-21011 ar 1,3 l motoru (55 kW, 107 Nm, četri pārnesumi), no zhe_kan modeļa [VAZ-2101 1970-1980](https://sketchfab.com/3d-models/vaz-2101-1970-1980-0118711b3925493a9ed2f07beb79b0f0). Twingo ir 1,2 l (40 kW, 90 Nm), no GraveDiggerMonsterTruck modeļa [Renault Twingo](https://sketchfab.com/3d-models/renault-twingo-a96fb412e30f450c864f74e2124ac2de). Abi modeļi ir CC BY 4.0, pārveidoti ar `tools/zigulis.mjs` un `tools/twingo.mjs`. Motora līkne, saķere, atsperes un gaisa pretestība ir aplēses. Twingo ātrumu rāda ciparos paneļa vidū, tahometra tam nav. Kabīni ar darbojošiem mērinstrumentiem studijā rāda `cockpit&live`.
 
 VW Golf 3 ar pelēkām arkām, arī tirkīzzaļu, par 900 € pērk placī "Pie Kvantas". Abiem Golf 3 virsbūve, lukturi un aiz stikliem redzamais salons ir no DR1KING100K modeļa [Volkswagen Golf 3](https://sketchfab.com/3d-models/volkswagen-golf-3-52d725e512c240bc8841a701d2bc2237), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), pārveidoti ar `tools/golf3.mjs`: tūninga lūpa, spārns, sporta sēdekļi, motors un riteņi ir izmesti, lūka ir aizvērta. Diski, priekšējie sēdekļi, numuri un vadītāja vieta ir zīmēti spēlei (`src/golf3-body.js`, `src/golf3.js`, `src/golf3-turquoise.js`). Šim ir pelēkas arkas, stikla lūka, krāsoti spoguļi un spoileris. Garums ir 4,03 m, platums 1,69 m, augstums 1,425 m, garenbāze 2,475 m. Dzinējs un ritošā daļa ir tā pati, kas pirmajam Golfam 3 (`golf3t` failā `src/specs.js`): 1.9 TDI, 90 ZS, 202 Nm. Ja kādreiz ieliek citu dzinēju, palaid `node tools/balance.mjs` un `node tools/drift_par.mjs`.
 
@@ -135,3 +149,7 @@ Abām virsbūvēm izmanto lietotāja GLB no Sketchfab ar [CC BY 4.0](https://cre
 ## Vespa
 
 Gaiši zils motorolleris ar braucēju ķiverē. [Moto Vespa](https://sketchfab.com/3d-models/moto-vespa-f1c7cacdbc954b48a4062a4734617afb) © mohamed ouartassi, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Pārveidošana ar `tools/vespa.mjs`, atsevišķi riteņi, dakša, stūre, lukturi un spēlei veidots braucējs failā `src/vespa.js`. Izmērītā garenbāze ir 1,229 m. Viencilindra 150 cm³ motora, četru pārnesumu un masas parametri ir aplēses. Modeļa pagriešanos un sasvēršanos aprēķina no stūres leņķa un ātruma. Fizika izmanto spēles asu modeli. Brīvajā braukšanā izmanto `roadSpecs`, sacīkšu un darbnīcu auto saraksts paliek `specs`.
+
+## Škoda Fabia I
+
+Sarkans piecdurvju hečbeks 6Y2. Virsbūves kontūras, logi, reste, lukturi un apdare spēlei zīmēti failā `src/fabia.js`. Izmēri 3,96 × 1,646 × 1,451 m, garenbāze 2,462 m. Salons izmanto spēles kopīgo paneli ar Škoda stūri, zaļu skalu apgaismojumu un Fabia logu izmēriem. 1,4 MPI benzīna motoram ir 50 kW pie 5000 apgr./min un 120 Nm pie 2500 apgr./min, piecas pārnesumu pakāpes un priekšpiedziņa. Masa ar vadītāju, pārnesumu attiecības, pretestība, saķere, balstiekārta un griezes momenta līkne starp zināmajiem punktiem ir aplēses. Skaņu spēle sintezē pēc `src/spec-fabia.js`.

@@ -44,6 +44,8 @@ export async function render(q){
  for(const c of Object.values(cars))scene.remove(c.group);
  scene.add(car.group);
  car.update(.01,q.has('reverse')?-1:n('speed',0),n('steer',0),q.has('brake'),q.has('cockpit'),n('spin',0),n('lamps',.1),q.has('rpm')?n('rpm'):undefined);
+ // live: the instruments show what a drive would, for a cockpit.
+ if(q.has('live'))car.instruments?.(.2,{engine:{gear:3,manual:true,rpm:n('rpm',2500)},speed:n('speed',14),fuelFraction:.6,km:12.4,dir:0},{hour:12,night:q.has('dark')?1:0},{width:0});
  car.raise(n('height10',0),true);car.rims(n('rims',0));
  car.lean(n('roll',0),n('pitch',0),n('heave',0));
  const views=(q.get('views')||q.get('angle')||'35').split(',').map(Number),cols=Math.ceil(Math.sqrt(views.length)),rows=Math.ceil(views.length/cols);

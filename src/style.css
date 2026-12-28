@@ -188,6 +188,7 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 .songs span{grid-column:1/-1;align-self:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .songs .next{grid-column:1/-1}
 #graphicsState{color:var(--gold);font-weight:600}
+#graphicsCard{margin:9px .2em 0;padding:9px 12px;border:1px solid #ff7a45;border-radius:4px;font-size:14px;line-height:1.45;color:#f1e8dd}#graphicsCard b{color:#ff7a45}#graphicsCard code{user-select:all;color:#fff}
 #graphicsNote{margin:9px 0 0;min-height:2.9em;font-size:13px;line-height:1.45;color:#c4c4c7}
 #graphicsNow{width:100%;min-height:46px;margin-top:10px;font-weight:700}
 /* While the seat is being set, the view behind the panel stays clear. */
@@ -259,13 +260,17 @@ body.pad :is(#menu button:not(.gold),.rows) kbd{display:none}
 #leaderRows small{grid-column:2;color:#d0d0d2}
 #leaderRows .me{background:#ff5f1f20;border-radius:4px}
 #statistics{width:min(94vw,720px)}
-#statisticsBody{max-height:calc(86dvh - 110px);overflow:auto;overscroll-behavior:contain;font-size:15px;font-variant-numeric:tabular-nums}
+#statisticsBody{--more:0px;max-height:calc(86dvh - 110px - var(--more));overflow:auto;overscroll-behavior:contain;font-size:15px;font-variant-numeric:tabular-nums}
 #statistics :is(dl,dd){margin:0}#statistics :is(dt,th[scope=row]){color:#d0d0d2;font-weight:400}#statistics dd{font-weight:600}
+#statisticsTabs:not([hidden])~#statisticsBody{--more:52px}#statisticsFind:not([hidden])~#statisticsBody{--more:106px}
+#statisticsFind{width:100%;height:44px;margin-bottom:8px;padding:0 12px;font:inherit;font-size:16px;color:#fff;background:#36312f;border:1px solid #ffffff36;border-radius:4px;user-select:text}
+.statPlayer{display:grid;grid-template-columns:1fr auto;justify-items:start;height:auto;gap:2px 10px;width:100%;padding:9px 10px;text-align:left;border-top:1px solid #ffffff19}.statPlayer b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.statPlayer :is(small,span){color:#d0d0d2;font-size:13px}.statPlayer span{grid-column:1/-1}
+#statisticsBody>p{margin:12px 0 0;color:#d0d0d2;font-size:13px}
 .statTiles{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 .statTiles div{display:flex;flex-direction:column;padding:10px 12px;border:1px solid #ffffff26;border-radius:4px}
 .statTiles dt{font-size:13px}.statTiles dd{font:600 20px Bahnschrift,"Segoe UI",sans-serif;white-space:nowrap}
 #statistics table{width:100%;margin:14px 0 4px;border-collapse:collapse}
-#statistics tr+tr{border-top:1px solid #ffffff19}#statistics :is(td,th){padding:6px 0;text-align:right;font-weight:600}#statistics tr>:first-child{text-align:left}#statistics :is(td,th)+:is(td,th){padding-left:14px}#statistics th[scope=col]{color:var(--gold);font-size:13px}
+#statistics tr+tr{border-top:1px solid #ffffff19}#statistics :is(td,th){padding:6px 0;text-align:right;font-weight:600}#statistics tr>:first-child{text-align:left}#statistics :is(td,th)+:is(td,th){padding-left:14px}#statistics th[scope=col]{white-space:nowrap;color:var(--gold);font-size:13px}
 .statParts{columns:2;column-gap:28px}.statParts section{break-inside:avoid;padding-top:14px}
 .statParts h2{margin:0 0 4px;font-size:15px}.statParts dl div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid #ffffff19}.statParts dd{text-align:right}
 @media(max-width:560px){.statTiles{grid-template-columns:1fr 1fr}.statParts{columns:1}}
@@ -1215,7 +1220,17 @@ body[data-tour=career] #nextBoss{background:#0c0d12d9}
 @media(max-height:480px){.stallCard{padding:7px 14px 9px;text-align:left}.stallCard h1{font-size:20px;margin:0 0 2px}.stallCard p{font-size:12px}#stallDots{position:absolute;right:14px;top:9px;margin:0;max-width:52%}.stallCard h1{max-width:46%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stallCard .actions{margin-top:6px}.stallCard .actions button{min-height:40px}#stallSay{font-size:13px;padding:7px 12px}}
 /* The story of the beginning: who speaks, and the dark between two cars. */
 #curtain{position:fixed;inset:0;background:#05080b;opacity:0;pointer-events:none}
-#hud.talking>:not(#talk,#toast){display:none}
+#hud.talking>:not(#talk,#toast,#firstCar){display:none}
+/* The first car of a new player, see story-mode.js. */
+#firstCar{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:var(--pad);pointer-events:none}
+#firstCar button{pointer-events:auto}.firstFoot{display:grid;gap:12px;width:min(92vw,560px)}
+#firstCars{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:12px}
+#firstCars button{display:grid;gap:5px;align-content:center;justify-items:start;min-height:88px;padding:10px 14px;border-radius:4px;background:#24211ff2;box-shadow:inset 0 0 0 1px #ffffff2c;text-align:left}
+#firstCars button:hover{background:#36312f}#firstCars [aria-pressed=true]{background:#4a1a22f2;box-shadow:inset 0 0 0 2px var(--gold)}
+#firstCars b{font:600 20px/1.15 Bahnschrift,"Segoe UI",sans-serif}#firstCars span{font-size:14px;line-height:1.35;color:#dcdce0}
+#firstCarGo{min-height:50px;font-weight:600;font-size:17px}
+@media(max-width:520px){#firstCars{grid-auto-flow:row;gap:8px}#firstCars button{min-height:56px;padding:8px 14px}}
+@media(max-height:480px){#firstCars button{min-height:62px;padding:6px 12px}#firstCars b{font-size:17px}#firstCars span{font-size:13px}#firstCarGo{min-height:44px}.firstFoot{gap:8px}}
 #hud.tale :is(#wallet),#hud.tale #controls .onkey:nth-child(n+2):not(:nth-child(5)){display:none}
 #talk{position:absolute;left:50%;bottom:calc(var(--pad) + 8px);transform:translateX(-50%);width:min(92vw,680px);padding:18px 22px 14px;border-radius:4px;background:var(--glass);box-shadow:0 6px 30px #0005,inset 0 0 0 1px #ffffff18;pointer-events:auto}
 #talkName{display:block;font:600 17px Bahnschrift,"Segoe UI",sans-serif;color:var(--gold);margin-bottom:4px}

@@ -47,6 +47,13 @@ function setValueV3f( gl, v ) {
 }
 
 $1`],
+ // Whether a list of points has changed since it was sent was looked up in a WeakMap, for every list of every shape in every picture and again
+ // for its shadow. Now the list itself knows its last version, and which card has it: after a lost context there is another one.
+ [/(function update\( attribute, bufferType \) \{\s*if \( attribute\.isInterleavedBufferAttribute \) attribute = attribute\.data;)/,'$1\n\n\t\tif ( attribute.sentTo === buffers && attribute.sent === attribute.version ) return;'],
+ [/(buffers\.set\( attribute, createBuffer\( attribute, bufferType \) \);)/,'$1\n\t\t\tattribute.sentTo = buffers;\n\t\t\tattribute.sent = attribute.version;'],
+ [/(updateBuffer\( data\.buffer, attribute, bufferType \);\s*data\.version = attribute\.version;)/,'$1\n\t\t\tattribute.sentTo = buffers;\n\t\t\tattribute.sent = attribute.version;'],
+ [/(gl\.deleteBuffer\( data\.buffer \);\s*buffers\.delete\( attribute \);)/,'$1\n\t\t\tattribute.sentTo = null;'],
+ [/if \( updateMap\.get\( buffergeometry \) !== frame \) \{\s*geometries\.update\( buffergeometry \);\s*updateMap\.set\( buffergeometry, frame \);/,'if ( buffergeometry.seenBy !== updateMap || buffergeometry.seenAt !== frame ) {\n\n\t\t\tgeometries.update( buffergeometry );\n\t\t\tbuffergeometry.seenBy = updateMap;\n\t\t\tbuffergeometry.seenAt = frame;'],
  // Every kind of tree or thing on a shelf of its own is an InstancedMesh, and several share one shape. The arrangement of the buffers was kept
  // for the shape alone, so each of them set all of it anew, in every picture. Now each has its own, as in later versions of three.js.
  [/getBindingState\( geometry, program, material \);/,'getBindingState( geometry, program, material, object );'],

@@ -5,6 +5,189 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.499',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.498',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.497',date:'28.12.2026.',title:'Tāliem auto apstaigā tikai to, ko zīmē: gludāk, kad apkārt ir citi',changes:[
+  ['Gludāk, kad apkārt ir citi',
+   'Telefonā spēle raustās mazāk, kad tuvumā brauc citi spēlētāji vai pretinieki']
+ ],numbers:[['spēles darbs vienā kadrā ar 10 citiem auto','29,6 ms','25,6 ms']]},
+ {version:'0.496',date:'28.12.2026.',title:'Redz, vai 30 kadrus rāda pats telefons, un pasaka to iPhone spēlētājam',changes:[
+  ['iPhone',
+   'Ja telefons taupa akumulatoru vai ir sakarsis un pats rāda tikai 30 kadrus sekundē, spēle to pasaka']
+ ],tip:'lai iPhone rādītu 60 kadrus sekundē, izslēdz “Low Power Mode”.'},
+ {version:'0.495',date:'28.12.2026.',title:'Grafikā “Ātra” paša auto no aizmugures ir mazāk zīmējumu',changes:[
+  ['Vāji telefoni',
+   'Ar grafiku “Ātra” spēlei kadrā ir mazāk darba, auto izskatās tāpat',
+   'Ar grafiku “Vienkārša” Vespai atkal griežas stūre, un BMW E91 ir stikli']
+ ]},
+ {version:'0.494',date:'28.12.2026.',title:'Vājā telefonā stāsta auto maiņu atkal sagatavo aiz ielādes ekrāna',changes:[
+  ['Stāsts telefonā',
+   'Ar grafiku “Ātra” spēle vairs nesastingst, kad stāsts iedod citu auto']
+ ]},
+ {version:'0.493',date:'28.12.2026.',title:'Grafikā “Ātra” zeme, koki un mājas zīmējas ātrāk',changes:[
+  ['Ātrāka grafika “Ātra”',
+   'Datorā bez videokartes spēle grafikā “Ātra” iet manāmi gludāk',
+   'Zeme, koki un mājas izskatās tāpat kā iepriekš']
+ ],numbers:[['kadrs Ķieģeļu ielā, dators bez videokartes','126 ms','87 ms'],['kadrs pie garāžām, dators bez videokartes','100 ms','72 ms']]},
+ {version:'0.492',date:'28.12.2026.',title:'Telefonā rādi visas četras sākuma ainas arī ar grafiku “Ātra”',changes:[
+  ['Pilns stāsts telefonā',
+   'Pirms sacīkstes ar Gati redzēsi arī ainu “Pie veikala Gaisma”, bet pēc avārijas – “Grāvi”',
+   'Stāsta un darbnīcu ainas vari skatīties arī ar grafiku “Ātra”']
+ ]},
+ {version:'0.491',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.490',date:'28.12.2026.',title:'Škoda Fabia I brīvajā braukšanā visiem spēlētājiem',changes:[
+  ['Škoda Fabia I',
+   'Tagad ikviens, arī viesis, var bez maksas braukt ar sarkanu Škoda Fabia 1,4 MPI. Tai ir 68 ZS, pieci pārnesumi un priekšpiedziņa',
+   'Brīvajā braukšanā apstājies un izvēlies Pauze → Vēl → Braukt ar Škoda Fabia. Turpat vari atgriezties savā auto']
+ ]},
+ {version:'0.489',date:'28.12.2026.',title:'Vespa piekļuve otram kontam',changes:[
+  ['Vespa pieejama vēl vienam braucējam',
+   'Abi braucēji brīvajā braukšanā var apstāties un pauzes izvēlnē atvērt “Konts” → “Braukt ar Vespa”']
+ ]},
+ {version:'0.488',date:'28.12.2026.',title:'Vājā telefonā stāsta auto maiņu sagatavo aiz ielādes ekrāna',changes:[
+  ['Stāsta sākums telefonā',
+   'Vājākos telefonos stāsta sākumā, kad dabū citu auto, spēle vairs neraustās',
+   'Auto sagatavo īss ielādes ekrāns, un tad uzreiz var braukt']
+ ]},
+ {version:'0.487',date:'28.12.2026.',title:'DualSense skārienpanelis atver karti un pārvieto tēmekli',changes:[
+  ['DualSense skārienpanelis',
+   'Piespied skārienpaneli, lai atvērtu vai aizvērtu karti. Velc ar pirkstu, lai pārvietotu tēmekli, un ar ✕ izvēlies vietu',
+   'Datorā Chrome vai Edge atver Iestatījumi → Vadība → Spēļu pults un izvēlies Pieslēgt DualSense skārienpaneli']
+ ]},
+ {version:'0.486',date:'28.12.2026.',title:'Vājāki Android telefoni uzreiz sāk ar ātro grafiku',changes:[
+  ['Lētāki Android telefoni',
+   'Spēle uzreiz sākas ar grafiku “Ātra”, tāpēc pirmajā pusminūtē vairs nebremzē un nav jāpārlādējas',
+   'Tas attiecas uz telefoniem ar Mali-G57, Adreno 610, Adreno 619 un līdzīgu videokarti']
+ ],tip:'ja gribi skaistāku bildi, iestatījumos pie “Grafika” izvēlies “Viegla” vai “Vidēja”.'},
+ {version:'0.485',date:'28.12.2026.',title:'Pauze stāsta sākumā: auto nosaukums un tīrs ekrāns',changes:[
+  ['Pauze stāsta sākumā',
+   'Pauzes izvēlnē tagad redzams arī Hyundai Getz, ar kuru sākas stāsts']
+ ]},
+ {version:'0.484',date:'28.12.2026.',title:'Dators bez videokartes: pamācība, kā to ieslēgt',changes:[
+  ['Dators bez videokartes',
+   'Ja pārlūks neizmanto videokarti un spēle iet lēni, sākuma lapa tagad pasaka, kur to ieslēgt',
+   'Tas pats ir rakstīts iestatījumos sadaļā “Grafika”']
+ ],tip:'ja spēle datorā ir lēna un miglaina, apskaties, vai sākuma lapā nav paziņojuma par videokarti.'},
+ {version:'0.483',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.482',date:'28.12.2026.',title:'Datorā spēle vairs neapstājas pie pirmā dīķa un Vecpilī',changes:[
+  ['Datorā mazāk garu sastingumu',
+   'Spēle vairs neapstājas, kad pirmoreiz piebrauc pie dīķa vai strauta',
+   'Tas pats Vecpils trasē: viss, kas tur vajadzīgs, ir gatavs jau ielādē']
+ ],numbers:[['Cik reižu spēle braucot gaida ūdeni un Vecpili','2','0']]},
+ {version:'0.481',date:'28.12.2026.',title:'Datorā īsāki sastingumi, kad pārlūks tīra atmiņu',changes:[
+  ['Īsāki sastingumi datorā',
+   'Spēle pārlūka atmiņā tur mazāk sīku objektu, tāpēc brīži, kad pārlūks tīra atmiņu un attēls apstājas, ir īsāki',
+   'Visvairāk tas palīdz “Ultra” un “Ultra+” grafikā']
+ ],numbers:[['Sīkie objekti atmiņā, “Ultra+”','390 MB','290 MB'],['Attēls stāv, kamēr tīra atmiņu, “Ultra+”','0,81 s','0,63 s']]},
+ {version:'0.480',date:'28.12.2026.',title:'Dators bez videokartes uzreiz sāk ar “Ātra” un pasaka, ko darīt',changes:[
+  ['Dators bez videokartes',
+   'Ja pārlūks nevar lietot videokarti, spēle uzreiz sāk ar grafiku “Ātra” un iet daudz gludāk',
+   'Spēle pasaka, kas noticis un kā videokarti dabūt atpakaļ',
+   'Tava grafikas izvēle atgriežas kopā ar videokarti']
+ ]},
+ {version:'0.479',date:'28.12.2026.',title:'Žigulis un Renault Twingo: pirmā auto izvēle pēc Gaismas kravas',changes:[
+  ['Izvēlies savu pirmo auto',
+   'Pēc Gaismas kravas jaunā spēlē pats izvēlies pirmo auto: Žiguli, Renault Twingo vai Golf 3',
+   'Dzeltens VAZ-21011 Žigulis ar 1,3 l benzīna motoru, 75 ZS un aizmugures piedziņu. Motoram dzird, kā karburators rauj gaisu',
+   'Zils pirmās paaudzes Renault Twingo ar 1,2 l benzīna motoru un 54 ZS',
+   'Abus var nopirkt arī placī: Žiguli par 450 €, Twingo par 600 €']
+ ],numbers:[['Žigulis','14,8 s','153 km/h'],['Twingo','15,7 s','152 km/h'],['Golf 3','12,4 s','179 km/h']],
+ tip:'ja jau spēlē, tavs auto paliek, bet Žiguli un Twingo apskati placī.'},
+ {version:'0.478',date:'28.12.2026.',title:'Firefox vairs nesastingst, kad spēlētājs pirmo reizi apstājas',changes:[
+  ['Firefox vairs nesastingst, kad apstājies',
+   'Firefox pārlūkā pirmajā apstāšanās reizē bilde vairs neraustās vairākas sekundes pēc kārtas',
+   'Garāžas auto tagad sagatavojas jau ielādes laikā']
+ ]},
+ {version:'0.477',date:'28.12.2026.',title:'Automāts driftojot laikus ieslēdz augstāku pārnesumu',changes:[
+  ['Automāts driftam',
+   'Driftojot uz asfalta, automāts laikus un ātri ieslēdz nākamo pārnesumu',
+   'Aizmugures piedziņas mašīnas slīd ilgāk, arī ar mazāk zirgspēkiem']
+ ],numbers:[['BMW E46 no 75 km/h','4,9 s','9,8 s'],['E36 no 54 km/h','4,6 s','9,8 s']],
+ tip:'ieslēdz automātu, ieej slīdē, turi gāzi un pretī stūrē ar īsiem piesitieniem.'},
+ {version:'0.476',date:'28.12.2026.',title:'Uz klaviatūras riteņi paliek tur, kur spēlētājs tos pagriezis',changes:[
+  ['Riteņi paliek tur, kur tu tos pagriez',
+   'Uz klaviatūras un pults spēle slīdē vairs neiztaisno riteņus, kamēr turi taustiņu',
+   'Strādā visiem auto, uz asfalta, māla un sniega',
+   'Ja turi par ilgu, auto var apgriezties: noķer ar pretējo taustiņu']
+ ],tip:'ieslīdini auto, turot stūri un gāzi, un tad noķer ar pretējo taustiņu.'},
+ {version:'0.475',date:'28.12.2026.',title:'Tūnēta Corvette un citi RWD auto ilgi turas slīdē uz asfalta',changes:[
+  ['Gara slīde uz asfalta',
+   'Tūnēta Corvette otrajā pārnesumā ilgi turas slīdē',
+   'Arī pārējie tūnētie aizmugures piedziņas auto uz asfalta slīd ilgāk',
+   'Automāts slīdē izvēlas pārnesumu, kurā motoram ir spēks']
+ ],numbers:[['Slīde bez pārtraukuma','1,6 s','9,1 s']],
+ tip:'ieej slīdē, īsi pastūrē pretī un turi gāzi. Ja apgriezieni ir griestos, ieslēdz nākamo pārnesumu.'},
+ {version:'0.474',date:'28.12.2026.',title:'Automātiskā kārba pārslēdzas uz leju jau bremzējot',changes:[
+  ['Automātiskā kārba pārslēdzas jau bremzējot',
+   'Bremzējot kārba pati iet uz leju, un motors paliek apgriezienos',
+   'Pēc līkuma auto velk uzreiz, kad nospied gāzi',
+   'Pavisam lēnā gaitā uzreiz ir 1. pārnesums, no jebkura cita']
+ ],numbers:[['Apgriezieni pēc bremzēšanas, vidēji','1700','2700'],['No 45 līdz 75 km/h, vidēji','3,3 s','2,8 s']],
+ tip:'nobremzē pirms līkuma un skaties uz pārnesuma ciparu.'},
+ {version:'0.473',date:'28.12.2026.',title:'Pilnpiedziņa uz klaviatūras',changes:[
+  ['Pilnpiedziņa uz klaviatūras',
+   'Turot pilnu stūri ar gāzi, apgriezieni kāpj un aizmugure nāk ārā',
+   'Priekšējie riteņi paši vairs neiztaisnojas, slīdi noķer tu ar pretējo taustiņu',
+   'Īsi piesitieni strādā kā līdz šim, USB stūre nav mainīta']
+ ],numbers:[['Aizmugure iznāk','31°','47°'],['Vidējie apgriezieni','71 %','82 %']],
+ tip:'Vecpils trasē turi stūri un gāzi, tad noķer ar pretējo taustiņu.'},
+ {version:'0.472',date:'28.12.2026.',title:'RWD auto nullē griežas ap priekšējo asi arī no ripošanas',changes:[
+  ['Nulles ap priekšējo asi',
+   'Visi aizmugures piedziņas auto uz asfalta met šauru nulli, un priekša paliek gandrīz uz vietas',
+   'Tas sanāk arī no ripošanas, ne tikai no vietas',
+   'Turi gāzi un stūri līdz galam, un auto pats ievelkas nullē']
+ ],numbers:[['BMW E46','19 m','2,2 m'],['BMW M4','28 m','2,0 m']],
+ tip:'ieripo laukumā ar 20 km/h un turi W un D.'},
+ {version:'0.471',date:'28.12.2026.',title:'Telefons pamana nokavētos kadrus arī vienmērīgajā ritmā',changes:[
+  ['Gludāka braukšana telefonā',
+   'Ja telefons rāda vienmērīgus 30 vai 60 kadrus un daži tomēr kavējas, spēle to tagad pamana un nedaudz samazina bildes asumu',
+   'Ja tas nepalīdz, asums atgriežas']
+ ]},
+ {version:'0.470',date:'28.12.2026.',title:'Pults labā svira griež kameru tikai visapkārt',changes:[
+  ['Kamera ar labo sviru',
+   'Labā svira griež kameru tikai apkārt auto, skata augstums vairs nemainās']
+ ]},
+ {version:'0.469',date:'28.12.2026.',title:'Ceļš aiz Līgo trases ir grants',changes:[
+  ['Grants ceļš pie Līgo trases',
+   'Ceļš no Līgo trases gar dīķi līdz kartes malai tagad ir grants, nevis asfalts']
+ ],numbers:[['segums 732 m garā posmā','asfalts','grants']]},
+ {version:'0.468',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.467',date:'28.12.2026.',title:'Subaru',changes:[
+  ['Subaru Impreza slīd, kamēr turi stūri',
+   'Turot stūres taustiņu ar gāzi, priekšējie riteņi vairs neiztaisnojas paši',
+   'Aizmugure iznāk vairāk un apgriezieni kāpj ātrāk',
+   'Atlaid taustiņu, un auto iztaisnojas']
+ ],numbers:[['Slīdes leņķis uz māla, 70 km/h','27°','35°'],['Cik ilgi riteņi griežas pretī 3 sekunžu slīdē','2,6 s','0,2 s']],
+ tip:'Vecpils trasē turi stūri un gāzi, nevis piesit pa taustiņu.'},
+ {version:'0.466',date:'28.12.2026.',title:'BMW M4 stūre griežas visa kopā un vēl 1 jaunums',changes:[
+  ['BMW M4 stūre',
+   'Stūres augšējā daļa griežas kopā ar pārējo stūri',
+   'Stūre griežoties vairs nesvaidās uz sāniem'],
+  ['Gludāka braukšana lētos datoros',
+   'Ar grafiku “Ātra” dators tagad pats nedaudz samazina bildes asumu, ja atsevišķi kadri kavējas',
+   'Ja tas nepalīdz, asums atgriežas']
+ ]},
+ {version:'0.465',date:'28.12.2026.',title:'Līgo vaļņi auto piebremzē, nevis palīdz',changes:[
+  ['Līgo trases vaļņi',
+   'Zemes vaļņi un riepu sienas tagad auto nedaudz piebremzē',
+   'Braukt gar valni ar pilnu gāzi vairs nav izdevīgi',
+   'Tāpat ir arī Vecpils autokrosā']
+ ]},
  {version:'0.464',date:'28.12.2026.',title:'Subaru uz māla vairs neiet taisni ārā no līkuma',changes:[
   ['Subaru Impreza klausa stūrei',
    'Uz māla Vecpilī auto vairs neiet taisni ārā no līkuma, kad atlaid gāzi un griez',

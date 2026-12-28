@@ -21,12 +21,13 @@ export function statistics(old,date=today()){
   kinds:pairs(old.kinds,20,whole),cars:pairs(old.cars,80,amount)}; // by sort of race [races,wins] and by car [seconds,metres]
  let calm=0;
  const count=(b,won)=>{b.races++;if(won){b.wins++;b.best=Math.max(b.best,++b.row)}else b.row=0};
- return {state:s,
+ const c={state:s,
+  free:false, // he drives with physics of his own making, and what the car reaches then is no record
   /** One step at the wheel; `speed` in m/s, `litres` burned, `room`: with friends. */
   drive(dt,kind,speed,litres=0,room=false){
    const way=Math.abs(speed)*dt,car=s.cars[kind]??=[0,0],kmh=speed*3.6;
    s.time+=dt;if(room)s.friends+=dt;s.metres+=way;car[0]+=dt;car[1]+=way;if(litres>0)s.fuel+=litres;calm-=dt;
-   if(kmh>s.top){s.top=Math.min(1000,kmh);s.topCar=kind}
+   if(kmh>s.top&&!c.free){s.top=Math.min(1000,kmh);s.topCar=kind}
   },
   hit(strength){if(strength>=CRASH&&calm<=0){s.crashes++;calm=1}},
   felled(n){s.trees+=whole(n)},
@@ -46,6 +47,7 @@ export function statistics(old,date=today()){
    if(quit)b.quit++;s.stakes+=money;
   }
  };
+ return c;
 }
 /** Won of all, in whole per cent, or null before the first race. */
 export const share=({races,wins})=>races?Math.round(100*wins/races):null;

@@ -456,7 +456,7 @@ export function lights(scene,renderer){
     }else if(FAR&&visible)extra.push(o);
    }
   }
-  const {children}=o;
+  const children=o.awake&&o!==scene?o.awake():o.children; // a car far away, see far-car.js
   for(let i=0;i<children.length;i++)visit(children[i],visible);
  }
  function gather(world){

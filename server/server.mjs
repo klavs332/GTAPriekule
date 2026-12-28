@@ -15,10 +15,12 @@ import zlib from 'node:zlib';
 import {createHash,randomBytes,scrypt,timingSafeEqual} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 
-const KINDS=new Set(['bmw','golf','bora','golf3','golf3t','gc8','gsx','c5','civic','xc60','e91','e46t','cls500','t5','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63']);
+const KINDS=new Set(['zigulis','twingo','bmw','golf','bora','golf3','golf3t','gc8','gsx','c5','civic','xc60','e91','e46t','cls500','t5','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63']);
+// The Fabia is a public free-roam loan. KINDS also admits cars to races and leaderboards.
+const canDrive=(kind,c)=>KINDS.has(kind)||kind==='fabia'||kind==='vespa'&&c.scooter?.();
 // The server ships without the game's car models or career saves. Validate
 // possible drivetrains here. The garage checks ownership and fitted 4Motion.
-const AWD=new Set(['gc8','gsx','s4','a4','audi80','tt','superb','g63']),RWD=new Set(['c5','bmw','e91','e46t','cls500','e36','e39','e90','m4']);
+const AWD=new Set(['gc8','gsx','s4','a4','audi80','tt','superb','g63']),RWD=new Set(['zigulis','c5','bmw','e91','e46t','cls500','e36','e39','e90','m4']);
 export function raceCar(kind,drive){
  if(!KINDS.has(kind)||kind==='t5')return false;
  if(drive==='AWD'&&(kind==='golf'||kind==='bora'))return true;
@@ -152,6 +154,7 @@ export function leaderboards(folder){
  * `columns`: of the frame times, as in EDGES there; `posts`: reports a minute from one address; `days` and `rows`: how much is kept;
  * `names`, `places`, `cards`: how many of them one row holds, the rest go together. Anybody can read and send them, so every word is checked. */
 export const HITCH={columns:14,body:6144,posts:6,days:21,rows:1200,names:160,places:60,cards:40,seconds:1200};
+const COVER='ielādes ekrāns'; // the same as in src/hitch-count.js: a loading screen is no long frame
 /** The graphics card without the driver around it. Only what is known by its name gets into the file. */
 export function cardFamily(name){
   if(typeof name!=='string')return 'nav zināma';
@@ -186,14 +189,15 @@ export function hitchSums(folder,{clock=()=>Date.now()}={}){
       if(!Number.isFinite(s)||s<1||s>HITCH.seconds||!whole(n,s*400)||!Array.isArray(h)||h.length!==HITCH.columns||!h.every(v=>whole(v,n))||h.reduce((a,b)=>a+b,0)!==n)return false;
       if(!Array.isArray(c)||c.length>24||!c.every(r=>Array.isArray(r)&&r.length===4&&typeof r[0]==='string'&&/^[\p{Ll}\p{Lu}\d .,-]{1,60}$/u.test(r[0])&&whole(r[1],n)&&whole(r[2],ms)&&whole(r[3],ms)))return false;
       if(!Array.isArray(p)||p.length>12||!p.every(r=>Array.isArray(r)&&r.length===4&&Number.isInteger(r[0])&&Number.isInteger(r[1])&&validPosition(r[0],r[1])&&whole(r[2],n)&&whole(r[3],ms)))return false;
-      // The game's own milliseconds, and the picture when it was sent: how sharp, how far one sees and whether every second frame is left out, in per cent.
-      const {j=0,b=[]}=m,told=Array.isArray(b)&&b.length===3;if(!whole(j,ms*2)||!Array.isArray(b)||b.length&&!told||!b.every(v=>whole(v,100)))return false;
+      // The game's own milliseconds, and the picture when it was sent, in per cent: how sharp, how far one sees, whether every second frame is left out,
+      // and in newer versions whether the device itself shows only 30 and whether the player has chosen that.
+      const {j=0,b=[]}=m,told=Array.isArray(b)&&(b.length===3||b.length===5);if(!whole(j,ms*2)||!Array.isArray(b)||b.length&&!told||!b.every(v=>whole(v,100)))return false;
       const row={diena:day(),versija:m.versija,grafika:m.grafika,telefons:!!m.telefons,ziema:!!m.ziema,parluks:browserOf(agent),lapas:0,s:0,n:0,h:Array(HITCH.columns).fill(0),c:new Map(),p:new Map(),k:new Map()},key=keyOf(row);
       const old=rows.get(key)||row;
       old.lapas++;old.s=Math.round((old.s+s)*10)/10;old.n+=n;h.forEach((v,i)=>{old.h[i]+=v});
       for(const [name,...sums] of c)add(old.c,name,HITCH.names,sums,true);
       for(const [x,z,...sums] of p)add(old.p,x+','+z,HITCH.places,sums);
-      add(old.k,cardFamily(m.karte),HITCH.cards,[s,c.reduce((a,r)=>a+r[1],0),c.reduce((a,r)=>a+r[2],0),...told?[s,j,...b.map(v=>v*s)]:[0,0,0,0,0]]);
+      add(old.k,cardFamily(m.karte),HITCH.cards,[s,...[1,2].map(i=>c.reduce((a,r)=>r[0]===COVER?a:a+r[i],0)),...told?[s,j,...[0,1,2,3,4].map(i=>(b[i]||0)*s)]:Array(7).fill(0)]);
       rows.delete(key);rows.set(key,old); // the oldest are the first to go
       const past=new Date(clock()-HITCH.days*864e5).toISOString().slice(0,10);
       for(const [k,r] of rows)if(r.diena<past||rows.size>HITCH.rows)rows.delete(k);
@@ -206,26 +210,32 @@ export function hitchSums(folder,{clock=()=>Date.now()}={}){
 /** Accounts that carry the progress from one device to another (src/account.js). Nobody checks whose the e-mail is and nothing is
  * ever sent to it: it is only the name of the account. The file does not hold it either, just its digest and that of the password.
  * `tries`: how often a minute one address may sign in or up; `fresh`: how many accounts it may open in an hour;
+ * `stats`: the longest statistics of a game that are passed on; `listed`: how many players one answer holds;
  * `wrong`: how many wrong passwords one account takes in ten minutes; `calls`: everything one address asks in a minute. */
-export const ACCOUNT={size:220000,most:5000,devices:10,history:20,password:8,tries:12,fresh:12,wrong:20,calls:240,waiting:20};
+export const ACCOUNT={size:220000,most:5000,devices:10,history:20,password:8,tries:12,fresh:12,wrong:20,calls:240,waiting:20,stats:8000,listed:300};
 export const cleanEmail=s=>{const t=typeof s==='string'?s.normalize('NFC').trim().toLowerCase():'';return t.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)?t:null};
 const digest=s=>createHash('sha256').update(s).digest('hex');
 const same=(a,b)=>{const x=Buffer.from(a,'hex'),y=Buffer.from(b,'hex');return x.length===y.length&&timingSafeEqual(x,y)};
-// Cosmetic only. Match the same account keys as the save files; never publish email addresses.
+// The marks by the names, and whoever has one may read the statistics of all accounts (`do:'statistika'`). Match the same account keys as the save files; never publish email addresses.
 // What the pages get is the value: `true` is the golden DEV, 'cm' the green CM (src/name-badge.js). One account has one mark.
 const developers=["7d4bc54088a09817ea59688b398a5e0295fb4dd4e0ac5c129a19a40657ee5404","63b8e56bb21efcb67e2b7f51a831b61312d856a8e885c664c79ce6b477f0e75f","69658e741f29433f830cf63f0b2049a314f7b835320db9c762ebaf5b9b74f16c"];
 const managers=["22431843984a651fbf5a41ba5c2f3f3c2f6ce48e35e958d61acdc25e66863446"];
 const badged=new Map([...managers.map(key=>[key,'cm']),...developers.map(key=>[key,true])]);
-// Same normalized account key as the save. Never send it to the other players.
-const scooterOwner='22431843984a651fbf5a41ba5c2f3f3c2f6ce48e35e958d61acdc25e66863446';
-export function accounts(folder,badges=badged,owner=scooterOwner){
+// Account keys are independent of badges. Changing a badge must not change who can ride.
+const scooterRiders=new Set([
+ '22431843984a651fbf5a41ba5c2f3f3c2f6ce48e35e958d61acdc25e66863446',
+ '63b8e56bb21efcb67e2b7f51a831b61312d856a8e885c664c79ce6b477f0e75f'
+]);
+// Who may change the physics while he drives, see src/fizika.js. Only his own car in free driving, so nothing here depends on it.
+const tuners=new Set([developers[0]]);
+export function accounts(folder,badges=badged,riders=scooterRiders,physics=tuners){
   const tickets=new Map();
   function takeRights(ticket){
     const t=tickets.get(ticket);if(!t)return {};
     tickets.delete(ticket);
     const valid=()=>{try{return !!load(t.key)?.tokens.includes(t.own)}catch{return false}};
     if(t.until<=Date.now()||!valid())return {};
-    return {badge:badges.get(t.key)||false,scooter:t.key===owner?valid:null};
+    return {badge:badges.get(t.key)||false,scooter:riders.has(t.key)?valid:null};
   }
   const takeBadge=ticket=>takeRights(ticket).badge||false;
   const dir=folder&&path.join(folder,'konti');let count=0,line=Promise.resolve(),waiting=0;
@@ -235,7 +245,24 @@ export function accounts(folder,badges=badged,owner=scooterOwner){
   const fileOf=key=>path.join(dir,key+'.json');
   /** Null when there is no such account. A file that cannot be read is an error, not a free place. */
   const load=key=>{try{return JSON.parse(fs.readFileSync(fileOf(key),'utf8'))}catch(e){if(e.code==='ENOENT')return null;throw e}};
-  const store=(key,a)=>{const f=fileOf(key);fs.writeFileSync(f+'.jauns',JSON.stringify(a),{mode:0o600});fs.renameSync(f+'.jauns',f)};
+  const store=(key,a)=>{const f=fileOf(key);fs.writeFileSync(f+'.jauns',JSON.stringify(a),{mode:0o600});fs.renameSync(f+'.jauns',f);if(gathering)sums.set(key,played(a))};
+  // What DEV and CM see of every account: {name,at,games:[{slot,beaten,caps,stats}]}. Neither the key nor anything else of the save. It is read
+  // from the files once, when somebody first asks, one after another so that the game does not wait, and kept up by store().
+  const sums=new Map();let gathering=null;
+  function played({data={},at=0}){
+    const games=[];
+    for(const slot of [1,2,3])try{
+      const c=JSON.parse(data[(slot>1?'s'+slot+'.':'')+'karjera']||'null'),stats=c?.stats;
+      if(stats&&typeof stats==='object'&&JSON.stringify(stats).length<=ACCOUNT.stats)games.push({slot,beaten:Number.isInteger(c.beaten)?c.beaten:0,caps:Array.isArray(c.korki)?c.korki.length:0,stats});
+    }catch{}
+    return {name:cleanName(data.name),at,games};
+  }
+  async function gather(){
+    for(const f of await fs.promises.readdir(dir)){
+      const key=/^([0-9a-f]{64})\.json$/.exec(f)?.[1];if(!key||sums.has(key))continue;
+      try{const a=JSON.parse(await fs.promises.readFile(path.join(dir,f),'utf8'));if(!sums.has(key))sums.set(key,played(a))}catch{}
+    }
+  }
   /** One at a time: each takes 16 MB and a while. Null when too many wait already. */
   function hashed(password,salt){
     if(waiting>=ACCOUNT.waiting)return null;
@@ -279,9 +306,16 @@ export function accounts(folder,badges=badged,owner=scooterOwner){
       const [,key,secret]=/^([0-9a-f]{64})\.([0-9a-f]{64})$/.exec(typeof m.token==='string'?m.token:'')||[];
       const a=key&&load(key),own=a&&digest(secret);
       if(!a||!a.tokens.some(t=>same(t,own)))return [401,{}];
-      if(m.do==='vespa')return [200,{allowed:key===owner}];
+      if(m.do==='statistika'){
+        if(!badges.has(key))return [403,{}];
+        gathering??=gather().catch(e=>{gathering=null;throw e});await gathering;
+        const q=typeof m.q==='string'?m.q.trim().toLowerCase().slice(0,16):'',all=[...sums.values()].filter(p=>p.games.length),found=all.filter(p=>p.name.toLowerCase().includes(q)).sort((a,b)=>b.at-a.at);
+        return [200,{all:all.length,found:found.length,players:found.slice(0,ACCOUNT.listed)}];
+      }
+      if(m.do==='vespa')return [200,{allowed:riders.has(key)}];
+      if(m.do==='fizika')return [200,{allowed:physics.has(key)}];
       if(m.do==='zime'){
-        if(!badges.has(key)&&key!==owner)return [200,{}];
+        if(!badges.has(key)&&!riders.has(key))return [200,{}];
         const ticket=randomBytes(24).toString('hex');
         tickets.set(ticket,{key,own,until:Date.now()+30000});
         return [200,{ticket}];
@@ -639,9 +673,9 @@ limit(still?2200:9000);
 if(!still)(${playPlates})(go,limit,'/${PLATES}');
 })()</script></html>`;
 
-export function createServer({game,data='',badges,owner=scooterOwner,trustProxy=false,tick=66,meet=MEET,packedRadio=radio,move=null}){
+export function createServer({game,data='',badges,riders=scooterRiders,physics,trustProxy=false,tick=66,meet=MEET,packedRadio=radio,move=null}){
   const page=load(game,data);tidy();
-  const leaders=leaderboards(data),live=presence(),konti=accounts(data,badges,owner),posts=new Map(),felt=hitchSums(data),reports=new Map(),music=muzika(game,packedRadio);
+  const leaders=leaderboards(data),live=presence(),konti=accounts(data,badges,riders,physics),posts=new Map(),felt=hitchSums(data),reports=new Map(),music=muzika(game,packedRadio);
   const rooms=new Map(),clients=new Set(),addresses=new Map(),started=performance.now();
   let nextId=1,said=[],spoken=new Map();
   // `races` there: gathering or on the way. A release waits for them, see quiet() in tools/serveris.mjs.
@@ -988,7 +1022,7 @@ export function createServer({game,data='',badges,owner=scooterOwner,trustProxy=
       if((m.snow===true)!==room.snow){send(c,{t:'hi',id:0,room:code,snow:room.snow,host:0,players:[]});return}
       const rights=konti.takeRights(m.ticket);
       c.badge=rights.badge;c.scooter=rights.scooter;
-      c.kind=KINDS.has(m.kind)||m.kind==='vespa'&&c.scooter?m.kind:'bmw';
+      c.kind=canDrive(m.kind,c)?m.kind:'bmw';
       c.room=room;room.players.set(c.id,c);
       send(c,{t:'hi',id:c.id,room:code,title:room.title,open:room.open,...town&&{town:true},snow:room.snow,host:hostOf(room),players:[...room.players.values()].map(p=>[p.id,p.name,p.kind,p.look,...p.badge?[p.doing,p.badge]:p.doing?[p.doing]:[]])});
       all(room,{t:'+',p:[c.id,c.name,c.kind,c.look,...c.badge?[0,c.badge]:[]]},c);
@@ -996,7 +1030,7 @@ export function createServer({game,data='',badges,owner=scooterOwner,trustProxy=
       if(room.tour?.until)gather(room);
       else{const g=tourFor(room);if(g)send(c,touring(g))}
     }
-    else if(m.t==='car'&&c.room&&(KINDS.has(m.kind)||m.kind==='vespa'&&c.scooter?.())){
+    else if(m.t==='car'&&c.room&&canDrive(m.kind,c)){
       if(c.meet?.start&&c.meet.drive&&c.meet.in.get(c.id).kind!==m.kind)return;
       const look=cleanLook(m.look);if(m.kind===c.kind&&look.join()===c.look.join())return;
       c.kind=m.kind;c.look=look;all(c.room,{t:'k',id:c.id,kind:c.kind,look});
