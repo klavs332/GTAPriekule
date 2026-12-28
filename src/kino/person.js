@@ -4,7 +4,8 @@ import {asset} from '../stream.js';
 // Every bone stands unturned at rest: its turn in the room of the figure is how far it has turned from the rest pose. He looks along +Z.
 // The bones, face() and look() are named as in src/film/actors.js, so puppet() works with both.
 import * as T from 'three';
-import {light} from '../device.js';
+import {light,level} from '../device.js';
+import {refine,groom,attachHair,complexion,portraitLight,workwear} from './portrait.js';
 const load={gatis:()=>import('./people/gatis.bin'),tomass:()=>import('./people/tomass.bin'),janis:()=>import('./people/janis.bin'),ivars:()=>import('./people/ivars.bin'),martins:()=>import('./people/martins.bin'),
  karlis:()=>import('./people/karlis.bin'),liga:()=>import('./people/liga.bin'),anna:()=>import('./people/anna.bin'),ilze:()=>import('./people/ilze.bin')};
 export const PEOPLE=Object.keys(load);
@@ -56,11 +57,22 @@ async function unpack(id){
    if(light)t.onUpdate=()=>{t.onUpdate=null;img.close()};
   });
  }));
+ if(id==='gatis'&&level==='full'){
+  shapes.head=refine(shapes.head);
+  shapes.rest=refine(shapes.rest);
+  shapes.hair=groom(shapes.head,pic.head.image);
+ }
  return {info,shapes,pic};
 }
 /** The lamps of the film crew: they light only people and go with the camera. `key` comes from `way` (to the right, up, towards the camera), `shape` 0..1 takes the light of the sky from the other side, `fill` softens that, `rim` draws the edge against the light. The game never sees them. */
 export const lamps={key:{value:new T.Color(0)},way:{value:new T.Vector3(.78,.38,.5)},shape:{value:0},fill:{value:new T.Color(0)},rim:{value:new T.Color(0)},from:{value:new T.Vector3(-.62,.42,-.66)}};
-const LAMPS=`{vec3 N=normalize(vNormal),V=normalize(vViewPosition);
+const LAMPS=`{
+ #ifdef KINO_CLOSE
+ vec3 N=normalize(normal);
+ #else
+ vec3 N=normalize(vNormal);
+ #endif
+ vec3 V=normalize(vViewPosition);
  float lit=dot(N,normalize(kinoWay)),round=smoothstep(-.35,.75,lit);
  outgoingLight*=1.-kinoShape*(1.-round);
  outgoingLight+=diffuseColor.rgb*kinoKey*mix(vec3(max(lit,0.)),clamp((lit+KINO_SOFT)/(1.+KINO_SOFT),0.,1.),.8);
@@ -68,7 +80,9 @@ const LAMPS=`{vec3 N=normalize(vNormal),V=normalize(vViewPosition);
  outgoingLight+=diffuseColor.rgb*kinoFill*(.35+.65*clamp(dot(N,normalize(vec3(.45,.25,.85)))*.6+.4,0.,1.));
  float edge=pow(1.-clamp(dot(N,V),0.,1.),2.6)*smoothstep(-.05,.7,dot(N,normalize(kinoFrom)));
  outgoingLight+=kinoRim*edge*(.05+.75*diffuseColor.rgb);
- #ifdef WET
+ #if defined(KINO_CLOSE) && defined(WET)
+ ${portraitLight}
+ #elif defined(WET)
  vec3 R=reflect(-V,N);outgoingLight+=vWet*kinoFill*(9.*smoothstep(.965,.985,dot(R,normalize(vec3(-.42,.50,.75))))+2.*smoothstep(.97,.99,dot(R,normalize(vec3(.5,.2,.84)))));
  #endif
  }
@@ -90,10 +104,10 @@ const CLOTH=`vec2 weave(vec2 u){vec2 p=u*vec2(620.,620.);float w=length(fwidth(p
 `;
 const chunk=(s,name,edit)=>{s.fragmentShader=s.fragmentShader.replace(`#include <${name}>`,edit(T.ShaderChunk[name]))};
 /** `skin`: light creeps a little past the edge of the shadow and comes out red. The blue of the normal map tells how much it shines. */
-function surface(pic,name,eyes=[],folds={value:new T.Vector2()}){
+function surface(pic,name,close,eyes=[],folds={value:new T.Vector2()}){
  const skin=name==='head',eye=eyes.map(i=>`abs(skinIndex.x-${i}.)<.5`).join('||')||'false',n=pic[name+'n'],m=new T.MeshStandardMaterial({map:pic[name],roughness:skin?.56:.97,envMapIntensity:skin?.8:.6,...n?{normalMap:n,normalScale:new T.Vector2(skin?.8:1.5,skin?.8:1.5)}:{},
   ...name==='opacity'?{alphaTest:.35,side:T.DoubleSide,roughness:.6}:{}});
- m.name='Cilvēks · '+name;m.defines={...m.defines,NO_SNOW:1,...skin?{WET:1}:{}};
+ m.name='Cilvēks · '+name;m.defines={...m.defines,NO_SNOW:1,...close?{KINO_CLOSE:1}:{},...skin?{WET:1}:{}};
  m.onBeforeCompile=s=>{
   s.uniforms.kinoFill=lamps.fill;s.uniforms.kinoRim=lamps.rim;s.uniforms.kinoFrom=lamps.from;s.uniforms.kinoKey=lamps.key;s.uniforms.kinoWay=lamps.way;s.uniforms.kinoShape=lamps.shape;if(skin)s.uniforms.kinoFold=folds;
   s.fragmentShader=CLOTH+s.fragmentShader;
@@ -104,12 +118,13 @@ function surface(pic,name,eyes=[],folds={value:new T.Vector2()}){
  diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),diffuseColor.rgb,mix(.80,1.,vWet));
  diffuseColor.rgb*=mix(1.,.94+.12*pore(vMapUv*46.),1.-vWet)*mix(1.,mix(1.,.5,smoothstep(.10,.55,normalize(vNormal).y)),vWet);`);
   }
+  if(close)s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',(skin?complexion:workwear)+'\n#include <color_fragment>');
   if(n){chunk(s,'roughnessmap_fragment',()=>`float roughnessFactor=clamp(roughness*(${skin?'1.12-.9':'1.08-.6'}*texture2D(normalMap,vNormalMapUv).b),.22,1.);${skin?'roughnessFactor=mix(roughnessFactor,.09,vWet);':''}`);
    chunk(s,'normal_fragment_maps',c=>c.replace(/vec3 mapN = [^;]*;/,`vec3 mapN;mapN.xy=texture2D(normalMap,vNormalMapUv).xy*2.-1.;${skin?'mapN.xy=mapN.xy*(1.-vWet)+(1.-vWet)*(grain(vNormalMapUv)+wrinkle(vec2(vNormalMapUv.x,1.-vNormalMapUv.y),kinoFold));':'mapN.xy+=weave(vNormalMapUv);'}mapN.z=sqrt(max(.05,1.-dot(mapN.xy,mapN.xy)));`))}
   if(name!=='opacity')chunk(s,'lights_physical_pars_fragment',c=>c.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert',skin?
    'float bend=dot(geometryNormal,directLight.direction);reflectedLight.directDiffuse+=mix(vec3(dotNL),clamp((bend+vec3(.34,.13,.09))/(1.+vec3(.34,.13,.09)),0.,1.),.75)*directLight.color*BRDF_Lambert':'reflectedLight.directDiffuse += irradiance * BRDF_Lambert'));
  };
- m.customProgramCacheKey=()=>'cilveks-'+(skin?eyes.join('.'):'')+(skin?'s':name==='opacity'?'o':'b')+(n?1:0);return m;
+ m.customProgramCacheKey=()=>'cilveks-'+(close?'close-':'')+(skin?eyes.join('.'):'')+(skin?'s':name==='opacity'?'o':'b')+(n?1:0);return m;
 }
 // The recorded shapes are shy. A film face needs more of them.
 const FORCE={smile:1.7,browDown:1.8,browUp:1.7,browInner:1.6,squint:1.4,sneer:1.4,frown:1.5,press:1.4};
@@ -128,8 +143,9 @@ export async function person(id,{shades=true}={}){
  let made;try{made=await one.made}catch(e){if(cast[id]===one)delete cast[id];throw e}
  const {info,shapes,pic}=made,group=new T.Group(),bones={},list=[];let gone=false;group.name=id;
  raise(info,group,bones,list);
- const folds={value:new T.Vector2()},mats=[surface(pic,'head',info.bones.map(([n],i)=>/Eye$/.test(n)?i:-1).filter(i=>i>=0),folds),...shapes.names.map(n=>surface(pic,n))],skeleton=new T.Skeleton(list),add=(g,m,name)=>{const o=new T.SkinnedMesh(g,m);o.name=id+' '+name;o.bind(skeleton,new T.Matrix4());o.frustumCulled=false;o.castShadow=shades;o.receiveShadow=name!=='seja';o.userData.moves=true;group.add(o);return o};
+ const folds={value:new T.Vector2()},mats=[surface(pic,'head',!!shapes.hair,info.bones.map(([n],i)=>/Eye$/.test(n)?i:-1).filter(i=>i>=0),folds),...shapes.names.map(n=>surface(pic,n,!!shapes.hair))],skeleton=new T.Skeleton(list),add=(g,m,name)=>{const o=new T.SkinnedMesh(g,m);o.name=id+' '+name;o.bind(skeleton,new T.Matrix4());o.frustumCulled=false;o.castShadow=shades;o.receiveShadow=name!=='seja';o.userData.moves=true;group.add(o);return o};
  const mesh=add(shapes.head,mats[0],'seja');add(shapes.rest,mats.length>2?mats.slice(1):mats[1],'ķermenis');
+ if(shapes.hair)mats.push(attachHair(bones.Head,shapes.hair,mesh));
  const slot=Object.fromEntries(info.morphs.map(([n],i)=>[n,i])),now={};let gaze=0;
  function paint(){
   const w={...now},put=(n,x)=>{if(n in slot)mesh.morphTargetInfluences[slot[n]]=clamp(x)*(FORCE[n.replace(/Left$|Right$/,'')]||1)};
@@ -148,7 +164,7 @@ export async function person(id,{shades=true}={}){
    for(const s of ['Left','Right']){const b=bones[s+'Eye'];b.quaternion.setFromEuler(new T.Euler(-y,Math.atan2(Math.sin(x)*distance-b.position.x,Math.cos(x)*distance),0,'YXZ'))}
    paint();
   },
-  dispose(){if(gone)return;gone=true;skeleton.dispose();for(const m of mats)m.dispose();if(--one.users)return;delete cast[id];shapes.head.dispose();shapes.rest.dispose();for(const t of Object.values(pic)){t.dispose();t.image?.close?.()}}
+  dispose(){if(gone)return;gone=true;skeleton.dispose();for(const m of mats)m.dispose();if(--one.users)return;delete cast[id];shapes.head.dispose();shapes.rest.dispose();shapes.hair?.forEach(g=>g.dispose());for(const t of Object.values(pic)){t.dispose();t.image?.close?.()}}
  };
  actor.face();actor.look();return actor;
 }
