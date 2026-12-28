@@ -499,6 +499,11 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
    // Beside somebody on a straight he looks further ahead and steers calmly, or the tail begins to swing.
    const calmly=!!craft?.beside&&line.bend[i]<.006&&line.bend[Math.min(n-1,i+15)]<.006,ahead=(4+speed*(snow?.50:.45)+speed*speed*.004)*(calmly?1.5:1),j=Math.min(n-1,i+Math.round(ahead/STEP));
    const race=craft&&craft.aim(dt,car,i,j,near,bias);if(craft&&race!==null)wish=race;
+   // Door to door the lines of two cars come together on the way out of a corner: he leaves the other one room as long as he has road.
+   if(craft&&!snow&&!route.loose)for(const o of near){
+    const dx=o.x-car.x,dz=o.z-car.z,along=dx*f+dz*g,side=dx*-g+dz*f,h=wrap(o.dir-car.dir),gap=Math.abs(side)+Math.sign(side)*Math.sin(h)*Math.abs(o.speed)*.35;
+    if(Math.abs(along)<4.8&&Math.abs(side)>1.2&&gap<2.6){const now=(car.x-line.x[i])*line.cx[i]+(car.z-line.z[i])*line.cz[i],away=now-Math.sign(side)*(2.6-gap)*1;wish=side>0?Math.min(wish,Math.max(away,line.low[i]-line.off[i])):Math.max(wish,Math.min(away,line.high[i]-line.off[i]))}
+   }
    const move=craft?.move||null,yields=craft?craft.yields:1;
    const quick=craft?.beside&&(wish-bias)*craft.beside>0?.9:move==='room'?clamp(Math.abs(wish-bias)*2,.5,snow?2:2.6):(1.8+.9*bold)*(craft&&input.back&&speed>15?.6:1),rate=fresh?Math.min(quick,speed*.12):quick;if(Math.abs(wish-bias)<.15)fresh=false;
    bias+=clamp(wish-bias,-dt*rate,dt*rate);phase+=dt;

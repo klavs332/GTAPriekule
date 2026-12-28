@@ -236,9 +236,10 @@ export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',s
   const off=go&&passing<=0?fight(leads,along,side,speed,leads?line:way.points,wrap(player.dir-car.dir)):(move=null,0);
   aside+=clamp(off-aside,-dt*3,dt*3);if(move==='dive'||move==='cross')rest=Math.min(rest,0);
   // He cannot stop behind him any more: brakes and goes round.
-  const closing=car.speed-player.speed,hits=!leads&&passing<=0&&along>3&&along<30&&Math.abs(side)<1.9&&closing>1&&closing*closing/(2*Math.max(2,9*(snow?.4:1)-Math.max(0,slows)))>along-5;
-  if(hits&&dodge<=0)lane=beside(player,0)||beside(player,0,2);if(hits)dodge=.7;else dodge-=dt;
-  pilot.side=passing>0&&along>-6||dodge>0&&lane?at(player)+lane*FIGHT.room:Math.abs(aside)>.05?aside:0;pilot.fades=slows;pilot.urgent=hits;
+  const closing=car.speed-player.speed,hits=!leads&&passing<=0&&along>(Math.abs(side)<1.9?3:-3)&&along<30&&Math.abs(side)<3.6&&closing>1&&closing*closing/(2*Math.max(2,9*(snow?.4:1)-Math.max(0,slows)))>along-5,over=Math.abs(side)>1;
+  if(hits&&dodge<=0)lane=over&&beside(player,side>0?-1:1,2)||beside(player,0)||beside(player,0,2); // already half beside him he does not swing back in
+  if(hits)dodge=.7;else dodge-=dt;
+  pilot.side=passing>0&&along>-6||dodge>0&&lane?at(player)+lane*FIGHT.room:Math.abs(aside)>.05?aside:0;pilot.fades=slows;pilot.urgent=hits&&Math.abs(side)<1.9;
   if(dt&&go){pilot.side=keepOff(pilot.side,leads||passing>0?line:way.points,speed)}
   const input=go?pilot.step(dt,pace,!leads&&passing<=0||blockedBy&&passing<=0&&along<7||passing>0&&along>3.5&&along<6+closing*1.2&&Math.abs(side)<1.8?player:null,Math.abs(side)>2&&Math.cos(player.dir-car.dir)>.985?3:5.3+.12*Math.max(0,closing)):{forward:false,back:car.speed>1.5,left:0,right:0,hand:speed<=1.5};
   if(reads)way.points.length=known;

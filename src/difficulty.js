@@ -13,9 +13,9 @@ export const levels={
  viegli:{name:'Viegli',say:'Pretinieki brauc piesardzīgāk un dragā biežāk kļūdās. Viņiem ir vājāki motori un sliktākas riepas. Ja esi tālu aiz viņiem, viņi tevi pagaida',pace:.84,slip:1.3,power:.94,grip:.93,miss:1.6,score:.7,
   chase:{power:.2,grip:.07,pace:.06,calm:.7},full:{power:.8,grip:.32},wait:.14},
  normali:{name:'Normāli',say:'Pretinieki brauc tā, kā karjera iecerēta. Ja aizbrauc tālu, viņi spiež stiprāk, ja atpaliec, mazliet pagaida',pace:1,slip:1,power:1,grip:1,miss:1,score:1,
-  chase:{power:.6,grip:.22,pace:.10,calm:1},full:{power:1.4,grip:.55},wait:.08},
+  chase:{power:.3,grip:.11,pace:.10,calm:1},full:{power:1.4,grip:.55},wait:.08},
  gruti:{name:'Grūti',say:'Pretinieki brauc uz robežas un dragā gandrīz nekļūdās. Viņiem ir stiprāki motori un labākas riepas. Atpalikuši viņi spiež vēl stiprāk un tevi negaida',pace:1.01,slip:.6,power:1.05,grip:1.06,miss:.4,score:1.15,
-  chase:{power:.75,grip:.27,pace:.12,calm:1},full:{power:1.7,grip:.62},wait:0}
+  chase:{power:.38,grip:.14,pace:.12,calm:1},full:{power:1.7,grip:.62},wait:0}
 };
 export const NORMAL='normali';
 /** The figures of a level by its id, those of the normal one for anything unknown. */
