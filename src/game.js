@@ -85,7 +85,7 @@ import {physics} from './fizika.js';
 import {accountMenu} from './account-menu.js';
 import {leaderPanel,secretId} from './leaders.js';
 import {pageId,watchPlayers} from './live.js';
-import {numberChip,playerName,worldChat} from './world-chat.js';
+import {playerName,worldChat} from './world-chat.js';
 import {falling,setHour,sky} from './night.js';
 import {weather} from './weather.js';
 import {life} from './life.js';
@@ -1187,8 +1187,8 @@ async function run(){
    const [n,who]=playing,say=!net.available?'Spēlētājus redz, kad spēle atvērta no servera, nevis no faila datorā.':!n?'Serveris neatbild.':n>who.length&&who.length?'un vēl '+(n-who.length):'';
    $('whoHead').textContent=n?'Tagad spēlē: '+n:'Kas tagad spēlē';$('whoSay').textContent=say;$('whoSay').hidden=!say;
    $('whoRows').replaceChildren(...who.map(([name,kind,me,badge,number])=>{
-     const li=document.createElement('li'),b=playerName(name+(me?' · tu':''),badge),small=document.createElement('small');
-     small.textContent=garage.find(g=>g.id===kind)?.name||'';li.classList.toggle('me',!!me);li.append(b,small);if(number)li.append(numberChip(number));return li;
+     const li=document.createElement('li'),b=playerName(name,badge,number),small=document.createElement('small');
+     small.textContent=garage.find(g=>g.id===kind)?.name||'';li.classList.toggle('me',!!me);if(me)b.append(' · tu');li.append(b,small);return li;
    }));
  }
  function showWho(open){

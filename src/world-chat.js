@@ -10,13 +10,10 @@ export function playerName(name,badge,number){
   const chip=document.createElement('span');chip.textContent=look.text;chip.className=look.chip;
   b.className=look.owner;b.append(chip,' ');
  }
- b.append(name);if(number)b.append(' ',numberChip(number));return b;
-}
-/** The number of a player. The server sends it only to DEV and CM (`playerNumbers` in server/server.mjs). A click copies it. */
-export function numberChip(number){
- const s=document.createElement('span');s.className='playerNumber';s.textContent=number;s.title='Spēlētāja ID. Nospied, lai kopētu';
- s.onclick=()=>navigator.clipboard?.writeText(number).then(()=>{s.textContent='Nokopēts';setTimeout(()=>{s.textContent=number},900)},()=>{});
- return s;
+ b.append(name);
+ // Only DEV and CM get it from the server (`playerNumbers` in server/server.mjs).
+ if(number){const s=document.createElement('span');s.className='playerNumber';s.textContent=' ('+number+')';b.append(s)}
+ return b;
 }
 /**
  * `opened` is called when the player starts writing. Returns start() to connect, open() to write

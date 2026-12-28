@@ -12,7 +12,7 @@ import {Readable,pipeline} from 'node:stream';
 import v8 from 'node:v8';
 import vm from 'node:vm';
 import zlib from 'node:zlib';
-import {createHash,createHmac,randomBytes,scrypt,timingSafeEqual} from 'node:crypto';
+import {createHash,randomBytes,scrypt,timingSafeEqual} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 
 const KINDS=new Set(['zigulis','twingo','bmw','golf','bora','golf3','golf3t','gc8','gsx','c5','civic','xc60','e91','e46t','cls500','t5','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63']);
@@ -212,32 +212,39 @@ export function hitchSums(folder,{clock=()=>Date.now()}={}){
   };
 }
 
-/** The number of every player, like K7M2Q-9XD4T, by which the staff tells people apart whatever name they use. It follows from the
- * account, or for a guest from the secret id his browser holds (`speletajs`, src/leaders.js), and from a secret that never leaves the
- * server: nobody can work out his own or find the account behind one. Nothing is written into the accounts. The secret is kept in
- * `folder`; a lost one gives everybody a new number, so a file that cannot be read is left alone and nobody has a number. */
-export function playerNumbers(folder){
-  let secret=null;
-  if(!folder)secret=randomBytes(32).toString('hex');
-  else{
-    const file=path.join(folder,'speletaju-id.atslega');
-    try{
-      fs.mkdirSync(folder,{recursive:true});
-      if(!fs.existsSync(file)){
-        // Whole or not at all, and never over one that is already there.
-        const fresh=file+'.'+randomBytes(6).toString('hex');fs.writeFileSync(fresh,randomBytes(32).toString('hex'),{mode:0o600});
-        try{fs.linkSync(fresh,file)}catch(e){if(e.code!=='EEXIST')throw e}finally{fs.unlinkSync(fresh)}
-      }
-      const text=fs.readFileSync(file,'utf8').trim();if(!/^[0-9a-f]{64}$/.test(text))throw Error('fails ir bojāts');
-      secret=text;
-    }catch(e){console.error('Spēlētāju ID nestrādā: '+e.message)}
+/** The number of every player, 1, 2, 3 and so on, by which the staff tells people apart whatever name they use. An account has its own.
+ * A guest is known by the secret id his browser holds (`speletajs`, src/leaders.js), and keeps his number when he makes an account.
+ * `folder` holds the list, a line for everyone: the number, k for an account or v for a guest, and a digest. Lines are only added, so
+ * a write that breaks off harms nobody else's. A list that cannot be read is left alone, and then nobody has a number.
+ * `fresh`: how many new guests one address may bring in an hour, `most`: how many lines there may be. */
+export function playerNumbers(folder,{fresh=30,most=200000}={}){
+  const file=folder&&path.join(folder,'speletaju-id.txt'),known=new Map(),taken=new Set(),guests=new Map();let last=0,works=true;
+  const learn=(n,key)=>{known.set(key,n);if(key[0]==='k')taken.add(n);last=Math.max(last,n)};
+  if(file)try{
+    for(const line of fs.readFileSync(file,'utf8').split('\n')){const m=/^([1-9]\d{0,8}) ([kv][\w-]{22})$/.exec(line);if(m)learn(+m[1],m[2])}
+  }catch(e){if(e.code!=='ENOENT'){works=false;console.error('Spēlētāju ID nevar nolasīt: '+e.message)}}
+  const keyOf=(kind,text)=>kind+createHash('sha256').update(kind+':'+text).digest('base64url').slice(0,22);
+  /** 0 when it could not be written down: the same number must not go to somebody else after a restart. */
+  function give(key,n=last+1){
+    if(!works||known.size>=most)return 0;
+    if(file)try{fs.mkdirSync(folder,{recursive:true});fs.appendFileSync(file,'\n'+n+' '+key,{mode:0o600})}
+    catch(e){console.error('Spēlētāja ID nevar saglabāt: '+e.message);return 0}
+    learn(n,key);return n;
   }
-  const number=text=>{
-    if(!secret)return '';
-    const b=createHmac('sha256',secret).update(text).digest();
-    const s=Array.from(b.subarray(0,10),n=>'0123456789ABCDEFGHJKMNPQRSTVWXYZ'[n&31]).join('');return s.slice(0,5)+'-'+s.slice(5);
+  const guestKey=id=>typeof id==='string'&&/^[A-Za-z0-9]{16,40}$/.test(id)?keyOf('v',id):'';
+  return {
+    hour(){guests.clear()},
+    account(key,id){
+      const own=keyOf('k',key),before=known.get(guestKey(id));
+      return known.get(own)||give(own,before&&!taken.has(before)?before:undefined);
+    },
+    guest(id,address){
+      const key=guestKey(id);if(!key)return 0;
+      if(known.has(key))return known.get(key);
+      const n=guests.get(address)||0;if(n>=fresh)return 0;
+      guests.set(address,n+1);return give(key);
+    }
   };
-  return {account:key=>number('konts:'+key),guest:id=>typeof id==='string'&&/^[A-Za-z0-9]{16,40}$/.test(id)?number('viesis:'+id):''};
 }
 
 /** Accounts that carry the progress from one device to another (src/account.js). Nobody checks whose the e-mail is and nothing is
@@ -848,7 +855,7 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,t
   /** Who has connected: the account that the ticket proves, otherwise the guest his browser says he is. */
   function person(c,m){
     const rights=konti.takeRights(m.ticket);
-    c.number=rights.key?numbers.account(rights.key):numbers.guest(m.es);c.staff=rights.staff||null;return rights;
+    c.number=rights.key?numbers.account(rights.key,m.es):numbers.guest(m.es,c.address);c.staff=rights.staff||null;return rights;
   }
   /** A row about a player. Only the staff gets his number, and it comes last. */
   const inRoom=(p,to)=>{const number=p.number&&to.staff?.();return [p.id,p.name,p.kind,p.look,...number||p.badge?[p.doing,p.badge||0]:p.doing?[p.doing]:[],...number?[p.number]:[]]};
@@ -1168,7 +1175,7 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,t
       const {user,system}=process.cpuUsage(used);used=process.cpuUsage();minute={cpu:Math.round((user+system)/600000),aizture:Math.round(late.max/1e6)};late.reset();
     }
     if(beat%300===0)konti.tenMinutes();
-    if(beat%1800===0){konti.hour();page.files?.touch()}
+    if(beat%1800===0){konti.hour();numbers.hour();page.files?.touch()}
     if(beat%5===0){spoken.clear();for(const c of clients)c.said=0}
     for(const c of clients){
       c.count=0;

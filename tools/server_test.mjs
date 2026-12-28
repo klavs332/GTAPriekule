@@ -626,7 +626,8 @@ test('Every page sees the golden and the green mark that the server gave, and no
 
 test('Only DEV and CM see the numbers of the players, everywhere the same and after a restart too',async()=>{
   const key=mail=>createHash('sha256').update(mail).digest('hex'),data=fs.mkdtempSync(path.join(dir,'numbers-')),badges=new Map([[key('dev@example.org'),true],[key('cm@example.org'),'cm']]);
-  const LOOK=/^[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$/,ANY=/[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}/;
+  // What somebody without a mark gets is exactly as long as before: no row, line or list has room for a number.
+  const clean=text=>{const m=JSON.parse(text),rows=m.players||(m.t==='+'?[m.p]:[]);return rows.every(p=>p.length<=6)&&(m.who||[]).every(p=>p.length<=4)&&(m.t==='c'?[m.s]:m.t==='cats'?m.s:[]).every(l=>l.length<=4)&&!/number|staff/.test(text)};
   const s=createServer({game,data,badges});await new Promise(r=>s.listen(0,'127.0.0.1',r));const at='127.0.0.1:'+s.address().port,origin='http://'+at,all=[];
   const post=async(url,body)=>(await fetch(origin+url,{method:'POST',headers:{origin},body:JSON.stringify(body)})).json();
   /** Somebody with the game open: in the room, in the chat and in the list. */
@@ -635,7 +636,7 @@ test('Only DEV and CM see the numbers of the players, everywhere the same and af
     const ticket=async()=>token&&(await post('/api/konts',{do:'zime',token})).ticket,page=name.toLowerCase().padEnd(12,'0');
     const raw=[],open=()=>{const p=player(null,origin,at);p.ws.addEventListener('message',e=>raw.push(e.data));all.push(p);return new Promise(r=>p.ws.addEventListener('open',()=>r(p)))};
     const car=await open(),chat=await open();
-    car.send({t:'join',room:'NUMURI',name,kind:'bmw',snow:false,es,ticket:await ticket(),staff:true,number:'AAAAA-AAAAA'});
+    car.send({t:'join',room:'NUMURI',name,kind:'bmw',snow:false,es,ticket:await ticket(),staff:true,number:77});
     const hi=await car.get(is('hi'));
     chat.send({t:'cats',page,es,ticket:await ticket(),staff:true});await chat.get(is('cats'));
     const list=async()=>{const a=await post('/api/klat?id='+page,{name,kind:'bmw'});raw.push(JSON.stringify(a));return a.who};
@@ -646,24 +647,39 @@ test('Only DEV and CM see the numbers of the players, everywhere the same and af
     const guest=await come('Viesis',{es:secret}),plain=await come('Parasts',{mail:'viens@example.org',es:secret});
     const dev=await come('Dev',{mail:'dev@example.org'}),cm=await come('Cm',{mail:'cm@example.org'});
     const by=(rows,name,i)=>rows.find(r=>r.includes(name))[i],want={};
-    for(const name of ['Viesis','Parasts','Dev'])assert.match(want[name]=by(dev.hi.players,name,6),LOOK);
-    assert.equal(new Set(Object.values(want)).size,3,'an account goes before what the browser says');
+    for(const name of ['Viesis','Parasts','Dev'])want[name]=by(dev.hi.players,name,6);
+    assert.deepEqual(want,{Viesis:1,Parasts:1,Dev:2},'one after the other, and a guest keeps his number in his new account');
     assert.equal((await dev.car.get(is('+'))).p[6],by(await dev.list(),'Cm',4),'whoever comes later');
     for(const me of [dev,cm])for(const name of ['Viesis','Parasts','Dev'])assert.equal(by(await me.list(),name,4),want[name],name+' in the list');
     guest.chat.send({t:'c',name:'Cits',s:'sveiki'});
     for(const me of [dev,cm]){const {s:line}=await me.chat.get(is('c'));assert.deepEqual(line.slice(1),['Cits','sveiki',0,want.Viesis],'another name, the same number')}
     assert.equal((await plain.chat.get(is('c'))).s.length,3);
     const later=await come('Velak',{es:secret});await guest.list();await plain.list();
-    for(const [name,p] of Object.entries({guest,plain,later})){assert.ok(p.raw.length>=3);assert.ok(!p.raw.some(m=>typeof m==='string'&&ANY.test(m)),name+' never gets a number, not even his own')}
+    for(const [name,p] of Object.entries({guest,plain,later})){assert.ok(p.raw.length>=3);assert.ok(p.raw.every(m=>typeof m!=='string'||clean(m)),name+' never gets a number, not even his own')}
     await post('/api/konts',{do:'iziet',token:dev.token});
-    assert.ok(!ANY.test(JSON.stringify(await dev.list())),'nothing more after signing out');
-    assert.equal(playerNumbers(data).guest(secret),want.Viesis);assert.equal(playerNumbers(data).account(key('viens@example.org')),want.Parasts,'the same after a restart');
-    assert.notEqual(playerNumbers('').guest(secret),want.Viesis);
-    for(const bad of [undefined,'',5,'x','ā'.repeat(24),'a'.repeat(500)])assert.equal(playerNumbers(data).guest(bad),'');
-    const file=path.join(data,'speletaju-id.atslega');fs.writeFileSync(file,'bojats');
-    const error=console.error;console.error=()=>{};try{assert.equal(playerNumbers(data).guest(secret),'')}finally{console.error=error}
-    assert.equal(fs.readFileSync(file,'utf8'),'bojats','a damaged file is left for a person to look at');
+    assert.ok((await dev.list()).every(p=>p.length<=4),'nothing more after signing out');
   }finally{for(const p of all)p.ws.close();await s.stop()}
+});
+
+test('Numbers of the players are never mixed up: restarts, second accounts, broken lines and full disks',()=>{
+  const data=fs.mkdtempSync(path.join(dir,'list-')),file=path.join(data,'speletaju-id.txt'),id=c=>c.repeat(24);
+  let n=playerNumbers(data,{fresh:3});
+  assert.deepEqual([n.guest(id('a'),'1'),n.guest(id('b'),'1'),n.account('x')],[1,2,3]);
+  assert.equal(n.account('y',id('a')),1,'the guest becomes the account');assert.equal(n.account('z',id('a')),4,'only the first one');
+  assert.equal(n.account('x',id('b')),3,'an account keeps its own');
+  assert.equal(n.guest(id('c'),'1'),5);assert.equal(n.guest(id('d'),'1'),0,'one address cannot use them up');
+  assert.equal(n.guest(id('a'),'1'),1,'whoever is known is not new');n.hour();assert.equal(n.guest(id('d'),'1'),6);
+  for(const bad of [undefined,'',5,'x','ā'.repeat(24),'a'.repeat(500)])assert.equal(n.guest(bad,'2'),0);
+  assert.ok(!fs.readFileSync(file,'utf8').includes(id('a')),'the secret itself is not written down');
+  fs.appendFileSync(file,'\n7 vabc'); // the power went off in the middle
+  n=playerNumbers(data);
+  assert.deepEqual([n.guest(id('a'),'1'),n.account('y'),n.account('x'),n.account('z'),n.guest(id('d'),'1')],[1,1,3,4,6]);
+  assert.equal(n.guest(id('e'),'1'),7);assert.equal(playerNumbers(data).guest(id('e'),'1'),7);
+  const error=console.error;console.error=()=>{};
+  try{
+    const broken=fs.mkdtempSync(path.join(dir,'list-'));fs.mkdirSync(path.join(broken,'speletaju-id.txt'));
+    assert.equal(playerNumbers(broken).account('x'),0,'what cannot be kept is not given out');
+  }finally{console.error=error}
 });
 
 test('Guests can join and switch to Fabia without being able to race the loan',async()=>{

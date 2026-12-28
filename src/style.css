@@ -396,8 +396,8 @@ button.live::after{content:"";position:absolute;inset:-12px -8px}
 #whoRows{list-style:none;margin:6px 0 0;padding:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
 #whoRows li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 6px;border-top:1px solid #ffffff19}
 #whoRows b,#whoRows small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#whoRows b{flex:none;max-width:65%}#whoRows small{color:#d0d0d2}
-#whoRows .me b{color:var(--gold)}#whoRows li:has(.playerNumber){flex-wrap:wrap;row-gap:0}#whoRows .playerNumber{flex-basis:100%}
-.playerNumber{color:#b9c4c9;font:500 12px/18px Consolas,ui-monospace,monospace;letter-spacing:.5px;text-shadow:none;cursor:pointer;user-select:all;-webkit-user-select:all}#whoSay{margin:8px 0 4px;color:#d0d0d2;font-size:14px}
+#whoRows .me b{color:var(--gold)}
+.playerNumber{color:#c3ccd0;font-weight:400;text-shadow:none}
 @media(pointer:coarse){.whoTop kbd{display:none}}
 @media(max-width:660px){#who{top:104px}}
 /* The chat with everyone, src/world-chat.js. Closed, it only shows what has just been said, above the round map. */
