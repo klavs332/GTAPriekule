@@ -1116,7 +1116,7 @@ async function run(){
   panel('account');accountPanel.open()
  };
  // Atverot saiti, lapa paslēpjas, un spēle pati apstājas pauzē (visibilitychange zemāk).
- for(const [id,text] of [['goSaves',''],['goLobby','Discord'],['updateDate',''],['catsQuiet',''],['catsButton','']])$(id).insertAdjacentHTML('afterend',discord(text));
+ for(const id of ['goSaves','catsQuiet','catsButton'])$(id).insertAdjacentHTML('afterend',discord());
  for(const link of document.querySelectorAll('#hud .discord')){link.tabIndex=-1;link.onclick=()=>link.blur()} // Enter braucot atver čatu, nevis saiti
  $('goSaves').onclick=()=>{showSaves();panel('saves')};
  // Playing together. The address of the page doubles as the invitation.

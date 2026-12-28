@@ -159,7 +159,7 @@ export function startPage(facts){
   spele:['Spēle',()=>{const now=Object.hasOwn(levels,read('grutiba'))?read('grutiba'):NORMAL;return `${block('Pretinieku grūtība',pick('grutiba',Object.entries(levels).map(([id,l])=>[id,l.name]),now)+`<p>${esc(levels[now].say)}.</p>`)}
    ${block('Subtitri ainās',pick('subtitri',[['ja','Rāda'],['ne','Nerāda']],read('subtitri')==='ne'?'ne':'ja'))}${online?block('Citi spēlētāji pilsētā',pick('viens',[['ne','Redzami'],['ja','Braukt vienam']],read('viens')==='ja'?'ja':'ne')):''}`}],
   konts:['Konts',()=>accountHTML()+`<p id="startAccountSay" role="status">${esc(note)}</p>`],
-  jaun:['Kas jauns',()=>`${discord('Jaunumi un sarunas mūsu Discord')}<div class="news">${facts.news.map(u=>`<div><h3>${esc(u.title)}</h3><small>Versija ${esc(u.version)} · ${esc(u.date)}</small>${u.changes.map(([group,...lines])=>`<h4>${esc(group)}</h4><ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`).join('')}</div>`).join('')}</div><p>Vecākas versijas ir spēlē, pauzes izvēlnē pie “Kas jauns”.</p>`],
+  jaun:['Kas jauns',()=>`<div class="news">${facts.news.map(u=>`<div><h3>${esc(u.title)}</h3><small>Versija ${esc(u.version)} · ${esc(u.date)}</small>${u.changes.map(([group,...lines])=>`<h4>${esc(group)}</h4><ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`).join('')}</div>`).join('')}</div><p>Vecākas versijas ir spēlē, pauzes izvēlnē pie “Kas jauns”.</p>`],
   vel:['Opcijas',()=>`<div class="tiles">${options.map(k=>button(sections[k][0],`data-tab="${k}"`)).join('')}${document.fullscreenEnabled&&!touch?button(document.fullscreenElement?'Iziet no pilnekrāna':'Pilnekrāns','data-do="full"'):''}</div>`]
  };
  const options=['graf','vad','skana','spele',...(online?['kopa']:[])];

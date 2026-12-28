@@ -24,12 +24,6 @@
 }
 .profileLinks .discord svg{width:1.45em;height:1.45em;color:inherit;transform:skew(10deg)}
 :is(#menu,#front) .profileLinks .discord:is(:hover,:focus-visible,.aim){background:#5865f2}
-#startBody>.discord{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;border-radius:4px;background:#5865f2;color:#fff;font-weight:600;text-decoration:none}
-#menu #menuMore .discord{display:flex;align-items:center;gap:8px;min-height:44px;box-sizing:border-box;padding:6px 12px;border-radius:4px;background:#5865f2;color:#fff;font:700 17px/1.15 Barlow,sans-serif;text-decoration:none}
-#menu #menuMore .discord:is(.aim,:hover,:focus-visible){background:#7983f5}
-#menuMore .discord svg{color:inherit}
-#updates .discord{display:grid;place-items:center;flex:none;width:44px;height:44px;margin-left:auto;border-radius:4px;background:#5865f2;color:#fff}
-#updates .discord+button{margin-left:0}
 /* Braucot: tikai zīme bez krāsas, sacīkstēs tās nav, lai nejauši neuzspiež. */
 #hud .discord{pointer-events:auto;color:#fff}
 #hud .discord svg{display:block}
