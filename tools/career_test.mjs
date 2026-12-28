@@ -1022,7 +1022,9 @@ test('The difficulty makes every opponent weaker or stronger, and the normal one
   const b={...r,id:r.id};
   rising(l=>nm(rivalSpec(b.id,'bmw',snow,l)),b.id+' engine');rising(l=>rivalSpec(b.id,'bmw',snow,l).tyre.grip,b.id+' tyres');
   rising(l=>nm(dragSpec(b.id,'bmw',snow,undefined,l)),b.id+' drag');
-  if(e.type!=='drags')rising(l=>driverOf(b,'bmw',snow,l).pace,b.id+' driver');
+  if(e.type!=='drags')for(const again of [false,true])rising(l=>driverOf(b,'bmw',snow,l,again).pace,b.id+' driver');
+  // Beaten once, a boss drives as well as he can.
+  if(b.real&&!snow&&e.type!=='drags')assert.ok(driverOf(b,'bmw',snow,NORMAL,true).pace>=.95,b.id+' holds back');
   assert.deepEqual(rivalSpec(b.id,'bmw',snow,NORMAL),rivalSpec(b.id,'bmw',snow));
   assert.deepEqual(dragSpec(b.id,'bmw',snow,undefined,NORMAL),dragSpec(b.id,'bmw',snow));
  }

@@ -110,7 +110,7 @@ export function foresee(c){
  * Before the second run `grid` is another place and `run` 2. `hold`: seconds until the one who overtook
  * has won, or null. `first` says who leads first, without it the lot does. `entries`: the opponent, from lineup() in rivals.js. */
 export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',seed=Math.random()*1e9|0,level,first,entries=lineup(id,player?.spec||specs[against],{snow})}){
- const place=arenas[id],[b]=entries,random=dice(seed),starts=first?first==='me':random()<.5,[mine,his]=starts?place.grid().reverse():place.grid(),him=driverOf(b,against,snow,level),car=body(b.kind,rivalSpec(b,against,snow,level),his);
+ const place=arenas[id],[b]=entries,random=dice(seed),starts=first?first==='me':random()<.5,[mine,his]=starts?place.grid().reverse():place.grid(),him=driverOf(b,against,snow,level,false,0),car=body(b.kind,rivalSpec(b,against,snow,level),his);
  const c={id:b.id,name:b.name,kind:b.kind,color:b.color,plate:b.plate,livery:b.livery,tune:b.tune,car},{full:chase,wait}=levelOf(level),ease=Math.min(1,wait/levelOf('normali').wait),make=strengthen(car.spec),share=snow?HELP.snow:HELP.share;let push=0,move=null,turn=null,aside=0,was=0,slows=0,had=0,eases=0,pressed=false,line=null,lane=0,dodge=0,look=0,shy=0,calm=0,lostFor=0,past=null,itch=0,owns=null,offs=0,idle=0,stay=0,jam=0;
  // `front` leads.
  const me={me:true,name:'Tu'},he={me:false,name:b.name},owner=starts?me:he,other=starts?he:me;let run=1,points=0,most=0,total=0,pause=0,held=0;

@@ -10,7 +10,7 @@
 // `full` is the same in a duel, see HELP in leader.js, where a gap ends the whole contest at once, and on snow, where they brake as
 // carefully as ever: there it is larger.
 export const levels={
- viegli:{name:'Viegli',say:'Pretinieki brauc piesardzīgāk un dragā biežāk kļūdās. Viņiem ir vājāki motori un sliktākas riepas. Ja esi tālu aiz viņiem, viņi tevi pagaida',pace:.84,slip:1.3,power:.94,grip:.93,miss:1.6,score:.7,
+ viegli:{name:'Viegli',say:'Pretinieki brauc piesardzīgāk un dragā biežāk kļūdās. Viņiem ir vājāki motori un sliktākas riepas. Ja esi tālu aiz viņiem, viņi tevi pagaida',pace:.78,slip:1.3,power:.94,grip:.93,miss:1.6,score:.7,
   chase:{power:.2,grip:.07,pace:.06,calm:.7},full:{power:.8,grip:.32},wait:.14},
  normali:{name:'Normāli',say:'Pretinieki brauc tā, kā karjera iecerēta. Ja aizbrauc tālu, viņi spiež stiprāk, ja atpaliec, mazliet pagaida',pace:1,slip:1,power:1,grip:1,miss:1,score:1,
   chase:{power:.3,grip:.11,pace:.10,calm:1},full:{power:1.4,grip:.55},wait:.08},
