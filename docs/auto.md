@@ -15,7 +15,7 @@
 
 Gāze kopā ar rokasbremzi (`poised` failā `src/dynamics.js`): automātiskajā kārbā sajūgs ir nospiests un dzinējs tur apgriezienus, arī stāvot uz vietas. Atlaižot rokasbremzi, auto uzreiz velk.
 
-Nulles un pārmešanās (aizmugures piedziņa, taustiņi un pults): nullē ar nospiestu gāzi pagriežot uz otru pusi, palīgs īsi atlaiž gāzi, līdz auto gandrīz iztaisnojas, tad apgriezieni atkal kāpj (`FLIP` failā `src/dynamics.js`). Pēc pārmešanās aizmugure drīkst iznākt tikpat plaši kā pirmajā nullē, tāpēc aplis paliek šaurs. USB stūrei šī palīga nav.
+Nulles un pārmešanās (aizmugures piedziņa, taustiņi un pults): nullē ar nospiestu gāzi pagriežot uz otru pusi, palīgs īsi atlaiž gāzi, līdz auto gandrīz iztaisnojas, tad apgriezieni atkal kāpj (`FLIP` failā `src/dynamics.js`). Pēc pārmešanās aizmugure drīkst iznākt tikpat plaši kā pirmajā nullē, tāpēc aplis paliek šaurs. USB stūrei šī palīga nav. Ja uz asfalta stūre un gāze ir līdz galam un auto jau pagriezies vairāk nekā parastā krustojumā, tas arī no ripošanas ieiet šaurā nullē un griežas ap priekšējo asi (`RING` turpat).
 
 Subaru GC8 spēlētāja rokās (`player` failā `src/spec-sports.js`): turot stūres taustiņu ar gāzi, priekšējie riteņi paliek pagriezti līkumā (`keeps`), aizmugure iznāk līdz ap 35°. Ja taustiņu tur ilgāk par 0,25 s, kārba uzreiz ieslēdz zemāku pārnesumu un, ja apgriezieni ir zemi, reizi slīdē īsi atlaiž sajūgu (`kick`). Īsi piesitieni to neieslēdz. Pretiniekiem un policijai tā nav. USB stūrei darbojas tikai ātrākā pārslēgšana, tās leņķi spēle nemaina.
 
