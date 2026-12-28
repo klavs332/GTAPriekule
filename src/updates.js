@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.534',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.533',date:'28.12.2026.',title:'Pretinieki uz grants brauc pēc sava auto piedziņas',changes:[
   ['Pretinieki uz grants',
    'Pretinieki uz grants bremzē vēlāk un šauros ceļos brauc ātrāk',
