@@ -24,6 +24,7 @@ import {bladeView} from './in-view.js';
 import {isLandmark} from './landmarks.js';
 import {landmarkOf} from './ahead.js';
 import {carSteps} from './cars.js';
+import {phoneFinish} from './car-finish.js';
 import {atOnce,gradual,left} from './steps.js';
 import {scuffPaint} from './scuffs.js';
 import {cabinWork,later} from './cabin-finish.js';
@@ -291,7 +292,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  /** The glass that can break and the scratches are part of the shaders, so they come with the car. */
  function build(kind){return later(()=>atOnce(parts(kind)))}
- function*parts(kind,look=lookOf(kind)){const auto=yield*carSteps(kind,look);yield;scuffPaint(auto.chassis);return {auto,glass:breakableGlass(auto,sizeOf({kind}),kind)}}
+ function*parts(kind,look=lookOf(kind)){
+  const auto=yield*carSteps(kind,look);yield;
+  if(touch&&!basic&&!ultra)phoneFinish(auto.group);
+  scuffPaint(auto.chassis);
+  return {auto,glass:breakableGlass(auto,sizeOf({kind}),kind)};
+ }
  /**
   * The new car is his at once. During play the old one is still seen in its place until the shaders of the new one are there:
   * drawn without them the picture stood still, up to five seconds. `change` is null or {old,made}.
