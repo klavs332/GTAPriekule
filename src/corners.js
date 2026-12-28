@@ -19,7 +19,9 @@ export function near(size){
      const k=key(i,j);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(item);
     }
   },
-  at:(x,z)=>cells.get(key(Math.floor(x/size),Math.floor(z/size)))||[]
+  at:(x,z)=>cells.get(key(Math.floor(x/size),Math.floor(z/size)))||[],
+  /** When all is in its place and nobody asks any more: what lies in memory for nothing makes every clean-up of it longer. */
+  clear(){cells.clear()}
  };
 }
 const REACH=34,LONGEST=15,LEAST=1.5,EDGE=.35,TAU=Math.PI*2;

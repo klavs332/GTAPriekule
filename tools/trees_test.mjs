@@ -30,6 +30,8 @@ test('Detailed trees leave the view behind the camera and follow a falling trunk
  const camera=new T.PerspectiveCamera(60,1,.1,100),view=new T.Frustum().setFromProjectionMatrix(camera.projectionMatrix);
  update(0,0);
  const mesh=trunk.tree.drawn[0];
+ // 113 thousand trees with a matrix and a colour each made every clean-up of the memory a quarter longer.
+ assert.equal(trunk.tree.matrix,undefined);assert.ok(trunk.tree.packed instanceof Float32Array);
  assert.equal(mesh.geometry.attributes.glow.normalized,true);
  assert.equal(mesh.geometry.attributes.glow.array.BYTES_PER_ELEMENT,2);
  assert.equal(view.intersectsObject(mesh),false);

@@ -29,7 +29,7 @@ const bundle=await build({
     export {reeds} from './reeds.js';
     export {roadDetails,drainSites} from './road-details.js';
     export {crossings,roadMarkings,roadStripes} from './road-markings.js';
-    export {roadWear} from './road-wear.js';
+    export {roadWear,slimMarks} from './road-wear.js';
     export {paved,pavedAt} from './paving.js';
     export {cornerAt} from './corners.js';
     export {roadHeight} from './height.js';
@@ -75,7 +75,7 @@ const {
   paved, pavedAt, town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell, architecture, nearbyBuildings,
   baysOf,lotFences,ligoEdges,stance,dimensions,lampPlaces,placed,registerFences,frontages,sites,shops,blocks,designs,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
   island,islandGarden,roadHeight,gateKerbs,arms,onJunction,aggregate,chippings,slopes,terrainShadow,
-  sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
+  sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,slimMarks,
   streetLengths,props,stopNames,verges,vegetation,raceRings,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,showImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
   nightSky,kits,kitsOf,kitOf,specs,move,routes,routeOf,race,races,rivals,bump,warning,racingLine,pushOf,PROUD,levels,contest,score,nearness,cruise,chain,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,nearby,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,roadRows,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth,gps
@@ -653,6 +653,12 @@ test('Wear follows the same wheel paths on both sides of a tile boundary',()=>{
   const wear=roadWear([r]),tracks=wear.marks.filter(m=>m.tracks);
   assert.equal(tracks.length,4);
   assert.deepEqual(wear,roadWear([r]));
+  // ground.js keeps the corners as plain numbers. They come back as they were, to a tenth of a millimetre.
+  const slim=slimMarks(roadWear([r]).marks);
+  for(const [i,m] of slim.entries()){
+    const {p,...rest}=wear.marks[i];assert.deepEqual({...m},rest);assert.equal(m.p.length,p.length);
+    m.p.forEach(([x,z],k)=>assert.ok(Math.abs(x-p[k][0])<1e-4&&Math.abs(z-p[k][1])<1e-4));
+  }
   assert.ok(tracks.every(m=>m.p[0][1]<160&&m.p.at(-1)[1]>160&&m.p.every(([x])=>Math.abs(x)<r.w/2)));
   assert.ok(roadWear([{...r,dirt:true}]).marks.every(m=>m.edge||m.tracks&&m.dirt));
   assert.deepEqual(roadWear([{...r,circle:true}]),{marks:[],seams:[]});
@@ -699,13 +705,15 @@ test('Both pictures of a new race are sent in strips before the ring is visible'
   assert.ok(stage.children.some(m=>m.visible&&m.name==='Priekule · sacīkstes gaisma'));
   assert.equal(uploads.length,0);
 });
+/** Where a tree stands: a list of numbers until something hits it, see grove() in trees.js. */
+const treeStands=tree=>tree.matrix?tree.matrix.elements.slice():Array.from(tree.packed.subarray(tree.at,tree.at+16));
 test('Park trees at the gate have finite branch normals and stay attached to their trunks',()=>{
   updateTrees(island.x,island.z);
   const grove=trunks.filter(o=>o.tree.type>=12&&Math.hypot(o.tree.x+307,o.tree.z-77)<63);
   assert.ok(grove.length>10&&new Set(grove.map(o=>o.tree.type)).size===3);
   for(const tree of grove.map(o=>o.tree)){
-    assert.equal(tree.matrix.elements[12],tree.x);
-    assert.equal(tree.matrix.elements[14],tree.z);
+    assert.equal(treeStands(tree)[12],Math.fround(tree.x));
+    assert.equal(treeStands(tree)[14],Math.fround(tree.z));
     assert.ok(tree.drawn.length&&tree.drawn.every((m,i)=>i%2||m.visible)); // mesh, index, mesh, index
   }
   for(const m of new Set(grove.flatMap(o=>o.tree.drawn.filter((m,i)=>i%2===0)))){
@@ -2309,7 +2317,7 @@ test('Slow contact, knockdown, follow-through, reverse, settling and restoration
       };
       const slow=approach(Math.min(1.7,.93*breakSpeed(o)));
       if(!slow||damageCount()||car.speed>=0){reset();continue}
-      const saved=o.tree?.matrix.clone();
+      const saved=o.tree&&treeStands(o.tree);
       const hit=approach(23);
       if(!hit||!o.down||car.speed<=0){reset();continue}
       assert.ok(car.speed<23&&inMotion()&&damageCount()>0);
@@ -2318,9 +2326,9 @@ test('Slow contact, knockdown, follow-through, reverse, settling and restoration
       assert.ok(o.angle>0&&o.angle<1.6);
       if(saved){
         updateTrees(x,z);
-        assert.ok(!saved.equals(o.tree.matrix));
+        assert.notDeepEqual(treeStands(o.tree),saved);
         updateTrees(x+500,z);updateTrees(x,z);
-        assert.ok(!saved.equals(o.tree.matrix));
+        assert.notDeepEqual(treeStands(o.tree),saved);
       }
       advanceImpacts(8);showImpacts();
       assert.ok(!inMotion()&&o.angle>1);
@@ -2328,7 +2336,7 @@ test('Slow contact, knockdown, follow-through, reverse, settling and restoration
       for(let i=0;i<120&&(car.x-x)*ux+(car.z-z)*uz<.15;i++)drive(.01,input,0);
       if((car.x-x)*ux+(car.z-z)*uz<0){reset();continue}
       reset();
-      if(saved){updateTrees(x,z);assert.ok(saved.equals(o.tree.matrix))}
+      if(saved){updateTrees(x,z);assert.deepEqual(treeStands(o.tree),saved)}
       assert.ok(!o.down&&occupied(x,z,.15));
       const reverse=approach(8.7,true);
       if(kind==='sign')assert.ok(reverse>0&&o.down&&car.speed<0);
