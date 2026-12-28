@@ -16,6 +16,7 @@ import {tileSheet} from './tile-sheet.js';
 import {houseFinish} from './house-finish.js';
 import {trims} from './house-trims.js';
 import {light,medium,ultra} from './device.js';
+import {lookAt} from './picture-level.js';
 import {festive} from './season.js';
 
 /** Computers get surfaces and windows worked out in the shader, with finer joinery. Phones keep the atlas. */
@@ -223,7 +224,7 @@ function surfaces(){
       float slot = floor(cell+.5);
       vec2 origin = vec2(mod(slot,4.),7.-floor(slot/4.));
       vec2 uvTile = (origin*256.+8.+240.*fract(q))/vec2(1024.,2048.);
-      diffuseColor *= textureGrad(map, uvTile, clamp(dFdx(stepUV),-.007,.007), clamp(dFdy(stepUV),-.007,.007));
+      diffuseColor *= ${lookAt('map','uvTile','clamp(dFdx(stepUV),-.007,.007)','clamp(dFdy(stepUV),-.007,.007)')};
       vec2 glass=abs(fract(q)-.5);
       float sash=slot>25.5?slot-16.:slot>19.5?slot-10.:slot;
       bool window=sash>9.5&&sash<15.5&&max(glass.x,glass.y)<.415

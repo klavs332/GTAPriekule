@@ -7,6 +7,7 @@ import {H} from './height.js';
 import {winter,festive} from './season.js';
 import {crowds,countAhead} from './crowds.js';
 import {basic,pick,light,poor,thrifty,plus} from './device.js';
+import {levelOf} from './picture-level.js';
 import {RAIN} from './gloom.js';
 import {sight} from './haze.js';
 import {gusts,windTime,blow} from './wind.js';
@@ -382,7 +383,8 @@ function plateMaterial(target){
    .replace('#include <map_fragment>',`${grain}
     float other=fract(grain*7.+.31);
     vec2 to=other<turn.z?sides.zw:sides.xy,gx=dFdx(sides.xy),gy=dFdy(sides.xy);
-    vec4 t=textureGrad(map,to,gx*.8,gy*.8),d=textureGrad(second,to,gx*.8,gy*.8);
+    ${poor?`float level=${levelOf('map','gx*.8','gy*.8')};
+    vec4 t=textureLod(map,to,level),d=textureLod(second,to,level);`:'vec4 t=textureGrad(map,to,gx*.8,gy*.8),d=textureGrad(second,to,gx*.8,gy*.8);'}
     // Samples beyond the edge would see the neighbouring picture as a thin line above the tree.
     float a=t.a*(1.-smoothstep(.945,.975,vMapUv.y))*step(abs(vMapUv.x-.5),.499);vec2 at=sides.xy*${TILE*GRID}.;
     t.rgb/=max(t.a,.02);d/=max(t.a,.02);
