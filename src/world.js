@@ -176,7 +176,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  // The lights and the haze come first, every shader depends on them.
  const updates=basicView?[]:[from('light',lights(scene,renderer))];
  /** The car he looks at in his garages, finished before he takes it. `null` lets go of it. The first one is that of the start: its pictures unpack in the meantime. */
- let studio=null,trial=null;const lookOf=kind=>trial??dressed(kind);
+ let photoRoom=null,studio=null,posed=false,trial=null;const lookOf=kind=>trial??dressed(kind);
  let spare={...build(car.kind),key:keyOf(car.kind)};early([spare.auto.group]);
  const nearby=basicView?nearbyBuildings(scene):null;
  for(const b of town.buildings){
@@ -252,9 +252,11 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const smoke=exhaust(scene),fire=flames(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),crowd=driftCrowd(scene),passers=passersBy(scene),tins=capField(scene,caps,surfaceAt);
  const stock=new Map();let colour,dress=null;
  function studioCar(kind){
-  studio?.dispose();studio=null;
-  if(kind)studio=garageStudio(renderer,kind,dressed(kind));
+  studio?.clear();studio=null;posed=false;
+  if(kind)(studio=photoRoom??=garageStudio(renderer,prepare.within)).show(kind,dressed(kind));
  }
+ /** Until the car stands in the studio with all its shaders the picture before it goes on. */
+ const posing=()=>!!studio&&(posed||=studio.ready(shows>70?3:6));
  function keyOf(kind){return kind+JSON.stringify(lookOf(kind)??0)}
  /** True once setCar can take the model without building the rest in one frame. Shaders may still be pending. */
  function ahead(kind){
@@ -598,7 +600,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(services.boxes.indoors){
    perf.to('angārs');changing();
    if(spare?.ready?.())spare.ready=null;
-   if(studio)return studio.draw(shape);
+   if(posing())return studio.draw(shape);
    services.boxes.update(dt,car.x,car.z);
    services.boxes.interior(renderer,shape,dt);return;
   }
@@ -781,7 +783,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   else fit(usual*(inside?share(CABIN)*seat.field:filmed||inspecting?1:share(ROAD)),usual);
   perf.to('satiksmes auto un laiks');flakes(dt,camera,tall);tins.update(dt,x,z);passers.update(dt,life,camera.position);dark(camera,tall,car,pitch,life?.cars.length?others.concat(life.cars):others,!rolling);
   rain(dt,camera,tall,car,others);lawn(camera,x,z);
-  if(studio)return studio.draw(shape);
+  if(posing())return studio.draw(shape);
   if(basicView)return renderer.render(scene,camera);
   if(measure)timer.begin();
   try{
@@ -1057,7 +1059,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(peeked)[mode,inspecting]=on?[1,false]:peeked;
    if(!on)peeked=null;
   },
-  studioCar,beginFrame:prepare.beginFrame,
+  studioCar,get posed(){return posed},beginFrame:prepare.beginFrame,
   /** The cars of a race that may start soon, see peers.js. */
   caps:tins,expect:company.expect,ahead,finished,get changing(){return !!change},/** While `covered()`, the car he is changing to gets all of its shaders at once and not one in a frame. */hasten(covered){hidden=covered},visit:land.visit,warm,shadersAhead,resize,reset,rest,straighten,cycle,lookBack(on){backward=on},inspect,show,stage,turnStage,turnTo,setCar,neon,tryOn,screen(rate){shows=rate},pace,get spent(){return quality.spent},get sharp(){return quality.value},/** The screen shows 30 whatever is drawn, see quality.js. */get capped(){return quality.capped},get far(){return farther.value},raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting||wasBehind?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

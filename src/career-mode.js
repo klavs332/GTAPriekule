@@ -20,7 +20,7 @@ import {raceCourse,prepare as arrows,laid} from './guide.js';
 import {zone,grade,startZone,startGrade} from './drag.js';
 import {letGo} from './dynamics.js';
 import {CHIRP} from './audio.js';
-import {warning,race as newRace,rivals,lineup,powerOf,brings,bump} from './rivals.js';
+import {drawn,warning,race as newRace,rivals,lineup,powerOf,brings,bump} from './rivals.js';
 import {contest,score} from './drift.js';
 import {trackOf} from './drift-tracks.js';
 import {leader,arenas,DUEL} from './leader.js';
@@ -231,7 +231,7 @@ export function careerMode(host){
   const lines=bosses[e.talk],dark=!e.night||sky.night>=DARK,r=route(e),again=s.wins[e.id],boss=bossOf(e),drift=e.type==='drifts',first=life.before(e.id);
   if(first)return show(first);
   const live=!!boss&&boss===life.next(),mine=specs[car.kind]?Math.round(peak(own()?life.spec(car.kind):specs[car.kind]).ps):null;
-  const foes=boss?rivals(e.id).map(x=>({...brings(x.id,isDrag(e),host.level()),id:x.id,name:x.name,car:x.car,fit:x.fit})):starters(e).map(x=>({id:x.id,name:x.name,car:x.equal?nameOf(x.kind):x.car,ps:powerOf(x)}));
+  const foes=boss?rivals(e.id).map(x=>({...brings(x.id,isDrag(e),host.level()),id:x.id,name:x.name,car:x.car,fit:x.fit})):starters(e).map(x=>({id:x.id,seat:x.seat,name:x.name,car:x.equal?nameOf(x.kind):x.car,ps:powerOf(x)}));
   asked=e;$('introName').textContent=e.name;$('introName').classList.toggle('long',e.name.length>11);
   // A boss has his place on the list there, any other race its sign.
   if(boss)$('introRank').textContent=rank(boss);else $('introRank').innerHTML=signSVG(signOf(e),{night:!!e.night,won:!!again});
@@ -241,8 +241,8 @@ export function careerMode(host){
    b.innerHTML=signSVG(signOf(x),{shut:!!wait&&!won,won,chosen:x===e});b.append(name);b.setAttribute('aria-label',name+(won?', uzvarēta':wait?past(rounds(boss)[i-1]):''));b.setAttribute('aria-pressed',String(x===e));b.disabled=!!wait;b.onclick=()=>show(x);return b;
   }));
   $('introSay').hidden=!!boss;$('introSay').textContent=boss?'':pick(suits(lines.intro,specs[car.kind]?.engine));
-  const most=drift?Math.max(...rivals(e.id).map(x=>score(x.id,car.kind,undefined,undefined,host.level()))):0;
-  versus(foes,mine,drift&&foes.length>1?x=>score(x.id,car.kind,undefined,undefined,host.level()):null);
+  const most=drift?Math.max(...drawn(e.id,again||0).map(x=>score(x.seat||x.id,car.kind,undefined,undefined,host.level()))):0;
+  versus(foes,mine,drift&&foes.length>1?x=>score(x.seat||x.id,car.kind,undefined,undefined,host.level()):null);
   $('introCourse').textContent=r.name.replace(' (R)','');$('introLength').textContent=r.free?'starts ar '+Math.round(DUEL.roll*3.6)+' km/h':drift||isDrag(e)?Math.round(r.length)+' m':(r.length/1000).toFixed(1).replace('.',',')+' km';
   // All the money of a boss comes at once, when he is beaten in every race of his.
   const all=boss?rounds(boss):[],lot=live&&lotOf(boss);
@@ -296,7 +296,7 @@ export function careerMode(host){
   const worn=shoeing();boxes.cancel();starting=true;host.leave();starting=false;stop();if(worn)shoe(worn);
   event=e;finished=0;dropped=null;
   const r=route(e),snow=winter,level=e.story?undefined:host.level(); // the story goes its own way
-  race=e.type==='drifts'?contest({id:e.id,snow,player:car,level}):r.free?leader({id:e.id,snow,player:car,level,entries:starters(e)}):newRace({id:e.id,again:s.wins[e.id]>0,route:r,snow,player:car,level,entries:starters(e)});
+  race=e.type==='drifts'?contest({id:e.id,snow,player:car,level,turn:s.wins[e.id]||0}):r.free?leader({id:e.id,snow,player:car,level,entries:starters(e)}):newRace({id:e.id,again:s.wins[e.id]>0,route:r,snow,player:car,level,entries:starters(e)});
   if(!race.drift){if(!r.free)ghost.begin(trace(e),car.kind,snow,r.length);passes=overtakes()}
   phone.begin(e.story?'':e.talk);
   patrol.end();fallen=damageCount();if(e.night&&!(race.drift&&!r.town))patrol.start(r.length,race.drift?r.time:undefined); // nobody lives by the airfield

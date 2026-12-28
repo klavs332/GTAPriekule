@@ -866,11 +866,11 @@ function test(){
      // The card of the boss of the Līgo track names his engine.
      boss(6);
      check(el('introName').textContent==='E.Z'&&el('introCourse').textContent.includes('Līgo')&&/2[.]2 turbo.*[0-9]{3} ZS/.test(el('introVersus').textContent)&&el('introSpec').hidden&&el('introFacts').textContent.includes('viss pa granti'),'the 2.2 turbo '+el('introFacts').textContent);el('introBack').click();
-     // The last of the contests against strangers: three of them, on the same field the other way round.
+     // The last of the contests against strangers: three of them, newcomers among them, on the same field the other way round.
      // Every boss has his own races on his screen. Once all are beaten, the first on the list has them all.
      check(!el('career').hidden&&el('nextTitle').textContent==='E.Z','back at his screen');el('blacklist').children[9].click();
      [...el('others').children].find(b=>b.textContent.includes('Lielais fināls')).click();
-     check(['Marks','Sintija','Donāts'].every(x=>el('introVersus').textContent.includes(x))&&el('introCourse').textContent.includes('otrādi')&&el('introFacts').textContent.includes('Jāpārspēj'),'three to beat');
+     check(el('introVersus').children.length===3&&['Marks','Sintija','Donāts'].some(x=>el('introVersus').textContent.includes(x))&&el('introCourse').textContent.includes('otrādi')&&el('introFacts').textContent.includes('Jāpārspēj'),'three to beat');
      el('introGo').click();run(70);check(!el('race').hidden&&el('racePlace').textContent==='4/4','the final');
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'the final is off');
      // The radars: the next one in the bar, points instead of the clock, and the card only once a radar has caught him.

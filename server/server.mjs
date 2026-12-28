@@ -224,7 +224,8 @@ const badged=new Map([...managers.map(key=>[key,'cm']),...developers.map(key=>[k
 // Account keys are independent of badges. Changing a badge must not change who can ride.
 const scooterRiders=new Set([
  '22431843984a651fbf5a41ba5c2f3f3c2f6ce48e35e958d61acdc25e66863446',
- '63b8e56bb21efcb67e2b7f51a831b61312d856a8e885c664c79ce6b477f0e75f'
+ '63b8e56bb21efcb67e2b7f51a831b61312d856a8e885c664c79ce6b477f0e75f',
+ '69658e741f29433f830cf63f0b2049a314f7b835320db9c762ebaf5b9b74f16c'
 ]);
 // Who may change the physics while he drives, see src/fizika.js. Only his own car in free driving, so nothing here depends on it.
 const tuners=new Set([developers[0]]);

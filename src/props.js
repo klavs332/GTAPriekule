@@ -390,7 +390,7 @@ export function props(scene,town,compact=false) {
   function rails(points,offset,bridge,kind){
     const atGate=!bridge&&points.some(([x,z])=>Math.hypot(x-island.x,z-island.z)<19);
     const rail=atGate||bridge||kind==='railing';
-    const h=bridge?1.12:rail?.99:kind==='panels'?1.91:kind==='wire'?1.6:.87, tint=atGate?0x818b8c:rail?0xa2a9ae:0x736658;
+    const h=bridge?1.12:rail?.99:kind==='panels'?1.91:kind==='wire'?1.6:.87, tint=atGate?0x818b8c:kind==='planks'?0x6d5c48:rail?0xa2a9ae:0x736658;
     const key=p=>Math.round(p.x*10)+','+Math.round(p.z*10);
     function upright(p,id){
       if(railPosts.has(id))return;
@@ -402,7 +402,7 @@ export function props(scene,town,compact=false) {
         tube(vec(p.x,p.y+h,p.z),vec(p.x,p.y+h+.022,p.z),.0325,0x5f686b,ZINC);
         box(p.x,p.y+.006,p.z,.17,.022,.17,0x7a8386,0,ZINC);
         if(ultra)for(const [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1]])tube(vec(p.x+i*.062,p.y+.01,p.z+j*.062),vec(p.x+i*.062,p.y+.034,p.z+j*.062),.0105,0x5a5f60,ZINC);
-      }else if(rail)box(p.x,p.y+h/2-.02,p.z,.065,h+.09,.065,tint,0,bridge?PAINT:ZINC);
+      }else if(rail)box(p.x,p.y+h/2-.02,p.z,.065,h+.09,.065,tint,0,kind==='planks'?BOARD:bridge?PAINT:ZINC);
       else if(kind==='wire')tube(vec(p.x,p.y-.05,p.z),vec(p.x,p.y+1.66,p.z),.028,0x7d8688,ZINC);
       else if(kind==='fence'&&!phone){
         // Concrete posts with a chamfered head carry the wire netting.
@@ -446,9 +446,9 @@ export function props(scene,town,compact=false) {
         if(kind==='wire'||kind==='fence'&&!phone){netting(a,b,.06,kind==='wire'?1.6:1.5);return}
         for(const dh of bridge?[.31,.71,1.08]:atGate?[.415,.943]:rail?[.22,.93]:[.34,.73]){
           const thickness=rail&&!bridge?.052:.075;
-          beam(vec(b.x,b.y+dh,b.z),vec(a.x,a.y+dh,a.z),thickness,thickness,tint,false,bridge?PAINT:rail?ZINC:BOARD);
+          beam(vec(b.x,b.y+dh,b.z),vec(a.x,a.y+dh,a.z),thickness,thickness,tint,false,kind==='planks'?BOARD:bridge?PAINT:rail?ZINC:BOARD);
         }
-        if(bridge)beam(vec(b.x,b.y+.076,b.z),vec(a.x,a.y+.076,a.z),.194,.194,0xc0bcb2,false,CONCRETE);
+        if(bridge)beam(vec(b.x,b.y+.076,b.z),vec(a.x,a.y+.076,a.z),.194,.194,kind==='planks'?0x5a4c3d:0xc0bcb2,false,kind==='planks'?BOARD:CONCRETE);
       });
     }
     for(let i=1;i<points.length;i++){
@@ -485,7 +485,7 @@ export function props(scene,town,compact=false) {
       for(const side of [-1,1])rails(road.p,side*6.21,true);
       continue;
     }
-    for(const side of [-1,1])rails(road.p,side*(road.w/2+.24),true);
+    for(const side of [-1,1])rails(road.p,side*(road.w/2+.24),true,road.planks&&'planks');
   }
 
   // Crossings are fitted to the four arms of the town centre roundabout.
@@ -513,6 +513,10 @@ export function props(scene,town,compact=false) {
   // Parking at the small forecourt behind the Slimnīca boarding point.
   signpost(-218.24,-306.03,2.52,2.63,y=>{
     sign(-218.24,y+2.32,-306.03,.47,.51,.84,'parking');
+  });
+  // At the lime tree by the car park of Peldu iela 3.
+  signpost(-165.4,-410,2.52,2.63,y=>{
+    sign(-165.4,y+2.32,-410,.47,.51,-.79,'parking');
   });
   const stop=busSigns({box,signpost,sign,reserve});
   baznicas({box,beam,obstacle,reserve,vec});

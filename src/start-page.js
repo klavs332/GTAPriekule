@@ -17,6 +17,8 @@ import {padActions,padFree,padShare} from './pad-binds.js';
 import {keyBinds} from './key-binds.js';
 import {gonka,trials} from './ligo.js';
 import {installed,pcGear} from './install.js';
+import {bujHTML,bujPictures} from './buj.js';
+import {discord} from './discord.js';
 const SKIP='priekule.uzreiz',TAB='priekule.lapa',QUIET=700,EVERY=10000,LIGHT=.8; // LIGHT: of the bar, when the town begins
 const $=id=>document.getElementById(id),online=/^https?:$/.test(globalThis.location?.protocol);
 const esc=text=>String(text??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -34,7 +36,7 @@ export function summary(saved,car,names){
  return {title:names[car||'golf3']||'VW Golf 3',text:[money,n===1?'uzvarēts 1 boss':'uzvarēti '+n+' bosi'].filter(Boolean).join(' · '),begun:true};
 }
 
-/** `facts`: {news, cars} from tools/start-facts.mjs. Null when the game starts at once. */
+/** `facts`: {news, cars} from tools/start-facts.mjs and {buj} from tools/buj.mjs. Null when the game starts at once. */
 export function startPage(facts){
  const root=$('front');
  if(straight(location.hash,location.search,session.get(SKIP))||!root)return null;
@@ -124,6 +126,7 @@ export function startPage(facts){
     <div class="profileLinks">
      <button data-tab="konts" id="startWho">${icon('person')}Konts</button>
      <button data-tab="saves">${icon('save')}Saglabātās spēles</button>
+     ${discord()}
     </div>
    </header>
    <div class="startPrep"><div id="startHow" role="status"><span></span><span></span></div><div id="startBar"><i></i></div></div>
@@ -139,6 +142,7 @@ export function startPage(facts){
     <button data-tab="vel">${icon('settings')}Opcijas</button>
     <button data-tab="lideri">${icon('cup')}Līderi</button>
     <button data-tab="jaun">${icon('news')}Kas jauns</button>
+    <button data-tab="buj">${icon('help')}BUJ</button>
    </nav>
   </div>`;
  }
@@ -158,6 +162,7 @@ export function startPage(facts){
    ${block('Subtitri ainās',pick('subtitri',[['ja','Rāda'],['ne','Nerāda']],read('subtitri')==='ne'?'ne':'ja'))}${online?block('Citi spēlētāji pilsētā',pick('viens',[['ne','Redzami'],['ja','Braukt vienam']],read('viens')==='ja'?'ja':'ne')):''}`}],
   konts:['Konts',()=>accountHTML()+`<p id="startAccountSay" role="status">${esc(note)}</p>`],
   jaun:['Kas jauns',()=>`<div class="news">${facts.news.map(u=>`<div><h3>${esc(u.title)}</h3><small>Versija ${esc(u.version)} · ${esc(u.date)}</small>${u.changes.map(([group,...lines])=>`<h4>${esc(group)}</h4><ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`).join('')}</div>`).join('')}</div><p>Vecākas versijas ir spēlē, pauzes izvēlnē pie “Kas jauns”.</p>`],
+  buj:['BUJ',()=>'<p>Biežāk uzdotie jautājumi. Pieskaries jautājumam, lai redzētu atbildi.</p>'+bujHTML(facts.buj)],
   vel:['Opcijas',()=>`<div class="tiles">${options.map(k=>button(sections[k][0],`data-tab="${k}"`)).join('')}${document.fullscreenEnabled&&!touch?button(document.fullscreenElement?'Iziet no pilnekrāna':'Pilnekrāns','data-do="full"'):''}</div>`]
  };
  const options=['graf','vad','skana','spele',...(online?['kopa']:[])];
@@ -292,6 +297,7 @@ export function startPage(facts){
   if(document.hidden)return breath();
   if(!gone)await Promise.race([clicked,new Promise(done=>window.requestIdleCallback?requestIdleCallback(done,{timeout:400}):setTimeout(done,17))]);
  }
+ bujPictures(root,facts.buj);
  root.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled||gone)return;const d=b.dataset;
   if(d.tab)return show(d.tab);

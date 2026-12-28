@@ -3,7 +3,7 @@
 **Faili**
 - Kopā saliek `src/world.js` un `src/town.js`. Kur drīkst likt priekšmetus, nosaka `src/clear.js`
 - Ēkas: parastās `src/buildings.js` un `src/house-*.js`, daudzdzīvokļu `src/block-*.js` (kopīgais `src/block-kit.js`), centrs `src/centre-*.js`, veikali `src/shops.js`, zināmās vietas `src/landmarks.js` un `src/local-buildings.js`
-- Ielas: `src/ground.js`, `src/road-*.js`, `src/sidewalks.js`, `src/corners.js`, `src/roundabout.js`, pieturas `src/bus-stops.js` un `src/stops-*.js`
+- Ielas: `src/ground.js`, `src/road-*.js`, `src/sidewalks.js`, `src/corners.js`, `src/roundabout.js`, bijušās stacijas laukums kā ceļš `src/station-yard.js`, ceļš un tilts no Baznīcas ielas uz Pumpura ielu `src/valley-bridge.js`, pieturas `src/bus-stops.js` un `src/stops-*.js`
 - Pagalmi un sīkumi: `src/yards.js`, `src/yard-*.js`, `src/street-*.js`, `src/props.js`, `src/verges.js`, žogi `src/fence-parts.js`
 - Koki un zāle: `src/trees.js`, `src/tree-*.js`, `src/grass.js`
 - Krūmu zarus veido `src/greenery.js`, lapas un ziedus zīmē `src/plant-atlas.js`. Dzīvžogus veido `src/hedge.js` un `src/foliage.js`.
@@ -82,6 +82,8 @@ Abos posmos aplūkoti Google Street View skati un spēles modeļi. Pie Baznīcas
 
 Apdares izvēles ir `src/corridor.js`, individuālie veikalu un sabiedrisko ēku modeļi ir `src/shops.js`, `src/local-buildings.js` un `src/landmarks.js`. Izmantoti arī [Aizputes 4 attēli no 2021. gada](https://www.liepajniekiem.lv/zinas/novados/kurinaju-kurinaju-kamer-saka-degt/). Izkārtņu noformējums ir brīvi veidots. Nosaukumiem izmantoti [Kvanta](https://rilak.lv/veikali/), [Gaisma 2](https://www.1188.lv/katalogs/partikas-tirdznieciba-4530/gaisma-2-467768) un [Alko Lats](https://alko-lats.ltweb.lv/kontakti) adrešu ieraksti. Spēlē nav iekopētu panorāmu. Par ēku ārieni pieejami papildu attēli no [Liepājniekiem.lv par Baznīcas ielu 21 un 28](https://www.liepajniekiem.lv/zinas/novados/priekule-svinigi-atklats-pirmais-skiroto-atkritumu-savaksanas-laukums/) un [City24 par Aizputes ielu 7 un 7A](https://www.city24.lv/real-estate/commercials-for-sale/priekules-nov-priekule-aizputes-iela/7070683). Fotografēšanas laiks, jumta remonti un pagaidu aizsargsiets var atšķirties no pašreizējās situācijas.
 
+Mazā ēka Peldu ielā 3 ir `src/peldu-3.js`. Priekšpuse, laukums, stāvvietu līnijas, dzīvžogs un celiņš gar Peldu ielu ir pēc 2026. gada ielas skata, izmēri pēc kadastra. Aizmugure un dienvidu gals ir izdomāti.
+
 Baznīcas iela 16 ir atsevišķs modelis `src/baznicas-16.js`. Māju, stikloto verandu un garāžu pagalma galā mēra pēc 2011., 2021., 2023. un 2024. gada ielas skatiem, aerofoto un lāzera jumta plaknēm. Kartes kontūra bija par mazu: māja ir 8,6 m dziļa (kartē 6,9 m), garāža 14,5 m gara (kartē 9,9 m). Tās pašas kontūras `src/town.js` lieto sadursmēm. Logi ir īstas ailes sienā (`pierced`, `fitted`), un verandas stikls ir caurspīdīgs (`clearPanes`). Verandas durvis, logi uz dārzu, dārza puse un garāžas aizmugure no ielas nav redzamas un ir izdomātas.
 
 Abu ielu apkaimē no LĢIA ortofoto un OSM modelēti 24 celiņi un piebrauktuves. Vēl viens ilustratīvs celiņš ved pie ieejas Aizputes ielā 6. Pēc LiDAR koriģēts 854 koku vainagu platums un pievienoti 914 iespējamie krūmu puduri. Septiņu māju priekšā izmantoti aptuveni 187 m VZD zemesgabalu robežu. Sētu esamība, izskats, daļa vārtu, logi, fasāžu apdare un ceļa remonta vietas ir ilustratīvas.
@@ -105,6 +107,12 @@ Skatīt [visu 46 ielu garumus pēc labojumiem](parskati/Ielu_garumi.md) un [neat
 Karte turpinās uz ziemeļiem un rietumiem. Pa P114 vai Ķieģeļu ielu var aizbraukt līdz Knīveru krustojumam, gar Dobeļu dīķi un pa Durbes ceļu līdz Judu kapiem. Kartē (**M**) tās ir apskates vietas 9 līdz 11, un ar **−** var redzēt visu apkārtni. Robežas ir `src/extent.js`, dati `data/north.json`, ko no OpenStreetMap un LĢIA datiem uztaisa `python tools/north.py`. Ceļi, reljefs, koki, dīķis un mājas ir no kartes un lāzerskenējuma. Māju sienas, jumti un stāvi ir no kadastra. Deviņām mājām lāzerā augstuma nav, tas ir aplēsts pēc līdzīgām un datos atzīmēts ar `guess`. Ceļazīmes krustojumā (`src/north-signs.js`) un kapu kopiņas (`src/judu-kapi.js`) ir brīvi modelētas, un uz tām nav vārdu.
 
 No **11. Judu kapi** turpini pa grants ceļu gar kapiem. Pēc 1,54 km pie V1210 nogriezies pa kreisi uz Priekuli vai pa labi Paplakas virzienā līdz kartes malai. Pa kreisi pēc 167 m ir otrs krustojums, kur var nogriezties atpakaļ uz Durbes ceļu. Līdz pašai Paplakai karte nesniedzas.
+
+## Dambja iela pāri slūžām
+
+Īstenībā pāri dambim ved tikai šaurs celiņš. Spēlē tā ir 5 m plata iela, kas savieno abus Dambja ielas galus: pelēks bruģis ar šauru sarkanu joslu mūra pusē līdz slūžām, betona klājs un tālāk asfalts. Trīs kartes posmus vienā ielā apvieno `joinDambja()` failā `src/dambja-dam.js`. Tur ir arī mūra, margu un slūžu vietas, ko lieto gan zīmējums (`src/dambja-dam-draw.js`), gan sadursmes. Klāja augstumu pie slūžām nosaka `src/local-height.js`, ūdeni zem tām `src/water-bed.js`. Mūra un slūžu izmēri ir novērtēti pēc 2024. gada maija Street View.
+
+Sacīkstēm “Dzirnavu līkumi” abos virzienos ir papildu punkts uz Dambja ielas, lai tās nesaīsinātos pāri dambim.
 
 ## Priekules lidlauks
 

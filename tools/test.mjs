@@ -215,10 +215,10 @@ test('Measured roof planes, wings and collision polygons are live on both drives
   assert.equal(steps[0].kind,'stair');
   const school=all.find(b=>b.i===627441591).projections;
   assert.equal(school.length,3);
-  assert.equal(list.length,25+steps.length+school.length);
+  assert.equal(list.length,26+steps.length+school.length);
   const outside=list.filter(a=>!a.embedded&&a.kind!=='steps');
   assert.ok(outside.includes(steps[0]));
-  assert.equal(outside.length,9+steps.length+school.length);
+  assert.equal(outside.length,10+steps.length+school.length);
   for(const {p} of outside){
     const x=p.reduce((s,q)=>s+q[0],0)/p.length,z=p.reduce((s,q)=>s+q[1],0)/p.length;
     assert.ok(blocked(x,z,.12));
@@ -314,7 +314,7 @@ test('Own photo remains centred and on the correct wall after footprint reversal
 });
 test('Surveyed plant rows have finite dimensions and physical collision panels',()=>{
   const rows=plantRows(town);
-  assert.ok(rows.length>=469);
+  assert.ok(rows.length>=466);
   for(const {pt,wings,bush,r} of rows){
     const s=wings[0][1]/2;
     assert.ok(bush>.6&&bush<=3&&r>0&&r<1&&pt(s).every(Number.isFinite));
@@ -402,7 +402,7 @@ test('Video locations have a clear approach and street furniture stays off the r
 });
 test('Special buildings, front gardens and fence collisions',t=>{
   assert.equal(sites[796279851][0],'Mežupes pamatskola');
-  assert.equal(excluded.size,38+designs.size);
+  assert.equal(excluded.size,39+designs.size);
   assert.equal(sites[902131387][0],'Gramzdas luterāņu baznīca');
   assert.ok(sites[663360213]);
   const shop=addresses.get('Aizputes iela 14B');
@@ -2795,13 +2795,13 @@ test('Race rules: countdown, checkpoints in order, wrong way, double boss and ti
     for(let i=0;i<299;i++)r.step(.01,p);assert.equal(r.state,'countdown');assert.equal(r.time,0);
     r.step(.01,p);assert.equal(r.state,'run');return [r,p]};
   let [r,p]=start('diena1');
-  assert.equal(r.field.length,3);assert.equal(rivals('diena1').length,2);
+  assert.equal(r.field.length,4);assert.equal(rivals('diena1').length,3);
   assert.ok(r.others().every(o=>o.spec&&o.tune));assert.ok(start('dubults')[0].others().every(o=>o.plate&&o.color&&o.spec&&o.tune));
   const spot=r.back(p);assert.ok(!blocked(spot[0],spot[1],.9));
   tour(r,p,60);
-  assert.equal(r.state,'done');assert.ok(r.result.won&&r.result.place===1);assert.equal(r.result.order.length,3);
+  assert.equal(r.state,'done');assert.ok(r.result.won&&r.result.place===1);assert.equal(r.result.order.length,4);
   assert.ok(r.result.order[0].me&&r.result.order.every((o,i,a)=>!i||o.time>=a[i-1].time));assert.equal(r.left,0);
-  // Ahead of one of the two is not enough.
+  // Ahead of two of the three is not enough.
   [r,p]=start('diena1');const [a,b]=r.cars;b.car.x=1e4;b.pilot.step=()=>({hand:true});a.track.time=10;
   tour(r,p,60);assert.equal(r.result.place,2);assert.equal(r.result.won,false);assert.equal(r.field[1].me,true);
   // A skipped checkpoint keeps the finish closed.

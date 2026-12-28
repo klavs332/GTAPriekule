@@ -92,6 +92,7 @@ import {entering} from './puddles.js';
 import {plash} from './puddle-sound.js';
 import {life} from './life.js';
 import {viewpoint,views,sections,sectionStart} from './compare.js';
+import {discord} from './discord.js';
 const $=id=>document.getElementById(id);
 /** Writes only what has changed: the same words anew may still make the browser lay out the line, and these come in every frame. */
 const setText=(id,text)=>write($(id),text);
@@ -757,7 +758,7 @@ async function run(){
    const others=company().concat(mode.others());
    world.draw(0,surface().type,mode.gate||(next&&trial.gates[next]),0,0,others,{i:errand.goal??-1,act:'',cargo:errand.cargo,mood:0,shop:mode.shop,races:mode.races},[],mode.course,mode.driftTrack,calmTown()?passing:null);
  }
- const DURING=new Set(['','menu','settings','wheel','updates','saves','story','team','account','spot','howto','named','leaders','steerPick','steerHold']); // open while the story is told
+ const DURING=new Set(['','menu','settings','wheel','updates','saves','story','team','account','spot','howto','buj','named','leaders','steerPick','steerHold']); // open while the story is told
  function stopRace(){
    race=running=false;next=0;$('race').hidden=true;
  }
@@ -1114,6 +1115,9 @@ async function run(){
   $('scooterRide').textContent=car.kind==='vespa'?'Atgriezties savā auto':'Braukt ar Vespa';
   panel('account');accountPanel.open()
  };
+ // Atverot saiti, lapa paslēpjas, un spēle pati apstājas pauzē (visibilitychange zemāk).
+ for(const id of ['goSaves','catsQuiet','catsButton'])$(id).insertAdjacentHTML('afterend',discord());
+ for(const link of document.querySelectorAll('#hud .discord')){link.tabIndex=-1;link.onclick=()=>link.blur()} // Enter braucot atver čatu, nevis saiti
  $('goSaves').onclick=()=>{showSaves();panel('saves')};
  // Playing together. The address of the page doubles as the invitation.
  let invited=roomCode(new URLSearchParams(location.search).get('istaba'));
@@ -1266,6 +1270,7 @@ async function run(){
  $('goErrands').hidden=!MISSIONS;$('goErrands').onclick=toggleErrands;$('goStory').onclick=toggleStory;
  function toggleUpdates(){panel(paused==='updates'?'':'updates')}
  $('goUpdates').onclick=toggleUpdates;
+ $('goBuj').onclick=()=>{panel('buj');$('buj').scrollTop=0};
  $('summer').onclick=()=>season(false);$('winter').onclick=()=>season(true);
  $('december').onclick=()=>season(false,true);$('rain').onclick=()=>season(false,false,true);
  $('goGarage').onclick=toggleGarage;

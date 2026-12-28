@@ -1,9 +1,10 @@
 import * as T from 'three';
 import {handOver} from './memory.js';
-import {town,closest,aabb} from './town.js';
+import {town,closest,aabb,inside} from './town.js';
 import {roadHeight,clamp} from './height.js';
 import {island} from './roundabout.js';
 import {lotAt} from './places.js';
+import {asphaltLots} from './forecourts.js';
 import {pavedAt} from './paving.js';
 import {pick,ultra} from './device.js';
 import {relief,slopes} from './road-relief.js';
@@ -32,6 +33,8 @@ export const visualRoads=town.roads.map(r=>{
   if(r.k!=='footway')return r;
   let p=r.p;
   switch(r.i){
+    // The footpath from the west ends at the edge of the square on Tirgoņu iela.
+    case 798672993:p=p.slice(0,-1);break;
     // Grass on the east bank of Aizputes and south of Galvenā.
     case 754049631:p=p.slice(0,10);break;
     case 627762247:p=p.slice(5);break;
@@ -128,6 +131,8 @@ function outlines(){
   if(c.edge.some(([x,z])=>lotAt(x,z,.9)))continue;
   // The owner's paving runs on past the corner, without a kerb across it.
   if(c.edge.filter(([x,z])=>pavedAt(x,z)).length>c.edge.length/2)continue;
+  // Nor is there one in the middle of a car park that opens to the street.
+  if(c.edge.filter(([x,z])=>asphaltLots.some(p=>inside(x,z,p))).length>c.edge.length/2)continue;
   let edge=c.arc(c.R-.08).map(p=>({p,x:(c.c[0]-p[0])/(c.R-.08),z:(c.c[1]-p[1])/(c.R-.08)}));
   const [s,t]=[edge[0],edge[1]];
   if((t.p[0]-s.p[0])*s.z-(t.p[1]-s.p[1])*s.x<0)edge.reverse();

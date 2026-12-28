@@ -120,6 +120,12 @@ test('a cheap computer with a screen of 60 shows 30 even frames once fewer pixel
  for(const [why,q,hz,cost] of [['it keeps up',evenPace(true,true),60,()=>.012],['the screen itself shows 30',evenPace(true,true),30,()=>.012],['finer graphics',evenPace(false,true),60,slow],['a screen of 75',evenPace(true,true),75,slow]]){phoneScreen(q,hz,cost,60);assert.equal(q.every,1,why);assert.ok(!q.low,why)}
  const pixels=evenPace(true,true);let now=0;for(let i=0;i<4000;i++){pixels.due(now,60,false);now+=1000*Math.ceil(slow()*60)/60}assert.equal(pixels.every,1,'the picture can still get coarser');
  for(const [hz,every] of [[144,2],[240,4]]){const q=evenPace(true,true);phoneScreen(q,hz,()=>.03,60);assert.equal(q.every,every,hz+' never below 60');assert.ok(!q.low)}});
+test('a cheap computer that is late every fifth time for minutes does not tremble for ever, one in eight is left alone',()=>{
+ // Real laptop with UHD Graphics at its coarsest picture: 78 % of the frames took one tick, 20 % two and the rest more.
+ const laptop=(two,more)=>{let seed=11;return ()=>{seed=seed*16807%2147483647;const r=seed/2147483647;return r<more?.045:r<more+two?.028:.012}};
+ const raw=phoneScreen({due:()=>true},60,laptop(.2,.023),480),p=evenPace(true,true),shown=phoneScreen(p,60,laptop(.2,.023),480);
+ assert.ok(uneven(raw)>.3,'without it '+uneven(raw));assert.ok(uneven(shown)<.1,'uneven '+uneven(shown));
+ const some=evenPace(true,true);phoneScreen(some,60,laptop(.09,.03),480);assert.equal(some.every,1)});
 test('once the load is gone the fast screen is used again',()=>{const p=evenPace();phoneScreen(p,120,()=>.011,30);assert.equal(p.every,2);phoneScreen(p,120,()=>.005,90);assert.equal(p.every,1)});
 test('a screen of 60 is left alone, also when a fast one slows down by itself',()=>{
  for(const hz of [0,60]){const p=evenPace();for(let i=0;i<600;i++)assert.equal(p.due(i*1000/60*(i%2?1.2:1),hz),true)}

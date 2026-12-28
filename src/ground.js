@@ -32,6 +32,8 @@ import {reeds} from './reeds.js';
 import {water,withWater,digAhead,iceMaps,iceDeclare,iceShine} from './water.js';
 import {hollow} from './water-bed.js';
 import {shores} from './shores.js';
+import {damWall} from './dambja-dam-draw.js';
+import {SLUICE} from './dambja-dam.js';
 import {shops as lots,kings,spot} from './places.js';
 import {RAIN} from './night.js';
 import {winter,december} from './season.js';
@@ -89,21 +91,18 @@ const paths=[
  [-100363941,'Kanālu iela',[[127.09,-1416.6],[131.3,-1421.7],[137.74,-1427.6],[152.9,-1452.65]]]
 ].map(([i,name,p])=>({i,name,p,box:aabb(p),w:2.55,track:true,dirt:true}));
 for(const {p,w} of paths)strip(p,w,1,WALK);
-// Dambja iela has a grey block-paved entrance and a red walk on its
-// north side. Beyond no. 1 only the red pedestrian path continues.
+// Dambja iela is paved with grey blocks up to the sluice, with a red walk on
+// its north side. Over the dam the walk lies on the street, see dambja-dam.js.
 function damPath(r){
- const p=r.p.slice(0,12);
- const walk=p.map(([x,z],i)=>{
-   const [a,b]=p[Math.max(0,i-1)],[u,v]=p[Math.min(i+1,p.length-1)];
-   const k=3.1/Math.hypot(u-a,v-b);
+ const walk=r.p.map(([x,z],i)=>{
+   const [a,b]=r.p[Math.max(0,i-1)],[u,v]=r.p[Math.min(i+1,r.p.length-1)];
+   const k=(i<10?3.1:i===10?2.4:r.w/2-.775)/Math.hypot(u-a,v-b);
    return [x+(v-b)*k,z-(u-a)*k];
  });
  // A small R/G difference selects block paving. The blue channel
  // separates the red and grey blocks without a second texture.
- const paved={...r,dirt:false,edge:'grass',paving:true};
- return [{...paved,p,shade:'#bdb59c'},
-   {...paved,p:walk,w:1.55,shade:'#b6ae7e'},
-   {...paved,p:[walk.at(-1),...r.p.slice(12)],w:2.08,shade:'#b6ae7e'}];
+ const paved={...r,dirt:false,edge:'grass',paving:true},red={...paved,w:1.55,shade:'#b6ae7e'};
+ return [{...paved,shade:'#bdb59c'},{...red,p:walk.slice(0,10)},{...red,p:walk.slice(9),flat:true,top:1}];
 }
 function roadPaint(r,{road,roadWidth,gravel,edge,track=r.track},dirt){
  let shade=dirt?gravel:road;
@@ -126,6 +125,7 @@ function dress(r){
  const style=section?{...street,...section}:street;
  // Its blocks and walk are laid along the whole line, also when the road comes in pieces.
  if(r.i===170649656&&style.paving)return !r.whole?damPath(r):r.p[0]===r.whole[0]?damPath({...r,p:r.whole,w:r.real,box:aabb(r.whole)}):[];
+ if(r.i===SLUICE)return {...r,w:r.w+.02,dirt:false,edge:'grass',shade:'#aaa69c',flat:true}; // concrete, painted over the ends of both neighbours
  // These northbound ways change material between mapped junctions.
  // Share the interpolated endpoint so the halves meet at every zoom.
  const {gravelNorth,gravelSouth}=style,z=gravelNorth??gravelSouth;
@@ -152,7 +152,7 @@ const corners=town.corners.flatMap(o=>{
  return {...o,look:r.dirt!==s.dirt?r.dirt?r:s:r.real<s.real||r.real===s.real&&!kerbed(r)?r:s,kerb:!r.dirt&&!s.dirt&&(kerbed(r)||kerbed(s))};
 });
 index('corners',corners,o=>o.box,1);
-index('roads',paintedRoads.filter(r=>winter||!r.track).sort((a,b)=>a.w-b.w),r=>r.box,12);
+index('roads',paintedRoads.filter(r=>winter||!r.track).sort((a,b)=>(a.top||0)-(b.top||0)||a.w-b.w),r=>r.box,12);
 index('roads',vecpils,r=>r.box,12);
 index('walks',walks,a=>a.box,1);
 const {marks,seams}=winter?{marks:[],seams:[]}:roadWear(paintedRoads);
@@ -915,7 +915,8 @@ function*painting(X,Z,high,stamp,pen=null,res=sizeOf(high)){
    if(!rounded&&r.w>=2){pave(paved);patches(true);round();rounded=true}
    path(r.p);
    if(r.w<2&&!r.paving){stroke(!winter&&r.dirt?'#ba9871':'#c5bca4',r.w);continue}
-   stroke(asphalt(r),!winter&&kerbed(r)?r.w-.36:r.w);
+   if(r.flat)c.lineCap='butt'; // the red walk and the concrete end in a straight line
+   stroke(asphalt(r),!winter&&kerbed(r)?r.w-.36:r.w);c.lineCap='round';
    const real=r.real||r.w;
    if(winter&&real>=3.4){
      // Two pressed wheel paths in each lane. A road in pieces gets them once, along its full line.
@@ -950,6 +951,12 @@ function*painting(X,Z,high,stamp,pen=null,res=sizeOf(high)){
      path([[a,-707.88-j*.37],[a+1.83,-710.1],[a+.15,-712.02+j*.364]]);
      stroke('#e7e2d983',.31);
    }
+   c.restore();
+ }
+ // Worn lines of the bays along the hedge at Peldu iela 3.
+ if(!winter&&x<=-184&&x+W>=-188&&z<=-399&&z+W>=-418){
+   c.save();c.lineCap='butt';
+   for(let j=0;j<7;j++){path([[-187.1+.1*j,-399.6-3*j],[-184.4+.1*j,-399.6-3*j]]);stroke('#e6e2d6e0',.11)}
    c.restore();
  }
  if(!winter&&x<=-185&&x+W>=-191&&z<=-390&&z+W>=-401){
@@ -1218,7 +1225,7 @@ export function ground(scene,compact=false){
    const k=(v*MASK+u)*4;
    return data[k+1]-data[k]>=31?1:2;
  }
- const pavement=sidewalks(scene),banks=reeds(scene),shore=shores(scene);
+ const pavement=sidewalks(scene),banks=reeds(scene),shore=shores(scene),dam=damWall(scene);
  gateKerbs(scene,footway());
  const stripes=!winter&&roadMarkings(scene,uniforms);
  const details=!winter&&!compact&&roadDetails(scene,town,seams);
@@ -1234,7 +1241,7 @@ export function ground(scene,compact=false){
  function update(x,z){
    verge.visible=(x-getz.x)**2+(z-getz.z)**2<72**2;
    pavement(x,z);water.tick();digAhead(x,z,W);
-   banks(x,z);shore(x,z);
+   banks(x,z);shore(x,z);dam(x,z);
    if(!winter){stripes(x,z);if(details)details(x,z)}
    field.update(x,z);
    const a=Math.floor(x/W),b=Math.floor(z/W);

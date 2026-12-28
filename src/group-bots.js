@@ -13,7 +13,8 @@ const STEP=2,TICK=.01; // metres between two points of a route, seconds of one s
 const SEND=95,AHEAD=.03,LATE=.1,ASLEEP=150; // ms between two messages, s that they may be before the clock or behind it, ms without a picture until they drive on by themselves
 /** How many cars there are to be, for the choice before the invitation. 0: only the players. */
 export const FILLS=[0,4,6,8];
-const crowd=['ilze','lauksaimnieks','ivo','zane','vietejais','vainodnieks','maiznieks','pensionars','liepajnieks','leisis'];
+const crowd=['ilze','lauksaimnieks','ivo','zane','vietejais','vainodnieks','maiznieks','pensionars','liepajnieks','leisis',
+ 'mareks','sandra','oskars','baiba','andris','dace','reinis','agnese','jurgis','evita'];
 const short=who=>bosses[who].name.replace(/ (no|ar) .*/,'');
 const strangerOf=name=>crowd.find(who=>short(who)===name)||crowd[0];
 /** `count` of them against the car `spec`, [[name,kind,colour]] as it goes over the network. With `alike` all have its driven wheels, as in a race of one class. */

@@ -7,9 +7,9 @@ import {build} from 'esbuild';
 const paper=()=>new Proxy(function(){},{apply:()=>paper(),get:(t,k)=>k==='measureText'?()=>({width:10}):k==='getImageData'||k==='createImageData'?(a,b,w=a,h=b)=>({width:w|0,height:h|0,data:new Uint8ClampedArray((w|0)*(h|0)*4)}):k===Symbol.toPrimitive?()=>0:paper(),set:()=>true});
 globalThis.document={createElement:()=>({width:1,height:1,style:{},getContext:paper,toDataURL:()=>''})};
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
- export {workshops} from './workshops.js';export {shops} from './places.js';export {isRow} from './places.js';export {Scene} from 'three'`},
+ export {workshops} from './workshops.js';export {shops} from './places.js';export {isRow} from './places.js';export {garageStudio} from './garage-studio.js';export {Scene} from 'three'`},
  bundle:true,write:false,format:'esm',platform:'node',target:'es2022',loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary'}});
-const {workshops,shops,isRow,Scene}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {workshops,shops,isRow,garageStudio,Scene}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 
 test('Passing the garages only prepares parked cars, one shader step per frame even before they are visible',()=>{
  const shop=shops.find(isRow),calls=[];
@@ -69,6 +69,23 @@ test('Where every new shader stops the picture, two of his cars get those of the
  // What errands() would have done at his first stop has nothing left to ask for these two.
  const idle=boxes.ahead();let cars=0;for(const small of idle)if(!small)cars++;
  assert.equal(cars,1);
+});
+
+test('The studio is built in small steps and drawn only with all its shaders, and its mirror uses those of the screen',()=>{
+ const asked=[],drawn=[];let ready=false,rooms=0;
+ const studio=garageStudio({extensions:{has:()=>true},render:scene=>drawn.push(scene)},scene=>{rooms++;return group=>{asked.push(group);return ()=>ready}});
+ const wait=()=>{const n=asked.length;let frames=0;while(asked.length===n){assert.equal(studio.ready(0),false);assert.ok(++frames<9999)}return frames};
+ studio.show('golf3',{});assert.ok(wait()>10,'a car a little at a time');
+ assert.equal(studio.ready(0),false);ready=true;assert.equal(studio.ready(0),true);
+ const parts=[];asked[0].traverse(o=>parts.push(o));
+ for(const part of parts)for(let o=part;o;o=o.parent)assert.ok(o.visible,'nothing is built for what is hidden');
+ assert.equal(parts.filter(o=>o.isLight).length,5);
+ const {isXRRenderTarget,texture}=parts.find(o=>o.getRenderTarget).getRenderTarget();
+ assert.ok(isXRRenderTarget&&texture.colorSpace==='srgb');
+ studio.draw(1.6);const [scene]=drawn,cars=()=>scene.children.filter(o=>o.isGroup).length;assert.equal(cars(),1);
+ // The next car stands in the same room, and one that is left half built never gets there.
+ ready=false;studio.show('bmw',{});assert.equal(cars(),0);studio.ready(0);studio.show('golf',{});wait();assert.equal(cars(),1);assert.equal(rooms,1);
+ studio.clear();assert.equal(cars(),0);
 });
 
 test('On a phone, finishing a car in the street before the first visit does not prepare it for the hangar',()=>{

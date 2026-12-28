@@ -1,10 +1,12 @@
 // Race routes on the real streets. Only the corner points are chosen by hand; the
 // way between them is searched on the road map. The last leg runs past the finish,
 // so that everyone has room to brake.
+import {yardLanes,yardGate} from './station-yard.js';
 import {town,blocked,closest,surface} from './town.js';
 import {route as oval,trials,tracks,gonka} from './ligo.js';
 import {circuit,launch,firstLap,CLAY} from './vecpils.js';
 import {winter} from './season.js';
+import {localityAt} from './extent.js';
 import {iceLoop,iceWidth,PACKED_ICE} from './gramzda-ice.js';
 import {racers} from './street-racers.js';
 const BEND=1.25; // points for a km/h at a radar after a bend
@@ -13,9 +15,10 @@ const CLEAR=9; // points of straight road that flags want before and behind them
 /** via: points the race passes, in order. length ends a race
  * before the last point, skip starts it that many metres after the first. `radars` are
  * the speed traps of a race: [metres from the start, what a km/h is worth there]. With `laps` the `length` is that of
- * one lap: the road comes back to its start and is driven so many times. With `gravel` it may take the wide gravel roads. */
+ * one lap: the road comes back to its start and is driven so many times. With `gravel` it may take the wide gravel roads,
+ * with `lanes` the narrow lanes of Priekule as well, see raceLanes(). */
 export const plans=[
- {id:'arvids',name:'Dzirnavu līkumi (R)',about:'Vaiņodes, Dzirnavu, Dambja un Aizputes iela',via:[[664.64,187.55],[44.16,-152.61],[-288.93,33.01],[-189.91,-606.6]],skip:82,length:2306},
+ {id:'arvids',name:'Dzirnavu līkumi (R)',about:'Vaiņodes, Dzirnavu, Dambja un Aizputes iela',via:[[664.64,187.55],[44.16,-152.61],[103.4,14.84],[-288.93,33.01],[-189.91,-606.6]],skip:82,length:2306},
  {id:'velta',name:'Piecas ielas (R)',about:'Skolas, Galvenā, Parka, Raiņa un Aizputes iela',via:[[-186,-900],[-184.7,-803],[-187,-714],[36,-626],[541,-442],[635,-606],[974,-479],[1111,-830],[782,-869]],skip:0,length:1830},
  {id:'eduards',name:'Radaru skrējiens (R)',about:'Aizputes, Liepājas, Bērzu un Raiņa iela',via:[[-264.13,296.38],[-212.36,-296.48],[-1035.88,-1130.8],[322.57,-526.68],[384.15,-698.24],[1016.26,-589.88],[1440.6,-977.26]],skip:30,length:5548,
   radars:[[242,BEND],[642,1],[1382,1],[2328,BEND],[3042,1],[3476,BEND],[3802,1],[4176,BEND],[4606,1],[5172,1]]},
@@ -30,7 +33,7 @@ export const plans=[
  {id:'ralfs',name:'Vaiņodes centra aplis',about:'Brīvības, Sporta un Raiņa iela',via:[[5502,663],[5925,420],[5723,239],[5495,576],[5502,663],[5925,420]],skip:0,length:1256,laps:3},
  {id:'skaidrite',name:'Cauri visai Vaiņodei',about:'Raiņa, Brīvības un Tirgoņu iela',via:[[6634,-1284],[5797,136],[5502,663],[5232,824],[4457,398],[3876,316]],skip:0},
  {id:'komandieris',name:'No lidlauka cauri centram',about:'Lidlauka ceļš, Raiņa, Sporta un Brīvības iela',via:[[6878,1117],[5808,1246],[5232,824],[5502,663],[5495,576],[5723,239],[5925,420],[6914,-7]],skip:0},
- {id:'dzirnavas',name:'Dzirnavu līkumi',about:'Aizputes, Vaiņodes, Dambja un Dzirnavu iela',via:[[-192.21,-509.82],[-288.91,78.4],[44.16,-152.61],[664.64,187.55]],skip:6,length:2342},
+ {id:'dzirnavas',name:'Dzirnavu līkumi',about:'Aizputes, Vaiņodes, Dambja un Dzirnavu iela',via:[[-192.21,-509.82],[-288.91,78.4],[103.4,14.84],[44.16,-152.61],[664.64,187.55]],skip:6,length:2342},
  {id:'piecas',name:'Piecas ielas',about:'Skolas, Galvenā, Parka, Raiņa un Aizputes iela',night:true,via:[[1111,-830],[974,-479],[635,-606],[541,-442],[36,-626],[-187,-714],[-184,-857],[-167,-1300]],skip:0,length:1830},
  {id:'kiwi',name:'Kiwi aplis',about:'Raiņa, Tirgoņu, Galvenā un Ķieģeļu iela',via:[[36.41,-626.16],[134.25,-601.75],[323,-527],[384,-698],[137,-740],[36.41,-626.16],[134.25,-601.75]],skip:0,length:920,laps:3},
  {id:'uguns',name:'Uguns līkumi',about:'Baznīcas, Aizputes, Galvenā, Raiņa, Uguns, Tirgoņu un Parka iela',via:[[477.88,-229.73],[-192.21,-509.82],[-52.98,-722.99],[224.06,-706.62],[541.1,-442.28],[799.79,-912.82]],skip:0,length:2984},
@@ -79,8 +82,9 @@ export const plans=[
 
 const key=p=>Math.round(p[0]*10)+','+Math.round(p[1]*10);
 const ROUGH=3; // how many times longer a gravel road counts, so that a race takes one only where its points ask for it
+const NARROW=4; // the same for a lane
 /** Junctions and bends of every paved street a race may use, with `gravel` the main gravel roads too, with 'all' every gravel road that is wide enough. */
-function graph(gravel,any){
+function graph(gravel,any,lanes=[]){
  const loose=r=>gravel==='all'?r.k!=='track':gravel&&r.k==='secondary';
  const nodes=new Map(),at=p=>{const k=key(p);if(!nodes.has(k))nodes.set(k,{p,to:[]});return nodes.get(k)};
  for(const r of town.roads){
@@ -93,6 +97,10 @@ function graph(gravel,any){
    const w=gravel==='all'?r.bed||r.w:r.w;
    a.to.push([b,cost,w]);if(!r.one)b.to.push([a,cost,w]);
   }
+ }
+ for(const {p,w} of lanes)for(let i=1;i<p.length;i++){
+  const a=at(p[i-1]),b=at(p[i]),cost=NARROW*Math.hypot(a.p[0]-b.p[0],a.p[1]-b.p[1]);
+  a.to.push([b,cost,w]);b.to.push([a,cost,w]);
  }
  return any?nodes:[...nodes.values()];
 }
@@ -181,16 +189,23 @@ function lay(plan,list){
 /** The paved streets as junctions and bends {p:[x,z],to:[[the next one,cost,width],…]}, for whoever finds his own way, see leader.js. */
 export const streets=graph();
 let every=null,open=null,lost=null; // every road, those that are among them, and the last two stretches between which there was no way
-/** Over the asphalt in front of the old station, from the gravel lane behind it to Raiņa iela, both ways along it. Only for wayTo(): it is no road, so no race goes here. */
-const yard=[[[424.9,-455.8],[438.5,-468]],[[438.5,-468],[443.09,-494.79]],[[438.5,-468],[453.18,-490.14]]];
+/** Every road for wayTo(), with the yard of the old station: its lanes meet the gravel lane behind the building and Raiņa iela. */
 function everyRoad(){
  const all=graph(true,true),at=p=>{const k=key(p);if(!all.has(k))all.set(k,{p,to:[]});return all.get(k)};
- for(const [p,q] of yard){const a=at(p),b=at(q),cost=1.6*Math.hypot(p[0]-q[0],p[1]-q[1]);a.to.push([b,cost,5]);b.to.push([a,cost,5])}
+ const join=(p,q)=>{const a=at(p),b=at(q),cost=1.6*Math.hypot(p[0]-q[0],p[1]-q[1]);a.to.push([b,cost,5]);b.to.push([a,cost,5])};
+ for(const {p} of yardLanes){
+  for(let i=1;i<p.length;i++)join(p[i-1],p[i]);
+  if(p.length===2){ // out to the street, and along it both ways
+   const q=closest(...p[1],true,r=>r.name==='Raiņa iela'),out=[q.x,q.z];
+   join(p[1],out);join(out,q.s.a);join(out,q.s.b);
+  }
+ }
+ join(yardGate,yardLanes[0].p[0]);
  return all;
 }
 /** The way by road from one place to another, on any road there is: points [x,z], or null. For the map. */
 export function wayTo(from,to){
- every??=everyRoad();open??=new Set(town.roads.filter(r=>r.w>=2&&every.has(key(r.p[0]))));
+ every??=everyRoad();open??=new Set([...town.roads,...yardLanes].filter(r=>r.w>=2&&every.has(key(r.p[0]))));
  const known=r=>open.has(r),snap=(p,out)=>{
   const q=closest(p.x,p.z,true,known);if(!q.s)return null;
   const n={p:[q.x,q.z],to:[],s:q.s},ends=[every.get(key(q.s.a)),every.get(key(q.s.b))].filter(Boolean);
@@ -265,11 +280,25 @@ export const vecpilsRoute=(laps=>{
  const lapAt=left=>Math.max(1,Math.min(laps,laps+1-Math.ceil(left/(loop.length*STEP))));
  return {...lay({id:'vecpils',name,about,length,at,dense:all}),laps,lapAt,loose:true,ground:CLAY,solid:true,away:true};
 })(3);
-let rough=null;
+let rough=null,narrow=null;
+/** The lanes of Priekule that a race may take when its points ask for it: {p,w,dirt}, where a car gets through, the yard of
+ * the old station among them. `on` are the bits of street that join the yard to Raiņa iela. The planner has them too. */
+export function raceLanes(){
+ const clear=({p})=>p.every(([x,z],i)=>{
+  if(!i)return true;const [a,b]=p[i-1],n=Math.ceil(Math.hypot(x-a,z-b));
+  for(let k=0;k<=n;k++)if(blocked(a+(x-a)*k/n,b+(z-b)*k/n,1,false,false))return false;return true});
+ const list=town.roads.filter(r=>r.w>=2.4&&(r.w<4.7||r.k==='track')&&!r.one&&!['raceway','airfield'].includes(r.k)&&r.p.every(([x,z])=>x>-2600&&localityAt(x,z)==='Priekule')&&clear(r)).map(({p,w,dirt})=>({p,w,dirt}));
+ for(const {p,w} of yardLanes){
+  list.push({p,w,dirt:false});if(p.length>2)continue;
+  const q=closest(...p[1],true,r=>r.name==='Raiņa iela'),out=[q.x,q.z];
+  list.push({p:[p[1],out],w,dirt:false},...[q.s.a,q.s.b].map(e=>({p:[out,e],w:q.s.r.w,dirt:false,on:true})));
+ }
+ return list.concat({p:[yardGate,yardLanes[0].p[0]],w:yardLanes[0].w,dirt:false});
+}
 /** The route of a plan. On one with `gravel`, `rough` tells for every point of the track whether gravel lies there, see limits() in rivals.js. */
 export function routeOf(plan){
- if(!plan.gravel)return make(plan,nodes);
- const r=make(plan,rough??=graph('all'));let under=null;
+ if(!plan.gravel&&!plan.lanes)return make(plan,nodes);
+ const r=make(plan,plan.lanes?narrow??=graph('all',false,raceLanes()):rough??=graph('all'));let under=null;
  r.gravel=true;Object.defineProperty(r,'rough',{enumerable:true,get:()=>under??=r.track.map(([x,z])=>surface({x,z}).type===1)});return r;
 }
 export const routes=Object.fromEntries(plans.map(p=>[p.id,routeOf(p)]));

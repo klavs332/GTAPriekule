@@ -58,7 +58,7 @@ export function screenWatch(){
  * settle() says the same: it was too slow for half a minute, and the lighter one only comes with the next start.
  * `loose`: the calls of Safari come some milliseconds late now and then. The beat goes on from where the last frame was due, or every late one would shift those after it.
  * `desk`: a computer. A short burst or one late frame in eight is hardly seen there, so it takes more to slow it down, and never below 60.
- * Only with `last` and a screen of 60 it may show 30 as a phone does: a cheap laptop else shows 60, 30 and 20 by turns.
+ * Only with `last` and a screen of 60 it may show 30 as a phone does, and from the same fifth of late frames: a cheap laptop else shows 60, 30 and 20 by turns.
  */
 export function evenPace(last=false,desk=false,loose=false){
  let every=1,drawn=null,times=0,late=0,beat=0; // beat: when the last frame was due
@@ -109,7 +109,7 @@ export function evenPace(last=false,desk=false,loose=false){
    if(times<(desk&&!trying?240:90))return true;
    const share=late/times,more=every<(swift?Math.max(2,Math.floor(rate/60)):last?Math.round(rate/30):2);
    // Every try that does not last puts the next one off for longer: with `last` two minutes, as an easy street or two is no reason to leave the even 30 again and again. A screen that itself shows 30 is late all the time, and even.
-   if(more&&(swift?share>.25:every===1&&fast?share>.12:spent&&share>(every===1&&!desk?.2:.3)&&(rate>60||share<.9))){wait=held<(last&&!swift?120:10)?Math.min(320,wait*2):20;turn(every+1)}
+   if(more&&(swift?share>.25:every===1&&fast?share>.12:spent&&share>(every===1?.2:.3)&&(rate>60||share<.9))){wait=held<(last&&!swift?120:10)?Math.min(320,wait*2):20;turn(every+1)}
    else if(more||held>wait){times=late=0;if(every>1&&held>wait)held=0}
    return true;
   }

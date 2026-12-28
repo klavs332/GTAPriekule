@@ -48,8 +48,11 @@ import {dimensions} from './vehicle-dimensions.js';
 import {gardenRuns,gardenShrub,frontBeds,loadingYard,paverYard} from './baznicas.js';
 import {fitPorch18} from './baznicas-18.js';
 import {outline16} from './baznicas-16.js';
+import {lockerOutline} from './peldu-3.js';
 import {airfieldAxes,airfieldPads,airfieldStart} from './airfield.js';
+import {yardLanes,yardGate} from './station-yard.js';
 import {widenRoads,clearRoads} from './road-width.js';
+import {joinPumpura} from './valley-bridge.js';
 import {pavedAt} from './paving.js';
 import {yardFirm} from './liepajas-map.js';
 import {cornerAt} from './corners.js';
@@ -58,16 +61,23 @@ import {schoolTrack,trackWidth,stadiumPads} from './stadium.js';
 import {soilAt,overAt,lay,strip,kindOf,LAND,SQUARE,LOT,PATH,OVER} from './soil.js';
 import {asphaltLots,turningYard} from './forecourts.js';
 import {slabWall,toStreet} from './aizputes-7.js';
+import {joinDambja,barriers as damWalls,onDam} from './dambja-dam.js';
 export {town,H};export {specs} from './specs.js';
 export const streetLengths=streets.metres;
 // Nothing grows on the lots of the workshops.
 town.lowPlants={...lowPlants,rows:lowPlants.rows.filter(([x,z,u,v])=>!lotAt(x,z,1)&&!lotAt(u,v,1)&&!lotAt((x+u)/2,(z+v)/2,1))};
+// The survey took two things on the asphalt in front of the culture house for hedges.
+town.lowPlants.rows=town.lowPlants.rows.filter(([x,z,u,v])=>Math.hypot((x+u)/2+61,(z+v)/2+496)>8);
 // The survey includes the crowns above the low, clipped hedge at No. 7.
 // Keep its measured line, clear the view of the windows above the hedge.
 // A wire fence stands between the two buildings of Aizputes iela 7 instead of the hedge, see aizputes-7.js.
-town.lowPlants.rows=town.lowPlants.rows.filter(([x,z])=>!(x===-206.7&&z===-383.24));
+town.lowPlants.rows=town.lowPlants.rows.filter(([x,z])=>!(x===-206.7&&z===-383.24)
+ // Nor do hedges grow on the square on Tirgoņu iela.
+ &&!(x===343&&z===-664.84||x===339.32&&z===-638.59||x===327.28&&z===-615.41));
 town.lowPlants.rows=town.lowPlants.rows.map(([x,z,u,v,h,r,...rest])=>
   x>=-47&&x<=-6&&z>=-375&&z<=-364?[x,z,u,v,1.09,.49,...rest]:[x,z,u,v,h,r,...rest]);
+// Dense green down to the ground between Aizputes iela and the car park at Peldu iela 3.
+town.lowPlants.rows.push([-187,-428,-187.6,-419,2.9,.9],[-187.6,-419,-188.2,-410,2.95,.9],[-188.2,-410,-188.9,-400,2.8,.9]);
 // A continuous dark panel fence, previously inferred to be a hedge.
 const yardFence=town.fences.findIndex(p=>p.some(([x,z])=>x===42.85&&z===-673.38));
 if(yardFence>=0){
@@ -156,6 +166,10 @@ for(const b of town.buildings){
 }
 // The tyre workshop is drawn on the walls of the garage that stood there, see workshops.js.
 town.buildings.push(...annexes.filter(b=>!lots.some(s=>s.instead===b.i)),medicalWing,...infill);
+// Two houses and a shed stood right beside the gravel tracks at the end of Baznīcas iela. They are up to 1.7 m further off, so that two cars can pass there.
+for(const [i,dx,dz] of [[655484212,-.15,1.31],[655484213,.29,1.62],[655484193,.01,-.98]]){
+ const b=town.buildings.find(b=>b.i===i);b.p=b.p.map(([x,z])=>[x+dx,z+dz]);b.x+=dx;b.z+=dz;
+}
 { // Keep the north end of the shed clear for the paint shop and the drive opposite the garage doors.
  const b=town.buildings.find(b=>b.i===653823009),cut=34.9,c=Math.cos(b.a),s=Math.sin(b.a);
  b.p=b.p.map(([x,z],i)=>i===0||i===3?[x+c*cut,z+s*cut]:[x,z]);
@@ -172,15 +186,27 @@ town.roads.push({i:-2,k:'service',w:3.7,name:'',ref:'',circle:false,dirt:false,b
  r.whole=r.p;town.roads.push({...r,i:-4,dirt:false,p:[r.p[0],edge]});r.p=[edge,...r.p.slice(1)];
  path.p=[...path.p.slice(0,-1),[472,-213.75]];
 }
-{ // The way over the old rails from Baznīcas iela is a gravel lane for one car, up to the asphalt in front of the old station.
- // It keeps a little further from the gable than the footpath on the map did.
- const r=town.roads.find(r=>r.i===627441530),k=r.p.findIndex(p=>p[0]===421.36),yard=[424.9,-455.8];
- town.roads.push({...r,i:-6,k:'track',w:2.6,dirt:true,p:[...r.p.slice(0,k),[420.75,-449.95],yard]});r.p=[yard,...r.p.slice(k+1)];
+{ // The way over the old rails from Baznīcas iela is a gravel lane, up to the asphalt in front of the old station.
+ // It runs right along the gable of the station. All the way it is wider than a lane for one car on that same side, the right one.
+ const r=town.roads.find(r=>r.i===627441530),k=r.p.findIndex(p=>p[0]===416.37),w=3.8,out=(w-2.6)/2;
+ const lane=r.p.slice(0,k).map(([x,z],i)=>{
+  if(!i)return [x,z];
+  const [a,b]=r.p[i-1],[u,v]=r.p[i+1],l=Math.hypot(u-a,v-b);return [x-(v-b)/l*out,z+(u-a)/l*out];
+ });
+ town.roads.push({...r,i:-6,k:'track',w,dirt:true,p:[...lane,[417.53,-440.69],yardGate]});r.p=[yardGate,...r.p.slice(r.p.findIndex(p=>p[0]===421.36)+1)];
 }
+// Two cars can pass on the gravel tracks between the end of Baznīcas iela and the rails, see road-width.js. The bit of asphalt before them is a little wider too.
+for(const r of town.roads)if([1424860113,1424860123,1424860125,1424860126,1424860127].includes(r.i))r.wide=5;else if(r.i===-4)r.wide=4.4;
 { // The old Bunka road is gravel only up to the way from the roundabout: the last 17 m to Liepājas iela are asphalt,
  // or no race could come into the town here.
  const r=town.roads.find(r=>r.i===115791626&&r.p.some(p=>p[0]===-1032.79)),k=r.p.findIndex(p=>p[0]===-1032.79);
  town.roads.push({...r,i:-5,dirt:false,p:r.p.slice(k)});r.p=r.p.slice(0,k+1);
+}
+{ // The lane across the car park at Peldu iela 3 is the same sheet of asphalt. A paved footway leads from there
+ // along Peldu iela to the path through the park.
+ town.roads.find(r=>r.i===912168641).shade='#a69d91';
+ town.roads.push({i:-7,k:'footway',w:1.55,name:'',ref:'',circle:false,dirt:false,bridge:false,one:false,
+  p:[[-166.3,-419.3],[-162.3,-425],[-156.1,-428.3],[-140.1,-436.1],[-121.95,-446.3]]});
 }
 for(const b of town.buildings){
  b.survey=facadeSurvey[b.i]||b.survey||{role:'public',vzd:true};
@@ -205,6 +231,7 @@ for(const b of town.buildings){
    {kind:'porch',p:[[-173.73,-798.77],[-175.41,-798.77],[-175.42,-796.45],[-173.74,-796.45]]},
    {kind:'machine',p:[[-173.75,-796.26],[-174.63,-796.26],[-174.64,-795.26],[-173.75,-795.26]]}
  ];
+ if(b.i===659613546)b.projections=[{kind:'machine',p:lockerOutline}];
  // VZD 64150030008001. Keep the two recessed bays and the external stair
  // in the collision map of the Raiņa iela shop as well as in its mesh.
  if(b.i===663360213){
@@ -260,7 +287,7 @@ addBunka(town);
 addPurmsatiRoad(town);
 addPurmsati(town);
 addGramzda(town);
-widenRoads(town);
+joinDambja(town);joinPumpura(town);widenRoads(town);
 const {roads,buildings,trees,streams,zones,bounds}=town;
 const poolsAtLigo=(x,z)=>x>1990&&x<2260&&z<-1380&&z>-1560&&pools.some(p=>inside(x,z,p));
 // The streets that the pictures of the town show unpaved, or paved where the map says otherwise. `loose` is where
@@ -323,7 +350,7 @@ function segment(a,b,r){
  const dx=b[0]-a[0],dz=b[1]-a[1];
  return {a,b,r,dx,dz,inv:1/Math.max(.0001,dx*dx+dz*dz),dir:Math.atan2(dx,-dz)};
 }
-for(const r of [...roads,...airfieldAxes,...vecpils]){
+for(const r of [...roads,...airfieldAxes,...yardLanes,...vecpils]){
  r.box=aabb(r.p);
  if(r.i===251816350)r.dirt=true;
  if(r.w<2)continue;
@@ -367,6 +394,7 @@ town.trees=town.trees.filter(([x,z])=>{
 town.trees.push(
  [-185.2,-518,13.6],[-183.7,-558.6,10.8],[-183,-586,8.7],[-181.4,-596,8.2],
  [-200.2,-524,12.7],[-199.4,-595.1,15.2],[-202.4,-583.8,13.9],
+ [-164.9,-427.4,17.2], // where the car park opens to Peldu iela
  [-193.3,-829.7,14.6],[-192.8,-817.1,11.3],[-195,-810.6,12.2]
 );
 // Place the trunks on the verge, clear of the factory wall, the school
@@ -376,13 +404,15 @@ for(const [x,z,u,v] of [
  [464.5,-450.5,470.9,-447.4],[471.5,-465.5,479.5,-464],
  [-176.5,-966.5,-175.2,-966],[1005.5,-548.5,1007.9,-546.1],
  [623.5,-603.5,621.4,-600.9], // beside the footway round the corner of Galvenā iela and Parka iela
+ [-160.5,-414.5,-164.2,-410.9],[-153.5,-428.5,-153.1,-427.2],[-160.5,-425.5,-159.6,-423.7], // at the car park of Peldu iela 3 and behind the footway from it
  [-346.5,146.5,-349.4,147.2] // behind the hedge of Uzvaras iela 2, not among its parked cars
 ]){
  const tree=town.trees.find(([a,b])=>x===a&&z===b);
  if(tree)tree.splice(0,2,u,v);
 }
 // Echoes of the roof edge at Vaiņodes 5, not trees: the lawn there is open.
-const echoes=[[-158.5,101.5],[-166.5,100.5],[-148.5,103.5],[-139.5,105.5],[-181.5,97.5],[-176.5,98.5]];
+// The last two stand on the open asphalt of the square on Tirgoņu iela, where the street view shows no trees.
+const echoes=[[-158.5,101.5],[-166.5,100.5],[-148.5,103.5],[-139.5,105.5],[-181.5,97.5],[-176.5,98.5],[340.5,-639.5],[344.5,-658.5]];
 town.trees=town.trees.filter(([x,z])=>!echoes.some(([u,v])=>u===x&&v===z));
 // Replace only the old canopy returns at the shop front. Keep the order
 // keys so every other tree keeps its original species and orientation.
@@ -406,6 +436,10 @@ for(const t of town.trees)if(!t.pollard&&!t.spruce&&soilAt(t[0],t[1])===0){
  }
 }
 // Nothing grows through the owner's paving.
+// Nor on the road over the dam and in its wall, see dambja-dam.js.
+town.trees=town.trees.filter(([x,z])=>!onDam(x,z,.7));
+town.streetYards.shrubs=town.streetYards.shrubs.filter(([x,z,,r])=>!onDam(x,z,r));
+town.lowPlants.rows=town.lowPlants.rows.filter(([x,z,u,v,,r])=>![0,.5,1].some(t=>onDam(x+(u-x)*t,z+(v-z)*t,r)));
 town.trees=town.trees.filter(([x,z])=>!pavedAt(x,z,.9)&&!yardFirm(x,z,.35)&&clearOfLigo(x,z)&&!poolsAtLigo(x,z));
 town.streetYards.shrubs=town.streetYards.shrubs.filter(([x,z,,r])=>!pavedAt(x,z,r));
 town.lowPlants.rows=town.lowPlants.rows.filter(([x,z,u,v])=>!pavedAt(x,z,.4)&&!pavedAt(u,v,.4)&&!pavedAt((x+u)/2,(z+v)/2,.4)
@@ -426,7 +460,7 @@ export function registerFences(paths,firm=false){
    barriers.add([p[i-1],p[i]],Object.assign(segment(p[i-1],p[i],null),{firm}),3);
  }
 }
-registerFences([slabWall],true);
+registerFences([slabWall,...damWalls],true);
 // The visible spans register themselves as yielding obstacles in props.js.
 // Fixed barriers (including parked cars) still use the solid barrier grid.
 // The station driveway passes under the roof. Its posts must stay solid even
