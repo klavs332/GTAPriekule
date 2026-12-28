@@ -16,15 +16,12 @@ export const arms=[
   [-285,76.26,.553,3.8],[-299.2,88.43,Math.PI/2,3.65],
   [-313.4,67.39,-3.09,3.4],[-290.94,59.57,-1.61,4.35]
 ];
-// Surveyed railing along the inside edge of the footway. Offset the kerb
-// towards the road, leaving room for the signpost and lamp foundations.
-const bend=[[-289.16,53.35],[-288.91,55.58],[-287.21,60.57],[-285.5,64.45],
-  [-282.36,69.96],[-280.17,73],[-276.42,75.92],[-272.65,78.1],[-267.86,80.8]];
-// At its end the kerb turns in to that of the footway of Vaiņodes iela, which goes on from there.
-const join=[[-271.5,80.27],[-270.4,80.78],[-269.3,81.1],[-268.3,81.24],[-267.345,81.38]];
-const verge=[...bend.slice(0,-1).map(([x,z])=>[x-.97,z+.97]),...join];
-// No lawn between the kerb and the footway behind the railing, and asphalt up to the kerb on the other side.
-patch([[-274,78.9],[-270.9,81.2],[-268,82.6],[-265.5,83.3],[-265.6,82.5],...[...join].reverse()],'#898782',null,0,true);
+// The kerb follows the surveyed railing of the footway 62 cm towards the road, just clear of the signpost. At one end it
+// runs out along the lane of Aizputes iela, at the other it meets the kerb of the footway of Vaiņodes iela.
+const join=[[-271.15,80.1],[-270.2,80.46],[-269.2,80.8],[-268.3,81.08],[-267.345,81.38]];
+const verge=[[-288.85,55.6],[-288.72,58],[-288.46,60.5],[-286.67,64.51],[-283.45,70.18],[-280.88,73.64],[-276.9,76.71],[-273.17,78.96],...join];
+// Asphalt up to the kerb on one side, and no lawn between it and the footway on the other.
+patch([[-290.3,60.5],[-288.4,65],[-285.3,70.7],[-282,74.8],[-277.6,78],[-274,80.2],[-270.9,81.6],[-268,82.6],[-265.5,83.3],[-265.6,82.5],...verge.slice(2).reverse()],'#898782',null,0,true);
 patch([...verge.slice(-8),[-266.6,79.9],[-272.98,77.02],[-276.56,74.52],[-279.01,71.95]],'#c5bca4',null,0,true);
 const grassEdge=[[-295.35,97.3],[-295.14,95.3],[-294.54,93.72],[-293.64,92.45],[-292,91.13],
   [-289.6,89.83],[-286.8,88.6],[-284.7,87.85],[-282.2,87.35],[-279,87.19],[-276.6,87.23],[-274.2,87.4]];
