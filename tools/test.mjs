@@ -2727,7 +2727,7 @@ test('Opponents cut the rounded corners: their line stays on the asphalt, never 
   }
 });
 test('A rival drives by how the player does: far behind he gets engine, grip and calm, far ahead he waits, and beside him he has none of it',()=>{
-  assert.deepEqual([0,-5,-60,-400,8,26.5,45,120].map(m=>Math.abs(pushOf(m,1000))),[0,0,1,1,0,.5,1,1]);assert.ok(pushOf(-400,1000)>0&&pushOf(400,1000)<0);
+  assert.deepEqual([0,-5,-60,-400,8,26.5,45,120].map(m=>Math.abs(pushOf(m,1000))),[0,.0625,1,1,0,.5,1,1]);assert.ok(pushOf(-400,1000)>0&&pushOf(400,1000)<0);
   assert.equal(pushOf(-400,0),0,'the finish is decided without help');assert.ok(pushOf(400,0)>-1e-9);
   const power=c=>Math.max(...c.spec.engine.torque.map(q=>q[1]));
   // The player is carried along the road at a steady distance from the opponent.

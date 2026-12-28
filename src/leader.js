@@ -15,8 +15,8 @@ import {roam,onStreet} from './roam.js';
 /** Metres of a gap that win at once, points for every metre and second of the gap, seconds of a run, those between the two, those the one who overtook has to stay in front, how much faster his gap counts, and the metres per second of the rolling start. */
 export const DUEL={far:200,rate:.1,time:120,rest:4,hold:10,passed:1.5,roll:50/3.6};
 /** Comeback, as COMEBACK in rivals.js: how far behind it begins and is all there, how far ahead he begins to wait and waits most, which
- * share of `full` he gets, in summer and on snow, its change a second, and how much of his attacks is left on snow. At the player's bumper there is none: he who overtakes and stays in front has won. */
-export const HELP={behind:[8,45],ahead:[35,120],share:.2,snow:.3,rate:.5,slippery:.15};
+ * share of `full` he gets, in summer and on snow, which part of the level's `wait` he holds back (two cars alone: he who is waited for wins), its change a second, and how much of his attacks is left on snow. At the player's bumper there is none: he who overtakes and stays in front has won. */
+export const HELP={behind:[8,45],ahead:[35,120],share:.2,snow:.3,wait:.5,rate:.5,slippery:.15};
 /** Between -1 and 1 for a gap in metres, below 0 when the opponent is in front. */
 export const helpOf=lead=>{const {behind:[a,b],ahead:[c,d]}=HELP;return lead<0?clamp((-lead-a)/(b-a),0,1):-clamp((lead-c)/(d-c),0,1)};
 const COUNT=3,CRUISE={forward:.35,back:0,left:0,right:0,hand:false}; // seconds of the countdown, and the pedals during it
@@ -248,7 +248,7 @@ export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',s
    passing=7;idle=0;plan=null;ride(0,player);if(speed<1.5&&along>0&&along<6.5&&Math.abs(side)<2)pilot.reverse=snow?1.6:.9;return ride(dt,player)}
   // He drives by how the player does, in his engine and his tyres, see HELP. Past the player he has only his own.
   push+=clamp((go?helpOf(leading_?gap:-gap):0)-push,-dt*HELP.rate,dt*HELP.rate);
-  make(1+(push>0?chase.power*share:wait)*push,1+chase.grip*share*Math.max(0,push));
+  make(1+(push>0?chase.power*share:wait*HELP.wait)*push,1+chase.grip*share*Math.max(0,push));
   // Well ahead he waits for the player, behind him he dares more, or one overtaking would decide it all.
   const lead=leading_?gap:-gap,pace=him.pace*(lead>40?1-Math.min(.16*ease,(lead-40)/600):1+Math.min(.14,Math.max(0,-lead-15)/400));
   const blockedBy=along>0&&along<9+speed*.8&&Math.abs(side)<1.9&&Math.cos(player.dir-car.dir)>-.2;
