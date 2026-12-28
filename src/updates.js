@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.500',date:'28.12.2026.',title:'Peļķes šļakstās un skan',changes:[
+  ['Peļķes šļakstās',
+   'Ar Parasto, Ultra un Ultra+ grafiku aiz riteņiem paliek viļņi un ūdens šļācas uz sāniem',
+   'Izbraucot cauri peļķei, klusi dzirdams šļāciens',
+   'Ultra un Ultra+ grafikā ūdens ir vairāk un viļņi ir smalkāki']
+ ],tip:'lietū izbrauc cauri peļķei lēnām un tad ātri.'},
  {version:'0.499',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
