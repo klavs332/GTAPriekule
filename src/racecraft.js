@@ -55,7 +55,7 @@ export function racecraft({line,limit,driver,style='balanced',snow,random,standi
   const rx=o.x-line.x[k],rz=o.z-line.z[k];
   return {o,k,gap:(k-i)*STEP+rx*line.cz[k]-rz*line.cx[k]-own,lat:rx*line.cx[k]+rz*line.cz[k]+line.off[k],closing:car.speed-o.speed};
  }
- const behind=new Map(); // who was behind him in the last seconds
+ const behind=new Map(),burnt=new Map(); // who was behind him in the last seconds, and how often each has come past on the inside: him he trusts less and less
  const inside=(k,side)=>side>0?line.high[k]:line.low[k];
  /** Has the one in front made a mistake: he slides, is much too slow for this place, or has left the inside of the bend open? */
  function opening(a,corner){
@@ -88,7 +88,7 @@ export function racecraft({line,limit,driver,style='balanced',snow,random,standi
   if(rear)behind.set(rear.o,{t:0,lat:rear.lat-me});
   for(const [o,q] of behind){
    if((q.t+=LOOK)>8){behind.delete(o);continue}
-   if(front?.o===o&&front.gap>3){behind.delete(o);debt={o,bends:3,left:45,side:Math.sign(beside||front.lat-me)||1,lastSide:line.corners[Math.max(0,next-(i<(line.corners[next]?.from??0)?1:0))]?.side||1}}
+   if(front?.o===o&&front.gap>3){behind.delete(o);if((front.lat-me)*(line.corners[next]?.side||0)>0||(q.lat)*(line.corners[Math.max(0,next-1)]?.side||0)>1)burnt.set(o,Math.min(2,(burnt.get(o)||0)+1));debt={o,bends:3,left:45,side:Math.sign(beside||front.lat-me)||1,lastSide:line.corners[Math.max(0,next-(i<(line.corners[next]?.from??0)?1:0))]?.side||1}}
   }
   if(debt&&(debt.left-=LOOK)<=0)debt=null;
   while(next<line.corners.length&&line.corners[next].to<i)next++;
@@ -128,9 +128,19 @@ export function racecraft({line,limit,driver,style='balanced',snow,random,standi
   // Between two cars he looks after the one that matters more.
   const chase=front&&(!rear||front.gap*S.defend*hold<-rear.gap*1.4*S.attack*hunger);
   // The inside costs time in the bend, so he closes it only for somebody who is near enough to use it.
-  if(rear&&-rear.gap<Math.max(9,-rear.closing*4+6)&&!trap&&!chase&&before&&!plan.guarded&&far<Math.max(45,speed*3.2)&&-rear.gap>FIGHT.guard[0]){
+  const wary=rear&&burnt.get(rear.o)||0;
+  if(rear&&-rear.gap<Math.max(9+4*wary,-rear.closing*4+6)&&!trap&&!chase&&before&&!plan.guarded&&far<Math.max(45,speed*3.2)&&-rear.gap>FIGHT.guard[0]){
    plan.guarded=true; // one move, and he keeps to it
-   if(plan.defend<Math.min(.97,S.defend*(.3+.7*bold)*(snow?.7:1)*hold)){plan.kind='guard';plan.o=rear.o;return}
+   if(plan.defend<Math.min(.97,S.defend*(.3+.7*bold)*(snow?.7:1)*hold+.2*wary)){plan.kind='guard';plan.o=rear.o;return}
+  }
+  // Somebody comes much faster and will be on the inside before the bend: a late braker. Mostly he sees him, the bolder and the more often
+  // it has worked the surer. With time enough he closes the door, once and not under his nose; without it he lets him run wide and cuts back.
+  if(rear&&!trap&&before&&!plan.answered&&rear.closing<-.8&&far<near_*1.4&&(-rear.gap-5)/-rear.closing<Math.max(0,far)/Math.max(5,speed)+.8){
+   plan.answered=true;
+   if(random()<Math.min(.93,(.4+.4*bold)*Math.sqrt(S.defend)*(snow?.7:1)*hold+.25*wary)){
+    const shuts=(-rear.gap-5.5)/-rear.closing>Math.max(0,(inside(rear.k,side)-me)*side-1.5)/2.4&&(rear.lat-me)*side<2.2;
+    Object.assign(plan,{kind:shuts?'guard':'cross',o:rear.o,lat:rear.lat});return;
+   }
   }
   // Too late to close the door: he takes the bend wide and cuts back on the way out.
   if(rear&&!trap&&!chase&&before&&far<near_&&-rear.gap<=FIGHT.guard[0]+1&&rear.closing<-.5&&(rear.lat-me)*side>1.2&&plan.defend<S.defend*will*hold){plan.kind='cross';plan.o=rear.o;plan.lat=rear.lat;return}

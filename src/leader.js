@@ -66,7 +66,7 @@ export function swift(points){
  const n=points.length,o=new Float64Array(n),half=new Float64Array(n),nx=new Float64Array(n),nz=new Float64Array(n);
  for(let i=0;i<n;i++){
   const [a,b]=points[Math.max(0,i-3)],[c,d]=points[Math.min(n-1,i+3)],l=Math.hypot(c-a,d-b)||1,{s}=closest(...points[i]);
-  nx[i]=(b-d)/l;nz[i]=(c-a)/l;half[i]=s?clamp(s.r.w/2-1.5,0,2.2):0;
+  nx[i]=(b-d)/l;nz[i]=(c-a)/l;half[i]=s?clamp(s.r.w/2-1.4,0,3):0;
  }
  const x=i=>points[i][0]+nx[i]*o[i],z=i=>points[i][1]+nz[i]*o[i];
  // Every point moves to where the way bends evenly, in long strokes first.
@@ -101,7 +101,7 @@ export function foresee(c){
  * has won, or null. `first` says who leads first, without it the lot does. `entries`: the opponent, from lineup() in rivals.js. */
 export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',seed=Math.random()*1e9|0,level,first,entries=lineup(id,player?.spec||specs[against],{snow})}){
  const place=arenas[id],[b]=entries,random=dice(seed),starts=first?first==='me':random()<.5,[mine,his]=starts?place.grid().reverse():place.grid(),him=driverOf(b,against,snow,level),car=body(b.kind,rivalSpec(b,against,snow,level),his);
- const c={id:b.id,name:b.name,kind:b.kind,color:b.color,plate:b.plate,livery:b.livery,tune:b.tune,car},{full:chase,wait}=levelOf(level),ease=Math.min(1,wait/levelOf('normali').wait),make=strengthen(car.spec),share=snow?HELP.snow:HELP.share;let push=0,move=null,turn=null,aside=0,was=0,slows=0,had=0,eases=0,pressed=false,line=null,lane=0,dodge=0,look=0,shy=0,calm=0,lostFor=0,past=null,itch=0,owns=null,offs=0,idle=0;
+ const c={id:b.id,name:b.name,kind:b.kind,color:b.color,plate:b.plate,livery:b.livery,tune:b.tune,car},{full:chase,wait}=levelOf(level),ease=Math.min(1,wait/levelOf('normali').wait),make=strengthen(car.spec),share=snow?HELP.snow:HELP.share;let push=0,move=null,turn=null,aside=0,was=0,slows=0,had=0,eases=0,pressed=false,line=null,lane=0,dodge=0,look=0,shy=0,calm=0,lostFor=0,past=null,itch=0,owns=null,offs=0,idle=0,stay=0;
  // `front` leads.
  const me={me:true,name:'Tu'},he={me:false,name:b.name},owner=starts?me:he,other=starts?he:me;let run=1,points=0,most=0,total=0,pause=0,held=0;
  let front=owner,way=trail(starts?mine:his),plan=null,pilot=null,ahead=0,passing=0,rest=starts?4:2,gap=HEADSTART,moved=false,from=mine;
@@ -177,7 +177,7 @@ export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',s
  /** The other way round, both back where it began. */
  function second(){
   run=2;Object.assign(car,{x:mine.x,z:mine.z,dir:mine.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});
-  front=other;plan=pilot=past=null;passing=ahead=held=0;rest=starts?2:4;gap=HEADSTART;Object.assign(s,{grid:his,state:'countdown',count:COUNT,time:0,place:starts?2:1});
+  front=other;plan=pilot=past=null;passing=ahead=held=stay=0;rest=starts?2:4;gap=HEADSTART;Object.assign(s,{grid:his,state:'countdown',count:COUNT,time:0,place:starts?2:1});
  }
  /** The second one is past the first and goes the same way: now he chooses. */
  function overtaken(dt,first,second){
@@ -186,7 +186,9 @@ export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',s
   ahead=gap<45&&along>(first.speed>3&&(first===car?eases:slows)>READ.brakes?9:3)&&Math.abs(side)<12&&Math.cos(second.dir-dir)>.3&&(Math.abs(first.speed)<3||Math.cos(second.dir-first.dir)>.8)&&second.speed>1?ahead+dt:0;
   if(ahead<.3)return;
   past={front,held,left:READ.astray,from:way.points.length-1,way:trail({x:first.x,z:first.z,dir})};
-  ahead=0;front=front===me?he:me;way.at=way.points.length-1;way.mark(second);plan=null;passing=0;rest=strikes()?.5:3;
+  ahead=0;front=front===me?he:me;way.at=way.points.length-1;way.mark(second);
+  // Somebody shoots past him while he is turning off, too fast to turn with him: he does not give up his corner for that, see astray().
+  stay=first===car&&second.speed>pilot.limit*1.25+3&&turnsSoon()?READ.astray:0;if(!stay)plan=null;passing=0;rest=strikes()?.5:3;
  }
  /** `first` has just run past `last`, who took another street: that was no overtaking, `last` still leads. */
  function astray(dt,first,last){
@@ -195,11 +197,12 @@ export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',s
   if(way.points.slice(past.from).some(([x,z])=>Math.hypot(x-last.x,z-last.z)<9))return false;
   const q=closest(last.x,last.z,true);if(q.d>q.s.r.w/2+1)return false;
   way.points.length=past.from+1;way.points.push(...past.way.points);way.at=past.from;
-  ({front,held}=past);past=plan=pilot=null;ahead=passing=0;rest=1;return true;
+  ({front,held}=past);past=null;if(stay>0)stay=0;else plan=pilot=null;ahead=passing=0;rest=1;return true;
  }
  /** The opponent: ahead of the player on a way of his own, behind him on the player's. */
  function ride(dt,player){
-  const leads=front===he,go=s.state==='run',speed=Math.abs(car.speed);
+  if(stay>0&&((stay-=dt)<=0||front===he||follows(player))){stay=0;if(front!==he)plan=null}
+  const leading_=front===he,leads=leading_||stay>0,go=s.state==='run',speed=Math.abs(car.speed);
   if(dt){const k=Math.min(1,dt*8);slows+=(clamp((was-player.speed)/dt,-20,20)-slows)*k;was=player.speed;eases+=(clamp((had-car.speed)/dt,-20,20)-eases)*k;had=car.speed}
   if(leads||passing>0){
    // With the player at his bumper he keeps to the wide straight streets. When that changes he thinks again, unless he is already on the way into a corner.
@@ -230,10 +233,10 @@ export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',s
   else if((chance||!leads&&rest<0&&calm<0&&along>4&&along<(strikes()||closes>1.5?28:18)&&slows<READ.brakes/2&&speed>5&&Math.cos(player.dir-car.dir)>.9&&straight(player))&&(lane=beside(player,0,stands?2:.5))){
    passing=7;idle=0;plan=null;ride(0,player);if(speed<1.5&&along>0&&along<6.5&&Math.abs(side)<2)pilot.reverse=.9;return ride(dt,player)}
   // He drives by how the player does, in his engine and his tyres, see HELP. Past the player he has only his own.
-  push+=clamp((go?helpOf(leads?gap:-gap):0)-push,-dt*HELP.rate,dt*HELP.rate);
+  push+=clamp((go?helpOf(leading_?gap:-gap):0)-push,-dt*HELP.rate,dt*HELP.rate);
   make(1+(push>0?chase.power*share:wait)*push,1+chase.grip*share*Math.max(0,push));
   // Well ahead he waits for the player, behind him he dares more, or one overtaking would decide it all.
-  const lead=leads?gap:-gap,pace=him.pace*(lead>40?1-Math.min(.16*ease,(lead-40)/600):1+Math.min(.14,Math.max(0,-lead-15)/400));
+  const lead=leading_?gap:-gap,pace=him.pace*(lead>40?1-Math.min(.16*ease,(lead-40)/600):1+Math.min(.14,Math.max(0,-lead-15)/400));
   const blockedBy=along>0&&along<9+speed*.8&&Math.abs(side)<1.9&&Math.cos(player.dir-car.dir)>-.2;
   // Behind the player he goes by where the player is heading, not only by where he has been.
   const known=way.points.length,reads=!leads&&passing<=0;if(reads)way.points.push(...foresee(player));
@@ -252,7 +255,7 @@ export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',s
   const input=go?pilot.step(dt,pace,!leads&&passing<=0||blockedBy&&passing<=0&&along<7||passing>0&&along>3.5&&along<6+closing*1.2&&Math.abs(side)<1.8?player:null,Math.abs(side)>2&&Math.cos(player.dir-car.dir)>.985?3:stands&&passing<=0?8.5:5.3+.12*Math.max(0,closing)):{forward:false,back:car.speed>1.5,left:0,right:0,hand:speed<=1.5};
   if(reads)way.points.length=known;
   if(!dt)return;
-  if(leads&&gap>100&&input.forward)input.forward=clamp(1-(gap-100)/120*ease,.45,1); // and not flat out on the straights: only once he is far away, or he would be easy prey
+  if(leading_&&gap>100&&input.forward)input.forward=clamp(1-(gap-100)/120*ease,.45,1); // and not flat out on the straights: only once he is far away, or he would be easy prey
   // Behind a fence or against a wall he would never catch up: once the player is well away he starts again from the street, as the player does with R.
   const [ox,oz]=way.points[way.at],wide=Math.hypot(ox-car.x,oz-car.z)>7;lostFor=go&&reads&&gap>READ.rescue&&(wide||speed<2)?lostFor+dt*(speed<2?2:1):0;
   if(lostFor>2.4){
@@ -307,7 +310,11 @@ export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',s
   return (x-p[k][0])*Math.cos(h)+(z-p[k][1])*Math.sin(h);
  }
  function presses(player,k){const d=away(player,car);return d<PRESSED.gap*k||d<(player.speed-car.speed)*PRESSED.soon*k}
- function leadsOrPasses(){return front===he||passing>0}
+ function leadsOrPasses(){return front===he||stay>0||passing>0}
+ /** Is he in a corner of his way, or about to turn? */
+ function turnsSoon(){const h=pilot.heading(pilot.at);for(let k=2;k<=14;k+=2)if(Math.abs(wrap(pilot.heading(pilot.at+k)-h))>.45)return true;return false}
+ /** Has the player taken the same street after all, ahead of him? */
+ function follows(player){for(let k=pilot.at+10;k<Math.min(line.length,pilot.at+60);k++)if(Math.abs(wrap(pilot.heading(k)-pilot.heading(pilot.at)))>.7&&Math.hypot(line[k][0]-player.x,line[k][1]-player.z)<5)return true;return false}
  /** The side on which there is street enough to go past somebody: 1 right, -1 left, 0 none. `over`: metres of the verge he takes for it. */
  function beside(player,now,over=.5){
   const q=closest(player.x,player.z,true),half=q.s.r.w/2-.9,a=Math.sin(player.dir),b=-Math.cos(player.dir),{x,z}=q;

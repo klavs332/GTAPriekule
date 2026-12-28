@@ -41,6 +41,7 @@ function sees(a,b){
 }
 const free=(x,z,dir,r=.95)=>[-1.12,0,1.12].every(d=>!blocked(x+d*Math.sin(dir),z-d*Math.cos(dir),r,false,true,winter));
 
+const TURNING=2.5; // how much of the grip for braking a bend takes, more than it would on paper: the tail gets light
 /** Drives a car along `trail`, a growing list of points two metres apart, or `side` metres to the right of it. `keen`, for a duel:
  * carried wide he turns in harder and brakes for the bend back to the trail, also when the car already slides a little. */
 export function follower(car,trail,{snow=winter,at=0,keen=false}={}){
@@ -55,12 +56,14 @@ export function follower(car,trail,{snow=winter,at=0,keen=false}={}){
   f.at=near;
   if(tick++%5===0){
    let v=60;const reach=Math.min(n-3,f.at+Math.ceil((8+speed*speed/(1.1*mu*G))/STEP)),brakes=keen&&!snow?.9*pace**-.75:.7; // a keen one brakes late, as in a race
-   for(let k=f.at+2;k<=reach;k++){
+   const firm=mu*pace*G*brakes;
+   // From the furthest point back to him: tyres that already corner have less left for braking.
+   for(let k=reach;k>=f.at+2;k--){
     let turn=Math.abs(wrap(heading(k+2>n-1?n-1:k+2)-heading(k-2)))/(4*STEP);
     // A bend of a few degrees is no corner: whoever cuts it by 60 cm hardly has to turn.
     if(keen){const h=heading(k),round=Math.abs(wrap(heading(Math.min(n-1,k+10))-h))+Math.abs(wrap(h-heading(Math.max(0,k-10))));turn=Math.min(turn,round*round/4.8)}
-    const own=Math.sqrt(mu*pace*G/Math.max(turn,.002));
-    v=Math.min(v,Math.sqrt(own*own+2*mu*pace*G*brakes*Math.max(0,(k-f.at)*STEP-4)));
+    const used=keen&&!snow?Math.min(.95,TURNING*v*v*turn/(mu*G)):0;
+    v=Math.min(Math.sqrt(mu*pace*G/Math.max(turn,.002)),Math.sqrt(v*v+2*firm*Math.sqrt(1-used*used)*STEP));
    }
    f.limit=v;
   }
