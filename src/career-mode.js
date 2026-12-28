@@ -48,7 +48,7 @@ import {write as words} from './text.js';
 // The career on the screen: races, workshops, fuel and the rolling road. The rules
 // are in career.js, the opponents in rivals.js. game.js calls step() and paint().
 const $=id=>document.getElementById(id),write=(id,text)=>words($(id),text),
- nameOf=kind=>kind==='vespa'?'Vespa':garage.find(g=>g.id===kind).name;
+ never={vespa:'Vespa',getz:'Hyundai Getz'},nameOf=kind=>never[kind]||garage.find(g=>g.id===kind).name; // never: not in the garage
 const euro=n=>Math.round(n).toLocaleString('lv')+' €',litres=n=>n.toFixed(n<10?1:0).replace('.',',')+' l';
 const percent=n=>'+'+Math.round(n*100)+' %';
 const DYNO=30;
