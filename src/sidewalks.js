@@ -29,7 +29,7 @@ const beside=(name,width)=>([x,z])=>{
 };
 const ponds=beside('Aizputes iela',1.73),florist=beside('Aizputes iela',2);
 const highStreet=beside('Galvenā iela',1.65);
-export const visualRoads=town.roads.map(r=>{
+const mapped=town.roads.map(r=>{
   if(r.k!=='footway')return r;
   let p=r.p;
   switch(r.i){
@@ -84,12 +84,62 @@ function section([x,z],dx,dz,half){
     const {d,s}=closest(...p);
     if(s&&d<s.r.w*.5+.035)return;
   }
-  return {a,b,side,street:s.r.name};
+  return {a,b,side,street:s.r.name,raw:[x,z]};
 }
 
+// Row by row the footway would follow every bend and gap of the rough map: in and out of the kerb,
+// wide here and narrow there. A run is laid along the street instead. Its distance from the asphalt and
+// its width are evened out over many metres, and both edges stay parallel.
+const NEAR=.08,HUG=.5;
+/** The middle value within `reach` metres of every row. */
+const middle=(at,v,reach)=>v.map((_,i)=>{
+  const list=[];for(let j=i;j>=0&&at[i]-at[j]<=reach;j--)list.push(v[j]);for(let j=i+1;j<v.length&&at[j]-at[i]<=reach;j++)list.push(v[j]);
+  return list.sort((a,b)=>a-b)[list.length>>1];
+});
+/** Soft average. Past an end the line goes on as it came, so that the end stays where it is. */
+const soften=(at,v,size)=>v.map((_,i)=>{
+  let sum=v[i],all=1;const n=v.length-1,reach=Math.min(size*2.5,at[i]-at[0],at[n]-at[i]);
+  for(const step of [-1,1])for(let j=i+step;j>=0&&j<=n&&Math.abs(at[j]-at[i])<=reach+.01;j+=step){const w=Math.exp(-(((at[j]-at[i])/size)**2)/2);sum+=v[j]*w;all+=w}
+  return sum/all;
+});
+const clearRow=(a,b)=>{
+  const mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  if(lotAt(...mid,.9)||cornerAt(...mid,.8)||cornerAt(...a)||cornerAt(...b))return false;
+  return [a,mid,b].every(p=>{const {d,s}=closest(...p);return !s||d>=s.r.w*.5+.035});
+};
+/** `joins`: does the kerb go on round a corner at the start and at the end of the run? */
+function straighten(run,joins){
+  const at=[0];for(let i=1;i<run.length;i++)at.push(at[i-1]+Math.max(.01,distance(run[i-1].raw,run[i].raw)));
+  const long=at.at(-1),foot=run.map(q=>{const f=closest(...q.a,false,street);return {...f,half:f.s.r.w/2}});
+  let gap=middle(at,foot.map(f=>Math.max(NEAR,f.d-f.half)),12);
+  // A strip of grass narrower than half a metre is no verge.
+  gap=gap.map((g,i)=>{
+    if(g<HUG)return NEAR;
+    let t=1;if(joins[0])t=Math.min(t,at[i]/14);if(joins[1])t=Math.min(t,(long-at[i])/14);
+    return NEAR+(g-NEAR)*t*t*(3-2*t);
+  });
+  gap=soften(at,gap,6);
+  const width=soften(at,middle(at,run.map(q=>clamp(distance(q.a,q.b),1.5,2)),40),6);
+  // The width of the asphalt changes in steps. The kerb passes them on the outside.
+  const half=soften(at,foot.map((f,i)=>Math.max(...foot.slice(Math.max(0,i-3),i+4).map(o=>o.half))),2.5);
+  const line=foot.map((f,i)=>{const d=Math.max(half[i],f.half)+gap[i];return [f.x+(run[i].a[0]-f.x)/f.d*d,f.z+(run[i].a[1]-f.z)/f.d*d]});
+  const X=soften(at,line.map(p=>p[0]),2),Z=soften(at,line.map(p=>p[1]),2);
+  const edge=X.map((x,i)=>{
+    const f=closest(x,Z[i],false,street),least=f.s.r.w/2+NEAR;
+    return f.d<least?[f.x+(x-f.x)/f.d*least,f.z+(Z[i]-f.z)/f.d*least]:[x,Z[i]];
+  });
+  return run.map((q,i)=>{
+    const p=edge[Math.max(0,i-2)],r=edge[Math.min(run.length-1,i+2)],l=distance(p,r)||1,nx=(p[1]-r[1])/l,nz=(r[0]-p[0])/l;
+    const a=edge[i],w=upToWall(a,nx,nz,width[i]),b=[a[0]+nx*w,a[1]+nz*w];
+    return {...q,a,b,mid:[a[0]+nx*width[i]/2,a[1]+nz*width[i]/2]};
+  });
+}
+
+// Where the middle of the footway went, for the paths that lead up to it.
+const moved=new Map(),place=([x,z])=>x.toFixed(2)+','+z.toFixed(2);
 function outlines(){
  const runs=[];
- for(const r of visualRoads){
+ for(const r of mapped){
   if(r.k!=='footway')continue;
   const points=[r.p[0]];
   for(let i=1;i<r.p.length;i++){
@@ -126,6 +176,7 @@ function outlines(){
  // Kerbs follow the rounded corners. Where a footway leads up to one it goes round with it,
  // narrowing to the bare kerb if nothing carries on at the other end.
  const CURB=.32,LEAD=2.2;
+ const bends=[];
  for(const c of town.corners){
   if(c.roads.some(r=>r.dirt||r.k==='track'||gravelAt(r,c.node[1]))||!c.roads.some(r=>street(r)&&!r.outside&&r.name.endsWith(' iela')))continue;
   if(c.edge.some(([x,z])=>lotAt(x,z,.9)))continue;
@@ -137,6 +188,24 @@ function outlines(){
   const [s,t]=[edge[0],edge[1]];
   if((t.p[0]-s.p[0])*s.z-(t.p[1]-s.p[1])*s.x<0)edge.reverse();
   const first=edge[0].p,last=edge.at(-1).p;
+  bends.push({c,edge,first,last});
+ }
+ for(const [i,run] of runs.entries()){
+  // The end that meets the kerb of a corner, or passes just behind it, runs into that kerb.
+  const meets=(rows,ends)=>{
+    let best=LEAD,k=-1;
+    for(let j=0;j<Math.min(9,rows.length-6);j++)for(const p of ends){const d=distance(rows[j].a,p);if(d<best){best=d;k=j}}
+    return k;
+  };
+  const head=meets(run,bends.map(b=>b.last)),tail=meets([...run].reverse(),bends.map(b=>b.first));
+  let rows=straighten(run.slice(Math.max(0,head),run.length-Math.max(0,tail)),[head>=0,tail>=0]);
+  while(rows.length&&!clearRow(rows[0].a,rows[0].b))rows.shift();
+  while(rows.length&&!clearRow(rows.at(-1).a,rows.at(-1).b))rows.pop();
+  runs[i]=rows;
+ }
+ for(let i=runs.length;i--;)if(runs[i].length<4)runs.splice(i,1);
+ for(const run of runs)for(const q of run)moved.set(place(q.raw),q.mid);
+ for(const {c,edge,first,last} of bends){
   const before=runs.findIndex(r=>distance(r.at(-1).a,first)<LEAD),after=runs.findIndex(r=>distance(r[0].a,last)<LEAD);
   if(before<0&&after<0&&(c.bend||c.roads.some(r=>shouldered(r,...c.c,c.node))))continue;
   const wide=q=>Math.min(c.R-.4,distance(q.a,q.b)),w0=before<0?CURB:wide(runs[before].at(-1)),w1=after<0?CURB:wide(runs[after][0]);
@@ -162,6 +231,17 @@ function outlines(){
 // The same outlines form the low-resolution paving on distant tiles and
 // the mask that keeps grass out of the near geometry.
 export const walks=outlines();
+export const visualRoads=mapped.map(r=>{
+  if(r.k!=='footway')return r;
+  const p=[];let any=false;
+  const put=q=>{const to=moved.get(place(q));if(to)any=true;return to};
+  p.push(put(r.p[0])||r.p[0]);
+  for(let i=1;i<r.p.length;i++){
+    const [x,z]=r.p[i-1],[u,v]=r.p[i],n=Math.ceil(Math.hypot(u-x,v-z));
+    for(let j=1;j<=n;j++){const q=[x+(u-x)*j/n,z+(v-z)*j/n],to=put(q);if(to||j===n)p.push(to||q)}
+  }
+  return any?{...r,p,box:aabb(p)}:r;
+});
 for(const {p} of walks)lay(p,0,WALK);
 for(const r of visualRoads)if(r.w<2)strip(r.p,r.w,+!!r.dirt,WALK);
 
