@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.541',date:'29.12.2026.',title:'Pretinieki ar pilnpiedziņu asfalta līkumos brauc ātrāk',changes:[
+  ['Pretinieki ar pilnpiedziņu',
+   'Pretinieki ar Audi, Subaru un citiem pilnpiedziņas auto asfalta līkumos brauc ātrāk',
+   'Ātros grants līkumos pretinieki retāk izbrauc zālē',
+   'Papildu jaudas vai saķeres viņiem nav']
+ ]},
  {version:'0.540',date:'29.12.2026.',title:'Kas jauns sagrupēts pa dienām',changes:[
   ['Kas jauns pa dienām',
    'Sarakstā “Kas jauns” uzreiz redzi tikai jaunākās dienas izmaiņas',
