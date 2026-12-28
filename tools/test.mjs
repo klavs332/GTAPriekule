@@ -1539,6 +1539,19 @@ test('On the keys a rear-wheel drive car turns about its front axle in a doughnu
     t.diagnostic(what);assert.ok(f<3.5&&f<q*.6,what);
   }
 });
+test('On the keys a tuned rear-wheel drive car holds a long slide on asphalt, and drives off straight when the wheel is let go',t=>{
+  const tune={...stock(),kompresors:true,hibrids:true,lielsprauslas:true,stage2:40};
+  for(const [kind,gear,from] of [['c5',2,55],['c5',2,70],['c5',undefined,65],['m4',2,65],['m4',undefined,65],['bmw',undefined,65],['e39',2,65],['e36',2,65]]){
+    const spec=tuned(specs[kind],tune),c={dir:0,speed:0,slip:0,steer:0,turn:0,spin:0},seen=[];let run=0,best=0;
+    const go=(k,g)=>c.dir+=move(c,.01,{forward:k.includes('w'),back:false,left:k.includes('a'),right:k.includes('d'),hand:k.includes('h'),...(g?{gear:g}:{})},0,0,spec);
+    while(kmh(c)<from)go('w');for(let i=0;i<50;i++)go(i<20?'wd':'dh',gear);
+    // Late by .12 s, he steers in when the tail comes back and out when it goes too far.
+    for(let i=0;i<800;i++){seen.push(-c.slip*57.3);const s=seen[Math.max(0,i-12)];go('w'+(s<25?'d':s>38?'a':''),gear);run=-c.slip>.21&&-c.slip<1.4&&c.speed>4?run+1:0;best=Math.max(best,run)}
+    for(let i=0;i<300;i++)go('w',gear);
+    const what=`${kind} ${gear?'in second':'automatic'} from ${from} km/h: ${(best/100).toFixed(1)} s sideways, ${(Math.abs(c.slip)*57.3).toFixed(0)} degrees after letting go`;
+    t.diagnostic(what);assert.ok(best>350&&Math.abs(c.slip)<.1,what);
+  }
+});
 test('On the keys a rear-wheel drive car goes from one doughnut straight into the other way round, over and over',t=>{
   for(const kind of ['bmw','e91','e46t','e36','e39','e90','m4']){
     const r=rig(kind),{c}=r,cut=specs[kind].engine.limiter.cut;r.run('wd',3);
