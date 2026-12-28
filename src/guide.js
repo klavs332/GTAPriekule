@@ -10,6 +10,7 @@ import {surface,blocked} from './town.js';
 import {winter} from './season.js';
 import {gripOn} from './dynamics.js';
 import {specs} from './specs.js';
+import {onDam} from './dambja-dam.js';
 const STEP=2,HALF=.75,ACROSS=3;
 /** Metres of road that carry arrows: a little more at speed. */
 export const reach=speed=>150+Math.min(45,Math.abs(speed))*1.9;
@@ -95,6 +96,7 @@ export function trialCourse(track,points,next){
 }
 /** Three points across the road at every metre, for the mesh and for the tests. */
 export const ribbon=path=>whole(ribbonBits(path));
+// The dam of Dambja iela has sharper edges than any other street, there the arrows lie 2 cm higher, or its crest would show through them.
 function* ribbonBits(path){
  const height=roadHeight(),many=path.length*ACROSS,pos=new Float32Array(many*3),along=new Float32Array(many*2),index=new (many>65535?Uint32Array:Uint16Array)(Math.max(0,path.length-1)*(ACROSS-1)*6);let q=0;
  for(let i=0;i<path.length;i++){
@@ -102,7 +104,7 @@ function* ribbonBits(path){
   const [x,z,m]=path[i],[ax,az]=path[Math.max(0,i-1)],[bx,bz]=path[Math.min(path.length-1,i+1)],n=Math.hypot(bx-ax,bz-az)||1,dx=(bx-ax)/n,dz=(bz-az)/n;
   for(let j=0;j<ACROSS;j++){
    const side=j-1,u=x-dz*side*HALF,v=z+dx*side*HALF,k=i*ACROSS+j;
-   pos[k*3]=u;pos[k*3+1]=height(u,v)+.05;pos[k*3+2]=v;along[k*2]=m;along[k*2+1]=side;
+   pos[k*3]=u;pos[k*3+1]=height(u,v)+(onDam(u,v)?.07:.05);pos[k*3+2]=v;along[k*2]=m;along[k*2+1]=side;
    if(i&&j){index[q++]=k-ACROSS-1;index[q++]=k-1;index[q++]=k;index[q++]=k-ACROSS-1;index[q++]=k;index[q++]=k-ACROSS}
   }
  }
