@@ -6,6 +6,7 @@ import {town,blocked,closest,surface} from './town.js';
 import {route as oval,trials,tracks,gonka} from './ligo.js';
 import {circuit,launch,firstLap,CLAY} from './vecpils.js';
 import {winter} from './season.js';
+import {localityAt} from './extent.js';
 import {iceLoop,iceWidth,PACKED_ICE} from './gramzda-ice.js';
 import {racers} from './street-racers.js';
 const BEND=1.25; // points for a km/h at a radar after a bend
@@ -14,7 +15,8 @@ const CLEAR=9; // points of straight road that flags want before and behind them
 /** via: points the race passes, in order. length ends a race
  * before the last point, skip starts it that many metres after the first. `radars` are
  * the speed traps of a race: [metres from the start, what a km/h is worth there]. With `laps` the `length` is that of
- * one lap: the road comes back to its start and is driven so many times. With `gravel` it may take the wide gravel roads. */
+ * one lap: the road comes back to its start and is driven so many times. With `gravel` it may take the wide gravel roads,
+ * with `lanes` the narrow lanes of Priekule as well, see raceLanes(). */
 export const plans=[
  {id:'arvids',name:'Dzirnavu līkumi (R)',about:'Vaiņodes, Dzirnavu, Dambja un Aizputes iela',via:[[664.64,187.55],[44.16,-152.61],[-288.93,33.01],[-189.91,-606.6]],skip:82,length:2306},
  {id:'velta',name:'Piecas ielas (R)',about:'Skolas, Galvenā, Parka, Raiņa un Aizputes iela',via:[[-186,-900],[-184.7,-803],[-187,-714],[36,-626],[541,-442],[635,-606],[974,-479],[1111,-830],[782,-869]],skip:0,length:1830},
@@ -80,8 +82,9 @@ export const plans=[
 
 const key=p=>Math.round(p[0]*10)+','+Math.round(p[1]*10);
 const ROUGH=3; // how many times longer a gravel road counts, so that a race takes one only where its points ask for it
+const NARROW=4; // the same for a lane
 /** Junctions and bends of every paved street a race may use, with `gravel` the main gravel roads too, with 'all' every gravel road that is wide enough. */
-function graph(gravel,any){
+function graph(gravel,any,lanes=[]){
  const loose=r=>gravel==='all'?r.k!=='track':gravel&&r.k==='secondary';
  const nodes=new Map(),at=p=>{const k=key(p);if(!nodes.has(k))nodes.set(k,{p,to:[]});return nodes.get(k)};
  for(const r of town.roads){
@@ -94,6 +97,10 @@ function graph(gravel,any){
    const w=gravel==='all'?r.bed||r.w:r.w;
    a.to.push([b,cost,w]);if(!r.one)b.to.push([a,cost,w]);
   }
+ }
+ for(const {p,w} of lanes)for(let i=1;i<p.length;i++){
+  const a=at(p[i-1]),b=at(p[i]),cost=NARROW*Math.hypot(a.p[0]-b.p[0],a.p[1]-b.p[1]);
+  a.to.push([b,cost,w]);b.to.push([a,cost,w]);
  }
  return any?nodes:[...nodes.values()];
 }
@@ -273,11 +280,25 @@ export const vecpilsRoute=(laps=>{
  const lapAt=left=>Math.max(1,Math.min(laps,laps+1-Math.ceil(left/(loop.length*STEP))));
  return {...lay({id:'vecpils',name,about,length,at,dense:all}),laps,lapAt,loose:true,ground:CLAY,solid:true,away:true};
 })(3);
-let rough=null;
+let rough=null,narrow=null;
+/** The lanes of Priekule that a race may take when its points ask for it: {p,w,dirt}, where a car gets through, the yard of
+ * the old station among them. `on` are the bits of street that join the yard to Raiņa iela. The planner has them too. */
+export function raceLanes(){
+ const clear=({p})=>p.every(([x,z],i)=>{
+  if(!i)return true;const [a,b]=p[i-1],n=Math.ceil(Math.hypot(x-a,z-b));
+  for(let k=0;k<=n;k++)if(blocked(a+(x-a)*k/n,b+(z-b)*k/n,1,false,false))return false;return true});
+ const list=town.roads.filter(r=>r.w>=2.4&&(r.w<4.7||r.k==='track')&&!r.one&&!['raceway','airfield'].includes(r.k)&&r.p.every(([x,z])=>x>-2600&&localityAt(x,z)==='Priekule')&&clear(r)).map(({p,w,dirt})=>({p,w,dirt}));
+ for(const {p,w} of yardLanes){
+  list.push({p,w,dirt:false});if(p.length>2)continue;
+  const q=closest(...p[1],true,r=>r.name==='Raiņa iela'),out=[q.x,q.z];
+  list.push({p:[p[1],out],w,dirt:false},...[q.s.a,q.s.b].map(e=>({p:[out,e],w:q.s.r.w,dirt:false,on:true})));
+ }
+ return list.concat({p:[yardGate,yardLanes[0].p[0]],w:yardLanes[0].w,dirt:false});
+}
 /** The route of a plan. On one with `gravel`, `rough` tells for every point of the track whether gravel lies there, see limits() in rivals.js. */
 export function routeOf(plan){
- if(!plan.gravel)return make(plan,nodes);
- const r=make(plan,rough??=graph('all'));let under=null;
+ if(!plan.gravel&&!plan.lanes)return make(plan,nodes);
+ const r=make(plan,plan.lanes?narrow??=graph('all',false,raceLanes()):rough??=graph('all'));let under=null;
  r.gravel=true;Object.defineProperty(r,'rough',{enumerable:true,get:()=>under??=r.track.map(([x,z])=>surface({x,z}).type===1)});return r;
 }
 export const routes=Object.fromEntries(plans.map(p=>[p.id,routeOf(p)]));

@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import {load,furnish} from './segums.mjs';
 console.warn=()=>{};
 const file=new URL('./trases.html',import.meta.url);
-const G=await load(`export {town,surface} from './town.js';export {plans} from './routes.js';export {localityAt} from './extent.js';
+const G=await load(`export {town,surface} from './town.js';export {plans,raceLanes} from './routes.js';export {localityAt} from './extent.js';
  export {events,ladder,rounds} from './career.js';export {raceSpots} from './race-spots.js';export {kindOf,kinds} from './race-kinds.js';
  export {trackOf} from './drift-tracks.js';export {arenas} from './leader.js';`);
 furnish(G);
@@ -15,16 +15,20 @@ const {town,surface}=G,cents=p=>p.map(v=>Math.round(v*100)/100),halves=p=>p.map(
 /** The village or town a point is in, but not Priekule. Paplaka has no sheet of its own in the game. */
 const away=([x,z])=>{const n=G.localityAt(x,z);return n!=='Priekule'?n:x<-2600&&z>-1500&&z<-300?'Paplaka':''};
 const wide=r=>r.w>=4.7&&!['track','raceway','airfield'].includes(r.k); // as routes.js picks them
+/** Where the wheels feel gravel on these points: for each piece, or 1 when it is all the way. */
+const gravel=p=>{const g=p.slice(1).map((b,i)=>+(surface({x:(b[0]+p[i][0])/2,z:(b[1]+p[i][1])/2}).type===1));return g.some(Boolean)?{g:g.every(Boolean)?1:g}:{}};
 const roads=[],small=[];
 for(const r of town.roads){
  if(r.k==='raceway'||r.k==='airfield')continue;
  const place=away(r.p[r.p.length>>1]),name=r.name||'';
  if(!wide(r)){if(r.w>=2.4&&!place)small.push({w:Math.round(r.w*10)/10,d:+!!r.dirt,p:r.p.map(halves)});continue}
- const loose=r.p.slice(1).map((b,i)=>+(surface({x:(b[0]+r.p[i][0])/2,z:(b[1]+r.p[i][1])/2}).type===1));
- roads.push({n:place&&/ iela$/.test(name)?name+', '+place:name,w:r.w,one:+!!r.one,...r.dirt?{d:1}:{},...loose.some(Boolean)?{g:loose.every(Boolean)?1:loose}:{},p:r.p.map(cents)});
+ roads.push({n:place&&/ iela$/.test(name)?name+', '+place:name,w:r.w,one:+!!r.one,...r.dirt?{d:1}:{},...gravel(r.p),p:r.p.map(cents)});
 }
 const houses=town.buildings.filter(b=>b.p&&!away([b.x,b.z])).map(b=>b.p.map(p=>p.map(Math.round)));
-const GEO={roads,small,houses};
+// The lanes a race may take: `lanes` in a plan of routes.js. The yard of the old station is not among the roads, so it is drawn too.
+const lanes=G.raceLanes().map(({p,w,on})=>({w:Math.round(w*10)/10,...gravel(p),...on?{on:1}:{},p:p.map(cents)})),drawn=new Set(town.roads.map(r=>r.p));
+for(const {p,w,on} of G.raceLanes())if(!on&&!drawn.has(p))small.push({w,d:0,p:p.map(halves)});
+const GEO={roads,small,lanes,houses};
 
 const page=fs.readFileSync(file,'utf8'),known=new Function(page.match(/^const SIGN=[\s\S]*?^return \{kinds,drawSign\}\}\)\(\);/m)[0]+';return SIGN.kinds')();
 const round=v=>Math.round(v*10)/10,at=({x,z,dir})=>[round(x),round(z),Math.round(dir*1000)/1000],starts=[];
