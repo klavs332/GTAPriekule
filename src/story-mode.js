@@ -114,6 +114,8 @@ export function storyMode(host){
   get active(){return !!s},
   /** He is choosing his first car. */
   get choosing(){return !!offer},
+  /** The first race is driven in the sunset in which Gatis came to the window. */
+  get hour(){return s?.act===0?19.9:null},
   get talking(){return !!s?.line&&!filming()},
   /** The car stands on its brakes. */
   get held(){return !!s&&s.scene!=='drive'},

@@ -18,7 +18,7 @@ import {career} from './scenes-career.js';
 
 const all=Object.fromEntries([scene00,scene01,scene02,scene03,scene04,scene05,...career].map(s=>[s.id,s]));
 export {all as scenes};
-export const FPS=24,WIDE=16/9;
+export const WIDE=16/9;
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 
 /** The colours of 2005: warm light, cool shadows, fine grain, and a lens that is sharp in one place. */
@@ -145,7 +145,7 @@ export function films(host){
   stage.leave();stages.delete(was.id);if(stage.set.parent)gone.push({stage,at:at0});stage=null;
   tell?.(skipped,was.id);
  }
- const film={lens,FPS,
+ const film={lens,
   get active(){return !!now||pending},get time(){return t},get length(){return now?.length||0},get running(){return running},get hour(){return now?now.hour??10:null},
   /** The picture moves, or it waits for the first tap. */
   get begun(){return !!now&&(running||locked())},
@@ -227,8 +227,8 @@ export function films(host){
    * matrix: of the car, group: the car}, `shape` width by height, `slope` the usual view. Returns the slope of the view to draw.
    */
   paint(cam,{seat,shape,slope}){
-   // 24 pictures a second, until the last moments, which must flow into the game.
-   const s=t>now.length-1.3?t:Math.floor(t*FPS+.001)/FPS,v=now.view(s),m=seat.group.matrixWorld;
+   // Sample the pose and camera on the same audio clock at every refresh. Only the grain runs at 24 Hz.
+   const s=t,v=now.view(s),m=seat.group.matrixWorld;
    if(!at0||m.elements.some((e,i)=>Math.abs(e-at0.elements[i])>1e-4)){at0=m.clone();stage.fix(m)}
    now.pose(s,stage,v);skyTime.hold((now.clouds||0)+(film.sky||0)+s*.2); // hardly any drift: the sun stays on the faces
    const k=v.steady,free=1-k;

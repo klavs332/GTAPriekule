@@ -8,9 +8,25 @@ const paper=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.he
 const lathe=(list,n=26)=>new T.LatheGeometry(list.map(([r,y])=>new T.Vector2(r,y)),n);
 
 /** Half a litre, 24 cm. Its middle is at the origin, the neck looks up. {group,cap,beer} */
-export function bottle(){
+export function bottle({close=false}={}){
  const group=new T.Group(),glass=enamel(0x9a4c14,150,0xe8d7bc),inner=enamel(0x5a2a08,30,0x302010);
  glass.transparent=true;glass.opacity=.80;glass.emissive?.set(0x2a1204);inner.emissive?.set(0x241004);
+ // The window and the bright sky behind the camera reflect in the curved glass.
+ // Keep the reflection in view space like the portrait lights. No extra scene render.
+ if(close){
+  glass.side=T.FrontSide;
+  glass.onBeforeCompile=shader=>{
+   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    vec3 V=normalize(vViewPosition),R=reflect(-V,normal);
+    float edge=pow(1.-clamp(dot(normal,V),0.,1.),3.);
+    float strip=1.-smoothstep(.035,.12,abs(R.x+.58));
+    float light=strip*smoothstep(.15,.55,R.z)*smoothstep(-.4,.15,R.y);
+    float sky=smoothstep(.03,.5,R.y)*(.24+.76*edge);
+    outgoingLight+=vec3(.34,.48,.65)*(sky+.16*edge)+vec3(.62,.42,.26)*light;
+    outgoingLight+=vec3(.085,.028,.004)*max(R.x,0.)*(1.-edge);
+    #include <opaque_fragment>`);
+  };
+ }
  const body=new T.Mesh(lathe([[0,-.120],[.029,-.120],[.0325,-.116],[.0330,-.108],[.0330,.018],[.0318,.034],[.0265,.054],[.0190,.072],[.0150,.088],[.0136,.108],[.0136,.112],[.0152,.114],[.0152,.119],[.0125,.1205],[.0105,.1205],[.0105,.100]]),glass);
  const beer=new T.Mesh(lathe([[0,-.112],[.029,-.110],[.0300,-.100],[.0300,.016],[.0285,.033],[.0235,.053],[.0160,.071],[.0118,.082],[0,.082]],18),inner);
  const label=new T.Mesh(new T.CylinderGeometry(.0334,.0334,.074,30,1,true),enamel(0xffffff,14,0x181818));
