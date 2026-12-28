@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.487',date:'28.12.2026.',title:'DualSense skārienpanelis atver karti un pārvieto tēmekli',changes:[
+  ['DualSense skārienpanelis',
+   'Piespied skārienpaneli, lai atvērtu vai aizvērtu karti. Velc ar pirkstu, lai pārvietotu tēmekli, un ar ✕ izvēlies vietu',
+   'Datorā Chrome vai Edge atver Iestatījumi → Vadība → Spēļu pults un izvēlies Pieslēgt DualSense skārienpaneli']
+ ]},
  {version:'0.486',date:'28.12.2026.',title:'Vājāki Android telefoni uzreiz sāk ar ātro grafiku',changes:[
   ['Lētāki Android telefoni',
    'Spēle uzreiz sākas ar grafiku “Ātra”, tāpēc pirmajā pusminūtē vairs nebremzē un nav jāpārlādējas',
