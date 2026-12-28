@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.532',date:'28.12.2026.',title:'Precīzāki kontrolpunkti Ērika un Andas trasēs',changes:[
+  ['Precīzāki kontrolpunkti',
+   'Ērika trasēs Dzirnavu aplis, Komandantstunda, “Melns un balts” un “Plati un šauri” un Andas trasē “Cauri centram” kontrolpunkti ir salikti no jauna un ceļu rāda precīzāk']
+ ]},
  {version:'0.531',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
