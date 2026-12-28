@@ -1,7 +1,7 @@
 // Moving about in the panels with a gamepad or the keyboard. It works on whatever buttons, lists and
 // boxes the open panel has, so new ones need nothing here.
 // Where to begin, if not at the chosen or the golden button. The top of a long panel stays in view.
-const first={intro:'#introGo',carPick:'[aria-pressed=true]',named:'#nameForm button',menu:'#pauseBar [data-close]',updates:'#updateGo',map:'#legend summary',settings:'#levels [aria-pressed=true],[data-on]:not([data-on=spele]) :is(button,input,summary)',story:'#storyGo',career:'#blacklist [aria-pressed=true],#bossGo,#events button,#toRaces,#others button'};
+const first={intro:'#introGo',studs:'.gold',carPick:'[aria-pressed=true]',named:'#nameForm button',menu:'#pauseBar [data-close]',updates:'#updateGo',map:'#legend summary',settings:'#levels [aria-pressed=true],[data-on]:not([data-on=spele]) :is(button,input,summary)',story:'#storyGo',career:'#blacklist [aria-pressed=true],#bossGo,#events button,#toRaces,#others button'};
 
 // What LB and RB turn over in the other panels: a row of buttons with the chosen one pressed. On the screen of a boss that is
 // the blacklist behind it, so they lead to the next boss. The settings and the start page have their own: host.tab().

@@ -162,7 +162,7 @@ function table(others){
  globalThis.document={createElement:node};
  t.m=G.meeting({$,notify:s=>t.said.push(s),panel:p=>{t.panel=p},paused:()=>t.panel,map:{sketch(){}},metres:n=>n+' m',clock:String,sound:{win(){},detector(){}},free:()=>true,busy:()=>false,car:t.car,carName:k=>k.toUpperCase(),
   net:{id:1,race:o=>t.sent.push(o),when:n=>n,player:id=>others.find(o=>o.id===id),mates:others,others:()=>others,predict:ids=>t.ahead=ids&&[...ids]},
-  depart:c=>t.code=c,homeward:()=>t.back||'',goHome:()=>t.home=true,alone:()=>t.alone=true,
+  studs:()=>t.asked=(t.asked||0)+1,unasked:()=>t.asked=0,depart:c=>t.code=c,homeward:()=>t.back||'',goHome:()=>t.home=true,alone:()=>t.alone=true,
   garage:()=>t.owned,fuel:()=>({level:5,capacity:55,litres:50,cost:83}),fill:k=>{t.filled=k;return {litres:50,cost:83}},preload:k=>t.loaded=k,choose:k=>{t.car.kind=k;return true},
   finished:(r,s)=>t.done=[r.id,s],start:o=>{t.race=o;t.panel='';return ()=>{}},money:()=>t.euros,bet:n=>{const d=Math.max(-t.euros,n);t.euros+=d;return d}});
  t.type=v=>{$('betEuro').value=v;$('betEuro').oninput()};
@@ -292,15 +292,15 @@ test('The ice of Gramzda is offered to everybody in any season, and whoever come
  const ice=G.courses.find(r=>r.id==='gramzda');assert.ok(ice&&G.gridOf(ice).length>=8,'eight places on the ice, in summer too');
  const t=table([]),{m,$}=t,last=()=>t.sent.at(-1),rt=o=>m.hear({t:'rt',no:3,by:2,name:'Anna',r:'gramzda',left:30000,in:[2],...o});
  m.open('gramzda');assert.match($('meetSay').textContent,/ziemā/);assert.equal($('meetDrives').kids.length,4,'any car, or one class');
- $('meetInvite').onclick();assert.deepEqual(last(),{t:'rt',r:'gramzda'});assert.equal(t.panel,'carPick');assert.equal($('carRows').kids.length,4);await $('carRows').kids[0].onclick();
+ $('meetInvite').onclick();assert.deepEqual(last(),{t:'rt',r:'gramzda'});assert.equal(t.panel,'carPick');assert.equal($('carRows').kids.length,4);await $('carRows').kids[0].onclick();assert.equal(t.asked,1,'asked about the tyres');
  // His own call: alone he waits, with somebody he can go at once.
  rt({by:1,name:'Es',in:[1]});assert.ok($('meetGo').disabled);assert.match($('meetText').textContent,/Gaidi citus/);assert.equal(m.enter(),false);
  rt({by:1,name:'Es',in:[1,2]});assert.match($('meetText').textContent,/Sākt tagad/);assert.ok(m.enter());assert.deepEqual(last(),{t:'rt',no:3,go:1});
- $('meetNo').onclick();assert.deepEqual(last(),{t:'rt',no:3,in:0});assert.ok($('meetCall').hidden);
+ $('meetNo').onclick();assert.deepEqual(last(),{t:'rt',no:3,in:0});assert.equal(t.asked,0);assert.ok($('meetCall').hidden);
  // Another one calls: nothing happens before he says yes.
  const n=t.sent.length;rt({no:4});assert.match($('meetTitle').textContent,/^Anna aicina: .*ziemā/);assert.equal(t.sent.length,n);
  rt({no:4,go:'ABCDEFGH',in:undefined});assert.equal(t.code,undefined,'he is not along');
- assert.ok(m.enter());assert.deepEqual(last(),{t:'rt',no:4,in:1});assert.equal($('carRows').kids.length,4);await $('carRows').kids[1].onclick();assert.equal(t.car.kind,'bmw');rt({no:4,in:[2,1]});assert.match($('meetText').textContent,/Tu brauc/);
+ assert.ok(m.enter());assert.deepEqual(last(),{t:'rt',no:4,in:1});assert.equal($('carRows').kids.length,4);await $('carRows').kids[1].onclick();assert.equal(t.car.kind,'bmw');assert.equal(t.asked,1);rt({no:4,in:[2,1]});assert.match($('meetText').textContent,/Tu brauc/);
  m.hear({t:'rt',no:4,go:'ABCDEFGH'});assert.equal(t.code,'ABCDEFGH');
  // With a class: only its cars, and nobody without one gets on. Whoever has not chosen goes in the first that fits.
  const c=table([]),$2=c.$;c.m.open('gramzda');$2('meetDrives').kids[1].onclick();$2('meetInvite').onclick();assert.deepEqual(c.sent.at(-1),{t:'rt',r:'gramzda',drive:'AWD'});assert.match($2('carRows').all,/S4.*BORA/);assert.doesNotMatch($2('carRows').all,/BMW|GOLF/);c.panel='';

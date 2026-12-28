@@ -324,18 +324,18 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
  }
  // The car lent by a lot, {kind,car}. It is never in `s`, so nothing of it is stored and nothing that happens to it stays.
  let loan=null;const at=kind=>loan?.kind===kind?loan.car:s.cars[kind];
- let lent=null,shod={}; // the car that has studs lent for a race on the ice, and what it is then: everything else is read from the car itself
+ let off=null,lent=null,other={}; // the car that goes without its studs, the one that has some lent, and what it is then: everything else is read from the car itself
  const c={state:s,
   store(){since=0;changed=false;kept=true;save(JSON.stringify(s))},
   /** This car, or null for one that takes no part in the career. */
   car:kind=>at(kind)||null,
   spec(kind){const t=c.fitted(kind);return t?worn(tuned(specs[kind],t,t.fuel<=0),t.stavoklis):null},
-  /** The car as it goes now, or as it would with studs: a race on the ice lends them (`lendStuds`). They never become his, and nothing of it is saved. */
-  fitted(kind,studs=lent===kind){
-   const t=at(kind);if(!t||!studs||t.radzes)return t||null;
-   if(Object.getPrototypeOf(shod)!==t)shod=Object.create(t,{radzes:{value:true}});return shod;
+  /** The car as it goes now: for a race he may leave his studded tyres off (`unshod`), and to the ice of E.Z he gets some (`lendStuds`). What is his stays as it is, and nothing of it is saved. */
+  fitted(kind){
+   const t=at(kind),on=lent===kind||off!==kind&&!!t?.radzes;if(!t||on===!!t.radzes)return t||null;
+   if(Object.getPrototypeOf(other)!==t||other.radzes!==on)other=Object.create(t,{radzes:{value:on}});return other;
   },
-  lendStuds(kind){lent=kind||null},
+  unshod(kind){off=kind||null},lendStuds(kind){lent=kind||null},
   /** Colour, rust, neon, height and body kit of this car, as makeCar takes them: no `color` for the factory one, no `neon` without light. */
   look(kind){const t=c.car(kind),p=paintOf(t?.krasa),n=neonOf(t?.neonkrasa);return {...(p?{color:p.color}:{}),...(p?.livery?{livery:p.livery}:{}),...(n?{neon:n.color}:{}),...(t?.augstums?{height:t.augstums}:{}),...(t?.iznesums?{offset:t.iznesums}:{}),...(t&&t.aizmugure!==t.iznesums?{rearOffset:t.aizmugure}:{}),...(t?.diskukrasa?{rimColor:t.diskukrasa}:{}),...(t?.dizains?{rimStyle:t.dizains}:{}),...(t?.diski?{rims:t.diski}:{}),...(t?.buferi?{kit:t.buferi}:{}),rust:(t?.rusa||0)/100}},
   /** Metres on the road. Salt eats three times as fast, but never a car that has been repaired. */

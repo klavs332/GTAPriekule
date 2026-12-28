@@ -84,7 +84,7 @@ export function nudge(n,way){
  * free() may he be asked now, start(o) into the race, finished(route,time) he has come home, busy() something at the car already wants the same key,
  * car, carName(kind), money() in his purse, bet(n) puts n euros into it or takes them out and returns the change}.
  */
-export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,start,busy,car,carName,garage,fuel,fill,preload,choose,money,bet,finished=()=>{},depart=()=>{},homeward=()=>'',goHome=()=>{},alone=()=>{},level=()=>undefined}){
+export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,start,busy,car,carName,garage,fuel,fill,preload,choose,money,bet,finished=()=>{},studs=()=>{},unasked=()=>{},depart=()=>{},homeward=()=>'',goHome=()=>{},alone=()=>{},level=()=>undefined}){
  let dare=null; // a drag of two that is being agreed on: {no,who:{id,name,kind},euro,ask: it is his turn to answer,first: he has asked for it,at}
  let card=null; // the open card of the stake: {who,answer: it is about `dare`}
  let last=STAKE; // euros he has offered before
@@ -142,7 +142,7 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
   $('fillHint').textContent=seats?'Ja piesakās mazāk par '+seats+' spēlētājiem, pārējās vietas aizpilda un vada dators. Var sākt arī viens.':'Brauc tikai īsti spēlētāji. Vajag vismaz divus.';
  }
  /** The cars of his garage with these driven wheels, or all of them. `then` goes on in the one he has chosen. */
- function pickCar(d,then=()=>{}){
+ function pickCar(d,then){
   const cars=d?eligible(d):garage(),choosing={};if(cars.length<2&&cars[0]?.kind===car.kind)return then();
   pickCar.open=choosing;$('carPickFor').textContent='Gramzdas ledus aplis'+(d?' · '+d:'');
   $('carRows').replaceChildren(...cars.map(({kind,spec})=>{
@@ -235,7 +235,7 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
  /** No to the other one, or his own challenge taken back. */
  function refuse(){if(dare){net.race({t:'rq',no:dare.no});dare=null;paint()}}
  /** Not along any more, or no longer waiting for the others. */
- function getOff(){if(waiting)goHome();else if(aboard()){net.race({t:'rt',no:tour.no,in:0});tour=null;paint()}}
+ function getOff(){if(waiting)goHome();else if(aboard()){net.race({t:'rt',no:tour.no,in:0});tour=null;unasked();paint()}}
  let side=null; // who is offered at the moment
  /** The box at the top as it speaks of a drag, or false when it does not. */
  function paintDare(){
@@ -263,16 +263,16 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
  /** Everybody is asked along, whatever their season. */
  function callAll(d=''){
   if(!net.id)return notify('Kopīgajām sacīkstēm vajag savienojumu ar citiem. Izslēdz “Braukt vienam” vai pagaidi brīdi',4200);
-  panel('');if(!aboard()){net.race({t:'rt',r:iceRoute.id,...d&&{drive:d}});pickCar(d)}
+  panel('');if(!aboard()){net.race({t:'rt',r:iceRoute.id,...d&&{drive:d}});pickCar(d,studs)}
  }
  function hearTour(m){
   if(m.wait){tour=null;waiting={here:m.wait[0],want:m.wait[1],at:now()+m.left};return}
   if(m.go){
    if(!aboard())return;
-   // Whoever is still choosing his car has a moment to do so.
+   // Whoever is still at the question about the tyres has a moment to answer.
    const till=now()+12000,d=tour.drive;going=true;
    const leave=async()=>{
-    if(!going)return;if(paused()==='carPick'&&now()<till)return void setTimeout(leave,300);
+    if(!going)return;if(['studs','carPick'].includes(paused())&&now()<till)return void setTimeout(leave,300);
     // He has not chosen, and his car is of another class.
     const o=d&&!eligible(d).some(o=>o.kind===car.kind)&&first(d);if(o&&await preload(o.kind))choose(o.kind);
     depart(m.go);
@@ -283,7 +283,7 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
    if(waiting){waiting=null;notify('Pārējie neatbrauca. Vari braukt pret datoru',4200);return alone()}
    if(m.end==='velak')return notify('Tikko jau aicināji. Pamēģini pēc brīža',3200);
    if(tour?.no!==m.no)return;
-   const mine=aboard();tour=null;if(mine)notify('Šoreiz neviens nepieteicās. Vari braukt pret datoru',4200);return;
+   const mine=aboard();tour=null;if(mine){unasked();notify('Šoreiz neviens nepieteicās. Vari braukt pret datoru',4200)}return;
   }
   const route=courses.find(r=>r.id===m.r);if(!route)return;
   const fresh=tour?.no!==m.no;if(fresh){expand(false);going=false}
@@ -312,7 +312,7 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
   if(waiting)return false;
   if(tour&&!(call&&inside())){
    if(going||aboard()&&(tour.by!==net.id||tour.in.length<2)||!aboard()&&(tour.in.length>=8||tour.drive&&!first(tour.drive)))return false;
-   if(aboard())net.race({t:'rt',no:tour.no,go:1});else{net.race({t:'rt',no:tour.no,in:1});pickCar(tour.drive)}
+   if(aboard())net.race({t:'rt',no:tour.no,go:1});else{net.race({t:'rt',no:tour.no,in:1});pickCar(tour.drive,studs)}
    return true;
   }
   const what=deed();if(!what)return false;
@@ -457,11 +457,11 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
     if(fresh)expand(false);
     call={no:m.no,by:m.by,name:m.name,route,at:now()+m.left,in:m.in,fill:m.fill||0,drive:m.drive,pick:m.pick,kind:m.cars?.[m.in.indexOf(net.id)]};
     if(inside()){
-     prepare(route,car,{ms:3});
+     prepare(route,car,{ms:3});if(fresh&&route===iceRoute)studs();
      if(opening){pending=null;preload(call.kind);showPick()}
     }else closePick();
     if(fresh&&(m.by===net.id||free())&&!paused())sound.detector(1);
-   }else if(m.t==='rx'){if(call?.no!==m.no)return;const mine=inside(),picking=call.pick;call=null;closePick();if(mine&&m.why)notify(picking?'Sacīkstēm vajag vismaz divus braucējus.':'Šoreiz neviens nepieteicās. Pamēģini vēlreiz, kad ir vairāk spēlētāju',4200)}
+   }else if(m.t==='rx'){if(call?.no!==m.no)return;const mine=inside(),picking=call.pick;if(mine&&call.route===iceRoute)unasked();call=null;closePick();if(mine&&m.why)notify(picking?'Sacīkstēm vajag vismaz divus braucējus.':'Šoreiz neviens nepieteicās. Pamēģini vēlreiz, kad ir vairāk spēlētāju',4200)}
    else if(m.t==='rs'){
     if(call?.no===m.no){closePick();call=null}
     const who=dare?.no===m.no?dare.who:null;if(who)dare=null;

@@ -456,7 +456,7 @@ button.live::after{content:"";position:absolute;inset:-12px -8px}
 @media(max-width:660px),(max-height:590px){#call{width:88px;overflow:visible}#call canvas{border-radius:4px}#call b{font-size:11px;left:4px;top:4px;padding:1px 6px}#call span{position:absolute;left:calc(100% + 7px);top:0;width:150px;font-size:12px;padding:6px 8px;border-radius:4px;background:#131110e0}}
 body.filming #tour{display:none}
 @media(prefers-reduced-motion:reduce){#call{animation:none}}
-#introMore{display:flex;gap:8px;margin-top:12px}#introMore button{flex:1;display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;font-weight:600;font-size:15px}#introMore svg{width:22px;height:22px;flex:none}#carRows{margin-bottom:4px}
+#introMore{display:flex;gap:8px;margin-top:12px}#introMore button{flex:1;display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;font-weight:600;font-size:15px}#introMore svg{width:22px;height:22px;flex:none}#carRows{margin-bottom:4px}#studs p{margin:0 0 12px;line-height:1.5;color:#dcdcde}
 #ghostChoice{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:15px;min-height:32px;cursor:pointer}
 #ghostChoice input{width:20px;height:20px;accent-color:var(--gold)}
 /* The plate about the police, made like the one with the street. Its bar is the lower edge. */
