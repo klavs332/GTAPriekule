@@ -896,4 +896,4 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,again=false,
  }
  return s;
 }
-export {pilot,racingLine,limits,tune,bases,body};
+export {pilot,racingLine,limits,tune,bases,body,follow};

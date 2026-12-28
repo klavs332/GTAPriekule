@@ -8,6 +8,8 @@ import {light,medium,pick,calm,plus} from './device.js';
 import {RAIN,falling,lampHeads,nightDeclare,nightUniforms,sky,wetness} from './night.js';
 import {lampPlaces} from './lamp-places.js';
 import {dimensions} from './vehicle-dimensions.js';
+import {aloft} from './jump.js';
+import {HOLLOWS,WADES,wading,wakeCode,wakeUniforms} from './puddles.js';
 
 // The BMW, the Golfs and the Bora have no entry of their own.
 const PLAIN={front:2.2,rear:2.2,half:.88,height:1.42},sizeOf=car=>dimensions[car.kind]??PLAIN;
@@ -44,15 +46,16 @@ ${rings('wetState.x')}float wetNoise(vec2 p){
  vec2 i=floor(p),f=p-i;f*=f*(3.-2.*f);
  return mix(mix(wetHash(i),wetHash(i+vec2(1.,0.)),f.x),mix(wetHash(i+vec2(0.,1.)),wetHash(i+1.),f.x),f.y);
 }
-/** Standing water: long shallow hollows with a ragged edge. */
+/** Standing water: long shallow hollows with a ragged edge. puddleAt() in puddles.js works out the same for the wheels. */
 float wetPool(vec2 p){
  float low=wetNoise(p*.17)*.52+wetNoise(p*.46+19.)*.33+wetNoise(p*1.9)*.15;
- float dried=.13*(1.-nightState[${RAIN}].y); // they shrink towards their middle
+ float dried=${HOLLOWS.dried}*(1.-nightState[${RAIN}].y); // they shrink towards their middle
  ${plus?`// Water creeps into little hollows along the edge, including across painted lines.
  float rim=1.-smoothstep(8.,26.,length(cameraPosition.xz-p));
  if(rim>0.&&abs(low-dried-.60)<.07)low+=(wetNoise(p*8.3)-.5)*.064*rim;`:''}
- return smoothstep(.565+dried,.635+dried,low);
+ return smoothstep(${HOLLOWS.low}+dried,${HOLLOWS.high}+dried,low);
 }
+${WADES?wakeCode+'vec4 wetStir;':''}
 ${light||medium?'':`/** What stands in the way of the ray in the previous picture of the town: colour, and how sure that is. */
 vec4 wetScene(vec3 at,vec3 way,float blur){
  vec4 a=wetMatrix*vec4(at,1.),b=wetMatrix*vec4(way,0.);
@@ -105,6 +108,8 @@ vec3 wetLook(vec3 lit,vec3 at,vec3 up,vec3 air,float film,float pool,float open)
  vec2 rough=(vec2(wetNoise(at.xz*11.),wetNoise(at.zx*11.+37.))-.5)*.6+(vec2(wetNoise(at.xz*31.),wetNoise(at.zx*31.+11.))-.5)*.4${plus?'*(1.-smoothstep(5.,17.,far))':''};
  vec2 bump=rough*mix(.075,.010,pool)*smoothstep(70.,8.,far);
  if(nightState[${RAIN}].z>0.&&far<${pick(9,14,20)}.)bump+=nightState[${RAIN}].z*wetRings(at.xz)*mix(.02,.11,pool)*smoothstep(${pick(9,14,20)}.,${pick(5,8,11)}.,far);
+ ${WADES?`// Behind a wheel the water runs in waves, and where it has been pushed aside it is still troubled.
+ bump+=(wetStir.xy*.30+rough*.22*wetStir.w)*smoothstep(55.,18.,far);`:''}
  ${plus?`// A thin film follows the rough stone. The surface of standing water is
  // level, so only the drops and small ripples break up a deep reflection.
  up=mix(up,vec3(0.,1.,0.),smoothstep(.05,.95,pool));`:''}
@@ -115,6 +120,8 @@ vec3 wetLook(vec3 lit,vec3 at,vec3 up,vec3 air,float film,float pool,float open)
  // An even grey sky, a little darker overhead.
  // fogColor is as the screen shows it, so back to light.
  vec3 shine=pow(air,vec3(linearToOutputTexel(vec4(.25)).r>.3?2.2:1.))*mix(1.,.86,smoothstep(0.,.55,r.y))*open${light||medium?"*.85":""};
+ ${WADES?`// Foam: broken water shows the light of the sky from every side.
+ if(wetStir.w>.02)lit=mix(lit,shine*.36,smoothstep(.30,.85,wetStir.w*(.35+wetNoise(at.xz*41.)*.55+wetNoise(at.zx*13.)*.4))*.42);`:''}
  ${light||medium?'':`if(wetState.z>0.&&far<110.){
   vec4 seen=wetScene(at,r,mix(${plus?'1.65,.12':'2.2,.3'},pool));
   float film_=1.-smoothstep(.3,.95,pool);
@@ -146,13 +153,14 @@ export function soak(material,{film='1.',pool='wetPool(wetSpot.xz)',open='.95',d
  material.customProgramCacheKey=()=>'wet'+film+dark+key;
  material.onBeforeCompile=function(shader,renderer){
   before.call(this,shader,renderer);
-  Object.assign(shader.uniforms,uniforms);
+  Object.assign(shader.uniforms,uniforms,WADES&&wakeUniforms);
   shader.fragmentShader=shader.fragmentShader.replace('void main() {',water+'void main() {\n vec3 wetSpot=cameraPosition-vViewPosition*mat3(viewMatrix);')
-   .replace('#include <lights_lambert_fragment>',`float wetFilm=0.,wetDeep=0.,wetBy=nightState[${RAIN}].y;
+   .replace('#include <lights_lambert_fragment>',`${WADES?'wetStir=vec4(0.);':''}float wetFilm=0.,wetDeep=0.,wetBy=nightState[${RAIN}].y;
    if(wetBy>0.){
    // The film is the first to dry, the puddles stay longer.
    wetFilm=${film};wetDeep=${pool}*wetFilm*smoothstep(0.,.15,wetBy);wetFilm=max(wetFilm*smoothstep(0.,.6,wetBy),wetDeep);
-   diffuseColor.rgb*=mix(1.,mix(${dark},${dark}*.8,wetDeep),wetFilm);
+${WADES?`   if(wakes>0.&&wetDeep>.01){wetStir=wetWake(wetSpot.xz)*vec4(wetDeep);wetDeep*=1.-.9*wetStir.z;}
+`:''}   diffuseColor.rgb*=mix(1.,mix(${dark},${dark}*.8,wetDeep),wetFilm);
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),.35*wetFilm*step(diffuseColor.r-diffuseColor.b,.25));
    }
    #include <lights_lambert_fragment>`)
@@ -257,29 +265,49 @@ function streaks(scene){
  };
 }
 
-/** Drops that burst on the ground around the camera, and the mist that the wheels tear off a wet road. One cloud of points. */
+/** Drops that burst on the ground around the camera, the mist that the wheels tear off a wet road and the water they throw out of a puddle. One cloud of points. */
 function splashes(scene){
- const DROPS=pick(60,160,360),MIST=pick(60,130,220),n=DROPS+MIST;
- const pos=new Float32Array(n*3),look=new Float32Array(n*4),life=new Float32Array(MIST*7),age=new Float32Array(DROPS); // look: size, age 0..1, strength, mist or not
+ const DROPS=pick(60,160,360),MIST=pick(60,130,220),still=DROPS+MIST,WATER=WADES?pick(0,0,320,plus?760:520):0,n=still+WATER;
+ const pos=new Float32Array(n*3),look=new Float32Array(n*4),life=new Float32Array(MIST*7),age=new Float32Array(DROPS); // look: size, age 0..1, strength, 0 drop, 1 mist, 2.. thrown water
  for(let i=0;i<DROPS;i++)age[i]=1+Math.random();
  for(let i=0;i<MIST;i++)life[i*7+3]=2;
+ const flung=new Float32Array(WATER*7); // way x,y,z, age, how long, size, strength
+ for(let i=0;i<WATER;i++)flung[i*7+3]=2;
  const geo=new T.BufferGeometry();
  const P=new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage),L=new T.BufferAttribute(look,4).setUsage(T.DynamicDrawUsage);
  geo.setAttribute('position',P);geo.setAttribute('look',L);
+ const V=WATER?new T.BufferAttribute(new Float32Array(n*3),3).setUsage(T.DynamicDrawUsage):null;if(V)geo.setAttribute('way',V); // m/s, thrown water is drawn out along it
  const size={value:700};
  const points=new T.Points(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{size,...nightUniforms},
-  vertexShader:nightDeclare+`attribute vec4 look;uniform float size;varying vec4 tint;varying vec2 kind;
+  vertexShader:nightDeclare+`attribute vec4 look;${WADES?'attribute vec3 way;varying vec3 drawn;':''}uniform float size;varying vec4 tint;varying vec2 kind;
   void main(){
    vec4 p=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(look.x*size/max(.3,-p.z),220.);
    float night=nightState[0].x;vec3 c=mix(vec3(.62,.66,.70),vec3(.05,.058,.07),night);
    if(night>0.)c+=lampsAt(position)*vec3(1.,.64,.32)*.75+min(headlights(position)*.5,1.2)*vec3(1.,.94,.82);
+   ${WADES?`// Water is clear: it shows a little of the grey sky and lets the rest through. White and dense it would be snow.
+   if(look.w>1.1){
+    c*=look.w>1.5?.60:.50;
+    vec2 to=(viewMatrix*vec4(way,0.)).xy;float fast=length(to),long_=min(.42,fast*.034)*step(1.5,look.w);
+    drawn=vec3(fast>.01?to/fast:vec2(1.,0.),(look.x+long_)/max(.01,look.x));gl_PointSize=min(gl_PointSize*drawn.z,260.);
+   }`:''}
    tint=vec4(c,look.z);kind=look.yw;
    if(look.z<=0.)gl_Position=vec4(2.,2.,2.,1.);
   }`,
-  fragmentShader:`varying vec4 tint;varying vec2 kind;
+  fragmentShader:`varying vec4 tint;varying vec2 kind;${WADES?'varying vec3 drawn;':''}
   void main(){
    vec2 q=gl_PointCoord*2.-1.;float d=length(q),a;
-   if(kind.y>.5)a=pow(max(0.,1.-d),1.6);
+   ${WADES?`if(kind.y>1.5){
+    // A handful of water: threads along its way that tear into fine drops as it flies.
+    float seed=kind.y*77.;vec2 u=vec2(q.x,-q.y);u=vec2(dot(u,drawn.xy),dot(u,vec2(-drawn.y,drawn.x)))*drawn.z;a=0.;
+    for(int i=0;i<${pick(0,0,10,plus?16:13)};i++){
+     float k=float(i),s=fract(sin(seed+k*12.9)*43.7),h=(drawn.z-1.)*(.25+.75*s)*(1.-.55*kind.x);
+     vec2 o=vec2(sin(seed+k*2.4),cos(seed*1.7+k*3.9))*(.30+.45*kind.x)*(.4+s);
+     float r=.022+.060*s*s*s,x=max(0.,abs(u.x-o.x)-h);
+     a+=smoothstep(r,r*.2,length(vec2(x,u.y-o.y)))*(.30+.55*s)*(1.-.6*smoothstep(0.,h+.01,abs(u.x-o.x)));
+    }
+    // The thin sheet between them, close to the wheel only.
+    a=min(.85,a)+.16*(1.-kind.x)*exp(-u.y*u.y*5.)*pow(max(0.,1.-d),.8);
+   }else `:''}if(kind.y>.5)a=pow(max(0.,1.-d),1.6);
    else{
     // A little crown: it opens upwards from the ground, a few beads fly off its rim.
     float t=kind.x,y=-q.y;vec2 o=vec2(q.x,(y+.55)*1.5);float r=length(o),rim=.20+.62*t;
@@ -304,8 +332,61 @@ function splashes(scene){
    life[k+3]=0;life[k+4]=.45+.5*Math.random();life[k+5]=.35+.3*Math.random();life[k+6]=Math.min(.34,.10+(v-5)*.013);
   }
  }
+
+ // ---- water out of the puddles: the faster, the more of it, and the further it flies ----
+ const RATE=pick(0,0,1,plus?2.1:1.5),LANDS=pick(0,0,0,plus?.6:.35);let last=0,debt=0,pace=0,flying=false;
+ // The highest and the furthest drops at 0, 30, 60 and 90 km/h, m/s: .10, .16 and .23 m up, .4, 1.1 and 1.6 m to the side.
+ const UP=[.3,1.17,1.62,2.01],SIDE=[.2,1.7,3.69,4.64],reach=(v,list)=>{const k=Math.min(2.999,v*3.6/30),i=k|0;return list[i]+(list[i+1]-list[i])*(k-i)};
+ function splash(x,z,side,car,deep,rear){
+  const v=Math.abs(car.speed);if(v<1.5)return;
+  // The front wheels have already pushed most of it away.
+  debt=Math.min(24*RATE,debt+pace*RATE*deep*(rear?.3:1)*Math.min(700,v*v+v*2));
+  const f=Math.sin(car.dir),g=-Math.cos(car.dir),y=debt>=1?ground(x,z)+.04:0;
+  for(;debt>=1;debt--){
+   const k=last*7,o=(still+last)*3,l=(still+last)*4,far=Math.random(),fine=Math.random()<.22,out=side*reach(v,SIDE)*(.28+.72*far),along=car.speed*(.18+.3*Math.random()),back=(Math.random()-.5)*.5;last=(last+1)%WATER;
+   pos[o]=x+f*back-g*side*.12;pos[o+1]=y;pos[o+2]=z+g*back+f*side*.12;
+   flung[k]=f*along-g*out;flung[k+1]=reach(v,UP)*(.3+.7*Math.random());
+   flung[k+2]=g*along+f*out;
+   flung[k+3]=0;flung[k+4]=fine?.5+.4*Math.random():1.3;flung[k+5]=(fine?.34:.16+.20*Math.random())*Math.min(1.1,.6+v*.02);flung[k+6]=fine?Math.min(.13,.04+v*.004):Math.min(.85,.35+v*.03);
+   look[l]=0;look[l+2]=0;look[l+3]=fine?1.25:2+Math.random()*.99;flying=true;
+  }
+ }
+ function fly(dt){
+  if(!flying)return;
+  flying=false;const drag=Math.exp(-dt*.9);
+  for(let i=0;i<WATER;i++){
+   const k=i*7,o=(still+i)*3,l=(still+i)*4;if(!(flung[k+3]<1))continue;
+   flung[k+3]+=dt/flung[k+4];const t=flung[k+3];
+   // A drop that has come down: a little crown where it fell.
+   if(LANDS&&look[l+3]===0){if(t>=1){flung[k+3]=2;look[l+2]=0}else{look[l+1]=t;flying=true}continue}
+   flung[k]*=drag;flung[k+2]*=drag;flung[k+1]-=9.8*dt;
+   pos[o]+=flung[k]*dt;pos[o+1]+=flung[k+1]*dt;pos[o+2]+=flung[k+2]*dt;
+   // Back on the ground it is only water on a wet road again.
+   if(t>=1||flung[k+1]<0&&pos[o+1]<ground(pos[o],pos[o+2])){
+    if(t<1&&look[l+3]>1.5&&Math.random()<LANDS){const s=look[l]=.10+.12*Math.random();pos[o+1]=ground(pos[o],pos[o+2])+.02+s*.3;flung[k+3]=0;flung[k+4]=.2+.1*Math.random();look[l+1]=look[l+3]=0;look[l+2]=.45;flying=true}
+    else{flung[k+3]=2;look[l+2]=0}
+    continue;
+   }
+   V.array[o]=flung[k];V.array[o+1]=flung[k+1];V.array[o+2]=flung[k+2];
+   look[l]=flung[k+5]*(1+1.1*t);look[l+1]=t;look[l+2]=flung[k+6]*Math.min(1,.3+t*8)*(1-t*t);flying=true;
+  }
+ }
+ const NEAR=pick(0,0,900,plus?2000:1400),wade=WADES?wading(splash):null,through=[],mine={id:'me',car:null,size:null,mine:true,waves:true},theirs=Array.from({length:3},()=>({id:0,car:null,size:null,mine:false,waves:false}));
+ function puddles(dt,camera,car,others,shown){
+  through.length=0;pace=Math.min(dt,.05);
+  if(shown&&wetness()>0){
+   if(!aloft(car)?.flying){mine.car=car;mine.size=sizeOf(car);through.push(mine)}
+   for(let i=0;i<others.length&&through.length<=3;i++){
+    const o=others[i],near=(o.x-camera.position.x)**2+(o.z-camera.position.z)**2;
+    if(o.ghost||near>3600)continue;
+    const t=theirs[through.length-1]??theirs[2];t.id=o.id;t.car=o;t.size=sizeOf(o);t.waves=near<NEAR;through.push(t);
+   }
+  }
+  wade(dt,wetness(),through);fly(dt);
+ }
  return (dt,camera,height,car,others,shown)=>{
-  if(!(points.visible=wetness()>.05||falling()>0))return;
+  if(!(points.visible=wetness()>.05||falling()>0)){if(wakeUniforms.wakes.value)wade(dt,0,[]);return}
+  if(wade)puddles(dt,camera,car,others,shown);
   size.value=height*.5*camera.projectionMatrix.elements[5];
   camera.getWorldDirection(ahead);const flat=Math.hypot(ahead.x,ahead.z)||1,fx=ahead.x/flat,fz=ahead.z/flat;
   for(let i=0;i<DROPS;i++){
@@ -327,6 +408,11 @@ function splashes(scene){
    pos[o]+=life[k]*dt;pos[o+1]+=life[k+1]*dt;pos[o+2]+=life[k+2]*dt;
    look[l]=life[k+5]*(1+2.4*t);look[l+1]=t;look[l+2]=life[k+6]*Math.min(1,t*9)*(1-t);look[l+3]=1;
   }
+  // Most of the time no water flies. Then its part is neither sent to the graphics card nor drawn.
+  geo.setDrawRange(0,flying?n:still);
+  P.clearUpdateRanges();L.clearUpdateRanges();
+  if(!flying){P.addUpdateRange(0,still*3);L.addUpdateRange(0,still*4)}
+  if(flying){V.clearUpdateRanges();V.addUpdateRange(still*3,WATER*3);V.needsUpdate=true}
   P.needsUpdate=L.needsUpdate=true;
  };
 }

@@ -36,8 +36,9 @@ export const CHAT={length:160,keep:40,age:3600000,each:5,address:20};
 /** Races of the players (src/together.js), in milliseconds: how long others may join, from the start signal to green, for those behind the first one home, and at most.
  * `ask`: how long somebody may think about a stake in a drag, `again`: how long he has peace from the same player after a no,
  * `close`: how long after the first finish of a drag the other one's time may still be on its way here.
- * `tour`: how long everybody in the game may come along to a race in another season, `travel`: how long those are waited for whose page is loading, `ready`: from the last one there to the start signal. */
-export const MEET={gather:20000,tour:30000,travel:90000,ready:4000,pick:15000,ask:30000,again:30000,close:600,count:5000,late:60000,most:900000};
+ * `tour`: how long everybody in the game may come along to a race in another season, `travel`: how long those are waited for whose page is loading, `ready`: from the last one there to the start signal.
+ * `silent`: how long nothing is heard of the drivers of the computer until another page drives them. */
+export const MEET={gather:20000,tour:30000,travel:90000,ready:4000,pick:15000,ask:30000,again:30000,close:600,count:5000,late:60000,most:900000,silent:3000};
 /** The races for which people come from another season, by the id of the course, and the name of their room. */
 const TOURS={gramzda:'Gramzdas ledus aplis'};
 const TOP=20,SHOWN=100,BODY=4096,PLAYERS=5000,POSTS=30;
@@ -809,7 +810,7 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,t
   // `in`: number of the player -> {c,name,kind,time}, the time undefined on the way and null when he has given up.
   let races=1;
   const calling=g=>({t:'rn',no:g.no,by:g.by,name:g.in.get(g.by).name,r:g.r,
-    ...g.drive&&{drive:g.drive},...g.picking&&{pick:true,cars:[...g.in.values()].map(p=>p.kind)},left:Math.max(0,Math.round(g.at-performance.now())),in:[...g.in.keys()]});
+    ...g.fill&&{fill:g.fill},...g.drive&&{drive:g.drive},...g.picking&&{pick:true,cars:[...g.in.values()].map(p=>p.kind)},left:Math.max(0,Math.round(g.at-performance.now())),in:[...g.in.keys()]});
   const those=(g,m,except)=>{const data=frame(JSON.stringify(m));for(const p of g.in.values())if(p.c!==except&&p.c.room===g.room)write(p.c,data)};
   // A race in another season (`TOURS`, the client's half is `tour` in src/together.js). It is offered to everyone who plays, whatever their season,
   // or in a room to that room alone. Whoever comes along gets the code of a new winter room, loads the page there, and when all have arrived they start.
@@ -861,14 +862,47 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,t
     else if(m.go===1&&g.by===c.id&&g.in.size>1)depart(g);
   }
   const enlist=(g,c,kind=c.kind)=>{if(c.asked)settle(c.asked,'aiznemts');c.meet=g;g.in.set(c.id,{c,name:c.name,kind,time:undefined})};
+  // Drivers of the computer: `g.fill` cars there are to be, and where fewer people come `g.bots` take the places, number -> their time. One page drives
+  // them, `g.wheel` (src/group-bots.js), and the server passes on what it says. When that page is gone or silent another one goes on with them.
+  const least=g=>g.fill?1:2;
+  function drive(g,c){g.wheel=c;g.fed=Math.max(g.start,performance.now())}
+  function hand(g){
+    const free=[...g.in.values()].filter(p=>p.c!==g.wheel&&p.time!==null&&p.c.room===g.room),next=free.find(p=>p.time===undefined)||free[0];
+    if(next){drive(g,next.c);return those(g,{t:'rb',no:g.no,wheel:next.c.id})}
+    // Nobody is there to see them.
+    if(!g.in.has(g.wheel.id)||g.in.get(g.wheel.id).time===null||g.wheel.room!==g.room)retire(g);
+  }
+  function retire(g){for(const [id,time] of g.bots||[])if(time===undefined)g.bots.set(id,null)}
+  function steer(g,m){
+    const {bots}=g,now=performance.now();g.fed=Math.max(g.fed,now);
+    if(Array.isArray(m.cars)&&!g.cars&&m.cars.length===bots.size&&m.cars.every(o=>Array.isArray(o)&&KINDS.has(o[1])&&(!g.drive||raceCar(o[1],g.drive))&&/^#[0-9a-f]{6}$/.test(o[2]))){
+      g.cars=m.cars.map(([name,kind,color])=>[cleanName(name),kind,color]);
+      return those(g,{t:'rb',no:g.no,cars:g.cars},g.wheel);
+    }
+    if(Array.isArray(m.p)&&m.p.length<=bots.size){
+      const p=[];
+      for(const o of m.p){
+        const pose=Array.isArray(o)&&bots.has(o[0])&&cleanPose(o.slice(1,8));if(!pose||!Number.isInteger(o[8])||o[8]<0||o[8]>20000)return;
+        p.push([o[0],...pose,o[8],+(o[9]===1)]);
+      }
+      const n=now-started,at=Number.isFinite(m.at)?m.at+(g.wheel.clock??=quickest())(n-m.at,n):n,data=frame(JSON.stringify({t:'rb',no:g.no,n:Math.round(at),p}));
+      for(const q of g.in.values())if(q.c!==g.wheel&&q.c.room===g.room&&q.c.socket.writableLength<LIMIT.late)write(q.c,data);
+    }
+    if(Array.isArray(m.f)&&bots.has(m.f[0])&&bots.get(m.f[0])===undefined&&Number.isFinite(m.f[1])){
+      const since=(now-g.start)/1000;if(since<1||m.f[1]<=0)return;
+      bots.set(m.f[0],round(Math.min(since,Math.max(since-2,m.f[1])),100));standings(g);
+    }
+  }
   /** Who has won a drag of two and with it the stake, 0 for nobody. */
   function winner(g){
     if(g.won!==undefined)return g.won;
     const [a,b]=[...g.in].map(([id,p])=>[p.time??Infinity,id]).sort((a,b)=>a[0]-b[0]);return a[0]===b[0]?0:a[1];
   }
   function standings(g){
-    const end=[...g.in.values()].every(p=>p.time!==undefined);
-    those(g,{t:'rr',no:g.no,end,...(g.to&&end?{w:winner(g)}:{}),in:[...g.in].map(([id,p])=>[id,p.name,p.time===undefined?'on':p.time])});
+    // They do not drive on for nobody.
+    if(g.bots&&[...g.in.values()].every(p=>p.time===null))retire(g);
+    const end=[...g.in.values()].every(p=>p.time!==undefined)&&[...g.bots?.values()||[]].every(t=>t!==undefined);
+    those(g,{t:'rr',no:g.no,end,...(g.to&&end?{w:winner(g)}:{}),in:[...[...g.in].map(([id,p])=>[id,p.name,p.time]),...[...g.bots||[]].map(([id,time],i)=>[id,g.cars?.[i][0]||'Dators',time])].map(([id,name,time])=>[id,name,time===undefined?'on':time])});
     if(end)g.room.runs.delete(g);
   }
   // One player challenges another to a drag: such a race has `to`, waits in `room.asks` for an answer and concerns nobody else.
@@ -894,16 +928,17 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,t
   }
   function begin(g){
     // Everyone gets the whole garage window, even the last person to join.
-    if(g.drive&&!g.picking&&g.in.size>=2){
+    if(g.drive&&!g.picking&&g.in.size>=least(g)){
       g.picking=true;g.at=performance.now()+(meet.pick??MEET.pick);
       return all(g.room,calling(g));
     }
     if(g.room.meet===g)g.room.meet=null;
-    if(g.in.size<2){for(const p of g.in.values())p.c.meet=null;return all(g.room,{t:'rx',no:g.no,why:'viens'})}
+    if(g.in.size<least(g)){for(const p of g.in.values())p.c.meet=null;return all(g.room,{t:'rx',no:g.no,why:'viens'})}
     g.start=performance.now()+meet.count;g.end=g.start+meet.most;(g.room.runs??=new Set()).add(g);
+    if(g.fill>g.in.size){g.bots=new Map(Array.from({length:g.fill-g.in.size},()=>[nextId++,undefined]));drive(g,(g.in.get(g.by)||[...g.in.values()][0]).c)}
     // The places on the grid are drawn by lot.
     const order=[...g.in];for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
-    (g.to?m=>those(g,m):m=>all(g.room,m))({t:'rs',no:g.no,r:g.r,...g.drive&&{drive:g.drive},...(g.to?{e:g.euro}:{}),left:meet.count,n:Math.round(g.start-started),in:order.map(([id,p])=>[id,p.name,p.kind])});
+    (g.to?m=>those(g,m):m=>all(g.room,m))({t:'rs',no:g.no,r:g.r,...g.drive&&{drive:g.drive},...(g.to?{e:g.euro}:{}),left:meet.count,n:Math.round(g.start-started),...g.bots&&{bots:[...g.bots.keys()],wheel:g.wheel.id},in:order.map(([id,p])=>[id,p.name,p.kind])});
   }
   /** He does not come along, or has given up. */
   function drop(c,time=null){
@@ -912,11 +947,12 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,t
       g.in.get(c.id).time=time;
       // Whoever gives up a drag has lost it, and it is over. Before the green light it has not been one.
       if(g.to&&time===null)for(const [id,p] of g.in)if(p.time===undefined){p.time=null;p.c.meet=null;g.won=performance.now()<g.start?0:id}
+      if(g.bots&&g.wheel===c&&time===null)hand(g);
       return standings(g);
     }
     if(g.to)return settle(g,'');
     g.in.delete(c.id);
-    if(g.picking&&g.in.size<2)return begin(g);
+    if(g.picking&&g.in.size&&g.in.size<least(g))return begin(g);
     if(!g.in.size){g.room.meet=null;return all(g.room,{t:'rx',no:g.no})}
     if(g.by===c.id)g.by=g.in.keys().next().value;
     all(g.room,calling(g));
@@ -944,15 +980,18 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,t
         if(!room.meet.drive&&!circuit)return racing(c,{t:'rj',no:room.meet.no});
         return send(c,calling(room.meet));
       }
-      const next=room.meet={no:races++,room,r:m.r,drive:circuit?m.drive:null,by:c.id,at:now+meet.gather,start:0,end:0,in:new Map()};
+      const next=room.meet={no:races++,room,r:m.r,fill:Number.isInteger(m.fill)&&m.fill>1&&m.fill<=LIMIT.grid?m.fill:0,drive:circuit?m.drive:null,by:c.id,at:now+meet.gather,start:0,end:0,in:new Map()};
       enlist(next,c,circuit?m.kind:c.kind);all(room,calling(next));
     }else if(m.t==='rj'){
       const next=room.meet;
       if(g||!next||next.no!==m.no||next.picking||now>=next.at||next.in.size>=LIMIT.grid)return;
       if(next.drive&&!raceCar(m.kind,next.drive))return;
       enlist(next,c,next.drive?m.kind:c.kind);all(room,calling(next));
+    }else if(m.t==='rb'){
+      // Whoever is home already still drives them.
+      for(const run of room.runs||[])if(run.no===m.no&&run.bots&&run.wheel===c)steer(run,m);
     }else if(!g||g.no!==m.no)return;
-    else if(m.t==='rg'){if(!g.start&&!g.picking&&g.by===c.id&&g.in.size>1)begin(g)}
+    else if(m.t==='rg'){if(!g.start&&!g.picking&&g.by===c.id&&g.in.size>=least(g))begin(g)}
     else if(m.t==='rv'){
       if(!g.picking||g.start||now>=g.at||!raceCar(m.kind,g.drive))return;
       g.in.get(c.id).kind=m.kind;
@@ -969,6 +1008,7 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,t
   function leave(c){
     const room=c.room;if(!room)return;
     c.room=null;room.players.delete(c.id);room.empty=Date.now();if(c.asked)settle(c.asked,'');drop(c);alight(c);
+    for(const g of room.runs||[])if(g.bots&&g.wheel===c){hand(g);standings(g)}
     all(room,{t:'-',id:c.id,host:hostOf(room)});if(room.tour?.until&&room.players.size)gather(room);
   }
   function refuse(c,why){send(c,{t:'no',why});c.socket.end(frame(Buffer.alloc(0),8))}
@@ -1106,7 +1146,8 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,t
       if(room.tour?.until&&performance.now()>=room.tour.until)gather(room);
       if(room.meet&&performance.now()>=room.meet.at)begin(room.meet);
       for(const g of room.asks||[])if(performance.now()>=g.at)settle(g,'laiks');
-      for(const g of room.runs||[])if(performance.now()>=g.end){for(const p of g.in.values())if(p.time===undefined){p.time=null;if(p.c.meet===g)p.c.meet=null}standings(g)}
+      for(const g of room.runs||[])if(performance.now()>=g.end){for(const p of g.in.values())if(p.time===undefined){p.time=null;if(p.c.meet===g)p.c.meet=null}retire(g);standings(g)}
+      for(const g of room.runs||[])if(g.bots&&performance.now()-g.fed>(meet.silent??MEET.silent)){g.fed=performance.now();hand(g)}
       if(room.players.size<2)continue;
       const p=[];
       for(const c of room.players.values())if(c.fresh&&c.pose){p.push([c.id,...c.pose,Math.max(0,Math.round(n-c.when))]);c.fresh=false}

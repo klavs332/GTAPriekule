@@ -5,6 +5,25 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.501',date:'28.12.2026.',title:'Kamera nostājas tur, kur rāda pults labā svira un vēl 1 jaunums',changes:[
+  ['Kamera ar labo sviru',
+   'Kamera nostājas tur, kur rāda pults labā svira: uz augšu redzi auto no priekšas, uz sāniem no sāna, uz leju ir parastais skats',
+   'Atlaižot sviru, kamera atgriežas aiz auto'],
+  ['Datora braucēji kopīgajās sacīkstēs',
+   'Pirms aicinājuma izvēlies, cik auto brauks kopā: 4, 6 vai 8. Ja spēlētāju ir mazāk, pārējos vada dators',
+   'Var sākt arī viens, ja neviens cits nepiesakās',
+   'Datora auto ir tikpat ātri kā aicinātāja auto']
+ ],tip:'apstājies un pagriez labo sviru pa apli, lai apietu apkārt savam auto. spied L un izvēlies “Kopīgās sacīkstes”.'},
+ {version:'0.500',date:'28.12.2026.',title:'Peļķes šļakstās un skan',changes:[
+  ['Peļķes šļakstās',
+   'Ar Parasto, Ultra un Ultra+ grafiku aiz riteņiem paliek viļņi un ūdens šļācas uz sāniem',
+   'Izbraucot cauri peļķei, klusi dzirdams šļāciens',
+   'Ultra un Ultra+ grafikā ūdens ir vairāk un viļņi ir smalkāki']
+ ],tip:'lietū izbrauc cauri peļķei lēnām un tad ātri.'},
+ {version:'0.499',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.498',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
