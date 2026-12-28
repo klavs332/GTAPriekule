@@ -7,6 +7,7 @@ import {H} from './height.js';
 import {winter,festive} from './season.js';
 import {crowds,countAhead} from './crowds.js';
 import {basic,pick,light,poor,thrifty,plus} from './device.js';
+import {levelOf} from './picture-level.js';
 import {RAIN} from './gloom.js';
 import {sight} from './haze.js';
 import {gusts,windTime,blow} from './wind.js';
@@ -382,7 +383,8 @@ function plateMaterial(target){
    .replace('#include <map_fragment>',`${grain}
     float other=fract(grain*7.+.31);
     vec2 to=other<turn.z?sides.zw:sides.xy,gx=dFdx(sides.xy),gy=dFdy(sides.xy);
-    vec4 t=textureGrad(map,to,gx*.8,gy*.8),d=textureGrad(second,to,gx*.8,gy*.8);
+    ${poor?`float level=${levelOf('map','gx*.8','gy*.8')};
+    vec4 t=textureLod(map,to,level),d=textureLod(second,to,level);`:'vec4 t=textureGrad(map,to,gx*.8,gy*.8),d=textureGrad(second,to,gx*.8,gy*.8);'}
     // Samples beyond the edge would see the neighbouring picture as a thin line above the tree.
     float a=t.a*(1.-smoothstep(.945,.975,vMapUv.y))*step(abs(vMapUv.x-.5),.499);vec2 at=sides.xy*${TILE*GRID}.;
     t.rgb/=max(t.a,.02);d/=max(t.a,.02);
@@ -415,13 +417,13 @@ function grove(trees,trunks){
   const kindOf=new Uint8Array(trees.length);
   const key = (i,j) => i * 1000 + j;
   const matrix = new THREE.Matrix4(), scale = new THREE.Vector3();
-  // On a phone a tree only needs an editable matrix after an impact. Keep the
-  // original transforms and tints together instead of a Matrix4 and Color per tree.
-  const packed=light?new Float32Array(trees.length*19):null,shade=new THREE.Color();
+  // A tree only needs an editable matrix after an impact. Keep the original transforms and tints together instead of
+  // a Matrix4 and Color per tree: the browser looks at every object each time it cleans up its memory, and there are 113 thousand trees.
+  const packed=new Float32Array(trees.length*19),shade=new THREE.Color();
   const dirty=new Set(),fall=new THREE.Matrix4(),axis=new THREE.Vector3();
   function pose(angle,dx,dz,shift,lift){
     const tree=this.tree;
-    if(packed)tree.matrix??=new THREE.Matrix4().fromArray(packed,tree.at);
+    tree.matrix??=new THREE.Matrix4().fromArray(packed,tree.at);
     if(angle===0)tree.matrix.copy(tree.home||tree.matrix); // felled, but it has not begun to lean yet
     else{
       tree.home??=tree.matrix.clone();
@@ -482,15 +484,15 @@ function grove(trees,trunks){
     matrix.makeRotationY(random()*TAU).scale(scale.set(width,height,width*(.82+.31*random())));
     matrix.setPosition(x,H(x,z)-.06,z);
     const early=random()<.012&&type%8<6;
-    const hue=random(),value=random(),silver=random(),tint=packed?shade:new THREE.Color();
+    const hue=random(),value=random(),silver=random(),tint=shade;
     // Every tree has a tone of its own: some are yellower, some deeper, some already turn in August.
     const bare=festive&&twigs[kinds[type].leaf],[red,green,blue]=bare||summer[kinds[type].leaf],warm=(early?.55:0)+(hue-.42)*(kinds[type].cone||kinds[type].bare?.14:.30),deep=.80+.34*value;
     if(bare)tint.setRGB(red*deep*(1+.08*hue),green*deep,blue*deep*(1-.10*hue+.06*silver)); // always more red than green, by that the shaders know them
     else if(winter)tint.setRGB(red*.8,green*.8,blue*.9);
     else tint.setRGB(red*deep*(1+warm),green*deep*(1+warm*.10),blue*deep*(1+.35*silver-.55*warm));
     const at=index*19;
-    const tree=packed?{x,z,type,at}:{x,z,type,matrix:matrix.clone(),tint};
-    if(packed){matrix.toArray(packed,at);tint.toArray(packed,at+16)}
+    const tree={x,z,type,at,packed};
+    matrix.toArray(packed,at);tint.toArray(packed,at+16);
     const {cells}=groupOf(type);
     if(!cells.has(id))cells.set(id,[]);
     cells.get(id).push(tree);
@@ -506,7 +508,7 @@ export function treesAhead(trees,trunks){
 }
 export function vegetation(scene, trees, trunks, renderer=null, simple=null, plan=grove(trees,trunks)) {
   const {groups,groupOf,cellSize,key,packed,dirty,matrix}=plan;
-  const batches=[],halves=[],room=plan.room?plan.room():crowds(trees,plan.kindOf,variants);
+  const batches=[],halves=[],sizes=[],room=plan.room?plan.room():crowds(trees,plan.kindOf,variants);
   // The last level is gone at its reach.
   const limits=simple?[135]:ends;
   // The largest view with trees since the last update is what the player sees, not a reflection or a mirror.
@@ -541,7 +543,9 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null, pla
     if(long>.1){group.dx=-m[8]/long;group.dz=-m[10]/long}
     group.x=m[12]-group.dx*BACK;group.z=m[14]-group.dz*BACK;
   }
-  function add(mesh){
+  const slots=new Uint8Array(variants*limits.length); // which list holds a type at a level
+  /** A list for `types`, which all belong to one group. */
+  function add(mesh,lod,types){
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*3),3);
     mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
@@ -550,12 +554,13 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null, pla
     mesh.upTo=new Int32Array(RANKS); // how many there are up to each wedge
     if(!simple){mesh.onBeforeRender=before;mesh.onAfterRender=after}
     scene.add(mesh);
-    mesh.group=groupOf(batches.length%variants);mesh.group.meshes.push(mesh);mesh.at=batches.length;batches.push(mesh);
+    for(const type of types)slots[type+variants*lod]=batches.length;
+    mesh.group=groupOf(types[0]);mesh.group.meshes.push(mesh);mesh.at=batches.length;batches.push(mesh);
   }
   if(simple){
     kinds.forEach((kind,type)=>{
       const {geometry,material}=simple(kind);
-      add(new THREE.InstancedMesh(geometry,material,room(type,limits[0]+BLEND/2+SPARE)));
+      add(new THREE.InstancedMesh(geometry,material,room(type,limits[0]+BLEND/2+SPARE)),0,[type]);
     });
   }else{
     const leaves=leafAtlas(),bark=barkPictures();
@@ -570,25 +575,35 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null, pla
     const solidShadow=shadowOf('tree shape',shader=>{shader.vertexShader='attribute vec4 look;varying float wood;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n wood=step(1.5,look.x);'+growth)},
       {head:'varying float wood;\n',body:'if(wood<.5&&texture2D(map,vMapUv,-.5).a<.40)discard;'});
     const flatShadow=shadowOf('tree picture',plateVertex(true),{head:'varying vec4 sides;\n',body:'if(texture2D(map,sides.xy).a<.40)discard;'});
-    for(let lod=0;lod<3;lod++)for(let type=0;type<variants;type++){
-      const geometry=lod<2?shapes[lod][type]:new THREE.BufferGeometry(),bare=festive&&!!twigs[kinds[type].leaf];
-      if(lod===2){
-        geometry.setAttribute('position',new THREE.Float32BufferAttribute([-1,0,0,1,0,0,1,1,0,-1,1,0],3));
-        geometry.setAttribute('normal',new THREE.Float32BufferAttribute([0,1,0,0,1,0,0,1,0,0,1,0],3));
-        geometry.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));
-        geometry.setIndex([0,1,2,0,2,3]);geometry.setAttribute('plate',constant(type,shapes[0][type].userData.half));
-      }
+    const place=(lod,geometry,material,types)=>{
       const from=lod?limits[lod-1]:-2*BLEND,to=limits[lod];
       geometry.setAttribute('span',constant(from-BLEND/2,from,to,to+BLEND/2));
-      const mesh=new THREE.InstancedMesh(geometry,!bare?lod<2?solid:flat:lod<2?[solid,thin]:thinFlat,room(type,limits[lod]+BLEND/2+SPARE));
-      if(bare)mesh.renderOrder=1.62-lod*.01; // from far to near
+      const mesh=new THREE.InstancedMesh(geometry,material,types.reduce((sum,type)=>sum+room(type,to+BLEND/2+SPARE),0));
+      if(leafless(types[0]))mesh.renderOrder=1.62-lod*.01; // from far to near
       mesh.customDepthMaterial=lod<2?solidShadow:flatShadow;
-      // Distant billboards turn in the shader and cover the whole neighbourhood.
-      if(lod===2)mesh.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e5);
       mesh.castShadow=lod!==1; // the middle ones stand beyond the town map, and the far map takes them anyway
       mesh.receiveShadow=lod===0||lod===1&&!light;
-      add(mesh);
+      add(mesh,lod,types);return mesh;
+    };
+    const leafless=type=>festive&&!!twigs[kinds[type].leaf];
+    for(let lod=0;lod<2;lod++)for(let type=0;type<variants;type++)place(lod,shapes[lod][type],leafless(type)?[solid,thin]:solid,[type]);
+    // The pictures all lie in one atlas, so each group needs only one list of them and not one for every type: a phone feels every single draw.
+    for(let g=0;g<groups.length;g++)for(const bare of [false,true]){
+      const types=[...kinds.keys()].filter(type=>type%groups.length===g&&leafless(type)===bare);
+      if(!types.length)continue;
+      const geometry=new THREE.BufferGeometry();
+      geometry.setAttribute('position',new THREE.Float32BufferAttribute([-1,0,0,1,0,0,1,1,0,-1,1,0],3));
+      geometry.setAttribute('normal',new THREE.Float32BufferAttribute([0,1,0,0,1,0,0,1,0,0,1,0],3));
+      geometry.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));
+      geometry.setIndex([0,1,2,0,2,3]);
+      const mesh=place(2,geometry,bare?thinFlat:flat,types);
+      // Which picture each tree shows and half its width.
+      mesh.plate=new THREE.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*2),2).setUsage(THREE.DynamicDrawUsage);
+      geometry.setAttribute('plate',mesh.plate);
+      // Distant billboards turn in the shader and cover the whole neighbourhood.
+      mesh.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e5);
     }
+    sizes.push(...shapes[0].map(shape=>shape.userData.half));
   }
   // Bound the detailed trees as a group for each camera (including the sun).
   // Allow for growth and wind in the vertex shader, even on a tilted trunk.
@@ -630,7 +645,7 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null, pla
         if(n===ranks.length){const more=new Uint8Array(n*2);more.set(ranks);ranks=more}
         ranks[n]=rank;near[n++]=tree;
         for(let lod=0;lod<limits.length;lod++)
-          if(!(lod&&away<limits[lod-1]-room||away>limits[lod]+room))tally[((tree.type+variants*lod)*RANKS+rank)*BANDS+band(away,lod)]++;
+          if(!(lod&&away<limits[lod-1]-room||away>limits[lod]+room))tally[(slots[tree.type+variants*lod]*RANKS+rank)*BANDS+band(away,lod)]++;
       }
     }
     for(const mesh of meshes){
@@ -646,31 +661,27 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null, pla
       tree.generation=generation;tree.count=0;const drawn=tree.drawn??=[];
       for(let lod=0;lod<limits.length;lod++) {
         if(lod&&away<limits[lod-1]-room||away>limits[lod]+room)continue;
-        const mesh=batches[tree.type+variants*lod],index=tally[(mesh.at*RANKS+ranks[i])*BANDS+band(away,lod)]++;
+        const mesh=batches[slots[tree.type+variants*lod]],index=tally[(mesh.at*RANKS+ranks[i])*BANDS+band(away,lod)]++;
         if(index>=mesh.count)continue;
         drawn[tree.count++]=mesh;drawn[tree.count++]=index; // in pairs
         // Some thousand trees every three metres, so the numbers are copied right here.
         const to=mesh.instanceMatrix.array,tint=mesh.instanceColor.array,at=index*16,rgb=index*3;
-        if(packed){
-          if(tree.matrix)tree.matrix.toArray(to,at);
-          else for(let k=0;k<16;k++)to[at+k]=packed[tree.at+k];
-          for(let k=0;k<3;k++)tint[rgb+k]=packed[tree.at+16+k];
-        }else{
-          const from=tree.matrix.elements;
-          for(let k=0;k<16;k++)to[at+k]=from[k];
-          tint[rgb]=tree.tint.r;tint[rgb+1]=tree.tint.g;tint[rgb+2]=tree.tint.b;
-        }
+        if(tree.matrix)tree.matrix.toArray(to,at);
+        else for(let k=0;k<16;k++)to[at+k]=packed[tree.at+k];
+        for(let k=0;k<3;k++)tint[rgb+k]=packed[tree.at+16+k];
+        if(mesh.plate){const show=mesh.plate.array;show[index*2]=tree.type;show[index*2+1]=sizes[tree.type]}
       }
     }
     for (const mesh of meshes) {
       mesh.visible = mesh.count > 0;
       if (!mesh.visible) continue;
-      if(!simple&&!mesh.geometry.attributes.plate){
+      if(!simple&&!mesh.plate){
         mesh.boundingSphere??=new THREE.Sphere();
         mesh.boundingSphere.makeEmpty();
         for(let i=0;i<mesh.count;i++)includeTree(mesh,i);
       }
-      for (const attr of [mesh.instanceMatrix,mesh.instanceColor]) {
+      for (const attr of [mesh.instanceMatrix,mesh.instanceColor,mesh.plate]) {
+        if(!attr)continue;
         attr.clearUpdateRanges();
         attr.addUpdateRange(0,mesh.count*attr.itemSize);
         attr.needsUpdate = true;
@@ -698,7 +709,7 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null, pla
         const mesh=tree.drawn[k],index=tree.drawn[k+1];
         mesh.setMatrixAt(index,tree.matrix);
         // Keep the new pose inside until the next refill tightens the bounds.
-        if(!simple&&!mesh.geometry.attributes.plate)includeTree(mesh,index);
+        if(!simple&&!mesh.plate)includeTree(mesh,index);
         mesh.instanceMatrix.addUpdateRange(index*16,16);
         mesh.instanceMatrix.needsUpdate=true;
       }

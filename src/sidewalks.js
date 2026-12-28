@@ -1,9 +1,10 @@
 import * as T from 'three';
 import {handOver} from './memory.js';
-import {town,closest,aabb} from './town.js';
+import {town,closest,aabb,inside} from './town.js';
 import {roadHeight,clamp} from './height.js';
 import {island} from './roundabout.js';
 import {lotAt} from './places.js';
+import {asphaltLots} from './forecourts.js';
 import {pavedAt} from './paving.js';
 import {pick,ultra} from './device.js';
 import {relief,slopes} from './road-relief.js';
@@ -13,6 +14,7 @@ import {cornerAt} from './corners.js';
 import {shouldered} from './road-wear.js';
 import {gravelAt} from './neighbourhoods.js';
 import {lay,strip,WALK} from './soil.js';
+import {upToWall} from './aizputes-7.js';
 
 const street=r=>!!r.name&&r.w>=4.5&&!r.circle&&!r.dirt;
 const distance=([x,z],[u,v])=>Math.hypot(u-x,v-z);
@@ -31,12 +33,14 @@ export const visualRoads=town.roads.map(r=>{
   if(r.k!=='footway')return r;
   let p=r.p;
   switch(r.i){
+    // The footpath from the west ends at the edge of the square on Tirgoņu iela.
+    case 798672993:p=p.slice(0,-1);break;
     // Grass on the east bank of Aizputes and south of Galvenā.
     case 754049631:p=p.slice(0,10);break;
     case 627762247:p=p.slice(5);break;
     // The west bank runs beside the road, including at the garages.
     case 627762246:p=[...p.slice(0,2),ponds([-195,-690]),...p.slice(2).map(ponds)];break;
-    case 912168631:p=[...p.slice(0,3),[-199.2,-437.66],...p.slice(3,6)].map(ponds).concat(p.slice(6));break;
+    case 912168631:p=[...p.slice(0,3),[-199.2,-437.66],...p.slice(3,5),[-209.9,-347.4],p[5]].map(ponds).concat(p.slice(6));break;
     case 627762248:p=[...p.slice(0,6),...p.slice(6,10).map(florist),...p.slice(10)];break;
     case 1424833077:p=[...p.slice(0,-1),florist(p.at(-1))];break;
     case 1209153285:p=[florist(p[0]),...p.slice(1)];break;
@@ -70,9 +74,8 @@ function section([x,z],dx,dz,half){
   const t=clamp((gap-1.68)/.34,0,1);
   const verge=t*t*(3-2*t);
   const inset=offset+(half-offset)*verge;
-  const width=Math.max(1.5,inset+half);
   const at=d=>[x+nx*(d-inset),z+nz*(d-inset)];
-  const a=at(0),b=at(width),mid=at(width/2);
+  const a=at(0),width=upToWall(a,nx,nz,Math.max(1.5,inset+half)),b=at(width),mid=at(width/2);
   // Keep the entire section clear of intersecting streets and driveways.
   if(lotAt(...mid,.9))return;
   // Past the point where a corner begins its own curved footway takes over.
@@ -128,6 +131,8 @@ function outlines(){
   if(c.edge.some(([x,z])=>lotAt(x,z,.9)))continue;
   // The owner's paving runs on past the corner, without a kerb across it.
   if(c.edge.filter(([x,z])=>pavedAt(x,z)).length>c.edge.length/2)continue;
+  // Nor is there one in the middle of a car park that opens to the street.
+  if(c.edge.filter(([x,z])=>asphaltLots.some(p=>inside(x,z,p))).length>c.edge.length/2)continue;
   let edge=c.arc(c.R-.08).map(p=>({p,x:(c.c[0]-p[0])/(c.R-.08),z:(c.c[1]-p[1])/(c.R-.08)}));
   const [s,t]=[edge[0],edge[1]];
   if((t.p[0]-s.p[0])*s.z-(t.p[1]-s.p[1])*s.x<0)edge.reverse();

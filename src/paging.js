@@ -14,7 +14,7 @@ const parts=g=>[...new Set([...Object.values(g.attributes),...g.index?[g.index]:
 
 /** `late()`: what he ought to have seen has just come back, after a jump. The shadows were drawn without it. `turn()`: a shape has gone or come. */
 export function paging(scene,{haze=()=>scene.fog.far,save=bytes=>new Blob(bytes),load=blob=>blob.arrayBuffer(),spare=light||touch,late=()=>{},turn=()=>{}}={}){
- const list=[],known=new Map(),owner=new Map();let X=Infinity,Z=Infinity,busy=0,behind=false,more=false,on=false,missed=false; // missed: something came back only when he ought to have seen it
+ const list=[],known=new Map(),owner=new Map();let X=Infinity,Z=Infinity,busy=0,behind=false,more=false,on=false,missed=false,lost=Infinity; // missed: something came back only when he ought to have seen it; lost: metres to the nearest that was away at the last look
  function add(top){
   if(!SOURCES.test(top.userData.source)||top.name==='Pils tornītis')return; // the tower keeps its shape to fall apart
   const ground=/ground\.js$/.test(top.userData.source);
@@ -59,12 +59,13 @@ export function paging(scene,{haze=()=>scene.fog.far,save=bytes=>new Blob(bytes)
  }
  const far=p=>Math.sqrt((p.x-X)**2+(p.z-Z)**2)-p.r;
  function look(most=LET_GO){
-  const end=haze();let wait=null;behind=more=false;
+  const end=haze();let wait=null;behind=more=false;lost=Infinity;
   for(let i=0;i<list.length;i++){
-   const p=list[i];if(p.fixed||p.coming)continue;
+   const p=list[i];if(p.fixed)continue;
    const d=far(p);
    if(!p.away){if(d>end+LEAVE){if(most-->0)drop(p);else more=true}}
-   else if(d<end+FETCH)(wait??=[]).push(p);
+   else if(!p.coming&&d<end+FETCH)(wait??=[]).push(p);
+   if(p.away&&d<lost)lost=d;
   }
   if(!wait)return;
   wait.sort((a,b)=>far(a)-far(b));
@@ -83,8 +84,8 @@ export function paging(scene,{haze=()=>scene.fog.far,save=bytes=>new Blob(bytes)
   begin(x,z){on=true;X=x;Z=z;look(Infinity)},
   /** Call it with every frame. */
   update(x,z){if(!on||!more&&(x-X)**2+(z-Z)**2<MOVED*MOVED)return;X=x;Z=z;look()},
-  /** Whether everything he may see from here is there. */
-  get ready(){const end=haze();return !list.some(p=>p.away&&far(p)<end)},
+  /** Whether everything he may see from here is there. The game asks in every frame, and hardly ever is anything away so near. */
+  get ready(){const end=haze();return lost>=end||!list.some(p=>p.away&&far(p)<end)},
   get state(){const away=list.filter(p=>p.away).length;return {all:list.length,away}},list
  };
 }

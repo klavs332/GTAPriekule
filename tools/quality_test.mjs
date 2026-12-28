@@ -43,7 +43,7 @@ test('phone graphics levels remember separate sizes and leave desktop settings a
  for(const {key} of [light,medium])assert.ok(![full.key,'priekule.kvalitate.videja'].includes(key));
 });
 for(const level of ['light','medium']){
- const {lowest,rate}=pictureSettings[level],phone=known=>pictureQuality(lowest,known,rate);
+ const {lowest,rate}=pictureSettings[level],phone=known=>pictureQuality(lowest,known,rate,false,true);
  test(level+' phone keeps the full picture at 60 fps',()=>{
   const q=phone(.62);assert.equal(q.value,1);
   assert.equal(play(q,pixels(.012),120).changes,0);assert.equal(q.value,1);
@@ -112,6 +112,14 @@ test('a computer with a fast screen shows even frames as well, and is not slowed
  const monitor=evenPace(false,true);phoneScreen(monitor,240,()=>.011,30);assert.equal(monitor.every,3);
  for(const hz of [120,144,165])for(const cost of [.011,.03]){const q=evenPace(false,true);phoneScreen(q,hz,()=>cost,60);assert.equal(q.every,2,hz+' never below 60')}
 });
+test('a cheap computer with a screen of 60 shows 30 even frames once fewer pixels are of no more use, and nobody else does',()=>{
+ let n=0;const slow=()=>[.012,.022,.014,.028,.013][n++%5];
+ const raw=phoneScreen({due:()=>true},60,slow,120),p=evenPace(true,true),shown=phoneScreen(p,60,slow,120);
+ assert.ok(uneven(raw)>.5,'without it '+uneven(raw));assert.ok(uneven(shown.slice(600))<.12,'uneven '+uneven(shown.slice(600)));assert.equal(p.every,2);assert.ok(p.low);
+ phoneScreen(p,60,()=>.006,400);assert.equal(p.every,1,'the load is gone');assert.ok(!p.low);
+ for(const [why,q,hz,cost] of [['it keeps up',evenPace(true,true),60,()=>.012],['the screen itself shows 30',evenPace(true,true),30,()=>.012],['finer graphics',evenPace(false,true),60,slow],['a screen of 75',evenPace(true,true),75,slow]]){phoneScreen(q,hz,cost,60);assert.equal(q.every,1,why);assert.ok(!q.low,why)}
+ const pixels=evenPace(true,true);let now=0;for(let i=0;i<4000;i++){pixels.due(now,60,false);now+=1000*Math.ceil(slow()*60)/60}assert.equal(pixels.every,1,'the picture can still get coarser');
+ for(const [hz,every] of [[144,2],[240,4]]){const q=evenPace(true,true);phoneScreen(q,hz,()=>.03,60);assert.equal(q.every,every,hz+' never below 60');assert.ok(!q.low)}});
 test('once the load is gone the fast screen is used again',()=>{const p=evenPace();phoneScreen(p,120,()=>.011,30);assert.equal(p.every,2);phoneScreen(p,120,()=>.005,90);assert.equal(p.every,1)});
 test('a screen of 60 is left alone, also when a fast one slows down by itself',()=>{
  for(const hz of [0,60]){const p=evenPace();for(let i=0;i<600;i++)assert.equal(p.due(i*1000/60*(i%2?1.2:1),hz),true)}
@@ -124,7 +132,7 @@ function phone90(need,{level='poor',real=90,told=90,seconds=60,before=60,pace=ev
   let next=1;
   if(pace.due(now,told,at?.spent)){
    const picture=pictureFor(level,pace.shows(told),false,false,false,pace.every);
-   if(!plans.has(picture.key))plans.set(picture.key,pictureQuality(picture.lowest,1,picture.rate));at=plans.get(picture.key);
+   if(!plans.has(picture.key))plans.set(picture.key,pictureQuality(picture.lowest,1,picture.rate,false,true));at=plans.get(picture.key);at.ticks=pace.every;
    const dt=(now-last)/1000;if(dt<.5)at.frame(dt);
    if(now>before*1000){shown.push(Math.round((now-last)/tick));sizes+=at.value*dt;time+=dt}
    last=now;size=at.value;next=Math.max(1,Math.ceil(need(size)*(.8+.4*random()+(random()<.02?1:0))/tick-1e-6));
@@ -152,6 +160,13 @@ test('the cheapest graphics show 30 even frames where even the least picture com
   assert.ok(raw.late>.2,'without it '+raw.late);assert.ok(r.late<.1,real+' late '+r.late);assert.ok(r.fps>28&&r.fps<37,'fps '+r.fps);assert.ok(r.size>.93,'size '+r.size)}
  for(const real of [60,90]){const pace=evenPace(true),plans=new Map();phone90(()=>real===60?17:25,{real,told:real,pace,plans});assert.ok(pace.every>1);
   const r=phone90(()=>6,{real,told:real,pace,plans,before:400});assert.equal(r.every,1);assert.ok(r.fps>real-3,'fps '+r.fps)}});
+test('at the end of the cheapest graphics every fourth late frame is too many, and an easy street does not bring the uneven ones back for long',()=>{
+ const some=phone90(()=>15.1,{real:60,told:60,pace:evenPace(true),before:100,seconds:300}),raw=phone90(()=>15.1,{real:60,told:60});
+ assert.ok(raw.late>.2&&raw.late<.3,'without it '+raw.late);assert.ok(some.late<.1,'late '+some.late);assert.ok(some.fps>28&&some.fps<37,'fps '+some.fps);
+ // A minute and a half of town and then a minute of easier road, over and over.
+ const pace=evenPace(true);let ups=0,was=1,now=0;
+ while(now<1800e3){const heavy=now%150e3<9e4;if(pace.due(now,60,true)){if(pace.every<was)ups++;was=pace.every}now+=1000/60*(pace.every===1&&heavy&&Math.floor(now/50)%2?2:1)}
+ assert.ok(ups<=8,'back to 60 '+ups+' times in half an hour')});
 test('a phone too slow for a finer level shows 30 even frames for the rest of the drive, not before',()=>{
  for(const level of ['light','medium','hd'])for(const [real,need] of [[60,()=>17],[90,()=>25]]){
   const pace=evenPace(),plans=new Map(),drive={level,real,told:real,pace,plans},raw=phone90(need,drive);
@@ -171,6 +186,32 @@ test('the cheapest graphics may get coarser than the others and keep a size of t
  const q=pictureQuality(poor.lowest,1,poor.rate),cost=pixels(.09);let low=1;
  for(let i=0;i<4000;i++){q.frame(cost(q.value));low=Math.min(low,q.value)}
  assert.equal(low,.55)});
+/** A phone of 60 whose graphics chip works on one frame while the next is prepared: a little too much shows as a few late frames a second.
+ * `full` and `rest` are ms of the chip with and without the pixels, `busy` the share of frames for which the processor is late. The town is heavier here and lighter there. */
+function chip(even,{full=14,rest=7,busy=.004,seconds=1200,hz=60,every=1,ticks=every}={}){
+ const {lowest,rate}=pictureFor('poor',hz,false,false,false,every),q=pictureQuality(lowest,1,rate,false,even),tick=1000/hz;if(even)q.ticks=ticks;
+ let seed=11,now=0,last=0,done=0,late=0,n=0,sizes=0;const random=()=>(seed=seed*16807%2147483647)/2147483647;
+ while(now<seconds*1000){
+  const dt=now-last;last=now;if(dt)q.frame(dt/1000);
+  if(now>60000){n++;sizes+=q.value;if(dt>(every+.5)*tick)late++}
+  const t=now/1000,town=1+.25*(Math.sin(t/17)*.5+Math.sin(t/41+2)*.3+Math.sin(t/6+4)*.2),ours=3+.6*random()+(random()<busy?30*random():0);
+  done=Math.max(now+ours,done)+(rest+full*q.value**2)*town*(1+.12*(random()+random()-1));
+  now=Math.max(now+every*tick,Math.ceil(Math.max(now+ours,done-every*tick)/tick-1e-6)*tick);
+ }
+ return {late:late/n*60,size:sizes/n}; // late frames a second
+}
+test('a phone gives up a little sharpness for the few frames a second that come late',()=>{
+ for(const heavy of [{},{full:12,rest:5}]){
+  const was=chip(false,heavy),is=chip(true,heavy);
+  assert.ok(was.late>1,'without it '+was.late);assert.ok(is.late<was.late*.6,was.late+' '+is.late);assert.ok(is.size>was.size-.08,was.size+' '+is.size)}
+ const strong=chip(true,{full:6,rest:4});assert.equal(strong.size,1)});
+test('it sees them as well when a frame takes two or three ticks of the screen',()=>{
+ for(const [hz,every] of [[60,2],[90,2],[90,3],[120,2],[120,4]])for(const [full,rest] of [[14,7],[12,5]]){
+  const slower=60/hz*every,heavy={full:full*slower,rest:rest*slower,hz,every},was=chip(true,{...heavy,ticks:1}),is=chip(true,heavy);
+  assert.ok(was.late>1.5,'without it '+was.late);assert.ok(is.late<was.late*.6,hz+' '+every+': '+was.late+' '+is.late);assert.ok(is.size>was.size-.08,was.size+' '+is.size);
+  assert.equal(chip(true,{full:6*slower,rest:4*slower,hz,every}).size,1)}});
+test('it stays sharp where the processor makes them late',()=>{
+ for(const busy of [.03,.05]){const r=chip(true,{full:6,rest:4,busy});assert.ok(r.late>.8,'late '+r.late);assert.ok(r.size>.95,busy+' size '+r.size)}});
 test('contact shadows go before the picture gets coarse and return only once',()=>{
  const on=effectSwitch();
  assert.equal(on(1),true);assert.equal(on(.94),true);

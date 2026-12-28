@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {soak} from './rain.js';
+import {seldom} from './seldom.js';
 
 // Cut a convex road marking into the same flat faces as the terrain. Its
 // four-metre grid has breaks at x, z and x+z (the diagonal of each cell).
@@ -71,10 +72,10 @@ export function roadMeshes(scene,cells,material,name,reach){
   // In a list of numbers: looking each one up in its shape took longer than anything else the game does in a frame.
   const rings=new Float64Array(meshes.length*3);
   meshes.forEach(({geometry:{boundingSphere:{center,radius}}},i)=>rings.set([center.x,center.z,(radius+reach)**2],i*3));
-  return (x,z)=>{
+  return seldom((x,z)=>{
     for(let i=0,k=0;i<meshes.length;i++,k+=3){
       const near=(x-rings[k])**2+(z-rings[k+1])**2<rings[k+2];
       if(meshes[i].visible!==near)meshes[i].visible=near;
     }
-  };
+  });
 }

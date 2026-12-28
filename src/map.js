@@ -1,5 +1,6 @@
 import {schoolTrack,trackWidth,trackBox,stadiumPads} from './stadium.js';
 import {DOING} from './net.js';
+import {badgeLook} from './name-badge.js';
 import {iceLoop,iceWidth} from './gramzda-ice.js';
 import {town,quarry,places,car,route,points,closest,overlaps,aabb,onAirfield,airfieldBox,streetStart,addresses,addressStart,streetLengths} from './town.js';
 import {airfieldPads,airfieldStart,runway,runwayWidth,runwayLength} from './airfield.js';
@@ -9,12 +10,15 @@ import {extent,photoEast,townSouth,inBunka,atGramzda,inPurmsati,localityAt} from
 import {calm} from './device.js';
 import {drawSign,signSVG} from './race-kinds.js';
 import {wayTo} from './routes.js';
+import {paved} from './paving.js';
 const $=id=>document.getElementById(id);
 // At zoom 1 the map shows the town, at ALL also the country round it.
 const [X0,Z0,X1,Z1]=extent,ALL=Math.min(4200/(X1-X0+200),4050/(Z1-Z0+200));
 const amber='#ffc05b',ink='#1b1b1e',land='#343437',far='#1b1b1e',main='#f0f3f5';
 const zones=town.zones.map(([k,p])=>({k,p,box:aabb(p)}));
 const water=town.streams.map(([p,w])=>({p,w,box:aabb(p)}));
+// The asphalt in front of the old station joins the gravel lane over the rails to Raiņa iela. The other paving lies along streets that are drawn anyway.
+const stationYard=paved.find(a=>overlaps(a.box,445,-470,445,-470));
 const airfield={box:airfieldBox};
 const [strip,...aprons]=airfieldPads;
 const colors={forest:'#264030',wood:'#264030',scrub:'#27382f',park:'#33503c',water:'#34779b',grass:'#2e4135',industrial:'#3e3e41',residential:'#3c3c3f',pitch:'#3a5742'};
@@ -81,6 +85,7 @@ function*streets(c,x,z,w,h,scale,all){
  }
  yield;
  if(all){c.setLineDash([6/scale,6/scale]);stroke(c,town.border,'#f3d9ac42',1/scale);c.setLineDash([])}
+ if(near(stationYard))fill(stationYard.rings[0],'#8f8f92');
  for(let i=0;i<3;i++)for(const r of town.roads)if(near(r)&&r.w>2&&(r.real>=6?2:r.real>=4.5?1:0)===i){
    const line=Math.max([1.2,2.4,3.8][i]/scale,r.w);
    stroke(c,r.p,r.dirt?'#ab8669':['#8f8f92','#c9c9cb',main][i],line);
@@ -120,7 +125,7 @@ export function cartography(go,host){
  // The races to be driven from here, their signs on both maps, and the one whose card is open.
  let races=[],chosen=null,signsAt=[];const pop=$('racePop'),card=$('mapCard');let told=null;
  // What he has picked on the map, {kind,name,what,x,z,spot,run}, and the way there from the car.
- let picked=null,preview=null;
+ let picked=null,preview=null,cursor=null;
  /** Where their signs stand on the big map: beside each other, and clear of the workshops and the places in `fixed`. */
  function beside(fixed,gap){
    const at=races.map(p=>[(p.x-x)*scale,(p.z-z)*scale]);
@@ -143,7 +148,7 @@ export function cartography(go,host){
  const long=p=>p.slice(1).reduce((n,q,i)=>n+Math.hypot(q[0]-p[i][0],q[1]-p[i][1]),0);
  /** Opens the card of one place, or closes it with null. `come`: the map flies there. */
  function pick(t,come=false){
-   picked=t;chosen=t?.spot||null;card.hidden=pop.hidden=!t;preview=t?wayTo(car,t):null;
+   stopAim();picked=t;chosen=t?.spot||null;card.hidden=pop.hidden=!t;preview=t?wayTo(car,t):null;
    if(t){
      if(t.spot)told(t.spot,pop);else tell(t);
      const list=t.kind?byWay(items(t.kind)):[],i=list.findIndex(o=>o.name===t.name&&o.x===t.x);
@@ -301,7 +306,7 @@ export function cartography(go,host){
        c.beginPath();c.arc(u,v,6,0,Math.PI*2);c.fillStyle=color;c.fill();
        c.strokeStyle=ink;c.lineWidth=2;c.stroke();
      }
-     const name=p.name||(p.me?'Tu':'Spēlētājs'),badge=p.dev===true?38:0;
+     const name=p.name||(p.me?'Tu':'Spēlētājs'),look=badgeLook(p.badge),badge=look?look.wide+5:0;
      const r=Math.min(88,c.measureText(name).width/2+9)+badge/2;
      const a=clamp(u,r+2,w-r-2),start=v-(p.me?31:23);
      let b=start;
@@ -313,16 +318,16 @@ export function cartography(go,host){
      if(b!==start||a!==u){
        c.beginPath();c.moveTo(u,v);c.lineTo(a,b);c.strokeStyle=color;c.lineWidth=1.5;c.stroke();
      }
-     labels.push({a,b,r,name,color,badge});
+     labels.push({a,b,r,name,color,look,badge});
    }
-   for(const {a,b,r,name,color,badge} of labels){
+   for(const {a,b,r,name,color,look,badge} of labels){
      c.beginPath();c.roundRect(a-r,b-10,r*2,21,6);
      c.fillStyle='#141619f5';c.fill();c.strokeStyle=color;c.lineWidth=1.5;c.stroke();
-     if(badge){
-       c.beginPath();c.roundRect(a-r+4,b-7,33,15,3);c.fillStyle='#ffcf50';c.fill();
-       c.fillStyle='#241600';c.fillText('DEV',a-r+20.5,b+5,27);
+     if(look){
+       c.beginPath();c.roundRect(a-r+4,b-7,look.wide,15,3);c.fillStyle=look.fill;c.fill();
+       c.fillStyle=look.ink;c.fillText(look.text,a-r+4+look.wide/2,b+5,look.wide-6);
      }
-     c.fillStyle=badge?'#ffdc68':'#fff';c.fillText(name,a+badge/2,b+5,r*2-12-badge);
+     c.fillStyle=look?look.name:'#fff';c.fillText(name,a+badge/2,b+5,r*2-12-badge);
    }
  }
  function paint(){
@@ -330,7 +335,8 @@ export function cartography(go,host){
    const all=[pins,races];
    if(only&&!followed){pins=pins.filter(p=>(groups[p.type]||p.type)===only);if(only!=='races')races=chosen?[chosen]:[]}
    try{draw();lastLive=-Infinity;live(performance.now());pinsNow=pins;racesNow=races}finally{[pins,races]=all}
-   if(picked)cross((picked.x-x)*scale+w/2,(picked.z-z)*scale+h/2);else cross();
+   if(cursor)cross(cursor.u,cursor.v);
+   else if(picked)cross((picked.x-x)*scale+w/2,(picked.z-z)*scale+h/2);else cross();
  }
  /** Thin lines across the whole map that meet at this point of it. */
  function cross(u,v){const a=$('aimX'),b=$('aimY');a.hidden=b.hidden=u===undefined;if(u!==undefined){a.style.transform='translateX('+u.toFixed(1)+'px)';b.style.transform='translateY('+v.toFixed(1)+'px)'}}
@@ -413,7 +419,7 @@ export function cartography(go,host){
    c.font='600 12px Segoe UI';c.textAlign='left';c.fillText(metres===1000?'1 km':metres+' m',0,-11);
    followed?.forEach((p,i)=>{rings.children[i].style.transform='translate('+(w/2+(p.x-x)*scale).toFixed(1)+'px,'+(h/2+(p.z-z)*scale).toFixed(1)+'px)'});
  }
- function enlarge(f,u=0,v=0){
+ function enlarge(f,u=cursor?cursor.u-w/2:0,v=cursor?cursor.v-h/2:0){
   fly=null;
   const n=clamp(zoom*f,ALL,18);
   x=clamp(x+u/scale*(1-zoom/n),X0,X1);z=clamp(z+v/scale*(1-zoom/n),Z0,Z1);
@@ -425,12 +431,12 @@ export function cartography(go,host){
  const fingers=new Map(),tip=$('mapTip');let pinch=null;
  const spread=()=>{const [a,b]=[...fingers.values()];return {d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,u:(a[0]+b[0])/2,v:(a[1]+b[1])/2}};
  big.onpointerdown=e=>{
-   if(e.button)return;big.setPointerCapture(e.pointerId);tip.hidden=true;
+   if(e.button)return;stopAim();big.setPointerCapture(e.pointerId);tip.hidden=true;
    fingers.set(e.pointerId,[e.offsetX,e.offsetY]);drag={u:e.offsetX,v:e.offsetY,x,z,pan:fingers.size>1};
    pinch=fingers.size===2?spread():null;
  };
  big.onpointermove=e=>{
-   if(!drag)return hover(e);
+   stopAim();if(!drag)return hover(e);
    if(fingers.has(e.pointerId))fingers.set(e.pointerId,[e.offsetX,e.offsetY]);
    if(pinch){
      const now=spread();x=clamp(x-(now.u-pinch.u)/scale,X0,X1);z=clamp(z-(now.v-pinch.v)/scale,Z0,Z1);
@@ -443,7 +449,7 @@ export function cartography(go,host){
  /** The finger that stays goes on moving the map from where it is. */
  const lift=e=>{fingers.delete(e.pointerId);pinch=null;const rest=[...fingers.values()][0];if(rest)drag={u:rest[0],v:rest[1],x,z,pan:true};return !!rest};
  big.onpointercancel=e=>{if(!lift(e))drag=null};
- big.onpointerleave=()=>{tip.hidden=true;if(picked)paint();else cross()};
+ big.onpointerleave=()=>{if(cursor)return;tip.hidden=true;if(picked)paint();else cross()};
  /** What lies at this point of the map, as an item for pick(), or null. */
  function under(a,b,finger){
    const best=(list,far)=>{let i=-1;list.forEach(([u,v],k)=>{const d=Math.hypot(u-a,v-b);if(d<far){far=d;i=k}});return i},more=finger?7:0;
@@ -453,7 +459,41 @@ export function cartography(go,host){
    if(q>=0)return items('places')[q];
    if(onAirfield(u,v))return {name:airfieldStart.name,what:'Lidlauks',x:u,z:v,run:()=>go({x:u,z:v,name:airfieldStart.name})};
    const c=closest(u,v,true);
-   return c.d*scale<(finger?26:16)?{name:c.s?.r?.name||'Ceļš',what:'Vieta uz ceļa',x:c.x,z:c.z,run:()=>go({x:c.x,z:c.z})}:null;
+   return c.d<c.s?.r.w/2||c.d*scale<(finger?26:16)?{name:c.s?.r?.name||'Ceļš',what:'Vieta uz ceļa',x:c.x,z:c.z,run:()=>go({x:c.x,z:c.z})}:null;
+ }
+ function stopAim(){
+   if(!cursor)return;
+   cursor=null;tip.hidden=true;cross();big.style.cursor='';
+ }
+ // Move the existing crosshair in canvas pixels. Only redraw the roads when panning.
+ function aimPad(pad,dt,pressed){
+   if(pad.way||drag||!scale){stopAim();return false}
+   // Finger travel is already accumulated between frames, unlike stick velocity.
+   const speed=Math.min(w,h)*dt*.9;
+   const dx=pad.lookX*speed+(pad.touch?.dx||0)*w/1920,dy=pad.scroll*speed+(pad.touch?.dy||0)*h/1080;
+   if(dx||dy){
+     fly=null;
+     if(picked)pick(null);
+     // The list on the right and the bar at the top lie over the map.
+     const right=Math.max(w/2,w-covered()-12),top=clamp($('map').querySelector('.head').getBoundingClientRect().bottom-big.getBoundingClientRect().top,12,h/2);
+     cursor??={u:right/2,v:h/2};
+     const u=cursor.u+dx,v=cursor.v+dy;
+     cursor.u=clamp(u,12,right);cursor.v=clamp(v,top,h-12);
+     if(u!==cursor.u||v!==cursor.v){
+       x=clamp(x+(u-cursor.u)/scale,X0,X1);
+       z=clamp(z+(v-cursor.v)/scale,Z0,Z1);
+       paint();
+     }
+   }
+   if(!cursor)return false;
+   if(pressed.has('b')){stopAim();return false}
+   const {u,v}=cursor;
+   if(dx||dy||pressed.has('lb')||pressed.has('rb'))hover({offsetX:u,offsetY:v});
+   if(pressed.has('a')){
+     const t=under(u-w/2,v-h/2);
+     if(t){pick(t);host.focus(pop.querySelector('button')||$('stepOn'))}
+   }
+   return true;
  }
  /** Its name beside the mouse. */
  function hover(e){
@@ -595,12 +635,12 @@ export function cartography(go,host){
    if(Math.hypot(fly.x-x,fly.z-z)*zoom*Math.min(w/4200,h/4050)<.5&&Math.abs(Math.log(fly.zoom/zoom))<.004){({x,z,zoom}=fly);fly=null}
    paint();
  }
- return {radar,paint,live,mark,/** Closes the card if one is open. */back(){if(!picked)return false;const {kind}=picked;pick(null);host.focus(kinds.find(d=>d.dataset.kind===kind&&d.open)?.querySelector('.items button')||legend[0].firstElementChild);return true},sketch,follow,get goal(){return goal},pins(list){pins=list;marked=-1},
+ return {radar,paint,live,mark,aimPad,/** Closes the card if one is open. */back(){if(!picked)return false;const {kind}=picked;pick(null);host.focus(kinds.find(d=>d.dataset.kind===kind&&d.open)?.querySelector('.items button')||legend[0].firstElementChild);return true},sketch,follow,get goal(){return goal},pins(list){pins=list;marked=-1},
  /** The races, spots of race-spots.js with {shut,won,pay}, `pay` what the next win brings, and `tell(spot,box)`, which fills the card of one. */
  races(list,tell){
    races=list;told=tell;marked=-1;
  },course(p){course=p;mx=Infinity;marked=-1},open(){
-   ({x,z,zoom}=whole());followed=fly=chosen=picked=preview=drag=pinch=null;fingers.clear();fold();for(const d of kinds)fill(d);address.value='';address.setCustomValidity('');hits.hidden=tip.hidden=true;
+   stopAim();({x,z,zoom}=whole());followed=fly=chosen=picked=preview=drag=pinch=null;fingers.clear();fold();for(const d of kinds)fill(d);address.value='';address.setCustomValidity('');hits.hidden=tip.hidden=true;
    card.hidden=pop.hidden=true;rings.replaceChildren();
    paint();
  }};

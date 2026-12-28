@@ -25,9 +25,12 @@ import {buildTurquoise} from './golf3-turquoise.js';
 import {civicBody,buildCivic,civicWheel} from './civic.js';
 import {getzDash} from './dash-simple.js';
 import {buildGetz} from './getz.js';
+import {buildVespa} from './vespa.js';
 import {buildTT} from './tt.js';
 import {buildB6} from './passat-b6.js';
 import {buildE39} from './bmw-e39.js';
+import {buildZigulis,zigulisColor} from './zigulis.js';
+import {buildTwingo,twingoColor} from './twingo.js';
 import {buildE36,e36Color} from './e36.js';
 import {buildE90} from './e90.js';
 import {buildM4,m4Color} from './m4.js';
@@ -36,11 +39,12 @@ import {estateBody,estatePart} from './estate.js';
 import {buildE91} from './touring.js';
 import {avus,s4Body,s4Deck,s4Emblem,s4Roof,s4Side,s4Trim,s4Wall} from './audi-s4.js';
 import {a4Body,buildAvant} from './audi-a4.js';
-import {a4Interior,audi80Interior,s4Interior,superbInterior} from './audi-interior.js';
+import {a4Interior,audi80Interior,s4Interior,superbInterior,fabiaInterior} from './audi-interior.js';
 import {audi80Body,audi80Deck,audi80Emblem,audi80Roof,audi80Side,audi80Trim,audi80Wall,audi80Wheel} from './audi80.js';
 import {audi80rBody,audi80rDeck,audi80rRoof,audi80rSide,audi80rTrim,audi80rWall,audi80rWheel} from './audi80r.js';
 import {vwDash} from './dash-vw.js';
 import {buildPassat,passatLook} from './passat.js';
+import {fabiaBody,fabiaDeck,fabiaEmblem,fabiaRoof,fabiaSide,fabiaTrim,fabiaWall,fabiaWheel} from './fabia.js';
 import {superbBody,superbDeck,superbEmblem,superbRoof,superbSide,superbTrim,superbWall,superbWheel} from './superb.js';
 import {fitVehicle,models} from './vehicle-fit.js';
 import {paints} from './paints.js';
@@ -56,7 +60,9 @@ const sides=n=>detail.grid<1?Math.max(6,Math.round(n*.3)):n;
 export const garage=[
  {id:'bmw',name:'BMW E46',detail:'Aizmugures piedziņa'},
  {id:'golf',name:'VW Golf 4',detail:'Priekšas piedziņa'},
- {id:'golf3',name:'VW Golf 3',detail:'Tirkīzzaļš hečbeks · 1.9 TDI',color:'#009478',plate:'GOLF 3'},
+ {id:'zigulis',name:'VAZ-21011 Žigulis',detail:'Dzeltens sedans · 1,3 l benzīns · 75 ZS · aizmugures piedziņa',color:zigulisColor,plate:'VAZ 2101'},
+ {id:'twingo',name:'Renault Twingo',detail:'Zils hečbeks · 1,2 l benzīns · 54 ZS',color:twingoColor,plate:'TWINGO'},
+ {id:'golf3',name:'VW Golf 3',detail:'Tirkīzzaļš hečbeks · 1.9 TDI · 90 ZS',color:'#009478',plate:'GOLF 3'},
  {id:'golf3t',name:'VW Golf 3',detail:'Tirkīzzaļš ar pelēkām arkām · 1.9 TDI',color:'#009478',plate:'GOLFS 3'},
  {id:'bora',name:'VW Bora',detail:'Melns sedans · 1.9 TDI · nosēdināts',color:'#0b0c0e',plate:'BORA'},
  {id:'s4',name:'Audi S4 B5 Avant',detail:'Universālis · 2,7 V6 biturbo · quattro',color:s4Body.color,plate:s4Body.plate},
@@ -235,6 +241,8 @@ const drawn={
   cabin:a4Interior,emblem:()=>audi80Emblem(paintedLabel,'A4'),wheel:avus},
  s4:{name:'Audi S4 Avant',spec:s4Body,wall:s4Wall,deck:s4Deck,side:s4Side,roof:s4Roof,trim:s4Trim,seat:0x4b4e52,bolster:0x191a1c,
   cabin:s4Interior,emblem:()=>s4Emblem(paintedLabel),wheel:avus},
+ fabia:{name:'Škoda Fabia',spec:fabiaBody,wall:fabiaWall,deck:fabiaDeck,side:fabiaSide,roof:fabiaRoof,trim:fabiaTrim,seat:0x424650,bolster:0x292c33,
+  cabin:fabiaInterior,emblem:()=>fabiaEmblem(paintedLabel),wheel:fabiaWheel},
  superb:{name:'Škoda Superb',spec:superbBody,wall:superbWall,deck:superbDeck,side:superbSide,roof:superbRoof,trim:superbTrim,seat:0x35383c,bolster:0x222427,
   cabin:superbInterior,emblem:()=>superbEmblem(paintedLabel),wheel:superbWheel}
 };
@@ -395,7 +403,7 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
  // The rear bench stays above the wheel housings.
  inside.box(mats.bolster,[0,.77,.92],[1.3,.12,.48],.05);inside.box(mats.bolster,[0,.95,1.2],[1.3,.43,.14],.06,[.28,0,0]);
  inside.box(mats.trim,model?[0,.81,-.47]:[0,.86,-.52],[1.42,.2,.42],.07);inside.box(mats.trim,[0,.55,.2],[.22,.3,1.2],.04);
- for(const s of [-1,1])inside.box(mats.trim,[s*(eg?.675:model?.69:.775),model?.68:.70,.25],[.04,model?.40:.46,1.9],.015);
+ for(const s of [-1,1])inside.box(mats.trim,[s*(eg?.675:model?.69:spec.doorX??.775),model?.68:.70,.25],[.04,model?.40:.46,1.9],.015);
  inside.box(mats.trim,[0,.965,1.44],[1.3,.02,.36],.008);
  if(e46){
   // Low-detail counterparts of the driver's controls seen through the glass.
@@ -546,7 +554,7 @@ function disposeCar(group){
 }
 
 // Cars made whole by their own file.
-const whole={bora:buildBora,tt:buildTT,
+const whole={bora:buildBora,tt:buildTT,zigulis:buildZigulis,twingo:buildTwingo,
  golf3:options=>buildGolf3({...options,emblem:vw('GOLF','TDI'),medal}),
  golf3t:options=>buildTurquoise({...options,emblem:vw('Golf'),medal}),
  e91:options=>buildE91({...options,emblem:roundel('320d'),medal,wheelAt:(parent,side,z,spec,mats)=>wheelAt(parent,'e91',side,z,spec,mats,touringWheel)}),
@@ -578,6 +586,10 @@ function*finishWhole(kind,remote,phone,color,number){
 export const makeCar=(kind,options)=>atOnce(carSteps(kind,options));
 /** The same car a small step at a time: a generator, see steps.js. */
 export function*carSteps(kind='bmw',options={}){
+ if(kind==='vespa'){
+  const car=yield*buildVespa(!!options.remote||light);
+  return {...car,rust:{value:0},neon(){},dispose(){disposeCar(car.group)}};
+ }
  const car=yield*assemble(kind,options),rust=car.rust={value:options.rust||0};
  yield;if(options.kit)car.pipes=yield*fitKit(car,kind,options.kit,{low:!!options.remote||options.phone||light,number:options.plate||garage.find(g=>g.id===kind)?.plate});
  if(!options.remote||options.ages||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles),new T.Vector4(...bumperEnds(kind,car.axles)),rotten(kind));

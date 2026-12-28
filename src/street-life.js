@@ -6,6 +6,7 @@ import {H} from './height.js';
 import {festive} from './season.js';
 import {cutWire,hangWire,wireList,wireMesh} from './wires.js';
 import {pick} from './device.js';
+import {seldom} from './seldom.js';
 import {free,freeLine,claim,dice} from './clear.js';
 import {near,foot} from './corners.js';
 import {instances} from './instances.js';
@@ -88,7 +89,7 @@ export function streetLife(scene,town){
 
  // ---- bus stops ---- a seat and a bin where there is only a sign, and a shed out of town
  for(const o of stops){
-  if([13379,15754,1170,15835,13222,13223,15848].includes(o.stopCode))continue; // these have theirs
+  if([13040,13379,15754,1170,15835,13222,13223,15848].includes(o.stopCode))continue; // these have theirs
   const q=closest(o.x,o.z),l=Math.hypot(o.x-q.x,o.z-q.z)||1,nx=(o.x-q.x)/l,nz=(o.z-q.z)/l,yaw=facing(-nx,-nz),rural=o.stopCode===1166||o.stopCode===11301;
   const at=(u,v)=>[o.x+nz*u+nx*v,o.z-nx*u+nz*v];
   const spots=[2.6,-2.6,3.6,-3.6,5,-5].flatMap(u=>[.5,1.3,2.2].map(v=>[u,v]));
@@ -364,8 +365,7 @@ export function streetLife(scene,town){
   if(board)wallSpot(b,'board',1.3,{long:.75,deep:.6,height:1.1,clear,within:9},spot);
  }
 
- return (x,z)=>{
-  for(const k of kinds)k.update(x,z);
-  for(const area of cables)area.mesh.visible=span2(area.x,area.z,x,z)<(far+WIDE*.6)**2;
- };
+ for(const grid of [lamps,walls,tall,roads,homes])grid.clear();
+ const wired=seldom((x,z)=>{for(const area of cables)area.mesh.visible=span2(area.x,area.z,x,z)<(far+WIDE*.6)**2});
+ return (x,z)=>{for(const k of kinds)k.update(x,z);wired(x,z)};
 }

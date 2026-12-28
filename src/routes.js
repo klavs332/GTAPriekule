@@ -1,6 +1,7 @@
 // Race routes on the real streets. Only the corner points are chosen by hand; the
 // way between them is searched on the road map. The last leg runs past the finish,
 // so that everyone has room to brake.
+import {yardLanes,yardGate} from './station-yard.js';
 import {town,blocked,closest,surface} from './town.js';
 import {route as oval,trials,tracks,gonka} from './ligo.js';
 import {circuit,launch,firstLap,CLAY} from './vecpils.js';
@@ -9,6 +10,7 @@ import {iceLoop,iceWidth,PACKED_ICE} from './gramzda-ice.js';
 import {racers} from './street-racers.js';
 const BEND=1.25; // points for a km/h at a radar after a bend
 const STEP=2,OUT=80; // metres between points, and from the finish to the end of the road used
+const CLEAR=9; // points of straight road that flags want before and behind them
 /** via: points the race passes, in order. length ends a race
  * before the last point, skip starts it that many metres after the first. `radars` are
  * the speed traps of a race: [metres from the start, what a km/h is worth there]. With `laps` the `length` is that of
@@ -152,6 +154,14 @@ function lay(plan,list){
  const radars=(plan.radars||[]).map(([m,worth])=>({...spot(first+Math.round(m/STEP)),worth}));
  // Every radar stands at a pair of flags: the nearest pair moves to it, but never the finish.
  for(const r of radars)at[at.reduce((b,i,k)=>k<count-1&&Math.abs(i-r.i)<Math.abs(at[b]-r.i)?k:b,0)]=r.i;
+ // In the middle of a crossing the flags would face the wrong street, so they go to the nearest straight piece of the way. A line and a radar stay.
+ if(!plan.at&&!plan.dense){
+  const bent=i=>{for(let j=Math.max(first,i-CLEAR);j<=Math.min(last,i+CLEAR);j++){const d=heading(j)-heading(i);if(Math.abs(Math.atan2(Math.sin(d),Math.cos(d)))>.35)return true}return false};
+  at.forEach((i,k)=>{
+   if(k===count-1||laps&&(k+1)%(count/laps)===0||radars.some(r=>r.i===i)||!bent(i))return;
+   for(let j=1;j<=2*CLEAR;j++)for(const n of [i+j,i-j])if(n>(at[k-1]??first)+CLEAR&&n<at[k+1]-CLEAR&&!bent(n)){at[k]=n;return}
+  });
+ }
  const gates=at.map(i=>({...spot(i),radar:radars.some(r=>r.i===i)}));
  return {...(laps?{laps,lapAt:left=>Math.max(1,Math.min(laps,laps+1-Math.ceil(left/plan.length)))}:{}),id:plan.id,name:plan.name,about:plan.about,night:!!plan.night,p:track.slice(first,last+1).map(([x,z])=>[x,z]),length,gates,radars,start,track,first,last,heading,
   /** `n` places in rows of two, the first on the right of the front row. */
@@ -172,9 +182,23 @@ function lay(plan,list){
 /** The paved streets as junctions and bends {p:[x,z],to:[[the next one,cost,width],…]}, for whoever finds his own way, see leader.js. */
 export const streets=graph();
 let every=null,open=null,lost=null; // every road, those that are among them, and the last two stretches between which there was no way
+/** Every road for wayTo(), with the yard of the old station: its lanes meet the gravel lane behind the building and Raiņa iela. */
+function everyRoad(){
+ const all=graph(true,true),at=p=>{const k=key(p);if(!all.has(k))all.set(k,{p,to:[]});return all.get(k)};
+ const join=(p,q)=>{const a=at(p),b=at(q),cost=1.6*Math.hypot(p[0]-q[0],p[1]-q[1]);a.to.push([b,cost,5]);b.to.push([a,cost,5])};
+ for(const {p} of yardLanes){
+  for(let i=1;i<p.length;i++)join(p[i-1],p[i]);
+  if(p.length===2){ // out to the street, and along it both ways
+   const q=closest(...p[1],true,r=>r.name==='Raiņa iela'),out=[q.x,q.z];
+   join(p[1],out);join(out,q.s.a);join(out,q.s.b);
+  }
+ }
+ join(yardGate,yardLanes[0].p[0]);
+ return all;
+}
 /** The way by road from one place to another, on any road there is: points [x,z], or null. For the map. */
 export function wayTo(from,to){
- every??=graph(true,true);open??=new Set(town.roads.filter(r=>r.w>=2&&every.has(key(r.p[0]))));
+ every??=everyRoad();open??=new Set([...town.roads,...yardLanes].filter(r=>r.w>=2&&every.has(key(r.p[0]))));
  const known=r=>open.has(r),snap=(p,out)=>{
   const q=closest(p.x,p.z,true,known);if(!q.s)return null;
   const n={p:[q.x,q.z],to:[],s:q.s},ends=[every.get(key(q.s.a)),every.get(key(q.s.b))].filter(Boolean);

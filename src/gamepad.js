@@ -2,6 +2,7 @@
 // Reads it once a frame: an unplugged or sleeping pad is simply missing from the list, so
 // neither the throttle nor the steering can stay on. Menus are in pad-menu.js.
 import {padActions} from './pad-binds.js';
+import {pads} from './pads.js';
 export const buttons={a:0,b:1,x:2,y:3,lb:4,rb:5,lt:6,rt:7,view:8,menu:9,ls:10,rs:11,up:12,down:13,left:14,right:15};
 const names=Object.keys(buttons),STICK=.13,TRIGGER=.05;
 // Below this share of the pedal the clutch does not bite and the car would stand still.
@@ -36,28 +37,31 @@ export function labels(id=''){
 
 const usual=new Map(padActions.map(a=>[a.id,a.keys]));
 /** `list` returns what navigator.getGamepads() does, `keys` the buttons of an action, see pad-binds.js. */
-export function gamepad(list=()=>navigator.getGamepads?.()||[],keys=id=>usual.get(id)){
+export function gamepad(list=pads,keys=id=>usual.get(id),surface=null){
+ let touch=null;
  let index=-1,pad=null,down=new Set(),muted=new Set(),active=false,strange=false,met='',shaken=0,beat=0;
  const held=p=>new Set(names.filter(n=>{const b=p.buttons[buttons[n]];return b&&(b.pressed||b.value>.5)}));
  /** How far the buttons of an action are pressed. A trigger held since a panel goes on, any other button waits. */
  const press=id=>Math.max(0,...keys(id).filter(n=>n&&(n==='lt'||n==='rt'||!muted.has(n))).map(n=>trigger(pad.buttons[buttons[n]])));
- const moved=p=>held(p).size>0||p.axes.slice(0,4).some(x=>Math.abs(x)>.4)||trigger(p.buttons[6])>.1||trigger(p.buttons[7])>.1;
+ const moved=p=>held(p).size>0||p.axes.slice(0,4).some((x,i)=>Math.abs(x)>(i<2?.4:.2))||trigger(p.buttons[6])>.1||trigger(p.buttons[7])>.1;
  return {
   /** The pad was the last thing the player touched. */
-  get active(){return active},
+  get touch(){return touch},
+  get active(){return active||!!touch},
   get id(){return pad?.id||''},
   /** Another way of playing took over: a key, the mouse or the screen. */
   rest(){active=false},
   /** Buttons held now do nothing until they are let go, so a choice in a menu is not also the handbrake. */
   release(){muted=new Set(down)},
   /** The game is not in front: let go of everything, the browser no longer renews what the pad says. */
-  sleep(){pad=null;index=-1;down=new Set();muted=new Set()},
+  sleep(){surface?.reset();touch=null;pad=null;index=-1;down=new Set();muted=new Set()},
   /**
    * The start page can accept the button that first reveals a pad. On the road it must be released first.
    * One look at the pad. Returns {pressed: names pressed since the last look, found, lost, strange}.
    * `lost`: the pad in use disappeared. `strange`: a pad the browser cannot name the buttons of.
    */
   poll(acceptFirst=false){
+   touch=surface?.poll();
    const out={pressed:new Set(),found:false,lost:false,strange:false};
    let all=[];try{all=[...list()].filter(p=>p&&p.connected!==false)}catch{}
    const known=all.filter(p=>p.mapping==='standard');
@@ -73,7 +77,7 @@ export function gamepad(list=()=>navigator.getGamepads?.()||[],keys=id=>usual.ge
    pad=now;
    for(const n of next)if(!down.has(n))out.pressed.add(n);
    for(const n of muted)if(!next.has(n))muted.delete(n);
-   down=next;if(moved(now))active=true;
+   down=next;if(touch||moved(now))active=true;
    return out;
   },
   /** Direction for the menus: 'up', 'down', 'left', 'right' or ''. */
@@ -86,6 +90,9 @@ export function gamepad(list=()=>navigator.getGamepads?.()||[],keys=id=>usual.ge
   },
   /** Whether a button of the action is held down now. */
   holds:id=>!!pad&&keys(id).some(n=>down.has(n)&&!muted.has(n)),
+  /** Where the right stick points while driving, {x,y,far} with `far` up to 1, or null when it is let go. */
+  get look(){const x=pad?.axes[2]||0,y=pad?.axes[3]||0,far=Math.min(1,Math.hypot(x,y));return far>.3?{x,y,far}:null},
+  get lookX(){return steering(pad?.axes[2]||0,.2)},
   get scroll(){const y=pad?.axes[3]||0;return steering(y,.2)},
   /** The pedals and the wheel, on top of the keys. Any key that drives has the last word. */
   drive(typed,speed=0,manual=false){

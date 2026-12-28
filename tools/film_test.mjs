@@ -9,7 +9,7 @@ import {original,sameModel,sculpt,shapes} from '../src/film/team/appearance.js';
 import {motion} from '../src/film/team/motion.js';
 import {fingers} from '../src/film/team/fingers.js';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
- export * as workshop from './film/scene05.js';export * as tyres from './film/scene04.js';export * as jump from './film/scene00.js';export * as scene from './film/scene02.js';export * as yard from './film/scene01.js';export * as ditch from './film/scene03.js';export {films} from './film/player.js';export * from './film/puppet.js';export {career as scenes} from './film/scenes-career.js';export {AFTER,BEFORE} from './career-mode.js';export {script,said} from './calls.js';export * as T from 'three';
+ export * as workshop from './film/scene05.js';export * as tyres from './film/scene04.js';export * as jump from './film/scene00.js';export * as scene from './film/scene02.js';export * as yard from './film/scene01.js';export * as ditch from './film/scene03.js';export {films} from './film/player.js';export * from './film/puppet.js';export {bare} from './kino/person.js';export {body as figure} from './kino/body.js';export {clips as recordings} from './kino/clips.js';export {career as scenes} from './film/scenes-career.js';export {AFTER,BEFORE} from './career-mode.js';export {script,said} from './calls.js';export * as T from 'three';
  export {career,fresh,TOLD,ladder} from './career.js'`},bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl','.png':'dataurl','.webp':'dataurl','.mp3':'binary','.glb':'binary'},
  plugins:[{name:'nobody',setup(b){b.onLoad({filter:/film[\\/]actors\.js$/},()=>({contents:'export const castActor=async()=>null'}));b.onResolve({filter:/\/actors\.js$/},()=>({path:'/film/actors.js'}))}}]});
 const M=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64')),{scene,films,T,yard,ditch,jump}=M;
@@ -79,7 +79,12 @@ test('The picture stops under the receipt long enough to read it and never runs 
  assert.equal(scene.shown(5.7),scene.shown(7.05));assert.equal(scene.shown(9),8);assert.ok(Math.abs(scene.stamp.to-scene.stamp.from-1.5)<1e-9);
 });
 test('The view moves without jumps and ends as the view of the driver',()=>{
- let a=scene.view(0);for(let t=1/60;t<=29;t+=1/60){const b=scene.view(t);assert.ok(Math.abs(b.left-a.left)<.06&&Math.abs(b.down-a.down)<.06&&Math.abs(b.fov-a.fov)<.7,'jump at '+t.toFixed(2));a=b}
+ let a=scene.gazeOf(0);for(let t=1/60;t<=29;t+=1/60){const b=scene.gazeOf(t);assert.ok(Math.abs(b.left-a.left)<.06&&Math.abs(b.down-a.down)<.06&&Math.abs(b.fov-a.fov)<.7,'jump at '+t.toFixed(2));a=b}
+ // Between two cuts the camera never jumps, and no shot is over before it can be read.
+ const jumps=[0,...scene.cuts,29];for(let i=1;i<jumps.length;i++)assert.ok(jumps[i]-jumps[i-1]>.5,'too short before '+jumps[i]);
+ let was=scene.view(0);for(let t=1/60;t<=29;t+=1/60){const now=scene.view(t);if(!scene.cuts.some(c=>c>t-1/60-1e-9&&c<=t+1e-9)){
+  assert.equal(!!now.eye,!!was.eye,'cut at '+t.toFixed(2));assert.ok(Math.abs(now.fov-was.fov)<.7&&Math.abs(now.left-was.left)<.06);
+  if(now.eye)assert.ok(Math.hypot(...now.eye.map((q,i)=>q-was.eye[i]))<.05&&Math.hypot(...now.at.map((q,i)=>q-was.at[i]))<.09,'the camera jumps at '+t.toFixed(2))}was=now}
  const e=scene.view(29);assert.equal(e.steady,1);assert.equal(e.grade,0);assert.equal(e.bars,0);
  assert.ok(scene.pedal(16.6)>.5&&scene.pedal(16)===0&&scene.pedal(17)===0);
  assert.deepEqual(scene.view(9.3),scene.view(9.3));
@@ -238,12 +243,9 @@ test('Ašās riepas: the wheel comes off, a new one goes on, the old one hits th
  assert.ok(clips.airGun.getChannelData(0).some(x=>Math.abs(x)>.05));
 });
 
-test('Turning away, looking back and passing the bottle never flip a head or a wrist',()=>{
- const group=()=>new T.Group(),person=()=>{
-  const actor={...bones(),face(){},look(){}};
-  return {actor,rig:M.puppet(actor)};
- };
- const men={gatis:person(),tomass:person()},stage={men,door(){},floor:()=>0,fans:[],legs:group(),mobile:group(),
+test('Turning away, looking back and passing the bottle never flip a head or a wrist',async()=>{
+ const group=()=>new T.Group(),person=async id=>{const actor=await M.bare(id),man=M.figure(actor);return {actor,man,rig:man.rig}};
+ const men={gatis:await person('gatis'),tomass:await person('tomass')},stage={men,moves:await M.recordings(),door(){},floor:()=>0,fans:[],legs:group(),mobile:group(),
   beer:{group:group(),cap:group()},loose:group(),fire:{group:group()},shades:[group(),group(),group()]};
  let last;
  for(let frame=0;frame<24*scene.length;frame++){

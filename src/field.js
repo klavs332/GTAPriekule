@@ -74,8 +74,9 @@ export function field(id,home,spec,{drag=false,snow=false,turn=0,only=null}={}){
  return home.map(own=>{
   const kinds=[...new Set([own,...pool])].filter(k=>k===own||!only||only(specs[k])),every=kinds.map(k=>nearest(k,spec,tyres,how)).sort((a,b)=>miss(a)-miss(b)),sane=every.filter(c=>c.off>=-FAIR.most),all=sane.length?sane:every;
   const free=all.filter(c=>!taken.has(c.kind)),good=free.filter(equal),any=all.filter(equal);
-  // With nothing as quick as he is it is the nearest there is, in a car nobody else has if that costs little.
-  const list=good.length?good:any.length?any:[free.length&&miss(free[0])<miss(all[0])+FAIR.spare?free[0]:all[0]],weight=c=>c.kind===own?FAIR.home:1;
+  // With nothing as quick as he is it is the nearest there is, in a car nobody else has if that costs little, and rather a quicker one than a weaker one.
+  const spare=free.filter(c=>miss(c)<miss(all[0])+FAIR.spare);
+  const list=good.length?good:any.length?any:[spare.find(c=>!weaker(c))||spare[0]||all[0]],weight=c=>c.kind===own?FAIR.home:1;
   let left=random()*list.reduce((sum,c)=>sum+weight(c),0),got=list[0];
   for(const c of list){got=c;if((left-=weight(c))<0)break}
   taken.add(got.kind);return got;

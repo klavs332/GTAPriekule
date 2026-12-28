@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import {world,cars} from './drive_check.mjs';
 import {engineCore,engineTimeline} from '../src/engine-core.js';
-import {Sound,knocks} from '../src/audio.js';
+import {Sound} from '../src/audio.js';
 import {straight,voiced} from '../src/engine-sound.js';
 const SR=48000,quick=process.argv[2]==='quick',dir='.work/sound';if(!quick)fs.mkdirSync(dir,{recursive:true});
 const dB=x=>20*Math.log10(Math.max(1e-9,x)),f1=x=>+x.toFixed(1),failed=[];
@@ -47,7 +47,7 @@ function drive(kind,...legs){
 /** Plays a recording through Sound.update as a screen with `fps` uneven frames would. */
 function play({log,edges,kind},fps=60,spec=cars[kind]){
  const s=new Sound(),param={setTargetAtTime(){}},stub={hz:param,gain:param,rate:param},core=engineCore(SR,spec),line=engineTimeline(core),cuts=[];
- Object.assign(s,{ctx:{state:'running',currentTime:0},muted:true,kind,voice:kind,road:stub,grit:stub,stones:stub,wind:stub,rustle:stub,squeal:stub,rain:stub,voices:{[kind]:{toggle(){},update(at,rpm,load,boost,list){line.point([at,rpm,load,boost]);for(const e of list){line.edge(e);cuts.push(e)}}}}});
+ Object.assign(s,{ctx:{state:'running',currentTime:0},muted:true,kind,voice:kind,road:stub,wind:stub,rustle:stub,squeal:stub,rain:stub,voices:{[kind]:{toggle(){},update(at,rpm,load,boost,list){line.point([at,rpm,load,boost]);for(const e of list){line.edge(e);cuts.push(e)}}}}});
  const t0=log[0].time-.01,sec=log[log.length-1].time-t0,out=new Float32Array(Math.ceil((sec+.1)*SR/128)*128),queue=edges.map(e=>[...e]);
  const engine={events:[]},car={kind,engine,speed:0,gas:0,spin:0};let next=0,k=0,last=0,shown=-1;
  for(let i=0;i<out.length;i+=128){
@@ -271,10 +271,6 @@ if(process.argv[1].endsWith('sound_check.mjs')){
   const calm=more(2,{rpm:idle,load:0}),pull=more(8,t=>({rpm:1500+(limiter.cut-1500)*t/8,load:1,boost:full})),off=more(2,{rpm:4000,load:0}),top=Math.max(...pull);
   check(Math.max(...calm.map(Math.abs))<.6&&Math.min(...pull)>-.3&&top>(base.length?1.7:3.5)&&top<8&&Math.max(...off)<top,`${kind}${base.length?', straight pipe':''}: ${f1(Math.max(...calm))} dB at idle, ${f1(Math.min(...pull))} to ${f1(top)} dB in a full pull, ${f1(Math.max(...off))} dB off the throttle`);
   const loud=run(b,3,t=>({rpm:2500+(limiter.cut-2500)*t/3,load:1,boost:full}));steady(loud,kind+' cone');if(!quick)wav(`${dir}/${kind}-konuss${base.length?'-izputejs':''}.wav`,run(b,8,t=>({rpm:1500+(limiter.cut-1500)*Math.min(1,t/6),load:t<6?1:0,boost:t<6?full:full*Math.exp((6-t)*4)})));
- }
- { // Stones on gravel are single knocks on plastic, not a wash of noise like mud.
-  const punch=d=>{const f=frames(d,2);return dB(rank(f,.98)/(rank(f,.5)+1e-4))},noise=Float32Array.from({length:SR*3},()=>Math.random()*2-1),stones=punch(knocks(SR,7.3,9,.75)),grit=punch(knocks(SR,3.1,75,.2));
-  check(stones>25&&grit>12&&punch(noise)<4,`knocks stand ${f1(stones)} dB out of the quiet between them, grit ${f1(grit)} dB, plain noise ${f1(punch(noise))} dB`);
  }
  { // A tuned engine asks for up to 1.42 times full load (Sound.tune). One number that is not finite silences the whole game.
   const wrong=[];

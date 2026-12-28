@@ -7,6 +7,8 @@ import {festive} from './season.js';
 import {ligoDetails,earthBanks,soil} from './ligo-details.js';
 import {sample} from './shader-work.js';
 
+/** The paint of what stands beside the track, of the stones, and a board with something written on it. */
+const paints=()=>[new T.MeshLambertMaterial(),new T.MeshLambertMaterial({flatShading:true})],written=map=>new T.MeshLambertMaterial({map,side:T.DoubleSide});
 const PLAIN=basic?0:pick(18,28,38); // metres to a piece of the tyre wall, beyond which all of it is plain
 // Repeated shapes are instanced. Only the nearby sections need individual
 // tyre profiles. A continuous dark core remains visible from across the field.
@@ -17,7 +19,7 @@ function build(group,cross=false){
  // From some way off a tyre is only its outline. Most of them are that far.
  const plain=new T.LatheGeometry([[.20,-.12],[.40,-.118],[.42,0],[.40,.118],[.20,.12]].map(p=>new T.Vector2(...p)),light?7:10);
  const pebble=new T.IcosahedronGeometry(.5,0);
- const batches=new Map(),parts=new Map(),material=new T.MeshLambertMaterial(),stony=new T.MeshLambertMaterial({flatShading:true});
+ const batches=new Map(),parts=new Map(),[material,stony]=paints();
  const obj=new T.Object3D(),color=new T.Color();
  let seed=2506;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -114,7 +116,7 @@ function build(group,cross=false){
     ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 88px Arial';
     ctx.fillText(label,256,69,458);
     const map=new T.CanvasTexture(el);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
-    parts.set(id,new T.MeshLambertMaterial({map,side:T.DoubleSide}));
+    parts.set(id,written(map));
    }
    const board=new T.Mesh(new T.PlaneGeometry(w,t),parts.get(id));
    board.position.set(X,h+b,Z);board.rotation.y=-dir;board.receiveShadow=true;group.add(board);
@@ -226,7 +228,9 @@ function build(group,cross=false){
 }
 export function ligoScene(scene){
  let verge;
- const cross=new T.Group();cross.name='Vecpils';cross.visible=false;scene.add(cross,sample(soil(),'Vecpils vaļņi'));
+ const cross=new T.Group();cross.name='Vecpils';cross.visible=false;
+ // Vecpils is built when he comes near. Nobody may wait for its shaders then.
+ scene.add(cross,sample(soil(),'Vecpils vaļņi'),sample(written(new T.DataTexture(new Uint8Array(4),1,1)),'Vecpils dēļi'),...paints().map(m=>sample(m,'Vecpils',true)));
  const group=new T.Group(),here=new T.Vector2();group.name='Līgo';scene.add(group);let details=null;
  /** Ahead of time, while loading: otherwise the first drive there freezes the picture. */
  update.build=()=>{if(group.children.length)return;if(light||medium)build(group);else details=ligoDetails(group)};

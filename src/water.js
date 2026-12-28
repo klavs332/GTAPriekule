@@ -12,6 +12,7 @@ import {ultra,calm,pick} from './device.js';
 import {pondAt} from './town.js';
 import {winter,december,showers} from './season.js';
 import {rings} from './rain.js';
+import {sample} from './shader-work.js';
 
 const uniforms={waves:{value:null},clouds:{value:radiance},time:{value:0},mirror:{value:null},mirrorAt:{value:new T.Matrix4()},
  // level of the mirrored pond and how much of the mirror shows; where the fountain falls
@@ -348,6 +349,8 @@ export function* withWater(x,z,size){
  return {geo:land,water};
 }
 export const water={
+ /** He who begins far from any pond would otherwise wait for the shader where he first comes near one. */
+ sample:()=>sample(surface(),'ūdens'),
  /** Once a frame, before the camera is set. */
  tick(){if(!calm)uniforms.time.value=performance.now()/1000%5000},
  reflect

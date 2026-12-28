@@ -16,6 +16,8 @@ import {tileSheet} from './tile-sheet.js';
 import {houseFinish} from './house-finish.js';
 import {trims} from './house-trims.js';
 import {light,medium,ultra} from './device.js';
+import {seldom} from './seldom.js';
+import {lookAt} from './picture-level.js';
 import {festive} from './season.js';
 
 /** Computers get surfaces and windows worked out in the shader, with finer joinery. Phones keep the atlas. */
@@ -223,7 +225,7 @@ function surfaces(){
       float slot = floor(cell+.5);
       vec2 origin = vec2(mod(slot,4.),7.-floor(slot/4.));
       vec2 uvTile = (origin*256.+8.+240.*fract(q))/vec2(1024.,2048.);
-      diffuseColor *= textureGrad(map, uvTile, clamp(dFdx(stepUV),-.007,.007), clamp(dFdy(stepUV),-.007,.007));
+      diffuseColor *= ${lookAt('map','uvTile','clamp(dFdx(stepUV),-.007,.007)','clamp(dFdy(stepUV),-.007,.007)')};
       vec2 glass=abs(fract(q)-.5);
       float sash=slot>25.5?slot-16.:slot>19.5?slot-10.:slot;
       bool window=sash>9.5&&sash<15.5&&max(glass.x,glass.y)<.415
@@ -1014,6 +1016,11 @@ function house(b,roads,[shell,facade,near,tiny]){
       factoryEnd(e,top,facade,near,side);
       if(side===11)continue;
     }else if(factory&&factoryWall(e,ground,top,facade,near,b,side))continue;
+    if(b.i===663984069&&side===1){ // the street wall of the north building of Aizputes iela 7
+      // The net hangs over the whole wall and once more below a lath between the storeys.
+      b.screen=[{e,base,top},{e,base,top:base+3.2}];
+      box(near,L*.5,base+3.2,.36,L,.07,.05,0xa98a5f);
+    }
     if(addressDetails(parts,e,side,i===front))continue;
     if(design&&elevation(parts,e,side,i===front))continue;
     if(ref.streetFront&&streetElevation(parts,e,side))continue;
@@ -1413,7 +1420,7 @@ export function architecture(scene,town,excluded=new Set(),nearby=null){
     const cell=meshCell(list,near(list),material);
     scene.add(cell.mesh);cells.push(cell);
   }
-  return function update(x,z){
+  return seldom((x,z)=>{
     for(let i=0;i<cells.length;i++){
       const {mesh,counts,center,radius}=cells[i],dx=center.x-x,dz=center.z-z,d=Math.sqrt(dx*dx+dz*dz)-radius;
       mesh.visible=d<425;
@@ -1421,5 +1428,5 @@ export function architecture(scene,town,excluded=new Set(),nearby=null){
       mesh.castShadow=d<110;
       mesh.geometry.setDrawRange(0,counts[d<(ultra?70:0)?3:d<(ultra?190:90)?2:d<(ultra?340:282)?1:0]);
     }
-  };
+  });
 }

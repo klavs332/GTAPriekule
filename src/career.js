@@ -3,7 +3,7 @@ import {clamp} from './height.js';
 import {fuelPrice,petrolPrice,row,paintCan} from './places.js';
 import {specs} from './specs.js';
 import {costOf,land,live,mend,remapRange,restored,stage2Range,strike,systems,worn} from './condition.js';
-import {characters,characterOf,parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program,lighter,rides,brakeParts,INCHES} from './tuning.js';
+import {characters,characterOf,parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program,lighter,rides,brakeParts,INCHES,BALANCE} from './tuning.js';
 import {gatis,pick} from './dialogue.js';
 import {paintOf,neonOf,harlequins} from './paints.js';
 import {kitOf} from './kits.js';
@@ -14,7 +14,9 @@ import {racers,PAY} from './street-racers.js';
 import {winter} from './season.js';
 import {idle} from './idle.js';
 // The career without any drawing: money, races won, and the state of each car.
-export const FIRST='golf3'; // the car everyone starts with: the pay for the errand in story.js
+// The pay for the errand in story.js is the first car. A new player takes one of these. Whoever began before there was a choice,
+// or comes in past the story, has the Golf 3.
+export const STARTERS=['zigulis','twingo','golf3'],FIRST='golf3';
 export const BUS='t5'; // the van of that errand is only borrowed: it never stands in his garage
 export const TOLD=2; // `story`: 0 the race in the Getz, 1 the load in the van, 2 all told
 export const START=250,DIESEL=fuelPrice,PETROL=petrolPrice,CREDIT=10,REPAIR=3; // euros; per litre; litres; per lost per cent
@@ -28,7 +30,7 @@ export const CHEAT=15000; // euros for the word in cheat.js
 export const DAY=1440; // seconds of driving in one day of the game
 // Per cent of rust for a kilometre, and what each car already has when the player gets it. The ones in `back` cannot be
 // saved: however well they are repaired, after this many seconds of the game they are rotten again, driven or not.
-const RUST={dry:.4,salt:1.2,back:{b6:DAY},first:{b6:100,t5:30,golf:45,golf3t:25,e91:20,e46t:15,e36:10,bora:10,xc60:5,bmw:5,audi80:20,passat:5,e39:15}};
+const RUST={dry:.4,salt:1.2,back:{b6:DAY},first:{zigulis:35,twingo:15,b6:100,t5:30,golf:45,golf3t:25,e91:20,e46t:15,e36:10,bora:10,xc60:5,bmw:5,audi80:20,passat:5,e39:15}};
 /** While the career is being rebuilt every ordinary race is open from the first day. False: `after` counts again. */
 export const ALL_OPEN=true;
 /** Until then a race that used to open later pays no more than this, so that nobody starts with the money of the end. */
@@ -136,6 +138,8 @@ export const townOf=e=>e.town||'Priekule',townsmen=town=>ladder.filter(e=>townOf
 export const shownTo=beaten=>ladder.filter(e=>beaten>=ladder.indexOf(townsmen(townOf(e))[0]));
 /** Number on the blacklist of his town, 1 for the last boss. `place` is a number of his own: Mārtiņš is tenth, Velta ninth, Eduards eighth, Anda seventh and Tomass sixth. */
 export const rank=e=>{const list=townsmen(townOf(e));return e.place||list.length-list.indexOf(e)};
+/** A car off a lot, lent for a short drive: euros, which do not come back, and seconds. */
+export const TRIAL={price:50,seconds:60};
 /** The car lots, without the cars that can only be won. */
 export const lots=plans.map(l=>({...l,cars:l.cars.filter(c=>!ladder.some(e=>e.wins===c.kind))}));
 /** The lot this boss opens, undefined when he opens none, and the one that sells this car. */
@@ -147,7 +151,7 @@ export const collection=[...new Set([FIRST,...ladder.flatMap(e=>[...(e.wins?[e.w
 /** What this car costs new, without anything done to it. */
 export const valueOf=kind=>lotWith(kind)?.cars.find(c=>c.kind===kind&&!c.tuned).price??worth[kind];
 /** Every car of the player's: the first one, the ones won and bought, without those he has `sold`. */
-const garageOf=(beaten,owned,sold=[])=>collection.filter(k=>!sold.includes(k)&&(k===FIRST||owned.includes(k)||ladder.slice(0,beaten).some(e=>e.wins===k)));
+const garageOf=(beaten,owned,sold=[],first=FIRST)=>collection.filter(k=>!sold.includes(k)&&(k===first||owned.includes(k)||ladder.slice(0,beaten).some(e=>e.wins===k)));
 /**
  * The garages of a stored career, each with {kind,nose}: `nose` when the car was driven in forwards. There were
  * six once, and any number of cars. `count` is how many he has now. When there are too many cars, the one he is `driving` keeps its place, then
@@ -223,7 +227,7 @@ const workIn=(t,kind)=>Object.entries({...parts,...tyres}).reduce((sum,[id,{pric
  *  `later` puts off what is stored now and then while he drives, so that no frame waits for it. The first of a new game is stored at once. */
 export function career({saved=null,save=()=>{},driving=null,random=Math.random,later=globalThis.document?idle:work=>work()}={}){
  const old=parse(saved),{beaten,owned,red,anda,ez,klavs,golf,pair}=reached(old);
- const s={version:VERSION,story:storyIn(saved),
+ const s={version:VERSION,story:storyIn(saved),first:STARTERS.includes(old.first)?old.first:FIRST, // the car the story paid with
   money:Math.round(number(old.money,0,1e7,START))+(red?REFUND+(old.classic?.izputejs===true?parts.izputejs.price:0)+(old.classic?.neons===true?NEON:0):0),beaten,owned,
   sold:Array.isArray(old.sold)?collection.filter(k=>old.sold.includes(k)&&!owned.includes(k)):[],
   built:Math.floor(number(old.built,0,ROOM.most-row.count,0)), // garages paid for, beside the four everyone has
@@ -265,6 +269,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
    fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),stavoklis:restored(o.stavoklis),run:sheet(o.run),hibrids:fits(id,'hibrids')&&o.hibrids===true,lielsprauslas:o.lielsprauslas===true,stage2:0,
    raksturs:characters(specs[id]).includes(o.raksturs)?o.raksturs:null};
   for(const p of [...lighter,...rides,...brakeParts])t[p]=fits(id,p)&&o[p]===true;
+  t.balanss=o.balanss===true;t.balansa=t.balanss&&Number.isInteger(o.balansa)&&Math.abs(o.balansa)<=BALANCE?o.balansa:0;
   // Only a summer set that is his can be on the car.
   for(const set in tyres)t[set]=o[set]===true;
   t.riepas=tyres[o.riepas]?.dry&&t[o.riepas]?o.riepas:null;
@@ -277,7 +282,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
  const van=s.cars[BUS];s.money+=workIn(van,BUS)+(van.krasa?RESPRAY:0);s.cars[BUS]=build(BUS);
  // The garages by the paint shop, four and those he has `built`: only a car that has one can be driven, the others wait outside
  // until another is sold or one more is built. A garage stays with its car while that one is out. What the car is like is in `cars`.
- const every=()=>garageOf(s.beaten,s.owned,s.sold);
+ const every=()=>garageOf(s.beaten,s.owned,s.sold,s.first);
  if(!every().length)s.sold=[];
  s.boxes=parked(old.boxes,every(),driving,row.count+s.built);
  /** A car without a garage takes the first free one. */
@@ -306,15 +311,17 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   }
   return through;
  }
+ // The car lent by a lot, {kind,car}. It is never in `s`, so nothing of it is stored and nothing that happens to it stays.
+ let loan=null;const at=kind=>loan?.kind===kind?loan.car:s.cars[kind];
  let off=null,bare={}; // the car that goes without its studs, and what it is then: everything else is read from the car itself
  const c={state:s,
   store(){since=0;changed=false;kept=true;save(JSON.stringify(s))},
   /** This car, or null for one that takes no part in the career. */
-  car:kind=>s.cars[kind]||null,
+  car:kind=>at(kind)||null,
   spec(kind){const t=c.fitted(kind);return t?worn(tuned(specs[kind],t,t.fuel<=0),t.stavoklis):null},
   /** The car as it goes now: for a race he may leave his studded tyres off (`unshod`). They stay his, and nothing of it is saved. */
   fitted(kind){
-   const t=s.cars[kind];if(!t||off!==kind||!t.radzes)return t||null;
+   const t=at(kind);if(!t||off!==kind||!t.radzes)return t||null;
    if(Object.getPrototypeOf(bare)!==t)bare=Object.create(t,{radzes:{value:false}});return bare;
   },
   unshod(kind){off=kind||null},
@@ -356,6 +363,13 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
    level=Math.max(-LEVELS,Math.min(LEVELS,Math.round(level)))||0;
    if(level!==t.augstums){t.augstums=level;c.store()}
    return level;
+  },
+  /** The brake balance in percentage points, plus to the front: what it is now, or null without the part. */
+  balance(kind,points){
+   const t=c.car(kind);if(!t?.balanss||!Number.isFinite(points))return null;
+   points=Math.max(-BALANCE,Math.min(BALANCE,Math.round(points)))||0;
+   if(points!==t.balansa){t.balansa=points;c.store()}
+   return points;
   },
   /** Wheels of another size, in inches over the factory ones. The factory set waits at the shop and goes back on for nothing. */
   rims(kind,level,style=null,color=null,offset=0,rearOffset=offset){
@@ -425,12 +439,23 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
    if(i>=0)s.boxes[i]=c.waiting.includes(next)?{kind:next,nose:false}:null;
    house();c.store();return paid;
   },
-  /** Euros to get a sold car back that no lot sells, null for any other. */
-  backFor:kind=>s.sold.includes(kind)&&!lotWith(kind)?valueOf(kind):null,
+  /** Euros to get back a sold car that no lot sells, or the very first one. Null for any other. */
+  backFor:kind=>s.sold.includes(kind)&&(kind===s.first||!lotWith(kind))?valueOf(kind):null,
   /** 'ok', 'none', 'full' or 'money'. */
   buyBack(kind){
    const price=c.backFor(kind);if(price===null)return 'none';if(c.full)return 'full';if(s.money<price)return 'money';
    s.money-=price;own(kind);house();c.store();return 'ok';
+  },
+  /** Is the first car still to be chosen? */
+  get choosing(){return s.story<TOLD},
+  /** Takes one of the STARTERS as the first car, before the story is over. True when it is his. */
+  begin(kind){
+   if(!c.choosing||!STARTERS.includes(kind))return false;
+   const was=s.first;s.first=kind;s.sold=s.sold.filter(k=>k!==kind);
+   const i=was===kind||every().includes(was)?-1:s.boxes.findIndex(b=>b?.kind===was);
+   if(i>=0)s.boxes[i]=null;
+   if(c.boxOf(kind)<0){const free=i>=0?i:s.boxes.indexOf(null);if(free>=0)s.boxes[free]={kind,nose:false}}
+   c.store();return true;
   },
   /** The story has come this far. It never goes back. */
   tell(n){s.story=Math.max(s.story,n);c.store()},
@@ -439,6 +464,14 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   seen:name=>s.films.includes(name),
   /** Has the boss who keeps this lot shut been beaten? */
   lotOpen:lot=>ladder.findIndex(e=>e.id===lot.boss)<s.beaten,
+  /** Lends a car off a lot for a short drive: 'ok', 'have', 'closed' or 'money'. It goes back with giveBack(). */
+  lend(lot,offer){
+   if(!c.lotOpen(lot))return 'closed';if(c.owns(offer.kind))return 'have';if(s.money<TRIAL.price)return 'money';
+   s.money-=TRIAL.price;loan={kind:offer.kind,car:build(offer.kind,{...offer.tuned,krasa:offer.paint,rusa:s.cars[offer.kind].rusa})};c.store();return 'ok';
+  },
+  /** The kind of the car that is lent to him now, or null. */
+  get lent(){return loan?.kind||null},
+  giveBack(){loan=null},
   /** Buys a car off a lot: 'ok', 'have', 'closed', 'money' or 'full'. With all garages taken, `instead` is the one given in part payment. */
   buyCar(lot,offer,instead=null){
    if(!c.lotOpen(lot))return 'closed';if(c.owns(offer.kind))return 'have';
@@ -473,7 +506,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   step(dt,kind,engine,speed=0){
    s.hour+=dt*24/DAY;if(s.hour>=24){s.hour%=24;s.drift=0}
    s.busy=Math.max(0,s.busy-dt);changed=true;
-   const t=s.cars[kind];
+   const t=at(kind);
    if(t&&engine){const now=c.spec(kind);t.fuel=Math.max(0,t.fuel-burn(dt,engine,now,t));live(t.stavoklis,dt,engine,specs[kind],now,speed)}
    knock.left-=dt;
    const through=age(dt);if(through.length||!kept&&since+dt>8)c.store();else if((since+=dt)>8){since=0;later(()=>{if(changed)c.store()})}
@@ -482,10 +515,10 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   /** Waits until this hour, as `step` does without driving. */
   wait(hour){const through=age((hour-s.hour+24)%24/24*DAY);s.hour=hour;c.store();return through},
   /** A collision of this strength, as reported by drive(). */
-  hit(kind,strength){const t=s.cars[kind];if(t&&strength>1.4)t.shape=Math.max(0,t.shape-Math.min(6,strength*.35))},
+  hit(kind,strength){const t=at(kind);if(t&&strength>1.4)t.shape=Math.max(0,t.shape-Math.min(6,strength*.35))},
   /** The blows of this step in the space of the car, see condition.js. The list is emptied by the picture later, so each is remembered. */
   hurt(kind,blows,leap){
-   const t=s.cars[kind];if(!t)return false;
+   const t=at(kind);if(!t)return false;
    let any=false;
    if(leap&&!felt.has(leap)){felt.add(leap);any=land(t.stavoklis,leap)}
    if(!blows?.length)return any;

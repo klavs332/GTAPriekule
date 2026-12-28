@@ -10,6 +10,7 @@ import {litWindow} from './night.js';
 import {townFinish} from './facade-light.js';
 import {H} from './height.js';
 import {light} from './device.js';
+import {lookAt} from './picture-level.js';
 import {tileSheet} from './tile-sheet.js';
 import {festive} from './season.js';
 import {once} from './once.js';
@@ -136,7 +137,7 @@ export function blockMaterial(){
     s.fragmentShader='flat varying float surface;flat varying float pane;\n'+s.fragmentShader.replace('#include <map_fragment>',`
       vec2 uv0=vMapUv;float slot=floor(surface+.5);
       vec2 origin=vec2(mod(slot,${COLS}.)/${COLS}.,(${ROWS-1}.-floor(slot/${COLS}.))/${ROWS}.);
-      diffuseColor*=textureGrad(map,${at('uv0')},${clip('dFdx(uv0)')},${clip('dFdy(uv0)')});
+      diffuseColor*=${lookAt('map',at('uv0'),clip('dFdx(uv0)'),clip('dFdy(uv0)'))};
       bool window=slot>15.5&&slot<27.5;`).replace('#include <emissivemap_fragment>',litWindow('pane','window?1.:0.'));
   };
   return townFinish(material,{key:'blocks',uv:'uv0',

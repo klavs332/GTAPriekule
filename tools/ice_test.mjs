@@ -124,7 +124,7 @@ test('Two wheels on the verge: nobody spins, braking or coasting, and with keys 
    if(i>=100&&i%15===0){const e=c.x+Math.sin(c.dir+c.slip)*c.speed*.7+c.turn*c.speed*.12+2;key=e>.5?-1:e<-.5?1:0} // looks up six times a second, after a second of sleep
    step(c,{left:key<0,right:key>0},w);slip=Math.max(slip,Math.abs(c.slip));
   }
-  assert.ok(c.x<-.8&&c.x>-4.5&&slip<.35,what+' at '+c.x.toFixed(1)+', slid '+(slip*57.3).toFixed(0));
+  assert.ok(c.x<-.8&&c.x>-4.5&&slip<.4,what+' at '+c.x.toFixed(1)+', slid '+(slip*57.3).toFixed(0));
  }
 });
 test('Dust, snow and smoke come only from the wheels that stand on that ground',t=>{

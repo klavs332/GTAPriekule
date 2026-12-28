@@ -11,7 +11,7 @@ globalThis.document={createElement:()=>({width:1,height:1,style:{},getContext:pa
 async function game(search){
  globalThis.location={search,hash:'',href:''};globalThis.matchMedia=q=>({matches:/coarse/.test(q),addEventListener(){}});
  const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
-  export {makeCar} from './cars.js';export {specs} from './specs.js';export {farCar,isFar,isFarthest,wholeCars} from './far-car.js';export {homeCar} from './parked.js';export {poor} from './device.js';export {Box3,Vector3} from 'three';export const asked='${search}'`},
+  export {makeCar} from './cars.js';export {roadSpecs as specs} from './specs.js';export {farCar,isFar,isFarthest,wholeCars} from './far-car.js';export {homeCar} from './parked.js';export {poor} from './device.js';export {Box3,Vector3,Mesh,BoxGeometry,MeshBasicMaterial} from 'three';export const asked='${search}'`},
   bundle:true,write:false,format:'esm',platform:'node',target:'es2022',loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary'}});
  return import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 }
@@ -47,6 +47,31 @@ test('From afar every car is a few draw calls, and its paint, windows and lamps 
   far.show(false);assert.equal(seen(auto,weak).draws,near.draws,kind+': close by it is whole again');
   far.dispose();auto.dispose();
  }
+});
+test('Of a far car only what is drawn is gone through, and close by every part is in its place again',t=>{
+ const walked=o=>{let n=1;for(const c of o.awake?o.awake():o.children)n+=walked(c);return n},total=g=>{let n=0;g.traverse(()=>n++);return n};
+ const drawn=g=>{const all=[];g.traverse(o=>{if(o.isMesh&&o.layers.mask)all.push(o)});return all};
+ // Where a part is by its own numbers and those of its parents, whatever was worked out before.
+ const right=(o,kind)=>{const e=o.matrixWorld.clone();o.updateWorldMatrix(true,false);o.matrixWorld.elements.forEach((v,i)=>assert.ok(Math.abs(v-e.elements[i])<1e-6,kind+' '+o.name))};
+ const list=[];
+ for(const kind of Object.keys(weak.specs))for(const round of [false,true]){
+  const auto=weak.makeCar(kind,{remote:!round,plate:'BEMBIS'}),{group}=auto,far=weak.farCar(auto,round);far.work(Infinity);if(!round)while(!far.shrink(9));
+  group.updateMatrixWorld();const all=total(group);assert.equal(walked(group),all,kind);
+  for(const level of round?[1]:[1,2]){
+   far.show(true,level===2);const few=walked(group);assert.ok(few<=all,kind);if(!round)list.push([all,few]);
+   const reached=new Set();const walk=o=>{reached.add(o);for(const c of o.awake?o.awake():o.children)walk(c)};walk(group);
+   for(const o of drawn(group))assert.ok(reached.has(o),kind+': '+o.name+' is still drawn');
+   group.position.x+=30;group.rotation.y+=.8;auto.lean(.05,.02,0);auto.update(.1,9,.2,false,false,0,1);group.updateMatrixWorld();for(const o of drawn(group))right(o,kind);
+  }
+  // Something is hung on a branch that was left out, and taken off again.
+  const {pivot}=auto.wheels[0],thing=new weak.Mesh(new weak.BoxGeometry(),new weak.MeshBasicMaterial());pivot.add(thing);group.position.z+=4;group.updateMatrixWorld();
+  const seen=o=>o===thing||(o.awake?o.awake():o.children).some(seen);assert.ok(seen(group),kind+': a new part is there at once');right(thing,kind);
+  far.show(true);group.position.z+=4;group.updateMatrixWorld();assert.ok(seen(group),kind);right(thing,kind);
+  pivot.remove(thing);assert.ok(!seen(group),kind+': and gone at once');far.show(true);
+  group.position.x-=12;far.show(false);group.updateMatrixWorld();assert.equal(walked(group),total(group),kind);group.traverse(o=>right(o,kind));
+  far.dispose();auto.dispose();
+ }
+ const mean=i=>Math.round(list.reduce((n,r)=>n+r[i],0)/list.length);assert.ok(mean(1)<mean(0)/3,mean(0)+' -> '+mean(1));t.diagnostic('parts gone through: '+mean(0)+' -> '+mean(1));
 });
 test('Every car, also a new one, has a third level: far fewer triangles, its size and its lamps',t=>{
  const count=({all})=>[...all.values()].reduce((n,e)=>n+e.tri,0),size=({all},{Box3})=>[...all.values()].filter(e=>e.tri>2).reduce((b,e)=>b.union(e.box),new Box3());
@@ -106,4 +131,21 @@ test('Civic coilovers clear the road with stock and EG Sport bumpers',t=>{
   car.raise(0,true);assert.equal(car.group.userData.ride,0);
   car.dispose();
  }
+});
+
+const within=(o,group)=>{for(;o;o=o.parent)if(o===group)return true;return false};
+test('His own car from behind: what is hidden behind the glass is one, what he sees of the car stays its own',t=>{
+ const list=[];
+ for(const kind of Object.keys(weak.specs)){if(kind==='getz')continue; // that of the story stays whole, see world.js
+  const auto=weak.makeCar(kind,{plate:'BEMBIS'}),near=seen(auto,weak),shade=[];auto.group.traverse(o=>{if(o.isMesh&&o.castShadow&&o.visible)shade.push(o)});
+  const far=weak.farCar(auto,true);far.work(Infinity);far.show(true);
+  const slim=seen(auto,weak);assert.ok(slim.draws<=near.draws,kind+': '+near.draws+' -> '+slim.draws);
+  for(const o of shade)assert.ok(o.layers.mask&1,kind+': the shadow of '+o.name+' '+o.material.name);assert.ok(!far.mesh.castShadow&&far.mesh.receiveShadow,kind);
+  auto.group.traverse(o=>{const m=o.material;if(o.isMesh&&o.visible&&!Array.isArray(m)&&!m.transparent&&(m.userData.plate||m.name==='badge'||m.shininess>=300||/^(tail|stop|blinker|chrome|mirror)$/.test(m.name)&&!within(o,auto.cabinGroup)||o.name==='cabin chrome'))assert.ok(o.layers.mask&1,kind+': '+o.name+' '+m.name)});
+  if(kind==='vespa'){let turns=0;auto.group.traverse(o=>{if(o.userData.turns)o.traverse(p=>{if(p.isMesh&&p.visible){turns++;assert.ok(p.layers.mask&1,'the handlebar and the arms go on turning')}})});assert.ok(turns>9,turns)}
+  far.show(false);assert.equal(seen(auto,weak).draws,near.draws,kind+': from the driver\'s seat it is whole again');
+  list.push([kind,near.draws,slim.draws]);far.dispose();
+ }
+ const mean=i=>Math.round(list.reduce((n,r)=>n+r[i],0)/list.length);assert.ok(mean(2)<mean(1)*.8,mean(1)+' -> '+mean(2));
+ t.diagnostic('draws of his own car: '+mean(1)+' -> '+mean(2)+' | '+list.map(r=>r.join(' ')).join(', '));
 });

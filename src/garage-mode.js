@@ -118,8 +118,8 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
  wide.onclick=()=>{wide.blur();if(show){studioOff();overview(!doors.wide)}};
  function studioOff(){
   if(!show.studio)return;
-  show.studio=false;world.studioCar(null);
-  studio.setAttribute('aria-pressed','false');
+  show.studio=show.posing=false;world.studioCar(null);
+  studio.setAttribute('aria-pressed','false');studio.textContent='Studija';
  }
  studio.onclick=()=>{
   studio.blur();
@@ -127,8 +127,8 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
   if(show.studio)return studioOff();
   const kind=kindAt(show.at);
   if(!kind||!available(kind,true))return;
-  overview(false);world.studioCar(kind);show.studio=true;
-  studio.setAttribute('aria-pressed','true');
+  overview(false);world.studioCar(kind);show.studio=show.posing=true;
+  studio.setAttribute('aria-pressed','true');studio.textContent='Gatavo…';
  };
  /** Opens the door here and shuts the others. */
  function point(){
@@ -292,6 +292,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
  function step(dt){
   if(show){
    if(studio.disabled&&available(kindAt(show.at)))studio.disabled=false;
+   if(show.posing&&world.posed){show.posing=false;studio.textContent='Studija'}
    show.t+=dt;doors.shot=view();
    // The car he stays at is built and its shaders made while nothing on the screen moves.
    const kind=!doors.wide&&show.t>PAN+READY&&!show.swap&&show.at<boxes.length&&kindAt(show.at);

@@ -1,0 +1,100 @@
+// The gates of a race, all of light: a pair of blades at every checkpoint, another pair where a radar measures, and an arch over the road
+// where it starts, where a lap ends and at the finish.
+import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {H} from './height.js';
+import {light} from './device.js';
+
+const SIDE=6,DARK='#14191d',PALE='#faf9ee'; // metres from the middle of the road to a blade
+/** Every kind has a colour and, on its arch, a word. */
+const KINDS={gate:{ink:'#ffb52c'},start:{ink:'#1fae54',word:'STARTS'},lap:{ink:'#7d2be0',word:'APLIS'},finish:{ink:PALE,word:'FINIŠS'},radar:{ink:'#1440c4'}},names=Object.keys(KINDS);
+
+// One picture holds everything: a strip for each arch, below them a tall cell for each blade.
+const WIDE=2048,TALL=1024,STRIP=160,CELL=[256,512],TOP=500,ARCH=[12.4,1.9]; // ARCH: the strip in metres
+const cellOf=k=>[k*CELL[0],TOP,...CELL],stripOf=k=>[0,(k-1)*STRIP,WIDE,STRIP];
+const checks=(g,x,y,w,h,size,a=DARK,b=PALE)=>{for(let i=0;i*size<w-.01;i++)for(let j=0;j*size<h-.01;j++){g.fillStyle=(i+j)%2?a:b;g.fillRect(x+i*size,y+j*size,Math.min(size,w-i*size)+.004,Math.min(size,h-j*size)+.004)}};
+const chevron=(g,x,y,w,h,t)=>{g.beginPath();g.moveTo(x+w,y);g.lineTo(x+w-t,y);g.lineTo(x,y+h/2);g.lineTo(x+w-t,y+h);g.lineTo(x+w,y+h);g.lineTo(x+t,y+h/2);g.closePath();g.fill()}; // points to the left, where the road is
+const word=(g,text,x,y,size,ink)=>{g.fillStyle=ink;g.font=`italic 900 ${size}px "Arial Black",Arial,sans-serif`;g.textAlign='center';g.textBaseline='alphabetic';g.fillText(text,x,y+size*.36)};
+
+/** The speed camera, its middle at 48,30. */
+const CAMERA='M19 20h15l4-8h20l4 8h15v28H19z';
+function camera(g,ink){
+ g.strokeStyle=g.fillStyle=ink;g.lineJoin='round';g.lineWidth=4.4;g.stroke(new Path2D(CAMERA));
+ g.beginPath();g.arc(48,33,9.5,0,7);g.stroke();g.beginPath();g.arc(48,33,3.6,0,7);g.fill();g.fillRect(66,25.5,6,3.5);
+}
+
+/** A flat sheet with a piece of the picture, seen from both sides. `mirror`: the one on the left of the road. */
+function sheet([a,b,c,d],x,y,w,h,mirror=false){
+ const side=flip=>{const g=new T.PlaneGeometry(w,h),uv=g.attributes.uv;for(let i=0;i<4;i++)uv.setXY(i,(a+1+(flip?1-uv.getX(i):uv.getX(i))*(c-2))/WIDE,1-(b+1+(1-uv.getY(i))*(d-2))/TALL);return g};
+ // From behind the words are not the wrong way round, and the mark still points at the road.
+ return [side(mirror).translate(x,y,0),side(!mirror&&!!x).rotateY(Math.PI).translate(x,y,-.03)];
+}
+
+function blade(g,kind,ink){
+ const plain=kind==='gate'||kind==='radar',side=g.createLinearGradient(0,0,256,0);
+ side.addColorStop(0,ink);side.addColorStop(plain?.6:.12,ink+(plain||kind==='lap'?'d8':'a0'));side.addColorStop(1,ink+'00');g.fillStyle=side;g.fillRect(0,0,256,512);
+ g.fillStyle='#ffffff';g.fillRect(6,0,12,512);
+ if(kind==='finish')for(let i=0;i<4;i++)for(let j=0;j<12;j++){g.fillStyle=(i+j)%2?'#14191dd0':'#ffffffe0';g.fillRect(24+i*42,j*42.7,42,42.7)}
+ else if(kind==='radar'){ // the camera, and below it a scale as on a speedometer
+  g.save();g.translate(-14,118);g.scale(2.6,1.9);camera(g,'#ffffff');g.restore();
+  g.fillStyle='#ffffff';for(let k=0;k<6;k++)g.fillRect(34,256+k*38,k%2?62:126,18);
+ }else{g.fillStyle='#ffffff';for(const y of plain?[190,290,390]:[120,210,300,390])chevron(g,38,y,plain?132:104,plain?84:72,plain?48:34)}
+ // It goes out upwards.
+ g.globalCompositeOperation='destination-in';const up=g.createLinearGradient(0,0,0,512);up.addColorStop(0,'#0000');up.addColorStop(.35,'#000d');up.addColorStop(1,'#000');g.fillStyle=up;g.fillRect(0,0,256,512);
+}
+function banner(g,kind,ink,w,h){
+ const band=1.42;
+ if(kind==='finish'){g.globalAlpha=.9;checks(g,0,0,w,band,band/4);g.globalAlpha=1;g.clearRect(3.1,0,w-6.2,band);g.fillStyle='#14191dd8';g.fillRect(3.1,0,w-6.2,band)}
+ else{const c=g.createLinearGradient(0,0,w,0);const ends=ink+(kind==='lap'?'c8':'60');c.addColorStop(0,ends);c.addColorStop(.5,ink+(kind==='lap'?'':'e8'));c.addColorStop(1,ends);g.fillStyle=c;g.fillRect(0,0,w,band)}
+ g.fillStyle='#ffffff';g.fillRect(0,0,w,.05);g.fillRect(0,band-.05,w,.05);
+ const drip=g.createLinearGradient(0,band,0,h);drip.addColorStop(0,ink+'90');drip.addColorStop(1,ink+'00');g.fillStyle=drip;g.fillRect(0,band,w,h-band);
+ word(g,KINDS[kind].word,w/2,band/2,1.02,'#ffffff');
+}
+/** The shape of one kind. `open`: without the arch, a real one already stands there. */
+function shape(kind,open){
+ const k=names.indexOf(kind),{word}=KINDS[kind],cell=cellOf(k),arch=word&&!open,tall=arch?5.6:4.2,wide=word?1.2:1.5;
+ const list=[-1,1].flatMap(s=>sheet(cell,s*(SIDE+(word?.55:.7)),tall/2+.05,wide,tall,s<0));
+ if(arch)list.push(...sheet(stripOf(k),0,4.85,12,ARCH[1]));
+ return mergeGeometries(list);
+}
+function paint(){
+ const canvas=document.createElement('canvas'),k=light?.5:1;canvas.width=WIDE*k;canvas.height=TALL*k;
+ const g=canvas.getContext('2d');
+ // Each part on a sheet of its own, as some of them rub out what is below them.
+ const part=([x,y,w,h],draw,a,b)=>{const own=document.createElement('canvas');own.width=w*k;own.height=h*k;const c=own.getContext('2d');c.scale(w*k/a,h*k/b);draw(c);g.drawImage(own,x*k,y*k)};
+ names.forEach((kind,i)=>{const {ink,word}=KINDS[kind];part(cellOf(i),c=>blade(c,kind,ink),...CELL);if(word)part(stripOf(i),c=>banner(c,kind,ink,...ARCH),...ARCH)});
+ return canvas;
+}
+const pictureOf=canvas=>{const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;return map};
+
+/**
+ * The gates on the road. The function takes the next one: {at:[x,z],dir,kind,open,half,radar,start}, or nothing. `kind`: 'gate', 'lap' or
+ * 'finish', `open`: a real arch already stands there, `half` the road to either side, `start` {at,dir,half} of the line behind him that he has yet to leave.
+ */
+export function gates(scene,car){
+ const material=new T.MeshBasicMaterial({map:pictureOf(paint()),transparent:true,depthWrite:false});material.defines={GLOW:1};
+ const meshes={};
+ for(const [kind,{word}] of Object.entries(KINDS))for(const open of word&&kind!=='start'?[false,true]:[false]){
+  const m=meshes[kind+(open?' open':'')]=new T.Mesh(shape(kind,open),material);m.name='vārti '+kind;m.visible=false;scene.add(m);
+ }
+ const put=({at:[x,z],dir,half=SIDE,open},kind)=>{
+  const arch=!!KINDS[kind].word&&!open,m=meshes[kind+(KINDS[kind].word&&open?' open':'')];
+  m.visible=true;m.position.set(x,H(x,z),z);m.rotation.y=-dir;
+  m.scale.x=arch?Math.min(1,(half+1.4)/SIDE):1; // in a narrow street the arch is narrower, houses stand close
+ };
+ // Over the blades of a radar hangs the sign of a speed camera, and the road shows through it.
+ const picture=document.createElement('canvas');picture.width=384;picture.height=240;
+ {const g=picture.getContext('2d');g.scale(4,4);g.fillStyle='#0b2a8cc8';g.strokeStyle='#ffffff';
+  g.beginPath();g.roundRect(1,1,94,58,6);g.fill();g.lineWidth=3;g.beginPath();g.roundRect(4,4,88,52,4);g.stroke();camera(g,'#ffffff')}
+ const film=new T.MeshBasicMaterial({map:pictureOf(picture),transparent:true,opacity:.85,depthWrite:false});film.defines={GLOW:1};
+ const sign=new T.Mesh(new T.PlaneGeometry(5.12,3.2),film);sign.visible=false;scene.add(sign);
+ return target=>{
+  for(const k in meshes)meshes[k].visible=false;
+  sign.visible=!!target?.radar;if(!target)return;
+  put(target,target.radar?'radar':target.kind||'gate');if(target.start)put(target.start,'start');
+  if(target.radar){ // about as large on the screen from afar as from near, and near it also gives way
+   const [x,z]=target.at,far=Math.hypot(car.x-x,car.z-z),s=Math.min(1.9,Math.max(.42,far/62));
+   sign.scale.set(s,s,1);sign.position.set(x,H(x,z)+3.3+1.6*s,z);sign.rotation.y=-target.dir;film.opacity=.85*Math.min(1,.45+far/45);
+  }
+ };
+}

@@ -2,10 +2,10 @@
 
 **Faili**
 - Taustiņi un pogas: `src/key-binds.js`, `src/pad-binds.js`, izvēle iestatījumos `src/key-setup.js`, pults izvēlnēs `src/pad-menu.js`
-- Pults `src/gamepad.js`, telefona stūrēšana `src/touch-steer.js`
+- Pults `src/gamepad.js` (kamēr neviena nav pievienota, pārlūkam to prasa tikai katrā trešajā kadrā, `src/pads.js`), telefona stūrēšana `src/touch-steer.js`
 - USB stūre `src/wheel.js`, tās iestatīšana `src/wheel-setup.js`, spēks stūrē `src/ffb.js` un `src/feel.js`, pārnesumkārba `src/gearbox.js`
 - Kamera un ekrāns: `src/view-fit.js`, `src/speed-view.js`, `src/leap-view.js`
-- Izvēlnes: `src/index.html`, `src/style.css`, notikumi `src/game.js`
+- Izvēlnes: `src/index.html`, `src/style.css`, pauzes izskats `src/pause.css`, notikumi `src/game.js`
 - Sākuma lapa pirms braukšanas: `src/start-page.js`, `src/start.css`, sīkāk [kopa.md](kopa.md)
 - Ziņot par vietu (F2): `src/place-panel.js`, `src/place-marks.js`, `src/place-report.js`, `src/look.js`
 
@@ -17,17 +17,23 @@
 
 ## Vadība
 
-Spēlē pārlūkā vai atver spēli no ikonas. Lai pievienotu ikonu, sākuma lapā izvēlies **Spēle** (telefonā **Vēl → Spēle**) vai pauzē **Iestatījumi → Spēle → Instalēt spēli**. Ja pārlūks neatpazīst instalēto spēli, spied **Man jau ir ikona**.
+Spēlē pārlūkā vai atver spēli no ikonas. Lai pievienotu ikonu, sākuma lapā izvēlies **Opcijas → Spēle** vai pauzē **Opcijas → Spēle → Instalēt spēli**. Ja pārlūks neatpazīst instalēto spēli, spied **Man jau ir ikona**.
 
-Sākuma lapā var ierakstīt vārdu, izvēlēties laiku, saglabāto spēli, istabu, grafiku, skaņu, grūtību un kontu. **Spēlēt** vai **Enter** sāk braukt. Taustiņus, pults pogas un USB stūri maina tikai spēlē.
+Sākuma lapā var ierakstīt vārdu, izvēlēties laiku, saglabāto spēli, istabu, grafiku, skaņu, grūtību un kontu. **Sākt spēli**, **Turpināt** vai **Enter** sāk braukt. **Konts** un **Saglabātās spēles** ir augšā pa labi, istabas ir zem **Opcijas → Istabas**. Taustiņus, pults pogas un USB stūri maina tikai spēlē.
 
-Sāc Vaiņodes ielā pie Zviedru vārtiem. Pauzē (**Esc**, telefonā poga augšā pa labi) ir viss vienuviet: melnais saraksts, garāža, karte, stāsts, kopīga spēle, kamera un skaņa. Fonā redzams tavs auto. Melnajā sarakstā izvēlies bosu, un atveras viņa ekrāns: balva, izaicinājums un **Sacīkstes**, kas vēl jāuzvar. Soli atpakaļ ved **Esc**, **Backspace** vai bultiņa augšā. **Iestatījumi** ir piecās daļās: Spēle, Vadība (arī tastatūras un pults pogu saraksti), Grafika, Skats un Skaņa (`settingsTab()` failā `src/game.js`; telefonā bez Skata). Atveras tā daļa, kuru skatījies pēdējo. Visās izvēlnēs vari pārvietoties ar bultiņām (vai **W A S D**), izvēlēties ar **Enter** un ar **Backspace** atgriezties soli atpakaļ. Ar **C** pārslēdzies uz vadītāja vietu. Ar **H** paslēp rādītājus, ar **F** ieslēdz pilnekrānu. Lai paskatītos sāņus, turi nospiestu peles pogu un velc.
+Sāc Vaiņodes ielā pie Zviedru vārtiem. Pauzē (**Esc**, telefonā poga augšā pa labi) ir viss vienuviet: melnais saraksts, garāža, karte, stāsts, kopīga spēle, kamera un skaņa. Fonā redzams tavs auto.
+
+Pauzes apakšējā joslā ir **Turpināt**, **Opcijas**, **Karte**, **Garāža**, **Melnais saraksts** un **Vēl**. Pa joslu pārvietojies ar **←** un **→**. No **Turpināt** ar **↓** un **Enter** joprojām atver iestatījumus. **Vēl** atver stāstu, kopspēli, kameru, skaņu, atgriešanos uz ceļa, jaunumus, līderus un palīdzību. Uzspied auto nosaukumam kreisajā pusē, lai redzētu dzinēju un uzlabojumus. 
+
+Sadaļā **Opcijas** izvēlies cilni kreisajā pusē vai šaurā ekrānā augšā. **Grafikā** spied bultiņas pie grafikas līmeņa vai kadru ātruma, lai pārslēgtu režīmu. Zem grafikas līmeņa ir pilnekrāna slēdzis. Ja vajag pārlādēt spēli, parādās poga “Ieslēgt tagad”. Skaņas sadaļā zem skaļuma slīdņiem ir skaņu pults, tad motoru paraugi.
+
+Melnajā sarakstā izvēlies bosu, un atveras viņa ekrāns: balva, izaicinājums un **Sacīkstes**, kas vēl jāuzvar. Soli atpakaļ ved **Esc**, **Backspace** vai bultiņa augšā. **Iestatījumi** ir piecās daļās: Spēle, Vadība (arī tastatūras un pults pogu saraksti), Grafika, Skats un Skaņa (`settingsTab()` failā `src/game.js`; telefonā bez Skata). Atveras tā daļa, kuru skatījies pēdējo. Pauzes joslā oranža ir tikai izvēlētā poga. Atverot ar taustiņiem, peli vai pirkstu, nav izvēlēta neviena, un pirmā bultiņa izvēlas **Turpināt**. Ar pulti **Turpināt** ir izvēlēta uzreiz. Visās izvēlnēs vari pārvietoties ar bultiņām (vai **W A S D**), izvēlēties ar **Enter** un ar **Backspace** atgriezties soli atpakaļ. Ar **C** pārslēdzies uz vadītāja vietu. Ar **H** paslēp rādītājus, ar **F** ieslēdz pilnekrānu. Lai paskatītos sāņus, turi nospiestu peles pogu un velc.
 
 Pils tornītis pie apļa sabrūk, ja tajā taisni iebrauc ar vismaz 30 km/h (`src/tower-fall.js`). Drupas paliek, un auto tās var izstumt. Ar **B** vai pauzē ar **Atjaunot ceļmalas objektus** tas atkal stāv.
 
-Virs 70 km/h ceļmalas pamazām izplūst, bet skata centrs, auto un rādītāji paliek asi. Palielinoties ātrumam, nedaudz paplašinās arī redzeslauks. Spied **Esc** vai **P** un sadaļā **Iestatījumi** → **Grafika** ar slīdni **Kustības izplūdums** izvēlies efekta stiprumu. Pie **0 %** izplūdums ir izslēgts. Pārlūks saglabā izvēli nākamajam braucienam. Ja ierīcē ir ieslēgta kustību samazināšana, sākotnēji izplūdums ir izslēgts un ātrums nemaina redzeslauku.
+Virs 70 km/h ceļmalas pamazām izplūst, bet skata centrs, auto un rādītāji paliek asi. Palielinoties ātrumam, nedaudz paplašinās arī redzeslauks. Spied **Esc** vai **P** un sadaļā **Opcijas** → **Grafika** ar slīdni **Kustības izplūdums** izvēlies efekta stiprumu. Pie **0 %** izplūdums ir izslēgts. Pārlūks saglabā izvēli nākamajam braucienam. Ja ierīcē ir ieslēgta kustību samazināšana, sākotnēji izplūdums ir izslēgts un ātrums nemaina redzeslauku.
 
-Taustiņus var mainīt: **Iestatījumi** → **Vadība** → **Tastatūra un pele**, uzspied uz taustiņa un nospied jaunu. Katrai darbībai var būt divi. Ja jaunais jau ir aizņemts, abas darbības samainās ar taustiņiem. Izvēle paliek pārlūkā un ir kopīga visām saglabātajām spēlēm. **Esc**, **Enter**, **Tab**, **Ctrl**, **Alt**, **F5**, **F11** un **F12** mainīt nevar, un izvēlnēs bultiņas un **W A S D** vienmēr pārvieto. Darbību sarakstu un parastos taustiņus nosaka `src/key-binds.js`, rāda `src/key-setup.js`. Tabulā ir parastie taustiņi.
+Taustiņus var mainīt: **Opcijas** → **Vadība** → **Tastatūra un pele**, uzspied uz taustiņa un nospied jaunu. Katrai darbībai var būt divi. Ar **←** un **→** pārslēdzies starp abām vietām vienā rindā, ar **↑** un **↓** pārej uz citu darbību. Tas darbojas arī pults pogu sarakstā. Ja jaunais jau ir aizņemts, abas darbības samainās ar taustiņiem. Izvēle paliek pārlūkā un ir kopīga visām saglabātajām spēlēm. **Esc**, **Enter**, **Tab**, **Ctrl**, **Alt**, **F5**, **F11** un **F12** mainīt nevar, un izvēlnēs bultiņas un **W A S D** vienmēr pārvieto. Darbību sarakstu un parastos taustiņus nosaka `src/key-binds.js`, rāda `src/key-setup.js`. Tabulā ir parastie taustiņi.
 
 | Taustiņš | Darbība |
 | --- | --- |
@@ -37,6 +43,7 @@ Taustiņus var mainīt: **Iestatījumi** → **Vadība** → **Tastatūra un pel
 | Atstarpe | Rokasbremze |
 | E | Apstājies pie Brāļu kapiem, lai uzpīpētu, vai sacīkšu aplī, pie darbnīcas, angāra, auto plača vai degvielas uzpildes stacijas. Telefonā pieskaries sacīkstes vai vietas nosaukumam. Ar otru pirkstu vari turēt rokasbremzi. |
 | C | Skats aiz auto, salonā vai no augšas |
+| G | Ieslēgt vai izslēgt ABS |
 | V | Skats atpakaļ, kamēr tur: auto no priekšas un ceļš aiz tā. Strādā no jebkuras kameras, arī salona. Atlaižot uzreiz ir iepriekšējais skats (`behind` failā `src/world.js`). Telefonā tā nav |
 | X | Apskatīt stāvošu auto. Velc, lai pagrieztu kameru, un tuvini ar peles ritenīti. Sākot braukt, apskate aizveras |
 | K | Auto (atslēgtie karjeras auto) un gadalaiks (vasara, ziema vai decembra rīts) |
@@ -55,6 +62,10 @@ Taustiņus var mainīt: **Iestatījumi** → **Vadība** → **Tastatūra un pel
 | Esc vai P | Pauze un vadības izvēlne. Sacīkstēs un laika braucienos vari sākt no jauna vai iziet no gonkas. Kopīgā gonkā vari iziet, pārējie turpina. |
 | HESOYAM | Uzraksti spēles laikā: makā +15 000 € (`src/cheat.js`) |
 
+### Telefons
+
+Stūrēt var ar divām pogām, ar stūri ekrānā vai sverot telefonu (`src/touch-steer.js`). Kura roka stūrē, izvēlas zem stūrēšanas veida: pirmajā reizē, sākuma lapā un **Opcijas** → **Vadība**. Ar **Labo roku** pogu rinda apgriežas spoguļattēlā, tikai ‹ paliek pa kreisi no ›. Stūrei ekrānā līdzi mainās vietām arī ātruma rādītājs un mazā karte. Sverot telefonu, izvēlas, ar kuru roku spied gāzi. Izvēle glabājas `priekule.roka`, vietas nosaka `body[data-hand=laba]` failā `src/style.css`.
+
 ### Dīķi
 
 Vasarā dīķī var iebraukt: auto dažas sekundes grimst, tad atkal stāv uz tuvākā ceļa, un no maka pazūd 100 € (vai cik tur ir). Sacīkstē tas atgriežas trasē, “Līgo” aplis sākas no jauna. Ziemā dīķi ir aizsaluši. Grimšanu nosaka `src/sink.js`, šļakatas `src/splash.js`. Pretiniekiem un policijai krasts paliek siena.
@@ -71,7 +82,7 @@ Xbox pārlūkā Microsoft Edge atver [priekule.autobums.lv/x](https://priekule.a
 
 Ja svira kustina kursoru, turi nospiestu **Menu ☰** un ieslēdz spēles vadību (**Use game controls**). Pārlūkam vajag piekļuvi pultij.
 
-Sākuma lapā ar **LB** un **RB** pārslēdz sadaļas, ar kreiso sviru vai krustu pārvietojies, ar **A** izvēlies, ar **B** atgriezies pie “Spēlēt”. Labā svira ritina. Pirmajā reizē vari uzreiz sākt ar piedāvāto viesvārdu vai to nomainīt. Savu pogu sarakstu redzēsi sadaļā **Vadība**.
+Sākuma lapā ar **LB** un **RB** pārslēdz sadaļas, ar kreiso sviru vai krustu pārvietojies, ar **A** izvēlies, ar **B** atgriezies pie galvenās braukšanas pogas. Labā svira ritina. Pirmajā reizē vari uzreiz sākt ar piedāvāto viesvārdu vai to nomainīt. Savu pogu sarakstu redzēsi sadaļā **Vadība**.
 
 Ja redzi **Spēlēt pilnekrānā**, nospied šo pogu ar Edge kursoru, pirms ieslēdz spēles vadību. Ja Edge neatļauj pilnekrānu, spēle turpinās logā.
 
@@ -98,9 +109,13 @@ Pievieno pulti un nospied jebkuru pogu. Der Xbox, PlayStation un citas pultis, k
 | View | Create vai Share | Karte | Aizvērt karti |
 | RS (piespiest labo sviru) | R3 | Skats atpakaļ, kamēr tur | |
 | Menu | Options | Pauze | Aizvērt izvēlni |
-| Labā svira | Labā svira | | Ritināt |
+| Labā svira | Labā svira | Kamera nostājas tur, kur rāda svira: ↑ auto priekšā un skatās atpakaļ, ← → no sāniem, ↓ parastais skats. Augstums nemainās, salonā tikai uz sāniem | Kartē pārvietot tēmekli, citur ritināt |
 
-Pogas var mainīt: **Iestatījumi** → **Vadība** → **Spēļu pults**, izvēlies pogu sarakstā un nospied jaunu uz pults. Tā pati poga to noņem, Menu atceļ. Arī te katrai darbībai var būt divas, un aizņemta poga samainās vietām. Brīvs ir arī kreisās sviras spiediens (LS) un trīs darbības bez parastās pogas: kārbas maiņa, stāvoša auto apskate un rādītāju paslēpšana. Stūre vienmēr ir kreisā svira, pauze ir Menu, un izvēlnēs pogas nemainās. Darbību sarakstu nosaka `src/pad-binds.js`.
+Pogas var mainīt: **Opcijas** → **Vadība** → **Spēļu pults**, izvēlies pogu sarakstā un nospied jaunu uz pults. Tā pati poga to noņem, Menu atceļ. Arī te katrai darbībai var būt divas, un aizņemta poga samainās vietām. Brīvs ir arī kreisās sviras spiediens (LS) un trīs darbības bez parastās pogas: kārbas maiņa, stāvoša auto apskate un rādītāju paslēpšana. Stūre vienmēr ir kreisā svira, pauze ir Menu, un izvēlnēs pogas nemainās. Darbību sarakstu nosaka `src/pad-binds.js`.
+
+**DualSense skārienpanelis.** Datorā Chrome vai Edge atver **Iestatījumi → Vadība → Spēļu pults → Pieslēgt DualSense skārienpaneli** un pārlūkā izvēlies pulti. Piespied skārienpaneli, lai atvērtu vai aizvērtu karti. Velc ar pirkstu, lai virzītu tēmekli. Ar ✕ atver vietas kartīti. Ja Bluetooth savienojumā pirksta kustība nedarbojas, izmanto USB datu kabeli.
+
+Kartē ar labo sviru virzi tēmekli. Pie malas karte pabīdās. Ar ✕ (Xbox A) atver vietas kartīti, ar kreiso sviru vai virzienu pogām atgriezies pie izvēlnes. Braucot atlaid labo sviru, lai kamera atgrieztos sākuma skatā.
 
 Sarakstos (piemēram, ielu izvēlē) pirmais A atver izvēli, krusts maina vērtību, otrais A apstiprina, B atceļ. Vārdu un istabas kodu kopīgai spēlei un adresi kartē joprojām raksta ar tastatūru. Pults vibrē sadursmēs, ja pārlūks un pults to prot.
 
@@ -109,7 +124,7 @@ Sarakstos (piemēram, ielu izvēlē) pirmais A atver izvēli, krusts maina vērt
 Der MOZA R3 un citas USB stūres, pedāļi, rokasbremzes, lāpstiņas un kulises (secīgās un H), ko redz pārlūks. Tās var būt arī atsevišķas USB ierīces. Pārlūks nezina, kura ass ir kurš pedālis, tāpēc vienreiz tās jāparāda spēlei:
 
 1. Pievieno stūri un nospied uz tās jebkuru pogu.
-2. Atver pauzi (**Esc**) → **Iestatījumi** → **Vadība** → **Simulatora aprīkojums** → **Iestatīt visu pēc kārtas**.
+2. Atver pauzi (**Esc**) → **Opcijas** → **Vadība** → **Simulatora aprīkojums** → **Iestatīt visu pēc kārtas**.
 3. Izpildi, ko prasa ekrāns. Ko tev nav, to izlaid. Iestatījumi paliek šajā pārlūkā, un katru daļu var mainīt atsevišķi. Josliņas uzreiz rāda, vai pedāļi darbojas.
 
 **USB rokasbremze** strādā arī tad, ja stūrē ar pulti vai tastatūru. Sadaļā **Simulatora aprīkojums** izvēlies **Rokasbremze**. Pavelc sviru līdz galam, paturi un atlaid, kad spēle to prasa. Vari arī piešķirt pogu uz stūres. Atvienojot atsevišķu sviru, stūrēšana un pedāļi turpina darboties.
@@ -122,7 +137,7 @@ Stūres leņķis tieši nosaka priekšējo riteņu leņķi. Aizmugures piedziņa
 
 Spēku saņem stūres ar USB standarta spēku (PID), piemēram, MOZA, un Logitech G25, G27, G29, Driving Force GT un Driving Force Pro (tās pašas komandas kā Linux draiverī hid-lg4ff). Logitech G920 un G923, Thrustmaster un Fanatec izmanto slēgtus protokolus, tāpēc tām darbojas tikai stūrēšana un pedāļi. Firefox, Safari un telefoni WebHID neatbalsta.
 
-**ABS** ir visiem auto. `src/dynamics.js` katrai asij atlaiž bremžu spiedienu, kad ritenis atpaliek vairāk, nekā riepa spēj izmantot, un līkumā atstāj saķeri stūrēšanai. Rokasbremze aizmugures riteņus joprojām bloķē, bet priekšpiedziņas auto šoferis to atlaiž, pirms pakaļa aiziet par tālu (`swing` failā `src/spec-golf.js`): īss rāviens ir slīde, un tikai ilgi turēta tā apgriež auto. Kad ABS strādā, zem ātruma iedegas uzraksts.
+**ABS** ir visiem auto. Spēlētājs to var izslēgt ar **G**, **Opcijas** → **Vadība** → **ABS** vai pults pogu, ko pats izvēlas (`switchAbs()` failā `src/game.js`, `input.abs` failā `src/dynamics.js`). Izvēle paliek pārlūkā. Bez ABS riteņi bloķējas, nav arī stabilitātes kontroles, un spidometrā deg ABS lampiņa. Pretiniekiem un policijai ABS ir vienmēr. Darbnīcas bremžu balanss (`brakes.shift`) maina arī to, cik lielu slīdi ABS atļauj katrai asij (`BIAS`), citādi ABS to noslēptu. `src/dynamics.js` katrai asij atlaiž bremžu spiedienu, kad ritenis atpaliek vairāk, nekā riepa spēj izmantot, un līkumā atstāj saķeri stūrēšanai. Rokasbremze aizmugures riteņus joprojām bloķē, bet priekšpiedziņas auto šoferis to atlaiž, pirms pakaļa aiziet par tālu (`swing` failā `src/spec-golf.js`): īss rāviens ir slīde, un tikai ilgi turēta tā apgriež auto. Kad ABS strādā, zem ātruma iedegas uzraksts.
 
 **Trases līnija** maina krāsu pēc ātruma: zaļa nozīmē brauc, dzeltena gatavojies, sarkana bremzē. Robežas katram metram aprēķina `paces()` failā `src/guide.js` no līkumiem, seguma, slīpuma un auto bremzēm.
 

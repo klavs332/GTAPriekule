@@ -7,6 +7,7 @@ import {winter} from './season.js';
 import {blocked,car} from './town.js';
 import {prepare} from './guide.js';
 import {peak} from './tuning.js';
+import {FILLS,crew,pickBots} from './group-bots.js';
 // Races against real people: one invites, whoever wants to joins, and the server starts them all at the same moment.
 // Everybody drives on his own computer. The others are the cars that come over the network. On the streets they drive through each other,
 // at Līgo (`solid` on the route) they collide: every page works out the blow for its own car, see group-contact.js.
@@ -38,9 +39,10 @@ export function gridOf(route){
 /**
  * The race of one of them, in the shape of race() in rivals.js. `drivers` are the others, [{id,name,metres,time}], and change while it goes on:
  * `time` is undefined on the way, null for whoever has given up. The clock is the real one from `startAt` (milliseconds of `now()`),
- * so a pause does not stop it. `crowd` gives the cars of the network, as they are at the moment `picture()`. `tell` hears {metres} now and then and {time} once at the end, null without a finish.
+ * so a pause does not stop it. `crowd` gives the cars of the network, as they are at the moment `picture()`. `tell` hears {metres}, at Līgo with `joker` once he has been round it, now and then and {time} once at the end, null without a finish.
+ * `bots()`: the crew of group-bots.js while this page drives it, else null.
  */
-export function groupRace({route,slot,drivers,startAt,tell,crowd=()=>[],now=()=>performance.now(),picture=now}){
+export function groupRace({route,slot,drivers,startAt,tell,crowd=()=>[],bots=()=>null,now=()=>performance.now(),picture=now}){
  // Only those who are still on their way are in anybody's way.
  const near=()=>{const on=new Set(drivers.filter(d=>d.time===undefined).map(d=>d.id));return crowd().filter(o=>on.has(o.id))},touch=route.solid?contacts({now:picture}):null;
  const s=race({id:straights.includes(route)?route.id:'kopa',route,entries:[],crowd:route.solid?near:undefined,signal:straights.includes(route)?sharedTree(()=>(startAt-now())/1000):null}),step=s.step,places=gridOf(route);let told=0,over=false;
@@ -48,17 +50,22 @@ export function groupRace({route,slot,drivers,startAt,tell,crowd=()=>[],now=()=>
  const mine=()=>route.length-s.left,first=()=>[{me:true,name:'Tu',time:s.result?s.result.time:undefined,metres:mine()},...drivers]
   // Home first, by the clock, then those on the way, and at the end who has given up.
   .sort((a,b)=>(a.time===null)-(b.time===null)||(a.time??Infinity)-(b.time??Infinity)||b.metres-a.metres);
- Object.defineProperty(s,'field',{get:first});
+ Object.defineProperty(s,'field',{get:first});s.others=()=>bots()?.others()||[];
  s.step=(dt,player,struck,hand)=>{
   const t=(now()-startAt)/1000;
   // At the lights of a drag he picks his revs meanwhile.
   if(s.state==='countdown'){s.count=Math.max(0,-t);if(t<0&&!s.lights){touch?.step(dt,player,near());return 0}if(!s.lights)s.count=1e-10}
   else if(s.state==='run')s.time=t-dt;
   step(dt,player,struck,hand);
-  const hit=touch&&s.state!=='done'?touch.step(dt,player,near()):0; // before the start it learns who only stands there
+  let hit=touch&&s.state!=='done'?touch.step(dt,player,near()):0; // before the start it learns who only stands there
+  const team=bots();
+  if(team){
+   hit=Math.max(hit,team.step(touch&&s.state!=='done'?player:null));
+   for(const d of drivers)if(d.bot&&d.time===undefined)Object.assign(d,team.metres(d.id));
+  }
   const list=first();s.place=1+list.findIndex(d=>d.me);
   if(s.state==='done'&&!over){over=true;tell({time:s.result.time})}
-  else if(s.state==='run'&&now()-told>400){told=now();tell({metres:Math.max(0,Math.round(mine()))})}
+  else if(s.state==='run'&&now()-told>400){told=now();tell({metres:Math.max(0,Math.round(mine())),...s.joker?.done&&{joker:true}})}
   return hit;
  };
  return s;
@@ -77,12 +84,13 @@ export function nudge(n,way){
  * free() may he be asked now, start(o) into the race, finished(route,time) he has come home, busy() something at the car already wants the same key,
  * car, carName(kind), money() in his purse, bet(n) puts n euros into it or takes them out and returns the change}.
  */
-export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,start,busy,car,carName,garage,fuel,fill,preload,choose,money,bet,finished=()=>{},studs=()=>{},unasked=()=>{},depart=()=>{},homeward=()=>'',goHome=()=>{},alone=()=>{}}){
+export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,start,busy,car,carName,garage,fuel,fill,preload,choose,money,bet,finished=()=>{},studs=()=>{},unasked=()=>{},depart=()=>{},homeward=()=>'',goHome=()=>{},alone=()=>{},level=()=>undefined}){
  let dare=null; // a drag of two that is being agreed on: {no,who:{id,name,kind},euro,ask: it is his turn to answer,first: he has asked for it,at}
  let card=null; // the open card of the stake: {who,answer: it is about `dare`}
  let last=STAKE; // euros he has offered before
  // The stakes that lie on the table, by the number of the race: {euro,startAt}. Whoever closes the page has lost his.
  const held=new Map(),euro=n=>n.toLocaleString('lv')+' €',purse=()=>Math.max(0,Math.floor(money()));
+ let seats=0,team=null; // how many cars the computer fills up to, and its drivers while this page drives them: {no,crew}
  let call=null,chosen=courses[0],run=null,shown='',unknown=0;
  // The flag only opens the invitation. Joining still takes an explicit tap on meetGo.
  let expanded=false;
@@ -97,7 +105,7 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
  $('meetPeek').onclick=()=>expand(!expanded);
  const now=()=>performance.now(),inside=()=>call?.in.includes(net.id),left=()=>Math.max(0,Math.ceil((call.at-now())/1000));
  /** What the button of the invitation does now: 'join', 'go' or ''. */
- const deed=()=>!call?'':call.pick?inside()&&left()?'pick':'':!inside()?call.in.length<8?'join':'':call.by===net.id&&call.in.length>1?'go':'';
+ const deed=()=>!call?'':call.pick?inside()&&left()?'pick':'':!inside()?call.in.length<8?'join':'':call.by===net.id&&(call.in.length>1||call.fill)?'go':'';
  const wait=()=>Math.max(0,Math.ceil((dare.at-now())/1000)),open2=p=>p&&!p.doing;
  // Class follows the fitted car, including a Golf or Bora converted to 4Motion.
  const classes={AWD:'Pilnpiedziņa',RWD:'Aizmugurējā',FWD:'Priekšpiedziņa'};
@@ -123,6 +131,15 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
    title.textContent=d||'Visi';info.textContent=label;b.append(title,info);b.onclick=()=>select(d);return b;
   }));
   select(ice?iceClass:category);
+ }
+ /** The choice whether the computer takes the places that nobody wants. For a race to which people come from another season there is none. */
+ function showFill(){
+  $('meetFill').hidden=abroad(chosen);
+  $('meetFills').replaceChildren(...FILLS.map(n=>{
+   const b=document.createElement('button'),title=document.createElement('b'),info=document.createElement('span');
+   title.textContent=n||'Nē';info.textContent=n?'auto kopā':'tikai spēlētāji';b.append(title,info);b.setAttribute('aria-pressed',String(n===seats));b.onclick=()=>{seats=n;showFill()};return b;
+  }));
+  $('fillHint').textContent=seats?'Ja piesakās mazāk par '+seats+' spēlētājiem, pārējās vietas aizpilda un vada dators. Var sākt arī viens.':'Brauc tikai īsti spēlētāji. Vajag vismaz divus.';
  }
  /** The cars of his garage with these driven wheels, or all of them. `then` goes on in the one he has chosen. */
  function pickCar(d,then){
@@ -281,8 +298,8 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
   if(call?.pick&&paused()==='racePick')$('pickClock').textContent=left()+' s';
   const on=!!call&&(inside()||!call.pick&&free())&&!paused();
   if(!on){if(shown){shown='';$('meetCall').hidden=true}return}
-  const missing=call.drive&&!inside()&&!first(call.drive),what=missing?'':deed(),n=call.in.length,title=(inside()?call.route.name:call.name+' aicina: '+call.route.name+' · '+metres(call.route.length))+(call.drive?' · '+call.drive:'')+' · piesakušies: '+n,
-   text=(missing?'Nav '+call.drive+' auto':what==='pick'?'Izvēlēties auto':what==='join'?'Piedalīties':what==='go'?call.drive?'Sākt auto izvēli':'Sākt tagad':inside()?n>1?'Tu brauc':'Gaidi citus':'Vietu vairs nav')+' · '+left()+' s',key=[title,text,what,busy()].join('|');
+  const missing=call.drive&&!inside()&&!first(call.drive),what=missing?'':deed(),n=call.in.length,title=(inside()?call.route.name:call.name+' aicina: '+call.route.name+' · '+metres(call.route.length))+(call.drive?' · '+call.drive:'')+' · piesakušies: '+n+(call.fill>n?' · ar datoru '+call.fill:''),
+   text=(missing?'Nav '+call.drive+' auto':what==='pick'?'Izvēlēties auto':what==='join'?'Piedalīties':what==='go'?call.drive?'Sākt auto izvēli':'Sākt tagad':inside()?n>1||call.fill?'Tu brauc':'Gaidi citus':'Vietu vairs nav')+' · '+left()+' s',key=[title,text,what,busy()].join('|');
   if(key===shown)return;shown=key;$('meetNo').hidden=true;
   $('meetCall').classList.toggle('invitation',!inside());
   $('meetSeconds').textContent=left()+' s';
@@ -319,7 +336,7 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
   $('meetCourses').replaceChildren(...courseGroups.flatMap(g=>{const head=document.createElement('h3');head.textContent=g.name+' · '+g.courses.length;return [head,...g.courses.map(r=>{
    const b=document.createElement('button'),name=document.createElement('b'),text=document.createElement('span');
    name.textContent=r.name;text.textContent=metres(r.length)+' · '+(r.laps&&!r.solid?r.laps+' apļi · ':'')+r.about;b.setAttribute('aria-pressed',String(r===chosen));
-   b.onclick=()=>{chosen=r;showClass();if(!$('meetClass').hidden)$('meetClass').scrollIntoView?.({block:'center'});for(const x of buttons.values())x.setAttribute('aria-pressed',String(x===b));map.sketch($('meetMap'),r.p);$('meetSay').textContent=say()};b.append(name,text);buttons.set(r,b);return b;
+   b.onclick=()=>{chosen=r;showClass();showFill();if(!$('meetClass').hidden)$('meetClass').scrollIntoView?.({block:'center'});for(const x of buttons.values())x.setAttribute('aria-pressed',String(x===b));map.sketch($('meetMap'),r.p);$('meetSay').textContent=say()};b.append(name,text);buttons.set(r,b);return b;
   })]}));
   const free1=net.mates.filter(open2).sort((a,b)=>a.name.localeCompare(b.name,'lv'));
   $('duelSign').innerHTML=signSVG('ielas',{chosen:true});$('duelNone').hidden=free1.length>0;
@@ -328,14 +345,14 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
    name.textContent=p.name;text.textContent=carName(p.kind);b.onclick=()=>stakeCard(net.player(p.id));b.append(name,text);return b;
   }));
   $('meet').classList.toggle('only',id===iceRoute.id); // from its own card there is nothing else to choose here
-  showClass();panel('meet');map.sketch($('meetMap'),chosen.p);
+  showClass();showFill();panel('meet');map.sketch($('meetMap'),chosen.p);
   if(chosen.solid||id===iceRoute.id)$('meetClass').scrollIntoView?.({block:'center'});
   else if(id)buttons.get(chosen).scrollIntoView?.({block:'center'});
  }
  const say=()=>abroad(chosen)?'Šī trase ir ziemā. Aicinājumu redz visi, kas tagad brauc, un viņiem ir 30 sekundes, lai pieteiktos. Spēle pati pārslēgsies uz ziemu un pēc tam atpakaļ.':'Izvēlies trasi un aicini. Citiem ir 20 sekundes, lai pieteiktos. '+(chosen.joker?'Šeit auto saduras, un vienā no '+chosen.laps+' apļiem katram jāizbrauc Džokers.':chosen.solid?'Šeit auto saduras. Pēc finiša atgriezīsies Priekulē.':'Auto brauc cits citam cauri.');
  $('meetInvite').onclick=()=>{
   if(abroad(chosen))return callAll(iceClass);
-  const m={t:'rn',r:chosen.id};
+  const m={t:'rn',r:chosen.id,...seats&&{fill:seats}};
   const d=chosen.solid?category:chosen===iceRoute?iceClass:'';
   if(d){
    const o=first(d);if(!o)return;
@@ -377,9 +394,31 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
   $('resultsSay').textContent=on?'Vēl trasē: '+on+'. Tabula mainās pati.':'Visi ir galā.';
   $('resultsOrder').replaceChildren(...list.map((d,i)=>{
    const li=document.createElement('li'),name=document.createElement('span'),time=document.createElement('span');if(d.me)li.className='me';
-   name.textContent=(i+1)+'. '+d.name;time.textContent=d.time===undefined?'vēl trasē':d.time===null?'nefinišēja':clock(d.time);li.append(name,time);return li;
+   name.textContent=(i+1)+'. '+d.name+(d.bot?' · dators':'');time.textContent=d.time===undefined?'vēl trasē':d.time===null?'nefinišēja':clock(d.time);li.append(name,time);return li;
   }));
   $('resultsFacts').replaceChildren();
+ }
+ /** The players of this race who are still on the road, for the drivers of the computer: the own car has no `id`. */
+ function onRoad(mine){
+  const on=new Set(mine.drivers.filter(d=>!d.bot&&d.time===undefined).map(d=>d.id)),list=net.others().filter(o=>on.has(o.id));
+  if(run===mine&&!mine.over&&mine.race.state!=='done')list.unshift(car);return list;
+ }
+ function dismiss(){team?.crew.stop();team=null}
+ /** Who the drivers of the computer are, [[name,kind,colour]] in the order of their numbers. */
+ function introduce(mine,cars){
+  mine.drivers.filter(d=>d.bot).forEach((d,i)=>{if(cars[i]){[d.name,d.kind,d.color]=cars[i];preload(d.kind)}});
+  if(team?.no!==mine.no)net.bots?.(mine.drivers.filter(d=>d.bot&&d.kind));
+ }
+ /** From now on this page drives them: from the grid, or from where they were seen last. */
+ function takeWheel(mine){
+  if(team?.no===mine.no)return;
+  dismiss();
+  const {route,no,startAt,drivers}=mine,mates=drivers.filter(d=>d.bot),grid=gridOf(route),spec=car.spec||garage().find(o=>o.kind===car.kind)?.spec;if(!spec||!mates.length)return;
+  const last=new Map(net.others().map(o=>[o.id,o]));
+  if(!mates[0].kind){const cars=pickBots(mates.length,spec,{alike:!!mine.drive});net.race({t:'rb',no,cars});introduce(mine,cars)}
+  team={no,crew:crew({route,spec,startAt,level:level(),people:()=>onRoad(mine),picture:()=>net.pictured??now(),send:o=>net.race({t:'rb',no,...o}),
+   list:mates.map(d=>{const o=last.get(d.id);return {...d,place:o||grid[d.slot%grid.length],speed:o?.speed||0,metres:o?d.metres:0}})})};
+  net.bots?.([]); // the own ones do not come over the network
  }
  return {
   open,paint,callAll,pickCar,
@@ -389,9 +428,11 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
   lost(own=false){
    for(const [no,b] of [...held]){const back=!own||now()<b.startAt;settle(no,back?0:undefined);if(run?.no===no&&run.over){run.end=back?'even':'lost';if(paused()==='results')results()}}
    if(paused()==='bet')panel('');
-   closePick();call=dare=side=waiting=null;if(!going)tour=null;if(run&&!run.over){const r=run;run=null;r.stop();notify('Savienojums pārtrūka, kopīgās sacīkstes beigušās',4200)}paint()},
+   closePick();dismiss();call=dare=side=waiting=null;if(!going)tour=null;if(run&&!run.over){const r=run;run=null;r.stop();notify('Savienojums pārtrūka, kopīgās sacīkstes beigušās',4200)}paint()},
   /** What the server says about the races of this town or room. */
   hear(m){
+   if(m.t==='rb'&&m.p){if(run?.no===m.no)for(const o of m.p){const d=run.drivers.find(d=>d.id===o[0]);if(d){d.metres=o[8]||0;d.joker=!!o[9]}}return}
+   if(m.t==='rr'&&m.end&&run?.no===m.no){dismiss();net.bots?.([])}
    if(m.t==='rt')hearTour(m);
    else if(m.t==='rc'){
     const mine=m.by===net.id,p=net.player(mine?m.to:m.by),route=straights.find(r=>r.id===m.r);if(!p||!route)return;
@@ -414,7 +455,7 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
     if(!route){if(unknown!==m.no&&free())notify(m.name+' aicina uz jaunu trasi. Pārlādē lapu, lai to dabūtu',6000);unknown=m.no;return}
     waiting=null;const fresh=call?.no!==m.no,opening=m.pick&&(fresh||!call.pick);
     if(fresh)expand(false);
-    call={no:m.no,by:m.by,name:m.name,route,at:now()+m.left,in:m.in,drive:m.drive,pick:m.pick,kind:m.cars?.[m.in.indexOf(net.id)]};
+    call={no:m.no,by:m.by,name:m.name,route,at:now()+m.left,in:m.in,fill:m.fill||0,drive:m.drive,pick:m.pick,kind:m.cars?.[m.in.indexOf(net.id)]};
     if(inside()){
      prepare(route,car,{ms:3});if(fresh&&route===iceRoute)studs();
      if(opening){pending=null;preload(call.kind);showPick()}
@@ -431,18 +472,26 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
       net.race({t:'rq',no:m.no});notify('Ar izvēlēto auto šobrīd nevar startēt',3600);return;
      }
     }
-    const drivers=m.in.filter(p=>p[0]!==net.id).map(([id,name])=>({id,name,metres:0,time:undefined})),no=m.no,startAt=net.when(m.n)??now()+m.left,mine=run={no,route,drivers,over:false,who,startAt,euro:0};
+    dismiss();net.bots?.([]);
+    // The drivers of the computer stand behind the players. Their names follow at once from the page that drives them.
+    const drivers=[...m.in.filter(p=>p[0]!==net.id).map(([id,name])=>({id,name,metres:0,time:undefined})),...(m.bots||[]).map((id,i)=>({id,name:'Dators',bot:true,slot:m.in.length+i,metres:0,time:undefined}))],no=m.no,startAt=net.when(m.n)??now()+m.left,mine=run={no,route,drivers,over:false,who,startAt,euro:0,drive:m.drive};
     if(who){mine.euro=-bet(-m.e)||0;held.set(no,{euro:mine.euro,startAt})}
-    mine.race=groupRace({route,slot,drivers,startAt,crowd:()=>net.others(),picture:()=>net.pictured??performance.now(),tell:o=>net.race('time' in o?o.time===null?{t:'rq',no}:{t:'rf',no,s:o.time}:{t:'rm',no,m:o.metres})});
+    mine.race=groupRace({route,slot,drivers,startAt,bots:()=>team?.no===no?team.crew:null,crowd:()=>net.others(),picture:()=>net.pictured??performance.now(),tell:o=>net.race('time' in o?o.time===null?{t:'rq',no}:{t:'rf',no,s:o.time}:{t:'rm',no,m:o.metres,...o.joker&&{j:1}})});
     // `stop`: takes him out of the race on the screen. `left`: he has given up himself.
-    mine.stop=start({race:mine.race,route,quiet:!!who,left(){if(!mine.over){mine.over=true;net.race({t:'rq',no});if(run===mine)run=null}},
+    mine.stop=start({race:mine.race,route,quiet:!!who,stake:mine.euro,left(){if(!mine.over){mine.over=true;dismiss();net.bots?.([]);net.race({t:'rq',no});if(run===mine)run=null}},
      over(){mine.over=true;if(mine.race.result?.time)finished(route,mine.race.result.time);results();panel('results');paint()}});
     if(!mine.stop){run=null;net.race({t:'rq',no})}
+    else if(m.wheel===net.id)takeWheel(mine);
    }else if(m.t==='rr'&&m.end&&held.has(m.no)&&run?.no!==m.no){
     // He has given up himself.
     const {euro:n}=held.get(m.no);settle(m.no,m.w);if(n)notify(m.w?'Tu padevies, likme '+euro(n)+' zaudēta':'Likme '+euro(n)+' ir atmaksāta',4200);
    }else if(run?.no===m.no){
-    if(m.t==='rm'){const d=run.drivers.find(d=>d.id===m.id);if(d)d.metres=m.m}
+    if(m.t==='rb'){
+     if(m.wheel===net.id)takeWheel(run);
+     else if(m.wheel&&team){dismiss();introduce(run,run.drivers.filter(d=>d.bot).map(d=>[d.name,d.kind,d.color]))}
+     else if(m.cars)introduce(run,m.cars);
+    }
+    else if(m.t==='rm'){const d=run.drivers.find(d=>d.id===m.id);if(d){d.metres=m.m;if(m.j)d.joker=true}}
     else if(m.t==='rr'){
      for(const [id,,time] of m.in){const d=run.drivers.find(d=>d.id===id);if(d)d.time=time==='on'?undefined:time}
      if(m.end&&run.who&&!run.end){run.end=m.w===net.id?'won':m.w?'lost':'even';settle(m.no,m.w);if(run.end==='won')sound.win();if(run.over&&paused()!=='results')notify(run.end==='won'?'Uzvara pret '+run.who.name+'!':run.end==='lost'?'Zaudēji pret '+run.who.name:'Neizšķirts',4200)}

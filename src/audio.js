@@ -1,5 +1,5 @@
 import {asset} from './stream.js';
-import {specs} from './specs.js';
+import {roadSpecs as specs} from './specs.js';
 import {banging} from './bang.js';
 import {idle} from './idle.js';
 import {festive,rainy,showers} from './season.js';
@@ -19,48 +19,11 @@ function filter(ctx, type, hz, q = .7) {
   return f;
 }
 
-// Stones thrown up by the tyres hit the plastic liners of the wheel arches: a hard tick, then the sheet
-// answers with a few hollow tones that die within milliseconds. Some stones bounce and hit again.
-// `rate` hits a second; the larger the stone (`size`, 0..1), the lower and longer it knocks.
-export function knocks(...how) {
-  return whole(knocking(...how));
-}
-
-function* knocking(sr, seconds, rate, size) {
-  const wave = new Float32Array(Math.round(sr * seconds));
-  const hit = (at, big, level) => {
-    const base = 1250 - 700 * big + rand(-140, 140), ring = .0028 + .0042 * big, hard = rand(3200, 5600);
-    const tones = [[base, 1, ring], [base * rand(1.6, 1.85), .75, ring * .7], [base * rand(2.5, 2.95), .5, ring * .45], [hard, .4, .0006]];
-    const start = Math.floor(at * sr), length = Math.ceil(ring * 7 * sr);
-    for (let j = 0; j < length; j++) {
-      const t = j / sr;
-      let x = 0;
-      for (const [hz, part, fade] of tones) x += part * Math.sin(t * hz * Math.PI * 2) * Math.exp(-t / fade);
-      wave[(start + j) % wave.length] += level * x;
-    }
-  };
-  for (let i = 0; i < rate * seconds; i++) {
-    const big = clamp(size + rand(-.3, .3));
-    let at = rand(0, seconds), level = rand(.3, 1) ** 2;
-    hit(at, big, level);
-    while (Math.random() < .3) hit(at += rand(.012, .045), big, level *= rand(.35, .65));
-    yield;
-  }
-  // Two hits at once must not jump out over the engine.
-  for (let i = 0; i < wave.length; i++) {
-    wave[i] = Math.tanh(wave[i]);
-    if (i % 8192 === 8191) yield;
-  }
-  return wave;
-}
-
 // The long waves cost up to a quarter of a second on a phone. At the first tap or the first shot of the exhaust that
 // would be seen, so ahead() makes them a piece at a time while nothing else is to be done. Whatever is asked for
 // before it is ready is finished at once. Echo and noise are for the usual 48 kHz, others are made on the spot.
 const RATE = 24000, USUAL = 48000;
 const waves = {
-  grit: () => knocking(RATE, 3.1, 75, .2),
-  stones: () => knocking(RATE, 7.3, 9, .75),
   noise: () => hissing(USUAL * 3),
   echo: () => echoes(USUAL),
   ...Object.fromEntries([0, 1, 2, 3].map(i => ['bang' + i, () => banging(RATE)])),
@@ -306,9 +269,6 @@ export class Sound {
         this.nearby = new Nearby(ctx, engine);
         this.nearby.own = own;
         this.road = loop(ctx, noise, wheels, 320, .78);
-        // Grit that patters all the time and single larger stones. The lengths differ, so the two never repeat together.
-        this.grit = loop(ctx, sampled(ctx, 'grit'), wheels, 420, .5, 1, 'highpass');
-        this.stones = loop(ctx, sampled(ctx, 'stones'), wheels, 260, .5, 1, 'highpass');
         this.wind = loop(ctx, noise, wheels, 850, .55, .81);
         // The breeze outside is independent of the air at speed around the car.
         this.rustle = loop(ctx, noise, this.events, 1250, .66, .64);
@@ -395,17 +355,10 @@ export class Sound {
     const v = Math.abs(car.speed);
     const roll = clamp(v / 29);
     const drift = clamp(slip) * clamp(v / 6);
-    // On gravel stones knock on the wheel arches over a faint crunch, a lawn swishes and rumbles dully.
-    // Tyres that slide through either one plough.
-    const grass = dirt === 2, gravel = dirt === 1, plough = grass || gravel ? clamp(slip) * clamp(v / 4) : 0;
-    smooth(this.road.hz, (grass ? 210 : gravel ? 1150 : dirt ? 670 : 230) + roll * (grass ? 190 : 320) + (grass ? 130 : 240) * plough);
-    smooth(this.road.gain, Math.sqrt(roll) * (grass ? .27 : gravel ? .07 : dirt ? .32 : .18) + plough * (grass ? .20 : .05));
-    smooth(this.grit.gain, gravel ? roll * .20 + plough * .12 : 0);
-    smooth(this.stones.gain, gravel ? Math.sqrt(roll) * .22 + plough * .12 : 0);
-    if (gravel) { // what nobody hears stays as it is
-      smooth(this.grit.rate, .85 + roll * .3);
-      smooth(this.stones.rate, .85 + roll * .3);
-    }
+    // A lawn swishes and rumbles dully, and more so under tyres that slide. Gravel makes no sound at all.
+    const grass = dirt === 2, gravel = dirt === 1, plough = grass ? clamp(slip) * clamp(v / 4) : 0;
+    if (!gravel) smooth(this.road.hz, (grass ? 210 : dirt ? 670 : 230) + roll * (grass ? 190 : 320) + 130 * plough);
+    smooth(this.road.gain, gravel ? 0 : Math.sqrt(roll) * (grass ? .27 : dirt ? .32 : .18) + plough * .20);
     smooth(this.wind.gain, roll * roll * .135 * (specs[kind].sound.wind ?? 1));
     // The rain itself, and the tyres that hiss through the water.
     if (showers) smooth(this.rain.gain, .035 * this.falling + (dirt ? .02 : .10) * roll * this.wet);
@@ -444,9 +397,10 @@ export class Sound {
     }
   }
 
-  /** The engines of the other cars around the player's, see nearby.js. Call every frame after update(). */
-  others(dt, car, list) {
-    if (this.nearby && !this.paused && this.ctx.state === 'running') this.nearby.update(dt, car, list);
+  /** The engines of the other cars around the player's, see nearby.js. `inside`: he is seen from the driver's seat.
+   *  Call every frame after update(). */
+  others(dt, car, list, inside = false) {
+    if (this.nearby && !this.paused && this.ctx.state === 'running') this.nearby.update(dt, car, list, inside);
   }
 
   diesels(dt, e, edges, t) {

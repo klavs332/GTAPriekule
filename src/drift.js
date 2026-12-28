@@ -4,7 +4,7 @@
 // the same shape, so career-mode.js runs both the same way.
 import {surface} from './town.js';
 import {trackOf,clearance,scrape} from './drift-tracks.js';
-import {rivals} from './rivals.js';
+import {drawn} from './rivals.js';
 import {winter} from './season.js';
 import {par} from './drift-par.js';
 import {levelOf} from './difficulty.js';
@@ -46,16 +46,16 @@ export const SHARE={eduards:[1.2,.8,250],eriks:[1.4,.85,600],tomass:[1.6,.9,700]
  janka:[.8,.6,250],madara:[1.1,.75,300],rolands:[1.3,.85,400],justs:[1.5,.9,250],marks:[1.4,.8,500],sintija:[1.6,.9,600],donats:[1.8,1,700]};
 const TRACK={eduards:'likloci',eriks:'astotnieks',tomass:'astotnieks',klavs:'abi',
  janka:'cilpa',madara:'angars',rolands:'likloci',justs:'smilsu',marks:'otradi',sintija:'otradi',donats:'otradi'};
-/** `level` is the difficulty, see difficulty.js. */
+/** `level` is the difficulty, see difficulty.js. A newcomer scores what the one whose `seat` he has would. */
 export const score=(id,against,snow=winter,track=TRACK[id],level)=>{
  const [good,rare]=(par[track][against]||par[track].bmw)[snow?1:0],[times,most,least]=SHARE[id];
  return Math.round(Math.max(least,Math.min(rare*most,good*times))*levelOf(level).score/10)*10;
 };
 
-export function contest({id,snow=winter,player=null,against=player?.kind||'bmw',level}){
+export function contest({id,snow=winter,player=null,against=player?.kind||'bmw',level,turn=0}){
  const track=trackOf(id),{walls,marks}=track,n=track.track.length,open=!track.closed,wrap=i=>open?Math.max(0,Math.min(n-1,i)):(i%n+n)%n,near=i=>track.track[wrap(i)];
  const [first]=track.grid();
- const cars=rivals(id).map(r=>({...r,points:score(r.id,against,snow,track.id,level)}));
+ const cars=drawn(id,turn).map(r=>({...r,points:score(r.seat||r.id,against,snow,track.id,level)}));
  // `at` counts points of the way since the start, `most` is the farthest so far. Points are only for new
  // road, so nobody collects them by going round in circles. `fresh` is how long ago there was some.
  let run=chain(),points=0,at=0,most=0,fresh=9,lost=0,back=0,touch=0,around=[],from=[Infinity,Infinity];
@@ -63,7 +63,7 @@ export function contest({id,snow=winter,player=null,against=player?.kind||'bmw',
  const beside=c=>{if(Math.hypot(c.x-from[0],c.z-from[1])>2){from=[c.x,c.z];around=walls.filter(w=>Math.hypot(w.x-c.x,w.z-c.z)<14)}return around};
  const s={id,drift:true,route:track,grid:first,state:'countdown',count:3,time:0,wrong:false,place:cars.length+1,result:null,cars,left:open?track.length:Infinity,
   /** The finish, if there is one and it is near. */
-  get gate(){return open&&s.state==='run'&&s.left<130?{at:near(n-1),dir:track.heading(n-1),last:true}:null},
+  get gate(){return open&&s.state==='run'&&s.left<130?{at:near(n-1),dir:track.heading(n-1),last:true,kind:'finish',half:9}:null},
   /** Metres to the nearest wall and what the points are worth there. */
   gap:Infinity,worth:1,
   /** Points that are safe, and the drift that is still going on. */

@@ -69,12 +69,15 @@ const texts=[...parts.values()].map(names=>{
   return {text:(small||bytes).toString('base64'),open:`<script type="text/plain" class="dati" data-id="${id}"${small?' data-packed="1"':''} data-files="${names.map(n=>n+' '+files.get(n).length).join()}">`};
 });
 const game='/*spele*/'+out.outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
+// The pause menu works offline too. Keep each typeface's licence in the standalone file.
+const licences=['anton','barlow-condensed','permanent-marker'].map(name=>name+'\n'+read('data/pause/'+name+'-LICENSE.txt'));
+const pause=read('src/pause.css').replace(/url\(\.\.\/(data\/pause\/[\w-]+\.(woff2|webp))\)/g,(_,file,ext)=>
+ 'url(data:'+(ext==='woff2'?'font/woff2':'image/webp')+';base64,'+fs.readFileSync(file).toString('base64')+')');
 const html=read('src/index.html')
 .replace('/*STREAM*/',()=>loader.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'))
-.replace('/*CSS*/',()=>read('src/style.css'))
+.replace('/*CSS*/',()=>read('src/style.css')+'\n'+pause+'\n/* '+licences.join('\n')+' */')
 .replace('/*START*/',()=>read('src/start.css'))
-.replace('/*MAP*/',()=>fs.readFileSync('data/start-map.webp').toString('base64'))
-.replace('/*HOUSES*/',()=>fs.readFileSync('data/start-houses.webp').toString('base64'))
+.replace('/*SUNSET*/',()=>fs.readFileSync('data/start-sunset.jpg').toString('base64'))
 .replace('/*ICON*/',()=>fs.readFileSync('data/icon.png').toString('base64'))
 .replace('/*TALL*/',()=>fs.readFileSync('data/loading-tall.webp').toString('base64'))
 .replace('/*WIDE*/',()=>fs.readFileSync('data/loading-wide.webp').toString('base64'))

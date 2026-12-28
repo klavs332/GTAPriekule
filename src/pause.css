@@ -1,0 +1,187 @@
+/* Ielu karalis. Failus un licences iekļauj tools/build.mjs. */
+@font-face{font-family:Anton;font-display:swap;src:url(../data/pause/anton-latin-400-normal.woff2)}
+@font-face{font-family:Anton;font-display:swap;src:url(../data/pause/anton-latin-ext-400-normal.woff2);unicode-range:U+0100-024F}
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(../data/pause/barlow-condensed-latin-700-normal.woff2)}
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(../data/pause/barlow-condensed-latin-ext-700-normal.woff2);unicode-range:U+0100-024F}
+@font-face{font-family:Marker;font-display:swap;src:url(../data/pause/permanent-marker-latin-400-normal.woff2)}
+
+/* Vienas un tās pašas pogas sākumā un pauzē. */
+#front,#overlay{
+ --fire:#ff7528;
+ --paper:#fff6e2;
+ --brush:url(../data/pause/brush.webp) center/100% 100% no-repeat
+}
+.profileLinks{display:flex;gap:clamp(7px,1vw,18px);color:var(--paper)}
+:is(#menu,#front) .profileLinks button{
+ display:flex;align-items:center;justify-content:center;gap:.55em;white-space:nowrap;transform:skew(-10deg);
+ font:400 clamp(14px,1.65vw,32px)/1.2 Anton,sans-serif;letter-spacing:.01em;text-transform:uppercase;
+ min-height:44px;background:#090807ee;padding:.52em .95em;border-left:.22em solid var(--fire);border-radius:0
+}
+.profileLinks svg{width:1.13em;height:1.13em;color:var(--fire)}
+:is(#menu,#front) .profileLinks button:is(:hover,:focus-visible,.aim){color:var(--fire);box-shadow:inset 0 -3px var(--fire)}
+#accountState{font:700 .8em Barlow;text-transform:none;color:#e0d7ca}
+#accountState:empty{display:none}
+@media(max-width:980px){
+ #accountState{position:absolute;right:0;top:100%;padding:2px 6px;background:#100e0bea}
+ :is(#menu,#front) .profileLinks button{padding:.45em .65em}
+}
+@media(max-width:680px){
+ #menu .profileLinks button{font-size:13px;min-height:36px;padding:0 .45em}
+}
+/* Sānu joslas vietā auto kamera tagad izmanto vietu starp galveni un pogām. */
+#overlay:has(>#menu:not([hidden])){
+ place-content:stretch;grid-template:minmax(0,1fr)/minmax(0,1fr);
+ background:linear-gradient(180deg,#0d0a0966,transparent 23% 60%,#0d0a0999)!important
+}
+#menu{
+ --edge:clamp(14px,3.2vw,68px);
+ --flag:repeating-conic-gradient(currentColor 0 25%,transparent 0 50%) 0 0/1em 1em;
+ display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;
+ padding:0;max-height:none;min-height:0;min-width:0;overflow:clip;
+ color:var(--paper);background:none;box-shadow:none;border:0;border-radius:0
+}
+#menu:focus{outline:none}
+#menu summary{list-style:none;cursor:pointer}
+#menu summary::-webkit-details-marker{display:none}
+#menu kbd{
+ font:700 clamp(12px,1vw,20px)/1.2 Barlow,sans-serif;min-width:1.55em;text-align:center;
+ padding:0 .25em;margin:0;border:1px solid currentColor;border-radius:2px;box-shadow:none;background:none;color:inherit
+}
+.pauseHeader{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3dvh var(--edge) 0}
+#menuTitle{
+ position:relative;isolation:isolate;margin:0;transform:skew(-11deg) rotate(-2deg);
+ font:400 clamp(23px,3.6vw,76px)/1.15 Anton,sans-serif;color:var(--fire);text-transform:uppercase
+}
+#menuTitle::before,#carStats summary::before{
+ content:"";position:absolute;inset:-.36em -1em;z-index:-1;background:#0b0a09f5;mask:var(--brush)
+}
+#menuTitle::after{
+ content:"";position:absolute;left:-.7em;right:-.45em;height:.15em;bottom:-.18em;
+ mask:var(--brush);transform:rotate(-4deg);background:var(--fire)
+}
+#menu #menuLive{
+ position:absolute;right:var(--edge);top:1.8dvh;z-index:1;
+ padding:8px 14px;background:#100e0bea;border-radius:2px;font:700 15px/1.2 Barlow,sans-serif
+}
+#menu #menuLive::after,#goLobby.live::after{display:none}
+
+/* Auto un jauda vienmēr ir redzami. Dzinēju un uzlabojumus atver ar klikšķi uz auto nosaukuma. */
+#pauseSpace{position:relative;min-height:0;margin-block:1.4dvh 4.6dvh}
+#carStats{position:absolute;left:var(--edge);bottom:1dvh;z-index:1}
+#carStats summary{
+ position:relative;isolation:isolate;transform:rotate(-5deg);width:fit-content;
+ max-width:min(42vw,540px);padding:.26em .4em;text-align:center;font-size:clamp(16px,2.1vw,44px)
+}
+#carStats summary::before{inset:-.65em -1.6em}
+#statsName{display:block;font:400 1em/1.15 Marker,Barlow,sans-serif;letter-spacing:-.04em;text-transform:uppercase;overflow-wrap:anywhere}
+#carStats summary span{display:block;margin-top:.18em;font:700 max(13px,.77em)/1.1 Barlow,sans-serif}
+#carStats summary i{margin:0 .28em;color:var(--fire)}
+#carStats summary:is(:hover,.aim,:focus-visible),#carStats[open] summary{color:var(--fire)}
+#carStats[open]{background:#0d0c0bfa;padding:12px;width:min(86vw,390px);max-height:58dvh;overflow:auto;touch-action:pan-y;border-left:3px solid var(--fire);z-index:3}
+#carStats[open] summary{transform:none;padding:0;max-width:none;text-align:left}
+#carStats[open] summary::before,#statsParts:empty{display:none}
+#carStats small{display:flex;gap:8px;align-items:center;margin-top:8px;font:700 16px Barlow,sans-serif}
+#carStats small svg{color:var(--fire)}
+.pauseEvents{position:relative;z-index:1;justify-self:center;max-width:min(90vw,540px);max-height:32dvh;overflow:auto;margin:0;background:#100e0afa;touch-action:pan-y}
+.pauseEvents:has(>:not([hidden])){margin-bottom:4dvh}
+#menu .pauseEvents>*{margin:0}
+#menu #skipStory{padding:10px 16px}
+
+/* Horizontālā izvēlne. Melnais otas triepiens un finiša karogs ir aiz pogām. */
+#pauseBar{
+ position:relative;z-index:4;display:flex;align-items:center;justify-content:space-between;
+ padding:.1em var(--edge) .35em;font-size:clamp(14px,min(1.86vw,4.35dvh),42px);background:#0a0909fa
+}
+#pauseBar::before{
+ content:"";position:absolute;inset:-1.45em -13vw 0;z-index:-1;pointer-events:none;
+ mask:var(--brush);background:#0a0909fa;transform:skew(-12deg)
+}
+#pauseBar::after{
+ content:"";position:absolute;right:-.6em;bottom:calc(100% + .26em);z-index:-1;width:5.7em;height:1.55em;
+ color:var(--fire);background:var(--flag);transform:rotate(-5deg) skew(-16deg);
+ mask:linear-gradient(90deg,transparent,#000 50%);pointer-events:none
+}
+#pauseBar>button,#menuMore>summary{
+ display:flex;align-items:center;justify-content:center;position:relative;gap:.45em;white-space:nowrap;
+ height:clamp(44px,9dvh,130px);min-height:2.1em;background:none;padding:0 .16em;
+ font:400 1em/1.08 Anton,sans-serif;text-transform:uppercase;letter-spacing:.015em;
+ transform:skew(-10deg);color:var(--paper);border-radius:0
+}
+#pauseBar>button b{font:inherit}
+#pauseBar>button+button::before,#menuMore>summary::after{
+ content:"";position:absolute;left:-1.14vw;width:1px;height:53%;transform:skew(-10deg);background:var(--fire)
+}
+#pauseBar svg{flex:none;color:var(--fire);width:1.1em;height:1.1em;stroke-width:2}
+#pauseBar .gold{font-size:1.36em;gap:.27em;padding-left:0}
+#pauseBar .gold svg{width:.82em}
+#pauseBar .gold::after{
+ content:"";width:.93em;height:.65em;background:currentColor;transform:skew(10deg);
+ clip-path:polygon(0 0,28% 0,53% 50%,28% 100%,0 100%,25% 50%,0 0,47% 0,75% 0,100% 50%,75% 100%,47% 100%,72% 50%,47% 0)
+}
+#pauseBar .gold kbd{order:1}
+#pauseBar>button kbd{opacity:.8}
+#pauseBar .gold::before{
+ content:"";position:absolute;inset:auto -.45em .08em;height:.23em;mask:var(--brush);
+ transform:rotate(-1.5deg);background:linear-gradient(90deg,#ff4b0d,#ffa729,#ff5311)
+}
+/* Oranža ir tikai izvēlētā poga. Kamēr izvēlas ar taustiņiem vai pulti, pele, kas stāv uz citas pogas, to neiekrāso. */
+#menu #pauseBar :is(#pauseBar>button,#menuMore>summary):is(.aim,:focus-visible),#menu:not(:has(.aim)) #pauseBar :is(#pauseBar>button,#menuMore>summary):hover,#menu #menuMore[open]>summary{
+ color:var(--fire);text-shadow:0 0 .6em #ff5c135e;outline:none!important;
+ background:linear-gradient(0deg,#ff68141a,transparent 88%);box-shadow:inset 0 -3px var(--fire)
+}
+#menu #pauseBar .gold{box-shadow:none}
+#pauseBar .gold:not(.aim,:focus-visible,:hover)::before,#menu:has(.aim) #pauseBar .gold:not(.aim)::before{display:none}
+#pauseBar>button small{
+ display:none;position:absolute;bottom:100%;left:0;padding:6px 12px;color:var(--paper);background:#0a0909f7;
+ font:700 max(14px,.84em)/1.15 Barlow,sans-serif;text-transform:none;text-shadow:none;letter-spacing:0
+}
+#pauseBar>button:is(.aim,:hover,:focus-visible) small:not(:empty){display:block}
+
+/* Vēl atveras virs joslas, nemainot kameras kadrējumu. */
+#menuMore>summary::before{content:"•••";color:var(--fire);font:700 .8em/1 sans-serif}
+#menuMore[open]>summary::before{content:"−"}
+#menu #menuMore>div{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:absolute;bottom:100%;right:var(--edge);
+ width:min(92vw,510px);max-height:68dvh;z-index:4;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+ padding:10px;gap:5px;border-bottom:3px solid var(--fire);background:#100e0afb;box-shadow:0 6px 28px #0009
+}
+#menu #menuMore:not([open])>div{display:none}
+#menu #menuMore>div>button{
+ display:flex;justify-content:flex-start;align-items:center;gap:8px;min-height:44px;
+ font:700 17px/1.15 Barlow,sans-serif;padding:6px 12px;text-align:left
+}
+#menuMore kbd{margin-left:auto}
+#menuMore button:is(.aim,:hover,:focus-visible){background:#a53d0d}
+#menuMore #volumeBox{grid-column:1/-1;margin:0;font:14px "Segoe UI",sans-serif}
+#volumeBox .songs button{font-size:14px;min-height:36px;padding:5px}
+@media(max-width:1199px){
+ #pauseBar>button kbd{display:none}
+}
+@media(max-height:500px){
+ .pauseHeader{padding-top:1.3dvh}
+ #menu #menuLive{top:2.5dvh}
+ #pauseBar{padding-bottom:.1em}
+ #carStats[open]{max-height:51dvh}
+ #menu #menuMore>div{max-height:70dvh}
+}
+@media(max-width:700px),(max-aspect-ratio:1/1){
+ #pauseBar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding-block:4px 10px;font-size:clamp(14px,3.9vw,22px)}
+ #pauseBar>button,#menuMore>summary{height:clamp(42px,6dvh,60px);min-height:0;gap:.3em}
+ #pauseBar .gold{font-size:1.16em}
+ #pauseBar .gold::after,#pauseBar>button+button::before,#menuMore>summary::after,#pauseBar>button small{display:none!important}
+ #pauseBar>button b{white-space:normal}
+ #menu #menuMore>div{left: var(--edge);right:var(--edge);width:auto;max-height:58dvh}
+ #menu #menuMore>div>button{padding:5px;gap:5px;font-size:15px}
+ #menu #menuMore kbd{display:none}
+ #statsName{font-size:18px}
+ #carStats summary{max-width:76vw}
+ #pauseSpace{margin-bottom:5dvh}
+ #accountState{display:none}
+}
+@media(max-width:440px){
+ .pauseHeader{flex-wrap:wrap;gap:12px}
+ #menu .profileLinks{margin-left:auto}
+ #menu .profileLinks button{min-height:44px}
+ #menuMore #volumeBox{grid-template-columns:auto minmax(50px,1fr) 36px;gap:5px;padding:5px}
+ #volumeBox .songs{grid-template-columns:repeat(2,1fr)}
+}

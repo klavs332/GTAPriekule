@@ -28,7 +28,7 @@ const E=bmw.engine;
 // the car of the player for its weight.
 const spec=(k,grip=1)=>({...bmw,tyre:{...bmw.tyre,grip:bmw.tyre.grip*grip},id:'police',engine:{...E,torque:E.torque.map(([n,v])=>[n,v*k]),clutch:E.clutch*Math.max(1,k)},mass:{...bmw.mass,kg:1640,yaw:2950}});
 // Until they have found him the snow holds them less back, or they would never arrive.
-const hunter=grip=>({...superb,id:'police-superb',tyre:{...superb.tyre,grip:bmw.tyre.grip*grip}}),eager=hunter(1),studded=hunter(1.6),plain={bmw:.84,golf:.70,bora:.65,golf3:.50,gc8:.98,gsx:.86,c5:1.04,civic:.67,golf3t:.50,a4:.82,s4:.95,passat:.63,b6:.60,audi80:.60,tt:.93,superb:1.30,e36:.72,e39:.98,e90:1.15,m4:1.25,g63:1.05,t5:.33,xc60:.62,e91:.74,e46t:.80,cls500:1.02};
+const hunter=grip=>({...superb,id:'police-superb',tyre:{...superb.tyre,grip:bmw.tyre.grip*grip}}),eager=hunter(1),studded=hunter(1.6),plain={fabia:.42,zigulis:.42,twingo:.40,bmw:.84,golf:.70,bora:.65,golf3:.50,gc8:.98,gsx:.86,c5:1.04,civic:.67,golf3t:.50,a4:.82,s4:.95,passat:.63,b6:.60,audi80:.60,tt:.93,superb:1.30,e36:.72,e39:.98,e90:1.15,m4:1.25,g63:1.05,t5:.33,xc60:.62,e91:.74,e46t:.80,cls500:1.02};
 // The same object for the same car and level, so that the engine does not start anew.
 const chasers=new Map(),chaser=(kind,level)=>{const k=(plain[kind]||plain.bmw)*(1+.09*(level-1)),key=k.toFixed(3);if(!chasers.has(key))chasers.set(key,spec(k));return chasers.get(key)};
 const PACE={hurry:.88,chase:.64},ICE={hurry:.88,chase:.70},BOLDER=.035; // more pace for each level
@@ -115,7 +115,7 @@ export function police({snow=winter,bump=()=>0,dispatch=()=>{}}={}){
  const trail=[],cars=[];let since=0,clock=0,calls=0,rest=0;
  let nextBlock=0,nextRam=0,ram=null,side=1,lost=false;
  let blockade=null,pass=null,nextPass=0;
- const p={block:null,heat:0,race:null,cars,trail,seen:false,out:0,held:0,distance:Infinity,time:0,hit:0,
+ const p={block:null,heat:0,race:null,cars,trail,seen:false,/** Seconds since a patrol last saw him. */blind:0,out:0,held:0,distance:Infinity,time:0,hit:0,
   get chasing(){return cars.length>0},
   /** How badly they want him, 0 to 5, and the highest it has been in this chase. */
   get level(){return Math.max(cars.length?1:0,LEVELS.filter(h=>p.heat>=h).length)},top:0,
@@ -160,6 +160,7 @@ export function police({snow=winter,bump=()=>0,dispatch=()=>{}}={}){
    if(clock>.2){
     clock=0;p.visible=cars.some(c=>{const d=Math.hypot(c.car.x-player.x,c.car.z-player.z);return d<(c.car===p.block?25:p.reach)&&(d<25||sees(c.car,player))});
    }
+   p.blind=p.visible?0:p.blind+dt;
    tactics(player,near);
    p.distance=Infinity;
    for(const c of cars){
@@ -188,12 +189,12 @@ export function police({snow=winter,bump=()=>0,dispatch=()=>{}}={}){
   }
  };
  function resetTactics(){p.block=blockade=ram=pass=null;nextBlock=nextRam=nextPass=0;lost=false}
- function clear(){resetTactics();cars.length=trail.length=0;p.seen=p.visible=false;p.out=p.held=p.time=p.top=calls=0;p.distance=Infinity}
+ function clear(){resetTactics();cars.length=trail.length=0;p.seen=p.visible=false;p.blind=p.out=p.held=p.time=p.top=calls=0;p.distance=Infinity}
  // Once lost they do not come back in the same race.
  function away(){
   resetTactics();
   p.last={level:p.top,time:p.time};p.top=0;if(!p.race){trail.length=0;rest=REST}
-  cars.length=0;p.seen=p.visible=false;p.out=p.held=p.time=0;p.distance=Infinity;p.heat=0;calls=p.race?9:0;return 'escaped'
+  cars.length=0;p.seen=p.visible=false;p.blind=p.out=p.held=p.time=0;p.distance=Infinity;p.heat=0;calls=p.race?9:0;return 'escaped'
  }
  /** The player's way. Put back on the road with R, it goes on from the nearest old point. */
  function mark({x,z}){

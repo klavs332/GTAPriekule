@@ -2,7 +2,7 @@
 // the farther it misses the middle, its spin. Metres, seconds, kilograms and radians.
 import {clamp} from './height.js';
 import {dimensions} from './vehicle-dimensions.js';
-import {specs} from './specs.js';
+import {roadSpecs as specs} from './specs.js';
 const TWIST=.5; // panels crumple between two cars and take part of the turning
 const PLAIN={front:2.2,rear:2.2,half:.86},SPIN=3.4; // rad/s, more than a car on its wheels ever turns
 export const sizeOf=c=>dimensions[c.kind]||PLAIN;

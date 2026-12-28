@@ -1,13 +1,14 @@
 // The chat of everyone who has the game open, in any room or alone. It has its own connection to server/server.mjs:
-// the one in net.js exists only in a room. Messages come as [time and number, name, text, optional DEV flag].
+// the one in net.js exists only in a room. Messages come as [time and number, name, text, optional mark].
+import {badgeLook} from './name-badge.js';
 import {worldVoice} from './world-voice.js';
 const SHOWN=9000,KEEP=60,FRESH=4,MOST=5,SPAN=10000;
 /** Render the same server-verified mark in chat, in the room and on the live list. */
-export function playerName(name,dev){
- const b=document.createElement('b');
- if(dev===true){
-  const chip=document.createElement('span');chip.textContent='DEV';chip.className='devBadge';
-  b.className='developer';b.append(chip,' ');
+export function playerName(name,badge){
+ const b=document.createElement('b'),look=badgeLook(badge);
+ if(look){
+  const chip=document.createElement('span');chip.textContent=look.text;chip.className=look.chip;
+  b.className=look.owner;b.append(chip,' ');
  }
  b.append(name);return b;
 }
@@ -25,10 +26,10 @@ export function worldChat({$,page,badge,available,name,read,save,notify,opened})
   $('catsNew').textContent=unread?unread>99?'99+':unread:'';button.classList.toggle('news',!!unread);
   $('catsQuiet').textContent=quiet?'Rādīt ziņas braucot':'Nerādīt braucot';
  }
- function add([at,who,text,dev],{me=false,old=false}={}){
+ function add([at,who,text,badge],{me=false,old=false}={}){
   if(at<=last)return; // after a new connection the server repeats the last ones
   last=at;
-  const li=document.createElement('li'),b=playerName(who,dev),time=document.createElement('time');
+  const li=document.createElement('li'),b=playerName(who,badge),time=document.createElement('time');
   time.textContent=new Date(at).toLocaleTimeString('lv',{hour:'2-digit',minute:'2-digit'});
   li.append(time,b,text);li.classList.toggle('me',me);
   const low=rows.scrollHeight-rows.scrollTop-rows.clientHeight<40;

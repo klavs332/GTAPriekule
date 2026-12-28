@@ -1,7 +1,7 @@
 // What the engine of a player does, in one whole number for the others: they hear the real revs, the hard cut and the
 // shots. It shares the flags of a pose in net.js, whose lowest three bits are the brakes, the handbrake and a shot
 // just now. An older page sends only those and reads only those.
-import {specs} from './specs.js';
+import {roadSpecs as specs} from './specs.js';
 import {piped} from './engine-sound.js';
 const STEP=50,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 /** `spec` and `tune` are those of the own car, `shots` how many have gone off so far and `force` the strength of the last. */

@@ -2,6 +2,15 @@
 
 Braukšanas spēle pārlūkā (three.js), viens HTML fails un mazs Node serveris. Ar lietotāju runā latviski, īsi un vienkārši. Viss, ko redz spēlētāji, ir latviski.
 
+## Ko lietotājs lūdz
+
+- “Izpēti”, “kāpēc”, “ko iesaki?” — atbildi bez izmaiņām, ja vien nav lūgts arī labot.
+- “Vispirms parādi” — sagatavo priekšskatījumu. Ja vajadzīgs PR, atver to kā draft. “Tikai lokāli” nozīmē arī bez push un PR.
+- “Salabo”, “ievies”, “uzlabo” — pabeidz darbu pēc zemāk aprakstītās kārtības. Saglabā lietotāja ierobežojumus arī pēc sesijas atsākšanas. Ja viņš precizē vienu detaļu, pārējais uzdevums paliek spēkā.
+- “Turpini” — pārbaudi esošo zaru, izmaiņas, PR un testu stāvokli. Turpini savu iesākto darbu tajā pašā PR. Ja ir vairāki ticami varianti un no sarunas nav skaidrs, kuru domā, pajautā.
+- Pirms rediģēšanas pārbaudi repozitoriju, zaru un lokālās izmaiņas. Jaunam darbam izmanto aktuālo `klavs332/GTAPriekule` GitHub `main`. Ja vietējā kopija ir veca, izlasi aktuālos noteikumus no GitHub. Ja pieejams tikai GitHub rīks, ar to vari lasīt failus, veidot zaru un PR.
+- Pirms nosūtīšanas salīdzini izmaiņas ar lietotāja prasībām. Iekļauj tikai sava uzdevuma izmaiņas. Neatcel svešus labojumus, arī ģenerētos failos.
+
 ## Kur kas ir
 `src/` spēle, `server/` serveris, `tools/` pārbaudes un izlaišana, `data/` karte un materiāli, `bildes/` attēli README un galerijām, `docs/parskati/` rīku izveidotas tabulas, `draudziba/` Draudzības lapa. Bildes un tabulas galvenajā mapē neliek.
 
@@ -25,8 +34,9 @@ Pirms labojuma izlasi tikai tās sadaļas failu, kuru maini. Tur ir vajadzīgie 
 - Ja labojums maina to, kas tur rakstīts, tajā pašā PR izlabo arī to failu. README.md paliek īss, sīkumus tur neraksta.
 - Dzīvā spēle ir `/opt/priekule` (systemd `priekule`, ports 3090 aiz nginx). Ar roku to nemaina.
 
-## Viss notiek pats
-Kad lietotājs palūdz uzlabojumu, izdari visu līdz galam bez jautāšanas: zars, labojums, komits, push, PR, zaļi testi, savienošana un izlaišana. Nejautā "vai sūtīt uz GitHub", "vai taisīt PR" vai "vai izlaist", tas jau ir atļauts. Jautā tikai tad, ja nav skaidrs, ko lietotājs grib, vai ja kaut ko nevar atgriezt. Ja lietotājs saka, ka grib vispirms apskatīt pats, taisi melnrakstu un neizlaid.
+## Ieviešana
+
+Parastam labojumam pats izveido zaru, iekomitē, nosūti un atver PR ar saiti lietotājam. Seko testiem un savienošanai. Izlaišana notiek automātiski. Ja solis nav pieejams, pasaki, kurā posmā darbs palika un kāpēc. Ievēro melnrakstu, Draudzības un darbplūsmu izņēmumus.
 
 Testi vienam darbam iet vienu reizi, mākonī pie PR. Datorā tos pirms tam nelaiž un pēc savienošanas vai izlaižot neatkārto.
 
@@ -76,14 +86,14 @@ Kopīgais `main` ir GitHub (klavs332/GTAPriekule). Tur nonāk viss pārbaudītai
 5. Ja PR ir konflikts, testi nesākas. Tad savā zarā ievieno jaunāko GitHub `main`, atrisini un sūti vēlreiz. To dara tā pati sesija, kas taisīja PR.
 6. Ja vēl nevajag savienot (nepabeigts vai lietotājs grib pats apskatīt), taisi melnrakstu (draft). To testē, bet nesavieno, kamēr neatzīmē "Ready for review".
 
-- Savā zarā neaiztiec versijas numuru, `src/updates.js` un `Priekule.html` (`git restore Priekule.html`). Tos maina tikai izlaidējs, citādi visi PR konfliktētu.
+- Savā zarā neaiztiec versijas numuru, `src/updates.js` un `Priekule.html` (atjauno tikai savas būves radītās izmaiņas). Tos maina tikai izlaidējs, citādi visi PR konfliktētu.
 - PR, kas maina `.github/workflows`, pats nesavienojas. To savieno Klavs ar roku.
 - Pirms darba paskaties atvērtos PR. Ja cits jau maina to pašu failu, pasaki lietotājam.
 - Tieši uz `main` sūta tikai izlaišanas komitu. Ja `main` testi ir sarkani, vispirms salabo to.
 - Pārlūka testus datorā nelaiž: tie visām sesijām iet pa vienam rindā. Izņēmums ir kritiena meklēšana, kam vajag videokarti, un tad tikai vienu testu (`node tools/build.mjs`, `node tools/smoke.mjs`, `node tools/smoke_run.mjs "#karjera"`).
 
 ## Klava dators
-GitHub remote ir `github`, serveris ir `origin`. Mapē `priekule` (`main`) neviens nestrādā, no tās tikai taisa darba mapes. Izlaiž mapē `priekule-izlaide`.
+GitHub remote ir `github`, serveris ir `origin`. Mapē `priekule` (`main`) neviens nestrādā, no tās tikai taisa darba mapes. Mape `priekule-izlaide` paredzēta tikai rezerves izlaišanai.
 - Jauns darbs, mapē `priekule`: `git fetch github`, tad `git worktree add --no-track -b <zars> ../priekule-<zars> github/main` un tur `npm ci`. Kad PR savienots, mapi noņem ar `git worktree remove`.
 - `priekule-claude` un `priekule-codex` ir pastāvīgās mapes. Tās drīkst lietot viena sesija reizē. Ja tajā jau kāds strādā, taisi savu mapi kā jaunam darbam. Cita rīka vai sesijas mapi nemaini.
 
@@ -105,7 +115,7 @@ Neviens dators un neviena sesija nav vajadzīga. Pēc zaļiem testiem `.github/w
 6. Atgriešana serverī: `node tools/izlaist.mjs atpakal`.
 
 ## Noteikumi
-- Savienotu darbu ar zaļiem testiem izlaid bez jautāšanas. Sarkanu vai netestētu neizlaid nekad. Pēc tam pasaki, kas ir dzīvajā un ko nevarēji pārbaudīt.
+- Atskaitē nošķir, kas izdarīts, kas pārbaudīts, vai PR savienots un vai izmaiņas redzamas spēlē. Zaļi testi vien neapstiprina izlaišanu. Ja to nevar pārbaudīt, pasaki to. Sarkanu vai netestētu neizlaid.
 - Darbs no Draudzības lapas (zari `draugi-*`) ir izņēmums: to izlaiž tikai Klavs ar pogu "Izlaist". Līdz tam PR ir melnraksts, un mākonis to nesavieno. Kā tur strādā, ir `draudziba/uzdevums.md`.
 - Testi mākonī ir `.github/workflows/testi.yml`, rezultāts ir pie PR vai github.com/klavs332/GTAPriekule/actions. Bez `gh` to lasa no `https://api.github.com/repos/klavs332/GTAPriekule/actions/runs?branch=<zars>`. Mākonī nav videokartes, tāpēc izskatu un FPS tur nepārbauda.
 - Repozitorijs ir publisks: nekādu paroļu, atslēgu, privātu adrešu un īpašnieku auto bilžu.
@@ -113,6 +123,6 @@ Neviens dators un neviena sesija nav vajadzīga. Pēc zaļiem testiem `.github/w
 - Ātrumus un laikus nekad neieraksta tieši. Tie izriet no griezes momenta, pārnesumiem, pretestības un saķeres.
 - Katram auto, arī katram jaunam, ir trīs detalizācijas līmeņi (tuvs, tāls, rupjš). Kā tos dabū, ir `docs/kopa.md` un prasmē `jauns-auto`. Pārbaude: `node tools/testi.mjs far_car`.
 - Katrs jauns spēles režīms vai sacīkšu veids tajā pašā PR dabū arī vietu brīvajā braukšanā: savu zīmi (forma, krāsa un zīmējums `src/race-kinds.js`, kluss un puscaurspīdīgs kā pārējie), rakstu gaismas aplī (`drawing()` failā `src/race-rings.js`) un starta vietu kartē un uz ielas (`src/race-spots.js`). Sacīkstes no `src/career.js` vietu dabū pašas, citam režīmam to pieliek klāt. Zīmes attēlu kartē, izvēlnē un uz asfalta parādi lietotājam. Pārbaude: `node tools/testi.mjs race_spots`.
-- Ja mainās kas redzams (auto, pilsēta, izvēlne, teksts, efekts), atbildē parādi vienu bildi ar izmaiņu pašā sarunā, lai lietotājs to redz uzreiz un neatver spēli. "Bija" un "ir" no tās pašas vietas rādi tikai tad, ja citādi atšķirību nesaprot; izvēlnēm izvēlies telefona izmēru. Bildi taisi no uzbūvētās spēles (`node tools/build.mjs`, pēc tam `git restore Priekule.html`), pats to vispirms apskati un repozitorijā neliec. Ja bildi nevar uztaisīt, pasaki, kāpēc.
+- Ja mainās kas redzams (auto, pilsēta, izvēlne, teksts, efekts), atbildē parādi vienu bildi ar izmaiņu pašā sarunā, lai lietotājs to redz uzreiz un neatver spēli. "Bija" un "ir" no tās pašas vietas rādi tikai tad, ja citādi atšķirību nesaprot; izvēlnēm izvēlies telefona izmēru. Bildi taisi no uzbūvētās spēles (`node tools/build.mjs`, pēc tam atcel tikai savas būves izmaiņas), pats to vispirms apskati un repozitorijā neliec. Ja bildi nevar uztaisīt, pasaki, kāpēc.
 - Atskaitē raksti izmērītos skaitļus un to, ko nevarēji pārbaudīt.
 - `tools/server_test.mjs` vajag Node 22 (iebūvēts WebSocket), ar Node 20 daļa testu krīt.

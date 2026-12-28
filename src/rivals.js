@@ -91,7 +91,21 @@ export const bosses={
  // Those who wait beside the road with cars of their own, whoever comes: `street`.
  ...Object.fromEntries(racers.map(({who,name,kind,color,tune,miss,bold,plate})=>[who,{name,kind,color,tune,miss,bold,plate,pace:.78,slip:.05,street:true}]))
 };
-/** Who waits on which route. */
+/** They race in every mode. Whoever of them comes takes the seat of one of the regulars of that race and is as good as he is, see drawn(). */
+const newcomers={
+ mareks:{name:'Mareks no Nīkrāces',kind:'gsx',color:'#2f7a4f',pace:.77,slip:.06,miss:.3,bold:.45,plate:'NĪKRĀCE'},
+ sandra:{name:'Sandra no Vērgales',kind:'a4',color:'#a3322c',pace:.77,slip:.06,miss:.3,bold:.45,plate:'SANDRA'},
+ oskars:{name:'Oskars no Rucavas',kind:'e36',color:'#e2c23a',pace:.77,slip:.06,miss:.3,bold:.45,plate:'RUCAVA'},
+ baiba:{name:'Baiba no Embūtes',kind:'tt',color:'#3a6ea5',pace:.77,slip:.06,miss:.3,bold:.45,plate:'BAIBA'},
+ andris:{name:'Andris no Virgas',kind:'zigulis',color:'#c9b78a',pace:.77,slip:.06,miss:.3,bold:.45,plate:'VIRGA'},
+ dace:{name:'Dace no Gaviezes',kind:'golf',color:'#7a3f8f',pace:.77,slip:.06,miss:.3,bold:.45,plate:'DACE'},
+ reinis:{name:'Reinis no Otaņķiem',kind:'gc8',color:'#1f4fa0',pace:.77,slip:.06,miss:.3,bold:.45,plate:'OTAŅĶI'},
+ agnese:{name:'Agnese no Bārtas',kind:'e90',color:'#d4d7da',pace:.77,slip:.06,miss:.3,bold:.45,plate:'AGNESE'},
+ jurgis:{name:'Jurģis no Kazdangas',kind:'passat',color:'#5b4a32',pace:.77,slip:.06,miss:.3,bold:.45,plate:'JURĢIS'},
+ evita:{name:'Evita no Cīravas',kind:'bora',color:'#c4502a',pace:.77,slip:.06,miss:.3,bold:.45,plate:'EVITA'}
+};
+Object.assign(bosses,newcomers);
+/** Who waits on which route. A sprint or laps against strangers are always four cars: the player and three of them. */
 const events=[
  {id:'arvids',route:'arvids',rivals:['arvids']},
  {id:'velta',route:'velta',rivals:['velta']},
@@ -103,18 +117,18 @@ const events=[
  {id:'gatis',route:'gatis',rivals:['gatis']},
  {id:'barons',route:'barons',rivals:['barons']},
  ...['ralfs','skaidrite','komandieris'].map(id=>({id,route:id,rivals:[id]})),
- {id:'dzirnavas',route:'dzirnavas',rivals:['maiznieks','vietejais']},
- {id:'piecas',route:'piecas',rivals:['vietejais','liepajnieks'],night:true},
- {id:'kiwi',route:'kiwi',rivals:['maiznieks','lauksaimnieks']},
- {id:'uguns',route:'uguns',rivals:['lauksaimnieks','vietejais']},
- {id:'zalu',route:'zalu',rivals:['maiznieks','ivo']},
- {id:'diena1',route:'diena1',rivals:['maiznieks','vietejais']},
+ {id:'dzirnavas',route:'dzirnavas',rivals:['maiznieks','vietejais','ilze']},
+ {id:'piecas',route:'piecas',rivals:['vietejais','liepajnieks','vainodnieks'],night:true},
+ {id:'kiwi',route:'kiwi',rivals:['maiznieks','lauksaimnieks','zane']},
+ {id:'uguns',route:'uguns',rivals:['lauksaimnieks','vietejais','ivo']},
+ {id:'zalu',route:'zalu',rivals:['maiznieks','ivo','zane']},
+ {id:'diena1',route:'diena1',rivals:['maiznieks','vietejais','lauksaimnieks']},
  {id:'gramzda',track:iceRoute,rivals:['ilze','lauksaimnieks','maiznieks'],alike:true},
  {id:'vecpils',track:vecpilsRoute,rivals:['lauksaimnieks','ilze','maiznieks']},
- {id:'diena2',route:'diena2',rivals:['lauksaimnieks','maiznieks']},
- {id:'nakts1',route:'nakts1',rivals:['vietejais','liepajnieks'],night:true},
- {id:'nakts2',route:'nakts2',rivals:['vainodnieks','pensionars'],night:true},
- {id:'nakts3',route:'nakts3',rivals:['leisis','liepajnieks'],night:true}
+ {id:'diena2',route:'diena2',rivals:['lauksaimnieks','maiznieks','ivo']},
+ {id:'nakts1',route:'nakts1',rivals:['vietejais','liepajnieks','pensionars'],night:true},
+ {id:'nakts2',route:'nakts2',rivals:['vainodnieks','pensionars','leisis'],night:true},
+ {id:'nakts3',route:'nakts3',rivals:['leisis','liepajnieks','vainodnieks'],night:true}
 ];
 // The second race against a boss. `drag` is a sprint on a straight road, where each keeps to
 // his lane; its figures in balance.js are under the name with a 2. `drift` is in drift.js.
@@ -131,15 +145,15 @@ const seconds=[
  {id:'barons2',route:'barons2',rivals:['barons'],drag:true},
  ...['ralfs','skaidrite','komandieris'].map(id=>({id:id+'2',route:id+'2',rivals:[id],drag:true}))
 ];
-/** Drags against strangers, among the ordinary races. */
+/** Drags against strangers, among the ordinary races. `home`: the race has the name of his town, so nobody takes his seat. */
 const strangers=[
  {id:'arvids-drags1',route:'arvids-drags1',rivals:['karlis'],drag:true},
  {id:'arvids-drags3',route:'arvids-drags3',rivals:['inga'],drag:true,night:true},
  {id:'tomasa-drags',route:'tomasa-drags',rivals:['vilnis'],drag:true},
- {id:'drags1',route:'drags1',rivals:['rihards'],drag:true},
+ {id:'drags1',route:'drags1',rivals:['rihards'],drag:true,home:true},
  {id:'drags2',route:'drags2',rivals:['lauma'],drag:true,night:true},
  {id:'drags3',route:'drags3',rivals:['vilnis'],drag:true},
- {id:'drags4',route:'drags4',rivals:['kristaps'],drag:true,night:true},
+ {id:'drags4',route:'drags4',rivals:['kristaps'],drag:true,night:true,home:true},
  {id:'drags5',route:'drags5',rivals:['darjus'],drag:true}
 ];
 /** Drags against the people beside the road. */
@@ -166,6 +180,24 @@ export const races=events.filter(e=>!e.drift&&!e.story&&!e.track&&!e.duel);
 /** The courses of everything that is won on the road, for races of the players: all but the drags. A new race of the career is among them by itself. */
 export const circuits=events.filter(e=>!e.drag&&(e.track||e.route)&&(winter||e.track!==iceRoute)).map(e=>e.track||routes[e.route]);
 export const rivals=id=>{const e=events.find(e=>e.id===id);return e.rivals.map(key=>({id:key,...bosses[key],...e.drag&&dragCar(key)}))};
+// The races whose seats the newcomers share with the regulars: all but those of the bosses, of the people beside the road and of the story.
+const mixed=events.filter(e=>!e.story&&!e.home&&e.rivals.every(key=>!bosses[key].tune)),fresh=Object.keys(newcomers);
+/** How many seats of the race `k` go to them: every second time one more. */
+const given=(k,turn)=>(mixed[k].rivals.length>1)+(k+turn)%2;
+/**
+ * Who comes to this race after `turn` wins: rivals(), with newcomers in some of the seats. In turn, not by luck, so that nobody is there all the time.
+ * One of them has `seat`, whose place he took: he drives, shifts and drifts exactly as well.
+ */
+export function drawn(id,turn=0){
+ const all=rivals(id),k=mixed.findIndex(e=>e.id===id),n=all.length;if(k<0)return all;
+ // They are dealt out like cards: this race goes on where the one before it stopped.
+ let next=turn%2*5+Math.floor(turn/2)*3;for(let i=0;i<k;i++)next+=given(i,turn);
+ for(let j=0;j<given(k,turn);j++){
+  const seat=(k+turn+j)%n,was=all[seat],who=fresh[(next+j)%fresh.length],{name,kind,color,plate}=newcomers[who];
+  all[seat]={...was,id:who,seat:was.id,name,color,plate,kind:mixed[k].drift?was.kind:kind}; // a drift needs rear-wheel drive
+ }
+ return all;
+}
 /** What he brings to a drag when it is another car: `drag` above, as soon as the game has that car. */
 export const dragCar=id=>{const d=bosses[id].drag;return d&&d.kind in specs?d:null};
 /** The strangers: whoever is neither a boss with his own car nor part of the story. */
@@ -173,11 +205,11 @@ const guest=b=>!b.tune;
 /**
  * Everyone who starts in this race against the player's car as it is now, `spec`: the bosses as they are, the strangers in
  * cars that are about as quick, each with `kind`, `tune` and the tyres in `tune`. `turn` is how often the race has been won: after
- * every win they choose again. With `alike` they have his driven wheels and his horsepower, too. The same figures always give the same list. In a drift contest nobody comes without rear-wheel drive.
+ * every win they choose again, and some of them are others, see drawn(). With `alike` they have his driven wheels and his horsepower, too. The same figures always give the same list. In a drift contest nobody comes without rear-wheel drive. To the radars nobody brings the Civic: Gatis wanted it out.
  */
 export function lineup(id,spec=specs.bmw,{snow=winter,turn=0}={}){
- const e=events.find(e=>e.id===id),all=rivals(id),guests=all.filter(guest);
- const cars=e.alike?twins(id,guests.length,spec,{snow,turn}):field(id,guests.map(b=>b.kind),spec,{drag:!!e.drag,snow,turn,only:e.drift?s=>s.drive==='rear'&&!s.coupling:null});
+ const e=events.find(e=>e.id===id),all=drawn(id,turn),guests=all.filter(guest);
+ const cars=e.alike?twins(id,guests.length,spec,{snow,turn}):field(id,guests.map(b=>b.kind),spec,{drag:!!e.drag,snow,turn,only:e.drift?s=>s.drive==='rear'&&!s.coupling:trapped.includes(e)?s=>s!==specs.civic:null});
  return all.map(b=>{const i=guests.indexOf(b);return b.street?owner(b,spec,snow):i<0?b:{...b,kind:cars[i].kind,tune:cars[i].tune,equal:true}});
 }
 /** Somebody from beside the road in his own car, on the same kind of tyres as the player. */
@@ -477,6 +509,8 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null}){
   }};
 }
 
+/** Where the arch of the start stands: a few metres before the front row, so that everybody on the grid sees it. */
+export const lineOf=road=>{const i=road.first+3,[x,z,half]=road.track[i];return {at:[x,z],dir:road.heading(i),half}};
 const free=(c,x,z)=>[-1.12,0,1.12].every(d=>!blocked(x+d*Math.sin(c.dir),z-d*Math.cos(c.dir),.88,false,true,winter));
 /** Two cars touching: they part and trade momentum and spin at the point of contact. */
 export function bump(a,b){
@@ -624,7 +658,10 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
   /** The next checkpoint, for the arrow, the gate and the small map. */
 /** Still on the handbrake at the lights. */
   get armed(){return !!lights&&s.state!=='done'&&!lights.launched},
-  get gate(){const g=s.state==='done'||s.state==='home'?null:road.gates[me.gate];return g?{at:[g.x,g.z],dir:g.dir,last:me.gate===road.gates.length-1,radar:g.radar}:null},
+  get gate(){const g=s.state==='done'||s.state==='home'?null:road.gates[me.gate];if(!g)return null;
+   // At Līgo a real arch stands over the line, and the start is under another.
+   const last=me.gate===road.gates.length-1,open=road===ligoRoute||!!road.joker,line=road.laps>1&&(me.gate+1)%(road.gates.length/road.laps)===0;
+   return {at:[g.x,g.z],dir:g.dir,last,radar:g.radar,kind:last?'finish':line?'lap':'gate',half:g.half,open,start:me.gate||open?null:lineOf(road)}},
   get left(){return road.length-me.metres},
   /** The gate he has driven past beside its flags and has to go back to: {gate,at}, points of the route, or null. */
   get missed(){return s.state==='run'&&me.over!==null?{gate:road.gates[me.gate].i,at:me.over}:null},
@@ -777,4 +814,4 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
  }
  return s;
 }
-export {pilot,racingLine,tune,bases,body};
+export {pilot,racingLine,tune,bases,body,follow};

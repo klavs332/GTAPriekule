@@ -49,6 +49,12 @@ test('outdoor sounds follow the hour, rain and road speed through the effects ch
  car.speed=18;assert.equal(listen(0,0).length,0);assert.equal(s.rustle.gain.goal,0);
 });
 
+test('Tyres are silent on gravel, rolling or sliding, and heard on asphalt, grass and snow',()=>{
+ const s=fresh(),car={kind:'getz',x:142,z:-214,speed:18,engine:{events:[],time:1,rpm:2500,gear:3,load:.3,boost:0}};
+ const heard=(ground,slip)=>{s.update(.016,car,slip,ground,false);return s.road.gain.goal+s.squeal.gain.goal};
+ for(const slip of [0,1]){assert.equal(heard(1,slip),0);for(const ground of [0,2,true])assert.ok(heard(ground,slip)>.1)}
+});
+
 test('Words and noises of an acted scene are loud all the way to the loudspeaker',()=>{
  const s=fresh(),loud=(node,goal)=>node===goal?1:Math.max(0,...node.to.map(n=>(node.kind==='Gain'?node.gain.goal||node.gain.value:1)*loud(n,goal)));
  s.update(0,{speed:0,kind:'getz'},0,false,false);live=[];
@@ -94,7 +100,7 @@ test('Every kind of sound goes through its own slider and no other, set before o
  const own=(node,name)=>{for(const k in s.channels)assert.equal(s.channels[k].some(c=>reaches(node,c)),k===name,name+' and '+k)};
  own(s.diesel,'motors');
  const breeze=loops.find(n=>n.playbackRate===s.rustle.rate);
- assert.ok(breeze&&loops.length>=6);
+ assert.ok(breeze&&loops.length>=4);
  for(const n of loops)own(n,n===breeze?'efekti':'cels');
  own(s.events,'efekti');own(s.tools,'efekti');own(s.police,'policija');own(s.alarm,'policija');own(s.actors,'balsis');own(s.guide,'balsis');
  for(const k in s.channels){s.setChannel(k,1.5);for(const c of s.channels[k]){assert.equal(c.gain.goal,2.25);assert.ok(reaches(c,s.master))}s.setChannel(k,9);assert.equal(s.mix[k],1.5)}
@@ -183,7 +189,7 @@ test('The supercharger joins the V8 in both engine players and follows revs and 
 });
 test('The open air filter is heard on petrol cars only, together with the other parts',()=>{
  const s=fresh(),on=()=>Object.keys(s.voices).filter(k=>s.voices[k].on),step=kind=>s.update(.016,{kind,speed:0,gas:0,engine:{events:[],time:1,rpm:900,gear:0,load:0,boost:0}},0,false,false);
- s.tune({konuss:true});for(const id of ['s4','audi80','passat','tt','superb','e36','e39','cls500','m4','g63']){step(id);assert.deepEqual(on(),[id+'i']);assert.ok(s.voices[id+'i'].spec.sound.cone&&!specs[id].sound.cone,id)}
+ s.tune({konuss:true});for(const id of ['twingo','s4','audi80','passat','tt','superb','e36','e39','cls500','m4','g63']){step(id);assert.deepEqual(on(),[id+'i']);assert.ok(s.voices[id+'i'].spec.sound.cone&&!specs[id].sound.cone,id)}
  for(const id of ['golf','bora','b6','a4','golf3','golf3t','bmw','e91','e46t','xc60','t5','e90']){step(id);assert.deepEqual(on(),[id])}
  s.tune({konuss:true,kompresors:true,izputejs:true});step('cls500');assert.deepEqual(on(),['cls500+ki']);
  assert.ok(voiced(specs.tt,'konuss').sound.turbo.level>specs.tt.sound.turbo.level&&voiced(specs.tt,'straight','konuss').sound.turbo.level>straight(specs.tt).sound.turbo.level,'the turbo whistles louder');

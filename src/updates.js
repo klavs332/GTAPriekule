@@ -5,6 +5,443 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.514',date:'28.12.2026.',title:'Četri auto sprintā un apļos, desmit jauni pretinieki',changes:[
+  ['Vairāk pretinieku',
+   'Desmit sprinta un apļu sacīkstēs tagad ir trīs pretinieki, nevis divi',
+   'Desmit jauni braucēji no apkārtnes, piemēram, Baiba no Embūtes un Andris no Virgas, brauc visos sacīkšu veidos',
+   'Pēc katras uzvaras pret tevi brauc citi',
+   'Bosi joprojām brauc viens pret vienu']
+ ],numbers:[['Auto uz starta','3','4']]},
+ {version:'0.513',date:'28.12.2026.',title:'Tirgoņu ielas laukumā vairs nav atkritumu konteineru',changes:[
+  ['Laukums Tirgoņu ielā',
+   'Pie vecā veikala vairs nestāv atkritumu konteineri']
+ ]},
+ {version:'0.512',date:'28.12.2026.',title:'Garāžas studija vairs neapstādina attēlu',changes:[
+  ['Garāžas studija neapstādina spēli',
+   'Nospiežot “Studija”, attēls vairs nesastingst. Kamēr auto gatavo, redzams angārs',
+   'Otrajā reizē studija atveras ātrāk']
+ ],numbers:[['garākais kadrs, atverot studiju (tests)','933 ms','52 ms']]},
+ {version:'0.511',date:'28.12.2026.',title:'Tirgoņu ielas laukums ir brīvs asfalts',changes:[
+  ['Laukums Tirgoņu ielā',
+   'Laukumā vairs nav koku, dzīvžogu un elektrības stabu, tur var brīvi braukt',
+   'Grants vietā ir asfalts līdz pašai ielai',
+   'Pie vecā veikala stāv atkritumu konteineri']
+ ]},
+ {version:'0.510',date:'28.12.2026.',title:'Laukums un ēka Peldu ielā 3 kā dzīvē',changes:[
+  ['Laukums Peldu ielā 3',
+   'Laukums tagad ir vaļā līdz Peldu ielai, zāles stūra un staba vidū vairs nav',
+   'Ēkai pie laukuma ir metāla sienas, sarkana apmale un pakomāts, kā dzīvē',
+   'Gar laukumu ir dzīvžogs un stāvvietu līnijas, uz parku ved bruģēts celiņš']
+ ]},
+ {version:'0.509',date:'28.12.2026.',title:'Pie Kultūras nama uz asfalta vairs nav dzīvžogu',changes:[
+  ['Kultūras nams Priekulē',
+   'Uz asfalta pie Kultūras nama vairs nav dzīvžogu, laukums ir brīvs']
+ ]},
+ {version:'0.508',date:'28.12.2026.',title:'Bijušās stacijas laukums ir ceļš: uz to var teleportēties',changes:[
+  ['Stacijas laukums ir ceļš',
+   'Kartē vari noklikšķināt uz bijušās stacijas laukuma, lai tur teleportētos vai atzīmētu mērķi']
+ ]},
+ {version:'0.507',date:'28.12.2026.',title:'Grants ceļš pie bijušās stacijas ir platāks un iet līdz ēkas sienai',changes:[
+  ['Platāks grants ceļš pie stacijas',
+   'Grants ceļš no Baznīcas ielas uz bijušo staciju ir platāks un pie stacijas iet līdz pašai ēkas sienai']
+ ]},
+ {version:'0.506',date:'28.12.2026.',title:'Aizputes iela 7 pie ietves un betona siena',changes:[
+  ['Aizputes iela pie vecās rūpnīcas',
+   'Ietve iet līdz pašām ēkām, un tās apmale ir taisna',
+   'Abas vecās rūpnīcas ēkas tagad stāv tieši pie ietves, kā dzīvē',
+   'Gar ietvi līdz Miera ielai ir pelēka betona siena',
+   'Mazākajai ēkai ir zaļais tīkls, un starp ēkām stāv drāšu žogs, ko var izgāzt']
+ ],numbers:[['zāle starp ietvi un lielo ēku','3,5 m','nav'],['zāle starp ietvi un mazāko ēku','7,3 m','nav']]},
+ {version:'0.505',date:'28.12.2026.',title:'Maršruts uz mērķi ved arī cauri stacijas laukumam',changes:[
+  ['Maršruts caur stacijas laukumu',
+   'Maršruts uz mērķi tagad ved arī pa grants ceļu cauri bijušās stacijas laukumam, ja tā ir īsāk']
+ ]},
+ {version:'0.504',date:'28.12.2026.',title:'Kartē redzams stacijas laukums starp grants ceļu un Raiņa ielu',changes:[
+  ['Stacijas laukums kartē',
+   'Kartē tagad redzams bijušās stacijas laukums, kas savieno jauno grants ceļu ar Raiņa ielu']
+ ]},
+ {version:'0.503',date:'28.12.2026.',title:'Grants ceļš no Baznīcas ielas līdz bijušajai stacijai',changes:[
+  ['Grants ceļš uz bijušo staciju',
+   'No Baznīcas ielas pāri vecajām sliedēm līdz stacijas laukumam tagad ved grants ceļš',
+   'Ceļš ir redzams arī kartē']
+ ]},
+ {version:'0.502',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.501',date:'28.12.2026.',title:'Kamera nostājas tur, kur rāda pults labā svira un vēl 1 jaunums',changes:[
+  ['Kamera ar labo sviru',
+   'Kamera nostājas tur, kur rāda pults labā svira: uz augšu redzi auto no priekšas, uz sāniem no sāna, uz leju ir parastais skats',
+   'Atlaižot sviru, kamera atgriežas aiz auto'],
+  ['Datora braucēji kopīgajās sacīkstēs',
+   'Pirms aicinājuma izvēlies, cik auto brauks kopā: 4, 6 vai 8. Ja spēlētāju ir mazāk, pārējos vada dators',
+   'Var sākt arī viens, ja neviens cits nepiesakās',
+   'Datora auto ir tikpat ātri kā aicinātāja auto']
+ ],tip:'apstājies un pagriez labo sviru pa apli, lai apietu apkārt savam auto. spied L un izvēlies “Kopīgās sacīkstes”.'},
+ {version:'0.500',date:'28.12.2026.',title:'Peļķes šļakstās un skan',changes:[
+  ['Peļķes šļakstās',
+   'Ar Parasto, Ultra un Ultra+ grafiku aiz riteņiem paliek viļņi un ūdens šļācas uz sāniem',
+   'Izbraucot cauri peļķei, klusi dzirdams šļāciens',
+   'Ultra un Ultra+ grafikā ūdens ir vairāk un viļņi ir smalkāki']
+ ],tip:'lietū izbrauc cauri peļķei lēnām un tad ātri.'},
+ {version:'0.499',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.498',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.497',date:'28.12.2026.',title:'Tāliem auto apstaigā tikai to, ko zīmē: gludāk, kad apkārt ir citi',changes:[
+  ['Gludāk, kad apkārt ir citi',
+   'Telefonā spēle raustās mazāk, kad tuvumā brauc citi spēlētāji vai pretinieki']
+ ],numbers:[['spēles darbs vienā kadrā ar 10 citiem auto','29,6 ms','25,6 ms']]},
+ {version:'0.496',date:'28.12.2026.',title:'Redz, vai 30 kadrus rāda pats telefons, un pasaka to iPhone spēlētājam',changes:[
+  ['iPhone',
+   'Ja telefons taupa akumulatoru vai ir sakarsis un pats rāda tikai 30 kadrus sekundē, spēle to pasaka']
+ ],tip:'lai iPhone rādītu 60 kadrus sekundē, izslēdz “Low Power Mode”.'},
+ {version:'0.495',date:'28.12.2026.',title:'Grafikā “Ātra” paša auto no aizmugures ir mazāk zīmējumu',changes:[
+  ['Vāji telefoni',
+   'Ar grafiku “Ātra” spēlei kadrā ir mazāk darba, auto izskatās tāpat',
+   'Ar grafiku “Vienkārša” Vespai atkal griežas stūre, un BMW E91 ir stikli']
+ ]},
+ {version:'0.494',date:'28.12.2026.',title:'Vājā telefonā stāsta auto maiņu atkal sagatavo aiz ielādes ekrāna',changes:[
+  ['Stāsts telefonā',
+   'Ar grafiku “Ātra” spēle vairs nesastingst, kad stāsts iedod citu auto']
+ ]},
+ {version:'0.493',date:'28.12.2026.',title:'Grafikā “Ātra” zeme, koki un mājas zīmējas ātrāk',changes:[
+  ['Ātrāka grafika “Ātra”',
+   'Datorā bez videokartes spēle grafikā “Ātra” iet manāmi gludāk',
+   'Zeme, koki un mājas izskatās tāpat kā iepriekš']
+ ],numbers:[['kadrs Ķieģeļu ielā, dators bez videokartes','126 ms','87 ms'],['kadrs pie garāžām, dators bez videokartes','100 ms','72 ms']]},
+ {version:'0.492',date:'28.12.2026.',title:'Telefonā rādi visas četras sākuma ainas arī ar grafiku “Ātra”',changes:[
+  ['Pilns stāsts telefonā',
+   'Pirms sacīkstes ar Gati redzēsi arī ainu “Pie veikala Gaisma”, bet pēc avārijas – “Grāvi”',
+   'Stāsta un darbnīcu ainas vari skatīties arī ar grafiku “Ātra”']
+ ]},
+ {version:'0.491',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.490',date:'28.12.2026.',title:'Škoda Fabia I brīvajā braukšanā visiem spēlētājiem',changes:[
+  ['Škoda Fabia I',
+   'Tagad ikviens, arī viesis, var bez maksas braukt ar sarkanu Škoda Fabia 1,4 MPI. Tai ir 68 ZS, pieci pārnesumi un priekšpiedziņa',
+   'Brīvajā braukšanā apstājies un izvēlies Pauze → Vēl → Braukt ar Škoda Fabia. Turpat vari atgriezties savā auto']
+ ]},
+ {version:'0.489',date:'28.12.2026.',title:'Vespa piekļuve otram kontam',changes:[
+  ['Vespa pieejama vēl vienam braucējam',
+   'Abi braucēji brīvajā braukšanā var apstāties un pauzes izvēlnē atvērt “Konts” → “Braukt ar Vespa”']
+ ]},
+ {version:'0.488',date:'28.12.2026.',title:'Vājā telefonā stāsta auto maiņu sagatavo aiz ielādes ekrāna',changes:[
+  ['Stāsta sākums telefonā',
+   'Vājākos telefonos stāsta sākumā, kad dabū citu auto, spēle vairs neraustās',
+   'Auto sagatavo īss ielādes ekrāns, un tad uzreiz var braukt']
+ ]},
+ {version:'0.487',date:'28.12.2026.',title:'DualSense skārienpanelis atver karti un pārvieto tēmekli',changes:[
+  ['DualSense skārienpanelis',
+   'Piespied skārienpaneli, lai atvērtu vai aizvērtu karti. Velc ar pirkstu, lai pārvietotu tēmekli, un ar ✕ izvēlies vietu',
+   'Datorā Chrome vai Edge atver Iestatījumi → Vadība → Spēļu pults un izvēlies Pieslēgt DualSense skārienpaneli']
+ ]},
+ {version:'0.486',date:'28.12.2026.',title:'Vājāki Android telefoni uzreiz sāk ar ātro grafiku',changes:[
+  ['Lētāki Android telefoni',
+   'Spēle uzreiz sākas ar grafiku “Ātra”, tāpēc pirmajā pusminūtē vairs nebremzē un nav jāpārlādējas',
+   'Tas attiecas uz telefoniem ar Mali-G57, Adreno 610, Adreno 619 un līdzīgu videokarti']
+ ],tip:'ja gribi skaistāku bildi, iestatījumos pie “Grafika” izvēlies “Viegla” vai “Vidēja”.'},
+ {version:'0.485',date:'28.12.2026.',title:'Pauze stāsta sākumā: auto nosaukums un tīrs ekrāns',changes:[
+  ['Pauze stāsta sākumā',
+   'Pauzes izvēlnē tagad redzams arī Hyundai Getz, ar kuru sākas stāsts']
+ ]},
+ {version:'0.484',date:'28.12.2026.',title:'Dators bez videokartes: pamācība, kā to ieslēgt',changes:[
+  ['Dators bez videokartes',
+   'Ja pārlūks neizmanto videokarti un spēle iet lēni, sākuma lapa tagad pasaka, kur to ieslēgt',
+   'Tas pats ir rakstīts iestatījumos sadaļā “Grafika”']
+ ],tip:'ja spēle datorā ir lēna un miglaina, apskaties, vai sākuma lapā nav paziņojuma par videokarti.'},
+ {version:'0.483',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.482',date:'28.12.2026.',title:'Datorā spēle vairs neapstājas pie pirmā dīķa un Vecpilī',changes:[
+  ['Datorā mazāk garu sastingumu',
+   'Spēle vairs neapstājas, kad pirmoreiz piebrauc pie dīķa vai strauta',
+   'Tas pats Vecpils trasē: viss, kas tur vajadzīgs, ir gatavs jau ielādē']
+ ],numbers:[['Cik reižu spēle braucot gaida ūdeni un Vecpili','2','0']]},
+ {version:'0.481',date:'28.12.2026.',title:'Datorā īsāki sastingumi, kad pārlūks tīra atmiņu',changes:[
+  ['Īsāki sastingumi datorā',
+   'Spēle pārlūka atmiņā tur mazāk sīku objektu, tāpēc brīži, kad pārlūks tīra atmiņu un attēls apstājas, ir īsāki',
+   'Visvairāk tas palīdz “Ultra” un “Ultra+” grafikā']
+ ],numbers:[['Sīkie objekti atmiņā, “Ultra+”','390 MB','290 MB'],['Attēls stāv, kamēr tīra atmiņu, “Ultra+”','0,81 s','0,63 s']]},
+ {version:'0.480',date:'28.12.2026.',title:'Dators bez videokartes uzreiz sāk ar “Ātra” un pasaka, ko darīt',changes:[
+  ['Dators bez videokartes',
+   'Ja pārlūks nevar lietot videokarti, spēle uzreiz sāk ar grafiku “Ātra” un iet daudz gludāk',
+   'Spēle pasaka, kas noticis un kā videokarti dabūt atpakaļ',
+   'Tava grafikas izvēle atgriežas kopā ar videokarti']
+ ]},
+ {version:'0.479',date:'28.12.2026.',title:'Žigulis un Renault Twingo: pirmā auto izvēle pēc Gaismas kravas',changes:[
+  ['Izvēlies savu pirmo auto',
+   'Pēc Gaismas kravas jaunā spēlē pats izvēlies pirmo auto: Žiguli, Renault Twingo vai Golf 3',
+   'Dzeltens VAZ-21011 Žigulis ar 1,3 l benzīna motoru, 75 ZS un aizmugures piedziņu. Motoram dzird, kā karburators rauj gaisu',
+   'Zils pirmās paaudzes Renault Twingo ar 1,2 l benzīna motoru un 54 ZS',
+   'Abus var nopirkt arī placī: Žiguli par 450 €, Twingo par 600 €']
+ ],numbers:[['Žigulis','14,8 s','153 km/h'],['Twingo','15,7 s','152 km/h'],['Golf 3','12,4 s','179 km/h']],
+ tip:'ja jau spēlē, tavs auto paliek, bet Žiguli un Twingo apskati placī.'},
+ {version:'0.478',date:'28.12.2026.',title:'Firefox vairs nesastingst, kad spēlētājs pirmo reizi apstājas',changes:[
+  ['Firefox vairs nesastingst, kad apstājies',
+   'Firefox pārlūkā pirmajā apstāšanās reizē bilde vairs neraustās vairākas sekundes pēc kārtas',
+   'Garāžas auto tagad sagatavojas jau ielādes laikā']
+ ]},
+ {version:'0.477',date:'28.12.2026.',title:'Automāts driftojot laikus ieslēdz augstāku pārnesumu',changes:[
+  ['Automāts driftam',
+   'Driftojot uz asfalta, automāts laikus un ātri ieslēdz nākamo pārnesumu',
+   'Aizmugures piedziņas mašīnas slīd ilgāk, arī ar mazāk zirgspēkiem']
+ ],numbers:[['BMW E46 no 75 km/h','4,9 s','9,8 s'],['E36 no 54 km/h','4,6 s','9,8 s']],
+ tip:'ieslēdz automātu, ieej slīdē, turi gāzi un pretī stūrē ar īsiem piesitieniem.'},
+ {version:'0.476',date:'28.12.2026.',title:'Uz klaviatūras riteņi paliek tur, kur spēlētājs tos pagriezis',changes:[
+  ['Riteņi paliek tur, kur tu tos pagriez',
+   'Uz klaviatūras un pults spēle slīdē vairs neiztaisno riteņus, kamēr turi taustiņu',
+   'Strādā visiem auto, uz asfalta, māla un sniega',
+   'Ja turi par ilgu, auto var apgriezties: noķer ar pretējo taustiņu']
+ ],tip:'ieslīdini auto, turot stūri un gāzi, un tad noķer ar pretējo taustiņu.'},
+ {version:'0.475',date:'28.12.2026.',title:'Tūnēta Corvette un citi RWD auto ilgi turas slīdē uz asfalta',changes:[
+  ['Gara slīde uz asfalta',
+   'Tūnēta Corvette otrajā pārnesumā ilgi turas slīdē',
+   'Arī pārējie tūnētie aizmugures piedziņas auto uz asfalta slīd ilgāk',
+   'Automāts slīdē izvēlas pārnesumu, kurā motoram ir spēks']
+ ],numbers:[['Slīde bez pārtraukuma','1,6 s','9,1 s']],
+ tip:'ieej slīdē, īsi pastūrē pretī un turi gāzi. Ja apgriezieni ir griestos, ieslēdz nākamo pārnesumu.'},
+ {version:'0.474',date:'28.12.2026.',title:'Automātiskā kārba pārslēdzas uz leju jau bremzējot',changes:[
+  ['Automātiskā kārba pārslēdzas jau bremzējot',
+   'Bremzējot kārba pati iet uz leju, un motors paliek apgriezienos',
+   'Pēc līkuma auto velk uzreiz, kad nospied gāzi',
+   'Pavisam lēnā gaitā uzreiz ir 1. pārnesums, no jebkura cita']
+ ],numbers:[['Apgriezieni pēc bremzēšanas, vidēji','1700','2700'],['No 45 līdz 75 km/h, vidēji','3,3 s','2,8 s']],
+ tip:'nobremzē pirms līkuma un skaties uz pārnesuma ciparu.'},
+ {version:'0.473',date:'28.12.2026.',title:'Pilnpiedziņa uz klaviatūras',changes:[
+  ['Pilnpiedziņa uz klaviatūras',
+   'Turot pilnu stūri ar gāzi, apgriezieni kāpj un aizmugure nāk ārā',
+   'Priekšējie riteņi paši vairs neiztaisnojas, slīdi noķer tu ar pretējo taustiņu',
+   'Īsi piesitieni strādā kā līdz šim, USB stūre nav mainīta']
+ ],numbers:[['Aizmugure iznāk','31°','47°'],['Vidējie apgriezieni','71 %','82 %']],
+ tip:'Vecpils trasē turi stūri un gāzi, tad noķer ar pretējo taustiņu.'},
+ {version:'0.472',date:'28.12.2026.',title:'RWD auto nullē griežas ap priekšējo asi arī no ripošanas',changes:[
+  ['Nulles ap priekšējo asi',
+   'Visi aizmugures piedziņas auto uz asfalta met šauru nulli, un priekša paliek gandrīz uz vietas',
+   'Tas sanāk arī no ripošanas, ne tikai no vietas',
+   'Turi gāzi un stūri līdz galam, un auto pats ievelkas nullē']
+ ],numbers:[['BMW E46','19 m','2,2 m'],['BMW M4','28 m','2,0 m']],
+ tip:'ieripo laukumā ar 20 km/h un turi W un D.'},
+ {version:'0.471',date:'28.12.2026.',title:'Telefons pamana nokavētos kadrus arī vienmērīgajā ritmā',changes:[
+  ['Gludāka braukšana telefonā',
+   'Ja telefons rāda vienmērīgus 30 vai 60 kadrus un daži tomēr kavējas, spēle to tagad pamana un nedaudz samazina bildes asumu',
+   'Ja tas nepalīdz, asums atgriežas']
+ ]},
+ {version:'0.470',date:'28.12.2026.',title:'Pults labā svira griež kameru tikai visapkārt',changes:[
+  ['Kamera ar labo sviru',
+   'Labā svira griež kameru tikai apkārt auto, skata augstums vairs nemainās']
+ ]},
+ {version:'0.469',date:'28.12.2026.',title:'Ceļš aiz Līgo trases ir grants',changes:[
+  ['Grants ceļš pie Līgo trases',
+   'Ceļš no Līgo trases gar dīķi līdz kartes malai tagad ir grants, nevis asfalts']
+ ],numbers:[['segums 732 m garā posmā','asfalts','grants']]},
+ {version:'0.468',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.467',date:'28.12.2026.',title:'Subaru',changes:[
+  ['Subaru Impreza slīd, kamēr turi stūri',
+   'Turot stūres taustiņu ar gāzi, priekšējie riteņi vairs neiztaisnojas paši',
+   'Aizmugure iznāk vairāk un apgriezieni kāpj ātrāk',
+   'Atlaid taustiņu, un auto iztaisnojas']
+ ],numbers:[['Slīdes leņķis uz māla, 70 km/h','27°','35°'],['Cik ilgi riteņi griežas pretī 3 sekunžu slīdē','2,6 s','0,2 s']],
+ tip:'Vecpils trasē turi stūri un gāzi, nevis piesit pa taustiņu.'},
+ {version:'0.466',date:'28.12.2026.',title:'BMW M4 stūre griežas visa kopā un vēl 1 jaunums',changes:[
+  ['BMW M4 stūre',
+   'Stūres augšējā daļa griežas kopā ar pārējo stūri',
+   'Stūre griežoties vairs nesvaidās uz sāniem'],
+  ['Gludāka braukšana lētos datoros',
+   'Ar grafiku “Ātra” dators tagad pats nedaudz samazina bildes asumu, ja atsevišķi kadri kavējas',
+   'Ja tas nepalīdz, asums atgriežas']
+ ]},
+ {version:'0.465',date:'28.12.2026.',title:'Līgo vaļņi auto piebremzē, nevis palīdz',changes:[
+  ['Līgo trases vaļņi',
+   'Zemes vaļņi un riepu sienas tagad auto nedaudz piebremzē',
+   'Braukt gar valni ar pilnu gāzi vairs nav izdevīgi',
+   'Tāpat ir arī Vecpils autokrosā']
+ ]},
+ {version:'0.464',date:'28.12.2026.',title:'Subaru uz māla vairs neiet taisni ārā no līkuma',changes:[
+  ['Subaru Impreza klausa stūrei',
+   'Uz māla Vecpilī auto vairs neiet taisni ārā no līkuma, kad atlaid gāzi un griez',
+   'Saķeres ir mazāk, tāpēc aplis Vecpilī ir par gandrīz sekundi lēnāks un aizmugure vieglāk izslīd',
+   'Jūtams gan ar taustiņiem, gan ar stūri']
+ ],numbers:[['Pagrieziens 2 sekundēs, 90 km/h bez gāzes, taustiņi','42°','52°'],['Tas pats ar stūri','43°','53°']]},
+ {version:'0.463',date:'28.12.2026.',title:'BMW nullē ar taustiņiem pārmetas uz otru pusi',changes:[
+  ['Nulles ar BMW uz klaviatūras',
+   'Metot nulli, turi gāzi un pagriez uz otru pusi: auto pārmetas, un aplis paliek šaurs',
+   'Pārmetoties apgriezieni īsi nokrīt un tad atkal uzkāpj',
+   'Tas pats strādā ar pulti un citiem aizmugures piedziņas auto']
+ ],numbers:[['ātrums nullē','36 km/h','15 km/h']],
+ tip:'turi W un D, tad pārej uz W un A.'},
+ {version:'0.462',date:'28.12.2026.',title:'Lēts dators ar grafiku “Ātra” rāda vienmērīgus 30 kadrus',changes:[
+  ['Vienmērīgāka braukšana lētos datoros',
+   'Ja dators ar grafiku “Ātra” netur 60 kadrus sekundē, tas tagad rāda vienmērīgus 30, un kustība vairs neraustās',
+   'Bilde tad var būt arī asāka']
+ ]},
+ {version:'0.461',date:'28.12.2026.',title:'Izmēģinājuma brauciens auto placī un vēl 3 jaunumi',changes:[
+  ['Kamera un karte ar pulti',
+   'Ar labo sviru braucot apskati auto no visām pusēm, salonā paskaties sānis',
+   'Atlaid sviru, un kamera pati atgriežas braukšanas skatā',
+   'Kartē ar labo sviru pārvieto tēmekli, ar A (PlayStation ✕) atver vietas kartīti'],
+  ['Izmēģinājuma brauciens',
+   'Atvērtā auto placī par 50 € vari minūti pabraukt ar auto, pirms to pērc',
+   'Izmēģināt var arī sataisītos auto, un skrāpējumi nav jāapmaksā',
+   'Beigt vari jebkurā brīdī ar pogu “Beigt”'],
+  ['Uz grants riepas vairs neskan',
+   'Braucot un slīdot pa granti, vairs nedzird akmeņus un čirkstoņu, tikai motoru un vēju',
+   'Asfalts, zāle un sniegs skan kā līdz šim'],
+  ['Pauzes izvēlne',
+   'Oranža ir tikai tā poga, kuru esi izvēlējies',
+   'Turpināt vairs nav oranža, kamēr nekas nav izvēlēts']
+ ],tip:'auto placī atver cilni “Izmēģināt”.'},
+ {version:'0.460',date:'27.12.2026.',title:'Radaru sacīkstēs pretinieki vairs nebrauc ar Honda Civic',changes:[
+  ['Radari bez Honda Civic',
+   'Radaru sacīkstēs pretinieki vairs nebrauc ar Honda Civic',
+   'Ar savu Civic tur joprojām vari startēt']
+ ]},
+ {version:'0.459',date:'27.12.2026.',title:'Regulējams bremžu balanss visiem auto un ABS izslēgšana',changes:[
+  ['Bremžu balanss un ABS poga',
+   'Darbnīcā “H.G.”, cilnē Bremzes, katram auto vari nopirkt regulējamu bremžu balansu par 350 €',
+   'Slīdni uz aizmuguri: bremzējot auto labprātāk griežas līkumā, bet pakaļa slīd vieglāk. Uz priekšu: auto ir stabilāks, bet griežas mazāk',
+   'Ar G vai Opcijas → Vadība vari izslēgt ABS. Tad, stipri bremzējot, riteņi bloķējas un auto neklausa stūrei']
+ ],numbers:[['bremzēšanas ceļš','33,1 m','38,7 m']],
+ tip:'ja auto bremzējot negrib griezties, pabīdi balansu uz aizmuguri.'},
+ {version:'0.458',date:'27.12.2026.',title:'1.9 TDI brīvgaitā klusāks, visvairāk Golf 3',changes:[
+  ['Klusāks 1.9 TDI brīvgaitā',
+   'Golf 3 stāvot uz vietas ir daudz klusāks',
+   'Arī Golf 4 un Bora brīvgaitā vairs tik skaļi neklab',
+   'Uzspiežot gāzi, motors skan tikpat skaļi kā agrāk']
+ ],numbers:[['Golf 3 brīvgaitā','-21,8 dB','-32,8 dB'],['Golf 4 un Bora brīvgaitā','-24,2 dB','-31,2 dB']]},
+ {version:'0.457',date:'27.12.2026.',title:'Starpposmu vārti stāv uz taisnas ielas, nevis krustojumā',changes:[
+  ['Vārti vairs nestāv krustojumos',
+   'Parka kvartālā dzeltenie vārti tagad stāv uz ielas pirms un pēc pagriezieniem, nevis krustojuma vidū',
+   'Tas pats salabots arī citās trasēs, kur vārti trāpīja līkumā']
+ ]},
+ {version:'0.456',date:'27.12.2026.',title:'Telefonā var stūrēt arī ar labo roku',changes:[
+  ['Stūrē ar labo roku',
+   'Telefonā vari izvēlēties, ar kuru roku stūrēt: stūre vai bultiņas pāriet labajā pusē, pedāļi kreisajā',
+   'Ja stūrē, sverot telefonu, vari izvēlēties, ar kuru roku spiest gāzi']
+ ],tip:'Opcijas → Vadība → Stūrē ar.'},
+ {version:'0.455',date:'27.12.2026.',title:'Gaismas vārti trasēs un vēl 1 jaunums',changes:[
+  ['Vienmērīgāka braukšana vājākos telefonos',
+   'Ja telefons netur 60 kadrus sekundē, spēle ātrāk pāriet uz vienmērīgu ritmu un vairs nelēkā turp un atpakaļ',
+   'Bilde tad ir arī mazliet asāka'],
+  ['Jauni gaismas vārti sacīkstēs',
+   'Startam, katram aplim un finišam pāri ceļam ir sava gaismas arka',
+   'Starpposmus rāda dzeltenas gaismas joslas ceļa malās',
+   'Radaru sacīkstēs vietas, kur mēra ātrumu, ir tumši zilas, ar kameru']
+ ]},
+ {version:'0.454',date:'27.12.2026.',title:'Visi auto tērē par 20 % mazāk degvielas',changes:[
+  ['Auto tērē mazāk degvielas',
+   'Visi auto tērē par 20 % mazāk degvielas',
+   'Ar pilnu bāku var braukt par ceturtdaļu ilgāk']
+ ],numbers:[['Golf','17,2 min','21,6 min'],['BMW M4','5,6 min','7,0 min'],['Mercedes G 63','5,2 min','6,5 min']]},
+ {version:'0.453',date:'27.12.2026.',title:'Salonā savējais motors skaļāks par citiem auto',changes:[
+  ['Salonā dzirdi savu motoru',
+   'Skatā no salona citi auto skan klusāk un dobjāk, kā caur aizvērtiem logiem',
+   'Tavs motors vairs nepieklust, kad kāds brauc cieši aiz tevis']
+ ],tip:'ar C pārslēdz skatu uz salonu un paklausies, kā skaņa mainās.'},
+ {version:'0.452',date:'27.12.2026.',title:'Privāta Vespa ar braucēju brīvajā braukšanā',changes:[
+  ['Vespa Priekulē',
+   'Kopīgajā spēlē vari sastapt gaiši zilu motorolleri ar braucēju ķiverē',
+   'Ar šo Vespa var braukt tikai tās īpašnieks']
+ ]},
+ {version:'0.451',date:'27.12.2026.',title:'Zaļa CM zīme pie vārda',changes:[
+  ['Zaļa CM zīme pie vārda',
+   'Kopienas vadītāju vari atpazīt pēc zaļās CM zīmes pie vārda virs auto, čatā, spēlētāju sarakstos un kartē']
+ ]},
+ {version:'0.450',date:'27.12.2026.',title:'Pauzes josla un iestatījumi ar sadaļām kreisajā pusē',changes:[
+  ['Auto pauzes centrā',
+   'Pauzes apakšā vienuviet ir “Turpināt”, “Opcijas”, “Karte”, “Garāža”, “Melnais saraksts” un “Vēl”. Izvēlies ar bultiņām pa kreisi un pa labi',
+   'Zem “Vēl” atradīsi stāstu, kopspēli, kameru, skaņu un citas darbības',
+   'Konts un saglabātās spēles paliek augšā pa labi. Auto jauda un griezes moments redzami apakšā pa kreisi'],
+  ['Iestatījumi',
+   'Spied “Opcijas” un izvēlies sadaļu kreisajā pusē. Šaurā ekrānā sadaļas ir augšā',
+   'Grafikas līmeni un kadru režīmu vari mainīt ar bultiņām. Oranžais slēdzis rāda, kad ieslēgts pilnekrāns']
+ ],tip:'uzspied auto nosaukumam, lai apskatītu dzinēju un uzlabojumus.'},
+ {version:'0.449',date:'27.12.2026.',title:'Jauna policijas plāksne',changes:[
+  ['Jauna policijas plāksne',
+   'Uzreiz redzams, vai esi aizdomīgs, tiek ziņots vai policija tevi jau meklē',
+   'Kad policija tevi neredz, plāksne skaita sekundes, cik vēl jāslēpjas',
+   'Kad policija tevi redz, plāksne kļūst sarkana, mirgo bākugunis un redzams attālums']
+ ]},
+ {version:'0.448',date:'27.12.2026.',title:'Telefonā mazāk raustīšanās: asums seko katram nokavētam kadram',changes:[
+  ['Telefonā mazāk raustīšanās',
+   'Kad telefons sāk netikt līdzi, bilde uz brīdi kļūst mazliet mazāk asa, lai kadri nekavētos',
+   'Asāka tā atkal kļūst tikai tad, kad telefonam tam pietiek jaudas']
+ ]},
+ {version:'0.447',date:'27.12.2026.',title:'Saulrieta izvēlne, oranža ielāde un ātra piekļuve saglabātajām spēlēm',changes:[
+  ['Saulriets Priekulē',
+   'Sākuma lapā redzi izvēlēto spēli, auto un karjeras progresu. Ar “Turpināt” vari uzreiz atsākt braukšanu',
+   'Konts un saglabātās spēles ir augšā pa labi gan sākuma lapā, gan pauzē',
+   'Iestatījumi un istabas atrodas sadaļā “Opcijas”. Kopā joprojām var spēlēt arī no pauzes izvēlnes',
+   'Ielādes josla un aktīvās pogas tagad ir oranžas']
+ ]},
+ {version:'0.446',date:'27.12.2026.',title:'Sacīkstes bez pretinieku teksta burbuļiem',changes:[
+  ['Sacīkstes bez pretinieku tekstiem',
+   'Sacīkšu laikā ekrānā vairs neparādās pretinieku teksta burbuļi',
+   'Gata, Tomasa un Barona videozvani paliek kā bija']
+ ]},
+ {version:'0.445',date:'27.12.2026.',title:'Pie Getza loga: jauni cilvēki un īstas kustības',changes:[
+  ['Pie Getza loga: jauni cilvēki',
+   'Gatis, Tomass un skatītāji izskatās kā īsti cilvēki, ar īstām sejām un drēbēm',
+   'Gatis iet, stāv un žestikulē kā dzīvs cilvēks',
+   'Skatītāji aplaudē, gavilē un filmē ar telefoniem',
+   'Jauni kadri: Gatis izkāpj no Golfa un sola tev visu kasti']
+ ],tip:'ainu vari noskatīties pauzē sadaļā Stāsts.'},
+ {version:'0.444',date:'27.12.2026.',title:'Vārdi virs auto: mazāki, ar bultiņu',changes:[
+  ['Mazāki vārdi virs auto',
+   'Vārdi virs citiem auto ir mazāki un vairs neaizsedz ceļu',
+   'Tāliem auto vārda vietā ir tikai bultiņa',
+   'Bultiņas krāsa rāda, ar ko spēlētājs aizņemts, pretiniekiem tā ir balta']
+ ]},
+ {version:'0.443',date:'27.12.2026.',title:'Notriekta zīme vairs neaptur spēli',changes:[
+  ['Notriekta zīme vairs neaptur spēli',
+   'Lēnākos telefonos spēle vairs neiestrēgst, kad notriec zīmi, stabu vai žogu']
+ ],numbers:[['Garākais kadrs, notriecot zīmi lēnā telefonā','0,59 s','0,16 s']]},
+ {version:'0.442',date:'27.12.2026.',title:'Drags telefonā ar diviem īkšķiem',changes:[
+  ['Drags telefonā ar diviem īkšķiem',
+   'Pārslēdz ar kreiso īkšķi: liela poga ir tieši virs stūrēšanas',
+   'Startā tajā pašā vietā ir rokasbremze P',
+   'Labais īkšķis visu laiku paliek uz gāzes']
+ ],tip:'aizbrauc uz draga startu un pārslēdz, kad poga kļūst zaļa.'},
+ {version:'0.441',date:'27.12.2026.',title:'Līkumu dēļu vietā oranža hologrammas siena ar bultām',changes:[
+  ['Jaunas līkumu barjeras',
+   'Sacīkšu līkumos dēļu vietā ir caurspīdīga oranža gaismas siena',
+   'Bultas uz tās skrien uz to pusi, kur jābrauc']
+ ]},
+ {version:'0.440',date:'27.12.2026.',title:'Esc izvēlne ar grafiti kroni un iestatījumiem uzreiz zem “Turpināt”',changes:[
+  ['Jauna pauzes izvēlne',
+   'Virs pogām ir grafiti uzraksts ar kroni, bet blakus redzams tavs auto un tā jauda',
+   'Iestatījumi ir uzreiz zem “Turpināt”. Spied Esc, ↓ un Enter',
+   'Grafikā pilnekrāns un kadru ātrums ir pie kvalitātes izvēles. Skaņu pults tagad ir virs motoru paraugiem']
+ ]},
+ {version:'0.439',date:'27.12.2026.',title:'Aina “Pie Getza loga”: īstu cilvēku kustības un sešas jaunas kameras',changes:[
+  ['Pie Getza loga kā kino',
+   'Gatis pirmajā ainā iet, žestikulē un pārliek svaru kā īsts cilvēks',
+   'Sešas jaunas kameras: no asfalta, gar Tomasu, korķa tuvplāns, acis un pudeles nodošana',
+   'Uz svarīgākajiem vārdiem viņš paceļ uzacis un pamāj']
+ ],tip:'stāsta izvēlnē spied “Noskatīties vēlreiz” pie “Pie Getza loga”.'},
+ {version:'0.438',date:'27.12.2026.',title:'Viens sacensību tablo visos režīmos',changes:[
+  ['Viens tablo visās sacīkstēs',
+   'Augšā pa labi vienmēr redzi savu vietu, laiku un to, cik jau nobraukts',
+   'Pie katra braucēja ir intervāls sekundēs līdz tam, kurš ir priekšā',
+   'Radaros redzi, cik radaru jau izbraukts, un katra ātrumu pēdējā radarā',
+   'Apļos redzi šī apļa laiku un labāko apli šajā sacīkstē',
+   'Līgo laika braucienā visu laiku redzi starpību pret savu rekordu',
+   'Telefonā tablo rāda trīs braucējus ap tevi']
+ ],tip:'palaid jebkuru sacīksti un paskaties augšā pa labi.'},
+ {version:'0.437',date:'27.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.436',date:'27.12.2026.',title:'Vidējā grafika vājākiem datoriem ir daudz vieglāka',changes:[
   ['“Vidējā” grafika vājākiem datoriem',
    'Datoros ar Intel HD vai UHD karti “Vidējā” tagad ir daudz vieglāka: pilnās mājas un auto paliek, bet ēnas un zāle ir vienkāršākas',
