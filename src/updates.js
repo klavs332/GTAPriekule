@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.486',date:'28.12.2026.',title:'Vājāki Android telefoni uzreiz sāk ar ātro grafiku',changes:[
+  ['Lētāki Android telefoni',
+   'Spēle uzreiz sākas ar grafiku “Ātra”, tāpēc pirmajā pusminūtē vairs nebremzē un nav jāpārlādējas',
+   'Tas attiecas uz telefoniem ar Mali-G57, Adreno 610, Adreno 619 un līdzīgu videokarti']
+ ],tip:'ja gribi skaistāku bildi, iestatījumos pie “Grafika” izvēlies “Viegla” vai “Vidēja”.'},
  {version:'0.485',date:'28.12.2026.',title:'Pauze stāsta sākumā: auto nosaukums un tīrs ekrāns',changes:[
   ['Pauze stāsta sākumā',
    'Pauzes izvēlnē tagad redzams arī Hyundai Getz, ar kuru sākas stāsts']
