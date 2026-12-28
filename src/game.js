@@ -21,9 +21,10 @@ import {CALM,FAST,appleScreen,evenPace,screenWatch} from './quality.js';
 import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,rainy,rememberRain,seasonLink} from './season.js';
-import {touch,apple,level,basic,poor,ultra,hd,drawn,graphicsChoice,phoneChoice,below,slept,stepDown,phoneFallback,takeFall,cardless,tellCardless,onceADay,underway,diedWhere,sceneWatch,cardName} from './device.js';
+import {ownParts,touch,apple,level,basic,poor,ultra,hd,drawn,graphicsChoice,phoneChoice,below,slept,stepDown,phoneFallback,takeFall,cardless,tellCardless,onceADay,underway,diedWhere,sceneWatch,cardName} from './device.js';
 import {xbox,guestName} from './xbox.js';
 import {graphicsKinds,graphicsNames,graphicsSays,cardHelp} from './graphics-choice.js';
+import {graphicsParts,partSteps,partChoice,setPart} from './graphics-parts.js';
 import {frameMeter,framePanel} from './fps.js';
 import {hiddenTime,loadSays} from './load-time.js';
 import {perf} from './perf-log.js';
@@ -129,6 +130,7 @@ function tooHeavy(){
  if(warned)return;warned=true;
  if(poor)return tell('Šim telefonam arī grafika “Ātra” ir par smagu. Iestatījumos pie “Grafika” izmēģini “Vienkārša”',5000);
  const lighter=graphicsNames[below(drawn)],what=touch?'telefonam':'datoram';
+ if(Object.keys(ownParts).length)return tell(`Tavi grafikas iestatījumi ${what} ir par smagu. Iestatījumos pie “Grafika” samazini kādu vai spied “Viss kā līmenī”`,7000);
  tell((touch?phoneChoice:graphicsChoice).value?`Šī grafika ${what} ir par smagu. Iestatījumos pie “Grafika” izvēlies “${lighter}”, un spēle ies gludāk`
   :`Šī grafika ${what} ir par smagu. Nākamreiz spēle sāksies ar vieglāku un ies gludāk`,7000);
 }
@@ -316,13 +318,23 @@ async function run(){
  // The graphics of a computer or a phone. Everything in the town is made for one level, so a new one starts with the next loading.
  const chosen=touch?phoneChoice:graphicsChoice,drawnFor=chosen.value;
  const kinds=graphicsKinds(drawn);
+ // Single things apart from the level. The simplest graphics have none of them.
+ const partRows=Object.keys(graphicsParts).map(name=>({name,steps:partSteps(name)})).filter(p=>p.steps.length>1);
+ $('graphicsParts').innerHTML=partRows.map(({name})=>{const {name:title,say}=graphicsParts[name];
+   return `<div class="settingChoice"><div><b id="part-${name}-title">${title}</b><small>${say}</small></div><div id="part-${name}" role="group" aria-labelledby="part-${name}-title"><button aria-label="Iepriekšējais">‹</button><output></output><button aria-label="Nākamais">›</button></div></div>`}).join('');
+ const sameParts=(a,b)=>partRows.every(({name})=>(a[name]||'')===(b[name]||''));
  function looksLike(){
    const now=chosen.value;
    $('graphicsValue').textContent=graphicsNames[now]||'Auto';
    $('graphicsState').textContent='tagad '+graphicsNames[drawn];$('graphicsNote').textContent=graphicsSays[now]||'';
-   $('graphicsNow').hidden=now?now===drawn:now===drawnFor;
+   const own=partChoice.value,count=Object.keys(own).length,simple=now==='vienkarsa'||!now&&basic;
+   for(const {name} of partRows){const out=$('part-'+name).querySelector('output');out.textContent=graphicsParts[name].steps[own[name]]||'Kā līmenī';out.classList.toggle('own',!!own[name])}
+   $('graphicsMore').hidden=simple;$('partsReset').disabled=!count;$('partsState').textContent=count?`Mainīts: ${count}`:'Koki, ēnas, tekstūras un citi';
+   $('graphicsNow').hidden=(now?now===drawn:now===drawnFor)&&(simple||sameParts(own,ownParts));
  }
  stepChoice('graphics',kinds,()=>chosen.value,kind=>{chosen.value=kind;looksLike()});
+ for(const {name,steps} of partRows)stepChoice('part-'+name,steps,()=>partChoice.value[name]||'',step=>{setPart(name,step);looksLike()});
+ $('partsReset').onclick=()=>{partChoice.value={};looksLike()};
  looksLike();
  if(cardless){const {title,text,address}=cardHelp();$('graphicsCard').hidden=false;$('graphicsCard').innerHTML=`<b>${title}.</b> ${text} <code>${address}</code>`}
  $('graphicsNow').onclick=()=>reload(winter,net.room?invited:'',december,rainy,true);
@@ -377,7 +389,7 @@ async function run(){
  const setRate=kind=>{showRate(kind);save('fps',rateKind)},switchRate=()=>setRate(rateKinds[(rateKinds.indexOf(rateKind)+1)%3]);
  showRate(read('fps'));$('showFps').onclick=()=>setRate(fps?'nē':'ja');$('showFpsAll').onclick=()=>setRate(rateKind==='viss'?'ja':'viss');
  // Where the time of every frame goes, saved as a file for those who work on it.
- const recorder=perfPanel({find:$,read,save,address:location.href,say:notify,info:()=>({versija:updates[0].version,grafika:graphicsLevel,ziema:winter,telefons:touch,ekranaHz:hertz,kadruIzvele:rate,videokarte:cardName(),
+ const recorder=perfPanel({find:$,read,save,address:location.href,say:notify,info:()=>({versija:updates[0].version,grafika:graphicsLevel,dalas:ownParts,ziema:winter,telefons:touch,ekranaHz:hertz,kadruIzvele:rate,videokarte:cardName(),
    parluks:navigator.userAgent,kodoli:navigator.hardwareConcurrency||0,atminaGB:navigator.deviceMemory||0,ekrans:[globalThis.screen.width,globalThis.screen.height,devicePixelRatio],attels:[$('scene').width,$('scene').height]})});
  // Why the frames of all players are uneven, in sums without a name. Always on, for everybody.
  {const counter=hitchCount();if(sendHitches(counter,()=>({versija:updates[0].version,grafika:graphicsLevel,telefons:touch,ziema:winter,karte:counter.card+(apple?` ${Math.min(globalThis.screen.width,globalThis.screen.height)}x${Math.max(globalThis.screen.width,globalThis.screen.height)}`:''),

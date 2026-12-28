@@ -14,7 +14,8 @@ import {instances} from './instances.js';
 import {plantAtlas,tile,BUSH,GARDEN,ROWS,U0,V0,DU,DV} from './plant-atlas.js';
 import {bedRuns} from './verges.js';
 import {festive} from './season.js';
-import {light,medium,pick} from './device.js';
+import {part} from './device.js';
+const {light,medium,pick}=part('koki');
 import {gusts,windTime,blow} from './wind.js';
 
 const KEPT=['pitch','stadium','cemetery','park','grass'],CELL=24,REACH=pick(0,46,82,112),NEAR=pick(0,22,36,44),HOUSE=16,FLOWERS=pick(0,45,70,115);

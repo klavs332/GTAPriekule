@@ -1,7 +1,8 @@
 // The spectators of a drift contest, a draw call for each kind of them. Where they stand is in drift-fans.js.
 import * as T from 'three';
 import {roadHeight} from './height.js';
-import {light,pick} from './device.js';
+import {part} from './device.js';
+const {light,pick}=part('sikumi');
 import {fansOf} from './drift-fans.js';
 import {fit} from './in-view.js';
 import {plainMaterial} from './instances.js';

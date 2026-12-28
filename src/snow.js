@@ -1,7 +1,8 @@
 import * as T from 'three';
 import {H} from './height.js';
 import {winter,december} from './season.js';
-import {light,pick,ultra} from './device.js';
+import {light,pick,ultra,part} from './device.js';
+const flying=part('dumi');
 import {puffCloud} from './puffs.js';
 import {CRUMB,LEAF,STONE,flecks} from './flecks.js';
 import {footing} from './tread.js';
@@ -131,9 +132,9 @@ const throws=(x,z)=>{const g=footing(x,z);return g>=1&&g<2};
  */
 export function spray(scene){
  const bits=flecks(scene),cloud=puffCloud(scene,winter?
-  {name:'Priekule · sniega putekļi',limit:pick(90,150,260,460),tint:[1.16,1.21,1.28],dark:[.32,.37,.45],solid:.32,clear:[1,4],largest:300,drag:1.9,lift:-1.5,wind:[.3,.1],grow:.58,fade:1.25,soon:27,rise:.13,floor:H}:
-  {name:'Priekule · ceļa putekļi',limit:pick(90,160,260,460),tint:december?[.52,.50,.46]:[.86,.80,.71],dark:[.12,.112,.10],solid:.5,clear:[1.2,4.6],largest:pick(180,260,420),drag:1.5,calm:1.1,lift:.05,wind:[.45,.16],grow:.62,fade:1.5,soon:7,rise:.18,floor:H});
- const rate=pick(.4,.6,1,1.6),puffs=pick(.8,.9,1.1,1.6),thick=pick(1.35,1.2,1,1); // phones have fewer, but denser puffs
+  {name:'Priekule · sniega putekļi',limit:flying.pick(90,150,260,460),tint:[1.16,1.21,1.28],dark:[.32,.37,.45],solid:.32,clear:[1,4],largest:300,drag:1.9,lift:-1.5,wind:[.3,.1],grow:.58,fade:1.25,soon:27,rise:.13,floor:H}:
+  {name:'Priekule · ceļa putekļi',limit:flying.pick(90,160,260,460),tint:december?[.52,.50,.46]:[.86,.80,.71],dark:[.12,.112,.10],solid:.5,clear:[1.2,4.6],largest:flying.pick(180,260,420),drag:1.5,calm:1.1,lift:.05,wind:[.45,.16],grow:.62,fade:1.5,soon:7,rise:.18,floor:H});
+ const rate=flying.pick(.4,.6,1,1.6),puffs=flying.pick(.8,.9,1.1,1.6),thick=flying.pick(1.35,1.2,1,1); // phones have fewer, but denser puffs
  let owed=0,stones=0,leaves=0,X=1e9,Z_=0,loose=false;
  function dust(dt,car,shape,type,dirt){
   const v=Math.abs(car.speed),energy=Math.min(1,Math.abs(Math.sin(car.slip))*v*.13+Math.min(1,Math.abs(car.spin||0)*.10)*(car.gas?1:0)+Math.max(0,v-11)*.014);

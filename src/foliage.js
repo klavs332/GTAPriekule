@@ -4,7 +4,8 @@
 import * as T from 'three';
 import {handOver} from './memory.js';
 import {winter,festive} from './season.js';
-import {pick} from './device.js';
+import {part} from './device.js';
+const {pick}=part('koki');
 import {once} from './once.js';
 
 /** Metres that one repeat of a wall covers. */

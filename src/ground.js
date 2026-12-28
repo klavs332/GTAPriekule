@@ -39,7 +39,7 @@ import {shops as lots,kings,spot} from './places.js';
 import {RAIN} from './night.js';
 import {winter,december} from './season.js';
 import {groundSnow,groundSnowDeclare,groundSnowNormal,iceGloss} from './frost.js';
-import {light,medium,poor,frugal,ultra,plus,pick,touch} from './device.js';
+import {light,medium,frugal,ultra,plus,pick,touch,part} from './device.js';
 import {chippings,blocks,glint,CHIPPINGS} from './road-relief.js';
 import {soak,groundWater} from './rain.js';
 import {grass as blades,ditchGrass,lawnColour,lawnBare,clumps} from './grass.js';
@@ -58,6 +58,7 @@ import south from '../data/materials/gramzda.jpg';
 import east from '../data/materials/vainode.jpg';
 import west from '../data/materials/priekule_rietumi.jpg';
 import {onPhoto,photoStep,photoWide,joinPhotos} from './extent.js';
+const fine=part('teksturas'),blade=part('zale'); // the pictures and the grass may have a step of their own
 const W=160,kingsBounds=aabb(kings.lot);
 const hasDitch=(x,z)=>getz.x>=x&&getz.x<x+W&&getz.z>=z&&getz.z<z+W;
 const key=(x,z)=>1000*x+z;
@@ -173,9 +174,9 @@ export const ready=()=>maps??=Promise.all(Object.entries({asphalt,lawn,cobble,di
   const tex=await load(url);
   tex.wrapS=tex.wrapT=name==='photo'?T.ClampToEdgeWrapping:T.RepeatWrapping;
   // A point of the photograph is over two metres of lawn there: seen from the side it is no sharper with more looks at it.
-  tex.anisotropy=name==='photo'?pick(poor?1:2,frugal?1:2,4):pick(poor?2:4,frugal?2:4,4,8);
+  tex.anisotropy=name==='photo'?fine.pick(fine.poor?1:2,fine.frugal?1:2,4):fine.pick(fine.poor?2:4,fine.frugal?2:4,4,8);
   // At one pixel a metre the view from the air would take 180 MB, so only the strongest computers get that.
-  if(name==='photo')tex.image=joinPhotos(tex.image,...(await Promise.all([north,west,east,south,bunka,purmsati].map(load))).map(t=>t.image),ultra?1:pick(poor?.3:.42,.6,.66));
+  if(name==='photo')tex.image=joinPhotos(tex.image,...(await Promise.all([north,west,east,south,bunka,purmsati].map(load))).map(t=>t.image),fine.ultra?1:fine.pick(fine.poor?.3:.42,.6,.66));
   uniforms[name]=groundMaps[name]={value:handOver(tex)};
   // The blocks get their edges from a second picture. Both go into one texture.
   if(name==='cobble'&&ultra&&!winter)uniforms.cobble.value=blocks(tex.image,(await load(cobbleHeight)).image);
@@ -727,11 +728,11 @@ function standingIn(X,Z){
 }
 // Plain tiles also tell where the lawns are: one pixel is half a metre. They are painted in
 // ordinary memory, because reading from the graphics card makes the whole picture wait.
-const MASK=320,lawns=!light&&!medium&&!winter;
+const MASK=320,lawns=!blade.light&&!blade.medium&&!winter;
 /** Paints a tile at once. */
 export const surface=(...a)=>whole(painting(...a));
 function whole(work){for(;;){const {done,value}=work.next();if(done)return value}}
-const sizeOf=high=>high?pick(768,1024,1536,2048):pick(192,256,320);
+const sizeOf=high=>high?fine.pick(768,1024,1536,2048):lawns?MASK:fine.pick(192,256,320);
 /** The same a part at a time, so that no single frame waits for all of it. With a `pen` it is only written down, see ground-painter.js. */
 function*painting(X,Z,high,stamp,pen=null,res=sizeOf(high)){
  const x=X*W,z=Z*W,canvas=pen?null:document.createElement('canvas');
@@ -1087,7 +1088,7 @@ function*painting(X,Z,high,stamp,pen=null,res=sizeOf(high)){
    c.restore();
  }
  if(pen)return null;
- const tex=new T.CanvasTexture(canvas);tex.anisotropy=pick(2,4,6,8);
+ const tex=new T.CanvasTexture(canvas);tex.anisotropy=fine.pick(2,4,6,8);
  // The graphics card has it then, and the canvas of a detailed tile takes as much room again.
  if(high)tex.onUpdate=()=>{tex.onUpdate=null;canvas.width=canvas.height=0};
  return tex;
@@ -1295,7 +1296,7 @@ export function ground(scene,compact=false){
    if(painter?.ready&&update.sheet){
      const far=o.far=painter.begin(sizeOf(o.high),!o.high&&lawns);
      yield* painting(o.i,o.j,o.high,stamp,far.pen);far.finish();
-     const sheet=update.sheet(sizeOf(o.high),pick(2,4,6,8));o.tex=sheet.map;
+     const sheet=update.sheet(sizeOf(o.high),fine.pick(2,4,6,8));o.tex=sheet.map;
      // The worker draws while the mesh is made.
      if(!tiles.has(o.id))o.mesh=yield* tile(o.i,o.j,o.high,o.tex);
      for(let last=false;!last&&!far.failed;){const strip=far.strip();if(strip){sheet.put(strip);last=strip.last;if(last){o.tex.userData.pixels=far.pixels;far.drop();return}}yield WAIT}

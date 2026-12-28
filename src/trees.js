@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import {H} from './height.js';
 import {winter,festive} from './season.js';
 import {crowds,countAhead} from './crowds.js';
-import {basic,pick,light,poor,thrifty,plus} from './device.js';
+import {part,light as coarse} from './device.js';
+const {basic,pick,light,poor,thrifty,plus}=part('koki'),view=part('talums');
 import {levelOf} from './picture-level.js';
 import {RAIN} from './gloom.js';
 import {sight} from './haze.js';
@@ -15,7 +16,7 @@ import {kinds,AIRY,LEANING,ROUND,POLLARD,seeded,treeShapes} from './tree-shapes.
 import {barkPictures,leafAtlas} from './tree-pictures.js';
 // Where the detailed tree, the simpler one and the picture of it end, in metres. The last lies
 // beyond the end of the haze in light.js. Over BLEND metres one dissolves into the next.
-const REACH=pick(basic?[8,32,130]:poor?[24,58,200]:[36,88,258],thrifty?[30,72,300]:[46,112,366],[56,132,468],[festive?50:60,138,468]),BLEND=pick(10,14,18);
+const REACH=[...pick(basic?[8,32]:poor?[24,58]:[36,88],thrifty?[30,72]:[46,112],[56,132],[festive?50:60,138]),view.pick(view.basic?130:view.poor?200:258,view.thrifty?300:366,468)],BLEND=pick(10,14,18);
 const STEP=3,SPARE=STEP+1; // the lists are renewed after STEP metres, so they hold a little more
 const TAU=Math.PI*2,variants=kinds.length;
 // The lists begin with the trees ahead: wedges with half of such an angle, each wider than the last, and then the rest. A camera draws
@@ -153,7 +154,7 @@ const wind=`
   // Metres in the world.
   vec2 lean=(vec2(.80,.60)*(.35+sin(time*.95+phase)+.4*sin(time*2.1+own))+vec2(-.60,.80)*.45*sin(time*.71+own))*gust*tall*.0036*position.y*position.y;`;
 
-/** `soft` blends the edges of the leaves over the samples of a pixel instead of cutting them. */
+/** `soft` blends the edges of the leaves over the samples of a pixel instead of cutting them. A picture of the light level has only one sample. */
 function material(map,soft,more){
  const m=new THREE.MeshLambertMaterial({map,side:THREE.DoubleSide,...more});
  m.defines={NO_SNOW:1,TREE_CANOPY:!festive};
@@ -178,7 +179,7 @@ function shadowOf(name,vertex,cut){
 
 /** The shapes near the car. */
 function shapeMaterial(leaves,bark,thin=false){
- const soft=!light&&!thin,m=material(leaves,soft),size=`vec2(${leaves.image.width||4096}.,${leaves.image.height||1024}.)`;
+ const soft=!coarse&&!thin,m=material(leaves,soft),size=`vec2(${leaves.image.width||4096}.,${leaves.image.height||1024}.)`;
  m.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms,{bark:{value:bark}});
   shader.vertexShader=gusts+'uniform float time;uniform vec2 eye;attribute vec4 span,look,glow;varying vec4 vReach,vLook;varying vec3 vBark,vSpot;varying vec2 shown;\n'+shader.vertexShader
@@ -375,7 +376,7 @@ const plateVertex=shadow=>shader=>{
   .replace('#include <worldpos_vertex>','vec4 worldPosition=vec4(place,1.);');
 };
 function plateMaterial(target){
- const soft=!light,m=material(target.textures[0],soft),[,second]=target.textures;
+ const soft=!coarse,m=material(target.textures[0],soft),[,second]=target.textures;
  m.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms,{second:{value:second}});
   plateVertex(false)(shader);

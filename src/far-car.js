@@ -4,7 +4,8 @@
 // from whatever makeCar gives, so every new car has all three levels by itself.
 import * as T from 'three';
 import {coarse} from './coarse.js';
-import {basic,pick,poor} from './device.js';
+import {basic,part} from './device.js';
+const {pick,poor}=part('auto');
 
 // Metres from the camera, in the usual view. At this distance the whole car is about 30 pixels high.
 // A phone waits for its processor, and a car close by is seven times as many draw calls: there it is twice as high.

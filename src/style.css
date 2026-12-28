@@ -811,6 +811,14 @@ a{color:inherit}
 #settingsBody .blur-setting output{font-style:italic}
 #settingsBody .block:has(.settingChoice){margin:0;padding-bottom:10px;border-bottom:1px solid var(--line)}
 #graphicsSetting .settingChoice{border:0;padding-bottom:0}
+#settings #graphicsMore{margin:8px 0 0;background:none;padding:0}
+#graphicsMore summary{padding:10px .4em;font:700 var(--label)/1.15 Barlow,sans-serif}
+#graphicsMore summary small{display:block;margin:3px 0 0 1.05em;font:400 clamp(13px,1.05vw,16px)/1.3 "Segoe UI",sans-serif;color:#d2c8bc}
+#graphicsSetting #graphicsParts .settingChoice{border-top:1px solid var(--line)}
+#graphicsParts output{min-width:4.9em;color:#d2c8bc}
+#graphicsParts output.own{color:var(--fire)}
+#partsReset{width:100%;min-height:44px;margin-top:8px}
+#partsReset:disabled{opacity:.45}
 #graphicsSetting #graphicsNote{margin:2px .55em 0;min-height:0;color:#d2c8bc}
 .settingChoice [role=group]{display:flex;align-items:center;gap:3px}
 .settingChoice button{
