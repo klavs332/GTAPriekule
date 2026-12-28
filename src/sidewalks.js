@@ -151,7 +151,8 @@ function outlines(){
   runs.push([...left||[],...bent,...right||[]]);
   for(const r of [left,right])if(r)runs.splice(runs.indexOf(r),1);
  }
- return runs.map(run=>{
+ // The footway beside the gate is drawn up to the asphalt by circle-surface.js.
+ return runs.filter(run=>!run.some(q=>distance(q.a,[-336.35,72.52])<.6)).map(run=>{
    const p=run.map(q=>q.a).concat(run.map(q=>q.b).reverse());
    // A run round a corner is on two streets. The longer part gives it its paving.
    const rows={};for(const q of run)rows[q.street]=(rows[q.street]||0)+1;

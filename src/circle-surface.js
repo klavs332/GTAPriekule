@@ -7,8 +7,8 @@ export {aggregate} from './road-relief.js';
 import {pick,ultra} from './device.js';
 import {island} from './roundabout.js';
 import {roadHeight} from './height.js';
-import {patch} from './clear.js';
-import {betweenLanes} from './paving.js';
+import {keep,patch} from './clear.js';
+import {betweenLanes,gateAsphalt} from './paving.js';
 
 const span=64;
 const {x:cx,z:cz,apron}=island;
@@ -37,7 +37,15 @@ export const longIsland=[[-293.8,54.8],[-293.7,57.6],[-293.78,58.1],[-294.12,58.
 // Level with the road where the pedestrian crossing goes over it.
 const stepFree=z=>{const t=(Math.abs(z-41)-1.75)/1.5;return t<0?0:t>1?1:t};
 
-export const gateEdges=[verge,grassEdge,longIsland];
+// Zviedru vārtu iela, on the side of the gate: the footway reaches the asphalt and turns into the way to the car park.
+// Behind it, on the other side of that way, a strip of footway between the street and the bays.
+export const gateFootway=[[-338,72.45],[-334.5,71.02],[-333.21,70.86],[-331.35,70.56],[-330.75,72],[-333.17,73.06],[-335.63,74.12],[-337.18,74.94],[-338.85,75.99],
+  [-339.75,76.5],[-340.3,76.65],[-340.75,76.3],[-341.75,74.45],[-341.7,74.05],[-341.2,73.7],[-338,72.45]];
+export const lotFootway=[[-350.4,78.27],[-348.85,77.37],[-347.3,76.3],[-346.4,75.86],[-345.95,75.75],[-345.62,76],[-344.72,77.85],[-344.95,78.2],
+  [-354.09,82.3],[-354.6,81.9],[-354.75,81.1],[-354.4,80.6],[-353.57,80.12],[-351.99,79.2],[-350.4,78.27]];
+for(const p of gateAsphalt){patch(p,'#898782',null,0,true);keep(p)} // and no weeds come up there
+
+export const gateEdges=[verge,grassEdge,longIsland,gateFootway,lotFootway];
 
 export function junctionTexture(roads){
   const c=document.createElement('canvas'),res=pick(1024,1280,1536);
@@ -215,23 +223,30 @@ export function gateKerbs(scene,material){
     round.push([[...centre,.085,a/4,.40-.169,.94],[...q,.085,s/4,.40-(n-b+1)*.169,.94]]);
   }
   strip(round);
-  // The long island: rows across it, on both sides of a middle line, with the paired blocks of the footways along the street.
-  const across=z=>{
-    const at=[];
-    for(let i=1;i<longIsland.length;i++){
-      const [a,b]=longIsland[i-1],[c,d]=longIsland[i];
-      if(b!==d&&z>=Math.min(b,d)&&z<=Math.max(b,d))at.push(a+(c-a)*(z-b)/(d-b));
-    }
-    return [Math.min(...at),Math.max(...at)];
-  };
-  const levels=longIsland.map(p=>p[1]),first=Math.min(...levels),end=Math.max(...levels),stops=new Set(levels);
-  for(let z=Math.ceil(first*2)/2;z<end;z+=.5)stops.add(z);
-  strip([...stops].sort((a,b)=>a-b).map(z=>{
-    const [l,r]=across(z),h=.03+.055*stepFree(z),tone=.94+.05*Math.sin(z*.63)+.03*Math.cos(z*1.7);
-    return [0,.5,1].map(t=>[l+(r-l)*t,z,h,z/4,.41+(r-l)*Math.abs(t-.5)*.155,tone]);
-  }));
+  // A raised piece of footway inside a closed kerb: rows across it, on both sides of a middle line. `yaw` is the way it runs,
+  // `level` tells how high it stands from 0 to 1, and `course` picks the pattern of the footways along that street.
+  function raised(outline,yaw,level,course){
+    const c=Math.cos(yaw),n=Math.sin(yaw),turned=outline.map(([x,z])=>[x*c+z*n,z*c-x*n]);
+    const across=s=>{
+      const at=[];
+      for(let i=1;i<turned.length;i++){
+        const [a,b]=turned[i-1],[u,v]=turned[i];
+        if(a!==u&&s>=Math.min(a,u)&&s<=Math.max(a,u))at.push(b+(v-b)*(s-a)/(u-a));
+      }
+      return [Math.min(...at),Math.max(...at)];
+    };
+    const ends=turned.map(p=>p[0]),end=Math.max(...ends),stops=new Set(ends);
+    for(let s=Math.ceil(Math.min(...ends)*2)/2;s<end;s+=.5)stops.add(s);
+    strip([...stops].sort((a,b)=>a-b).map(s=>{
+      const [l,r]=across(s),tone=.94+.05*Math.sin(s*.63)+.03*Math.cos(s*1.7);
+      return [0,.5,1].map(t=>{const w=l+(r-l)*t,x=s*c-w*n,z=s*n+w*c;return [x,z,.03+.055*level(x,z),s/4,course+(r-l)*Math.abs(t-.5)*.155,tone]});
+    }));
+    kerb(outline,.11,(x,z)=>.06*(1-level(x,z)));
+  }
+  raised(longIsland,Math.PI/2,(x,z)=>stepFree(z),.41);
+  raised(gateFootway,-.374,x=>Math.min(1,Math.max(0,(-331.2-x)/1.8)),.005);
+  raised(lotFootway,-.42,()=>1,.005);
   kerb(edge,.11);
-  kerb(longIsland,.11,(x,z)=>.06*(1-stepFree(z)));
   // The raised footway of Vaiņodes iela goes on beside the kerb and comes down just before the railing.
   strip(Array.from({length:7},(_,i)=>{
     const f=i/6,h=f<.4?.108:.108-.096*(f-.4)/.6,back=[-266.38-2.61*f,79.46-1.28*f],w=f*(join.length-2),k=Math.min(join.length-3,Math.floor(w)),t=w-k;

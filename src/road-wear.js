@@ -3,7 +3,7 @@ import {closest,inside,aabb} from './town.js';
 import {island} from './roundabout.js';
 import {gateBays} from './stops-gates.js';
 import {hardGround} from './forecourts.js';
-import {pavedOver,pavedAt,betweenLanes} from './paving.js';
+import {pavedOver,pavedAt,noVerge} from './paving.js';
 import {cornerAt} from './corners.js';
 import {lotAt} from './places.js';
 
@@ -181,7 +181,7 @@ function along(p){
 const tired={primary:.2,secondary:.32,unclassified:.42,tertiary:.42,residential:.62,living_street:.66,service:.56};
 // Bays and yards run on from the street without an edge where dirt could settle.
 const area=p=>({p,box:aabb(p)}),bays=gateBays.map(area),open=bays.concat(hardGround.map(area));
-const spillsOver=([x,z])=>within(open,x,z)||pavedAt(x,z)||inside(x,z,betweenLanes)||!!cornerAt(x,z,.2)||!!lotAt(x,z,.2);
+const spillsOver=([x,z])=>within(open,x,z)||pavedAt(x,z)||noVerge.some(p=>inside(x,z,p))||!!cornerAt(x,z,.2)||!!lotAt(x,z,.2);
 const cracksOpen=[2,5,0,4,7,3],cracksSealed=[1,6];
 
 const covered=pavedOver.map(({rings:[p],box})=>({p,box}));
