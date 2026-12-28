@@ -199,7 +199,7 @@ export function shores(scene){
       if(!spans.has(id))spans.set(id,instances(scene,{name:'laipa '+id,near:bridge(long,wide,rails),reach:pick(0,0,120,190),shadow:40}));
       const q=[[-1,0],[1,0]].map(([e])=>ground(x+ex/L*e*long/2,z+ez/L*e*long/2)),y=(q[0]+q[1])/2+.05;
       spans.get(id).put({x,z,y,yaw:Math.atan2(ex,ez),pitch:-Math.atan2(q[1]-q[0],long)});
-     }else if(r.w>=2)for(const e of [-1,1]){
+     }else if(r.w>=2&&!r.sluice)for(const e of [-1,1]){
       // Out of the bank beside the road, along the stream.
       // The embankment of a bridge is wider than the road, so look for the first water beside it.
       let o=(r.w/2+.75)/sine,far=null;

@@ -60,6 +60,7 @@ import {schoolTrack,trackWidth,stadiumPads} from './stadium.js';
 import {soilAt,overAt,lay,strip,kindOf,LAND,SQUARE,LOT,PATH,OVER} from './soil.js';
 import {asphaltLots,turningYard} from './forecourts.js';
 import {slabWall,toStreet} from './aizputes-7.js';
+import {joinDambja,barriers as damWalls,onDam} from './dambja-dam.js';
 export {town,H};export {specs} from './specs.js';
 export const streetLengths=streets.metres;
 // Nothing grows on the lots of the workshops.
@@ -285,7 +286,7 @@ addBunka(town);
 addPurmsatiRoad(town);
 addPurmsati(town);
 addGramzda(town);
-widenRoads(town);
+joinDambja(town);widenRoads(town);
 const {roads,buildings,trees,streams,zones,bounds}=town;
 const poolsAtLigo=(x,z)=>x>1990&&x<2260&&z<-1380&&z>-1560&&pools.some(p=>inside(x,z,p));
 // The streets that the pictures of the town show unpaved, or paved where the map says otherwise. `loose` is where
@@ -434,6 +435,10 @@ for(const t of town.trees)if(!t.pollard&&!t.spruce&&soilAt(t[0],t[1])===0){
  }
 }
 // Nothing grows through the owner's paving.
+// Nor on the road over the dam and in its wall, see dambja-dam.js.
+town.trees=town.trees.filter(([x,z])=>!onDam(x,z,.7));
+town.streetYards.shrubs=town.streetYards.shrubs.filter(([x,z,,r])=>!onDam(x,z,r));
+town.lowPlants.rows=town.lowPlants.rows.filter(([x,z,u,v,,r])=>![0,.5,1].some(t=>onDam(x+(u-x)*t,z+(v-z)*t,r)));
 town.trees=town.trees.filter(([x,z])=>!pavedAt(x,z,.9)&&!yardFirm(x,z,.35)&&clearOfLigo(x,z)&&!poolsAtLigo(x,z));
 town.streetYards.shrubs=town.streetYards.shrubs.filter(([x,z,,r])=>!pavedAt(x,z,r));
 town.lowPlants.rows=town.lowPlants.rows.filter(([x,z,u,v])=>!pavedAt(x,z,.4)&&!pavedAt(u,v,.4)&&!pavedAt((x+u)/2,(z+v)/2,.4)
@@ -454,7 +459,7 @@ export function registerFences(paths,firm=false){
    barriers.add([p[i-1],p[i]],Object.assign(segment(p[i-1],p[i],null),{firm}),3);
  }
 }
-registerFences([slabWall],true);
+registerFences([slabWall,...damWalls],true);
 // The visible spans register themselves as yielding obstacles in props.js.
 // Fixed barriers (including parked cars) still use the solid barrier grid.
 // The station driveway passes under the roof. Its posts must stay solid even

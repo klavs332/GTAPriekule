@@ -9,6 +9,7 @@ import {pavedAt} from './paving.js';
 import {groundPatches} from './clear.js';
 import {winter} from './season.js';
 import {light,medium} from './device.js';
+import {onSluice,alongSluice,DECK,EDGE,CHANNEL,OPEN} from './dambja-dam.js';
 
 /** Phones keep the painted water. In winter a car can drive on the ponds, so the ice stays where the wheels are. */
 export const hollow=!light&&!medium&&!winter;
@@ -21,7 +22,7 @@ export function cloud(x,z,size){
  return (hash(i,j)*(1-a)+hash(i+1,j)*a)*(1-b)+(hash(i,j+1)*(1-a)+hash(i+1,j+1)*a)*b;
 }
 const ground=roadHeight(),cells=new Map();
-const cellOf=(i,j)=>{const k=key(i,j);if(!cells.has(k))cells.set(k,{pond:null,edges:null,within:false,segs:[],stops:null,deep:false});return cells.get(k)};
+const cellOf=(i,j)=>{const k=key(i,j);if(!cells.has(k))cells.set(k,{pond:null,edges:null,within:false,segs:[],stops:null,deep:false,sluice:false});return cells.get(k)};
 /** {p,box,level}: every pond with the height of its water. */
 export const ponds=[];
 /** {p,w,levels}: every stream with the height of the water at each point of it. */
@@ -71,6 +72,10 @@ function build(){
    const [a,b]=p[Math.max(0,i-1)],[u,v]=p[Math.min(p.length-1,i+1)],l=Math.hypot(u-a,v-b)||1,s=w*.45/l;
    return Math.min(ground(x,z),ground(x-(v-b)*s,z+(u-a)*s),ground(x+(v-b)*s,z-(u-a)*s));
   });
+  { // Under the deck of the sluice the water falls from the pond to the stream below the dam.
+   const [a,b]=onSluice(DECK/2,0),in_=p.map(([x,z])=>Math.hypot(x-a,z-b)<10.5),from=in_.indexOf(true),to=in_.lastIndexOf(true);
+   if(from>0&&to<p.length-1){const up=base[from-1],low=base[to+1],mid=(from+to)/2;for(let i=from;i<=to;i++)base[i]=i<mid?up:low}
+  }
   const mean=i=>{let s=0,n=0;for(let k=Math.max(0,i-4);k<=Math.min(p.length-1,i+4);k++){s+=base[k];n++}return s/n};
   const most=w>4?.95:w>2?.7:.3,least=w>2?.24:.14,down=mean(0)>=mean(p.length-1),levels=[];
   let last=1e9;
@@ -87,6 +92,12 @@ function build(){
    for(let I=Math.floor((Math.min(a,u)-r)/CELL);I<=(Math.max(a,u)+r)/CELL;I++)for(let J=Math.floor((Math.min(b,v)-r)/CELL);J<=(Math.max(b,v)+r)/CELL;J++)cellOf(I,J).segs.push(seg);
   }
  }
+ markSluice();
+}
+/** Marks the cells round the sluice on Dambja iela. */
+function markSluice(){
+ const [x,z]=onSluice(DECK/2,0);
+ for(let i=Math.floor((x-10)/CELL);i<=(x+10)/CELL;i++)for(let j=Math.floor((z-10)/CELL);j<=(z+10)/CELL;j++){const c=cells.get(key(i,j));if(c)c.sluice=true}
 }
 /** Footpaths cross the water on a wooden bridge (shores.js), everything wider in a pipe. */
 export const bridged=r=>r.w<2.4&&/footway|path|cycleway|pedestrian/.test(r.k)&&
@@ -96,7 +107,7 @@ let lanes,trunks,walls;
 /** Everything that lies over the water in a pipe or stands beside it: roads, paths, yards, houses and trees. */
 function stops(){
  lanes=near(24);trunks=near(24);walls=near(24);
- for(const r of town.roads)if(!bridged(r))for(let i=1;i<r.p.length;i++)lanes.add(r.p[i-1],r.p[i],8,{a:r.p[i-1],b:r.p[i],half:r.w/2+(r.w>=2?.75:.3)});
+ for(const r of town.roads)if(!bridged(r))for(let i=1;i<r.p.length;i++)lanes.add(r.p[i-1],r.p[i],8,{a:r.p[i-1],b:r.p[i],half:r.w/2+(r.sluice?-.1:r.w>=2?.75:.3)});
  for(const {p,w} of town.frontPaths)for(let i=1;i<p.length;i++)lanes.add(p[i-1],p[i],8,{a:p[i-1],b:p[i],half:w/2+.3});
  for(const t of town.trees)trunks.add(t,t,4,t);
  for(const b of town.buildings)walls.add([b.box[0],b.box[1]],[b.box[2],b.box[3]],6,b);
@@ -143,6 +154,10 @@ function bed(cell,x,z){
   if(!o.pond){o.level=level;o.x=seg.dx*l;o.z=seg.dz*l}
   const e=seg.half-Math.sqrt(best);
   if(e>-.2){const k=e-.3*(cloud(x,z,1.7)-.4),deep=seg.half>2?.6:.35;if(k>0)bottom=Math.min(bottom,g+(level-deep-g)*ease(k/(.55*seg.half+.42*(g-level))))}
+ }
+ if(seg&&cell.sluice){ // between the walls of the channel the bed is flat
+  const [s,out]=alongSluice(x,z),k=Math.max(Math.abs(s-DECK/2)-OPEN,Math.abs(out)-EDGE-CHANNEL);
+  if(k<.4)bottom=Math.min(bottom,g+(o.level-.6-g)*ease((.4-k)/.4));
  }
  if(bottom<g-1e-4)o.drop=(bottom-g)*open(cell.stops??=stopsOf(Math.floor(x/CELL),Math.floor(z/CELL)),x,z);
  o.depth=o.level-g-o.drop;
