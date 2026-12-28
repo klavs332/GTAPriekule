@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.544',date:'29.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.543',date:'29.12.2026.',title:'Karstam iPhone vairs nesaka, ka grafika ir par smagu',changes:[
   ['iPhone pasaka, kāpēc kadru ir maz',
    'Ja iPhone ir sakarsis vai taupa bateriju, spēle to pasaka un grafiku vairs nesamazina']
