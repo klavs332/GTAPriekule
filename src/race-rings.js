@@ -147,7 +147,7 @@ export function raceRings(scene,glance,allocate){
   return own;
  }
  // Over the race he is on his way to stands a faint column, to be seen above the roofs.
- const column=new T.Mesh(new T.CylinderGeometry(1.1,1.1,70,16,1,true),new T.MeshBasicMaterial({transparent:true,opacity:.1,depthWrite:false,side:T.DoubleSide,fog:false}));
+ const column=new T.Mesh(new T.CylinderGeometry(1.1,1.1,70,16,1,true),new T.MeshBasicMaterial({transparent:true,opacity:.1,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,fog:false}));
  column.name='Priekule · sacīkstes stabs';column.renderOrder=3;column.visible=false;scene.add(column);
  // One that nobody sees, so that the shaders are built while the game loads and not on the way to the first race.
  make({x:0,z:0,dir:0,wide:6,kind:'sprints',loose:false});

@@ -355,7 +355,7 @@ export function workshops(scene,prepare=()=>()=>true){
   for(let i=0;i<=n;i++)for(const q of [r-.28,r]){const a=i/n*pi*2,x=shop.x+Math.sin(a)*q,z=shop.z-Math.cos(a)*q;pos.push(x,H(x,z)+.06,z)}
   for(let i=0;i<n;i++)index.push(i*2,i*2+1,i*2+2,i*2+2,i*2+1,i*2+3);
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(index);geo.computeBoundingSphere();
-  const ring=new T.Mesh(geo,new T.MeshBasicMaterial({color:isFuel(shop)?0x57c7ff:isLot(shop)?0xc79bff:isRow(shop)?0x5fe0b0:0xffbf56,transparent:true,opacity:.6,depthWrite:false,side:T.DoubleSide,fog:false}));
+  const ring=new T.Mesh(geo,new T.MeshBasicMaterial({color:isFuel(shop)?0x57c7ff:isLot(shop)?0xc79bff:isRow(shop)?0x5fe0b0:0xffbf56,transparent:true,opacity:.6,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,fog:false}));
   ring.renderOrder=2;scene.add(ring);
   if(isRow(shop))boxes=garageRow(group,b,shop,prepare);
   if(shop.id==='turbo'){

@@ -93,3 +93,13 @@ test('Every batch sees the original lights and gives the scene back even on fail
  await assert.rejects(compileParts(renderer,scene,{},()=>assert.equal(scene.children,children)),/compile failed/);
  assert.equal(scene.children,children);assert.equal(lamp.parent,group);
 });
+
+// three.js draws the back and the front of such a material apart and looks for its shader anew both times, in every frame.
+test('Nothing see-through is drawn twice in every frame',()=>{
+ const twice=[];
+ for(const file of fs.readdirSync('src').filter(f=>f.endsWith('.js'))){
+  const lines=fs.readFileSync('src/'+file,'utf8').split('\n');
+  lines.forEach((line,i)=>{if(line.includes('transparent:true')&&line.includes('DoubleSide')&&!/forceSinglePass(:|=)true/.test(lines.slice(i,i+3).join('\n')))twice.push(file+':'+(i+1))});
+ }
+ assert.deepEqual(twice,[],'forceSinglePass:true is missing');
+});

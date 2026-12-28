@@ -141,7 +141,7 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
  const w=wide-.24,frame=[];
  for(const y of [-.45,.45])frame.push(new T.BoxGeometry(w,.1,.05).translate(0,y,0));
  for(const x of [-w/2+.05,-w/6,w/6,w/2-.05])frame.push(new T.BoxGeometry(.07,.82,.045).translate(x,0,0));
- const metal=new T.MeshLambertMaterial({color:0xd9ddd9}),pane=new T.MeshPhongMaterial({color:0x6f8a94,transparent:true,opacity:.1,shininess:90,specular:0x667077,depthWrite:false,side:T.DoubleSide});
+ const metal=new T.MeshLambertMaterial({color:0xd9ddd9}),pane=new T.MeshPhongMaterial({color:0x6f8a94,transparent:true,opacity:.1,shininess:90,specular:0x667077,depthWrite:false,side:T.DoubleSide,forceSinglePass:true});
  const many=(geometry,material,n)=>{const m=new T.InstancedMesh(geometry,material,n);m.frustumCulled=false;m.castShadow=false;m.receiveShadow=true;m.userData.moves=false;group.add(m);return m};
  const frames=many(mergeGeometries(frame),metal,count*PANELS),panes=many(new T.BoxGeometry(w-.1,.82,.012),pane,count*(PANELS-1)),solid=many(new T.BoxGeometry(w-.1,.82,.03),metal,count);
  panes.renderOrder=4;
