@@ -2663,8 +2663,8 @@ test('Race routes run on open paved road and have room for everyone',()=>{
     if(drag)for(let i=from;i<to;i++)assert.ok(Math.abs(wrap(r.heading(i)-r.heading(from)))<.12,r.id+' bends at '+i);
     r.track.forEach(([x,z],i)=>{
       const q=closest(x,z);
-      // Where a street ends in a wider one, the last point may already lie on the wide one.
-      assert.ok((q.d<1||q.d<q.s.r.w/2-3)&&(r.gravel||!q.s.r.dirt)&&!blocked(x,z,1.2),r.id+' point '+i);
+      // Where a street ends in a wider one, the last point may already lie on the wide one. So may the first ones after a lane.
+      assert.ok((q.d<1||q.d<q.s.r.w/2-3||r.gravel&&q.d<q.s.r.w/2-2)&&(r.gravel||!q.s.r.dirt)&&!blocked(x,z,1.2),r.id+' point '+i);
       if(i)assert.ok(Math.hypot(x-r.track[i-1][0],z-r.track[i-1][1])<2.01);
     });
     assert.equal(r.gates.at(-1).i,r.last);
@@ -2672,7 +2672,7 @@ test('Race routes run on open paved road and have room for everyone',()=>{
     const grid=r.grid(3);assert.equal(grid.length,3,r.id);
     grid.forEach((a,i)=>{
       assert.ok([-1.12,0,1.12].every(d=>!blocked(a.x+d*Math.sin(a.dir),a.z-d*Math.cos(a.dir))),r.id+' grid '+i);
-      for(const b of grid.slice(0,i))assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>3);
+      for(const b of grid.slice(0,i))assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>2.8,r.id); // side by side on a gravel road of five metres
     });
   }
   assert.equal(new Set(Object.values(routes).map(r=>r.p[0].join()+r.p.at(-1).join())).size,races.length-2); // Drags 1 is there twice, and Eduards drives radars2
@@ -2688,7 +2688,7 @@ test('A race may go over gravel where its plan says so, and the opponents slow d
   assert.ok(r.length===1904&&share>.75&&share<.87,r.length+' '+share);
   assert.ok(Math.hypot(r.track[r.last][0]+1372,r.track[r.last][1]-1308)<3);
   r.track.forEach(([x,z],i)=>assert.ok(closest(x,z).d<1&&!blocked(x,z,1.2),'point '+i));
-  assert.equal(r.grid(3).length,3);assert.deepEqual(Object.values(routes).filter(q=>q.rough).map(q=>q.id).sort(),['dubults','dubults2','eriks2','komandants','radars4','zalu']);
+  assert.equal(r.grid(3).length,3);assert.deepEqual(Object.values(routes).filter(q=>q.rough).map(q=>q.id).sort(),['dubults','dubults2','eriks2','garnizons','grants1','grants2','komandants','mineralu','radars4','zalu']);
   const was=routes.dzirnavas,time=q=>{routes.dzirnavas=q;restoreObjects();const g=race({id:'dzirnavas',snow:false,seed:7,player:car}),p=far();let steps=0,grass=0;
     while(g.cars.some(c=>c.track.time===null)&&steps<20000){g.step(.01,p);if(++steps%20===0)grass+=g.cars.filter(c=>c.track.time===null&&surface(c.car).type===2).length}
     takeHits();assert.ok(!grass,'on the grass '+grass);return g.cars[0].track.time};

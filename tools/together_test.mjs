@@ -12,7 +12,7 @@ test('Every course has a free place for all eight',()=>{
 });
 test('Every course of the career can be driven together, a new one as well, and the same road is there once',()=>{
  const line=r=>JSON.stringify([r.laps||0,r.p]),lines=G.courses.map(line);
- for(const r of G.circuits)if(r.id!=='ligo')assert.ok(lines.includes(line(r)),r.id);
+ for(const r of G.circuits)assert.ok(lines.includes(line(r)),r.id);
  assert.equal(new Set(lines).size,lines.length);assert.equal(new Set(G.courses.map(r=>r.name)).size,lines.length,'names');
  for(const r of G.courses)assert.match(r.id,/^[a-z0-9]{1,16}$/,'the server takes no other id');
  const t=table([]);t.m.open();assert.equal(t.$('meetCourses').kids.length,G.courses.length+G.courseGroups.length);

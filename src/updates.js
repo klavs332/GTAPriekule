@@ -5,6 +5,21 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.541',date:'29.12.2026.',title:'Pretinieki ar pilnpiedziņu asfalta līkumos brauc ātrāk',changes:[
+  ['Pretinieki ar pilnpiedziņu',
+   'Pretinieki ar Audi, Subaru un citiem pilnpiedziņas auto asfalta līkumos brauc ātrāk',
+   'Ātros grants līkumos pretinieki retāk izbrauc zālē',
+   'Papildu jaudas vai saķeres viņiem nav']
+ ]},
+ {version:'0.540',date:'29.12.2026.',title:'Kas jauns sagrupēts pa dienām',changes:[
+  ['Kas jauns pa dienām',
+   'Sarakstā “Kas jauns” uzreiz redzi tikai jaunākās dienas izmaiņas',
+   'Vecākās ir sadaļā “Iepriekšējās dienas”, kur vari uzreiz atvērt vajadzīgo dienu']
+ ],tip:'nospied I un atver “Iepriekšējās dienas”.'},
+ {version:'0.539',date:'29.12.2026.',title:'Telefonā izteiksmīgāki paša auto atspīdumi un stikli',changes:[
+  ['Tavs auto telefonā',
+   'Uz virsbūves un stikliem skaidrāk redzami atspīdumi. Diski un lukturi labāk izceļas, un zem riepām ir izteiktāka ēna']
+ ]},
  {version:'0.538',date:'29.12.2026.',title:'Telefonos braucot par 103 MB mazāk atmiņas un papildu aizsardzība iPhone',changes:[
   ['Telefonā spēle aizņem mazāk atmiņas',
    'Braucot spēle agrāk atbrīvo tālumā palikušās ēkas un izmanto mazākas tekstūras',

@@ -1,6 +1,6 @@
 import {closest} from './town.js';
 import {events,seasonal} from './career.js';
-import {routes,ligoRoute,iceRoute} from './routes.js';
+import {routes,masterRoutes,iceRoute} from './routes.js';
 import {trackOf} from './drift-tracks.js';
 import {arenas} from './leader.js';
 import {kindOf} from './race-kinds.js';
@@ -15,10 +15,10 @@ const ashore=()=>{const {x,z,s}=closest(iceRoute.start.x,iceRoute.start.z,true);
 let made;
 /** [{id,kind,event,x,z,dir,night,loose,wide}, …]: `dir` is the way the race goes, `loose` gravel, `wide` the metres of road. */
 export function raceSpots(){
- return made??=events.filter(e=>!e.away&&(!e.boss||e.id===ligoRoute.id)).map(e=>{
+ return made??=events.filter(e=>!e.away&&(!e.boss||e.id==='ligo')).map(e=>{
   if(seasonal(e))return {id:e.id,kind:kindOf(e),event:e,night:false,...ashore()};
-  const drift=e.type==='drifts',ligo=e.id===ligoRoute.id,course=ligo?ligoRoute:arenas[e.id]||routes[e.route||e.id],track=drift&&trackOf(e.id),{x,z,dir}=drift?track.grid()[0]:course.start,loose=ligo||!drift&&!!course.rough?.[course.first];
-  return {id:e.id,kind:kindOf(e),event:e,x,z,dir,night:!!e.night,loose,wide:drift&&!track.town||e.winter?9:Math.min(9,closest(x,z,true).s?.r.w||7)};
+  const drift=e.type==='drifts',ligo=e.id==='ligo',course=ligo?masterRoutes.ligo2:arenas[e.id]||routes[e.route||e.id],track=drift&&trackOf(e.id),{x,z,dir}=drift?track.grid()[0]:course.start,loose=ligo||!drift&&!!course.rough?.[course.first];
+  return {id:e.id,kind:ligo?'ligo':kindOf(e),event:e,x,z,dir,night:!!e.night,loose,wide:drift&&!track.town||e.winter?9:Math.min(9,closest(x,z,true).s?.r.w||7)};
  }).concat(meetSpot,gonkaSpot);
 }
 /** The race whose ring the point is in, or undefined. */

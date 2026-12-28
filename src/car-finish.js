@@ -5,7 +5,7 @@ import * as T from 'three';
 import road from '../data/cars/tief_etz.jpg';
 import {winter} from './season.js';
 import {townAir} from './facade-light.js';
-import {ultra} from './device.js';
+import {ultra,touch} from './device.js';
 import {streetShader,streetUniforms} from './street-mirror.js';
 import {surfaceShader,withSun} from './car-paint.js';
 
@@ -102,20 +102,37 @@ const layers=`
   float shade=(1.-smoothstep(-.55,.03,ray.y))*(1.-smoothstep(.18,.85,p.y));
   vec3 colour=sky*mix(.26,1.12,smoothstep(-.32,.22,up))+sun*mix(.92,.66,metal);
   // Flakes gather light around the mirror direction, so the panel brightens towards the sun and falls off to the side.
-  vec3 flakes=tint*(coatMirror(ray,4.6)*mix(.16,.46,metal)*(.45+.55*nv)*(1.-.5*shade)+speck);
+  #ifdef PHONE_DRIVER
+   // One panorama lookup serves both layers. The broad sky is already in the diffuse light.
+   mirrored=coatMirror(ray,.3)*(1.-.72*shade);
+   vec3 flakes=tint*(mix(sky,mirrored,.28)*mix(.15,.43,metal)*(.45+.55*nv)+speck);
+  #else
+   vec3 flakes=tint*(coatMirror(ray,4.6)*mix(.16,.46,metal)*(.45+.55*nv)*(1.-.5*shade)+speck);
+  #endif
   #if NUM_DIR_LIGHTS > 0
    float facing=max(0.,dot(n,normalize(directionalLights[0].direction+v)));
    flakes+=sun*metal*(.75*pow(facing,14.)+.9*pow(facing,90.));
   #endif
-  mirrored=coatMirror(ray,.35)*(1.-.68*shade);
-  vec3 c=(colour+flakes)*(1.-.6*fresnel)+mirrored*(${winter?'.042+.62':'.080+.78'}*fresnel)+glint*1.5;
-  return c*mix(.66,1.,smoothstep(.13,.80,p.y));
+  #ifdef PHONE_DRIVER
+   // A narrow bright shoulder on turned panels and a dark sill still read at a few pixels.
+   float coat=${winter?'.055+.68':'.105+.81'}*fresnel+.13*away*away;
+   vec3 c=(colour+flakes)*(1.-.64*fresnel)+mirrored*coat+glint*1.7;
+   return c*mix(.50,1.04,smoothstep(.15,.83,p.y));
+  #else
+   mirrored=coatMirror(ray,.35)*(1.-.68*shade);
+   vec3 c=(colour+flakes)*(1.-.6*fresnel)+mirrored*(${winter?'.042+.62':'.080+.78'}*fresnel)+glint*1.5;
+   return c*mix(.66,1.,smoothstep(.13,.80,p.y));
+  #endif
  }
  /** Tinted side and rear windows, colour and opacity. The seats show through what is left. */
  vec4 windowGlass(vec3 glint,vec3 n,vec3 v){
   vec3 ray=inverseTransformDirection(reflect(-v,n),viewMatrix);
   float away=1.-clamp(dot(n,v),0.,1.),fresnel=away*away*away*away;
-  return vec4(vec3(.005,.009,.011)*nightState[0].w+incident(ray,1.2)*vec3(.075,.090,.110)*(1.+fresnel*5.2)+glint*.34,min(.96,.66+.32*fresnel));
+  #ifdef PHONE_DRIVER
+   return vec4(vec3(.003,.007,.010)*nightState[0].w+incident(ray,.55)*vec3(.095,.125,.15)*(1.+fresnel*4.4)+glint*.4,min(.96,.74+.22*fresnel));
+  #else
+   return vec4(vec3(.005,.009,.011)*nightState[0].w+incident(ray,1.2)*vec3(.075,.090,.110)*(1.+fresnel*5.2)+glint*.34,min(.96,.66+.32*fresnel));
+  #endif
  }
 `;
 /** The same light for materials with a shader of their own: put `shader` before main and set the uniform `roadside`. */
@@ -151,10 +168,16 @@ const coating={
    }
    #endif
    float windscreen=1.-smoothstep(-.55,-.19,carPoint.z);
+   #ifdef PHONE_DRIVER
+   // Use the existing sharp reflection, softened towards the top edge by the glass tint.
+   outgoingLight=dye*nightState[0].w+env*vec3(.103,.134,.162)*(1.+fresnel*4.1-.24*rim)+reflectedLight.directSpecular*.40;
+   diffuseColor.a=gl_FrontFacing?min(.96,.76+.07*back+.09*rim+.26*fresnel+.06*windscreen):.26;
+   #else
    vec3 sky=incident(ray,4.2);
    vec3 sheen=mix(env,sky,.62*windscreen);
    outgoingLight=dye*nightState[0].w+sheen*vec3(.077,.092,.116)*(1.+fresnel*4.8)+reflectedLight.directSpecular*.34;
    diffuseColor.a=gl_FrontFacing?min(.96,.71+.075*back+.10*rim+.32*fresnel+.08*windscreen):.26;
+   #endif
   `,
  chrome:`
    outgoingLight=outgoingLight*.19+env*(.68+.27*fresnel)+reflectedLight.directSpecular*.36;
@@ -288,9 +311,41 @@ export const ultraSurface=ultra?{
    vec3 face=inverseTransformDirection(normal,viewMatrix),eye=normalize(cameraPosition-streetSpot);`
 }:null;
 
+// Remember the finish without changing the model's material names or the shared texture cache.
+const roles=touch?new WeakMap():null;
+/** Called once on the car being prepared for the driver, never on a peer or a parked copy. */
+export function phoneFinish(group){
+ // Tighten the tyre contact without changing the map shared with cars of the same size.
+ const shade=group.children.find(o=>o.userData.contactShadow);
+ if(shade)shade.material.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+   #include <map_fragment>
+   diffuseColor.a*=.8+diffuseColor.a*(1.1-.9*diffuseColor.a);
+  `);
+ };
+ const seen=new Set();
+ group.traverse(o=>{
+  const m=o.material;
+  if(!m||seen.has(m)||!m.isMeshPhongMaterial)return;
+  seen.add(m);
+  const role=roles?.get(m);
+  if(m.userData.body||m.userData.glass||m.userData.finish){
+   m.defines={...m.defines,PHONE_DRIVER:1};
+  }else if(role==='alloy'||role==='wheel'||role==='rim'){
+   m.specular.multiplyScalar(1.22);m.shininess*=.82;
+  }else if(role==='rubber'){
+   m.color.multiplyScalar(.80);m.specular.multiplyScalar(.75);
+  }else if(role==='tail'||role==='blinker'||role==='clear'){
+   m.specular.multiplyScalar(1.35);m.shininess*=.78;
+   if(role==='tail'&&m.color.r>2*m.color.g)m.color.r*=1.24;
+  }
+ });
+}
+
 /** Add the part's baked ambient visibility and its surface response. Meshes
  * added by hand can use the same material with the default zero cavity. */
 export function finish(m,role,street){
+ roles?.set(m,role);
  if(role==='glass')m.userData.glass=true;
  // Drawn in two passes it would look for its shaders anew twice in every frame.
  if(role==='glass'||role==='clear')m.forceSinglePass=true;
