@@ -5,3 +5,6 @@ export function write(el,text){
  const words=String(text),old=el.firstChild;if(el.textContent===words)return;
  if(words&&old?.nodeType===3&&old===el.lastChild)old.data=words;else el.textContent=words;
 }
+/** Hides or shows the element, for what is asked in every frame. `hidden` is a style to the browser: written anew, even
+ *  the same, it makes the browser work out the styles again, with nothing changed on the screen. */
+export function hide(el,off){off=!!off;if(el.hidden!==off)el.hidden=off}

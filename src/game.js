@@ -8,7 +8,7 @@ import {atVecpils} from './vecpils.js';
 import {gonka,ligoStart,trials} from './ligo.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {Sound,ahead as waves} from './audio.js';
-import {write} from './text.js';
+import {write,hide} from './text.js';
 import {raceBoard,soloView} from './race-board.js';
 import {Music} from './music.js';
 import {mixer} from './mixer.js';
@@ -211,7 +211,7 @@ function meters(s,sound){
  setText('locality',locality);
  const label=s.r?.k==='raceway'?'Autotrase “Līgo”':sinking(car)?'Dīķis':s.type===PACKED_ICE?'Gramzdas ledus trase':s.type===ICE?'Dīķa ledus':s.type===2?'Ārpus ceļa':s.r?.name||((s.type===1)?'Grants ceļš':locality);
  const ref=s.type<2&&s.r?.ref;
- setText('street',label);$('road').hidden=!ref;setText('road',ref||'');
+ setText('street',label);hide($('road'),!ref);setText('road',ref||'');
  setText('speed',Math.round(speed));setText('gear',car.engine?.manual?car.engine.free?'N':car.engine.gear<0?'R':String(car.engine.gear+1):speed<.3?'N':car.speed<0?'R':String(sound.gear+1));
  $('abs').classList.toggle('on',!!car.abs||!!car.noAbs); // as in a real car the lamp stays on without ABS
  if(scaled!==car.kind)dial(car.kind);
@@ -843,7 +843,7 @@ async function run(){
    const off=!mayPuff()||Math.abs(car.speed)>1.5;
    if(!off&&!paused)puffing+=dt;
    if(off||puffing>=BREAK.seconds){puffing=-1;$('action').hidden=true;if(!off)notify(BREAK.done);return}
-   $('action').hidden=false;$('actionBar').style.transform='scaleX('+(puffing/BREAK.seconds).toFixed(3)+')';
+   hide($('action'),false);$('actionBar').style.transform='scaleX('+(puffing/BREAK.seconds).toFixed(3)+')';
    if(puffing>=sipAt){sipAt=puffing+1.9;sound.sip(BREAK.icon)}
  }
  function errandStep(t,type){
@@ -878,10 +878,10 @@ async function run(){
  function errandPaint(dt){
    const m=missions[errand.i];
    mood=Math.max(0,mood-dt);
-   $('haze').hidden=!mood;if(mood)$('haze').style.opacity=Math.min(1,mood/5).toFixed(2);
+   hide($('haze'),!mood);if(mood)$('haze').style.opacity=Math.min(1,mood/5).toFixed(2);
    if(!m)return;
    const busy=errand.hold>0,goal=errand.goal,load=errand.cargo;
-   $('action').hidden=!busy;
+   hide($('action'),!busy);
    if(busy){
      $('actionBar').style.transform='scaleX('+Math.min(1,errand.hold/goal.seconds).toFixed(3)+')';
      if(!m.pickup&&errand.hold>=sipAt){sipAt=errand.hold+1.9;sound.sip(m.icon)}
@@ -1555,7 +1555,7 @@ async function run(){
      if(!calm)pad.rumble(blow.strength);
    }
    perf.to('rādītāji');meters(s,sound);driftMeter();lab.paint(now);timed();recorder.tick();
-   if(cover.on)idleSince=0,cover.step(now,false);else $('load').hidden=true;
+   if(cover.on)idleSince=0,cover.step(now,false);else hide($('load'),true);
    perf.to('darbi stāvot');world.rest(Math.abs(car.speed)<.2&&!car.gas&&!input.forward&&!occupied());perf.end();
    requestAnimationFrame(frame);
  }

@@ -44,7 +44,7 @@ import {signSVG,kindOf} from './race-kinds.js';
 import {raceSpots,nearRace,RING} from './race-spots.js';
 import {racerOf} from './street-racers.js';
 import {streetFolk} from './street-stand.js';
-import {write as words} from './text.js';
+import {write as words,hide} from './text.js';
 // The career on the screen: races, workshops, fuel and the rolling road. The rules
 // are in career.js, the opponents in rivals.js. game.js calls step() and paint().
 const $=id=>document.getElementById(id),write=(id,text)=>words($(id),text),
@@ -161,10 +161,10 @@ export function careerMode(host){
  let busted=false;
  function paintPolice(){
   const message=patrol.chasing?scanner.text:'';
-  $('dispatch').hidden=!message;
+  hide($('dispatch'),!message);
   if(message)write('transmission',message);
   const said=badge(patrol,!!race,host.metres);
-  $('police').hidden=!said;if(!said)return;
+  hide($('police'),!said);if(!said)return;
   if($('police').dataset.state!==said.state){$('police').dataset.state=said.state;$('policeIcon').setAttribute('href','#police-'+said.state)}
   write('policeLevel',patrol.chasing?'●'.repeat(patrol.level)+'○'.repeat(LEVELS.length-patrol.level):'');
   write('policeText',said.text);write('policeMore',said.more);
@@ -344,26 +344,34 @@ export function careerMode(host){
  // --- the lights and the gears of a drag
  let mark=null,how=null; // the last gear change, and the start
  const coarse=matchMedia('(pointer:coarse)').matches,onPad=()=>document.body.classList.contains('pad');
+ /** The bar with the revs, all in hundredths of it: green from `low` to `high`, red above, the needle at `now`. The needle moves in every frame,
+  *  so it goes by a transform: with a new `left` the browser would lay out the page and paint the bar again each time. */
+ let zoned='';
+ function revBar(low,high,now){
+  const ends=low.toFixed(1)+' '+high.toFixed(1);
+  if(ends!==zoned){zoned=ends;$('shiftGreen').style.left=low.toFixed(1)+'%';$('shiftGreen').style.right=(100-high).toFixed(1)+'%';$('shiftRed').style.left=high.toFixed(1)+'%'}
+  $('shiftNow').style.transform='translateX('+now.toFixed(1)+'%)';
+ }
  function paintDrag(dt){
   const l=race.lights,on=!!l&&race.state!=='done';
-  $('lights').hidden=!on||l.launched&&race.time>1.4;
-  if(!on){$('shifts').hidden=true;return}
+  hide($('lights'),!on||l.launched&&race.time>1.4);
+  if(!on)return hide($('shifts'),true);
   $('lights').dataset.on=l.light;$('lights').dataset.start=l.launched&&how||'';
   write('lightsText',l.light==='wait'?(l.early?'Par agru! Vēlreiz turi':'Turi')+' rokasbremzi ('+(onPad()?host.button('hand')||'?':coarse?'P':host.key('hand')||'?')+')':l.light!=='green'?'Turi...':l.launched?'Reakcija '+l.reaction.toFixed(2).replace('.',',')+' s'+(how?{green:' · zaļš starts!',red:' · sarkans starts, par daudz apgriezienu',early:' · par maz apgriezienu'}[how]:''):'Atlaid!');
   const e=car.engine,z=e&&car.spec&&l.launched?zone(car.spec,e.gear):null;
-  $('shifts').hidden=!car.spec||!e;$('shifts').toggleAttribute('data-start',!l.launched);if($('shifts').hidden)return;
+  hide($('shifts'),!car.spec||!e);$('shifts').toggleAttribute('data-start',!l.launched);if($('shifts').hidden)return;
   if(!l.launched){
    // Still at the lights: the same bar, from idle to the fuel cut, shows the revs for the start.
-   const q=startZone(car.spec),now=startGrade(car.spec,e.rpm),at=n=>(Math.max(0,Math.min(1,(n-q.idle)/(q.cut-q.idle)))*100).toFixed(1);
+   const q=startZone(car.spec),now=startGrade(car.spec,e.rpm),at=n=>Math.max(0,Math.min(1,(n-q.idle)/(q.cut-q.idle)))*100;
    $('shifts').dataset.zone=now;$('shifts').dataset.mark=now==='early'?'':now;
-   $('shiftGreen').style.left=at(q.low)+'%';$('shiftGreen').style.right=(100-at(q.high)).toFixed(1)+'%';$('shiftRed').style.left=at(q.high)+'%';$('shiftNow').style.left=at(e.rpm)+'%';
+   revBar(at(q.low),at(q.high),at(e.rpm));
    write('shiftText',{early:'Uzgāzē līdz zaļajam',green:'Labi, turi zaļajā!',red:'Par daudz apgriezienu'}[now]);return;
   }
   if(mark&&(mark.time-=dt)<=0)mark=null;
   // The bar starts at 40 per cent of the fuel cut.
-  const at=n=>(Math.max(0,Math.min(1,(n/(z?.cut||1)-.4)/.6))*100).toFixed(1)+'%',now=z?grade(car.spec,e.gear,e.rpm):'last';
+  const at=n=>Math.max(0,Math.min(1,(n/(z?.cut||1)-.4)/.6))*100,now=z?grade(car.spec,e.gear,e.rpm):'last';
   $('shifts').dataset.zone=now;$('shifts').dataset.mark=mark?.how||'';
-  if(z){$('shiftGreen').style.left=at(z.low);$('shiftGreen').style.right=(100-parseFloat(at(z.high))).toFixed(1)+'%';$('shiftRed').style.left=at(z.high);$('shiftNow').style.left=at(e.rpm)}
+  if(z)revBar(at(z.low),at(z.high),at(e.rpm));
   write('shiftText',mark?{green:'Precīzi!',red:'Par vēlu, lēna pārslēgšana',early:'Par agru, lēna pārslēgšana'}[mark.how]:now==='last'?'Pēdējais pārnesums':(e.gear+1)+'. pārnesums'+(now==='green'?' · slēdz!':''));
  }
  /** What the other one got wrong in a drag, in words. */
@@ -526,7 +534,7 @@ export function careerMode(host){
  }
  function paintTrial(){
   if(lent.left<=0)return handBack();
-  $('mission').hidden=$('trialEnd').hidden=false;$('cargo').hidden=true;$('missionIcon').setAttribute('href','#key-icon');
+  hide($('mission'),false);hide($('trialEnd'),false);hide($('cargo'),true);$('missionIcon').setAttribute('href','#key-icon');
   write('missionName',player());write('missionInfo','Izmēģinājums');
   const n=Math.ceil(lent.left);write('missionTime',Math.floor(n/60)+':'+String(n%60).padStart(2,'0'));$('missionTime').classList.toggle('late',n<=10);
  }
@@ -1234,7 +1242,7 @@ export function careerMode(host){
    if(lent)paintTrial();
    if(race){
     const {state,time,count,table,knock,duel,field}=race,n=Math.ceil(count); // each of them is put together anew when it is asked for
-    $('count').hidden=!!race.lights||state!=='countdown'&&time>1;paintDrag(dt);write('count',state==='countdown'?String(n):'Aiziet!');$('count').classList.toggle('go',state!=='countdown');
+    hide($('count'),race.lights||state!=='countdown'&&time>1);paintDrag(dt);write('count',state==='countdown'?String(n):'Aiziet!');$('count').classList.toggle('go',state!=='countdown');
     if(table)paintTraps(dt);else if(knock)paintKnock(knock);else if(duel)paintDuel(duel);
     board.draw(views.view(dt,state==='run'&&!race.drift?ghost.gap(time,race.left):null));
     const pass=state==='run'&&passes?passes.step(dt,field):null;
@@ -1250,7 +1258,7 @@ export function careerMode(host){
    lock();shop=busy?null:box?.shop||nearShop(car.x,car.z)||!nearRace(car.x,car.z)&&barred()||null;
    const ok=ready();
    openRaces();{const near=known&&!shop?nearRace(car.x,car.z):null;ring=near&&spots.includes(near)?near:null}
-   const home=race?.state==='home',rest=!busy&&!test&&!shop&&!ring&&host.rest.near();$('prompt').hidden=!home&&!ring&&!rest&&(!shop||!!test);
+   const home=race?.state==='home',rest=!busy&&!test&&!shop&&!ring&&host.rest.near();hide($('prompt'),!home&&!ring&&!rest&&(!shop||test));
    if(rest){const still=Math.abs(car.speed)<.6;$('prompt').classList.toggle('far',!still);write('promptText',(still?'':'Apstājies · ')+host.rest.offer)}
    if(home){$('prompt').classList.remove('far');write('promptText','Negaidīt pārējos')}
    if(shop&&!test){$('prompt').classList.toggle('far',!ok);write('promptText',(ok?'':'Apstājies · ')+(box?.text||shop.name+(barred()?' · slēgts: uzvari '+whoOpens(shop):'')))}

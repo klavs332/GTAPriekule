@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
+import {readFileSync} from 'node:fs';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
- export * from './race-board.js';export {race,circuits} from './rivals.js';export {routes} from './routes.js';export {leader,arenas} from './leader.js';export {contest} from './drift.js';export {events} from './career.js';export {groupRace,courses,straights} from './together.js'`},
+ export * from './race-board.js';export {hide} from './text.js';export {bendNote} from './bend-note.js';export {race,circuits} from './rivals.js';export {routes} from './routes.js';export {leader,arenas} from './leader.js';export {contest} from './drift.js';export {events} from './career.js';export {groupRace,courses,straights} from './together.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const B=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const {passages,follow,soloDelta,soloView,around,lapClock}=B;
@@ -56,4 +57,20 @@ test('Alone: the difference to the record is measured at the checkpoints and onl
  assert.equal(soloDelta(5,[],splits),null);assert.equal(soloDelta(15,[9],splits),-1);assert.equal(soloDelta(22,[9],splits),2);assert.equal(soloDelta(15,[9],null),null);
  const v=soloView({time:22,gates:[9],splits,best:30,of:3});assert.equal(v.place,'+2,00');assert.equal(v.tone,'bad');assert.deepEqual(v.rows.map(o=>o.key),['rekords','me']);assert.deepEqual(v.pips,[2,3]);
  assert.equal(soloView({time:0,gates:[],splits:null,best:0,of:12}).place,'–');
+});
+test('The clock of a drag has a new text twenty times a second, not in every frame',()=>{
+ const s=B.race({id:'iela3',snow:false,seed:7,route:B.routes.iela3}),f=follow(s),me={...s.grid,speed:0,vx:0,vz:0,dir:s.grid.dir};let texts=0,last='',frames=0;
+ for(let i=0;i<60*12;i++){s.step(1/60,me,0,i<240);const v=f.view(1/60);if(s.state!=='run')continue;
+  frames++;if(v.time!==last){texts++;last=v.time}assert.ok(Math.abs(parseFloat(v.time.replace(',','.'))-s.time)<.07,v.time+' at '+s.time)}
+ assert.ok(frames>240);assert.ok(texts/frames<.36&&texts/frames>.2,texts+' texts in '+frames+' frames');
+});
+test('What is asked in every frame touches the page only when it changes',()=>{
+ let writes=0;const node=()=>{let hidden=true,data='';const text={nodeType:3,get data(){return data},set data(v){writes++;data=v}};
+  return {style:{},dataset:{},setAttribute(){writes++},get hidden(){return hidden},set hidden(v){writes++;hidden=v},firstChild:text,lastChild:text,get textContent(){return data},set textContent(v){writes++;data=v}}};
+ const box=node();for(let i=0;i<60;i++)B.hide(box,!0);assert.equal(writes,0);B.hide(box,undefined);B.hide(box,0);assert.equal(writes,1);assert.equal(box.hidden,false);
+ const all={},$=id=>all[id]??=node(),note=B.bendNote($);writes=0;for(let i=0;i<60;i++)note.paint(null,{x:0,z:0,dir:0,speed:0});assert.equal(writes,0,'no bend ahead');
+ // The parts of the screen that are painted in every frame.
+ const body=(file,from,to)=>{const s=readFileSync(new URL('../src/'+file,import.meta.url),'utf8'),a=s.indexOf(from),b=s.indexOf(to,a);assert.ok(a>0&&b>a,from);return s.slice(a,b)};
+ for(const part of [body('career-mode.js','function paintPolice()','\n }'),body('career-mode.js','function paintDrag(dt)','\n }'),body('career-mode.js','function paintTrial()','\n }'),body('career-mode.js','  paint(dt){','\n  },'),body('game.js','function meters(','\n}'),body('game.js','function errandPaint(','\n }')])
+  assert.doesNotMatch(part,/\.hidden=/,part.slice(0,40));
 });

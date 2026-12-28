@@ -1,4 +1,4 @@
-import {write} from './text.js';
+import {write,hide} from './text.js';
 // The board of a race, top right: the place, the clock, how much of the course is done, everybody with his distance to the one before
 // him, and at the foot what this kind of race is about. `raceBoard` draws a view, `follow` makes the views of a race, `soloView` those of
 // a run against the own record. A view: {place,of,tone,time,gap,head:[words,value],pips:[now,all] or bar:0..1,rows,main,note,mood,hot,near},
@@ -36,7 +36,7 @@ export function passages(){
 /** The views of one race of rivals.js, drift.js, leader.js or together.js. `metres(n)` writes a distance, `stake` are the euros of each in a drag of two. */
 export function follow(race,{metres=n=>Math.round(n)+' m',stake=0}={}){
  const seen=passages(),group=!!race.group,name=o=>o.me?'Tu':group?o.name:o.name.replace(/ (no|ar) .*/,''),key=o=>o.me?'me':o.id??o.name;
- let rows=null,due=0,lap=1,began=0,best=null;
+ let rows=null,due=0,tick=0,dial=null,lap=1,began=0,best=null;
  const own=()=>race.route.length-race.left;
  /** Everyone on the road, the leader first: {me,name,far,home}, `home` the time of the finish, `out` when he has given up. */
  const cars=()=>race.field.map(o=>{const t='at' in o?Number.isFinite(o.at)?o.at:undefined:o.time;return {...o,far:o.far??o.metres,home:typeof t==='number'?t:null,out:t===null}});
@@ -93,9 +93,11 @@ export function follow(race,{metres=n=>Math.round(n)+' m',stake=0}={}){
    if(route.laps){const n=route.lapAt(race.left);if(n>lap){best=Math.min(best??Infinity,time-began);began=time;lap=n}}
    if(look){due=EVERY;rows=list(time)}
    const done=drift?Math.min(1,time/route.time):duel?0:Math.max(0,Math.min(1,own()/route.length)),end=foot(time);
-   const head=drift?['Vēl',Math.max(0,Math.ceil(route.time-time))+' s']:duel?['Brauciens',duel.run+'/2']:route.laps?['Aplis',lap+'/'+route.laps]:drag?['Līdz finišam',Math.max(0,Math.round(race.left))+' m']:['Nobraukts',Math.floor(done*100)+' %'];
+   // Hundredths and metres change in every frame, and with each new text the browser lays out the page again. Twenty times a second look the same.
+   if(drag&&((tick-=dt)<=0||state!=='run')){tick=.05;dial=[comma(time.toFixed(2))+' s',Math.max(0,Math.round(race.left))+' m']}
+   const head=drift?['Vēl',Math.max(0,Math.ceil(route.time-time))+' s']:duel?['Brauciens',duel.run+'/2']:route.laps?['Aplis',lap+'/'+route.laps]:drag?['Līdz finišam',dial[1]]:['Nobraukts',Math.floor(done*100)+' %'];
    const tight=on&&(knock?.last||duel&&end[2]==='bad');
-   return {place:String(state==='countdown'?1+rows.findIndex(o=>o.me):place),of:'/'+rows.filter(o=>!o.out).length,tone:'',time:table||knock||duel||drift?'':drag?comma(time.toFixed(2))+' s':lapClock(time),
+   return {place:String(state==='countdown'?1+rows.findIndex(o=>o.me):place),of:'/'+rows.filter(o=>!o.out).length,tone:'',time:table||knock||duel||drift?'':drag?dial[0]:lapClock(time),
     gap:gap===null||solo||knock?.last?null:gap,head,...duel?{pips:[duel.run,2]}:route.laps?{pips:[lap,route.laps]}:{bar:done},rows,
     main:end?.[0]??'',note:end?.[1]??'',mood:end?.[2]??'',speeds:!!table,
     hot:!!tight,near:!!tight&&(knock?knock.left<200||knock.grace!==null:duel.hold!==null?duel.hold<=4:duel.far-duel.gap<=30)};
@@ -138,7 +140,7 @@ export function raceBoard($){
   /** Empty again, for the next race. */
   clear(){drawn=null;parts=filled='';bar.replaceChildren();list.replaceChildren()},
   draw(v){
-   write(big,v.place);write(small,v.of);write($('raceTimer'),v.time);$('raceTime').hidden=!v.time;
+   write(big,v.place);write(small,v.of);write($('raceTimer'),v.time);hide($('raceTime'),!v.time);
    write($('raceGap'),v.gap===null?'':signed(v.gap,1));flag($('raceGap'),'good',v.gap<0);
    write($('raceLapName'),v.head[0]);write($('raceLap'),v.head[1]);
    for(const c of ['good','bad']){flag($('racePlace'),c,v.tone===c);flag($('raceInfo'),c,v.mood===c)}
@@ -148,7 +150,7 @@ export function raceBoard($){
    const full=v.pips?v.pips[0]:v.bar.toFixed(3);
    if(filled!==full){filled=full;if(cut)[...bar.children].forEach((i,k)=>{flag(i,'done',k<full-1);flag(i,'now',k===full-1)});else bar.firstChild.style.transform='scaleX('+full+')'}
    if(drawn!==v.rows){drawn=v.rows;order(v.rows)}
-   write($('raceMain'),v.main);write($('raceInfo'),v.note);const none=!v.main&&!v.note;if($('raceFoot').hidden!==none)$('raceFoot').hidden=none;
+   write($('raceMain'),v.main);write($('raceInfo'),v.note);hide($('raceFoot'),!v.main&&!v.note);
   }
  };
 }
