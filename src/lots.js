@@ -8,6 +8,7 @@ export const plans=[
  {id:'placis1',boss:'arvids',cars:[
   {kind:'zigulis',price:450},
   {kind:'twingo',price:600},
+  {kind:'fabia',price:750},
   {kind:'golf3',price:850},
   {kind:'golf3t',price:900},
   {kind:'bora',price:1400},

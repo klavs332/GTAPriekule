@@ -2,7 +2,7 @@
 // Front, centre, rear at the sill, rear at the window. Coupés have one long door.
 const golf3=[-.86,.22,.82,1.21],bmw=[-.69,.37,.98,1.38];
 export const doors={
- zigulis:[-.63,.28,.88,1.13],twingo:[-.80,.41,.41,.46],
+ zigulis:[-.63,.28,.88,1.13],twingo:[-.80,.41,.41,.46],fabia:[-.78,.102,.79,.99],
  golf3,golf3t:golf3,golf:[-.81,.24,.79,1.28],bora:[-.82,.20,.80,1.30],
  passat:[-.89,.21,.92,1.15],b6:[-.90,.20,.80,1.18],
  a4:[-.87,.20,.90,1.18],s4:[-.70,.28,.90,1.14],audi80:[-.85,.205,.89,1.08],
@@ -15,7 +15,7 @@ export const doors={
 };
 
 // Window line, width of half the bonnet and width of half the boot lid.
-const sizes={zigulis:[.92,.66,.66],twingo:[.89,.60,.60],gsx:[.88,.68,.67],gc8:[.9,.68,.65],c5:[.76,.75,.73],g63:[1.28,.68,.78],xc60:[1.12,.73,.68],tt:[.94,.65,.63],civic:[.90,.69,.63],
+const sizes={zigulis:[.92,.66,.66],twingo:[.89,.60,.60],fabia:[.94,.69,.52],gsx:[.88,.68,.67],gc8:[.9,.68,.65],c5:[.76,.75,.73],g63:[1.28,.68,.78],xc60:[1.12,.73,.68],tt:[.94,.65,.63],civic:[.90,.69,.63],
  golf:[.95,.71,.64],golf3:[.93,.69,.61],golf3t:[.93,.69,.61],b6:[1.02,.71,.66]};
 export function panels(kind,ends,colours){
  const [belt,hood,boot]=sizes[kind]||[.98,.70,.65];

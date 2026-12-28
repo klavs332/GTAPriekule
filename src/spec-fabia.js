@@ -1,3 +1,4 @@
+import {twingo} from './spec-twingo.js';
 import {getz} from './spec-getz.js';
 
 // Fabia I 6Y2, 1.4 MPI 50 kW at 5000 rpm, 120 Nm at 2500 rpm, five-speed manual.
@@ -13,6 +14,7 @@ export const fabia={
  brakes:{force:11900,front:.72,hand:4050},
  aero:{...getz.aero,area:.65},
  sound:{...getz.sound,even:.13,dark:2250,rasp:.24,intake:.1,
+  konuss:twingo.sound.konuss,
   straight:{...getz.sound.straight,level:.47},
   pulse:{fall:[63,98],rise:[18,12],pump:.31},
   pipe:{...getz.sound.pipe,length:3.26,dull:720,lowcut:72},

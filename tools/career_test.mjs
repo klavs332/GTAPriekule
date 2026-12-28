@@ -138,6 +138,20 @@ test('It starts with the Golf 3, and every boss but Ēriks, E.Z, Klāvs and thos
  assert.ok(c.car('cls500').kompresors&&c.car('cls500').ecu===15&&c.car('e46t').turbo&&c.car('e46t').ecu===10,'the others come as they were driven');
  assert.deepEqual([...collection].sort(),Object.keys(tanks).filter(k=>k!=='t5').sort(),'every car can be had but the van');assert.ok(!c.owns('t5'),'the van was only borrowed');
 });
+test('Fabia is a regular purchase after the first boss, with its own garage and parts',()=>{
+ let saved;
+ const c=career({save:s=>saved=s}),lot=lotWith('fabia'),offer=lot.cars.find(x=>x.kind==='fabia');
+ assert.equal(lot,lots[0]);assert.equal(offer.price,750);
+ assert.equal(c.buyCar(lot,offer),'closed');
+ prove(c);beat(c,'arvids');c.state.money=1000;
+ assert.equal(c.buyCar(lot,offer),'ok');assert.equal(c.state.money,250);
+ assert.equal(c.buyCar(lot,offer),'have');
+ assert.equal(c.car('fabia').fuel,45);assert.equal(c.buy('fabia','konuss'),'ok');
+ const loaded=career({saved,driving:'fabia'});
+ assert.ok(loaded.has('fabia')&&loaded.car('fabia').konuss&&loaded.has('golf3'));
+ assert.equal(loaded.state.money,0);
+ assert.ok(loaded.sell('fabia')>0&&!loaded.owns('fabia'));
+});
 test('Three car lots, one after another, each with stronger and dearer cars, and every car is sold once',()=>{
  assert.deepEqual(lots.map(l=>l.boss),['arvids','eduards','gatis']);
  const power=x=>peak(tuned(specs[x.kind],{...stock(),...x.tuned})).ps,all=lots.map(l=>l.cars);
