@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.509',date:'28.12.2026.',title:'Pie Kultūras nama uz asfalta vairs nav dzīvžogu',changes:[
+  ['Kultūras nams Priekulē',
+   'Uz asfalta pie Kultūras nama vairs nav dzīvžogu, laukums ir brīvs']
+ ]},
  {version:'0.508',date:'28.12.2026.',title:'Bijušās stacijas laukums ir ceļš: uz to var teleportēties',changes:[
   ['Stacijas laukums ir ceļš',
    'Kartē vari noklikšķināt uz bijušās stacijas laukuma, lai tur teleportētos vai atzīmētu mērķi']
