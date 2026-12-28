@@ -56,7 +56,9 @@ export function follower(car,trail,{snow=winter,at=0,keen=false}={}){
   if(tick++%5===0){
    let v=60;const reach=Math.min(n-3,f.at+Math.ceil((8+speed*speed/(1.1*mu*G))/STEP)),brakes=keen&&!snow?.9*pace**-.75:.7; // a keen one brakes late, as in a race
    for(let k=f.at+2;k<=reach;k++){
-    const turn=Math.abs(wrap(heading(k+2>n-1?n-1:k+2)-heading(k-2)))/(4*STEP);
+    let turn=Math.abs(wrap(heading(k+2>n-1?n-1:k+2)-heading(k-2)))/(4*STEP);
+    // A bend of a few degrees is no corner: whoever cuts it by 60 cm hardly has to turn.
+    if(keen){const h=heading(k),round=Math.abs(wrap(heading(Math.min(n-1,k+10))-h))+Math.abs(wrap(h-heading(Math.max(0,k-10))));turn=Math.min(turn,round*round/4.8)}
     const own=Math.sqrt(mu*pace*G/Math.max(turn,.002));
     v=Math.min(v,Math.sqrt(own*own+2*mu*pace*G*brakes*Math.max(0,(k-f.at)*STEP-4)));
    }
@@ -64,8 +66,8 @@ export function follower(car,trail,{snow=winter,at=0,keen=false}={}){
   }
   const away=target?Math.hypot(target.x-car.x,target.z-car.z):Infinity;
   const j=Math.min(n-1,f.at+Math.round((4+speed*.46+speed*speed*.004)/STEP));
-  // At the end of the trail he heads for the player himself.
-  const h=f.side&&heading(j),[tx,tz]=aim?[aim.x,aim.z]:attack?[target.x+attack*Math.cos(target.dir),target.z+attack*Math.sin(target.dir)]:f.side?[trail[j][0]+f.side*Math.cos(h),trail[j][1]+f.side*Math.sin(h)]:target&&away<14?[target.x,target.z]:trail[j];
+  // At the end of the trail he heads for the player himself, a keen one only when he is slow: aiming at a car five metres ahead at 200 km/h throws him off the road.
+  const h=f.side&&heading(j),[tx,tz]=aim?[aim.x,aim.z]:attack?[target.x+attack*Math.cos(target.dir),target.z+attack*Math.sin(target.dir)]:f.side?[trail[j][0]+f.side*Math.cos(h),trail[j][1]+f.side*Math.sin(h)]:target&&away<14&&(!keen||speed<8)?[target.x,target.z]:trail[j];
   const d=Math.max(2,Math.hypot(tx-car.x,tz-car.z)),angle=wrap(Math.atan2(tx-car.x,car.z-tz)-car.dir);
   if(f.reverse>0){
    f.reverse-=dt;const s=clamp(-angle*2,-1,1);
@@ -74,7 +76,7 @@ export function follower(car,trail,{snow=winter,at=0,keen=false}={}){
   const L=car.spec.mass.length,tail=speed>3?car.slip:0,
    // Past him and facing away: turn round on the spot, not in a wide circle through the gardens.
    bend=2*Math.sin(clamp(angle-tail,-1.4,1.4))/(target&&Math.abs(angle)>1.2&&speed<9?Math.min(d,9):keen&&Math.abs(angle)>.5?Math.min(d,Math.max(9,speed*.9)):d);
-  const wanted=Math.atan(bend*L)+bend*speed*speed*(snow?.004:.0022)+tail*(snow?.5:.4)-(speed>3?clamp((car.turn-bend*speed)*(snow?.14:.05),-.25,.25):0);
+  const wanted=Math.atan(bend*L)+bend*speed*speed*(snow?.004:.0022)+tail*(snow?.5:.4)-(speed>3?clamp((car.turn-bend*speed)*(snow?.14:.05+(keen?.006:0)*Math.max(0,speed-25)),-.25,.25):0);
   const lock=Math.min(.61,L*mu*G/Math.max(1,speed*speed)+car.spec.tyre.front*(snow?1.4:1)*car.spec.steering.past),s=clamp(wanted/lock,-1,1);
   // He stops beside the player, not in his boot, and brakes soon enough for that.
   const left=Math.max(0,away-stop),goal=Math.min(f.limit,Math.abs(angle)>1?5:99,aim?aim.speed:target?Math.max(0,Math.abs(target.speed)+(attack?4:0)+(keen?Math.min((away-stop)*1.1,Math.sqrt(2*Math.max(1.5,mu*G*.62-Math.max(0,f.fades))*left)):Math.min((away-stop)*.7,Math.sqrt(2*mu*G*.6*left)))):99);

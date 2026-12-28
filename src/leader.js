@@ -101,7 +101,7 @@ export function foresee(c){
  * has won, or null. `first` says who leads first, without it the lot does. `entries`: the opponent, from lineup() in rivals.js. */
 export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',seed=Math.random()*1e9|0,level,first,entries=lineup(id,player?.spec||specs[against],{snow})}){
  const place=arenas[id],[b]=entries,random=dice(seed),starts=first?first==='me':random()<.5,[mine,his]=starts?place.grid().reverse():place.grid(),him=driverOf(b,against,snow,level),car=body(b.kind,rivalSpec(b,against,snow,level),his);
- const c={id:b.id,name:b.name,kind:b.kind,color:b.color,plate:b.plate,livery:b.livery,tune:b.tune,car},{full:chase,wait}=levelOf(level),ease=Math.min(1,wait/levelOf('normali').wait),make=strengthen(car.spec),share=snow?HELP.snow:HELP.share;let push=0,move=null,turn=null,aside=0,was=0,slows=0,had=0,eases=0,pressed=false,line=null,lane=0,dodge=0,look=0,shy=0,calm=0,lostFor=0,past=null,itch=0;
+ const c={id:b.id,name:b.name,kind:b.kind,color:b.color,plate:b.plate,livery:b.livery,tune:b.tune,car},{full:chase,wait}=levelOf(level),ease=Math.min(1,wait/levelOf('normali').wait),make=strengthen(car.spec),share=snow?HELP.snow:HELP.share;let push=0,move=null,turn=null,aside=0,was=0,slows=0,had=0,eases=0,pressed=false,line=null,lane=0,dodge=0,look=0,shy=0,calm=0,lostFor=0,past=null,itch=0,owns=null,offs=0,idle=0;
  // `front` leads.
  const me={me:true,name:'Tu'},he={me:false,name:b.name},owner=starts?me:he,other=starts?he:me;let run=1,points=0,most=0,total=0,pause=0,held=0;
  let front=owner,way=trail(starts?mine:his),plan=null,pilot=null,ahead=0,passing=0,rest=starts?4:2,gap=HEADSTART,moved=false,from=mine;
@@ -217,13 +217,18 @@ export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',s
   // Behind a slower car on a straight road, or one that stands, he pulls out and goes past.
   const f=Math.sin(car.dir),g=-Math.cos(car.dir),dx=player.x-car.x,dz=player.z-car.z,along=dx*f+dz*g,side=dz*f-dx*g;
   rest-=dt;calm-=dt;itch=clamp(itch+(!leads&&gap<FIGHT.dive[1]?dt:-dt/2),0,10);
-  if(passing>0){passing-=dt;if(along>5)lane=beside(player,lane);
+  // Much slower than the street allows and not just braking for something: that is a chance, and he does not wait politely behind it. One who stands is an obstacle.
+  const stands=Math.abs(player.speed)<3,closes=car.speed-player.speed;
+  idle=!leads&&go&&passing<=0&&player.speed<Math.min(22,.7*pilot.limit)&&slows<READ.brakes/2?idle+dt:0;
+  const chance=idle>(stands?.25:.5)&&along>(stands?-2:4)&&along<(stands?40:clamp(14+closes*3.5,18,40))&&Math.abs(side)<8&&(stands||Math.cos(player.dir-car.dir)>.9&&straight(player));
+  if(passing>0){passing-=dt;if(along>5)lane=beside(player,lane,stands?2:.5);
    // The player brakes for a corner or turns off: he does the same instead of flying past.
    const off=along>-5&&Math.abs(player.speed)>3&&(slows>READ.brakes||Math.abs(wrap(player.dir-pilot.heading(pilot.at+2)))>.22);
    if(off){passing=0;plan=null;calm=1.2;return ride(0,player)}
    if(passing<.5&&Math.abs(along)<6)passing=.5; // beside him he does not give up
    if(passing<=0||!lane||Math.abs(side)>9||gap>45){passing=0;plan=null;rest=strikes()?1:3;return ride(0,player)}}
-  else if(!leads&&rest<0&&calm<0&&along>4&&along<(strikes()||car.speed>player.speed+1.5?28:18)&&slows<READ.brakes/2&&(speed>5||Math.abs(player.speed)<2)&&Math.cos(player.dir-car.dir)>.9&&straight(player)&&(lane=beside(player,0))){passing=7;plan=null;ride(0,player);if(speed<1&&along<9)pilot.reverse=1.4;return ride(dt,player)}
+  else if((chance||!leads&&rest<0&&calm<0&&along>4&&along<(strikes()||closes>1.5?28:18)&&slows<READ.brakes/2&&speed>5&&Math.cos(player.dir-car.dir)>.9&&straight(player))&&(lane=beside(player,0,stands?2:.5))){
+   passing=7;idle=0;plan=null;ride(0,player);if(speed<1.5&&along>0&&along<6.5&&Math.abs(side)<2)pilot.reverse=.9;return ride(dt,player)}
   // He drives by how the player does, in his engine and his tyres, see HELP. Past the player he has only his own.
   push+=clamp((go?helpOf(leads?gap:-gap):0)-push,-dt*HELP.rate,dt*HELP.rate);
   make(1+(push>0?chase.power*share:wait)*push,1+chase.grip*share*Math.max(0,push));
@@ -239,9 +244,12 @@ export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',s
   const closing=car.speed-player.speed,hits=!leads&&passing<=0&&along>(Math.abs(side)<1.9?3:-3)&&along<30&&Math.abs(side)<3.6&&closing>1&&closing*closing/(2*Math.max(2,9*(snow?.4:1)-Math.max(0,slows)))>along-5,over=Math.abs(side)>1;
   if(hits&&dodge<=0)lane=over&&beside(player,side>0?-1:1,2)||beside(player,0)||beside(player,0,2); // already half beside him he does not swing back in
   if(hits)dodge=.7;else dodge-=dt;
-  pilot.side=passing>0&&along>-6||dodge>0&&lane?at(player)+lane*FIGHT.room:Math.abs(aside)>.05?aside:0;pilot.fades=slows;pilot.urgent=hits&&Math.abs(side)<1.9;
+  // On a new way he begins where he is and joins it bit by bit, the faster he goes the gentler: a jerk of the wheel at 200 km/h is a spin.
+  if(owns!==pilot){owns=pilot;offs=clamp(at(car),-4,4)}
+  const wish=passing>0&&along>-6||dodge>0&&lane?at(player)+lane*(FIGHT.room+(stands?1.3*Math.abs(Math.sin(player.dir-car.dir)):0)):aside,shift=hits||dodge>0||speed<9?6:speed>28?2.2:3.4;offs+=clamp(wish-offs,-dt*shift,dt*shift);
+  pilot.side=Math.abs(offs)>.05?offs:0;pilot.fades=slows;pilot.urgent=hits&&Math.abs(side)<1.9;
   if(dt&&go){pilot.side=keepOff(pilot.side,leads||passing>0?line:way.points,speed)}
-  const input=go?pilot.step(dt,pace,!leads&&passing<=0||blockedBy&&passing<=0&&along<7||passing>0&&along>3.5&&along<6+closing*1.2&&Math.abs(side)<1.8?player:null,Math.abs(side)>2&&Math.cos(player.dir-car.dir)>.985?3:5.3+.12*Math.max(0,closing)):{forward:false,back:car.speed>1.5,left:0,right:0,hand:speed<=1.5};
+  const input=go?pilot.step(dt,pace,!leads&&passing<=0||blockedBy&&passing<=0&&along<7||passing>0&&along>3.5&&along<6+closing*1.2&&Math.abs(side)<1.8?player:null,Math.abs(side)>2&&Math.cos(player.dir-car.dir)>.985?3:stands&&passing<=0?8.5:5.3+.12*Math.max(0,closing)):{forward:false,back:car.speed>1.5,left:0,right:0,hand:speed<=1.5};
   if(reads)way.points.length=known;
   if(!dt)return;
   if(leads&&gap>100&&input.forward)input.forward=clamp(1-(gap-100)/120*ease,.45,1); // and not flat out on the straights: only once he is far away, or he would be easy prey
@@ -303,7 +311,7 @@ export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',s
  /** The side on which there is street enough to go past somebody: 1 right, -1 left, 0 none. `over`: metres of the verge he takes for it. */
  function beside(player,now,over=.5){
   const q=closest(player.x,player.z,true),half=q.s.r.w/2-.9,a=Math.sin(player.dir),b=-Math.cos(player.dir),{x,z}=q;
-  const off=(player.x-x)*-b+(player.z-z)*a,room=s=>half-Math.abs(off+s*FIGHT.room);
+  const off=(player.x-x)*-b+(player.z-z)*a,shut=s=>[-3,1,5].some(d=>blocked(player.x+a*d-b*s*FIGHT.room,player.z+b*d+a*s*FIGHT.room,1.1)),room=s=>half-Math.abs(off+s*FIGHT.room)-(shut(s)?9:0);
   if(now&&room(now)>-over-.4)return now;
   const best=room(1)>room(-1)?1:-1;return room(best)>-over?best:0;
  }
