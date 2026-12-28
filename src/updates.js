@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.531',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.530',date:'28.12.2026.',title:'Kartes labojumi pie Priekules apļa un skolas',changes:[
   ['Priekules aplis',
    'Aizputes ielā pirms apļa zāliena vietā starp joslām ir bruģēta saliņa ar apmali',
