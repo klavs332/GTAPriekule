@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.491',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.490',date:'28.12.2026.',title:'Škoda Fabia I brīvajā braukšanā visiem spēlētājiem',changes:[
   ['Škoda Fabia I',
    'Tagad ikviens, arī viesis, var bez maksas braukt ar sarkanu Škoda Fabia 1,4 MPI. Tai ir 68 ZS, pieci pārnesumi un priekšpiedziņa',
