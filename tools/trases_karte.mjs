@@ -42,7 +42,7 @@ for(const s of G.raceSpots())if(known[s.kind]&&!away([s.x,s.z]))starts.push({n:s
 const EXTRA=new Function(page.match(/^const EXTRA=.*$/m)[0]+';return EXTRA')(),listOf=kind=>{
  const names=new Map;for(const b of G.ladder)if(!b.town)for(const e of G.rounds(b))names.set(e.id,b.name+' · ');for(const e of G.events)if(!e.boss)names.set(e.id,'');
  return [...names].flatMap(([id,who])=>{const e=G.events.find(q=>q.id===id)||G.ladder.flatMap(G.rounds).find(q=>q.id===id),r=G.plans.find(q=>q.id===(e.route||id));
-  return !r||G.kindOf(e)!==kind||r.laps||r.via.some(away)?[]:[{name:who+(who||r.name===e.name?r.name:e.name+' · '+r.name),via:r.via,skip:r.skip||0,len:r.length||0,night:!!(r.night||e.night)}]})};
+  return !r||G.kindOf(e)!==kind||r.laps||r.via.some(away)?[]:[{name:who+(who||r.name===e.name?r.name:e.name+' · '+r.name),via:r.via,skip:r.skip||0,len:r.length||0,...r.gates&&{gates:r.gates},night:!!(r.night||e.night)}]})};
 EXTRA.plans.aplis=listOf('sprints');EXTRA.plans.drags=listOf('drags'); // the page takes its sprints from under the name `aplis`
 
 const put=(text,name,value)=>{const from=text.indexOf('\nconst '+name+'=')+1,to=text.indexOf('\n',from);if(!from)throw Error('Zīmētājā nav '+name);return text.slice(0,from)+'const '+name+'='+JSON.stringify(value)+';'+text.slice(to)};

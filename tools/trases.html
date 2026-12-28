@@ -68,6 +68,7 @@ label{display:flex;gap:8px;align-items:center}#more{display:contents}#copy{flex:
 <button id="auto" data-m="radari">Salikt pašam</button>
 <label data-m="starti">Rādīt <select id="shown"><option value="">visus</option><option value="others">bez bosiem</option><option value="boss">tikai bosus</option><option value="sprints">Sprints</option><option value="aplis">Apļi</option><option value="drags">Drags</option><option value="drifts">Drifts</option><option value="radars">Radari</option><option value="izkrisana">Izkrišana</option><option value="ligo">Līgo</option></select></label>
 <label><span id="from">Sākt no</span> <select id="preset"></select></label>
+<button id="byself" hidden>Kontrolpunkti automātiski</button>
 <button id="flip" aria-pressed="false">Pretēji</button>
 <input id="name" maxlength="40" placeholder="Trases nosaukums" aria-label="Trases nosaukums" size="16">
 </div><button id="load">Ielikt kodu</button><button id="copy">Kopēt trasi</button></footer>
@@ -242,6 +243,7 @@ function spread(v,first,last,count,share,gap){
 const LOKS=[[506,984],[79,612],[-206,374],[-257,-87],[-190,-612],[-184,-857],[168,-779],[257,-887],[402,-1169],[782,-869],[1111,-830],[1549,-1099]];
 const $=i=>document.getElementById(i),hyp=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const BAR=['wall','Barjera','Velc betona barjeru, piemēram, lai aizvērtu šķērsielu.'],TYRE=['tyre','Riepas','Pieskāriens noliek riepu kaudzi, vilkšana uztaisa riepu sienu.'],PAN=['pan','Pārvietot','Velc karti jebkurā vietā, arī pāri trasei.'];
+const FLAG=['flag','Kontrolpunkti','Pieskaries trasei, lai pieliktu kontrolpunktu, ko nevar izlaist. Velc numuru, lai to pārbīdītu. Ar “Dzēst” to noņem.'];
 const WAY='Pieskaries ielai, un trase aiziet līdz tai vietai. Brūnie ceļi ir grants. Velc startu, finišu, punktu vai līniju, lai to pārbīdītu. ',FREE='Velc tukšā vietā vai spied bultiņas, lai pārvietotu karti.';
 /** The signs of the races, drawn as in the game: race-kinds.js. */
 const SIGN=(()=>{
@@ -315,10 +317,10 @@ return {kinds,drawSign}})();
 const STARTS=[{"n":"Mārtiņš · Dzirnavu līkumi (R)","k":"sprints","b":1,"p":[558.7,192.3,-1.616]},{"n":"Mārtiņš · Drags 1","k":"drags","b":1,"p":[-239.7,-909.2,-0.741]},{"n":"Velta · Piecas ielas (R)","k":"sprints","b":1,"p":[-184.1,-861.1,-3.12]},{"n":"Velta · Veltas loks","k":"aplis","b":1,"p":[156.9,-593.7,1.962]},{"n":"Eduards · Radaru skrējiens (R)","k":"radars","b":1,"p":[-278.7,244.4,-0.297]},{"n":"Eduards · Eduarda līkloči","k":"drifts","b":1,"p":[-729.1,957.5,2.294]},{"n":"Anda · Cauri centram","k":"sprints","b":1,"p":[-1185.4,-1727.3,2.803]},{"n":"Anda · Andas duelis","k":"lideris","b":1,"p":[11.9,146.7,-1.376]},{"n":"Tomass · Lidlauka skrējiens (R)","k":"radars","b":1,"p":[-633.6,871.4,-0.431]},{"n":"Tomass · Sprints līdz parkam","k":"sprints","b":1,"p":[103.3,633.7,-0.863]},{"n":"Ēriks · Melns un balts","k":"aplis","b":1,"p":[-66.4,131.2,-1.371]},{"n":"Ēriks · Plati un šauri","k":"aplis","b":1,"p":[-44.6,-655.8,2.103]},{"n":"E.Z · Durbes ceļš uz pilsētu","k":"drags","b":1,"p":[-991.6,-1731,2.404]},{"n":"Gatis · P135 taisne no apļa","k":"drags","b":1,"p":[532,193.5,1.526]},{"n":"Gatis · No Vaiņodes šosejas līdz centram","k":"sprints","b":1,"p":[1404.2,157.5,-1.511]},{"n":"Klāvs · Austrumu cilpa","k":"sprints","b":1,"p":[53.8,-642.7,0.735]},{"n":"Klāvs · Viss lidlauks","k":"drifts","b":1,"p":[-705,1015.7,2.684]},{"n":"Barons · Pilsētas caurbrauciens","k":"sprints","b":1,"p":[959.6,-1175,-0.915]},{"n":"Barons · Vaiņodes šoseja","k":"drags","b":1,"p":[1671,183.2,1.686]},{"n":"E.Z","k":"ligo","p":[2023,-1307.4,0.829]},{"n":"Drags 1","k":"drags","p":[-239.7,-909.2,-0.741]},{"n":"Drags 3","k":"drags","g":1,"p":[1588.8,350.1,2.075]},{"n":"Dzirnavu līkumi","k":"sprints","p":[-192.9,-479.8,-3.118]},{"n":"Parka kvartāls","k":"izkrisana","p":[394.8,-517,2.003]},{"n":"Piecas ielas","k":"sprints","g":1,"p":[1102,-807.3,-2.762]},{"n":"Kiwi aplis","k":"aplis","p":[59.7,-620.4,1.815]},{"n":"Radaru skrējiens","k":"radars","p":[1347.9,-961.6,-1.738]},{"n":"Uguns līkumi","k":"sprints","p":[457.1,-240.9,-0.87]},{"n":"Drifts 1","k":"drifts","p":[-574.9,1127.7,2.261]},{"n":"Līdera duelis 1","k":"lideris","p":[306,-726.5,-1.224]},{"n":"Brīvības kvartāls","k":"izkrisana","p":[1057.1,-834.9,-1.473]},{"n":"Līkumu radari","k":"radars","p":[-165.4,-1767.4,-3.129]},{"n":"Drifts 2","k":"drifts","g":1,"p":[-549.4,1035.7,2.491]},{"n":"Lidlauka skrējiens","k":"radars","p":[-729.1,-1188.4,-2.145]},{"n":"Bānīša aplis","k":"aplis","p":[461.2,-1115.4,2.304]},{"n":"Drags 7","k":"drags","p":[-1038.5,-662.4,1.494]},{"n":"Drifts Vaiņode-Smilšu","k":"drifts","g":1,"p":[1363.3,156.2,1.527]},{"n":"Dzirnavu aplis","k":"aplis","p":[97.5,8.5,-0.748]},{"n":"Komandantstunda","k":"sprints","p":[-795.8,-1515.8,2.403]},{"n":"Uzvaras aplis","k":"izkrisana","p":[85.1,618,-0.863]},{"n":"Līdera duelis 2","k":"lideris","p":[-268.8,-47.8,0.285]},{"n":"Pirmais izaicinājums","k":"sprints","p":[346.5,-524.9,1.65]},{"n":"Dienvidu izrāviens","k":"sprints","p":[-175.3,-1303,-3.111]},{"n":"Pusnakts sprints","k":"sprints","g":1,"p":[1538.5,-1077.2,-2.669]},{"n":"Kluso ielu cilpa","k":"sprints","g":1,"p":[1066.5,-297.2,-2.531]},{"n":"Pēdējā nakts","k":"sprints","g":1,"p":[769.4,1286.6,-0.716]},{"n":"Durbes izaicinājums","k":"drags","p":[-675.9,-1384.1,-0.738]},{"n":"Brīvības taisne","k":"drags","g":1,"p":[-90.1,-1619.2,2.322]},{"n":"Dienvidu taisne","k":"drags","p":[371.2,858.9,-0.874]},{"n":"Galvaspilsētas izaicinājums","k":"drags","g":1,"p":[2436.4,271.5,-1.457]},{"n":"Pēdējā taisne","k":"drags","p":[-160.1,-2196.2,-3.129]},{"n":"Radaru skrējiens (R)","k":"radars","p":[-278.7,244.4,-0.297]},{"n":"Pēdējais paliek ārā","k":"izkrisana","p":[-31.6,-837.5,1.76]},{"n":"Līkloču duelis","k":"drifts","p":[-729.1,957.5,2.294]},{"n":"Lielais fināls","k":"drifts","p":[-703.9,983.7,2.242]}];
 /** What can be built, as the modes of the game. `head` is the first line of the code, `tools` are [id, name, hint]. */
 const MODES={
- radari:{name:'Radari',head:'RADARU TRASE 1',tools:[['way','Ceļš',WAY+FREE],['T','Radars taisnē','Pieskaries trasei, lai noliktu radaru. Velc, lai pārbīdītu.'],['L','Radars pēc līkuma','Pieskaries trasei aiz līkuma. Šis radars dod punktus ×1,25.'],BAR,TYRE,['erase','Dzēst','Pieskaries radaram, ceļa punktam vai barjerai.'],PAN]},
- sprints:{name:'Sprints',head:'SPRINTA TRASE 1',tools:[['way','Ceļš',WAY+'Brauc vienu reizi, finišs ir citā vietā nekā starts. '+FREE],BAR,TYRE,['erase','Dzēst','Pieskaries ceļa punktam vai barjerai.'],PAN]},
- aplis:{name:'Apļi',head:'APĻU TRASE 1',tools:[['way','Ceļš','Starts un finišs ir vienā vietā, un trasi brauc vairākas reizes. Pieskaries ielām apkārt, tad pieskaries startam vai spied "Noslēgt apli".'],BAR,TYRE,['erase','Dzēst','Pieskaries ceļa punktam vai barjerai.'],PAN]},
- izkrisana:{name:'Izkrišana',head:'IZKRIŠANAS TRASE 1',tools:[['way','Ceļš','Četri braucēji, un katrā aplī izkrīt tas, kurš finiša līniju šķērso pēdējais. Pieskaries ielām apkārt, tad pieskaries startam vai spied "Noslēgt apli".'],BAR,TYRE,['erase','Dzēst','Pieskaries ceļa punktam vai barjerai.'],PAN]},
+ radari:{name:'Radari',head:'RADARU TRASE 1',tools:[['way','Ceļš',WAY+FREE],['T','Radars taisnē','Pieskaries trasei, lai noliktu radaru. Velc, lai pārbīdītu.'],['L','Radars pēc līkuma','Pieskaries trasei aiz līkuma. Šis radars dod punktus ×1,25.'],FLAG,BAR,TYRE,['erase','Dzēst','Pieskaries radaram, ceļa punktam, kontrolpunktam vai barjerai.'],PAN]},
+ sprints:{name:'Sprints',head:'SPRINTA TRASE 1',tools:[['way','Ceļš',WAY+'Brauc vienu reizi, finišs ir citā vietā nekā starts. '+FREE],FLAG,BAR,TYRE,['erase','Dzēst','Pieskaries ceļa punktam, kontrolpunktam vai barjerai.'],PAN]},
+ aplis:{name:'Apļi',head:'APĻU TRASE 1',tools:[['way','Ceļš','Starts un finišs ir vienā vietā, un trasi brauc vairākas reizes. Pieskaries ielām apkārt, tad pieskaries startam vai spied "Noslēgt apli".'],FLAG,BAR,TYRE,['erase','Dzēst','Pieskaries ceļa punktam, kontrolpunktam vai barjerai.'],PAN]},
+ izkrisana:{name:'Izkrišana',head:'IZKRIŠANAS TRASE 1',tools:[['way','Ceļš','Četri braucēji, un katrā aplī izkrīt tas, kurš finiša līniju šķērso pēdējais. Pieskaries ielām apkārt, tad pieskaries startam vai spied "Noslēgt apli".'],FLAG,BAR,TYRE,['erase','Dzēst','Pieskaries ceļa punktam, kontrolpunktam vai barjerai.'],PAN]},
  drags:{name:'Drags',head:'DRAGA TRASE 1',tools:[['way','Starts','Pieskaries ielai, kur jāstartē, un tad tajā pašā ielā uz to pusi, kur jābrauc. Finišs vienmēr ir pēc 402 m, oranžā līnija ir vieta bremzēšanai. Velc startu, lai pārbīdītu.'],BAR,TYRE,['erase','Dzēst','Pieskaries startam vai barjerai.'],PAN]},
  lideris:{name:'Duelis',head:'DUELIS 1',tools:[['start','Starts','Pieskaries ielai, kur jāsākas duelim. Velc startu, lai to pārbīdītu. "Pretēji" pagriež abus auto uz otru pusi. Trases nav: tālāk ceļu izvēlas līderis. Blāvās zīmes ir citu sacensību starti.'],PAN]},
  drifts:{name:'Drifts',head:'DRIFTA TRASE 1',tools:[['path','Ceļš','Velc ceļu, pa kuru jādrifto, vienā vai vairākos gabalos. Turpini no gala. Ja aizved atpakaļ pie starta, sanāk aplis.'],['wall','Barjera','Velc betona barjeru. Tā sanāk tieši tāda, kā velc.'],['line','Taisna barjera','Velc no viena gala līdz otram.'],TYRE,['erase','Dzēst','Velc pāri tam, ko gribi izdzēst.'],PAN]},
@@ -330,7 +332,7 @@ const duel=()=>mode==='lideris',starts=()=>mode==='starti';
 // The proposal to start from: 6 in plain sight, 6 a little aside, 12 hidden. Each was reached by a car in the game itself.
 const OFFER=[[-293,68],[-150,-862],[97,616],[-86,-482],[446,-474],[75,-945],[40,-712],[2000,-1302],[-640,1050],[1240,-1390],[885,-412],[-112,-167],[-535,-796],[-398,-797],[-252,-493],[-128,222],[598,-197],[578,47],[-469,-1109],[148,126],[978,-324],[1228,-100],[128,-694],[-693,-370]],OFFERED='Piedāvājums: 1.–6. viegli atrast, 7.–12. mazliet nomaļus, 13.–24. paslēpti. Velc punktu, lai to pārbīdītu. Kad der, spied "Kopēt punktus".';
 const finds=()=>!!MODES[mode].finds;
-let mode='radari';const road=()=>mode==='radari'||laps()||mode==='drags',laps=()=>mode==='sprints'||mode==='aplis'||mode==='izkrisana',tools=()=>town()?STREET:MODES[mode].tools;
+let mode='radari';const road=()=>mode==='radari'||laps()||mode==='drags',laps=()=>mode==='sprints'||mode==='aplis'||mode==='izkrisana',tools=()=>town()?STREET:MODES[mode].tools,flagged=()=>mode==='radari'||laps();
 /** A drift on the streets instead of on the airfield, S.city. Its way and walls are in the metres of the town map. */
 const town=()=>mode==='drifts'&&S.city;
 const STREET=[['street','Pa ielām','Pieskaries ielai, kur jāstartē, un tad tālāk: ceļš pats aiziet pa ielām līdz tai vietai. Pieskaries startam, lai noslēgtu apli.'],['path','Brīvi','Velc ceļu ar roku, arī pa laukumiem un pagalmiem. Turpini no gala. Ja aizved atpakaļ pie starta, sanāk aplis.'],...MODES.drifts.tools.slice(1)];
@@ -350,7 +352,7 @@ EXTRA.plans.izkrisana=[{name:'Centra kvartāls',lap:42,via:[[265.2,-742.4],[384.
 EXTRA.plans.aplis=[{name:'Skolas kvartāls',laps:4,via:[[865.53,-660.45],[701.83,-723.19],[748.85,-808.64],[1054.17,-685.3],[1021.88,-606.47]]},{name:'Raiņa un Parka iela',laps:2,via:[[323,-527],[863,-249],[1022,-606],[782,-869],[635,-606]]},{name:'Lielais centra loks',laps:2,via:[[-184,-857],[168,-779],[635,-606],[863,-249],[323,-527]]}]}
 EXTRA.plans.lideris=[{name:'Brīvs ceļš pa pilsētu',duel:[80,-812.4,1.938]},{name:'Līdera duelis 1',there:true,duel:[306,-726.5,-1.224]},{name:'Andas duelis',there:true,duel:[11.9,146.7,-1.376]}];EXTRA.plans.starti=[];
 const MILE=402,FIELD=EXTRA.field,LAP=EXTRA.ligo;
-const blank=()=>({rev:false,via:[],skip:0,len:0,radars:[],items:[],night:false,way:[],closed:false,time:90,boss:'Vienalga',laps:3,joker:0,finds:[],fest:false,duel:null,city:false,other:null}); // len 0: as far as the road goes
+const blank=()=>({rev:false,via:[],skip:0,len:0,radars:[],items:[],night:false,way:[],closed:false,time:90,boss:'Vienalga',laps:3,joker:0,finds:[],fest:false,duel:null,city:false,other:null,gates:null}); // len 0: as far as the road goes, gates: those put by hand {m,p}, or null when they place themselves
 let S=blank(),tool='way',past=[],next=[],view={x:250,z:-100,s:.25},stroke=null,W=1,H=1,R=null;
 const c=$('map').getContext('2d'),g=$('graph').getContext('2d');
 
@@ -376,15 +378,43 @@ function work(quick){
  S.skip=clamp(Math.round(S.skip/STEP)*STEP,0,(n-1-OUT/STEP-GRID-50)*STEP);
  R.first=S.skip/STEP+GRID;R.end=n-1-OUT/STEP;R.last=S.len?clamp(R.first+Math.round(S.len/STEP),R.first+50,R.end):R.end;
  // Radars stay where they stand on the ground when the road before them changes.
- S.radars=S.radars.filter(r=>{const old=R.first+Math.round(r.m/STEP);let best=1e9,at=-1;for(let i=R.first+5;i<=R.last;i++){const d=hyp(t.all[i],r.p)+Math.abs(i-old)*.004;if(d<best){best=d;at=i}}if(at<0||hyp(t.all[at],r.p)>12)return !!quick;r.m=(at-R.first)*STEP;return true}).sort((a,b)=>a.m-b.m);
+ const stay=l=>l.filter(r=>{const old=R.first+Math.round(r.m/STEP);let best=1e9,at=-1;for(let i=R.first+5;i<=R.last;i++){const d=hyp(t.all[i],r.p)+Math.abs(i-old)*.004;if(d<best){best=d;at=i}}if(at<0||hyp(t.all[at],r.p)>12)return !!quick;r.m=(at-R.first)*STEP;return true}).sort((a,b)=>a.m-b.m);
+ S.radars=stay(S.radars);if(S.gates)S.gates=stay(S.gates);
  R.v=speeds(t.all,R.first,R.last,t.rough);R.loose=Math.round(100*t.rough.slice(R.first,R.last).filter(Boolean).length/(R.last-R.first));for(let i=R.first+1;i<=R.last;i++)R.time+=STEP*3.6/Math.max(5,(R.v[i]+R.v[i-1])/2);
  if(laps()||turns())R.lap=circle();if(fest()&&!quick)R.shut=shut();
- if(laps()){const n=Math.max(4,Math.round((R.last-R.first)*STEP/180));R.gates=Array.from({length:n},(_,k)=>Math.round(R.first+(R.last-R.first)*(k+1)/n))}
+ R.gates=flagged()?S.gates?byHand():byRule():[];
  if(mode==='drags')strip(t);
  if(quick)return;
  for(let i=R.first;i<=R.last;i+=2){let q=99;for(const w of S.items){const s=shape(w);if(hyp(s[0],t.all[i])>400)continue;for(let k=1;k<s.length&&q>2.3;k++)q=Math.min(q,seg(t.all[i],s[k-1],s[k]))}if(q<2.3)R.tight.push(t.all[i])}
  S.radars.forEach((r,i)=>{if(i&&r.m-S.radars[i-1].m<240)R.near.push(i)});
 }
+const APART=15,CLEAR=9; // points between two gates put by hand, and points of straight road that a gate wants before and behind it
+const radarSpots=()=>S.radars.map(r=>R.first+Math.round(r.m/STEP));
+/** The gates as lay() in src/routes.js places them: every 180 m, at the radars and never in a bend. The last one is the finish, or the line of the lap. */
+function byRule(){
+ const A=R.all,{first,last}=R,round=mode==='aplis'||mode==='izkrisana',n=Math.max(round?1:4,Math.round((last-first)*STEP/180)),at=Array.from({length:n},(_,k)=>Math.round(first+(last-first)*(k+1)/n)),radars=radarSpots();
+ for(const i of radars)at[at.reduce((b,g,k)=>k<n-1&&Math.abs(g-i)<Math.abs(at[b]-i)?k:b,0)]=i;
+ const way=i=>{const a=A[Math.max(0,i-2)],b=A[Math.min(A.length-1,i+2)];return Math.atan2(b[0]-a[0],a[1]-b[1])},to=round?A.length-1:last;
+ const bent=i=>{for(let j=Math.max(first,i-CLEAR);j<=Math.min(to,i+CLEAR);j++){const d=way(j)-way(i);if(Math.abs(Math.atan2(Math.sin(d),Math.cos(d)))>.35)return true}return false};
+ at.forEach((i,k)=>{if(k===n-1||radars.includes(i)||!bent(i))return;for(let j=1;j<=2*CLEAR;j++)for(const q of [i+j,i-j])if(q>(at[k-1]??first)+CLEAR&&q<at[k+1]-CLEAR&&!bent(q)){at[k]=q;return}});
+ return at}
+/** Those put by hand, with one at every radar and at the finish. What came too close to another when the road changed is left out. */
+function byHand(){
+ const at=radarSpots();for(const g of S.gates){const i=R.first+Math.round(g.m/STEP);if(i>=R.first+APART&&i<=R.last-APART&&at.every(q=>Math.abs(q-i)>=APART))at.push(i)}
+ return [...at.sort((a,b)=>a-b).filter(i=>i<R.last),R.last]}
+/** From now on the gates are put by hand, beginning with those that are there. */
+function own(){if(!S.gates){const radars=radarSpots();S.gates=R.gates.slice(0,-1).filter(i=>!radars.includes(i)).map(i=>place(i))}}
+/** The gates that count too soon, as numbers: the road passes the place once before. The game takes the next gate wherever the car crosses its line, see tracker() in src/rivals.js. */
+const early=()=>R.gates.flatMap((i,k)=>{const [x,z,half]=R.all[i],a=R.all[i-2],b=R.all[Math.min(R.all.length-1,i+2)],l=hyp(a,b)||1,u=(b[0]-a[0])/l,v=(b[1]-a[1])/l;
+ for(let j=k?R.gates[k-1]+1:R.first;j<i-APART;j++){const p=R.all[j][0]-x,q=R.all[j][1]-z,on=p*u+q*v;if(on>=0&&on<14&&Math.abs(p*v-q*u)<half+10)return [k]}return []});
+/** The gate under the finger: its place in R.gates, or -1. */
+const flagAt=q=>{let best=reach(),k=-1;if(R.ok&&flagged())R.gates.slice(0,-1).forEach((i,n)=>{const d=hyp(R.all[i],q);if(d<best){best=d;k=n}});return k};
+/** A new gate on the road at q. Where the road passes twice it goes to the pass with more room. `not`: a gate whose own pass does not count. */
+function plant(q,not=-1){
+ const max=Math.max(10,reach()*1.5),runs=[];let run=null;
+ for(let i=R.first;i<=R.last;i++){const d=hyp(R.all[i],q);if(d>max){run=null;continue}if(!run)runs.push(run={a:i,d:Infinity});run.b=i;if(d<run.d){run.d=d;run.i=i}}
+ const near=Math.min(...runs.map(r=>r.d)),room=i=>Math.min(i-R.first,...R.gates.map(g=>Math.abs(g-i))),free=runs.filter(r=>r.d<near+6&&room(r.i)>=APART&&!(not>=r.a&&not<=r.b)).sort((a,b)=>room(b.i)-room(a.i));
+ if(!free.length)return runs.length?0:-1;own();S.gates.push(place(free[0].i));return 1}
 /** Every stretch of street that leads on without turning round, as roam.js in the game has them: the leader never meets a dead end. */
 let NET=null;
 function net(){if(NET)return NET;let all=nodes.flatMap(a=>a.to.filter(t=>!t[3]).map(([b,,w])=>({a,b,half:w/2,dir:Math.atan2(b.p[0]-a.p[0],a.p[1]-b.p[1])})));
@@ -465,6 +495,7 @@ function check(){work();
  sync();if(!road())return told();
  const len=(R.last-R.first)*STEP,fast=S.radars.filter(r=>r.k==='T').length,bend=S.radars.length-fast,sum=Math.round(S.radars.reduce((s,r)=>s+speedAt(r)*(r.k==='L'?1.25:1),0)),bad=[];
  if(R.broken>=0)bad.push('līdz '+(R.broken+1)+'. punktam ceļa nav, pārbīdi to');if(R.tight.length)bad.push('barjera uz ceļa');if(R.near.length)bad.push(R.near.length===1?'divi radari ir tuvāk par 240 m':'vairāki radari ir tuvāk par 240 m');
+ if(R.ok&&S.gates){const n=early(),end=R.gates.length-1,no=n.filter(k=>k<end).map(k=>k+1+'.');if(no.length)bad.push('trase gar '+no.join(', ')+' kontrolpunktu iet jau agrāk, pieliec pirms tā vēl vienu');if(n.includes(end))bad.push('trase gar finišu iet jau agrāk, pieliec vēl kādu kontrolpunktu')}
  if(mode==='drags'&&R.ok){const {room,bend,wide}=R.strip;if(len<MILE)bad.push('iela par īsu, vajag 402 m un vēl vietu bremzēšanai');if(bend>2.5)bad.push('ceļš nav taisns');if(wide<7)bad.push('iela ir par šauru diviem auto');if(len>=MILE&&room<100)bad.push('aiz finiša maz vietas bremzēšanai')}
  if(mode==='izkrisana'&&R.ok){if(R.lap!=='yes')bad.push(R.lap==='back'?'finišā ceļš atgriežas no otras puses':'aplis nav noslēgts');else if(len<600)bad.push('īss aplis, četriem auto vajag vismaz 600 m')}
  if(mode==='sprints'&&R.ok){if(R.lap==='yes')bad.push('starts un finišs ir vienā vietā, tam ir režīms Apļi');else if(len<1000)bad.push('īsa trase, sprintam vajag vismaz 1 km')}
@@ -472,6 +503,7 @@ function check(){work();
  const km=m=>(m/1000).toFixed(2).replace('.',','),clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
  const min=Math.floor(R.time/60),sec=String(Math.floor(R.time%60)).padStart(2,'0');
  $('state').innerHTML=!R.ok?'<b>Trases vēl nav</b> <span>'+(mode==='drags'?S.via.length===1?'tagad pieskaries tajā pašā ielā uz to pusi, kur jābrauc':S.via.length?'te nav vietas 402 metriem, pamēģini citur':'pieskaries ielai, kur jāstartē':S.via.length?'pagarini to, jābūt vismaz 300 m':'pieskaries ielai, kur jāsākas')+'</span>'+(bad.length?' <span class="bad">'+bad.join(', ')+'</span>':''):mode==='drags'?'<b>'+len+' m</b> <span>finišā ap '+Math.round(R.v[R.last])+' km/h · bremzēšanai '+(R.strip.room>=MILE?'402 m vai vairāk':R.strip.room+' m')+'</span>'+(bad.length?' <span class="bad">'+bad.join(', ')+'</span>':''):mode==='izkrisana'?'<b>'+(len/1000).toFixed(2).replace('.',',')+' km</b> <span>'+(R.lap==='yes'?'aplis · '+ROUNDS+' apļi kopā '+(len*ROUNDS/1000).toFixed(1).replace('.',',')+' km, ap '+Math.floor(R.time*ROUNDS/60)+':'+String(Math.floor(R.time*ROUNDS%60)).padStart(2,'0')+' min · braucēji 4 → 3 → 2 → uzvarētājs':'')+'</span>'+(bad.length?' <span class="bad">'+bad.join(', ')+'</span>':''):mode==='aplis'?'<b>'+km(len)+' km</b> <span>'+(R.lap==='yes'?'aplis, ap '+clock(R.time)+' min · '+S.laps+' apļi kopā '+km(len*S.laps)+' km, ap '+clock(R.time*S.laps)+' min · karogu pāri aplī: '+R.gates.length:'')+'</span>'+(bad.length?' <span class="bad">'+bad.join(', ')+'</span>':''):mode==='sprints'?'<b>'+km(len)+' km</b> <span>no starta līdz finišam ap '+min+':'+sec+' min · karogu pāri: '+R.gates.length+'</span>'+(bad.length?' <span class="bad">'+bad.join(', ')+'</span>':''):'<b>'+(len/1000).toFixed(2).replace('.',',')+' km</b> <span>ap '+min+':'+sec+' min · radari: '+fast+' taisnēs, '+bend+' pēc līkumiem · labam braucējam ap '+sum+' punktiem</span>'+(bad.length?' <span class="bad">'+bad.join(', ')+'</span>':'');
+ if(R.ok&&S.gates)$('state').insertAdjacentHTML('beforeend',' <span>· kontrolpunkti salikti ar roku: '+(R.gates.length-1)+'</span>');
  if(R.ok&&R.loose)$('state').insertAdjacentHTML('beforeend',' <span>· grants '+R.loose+' %</span>');
  if(fest()&&R.ok){const n=R.shut?.length||0;$('state').insertAdjacentHTML('beforeend',' <span>· Ikara svētki: '+(rounds()>1&&mode!=='aplis'?S.laps+' apļi kopā '+(len*S.laps/1000).toFixed(1).replace('.',',')+' km, ':'')+(n===1?'1 sāniela':n+' sānielas')+' ciet ar riepām'+(turns()&&mode!=='aplis'&&R.lap!=='yes'?', viens brauciens bez apļiem':'')+'</span>')}
  $('flip').setAttribute('aria-pressed',!!S.rev);$('undo').disabled=!past.length;$('redo').disabled=!next.length;$('flip').disabled=S.via.length<2;$('auto').disabled=$('copy').disabled=!R.ok;$('join').disabled=S.via.length<3||R.lap==='yes';if((mode==='izkrisana'||mode==='aplis')&&R.lap!=='yes')$('copy').disabled=true;save()}
@@ -497,7 +529,7 @@ let sited=null;
 /** The map and the tools of the place where the drift is: also after a step back or a code that was put in. */
 function site(){const now=mode==='drifts'?town()?'city':'field':'';$('site').value=S.city?'1':'';if(now===sited)return;sited=now;if(!now)return;
  LOOK=town()?TOWN:STRIP;$('go').hidden=!town();$('tools').innerHTML=tools().map(([k,n])=>'<button data-t="'+k+'">'+n+'</button>').join('');stroke=null;pick(tools()[0][0]);measure();fit()}
-function sync(){site();
+function sync(){site();$('byself').hidden=!(flagged()&&S.gates);
  const f=fest();$('fest').hidden=!road();$('fest').setAttribute('aria-pressed',f);$('when').hidden=f||!$('when').dataset.m.split(' ').includes(mode);$('rounds').hidden=mode!=='ligo'&&!(turns()&&R.lap==='yes');$('join').hidden=mode!=='izkrisana'&&!turns();$('night').value=S.night?'1':'';$('laps').options[0].disabled=mode==='aplis';if(mode==='aplis')S.laps=Math.max(2,S.laps);$('laps').value=S.laps;$('joker').value=S.joker;$('time').value=S.time;$('boss').value=S.boss;$('who').hidden=mode!=='drifts'||!!cur}
 /** Every mode keeps its own drawing, name, view and steps back. */
 const store={},park=()=>{if(cur)return parkRace();store[mode]={S,name:$('name').value,view,past,next}};
@@ -550,7 +582,8 @@ function draw(){
  for(const q of [...R?.tight||[],...town()&&R?.off||[]])dot(X(q[0]),Y(q[1]),4,'#ff1f10','#fff',1);
  if((tool==='way'||tool==='erase')&&mode!=='drags')S.via.forEach(p=>{const q=spot(p).p;dot(X(q[0]),Y(q[1]),6.5,'#fff','#2fa8ff',3)});
  if(R?.ok&&!stroke?.preview){
-  const s=R.all[R.first],f=R.all[R.last];if(laps())for(const i of R.gates){const a=R.all[i-1],b=R.all[i+1]||a,l=hyp(a,b)||1,h=Math.max(R.all[i][2],9/view.s),nx=-(b[1]-a[1])/l*h,nz=(b[0]-a[0])/l*h;for(const e of [1,-1])dot(X(R.all[i][0]+nx*e),Y(R.all[i][1]+nz*e),4,'#fff','#d3261b',2)}
+  const s=R.all[R.first],f=R.all[R.last];for(const i of R.gates){const a=R.all[i-1],b=R.all[i+1]||a,l=hyp(a,b)||1,h=Math.max(R.all[i][2],9/view.s),nx=-(b[1]-a[1])/l*h,nz=(b[0]-a[0])/l*h;for(const e of [1,-1])dot(X(R.all[i][0]+nx*e),Y(R.all[i][1]+nz*e),4,'#fff','#d3261b',2)}
+  if(tool==='flag'||tool==='erase'){const radars=radarSpots();R.gates.slice(0,-1).forEach((i,k)=>{if(radars.includes(i))return;const x=X(R.all[i][0]),y=Y(R.all[i][1]);dot(x,y,11,'#d3261b','#fff',2.5);c.fillStyle='#fff';c.fillText(k+1,x,y+1)})}
   if(laps()&&hyp(s,f)*view.s<50)label('Starts un finišs',X(s[0]),Y(s[1]),'#fff','#1d7a35');else{label('Starts',X(s[0]),Y(s[1]),'#fff','#1d7a35');label('Finišs',X(f[0]),Y(f[1]),'#fff','#d3261b')}
   S.radars.forEach((r,i)=>{const p=R.all[R.first+r.m/STEP],x=X(p[0]),y=Y(p[1]);dot(x,y,13,COL[r.k],R.near.includes(i)?'#ff1f10':'#17191a',3);c.fillStyle='#17191a';c.fillText(i+1,x,y+1);if(view.s>.32)label(speedAt(r)+' km/h',x,y+27)});
  }else if(S.via.length===1){const q=spot(S.via[0]).p;label('Starts',X(q[0]),Y(q[1])-20,'#fff','#1d7a35')}
@@ -650,6 +683,7 @@ const findAt=q=>{let best=reach()*.8,k=-1;S.finds.forEach((p,i)=>{const d=hyp(p,
 function grab(q){
  if(tool==='street')return {what:'new'}; if(tool==='look')return {what:'new'};if(tool==='start')return {what:S.duel&&Math.min(hyp(S.duel,q),hyp(front(S.duel),q))<Math.max(8,reach())?'duel':'new'};
  if(tool==='find'){const k=findAt(q);return k<0?{what:'new'}:{what:'find',k}}
+ if(tool==='flag'){const k=flagAt(q);if(k<0)return {what:'new'};const i=R.gates[k],radar=radarSpots().includes(i);return {what:'flag',i,radar,from:(R.gates[k-1]??R.first)+APART,to:R.gates[k+1]-APART}}
  if(tool==='T'||tool==='L'){const k=radarAt(q);if(k>=0)return {what:'radar',r:S.radars[k],moved:false};return {what:'new'}}
  if(R.ok){for(const [k,i] of [[S.via.length-1,R.last],[0,R.first]])if(hyp(R.all[i],q)<reach()*1.1)return {what:'via',k,end:true}}
  if(mode==='drags')return {what:'add',k:S.via.length};
@@ -660,11 +694,12 @@ function hold(q){ // while the finger moves
  const h=stroke.hold,base=JSON.parse(stroke.was);
  if(h.what==='radar'){const i=onRoad(q,Infinity,R.first+5);Object.assign(h.r,place(i,h.r.k));return check()}
  if(h.what==='new')return;
+ if(h.what==='flag'){if(h.radar||h.to<h.from)return;own();h.g??=S.gates.find(g=>g.m===(h.i-R.first)*STEP);const i=onRoad(q,Infinity,h.from,h.to);if(h.g&&i>=0)Object.assign(h.g,place(i));return check()}
  if(h.what==='duel'){put(q,base.duel[2]);return check()}
  if(h.what==='find'){S.finds[h.k]=round([q])[0];return check()}
  const p=spot(q).p;
  if(h.what==='via'){S.via=base.via;const n=S.via.length-1,ring=(mode==='izkrisana'||turns())&&n>1&&hyp(S.via[0],S.via[n])<3;S.via[h.k]=p;if(ring&&(!h.k||h.k===n))S.via[h.k?0:n]=p.slice()}else if(h.what==='mid'){S.via=base.via;S.via.splice(h.k,0,p)}else{S.via=[...base.via,p]}
- S.radars=base.radars;ends();work(true)}
+ S.radars=base.radars;S.gates=base.gates;ends();work(true)}
 
 function drop(q,moved){
  const h=stroke.hold,was=stroke.was;
@@ -672,6 +707,10 @@ function drop(q,moved){
  if(tool==='look'){const x=(q[0]-view.x)*view.s+W/2,y=(q[1]-view.z)*view.s+H/2;let best=30,s=null;for(const o of R.signs||[]){const d=Math.hypot(o.x-x,o.y-y);if(d<best){best=d;s=o.s}}chosen=s;return check()}
  if(tool==='start'){if(h.what==='new'){const r=put(q);hint(r.away>Math.max(12,16/view.s)?'Te duelis sākties nevar: vajag asfaltētu ielu bez strupceļa. Starts ir uz tuvākās derīgās.':'')}return noted(was)}
  if(tool==='find'){if(h.what==='new')S.finds.push(round([q])[0]);hint(h.what==='find'&&!moved?'Te jau ir '+(h.k+1)+'. punkts. Pietuvini karti, lai blakus noliktu vēl vienu.':'');return noted(was)}
+ if(tool==='flag'){
+  if(moved)hint(h.radar?'Te ir radars, un tam kontrolpunkts ir vienmēr. Pārbīdi pašu radaru.':h.to<h.from?'Te nav vietas: blakus kontrolpunkti ir par tuvu.':'');
+  else if(!R.ok)hint('Vispirms uzzīmē trasi.');else{const n=plant(q,h.what==='flag'?h.i:-1);hint(n>0?'Kontrolpunkts pielikts. Ja trase te iet divreiz, pieskaries vēlreiz, un tas būs arī otrajai reizei.':h.what==='flag'?'Velc, lai šo kontrolpunktu pārbīdītu. Ar “Dzēst” to noņem.':n<0?'Pieskaries tuvāk trasei.':'Te nevar: līdz citam kontrolpunktam, startam un finišam vajag vismaz '+APART*STEP+' m.')}
+  return noted(was)}
  if(h.what==='new'){const i=R.ok?onRoad(q,reach()*1.5,R.first+5):-1;if(i>=0)S.radars.push(place(i,tool));return noted(was)}
  if(h.what==='radar'&&!moved){h.r.k=tool;return noted(was)}
  if(h.what!=='radar'&&!moved){ // a tap always carries the way on, also where it already runs
@@ -689,6 +728,7 @@ function erase(q){
  if(!road())return rub(q);
  if(mode==='drags'&&R.ok&&hyp(R.all[R.first],q)<reach()){if(!stroke.gone){S.via=[];stroke.gone=true}check();return draw()}
  const k=radarAt(q);if(k>=0){if(!stroke.gone){S.radars.splice(k,1);stroke.gone=true}check();return draw()}
+ const f=flagAt(q),w=viaAt(q);if(f>=0&&!stroke.gone&&(w<0||hyp(R.all[R.gates[f]],q)<hyp(spot(S.via[w]).p,q))){own();const m=(R.gates[f]-R.first)*STEP;S.gates=S.gates.filter(g=>g.m!==m);stroke.gone=true;check();return draw()}
  const T=Math.max(2,11/view.s),hits=p=>p.some((a,i)=>i&&seg(q,p[i-1],a)<T),n=S.items.length;
  S.items=S.items.filter(i=>i.k==='o'?hyp(q,i.p[0])>T+i.r:!hits(i.p));
  if(S.items.length===n&&!stroke.gone){const v=viaAt(q);if(v>=0){S.via.splice(v,1);ends();stroke.gone=true}}
@@ -715,7 +755,7 @@ m.onpointerdown=e=>{m.setPointerCapture(e.pointerId);fingers.set(e.pointerId,e);
  if(fingers.size===2){if(stroke?.was&&copyOf()!==stroke.was){S=JSON.parse(stroke.was);check()}stroke=null;pinch=spreadOf();draw();return}
  if(fingers.size>2)return;const q=at(e),pan=tool==='pan'||space||e.button===1||e.button===2;if(e.button===1)e.preventDefault();if(pan)m.style.cursor='grabbing';
  stroke={pan,p:[q],e,x:e.clientX,y:e.clientY,moved:false,was:copyOf()};
- if(!pan&&tool==='erase')erase(q);else if(!pan&&(tool==='way'||tool==='street'||tool==='T'||tool==='L'||tool==='find'||tool==='start'||tool==='look'))stroke.hold=grab(q)};
+ if(!pan&&tool==='erase')erase(q);else if(!pan&&(tool==='way'||tool==='street'||tool==='T'||tool==='L'||tool==='flag'||tool==='find'||tool==='start'||tool==='look'))stroke.hold=grab(q)};
 m.onpointermove=e=>{if(!fingers.has(e.pointerId))return;fingers.set(e.pointerId,e);
  if(pinch&&fingers.size===2){const n=spreadOf();view.x-=(n.x-pinch.x)/view.s;view.z-=(n.y-pinch.y)/view.s;zoom(n.d/pinch.d,n.x,n.y);pinch=n;return}
  if(!stroke)return;
@@ -763,14 +803,15 @@ const body=()=>{
  if(mode==='drifts')return [...top,'Boss: '+(cur?.boss.name||S.boss),'Laiks: '+S.time+' s',when,'Garums: '+Math.round(R.len)+' m, '+(S.closed?'noslēgta':'nav noslēgta'),'C '+words(over(S.way)),...things(over)].join('\n');
  if(mode==='ligo')return [...top,'Garums: '+Math.round(R.len)+' m',...back,'Apļi: '+S.laps,'Ārējais loks: '+$('joker').selectedOptions[0].text,...things(same)].join('\n');
  const o=forGame(R.list,R.far,R.first,R.last),len=(R.last-R.first)*STEP;
- return [...top,'Garums: '+len+' m'+(mode==='izkrisana'||mode==='aplis'?' viens aplis':''),...(mode==='izkrisana'?['Braucēji: '+FOUR,'Apļi: '+ROUNDS]:[]),...(rounds()>1?['Apļi: '+S.laps]:[]),...back,...(roughRoad()?['Segums: grants '+R.loose+' %']:[]),...(laned()?['Šauras ielas: jā']:[]),...(mode==='radari'&&!fest()?[]:[when]),'V '+words(o.via),'S '+o.skip,'G '+len,...(mode==='radari'?['T '+meters('T'),'L '+meters('L')]:[]),...things(same)].join('\n')};
+ return [...top,'Garums: '+len+' m'+(mode==='izkrisana'||mode==='aplis'?' viens aplis':''),...(mode==='izkrisana'?['Braucēji: '+FOUR,'Apļi: '+ROUNDS]:[]),...(rounds()>1?['Apļi: '+S.laps]:[]),...back,...(roughRoad()?['Segums: grants '+R.loose+' %']:[]),...(laned()?['Šauras ielas: jā']:[]),...(mode==='radari'&&!fest()?[]:[when]),'V '+words(o.via),'S '+o.skip,'G '+len,...(S.gates?['Kontrolpunkti: salikti ar roku, '+(R.gates.length-1)+(mode==='aplis'||mode==='izkrisana'?' aplī':'')+' un vēl finišs','K '+(R.gates.slice(0,-1).map(i=>(i-R.first)*STEP).join(' ')||'-')]:[]),...(mode==='radari'?['T '+meters('T'),'L '+meters('L')]:[]),...things(same)].join('\n')};
 /** Puts a road into S exactly as the game would drive it. */
-function lay(via,skip,len,radars=[]){
+function lay(via,skip,len,radars=[],gates=null){
  const p=fromGame({via,skip,len});if(p){S.via=p.map(round2);ends();if(len&&mode!=='drags')S.len=len}else{S.via=via;S.skip=skip;S.len=len}
- work();if(R.ok)S.radars=radars.filter(([x])=>x>0&&x<=(R.last-R.first)*STEP).map(([x,k])=>place(R.first+Math.round(x/STEP),k))}
+ work();if(R.ok)S.radars=radars.filter(([x])=>x>0&&x<=(R.last-R.first)*STEP).map(([x,k])=>place(R.first+Math.round(x/STEP),k));
+ if(R.ok&&gates&&flagged()){S.gates=gates.filter(m=>m>0&&m<(R.last-R.first)*STEP&&!S.radars.some(r=>r.m===m)).map(m=>place(R.first+Math.round(m/STEP)));work()}}
 function read(s){const n=blank(),pts=l=>l.trim().split(/\s+/).map(a=>a.split(',').map(Number)).filter(a=>a.length===2&&a.every(Number.isFinite)),ms=[],line=k=>s.match(new RegExp('^\\s*'+k+': *(.*)','m'))?.[1].trim();
  let m=Object.keys(MODES).find(k=>s.includes(MODES[k].head));
- for(const l of s.split('\n').map(l=>l.trim())){let k;if(/^V /.test(l))n.via=pts(l.slice(2));else if(/^P /.test(l))n.finds=pts(l.slice(2));else if(/^D /.test(l)){const d=l.slice(2).split(',').map(Number);if(d.length===3&&d.every(Number.isFinite))n.duel=d}else if(/^C /.test(l))n.way=over(pts(l.slice(2)));else if(/^S \d/.test(l))n.skip=+l.slice(2)||0;else if(/^G \d/.test(l))n.len=+l.slice(2)||0;else if(k=l.match(/^([TL]) (.+)/))for(const x of k[2].split(/\s+/).map(Number))Number.isFinite(x)&&ms.push([x,k[1]]);
+ for(const l of s.split('\n').map(l=>l.trim())){let k;if(/^V /.test(l))n.via=pts(l.slice(2));else if(/^P /.test(l))n.finds=pts(l.slice(2));else if(/^D /.test(l)){const d=l.slice(2).split(',').map(Number);if(d.length===3&&d.every(Number.isFinite))n.duel=d}else if(/^C /.test(l))n.way=over(pts(l.slice(2)));else if(/^S \d/.test(l))n.skip=+l.slice(2)||0;else if(/^G \d/.test(l))n.len=+l.slice(2)||0;else if(/^K [-\d]/.test(l))n.gates=l.slice(2).split(/\s+/).map(Number).filter(Number.isFinite);else if(k=l.match(/^([TL]) (.+)/))for(const x of k[2].split(/\s+/).map(Number))Number.isFinite(x)&&ms.push([x,k[1]]);
   else if(k=l.match(/^([BR]) (.*)/)){const p=pts(k[2]);if(p.length>1)n.items.push({k:k[1].toLowerCase(),p})}else if(k=l.match(/^O([\d.]+) (.*)/)){const p=pts(k[2]);if(p.length)n.items.push({k:'o',p:[p[0]],r:+k[1]||1.6})}}
  if(!m&&s.includes('SACĪKSTES TRASE 1'))m=/^\s*Apļi:/m.test(s)?'aplis':'sprints'; // written before the two were told apart
  m??=n.duel?'lideris':n.via.length?ms.length||!road()?'radari':mode:n.way.length?'drifts':null;if(!m||m==='starti'||(m==='lideris'?!n.duel:MODES[m].finds?!n.finds.length:m==='drifts'?n.way.length<2:m!=='ligo'&&n.via.length<2))return false;
@@ -780,7 +821,7 @@ function read(s){const n=blank(),pts=l=>l.trim().split(/\s+/).map(a=>a.split(','
  // With a race of a boss chosen the code goes into that one, wherever it comes from. Otherwise it goes back to where it was.
  const mine=RACES.find(r=>title(r)===line('Sarakstā')),here=cur&&!MODES[m].finds,foreign=here&&mine&&mine!==cur;if(mine&&!cur)enter(mine);if(foreign)n.night=S.night;
  into(m);const name=line('Nosaukums');if(name&&name!=='bez nosaukuma'&&!foreign)$('name').value=name.slice(0,40);
- change(()=>{S=n;if(road())lay(n.via,n.skip,n.len,m==='radari'?ms:[]);else work()});if(cur){others=around2(cur);check();listing()}fit();if(foreign)hint('“'+(name||mine.n)+'” ceļš tagad ir šajā sacīkstē. Ja vajag otrādi, spied “Pretēji”.');return true}
+ change(()=>{const {gates}=n;S=n;S.gates=null;if(road())lay(n.via,n.skip,n.len,m==='radari'?ms:[],gates);else work()});if(cur){others=around2(cur);check();listing()}fit();if(foreign)hint('“'+(name||mine.n)+'” ceļš tagad ir šajā sacīkstē. Ja vajag otrādi, spied “Pretēji”.');return true}
 function show(title,say,value,use){$('boxTitle').textContent=title;$('boxText').textContent=say;$('code').value=value;$('code').readOnly=!use;$('use').hidden=$('useBack').hidden=!use;$('box').showModal();if(value)$('code').select()}
 $('copy').onclick=async()=>{let ok=true;try{await navigator.clipboard.writeText(text())}catch{ok=false}show(ok?finds()?'Punkti nokopēti':duel()?'Starts nokopēts':'Trase nokopēta':'Nokopē šo tekstu',ok?'Ielīmē kodu čatā Claude.':'Iezīmē visu, nokopē un ielīmē čatā Claude.',text())};
 $('load').onclick=()=>show('Ielikt kodu','Ielīmē te agrāk nokopētu trasi vai punktus, lai turpinātu zīmēt.','',true);
@@ -795,11 +836,11 @@ let moved=[0,0],pair=null;
 function reverse(){
  moved=[0,0];
  work();if(!R.ok){S.via.reverse();S.rev=!S.rev;ends();return 0}
- const A=R.all,a=R.first,b=R.last,old=S.radars.map(r=>({...r})),len=(b-a)*STEP,P=A[a].slice(0,2),Q=A[b].slice(0,2),keep=S.via.map((p,k)=>[R.marks[k],p]).filter(([i])=>i>a+3&&i<b-3).sort((x,y)=>y[0]-x[0]).map(x=>x[1]);
+ const A=R.all,a=R.first,b=R.last,old=S.radars.map(r=>({...r})),flags=S.gates?.map(r=>({...r})),len=(b-a)*STEP,P=A[a].slice(0,2),Q=A[b].slice(0,2),keep=S.via.map((p,k)=>[R.marks[k],p]).filter(([i])=>i>a+3&&i<b-3).sort((x,y)=>y[0]-x[0]).map(x=>x[1]);
  let i=0,j=R.list.length-1;while(i+1<j&&R.far[i+1]<=a*STEP)i++;while(j-1>i&&R.far[j-1]>=b*STEP)j--;
  const back=backwards(R.list.slice(i,j+1)),via=back&&pointsFor(back.list,Q,P,keep);if(!via)return -1;
- S.via=via.map(q=>[Math.round(q[0]*100)/100,Math.round(q[1]*100)/100]);S.rev=!S.rev;ends();S.radars=[];work();const now=(R.last-R.first)*STEP;
- S.radars=old.map(r=>({...r,m:clamp(Math.round((now-r.m*now/len)/STEP)*STEP,10,now)}));work();
+ S.via=via.map(q=>[Math.round(q[0]*100)/100,Math.round(q[1]*100)/100]);S.rev=!S.rev;ends();S.radars=[];S.gates=null;work();const now=(R.last-R.first)*STEP;
+ const turn=l=>l.map(r=>({...r,m:clamp(Math.round((now-r.m*now/len)/STEP)*STEP,10,now)}));S.radars=turn(old);if(flags)S.gates=turn(flags);work();
  moved=[hyp(R.all[R.first],Q),hyp(R.all[R.last],P)];return back.miss}
 $('flip').onclick=()=>{const copyNow=copyOf();
  if(mode==='drifts')return change(()=>{S.way=S.closed?[S.way[0],...S.way.slice(1).reverse()]:[...S.way].reverse();S.rev=!S.rev});
@@ -811,6 +852,7 @@ $('flip').onclick=()=>{const copyNow=copyOf();
  const n=S.radars.length,miss=reverse();if(miss<0){S=JSON.parse(was);check();draw();return hint('Šo trasi pretēji salikt nevar, parasti vienvirziena ielas vai apļa dēļ. Pārbīdi startu vai finišu un mēģini vēlreiz.')}
  noted(was);pair={now:copyOf(),was};const lost=n-S.radars.length;hint((S.rev?'Tagad jābrauc pretējā virzienā: starts ir finiša vietā.':'Atkal sākotnējais virziens.')+(miss?' Apļos un vienvirziena posmos ceļš iet pa otru pusi ('+miss+' m).':'')+(moved[1]>6?' Finišs ir '+Math.round(moved[1])+' m agrāk, jo aiz tā vajag vietu bremzēšanai.':'')+(moved[0]>6?' Starts ir '+Math.round(moved[0])+' m tālāk, jo aiz tā vajag ceļu, kur stāvēt.':'')+(lost?' Pazuda radari, kas tur stāvēja: '+lost+'.':'')+(S.rev&&S.radars.some(r=>r.k==='L')?' Radari, kas bija pēc līkuma, tagad ir pirms tā, pārbaudi tos.':''))};
 $('join').onclick=()=>change(closing);
+$('byself').onclick=()=>{change(()=>{S.gates=null});hint('Kontrolpunkti atkal saliekas paši, ap 180 m viens no otra.')};
 $('fest').onclick=()=>{change(()=>{S.fest=!S.fest;if(S.fest)S.night=false});hint(S.fest?FESTIVE:'')};
 const FESTIVE='Ikara svētki: visas sānielas pie trases pašas aizveras ar riepu barjeru, aiz tās stāv skatītāji. Tos redzi kartē, pietuvinot arī cilvēkus. Svētki notiek tikai dienā.';
 $('auto').onclick=()=>change(auto);$('count').onchange=$('share').onchange=()=>R.ok?change(auto):check();
@@ -821,7 +863,7 @@ $('in').onclick=()=>zoom(1.5);$('out').onclick=()=>zoom(1/1.5);$('all').onclick=
 for(const [id,to] of [['night',v=>!!v],['laps',Number],['joker',Number],['time',Number],['boss',v=>v]])$(id).onchange=e=>change(()=>{S[id]=to(e.target.value)});
 /** What a mode can start from: its races that are in the game already. */
 const samples=()=>mode==='drifts'?EXTRA.drifts:EXTRA.plans[mode]||[];
-function sample(k){const on=S.fest;S=blank();S.fest=on;const o=samples()[k];if(!o)return;if(mode==='drifts')Object.assign(S,JSON.parse(JSON.stringify({way:o.way,closed:o.closed,city:!!o.city,items:o.items,time:o.time})));else if(duel())S.duel=o.duel.slice();else if(mode==='izkrisana'||mode==='aplis'){S.via=o.via.map(p=>p.slice());if(o.laps)S.laps=o.laps;ends();join()}else{S.night=o.night;lay(o.via,o.skip,o.len,o.radars)}}
+function sample(k){const on=S.fest;S=blank();S.fest=on;const o=samples()[k];if(!o)return;if(mode==='drifts')Object.assign(S,JSON.parse(JSON.stringify({way:o.way,closed:o.closed,city:!!o.city,items:o.items,time:o.time})));else if(duel())S.duel=o.duel.slice();else if(mode==='izkrisana'||mode==='aplis'){S.via=o.via.map(p=>p.slice());if(o.laps)S.laps=o.laps;ends();join()}else{S.night=o.night;lay(o.via,o.skip,o.len,o.radars,o.gates)}}
 function loks(){S=blank();S.via=LOKS.map(p=>p.slice());ends();auto()}
 $('preset').onchange=e=>{const v=e.target.value;e.target.value='';e.target.blur();if(!v)return;
  if(v==='offer'){change(()=>{S=blank();S.finds=OFFER.map(p=>p.slice())});save();fit();return hint(OFFERED)}
@@ -940,8 +982,8 @@ function base(r){
   else if(r.rev&&!mirror())say='“'+b.n+'” pretēji salikt nevar, tāpēc te tā ir sākotnējā virzienā. Uzzīmē šo atsevišķi.';
   else say='Ceļš ir no “'+b.n+'” un mainās tai līdzi, kamēr te neko nemaini.'}
  else if(mode==='ligo'){S=blank();S.joker=r.joker;say='Līgo trase jau ir spēlē, te var mainīt apļus un barjeras.'}
- else if(r.game!==undefined){if(typeof r.game==='number')sample(r.game);else{S=blank();lay(r.game.via,r.game.skip,r.game.len)}say='Šī trase jau ir spēlē.'}
- else{S=blank();if(r.plan?.duel)S.duel=r.plan.duel.slice();else if(r.plan)lay(r.plan.via,r.plan.skip,r.plan.len)} // drawn already, but not in the game yet
+ else if(r.game!==undefined){if(typeof r.game==='number')sample(r.game);else{S=blank();lay(r.game.via,r.game.skip,r.game.len,[],r.game.gates)}say='Šī trase jau ir spēlē.'}
+ else{S=blank();if(r.plan?.duel)S.duel=r.plan.duel.slice();else if(r.plan)lay(r.plan.via,r.plan.skip,r.plan.len,[],r.plan.gates)} // drawn already, but not in the game yet
  S.fest=false;S.night=!!r.night;if(r.laps)S.laps=r.laps;return say+(r.more||'')}
 /** Takes a race of the list onto the map. */
 function enter(r){
@@ -988,7 +1030,7 @@ let before=null; // how the race was in the mode it had last, to come back to it
 function convert(m){
  if(m===mode)return;const from=mode,was={id:cur.id,m:from,S,past,next},back=before?.id===cur.id&&before.m===m&&before.now===copyOf()?before:null;
  work();const line=R.ok?R.all.slice(R.first,R.last+1).map(q=>q.slice(0,2)):from==='drifts'&&S.city&&S.way.length>1?dense(S.closed?[...S.way,S.way[0]]:S.way,STEP):[],
-  round_=line.length>9&&hyp(line[0],line.at(-1))<8,{night,fest,items,via,skip,len,duel:at}=S,streets=road(),name=()=>MODES[m].name;let say='Ceļš palika tas pats.';
+  round_=line.length>9&&hyp(line[0],line.at(-1))<8,{night,fest,items,via,skip,len,gates,duel:at}=S,streets=road(),name=()=>MODES[m].name;let say='Ceļš palika tas pats.';
  recast(m);
  if(back){S=back.S;past=back.past;next=back.next;say='Viss ir tā, kā bija šajā režīmā.'}
  else{
@@ -1001,7 +1043,7 @@ function convert(m){
   else if(at){const f=front(at);S.via=m==='drags'?[at.slice(0,2),round2(f)]:[at.slice(0,2)];ends();say=m==='drags'?'Drags sākas tur, kur bija duelis.':'Starts ir tur, kur bija duelis. Zīmē ceļu tālāk.'}
   else if(m==='drags'){S.items=items;if(line.length>20){S.via=[round2(line[0]),round2(line[14])];ends();say='Drags sākas tajā pašā vietā, bet brauc tikai 402 m taisni.'}else{S.via=via.slice(0,1);say='Pieskaries ielai, uz kuru pusi jābrauc.'}}
   else{S.items=items;S.fest=fest;
-   if(streets&&from!=='drags'){S.via=via;S.skip=skip;S.len=len}
+   if(streets&&from!=='drags'){S.via=via;S.skip=skip;S.len=len;S.gates=gates&&gates.map(g=>({...g}))}
    else if(line.length>1)say=along(line)?'Ceļš iet pa tām pašām ielām, pārbaudi to.':'Daļa ceļa negāja pa ielām, tāpēc tas ir citāds. Pārbaudi to.';
    work();if(m==='radari'&&R.ok){auto();say+=' Radari ir salikti paši, pārbīdi tos.'}
    if((m==='aplis'||m==='izkrisana')&&R.ok&&R.lap!=='yes')say+=' Aplis vēl nav noslēgts: spied “Noslēgt apli”.'}
