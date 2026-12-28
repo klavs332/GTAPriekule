@@ -102,7 +102,7 @@ function* ribbonBits(path){
   const [x,z,m]=path[i],[ax,az]=path[Math.max(0,i-1)],[bx,bz]=path[Math.min(path.length-1,i+1)],n=Math.hypot(bx-ax,bz-az)||1,dx=(bx-ax)/n,dz=(bz-az)/n;
   for(let j=0;j<ACROSS;j++){
    const side=j-1,u=x-dz*side*HALF,v=z+dx*side*HALF,k=i*ACROSS+j;
-   pos[k*3]=u;pos[k*3+1]=height(u,v)+.05;pos[k*3+2]=v;along[k*2]=m;along[k*2+1]=side;
+   pos[k*3]=u;pos[k*3+1]=height(u,v)+.06;pos[k*3+2]=v;along[k*2]=m;along[k*2+1]=side;
    if(i&&j){index[q++]=k-ACROSS-1;index[q++]=k-1;index[q++]=k;index[q++]=k-ACROSS-1;index[q++]=k;index[q++]=k-ACROSS}
   }
  }

@@ -30,15 +30,6 @@ const corner=()=>tyres(arc(MID-12.3,13,12,0,-PI/2));
 
 /** Drawn by hand, from the end of the runway round the hangar's apron and over the road to the old strip. Not a lap: there is a finish. */
 const bends=()=>({id:'likloci',name:'Eduarda līkloči',time:100,...drawn(likloci)});
-function eight(){
- // Half the runway, up the taxiway, an eight round two big stacks on the apron and down again.
- const s=swing(TIP,MID,2),mid=d=>3.5*s(d),r=9.5,beta=Math.acos(r/((B-A)/2)),low=d=>-10.4+4.6*s(d);
- return {id:'astotnieks',name:'Lielais astotnieks',time:90,
-  walls:[along(TIP,MID,mid),[[MID,0],[MID,66]],post(TIP,0),post(MID,0),post(MID,66),post(A,T,3),post(B,T,3),...posts(TIP,MID,2,-10.4),corner(),
-   along(END,156,()=>-EDGE),tyres(arc(156,-6,14.7,-PI/2,0)),[[170.7,-6],[170.7,15],[165.4,24],[RIGHT,30]],...apron(),along(135,END,()=>EDGE),west()],
-  way:[...along(44,140,low,4),[148,-9.8],[155.6,-7],[160,0],[160.2,11],[159,26],[158.6,42],[158.7,56],[161,65],[167.5,71.6],[177,75.4],...arc(B,T,r,-1.5,PI-beta),...arc(A,T,r,-beta,-2*PI),
-   [144.6,78],[147.4,69],[148.5,58],[148.5,42],[148.5,28],[146.5,17.5],[139.5,11.4],...along(130,28,d=>10.6+4*s(d),4),...westWay,...along(28,40,low,4)]};
-}
 /** For beginners: round the half of the runway beyond the taxiway, two wide turns and a gentle swing between them. */
 function loop(){
  const from=END+180,s=swing(from,FAR,1),mid=d=>2.6*s(d),low=d=>-10.6+1.8*s(d),high=d=>10.6+1.8*s(d),out=(a,b,side)=>along(a,b,()=>side*EDGE);
@@ -94,7 +85,7 @@ function build({id,name,time,walls,way,closed=true,town=false}){
   /** The arrows on the road need a little more than a lap, see guide.js. */
   path:Array.from({length:closed?n+Math.min(n,90):n},(_,i)=>[...p[i%n],marks[i%n]+(i>=n?marks[n]:0)])};
 }
-const made={},plans={eduards2:bends,eriks2:eight,klavs2:both,
+const made={},plans={eduards2:bends,klavs2:both,
  drifts1:loop,drifts2:hangar,drifts3:bends,drifts4:street,drifts5:reversed};
 /** The track of a contest. */
 export const trackOf=id=>made[id]??=build((plans[id]||bends)());

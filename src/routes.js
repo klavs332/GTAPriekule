@@ -25,7 +25,7 @@ export const plans=[
  {id:'anda',name:'Cauri centram',about:'Bērzu, Paplakas, Raiņa, Uguns, Galvenā un Skolas iela',via:[[-1193.35,-1749.89],[-1035.88,-1130.8],[-185.88,-774.7],[-3.97,-667],[224.06,-706.62],[1016.26,-589.88],[1054.17,-685.3]],skip:0,length:3700},
  {id:'dubults',name:'Lidlauka skrējiens (R)',about:'Kalētu grants, tad Aizputes, Raiņa, Galvenā, Liepājas un Bērzu iela',gravel:true,via:[[-622.71,895.01],[-288.91,78.4],[-191.47,-540.79],[757.93,-441.37],[-795.16,-1515.11],[-627.72,-1255.49]],skip:2,length:6604,
   radars:[[584,1],[1004,BEND],[1350,1],[1828,BEND],[2364,1],[2990,BEND],[3962,1],[4672,1],[5464,BEND],[5904,1],[6320,BEND]]},
- {id:'eriks',name:'Centra aplis',about:'Galvenā, Parka un Brīvības iela',via:[[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779],[-184,-857]]},
+ {id:'eriks',name:'Melns un balts',about:'Vaiņodes, Aizputes un Dambja iela',via:[[-31.15,138.24],[-174.72,-229.51],[40.42,152.36],[-191.9,106.15]],skip:12,length:1550,laps:4},
  {id:'klavs',name:'Austrumu cilpa',about:'Ķieģeļu, Ganību, Parka un Zāļu iela',via:[[36,-626],[257,-887],[402,-1169],[601,-1452],[979,-1160],[781,-879],[635,-606],[168,-779],[257,-887],[1022,-606]]},
  {id:'gatis',name:'No Vaiņodes šosejas līdz centram',about:'P135 taisne, aplis un cauri visam centram',via:[[1428,159],[508,195],[-288,74],[-257,-87],[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779]]},
  {id:'barons',name:'Pilsētas caurbrauciens',about:'Visa Priekule, aplis un P135 taisne',via:[[979,-1160],[601,-1452],[402,-1169],[782,-869],[635,-606],[168,-779],[-184,-857],[-257,-87],[508,195],[1428,159]],length:4700},
@@ -38,6 +38,8 @@ export const plans=[
  {id:'kiwi',name:'Kiwi aplis',about:'Raiņa, Tirgoņu, Galvenā un Ķieģeļu iela',via:[[36.41,-626.16],[134.25,-601.75],[323,-527],[384,-698],[137,-740],[36.41,-626.16],[134.25,-601.75]],skip:0,length:920,laps:3},
  {id:'uguns',name:'Uguns līkumi',about:'Baznīcas, Aizputes, Galvenā, Raiņa, Uguns, Tirgoņu un Parka iela',via:[[477.88,-229.73],[-192.21,-509.82],[-52.98,-722.99],[224.06,-706.62],[541.1,-442.28],[799.79,-912.82]],skip:0,length:2984},
  {id:'zalu',name:'Bānīša aplis',about:'Brīvības, Tirgus, Ganību, Parka, Zāļu, Ķieģeļu, Kalēju un Bānīša iela',gravel:true,via:[[401.75,-1168.97],[756.23,-1221.52],[701.83,-723.19],[257.33,-887.4],[166.95,-1046.75],[529.48,-1053.81],[401.75,-1168.97],[756.23,-1221.52]],skip:56,length:2642,laps:2},
+ {id:'dzirnavu',name:'Dzirnavu aplis',about:'Dambja, Dzirnavu un Vaiņodes iela',via:[[132.27,38.49],[118.59,-84.84],[237.67,159.79],[41.76,-51.64]],skip:22,length:926,laps:4},
+ {id:'komandants',name:'Komandantstunda',about:'Liepājas, Kalēju, Ķieģeļu, Galvenā, Tirgoņu, Raiņa, Baznīcas, Pumpura un Vaiņodes iela',lanes:true,via:[[-903.47,-1634.13],[-273.08,-1161.89],[257.33,-887.4],[249.03,-747.12],[719.69,-160.23],[309.87,203.43],[78.53,612.44],[-27.38,524.92]],skip:136,length:4960},
  {id:'diena1',name:'Parka loks',about:'Parka un Brīvības iela',via:[[323,-527],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779]]},
  {id:'diena2',name:'Caur apli uz P135',about:'Aizputes iela, aplis un P135',via:[[-167,-1300],[-190,-612],[-257,-87],[508,195],[1022,180]]},
  {id:'nakts1',name:'Brīvības nakts sprints',about:'Brīvības iela no viena gala līdz otram',night:true,via:[[1549,-1099],[1111,-830],[782,-869],[402,-1169],[-167,-1681]]},
@@ -47,6 +49,7 @@ export const plans=[
  {id:'arvids2',name:'Drags 1',about:'402 metri pa Liepājas ielu',via:[[-192.4,-857.56],[-579.01,-1275.41]],skip:46,length:402},
  {id:'velta2',name:'Veltas loks',about:'Raiņa, Tirgoņu, Galvenā un Ķieģeļu iela',via:[[134.25,-601.75],[323,-527],[384,-698],[-57,-842],[-53.42,-741.29],[36.41,-626.16],[134.25,-601.75],[323,-527]],skip:0,length:1230,laps:3},
  {id:'dubults2',name:'Sprints līdz parkam',about:'Uzvaras, Liepu, Ozolu, Vaiņodes, Smilšu, Dārza, Raiņa, Rīta, Zāļu un Parka iela',gravel:true,via:[[127.64,654.45],[214.37,308.22],[1393.56,-151.94],[818.75,-679.88],[1198.82,-1604.29]],skip:8,length:4744},
+ {id:'eriks2',name:'Plati un šauri',about:'Raiņa, Parka, Galvenā, Liepājas un Paplakas iela',gravel:true,via:[[-120.4,-700.46],[608.82,-563.66],[-275.51,-915.58],[-394.81,-674.69],[36.41,-626.16]],skip:64,length:2582,laps:3},
  {id:'ligo2',name:'Durbes ceļš uz pilsētu',about:'402 metri Priekules virzienā',skip:20,via:[[-1021,-1764],[-633,-1336]],length:402},
  {id:'gatis2',name:'P135 taisne no apļa',about:'402 metri uz Vaiņodes pusi',via:[[508,195],[1349,156]],length:402},
  {id:'barons2',name:'Vaiņodes šoseja',about:'402 metri prom no pilsētas',via:[[1647,180],[2500,278]],length:402},
@@ -76,6 +79,7 @@ export const plans=[
  {id:'izkrit1',name:'Apkārt depo',about:'Galvenā, Ķieģeļu, Raiņa un Aizputes iela',via:[[-57.12,-842.39],[136.86,-740.06],[-184.55,-845.04],[62.06,-819.29]],skip:2,length:952,laps:3},
  {id:'lauku',name:'Brīvības kvartāls',about:'Brīvības, Parka, Galvenā un Skolas iela',via:[[1111,-830],[782,-869],[702,-723],[635,-606],[795,-545],[974,-479],[1022,-606],[1054,-685],[1111,-830],[782,-869]],skip:30,length:1372,laps:3},
  {id:'parka',name:'Parka kvartāls',about:'Raiņa, Parka, Galvenā un Tirgoņu iela',via:[[372,-522],[541,-442],[635,-606],[384,-698],[323,-527],[372,-522],[541,-442]],skip:0,length:876,laps:3},
+ {id:'uzvaras',name:'Uzvaras aplis',about:'Uzvaras un Vaiņodes iela, tad Lietuvas šoseja',via:[[127.64,654.45],[40.42,152.36],[127.64,654.45],[-27.38,524.92]],skip:32,length:2472,laps:3},
  // The drags of the people who wait beside the road, each from where he stands.
  ...racers.map(({id,road,about,via,skip})=>({id,name:road,about,via,skip,length:402}))
 ];

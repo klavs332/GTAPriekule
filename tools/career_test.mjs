@@ -53,7 +53,7 @@ test('Vaiņode opens after Barons, in the strongest cars there are, and an old c
  for(const e of own)for(const r of rounds(e))assert.ok(routes[r.id].p.every(([x])=>x>3900),r.id);
 });
 test('Mārtiņš wants any two different ones of his four races, and nothing else counts for him or theirs for the next one',()=>{
- const own=racesOf(ladder[0]).map(e=>e.id);assert.deepEqual(own,['arvids-drags1','arvids-drags3','dzirnavas','iela1']);assert.ok(ladder.slice(5).every(b=>!racesOf(b).length));
+ const own=racesOf(ladder[0]).map(e=>e.id);assert.deepEqual(own,['arvids-drags1','arvids-drags3','dzirnavas','iela1']);assert.ok(ladder.slice(6).every(b=>!racesOf(b).length));
  for(const a of own)for(const b of own)if(a!==b){
   const c=career();c.finish('diena1',true,99);c.finish('iela3',true,20);assert.deepEqual(c.asks(ladder[0]),{have:0,need:2,of:4,left:2});
   c.finish(a,true,99);c.finish(a,true,98);assert.ok(!c.ready&&c.asks(ladder[0]).left===1,'the same one twice is one');
@@ -95,14 +95,27 @@ test('Anda wants any three of her four, is followed without a course in the end,
  assert.ok(old.ready&&old.open('anda'));assert.deepEqual([old.state.best.anda,old.state.best.anda2,old.state.best.drifts2,old.state.wins.drifts2],[undefined,undefined,2500,1],'only the times on her old roads go');
  assert.ok(!career({saved:'{"version":8,"beaten":3,"races":1}'}).ready&&!career({saved:'{"version":9,"beaten":3,"races":5}'}).ready);
 });
-test('Tomass wants any three of his four, races for points and then against the clock, and Ēriks comes after him with the old two',()=>{
+test('Tomass wants any three of his four, races for points and then against the clock, and Ēriks comes after him',()=>{
  const [tomass,eriks]=ladder.slice(4),own=racesOf(tomass).map(e=>e.id);assert.deepEqual([tomass.id,tomass.name,eriks.id],['dubults','Tomass','eriks']);assert.deepEqual(own,['radars4','zalu','tomasa-drags','drifts4']);
- assert.deepEqual([rounds(tomass),rounds(eriks)].map(l=>l.map(typeName)),[['Radari','Sprints'],['Sprints','Drifts']]);assert.deepEqual(rivals('dubults2').map(r=>r.id),['tomass']);
+ assert.deepEqual([rounds(tomass),rounds(eriks)].map(l=>l.map(typeName)),[['Radari','Sprints'],['Apļi','Apļi']]);assert.deepEqual(rivals('dubults2').map(r=>r.id),['tomass']);
  for(const out of own){
   const c=career({saved:'{"version":10,"beaten":4}'});c.finish('diena1',true,99);assert.ok(!c.ready&&c.asks(tomass).left===3,'others do not count');
   for(const id of own)if(id!==out){assert.ok(!c.ready);c.finish(id,true,90)}
-  assert.ok(c.ready&&c.open('dubults'));beat(c,'dubults');assert.ok(c.owns('e46t')&&c.next()===eriks);assert.deepEqual(c.asks(eriks),{have:0,need:2,of:null,left:2});
+  assert.ok(c.ready&&c.open('dubults'));beat(c,'dubults');assert.ok(c.owns('e46t')&&c.next()===eriks);assert.deepEqual(c.asks(eriks),{have:0,need:3,of:4,left:3});
  }
+});
+test('Ēriks wants any three of his four and drives laps twice, and one who could race him before still can',()=>{
+ const eriks=ladder[5],own=racesOf(eriks).map(e=>e.id);assert.deepEqual(own,['dzirnavu','komandants','uzvaras','lideris2']);assert.deepEqual(racesOf(eriks).map(typeName),['Apļi','Sprints','Izkrišana','Duelis']);assert.deepEqual(rounds(eriks).flatMap(r=>rivals(r.id)).map(r=>r.id),['eriks','eriks']);
+ for(const out of own){
+  const c=career({saved:'{"version":11,"beaten":5}'});c.finish('diena1',true,99);assert.ok(!c.ready&&c.asks(eriks).left===3,'others do not count');
+  for(const id of own)if(id!==out){assert.ok(!c.ready);c.finish(id,true,90)}
+  assert.ok(c.ready&&c.open('eriks'));const money=c.state.money;beat(c,'eriks');assert.ok(c.state.money-money===1800&&c.next().id==='ligo');
+ }
+ const old=career({saved:'{"version":10,"beaten":5,"races":2,"money":900,"wins":{"eriks":0,"diena1":2},"best":{"eriks":95,"eriks2":3100,"dubults":1150,"diena1":80}}'});
+ assert.ok(old.ready&&old.open('eriks'));assert.deepEqual([old.state.best.eriks,old.state.best.eriks2,old.state.best.dubults,old.state.best.diena1,old.state.money],[undefined,undefined,1150,80,900]);
+ const done=career({saved:'{"version":10,"beaten":7,"races":1,"wins":{"eriks":2,"eriks2":1},"best":{"eriks2":3100}}'});assert.deepEqual([done.state.beaten,done.next().id,done.state.wins.eriks,done.state.wins.eriks2,done.state.best.eriks2],[7,'gatis',2,1,undefined]);
+ assert.ok(!career({saved:'{"version":10,"beaten":5,"races":1}'}).ready&&!career({saved:'{"version":11,"beaten":5,"races":5}'}).ready);
+ assert.equal(career({saved:'{"version":11,"beaten":5,"best":{"eriks2":300}}'}).state.best.eriks2,300);
 });
 test('Ēriks and Tomass were one boss once: whoever had beaten them has beaten both, and one who could race them still can',()=>{
  const names=['arvids','velta','eduards','anda','dubults','ligo','gatis','klavs','barons','ralfs','skaidrite','komandieris',undefined];
@@ -195,9 +208,9 @@ test('Two closed prizes: one holds money, the other a part that fits, and only o
   }
  }
 });
-test('Every boss has two races: a BMW drifts, Velta drives laps, Anda is followed, Tomass brings two more for a knock-out, the others run a drag, and they are won one after another without leaving',()=>{
+test('Every boss has two races: Klāvs drifts in his BMW, Velta and Ēriks drive laps, Anda is followed, Tomass brings two more for a knock-out, the others run a drag, and they are won one after another without leaving',()=>{
  for(const e of ladder){
-  const [a,b]=e.id==='gatis'?rounds(e).reverse():rounds(e);assert.equal(a,e);assert.equal(b.type,{velta:'aplis',anda:'lideris',dubults:'sprints'}[e.id]||(rivals(e.id).every(r=>['e91','bmw'].includes(r.kind))?'drifts':'drags'),e.id);
+  const [a,b]=e.id==='gatis'?rounds(e).reverse():rounds(e);assert.equal(a,e);assert.equal(b.type,{velta:'aplis',anda:'lideris',dubults:'sprints',eriks:'aplis'}[e.id]||(rivals(e.id).every(r=>['e91','bmw'].includes(r.kind))?'drifts':'drags'),e.id);
   assert.deepEqual(rivals(b.id).filter(r=>r.tune).map(r=>r.id),rivals(e.id).map(r=>r.id));
  }
  let text=null;const c=career({save:s=>text=s});prove(c);assert.ok(c.open('arvids2')&&!c.open('velta2'));assert.equal(c.round(ladder[0]).id,'arvids');

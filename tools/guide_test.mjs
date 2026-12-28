@@ -54,7 +54,7 @@ test('The arrows lie on the road, just above the ground, on every course',()=>{
    const p=[0,1,2].map(k=>index[i+k]*3);
    for(const w of [[.5,.5,0],[0,.5,.5],[.5,0,.5],[1/3,1/3,1/3]]){
     const [x,y,z]=[0,1,2].map(a=>w.reduce((s,v,k)=>s+v*pos[p[k]+a],0)),gap=y-ground(x,z);
-    assert.ok(gap>.005&&gap<.10,id+' '+gap.toFixed(3)+' m above the ground');
+    assert.ok(gap>.005&&gap<.11,id+' '+gap.toFixed(3)+' m above the ground');
    }
   }
  }
