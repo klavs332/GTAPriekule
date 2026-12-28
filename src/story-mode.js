@@ -1,6 +1,6 @@
 import {car} from './town.js';
-import {TOLD} from './career.js';
-import {ACTS,OUR,drop,steps,tale} from './story.js';
+import {STARTERS,TOLD} from './career.js';
+import {ACTS,drop,steps,tale} from './story.js';
 import {spoken} from './voices.js';
 import {getz} from './ditch.js';
 import {storyRoute} from './routes.js';
@@ -16,14 +16,16 @@ const ring={x:drop.x,z:drop.z,address:drop.name,p:Array.from({length:20},(_,k)=>
 /** Two sets with their actors at once are too much for the memory of an iPhone. Then only the first is built while the game loads. */
 export const ONE_BY_ONE=light&&touch;
 
-/** `host`: {mode, world, map, sound, film, notify, metres, place, spawn, panel, chosen, tip, ended}. `ended` tells whether the guide goes on from here. */
+/** `host`: {mode, world, map, sound, film, notify, metres, place, spawn, panel, chosen, describe, tip, ended}. `describe` gives the name of a car and what it can do. `ended` tells whether the guide goes on from here. */
 export function storyMode(host){
  const {mode,world,map,sound}=host;let s=null,shown=null,van=false;
  // The browser is silent until the first key or tap. So that nobody misses the first line, that key only starts it.
  let unsaid=false,began=-1e9;
  function speak(){unsaid=false;began=performance.now();$('talkNext').firstChild.data='Tālāk';sound.say(spoken.get(shown))}
- /** The car the story ends in, or another one when he has sold it since and only hears the story again. */
- const home=()=>mode.life.has(OUR)?OUR:mode.life.cars[0];
+ let taken=false; // the first car has been chosen in this telling
+ /** The car the story ends in: the one he took, or another when he has sold it since and only hears the story again. */
+ const home=()=>{const {life}=mode,{first}=life.state;return life.choosing&&!taken?STARTERS[0]:life.has(first)?first:life.cars[0]};
+ let offer=null; // {told,kind} while he chooses his first car
  function swap(kind){world.setCar(kind);car.phys=null;car.spec=null;mode.fit()}
  function goal(on){
   map.mark(on?ring:null);$('mission').hidden=!on;$('missionTime').textContent='';
@@ -34,7 +36,7 @@ export function storyMode(host){
   world.wreck(act>0);world.sit(false);
   if(act===0){swap(ACTS[0]);mode.tale()}
   else if(act===1){swap(ACTS[1]);host.spawn();goal(true);acted(MORNING)}
-  else{goal(false);swap(home());host.chosen(home());host.place(car);world.show(true)}
+  else{goal(false);swap(home());if(!mode.life.choosing)host.chosen(home());host.place(car);world.show(true)}
  }
  /** Vija hands him the load and later the keys. What she says is then heard in the scene, not in the talk. */
  const acted=name=>host.act?.([name],(_,shown)=>{if(shown)s?.pass()});
@@ -64,7 +66,36 @@ export function storyMode(host){
   if(unsaid&&sound.ctx)return speak();
   s.next();
  }
+ /** The first cars stand before him one by one. He looks at each before he takes one. */
+ function choose(told){
+  host.film?.drop();sound.say(null);shown=null;unsaid=false;
+  if(s.act<2){mode.quit();goal(false);world.wreck(true);swap(STARTERS[0]);host.spawn()}
+  s.pass();s.scene='over';
+  offer={told,kind:null};$('talk').hidden=$('skipStory').hidden=true;$('curtain').style.opacity=0;
+  $('firstCarFrom').textContent=steps.from;$('firstCarTitle').textContent=steps.pick;
+  $('firstCars').replaceChildren(...STARTERS.map(kind=>{
+   const b=document.createElement('button'),{name,facts}=host.describe(kind);b.dataset.car=kind;
+   for(const [tag,text] of [['b',name],['span',facts]]){const e=document.createElement(tag);e.textContent=text;b.append(e)}
+   b.onclick=()=>look(kind);return b;
+  }));
+  $('firstCar').hidden=false;look(STARTERS[0]);
+ }
+ /** The car stands between the title and the buttons, so that they never cover it, and the camera goes slowly to and fro. */
+ function stand(dt){
+  const top=$('firstCar').firstElementChild.getBoundingClientRect().bottom,foot=$('firstCar').lastElementChild.getBoundingClientRect().top,H=innerHeight;
+  world.stage({x:0,y:1-(top+foot)/H,w:1,h:Math.max(.2,(foot-top)/H)});world.turnStage(dt);
+ }
+ function look(kind){
+  if(!offer||offer.kind===kind)return;
+  offer.kind=kind;if(car.kind!==kind)swap(kind);
+  for(const b of $('firstCars').children)b.setAttribute('aria-pressed',b.dataset.car===kind);
+ }
+ $('firstCarGo').onclick=()=>{
+  if(!offer||!mode.life.begin(offer.kind))return;
+  const {told}=offer;offer=null;taken=true;$('firstCar').hidden=true;world.stage(null);swap(home());host.chosen(home());end(told);
+ };
  function end(told){
+  if(mode.life.choosing&&!taken)return choose(told);
   host.film?.drop();
   const act=s.act,missed=!told&&!OPENING.concat(DITCH).every(mode.life.seen),bus=mode.life.car(ACTS[1]);s=null;Object.assign(bus,{fuel:tanks[ACTS[1]],shape:100});shown=null;unsaid=false;sound.say(null);$('talk').hidden=$('skipStory').hidden=true;$('curtain').style.opacity=0;
   $('hud').classList.remove('tale','talking');goal(false);world.wreck(true);mode.life.tell(TOLD);
@@ -76,10 +107,12 @@ export function storyMode(host){
  $('talkNext').onclick=()=>{if(performance.now()-began>450)next()};$('talkSkip').onclick=$('skipStory').onclick=()=>{if(!s)return;host.panel('');end(false)};
  return {
   /** From the act a stored career had reached. */
-  begin(act){s=tale(act);van=false;$('hud').classList.add('tale');$('skipStory').hidden=false;scene(act)},
+  begin(act){s=tale(act);taken=false;van=false;$('hud').classList.add('tale');$('skipStory').hidden=false;scene(act)},
   /** When the loading screen goes: the film begins, or they talk. */
   open(){if(s)show()},
   get active(){return !!s},
+  /** He is choosing his first car. */
+  get choosing(){return !!offer},
   get talking(){return !!s?.line&&!filming()},
   /** The car stands on its brakes. */
   get held(){return !!s&&s.scene!=='drive'},
@@ -100,10 +133,11 @@ export function storyMode(host){
    else if(what==='over')end(true);
    if(s?.act===1&&s.scene==='drive'&&!van){van=true;host.tip('van')}
   },
-  paint(){
+  paint(dt){
    if(!s)return;
    if(!filming())$('curtain').style.opacity=s.black.toFixed(2);
    const line=filming()?null:s.line;$('hud').classList.toggle('talking',!!line||s.scene!=='drive');
+   if(offer)return stand(dt);
    if(unsaid&&sound.ctx)speak();
    if(line!==shown){
     shown=line;$('talk').hidden=!line;

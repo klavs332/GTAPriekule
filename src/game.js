@@ -61,7 +61,7 @@ import {trialCourse} from './guide.js';
 import {bendNote} from './bend-note.js';
 import {placePanel,inbox} from './place-panel.js';
 import {parsePlace} from './place-report.js';
-import {carsIn,lookIn,storyIn,FIRST,TOLD,collection} from './career.js';
+import {carsIn,lookIn,storyIn,FIRST,STARTERS,TOLD,collection} from './career.js';
 import {ONE_BY_ONE,storyMode,OPENING,DITCH} from './story-mode.js';
 const BEGINNING=new Set([...OPENING,DITCH]); // these have the Getz and the place of the first race around them
 const oldWorkshopScene='hades-garage'; // links and saved replays from before the rename
@@ -240,7 +240,7 @@ async function run(){
   // The workshop, the E46 yard, the driver's car and the car he can
   // immediately return to by skipping the introduction.
   const needed=new Set(['golf','bmw',car.kind]);
-  if(act<TOLD)needed.add(owned.includes(FIRST)?FIRST:owned[0]);
+  if(storyIn(read('karjera'))<TOLD)STARTERS.forEach(kind=>needed.add(kind));else if(act<TOLD)owned.forEach((kind,i)=>{if(!i||kind===mine)needed.add(kind)});
   await Promise.all([...needed].map(loadCar));
  }
  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -263,7 +263,7 @@ async function run(){
  // those take the graphics card half a minute. A phone would stop answering, so there the town waits for the click.
  let world=null,sits='';
  if(xbox)$('touch').hidden=true;
- if(front){await front.opened(xbox?[]:ahead([...new Set(['golf','bmw',read('car')||FIRST])]),touch||xbox?null:async()=>{await choose();await build()});front.handOver(ofAccount)}
+ if(front){await front.opened(xbox?[]:ahead([...new Set(['golf','bmw',read('car')||STARTERS[0]])]),touch||xbox?null:async()=>{await choose();await build()});front.handOver(ofAccount)}
  const began=front?.clicked??0,unseen=hiddenTime(); // the time on the loading screen, without the start page
  try{await choose()}
  catch(error){if(globalThis.loadFailure)return globalThis.loadFailure();throw error}
@@ -645,6 +645,7 @@ async function run(){
    // The button that is being given away does nothing else until it is let go.
    if(keyList.waitsPad){if(pressed.size){keyList.button(pressed);pad.release()}return}
    if(mode.scene&&!paused)return menus.step(now,'win',pad,pressed); // the prize of a beaten boss
+   if(story.choosing&&!paused&&!hit('menu'))return menus.step(now,'firstCar',pad,pressed);
    if(film.active&&!paused&&!hit('menu'))return void(pressed.size&&(hit('a')||hit('b')?film.press():film.wake()));
    if(story.talking&&!paused&&!hit('menu'))return menus.step(now,'talk',pad,pressed);
    if(mode.choosing&&!paused&&!hit('menu')){menus.step(now,'',pad,pressed);return mode.garagePad(now,pad.way,hit)}
@@ -1042,7 +1043,7 @@ async function run(){
    place(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});world.reset(false)},
    spawn(){spawn(places[0]);world.reset(true)},
    chosen(id){save('car',id);net.car(id);showGarage()},
-   tip:id=>guide.tip(id),ended:()=>guide.first()});
+   describe(id){const {name,detail}=garage.find(g=>g.id===id);return {name,facts:detail}},tip:id=>guide.tip(id),ended:()=>guide.first()});
  const occupied=()=>loading||story.active||film.active||race||mode.racing||mode.trying||mode.testing||mode.scene||mode.chasing||mode.choosing||mode.parked;
  // The physics panel of one account, see fizika.js.
  const lab=physics({car,free:()=>roaming()&&!mode.chasing&&!mode.group,ground:()=>surface().type,snow:winter,name:id=>garage.find(g=>g.id===id)?.name||'Vespa',wheel:()=>rig.on,read,save,notify,hud:$('hud')});
@@ -1329,7 +1330,7 @@ async function run(){
    }
    pad.rest();showPad(pad.active);menus.typed(true);
    // Arrows, Enter and Backspace in an open panel, see pad-menu.js.
-   const open=paused||(mode.scene?'win':'');
+   const open=paused||(mode.scene?'win':story.choosing?'firstCar':'');
    if(open&&menus.key(e,open)){e.preventDefault();wake();wakeSound();return}
    if((e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement)&&e.code!=='Escape'&&!e.target.closest('#volumeBox,#fizika input')&&!((e.target===blur||e.target.closest('#volumeSetting,#mixMore'))&&binds.action(e.code)==='pause'))return;
    const k=e.code,act=binds.action(k);
@@ -1500,7 +1501,7 @@ async function run(){
    world.services.can.visible=!mode.life.canTaken;
    if(world.caps.near(car.x,car.z)||others.length||passing.driving(car)||mood||errand.hold||puffing>=0||mode.parked||mode.scene||story.held||film.active||sinking(car)||falling())idleSince=0;
    if(film.active)film.step(dt);else{filmed.end();film.tidy(car.x,car.z)}
-   music.setActed(film.active);if(!paused&&!film.active){showers(dt,mode.life.state.hour);sound.falling=falling();sound.wet=sky.wet}setHour(film.hour??mode.life.state.hour);errandPaint(dt);puffPaint(dt);mode.paint(dt);if(!film.active)story.step(dt);story.paint();
+   music.setActed(film.active);if(!paused&&!film.active){showers(dt,mode.life.state.hour);sound.falling=falling();sound.wet=sky.wet}setHour(film.hour??mode.life.state.hour);errandPaint(dt);puffPaint(dt);mode.paint(dt);if(!film.active)story.step(dt);story.paint(calm?0:dt);
    if(tin>=0&&!paused&&roaming())capTaken(tin);
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
    // The full driving model knows how hard the tyres slide.

@@ -210,7 +210,9 @@ const e90={...saloon,sound:voice(bmw.sound,{level:.46,exhaust:.68,dark:2700,pipe
 
 import {civic} from './spec-civic.js';
 import {gc8,gsx,c5} from './spec-sports.js';
-export const specs={gc8,gsx,c5,civic,golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4,audi80,passat,b6,a4,tt,superb,e36,e39,e90,m4,g63,golf3,golf3t,getz};
+import {zigulis} from './spec-zigulis.js';
+import {twingo} from './spec-twingo.js';
+export const specs={gc8,gsx,c5,civic,golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4,audi80,passat,b6,a4,tt,superb,e36,e39,e90,m4,g63,golf3,golf3t,zigulis,twingo,getz};
 
 // The private scooter can be driven in free roam, outside the car collection and race balance.
 import {vespa} from './spec-vespa.js';

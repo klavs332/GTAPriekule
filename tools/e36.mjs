@@ -30,7 +30,7 @@ const SEAMS=[
  {from:'right',closed:true,wide:.0035,line:[[1.67,.735],[1.73,.730],[1.79,.735],[1.796,.795],[1.79,.855],[1.73,.860],[1.67,.855],[1.664,.795]]}
 ];
 /** Cuts triangles along the waist, so that the driver's view keeps a clean edge of the door. `up` wants what lies above. */
-function split(g,y,z0,z1,up){
+export function split(g,y,z0,z1,up){
  const n=g.index?g.toNonIndexed():g,P=n.attributes.position,names=Object.keys(n.attributes),out=Object.fromEntries(names.map(k=>[k,[]]));
  const read=i=>Object.fromEntries(names.map(k=>{const a=n.attributes[k];return [k,Array.from({length:a.itemSize},(_,c)=>a.getComponent(i,c))]}));
  const mid=(a,b,t)=>Object.fromEntries(names.map(k=>[k,a[k].map((v,i)=>v+(b[k][i]-v)*t)]));

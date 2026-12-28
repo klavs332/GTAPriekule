@@ -29,6 +29,8 @@ import {buildVespa} from './vespa.js';
 import {buildTT} from './tt.js';
 import {buildB6} from './passat-b6.js';
 import {buildE39} from './bmw-e39.js';
+import {buildZigulis,zigulisColor} from './zigulis.js';
+import {buildTwingo,twingoColor} from './twingo.js';
 import {buildE36,e36Color} from './e36.js';
 import {buildE90} from './e90.js';
 import {buildM4,m4Color} from './m4.js';
@@ -57,7 +59,9 @@ const sides=n=>detail.grid<1?Math.max(6,Math.round(n*.3)):n;
 export const garage=[
  {id:'bmw',name:'BMW E46',detail:'Aizmugures piedziņa'},
  {id:'golf',name:'VW Golf 4',detail:'Priekšas piedziņa'},
- {id:'golf3',name:'VW Golf 3',detail:'Tirkīzzaļš hečbeks · 1.9 TDI',color:'#009478',plate:'GOLF 3'},
+ {id:'zigulis',name:'VAZ-21011 Žigulis',detail:'Dzeltens sedans · 1,3 l benzīns · 75 ZS · aizmugures piedziņa',color:zigulisColor,plate:'VAZ 2101'},
+ {id:'twingo',name:'Renault Twingo',detail:'Zils hečbeks · 1,2 l benzīns · 54 ZS',color:twingoColor,plate:'TWINGO'},
+ {id:'golf3',name:'VW Golf 3',detail:'Tirkīzzaļš hečbeks · 1.9 TDI · 90 ZS',color:'#009478',plate:'GOLF 3'},
  {id:'golf3t',name:'VW Golf 3',detail:'Tirkīzzaļš ar pelēkām arkām · 1.9 TDI',color:'#009478',plate:'GOLFS 3'},
  {id:'bora',name:'VW Bora',detail:'Melns sedans · 1.9 TDI · nosēdināts',color:'#0b0c0e',plate:'BORA'},
  {id:'s4',name:'Audi S4 B5 Avant',detail:'Universālis · 2,7 V6 biturbo · quattro',color:s4Body.color,plate:s4Body.plate},
@@ -547,7 +551,7 @@ function disposeCar(group){
 }
 
 // Cars made whole by their own file.
-const whole={bora:buildBora,tt:buildTT,
+const whole={bora:buildBora,tt:buildTT,zigulis:buildZigulis,twingo:buildTwingo,
  golf3:options=>buildGolf3({...options,emblem:vw('GOLF','TDI'),medal}),
  golf3t:options=>buildTurquoise({...options,emblem:vw('Golf'),medal}),
  e91:options=>buildE91({...options,emblem:roundel('320d'),medal,wheelAt:(parent,side,z,spec,mats)=>wheelAt(parent,'e91',side,z,spec,mats,touringWheel)}),

@@ -514,7 +514,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(!staged)return;
    ({mode,inspecting,showing,orbit,lift,zoom}=staged.back);staged=null;drag=null;mirrorTime=Infinity;return;
   }
-  if(staged){staged.to=at;return}
+  if(staged&&inspecting){staged.to=at;return} // an acted scene that ends meanwhile gives the camera back to the driver
   const back={mode,inspecting,showing,orbit,lift,zoom};
   // The first of the good angles with nothing in the way, or the one with the most room.
   const room=o=>{const a=car.dir+o;let i=2.7;while(i<8&&!blocked(car.x+Math.sin(a)*i,car.z-Math.cos(a)*i,.25,true))i+=.4;return i};

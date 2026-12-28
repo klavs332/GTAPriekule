@@ -29,6 +29,8 @@ import {m4} from './m4.mjs';
 import {vespa} from './vespa.mjs';
 import {g63} from './g63.mjs';
 import {e36} from './e36.mjs';
+import {zigulis} from './zigulis.mjs';
+import {twingo} from './twingo.mjs';
 import {seenOnly} from './car_seen.mjs';
 import {facelift,mirrors} from './e46.mjs';
 import * as T from 'three';
@@ -36,7 +38,7 @@ import {MeshoptSimplifier} from 'meshoptimizer';
 const [file,kind]=process.argv.slice(2),b=fs.readFileSync(file),L=b.readUInt32LE(12),j=JSON.parse(b.subarray(20,20+L)),bin=b.subarray(28+L);
 // What each source material is in the game. `null` drops it.
 const recipe={
- golf,bora,tt,e39,e91,b6,passat:b55,e90,golf3,m4,g63,e36,vespa,
+ golf,bora,tt,e39,e91,b6,passat:b55,e90,golf3,m4,g63,e36,vespa,zigulis,twingo,
  bmw:{
   base:2.725,wheel:/^(tire|type-68 rim)/,still:/^brake/,
   role:{Carpaint_Flakes_Ruby:'paint',Acrylic_Opaque_Black_Dirty:'black',car_0:'black',car_1:'black',Material_185:'black',Material_620:'black',

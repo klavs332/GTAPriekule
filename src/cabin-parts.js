@@ -295,7 +295,7 @@ export function gearLever(parent,m,sheet,{at,gears=5,scale=.92,knob:shape='ball'
   const top=lift+.012+outlines[shape].at(-1)[1];
   const pattern=sheet.cell(100,100,1.6,c=>{
    c.fillStyle='#0d0e10';c.fillRect(0,0,100,100);c.fillStyle='#e9ebeb';
-   const odd=gears>5?left?['R','1','3','5']:['1','3','5','']:left?['R','1','3','5']:['1','3','5'],gap=odd.length>3?22:29,from=50-gap*(odd.length-1)/2;
+   const odd=gears>5?left?['R','1','3','5']:['1','3','5','']:left?['R','1','3','5']:['1','3',gears>4?'5':''],gap=odd.length>3?22:29,from=50-gap*(odd.length-1)/2;
    c.fillRect(from,48.6,gap*(odd.length-1),2.6);
    odd.forEach((g,i)=>{const x=from+gap*i,below=left?(i?(i*2<=gears?String(i*2):''):''):['2','4',gears>5?'6':'R','R'][i];
     c.fillRect(x-1.2,38,2.4,below?24:12);if(g)text(c,g,x,28,15);if(below)text(c,below,x,72,15)});
@@ -369,6 +369,13 @@ export const badges={
  honda(c){
   c.strokeStyle='#e6e8ed';c.lineWidth=12;c.beginPath();c.roundRect(-90,-70,180,140,28);c.stroke();
   c.lineWidth=21;c.beginPath();for(const d of [-1,1]){c.moveTo(d*48,-64);c.lineTo(d*32,65)}c.moveTo(-36,8);c.lineTo(36,8);c.stroke();
+ },
+ lada(c){
+  c.fillStyle='#cfd4d8';c.beginPath();c.roundRect(-72,-96,144,192,22);c.fill();c.fillStyle='#8c1416';c.beginPath();c.roundRect(-58,-82,116,164,14);c.fill();
+  c.fillStyle='#e8ebed';c.beginPath();c.moveTo(-42,34);c.quadraticCurveTo(0,72,44,28);c.lineTo(30,26);c.quadraticCurveTo(0,42,-42,34);c.fill();c.fillRect(-8,-62,8,94);c.beginPath();c.moveTo(6,-54);c.quadraticCurveTo(44,-24,38,14);c.lineTo(6,22);c.closePath();c.fill();
+ },
+ renault(c){
+  c.strokeStyle='#d9dde0';c.lineWidth=26;c.lineJoin='miter';c.beginPath();c.moveTo(0,-82);c.lineTo(44,0);c.lineTo(0,82);c.lineTo(-44,0);c.closePath();c.stroke();
  },
  hyundai(c){
   c.fillStyle='#cfd4d8';c.beginPath();c.ellipse(0,0,100,62,0,0,2*pi);c.fill();c.fillStyle='#15171a';c.beginPath();c.ellipse(0,0,86,48,0,0,2*pi);c.fill();
