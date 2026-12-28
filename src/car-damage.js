@@ -35,7 +35,7 @@ export function carDamage({car,kind,size,scene,ground,blocked,glass,onGlass,shat
   ends.clear();broken.clear();
  }
  return {
-  hit,
+  hit,/** A bumper has come loose. */get torn(){return ends.size>0},
   repair(){clear();dents.repair();glass.repair()},
   dispose(){clear();dents.dispose();glass.dispose()}
  };
