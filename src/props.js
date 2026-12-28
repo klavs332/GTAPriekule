@@ -514,6 +514,10 @@ export function props(scene,town,compact=false) {
   signpost(-218.24,-306.03,2.52,2.63,y=>{
     sign(-218.24,y+2.32,-306.03,.47,.51,.84,'parking');
   });
+  // At the lime tree by the car park of Peldu iela 3.
+  signpost(-165.4,-410,2.52,2.63,y=>{
+    sign(-165.4,y+2.32,-410,.47,.51,-.79,'parking');
+  });
   const stop=busSigns({box,signpost,sign,reserve});
   baznicas({box,beam,obstacle,reserve,vec});
   aizputes({site,box,beam,obstacle,vec,stop});

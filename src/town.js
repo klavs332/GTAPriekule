@@ -48,6 +48,7 @@ import {dimensions} from './vehicle-dimensions.js';
 import {gardenRuns,gardenShrub,frontBeds,loadingYard,paverYard} from './baznicas.js';
 import {fitPorch18} from './baznicas-18.js';
 import {outline16} from './baznicas-16.js';
+import {lockerOutline} from './peldu-3.js';
 import {airfieldAxes,airfieldPads,airfieldStart} from './airfield.js';
 import {yardLanes,yardGate} from './station-yard.js';
 import {widenRoads,clearRoads} from './road-width.js';
@@ -71,6 +72,8 @@ town.lowPlants.rows=town.lowPlants.rows.filter(([x,z,u,v])=>Math.hypot((x+u)/2+6
 town.lowPlants.rows=town.lowPlants.rows.filter(([x,z])=>!(x===-206.7&&z===-383.24));
 town.lowPlants.rows=town.lowPlants.rows.map(([x,z,u,v,h,r,...rest])=>
   x>=-47&&x<=-6&&z>=-375&&z<=-364?[x,z,u,v,1.09,.49,...rest]:[x,z,u,v,h,r,...rest]);
+// Dense green down to the ground between Aizputes iela and the car park at Peldu iela 3.
+town.lowPlants.rows.push([-187,-428,-187.6,-419,2.9,.9],[-187.6,-419,-188.2,-410,2.95,.9],[-188.2,-410,-188.9,-400,2.8,.9]);
 // A continuous dark panel fence, previously inferred to be a hedge.
 const yardFence=town.fences.findIndex(p=>p.some(([x,z])=>x===42.85&&z===-673.38));
 if(yardFence>=0){
@@ -189,6 +192,12 @@ town.roads.push({i:-2,k:'service',w:3.7,name:'',ref:'',circle:false,dirt:false,b
  const r=town.roads.find(r=>r.i===115791626&&r.p.some(p=>p[0]===-1032.79)),k=r.p.findIndex(p=>p[0]===-1032.79);
  town.roads.push({...r,i:-5,dirt:false,p:r.p.slice(k)});r.p=r.p.slice(0,k+1);
 }
+{ // The lane across the car park at Peldu iela 3 is the same sheet of asphalt. A paved footway leads from there
+ // along Peldu iela to the path through the park.
+ town.roads.find(r=>r.i===912168641).shade='#a69d91';
+ town.roads.push({i:-7,k:'footway',w:1.55,name:'',ref:'',circle:false,dirt:false,bridge:false,one:false,
+  p:[[-166.3,-419.3],[-162.3,-425],[-156.1,-428.3],[-140.1,-436.1],[-121.95,-446.3]]});
+}
 for(const b of town.buildings){
  b.survey=facadeSurvey[b.i]||b.survey||{role:'public',vzd:true};
  b.entry=entrances[b.i];b.stacks=chimneys[b.i];b.visual=extraPhotos[b.i]||corridorPhotos[b.i]||visualMatches[b.i];
@@ -212,6 +221,7 @@ for(const b of town.buildings){
    {kind:'porch',p:[[-173.73,-798.77],[-175.41,-798.77],[-175.42,-796.45],[-173.74,-796.45]]},
    {kind:'machine',p:[[-173.75,-796.26],[-174.63,-796.26],[-174.64,-795.26],[-173.75,-795.26]]}
  ];
+ if(b.i===659613546)b.projections=[{kind:'machine',p:lockerOutline}];
  // VZD 64150030008001. Keep the two recessed bays and the external stair
  // in the collision map of the Raiņa iela shop as well as in its mesh.
  if(b.i===663360213){
@@ -374,6 +384,7 @@ town.trees=town.trees.filter(([x,z])=>{
 town.trees.push(
  [-185.2,-518,13.6],[-183.7,-558.6,10.8],[-183,-586,8.7],[-181.4,-596,8.2],
  [-200.2,-524,12.7],[-199.4,-595.1,15.2],[-202.4,-583.8,13.9],
+ [-164.9,-427.4,17.2], // where the car park opens to Peldu iela
  [-193.3,-829.7,14.6],[-192.8,-817.1,11.3],[-195,-810.6,12.2]
 );
 // Place the trunks on the verge, clear of the factory wall, the school
@@ -383,6 +394,7 @@ for(const [x,z,u,v] of [
  [464.5,-450.5,470.9,-447.4],[471.5,-465.5,479.5,-464],
  [-176.5,-966.5,-175.2,-966],[1005.5,-548.5,1007.9,-546.1],
  [623.5,-603.5,621.4,-600.9], // beside the footway round the corner of Galvenā iela and Parka iela
+ [-160.5,-414.5,-164.2,-410.9],[-153.5,-428.5,-153.1,-427.2],[-160.5,-425.5,-159.6,-423.7], // at the car park of Peldu iela 3 and behind the footway from it
  [-346.5,146.5,-349.4,147.2] // behind the hedge of Uzvaras iela 2, not among its parked cars
 ]){
  const tree=town.trees.find(([a,b])=>x===a&&z===b);

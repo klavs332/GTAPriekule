@@ -53,7 +53,6 @@ export const finish={
   663984057:brick('#dacbb0',15),
   663984069:brick('#bead91',15),
   663984059:brick('#b7b3a5',15),
-  659613546:{...plaster('#e7dcc8'),roof:'#905b49'},
   659613532:plaster('#d0b592',10,1.19),
   659613515:{...brick('#cb784f',14),roof:'#736867'},
   '-64150080012022':brick('#d7cdb5'),
@@ -550,12 +549,6 @@ export function elevation(parts,e,side,front){
       loading(x-1.11,1.86,2.3,0x733133);
       light(x+1.19,g+1.28,1.26,.92,12);
     }
-    return true;
-  }
-  if(id===659613546&&side===1){
-    entry(L*.156,1.04,.66,0x784938);
-    for(const u of [.412,.65,.862])light(L*u,g+.59,1.93,1.37,13,0x734939);
-    for(const u of [.4,.64,.86])box(near,L*u,g+.12,.04,1.34,.32,.5,0x795442,true);
     return true;
   }
   if(id===627762240&&side===0){

@@ -952,6 +952,12 @@ function*painting(X,Z,high,stamp,pen=null,res=sizeOf(high)){
    }
    c.restore();
  }
+ // Worn lines of the bays along the hedge at Peldu iela 3.
+ if(!winter&&x<=-184&&x+W>=-188&&z<=-399&&z+W>=-418){
+   c.save();c.lineCap='butt';
+   for(let j=0;j<7;j++){path([[-187.1+.1*j,-399.6-3*j],[-184.4+.1*j,-399.6-3*j]]);stroke('#e6e2d6e0',.11)}
+   c.restore();
+ }
  if(!winter&&x<=-185&&x+W>=-191&&z<=-390&&z+W>=-401){
    c.save();c.translate(-190.13,-395.2);c.rotate(.057);c.lineCap='butt';
    for(let j=-2;j<=2;j++){
