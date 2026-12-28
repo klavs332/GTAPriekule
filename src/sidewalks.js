@@ -6,7 +6,8 @@ import {island} from './roundabout.js';
 import {lotAt} from './places.js';
 import {asphaltLots} from './forecourts.js';
 import {pavedAt} from './paving.js';
-import {pick,ultra} from './device.js';
+import {pick,ultra,part} from './device.js';
+const fine=part('teksturas');
 import {relief,slopes} from './road-relief.js';
 import {roadMeshes} from './road-quad.js';
 import {crossings} from './road-markings.js';
@@ -253,7 +254,7 @@ const panel=208,columns=24,rows=14,tile=panel/rows,span=1024/columns;
 // Bake the concrete once, with a separate strip for the kerb at the top
 // of the four-metre atlas. No extra texture lookups while driving.
 function paving(){
-  const s=pick(.5,.75,1,2),w=1024*s,h=512*s;
+  const s=fine.pick(.5,.75,1,2),w=1024*s,h=512*s;
   const data=new Uint8ClampedArray(w*h*4),height=ultra&&new Float32Array(w*h);
   let seed=3834,grains=473;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -315,7 +316,7 @@ function paving(){
   const map=handOver(new T.DataTexture(new Uint8Array(data.buffer),w,h));
   map.flipY=true;map.generateMipmaps=true;map.needsUpdate=true;
   map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter;
-  map.colorSpace=T.SRGBColorSpace;map.wrapS=T.RepeatWrapping;map.anisotropy=pick(2,4,6,16);
+  map.colorSpace=T.SRGBColorSpace;map.wrapS=T.RepeatWrapping;map.anisotropy=fine.pick(2,4,6,16);
   return {map,lie:ultra&&slopes(w,h,k=>height[k],k=>.18+.3*height[k],.9)};
 }
 

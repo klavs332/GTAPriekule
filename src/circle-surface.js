@@ -4,7 +4,8 @@
 import {BufferGeometry,CanvasTexture,Float32BufferAttribute,Mesh} from 'three';
 import {handOver} from './memory.js';
 export {aggregate} from './road-relief.js';
-import {pick,ultra} from './device.js';
+import {ultra,part} from './device.js';
+const {pick}=part('teksturas');
 import {island} from './roundabout.js';
 import {roadHeight} from './height.js';
 import {keep,patch} from './clear.js';

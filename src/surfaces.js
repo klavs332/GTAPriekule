@@ -5,7 +5,8 @@
 // Phones keep the simpler materials of flats.js, shops.js and workshops.js.
 import * as T from 'three';
 import {handOver} from './memory.js';
-import {level,ultra} from './device.js';
+import {level,part} from './device.js';
+const {ultra}=part('teksturas');
 import {townFinish} from './facade-light.js';
 
 export const rich=level==='full';

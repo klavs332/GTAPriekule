@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {H} from './height.js';
-import {pick} from './device.js';
+import {part} from './device.js';
+const {pick}=part('dumi');
 // Flames from the exhaust of a petrol car, see backfire.js. Each one is a small volume of burning gas that the shader
 // walks through, so it has depth from every side, also from straight behind, where the player sees it.
 // Rims of the tailpipes as measured on the models: sideways, height, back from the middle, then half the width and height

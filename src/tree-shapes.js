@@ -6,7 +6,8 @@
 // from everywhere and the direction it mostly comes from. The shader asks it about the sun and the sky.
 import * as T from 'three';
 import {festive} from './season.js';
-import {pick,ultra} from './device.js';
+import {part} from './device.js';
+const {pick,ultra}=part('koki');
 import {once} from './once.js';
 
 const TAU=Math.PI*2,{sin,cos,hypot,sqrt,min,max}=Math;

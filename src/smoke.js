@@ -1,6 +1,7 @@
 import {Vector3} from 'three';
 import {H} from './height.js';
-import {light,pick} from './device.js';
+import {part} from './device.js';
+const {light,pick}=part('dumi');
 import {festive} from './season.js';
 import {puffCloud} from './puffs.js';
 // Diesel smoke of every car near the camera in one point cloud, and in the cold the white breath of a warm

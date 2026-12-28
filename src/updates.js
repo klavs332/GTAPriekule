@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.536',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.535',date:'28.12.2026.',title:'Ietves iet gludi gar ielu, bez zigzagiem (melnraksts)',changes:[
   ['Ietves',
    'Ietvju apmales visā kartē iet gludi gar ielu, bez zigzagiem',

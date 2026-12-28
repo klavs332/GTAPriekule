@@ -4,13 +4,15 @@
 import * as T from 'three';
 import {H,roadHeight} from './height.js';
 import {december,showers} from './season.js';
-import {light,medium,pick,calm,plus} from './device.js';
+import {calm,part} from './device.js';
 import {RAIN,falling,lampHeads,nightDeclare,nightUniforms,sky,wetness} from './night.js';
 import {lampPlaces} from './lamp-places.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {aloft} from './jump.js';
 import {HOLLOWS,WADES,wading,wakeCode,wakeUniforms} from './puddles.js';
 
+// What falls and what lies on the street may each have a step of their own.
+const drops=part('lietus'),{light,medium,pick,plus}=part('pelkes');
 // The BMW, the Golfs and the Bora have no entry of their own.
 const PLAIN={front:2.2,rear:2.2,half:.88,height:1.42},sizeOf=car=>dimensions[car.kind]??PLAIN;
 const STEPS=plus?32:16;
@@ -30,7 +32,7 @@ export const rings=clock=>`float wetHash(vec2 i){vec3 p=fract(vec3(i.xyx)*.1031)
 /** Slope of the rings that drops leave on it. */
 vec2 wetRings(vec2 p){
  vec2 sum=vec2(0.);
- for(int k=0;k<${pick(1,2,3)};k++){
+ for(int k=0;k<${drops.pick(1,2,3)};k++){
   vec2 q=p*(2.6+float(k)*1.3)+float(k)*17.3,i=floor(q),f=q-i-.5;
   float t=${clock}*(1.5+.3*float(k))+wetHash(i)*9.,age=fract(t),h=wetHash(i+floor(t)*3.17);
   vec2 d=f-(vec2(h,fract(h*57.31))-.5)*.4;float r=length(d),front=r-age*.34;
@@ -107,7 +109,7 @@ vec3 wetLook(vec3 lit,vec3 at,vec3 up,vec3 air,float film,float pool,float open)
  vec3 eye=cameraPosition-at;float far=length(eye);eye/=far;
  vec2 rough=(vec2(wetNoise(at.xz*11.),wetNoise(at.zx*11.+37.))-.5)*.6+(vec2(wetNoise(at.xz*31.),wetNoise(at.zx*31.+11.))-.5)*.4${plus?'*(1.-smoothstep(5.,17.,far))':''};
  vec2 bump=rough*mix(.075,.010,pool)*smoothstep(70.,8.,far);
- if(nightState[${RAIN}].z>0.&&far<${pick(9,14,20)}.)bump+=nightState[${RAIN}].z*wetRings(at.xz)*mix(.02,.11,pool)*smoothstep(${pick(9,14,20)}.,${pick(5,8,11)}.,far);
+ if(nightState[${RAIN}].z>0.&&far<${drops.pick(9,14,20)}.)bump+=nightState[${RAIN}].z*wetRings(at.xz)*mix(.02,.11,pool)*smoothstep(${drops.pick(9,14,20)}.,${drops.pick(5,8,11)}.,far);
  ${WADES?`// Behind a wheel the water runs in waves, and where it has been pushed aside it is still troubled.
  bump+=(wetStir.xy*.30+rough*.22*wetStir.w)*smoothstep(55.,18.,far);`:''}
  ${plus?`// A thin film follows the rough stone. The surface of standing water is
@@ -214,7 +216,7 @@ function mirrorView(post){
 
 /** Streaks wrap around the camera on the graphics card. They lean by the wind and by the speed of the camera itself. */
 function streaks(scene){
- const count=pick(800,1700,3600),seed=new Float32Array(count*3),box='vec3(30.,15.,30.)';
+ const count=drops.pick(800,1700,3600),seed=new Float32Array(count*3),box='vec3(30.,15.,30.)';
  for(let i=0;i<seed.length;i++)seed[i]=Math.random();
  const geo=new T.InstancedBufferGeometry();
  geo.setAttribute('position',new T.Float32BufferAttribute([-1,0,0,1,0,0,1,1,0,-1,1,0],3));geo.setIndex([0,1,2,0,2,3]);
@@ -267,7 +269,7 @@ function streaks(scene){
 
 /** Drops that burst on the ground around the camera, the mist that the wheels tear off a wet road and the water they throw out of a puddle. One cloud of points. */
 function splashes(scene){
- const DROPS=pick(60,160,360),MIST=pick(60,130,220),still=DROPS+MIST,WATER=WADES?pick(0,0,320,plus?760:520):0,n=still+WATER;
+ const DROPS=drops.pick(60,160,360),MIST=drops.pick(60,130,220),still=DROPS+MIST,WATER=WADES?pick(0,0,320,plus?760:520):0,n=still+WATER;
  const pos=new Float32Array(n*3),look=new Float32Array(n*4),life=new Float32Array(MIST*7),age=new Float32Array(DROPS); // look: size, age 0..1, strength, 0 drop, 1 mist, 2.. thrown water
  for(let i=0;i<DROPS;i++)age[i]=1+Math.random();
  for(let i=0;i<MIST;i++)life[i*7+3]=2;

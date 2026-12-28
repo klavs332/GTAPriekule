@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {winter} from './season.js';
-import {pick} from './device.js';
+import {part} from './device.js';
+const {pick}=part('dumi');
 import {nightDeclare,nightUniforms} from './night.js';
 
 /**

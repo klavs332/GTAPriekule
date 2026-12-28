@@ -483,7 +483,7 @@ body.filming #tour{display:none}
 #lights[data-on=red] i:nth-child(1){background:#f2402f;box-shadow:0 0 22px #f2402f}#lights[data-on=amber] i:nth-child(2){background:#ffbf56;box-shadow:0 0 22px #ffbf56}#lights[data-on=green] i:nth-child(3){background:#2fdc6a;box-shadow:0 0 22px #2fdc6a}
 #shifts{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 14px;width:min(46vw,480px);padding:12px 16px;border-radius:4px;background:var(--glass)}
 #shifts b{grid-column:1;font-size:16px}#shifts .bar{grid-column:1;position:relative;height:18px;border-radius:9px;overflow:hidden;background:#ffffff1f}
-#shifts .bar i{position:absolute;top:0;bottom:0}#shiftGreen{background:#2fb45c}#shiftRed{right:0;background:#d23a2b}#shiftNow{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff}
+#shifts .bar i{position:absolute;top:0;bottom:0}#shiftGreen{background:#2fb45c}#shiftRed{right:0;background:#d23a2b}#shiftNow{position:absolute;inset:0;will-change:transform}#shiftNow::before{content:"";position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff}
 #shifts button{grid-area:1/2/3/3;min-width:92px;min-height:56px;justify-content:center}#shifts[data-zone=green] button{background:#2fb45c;color:#fff}#shifts[data-zone=last] .bar,#shifts[data-zone=last] button{visibility:hidden}
 #shifts[data-start] button{display:none}#shifts[data-start] b,#shifts[data-start] .bar{grid-column:1/3}
 #lights[data-start=green] b{color:#7ff0a4}#lights[data-start=red] b{color:#ff9a86}
@@ -575,6 +575,8 @@ blockquote{margin:0 0 16px;padding:2px 0 2px 14px;border-left:3px solid var(--go
  #overlay.stage:where(:has(#shop:not([hidden]))){justify-content:center;align-content:end;padding:0 0 calc(env(safe-area-inset-bottom,0px) + 8px)}
  #overlay.stage>#shop{width:min(560px,calc(100vw - 16px));max-height:58dvh}
 }
+/* With a gamepad LB and RB stand at the ends of the row they turn over: src/pad-menu.js. */
+.padRow{display:flex;align-items:center;gap:7px}.padRow>div{flex:1;min-width:0}.padRow>kbd{flex:none;margin:0 0 10px}.padRow:has(>[hidden])>kbd{display:none}
 #shopTabs:not([hidden]){display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:0 0 12px}
 #shopTabs button{min-height:44px;padding:6px 4px;justify-content:center;text-align:center;border:1px solid #ffffff22;font:600 15px Bahnschrift,"Segoe UI",sans-serif}
 #shopTabs [aria-pressed=true]{border-color:var(--gold);background:#ff5f1f20;color:var(--gold)}
@@ -811,6 +813,14 @@ a{color:inherit}
 #settingsBody .blur-setting output{font-style:italic}
 #settingsBody .block:has(.settingChoice){margin:0;padding-bottom:10px;border-bottom:1px solid var(--line)}
 #graphicsSetting .settingChoice{border:0;padding-bottom:0}
+#settings #graphicsMore{margin:8px 0 0;background:none;padding:0}
+#graphicsMore summary{padding:10px .4em;font:700 var(--label)/1.15 Barlow,sans-serif}
+#graphicsMore summary small{display:block;margin:3px 0 0 1.05em;font:400 clamp(13px,1.05vw,16px)/1.3 "Segoe UI",sans-serif;color:#d2c8bc}
+#graphicsSetting #graphicsParts .settingChoice{border-top:1px solid var(--line)}
+#graphicsParts output{min-width:4.9em;color:#d2c8bc}
+#graphicsParts output.own{color:var(--fire)}
+#partsReset{width:100%;min-height:44px;margin-top:8px}
+#partsReset:disabled{opacity:.45}
 #graphicsSetting #graphicsNote{margin:2px .55em 0;min-height:0;color:#d2c8bc}
 .settingChoice [role=group]{display:flex;align-items:center;gap:3px}
 .settingChoice button{
@@ -1099,6 +1109,7 @@ body:not([data-tour=map]) #overlay>#map{width:100%;height:100%;border:0;border-r
 #careerCar{margin:6px 0 0;font-size:15px;color:#dcdce0;font-variant-numeric:tabular-nums}
 #career .head button{flex:none;border-radius:4px;background:#1a1716d9;border:1px solid #ffffff24}#career .head #quitRace{width:auto;padding:0 16px;font-weight:600;white-space:nowrap;background:var(--red)}
 #careerSide{grid-area:2/1;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent;padding:4px}
+#career:not([data-screen=boss]) .bossTurn{display:none}.bossTurn{flex:none;font-size:14px;color:#fff;background:#1a1716d9;border:1px solid #ffffff24;border-radius:4px;padding:10px 12px}
 #careerSpace{grid-area:1/2/-1/3;pointer-events:none}
 #careerFoot{grid-area:3/1;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 4px}
 #careerFoot button{display:flex;justify-content:center;gap:10px;min-height:48px;border-radius:4px;font-weight:600;background:#1a1716d9;border:1px solid #ffffff24}#careerFoot button:hover{background:#312d2bf0}#careerFoot svg{color:#ff7a45}

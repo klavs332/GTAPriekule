@@ -45,6 +45,7 @@ label{display:flex;gap:8px;align-items:center}#more{display:contents}#copy{flex:
 #bosses .more{width:auto;margin:8px;border-color:var(--line);min-height:44px}
 #now{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}#now span{flex:1 1 240px;font-size:14px;color:var(--soft)}
 #listed{display:none}
+#seen{font-size:14px;color:var(--soft)}#seen.bad{color:light-dark(#b3170d,#ff8d83);font-weight:600}
 @media(max-width:640px){#whose{order:1;flex:1;margin:0}#whose select{flex:1}#listed{display:block}#bosses{position:absolute;inset:0;z-index:2;width:auto;border:0;background:var(--bar)}#now span{flex-basis:100%;order:1}}
 @media(max-height:560px){#row{min-height:120px}#now span{display:none}}
 </style></head><body>
@@ -75,7 +76,7 @@ label{display:flex;gap:8px;align-items:center}#more{display:contents}#copy{flex:
 <button id="byself" hidden>Kontrolpunkti automātiski</button>
 <button id="flip" aria-pressed="false">Pretēji</button>
 <input id="name" maxlength="40" placeholder="Trases nosaukums" aria-label="Trases nosaukums" size="16">
-</div><button id="load">Ielikt kodu</button><button id="copy">Kopēt trasi</button></footer>
+</div><span id="seen" role="status" hidden></span><button id="load">Ielikt kodu</button><button id="copy">Kopēt trasi</button></footer>
 <dialog id="box"><h2 id="boxTitle"></h2><p id="boxText"></p><textarea id="code" aria-label="Trases kods" spellcheck="false"></textarea><nav><button id="use">Ielādēt</button><button id="useBack">Ielādēt pretēji</button><button id="close">Aizvērt</button></nav></dialog>
 <script>{
 // Streets of the game in metres, x to the east and z to the south. A race may use `roads`, those with `d` are country gravel roads, `g` tells where the wheels feel gravel (1 all along, or for every piece); `small` ones are only drawn.
@@ -543,7 +544,27 @@ function sync(){site();$('byself').hidden=!(flagged()&&S.gates);
  const f=fest();$('fest').hidden=!road();$('fest').setAttribute('aria-pressed',f);$('when').hidden=f||!$('when').dataset.m.split(' ').includes(mode);$('rounds').hidden=mode!=='ligo'&&!(turns()&&R.lap==='yes');$('join').hidden=mode!=='izkrisana'&&!turns();$('night').value=S.night?'1':'';$('laps').options[0].disabled=mode==='aplis';if(mode==='aplis')S.laps=Math.max(2,S.laps);$('laps').value=S.laps;$('joker').value=S.joker;$('track').value=S.track;$('outer').hidden=mode!=='ligo'||!lapNow().joker;$('time').value=S.time;$('boss').value=S.boss;$('who').hidden=mode!=='drifts'||!!cur}
 /** Every mode keeps its own drawing, name, view and steps back. */
 const store={},park=()=>{if(cur)return parkRace();store[mode]={S,name:$('name').value,view,past,next}};
-const save=()=>{if(entering)return;try{localStorage.setItem('trases',JSON.stringify(keep()))}catch{}};
+const save=()=>{if(entering)return;const all=keep();try{localStorage.setItem('trases',JSON.stringify(all))}catch{}tell(all)};
+/** What Claude may read: on claude.ai the page keeps a copy of the drawings in its own store, see tools/trases_lasa.mjs. Each
+ * browser has its own documents there, one for every drawing, so that two of them never write over each other. Nothing is read back
+ * into the page. `sent`: what is there already, null until that is known. */
+let newest=null,sent=null,shelf=null,sending=false,soon=0;const DEVICE=(()=>{const id=()=>Math.random().toString(36).slice(2,10);try{const k=localStorage.getItem('trases-parluks')||id();localStorage.setItem('trases-parluks',k);return k}catch{return id()}})();
+const parts=({mode,race,lists,store,drawn})=>{const out=new Map([['main',JSON.stringify({mode,race,lists})]]);for(const [kind,all] of [['store',store],['drawn',drawn]])for(const [k,{view,...d}] of Object.entries(all))out.set(kind+':'+k,JSON.stringify(d));return out};
+function seen(text,bad=false){$('seen').hidden=!text;$('seen').textContent=text;$('seen').className=bad?'bad':''}
+function tell(all){newest=all;if(!sent)return;clearTimeout(soon);soon=setTimeout(send,1200)}
+async function send(){
+ if(sending||!sent||!newest)return;sending=true;clearTimeout(soon);
+ try{const now=parts(newest),doc=k=>shelf.doc(DEVICE+'.'+k);let any=false;
+  for(const [k,json] of now)if(sent.get(k)!==json){if(!any)seen('Saglabā…');any=true;await doc(k).set({device:DEVICE,key:k,at:new Date().toISOString(),json});sent.set(k,json)}
+  for(const k of [...sent.keys()])if(!now.has(k)){any=true;await doc(k).delete();sent.delete(k)}
+  seen('Claude redz šo zīmējumu')}
+ catch(e){seen('Claude šo vēl neredz, nokopē kodu',true);if(e?.code==='unavailable'||e?.code==='resource_exhausted')soon=setTimeout(send,15000)}
+ sending=false;if(newest&&!$('seen').className&&[...parts(newest)].some(([k,v])=>sent.get(k)!==v))soon=setTimeout(send,1200)}
+async function share(){
+ try{const db=await window.claude?.use?.('db');if(!db)return;shelf=db.collection('zimejumi');
+  const have=await shelf.where('device','==',DEVICE).limit(500).get();sent=new Map(have.docs.map(d=>d.data()).map(d=>[d.key,d.json]));save()}
+ catch{seen('Claude šo vēl neredz, nokopē kodu',true)}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)send()});
 const keep=()=>{park();return {v:4,mode,count:$('count').value,share:$('share').value,store:Object.fromEntries(Object.entries(store).map(([k,{S,name,view}])=>[k,{S,name,view}])),drawn:Object.fromEntries(Object.entries(drawn).map(([k,{S,name,view,ok,m,from}])=>[k,{S,name,view,ok,m,from}])),older,lists,race:cur?.id||null}},copyOf=()=>JSON.stringify(S);
 function noted(was){if(copyOf()!==was){past.push(was);if(past.length>200)past.shift();next=[]}check();draw()}
 function change(f){const was=copyOf();f();noted(was)}
@@ -1144,5 +1165,5 @@ function start(d){
  if(!o?.older&&older.uzvaras?.m==='aplis'&&older.uzvaras.S.gates&&!drawn.dzirnavu)drawn.dzirnavu=older.uzvaras;
  measure();mode=was;turnTo(was);if(raceOf(o?.race))enter(raceOf(o.race));size.observe(m)}
 const themes=new MutationObserver(()=>draw());themes.observe(document.documentElement,{attributes:true});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>draw());document.fonts?.ready.then(()=>R&&draw());
-const hot=window.claude?.hot;hot?.snapshot?.(keep);hot?.ready?hot.ready(start):start(hot?.data);
+const hot=window.claude?.hot;hot?.snapshot?.(keep);const begin_=d=>{start(d);share()};hot?.ready?hot.ready(begin_):begin_(hot?.data);
 }</script></body></html>

@@ -1,7 +1,8 @@
 import * as T from 'three';
 import {H} from './height.js';
 import {flecks} from './flecks.js';
-import {pick} from './device.js';
+import {part} from './device.js';
+const {pick}=part('dumi');
 
 const paints=[0xb4b9bd,0x8e2a24,0x2f4a6b,0xe4e3dc,0x3c4a40];
 // One reusable draw call for short-lived splinters, leaves and hot flecks.

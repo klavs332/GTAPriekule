@@ -8,6 +8,7 @@
 // ?ultra and ?ultraplus force a level.
 import {isXbox,xbox} from './xbox.js';
 import {touch,graphicsChoice,phoneChoice,lastGraphics} from './graphics-choice.js';
+import {partChoice,partsIn,flagsFor} from './graphics-parts.js';
 export {touch,graphicsChoice,phoneChoice};
 const query=typeof location==='undefined'?'':location.search;
 /** The visitor asked their system for less motion: nothing sways in the wind. */
@@ -150,19 +151,22 @@ export function phoneFallback(){
  if(!touch||forced)return false;
  try{
   localStorage.setItem(TRIED,Date.now());
-  if(decided.poor)return false; // no retry, but a crash here also rules out an early climb
+  const own=dropParts(); // what he has set himself may have been the reason
+  if(decided.poor)return own; // no retry, but a crash here also rules out an early climb
   // An iPhone is closed for its memory, not for a weak chip: it decides by itself again and does not stay there for good.
   if(phoneChoice.value&&!apple)phoneChoice.value='atra';
   else phoneChoice.value='',localStorage.setItem(POOR,fallAt(tooSlowAt(POOR),Date.now()));
-  if(!decide().poor)return false;
+  if(!decide().poor)return own;
   localStorage.setItem('priekule-grafika-pedeja','atra');
   localStorage.setItem(FELL,'atra');
   return true;
  }catch{return false}
 }
+/** After a crash nothing is left of what the player has set for single things. True when there was something. */
+function dropParts(){const own=!decided.basic&&Object.keys(partChoice.value).length>0;partChoice.value={};return own}
 /** Chooses the next lower graphics for a computer after a crash. False when it already has the lowest. */
 export function stepDown(){
- const next=below(nameOf(decided));if(!next)return false;
+ const own=dropParts(),next=below(nameOf(decided));if(!next)return own;
  graphicsChoice.value=next;try{localStorage.setItem(FELL,next)}catch{}
  return true;
 }
@@ -240,6 +244,10 @@ const newer=light&&!hd&&newerPhone({apple,ratio:globalThis.devicePixelRatio,widt
 export const crisp=newer&&!poor;
 /** Such an iPhone with the cheapest graphics, mostly because its memory was once too little. Its chip is not weak: the picture stays clear. */
 export const clear=newer&&poor;
+/** What the player has set for single things, see graphics-parts.js. A level in the address stands alone, so that tests and shared links show just that. */
+export const ownParts=basic?{}:partsIn(query)??(forced?{}:partChoice.value);
+/** The flags and `pick` for one of these things: `const {light,pick}=part('koki')`. Shaders that several things share keep those of the level. */
+export const part=name=>flagsFor(ownParts[name],{light,medium,poor,ultra,plus,hd,thrifty,frugal,basic});
 /** The first value for a weak phone, the second for an ordinary one, the third for a computer and the last for a strong one. */
 export const pick=(weak,middle,full,best=full)=>light?weak:medium?middle:ultra?best:full;
 

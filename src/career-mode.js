@@ -44,7 +44,7 @@ import {signSVG,kindOf} from './race-kinds.js';
 import {raceSpots,nearRace,RING} from './race-spots.js';
 import {racerOf} from './street-racers.js';
 import {streetFolk} from './street-stand.js';
-import {write as words} from './text.js';
+import {write as words,hide} from './text.js';
 // The career on the screen: races, workshops, fuel and the rolling road. The rules
 // are in career.js, the opponents in rivals.js. game.js calls step() and paint().
 const $=id=>document.getElementById(id),write=(id,text)=>words($(id),text),
@@ -52,6 +52,7 @@ const $=id=>document.getElementById(id),write=(id,text)=>words($(id),text),
 const euro=n=>Math.round(n).toLocaleString('lv')+' €',litres=n=>n.toFixed(n<10?1:0).replace('.',',')+' l';
 const percent=n=>'+'+Math.round(n*100)+' %';
 const DYNO=30;
+const RESCUE=10; // km/h: from this speed on R does nothing in a race
 export const DARK=.5;
 const jobs={turbo:['Dambja iela 4 · Turbīnas un sprauslas',''],gatis:['Čipošana un jaudas stends',''],degviela:['Degvielas uzpilde',''],placis:['Auto placis',''],krasotava:['Krāsa, buferi, diski, neons un rūsa',''],garazas:['Angārs taviem auto',''],riepas:['Riepu montāža','']};
 const type=shop=>shop.id.replace(/\d+$/,''),lotAt=shop=>lots.find(l=>l.id===shop.id),placeOf=lot=>shops.find(p=>p.id===lot.id),whoOpens=shop=>ladder.find(e=>e.id===lotAt(shop).boss).whom;
@@ -161,10 +162,10 @@ export function careerMode(host){
  let busted=false;
  function paintPolice(){
   const message=patrol.chasing?scanner.text:'';
-  $('dispatch').hidden=!message;
+  hide($('dispatch'),!message);
   if(message)write('transmission',message);
   const said=badge(patrol,!!race,host.metres);
-  $('police').hidden=!said;if(!said)return;
+  hide($('police'),!said);if(!said)return;
   if($('police').dataset.state!==said.state){$('police').dataset.state=said.state;$('policeIcon').setAttribute('href','#police-'+said.state)}
   write('policeLevel',patrol.chasing?'●'.repeat(patrol.level)+'○'.repeat(LEVELS.length-patrol.level):'');
   write('policeText',said.text);write('policeMore',said.more);
@@ -344,26 +345,34 @@ export function careerMode(host){
  // --- the lights and the gears of a drag
  let mark=null,how=null; // the last gear change, and the start
  const coarse=matchMedia('(pointer:coarse)').matches,onPad=()=>document.body.classList.contains('pad');
+ /** The bar with the revs, all in hundredths of it: green from `low` to `high`, red above, the needle at `now`. The needle moves in every frame,
+  *  so it goes by a transform: with a new `left` the browser would lay out the page and paint the bar again each time. */
+ let zoned='';
+ function revBar(low,high,now){
+  const ends=low.toFixed(1)+' '+high.toFixed(1);
+  if(ends!==zoned){zoned=ends;$('shiftGreen').style.left=low.toFixed(1)+'%';$('shiftGreen').style.right=(100-high).toFixed(1)+'%';$('shiftRed').style.left=high.toFixed(1)+'%'}
+  $('shiftNow').style.transform='translateX('+now.toFixed(1)+'%)';
+ }
  function paintDrag(dt){
   const l=race.lights,on=!!l&&race.state!=='done';
-  $('lights').hidden=!on||l.launched&&race.time>1.4;
-  if(!on){$('shifts').hidden=true;return}
+  hide($('lights'),!on||l.launched&&race.time>1.4);
+  if(!on)return hide($('shifts'),true);
   $('lights').dataset.on=l.light;$('lights').dataset.start=l.launched&&how||'';
   write('lightsText',l.light==='wait'?(l.early?'Par agru! Vēlreiz turi':'Turi')+' rokasbremzi ('+(onPad()?host.button('hand')||'?':coarse?'P':host.key('hand')||'?')+')':l.light!=='green'?'Turi...':l.launched?'Reakcija '+l.reaction.toFixed(2).replace('.',',')+' s'+(how?{green:' · zaļš starts!',red:' · sarkans starts, par daudz apgriezienu',early:' · par maz apgriezienu'}[how]:''):'Atlaid!');
   const e=car.engine,z=e&&car.spec&&l.launched?zone(car.spec,e.gear):null;
-  $('shifts').hidden=!car.spec||!e;$('shifts').toggleAttribute('data-start',!l.launched);if($('shifts').hidden)return;
+  hide($('shifts'),!car.spec||!e);$('shifts').toggleAttribute('data-start',!l.launched);if($('shifts').hidden)return;
   if(!l.launched){
    // Still at the lights: the same bar, from idle to the fuel cut, shows the revs for the start.
-   const q=startZone(car.spec),now=startGrade(car.spec,e.rpm),at=n=>(Math.max(0,Math.min(1,(n-q.idle)/(q.cut-q.idle)))*100).toFixed(1);
+   const q=startZone(car.spec),now=startGrade(car.spec,e.rpm),at=n=>Math.max(0,Math.min(1,(n-q.idle)/(q.cut-q.idle)))*100;
    $('shifts').dataset.zone=now;$('shifts').dataset.mark=now==='early'?'':now;
-   $('shiftGreen').style.left=at(q.low)+'%';$('shiftGreen').style.right=(100-at(q.high)).toFixed(1)+'%';$('shiftRed').style.left=at(q.high)+'%';$('shiftNow').style.left=at(e.rpm)+'%';
+   revBar(at(q.low),at(q.high),at(e.rpm));
    write('shiftText',{early:'Uzgāzē līdz zaļajam',green:'Labi, turi zaļajā!',red:'Par daudz apgriezienu'}[now]);return;
   }
   if(mark&&(mark.time-=dt)<=0)mark=null;
   // The bar starts at 40 per cent of the fuel cut.
-  const at=n=>(Math.max(0,Math.min(1,(n/(z?.cut||1)-.4)/.6))*100).toFixed(1)+'%',now=z?grade(car.spec,e.gear,e.rpm):'last';
+  const at=n=>Math.max(0,Math.min(1,(n/(z?.cut||1)-.4)/.6))*100,now=z?grade(car.spec,e.gear,e.rpm):'last';
   $('shifts').dataset.zone=now;$('shifts').dataset.mark=mark?.how||'';
-  if(z){$('shiftGreen').style.left=at(z.low);$('shiftGreen').style.right=(100-parseFloat(at(z.high))).toFixed(1)+'%';$('shiftRed').style.left=at(z.high);$('shiftNow').style.left=at(e.rpm)}
+  if(z)revBar(at(z.low),at(z.high),at(e.rpm));
   write('shiftText',mark?{green:'Precīzi!',red:'Par vēlu, lēna pārslēgšana',early:'Par agru, lēna pārslēgšana'}[mark.how]:now==='last'?'Pēdējais pārnesums':(e.gear+1)+'. pārnesums'+(now==='green'?' · slēdz!':''));
  }
  /** What the other one got wrong in a drag, in words. */
@@ -409,10 +418,12 @@ export function careerMode(host){
   $('winGo').hidden=true;$('hud').classList.add('scene');$('win').hidden=false;world.show(true);
  }
  $('winGo').onclick=()=>{const {lot,full,e}=scene||{};scene=null;if(lot)lead(placeOf(lot));$('win').hidden=true;$('hud').classList.remove('scene');world.show(false);const rest=()=>{if(full)boxes.open({swap:e.wins})};if(!(e?.id==='gatis'&&host.act(['par-gati'],rest)))rest()};
- /** Back on the course where the car left it. False when no race is on. */
- function rescue(){
+ /** Back on the course beside where the car is. False when no race is on. Only a car that has all but stopped is put back, so that nobody
+  * brakes with it. `pulled`: the game does it itself, for a car out of a pond. */
+ function rescue(pulled=false){
   if(!race)return false;
-  if(race.state==='run'){const [x,z,dir]=race.back(car);spawn({x,z,dir});car.x=x;car.z=z;car.dir=dir;world.reset(false);notify('Atpakaļ trasē')}
+  if(race.state==='run'&&!pulled&&Math.abs(car.speed)*3.6>=RESCUE)notify('Vispirms nobremzē! Atpakaļ trasē var zem '+RESCUE+' km/h');
+  else if(race.state==='run'){const [x,z,dir]=race.back(car);spawn({x,z,dir});car.x=x;car.z=z;car.dir=dir;world.reset(false);notify('Atpakaļ trasē')}
   return true;
  }
 
@@ -526,7 +537,7 @@ export function careerMode(host){
  }
  function paintTrial(){
   if(lent.left<=0)return handBack();
-  $('mission').hidden=$('trialEnd').hidden=false;$('cargo').hidden=true;$('missionIcon').setAttribute('href','#key-icon');
+  hide($('mission'),false);hide($('trialEnd'),false);hide($('cargo'),true);$('missionIcon').setAttribute('href','#key-icon');
   write('missionName',player());write('missionInfo','Izmēģinājums');
   const n=Math.ceil(lent.left);write('missionTime',Math.floor(n/60)+':'+String(n%60).padStart(2,'0'));$('missionTime').classList.toggle('late',n<=10);
  }
@@ -636,7 +647,9 @@ export function careerMode(host){
   }else if(tab==='diski'){
    const rubber=n=>n?'gumija par '+Math.round(Math.abs(n)*12.7)+' mm '+(n>0?'plānāka':'biezāka'):'gumija kā no rūpnīcas';rows.push(['Diski tagad',wheelName(t)]);
    const say=()=>{text.textContent=wheelName(plan)+' · '+rubber(plan.diski)+'. Krāsa un iznesums bez maksas. Komplekts '+euro(WHEELS)+'.'};
-   const tabs=document.createElement('div');tabs.className='rimTabs';box.append(tabs);
+   const tabs=document.createElement('div');tabs.className='rimTabs';
+   const row=document.createElement('div'),end=n=>{const k=document.createElement('kbd');k.className='onpad';k.dataset.pad=n;k.textContent=host.padName(n);return k};
+   row.className='padRow';row.append(end('lt'),tabs,end('rt'));box.append(row);
    const options=[{id:null,name:'Rūpnīcas'},...styles].map(s=>({...s,label:'Dizains: '+s.name}));
    const designs=picks(box,'rimStyles',options,'dizains',(b,o)=>{b.innerHTML=rimIcon(o);b.append(o.name)},()=>say());
    const tint=()=>{
@@ -1234,7 +1247,7 @@ export function careerMode(host){
    if(lent)paintTrial();
    if(race){
     const {state,time,count,table,knock,duel,field}=race,n=Math.ceil(count); // each of them is put together anew when it is asked for
-    $('count').hidden=!!race.lights||state!=='countdown'&&time>1;paintDrag(dt);write('count',state==='countdown'?String(n):'Aiziet!');$('count').classList.toggle('go',state!=='countdown');
+    hide($('count'),race.lights||state!=='countdown'&&time>1);paintDrag(dt);write('count',state==='countdown'?String(n):'Aiziet!');$('count').classList.toggle('go',state!=='countdown');
     if(table)paintTraps(dt);else if(knock)paintKnock(knock);else if(duel)paintDuel(duel);
     board.draw(views.view(dt,state==='run'&&!race.drift?ghost.gap(time,race.left):null));
     const pass=state==='run'&&passes?passes.step(dt,field):null;
@@ -1250,7 +1263,7 @@ export function careerMode(host){
    lock();shop=busy?null:box?.shop||nearShop(car.x,car.z)||!nearRace(car.x,car.z)&&barred()||null;
    const ok=ready();
    openRaces();{const near=known&&!shop?nearRace(car.x,car.z):null;ring=near&&spots.includes(near)?near:null}
-   const home=race?.state==='home',rest=!busy&&!test&&!shop&&!ring&&host.rest.near();$('prompt').hidden=!home&&!ring&&!rest&&(!shop||!!test);
+   const home=race?.state==='home',rest=!busy&&!test&&!shop&&!ring&&host.rest.near();hide($('prompt'),!home&&!ring&&!rest&&(!shop||test));
    if(rest){const still=Math.abs(car.speed)<.6;$('prompt').classList.toggle('far',!still);write('promptText',(still?'':'Apstājies · ')+host.rest.offer)}
    if(home){$('prompt').classList.remove('far');write('promptText','Negaidīt pārējos')}
    if(shop&&!test){$('prompt').classList.toggle('far',!ok);write('promptText',(ok?'':'Apstājies · ')+(box?.text||shop.name+(barred()?' · slēgts: uzvari '+whoOpens(shop):'')))}
