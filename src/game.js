@@ -37,6 +37,7 @@ import {hasNews,showNews,watchRelease} from './news.js';
 import {progress} from './loading.js';
 import {cover as loadingAgain} from './cover.js';
 import {touchButtons,touchSteer,cards,handOf,handChoice,ways} from './touch-steer.js';
+import {dualSense} from './dualsense.js';
 import {gamepad,labels,travel} from './gamepad.js';
 import {wheel} from './wheel.js';
 import {wheelSetup} from './wheel-setup.js';
@@ -567,7 +568,8 @@ async function run(){
  const binds=keyBinds({saved:read('taustini'),save:text=>save('taustini',text)});
  // The gamepad. Reading it is in gamepad.js, moving about in the panels in pad-menu.js.
  // Which button does what on the road: pad-binds.js.
- const pad=gamepad(undefined,id=>padBinds.keys(id));let away=false,onPad=false;
+ const touchPanel=dualSense($('padTouch'),$('padTouchSay'));
+ const pad=gamepad(undefined,id=>padBinds.keys(id),touchPanel);let away=false,onPad=false;
  const padBinds=keyBinds({saved:read('pultspogas'),save:text=>save('pultspogas',text),list:padActions,ok:padFree,share:padShare,name:n=>labels(pad.id)[n]||''}),keyList=keySetup(binds,padBinds);
  const pressFor=id=>(onPad?padBinds:binds).label(id);
  const menus=padMenu({close:()=>panel(''),back:()=>paused==='menu'?closePauseDetails():paused==='career'?mode.stepBack():paused==='map'&&map.back(),open:name=>name==='career'?mode.toggle():name==='howto'?mode.guide():panel(name),aimMap:map.aimPad,zoom:closer=>$(closer?'plus':'minus').click(),tab:turnTab});
@@ -641,7 +643,7 @@ async function run(){
    const {pressed,found,lost,strange}=pad.poll(),hit=n=>pressed.has(n),does=id=>padBinds.keys(id).some(hit);
    if(strange&&!rig.known)tell('Atrasta stūre vai cita vadība. Iestati to pauzes izvēlnē',4200);
    if(found)tell('Pults pievienota. Vadība: '+labels(pad.id).menu,3400);
-   if(pressed.size||pad.busy){wake();wakeSound()}
+   if(pressed.size||pad.busy||pad.touch?.click){wake();wakeSound()}
    if(lost){showPad(false);if(!paused){panel('menu');$('padLost').hidden=false}}
    showPad(pad.active);
    // The button that is being given away does nothing else until it is let go.
@@ -653,7 +655,7 @@ async function run(){
    if(mode.choosing&&!paused&&!hit('menu')){menus.step(now,'',pad,pressed);return mode.garagePad(now,pad.way,hit)}
    if(hit('menu'))panel(paused?'':'menu');
    else if(story.held&&!paused);
-   else if(padBinds.keys('map').some(n=>hit(n)&&!(paused&&inMenus(n))))toggleMap();
+   else if(pad.touch?.click||padBinds.keys('map').some(n=>hit(n)&&!(paused&&inMenus(n))))toggleMap();
    else if(!paused){
      if((box.manual||mode.drag)&&(does('up')||does('down')))shift=does('up')?1:-1;
      if(hit('b')&&mode.testing)mode.cancel();
