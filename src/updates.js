@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.493',date:'28.12.2026.',title:'Grafikā “Ātra” zeme, koki un mājas zīmējas ātrāk',changes:[
+  ['Ātrāka grafika “Ātra”',
+   'Datorā bez videokartes spēle grafikā “Ātra” iet manāmi gludāk',
+   'Zeme, koki un mājas izskatās tāpat kā iepriekš']
+ ],numbers:[['kadrs Ķieģeļu ielā, dators bez videokartes','126 ms','87 ms'],['kadrs pie garāžām, dators bez videokartes','100 ms','72 ms']]},
  {version:'0.492',date:'28.12.2026.',title:'Telefonā rādi visas četras sākuma ainas arī ar grafiku “Ātra”',changes:[
   ['Pilns stāsts telefonā',
    'Pirms sacīkstes ar Gati redzēsi arī ainu “Pie veikala Gaisma”, bet pēc avārijas – “Grāvi”',
