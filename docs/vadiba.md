@@ -53,7 +53,7 @@ Taustiņus var mainīt: **Opcijas** → **Vadība** → **Tastatūra un pele**, 
 | I | Kas jauns: atjauninājumu saraksts |
 | L | Spēlēt kopā: iebraukt atvērtā istabā, izveidot savu vai uzaicināt draugus |
 | M | Karte pa visu ekrānu, tumša ar oranžu kā izvēlnes (krāsas `src/map.js`, izkārtojums `src/style.css` pie `#map`), ar 43 ielām, 520 adresēm un 11 apskates vietām. Klikšķis izvēlas vietu vai ceļu un atver kartīti (`pick()`): attālums pa ceļu, **Atzīmēt kā mērķi** un **Teleportēties**; dubultklikšķis uzreiz aizved turp. Līdz mērķim lielajā un mazajā kartē ir oranža līnija (`wayTo()` failā `src/routes.js`), un paša izvēlēts mērķis pazūd, kad esi klāt. Leģendā atver veidu (sacīkstes, darbnīcas, vietas…), tad kartē ir tikai tas, un ar ‹ › kartītē pāriet uz nākamo. Augšā meklē ielu, adresi, darbnīcu vai sacīksti. Tuvini ar peles ritenīti vai diviem pirkstiem, pārvieto velkot, tēmekļa poga atgriež pie auto. |
-| R | Atgriezties uz ceļa vai atsākt apli |
+| R | Atgriezties uz ceļa vai atsākt apli. Sacīkstēs tikai zem 10 km/h (`RESCUE` failā `src/career-mode.js`) |
 | B | Atjaunot nogāztos objektus |
 | J | Atiestatīt brauciena skaitītāju |
 | N | Ieslēgt vai izslēgt skaņu (skaņu pults ir pie skaļruņa ikonas un iestatījumos) |
@@ -104,7 +104,7 @@ Pievieno pulti un nospied jebkuru pogu. Der Xbox, PlayStation un citas pultis, k
 | B | ○ | Beigt jaudas mērījumu | Atpakaļ |
 | X | □ | Iebraukt darbnīcā vai uzpildīties | |
 | Y | △ | Kamera | |
-| RB, LB | R1, L1 | RB (R1) ir arī rokasbremze | Kartē tuvināt un tālināt, iestatījumos nākamā un iepriekšējā daļa |
+| RB, LB | R1, L1 | RB (R1) ir arī rokasbremze | Kartē tuvināt un tālināt, citur nākamā un iepriekšējā sadaļa: iestatījumos, krāsotavā, HG darbnīcā un auto placī, līderos trase, bosa ekrānā nākamais boss (`strips` failā `src/pad-menu.js`). Diskos ar RT un LT (R2, L2) pārslēdz Dizainu, Krāsu, Izmēru un Iznesumu |
 | Krusts ↑ ↓ | Krusts ↑ ↓ | Karjera, atpakaļ uz ceļa | Pārvietoties |
 | Krusts ← → | Krusts ← → | Stāsts, auto un gadalaiks | Pārvietoties |
 | View | Create vai Share | Karte | Aizvērt karti |

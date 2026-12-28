@@ -12,7 +12,8 @@ import {instances,kit,plainMaterial} from './instances.js';
 import {hedges} from './hedge.js';
 import {addObstacle} from './impacts.js';
 import {winter,festive} from './season.js';
-import {pick,light} from './device.js';
+import {light,part} from './device.js';
+const {pick}=part('sikumi');
 
 /** Colours of the ground: [fill, rim]. The shader takes red well above green for loose gravel and earth, the rest for paving. Mapped roads and paths are painted over it afterwards. */
 export const GROUND={asphalt:['#85837e','#8f8a72'],oldAsphalt:['#8d8a83','#8f8a63'],gravel:['#bc9d7e','#8f8a63'],dirt:['#ab855f','#8f8a63'],slabs:['#b8b0a0','#857f73'],

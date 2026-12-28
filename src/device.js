@@ -8,6 +8,7 @@
 // ?ultra and ?ultraplus force a level.
 import {isXbox,xbox} from './xbox.js';
 import {touch,graphicsChoice,phoneChoice,lastGraphics} from './graphics-choice.js';
+import {partChoice,partsIn,flagsFor} from './graphics-parts.js';
 export {touch,graphicsChoice,phoneChoice};
 const query=typeof location==='undefined'?'':location.search;
 /** The visitor asked their system for less motion: nothing sways in the wind. */
@@ -17,6 +18,7 @@ export const calm=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-m
 export const apple=touch&&typeof navigator!=='undefined'&&!/Android/.test(navigator.userAgent);
 // An iPhone that fell before the town took less memory gets another try, hence the other name.
 const KEY='priekule-grafika',POOR='priekule-grafika-atra'+(apple?'-2':''),DAY=864e5,WEEK=7*DAY;
+const SIMPLE='priekule-grafika-vienkarsa-lidz';
 const TRIED='priekule-grafika-atra-meginats'; // when a phone last left the cheapest graphics early, or died, see `climb`
 /** What to write down for a phone that was too slow or has died, `last` is what was written before. The first time it only has the cheapest graphics for a day. */
 export const fallAt=(last,now)=>now-last<3*WEEK?now:now-WEEK+DAY;
@@ -115,7 +117,7 @@ export const below=(name,ios=apple)=>name==='hd'?(ios?'viegla':'videja'):ORDER[O
 export const plusFor=({query='',touch=false,choice=''})=>!touch&&(override(query)||choice)==='ultraplus';
 // HD keeps the light town on iOS and the medium one on Android. No automatic upgrades.
 export const hdFor=({query='',touch=false,choice=''})=>touch&&!override(query,touch)&&choice==='hd';
-/** Only what is needed to drive, see `basic`. Nobody gets it without asking. */
+/** Only what is needed to drive, see `basic`. */
 export const basicFor=({query='',choice=''})=>(override(query)||(choice==='vienkarsa'?'vienkarss':''))==='vienkarss';
 export const nameOf=({level,poor,ultra,plus,hd,basic})=>basic?'vienkarsa':hd?'hd':level==='full'?plus?'ultraplus':ultra?'ultra':'pilna':level==='medium'?'videja':poor?'atra':'viegla';
 
@@ -125,6 +127,7 @@ const nav=typeof navigator==='undefined'?{}:navigator;
 const forced=!!override(query,touch);
 function decide(){
  const now=Date.now(),device={query,touch,consoleMode:xbox,agent:nav.userAgent,memory:nav.deviceMemory,cores:nav.hardwareConcurrency,now,choice:(touch?phoneChoice:graphicsChoice).value,card:cardName};
+ if(apple&&!forced&&!device.choice&&tooSlowAt(SIMPLE)>now)device.choice='vienkarsa';
  const level=levelFor({...device,slow:touch?Math.max(tooSlowAt(),tooSlowAt(POOR)):tooSlowAt(LONG),slower:Math.max(tooSlowAt(LONGER),touch?0:tooSlowAt(LONGEST))});
  return {level,hd:hdFor(device),plus:plusFor(device),basic:basicFor(device),thrifty:thriftyFor({...device,level}),poor:poorFor({...device,level,slow:tooSlowAt(touch?POOR:LONGEST)}),ultra:ultraFor({query,level,choice:graphicsChoice.value,slow:tooSlowAt(),now,card:cardName})};
 }
@@ -148,19 +151,22 @@ export function phoneFallback(){
  if(!touch||forced)return false;
  try{
   localStorage.setItem(TRIED,Date.now());
-  if(decided.poor)return false; // no retry, but a crash here also rules out an early climb
+  const own=dropParts(); // what he has set himself may have been the reason
+  if(decided.poor)return own; // no retry, but a crash here also rules out an early climb
   // An iPhone is closed for its memory, not for a weak chip: it decides by itself again and does not stay there for good.
   if(phoneChoice.value&&!apple)phoneChoice.value='atra';
   else phoneChoice.value='',localStorage.setItem(POOR,fallAt(tooSlowAt(POOR),Date.now()));
-  if(!decide().poor)return false;
+  if(!decide().poor)return own;
   localStorage.setItem('priekule-grafika-pedeja','atra');
   localStorage.setItem(FELL,'atra');
   return true;
  }catch{return false}
 }
+/** After a crash nothing is left of what the player has set for single things. True when there was something. */
+function dropParts(){const own=!decided.basic&&Object.keys(partChoice.value).length>0;partChoice.value={};return own}
 /** Chooses the next lower graphics for a computer after a crash. False when it already has the lowest. */
 export function stepDown(){
- const next=below(nameOf(decided));if(!next)return false;
+ const own=dropParts(),next=below(nameOf(decided));if(!next)return own;
  graphicsChoice.value=next;try{localStorage.setItem(FELL,next)}catch{}
  return true;
 }
@@ -179,13 +185,26 @@ function watchCrash(){
   me=sessionStorage.getItem(ME);if(!me)sessionStorage.setItem(ME,me=String(Math.random()));
   mark=localStorage.getItem(MARK);
  }catch{return}
+ let autoFast=false;
  let left=false; // on its way out a page may still say that it is seen
- const live=()=>{beat=Date.now();if(!left)try{localStorage.setItem(MARK,JSON.stringify([me,beat,driving?1:0]))}catch{}},rest=()=>{try{localStorage.removeItem(MARK)}catch{}};
+ const live=()=>{beat=Date.now();if(!left)try{localStorage.setItem(MARK,JSON.stringify([me,beat,driving?1:0,autoFast]))}catch{}},rest=()=>{try{localStorage.removeItem(MARK)}catch{}};
  if(!touch){if(!forced&&crashedFrom(mark,me,now)&&stepDown())decided=decide()}
  else{
   const what=phoneDied(mark,me,now,tooSlowAt(STRIKE));
   try{if(what==='strike')localStorage.setItem(STRIKE,now);else if(what)localStorage.removeItem(STRIKE)}catch{}
-  if(what==='died'){diedIn=JSON.parse(mark)[2]?'braucot':'ielādējoties';if(phoneFallback())decided=decide()}
+  if(what==='died'){
+   const [,,started,wasAutoFast]=JSON.parse(mark);
+   diedIn=started?'braucot':'ielādējoties';
+   // Only after Auto itself failed at the fast level. A manual selection or a link always wins.
+   if(wasAutoFast&&apple&&!forced&&!phoneChoice.value){
+    try{
+     localStorage.setItem(SIMPLE,now+DAY);
+     decided=decide();
+     if(decided.basic)localStorage.setItem(FELL,'vienkarsa');
+    }catch{}
+   }else if(!wasAutoFast&&phoneFallback())decided=decide();
+  }
+  autoFast=apple&&!forced&&!phoneChoice.value&&decided.poor&&!decided.basic;
  }
  const see=()=>document.hidden?rest():live();
  see();setInterval(()=>{if(document.hidden)beat=Date.now();else live()},BEAT);
@@ -225,6 +244,10 @@ const newer=light&&!hd&&newerPhone({apple,ratio:globalThis.devicePixelRatio,widt
 export const crisp=newer&&!poor;
 /** Such an iPhone with the cheapest graphics, mostly because its memory was once too little. Its chip is not weak: the picture stays clear. */
 export const clear=newer&&poor;
+/** What the player has set for single things, see graphics-parts.js. A level in the address stands alone, so that tests and shared links show just that. */
+export const ownParts=basic?{}:partsIn(query)??(forced?{}:partChoice.value);
+/** The flags and `pick` for one of these things: `const {light,pick}=part('koki')`. Shaders that several things share keep those of the level. */
+export const part=name=>flagsFor(ownParts[name],{light,medium,poor,ultra,plus,hd,thrifty,frugal,basic});
 /** The first value for a weak phone, the second for an ordinary one, the third for a computer and the last for a strong one. */
 export const pick=(weak,middle,full,best=full)=>light?weak:medium?middle:ultra?best:full;
 

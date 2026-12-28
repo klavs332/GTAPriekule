@@ -3,7 +3,8 @@ import * as T from 'three';
 import {H} from './height.js';
 import {puffCloud} from './puffs.js';
 import {hollow,waterAt} from './water-bed.js';
-import {pick} from './device.js';
+import {part} from './device.js';
+const {pick}=part('dumi');
 import {sinking,DOWN} from './sink.js';
 const RINGS=4,rand=(a,b)=>a+Math.random()*(b-a);
 export function splashes(scene){

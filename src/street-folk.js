@@ -2,7 +2,8 @@
 // The car itself is drawn by peers.js like that of any other driver.
 import * as T from 'three';
 import {roadHeight} from './height.js';
-import {light,calm,pick} from './device.js';
+import {light,calm,part} from './device.js';
+const {pick}=part('sikumi');
 import {plainMaterial} from './instances.js';
 import {standing,plainFigure} from './onlookers.js';
 const REACH=pick(90,120,160,200),WAVE=[6,45]; // metres: seen at all, and from where to where he waves

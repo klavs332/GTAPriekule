@@ -2,7 +2,8 @@ import {H} from './height.js';
 import {footing} from './tread.js';
 import {winter} from './season.js';
 import {roadSpecs as specs} from './specs.js';
-import {light,pick} from './device.js';
+import {part} from './device.js';
+const {light,pick}=part('dumi');
 import {puffCloud} from './puffs.js';
 const NEAR=120,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 /**

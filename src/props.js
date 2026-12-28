@@ -4,7 +4,8 @@ import { H } from './height.js';
 import { addObstacle } from './impacts.js';
 import {island,islandGarden,flatten} from './roundabout.js';
 import {mound} from './jump.js';
-import { level, poor, ultra } from './device.js';
+import { level, ultra, part, touch } from './device.js';
+const fine=part('teksturas');
 import { signArt } from './sign-art.js';
 import {purmsatiSigns} from './purmsati-signs.js';
 import {highwaySigns} from './vainode-signs.js';
@@ -129,7 +130,7 @@ function behindPaving(x,z,dx,dz,side,offset){
 
 // A single texture atlas contains all of the street and traffic signs.
 function signPainter(buildings){
-  const canvas=document.createElement('canvas'),K=ultra?2:poor?.5:1;
+  const canvas=document.createElement('canvas'),K=fine.ultra?2:fine.poor?.5:touch&&!fine.own?.75:1;
   canvas.width=canvas.height=2048*K;
   const ctx=canvas.getContext('2d');ctx.scale(K,K);
   const uv=new Map(),paper='#fafaf4';
@@ -184,7 +185,7 @@ function signPainter(buildings){
   }
   const texture=handOver(new THREE.CanvasTexture(canvas));
   texture.colorSpace=THREE.SRGBColorSpace;
-  texture.anisotropy=ultra?16:4;
+  texture.anisotropy=fine.ultra?16:4;
   return {street,number,texture,shop:name=>uv.get(name)};
 }
 

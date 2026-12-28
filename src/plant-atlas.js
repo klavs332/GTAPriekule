@@ -2,7 +2,8 @@
 import * as T from 'three';
 import {handOver} from './memory.js';
 import {winter,festive} from './season.js';
-import {pick} from './device.js';
+import {part} from './device.js';
+const {pick}=part('krumi');
 import {once} from './once.js';
 
 const names=['pienene','celmallapa','abolins','dadzis','natre','burkskis','biskresins','usne',

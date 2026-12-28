@@ -40,7 +40,8 @@ import {xbox} from './xbox.js';
 import {ios17} from './graphics-choice.js';
 import {basicRenderer,simpleTree} from './basic-renderer.js';
 import {gameContext} from './webgl.js';
-import {basic,level,light,medium,pick,poor,thrifty,rememberSlow,slowWatch,unevenWatch,touch,ultra,plus,hd,apple,crisp,clear,climb} from './device.js';
+import {basic,level,light,medium,pick,poor,thrifty,rememberSlow,slowWatch,unevenWatch,touch,ultra,plus,hd,apple,crisp,clear,climb,part} from './device.js';
+const sharp=part('asums'),effected=!thrifty&&!part('efekti').own; // how fine the picture is, and whether it has contact shadows and glow
 import {haunt,peers} from './peers.js';
 import {everyOutfit} from './outfits.js';
 import {beamHaze} from './beam-haze.js';
@@ -415,7 +416,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   own.quality.ticks=spared?2:every;
   sizeKey=key;({quality,farther}=own);sight.goal=farther.value;half=touch?Math.min(1,rate/60):1;
   if(!touch||!effects)effects=effectSwitch(ultra?.68:.9);
-  post.enable(!thrifty&&effects(quality.value));
+  post.enable(effected&&effects(quality.value));
  }
  aim();
  let ticks=0,every=1;
@@ -436,9 +437,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const [width,height,scale=devicePixelRatio]=fixed||[canvas.clientWidth||innerWidth,canvas.clientHeight||innerHeight];
   shape=width/height;page=height;
   // The middle of a bent picture is spread out, so a strong card draws it finer.
-  const finer=ultra?sharper(shape,seat.curve):1;
-  const density=hd?2.5:pick(poor?roomy?CLEAR:1.25:crisp?CRISP:1.5,2,1.65,2);
-  const pixels=hd?2000000:pick(touch?poor?basic?600000:roomy?850000:480000:crisp?1100000:900000:poor?700000:1200000,touch?1200000:thrifty?900000:1700000,2350000,finer>1?10400000:8400000);
+  const finer=sharp.ultra?sharper(shape,seat.curve):1;
+  const own=sharp.own,most=own?touch&&sharp.step==='augsta':hd; // a phone's highest step is that of HD
+  const density=most?2.5:sharp.pick(own?1.5:poor?roomy?CLEAR:1.25:crisp?CRISP:1.5,2,1.65,2);
+  const pixels=most?2000000:sharp.pick(touch?own?900000:poor?basic?600000:roomy?850000:480000:crisp?1100000:900000:!own&&poor?700000:1200000,touch?1200000:sharp.thrifty?900000:1700000,2350000,finer>1?10400000:8400000);
   const ratio=Math.min(scale*finer,density,Math.sqrt(pixels/(width*height)));
   post.scale=post.reconstruct?quality.value:1;
   // An internal scale change with TAA leaves the display buffer intact.
@@ -628,7 +630,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
   if(dt>0&&Math.abs(speed)>1&&farther.frame(real,quality.spent))sight.goal=farther.value;
   if(dt>0&&Math.abs(speed)>1&&quality.frame(real)){
-   perf.event('izšķirtspēja',quality.value.toFixed(2));post.enable(!thrifty&&effects(quality.value));resize();land.grass(quality.value);
+   perf.event('izšķirtspēja',quality.value.toFixed(2));post.enable(effected&&effects(quality.value));resize();land.grass(quality.value);
    try{localStorage.setItem(sizeKey,quality.value.toFixed(2))}catch{}
   }
   if(perf.parts)for(let i=0;i<updates.length;i++){perf.to(sources[i]??=madeBy.get(updates[i])||'world.js '+i);updates[i](x,z)}
@@ -1052,7 +1054,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   /** The seat and the screen: per cent, centimetres and the radius of the screen in millimetres. */
   setFit({field,up,back,curve}){
    Object.assign(seat,{field:field/100,up:up/100,back:back/100,curve});
-   post.lens=reel?.lens??(curve?lens:null);post.enable(!thrifty&&effects(quality.value));resize();
+   post.lens=reel?.lens??(curve?lens:null);post.enable(effected&&effects(quality.value));resize();
   },
   /** Shows the driver's place while its settings are open, and afterwards the view from before. */
   peek(on){

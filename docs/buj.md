@@ -119,7 +119,7 @@ Sākumā ir četras vietas. Atver garāžu ar **K** un ar **+** piepērc vēl vi
 
 ### Iestrēdzu vai apgāzos. Kā tikt atpakaļ uz ceļa?
 
-Spied **R**. Telefonā: **Pauze → Vēl → Uz ceļa**. Tas neko nemaksā. Autotrases “Līgo” laika braucienā **R** sāk apli no jauna.
+Spied **R**. Telefonā: **Pauze → Vēl → Uz ceļa**. Tas neko nemaksā. Sacīkstēs vispirms nobremzē: tur **R** strādā tikai zem 10 km/h. Autotrases “Līgo” laika braucienā **R** sāk apli no jauna.
 
 Ja vasarā iebrauc dīķī, auto nogrimst un pats atgriežas uz ceļa, bet izvilkšana maksā 100 €.
 

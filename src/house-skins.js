@@ -3,7 +3,8 @@
 // slope (red, green), the brightness (blue) and a mask (alpha) of what is not painted in the
 // colour of the house: mortar, bare wood, rust, lichen. No picture is downloaded.
 import * as T from 'three';
-import {pick} from './device.js';
+import {part} from './device.js';
+const {pick}=part('teksturas');
 import {once} from './once.js';
 
 /** Width and height in metres of one repeat, in the order of the layers. */

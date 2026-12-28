@@ -39,7 +39,7 @@ const data={name:'dati',setup(b){
    files.set(web,fs.readFileSync(web));
    if(!name.includes('/priekule_'))return {contents:'export default window.dati('+JSON.stringify(web)+')'};
    files.set(name,fs.readFileSync(path));
-   return {resolveDir:process.cwd(),contents:`import {ultra} from "./src/device.js"; export default window.dati(ultra?${JSON.stringify(name)}:${JSON.stringify(web)})`};
+   return {resolveDir:process.cwd(),contents:`import {part} from "./src/device.js"; export default window.dati(part("teksturas").ultra?${JSON.stringify(name)}:${JSON.stringify(web)})`};
   }
   // The same bytes on Windows and Linux: Git changes the line endings of JSON.
   files.set(name,name.endsWith('.json')?Buffer.from(JSON.stringify(JSON.parse(read(path)))):fs.readFileSync(path));
