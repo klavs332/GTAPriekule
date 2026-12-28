@@ -464,14 +464,16 @@ export function cartography(go,host){
  // Move the existing crosshair in canvas pixels. Only redraw the roads when panning.
  function aimPad(pad,dt,pressed){
    if(pad.way||drag||!scale){stopAim();return false}
-   const dx=pad.lookX,dy=pad.scroll;
+   // Finger travel is already accumulated between frames, unlike stick velocity.
+   const speed=Math.min(w,h)*dt*.9;
+   const dx=pad.lookX*speed+(pad.touch?.dx||0)*w/1920,dy=pad.scroll*speed+(pad.touch?.dy||0)*h/1080;
    if(dx||dy){
      fly=null;
      if(picked)pick(null);
      // The list on the right and the bar at the top lie over the map.
      const right=Math.max(w/2,w-covered()-12),top=clamp($('map').querySelector('.head').getBoundingClientRect().bottom-big.getBoundingClientRect().top,12,h/2);
      cursor??={u:right/2,v:h/2};
-     const speed=Math.min(w,h)*dt*.9,u=cursor.u+dx*speed,v=cursor.v+dy*speed;
+     const u=cursor.u+dx,v=cursor.v+dy;
      cursor.u=clamp(u,12,right);cursor.v=clamp(v,top,h-12);
      if(u!==cursor.u||v!==cursor.v){
        x=clamp(x+(u-cursor.u)/scale,X0,X1);

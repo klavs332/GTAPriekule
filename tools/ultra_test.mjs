@@ -33,6 +33,12 @@ if(season){
  }
  // Some parts are only made when the car comes near.
  for(const f of updates)for(const [x,z] of [[-330,90],[-190,-520],[-330,-880],[1930,-1400]])try{f?.(x,z)}catch(e){wrong.push('update: '+e.message)}
+ // What is built on the way must not bring a shader of its own: the picture stands still for it. It needs a sample() in the scene, see shader-work.js.
+ const shaders=add=>scene.traverse(o=>{for(const m of [o.material].flat())if(m)add([m.type,!!o.isInstancedMesh,!!o.instanceColor,m.vertexColors,!!m.flatShading,m.side,!!m.map,m.alphaTest>0,m.customProgramCacheKey()].join(),o)});
+ const known=new Set();shaders(k=>known.add(k));
+ for(const f of updates)f?.(-2640,420);
+ let there=false;shaders((k,o)=>{there||=o.parent?.name==='Vecpils';if(!known.has(k))wrong.push('a new shader at Vecpils: '+(o.name||o.parent?.name)+' '+k.slice(0,60))});
+ assert(there,'Vecpils is built');
  scene.traverse(o=>{
   const g=o.geometry;if(!g)return;
   const name=o.name||o.parent?.name||'?';

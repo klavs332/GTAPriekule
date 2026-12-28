@@ -9,8 +9,8 @@ export function pick(list,random=Math.random){
 const S4='s4' in specs; // see career.js
 export const bosses={
  arvids:{
-  intro:['Šis auto ir vecāks par tavu apliecību. Un ātrāks par tavu zaļo golfu.','Tev arī Golf 3? Tad vienīgā starpība ir šoferī. Un manējais ir skaistākā krāsā.'],
-  win:['Nu bļāviens, mani apdzina zaļš Golfs. Labi, plača vārti pie Kvantas ir vaļā.','Pie Kvantas stāv vēl viens tāds pats, tirkīzzaļš. Trešais pārnesums jālūdz, nevis jāliek.'],
+  intro:['Šis auto ir vecāks par tavu apliecību. Un ātrāks par tavējo.','Mums abiem ir vecs auto. Vienīgā starpība ir šoferī. Un manējais ir skaistākā krāsā.'],
+  win:['Nu bļāviens, mani apdzina iesācējs. Labi, plača vārti pie Kvantas ir vaļā.','Pie Kvantas stāv vēl viens tāds pats, tirkīzzaļš. Trešais pārnesums jālūdz, nevis jāliek.'],
   lose:['Vecais Golfs vēl var! Brauc vien savus ķieģeļus tālāk.','Es pa ceļam vēl avīzi izlasīju.']},
  velta:{
   intro:['Man pēc desmit minūtēm frizieris, tāpēc ātri.','Volvo ir drošākais auto pasaulē. Drošības jostu tev vajadzēs.'],
@@ -162,7 +162,7 @@ export function suits(list,{fuel,cylinders,displacement}={}){
 }
 export const shops={
  placis:{hello:['Viens īpašnieks, vecmāmiņa, brauca tikai uz baznīcu. Un uz dragu.','Skaties, bet ar pirkstu nebaksti. Lakojums vēl nav nožuvis.','Nobraukums īsts. Es pats to uzrakstīju.'],
-  sold:['Ķīlas zīme jau bagāžniekā, atpakaļ neņemu!','Ja kaut kas grab, uzgriez radio skaļāk.','Labs auto. Man pat mazliet žēl.'],closed:['Vārti ciet.','Šeit tev vēl nepārdod.']},
+  sold:['Ķīlas zīme jau bagāžniekā, atpakaļ neņemu!','Ja kaut kas grab, uzgriez radio skaļāk.','Labs auto. Man pat mazliet žēl.'],trial:['Viena minūte par 50 eiro. Gumijas nededzini!','Atslēgas iedošu, bet savējo atstāj man ķīlā.'],closed:['Vārti ciet.','Šeit tev vēl nepārdod.']},
  turbo:{hello:['Dzirdi, kā svilpj? Tas nav vējš, tas ir pieprasījums.','Vecā turbīna? Tā der par puķupodu.'],
   sold:['Ielikts! Tagad svilpj tā, ka suņi rej līdz pat Kalētiem.'],have:['Tev jau stāv labākā, kas man bija. Otru klāt nelikšu.']},
  hibrids:{sold:['Hibrīds iekšā! Kamēr viņš iegriežas, paspēj apēst bulciņu, bet tad turies.','Šitas gliemezis ir lielāks par manu galvu. Tagad brauc pie Gata.']},

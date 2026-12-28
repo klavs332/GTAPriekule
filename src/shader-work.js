@@ -1,7 +1,7 @@
 // Shaders for something that comes into the picture in the middle of a drive: a car of another player, one for sale, one in a yard.
 // Whoever asks the browser about a shader it is still building stops the picture until that one and all before it are done.
 // So while somebody drives they are handed over one in a frame, and nobody asks before they are finished.
-import {BufferGeometry,Float32BufferAttribute,Mesh} from 'three';
+import {BufferGeometry,Color,Float32BufferAttribute,InstancedMesh,Mesh} from 'three';
 import {PART} from './strips.js';
 const SLICE=3,GAP=5;    // milliseconds of this work in one frame, whoever asks for it, and the shortest time between two frames
 const PATIENCE=8000;    // never waits longer: better one slow frame than a car that nobody sees
@@ -19,11 +19,13 @@ export function quietShaders(gl){
 /**
  * One corner of a thing that is made only when he comes near. Nobody sees it, but it stands in the scene from the start, so its shader is
  * built and first drawn with behind the loading screen like all the others. `material` must be made just as for the thing itself.
+ * `many` is for an InstancedMesh with a colour for each: three.js builds another shader for that.
  */
-export function sample(material,name){
+export function sample(material,name,many=false){
  const g=new BufferGeometry();
  for(const [key,n] of [['position',3],['normal',3],['uv',2],['color',3]])g.setAttribute(key,new Float32BufferAttribute(new Float32Array(3*n),n));
- const m=new Mesh(g,material);m.name='paraugs · '+name;m.visible=false;m.receiveShadow=true;m.matrixAutoUpdate=false;return m;
+ const m=many?new InstancedMesh(g,material,1):new Mesh(g,material);if(many){m.setMatrixAt(0,m.matrix);m.setColorAt(0,new Color())}
+ m.name='paraugs · '+name;m.visible=false;m.receiveShadow=true;m.matrixAutoUpdate=false;return m;
 }
 /** The things of a group by their material, as three.js builds shaders for a material and the shape it lies on. */
 export function byMaterial(group){

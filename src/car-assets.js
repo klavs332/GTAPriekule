@@ -37,9 +37,13 @@ import g63 from '../data/cars/g63.bin';
 import g63Visibility from '../data/cars/g63.ao.bin';
 import bmw from '../data/cars/bmw.bin';
 import visibility from '../data/cars/bmw.ao.bin';
+import zigulis from '../data/cars/zigulis.bin';
+import zigulisAO from '../data/cars/zigulis.ao.bin';
+import twingo from '../data/cars/twingo.bin';
+import twingoAO from '../data/cars/twingo.ao.bin';
 import vespa from '../data/cars/vespa.bin';
 import vespaAO from '../data/cars/vespa.ao.bin';
-export const files={vespa:{raw:vespa,visibility:vespaAO},gc8:{raw:gc8,visibility:gc8AO},gsx:{raw:gsx,visibility:gsxAO},c5:{raw:c5,visibility:c5AO},cls500:{raw:cls500,visibility:cls500Visibility},civic:{raw:civic,visibility:civicVisibility},a4:{raw:a4,visibility:a4Visibility},e91:{raw:e91,visibility:e91Visibility},bmw:{raw:bmw,visibility},golf:{raw:golf,visibility:golfVisibility},bora:{raw:bora,visibility:boraVisibility},tt:{raw:tt,visibility:ttVisibility},e39:{raw:e39,visibility:e39Visibility},b6:{raw:b6,visibility:b6Visibility},passat:{raw:passat,visibility:passatVisibility},e90:{raw:e90,visibility:e90Visibility},golf3:{raw:golf3,visibility:golf3Visibility},e36:{raw:e36,visibility:e36Visibility},m4:{raw:m4,visibility:m4Visibility},g63:{raw:g63,visibility:g63Visibility}};
+export const files={vespa:{raw:vespa,visibility:vespaAO},gc8:{raw:gc8,visibility:gc8AO},gsx:{raw:gsx,visibility:gsxAO},c5:{raw:c5,visibility:c5AO},cls500:{raw:cls500,visibility:cls500Visibility},civic:{raw:civic,visibility:civicVisibility},a4:{raw:a4,visibility:a4Visibility},e91:{raw:e91,visibility:e91Visibility},bmw:{raw:bmw,visibility},golf:{raw:golf,visibility:golfVisibility},bora:{raw:bora,visibility:boraVisibility},tt:{raw:tt,visibility:ttVisibility},e39:{raw:e39,visibility:e39Visibility},b6:{raw:b6,visibility:b6Visibility},passat:{raw:passat,visibility:passatVisibility},e90:{raw:e90,visibility:e90Visibility},golf3:{raw:golf3,visibility:golf3Visibility},e36:{raw:e36,visibility:e36Visibility},m4:{raw:m4,visibility:m4Visibility},g63:{raw:g63,visibility:g63Visibility},zigulis:{raw:zigulis,visibility:zigulisAO},twingo:{raw:twingo,visibility:twingoAO}};
 
 // The two variants share the body of the original model. Other cars
 // (including the Getz) are built entirely from code.

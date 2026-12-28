@@ -1,9 +1,8 @@
 // How the game begins: a race in a yellow Getz that ends on its roof in the ditch, where it
-// still lies, and one load of beer in the van, paid for with a turquoise green Golf 3. Only the order of things
+// still lies, and one load of beer in the van, paid for with the player's first car, see STARTERS in career.js. Only the order of things
 // and what is said; story-mode.js shows it. How far it got is `story` in career.js.
 
 export const ACTS=['getz','t5']; // the car of each act, then the player's own
-export const OUR='golf3';
 /** The van waits at the circle, the load goes to the shop "Gaisma" in Aizputes iela. */
 export const drop={x:-181.4,z:-797,r:10,name:'Veikals “Gaisma”',seconds:3};
 /** Metres before the ditch at which the Getz lets go, when the crash itself does not ask for its own. */
@@ -24,12 +23,13 @@ export const talk={
   ['Gaismas Vija','Redzēji, ko par tevi salikuši? Pilns esot bijis.'],
   ['Gaismas Vija','Es tev to alu pārdevu. Tu pat pie pudeles netiki.']],
  mine:[
-  ['Gaismas Vija','Par piegādi. Deviņdesmit zirgi. Vienam laikam šodien brīvs.']]
+  ['Gaismas Vija','Par piegādi. Vienam laikam šodien brīvs.']]
 };
 export const steps={
  race:'Apdzen Gati',van:'Aizved alu uz Gaismu',stop:'Apstājies aplī',unload:'Izkrauj alu',
- recap:'Īsumā: Gatis un Tomass tev paņēma alu, un tu ar Getzu beidzi grāvī. Vija tev iedeva Golf 3. Brauc un dabū visu atpakaļ! Ainas ir pauzē pie “Saglabātās spēles”.',
- end:'Tavs pirmais auto: tirkīzzaļais Golf 3. Nopelni, uztūnē un tiec melnajā sarakstā!'};
+ recap:'Īsumā: Gatis un Tomass tev paņēma alu, un tu ar Getzu beidzi grāvī. Vija tev iedeva pirmo auto. Brauc un dabū visu atpakaļ! Ainas ir pauzē pie “Saglabātās spēles”.',
+ pick:'Izvēlies savu pirmo auto',from:'Tava alga par kravu',
+ end:'Tavs pirmais auto. Nopelni, uztūnē un tiec melnajā sarakstā!'};
 
 /**
  * Where the story is, without any drawing. `act` 0 is the race, 1 the van, 2 the end.

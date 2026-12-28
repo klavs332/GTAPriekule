@@ -8,7 +8,7 @@ import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
  export * from './story.js';export {storyRoute,routes} from './routes.js';export * from './rivals.js';export {getz} from './ditch.js';export {specs} from './specs.js';
  export {car,drive,surface,blocked,carBlocked,closest,places,spawn} from './town.js';export {restoreObjects,takeHits,advanceImpacts} from './impacts.js';
- export {career,fresh,storyIn,TOLD} from './career.js'`},bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
+ export {career,fresh,storyIn,TOLD,STARTERS} from './career.js'`},bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const T=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const {tale,talk,drop,SLIP,storyRoute,getz}=T;
 const ditch=()=>{let best=Infinity,at=0;storyRoute.track.forEach(([x,z],i)=>{const d=Math.hypot(x-getz.x,z-getz.z);if(d<best){best=d;at=i}});return {left:storyRoute.length-(at-storyRoute.first)*2,away:best}};
@@ -61,8 +61,8 @@ test('Whoever drives, the Getz reaches the ditch at speed with the Golf close by
   const r=drive(drivers[who],snow,1);assert.ok(r,'reaches the ditch '+who+snow);assert.ok(r.speed>(snow?20:40)&&r.speed<140&&r.time<150&&Math.abs(r.gap)<170,JSON.stringify(r));
  }
 });
-test('The van can stop at the shop, and there the Golf 3 has room',()=>{
- for(const kind of ['t5','golf3'])for(const dir of [-3.12,.02])assert.ok(!T.carBlocked(drop.x,drop.z,dir,kind),kind);
+test('The van can stop at the shop, and there the first car has room',()=>{
+ for(const kind of ['t5',...T.STARTERS])for(const dir of [-3.12,.02])assert.ok(!T.carBlocked(drop.x,drop.z,dir,kind),kind);
  const q=T.closest(drop.x,drop.z);assert.equal(q.s.r.name,'Aizputes iela');assert.ok(q.d<drop.r-3,'the ring reaches the road');
 });
 test('Every line of the story has a recording, and there is none too many',()=>{

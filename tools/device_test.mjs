@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {isXbox} from '../src/xbox.js';
-import {graphicsKinds,isIOS17} from '../src/graphics-choice.js';
+import {cardHelp,graphicsKinds,isIOS17} from '../src/graphics-choice.js';
 import {gameContext,drawsAgain,pictureBack} from '../src/webgl.js';
-import {basicFor,below,builtIn,hdFor,fallAt,newerPhone,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,plusFor,slowWatch,wellWatch,strongCard,thriftyFor,ultraFor,weakCard} from '../src/device.js';
+import {basicFor,below,builtIn,hdFor,fallAt,newerPhone,onceADay,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,noCard,setAside,oldCard,poorFor,plusFor,slowWatch,wellWatch,strongCard,thriftyFor,ultraFor,weakCard} from '../src/device.js';
 const android={touch:true,agent:'Mozilla/5.0 (Linux; Android 10; K) Chrome/140',memory:8,cores:8,now:1e12};
 test('an ordinary Android phone gets the middle level',()=>{
  assert.equal(levelFor(android),'medium');assert.equal(levelFor({...android,memory:4}),'medium');
@@ -12,13 +12,13 @@ test('weak phones, iPhones and phones that were too slow stay light',()=>{
  for(const odd of [{memory:2},{cores:4},{agent:'iPhone',memory:undefined},{slow:1e12-864e5}])assert.equal(levelFor({...android,...odd}),'light');
  assert.equal(levelFor({...android,slow:1e12-8*864e5}),'medium')});
 test('the chip tells a cheap phone from an ordinary one',()=>{
- for(const name of ['PowerVR Rogue GE8320','ANGLE (Imagination Technologies, PowerVR Rogue GE8300, OpenGL ES 3.2)','Mali-G31','Mali-T830','Mali-400 MP','ANGLE (ARM, Mali-T720, OpenGL ES 3.1)','Adreno (TM) 306','Adreno (TM) 505','ANGLE (Qualcomm, Adreno (TM) 506, OpenGL ES 3.2)'])assert(weakCard(name),name);
- for(const name of ['Mali-G52 MC2','Mali-G57','Mali-G310','Mali-G715','ANGLE (ARM, Mali-G78, OpenGL ES 3.2)','Adreno (TM) 610','Adreno (TM) 650','Adreno (TM) 740','Adreno (TM) 830','PowerVR Rogue GM9446','Apple GPU','Xclipse 920',''])assert(!weakCard(name),name);
+ for(const name of ['PowerVR Rogue GE8320','ANGLE (Imagination Technologies, PowerVR Rogue GE8300, OpenGL ES 3.2)','Mali-G31','Mali-T830','Mali-400 MP','ANGLE (ARM, Mali-T720, OpenGL ES 3.1)','Adreno (TM) 306','Adreno (TM) 505','ANGLE (Qualcomm, Adreno (TM) 506, OpenGL ES 3.2)','Mali-G52 MC2','Mali-G57','ANGLE (ARM, Mali-G57 MC2, OpenGL ES 3.2)','Mali-G68','Adreno (TM) 610','ANGLE (Qualcomm, Adreno (TM) 619, OpenGL ES 3.2)'])assert(weakCard(name),name);
+ for(const name of ['Mali-G310','Mali-G510','Mali-G610','Mali-G76','Mali-G715','ANGLE (ARM, Mali-G78, OpenGL ES 3.2)','Adreno (TM) 620','Adreno (TM) 650','Adreno (TM) 740','Adreno (TM) 830','PowerVR Rogue GM9446','Apple GPU','Xclipse 920',''])assert(!weakCard(name),name);
  // Eight cores and four gigabytes, but a chip that cannot draw the middle level.
  const cheap={...android,memory:4,card:()=>'PowerVR Rogue GE8320'};
  assert.equal(levelFor(cheap),'light');assert(poorFor({...cheap,level:'light'}))});
 test('only weak phones and those that were too slow with the light level get the cheapest graphics',()=>{
- const phone={...android,level:'light',card:()=>'Mali-G57'};
+ const phone={...android,level:'light',card:()=>'Mali-G78'};
  assert(!poorFor(phone));assert(poorFor({...phone,memory:2}));assert(poorFor({...phone,cores:4}));assert(!poorFor({...phone,memory:undefined}));
  const iphone={...phone,agent:'iPhone',memory:undefined,cores:4};
  assert(!poorFor(iphone));assert(poorFor({...iphone,slow:1e12-864e5}));assert(!poorFor({...iphone,slow:1e12-8*864e5}));
@@ -60,7 +60,7 @@ test('the player of a computer can choose every level',()=>{
  for(const [choice,name] of [['atra','atra'],['viegla','viegla'],['videja','videja'],['pilna','pilna'],['ultra','ultra']]){
   const level=levelFor({choice});assert.equal(nameOf({level,poor:poorFor({level,choice}),ultra:ultraFor({level,choice})}),name)}});
 test('a computer with an old card or one that was too slow gets the middle, and after that the light one',()=>{
- for(const name of ['ANGLE (Intel, Intel(R) HD Graphics 4000 Direct3D11 vs_5_0 ps_5_0)','Microsoft Basic Render Driver','ANGLE (NVIDIA, NVIDIA GeForce GT 730 Direct3D11)','ANGLE (AMD, AMD Radeon HD 7700 Series Direct3D11)','ANGLE (AMD, AMD Radeon(TM) R5 Graphics Direct3D11)'])assert(oldCard(name),name);
+ for(const name of ['ANGLE (Intel, Intel(R) HD Graphics 4000 Direct3D11 vs_5_0 ps_5_0)','ANGLE (NVIDIA, NVIDIA GeForce GT 730 Direct3D11)','ANGLE (AMD, AMD Radeon HD 7700 Series Direct3D11)','ANGLE (AMD, AMD Radeon(TM) R5 Graphics Direct3D11)'])assert(oldCard(name),name);
  for(const name of ['ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11)','ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11)','NVIDIA GeForce GTX 980, or similar','ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Direct3D11)','ANGLE (AMD, AMD Radeon RX 580 Direct3D11)','Apple M2',''])assert(!oldCard(name),name);
  const now=1e12,day=864e5;
  assert.equal(levelFor({now,card:()=>'GeForce GT 730'}),'medium');assert.equal(levelFor({now,card:()=>'GeForce GT 730',choice:'pilna'}),'full');
@@ -73,6 +73,18 @@ test('what is built into an Intel processor begins with the cheapest graphics, a
  for(const name of ['ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11)','ANGLE (Intel, Intel(R) Arc(TM) A750 Graphics Direct3D11)','Intel(R) HD Graphics 400, or similar','ANGLE (AMD, AMD Radeon(TM) Vega 8 Graphics Direct3D11)','ANGLE (NVIDIA, NVIDIA GeForce GTX 1650 Direct3D11)','Apple M2',''])assert(!builtIn(name),name);
  assert.equal(start({slower:now-day}),'viegla');
  const last={now,slower:now-day},level=levelFor(last);assert(poorFor({now,level,slow:now-day}));assert(!poorFor({now,level,slow:now-8*day}));assert(!poorFor({now,level:'medium',slow:now-day}))});
+test('a browser without a graphics card begins with the cheapest graphics whatever was chosen for the card, and gives that back with the card',()=>{
+ const now=1e12,none='ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)',real='ANGLE (NVIDIA, NVIDIA GeForce GT 1030 Direct3D11)';
+ const start=(name,choice)=>{const o={now,choice,card:()=>name},level=levelFor(o);return nameOf({level,poor:poorFor({...o,level}),ultra:ultraFor({...o,level}),plus:plusFor(o)})};
+ for(const name of [none,'Microsoft Basic Render Driver','llvmpipe (LLVM 15.0.7, 256 bits)','ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)']){assert(noCard(name,false),name);assert(!oldCard(name));assert.equal(start(name,''),'atra')}
+ for(const name of [real,''])assert(!noCard(name,false),name);
+ assert(!noCard('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)',true),'the game that is only tested draws all of the town');
+ for(const [agent,address] of [['Chrome/140.0 Safari/537.36','chrome://settings/system'],['Chrome/140.0 Safari/537.36 Edg/140.0','edge://settings/system'],['Chrome/140.0 Safari/537.36 OPR/120.0','opera://settings/system'],['Gecko/20100101 Firefox/146.0','about:preferences']])assert.equal(cardHelp(agent).address,address);
+ let state={choice:'ultraplus',kept:null};const next=name=>state=setAside(name,state.choice,state.kept);
+ assert.deepEqual(next(real),{choice:'ultraplus',kept:null});assert.deepEqual(next(none),{choice:'',kept:'ultraplus'});assert.equal(start(none,state.choice),'atra');
+ state.choice='viegla';assert.deepEqual(next(none),{choice:'viegla',kept:'ultraplus'},'what he picks meanwhile counts');assert.equal(start(none,state.choice),'viegla');
+ assert.deepEqual(next(''),{choice:'viegla',kept:'ultraplus'},'nobody knows the card');assert.deepEqual(next(real),{choice:'ultraplus',kept:null});
+ state={choice:'',kept:null};next(none);assert.deepEqual(state,{choice:'',kept:''});assert.deepEqual(next(real),{choice:'',kept:null})});
 test('a mark left behind is a crash, but not that of another window still open',()=>{
  const now=1e12,mark=(who,ago)=>JSON.stringify([who,now-ago]);
  assert(crashedFrom(mark('a',1000),'a',now),'the same tab');assert(crashedFrom(mark('b',60000),'a',now),'the computer went down');
@@ -186,3 +198,8 @@ test('only the middle level of a computer with a built-in card is drawn the chea
  assert(thriftyFor({level:'medium',card}));for(const level of ['light','full'])assert(!thriftyFor({level,card}));
  assert(!thriftyFor({level:'medium',card:strong}));assert(!thriftyFor({level:'medium',touch:true,card}));
  assert(thriftyFor({level:'medium',query:'?videjs&iebuveta',card:strong}))});
+test('what only the player can change is told once a day, each thing on its own',()=>{
+ const kept={},was=globalThis.localStorage;Object.defineProperty(globalThis,'localStorage',{configurable:true,writable:true,value:{getItem:k=>kept[k]??null,setItem(k,v){kept[k]=String(v)}}});
+ try{const now=1.8e12,hour=36e5;assert(onceADay('a',now));assert(!onceADay('a',now+hour));assert(onceADay('b',now+hour));assert(onceADay('a',now+25*hour))}
+ finally{Object.defineProperty(globalThis,'localStorage',{configurable:true,writable:true,value:was})}
+ assert(onceADay('a'),'also where nothing can be kept')});

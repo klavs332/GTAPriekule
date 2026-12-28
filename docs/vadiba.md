@@ -2,7 +2,7 @@
 
 **Faili**
 - Taustiņi un pogas: `src/key-binds.js`, `src/pad-binds.js`, izvēle iestatījumos `src/key-setup.js`, pults izvēlnēs `src/pad-menu.js`
-- Pults `src/gamepad.js`, telefona stūrēšana `src/touch-steer.js`
+- Pults `src/gamepad.js` (kamēr neviena nav pievienota, pārlūkam to prasa tikai katrā trešajā kadrā, `src/pads.js`), telefona stūrēšana `src/touch-steer.js`
 - USB stūre `src/wheel.js`, tās iestatīšana `src/wheel-setup.js`, spēks stūrē `src/ffb.js` un `src/feel.js`, pārnesumkārba `src/gearbox.js`
 - Kamera un ekrāns: `src/view-fit.js`, `src/speed-view.js`, `src/leap-view.js`
 - Izvēlnes: `src/index.html`, `src/style.css`, pauzes izskats `src/pause.css`, notikumi `src/game.js`
@@ -27,7 +27,7 @@ Pauzes apakšējā joslā ir **Turpināt**, **Opcijas**, **Karte**, **Garāža**
 
 Sadaļā **Opcijas** izvēlies cilni kreisajā pusē vai šaurā ekrānā augšā. **Grafikā** spied bultiņas pie grafikas līmeņa vai kadru ātruma, lai pārslēgtu režīmu. Zem grafikas līmeņa ir pilnekrāna slēdzis. Ja vajag pārlādēt spēli, parādās poga “Ieslēgt tagad”. Skaņas sadaļā zem skaļuma slīdņiem ir skaņu pults, tad motoru paraugi.
 
-Melnajā sarakstā izvēlies bosu, un atveras viņa ekrāns: balva, izaicinājums un **Sacīkstes**, kas vēl jāuzvar. Soli atpakaļ ved **Esc**, **Backspace** vai bultiņa augšā. **Iestatījumi** ir piecās daļās: Spēle, Vadība (arī tastatūras un pults pogu saraksti), Grafika, Skats un Skaņa (`settingsTab()` failā `src/game.js`; telefonā bez Skata). Atveras tā daļa, kuru skatījies pēdējo. Visās izvēlnēs vari pārvietoties ar bultiņām (vai **W A S D**), izvēlēties ar **Enter** un ar **Backspace** atgriezties soli atpakaļ. Ar **C** pārslēdzies uz vadītāja vietu. Ar **H** paslēp rādītājus, ar **F** ieslēdz pilnekrānu. Lai paskatītos sāņus, turi nospiestu peles pogu un velc.
+Melnajā sarakstā izvēlies bosu, un atveras viņa ekrāns: balva, izaicinājums un **Sacīkstes**, kas vēl jāuzvar. Soli atpakaļ ved **Esc**, **Backspace** vai bultiņa augšā. **Iestatījumi** ir piecās daļās: Spēle, Vadība (arī tastatūras un pults pogu saraksti), Grafika, Skats un Skaņa (`settingsTab()` failā `src/game.js`; telefonā bez Skata). Atveras tā daļa, kuru skatījies pēdējo. Pauzes joslā oranža ir tikai izvēlētā poga. Atverot ar taustiņiem, peli vai pirkstu, nav izvēlēta neviena, un pirmā bultiņa izvēlas **Turpināt**. Ar pulti **Turpināt** ir izvēlēta uzreiz. Visās izvēlnēs vari pārvietoties ar bultiņām (vai **W A S D**), izvēlēties ar **Enter** un ar **Backspace** atgriezties soli atpakaļ. Ar **C** pārslēdzies uz vadītāja vietu. Ar **H** paslēp rādītājus, ar **F** ieslēdz pilnekrānu. Lai paskatītos sāņus, turi nospiestu peles pogu un velc.
 
 Pils tornītis pie apļa sabrūk, ja tajā taisni iebrauc ar vismaz 30 km/h (`src/tower-fall.js`). Drupas paliek, un auto tās var izstumt. Ar **B** vai pauzē ar **Atjaunot ceļmalas objektus** tas atkal stāv.
 
@@ -112,6 +112,8 @@ Pievieno pulti un nospied jebkuru pogu. Der Xbox, PlayStation un citas pultis, k
 | Labā svira | Labā svira | Kamera nostājas tur, kur rāda svira: ↑ auto priekšā un skatās atpakaļ, ← → no sāniem, ↓ parastais skats. Augstums nemainās, salonā tikai uz sāniem | Kartē pārvietot tēmekli, citur ritināt |
 
 Pogas var mainīt: **Opcijas** → **Vadība** → **Spēļu pults**, izvēlies pogu sarakstā un nospied jaunu uz pults. Tā pati poga to noņem, Menu atceļ. Arī te katrai darbībai var būt divas, un aizņemta poga samainās vietām. Brīvs ir arī kreisās sviras spiediens (LS) un trīs darbības bez parastās pogas: kārbas maiņa, stāvoša auto apskate un rādītāju paslēpšana. Stūre vienmēr ir kreisā svira, pauze ir Menu, un izvēlnēs pogas nemainās. Darbību sarakstu nosaka `src/pad-binds.js`.
+
+**DualSense skārienpanelis.** Datorā Chrome vai Edge atver **Iestatījumi → Vadība → Spēļu pults → Pieslēgt DualSense skārienpaneli** un pārlūkā izvēlies pulti. Piespied skārienpaneli, lai atvērtu vai aizvērtu karti. Velc ar pirkstu, lai virzītu tēmekli. Ar ✕ atver vietas kartīti. Ja Bluetooth savienojumā pirksta kustība nedarbojas, izmanto USB datu kabeli.
 
 Kartē ar labo sviru virzi tēmekli. Pie malas karte pabīdās. Ar ✕ (Xbox A) atver vietas kartīti, ar kreiso sviru vai virzienu pogām atgriezies pie izvēlnes. Braucot atlaid labo sviru, lai kamera atgrieztos sākuma skatā.
 

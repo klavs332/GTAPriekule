@@ -44,6 +44,8 @@ export const onPhoto=(x,z)=>`((${z}<-4100.)?
  vec2((clamp(${x}+1400.,1.,3999.)*.5+step(3200.,${z})*2000.)/6200.,
  (1000.-mod(clamp(${z}-1200.,1.,3999.),2000.)*.5)/7450.)
  :vec2((6200.-abs(2500.-${x}))/6200.,(2000.+max(1.,abs(1350.-${z})))/7450.))`;
+/** How wide the joined photograph is, in metres. */
+export const photoWide=wide;
 export const photoStep=`gx/vec2(${wide}.,${height}.),gy/vec2(${wide}.,${height}.)`;
 /** The pictures of the town, the north and the west as one, `scale` pixels a metre. They may come smaller than a pixel a metre. */
 export function joinPhotos(town,north,west,east,south,bunka,purmsati,scale){

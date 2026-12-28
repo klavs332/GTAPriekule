@@ -144,7 +144,7 @@ export function padMenu(host){
   if(code==='Backspace'){back();return true}
   // The space bar is the handbrake: a late press is not an answer to the results.
   if(space&&performance.now()-since<600)return true;
-  const marked=aim||document.activeElement!==document.body;
+  const marked=aim||!document.activeElement?.matches('body,#menu');
   ready();if(!aim)return true;
   if(panel==='updates'&&(to==='up'||to==='down'))scroller().scrollTop+=to==='up'?-90:90;
   else if(to){if(marked)move(to)}
@@ -165,7 +165,7 @@ export function padMenu(host){
    if(name!==panel)enter(name);
    if(fresh&&pad.active){fresh=false;way=panel==='front'?'':pad.way;again=now+400}
    if(!pad.active){
-    if(aim)keep();else if(fresh&&typing&&targets().length)ready();
+    if(aim)keep();else if(fresh&&typing&&panel!=='menu'&&targets().length)ready(); // in the pause menu nothing is marked before the first key
     return;
    }
    if(!aim&&!at)begin();else keep();
