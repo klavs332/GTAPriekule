@@ -246,6 +246,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   drift:number(old.drift,0,DRIFT.day,0), // euros earned by drifting today
   korki:known(old.korki), // the caps he has collected, see caps.js
   favours:{}, // the best grade of each errand that pays
+  darbs:{reizes:Math.floor(number(old.darbs?.reizes,0,1e6,0)),eur:Math.round(number(old.darbs?.eur,0,1e7,0))}, // loads he has brought, see deliveries.js, and the euros for them
   busy:number(old.busy,0,300,0),mood:number(old.mood,0,1,random()),refused:old.refused===true,
   remonts:old.remonts===true // he has been told once where faults are repaired
  };
@@ -477,6 +478,13 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   /** The kind of the car that is lent to him now, or null. */
   get lent(){return loan?.kind||null},
   giveBack(){loan=null},
+  /** The van of the firm for the next load, in order and with a full tank. It costs nothing, and like any lent car it is not stored. */
+  hire(){if(loan&&loan.kind!==BUS)return false;loan={kind:BUS,car:build(BUS)};return true},
+  /** A load has been handed over for this many euros. Only from the van. */
+  deliver(pay){
+   if(loan?.kind!==BUS||!(pay>=0))return false;
+   s.darbs.reizes++;s.darbs.eur+=pay;s.money+=pay;c.store();return true;
+  },
   /** Buys a car off a lot: 'ok', 'have', 'closed', 'money' or 'full'. With all garages taken, `instead` is the one given in part payment. */
   buyCar(lot,offer,instead=null){
    if(!c.lotOpen(lot))return 'closed';if(c.owns(offer.kind))return 'have';

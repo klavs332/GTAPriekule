@@ -1,6 +1,6 @@
 import {available,loadCar} from './car-assets.js';
 import {car,surface,spawn,lotFences} from './town.js';
-import {career,TRIAL,DAY,RESPRAY,NEON,AIR,WHEELS,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,townOf,shownTo,kingOf,keeper,rounds,bossOf,typeName,byPoints,isDrag,racesOf,common,seasonal} from './career.js';
+import {career,BUS,TRIAL,DAY,RESPRAY,NEON,AIR,WHEELS,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,townOf,shownTo,kingOf,keeper,rounds,bossOf,typeName,byPoints,isDrag,racesOf,common,seasonal} from './career.js';
 import {parts,tyres,remap,stage2,tanks,gain,turboGain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,ride,braking,balance,BALANCE,tuned,INCHES} from './tuning.js';
 import {BAR,HEAT,health,lamps,remapRange,stage2Range,strength,systems} from './condition.js';
 import {warner} from './chime.js';
@@ -42,6 +42,8 @@ import {levelOf} from './difficulty.js';
 import {nextStep,waysTo} from './car-guide.js';
 import {signSVG,kindOf} from './race-kinds.js';
 import {raceSpots,nearRace,RING} from './race-spots.js';
+import {depots,orders,cargo,paid,kinds as loads,ranks,rankOf,UNLOAD,talk as firm} from './deliveries.js';
+import {NEAR} from './missions.js';
 import {racerOf} from './street-racers.js';
 import {streetFolk} from './street-stand.js';
 import {write as words} from './text.js';
@@ -96,9 +98,10 @@ export function careerMode(host){
  const barred=()=>{const p=placeAt(car.x,car.z,3);return p&&lotFences.some(f=>f.shop===p&&f.shut)?p:null};
 
  // --- a car of the lot, lent for a minute: {left,price,back: his own car and where it stands,near: that one is being made ready}
+ // Or the van of the firm while he works, `job`: {order,cargo,hold: seconds of unloading,count,made: loads and euros so far,done: it is unloaded}
  let lent=null;
  /** Says why nothing else goes on meanwhile. */
- const trying=()=>{if(lent){if(host.paused())panel('');notify('Vispirms beidz izmēģinājuma braucienu',3200)}return !!lent};
+ const trying=()=>{if(lent){if(host.paused())panel('');notify(lent.job?'Vispirms beidz darbu ar busu':'Vispirms beidz izmēģinājuma braucienu',3200)}return !!lent};
 
  // --- the ordinary races also wait where they start, on the map and as a ring on the road
  const spots=raceSpots().filter(p=>!p.event.together||host.online);let ring=null,aimed=null,known='',street=false;const folk=streetFolk(spots); // the ring he stands in, {id,goal} of the one marked on the map, and whether the card was opened from a ring
@@ -111,15 +114,15 @@ export function careerMode(host){
  const free=()=>host.told()&&!lent&&!race&&!test&&!scene&&!patrol.chasing&&!boxes.moving&&!host.errand();
  function openRaces(){
   const now=free()?s.beaten+':'+life.ready+':'+spots.filter(p=>s.wins[p.id]).length:'';if(now===known)return;
-  known=now;for(const p of spots){p.shut=!p.event.together&&!life.open(p.id);p.won=s.wins[p.id]>0;p.pay=p.event.together?'':euro(p.won?p.event.again:p.event.prize)}
+  known=now;for(const p of spots)if(p.event.work)p.pay='';else{p.shut=!p.event.together&&!life.open(p.id);p.won=s.wins[p.id]>0;p.pay=p.event.together?'':euro(p.won?p.event.again:p.event.prize)}
   map.races(now?spots:[],tellRace);
  }
  /** The card of a race on the map. */
  function tellRace(p,box){
-  const e=p.event,r=e.together?null:route(e),head=document.createElement('div'),words=document.createElement('div'),b=document.createElement('b'),small=document.createElement('small'),dl=document.createElement('dl');
+  const e=p.event,job=e.work&&orders(p,s.darbs.reizes),r=e.together||job?null:route(e),head=document.createElement('div'),words=document.createElement('div'),b=document.createElement('b'),small=document.createElement('small'),dl=document.createElement('dl');
   head.className='raceHead';head.innerHTML=signSVG(p.kind,{shut:p.shut,chosen:!p.shut,night:p.night,won:p.won});
-  b.textContent=e.name;small.textContent=r?typeName(e)+' · '+r.name:'Ar citiem spēlētājiem, visi startē reizē';words.append(b,small);head.append(words);
-  for(const [k,v] of [...!r?[...e.type==='gonka'?[['Trase',ligoRoute.name],['Apļi','5, vienā Džokers']]:[['Trase','izvēlies pats']],['Brauc','2 līdz 8']]:[e.type==='drifts'?['Laiks',r.time+' s']:r.free?['Trase','nav']:['Garums',(r.laps?r.laps+' × ':'')+host.metres(r.length/(r.laps||1))],['Balva',p.pay]],...(e.ps?[['Auto',nameOf(racerOf(e.id).kind)+', '+e.ps+' ZS']]:[]),...(p.night?[['Kad','tikai naktī']]:[]),...(seasonal(e)?[['Kad','ziemā, spēle pārslēdzas pati']]:[]),['Līdz startam',host.metres(Math.hypot(p.x-car.x,p.z-car.z))]]){const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=k;d.textContent=v;dl.append(t,d)}
+  b.textContent=e.name;small.textContent=r?typeName(e)+' · '+r.name:job?'Darbs ar VW T5 busu':'Ar citiem spēlētājiem, visi startē reizē';words.append(b,small);head.append(words);
+  for(const [k,v] of [...job?[['Kravas uz',job.map(o=>o.to.town).join(', ')],['Samaksa','līdz '+euro(Math.max(...job.map(o=>o.pay)))]]:!r?[...e.type==='gonka'?[['Trase',ligoRoute.name],['Apļi','5, vienā Džokers']]:[['Trase','izvēlies pats']],['Brauc','2 līdz 8']]:[e.type==='drifts'?['Laiks',r.time+' s']:r.free?['Trase','nav']:['Garums',(r.laps?r.laps+' × ':'')+host.metres(r.length/(r.laps||1))],['Balva',p.pay]],...(e.ps?[['Auto',nameOf(racerOf(e.id).kind)+', '+e.ps+' ZS']]:[]),...(p.night?[['Kad','tikai naktī']]:[]),...(seasonal(e)?[['Kad','ziemā, spēle pārslēdzas pati']]:[]),['Līdz startam',host.metres(Math.hypot(p.x-car.x,p.z-car.z))]]){const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=k;d.textContent=v;dl.append(t,d)}
   box.replaceChildren(head,dl);
   if(p.shut){const t=document.createElement('p');t.textContent=shutBy(e);box.append(t);return}
   const button=(text,act,gold)=>{const x=document.createElement('button');x.textContent=text;x.classList.toggle('gold',!!gold);x.onclick=act;box.append(x)};
@@ -441,11 +444,12 @@ export function careerMode(host){
  const ready=()=>shop&&Math.abs(car.speed)<.6&&!race&&!test&&!patrol.chasing;
  function enter(){
   if(race?.state==='home')return race.skip();
-  if(lent)return handBack();
+  if(lent)return lent.job?office():handBack();
   if(boxes.moving)return boxes.skip();
   if(ring&&!shop){
    if(ring.shut)return notify('Atvērsies '+waits(ring.event),3200);
    if(Math.abs(car.speed)>=.6)return notify('Vispirms apstājies');
+   if(ring.event.work)return office();
    show(ring.event);street=true;return;
   }
   if(!shop&&!race&&!test&&host.rest.near())return host.rest.start();
@@ -484,14 +488,14 @@ export function careerMode(host){
  let order=null;
  function bought(lot,c,instead,first,then=pay){
   for(const b of $('offers').querySelectorAll('button'))b.disabled=true;
-  $('shopSay').textContent='Brīdi, pabraucam '+nameOf(c.kind)+' priekšā…';
+  $('shopSay').textContent=lot?'Brīdi, pabraucam '+nameOf(c.kind)+' priekšā…':'Brīdi, busam pieliekam pēdējās siksnas…';
   const pending=order={kind:c.kind,made:false,act(){if(!first||first())then(lot,c,instead)}};
   if(!available(c.kind)){
    pending.loading=true;
    loadCar(c.kind).then(()=>{pending.loading=false},()=>{
     if(order!==pending)return;
     order=null;
-    if(host.paused()==='shop')sale(lot,'Neizdevās ielādēt auto. Mēģini vēlreiz.');
+    if(host.paused()==='shop')lot?sale(lot,'Neizdevās ielādēt auto. Mēģini vēlreiz.'):office('Neizdevās ielādēt busu. Mēģini vēlreiz.');
    });
   }
  }
@@ -517,20 +521,76 @@ export function careerMode(host){
  /** The lent car goes back to the lot and he into his own, by himself or because the time is up. */
  function handBack(){
   if(!lent)return false;
-  const {left,price,back}=lent,name=nameOf(car.kind),chased=patrol.chasing;
+  const {left,price,back,job,count,made}=lent,name=nameOf(car.kind),chased=patrol.chasing;
   if(chased)caught();else patrol.end();
   lent=null;life.giveBack();$('mission').hidden=$('trialEnd').hidden=true;
-  host.place(back,'Atpakaļ uz placi…');host.drive(back.kind);
+  if(job){map.mark(null);$('action').hidden=$('cargo').hidden=true}
+  host.place(back,job?'Atpakaļ pie sava auto…':'Atpakaļ uz placi…');host.drive(back.kind);
+  if(job){if(!chased)notify(count?'Darbs beigts · '+count+(count%10===1&&count%100!==11?' piegāde':' piegādes')+' · +'+euro(made):'Darbs beigts',4800);return true}
   if(!chased)notify((left>0?'Izmēģinājums beigts. ':'Minūte galā! ')+name+' maksā '+euro(price),4800);
   return true;
  }
  function paintTrial(){
+  if(lent.job)return paintJob();
   if(lent.left<=0)return handBack();
-  $('mission').hidden=$('trialEnd').hidden=false;$('cargo').hidden=true;$('missionIcon').setAttribute('href','#key-icon');
+  $('trialEnd').lastChild.data='Beigt';$('mission').hidden=$('trialEnd').hidden=false;$('cargo').hidden=true;$('missionIcon').setAttribute('href','#key-icon');
   write('missionName',player());write('missionInfo','Izmēģinājums');
   const n=Math.ceil(lent.left);write('missionTime',Math.floor(n/60)+':'+String(n%60).padStart(2,'0'));$('missionTime').classList.toggle('late',n<=10);
  }
- $('trialEnd').onclick=()=>{$('trialEnd').blur();handBack()};
+ $('trialEnd').onclick=()=>{$('trialEnd').blur();lent?.job?office():handBack()};
+ // --- the work: loads from town to town, see deliveries.js
+ const depotHere=()=>depots.find(p=>(car.x-p.x)**2+(car.z-p.z)**2<NEAR*NEAR);
+ /** The loads that wait here, how far he has come, and the way home when he already has the van. */
+ function office(say){
+  if(lent&&!lent.job)return;
+  if(patrol.chasing)return notify('Ne tagad, policija pakaļ!');
+  if(host.room())return notify('Istabā ar draugiem darbā iet nevar. Vispirms izej no istabas',4200);
+  const here=depotHere(),order=lent?.order;if(!here&&!lent)return;
+  if(Math.abs(car.speed)>=.6)return notify('Vispirms apstājies');
+  const {reizes:n,eur}=s.darbs,rank=rankOf(n),next=ranks[rank+1],box=$('offers');
+  tabs('darbs');$('shopBuy').hidden=true;box.replaceChildren();
+  $('shopKind').textContent='Darbs ar VW T5 busu';$('shopName').textContent=order?order.name:here?here.event.name:'Kravu piegādes';
+  $('shopSay').textContent=say||(order?firm.on:here?pick(firm.hello):firm.none);
+  if(!order&&here)for(const o of orders(here,n))choice(box,{icon:'box-icon',title:o.to.town+' · '+o.name,text:loads[o.kind].name+' krava · '+o.km.toFixed(1).replace('.',',')+' km',side:euro(o.pay),act:()=>lent?load(o):bought(null,{kind:BUS},null,null,()=>load(o))});
+  if(order)choice(box,{icon:'box-icon',title:'Turpināt',text:'Uz '+order.to.town+', '+host.metres(Math.hypot(order.to.x-car.x,order.to.z-car.z)),side:euro(paid(order,lent.cargo.share)),act:()=>panel('')});
+  if(lent)choice(box,{icon:'return-icon',title:'Beigt darbu',text:'Atpakaļ pie sava auto: '+nameOf(lent.back.kind),side:lent.made?'+'+euro(lent.made):'',act:()=>{panel('');handBack()}});
+  facts('shopFacts',[['Tavā makā',euro(s.money)],['Pakāpe',ranks[rank].name],next?['Līdz “'+next.name+'”',n+' / '+next.from]:['Piegādes',n+' · '+euro(eur)]]);
+  panel('shop');
+ }
+ /** Off with this load. The first time he gets out of his own car, which waits where it stands. */
+ function load(order){
+  const first=!lent;if(first)lent={job:true,back:{kind:car.kind,x:car.x,z:car.z,dir:car.dir},left:Infinity,near:true,count:0,made:0};
+  life.hire();if(first){host.quietGoal();host.drive(BUS)}else fit();
+  Object.assign(lent,{order,cargo:cargo(order),hold:0,done:false,goal:null});
+  panel('');sound.cash();aimJob();notify(order.name+' → '+order.to.town+'. Ja nekas nesaplīsīs, būs '+euro(paid(order,1)),5200);
+ }
+ function aimJob(){lead({x:lent.order.to.x,z:lent.order.to.z,r:NEAR,name:lent.order.to.event.name},true);lent.goal=map.goal}
+ /** The load rides along, and at its place the van has to stand for a moment. */
+ function haul(dt,type){
+  const {order,cargo}=lent;if(!order||lent.done||world.changing)return;
+  cargo.step(dt,car,type);
+  const there=Math.hypot(car.x-order.to.x,car.z-order.to.z)<NEAR,v=Math.abs(car.speed);
+  lent.hold=there&&!patrol.chasing&&(lent.hold?v<1.5:v<.5)?lent.hold+dt:0;
+  if(lent.hold>=UNLOAD)lent.done=true;
+ }
+ function paintJob(){
+  if(lent.done&&!host.paused()&&!patrol.chasing){
+   const {order,cargo}=lent,{share}=cargo,sum=paid(order,share),was=rankOf(s.darbs.reizes);
+   life.deliver(sum);lent.count++;lent.made+=sum;Object.assign(lent,{order:null,cargo:null,done:false,hold:0});
+   map.mark(null);$('action').hidden=true;sound.win();const now=rankOf(s.darbs.reizes);
+   office('+'+euro(sum)+' · veseli '+Math.round(share*100)+' %. '+pick(firm[share>=1?'whole':share>=.7?'most':'poor'])+(now>was?' Tagad tu esi “'+ranks[now].name+'”: maksā vairāk'+(loads[now]?', un ir jauna veida kravas.':'.'):''));
+  }
+  const {order,cargo,hold}=lent;
+  $('mission').hidden=$('trialEnd').hidden=false;$('cargo').hidden=!order;$('missionIcon').setAttribute('href','#box-icon');$('trialEnd').lastChild.data='Darbs';$('missionTime').classList.remove('late');
+  if(!order){write('missionName','Buss ir tukšs');write('missionInfo',depotHere()?'Izvēlies nākamo kravu':'Kravas ir kravu bāzēs');write('missionTime',lent.made?'+'+euro(lent.made):'');return}
+  // Somebody has taken the mark off the map.
+  if(map.goal!==lent.goal&&!map.goal?.mine)aimJob();
+  const away=Math.hypot(car.x-order.to.x,car.z-order.to.z);
+  write('missionName',order.to.town+' · '+order.name);write('missionInfo',away<NEAR?hold?'Izkrauj':patrol.chasing?'Vispirms aizmūc no policijas':'Apstājies aplī':host.metres(away));
+  write('missionTime',euro(paid(order,cargo.share)));write('eggsLeft',Math.round(cargo.share*100)+'%');write('cargoUnit','veseli');
+  $('eggsLoad').style.transform='scaleX('+Math.min(1,cargo.load).toFixed(2)+')';$('cargo').classList.toggle('near',cargo.load>.7&&cargo.load<1);$('cargo').classList.toggle('over',cargo.load>=1);
+  $('action').hidden=!hold;if(hold){$('actionIcon').setAttribute('href','#box-icon');write('actionText','Izkrauj kravu');$('actionBar').style.transform='scaleX('+Math.min(1,hold/UNLOAD).toFixed(3)+')'}
+ }
  /** All garages are taken: he has one more built, or one of his cars goes in part payment. */
  function trade(lot,c){
   const box=$('offers');$('shopSay').textContent='Garāžās nav vietas, tev jau ir '+life.cars.length+' auto. Kuru atdosi, lai ņemtu '+nameOf(c.kind)+' par '+euro(c.price)+'?';box.replaceChildren();
@@ -1149,9 +1209,12 @@ export function careerMode(host){
   get choosing(){return boxes.choosing},leaveGarages:boxes.leave,garageKey:boxes.key,garagePad:boxes.pad,
   /** The race the story begins with, and the metres left in it. */
   tale(){start(TALE)},get left(){return race?.left??Infinity},
-  get returnTo(){return returnTo},
+  /** Where he goes on after the page has been loaded anew: a borrowed van stays behind. */
+  get returnTo(){return returnTo||(lent?.job?lent.back:null)},
   /** He drives a car of a lot for a minute. `busy` also tells him that something else has to wait. */
-  get trying(){return !!lent},busy:trying,handBack,
+  get trying(){return !!lent},
+  /** He works with the van of the firm, and the depot he has to go to, or null. */
+  get working(){return !!lent?.job},get depot(){return lent?.job&&lent.order?.to||null},busy:trying,handBack,
   get racing(){return !!race},get testing(){return !!test},
   /** The car stands on the rollers and must not be driven. */
   get parked(){return !!test||boxes.moving},
@@ -1194,7 +1257,7 @@ export function careerMode(host){
    if(patrol.chasing)setTimeout(()=>caught(radio.map));return off},
   cancel:endTest,
   /** One step of the simulation after the player's car has moved. Returns a bump, if any. */
-  step(dt,struck,hand){
+  step(dt,struck,hand,type=0){
    if(scene)return 0;
    if(life.fight&&!race&&!host.paused())walkOff(); // on the road again without the next race
    if(boxes.step(dt))return 0;
@@ -1208,6 +1271,7 @@ export function careerMode(host){
     if(test.phase==='done')car.spin=0;
     return 0;
    }
+   if(lent?.job)haul(dt,type);
    life.corrode(car.kind,Math.abs(car.speed)*dt,winter);
    life.hurt(car.kind,car.blows,car.leap);
    if(life.step(dt,car.kind,car.engine,car.speed).length)rotted=true;life.hit(car.kind,struck);

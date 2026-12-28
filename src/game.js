@@ -707,7 +707,7 @@ async function run(){
    for(const card of $('overlay').children)card.hidden=card.id!==name;
    if(name==='menu'){
      $('raceActions').hidden=story.active||film.active||!(race||mode.racing||mode.trying);
-     $('restartRace').hidden=!!mode.group||mode.trying;$('leaveRaceText').textContent=mode.trying?'Beigt izmēģinājumu':'Iziet no gonkas';
+     $('restartRace').hidden=!!mode.group||mode.trying;$('leaveRaceText').textContent=mode.working?'Beigt darbu':mode.trying?'Beigt izmēģinājumu':'Iziet no gonkas';
      guide.menu();[$('menuBoss').textContent,$('menuCar').textContent]=mode.lines;$('menuMore').open=false;
      $('fabiaLabel').textContent=car.kind==='fabia'?'Atgriezties savā auto':'Braukt ar Škoda Fabia';
      $('carStats').open=false;mode.carStats()}
@@ -758,7 +758,7 @@ async function run(){
    if(shot&&!resized)slow=now-shot>110?slow+1:0;
    world.turnStage(quiet||!shot?0:Math.min(.1,(now-shot)/1000));shot=now;resized=false;
    const others=company().concat(mode.others());
-   world.draw(0,surface().type,mode.gate||(next&&trial.gates[next]),0,0,others,{i:errand.goal??-1,act:'',cargo:errand.cargo,mood:0,shop:mode.shop,races:mode.races},[],mode.course,mode.driftTrack,calmTown()?passing:null);
+   world.draw(0,surface().type,mode.gate||(next&&trial.gates[next]),0,0,others,{i:mode.depot??errand.goal??-1,act:'',cargo:errand.cargo,mood:0,shop:mode.shop,races:mode.races},[],mode.course,mode.driftTrack,calmTown()?passing:null);
  }
  const DURING=new Set(['','menu','settings','wheel','updates','saves','story','team','account','spot','howto','buj','named','leaders','steerPick','steerHold']); // open while the story is told
  function stopRace(){
@@ -770,6 +770,8 @@ async function run(){
    if(!loading&&!story.active&&!film.active&&Math.hypot(car.x-from.x,car.z-from.z)>FAR){idleSince=0;cover.jump(title,where)}
  }
  function go(place,head,keep=false){
+   // A load is driven there, or it would be money for nothing.
+   if(!keep&&mode.working){panel('');return notify('Darba laikā pārcelties nevar. Vispirms beidz darbu ar busu',3600)}
    const from={x:car.x,z:car.z};
    const lost=!keep&&errand.i>=0,quit=!keep&&mode.jumped();
    if(!keep)stopErrand();
@@ -812,7 +814,7 @@ async function run(){
  const metres=m=>m<995?Math.round(m/10)*10+' m':(m/1000).toFixed(1).replace('.',',')+' km';
  function showErrand(){
    const m=missions[errand.i],goal=errand.goal;
-   $('mission').hidden=!m;$('action').hidden=true;$('cargo').hidden=!errand.cargo;
+   $('mission').hidden=!m;$('action').hidden=true;$('cargo').hidden=!errand.cargo;$('cargoUnit').textContent='olas';
    if(!m)return map.mark(null);
    $('missionIcon').setAttribute('href','#'+m.icon);$('actionIcon').setAttribute('href','#'+goal.icon);
    $('missionName').textContent=goal.name;$('actionText').textContent=goal.doing;
@@ -1151,14 +1153,14 @@ async function run(){
  // Whoever is in no room is in the common town, unless he has chosen to drive alone.
  const single=()=>read('viens')==='ja';
  function wander(){if(net.available&&!net.room&&!single()&&isName(read('name')))net.roam(read('name'),car.kind,winter,shownLook(car.kind))}
- const doing=()=>film.active||mode.scene?4:mode.chasing?3:mode.trying?5:race||mode.racing?2:errand.i>=0||story.active?1:0;
+ const doing=()=>film.active||mode.scene?4:mode.chasing?3:mode.working?6:mode.trying?5:race||mode.racing?2:errand.i>=0||story.active?1:0;
  // In the common town strangers are not in the way of a race, a scene or the garages. A weak phone draws only the nearest.
  const inSight=new Set(),MOST=poor?3:touch?6:15;
  function company(){
    const all=around();if(mode.group)return all;return net.town?nearby(all,car.x,car.z,MOST,inSight):all;
  }
  /** All of them, for the small map. */
- const around=()=>mode.group?net.others().filter(o=>mode.group.has(o.id)):net.town&&(film.active||!roaming()&&errand.i<0)?[]:net.others();
+ const around=()=>mode.group?net.others().filter(o=>mode.group.has(o.id)):net.town&&(film.active||!roaming()&&errand.i<0&&!mode.working)?[]:net.others();
  const singleState=()=>{$('singleState').textContent=single()?'Ieslēgts':'Izslēgts';$('single').setAttribute('aria-pressed',String(single()))};
  singleState();$('single').hidden=!net.available;
  $('single').onclick=()=>{save('viens',single()?'ne':'ja');singleState();if(single()){if(!net.room){net.leave();$('townSay').hidden=true}}else wander()};
@@ -1486,7 +1488,7 @@ async function run(){
        towed=mode.life.tow(TOW);sound.splash(hard);if(!calm)pad.rumble(hard);endSlide(false);
      }
      perf.to('satiksme');struck=Math.max(struck,passing.step(t,car,{quiet:calmTown(),night:sky.night}));
-     perf.to('karjera un pretinieki');struck=Math.max(struck,mode.step(t,struck,input.hand));perf.to('fizika');
+     perf.to('karjera un pretinieki');struck=Math.max(struck,mode.step(t,struck,input.hand,s.type));perf.to('fizika');
      hit=Math.max(hit,struck);sliding(t,struck);
      if(roaming()&&!gone&&!sinking(car)){
        if(tin<0)tin=touched(car,mode.life.state.korki);
@@ -1548,7 +1550,7 @@ async function run(){
   perf.where(car.x,car.z,car.speed,passing.cars.length,others.length,task,world.early);
    perf.to('mazā karte');map.radar(target,net.town?around().concat(rivals):others);
    if(!cover.first())world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
-     {look:pad.active&&!story.held&&!film.active?pad:null,i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:puffing>=0?BREAK.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,races:mode.races},mode.smoke(others,film.active),course,mode.driftTrack,calmTown()?passing:null);
+     {look:pad.active&&!story.held&&!film.active?pad:null,i:story.goal??mode.depot??errand.goal??-1,act:errand.hold?errand.goal.icon:puffing>=0?BREAK.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,races:mode.races},mode.smoke(others,film.active),course,mode.driftTrack,calmTown()?passing:null);
    }finally{putBack();car.thud=0}
    if(story.rolling)for(const blow of world.crashHits()){
      sound.rollover(blow);

@@ -166,7 +166,7 @@
   <div class="actions"><button id="dynoClose">Beigt</button></div>
  </div>
  <button id="spotButton" data-tip="spot" title="Ziņot par vietu (F2)" aria-label="Ziņot par vietu"><svg><use href="#spot-icon"/></svg></button>
- <div id="mission" hidden><svg><use id="missionIcon"/></svg><div><b id="missionName"></b><span id="missionInfo"></span></div><strong id="missionTime"></strong><span id="cargo" hidden><b id="eggsLeft"></b><small>olas</small><i><u id="eggsLoad"></u></i></span><button id="trialEnd" hidden><kbd class="onkey" data-bind="enter">E</kbd><kbd class="onpad" data-button="enter">X</kbd>Beigt</button></div>
+ <div id="mission" hidden><svg><use id="missionIcon"/></svg><div><b id="missionName"></b><span id="missionInfo"></span></div><strong id="missionTime"></strong><span id="cargo" hidden><b id="eggsLeft"></b><small id="cargoUnit">olas</small><i><u id="eggsLoad"></u></i></span><button id="trialEnd" hidden><kbd class="onkey" data-bind="enter">E</kbd><kbd class="onpad" data-button="enter">X</kbd>Beigt</button></div>
  <div id="action" hidden><svg><use id="actionIcon"/></svg><div><b id="actionText"></b><i><u id="actionBar"></u></i></div></div>
  <div id="trap" hidden role="status"><i></i><svg viewBox="0 0 96 60" aria-hidden="true"><rect x="1" y="1" width="94" height="58" rx="6" fill="#fff"/><rect x="4" y="4" width="88" height="52" rx="4" fill="none" stroke="#111" stroke-width="2.4"/><path d="M19 20h15l4-8h20l4 8h15v28H19z" fill="none" stroke="#111" stroke-width="3.4" stroke-linejoin="round"/><circle cx="48" cy="33" r="9.5" fill="none" stroke="#111" stroke-width="3.4"/><circle cx="48" cy="33" r="3.6" fill="#111"/><path d="M66 25.500h6v3.500h-6z" fill="#111"/></svg><div><strong><b id="trapSpeed"></b> km/h</strong><span><b id="trapPoints"></b><span id="trapMore"></span></span></div></div>
  <div id="drift" hidden><small>DRIFTS</small><strong id="driftPoints"></strong><span id="driftInfo"></span></div>
@@ -696,6 +696,7 @@
   <div class="stops"><p>Klikšķis izvēlas vietu, dubultklikšķis uzreiz aizved turp.</p>
    <div id="legend">
     <details data-kind="races"><summary><svg><use href="#flag-icon"/></svg><span>Sacīkstes</span><em></em></summary><div id="raceItems" class="items"></div></details>
+    <details data-kind="work"><summary><svg><use href="#box-icon"/></svg><span>Darbs</span><em></em></summary><div id="workItems" class="items"></div></details>
     <details data-kind="shops"><summary><svg><use href="#turbo-icon"/></svg><span>Darbnīcas</span><em></em></summary><div id="shopItems" class="items"></div></details>
     <details data-kind="placis"><summary><svg><use href="#placis-icon"/></svg><span>Auto plači</span><em></em></summary><div id="lotItems" class="items"></div></details>
     <details data-kind="garazas"><summary><svg><use href="#garazas-icon"/></svg><span>Angārs</span><em></em></summary><div id="garageItems" class="items"></div></details>

@@ -10,7 +10,8 @@ const BLOW=22; // m/s2 no tyre can give. Above it the car has hit something
 const SAFE=.7,CRUSH=.42; // m/s of a blow that does nothing, and eggs for the square of the rest
 
 /** `load` is 1 when the first egg is about to go, `left` how many are whole. step() returns how many have just broken. */
-export function tray(){
+/** Another load than eggs: `hold` m/s2 it stands, `rate` how much of it breaks above that. */
+export function tray({hold=HOLD,rate=RATE}={}){
  let vx=null,vz=0,ax=0,az=0,owed=0,blow=0,ground=0,landed=0,calm=0;
  const s={left:EGGS,load:0,lean:0,push:0,
   step(dt,car,type=0){
@@ -25,9 +26,9 @@ export function tray(){
    ground=type;
    const thud=car.thud||0;if(thud>landed)hit=Math.max(hit,thud);landed=thud;
    const pull=Math.hypot(ax,az,v*SHAKE[type]),crush=Math.max(0,hit-SAFE)**2*CRUSH;
-   s.load+=(Math.max(pull/HOLD,crush?1+crush*.2:0)-s.load)*(crush?1:1-Math.exp(-dt*14));
+   s.load+=(Math.max(pull/hold,crush?1+crush*.2:0)-s.load)*(crush?1:1-Math.exp(-dt*14));
    const f=Math.sin(car.dir),g=-Math.cos(car.dir);s.push=ax*f+az*g;s.lean=-ax*g+az*f;
-   owed+=Math.max(0,pull-HOLD)*RATE*dt+crush;
+   owed+=Math.max(0,pull-hold)*rate*dt+crush*rate/RATE;
    const gone=Math.min(s.left,Math.floor(owed));owed-=gone;s.left-=gone;return gone;
   }};
  return s;

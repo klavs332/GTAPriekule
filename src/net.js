@@ -11,7 +11,7 @@ export const roomCode=text=>String(text||'').toUpperCase().replace(/[^A-Z0-9]/g,
 export const newRoom=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>'ABCDEFGHJKLMNPRSTUVZ23456789'[n%28]).join('');
 
 /** What a player is busy with, by the number that goes over the network: what stands over the car and its colour. */
-export const DOING=[null,{text:'Misijā',color:'#ffbf56'},{text:'Sacīkstēs',color:'#ff7a5c'},{text:'Bēg no policijas',color:'#6fb4ff'},{text:'Skatās ainu',color:'#c9d3d9'},{text:'Izmēģina auto',color:'#7ff0a4'}];
+export const DOING=[null,{text:'Misijā',color:'#ffbf56'},{text:'Sacīkstēs',color:'#ff7a5c'},{text:'Bēg no policijas',color:'#6fb4ff'},{text:'Skatās ainu',color:'#c9d3d9'},{text:'Izmēģina auto',color:'#7ff0a4'},{text:'Ved kravu',color:'#ffd84a'}];
 /**
  * Those of `list` who are worth drawing: the nearest `most` within sight. `shown` holds the ids of the last time;
  * they stay a little longer, so that two cars at the same distance do not take turns.

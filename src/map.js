@@ -139,10 +139,12 @@ export function cartography(go,host){
    }
    return at;
  }
-/** What there is to pick, by the lines of the legend. */
- const groups={turbo:'shops',gatis:'shops',riepas:'shops',krasotava:'shops'},titles={races:'Sacīkste',shops:'Darbnīca',placis:'Auto placis',garazas:'Garāža',degviela:'Degviela',places:'Vieta'};
+ /** Under which line of the legend a sign is. */
+ const kindOf=p=>p.event.work?'work':'races';
+ /** What there is to pick, by the lines of the legend. */
+ const groups={turbo:'shops',gatis:'shops',riepas:'shops',krasotava:'shops'},titles={races:'Sacīkste',work:'Darbs',shops:'Darbnīca',placis:'Auto placis',garazas:'Garāža',degviela:'Degviela',places:'Vieta'};
  const items=kind=>kind==='places'?places.map(p=>({kind,name:p.name,x:p.x,z:p.z,run:()=>go(p)}))
-   :kind==='races'?races.map(p=>({kind,name:p.event.name,x:p.x,z:p.z,shut:p.shut,spot:p}))
+   :kind==='races'||kind==='work'?races.filter(p=>kindOf(p)===kind).map(p=>({kind,name:p.event.name,x:p.x,z:p.z,shut:p.shut,spot:p}))
    :pins.filter(p=>(groups[p.type]||p.type)===kind).map(p=>({kind,name:p.name,short:p.short,x:p.x,z:p.z,shut:p.shut,type:p.type,r:p.r,run:()=>p.shut?go(near(p)):host.visit(p)}));
  const far2=p=>Math.hypot(p.x-car.x,p.z-car.z),byWay=list=>[...list].sort((a,b)=>far2(a)-far2(b)),metres=d=>d<950?Math.round(d/10)*10+' m':(d/1000).toFixed(1).replace('.',',')+' km';
  const long=p=>p.slice(1).reduce((n,q,i)=>n+Math.hypot(q[0]-p[i][0],q[1]-p[i][1]),0);
@@ -333,7 +335,7 @@ export function cartography(go,host){
  function paint(){
    if($('map').hidden)return;
    const all=[pins,races];
-   if(only&&!followed){pins=pins.filter(p=>(groups[p.type]||p.type)===only);if(only!=='races')races=chosen?[chosen]:[]}
+   if(only&&!followed){pins=pins.filter(p=>(groups[p.type]||p.type)===only);races=only==='races'||only==='work'?races.filter(p=>kindOf(p)===only):chosen?[chosen]:[]}
    try{draw();lastLive=-Infinity;live(performance.now());pinsNow=pins;racesNow=races}finally{[pins,races]=all}
    if(cursor)cross(cursor.u,cursor.v);
    else if(picked)cross((picked.x-x)*scale+w/2,(picked.z-z)*scale+h/2);else cross();
@@ -454,7 +456,7 @@ export function cartography(go,host){
  function under(a,b,finger){
    const best=(list,far)=>{let i=-1;list.forEach(([u,v],k)=>{const d=Math.hypot(u-a,v-b);if(d<far){far=d;i=k}});return i},more=finger?7:0;
    const r=best(signsAt,18+more),p=best(standAt,16+more),q=!only||only==='places'?best(places.map(p=>[(p.x-x)*scale,(p.z-z)*scale]),12+more):-1,u=x+a/scale,v=z+b/scale;
-   if(r>=0)return items('races').find(t=>t.spot===racesNow[r]);
+   if(r>=0)return items(kindOf(racesNow[r])).find(t=>t.spot===racesNow[r]);
    if(p>=0){const o=pinsNow[p];return items(groups[o.type]||o.type).find(t=>t.x===o.x&&t.z===o.z)}
    if(q>=0)return items('places')[q];
    if(onAirfield(u,v))return {name:airfieldStart.name,what:'Lidlauks',x:u,z:v,run:()=>go({x:u,z:v,name:airfieldStart.name})};

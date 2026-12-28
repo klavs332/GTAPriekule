@@ -5,7 +5,8 @@ import {trackOf} from './drift-tracks.js';
 import {arenas} from './leader.js';
 import {kindOf} from './race-kinds.js';
 import {meetSpot} from './together.js';
-// Where the ordinary races of the career, and E.Z on his own track, wait in the free drive: on the road at the start of each course. So do the two races with other players.
+import {depots} from './deliveries.js';
+// Where the ordinary races of the career, and E.Z on his own track, wait in the free drive: on the road at the start of each course. So do the two races with other players, and the depots of deliveries.js, where there is work.
 /** Metres from the middle of a start to its ring of light. The car has to stand inside. */
 export const RING=6.5;
 /** Where the race of the players at Līgo is called: on the way to the paddock, in front of its grid, clear of E.Z. */
@@ -19,7 +20,7 @@ export function raceSpots(){
   if(seasonal(e))return {id:e.id,kind:kindOf(e),event:e,night:false,...ashore()};
   const drift=e.type==='drifts',ligo=e.id===ligoRoute.id,course=ligo?ligoRoute:arenas[e.id]||routes[e.route||e.id],track=drift&&trackOf(e.id),{x,z,dir}=drift?track.grid()[0]:course.start,loose=ligo||!drift&&!!course.rough?.[course.first];
   return {id:e.id,kind:kindOf(e),event:e,x,z,dir,night:!!e.night,loose,wide:drift&&!track.town||e.winter?9:Math.min(9,closest(x,z,true).s?.r.w||7)};
- }).concat(meetSpot,gonkaSpot);
+ }).concat(meetSpot,gonkaSpot,depots);
 }
 /** The race whose ring the point is in, or undefined. */
 export const nearRace=(x,z)=>raceSpots().find(s=>(x-s.x)**2+(z-s.z)**2<RING*RING);
