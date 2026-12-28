@@ -41,7 +41,7 @@ export const kinds={
 };
 export const SHUT={line:'#98989c',fill:'#404145'},CHOSEN='#fff1e8';
 /** Which sign a race has: 'sprints', 'aplis', 'drags', 'drifts', 'radars', 'ligo', 'izkrisana', 'lideris', 'ielas', 'kopa' or 'gonka'. */
-export const kindOf=e=>e.id==='ligo'?'ligo':e.type in kinds?e.type:'sprints';
+export const kindOf=e=>e.id==='ligo2'?'ligo':e.type in kinds?e.type:'sprints';
 /** The badges in the corners: [x, y, path, colour, width of the line or 0 for a filled one]. */
 const badges={night:[30,-30,'M7 4A9 9 0 1 1-3-9 7.5 7.5 0 0 0 7 4z','#d9c78c',0],won:[30,30,'M-7 0l5 5L7-6','#9fd6ae',4.5],shut:[30,30,'M-6-1h12v9H-6zM-4-1v-3a4 4 0 0 1 8 0v3','#b4b4b8',3]};
 /** How strong the ground, the line and the picture are: like tinted glass, and solid when chosen. */

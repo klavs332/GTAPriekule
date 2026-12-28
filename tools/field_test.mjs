@@ -98,6 +98,6 @@ test('Whoever waits beside the road has his own car, whoever comes, and only the
  }
 });
 test('The bosses, the Līgo track and the story do not care what the player drives',()=>{
- for(const id of [...events.filter(e=>e.boss).flatMap(e=>[e.id,e.second.id]),'ligo','sakums'])assert.deepEqual(lineup(id,tuned(specs.bmw,wild),{snow:false}).filter(b=>!b.equal),rivals(id).filter(b=>b.tune||id==='sakums'),id);
+ for(const id of [...events.filter(e=>e.boss).flatMap(e=>[e.id,e.second.id]),'ligo3','sakums'])assert.deepEqual(lineup(id,tuned(specs.bmw,wild),{snow:false}).filter(b=>!b.equal),rivals(id).filter(b=>b.tune||id==='sakums'),id);
  for(const id of ['arvids','barons','gatis'])assert.deepEqual(rivalSpec(id,'golf3',false),rivalSpec(id,'cls500',false));
 });

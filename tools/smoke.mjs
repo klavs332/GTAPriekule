@@ -867,9 +867,9 @@ function test(){
      el('restartRace').click();run(2);
      check(el('overlay').hidden&&!el('race').hidden&&!el('count').hidden,'same contest counts down again');
      press('Escape');el('leaveRace').click();run(1);check(el('overlay').hidden&&el('race').hidden,'the walls are gone');
-     // The card of the boss of the Līgo track names his engine.
+     // The card of E.Z names his engine, and all three of his races.
      boss(6);
-     check(el('introName').textContent==='E.Z'&&el('introCourse').textContent.includes('Līgo')&&/2[.]2 turbo.*[0-9]{3} ZS/.test(el('introVersus').textContent)&&el('introSpec').hidden&&el('introFacts').textContent.includes('viss pa granti'),'the 2.2 turbo '+el('introFacts').textContent);el('introBack').click();
+     check(el('introName').textContent==='E.Z'&&el('introCourse').textContent.includes('Vecpils')&&el('introRounds').children.length===3&&/2[.]2 turbo.*[0-9]{3} ZS/.test(el('introVersus').textContent)&&el('introSpec').textContent.includes('Grants')&&el('introFacts').textContent.includes('māla segums'),'the 2.2 turbo '+el('introFacts').textContent);el('introBack').click();
      // The last of the contests against strangers: three of them, newcomers among them, on the same field the other way round.
      // Every boss has his own races on his screen. Once all are beaten, the first on the list has them all.
      check(!el('career').hidden&&el('nextTitle').textContent==='E.Z','back at his screen');el('blacklist').children[9].click();

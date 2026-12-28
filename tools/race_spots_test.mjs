@@ -45,8 +45,8 @@ test('Every kind has a shape, a colour and a picture of its own',()=>{
  for(const part of [k=>k.shape,k=>k.line,k=>JSON.stringify(k.glyph),k=>k.name])assert.equal(new Set(all.map(part)).size,all.length);
  // Vecpils is away from the streets, its sign is only in the list of the career.
  assert.equal(new Set(spots.map(s=>s.kind).concat(G.events.map(G.kindOf))).size,all.length,'each of them is used');
- assert.equal(G.kindOf({id:'nakts1',night:true}),'sprints');assert.equal(G.kindOf({id:'vecpils',type:'aplis'}),'aplis');assert.equal(G.kindOf({id:'ligo'}),'ligo');
- for(const s of spots)assert.equal(G.kindOf(s.event),s.kind,s.id);
+ assert.equal(G.kindOf({id:'nakts1',night:true}),'sprints');assert.equal(G.kindOf({id:'vecpils',type:'aplis'}),'aplis');assert.equal(G.kindOf({id:'ligo2',type:'aplis'}),'ligo');assert.equal(spots.find(s=>s.id==='ligo').kind,'ligo');
+ for(const s of spots)if(s.id!=='ligo')assert.equal(G.kindOf(s.event),s.kind,s.id);
 });
 test('A new kind of race gets a sign, a name and a ring of its own, too',()=>{
  const rings=fs.readFileSync('src/race-rings.js','utf8');

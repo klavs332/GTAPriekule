@@ -1,7 +1,7 @@
 import {race,drags,circuits} from './rivals.js';
 import {sharedTree} from './drag.js';
 import {signSVG} from './race-kinds.js';
-import {routes,ligoRoute,gonkaRoute,iceRoute} from './routes.js';
+import {routes,gonkaRoute,iceRoute} from './routes.js';
 import {contacts} from './group-contact.js';
 import {winter} from './season.js';
 import {blocked,car} from './town.js';
@@ -19,7 +19,7 @@ const same=(a,b)=>a.length===b.length&&a.laps===b.laps&&a.p.length===b.p.length&
 /** The courses by groups, short ones first in each. They come from the career (rivals.js), so nobody has to add a new one here. At Līgo the players have a race of their own. */
 export const courseGroups=(all=>[['No starta līdz finišam',r=>!r.laps],['Apļi',r=>r.laps&&!r.solid],['Autotrases · auto saduras',r=>r.laps&&r.solid]]
  .map(([name,is])=>({name,courses:all.filter(is).sort((a,b)=>a.length-b.length)})).filter(g=>g.courses.length))
- ([...circuits,...circuits.includes(iceRoute)?[]:[iceRoute]].map(r=>r===ligoRoute?gonkaRoute:plain(r)).filter((r,i,all)=>all.findIndex(o=>same(o,r))===i));
+ ([...circuits,gonkaRoute,...circuits.includes(iceRoute)?[]:[iceRoute]].map(plain).filter((r,i,all)=>all.findIndex(o=>same(o,r))===i));
 export const courses=courseGroups.flatMap(g=>g.courses);
 /** The straights for a drag of two, the same as against the people of the town. Drags 1 is there twice, for Mārtiņš and before him. The one nearest to whoever challenges is taken. */
 export const straights=drags.filter(id=>id!=='arvids-drags1').map(id=>routes[id]);
