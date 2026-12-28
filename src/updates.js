@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.481',date:'28.12.2026.',title:'Datorā īsāki sastingumi, kad pārlūks tīra atmiņu',changes:[
+  ['Īsāki sastingumi datorā',
+   'Spēle pārlūka atmiņā tur mazāk sīku objektu, tāpēc brīži, kad pārlūks tīra atmiņu un attēls apstājas, ir īsāki',
+   'Visvairāk tas palīdz “Ultra” un “Ultra+” grafikā']
+ ],numbers:[['Sīkie objekti atmiņā, “Ultra+”','390 MB','290 MB'],['Attēls stāv, kamēr tīra atmiņu, “Ultra+”','0,81 s','0,63 s']]},
  {version:'0.480',date:'28.12.2026.',title:'Dators bez videokartes uzreiz sāk ar “Ātra” un pasaka, ko darīt',changes:[
   ['Dators bez videokartes',
    'Ja pārlūks nevar lietot videokarti, spēle uzreiz sāk ar grafiku “Ātra” un iet daudz gludāk',
