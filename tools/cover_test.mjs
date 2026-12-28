@@ -31,3 +31,7 @@ test('A scene: until it runs, above a panel only when asked',()=>{
  runs=true;c.step(2,false);assert(!c.on&&$('load').hidden);
  c.wait('b',()=>false,true);c.step(3,true);assert(!$('load').hidden);c.until(()=>true);c.step(4,false);assert(!c.on);
 });
+test('A weak phone gets that screen for another car of the story, whether or not it shows the acted scenes',async()=>{
+ const {readFileSync}=await import('node:fs'),game=readFileSync(new URL('../src/game.js',import.meta.url),'utf8'),veil=/veil\(\)\{if\((.*?)\)return;/.exec(game)?.[1];
+ assert(veil,'game.js hands veil() to the story');assert(/!poor/.test(veil)&&/film\.active/.test(veil));assert(!/noFilms/.test(veil),'0.492 gave the scenes to weak phones, and the screen was gone');
+});
