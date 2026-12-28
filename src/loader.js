@@ -6,12 +6,15 @@ import {setupInstall} from './install.js';
 import {touch,ios17,graphicsChoice,phoneChoice,lastGraphics} from './graphics-choice.js';
 import {saves} from './saves.js';
 import {skipStart,startPage} from './start-page.js';
+import {bujHTML,bujPictures} from './buj.js';
 
 // tools/build.mjs puts the facts here. The page is null when the game starts at once, see start-page.js.
 if(consoleXbox)document.querySelector('link[rel=manifest]').href='manifest.webmanifest?xbox';
 if(!xbox)setupInstall();
 const start=startPage(START_FACTS);
 window.skipStart=skipStart;
+// The same questions in the pause menu.
+{const box=document.getElementById('bujList');box.innerHTML=bujHTML(START_FACTS.buj);bujPictures(box,START_FACTS.buj)}
 if(start){
  window.startPage=start;
  const bar=window.loadProgress;

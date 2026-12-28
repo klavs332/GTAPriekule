@@ -60,7 +60,7 @@ export function padMenu(host){
  function enter(name){
   const from=panel;hide();
   const known=trail.indexOf(name);
-  if(known>=0)trail.length=known;else if(['menu','settings','career','map','howto','story'].includes(from))trail.push(from);
+  if(known>=0)trail.length=known;else if(['menu','settings','career','map','howto','buj','story'].includes(from))trail.push(from);
   panel=name;at=null;fresh=true;since=performance.now();held.clear();
  }
  const scroller=()=>document.getElementById({front:'startScroll',updates:'updateList',career:'careerSide',settings:'settingsBody'}[panel]||panel);
