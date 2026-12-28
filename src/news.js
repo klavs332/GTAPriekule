@@ -26,18 +26,41 @@ function notes(box,u){
  }
  if(u.tip)put(box,'p','Pamēģini: '+u.tip);
 }
+/** Versijas pa dienām, jaunākā diena pirmā. Pašai pirmajai versijai datuma nav, tā paliek pie iepriekšējās dienas. */
+export function byDay(all){
+ const days=[];
+ for(const u of all){
+   if(!days.length||u.date&&u.date!==days.at(-1).date)days.push({date:u.date,list:[]});
+   days.at(-1).list.push(u);
+ }
+ return days;
+}
+const MONTHS=['janvāris','februāris','marts','aprīlis','maijs','jūnijs','jūlijs','augusts','septembris','oktobris','novembris','decembris'];
+const dayName=date=>{const [d,m]=date.split('.').map(Number);return d+'. '+MONTHS[m-1]};
+const count=(n,one,many)=>n+' '+(n%10===1&&n%100!==11?one:many);
+/** Saturu uzbūvē tikai atverot: versiju ir simtiem. */
+function fold(parent,title,small,fill){
+ const box=put(parent,'details'),head=put(box,'summary');
+ put(head,'b',title);put(head,'small',small);
+ head.onclick=()=>{if(box.childElementCount===1)fill(box)};
+ return box;
+}
+const versions=(box,list)=>{for(const u of list)fold(box,u.title,'v'+u.version,b=>notes(b,u))};
 export function showNews(){
  const list=$('updateList');
  if(!list.childElementCount){
    $('updateVersion').textContent='v'+latest.version;
    $('updateDate').textContent=latest.date;
+   const [today,...before]=byDay(updates);
+   // Augšā, jo vienā dienā mēdz būt vairāk nekā simts versiju.
+   if(before.length)fold(list,'Iepriekšējās dienas',count(before.length,'diena','dienas'),box=>{
+     for(const day of before)fold(box,dayName(day.date),count(day.list.length,'versija','versijas'),b=>versions(b,day.list)).className='day';
+   }).className='days';
    put(list,'h2',latest.title);
    notes(list,latest);
-   put(list,'h2','Iepriekšējās versijas').className='history';
-   for(const u of updates.slice(1)){
-     const box=put(list,'details'),head=put(box,'summary');
-     put(head,'b',u.title);put(head,'small','v'+u.version+(u.date?' · '+u.date:''));
-     notes(box,u);
+   if(today.list.length>1){
+     put(list,'h2','Vēl šajā dienā').className='history';
+     versions(list,today.list.slice(1));
    }
  }
  list.scrollTop=0;

@@ -50,7 +50,7 @@ Taustiņus var mainīt: **Opcijas** → **Vadība** → **Tastatūra un pele**, 
 | K | Auto (atslēgtie karjeras auto) un gadalaiks (vasara, ziema vai decembra rīts) |
 | O | Atvērt melno sarakstu |
 | U | Stāsts, redzēto ainu atkārtojumi un «Mūsu komanda». Tēlu pagriež velkot. Ar pogu «Tuvplāns» var apskatīt seju, ar + un − vai peles ritenīti maina attālumu. Dubultklikšķis atjauno sākuma skatu. Ar «Smaids» maina sejas izteiksmi. Tērpu un seju izmēģināšanai ir atsevišķa saite `#komanda&pielagot` |
-| I | Kas jauns: atjauninājumu saraksts |
+| I | Kas jauns: jaunākās dienas izmaiņas, vecākās sadaļā “Iepriekšējās dienas” pa dienām |
 | L | Spēlēt kopā: iebraukt atvērtā istabā, izveidot savu vai uzaicināt draugus |
 | M | Karte pa visu ekrānu, tumša ar oranžu kā izvēlnes (krāsas `src/map.js`, izkārtojums `src/style.css` pie `#map`), ar 43 ielām, 520 adresēm un 11 apskates vietām. Klikšķis izvēlas vietu vai ceļu un atver kartīti (`pick()`): attālums pa ceļu, **Atzīmēt kā mērķi** un **Teleportēties**; dubultklikšķis uzreiz aizved turp. Līdz mērķim lielajā un mazajā kartē ir oranža līnija (`wayTo()` failā `src/routes.js`), un paša izvēlēts mērķis pazūd, kad esi klāt. Leģendā atver veidu (sacīkstes, darbnīcas, vietas…), tad kartē ir tikai tas, un ar ‹ › kartītē pāriet uz nākamo. Augšā meklē ielu, adresi, darbnīcu vai sacīksti. Tuvini ar peles ritenīti vai diviem pirkstiem, pārvieto velkot, tēmekļa poga atgriež pie auto. |
 | R | Atgriezties uz ceļa vai atsākt apli. Sacīkstēs tikai zem 10 km/h (`RESCUE` failā `src/career-mode.js`) |

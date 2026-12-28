@@ -305,6 +305,11 @@ body.pad :is(#menu button:not(.gold),.rows) kbd{display:none}
 #updateList summary{cursor:pointer;line-height:1.4;border-radius:4px}
 #updateList summary::marker{color:var(--gold)}
 #updateList small{display:block;margin:4px 0 0 18px}
+#updateList .days{margin:0 0 18px;padding:12px 14px;border:1px solid #ffffff2b;border-radius:6px;background:#ffffff0b}
+#updateList .days>summary~details{margin-left:4px}
+#updateList .days>summary+details{margin-top:12px}
+#updateList .day details{margin-left:18px}
+#updateList .day>summary+details{margin-top:12px}
 #updateGo{display:flex;gap:10px;justify-content:center;flex:none;margin:16px 26px 22px;min-height:48px;font-weight:700}
 #updateGo svg{width:17px}
 @media(max-width:570px),(max-height:460px){

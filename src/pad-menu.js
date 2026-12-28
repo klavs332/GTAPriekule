@@ -37,7 +37,7 @@ export function padMenu(host){
  let panel='',page,aim=null,at=null,trail=[],way='',again=0,last=0,list=null,typing=false,fresh=false,since=0;const held=new Set();
  const card=()=>document.getElementById(panel);
  // What is folded away in a closed <details> still has a place on the page in newer browsers.
- const targets=()=>[...card().querySelectorAll('button,select,input,summary,a.discord')].filter(e=>!e.disabled&&e.getClientRects().length&&(e.matches('summary')||!e.closest('details:not([open])')));
+ const targets=()=>[...card().querySelectorAll('button,select,input,summary,a.discord')].filter(e=>!e.disabled&&e.getClientRects().length&&!(e.matches('summary')?e.parentElement.parentElement:e).closest('details:not([open])'));
  function point(e){
   if(e===aim)return;
   aim?.classList.remove('aim','picking');aim=e;list=null;
