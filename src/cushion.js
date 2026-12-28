@@ -6,12 +6,15 @@ import {edges} from './ligo.js';
 import {scrape} from './drift-tracks.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {H,clamp} from './height.js';
-const TYRES=.22,RUBBER=.45; // shares of the speed into the tyres: what comes back, and what the rubber takes along them
+const TYRES=.22,RUBBER=.8; // shares of the speed into the tyres: what comes back, and what the rubber takes along them
 // Metres across a bank from its line, away from the track: where the bumper meets the slope, how far
 // up a car gets from the track and from behind, and where the slope behind begins.
 const FOOT=-1,UP=.45,CREST=.8,DOWN=1.15,BACK=3.6;
 const SINK=.75; // the wheels dig in: share of the height of a bank they really climb
 const HILL=3.5,SOIL=2.6; // m/s2 against the car on the slope, and speed lost for each metre of soil
+// Along the bank the wheels plough through the same soil: share of the speed lost each second by a car as far up as it
+// gets, less lower down. Without it a car could lean on the bank flat out and take a bend quicker than on the track.
+const PLOUGH=.5,GRIND=1; // GRIND: share of the speed into the crest that is lost along it
 const CLEAR=1.2,FUNNEL=6; // at both ends of a bank its side runs back to the line of the tyres
 const wall=([x,z],[u,v])=>({x,z,dx:u-x,dz:v-z,inv:1/Math.max(1e-6,(u-x)**2+(v-z)**2)});
 const strips=edges.concat(walls).map(({line,bank,side,tops})=>{
@@ -96,7 +99,7 @@ export function cushion(c,dt,px,pz){
  const size=dimensions[c.kind],offsets=size?.offsets??[1.23,0,-1.23];
  let hit=scrape(solid,c,TYRES,RUBBER);
  const f=Math.sin(c.dir),g=-Math.cos(c.dir);
- let climb=0;
+ let climb=0,deep=0;
  for(const s of near)if(s.bank)for(const off of offsets){
   const p=across(s,c.x+f*off,c.z+g*off,here);if(!p)continue;
   // The side it came from tells, so that a fast car cannot step over the crest.
@@ -105,10 +108,11 @@ export function cushion(c,dt,px,pz){
   const way=behind?-1:1,nx=p.nx*way,nz=p.nz*way; // up the slope
   const depth=behind?BACK-p.u:p.u-FOOT,over=(p.u-limit)*way;
   if(depth<=0)continue;
+  deep=Math.max(deep,Math.min(1,depth/(UP-FOOT))*(behind?.4:1));
   const a=c.dir+c.slip;let vx=Math.sin(a)*c.speed,vz=-Math.cos(a)*c.speed,into=vx*nx+vz*nz,push=0;
   if(over>0){
    c.x-=nx*over;c.z-=nz*over;
-   if(into>0){push=into*1.12;hit=Math.max(hit,into);const rub=.15*into*Math.sign(vx*-nz+vz*nx);vx+=nz*rub;vz-=nx*rub}
+   if(into>0){push=into*1.12;hit=Math.max(hit,into);const rub=GRIND*into*Math.sign(vx*-nz+vz*nx);vx+=nz*rub;vz-=nx*rub}
   }else if(!climb){
    // The end that is highest up feels the slope, once a step.
    climb=1;push=dt*(HILL*Math.min(1,depth*2)*(behind?.5:1)+(into>0?SOIL*into*(behind?.4:1):0));
@@ -119,5 +123,6 @@ export function cushion(c,dt,px,pz){
   c.speed=sign*total;c.slip=total>.04?Math.atan(w/(Math.abs(u)<1e-4?sign*1e-4:u)):0;
   c.turn=clamp((c.turn||0)-off*(f*nz-g*nx)*push*.22,-1.8,1.8);
  }
+ if(deep)c.speed*=Math.exp(-PLOUGH*deep*dt);
  return hit>1.2?hit:0;
 }

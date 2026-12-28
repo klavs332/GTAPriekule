@@ -15,13 +15,24 @@
 
 Gāze kopā ar rokasbremzi (`poised` failā `src/dynamics.js`): automātiskajā kārbā sajūgs ir nospiests un dzinējs tur apgriezienus, arī stāvot uz vietas. Atlaižot rokasbremzi, auto uzreiz velk.
 
-Nulles un pārmešanās (aizmugures piedziņa, taustiņi un pults): nullē ar nospiestu gāzi pagriežot uz otru pusi, palīgs īsi atlaiž gāzi, līdz auto gandrīz iztaisnojas, tad apgriezieni atkal kāpj (`FLIP` failā `src/dynamics.js`). Pēc pārmešanās aizmugure drīkst iznākt tikpat plaši kā pirmajā nullē, tāpēc aplis paliek šaurs. USB stūrei šī palīga nav.
+Automātiskā kārba bremzējot (`DOWN` failā `src/dynamics.js`): kamēr spēlētājs spiež bremzi, kārba slēdz uz zemāko pārnesumu līdz 2., ko apgriezieni atļauj (starpā esošos izlaiž), un pēc bremzes 2,5 s neslēdz agri augšup. Pavisam lēnā gaitā un stāvot tā no jebkura pārnesuma uzreiz ieliek 1. Tas ir uz visiem segumiem, bet ne sānslīdē un ne ar rokasbremzi. Pretinieki un policija brauc ar vienkāršo kārbu, jo viņu braukšana ir noregulēta uz to.
+
+Nulles un pārmešanās (aizmugures piedziņa, taustiņi un pults): nullē ar nospiestu gāzi pagriežot uz otru pusi, palīgs īsi atlaiž gāzi, līdz auto gandrīz iztaisnojas, tad apgriezieni atkal kāpj (`FLIP` failā `src/dynamics.js`). Pēc pārmešanās aizmugure drīkst iznākt tikpat plaši kā pirmajā nullē, tāpēc aplis paliek šaurs. USB stūrei šī palīga nav. Ja uz asfalta stūre un gāze ir līdz galam un auto jau pagriezies vairāk nekā parastā krustojumā, tas arī no ripošanas ieiet šaurā nullē un griežas ap priekšējo asi (`RING` turpat). Ja slīdē iegāja ātrāk par ap 40 km/h, tā ir gara slīde: pēc pretstūrēšanas ar nospiestu gāzi palīgs tur leņķi, kamēr stūres taustiņš atlaists, riteņi turpina spolēt, un kārba izvēlas pārnesumu ar apgriezienu rezervi (`HOLD`). Cik ilgi tā turas, nosaka motors un pārnesums. Automāts šādā slīdē uz asfalta slēdz augšup, pirms riteņiem beidzas apgriezieni, ko spolēt (`room`, `near`), bet tikai tad, ja nākamajā pārnesumā motors vēl spēj izgriezt riteņus (`pull`). Vājš motors paliek zemākajā. Pārslēgšana tad ir ātra (`snap`), lai riepas pa to laiku nesaķeras.
+
+Taustiņi un pults, visi auto: kamēr stūres taustiņš ir nospiests, priekšējie riteņi paliek tur, kur spēlētājs tos pagriezis (`p.put` failā `src/dynamics.js`). Slīdē spēle tos ne atgriež, ne stūrē pretī, to dara tikai atlaists vai pretējs taustiņš. Bez slīdiena leņķis ar ātrumu mazliet sašaurinās. Ja pults svira izgriezta mazāk par pusi, spēle piepalīdz kā agrāk. Izņēmums ir nulle uz asfalta, kas sākta lēnāk par 9 m/s. Turot taustiņu ilgi, auto uz māla un sniega apgriežas, tāpat kā ar USB stūri. Aizmugures piedziņai palīgs tad tikai pielaiž gāzi (`CATCH`), bet pilnpiedziņai pēc 0,25 s uzreiz ieslēdz zemāku pārnesumu un zemos apgriezienos reizi slīdē īsi atlaiž sajūgu (`KEYS`). Pretiniekiem un policijai tā nav. USB stūrei tikai Subaru (`player` failā `src/spec-sports.js`) ātrāk pārslēdz pārnesumu.
 
 Ātrumus un laikus neieraksta tieši, tie izriet no fizikas. Skaņa ir [skana.md](skana.md).
 
 **Pārbaude:** fizikai `node tools/drive_check.mjs` un `node tools/drive_check.mjs handling`, pilnpiedziņai arī `node tools/awd_check.mjs`. Izskatam `node tools/shot.mjs tools/showroom.js .work/auto "car=golf&angle=37&name=prieksa"`, komplektam klāt `&kit=gti`.
 
 **Testi:** `node tools/testi.mjs <vārds>`, vārdi `crash`, `ice_test`, `kupenas`, `marks`, `segums`, `getz`, `tyre_smoke`.
+
+## Fizikas panelis (F6)
+`src/fizika.js` ir panelis, kurā braucot maina auto fiziku. To redz viens konts: serveris atbild uz `fizika` (`tuners` failā `server/server.mjs`), pārējiem panelis netiek izveidots. Regulatori, saliktais "Cik aizmugure met ārā" (`tail`) un mērījumi ir `src/fizika-dati.js`.
+- Mainītie skaitļi ir spēkā tikai paša auto solī brīvajā braukšanā (`lab.drive()` failā `src/game.js`). Pirms un pēc soļa `car.spec` un tabulas `grounds` un `aids` failā `src/dynamics.js` ir spēles. Sacīkstēs, policijas pakaļdzīšanās laikā un kopīgās sacīkstēs panelis neko nemaina, un drifta un lēcienu rekordi un nauda par driftu neskaitās.
+- "Nokopēt iestatījumus" dod sarakstu "bija -> ir". Lai to ieliktu spēlē visiem, ieraksti skaitļus `src/spec-*.js` vai `src/dynamics.js` un palaid `drive_check`.
+- `aero.press` (piespiedējspēks) un `aero.load` (iedomāts g spēks) ir tikai panelī, nevienam auto tie nav ierakstīti.
+- Jaunam skaitlim auto failā nosaukumu ieliec `words` vai `helps`. Pārbaude: `node tools/testi.mjs fizika`.
 
 ## Auto atspīdumi
 

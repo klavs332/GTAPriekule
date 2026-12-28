@@ -135,6 +135,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  };
  if(!basicView){await ready();packSky(skyTexture())}
  const blind=basicView||!renderer.extensions.has('KHR_parallel_shader_compile'); // see fleet()
+ // The hangar has lamps of its own, so a car needs its shaders twice. In Firefox errands() stopped the picture for each of them when he first stood still.
+ const halls=blind&&!light&&!touch&&!xbox;
  // Where fleet() needs every model before the drive, let two arrive at a time while the town is built.
  if(blind&&!light&&!touch&&!xbox&&!navigator.connection?.saveData){
   const queue=Object.keys(specs).filter(kind=>!available(kind));
@@ -403,8 +405,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   let own=(touch||poor)&&paces.get(key);
   if(!own){
    let known;try{known=Number(localStorage.getItem(key))||1}catch{}
-   paces.set(key,own={quality:pictureQuality(lowest,known,rate,plus,touch),farther:viewShare(Math.min(rate,60))});
+   paces.set(key,own={quality:pictureQuality(lowest,known,rate,plus,touch||poor),farther:viewShare(Math.min(rate,60))});
   }
+  own.quality.ticks=spared?2:every;
   sizeKey=key;({quality,farther}=own);sight.goal=farther.value;half=touch?Math.min(1,rate/60):1;
   if(!touch||!effects)effects=effectSwitch(ultra?.68:.9);
   post.enable(!thrifty&&effects(quality.value));
@@ -671,11 +674,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(winter)for(const o of others)if(Math.abs(o.speed)>.5&&Math.hypot(o.x-x,o.z-z)<120){const snow=heaps.press(o,sizeOf(o));if(o.real)wade(o.real,snow)} // friends slow down on their own screens
   if(inspecting&&v>.15&&!staged)recentre();
   if(showing&&!drag)orbit=wrap(orbit+dt*.28);
-  const stick=task.look,pan=stick?.lookX,tilt=stick?.scroll;
-  if((pan||tilt)&&!drag&&!staged&&!showing&&!behind&&!fall&&!under&&!leaping&&!reel&&!services.boxes.filming){
+  const pan=task.look?.lookX; // the right stick only goes round the car, the height stays
+  if(pan&&!drag&&!staged&&!showing&&!behind&&!fall&&!under&&!leaping&&!reel&&!services.boxes.filming){
    const angle=orbit+pan*real*3.6;
    orbit=inside?clamp(angle,-1.35,1.35):wrap(angle);
-   lift=clamp(lift+tilt*real*1.6,-.18,inside?.21:.62);
   }else if(!drag&&!inspecting){
    const recenter=Math.exp(-dt*(v>.2?4:2.5));
    orbit*=recenter;lift*=recenter;
@@ -941,6 +943,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   await compileParts(renderer,scene,camera,part=>step(.15+.2*part),enough);
   if(enough())return;
   post.compile();await fleet(enough,part=>step(.35+.45*part));
+  if(halls)for(const _ of services.boxes.early([{kind:'golf'},{kind:'bmw'}])){if(enough())return;await step(.8)}
   const {programs}=renderer.info;
   while(!enough()){
    const done=programs.filter(p=>p.isReady()).length;if(done===programs.length)break;
@@ -981,6 +984,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(touch||xbox)await compileParts(renderer,scene,camera,part=>step(.76+.02*part));
   else{renderer.compile(scene,camera);services.boxes.room()}
   await fleet(()=>false,part=>step(.76+.02*part));
+  if(halls)for(const _ of services.boxes.early())await step(.78);
   // All cars far away share one shader. A box is enough of a car for it, otherwise the first player far down the street stops the picture.
   const box=new T.Group(),far=farCar({group:box,chassis:box.add(new T.Mesh(new T.BoxGeometry(),new T.MeshPhongMaterial())),wheels:[]});
   far.work(Infinity);prepare.compile(far.mesh);cars.push({group:far.mesh,dispose:far.dispose});

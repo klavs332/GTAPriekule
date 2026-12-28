@@ -5,6 +5,84 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.477',date:'28.12.2026.',title:'Automāts driftojot laikus ieslēdz augstāku pārnesumu',changes:[
+  ['Automāts driftam',
+   'Driftojot uz asfalta, automāts laikus un ātri ieslēdz nākamo pārnesumu',
+   'Aizmugures piedziņas mašīnas slīd ilgāk, arī ar mazāk zirgspēkiem']
+ ],numbers:[['BMW E46 no 75 km/h','4,9 s','9,8 s'],['E36 no 54 km/h','4,6 s','9,8 s']],
+ tip:'ieslēdz automātu, ieej slīdē, turi gāzi un pretī stūrē ar īsiem piesitieniem.'},
+ {version:'0.476',date:'28.12.2026.',title:'Uz klaviatūras riteņi paliek tur, kur spēlētājs tos pagriezis',changes:[
+  ['Riteņi paliek tur, kur tu tos pagriez',
+   'Uz klaviatūras un pults spēle slīdē vairs neiztaisno riteņus, kamēr turi taustiņu',
+   'Strādā visiem auto, uz asfalta, māla un sniega',
+   'Ja turi par ilgu, auto var apgriezties: noķer ar pretējo taustiņu']
+ ],tip:'ieslīdini auto, turot stūri un gāzi, un tad noķer ar pretējo taustiņu.'},
+ {version:'0.475',date:'28.12.2026.',title:'Tūnēta Corvette un citi RWD auto ilgi turas slīdē uz asfalta',changes:[
+  ['Gara slīde uz asfalta',
+   'Tūnēta Corvette otrajā pārnesumā ilgi turas slīdē',
+   'Arī pārējie tūnētie aizmugures piedziņas auto uz asfalta slīd ilgāk',
+   'Automāts slīdē izvēlas pārnesumu, kurā motoram ir spēks']
+ ],numbers:[['Slīde bez pārtraukuma','1,6 s','9,1 s']],
+ tip:'ieej slīdē, īsi pastūrē pretī un turi gāzi. Ja apgriezieni ir griestos, ieslēdz nākamo pārnesumu.'},
+ {version:'0.474',date:'28.12.2026.',title:'Automātiskā kārba pārslēdzas uz leju jau bremzējot',changes:[
+  ['Automātiskā kārba pārslēdzas jau bremzējot',
+   'Bremzējot kārba pati iet uz leju, un motors paliek apgriezienos',
+   'Pēc līkuma auto velk uzreiz, kad nospied gāzi',
+   'Pavisam lēnā gaitā uzreiz ir 1. pārnesums, no jebkura cita']
+ ],numbers:[['Apgriezieni pēc bremzēšanas, vidēji','1700','2700'],['No 45 līdz 75 km/h, vidēji','3,3 s','2,8 s']],
+ tip:'nobremzē pirms līkuma un skaties uz pārnesuma ciparu.'},
+ {version:'0.473',date:'28.12.2026.',title:'Pilnpiedziņa uz klaviatūras',changes:[
+  ['Pilnpiedziņa uz klaviatūras',
+   'Turot pilnu stūri ar gāzi, apgriezieni kāpj un aizmugure nāk ārā',
+   'Priekšējie riteņi paši vairs neiztaisnojas, slīdi noķer tu ar pretējo taustiņu',
+   'Īsi piesitieni strādā kā līdz šim, USB stūre nav mainīta']
+ ],numbers:[['Aizmugure iznāk','31°','47°'],['Vidējie apgriezieni','71 %','82 %']],
+ tip:'Vecpils trasē turi stūri un gāzi, tad noķer ar pretējo taustiņu.'},
+ {version:'0.472',date:'28.12.2026.',title:'RWD auto nullē griežas ap priekšējo asi arī no ripošanas',changes:[
+  ['Nulles ap priekšējo asi',
+   'Visi aizmugures piedziņas auto uz asfalta met šauru nulli, un priekša paliek gandrīz uz vietas',
+   'Tas sanāk arī no ripošanas, ne tikai no vietas',
+   'Turi gāzi un stūri līdz galam, un auto pats ievelkas nullē']
+ ],numbers:[['BMW E46','19 m','2,2 m'],['BMW M4','28 m','2,0 m']],
+ tip:'ieripo laukumā ar 20 km/h un turi W un D.'},
+ {version:'0.471',date:'28.12.2026.',title:'Telefons pamana nokavētos kadrus arī vienmērīgajā ritmā',changes:[
+  ['Gludāka braukšana telefonā',
+   'Ja telefons rāda vienmērīgus 30 vai 60 kadrus un daži tomēr kavējas, spēle to tagad pamana un nedaudz samazina bildes asumu',
+   'Ja tas nepalīdz, asums atgriežas']
+ ]},
+ {version:'0.470',date:'28.12.2026.',title:'Pults labā svira griež kameru tikai visapkārt',changes:[
+  ['Kamera ar labo sviru',
+   'Labā svira griež kameru tikai apkārt auto, skata augstums vairs nemainās']
+ ]},
+ {version:'0.469',date:'28.12.2026.',title:'Ceļš aiz Līgo trases ir grants',changes:[
+  ['Grants ceļš pie Līgo trases',
+   'Ceļš no Līgo trases gar dīķi līdz kartes malai tagad ir grants, nevis asfalts']
+ ],numbers:[['segums 732 m garā posmā','asfalts','grants']]},
+ {version:'0.468',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.467',date:'28.12.2026.',title:'Subaru',changes:[
+  ['Subaru Impreza slīd, kamēr turi stūri',
+   'Turot stūres taustiņu ar gāzi, priekšējie riteņi vairs neiztaisnojas paši',
+   'Aizmugure iznāk vairāk un apgriezieni kāpj ātrāk',
+   'Atlaid taustiņu, un auto iztaisnojas']
+ ],numbers:[['Slīdes leņķis uz māla, 70 km/h','27°','35°'],['Cik ilgi riteņi griežas pretī 3 sekunžu slīdē','2,6 s','0,2 s']],
+ tip:'Vecpils trasē turi stūri un gāzi, nevis piesit pa taustiņu.'},
+ {version:'0.466',date:'28.12.2026.',title:'BMW M4 stūre griežas visa kopā un vēl 1 jaunums',changes:[
+  ['BMW M4 stūre',
+   'Stūres augšējā daļa griežas kopā ar pārējo stūri',
+   'Stūre griežoties vairs nesvaidās uz sāniem'],
+  ['Gludāka braukšana lētos datoros',
+   'Ar grafiku “Ātra” dators tagad pats nedaudz samazina bildes asumu, ja atsevišķi kadri kavējas',
+   'Ja tas nepalīdz, asums atgriežas']
+ ]},
+ {version:'0.465',date:'28.12.2026.',title:'Līgo vaļņi auto piebremzē, nevis palīdz',changes:[
+  ['Līgo trases vaļņi',
+   'Zemes vaļņi un riepu sienas tagad auto nedaudz piebremzē',
+   'Braukt gar valni ar pilnu gāzi vairs nav izdevīgi',
+   'Tāpat ir arī Vecpils autokrosā']
+ ]},
  {version:'0.464',date:'28.12.2026.',title:'Subaru uz māla vairs neiet taisni ārā no līkuma',changes:[
   ['Subaru Impreza klausa stūrei',
    'Uz māla Vecpilī auto vairs neiet taisni ārā no līkuma, kad atlaid gāzi un griez',

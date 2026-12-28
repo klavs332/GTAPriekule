@@ -135,12 +135,16 @@ export function account({storage,close,flush,reload,changed,say,ask=post,availab
   page.addEventListener?.('pagehide',()=>push(true));
   page.document?.addEventListener('visibilitychange',()=>page.document.hidden?push(true):check());
  }
+ /** What only some accounts may do. The server knows whose they are. */
+ async function may(what){
+  if(!available||!me?.token||conflict||moved())return false;
+  const token=me.token,a=await ask({do:what,token});
+  return !moved()&&me?.token===token&&!conflict&&a.status===200&&a.allowed===true;
+ }
  return {available,enter,leave,choose,push,check,here:copy,
-  async scooter(){
-   if(!available||!me?.token||conflict||moved())return false;
-   const token=me.token,a=await ask({do:'vespa',token});
-   return !moved()&&me?.token===token&&!conflict&&a.status===200&&a.allowed===true;
-  },
+  scooter:()=>may('vespa'),
+  /** Whether this account may change the physics, see fizika.js. */
+  physics:()=>may('fizika'),
   // A single socket may redeem this badge. Its ticket cannot read or change the save.
   badge:()=>me?.token&&!gone?ask({do:'zime',token:me.token}).then(a=>a.ticket).catch(()=>undefined):undefined,
   get email(){return me?.email||''},get expired(){return !!me&&!me.token},get conflict(){return conflict},get savedAt(){return savedAt}};

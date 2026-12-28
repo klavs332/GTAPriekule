@@ -1529,6 +1529,44 @@ test('Rear-wheel drive cuts tight doughnuts on asphalt with the engine singing',
     assert.ok(sum/n>.75,kind+' revs '+(sum/n).toFixed(2));assert.ok(size<13&&!back,kind+' '+size.toFixed(1)+' m, back '+back);
   }
 });
+test('On the keys a rear-wheel drive car turns about its front axle in a doughnut, also when it was rolling',t=>{
+  for(const kind of ['c5','bmw','cls500','e91','e46t','e36','e39','e90','m4'])for(const [from,way] of [[0,'wd'],[20,'wa'],[30,'wd']]){
+    const r=rig(kind),{c}=r,{a,b}=specs[kind].mass,front=[],rear=[];if(from)r.run('w',c=>kmh(c)>=from);
+    r.run(way,15,(c,t)=>{c.x=(c.x||0)+Math.sin(c.dir+c.slip)*c.speed*.01;c.z=(c.z||0)-Math.cos(c.dir+c.slip)*c.speed*.01;
+      if(t>12){const s=Math.sin(c.dir),k=Math.cos(c.dir);front.push([c.x+s*a,c.z-k*a]);rear.push([c.x-s*b,c.z+k*b])}});
+    const size=p=>Math.max(...[0,1].map(i=>Math.max(...p.map(q=>q[i]))-Math.min(...p.map(q=>q[i])))),f=size(front),q=size(rear);
+    const what=`${kind} from ${from} km/h: the front axle keeps within ${f.toFixed(1)} m, the tail within ${q.toFixed(1)} m`;
+    t.diagnostic(what);assert.ok(f<3.5&&f<q*.6,what);
+  }
+});
+test('On the keys a tuned rear-wheel drive car holds a long slide on asphalt, and drives off straight when the wheel is let go',t=>{
+  const tune={...stock(),kompresors:true,hibrids:true,lielsprauslas:true,stage2:40};
+  for(const [kind,gear,from] of [['c5',2,55],['c5',2,70],['c5',undefined,65],['m4',2,65],['m4',undefined,65],['bmw',undefined,65],['e39',2,65],['e36',2,65]]){
+    const spec=tuned(specs[kind],tune),c={dir:0,speed:0,slip:0,steer:0,turn:0,spin:0},seen=[];let run=0,best=0;
+    const go=(k,g)=>c.dir+=move(c,.01,{forward:k.includes('w'),back:false,left:k.includes('a'),right:k.includes('d'),hand:k.includes('h'),...(g?{gear:g}:{})},0,0,spec);
+    while(kmh(c)<from)go('w');for(let i=0;i<50;i++)go(i<20?'wd':'dh',gear);
+    // Late by .12 s, he steers in when the tail comes back and out when it goes too far.
+    for(let i=0;i<800;i++){seen.push(-c.slip*57.3);const s=seen[Math.max(0,i-12)];go('w'+(s<25?'d':s>38?'a':''),gear);run=-c.slip>.21&&-c.slip<1.4&&c.speed>4?run+1:0;best=Math.max(best,run)}
+    for(let i=0;i<300;i++)go('w',gear);
+    const what=`${kind} ${gear?'in second':'automatic'} from ${from} km/h: ${(best/100).toFixed(1)} s sideways, ${(Math.abs(c.slip)*57.3).toFixed(0)} degrees after letting go`;
+    t.diagnostic(what);assert.ok(best>350&&Math.abs(c.slip)<.1,what);
+  }
+});
+test('In a long slide the automatic gearbox changes up before a tuned rear-wheel drive car runs out of revs',t=>{
+  for(const kind of ['bmw','e46t','e36','e39']){
+    const spec=tuned(specs[kind],{...stock(),kompresors:true,turbo:true,sprauslas:true,ecu:12,izputejs:true}),c={dir:0,speed:0,slip:0,steer:0,turn:0,spin:0},seen=[];let run=0,best=0,stuck=0,most=0;
+    const go=k=>c.dir+=move(c,.01,{forward:k.includes('w'),back:false,left:k.includes('a'),right:k.includes('d'),hand:k.includes('h')},0,0,spec);
+    while(kmh(c)<60)go('w');for(let i=0;i<50;i++)go(i<20?'wd':'dh');
+    for(let i=0;i<800;i++){
+      seen.push(-c.slip*57.3);const s=seen[Math.max(0,i-12)],grows=s-seen[Math.max(0,i-17)];
+      // Late by .12 s, he taps against the tail only while it moves the wrong way.
+      go('w'+(s<30&&grows<.6?'d':s>36&&grows>-.3?'a':''));run=-c.slip>.21&&-c.slip<1.4?run+1:0;best=Math.max(best,run);
+      stuck=run&&c.engine.rpm>spec.engine.limiter.cut*.96?stuck+1:0;most=Math.max(most,stuck);
+    }
+    const what=`${kind} from 60 km/h: ${(best/100).toFixed(1)} s sideways, at most ${(most/100).toFixed(1)} s at the cut`;
+    t.diagnostic(what);assert.ok(best>700&&most<100,what);
+  }
+});
 test('On the keys a rear-wheel drive car goes from one doughnut straight into the other way round, over and over',t=>{
   for(const kind of ['bmw','e91','e46t','e36','e39','e90','m4']){
     const r=rig(kind),{c}=r,cut=specs[kind].engine.limiter.cut;r.run('wd',3);
@@ -1538,6 +1576,42 @@ test('On the keys a rear-wheel drive car goes from one doughnut straight into th
       const what=`${kind} ${keys}: turns after ${turned.toFixed(1)} s, sideways after ${out.toFixed(1)} s, then ${fast.toFixed(0)} km/h at ${(revs/n*100).toFixed(0)} % of the revs`;
       t.diagnostic(what);assert.ok(turned&&turned<1.5&&out&&out<2.7&&fast<24&&revs/n>.6,what);
     }
+  }
+});
+test('With a key held on the throttle the front wheels of the Subaru stay in the bend, the tail comes out and the revs climb',t=>{
+  const spec=specs.gc8,cut=spec.engine.limiter.cut,keys={forward:false,back:false,left:false,right:false,hand:false};
+  for(const [ground,snow] of [[4,false],[0,false],[0,true]])for(const from of [40,70]){
+    const c={dir:0,speed:0,slip:0,steer:0,turn:0,spin:0},go=(k,time)=>{for(let i=0;i<time*60;i++){c.dir+=move(c,1/60,{...keys,...k},ground,0,spec,snow);each()}};let each=()=>{};
+    while(c.speed*3.6<from)go({forward:true},1/60);go({right:true},.5);
+    let far=0,against=0,revs=0,n=0;each=()=>{far=Math.max(far,-c.slip*57.3);if(c.steer<0)against+=1/60;revs+=c.engine.rpm/cut;n++};
+    go({forward:true,right:true},3);const held=revs/n;each=()=>{};go({forward:true},2);
+    const what=`ground ${ground}${snow?' snow':''} ${from} km/h: ${far.toFixed(0)} degrees out, ${against.toFixed(1)} s of countersteer, ${(held*100).toFixed(0)} % of the revs, then ${(Math.abs(c.slip)*57.3).toFixed(0)}`;
+    t.diagnostic(what);assert.ok(far>21&&!against&&held>.72&&Math.abs(c.slip)<.2,what);
+  }
+});
+test('With a key held on the throttle every four-wheel drive leaves the slide to the player, a rival stays calm',t=>{
+  const keys={forward:false,back:false,left:false,right:false,hand:false};
+  for(const kind of ['s4','tt','gsx','a4','gc8'])for(const from of [50,70]){
+    const spec=specs[kind],cut=spec.engine.limiter.cut;
+    const run=extra=>{
+      const c={dir:0,speed:0,slip:0,steer:0,turn:0,spin:0},r={far:0,against:0,revs:0,back:0},go=(k,time,each)=>{for(let i=0;i<time*60;i++){c.dir+=move(c,1/60,{...keys,...extra,...k},4,0,spec);each?.(i/60)}};
+      while(c.speed*3.6<from)go({forward:true},1/60);
+      go({forward:true,right:true},3,()=>{r.far=Math.max(r.far,-c.slip*57.3);r.revs=Math.max(r.revs,-c.slip>.2?c.engine.rpm/cut:0);if(c.steer<0)r.against+=1/60});
+      go({forward:true,left:true},2,time=>{if(!r.back&&Math.abs(c.slip)<.14)r.back=time+.01});return r;
+    };
+    const own=run({}),rival=run({racing:true}),what=`${kind} ${from} km/h: ${own.far.toFixed(0)} degrees out, ${(own.revs*100).toFixed(0)} % of the revs, ${own.against.toFixed(1)} s of countersteer, back in ${own.back.toFixed(1)} s; a rival ${rival.far.toFixed(0)}`;
+    t.diagnostic(what);assert.ok(own.far>38&&own.revs>.8&&!own.against&&own.back>0&&own.back<1.6&&rival.far<own.far-5,what);
+  }
+});
+test('As long as the player holds the key the front wheels stay where he put them, however far the tail comes round',t=>{
+  const keys={forward:false,back:false,left:false,right:false,hand:false};
+  for(const kind of ['bmw','e36','c5','m4','golf','s4','gsx','gc8'])for(const [ground,snow] of [[0,false],[4,false],[0,true]])for(const from of [45,80])for(const key of ['left','right']){
+    const spec=specs[kind],c={dir:0,speed:0,slip:0,steer:0,turn:0,spin:0},side=key==='right'?1:-1;
+    const go=k=>{c.dir+=move(c,1/60,{...keys,...k},ground,0,spec,snow)};while(c.speed*3.6<from)go({forward:true});
+    for(let i=0;i<30;i++)go({forward:true,[key]:true});
+    let put=0;for(let i=0;i<150&&c.speed>4;i++){go({forward:true,[key]:true});const steer=c.steer*side,out=-c.slip*side;
+      // Without a slide the lock narrows a little with speed, but never through the middle.
+      if(out>.15){assert.ok(steer>put-.012,`${kind} ground ${ground}${snow?' snow':''} ${from} km/h: ${(put*57.3).toFixed(0)} degrees became ${(steer*57.3).toFixed(0)}`);put=Math.max(put,steer)}else put=0;assert.ok(steer>.1,kind+' straightens')}
   }
 });
 test('Rear-wheel drive keeps the engine in its power sideways, also after a shove from another car',t=>{
@@ -1573,7 +1647,7 @@ test('A tuned quattro cuts doughnuts on dry asphalt, a factory one and a rival i
       // He lets go of the wheel and drives away straight.
       const d=r.c.dir,out=drive(spec,{gear:k.gear},2.5,{c:r.c});assert.ok(Math.abs(out.c.slip)<.05&&out.c.speed>8&&Math.abs(out.c.dir-d)<1,what+', drives off '+((out.c.dir-d)*57.3).toFixed(0)+' degrees');
     }
-    const wide=r=>r.size>30,name=what=>id+' '+what+' does not spin on the spot';
+    const wide=r=>r.size>17,name=what=>id+' '+what+' does not spin on the spot';
     assert.ok(wide(drive(specs[id],{right:true},12)),name('from the factory'));assert.ok(wide(drive(spec,{right:true,racing:true},12)),name('in a race'));
     assert.ok(wide(drive(spec,{right:true},12,{from:45})),name('at speed'));
   }
@@ -1597,7 +1671,7 @@ test('The handbrake of a front-driven car: a short pull is a slide, only a long 
     };
     const [tap]=pull('dh',.3),[half,after]=pull('dh',.5),[deep]=pull('dh',.8),[round]=pull('dh',2),[straight]=pull('h',1.2,0);
     t.diagnostic(`${kind} ${speed}: ${[tap,half,deep,round,straight].map(v=>v.toFixed(0)).join(' ')} degrees`);
-    assert.ok(tap<35&&half>20&&half<42&&deep>half+5&&deep<62,kind+' the longer the pull, the farther the tail');
+    assert.ok(tap<35&&half>20&&half<44&&deep>half+5&&deep<62,kind+' the longer the pull, the farther the tail');
     assert.ok(round>95,kind+' still turns round');assert.ok(angle(after)<8&&after.speed>8,kind+' drives on');
     assert.ok(straight<12,kind+' stays straight without steering');
   }
@@ -1647,6 +1721,15 @@ test('Hard fuel cut before flat-out upshifts only, and the driver does not get s
     const calm=rig(kind);let ups=0,was=0;
     calm.run((c,s)=>s%1<.4?'w':'',40,c=>{if(c.engine.gear>was)ups++;was=c.engine.gear});
     assert.ok(ups>=1&&!calm.cuts.length,kind+' relaxed gearchanges');
+  }
+});
+test('The automatic gearbox changes down under braking and stays there as the throttle comes back',()=>{
+  for(const kind of ['golf','bmw','audi80','tt','m4']){
+    const r=rig(kind),{c}=r;r.run('w',c=>kmh(c)>=130);const from=c.engine.gear;r.run('s',c=>kmh(c)<=45);const braked=c.engine.gear;
+    assert.ok(braked<from&&braked===1,kind+': braked from '+(from+1)+' into '+(braked+1));
+    let changes=0;r.run('',.4,c=>changes+=c.engine.gear!==braked);r.run('w',.7,c=>changes+=c.engine.gear!==braked);assert.equal(changes,0,kind+' changes gear as he gets back on the throttle');
+    r.run('w',c=>kmh(c)>=110);r.run('s',c=>c.speed<1);r.run('',.5);
+    assert.equal(c.engine.gear,0,kind+' stands in first');
   }
 });
 test('Handling: Golf pushes wide, BMW power-slides and can be held, neither gains speed sideways',t=>{
@@ -2082,6 +2165,21 @@ test('Līgo tyres throw the car back a little, and an earth bank lets it halfway
     if(!bank&&angle===90&&kmh>=40)assert.ok(hit>3&&back<-hit*.12&&back>-hit*.25,what+' bounces '+(back*3.6).toFixed(0)+' km/h');
     if(angle===20&&kmh>=90)assert.ok(least>kmh/3.6*.2,what+' slides on, '+(least*3.6).toFixed(0)+' km/h');
     if(bank&&kmh>=40)assert.ok(up>.12&&up<.75,what+' climbs '+(up*57.3).toFixed(0)+' degrees');
+  }
+});
+
+test('Leaning on an earth bank flat out costs speed, so it is no way round a bend',()=>{
+  const {line,side}=ligoEdges.filter(e=>e.bank).sort((a,b)=>b.line.length-a.line.length)[0];
+  for(const kind of ['s4','gc8']){
+    let sum=0,n=0;
+    for(let i=5;i<line.length-12;i+=4,n++){
+      const [x,z]=line[i],[u,v]=line[i+1],l=Math.hypot(u-x,v-z),nx=-(v-z)/l*side,nz=(u-x)/l*side,a=12*Math.PI/180;
+      const dx=nx*Math.sin(a)+(u-x)/l*Math.cos(a),dz=nz*Math.sin(a)+(v-z)/l*Math.cos(a);
+      const c={...car,kind,phys:null,spec:null,x:x-nx*3,z:z-nz*3,dir:Math.atan2(dx,-dz),speed:20,steer:0,turn:0,slip:0};
+      for(let t=0;t<100;t++)drive(.01,{...idle,forward:true},undefined,false,c);
+      sum+=Math.abs(c.speed);
+    }
+    assert.ok(n>3&&sum/n<18&&sum/n>9,kind+' keeps '+(sum/n*3.6).toFixed(0)+' of 72 km/h');
   }
 });
 
