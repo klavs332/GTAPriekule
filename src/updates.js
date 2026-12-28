@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.521',date:'28.12.2026.',title:'Grants ceļš un koka tilts starp Baznīcas ielu un Pumpura ielu',changes:[
+  ['Tilts uz Pumpura ielu',
+   'No Baznīcas ielas gala uz Pumpura ielu tagad ved grants ceļš, 5 m plats',
+   'Pār upīti ir jauns koka tilts, 6 m plats',
+   'Ceļu redz kartē, un navigācija ved pa to']
+ ],numbers:[['No Baznīcas ielas gala līdz Pumpura ielai','2676 m','156 m']]},
  {version:'0.520',date:'28.12.2026.',title:'BUJ spēlē: 28 jautājumi ar atbildēm un bildēm sākuma lapā un pauzē',changes:[
   ['BUJ: atbildes uz biežākajiem jautājumiem',
    'Sākuma lapā un pauzē zem “Vēl” ir BUJ: 28 jautājumi ar atbildēm un bildēm',
