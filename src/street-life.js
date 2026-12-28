@@ -15,6 +15,7 @@ import {closest,inside,registerFences} from './town.js';
 import {blocks,houses} from './flats.js';
 import {designs} from './centre-blocks.js';
 import * as model from './street-models.js';
+import {container} from './liepajas-things.js';
 
 const span2=(a,b,c,d)=>(a-c)**2+(b-d)**2;
 const facing=(x,z)=>Math.atan2(x,z); // yaw of a thing whose front looks along [x,z]
@@ -53,7 +54,10 @@ export function streetLife(scene,town){
   shed:kind('pieturu nojumes',{near:model.shed(),reach:220,shadow:shade}),
   paddock:kind('aploku žogi',{near:model.paddock(),reach:160}),
   board:kind('stendi pie veikaliem',{near:model.sandwichBoard(),reach:80}),
-  tub:kind('puķu podi',{near:model.flowerTub(),reach:90})
+  tub:kind('puķu podi',{near:model.flowerTub(),reach:90}),
+  binYellow:kind('dzelteni konteineri',{near:container(0xc9b765),reach:120}),
+  binBlue:kind('zili konteineri',{near:container(0x33548f),reach:120}),
+  binGreen:kind('zaļi konteineri',{near:container(0x3d5a48),reach:120})
  };
  const lamps=near(16),walls=near(32),tall=near(16),roads=near(32),homes=near(48);
  const stops=obstacles.filter(o=>o.stopCode);
@@ -98,6 +102,9 @@ export function streetLife(scene,town){
   if(found)[1.5,-1.5].some(s=>stand('binPost',...at(found[0]+s,found[1]),yaw,{long:.42,deep:.42,height:1.05,allow:'walk'}));
  }
 
+ // Waste containers in front of the old store on Tirgoņu iela.
+ for(const [i,name] of ['binYellow','binBlue','binGreen','binGreen','binGreen'].entries())
+  stand(name,335.5+i*1.45,-651+i*.62,-.405,{long:1.4,deep:1,allow:'hardclaim',kind:'rail',height:1.25});
  // ---- power lines ----
  const wire=new Map(),WIDE=480;
  function overWall(x,z,y){return walls.at(x,z).some(b=>inside(x,z,b.p)&&H(b.x,b.z)+(b.measure?.height??5)>y-.4)}
