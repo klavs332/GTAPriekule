@@ -9,7 +9,8 @@ console.warn=()=>{};
 const file=new URL('./trases.html',import.meta.url);
 const G=await load(`export {town,surface} from './town.js';export {plans,raceLanes} from './routes.js';export {localityAt} from './extent.js';
  export {events,ladder,rounds} from './career.js';export {raceSpots} from './race-spots.js';export {kindOf,kinds} from './race-kinds.js';
- export {trackOf} from './drift-tracks.js';export {arenas} from './leader.js';`);
+ export {trackOf} from './drift-tracks.js';export {arenas} from './leader.js';
+ export {circuit,launch,firstLap} from './vecpils.js';export {iceLoop,iceWidth} from './gramzda-ice.js';`);
 furnish(G);
 const {town,surface}=G,cents=p=>p.map(v=>Math.round(v*100)/100),halves=p=>p.map(v=>Math.round(v*2)/2);
 /** The village or town a point is in, but not Priekule. Paplaka has no sheet of its own in the game. */
@@ -44,6 +45,10 @@ const EXTRA=new Function(page.match(/^const EXTRA=.*$/m)[0]+';return EXTRA')(),l
  return [...names].flatMap(([id,who])=>{const e=G.events.find(q=>q.id===id)||G.ladder.flatMap(G.rounds).find(q=>q.id===id),r=G.plans.find(q=>q.id===(e.route||id));
   return !r||G.kindOf(e)!==kind||r.laps||r.via.some(away)?[]:[{name:who+(who||r.name===e.name?r.name:e.name+' · '+r.name),via:r.via,skip:r.skip||0,len:r.length||0,...r.gates&&{gates:r.gates},night:!!(r.night||e.night)}]})};
 EXTRA.plans.aplis=listOf('sprints');EXTRA.plans.drags=listOf('drags'); // the page takes its sprints from under the name `aplis`
+// The closed tracks besides Līgo: `grid` is the lane of the start where it has its own, `first` the metres of the first lap.
+const meters=p=>p.slice(1).reduce((t,q,i)=>t+Math.hypot(q[0]-p[i][0],q[1]-p[i][1]),0),flat=p=>p.map(cents);
+EXTRA.vecpils={main:flat(G.circuit.p),grid:flat(G.launch.p),w:G.circuit.w,gw:G.launch.w,first:meters(G.firstLap)};
+EXTRA.gramzda={main:flat(G.iceLoop),grid:[],w:G.iceWidth,first:meters(G.iceLoop)};
 
 const put=(text,name,value)=>{const from=text.indexOf('\nconst '+name+'=')+1,to=text.indexOf('\n',from);if(!from)throw Error('Zīmētājā nav '+name);return text.slice(0,from)+'const '+name+'='+JSON.stringify(value)+';'+text.slice(to)};
 const fresh=put(put(put(page,'GEO',GEO),'STARTS',starts),'EXTRA',EXTRA),long=l=>l.reduce((s,r)=>s+r.p.slice(1).reduce((t,q,i)=>t+Math.hypot(q[0]-r.p[i][0],q[1]-r.p[i][1]),0),0)/1000;
