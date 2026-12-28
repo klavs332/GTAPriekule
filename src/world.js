@@ -417,7 +417,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   let own=paces.get(key);
   if(!own){
    let known;try{known=Number(localStorage.getItem(key))||1}catch{}
-   paces.set(key,own={quality:pictureQuality(lowest,known,rate,plus,touch||poor),farther:viewShare(Math.min(rate,60))});
+   paces.set(key,own={quality:pictureQuality(lowest,known,rate,plus,touch||poor,apple),farther:viewShare(Math.min(rate,60))});
   }
   own.quality.ticks=spared?2:every;
   sizeKey=key;({quality,farther}=own);sight.goal=farther.value;half=touch?Math.min(1,rate/60):1;
@@ -622,8 +622,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   camera.aspect=shape;
   if(Math.abs(speed)>1&&!spared){
-   if(poor)watch(real); // even 30 are as good as it gets there, only less than that is worth a word
-   else{watch(apple&&quality.capped?1/60:real*half,shows);trembles(real,shows)} // an iPhone that saves its battery shows 30, whatever is drawn
+   const own=apple&&quality.capped?1/60:0; // an iPhone that is hot or saves its battery shows 30 or less, whatever is drawn
+   if(poor)watch(own||real); // even 30 are as good as it gets there, only less than that is worth a word
+   else{watch(own||real*half,shows);trembles(real,shows)}
   }
   if(Math.abs(speed)>1)climb(real,half===1&&quality.value>.98&&farther.value===1);
   const driving=budget&&real>0&&real<.25&&Math.abs(speed)>1&&!reel&&!inspecting&&!staged;

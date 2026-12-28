@@ -368,6 +368,15 @@ test('a phone that saves power shows 30 whatever is drawn, and that is not slown
  const slow=pictureQuality(.7);play(slow,pixels(.05),60);assert(!slow.capped);
  const fast=pictureQuality(.7);play(fast,pixels(.005),60);assert(!fast.capped)});
 
+test('a hot iPhone that misses some of its 30 turns is not taken for a slow one',()=>{
+ // Real iPhone 402x874 with the cheapest graphics: 24 frames a second, 2 % under 26 ms, 20 % to 35, 68 % to 50 and the rest longer, however few pixels were drawn.
+ // An older one that could not keep up had as many long frames, but 7 % quick ones.
+ const drive=(quick,saver)=>{let seed=5,capped=0,n=0;const q=pictureQuality(.7,1,60,false,true,saver);
+  for(let t=0;t<90;n++){seed=seed*16807%2147483647;const r=seed/2147483647,dt=r<quick?.0167:r<quick+.2?.0333:r<.93?.043:.06;q.frame(dt);t+=dt;if(t>30&&q.capped)capped+=dt}return capped/60};
+ assert(drive(.01,true)>.8,'hot '+drive(.01,true));assert.equal(drive(.01,false),0,'only Safari tells so');assert(drive(.12,true)<.1,'too much for it '+drive(.12,true));
+ const heavy=pictureQuality(.7,1,60,false,true,true);play(heavy,pixels(.037),60);assert(!heavy.capped,'fewer pixels help');
+});
+
 test('Ultra+ keeps full sharpness after a brief load but still scales down under sustained load',()=>{
  const old=pictureQuality(.5),guarded=pictureQuality(.5,1,60,true);
  for(let i=0;i<60;i++){
