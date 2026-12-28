@@ -2,6 +2,7 @@
 // Reads it once a frame: an unplugged or sleeping pad is simply missing from the list, so
 // neither the throttle nor the steering can stay on. Menus are in pad-menu.js.
 import {padActions} from './pad-binds.js';
+import {pads} from './pads.js';
 export const buttons={a:0,b:1,x:2,y:3,lb:4,rb:5,lt:6,rt:7,view:8,menu:9,ls:10,rs:11,up:12,down:13,left:14,right:15};
 const names=Object.keys(buttons),STICK=.13,TRIGGER=.05;
 // Below this share of the pedal the clutch does not bite and the car would stand still.
@@ -36,7 +37,7 @@ export function labels(id=''){
 
 const usual=new Map(padActions.map(a=>[a.id,a.keys]));
 /** `list` returns what navigator.getGamepads() does, `keys` the buttons of an action, see pad-binds.js. */
-export function gamepad(list=()=>navigator.getGamepads?.()||[],keys=id=>usual.get(id),surface=null){
+export function gamepad(list=pads,keys=id=>usual.get(id),surface=null){
  let touch=null;
  let index=-1,pad=null,down=new Set(),muted=new Set(),active=false,strange=false,met='',shaken=0,beat=0;
  const held=p=>new Set(names.filter(n=>{const b=p.buttons[buttons[n]];return b&&(b.pressed||b.value>.5)}));

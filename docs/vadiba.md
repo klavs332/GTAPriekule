@@ -2,7 +2,7 @@
 
 **Faili**
 - Taustiņi un pogas: `src/key-binds.js`, `src/pad-binds.js`, izvēle iestatījumos `src/key-setup.js`, pults izvēlnēs `src/pad-menu.js`
-- Pults `src/gamepad.js`, telefona stūrēšana `src/touch-steer.js`
+- Pults `src/gamepad.js` (kamēr neviena nav pievienota, pārlūkam to prasa tikai katrā trešajā kadrā, `src/pads.js`), telefona stūrēšana `src/touch-steer.js`
 - USB stūre `src/wheel.js`, tās iestatīšana `src/wheel-setup.js`, spēks stūrē `src/ffb.js` un `src/feel.js`, pārnesumkārba `src/gearbox.js`
 - Kamera un ekrāns: `src/view-fit.js`, `src/speed-view.js`, `src/leap-view.js`
 - Izvēlnes: `src/index.html`, `src/style.css`, pauzes izskats `src/pause.css`, notikumi `src/game.js`
