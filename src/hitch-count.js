@@ -6,6 +6,8 @@ import {idle} from './idle.js';
 const SECTIONS=96,NEAR=120,FIRST=20,SPOT=60,ASLEEP=10000; // sections, frames that make the usual one, frames before the first verdict, metres of a place, and what is no frame any more
 /** The upper ends of the columns of the frame times, in milliseconds. One more column holds the rest. The server knows how many there are. */
 export const EDGES=[6,8,10,13,15,18,21,26,35,50,75,120,250];
+/** The loading screen in the middle of the game (cover.js): how often, how long together and the longest. Nobody sees the frames under it, so they are no long ones. */
+export const COVER='ielādes ekrāns';
 /** What to call a shader: the name of its material, or else the end of its key (`customProgramCacheKey`), as "Lambert" alone may be any wall, tree or road. */
 export const shaderName=({name,type,cacheKey})=>String(name||/[\p{L}][\p{L}\d .-]*$/u.exec(String(cacheKey||'').slice(-40))?.[0]||type||'');
 export function hitchCount({clock=()=>performance.now()}={}){
@@ -13,6 +15,7 @@ export function hitchCount({clock=()=>performance.now()}={}){
  const columns=new Uint32Array(EDGES.length+1),causes=new Map(),spots=new Map();
  let info=null,card='',open=false,last=null,since=0,now=0,cpu=0,own=0,seen=0,middle=0,late=0,mine=0,frames=0,time=0,x=0,z=0;
  let programs=0,textures=0,shader=0,picture=false,fresh=0,which='',doing='',soon=false; // what the card has got; `shader` is 2 in the frame of a new one and 1 in the next, `fresh` how many came, `which` the last of them
+ let covered=false,hidden=0; // is the loading screen over this frame, and for how long already
  const MANY=10; // so many at once are not one new thing but the town or a car made anew for another light or picture
  const id=name=>{let i=ids.get(name);if(i===undefined){i=Math.min(names.length,SECTIONS-1);if(i===names.length)names.push(i===SECTIONS-1?'pārējais':name);ids.set(name,i)}return i};
  function to(name){
@@ -22,7 +25,7 @@ export function hitchCount({clock=()=>performance.now()}={}){
  function end(){
   if(!open)return;
   to('');open=false;cpu=0;for(let i=1;i<names.length;i++)cpu+=spent[i];
-  own+=cpu;if(shader)shader--;picture=false;
+  if(!covered)own+=cpu;if(shader)shader--;picture=false;
   if(info){const p=info.programs?.length||0,t=info.memory.textures;if(p>programs){fresh=(shader?fresh:0)+p-programs;shader=2;which=shaderName(info.programs[p-1]).replace(/^Mesh|Material$/g,'').replace(/[^\p{L}\d .-]/gu,' ').slice(0,18)}picture=t>textures;programs=p;textures=t}
  }
  function cause(over,waited){
@@ -36,6 +39,8 @@ export function hitchCount({clock=()=>performance.now()}={}){
  /** Something that happened once, not a long frame: told first in the next report. With `n` 0 it is not counted with the long frames either, and `value` goes where the longest one is told. */
  const tell=(name,n=1,value=0)=>{causes.set(name,{n,lost:0,worst:value,first:1})};
  function add(map,key,over,dt){const c=map.get(key);if(c){c.n++;c.lost+=over;c.worst=Math.max(c.worst,dt)}else map.set(key,{n:1,lost:over,worst:dt})}
+ /** The loading screen has gone. The server takes no more milliseconds than there were of driving. */
+ function uncover(){const c=causes.get(COVER)||{n:0,lost:0,worst:0,first:1};c.n++;c.lost+=hidden;c.worst=Math.max(c.worst,hidden);causes.set(COVER,c);hidden=0}
  /** The frame that is over took `dt`. The browser let it wait `mine` milliseconds before its work began, and the next one `next`. */
  function judge(dt,next){
   const waited=Math.max(mine,next);
@@ -60,19 +65,24 @@ export function hitchCount({clock=()=>performance.now()}={}){
    try{const gl=renderer.getContext(),names=gl.getExtension('WEBGL_debug_renderer_info');card=String(gl.getParameter(names?names.UNMASKED_RENDERER_WEBGL:gl.RENDERER))}catch{}
   },
   to,end,tell,
-  /** As in perf-log.js: `stamp` is what requestAnimationFrame told, `came` when its work began. */
-  begin(stamp,came=clock()){
-   end();if(last!==null)judge(stamp-last,came-stamp);
+  /** As in perf-log.js: `stamp` is what requestAnimationFrame told, `came` when its work began, `cover` whether the loading screen lies over this frame. */
+  begin(stamp,came=clock(),cover=false){
+   end();
+   if(covered){if(last!==null&&stamp-last<=ASLEEP)hidden+=stamp-last;if(!cover)uncover()}
+   else if(last!==null)judge(stamp-last,came-stamp);
+   covered=cover;
    mine=came-stamp;spent.fill(0);last=stamp;since=came;now=id('vadība');open=true;
   },
   /** `task`: a word for what he does, `early`: not everything is ready for the drive yet. A new shader is told together with both. */
   where(atX,atZ,task='',early=false){x=atX;z=atZ;doing=task;soon=early},
-  rest(){end();last=null},
+  /** A menu over the loading screen takes that away at once: then its time says nothing. */
+  rest(){end();last=null;covered=false;hidden=0},
   /** The sums since the last time, or null when there was hardly any driving. They begin again from nothing. */
   take(least=20){
    if(time<least*1000)return null;
-   const list=(map,most,row)=>[...map].sort((a,b)=>(b[1].first||0)-(a[1].first||0)||b[1].lost-a[1].lost).slice(0,most).map(row),r=Math.round;
-   const sums={s:r(time/100)/10,n:frames,j:r(own),h:[...columns],c:list(causes,24,([k,c])=>[k,c.n,r(c.lost),r(c.worst)]),p:list(spots,12,([k,c])=>[...k.split(',').map(Number),c.n,r(c.lost)])};
+   const whole=Math.floor(time/100)*100; // no single number is larger than all the driving, the server would refuse the report
+  const list=(map,most,row)=>[...map].sort((a,b)=>(b[1].first||0)-(a[1].first||0)||b[1].lost-a[1].lost).slice(0,most).map(row),r=Math.round;
+   const sums={s:r(time/100)/10,n:frames,j:r(own),h:[...columns],c:list(causes,24,([k,c])=>[k,c.n,...[c.lost,c.worst].map(v=>r(Math.min(v,whole)))]),p:list(spots,12,([k,c])=>[...k.split(',').map(Number),c.n,r(c.lost)])};
    columns.fill(0);causes.clear();spots.clear();frames=time=own=0;return sums;
   }
  };
