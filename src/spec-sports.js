@@ -2,9 +2,9 @@ import {tt} from './spec-tt.js';
 import {m4} from './spec-m4.js';
 import {voices,cammed} from './engine-preview.js';
 
-// The GC8 in the player's hands: with the key held on the throttle the front wheels stay in the bend, the tail comes farther out and
-// the revs climb at once. `keeps` and `kick` are explained in dynamics.js. The opponents and the police keep the calmer `coupling`.
-const flat=on=>({...on,keeps:[.1,.65,.4],kick:{held:.25,under:.8,time:.12}});
+// The GC8 in the player's hands changes down at once when he is hard round on the throttle, with a real wheel too. `kick` is explained in
+// dynamics.js. The opponents and the police keep the calmer `coupling`.
+const flat=on=>({...on,kick:{held:.25,under:.8,time:.12}});
 const rally=({snow,gravel,dry})=>({snow:flat(snow),gravel:flat(gravel),dry:flat(dry)});
 
 // Game estimates for the torque curves, mass distribution and grip.

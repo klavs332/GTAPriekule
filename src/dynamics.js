@@ -94,6 +94,11 @@ const RING={from:1.6,over:.6,ring:11,angle:.1,free:1};
 const CATCH={feel:.3,from:[.8,.2],ring:7,steer:.8,most:.3,over:.3,least:.25,runs:[.2,.8]};
 /** What the driver does for the player in every car, for fizika.js like `grounds`. */
 export const aids={SLIDE,PART,FEATHER,FLIP,RING,CATCH,VERGE};
+// Four-wheel drive on keys or a gamepad, hard round with the key held and the foot down: the car leaves the slide to the player, as with a real
+// wheel. The front wheels stay in the bend, `keeps` (explained where it is used): [for a tap, for a key held on], he means the second from
+// `means[0]` seconds, fully `means[1]` later. By then, once the tail is out, he also keeps all of the throttle up to `foot[0]` radians of slide and `foot[2]` of it
+// `foot[1]` later. `kick`: after `held` seconds he changes down without waiting, and if the revs are still low he kicks the clutch, see there.
+const KEYS={keeps:[[.1,.65,.4],[.3,.8,.5]],means:[.6,.4],foot:[.65,.5,.55],kick:{held:.25,under:.8,time:.2}};
 const watts=new WeakMap();
 /** Peak engine power per kilo of car, W/kg. */
 function punch(spec){
@@ -213,9 +218,11 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const emergency=p.brake>=.95&&foot>=.75&&u>1.5&&!input.hand&&!input.racing&&!input.patrol&&input.abs!==false; // without ABS the wheels lock and nothing steadies the car
  p.brake+=clamp(foot-p.brake,-dt/.08,dt/.12);
  // How hard the driver has been asking lately decides when to change gear.
- // Hard round on the throttle for longer than a tap, `kick.held` seconds, in a car with `kick`: he wants the revs at once, so he changes down without waiting.
- const round=!!play?.kick&&!manual&&pedal>.9&&!!input.forward&&!input.back&&!c.braking&&!revving&&!poised&&Math.abs(turn)>(own?.35:.7)&&speed>5;
- p.held=round?p.held+dt:0;const hard=round&&p.held>play.kick.held;
+ // Hard round on the throttle for longer than a tap he wants the revs at once, so he changes down without waiting. With a real wheel only in a car with `kick`.
+ const mine=!!play&&!input.racing&&!input.patrol,kick=play?.kick||KEYS.kick;
+ const round=mine&&(!own||!!play.kick)&&!manual&&pedal>.9&&+input.forward>(own?0:.9)&&!input.back&&!c.braking&&!revving&&!poised&&Math.abs(turn)>(own?.35:.7)&&speed>5&&!p.ring;
+ p.held=round?p.held+dt:0;const hard=round&&p.held>kick.held;
+ const deep=clamp((p.held-KEYS.means[0])/KEYS.means[1],0,1),keeps=KEYS.keeps[0].map((v,i)=>v+(KEYS.keeps[1][i]-v)*deep);
  p.demand+=(pedal-p.demand)*(1-Math.exp(-dt/(pedal>p.demand?hard?.1:.45:1.3)));
 
  // Steering. Lock is limited to a little past the grip peak, so it narrows with
@@ -269,7 +276,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  // The gear is too tall for the engine to spin four wheels: on keys or a gamepad he kicks the clutch. It is open for `kick.time` seconds,
  // the revs fly up and their momentum breaks the tyres loose. Only below `kick.under` of the fuel cut, and once in a slide.
  p.kick=hard?Math.max(0,p.kick-dt):0;if(p.hold<.3)p.kicked=false;if(hard)p.wait=Math.min(p.wait,.1);
- if(hard&&!own&&!p.kicked&&p.close===1&&!p.aft&&e.gear>=0&&!e.shift&&p.hold>.5&&turn*slipping<0&&Math.abs(slipping)<play.keeps[1]&&!(e.gear&&u/W.radius*B.ratios[e.gear-1]*B.final*RPM<E.limiter.cut*.82)&&e.rpm<E.limiter.cut*play.kick.under){p.kick=play.kick.time;p.kicked=true}
+ if(hard&&!own&&!p.kicked&&p.close===1&&!p.aft&&e.gear>=0&&!e.shift&&p.hold>.5&&turn*slipping<0&&Math.abs(slipping)<keeps[1]&&!(e.gear&&u/W.radius*B.ratios[e.gear-1]*B.final*RPM<E.limiter.cut*.82)&&e.rpm<E.limiter.cut*kick.under){p.kick=kick.time;p.kicked=true}
  p.peak=peakF; // for the force in a real wheel
  // On snow he also feels how fast the tail is moving and meets it: no overshoot, no snap back.
  // On gravel and asphalt not under braking: there the wheels stay where he turns them.
@@ -288,10 +295,10 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  // AWD normally has extra automatic countersteer on snow. Ease it off near the limiter.
  const assist=turn*slipping<0?1-icePower*(spec.coupling?.85:.14):1;
  const target=own?clamp(turn*.61+Math.sign(tail)*Math.min(CATCH.most,wide*CATCH.steer),-.61,.61):clamp((turn*lock+caught*assist*(1-(burn?RING.free*rings*clamp((speed-5)/3,0,1):0)))*(1-over)+clamp(going,-.66,.66)*over,-.66,.66);
- // `keeps`: as long as the key is held on the throttle the front wheels stay `keeps[0]` radians into the bend. Only when the
+ // `keeps`: as long as the key is held on the throttle the front wheels stay up to `keeps[0]` radians into the bend. Only when the
  // tail is, or soon will be, farther out than `keeps[1]` does he meet it, fully `keeps[2]` later.
- const into=play?.keeps&&!own&&turn&&felt>.3&&!c.braking&&!input.hand&&turn*going<0?clamp(1-(Math.abs(going)-play.keeps[1])/play.keeps[2],0,1):0;
- const aim=into?target+Math.sign(turn)*into*Math.max(0,play.keeps[0]*Math.abs(turn)-target*Math.sign(turn)):target;
+ const into=round&&!own&&felt>.3&&!input.hand&&turn*going<0?clamp(1-(Math.abs(going)-keeps[1])/keeps[2],0,1):0;
+ const aim=into?target+Math.sign(turn)*into*Math.max(0,keeps[0]*Math.abs(turn)-target*Math.sign(turn)):target;
  c.steer+=(aim-c.steer)*(1-Math.exp(-dt*(own?25:turn?spec.steering.quick/(1+speed/45):spec.steering.quick*1.4)));
 
  /** The player's lever. A gear that does not fit the speed yet leaves the clutch open until it does. */
@@ -360,7 +367,8 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   // After revving far too high at the lights he has no feel for the wheels until they grip.
   const start=p.start,wild=start?.how==='red';
   const ease=wild?1:1-D.ease*(1-grassGas)*clamp((Math.abs(spinning)-free)/(free*.5+.9),0,1);
-  p.ease+=(ease-p.ease)*(1-Math.exp(-s/.03));
+  const least=deep&&!own&&!wild&&turn*slipping<0?deep*clamp((Math.abs(slipping)-.15)/.15,0,1)*(1-(1-KEYS.foot[2])*clamp((Math.abs(slipping)-KEYS.foot[0])/KEYS.foot[1],0,1)):0;
+  p.ease+=(Math.max(ease,least)-p.ease)*(1-Math.exp(-s/.03));
   // Pulling away he holds the revs and lets the clutch in, he does not let it scream.
   const apart=revving||(manual&&p.free)?1:clutch;
   const launching=!wild&&!p.flung&&apart<1&&e.gear<1&&(line<E.launch[0]||start?.how==='green');
