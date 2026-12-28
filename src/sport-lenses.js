@@ -62,7 +62,7 @@ export function sportsMaterials(id,lights,mats){
  // The inside of the shell is lined, not painted: roof, pillars and doors seen through the windows.
  name('paint',mats.paint,'if(!gl_FrontFacing)outgoingLight=vec3(.012,.0125,.014)*clamp(irradiance.g*.6,.03,1.);');
  const pane=(role,c,shine,opacity)=>{
-  const p=noSnow(new T.MeshPhongMaterial({color:c,shininess:shine,side:role==='glass'?T.FrontSide:T.DoubleSide,opacity,transparent:true,depthWrite:false}));
+  const p=noSnow(new T.MeshPhongMaterial({color:c,shininess:shine,side:role==='glass'?T.FrontSide:T.DoubleSide,forceSinglePass:true,opacity,transparent:true,depthWrite:false}));
   p.name=role;return finish(p,role);
  };
  // A honeycomb of wire in the openings of the nose, dark behind it. The floor and the skirts are in the shade.

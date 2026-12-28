@@ -17,7 +17,7 @@ export function tracks(scene){
  const P=new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage),A=new T.BufferAttribute(alpha,1).setUsage(T.DynamicDrawUsage);
  geo.setAttribute('position',P);geo.setAttribute('strength',A);geo.setIndex(index);
  // They only darken what is there, so they look right in the sun, in the shade and in the headlights.
- const material=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,
+ const material=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,
   blending:T.CustomBlending,blendSrc:T.ZeroFactor,blendDst:T.SrcColorFactor,
   vertexShader:'attribute float strength;varying vec4 v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);v=vec4(float(gl_VertexID&1)*2.-1.,strength,-p.z,position.x*.8+position.z);gl_Position=projectionMatrix*p;}',
   fragmentShader:`varying vec4 v;

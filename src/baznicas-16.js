@@ -92,7 +92,7 @@ export function clearPanes(list){
   geo.setAttribute('position',new T3.Float32BufferAttribute(xyz,3));
   geo.setAttribute('color',new T3.Float32BufferAttribute(rgba,4));
   geo.setIndex(index);geo.computeVertexNormals();
-  glazing||=new T3.MeshLambertMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T3.DoubleSide});
+  glazing||=new T3.MeshLambertMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T3.DoubleSide,forceSinglePass:true});
   const mesh=new T3.Mesh(geo,glazing);
   mesh.name='Baznīcas 16 · stikli';mesh.matrixAutoUpdate=false;
   return mesh;

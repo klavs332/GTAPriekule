@@ -220,7 +220,7 @@ function streaks(scene){
  geo.setAttribute('position',new T.Float32BufferAttribute([-1,0,0,1,0,0,1,1,0,-1,1,0],3));geo.setIndex([0,1,2,0,2,3]);
  geo.setAttribute('seed',new T.InstancedBufferAttribute(seed,3));geo.instanceCount=count;
  const speed={value:new T.Vector3()},size={value:700},auto={value:new T.Vector4()},cabin={value:new T.Vector4()},drift={value:new T.Vector3()};
- const material=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{speed,size,auto,cabin,drift,...nightUniforms},
+ const material=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,uniforms:{speed,size,auto,cabin,drift,...nightUniforms},
   vertexShader:nightDeclare+`attribute vec3 seed;uniform vec3 speed,drift;uniform float size;uniform vec4 auto,cabin;varying vec4 look;varying vec2 q;
   void main(){
    vec3 box=${box},own=vec3(.86,1.,.86)*vec3(1.,.8+.4*seed.x,1.);

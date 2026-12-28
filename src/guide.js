@@ -341,7 +341,7 @@ export function laid(route,ms){
 const SLICE=2; // milliseconds a frame for a mesh that is not finished
 export function guide(scene){
  const view={value:new T.Vector2(0,100)},speed={value:0};
- const material=new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-12});
+ const material=new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-12});
  material.defines={GLOW:1};material.customProgramCacheKey=()=>'guide-pace';
  material.onBeforeCompile=s=>{
   s.uniforms.view=view;s.uniforms.speed=speed;
