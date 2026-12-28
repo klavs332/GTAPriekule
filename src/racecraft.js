@@ -129,9 +129,11 @@ export function racecraft({line,limit,driver,style='balanced',snow,random,standi
   const chase=front&&(!rear||front.gap*S.defend*hold<-rear.gap*1.4*S.attack*hunger);
   // The inside costs time in the bend, so he closes it only for somebody who is near enough to use it.
   const wary=rear&&burnt.get(rear.o)||0;
-  if(rear&&-rear.gap<Math.max(9+4*wary,-rear.closing*4+6)&&!trap&&!chase&&before&&!plan.guarded&&far<Math.max(45,speed*3.2)&&-rear.gap>FIGHT.guard[0]){
+  // The slower the bend, the further back somebody can still be who brakes later and is on the inside there, and the less it costs to close it. Just before the finish there is no way to answer that any more.
+  const slow=corner?clamp((17-limit(corner.apex))/7,0,1):0,late=s?.left<400?4:0;
+  if(rear&&-rear.gap<Math.max(9+4*wary+8*slow+late,-rear.closing*4+6)&&!trap&&!chase&&before&&!plan.guarded&&far<Math.max(45,speed*3.2)&&-rear.gap>FIGHT.guard[0]){
    plan.guarded=true; // one move, and he keeps to it
-   if(plan.defend<Math.min(.97,S.defend*(.3+.7*bold)*(snow?.7:1)*hold+.2*wary)){plan.kind='guard';plan.o=rear.o;return}
+   if(plan.defend<Math.min(.97,S.defend*(.3+.7*bold+.6*slow)*(snow?.7:1)*hold+.2*wary)){plan.kind='guard';plan.o=rear.o;return}
   }
   // Somebody comes much faster and will be on the inside before the bend: a late braker. Mostly he sees him, the bolder and the more often
   // it has worked the surer. With time enough he closes the door, once and not under his nose; without it he lets him run wide and cuts back.

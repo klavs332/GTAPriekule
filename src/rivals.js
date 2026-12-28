@@ -20,7 +20,7 @@ import {field,fit,rubber,twins} from './field.js';
 import {racers} from './street-racers.js';
 import {racecraft,styleOf,tow,FIGHT} from './racecraft.js';
 const G=9.81,STEP=2,TICK=.01;
-const SIDE=1,ROUNDS=60,SPARE=.7,LOOSE=.35; // SIDE: metres from the middle of a car to the edge of the asphalt he leaves himself, SPARE that much more on the way in and out of a bend, LOOSE the same on gravel
+const APRON=5,SHARP=90,SIDE=1,ROUNDS=60,SPARE=.7,LOOSE=.35; // SIDE: metres from the middle of a car to the edge of the asphalt he leaves himself, SPARE that much more on the way in and out of a bend, LOOSE the same on gravel
 
 const scaled=(table,k)=>table?.map(([x,y])=>[x,y*k]);
 /** A copy of a car's figures with more torque, better tyres and other changes. */
@@ -251,12 +251,14 @@ function* plot(route){
  const own=(u,v,i,more=-SIDE)=>{for(let d=0;d<=12;d++)for(const k of d?[i-d,i+d]:[i])if(k>=0&&k<n&&(T[k][0]-u)**2+(T[k][1]-v)**2<=(T[k][2]+more)**2+1)return true;return false};
  const paved=(u,v,i)=>Math.hypot(T[i][0]-u,T[i][1]-v)<T[i][2]+8&&cornerAt(u,v,.24)&&!surface({x:u,z:v}).type;
  // By a roundabout the asphalt goes on past the edge of the road drawn on the map, up to the kerbs of its islands: two metres of that are his as well, where they lie beside his own.
- const round=new Uint8Array(n);if(!route.loose)for(let i=0;i<n;i++)if(closest(T[i][0],T[i][1]).s?.r.circle)for(let k=Math.max(0,i-14);k<Math.min(n,i+15);k++)round[k]=1;
- const apron=(u,v,i)=>[-SIDE,SIDE].every(s=>{const a=u+cx[i]*s,b=v+cz[i]*s,q=closest(a,b);return q.s&&q.d<q.s.r.w/2+2&&!surface({x:a,z:b}).type});
+ const sweeps=i=>{const e=T[Math.max(0,i-8)],f=T[Math.min(n-1,i+8)];return Math.abs((T[i][0]-e[0])*(f[1]-T[i][1])-(T[i][1]-e[1])*(f[0]-T[i][0]))>SHARP};
+ const round=new Uint8Array(n);if(!route.loose)for(let i=0;i<n;i++)if(sweeps(i)||closest(T[i][0],T[i][1]).s?.r.circle)for(let k=Math.max(0,i-14);k<Math.min(n,i+15);k++)round[k]=1;
+ const apron=(u,v,i)=>[-SIDE,SIDE].every(s=>{const a=u+cx[i]*s,b=v+cz[i]*s,q=closest(a,b);return q.s&&q.d<q.s.r.w/2+APRON&&!surface({x:a,z:b}).type});
  const open=(u,v,i,inside)=>(own(u,v,i)||inside&&[-SIDE,SIDE].every(s=>own(u+cx[i]*s,v+cz[i]*s,i,0)||paved(u+cx[i]*s,v+cz[i]*s,i)))&&!blocked(u,v,1.3,false,true,winter);
  // The rays across the road start from its middle with the junctions rounded off, so that they never cross on the
  // way to the inside of a sharp corner. The bends at Līgo are round already.
  const M=route.loose?T:rounded(T);
+ const less=new Float64Array(n),more=new Float64Array(n),bent=new Float64Array(n);
  for(let i=0;i<n;i++){
   const near=route.loose?4:2,a=M[Math.max(0,i-near)],b=M[Math.min(n-1,i+near)],dir=Math.atan2(b[0]-a[0],a[1]-b[1]),[u,v]=M[i];
   cx[i]=Math.cos(dir);cz[i]=Math.sin(dir);
@@ -264,15 +266,24 @@ function* plot(route){
   const e=T[Math.max(0,i-8)],f=T[Math.min(n-1,i+8)],way=(T[i][0]-e[0])*(f[1]-T[i][1])-(T[i][1]-e[1])*(f[0]-T[i][0]);
   const mid=(u-T[i][0])*cx[i]+(v-T[i][1])*cz[i];
   // Of the stretches that are open along the ray the one nearest to the middle is his.
-  const reach=Math.abs(way)>30?REACH:Math.min(REACH,Math.ceil((T[i][2]+Math.abs(mid)+2)*5));let from=null,best=Infinity,real=false;
+  const reach=Math.abs(way)>30?REACH:Math.min(REACH,Math.ceil((T[i][2]+Math.abs(mid)+2)*5));let from=null,best=Infinity,real=false,mine=null,closer=Infinity;
   for(let k=-reach;k<=reach+1;k++){
    const d=k*.2,X=u+cx[i]*d,Z=v+cz[i]*d,his=k<=reach&&open(X,Z,i,(d+mid)*way>0&&Math.abs(way)>30),yes=his||k<=reach&&round[i]&&apron(X,Z,i)&&!blocked(X,Z,1.3,false,true,winter);
+   if(his)mine??=d;else if(mine!==null){const to=d-.2,far=Math.max(0,mine,-to);if(far<closer){closer=far;less[i]=mine;more[i]=to}mine=null}
    if(yes){from??=d;real||=his}else if(from!==null){const to=d-.2,far=Math.max(0,from,-to);if(real&&far<best){best=far;low[i]=from;high[i]=to}from=null;real=false}
   }
+  bent[i]=way;yield;
+ }
+ // Of that asphalt beside the road he takes as much as goes on evenly: a notch in its edge would put a kink into the line.
+ for(const [edge,road,s] of [[high,more,1],[low,less,-1]]){
+  const gain=edge.map((e,i)=>{let g=Infinity;for(let k=Math.max(0,i-1);k<=Math.min(n-1,i+1);k++)g=Math.min(g,Math.max(0,(edge[k]-road[k])*s));return g});
+  for(let i=1;i<n;i++)gain[i]=Math.min(gain[i],gain[i-1]+.5);for(let i=n-2;i>=0;i--)gain[i]=Math.min(gain[i],gain[i+1]+.5);
+  for(let i=0;i<n;i++)if((edge[i]-road[i])*s>0)edge[i]=road[i]+gain[i]*s;
+ }
+ for(let i=0;i<n;i++){
   // Out of a bend a car drifts wide, so only the inner edge is taken to the last inch.
   const spare=Math.min(route.loose?LOOSE:SPARE,(high[i]-low[i])/2);
-  if(way<30)high[i]-=spare;if(way>-30)low[i]+=spare;
-  yield;
+  if(bent[i]<30)high[i]-=spare;if(bent[i]>-30)low[i]+=spare;
  }
  // One ray that finds another piece of asphalt than those before and after it would put a kink into the line.
  for(let i=1;i<n-1;i++)if(high[i]<Math.min(low[i-1],low[i+1])||low[i]>Math.max(high[i-1],high[i+1])){low[i]=Math.max(low[i-1],low[i+1]);high[i]=Math.max(low[i],Math.min(high[i-1],high[i+1]))}
@@ -358,7 +369,7 @@ function* plot(route){
 }
 /** The evenest line is not always the quickest: round a roundabout or a tight corner a shorter arc and a straighter way out gain more than they cost.
  * So at every bend he tries small changes, and keeps those that save time to an ordinary car: `side`, `gas` and `brake` in m/s². */
-const HURRY={side:7.6,gas:3.6,brake:8,top:40,tries:400,swing:3,before:22,after:34};
+const HURRY={side:7.6,gas:3.6,brake:8,top:40,tries:1000,swing:3,before:22,after:34};
 function* hurry(n,M,{cx,cz,low,high,off,x,z},turn){
  let dice=1;const random=()=>(dice=dice*16807%2147483647)/2147483647,v=new Float64Array(n),k=new Float64Array(n),curve=i=>i<3||i>n-4?0:turn(x[i-3],z[i-3],x[i],z[i],x[i+3],z[i+3]),K=i=>Math.max(Math.abs(k[i]),Math.abs(k[i-1]),Math.abs(k[i+1]||0));
  const time=(a,b)=>{

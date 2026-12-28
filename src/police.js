@@ -48,7 +48,7 @@ export function follower(car,trail,{snow=winter,at=0,keen=false}={}){
  const input={forward:false,back:false,left:0,right:0,hand:false,...(keen&&!snow?{racing:true,firm:!snow}:{patrol:true})},f={at,stuck:0,tries:0,reverse:0,limit:0,side:0,fades:0,urgent:false,input}; // `fades`: how hard the one in front of a keen driver is braking, m/s in a second, `urgent`: no room left, all of the brakes
  let tick=0;
  const heading=i=>{const a=trail[Math.max(0,i-2)],b=trail[Math.min(trail.length-1,i+2)];return Math.atan2(b[0]-a[0],a[1]-b[1])};
- f.heading=heading;
+ f.heading=heading;f.fresh=()=>{tick=0}; // the trail has changed: he reads it again at once
  f.step=(dt,pace,target,stop=0,attack=0,aim=null)=>{
   const speed=Math.abs(car.speed),mu=car.spec.tyre.grip*(snow?.46:1),n=trail.length;
   let best=Infinity,near=f.at;
@@ -83,7 +83,8 @@ export function follower(car,trail,{snow=winter,at=0,keen=false}={}){
   const lock=Math.min(.61,L*mu*G/Math.max(1,speed*speed)+car.spec.tyre.front*(snow?1.4:1)*car.spec.steering.past),s=clamp(wanted/lock,-1,1);
   // He stops beside the player, not in his boot, and brakes soon enough for that.
   const left=Math.max(0,away-stop),goal=Math.min(f.limit,Math.abs(angle)>1?5:99,aim?aim.speed:target?Math.max(0,Math.abs(target.speed)+(attack?4:0)+(keen?Math.min((away-stop)*1.1,Math.sqrt(2*Math.max(1.5,mu*G*.62-Math.max(0,f.fades))*left)):Math.min((away-stop)*.7,Math.sqrt(2*mu*G*.6*left)))):99);
-  const over=keen?Math.min(goal,Math.max(4,1.1*Math.sqrt(mu*pace*G/Math.max(Math.abs(bend),.002)))):goal,hold=keen&&!snow&&car.speed>over+2?.4:.12;
+  // Only a little too far beside his way he does not brake below what the bend itself allows: braking makes the tail step out, and that would make him brake even more.
+  const over=keen?Math.min(goal,Math.max(4,1.1*Math.sqrt(mu*pace*G/Math.max(Math.abs(bend),.002)),snow||Math.abs(angle)>.35?0:goal*clamp(1.15-Math.abs(angle)*1.2,.7,1))):goal,hold=keen&&!snow&&car.speed>over+2?.4:.12;
   const wild=Math.abs(car.slip)>(keen&&!snow?.18:.12)&&speed>(keen?2:4)||snow&&Math.abs(car.spin)>1.4&&speed>1.5;
   input.left=s<-.02?-s:0;input.right=s>.02?s:0;
   input.hand=goal<.6&&speed<1.2;
