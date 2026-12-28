@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.515',date:'28.12.2026.',title:'Grants ceļi Baznīcas ielas galā ir tikpat plati kā ceļš uz staciju',changes:[
+  ['Platāki grants ceļi Baznīcas ielas galā',
+   'Grants ceļi starp Baznīcas ielas galu un vecajām sliedēm ir tikpat plati kā jaunais ceļš uz bijušo staciju']
+ ]},
  {version:'0.514',date:'28.12.2026.',title:'Četri auto sprintā un apļos, desmit jauni pretinieki',changes:[
   ['Vairāk pretinieku',
    'Desmit sprinta un apļu sacīkstēs tagad ir trīs pretinieki, nevis divi',
