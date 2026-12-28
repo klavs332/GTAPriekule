@@ -47,22 +47,30 @@ export const onPhoto=(x,z)=>`((${z}<-4100.)?
 /** How wide the joined photograph is, in metres. */
 export const photoWide=wide;
 export const photoStep=`gx/vec2(${wide}.,${height}.),gy/vec2(${wide}.,${height}.)`;
-/** The pictures of the town, the north and the west as one, `scale` pixels a metre. They may come smaller than a pixel a metre. */
-export function joinPhotos(town,north,west,east,south,bunka,purmsati,scale){
- const c=document.createElement('canvas'),g=c.getContext('2d',{alpha:false}),at=v=>Math.round(v*scale);
- c.width=at(wide);c.height=at(height);
+/** Paint the surveys in order. A phone can release each decoded image before loading the next one. */
+export function photoSheet(scale){
+ const canvas=document.createElement('canvas'),g=canvas.getContext('2d',{alpha:false}),at=v=>Math.round(v*scale);
+ canvas.width=at(wide);canvas.height=at(height);
  g.imageSmoothingQuality='high';
  const draw=(image,x,z,X,Z)=>g.drawImage(image,at(x-x0),at(z-z0),at(X-x0)-at(x-x0),at(Z-z0)-at(z-z0));
- const end=-2500+DEEP;
- // Beyond the edge in the south-west the fields are the ones before it, seen in a mirror.
- for(let z=end,turn=true;z<townSouth;z+=DEEP,turn=!turn){
-  g.save();g.translate(0,at(z-z0)+(turn?at(DEEP):0));if(turn)g.scale(1,-1);
-  g.drawImage(west,0,0,at(WEST-x0),at(DEEP)+1);g.restore();
+ function strips(image,row){
+  for(let i=0;i<2;i++)g.drawImage(image,0,i*image.height/2,image.width,image.height/2,
+    at(i*2000),at(deep+row*1000),at(2000),at(1000));
  }
- draw(west,x0,-2500,WEST,end);draw(north,x0,z0,photoEast,-2500);draw(town,WEST,-2500,photoEast,townSouth);
- for(const [row,image] of [east,south].entries())for(let i=0;i<2;i++)g.drawImage(image,0,i*image.height/2,image.width,image.height/2,
-   at(i*2000),at(deep+row*1000),at(2000),at(1000));
- g.drawImage(bunka,at(4000),at(deep),at(1200),at(1000));
- g.drawImage(purmsati,at(5200),at(deep),at(1000),at(1000));
- return c;
+ return {canvas,
+  west(image){
+   const end=-2500+DEEP;
+   // Beyond the edge in the south-west the fields are the ones before it, seen in a mirror.
+   for(let z=end,turn=true;z<townSouth;z+=DEEP,turn=!turn){
+    g.save();g.translate(0,at(z-z0)+(turn?at(DEEP):0));if(turn)g.scale(1,-1);
+    g.drawImage(image,0,0,at(WEST-x0),at(DEEP)+1);g.restore();
+   }
+   draw(image,x0,-2500,WEST,end);
+  },
+  north:image=>draw(image,x0,z0,photoEast,-2500),
+  town:image=>draw(image,WEST,-2500,photoEast,townSouth),
+  east:image=>strips(image,0),south:image=>strips(image,1),
+  bunka:image=>g.drawImage(image,at(4000),at(deep),at(1200),at(1000)),
+  purmsati:image=>g.drawImage(image,at(5200),at(deep),at(1000),at(1000))
+ };
 }

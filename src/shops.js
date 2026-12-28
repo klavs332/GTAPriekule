@@ -8,7 +8,7 @@ import {gaisma} from './gaisma.js';
 import {townFinish} from './facade-light.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import * as K from './surfaces.js';
-import {ultra} from './device.js';
+import {ultra,touch} from './device.js';
 import {festive} from './season.js';
 import dormers from '../data/corridor_dormers.json';
 import roofs from '../data/roof_fit.json';
@@ -24,8 +24,9 @@ function finishes(){
   const rng=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296);
   function surface(w=size,h=size){
     const c=document.createElement('canvas');
-    c.width=w;c.height=h;
-    const ctx=c.getContext('2d');
+    const scale=touch?.75:1;
+    c.width=w*scale;c.height=h*scale;
+    const ctx=c.getContext('2d');if(touch)ctx.scale(scale,scale);
     const map=handOver(new T.CanvasTexture(c));
     map.wrapS=map.wrapT=T.RepeatWrapping;
     map.colorSpace=T.SRGBColorSpace;
