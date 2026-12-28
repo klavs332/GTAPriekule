@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.475',date:'28.12.2026.',title:'Tūnēta Corvette un citi RWD auto ilgi turas slīdē uz asfalta',changes:[
+  ['Gara slīde uz asfalta',
+   'Tūnēta Corvette otrajā pārnesumā ilgi turas slīdē',
+   'Arī pārējie tūnētie aizmugures piedziņas auto uz asfalta slīd ilgāk',
+   'Automāts slīdē izvēlas pārnesumu, kurā motoram ir spēks']
+ ],numbers:[['Slīde bez pārtraukuma','1,6 s','9,1 s']],
+ tip:'ieej slīdē, īsi pastūrē pretī un turi gāzi. Ja apgriezieni ir griestos, ieslēdz nākamo pārnesumu.'},
  {version:'0.474',date:'28.12.2026.',title:'Automātiskā kārba pārslēdzas uz leju jau bremzējot',changes:[
   ['Automātiskā kārba pārslēdzas jau bremzējot',
    'Bremzējot kārba pati iet uz leju, un motors paliek apgriezienos',
