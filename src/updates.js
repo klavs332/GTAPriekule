@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.528',date:'28.12.2026.',title:'Dators pāriet uz vieglāku grafiku arī tad, ja kadri ilgi kavējas',changes:[
+  ['Vājākiem datoriem grafika pielāgojas ātrāk',
+   'Ja datorā attēls ilgi raustās, spēle to pasaka un nākamreiz sākas ar vieglāku grafiku',
+   'Ja grafiku esi izvēlējies pats, spēle to nemaina']
+ ],tip:'grafiku var nomainīt iestatījumos pie “Grafika”.'},
  {version:'0.527',date:'28.12.2026.',title:'Vājāks dators rāda vienmērīgus kadrus arī grafikā “Parasta”',changes:[
   ['Vienmērīgāka kustība vājākos datoros',
    'Ja izvēlētā grafika datoram ir par smagu, attēls vairs neraustās starp 60 un 30 kadriem, bet rāda vienmērīgus 30',
