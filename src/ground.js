@@ -1148,6 +1148,7 @@ export function ground(scene,compact=false){
  const tiles=new Map(),stamp=makeShade(),queue=[];
  // The largest shader of the game. He who begins far from the gate would otherwise wait for it on the way there.
  if(!winter&&!compact)scene.add(sample(surfaceOf(new T.DataTexture(new Uint8Array(4),1,1),true),'zeme pie vārtiem'));
+ if(hollow&&!compact)scene.add(water.sample());
  let centerX,centerZ,px=Infinity,pz=Infinity;
  let soft=false,visiting=false;
  const NEAR=60**2; // around the garages: all that is seen from their forecourt
