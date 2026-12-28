@@ -350,7 +350,7 @@ EXTRA.plans.izkrisana=[{name:'Centra kvartāls',lap:42,via:[[265.2,-742.4],[384.
 {const all=EXTRA.plans.aplis;EXTRA.plans.sprints=all;
 // Laps to begin from. None of them is in the game.
 EXTRA.plans.aplis=[{name:'Skolas kvartāls',laps:4,via:[[865.53,-660.45],[701.83,-723.19],[748.85,-808.64],[1054.17,-685.3],[1021.88,-606.47]]},{name:'Raiņa un Parka iela',laps:2,via:[[323,-527],[863,-249],[1022,-606],[782,-869],[635,-606]]},{name:'Lielais centra loks',laps:2,via:[[-184,-857],[168,-779],[635,-606],[863,-249],[323,-527]]}]}
-EXTRA.plans.lideris=[{name:'Brīvs ceļš pa pilsētu',duel:[80,-812.4,1.938]},{name:'Līdera duelis 1',there:true,duel:[306,-726.5,-1.224]},{name:'Andas duelis',there:true,duel:[11.9,146.7,-1.376]}];EXTRA.plans.starti=[];
+EXTRA.plans.lideris=[{name:'Brīvs ceļš pa pilsētu',duel:[80,-812.4,1.938]},{name:'Līdera duelis 1',there:true,duel:[306,-726.5,-1.224]},{name:'Andas duelis',there:true,duel:[11.9,146.7,-1.376]},{name:'Līdera duelis 2',there:true,duel:[-268.8,-47.8,.285]}];EXTRA.plans.starti=[];
 const MILE=402,FIELD=EXTRA.field,LAP=EXTRA.ligo;
 const blank=()=>({rev:false,via:[],skip:0,len:0,radars:[],items:[],night:false,way:[],closed:false,time:90,boss:'Vienalga',laps:3,joker:0,finds:[],fest:false,duel:null,city:false,other:null,gates:null}); // len 0: as far as the road goes, gates: those put by hand {m,p}, or null when they place themselves
 let S=blank(),tool='way',past=[],next=[],view={x:250,z:-100,s:.25},stroke=null,W=1,H=1,R=null;
@@ -534,7 +534,7 @@ function sync(){site();$('byself').hidden=!(flagged()&&S.gates);
 /** Every mode keeps its own drawing, name, view and steps back. */
 const store={},park=()=>{if(cur)return parkRace();store[mode]={S,name:$('name').value,view,past,next}};
 const save=()=>{if(entering)return;try{localStorage.setItem('trases',JSON.stringify(keep()))}catch{}};
-const keep=()=>{park();return {v:4,mode,count:$('count').value,share:$('share').value,store:Object.fromEntries(Object.entries(store).map(([k,{S,name,view}])=>[k,{S,name,view}])),drawn:Object.fromEntries(Object.entries(drawn).map(([k,{S,name,view,ok,m}])=>[k,{S,name,view,ok,m}])),race:cur?.id||null}},copyOf=()=>JSON.stringify(S);
+const keep=()=>{park();return {v:4,mode,count:$('count').value,share:$('share').value,store:Object.fromEntries(Object.entries(store).map(([k,{S,name,view}])=>[k,{S,name,view}])),drawn:Object.fromEntries(Object.entries(drawn).map(([k,{S,name,view,ok,m,from}])=>[k,{S,name,view,ok,m,from}])),older,race:cur?.id||null}},copyOf=()=>JSON.stringify(S);
 function noted(was){if(copyOf()!==was){past.push(was);if(past.length>200)past.shift();next=[]}check();draw()}
 function change(f){const was=copyOf();f();noted(was)}
 function auto(){work();if(R.ok)S.radars=spread(R.v,R.first,R.last,+$('count').value,+$('share').value,300).map(r=>place(R.first+r.m/STEP,r.k))}
@@ -918,12 +918,12 @@ const BOSSES=[
   {id:'tomass-1',m:'radari',as:'Radari',n:'Lidlauka skrējiens (R)',game:4},
   {id:'tomass-2',m:'sprints',as:'Sprints',n:'Sprints līdz parkam',game:{via:[[127.64,654.45],[214.37,308.22],[1393.56,-151.94],[818.75,-679.88],[1198.82,-1604.29]],skip:8,len:4744},say:'No Uzvaras ielas pa Vaiņodes, Smilšu, Dārza, Raiņa, Rīta un Zāļu ielu līdz Parka ielas galam. 43 % ir grants.'}]},
  {id:'eriks',place:5,name:'Ēriks',likes:'Apļi',need:3,races:[
-  {id:'dzirnavu',m:'aplis',as:'Apļi',n:'Dzirnavu aplis',laps:4,plan:{via:[[132.27,38.49],[118.59,-84.84],[237.67,159.79],[41.76,-51.64]],skip:22,len:926},say:'Dambja, Dzirnavu un Vaiņodes iela, viss asfalts.'},
-  {id:'komandants',m:'sprints',as:'Sprints',n:'Komandantstunda',plan:{via:[[-903.47,-1634.13],[-273.08,-1161.89],[257.33,-887.4],[249.03,-747.12],[719.69,-160.23],[309.87,203.43],[78.53,612.44],[-27.38,524.92]],skip:136,len:4960},say:'No Liepājas ielas pa Kalēju ielu un centru, pāri koka tiltam uz Pumpura ielu un līdz Uzvaras ielai. 30 % ir grants.'},
-  {id:'uzvaras',m:'izkrisana',as:'Izkrišana',n:'Uzvaras aplis',laps:3,plan:{via:[[127.64,654.45],[40.42,152.36],[127.64,654.45],[-27.38,524.92]],skip:32,len:2472},say:'Uzvaras un Vaiņodes iela, tad Lietuvas šoseja, viss asfalts.'},
-  {id:'lideris-e',m:'lideris',as:'Duelis',n:'Līdera duelis 2',plan:{duel:[-268.8,-47.8,.285]},say:'Sākums Aizputes ielā. Trases nav, ceļu izvēlas līderis.'}],fight:[
-  {id:'eriks-1',m:'aplis',as:'Apļi',n:'Melns un balts',laps:4,plan:{via:[[-31.15,138.24],[-174.72,-229.51],[40.42,152.36],[-191.9,106.15]],skip:12,len:1550},say:'Vaiņodes, Aizputes un Dambja iela, arī pāri slūžām. Viss asfalts.'},
-  {id:'eriks-2',m:'aplis',as:'Apļi',n:'Plati un šauri',laps:3,plan:{via:[[-120.4,-700.46],[608.82,-563.66],[-275.51,-915.58],[-394.81,-674.69],[36.41,-626.16]],skip:64,len:2582},say:'Raiņa, Parka, Galvenā, Liepājas un Paplakas iela.'}]},
+  {id:'dzirnavu',m:'aplis',as:'Apļi',n:'Dzirnavu aplis',laps:4,game:{via:[[132.27,38.49],[118.59,-84.84],[237.67,159.79],[41.76,-51.64]],skip:22,len:926},say:'Dambja, Dzirnavu un Vaiņodes iela, viss asfalts.'},
+  {id:'komandants',m:'sprints',as:'Sprints',n:'Komandantstunda',game:{via:[[-903.47,-1634.13],[-273.08,-1161.89],[257.33,-887.4],[249.03,-747.12],[719.69,-160.23],[309.87,203.43],[78.53,612.44],[-27.38,524.92]],skip:136,len:4960},say:'No Liepājas ielas pa Kalēju ielu un centru, pāri koka tiltam uz Pumpura ielu un līdz Uzvaras ielai. 30 % ir grants.'},
+  {id:'uzvaras',m:'izkrisana',as:'Izkrišana',n:'Uzvaras aplis',laps:3,game:{via:[[127.64,654.45],[40.42,152.36],[127.64,654.45],[-27.38,524.92]],skip:32,len:2472},say:'Uzvaras un Vaiņodes iela, tad Lietuvas šoseja, viss asfalts.'},
+  {id:'lideris-e',m:'lideris',as:'Duelis',n:'Līdera duelis 2',game:3,say:'Sākums Aizputes ielā. Trases nav, ceļu izvēlas līderis.'}],fight:[
+  {id:'eriks-1',m:'aplis',as:'Apļi',n:'Melns un balts',laps:4,game:{via:[[-31.15,138.24],[-174.72,-229.51],[40.42,152.36],[-191.9,106.15]],skip:12,len:1550},say:'Vaiņodes, Aizputes un Dambja iela, arī pāri slūžām. Viss asfalts.'},
+  {id:'eriks-2',m:'aplis',as:'Apļi',n:'Plati un šauri',laps:3,game:{via:[[-120.4,-700.46],[608.82,-563.66],[-275.51,-915.58],[-394.81,-674.69],[36.41,-626.16]],skip:64,len:2582},say:'Raiņa, Parka, Galvenā, Liepājas un Paplakas iela.'}]},
  {id:'ligo',name:'E.Z',likes:'Grants, tikai Līgo trasē',need:3,races:[
   {id:'ligo1',m:'ligo',as:'Apļi',n:'Līgo pamataplis',laps:3,joker:0,game:0},
   {id:'ligo2',m:'ligo',as:'Apļi',n:'Līgo ar Džokeru',laps:3,joker:1,game:0},
@@ -963,9 +963,15 @@ for(const b of BOSSES)for(const r of [...b.races,...b.fight]){r.boss=b;r.last=b.
 const modeOf=r=>r===cur?mode:MODES[drawn[r.id]?.m]?drawn[r.id].m:r.m,kindOf=r=>modeOf(r)===r.m?r.as:MODES[modeOf(r)].name+(r===cur&&S.night||r!==cur&&drawn[r.id].S.night?', naktī':'');
 const RACES=BOSSES.flatMap(b=>[...b.races,...b.fight]),raceOf=id=>RACES.find(r=>r.id===id);
 const title=r=>r.boss.name+' · '+(r.last?'cīņa ar bosu · ':'')+r.as+' · '+r.n;
+/** What a race of the list begins with. When that has changed since something was drawn for it, the drawing is out of date: it goes to `older`, and "Atpakaļ" brings it back. */
+const older={},sign=r=>JSON.stringify([r.m,r.game??r.plan,r.of,r.rev]);
+function outdated(r,d){
+ if(d.from)return d.from!==sign(r);
+ // Before `from` was kept: Ēriks got other races under the same ids. Whoever has put gates by hand did it on the new ones.
+ return r.boss.id==='eriks'&&(d.m!==r.m||!d.S.gates)}
 /** `cur`: the race of the list that is being drawn. `drawn`: what was drawn for each of them, by id, apart from the drawings of the modes. `zero`: how it was before anything was drawn. */
 let cur=null,entering=false,zero='',told2='',others=[];const drawn={},copied=o=>({...blank(),...JSON.parse(JSON.stringify(o))});
-function parkRace(){if(entering)return;const name=$('name').value;if(mode===cur.m&&copyOf()===zero&&name===cur.n)delete drawn[cur.id];else drawn[cur.id]={S,name,view,m:mode,ok:!$('copy').disabled,past,next};if(marksOfAll()!==told2)listing()}
+function parkRace(){if(entering)return;const name=$('name').value;if(mode===cur.m&&copyOf()===zero&&name===cur.n)delete drawn[cur.id];else{drawn[cur.id]={S,name,view,m:mode,ok:!$('copy').disabled,past,next,from:sign(cur)};delete older[cur.id]}if(marksOfAll()!==told2)listing()}
 /** How far a race is: [text, ready]. */
 function stands(r){const d=drawn[r.id];if(d)return d.ok?['uzzīmēta',true]:['iesākta',false];if(r.game!==undefined||r.there)return ['ir spēlē',true];if(r.plan)return ['gatava',true];if(r.of){const b=raceOf(r.of);return stands(b)[1]?['gatava',true]:['vispirms '+(b.boss===r.boss?'pamattrase':'pie: '+b.boss.name),false]}return ['jāzīmē',false]}
 const marksOfAll=()=>RACES.map(r=>stands(r)[0]).join();
@@ -989,6 +995,7 @@ function base(r){
 function enter(r){
  if(cur||mode)park();entering=true;cur=r;turnTo(r.m,true);S=blank();cur.tell=base(r);check();zero=copyOf();
  const d=drawn[r.id];if(MODES[d?.m]&&d.m!==r.m)turnTo(d.m,true);if(d)S=copied(d.S);$('name').value=d?.name||r.n;past=d?.past||[];next=d?.next||[];pair=null;entering=false;
+ const o=!d&&older[r.id];if(o?.m===r.m){past=[JSON.stringify(copied(o.S))];cur.tell=(cur.tell||'')+' Tavs agrākais zīmējums ir zem “Atpakaļ”.'}
  others=around2(r);check();pick(tools()[0][0]);listing();measure();if([d?.view?.x,d?.view?.z,d?.view?.s].every(Number.isFinite)){view={...d.view};draw()}else fit();save()}
 /** The line that tells which race of the list is on the map. */
 function shown(){$('now').hidden=!cur;if(!cur)return;$('now').children[0].textContent=title(cur)+(mode===cur.m?'':' · tagad '+kindOf(cur));$('now').children[1].textContent=mode===cur.m&&cur.tell||''}
@@ -1077,7 +1084,10 @@ function start(d){
   // Until version 4 both kinds of race were one mode: what does not come back to its start is a sprint.
   const a=store.aplis,v=a?.S.via;if(!(o.v>=4)&&a&&!(v?.length>2&&hyp(v[0],v.at(-1))<3)){store.sprints=a;delete store.aplis;if(was==='aplis')was='sprints'}}
  else if(o){store.radari={S:o.S,name:o.name,view:o.view};if(o.v!==2&&o.S.via.length>1){S={...blank(),...o.S};ends();store.radari.S=S}}
- for(const k in o?.drawn||{})if(raceOf(k)&&o.drawn[k]?.S)drawn[k]=o.drawn[k];
+ for(const k in o?.older||{})if(raceOf(k)&&o.older[k]?.S)older[k]=o.older[k];
+ for(const k in o?.drawn||{}){const r=raceOf(k),d=o.drawn[k];if(!r||!d?.S)continue;d.m??=r.m;if(outdated(r,d))older[k]=d;else drawn[k]=d}
+ // The mill lap was drawn in the place where the knock-out is now. With gates put by hand it goes to its own place.
+ if(!o?.older&&older.uzvaras?.m==='aplis'&&older.uzvaras.S.gates&&!drawn.dzirnavu)drawn.dzirnavu=older.uzvaras;
  measure();mode=was;turnTo(was);if(raceOf(o?.race))enter(raceOf(o.race));size.observe(m)}
 const themes=new MutationObserver(()=>draw());themes.observe(document.documentElement,{attributes:true});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>draw());document.fonts?.ready.then(()=>R&&draw());
 const hot=window.claude?.hot;hot?.snapshot?.(keep);hot?.ready?hot.ready(start):start(hot?.data);
