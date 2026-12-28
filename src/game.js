@@ -1032,14 +1032,14 @@ async function run(){
  /** `code`: the room where the others come together who race along, see `tour` in together.js. */
  function winterRace(id,code=''){
    const {x,z,dir}=mode.returnTo||car;
-   try{sessionStorage.setItem(TRIP,JSON.stringify({id,code,room:net.room,snow:winter,shoes:mode.shoes,fight:mode.life.pause,at:[x,z,dir],morning:december,rain:rainy}))}catch{}
+   try{sessionStorage.setItem(TRIP,JSON.stringify({id,code,room:net.room,snow:winter,fight:mode.life.pause,at:[x,z,dir],morning:december,rain:rainy}))}catch{}
    reload(true,code);
  }
  /** He is in the room of such a race together. */
  const onTrip=()=>!!wayBack?.code&&net.room===wayBack.code;
  const homeward=()=>!wayBack||net.room&&!onTrip()?'':wayBack.snow?'Atpakaļ uz pilsētu':wayBack.morning?'Atpakaļ uz decembri':'Atpakaļ uz vasaru';
  function goHome(){
-   if(mode.shoes==='on'&&!wayBack.snow)try{sessionStorage.setItem(TRIP+'.riepas','ja')}catch{}
+   if(!wayBack.snow)try{sessionStorage.setItem(TRIP+'.riepas','ja')}catch{}
    reload(wayBack.snow,wayBack.room,wayBack.morning,wayBack.rain);save('resume',JSON.stringify(wayBack.at));
  }
  function savePosition(){
@@ -1190,7 +1190,7 @@ async function run(){
     return car.kind===kind;
    },
    level:()=>difficulty,car,carName:kind=>garage.find(g=>g.id===kind)?.name||'',money:()=>mode.life.state.money,bet:n=>mode.life.bet(n),
-   studs:()=>mode.studs(),unasked:()=>mode.unasked(),depart:code=>winterRace('gramzda',code),homeward,goHome:()=>mode.goHome(),alone:()=>mode.offer('gramzda'),
+   depart:code=>winterRace('gramzda',code),homeward,goHome:()=>mode.goHome(),alone:()=>mode.offer('gramzda'),
    finished:(route,time)=>{if(route.id==='ligo5'&&ligoRecord(gonka,time))notify('Jauns gonkas rekords! '+clock(time),6000)}});
  $('goMeet').onclick=()=>mode.busy()||meets.open();
  function enter(code,made){
@@ -1630,8 +1630,8 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
  newsPending=!film.active&&hasNews(read,save);
  function opening(){
    if(wayBack&&!story.active&&!film.active&&invited===(wayBack.code||'')){ // the news come with the next loading
-     newsPending=false;if(!invited)return mode.arrive(wayBack.id,wayBack.shoes,wayBack.fight);
-     if(wayBack.shoes)mode.shoe(wayBack.shoes);return enter(invited);
+     newsPending=false;if(!invited)return mode.arrive(wayBack.id,wayBack.fight);
+     return enter(invited);
    }
    try{if(!winter&&sessionStorage.getItem(TRIP+'.riepas'))tell('Ziemenes noņemtas, atkal vasaras riepas',4200);sessionStorage.removeItem(TRIP+'.riepas')}catch{}
    // The guide goes on after a reload, but not in a room or where a link has led to.

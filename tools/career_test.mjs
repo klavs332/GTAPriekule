@@ -921,9 +921,11 @@ test('“Ašās riepas”: every set costs once, is swapped for free, belongs to
  assert.equal(c.buyTyres('golf3','sporta'),'ok');assert.equal(c.buyTyres('golf3','sporta'),'have');assert.equal(c.car('golf3').riepas,'sporta','fitted at once');
  assert.equal(c.buyTyres('golf3','trases'),'ok');assert.equal(c.buyTyres('golf3','radzes'),'ok');assert.ok(c.state.money===0&&c.car('golf3').riepas==='trases','the studs leave the summer set alone');
  assert.ok(c.wearTyres('golf3','sporta')&&!c.wearTyres('golf3','sporta')&&!c.wearTyres('golf3','radzes')&&c.state.money===0);assert.equal(again().car('golf3').riepas,'sporta','survives a restart');
- // For one race he may leave the studs off: nothing of that is saved, and everything else on the car stays as it is.
- const studded=c.spec('golf3');c.unshod('golf3');const plain=c.spec('golf3');assert.ok(studded.tyre.on.snow&&!plain.tyre.on.snow&&plain.tyre.on.dry);assert.equal(c.spec('golf3'),plain,'the same object in every frame');
- c.car('golf3').ecu=10;assert.ok(c.spec('golf3').engine.torque[2][1]>plain.engine.torque[2][1],'a new part still tells');c.car('golf3').ecu=0;assert.ok(c.car('golf3').radzes&&again().car('golf3').radzes);c.unshod(null);assert.ok(c.spec('golf3').tyre.on.snow);
+ // A race on the ice lends studs to whoever has none: nothing of that is saved, and after it the car has what it came on.
+ const d=career(),own=d.spec('golf3'),before=JSON.stringify(d.state);assert.ok(!own.tyre.on?.snow);d.lendStuds('golf3');const lent=d.spec('golf3');
+ assert.ok(lent.tyre.on.snow&&d.spec('golf3')===lent,'the same object in every frame');assert.ok(!d.car('golf3').radzes&&JSON.stringify(d.state)===before,'not his');
+ d.car('golf3').ecu=10;assert.ok(d.spec('golf3').engine.torque[2][1]>lent.engine.torque[2][1],'a new part still tells');d.car('golf3').ecu=0;d.lendStuds(null);assert.equal(d.spec('golf3'),own);
+ c.lendStuds('golf3');c.lendStuds(null);assert.ok(c.car('golf3').radzes&&c.spec('golf3').tyre.on.snow,'his own ones stay on');
  assert.ok(c.wearTyres('golf3')&&again().car('golf3').riepas===null&&again().car('golf3').trases&&again().car('golf3').radzes,'the factory set, the others wait on the shelf');
  // Whoever finds a set in a broken save does not get it.
  const odd=career({saved:JSON.stringify({version:3,cars:{golf3:{riepas:'trases',sporta:1},bora:{riepas:'radzes',radzes:true}}})});

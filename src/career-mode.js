@@ -194,13 +194,13 @@ export function careerMode(host){
   patrol.finish();ghost.stop();passes=null;phone.end();
   if(race.drift)$('drift').hidden=true;
   $('lights').hidden=$('shifts').hidden=$('trap').hidden=true;mark=null;caughtBy=null;
-  const quit=group;group=null;if(shoes&&!host.homeward())shoe(null);
+  const quit=group;group=null;studs(false);
   how=null;race=event=null;$('race').hidden=$('count').hidden=true;map.course(null);
   if(returnTo){host.place(returnTo,'Pārceļamies…');returnTo=null}
   quit?.left();return true;
  }
  /** Who starts and in what: the strangers in cars about as quick as this one, whatever is in its tank. Other ones after every win. */
- const starters=e=>e.story?undefined:loanVehicles[car.kind]?[]:lineup(e.id,specs[car.kind]&&(own()?tuned(specs[car.kind],life.fitted(car.kind)):specs[car.kind]),{snow:winter||!!e.winter,turn:s.wins[e.id]||0});
+ const starters=e=>e.story?undefined:loanVehicles[car.kind]?[]:lineup(e.id,specs[car.kind]&&(own()?tuned(specs[car.kind],life.fitted(car.kind,!!e.winter||undefined)):specs[car.kind]),{snow:winter||!!e.winter,turn:s.wins[e.id]||0});
  /** Everything slow about a start is done while its card is being read, so that the lights do not stutter. */
  let gridCars=[],entering=null;
  function getReady(e){
@@ -253,7 +253,7 @@ export function careerMode(host){
   $('introGet').textContent=live?boss.wins?'Tavs jaunais auto: '+nameOf(boss.wins):lot?'Atveras '+placeOf(lot).name.replace(/^A/,'a'):'Tava būs '+rank(boss)+'. vieta '+(boss.town?'Vaiņodes ':'')+'melnajā sarakstā':boss?boss.name+' jau ir pārspēts':'Ja zaudē, bet finišē: '+euro(e.lost);
   $('introPay').textContent=euro(live?all.reduce((sum,x)=>sum+(s.wins[x.id]?x.again:x.prize),0):again?e.again:e.prize);
   facts('introFacts',[...foes.flatMap(x=>[...(x.fit?[['Pretinieka auto',x.fit]]:[]),...(!drift&&x.shod?.radzes?[['Pretinieka riepas','radžotas ziemas riepas']]:!drift&&x.shod?.riepas?[['Pretinieka riepas','sliki']]:[])]),
-   ...(drift?[['Laiks',r.time+' sekundes'],['Punkti',r.walls.length?'jo tuvāk sienai, jo vairāk, līdz ×4':'par leņķi, ātrumu un drifta garumu'],...(r.town?[['Finišs','ielas galā, tad punkti ir gala']]:[]),['Jāpārspēj',points(most)]]:r.free?[['Brauc','divreiz pa '+DUEL.time/60+' min, ceļu izvēlas līderis'],['1. brauciens','kuru izlozē, tas ved un krāj punktus'],['2. brauciens','ved otrs un šos punktus dedzina'],['Kurš uzvar','otrs, ja sadedzina visus, citādi pirmais'],['Uzvar uzreiz','par '+DUEL.far+' m priekšā vai '+DUEL.hold+' s pēc apdzīšanas']]:[...(r.ground===PACKED_ICE?[...seasonal(e)?[['Gadalaiks','ziema, spēle pārslēdzas pati']]:[],['Apļi',r.laps+' × '+r.length/r.laps+' m'],['Trase',iceWidth+' m plata, malās kupenas'],['Saķere ar radzēm',percent(tyres.radzes.snow[PACKED_ICE]-1)]]:r.loose?[['Apļi',r.laps+(r.ground===CLAY?', māla segums':', viss pa granti')]]:r.laps?[['Apļi',r.laps+', katrs '+r.length/r.laps+' m'],...e.type!=='izkrisana'?[]:[['Noteikums','katrā aplī izkrīt tas, kurš līniju šķērso pēdējais'],['Kurš uzvar','kas pēc '+r.laps+' apļiem paliek vienīgais']]]:[])]),...(isDrag(e)?[['Starts','turi rokasbremzi, atlaid pie zaļā'],['Apgriezieni','pirms starta ar gāzi turi zaļajā zonā'],['Pārnesumi','slēdz augšup zaļajā zonā ('+(onPad()?'RB':coarse?'poga ekrānā':'Q')+')'],['Noteikums','paliec labajā joslā']]:[]),...(s.best[e.id]?[[byPoints(e)?'Tavs rekords':'Tavs labākais laiks',result(e,s.best[e.id])]]:[]),]);
+   ...(drift?[['Laiks',r.time+' sekundes'],['Punkti',r.walls.length?'jo tuvāk sienai, jo vairāk, līdz ×4':'par leņķi, ātrumu un drifta garumu'],...(r.town?[['Finišs','ielas galā, tad punkti ir gala']]:[]),['Jāpārspēj',points(most)]]:r.free?[['Brauc','divreiz pa '+DUEL.time/60+' min, ceļu izvēlas līderis'],['1. brauciens','kuru izlozē, tas ved un krāj punktus'],['2. brauciens','ved otrs un šos punktus dedzina'],['Kurš uzvar','otrs, ja sadedzina visus, citādi pirmais'],['Uzvar uzreiz','par '+DUEL.far+' m priekšā vai '+DUEL.hold+' s pēc apdzīšanas']]:[...(r.ground===PACKED_ICE?[...seasonal(e)?[['Gadalaiks','ziema, spēle pārslēdzas pati']]:[],['Apļi',r.laps+' × '+r.length/r.laps+' m'],['Trase',iceWidth+' m plata, malās kupenas'],['Riepas','radzes iedod uz šo sacīksti, saķere '+percent(tyres.radzes.snow[PACKED_ICE]-1)]]:r.loose?[['Apļi',r.laps+(r.ground===CLAY?', māla segums':', viss pa granti')]]:r.laps?[['Apļi',r.laps+', katrs '+r.length/r.laps+' m'],...e.type!=='izkrisana'?[]:[['Noteikums','katrā aplī izkrīt tas, kurš līniju šķērso pēdējais'],['Kurš uzvar','kas pēc '+r.laps+' apļiem paliek vienīgais']]]:[])]),...(isDrag(e)?[['Starts','turi rokasbremzi, atlaid pie zaļā'],['Apgriezieni','pirms starta ar gāzi turi zaļajā zonā'],['Pārnesumi','slēdz augšup zaļajā zonā ('+(onPad()?'RB':coarse?'poga ekrānā':'Q')+')'],['Noteikums','paliec labajā joslā']]:[]),...(s.best[e.id]?[[byPoints(e)?'Tavs rekords':'Tavs labākais laiks',result(e,s.best[e.id])]]:[]),]);
   $('introFacts').hidden=!$('introFacts').children.length;$('introBack').textContent=boss&&life.fight===boss?'Pārtraukt cīņu':'Atpakaļ';
   $('introWait').hidden=dark;$('introGo').hidden=!dark;
   $('ghostChoice').hidden=drift||!!r.free||!own()||!ghost.has(trace(e),car.kind,winter,r.length);$('ghostOn').checked=ghost.on;
@@ -265,37 +265,18 @@ export function careerMode(host){
   if(!e.story&&!life.has(car.kind)){host.garage();return}
   if(e.night&&sky.night<DARK)return show(e);
   if(patrol.chasing){panel('');return notify('Vispirms tiec vaļā no policijas',3200)}
-  if(e.winter&&!shoeing()&&own())return studs(()=>{show(e);$('introGo').click()}); // the opponents come on the same tyres as he does
   if(seasonal(e))return host.winterRace(e.id);
   const first=(BEFORE[e.id]||[]).filter(([,when])=>!s.wins[e.id]&&when(s)).map(([name])=>name);
   if(first.length&&host.act(first,()=>start(e)))return;
   launch(e);
  }
- // --- before a race on the ice: with the studded tyres or without. `shoes`: what he has said about which car, {how: 'on' or 'off',kind}. It holds for the whole trip
- // from another season, and for whoever drives in the winter anyway until the race is over. In summer they are never on the car, see tuned().
- let shoes=null,answered=null;
- const shoeing=()=>shoes?.kind===car.kind?shoes.how:null;
- function shoe(how){shoes=how?{how,kind:car.kind}:null;life.unshod(how==='off'?car.kind:null);if(own())car.spec=life.spec(car.kind)}
- /** Asks, and `then` goes on once he has answered. */
- function studs(then){
-  const {price,snow}=tyres.radzes,has=own().radzes,poor=!has&&s.money<price,better=percent(snow[PACKED_ICE]-1);
-  answered=then;
-  $('studsSay').textContent='Radžotās ziemas riepas uz Gramzdas ledus tur par '+better.replace('+','')+' labāk. '+(winter&&!host.homeward()?'':'Kad atgriezīsies vasarā, tās noņemsies pašas.');
-  $('studsMoney').textContent=has?'Tev tās jau ir.':'Tev to vēl nav. Tās maksā '+euro(price)+' un paliek tavas. Makā ir '+euro(s.money)+'.';
-  $('studsNo').textContent='Braukt ar parastajām';$('studsGo').textContent=has?'Uzmontēt':poor?'Nepietiek naudas':'Nopirkt un uzmontēt';
-  $('studsGo').disabled=poor;$('studsGo').classList.toggle('gold',!poor);$('studsNo').classList.toggle('gold',poor);
-  panel('studs');
- }
- function answer(how){if(!answered)return;const then=answered;answered=null;shoe(how);panel('');then()}
- $('studsNo').onclick=()=>answer('off');
- $('studsGo').onclick=()=>{
-  if(!own().radzes){if(life.buyTyres(car.kind,'radzes')!=='ok')return;sound.cash();fit()}
-  answer('on');
- };
+ // --- a race on the ice lends everybody studded tyres. After it the car has the tyres it came on, see fitted() in career.js
+ let studded=false;
+ function studs(on){if(on===studded)return;studded=on;life.lendStuds(on?car.kind:null);if(own())car.spec=life.spec(car.kind)}
  function showBoard(stake=0){views=follow(race,{metres:host.metres,stake});board.clear();board.draw(views.view());$('race').hidden=false}
  // Restart the active event directly, even if dawn has broken since the start.
  function launch(e){
-  const worn=shoeing();boxes.cancel();starting=true;host.leave();starting=false;stop();if(worn)shoe(worn);
+  boxes.cancel();starting=true;host.leave();starting=false;stop();studs(!!e.winter);
   event=e;finished=0;dropped=null;
   const r=route(e),snow=winter,level=e.story?undefined:host.level(); // the story goes its own way
   race=e.type==='drifts'?contest({id:e.id,snow,player:car,level,turn:s.wins[e.id]||0}):r.free?leader({id:e.id,snow,player:car,level,entries:starters(e)}):newRace({id:e.id,again:s.wins[e.id]>0,route:r,snow,player:car,level,entries:starters(e)});
@@ -308,7 +289,7 @@ export function careerMode(host){
  /** A race with the other players, see together.js: `o` is {race,route,left,over,quiet}, quiet when it decides itself who has won. Returns how to end it from outside, or null when he cannot come. */
  function together(o){
   if(!host.told()||lent||test||scene||race||patrol.chasing||host.waiting())return null;
-  boxes.cancel();starting=true;host.leave();starting=false;stop();walkOff();
+  boxes.cancel();starting=true;host.leave();starting=false;stop();walkOff();studs(o.route.ground===PACKED_ICE);
   event=o.route;race=o.race;group=o;asked=meetOf(o.route);finished=0;dropped=null;passes=null;phone.begin('');
   patrol.end();fallen=damageCount();grid(o.route);
   showBoard(o.stake);panel('');
@@ -1149,13 +1130,9 @@ export function careerMode(host){
   told:id=>id==='asas-riepas'||id==='hg'?false:id in REELS?ladder.findIndex(x=>x.id===REELS[id])<s.beaten:s.story>=2,
   prepare,rescue,fit,together,
   /** The page has been loaded anew in winter for this race: straight to the grid. */
-  arrive(id,how,fight){const e=events.concat(ladder.flatMap(rounds)).find(e=>e.id===id);life.resume(fight);if(how)shoe(how);if(e&&!seasonal(e)){show(e);$('introGo').click()}},goHome,
+  arrive(id,fight){const e=events.concat(ladder.flatMap(rounds)).find(e=>e.id===id);life.resume(fight);if(e&&!seasonal(e)){show(e);$('introGo').click()}},goHome,
   /** The card of a race, when nobody else came along to it. */
   offer(id){const e=events.find(e=>e.id===id);if(e)show(e)},
-  /** The question about the tyres for a race together, and what he has answered. */
-  studs(){if(own()&&!shoeing())studs(()=>{})},get shoes(){return shoeing()},shoe,
-  /** The race did not come about: whoever drives in the winter anyway has his studs back. */
-  unasked(){if(!host.homeward())shoe(null)},
   restartRace(){if(race&&!group&&!event.story)launch(event)},
   /** The numbers of those he races against together, or null. */
   get group(){return group?.race.group||null},quit:stop,garages:boxes.open,

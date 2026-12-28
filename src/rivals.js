@@ -69,9 +69,9 @@ export const bosses={
  spainis:{name:'Gatis',car:'VW Golf 4',kind:'golf',color:'#8d9498',pace:.72,slip:.03,power:{getz:.68},snow:{getz:.80},plate:'GATIS',tune:{turbo:false,sprauslas:false,ecu:0}},
  leisis:{name:'Kaimiņš no Lietuvas',kind:'bmw',color:'#e0b21c',pace:.80,slip:.04,bold:.65,night:true,plate:'KAIMIŅŠ'},
  // The master of the Līgo track. His car is what it is, whoever comes. With 430 PS on gravel tyres he would be out of reach for
- // everyone, so he holds back in the bends: a good driver in the Audi of Anda or a Golf with 4Motion can just beat him. On snow he dares
+ // everyone, so he holds back in the bends, but only so far that a good driver needs a well tuned car to be level with him. On snow he dares
  // `snow` times that.
- ligonis:{name:'E.Z',car:'Audi 80 quattro 2.2 turbo',kind:'audi80r',pace:.43,snow:{bmw:1.1},slip:.03,bold:1,plate:'LĪGO 21',fit:'pieci cilindri · grants riepas',tune:{izputejs:true},
+ ligonis:{name:'E.Z',car:'Audi 80 quattro 2.2 turbo',kind:'audi80r',pace:.48,snow:{bmw:1.1},slip:.03,bold:1,plate:'LĪGO 21',fit:'pieci cilindri · grants riepas',tune:{izputejs:true},
   ice:{studs:true}}, // what he brings to the ploughed ice
  // Strangers who only come for a drag.
  karlis:{name:'Kārlis no Bunkas',kind:'golf3t',color:'#3c5a8c',pace:.74,slip:.07,miss:.46,bold:.1,plate:'BUNKA'},

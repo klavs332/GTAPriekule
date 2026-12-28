@@ -1,4 +1,4 @@
-// The three races against E.Z: the clay of Vecpils, his own track with the Joker and the ploughed ice. He is number 4 on the blacklist, so he has to be beatable.
+// The three races against E.Z: the clay of Vecpils, his own track with the Joker and the ploughed ice. He is number 4 on the blacklist, so he has to be hard and still beatable.
 //   node tools/ligo_boss_test.mjs
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
@@ -32,12 +32,12 @@ test('At Līgo he starts first, the player follows the laps round to the finish 
  }
  assert.deepEqual(laps,[1,2,3,4]);assert.ok(r.state==='done'&&r.result.won&&r.joker.done);assert.ok(gates.size>=road.gates.length);
 });
-test('A good driver in a car he can have by then beats him on clay and on gravel, an average one is hardly quicker even alone on the road',t=>{
+test('A good driver in a well tuned car is about level with him on clay and on gravel, an average one is not',t=>{
  for(const id of ['ligo','ligo2']){
   const road=roads[id],his=mean(i=>lap(road,'audi80r',T.rivalSpec('ligonis','bmw',false),T.driverOf(bosses.ligonis,'bmw',false),false,i));
   const [good,average]=[players.good,players.average].map(d=>cars.map(([k,p])=>mean(i=>lap(road,k,T.tuned(specs[k],{...p,riepas:'sporta'}),d,false,i))));
   t.diagnostic(id+' '+[his,...good,...average].map(x=>x.toFixed(1)).join(' '));
-  assert.ok(good.every(x=>x<his&&x>his*.9)&&average.every(x=>x>his*.965),id+' '+[his,...good,...average].join(' '));
+  assert.ok(good.every(x=>Math.abs(x/his-1)<.04)&&average.every(x=>x>his),id+' '+[his,...good,...average].join(' '));
  }
 });
 test('On the ice he is as hard to beat for whoever has studs too',async t=>{
@@ -48,5 +48,5 @@ test('On the ice he is as hard to beat for whoever has studs too',async t=>{
  const his=lap(road,b.kind,I.rivalSpec(b,'bmw',true),I.driverOf(b,'bmw',true),true,1);
  const [good,average]=[players.good,players.average].map(d=>cars.map(([k,p])=>lap(road,k,I.tuned(I.specs[k],{...p,radzes:true}),d,true,1)));
  t.diagnostic([his,...good,...average].map(x=>x.toFixed(1)).join(' '));
- assert.ok(good.every(x=>x<his&&x>his*.9)&&average.every(x=>x>his*.965),[his,...good,...average].join(' '));
+ assert.ok(good.every(x=>Math.abs(x/his-1)<.04)&&average.every(x=>x>his),[his,...good,...average].join(' '));
 });
