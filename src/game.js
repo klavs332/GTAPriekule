@@ -257,7 +257,7 @@ async function run(){
   const step=(part,wait)=>front?.open?front.pace(Math.max(0,part-.4),wait):progress(part,wait);
   $('scene').addEventListener('webglcontextlost',e=>{if(e.target.isConnected)pictureLost()});
   world=await makeWorld($('scene'),preview?.color,step,{reducedMotion:calm,look:kind=>preview||model?{}:looks(kind),
-   onHeavy(){tooHeavy();if(touch)steady.settle()},onGlass:(speed,windscreen)=>sound?.glass(speed,windscreen)});
+   onHeavy(){tooHeavy();steady.settle()},onGlass:(speed,windscreen)=>sound?.glass(speed,windscreen)});
   sits=car.kind;
   if(!front?.open)return;
   let at=null;try{at=JSON.parse(read('resume'))}catch{}
