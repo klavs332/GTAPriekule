@@ -17,7 +17,7 @@ const GOAL={arvids2:1,gatis2:.975,barons2:.97,ralfs2:.97,skaidrite2:.97,komandie
 const one={turbo:true,sprauslas:true},two={hibrids:true,lielsprauslas:true,stage2:37};
 const AIM={arvids:['golf3',{},1.03,1.05],velta:['golf3',{...one,ecu:12},1.04,1.07],eduards:['bora',{...one,ecu:10},1.01,1.04],anda:['golf',{...one,ecu:10},1,1.02],eriks:['e91',{ecu:10},1.01],tomass:['e91',{ecu:10},1,1.04],
  gatis:['e46t',two,1.005],klavs:['s4',{...one,ecu:15},.985],barons:['s4',{...one,ecu:15},.985],
- ralfs:['m4',two,1.01,1.04],skaidrite:['m4',two,1.01],komandieris:['m4',two,1,1.02]},OWN=.35,WHITE=.5,CLUMSY=.62; // A fourth figure is the same for snow, where more courage only makes him slide. CLUMSY: how much more careful than his own pace he may get, his strong car makes up for it
+ ralfs:['m4',two,1.01,1.04],skaidrite:['m4',two,1.01],komandieris:['m4',two,1,1.02]},OWN=.5,WHITE=.5,CLUMSY=.62; // A fourth figure is the same for snow, where more courage only makes him slide. CLUMSY: how much more careful than his own pace he may get, his strong car makes up for it
 // Every boss has studs on snow. The first two are met before the player can pay for his own, from then on the goal is his time with them.
 const BARE=['arvids','velta'],studded=(T,spec,name)=>BARE.includes(name)?spec:T.tune(spec,spec.id,{grip:T.tyres.radzes.snow[0]});
 const kinds=['zigulis','twingo','t5','golf3','golf3t','gc8','gsx','c5','civic','xc60','e91','e46t','bmw','golf','bora','cls500','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63'];
@@ -50,7 +50,7 @@ if(only){
    for(let p=low;p<=high;p+=step){const t=his(p,snow);if(t<quickest[0])quickest=[t,p];if(t<=goal)return before?before[1]+(p-before[1])*(before[0]-goal)/(before[0]-t):p;before=[t,p]}
    return quickest[1];
   };
-  const goal=aim(false,OWN),pace=first(goal,false,CLUMSY,1.25,.07),white=aim(true,WHITE)*(SNOW[who]??1),snow=first(white,true,.38,1.35,.12);
+  const goal=aim(false,OWN),pace=first(goal,false,CLUMSY,Math.max(1.25,.98/base),.07),white=aim(true,WHITE)*(SNOW[who]??1),snow=first(white,true,.38,1.35,.12);
   rows[who]=[1,pace,snow].map(v=>Math.round(v*1000)/1000);
   console.log('#',only,who,rows[who].join(' '),'goal',goal.toFixed(1),'has',his(pace,false).toFixed(1),'snow',white.toFixed(1),his(snow,true).toFixed(1));
  }
