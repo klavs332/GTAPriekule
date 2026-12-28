@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.519',date:'28.12.2026.',title:'Discord ikona sākuma lapā, pauzē, čatā un braucot',changes:[
+  ['Discord',
+   'Discord ikona sākuma lapā, pauzē un čatā aizved uz spēles serveri',
+   'Braucot tā ir blakus čata pogai, un sacīkstēs tā netraucē']
+ ]},
  {version:'0.518',date:'28.12.2026.',title:'Dambja iela ir savienota pāri slūžām un asfaltēta',changes:[
   ['Dambja iela ir savienota',
    'No Aizputes ielas pa Dambja ielu tagad var aizbraukt pāri slūžām līdz H.G. un Vaiņodes ielai',
