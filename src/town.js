@@ -52,6 +52,7 @@ import {lockerOutline} from './peldu-3.js';
 import {airfieldAxes,airfieldPads,airfieldStart} from './airfield.js';
 import {yardLanes,yardGate} from './station-yard.js';
 import {widenRoads,clearRoads} from './road-width.js';
+import {joinPumpura} from './valley-bridge.js';
 import {pavedAt} from './paving.js';
 import {yardFirm} from './liepajas-map.js';
 import {cornerAt} from './corners.js';
@@ -286,7 +287,7 @@ addBunka(town);
 addPurmsatiRoad(town);
 addPurmsati(town);
 addGramzda(town);
-joinDambja(town);widenRoads(town);
+joinDambja(town);joinPumpura(town);widenRoads(town);
 const {roads,buildings,trees,streams,zones,bounds}=town;
 const poolsAtLigo=(x,z)=>x>1990&&x<2260&&z<-1380&&z>-1560&&pools.some(p=>inside(x,z,p));
 // The streets that the pictures of the town show unpaved, or paved where the map says otherwise. `loose` is where

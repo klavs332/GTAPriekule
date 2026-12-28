@@ -3,7 +3,7 @@
 **Faili**
 - Kopā saliek `src/world.js` un `src/town.js`. Kur drīkst likt priekšmetus, nosaka `src/clear.js`
 - Ēkas: parastās `src/buildings.js` un `src/house-*.js`, daudzdzīvokļu `src/block-*.js` (kopīgais `src/block-kit.js`), centrs `src/centre-*.js`, veikali `src/shops.js`, zināmās vietas `src/landmarks.js` un `src/local-buildings.js`
-- Ielas: `src/ground.js`, `src/road-*.js`, `src/sidewalks.js`, `src/corners.js`, `src/roundabout.js`, bijušās stacijas laukums kā ceļš `src/station-yard.js`, pieturas `src/bus-stops.js` un `src/stops-*.js`
+- Ielas: `src/ground.js`, `src/road-*.js`, `src/sidewalks.js`, `src/corners.js`, `src/roundabout.js`, bijušās stacijas laukums kā ceļš `src/station-yard.js`, ceļš un tilts no Baznīcas ielas uz Pumpura ielu `src/valley-bridge.js`, pieturas `src/bus-stops.js` un `src/stops-*.js`
 - Pagalmi un sīkumi: `src/yards.js`, `src/yard-*.js`, `src/street-*.js`, `src/props.js`, `src/verges.js`, žogi `src/fence-parts.js`
 - Koki un zāle: `src/trees.js`, `src/tree-*.js`, `src/grass.js`
 - Krūmu zarus veido `src/greenery.js`, lapas un ziedus zīmē `src/plant-atlas.js`. Dzīvžogus veido `src/hedge.js` un `src/foliage.js`.

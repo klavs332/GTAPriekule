@@ -195,7 +195,7 @@ export function shores(scene){
      const x=a+ex*s,z=b+ez*s,M=Math.hypot(fx,fz),sine=Math.abs(det)/L/M;if(sine<.35)continue;
      if(bridged(r)){
       // The deck rests on both banks, at right angles to the path only when the stream is.
-      const long=Math.round(((w+1.5)/sine)*2)/2,rails=!r.bridge,wide=rails?Math.max(1.5,Math.min(2.4,r.w+.25)):r.w+.62,id=long+'x'+wide.toFixed(1)+(rails?'':' bez margām');
+      const long=Math.round((r.planks?L:(w+1.5)/sine)*2)/2,rails=!r.bridge,wide=rails?Math.max(1.5,Math.min(2.4,r.w+.25)):r.w+.62,id=long+'x'+wide.toFixed(1)+(rails?'':' bez margām');
       if(!spans.has(id))spans.set(id,instances(scene,{name:'laipa '+id,near:bridge(long,wide,rails),reach:pick(0,0,120,190),shadow:40}));
       const q=[[-1,0],[1,0]].map(([e])=>ground(x+ex/L*e*long/2,z+ez/L*e*long/2)),y=(q[0]+q[1])/2+.05;
       spans.get(id).put({x,z,y,yaw:Math.atan2(ex,ez),pitch:-Math.atan2(q[1]-q[0],long)});

@@ -4,6 +4,7 @@
 import town from '../data/town.json';
 import {shops,local} from './places.js';
 import {SLUICE,sluice} from './dambja-dam.js';
+import {bridgeEnds} from './valley-bridge.js';
 
 export function detailGrid(data,broad){
  const nx=1001,nz=964,x0=-1500,z0=-2500,step=4;
@@ -27,8 +28,9 @@ export function detailGrid(data,broad){
    return (grid[i]*(1-a)+grid[i+1]*a)*(1-b)+(grid[i+nx]*(1-a)+grid[i+nx+1]*a)*b;
  }
  // The sluice on Dambja iela is a footbridge on the map. Its deck is narrow: the banks on both sides stay low.
- for(const r of town.roads)if(r.bridge&&r.w>2||r.i===SLUICE){
-   const dam=r.i===SLUICE,[[x,z],[u,v]]=dam?sluice:[r.p[0],r.p[r.p.length-1]],reach=dam?9.5:r.w+9,slope=dam?3.4:7;
+ // The bridge to Pumpura iela is not on the map at all.
+ for(const r of [...town.roads,{p:bridgeEnds,valley:true}])if(r.valley||r.bridge&&r.w>2||r.i===SLUICE){
+   const dam=r.valley||r.i===SLUICE,[[x,z],[u,v]]=r.i===SLUICE?sluice:[r.p[0],r.p[r.p.length-1]],reach=dam?9.5:r.w+9,slope=dam?3.4:7;
    const length=Math.hypot(u-x,v-z);
    const dx=(u-x)/length,dz=(v-z)/length;
    const a=raw(x-dx*7,z-dz*7),b=raw(u+dx*7,v+dz*7);
