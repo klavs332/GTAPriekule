@@ -37,10 +37,13 @@ export const kinds={
  // The joker of the pack: his cap with three bells, over a chequered collar. One of the laps goes the long way round.
  gonka:{name:'Līgo gonka',line:'#aeb0f5',fill:'#3a3a96',shape:'M-28-47H28Q38-47 38-37V37Q38 47 28 47H-28Q-38 47-38 37V-37Q-38-47-28-47Z',glyph:[
   ['M-17 13C-15 1-18-7-27-1C-28-19-12-22-7-9C-7-17-5-23 0-28C5-23 7-17 7-9C12-22 28-19 27-1C18-7 15 1 17 13Z'+dot(-26,6,5)+dot(26,6,5)+dot(0,-34.5,5)],
-  [block(-20,17,8,7)+block(-4,17,8,7)+block(12,17,8,7)+block(-12,24,8,7)+block(4,24,8,7)]]}
+  [block(-20,17,8,7)+block(-4,17,8,7)+block(12,17,8,7)+block(-12,24,8,7)+block(4,24,8,7)]]},
+ // No race but work: a van with its load, on a sign with cut corners like a crate.
+ piegades:{name:'Piegādes',line:'#ffd84a',fill:'#7a5a00',shape:'M-28-44H28L44-28V28L28 44H-28L-44 28V-28Z',glyph:[
+  [block(-31,-19,35,30)],['M-31-9H4M-13.500-19V-9',{w:2.6,cut:true}],['M7-10H18Q21-10 22.500-7L27 1L32 3V11H7ZM11-6V2H22.500L19-6Z'],[dot(-19,14,7)+dot(20,14,7)],[dot(-19,14,2.6)+dot(20,14,2.6),{cut:true}]]}
 };
 export const SHUT={line:'#98989c',fill:'#404145'},CHOSEN='#fff1e8';
-/** Which sign a race has: 'sprints', 'aplis', 'drags', 'drifts', 'radars', 'ligo', 'izkrisana', 'lideris', 'ielas', 'kopa' or 'gonka'. */
+/** Which sign a race has: 'sprints', 'aplis', 'drags', 'drifts', 'radars', 'ligo', 'izkrisana', 'lideris', 'ielas', 'kopa', 'gonka' or 'piegades'. */
 export const kindOf=e=>e.id==='ligo'?'ligo':e.type in kinds?e.type:'sprints';
 /** The badges in the corners: [x, y, path, colour, width of the line or 0 for a filled one]. */
 const badges={night:[30,-30,'M7 4A9 9 0 1 1-3-9 7.5 7.5 0 0 0 7 4z','#d9c78c',0],won:[30,30,'M-7 0l5 5L7-6','#9fd6ae',4.5],shut:[30,30,'M-6-1h12v9H-6zM-4-1v-3a4 4 0 0 1 8 0v3','#b4b4b8',3]};

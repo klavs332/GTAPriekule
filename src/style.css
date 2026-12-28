@@ -64,10 +64,10 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #mission b,#action b{display:block;font:600 16px Bahnschrift,"Segoe UI",sans-serif}
 #mission span{font-size:13px;color:#d0d0d2;font-variant-numeric:tabular-nums}
 #mission strong{font:600 20px Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;margin-left:6px}
-#cargo{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:5px;padding-left:12px;border-left:1px solid #ffffff30}
+#cargo{flex:none;white-space:nowrap;display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:5px;padding-left:12px;border-left:1px solid #ffffff30}
 #cargo[hidden]{display:none}
-#mission #cargo b{color:#fff;font-size:20px;line-height:1.1;min-width:1.2em;text-align:right}#cargo small{font-size:12px}
-#cargo i{grid-column:1/-1;display:block;width:86px;height:8px;margin-top:3px;border-radius:4px;background:#ffffff26;overflow:hidden}
+#mission>div{min-width:0}#mission>div>:is(b,span){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mission #trialEnd{flex:none}#mission #cargo b{color:#fff;font-size:20px;line-height:1.1;min-width:1.2em;text-align:right}#cargo small{font-size:12px}
+#cargo i{grid-column:1/-1;display:block;min-width:86px;height:8px;margin-top:3px;border-radius:4px;background:#ffffff26;overflow:hidden}
 #cargo u{display:block;height:100%;background:#ff7a45;transform-origin:0 0;transform:scaleX(0)}
 #cargo.near u{background:#ffbf56}#cargo.over u{background:#ff5a46}#mission #cargo.over b{color:#ff8d7c}
 #mission strong.late{color:#ff8d7c}
@@ -1361,6 +1361,7 @@ body{--beside:320px}
  body[data-tour=map] .stops{display:none}
 }
 @media(max-width:660px) and (orientation:portrait){
+ #mission:has(#cargo:not([hidden])){max-width:calc(100vw - 2*var(--pad));box-sizing:border-box;flex-wrap:wrap;row-gap:5px}#mission:has(#cargo:not([hidden]))>svg{display:none}#mission:has(#cargo:not([hidden]))>div:not(#cargo){flex:1 0 100%}
  #tour{width:auto;right:calc(env(safe-area-inset-right,0px) + 12px);left:calc(env(safe-area-inset-left,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 112px);bottom:auto;grid-template:"who do" var(--said) "keys keys" / minmax(0,1fr) auto;gap:6px;padding:9px 12px 11px 14px}
  #tour.mute{--said:"text text"}.tourWho{align-self:center}#tourText{font-size:15px}.tourDo button{min-height:34px;padding:0 12px;font-size:13px}#tourNext kbd{display:none}
  body[data-tour=van] #tour{top:calc(env(safe-area-inset-top,0px) + 128px)}

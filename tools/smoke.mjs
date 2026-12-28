@@ -158,10 +158,10 @@ function test(){
    test.golf3=performance.getEntriesByName(location.origin+'/d/'+id).some(e=>e.responseEnd>0);setTimeout(test,100);return;
   }
   // The frames below leave no time for a download, so the cars for sale are fetched first.
-  if(opened==='#placis'&&!test.fetched){test.fetched=true;window.loadBackground().then(test,e=>finish('Error: '+e.message));return}
+  if((opened==='#placis'||opened==='#darbs')&&!test.fetched){test.fetched=true;window.loadBackground().then(test,e=>finish('Error: '+e.message));return}
   try{
    const mode=opened.slice(1);
-   if(!['karjera','izputejs','kompresors','stage2','krasotava','pults','boss','placis','garazas','riepas','sakums'].includes(mode))check(el('road').textContent==='P135'&&el('speed').textContent==='0','initial road');
+   if(!['karjera','izputejs','kompresors','stage2','krasotava','pults','boss','placis','garazas','riepas','sakums','darbs'].includes(mode))check(el('road').textContent==='P135'&&el('speed').textContent==='0','initial road');
    if(mode!=='test')check(el('updates').hidden,'no repeat for the same version');
    if(!mode){
      if(location.search==='?ios17'){
@@ -410,6 +410,27 @@ function test(){
      press('KeyO');el('quitRace').click();run(1);check(el('lights').hidden&&el('shifts').hidden,'the lights are gone');
      press('KeyO');[...el('others').children].find(b=>b.textContent.includes('Pusnakts sprints')).click();check(el('introGo').hidden&&!el('introWait').hidden,'night race by day');
      el('introWait').click();check(!el('introGo').hidden,'after dark');el('introGo').click();run(90);check(!el('race').hidden,'night race');
+     finish('PASSED');return;
+   }
+   if(mode==='darbs'){
+     // At the depot in Priekule. In this page all the other towns are 60 m down the street, and a kilometre pays a hundred times as much.
+     let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},saved=()=>JSON.parse(localStorage.getItem('priekule.karjera')),offers=()=>[...el('offers').children],text=id=>el(id).textContent;
+     run(40);check(text('promptText')==='Kravu bāze · Priekule','prompt at the depot: '+text('promptText'));press('KeyE');
+     check(!el('shop').hidden&&offers().length===3&&offers().every(b=>b.textContent.includes('izturīga krava')&&b.textContent.includes('€'))&&text('shopFacts').includes('Iesācējs'),'the loads: '+text('offers'));
+     offers()[0].click();for(const end=performance.now()+9000;el('mission').hidden&&performance.now()<end;)run(1);run(2);
+     check(!el('mission').hidden&&text('missionName').includes('Kiwi Market kartupeļi')&&text('eggsLeft')==='100%'&&text('cargoUnit')==='veseli'&&saved().money===900&&localStorage.getItem('priekule.car')==='golf3','on the way: '+text('mission'));
+     const pay=parseInt(text('missionTime'));check(pay>100,'what it pays '+pay);
+     press('KeyO');check(el('career').hidden&&text('toast').includes('beidz darbu'),'no races meanwhile');
+     press('KeyE');check(!el('shop').hidden&&offers().length===2&&text('offers').includes('Turpināt')&&text('offers').includes('VW Golf 3'),'he may stop: '+text('offers'));offers()[0].click();
+     // Down the street, and to a stop inside the ring.
+     const away=()=>text('missionInfo').endsWith(' m')?parseInt(text('missionInfo')):0;
+     key('KeyW');for(let i=0;i<400&&away()>25;i++)run(1);release('KeyW');key('KeyS');for(let i=0;i<200&&Number(text('speed'))>12;i++)run(1);release('KeyS');
+     for(let i=0;i<300&&el('shop').hidden&&text('missionInfo')!=='Izkrauj';i++){const v=Number(text('speed')),near=away()===0;if(near){release('KeyW');if(v>1)key('KeyS');else release('KeyS')}else if(v<8)key('KeyW');else release('KeyW');run(1)}
+     release('KeyW');release('KeyS');for(let i=0;i<120&&el('shop').hidden;i++)run(1);
+     const got=saved().money-900;check(!el('shop').hidden&&got>=pay*.5&&got<=pay+1&&saved().darbs.reizes===1&&saved().darbs.eur===got&&text('shopSay').startsWith('+'),'paid '+got+' of '+pay+': '+text('missionInfo')+' '+text('shopSay')+JSON.stringify(saved().darbs));
+     check(offers().length===4&&offers()[3].textContent.includes('Beigt darbu'),'the next loads: '+text('offers'));offers()[3].click();run(4);
+     check(el('mission').hidden&&el('action').hidden&&text('promptText').includes('Kravu bāze · Priekule')&&saved().money===900+got&&localStorage.getItem('priekule.car')==='golf3','back at his own car: '+text('promptText'));
+     press('KeyO');check(!el('career').hidden,'the races are there again');
      finish('PASSED');return;
    }
    if(mode==='placis'){
@@ -951,6 +972,10 @@ fs.writeFileSync('.work/smoke-stage2.html',career.replace('{"version":3,"money":
 const lot=/id:"placis1"[^}]*?x:(-?[\d.]+),z:(-?[\d.]+)[^}]*?dir:(-?[\d.]+)/.exec(html);
 if(!lot)throw Error('Car lot data changed: update tools/smoke.mjs');
 fs.writeFileSync('.work/smoke-placis.html',career.replace('{"version":3,"money":5000}','{"version":3,"money":2040,"beaten":1,"owned":["xc60","e91"]}').replace(/'priekule\.resume','[^']*'/,()=>`'priekule.resume','[${lot.slice(1).map(Number).join()}]'`));
+// Work: the car stands at the depot in Priekule.
+{let near=0;const ways=/x:(5454\.1,z:687\.8|546\.4,z:3639\.5|-3253\.3,z:2920\.3|-4824\.9,z:-5997\.1)/g,job=career.replace(ways,()=>{near++;return 'x:481.5,z:-479.6'}).replace(/(name:"iztur[^"]*",pay:)1\b/,(s,a)=>{near++;return a+'100'}).replace('"money":5000}','"money":900,"story":2}').replace(/'priekule\.resume','[^']*'/,"'priekule.resume','[532.4,-447.8,-1.012]'");
+if(near!==5)throw Error('Depots changed: update tools/smoke.mjs');
+fs.writeFileSync('.work/smoke-darbs.html',job);}
 // The same at the turbo workshop, for the straight pipe of the Golf.
 const turbo=/id:"turbo"[^}]*?x:(-?[\d.]+),z:(-?[\d.]+)[^}]*?dir:(-?[\d.]+)/.exec(html);
 if(!turbo)throw Error('Workshop data changed: update tools/smoke.mjs');

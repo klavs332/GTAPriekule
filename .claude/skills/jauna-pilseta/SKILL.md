@@ -67,6 +67,7 @@ Ja avota trūkst, atzīmē, ko aizvietoji vai nevarēji izmērīt. Pirms pievien
 4. Vietu nosaki pēc teritorijas. Aizstāj vecos divu pilsētu pieņēmumus visur, kur jaunā teritorija tos maina. Pārbaudi `src/game.js`, `src/map.js`, `src/compare.js` un `src/town.js`. Pievieno M kartes startu uz ceļa, adreses ar vietas nosaukumu un meklēšanu bez diakritiskām zīmēm. Vienādas adreses dažādās vietās nedrīkst cita citu aizstāt.
 5. Pārbaudi vietas saišu, kopīgās spēles un ierakstīto braucienu robežas failos `src/place-report.js`, `server/server.mjs`, `src/ghost.js`. Saglabā nederīgu koordinātu noraidīšanu. Apraksti piekļuvi un startu `docs/pilseta.md`.
 6. Izvēlies raksturīgākās ēkas un detaļas. Piemēram, stacijai salīdzini abus spārnus, jumtus, skursteņus, ieeju un uzrakstu. Individuālu modeli reģistrē `src/landmarks.js` pēc `src/vainode-station.js` parauga. Izslēdz dublējošo standarta modeli un saglabā sadursmes.
+7. Pieliec pilsētai kravu bāzi: rindu `towns` sarakstā failā `src/deliveries.js` (taisns, asfaltēts ceļš) un tās id testā `race_spots`.
 
 ## 5. Salīdzini īsto vietu un spēli
 
