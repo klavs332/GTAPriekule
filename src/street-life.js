@@ -364,6 +364,7 @@ export function streetLife(scene,town){
   if(board)wallSpot(b,'board',1.3,{long:.75,deep:.6,height:1.1,clear,within:9},spot);
  }
 
+ for(const grid of [lamps,walls,tall,roads,homes])grid.clear();
  return (x,z)=>{
   for(const k of kinds)k.update(x,z);
   for(const area of cables)area.mesh.visible=span2(area.x,area.z,x,z)<(far+WIDE*.6)**2;

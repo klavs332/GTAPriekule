@@ -477,7 +477,7 @@ function meadow(scene,town,material){
   }
   for(const o of trees.get(id)||[]){
    const {tree}=o,R=dice(Math.round(o.x*911+o.z*353));R();
-   const m=tree.matrix.elements,crown=Math.min(5,Math.hypot(m[0],m[2])*.42),birch=tree.type===4||tree.type===5||tree.type===14;
+   const m=tree.matrix?.elements||tree.packed,at=tree.matrix?0:tree.at,crown=Math.min(5,Math.hypot(m[at],m[at+2])*.42),birch=tree.type===4||tree.type===5||tree.type===14;
    // A few single leaves and twigs under every tree, thinner outwards and most of them to one side, where
    // the wind left them. Each tile has two dozen leaves with grass between them, so no heap has an outline.
    if(R()<.85){
