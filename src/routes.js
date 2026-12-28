@@ -1,6 +1,7 @@
 // Race routes on the real streets. Only the corner points are chosen by hand; the
 // way between them is searched on the road map. The last leg runs past the finish,
 // so that everyone has room to brake.
+import {yardLanes,yardGate} from './station-yard.js';
 import {town,blocked,closest,surface} from './town.js';
 import {route as oval,trials,tracks,gonka} from './ligo.js';
 import {circuit,launch,firstLap,CLAY} from './vecpils.js';
@@ -181,16 +182,23 @@ function lay(plan,list){
 /** The paved streets as junctions and bends {p:[x,z],to:[[the next one,cost,width],…]}, for whoever finds his own way, see leader.js. */
 export const streets=graph();
 let every=null,open=null,lost=null; // every road, those that are among them, and the last two stretches between which there was no way
-/** Over the asphalt in front of the old station, from the gravel lane behind it to Raiņa iela, both ways along it. Only for wayTo(): it is no road, so no race goes here. */
-const yard=[[[424.3,-454.73],[438.5,-468]],[[438.5,-468],[443.09,-494.79]],[[438.5,-468],[453.18,-490.14]]];
+/** Every road for wayTo(), with the yard of the old station: its lanes meet the gravel lane behind the building and Raiņa iela. */
 function everyRoad(){
  const all=graph(true,true),at=p=>{const k=key(p);if(!all.has(k))all.set(k,{p,to:[]});return all.get(k)};
- for(const [p,q] of yard){const a=at(p),b=at(q),cost=1.6*Math.hypot(p[0]-q[0],p[1]-q[1]);a.to.push([b,cost,5]);b.to.push([a,cost,5])}
+ const join=(p,q)=>{const a=at(p),b=at(q),cost=1.6*Math.hypot(p[0]-q[0],p[1]-q[1]);a.to.push([b,cost,5]);b.to.push([a,cost,5])};
+ for(const {p} of yardLanes){
+  for(let i=1;i<p.length;i++)join(p[i-1],p[i]);
+  if(p.length===2){ // out to the street, and along it both ways
+   const q=closest(...p[1],true,r=>r.name==='Raiņa iela'),out=[q.x,q.z];
+   join(p[1],out);join(out,q.s.a);join(out,q.s.b);
+  }
+ }
+ join(yardGate,yardLanes[0].p[0]);
  return all;
 }
 /** The way by road from one place to another, on any road there is: points [x,z], or null. For the map. */
 export function wayTo(from,to){
- every??=everyRoad();open??=new Set(town.roads.filter(r=>r.w>=2&&every.has(key(r.p[0]))));
+ every??=everyRoad();open??=new Set([...town.roads,...yardLanes].filter(r=>r.w>=2&&every.has(key(r.p[0]))));
  const known=r=>open.has(r),snap=(p,out)=>{
   const q=closest(p.x,p.z,true,known);if(!q.s)return null;
   const n={p:[q.x,q.z],to:[],s:q.s},ends=[every.get(key(q.s.a)),every.get(key(q.s.b))].filter(Boolean);
