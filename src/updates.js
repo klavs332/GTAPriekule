@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.477',date:'28.12.2026.',title:'Automāts driftojot laikus ieslēdz augstāku pārnesumu',changes:[
+  ['Automāts driftam',
+   'Driftojot uz asfalta, automāts laikus un ātri ieslēdz nākamo pārnesumu',
+   'Aizmugures piedziņas mašīnas slīd ilgāk, arī ar mazāk zirgspēkiem']
+ ],numbers:[['BMW E46 no 75 km/h','4,9 s','9,8 s'],['E36 no 54 km/h','4,6 s','9,8 s']],
+ tip:'ieslēdz automātu, ieej slīdē, turi gāzi un pretī stūrē ar īsiem piesitieniem.'},
  {version:'0.476',date:'28.12.2026.',title:'Uz klaviatūras riteņi paliek tur, kur spēlētājs tos pagriezis',changes:[
   ['Riteņi paliek tur, kur tu tos pagriez',
    'Uz klaviatūras un pults spēle slīdē vairs neiztaisno riteņus, kamēr turi taustiņu',
