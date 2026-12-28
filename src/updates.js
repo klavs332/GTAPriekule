@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.482',date:'28.12.2026.',title:'Datorā spēle vairs neapstājas pie pirmā dīķa un Vecpilī',changes:[
+  ['Datorā mazāk garu sastingumu',
+   'Spēle vairs neapstājas, kad pirmoreiz piebrauc pie dīķa vai strauta',
+   'Tas pats Vecpils trasē: viss, kas tur vajadzīgs, ir gatavs jau ielādē']
+ ],numbers:[['Cik reižu spēle braucot gaida ūdeni un Vecpili','2','0']]},
  {version:'0.481',date:'28.12.2026.',title:'Datorā īsāki sastingumi, kad pārlūks tīra atmiņu',changes:[
   ['Īsāki sastingumi datorā',
    'Spēle pārlūka atmiņā tur mazāk sīku objektu, tāpēc brīži, kad pārlūks tīra atmiņu un attēls apstājas, ir īsāki',
