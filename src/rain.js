@@ -343,8 +343,9 @@ function splashes(scene){
   for(;debt>=1;debt--){
    const k=last*7,o=(still+last)*3,l=(still+last)*4,far=Math.random(),fine=Math.random()<.22,out=side*(.5+v*(.08+.24*far)),along=car.speed*(.18+.3*Math.random()),back=(Math.random()-.5)*.5;last=(last+1)%WATER;
    pos[o]=x+f*back-g*side*.12;pos[o+1]=y;pos[o+2]=z+g*back+f*side*.12;
-   flung[k]=f*along-g*out;flung[k+1]=Math.min(5.2,.5+v*(.05+.17*Math.random()));flung[k+2]=g*along+f*out;
-   flung[k+3]=0;flung[k+4]=fine?.5+.4*Math.random():1.3;flung[k+5]=(fine?.34:.16+.20*Math.random())*Math.min(1.5,.6+v*.035);flung[k+6]=fine?Math.min(.13,.04+v*.004):Math.min(.85,.35+v*.03);
+   flung[k]=f*along-g*out;flung[k+1]=Math.min(2.7,.35+v*(.03+.09*Math.random())); // knee-high at the most: tyres push it aside, not up
+   flung[k+2]=g*along+f*out;
+   flung[k+3]=0;flung[k+4]=fine?.5+.4*Math.random():1.3;flung[k+5]=(fine?.34:.16+.20*Math.random())*Math.min(1.1,.6+v*.02);flung[k+6]=fine?Math.min(.13,.04+v*.004):Math.min(.85,.35+v*.03);
    look[l]=0;look[l+2]=0;look[l+3]=fine?1.25:2+Math.random()*.99;flying=true;
   }
  }
@@ -365,7 +366,7 @@ function splashes(scene){
     continue;
    }
    V.array[o]=flung[k];V.array[o+1]=flung[k+1];V.array[o+2]=flung[k+2];
-   look[l]=flung[k+5]*(1+1.6*t);look[l+1]=t;look[l+2]=flung[k+6]*Math.min(1,.3+t*8)*(1-t*t);flying=true;
+   look[l]=flung[k+5]*(1+1.1*t);look[l+1]=t;look[l+2]=flung[k+6]*Math.min(1,.3+t*8)*(1-t*t);flying=true;
   }
  }
  const NEAR=pick(0,0,900,plus?2000:1400),wade=WADES?wading(splash):null,through=[],mine={id:'me',car:null,size:null,mine:true,waves:true},theirs=Array.from({length:3},()=>({id:0,car:null,size:null,mine:false,waves:false}));
