@@ -40,7 +40,7 @@ import {xbox} from './xbox.js';
 import {ios17} from './graphics-choice.js';
 import {basicRenderer,simpleTree} from './basic-renderer.js';
 import {gameContext} from './webgl.js';
-import {basic,level,light,medium,pick,poor,thrifty,rememberSlow,slowWatch,touch,ultra,plus,hd,apple,crisp,clear,climb} from './device.js';
+import {basic,level,light,medium,pick,poor,thrifty,rememberSlow,slowWatch,unevenWatch,touch,ultra,plus,hd,apple,crisp,clear,climb} from './device.js';
 import {haunt,peers} from './peers.js';
 import {everyOutfit} from './outfits.js';
 import {beamHaze} from './beam-haze.js';
@@ -395,6 +395,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let intro=false,distance=8.8,bob=0,slant=0;
  let sway=0;
  const heavy=()=>{if(!hd)rememberSlow();onHeavy()},watch=ultra?slowWatch(heavy,.024):poor&&touch&&!basic?slowWatch(onHeavy):poor||light&&xbox?()=>{}:slowWatch(heavy);
+ const trembles=touch||poor||light&&xbox?()=>{}:unevenWatch(()=>{rememberSlow();onHeavy(true)});
  let spared=false; // the player has asked for fewer pictures, so they do not mean a slow computer
  const timer=plus&&!basicView?gpuSample(renderer.getContext()):null;
  let budget;
@@ -614,7 +615,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   camera.aspect=shape;
   if(Math.abs(speed)>1&&!spared){
    if(poor)watch(real); // even 30 are as good as it gets there, only less than that is worth a word
-   else watch(apple&&quality.capped?1/60:real*half,shows); // an iPhone that saves its battery shows 30, whatever is drawn
+   else{watch(apple&&quality.capped?1/60:real*half,shows);trembles(real,shows)} // an iPhone that saves its battery shows 30, whatever is drawn
   }
   if(Math.abs(speed)>1)climb(real,half===1&&quality.value>.98&&farther.value===1);
   const driving=budget&&real>0&&real<.25&&Math.abs(speed)>1&&!reel&&!inspecting&&!staged;

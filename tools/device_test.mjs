@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {isXbox} from '../src/xbox.js';
 import {cardHelp,graphicsKinds,isIOS17} from '../src/graphics-choice.js';
 import {gameContext,drawsAgain,pictureBack} from '../src/webgl.js';
-import {basicFor,below,builtIn,hdFor,fallAt,newerPhone,onceADay,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,noCard,setAside,oldCard,poorFor,plusFor,slowWatch,wellWatch,strongCard,thriftyFor,ultraFor,weakCard} from '../src/device.js';
+import {basicFor,below,builtIn,hdFor,fallAt,newerPhone,onceADay,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,noCard,setAside,oldCard,poorFor,plusFor,slowWatch,unevenWatch,wellWatch,strongCard,thriftyFor,ultraFor,weakCard} from '../src/device.js';
 const android={touch:true,agent:'Mozilla/5.0 (Linux; Android 10; K) Chrome/140',memory:8,cores:8,now:1e12};
 test('an ordinary Android phone gets the middle level',()=>{
  assert.equal(levelFor(android),'medium');assert.equal(levelFor({...android,memory:4}),'medium');
@@ -48,6 +48,17 @@ test('only a long spell under 27 frames counts as too slow',()=>{
  assert.equal(run(1/20,60),1);assert.equal(run(1/20,15),0);assert.equal(run(1/30,600),0);assert.equal(run(1/60,600),0);
  const known=(dt,hz)=>{let n=0;const w=slowWatch(()=>n++);for(let t=0;t<60;t+=dt)w(dt,hz);return n};
  assert.equal(known(1/40,60),1,'not smooth on a screen of 60');assert.equal(known(1/55,60),0);assert.equal(known(1/30,30),0);assert.equal(known(1/40,0),0)});
+test('a computer with a screen of 60 gets lighter graphics also when every eighth frame is late for minutes',()=>{
+ // Real computer with a Radeon RX Vega 10 and medium graphics: 86 % of the frames took one tick and 13 % two, 326 hitches a minute at 52 frames. The light ones had 1 % and 38.
+ // It was played for two minutes at a time, so `pages` are loaded one after another.
+ const drive=(share,seconds,{hz=60,pages=1,spell=()=>true,keep=null}={})=>{let seed=9,said=0,at=null,time=0,saved=keep||0;const kept={read:()=>saved,write(s){saved=s}};
+  for(let page=0;page<pages;page++){const w=unevenWatch(()=>{said++;at??=time},kept);
+   for(let t=0;t<seconds;){seed=seed*16807%2147483647;const dt=spell(time)&&seed/2147483647<share?1/30:1/60;w(dt,hz);t+=dt;time+=dt}}return {said,at,saved}};
+ const vega=drive(.135,600);assert.equal(vega.said,1);assert.ok(vega.at>110&&vega.at<240,'after '+vega.at);
+ const short=drive(.135,100,{pages:3});assert.equal(short.said,1,'the count goes on after a loading');
+ assert.equal(drive(.135,300,{keep:vega.saved}).said,0,'not said again soon');
+ for(const [why,r] of [['the light ones',drive(.01,1800)],['one in fourteen',drive(.07,1800)],['a minute in town',drive(.135,1800,{spell:t=>t%300<60})],
+  ['nobody knows the screen',drive(.135,600,{hz:0})],['a fast screen',drive(.135,600,{hz:144})]])assert.equal(r.said,0,why)});
 test('only a strong graphics card, the settings or the address give ultra',()=>{
  for(const name of ['ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 (0x00002484) Direct3D11 vs_5_0 ps_5_0, D3D11)','ANGLE (AMD, AMD Radeon RX 6800 XT Direct3D11 vs_5_0 ps_5_0, D3D11)','ANGLE (NVIDIA, NVIDIA GeForce GTX 1080 Ti Direct3D11)','NVIDIA GeForce GTX 980, or similar','ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)'])assert(strongCard(name),name);
  for(const name of ['ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11)','ANGLE (NVIDIA, NVIDIA GeForce GTX 750 Ti Direct3D11)','ANGLE (AMD, AMD Radeon RX 550 Direct3D11)','ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)',''])assert(!strongCard(name),name);

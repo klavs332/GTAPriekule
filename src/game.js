@@ -124,7 +124,9 @@ function notify(s,duration=2100,destination){
  },duration);
 }
 /** The graphics have been slow for half a minute. A level the player has chosen stays until they change it. Below “Ātra” is only what nobody gets unasked. */
+let warned=false; // it may first be uneven and later slow as well
 function tooHeavy(){
+ if(warned)return;warned=true;
  if(poor)return tell('Šim telefonam arī grafika “Ātra” ir par smagu. Iestatījumos pie “Grafika” izmēģini “Vienkārša”',5000);
  const lighter=graphicsNames[below(drawn)],what=touch?'telefonam':'datoram';
  tell((touch?phoneChoice:graphicsChoice).value?`Šī grafika ${what} ir par smagu. Iestatījumos pie “Grafika” izvēlies “${lighter}”, un spēle ies gludāk`
@@ -257,7 +259,7 @@ async function run(){
   const step=(part,wait)=>front?.open?front.pace(Math.max(0,part-.4),wait):progress(part,wait);
   $('scene').addEventListener('webglcontextlost',e=>{if(e.target.isConnected)pictureLost()});
   world=await makeWorld($('scene'),preview?.color,step,{reducedMotion:calm,look:kind=>preview||model?{}:looks(kind),
-   onHeavy(){tooHeavy();steady.settle()},onGlass:(speed,windscreen)=>sound?.glass(speed,windscreen)});
+   onHeavy(uneven){tooHeavy();if(uneven!==true)steady.settle()},onGlass:(speed,windscreen)=>sound?.glass(speed,windscreen)});
   sits=car.kind;
   if(!front?.open)return;
   let at=null;try{at=JSON.parse(read('resume'))}catch{}
