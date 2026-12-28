@@ -61,6 +61,8 @@ export {town,H};export {specs} from './specs.js';
 export const streetLengths=streets.metres;
 // Nothing grows on the lots of the workshops.
 town.lowPlants={...lowPlants,rows:lowPlants.rows.filter(([x,z,u,v])=>!lotAt(x,z,1)&&!lotAt(u,v,1)&&!lotAt((x+u)/2,(z+v)/2,1))};
+// The survey took two things on the asphalt in front of the culture house for hedges.
+town.lowPlants.rows=town.lowPlants.rows.filter(([x,z,u,v])=>Math.hypot((x+u)/2+61,(z+v)/2+496)>8);
 // The survey includes the crowns above the low, clipped hedge at No. 7.
 // Keep its measured line, clear the view of the windows above the hedge.
 town.lowPlants.rows=town.lowPlants.rows.map(([x,z,u,v,h,r,...rest])=>
