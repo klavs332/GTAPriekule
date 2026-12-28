@@ -13,7 +13,7 @@ const early=`
 if(location.search==='?xbox&istaba=DRAUGI'){
  sessionStorage.setItem('priekule.uzreiz','1');
 }else if(location.search.includes('xbox')){
- Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 (Windows NT 10.0; Xbox One) Edg/133.0'});
+ Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 (Windows NT 10.0; Xbox One) Edg/133.0 HeadlessChrome'});
 }else if(location.search==='?ios17'){
  Object.defineProperty(navigator,'standalone',{value:true});
 }else{
