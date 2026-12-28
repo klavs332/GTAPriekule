@@ -89,7 +89,7 @@ function hosts(scene){
 
 /** Ring and light column at the errand, Gatis, and smoke from the driver's window. */
 export function markers(scene){
- const glow=(opacity,side=T.DoubleSide)=>new T.MeshBasicMaterial({color:0x24dcc9,transparent:true,opacity,depthWrite:false,side,fog:false});
+ const glow=(opacity,side=T.DoubleSide)=>new T.MeshBasicMaterial({color:0x24dcc9,transparent:true,opacity,depthWrite:false,side,forceSinglePass:true,fog:false});
  const steps=56,ground=new T.BufferGeometry(),pos=new Float32Array((steps+1)*6),index=[];
  for(let i=0;i<steps;i++)index.push(i*2,i*2+1,i*2+2,i*2+2,i*2+1,i*2+3);
  ground.setAttribute('position',new T.BufferAttribute(pos,3));ground.setIndex(index);

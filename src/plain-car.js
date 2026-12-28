@@ -72,7 +72,7 @@ function street({map=null,transparent=false,color=new T.Color(1,1,1),shininess=3
  return m;
 }
 const paintOf=color=>{const m=finish(new T.MeshPhongMaterial({shininess:430,specular:0x303030,side:T.DoubleSide}),'paint');m.color=color;m.defines={NO_SNOW:1};return m};
-const glassOf=()=>{const m=finish(new T.MeshPhongMaterial({color:0x0a0f14,shininess:300,specular:0x777777,side:T.DoubleSide,transparent:true,depthWrite:false}),'glass');m.defines={NO_SNOW:1};return m};
+const glassOf=()=>{const m=finish(new T.MeshPhongMaterial({color:0x0a0f14,shininess:300,specular:0x777777,side:T.DoubleSide,forceSinglePass:true,transparent:true,depthWrite:false}),'glass');m.defines={NO_SNOW:1};return m};
 const tyreOf=(m,uniforms)=>{const t=finish(tuckedIn(new T.MeshPhongMaterial({map:m.map,shininess:m.shininess,specular:m.specular,side:T.DoubleSide}),uniforms),'rubber');t.color=m.color;t.defines={NO_SNOW:1};return t};
 
 /** Red at the tail and silver at the nose, where optics() of the old Audis draws its lamps. */

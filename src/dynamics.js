@@ -252,9 +252,9 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  p.throttle+=clamp(pedal-p.throttle,-dt/(lets?FEATHER.off:.10),dt/.10);
  const felt=lets?Math.max(pedal,p.throttle):pedal; // what the car still gets of it
  const foot=c.braking&&asked&&!poised?asked:!wants&&!input.hand&&speed<.6?.35:0;
- // Sustained hard braking by the player. A pedal tap or a pull on the
- // handbrake keeps the usual response, as do the patrol and race drivers.
- const emergency=p.brake>=.95&&foot>=.75&&u>1.5&&!input.hand&&!input.racing&&!input.patrol&&input.abs!==false; // without ABS the wheels lock and nothing steadies the car
+ // Sustained hard braking, for the player and on asphalt for his opponents alike (`firm`). A pedal tap or a pull on the
+ // handbrake keeps the usual response, as does the patrol.
+ const emergency=p.brake>=.95&&foot>=.75&&u>1.5&&!input.hand&&(!input.racing||input.firm)&&!input.patrol&&input.abs!==false; // without ABS the wheels lock and nothing steadies the car
  p.brake+=clamp(foot-p.brake,-dt/.08,dt/.12);
  // How hard the driver has been asking lately decides when to change gear.
  // Hard round on the throttle for longer than a tap he wants the revs at once, so he changes down without waiting. With a real wheel only in a car with `kick`.
@@ -356,6 +356,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const centre=spec.coupling?.split,ahead=p.aft?0:centre??(spec.drive==='front'?1:0),behind=1-ahead;
  const soft=governed(E.limiter),s=dt/SUB;
  let heading=0,spinning=(ahead*p.wf+behind*p.wr)*W.radius-u;
+ const area=.6*A.area*(1-(c.tow||0));if(c.tow)c.tow=0; // `tow`: the hole in the air behind another car, given anew every step of a race, see racecraft.js
  for(let step=0;step<SUB;step++){
   e.time+=s;
   // --- gearbox: which gear, and is the clutch closed
@@ -575,7 +576,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
 
   // --- the car itself
   const cs=Math.cos(steer),sn=Math.sin(steer),v=length(u,w),i=v>.02?1/v:0;
-  const rolling=A.roll*rolls*m*G*Math.min(1,v),plough=soil?m*v*soilDrag*soil:0,resist=(rolling+.6*A.area*v*v+plough)*i;
+  const rolling=A.roll*rolls*m*G*Math.min(1,v),plough=soil?m*v*soilDrag*soil:0,resist=(rolling+area*v*v+plough)*i;
   // The side in the softer ground is held back and draws the car over to it, see VERGE. On the brakes the tyres of the
   // other side hold more and draw it the opposite way, so then only a little of it is left.
   const drawn=tugs||sink?VERGE.pull*mu0*(rolling*tugs/rolls+m*Math.min(v,VERGE.fast)*A.soil*sink)*u*i*M.track/2*(1-.95*p.brake):0;

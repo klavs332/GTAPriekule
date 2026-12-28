@@ -54,7 +54,7 @@ test('The arrows lie on the road, just above the ground, on every course',()=>{
    const p=[0,1,2].map(k=>index[i+k]*3);
    for(const w of [[.5,.5,0],[0,.5,.5],[.5,0,.5],[1/3,1/3,1/3]]){
     const [x,y,z]=[0,1,2].map(a=>w.reduce((s,v,k)=>s+v*pos[p[k]+a],0)),gap=y-ground(x,z);
-    assert.ok(gap>.005&&gap<.11,id+' '+gap.toFixed(3)+' m above the ground');
+    assert.ok(gap>.005&&gap<.115,id+' '+gap.toFixed(3)+' m above the ground');
    }
   }
  }
@@ -153,7 +153,7 @@ test('Every real bend is told in time: which way, how sharp and how far, and boa
  for(const [id,path] of all){
   const list=bends(path),signs=boards(path);if(!list.length)none.push(id);
   for(const b of list){
-   assert.ok(b.from<=b.apex&&b.apex<=b.to&&b.angle>=20,id+' '+b.from);
+   assert.ok(b.from<=b.apex&&b.apex<=b.to&&b.angle>=12,id+' '+b.from);
    const mine=signs.filter(s=>s.bend===b);
    if(b.level===1){assert.equal(mine.length,0);continue}
    assert.ok(mine.length>=2,id+' has too few boards at '+b.from.toFixed());

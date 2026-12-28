@@ -61,7 +61,7 @@ const bundle=await build({
     export {updates} from './updates.js';
     export {platform} from './install.js';
     export {routes,routeOf} from './routes.js';
-    export {race,races,rivals,bump,warning,racingLine,pushOf,PROUD} from './rivals.js';
+    export {race,races,rivals,bump,warning,racingLine,pushOf,pilot as rivalPilot} from './rivals.js';export {tow,TOW,styles,styleOf} from './racecraft.js';
     export {levels} from './difficulty.js';
     export {contest,score,nearness,cruise,chain} from './drift.js';
     export {fansOf} from './drift-fans.js';
@@ -78,7 +78,7 @@ const {
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,slimMarks,
   streetLengths,props,stopNames,verges,vegetation,raceRings,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,showImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  nightSky,kits,kitsOf,kitOf,specs,move,routes,routeOf,race,races,rivals,bump,warning,racingLine,pushOf,PROUD,levels,contest,score,nearness,cruise,chain,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,nearby,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,roadRows,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth,gps
+  nightSky,kits,kitsOf,kitOf,specs,move,routes,routeOf,race,races,rivals,bump,warning,racingLine,pushOf,rivalPilot,tow,TOW,styles,styleOf,levels,contest,score,nearness,cruise,chain,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,nearby,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,roadRows,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth,gps
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys(),...designs.keys(),kings.canopy,kings.store]);
@@ -2722,8 +2722,7 @@ test('Opponents cut the rounded corners: their line stays on the asphalt, never 
   }
 });
 test('A rival drives by how the player does: far behind he gets engine, grip and calm, far ahead he waits, and beside him he keeps a little of it',()=>{
-  assert.deepEqual([0,-60,-400,20,25,120].map(m=>Math.abs(pushOf(m,1000))),[.25,1,1,0,0,1]);assert.ok(pushOf(-400,1000)>0&&pushOf(400,1000)<0);
-  assert.deepEqual([20,0,-30,-60].map(m=>Math.abs(pushOf(m,1000,PROUD.behind))),[0,0,.5,1],'a boss gets none of it before he is behind');
+  assert.deepEqual([0,-60,-400,20,35,50,120].map(m=>Math.abs(pushOf(m,1000))),[.25,1,1,0,.5,1,1]);assert.ok(pushOf(-400,1000)>0&&pushOf(400,1000)<0);
   assert.equal(pushOf(-400,0),0,'the finish is decided without help');assert.ok(pushOf(400,0)>-1e-9);
   const power=c=>Math.max(...c.spec.engine.torque.map(q=>q[1]));
   // The player is carried along the road at a steady distance from the opponent.
@@ -2733,7 +2732,7 @@ test('A rival drives by how the player does: far behind he gets engine, grip and
     takeHits();return [power(c.car)/from[0],c.car.spec.tyre.grip/from[1],c.pilot.push];
   };
   const near=(a,b)=>a.forEach((v,i)=>assert.ok(Math.abs(v-b[i])<.01,a+' / '+b));
-  for(const level of ['viegli','normali','gruti']){const {chase}=levels[level];near(at('barons',100,level),[1+chase.power*PROUD.share,1+chase.grip*PROUD.share,1]);near(at('diena1',100,level),[1+chase.power,1+chase.grip,1])}
+  for(const level of ['viegli','normali','gruti']){const {chase}=levels[level];for(const id of ['barons','diena1'])near(at(id,100,level),[1+chase.power,1+chase.grip,1])}
   assert.ok(at('barons',-200,'normali')[0]<1);near(at('barons',-200,'gruti').slice(0,2),[1,1]);
   near(at('ligo',100,'normali'),[1,1,0]);restoreObjects();
 });
@@ -2744,14 +2743,43 @@ test('A rival fights for his place: he closes the inside of a bend, dives into i
     for(let i=0;i<9000&&r.state!=='done';i++){
       const k=Math.max(r.route.first,Math.min(r.route.last,c.pilot.index+Math.round(metres/2))),[x,z]=r.route.track[k];
       if(r.state==='run')Object.assign(p,{x,z,dir:r.route.heading(k),speed:c.car.speed});
-      r.step(.01,p);takeHits();if(c.pilot.move){seen.add(c.pilot.move);steps++}
+      r.step(.01,p);takeHits();
+      // Close to the start the other one cannot be that far behind yet.
+      if(c.pilot.move&&c.pilot.index+metres/2>=r.route.first){seen.add(c.pilot.move);steps++}
     }
     return {seen,steps};
   };
-  assert.ok(moves('barons',-12).seen.has('guard'),'he covers the inside with somebody behind him');
+  assert.ok(moves('barons',-8).seen.has('guard'),'he covers the inside with somebody at his bumper');
+  assert.ok(!moves('barons',-20).seen.has('guard'),'from that far nobody gets inside, so he keeps to his line');
   const attack=moves('barons',14).seen;assert.ok(attack.has('dive')||attack.has('cross'),'he attacks whoever is in front of him');
   assert.equal(moves('barons',-200).steps,0,'nobody near, nothing to fight for');assert.equal(moves('ligo',-12).steps,0,'not at Līgo');
   restoreObjects();
+});
+test('On dry asphalt he brakes nearly as late as the car can, beside his line too, and does not spin',()=>{
+  for(const [id,kind,limit] of [['dzirnavas','golf3',109],['kiwi','golf3',156],['komandieris','g63',113.5]]){
+    restoreObjects();const route=routes[id],line=racingLine(route),c={...car,...route.grid(1)[0],speed:0,slip:0,turn:0,steer:0,kind,spec:specs[kind],phys:null};
+    const me=rivalPilot(c,route,{pace:.76,slip:.04,bold:.3},{snow:false,random:()=>.5,at:route.first});let t=0,off=0,spins=0,hardest=0;
+    for(;me.index<route.last&&t<300;t+=.01){const i=me.index,v=c.speed;drive(.01,me.step(.01,1,[],true),undefined,false,c);hardest=Math.max(hardest,(v-c.speed)/.01);
+      const at=(c.x-line.x[i])*line.cx[i]+(c.z-line.z[i])*line.cz[i]+line.off[i];if(Math.max(line.low[i]-at,at-line.high[i])>1.5)off+=.01;if(Math.abs(c.slip)>.6&&c.speed>6)spins+=.01}
+    takeHits();assert.ok(t<limit&&off<3&&spins<.2&&hardest>6,`${id} ${kind}: ${t.toFixed(1)} s, ${off.toFixed(1)} s off, ${spins.toFixed(1)} s sideways, ${hardest.toFixed(1)} m/s2`);
+  }
+  restoreObjects();
+});
+test('In a fight he has two more lines through a bend: one closes the inside, one stays outside and is early on the throttle',()=>{
+  for(const id of ['klavs','anda','izkrit1']){
+    const l=racingLine(routes[id]),{tight,wide}=l.ways;let near=0,far=0;
+    for(const w of [tight,wide])for(let i=0;i<w.off.length;i++)assert.ok(w.off[i]>=l.low[i]-1e-6&&w.off[i]<=l.high[i]+1e-6&&Number.isFinite(w.bend[i]),id+' '+i);
+    for(const {from,side} of l.corners){if((tight.off[from]-l.off[from])*side>.5)near++;if((wide.off[from]-l.off[from])*side<.3)far++}
+    assert.ok(near>=l.corners.length*.5&&far>=l.corners.length*.8,`${id}: ${near} and ${far} of ${l.corners.length}`);
+  }
+});
+test('The hole in the air behind a car is the same for everyone, lasts one step and only takes drag away',()=>{
+  const at=(x,z,speed=30)=>({x,z,dir:0,speed});
+  assert.equal(tow(at(0,0),[]),0);assert.equal(tow(at(0,0),[at(0,20)]),0,'not from behind');assert.equal(tow(at(0,0),[at(3,-8)]),0,'not beside');
+  assert.ok(tow(at(0,0),[at(0,-6)])>tow(at(0,0),[at(0,-20)]));assert.ok(tow(at(0,0),[at(0,-4)])<=TOW.most);assert.equal(tow(at(0,0,3),[at(0,-6)]),0,'not at walking pace');
+  const run=hole=>{const c={...car,x:0,z:0,dir:0,speed:40,slip:0,turn:0,steer:0,kind:'bmw',spec:specs.bmw,phys:null};for(let i=0;i<200;i++){if(hole)c.tow=hole;move(c,.01,{forward:false,back:false,left:0,right:0,hand:false},0,0,specs.bmw,false)}return c};
+  const free=run(0),behind=run(TOW.most);assert.ok(behind.speed>free.speed+.05&&behind.speed<40,behind.speed+' '+free.speed);assert.equal(behind.tow,0);
+  for(const {id} of races)for(const b of rivals(id))assert.ok(styles[styleOf(b.id)]);
 });
 test('Race rules: countdown, checkpoints in order, wrong way, double boss and time limit',()=>{
   // A ghost carried along the route point by point.
@@ -2804,7 +2832,7 @@ test('Knock-out: three laps of one road, the last one over the line is out, and 
   // Those who are out are soon gone from the road.
   assert.ok(r.others().length<=1);
   // Crawling along he is last in the first lap: out when his time is up.
-  let warned;[r,drops,warned]=go(8);assert.deepEqual(drops,[['Tu',1]]);assert.ok(warned<=476&&warned>470,'warned from the middle of the lap: '+warned);assert.deepEqual([r.result.won,r.result.place,r.result.out,r.result.time],[false,4,1,null]);assert.equal(r.others().length,3);
+  let warned;[r,drops,warned]=go(10);assert.deepEqual(drops,[['Tu',1]]);assert.ok(warned<=476&&warned>470,'warned from the middle of the lap: '+warned);assert.deepEqual([r.result.won,r.result.place,r.result.out,r.result.time],[false,4,1,null]);assert.equal(r.others().length,3);
   // Left standing on the grid he has not done a lap.
   [r]=go(0);assert.deepEqual([r.state,r.result.place,r.result.laps],['done',4,0]);
 });

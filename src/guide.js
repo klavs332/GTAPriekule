@@ -10,6 +10,7 @@ import {surface,blocked} from './town.js';
 import {winter} from './season.js';
 import {gripOn} from './dynamics.js';
 import {specs} from './specs.js';
+import {onDam} from './dambja-dam.js';
 const STEP=2,HALF=.75,ACROSS=3;
 /** Metres of road that carry arrows: a little more at speed. */
 export const reach=speed=>150+Math.min(45,Math.abs(speed))*1.9;
@@ -95,6 +96,7 @@ export function trialCourse(track,points,next){
 }
 /** Three points across the road at every metre, for the mesh and for the tests. */
 export const ribbon=path=>whole(ribbonBits(path));
+// The dam of Dambja iela has sharper edges than any other street, there the arrows lie 2 cm higher, or its crest would show through them.
 function* ribbonBits(path){
  const height=roadHeight(),many=path.length*ACROSS,pos=new Float32Array(many*3),along=new Float32Array(many*2),index=new (many>65535?Uint32Array:Uint16Array)(Math.max(0,path.length-1)*(ACROSS-1)*6);let q=0;
  for(let i=0;i<path.length;i++){
@@ -102,7 +104,7 @@ function* ribbonBits(path){
   const [x,z,m]=path[i],[ax,az]=path[Math.max(0,i-1)],[bx,bz]=path[Math.min(path.length-1,i+1)],n=Math.hypot(bx-ax,bz-az)||1,dx=(bx-ax)/n,dz=(bz-az)/n;
   for(let j=0;j<ACROSS;j++){
    const side=j-1,u=x-dz*side*HALF,v=z+dx*side*HALF,k=i*ACROSS+j;
-   pos[k*3]=u;pos[k*3+1]=height(u,v)+.06;pos[k*3+2]=v;along[k*2]=m;along[k*2+1]=side;
+   pos[k*3]=u;pos[k*3+1]=height(u,v)+(onDam(u,v)?.07:.05);pos[k*3+2]=v;along[k*2]=m;along[k*2+1]=side;
    if(i&&j){index[q++]=k-ACROSS-1;index[q++]=k-1;index[q++]=k;index[q++]=k-ACROSS-1;index[q++]=k;index[q++]=k-ACROSS}
   }
  }
@@ -216,7 +218,7 @@ function* bendBits(path){
  for(const {way,a,b,top} of found){
   let sum=0;for(let i=a;i<=b;i++)sum+=turn[i]*(i?Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]):0);
   const angle=Math.abs(sum)*180/Math.PI,radius=1/Math.abs(turn[top]);
-  if(angle<20||radius>55)continue;
+  if(angle<(radius<50?12:20)||radius>62)continue; // past the middle of a roundabout he hardly turns, but brakes he must
   list.push({way,angle,radius,level:radius<22.5&&angle>70?3:radius<34&&angle>30?2:1,a,b,from:path[a][2],apex:path[top][2],to:path[b][2]});
  }
  bendsOf.set(path,list);return list;
@@ -341,7 +343,7 @@ export function laid(route,ms){
 const SLICE=2; // milliseconds a frame for a mesh that is not finished
 export function guide(scene){
  const view={value:new T.Vector2(0,100)},speed={value:0};
- const material=new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-12});
+ const material=new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-12});
  material.defines={GLOW:1};material.customProgramCacheKey=()=>'guide-pace';
  material.onBeforeCompile=s=>{
   s.uniforms.view=view;s.uniforms.speed=speed;

@@ -563,7 +563,7 @@ function safetyScreen(walls){
   geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   geo.setIndex(index);geo.computeVertexNormals();
-  const mesh=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.57,depthWrite:false,side:T.DoubleSide}));
+  const mesh=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.57,depthWrite:false,side:T.DoubleSide,forceSinglePass:true}));
   mesh.receiveShadow=true;
   return mesh;
 }
