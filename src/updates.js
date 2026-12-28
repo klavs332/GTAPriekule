@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.485',date:'28.12.2026.',title:'Pauze stāsta sākumā: auto nosaukums un tīrs ekrāns',changes:[
+  ['Pauze stāsta sākumā',
+   'Pauzes izvēlnē tagad redzams arī Hyundai Getz, ar kuru sākas stāsts']
+ ]},
  {version:'0.484',date:'28.12.2026.',title:'Dators bez videokartes: pamācība, kā to ieslēgt',changes:[
   ['Dators bez videokartes',
    'Ja pārlūks neizmanto videokarti un spēle iet lēni, sākuma lapa tagad pasaka, kur to ieslēgt',
