@@ -567,6 +567,10 @@ blockquote{margin:0 0 16px;padding:2px 0 2px 14px;border-left:3px solid var(--go
 #intro dt,#shop dt,#results dt{color:#d0d0d2}
 #intro dd,#shop dd,#results dd{text-align:right;font-weight:600}
 #shop dl{margin:0 0 16px}
+/* How the camera beside the counter turns. Where there is no such picture, or it never moves by itself, there is nothing to choose. */
+#shop #shopTurn{position:fixed;z-index:2;right:calc(env(safe-area-inset-right,0px) + var(--pad));top:calc(env(safe-area-inset-top,0px) + 14px);display:flex;align-items:center;gap:8px;width:auto;padding:0 14px;background:#1a1716d9;border:1px solid #ffffff24;font:600 15px Bahnschrift,"Segoe UI",sans-serif;white-space:nowrap}
+#shopTurn svg{width:19px;height:19px;color:var(--gold)}
+#overlay:not(.stage) #shopTurn,#shopTurn[hidden]{display:none!important}
 /* In a workshop the panel stands at the side and the camera goes round the car. The street behind takes the finger or the mouse, which turns the car. */
 #overlay.stage:where(:has(#shop:not([hidden]))){justify-content:start;padding-left:calc(env(safe-area-inset-left,0px) + var(--pad));pointer-events:none}
 #overlay.stage>#shop{pointer-events:auto;width:min(500px,46vw);background:var(--mark) 0 0/26px 2px,var(--mark) 0 0/2px 26px,linear-gradient(125deg,#322d2be6,#1d1a19eb 72%)}

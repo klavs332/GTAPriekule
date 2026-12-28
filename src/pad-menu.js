@@ -32,7 +32,8 @@ const arrows={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',
 const written=e=>e instanceof HTMLInputElement&&!['checkbox','radio','range','button','submit'].includes(e.type);
 const box=e=>{const {left,top,right,bottom}=e.getBoundingClientRect();return {left,top,right,bottom}};
 
-/** `host`: {close(), back(): true if the panel went one of its own screens back, open(name), zoom(in)}. */
+/** `host`: {close(), back(): true if the panel went one of its own screens back, open(name), zoom(in),
+ *  turned(pad,dt): true if the right stick turned the car beside the panel and must not scroll}. */
 export function padMenu(host){
  let panel='',page,aim=null,at=null,trail=[],way='',again=0,last=0,list=null,typing=false,fresh=false,since=0;const held=new Set();
  const card=()=>document.getElementById(panel);
@@ -192,7 +193,7 @@ export function padMenu(host){
     if(aiming&&aim&&before===aim)aim.classList.remove('aim');
     else if(aim)aim.classList.add('aim');
     if(aiming)return;
-   }else if(pad.scroll)scroller().scrollTop+=pad.scroll*dt*1100;
+   }else if(!host.turned?.(pad,dt)&&pad.scroll)scroller().scrollTop+=pad.scroll*dt*1100;
 
    if((panel==='settings'||panel==='front')&&(pressed.has('rb')||pressed.has('lb'))){host.tab(pressed.has('rb')?1:-1);point(null);begin()}
    else if(strips[panel]&&(pressed.has('rb')||pressed.has('lb')))turn(strips[panel],pressed.has('rb')?1:-1);

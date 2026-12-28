@@ -597,7 +597,7 @@ async function run(){
  const pad=gamepad(undefined,id=>padBinds.keys(id),touchPanel);let away=false,onPad=false;
  const padBinds=keyBinds({saved:read('pultspogas'),save:text=>save('pultspogas',text),list:padActions,ok:padFree,share:padShare,name:n=>labels(pad.id)[n]||''}),keyList=keySetup(binds,padBinds);
  const pressFor=id=>(onPad?padBinds:binds).label(id);
- const menus=padMenu({close:()=>panel(''),back:()=>paused==='menu'?closePauseDetails():paused==='career'?mode.stepBack():paused==='map'&&map.back(),open:name=>name==='career'?mode.toggle():name==='howto'?mode.guide():panel(name),aimMap:map.aimPad,zoom:closer=>$(closer?'plus':'minus').click(),tab:turnTab});
+ const menus=padMenu({close:()=>panel(''),back:()=>paused==='menu'?closePauseDetails():paused==='career'?mode.stepBack():paused==='map'&&map.back(),open:name=>name==='career'?mode.toggle():name==='howto'?mode.guide():panel(name),aimMap:map.aimPad,turned:turnCar,zoom:closer=>$(closer?'plus':'minus').click(),tab:turnTab});
  // A steering wheel, pedals and a shifter: wheel.js. The gear lever of the player: gearbox.js.
  const rig=wheel({saved:read('sture'),save:text=>save('sture',text)}),box=gearbox({manual:read('karba')==='manuala',save:on=>save('karba',on?'manuala':'automats')});
  const force=ffb({turned:()=>rig.value('steer'),saved:read('speks'),save:text=>save('speks',text),facing:()=>rig.facing,
@@ -757,6 +757,22 @@ async function run(){
    $('overlay').classList.toggle('stage',staged);
    if(!staged)return world.stage(null);
    world.stage(freeSpace(name),name==='shop');if(!was){shot=0;slow=0}resized=true;
+ }
+ // In a workshop the camera goes round the car by itself or, if the player wants that, only by hand: mouse, finger or right stick.
+ // Where the picture stands still anyway there is nothing to choose.
+ const motionless=poor||calm||empty;let byHand=motionless||read('grozisana')==='roka';$('shopTurn').hidden=motionless;
+ function showTurn(){
+   world.byHand(byHand);$('shopTurn').lastChild.textContent=byHand?'Kamera: ar roku':'Kamera: automātiski';
+   $('shopTurn').title=byHand?'Kamera stāv. Velc auto ar peli vai pirkstu, vai groza labā svira':'Kamera pati riņķo ap auto';
+   $('shopTurn').setAttribute('aria-label','Kameras grozīšana: '+(byHand?'ar roku':'automātiski'));
+ }
+ showTurn();$('shopTurn').onclick=()=>{byHand=!byHand;save('grozisana',byHand?'roka':'pati');showTurn()};
+ /** The right stick in a workshop. Left alone by itself, up and down still scroll the list. */
+ function turnCar(pad,dt){
+   if(!staged||paused!=='shop')return false;
+   const x=pad.lookX,y=byHand?pad.lookY:0;
+   if(x||y){world.orbitBy(x*dt*2.4,y*dt*1.1);resized=true}
+   return byHand;
  }
  // In a workshop the car can be turned by hand, also where the picture otherwise stands still.
  $('scene').addEventListener('pointermove',e=>{if(staged&&e.buttons)resized=true});$('scene').addEventListener('wheel',()=>{if(staged)resized=true},{passive:true});
