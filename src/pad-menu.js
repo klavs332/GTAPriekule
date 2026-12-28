@@ -6,6 +6,8 @@ const first={intro:'#introGo',studs:'.gold',carPick:'[aria-pressed=true]',named:
 // What LB and RB turn over in the other panels: a row of buttons with the chosen one pressed. On the screen of a boss that is
 // the blacklist behind it, so they lead to the next boss. The settings and the start page have their own: host.tab().
 const strips={shop:'#shopTabs:not([hidden])',leaders:'#leaderTracks',career:'#career[data-screen=boss] #blacklist'};
+// The same for LT and RT, one row further in: the parts of the wheels in the paint shop.
+const inner={shop:'#offers .rimTabs'};
 
 /**
  * The best box to go to from `from`, or -1. Boxes are {left,top,right,bottom}. Prefers what lies
@@ -44,16 +46,16 @@ export function padMenu(host){
  function begin(){
   page=card().dataset.screen;
   // The categories of a workshop are one step up: the mark starts at what is for sale, and never at the button that pays.
-  const every=targets(),wares=every.filter(e=>!e.closest('#shopTabs,#shopBuy')),all=wares.some(e=>!e.closest('.head'))?wares:every;
+  const every=targets(),wares=every.filter(e=>!e.closest('#shopTabs,#shopBuy,.rimTabs')),all=wares.some(e=>!e.closest('.head'))?wares:every;
   if(panel==='front'){
    const body=all.filter(e=>e.closest('#startBody')&&!e.matches('.back'));
    return point((page==='play'&&all.find(e=>e.matches('#startGo')))||body.find(e=>e.matches('[aria-pressed=true]'))||body[0]||all.find(e=>e.matches('[aria-selected=true]'))||all[0]);
   }
   point(all.find(e=>e.matches(first[panel]||'[aria-pressed=true]'))||all.find(e=>e.matches('.gold:not(form *)'))||all.find(e=>!e.closest('.head'))||all[0]||null);
  }
- /** One step along the row of this panel, from the last one to the first. */
- function turn(step){
-  const all=[...document.querySelector(strips[panel])?.querySelectorAll('button:enabled')||[]];if(all.length<2)return;
+ /** One step along such a row, from the last one to the first. */
+ function turn(row,step){
+  const all=[...document.querySelector(row)?.querySelectorAll('button:enabled')||[]];if(all.length<2)return;
   hide();all[(all.findIndex(e=>e.matches('[aria-pressed=true]'))+step+all.length)%all.length].click();
   document.activeElement?.blur();begin(); // the row takes the browser's focus, the mark goes to what is under it
  }
@@ -193,7 +195,8 @@ export function padMenu(host){
    }else if(pad.scroll)scroller().scrollTop+=pad.scroll*dt*1100;
 
    if((panel==='settings'||panel==='front')&&(pressed.has('rb')||pressed.has('lb'))){host.tab(pressed.has('rb')?1:-1);point(null);begin()}
-   else if(strips[panel]&&(pressed.has('rb')||pressed.has('lb')))turn(pressed.has('rb')?1:-1);
+   else if(strips[panel]&&(pressed.has('rb')||pressed.has('lb')))turn(strips[panel],pressed.has('rb')?1:-1);
+   else if(inner[panel]&&(pressed.has('rt')||pressed.has('lt')))turn(inner[panel],pressed.has('rt')?1:-1);
    if(pressed.has('a'))choose();
    else if(pressed.has('b'))back();
   }

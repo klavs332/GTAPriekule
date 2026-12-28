@@ -636,7 +636,9 @@ export function careerMode(host){
   }else if(tab==='diski'){
    const rubber=n=>n?'gumija par '+Math.round(Math.abs(n)*12.7)+' mm '+(n>0?'plānāka':'biezāka'):'gumija kā no rūpnīcas';rows.push(['Diski tagad',wheelName(t)]);
    const say=()=>{text.textContent=wheelName(plan)+' · '+rubber(plan.diski)+'. Krāsa un iznesums bez maksas. Komplekts '+euro(WHEELS)+'.'};
-   const tabs=document.createElement('div');tabs.className='rimTabs';box.append(tabs);
+   const tabs=document.createElement('div');tabs.className='rimTabs';
+   const row=document.createElement('div'),end=n=>{const k=document.createElement('kbd');k.className='onpad';k.dataset.pad=n;k.textContent=host.padName(n);return k};
+   row.className='padRow';row.append(end('lt'),tabs,end('rt'));box.append(row);
    const options=[{id:null,name:'Rūpnīcas'},...styles].map(s=>({...s,label:'Dizains: '+s.name}));
    const designs=picks(box,'rimStyles',options,'dizains',(b,o)=>{b.innerHTML=rimIcon(o);b.append(o.name)},()=>say());
    const tint=()=>{
