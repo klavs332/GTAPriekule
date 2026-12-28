@@ -121,9 +121,27 @@ function surface(pic,name,close,eyes=[],folds={value:new T.Vector2()}){
  diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),diffuseColor.rgb,mix(.80,1.,vWet));
  diffuseColor.rgb*=mix(1.,.94+.12*pore(vMapUv*46.),1.-vWet)*mix(1.,mix(1.,.5,smoothstep(.10,.55,normalize(vNormal).y)),vWet);`);
   }
+  if(close&&skin){
+   const vary='varying vec3 vRest,vCornea;\n';
+   s.vertexShader=vary+s.vertexShader.replace('#include <skinnormal_vertex>',`#include <skinnormal_vertex>
+    vRest=position;
+    // The visible centre of each iris sits slightly temporal to its
+    // visual axis. Its shiny dome has a tighter radius than the sclera.
+    if(${eye}){
+     vRest-=vec3(sign(position.x)*.0357,1.7623,.1090);
+    }
+    vCornea=normalMatrix*mat3(skinMatrix)*vRest;`);
+   s.fragmentShader=vary+s.fragmentShader;
+  }
   if(close)s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',(skin?complexion:workwear)+'\n#include <color_fragment>');
-  if(n){chunk(s,'roughnessmap_fragment',()=>`float roughnessFactor=clamp(roughness*(${skin?'1.12-.9':'1.08-.6'}*texture2D(normalMap,vNormalMapUv).b),.22,1.);${close&&skin?'roughnessFactor=mix(.56,.78,roughnessFactor)-.055*blush;':''}${skin?'roughnessFactor=mix(roughnessFactor,.09,vWet);':''}`);
-   chunk(s,'normal_fragment_maps',c=>c.replace(/vec3 mapN = [^;]*;/,`vec3 mapN;mapN.xy=texture2D(normalMap,vNormalMapUv).xy*2.-1.;${skin?'mapN.xy=mapN.xy*(1.-vWet)+(1.-vWet)*(grain(vNormalMapUv)+wrinkle(vec2(vNormalMapUv.x,1.-vNormalMapUv.y),kinoFold));':close?'mapN.xy+=weave(vNormalMapUv)*(1.-hand);':'mapN.xy+=weave(vNormalMapUv);'}mapN.z=sqrt(max(.05,1.-dot(mapN.xy,mapN.xy)));`))}
+  if(n){
+   const detailUV=close?'mix(vNormalMapUv,throat,neck)':'vNormalMapUv';
+   const relief=skin?
+    (close?'mapN.xy*=(1.-.48*cover)*(1.-neck);':'')+
+    `mapN.xy+=grain(${detailUV})+wrinkle(vec2(vNormalMapUv.x,1.-vNormalMapUv.y),kinoFold);mapN.xy*=1.-vWet;`:
+    'mapN.xy+=weave(vNormalMapUv)'+(close?'*(1.-hand)':'')+';';
+   chunk(s,'roughnessmap_fragment',()=>`float roughnessFactor=clamp(roughness*(${skin?'1.12-.9':'1.08-.6'}*texture2D(normalMap,vNormalMapUv).b),.22,1.);${close&&skin?'roughnessFactor=mix(.56+.22*roughnessFactor-.055*blush,.69,neck);':''}${skin?'roughnessFactor=mix(roughnessFactor,.09,vWet);':''}`);
+   chunk(s,'normal_fragment_maps',c=>c.replace(/vec3 mapN = [^;]*;/,`vec3 mapN;mapN.xy=texture2D(normalMap,vNormalMapUv).xy*2.-1.;${relief}mapN.z=sqrt(max(.05,1.-dot(mapN.xy,mapN.xy)));`))}
   if(name!=='opacity')chunk(s,'lights_physical_pars_fragment',c=>c.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert',skin?
    'float bend=dot(geometryNormal,directLight.direction);reflectedLight.directDiffuse+=mix(vec3(dotNL),clamp((bend+vec3(.34,.13,.09))/(1.+vec3(.34,.13,.09)),0.,1.),.75)*directLight.color*BRDF_Lambert':'reflectedLight.directDiffuse += irradiance * BRDF_Lambert'));
  };
@@ -166,7 +184,11 @@ export async function person(id,{shades=true}={}){
   /** Where the eyes look, in radians: + is his left and up. */
   look(x=0,y=0,distance=2.7){
    x=clamp(x,-.6,.6);y=clamp(y,-.42,.36);gaze=y;
-   for(const s of ['Left','Right']){const b=bones[s+'Eye'];b.quaternion.setFromEuler(new T.Euler(-y,Math.atan2(Math.sin(x)*distance-b.position.x,Math.cos(x)*distance),0,'YXZ'))}
+   const reach=distance*Math.cos(y),ahead=reach*Math.cos(x),up=distance*Math.sin(y);
+   for(const s of ['Left','Right']){
+    const b=bones[s+'Eye'],across=reach*Math.sin(x)-b.position.x;
+    b.quaternion.setFromEuler(new T.Euler(-Math.atan2(up,Math.hypot(across,ahead)),Math.atan2(across,ahead),0,'YXZ'));
+   }
    paint();
   },
   dispose(){if(gone)return;gone=true;skeleton.dispose();for(const m of mats)m.dispose();if(--one.users)return;delete cast[id];shapes.head.dispose();shapes.rest.dispose();shapes.hair?.forEach(g=>g.dispose());for(const t of Object.values(pic)){t.dispose();t.image?.close?.()}}

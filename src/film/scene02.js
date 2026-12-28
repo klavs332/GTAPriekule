@@ -29,7 +29,7 @@ export const {clips}=sound,cues=sound.cues.map(late),speech=sound.speech.map(lat
 const PI=Math.PI,v=(x,y,z)=>new T.Vector3(x,y,z);
 export const EYE=v(-.355,1.205,.261);
 const SEAT=v(-3.87,.60,-5.72),DASH=v(-.575,.985,-.665),POCKET=v(-.70,.50,-.12),LAP=v(-.265,.700,-.09),SILL=.875;
-const BONNET=v(-.1,.93,-1.55),ACROSS=v(4.6,1.6,-5.6),CRATE=v(-3.5,.9,-4.4),TOMASS=[-3.72,-2.30];
+const BONNET=v(-.11,1.02,-.59),ACROSS=v(4.6,1.6,-5.6),CRATE=v(-3.5,.9,-4.4),TOMASS=[-3.72,-2.30];
 
 // --- Gatis: the ground under him, and when his soles come down (.06 s after the steps in the sound)
 export const LANDS=[-2,-1,.74,1.00,...sound.approach,4.66,5.02,22.78,...sound.away,24.12,...sound.returning,26.78];
@@ -57,8 +57,15 @@ const gaze=[[0,v(-5.3,.9,-3.6)],[1.20,v(-3.2,1.4,-1)],[2.6,CAMERA],[7.05,DASH],[
 // sides of the head can go through it and would whip the face around in a single frame.
 const aimAt=(t,eye,speed,angles)=>{
  let i=gaze.length-1;while(i&&t<gaze[i][0])i--;
- const at=k=>angles(gaze[k][1]===CAMERA?eye:gaze[k][1]),end=at(i),k=rise(t,gaze[i][0],gaze[i][0]+speed);
- return !i||k===1?end:at(i-1).map((a,j)=>mix(a,end[j],k));
+ const at=k=>angles(gaze[k][1]===CAMERA?eye:gaze[k][1]),end=at(i),elapsed=t-gaze[i][0];
+ if(!i||elapsed>=(speed||.125))return end;
+ const start=at(i-1);
+ if(speed)return start.map((a,j)=>mix(a,end[j],rise(elapsed,0,speed)));
+ // A short saccade, then a smaller correction. Focus follows the turn.
+ const span=Math.hypot(end[0]-start[0],end[1]-start[1]);
+ const duration=.036+.054*Math.min(span,1);
+ const travel=.96*rise(elapsed,0,duration)+.04*rise(elapsed,duration,.125);
+ return start.map((a,j)=>mix(a,end[j],j===2?rise(elapsed,.018,.125):travel));
 };
 
 // --- his hands. Each pose tells the wrist, where the elbow points, the fingers and the palm.
@@ -168,7 +175,11 @@ const over=(h,t,a,b,up)=>{const k=Math.sin(PI*clamp((t-a)/(b-a)));if(k>0)h.at=[h
 // The lids close quickly and take a little longer to lift. He holds the last stare.
 const blinks=[.7,2.55,4.45,7.0,8.4,10.3,11.72,12.8,15.2,16.2,18.12,22.45,23.4];
 const blink=t=>during(t,0,.068,.092,.225);
-const lids=t=>blinks.reduce((k,b)=>Math.max(k,blink(t-b)),0);
+// Short reflex closures on a turn, slower reopening after a held stare.
+const lids=t=>blinks.reduce((k,b,i)=>{
+ const speed=1+.14*Math.sin(i*3.7);
+ return Math.max(k,blink((t-b)*speed));
+},.48*during(t,18.691,18.755,18.763,18.864));
 const MIEN=['smile','press','sneer','browDown','browUp','browInner','squint'],FORCE=[1,.8,.8,.8,1,.5,.8],mienAt=keyed([
  [0,0,.1,0,.2,0,0,.1],[4.8,0,.25,.1,.35,0,0,.25],[5.5,.12,.2,.22,.42,0,0,.35],[7.0,.05,.15,.1,.3,0,0,.25],[7.35,.25,0,.05,0,.45,0,0],[8.4,.35,0,.15,.05,.3,0,.2],[9.6,.05,.4,.05,.35,0,0,.4],[10.3,.45,0,.15,0,.3,0,.2],
  [11.7,.47,0,.05,0,.2,0,.15],[12.6,.72,0,.05,0,.5,0,.4],[13.2,.48,0,.05,0,.12,0,.25],[13.8,.66,0,.06,0,.27,0,.35],[14.5,.46,0,.08,0,.1,0,.3],[15.04,.74,0,.1,0,.74,.38,.16],[15.42,.61,.12,.1,0,.4,.15,.24],
@@ -204,8 +215,9 @@ const UPRIGHT=[-1.62,-.22,1.78],TALK=.5;
 const dart=keyed([[0,0,0],[5.16,0,0],[5.24,.032,0],[6.68,.032,0],[6.76,-.028,-.005],[7.04,0,0],
  [8.52,0,0],[8.6,-.035,-.01],[9.1,0,0],[10.49,0,0],[10.56,.034,0],[11.02,.034,0],[11.10,0,-.045],[11.58,0,-.045],[11.67,0,0],
  [14.9,0,0],[14.98,-.024,0],[15.48,-.024,0],[15.55,0,-.052],[15.86,0,-.052],[15.94,.035,0],
- [16.73,.035,0],[16.8,-.04,.002],[18.06,-.04,.002],[18.13,0,0],[18.85,0,0],[18.92,.034,.005],
- [19.54,.034,.005],[19.63,0,-.074],[19.87,0,-.074],[19.95,-.036,0],[20.76,-.036,0],[20.84,.022,.004],[22.24,.022,.004],[22.33,0,0]]);
+ [16.73,.035,0],[16.79,-.045,.002],[17.31,-.045,.002],[17.36,-.033,-.006],[18.06,-.033,-.006],[18.13,0,0],[18.85,0,0],[18.92,.034,.005],
+ [19.42,.034,.005],[19.49,.004,-.109],[19.78,.004,-.109],[19.85,-.045,0],[20.17,-.045,0],[20.21,-.035,.004],
+ [20.76,-.035,.004],[20.82,.041,.002],[21.32,.041,.002],[21.37,.032,-.006],[22.24,.032,-.006],[22.33,0,0]]);
 function expression(t,s,beat,inhale,flinch){
  const m=mienAt(s),w=Object.fromEntries(MIEN.map((n,i)=>[n,m[i]*FORCE[i]])),accent=Math.max(0,beat);
  const ask=during(s,14.58,14.93,15.27,15.59),scoff=during(s,18.08,18.36,18.53,18.95);
@@ -217,7 +229,8 @@ function expression(t,s,beat,inhale,flinch){
  w.browDownRight=w.browDown+.12*hard;
  w.smileRight=w.smile+.32*grin+.12*ask;
  w.squint+=.10*accent+.16*grin;
- w.blink=lids(s);w.wideEyes=.46*flinch+.24*ask;
+ w.blinkLeft=lids(s);w.blinkRight=lids(s-.008);
+ w.blink=Math.min(w.blinkLeft,w.blinkRight);w.wideEyes=.46*flinch+.24*ask;
  w.jaw=.085*inhale+.06*flinch;w.cheeks=.1*scoff;
  const face=faceOf('gatis',t,w);
  // Leave space for the rounded vowels and the closed lips of m, b and p.
@@ -411,7 +424,7 @@ export function pose(t,stage,seen=view(t)){
    }
   }
   // The eyes reach their target before the neck finishes turning.
-  const [a,b,distance]=aimAt(s,eye,.1,target=>{const [u,w]=man.towards(target);return [clamp(u,-.58,.58),clamp(w,-.4,.4),Math.max(.35,target.distanceTo(man.eyes()))]});
+  const [a,b,distance]=aimAt(s,eye,0,target=>{const [u,w]=man.towards(target);return [clamp(u,-.475,.475),clamp(w,-.365,.355),Math.max(.35,target.distanceTo(man.eyes()))]});
   {const [x,y]=dart(s);actor.look(a+x+.002*drift(s*3,1),b+y+.0015*drift(s*3,2),distance)}
   actor.face(expression(t,s,beatOf,inhale,flinch));
   actor.group.visible=here;

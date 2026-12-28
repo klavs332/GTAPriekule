@@ -94,12 +94,13 @@ export function groom(head,image){
  for(let i=0;i<ix.length;i+=3){
   const a=ix[i],b=ix[i+1],c=ix[i+2];
   A.fromBufferAttribute(position,a);B.fromBufferAttribute(position,b);C.fromBufferAttribute(position,c);
-  if(Math.max(A.y,B.y,C.y)<1.645)continue;
+  if(Math.max(A.y,B.y,C.y)<1.633)continue;
   const area=D.subVectors(B,A).cross(W.subVectors(C,A)).length()*.5;
   // The brow covers only a few square centimetres. Sample this strip
   // separately so even the pale outer tips carry individual hairs.
   const dense=Math.min(A.y,B.y,C.y)<1.800&&Math.max(A.y,B.y,C.y)>1.765&&Math.max(A.z,B.z,C.z)>.091;
-  const density=dense?1410000:226000;
+  const jaw=Math.min(A.y,B.y,C.y)<1.741&&Math.max(A.z,B.z,C.z)>.031;
+  const density=dense?1410000:jaw?515000:226000;
   const count=Math.floor(area*density+rand());
   for(let j=0;j<count;j++){
    const u=Math.sqrt(rand()),v=u*rand(),x=1-u,y=u-v,z=v;
@@ -111,12 +112,27 @@ export function groom(head,image){
    const r=pixels[4*(Math.floor(t*size)*size+Math.floor(s*size))];
    const brow=h>.229&&h<.266&&l<.116&&l>.021&&P.z>.087;
    const hair=h<.22||l>.22&&h<.40&&P.z<.035;
-   const moustache=h>.361&&h<.41&&l<.089;
-   if(!brow){
-    if(dense&&rand()>226000/density)continue;
-    if(r>153||l>.218&&l<.32&&h>.286&&P.z>.003)continue;
-    if(!hair&&!moustache&&(h<.325||l>.215||P.z<.038||h<.425&&l<.064))continue;
+   const moustache=h>.361&&h<.407&&l<.089;
+   const facial=!brow&&!hair;
+   let fullness=1;
+   if(hair){
+    if(density>226000&&rand()>226000/density||r>153||l>.218&&l<.32&&h>.286&&P.z>.003)continue;
     if(rand()<smoothstep(r,85,153))continue;
+   }else if(facial){
+    // Keep roots out of the lip line, nostrils, ears and lower neck.
+    if(h<.307||l>.216||P.z<.035||P.y<1.634||r>181)continue;
+    if(moustache){
+     const edge=.389+.016*smoothstep(l,.01,.081);
+     fullness=smoothstep(h,.361,.371)*(1-smoothstep(h,edge-.005,edge));
+     fullness*=.35+.65*smoothstep(l,0,.007);
+    }else{
+     const edge=.429-.105*smoothstep(l,.061,.18);
+     const patch=(1-smoothstep(l,.013,.046))*smoothstep(h,.421,.437);
+     fullness=Math.max(patch,smoothstep(h,edge-.013,edge+.014))*(1-smoothstep(l,.197,.216));
+     if(h<.421&&l<.073)continue;
+    }
+    fullness*=1-smoothstep(r,93,181);
+    if(rand()>fullness)continue;
    }
    N.set(sample(normal,0),sample(normal,1),sample(normal,2)).normalize();
    const o=hair?scalp:beard;
@@ -143,30 +159,30 @@ export function groom(head,image){
     lift=(.0019+.009*sweep)*(.62+.46*rand()+.17*lock);
     bend=.11*length*lock;
    }else{
-    D.set(side*(moustache?.78:-.27)+.48*(rand()-.5),-1,-.12);
-    length=(moustache?.0037:.006)*(.52+.86*rand());
-    width=.00048*(.62+.84*rand());lift=length*(.19+.34*rand());
-    bend=.0006*(rand()-.5);
+    // The grain follows the jaw towards the chin. Adjacent hairs share
+    // a curl, with short, fine stubble along the transition to bare skin.
+    const chin=smoothstep(h,.417,.476),curl=Math.sin(510*P.x+270*P.y+120*P.z);
+    const sweep=moustache?1.1-.55*smoothstep(l,.02,.08):-.46*smoothstep(l,.02,.13);
+    D.set(side*sweep+.2*curl,-1,-.23+.6*chin);
+    length=(moustache?.0034:.0049+.0045*chin)*(.65+.65*rand())*(.45+.55*fullness);
+    width=.00027*(.68+.72*rand());lift=length*(.23+.24*rand());
+    bend=length*(.09*curl+.16*(rand()-.5));
    }
    D.addScaledVector(N,-D.dot(N)).normalize();
    W.crossVectors(D,N).normalize();
    D.addScaledVector(W,(rand()-.5)*(hair?.28:.49)).normalize();
    W.crossVectors(D,N).normalize().addScaledVector(N,(rand()-.5)*.5);
-   const start=o.p.length/3,shade=.57+1.6*rand()**3,grey=rand()<(hair?.006:brow?.004:.021);
+   const start=o.p.length/3,shade=.57+1.6*rand()**3,grey=rand()<(hair?.006:brow?.004:.013);
    const vertex=(along,up,across,tone)=>{
     tip.copy(P).addScaledVector(D,length*along).addScaledVector(N,up).addScaledVector(W,across*width*.5+4*along*(1-along)*bend);
     o.p.push(tip.x,tip.y,tip.z);o.n.push(N.x,N.y,N.z);
-    const f=tone*shade*(brow?1.56:1);
+    const f=tone*shade*(brow?1.56:facial?1.38:1);
     if(grey)o.c.push(.14*f,.109*f,.084*f);
     else o.c.push(.042*f,.023*f,.014*f);
    };
    vertex(0,-.00009,-1,.49);vertex(0,-.00009,1,.49);
-   if(hair||brow){
-    vertex(.48,lift,-.68,1);vertex(.48,lift,.68,1);vertex(1,lift*.76,0,1.28);
-    o.indices.push(start,start+1,start+2,start+1,start+3,start+2,start+2,start+3,start+4);
-   }else{
-    vertex(1,lift,0,1.28);o.indices.push(start,start+1,start+2);
-   }
+   vertex(.48,lift,-.68,1);vertex(.48,lift,.68,1);vertex(1,lift*.76,0,facial?1.64:1.28);
+   o.indices.push(start,start+1,start+2,start+1,start+3,start+2,start+2,start+3,start+4);
    if(!hair)o.roots.push([a,b,c,x,y,z,start,o.p.length/3]);
   }
  }
@@ -216,8 +232,23 @@ export const complexion=`
  vec2 faceUV=vec2(abs(vMapUv.x-.5),1.-vMapUv.y);
  vec2 orbit=(faceUV-vec2(.068,.27))/vec2(.053,.027);
  float underBrow=exp(-dot(orbit,orbit));
+ // A padded rectangle on the left of the atlas cuts across the neck.
+ // Use the rest pose so colour, pores and the soft shadow stay on the skin.
+ float neck=(1.-vWet)*(1.-smoothstep(1.598,1.644,vRest.y));
+ vec2 throat=vec2(vRest.x+.48*vRest.z,vRest.y-.37*vRest.z);
+ float grainNeck=pore(throat*81.)-.5;
+ float tendon=smoothstep(.008,.020,abs(abs(vRest.x)-(.016+.47*(vRest.y-1.54))));
+ float collar=smoothstep(1.48,1.574,vRest.y);
+ vec3 neckTone=vec3(.525,.292,.20)*(.84+.16*collar+.09*grainNeck+.05*(1.-tendon));
+ diffuseColor.rgb=mix(diffuseColor.rgb,neckTone,neck);
  float beardMask=1.-smoothstep(.055,.185,diffuseColor.r);
- float skinMask=(1.-vWet)*(1.-beardMask)*(1.-smoothstep(.59,.62,faceUV.y));
+ float skinMask=(1.-vWet)*(1.-beardMask)*max(neck,1.-smoothstep(.61,.65,faceUV.y));
+ // Smooth the high-contrast baked stubble under the finer moving hair.
+ float whiskers=smoothstep(.319,.36,faceUV.y)*(1.-smoothstep(.535,.567,faceUV.y))*(1.-smoothstep(.195,.22,faceUV.x));
+ float lip=1.-smoothstep(.012,.022,abs(faceUV.y-.405));
+ whiskers*=1.-lip*(1.-smoothstep(.05,.08,faceUV.x));
+ float cover=whiskers*(1.-smoothstep(.09,.30,diffuseColor.r));
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.062,.034,.022),.51*cover);
  // Keep a soft shadow at the roots even below the size of a single hair.
  float along=clamp((faceUV.x-.021)/.095,0.,1.),tail=smoothstep(.53,1.,along);
  float arch=.246+.029*(along-.44)*(along-.44)+.003*tail+.0008*sign(vMapUv.x-.5);
@@ -237,26 +268,30 @@ export const portraitLight=`
  float hot=smoothstep(.24,1.25,outgoingLight.r);
  outgoingLight*=mix(vec3(1.),vec3(.94-.33*hot,.98-.09*hot,1.04+.08*hot),skinMask);
  outgoingLight+=skinMask*vec3(.023,.018,.016)*(1.-round);
- outgoingLight*=1.-.22*beardMask;
+ outgoingLight*=1.-.18*beardMask;
+ outgoingLight+=cover*vec3(.008,.005,.003);
+ outgoingLight*=1.-neck*(.10+.22*smoothstep(1.545,1.632,vRest.y));
  outgoingLight*=1.-.30*brows;
  if(vWet>.5){
-  vec2 q=(vec2(vMapUv.x,1.-vMapUv.y)-vec2(.258,.9325))/vec2(.019,.0195);
+  // The atlas is mirrored inconsistently. Construct each iris relative to
+  // its pivot, then reflect the lights off the moving sphere in view space.
+  vec2 q=vRest.xy/.00645;
   float r=length(q),aa=max(.015,fwidth(r)),angle=atan(q.y,q.x);
-  float fibre=.57+.14*sin(43.*angle+2.*sin(7.*angle)+r*7.)+.13*sin(91.*angle-r*5.);
-  float ring=1.-smoothstep(.77,1.02,r);
-  vec3 iris=mix(vec3(.009,.007,.006),mix(vec3(.14,.099,.048),vec3(.05,.074,.068),smoothstep(.35,.76,r)),ring*fibre);
-  iris*=.065+.935*smoothstep(.37-aa,.4+aa,r);
-  float shade=.34+.66*smoothstep(-.48,.42,q.y);
-  vec3 sclera=vec3(.195,.161,.147)*(1.-.62*smoothstep(.98,2.1,r));
-  vec3 eye=mix(iris,sclera,smoothstep(.94-aa,1.08+aa,r))*shade*(.85+.22*round);
-  vec3 reflected=reflect(-V,N);
-  float glint=dot(reflected,normalize(vec3(.41,.44,.8)));
-  float window=dot(reflected,normalize(vec3(-.39,.24,.89)));
-  eye+=vec3(1.,.88,.63)*smoothstep(.986,1.,glint)*.82;
-  eye+=vec3(.46,.69,1.)*(.25*smoothstep(.975,.999,window)+.045*smoothstep(.05,.42,reflected.y));
-  // The convex cornea has a tighter highlight than the eye mesh underneath.
-  vec2 spot=q-vec2(.31,-.105)+.26*(N.xy-V.xy);
-  eye+=vec3(1.35,1.45,1.6)*(1.-smoothstep(.05,.138+.35*aa,length(spot)));
+  float detail=1.-smoothstep(.10,.29,aa);
+  float fibre=.65+detail*(.12*sin(43.*angle+2.*sin(7.*angle)+r*7.)+.1*sin(91.*angle-r*5.));
+  float ring=1.-smoothstep(.78,1.02,r);
+  vec3 iris=mix(vec3(.012,.009,.008),mix(vec3(.16,.102,.049),vec3(.049,.082,.073),smoothstep(.36,.8,r)),ring*fibre);
+  iris*=.04+.96*smoothstep(.39-aa,.42+aa,r);
+  vec3 cornea=normalize(vCornea);
+  float visible=smoothstep(.02,.84,dot(cornea,V));
+  float shade=.34+.66*smoothstep(-.28,.21,V.y-cornea.y);
+  vec3 sclera=mix(vec3(.183,.153,.132),vec3(.081,.059,.052),smoothstep(1.,2.15,r));
+  vec3 eye=mix(iris,sclera,smoothstep(.96-aa,1.03+aa,r))*shade*(.69+.31*visible);
+  vec3 reflected=reflect(-V,cornea);
+  float glint=dot(reflected,normalize(vec3(.38,.16,.91)));
+  float window=dot(reflected,normalize(vec3(-.43,.19,.88)));
+  eye+=visible*(vec3(1.6,1.52,1.39)*smoothstep(.98,.999,glint)+vec3(.65,.78,1.)*.32*smoothstep(.973,1.,window));
+  eye+=visible*vec3(.026,.036,.048)*smoothstep(.03,.38,reflected.y);
   outgoingLight=eye;
  }
 `;
