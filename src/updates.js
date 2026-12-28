@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.522',date:'28.12.2026.',title:'Vespa piekļuve trešajam kontam',changes:[
+  ['Vespa vēl vienam kontam',
+   'Ar privāto Vespu tagad var braukt trīs izvēlēti konti']
+ ]},
  {version:'0.521',date:'28.12.2026.',title:'Grants ceļš un koka tilts starp Baznīcas ielu un Pumpura ielu',changes:[
   ['Tilts uz Pumpura ielu',
    'No Baznīcas ielas gala uz Pumpura ielu tagad ved grants ceļš, 5 m plats',
