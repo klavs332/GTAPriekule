@@ -166,7 +166,7 @@ export function cardFamily(name){
 export const browserOf=agent=>[[/iPhone|iPad|CriOS|FxiOS/,'iOS'],[/Edg/,'Edge'],[/OPR\//,'Opera'],[/SamsungBrowser/,'Samsung'],[/Firefox\//,'Firefox'],[/Chrome\//,'Chrome'],[/Safari\//,'Safari']].find(([like])=>like.test(agent||''))?.[1]||'cits';
 export function hitchSums(folder,{clock=()=>Date.now()}={}){
   const file=folder&&path.join(folder,'ravieni.json'),rows=new Map();let timer=null;
-  const day=()=>new Date(clock()).toISOString().slice(0,10),keyOf=r=>[r.diena,r.versija,r.grafika,r.telefons,r.ziema,r.parluks].join('|');
+  const day=()=>new Date(clock()).toISOString().slice(0,10),keyOf=r=>[r.diena,r.versija,r.grafika,r.telefons,r.ziema,r.parluks,...r.dalas?['dalas']:[]].join('|');
   if(file)try{for(const r of JSON.parse(fs.readFileSync(file,'utf8')).rows)rows.set(keyOf(r),{...r,c:new Map(r.c),p:new Map(r.p),k:new Map(r.k)})}
   catch(e){if(e.code!=='ENOENT'){console.error('Rāvienu skaitītāju nevar nolasīt: '+e.message);rows.clear()}}
   const show=()=>[...rows.values()].map(r=>({...r,c:[...r.c],p:[...r.p],k:[...r.k]}));
@@ -193,7 +193,7 @@ export function hitchSums(folder,{clock=()=>Date.now()}={}){
       // The game's own milliseconds, and the picture when it was sent, in per cent: how sharp, how far one sees, whether every second frame is left out,
       // and in newer versions whether the device itself shows only 30 and whether the player has chosen that.
       const {j=0,b=[]}=m,told=Array.isArray(b)&&(b.length===3||b.length===5);if(!whole(j,ms*2)||!Array.isArray(b)||b.length&&!told||!b.every(v=>whole(v,100)))return false;
-      const row={diena:day(),versija:m.versija,grafika:m.grafika,telefons:!!m.telefons,ziema:!!m.ziema,parluks:browserOf(agent),lapas:0,s:0,n:0,h:Array(HITCH.columns).fill(0),c:new Map(),p:new Map(),k:new Map()},key=keyOf(row);
+      const row={diena:day(),versija:m.versija,grafika:m.grafika,...m.dalas===true&&{dalas:true},telefons:!!m.telefons,ziema:!!m.ziema,parluks:browserOf(agent),lapas:0,s:0,n:0,h:Array(HITCH.columns).fill(0),c:new Map(),p:new Map(),k:new Map()},key=keyOf(row);
       const old=rows.get(key)||row;
       old.lapas++;old.s=Math.round((old.s+s)*10)/10;old.n+=n;h.forEach((v,i)=>{old.h[i]+=v});
       for(const [name,...sums] of c)add(old.c,name,HITCH.names,sums,true);

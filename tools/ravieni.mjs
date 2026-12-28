@@ -41,7 +41,7 @@ export function report(rows,{least=600}={}){
     return {map,show(sort){const list=[...map].map(([k,l])=>[k,total(l)]).sort(sort).slice(0,most);say('\n'+title+':');say(table(['',...HEAD,'braukts'],list.map(([k,t])=>[k+(t.s<least?' (maz datu)':''),...brief(t),long(t.s)])))}};
   };
   say(`${days[0]} līdz ${days.at(-1)}: braukts ${long(all.s)}, ziņojumi: ${all.lapas}. FPS ${brief(all)[0]}, rāvieni ${brief(all)[1]} minūtē, tajos zudis ${brief(all)[2]} laika.`);
-  group('Ierīce un grafika',r=>(r.telefons?'telefons, ':'dators, ')+(levelName[r.grafika]||r.grafika)).show((a,b)=>b[1].zuda-a[1].zuda);
+  group('Ierīce un grafika',r=>(r.telefons?'telefons, ':'dators, ')+(levelName[r.grafika]||r.grafika)+(r.dalas?' (pielāgota)':'')).show((a,b)=>b[1].zuda-a[1].zuda);
   group('Pārlūks',r=>r.parluks).show((a,b)=>b[1].zuda-a[1].zuda);
   group('Versija, jaunākā pirmā',r=>version(r.versija)).show((a,b)=>newer(b[0],a[0]));
   for(const phone of [false,true]){
