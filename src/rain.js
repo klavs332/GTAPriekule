@@ -341,9 +341,9 @@ function splashes(scene){
   debt=Math.min(24*RATE,debt+pace*RATE*deep*(rear?.3:1)*Math.min(700,v*v+v*2));
   const f=Math.sin(car.dir),g=-Math.cos(car.dir),y=debt>=1?ground(x,z)+.04:0;
   for(;debt>=1;debt--){
-   const k=last*7,o=(still+last)*3,l=(still+last)*4,far=Math.random(),fine=Math.random()<.22,out=side*(.5+v*(.08+.24*far)),along=car.speed*(.18+.3*Math.random()),back=(Math.random()-.5)*.5;last=(last+1)%WATER;
+   const k=last*7,o=(still+last)*3,l=(still+last)*4,far=Math.random(),fine=Math.random()<.22,out=side*(.3+v*(.05+.13*far)),along=car.speed*(.18+.3*Math.random()),back=(Math.random()-.5)*.5;last=(last+1)%WATER;
    pos[o]=x+f*back-g*side*.12;pos[o+1]=y;pos[o+2]=z+g*back+f*side*.12;
-   flung[k]=f*along-g*out;flung[k+1]=Math.min(2.7,.35+v*(.03+.09*Math.random())); // knee-high at the most: tyres push it aside, not up
+   flung[k]=f*along-g*out;flung[k+1]=Math.min(2.3,.35+v*(.02+.0716*Math.random())); // .27 m at the most: tyres push it aside, not up
    flung[k+2]=g*along+f*out;
    flung[k+3]=0;flung[k+4]=fine?.5+.4*Math.random():1.3;flung[k+5]=(fine?.34:.16+.20*Math.random())*Math.min(1.1,.6+v*.02);flung[k+6]=fine?Math.min(.13,.04+v*.004):Math.min(.85,.35+v*.03);
    look[l]=0;look[l+2]=0;look[l+3]=fine?1.25:2+Math.random()*.99;flying=true;
