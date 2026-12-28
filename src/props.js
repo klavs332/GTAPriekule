@@ -19,6 +19,7 @@ import { cornerAt } from './corners.js';
 import { pavedAt } from './paving.js';
 import { inside } from './town.js';
 import { aizputes } from './aizputes.js';
+import { beforeFactory, drawSlabs, lampAcross } from './aizputes-7.js';
 import { baznicas } from './baznicas.js';
 import {flagRow,flutter} from './karogi.js';
 import { streetSite } from './street-site.js';
@@ -514,6 +515,7 @@ export function props(scene,town,compact=false) {
   const stop=busSigns({box,signpost,sign,reserve});
   baznicas({box,beam,obstacle,reserve,vec});
   aizputes({site,box,beam,obstacle,vec,stop});
+  drawSlabs({box,H,CONCRETE});
   centreStops({site,stop,beam});
   gateStops({site,stop,beam});
   gravelStops({site,stop,beam});
@@ -773,11 +775,12 @@ export function props(scene,town,compact=false) {
       side=road.name==='Baznīcas iela'||road.one?1:-side;
       const spot=behindPaving(x,z,dx,dz,side,road.w*.5+1.27);
       if(!spot)return;
-      const {X,Z}=spot;side=spot.side;
+      let {X,Z}=spot,to=side=spot.side;
+      if(road.name==='Aizputes iela'&&beforeFactory(X,Z)){[X,Z]=lampAcross;to=-side}
       if(road.name==='Aizputes iela'&&Z> -849&&Z< -824&&X>x)return;
       if(!free(X,Z,.79)||!reserve(X,Z,10))return;
       const y=H(X,Z),h=major?7.4:5.7,yaw=Math.atan2(dx,dz);
-      const endX=X-dz*side*1.53,endZ=Z+dx*side*1.53;
+      const endX=X-dz*to*1.53,endZ=Z+dx*to*1.53;
       const lamp={kind:'lamp',x:X,z:Z,radius:.113,height:h+.082,head:[endX,y+h-.13,endZ]};
       obstacle(lamp,vec(X,y,Z),()=>{
         steelLamp(X,y,Z,h,(endX-X)/1.53,(endZ-Z)/1.53);
