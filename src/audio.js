@@ -1,5 +1,4 @@
 import {asset} from './stream.js';
-import {plash} from './puddle-sound.js';
 import {roadSpecs as specs} from './specs.js';
 import {banging} from './bang.js';
 import {idle} from './idle.js';
@@ -574,13 +573,6 @@ export class Sound {
       const hz = rand(170, 420);
       tone(ctx, this.bus, t + .9 + i * .09 + rand(0, .06), rand(.05, .11), rand(.04, .11), [hz, hz * rand(1.4, 1.9)]);
     }
-  }
-
-  /** The wheels run into a puddle at `v` m/s: how deep it is, 0..1, and how many metres of it lie ahead. Duller from the driver's seat. */
-  puddle(v, {deep, long}, inside = false) {
-    const ctx = this.ctx;
-    if (!ctx || this.muted || this.paused || ctx.state !== 'running') return;
-    plash(ctx, this.events, ctx.currentTime + .005, v, deep, long, inside);
   }
 
   /** One drag on a cigarette, or a swallow of beer. */
