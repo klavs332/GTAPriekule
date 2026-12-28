@@ -1020,7 +1020,7 @@ async function run(){
  /** `code`: the room where the others come together who race along, see `tour` in together.js. */
  function winterRace(id,code=''){
    const {x,z,dir}=mode.returnTo||car;
-   try{sessionStorage.setItem(TRIP,JSON.stringify({id,code,room:net.room,snow:winter,shoes:mode.shoes,at:[x,z,dir],morning:december,rain:rainy}))}catch{}
+   try{sessionStorage.setItem(TRIP,JSON.stringify({id,code,room:net.room,snow:winter,shoes:mode.shoes,fight:mode.life.pause,at:[x,z,dir],morning:december,rain:rainy}))}catch{}
    reload(true,code);
  }
  /** He is in the room of such a race together. */
@@ -1618,7 +1618,7 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
  newsPending=!film.active&&hasNews(read,save);
  function opening(){
    if(wayBack&&!story.active&&!film.active&&invited===(wayBack.code||'')){ // the news come with the next loading
-     newsPending=false;if(!invited)return mode.arrive(wayBack.id,wayBack.shoes);
+     newsPending=false;if(!invited)return mode.arrive(wayBack.id,wayBack.shoes,wayBack.fight);
      if(wayBack.shoes)mode.shoe(wayBack.shoes);return enter(invited);
    }
    try{if(!winter&&sessionStorage.getItem(TRIP+'.riepas'))tell('Ziemenes noņemtas, atkal vasaras riepas',4200);sessionStorage.removeItem(TRIP+'.riepas')}catch{}

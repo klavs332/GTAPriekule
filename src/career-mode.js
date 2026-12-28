@@ -15,7 +15,8 @@ import {badge} from './police-badge.js';
 import {damageCount,treesDown} from './impacts.js';
 import {HG,shops,nearShop,lotAt as placeAt} from './places.js';
 import {PACKED_ICE,iceWidth} from './gramzda-ice.js';
-import {routes,storyRoute,ligoRoute,vecpilsRoute,iceRoute} from './routes.js';
+import {CLAY} from './vecpils.js';
+import {routes,storyRoute,masterRoutes,vecpilsRoute,iceRoute} from './routes.js';
 import {raceCourse,prepare as arrows,laid} from './guide.js';
 import {zone,grade,startZone,startGrade} from './drag.js';
 import {letGo} from './dynamics.js';
@@ -119,7 +120,7 @@ export function careerMode(host){
   const e=p.event,r=e.together?null:route(e),head=document.createElement('div'),words=document.createElement('div'),b=document.createElement('b'),small=document.createElement('small'),dl=document.createElement('dl');
   head.className='raceHead';head.innerHTML=signSVG(p.kind,{shut:p.shut,chosen:!p.shut,night:p.night,won:p.won});
   b.textContent=e.name;small.textContent=r?typeName(e)+' · '+r.name:'Ar citiem spēlētājiem, visi startē reizē';words.append(b,small);head.append(words);
-  for(const [k,v] of [...!r?[...e.type==='gonka'?[['Trase',ligoRoute.name],['Apļi','5, vienā Džokers']]:[['Trase','izvēlies pats']],['Brauc','2 līdz 8']]:[e.type==='drifts'?['Laiks',r.time+' s']:r.free?['Trase','nav']:['Garums',(r.laps?r.laps+' × ':'')+host.metres(r.length/(r.laps||1))],['Balva',p.pay]],...(e.ps?[['Auto',nameOf(racerOf(e.id).kind)+', '+e.ps+' ZS']]:[]),...(p.night?[['Kad','tikai naktī']]:[]),...(seasonal(e)?[['Kad','ziemā, spēle pārslēdzas pati']]:[]),['Līdz startam',host.metres(Math.hypot(p.x-car.x,p.z-car.z))]]){const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=k;d.textContent=v;dl.append(t,d)}
+  for(const [k,v] of [...!r?[...e.type==='gonka'?[['Trase','Autotrase “Līgo”'],['Apļi','5, vienā Džokers']]:[['Trase','izvēlies pats']],['Brauc','2 līdz 8']]:[e.type==='drifts'?['Laiks',r.time+' s']:r.free?['Trase','nav']:['Garums',(r.laps?r.laps+' × ':'')+host.metres(r.length/(r.laps||1))],['Balva',p.pay]],...(e.ps?[['Auto',nameOf(racerOf(e.id).kind)+', '+e.ps+' ZS']]:[]),...(p.night?[['Kad','tikai naktī']]:[]),...(seasonal(e)?[['Kad','ziemā, spēle pārslēdzas pati']]:[]),['Līdz startam',host.metres(Math.hypot(p.x-car.x,p.z-car.z))]]){const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=k;d.textContent=v;dl.append(t,d)}
   box.replaceChildren(head,dl);
   if(p.shut){const t=document.createElement('p');t.textContent=shutBy(e);box.append(t);return}
   const button=(text,act,gold)=>{const x=document.createElement('button');x.textContent=text;x.classList.toggle('gold',!!gold);x.onclick=act;box.append(x)};
@@ -172,7 +173,7 @@ export function careerMode(host){
  }
 
  // --- races
- const route=e=>e.story?storyRoute:e.type==='drifts'?trackOf(e.id):e.id===vecpilsRoute.id?vecpilsRoute:e.id===ligoRoute.id?ligoRoute:e.winter?iceRoute:arenas[e.id]||routes[e.route||e.id],points=n=>n.toLocaleString('lv')+' p.',result=(e,n)=>byPoints(e)?points(n):clock(n);
+ const route=e=>e.story?storyRoute:e.type==='drifts'?trackOf(e.id):masterRoutes[e.id]?masterRoutes[e.id]:e.id===vecpilsRoute.id?vecpilsRoute:e.winter?iceRoute:arenas[e.id]||routes[e.route||e.id],points=n=>n.toLocaleString('lv')+' p.',result=(e,n)=>byPoints(e)?points(n):clock(n);
  /** Under which race the ghost of this course is kept: two races on the same road share it. */
  const trace=e=>e.trace||e.id,past=e=>' · pēc '+({Drags:'draga',Drifts:'drifta','Apļi':'apļiem',Radari:'radariem',Duelis:'dueļa'}[typeName(e)]||'sprinta');
  /** In the middle of the races of a boss going on is the golden button, and leaving says what it is. */
@@ -251,11 +252,11 @@ export function careerMode(host){
   $('introGet').textContent=live?boss.wins?'Tavs jaunais auto: '+nameOf(boss.wins):lot?'Atveras '+placeOf(lot).name.replace(/^A/,'a'):'Tava būs '+rank(boss)+'. vieta '+(boss.town?'Vaiņodes ':'')+'melnajā sarakstā':boss?boss.name+' jau ir pārspēts':'Ja zaudē, bet finišē: '+euro(e.lost);
   $('introPay').textContent=euro(live?all.reduce((sum,x)=>sum+(s.wins[x.id]?x.again:x.prize),0):again?e.again:e.prize);
   facts('introFacts',[...foes.flatMap(x=>[...(x.fit?[['Pretinieka auto',x.fit]]:[]),...(!drift&&x.shod?.radzes?[['Pretinieka riepas','radžotas ziemas riepas']]:!drift&&x.shod?.riepas?[['Pretinieka riepas','sliki']]:[])]),
-   ...(drift?[['Laiks',r.time+' sekundes'],['Punkti',r.walls.length?'jo tuvāk sienai, jo vairāk, līdz ×4':'par leņķi, ātrumu un drifta garumu'],...(r.town?[['Finišs','ielas galā, tad punkti ir gala']]:[]),['Jāpārspēj',points(most)]]:r.free?[['Brauc','divreiz pa '+DUEL.time/60+' min, ceļu izvēlas līderis'],['1. brauciens','kuru izlozē, tas ved un krāj punktus'],['2. brauciens','ved otrs un šos punktus dedzina'],['Kurš uzvar','otrs, ja sadedzina visus, citādi pirmais'],['Uzvar uzreiz','par '+DUEL.far+' m priekšā vai '+DUEL.hold+' s pēc apdzīšanas']]:[...(r.ground===PACKED_ICE?[...seasonal(e)?[['Gadalaiks','ziema, spēle pārslēdzas pati']]:[],['Apļi',r.laps+' × '+r.length/r.laps+' m'],['Trase',iceWidth+' m plata, malās kupenas'],['Saķere ar radzēm',percent(tyres.radzes.snow[PACKED_ICE]-1)]]:r.loose?[['Apļi',r.laps+(r===vecpilsRoute?', māla segums':', viss pa granti')]]:r.laps?[['Apļi',r.laps+', katrs '+r.length/r.laps+' m'],...e.type!=='izkrisana'?[]:[['Noteikums','katrā aplī izkrīt tas, kurš līniju šķērso pēdējais'],['Kurš uzvar','kas pēc '+r.laps+' apļiem paliek vienīgais']]]:[])]),...(isDrag(e)?[['Starts','turi rokasbremzi, atlaid pie zaļā'],['Apgriezieni','pirms starta ar gāzi turi zaļajā zonā'],['Pārnesumi','slēdz augšup zaļajā zonā ('+(onPad()?'RB':coarse?'poga ekrānā':'Q')+')'],['Noteikums','paliec labajā joslā']]:[]),...(s.best[e.id]?[[byPoints(e)?'Tavs rekords':'Tavs labākais laiks',result(e,s.best[e.id])]]:[]),]);
+   ...(drift?[['Laiks',r.time+' sekundes'],['Punkti',r.walls.length?'jo tuvāk sienai, jo vairāk, līdz ×4':'par leņķi, ātrumu un drifta garumu'],...(r.town?[['Finišs','ielas galā, tad punkti ir gala']]:[]),['Jāpārspēj',points(most)]]:r.free?[['Brauc','divreiz pa '+DUEL.time/60+' min, ceļu izvēlas līderis'],['1. brauciens','kuru izlozē, tas ved un krāj punktus'],['2. brauciens','ved otrs un šos punktus dedzina'],['Kurš uzvar','otrs, ja sadedzina visus, citādi pirmais'],['Uzvar uzreiz','par '+DUEL.far+' m priekšā vai '+DUEL.hold+' s pēc apdzīšanas']]:[...(r.ground===PACKED_ICE?[...seasonal(e)?[['Gadalaiks','ziema, spēle pārslēdzas pati']]:[],['Apļi',r.laps+' × '+r.length/r.laps+' m'],['Trase',iceWidth+' m plata, malās kupenas'],['Saķere ar radzēm',percent(tyres.radzes.snow[PACKED_ICE]-1)]]:r.loose?[['Apļi',r.laps+(r.ground===CLAY?', māla segums':', viss pa granti')]]:r.laps?[['Apļi',r.laps+', katrs '+r.length/r.laps+' m'],...e.type!=='izkrisana'?[]:[['Noteikums','katrā aplī izkrīt tas, kurš līniju šķērso pēdējais'],['Kurš uzvar','kas pēc '+r.laps+' apļiem paliek vienīgais']]]:[])]),...(isDrag(e)?[['Starts','turi rokasbremzi, atlaid pie zaļā'],['Apgriezieni','pirms starta ar gāzi turi zaļajā zonā'],['Pārnesumi','slēdz augšup zaļajā zonā ('+(onPad()?'RB':coarse?'poga ekrānā':'Q')+')'],['Noteikums','paliec labajā joslā']]:[]),...(s.best[e.id]?[[byPoints(e)?'Tavs rekords':'Tavs labākais laiks',result(e,s.best[e.id])]]:[]),]);
   $('introFacts').hidden=!$('introFacts').children.length;$('introBack').textContent=boss&&life.fight===boss?'Pārtraukt cīņu':'Atpakaļ';
   $('introWait').hidden=dark;$('introGo').hidden=!dark;
   $('ghostChoice').hidden=drift||!!r.free||!own()||!ghost.has(trace(e),car.kind,winter,r.length);$('ghostOn').checked=ghost.on;
-  $('introCar').hidden=!e.winter||life.cars.length<2;$('introAll').hidden=!e.winter||!host.crowd();$('introMore').hidden=$('introCar').hidden&&$('introAll').hidden;
+  $('introCar').hidden=!e.winter||life.cars.length<2;$('introAll').hidden=!e.winter||!!boss||!host.crowd();$('introMore').hidden=$('introCar').hidden&&$('introAll').hidden;
   if(seasonal(e))gridCars=[];else getReady(e); // the others are built after the change to winter
   panel('intro');const [g]=drift?r.grid():[],c=$('introMap'),box=c.parentElement;c.height=Math.round(840*Math.min(1,box.clientHeight/box.clientWidth||.476));map.sketch(c,r.p,g&&[g.x,g.z],true,r.free?r.start.dir:null);
  }
@@ -1135,7 +1136,7 @@ export function careerMode(host){
   told:id=>id==='asas-riepas'||id==='hg'?false:id in REELS?ladder.findIndex(x=>x.id===REELS[id])<s.beaten:s.story>=2,
   prepare,rescue,fit,together,
   /** The page has been loaded anew in winter for this race: straight to the grid. */
-  arrive(id,how){const e=events.find(e=>e.id===id);if(how)shoe(how);if(e&&!seasonal(e)){show(e);$('introGo').click()}},goHome,
+  arrive(id,how,fight){const e=events.concat(ladder.flatMap(rounds)).find(e=>e.id===id);life.resume(fight);if(how)shoe(how);if(e&&!seasonal(e)){show(e);$('introGo').click()}},goHome,
   /** The card of a race, when nobody else came along to it. */
   offer(id){const e=events.find(e=>e.id===id);if(e)show(e)},
   /** The question about the tyres for a race together, and what he has answered. */

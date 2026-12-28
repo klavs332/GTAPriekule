@@ -13,7 +13,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import {spawn} from 'node:child_process';
-const GOAL={arvids2:1,ligonis2:.98,gatis2:.975,barons2:.97,ralfs2:.97,skaidrite2:.97,komandieris2:.97},SNOW={arvids:1.04,arvids2:1.08,eduards:1.04,anda:1.03,gatis2:1.04,barons2:1.03}; // SNOW: upgrades help little on snow, so there he gives some away. Mārtiņš meets somebody new on bare tyres, for whom studs are still too dear
+const GOAL={arvids2:1,gatis2:.975,barons2:.97,ralfs2:.97,skaidrite2:.97,komandieris2:.97},SNOW={arvids:1.04,arvids2:1.08,eduards:1.04,anda:1.03,gatis2:1.04,barons2:1.03}; // SNOW: upgrades help little on snow, so there he gives some away. Mārtiņš meets somebody new on bare tyres, for whom studs are still too dear
 const one={turbo:true,sprauslas:true},two={hibrids:true,lielsprauslas:true,stage2:37};
 const AIM={arvids:['golf3',{},1.03,1.05],velta:['golf3',{...one,ecu:12},1.04,1.07],eduards:['bora',{...one,ecu:10},1.01,1.04],anda:['golf',{...one,ecu:10},1,1.02],eriks:['e91',{ecu:10},1.01],tomass:['e91',{ecu:10},1,1.04],
  gatis:['e46t',two,1.005],klavs:['s4',{...one,ecu:15},.985],barons:['s4',{...one,ecu:15},.985],

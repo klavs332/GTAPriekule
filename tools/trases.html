@@ -960,13 +960,14 @@ const BOSSES=[
   {id:'lideris-e',m:'lideris',as:'Duelis',n:'Līdera duelis 2',game:3,say:'Sākums Aizputes ielā. Trases nav, ceļu izvēlas līderis.'}],fight:[
   {id:'eriks-1',m:'aplis',as:'Apļi',n:'Melns un balts',laps:4,game:{via:[[-31.15,138.24],[-174.72,-229.51],[40.42,152.36],[-191.9,106.15]],skip:12,len:1550,gates:[172,344,516,688,870,1034,1134,1230,1260,1378]},say:'Vaiņodes, Aizputes un Dambja iela, arī pāri slūžām. Viss asfalts.'},
   {id:'eriks-2',m:'aplis',as:'Apļi',n:'Plati un šauri',laps:3,game:{via:[[-120.4,-700.46],[608.82,-563.66],[-275.51,-915.58],[-394.81,-674.69],[36.41,-626.16]],skip:64,len:2582,gates:[184,368,554,660,738,922,1106,1292,1476,1656,1770,1844,1926,2028,2102,2196,2230,2398,2468]},say:'Raiņa, Parka, Galvenā, Liepājas un Paplakas iela.'}]},
- {id:'ligo',name:'E.Z',likes:'Grants, tikai Līgo trasē',need:3,races:[
-  {id:'ligo1',m:'ligo',as:'Apļi',n:'Līgo pamataplis',laps:3,joker:0,game:0},
-  {id:'ligo2',m:'ligo',as:'Apļi',n:'Līgo ar Džokeru',laps:3,joker:1,game:0},
-  {id:'ligo3',m:'ligo',as:'Izkrišana',n:'Līgo izkrišana',laps:3,joker:0,game:0},
-  {id:'ligo4',m:'ligo',as:'Pret laiku',n:'Līgo pret laiku',laps:1,joker:0,game:0}],fight:[
-  {id:'ez-1',m:'ligo',as:'Apļi',n:'Līgo, 3 apļi',laps:3,joker:0,game:0},
-  {id:'ez-2',m:'ligo',as:'Apļi',n:'Līgo ar Džokeru, 5 apļi',laps:5,joker:1,game:0}]},
+ {id:'ligo',place:4,name:'E.Z',likes:'Grants',need:3,races:[
+  {id:'grants1',m:'sprints',as:'Sprints',n:'Grants sprints',game:{via:[[2500,-1928.57],[1652.97,-843.18],[832.72,-2035.6],[1401.8,-3665.45]],skip:12,len:5512},say:'Dārza, Brīvības, Ganību un Ķieģeļu iela, pārējais lauku grants.'},
+  {id:'garnizons',m:'aplis',as:'Apļi',n:'Līgo-Garnizons',laps:2,game:{via:[[2010.89,-1209.01],[731.8,-402.25],[1652.97,-843.18],[1870.67,-1358.29]],skip:76,len:3802},say:'Dārza, Brīvības, Skolas, Zāļu, Rīta un Raiņa iela.'},
+  {id:'grants2',m:'sprints',as:'Sprints',n:'Grants sprints 2',game:{via:[[-2610.12,-354.33],[-1498.28,-2061.26],[-609.72,-3455.08],[-557.84,-3642.35]],skip:4,len:4618},say:'Lauku ceļi uz rietumiem un ziemeļiem no pilsētas, viss pa granti.'},
+  {id:'mineralu',m:'izkrisana',as:'Izkrišana',n:'Minerāļu grants',laps:3,game:{via:[[506.05,-223.99],[740.83,-228.89],[695.58,-175.65]],skip:76,len:636,gates:[34,74,114,150,192,240,278,318,362,394,426,464,496,528,562,602]},say:'Baznīcas iela un šaurs grants celiņš.'}],fight:[
+  {id:'ez-1',m:'ligo',as:'Apļi',n:'Vecpils autokross',track:'vecpils',laps:4,joker:0,game:0},
+  {id:'ez-2',m:'ligo',as:'Apļi',n:'Līgo ar Džokeru',track:'ligo',laps:4,joker:1,game:0},
+  {id:'ez-3',m:'ligo',as:'Apļi, ziemā',n:'Gramzdas ledus aplis',track:'gramzda',laps:4,joker:0,game:0}]},
  {id:'gatis',name:'Gatis',likes:'Sprints',need:4,races:[
   {id:'vainode',m:'sprints',as:'Sprints',n:'Vaiņodes skrējiens',say:'Garš un ātrs, pa Vaiņodes šoseju.'},
   {id:'serviss',m:'sprints',as:'Sprints',n:'Servisa ceļš'},
@@ -997,8 +998,8 @@ const placed=b=>b.place||BOSSES.length-BOSSES.indexOf(b);
 for(const b of BOSSES)for(const r of [...b.races,...b.fight]){r.boss=b;r.last=b.fight.includes(r)}
 /** The mode a race is drawn in: that of the plan, or another that was chosen for it. And what kind of race that makes it. */
 const modeOf=r=>r===cur?mode:MODES[drawn[r.id]?.m]?drawn[r.id].m:r.m,kindOf=r=>modeOf(r)===r.m?r.as:MODES[modeOf(r)].name+(r===cur&&S.night||r!==cur&&drawn[r.id].S.night?', naktī':'');
-/** What was changed in the list of a boss: `off` ids that were taken out, `extra` {id,n,m,last} races that were added, `need` how many must be won and `of` how many that was in the plan. */
-const lists={},plans=new Map(BOSSES.map(b=>[b,{races:b.races,fight:b.fight,need:b.need}])),listOf=b=>lists[b.id]??={off:[],extra:[]};
+/** What was changed in the list of a boss: `off` ids that were taken out, `extra` {id,n,m,last} races that were added, `need` how many must be won, `of` how many that was in the plan and `plan` the races that were in it: once those have changed, the changes no longer fit. */
+const lists={},plans=new Map(BOSSES.map(b=>[b,{races:b.races,fight:b.fight,need:b.need}])),planOf=b=>[...plans.get(b).races,...plans.get(b).fight].map(r=>r.id).join(),listOf=b=>lists[b.id]??={off:[],extra:[],plan:planOf(b)};
 const RACES=BOSSES.flatMap(b=>[...b.races,...b.fight]),raceOf=id=>RACES.find(r=>r.id===id);
 const title=r=>r.boss.name+' · '+(r.last?'cīņa ar bosu · ':'')+(r.extra?'':r.as+' · ')+r.n;
 /** The races of a boss with what was changed. */
@@ -1022,9 +1023,9 @@ function listText(b){
  const l=listOf(b),row=(r,i)=>i+1+'. '+kindOf(r)+' · '+(drawn[r.id]?.name||r.n)+' · '+stands(r)[0]+(r.extra?' · pielikta':''),off=l.off.map(raceOf).filter(Boolean);
  return ['MELNĀ SARAKSTA BOSS',placed(b)+'. '+b.name,'Jāuzvar: '+b.need+' no '+b.races.length,'','Sacīkstes:',...b.races.map(row),'','Cīņa ar bosu:',...b.fight.map(row),...off.length?['','Noņemtās: '+off.map(r=>drawn[r.id]?.name||r.n).join(', ')]:[]].join('\n')}
 /** What a race of the list begins with. When that has changed since something was drawn for it, the drawing is out of date: it goes to `older`, and "Atpakaļ" brings it back. */
-const older={},sign=r=>JSON.stringify([r.m,r.game??r.plan,r.of,r.rev]);
+const older={},sign=r=>JSON.stringify([r.m,r.game??r.plan,r.of,r.rev,...r.track?[r.track,r.laps]:[]]);
 function outdated(r,d){
- if(d.from)return d.from!==sign(r);
+ if(d.from)return d.from!==sign(r);if(r.boss.id==='ligo')return true;
  // Before `from` was kept: Ēriks got other races under the same ids. Whoever has put gates by hand did it on the new ones.
  return r.boss.id==='eriks'&&(d.m!==r.m||!d.S.gates)}
 /** `cur`: the race of the list that is being drawn. `drawn`: what was drawn for each of them, by id, apart from the drawings of the modes. `zero`: how it was before anything was drawn. */
@@ -1045,7 +1046,7 @@ function base(r){
   if(!stands(b)[1])say='Vispirms uzzīmē “'+b.n+'” ('+b.boss.name+'), šī trase to paņems pati. Vari arī zīmēt te atsevišķi.';
   else if(r.rev&&!mirror())say='“'+b.n+'” pretēji salikt nevar, tāpēc te tā ir sākotnējā virzienā. Uzzīmē šo atsevišķi.';
   else say='Ceļš ir no “'+b.n+'” un mainās tai līdzi, kamēr te neko nemaini.'}
- else if(mode==='ligo'){S=blank();S.joker=r.joker;say='Līgo trase jau ir spēlē, te var mainīt apļus un barjeras.'}
+ else if(mode==='ligo'){S=blank();S.joker=r.joker;S.track=r.track||'ligo';say='Autotrase jau ir spēlē, te var mainīt apļus un barjeras.'}
  else if(r.game!==undefined){if(typeof r.game==='number')sample(r.game);else{S=blank();lay(r.game.via,r.game.skip,r.game.len,[],r.game.gates)}say='Šī trase jau ir spēlē.'}
  else{S=blank();if(r.plan?.duel)S.duel=r.plan.duel.slice();else if(r.plan)lay(r.plan.via,r.plan.skip,r.plan.len,[],r.plan.gates)} // drawn already, but not in the game yet
  S.fest=false;S.night=!!r.night;if(r.laps)S.laps=r.laps;return say+(r.more||'')}
@@ -1156,8 +1157,8 @@ function start(d){
   // Until version 4 both kinds of race were one mode: what does not come back to its start is a sprint.
   const a=store.aplis,v=a?.S.via;if(!(o.v>=4)&&a&&!(v?.length>2&&hyp(v[0],v.at(-1))<3)){store.sprints=a;delete store.aplis;if(was==='aplis')was='sprints'}}
  else if(o){store.radari={S:o.S,name:o.name,view:o.view};if(o.v!==2&&o.S.via.length>1){S={...blank(),...o.S};ends();store.radari.S=S}}
- for(const b of BOSSES){const l=o?.lists?.[b.id];if(!l)continue;
-  lists[b.id]={off:(l.off||[]).filter(x=>typeof x==='string'),extra:(l.extra||[]).filter(e=>MODES[e?.m]&&typeof e.id==='string'&&typeof e.n==='string').map(({id,n,m,last})=>({id,n,m,last:!!last})),...l.need>0?{need:l.need,of:l.of}:{}};relist(b);
+ for(const b of BOSSES){const l=o?.lists?.[b.id];if(!l||(l.plan===undefined?b.id==='ligo':l.plan!==planOf(b)))continue; // before `plan` was kept: E.Z has got the races that were drawn for him
+  lists[b.id]={plan:planOf(b),off:(l.off||[]).filter(x=>typeof x==='string'),extra:(l.extra||[]).filter(e=>MODES[e?.m]&&typeof e.id==='string'&&typeof e.n==='string').map(({id,n,m,last})=>({id,n,m,last:!!last})),...l.need>0?{need:l.need,of:l.of}:{}};relist(b);
   if(!b.races.length||!b.fight.length){lists[b.id].off=[];relist(b)}}
  for(const k in o?.older||{})if(raceOf(k)&&o.older[k]?.S)older[k]=o.older[k];
  for(const k in o?.drawn||{}){const r=raceOf(k),d=o.drawn[k];if(!r||!d?.S)continue;d.m??=r.m;if(outdated(r,d))older[k]=d;else drawn[k]=d}

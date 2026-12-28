@@ -8,9 +8,10 @@ import {specs} from './specs.js';
 import {balance} from './balance.js';
 import {built,shod} from './boss-cars.js';
 import {tuned,tyres,peak} from './tuning.js';
-import {routes,ligoRoute,vecpilsRoute,iceRoute} from './routes.js';
+import {routes,masterRoutes,vecpilsRoute,iceRoute} from './routes.js';
 import {audi80r} from './spec-audi80.js';
 import {gripOn} from './dynamics.js';
+import {PACKED_ICE} from './gramzda-ice.js';
 import {winter} from './season.js';
 import {tree,gears,LIGHTS} from './drag.js';
 import {world,massOf,overlap,trade} from './contact.js';
@@ -69,9 +70,9 @@ export const bosses={
  leisis:{name:'Kaimiņš no Lietuvas',kind:'bmw',color:'#e0b21c',pace:.80,slip:.04,bold:.65,night:true,plate:'KAIMIŅŠ'},
  // The master of the Līgo track. His car is what it is, whoever comes. With 430 PS on gravel tyres he would be out of reach for
  // everyone, so he holds back in the bends: a good driver in the Audi of Anda or a Golf with 4Motion can just beat him. On snow he dares
- // `snow` times that. To the drag he brings an ordinary Audi 80, and only its grip on snow is in balance.js.
- ligonis:{name:'E.Z',car:'Audi 80 quattro 2.2 turbo',kind:'audi80r',pace:.43,snow:{bmw:1.1},slip:.03,miss:.22,bold:1,plate:'LĪGO 21',fit:'pieci cilindri · grants riepas',tune:{izputejs:true},
-  drag:{kind:'audi80',car:'Audi 80 quattro',color:'#e4e6e3',fit:null,tune:built.ligonisDrags}},
+ // `snow` times that.
+ ligonis:{name:'E.Z',car:'Audi 80 quattro 2.2 turbo',kind:'audi80r',pace:.43,snow:{bmw:1.1},slip:.03,bold:1,plate:'LĪGO 21',fit:'pieci cilindri · grants riepas',tune:{izputejs:true},
+  ice:{studs:true}}, // what he brings to the ploughed ice
  // Strangers who only come for a drag.
  karlis:{name:'Kārlis no Bunkas',kind:'golf3t',color:'#3c5a8c',pace:.74,slip:.07,miss:.46,bold:.1,plate:'BUNKA'},
  inga:{name:'Inga no Tadaiķiem',kind:'b6',color:'#c9ccd1',pace:.75,slip:.07,miss:.43,bold:.15,night:true,plate:'INGA'},
@@ -126,6 +127,9 @@ const events=[
  {id:'kiwi',route:'kiwi',rivals:['maiznieks','lauksaimnieks','zane']},
  {id:'uguns',route:'uguns',rivals:['lauksaimnieks','vietejais','ivo']},
  {id:'zalu',route:'zalu',rivals:['maiznieks','ivo','zane']},
+ {id:'grants1',route:'grants1',rivals:['vietejais','ilze','ivo']},
+ {id:'garnizons',route:'garnizons',rivals:['maiznieks','lauksaimnieks','zane']},
+ {id:'grants2',route:'grants2',rivals:['lauksaimnieks','maiznieks','ilze']},
  {id:'dzirnavu',route:'dzirnavu',rivals:['maiznieks','vietejais','zane']},
  {id:'komandants',route:'komandants',rivals:['lauksaimnieks','ivo','ilze']},
  {id:'diena1',route:'diena1',rivals:['maiznieks','vietejais','lauksaimnieks']},
@@ -145,7 +149,6 @@ const seconds=[
  {id:'anda2',rivals:['anda'],duel:true},
  {id:'dubults2',route:'dubults2',rivals:['tomass']},
  {id:'eriks2',route:'eriks2',rivals:['eriks']},
- {id:'ligo2',route:'ligo2',rivals:['ligonis'],drag:true},
  {id:'klavs2',rivals:['klavs'],drift:true},
  {id:'gatis2',route:'gatis2',rivals:['gatis'],drag:true},
  {id:'barons2',route:'barons2',rivals:['barons'],drag:true},
@@ -175,17 +178,17 @@ const sliders=[
 /** And the radars, where the sum of the speeds counts. */
 const trapped=[{id:'radars1',route:'radars1',rivals:['ilze','ivo','zane']},{id:'radars2',route:'radars2',rivals:['ilze','ivo','zane']},{id:'radars3',route:'radars3',rivals:['ilze','ivo','zane']},{id:'radars4',route:'radars4',rivals:['ilze','ivo','zane']}];
 /** The knock-out: `out`, the last one of every lap leaves the race. */
-const knockouts=[{id:'izkrit1',route:'izkrit1',rivals:['lauksaimnieks','ilze','maiznieks'],out:true},{id:'lauku',route:'lauku',rivals:['lauksaimnieks','ilze','ivo'],out:true},{id:'parka',route:'parka',rivals:['lauksaimnieks','ilze','maiznieks'],out:true},{id:'uzvaras',route:'uzvaras',rivals:['maiznieks','ivo','zane'],out:true}];
+const knockouts=[{id:'izkrit1',route:'izkrit1',rivals:['lauksaimnieks','ilze','maiznieks'],out:true},{id:'lauku',route:'lauku',rivals:['lauksaimnieks','ilze','ivo'],out:true},{id:'parka',route:'parka',rivals:['lauksaimnieks','ilze','maiznieks'],out:true},{id:'uzvaras',route:'uzvaras',rivals:['maiznieks','ivo','zane'],out:true},{id:'mineralu',route:'mineralu',rivals:['vietejais','ivo','zane'],out:true}];
 /** Follow the leader: no route at all, see leader.js. */
 const duels=[{id:'lideris1',rivals:['zane'],duel:true},{id:'lideris2',rivals:['ivo'],duel:true}];
-events.push(...seconds,...strangers,...trapped,...knockouts,...street,...duels,...sliders,{id:'sakums',rivals:['spainis'],story:true,lead:6},{id:'ligo',rivals:['ligonis'],track:ligoRoute}); // lead: the Golf stands where film/scene02.js needs it
+events.push(...seconds,...strangers,...trapped,...knockouts,...street,...duels,...sliders,{id:'sakums',rivals:['spainis'],story:true,lead:6},...Object.entries(masterRoutes).map(([id,track])=>({id,rivals:['ligonis'],track}))); // lead: the Golf stands where film/scene02.js needs it
 /** The routes of all drags. */
 export const drags=events.filter(e=>e.drag).map(e=>e.route);
 /** Everything that is driven on a route; drift contests and duels have none. */
 export const races=events.filter(e=>!e.drift&&!e.story&&!e.track&&!e.duel);
-/** The courses of everything that is won on the road, for races of the players: all but the drags. A new race of the career is among them by itself. */
-export const circuits=events.filter(e=>!e.drag&&(e.track||e.route)&&(winter||e.track!==iceRoute)).map(e=>e.track||routes[e.route]);
-export const rivals=id=>{const e=events.find(e=>e.id===id);return e.rivals.map(key=>({id:key,...bosses[key],...e.drag&&dragCar(key)}))};
+/** The courses of everything that is won on the road, for races of the players: all but the drags. A new race of the career is among them by itself, and those of E.Z are not: the same tracks are there with their own laps. */
+export const circuits=events.filter(e=>!e.drag&&!masterRoutes[e.id]&&(e.track||e.route)&&(winter||e.track!==iceRoute)).map(e=>e.track||routes[e.route]);
+export const rivals=id=>{const e=events.find(e=>e.id===id);return e.rivals.map(key=>({id:key,...bosses[key],...e.drag&&dragCar(key),...e.track?.ground===PACKED_ICE&&bosses[key].ice}))};
 // The races whose seats the newcomers share with the regulars: all but those of the bosses, of the people beside the road and of the story.
 const mixed=events.filter(e=>!e.story&&!e.home&&e.rivals.every(key=>!bosses[key].tune)),fresh=Object.keys(newcomers);
 /** How many seats of the race `k` go to them: every second time one more. */
@@ -245,7 +248,8 @@ const lent=(b,name,grip,power)=>tune(fit(b.kind,b.tune),name,{torque:power,boost
 export function rivalSpec(who,against='bmw',snow=winter,level){
  const b=known(who,against,snow,false),{id}=b,{power,grip}=levelOf(level);if(b.real)return fitted(b,'rival-'+id,false,grip,snow,power);if(b.equal)return lent(b,'rival-'+id,grip,power);
  const k=share(id,'power',against)*power;
- return tune(bases[b.kind],'rival-'+id,{torque:k,boost:Math.max(1,k),grip});
+ const base=bases[b.kind],car=tune(base,'rival-'+id+(b.studs?'-radzes':''),{torque:k,boost:Math.max(1,k),grip});
+ return b.studs?{...car,tyre:{...car.tyre,on:{snow:tyres.radzes.snow}}}:car;
 }
 /** The same for a drag: his own engine and tyres, other tyres on snow. */
 export function dragSpec(who,against='bmw',snow=winter,row,level){
@@ -711,8 +715,8 @@ const dice=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|se
  */
 export function race({id,route=events.find(e=>e.id===id)?.track||id,again=false,snow=winter,player=null,against=player?.kind||'bmw',seed=Math.random()*1e9|0,level,signal=null,crowd=()=>[],entries=lineup(id,player?.spec||specs[against],{snow})}){
  let road=typeof route==='string'?routes[route]:route;const random=dice(seed),names=entries,{story,drag:pair,lead=0,out:last}=events.find(e=>e.id===id)||{},drag=!!pair,plain=drag||!!story||!!road.loose,fights=!plain,places=road.grid(names.length+1).map((p,k)=>k?{...p,x:p.x+lead*Math.sin(p.dir),z:p.z-lead*Math.cos(p.dir)}:p);
- // On his own track the boss starts first, and the player has to find a way past him.
- if(road===ligoRoute)places.unshift(road.grid(3)[2]);
+ // On his own track E.Z starts first, and the player has to find a way past him.
+ if(road===masterRoutes.ligo2)places.unshift(road.grid(3)[2]);
  const cars=names.map((b,k)=>{
   const car=body(b.kind,drag?dragSpec(b,against,snow,undefined,level):rivalSpec(b,against,snow,level),places[k+1]);
   return {id:b.id,name:b.name,real:b.real,kind:b.kind,color:b.color,plate:b.plate,livery:b.livery,tune:b.tune,car,...follow(car,road,drag?SPRINT:driverOf(b,against,snow,level,again&&!road.loose),{snow,random,at:road.first-Math.floor((k+1)/2)*4,lane:drag?LANE:null,level:plain?null:levelOf(level),style:fights?styleOf(b.id):null,standing:()=>standing(k)}),react:.04+random()*.16,bold:b.bold||0,
@@ -765,7 +769,7 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,again=false,
   get armed(){return !!lights&&s.state!=='done'&&!lights.launched},
   get gate(){const g=s.state==='done'||s.state==='home'?null:road.gates[me.gate];if(!g)return null;
    // At Līgo a real arch stands over the line, and the start is under another.
-   const last=me.gate===road.gates.length-1,open=road===ligoRoute||!!road.joker,line=road.laps>1&&(me.gate+1)%(road.gates.length/road.laps)===0;
+   const last=me.gate===road.gates.length-1,open=!!road.joker,line=road.laps>1&&(me.gate+1)%(road.gates.length/road.laps)===0;
    return {at:[g.x,g.z],dir:g.dir,last,radar:g.radar,kind:last?'finish':line?'lap':'gate',half:g.half,open,start:me.gate||open?null:lineOf(road)}},
   get left(){return road.length-me.metres},
   /** The gate he has driven past beside its flags and has to go back to: {gate,at}, points of the route, or null. */
