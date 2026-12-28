@@ -575,6 +575,8 @@ blockquote{margin:0 0 16px;padding:2px 0 2px 14px;border-left:3px solid var(--go
  #overlay.stage:where(:has(#shop:not([hidden]))){justify-content:center;align-content:end;padding:0 0 calc(env(safe-area-inset-bottom,0px) + 8px)}
  #overlay.stage>#shop{width:min(560px,calc(100vw - 16px));max-height:58dvh}
 }
+/* With a gamepad LB and RB stand at the ends of the row they turn over: src/pad-menu.js. */
+.padRow{display:flex;align-items:center;gap:7px}.padRow>div{flex:1;min-width:0}.padRow>kbd{flex:none;margin:0 0 10px}.padRow:has(>[hidden])>kbd{display:none}
 #shopTabs:not([hidden]){display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:0 0 12px}
 #shopTabs button{min-height:44px;padding:6px 4px;justify-content:center;text-align:center;border:1px solid #ffffff22;font:600 15px Bahnschrift,"Segoe UI",sans-serif}
 #shopTabs [aria-pressed=true]{border-color:var(--gold);background:#ff5f1f20;color:var(--gold)}
@@ -1099,6 +1101,7 @@ body:not([data-tour=map]) #overlay>#map{width:100%;height:100%;border:0;border-r
 #careerCar{margin:6px 0 0;font-size:15px;color:#dcdce0;font-variant-numeric:tabular-nums}
 #career .head button{flex:none;border-radius:4px;background:#1a1716d9;border:1px solid #ffffff24}#career .head #quitRace{width:auto;padding:0 16px;font-weight:600;white-space:nowrap;background:var(--red)}
 #careerSide{grid-area:2/1;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent;padding:4px}
+#career:not([data-screen=boss]) .bossTurn{display:none}.bossTurn{flex:none;font-size:14px;color:#fff;background:#1a1716d9;border:1px solid #ffffff24;border-radius:4px;padding:10px 12px}
 #careerSpace{grid-area:1/2/-1/3;pointer-events:none}
 #careerFoot{grid-area:3/1;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 4px}
 #careerFoot button{display:flex;justify-content:center;gap:10px;min-height:48px;border-radius:4px;font-weight:600;background:#1a1716d9;border:1px solid #ffffff24}#careerFoot button:hover{background:#312d2bf0}#careerFoot svg{color:#ff7a45}
