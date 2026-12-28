@@ -66,7 +66,9 @@ town.lowPlants={...lowPlants,rows:lowPlants.rows.filter(([x,z,u,v])=>!lotAt(x,z,
 // The survey includes the crowns above the low, clipped hedge at No. 7.
 // Keep its measured line, clear the view of the windows above the hedge.
 // A wire fence stands between the two buildings of Aizputes iela 7 instead of the hedge, see aizputes-7.js.
-town.lowPlants.rows=town.lowPlants.rows.filter(([x,z])=>!(x===-206.7&&z===-383.24));
+town.lowPlants.rows=town.lowPlants.rows.filter(([x,z])=>!(x===-206.7&&z===-383.24)
+ // Nor do hedges grow on the square on Tirgoņu iela.
+ &&!(x===343&&z===-664.84||x===339.32&&z===-638.59||x===327.28&&z===-615.41));
 town.lowPlants.rows=town.lowPlants.rows.map(([x,z,u,v,h,r,...rest])=>
   x>=-47&&x<=-6&&z>=-375&&z<=-364?[x,z,u,v,1.09,.49,...rest]:[x,z,u,v,h,r,...rest]);
 // A continuous dark panel fence, previously inferred to be a hedge.
@@ -387,7 +389,8 @@ for(const [x,z,u,v] of [
  if(tree)tree.splice(0,2,u,v);
 }
 // Echoes of the roof edge at Vaiņodes 5, not trees: the lawn there is open.
-const echoes=[[-158.5,101.5],[-166.5,100.5],[-148.5,103.5],[-139.5,105.5],[-181.5,97.5],[-176.5,98.5]];
+// The last two stand on the open asphalt of the square on Tirgoņu iela, where the street view shows no trees.
+const echoes=[[-158.5,101.5],[-166.5,100.5],[-148.5,103.5],[-139.5,105.5],[-181.5,97.5],[-176.5,98.5],[340.5,-639.5],[344.5,-658.5]];
 town.trees=town.trees.filter(([x,z])=>!echoes.some(([u,v])=>u===x&&v===z));
 // Replace only the old canopy returns at the shop front. Keep the order
 // keys so every other tree keeps its original species and orientation.

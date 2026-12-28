@@ -32,6 +32,8 @@ export const visualRoads=town.roads.map(r=>{
   if(r.k!=='footway')return r;
   let p=r.p;
   switch(r.i){
+    // The footpath from the west ends at the edge of the square on Tirgoņu iela.
+    case 798672993:p=p.slice(0,-1);break;
     // Grass on the east bank of Aizputes and south of Galvenā.
     case 754049631:p=p.slice(0,10);break;
     case 627762247:p=p.slice(5);break;
