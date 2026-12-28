@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.526',date:'28.12.2026.',title:'Ēriks ir 5.: savas trases un apļu cīņas',changes:[
+  ['Ēriks ir 5. melnajā sarakstā',
+   'Ērikam tagad ir savas četras sacīkstes: Dzirnavu aplis, Komandantstunda, Uzvaras aplis un Līdera duelis 2. Uzvari jebkuras trīs, un viņš ar tevi brauks',
+   'Pats Ēriks brauc divreiz pa apli: “Melns un balts” un “Plati un šauri”',
+   'Vecā nakts sacīkste “Komandantstunda” tagad saucas “Kluso ielu cilpa”']
+ ]},
  {version:'0.525',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
