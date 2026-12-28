@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.492',date:'28.12.2026.',title:'Telefonā rādi visas četras sākuma ainas arī ar grafiku “Ātra”',changes:[
+  ['Pilns stāsts telefonā',
+   'Pirms sacīkstes ar Gati redzēsi arī ainu “Pie veikala Gaisma”, bet pēc avārijas – “Grāvi”',
+   'Stāsta un darbnīcu ainas vari skatīties arī ar grafiku “Ātra”']
+ ]},
  {version:'0.491',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
