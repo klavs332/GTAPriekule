@@ -61,7 +61,7 @@ export const garage=[
  {id:'golf',name:'VW Golf 4',detail:'Priekšas piedziņa'},
  {id:'zigulis',name:'VAZ-21011 Žigulis',detail:'Dzeltens sedans · 1,3 l benzīns · 75 ZS · aizmugures piedziņa',color:zigulisColor,plate:'VAZ 2101'},
  {id:'twingo',name:'Renault Twingo',detail:'Zils hečbeks · 1,2 l benzīns · 54 ZS',color:twingoColor,plate:'TWINGO'},
- {id:'golf3',name:'VW Golf 3',detail:'Tirkīzzaļš hečbeks · 1.9 TDI',color:'#009478',plate:'GOLF 3'},
+ {id:'golf3',name:'VW Golf 3',detail:'Tirkīzzaļš hečbeks · 1.9 TDI · 90 ZS',color:'#009478',plate:'GOLF 3'},
  {id:'golf3t',name:'VW Golf 3',detail:'Tirkīzzaļš ar pelēkām arkām · 1.9 TDI',color:'#009478',plate:'GOLFS 3'},
  {id:'bora',name:'VW Bora',detail:'Melns sedans · 1.9 TDI · nosēdināts',color:'#0b0c0e',plate:'BORA'},
  {id:'s4',name:'Audi S4 B5 Avant',detail:'Universālis · 2,7 V6 biturbo · quattro',color:s4Body.color,plate:s4Body.plate},

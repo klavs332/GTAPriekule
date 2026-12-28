@@ -78,7 +78,12 @@ export function storyMode(host){
    for(const [tag,text] of [['b',name],['span',facts]]){const e=document.createElement(tag);e.textContent=text;b.append(e)}
    b.onclick=()=>look(kind);return b;
   }));
-  $('firstCar').hidden=false;look(STARTERS[0]);world.show(true);
+  $('firstCar').hidden=false;look(STARTERS[0]);
+ }
+ /** The car stands between the title and the buttons, so that they never cover it, and the camera goes slowly to and fro. */
+ function stand(dt){
+  const top=$('firstCar').firstElementChild.getBoundingClientRect().bottom,foot=$('firstCar').lastElementChild.getBoundingClientRect().top,H=innerHeight;
+  world.stage({x:0,y:1-(top+foot)/H,w:1,h:Math.max(.2,(foot-top)/H)});world.turnStage(dt);
  }
  function look(kind){
   if(!offer||offer.kind===kind)return;
@@ -87,7 +92,7 @@ export function storyMode(host){
  }
  $('firstCarGo').onclick=()=>{
   if(!offer||!mode.life.begin(offer.kind))return;
-  const {told}=offer;offer=null;taken=true;$('firstCar').hidden=true;swap(home());host.chosen(home());end(told);
+  const {told}=offer;offer=null;taken=true;$('firstCar').hidden=true;world.stage(null);swap(home());host.chosen(home());end(told);
  };
  function end(told){
   if(mode.life.choosing&&!taken)return choose(told);
@@ -128,11 +133,11 @@ export function storyMode(host){
    else if(what==='over')end(true);
    if(s?.act===1&&s.scene==='drive'&&!van){van=true;host.tip('van')}
   },
-  paint(){
+  paint(dt){
    if(!s)return;
    if(!filming())$('curtain').style.opacity=s.black.toFixed(2);
    const line=filming()?null:s.line;$('hud').classList.toggle('talking',!!line||s.scene!=='drive');
-   if(offer)return;
+   if(offer)return stand(dt);
    if(unsaid&&sound.ctx)speak();
    if(line!==shown){
     shown=line;$('talk').hidden=!line;

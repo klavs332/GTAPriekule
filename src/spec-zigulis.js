@@ -5,7 +5,7 @@ import {audi80} from './spec-audi80.js';
 // VAZ-21011 "Žigulis", the 2101 with the 1.3: four in line, carburettor, four-speed manual, rear-wheel drive. The factory gave
 // this engine 47 to 51 kW and 92 Nm at 3400 rpm. This one makes 55 kW, on a curve of the same shape, stretched by an estimate.
 // Ratios, final drive, wheelbase, tracks and size are published. Grip, springs, brakes and Cd are estimates. SI units.
-const breath={...audi80.sound.konuss.cone,level:.27,light:.05,top:5200,rise:.95,gulp:[74,24],modes:[[128,2.1,1.1],[262,2.6,1.35],[515,2.9,1],[1050,3,.42]],hiss:[1650,.55]};
+const breath={...audi80.sound.konuss.cone,level:.20,light:.05,top:5200,rise:.95,gulp:[74,24],modes:[[128,2.1,1.1],[262,2.6,1.35],[515,2.9,1],[1050,3,.42]],hiss:[1650,.55]};
 export const zigulis={
  ...e36,id:'zigulis',
  engine:{
@@ -31,6 +31,6 @@ export const zigulis={
   uneven:{force:[1,.80,.94,.76],time:[0,.018,-.008,.013],cycle:.11},
   formants:[[92,1.3,1.05],[172,1.5,1.35],[345,1.8,1.15],[700,2.1,.85],[1650,2.6,.40]],
   clatter:{...getz.sound.clatter,mech:.19},
-  straight:{...getz.sound.straight,level:.49},
-  cone:breath,konuss:{cone:{...breath,level:.46}}}
+  straight:{...getz.sound.straight,level:.54},
+  cone:breath,konuss:{cone:{...breath,level:.60}}}
 };
