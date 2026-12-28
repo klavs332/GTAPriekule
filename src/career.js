@@ -88,7 +88,7 @@ const calendar=[
  {id:'vecpils',type:'aplis',name:'Vecpils autokross',level:'3 apļi pa mālu',away:true,talk:'diena',after:0,prize:450,again:300,lost:50},
  {id:'diena2',name:'Dienvidu izrāviens',level:'Dienā un naktī',talk:'diena',after:2,prize:450,again:300,lost:50},
  {id:'nakts1',night:true,name:'Pusnakts sprints',level:'Nakts · nelegāli',talk:'nakts',after:1,prize:350,again:250,lost:40},
- {id:'nakts2',night:true,name:'Komandantstunda',level:'Nakts · nelegāli',talk:'nakts',after:3,prize:550,again:380,lost:60},
+ {id:'nakts2',night:true,name:'Kluso ielu cilpa',level:'Nakts · nelegāli',talk:'nakts',after:3,prize:550,again:380,lost:60},
  {id:'nakts3',night:true,name:'Pēdējā nakts',level:'Nakts · nelegāli',talk:'nakts',after:7,prize:900,again:600,lost:90},
  {id:'drags1',type:'drags',name:'Durbes izaicinājums',level:'Drags · dienā un naktī',talk:'dragi',after:0,prize:250,again:170,lost:35},
  {id:'drags2',type:'drags',night:true,name:'Brīvības taisne',level:'Drags · nakts · nelegāli',talk:'dragi',after:1,prize:350,again:200,lost:40},
