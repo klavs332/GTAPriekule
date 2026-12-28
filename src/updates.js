@@ -5,6 +5,20 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.475',date:'28.12.2026.',title:'Tūnēta Corvette un citi RWD auto ilgi turas slīdē uz asfalta',changes:[
+  ['Gara slīde uz asfalta',
+   'Tūnēta Corvette otrajā pārnesumā ilgi turas slīdē',
+   'Arī pārējie tūnētie aizmugures piedziņas auto uz asfalta slīd ilgāk',
+   'Automāts slīdē izvēlas pārnesumu, kurā motoram ir spēks']
+ ],numbers:[['Slīde bez pārtraukuma','1,6 s','9,1 s']],
+ tip:'ieej slīdē, īsi pastūrē pretī un turi gāzi. Ja apgriezieni ir griestos, ieslēdz nākamo pārnesumu.'},
+ {version:'0.474',date:'28.12.2026.',title:'Automātiskā kārba pārslēdzas uz leju jau bremzējot',changes:[
+  ['Automātiskā kārba pārslēdzas jau bremzējot',
+   'Bremzējot kārba pati iet uz leju, un motors paliek apgriezienos',
+   'Pēc līkuma auto velk uzreiz, kad nospied gāzi',
+   'Pavisam lēnā gaitā uzreiz ir 1. pārnesums, no jebkura cita']
+ ],numbers:[['Apgriezieni pēc bremzēšanas, vidēji','1700','2700'],['No 45 līdz 75 km/h, vidēji','3,3 s','2,8 s']],
+ tip:'nobremzē pirms līkuma un skaties uz pārnesuma ciparu.'},
  {version:'0.473',date:'28.12.2026.',title:'Pilnpiedziņa uz klaviatūras',changes:[
   ['Pilnpiedziņa uz klaviatūras',
    'Turot pilnu stūri ar gāzi, apgriezieni kāpj un aizmugure nāk ārā',
