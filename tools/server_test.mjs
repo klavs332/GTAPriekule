@@ -625,8 +625,10 @@ test('Every page sees the golden and the green mark that the server gave, and no
 });
 
 test('Private Vespa follows the authenticated account on join and vehicle change',async t=>{
- const email='ride@example.org',owner=createHash('sha256').update(email).digest('hex');
- const instance=createServer({game,data:path.join(dir,'scooter'),owner});
+ const email='ride@example.org',second='also@example.org',third='other@example.org';
+ const key=mail=>createHash('sha256').update(mail).digest('hex');
+ const riders=new Set([key(email),key(second)]),badges=new Map([[key(second),true],[key(third),true]]);
+ const instance=createServer({game,data:path.join(dir,'scooter'),riders,badges});
  await new Promise(ok=>instance.listen(0,'127.0.0.1',ok));
  t.after(()=>instance.stop());
  const at='127.0.0.1:'+instance.address().port,origin='http://'+at;
@@ -635,18 +637,20 @@ test('Private Vespa follows the authenticated account on join and vehicle change
   assert.equal(r.status,200);return r.json();
  };
  const sign=email=>ask({do:'jauns',email,password:'example-pass',mark:'aaaaaaaa',data:{}});
- const {token}=await sign(email.toUpperCase()),other=await sign('other@example.org');
- assert.equal((await ask({do:'vespa',token})).allowed,true);
+ const {token}=await sign(email.toUpperCase()),extra=await sign(second),other=await sign(third);
+ for(const a of [token,extra.token])assert.equal((await ask({do:'vespa',token:a})).allowed,true);
  assert.equal((await ask({do:'vespa',token:other.token})).allowed,false);
  const {ticket}=await ask({do:'zime',token});
- const join=async ticket=>{
+ const join=async (ticket,badge=false)=>{
   const p=player({name:'Tests',room:'RIDE',kind:'vespa',ticket},origin,at);
   const hi=await p.get(is('hi')),self=hi.players.find(q=>q[0]===hi.id);
-  assert.ok(!self[5]);return {p,id:hi.id,kind:self[2]};
+  assert.equal(!!self[5],badge);return {p,id:hi.id,kind:self[2]};
  };
  const rider=await join(ticket);assert.equal(rider.kind,'vespa');
  const guest=await join(ticket);assert.equal(guest.kind,'bmw','ticket is single use');
- const otherPlayer=await join((await ask({do:'zime',token:other.token})).ticket);
+ const also=await join((await ask({do:'zime',token:extra.token})).ticket,true);
+ assert.equal(also.kind,'vespa');
+ const otherPlayer=await join((await ask({do:'zime',token:other.token})).ticket,true);
  assert.equal(otherPlayer.kind,'bmw');
  guest.p.send({t:'car',kind:'vespa'});guest.p.send({t:'car',kind:'golf'});
  assert.equal((await rider.p.get(is('k'))).kind,'golf');
@@ -654,5 +658,6 @@ test('Private Vespa follows the authenticated account on join and vehicle change
   rider.p.send({t:'car',kind});assert.equal((await guest.p.get(m=>m.t==='k'&&m.id===rider.id)).kind,kind);
  }
  await ask({do:'iziet',token});
- await guest.p.get(is('-'),5000);
+ await guest.p.get(m=>m.t==='-'&&m.id===rider.id,5000);
+ assert.equal((await ask({do:'vespa',token:extra.token})).allowed,true);
 });
