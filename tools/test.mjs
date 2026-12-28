@@ -2677,6 +2677,11 @@ test('Race routes run on open paved road and have room for everyone',()=>{
   }
   assert.equal(new Set(Object.values(routes).map(r=>r.p[0].join()+r.p.at(-1).join())).size,races.length-2); // Drags 1 is there twice, and Eduards drives radars2
 });
+test('A plan can have its flags put by hand, the same ones in every lap',()=>{
+  const base={name:'',about:'',via:[[36.41,-626.16],[134.25,-601.75],[323,-527],[384,-698],[137,-740],[36.41,-626.16],[134.25,-601.75]],skip:0,length:920,laps:3},r=routeOf({...base,gates:[150,610]});
+  assert.deepEqual(r.gates.map(g=>(g.i-r.first)*2),[150,610,920,1070,1530,1840,1990,2450,2760]);assert.equal(r.gates.at(-1).i,r.last);
+  const once=routeOf({...base,laps:0,length:900,gates:[300]});assert.deepEqual(once.gates.map(g=>(g.i-once.first)*2),[300,900]);
+});
 test('A race may go over gravel where its plan says so, and the opponents slow down there',()=>{
   const plan={id:'dzirnavas',name:'Kalētu grants',about:'',via:[[-244.16,-131.29],[-298.44,62.41],[-1442.68,1350]],skip:22,length:1904},r=routeOf({...plan,gravel:true});
   const share=r.rough.slice(r.first,r.last+1).filter(Boolean).length/(r.last-r.first);

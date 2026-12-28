@@ -16,7 +16,8 @@ const CLEAR=9; // points of straight road that flags want before and behind them
  * before the last point, skip starts it that many metres after the first. `radars` are
  * the speed traps of a race: [metres from the start, what a km/h is worth there]. With `laps` the `length` is that of
  * one lap: the road comes back to its start and is driven so many times. With `gravel` it may take the wide gravel roads,
- * with `lanes` the narrow lanes of Priekule as well, see raceLanes(). */
+ * with `lanes` the narrow lanes of Priekule as well, see raceLanes(). `gates`: the flags put by hand, metres from the start, on laps
+ * from the line of every lap. The finish is not among them. Without it they stand every 180 m. */
 export const plans=[
  {id:'arvids',name:'Dzirnavu līkumi (R)',about:'Vaiņodes, Dzirnavu, Dambja un Aizputes iela',via:[[664.64,187.55],[44.16,-152.61],[103.4,14.84],[-288.93,33.01],[-189.91,-606.6]],skip:82,length:2306},
  {id:'velta',name:'Piecas ielas (R)',about:'Skolas, Galvenā, Parka, Raiņa un Aizputes iela',via:[[-186,-900],[-184.7,-803],[-187,-714],[36,-626],[541,-442],[635,-606],[974,-479],[1111,-830],[782,-869]],skip:0,length:1830},
@@ -160,13 +161,14 @@ function lay(plan,list){
  const last=Math.min(all.length-1-OUT/STEP,plan.length?first+Math.round(plan.length*(laps||1)/STEP):Infinity);
  const track=all.slice(0,last+OUT/STEP+1),length=(last-first)*STEP;
  const heading=i=>{const a=track[Math.max(0,i-2)],b=track[Math.min(track.length-1,i+2)];return Math.atan2(b[0]-a[0],a[1]-b[1])};
- const count=laps?laps*Math.round(plan.length/180):Math.max(4,Math.round(length/180)),at=plan.at||Array.from({length:count},(_,k)=>Math.round(first+(last-first)*(k+1)/count)),spot=i=>{const [x,z,half]=track[i];return {i,x,z,dir:heading(i),half}};
+ const each=plan.gates&&laps?round:last-first,own=plan.gates&&Array.from({length:laps||1},(_,k)=>[...plan.gates.map(m=>Math.round(m/STEP)),each].map(i=>first+k*each+i)).flat();
+ const count=own?own.length:laps?laps*Math.round(plan.length/180):Math.max(4,Math.round(length/180)),at=plan.at||own||Array.from({length:count},(_,k)=>Math.round(first+(last-first)*(k+1)/count)),spot=i=>{const [x,z,half]=track[i];return {i,x,z,dir:heading(i),half}};
  const start={x:track[first][0],z:track[first][1],dir:heading(first)};
  const radars=(plan.radars||[]).map(([m,worth])=>({...spot(first+Math.round(m/STEP)),worth}));
  // Every radar stands at a pair of flags: the nearest pair moves to it, but never the finish.
  for(const r of radars)at[at.reduce((b,i,k)=>k<count-1&&Math.abs(i-r.i)<Math.abs(at[b]-r.i)?k:b,0)]=r.i;
  // In the middle of a crossing the flags would face the wrong street, so they go to the nearest straight piece of the way. A line and a radar stay.
- if(!plan.at&&!plan.dense){
+ if(!plan.at&&!plan.dense&&!own){
   const bent=i=>{for(let j=Math.max(first,i-CLEAR);j<=Math.min(last,i+CLEAR);j++){const d=heading(j)-heading(i);if(Math.abs(Math.atan2(Math.sin(d),Math.cos(d)))>.35)return true}return false};
   at.forEach((i,k)=>{
    if(k===count-1||laps&&(k+1)%(count/laps)===0||radars.some(r=>r.i===i)||!bent(i))return;
