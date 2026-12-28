@@ -44,7 +44,7 @@ Visos grafikas līmeņos `src/light.js` pielāgo izkliedēto gaismu virsmas slī
 
 Ultra+ grafikā virs gubu mākoņiem slīd plānas augsto mākoņu joslas. Gubu mākoņu malas pret sauli ir gaišākas. Caur lapotnes ārmalām spīd gaisma, un stumbriem līdz 14 m attālumam var saskatīt smalkākas mizas rievas. Vasarā stiebri maina gaišumu, liecoties vējā, un pļavas ziediem ir astoņas ziedlapas.
 
-Asfalta šķembas veido `src/road-relief.js`. Parastajā grafikā tekstūra glabā gaišumu, Ultra grafikā arī šķembu augstumu un slīpumu. `src/ground.js` izceļ graudus starp riteņu sliedēm. Ultra+ tuvumā pievieno trešo šķembu mērogu un izceļ riteņu nopulētās sliedes. `src/rain.js` plānā ūdens kārtā atspīdumu virzienu nosaka seguma slīpums, bet peļķēs ūdens virsma izlīdzinās. Pie apļa `src/circle-surface.js` nosaka, kur asfalts pāriet bruģī un kur to klāj marķējums.
+Asfalta šķembas veido `src/road-relief.js`. Parastajā grafikā tekstūra glabā gaišumu, Ultra grafikā arī šķembu augstumu un slīpumu. `src/ground.js` izceļ graudus starp riteņu sliedēm. Ultra+ tuvumā pievieno trešo šķembu mērogu un izceļ riteņu nopulētās sliedes. `src/rain.js` plānā ūdens kārtā atspīdumu virzienu nosaka seguma slīpums, bet peļķēs ūdens virsma izlīdzinās. Pie apļa `src/circle-surface.js` nosaka, kur asfalts pāriet bruģī un kur to klāj marķējums. Tur ir arī bruģētā saliņa starp Aizputes ielas joslām (`longIsland`), pie gājēju pārejas tā ir nolaista. Segumu zem tās un saķeri dod `betweenLanes` failā `src/paving.js`.
 
 Ietvju bruģi ar tumšām šuvēm zīmē `src/sidewalks.js`. Pie veikaliem to pašu akmeņu pāru rakstu datorā un telefonā zīmē `drawPavers()` failā `src/surfaces.js`. Pagalmos un pie apļa bruģa mērogu nosaka `pavingSample()` failā `src/ground.js`.
 

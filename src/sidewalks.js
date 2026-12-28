@@ -151,7 +151,8 @@ function outlines(){
   runs.push([...left||[],...bent,...right||[]]);
   for(const r of [left,right])if(r)runs.splice(runs.indexOf(r),1);
  }
- return runs.map(run=>{
+ // The footway beside the gate is drawn up to the asphalt by circle-surface.js.
+ return runs.filter(run=>!run.some(q=>distance(q.a,[-336.35,72.52])<.6)).map(run=>{
    const p=run.map(q=>q.a).concat(run.map(q=>q.b).reverse());
    // A run round a corner is on two streets. The longer part gives it its paving.
    const rows={};for(const q of run)rows[q.street]=(rows[q.street]||0)+1;
@@ -288,7 +289,8 @@ export function sidewalks(scene){
       const a=p[i],b=p[p.length-1-i],w=distance(a,b);
       if(i)u+=distance(p[i-1],a)/4;
       // Lower the kerb on both sides of crossings, drives and junctions.
-      let level=Math.min(i,n-1-i)*.5;
+      // Before the roundabout circle-surface.js carries one of them on at full height.
+      let level=Math.min(i,distance(p[n-1],[-267.39,81.47])<1?n:n-1-i)*.5;
       for(const [x,z,angle,width] of crossings){
         const dx=a[0]-x,dz=a[1]-z;
         if(dx*dx+dz*dz<(width/2+5)**2){

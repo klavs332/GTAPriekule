@@ -12,7 +12,7 @@ import {bunkaSigns} from './bunka.js';
 import {knivereSigns} from './north-signs.js';
 import { BOARD, CONCRETE, LOG, PAINT, PLAIN, ZINC, clearPane, grained, grainOf, surfaceOf, weathered } from './street-surface.js';
 import { cutWire, hangWire, wireList, wireMesh } from './wires.js';
-import { netMaterial } from './fence-parts.js';
+import { netMaterial, standing } from './fence-parts.js';
 import { addLamp, lampHeads, reflective } from './night.js';
 import { lotAt } from './places.js';
 import { cornerAt } from './corners.js';
@@ -473,7 +473,7 @@ export function props(scene,town,compact=false) {
       rails(fence.slice(2),0,false,'fence');
       return;
     }
-    if(!town.lowPlants?.mapped[i])rails(fence,0,false,town.lowPlants?.barriers[i]);
+    if(!town.lowPlants?.mapped[i])rails(standing(fence,i),0,false,town.lowPlants?.barriers[i]);
   });
   rails(wireFence,0,false,'wire');
   for(const road of town.roads)if(road.bridge){
