@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.512',date:'28.12.2026.',title:'Garāžas studija vairs neapstādina attēlu',changes:[
+  ['Garāžas studija neapstādina spēli',
+   'Nospiežot “Studija”, attēls vairs nesastingst. Kamēr auto gatavo, redzams angārs',
+   'Otrajā reizē studija atveras ātrāk']
+ ],numbers:[['garākais kadrs, atverot studiju (tests)','933 ms','52 ms']]},
  {version:'0.511',date:'28.12.2026.',title:'Tirgoņu ielas laukums ir brīvs asfalts',changes:[
   ['Laukums Tirgoņu ielā',
    'Laukumā vairs nav koku, dzīvžogu un elektrības stabu, tur var brīvi braukt',
