@@ -5,6 +5,7 @@ import {audi80} from './spec-audi80.js';
 // VAZ-21011 "Žigulis", the 2101 with the 1.3: four in line, carburettor, four-speed manual, rear-wheel drive. The factory gave
 // this engine 47 to 51 kW and 92 Nm at 3400 rpm. This one makes 55 kW, on a curve of the same shape, stretched by an estimate.
 // Ratios, final drive, wheelbase, tracks and size are published. Grip, springs, brakes and Cd are estimates. SI units.
+const breath={...audi80.sound.konuss.cone,level:.27,light:.05,top:5200,rise:.95,gulp:[74,24],modes:[[128,2.1,1.1],[262,2.6,1.35],[515,2.9,1],[1050,3,.42]],hiss:[1650,.55]};
 export const zigulis={
  ...e36,id:'zigulis',
  engine:{
@@ -23,12 +24,13 @@ export const zigulis={
  suspension:{roll:.0135,pitch:.0075,hz:1.35,damp:.28,delay:.115,frontRoll:.56},
  // Cd about 0.53 on 1.75 square metres: a box.
  aero:{area:.93,roll:.0135,soil:.055},
- // Four plain cylinders with loud tappets on one carburettor, behind a thin silencer.
+ // Four plain cylinders with loud tappets, behind a thin silencer. One carburettor under a tin lid: with the foot down every
+ // cylinder is heard gulping its air, deep and hollow, more than from any injected car. The open filter lets it all out.
  sound:{...getz.sound,
   level:.60,exhaust:.68,even:.36,rasp:.42,dark:2900,intake:.17,
   uneven:{force:[1,.80,.94,.76],time:[0,.018,-.008,.013],cycle:.11},
   formants:[[92,1.3,1.05],[172,1.5,1.35],[345,1.8,1.15],[700,2.1,.85],[1650,2.6,.40]],
   clatter:{...getz.sound.clatter,mech:.19},
   straight:{...getz.sound.straight,level:.49},
-  konuss:{cone:{...audi80.sound.konuss.cone,level:.34,modes:[[150,1.8,1],[310,2.4,1.2],[640,2.8,.9],[1300,3,.35]],hiss:[1900,.5]}}}
+  cone:breath,konuss:{cone:{...breath,level:.46}}}
 };

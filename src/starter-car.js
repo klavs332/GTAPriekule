@@ -62,7 +62,7 @@ export function*starterCar({remote,phone,low,color,number,tucked},{id,name,size,
  // Dark liners over the wheels and a floor, so no daylight shows through the arches.
  for(const s of [-1,1])for(const z of axles){
   const arc=x=>Array.from({length:15},(_,i)=>{const a=-.15+(pi+.3)*i/14;return [s*x,middle+(arch+.012)*Math.sin(a),z+(arch+.012)*Math.cos(a)]});
-  parts.strip(mats.floor,arc(track+.055),arc(.42));parts.box(mats.floor,[s*.42,.42,z],[.03,.44,.72]);
+  parts.strip(mats.floor,arc(track+.055),arc(.42));parts.box(mats.floor,[s*.42,.45,z],[.03,.38,.72]);
  }
  for(const [at,extent] of floor)parts.box(mats.floor,at,extent);
  yield*parts.steps();

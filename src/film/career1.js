@@ -112,7 +112,7 @@ const samaksa=staged({
   shedB=new T.Group();const iron=enamel(0x4b5046,8,0x101010);iron.side=T.DoubleSide;const wall=(w,h,x,y,z,r=0)=>{const o=new T.Mesh(new T.PlaneGeometry(w,h),iron);o.position.set(x,y,z);o.rotation.y=r;shedB.add(o)};
   const [gx,gz]=[GOLF[0],GOLF[1]];wall(5.4,2.8,gx,1.4,gz-3.4);wall(6.0,2.8,gx-1.9,1.4,gz-.4,Math.PI/2);wall(6.0,2.8,gx+1.9,1.4,gz-.4,Math.PI/2);const roof=new T.Mesh(new T.PlaneGeometry(3.8,6.0).rotateX(Math.PI/2),iron);roof.position.set(gx,2.7,gz-.4);shedB.add(roof);const slab=new T.Mesh(new T.PlaneGeometry(3.8,6.0).rotateX(-Math.PI/2),enamel(0x55564f,6,0x0a0a0a));slab.position.set(gx,.035,gz-.4);shedB.add(slab);
   doorB=new T.Group();const leaf=enamel(0x7f867c,26,0x333333);for(let i=0;i<13;i++){const o=new T.Mesh(new T.BoxGeometry(3.76,.205,.035),leaf);o.position.y=.11+i*.208;o.rotation.x=.10;doorB.add(o)}doorB.position.set(gx,0,gz+2.55);shedB.add(doorB);own(shedB);stage.set.add(shedB);
-  const ad=picture(420,260,(g,w,h)=>{g.fillStyle='#e8d21c';g.fillRect(0,0,w,h);g.fillStyle='#14161a';g.textAlign='center';g.font='900 64px Arial';g.fillText('PĀRDOD',w/2,76);g.font='bold 40px Arial';g.fillText('Žigulis vai Twingo',w/2,140,w-30);g.font='bold 44px Arial';g.fillText('jautāt Gaismā',w/2,206)},false);ad.redraw();
+  const ad=picture(420,260,(g,w,h)=>{g.fillStyle='#e8d21c';g.fillRect(0,0,w,h);g.fillStyle='#14161a';g.textAlign='center';g.font='900 64px Arial';g.fillText('PĀRDOD',w/2,76);g.font='bold 40px Arial';g.fillText('Žigulis · Twingo · Golfs',w/2,140,w-30);g.font='bold 44px Arial';g.fillText('jautāt Gaismā',w/2,206)},false);ad.redraw();
   const m=enamel(0xffffff,8,0x111111);m.map=ad.map;adB=new T.Mesh(new T.PlaneGeometry(.46,.285),m);stage.set.add(own(adB));
  },
  act(t,stage){

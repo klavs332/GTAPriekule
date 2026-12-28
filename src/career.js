@@ -16,7 +16,7 @@ import {idle} from './idle.js';
 // The career without any drawing: money, races won, and the state of each car.
 // The pay for the errand in story.js is the first car. A new player takes one of these. Whoever began before there was a choice,
 // or comes in past the story, has the Golf 3.
-export const STARTERS=['zigulis','twingo'],FIRST='golf3';
+export const STARTERS=['zigulis','twingo','golf3'],FIRST='golf3';
 export const BUS='t5'; // the van of that errand is only borrowed: it never stands in his garage
 export const TOLD=2; // `story`: 0 the race in the Getz, 1 the load in the van, 2 all told
 export const START=250,DIESEL=fuelPrice,PETROL=petrolPrice,CREDIT=10,REPAIR=3; // euros; per litre; litres; per lost per cent

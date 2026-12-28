@@ -22,8 +22,9 @@ export function storyMode(host){
  // The browser is silent until the first key or tap. So that nobody misses the first line, that key only starts it.
  let unsaid=false,began=-1e9;
  function speak(){unsaid=false;began=performance.now();$('talkNext').firstChild.data='Tālāk';sound.say(spoken.get(shown))}
+ let taken=false; // the first car has been chosen in this telling
  /** The car the story ends in: the one he took, or another when he has sold it since and only hears the story again. */
- const home=()=>{const {life}=mode,{first}=life.state;return life.choosing&&!STARTERS.includes(first)?STARTERS[0]:life.has(first)?first:life.cars[0]};
+ const home=()=>{const {life}=mode,{first}=life.state;return life.choosing&&!taken?STARTERS[0]:life.has(first)?first:life.cars[0]};
  let offer=null; // {told,kind} while he chooses his first car
  function swap(kind){world.setCar(kind);car.phys=null;car.spec=null;mode.fit()}
  function goal(on){
@@ -86,10 +87,10 @@ export function storyMode(host){
  }
  $('firstCarGo').onclick=()=>{
   if(!offer||!mode.life.begin(offer.kind))return;
-  const {told}=offer;offer=null;$('firstCar').hidden=true;swap(home());host.chosen(home());end(told);
+  const {told}=offer;offer=null;taken=true;$('firstCar').hidden=true;swap(home());host.chosen(home());end(told);
  };
  function end(told){
-  if(mode.life.choosing&&mode.life.state.first!==car.kind)return choose(told);
+  if(mode.life.choosing&&!taken)return choose(told);
   host.film?.drop();
   const act=s.act,missed=!told&&!OPENING.concat(DITCH).every(mode.life.seen),bus=mode.life.car(ACTS[1]);s=null;Object.assign(bus,{fuel:tanks[ACTS[1]],shape:100});shown=null;unsaid=false;sound.say(null);$('talk').hidden=$('skipStory').hidden=true;$('curtain').style.opacity=0;
   $('hud').classList.remove('tale','talking');goal(false);world.wreck(true);mode.life.tell(TOLD);
@@ -101,7 +102,7 @@ export function storyMode(host){
  $('talkNext').onclick=()=>{if(performance.now()-began>450)next()};$('talkSkip').onclick=$('skipStory').onclick=()=>{if(!s)return;host.panel('');end(false)};
  return {
   /** From the act a stored career had reached. */
-  begin(act){s=tale(act);van=false;$('hud').classList.add('tale');$('skipStory').hidden=false;scene(act)},
+  begin(act){s=tale(act);taken=false;van=false;$('hud').classList.add('tale');$('skipStory').hidden=false;scene(act)},
   /** When the loading screen goes: the film begins, or they talk. */
   open(){if(s)show()},
   get active(){return !!s},

@@ -289,7 +289,7 @@ function test(){
      until(()=>!el('talk').hidden,90,'the pay');hear();run(3);
      // Now he chooses his first car. Nothing is his before he takes it, and the game cannot be driven past it.
      const firsts=()=>[...el('firstCars').children],picked=()=>firsts().filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.dataset.car).join();
-     check(!el('firstCar').hidden&&firsts().map(b=>b.dataset.car).join()==='zigulis,twingo'&&picked()==='zigulis'&&saved().story===1&&saved().first==='golf3','the first cars '+picked()+saved().story);
+     check(!el('firstCar').hidden&&firsts().map(b=>b.dataset.car).join()==='zigulis,twingo,golf3'&&picked()==='zigulis'&&saved().story===1&&saved().first==='golf3','the first cars '+picked()+saved().story);
      key('KeyW');run(30);release('KeyW');check(text('speed')==='0'&&!el('firstCar').hidden,'nobody drives before he has chosen');
      firsts()[1].click();run(2);check(picked()==='twingo'&&saved().story===1,'looks at the other one');
      el('firstCarGo').click();run(3);check(el('firstCar').hidden&&el('talk').hidden&&el('mission').hidden&&saved().story===2&&saved().first==='twingo'&&saved().boxes[0].kind==='twingo'&&localStorage.getItem('priekule.car')==='twingo','the own car');

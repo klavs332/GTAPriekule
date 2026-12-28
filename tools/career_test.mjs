@@ -1102,14 +1102,14 @@ test('Gatis fits and saves a Civic Stage 2, charging only for missing parts',()=
 test('A new player chooses his first car once, and nobody who had the Golf 3 loses it',()=>{
  let text=null;const make=(saved,driving)=>career({saved,driving,save:t=>text=t});
  for(const kind of STARTERS){
-  const c=make(null);c.tell(1);assert.ok(c.choosing&&!c.begin('golf3')&&!c.begin('m4')&&c.cars.join()==='golf3');
+  const c=make(null);c.tell(1);assert.ok(c.choosing&&!c.begin('bmw')&&!c.begin('m4')&&c.cars.join()==='golf3');
   assert.ok(c.begin(kind));c.tell(TOLD);assert.ok(!c.choosing&&!c.begin('zigulis')&&!c.begin('twingo'),'only once');
   const again=make(text,kind);assert.deepEqual(again.cars,[kind]);assert.deepEqual(again.state.boxes.filter(Boolean),[{kind,nose:false}]);assert.deepEqual(again.state,c.state);
-  assert.ok(!again.owns('golf3')&&!again.sellable&&again.sell(kind)===0,'the last car stays');assert.equal(waysTo(again).find(w=>w.kind==='golf3').state,'boss');
+  assert.ok(!again.sellable&&again.sell(kind)===0,'the last car stays');if(kind!=='golf3')assert.equal(waysTo(again).find(w=>w.kind==='golf3').state,'boss');
   again.state.owned.push('bora');const back=again.sell(kind);assert.ok(back>0&&again.backFor(kind)>0,'the first car can be had back like the Golf 3 before');
  }
  // A mind changed before the story is over leaves no second car behind.
  const c=make(null);assert.ok(c.begin('zigulis')&&c.begin('twingo'));assert.deepEqual(c.cars,['twingo']);assert.deepEqual(c.state.boxes.filter(Boolean).map(b=>b.kind),['twingo']);
  for(const old of ['{"version":10,"story":2,"money":77}','{"version":10,"story":2,"first":"m4"}','{"version":10,"story":2,"first":5}','{"version":2,"money":300}']){const o=make(old);assert.ok(o.owns('golf3')&&o.state.first==='golf3'&&!o.owns('zigulis')&&!o.owns('twingo'),old)}
- const lot=lots[0],o=make('{"version":10,"story":2,"beaten":1,"money":5000}');for(const kind of STARTERS)assert.equal(o.buyCar(lot,lot.cars.find(x=>x.kind===kind)),'ok',kind+' is for sale to the others');
+ const lot=lots[0],o=make('{"version":10,"story":2,"beaten":1,"money":5000}');for(const kind of ['zigulis','twingo'])assert.equal(o.buyCar(lot,lot.cars.find(x=>x.kind===kind)),'ok',kind+' is for sale to the others');
 });

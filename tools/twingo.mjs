@@ -3,7 +3,7 @@
 // The body, the lamps and what shows of the cabin. Its big alloy wheels, brakes, plates and picture are left out: the small
 // wheels with their covers, the plates, the lamp glass and the driver's place are made in src/twingo.js.
 import * as T from 'three';
-import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
+import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {joined,loose,sleek} from './car_pieces.mjs';
 import {split} from './e36.mjs';
 // Factory size: 3.433 x 1.630 x 1.423 m, 2.340 m between the axles. The source is in centimetres, its axles a little too far apart.
@@ -22,7 +22,12 @@ function sort(pieces){
  for(const {material:m,g:raw} of joined(pieces)){
   if(/^object_(0|1|13|14)$/.test(m))continue; // tyres, rims and brakes
   const g=place(raw);
-  if(m==='object_15'||m==='object_17')halves(put,'paint',sleek(g,{edge:.07,reach:.02,fold:16}));
+  if(m==='object_15'||m==='object_17'){
+   // The rings for towing are not painted.
+   const body=[],rings=[];for(const l of loose(g)){const {c,s}=box(l);(c.y<.5&&s.length()<.14?rings:body).push(l)}
+   for(const l of rings)put('body','black',l);
+   halves(put,'paint',sleek(mergeGeometries(body),{edge:.05,reach:.055,fold:20,times:3}));
+  }
   else if(m==='object_11')put('cabin','glass',g);
   else if(m==='object_18')for(const l of loose(g)){const {c}=box(l);if(Math.abs(c.x)>.35)put('body',c.z>0?'tail':'lamp',l)} // without its plates
   else if(m==='object_19')for(const l of loose(g)){const {c}=box(l);put(c.y>.86?'cabin':'body',Math.abs(c.x)>.7&&c.y>.86?'mirror':Math.abs(c.x)>.7?'amber':'chrome',l)}
