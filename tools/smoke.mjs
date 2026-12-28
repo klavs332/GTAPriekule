@@ -278,7 +278,7 @@ function test(){
      // It opens with the acted scene. Nothing of the game is seen or moves, and it can be skipped.
      const acted=()=>document.body.classList.contains('filming');
      run(2);check(acted()&&!el('film').hidden&&el('talk').hidden,'the story begins with the scene');key('KeyW');run(30);check(acted()&&text('speed')==='0','nobody drives during the scene');release('KeyW');
-     press('KeyO');check(el('career').hidden,'no career yet');press('Escape');check(!el('menu').hidden,'the scene can be paused');press('Escape');run(20);press('Enter');run(2);
+     press('KeyO');check(el('career').hidden,'no career yet');press('Escape');check(!el('menu').hidden&&el('hud').hidden&&text('menuCar')==='Hyundai Getz','the scene can be paused');press('Escape');run(20);press('Enter');run(2);
      check(acted()&&saved().films.join()==='tomasa-leciens','from the jump to Gaisma');run(20);press('Enter');run(2);
      check(acted()&&saved().films.join()==='tomasa-leciens,pie-gaismas','the next scene follows');run(20);press('Enter');run(2);
      check(!acted()&&el('film').hidden&&el('scene').style.filter===''&&el('talk').hidden&&saved().films.join()==='tomasa-leciens,pie-gaismas,getza-logs'&&saved().story===0,'skipped and remembered, the story stands');check(!el('race').hidden,'the race');run(80);
