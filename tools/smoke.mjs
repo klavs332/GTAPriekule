@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import {updates} from '../src/updates.js';
+import {byDay} from '../src/news.js';
 import {steps} from '../src/tour.js';
 const VERSION=+/const VERSION=(\d+)/.exec(fs.readFileSync('src/career.js','utf8'))[1];
 /** The names of the acted scenes between the races. */
@@ -717,8 +718,9 @@ function test(){
    check(el('updateVersion').textContent==='v${updates[0].version}'&&el('updateList').querySelector('h2').textContent===${JSON.stringify(updates[0].title)},'latest version first');
    check(document.activeElement===el('updateGo')&&el('updateGo').getBoundingClientRect().bottom<=innerHeight,'continue in sight');
    el('updateGo').click();check(el('overlay').hidden&&localStorage.getItem('priekule.versija')==='${updates[0].version}','update seen');
-   press('KeyI');check(!el('updates').hidden&&el('updateList').querySelectorAll('details').length===${updates.length-1},'update history');
-   const previous=el('updateList').querySelector('details');previous.querySelector('summary').click();check(previous.open,'previous release expands');
+   press('KeyI');check(!el('updates').hidden&&el('updateList').querySelectorAll('details:not(.days)').length===${byDay(updates)[0].list.length-1},'only the latest day is listed');
+   const earlier=el('updateList').querySelector('.days');earlier.querySelector('summary').click();check(earlier.querySelectorAll('.day').length===${byDay(updates).length-1},'earlier days');
+   const day=earlier.querySelector('.day');day.querySelector('summary').click();check(day.querySelectorAll('details').length===${byDay(updates)[1].list.length},'releases of an earlier day');
    press('KeyI');check(el('overlay').hidden,'resume with I');
    // Steer into the yield sign on the right of Vaiņodes iela. Check
    // the impact before reaching the pedestrian railing just behind it.
