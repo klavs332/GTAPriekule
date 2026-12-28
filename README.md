@@ -13,6 +13,7 @@ Atver [nfspriekule.lv](https://nfspriekule.lv/) un spied **Spēlēt**. Lai spēl
 
 | Par ko | Fails |
 | --- | --- |
+| Biežāk uzdotie jautājumi spēlētājiem (melnraksts) | [docs/buj.md](docs/buj.md) |
 | Taustiņi, pults, stūre, kamera, ziņot par vietu | [docs/vadiba.md](docs/vadiba.md) |
 | Auto, fizika, ziema, sadursmes, modeļu autori | [docs/auto.md](docs/auto.md) |
 | Karjera, nauda, bosi, darbnīcas, policija | [docs/karjera.md](docs/karjera.md) |
