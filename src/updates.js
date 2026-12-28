@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.513',date:'28.12.2026.',title:'Tirgoņu ielas laukumā vairs nav atkritumu konteineru',changes:[
+  ['Laukums Tirgoņu ielā',
+   'Pie vecā veikala vairs nestāv atkritumu konteineri']
+ ]},
  {version:'0.512',date:'28.12.2026.',title:'Garāžas studija vairs neapstādina attēlu',changes:[
   ['Garāžas studija neapstādina spēli',
    'Nospiežot “Studija”, attēls vairs nesastingst. Kamēr auto gatavo, redzams angārs',
