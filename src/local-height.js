@@ -3,6 +3,7 @@
 // of a river, so the deck through each crossing is interpolated separately.
 import town from '../data/town.json';
 import {shops,local} from './places.js';
+import {SLUICE,sluice} from './dambja-dam.js';
 
 export function detailGrid(data,broad){
  const nx=1001,nz=964,x0=-1500,z0=-2500,step=4;
@@ -25,8 +26,9 @@ export function detailGrid(data,broad){
    const a=u%1,b=v%1;
    return (grid[i]*(1-a)+grid[i+1]*a)*(1-b)+(grid[i+nx]*(1-a)+grid[i+nx+1]*a)*b;
  }
- for(const r of town.roads)if(r.bridge&&r.w>2){
-   const [x,z]=r.p[0],[u,v]=r.p[r.p.length-1];
+ // The sluice on Dambja iela is a footbridge on the map. Its deck is narrow: the banks on both sides stay low.
+ for(const r of town.roads)if(r.bridge&&r.w>2||r.i===SLUICE){
+   const dam=r.i===SLUICE,[[x,z],[u,v]]=dam?sluice:[r.p[0],r.p[r.p.length-1]],reach=dam?9.5:r.w+9,slope=dam?3.4:7;
    const length=Math.hypot(u-x,v-z);
    const dx=(u-x)/length,dz=(v-z)/length;
    const a=raw(x-dx*7,z-dz*7),b=raw(u+dx*7,v+dz*7);
@@ -34,9 +36,9 @@ export function detailGrid(data,broad){
    for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
      const px=x0+i*step-x,pz=z0+j*step-z;
      const s=px*dx+pz*dz,lateral=Math.abs(px*dz-pz*dx);
-     if(s<-7||s>length+7||lateral>r.w+9)continue;
+     if(s<-7||s>length+7||lateral>reach)continue;
      const k=i+j*nx,t=(s+7)/(length+14);
-     const fall=Math.min(1,Math.max(0,(r.w+9-lateral)/7));
+     const fall=Math.min(1,Math.max(0,(reach-lateral)/slope));
      const deck=a*(1-t)+b*t+.16*Math.sin(Math.PI*t);
      grid[k]+=fall*Math.max(0,deck-grid[k]);
    }

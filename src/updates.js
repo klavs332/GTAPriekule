@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.518',date:'28.12.2026.',title:'Dambja iela ir savienota pāri slūžām un asfaltēta',changes:[
+  ['Dambja iela ir savienota',
+   'No Aizputes ielas pa Dambja ielu tagad var aizbraukt pāri slūžām līdz H.G. un Vaiņodes ielai',
+   'Gar dīķi ir vecais betona mūris, un koka laipas vietā ir betona slūžas',
+   'No Dzirnavu ielas līdz Vaiņodes ielai grants vietā ir asfalts']
+ ],tip:'izbrauc pa Dambja ielu pāri slūžām.'},
  {version:'0.517',date:'28.12.2026.',title:'Vājš dators ātrāk pāriet uz vienmērīgiem 30 kadriem',changes:[
   ['Vājš dators raustās mazāk',
    'Ja dators ar “Ātra” grafiku netiek līdzi 60 kadriem, spēle ātrāk pāriet uz vienmērīgiem 30, nevis lēkā starp 60, 30 un 20',

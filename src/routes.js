@@ -18,7 +18,7 @@ const CLEAR=9; // points of straight road that flags want before and behind them
  * one lap: the road comes back to its start and is driven so many times. With `gravel` it may take the wide gravel roads,
  * with `lanes` the narrow lanes of Priekule as well, see raceLanes(). */
 export const plans=[
- {id:'arvids',name:'Dzirnavu līkumi (R)',about:'Vaiņodes, Dzirnavu, Dambja un Aizputes iela',via:[[664.64,187.55],[44.16,-152.61],[-288.93,33.01],[-189.91,-606.6]],skip:82,length:2306},
+ {id:'arvids',name:'Dzirnavu līkumi (R)',about:'Vaiņodes, Dzirnavu, Dambja un Aizputes iela',via:[[664.64,187.55],[44.16,-152.61],[103.4,14.84],[-288.93,33.01],[-189.91,-606.6]],skip:82,length:2306},
  {id:'velta',name:'Piecas ielas (R)',about:'Skolas, Galvenā, Parka, Raiņa un Aizputes iela',via:[[-186,-900],[-184.7,-803],[-187,-714],[36,-626],[541,-442],[635,-606],[974,-479],[1111,-830],[782,-869]],skip:0,length:1830},
  {id:'eduards',name:'Radaru skrējiens (R)',about:'Aizputes, Liepājas, Bērzu un Raiņa iela',via:[[-264.13,296.38],[-212.36,-296.48],[-1035.88,-1130.8],[322.57,-526.68],[384.15,-698.24],[1016.26,-589.88],[1440.6,-977.26]],skip:30,length:5548,
   radars:[[242,BEND],[642,1],[1382,1],[2328,BEND],[3042,1],[3476,BEND],[3802,1],[4176,BEND],[4606,1],[5172,1]]},
@@ -33,7 +33,7 @@ export const plans=[
  {id:'ralfs',name:'Vaiņodes centra aplis',about:'Brīvības, Sporta un Raiņa iela',via:[[5502,663],[5925,420],[5723,239],[5495,576],[5502,663],[5925,420]],skip:0,length:1256,laps:3},
  {id:'skaidrite',name:'Cauri visai Vaiņodei',about:'Raiņa, Brīvības un Tirgoņu iela',via:[[6634,-1284],[5797,136],[5502,663],[5232,824],[4457,398],[3876,316]],skip:0},
  {id:'komandieris',name:'No lidlauka cauri centram',about:'Lidlauka ceļš, Raiņa, Sporta un Brīvības iela',via:[[6878,1117],[5808,1246],[5232,824],[5502,663],[5495,576],[5723,239],[5925,420],[6914,-7]],skip:0},
- {id:'dzirnavas',name:'Dzirnavu līkumi',about:'Aizputes, Vaiņodes, Dambja un Dzirnavu iela',via:[[-192.21,-509.82],[-288.91,78.4],[44.16,-152.61],[664.64,187.55]],skip:6,length:2342},
+ {id:'dzirnavas',name:'Dzirnavu līkumi',about:'Aizputes, Vaiņodes, Dambja un Dzirnavu iela',via:[[-192.21,-509.82],[-288.91,78.4],[103.4,14.84],[44.16,-152.61],[664.64,187.55]],skip:6,length:2342},
  {id:'piecas',name:'Piecas ielas',about:'Skolas, Galvenā, Parka, Raiņa un Aizputes iela',night:true,via:[[1111,-830],[974,-479],[635,-606],[541,-442],[36,-626],[-187,-714],[-184,-857],[-167,-1300]],skip:0,length:1830},
  {id:'kiwi',name:'Kiwi aplis',about:'Raiņa, Tirgoņu, Galvenā un Ķieģeļu iela',via:[[36.41,-626.16],[134.25,-601.75],[323,-527],[384,-698],[137,-740],[36.41,-626.16],[134.25,-601.75]],skip:0,length:920,laps:3},
  {id:'uguns',name:'Uguns līkumi',about:'Baznīcas, Aizputes, Galvenā, Raiņa, Uguns, Tirgoņu un Parka iela',via:[[477.88,-229.73],[-192.21,-509.82],[-52.98,-722.99],[224.06,-706.62],[541.1,-442.28],[799.79,-912.82]],skip:0,length:2984},
