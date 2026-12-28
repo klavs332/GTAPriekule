@@ -124,6 +124,30 @@ test('Behind a slow player he follows him wherever he goes and at last overtakes
   assert.ok(passed&&led>3&&most<120&&!r.result,seed+': '+most.toFixed(0)+' m, '+r.time.toFixed(0)+' s '+JSON.stringify(r.result));
  }
 });
+test('A player who stops is passed at once, not waited for',()=>{
+ const took=[];
+ for(const seed of [5,6,7,8]){
+  const [r,me]=begin(seed,false,'me'),d=me.dir;let t=0;
+  while(!(t>4&&!r.duel.leads)&&t<25){t+=.01;me.speed=Math.max(0,t<3?17:me.speed-.08);Object.assign(me,{x:me.x+Math.sin(d)*me.speed*.01,z:me.z-Math.cos(d)*me.speed*.01,dir:d,slip:0});on(r,me)}
+  took.push(+(t-5.1).toFixed(1));
+ }
+ assert.ok(took.every(t=>t<5),'seconds after the stop: '+took);
+});
+test('Overtaken at 200 km/h out of his slipstream he keeps his car in hand',()=>{
+ const start=G.arenas.lideris1.start,old={...start};
+ try{for(const [x,z] of [[-191.6,-540],[-150,-2550]])for(const side of [-2.6,2.6,-1.6]){
+  // The player runs on rails: along the street, out from behind him and past.
+  const q=G.closest(x,z,true),P=G.roam(q.x,q.z,0,null).grow(900).points;Object.assign(start,{x:P[4][0],z:P[4][1],dir:Math.atan2(P[8][0]-P[4][0],P[4][1]-P[8][1])});
+  const [r,me,his]=begin(38);let s=0,best=1e9,off=0,v=his.speed=62,slip=0;his.phys=null;
+  P.forEach(([u,w],i)=>{const d=Math.hypot(u-me.x,w-me.z);if(d<best){best=d;s=i*2}});
+  for(let t=0;t<8;t+=.01){
+   v=Math.max(v-.03,Math.min(68,Math.max(62,his.speed+4)));s+=v*.01;if(t>1)off+=Math.sign(side-off)*Math.min(Math.abs(side-off),.02);
+   const i=Math.floor(s/2),f=s/2-i,h=Math.atan2(P[i+3][0]-P[i-2][0],P[i-2][1]-P[i+3][1]);
+   Object.assign(me,{x:P[i][0]+(P[i+1][0]-P[i][0])*f+off*Math.cos(h),z:P[i][1]+(P[i+1][1]-P[i][1])*f+off*Math.sin(h),dir:h,speed:v,slip:0});on(r,me);slip=Math.max(slip,Math.abs(his.slip));
+  }
+  assert.ok(r.duel.leads,'he is behind');assert.ok(slip<.4,x+' '+side+' slides '+slip.toFixed(2));
+ }}finally{Object.assign(start,old)}
+});
 test('He sees a bend while the player is still taking it, and takes the same streets instead of running straight on',()=>{
  const straight=G.foresee({x:0,z:0,dir:0,speed:20,turn:0}).at(-1),right=G.foresee({x:0,z:0,dir:0,speed:10,turn:1}).at(-1);
  assert.ok(Math.abs(straight[0])<.01&&straight[1]<-20&&right[0]>4&&G.foresee({x:0,z:0,dir:0,speed:0}).length>=5,straight+' / '+right);
