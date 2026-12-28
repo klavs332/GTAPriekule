@@ -32,6 +32,8 @@ import {reeds} from './reeds.js';
 import {water,withWater,digAhead,iceMaps,iceDeclare,iceShine} from './water.js';
 import {hollow} from './water-bed.js';
 import {shores} from './shores.js';
+import {damWall} from './dambja-dam-draw.js';
+import {SLUICE} from './dambja-dam.js';
 import {shops as lots,kings,spot} from './places.js';
 import {RAIN} from './night.js';
 import {winter,december} from './season.js';
@@ -90,7 +92,7 @@ const paths=[
 ].map(([i,name,p])=>({i,name,p,box:aabb(p),w:2.55,track:true,dirt:true}));
 for(const {p,w} of paths)strip(p,w,1,WALK);
 // Dambja iela has a grey block-paved entrance and a red walk on its
-// north side. Beyond no. 1 only the red pedestrian path continues.
+// north side. Beyond no. 1 the road over the dam is red all the way to the sluice, see dambja-dam.js.
 function damPath(r){
  const p=r.p.slice(0,12);
  const walk=p.map(([x,z],i)=>{
@@ -103,7 +105,7 @@ function damPath(r){
  const paved={...r,dirt:false,edge:'grass',paving:true};
  return [{...paved,p,shade:'#bdb59c'},
    {...paved,p:walk,w:1.55,shade:'#b6ae7e'},
-   {...paved,p:[walk.at(-1),...r.p.slice(12)],w:2.08,shade:'#b6ae7e'}];
+   {...paved,p:r.p.slice(11),shade:'#b6ae7e',flat:true}];
 }
 function roadPaint(r,{road,roadWidth,gravel,edge,track=r.track},dirt){
  let shade=dirt?gravel:road;
@@ -126,6 +128,7 @@ function dress(r){
  const style=section?{...street,...section}:street;
  // Its blocks and walk are laid along the whole line, also when the road comes in pieces.
  if(r.i===170649656&&style.paving)return !r.whole?damPath(r):r.p[0]===r.whole[0]?damPath({...r,p:r.whole,w:r.real,box:aabb(r.whole)}):[];
+ if(r.i===SLUICE)return {...r,w:r.w+.02,dirt:false,edge:'grass',shade:'#aaa69c',flat:true}; // concrete, painted over the ends of both neighbours
  // These northbound ways change material between mapped junctions.
  // Share the interpolated endpoint so the halves meet at every zoom.
  const {gravelNorth,gravelSouth}=style,z=gravelNorth??gravelSouth;
@@ -915,7 +918,8 @@ function*painting(X,Z,high,stamp,pen=null,res=sizeOf(high)){
    if(!rounded&&r.w>=2){pave(paved);patches(true);round();rounded=true}
    path(r.p);
    if(r.w<2&&!r.paving){stroke(!winter&&r.dirt?'#ba9871':'#c5bca4',r.w);continue}
-   stroke(asphalt(r),!winter&&kerbed(r)?r.w-.36:r.w);
+   if(r.flat)c.lineCap='butt'; // red blocks and concrete begin in a straight line
+   stroke(asphalt(r),!winter&&kerbed(r)?r.w-.36:r.w);c.lineCap='round';
    const real=r.real||r.w;
    if(winter&&real>=3.4){
      // Two pressed wheel paths in each lane. A road in pieces gets them once, along its full line.
@@ -1224,7 +1228,7 @@ export function ground(scene,compact=false){
    const k=(v*MASK+u)*4;
    return data[k+1]-data[k]>=31?1:2;
  }
- const pavement=sidewalks(scene),banks=reeds(scene),shore=shores(scene);
+ const pavement=sidewalks(scene),banks=reeds(scene),shore=shores(scene),dam=damWall(scene);
  gateKerbs(scene,footway());
  const stripes=!winter&&roadMarkings(scene,uniforms);
  const details=!winter&&!compact&&roadDetails(scene,town,seams);
@@ -1240,7 +1244,7 @@ export function ground(scene,compact=false){
  function update(x,z){
    verge.visible=(x-getz.x)**2+(z-getz.z)**2<72**2;
    pavement(x,z);water.tick();digAhead(x,z,W);
-   banks(x,z);shore(x,z);
+   banks(x,z);shore(x,z);dam(x,z);
    if(!winter){stripes(x,z);if(details)details(x,z)}
    field.update(x,z);
    const a=Math.floor(x/W),b=Math.floor(z/W);
