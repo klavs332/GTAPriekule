@@ -7,7 +7,7 @@ import {H} from './height.js';
 import {winter,festive} from './season.js';
 import {crowds,countAhead} from './crowds.js';
 import {part,light as coarse} from './device.js';
-const {basic,pick,light,poor,thrifty,plus}=part('koki'),view=part('talums');
+const {basic,pick,light,poor,thrifty,plus}=part('koki'),view=part('talums'),real=part('kokutalums'),shady=!part('kokuenas').own;
 import {levelOf} from './picture-level.js';
 import {RAIN} from './gloom.js';
 import {sight} from './haze.js';
@@ -16,7 +16,7 @@ import {kinds,AIRY,LEANING,ROUND,POLLARD,seeded,treeShapes} from './tree-shapes.
 import {barkPictures,leafAtlas} from './tree-pictures.js';
 // Where the detailed tree, the simpler one and the picture of it end, in metres. The last lies
 // beyond the end of the haze in light.js. Over BLEND metres one dissolves into the next.
-const REACH=[...pick(basic?[8,32]:poor?[24,58]:[36,88],thrifty?[30,72]:[46,112],[56,132],[festive?50:60,138]),view.pick(view.basic?130:view.poor?200:258,view.thrifty?300:366,468)],BLEND=pick(10,14,18);
+const REACH=[...real.step==='maza'?[8,32]:real.pick(real.basic?[8,32]:real.poor||real.own?[24,58]:[36,88],real.thrifty?[30,72]:[46,112],[56,132],[festive?50:60,138]),view.pick(view.basic?130:view.poor?200:258,view.thrifty?300:366,468)],BLEND=pick(10,14,18);
 const STEP=3,SPARE=STEP+1; // the lists are renewed after STEP metres, so they hold a little more
 const TAU=Math.PI*2,variants=kinds.length;
 // The lists begin with the trees ahead: wedges with half of such an angle, each wider than the last, and then the rest. A camera draws
@@ -582,7 +582,7 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null, pla
       const mesh=new THREE.InstancedMesh(geometry,material,types.reduce((sum,type)=>sum+room(type,to+BLEND/2+SPARE),0));
       if(leafless(types[0]))mesh.renderOrder=1.62-lod*.01; // from far to near
       mesh.customDepthMaterial=lod<2?solidShadow:flatShadow;
-      mesh.castShadow=lod!==1; // the middle ones stand beyond the town map, and the far map takes them anyway
+      mesh.castShadow=shady&&lod!==1; // the middle ones stand beyond the town map, and the far map takes them anyway
       mesh.receiveShadow=lod===0||lod===1&&!light;
       add(mesh,lod,types);return mesh;
     };

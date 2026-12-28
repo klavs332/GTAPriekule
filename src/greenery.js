@@ -15,10 +15,11 @@ import {plantAtlas,tile,BUSH,GARDEN,ROWS,U0,V0,DU,DV} from './plant-atlas.js';
 import {bedRuns} from './verges.js';
 import {festive} from './season.js';
 import {part} from './device.js';
-const {light,medium,pick}=part('koki');
+const bush=part('krumi'),wilds=part('nezales'),{pick}=bush;
+const light=bush.light&&wilds.light; // both share one material, so it is the simple one only when neither wants more
 import {gusts,windTime,blow} from './wind.js';
 
-const KEPT=['pitch','stadium','cemetery','park','grass'],CELL=24,REACH=pick(0,46,82,112),NEAR=pick(0,22,36,44),HOUSE=16,FLOWERS=pick(0,45,70,115);
+const KEPT=['pitch','stadium','cemetery','park','grass'],CELL=24,REACH=wilds.pick(0,46,82,112),NEAR=wilds.pick(0,22,36,44),HOUSE=16,FLOWERS=wilds.pick(0,45,70,115);
 const hash=(i,j)=>{let r=Math.imul(i,374761393)+Math.imul(j,668265263);r=Math.imul(r^r>>>13,1274126177);return ((r^r>>>16)>>>0)/4294967296};
 /** Smooth noise between 0 and 1 with patches of about `size` metres. */
 function cloud(x,z,size){
@@ -510,8 +511,8 @@ function meadow(scene,town,material){
   mesh.name='Priekule · '+name;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;mesh.count=0;scene.add(mesh);
   return {mesh,most,n:0};
  };
- const close=layer('nezāles',cards([[0,.42,.52,-.10,-.20],[third,.42,.52,-.10,-.22],[third*2,.42,.52,-.10,-.18]],.66),pick(1,1400,3200,5200));
- const distant=layer('nezāles tālumā',cards([[.3,.5,.55,0,0],[1.9,.5,.55,0,0]],.70),pick(1,1200,3600,8000)),fallen=layer('nobirušas lapas',flat,pick(1,300,900,1500));
+ const close=layer('nezāles',cards([[0,.42,.52,-.10,-.20],[third,.42,.52,-.10,-.22],[third*2,.42,.52,-.10,-.18]],.66),wilds.pick(1,1400,3200,5200));
+ const distant=layer('nezāles tālumā',cards([[.3,.5,.55,0,0],[1.9,.5,.55,0,0]],.70),wilds.pick(1,1200,3600,8000)),fallen=layer('nobirušas lapas',flat,wilds.pick(1,300,900,1500));
  if(!pieces.size)return ()=>{};
  function pour(l,part,share=1){
   const n=Math.min(Math.ceil(part.n*share),l.most-l.n);if(n<=0)return;
@@ -543,7 +544,7 @@ function meadow(scene,town,material){
   fresh=false;for(const l of [close,distant,fallen])l.n=0;
   for(const [d,id] of around){
    const cell=cells.get(id);if(!cell)continue;
-   pour(d<NEAR?close:distant,cell.weed,medium?.5:d>NEAR*1.6?.6:d>NEAR?.8:1);
+   pour(d<NEAR?close:distant,cell.weed,wilds.medium?.5:d>NEAR*1.6?.6:d>NEAR?.8:1);
    if(d<REACH*.72)pour(fallen,cell.leaves);
   }
   for(const {mesh,n} of [close,distant,fallen]){
@@ -634,18 +635,18 @@ function surveyedShrubs(town,put){
 
 export function greenery(scene,town){
  const material=plantMaterial(windTime),depthMaterial=plantDepth(),tone=new T.Color(),reach=pick(80,130,190,240);
- const far=[crown(20,0,41),crown(20,.6,42)],kinds=['zemie krūmi','augstie krūmi'].map((name,i)=>instances(scene,{name,near:light?far[i]:crown(pick(20,50,100,150),i*.6,41+i),far:light?null:far[i],material,depthMaterial,lod:pick(80,30,45,60),reach,shadow:pick(0,30,45,60)}));
+ const far=[crown(20,0,41),crown(20,.6,42)],kinds=['zemie krūmi','augstie krūmi'].map((name,i)=>instances(scene,{name,near:bush.light?far[i]:crown(pick(20,50,100,150),i*.6,41+i),far:bush.light?null:far[i],material,depthMaterial,lod:pick(80,30,45,60),reach,shadow:pick(0,30,45,60)}));
  plantBushes(town,({x,z,yaw,r,h,up,kind,tone:t,warm})=>kinds[up].put({x,z,y:H(x,z)-.05,yaw,scale:r,sy:h,color:tone.setRGB(kind,t,warm),
   // As wide as its leaves are thick; the tips of the sprays brush past.
   solid:{kind:'hedge',radius:r*.78,height:h}}));
  surveyedShrubs(town,({x,z,yaw,r,h,up,kind,tone:t,warm})=>kinds[up].put({x,z,y:H(x,z)-.05,yaw,scale:r,sy:h,color:tone.setRGB(kind,t,warm)}));
- if(!light&&!festive){
-  const garden=instances(scene,{name:'puķes dobēs',near:clump(pick(3,3,4,6)),far:clump(2),material,depthMaterial,lod:pick(1,16,26,38),reach:FLOWERS,shadow:pick(0,0,0,24)});
+ if(!wilds.light&&!festive){
+  const garden=instances(scene,{name:'puķes dobēs',near:clump(wilds.pick(3,3,4,6)),far:clump(2),material,depthMaterial,lod:wilds.pick(1,16,26,38),reach:FLOWERS,shadow:wilds.pick(0,0,0,24)});
   const put=({x,z,yaw,r,h,kind,tone:t,warm,lift=-.03})=>garden.put({x,z,y:H(x,z)+lift,yaw,scale:r,sy:h,color:tone.setRGB(kind,t,warm)});
   plantBeds(town,put);plantIsland(put);
   kinds.push(garden);
  }
- const soft=light?()=>{}:meadow(scene,town,material);
+ const soft=wilds.light?()=>{}:meadow(scene,town,material);
  return (x,z)=>{
   blow();
   for(const k of kinds)k.update(x,z);

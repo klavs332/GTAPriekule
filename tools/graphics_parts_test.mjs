@@ -14,7 +14,7 @@ test('without a step a thing has the flags of the level, with one only its own',
  const same=flagsFor('',poor),best=flagsFor('ultra',poor),high=flagsFor('augsta',poor);
  assert(same.poor&&same.frugal&&!same.own);assert.equal(same.pick(1,2,3,4),1);
  assert(best.ultra&&!best.light&&!best.poor&&!best.frugal&&!best.plus);assert.equal(best.pick(1,2,3,4),4);assert.equal(best.pick(1,2,3),3);
- assert.equal(high.pick(1,2,3,4),3);assert.equal(flagsFor('videja',poor).pick(1,2,3,4),2);assert.equal(flagsFor('nav',poor).pick(1,2,3,4),1);
+ assert.equal(high.pick(1,2,3,4),3);assert.equal(flagsFor('videja',poor).pick(1,2,3,4),2);for(const least of ['nav','maza'])assert.equal(flagsFor(least,poor).pick(1,2,3,4),1);
  assert(flagsFor('ultra',{plus:true,ultra:true}).plus);
 });
 test('every step has a name, and no phone is offered ultra',()=>{

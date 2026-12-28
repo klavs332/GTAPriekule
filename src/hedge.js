@@ -6,7 +6,7 @@ import * as T from 'three';
 import {H} from './height.js';
 import {foliage,WALL,HORNBEAM,SPRUCE,LILAC,STEMS,TIPS} from './foliage.js';
 import {part,light as coarse} from './device.js';
-const {pick,light}=part('koki');
+const {pick,light}=part('krumi');
 import {festive} from './season.js';
 import {gusts,windTime,blow} from './wind.js';
 export {HORNBEAM,SPRUCE,LILAC};

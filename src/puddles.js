@@ -1,6 +1,6 @@
 // Where water stands on a wet road, for the game's own code, and what the wheels do to it: they push it aside, it
 // closes behind them, and waves run off to both sides. The water itself is drawn by rain.js.
-import {light,medium,plus,ultra} from './device.js';
+import {part} from './device.js';
 import {aloft} from './jump.js';
 import {showers} from './season.js';
 import {footing} from './tread.js';
@@ -28,6 +28,7 @@ export function puddleAt(x,z,wet){
 
 // ---- the wakes of the wheels ----
 
+const {light,medium,plus,ultra}=part('pelkes');
 /** Waves and thrown water are seen from "Parasta" upwards. The levels below neither draw nor work them out, they only hear the puddle. */
 export const WADES=showers&&!light&&!medium;
 const LIMIT=plus?16:ultra?12:10,LIFE=plus?3.4:ultra?3:2.6,LONG=7; // straight pieces, seconds until the water is still, metres

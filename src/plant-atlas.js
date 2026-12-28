@@ -3,7 +3,7 @@ import * as T from 'three';
 import {handOver} from './memory.js';
 import {winter,festive} from './season.js';
 import {part} from './device.js';
-const {pick}=part('koki');
+const {pick}=part('krumi');
 import {once} from './once.js';
 
 const names=['pienene','celmallapa','abolins','dadzis','natre','burkskis','biskresins','usne',
