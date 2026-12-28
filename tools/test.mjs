@@ -895,7 +895,7 @@ test('The streak origin follows the projected road direction, independent of cam
 
 test('Every car in the garage is a finite, light enough model that turns its wheels',t=>{
   assert.equal(winter,false);
-  assert.deepEqual(garage.map(g=>g.id),['bmw','golf','golf3','golf3t','bora','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63','xc60','e91','e46t','cls500','gc8','gsx','c5','civic','t5']);
+  assert.deepEqual(garage.map(g=>g.id),['bmw','golf','zigulis','twingo','golf3','golf3t','bora','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63','xc60','e91','e46t','cls500','gc8','gsx','c5','civic','t5']);
   for(const [id,model] of fleet){
     let triangles=0,meshes=0;
     model.group.updateMatrixWorld(true);
@@ -2470,7 +2470,7 @@ test('Every car has its lamps on its own body',()=>{
     assert.ok(placed.includes(id),id+' has no place in src/lamp-places.js, measure it with tools/lamp_places.js');
     const size=dimensions[id];
     for(const [name,[w,h,d]] of Object.entries(lampPlaces(id))){
-      assert.ok(w>.45&&w<.9&&h>.5&&h<1.3&&d>1.7&&d<3,id+' '+name);
+      assert.ok(w>.42&&w<.9&&h>.5&&h<1.3&&d>1.45&&d<3,id+' '+name);
       if(size)assert.ok(w<size.half&&d<(name==='head'?size.front:size.rear),id+' '+name+' is outside the car');
     }
   }
@@ -2561,7 +2561,7 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
     const site=yard.sites.find(x=>x.shop===s),n=site.sale.length;
     assert.equal(site.wait.length+site.autos.length,n);
     if(s.id==='turbo')assert.deepEqual(site.wait.map(({kind})=>kind),['bmw','bmw']);
-    else {assert.equal(n,baysOf(s).length);assert.ok(n===(s.id==='placis3'?8:s.id==='placis2'?8:7))}
+    else {assert.equal(n,baysOf(s).length);assert.equal(n,8)}
     if(s.id==='placis3')assert.ok(blocked(...spot(s,4.15,8.4),.9),'the sixth bay is occupied');
     globalThis.document={createElement:()=>({getContext:()=>context})}; // the police car draws its own stickers
     try{

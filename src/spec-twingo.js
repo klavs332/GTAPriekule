@@ -15,7 +15,7 @@ export const twingo={
  mass:{kg:865,length:2.340,a:.90,b:1.44,height:.55,track:1.395,yaw:1000},
  // 145/70 R13.
  wheel:{radius:.262,inertia:.5},
- tyre:{...getz.tyre,grip:.87},
+ tyre:{...getz.tyre,grip:.87,front:.160},
  brakes:{force:9200,front:.72,hand:3300},
  suspension:{roll:.0130,pitch:.0070,hz:1.5,damp:.30,delay:.105,frontRoll:.55},
  // Cd 0.35 on 1.95 square metres.

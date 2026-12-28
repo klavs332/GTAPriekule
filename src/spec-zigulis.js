@@ -17,9 +17,9 @@ export const zigulis={
  gearbox:{...e36.gearbox,ratios:[3.67,2.10,1.36,1],reverse:3.53,final:4.1,time:.27,bite:.08,early:2300,lug:1300,kick:4300,open:.45},
  // With the driver.
  mass:{kg:1030,length:2.424,a:1.12,b:1.304,height:.56,track:1.343,yaw:1420},
- // 155 R13.
+ // 155 R13: narrow, with soft sides, so the front answers late and the tail lets itself be caught.
  wheel:{radius:.289,inertia:.70},
- tyre:{...e36.tyre,grip:.88,balance:[.97,1.0]},
+ tyre:{...e36.tyre,grip:.90,balance:[.93,1.08],front:.150},
  brakes:{force:10800,front:.70,hand:3900},
  suspension:{roll:.0135,pitch:.0075,hz:1.35,damp:.28,delay:.115,frontRoll:.56},
  // Cd about 0.53 on 1.75 square metres: a box.
