@@ -71,6 +71,13 @@ export const letGo=(c,how)=>{const p=c.phys;if(!p)return;p.start={how,left:LAUNC
 // Rear-wheel drive held sideways: he changes down when the engine would drop below `lugs` of its fuel cut, if the lower gear
 // stays under `tops` of it. Unless he burns rubber, which has its own figures, he keeps `foot` more of the throttle's leeway, until the car is `far` radians round.
 const SLIDE={lugs:.47,tops:.87,foot:.3,far:1.15};
+// The player's automatic gearbox under braking: it takes the lowest gear, down to second, that turns no faster than the revs a kick-down
+// allows, so the engine is in its power before the foot is back on the throttle. `again` seconds
+// between two changes. For `keep` seconds after the brake it does not change up early, only above `most` of the fuel cut,
+// but for first: there every touch of the throttle would spin the wheels.
+// At a crawl, once first turns slower than `first` of the revs of a relaxed change up, he puts it in at once from any gear, with or without the brake.
+// The computer's drivers and the police are tuned to the plain gearbox.
+const DOWN={again:.1,keep:2.5,most:.85,first:.9};
 // Tapping the throttle in a slide he feathers it: off it the foot comes up over `off` seconds instead of a tenth, so the driven
 // wheels spin on until the next tap. The brake, the handbrake or an open clutch cuts it at once.
 const FEATHER={off:.45};
@@ -105,7 +112,7 @@ function punch(spec){
  if(!watts.has(spec))watts.set(spec,Math.max(...spec.engine.torque.map(([n,t])=>n/RPM*t))/spec.mass.kg);
  return watts.get(spec);
 }
-const fresh=(id,spec)=>({id,v:0,wf:0,wr:0,af:0,ar:0,ax:0,ay:0,throttle:0,brake:0,demand:0,close:1,next:0,ring:0,aft:false,
+const fresh=(id,spec)=>({id,v:0,wf:0,wr:0,af:0,ar:0,ax:0,ay:0,throttle:0,brake:0,demand:0,keep:0,close:1,next:0,ring:0,aft:false,
  ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,nmF:0,nmR:0,absF:1,absR:1,absOn:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,drift:0,thrown:false,flung:false,push:0,flip:0,again:0,round:0,kick:0,kicked:false,held:0,lever:0,far:0,alert:0,
  engine:{rpm:spec.engine.idle,gear:0,shift:0,throttle:0,load:0,boost:0,cutting:false,limiting:false,time:0,events:[]},
  body:{roll:0,pitch:0,heave:0}});
@@ -225,6 +232,10 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const deep=clamp((p.held-KEYS.means[0])/KEYS.means[1],0,1),keeps=KEYS.keeps[0].map((v,i)=>v+(KEYS.keeps[1][i]-v)*deep);
  p.demand+=(pedal-p.demand)*(1-Math.exp(-dt/(pedal>p.demand?hard?.1:.45:1.3)));
 
+ // Slowing down with the brake pedal he already wants the gear for the way out, see DOWN.
+ const calm=!manual&&!clutch&&!revving&&!input.hand&&!input.racing&&!input.patrol,slows=calm&&c.braking&&!!input.back&&p.brake>.15&&u>1;
+ p.keep=slows?DOWN.keep:Math.max(0,p.keep-dt);
+
  // Steering. Lock is limited to a little past the grip peak, so it narrows with
  // speed. In a slide the castor turns the front wheels to where the car goes.
  const slipping=speed>1.5&&u>0?Math.atan2(w,u):0;
@@ -328,10 +339,12 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   const full=p.demand>.80&&p.throttle>.9,sideways=Math.abs(slipping)>.16&&speed>4;
   if(e.shift>0){
    e.shift=Math.max(0,e.shift-s);p.close=0;
-   if(!e.shift){e.gear=p.next;p.wait=.35;p.limit=p.cuts=0}
+   if(!e.shift){p.wait=slows&&p.next<e.gear?DOWN.again:.35;e.gear=p.next;p.limit=p.cuts=0}
   }else{
    p.close=poised||p.kick?0:Math.min(1,p.close+s/B.bite);p.wait=Math.max(0,p.wait-s);
-   if(!manual&&!clutch&&e.gear>=0&&!p.wait&&(u>1||p.flung)){
+   const crawls=calm&&e.gear>0&&!sideways&&!p.drift&&!p.flung&&u>-1&&u/W.radius*B.final*RPM*B.ratios[0]<B.early*DOWN.first;
+   if(crawls){p.next=0;e.shift=B.time*.8;p.limit=0}
+   else if(!manual&&!clutch&&e.gear>=0&&!p.wait&&(u>1||p.flung)){
     const road=u/W.radius*B.final*RPM; // times a ratio: rpm without wheelspin
     // Flat out the driver runs into the fuel cut and holds it for a moment. While
     // drifting he stays in gear much longer. Otherwise he changes up early.
@@ -342,13 +355,13 @@ export function move(c,dt,input,type,slope,spec,snow=false){
     // lower gear if the car is slow enough for it, also with the handbrake still up, and does not give it up again just because the wheels have run into the cut.
     const keen=full&&(p.hold>.5||hard&&Math.abs(slipping)>.06||p.flung||sings>.5&&(sideways||rings>.3)||grassGas>.8),low=E.limiter.cut*.82;
     const up=full||p.drift?faded&&!keen&&!p.drift||p.cuts>1&&p.limit>((keen||digs&&slides)&&road*B.ratios[e.gear]<low?rings>.5?Infinity:4:sideways||c.locked||road*B.ratios[e.gear]<E.limiter.cut*.75?1.6:E.limiter.hold)
-     :e.rpm>B.early+(E.limiter.cut-600-B.early)*p.demand**2&&(!c.braking)&&road*B.ratios[e.gear+1]>E.idle*1.45;
+     :e.rpm>(p.keep&&e.gear?E.limiter.cut*DOWN.most:B.early+(E.limiter.cut-600-B.early)*p.demand**2)&&(!c.braking)&&road*B.ratios[e.gear+1]>E.idle*1.45;
     const lower=e.gear>0?road*B.ratios[e.gear-1]:Infinity;
-    const down=lower<(full?B.kick:B.lug*B.ratios[Math.max(0,e.gear-1)]/B.ratios[e.gear])&&!sideways||keen&&lower<low||digs&&slides&&(poised||road*B.ratios[e.gear]<E.limiter.cut*SLIDE.lugs)&&lower<E.limiter.cut*SLIDE.tops;
+    const down=lower<(full?B.kick:B.lug*B.ratios[Math.max(0,e.gear-1)]/B.ratios[e.gear])&&!sideways||slows&&!sideways&&e.gear>1&&lower<B.kick||keen&&lower<low||digs&&slides&&(poised||road*B.ratios[e.gear]<E.limiter.cut*SLIDE.lugs)&&lower<E.limiter.cut*SLIDE.tops;
     // Let road speed catch up with the spinning wheels before changing up.
     const spinningOnGrass=grassGas>.8&&road*B.ratios[e.gear]<E.limiter.cut*.86;
     if(up&&!poised&&!spinningOnGrass&&e.gear<B.ratios.length-1){p.next=e.gear+1;e.shift=B.time;p.limit=0}
-    else if(down){p.next=e.gear-1;e.shift=B.time*.8;p.limit=0}
+    else if(down){p.next=e.gear-1;if(slows)while(p.next>1&&road*B.ratios[p.next-1]<B.kick)p.next--;e.shift=B.time*.8;p.limit=0}
    }
   }
   // --- fuel: hard cut in pulses at the limiter. The factory's diesel governor is `soft`: it holds the revs with
