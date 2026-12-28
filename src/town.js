@@ -164,6 +164,10 @@ for(const b of town.buildings){
 }
 // The tyre workshop is drawn on the walls of the garage that stood there, see workshops.js.
 town.buildings.push(...annexes.filter(b=>!lots.some(s=>s.instead===b.i)),medicalWing,...infill);
+// Two houses and a shed stood right beside the gravel tracks at the end of Baznīcas iela. They are up to 1.7 m further off, so that two cars can pass there.
+for(const [i,dx,dz] of [[655484212,-.15,1.31],[655484213,.29,1.62],[655484193,.01,-.98]]){
+ const b=town.buildings.find(b=>b.i===i);b.p=b.p.map(([x,z])=>[x+dx,z+dz]);b.x+=dx;b.z+=dz;
+}
 { // Keep the north end of the shed clear for the paint shop and the drive opposite the garage doors.
  const b=town.buildings.find(b=>b.i===653823009),cut=34.9,c=Math.cos(b.a),s=Math.sin(b.a);
  b.p=b.p.map(([x,z],i)=>i===0||i===3?[x+c*cut,z+s*cut]:[x,z]);
@@ -189,8 +193,8 @@ town.roads.push({i:-2,k:'service',w:3.7,name:'',ref:'',circle:false,dirt:false,b
  });
  town.roads.push({...r,i:-6,k:'track',w,dirt:true,p:[...lane,[417.53,-440.69],yardGate]});r.p=[yardGate,...r.p.slice(r.p.findIndex(p=>p[0]===421.36)+1)];
 }
-// The gravel tracks between the end of Baznīcas iela and the rails are as wide as that lane.
-for(const r of town.roads)if(r.dirt&&[1424860113,1424860123,1424860125,1424860126,1424860127].includes(r.i))r.w=3.8;
+// Two cars can pass on the gravel tracks between the end of Baznīcas iela and the rails, see road-width.js. The bit of asphalt before them is a little wider too.
+for(const r of town.roads)if([1424860113,1424860123,1424860125,1424860126,1424860127].includes(r.i))r.wide=5;else if(r.i===-4)r.wide=4.4;
 { // The old Bunka road is gravel only up to the way from the roundabout: the last 17 m to Liepājas iela are asphalt,
  // or no race could come into the town here.
  const r=town.roads.find(r=>r.i===115791626&&r.p.some(p=>p[0]===-1032.79)),k=r.p.findIndex(p=>p[0]===-1032.79);
