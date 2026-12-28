@@ -113,7 +113,7 @@ function punch(spec){
  return watts.get(spec);
 }
 const fresh=(id,spec)=>({id,v:0,wf:0,wr:0,af:0,ar:0,ax:0,ay:0,throttle:0,brake:0,demand:0,close:1,next:0,ring:0,aft:false,
- ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,nmF:0,nmR:0,absF:1,absR:1,absOn:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,drift:0,thrown:false,flung:false,push:0,flip:0,again:0,round:0,entry:0,keep:0,kick:0,kicked:false,held:0,lever:0,far:0,alert:0,
+ ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,nmF:0,nmR:0,absF:1,absR:1,absOn:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,drift:0,thrown:false,flung:false,push:0,flip:0,again:0,round:0,entry:0,long:0,kick:0,kicked:false,held:0,lever:0,far:0,alert:0,
  engine:{rpm:spec.engine.idle,gear:0,shift:0,throttle:0,load:0,boost:0,cutting:false,limiting:false,time:0,events:[]},
  body:{roll:0,pitch:0,heave:0}});
 
@@ -251,8 +251,8 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  p.entry=!holds&&p.round<.2||speed<RING.entry*.6?speed:p.entry;
  const tight=clamp((RING.entry-p.entry)/1.5,0,1),rings=clamp((p.round-RING.from)/RING.over,0,1)*tight;
  const keeper=spec.drive==='rear'&&!own&&!input.racing&&!input.patrol&&!snow&&!loose&&!input.hand&&!c.braking&&!revving&&felt>.8&&u>0&&speed>HOLD.under;
- p.keep=!keeper||out<.1?0:clamp(p.keep+(turn*slipping<0?out>HOLD.from||p.keep?dt/HOLD.rise:0:turn?out>HOLD.angle*.85?0:-dt/HOLD.away:-dt/HOLD.stay),0,1);
- const keep=p.keep*(1-tight*+holds)*clamp((speed-HOLD.under)/2,0,1);
+ p.long=!keeper||out<.1?0:clamp(p.long+(turn*slipping<0?out>HOLD.from||p.long?dt/HOLD.rise:0:turn?out>HOLD.angle*.85?0:-dt/HOLD.away:-dt/HOLD.stay),0,1);
+ const keep=p.long*(1-tight*+holds)*clamp((speed-HOLD.under)/2,0,1);
  const burn=spins?p.ring?spins:null:spec.drive==='rear'&&!snow&&!loose&&felt>.3&&!c.braking&&spec.driver.burn||null;
  const sings=spins?p.ring:burn?clamp(Math.max(Math.abs(turn),own?Math.abs(slipping)*4:0)*1.6-.2,keep*HOLD.sings,1):0;
  const flips=spec.drive==='rear'&&!own&&!input.racing&&!input.patrol&&!input.hand&&!c.braking&&!revving&&u>-1&&speed>1&&felt>.3&&Math.abs(turn)>.7&&turn*slipping>.1;
