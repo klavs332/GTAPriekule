@@ -195,7 +195,7 @@ Savai kompānijai ir istabas. Spied **L** un ieraksti vārdu. Sarakstā “Atvē
 
 Kas tagad spēlē, arī citās istabās vai vienatnē, redz ar **Tab**. Telefonā pieskaras skaitlim “3 spēlē” pie naudas vai pauzes izvēlnē. Sarakstā ir vārds un auto. Kas vārdu vēl raksta, sarakstā nav. Kods ir `src/live.js` un `presence` failā `server/server.mjs`.
 
-Pie vārda virs auto, čatā, istabā, lielajā kartē un sarakstā “Kas tagad spēlē” var būt zīme. Tā nedod papildu tiesības, un to nevar nopelnīt.
+Pie vārda virs auto, čatā, istabā, lielajā kartē un sarakstā “Kas tagad spēlē” var būt zīme. Tās īpašnieks redz spēlētāju ID (zemāk), citu tiesību tā nedod, un to nevar nopelnīt.
 
 | Zīme | Krāsa | Kam | Saraksts failā `server/server.mjs` |
 |---|---|---|---|
@@ -203,6 +203,11 @@ Pie vārda virs auto, čatā, istabā, lielajā kartē un sarakstā “Kas tagad
 | CM | zaļa | kopienas vadītājiem | `managers` |
 
 Sarakstā ir spēles konta atslēga: mazajiem burtiem rakstīta e-pasta SHA-256 (`digest`). Pašu e-pastu repozitorijā neraksta. Vienam kontam ir viena zīme, un, ja tas ir abos sarakstos, paliek DEV. Zīmi piešķir tikai serveris pēc spēles konta pārbaudes. Katrs savienojums izmanto savu vienreizēju apliecinājumu, kas der 30 sekundes. Spēlētāji saņem tikai zīmes pazīmi (`true` ir DEV, `'cm'` ir CM), un izskats ir `src/name-badge.js`.
+
+**Spēlētāja ID** izskatās kā `K7M2Q-9XD4T` un paliek tas pats, arī ja spēlētājs maina vārdu. To redz tikai konti ar DEV vai CM zīmi: sarakstā “Kas tagad spēlē”, čatā un istabas sarakstā. Pieskaroties ID, to nokopē. Pats spēlētājs savu ID neredz, un serveris to viņam nesūta.
+- Kam ir konts, tam ID nāk no konta, tāpēc visās ierīcēs tas ir viens. Viesim tas nāk no pārlūkā glabātā `speletajs`, ko lieto arī līderu tabula. Viesis, kurš iztīra pārlūku vai izveido kontu, dabū citu ID.
+- ID aprēķina serveris (`playerNumbers` failā `server/server.mjs`) ar slepenu atslēgu failā `speletaju-id.atslega` servera datu mapē. Kontos neko neieraksta. Ja failu pazaudē, visiem ID nomainās, tāpēc tas jāglabā kopā ar kontiem. Ja fails ir bojāts, ID nerāda nevienam.
+- Kad DEV vai CM iziet no konta, serveris ID viņam vairs nesūta. Vecas spēles lapas viesim ID nav, kamēr viņš to pārlādē.
 
 **Balss čats** (`src/world-voice.js`) ir kopīgs visam serverim. Atver čatu ar Enter vai pie naudas. **Klausīties** ļauj dzirdēt citus bez mikrofona. **Runāt** pieslēdz arī mikrofonu. Braucot to izslēdz ar sarkano pogu. Paslēpjot cilni vai zaudējot savienojumu, balss čats atvienojas. Serveris pārsūta 32 ms skaņas fragmentus tikai pieslēgtajiem klausītājiem un tos neglabā.
 

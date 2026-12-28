@@ -4,7 +4,7 @@ const EVERY=20000,OFTEN=5000;
 // The chat and presence connections share a random page id. It never appears in the player list.
 export const pageId=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>(n%36).toString(36)).join('');
 /**
- * Calls `show` with the number of players and [[name, car, 1 if it is this page, optional mark]], or with 0 and [] when the server
+ * Calls `show` with the number of players and [[name, car, 1 if it is this page, optional mark, and for the staff the player's number]], or with 0 and [] when the server
  * does not answer. `me` gives {name, kind} of this player. Returns `often(yes)`: ask now and more often, while the list is open.
  */
 export function watchPlayers(me,show,id=pageId()){

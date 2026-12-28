@@ -16,6 +16,9 @@ async function ask(body){
 }
 /** Known only to this browser: whoever has it may change the name and the results of this player. */
 const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),n=>'ABCDEFGHJKLMNPRSTUVWXYZabcdefghj'[n%32]).join('');
+let made='';
+/** The secret id of this browser, made when first asked for. The server also tells guests apart by it (`playerNumbers` in server/server.mjs). */
+export function secretId(read,save){let id=read('speletajs');if(!id&&online())save('speletajs',id=made||=newId());return id}
 /** The player's own records, as the server takes them: {board: [result, car]}. The car of an old record is not known. */
 export const own=(keys,read)=>Object.fromEntries(keys.map(k=>[k,[Number(read(k)),read(k+'.auto')||null]]).filter(([,[v]])=>v>0));
 
@@ -24,8 +27,7 @@ export function leaderPanel({read,save,trials,winter,clock,carName,start}){
  const keys=trials.flatMap(t=>['','.ziema'].map(s=>'ligo.'+t.key+s));
  let trial=trials[0],snow=winter,table=null,turn=0;
  async function sync(again){
-  const name=read('name');let id=read('speletajs');
-  if(name&&online()&&!id)save('speletajs',id=newId());
+  const id=read('name')?secretId(read,save):read('speletajs');
   const send=()=>ask(read('name')&&{id,name:read('name'),results:own(keys,read)});
   const mine=++turn;let got=await send();
   // A new version may just be starting the server anew.
