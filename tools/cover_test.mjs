@@ -18,6 +18,13 @@ test('A quick jump does not flash, a slow device does not wait for ever, a menu 
  c.jump('a');t=0;for(;t<2500;t+=200)c.step(t);assert(c.on);c.step(t);c.step(t+=200);assert(!c.on);
  c.jump('a');c.step(1,true);assert(!c.on);
 });
+test('Another car in the story: until its shaders are there, longer than any jump',()=>{
+ const all={},$=id=>all[id]??={hidden:true,textContent:'',classList:{add(){},remove(){}}};let there=false;
+ const c=cover($,()=>there);let t=0;c.jump('Sagatavo auto…','',8000);for(;t<6000;t+=16)c.step(t);assert(c.still);
+ there=true;c.step(t+=16);assert(!c.on);
+ there=false;c.jump('a');for(t=0;t<2520;t+=16)c.step(t);assert(!c.on);
+ c.jump('b','',8000);for(t=0;t<8020;t+=16)c.step(t);assert(!c.on,'never for ever');
+});
 test('A scene: until it runs, above a panel only when asked',()=>{
  const {$,c}=page();let runs=false;c.wait('Sagatavo ainu…',()=>runs);assert(!c.still&&!c.first());
  c.step(0,true);assert($('load').hidden&&c.on);c.step(1,false);assert(!$('load').hidden);
