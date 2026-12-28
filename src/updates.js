@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.510',date:'28.12.2026.',title:'Laukums un ēka Peldu ielā 3 kā dzīvē',changes:[
+  ['Laukums Peldu ielā 3',
+   'Laukums tagad ir vaļā līdz Peldu ielai, zāles stūra un staba vidū vairs nav',
+   'Ēkai pie laukuma ir metāla sienas, sarkana apmale un pakomāts, kā dzīvē',
+   'Gar laukumu ir dzīvžogs un stāvvietu līnijas, uz parku ved bruģēts celiņš']
+ ]},
  {version:'0.509',date:'28.12.2026.',title:'Pie Kultūras nama uz asfalta vairs nav dzīvžogu',changes:[
   ['Kultūras nams Priekulē',
    'Uz asfalta pie Kultūras nama vairs nav dzīvžogu, laukums ir brīvs']
