@@ -5,6 +5,23 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.505',date:'28.12.2026.',title:'Maršruts uz mērķi ved arī cauri stacijas laukumam',changes:[
+  ['Maršruts caur stacijas laukumu',
+   'Maršruts uz mērķi tagad ved arī pa grants ceļu cauri bijušās stacijas laukumam, ja tā ir īsāk']
+ ]},
+ {version:'0.504',date:'28.12.2026.',title:'Kartē redzams stacijas laukums starp grants ceļu un Raiņa ielu',changes:[
+  ['Stacijas laukums kartē',
+   'Kartē tagad redzams bijušās stacijas laukums, kas savieno jauno grants ceļu ar Raiņa ielu']
+ ]},
+ {version:'0.503',date:'28.12.2026.',title:'Grants ceļš no Baznīcas ielas līdz bijušajai stacijai',changes:[
+  ['Grants ceļš uz bijušo staciju',
+   'No Baznīcas ielas pāri vecajām sliedēm līdz stacijas laukumam tagad ved grants ceļš',
+   'Ceļš ir redzams arī kartē']
+ ]},
+ {version:'0.502',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.501',date:'28.12.2026.',title:'Kamera nostājas tur, kur rāda pults labā svira un vēl 1 jaunums',changes:[
   ['Kamera ar labo sviru',
    'Kamera nostājas tur, kur rāda pults labā svira: uz augšu redzi auto no priekšas, uz sāniem no sāna, uz leju ir parastais skats',
