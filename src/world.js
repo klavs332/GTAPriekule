@@ -400,13 +400,13 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let budget;
  let sizeKey,quality,effects,farther,shows=0; // shows: how many frames a second the screen is known to show
  let roomy=clear; // the cheapest graphics with time for a clear picture: a good chip, or only 30 frames to show
- let half=1;const paces=new Map(); // half: the share of 60 frames that a phone means to show, paces: what it has found out about each pace of its screen
+ let half=1;const paces=new Map(); // half: the share of 60 frames that a phone means to show, paces: what the device has found out about each pace of its screen
  /** `screen` is how many frames a second the screen shows, when the player wants them all, or CALM for few. Otherwise 0. `every`: see pictureFor(). */
  function aim(screen=0,every=1){
   const known=pictureFor(hd?'hd':poor?'poor':level,screen,ultra,!touch,plus,every,thrifty),{rate}=known;roomy=clear||touch&&poor&&rate<=36;
   if(plus){budget=frameBudget(rate);timer?.rest()}
   const key=known.key+(crisp||clear?'.asais':''),lowest=known.lowest*(crisp?1.5/CRISP:roomy?.75:1);spared=screen===CALM;
-  let own=(touch||poor)&&paces.get(key);
+  let own=paces.get(key);
   if(!own){
    let known;try{known=Number(localStorage.getItem(key))||1}catch{}
    paces.set(key,own={quality:pictureQuality(lowest,known,rate,plus,touch||poor),farther:viewShare(Math.min(rate,60))});

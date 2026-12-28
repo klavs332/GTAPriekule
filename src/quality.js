@@ -58,7 +58,7 @@ export function screenWatch(){
  * settle() says the same: it was too slow for half a minute, and the lighter one only comes with the next start.
  * `loose`: the calls of Safari come some milliseconds late now and then. The beat goes on from where the last frame was due, or every late one would shift those after it.
  * `desk`: a computer. A short burst or one late frame in eight is hardly seen there, so it takes more to slow it down, and never below 60.
- * Only with `last` and a screen of 60 it may show 30 as a phone does, and from the same fifth of late frames: a cheap laptop else shows 60, 30 and 20 by turns.
+ * Only with `last` and a screen of 60 it may show 30 as a phone does, and from the same fifth of late frames: a cheap laptop else shows 60, 30 and 20 by turns. With finer graphics that is after settle().
  */
 export function evenPace(last=false,desk=false,loose=false){
  let every=1,drawn=null,times=0,late=0,beat=0; // beat: when the last frame was due

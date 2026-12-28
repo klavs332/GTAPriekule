@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {appleScreen,effectSwitch,evenPace,pictureFor,pictureQuality,pictureSettings,screenWatch,viewShare} from '../src/quality.js';
 import {frameBudget,gpuSample} from '../src/frame-budget.js';
 import {betweenSteps,simulationClock} from '../src/timing.js';
@@ -126,6 +127,15 @@ test('a cheap computer that is late every fifth time for minutes does not trembl
  const raw=phoneScreen({due:()=>true},60,laptop(.2,.023),480),p=evenPace(true,true),shown=phoneScreen(p,60,laptop(.2,.023),480);
  assert.ok(uneven(raw)>.3,'without it '+uneven(raw));assert.ok(uneven(shown)<.1,'uneven '+uneven(shown));
  const some=evenPace(true,true);phoneScreen(some,60,laptop(.09,.03),480);assert.equal(some.every,1)});
+test('a computer with finer graphics shows even frames once they have proved too heavy, see slowWatch()',()=>{
+ // Real computer with a built-in Radeon and full graphics: 49 % of the frames took one tick, 48 % two and the rest more, for forty minutes.
+ const radeon=()=>{let seed=5;return ()=>{seed=seed*16807%2147483647;const r=seed/2147483647;return r<.03?.04:r<.51?.022:.012}};
+ const p=evenPace(false,true),before=phoneScreen(p,60,radeon(),40);assert.equal(p.every,1);assert.ok(uneven(before)>.4,'before '+uneven(before));
+ p.settle();const after=phoneScreen(p,60,radeon(),300);assert.equal(p.every,2);assert.ok(p.low);assert.ok(uneven(after)<.12,'after '+uneven(after));
+ phoneScreen(p,60,()=>.008,400);assert.equal(p.every,1,'the heavy place is behind');assert.ok(!p.low);
+ for(const hz of [75,100]){const q=evenPace(false,true);q.settle();phoneScreen(q,hz,radeon(),60);assert.equal(q.every,1,hz+' is left alone')}
+ const fast=evenPace(false,true);fast.settle();phoneScreen(fast,144,()=>.011,60);assert.equal(fast.every,2,'never below 60 on a fast screen');assert.ok(!fast.low);
+ assert.match(fs.readFileSync('src/game.js','utf8'),/onHeavy\(\)\{tooHeavy\(\);steady\.settle\(\)\}/)});
 test('once the load is gone the fast screen is used again',()=>{const p=evenPace();phoneScreen(p,120,()=>.011,30);assert.equal(p.every,2);phoneScreen(p,120,()=>.005,90);assert.equal(p.every,1)});
 test('a screen of 60 is left alone, also when a fast one slows down by itself',()=>{
  for(const hz of [0,60]){const p=evenPace();for(let i=0;i<600;i++)assert.equal(p.due(i*1000/60*(i%2?1.2:1),hz),true)}
