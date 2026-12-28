@@ -79,6 +79,7 @@ function* rider(chassis,bars,low){
   const grip=hand.clone().sub(bars.position);
   oval(bars,glove,grip,.061,.045,.055);
   const cuff=form(person,trim,[[.79,.047],[.8,.051],[.97,.05],[1,.043]]);
+  for(const o of [upper,sleeve,cuff,elbow])o.userData.turns=true; // see farCar()
   arms.push({upper,sleeve,cuff,shoulder,elbow,side,grip,hand});yield;
  }
  const middle=v();
@@ -123,6 +124,7 @@ export function* buildVespa(low){
  yield*contactShadow(group,[-.83,.995],.28,{track,axles});
  let tilt=0;
  function lean(_,pitch,heave){chassis.rotation.x=pitch;chassis.position.y=heave}
+ bars.userData.turns=fork.userData.turns=true; // see farCar()
  function update(dt,speed,steer,braking,inside=false,spin=0,light=.1){
   person.visible=!inside;
   bars.rotation.y=fork.rotation.y=-steer;
