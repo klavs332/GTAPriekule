@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.480',date:'28.12.2026.',title:'Dators bez videokartes uzreiz sāk ar “Ātra” un pasaka, ko darīt',changes:[
+  ['Dators bez videokartes',
+   'Ja pārlūks nevar lietot videokarti, spēle uzreiz sāk ar grafiku “Ātra” un iet daudz gludāk',
+   'Spēle pasaka, kas noticis un kā videokarti dabūt atpakaļ',
+   'Tava grafikas izvēle atgriežas kopā ar videokarti']
+ ]},
  {version:'0.479',date:'28.12.2026.',title:'Žigulis un Renault Twingo: pirmā auto izvēle pēc Gaismas kravas',changes:[
   ['Izvēlies savu pirmo auto',
    'Pēc Gaismas kravas jaunā spēlē pats izvēlies pirmo auto: Žiguli, Renault Twingo vai Golf 3',
