@@ -262,3 +262,22 @@ export function slowWatch(remember=rememberSlow,limit=.037){
   if(bad>30){done=true;remember()}
  };
 }
+const UNEVEN='priekule-nevienmerigi';
+/** The seconds counted by unevenWatch() with these graphics, also before the page was loaded anew. */
+const unevenKept={
+ read(){try{const [name,seconds]=JSON.parse(localStorage.getItem(UNEVEN))||[];return name===drawn?+seconds||0:0}catch{return 0}},
+ write(seconds){try{localStorage.setItem(UNEVEN,JSON.stringify([drawn,seconds]))}catch{}}
+};
+/**
+ * A computer with a screen of 60 that shows 52 frames is not slow, but every eighth stays twice as long and the picture trembles all the time.
+ * `say` is called once when more than a tenth of the frames were late for two minutes in all. Many play only two or three minutes at a time, so the count is `kept`.
+ */
+export function unevenWatch(say,kept=unevenKept){
+ let late=0,rough=kept.read(),saved=rough,done=false;
+ return (dt,screen=0)=>{
+  if(done||dt<=0||dt>.5||screen<55||screen>66)return;
+  late+=((dt>.025?1:0)-late)/240;rough=late>.1?rough+dt:Math.max(Math.min(0,rough),rough-dt);
+  if(rough>120){done=true;kept.write(-900);return say()} // whoever has chosen these graphics himself is left alone for a quarter of an hour of it
+  if(Math.abs(rough-saved)>=10)kept.write(saved=Math.round(rough));
+ };
+}

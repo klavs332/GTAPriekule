@@ -135,7 +135,7 @@ test('a computer with finer graphics shows even frames once they have proved too
  phoneScreen(p,60,()=>.008,400);assert.equal(p.every,1,'the heavy place is behind');assert.ok(!p.low);
  for(const hz of [75,100]){const q=evenPace(false,true);q.settle();phoneScreen(q,hz,radeon(),60);assert.equal(q.every,1,hz+' is left alone')}
  const fast=evenPace(false,true);fast.settle();phoneScreen(fast,144,()=>.011,60);assert.equal(fast.every,2,'never below 60 on a fast screen');assert.ok(!fast.low);
- assert.match(fs.readFileSync('src/game.js','utf8'),/onHeavy\(\)\{tooHeavy\(\);steady\.settle\(\)\}/)});
+ assert.match(fs.readFileSync('src/game.js','utf8'),/onHeavy\(uneven\)\{tooHeavy\(\);if\(uneven!==true\)steady\.settle\(\)\}/)});
 test('once the load is gone the fast screen is used again',()=>{const p=evenPace();phoneScreen(p,120,()=>.011,30);assert.equal(p.every,2);phoneScreen(p,120,()=>.005,90);assert.equal(p.every,1)});
 test('a screen of 60 is left alone, also when a fast one slows down by itself',()=>{
  for(const hz of [0,60]){const p=evenPace();for(let i=0;i<600;i++)assert.equal(p.due(i*1000/60*(i%2?1.2:1),hz),true)}
