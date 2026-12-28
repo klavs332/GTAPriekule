@@ -1016,6 +1016,11 @@ function house(b,roads,[shell,facade,near,tiny]){
       factoryEnd(e,top,facade,near,side);
       if(side===11)continue;
     }else if(factory&&factoryWall(e,ground,top,facade,near,b,side))continue;
+    if(b.i===663984069&&side===1){ // the street wall of the north building of Aizputes iela 7
+      // The net hangs over the whole wall and once more below a lath between the storeys.
+      b.screen=[{e,base,top},{e,base,top:base+3.2}];
+      box(near,L*.5,base+3.2,.36,L,.07,.05,0xa98a5f);
+    }
     if(addressDetails(parts,e,side,i===front))continue;
     if(design&&elevation(parts,e,side,i===front))continue;
     if(ref.streetFront&&streetElevation(parts,e,side))continue;

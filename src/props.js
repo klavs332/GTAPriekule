@@ -19,6 +19,7 @@ import { cornerAt } from './corners.js';
 import { pavedAt } from './paving.js';
 import { inside } from './town.js';
 import { aizputes } from './aizputes.js';
+import { drawSlabs, lampAcross, wireFence } from './aizputes-7.js';
 import { baznicas } from './baznicas.js';
 import {flagRow,flutter} from './karogi.js';
 import { streetSite } from './street-site.js';
@@ -389,7 +390,7 @@ export function props(scene,town,compact=false) {
   function rails(points,offset,bridge,kind){
     const atGate=!bridge&&points.some(([x,z])=>Math.hypot(x-island.x,z-island.z)<19);
     const rail=atGate||bridge||kind==='railing';
-    const h=bridge?1.12:rail?.99:kind==='panels'?1.91:.87, tint=atGate?0x818b8c:rail?0xa2a9ae:0x736658;
+    const h=bridge?1.12:rail?.99:kind==='panels'?1.91:kind==='wire'?1.6:.87, tint=atGate?0x818b8c:rail?0xa2a9ae:0x736658;
     const key=p=>Math.round(p.x*10)+','+Math.round(p.z*10);
     function upright(p,id){
       if(railPosts.has(id))return;
@@ -402,6 +403,7 @@ export function props(scene,town,compact=false) {
         box(p.x,p.y+.006,p.z,.17,.022,.17,0x7a8386,0,ZINC);
         if(ultra)for(const [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1]])tube(vec(p.x+i*.062,p.y+.01,p.z+j*.062),vec(p.x+i*.062,p.y+.034,p.z+j*.062),.0105,0x5a5f60,ZINC);
       }else if(rail)box(p.x,p.y+h/2-.02,p.z,.065,h+.09,.065,tint,0,bridge?PAINT:ZINC);
+      else if(kind==='wire')tube(vec(p.x,p.y-.05,p.z),vec(p.x,p.y+1.66,p.z),.028,0x7d8688,ZINC);
       else if(kind==='fence'&&!phone){
         // Concrete posts with a chamfered head carry the wire netting.
         box(p.x,p.y+.78,p.z,.105,1.68,.105,0x9f9b90,0,CONCRETE);beam(vec(p.x,p.y+1.615,p.z),vec(p.x,p.y+1.665,p.z),.074,.074,0xa7a398,false,CONCRETE);
@@ -441,7 +443,7 @@ export function props(scene,town,compact=false) {
           }
           return;
         }
-        if(kind==='fence'&&!phone){netting(a,b,.06,1.5);return}
+        if(kind==='wire'||kind==='fence'&&!phone){netting(a,b,.06,kind==='wire'?1.6:1.5);return}
         for(const dh of bridge?[.31,.71,1.08]:atGate?[.415,.943]:rail?[.22,.93]:[.34,.73]){
           const thickness=rail&&!bridge?.052:.075;
           beam(vec(b.x,b.y+dh,b.z),vec(a.x,a.y+dh,a.z),thickness,thickness,tint,false,bridge?PAINT:rail?ZINC:BOARD);
@@ -473,6 +475,7 @@ export function props(scene,town,compact=false) {
     }
     if(!town.lowPlants?.mapped[i])rails(fence,0,false,town.lowPlants?.barriers[i]);
   });
+  rails(wireFence,0,false,'wire');
   for(const road of town.roads)if(road.bridge){
     // Both parallel footways belong to the same Aizputes bridge deck.
     // Only the two outside edges carry a physical rail.
@@ -518,6 +521,7 @@ export function props(scene,town,compact=false) {
   const stop=busSigns({box,signpost,sign,reserve});
   baznicas({box,beam,obstacle,reserve,vec});
   aizputes({site,box,beam,obstacle,vec,stop});
+  drawSlabs({box,H,CONCRETE});
   centreStops({site,stop,beam});
   gateStops({site,stop,beam});
   gravelStops({site,stop,beam});
@@ -777,11 +781,13 @@ export function props(scene,town,compact=false) {
       side=road.name==='Baznīcas iela'||road.one?1:-side;
       const spot=behindPaving(x,z,dx,dz,side,road.w*.5+1.27);
       if(!spot)return;
-      const {X,Z}=spot;side=spot.side;
+      let {X,Z}=spot,to=side=spot.side;
+      const over=road.name==='Aizputes iela'&&lampAcross(X,Z);
+      if(over){[X,Z]=over;to=-side}
       if(road.name==='Aizputes iela'&&Z> -849&&Z< -824&&X>x)return;
       if(!free(X,Z,.79)||!reserve(X,Z,10))return;
       const y=H(X,Z),h=major?7.4:5.7,yaw=Math.atan2(dx,dz);
-      const endX=X-dz*side*1.53,endZ=Z+dx*side*1.53;
+      const endX=X-dz*to*1.53,endZ=Z+dx*to*1.53;
       const lamp={kind:'lamp',x:X,z:Z,radius:.113,height:h+.082,head:[endX,y+h-.13,endZ]};
       obstacle(lamp,vec(X,y,Z),()=>{
         steelLamp(X,y,Z,h,(endX-X)/1.53,(endZ-Z)/1.53);

@@ -89,7 +89,7 @@ export function streetLife(scene,town){
 
  // ---- bus stops ---- a seat and a bin where there is only a sign, and a shed out of town
  for(const o of stops){
-  if([13379,15754,1170,15835,13222,13223,15848].includes(o.stopCode))continue; // these have theirs
+  if([13040,13379,15754,1170,15835,13222,13223,15848].includes(o.stopCode))continue; // these have theirs
   const q=closest(o.x,o.z),l=Math.hypot(o.x-q.x,o.z-q.z)||1,nx=(o.x-q.x)/l,nz=(o.z-q.z)/l,yaw=facing(-nx,-nz),rural=o.stopCode===1166||o.stopCode===11301;
   const at=(u,v)=>[o.x+nz*u+nx*v,o.z-nx*u+nz*v];
   const spots=[2.6,-2.6,3.6,-3.6,5,-5].flatMap(u=>[.5,1.3,2.2].map(v=>[u,v]));

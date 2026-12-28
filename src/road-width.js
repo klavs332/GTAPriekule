@@ -13,7 +13,7 @@ const fixed=[[island.x,island.z,50],[getz.x,getz.z,16],[-174,-856.65,6],[403,849
  // Bus bays, their boarding strips and a crossing, all placed by hand.
  [-399,84,24],[-302.4,151.3,26],[-281.4,175.5,26],[-184.55,-845.04,6],[-197,-526,8]];
 // Bus shelters, signs and kiosks standing beside the road. The asphalt ends in front of them.
-const posts=[[-216.93,-308.42],[-192.92,-395.15],[-194.61,-768.95],[-195.01,-770.56],[-133.24,-701.37],[-148.58,-716.62],
+const posts=[[-216.93,-308.42],[-192.2,-395.15],[-194.61,-768.95],[-195.01,-770.56],[-133.24,-701.37],[-148.58,-716.62],
  [469.17,-442.38],[1272.95,-254.43],[1268.59,-274.82],[1273.1,-272.27],[-1086.55,1055.25],[-1059.22,1032.79]];
 
 const wanted=r=>r.circle||r.bridge?r.w:Math.max(r.w,target[r.k]||0);
