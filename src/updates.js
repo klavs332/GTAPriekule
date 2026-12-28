@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.479',date:'28.12.2026.',title:'Žigulis un Renault Twingo: pirmā auto izvēle pēc Gaismas kravas',changes:[
+  ['Izvēlies savu pirmo auto',
+   'Pēc Gaismas kravas jaunā spēlē pats izvēlies pirmo auto: Žiguli, Renault Twingo vai Golf 3',
+   'Dzeltens VAZ-21011 Žigulis ar 1,3 l benzīna motoru, 75 ZS un aizmugures piedziņu. Motoram dzird, kā karburators rauj gaisu',
+   'Zils pirmās paaudzes Renault Twingo ar 1,2 l benzīna motoru un 54 ZS',
+   'Abus var nopirkt arī placī: Žiguli par 450 €, Twingo par 600 €']
+ ],numbers:[['Žigulis','14,8 s','153 km/h'],['Twingo','15,7 s','152 km/h'],['Golf 3','12,4 s','179 km/h']],
+ tip:'ja jau spēlē, tavs auto paliek, bet Žiguli un Twingo apskati placī.'},
  {version:'0.478',date:'28.12.2026.',title:'Firefox vairs nesastingst, kad spēlētājs pirmo reizi apstājas',changes:[
   ['Firefox vairs nesastingst, kad apstājies',
    'Firefox pārlūkā pirmajā apstāšanās reizē bilde vairs neraustās vairākas sekundes pēc kārtas',
