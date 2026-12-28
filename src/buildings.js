@@ -16,6 +16,7 @@ import {tileSheet} from './tile-sheet.js';
 import {houseFinish} from './house-finish.js';
 import {trims} from './house-trims.js';
 import {light,medium,ultra} from './device.js';
+import {seldom} from './seldom.js';
 import {lookAt} from './picture-level.js';
 import {festive} from './season.js';
 
@@ -1414,7 +1415,7 @@ export function architecture(scene,town,excluded=new Set(),nearby=null){
     const cell=meshCell(list,near(list),material);
     scene.add(cell.mesh);cells.push(cell);
   }
-  return function update(x,z){
+  return seldom((x,z)=>{
     for(let i=0;i<cells.length;i++){
       const {mesh,counts,center,radius}=cells[i],dx=center.x-x,dz=center.z-z,d=Math.sqrt(dx*dx+dz*dz)-radius;
       mesh.visible=d<425;
@@ -1422,5 +1423,5 @@ export function architecture(scene,town,excluded=new Set(),nearby=null){
       mesh.castShadow=d<110;
       mesh.geometry.setDrawRange(0,counts[d<(ultra?70:0)?3:d<(ultra?190:90)?2:d<(ultra?340:282)?1:0]);
     }
-  };
+  });
 }
