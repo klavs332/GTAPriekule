@@ -37,6 +37,8 @@ Taustiņi un pults, visi auto: kamēr stūres taustiņš ir nospiests, priekšē
 
 ## Auto atspīdumi
 
+Telefonā `parts()` failā `src/world.js` sagatavo paša braucēja auto ar `phoneFinish()` no `src/car-finish.js`. Lakas un stiklu ēnotājos `PHONE_DRIVER` izmanto vienu panorāmas paraugu divu vietā. Diskiem, riepām un lukturiem mainās materiāla īpašības. Ēnu zem riteņiem pastiprina esošajā zīmējumā, jo vienu ēnas attēlu izmanto arī citi tāda paša izmēra auto. Režīmā “Vienkārša” šīs izmaiņas neieslēdz.
+
 Ultra un Ultra+ braucot atspoguļo apkārtni no `src/street-mirror.js`. Ultra+ režīmā `src/car-paint.js` rēķina atstarojumu no lakas un abām stikla virsmām pēc Fresnela vienādojumiem. Zem lakas metāliskā krāsa atspoguļo ielu izplūdušāk. Laternu un lukturu atspīdumiem izmanto gaismu no `src/night.js`. Vasaras lietū tuvplānā uz krāsas un stikla redzamas ūdens lāses, kas izzūd, kad auto nožūst. To vietas nosaka pēc modeļa koordinātām metros.
 
 ## Buferu komplekti
