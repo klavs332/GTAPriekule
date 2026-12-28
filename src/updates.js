@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.538',date:'29.12.2026.',title:'Telefonos braucot par 103 MB mazāk atmiņas un papildu aizsardzība iPhone',changes:[
+  ['Telefonā spēle aizņem mazāk atmiņas',
+   'Braucot spēle agrāk atbrīvo tālumā palikušās ēkas un izmanto mazākas tekstūras',
+   'Ja iPhone vai iPad spēle aizveras arī ar automātiski izvēlēto grafiku “Ātra”, uz diennakti ieslēdzas “Vienkārša”. Grafiku joprojām vari izvēlēties iestatījumos']
+ ]},
  {version:'0.537',date:'29.12.2026.',title:'Sacīkstēs R strādā tikai zem 10 km/h, Gludāks drags un vēl 2 jaunumi',changes:[
   ['Sacīkstēs R strādā tikai zem 10 km/h',
    'Ja izlidoji no trases, vispirms nobremzē un tad spied R',
