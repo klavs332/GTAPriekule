@@ -57,6 +57,20 @@ test('In the hangar a plain shape stands in for a car until its shaders for the 
  boxes.focus(0);frames(1);assert.ok(inside(first),'the second time at once');assert.equal(asked.hall.length,3);
 });
 
+test('Where every new shader stops the picture, two of his cars get those of the street and of the hall before the drive',()=>{
+ const town=[],hall=[];let waits=3;
+ const prepare=Object.assign(g=>{town.push(g);return ()=>true},{within:()=>g=>{hall.push(g);return ()=>g!==hall[0]||--waits<0}});
+ const {boxes}=workshops(new Scene(),prepare);
+ for(const _ of boxes.early([{kind:'golf'}]));
+ assert.equal(town.length,1);assert.deepEqual(hall.slice(1),town,'the start page does not know his cars yet');
+ boxes.set([{kind:'bmw',away:true},{kind:'e36'},{kind:'golf3'},null]);
+ for(const _ of boxes.early());
+ assert.equal(town.length,3);assert.deepEqual(hall.slice(1),town);
+ // What errands() would have done at his first stop has nothing left to ask for these two.
+ const idle=boxes.ahead();let cars=0;for(const small of idle)if(!small)cars++;
+ assert.equal(cars,1);
+});
+
 test('On a phone, finishing a car in the street before the first visit does not prepare it for the hangar',()=>{
  const town=[],hall=[];let ready=false;
  const prepare=Object.assign(g=>{town.push(g);return ()=>true},{within:()=>g=>{hall.push(g);return ()=>g===hall[0]||ready}});

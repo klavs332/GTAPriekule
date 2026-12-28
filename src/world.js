@@ -135,6 +135,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  };
  if(!basicView){await ready();packSky(skyTexture())}
  const blind=basicView||!renderer.extensions.has('KHR_parallel_shader_compile'); // see fleet()
+ // The hangar has lamps of its own, so a car needs its shaders twice. In Firefox errands() stopped the picture for each of them when he first stood still.
+ const halls=blind&&!light&&!touch&&!xbox;
  // Where fleet() needs every model before the drive, let two arrive at a time while the town is built.
  if(blind&&!light&&!touch&&!xbox&&!navigator.connection?.saveData){
   const queue=Object.keys(specs).filter(kind=>!available(kind));
@@ -941,6 +943,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   await compileParts(renderer,scene,camera,part=>step(.15+.2*part),enough);
   if(enough())return;
   post.compile();await fleet(enough,part=>step(.35+.45*part));
+  if(halls)for(const _ of services.boxes.early([{kind:'golf'},{kind:'bmw'}])){if(enough())return;await step(.8)}
   const {programs}=renderer.info;
   while(!enough()){
    const done=programs.filter(p=>p.isReady()).length;if(done===programs.length)break;
@@ -981,6 +984,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(touch||xbox)await compileParts(renderer,scene,camera,part=>step(.76+.02*part));
   else{renderer.compile(scene,camera);services.boxes.room()}
   await fleet(()=>false,part=>step(.76+.02*part));
+  if(halls)for(const _ of services.boxes.early())await step(.78);
   // All cars far away share one shader. A box is enough of a car for it, otherwise the first player far down the street stops the picture.
   const box=new T.Group(),far=farCar({group:box,chassis:box.add(new T.Mesh(new T.BoxGeometry(),new T.MeshPhongMaterial())),wheels:[]});
   far.work(Infinity);prepare.compile(far.mesh);cars.push({group:far.mesh,dispose:far.dispose});
