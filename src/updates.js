@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.497',date:'28.12.2026.',title:'Tāliem auto apstaigā tikai to, ko zīmē: gludāk, kad apkārt ir citi',changes:[
+  ['Gludāk, kad apkārt ir citi',
+   'Telefonā spēle raustās mazāk, kad tuvumā brauc citi spēlētāji vai pretinieki']
+ ],numbers:[['spēles darbs vienā kadrā ar 10 citiem auto','29,6 ms','25,6 ms']]},
  {version:'0.496',date:'28.12.2026.',title:'Redz, vai 30 kadrus rāda pats telefons, un pasaka to iPhone spēlētājam',changes:[
   ['iPhone',
    'Ja telefons taupa akumulatoru vai ir sakarsis un pats rāda tikai 30 kadrus sekundē, spēle to pasaka']
