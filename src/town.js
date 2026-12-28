@@ -49,6 +49,7 @@ import {gardenRuns,gardenShrub,frontBeds,loadingYard,paverYard} from './baznicas
 import {fitPorch18} from './baznicas-18.js';
 import {outline16} from './baznicas-16.js';
 import {airfieldAxes,airfieldPads,airfieldStart} from './airfield.js';
+import {yardLanes,yardGate} from './station-yard.js';
 import {widenRoads,clearRoads} from './road-width.js';
 import {pavedAt} from './paving.js';
 import {yardFirm} from './liepajas-map.js';
@@ -62,6 +63,8 @@ export {town,H};export {specs} from './specs.js';
 export const streetLengths=streets.metres;
 // Nothing grows on the lots of the workshops.
 town.lowPlants={...lowPlants,rows:lowPlants.rows.filter(([x,z,u,v])=>!lotAt(x,z,1)&&!lotAt(u,v,1)&&!lotAt((x+u)/2,(z+v)/2,1))};
+// The survey took two things on the asphalt in front of the culture house for hedges.
+town.lowPlants.rows=town.lowPlants.rows.filter(([x,z,u,v])=>Math.hypot((x+u)/2+61,(z+v)/2+496)>8);
 // The survey includes the crowns above the low, clipped hedge at No. 7.
 // Keep its measured line, clear the view of the windows above the hedge.
 // A wire fence stands between the two buildings of Aizputes iela 7 instead of the hedge, see aizputes-7.js.
@@ -174,12 +177,12 @@ town.roads.push({i:-2,k:'service',w:3.7,name:'',ref:'',circle:false,dirt:false,b
 }
 { // The way over the old rails from Baznīcas iela is a gravel lane, up to the asphalt in front of the old station.
  // It runs right along the gable of the station. All the way it is wider than a lane for one car on that same side, the right one.
- const r=town.roads.find(r=>r.i===627441530),k=r.p.findIndex(p=>p[0]===416.37),yard=[424.3,-454.73],w=3.8,out=(w-2.6)/2;
+ const r=town.roads.find(r=>r.i===627441530),k=r.p.findIndex(p=>p[0]===416.37),w=3.8,out=(w-2.6)/2;
  const lane=r.p.slice(0,k).map(([x,z],i)=>{
   if(!i)return [x,z];
   const [a,b]=r.p[i-1],[u,v]=r.p[i+1],l=Math.hypot(u-a,v-b);return [x-(v-b)/l*out,z+(u-a)/l*out];
  });
- town.roads.push({...r,i:-6,k:'track',w,dirt:true,p:[...lane,[417.53,-440.69],yard]});r.p=[yard,...r.p.slice(r.p.findIndex(p=>p[0]===421.36)+1)];
+ town.roads.push({...r,i:-6,k:'track',w,dirt:true,p:[...lane,[417.53,-440.69],yardGate]});r.p=[yardGate,...r.p.slice(r.p.findIndex(p=>p[0]===421.36)+1)];
 }
 { // The old Bunka road is gravel only up to the way from the roundabout: the last 17 m to Liepājas iela are asphalt,
  // or no race could come into the town here.
@@ -327,7 +330,7 @@ function segment(a,b,r){
  const dx=b[0]-a[0],dz=b[1]-a[1];
  return {a,b,r,dx,dz,inv:1/Math.max(.0001,dx*dx+dz*dz),dir:Math.atan2(dx,-dz)};
 }
-for(const r of [...roads,...airfieldAxes,...vecpils]){
+for(const r of [...roads,...airfieldAxes,...yardLanes,...vecpils]){
  r.box=aabb(r.p);
  if(r.i===251816350)r.dirt=true;
  if(r.w<2)continue;

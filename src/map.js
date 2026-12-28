@@ -459,7 +459,7 @@ export function cartography(go,host){
    if(q>=0)return items('places')[q];
    if(onAirfield(u,v))return {name:airfieldStart.name,what:'Lidlauks',x:u,z:v,run:()=>go({x:u,z:v,name:airfieldStart.name})};
    const c=closest(u,v,true);
-   return c.d*scale<(finger?26:16)?{name:c.s?.r?.name||'Ceļš',what:'Vieta uz ceļa',x:c.x,z:c.z,run:()=>go({x:c.x,z:c.z})}:null;
+   return c.d<c.s?.r.w/2||c.d*scale<(finger?26:16)?{name:c.s?.r?.name||'Ceļš',what:'Vieta uz ceļa',x:c.x,z:c.z,run:()=>go({x:c.x,z:c.z})}:null;
  }
  function stopAim(){
    if(!cursor)return;
