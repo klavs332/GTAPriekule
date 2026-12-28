@@ -335,15 +335,17 @@ function splashes(scene){
 
  // ---- water out of the puddles: the faster, the more of it, and the further it flies ----
  const RATE=pick(0,0,1,plus?2.1:1.5),LANDS=pick(0,0,0,plus?.6:.35);let last=0,debt=0,pace=0,flying=false;
+ // The highest and the furthest drops at 0, 30, 60 and 90 km/h, m/s: .10, .16 and .23 m up, .4, 1.1 and 1.6 m to the side.
+ const UP=[.3,1.17,1.62,2.01],SIDE=[.2,1.7,3.69,4.64],reach=(v,list)=>{const k=Math.min(2.999,v*3.6/30),i=k|0;return list[i]+(list[i+1]-list[i])*(k-i)};
  function splash(x,z,side,car,deep,rear){
   const v=Math.abs(car.speed);if(v<1.5)return;
   // The front wheels have already pushed most of it away.
   debt=Math.min(24*RATE,debt+pace*RATE*deep*(rear?.3:1)*Math.min(700,v*v+v*2));
   const f=Math.sin(car.dir),g=-Math.cos(car.dir),y=debt>=1?ground(x,z)+.04:0;
   for(;debt>=1;debt--){
-   const k=last*7,o=(still+last)*3,l=(still+last)*4,far=Math.random(),fine=Math.random()<.22,out=side*(.3+v*(.05+.13*far)),along=car.speed*(.18+.3*Math.random()),back=(Math.random()-.5)*.5;last=(last+1)%WATER;
+   const k=last*7,o=(still+last)*3,l=(still+last)*4,far=Math.random(),fine=Math.random()<.22,out=side*reach(v,SIDE)*(.28+.72*far),along=car.speed*(.18+.3*Math.random()),back=(Math.random()-.5)*.5;last=(last+1)%WATER;
    pos[o]=x+f*back-g*side*.12;pos[o+1]=y;pos[o+2]=z+g*back+f*side*.12;
-   flung[k]=f*along-g*out;flung[k+1]=Math.min(2.3,.35+v*(.02+.0716*Math.random())); // .27 m at the most: tyres push it aside, not up
+   flung[k]=f*along-g*out;flung[k+1]=reach(v,UP)*(.3+.7*Math.random());
    flung[k+2]=g*along+f*out;
    flung[k+3]=0;flung[k+4]=fine?.5+.4*Math.random():1.3;flung[k+5]=(fine?.34:.16+.20*Math.random())*Math.min(1.1,.6+v*.02);flung[k+6]=fine?Math.min(.13,.04+v*.004):Math.min(.85,.35+v*.03);
    look[l]=0;look[l+2]=0;look[l+3]=fine?1.25:2+Math.random()*.99;flying=true;
