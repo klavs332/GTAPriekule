@@ -181,9 +181,16 @@ function lay(plan,list){
 /** The paved streets as junctions and bends {p:[x,z],to:[[the next one,cost,width],…]}, for whoever finds his own way, see leader.js. */
 export const streets=graph();
 let every=null,open=null,lost=null; // every road, those that are among them, and the last two stretches between which there was no way
+/** Over the asphalt in front of the old station, from the gravel lane behind it to Raiņa iela, both ways along it. Only for wayTo(): it is no road, so no race goes here. */
+const yard=[[[424.9,-455.8],[438.5,-468]],[[438.5,-468],[443.09,-494.79]],[[438.5,-468],[453.18,-490.14]]];
+function everyRoad(){
+ const all=graph(true,true),at=p=>{const k=key(p);if(!all.has(k))all.set(k,{p,to:[]});return all.get(k)};
+ for(const [p,q] of yard){const a=at(p),b=at(q),cost=1.6*Math.hypot(p[0]-q[0],p[1]-q[1]);a.to.push([b,cost,5]);b.to.push([a,cost,5])}
+ return all;
+}
 /** The way by road from one place to another, on any road there is: points [x,z], or null. For the map. */
 export function wayTo(from,to){
- every??=graph(true,true);open??=new Set(town.roads.filter(r=>r.w>=2&&every.has(key(r.p[0]))));
+ every??=everyRoad();open??=new Set(town.roads.filter(r=>r.w>=2&&every.has(key(r.p[0]))));
  const known=r=>open.has(r),snap=(p,out)=>{
   const q=closest(p.x,p.z,true,known);if(!q.s)return null;
   const n={p:[q.x,q.z],to:[],s:q.s},ends=[every.get(key(q.s.a)),every.get(key(q.s.b))].filter(Boolean);
