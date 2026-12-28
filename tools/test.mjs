@@ -1689,6 +1689,8 @@ test('The automatic gearbox changes down under braking and stays there as the th
     const r=rig(kind),{c}=r;r.run('w',c=>kmh(c)>=130);const from=c.engine.gear;r.run('s',c=>kmh(c)<=45);const braked=c.engine.gear;
     assert.ok(braked<from&&braked===1,kind+': braked from '+(from+1)+' into '+(braked+1));
     let changes=0;r.run('',.4,c=>changes+=c.engine.gear!==braked);r.run('w',.7,c=>changes+=c.engine.gear!==braked);assert.equal(changes,0,kind+' changes gear as he gets back on the throttle');
+    r.run('w',c=>kmh(c)>=110);r.run('s',c=>c.speed<.1);r.run('',.5);
+    assert.equal(c.engine.gear,0,kind+' stands in first');
   }
 });
 test('Handling: Golf pushes wide, BMW power-slides and can be held, neither gains speed sideways',t=>{

@@ -15,7 +15,7 @@
 
 Gāze kopā ar rokasbremzi (`poised` failā `src/dynamics.js`): automātiskajā kārbā sajūgs ir nospiests un dzinējs tur apgriezienus, arī stāvot uz vietas. Atlaižot rokasbremzi, auto uzreiz velk.
 
-Automātiskā kārba bremzējot (`DOWN` failā `src/dynamics.js`): kamēr spēlētājs spiež bremzi, kārba pēc kārtas slēdz uz leju līdz 2. pārnesumam, tiklīdz apgriezieni to atļauj, un pēc bremzes 2,5 s neslēdz agri augšup. Tas ir uz visiem segumiem, bet ne sānslīdē un ne ar rokasbremzi. Pretinieki un policija brauc ar vienkāršo kārbu, jo viņu braukšana ir noregulēta uz to.
+Automātiskā kārba bremzējot (`DOWN` failā `src/dynamics.js`): kamēr spēlētājs spiež bremzi, kārba slēdz uz zemāko pārnesumu līdz 2., ko apgriezieni atļauj (starpā esošos izlaiž), un pēc bremzes 2,5 s neslēdz agri augšup. Pavisam lēnā gaitā un stāvot tā no jebkura pārnesuma uzreiz ieliek 1. Tas ir uz visiem segumiem, bet ne sānslīdē un ne ar rokasbremzi. Pretinieki un policija brauc ar vienkāršo kārbu, jo viņu braukšana ir noregulēta uz to.
 
 Nulles un pārmešanās (aizmugures piedziņa, taustiņi un pults): nullē ar nospiestu gāzi pagriežot uz otru pusi, palīgs īsi atlaiž gāzi, līdz auto gandrīz iztaisnojas, tad apgriezieni atkal kāpj (`FLIP` failā `src/dynamics.js`). Pēc pārmešanās aizmugure drīkst iznākt tikpat plaši kā pirmajā nullē, tāpēc aplis paliek šaurs. USB stūrei šī palīga nav. Ja uz asfalta stūre un gāze ir līdz galam un auto jau pagriezies vairāk nekā parastā krustojumā, tas arī no ripošanas ieiet šaurā nullē un griežas ap priekšējo asi (`RING` turpat).
 
