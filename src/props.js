@@ -19,7 +19,7 @@ import { cornerAt } from './corners.js';
 import { pavedAt } from './paving.js';
 import { inside } from './town.js';
 import { aizputes } from './aizputes.js';
-import { beforeFactory, drawSlabs, lampAcross, wireFence } from './aizputes-7.js';
+import { drawSlabs, lampAcross, wireFence } from './aizputes-7.js';
 import { baznicas } from './baznicas.js';
 import {flagRow,flutter} from './karogi.js';
 import { streetSite } from './street-site.js';
@@ -778,7 +778,8 @@ export function props(scene,town,compact=false) {
       const spot=behindPaving(x,z,dx,dz,side,road.w*.5+1.27);
       if(!spot)return;
       let {X,Z}=spot,to=side=spot.side;
-      if(road.name==='Aizputes iela'&&beforeFactory(X,Z)){[X,Z]=lampAcross;to=-side}
+      const over=road.name==='Aizputes iela'&&lampAcross(X,Z);
+      if(over){[X,Z]=over;to=-side}
       if(road.name==='Aizputes iela'&&Z> -849&&Z< -824&&X>x)return;
       if(!free(X,Z,.79)||!reserve(X,Z,10))return;
       const y=H(X,Z),h=major?7.4:5.7,yaw=Math.atan2(dx,dz);

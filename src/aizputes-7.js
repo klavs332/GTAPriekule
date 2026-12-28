@@ -31,9 +31,11 @@ export const slabWall=[[-204.2,-401.7],[-201.38,-439.7]];
 /** The wire fence between the two buildings. Its panels fall over when a car drives into them. */
 export const wireFence=[[-207.32,-378],[-205.62,-391.6]];
 
-/** The lamp that stood in front of the factory: across the street, on the lawn behind the other footway. */
-export const lampAcross=[-198.95,-331.75];
-export const beforeFactory=(x,z)=>x<-206&&x>-220&&z>-379&&z<-312;
+// The lamps of this side would stand on the footway, in front of the walls and further on to the north.
+// They are across the street instead, on the grass: [from z, to z, place].
+const LAMPS=[[-379,-312,[-198.95,-331.75]],[-442,-400,[-189.92,-419.72]],[-500,-480,[-186.61,-493.95]]];
+/** Where a lamp on the west side of Aizputes iela goes to, if not where it is. */
+export const lampAcross=(x,z)=>x>-220&&x<-196?LAMPS.find(([a,b])=>z>a&&z<b)?.[2]:null;
 
 /** The slabs lie between posts, three on top of each other. Here and there the uppermost is gone. */
 export function drawSlabs({box,H,CONCRETE}){

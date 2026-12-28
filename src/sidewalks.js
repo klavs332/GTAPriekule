@@ -37,7 +37,7 @@ export const visualRoads=town.roads.map(r=>{
     case 627762247:p=p.slice(5);break;
     // The west bank runs beside the road, including at the garages.
     case 627762246:p=[...p.slice(0,2),ponds([-195,-690]),...p.slice(2).map(ponds)];break;
-    case 912168631:p=[...p.slice(0,3),[-199.2,-437.66],...p.slice(3,6)].map(ponds).concat(p.slice(6));break;
+    case 912168631:p=[...p.slice(0,3),[-199.2,-437.66],...p.slice(3,5),[-209.9,-347.4],p[5]].map(ponds).concat(p.slice(6));break;
     case 627762248:p=[...p.slice(0,6),...p.slice(6,10).map(florist),...p.slice(10)];break;
     case 1424833077:p=[...p.slice(0,-1),florist(p.at(-1))];break;
     case 1209153285:p=[florist(p[0]),...p.slice(1)];break;
