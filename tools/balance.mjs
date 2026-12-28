@@ -19,7 +19,7 @@ const AIM={arvids:['golf3',{},1.05],velta:['golf3',{...one,ecu:12},1.07],eduards
  ralfs:['m4',two,1.04],skaidrite:['m4',two,1.01],komandieris:['m4',two,1.02]},OWN=.15,WHITE=.5,CLUMSY=.62; // CLUMSY: how much more careful than his own pace he may get, his strong car makes up for it
 // Every boss has studs on snow. The first two are met before the player can pay for his own, from then on the goal is his time with them.
 const BARE=['arvids','velta'],studded=(T,spec,name)=>BARE.includes(name)?spec:T.tune(spec,spec.id,{grip:T.tyres.radzes.snow[0]});
-const kinds=['zigulis','twingo','t5','golf3','golf3t','gc8','gsx','c5','civic','xc60','e91','e46t','bmw','golf','bora','cls500','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63'];
+const kinds=['zigulis','twingo','fabia','t5','golf3','golf3t','gc8','gsx','c5','civic','xc60','e91','e46t','bmw','golf','bora','cls500','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63'];
 const FIRSTS=['zigulis','twingo'];
 const file='src/balance.js',only=kinds.includes(process.argv[2])?process.argv[2]:null,chosen=process.argv.slice(2).filter(a=>a in GOAL||a in AIM);
 if(only){

@@ -624,7 +624,7 @@ test('Every page sees the golden and the green mark that the server gave, and no
   }finally{for(const w of socks)w.close();await s.stop()}
 });
 
-test('Guests can join and switch to Fabia without being able to race the loan',async()=>{
+test('Fabia joins and switches like a regular front-wheel drive car',async()=>{
  const join=kind=>player({name:'Tests',room:'FABIA',kind});
  const driver=join('fabia'),observer=join('golf');
  try{
@@ -635,7 +635,8 @@ test('Guests can join and switch to Fabia without being able to race the loan',a
    driver.send({t:'car',kind});
    assert.equal((await observer.get(m=>m.t==='k'&&m.id===hi.id)).kind,kind);
   }
-  assert.equal(raceCar('fabia','FWD'),false);
+  assert.equal(raceCar('fabia','FWD'),true);
+  assert.equal(raceCar('fabia','AWD'),false);
  }finally{driver.ws.close();observer.ws.close()}
 });
 

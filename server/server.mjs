@@ -15,9 +15,7 @@ import zlib from 'node:zlib';
 import {createHash,randomBytes,scrypt,timingSafeEqual} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 
-const KINDS=new Set(['zigulis','twingo','bmw','golf','bora','golf3','golf3t','gc8','gsx','c5','civic','xc60','e91','e46t','cls500','t5','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63']);
-// The Fabia is a public free-roam loan. KINDS also admits cars to races and leaderboards.
-const canDrive=(kind,c)=>KINDS.has(kind)||kind==='fabia'||kind==='vespa'&&c.scooter?.();
+const KINDS=new Set(['zigulis','twingo','fabia','bmw','golf','bora','golf3','golf3t','gc8','gsx','c5','civic','xc60','e91','e46t','cls500','t5','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63']);
 // The server ships without the game's car models or career saves. Validate
 // possible drivetrains here. The garage checks ownership and fitted 4Motion.
 const AWD=new Set(['gc8','gsx','s4','a4','audi80','tt','superb','g63']),RWD=new Set(['zigulis','c5','bmw','e91','e46t','cls500','e36','e39','e90','m4']);
@@ -997,7 +995,7 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,t
       if((m.snow===true)!==room.snow){send(c,{t:'hi',id:0,room:code,snow:room.snow,host:0,players:[]});return}
       const rights=konti.takeRights(m.ticket);
       c.badge=rights.badge;c.scooter=rights.scooter;
-      c.kind=canDrive(m.kind,c)?m.kind:'bmw';
+      c.kind=KINDS.has(m.kind)||m.kind==='vespa'&&c.scooter?m.kind:'bmw';
       c.room=room;room.players.set(c.id,c);
       send(c,{t:'hi',id:c.id,room:code,title:room.title,open:room.open,...town&&{town:true},snow:room.snow,host:hostOf(room),players:[...room.players.values()].map(p=>[p.id,p.name,p.kind,p.look,...p.badge?[p.doing,p.badge]:p.doing?[p.doing]:[]])});
       all(room,{t:'+',p:[c.id,c.name,c.kind,c.look,...c.badge?[0,c.badge]:[]]},c);
@@ -1005,7 +1003,7 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,t
       if(room.tour?.until)gather(room);
       else{const g=tourFor(room);if(g)send(c,touring(g))}
     }
-    else if(m.t==='car'&&c.room&&canDrive(m.kind,c)){
+    else if(m.t==='car'&&c.room&&(KINDS.has(m.kind)||m.kind==='vespa'&&c.scooter?.())){
       if(c.meet?.start&&c.meet.drive&&c.meet.in.get(c.id).kind!==m.kind)return;
       const look=cleanLook(m.look);if(m.kind===c.kind&&look.join()===c.look.join())return;
       c.kind=m.kind;c.look=look;all(c.room,{t:'k',id:c.id,kind:c.kind,look});
