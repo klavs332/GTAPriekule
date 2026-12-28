@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.473',date:'28.12.2026.',title:'Pilnpiedziņa uz klaviatūras',changes:[
+  ['Pilnpiedziņa uz klaviatūras',
+   'Turot pilnu stūri ar gāzi, apgriezieni kāpj un aizmugure nāk ārā',
+   'Priekšējie riteņi paši vairs neiztaisnojas, slīdi noķer tu ar pretējo taustiņu',
+   'Īsi piesitieni strādā kā līdz šim, USB stūre nav mainīta']
+ ],numbers:[['Aizmugure iznāk','31°','47°'],['Vidējie apgriezieni','71 %','82 %']],
+ tip:'Vecpils trasē turi stūri un gāzi, tad noķer ar pretējo taustiņu.'},
  {version:'0.472',date:'28.12.2026.',title:'RWD auto nullē griežas ap priekšējo asi arī no ripošanas',changes:[
   ['Nulles ap priekšējo asi',
    'Visi aizmugures piedziņas auto uz asfalta met šauru nulli, un priekša paliek gandrīz uz vietas',
