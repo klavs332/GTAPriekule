@@ -7,6 +7,7 @@ export {aggregate} from './road-relief.js';
 import {pick,ultra} from './device.js';
 import {island} from './roundabout.js';
 import {roadHeight} from './height.js';
+import {betweenLanes} from './paving.js';
 
 const span=64;
 const {x:cx,z:cz,apron}=island;
@@ -26,7 +27,13 @@ const corner=[-295.35,93.1,-293.32,85.05,-286.94,83.67,-277.45,86.03];
 // the dark contact strip, its inset pavers and the rounded concrete rim.
 const median=f=>[3.78+7.13*f,1.93-1.6*f,.66-.548*f];
 
-export const gateEdges=[verge,grassEdge];
+// The long traffic island between the lanes of Aizputes iela: the middle of its kerb, closed on a straight stretch so that no joint shows.
+export const longIsland=[[-293.8,54.8],[-293.7,57.6],[-293.78,58.1],[-294.12,58.48],[-294.6,58.59],[-295,58.49],[-296,58.28],[-297.3,58.11],
+  [-297.86,57.97],[-298.27,57.6],[-298.41,57],[-295.96,46.34],[-290.76,24.95],[-290.46,24.55],[-290.18,24.95],[-291.59,33.01],[-294.1,47.37],[-293.9,52],[-293.8,54.8]];
+// Level with the road where the pedestrian crossing goes over it.
+const stepFree=z=>{const t=(Math.abs(z-41)-1.75)/1.5;return t<0?0:t>1?1:t};
+
+export const gateEdges=[verge,grassEdge,longIsland];
 
 export function junctionTexture(roads){
   const c=document.createElement('canvas'),res=pick(1024,1280,1536);
@@ -64,7 +71,8 @@ export function junctionTexture(roads){
     [...verge,[-271.1,84.32],[-287.66,74.49],[-290.75,65.59]],
     [[-311,75],[-310,69],[-317,70.5],[-314,72]],
     [[-312,64.3],[-308.6,61],[-304,58.4],[-304,65]],
-    [[-304,89],[-309,83],[-304,82],[-302,87]]
+    [[-304,89],[-309,83],[-304,82],[-302,87]],
+    betweenLanes[0] // no old shoulders round the corners of the long island
   ]){
     line(p);ctx.closePath();ctx.fillStyle='#840000';ctx.fill();
   }
@@ -167,7 +175,7 @@ export function gateKerbs(scene,material){
       xyz.push(x,ground(x,z)+h,z);uv.push(u,v);rgb.push(t,t,t);
     }
   }
-  function kerb(path,height){
+  function kerb(path,height,low=0){
     // Stones of one metre, and a point on every corner of the line.
     const at=[0];
     for(let i=1;i<path.length;i++)at.push(at[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));
@@ -182,7 +190,7 @@ export function gateKerbs(scene,material){
     });
     for(let i=1;i<line.length;i++){
       const n=Math.floor((line[i-1].d+line[i].d)/2),tone=.93+.07*Math.sin(n*37)+.05*Math.sin(n*5.3),h=height+.004*Math.cos(n*2.7);
-      const row=({d,x,z,dx,dz},list)=>list.map(([s,y,v,t])=>[x-dz*s,z+dx*s,y,d/4,v,t*tone]);
+      const row=({d,x,z,dx,dz},list)=>list.map(([s,y,v,t])=>[x-dz*s,z+dx*s,y>0&&low?y-low*(1-stepFree(z)):y,d/4,v,t*tone]);
       for(const list of [[[-.10,-.01,.99,.62],[-.10,h-.02,.91,.86]],[[-.10,h-.02,.91,1.02],[-.082,h,.895,1.05]],
         [[-.082,h,.895,1],[.082,h,.82,1]],[[.082,h,.895,1.05],[.10,h-.02,.91,1.02]],[[.10,h-.02,.91,.86],[.10,-.01,.99,.62]]])
         strip([row(line[i-1],list),row(line[i],list)]);
@@ -203,7 +211,23 @@ export function gateKerbs(scene,material){
     round.push([[...centre,.085,a/4,.40-.169,.94],[...q,.085,s/4,.40-(n-b+1)*.169,.94]]);
   }
   strip(round);
+  // The long island: rows across it, on both sides of a middle line, with the paired blocks of the footways along the street.
+  const across=z=>{
+    const at=[];
+    for(let i=1;i<longIsland.length;i++){
+      const [a,b]=longIsland[i-1],[c,d]=longIsland[i];
+      if(b!==d&&z>=Math.min(b,d)&&z<=Math.max(b,d))at.push(a+(c-a)*(z-b)/(d-b));
+    }
+    return [Math.min(...at),Math.max(...at)];
+  };
+  const levels=longIsland.map(p=>p[1]),first=Math.min(...levels),end=Math.max(...levels),stops=new Set(levels);
+  for(let z=Math.ceil(first*2)/2;z<end;z+=.5)stops.add(z);
+  strip([...stops].sort((a,b)=>a-b).map(z=>{
+    const [l,r]=across(z),h=.03+.055*stepFree(z),tone=.94+.05*Math.sin(z*.63)+.03*Math.cos(z*1.7);
+    return [0,.5,1].map(t=>[l+(r-l)*t,z,h,z/4,.41+(r-l)*Math.abs(t-.5)*.155,tone]);
+  }));
   kerb(edge,.11);
+  kerb(longIsland,.11,.06);
   kerb(verge,.093);
   kerb(grassEdge,.114);
   const geometry=new BufferGeometry();
