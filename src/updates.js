@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.478',date:'28.12.2026.',title:'Firefox vairs nesastingst, kad spēlētājs pirmo reizi apstājas',changes:[
+  ['Firefox vairs nesastingst, kad apstājies',
+   'Firefox pārlūkā pirmajā apstāšanās reizē bilde vairs neraustās vairākas sekundes pēc kārtas',
+   'Garāžas auto tagad sagatavojas jau ielādes laikā']
+ ]},
  {version:'0.477',date:'28.12.2026.',title:'Automāts driftojot laikus ieslēdz augstāku pārnesumu',changes:[
   ['Automāts driftam',
    'Driftojot uz asfalta, automāts laikus un ātri ieslēdz nākamo pārnesumu',
