@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.488',date:'28.12.2026.',title:'Vājā telefonā stāsta auto maiņu sagatavo aiz ielādes ekrāna',changes:[
+  ['Stāsta sākums telefonā',
+   'Vājākos telefonos stāsta sākumā, kad dabū citu auto, spēle vairs neraustās',
+   'Auto sagatavo īss ielādes ekrāns, un tad uzreiz var braukt']
+ ]},
  {version:'0.487',date:'28.12.2026.',title:'DualSense skārienpanelis atver karti un pārvieto tēmekli',changes:[
   ['DualSense skārienpanelis',
    'Piespied skārienpaneli, lai atvērtu vai aizvērtu karti. Velc ar pirkstu, lai pārvietotu tēmekli, un ar ✕ izvēlies vietu',
