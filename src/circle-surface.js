@@ -7,6 +7,7 @@ export {aggregate} from './road-relief.js';
 import {pick,ultra} from './device.js';
 import {island} from './roundabout.js';
 import {roadHeight} from './height.js';
+import {patch} from './clear.js';
 import {betweenLanes} from './paving.js';
 
 const span=64;
@@ -27,9 +28,10 @@ const corner=[-295.35,93.1,-293.32,85.05,-286.94,83.67,-277.45,86.03];
 // the dark contact strip, its inset pavers and the rounded concrete rim.
 const median=f=>[3.78+7.13*f,1.93-1.6*f,.66-.548*f];
 
+patch(betweenLanes,'#898782',null,0,true); // over the shoulders of the two lanes
 // The long traffic island between the lanes of Aizputes iela: the middle of its kerb, closed on a straight stretch so that no joint shows.
 export const longIsland=[[-293.8,54.8],[-293.7,57.6],[-293.78,58.1],[-294.12,58.48],[-294.6,58.59],[-295,58.49],[-296,58.28],[-297.3,58.11],
-  [-297.86,57.97],[-298.27,57.6],[-298.41,57],[-295.96,46.34],[-290.76,24.95],[-290.46,24.55],[-290.18,24.95],[-291.59,33.01],[-294.1,47.37],[-293.9,52],[-293.8,54.8]];
+  [-297.86,57.97],[-298.27,57.6],[-298.41,57],[-295.96,46.34],[-294.27,39.4],[-291.96,31.4],[-291.78,31.2],[-291.62,31.4],[-292.71,39.4],[-294.1,47.37],[-293.9,52],[-293.8,54.8]];
 // Level with the road where the pedestrian crossing goes over it.
 const stepFree=z=>{const t=(Math.abs(z-41)-1.75)/1.5;return t<0?0:t>1?1:t};
 
@@ -72,7 +74,7 @@ export function junctionTexture(roads){
     [[-311,75],[-310,69],[-317,70.5],[-314,72]],
     [[-312,64.3],[-308.6,61],[-304,58.4],[-304,65]],
     [[-304,89],[-309,83],[-304,82],[-302,87]],
-    betweenLanes[0] // no old shoulders round the corners of the long island
+    betweenLanes // no old shoulders round the corners of the long island
   ]){
     line(p);ctx.closePath();ctx.fillStyle='#840000';ctx.fill();
   }

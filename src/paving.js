@@ -5,10 +5,11 @@ const boxed=rings=>{
  const xs=rings[0].map(p=>p[0]),zs=rings[0].map(p=>p[1]);
  return {rings,box:[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)]};
 };
-// Between the two lanes of Aizputes iela before the roundabout. It reaches under both lanes and the circle;
-// circle-surface.js lays the raised paving and the kerb of the traffic island on it.
-export const betweenLanes=[[[-289.7,20],[-291.2,24.6],[-296.45,46.34],[-299.4,59],[-296,59.4],[-293.1,59.6],[-293.6,47.37],[-291.1,33],[-289.5,23]]];
-export const paved=[...paving.areas,betweenLanes].map(boxed),pavedOver=paving.over.map(boxed);
+export const paved=paving.areas.map(boxed),pavedOver=paving.over.map(boxed);
+
+/** The ground between the two lanes of Aizputes iela before the roundabout, reaching under both of them. Asphalt with the
+ *  traffic island of circle-surface.js on it. Not the owner's paving: the lamp stands there. */
+export const betweenLanes=[[-289.7,20],[-291.2,24.6],[-296.45,46.34],[-299.4,59],[-296,59.4],[-293.1,59.6],[-293.6,47.37],[-291.1,33],[-289.5,23]];
 
 /** Whether a point lies on the paving, or within `pad` metres of it. */
 export function pavedAt(x,z,pad=0){
