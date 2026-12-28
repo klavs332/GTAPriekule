@@ -1,6 +1,6 @@
 # Biežāk uzdotie jautājumi (BUJ)
 
-Melnraksts, pārbaudīts ar versiju 0.517. Taustiņi ir parastie, tos var nomainīt iestatījumos.
+Pārbaudīts ar versiju 0.517. No šī faila `tools/buj.mjs` uztaisa BUJ spēlē (sākuma lapā un **Pauze → Vēl → BUJ**), tāpēc tekstu labo tikai te. Ja maini cenas, taustiņus vai izvēlnes, salabo arī atbildi. Katrs `###` ir viens jautājums, bilde ir savā rindā un atrodas mapē `bildes/buj/` (WebP, līdz 1000 px).
 
 ## Sākums
 
