@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.511',date:'28.12.2026.',title:'Tirgoņu ielas laukums ir brīvs asfalts',changes:[
+  ['Laukums Tirgoņu ielā',
+   'Laukumā vairs nav koku, dzīvžogu un elektrības stabu, tur var brīvi braukt',
+   'Grants vietā ir asfalts līdz pašai ielai',
+   'Pie vecā veikala stāv atkritumu konteineri']
+ ]},
  {version:'0.510',date:'28.12.2026.',title:'Laukums un ēka Peldu ielā 3 kā dzīvē',changes:[
   ['Laukums Peldu ielā 3',
    'Laukums tagad ir vaļā līdz Peldu ielai, zāles stūra un staba vidū vairs nav',
