@@ -486,7 +486,7 @@ async function run(){
  window.addEventListener('click',wakeSound,{capture:true});
  // The acted scenes, see film/player.js. A weak phone keeps the talk instead.
  const filmed=sceneWatch(storage,document);
- const cover=loadingAgain($,()=>world.near);
+ const cover=loadingAgain($,()=>world.near&&!world.changing);
  const noFilms=poor&&(touch||xbox)||world.basicView; // weak phones and the Xbox have no memory for them
  const film=films({cover,world,sound,$,read,save,fits:!noFilms,floor:groundHeight,golf:()=>world.peer('rival-spainis'),vehicle:()=>({kind:car.kind,look:looks(car.kind)}),
   at:()=>({x:car.x,z:car.z,dir:car.dir,speed:0}),
@@ -1046,6 +1046,8 @@ async function run(){
  const story=storyMode({mode,world,map,sound,film,act:acted,notify,metres,panel,
    place(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});world.reset(false)},
    spawn(){spawn(places[0]);world.reset(true)},
+   // A weak phone needs seconds for the shaders of another car, and the picture is black for less than half a one.
+   veil(){if(!noFilms||world.basicView||loading||!world.changing)return;world.hasten(()=>cover.still);cover.jump('Sagatavo auto…','',8000)},
    chosen(id){save('car',id);net.car(id);showGarage()},
    describe(id){const {name,detail}=garage.find(g=>g.id===id);return {name,facts:detail}},tip:id=>guide.tip(id),ended:()=>guide.first()});
  const occupied=()=>loading||story.active||film.active||race||mode.racing||mode.trying||mode.testing||mode.scene||mode.chasing||mode.choosing||mode.parked;

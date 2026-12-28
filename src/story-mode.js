@@ -27,6 +27,8 @@ export function storyMode(host){
  const home=()=>{const {life}=mode,{first}=life.state;return life.choosing&&!taken?STARTERS[0]:life.has(first)?first:life.cars[0]};
  let offer=null; // {told,kind} while he chooses his first car
  function swap(kind){world.setCar(kind);car.phys=null;car.spec=null;mode.fit()}
+ /** Another car in another place: what the graphics card needs for it is done behind the loading screen. */
+ const veil=()=>host.veil?.();
  function goal(on){
   map.mark(on?ring:null);$('mission').hidden=!on;$('missionTime').textContent='';
   if(on){$('missionIcon').setAttribute('href','#box-icon');$('actionIcon').setAttribute('href','#box-icon');$('missionName').textContent=steps.van;$('actionText').textContent=steps.unload}
@@ -35,8 +37,8 @@ export function storyMode(host){
  function scene(act){
   world.wreck(act>0);world.sit(false);
   if(act===0){swap(ACTS[0]);mode.tale()}
-  else if(act===1){swap(ACTS[1]);host.spawn();goal(true);acted(MORNING)}
-  else{goal(false);swap(home());if(!mode.life.choosing)host.chosen(home());host.place(car);world.show(true)}
+  else if(act===1){swap(ACTS[1]);host.spawn();veil();goal(true);acted(MORNING)}
+  else{goal(false);swap(home());if(!mode.life.choosing)host.chosen(home());host.place(car);veil();world.show(true)}
  }
  /** Vija hands him the load and later the keys. What she says is then heard in the scene, not in the talk. */
  const acted=name=>host.act?.([name],(_,shown)=>{if(shown)s?.pass()});
@@ -69,7 +71,7 @@ export function storyMode(host){
  /** The first cars stand before him one by one. He looks at each before he takes one. */
  function choose(told){
   host.film?.drop();sound.say(null);shown=null;unsaid=false;
-  if(s.act<2){mode.quit();goal(false);world.wreck(true);swap(STARTERS[0]);host.spawn()}
+  if(s.act<2){mode.quit();goal(false);world.wreck(true);swap(STARTERS[0]);host.spawn();veil()}
   s.pass();s.scene='over';
   offer={told,kind:null};$('talk').hidden=$('skipStory').hidden=true;$('curtain').style.opacity=0;
   $('firstCarFrom').textContent=steps.from;$('firstCarTitle').textContent=steps.pick;
@@ -100,7 +102,7 @@ export function storyMode(host){
   const act=s.act,missed=!told&&!OPENING.concat(DITCH).every(mode.life.seen),bus=mode.life.car(ACTS[1]);s=null;Object.assign(bus,{fuel:tanks[ACTS[1]],shape:100});shown=null;unsaid=false;sound.say(null);$('talk').hidden=$('skipStory').hidden=true;$('curtain').style.opacity=0;
   $('hud').classList.remove('tale','talking');goal(false);world.wreck(true);mode.life.tell(TOLD);
   if(told)world.show(false);
-  else{mode.quit();if(act<2){swap(home());host.chosen(home());host.spawn()}else world.show(false)}
+  else{mode.quit();if(act<2){swap(home());host.chosen(home());host.spawn();veil()}else world.show(false)}
   if(missed)host.notify(steps.recap,11000);
   else if(!host.ended())host.notify(steps.end,6500);
  }
