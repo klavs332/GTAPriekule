@@ -804,7 +804,7 @@ async function run(){
  /** The car is at the bottom of a pond: it is pulled out and stands on the road, and that has been paid for. */
  function pulledOut(paid){
    if(race)start(trial);
-   else if(mode.racing)mode.rescue();
+   else if(mode.racing)mode.rescue(true);
    if(onPond(car.x,car.z))go({x:car.x,z:car.z},car.dir,true); // also after the finish, where nobody is put back on the course
    notify('Auto noslīka! Tas ir atpakaļ uz ceļa · '+(paid?'−'+paid+' €':'maks tukšs'),4200);
  }

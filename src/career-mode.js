@@ -52,6 +52,7 @@ const $=id=>document.getElementById(id),write=(id,text)=>words($(id),text),
 const euro=n=>Math.round(n).toLocaleString('lv')+' €',litres=n=>n.toFixed(n<10?1:0).replace('.',',')+' l';
 const percent=n=>'+'+Math.round(n*100)+' %';
 const DYNO=30;
+const RESCUE=10; // km/h: from this speed on R does nothing in a race
 export const DARK=.5;
 const jobs={turbo:['Dambja iela 4 · Turbīnas un sprauslas',''],gatis:['Čipošana un jaudas stends',''],degviela:['Degvielas uzpilde',''],placis:['Auto placis',''],krasotava:['Krāsa, buferi, diski, neons un rūsa',''],garazas:['Angārs taviem auto',''],riepas:['Riepu montāža','']};
 const type=shop=>shop.id.replace(/\d+$/,''),lotAt=shop=>lots.find(l=>l.id===shop.id),placeOf=lot=>shops.find(p=>p.id===lot.id),whoOpens=shop=>ladder.find(e=>e.id===lotAt(shop).boss).whom;
@@ -409,10 +410,12 @@ export function careerMode(host){
   $('winGo').hidden=true;$('hud').classList.add('scene');$('win').hidden=false;world.show(true);
  }
  $('winGo').onclick=()=>{const {lot,full,e}=scene||{};scene=null;if(lot)lead(placeOf(lot));$('win').hidden=true;$('hud').classList.remove('scene');world.show(false);const rest=()=>{if(full)boxes.open({swap:e.wins})};if(!(e?.id==='gatis'&&host.act(['par-gati'],rest)))rest()};
- /** Back on the course where the car left it. False when no race is on. */
- function rescue(){
+ /** Back on the course beside where the car is. False when no race is on. Only a car that has all but stopped is put back, so that nobody
+  * brakes with it. `pulled`: the game does it itself, for a car out of a pond. */
+ function rescue(pulled=false){
   if(!race)return false;
-  if(race.state==='run'){const [x,z,dir]=race.back(car);spawn({x,z,dir});car.x=x;car.z=z;car.dir=dir;world.reset(false);notify('Atpakaļ trasē')}
+  if(race.state==='run'&&!pulled&&Math.abs(car.speed)*3.6>=RESCUE)notify('Vispirms nobremzē! Atpakaļ trasē var zem '+RESCUE+' km/h');
+  else if(race.state==='run'){const [x,z,dir]=race.back(car);spawn({x,z,dir});car.x=x;car.z=z;car.dir=dir;world.reset(false);notify('Atpakaļ trasē')}
   return true;
  }
 

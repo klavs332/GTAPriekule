@@ -349,7 +349,9 @@ function test(){
      el('events').children[2].click();check(!el('intro').hidden&&text('introName')==='Dzirnavu līkumi'&&text('introSay').length>9,'introduction');
      el('introGo').click();run(2);check(!el('race').hidden&&!el('count').hidden,'countdown');
      key('KeyW');run(20);check(text('speed')==='0','held on the grid');run(120);release('KeyW');
-     check(Number(text('speed'))>5&&text('raceTimer')!=='0:00,0','race runs');press('KeyR');run(1);check(!el('race').hidden,'R keeps the race');
+     check(Number(text('speed'))>5&&text('raceTimer')!=='0:00,0','race runs');
+     key('KeyW');for(let i=0;i<300&&Number(text('speed'))<20;i++)run(1);release('KeyW');press('KeyR');run(1);check(text('toast').includes('Vispirms nobremzē')&&Number(text('speed'))>12,'R is no brake '+text('toast')+text('speed'));
+     key('KeyS');for(let i=0;i<300&&Number(text('speed'))>7;i++)run(1);release('KeyS');press('KeyR');run(1);check(text('toast').includes('Atpakaļ trasē')&&!el('race').hidden,'R keeps the race '+text('toast'));
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'quit the race');
      {const here=text('street');press('KeyO');el('blacklist').children[1].click();
       [...el('others').children].find(b=>b.textContent.includes('Vecpils autokross')).click();
