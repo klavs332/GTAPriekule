@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.517',date:'28.12.2026.',title:'Vājš dators ātrāk pāriet uz vienmērīgiem 30 kadriem',changes:[
+  ['Vājš dators raustās mazāk',
+   'Ja dators ar “Ātra” grafiku netiek līdzi 60 kadriem, spēle ātrāk pāriet uz vienmērīgiem 30, nevis lēkā starp 60, 30 un 20',
+   'Kad kļūst vieglāk, 60 kadri atgriežas paši']
+ ],tip:'ja gribi visus kadrus, iestatījumos izvēlies “Līdz 140”.'},
  {version:'0.516',date:'28.12.2026.',title:'Grants ceļi Baznīcas ielas galā ir 5 m plati',changes:[
   ['Platāki grants ceļi Baznīcas ielas galā',
    'Grants ceļi starp Baznīcas ielas galu un vecajām sliedēm ir 5 m plati, un tur var samainīties divi auto']
