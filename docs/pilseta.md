@@ -110,7 +110,7 @@ No **11. Judu kapi** turpini pa grants ceļu gar kapiem. Pēc 1,54 km pie V1210 
 
 ## Dambja iela pāri slūžām
 
-Īstenībā pāri dambim ved tikai šaurs celiņš. Spēlē tā ir 5 m plata iela, kas savieno abus Dambja ielas galus: bruģis līdz slūžām, betona klājs un tālāk asfalts. Trīs kartes posmus vienā ielā apvieno `joinDambja()` failā `src/dambja-dam.js`. Tur ir arī mūra, margu un slūžu vietas, ko lieto gan zīmējums (`src/dambja-dam-draw.js`), gan sadursmes. Klāja augstumu pie slūžām nosaka `src/local-height.js`, ūdeni zem tām `src/water-bed.js`. Mūra un slūžu izmēri ir novērtēti pēc 2024. gada maija Street View.
+Īstenībā pāri dambim ved tikai šaurs celiņš. Spēlē tā ir 5 m plata iela, kas savieno abus Dambja ielas galus: pelēks bruģis ar šauru sarkanu joslu mūra pusē līdz slūžām, betona klājs un tālāk asfalts. Trīs kartes posmus vienā ielā apvieno `joinDambja()` failā `src/dambja-dam.js`. Tur ir arī mūra, margu un slūžu vietas, ko lieto gan zīmējums (`src/dambja-dam-draw.js`), gan sadursmes. Klāja augstumu pie slūžām nosaka `src/local-height.js`, ūdeni zem tām `src/water-bed.js`. Mūra un slūžu izmēri ir novērtēti pēc 2024. gada maija Street View.
 
 Sacīkstēm “Dzirnavu līkumi” abos virzienos ir papildu punkts uz Dambja ielas, lai tās nesaīsinātos pāri dambim.
 

@@ -91,21 +91,18 @@ const paths=[
  [-100363941,'Kanālu iela',[[127.09,-1416.6],[131.3,-1421.7],[137.74,-1427.6],[152.9,-1452.65]]]
 ].map(([i,name,p])=>({i,name,p,box:aabb(p),w:2.55,track:true,dirt:true}));
 for(const {p,w} of paths)strip(p,w,1,WALK);
-// Dambja iela has a grey block-paved entrance and a red walk on its
-// north side. Beyond no. 1 the road over the dam is red all the way to the sluice, see dambja-dam.js.
+// Dambja iela is paved with grey blocks up to the sluice, with a red walk on
+// its north side. Over the dam the walk lies on the street, see dambja-dam.js.
 function damPath(r){
- const p=r.p.slice(0,12);
- const walk=p.map(([x,z],i)=>{
-   const [a,b]=p[Math.max(0,i-1)],[u,v]=p[Math.min(i+1,p.length-1)];
-   const k=3.1/Math.hypot(u-a,v-b);
+ const walk=r.p.map(([x,z],i)=>{
+   const [a,b]=r.p[Math.max(0,i-1)],[u,v]=r.p[Math.min(i+1,r.p.length-1)];
+   const k=(i<10?3.1:i===10?2.4:r.w/2-.775)/Math.hypot(u-a,v-b);
    return [x+(v-b)*k,z-(u-a)*k];
  });
  // A small R/G difference selects block paving. The blue channel
  // separates the red and grey blocks without a second texture.
- const paved={...r,dirt:false,edge:'grass',paving:true};
- return [{...paved,p,shade:'#bdb59c'},
-   {...paved,p:walk,w:1.55,shade:'#b6ae7e'},
-   {...paved,p:r.p.slice(11),shade:'#b6ae7e',flat:true}];
+ const paved={...r,dirt:false,edge:'grass',paving:true},red={...paved,w:1.55,shade:'#b6ae7e'};
+ return [{...paved,shade:'#bdb59c'},{...red,p:walk.slice(0,10)},{...red,p:walk.slice(9),flat:true,top:1}];
 }
 function roadPaint(r,{road,roadWidth,gravel,edge,track=r.track},dirt){
  let shade=dirt?gravel:road;
@@ -155,7 +152,7 @@ const corners=town.corners.flatMap(o=>{
  return {...o,look:r.dirt!==s.dirt?r.dirt?r:s:r.real<s.real||r.real===s.real&&!kerbed(r)?r:s,kerb:!r.dirt&&!s.dirt&&(kerbed(r)||kerbed(s))};
 });
 index('corners',corners,o=>o.box,1);
-index('roads',paintedRoads.filter(r=>winter||!r.track).sort((a,b)=>a.w-b.w),r=>r.box,12);
+index('roads',paintedRoads.filter(r=>winter||!r.track).sort((a,b)=>(a.top||0)-(b.top||0)||a.w-b.w),r=>r.box,12);
 index('roads',vecpils,r=>r.box,12);
 index('walks',walks,a=>a.box,1);
 const {marks,seams}=winter?{marks:[],seams:[]}:roadWear(paintedRoads);
@@ -918,7 +915,7 @@ function*painting(X,Z,high,stamp,pen=null,res=sizeOf(high)){
    if(!rounded&&r.w>=2){pave(paved);patches(true);round();rounded=true}
    path(r.p);
    if(r.w<2&&!r.paving){stroke(!winter&&r.dirt?'#ba9871':'#c5bca4',r.w);continue}
-   if(r.flat)c.lineCap='butt'; // red blocks and concrete begin in a straight line
+   if(r.flat)c.lineCap='butt'; // the red walk and the concrete end in a straight line
    stroke(asphalt(r),!winter&&kerbed(r)?r.w-.36:r.w);c.lineCap='round';
    const real=r.real||r.w;
    if(winter&&real>=3.4){
