@@ -1169,7 +1169,7 @@ async function run(){
     if(car.kind!==kind)chooseCar(kind,true);
     return car.kind===kind;
    },
-   car,carName:kind=>garage.find(g=>g.id===kind)?.name||'',money:()=>mode.life.state.money,bet:n=>mode.life.bet(n),
+   level:()=>difficulty,car,carName:kind=>garage.find(g=>g.id===kind)?.name||'',money:()=>mode.life.state.money,bet:n=>mode.life.bet(n),
    studs:()=>mode.studs(),unasked:()=>mode.unasked(),depart:code=>winterRace('gramzda',code),homeward,goHome:()=>mode.goHome(),alone:()=>mode.offer('gramzda'),
    finished:(route,time)=>{if(route.id==='ligo5'&&ligoRecord(gonka,time))notify('Jauns gonkas rekords! '+clock(time),6000)}});
  $('goMeet').onclick=()=>mode.busy()||meets.open();
