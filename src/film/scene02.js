@@ -3,6 +3,7 @@
 // All places are in the metres of the Getz: x to the right, y up, -z ahead, the ground at 0. Everything is worked out
 // from the time alone, so any moment can be drawn by itself (tools/film.mjs). The words and noises are in scene02-sound.js.
 import * as T from 'three';
+import {blinkTake,raiseTake,frownTake,smileTake} from '../kino/seja.js';
 import {lamps,person} from '../kino/person.js';
 import {body as figure} from '../kino/body.js';
 import {clips as recordings} from '../kino/clips.js';
@@ -175,11 +176,31 @@ const over=(h,t,a,b,up)=>{const k=Math.sin(PI*clamp((t-a)/(b-a)));if(k>0)h.at=[h
 // The lids close quickly and take a little longer to lift. He holds the last stare.
 const blinks=[.7,2.55,4.45,7.0,8.4,10.3,11.72,12.8,15.2,16.2,18.12,22.45,23.4];
 const blink=t=>during(t,0,.068,.092,.225);
-// Short reflex closures on a turn, slower reopening after a held stare.
-const lids=t=>blinks.reduce((k,b,i)=>{
- const speed=1+.14*Math.sin(i*3.7);
- return Math.max(k,blink((t-b)*speed));
+// A recorded blink, with a different recovery time for each beat.
+const lids=(t,side)=>blinks.reduce((k,b,i)=>{
+ const f=(t-b)*(1+.14*Math.sin(i*3.7))*34;
+ if(f<0||f>=blinkTake.length-1)return k;
+ const j=Math.floor(f),raw=mix(blinkTake[j][side],blinkTake[j+1][side],f-j);
+ return Math.max(k,clamp((raw-mix(11,16,f/8))/82));
 },.48*during(t,18.691,18.755,18.763,18.864));
+
+// Time-warp the captured reactions to the question, warning and half-smile.
+// No jaw, lip seal or pucker channels: the Latvian phonemes own those.
+const takes=[[14.54,15.67,raiseTake,.38],[18.06,20.18,frownTake,.50],[20.19,20.91,smileTake,.29]];
+function reaction(s,w){
+ for(const [a,b,frames,weight] of takes){
+  if(s<=a||s>=b)continue;
+  const f=(s-a)/(b-a)*(frames.length-1),i=Math.min(Math.floor(f),frames.length-2);
+  const [up,inner,down,squint,cheek,nose,smile]=frames[i].map((x,j)=>mix(x,frames[i+1][j],f-i)*.01);
+  const k=weight*during(s,a,a+.12,b-.14,b);
+  w.browUp=mix(w.browUp,up*.75,k);
+  w.browInner=mix(w.browInner,inner*.54,k);
+  w.browDown=mix(w.browDown,down,k);
+  w.squint=mix(w.squint,squint+.35*cheek,k);
+  w.sneer=mix(w.sneer,nose,k);
+  w.smile=mix(w.smile,smile,k);
+ }
+}
 const MIEN=['smile','press','sneer','browDown','browUp','browInner','squint'],FORCE=[1,.8,.8,.8,1,.5,.8],mienAt=keyed([
  [0,0,.1,0,.2,0,0,.1],[4.8,0,.25,.1,.35,0,0,.25],[5.5,.12,.2,.22,.42,0,0,.35],[7.0,.05,.15,.1,.3,0,0,.25],[7.35,.25,0,.05,0,.45,0,0],[8.4,.35,0,.15,.05,.3,0,.2],[9.6,.05,.4,.05,.35,0,0,.4],[10.3,.45,0,.15,0,.3,0,.2],
  [11.7,.47,0,.05,0,.2,0,.15],[12.6,.72,0,.05,0,.5,0,.4],[13.2,.48,0,.05,0,.12,0,.25],[13.8,.66,0,.06,0,.27,0,.35],[14.5,.46,0,.08,0,.1,0,.3],[15.04,.74,0,.1,0,.74,.38,.16],[15.42,.61,.12,.1,0,.4,.15,.24],
@@ -223,13 +244,14 @@ function expression(t,s,beat,inhale,flinch){
  const ask=during(s,14.58,14.93,15.27,15.59),scoff=during(s,18.08,18.36,18.53,18.95);
  const grin=during(s,10.05,10.36,10.72,11.38)+during(s,20.12,20.48,20.59,20.86);
  const hard=during(s,16,16.34,17.96,18.36)+during(s,18.58,19.24,21.94,22.4);
+ reaction(s,w);
  // The brows lead the chin. One corner of the mouth lets go before the other.
  w.browUp+=.16*accent*(1-hard);w.browDown+=.14*accent*hard;
  w.browUpLeft=w.browUp+.23*ask+.18*scoff;
  w.browDownRight=w.browDown+.12*hard;
  w.smileRight=w.smile+.32*grin+.12*ask;
  w.squint+=.10*accent+.16*grin;
- w.blinkLeft=lids(s);w.blinkRight=lids(s-.008);
+ w.blinkLeft=lids(s,0);w.blinkRight=lids(s-.008,1);
  w.blink=Math.min(w.blinkLeft,w.blinkRight);w.wideEyes=.46*flinch+.24*ask;
  w.jaw=.085*inhale+.06*flinch;w.cheeks=.1*scoff;
  const face=faceOf('gatis',t,w);

@@ -5,7 +5,7 @@ import {asset} from '../stream.js';
 // The bones, face() and look() are named as in src/film/actors.js, so puppet() works with both.
 import * as T from 'three';
 import {light,level} from '../device.js';
-import {sculpt,refine,groom,attachHair,complexion,portraitLight,workwear} from './portrait.js';
+import {refine,groom,attachHair,complexion,portraitLight,skinLight,workwear} from './portrait.js';
 const load={gatis:()=>import('./people/gatis.bin'),tomass:()=>import('./people/tomass.bin'),janis:()=>import('./people/janis.bin'),ivars:()=>import('./people/ivars.bin'),martins:()=>import('./people/martins.bin'),
  karlis:()=>import('./people/karlis.bin'),liga:()=>import('./people/liga.bin'),anna:()=>import('./people/anna.bin'),ilze:()=>import('./people/ilze.bin')};
 export const PEOPLE=Object.keys(load);
@@ -16,26 +16,42 @@ export async function open(file){
  return {bytes,at:4+size,info:JSON.parse(new TextDecoder().decode(bytes.subarray(4,4+size)))};
 }
 /** Smooth normals of the points, whatever seams the pictures have. */
-function normals(p,tris,pair,out){
+function normals(p,tris,pair,out,soft=false){
  out.fill(0);
  for(let t=0;t<tris.length;t+=3){
   const a=pair[tris[t]]*3,b=pair[tris[t+1]]*3,c=pair[tris[t+2]]*3,ux=p[b]-p[a],uy=p[b+1]-p[a+1],uz=p[b+2]-p[a+2],vx=p[c]-p[a],vy=p[c+1]-p[a+1],vz=p[c+2]-p[a+2];
   const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;for(const i of [a,b,c]){out[i]+=x;out[i+1]+=y;out[i+2]+=z}
  }
  for(let i=0;i<out.length;i+=3){const l=Math.hypot(out[i],out[i+1],out[i+2])||1;out[i]/=l;out[i+1]/=l;out[i+2]/=l}
+ if(soft){
+  // Average on welded points, including opposite sides of UV seams. Use
+  // unit normals so large facets do not dominate the edges of the lips.
+  const blend=out.slice();
+  for(let t=0;t<tris.length;t+=3){
+   const a=pair[tris[t]]*3,b=pair[tris[t+1]]*3,c=pair[tris[t+2]]*3;
+   for(let j=0;j<3;j++){
+    const v=(out[a+j]+out[b+j]+out[c+j])*.15;
+    blend[a+j]+=v;blend[b+j]+=v;blend[c+j]+=v;
+   }
+  }
+  for(let i=0;i<out.length;i+=3){
+   const len=Math.hypot(blend[i],blend[i+1],blend[i+2])||1;
+   for(let j=0;j<3;j++)out[i+j]=blend[i+j]/len;
+  }
+ }
  return out;
 }
 async function unpack(id){
- const {bytes,info,at:from}=await open((await load[id]()).default);let at=from;
+ const close=id==='gatis'&&level==='full';
+ const model=close?await import('./people/gatis4.bin'):await load[id]();
+ const {bytes,info,at:from}=await open(model.default);let at=from;
  const raw=await inflate(bytes.subarray(at,at+=info.body));let k=0;
  // Columns one after the other, as numpy wrote them.
  const read=(Kind,rows,wide=1)=>{const n=rows*wide*Kind.BYTES_PER_ELEMENT,a=new Kind(raw.slice(k,k+n).buffer);k+=n;if(wide===1)return a;const out=new Kind(rows*wide);for(let j=0;j<wide;j++)for(let i=0;i<rows;i++)out[i*wide+j]=a[j*rows+i];return out};
  const n=info.points,v=info.vertices,q=read(Uint16Array,n,3),bones=read(Uint8Array,n,4),shares=read(Uint8Array,n,4),pair=read(Uint16Array,v),st=read(Uint16Array,v,2),tris=read(Uint16Array,info.indices);
  const p=new Float32Array(n*3);for(let i=0;i<p.length;i++)p[i]=q[i]/65535*info.span+info.at[i%3];
  const wide=(a,w,Kind=Float32Array)=>{const o=new Kind(v*w);for(let i=0;i<v;i++)for(let j=0;j<w;j++)o[i*w+j]=a[pair[i]*w+j];return o};
- const close=id==='gatis'&&level==='full';
- if(close)sculpt(p,bones,info.bones.findIndex(([name])=>name==='Head'));
- const g=new T.BufferGeometry(),flat=normals(p,tris,pair,new Float32Array(n*3)),uv=new Float32Array(v*2);
+ const g=new T.BufferGeometry(),flat=normals(p,tris,pair,new Float32Array(n*3),close),uv=new Float32Array(v*2);
  for(let i=0;i<v*2;i++)uv[i]=st[i]/65535*info.uv[2+i%2]+info.uv[i%2];
  g.setAttribute('position',new T.BufferAttribute(wide(p,3),3));g.setAttribute('normal',new T.BufferAttribute(wide(flat,3),3));g.setAttribute('uv',new T.BufferAttribute(uv,2));
  g.setAttribute('skinIndex',new T.BufferAttribute(wide(bones,4,Uint8Array),4));g.setAttribute('skinWeight',new T.BufferAttribute(wide(shares,4,Uint8Array),4,true));g.setIndex(new T.BufferAttribute(tris,1));
@@ -44,7 +60,7 @@ async function unpack(id){
   const use=read(Uint16Array,count),d=read(Int16Array,count,3),full=new Float32Array(n*3);for(let i=0;i<count;i++)for(let j=0;j<3;j++)full[use[i]*3+j]=d[i*3+j]/32000*big;
   pos.push(new T.BufferAttribute(wide(full,3),3));
   if(light)continue;
-  for(let i=0;i<p.length;i++)moved[i]=p[i]+full[i];normals(moved,tris,pair,bent);for(let i=0;i<p.length;i++)bent[i]-=flat[i];nor.push(new T.BufferAttribute(wide(bent,3),3));
+  for(let i=0;i<p.length;i++)moved[i]=p[i]+full[i];normals(moved,tris,pair,bent,close);for(let i=0;i<p.length;i++)bent[i]-=flat[i];nor.push(new T.BufferAttribute(wide(bent,3),3));
  }
  g.morphAttributes.position=pos;if(nor.length)g.morphAttributes.normal=nor;g.morphTargetsRelative=true;
  // The face is a mesh of its own: only it has morphs, and the shadow map is too coarse for it, it would draw hard patches.
@@ -60,7 +76,6 @@ async function unpack(id){
   });
  }));
  if(close){
-  shapes.head=refine(shapes.head);
   shapes.rest=refine(shapes.rest);
   shapes.hair=groom(shapes.head,pic.head.image);
  }
@@ -109,7 +124,7 @@ const chunk=(s,name,edit)=>{s.fragmentShader=s.fragmentShader.replace(`#include 
 function surface(pic,name,close,eyes=[],folds={value:new T.Vector2()}){
  const skin=name==='head',eye=eyes.map(i=>`abs(skinIndex.x-${i}.)<.5`).join('||')||'false',n=pic[name+'n'],m=new T.MeshStandardMaterial({map:pic[name],roughness:skin?.56:.97,envMapIntensity:skin?.8:.6,...n?{normalMap:n,normalScale:new T.Vector2(skin?.8:1.5,skin?.8:1.5)}:{},
   ...name==='opacity'?{alphaTest:.35,side:T.DoubleSide,roughness:.6}:{}});
- if(close&&skin)m.normalScale.setScalar(.52);
+ if(close&&skin)m.normalScale.setScalar(.66);
  m.name='Cilvēks · '+name;m.defines={...m.defines,NO_SNOW:1,...close?{KINO_CLOSE:1}:{},...skin?{WET:1}:{}};
  m.onBeforeCompile=s=>{
   s.uniforms.kinoFill=lamps.fill;s.uniforms.kinoRim=lamps.rim;s.uniforms.kinoFrom=lamps.from;s.uniforms.kinoKey=lamps.key;s.uniforms.kinoWay=lamps.way;s.uniforms.kinoShape=lamps.shape;if(skin)s.uniforms.kinoFold=folds;
@@ -123,7 +138,13 @@ function surface(pic,name,close,eyes=[],folds={value:new T.Vector2()}){
   }
   if(close&&skin){
    const vary='varying vec3 vRest,vCornea;\n';
-   s.vertexShader=vary+s.vertexShader.replace('#include <skinnormal_vertex>',`#include <skinnormal_vertex>
+   s.vertexShader=vary+s.vertexShader.replace('#include <skinnormal_vertex>',`
+    // Blend out the hard folds at the base of the low-poly neck before
+    // skinning, so the softer throat follows the head and collar bones.
+    float throatWeight=.89*(1.-smoothstep(1.567,1.63,position.y))*smoothstep(.006,.05,position.z);
+    vec3 throatNormal=normalize(vec3(position.x,.014, max(.014,position.z-.012)));
+    objectNormal=normalize(mix(objectNormal,throatNormal,throatWeight));
+    #include <skinnormal_vertex>
     vRest=position;
     // The visible centre of each iris sits slightly temporal to its
     // visual axis. Its shiny dome has a tighter radius than the sclera.
@@ -142,7 +163,8 @@ function surface(pic,name,close,eyes=[],folds={value:new T.Vector2()}){
     'mapN.xy+=weave(vNormalMapUv)'+(close?'*(1.-hand)':'')+';';
    chunk(s,'roughnessmap_fragment',()=>`float roughnessFactor=clamp(roughness*(${skin?'1.12-.9':'1.08-.6'}*texture2D(normalMap,vNormalMapUv).b),.22,1.);${close&&skin?'roughnessFactor=mix(.56+.22*roughnessFactor-.055*blush,.69,neck);':''}${skin?'roughnessFactor=mix(roughnessFactor,.09,vWet);':''}`);
    chunk(s,'normal_fragment_maps',c=>c.replace(/vec3 mapN = [^;]*;/,`vec3 mapN;mapN.xy=texture2D(normalMap,vNormalMapUv).xy*2.-1.;${relief}mapN.z=sqrt(max(.05,1.-dot(mapN.xy,mapN.xy)));`))}
-  if(name!=='opacity')chunk(s,'lights_physical_pars_fragment',c=>c.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert',skin?
+  if(name!=='opacity')chunk(s,'lights_physical_pars_fragment',c=>c.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert',close&&skin?
+   skinLight:skin?
    'float bend=dot(geometryNormal,directLight.direction);reflectedLight.directDiffuse+=mix(vec3(dotNL),clamp((bend+vec3(.34,.13,.09))/(1.+vec3(.34,.13,.09)),0.,1.),.75)*directLight.color*BRDF_Lambert':'reflectedLight.directDiffuse += irradiance * BRDF_Lambert'));
  };
  m.customProgramCacheKey=()=>'cilveks-'+(close?'close-':'')+(skin?eyes.join('.'):'')+(skin?'s':name==='opacity'?'o':'b')+(n?1:0);return m;

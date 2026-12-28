@@ -5,28 +5,6 @@ import * as T from 'three';
 const vector=()=>new T.Vector3();
 const {smoothstep,lerp}=T.MathUtils;
 
-// Gatis, in millimetres in his bind pose. Work on welded positions before
-// computing normals for both the rest pose and every expression. Leave the
-// eyeballs, the contact strip of the lids and the inside of the mouth alone.
-export function sculpt(p,bones,head){
- for(let i=0;i<p.length/3;i++){
-  if(bones[4*i]!==head)continue;
-  const x=p[3*i]*1000,y=p[3*i+1]*1000,z=p[3*i+2]*1000;
-  if(z<45||y<1630||y>1850)continue;
-  const a=Math.abs(x),side=Math.tanh(x/9);
-  const oval=(cx,cy,w,h)=>Math.exp(-(((a-cx)/w)**2+((y-cy)/h)**2));
-  const front=smoothstep(z,45,95),outside=smoothstep(z,130,136);
-  const brow=oval(33,1780,26,12)*smoothstep(y,1768,1776);
-  const cheek=oval(48,1736,23,17)*(1-smoothstep(y,1748,1756));
-  const hollow=oval(54,1704,19,21),jaw=oval(49,1675,24,25);
-  const nose=oval(0,1722,17,14)*smoothstep(z,126,150);
-  const chin=oval(0,1654,28,14),lip=oval(0,1682,18,4)*outside;
-  p[3*i]+=.001*front*(side*(1.9*cheek-1.6*hollow+2.6*jaw+.9*nose)+1.15*nose-.65*chin);
-  p[3*i+1]+=.001*front*((2.2+.65*side)*brow+.65*side*cheek+.85*nose+.65*chin);
-  p[3*i+2]+=.001*front*(1.45*brow+3.1*cheek-2*hollow+1.35*jaw-1.8*nose+1.2*chin+.85*lip);
- }
-}
-
 /** Split each face into four, projecting the middle of short edges towards
  * the tangent planes at their ends. Use the same rule on both sides of UV seams. */
 export function refine(source){
@@ -153,11 +131,11 @@ export function groom(head,image){
     const sweep=top*smoothstep(P.z,-.05,.08)*smoothstep(P.y,1.825,1.86);
     const front=smoothstep(P.z,.068,.106)*smoothstep(P.y,1.80,1.832);
     const lock=Math.sin(P.x*350+P.z*88);
-    D.set(-.58*sweep+.20*lock,lerp(-1,.8,top)+front,-.45-.78*top);
-    length=(.005+.023*sweep)*(.62+.62*rand())*(1-.44*smoothstep(r,80,150));
-    width=(.00046+.00065*top)*(.54+rand());
-    lift=(.0019+.009*sweep)*(.62+.46*rand()+.17*lock);
-    bend=.11*length*lock;
+    D.set(-.83*sweep+.17*lock,lerp(-1,.8,top)+front,-.45-.78*top);
+    length=(.006+.027*sweep)*(.62+.62*rand())*(1-.44*smoothstep(r,80,150));
+    width=(.00043+.00052*top)*(.54+rand());
+    lift=(.0021+.012*sweep)*(.62+.46*rand()+.17*lock);
+    bend=.095*length*lock;
    }else{
     // The grain follows the jaw towards the chin. Adjacent hairs share
     // a curl, with short, fine stubble along the transition to bare skin.
@@ -259,14 +237,23 @@ export const complexion=`
  float blush=exp(-dot(cheek,cheek))+.64*exp(-dot(nose,nose));
  float mottling=pore(vMapUv*93.)-.5;
  float freckle=smoothstep(.78,.93,pore(vMapUv*235.))*(1.-smoothstep(.25,1.1,length(fwidth(vMapUv))*235.));
- diffuseColor.rgb*=mix(vec3(1.),vec3(.86,1.,1.09)+mottling*vec3(.05,.085,.12)-freckle*vec3(.12,.18,.21)+blush*vec3(.058,-.03,-.014),skinMask);
+ diffuseColor.rgb*=mix(vec3(1.),vec3(.86,1.,1.09)+mottling*vec3(.05,.085,.12)-freckle*vec3(.12,.18,.21)+blush*vec3(.012,-.008,-.01),skinMask);
  diffuseColor.rgb*=(1.-.24*underBrow)*(1.-.56*brows);
 `;
+// Approximate subsurface diffusion with two length scales. Red travels
+// farther across shadow boundaries than green or blue. Keep sharp specular
+// from the 4K relief, with a little transmitted light through the pinnae.
+export const skinLight=`
+ float wrapCos=dot(normalize(vNormal),directLight.direction);
+ vec3 wide=vec3(.50,.26,.18);
+ vec3 scatter=clamp((wrapCos+wide)/(1.+wide),0.,1.);
+ vec3 trans=vec3(.19,.035,.012)*smoothstep(.077,.09,abs(vRest.x))*max(-wrapCos,0.);
+ reflectedLight.directDiffuse+=(mix(vec3(dotNL),scatter,vec3(.65,.47,.35))+trans)*directLight.color*BRDF_Lambert`;
 export const portraitLight=`
  // Fill shadowed planes with sky bounce. Roll off the sun on the red
  // channel before the film tone curve erases the colour of the skin.
- float hot=smoothstep(.24,1.25,outgoingLight.r);
- outgoingLight*=mix(vec3(1.),vec3(.94-.33*hot,.98-.09*hot,1.04+.08*hot),skinMask);
+ float hot=smoothstep(.18,1.,outgoingLight.r);
+ outgoingLight*=mix(vec3(1.),vec3(.94-.34*hot,.97-.10*hot,.99+.04*hot),skinMask);
  outgoingLight+=skinMask*vec3(.023,.018,.016)*(1.-round);
  outgoingLight*=1.-.18*beardMask;
  outgoingLight+=cover*vec3(.008,.005,.003);
@@ -284,7 +271,7 @@ export const portraitLight=`
   iris*=.04+.96*smoothstep(.39-aa,.42+aa,r);
   vec3 cornea=normalize(vCornea);
   float visible=smoothstep(.02,.84,dot(cornea,V));
-  float shade=.34+.66*smoothstep(-.28,.21,V.y-cornea.y);
+  float shade=.29+.71*smoothstep(-.28,.21,V.y-cornea.y);
   vec3 sclera=mix(vec3(.183,.153,.132),vec3(.081,.059,.052),smoothstep(1.,2.15,r));
   vec3 eye=mix(iris,sclera,smoothstep(.96-aa,1.03+aa,r))*shade*(.69+.31*visible);
   vec3 reflected=reflect(-V,cornea);
