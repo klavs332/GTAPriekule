@@ -152,6 +152,7 @@ export function leaderboards(folder){
  * `columns`: of the frame times, as in EDGES there; `posts`: reports a minute from one address; `days` and `rows`: how much is kept;
  * `names`, `places`, `cards`: how many of them one row holds, the rest go together. Anybody can read and send them, so every word is checked. */
 export const HITCH={columns:14,body:6144,posts:6,days:21,rows:1200,names:160,places:60,cards:40,seconds:1200};
+const COVER='ielādes ekrāns'; // the same as in src/hitch-count.js: a loading screen is no long frame
 /** The graphics card without the driver around it. Only what is known by its name gets into the file. */
 export function cardFamily(name){
   if(typeof name!=='string')return 'nav zināma';
@@ -193,7 +194,7 @@ export function hitchSums(folder,{clock=()=>Date.now()}={}){
       old.lapas++;old.s=Math.round((old.s+s)*10)/10;old.n+=n;h.forEach((v,i)=>{old.h[i]+=v});
       for(const [name,...sums] of c)add(old.c,name,HITCH.names,sums,true);
       for(const [x,z,...sums] of p)add(old.p,x+','+z,HITCH.places,sums);
-      add(old.k,cardFamily(m.karte),HITCH.cards,[s,c.reduce((a,r)=>a+r[1],0),c.reduce((a,r)=>a+r[2],0),...told?[s,j,...b.map(v=>v*s)]:[0,0,0,0,0]]);
+      add(old.k,cardFamily(m.karte),HITCH.cards,[s,...[1,2].map(i=>c.reduce((a,r)=>r[0]===COVER?a:a+r[i],0)),...told?[s,j,...b.map(v=>v*s)]:[0,0,0,0,0]]);
       rows.delete(key);rows.set(key,old); // the oldest are the first to go
       const past=new Date(clock()-HITCH.days*864e5).toISOString().slice(0,10);
       for(const [k,r] of rows)if(r.diena<past||rows.size>HITCH.rows)rows.delete(k);

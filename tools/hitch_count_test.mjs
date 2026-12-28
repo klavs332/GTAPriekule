@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {EDGES,shaderName,hitchCount,sendHitches} from '../src/hitch-count.js';
+import {EDGES,COVER,shaderName,hitchCount,sendHitches} from '../src/hitch-count.js';
 import {perfLog} from '../src/perf-log.js';
 import {HITCH,browserOf,cardFamily,hitchSums} from '../server/server.mjs';
 import {over,report,total} from './ravieni.mjs';
@@ -90,6 +90,19 @@ test('The report names the heaviest cause first and compares the versions',()=>{
 test('what happened once is told first and once',()=>{
  const {count,run}=bench();count.tell('nokrita, Priekule');run(1500);assert.equal(count.take().c[0][0],'nokrita, Priekule');
  run(1500);assert(!count.take().c.some(([k])=>k.startsWith('nokrita')))});
+test('what the loading screen hides is no long frame, but it is told how long that lasted',()=>{
+ let t=0,stamp=0;const count=hitchCount({clock:()=>t}),log=perfLog();log.count(count);log.attach({info:{programs:[],memory:{textures:0}}});
+ const frame=(dt=16,cover=false)=>{t=stamp;log.begin(stamp,t,cover);log.where(100,-200);log.to('ground.js');t+=3;log.end();stamp+=dt},run=n=>{for(let i=0;i<n;i++)frame()};
+ run(400);frame(48);run(20); // the picture that is still there when he asks for the jump
+ for(const slow of [400,900]){frame(16,true);frame(slow,true);for(let i=0;i<5;i++)frame(20,true);run(400)}
+ frame(700,true);log.rest();run(400); // he has opened the menu meanwhile, that one does not count
+ const {s,n,j,h,c,p}=count.take();assert.deepEqual(c,[[COVER,2,1532,1016],['ārpus koda',1,32,48]]);assert.ok(Math.abs(s-1621*.016)<.2,s+' s: only what he has seen');assert.deepEqual(p,[[120,-180,1,32]]);
+ const sums=hitchSums();assert.ok(sums.put({...M,s,n,j,h,c,p},'Chrome/1'),'the server takes it');const rows=sums.show();
+ assert.deepEqual(rows[0].k[0][1].slice(1,3),[1,32]);assert.equal(total(rows).ravieni,1);assert.equal(total(rows).zuda,32);
+ const text=report(rows);assert.match(text,/Ielādes ekrāns spēles vidū \(rāvienos neskaita\): 2 x, vidēji 0,8 s, garākais 1 s/);assert.ok(!text.includes('ielādes ekrāns '));
+ run(1500);assert.deepEqual(count.take().c,[]);
+ // Hardly any driving and a long wait: the server would refuse more milliseconds than the report has.
+ run(1300);frame(9000,true);frame(9000,true);frame(9000,true);run(2);const q=count.take();assert.ok(q.c[0][2]<=q.s*1000);assert.ok(sums.put({...M,...q},'Chrome/1'))});
 test('how fast the screen was measured is told without counting as a long frame',()=>{
  const {count,run}=bench(),s=hitchSums(),log=perfLog();log.count(count);log.tell('ekrāns 170 Hz',0,167);run(1500);
  const {s:seconds,n,j,h,c,p}=count.take();assert.deepEqual(c,[['ekrāns 170 Hz',0,0,167]]);
