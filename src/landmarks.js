@@ -8,7 +8,7 @@ import {vainodeStation} from './vainode-station.js';
 import {bunkaHall} from './bunka-hall.js';
 import {gramzdaChurch} from './gramzda-church.js';
 import {localSites} from './local-buildings.js';
-import {ziediSites} from './ziedi.js';
+import {pelduSites} from './peldu-3.js';
 import {rainaShop} from './raina-shop.js';
 import {winter,december,festive} from './season.js';
 import {townFinish} from './facade-light.js';
@@ -29,7 +29,7 @@ const ochre=0xe7bd74,faded=0xe1d0a6,flaking=0xb3a38c;
 export const sites = {
   ...localSites,
   ...mezupesSites,
-  ...ziediSites,
+  ...pelduSites,
   170648833: ['Vaiņodes stacija',5538.29,704.86,.55596,vainodeStation],
   143349707: ['Bunkas kultūras nams',-4806.49,-5926.32,pi-.12035,bunkaHall],
   902131387: ['Gramzdas luterāņu baznīca',533.64,3868.91,-.28784,gramzdaChurch],

@@ -48,7 +48,7 @@ import {dimensions} from './vehicle-dimensions.js';
 import {gardenRuns,gardenShrub,frontBeds,loadingYard,paverYard} from './baznicas.js';
 import {fitPorch18} from './baznicas-18.js';
 import {outline16} from './baznicas-16.js';
-import {lockerOutline} from './ziedi.js';
+import {lockerOutline} from './peldu-3.js';
 import {airfieldAxes,airfieldPads,airfieldStart} from './airfield.js';
 import {widenRoads,clearRoads} from './road-width.js';
 import {pavedAt} from './paving.js';

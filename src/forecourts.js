@@ -23,7 +23,7 @@ export const hardGround=[
  [[213,-430],[220,-433],[248,-419],[244,-414],[232,-412],[224,-416],[215,-419]],
  // Pavers from Gaisma to the footway on Aizputes iela.
  [[-173.7,-804.8],[-173.8,-793.5],[-179.9,-793.6],[-179.7,-804.8]],
- // The lot at Peldu iela 3, behind the roadside trees and open to Peldu iela, up to the wall of the kiosk, and the corner at the bus stop beside it.
+ // The lot at Peldu iela 3, behind the roadside trees and open to Peldu iela, up to the wall of the building, and the corner at the bus stop beside it.
  [[-185,-437],[-166,-434.1],[-165.8,-430],[-165.9,-419],[-166.2,-410],[-167.2,-405],[-168.4,-403],[-168.4,-397.5],[-187.6,-397.5],[-186.8,-404.3],[-185.7,-415.7],[-184.6,-426.4]],
  [[-194.6,-389.6],[-191,-391],[-191,-401],[-193.6,-401]],
  // The yard at Aizputes iela 13 between No. 13B and the L-shaped sheds, up to the trees along the street.
