@@ -39,7 +39,10 @@ label{display:flex;gap:8px;align-items:center}#more{display:contents}#copy{flex:
 #bosses h2{font:600 26px/1.1 "Barlow Condensed",sans-serif;margin:4px 8px 0}#bosses p{margin:0 8px;font-size:14px;color:var(--soft)}
 #bosses span{flex:1;font-weight:400;font-size:14px;line-height:1.3;color:var(--soft)}#bosses span b{display:block;font-size:16px;color:var(--ink)}#bosses i{font:600 13px/1.2 Barlow,sans-serif;text-align:right;max-width:92px;color:var(--soft)}
 #bosses i.ok{color:light-dark(#1d7a35,#7fd193)}#bosses canvas{width:34px;height:34px;flex:none}#bosses .race[aria-current=true]{border-color:var(--red);box-shadow:inset 3px 0 var(--red)}
-#bosses h3{font:600 14px/1.3 Barlow,sans-serif;margin:12px 8px 4px}
+#bosses h3{font:600 14px/1.3 Barlow,sans-serif;margin:0;flex:1}
+#bosses .bar,#bosses .row{display:flex;align-items:center;gap:6px}#bosses .bar{margin:12px 8px 4px}#bosses .bar b{min-width:22px;text-align:center;font-size:18px}
+#bosses .row .race{flex:1;width:auto;min-width:0}#bosses .step{flex:none;width:44px;min-height:44px;padding:0;justify-content:center;border-color:var(--line);font-size:20px}#bosses .step:disabled{opacity:.35}
+#bosses .more{width:auto;margin:8px;border-color:var(--line);min-height:44px}
 #now{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}#now span{flex:1 1 240px;font-size:14px;color:var(--soft)}
 #listed{display:none}
 @media(max-width:640px){#whose{order:1;flex:1;margin:0}#whose select{flex:1}#listed{display:block}#bosses{position:absolute;inset:0;z-index:2;width:auto;border:0;background:var(--bar)}#now span{flex-basis:100%;order:1}}
@@ -541,7 +544,7 @@ function sync(){site();$('byself').hidden=!(flagged()&&S.gates);
 /** Every mode keeps its own drawing, name, view and steps back. */
 const store={},park=()=>{if(cur)return parkRace();store[mode]={S,name:$('name').value,view,past,next}};
 const save=()=>{if(entering)return;try{localStorage.setItem('trases',JSON.stringify(keep()))}catch{}};
-const keep=()=>{park();return {v:4,mode,count:$('count').value,share:$('share').value,store:Object.fromEntries(Object.entries(store).map(([k,{S,name,view}])=>[k,{S,name,view}])),drawn:Object.fromEntries(Object.entries(drawn).map(([k,{S,name,view,ok,m,from}])=>[k,{S,name,view,ok,m,from}])),older,race:cur?.id||null}},copyOf=()=>JSON.stringify(S);
+const keep=()=>{park();return {v:4,mode,count:$('count').value,share:$('share').value,store:Object.fromEntries(Object.entries(store).map(([k,{S,name,view}])=>[k,{S,name,view}])),drawn:Object.fromEntries(Object.entries(drawn).map(([k,{S,name,view,ok,m,from}])=>[k,{S,name,view,ok,m,from}])),older,lists,race:cur?.id||null}},copyOf=()=>JSON.stringify(S);
 function noted(was){if(copyOf()!==was){past.push(was);if(past.length>200)past.shift();next=[]}check();draw()}
 function change(f){const was=copyOf();f();noted(was)}
 function auto(){work();if(R.ok)S.radars=spread(R.v,R.first,R.last,+$('count').value,+$('share').value,300).map(r=>place(R.first+r.m/STEP,r.k))}
@@ -833,7 +836,8 @@ function read(s){const n=blank(),pts=l=>l.trim().split(/\s+/).map(a=>a.split(','
  into(m);const name=line('Nosaukums');if(name&&name!=='bez nosaukuma'&&!foreign)$('name').value=name.slice(0,40);
  change(()=>{const {gates}=n;S=n;S.gates=null;if(road())lay(n.via,n.skip,n.len,m==='radari'?ms:[],gates);else work()});if(cur){others=around2(cur);check();listing()}fit();if(foreign)hint('“'+(name||mine.n)+'” ceļš tagad ir šajā sacīkstē. Ja vajag otrādi, spied “Pretēji”.');return true}
 function show(title,say,value,use){$('boxTitle').textContent=title;$('boxText').textContent=say;$('code').value=value;$('code').readOnly=!use;$('use').hidden=$('useBack').hidden=!use;$('box').showModal();if(value)$('code').select()}
-$('copy').onclick=async()=>{let ok=true;try{await navigator.clipboard.writeText(text())}catch{ok=false}show(ok?finds()?'Punkti nokopēti':duel()?'Starts nokopēts':'Trase nokopēta':'Nokopē šo tekstu',ok?'Ielīmē kodu čatā Claude.':'Iezīmē visu, nokopē un ielīmē čatā Claude.',text())};
+async function copyOut(what,done,say){let ok=true;try{await navigator.clipboard.writeText(what)}catch{ok=false}show(ok?done:'Nokopē šo tekstu',ok?say:'Iezīmē visu, nokopē un ielīmē čatā Claude.',what)}
+$('copy').onclick=()=>copyOut(text(),finds()?'Punkti nokopēti':duel()?'Starts nokopēts':'Trase nokopēta','Ielīmē kodu čatā Claude.');
 $('load').onclick=()=>show('Ielikt kodu','Ielīmē te agrāk nokopētu trasi vai punktus, lai turpinātu zīmēt.','',true);
 $('use').onclick=()=>{if(read($('code').value))$('box').close();else $('boxText').textContent='Šajā tekstā nav ne trases, ne punktu. Ielīmē visu, ko nokopēja sarkanā poga.'};
 $('useBack').onclick=()=>{$('use').click();if(!$('box').open&&!$('flip').hidden)$('flip').click()};
@@ -972,8 +976,30 @@ const placed=b=>b.place||BOSSES.length-BOSSES.indexOf(b);
 for(const b of BOSSES)for(const r of [...b.races,...b.fight]){r.boss=b;r.last=b.fight.includes(r)}
 /** The mode a race is drawn in: that of the plan, or another that was chosen for it. And what kind of race that makes it. */
 const modeOf=r=>r===cur?mode:MODES[drawn[r.id]?.m]?drawn[r.id].m:r.m,kindOf=r=>modeOf(r)===r.m?r.as:MODES[modeOf(r)].name+(r===cur&&S.night||r!==cur&&drawn[r.id].S.night?', naktī':'');
+/** What was changed in the list of a boss: `off` ids that were taken out, `extra` {id,n,m,last} races that were added, `need` how many must be won and `of` how many that was in the plan. */
+const lists={},plans=new Map(BOSSES.map(b=>[b,{races:b.races,fight:b.fight,need:b.need}])),listOf=b=>lists[b.id]??={off:[],extra:[]};
 const RACES=BOSSES.flatMap(b=>[...b.races,...b.fight]),raceOf=id=>RACES.find(r=>r.id===id);
-const title=r=>r.boss.name+' · '+(r.last?'cīņa ar bosu · ':'')+r.as+' · '+r.n;
+const title=r=>r.boss.name+' · '+(r.last?'cīņa ar bosu · ':'')+(r.extra?'':r.as+' · ')+r.n;
+/** The races of a boss with what was changed. */
+function relist(b){
+ const l=listOf(b),p=plans.get(b);for(const {id,n,m,last} of l.extra)if(!raceOf(id))RACES.push({id,n,m,last,extra:true,boss:b,as:MODES[m].name,...m==='ligo'?{game:0,joker:0}:{},tell0:'Jauna trase. Izvēlies režīmu un zīmē.'});
+ const of=last=>[...last?p.fight:p.races,...l.extra.filter(e=>e.last===last).map(e=>raceOf(e.id))].filter(r=>!l.off.includes(r.id));
+ b.races=of(false);b.fight=of(true);b.need=Math.min(l.need&&l.of===p.need?l.need:p.need,b.races.length)}
+const MOST=9,empty=r=>{const d=drawn[r.id];return !d||!d.S.via.length&&!d.S.way.length&&!d.S.items.length&&!d.S.duel};
+function addRace(b,last){
+ const l=listOf(b),all=[...plans.get(b).races,...plans.get(b).fight],k=1+Math.max(0,...l.extra.map(e=>+e.id.split('~')[1])),m=all.every(r=>r.m===all[0].m)?all[0].m:'sprints',id=b.id+'~'+k;
+ l.extra.push({id,n:'Jauna trase '+k,m,last});relist(b);enter(raceOf(id));$('bosses').querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'});hint(b.name+': pielikta jauna '+(last?'cīņas trase':'sacīkste')+'. Izvēlies režīmu un zīmē.')}
+/** Takes a race out of the list. What was drawn stays: the race waits under "Noņemtās". An added one with nothing in it is gone. */
+function dropRace(r){
+ const b=r.boss,l=listOf(b),group=r.last?b.fight:b.races,i=group.indexOf(r);if(i<0||group.length<2)return;const stay=wide;
+ if(cur===r)enter(group[i+1]||group[i-1]);
+ if(r.extra&&empty(r)){l.extra=l.extra.filter(e=>e.id!==r.id);delete drawn[r.id];RACES.splice(RACES.indexOf(r),1)}else l.off.push(r.id);
+ relist(b);others=around2(cur);wide=stay;listing();draw();save()}
+function needs(b,by){const l=listOf(b);l.need=clamp(b.need+by,1,b.races.length);l.of=plans.get(b).need;relist(b);listing();save()}
+/** The list of a boss as text for the chat. The roads go apart, each with its own code. */
+function listText(b){
+ const l=listOf(b),row=(r,i)=>i+1+'. '+kindOf(r)+' · '+(drawn[r.id]?.name||r.n)+' · '+stands(r)[0]+(r.extra?' · pielikta':''),off=l.off.map(raceOf).filter(Boolean);
+ return ['MELNĀ SARAKSTA BOSS',placed(b)+'. '+b.name,'Jāuzvar: '+b.need+' no '+b.races.length,'','Sacīkstes:',...b.races.map(row),'','Cīņa ar bosu:',...b.fight.map(row),...off.length?['','Noņemtās: '+off.map(r=>drawn[r.id]?.name||r.n).join(', ')]:[]].join('\n')}
 /** What a race of the list begins with. When that has changed since something was drawn for it, the drawing is out of date: it goes to `older`, and "Atpakaļ" brings it back. */
 const older={},sign=r=>JSON.stringify([r.m,r.game??r.plan,r.of,r.rev]);
 function outdated(r,d){
@@ -984,7 +1010,7 @@ function outdated(r,d){
 let cur=null,entering=false,zero='',told2='',others=[];const drawn={},copied=o=>({...blank(),...JSON.parse(JSON.stringify(o))});
 function parkRace(){if(entering)return;const name=$('name').value;if(mode===cur.m&&copyOf()===zero&&name===cur.n)delete drawn[cur.id];else{drawn[cur.id]={S,name,view,m:mode,ok:!$('copy').disabled,past,next,from:sign(cur)};delete older[cur.id]}if(marksOfAll()!==told2)listing()}
 /** How far a race is: [text, ready]. */
-function stands(r){const d=drawn[r.id];if(d)return d.ok?['uzzīmēta',true]:['iesākta',false];if(r.game!==undefined||r.there)return ['ir spēlē',true];if(r.plan)return ['gatava',true];if(r.of){const b=raceOf(r.of);return stands(b)[1]?['gatava',true]:['vispirms '+(b.boss===r.boss?'pamattrase':'pie: '+b.boss.name),false]}return ['jāzīmē',false]}
+function stands(r){const d=drawn[r.id];if(d)return d.ok?['uzzīmēta',true]:['iesākta',false];if(r.game!==undefined||r.there)return [r.extra?'gatava':'ir spēlē',true];if(r.plan)return ['gatava',true];if(r.of){const b=raceOf(r.of);return stands(b)[1]?['gatava',true]:['vispirms '+(b.boss===r.boss?'pamattrase':'pie: '+b.boss.name),false]}return ['jāzīmē',false]}
 const marksOfAll=()=>RACES.map(r=>stands(r)[0]).join();
 /** The same road the other way, for a race that takes the road of another. False when that cannot be. */
 function mirror(){
@@ -993,7 +1019,7 @@ function mirror(){
  const was=copyOf();if(reverse()<0){S=JSON.parse(was);return false}return true}
 /** Puts into S what this race begins with: the road of the game, that of the race it follows, or nothing. Returns what to say about it. */
 function base(r){
- let say=r.say||'';
+ let say=r.say||r.tell0||'';
  if(r.of){const b=raceOf(r.of),d=drawn[b.id];if(d&&modeOf(b)===b.m)S=copied(d.S);else base(b);
   if(!stands(b)[1])say='Vispirms uzzīmē “'+b.n+'” ('+b.boss.name+'), šī trase to paņems pati. Vari arī zīmēt te atsevišķi.';
   else if(r.rev&&!mirror())say='“'+b.n+'” pretēji salikt nevar, tāpēc te tā ir sākotnējā virzienā. Uzzīmē šo atsevišķi.';
@@ -1021,16 +1047,30 @@ function beside(){for(const {p} of others){path(p);c.lineCap=c.lineJoin='round';
 const nameThem=()=>{c.font='600 14px Barlow,sans-serif';for(const {n,p} of others){const q=p[p.length>>1];label(n,X(q[0]),Y(q[1]),'#17191a','#ffd400')}};
 /** The races of the chosen boss. Without a boss there is no list. */
 function listing(){
- told2=marksOfAll();shown();const el=$('bosses'),b=cur?.boss,row=r=>{const [t,ok]=stands(r);return '<button class="race" data-r="'+r.id+'" aria-current="'+(r===cur)+'"><canvas width="68" height="68" aria-hidden="true"></canvas><span>'+kindOf(r)+'<b>'+(drawn[r.id]?.name||r.n).replace(/[&<]/g,c=>c==='&'?'&amp;':'&lt;')+'</b></span><i'+(ok?' class="ok"':'')+'>'+t+'</i></button>'};
+ told2=marksOfAll();shown();const el=$('bosses'),b=cur?.boss,safe=t=>t.replace(/[&<]/g,c=>c==='&'?'&amp;':'&lt;'),named=r=>safe(drawn[r.id]?.name||r.n);
  $('of').value=b?.id||'';el.hidden=!b||small()&&!wide;if(!b){others=[];return}
- const all=[...b.races,...b.fight];
- el.innerHTML='<h2>'+placed(b)+'. '+b.name+'</h2><p>Mīļākais režīms: '+b.likes+'</p><p>Gatavas '+all.filter(r=>stands(r)[1]).length+' no '+all.length+' trasēm</p><h3>'+(b.need===b.races.length?'Jāuzvar visas '+b.need:'Jāuzvar jebkuras '+b.need+' no '+b.races.length)+'</h3>'+b.races.map(row).join('')+'<h3>Cīņa ar bosu: jāuzvar '+(b.fight.length===2?'abas':'visi '+b.fight.length+' posmi pēc kārtas')+'</h3>'+b.fight.map(row).join('');
- for(const q of el.querySelectorAll('.race')){const r=raceOf(q.dataset.r);SIGN.drawSign(q.firstChild.getContext('2d'),34,34,33,modeOf(r)==='radari'?'radars':modeOf(r),{chosen:r===cur,night:r===cur?S.night:drawn[r.id]?drawn[r.id].S.night:r.night})}}
+ const all=[...b.races,...b.fight],off=(lists[b.id]?.off||[]).map(raceOf).filter(Boolean),at=document.activeElement?.dataset?.do,
+  step=(what,sign,say,no)=>'<button class="step" data-do="'+what+'" aria-label="'+say+'" title="'+say+'"'+(no?' disabled':'')+'>'+sign+'</button>',
+  row=(r,_,group)=>{const [t,ok]=stands(r);return '<div class="row"><button class="race" data-r="'+r.id+'" aria-current="'+(r===cur)+'"><canvas width="68" height="68" aria-hidden="true"></canvas><span>'+kindOf(r)+'<b>'+named(r)+'</b></span><i'+(ok?' class="ok"':'')+'>'+t+'</i></button>'+step('off '+r.id,'−','Noņemt: '+named(r).replace(/"/g,'&quot;'),group.length<2)+'</div>'};
+ el.innerHTML='<h2>'+placed(b)+'. '+b.name+'</h2><p>Mīļākais režīms: '+b.likes+'</p><p>Gatavas '+all.filter(r=>stands(r)[1]).length+' no '+all.length+' trasēm</p>'+
+  '<div class="bar"><h3>Jāuzvar</h3>'+step('less','−','Jāuzvar par vienu mazāk',b.need<2)+'<b>'+b.need+'</b>'+step('more','+','Jāuzvar par vienu vairāk',b.need>=b.races.length)+'<h3>'+(b.need===b.races.length?'visas':'jebkuras no '+b.races.length)+'</h3></div>'+
+  '<div class="bar"><h3>Sacīkstes: '+b.races.length+'</h3>'+step('add','+','Pielikt sacīksti',b.races.length>=MOST)+'</div>'+b.races.map(row).join('')+
+  '<div class="bar"><h3>Cīņa ar bosu: '+(b.fight.length===1?'viena trase':b.fight.length===2?'jāuzvar abas':'jāuzvar visas '+b.fight.length)+'</h3>'+step('fight','+','Pielikt cīņas trasi',b.fight.length>=MOST)+'</div>'+b.fight.map(row).join('')+
+  (off.length?'<div class="bar"><h3>Noņemtās</h3></div>'+off.map(r=>'<div class="row"><button class="race" data-do="back '+r.id+'"><span>'+(r.last?'Cīņa · ':'')+kindOf(r)+'<b>'+named(r)+'</b></span><i>pielikt atpakaļ</i></button></div>').join(''):'')+
+  '<button class="more" data-do="copy">Kopēt bosa sarakstu</button>';
+ if(at)[...el.querySelectorAll('[data-do]')].find(q=>q.dataset.do===at&&!q.disabled)?.focus();
+ for(const q of el.querySelectorAll('[data-r]')){const r=raceOf(q.dataset.r);SIGN.drawSign(q.firstChild.getContext('2d'),34,34,33,modeOf(r)==='radari'?'radars':modeOf(r),{chosen:r===cur,night:r===cur?S.night:drawn[r.id]?drawn[r.id].S.night:r.night})}}
 let wide=false;const small=()=>matchMedia('(max-width:640px)').matches; // on a phone the list lies over the map while it is `wide`
 $('of').append(...BOSSES.map((b,i)=>new Option(placed(b)+'. '+b.name,b.id)));
 $('of').onchange=e=>{const b=BOSSES.find(b=>b.id===e.target.value);e.target.blur();if(!b)return turnTo(mode);
  wide=true;enter(b.races.find(r=>stands(r)[1])||b.races[0]);if(others.length)fit(true)};
-$('bosses').onclick=e=>{const q=e.target.closest('button');if(!q)return;wide=false;enter(raceOf(q.dataset.r))};
+$('bosses').onclick=e=>{const q=e.target.closest('button'),b=cur?.boss;if(!q||!b)return;if(q.dataset.r){wide=false;return enter(raceOf(q.dataset.r))}
+ const [what,id]=q.dataset.do.split(' ');
+ if(what==='less'||what==='more')needs(b,what==='more'?1:-1);
+ else if(what==='add'||what==='fight'){wide=false;addRace(b,what==='fight')}
+ else if(what==='off')dropRace(raceOf(id));
+ else if(what==='back'){const l=listOf(b);l.off=l.off.filter(x=>x!==id);relist(b);others=around2(cur);listing();draw();save()}
+ else copyOut(listText(b),'Saraksts nokopēts','Ielīmē to čatā Claude. Uzzīmēto trašu kodus kopē katrai atsevišķi ar “Kopēt trasi”.')};
 $('listed').onclick=()=>{wide=!wide;listing()};
 $('again').onclick=()=>{if(mode!==cur.m){const r=cur;delete drawn[r.id];entering=true;enter(r);return hint('Viss ir kā sākumā, arī režīms.')}const n=cur.n;$('name').value=n;change(()=>{S=JSON.parse(zero)});hint('Viss ir kā sākumā. Zīmējumu atgriež “Atpakaļ”.')};
 function pick(t){tool=t;for(const b of $('tools').children)b.setAttribute('aria-pressed',b.dataset.t===t);hint();rest();if(R)draw()}
@@ -1095,6 +1135,9 @@ function start(d){
   // Until version 4 both kinds of race were one mode: what does not come back to its start is a sprint.
   const a=store.aplis,v=a?.S.via;if(!(o.v>=4)&&a&&!(v?.length>2&&hyp(v[0],v.at(-1))<3)){store.sprints=a;delete store.aplis;if(was==='aplis')was='sprints'}}
  else if(o){store.radari={S:o.S,name:o.name,view:o.view};if(o.v!==2&&o.S.via.length>1){S={...blank(),...o.S};ends();store.radari.S=S}}
+ for(const b of BOSSES){const l=o?.lists?.[b.id];if(!l)continue;
+  lists[b.id]={off:(l.off||[]).filter(x=>typeof x==='string'),extra:(l.extra||[]).filter(e=>MODES[e?.m]&&typeof e.id==='string'&&typeof e.n==='string').map(({id,n,m,last})=>({id,n,m,last:!!last})),...l.need>0?{need:l.need,of:l.of}:{}};relist(b);
+  if(!b.races.length||!b.fight.length){lists[b.id].off=[];relist(b)}}
  for(const k in o?.older||{})if(raceOf(k)&&o.older[k]?.S)older[k]=o.older[k];
  for(const k in o?.drawn||{}){const r=raceOf(k),d=o.drawn[k];if(!r||!d?.S)continue;d.m??=r.m;if(outdated(r,d))older[k]=d;else drawn[k]=d}
  // The mill lap was drawn in the place where the knock-out is now. With gates put by hand it goes to its own place.
