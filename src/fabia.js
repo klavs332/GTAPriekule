@@ -10,7 +10,7 @@ import {finish} from './car-finish.js';
 const waist=shoulderLine([[-1.85,.702],[-1.2,.762],[-.5,.786],[.5,.819],[1.68,.862]],.009);
 export const fabiaBody={
  color:'#be1523',flake:0,coat:.07,shine:330,dome:.018,fold:[.325,.25],lip:.045,crown:5,nose:.32,bow:7,flare:.023,crease:0,
- plate:'FABIA',dial:220,badge:'Fabia',axles:[-1.231,1.231],radius:.293,arch:.336,track:.7175,rearTrack:.712,
+ plate:'FABIA',dial:220,badge:'Fabia',doorX:.718,axles:[-1.231,1.231],radius:.293,arch:.336,track:.7175,rearTrack:.712,
  plan:[[0,-2.025],[.26,-2.012],[.47,-1.98],[.62,-1.928],[.722,-1.841],[.777,-1.691],[.801,-1.391],[.821,-.63],[.823,.41],[.816,1.17],[.8,1.56],[.77,1.738],[.69,1.853],[.57,1.9],[.31,1.928],[0,1.935]],
  front:[[.15,.095],[.22,.04],[.30,.025],[.40,.008],[.51,0],[.55,.019],[.61,.032],[.69,.048],[.78,.086]],
  side:[[.15,.060],[.215,.024],[.27,.019],[.41,.006],[.58,0],[.73,.005],[.84,.016],[.96,.041],[1.03,.064]],
@@ -53,9 +53,8 @@ export function fabiaWall(body){
  gap(z([[.99,.99],[.974,.83],[.922,.685],[.836,.524],[.789,.245]]));
  gap(z([[-.765,.245],[.102,.245],[.789,.245]]));
  for(const [,end,y] of doors)scoop(A,Z,end-.137,y);
- gap(rounded([[1.28,.721],[1.432,.724],[1.432,.871],[1.28,.868]],.072).map(([v,y])=>[Z(v),y]),true,true);
  fill(z([[-.949,.719],[-.88,.719],[-.88,.741],[-.949,.741]]),'#e89939',.5);
- gap([[L-R(.533),1.01],[L-R(.525),.68],[L-R(.484),.602],[L,.602]]);
+ gap([[L-R(.533),1.01],[L-R(.525),.68],[L-R(.484),.602],[L-R(.42),.602],[L-R(.28),.602],[L,.602]]);
  for(const [name,path] of Object.entries(openings(body))){
   const p=path.map(([s,y])=>[name==='tail'?L-s:s,y]);
   fill(p,'#08090b',1);line(p,'#0c0c0d',.004,.15,{close:true});
@@ -171,6 +170,12 @@ export function*fabiaTrim({lights,parts,mats,body,decal,plate,roofEdge,roofPoint
   moulding(black,Z(1.595),L,.436,.525,.018,sign);
   yield;
  }
+ // The flank artwork is mirrored. Only the right wing has a fuel filler.
+ const steps=low?14:32;
+ parts.line(dark,Array.from({length:steps+1},(_,i)=>{
+  const a=i/steps*Math.PI*2;
+  return body.surf(Z(1.356+.075*Math.cos(a)),.796+.075*Math.sin(a),.001).slice(0,3);
+ }),.002,4);
  for(const [rear,y] of [[false,.451],[true,.73]]){
   decal(dark,rear,0,y,.542,.13,.01);decal(plate,rear,0,y,.52,.112,.014);
  }
