@@ -1552,6 +1552,19 @@ test('On the keys a tuned rear-wheel drive car holds a long slide on asphalt, an
     t.diagnostic(what);assert.ok(best>350&&Math.abs(c.slip)<.1,what);
   }
 });
+test('In a long slide the automatic gearbox changes up before a tuned rear-wheel drive car runs out of revs',t=>{
+  for(const kind of ['bmw','e46t','e36','e39']){
+    const spec=tuned(specs[kind],{...stock(),kompresors:true,turbo:true,sprauslas:true,ecu:12,izputejs:true}),c={dir:0,speed:0,slip:0,steer:0,turn:0,spin:0},seen=[];let run=0,best=0,stuck=0,most=0;
+    const go=k=>c.dir+=move(c,.01,{forward:k.includes('w'),back:false,left:k.includes('a'),right:k.includes('d'),hand:k.includes('h')},0,0,spec);
+    while(kmh(c)<80)go('w');for(let i=0;i<50;i++)go(i<20?'wd':'dh');
+    for(let i=0;i<800;i++){
+      seen.push(-c.slip*57.3);const s=seen[Math.max(0,i-12)];go('w'+(s<25?'d':s>38?'a':''));run=-c.slip>.21&&-c.slip<1.4?run+1:0;best=Math.max(best,run);
+      stuck=run&&c.engine.rpm>spec.engine.limiter.cut*.96?stuck+1:0;most=Math.max(most,stuck);
+    }
+    const what=`${kind} from 80 km/h: ${(best/100).toFixed(1)} s sideways, at most ${(most/100).toFixed(1)} s at the cut`;
+    t.diagnostic(what);assert.ok(best>350&&most<150,what);
+  }
+});
 test('On the keys a rear-wheel drive car goes from one doughnut straight into the other way round, over and over',t=>{
   for(const kind of ['bmw','e91','e46t','e36','e39','e90','m4']){
     const r=rig(kind),{c}=r,cut=specs[kind].engine.limiter.cut;r.run('wd',3);

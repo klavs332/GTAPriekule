@@ -100,7 +100,10 @@ const RING={from:1.6,over:.6,ring:11,angle:.1,free:1,entry:11};
 // how fast it moves, the wheels go on spinning, `sings` as in a doughnut, and the gear is one with room for that: down only below `gear` of the fuel
 // cut, up after `cut` seconds on it. With a key held the front wheels are
 // his own. It fades within `stay` seconds with the wheel let go, and `away` when he steers out of it for good.
-const HOLD={angle:.6,from:.25,rise:.25,stay:.8,away:1,turn:1.6,feel:.6,sings:.9,under:8,gear:.6,cut:.2};
+// The automatic gearbox does the same in every such slide, whatever the front wheels do, and changes up already when the road alone
+// turns the engine at `room` of the cut and the wheels have it above `near`: the wheels must have revs left to spin with. Only if the next gear
+// still pushes with `pull` of the car's weight; a weak engine stays in its gear as long as it can.
+const HOLD={angle:.6,from:.25,rise:.25,stay:.8,away:1,turn:1.6,feel:.6,sings:.9,under:8,gear:.6,cut:.2,room:.7,near:.92,pull:.45};
 // A real wheel has no seat to feel the tail with, so with rear-wheel drive he is helped a little. Once the tail is, or in `feel` seconds
 // will be, farther out than `from` radians (slow, faster than `ring` m/s), the front wheels turn `steer` of the rest towards the slide by
 // themselves, `most` radians at the utmost. Only while the tail still runs away, faster than `runs[0]` rad/s and fully at `runs[1]`, he also
@@ -120,7 +123,7 @@ function punch(spec){
  return watts.get(spec);
 }
 const fresh=(id,spec)=>({id,v:0,wf:0,wr:0,af:0,ar:0,ax:0,ay:0,throttle:0,brake:0,demand:0,keep:0,close:1,next:0,ring:0,aft:false,
- ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,nmF:0,nmR:0,absF:1,absR:1,absOn:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,drift:0,thrown:false,flung:false,push:0,flip:0,again:0,round:0,entry:0,long:0,kick:0,kicked:false,held:0,lever:0,far:0,alert:0,
+ ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,nmF:0,nmR:0,absF:1,absR:1,absOn:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,drift:0,thrown:false,flung:false,push:0,flip:0,again:0,round:0,entry:0,long:0,short:0,kick:0,kicked:false,held:0,lever:0,far:0,alert:0,
  engine:{rpm:spec.engine.idle,gear:0,shift:0,throttle:0,load:0,boost:0,cutting:false,limiting:false,time:0,events:[]},
  body:{roll:0,pitch:0,heave:0}});
 
@@ -365,11 +368,15 @@ export function move(c,dt,input,type,slope,spec,snow=false){
      &&curve(E.torque,e.rpm*taller/B.ratios[e.gear])*taller>curve(E.torque,e.rpm)*B.ratios[e.gear];
     // In a slide held with four driven wheels, thrown round with two in front or burning rubber with two behind, he wants revs: he takes the
     // lower gear if the car is slow enough for it, also with the handbrake still up, and does not give it up again just because the wheels have run into the cut.
-    const keen=full&&(p.hold>.5||hard&&Math.abs(slipping)>.06||p.flung||sings>.5&&(sideways||rings>.3)||grassGas>.8),low=E.limiter.cut*(keep>.3?HOLD.gear:.82);
-    const up=full||p.drift?faded&&!keen&&!p.drift||p.cuts>1&&p.limit>(keep>.3&&road*B.ratios[e.gear]>low?HOLD.cut:(keen||digs&&slides)&&road*B.ratios[e.gear]<low?rings>.5?Infinity:4:sideways||c.locked||road*B.ratios[e.gear]<E.limiter.cut*.75?1.6:E.limiter.hold)
-     :e.rpm>(p.keep&&e.gear?E.limiter.cut*DOWN.most:B.early+(E.limiter.cut-600-B.early)*p.demand**2)&&(!c.braking)&&road*B.ratios[e.gear+1]>E.idle*1.45;
+    const glides=full&&spec.drive==='rear'&&!own&&!snow&&!loose&&!input.racing&&!input.patrol&&!c.locked&&sideways&&rings<.3&&speed>HOLD.under,settles=keep>.3||glides;
+    const tight=glides&&road*B.ratios[e.gear]>E.limiter.cut*HOLD.room&&e.rpm>E.limiter.cut*HOLD.near&&taller
+     &&curve(E.torque,e.rpm*taller/B.ratios[e.gear])*taller*B.final/W.radius>HOLD.pull*G*spec.mass.kg;
+    p.short=tight?p.short+s:glides?Math.max(0,p.short-s):0;
+    const keen=full&&(p.hold>.5||hard&&Math.abs(slipping)>.06||p.flung||sings>.5&&(sideways||rings>.3)||grassGas>.8),low=E.limiter.cut*(settles?HOLD.gear:.82);
+    const up=p.short>HOLD.cut||(full||p.drift?faded&&!keen&&!p.drift||p.cuts>1&&p.limit>(settles&&road*B.ratios[e.gear]>low?HOLD.cut:(keen||digs&&slides)&&road*B.ratios[e.gear]<low?rings>.5?Infinity:4:sideways||c.locked||road*B.ratios[e.gear]<E.limiter.cut*.75?1.6:E.limiter.hold)
+     :e.rpm>(p.keep&&e.gear?E.limiter.cut*DOWN.most:B.early+(E.limiter.cut-600-B.early)*p.demand**2)&&(!c.braking)&&road*B.ratios[e.gear+1]>E.idle*1.45);
     const lower=e.gear>0?road*B.ratios[e.gear-1]:Infinity;
-    const down=lower<(full?B.kick:B.lug*B.ratios[Math.max(0,e.gear-1)]/B.ratios[e.gear])&&!sideways||slows&&!sideways&&e.gear>1&&lower<B.kick||keen&&lower<low||digs&&slides&&(poised||road*B.ratios[e.gear]<E.limiter.cut*SLIDE.lugs)&&lower<E.limiter.cut*(keep>.3?HOLD.gear*.9:SLIDE.tops);
+    const down=lower<(full?B.kick:B.lug*B.ratios[Math.max(0,e.gear-1)]/B.ratios[e.gear])&&!sideways||slows&&!sideways&&e.gear>1&&lower<B.kick||keen&&lower<low||digs&&slides&&(poised||road*B.ratios[e.gear]<E.limiter.cut*SLIDE.lugs)&&lower<E.limiter.cut*(settles?HOLD.gear*.9:SLIDE.tops);
     // Let road speed catch up with the spinning wheels before changing up.
     const spinningOnGrass=grassGas>.8&&road*B.ratios[e.gear]<E.limiter.cut*.86;
     if(up&&!poised&&!spinningOnGrass&&e.gear<B.ratios.length-1){p.next=e.gear+1;e.shift=B.time;p.limit=0}
