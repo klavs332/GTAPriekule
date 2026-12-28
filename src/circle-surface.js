@@ -20,7 +20,12 @@ export const arms=[
 // towards the road, leaving room for the signpost and lamp foundations.
 const bend=[[-289.16,53.35],[-288.91,55.58],[-287.21,60.57],[-285.5,64.45],
   [-282.36,69.96],[-280.17,73],[-276.42,75.92],[-272.65,78.1],[-267.86,80.8]];
-const verge=bend.map(([x,z])=>[x-.97,z+.97]);
+// At its end the kerb turns in to that of the footway of Vaiņodes iela, which goes on from there.
+const join=[[-271.5,80.27],[-270.4,80.78],[-269.3,81.1],[-268.3,81.24],[-267.345,81.38]];
+const verge=[...bend.slice(0,-1).map(([x,z])=>[x-.97,z+.97]),...join];
+// No lawn between the kerb and the footway behind the railing, and asphalt up to the kerb on the other side.
+patch([[-274,78.9],[-270.9,81.2],[-268,82.6],[-265.5,83.3],[-265.6,82.5],...[...join].reverse()],'#898782',null,0,true);
+patch([...verge.slice(-8),[-266.6,79.9],[-272.98,77.02],[-276.56,74.52],[-279.01,71.95]],'#c5bca4',null,0,true);
 const grassEdge=[[-295.35,97.3],[-295.14,95.3],[-294.54,93.72],[-293.64,92.45],[-292,91.13],
   [-289.6,89.83],[-286.8,88.6],[-284.7,87.85],[-282.2,87.35],[-279,87.19],[-276.6,87.23],[-274.2,87.4]];
 const corner=[-295.35,93.1,-293.32,85.05,-286.94,83.67,-277.45,86.03];
@@ -177,7 +182,7 @@ export function gateKerbs(scene,material){
       xyz.push(x,ground(x,z)+h,z);uv.push(u,v);rgb.push(t,t,t);
     }
   }
-  function kerb(path,height,low=0){
+  function kerb(path,height,low=()=>0){
     // Stones of one metre, and a point on every corner of the line.
     const at=[0];
     for(let i=1;i<path.length;i++)at.push(at[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));
@@ -192,7 +197,7 @@ export function gateKerbs(scene,material){
     });
     for(let i=1;i<line.length;i++){
       const n=Math.floor((line[i-1].d+line[i].d)/2),tone=.93+.07*Math.sin(n*37)+.05*Math.sin(n*5.3),h=height+.004*Math.cos(n*2.7);
-      const row=({d,x,z,dx,dz},list)=>list.map(([s,y,v,t])=>[x-dz*s,z+dx*s,y>0&&low?y-low*(1-stepFree(z)):y,d/4,v,t*tone]);
+      const row=({d,x,z,dx,dz},list)=>list.map(([s,y,v,t])=>[x-dz*s,z+dx*s,y>0?y-low(x,z):y,d/4,v,t*tone]);
       for(const list of [[[-.10,-.01,.99,.62],[-.10,h-.02,.91,.86]],[[-.10,h-.02,.91,1.02],[-.082,h,.895,1.05]],
         [[-.082,h,.895,1],[.082,h,.82,1]],[[.082,h,.895,1.05],[.10,h-.02,.91,1.02]],[[.10,h-.02,.91,.86],[.10,-.01,.99,.62]]])
         strip([row(line[i-1],list),row(line[i],list)]);
@@ -229,8 +234,14 @@ export function gateKerbs(scene,material){
     return [0,.5,1].map(t=>[l+(r-l)*t,z,h,z/4,.41+(r-l)*Math.abs(t-.5)*.155,tone]);
   }));
   kerb(edge,.11);
-  kerb(longIsland,.11,.06);
-  kerb(verge,.093);
+  kerb(longIsland,.11,(x,z)=>.06*(1-stepFree(z)));
+  // The raised footway of Vaiņodes iela goes on beside the kerb and comes down just before the railing.
+  strip(Array.from({length:7},(_,i)=>{
+    const f=i/6,h=f<.4?.108:.108-.096*(f-.4)/.6,back=[-266.38-2.61*f,79.46-1.28*f],w=f*(join.length-2),k=Math.min(join.length-3,Math.floor(w)),t=w-k;
+    const from=join.at(-1-k),to=join.at(-2-k),front=[from[0]+(to[0]-from[0])*t,from[1]+(to[1]-from[1])*t],wide=Math.hypot(front[0]-back[0],front[1]-back[1]);
+    return [0,.5,1].map(q=>[front[0]+(back[0]-front[0])*q,front[1]+(back[1]-front[1])*q,h,f*.76,.404-wide*q*.145,.96]);
+  }));
+  kerb(verge,.11,x=>.017*Math.min(1,Math.max(0,(-269-x)/2)));
   kerb(grassEdge,.114);
   const geometry=new BufferGeometry();
   for(const [name,list,size] of [['position',xyz,3],['uv',uv,2],['color',rgb,3]])geometry.setAttribute(name,new Float32BufferAttribute(list,size));
