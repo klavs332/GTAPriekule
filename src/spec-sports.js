@@ -21,7 +21,7 @@ function sports(id,torque,ratios,final,kg,length,track,radius){
   gearbox:{...base.gearbox,ratios,final,time:.18},
   mass:{...base.mass,kg,length,a,b:length-a,track,yaw:kg*length*length*.25},
   // The rear of the GC8 may hold only a little more than the front. With more it ran straight on when the driver lifted and turned, worst on clay.
-  tyre:{...base.tyre,...(boxer?{grip:1.04,balance:[1,1.05]}:{balance:v8?[.95,1.23]:[.97,1.085]})},wheel:{...base.wheel,radius},aero:{...base.aero,area:v8?.59:boxer?.72:.63},
+  tyre:{...base.tyre,...(boxer?{grip:1.04,balance:[1,1.05]}:{balance:v8?[.95,1.16]:[.97,1.085]})},wheel:{...base.wheel,radius},aero:{...base.aero,area:v8?.59:boxer?.72:.63},
   sound:{...sound,level:sound.level*(boxer?.365:.45),valve:sound.valve??undefined,straight,konuss:{...tt.sound.konuss,cone:{...tt.sound.konuss.cone,level:boxer?.465:v8?.49:.34}},...(v8?{sadale:{pulse:cammed.sound.pulse,idleFuel:cammed.sound.idleFuel,rasp:.4,uneven:cammed.sound.uneven,dark:4200}}:{})},
   ...(v8?{}:{coupling:{...tt.coupling,split:.5,...(boxer?{player:rally(tt.coupling)}:{})}})};
 }
