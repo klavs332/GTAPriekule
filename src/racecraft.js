@@ -93,7 +93,7 @@ export function racecraft({line,limit,driver,style='balanced',snow,random,standi
   if(debt&&(debt.left-=LOOK)<=0)debt=null;
   while(next<line.corners.length&&line.corners[next].to<i)next++;
   const corner=line.corners[next]||null,far=corner?(corner.from-i)*STEP:Infinity;
-  if(plan&&!plan.kind&&(plan.age+=LOOK)>3){plan.age=0;plan.attack=random()} // on a long straight he thinks again
+  if(plan&&!plan.kind&&(plan.age+=LOOK)>(front?1.5:3)){plan.age=0;plan.attack=random()} // on a long straight he thinks again
   if(!plan||plan.corner!==corner){
    if(debt&&plan?.near&&--debt.bends<=0)debt=null;
    if(plan?.kind)last={o:plan.o,kind:plan.kind};
@@ -102,7 +102,7 @@ export function racecraft({line,limit,driver,style='balanced',snow,random,standi
   }
   if(debt?.o===front?.o&&front?.gap<12&&far<40)plan.near=true;
   const near_=Math.max(35,speed*2.4),{side}=corner||{side:1};
-  const attacks=()=>{const open=opening(front,corner);plan.open||=open;return plan.attack<Math.min(.97,S.attack*will*hunger*(open?1.6:S.waits)*(1+itch/8)*(debt?.o===front.o?1.8:1)*(1+.3*heat))};
+  const attacks=(dares=1)=>{const open=opening(front,corner);plan.open||=open;return plan.attack<Math.min(.97,S.attack*will*hunger*(open?1.6:S.waits)*dares*(1+itch/8)*(debt?.o===front.o?1.8:1)*(1+.3*heat))};
   // A plan ends when there is nobody left it was made for.
   const him=plan.kind&&(front?.o===plan.o?front:rear?.o===plan.o?rear:null);
   if(plan.kind==='pass'){
@@ -141,7 +141,7 @@ export function racecraft({line,limit,driver,style='balanced',snow,random,standi
    if((k-i)*STEP<speed*1.5)return;
    // Right behind somebody he cannot be quicker, so there it counts how fast he himself would be.
    const quicker=Math.max(front.closing,front.gap<11?Math.min(3,limit(front.k)-front.o.speed-2):0);
-   if(quicker>.6&&front.gap<7+quicker*2.5&&speed>8&&attacks()){
+   if(quicker>.6&&front.gap<7+quicker*2.5&&speed>8&&attacks(2)){ // with a straight road and room beside him there is little to lose
     // Past him on the straight, best on the side where the next bend turns to.
     const right=line.high[front.k]-front.lat,left=front.lat-line.low[front.k],first=corner?side:right>left?1:-1,wide=w=>w>0?right:left;
     const way=wide(first)>FIGHT.car+.3?first:wide(-first)>FIGHT.car+.3?-first:0;

@@ -49,7 +49,7 @@ test('Whoever overtakes in the first run burns the points half as fast again, an
  const [r,me,his]=begin();for(let i=0;i<500;i++){put(me,his,20);on(r,me)}
  const n=r.duel.points;assert.ok(n>=5&&!r.duel.leads);
  for(let i=0;i<100;i++){put(me,his,-12,1);on(r,me)}
- assert.ok(r.duel.leads&&r.place===1&&r.field[0].me);const kept=r.duel.points;
+ assert.ok(r.duel.leads&&r.place===1&&r.field[0].me);for(let i=13;i<60;i++){put(me,his,-i);on(r,me)}const kept=r.duel.points;
  for(let i=0;i<100;i++){put(me,his,-60);on(r,me)}
  assert.ok(kept<=n+3&&kept-r.duel.points>=60*DUEL.rate*DUEL.passed-2&&kept-r.duel.points<=60*DUEL.rate*DUEL.passed*1.3+2,kept+' '+r.duel.points);
  put(me,his,-230);on(r,me);assert.ok(r.state==='done'&&r.result.won&&r.result.why==='far'&&r.result.time>0);
@@ -75,7 +75,7 @@ const first=(gap,seed)=>{
 };
 test('When the time of the first run is up the second one burns the points, and with the last one the player has won',()=>{
  const [r,me,his,n]=first(40);let before=n;
- while(r.state==='run'){put(me,his,-90);on(r,me);assert.ok(r.duel.points<=before);before=r.duel.points}
+ while(r.state==='run'){put(me,his,-60);on(r,me);assert.ok(r.duel.points<=before);before=r.duel.points}
  assert.ok(r.result.won&&r.result.why==='burnt'&&r.result.points===0&&r.result.most===n&&r.time<DUEL.time&&r.result.time>DUEL.time);
 });
 test('With nothing left after the first run there is no second one',()=>{
