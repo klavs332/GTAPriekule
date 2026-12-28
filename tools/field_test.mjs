@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:'src',contents:`export {rating} from './rating.js';export {field,fit,FAIR,TWIN,driveOf} from './field.js';export {specs} from './specs.js';export {tuned,fits,parts,peak} from './tuning.js';
- export {lineup,rivals,race,rivalSpec,powerOf} from './rivals.js';export {events} from './career.js'`},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {rating,field,fit,FAIR,TWIN,driveOf,specs,tuned,fits,parts,peak,lineup,rivals,race,rivalSpec,powerOf,events}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+ export {lineup,rivals,race,rivalSpec,powerOf} from './rivals.js';export {events,typeName} from './career.js'`},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
+const {rating,field,fit,FAIR,TWIN,driveOf,specs,tuned,fits,parts,peak,lineup,rivals,race,rivalSpec,powerOf,events,typeName}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const mild={turbo:true,sprauslas:true,ecu:10},wild={hibrids:true,lielsprauslas:true,stage2:40,amortizatori:true};
 const full=t=>!!t.stage2;
 const ordinary=events.filter(e=>!e.boss&&e.id!=='ligo'&&e.type!=='ielas'&&e.id!=='gramzda'),cars=['zigulis','twingo','gc8','gsx','c5','civic','golf3','golf3t','bora','b6','xc60','audi80','passat','golf','e91','e46t','bmw','s4','a4','tt','cls500','e36','e39','e90','m4','g63'];
@@ -64,6 +64,15 @@ test('The card and the race agree, and every win brings other cars',()=>{
  assert.deepEqual(r.cars.map(c=>c.kind),entries.map(b=>b.kind));
  r.cars.forEach((c,i)=>assert.deepEqual(c.car.spec.engine.torque,fit(entries[i].kind,entries[i].tune).engine.torque));
  assert.ok(entries.every(b=>powerOf(b)>80));
+});
+test('A sprint and laps against strangers are always four cars, each with a place of its own at the start',()=>{
+ const four=events.filter(e=>!e.boss&&['Sprints','Apļi'].includes(typeName(e)));assert.ok(four.length>=12);
+ for(const e of four){
+  assert.equal(new Set(rivals(e.id).map(b=>b.id)).size,3,e.id);
+  if(e.winter)continue; // in summer there is water at its start
+  const r=race({id:e.id,snow:false,seed:1}),all=[r.grid,...r.cars.map(c=>c.car)];assert.equal(all.length,4,e.id);
+  all.forEach((a,i)=>all.slice(0,i).forEach(b=>assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>2.5,e.id+' stands clear')));
+ }
 });
 test('Whoever waits beside the road has his own car, whoever comes, and only the tyres follow the player',()=>{
  const list=events.filter(e=>e.type==='ielas');assert.ok(list.length>=6);

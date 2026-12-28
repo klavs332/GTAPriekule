@@ -2767,13 +2767,13 @@ test('Race rules: countdown, checkpoints in order, wrong way, double boss and ti
     for(let i=0;i<299;i++)r.step(.01,p);assert.equal(r.state,'countdown');assert.equal(r.time,0);
     r.step(.01,p);assert.equal(r.state,'run');return [r,p]};
   let [r,p]=start('diena1');
-  assert.equal(r.field.length,3);assert.equal(rivals('diena1').length,2);
+  assert.equal(r.field.length,4);assert.equal(rivals('diena1').length,3);
   assert.ok(r.others().every(o=>o.spec&&o.tune));assert.ok(start('dubults')[0].others().every(o=>o.plate&&o.color&&o.spec&&o.tune));
   const spot=r.back(p);assert.ok(!blocked(spot[0],spot[1],.9));
   tour(r,p,60);
-  assert.equal(r.state,'done');assert.ok(r.result.won&&r.result.place===1);assert.equal(r.result.order.length,3);
+  assert.equal(r.state,'done');assert.ok(r.result.won&&r.result.place===1);assert.equal(r.result.order.length,4);
   assert.ok(r.result.order[0].me&&r.result.order.every((o,i,a)=>!i||o.time>=a[i-1].time));assert.equal(r.left,0);
-  // Ahead of one of the two is not enough.
+  // Ahead of two of the three is not enough.
   [r,p]=start('diena1');const [a,b]=r.cars;b.car.x=1e4;b.pilot.step=()=>({hand:true});a.track.time=10;
   tour(r,p,60);assert.equal(r.result.place,2);assert.equal(r.result.won,false);assert.equal(r.field[1].me,true);
   // A skipped checkpoint keeps the finish closed.

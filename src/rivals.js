@@ -91,7 +91,7 @@ export const bosses={
  // Those who wait beside the road with cars of their own, whoever comes: `street`.
  ...Object.fromEntries(racers.map(({who,name,kind,color,tune,miss,bold,plate})=>[who,{name,kind,color,tune,miss,bold,plate,pace:.78,slip:.05,street:true}]))
 };
-/** Who waits on which route. */
+/** Who waits on which route. A sprint or laps against strangers are always four cars: the player and three of them. */
 const events=[
  {id:'arvids',route:'arvids',rivals:['arvids']},
  {id:'velta',route:'velta',rivals:['velta']},
@@ -103,18 +103,18 @@ const events=[
  {id:'gatis',route:'gatis',rivals:['gatis']},
  {id:'barons',route:'barons',rivals:['barons']},
  ...['ralfs','skaidrite','komandieris'].map(id=>({id,route:id,rivals:[id]})),
- {id:'dzirnavas',route:'dzirnavas',rivals:['maiznieks','vietejais']},
- {id:'piecas',route:'piecas',rivals:['vietejais','liepajnieks'],night:true},
- {id:'kiwi',route:'kiwi',rivals:['maiznieks','lauksaimnieks']},
- {id:'uguns',route:'uguns',rivals:['lauksaimnieks','vietejais']},
- {id:'zalu',route:'zalu',rivals:['maiznieks','ivo']},
- {id:'diena1',route:'diena1',rivals:['maiznieks','vietejais']},
+ {id:'dzirnavas',route:'dzirnavas',rivals:['maiznieks','vietejais','ilze']},
+ {id:'piecas',route:'piecas',rivals:['vietejais','liepajnieks','vainodnieks'],night:true},
+ {id:'kiwi',route:'kiwi',rivals:['maiznieks','lauksaimnieks','zane']},
+ {id:'uguns',route:'uguns',rivals:['lauksaimnieks','vietejais','ivo']},
+ {id:'zalu',route:'zalu',rivals:['maiznieks','ivo','zane']},
+ {id:'diena1',route:'diena1',rivals:['maiznieks','vietejais','lauksaimnieks']},
  {id:'gramzda',track:iceRoute,rivals:['ilze','lauksaimnieks','maiznieks'],alike:true},
  {id:'vecpils',track:vecpilsRoute,rivals:['lauksaimnieks','ilze','maiznieks']},
- {id:'diena2',route:'diena2',rivals:['lauksaimnieks','maiznieks']},
- {id:'nakts1',route:'nakts1',rivals:['vietejais','liepajnieks'],night:true},
- {id:'nakts2',route:'nakts2',rivals:['vainodnieks','pensionars'],night:true},
- {id:'nakts3',route:'nakts3',rivals:['leisis','liepajnieks'],night:true}
+ {id:'diena2',route:'diena2',rivals:['lauksaimnieks','maiznieks','ivo']},
+ {id:'nakts1',route:'nakts1',rivals:['vietejais','liepajnieks','pensionars'],night:true},
+ {id:'nakts2',route:'nakts2',rivals:['vainodnieks','pensionars','leisis'],night:true},
+ {id:'nakts3',route:'nakts3',rivals:['leisis','liepajnieks','vainodnieks'],night:true}
 ];
 // The second race against a boss. `drag` is a sprint on a straight road, where each keeps to
 // his lane; its figures in balance.js are under the name with a 2. `drift` is in drift.js.
