@@ -159,7 +159,7 @@ index('walks',walks,a=>a.box,1);
 const {marks,seams}=winter?{marks:[],seams:[]}:roadWear(paintedRoads);
 for(const list of [marks,seams])slimMarks(list);
 index('wear',marks,m=>aabb(m.p),1);
-index('fences',town.fences.map(standing).concat(town.streetYards.fences.map(([,p])=>p)),aabb,1);
+index('fences',town.fences.map(standing).filter(p=>p.length).concat(town.streetYards.fences.map(([,p])=>p)),aabb,1);
 index('buildings',town.buildings,b=>b.box,5);
 index('trees',town.trees,([x,z])=>[x,z,x,z],18);
 index('shrubs',town.streetYards.shrubs,([x,z])=>[x,z,x,z],3);
