@@ -36,7 +36,8 @@ export function aizputes({site,box,beam,obstacle,vec,stop}){
   // Across from the factory the other Slimnīca stop sits on the narrow
   // grass strip between the asphalt and the charging point in the car park.
   {
-    stop(13041,-192.92,-395.15,-.078,{timetable:true,short:true});
+    // Far enough from the asphalt that the street keeps its full width here, see road-width.js.
+    stop(13041,-192.2,-395.15,-.078,{timetable:true,short:true});
     const {at,part,object}=site(-190.71,-394.75,1.627);
     object(-.71,.69,.36,1.77,()=>{
       part(0,.068,0,1.93,.2,1.08,0x948e80);

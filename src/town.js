@@ -57,12 +57,15 @@ import {streetStyle} from './neighbourhoods.js';
 import {schoolTrack,trackWidth,stadiumPads} from './stadium.js';
 import {soilAt,overAt,lay,strip,kindOf,LAND,SQUARE,LOT,PATH,OVER} from './soil.js';
 import {asphaltLots,turningYard} from './forecourts.js';
+import {slabWall,toStreet} from './aizputes-7.js';
 export {town,H};export {specs} from './specs.js';
 export const streetLengths=streets.metres;
 // Nothing grows on the lots of the workshops.
 town.lowPlants={...lowPlants,rows:lowPlants.rows.filter(([x,z,u,v])=>!lotAt(x,z,1)&&!lotAt(u,v,1)&&!lotAt((x+u)/2,(z+v)/2,1))};
 // The survey includes the crowns above the low, clipped hedge at No. 7.
 // Keep its measured line, clear the view of the windows above the hedge.
+// A wire fence stands between the two buildings of Aizputes iela 7 instead of the hedge, see aizputes-7.js.
+town.lowPlants.rows=town.lowPlants.rows.filter(([x,z])=>!(x===-206.7&&z===-383.24));
 town.lowPlants.rows=town.lowPlants.rows.map(([x,z,u,v,h,r,...rest])=>
   x>=-47&&x<=-6&&z>=-375&&z<=-364?[x,z,u,v,1.09,.49,...rest]:[x,z,u,v,h,r,...rest]);
 // A continuous dark panel fence, previously inferred to be a hedge.
@@ -72,7 +75,8 @@ if(yardFence>=0){
  town.lowPlants.barriers[yardFence]='panels';
 }
 // Illustrated path from the new public entrance to the existing sidewalk.
-town.frontPaths=frontPaths.concat({i:659613529,kind:'path',w:1.55,
+// The factory door opens onto the footway now, see aizputes-7.js.
+town.frontPaths=frontPaths.filter(a=>a.i!==663984071).concat({i:659613529,kind:'path',w:1.55,
   p:[[-208.85,-210.41],[-219.2,-212.1],[-221.83,-212.85]]});
 // Low, soft planting at the foot of the tower and beside the school lawn.
 // The clipped rows and gaps are modelled by eye. Leave the paths clear.
@@ -115,7 +119,7 @@ const ponds=town.zones.filter(([k])=>k==='water').map(([,p])=>p);
 const fences=streetYards.fences.filter(([id,p])=>id!==659613553||p[0][0]!==-133.38);
 town.streetYards={...streetYards,fences:fences.concat(gardenRuns),
  shrubs:streetYards.shrubs.filter(p=>!factoryBed(p)&&!inside(...p.slice(0,2),loadingYard)&&!inside(...p.slice(0,2),turningYard)).map(gardenShrub).concat(parkBeds,frontBeds)
- .filter(([x,z])=>!lotAt(x,z,1)&&!ponds.some(p=>inside(x,z,p)))};
+ .filter(([x,z])=>!(x===-206.25&&z===-387.75)&&!lotAt(x,z,1)&&!ponds.some(p=>inside(x,z,p)))};
 // Low growth along the ditch behind Kings, with gaps at the parking area.
 for(const [u,v,n,du,dv] of [[-2,21,14,1.45,.09],[23,-21,14,.25,1.42],[22,-33,9,1.33,-.14]]){
  for(let i=0;i<n;i++)town.streetYards.shrubs.push([...spot(kings,u+du*i,v+dv*i),2.6+.54*Math.sin(i*4),1.75]);
@@ -191,6 +195,7 @@ for(const b of town.buildings){
  b.approach=approaches.get(b.i);
  b.original=b.p;
  if(b.survey.outline)b.p=b.survey.outline;
+ toStreet(b);
  if(b.i===659613544)fitPorch18(b,porch);
  if(outline16[b.i])b.p=outline16[b.i];
  // Aizputes 4 stands eight metres east of its outline on the map, with the gable to Dambja iela.
@@ -239,6 +244,8 @@ if(survey.tiles.length){
  const remaining=town.trees.filter(([x,z])=>!survey.tiles.some(([a,b,c,d])=>x>=a&&x<c&&z>=b&&z<d));
  town.trees=survey.trees.concat(remaining,north.trees,paplaka.trees);
 }
+// Two trees of the scan stand where the north building of Aizputes iela 7 is now.
+town.trees=town.trees.filter(([x,z])=>!(x===-210.5&&z===-392.5||x===-208.5&&z===-395.5));
 // The open terrain data predates the new fire station.
 town.trees=town.trees.filter(([x,z])=>{
  if(lotAt(x,z,2))return false;
@@ -419,6 +426,7 @@ export function registerFences(paths,firm=false){
    barriers.add([p[i-1],p[i]],Object.assign(segment(p[i-1],p[i],null),{firm}),3);
  }
 }
+registerFences([slabWall],true);
 // The visible spans register themselves as yielding obstacles in props.js.
 // Fixed barriers (including parked cars) still use the solid barrier grid.
 // The station driveway passes under the roof. Its posts must stay solid even
