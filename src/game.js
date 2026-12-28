@@ -1115,7 +1115,9 @@ async function run(){
   $('scooterRide').textContent=car.kind==='vespa'?'Atgriezties savā auto':'Braukt ar Vespa';
   panel('account');accountPanel.open()
  };
- $('goSaves').insertAdjacentHTML('afterend',discord());$('lobby').insertAdjacentHTML('beforeend',discord('Atrodi, ar ko braukt, mūsu Discord'));
+ // Atverot saiti, lapa paslēpjas, un spēle pati apstājas pauzē (visibilitychange zemāk).
+ for(const [id,text] of [['goSaves',''],['goLobby','Discord'],['updateDate',''],['catsQuiet',''],['catsButton','']])$(id).insertAdjacentHTML('afterend',discord(text));
+ for(const link of document.querySelectorAll('#hud .discord')){link.tabIndex=-1;link.onclick=()=>link.blur()} // Enter braucot atver čatu, nevis saiti
  $('goSaves').onclick=()=>{showSaves();panel('saves')};
  // Playing together. The address of the page doubles as the invitation.
  let invited=roomCode(new URLSearchParams(location.search).get('istaba'));

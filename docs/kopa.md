@@ -196,7 +196,7 @@ Savai kompānijai ir istabas. Spied **L** un ieraksti vārdu. Sarakstā “Atvē
 
 Kas tagad spēlē, arī citās istabās vai vienatnē, redz ar **Tab**. Telefonā pieskaras skaitlim “3 spēlē” pie naudas vai pauzes izvēlnē. Sarakstā ir vārds un auto. Kas vārdu vēl raksta, sarakstā nav. Kods ir `src/live.js` un `presence` failā `server/server.mjs`.
 
-Discord ikona ir sākuma lapā un pauzē blakus “Saglabātās spēles”, un poga ir logā “Spēlēt kopā”. Uzaicinājuma saite ir `INVITE` failā `src/discord.js`. Kamēr tā ir tukša, neviena no tām nerādās.
+Discord ikona ir sākuma lapā un pauzē blakus “Saglabātās spēles”, pauzē pie “Vēl”, abos “Kas jauns”, čatā un braucot blakus čata pogai (sacīkstēs tur paslēpta). Atverot saiti, spēle apstājas pauzē. Uzaicinājuma saite ir `INVITE` failā `src/discord.js`. Kamēr tā ir tukša, neviena no tām nerādās.
 
 Pie vārda virs auto, čatā, istabā, lielajā kartē un sarakstā “Kas tagad spēlē” var būt zīme. Tā nedod papildu tiesības, un to nevar nopelnīt.
 
