@@ -705,13 +705,15 @@ test('Both pictures of a new race are sent in strips before the ring is visible'
   assert.ok(stage.children.some(m=>m.visible&&m.name==='Priekule · sacīkstes gaisma'));
   assert.equal(uploads.length,0);
 });
+/** Where a tree stands: a list of numbers until something hits it, see grove() in trees.js. */
+const treeStands=tree=>tree.matrix?tree.matrix.elements.slice():Array.from(tree.packed.subarray(tree.at,tree.at+16));
 test('Park trees at the gate have finite branch normals and stay attached to their trunks',()=>{
   updateTrees(island.x,island.z);
   const grove=trunks.filter(o=>o.tree.type>=12&&Math.hypot(o.tree.x+307,o.tree.z-77)<63);
   assert.ok(grove.length>10&&new Set(grove.map(o=>o.tree.type)).size===3);
   for(const tree of grove.map(o=>o.tree)){
-    assert.equal(tree.matrix.elements[12],tree.x);
-    assert.equal(tree.matrix.elements[14],tree.z);
+    assert.equal(treeStands(tree)[12],Math.fround(tree.x));
+    assert.equal(treeStands(tree)[14],Math.fround(tree.z));
     assert.ok(tree.drawn.length&&tree.drawn.every((m,i)=>i%2||m.visible)); // mesh, index, mesh, index
   }
   for(const m of new Set(grove.flatMap(o=>o.tree.drawn.filter((m,i)=>i%2===0)))){
@@ -2315,7 +2317,7 @@ test('Slow contact, knockdown, follow-through, reverse, settling and restoration
       };
       const slow=approach(Math.min(1.7,.93*breakSpeed(o)));
       if(!slow||damageCount()||car.speed>=0){reset();continue}
-      const saved=o.tree?.matrix.clone();
+      const saved=o.tree&&treeStands(o.tree);
       const hit=approach(23);
       if(!hit||!o.down||car.speed<=0){reset();continue}
       assert.ok(car.speed<23&&inMotion()&&damageCount()>0);
@@ -2324,9 +2326,9 @@ test('Slow contact, knockdown, follow-through, reverse, settling and restoration
       assert.ok(o.angle>0&&o.angle<1.6);
       if(saved){
         updateTrees(x,z);
-        assert.ok(!saved.equals(o.tree.matrix));
+        assert.notDeepEqual(treeStands(o.tree),saved);
         updateTrees(x+500,z);updateTrees(x,z);
-        assert.ok(!saved.equals(o.tree.matrix));
+        assert.notDeepEqual(treeStands(o.tree),saved);
       }
       advanceImpacts(8);showImpacts();
       assert.ok(!inMotion()&&o.angle>1);
@@ -2334,7 +2336,7 @@ test('Slow contact, knockdown, follow-through, reverse, settling and restoration
       for(let i=0;i<120&&(car.x-x)*ux+(car.z-z)*uz<.15;i++)drive(.01,input,0);
       if((car.x-x)*ux+(car.z-z)*uz<0){reset();continue}
       reset();
-      if(saved){updateTrees(x,z);assert.ok(saved.equals(o.tree.matrix))}
+      if(saved){updateTrees(x,z);assert.deepEqual(treeStands(o.tree),saved)}
       assert.ok(!o.down&&occupied(x,z,.15));
       const reverse=approach(8.7,true);
       if(kind==='sign')assert.ok(reverse>0&&o.down&&car.speed<0);
