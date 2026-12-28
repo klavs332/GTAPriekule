@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.508',date:'28.12.2026.',title:'Bijušās stacijas laukums ir ceļš: uz to var teleportēties',changes:[
+  ['Stacijas laukums ir ceļš',
+   'Kartē vari noklikšķināt uz bijušās stacijas laukuma, lai tur teleportētos vai atzīmētu mērķi']
+ ]},
+ {version:'0.507',date:'28.12.2026.',title:'Grants ceļš pie bijušās stacijas ir platāks un iet līdz ēkas sienai',changes:[
+  ['Platāks grants ceļš pie stacijas',
+   'Grants ceļš no Baznīcas ielas uz bijušo staciju ir platāks un pie stacijas iet līdz pašai ēkas sienai']
+ ]},
  {version:'0.506',date:'28.12.2026.',title:'Aizputes iela 7 pie ietves un betona siena',changes:[
   ['Aizputes iela pie vecās rūpnīcas',
    'Ietve iet līdz pašām ēkām, un tās apmale ir taisna',
