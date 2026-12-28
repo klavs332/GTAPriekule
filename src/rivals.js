@@ -20,7 +20,10 @@ import {field,fit,rubber,twins} from './field.js';
 import {racers} from './street-racers.js';
 import {racecraft,styleOf,tow,FIGHT} from './racecraft.js';
 const G=9.81,STEP=2,TICK=.01;
-const APRON=5,SHARP=90,SIDE=1,ROUNDS=200,SPARE=.4,LOOSE=.35,SLIDES=1.5; // SIDE: metres from the middle of a car to the edge of the asphalt he leaves himself, SPARE that much more on the way in and out of a bend, LOOSE the same on gravel, SLIDES on gravel in the middle of a road race, where he also leaves it beside another car
+const APRON=5,SHARP=90,SIDE=1,ROUNDS=200,SPARE=.4,LOOSE=.35,SLIDES=1.5; // SIDE: metres from the middle of a car to the edge of the asphalt he leaves himself, SPARE that much more on the way in and out of a bend, LOOSE the same on gravel, SLIDES at most on gravel in the middle of a road race, where he also leaves it beside another car: a quarter of the free width, or a narrow lane would leave him nothing
+const slides=room=>Math.max(.2,Math.min(SLIDES,room*.25));
+// How much of the brakes he plans with on gravel, by the driven wheels. They give more than he takes: all four pull the car straight again, while driven rear wheels let the tail come round.
+const GRAVEL={all:1.3,front:1.1,rear:1},driven=spec=>spec.coupling?'all':spec.drive;
 
 const scaled=(table,k)=>table?.map(([x,y])=>[x,y*k]);
 /** A copy of a car's figures with more torque, better tyres and other changes. */
@@ -317,7 +320,7 @@ function* plot(route){
  }
  for(let i=0;i<n;i++){
   // Out of a bend a car drifts wide, so only the inner edge is taken to the last inch.
-  const spare=Math.min(route.loose?LOOSE:dirt(i)?SLIDES:SPARE,(high[i]-low[i])/2);
+  const spare=Math.min(route.loose?LOOSE:dirt(i)?slides(high[i]-low[i]):SPARE,(high[i]-low[i])/2);
   if(bent[i]<30)high[i]-=spare;if(bent[i]>-30)low[i]+=spare;
  }
  // One ray that finds another piece of asphalt than those before and after it would put a kink into the line.
@@ -458,7 +461,7 @@ const heavyOf=spec=>clamp((spec.mass.kg-1500)/1000,0,1); // a van or a G63 sways
 function limits(route,line,spec,driver,snow,random){
  // Past four fifths of the grip more courage mostly ends on the grass, so the boldest gain only a little there.
  const n=line.x.length,v=new Float64Array(n),dare=snow?driver.pace:Math.min(driver.pace,.8+(driver.pace-.8)*.4),on=rough=>holds(spec,route,snow,rough)*dare*(spec.drive==='front'?.88:1),mu=on(route.loose); // front drive pushes wide
- const {rough}=route,soft=rough&&on(true)*.9,under=i=>rough?.[i]?soft:mu; // where the ground changes on the way, every point has its own
+ const {rough}=route,soft=rough&&on(true),under=i=>rough?.[i]?soft:mu; // where the ground changes on the way, every point has its own
  const [knee,over]=route.loose?[38,.6]:[spec.drive==='front'?28:32,snow?.5:.8]; // m/s from which a bend is a fast sweep, and how much of the rest he dares
  let miss=1,inside=false;
  for(let i=0;i<n;i++){
@@ -472,10 +475,10 @@ function limits(route,line,spec,driver,snow,random){
  }
  // Tyres that already corner have less left for braking.
  // On the brakes even a careful driver dares more than in a bend: in a straight line the car holds itself. A player stops a Golf with .8 g. A heavy one (the G63) sways, so it gets more room.
- const firmly=loose=>loose?(spec.drive==='front'?.55:.80)+.05*(driver.bold||0):(spec.drive==='front'?1.05:.97)*(1-.3*heavyOf(spec));
+ const firmly=loose=>loose?(route.loose?spec.drive==='front'?.55:.80:GRAVEL[driven(spec)])+.05*(driver.bold||0):(spec.drive==='front'?1.05:.97)*(1-.3*heavyOf(spec));
  const brake=(mu,loose)=>snow?mu*dare**-.5*G*.78:mu*dare**(loose?-.5:-.75)*G*firmly(loose),firm=brake(mu,route.loose),crumbly=rough&&brake(soft,true);
  for(let i=n-2;i>=0;i--){
-  const used=Math.min(snow||route.loose?.92:.97,v[i+1]**2*line.bend[i]/(under(i)*G)*(snow||route.loose?1:1.5));
+  const used=Math.min(snow||route.loose?.92:.97,v[i+1]**2*line.bend[i]/(under(i)*G)*(snow||route.loose?1:rough?.[i]?4:1.5));
   v[i]=Math.min(v[i],Math.sqrt(v[i+1]**2+2*(rough?.[i]?crumbly:firm)*Math.sqrt(1-used*used)*STEP));
  }
  return v;
@@ -557,7 +560,7 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
     if(Math.abs(along)<4.8&&Math.abs(side)>1.2&&gap<2.6){const now=(car.x-line.x[i])*line.cx[i]+(car.z-line.z[i])*line.cz[i],away=now-Math.sign(side)*(2.6-gap)*1;wish=side>0?Math.min(wish,Math.max(away,line.low[i]-line.off[i])):Math.max(wish,Math.min(away,line.high[i]-line.off[i]))}
    }
    // On gravel the car goes on sliding outwards: he keeps further from the edge and steers back at once.
-   const soft=!!route.rough?.[i];if(craft&&soft)wish=clamp(wish,Math.min(0,line.low[j]+SLIDES-line.off[j]),Math.max(0,line.high[j]-SLIDES-line.off[j]));
+   const soft=!!route.rough?.[i],edge=slides(line.high[j]-line.low[j]);if(craft&&soft)wish=clamp(wish,Math.min(0,line.low[j]+edge-line.off[j]),Math.max(0,line.high[j]-edge-line.off[j]));
    const move=craft?.move||null,yields=craft?craft.yields:1;
    // Off the line with no bend near he does not hurry back to it: a jerk of the wheel costs more than a metre of road. `settles`: 0 on the way into a bend and in it, 1 with two seconds of road before the next one.
    while(turn<line.corners.length&&line.corners[turn].to<i+2)turn++;
@@ -588,13 +591,14 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
    // Too far out he lifts. He only brakes when he is too fast for the bend itself.
    const goal=Math.min(route.loose||snow?less:Math.max(less,Math.min(free,speed)),follow,Math.abs(angle)>1?5:99);
    // Lifting calms a rear-driven car. A front-driven one is pulled straight by the throttle. With the power of the comeback he lifts sooner, or the tail swings from side to side.
-   const loose=Math.abs(car.slip)>(snow?.12:push>0&&!pulls?.11-.05*push:.11)&&speed>4,wild=loose&&!pulls||snow&&Math.abs(car.spin)>1.1+random()*.6&&speed>1.5||pulls&&Math.abs(s)>.8&&speed>6;
+   // Sliding on gravel with all four wheels driven he lifts: with the throttle down they only push the car further out.
+   const loose=Math.abs(car.slip)>(snow?.12:push>0&&!pulls?.11-.05*push:.11)&&speed>4,skids=soft&&!snow&&spec.coupling&&Math.abs(car.slip)>.14,wild=loose&&!pulls||skids&&speed>6||snow&&Math.abs(car.spin)>1.1+random()*.6&&speed>1.5||pulls&&Math.abs(s)>.8&&speed>6;
    // A sliding car is left to roll, but not when it is much too fast for what comes: ABS leaves it some steering.
    input.back=car.speed>goal+(snow?.9:.7)&&car.speed>1.5&&(Math.abs(car.slip)<(speed>18?pulls?.025:.05:.11)&&!(pulls&&speed>18&&Math.abs(car.turn-bend*speed)>.16)||car.speed>goal+3&&Math.abs(car.slip)<.22);
    // On asphalt he presses the pedal as far as he needs it, as with the trigger of a gamepad: all of it in a straight line, less as he turns in and none when the tail begins to come round, unless he is far too fast.
    const over=car.speed-goal;
    if(lane===null&&!snow&&!route.loose)input.back=over>.25&&car.speed>1.5&&Math.abs(car.slip)<.3?Math.min(clamp(.2+over*.6,0,1),speed>12?clamp(1-(Math.abs(car.slip)-(pulls?.024:.04)-clamp((over-1.5)*.03,0,.25))/.08,0,1):1):0;
-   gas=car.speed<goal-(gas?0:.35)&&!wild||pulls&&loose&&car.speed<goal+5;input.forward=gas&&!input.back;
+   gas=car.speed<goal-(gas?0:.35)&&!wild||pulls&&loose&&!skids&&car.speed<goal+5;input.forward=gas&&!input.back;
    if(speed<.8&&goal>2){
     if((stuck+=dt)>1.6){
      stuck=0;calm=0;tries++;
