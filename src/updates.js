@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.520',date:'28.12.2026.',title:'BUJ spēlē: 28 jautājumi ar atbildēm un bildēm sākuma lapā un pauzē',changes:[
+  ['BUJ: atbildes uz biežākajiem jautājumiem',
+   'Sākuma lapā un pauzē zem “Vēl” ir BUJ: 28 jautājumi ar atbildēm un bildēm',
+   'Tur ir par vadību, naudu, auto, bosiem, spēlēšanu kopā, kontu un ko darīt, ja spēle raustās',
+   'Turot telefonu stāvus, sākuma lapas apakšējās pogas vairs neiziet ārpus ekrāna']
+ ],tip:'nospied Esc, tad “Vēl” un “BUJ”.'},
  {version:'0.519',date:'28.12.2026.',title:'Discord ikona sākuma lapā, pauzē, čatā un braucot',changes:[
   ['Discord',
    'Discord ikona sākuma lapā, pauzē un čatā aizved uz spēles serveri',
