@@ -10,6 +10,7 @@ import {groundPatches} from './clear.js';
 import {winter} from './season.js';
 import {light,medium} from './device.js';
 import {onSluice,alongSluice,DECK,EDGE,CHANNEL,OPEN} from './dambja-dam.js';
+import {fromBridge} from './valley-bridge.js';
 
 /** Phones keep the painted water. In winter a car can drive on the ponds, so the ice stays where the wheels are. */
 export const hollow=!light&&!medium&&!winter;
@@ -76,6 +77,10 @@ function build(){
    const [a,b]=onSluice(DECK/2,0),in_=p.map(([x,z])=>Math.hypot(x-a,z-b)<10.5),from=in_.indexOf(true),to=in_.lastIndexOf(true);
    if(from>0&&to<p.length-1){const up=base[from-1],low=base[to+1],mid=(from+to)/2;for(let i=from;i<=to;i++)base[i]=i<mid?up:low}
   }
+  { // The stream lies deep below the bridge to Pumpura iela, not on the ground that carries its deck.
+   const in_=p.map(q=>fromBridge(...q)<13),from=in_.indexOf(true),to=in_.lastIndexOf(true);
+   if(from>0)for(let i=from;i<=to;i++)base[i]=base[from-1]+(base[to+1]-base[from-1])*(i-from+1)/(to-from+2);
+  }
   const mean=i=>{let s=0,n=0;for(let k=Math.max(0,i-4);k<=Math.min(p.length-1,i+4);k++){s+=base[k];n++}return s/n};
   const most=w>4?.95:w>2?.7:.3,least=w>2?.24:.14,down=mean(0)>=mean(p.length-1),levels=[];
   let last=1e9;
@@ -99,8 +104,8 @@ function markSluice(){
  const [x,z]=onSluice(DECK/2,0);
  for(let i=Math.floor((x-10)/CELL);i<=(x+10)/CELL;i++)for(let j=Math.floor((z-10)/CELL);j<=(z+10)/CELL;j++){const c=cells.get(key(i,j));if(c)c.sluice=true}
 }
-/** Footpaths cross the water on a wooden bridge (shores.js), everything wider in a pipe. */
-export const bridged=r=>r.w<2.4&&/footway|path|cycleway|pedestrian/.test(r.k)&&
+/** Footpaths and the gravel road to Pumpura iela cross the water on a wooden bridge (shores.js), everything wider in a pipe. */
+export const bridged=r=>r.planks||r.w<2.4&&/footway|path|cycleway|pedestrian/.test(r.k)&&
  // The two walks beside Aizputes iela lie on the deck of the road.
  !(r.bridge&&r.p[0][0]>-270&&r.p[0][0]<-230&&r.p[0][1]>-140&&r.p[0][1]<-80);
 let lanes,trunks,walls;
