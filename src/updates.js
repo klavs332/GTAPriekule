@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.505',date:'28.12.2026.',title:'Maršruts uz mērķi ved arī cauri stacijas laukumam',changes:[
+  ['Maršruts caur stacijas laukumu',
+   'Maršruts uz mērķi tagad ved arī pa grants ceļu cauri bijušās stacijas laukumam, ja tā ir īsāk']
+ ]},
  {version:'0.504',date:'28.12.2026.',title:'Kartē redzams stacijas laukums starp grants ceļu un Raiņa ielu',changes:[
   ['Stacijas laukums kartē',
    'Kartē tagad redzams bijušās stacijas laukums, kas savieno jauno grants ceļu ar Raiņa ielu']
