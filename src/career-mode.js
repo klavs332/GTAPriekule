@@ -296,7 +296,7 @@ export function careerMode(host){
   const worn=shoeing();boxes.cancel();starting=true;host.leave();starting=false;stop();if(worn)shoe(worn);
   event=e;finished=0;dropped=null;
   const r=route(e),snow=winter,level=e.story?undefined:host.level(); // the story goes its own way
-  race=e.type==='drifts'?contest({id:e.id,snow,player:car,level}):r.free?leader({id:e.id,snow,player:car,level,entries:starters(e)}):newRace({id:e.id,again:life.won(e.id),route:r,snow,player:car,level,entries:starters(e)});
+  race=e.type==='drifts'?contest({id:e.id,snow,player:car,level}):r.free?leader({id:e.id,snow,player:car,level,entries:starters(e)}):newRace({id:e.id,again:s.wins[e.id]>0,route:r,snow,player:car,level,entries:starters(e)});
   if(!race.drift){if(!r.free)ghost.begin(trace(e),car.kind,snow,r.length);passes=overtakes()}
   phone.begin(e.story?'':e.talk);
   patrol.end();fallen=damageCount();if(e.night&&!(race.drift&&!r.town))patrol.start(r.length,race.drift?r.time:undefined); // nobody lives by the airfield
