@@ -121,7 +121,7 @@ vec3 wetLook(vec3 lit,vec3 at,vec3 up,vec3 air,float film,float pool,float open)
  // fogColor is as the screen shows it, so back to light.
  vec3 shine=pow(air,vec3(linearToOutputTexel(vec4(.25)).r>.3?2.2:1.))*mix(1.,.86,smoothstep(0.,.55,r.y))*open${light||medium?"*.85":""};
  ${WADES?`// Foam: broken water shows the light of the sky from every side.
- if(wetStir.w>.02)lit=mix(lit,shine*.62,smoothstep(.30,.85,wetStir.w*(.35+wetNoise(at.xz*41.)*.55+wetNoise(at.zx*13.)*.4))*.42);`:''}
+ if(wetStir.w>.02)lit=mix(lit,shine*.36,smoothstep(.30,.85,wetStir.w*(.35+wetNoise(at.xz*41.)*.55+wetNoise(at.zx*13.)*.4))*.42);`:''}
  ${light||medium?'':`if(wetState.z>0.&&far<110.){
   vec4 seen=wetScene(at,r,mix(${plus?'1.65,.12':'2.2,.3'},pool));
   float film_=1.-smoothstep(.3,.95,pool);
@@ -276,27 +276,37 @@ function splashes(scene){
  const geo=new T.BufferGeometry();
  const P=new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage),L=new T.BufferAttribute(look,4).setUsage(T.DynamicDrawUsage);
  geo.setAttribute('position',P);geo.setAttribute('look',L);
+ const V=WATER?new T.BufferAttribute(new Float32Array(n*3),3).setUsage(T.DynamicDrawUsage):null;if(V)geo.setAttribute('way',V); // m/s, thrown water is drawn out along it
  const size={value:700};
  const points=new T.Points(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{size,...nightUniforms},
-  vertexShader:nightDeclare+`attribute vec4 look;uniform float size;varying vec4 tint;varying vec2 kind;
+  vertexShader:nightDeclare+`attribute vec4 look;${WADES?'attribute vec3 way;varying vec3 drawn;':''}uniform float size;varying vec4 tint;varying vec2 kind;
   void main(){
    vec4 p=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(look.x*size/max(.3,-p.z),220.);
    float night=nightState[0].x;vec3 c=mix(vec3(.62,.66,.70),vec3(.05,.058,.07),night);
    if(night>0.)c+=lampsAt(position)*vec3(1.,.64,.32)*.75+min(headlights(position)*.5,1.2)*vec3(1.,.94,.82);
-   tint=vec4(look.w>1.5?c*1.10:c,look.z);kind=look.yw;
+   ${WADES?`// Water is clear: it shows a little of the grey sky and lets the rest through. White and dense it would be snow.
+   if(look.w>1.1){
+    c*=look.w>1.5?.60:.50;
+    vec2 to=(viewMatrix*vec4(way,0.)).xy;float fast=length(to),long_=min(.42,fast*.034)*step(1.5,look.w);
+    drawn=vec3(fast>.01?to/fast:vec2(1.,0.),(look.x+long_)/max(.01,look.x));gl_PointSize=min(gl_PointSize*drawn.z,260.);
+   }`:''}
+   tint=vec4(c,look.z);kind=look.yw;
    if(look.z<=0.)gl_Position=vec4(2.,2.,2.,1.);
   }`,
-  fragmentShader:`varying vec4 tint;varying vec2 kind;
+  fragmentShader:`varying vec4 tint;varying vec2 kind;${WADES?'varying vec3 drawn;':''}
   void main(){
    vec2 q=gl_PointCoord*2.-1.;float d=length(q),a;
    ${WADES?`if(kind.y>1.5){
-    // A handful of water that comes apart as it flies.
-    float seed=kind.y*77.;a=.34*pow(max(0.,1.-d),1.3)*(1.-.5*kind.x);
-    for(int i=0;i<${pick(0,0,10,plus?15:12)};i++){
-     float k=float(i),s=fract(sin(seed+k*12.9)*43.7);
-     vec2 o=vec2(sin(seed+k*2.4),cos(seed*1.7+k*3.9))*(.22+.40*kind.x)*(.35+s);float r=.045+.085*s*s;
-     a=max(a,smoothstep(r,r*.25,length(q-o))*(.35+.45*s));
+    // A handful of water: threads along its way that tear into fine drops as it flies.
+    float seed=kind.y*77.;vec2 u=vec2(q.x,-q.y);u=vec2(dot(u,drawn.xy),dot(u,vec2(-drawn.y,drawn.x)))*drawn.z;a=0.;
+    for(int i=0;i<${pick(0,0,10,plus?16:13)};i++){
+     float k=float(i),s=fract(sin(seed+k*12.9)*43.7),h=(drawn.z-1.)*(.25+.75*s)*(1.-.55*kind.x);
+     vec2 o=vec2(sin(seed+k*2.4),cos(seed*1.7+k*3.9))*(.30+.45*kind.x)*(.4+s);
+     float r=.022+.060*s*s*s,x=max(0.,abs(u.x-o.x)-h);
+     a+=smoothstep(r,r*.2,length(vec2(x,u.y-o.y)))*(.30+.55*s)*(1.-.6*smoothstep(0.,h+.01,abs(u.x-o.x)));
     }
+    // The thin sheet between them, close to the wheel only.
+    a=min(.85,a)+.16*(1.-kind.x)*exp(-u.y*u.y*5.)*pow(max(0.,1.-d),.8);
    }else `:''}if(kind.y>.5)a=pow(max(0.,1.-d),1.6);
    else{
     // A little crown: it opens upwards from the ground, a few beads fly off its rim.
@@ -331,11 +341,11 @@ function splashes(scene){
   debt=Math.min(24*RATE,debt+pace*RATE*deep*(rear?.3:1)*Math.min(700,v*v+v*2));
   const f=Math.sin(car.dir),g=-Math.cos(car.dir),y=debt>=1?ground(x,z)+.04:0;
   for(;debt>=1;debt--){
-   const k=last*7,o=(still+last)*3,l=(still+last)*4,far=Math.random(),fine=Math.random()<.36,out=side*(.5+v*(.08+.24*far)),along=car.speed*(.18+.3*Math.random()),back=(Math.random()-.5)*.5;last=(last+1)%WATER;
+   const k=last*7,o=(still+last)*3,l=(still+last)*4,far=Math.random(),fine=Math.random()<.22,out=side*(.5+v*(.08+.24*far)),along=car.speed*(.18+.3*Math.random()),back=(Math.random()-.5)*.5;last=(last+1)%WATER;
    pos[o]=x+f*back-g*side*.12;pos[o+1]=y;pos[o+2]=z+g*back+f*side*.12;
    flung[k]=f*along-g*out;flung[k+1]=Math.min(5.2,.5+v*(.05+.17*Math.random()));flung[k+2]=g*along+f*out;
-   flung[k+3]=0;flung[k+4]=fine?.5+.4*Math.random():1.3;flung[k+5]=(fine?.34:.16+.20*Math.random())*Math.min(1.5,.6+v*.035);flung[k+6]=fine?Math.min(.34,.10+v*.011):Math.min(.85,.35+v*.03);
-   look[l]=0;look[l+2]=0;look[l+3]=fine?1:2+Math.random()*.99;flying=true;
+   flung[k+3]=0;flung[k+4]=fine?.5+.4*Math.random():1.3;flung[k+5]=(fine?.34:.16+.20*Math.random())*Math.min(1.5,.6+v*.035);flung[k+6]=fine?Math.min(.13,.04+v*.004):Math.min(.85,.35+v*.03);
+   look[l]=0;look[l+2]=0;look[l+3]=fine?1.25:2+Math.random()*.99;flying=true;
   }
  }
  function fly(dt){
@@ -350,10 +360,11 @@ function splashes(scene){
    pos[o]+=flung[k]*dt;pos[o+1]+=flung[k+1]*dt;pos[o+2]+=flung[k+2]*dt;
    // Back on the ground it is only water on a wet road again.
    if(t>=1||flung[k+1]<0&&pos[o+1]<ground(pos[o],pos[o+2])){
-    if(t<1&&look[l+3]>1&&Math.random()<LANDS){const s=look[l]=.10+.12*Math.random();pos[o+1]=ground(pos[o],pos[o+2])+.02+s*.3;flung[k+3]=0;flung[k+4]=.2+.1*Math.random();look[l+1]=look[l+3]=0;look[l+2]=.8;flying=true}
+    if(t<1&&look[l+3]>1.5&&Math.random()<LANDS){const s=look[l]=.10+.12*Math.random();pos[o+1]=ground(pos[o],pos[o+2])+.02+s*.3;flung[k+3]=0;flung[k+4]=.2+.1*Math.random();look[l+1]=look[l+3]=0;look[l+2]=.45;flying=true}
     else{flung[k+3]=2;look[l+2]=0}
     continue;
    }
+   V.array[o]=flung[k];V.array[o+1]=flung[k+1];V.array[o+2]=flung[k+2];
    look[l]=flung[k+5]*(1+1.6*t);look[l+1]=t;look[l+2]=flung[k+6]*Math.min(1,.3+t*8)*(1-t*t);flying=true;
   }
  }
@@ -398,6 +409,7 @@ function splashes(scene){
   geo.setDrawRange(0,flying?n:still);
   P.clearUpdateRanges();L.clearUpdateRanges();
   if(!flying){P.addUpdateRange(0,still*3);L.addUpdateRange(0,still*4)}
+  if(flying){V.clearUpdateRanges();V.addUpdateRange(still*3,WATER*3);V.needsUpdate=true}
   P.needsUpdate=L.needsUpdate=true;
  };
 }
