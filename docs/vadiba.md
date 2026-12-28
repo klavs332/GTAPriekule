@@ -7,6 +7,7 @@
 - Kamera un ekrāns: `src/view-fit.js`, `src/speed-view.js`, `src/leap-view.js`
 - Izvēlnes: `src/index.html`, `src/style.css`, pauzes izskats `src/pause.css`, notikumi `src/game.js`
 - Sākuma lapa pirms braukšanas: `src/start-page.js`, `src/start.css`, sīkāk [kopa.md](kopa.md)
+- BUJ sākuma lapā un pauzē: teksts [buj.md](buj.md), `src/buj.js`, `tools/buj.mjs`
 - Ziņot par vietu (F2): `src/place-panel.js`, `src/place-marks.js`, `src/place-report.js`, `src/look.js`
 
 **Izskats:** visi logi un rādītāji ir tumši pelēki ar oranžu, taisniem stūriem un slīpu virsrakstu. Krāsas ir `src/style.css` sākumā (`--glass`, `--gold` uzrakstiem un rāmjiem, `--red` pogām), jauns logs ar klasi `card` un poga ar klasi `gold` tās dabū paši. Zilu un dzeltenu logos neliek. Dzintara un sarkanā krāsa ir tikai brīdinājumiem (avārija, tukša bāka, sarkanā gaisma, dzēšana).

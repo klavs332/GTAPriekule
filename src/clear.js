@@ -8,6 +8,7 @@ import {near,cornerAt} from './corners.js';
 import {pavedAt} from './paving.js';
 import {lotAt} from './places.js';
 import {island} from './roundabout.js';
+import {barriers as damWalls} from './dambja-dam.js';
 import {getz} from './ditch.js';
 import {routes} from './routes.js';
 import {missions} from './missions.js';
@@ -50,6 +51,7 @@ for(const [x,z,,w] of crossings)line([[x,z],[x+.01,z]],w/2+3,'road');
  line([[127.09,-1416.6],[131.3,-1421.7],[137.74,-1427.6],[152.9,-1452.65]],1.7,'path');
  const dam=town.roads.find(r=>r.i===170649656);if(dam)line((dam.whole||dam.p).slice(0,12),4.1,'path');
 }
+for(const p of damWalls)line(p,.4,'fence');
 const start=[...places.map(p=>p.start||[p.x,p.z]),...missions.map(m=>[m.x,m.z])];
 let gated=0;
 /** The gates and paths of the houses are found while the town is being built. */

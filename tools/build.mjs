@@ -8,6 +8,7 @@ import {later,levelled} from '../src/stream.js';
 import {packSky} from './sky-pack.mjs';
 import {wallImages} from './wall-images.mjs';
 import {startFacts} from './start-facts.mjs';
+import {buj,bujPictures,isPicture} from './buj.mjs';
 import {gameThree} from './three-caches.mjs';
 const read=file=>fs.readFileSync(file,'utf8');
 // Models, pictures, sounds and map data stay out of the code: each part is a script of its own in the page, in base64.
@@ -47,13 +48,15 @@ const data={name:'dati',setup(b){
   return {contents:'export default window.dati('+JSON.stringify(name)+')'};
 })}};
 const out=await build({entryPoints:['src/game.js'],define:wallImages(),bundle:true,plugins:[data],format:'iife',platform:'browser',minify:true,target:'es2020',write:false,legalComments:'inline'});
-const loader=await build({entryPoints:['src/loader.js'],define:{START_FACTS:JSON.stringify(startFacts())},bundle:true,format:'iife',minify:true,target:'es2020',write:false});
+const questions=buj();
+for(const name of bujPictures(questions))files.set(name,fs.readFileSync(name));
+const loader=await build({entryPoints:['src/loader.js'],define:{START_FACTS:JSON.stringify({...startFacts(),buj:questions})},bundle:true,format:'iife',minify:true,target:'es2020',write:false});
 // Pair each car with its own ambient occlusion, so switching to one
 // model never downloads the shadows of all the others.
 const parts=new Map();
 for(const name of [...files.keys()].sort()){
   const key=name.startsWith('data/cars/')?name.replace('.ao.bin','.bin'):
-    files.get(name).length>150000||later(name)&&name.startsWith('data/web/')?name:name.replace(/[^/]+$/,'')+(levelled(name)?'limenis':'');
+    files.get(name).length>150000||isPicture(name)||later(name)&&name.startsWith('data/web/')?name:name.replace(/[^/]+$/,'')+(levelled(name)?'limenis':'');
   parts.set(key,[...parts.get(key)||[],name]);
 }
 // GitHub takes no file over 100 MiB, so what gets smaller lies packed in the page. The server and src/stream.js unpack it.

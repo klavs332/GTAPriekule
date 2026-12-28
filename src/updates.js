@@ -5,6 +5,46 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.522',date:'28.12.2026.',title:'Vespa piekļuve trešajam kontam',changes:[
+  ['Vespa vēl vienam kontam',
+   'Ar privāto Vespu tagad var braukt trīs izvēlēti konti']
+ ]},
+ {version:'0.521',date:'28.12.2026.',title:'Grants ceļš un koka tilts starp Baznīcas ielu un Pumpura ielu',changes:[
+  ['Tilts uz Pumpura ielu',
+   'No Baznīcas ielas gala uz Pumpura ielu tagad ved grants ceļš, 5 m plats',
+   'Pār upīti ir jauns koka tilts, 6 m plats',
+   'Ceļu redz kartē, un navigācija ved pa to']
+ ],numbers:[['No Baznīcas ielas gala līdz Pumpura ielai','2676 m','156 m']]},
+ {version:'0.520',date:'28.12.2026.',title:'BUJ spēlē: 28 jautājumi ar atbildēm un bildēm sākuma lapā un pauzē',changes:[
+  ['BUJ: atbildes uz biežākajiem jautājumiem',
+   'Sākuma lapā un pauzē zem “Vēl” ir BUJ: 28 jautājumi ar atbildēm un bildēm',
+   'Tur ir par vadību, naudu, auto, bosiem, spēlēšanu kopā, kontu un ko darīt, ja spēle raustās',
+   'Turot telefonu stāvus, sākuma lapas apakšējās pogas vairs neiziet ārpus ekrāna']
+ ],tip:'nospied Esc, tad “Vēl” un “BUJ”.'},
+ {version:'0.519',date:'28.12.2026.',title:'Discord ikona sākuma lapā, pauzē, čatā un braucot',changes:[
+  ['Discord',
+   'Discord ikona sākuma lapā, pauzē un čatā aizved uz spēles serveri',
+   'Braucot tā ir blakus čata pogai, un sacīkstēs tā netraucē']
+ ]},
+ {version:'0.518',date:'28.12.2026.',title:'Dambja iela ir savienota pāri slūžām un asfaltēta',changes:[
+  ['Dambja iela ir savienota',
+   'No Aizputes ielas pa Dambja ielu tagad var aizbraukt pāri slūžām līdz H.G. un Vaiņodes ielai',
+   'Gar dīķi ir vecais betona mūris, un koka laipas vietā ir betona slūžas',
+   'No Dzirnavu ielas līdz Vaiņodes ielai grants vietā ir asfalts']
+ ],tip:'izbrauc pa Dambja ielu pāri slūžām.'},
+ {version:'0.517',date:'28.12.2026.',title:'Vājš dators ātrāk pāriet uz vienmērīgiem 30 kadriem',changes:[
+  ['Vājš dators raustās mazāk',
+   'Ja dators ar “Ātra” grafiku netiek līdzi 60 kadriem, spēle ātrāk pāriet uz vienmērīgiem 30, nevis lēkā starp 60, 30 un 20',
+   'Kad kļūst vieglāk, 60 kadri atgriežas paši']
+ ],tip:'ja gribi visus kadrus, iestatījumos izvēlies “Līdz 140”.'},
+ {version:'0.516',date:'28.12.2026.',title:'Grants ceļi Baznīcas ielas galā ir 5 m plati',changes:[
+  ['Platāki grants ceļi Baznīcas ielas galā',
+   'Grants ceļi starp Baznīcas ielas galu un vecajām sliedēm ir 5 m plati, un tur var samainīties divi auto']
+ ]},
+ {version:'0.515',date:'28.12.2026.',title:'Grants ceļi Baznīcas ielas galā ir tikpat plati kā ceļš uz staciju',changes:[
+  ['Platāki grants ceļi Baznīcas ielas galā',
+   'Grants ceļi starp Baznīcas ielas galu un vecajām sliedēm ir tikpat plati kā jaunais ceļš uz bijušo staciju']
+ ]},
  {version:'0.514',date:'28.12.2026.',title:'Četri auto sprintā un apļos, desmit jauni pretinieki',changes:[
   ['Vairāk pretinieku',
    'Desmit sprinta un apļu sacīkstēs tagad ir trīs pretinieki, nevis divi',

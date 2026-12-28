@@ -52,6 +52,7 @@ import {lockerOutline} from './peldu-3.js';
 import {airfieldAxes,airfieldPads,airfieldStart} from './airfield.js';
 import {yardLanes,yardGate} from './station-yard.js';
 import {widenRoads,clearRoads} from './road-width.js';
+import {joinPumpura} from './valley-bridge.js';
 import {pavedAt} from './paving.js';
 import {yardFirm} from './liepajas-map.js';
 import {cornerAt} from './corners.js';
@@ -60,6 +61,7 @@ import {schoolTrack,trackWidth,stadiumPads} from './stadium.js';
 import {soilAt,overAt,lay,strip,kindOf,LAND,SQUARE,LOT,PATH,OVER} from './soil.js';
 import {asphaltLots,turningYard} from './forecourts.js';
 import {slabWall,toStreet} from './aizputes-7.js';
+import {joinDambja,barriers as damWalls,onDam} from './dambja-dam.js';
 export {town,H};export {specs} from './specs.js';
 export const streetLengths=streets.metres;
 // Nothing grows on the lots of the workshops.
@@ -164,6 +166,10 @@ for(const b of town.buildings){
 }
 // The tyre workshop is drawn on the walls of the garage that stood there, see workshops.js.
 town.buildings.push(...annexes.filter(b=>!lots.some(s=>s.instead===b.i)),medicalWing,...infill);
+// Two houses and a shed stood right beside the gravel tracks at the end of Baznīcas iela. They are up to 1.7 m further off, so that two cars can pass there.
+for(const [i,dx,dz] of [[655484212,-.15,1.31],[655484213,.29,1.62],[655484193,.01,-.98]]){
+ const b=town.buildings.find(b=>b.i===i);b.p=b.p.map(([x,z])=>[x+dx,z+dz]);b.x+=dx;b.z+=dz;
+}
 { // Keep the north end of the shed clear for the paint shop and the drive opposite the garage doors.
  const b=town.buildings.find(b=>b.i===653823009),cut=34.9,c=Math.cos(b.a),s=Math.sin(b.a);
  b.p=b.p.map(([x,z],i)=>i===0||i===3?[x+c*cut,z+s*cut]:[x,z]);
@@ -189,6 +195,8 @@ town.roads.push({i:-2,k:'service',w:3.7,name:'',ref:'',circle:false,dirt:false,b
  });
  town.roads.push({...r,i:-6,k:'track',w,dirt:true,p:[...lane,[417.53,-440.69],yardGate]});r.p=[yardGate,...r.p.slice(r.p.findIndex(p=>p[0]===421.36)+1)];
 }
+// Two cars can pass on the gravel tracks between the end of Baznīcas iela and the rails and in Pumpura iela with its loop, see road-width.js. The bit of asphalt before them is a little wider too.
+for(const r of town.roads)if([1424860113,1424860123,1424860125,1424860126,1424860127,1307192034,1424860117,1424860119].includes(r.i))r.wide=5;else if(r.i===-4)r.wide=4.4;
 { // The old Bunka road is gravel only up to the way from the roundabout: the last 17 m to Liepājas iela are asphalt,
  // or no race could come into the town here.
  const r=town.roads.find(r=>r.i===115791626&&r.p.some(p=>p[0]===-1032.79)),k=r.p.findIndex(p=>p[0]===-1032.79);
@@ -279,7 +287,7 @@ addBunka(town);
 addPurmsatiRoad(town);
 addPurmsati(town);
 addGramzda(town);
-widenRoads(town);
+joinDambja(town);joinPumpura(town);widenRoads(town);
 const {roads,buildings,trees,streams,zones,bounds}=town;
 const poolsAtLigo=(x,z)=>x>1990&&x<2260&&z<-1380&&z>-1560&&pools.some(p=>inside(x,z,p));
 // The streets that the pictures of the town show unpaved, or paved where the map says otherwise. `loose` is where
@@ -428,6 +436,10 @@ for(const t of town.trees)if(!t.pollard&&!t.spruce&&soilAt(t[0],t[1])===0){
  }
 }
 // Nothing grows through the owner's paving.
+// Nor on the road over the dam and in its wall, see dambja-dam.js.
+town.trees=town.trees.filter(([x,z])=>!onDam(x,z,.7));
+town.streetYards.shrubs=town.streetYards.shrubs.filter(([x,z,,r])=>!onDam(x,z,r));
+town.lowPlants.rows=town.lowPlants.rows.filter(([x,z,u,v,,r])=>![0,.5,1].some(t=>onDam(x+(u-x)*t,z+(v-z)*t,r)));
 town.trees=town.trees.filter(([x,z])=>!pavedAt(x,z,.9)&&!yardFirm(x,z,.35)&&clearOfLigo(x,z)&&!poolsAtLigo(x,z));
 town.streetYards.shrubs=town.streetYards.shrubs.filter(([x,z,,r])=>!pavedAt(x,z,r));
 town.lowPlants.rows=town.lowPlants.rows.filter(([x,z,u,v])=>!pavedAt(x,z,.4)&&!pavedAt(u,v,.4)&&!pavedAt((x+u)/2,(z+v)/2,.4)
@@ -448,7 +460,7 @@ export function registerFences(paths,firm=false){
    barriers.add([p[i-1],p[i]],Object.assign(segment(p[i-1],p[i],null),{firm}),3);
  }
 }
-registerFences([slabWall],true);
+registerFences([slabWall,...damWalls],true);
 // The visible spans register themselves as yielding obstacles in props.js.
 // Fixed barriers (including parked cars) still use the solid barrier grid.
 // The station driveway passes under the roof. Its posts must stay solid even

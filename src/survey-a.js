@@ -137,7 +137,7 @@ export default [
     note:'Pie 5. nama ir zems cirpts dzīvžogs. Pie 4. nama tumši vārti un ķieģeļu stabi. Sestajam namam gaiši ķieģeļi ar sarkanām logu apmalēm un augstas āra kāpnes. Aiz Ozolu ielas starp laukiem paliek divas šauras riteņu sliedes.'
   },
   {
-    street:'Dambja iela',dirt:true,gravel:'#b5a18e',edge:'grass',fence:'open',
+    street:'Dambja iela',dirt:false,road:'#9a9892',edge:'grass',fence:'open',
     sections:{170649656:{dirt:false,paving:'#a79d91'}},
     houses:{
       659613526:{wall:'plaster',tint:'#d7d0c3',roof:'#6d6964',trim:'#665e56',sash:'#635f56',
@@ -155,7 +155,7 @@ export default [
       [56.4397889,21.5889024,135,'U4yMdJxUaMbvtHVHWdiLfw'],
       [56.4388524,21.5914086,313,'arX2KOVLUTDGsf08Vu4BpQ']
     ],
-    note:'Gar ūdeni šaurs sarkanbrūna bruģa celiņš pie tumša mūra. Dzirnavu ielas otrā pusē grants brauktuve, garāžu vārti un darbnīcas. Pie Vaiņodes ielas koki un vaļēja zāles nomale.'
+    note:'Gar ūdeni šaurs sarkanbrūna bruģa celiņš pie tumša mūra. Dzirnavu ielas otrā pusē asfalta brauktuve līdz Vaiņodes ielai, garāžu vārti un darbnīcas. Pie Vaiņodes ielas koki un vaļēja zāles nomale.'
   },
   {
     street:'Dārza iela',dirt:true,gravel:'#bba78e',edge:'grass',fence:'open',

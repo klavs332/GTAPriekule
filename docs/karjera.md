@@ -63,7 +63,7 @@ Placī “Ziemeļu vārti” pēc uzvaras pār Gati var nopirkt Eclipse GSX (11 
 
 ## Privātais motorolleris
 
-Ar Vespa var braukt divi konti. Brīvajā braukšanā apstājies un pauzē atver **Konts → Braukt ar Vespa**. Turpat var atgriezties savā auto. Vespa neaizņem garāžas vietu, to nevar nopirkt vai pārdot. Ielādējot spēli no jauna, brauc ar iepriekš saglabāto auto.
+Ar Vespa var braukt trīs konti. Brīvajā braukšanā apstājies un pauzē atver **Konts → Braukt ar Vespa**. Turpat var atgriezties savā auto. Vespa neaizņem garāžas vietu, to nevar nopirkt vai pārdot. Ielādējot spēli no jauna, brauc ar iepriekš saglabāto auto.
 
 ## Škoda Fabia brīvajā braukšanā
 
