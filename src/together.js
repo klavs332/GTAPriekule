@@ -139,7 +139,7 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
    const b=document.createElement('button'),title=document.createElement('b'),info=document.createElement('span');
    title.textContent=n||'Nē';info.textContent=n?'auto kopā':'tikai spēlētāji';b.append(title,info);b.setAttribute('aria-pressed',String(n===seats));b.onclick=()=>{seats=n;showFill()};return b;
   }));
-  $('fillHint').textContent=seats?'Ja piesakās mazāk par '+seats+', pārējās vietas aizņem datora braucēji. Var sākt arī viens.':'Brauc tikai tie, kas piesakās. Vajag vismaz divus.';
+  $('fillHint').textContent=seats?'Ja piesakās mazāk par '+seats+' spēlētājiem, pārējos auto vada dators. Var sākt arī viens.':'Brauc tikai īsti spēlētāji. Vajag vismaz divus.';
  }
  /** The cars of his garage with these driven wheels, or all of them. `then` goes on in the one he has chosen. */
  function pickCar(d,then){
