@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="lv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gatis • 3D salīdzinājums</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101419;color:#f6f7fa;font:15px/1.5 system-ui,sans-serif}
+main{width:min(1220px,96%);margin:3vh auto}header,section,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(23px,3vw,34px);line-height:1.2;margin:0}small{color:#fabb81;letter-spacing:.11em;font-weight:650;font-size:12px}
+section{align-items:stretch;margin:18px 0;gap:16px}article{flex:1;min-width:0}
+#stage{height:clamp(460px,74vh,910px);background:radial-gradient(ellipse at 42% 42%,#50687c,#1c2b39 68%,#14202b);overflow:hidden;position:relative;border-radius:12px;touch-action:none;cursor:grab}
+#stage:active{cursor:grabbing}canvas{height:100%;width:100%;display:block}
+#status{position:absolute;top:44%;text-align:center;width:100%}#meta{position:absolute;left:14px;bottom:14px;padding:6px 12px;border-radius:5px;font-weight:600;background:#0f141cd9;white-space:pre;font-size:13px}
+aside{background:#1b222c;padding:22px;border-radius:12px;width:296px;display:flex;flex-direction:column;justify-content:center;gap:23px}
+nav{justify-content:flex-start;gap:6px}button{background:#2b3541;color:inherit;font:inherit;font-weight:550;border:1px solid #3c4651;border-radius:7px;padding:9px 16px;cursor:pointer}
+button[aria-pressed=true]{background:#ffbb77;color:#1b1612;border-color:#ffc692}button:hover{outline:1px solid #ffbb77}
+label{display:block;color:#edeff2;font-weight:560}input{width:100%;display:block;accent-color:#ffbb77;cursor:pointer;margin:10px 0 0}
+output{float:right;color:#f7bd83}footer,details{color:#b6c0cd;font-size:13px}summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere}#expressions button{font-size:14px;padding:8px 11px}p{margin:0 0 10px}
+@media(max-width:760px){section{flex-direction:column}aside{width:100%;padding:14px;gap:12px}#stage{height:54vh;min-height:290px}main{margin:14px auto}button{padding:7px 12px}}
+</style>
+<main><header><div><small>NFS PRIEKULE</small><h1>Gata portrets</h1></div><nav id="versions"><button>Gatis 4</button><button>Gatis 5</button></nav></header>
+<section><article><div id="stage"><div id="status">Ielādē modeli…</div><div id="meta"></div></div></article>
+<aside><div><p>Sejas izteiksme</p><nav id="expressions"><button>Mierīgs</button><button>Smaida</button><button>Dusmīgs</button><button>Pārsteigts</button><button>Aizvērtas acis</button></nav></div>
+<label>Pagrieziens <output id="degree">0°</output><input type="range" id="angle" min="-180" max="180" value="0"></label>
+<label>Tuvums<input type="range" id="zoom" min="0" max="100" value="10"></label>
+<label>Skatiens<input type="range" id="look" min="-100" max="100" value="0"></label>
+<button id="reset">Atjaunot sākuma skatu</button></aside></section>
+<footer>Velc attēlu, lai pagrieztu galvu. Ar peles ritenīti maini tuvumu. Abiem modeļiem ir vienāds studijas apgaismojums.</footer>
+<details><summary>Autori un licences</summary><pre>LICENSES</pre></details></main><script>APP</script></html>

@@ -1,0 +1,9 @@
+NFS Priekule  /  Pie Getza loga
+80 kadri, 24 kadri sekundē. Kamera atrodas pie vadītāja. Blender 4.3.2.
+Četru kustīgo objektu pozas saglabātas katram kadram (Shape Keys).
+Fonā ir viens spēles kadrs ar Priekuli un auto. Fons piesaistīts kamerai.
+Sejas krāsu papildina šim paraugam ģenerēts izdomāta Gata portrets.
+Projekts ietver tekstūras un gaismas. Replika dzirdama pievienotajā MP4.
+Lai mainītu kvalitāti, pielāgo Cycles paraugu skaitu un izšķirtspēju.
+Atkārtotā renderējumā krāsas var atšķirties no video. Video izmantota
+atsevišķa trokšņa samazināšana un krāsu korekcija pēc renderēšanas.
