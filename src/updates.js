@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.543',date:'29.12.2026.',title:'Karstam iPhone vairs nesaka, ka grafika ir par smagu',changes:[
+  ['iPhone pasaka, kāpēc kadru ir maz',
+   'Ja iPhone ir sakarsis vai taupa bateriju, spēle to pasaka un grafiku vairs nesamazina']
+ ],tip:'izslēdz Low Power Mode vai ļauj telefonam atdzist, un kadru atkal būs vairāk.'},
  {version:'0.542',date:'29.12.2026.',title:'E.Z trases',changes:[
   ['E.Z trases',
    'Četras jaunas sacīkstes, gandrīz visas pa granti: jāuzvar jebkuras trīs',
