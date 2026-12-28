@@ -7,6 +7,18 @@ const boxed=rings=>{
 };
 export const paved=paving.areas.map(boxed),pavedOver=paving.over.map(boxed);
 
+/** The ground between the two lanes of Aizputes iela before the roundabout, reaching under both of them. Asphalt with the
+ *  traffic island of circle-surface.js on it. Not the owner's paving: the lamp stands there. */
+export const betweenLanes=[[-289.7,20],[-291.2,24.6],[-296.45,46.34],[-299.4,59],[-296,59.4],[-293.1,59.6],[-293.6,47.37],[-291.1,33],[-289.5,23]];
+/** Beside the gate at Zviedru vārtu iela, asphalt too: under the two raised footways, and the two corners of the square that were lawn. */
+export const gateAsphalt=[
+ [[-342.6,73.6],[-334.3,70.5],[-331.4,70.3],[-330.7,72.1],[-338.9,76.1],[-340.3,76.8],[-341.4,76.3]],
+ [[-345.4,74.9],[-349,76.7],[-354.8,80.1],[-354.75,81.4],[-354.1,82.5],[-343.3,77.8]],
+ [[-338.65,75.9],[-337.18,74.9],[-333.3,73],[-333.62,76.8]],
+ [[-339.4,80.6],[-333.95,81.75],[-331.15,84.75],[-332.31,89.9],[-334.8,90.2]]];
+/** None of the dirt and grass at the edge of a street there. */
+export const noVerge=[betweenLanes,...gateAsphalt];
+
 /** Whether a point lies on the paving, or within `pad` metres of it. */
 export function pavedAt(x,z,pad=0){
  for(const {rings,box} of paved){

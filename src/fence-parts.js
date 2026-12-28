@@ -51,3 +51,8 @@ export function woodenBay({s,t,height,style,tint,point,quad}){
  }
  return true;
 }
+
+/** The mapped railing round the square at Zviedru vārti lies on the asphalt for most of its way. Only its end at the crossing
+ *  of Uzvaras iela has room to stand, so the rest is neither built nor shaded. The short railing at the corner of Vaiņodes iela,
+ *  where the footway to the roundabout begins, is left out altogether. `i` is the place in town.fences. */
+export const standing=(p,i)=>i===11?p.slice(-3):i===13?[]:p;

@@ -5,6 +5,24 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.532',date:'28.12.2026.',title:'Precīzāki kontrolpunkti Ērika un Andas trasēs',changes:[
+  ['Precīzāki kontrolpunkti',
+   'Ērika trasēs Dzirnavu aplis, Komandantstunda, “Melns un balts” un “Plati un šauri” un Andas trasē “Cauri centram” kontrolpunkti ir salikti no jauna un ceļu rāda precīzāk']
+ ]},
+ {version:'0.531',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.530',date:'28.12.2026.',title:'Kartes labojumi pie Priekules apļa un skolas',changes:[
+  ['Priekules aplis',
+   'Aizputes ielā pirms apļa zāliena vietā starp joslām ir bruģēta saliņa ar apmali',
+   'Pie Zviedru vārtiem vairs nav vienas pašas barjeras laukuma malā',
+   'Vaiņodes ielā pirms apļa ietve un tās apmale iet vienā gabalā līdz margām, bez zāles joslas',
+   'Vaiņodes ielas ietves sākumā pie dzīvžoga vairs nav īso margu',
+   'Zviedru vārtu ielā pie vārtiem un stāvvietas zāles pleķu vietā ir ietves un asfalts'],
+  ['Karte',
+   'Zāle vairs neaug cauri asfaltam, piemēram, skolas stāvlaukumā pie stadiona']
+ ]},
  {version:'0.529',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']

@@ -441,7 +441,8 @@ function meadow(scene,town,material){
   };
   function sow(x,z,name,R,size=1){
    const [a,b,wide,bright]=weeds[name],h=(a+(b-a)*R())*size,w=h*wide*(.85+.3*R()),yaw=R()*6.283,tone=bright*(.86+.28*R()),warm=.03+(R()-.4)*.14;
-   if(free(x,z,Math.min(.3,w*.32),'path'===name?'':'fence hedge'))add(weed,x,ground(x,z)-.03,z,yaw,w,h,tile[name],tone,warm,false);
+   // Nothing breaks through asphalt or paving. Only the old factory yards are worn enough for that.
+   if((soilAt(x,z)||yard(x,z))&&free(x,z,Math.min(.3,w*.32),'path'===name?'':'fence hedge'))add(weed,x,ground(x,z)-.03,z,yaw,w,h,tile[name],tone,warm,false);
   }
   for(const p of pieces.get(id)||[]){
    const R=dice(p.seed);R();const lawn=kept(p.x,p.z),w=lawn?0:open(p.x,p.z),{kind}=p,tight=kind==='fence';
