@@ -167,7 +167,7 @@ test('A car off an open lot is lent for 50 euros, and nothing of it stays',()=>{
  // Driven hard and against a wall: only the lent one suffers.
  c.hit('bora',20);c.hurt('bora',[{speed:15,x:0,z:-1,side:0,front:1}]);for(let i=0;i<600;i++)c.step(.1,'bora',{rpm:4000,load:1,gas:1,gear:2},25);
  assert.ok(c.car('bora').shape<100&&c.car('bora').fuel<tanks.bora);
- assert.deepEqual({...c.state,hour:0,busy:0,mood:0},{...before,money:0,hour:0,busy:0,mood:0});c.flush();
+ assert.deepEqual({...c.state,hour:0,busy:0,mood:0,stats:0},{...before,money:0,hour:0,busy:0,mood:0,stats:0},'only the statistics count it');c.flush();
  const again=career({saved:text});assert.ok(again.state.money===0&&again.lent===null&&!again.owns('bora')&&!again.car('bora').turbo,'a reload ends it');
  c.giveBack();assert.ok(c.lent===null&&!c.car('bora').turbo&&c.car('bora').shape===100);
  c.state.money=1e5;assert.equal(c.buyCar(one,one.cars.find(x=>x.kind==='bora')),'ok');assert.equal(c.lend(one,ready),'have');assert.equal(c.state.money,1e5-one.cars.find(x=>x.kind==='bora').price);

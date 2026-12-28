@@ -195,7 +195,7 @@ Savai kompānijai ir istabas. Spied **L** un ieraksti vārdu. Sarakstā “Atvē
 
 Kas tagad spēlē, arī citās istabās vai vienatnē, redz ar **Tab**. Telefonā pieskaras skaitlim “3 spēlē” pie naudas vai pauzes izvēlnē. Sarakstā ir vārds un auto. Kas vārdu vēl raksta, sarakstā nav. Kods ir `src/live.js` un `presence` failā `server/server.mjs`.
 
-Pie vārda virs auto, čatā, istabā, lielajā kartē un sarakstā “Kas tagad spēlē” var būt zīme. Tā nedod papildu tiesības, un to nevar nopelnīt.
+Pie vārda virs auto, čatā, istabā, lielajā kartē un sarakstā “Kas tagad spēlē” var būt zīme. To nevar nopelnīt. Kam ir zīme, tas statistikas panelī redz arī visu kontu statistiku ([karjera.md](karjera.md)), citu tiesību tā nedod.
 
 | Zīme | Krāsa | Kam | Saraksts failā `server/server.mjs` |
 |---|---|---|---|

@@ -112,6 +112,27 @@ test('The server keeps accounts over a restart, without passwords or addresses i
  assert.equal((await accounts('').ask(up,'z'))[0],503,'no folder, no accounts');
 });
 
+test('Only DEV and CM read the statistics of all accounts, and nothing else of them',async()=>{
+ const hash=s=>createHash('sha256').update(s).digest('hex'),at=folder(),badges=new Map([[hash('dev@example.org'),true],[hash('cm@example.org'),'cm']]);
+ const save=(time,o={})=>JSON.stringify({money:777,beaten:2,korki:[1,4],stats:{time},...o});
+ let k=accounts(at,badges);const sign=async(who,data)=>(await k.ask({do:'jauns',email:who+'@example.org',password:PASS,mark:'aaaaaaaa',data},who))[1].token;
+ const dev=await sign('dev',{name:'Izstrādātājs'}),cm=await sign('cm',{}),anna=await sign('anna',{name:'Anna',karjera:save(60),'s3.karjera':save(5)});
+ await sign('bojats',{name:'Bojāts',karjera:'{'});await sign('liels',{name:'Liels',karjera:save(1,{stats:{x:'x'.repeat(9000)}})});await sign('vecs',{name:'Vecs',karjera:'{"money":5}'});
+ const all=(token,q)=>k.ask({do:'statistika',token,q},'x');
+ assert.deepEqual(await all(anna),[403,{}]);assert.equal((await all(hash('dev@example.org')+'.'+'0'.repeat(64)))[0],401);assert.equal((await all())[0],401);
+ k=accounts(at,badges); // after a restart it comes from the files
+ for(const token of [dev,cm]){
+  const [status,body]=await all(token);assert.equal(status,200);assert.deepEqual([body.all,body.found,body.players.length],[1,1,1]);
+  const {at:when,...anna}=body.players[0];assert.ok(when>0);assert.deepEqual(anna,{name:'Anna',games:[{slot:1,beaten:2,caps:2,stats:{time:60}},{slot:3,beaten:2,caps:2,stats:{time:5}}]});
+  assert.doesNotMatch(JSON.stringify(body),/777|example|[0-9a-f]{64}/);
+ }
+ await k.ask({do:'glabat',token:anna,mark:'bbbbbbbb',bases:['aaaaaaaa'],data:{name:'Anna',karjera:save(90)}},'anna');
+ await sign('janis',{name:'Jānis',karjera:save(7)});
+ assert.deepEqual((await all(dev,' ANN '))[1].players[0].games.map(g=>g.stats.time),[90],'a new save is there at once');
+ assert.deepEqual([(await all(dev))[1].all,(await all(dev,'nav'))[1].found],[2,0]);
+ await k.ask({do:'iziet',token:dev},'dev');assert.equal((await all(dev))[0],401);
+});
+
 test('The developer badge belongs to the account, is single use and expires on logout',async()=>{
  const key=createHash('sha256').update(MAIL.toLowerCase()).digest('hex');
  const k=accounts(folder(),new Map([[key,true],[createHash('sha256').update('cm@example.org').digest('hex'),'cm']]));

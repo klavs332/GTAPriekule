@@ -10,7 +10,7 @@
 
 Sacīkstes ir [sacikstes.md](sacikstes.md), ainas un Marta ir [stasts.md](stasts.md).
 
-**Testi:** `node tools/testi.mjs <vārds>`, vārdi `career_test`, `police`, `caps`, `olas`, `saves`, `account`, `jump`.
+**Testi:** `node tools/testi.mjs <vārds>`, vārdi `career_test`, `police`, `caps`, `olas`, `saves`, `account`, `jump`, `statistics`.
 
 ## Karjera
 
@@ -47,6 +47,8 @@ Angārā “Pie Pulvera” sākumā ir četras vietas. Piektā maksā 1000 €, 
 - **Degviela:** dīzelis 1,65 €/l, benzīns 1,72 €/l. Čipots dīzelis tērē vairāk. Patēriņu visiem auto reizē nosaka `STRETCH` failā `src/tuning.js`. Bez naudas un ar gandrīz tukšu bāku uzpilda uz krīta. Kopīgajās Līgo un Vecpils sacīkstēs auto izvēles laikā var uzpildīt izvēlēto auto ar tiem pašiem nosacījumiem.
 - **Diena:** 24 minūtes braukšanas.
 - **Saglabātās spēles:** sākuma lapā un pauzē, trīs vietas (`src/saves.js`). Katrā ir sava karjera, auto, rekordi un spoki, iestatījumi ir kopīgi. **Sākt no jauna** notīra tikai to vienu.
+- **Statistika:** pauzē zem “Vēl” (`src/statistics.js` skaita, `src/statistics-panel.js` rāda). Glabājas karjerā laukā `stats`, tāpēc katrai saglabātajai spēlei ir sava un ar kontu tā ceļo līdzi. Vecai karjerai skaitīšana sākas no nulles, un augšā rakstīts, no kuras dienas. Pret datoru (`solo`) skaita pabeigtas sacīkstes un policijas pārtrauktas, bet pamestās ir atsevišķi un uzvaru daļu nemaina. Pret spēlētājiem (`group` un `duel`) padošanās ir zaudējums, bet pārtrūcis savienojums nav nekas. Sākuma stāsta gonku, Līgo apļus uz laiku un misijas kā sacīkstes neskaita. Laiks iet tikai braucot, pauzē tas stāv. Skaitļi ir spēlētāja pārlūka, serveris tos nepārbauda, tāpēc publiskai tabulai tie neder.
+- **Kas statistiku redz:** pats spēlētājs, un konti ar DEV vai CM zīmi redz visus kontus cilnē “Visi spēlētāji”. To izlemj tikai serveris (`do:'statistika'` failā `server/server.mjs`), pārējiem atbilde ir 403 un cilnes nav. Viņi redz vārdu, pēdējās saglabāšanas dienu, bosu un korķu skaitu un statistiku, bet ne e-pastu, konta atslēgu vai naudu makā. Viesa statistika serverī nenonāk, un kontā tā ir ar pēdējo saglabāšanu (ik minūti).
 - **Testēšanai:** atver spēli vienreiz ar `Priekule.html#testi`. Tad saglabātajās spēlēs var izvēlēties, no kurienes sākt jauno: pie jebkura bosa vai ar visiem pārspētiem, ar 100 000 €.
 - **Konts:** sākuma lapā un pauzē augšā pa labi, arī pie pirmā jautājuma par vārdu. Pietiek ar e-pastu un paroli (vismaz 8 zīmes). E-pastu nepārbauda un neko uz to nesūta, aizmirstu paroli atjaunot nevar. Bez konta spēlē kā viesis, viss paliek pārlūkā. Spēle vienmēr lasa un raksta pārlūkā, kontā ik minūti un aizejot no lapas nonāk kopija: visas trīs spēles, rekordi, vārds un vieta tabulā (`travels` failā `src/account.js`). Spoki un iestatījumi paliek ierīcē. Jauns konts sāk ar viesa progresu. Ieejot esošā kontā, viesa progress paliek malā (`priekule.viesis`) un atgriežas, kad iziet. Ja spēlēts divās ierīcēs un abās ir kas jauns, spēlētājs izvēlas, neko klusi nepārraksta. Jaunu atslēgu, kas pieder progresam, pieliek `progress` failā `src/saves.js` vai `ALSO` failā `src/account.js`.
 - **Progress:** viesim glabājas tikai šajā pārlūkā, ar kontu arī serverī (`priekule.karjera`, otrajai un trešajai spēlei `priekule.s2.karjera` un `priekule.s3.karjera`). Vecā karjera saglabā naudu, pārspētos bosus un visus auto, arī Boru. Divi jaunie bosi tai skaitās uzvarēti. Kas Eduardu jau bija pārspējis un ticis tālāk, tam uzvarēta skaitās arī Anda, un viņas Audi 80 ir klāt.

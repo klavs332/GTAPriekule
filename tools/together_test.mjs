@@ -164,7 +164,7 @@ function table(others){
   net:{id:1,race:o=>t.sent.push(o),when:n=>n,player:id=>others.find(o=>o.id===id),mates:others,others:()=>others,predict:ids=>t.ahead=ids&&[...ids]},
   studs:()=>t.asked=(t.asked||0)+1,unasked:()=>t.asked=0,depart:c=>t.code=c,homeward:()=>t.back||'',goHome:()=>t.home=true,alone:()=>t.alone=true,
   garage:()=>t.owned,fuel:()=>({level:5,capacity:55,litres:50,cost:83}),fill:k=>{t.filled=k;return {litres:50,cost:83}},preload:k=>t.loaded=k,choose:k=>{t.car.kind=k;return true},
-  finished:(r,s)=>t.done=[r.id,s],start:o=>{t.race=o;t.panel='';return ()=>{}},money:()=>t.euros,bet:n=>{const d=Math.max(-t.euros,n);t.euros+=d;return d}});
+  finished:(r,s)=>t.done=[r.id,s],met:o=>(t.met??=[]).push(o),start:o=>{t.race=o;t.panel='';return ()=>{}},money:()=>t.euros,bet:n=>{const d=Math.max(-t.euros,n);t.euros+=d;return d}});
  t.type=v=>{$('betEuro').value=v;$('betEuro').oninput()};
  return t;
 }
@@ -222,6 +222,8 @@ test('From the challenge beside another car over the stake to the money and anot
   // A lost connection gives the stake back, leaving on purpose does not.
   rc(9,1,100,2);go(9,100);at.t+=9000;m.lost();assert.equal(t.euros,1200);
   rc(10,1,100,2);go(10,100);at.t+=9000;m.lost(true);assert.equal(t.euros,1100);
+  // The statistics hear of each drag once, and never of one that ended before the green light or with the connection.
+  assert.deepEqual(t.met.map(o=>[o.duel,o.won,!!o.quit,o.money]),[[true,true,false,500],[true,false,false,-200],[true,false,true,-100]]);
   // A no, and what is on the open card never changes under the finger.
   rc(11,2,50,1);assert.match($('meetTitle').textContent,/izaicina uz dragu par 50 €/);$('meetNo').onclick();assert.deepEqual(last(),{t:'rq',no:11});
   m.enter();assert.equal(t.panel,'bet');const sent=t.sent.length;rc(12,2,1000,1);assert.equal(t.panel,'');assert.equal(t.sent.length,sent);
@@ -229,6 +231,21 @@ test('From the challenge beside another car over the stake to the money and anot
   m.hear({t:'rx',no:0,why:'aiznemts'});assert.match(t.said.at(-1),/aizņemts/);
   // The list in the card, without horsepower.
   m.open();assert.equal(t.panel,'meet');assert.equal($('duelRows').all,'Jānis M4');$('duelRows').kids[0].onclick();assert.equal(t.panel,'bet');
+ }finally{performance.now=real}
+});
+test('The statistics hear once of a race of several: when all are home, when he gives up, and never of a lost connection',()=>{
+ const real=performance.now,at={t:1000};performance.now=()=>at.t;
+ try{
+  const t=table([]),{m}=t,r=G.courses[0].id;t.met=[];
+  const go=no=>{m.hear({t:'rs',no,r,left:5000,n:at.t+5000,in:[[1,'Es','golf'],[2,'Jānis','m4'],[3,'Anna','tt']]});at.t+=65000};
+  const home=s=>{t.race.race.state='done';t.race.race.result={time:s};t.race.over()},rr=(no,end,mine,his,hers)=>m.hear({t:'rr',no,end,in:[[1,'Es',mine],[2,'Jānis',his],[3,'Anna',hers]]});
+  go(1);home(50);rr(1,false,50,'on','on');assert.equal(t.met.length,0,'the others may still be told to be quicker');
+  rr(1,true,50,55,null);rr(1,true,50,55,null);assert.deepEqual(t.met,[{won:true}]);
+  go(2);home(50);rr(2,true,50,48,60);assert.deepEqual(t.met.at(-1),{won:false});
+  go(3);rr(3,true,null,48,49);assert.deepEqual([t.met.length,t.met.at(-1).won],[3,false],'too late');
+  go(4);t.race.left();rr(4,true,null,48,49);assert.deepEqual([t.met.length,t.met.at(-1).quit],[4,true]);
+  go(5);m.lost();assert.equal(t.met.length,4);
+  go(6);home(50);rr(6,false,50,55,'on');go(7);assert.deepEqual([t.met.length,t.met.at(-1).won],[5,true],'he went on before the last one was home');
  }finally{performance.now=real}
 });
 test('The race at Līgo: its card, the cars that are in the way, and the time for the leaderboard',()=>{

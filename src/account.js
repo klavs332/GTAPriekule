@@ -145,6 +145,11 @@ export function account({storage,close,flush,reload,changed,say,ask=post,availab
   scooter:()=>may('vespa'),
   /** Whether this account may change the physics, see fizika.js. */
   physics:()=>may('fizika'),
+  /** The statistics of all players for DEV and CM, {all,found,players}, or null for everybody else: the server decides. */
+  async players(q=''){
+   if(!available||!me?.token||gone)return null;
+   const {status,...answer}=await ask({do:'statistika',token:me.token,q});return status===200?answer:null;
+  },
   // A single socket may redeem this badge. Its ticket cannot read or change the save.
   badge:()=>me?.token&&!gone?ask({do:'zime',token:me.token}).then(a=>a.ticket).catch(()=>undefined):undefined,
   get email(){return me?.email||''},get expired(){return !!me&&!me.token},get conflict(){return conflict},get savedAt(){return savedAt}};

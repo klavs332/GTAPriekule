@@ -210,12 +210,13 @@ export function hitchSums(folder,{clock=()=>Date.now()}={}){
 /** Accounts that carry the progress from one device to another (src/account.js). Nobody checks whose the e-mail is and nothing is
  * ever sent to it: it is only the name of the account. The file does not hold it either, just its digest and that of the password.
  * `tries`: how often a minute one address may sign in or up; `fresh`: how many accounts it may open in an hour;
+ * `stats`: the longest statistics of a game that are passed on; `listed`: how many players one answer holds;
  * `wrong`: how many wrong passwords one account takes in ten minutes; `calls`: everything one address asks in a minute. */
-export const ACCOUNT={size:220000,most:5000,devices:10,history:20,password:8,tries:12,fresh:12,wrong:20,calls:240,waiting:20};
+export const ACCOUNT={size:220000,most:5000,devices:10,history:20,password:8,tries:12,fresh:12,wrong:20,calls:240,waiting:20,stats:8000,listed:300};
 export const cleanEmail=s=>{const t=typeof s==='string'?s.normalize('NFC').trim().toLowerCase():'';return t.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)?t:null};
 const digest=s=>createHash('sha256').update(s).digest('hex');
 const same=(a,b)=>{const x=Buffer.from(a,'hex'),y=Buffer.from(b,'hex');return x.length===y.length&&timingSafeEqual(x,y)};
-// Cosmetic only. Match the same account keys as the save files; never publish email addresses.
+// The marks by the names, and whoever has one may read the statistics of all accounts (`do:'statistika'`). Match the same account keys as the save files; never publish email addresses.
 // What the pages get is the value: `true` is the golden DEV, 'cm' the green CM (src/name-badge.js). One account has one mark.
 const developers=["7d4bc54088a09817ea59688b398a5e0295fb4dd4e0ac5c129a19a40657ee5404","63b8e56bb21efcb67e2b7f51a831b61312d856a8e885c664c79ce6b477f0e75f","69658e741f29433f830cf63f0b2049a314f7b835320db9c762ebaf5b9b74f16c"];
 const managers=["22431843984a651fbf5a41ba5c2f3f3c2f6ce48e35e958d61acdc25e66863446"];
@@ -244,7 +245,24 @@ export function accounts(folder,badges=badged,riders=scooterRiders,physics=tuner
   const fileOf=key=>path.join(dir,key+'.json');
   /** Null when there is no such account. A file that cannot be read is an error, not a free place. */
   const load=key=>{try{return JSON.parse(fs.readFileSync(fileOf(key),'utf8'))}catch(e){if(e.code==='ENOENT')return null;throw e}};
-  const store=(key,a)=>{const f=fileOf(key);fs.writeFileSync(f+'.jauns',JSON.stringify(a),{mode:0o600});fs.renameSync(f+'.jauns',f)};
+  const store=(key,a)=>{const f=fileOf(key);fs.writeFileSync(f+'.jauns',JSON.stringify(a),{mode:0o600});fs.renameSync(f+'.jauns',f);if(gathering)sums.set(key,played(a))};
+  // What DEV and CM see of every account: {name,at,games:[{slot,beaten,caps,stats}]}. Neither the key nor anything else of the save. It is read
+  // from the files once, when somebody first asks, one after another so that the game does not wait, and kept up by store().
+  const sums=new Map();let gathering=null;
+  function played({data={},at=0}){
+    const games=[];
+    for(const slot of [1,2,3])try{
+      const c=JSON.parse(data[(slot>1?'s'+slot+'.':'')+'karjera']||'null'),stats=c?.stats;
+      if(stats&&typeof stats==='object'&&JSON.stringify(stats).length<=ACCOUNT.stats)games.push({slot,beaten:Number.isInteger(c.beaten)?c.beaten:0,caps:Array.isArray(c.korki)?c.korki.length:0,stats});
+    }catch{}
+    return {name:cleanName(data.name),at,games};
+  }
+  async function gather(){
+    for(const f of await fs.promises.readdir(dir)){
+      const key=/^([0-9a-f]{64})\.json$/.exec(f)?.[1];if(!key||sums.has(key))continue;
+      try{const a=JSON.parse(await fs.promises.readFile(path.join(dir,f),'utf8'));if(!sums.has(key))sums.set(key,played(a))}catch{}
+    }
+  }
   /** One at a time: each takes 16 MB and a while. Null when too many wait already. */
   function hashed(password,salt){
     if(waiting>=ACCOUNT.waiting)return null;
@@ -288,6 +306,12 @@ export function accounts(folder,badges=badged,riders=scooterRiders,physics=tuner
       const [,key,secret]=/^([0-9a-f]{64})\.([0-9a-f]{64})$/.exec(typeof m.token==='string'?m.token:'')||[];
       const a=key&&load(key),own=a&&digest(secret);
       if(!a||!a.tokens.some(t=>same(t,own)))return [401,{}];
+      if(m.do==='statistika'){
+        if(!badges.has(key))return [403,{}];
+        gathering??=gather().catch(e=>{gathering=null;throw e});await gathering;
+        const q=typeof m.q==='string'?m.q.trim().toLowerCase().slice(0,16):'',all=[...sums.values()].filter(p=>p.games.length),found=all.filter(p=>p.name.toLowerCase().includes(q)).sort((a,b)=>b.at-a.at);
+        return [200,{all:all.length,found:found.length,players:found.slice(0,ACCOUNT.listed)}];
+      }
       if(m.do==='vespa')return [200,{allowed:riders.has(key)}];
       if(m.do==='fizika')return [200,{allowed:physics.has(key)}];
       if(m.do==='zime'){
