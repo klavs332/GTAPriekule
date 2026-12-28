@@ -10,6 +10,21 @@ export function toStreet(b){
  b.stacks=b.stacks?.map(([x,...rest])=>[x+d,...rest]);
 }
 
+// Their street walls. The paving of the footway runs right up to them, without a strip of grass.
+const WALLS=[[[-216.69,-314.75],[-209.07,-362.16]],[[-209.07,-362.16],[-207.38,-377.82]],[[-205.52,-391.78],[-204.25,-401.52]]],EASE=1.2;
+/** How wide the footway is at `a` on its kerb, where [nx,nz] points away from the street: `width`, or as far as the wall. */
+export function upToWall([x,z],nx,nz,width){
+ if(x<-222||x>-196||z<-406||z>-310)return width;
+ let wide=width;
+ for(const [[a,b],[c,d]] of WALLS){
+  const ux=c-a,uz=d-b,det=nx*uz-nz*ux;if(Math.abs(det)<1e-6)continue;
+  const far=((a-x)*uz-(b-z)*ux)/det,t=((a-x)*nz-(b-z)*nx)/det,past=Math.max(0,-t,t-1)*Math.hypot(ux,uz);
+  // A little into the wall, and back to the ordinary width past its corner.
+  if(far>width&&far<width+2&&past<EASE)wide=Math.max(wide,width+(far+.04-width)*(1-past/EASE));
+ }
+ return wide;
+}
+
 /** The middle of the concrete wall: from the corner of the north building to the bend of the footway at Miera iela. */
 export const slabWall=[[-204.2,-401.7],[-201.38,-439.7]];
 

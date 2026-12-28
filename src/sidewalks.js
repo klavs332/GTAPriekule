@@ -13,6 +13,7 @@ import {cornerAt} from './corners.js';
 import {shouldered} from './road-wear.js';
 import {gravelAt} from './neighbourhoods.js';
 import {lay,strip,WALK} from './soil.js';
+import {upToWall} from './aizputes-7.js';
 
 const street=r=>!!r.name&&r.w>=4.5&&!r.circle&&!r.dirt;
 const distance=([x,z],[u,v])=>Math.hypot(u-x,v-z);
@@ -70,9 +71,8 @@ function section([x,z],dx,dz,half){
   const t=clamp((gap-1.68)/.34,0,1);
   const verge=t*t*(3-2*t);
   const inset=offset+(half-offset)*verge;
-  const width=Math.max(1.5,inset+half);
   const at=d=>[x+nx*(d-inset),z+nz*(d-inset)];
-  const a=at(0),b=at(width),mid=at(width/2);
+  const a=at(0),width=upToWall(a,nx,nz,Math.max(1.5,inset+half)),b=at(width),mid=at(width/2);
   // Keep the entire section clear of intersecting streets and driveways.
   if(lotAt(...mid,.9))return;
   // Past the point where a corner begins its own curved footway takes over.
