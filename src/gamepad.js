@@ -36,7 +36,8 @@ export function labels(id=''){
 
 const usual=new Map(padActions.map(a=>[a.id,a.keys]));
 /** `list` returns what navigator.getGamepads() does, `keys` the buttons of an action, see pad-binds.js. */
-export function gamepad(list=()=>navigator.getGamepads?.()||[],keys=id=>usual.get(id)){
+export function gamepad(list=()=>navigator.getGamepads?.()||[],keys=id=>usual.get(id),surface=null){
+ let touch=null;
  let index=-1,pad=null,down=new Set(),muted=new Set(),active=false,strange=false,met='',shaken=0,beat=0;
  const held=p=>new Set(names.filter(n=>{const b=p.buttons[buttons[n]];return b&&(b.pressed||b.value>.5)}));
  /** How far the buttons of an action are pressed. A trigger held since a panel goes on, any other button waits. */
@@ -44,20 +45,22 @@ export function gamepad(list=()=>navigator.getGamepads?.()||[],keys=id=>usual.ge
  const moved=p=>held(p).size>0||p.axes.slice(0,4).some((x,i)=>Math.abs(x)>(i<2?.4:.2))||trigger(p.buttons[6])>.1||trigger(p.buttons[7])>.1;
  return {
   /** The pad was the last thing the player touched. */
-  get active(){return active},
+  get touch(){return touch},
+  get active(){return active||!!touch},
   get id(){return pad?.id||''},
   /** Another way of playing took over: a key, the mouse or the screen. */
   rest(){active=false},
   /** Buttons held now do nothing until they are let go, so a choice in a menu is not also the handbrake. */
   release(){muted=new Set(down)},
   /** The game is not in front: let go of everything, the browser no longer renews what the pad says. */
-  sleep(){pad=null;index=-1;down=new Set();muted=new Set()},
+  sleep(){surface?.reset();touch=null;pad=null;index=-1;down=new Set();muted=new Set()},
   /**
    * The start page can accept the button that first reveals a pad. On the road it must be released first.
    * One look at the pad. Returns {pressed: names pressed since the last look, found, lost, strange}.
    * `lost`: the pad in use disappeared. `strange`: a pad the browser cannot name the buttons of.
    */
   poll(acceptFirst=false){
+   touch=surface?.poll();
    const out={pressed:new Set(),found:false,lost:false,strange:false};
    let all=[];try{all=[...list()].filter(p=>p&&p.connected!==false)}catch{}
    const known=all.filter(p=>p.mapping==='standard');
@@ -73,7 +76,7 @@ export function gamepad(list=()=>navigator.getGamepads?.()||[],keys=id=>usual.ge
    pad=now;
    for(const n of next)if(!down.has(n))out.pressed.add(n);
    for(const n of muted)if(!next.has(n))muted.delete(n);
-   down=next;if(moved(now))active=true;
+   down=next;if(touch||moved(now))active=true;
    return out;
   },
   /** Direction for the menus: 'up', 'down', 'left', 'right' or ''. */
