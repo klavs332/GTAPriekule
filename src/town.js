@@ -64,8 +64,8 @@ export const streetLengths=streets.metres;
 town.lowPlants={...lowPlants,rows:lowPlants.rows.filter(([x,z,u,v])=>!lotAt(x,z,1)&&!lotAt(u,v,1)&&!lotAt((x+u)/2,(z+v)/2,1))};
 // The survey includes the crowns above the low, clipped hedge at No. 7.
 // Keep its measured line, clear the view of the windows above the hedge.
-// The hedge beside Aizputes iela 7 ends at the corner of the factory.
-town.lowPlants.rows=town.lowPlants.rows.map(row=>row[0]===-206.7&&row[1]===-383.24?[-206.7,-383.24,-207.25,-379.23,...row.slice(4)]:row);
+// A wire fence stands between the two buildings of Aizputes iela 7 instead of the hedge, see aizputes-7.js.
+town.lowPlants.rows=town.lowPlants.rows.filter(([x,z])=>!(x===-206.7&&z===-383.24));
 town.lowPlants.rows=town.lowPlants.rows.map(([x,z,u,v,h,r,...rest])=>
   x>=-47&&x<=-6&&z>=-375&&z<=-364?[x,z,u,v,1.09,.49,...rest]:[x,z,u,v,h,r,...rest]);
 // A continuous dark panel fence, previously inferred to be a hedge.
@@ -119,7 +119,7 @@ const ponds=town.zones.filter(([k])=>k==='water').map(([,p])=>p);
 const fences=streetYards.fences.filter(([id,p])=>id!==659613553||p[0][0]!==-133.38);
 town.streetYards={...streetYards,fences:fences.concat(gardenRuns),
  shrubs:streetYards.shrubs.filter(p=>!factoryBed(p)&&!inside(...p.slice(0,2),loadingYard)&&!inside(...p.slice(0,2),turningYard)).map(gardenShrub).concat(parkBeds,frontBeds)
- .filter(([x,z])=>!lotAt(x,z,1)&&!ponds.some(p=>inside(x,z,p)))};
+ .filter(([x,z])=>!(x===-206.25&&z===-387.75)&&!lotAt(x,z,1)&&!ponds.some(p=>inside(x,z,p)))};
 // Low growth along the ditch behind Kings, with gaps at the parking area.
 for(const [u,v,n,du,dv] of [[-2,21,14,1.45,.09],[23,-21,14,.25,1.42],[22,-33,9,1.33,-.14]]){
  for(let i=0;i<n;i++)town.streetYards.shrubs.push([...spot(kings,u+du*i,v+dv*i),2.6+.54*Math.sin(i*4),1.75]);

@@ -88,7 +88,7 @@ Abu ielu apkaimē no LĢIA ortofoto un OSM modelēti 24 celiņi un piebrauktuves
 
 Lai atkārtotu šo datu sagatavošanu no vietējās ortofoto, kadastra un zemās veģetācijas datu krātuves, secīgi palaid `python -B tools/front_paths.py`, `python -B tools/street_canopy.py` un `python -B tools/street_yards.py`. Deviņu ēku foto avoti ir failos `data/corridor_photos.json` un `data/extra_corridor_photos.json`. Papildu aprēķiniem no lokālās datu krātuves izmanto `tools/corridor_missing.py`, `tools/corridor_roofs.py`, `tools/corridor_dormers.py` un `tools/corridor_porches.py`. Adrešu sarakstu un galeriju atjauno ar `node tools/corridors.mjs` un `node tools/houses.mjs`. Attēlus ģenerē `node tools/view.mjs` izveidotais `.work/view.html` skatā `?facades&from=0&to=25`, `?facades&from=25&to=58` un `?streets`. Pēc datu maiņas palaid `npm run build`, `node tools/audit.mjs` un `npm test`.
 
-Aizputes ielas 7 abi korpusi kartē stāv 3 līdz 7 m par tālu no ielas. `src/aizputes-7.js` tos pārbīda līdz ietvei kā 2024. gada ielas skatā (kopā ar sadursmju kontūru un skursteņiem), pārceļ laternu pāri ielai un no ziemeļu korpusa līdz Miera ielai uzliek cietu betona plātņu sienu.
+Aizputes ielas 7 abi korpusi kartē stāv 3 līdz 7 m par tālu no ielas. `src/aizputes-7.js` tos pārbīda līdz ietvei kā 2024. gada ielas skatā (kopā ar sadursmju kontūru un skursteņiem), pārceļ laternu pāri ielai un no ziemeļu korpusa līdz Miera ielai uzliek cietu betona plātņu sienu. Starp korpusiem ir drāšu žogs, ko auto var izgāzt (`rails(...,'wire')` failā `src/props.js`).
 
 ## Ielu attālumi
 

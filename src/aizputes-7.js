@@ -13,6 +13,9 @@ export function toStreet(b){
 /** The middle of the concrete wall: from the corner of the north building to the bend of the footway at Miera iela. */
 export const slabWall=[[-204.2,-401.7],[-201.38,-439.7]];
 
+/** The wire fence between the two buildings. Its panels fall over when a car drives into them. */
+export const wireFence=[[-207.32,-378],[-205.62,-391.6]];
+
 /** The lamp that stood in front of the factory: across the street, on the lawn behind the other footway. */
 export const lampAcross=[-198.95,-331.75];
 export const beforeFactory=(x,z)=>x<-206&&x>-220&&z>-379&&z<-312;

@@ -322,7 +322,7 @@ test('Surveyed plant rows have finite dimensions and physical collision panels',
   }
 });
 test('Street survey joins, canopy widths, factory screen and arched stores',()=>{
-  assert.equal(town.trees.filter(tree=>tree.crown).length,854);
+  assert.equal(town.trees.filter(tree=>tree.crown).length,852);
   for(const tree of town.trees)if(tree.crown){
     const [diameter,bottom]=tree.crown;
     assert.ok(Number.isFinite(diameter+bottom)&&diameter>0&&bottom>=0);
