@@ -254,6 +254,15 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
   now(i){const o=list[i];if(o&&!o.away)build(o)},
   /** After loading: whatever is ready goes to the graphics card. True when nothing is left. */
   finish(){let all=true;for(const m of models.values())if(!there(m,'town')||inside&&!there(m,'hall'))all=false;return all},
+  /**
+   * Before the first drive, for a browser where each new shader stops the picture: two cars with their shaders for the street and for the lamps of the hall.
+   * The next ones need hardly any others, so on the start page, where nobody knows his cars yet, any `some` do. A step is a frame.
+   */
+  *early(some=street.concat(list.filter(o=>o?.away))){
+   for(const o of some.filter(o=>available(o.kind)).slice(0,2))while(!build(o,left()))yield;
+   room();while(opening&&!opening())yield;
+   opening=null;while(!api.finish())yield;
+  },
   /** All that are missing, `true` after a small step and nothing after a finished car. */
   *ahead(){
    const all=index>=0?queue:street.concat(list.filter(o=>o?.away));
