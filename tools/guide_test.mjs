@@ -6,9 +6,9 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
  export * from './guide.js';export {surface,route,points,blocked,spawn,car} from './town.js';export {trials,ligoStart,edges} from './ligo.js';export {routes} from './routes.js';export {race} from './rivals.js';
- export {roadHeight} from './height.js';export {Scene} from 'three';export {specs} from './specs.js'`},
+ export {roadHeight} from './height.js';export {Scene} from 'three';export {specs} from './specs.js';export {onDam} from './dambja-dam.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {stops,beats,spacing,bends,boards,nextBend,paces,specs,guide,ribbon,racePath,raceCourse,trialCourse,progress,reach,surface,route,points,blocked,spawn,car,trials,ligoStart,edges,routes,race,roadHeight,Scene}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {stops,beats,spacing,bends,boards,nextBend,paces,specs,guide,ribbon,racePath,raceCourse,trialCourse,progress,reach,surface,route,points,blocked,spawn,car,trials,ligoStart,edges,routes,race,roadHeight,Scene,onDam}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const all=[...Object.values(routes).map(r=>[r.id,racePath(r)]),['ligo',trialCourse(route,points,1).path],
  ...trials.map(t=>[t.key,trialCourse(t.path,t.marks,1).path])];
 
@@ -54,7 +54,7 @@ test('The arrows lie on the road, just above the ground, on every course',()=>{
    const p=[0,1,2].map(k=>index[i+k]*3);
    for(const w of [[.5,.5,0],[0,.5,.5],[.5,0,.5],[1/3,1/3,1/3]]){
     const [x,y,z]=[0,1,2].map(a=>w.reduce((s,v,k)=>s+v*pos[p[k]+a],0)),gap=y-ground(x,z);
-    assert.ok(gap>.005&&gap<.115,id+' '+gap.toFixed(3)+' m above the ground');
+    assert.ok(gap>.005&&gap<(onDam(x,z)?.12:.10),id+' '+gap.toFixed(3)+' m above the ground');
    }
   }
  }
