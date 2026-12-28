@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.533',date:'28.12.2026.',title:'Pretinieki uz grants brauc pēc sava auto piedziņas',changes:[
+  ['Pretinieki uz grants',
+   'Pretinieki uz grants bremzē vēlāk un šauros ceļos brauc ātrāk',
+   'Katrs brauc pēc sava auto piedziņas: pilnpiedziņa uz grants ir visbīstamākā, pakaļpiedziņa bremzē agrāk',
+   'Papildu jaudas vai saķeres viņiem nav']
+ ]},
  {version:'0.532',date:'28.12.2026.',title:'Precīzāki kontrolpunkti Ērika un Andas trasēs',changes:[
   ['Precīzāki kontrolpunkti',
    'Ērika trasēs Dzirnavu aplis, Komandantstunda, “Melns un balts” un “Plati un šauri” un Andas trasē “Cauri centram” kontrolpunkti ir salikti no jauna un ceļu rāda precīzāk']
