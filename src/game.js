@@ -45,7 +45,7 @@ import {ffb} from './ffb.js';
 import {feel} from './feel.js';
 import {gearbox} from './gearbox.js';
 import {grade,PACE} from './drag.js';
-import {roadSpecs as specs,tachometer} from './specs.js';
+import {roadSpecs as specs,tachometer,privateVehicles} from './specs.js';
 import {padMenu} from './pad-menu.js';
 import {actions,keyBinds} from './key-binds.js';
 import {typed} from './cheat.js';
@@ -976,14 +976,15 @@ async function run(){
    }
  }
  // This loan never changes the saved car, the garage or the public #auto links.
- async function scooter(){
-  if(!roaming()||occupied()||nameless||sinking(car))return 'Vespa pieejama brīvajā braukšanā.';
+ async function privateDrive(requested){
+  if(!roaming()||occupied()||nameless||sinking(car))return 'Šī izvēle pieejama brīvajā braukšanā.';
   if(Math.abs(car.speed)>.5)return 'Vispirms apstājies.';
-  const id=car.kind==='vespa'?(mode.life.has(read('car'))?read('car'):mode.life.cars[0]):'vespa';
+  if(requested&&!Object.hasOwn(privateVehicles,requested))return;
+  const id=requested||(mode.life.has(read('car'))?read('car'):mode.life.cars[0]);
   try{await loadCar(id)}catch{return 'Neizdevās ielādēt modeli.'}
-  if(id==='vespa'&&!await konts.scooter())return 'Neizdevās apstiprināt piekļuvi.';
+  if(requested&&!await konts.privateDrive())return 'Neizdevās apstiprināt piekļuvi.';
   if(paused!=='account'||!roaming()||occupied())return;
-  driveVehicle(id);panel('');notify(id==='vespa'?'Vespa · brīvā braukšana':'Atkal savā auto');
+  driveVehicle(id);panel('');notify(requested?privateVehicles[id]+' · brīvā braukšana':'Atkal savā auto');
  }
  // The world is built for one season. Reload and carry on from the same spot.
  function season(snow,morning=false,rain=false){
@@ -1052,7 +1053,7 @@ async function run(){
    describe(id){const {name,detail}=garage.find(g=>g.id===id);return {name,facts:detail}},tip:id=>guide.tip(id),ended:()=>guide.first()});
  const occupied=()=>loading||story.active||film.active||race||mode.racing||mode.trying||mode.testing||mode.scene||mode.chasing||mode.choosing||mode.parked;
  // The physics panel of one account, see fizika.js.
- const lab=physics({car,free:()=>roaming()&&!mode.chasing&&!mode.group,ground:()=>surface().type,snow:winter,name:id=>garage.find(g=>g.id===id)?.name||'Vespa',wheel:()=>rig.on,read,save,notify,hud:$('hud')});
+ const lab=physics({car,free:()=>roaming()&&!mode.chasing&&!mode.group,ground:()=>surface().type,snow:winter,name:id=>garage.find(g=>g.id===id)?.name||privateVehicles[id],wheel:()=>rig.on,read,save,notify,hud:$('hud')});
  // Marta, who shows a new player round. She is silent while anything else goes on.
  let views=0;
  const guide=tourMode({map,steer:()=>ways.find(w=>w.id===steer.way)?.sign,sound,read,save,notify,metres,story:()=>story,button:n=>{const a=padActions.find(a=>a.keys[0]===n);return a?padBinds.label(a.id):labels(pad.id)[n]},key:letter=>binds.label(actions.find(a=>a.keys[0]==='Key'+letter).id),lead:id=>mode.lead(id),reveal:e=>mode.reveal(e),
@@ -1092,10 +1093,9 @@ async function run(){
  $('openTeam').onclick=()=>panel('team');
  $('storyGo').onclick=()=>mode.toggle();
  flushCareer=()=>mode.life.flush();
- accountPanel=accountMenu({konts,notify,scooter,close:()=>panel(nameless?'named':'')});
+ accountPanel=accountMenu({konts,notify,privateDrive,close:()=>panel(nameless?'named':'')});
  $('goAccount').onclick=$('nameAccount').onclick=()=>{
-  $('scooterRide').textContent=car.kind==='vespa'?'Atgriezties savā auto':'Braukt ar Vespa';
-  panel('account');accountPanel.open()
+  panel('account');accountPanel.open(privateVehicles[car.kind]?car.kind:'')
  };
  $('goSaves').onclick=()=>{showSaves();panel('saves')};
  // Playing together. The address of the page doubles as the invitation.
@@ -1119,7 +1119,7 @@ async function run(){
      invited=info.room;$('roomName').textContent=info.room;$('roomTitle').textContent=info.title||'Istaba';
      $('players').replaceChildren(...list.map(p=>{
        const li=document.createElement('li'),b=playerName(p.name,p.badge);
-       li.append(b,' · '+(p.kind==='vespa'?'Vespa':garage.find(g=>g.id===p.kind)?.name)+(p.id===info.me?' · tu':'')+(p.id===info.host?' · saimnieks':'')+(p.done?' · misijas '+missions.filter((m,i)=>p.done>>i&1).length+'/'+missions.length:'')+(DOING[p.doing]?' · '+DOING[p.doing].text:''));
+       li.append(b,' · '+(privateVehicles[p.kind]||garage.find(g=>g.id===p.kind)?.name)+(p.id===info.me?' · tu':'')+(p.id===info.host?' · saimnieks':'')+(p.done?' · misijas '+missions.filter((m,i)=>p.done>>i&1).length+'/'+missions.length:'')+(DOING[p.doing]?' · '+DOING[p.doing].text:''));
        return li;
      }));
      const url=new URL(location.href);url.searchParams.set('istaba',info.room);url.hash='';history.replaceState(null,'',url);

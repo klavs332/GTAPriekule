@@ -624,7 +624,7 @@ test('Every page sees the golden and the green mark that the server gave, and no
   }finally{for(const w of socks)w.close();await s.stop()}
 });
 
-test('Private Vespa follows the authenticated account on join and vehicle change',async t=>{
+test('Private vehicle access follows the authenticated account on join and vehicle change',async t=>{
  const email='ride@example.org',second='also@example.org',third='other@example.org';
  const key=mail=>createHash('sha256').update(mail).digest('hex');
  const riders=new Set([key(email),key(second)]),badges=new Map([[key(second),true],[key(third),true]]);
@@ -638,23 +638,24 @@ test('Private Vespa follows the authenticated account on join and vehicle change
  };
  const sign=email=>ask({do:'jauns',email,password:'example-pass',mark:'aaaaaaaa',data:{}});
  const {token}=await sign(email.toUpperCase()),extra=await sign(second),other=await sign(third);
- for(const a of [token,extra.token])assert.equal((await ask({do:'vespa',token:a})).allowed,true);
- assert.equal((await ask({do:'vespa',token:other.token})).allowed,false);
+ for(const a of [token,extra.token])assert.equal((await ask({do:'privatie',token:a})).allowed,true);
+ assert.equal((await ask({do:'privatie',token:other.token})).allowed,false);
  const {ticket}=await ask({do:'zime',token});
- const join=async (ticket,badge=false)=>{
-  const p=player({name:'Tests',room:'RIDE',kind:'vespa',ticket},origin,at);
+ const join=async (ticket,badge=false,kind='vespa')=>{
+  const p=player({name:'Tests',room:'RIDE',kind,ticket},origin,at);
   const hi=await p.get(is('hi')),self=hi.players.find(q=>q[0]===hi.id);
   assert.equal(!!self[5],badge);return {p,id:hi.id,kind:self[2]};
  };
  const rider=await join(ticket);assert.equal(rider.kind,'vespa');
  const guest=await join(ticket);assert.equal(guest.kind,'bmw','ticket is single use');
- const also=await join((await ask({do:'zime',token:extra.token})).ticket,true);
- assert.equal(also.kind,'vespa');
- const otherPlayer=await join((await ask({do:'zime',token:other.token})).ticket,true);
+ const also=await join((await ask({do:'zime',token:extra.token})).ticket,true,'fabia');
+ assert.equal(also.kind,'fabia');
+ const otherPlayer=await join((await ask({do:'zime',token:other.token})).ticket,true,'fabia');
  assert.equal(otherPlayer.kind,'bmw');
- guest.p.send({t:'car',kind:'vespa'});guest.p.send({t:'car',kind:'golf'});
+ for(const kind of ['vespa','fabia'])guest.p.send({t:'car',kind});
+ guest.p.send({t:'car',kind:'golf'});
  assert.equal((await rider.p.get(is('k'))).kind,'golf');
- for(const kind of ['bmw','vespa']){
+ for(const kind of ['bmw','vespa','fabia']){
   rider.p.send({t:'car',kind});assert.equal((await guest.p.get(m=>m.t==='k'&&m.id===rider.id)).kind,kind);
  }
  await ask({do:'iziet',token});
