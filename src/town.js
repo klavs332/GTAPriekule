@@ -195,8 +195,8 @@ town.roads.push({i:-2,k:'service',w:3.7,name:'',ref:'',circle:false,dirt:false,b
  });
  town.roads.push({...r,i:-6,k:'track',w,dirt:true,p:[...lane,[417.53,-440.69],yardGate]});r.p=[yardGate,...r.p.slice(r.p.findIndex(p=>p[0]===421.36)+1)];
 }
-// Two cars can pass on the gravel tracks between the end of Baznīcas iela and the rails, see road-width.js. The bit of asphalt before them is a little wider too.
-for(const r of town.roads)if([1424860113,1424860123,1424860125,1424860126,1424860127].includes(r.i))r.wide=5;else if(r.i===-4)r.wide=4.4;
+// Two cars can pass on the gravel tracks between the end of Baznīcas iela and the rails and in Pumpura iela with its loop, see road-width.js. The bit of asphalt before them is a little wider too.
+for(const r of town.roads)if([1424860113,1424860123,1424860125,1424860126,1424860127,1307192034,1424860117,1424860119].includes(r.i))r.wide=5;else if(r.i===-4)r.wide=4.4;
 { // The old Bunka road is gravel only up to the way from the roundabout: the last 17 m to Liepājas iela are asphalt,
  // or no race could come into the town here.
  const r=town.roads.find(r=>r.i===115791626&&r.p.some(p=>p[0]===-1032.79)),k=r.p.findIndex(p=>p[0]===-1032.79);
