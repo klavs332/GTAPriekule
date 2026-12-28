@@ -29,7 +29,7 @@ const bundle=await build({
     export {reeds} from './reeds.js';
     export {roadDetails,drainSites} from './road-details.js';
     export {crossings,roadMarkings,roadStripes} from './road-markings.js';
-    export {roadWear} from './road-wear.js';
+    export {roadWear,slimMarks} from './road-wear.js';
     export {paved,pavedAt} from './paving.js';
     export {cornerAt} from './corners.js';
     export {roadHeight} from './height.js';
@@ -75,7 +75,7 @@ const {
   paved, pavedAt, town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell, architecture, nearbyBuildings,
   baysOf,lotFences,ligoEdges,stance,dimensions,lampPlaces,placed,registerFences,frontages,sites,shops,blocks,designs,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
   island,islandGarden,roadHeight,gateKerbs,arms,onJunction,aggregate,chippings,slopes,terrainShadow,
-  sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
+  sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,slimMarks,
   streetLengths,props,stopNames,verges,vegetation,raceRings,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,showImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
   nightSky,kits,kitsOf,kitOf,specs,move,routes,routeOf,race,races,rivals,bump,warning,racingLine,pushOf,PROUD,rivalPilot,tow,TOW,styles,styleOf,levels,contest,score,nearness,cruise,chain,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,nearby,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,roadRows,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth,gps
@@ -653,6 +653,12 @@ test('Wear follows the same wheel paths on both sides of a tile boundary',()=>{
   const wear=roadWear([r]),tracks=wear.marks.filter(m=>m.tracks);
   assert.equal(tracks.length,4);
   assert.deepEqual(wear,roadWear([r]));
+  // ground.js keeps the corners as plain numbers. They come back as they were, to a tenth of a millimetre.
+  const slim=slimMarks(roadWear([r]).marks);
+  for(const [i,m] of slim.entries()){
+    const {p,...rest}=wear.marks[i];assert.deepEqual({...m},rest);assert.equal(m.p.length,p.length);
+    m.p.forEach(([x,z],k)=>assert.ok(Math.abs(x-p[k][0])<1e-4&&Math.abs(z-p[k][1])<1e-4));
+  }
   assert.ok(tracks.every(m=>m.p[0][1]<160&&m.p.at(-1)[1]>160&&m.p.every(([x])=>Math.abs(x)<r.w/2)));
   assert.ok(roadWear([{...r,dirt:true}]).marks.every(m=>m.edge||m.tracks&&m.dirt));
   assert.deepEqual(roadWear([{...r,circle:true}]),{marks:[],seams:[]});
@@ -699,13 +705,15 @@ test('Both pictures of a new race are sent in strips before the ring is visible'
   assert.ok(stage.children.some(m=>m.visible&&m.name==='Priekule · sacīkstes gaisma'));
   assert.equal(uploads.length,0);
 });
+/** Where a tree stands: a list of numbers until something hits it, see grove() in trees.js. */
+const treeStands=tree=>tree.matrix?tree.matrix.elements.slice():Array.from(tree.packed.subarray(tree.at,tree.at+16));
 test('Park trees at the gate have finite branch normals and stay attached to their trunks',()=>{
   updateTrees(island.x,island.z);
   const grove=trunks.filter(o=>o.tree.type>=12&&Math.hypot(o.tree.x+307,o.tree.z-77)<63);
   assert.ok(grove.length>10&&new Set(grove.map(o=>o.tree.type)).size===3);
   for(const tree of grove.map(o=>o.tree)){
-    assert.equal(tree.matrix.elements[12],tree.x);
-    assert.equal(tree.matrix.elements[14],tree.z);
+    assert.equal(treeStands(tree)[12],Math.fround(tree.x));
+    assert.equal(treeStands(tree)[14],Math.fround(tree.z));
     assert.ok(tree.drawn.length&&tree.drawn.every((m,i)=>i%2||m.visible)); // mesh, index, mesh, index
   }
   for(const m of new Set(grove.flatMap(o=>o.tree.drawn.filter((m,i)=>i%2===0)))){
@@ -895,7 +903,7 @@ test('The streak origin follows the projected road direction, independent of cam
 
 test('Every car in the garage is a finite, light enough model that turns its wheels',t=>{
   assert.equal(winter,false);
-  assert.deepEqual(garage.map(g=>g.id),['bmw','golf','golf3','golf3t','bora','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63','xc60','e91','e46t','cls500','gc8','gsx','c5','civic','t5']);
+  assert.deepEqual(garage.map(g=>g.id),['bmw','golf','zigulis','twingo','golf3','golf3t','bora','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63','xc60','e91','e46t','cls500','gc8','gsx','c5','civic','t5']);
   for(const [id,model] of fleet){
     let triangles=0,meshes=0;
     model.group.updateMatrixWorld(true);
@@ -913,7 +921,7 @@ test('Every car in the garage is a finite, light enough model that turns its whe
       model.group.traverseVisible(o=>{if(o.geometry)exterior+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3});
       assert.equal(exterior,approved+2,id+' body and shadow');
       assert.ok(triangles-exterior<50000,id+' dashboard');
-    }else if(id==='e46t'||id==='bora'||id==='s4'||id==='audi80'||id==='passat'||id==='b6'||id==='a4'||id==='tt'||id==='superb'||id==='e36'||id==='e39'||id==='e90'||id==='m4'||id==='g63'||id==='golf3'||id==='golf3t'||id==='c5'){
+    }else if(id==='e46t'||id==='bora'||id==='s4'||id==='audi80'||id==='passat'||id==='b6'||id==='a4'||id==='tt'||id==='superb'||id==='e36'||id==='e39'||id==='e90'||id==='m4'||id==='g63'||id==='zigulis'||id==='twingo'||id==='golf3'||id==='golf3t'||id==='c5'){
       // The saloon's model with a longer tail, and the detailed Bora: judged by what is drawn at once, as above.
       let exterior=0;model.group.traverseVisible(o=>{const g=o.geometry;if(g)exterior+=(g.index?.count??g.attributes.position.count)/3});
       assert.ok(exterior>3000&&exterior<140000&&triangles-exterior<50000,id+' '+exterior);
@@ -2309,7 +2317,7 @@ test('Slow contact, knockdown, follow-through, reverse, settling and restoration
       };
       const slow=approach(Math.min(1.7,.93*breakSpeed(o)));
       if(!slow||damageCount()||car.speed>=0){reset();continue}
-      const saved=o.tree?.matrix.clone();
+      const saved=o.tree&&treeStands(o.tree);
       const hit=approach(23);
       if(!hit||!o.down||car.speed<=0){reset();continue}
       assert.ok(car.speed<23&&inMotion()&&damageCount()>0);
@@ -2318,9 +2326,9 @@ test('Slow contact, knockdown, follow-through, reverse, settling and restoration
       assert.ok(o.angle>0&&o.angle<1.6);
       if(saved){
         updateTrees(x,z);
-        assert.ok(!saved.equals(o.tree.matrix));
+        assert.notDeepEqual(treeStands(o.tree),saved);
         updateTrees(x+500,z);updateTrees(x,z);
-        assert.ok(!saved.equals(o.tree.matrix));
+        assert.notDeepEqual(treeStands(o.tree),saved);
       }
       advanceImpacts(8);showImpacts();
       assert.ok(!inMotion()&&o.angle>1);
@@ -2328,7 +2336,7 @@ test('Slow contact, knockdown, follow-through, reverse, settling and restoration
       for(let i=0;i<120&&(car.x-x)*ux+(car.z-z)*uz<.15;i++)drive(.01,input,0);
       if((car.x-x)*ux+(car.z-z)*uz<0){reset();continue}
       reset();
-      if(saved){updateTrees(x,z);assert.ok(saved.equals(o.tree.matrix))}
+      if(saved){updateTrees(x,z);assert.deepEqual(treeStands(o.tree),saved)}
       assert.ok(!o.down&&occupied(x,z,.15));
       const reverse=approach(8.7,true);
       if(kind==='sign')assert.ok(reverse>0&&o.down&&car.speed<0);
@@ -2470,7 +2478,7 @@ test('Every car has its lamps on its own body',()=>{
     assert.ok(placed.includes(id),id+' has no place in src/lamp-places.js, measure it with tools/lamp_places.js');
     const size=dimensions[id];
     for(const [name,[w,h,d]] of Object.entries(lampPlaces(id))){
-      assert.ok(w>.45&&w<.9&&h>.5&&h<1.3&&d>1.7&&d<3,id+' '+name);
+      assert.ok(w>.42&&w<.9&&h>.5&&h<1.3&&d>1.45&&d<3,id+' '+name);
       if(size)assert.ok(w<size.half&&d<(name==='head'?size.front:size.rear),id+' '+name+' is outside the car');
     }
   }
@@ -2561,7 +2569,7 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
     const site=yard.sites.find(x=>x.shop===s),n=site.sale.length;
     assert.equal(site.wait.length+site.autos.length,n);
     if(s.id==='turbo')assert.deepEqual(site.wait.map(({kind})=>kind),['bmw','bmw']);
-    else {assert.equal(n,baysOf(s).length);assert.ok(n===(s.id==='placis3'?8:s.id==='placis2'?8:7))}
+    else {assert.equal(n,baysOf(s).length);assert.equal(n,8)}
     if(s.id==='placis3')assert.ok(blocked(...spot(s,4.15,8.4),.9),'the sixth bay is occupied');
     globalThis.document={createElement:()=>({getContext:()=>context})}; // the police car draws its own stickers
     try{
@@ -2951,7 +2959,7 @@ test('A drift contest pays for sliding along the track, more beside a wall, and 
   r=go('eriks2',{seconds:5,hit:t=>t>4.99?5:0});assert.ok(r.run.points<50);assert.equal(r.pending,0);r=go('eriks2',{seconds:5,hit:t=>t>4.9?1:0});assert.ok(r.run.points>300);
   r=contest({id:'eriks2',snow:true,player:far()});assert.equal(r.field.length,2);assert.equal(r.place,2);
   const [x,z]=r.back();assert.ok(onAirfield(x,z)&&gapAt(r.route.walls,x,z)>3);
-  for(const k of ['gc8','gsx','c5','civic','t5','golf3','golf3t','bora','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true])for(const id of ['eduards','eriks','tomass','klavs','janka','madara','rolands','justs','marks','sintija','donats'])assert.ok(score(id,k,snow)>=100,id+' '+k);
+  for(const k of ['zigulis','twingo','gc8','gsx','c5','civic','t5','golf3','golf3t','bora','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true])for(const id of ['eduards','eriks','tomass','klavs','janka','madara','rolands','justs','marks','sintija','donats'])assert.ok(score(id,k,snow)>=100,id+' '+k);
 });
 test('Cars slide along the barriers and never get through them',()=>{
   const {walls,track,heading}=trackOf('klavs2');
@@ -2989,7 +2997,7 @@ test('A drift counts in summer too, an ordinary bend does not',()=>{
   }
 });
 test('Turning tightly at walking pace is no drift, in any car',()=>{
-  for(const kind of ['gc8','gsx','c5','civic','t5','golf3','golf3t','bora','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true]){
+  for(const kind of ['zigulis','twingo','gc8','gsx','c5','civic','t5','golf3','golf3t','bora','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true]){
    for(const id of ['eduards2','drifts1','drifts2']){
     const r=contest({id,snow,against:kind}),c={...far(),...r.grid,steer:0,turn:0,spin:0,phys:null,kind,spec:specs[kind]};
     while(r.state!=='done'){if(r.state==='run')drive(.01,{forward:c.speed<4.2,back:false,left:false,right:true,hand:false},0,snow,c);r.step(.01,c)}

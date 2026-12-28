@@ -98,7 +98,7 @@ function stops(){
  lanes=near(24);trunks=near(24);walls=near(24);
  for(const r of town.roads)if(!bridged(r))for(let i=1;i<r.p.length;i++)lanes.add(r.p[i-1],r.p[i],8,{a:r.p[i-1],b:r.p[i],half:r.w/2+(r.w>=2?.75:.3)});
  for(const {p,w} of town.frontPaths)for(let i=1;i<p.length;i++)lanes.add(p[i-1],p[i],8,{a:p[i-1],b:p[i],half:w/2+.3});
- for(const [x,z] of town.trees)trunks.add([x,z],[x,z],4,[x,z]);
+ for(const t of town.trees)trunks.add(t,t,4,t);
  for(const b of town.buildings)walls.add([b.box[0],b.box[1]],[b.box[2],b.box[3]],6,b);
 }
 const apart=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1),u=a[0]+dx*t-x,v=a[1]+dz*t-z;return Math.sqrt(u*u+v*v)};

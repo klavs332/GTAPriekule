@@ -153,11 +153,13 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  /** Sends every picture of these materials to the graphics card, one at a time, and large ones in strips while he drives. Most are only known to the shader: tyres, leaves, the light in a cabin. */
  function*upload(materials){
   const pictures=new Set(materials.flatMap(m=>[m.map,...Object.values(renderer.properties.get(m).uniforms||{}).map(u=>u?.value)]));
-  for(const t of pictures)if(t?.isTexture&&t.image&&t.image.complete!==false&&!t.isRenderTargetTexture&&!t.isDepthTexture)yield* inStrips(t,gentle?PART:Infinity);
+  for(const t of pictures)if(t?.isTexture&&t.image&&t.image.complete!==false&&!t.isRenderTargetTexture&&!t.isDepthTexture)yield* inStrips(t,easy()?PART:Infinity);
  }
  // False behind the loading screen, true once somebody is driving.
- let gentle=false;
- const {all:drawAll,parts:drawParts,meet}=firstDraws({renderer,scene,camera,samples:light||thrifty?0:4}),prepare=basicView?()=>()=>true:shaderWork({renderer,scene,camera,upload,meet,driving:()=>gentle});
+ let gentle=false,hidden=null;
+ /** One piece of work in a frame, except while the loading screen covers the change of his car, see hasten(). */
+ const easy=()=>gentle&&!(change&&hidden?.());
+ const {all:drawAll,parts:drawParts,meet}=firstDraws({renderer,scene,camera,samples:light||thrifty?0:4}),prepare=basicView?()=>()=>true:shaderWork({renderer,scene,camera,upload,meet,driving:easy});
  // Under the lamps of another scene the same car needs other shaders, and a picture of its own to draw first with them.
  if(!basicView)prepare.within=(scene,camera)=>shaderWork({renderer,scene,camera,upload,meet:firstDraws({renderer,scene,camera,samples:light||thrifty?0:4}).meet,driving:()=>gentle});
  const sites=[],excluded=new Set([kings.store,kings.canopy]);
@@ -322,7 +324,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  /** Is the old car still shown? Its place is that of the new one. */
  function changing(){
-  if(!change)return;
+  if(!change)return void(hidden=null);
   const {old,made}=change;
   if(made.ready?.()){old.drop();change=null;scene.add(body);mirrorTime=Infinity;return}
   old.group.position.copy(body.position);old.group.rotation.copy(body.rotation);old.group.visible=body.visible;
@@ -514,7 +516,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(!staged)return;
    ({mode,inspecting,showing,orbit,lift,zoom}=staged.back);staged=null;drag=null;mirrorTime=Infinity;return;
   }
-  if(staged){staged.to=at;return}
+  if(staged&&inspecting){staged.to=at;return} // an acted scene that ends meanwhile gives the camera back to the driver
   const back={mode,inspecting,showing,orbit,lift,zoom};
   // The first of the good angles with nothing in the way, or the one with the most room.
   const room=o=>{const a=car.dir+o;let i=2.7;while(i<8&&!blocked(car.x+Math.sin(a)*i,car.z-Math.cos(a)*i,.25,true))i+=.4;return i};
@@ -1057,5 +1059,5 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   },
   studioCar,beginFrame:prepare.beginFrame,
   /** The cars of a race that may start soon, see peers.js. */
-  caps:tins,expect:company.expect,ahead,finished,get changing(){return !!change},visit:land.visit,warm,shadersAhead,resize,reset,rest,straighten,cycle,lookBack(on){backward=on},inspect,show,stage,turnStage,turnTo,setCar,neon,tryOn,screen(rate){shows=rate},pace,get spent(){return quality.spent},get sharp(){return quality.value},get far(){return farther.value},raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting||wasBehind?Math.PI:0),debug:{renderer,scene,camera,post}};
+  caps:tins,expect:company.expect,ahead,finished,get changing(){return !!change},/** While `covered()`, the car he is changing to gets all of its shaders at once and not one in a frame. */hasten(covered){hidden=covered},visit:land.visit,warm,shadersAhead,resize,reset,rest,straighten,cycle,lookBack(on){backward=on},inspect,show,stage,turnStage,turnTo,setCar,neon,tryOn,screen(rate){shows=rate},pace,get spent(){return quality.spent},get sharp(){return quality.value},get far(){return farther.value},raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting||wasBehind?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

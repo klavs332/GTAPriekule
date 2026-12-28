@@ -14,7 +14,9 @@ import {racers,PAY} from './street-racers.js';
 import {winter} from './season.js';
 import {idle} from './idle.js';
 // The career without any drawing: money, races won, and the state of each car.
-export const FIRST='golf3'; // the car everyone starts with: the pay for the errand in story.js
+// The pay for the errand in story.js is the first car. A new player takes one of these. Whoever began before there was a choice,
+// or comes in past the story, has the Golf 3.
+export const STARTERS=['zigulis','twingo','golf3'],FIRST='golf3';
 export const BUS='t5'; // the van of that errand is only borrowed: it never stands in his garage
 export const TOLD=2; // `story`: 0 the race in the Getz, 1 the load in the van, 2 all told
 export const START=250,DIESEL=fuelPrice,PETROL=petrolPrice,CREDIT=10,REPAIR=3; // euros; per litre; litres; per lost per cent
@@ -28,7 +30,7 @@ export const CHEAT=15000; // euros for the word in cheat.js
 export const DAY=1440; // seconds of driving in one day of the game
 // Per cent of rust for a kilometre, and what each car already has when the player gets it. The ones in `back` cannot be
 // saved: however well they are repaired, after this many seconds of the game they are rotten again, driven or not.
-const RUST={dry:.4,salt:1.2,back:{b6:DAY},first:{b6:100,t5:30,golf:45,golf3t:25,e91:20,e46t:15,e36:10,bora:10,xc60:5,bmw:5,audi80:20,passat:5,e39:15}};
+const RUST={dry:.4,salt:1.2,back:{b6:DAY},first:{zigulis:35,twingo:15,b6:100,t5:30,golf:45,golf3t:25,e91:20,e46t:15,e36:10,bora:10,xc60:5,bmw:5,audi80:20,passat:5,e39:15}};
 /** While the career is being rebuilt every ordinary race is open from the first day. False: `after` counts again. */
 export const ALL_OPEN=true;
 /** Until then a race that used to open later pays no more than this, so that nobody starts with the money of the end. */
@@ -149,7 +151,7 @@ export const collection=[...new Set([FIRST,...ladder.flatMap(e=>[...(e.wins?[e.w
 /** What this car costs new, without anything done to it. */
 export const valueOf=kind=>lotWith(kind)?.cars.find(c=>c.kind===kind&&!c.tuned).price??worth[kind];
 /** Every car of the player's: the first one, the ones won and bought, without those he has `sold`. */
-const garageOf=(beaten,owned,sold=[])=>collection.filter(k=>!sold.includes(k)&&(k===FIRST||owned.includes(k)||ladder.slice(0,beaten).some(e=>e.wins===k)));
+const garageOf=(beaten,owned,sold=[],first=FIRST)=>collection.filter(k=>!sold.includes(k)&&(k===first||owned.includes(k)||ladder.slice(0,beaten).some(e=>e.wins===k)));
 /**
  * The garages of a stored career, each with {kind,nose}: `nose` when the car was driven in forwards. There were
  * six once, and any number of cars. `count` is how many he has now. When there are too many cars, the one he is `driving` keeps its place, then
@@ -225,7 +227,7 @@ const workIn=(t,kind)=>Object.entries({...parts,...tyres}).reduce((sum,[id,{pric
  *  `later` puts off what is stored now and then while he drives, so that no frame waits for it. The first of a new game is stored at once. */
 export function career({saved=null,save=()=>{},driving=null,random=Math.random,later=globalThis.document?idle:work=>work()}={}){
  const old=parse(saved),{beaten,owned,red,anda,ez,klavs,golf,pair}=reached(old);
- const s={version:VERSION,story:storyIn(saved),
+ const s={version:VERSION,story:storyIn(saved),first:STARTERS.includes(old.first)?old.first:FIRST, // the car the story paid with
   money:Math.round(number(old.money,0,1e7,START))+(red?REFUND+(old.classic?.izputejs===true?parts.izputejs.price:0)+(old.classic?.neons===true?NEON:0):0),beaten,owned,
   sold:Array.isArray(old.sold)?collection.filter(k=>old.sold.includes(k)&&!owned.includes(k)):[],
   built:Math.floor(number(old.built,0,ROOM.most-row.count,0)), // garages paid for, beside the four everyone has
@@ -280,7 +282,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
  const van=s.cars[BUS];s.money+=workIn(van,BUS)+(van.krasa?RESPRAY:0);s.cars[BUS]=build(BUS);
  // The garages by the paint shop, four and those he has `built`: only a car that has one can be driven, the others wait outside
  // until another is sold or one more is built. A garage stays with its car while that one is out. What the car is like is in `cars`.
- const every=()=>garageOf(s.beaten,s.owned,s.sold);
+ const every=()=>garageOf(s.beaten,s.owned,s.sold,s.first);
  if(!every().length)s.sold=[];
  s.boxes=parked(old.boxes,every(),driving,row.count+s.built);
  /** A car without a garage takes the first free one. */
@@ -437,12 +439,23 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
    if(i>=0)s.boxes[i]=c.waiting.includes(next)?{kind:next,nose:false}:null;
    house();c.store();return paid;
   },
-  /** Euros to get a sold car back that no lot sells, null for any other. */
-  backFor:kind=>s.sold.includes(kind)&&!lotWith(kind)?valueOf(kind):null,
+  /** Euros to get back a sold car that no lot sells, or the very first one. Null for any other. */
+  backFor:kind=>s.sold.includes(kind)&&(kind===s.first||!lotWith(kind))?valueOf(kind):null,
   /** 'ok', 'none', 'full' or 'money'. */
   buyBack(kind){
    const price=c.backFor(kind);if(price===null)return 'none';if(c.full)return 'full';if(s.money<price)return 'money';
    s.money-=price;own(kind);house();c.store();return 'ok';
+  },
+  /** Is the first car still to be chosen? */
+  get choosing(){return s.story<TOLD},
+  /** Takes one of the STARTERS as the first car, before the story is over. True when it is his. */
+  begin(kind){
+   if(!c.choosing||!STARTERS.includes(kind))return false;
+   const was=s.first;s.first=kind;s.sold=s.sold.filter(k=>k!==kind);
+   const i=was===kind||every().includes(was)?-1:s.boxes.findIndex(b=>b?.kind===was);
+   if(i>=0)s.boxes[i]=null;
+   if(c.boxOf(kind)<0){const free=i>=0?i:s.boxes.indexOf(null);if(free>=0)s.boxes[free]={kind,nose:false}}
+   c.store();return true;
   },
   /** The story has come this far. It never goes back. */
   tell(n){s.story=Math.max(s.story,n);c.store()},

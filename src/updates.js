@@ -5,6 +5,90 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.494',date:'28.12.2026.',title:'Vājā telefonā stāsta auto maiņu atkal sagatavo aiz ielādes ekrāna',changes:[
+  ['Stāsts telefonā',
+   'Ar grafiku “Ātra” spēle vairs nesastingst, kad stāsts iedod citu auto']
+ ]},
+ {version:'0.493',date:'28.12.2026.',title:'Grafikā “Ātra” zeme, koki un mājas zīmējas ātrāk',changes:[
+  ['Ātrāka grafika “Ātra”',
+   'Datorā bez videokartes spēle grafikā “Ātra” iet manāmi gludāk',
+   'Zeme, koki un mājas izskatās tāpat kā iepriekš']
+ ],numbers:[['kadrs Ķieģeļu ielā, dators bez videokartes','126 ms','87 ms'],['kadrs pie garāžām, dators bez videokartes','100 ms','72 ms']]},
+ {version:'0.492',date:'28.12.2026.',title:'Telefonā rādi visas četras sākuma ainas arī ar grafiku “Ātra”',changes:[
+  ['Pilns stāsts telefonā',
+   'Pirms sacīkstes ar Gati redzēsi arī ainu “Pie veikala Gaisma”, bet pēc avārijas – “Grāvi”',
+   'Stāsta un darbnīcu ainas vari skatīties arī ar grafiku “Ātra”']
+ ]},
+ {version:'0.491',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.490',date:'28.12.2026.',title:'Škoda Fabia I brīvajā braukšanā visiem spēlētājiem',changes:[
+  ['Škoda Fabia I',
+   'Tagad ikviens, arī viesis, var bez maksas braukt ar sarkanu Škoda Fabia 1,4 MPI. Tai ir 68 ZS, pieci pārnesumi un priekšpiedziņa',
+   'Brīvajā braukšanā apstājies un izvēlies Pauze → Vēl → Braukt ar Škoda Fabia. Turpat vari atgriezties savā auto']
+ ]},
+ {version:'0.489',date:'28.12.2026.',title:'Vespa piekļuve otram kontam',changes:[
+  ['Vespa pieejama vēl vienam braucējam',
+   'Abi braucēji brīvajā braukšanā var apstāties un pauzes izvēlnē atvērt “Konts” → “Braukt ar Vespa”']
+ ]},
+ {version:'0.488',date:'28.12.2026.',title:'Vājā telefonā stāsta auto maiņu sagatavo aiz ielādes ekrāna',changes:[
+  ['Stāsta sākums telefonā',
+   'Vājākos telefonos stāsta sākumā, kad dabū citu auto, spēle vairs neraustās',
+   'Auto sagatavo īss ielādes ekrāns, un tad uzreiz var braukt']
+ ]},
+ {version:'0.487',date:'28.12.2026.',title:'DualSense skārienpanelis atver karti un pārvieto tēmekli',changes:[
+  ['DualSense skārienpanelis',
+   'Piespied skārienpaneli, lai atvērtu vai aizvērtu karti. Velc ar pirkstu, lai pārvietotu tēmekli, un ar ✕ izvēlies vietu',
+   'Datorā Chrome vai Edge atver Iestatījumi → Vadība → Spēļu pults un izvēlies Pieslēgt DualSense skārienpaneli']
+ ]},
+ {version:'0.486',date:'28.12.2026.',title:'Vājāki Android telefoni uzreiz sāk ar ātro grafiku',changes:[
+  ['Lētāki Android telefoni',
+   'Spēle uzreiz sākas ar grafiku “Ātra”, tāpēc pirmajā pusminūtē vairs nebremzē un nav jāpārlādējas',
+   'Tas attiecas uz telefoniem ar Mali-G57, Adreno 610, Adreno 619 un līdzīgu videokarti']
+ ],tip:'ja gribi skaistāku bildi, iestatījumos pie “Grafika” izvēlies “Viegla” vai “Vidēja”.'},
+ {version:'0.485',date:'28.12.2026.',title:'Pauze stāsta sākumā: auto nosaukums un tīrs ekrāns',changes:[
+  ['Pauze stāsta sākumā',
+   'Pauzes izvēlnē tagad redzams arī Hyundai Getz, ar kuru sākas stāsts']
+ ]},
+ {version:'0.484',date:'28.12.2026.',title:'Dators bez videokartes: pamācība, kā to ieslēgt',changes:[
+  ['Dators bez videokartes',
+   'Ja pārlūks neizmanto videokarti un spēle iet lēni, sākuma lapa tagad pasaka, kur to ieslēgt',
+   'Tas pats ir rakstīts iestatījumos sadaļā “Grafika”']
+ ],tip:'ja spēle datorā ir lēna un miglaina, apskaties, vai sākuma lapā nav paziņojuma par videokarti.'},
+ {version:'0.483',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.482',date:'28.12.2026.',title:'Datorā spēle vairs neapstājas pie pirmā dīķa un Vecpilī',changes:[
+  ['Datorā mazāk garu sastingumu',
+   'Spēle vairs neapstājas, kad pirmoreiz piebrauc pie dīķa vai strauta',
+   'Tas pats Vecpils trasē: viss, kas tur vajadzīgs, ir gatavs jau ielādē']
+ ],numbers:[['Cik reižu spēle braucot gaida ūdeni un Vecpili','2','0']]},
+ {version:'0.481',date:'28.12.2026.',title:'Datorā īsāki sastingumi, kad pārlūks tīra atmiņu',changes:[
+  ['Īsāki sastingumi datorā',
+   'Spēle pārlūka atmiņā tur mazāk sīku objektu, tāpēc brīži, kad pārlūks tīra atmiņu un attēls apstājas, ir īsāki',
+   'Visvairāk tas palīdz “Ultra” un “Ultra+” grafikā']
+ ],numbers:[['Sīkie objekti atmiņā, “Ultra+”','390 MB','290 MB'],['Attēls stāv, kamēr tīra atmiņu, “Ultra+”','0,81 s','0,63 s']]},
+ {version:'0.480',date:'28.12.2026.',title:'Dators bez videokartes uzreiz sāk ar “Ātra” un pasaka, ko darīt',changes:[
+  ['Dators bez videokartes',
+   'Ja pārlūks nevar lietot videokarti, spēle uzreiz sāk ar grafiku “Ātra” un iet daudz gludāk',
+   'Spēle pasaka, kas noticis un kā videokarti dabūt atpakaļ',
+   'Tava grafikas izvēle atgriežas kopā ar videokarti']
+ ]},
+ {version:'0.479',date:'28.12.2026.',title:'Žigulis un Renault Twingo: pirmā auto izvēle pēc Gaismas kravas',changes:[
+  ['Izvēlies savu pirmo auto',
+   'Pēc Gaismas kravas jaunā spēlē pats izvēlies pirmo auto: Žiguli, Renault Twingo vai Golf 3',
+   'Dzeltens VAZ-21011 Žigulis ar 1,3 l benzīna motoru, 75 ZS un aizmugures piedziņu. Motoram dzird, kā karburators rauj gaisu',
+   'Zils pirmās paaudzes Renault Twingo ar 1,2 l benzīna motoru un 54 ZS',
+   'Abus var nopirkt arī placī: Žiguli par 450 €, Twingo par 600 €']
+ ],numbers:[['Žigulis','14,8 s','153 km/h'],['Twingo','15,7 s','152 km/h'],['Golf 3','12,4 s','179 km/h']],
+ tip:'ja jau spēlē, tavs auto paliek, bet Žiguli un Twingo apskati placī.'},
+ {version:'0.478',date:'28.12.2026.',title:'Firefox vairs nesastingst, kad spēlētājs pirmo reizi apstājas',changes:[
+  ['Firefox vairs nesastingst, kad apstājies',
+   'Firefox pārlūkā pirmajā apstāšanās reizē bilde vairs neraustās vairākas sekundes pēc kārtas',
+   'Garāžas auto tagad sagatavojas jau ielādes laikā']
+ ]},
  {version:'0.477',date:'28.12.2026.',title:'Automāts driftojot laikus ieslēdz augstāku pārnesumu',changes:[
   ['Automāts driftam',
    'Driftojot uz asfalta, automāts laikus un ātri ieslēdz nākamo pārnesumu',

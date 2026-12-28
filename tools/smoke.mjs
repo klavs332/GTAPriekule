@@ -13,7 +13,7 @@ const early=`
 if(location.search==='?xbox&istaba=DRAUGI'){
  sessionStorage.setItem('priekule.uzreiz','1');
 }else if(location.search.includes('xbox')){
- Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 (Windows NT 10.0; Xbox One) Edg/133.0'});
+ Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 (Windows NT 10.0; Xbox One) Edg/133.0 HeadlessChrome'});
 }else if(location.search==='?ios17'){
  Object.defineProperty(navigator,'standalone',{value:true});
 }else{
@@ -44,7 +44,7 @@ const consoleStart=location.search==='?xbox'||software||legacy;
 if(location.hash!=='#sakums'&&!consoleStart)localStorage.setItem('priekule.name','Tests');
 // The scripted crash is recorded with the turquoise Golf 3.
 // Every car is needed, so everyone on the blacklist is beaten already.
-if(['#test','#snow','#december'].includes(location.hash))localStorage.setItem('priekule.karjera','{"version":3,"beaten":7,"owned":["golf3t","bora","golf","audi80","passat","b6","e91","bmw","a4","civic","tt","superb","e36","e39","gsx","gc8","c5","e90","m4","g63"]}');
+if(['#test','#snow','#december'].includes(location.hash))localStorage.setItem('priekule.karjera','{"version":3,"beaten":7,"owned":["golf3t","bora","golf","audi80","passat","b6","e91","bmw","a4","civic","tt","superb","e36","e39","gsx","gc8","c5","e90","m4","g63","zigulis","twingo"]}');
 localStorage.setItem('priekule.car',location.hash==='#test'?'golf3t':'bmw');
 if(location.hash==='#test')localStorage.setItem('priekule.motionBlur','55');
 // The scenes between the races are built while the page goes on by itself, and here the frames come one after another without a pause.
@@ -278,7 +278,7 @@ function test(){
      // It opens with the acted scene. Nothing of the game is seen or moves, and it can be skipped.
      const acted=()=>document.body.classList.contains('filming');
      run(2);check(acted()&&!el('film').hidden&&el('talk').hidden,'the story begins with the scene');key('KeyW');run(30);check(acted()&&text('speed')==='0','nobody drives during the scene');release('KeyW');
-     press('KeyO');check(el('career').hidden,'no career yet');press('Escape');check(!el('menu').hidden,'the scene can be paused');press('Escape');run(20);press('Enter');run(2);
+     press('KeyO');check(el('career').hidden,'no career yet');press('Escape');check(!el('menu').hidden&&el('hud').hidden&&text('menuCar')==='Hyundai Getz','the scene can be paused');press('Escape');run(20);press('Enter');run(2);
      check(acted()&&saved().films.join()==='tomasa-leciens','from the jump to Gaisma');run(20);press('Enter');run(2);
      check(acted()&&saved().films.join()==='tomasa-leciens,pie-gaismas','the next scene follows');run(20);press('Enter');run(2);
      check(!acted()&&el('film').hidden&&el('scene').style.filter===''&&el('talk').hidden&&saved().films.join()==='tomasa-leciens,pie-gaismas,getza-logs'&&saved().story===0,'skipped and remembered, the story stands');check(!el('race').hidden,'the race');run(80);
@@ -286,8 +286,14 @@ function test(){
      key('KeyW');until(acted,900,'ends in the ditch');release('KeyW');check(saved().story===1&&el('talk').hidden,'kept after the crash');
      press('KeyC');press('KeyR');run(20);check(acted(),'he hangs in his belt');press('Enter');run(1);check(!acted()&&saved().films.length===4&&Number(el('curtain').style.opacity)>.98,'black after the ditch '+el('curtain').style.opacity);until(()=>!el('talk').hidden,90,'the van');hear();check(!el('mission').hidden&&text('missionName').includes('Gaismu'),'the load');
      key('Space');until(()=>!el('talk').hidden,200,'unloaded');release('Space');check(text('talkName').includes('Vija'),'the shop');hear();
-     until(()=>!el('talk').hidden,90,'the Golf 3');hear();run(3);check(el('talk').hidden&&el('mission').hidden&&saved().story===2&&localStorage.getItem('priekule.car')==='golf3','the own car');
-     garages();const open=[...el('cars').children].filter(b=>!b.disabled).map(b=>b.dataset.car).join();check(open==='golf3','only the Golf 3 '+open);press('KeyK');
+     until(()=>!el('talk').hidden,90,'the pay');hear();run(3);
+     // Now he chooses his first car. Nothing is his before he takes it, and the game cannot be driven past it.
+     const firsts=()=>[...el('firstCars').children],picked=()=>firsts().filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.dataset.car).join();
+     check(!el('firstCar').hidden&&firsts().map(b=>b.dataset.car).join()==='zigulis,twingo,golf3'&&picked()==='zigulis'&&saved().story===1&&saved().first==='golf3','the first cars '+picked()+saved().story);
+     key('KeyW');run(30);release('KeyW');check(text('speed')==='0'&&!el('firstCar').hidden,'nobody drives before he has chosen');
+     firsts()[1].click();run(2);check(picked()==='twingo'&&saved().story===1,'looks at the other one');
+     el('firstCarGo').click();run(3);check(el('firstCar').hidden&&el('talk').hidden&&el('mission').hidden&&saved().story===2&&saved().first==='twingo'&&saved().boxes[0].kind==='twingo'&&localStorage.getItem('priekule.car')==='twingo','the own car');
+     garages();const open=[...el('cars').children].filter(b=>!b.disabled).map(b=>b.dataset.car).join();check(open==='twingo','only the first car '+open);press('KeyK');
      key('KeyW');run(60);release('KeyW');check(Number(text('speed'))>5,'it drives');
      // Marta shows him round: every step in its order, by doing what she asks. Her lines are waited for in longer frames.
      const step=()=>document.body.dataset.step,guide=()=>localStorage.getItem('priekule.pamaciba'),told=[],shown=id=>getComputedStyle(el(id)).display!=='none';
@@ -335,8 +341,8 @@ function test(){
      offer('Jaudas stends').click();run(120);check(!el('dyno').hidden&&text('dynoState')==='Mēra','dyno runs');
      run(130);const ps=Number(/(\\d+) ZS/.exec(text('dynoPower'))[1]);check(Math.abs(ps-90*(1+tune/100))<3&&text('dynoSay').startsWith('Gatis'),'dyno result '+ps);
      el('dynoClose').click();run(1);check(el('dyno').hidden,'dyno closes');
-     garages();const cars=[...el('cars').children];check(cars.length===25&&cars[0].dataset.car==='golf3'&&!cars[0].disabled&&cars[0].getAttribute('aria-pressed')==='true'&&cars.slice(1).every(b=>b.disabled&&b.classList.contains('locked')),'an old game has the Golf 3 and no T5');
-     check(cars[1].textContent.includes('Kvantas')&&cars[1].textContent.includes('Mārtiņu')&&cars[3].dataset.car==='b6'&&cars[3].textContent.includes('Mārtiņu')&&cars[4].textContent.includes('Uzvari: Velta'),'who has the key');press('KeyK');
+     garages();const cars=[...el('cars').children];check(cars.length===27&&cars[0].dataset.car==='golf3'&&!cars[0].disabled&&cars[0].getAttribute('aria-pressed')==='true'&&cars.slice(1).every(b=>b.disabled&&b.classList.contains('locked')),'an old game has the Golf 3 and no T5');
+     const row=kind=>cars.find(b=>b.dataset.car===kind).textContent;check(row('golf3t').includes('Kvantas')&&row('golf3t').includes('Mārtiņu')&&row('b6').includes('Mārtiņu')&&row('xc60').includes('Uzvari: Velta'),'who has the key');press('KeyK');
      {const seen=id=>el(id).getClientRects().length>0;press('KeyO');el('blacklist').children[0].click();check(seen('events')&&seen('nextBoss')&&!seen('blacklist'),'the boss and his races');press('Escape');el('goRaces').click();check(seen('others')&&!seen('blacklist')&&!seen('nextBoss')&&el('others').firstChild.textContent.includes('Pirmais izaicinājums')&&!el('others').firstChild.disabled,'the other races are one step away');press('Escape');check(seen('blacklist'),'back to the ten')}
      check(!el('career').hidden&&el('blacklist').children.length===10&&[...el('blacklist').children].every(b=>{b.click();return el('bossGo').disabled})&&(el('blacklist').children[0].click(),el('events').children.length===4)&&[...el('events').children].every(b=>!b.disabled),'no boss before he is impressed');
      check(text('nextRaces')==='0 no 4 uzvarētas','what he wants');
@@ -412,16 +418,16 @@ function test(){
      // The car is made behind the panel first, for a few seconds at most.
      const arrives=kind=>{for(const end=performance.now()+9000;localStorage.getItem('priekule.car')!==kind&&performance.now()<end;)run(1);run(2)};
      run(40);check(el('promptText').textContent.includes('Pie Kvantas'),'prompt at the lot');press('KeyE');
-     check(!el('shop').hidden&&offers().length===7&&offers()[0].textContent.includes('Golf 3')&&!offers()[1].disabled&&offers()[2].textContent.includes('Passat B6')&&!offers()[2].disabled&&offers()[3].disabled,'what is for sale: '+el('offers').textContent);
+     check(!el('shop').hidden&&offers().length===10&&offers()[3].textContent.includes('Golf 3')&&!offers()[4].disabled&&offers()[5].textContent.includes('Passat B6')&&!offers()[5].disabled&&offers()[6].disabled,'what is for sale: '+el('offers').textContent);
      // First a minute in the Bora: it is never his, and meanwhile there are no races.
-     el('shopTabs').querySelector('[data-tab=izmeginat]').click();offers()[1].click();for(const end=performance.now()+9000;el('mission').hidden&&performance.now()<end;)run(1);
+     el('shopTabs').querySelector('[data-tab=izmeginat]').click();offers()[4].click();for(const end=performance.now()+9000;el('mission').hidden&&performance.now()<end;)run(1);
      check(!el('mission').hidden&&el('missionName').textContent.includes('Bora')&&saved().money===1990&&saved().owned.join()==='xc60,e91'&&localStorage.getItem('priekule.car')==='golf3','a trial drive '+saved().money);
      press('KeyO');check(el('career').hidden&&el('toast').textContent.includes('izmēģinājum'),'no races meanwhile');
      press('KeyE');run(2);check(el('mission').hidden&&el('promptText').textContent.includes('Pie Kvantas')&&saved().money===1990&&saved().owned.join()==='xc60,e91','back at the lot');press('KeyE');
-     offers()[1].click();check(saved().money===1990&&offers().every(b=>b.disabled),'not paid before it is there');arrives('bora');check(saved().money===590&&saved().owned.join()==='xc60,e91,bora'&&localStorage.getItem('priekule.car')==='bora'&&el('toast').textContent.includes('VW Bora'),'the Bora is bought '+saved().money);
-     press('KeyE');check(offers()[1].disabled&&offers()[1].textContent.includes('jau ir'),'only once');
+     offers()[4].click();check(saved().money===1990&&offers().every(b=>b.disabled),'not paid before it is there');arrives('bora');check(saved().money===590&&saved().owned.join()==='xc60,e91,bora'&&localStorage.getItem('priekule.car')==='bora'&&el('toast').textContent.includes('VW Bora'),'the Bora is bought '+saved().money);
+     press('KeyE');check(offers()[4].disabled&&offers()[4].textContent.includes('jau ir'),'only once');
      // That was the fourth: the next one has to be paid for with one of them, and what it brings counts.
-     check(!offers()[0].disabled,'dearer than the purse, but not with a car in part payment');offers()[0].click();
+     check(!offers()[3].disabled,'dearer than the purse, but not with a car in part payment');offers()[3].click();
      check(offers().length===6&&offers()[0].disabled&&offers()[0].textContent.includes('Pirkt 5. vietu')&&el('shopSay').textContent.includes('Kuru atdosi')&&saved().money===590,'which one: '+el('offers').textContent);
      offers()[1].click();arrives('golf3t');check(saved().money>0&&saved().money<590&&saved().boxes.map(b=>b.kind).join()==='golf3t,xc60,e91,bora'&&saved().sold.join()==='golf3'&&localStorage.getItem('priekule.car')==='golf3t','the first Golf 3 for the one with grey arches '+saved().money);
      let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'and drives off '+top);
@@ -548,7 +554,7 @@ function test(){
      check(!el('stalls').hidden&&localStorage.getItem('priekule.car')==='bora'&&here()==='','leaving the selected place cancels the exit');
      press('ArrowRight');press('Enter');let top=exitSpeed();
      check(el('stalls').hidden&&localStorage.getItem('priekule.car')==='golf'&&top>5&&el('speed').textContent==='0','the Golf rolls out '+top);
-     garages();const [first]=el('cars').children,bora=el('cars').children[2];check(bora.textContent.includes('1. vieta')&&first.textContent.includes('atpirkt par 900 €')&&!first.disabled,'the list says where: '+first.textContent);
+     garages();const [first]=el('cars').children,bora=el('cars').querySelector('[data-car=bora]');check(bora.textContent.includes('1. vieta')&&first.textContent.includes('atpirkt par 850 €')&&!first.disabled,'the list says where: '+first.textContent);
      first.click();check(!el('stalls').hidden&&here()==='golf3'&&boxes()==='bora+ golf3 golf -','bought back: '+boxes());
      press('Escape');check(el('stalls').hidden&&localStorage.getItem('priekule.car')==='golf','back in the Golf');run(1);
      press('KeyE');check(!el('stalls').hidden&&here()==='golf','from the forecourt');press('ArrowLeft');press('ArrowLeft');press('Enter');
@@ -721,12 +727,12 @@ function test(){
    press('KeyB');check(el('toast').textContent.startsWith('Atjaunoti ceļmalas objekti'),'real collision and reset');
    press('KeyB');check(el('toast').textContent.startsWith('Visi ceļmalas objekti'),'no ghost collision');
    press('KeyJ');check(el('distance').textContent==='0,0 km','trip reset after collision');
-   const ids=['golf3','golf3t','bora','b6','xc60','passat','golf','e91','civic','e36','a4','bmw','tt','audi80','e46t','s4','e39','gsx','gc8','e90','superb','m4','c5','g63','cls500'];
+   const ids=['golf3','zigulis','twingo','golf3t','bora','b6','xc60','passat','golf','e91','civic','e36','a4','bmw','tt','audi80','e46t','s4','e39','gsx','gc8','e90','superb','m4','c5','g63','cls500'];
    garages();check(!el('garage').hidden&&el('cars').children.length===ids.length,'garage');
-   check(el('cars').children[1].getAttribute('aria-pressed')==='true','saved car is used');
+   check(el('cars').children[ids.indexOf('golf3t')].getAttribute('aria-pressed')==='true','saved car is used');
    // Only four at a time: each one that waits outside takes the place of the one driven before it.
    const boxes=()=>JSON.parse(localStorage.getItem('priekule.karjera')).boxes?.map(b=>b?.kind)||[last];let last='golf3t';
-   for(const i of [1,0,2,3,4,5,6,7,8,10,11,12,13,14,15,16,17,18,19,20,9]){
+   for(const i of [3,0,1,2,4,5,6,7,8,9,10,12,13,14,15,16,17,18,19,20,21,22,11]){
      if(el('garage').hidden)garages();
      el('cars').children[i].click();captured(2310+i);
      check(el('overlay').hidden&&el('stalls').dataset.car===ids[i],'look at car '+i+' '+el('stalls').dataset.car);
@@ -740,7 +746,7 @@ function test(){
      }
      press('Enter');press('KeyE');captured(2311+i);last=ids[i];
      check(el('stalls').hidden&&localStorage.getItem('priekule.car')===ids[i],'choose car '+i);
-     if(![1,5,9].includes(i)){
+     if(![3,7,11].includes(i)){
        press('KeyR');captured(2350);key('KeyW');captured(2850);captured(3350);release('KeyW');
        check(Number(el('speed').textContent)>0,'drive '+ids[i]);
        press('KeyC');captured(3400);press('KeyC');captured(3450);press('KeyC');
@@ -812,7 +818,7 @@ function test(){
    }
    const chosen=()=>[...el('levels').children].filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.textContent).join();
    check(chosen()==='Normāli','the usual opponents');el('levels').children[2].click();check(chosen()==='Grūti'&&el('levelSay').textContent.includes('uz robežas')&&localStorage.getItem('priekule.grutiba')==='gruti','harder ones');el('levels').children[1].click();
-   el('settingsHowto').click();check(!el('howto').hidden&&el('howCars').children.length===25&&el('howTitle').textContent.length>9,'how to get every car');press('Escape');press('Escape');el('goSettings').click();
+   el('settingsHowto').click();check(!el('howto').hidden&&el('howCars').children.length===27&&el('howTitle').textContent.length>9,'how to get every car');press('Escape');press('Escape');el('goSettings').click();
    el('keyHelp').querySelector('summary').click();check(el('keyHelp').open,'keyboard guide');
    const slot=(id,n=0)=>el('keyList').querySelector('[data-action='+id+']').querySelectorAll('button')[n],chip=()=>document.querySelector('#goMap kbd').textContent;
    slot('map').click();check(slot('map').textContent==='…','waits for a key');press('F5');check(slot('map').textContent==='…'&&el('keySay').textContent.includes('Nospied citu'),'not a key of the browser');

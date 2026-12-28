@@ -7,7 +7,7 @@ import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-import {EDGES} from '../src/hitch-count.js';
+import {EDGES,COVER} from '../src/hitch-count.js';
 import {levelName} from '../src/fps.js';
 const n1=v=>(Math.round(v*10)/10).toString().replace('.',','),sum=(l,f)=>l.reduce((a,r)=>a+f(r),0);
 // Iepriekšējās versijas paliek arī saglabātajos pārskatos un ziņās no vēl atvērtām lapām.
@@ -18,7 +18,7 @@ export function total(rows){
   const all={s:0,n:0,lapas:0,h:Array(EDGES.length+1).fill(0),c:new Map(),p:new Map(),k:new Map()};
   const add=(map,list,largest)=>{for(const [key,v] of list){const o=map.get(key);map.set(key,o?(o.length>v.length?o:v).map((_,i)=>largest&&i===v.length-1?Math.max(o[i],v[i]):(o[i]||0)+(v[i]||0)):[...v])}};
   for(const r of rows){all.s+=r.s;all.n+=r.n;all.lapas+=r.lapas;r.h.forEach((v,i)=>{all.h[i]+=v});add(all.c,r.c,true);add(all.p,r.p);add(all.k,r.k)}
-  all.ravieni=sum([...all.c.values()],v=>v[0]);all.zuda=sum([...all.c.values()],v=>v[1]);
+  const felt=[...all.c].filter(([k])=>k!==COVER).map(([,v])=>v);all.ravieni=sum(felt,v=>v[0]);all.zuda=sum(felt,v=>v[1]);
   return all;
 }
 /** The frame time that only this share of the frames goes over, as the upper end of its column. */
@@ -47,8 +47,9 @@ export function report(rows,{least=600}={}){
   for(const phone of [false,true]){
     const own=rows.filter(r=>!!r.telefons===phone);if(!own.length)continue;const t=total(own);
     say('\nKāpēc '+(phone?'telefonā':'datorā')+', smagākais pirmais:');
-    say(table(['','zudis','reizes','vidēji','garākais'],[...t.c].filter(([,[n]])=>n).sort((a,b)=>b[1][1]-a[1][1]).slice(0,16).map(([k,[n,lost,worst]])=>[k,n1(100*lost/(t.zuda||1))+' %',n,Math.round(lost/n)+' ms',worst+' ms'])));
+    say(table(['','zudis','reizes','vidēji','garākais'],[...t.c].filter(([k,[n]])=>n&&k!==COVER).sort((a,b)=>b[1][1]-a[1][1]).slice(0,16).map(([k,[n,lost,worst]])=>[k,n1(100*lost/(t.zuda||1))+' %',n,Math.round(lost/n)+' ms',worst+' ms'])));
     const fell=[...t.c].filter(([k])=>k.startsWith('nokrita'));if(fell.length)say('Spēle nokrita: '+fell.map(([k,[n]])=>k.slice(9)+' '+n+' x').join('; '));
+    const cover=t.c.get(COVER);if(cover)say(`Ielādes ekrāns spēles vidū (rāvienos neskaita): ${cover[0]} x, vidēji ${n1(cover[1]/cover[0]/1000)} s, garākais ${n1(cover[2]/1000)} s`);
     // What the game takes the screens for: no iPhone shows more than 120.
     const screens=[...new Set(own.map(r=>r.parluks))].map(b=>[b,[...total(own.filter(r=>r.parluks===b)).c].filter(([k])=>k.startsWith('ekrāns ')).map(([,v])=>v[2]).sort((a,b)=>a-b)]).filter(([,l])=>l.length);
     if(screens.length)say('Nomērītie ekrāni, Hz: '+screens.map(([b,l])=>b+' '+l.join(', ')).join('; '));

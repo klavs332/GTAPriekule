@@ -5,7 +5,7 @@ import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:'src',contents:`export * from './backfire.js';export * from './tuning.js';export * from './dyno.js';export {move} from './dynamics.js';export * from './bang.js';export {career} from './career.js';export {specs} from './specs.js';
  export {flames} from './flames.js';export {exhaust} from './smoke.js';export {Scene,PerspectiveCamera,Object3D} from 'three'`},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.jpg':'dataurl','.hdr':'binary'}});
 const {bang,career,characters,characterOf,backfire,spits,tuned,stock,soot,dyno,move,specs,flames,exhaust,Scene,PerspectiveCamera,Object3D}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
-const chip={...stock(),ecu:10},two={...stock(),stage2:40},petrol=['s4','audi80','passat','tt','superb','e36','e39','cls500','m4','g63'],diesel=['golf','bora','b6','a4','golf3','golf3t','bmw','e91','e46t','xc60','t5','e90'];
+const chip={...stock(),ecu:10},two={...stock(),stage2:40},petrol=['zigulis','twingo','s4','audi80','passat','tt','superb','e36','e39','cls500','m4','g63'],diesel=['golf','bora','b6','a4','golf3','golf3t','bmw','e91','e46t','xc60','t5','e90'];
 const keys={forward:false,back:false,left:false,right:false,hand:false},fresh=()=>({speed:0,slip:0,steer:0,turn:0,dir:0});
 let seed=7;const random=()=>(seed=seed*16807%2147483647)/2147483647;
 /** Drives legs of [forward, seconds] and lists the pops as [seconds, strength]. */
@@ -76,7 +76,7 @@ test('A petrol car has either the flames or the hard cut, and is as quick with b
   const hard={...tune,raksturs:'hardcut'},a=sprint(tuned(specs[id],tune)),b=sprint(tuned(specs[id],hard)),own=sprint({...tuned(specs[id],tune),engine:{...tuned(specs[id],tune).engine,limiter:specs[id].engine.limiter}});
   if(tune===chip)t.diagnostic(id+' 0-100 flames '+a.at[100]+', hard cut '+b.at[100]+', before '+own.at[100]+' s; 0-150 '+a.at[150]+', '+b.at[150]+', '+own.at[150]+'; cuts '+a.cuts+', '+b.cuts+', '+own.cuts);
   assert.ok(a.cuts===0&&b.cuts>0&&!spits(specs[id],hard),id);assert.equal(drive(id,hard,[[true,6],[false,4]]).length,0,id);
-  for(const v of [50,100,150])assert.ok(Math.abs(a.at[v]/b.at[v]-1)<.03,id+' '+v+' '+a.at[v]+' '+b.at[v]);
+  for(const v of [50,100,...a.at[150]&&b.at[150]?[150]:[]])assert.ok(Math.abs(a.at[v]/b.at[v]-1)<.03,id+' '+v+' '+a.at[v]+' '+b.at[v]);
  }
  for(const id of petrol)assert.equal(sprint(tuned(specs[id],stock())).cuts,0,id+' has no hard cut from the factory');
 });

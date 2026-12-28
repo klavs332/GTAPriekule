@@ -8,7 +8,7 @@ const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.
  export * from './career.js';export * from './tuning.js';export * from './dyno.js';export {move} from './dynamics.js';
  export {specs} from './specs.js';export {standing} from './lots.js';export {rivals,brings,rivalSpec,dragSpec,driverOf} from './rivals.js';export {levels,levelOf,NORMAL} from './difficulty.js';export {score} from './drift.js';export {nextStep,waysTo} from './car-guide.js';export {balance} from './balance.js';export {liveries} from './livery.js';export {race} from './rivals.js';export {routes} from './routes.js';export {bays} from './places.js';export {paintOf} from './paints.js';export {gatis,bosses,shops,suits} from './dialogue.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {TRIAL,racesOf,standing,typeName,byPoints,rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,kingOf,shownTo,routes,keeper,carsIn,stage2,missing,covered,program,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance,liveries,race,ROOM,bays,paintOf}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {STARTERS,TOLD,TRIAL,racesOf,standing,typeName,byPoints,rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,kingOf,shownTo,routes,keeper,carsIn,stage2,missing,covered,program,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance,liveries,race,ROOM,bays,paintOf}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const eights=['cls500','e39'];
 const {bmw,golf}=specs,keys={forward:true,back:false,left:false,right:false,hand:false};
 const sprint=(spec,to=100,dt=.01)=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let t=0;while(c.speed*3.6<to&&t<60){move(c,dt,keys,0,0,spec);t+=dt}return t};
@@ -124,7 +124,7 @@ test('A career from before Mārtiņš had races of his own loses nothing but the
  for(let n=1;n<9;n++){const d=career({saved:JSON.stringify({version:5,beaten:n,races:3})});assert.ok(d.state.beaten===n+(n>4)&&d.ready,n+' beaten')}
 });
 test('It starts with the Golf 3, and every boss but Ēriks, E.Z, Klāvs and those of Vaiņode gives his own car or opens a car lot, and Gatis does both',()=>{
- const c=career();assert.deepEqual(c.cars,['golf3']);assert.equal(keeper('golf3'),undefined);
+ const c=career();assert.deepEqual(c.cars,['golf3']);assert.equal(keeper('golf3').id,'arvids');
  for(const e of ladder){
   prove(c);
   if(e.wins){
@@ -151,7 +151,7 @@ test('Three car lots, one after another, each with stronger and dearer cars, and
    const plain=l.cars.find(y=>y.kind===x.kind&&!y.tuned).price,work=Object.keys(x.tuned).reduce((s,p)=>s+(p==='ecu'?remap:p==='stage2'?stage2:parts[p]).price,0);assert.ok(x.price<=plain+work&&x.price>plain,x.kind+' '+x.price);
   }
  }
- let text=null;const c=career({save:s=>text=s}),[one]=lots,[turquoise,bora]=one.cars,ready=one.cars.find(x=>x.kind==='bora'&&x.tuned);c.state.money=1e5;
+ let text=null;const c=career({save:s=>text=s}),[one]=lots,[turquoise,bora]=['golf3t','bora'].map(k=>one.cars.find(x=>x.kind===k)),ready=one.cars.find(x=>x.kind==='bora'&&x.tuned);c.state.money=1e5;
  assert.equal(c.buyCar(one,bora),'closed');prove(c);beat(c,'arvids');c.state.money=ready.price-1;assert.equal(c.buyCar(one,ready),'money');assert.ok(!c.has('bora'));
  c.state.money=ready.price+5;assert.equal(c.buyCar(one,ready),'ok');assert.ok(c.state.money===5&&c.has('bora')&&c.car('bora').turbo&&c.car('bora').ecu===ready.tuned.ecu&&c.car('bora').krasa===ready.paint);
  c.state.money=1e5;assert.equal(c.buyCar(one,bora),'have');assert.equal(c.state.money,1e5);assert.equal(c.buyCar(one,turquoise),'ok');assert.equal(c.buyCar(lots[1],lots[1].cars[0]),'closed');
@@ -375,7 +375,7 @@ test('A fifth car has to wait or to be paid for with another one, and the last c
 });
 test('Nobody earns by buying and selling, and a sold car comes back as new',()=>{
  for(const lot of lots)for(const x of lot.cars){
-  const c=career({saved:JSON.stringify({version:3,story:2,beaten:7,sold:collection.filter(k=>k!=='golf3')})});c.state.money=x.price;
+  const c=career({saved:JSON.stringify({version:3,story:2,beaten:7,sold:collection.filter(k=>k!==(x.kind==='golf3'?'xc60':'golf3'))})});c.state.money=x.price;
   assert.equal(c.buyCar(lot,x),'ok');const paid=c.sell(x.kind);assert.ok(paid>=100&&paid<x.price*.8,x.kind+' '+x.price+' '+paid);assert.ok(!c.car(x.kind)?.turbo&&!c.car(x.kind)?.stage2);
  }
  for(const kind of collection)assert.ok(career().resale(kind)>=100&&valueOf(kind)>career().resale(kind),kind);
@@ -1098,4 +1098,18 @@ test('Gatis fits and saves a Civic Stage 2, charging only for missing parts',()=
   assert.equal(reloaded.state.money,0);assert.equal(reloaded.car('civic').stage2,44);
   assert.deepEqual(missing('civic',reloaded.car('civic')),[]);
  }
+});
+test('A new player chooses his first car once, and nobody who had the Golf 3 loses it',()=>{
+ let text=null;const make=(saved,driving)=>career({saved,driving,save:t=>text=t});
+ for(const kind of STARTERS){
+  const c=make(null);c.tell(1);assert.ok(c.choosing&&!c.begin('bmw')&&!c.begin('m4')&&c.cars.join()==='golf3');
+  assert.ok(c.begin(kind));c.tell(TOLD);assert.ok(!c.choosing&&!c.begin('zigulis')&&!c.begin('twingo'),'only once');
+  const again=make(text,kind);assert.deepEqual(again.cars,[kind]);assert.deepEqual(again.state.boxes.filter(Boolean),[{kind,nose:false}]);assert.deepEqual(again.state,c.state);
+  assert.ok(!again.sellable&&again.sell(kind)===0,'the last car stays');if(kind!=='golf3')assert.equal(waysTo(again).find(w=>w.kind==='golf3').state,'boss');
+  again.state.owned.push('bora');const back=again.sell(kind);assert.ok(back>0&&again.backFor(kind)>0,'the first car can be had back like the Golf 3 before');
+ }
+ // A mind changed before the story is over leaves no second car behind.
+ const c=make(null);assert.ok(c.begin('zigulis')&&c.begin('twingo'));assert.deepEqual(c.cars,['twingo']);assert.deepEqual(c.state.boxes.filter(Boolean).map(b=>b.kind),['twingo']);
+ for(const old of ['{"version":10,"story":2,"money":77}','{"version":10,"story":2,"first":"m4"}','{"version":10,"story":2,"first":5}','{"version":2,"money":300}']){const o=make(old);assert.ok(o.owns('golf3')&&o.state.first==='golf3'&&!o.owns('zigulis')&&!o.owns('twingo'),old)}
+ const lot=lots[0],o=make('{"version":10,"story":2,"beaten":1,"money":5000}');for(const kind of ['zigulis','twingo'])assert.equal(o.buyCar(lot,lot.cars.find(x=>x.kind===kind)),'ok',kind+' is for sale to the others');
 });

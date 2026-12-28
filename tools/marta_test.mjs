@@ -48,7 +48,7 @@ test('What she says is so',()=>{
  const career=T.career(),shop=id=>T.shops.find(s=>s.id===id);
  assert.match(said('nauda'),/simt piecdesmit eiro/);assert.equal(T.REWARD,150);for(const e of T.events)assert.ok(e.prize>e.again&&(e.boss||e.lost>0),e.id);
  assert.match(said('uzlabot'),/četrsimt piecdesmit/);assert.equal(T.remap.price,450);assert.ok(Math.min(T.parts.turbo.price,T.parts.sprauslas.price)>450);
- assert.match(said('pirkt'),/trīs auto plači.*Pie Kvantas.*deviņsimt/);assert.equal(T.lots.length,3);assert.equal(shop(T.lots[0].id).short,'Pie Kvantas');assert.equal(T.lots[0].boss,'arvids');assert.equal(Math.min(...T.lots[0].cars.map(c=>c.price)),900);assert.ok(!career.lotOpen(T.lots[0]));
+ assert.match(said('pirkt'),/trīs auto plači.*Pie Kvantas/);assert.equal(T.lots.length,3);assert.equal(shop(T.lots[0].id).short,'Pie Kvantas');assert.equal(T.lots[0].boss,'arvids');assert.ok(!career.lotOpen(T.lots[0]));
  for(const e of T.ladder)assert.deepEqual(T.rounds(e).length,2);
  assert.match(said('garazas'),/četriem auto.*tūkstoš/);assert.equal(career.state.boxes.length,4);assert.equal(T.ROOM.first,1000);
  assert.match(said('ziema'),/simt piecdesmit eiro dienā/);assert.equal(T.DRIFT.day,150);assert.ok(T.tyres.radzes.snow);

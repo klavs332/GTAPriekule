@@ -18,7 +18,8 @@ async function game(phone,query){
   /** Drives there and stands until nothing is left to paint. */
   drive(from,to){const n=Math.ceil(Math.hypot(to[0]-from[0],to[1]-from[1])/20);for(let i=0;i<=n;i++)land(from[0]+(to[0]-from[0])*i/n,from[1]+(to[1]-from[1])*i/n);return this.stand(to)},
   stand(at){made.length=0;for(let quiet=0;quiet<40;quiet++){const n=made.length;land(...at);if(made.length>n)quiet=0}return [...made]},
-  get tiles(){return scene.children.length}};
+  get tiles(){return scene.children.length},
+  get water(){const all=[];scene.traverse(o=>{if(o.material?.name==='ūdens')all.push(o)});return all}};
 }
 const start=[1159,165],finish=[-240,-600];
 test('A race begun again finds the ground of its start, sharp on a computer and plain on a phone',async()=>{
@@ -33,4 +34,10 @@ test('A race begun again finds the ground of its start, sharp on a computer and 
 test('Only the last place he has jumped to is kept',async()=>{
  const g=await game(false,'?pilns');g.jump(...start);g.stand(start);g.jump(...finish);g.stand(finish);const seen=g.tiles;
  assert.ok(g.jump(...start).length>30);g.stand(start);assert.ok(Math.abs(g.tiles-seen)<12,g.tiles+' and '+seen);
+});
+test('The shader of the water is there from the start, wherever he begins: the first pond may not stop the picture',async()=>{
+ const g=await game(false,'?pilns');const [first,...more]=g.water;
+ assert.equal(first.name,'paraugs · ūdens');assert.equal(first.visible,false);assert.equal(more.length,0);
+ g.jump(-150,-500);g.stand([-150,-500]);
+ const ponds=g.water.filter(o=>o!==first);assert.ok(ponds.length);assert.ok(ponds.every(o=>o.material===first.material&&o.receiveShadow===first.receiveShadow));
 });

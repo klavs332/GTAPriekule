@@ -54,7 +54,7 @@ import bunka from '../data/materials/bunka.jpg';
 import south from '../data/materials/gramzda.jpg';
 import east from '../data/materials/vainode.jpg';
 import west from '../data/materials/priekule_rietumi.jpg';
-import {onPhoto,photoStep,joinPhotos} from './extent.js';
+import {onPhoto,photoStep,photoWide,joinPhotos} from './extent.js';
 const W=160,kingsBounds=aabb(kings.lot);
 const hasDitch=(x,z)=>getz.x>=x&&getz.x<x+W&&getz.z>=z&&getz.z<z+W;
 const key=(x,z)=>1000*x+z;
@@ -156,7 +156,7 @@ index('roads',paintedRoads.filter(r=>winter||!r.track).sort((a,b)=>a.w-b.w),r=>r
 index('roads',vecpils,r=>r.box,12);
 index('walks',walks,a=>a.box,1);
 const {marks,seams}=winter?{marks:[],seams:[]}:roadWear(paintedRoads);
-if(light)for(const list of [marks,seams])slimMarks(list);
+for(const list of [marks,seams])slimMarks(list);
 index('wear',marks,m=>aabb(m.p),1);
 index('fences',town.fences.concat(town.streetYards.fences.map(([,p])=>p)),aabb,1);
 index('buildings',town.buildings,b=>b.box,5);
@@ -517,6 +517,15 @@ const PLAIN=`
       color=mix(color,vec3(.205,.27,.217)+mottling*.46+ripple*.56,wet);
     }
 `;
+/** Every picture of `code` gets one look at the level its pixel needs, not one along each half of it, see picture-level.js.
+ * The bricks and the water keep theirs: they lie in lines and would blur or glitter. */
+const onceOver=code=>{
+ let found=0;const look=(name,at,scale)=>(found++,`textureLod(${name},${at},coarser+log2(float(textureSize(${name},0).x))+${Math.log2(scale).toFixed(3)})`);
+ code=code.replace(/texture2DGradEXT\((asphalt|lawn|dirt),world\*(\.\d+),gx\*\2,gy\*\2\)/g,(all,name,k)=>look(name,'world*'+k,+k));
+ const place=onPhoto('world.x','world.y');code=code.replace(`texture2DGradEXT(photo,${place},${photoStep})`,()=>look('photo',place,1/photoWide));
+ if(found!==4)console.error('ground.js: the plain ground has changed, onceOver() no longer finds its pictures');
+ return code;
+};
 const EDGED=`
     vec4 tufts=texture2D(clumps,world*.047);
     float grass=smoothstep(.022,.050,paint.g-paint.r+(tufts.g-.5)*.03*smoothstep(.04,.12,paint.g-paint.b));
@@ -656,7 +665,7 @@ function surfaceShader(shader){
     float wet=smoothstep(.078,.145,paint.b-paint.r);
     ${hollow?`paint=mix(paint,vec3(${december?'.62,.66,.42':'.60,.73,.35'}),smoothstep(.09,.15,paint.g-paint.r)*smoothstep(-.15,-.03,paint.b-paint.r)); // no blue in the grass along the banks`:''}
     vec3 color=paint;
-    ${winter?SNOW:plain?PLAIN:SUMMER}
+    ${winter?SNOW:plain?onceOver(PLAIN):SUMMER}
     ${winter||ultra?'':TRACKS}
     ${detail?asphaltDetail:''}
     ${winter?'':ASPHALT}
@@ -1148,6 +1157,7 @@ export function ground(scene,compact=false){
  const tiles=new Map(),stamp=makeShade(),queue=[];
  // The largest shader of the game. He who begins far from the gate would otherwise wait for it on the way there.
  if(!winter&&!compact)scene.add(sample(surfaceOf(new T.DataTexture(new Uint8Array(4),1,1),true),'zeme pie vārtiem'));
+ if(hollow&&!compact)scene.add(water.sample());
  let centerX,centerZ,px=Infinity,pz=Infinity;
  let soft=false,visiting=false;
  const NEAR=60**2; // around the garages: all that is seen from their forecourt
