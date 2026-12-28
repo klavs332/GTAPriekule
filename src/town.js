@@ -168,6 +168,11 @@ town.roads.push({i:-2,k:'service',w:3.7,name:'',ref:'',circle:false,dirt:false,b
  r.whole=r.p;town.roads.push({...r,i:-4,dirt:false,p:[r.p[0],edge]});r.p=[edge,...r.p.slice(1)];
  path.p=[...path.p.slice(0,-1),[472,-213.75]];
 }
+{ // The way over the old rails from Baznīcas iela is a gravel lane for one car, up to the asphalt in front of the old station.
+ // It keeps a little further from the gable than the footpath on the map did.
+ const r=town.roads.find(r=>r.i===627441530),k=r.p.findIndex(p=>p[0]===421.36),yard=[424.9,-455.8];
+ town.roads.push({...r,i:-6,k:'track',w:2.6,dirt:true,p:[...r.p.slice(0,k),[420.75,-449.95],yard]});r.p=[yard,...r.p.slice(k+1)];
+}
 { // The old Bunka road is gravel only up to the way from the roundabout: the last 17 m to Liepājas iela are asphalt,
  // or no race could come into the town here.
  const r=town.roads.find(r=>r.i===115791626&&r.p.some(p=>p[0]===-1032.79)),k=r.p.findIndex(p=>p[0]===-1032.79);
