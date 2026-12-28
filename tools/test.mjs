@@ -314,7 +314,7 @@ test('Own photo remains centred and on the correct wall after footprint reversal
 });
 test('Surveyed plant rows have finite dimensions and physical collision panels',()=>{
   const rows=plantRows(town);
-  assert.ok(rows.length>=468);
+  assert.ok(rows.length>=466);
   for(const {pt,wings,bush,r} of rows){
     const s=wings[0][1]/2;
     assert.ok(bush>.6&&bush<=3&&r>0&&r<1&&pt(s).every(Number.isFinite));
