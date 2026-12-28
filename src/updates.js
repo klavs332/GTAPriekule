@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.514',date:'28.12.2026.',title:'Četri auto sprintā un apļos, desmit jauni pretinieki',changes:[
+  ['Vairāk pretinieku',
+   'Desmit sprinta un apļu sacīkstēs tagad ir trīs pretinieki, nevis divi',
+   'Desmit jauni braucēji no apkārtnes, piemēram, Baiba no Embūtes un Andris no Virgas, brauc visos sacīkšu veidos',
+   'Pēc katras uzvaras pret tevi brauc citi',
+   'Bosi joprojām brauc viens pret vienu']
+ ],numbers:[['Auto uz starta','3','4']]},
  {version:'0.513',date:'28.12.2026.',title:'Tirgoņu ielas laukumā vairs nav atkritumu konteineru',changes:[
   ['Laukums Tirgoņu ielā',
    'Pie vecā veikala vairs nestāv atkritumu konteineri']
