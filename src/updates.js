@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.502',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.501',date:'28.12.2026.',title:'Kamera nostājas tur, kur rāda pults labā svira un vēl 1 jaunums',changes:[
   ['Kamera ar labo sviru',
    'Kamera nostājas tur, kur rāda pults labā svira: uz augšu redzi auto no priekšas, uz sāniem no sāna, uz leju ir parastais skats',
