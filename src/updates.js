@@ -25,7 +25,7 @@ export const updates=[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
  ]},
- {version:'0.535',date:'28.12.2026.',title:'Ietves iet gludi gar ielu, bez zigzagiem (melnraksts)',changes:[
+ {version:'0.535',date:'28.12.2026.',title:'Ietves iet gludi gar ielu, bez zigzagiem',changes:[
   ['Ietves',
    'Ietvju apmales visā kartē iet gludi gar ielu, bez zigzagiem',
    'Ietves vairs pēkšņi nekļūst platākas vai šaurākas',
