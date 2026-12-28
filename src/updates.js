@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.484',date:'28.12.2026.',title:'Dators bez videokartes: pamācība, kā to ieslēgt',changes:[
+  ['Dators bez videokartes',
+   'Ja pārlūks neizmanto videokarti un spēle iet lēni, sākuma lapa tagad pasaka, kur to ieslēgt',
+   'Tas pats ir rakstīts iestatījumos sadaļā “Grafika”']
+ ],tip:'ja spēle datorā ir lēna un miglaina, apskaties, vai sākuma lapā nav paziņojuma par videokarti.'},
  {version:'0.483',date:'28.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
