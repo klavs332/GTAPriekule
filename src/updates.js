@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.495',date:'28.12.2026.',title:'Grafikā “Ātra” paša auto no aizmugures ir mazāk zīmējumu',changes:[
+  ['Vāji telefoni',
+   'Ar grafiku “Ātra” spēlei kadrā ir mazāk darba, auto izskatās tāpat',
+   'Ar grafiku “Vienkārša” Vespai atkal griežas stūre, un BMW E91 ir stikli']
+ ]},
  {version:'0.494',date:'28.12.2026.',title:'Vājā telefonā stāsta auto maiņu atkal sagatavo aiz ielādes ekrāna',changes:[
   ['Stāsts telefonā',
    'Ar grafiku “Ātra” spēle vairs nesastingst, kad stāsts iedod citu auto']
