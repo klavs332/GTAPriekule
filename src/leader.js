@@ -228,10 +228,11 @@ export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',s
    // The player brakes for a corner or turns off: he does the same instead of flying past.
    const off=along>-5&&Math.abs(player.speed)>3&&(slows>READ.brakes||Math.abs(wrap(player.dir-pilot.heading(pilot.at+2)))>.22);
    if(off){passing=0;plan=null;calm=1.2;return ride(0,player)}
+   if(stands&&speed<.3&&pilot.reverse<=0&&along>3.5&&along<6.5&&Math.abs(side)<1.5)pilot.reverse=snow?1.6:.9; // still in his boot: back once more
    if(passing<.5&&Math.abs(along)<6)passing=.5; // beside him he does not give up
    if(passing<=0||!lane||Math.abs(side)>9||gap>45){passing=0;plan=null;rest=strikes()?1:3;return ride(0,player)}}
   else if((chance||!leads&&rest<0&&calm<0&&along>4&&along<(strikes()||closes>1.5?28:18)&&slows<READ.brakes/2&&speed>5&&Math.cos(player.dir-car.dir)>.9&&straight(player))&&(lane=beside(player,0,stands?2:.5))){
-   passing=7;idle=0;plan=null;ride(0,player);if(speed<1.5&&along>0&&along<6.5&&Math.abs(side)<2)pilot.reverse=.9;return ride(dt,player)}
+   passing=7;idle=0;plan=null;ride(0,player);if(speed<1.5&&along>0&&along<6.5&&Math.abs(side)<2)pilot.reverse=snow?1.6:.9;return ride(dt,player)}
   // He drives by how the player does, in his engine and his tyres, see HELP. Past the player he has only his own.
   push+=clamp((go?helpOf(leading_?gap:-gap):0)-push,-dt*HELP.rate,dt*HELP.rate);
   make(1+(push>0?chase.power*share:wait)*push,1+chase.grip*share*Math.max(0,push));
@@ -252,7 +253,7 @@ export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',s
   const wish=passing>0&&along>-6||dodge>0&&lane?at(player)+lane*(FIGHT.room+(stands?1.3*Math.abs(Math.sin(player.dir-car.dir)):0)):aside,shift=hits||dodge>0||speed<9?6:speed>28?2.2:3.4;offs+=clamp(wish-offs,-dt*shift,dt*shift);
   pilot.side=Math.abs(offs)>.05?offs:0;pilot.fades=slows;pilot.urgent=hits&&Math.abs(side)<1.9;
   if(dt&&go){pilot.side=keepOff(pilot.side,leads||passing>0?line:way.points,speed)}
-  const input=go?pilot.step(dt,pace,!leads&&passing<=0||blockedBy&&passing<=0&&along<7||passing>0&&along>3.5&&along<6+closing*1.2&&Math.abs(side)<1.8?player:null,Math.abs(side)>2&&Math.cos(player.dir-car.dir)>.985?3:stands&&passing<=0?8.5:5.3+.12*Math.max(0,closing)):{forward:false,back:car.speed>1.5,left:0,right:0,hand:speed<=1.5};
+  const input=go?pilot.step(dt,pace,!leads&&passing<=0||blockedBy&&passing<=0&&along<7||passing>0&&along>3.5&&along<6+closing*1.2&&Math.abs(side)<(stands&&speed<4?1.3:1.8)?player:null,Math.abs(side)>2&&Math.cos(player.dir-car.dir)>.985?3:stands&&passing<=0?8.5:5.3+.12*Math.max(0,closing)):{forward:false,back:car.speed>1.5,left:0,right:0,hand:speed<=1.5};
   if(reads)way.points.length=known;
   if(!dt)return;
   if(leading_&&gap>100&&input.forward)input.forward=clamp(1-(gap-100)/120*ease,.45,1); // and not flat out on the straights: only once he is far away, or he would be easy prey
