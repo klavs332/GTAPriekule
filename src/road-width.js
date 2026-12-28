@@ -5,7 +5,7 @@ import {island} from './roundabout.js';
 import {getz} from './ditch.js';
 import {foot,near,roundCorners,cornerAt} from './corners.js';
 
-/** Metres for each kind of road. Yards, tracks, the circle and the race track stay as they are. */
+/** Metres for each kind of road. Yards, tracks, the circle and the race track stay as they are, except where `r.wide` asks for more. */
 const target={primary:9.4,secondary:9,unclassified:7.4,residential:7.4,living_street:5.4};
 const STEP=4,WALL=.9,TAPER=.12,FINE=.4,KERB=.35,PATH=1.55;
 // Hand-drawn places: the arms of the roundabout with their crossings, the crossing in Galvenā iela, the car in the ditch and a parked row.
@@ -16,7 +16,7 @@ const fixed=[[island.x,island.z,50],[getz.x,getz.z,16],[-174,-856.65,6],[403,849
 const posts=[[-216.93,-308.42],[-192.2,-395.15],[-194.61,-768.95],[-195.01,-770.56],[-133.24,-701.37],[-148.58,-716.62],
  [469.17,-442.38],[1272.95,-254.43],[1268.59,-274.82],[1273.1,-272.27],[-1086.55,1055.25],[-1059.22,1032.79]];
 
-const wanted=r=>r.circle||r.bridge?r.w:Math.max(r.w,target[r.k]||0);
+const wanted=r=>r.circle||r.bridge?r.w:Math.max(r.w,r.wide||target[r.k]||0);
 
 /** Sets the width of every road, in pieces where something stands close to it. */
 export function widenRoads(town){
