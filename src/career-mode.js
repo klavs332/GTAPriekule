@@ -614,7 +614,7 @@ export function careerMode(host){
   const row=document.createElement('div');row.className=style;
   for(const o of list){
    const b=document.createElement('button');b.setAttribute('aria-label',o.label);b.title=o.label;b.setAttribute('aria-pressed',String(o.id===plan[key]));fill(b,o);
-   b.onclick=()=>{plan[key]=o.id;for(const x of row.children)x.setAttribute('aria-pressed',String(x===b));wear();after();host.hold()};row.append(b);
+   b.onclick=()=>{plan[key]=o.id;for(const x of row.children)x.setAttribute('aria-pressed',String(x===b));wear();after()};row.append(b);
   }
   box.append(row);return row;
  }
