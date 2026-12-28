@@ -2832,8 +2832,9 @@ test('Knock-out: three laps of one road, the last one over the line is out, and 
     }
     takeHits();return [r,drops,warned];
   };
-  // First every time: one goes after every lap, and the last lap ends as he crosses the line.
-  let [r,drops]=go(23);assert.deepEqual(drops.map(d=>d[1]),[1,2,3]);assert.ok(r.result.won&&r.result.place===1&&r.result.out===null&&Math.abs(r.result.time-2856/23)<1,JSON.stringify(r.result));assert.equal(new Set(drops.map(d=>d[0])).size,3);
+  // First every time: one goes after every lap, and the last lap ends as he crosses the line. The quickest opponent needs
+  // about 124 s, which is 23 m/s, so he drives well ahead of that and not level with him.
+  let [r,drops]=go(25);assert.deepEqual(drops.map(d=>d[1]),[1,2,3]);assert.ok(r.result.won&&r.result.place===1&&r.result.out===null&&Math.abs(r.result.time-2856/25)<1,JSON.stringify(r.result));assert.equal(new Set(drops.map(d=>d[0])).size,3);
   // Those who are out are soon gone from the road.
   assert.ok(r.others().length<=1);
   // Crawling along he is last in the first lap: out when his time is up.
