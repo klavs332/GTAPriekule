@@ -242,3 +242,7 @@ Lielajā kartē spēlētāju vārdus un vietas zīmē atsevišķā slānī ik p�
 ## Vespa kopīgajā spēlē
 
 Serveris pārbauda konta sesiju un to, vai konta atslēga ir sarakstā `scooterRiders`. Pirms braukšanas izvēles to pārbauda arī viena spēlētāja režīmā. Istabā tiesības piesaista savienojumam ar vienreizēju biļeti, pārbauda, mainot transportlīdzekli, un brauciena laikā. Pārējie redz braucēju un motorolleri. Piekļuve nav atkarīga no vārda, zīmes vai saglabātā progresa. Konta e-pasta piederību spēle nepārbauda.
+
+## Škoda Fabia kopīgajā spēlē
+
+Ar Fabia istabā var pievienoties arī viesi un brauciena laikā var pārslēgties uz to. Serverī `canDrive` to atļauj brīvajai braukšanai. Sacīkšu un līderu tabulas auto sarakstā `KINDS` tā neietilpst.

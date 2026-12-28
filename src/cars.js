@@ -39,11 +39,12 @@ import {estateBody,estatePart} from './estate.js';
 import {buildE91} from './touring.js';
 import {avus,s4Body,s4Deck,s4Emblem,s4Roof,s4Side,s4Trim,s4Wall} from './audi-s4.js';
 import {a4Body,buildAvant} from './audi-a4.js';
-import {a4Interior,audi80Interior,s4Interior,superbInterior} from './audi-interior.js';
+import {a4Interior,audi80Interior,s4Interior,superbInterior,fabiaInterior} from './audi-interior.js';
 import {audi80Body,audi80Deck,audi80Emblem,audi80Roof,audi80Side,audi80Trim,audi80Wall,audi80Wheel} from './audi80.js';
 import {audi80rBody,audi80rDeck,audi80rRoof,audi80rSide,audi80rTrim,audi80rWall,audi80rWheel} from './audi80r.js';
 import {vwDash} from './dash-vw.js';
 import {buildPassat,passatLook} from './passat.js';
+import {fabiaBody,fabiaDeck,fabiaEmblem,fabiaRoof,fabiaSide,fabiaTrim,fabiaWall,fabiaWheel} from './fabia.js';
 import {superbBody,superbDeck,superbEmblem,superbRoof,superbSide,superbTrim,superbWall,superbWheel} from './superb.js';
 import {fitVehicle,models} from './vehicle-fit.js';
 import {paints} from './paints.js';
@@ -240,6 +241,8 @@ const drawn={
   cabin:a4Interior,emblem:()=>audi80Emblem(paintedLabel,'A4'),wheel:avus},
  s4:{name:'Audi S4 Avant',spec:s4Body,wall:s4Wall,deck:s4Deck,side:s4Side,roof:s4Roof,trim:s4Trim,seat:0x4b4e52,bolster:0x191a1c,
   cabin:s4Interior,emblem:()=>s4Emblem(paintedLabel),wheel:avus},
+ fabia:{name:'Škoda Fabia',spec:fabiaBody,wall:fabiaWall,deck:fabiaDeck,side:fabiaSide,roof:fabiaRoof,trim:fabiaTrim,seat:0x424650,bolster:0x292c33,
+  cabin:fabiaInterior,emblem:()=>fabiaEmblem(paintedLabel),wheel:fabiaWheel},
  superb:{name:'Škoda Superb',spec:superbBody,wall:superbWall,deck:superbDeck,side:superbSide,roof:superbRoof,trim:superbTrim,seat:0x35383c,bolster:0x222427,
   cabin:superbInterior,emblem:()=>superbEmblem(paintedLabel),wheel:superbWheel}
 };
@@ -400,7 +403,7 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
  // The rear bench stays above the wheel housings.
  inside.box(mats.bolster,[0,.77,.92],[1.3,.12,.48],.05);inside.box(mats.bolster,[0,.95,1.2],[1.3,.43,.14],.06,[.28,0,0]);
  inside.box(mats.trim,model?[0,.81,-.47]:[0,.86,-.52],[1.42,.2,.42],.07);inside.box(mats.trim,[0,.55,.2],[.22,.3,1.2],.04);
- for(const s of [-1,1])inside.box(mats.trim,[s*(eg?.675:model?.69:.775),model?.68:.70,.25],[.04,model?.40:.46,1.9],.015);
+ for(const s of [-1,1])inside.box(mats.trim,[s*(eg?.675:model?.69:spec.doorX??.775),model?.68:.70,.25],[.04,model?.40:.46,1.9],.015);
  inside.box(mats.trim,[0,.965,1.44],[1.3,.02,.36],.008);
  if(e46){
   // Low-detail counterparts of the driver's controls seen through the glass.

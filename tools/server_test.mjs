@@ -624,6 +624,21 @@ test('Every page sees the golden and the green mark that the server gave, and no
   }finally{for(const w of socks)w.close();await s.stop()}
 });
 
+test('Guests can join and switch to Fabia without being able to race the loan',async()=>{
+ const join=kind=>player({name:'Tests',room:'FABIA',kind});
+ const driver=join('fabia'),observer=join('golf');
+ try{
+  const hi=await driver.get(is('hi'));
+  assert.equal(hi.players.find(q=>q[0]===hi.id)[2],'fabia');
+  await observer.get(is('hi'));
+  for(const kind of ['bmw','fabia']){
+   driver.send({t:'car',kind});
+   assert.equal((await observer.get(m=>m.t==='k'&&m.id===hi.id)).kind,kind);
+  }
+  assert.equal(raceCar('fabia','FWD'),false);
+ }finally{driver.ws.close();observer.ws.close()}
+});
+
 test('Private Vespa follows the authenticated account on join and vehicle change',async t=>{
  const email='ride@example.org',second='also@example.org',third='other@example.org';
  const key=mail=>createHash('sha256').update(mail).digest('hex');

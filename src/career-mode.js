@@ -26,7 +26,7 @@ import {trackOf} from './drift-tracks.js';
 import {leader,arenas,DUEL} from './leader.js';
 import {onStreet} from './roam.js';
 import {fansOf} from './drift-fans.js';
-import {roadSpecs as specs} from './specs.js';
+import {roadSpecs as specs,loanVehicles} from './specs.js';
 import {styles,styleOf,rimIcon,finishes,finishOf,OFFSET} from './rim-styles.js';
 import {paints,paintOf,neons,neonOf} from './paints.js';
 import {kitsOf,kitOf} from './kits.js';
@@ -48,7 +48,7 @@ import {write as words} from './text.js';
 // The career on the screen: races, workshops, fuel and the rolling road. The rules
 // are in career.js, the opponents in rivals.js. game.js calls step() and paint().
 const $=id=>document.getElementById(id),write=(id,text)=>words($(id),text),
- never={vespa:'Vespa',getz:'Hyundai Getz'},nameOf=kind=>never[kind]||garage.find(g=>g.id===kind).name; // never: not in the garage
+ never={...loanVehicles,getz:'Hyundai Getz'},nameOf=kind=>never[kind]||garage.find(g=>g.id===kind).name; // never: not in the garage
 const euro=n=>Math.round(n).toLocaleString('lv')+' €',litres=n=>n.toFixed(n<10?1:0).replace('.',',')+' l';
 const percent=n=>'+'+Math.round(n*100)+' %';
 const DYNO=30;
@@ -198,7 +198,7 @@ export function careerMode(host){
   quit?.left();return true;
  }
  /** Who starts and in what: the strangers in cars about as quick as this one, whatever is in its tank. Other ones after every win. */
- const starters=e=>e.story?undefined:car.kind==='vespa'?[]:lineup(e.id,specs[car.kind]&&(own()?tuned(specs[car.kind],life.fitted(car.kind)):specs[car.kind]),{snow:winter||!!e.winter,turn:s.wins[e.id]||0});
+ const starters=e=>e.story?undefined:loanVehicles[car.kind]?[]:lineup(e.id,specs[car.kind]&&(own()?tuned(specs[car.kind],life.fitted(car.kind)):specs[car.kind]),{snow:winter||!!e.winter,turn:s.wins[e.id]||0});
  /** Everything slow about a start is done while its card is being read, so that the lights do not stutter. */
  let gridCars=[],entering=null;
  function getReady(e){

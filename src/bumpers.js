@@ -2,6 +2,7 @@ import * as T from 'three';
 
 // Distance to each end of the skin, then height of its seam below the lamps, in metres.
 export const seams={
+ fabia:[2.025,1.935,.55,.586],
  vespa:[.83,.995,.13,.13],
  bmw:[2.09,2.34,.53,.62],e46t:[2.09,2.40,.53,.64],golf:[2.17,1.98,.59,.645],
  golf3:[2.06,1.97,.524,.562],gc8:[2.11,2.23,.50,.53],gsx:[2.21,2.06,.505,.71],c5:[2.39,2.32,.49,.45],civic:[2.12,1.95,.49,.53],golf3t:[2.06,1.97,.524,.562],bora:[2.14,2.25,.505,.58],
