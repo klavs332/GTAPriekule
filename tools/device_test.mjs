@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {isXbox} from '../src/xbox.js';
-import {graphicsKinds,isIOS17} from '../src/graphics-choice.js';
+import {cardHelp,graphicsKinds,isIOS17} from '../src/graphics-choice.js';
 import {gameContext,drawsAgain,pictureBack} from '../src/webgl.js';
 import {basicFor,below,builtIn,hdFor,fallAt,newerPhone,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,noCard,setAside,oldCard,poorFor,plusFor,slowWatch,wellWatch,strongCard,thriftyFor,ultraFor,weakCard} from '../src/device.js';
 const android={touch:true,agent:'Mozilla/5.0 (Linux; Android 10; K) Chrome/140',memory:8,cores:8,now:1e12};
@@ -76,8 +76,10 @@ test('what is built into an Intel processor begins with the cheapest graphics, a
 test('a browser without a graphics card begins with the cheapest graphics whatever was chosen for the card, and gives that back with the card',()=>{
  const now=1e12,none='ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)',real='ANGLE (NVIDIA, NVIDIA GeForce GT 1030 Direct3D11)';
  const start=(name,choice)=>{const o={now,choice,card:()=>name},level=levelFor(o);return nameOf({level,poor:poorFor({...o,level}),ultra:ultraFor({...o,level}),plus:plusFor(o)})};
- for(const name of [none,'Microsoft Basic Render Driver','llvmpipe (LLVM 15.0.7, 256 bits)']){assert(noCard(name),name);assert(!oldCard(name));assert.equal(start(name,''),'atra')}
- for(const name of [real,'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)',''])assert(!noCard(name),name);
+ for(const name of [none,'Microsoft Basic Render Driver','llvmpipe (LLVM 15.0.7, 256 bits)','ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)']){assert(noCard(name,false),name);assert(!oldCard(name));assert.equal(start(name,''),'atra')}
+ for(const name of [real,''])assert(!noCard(name,false),name);
+ assert(!noCard('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)',true),'the game that is only tested draws all of the town');
+ for(const [agent,address] of [['Chrome/140.0 Safari/537.36','chrome://settings/system'],['Chrome/140.0 Safari/537.36 Edg/140.0','edge://settings/system'],['Chrome/140.0 Safari/537.36 OPR/120.0','opera://settings/system'],['Gecko/20100101 Firefox/146.0','about:preferences']])assert.equal(cardHelp(agent).address,address);
  let state={choice:'ultraplus',kept:null};const next=name=>state=setAside(name,state.choice,state.kept);
  assert.deepEqual(next(real),{choice:'ultraplus',kept:null});assert.deepEqual(next(none),{choice:'',kept:'ultraplus'});assert.equal(start(none,state.choice),'atra');
  state.choice='viegla';assert.deepEqual(next(none),{choice:'viegla',kept:'ultraplus'},'what he picks meanwhile counts');assert.equal(start(none,state.choice),'viegla');

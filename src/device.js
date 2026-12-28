@@ -28,8 +28,9 @@ export const oldCard=name=>/Intel.*\bHD Graphics|GeForce (?:GT |GTS |[2-8]\d\dM|
  * ones and 22 with more. Firefox calls much faster ones by the same name, so there it is only an old one. */
 export const builtIn=name=>/Intel.*\bU?HD Graphics/i.test(name)&&!/or similar/i.test(name);
 /** The browser draws with the processor: there is no graphics card, or it was given up after its driver had failed. 14 frames a second with the light graphics,
- * 30 with the cheapest. SwiftShader is not here: our tests draw with it. */
-export const noCard=name=>/Basic Render|llvmpipe/i.test(name);
+ * 30 with the cheapest. Our tests draw with SwiftShader as well, in a browser that says so (`tested`), and there it counts as a card. */
+export const noCard=(name,tested=TESTED)=>/Basic Render|llvmpipe/i.test(name)||!tested&&/SwiftShader/i.test(name);
+const TESTED=typeof navigator==='undefined'||!!navigator.webdriver||/Headless/.test(navigator.userAgent);
 const slowest=name=>builtIn(name)||noCard(name);
 /** What the player has chosen for his card is put aside while the browser has to do without one: Ultra showed one frame a second there. It comes back with the
  * card, and what he chooses meanwhile counts until then. `kept` is what was put aside, null for nothing. `card` is '' when nobody knows. */

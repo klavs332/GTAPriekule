@@ -21,6 +21,12 @@ export const graphicsNames={vienkarsa:'Vienkārša',atra:'Ātra',viegla:'Viegla'
 export const graphicsKinds=(drawn='',phone=touch,android=/Android/.test(globalThis.navigator?.userAgent))=>phone?
  android||drawn==='videja'?['','vienkarsa','atra','viegla','videja','hd']:['','vienkarsa','atra','viegla','hd']:
  ['','atra','viegla','videja','pilna','ultra','ultraplus'];
+/** What to do about a browser that draws without the graphics card, and the address of that setting, which a page may not open by itself. */
+export function cardHelp(agent=globalThis.navigator?.userAgent||''){
+ const title='Pārlūks neizmanto videokarti',last='Ja tas jau ir ieslēgts, restartē datoru.';
+ if(/Firefox\//.test(agent))return {title,address:'about:preferences',text:'Tāpēc spēle iet lēni un miglaini. Atver jaunā cilnē šo adresi, sadaļā “Veiktspēja” ieslēdz aparatūras paātrinājumu un palaid pārlūku no jauna. '+last};
+ return {title,address:(/OPR\//.test(agent)?'opera':/Edg\//.test(agent)?'edge':'chrome')+'://settings/system',text:'Tāpēc spēle iet lēni un miglaini. Atver jaunā cilnē šo adresi, ieslēdz grafikas (aparatūras) paātrinājumu un palaid pārlūku no jauna. '+last};
+}
 /** What to tell about each choice. */
 export const graphicsSays={'':xbox?'Xbox sāk ar vieglu grafiku. Vari izvēlēties citu līmeni.':touch?'Telefons izvēlas pats. Ja spēle bremzē, nākamreiz tā sāksies ar vieglāku.':'Dators izvēlas pats. Ja spēle bremzē, nākamreiz tā sāksies ar vieglāku.',
  vienkarsa:'Tikai braukšanai: vienkārši auto, bez krūmiem, pagalmiem un kustīgām ēnām, tuvāka migla. Izvēlies, ja sacīkstes raustās.',

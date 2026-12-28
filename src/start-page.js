@@ -7,7 +7,7 @@ import {askedLog,logs} from './perf-link.js';
 import {saves,SLOTS} from './saves.js';
 import {account} from './account.js';
 import {seasonOf,seasonLink,rememberRain} from './season-link.js';
-import {touch,graphicsChoice,phoneChoice,lastGraphics,graphicsKinds,graphicsNames,graphicsSays} from './graphics-choice.js';
+import {touch,graphicsChoice,phoneChoice,lastGraphics,graphicsKinds,graphicsNames,graphicsSays,cardHelp} from './graphics-choice.js';
 import {levels,NORMAL} from './difficulty.js';
 import {handOf,handChoice,ways} from './touch-steer.js';
 import {xbox,guestName} from './xbox.js';
@@ -113,6 +113,8 @@ export function startPage(facts){
  const playLabel=()=>fullAtStart()?'Spēlēt pilnekrānā':slot().begun?'Turpināt':'Sākt spēli';
  const icon=id=>`<svg aria-hidden="true"><use href="#${id}-icon"/></svg>`;
  const weather=[['vasara','Vasara'],['lietus','Lietus'],['decembris','Decembris'],['ziema','Ziema']];
+ let bare=false; // the browser draws without the graphics card, as the game has found out
+ const cardPanel=()=>{const {title,text,address}=cardHelp();return `<div id="startNoCard" class="box" role="status"><h2>${title}</h2><p>${text}</p><div class="row"><code>${address}</code>${button('Kopēt adresi','data-do="address"','edge')}</div></div>`};
  function home(){
   const s=slot(),now=season();
   return `<div id="startPlay">
@@ -125,6 +127,7 @@ export function startPage(facts){
     </div>
    </header>
    <div class="startPrep"><div id="startHow" role="status"><span></span><span></span></div><div id="startBar"><i></i></div></div>
+   ${bare?cardPanel():''}
    ${xbox?xboxPanel():''}
    ${newHands?`<div class="box steering">${steering()}</div>`:''}
    <div class="driveInfo">
@@ -146,7 +149,7 @@ export function startPage(facts){
    return `<div class="box${mine?' mine':''}">${row(i+'. spēle'+(mine?' · šī':''),empty?'Tukša':esc(s.title+' · '+s.text),`<span class="two">${mine||empty?'':button('Izvēlēties',`data-slot="${i}"`,'gold')}${mine&&!s.begun?'':button(empty?'Jauna spēle':armed===i?'Tiešām dzēst progresu?':'Sākt no jauna',`data-fresh="${i}"`,armed===i?'edge sure':'edge')}</span>`)}</div>`}).join('')}`],
   kopa:['Istabas',()=>`<div id="startRooms">${roomsHTML()}</div>${online?`<form id="startJoin"><label>Istabas kods<input id="startCode" maxlength="8" autocomplete="off" autocapitalize="characters"></label><button class="edge">Pievienoties ar kodu</button></form><div>${button('Izveidot savu istabu','data-do="room"')}<p>Istabas nosaukumu izvēlēsies, kad pilsēta būs gatava.</p></div>`:''}`],
   lideri:['Līderi',()=>`${pick('trase',[...trials,gonka].map(t=>[t.key,t.name]),track)}${pick('sezona',[['vasara','Vasara'],['ziema','Ziema']],snow?'ziema':'vasara')}<div id="startBoard">${boardHTML()}</div>`],
-  graf:['Grafika',()=>{const now=chosen.value,drawn=lastGraphics.value;return `${block('Līmenis',pick('grafika',graphicsKinds(drawn).map(k=>[k,graphicsNames[k]||'Auto']),now)+`<p>${esc(graphicsSays[now]||'')}${!now&&graphicsNames[drawn]?' Tagad: '+graphicsNames[drawn]+'.':''}</p>`)}
+  graf:['Grafika',()=>{const now=chosen.value,drawn=lastGraphics.value;return `${bare?cardPanel():''}${block('Līmenis',pick('grafika',graphicsKinds(drawn).map(k=>[k,graphicsNames[k]||'Auto']),now)+`<p>${esc(graphicsSays[now]||'')}${!now&&graphicsNames[drawn]?' Tagad: '+graphicsNames[drawn]+'.':''}</p>`)}
    ${slider('motionBlur','Kustības izplūdums',number('motionBlur',100))}${touch?'':block('Kadri sekundē',pick('kadri',[['parasti','Parasti'],['140','Līdz 140'],['30','Līdz 30']],read('kadri')||'parasti'))}${block('FPS un grafikas līmenis blakus pulkstenim',pick('fps',[['nē','Nerāda'],['ja','Rāda'],['viss','Ar grafiku']],read('fps')||'nē'))}${logs(read('zurnals'))?block('Veiktspējas žurnāls',pick('zurnals',[['ja','Sākšu spēlē'],['sāk','Sākt līdz ar braukšanu']],read('zurnals'))+'<p>Beidz un saglabā spēlē: Iestatījumi, Grafika.</p>'):''}`}],
   vad:['Vadība',()=>`${touch?steering():xbox?'':pcGear}${block('Pārnesumkārba',pick('karba',[['automats','Automātiskā'],['manuala','Manuālā']],read('karba')||'automats')+'<p>Manuālajā pārnesumus slēdz pats.</p>')}
    ${xbox?`<div><b>Xbox pults</b><div class="keys">${xboxKeys()}</div><p>Pogas maina spēlē. Nospied Menu, tad izvēlies “Iestatījumi” un “Vadība”.</p></div>`:touch?'':`<div><b>Taustiņi</b><div class="keys">${keyList()}</div><p>Taustiņus un pults pogas vari mainīt tajā pašā vadības izvēlnē.</p></div>`}`],
@@ -225,6 +228,11 @@ export function startPage(facts){
   leave:()=>job(async()=>{if(await konts.leave(sure))return;sure=true;note='Pēdējais progress kontā nav nonācis.'}),
   mine:()=>job(async()=>{if(!await konts.choose(true))note='Neizdevās. Pamēģini vēlreiz.'}),other:()=>job(async()=>{if(!await konts.choose(false))note='Neizdevās. Pamēģini vēlreiz.'}),
   room(){lobby=true;go()},
+  async address(){
+   const b=root.querySelector('[data-do=address]');
+   try{await navigator.clipboard.writeText(cardHelp().address);b.textContent='Nokopēts'}
+   catch{getSelection().selectAllChildren(b.previousElementSibling)} // then he copies it himself
+  },
   async install(){
    const o=window.installOffer;if(!o)return;
    window.installOffer=null;
@@ -354,6 +362,8 @@ export function startPage(facts){
   get lobby(){return lobby},
   /** How much of the download is here, 0..1. */
   progress(f){if(gone)return;part=Math.max(part,.75*Math.min(1,f));paint()},
+  /** The game has found that the browser draws without the graphics card. */
+  noCard(){if(gone||bare)return;bare=true;$('startPlay')?.querySelector('.startPrep').insertAdjacentHTML('afterend',cardPanel())},
   /** The code of the game is about to run: from now on a new season or other graphics need the page anew. */
   running(){running=true},
   /** The game does its light work, step by step, whenever the player rests. Comes back after the click. */
