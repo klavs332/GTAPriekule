@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.555',date:'29.12.2026.',title:'Gludāk pie Zviedru vārtiem: apļa zīmējumu lasa tikai tur, kur tas redzams',changes:[
+  ['Gludāk pie Zviedru vārtiem',
+   'Aplis pie Zviedru vārtiem telefonā un vājākā datorā zīmējas vieglāk, tāpēc tur mazāk raustās',
+   'Izskats ir tāds pats kā iepriekš']
+ ]},
  {version:'0.554',date:'29.12.2026.',title:'Bosa auto pēc uzvaras uzbūvē pa daļām, spēle vairs nesastingst',changes:[
   ['Bosa auto bez sastinguma',
    'Kad uzvari bosu un dabū viņa auto, spēle vairs nesastingst']
