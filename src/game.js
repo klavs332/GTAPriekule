@@ -406,9 +406,10 @@ async function run(){
    for(const b of $('levels').children)b.setAttribute('aria-pressed',String(b.dataset.level===difficulty));
    $('levelSay').textContent=levels[difficulty].say;
  }
+ const setLevel=id=>{difficulty=id;save(LEVEL,id);showLevel()};
  for(const [id,{name}] of Object.entries(levels)){
    const b=document.createElement('button');b.dataset.level=id;b.textContent=name;$('levels').append(b);
-   b.onclick=()=>{difficulty=id;save(LEVEL,id);showLevel();if(mode.racing)notify('Jaunā grūtība sāksies nākamajā sacīkstē',3600)};
+   b.onclick=()=>{setLevel(id);if(mode.racing)notify('Jaunā grūtība sāksies nākamajā sacīkstē',3600)};
  }
  showLevel();
  const keys=new Set(),map=cartography(go,{drivers:()=>net.id?[{name:read('name'),x:car.x,z:car.z,me:true,badge:net.badge},...net.others()]:[],
@@ -1062,7 +1063,7 @@ async function run(){
  restart=()=>reload(winter,net.room?invited:'',december,rainy,true);
  // The career. Its rules are in career.js, races and workshops in career-mode.js.
  const mode=careerMode({rest,online:/^https?:$/.test(location.protocol),meet:id=>meets.open(id),panel,shopFilm,shopFarewell,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
-   choose:id=>chooseCar(id,true),drive:id=>driveVehicle(id),padName:n=>labels(pad.id)[n],room:()=>!!net.room,garage:()=>toggleGarage(),season(){showGarage();panel('garage')},winterRace,homeward,goHome,away:()=>onTrip(),crowd:()=>!!net.id&&!(winter&&net.room),pickCar:then=>meets.pickCar('',then),key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,errand:()=>race||errand.i>=0,teleport:p=>go({x:p.x,z:p.z,dir:p.dir,name:p.event.name,exact:true}),told:()=>!story.active,act:acted,words:()=>film.subtitles,waiting:()=>story.waiting||film.active,level:()=>difficulty,rolling:()=>story.rolling,
+   choose:id=>chooseCar(id,true),drive:id=>driveVehicle(id),padName:n=>labels(pad.id)[n],room:()=>!!net.room,garage:()=>toggleGarage(),season(){showGarage();panel('garage')},winterRace,homeward,goHome,away:()=>onTrip(),crowd:()=>!!net.id&&!(winter&&net.room),pickCar:then=>meets.pickCar('',then),key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,errand:()=>race||errand.i>=0,teleport:p=>go({x:p.x,z:p.z,dir:p.dir,name:p.event.name,exact:true}),told:()=>!story.active,act:acted,words:()=>film.subtitles,waiting:()=>story.waiting||film.active,setLevel,level:()=>difficulty,rolling:()=>story.rolling,
    repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind))},
    lit(){world.neon(looks(car.kind).neon);net.car(car.kind,shownLook(car.kind))},
    // What he only looks at, on top of what the car has. Nobody else in the room sees it.

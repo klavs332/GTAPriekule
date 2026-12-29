@@ -375,7 +375,7 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
  }
  function dragResults(){
   const {end,who,race:s,euro:n}=run,mine=s.result?.time,his=run.drivers[0].time;
-  $('resultsEvent').textContent=headline();$('resultsGo').textContent='Braukt tālāk';
+  $('resultsEasier').hidden=true;$('resultsEvent').textContent=headline();$('resultsGo').textContent='Braukt tālāk';
   $('resultsTitle').textContent=!end?'Tu esi finišā':{won:'Uzvara!',lost:'Zaudēji',even:mine!=null?'Neizšķirts':'Drags nenotika'}[end];
   $('resultsSay').textContent=!end?'Salīdzinām laikus.':mine==null&&his==null?end==='won'?who.name+' padevās.':end==='lost'?'Tu nefinišēji.':'Likme ir atpakaļ pie tevis.':who.name+': '+carName(who.kind);
   $('resultsOrder').replaceChildren(...s.field.map((d,i)=>{
@@ -389,7 +389,7 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
  function results(){
   if(run.who)return dragResults();
   const list=run.race.field,place=1+list.findIndex(d=>d.me),me=list[place-1],on=list.filter(d=>d.time===undefined).length;
-  $('resultsEvent').textContent=headline();$('resultsAgain').hidden=false;$('resultsAgain').textContent='Jaunas sacīkstes';$('resultsGo').textContent=homeward()||'Braukt tālāk';
+  $('resultsEasier').hidden=true;$('resultsEvent').textContent=headline();$('resultsAgain').hidden=false;$('resultsAgain').textContent='Jaunas sacīkstes';$('resultsGo').textContent=homeward()||'Braukt tālāk';
   $('resultsTitle').textContent=me.time==null?'Neizdevās finišēt':place===1?'Uzvara!':place+'. vieta';
   $('resultsSay').textContent=on?'Vēl trasē: '+on+'. Tabula mainās pati.':'Visi ir galā.';
   $('resultsOrder').replaceChildren(...list.map((d,i)=>{
