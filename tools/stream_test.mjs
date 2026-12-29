@@ -78,10 +78,10 @@ test('A phone keeps what was fetched in advance only in the cache of the browser
 test('Pictures of one graphics level come with the city, those of the others only on demand',async()=>{
  const wide='data/materials/priekule_ziemeli.jpg',small='data/web/priekule_ziemeli.webp',sky='data/materials/makoni.jpg';
  const parts=()=>[part('town','data/map.json 2'),part('wide',wide+' 1'),part('small',small+' 1'),part('sky',sky+' 1'),car()];
- for(const [grafika,cars,wanted] of [['ultra',['a'],['wide','sky','car']],['ultraplus',['a'],['wide','sky','car']],['pilna',[],['small','sky']],['hd',[],['small','sky']],['viegla',[],['small']]]){
+ for(const [grafika,cars,wanted] of [['ultra',['a'],['car','wide','sky']],['ultraplus',['a'],['car','wide','sky']],['pilna',[],['small','sky']],['hd',[],['small','sky']],['viegla',[],['small']]]){
   const requests=[],progress=[],files=library(parts(),async url=>{requests.push(url.slice(3));return url==='/d/town'?new Response('[]'):url==='/d/car'?reply(1,2,3):reply(1)});
   await files.start(f=>progress.push(f),guess({grafika,cars}));
-  assert.deepEqual(requests,['town',...wanted]);assert.equal(progress.at(-1),1);
+  await new Promise(ok=>setTimeout(ok));assert.deepEqual(requests,['town',...wanted]);assert.equal(progress.at(-1),1);
   await files.background();
   assert.deepEqual(requests.filter(r=>!['town','car'].includes(r)),wanted.filter(r=>r!=='car')); // never in advance
   assert.match(await asset(files.data(grafika.startsWith('ultra')?small:wide)),/^blob:/); // a wrong guess
@@ -106,6 +106,23 @@ test('A picture that may come later does not stop the start',async()=>{
  assert.deepEqual(files.data('data/map.json'),[]);
 });
 
+test('Pictures and cars do not share the line with what the code waits for',async()=>{
+ const requests=[];let town,code;
+ const files=library([part('town','data/map.json 2'),part('lawn','data/materials/lawn.jpg 1'),car()],async url=>{requests.push(url);if(url==='/d/town')await new Promise(ok=>{town=ok});return url==='/d/town'?new Response('[]'):reply(...url==='/d/car'?[1,2,3]:[1])});
+ const started=files.start(()=>{},guess({cars:['a']}),new Promise(ok=>{code=ok}));
+ assert.deepEqual(requests,['/d/town']);
+ town();await started;assert.deepEqual(requests,['/d/town']);
+ // The game asks for the lawn as soon as it runs. That still waits for the car.
+ const lawn=asset(files.data('data/materials/lawn.jpg'));assert.deepEqual(requests,['/d/town']);
+ code();assert.match(await lawn,/^blob:/);assert.deepEqual(requests,['/d/town','/d/car','/d/lawn']);
+});
+
+test('A car that does not come holds up no picture',async()=>{
+ const files=library([part('town','data/map.json 2'),part('lawn','data/materials/lawn.jpg 1'),car()],async url=>url==='/d/town'?new Response('[]'):url==='/d/car'?new Response(null,{status:404}):reply(1));
+ await files.start(()=>{},guess({cars:['a']}));
+ assert.match(await asset(files.data('data/materials/lawn.jpg')),/^blob:/);
+});
+
 test('Offline files and tools keep synchronous imports without network access',async()=>{
  const local=car();local.textContent='AAEC';
  const music=song();music.textContent='Aw==';
@@ -118,8 +135,10 @@ test('Offline files and tools keep synchronous imports without network access',a
 });
 
 test('The city height grid and every channel of the sky survive packing',()=>{
- const grid=fs.readFileSync('data/center.bin');
- assert.ok(grid.equals(unpackGrid(packGrid(Buffer.from(grid)))));
+ for(const [name,width] of [['center',1001],['vainode_land',501],['gramzda_land',501],['bunka_land',376],['purmsati_land',251]]){
+  const grid=fs.readFileSync('data/'+name+'.bin');
+  assert.ok(grid.equals(unpackGrid(packGrid(grid,width),width)),name);
+ }
  const hdr=fs.readFileSync('data/materials/kloofendal_38d_partly_cloudy_puresky.hdr');
  const parse=bytes=>new HDRLoader().parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
  const before=parse(hdr),after=parse(unpackSky(packSky(hdr)));

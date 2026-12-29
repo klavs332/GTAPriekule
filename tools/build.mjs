@@ -28,10 +28,16 @@ const data={name:'dati',setup(b){
  });
  b.onLoad({filter:/\.(jpg|hdr|bin|mp3|json)$/},({path})=>{
   const name=path.replaceAll('\\','/').replace(process.cwd().replaceAll('\\','/')+'/','');
-  if(name==='data/center.bin'||name.endsWith('.hdr')){
-   const grid=name==='data/center.bin',decode=grid?'unpackGrid':'unpackSky';
-   files.set(name,grid?packGrid(fs.readFileSync(path)):packSky(fs.readFileSync(path),HORIZON));
-   return {resolveDir:process.cwd(),contents:`import {${decode}} from "./src/map-data.js"; export default ${decode}(window.dati(${JSON.stringify(name)}))`};
+  if(name==='data/center.bin'||/^data\/\w+_land\.bin$/.test(name)){
+   const bytes=fs.readFileSync(path),width=name==='data/center.bin'?1001:Math.sqrt(bytes.length/2);
+   if(bytes.length/2%width)throw Error(name+' is no grid of heights with whole rows');
+   files.set(name,Buffer.from(packGrid(bytes,width)));
+   return {resolveDir:process.cwd(),contents:`import {unpackGrid} from "./src/map-data.js"; export default unpackGrid(window.dati(${JSON.stringify(name)}),${width})`};
+  }
+  // The code does not wait for the sky, see skyReady() in src/light.js.
+  if(name.endsWith('.hdr')){
+   files.set(name,packSky(fs.readFileSync(path),HORIZON));
+   return {resolveDir:process.cwd(),contents:`import {unpackSky} from "./src/map-data.js"; import {asset} from "./src/stream.js"; const file=window.dati(${JSON.stringify(name)}); export default {load:async()=>unpackSky(await asset(file))}`};
   }
   // Smaller copies for the internet, see tools/web_images.py. Only ultra shows the land at a full pixel a metre.
   const web=name.replace(/^data\/materials\/(\w+)\.jpg$/,'data/web/$1.webp');

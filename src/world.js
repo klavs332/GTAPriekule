@@ -16,7 +16,7 @@ import {airfieldYard} from './airfield-yard.js';
 import {ground,ready} from './ground.js';
 import {groundSheets} from './ground-painter.js';
 import {garageStudio} from './garage-studio.js';
-import {lights,skyTexture} from './light.js';
+import {lights,skyReady,skyTexture} from './light.js';
 import {packNormals,slimTown,packSky,standStill} from './memory.js';
 import {hazeEnd,sight} from './haze.js';
 import {paging} from './paging.js';
@@ -135,7 +135,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   let n=0;for(let i=0;i<awake.length;i++){const o=awake[i];if(o.visible){standing[n++]=o;o.updateMatrixWorld()}}
   standing.length=n;drawing=true;
  };
- if(!basicView){await ready();packSky(skyTexture())}
+ // The pictures of the ground and the sky may still be on their way. Nothing before the ground reads or draws them.
+ const pictures=basicView?null:Promise.all([ready(),skyReady()]);pictures?.catch(()=>{}); // a failure is reported where it is awaited
  const blind=basicView||!renderer.extensions.has('KHR_parallel_shader_compile'); // see fleet()
  // The hangar has lamps of its own, so a car needs its shaders twice. In Firefox errands() stopped the picture for each of them when he first stood still.
  const halls=blind&&!light&&!touch&&!xbox;
@@ -206,6 +207,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  await step(.51);
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
  if(light&&!basicView)scene.add(...samples());
+ if(pictures){await pictures;packSky(skyTexture())}
  const land=from('ground',ground(scene,basicView));
  if(!basicView){
   // One corner pixel of a canvas goes to the graphics card, so that what was drawn on it is carried out now, see step() in ground.js.

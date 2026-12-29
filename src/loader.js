@@ -36,14 +36,15 @@ function soon(){
  return guess({grafika,teksturas:partChoice.value.teksturas,cars:['golf','bmw',{golf3t:'golf3',e46t:'bmw'}[car]||car||'golf3']});
 }
 window.loadGame=async code=>{
- const early=document.createElement('link');early.rel='preload';early.as='script';early.href=code;document.head.append(early);
+ const early=document.createElement('link');early.rel='preload';early.as='script';early.href=code;
+ let arrived;const here=new Promise(ok=>{early.onload=early.onerror=arrived=ok});document.head.append(early);
  try{
   // Cached responses can deliver hundreds of chunks before the browser paints the bar once.
   let painted=-Infinity;
   await catalog().start(f=>{
    const now=performance.now();
    if(f===1||now-painted>=16){painted=now;window.loadProgress(.35*f)}
-  },soon());
+  },soon(),here);
   let background;
   window.loadBackground=()=>{
    try{sessionStorage.removeItem('priekule.velreiz')}catch{}
@@ -53,7 +54,7 @@ window.loadGame=async code=>{
   };
   // Running the code holds the page up for a moment, so not while the player is typing.
   await start?.quiet();start?.running();
-  await new Promise((ok,no)=>{const s=document.createElement('script');s.src=code;s.onload=ok;s.onerror=()=>no(Error('code'));document.body.append(s)});
+  await new Promise((ok,no)=>{const s=document.createElement('script');s.src=code;s.onload=ok;s.onerror=()=>no(Error('code'));s.addEventListener('load',arrived);document.body.append(s)});
   // A browser that cannot read the code is silent about it, and the bar would stand still for ever.
   if(!window.gameRuns)window.loadFailure('Šī pārlūka versija spēli nevar palaist. Atjauno telefona vai datora sistēmu un pārlūku, tad mēģini vēlreiz.');
  }catch(e){console.error(e);window.loadFailure()}

@@ -18,19 +18,21 @@ const order=name=>name.startsWith('src/film/voices/')&&!name.includes('/sarunas/
  name.startsWith('src/voices/')?1:name.startsWith('data/cars/')?2:3;
 // Pictures that only some levels of graphics show. The others never ask for them.
 const ULTRA=/^data\/materials\/(?:apmetums_n|kiegeli_n|dakstini|dakstini_n|concrete_pavers_height|priekule_\w+)\.jpg$/;
+// Everybody sees these, but only once the ground is laid: the code and half of the town need not wait for them.
+const SURFACE=/^data\/(?:web\/\w+\.webp|materials\/(?:lawn\.jpg|\w+\.hdr))$/;
 const SMALL=/^data\/web\/priekule_\w+\.webp$/,CLOUDS='data/materials/makoni.jpg';
 export const levelled=name=>ULTRA.test(name)||SMALL.test(name)||name===CLOUDS;
 /** What will be needed at once although the game asks for it later: the pictures of the graphics level `grafika`, a name
  * from device.js, and the cars `cars`. A wrong guess costs only time. */
 export const guess=({grafika,teksturas='',cars=[]})=>{
  const full=grafika==='ultra'||grafika==='ultraplus',photo=teksturas?teksturas==='ultra':full;
- return name=>ULTRA.test(name)?/priekule_/.test(name)?photo:full:SMALL.test(name)?!photo:
-  name===CLOUDS?full||grafika==='pilna'||grafika==='hd':cars.some(c=>name==='data/cars/'+c+'.bin');
+ return name=>ULTRA.test(name)?/priekule_/.test(name)?photo:full:SMALL.test(name)?!photo:SURFACE.test(name)||
+  (name===CLOUDS?full||grafika==='pilna'||grafika==='hd':cars.some(c=>name==='data/cars/'+c+'.bin'));
 };
 const music=name=>name.startsWith('src/music/');
 // The pictures of the questions, see buj.js. Most players never open them, so they are not fetched ahead.
 const asked=name=>name.startsWith('bildes/buj/');
-export const later=name=>levelled(name)||asked(name)||name.startsWith('src/film/')||name.startsWith('src/kino/')||name.endsWith('.mp3')||
+export const later=name=>levelled(name)||SURFACE.test(name)||asked(name)||name.startsWith('src/film/')||name.startsWith('src/kino/')||name.endsWith('.mp3')||
  name.startsWith('data/cars/')&&name.endsWith('.bin');
 
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -89,9 +91,12 @@ export function library(parts,fetchFile=fetch){
    }finally{clearTimeout(timer)}
   }
  }
+ // While the cars of the start are on their way, its pictures wait: the town begins with the cars, see start().
+ let queued=null,cars=null;
  function get(part,priority='high',progress){
   if(part.bytes||!part.left)return Promise.resolve();
-  return part.pending??=download(part,priority,progress).finally(()=>{part.pending=null});
+  const wait=queued?.has(part)?cars:null,fetched=()=>download(part,priority,progress);
+  return part.pending??=(wait?wait.then(fetched):fetched()).finally(()=>{part.pending=null});
  }
  function unpack(entry){
   if(entry.value!==undefined)return entry.value;
@@ -123,23 +128,30 @@ export function library(parts,fetchFile=fetch){
    async load(){if(entry.value===undefined)await get(part);return unpack(entry)}
   };
  }
- async function start(report=()=>{},soon=()=>false){
+ /** `code` is the download of the game itself: the guesses wait for it as well. */
+ async function start(report=()=>{},soon=()=>false,code=null){
   online=true;
-  // Only synchronous imports hold up the script. Start the biggest ones first and use freed slots
-  // for guesses. A real request for a car or a picture joins its download through get().
+  // Only synchronous imports hold up the script. Start the biggest ones first. The guesses come after all of them and the
+  // code: side by side they would share the line, and the script would start as late as if it waited for everything.
+  // Of the guesses the cars come first, the town is begun with them and needs the pictures only for the ground.
+  // A real request for a car or a picture joins its download through get().
   const core=parts.filter(p=>!later(p.first)).sort((a,b)=>b.size-a.size);
-  const guesses=parts.filter(p=>later(p.first)&&soon(p.first));
+  const guesses=parts.filter(p=>later(p.first)&&soon(p.first)),isCar=p=>p.first.startsWith('data/cars/');
+  const first=guesses.filter(isCar),rest=guesses.filter(p=>!isCar(p));
+  let open;
+  if(first.length){queued=new Set(rest);cars=new Promise(ok=>{open=()=>{queued=null;ok()}})}
   const size=core.reduce((n,p)=>n+p.size,0);
   let have=0;
-  async function anticipate(){
-   for(let p;p=guesses.shift();)try{await get(p)}catch{} // demand can retry
+  async function anticipate(list){
+   await Promise.all(Array.from({length:AT_ONCE},async()=>{for(let p;p=list.shift();)try{await get(p)}catch{}})); // demand can retry
   }
   await Promise.all(Array.from({length:AT_ONCE},async()=>{
    try{
     for(let p;p=core.shift();)await get(p,'high',n=>report((have+=n)/size));
-   }catch(e){core.length=guesses.length=0;throw e}
-   void anticipate();
+   }catch(e){core.length=0;throw e}
   }));
+  const go=async()=>{if(open){await anticipate(first);open()}await anticipate(rest)};
+  if(code)code.then(go,go);else void go();
  }
  /** Without `keep` the bytes stay only in the cache of the browser: a phone has no memory for what may never be shown. */
  async function background(keep=true){

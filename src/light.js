@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
+import {asset} from './stream.js';
 import hdr from '../data/materials/kloofendal_38d_partly_cloudy_puresky.hdr';
 import {H} from './height.js';
 import {sight} from './haze.js';
@@ -248,10 +249,13 @@ T.ShaderChunk.fog_fragment=T.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb 
  gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);
 #endif`);
 export const radiance=new T.DataTexture(null,1,1,T.RGBAFormat,T.HalfFloatType);
+let panorama=null;
+/** Waits for the bytes of the sky. skyTexture() needs them the first time. */
+export const skyReady=async()=>{panorama??=await asset(hdr)};
 // Water and paint share the texture object. Decode its HDR pixels only for the full renderer.
 export function skyTexture(){
  if(!radiance.image.data){
-  const {data,width,height}=new HDRLoader().parse(hdr.buffer);
+  const {data,width,height}=new HDRLoader().parse(panorama.buffer);panorama=null;
   radiance.image={data,width,height};radiance.needsUpdate=true;
  }
  return radiance;
