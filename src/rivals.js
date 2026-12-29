@@ -26,6 +26,8 @@ import {rally} from './rally.js';
 import {racecraft,styleOf,tow,FIGHT} from './racecraft.js';
 const G=9.81,STEP=2,TICK=.01;
 const APRON=5,SHARP=90,SIDE=1,ROUNDS=200,SPARE=.4,LOOSE=.35,SLIDES=1.5; // SIDE: metres from the middle of a car to the edge of the asphalt he leaves himself, SPARE that much more on the way in and out of a bend, LOOSE the same on gravel, SLIDES at most on gravel in the middle of a road race, where he also leaves it beside another car: a quarter of the free width, or a narrow lane would leave him nothing
+/** On a course through the narrow lanes, metres that he puts his inner wheels over the edge of the road in a bend, as a person does. With .7 the cars with four driven wheels end on the grass after a tight one. */
+const CUT=.4;
 const slides=room=>Math.max(.2,Math.min(SLIDES,room*.25));
 // How much of the brakes he plans with on gravel, by the driven wheels. They give more than he takes: all four pull the car straight again, while driven rear wheels let the tail come round.
 const GRAVEL={all:1.3,front:1.1,rear:1},driven=spec=>spec.coupling?'all':spec.drive;
@@ -302,12 +304,13 @@ function* plot(route){
  const {rough}=route,dirt=i=>rough&&(rough[i]||rough[Math.max(0,i-6)]||rough[Math.min(n-1,i+6)])?1:0;
  const walls=route.walls||[],shut=(u,v)=>blocked(u,v,1.3,false,true,winter)||!!walls.length&&gapAt(walls,u,v)<1.3; // the tyres of this race stand only while it is on
  const own=(u,v,i,more=-SIDE)=>{for(let d=0;d<=12;d++)for(const k of d?[i-d,i+d]:[i])if(k>=0&&k<n&&(T[k][0]-u)**2+(T[k][1]-v)**2<=(T[k][2]+more)**2+1)return true;return false};
+ const cut=i=>route.lanes&&T[i][2]>=2?CUT:0; // in a lane itself the fences are too near
  const paved=(u,v,i)=>Math.hypot(T[i][0]-u,T[i][1]-v)<T[i][2]+8&&cornerAt(u,v,.24)&&surface({x:u,z:v}).type<=dirt(i);
  // By a roundabout the asphalt goes on past the edge of the road drawn on the map, up to the kerbs of its islands: two metres of that are his as well, where they lie beside his own.
  const sweeps=i=>{const e=T[Math.max(0,i-8)],f=T[Math.min(n-1,i+8)];return Math.abs((T[i][0]-e[0])*(f[1]-T[i][1])-(T[i][1]-e[1])*(f[0]-T[i][0]))>SHARP};
  const round=new Uint8Array(n);if(!route.loose)for(let i=0;i<n;i++)if(sweeps(i)||closest(T[i][0],T[i][1]).s?.r.circle)for(let k=Math.max(0,i-14);k<Math.min(n,i+15);k++)round[k]=1;
  const apron=(u,v,i)=>[-SIDE,SIDE].every(s=>{const a=u+cx[i]*s,b=v+cz[i]*s,q=closest(a,b);return q.s&&q.d<q.s.r.w/2+APRON&&surface({x:a,z:b}).type<=dirt(i)});
- const open=(u,v,i,inside)=>(own(u,v,i)||inside&&[-SIDE,SIDE].every(s=>own(u+cx[i]*s,v+cz[i]*s,i,0)||paved(u+cx[i]*s,v+cz[i]*s,i)))&&!shut(u,v);
+ const open=(u,v,i,inside)=>(own(u,v,i,inside?cut(i)-SIDE:-SIDE)||inside&&[-SIDE,SIDE].every(s=>own(u+cx[i]*s,v+cz[i]*s,i,0)||paved(u+cx[i]*s,v+cz[i]*s,i)))&&!shut(u,v);
  // The rays across the road start from its middle with the junctions rounded off, so that they never cross on the
  // way to the inside of a sharp corner. The bends at Līgo are round already.
  const M=route.loose?T:rounded(T);
@@ -372,7 +375,7 @@ function* plot(route){
  if(!route.loose)for(let i=1;i<n-1;i++){
   if(i%32===31)yield;
   for(let k=0;k<9;k++){
-   let side=0,worst=0;for(const s of [-1,1])for(const t of T[i][2]<2?[0,.25,.5,.75]:[0,.5]){const g=type(i,t,s*(T[i][2]<2?1.8:.8));if(g>worst){worst=g;side=s}}
+   let side=0,worst=0;for(const s of [-1,1])for(const t of T[i][2]<2?[0,.25,.5,.75]:[0,.5]){const g=type(i,t,s*(T[i][2]<2?1.8:s*bent[i]>30?.8-cut(i):.8));if(g>worst){worst=g;side=s}}
    if(!worst||worst<2&&(k>1||route.gravel||type(i,0,0)))break;
    const [by,far]=worst<2?[.12,18]:[.25,5]; // from gravel gently, or he would have to lift on a straight
    for(let m=Math.max(1,i-far+1);m<Math.min(n-1,i+far);m++)put(m,off[m]-side*by*(1+Math.cos(Math.PI*(m-i)/far))/2);
@@ -499,7 +502,8 @@ const skill=(pace,top)=>Math.min(pace,.8+(Math.min(pace,1)-.8)*(top-.8)/(BEST-.8
 /** How fast each point may be taken, looking back from the corners to brake in time. */
 function limits(route,line,spec,driver,snow,random){
  // Past four fifths of the grip more courage mostly ends on the grass, so the boldest gain only a little there.
- const n=line.x.length,v=new Float64Array(n),pulls=spec.drive==='front',calm=route.loose,K=(calm?TRACK:SKILL)[snow?'snow':'dry'][driven(spec)],dare=calm?snow?Math.min(driver.pace,.84)*K.cap/.84:Math.min(driver.pace,.8+(driver.pace-.8)*K.slope):skill(driver.pace,K.top),dares=Math.min(driver.pace,.8+(Math.min(driver.pace,.86)-.8)*.4)*(1-.15*heavyOf(spec)),on=rough=>holds(spec,route,snow,rough)*(rough&&!snow&&!calm?dares:dare)*(rough&&!snow&&!calm?spec.drive==='front'?.88:1:K.share*(calm&&spec.coupling&&pulls?K.haldex[0]:1)),mu=on(route.loose); // front drive pushes wide, on dry asphalt less so with the rear wheels driven as well
+ const keen=route.lanes&&!spec.coupling; // on a course through the lanes two driven wheels dare more on the gravel; four would slide off it
+ const n=line.x.length,v=new Float64Array(n),pulls=spec.drive==='front',calm=route.loose,K=(calm?TRACK:SKILL)[snow?'snow':'dry'][driven(spec)],dare=calm?snow?Math.min(driver.pace,.84)*K.cap/.84:Math.min(driver.pace,.8+(driver.pace-.8)*K.slope):skill(driver.pace,K.top),dares=Math.min(driver.pace,.8+(Math.min(driver.pace,.86)-.8)*.4)*(1-.15*heavyOf(spec)),on=rough=>holds(spec,route,snow,rough)*(rough&&!snow&&!calm?dares*(keen?pulls?1.1:1.05:1):dare)*(rough&&!snow&&!calm?spec.drive==='front'?.88:1:K.share*(calm&&spec.coupling&&pulls?K.haldex[0]:1)),mu=on(route.loose); // front drive pushes wide, on dry asphalt less so with the rear wheels driven as well
  const {rough}=route,soft=rough&&on(true),under=i=>rough?.[i]?soft:mu; // where the ground changes on the way, every point has its own
  const {knee,over}=K; // m/s from which a bend is a fast sweep, and how much of the rest he dares
  let miss=1,inside=false;
@@ -510,17 +514,17 @@ function limits(route,line,spec,driver,snow,random){
   inside=corner;
   // In a fast sweep there is no time to correct anything, so there he leaves himself more.
   // On gravel that begins sooner: a car that slides there at 110 km/h is on the grass before it grips again.
-  const fast=Math.sqrt(under(i)*G/Math.max(k,.0008)),dirty=rough?.[i]&&!snow,from=dirty?24:knee;
+  const fast=Math.sqrt(under(i)*G/Math.max(k,.0008)),dirty=rough?.[i]&&!snow,from=dirty?keen?36:24:knee;
   // On a narrow road there is no room for an error either, the less the faster he is.
   const tight=calm||!line.high||(rough?.[i]&&!snow)?0:clamp((5-line.high[i]+line.low[i])/4,0,1)*clamp((fast-10)/15,0,1);
-  v[i]=Math.min(62,fast>from?from+(fast-from)*(dirty?.4:over):fast)*(corner?miss:1)*(1-K.narrow*tight);
+  v[i]=Math.min(62,fast>from?from+(fast-from)*(dirty?keen?.7:.4:over):fast)*(corner?miss:1)*(1-K.narrow*tight);
  }
  // Tyres that already corner have less left for braking.
  // On the brakes even a careful driver dares more than in a bend: in a straight line the car holds itself. A player stops a Golf with .8 g. A heavy one (the G63) sways, so it gets more room.
  const firmly=loose=>loose?(route.loose?K.brake*(spec.coupling&&spec.drive==='front'?K.haldex[1]:1):GRAVEL[driven(spec)])+.05*(driver.bold||0):K.brake*(1-.3*heavyOf(spec));
  const brake=(mu,loose)=>snow?mu*dare**-.5*G*K.brake:mu*dare**(loose?-.5:-.75)*G*firmly(loose),firm=brake(mu,route.loose),crumbly=rough&&brake(soft,true);
  for(let i=n-2;i>=0;i--){
-  const used=Math.min(K.used,v[i+1]**2*line.bend[i]/(under(i)*G)*(calm?1:!snow&&rough?.[i]?4:K.trail));
+  const used=Math.min(K.used,v[i+1]**2*line.bend[i]/(under(i)*G)*(calm?1:!snow&&rough?.[i]?keen&&pulls?2:4:K.trail));
   v[i]=Math.min(v[i],Math.sqrt(v[i+1]**2+2*(rough?.[i]?crumbly:firm)*Math.sqrt(1-used*used)*STEP));
  }
  return v;

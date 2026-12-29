@@ -315,11 +315,12 @@ export function raceLanes(){
  }
  return list.concat(gateWay,{p:[yardGate,yardLanes[0].p[0]],w:yardLanes[0].w,dirt:false});
 }
-/** The route of a plan. On one with `gravel`, `rough` tells for every point of the track whether gravel lies there, see limits() in rivals.js. */
+/** The route of a plan. On one with `gravel`, `rough` tells for every point of the track whether gravel lies there, see limits() in rivals.js.
+ * `lanes`: it goes through the narrow lanes, where the opponents cut the corners, see CUT there. */
 export function routeOf(plan){
  if(!plan.gravel&&!plan.lanes)return make(plan,nodes);
  const r=make(plan,plan.lanes?narrow??=graph('all',false,raceLanes()):rough??=graph('all'));let under=null;
- r.gravel=true;Object.defineProperty(r,'rough',{enumerable:true,get:()=>under??=r.track.map(([x,z])=>surface({x,z}).type===1)});return r;
+ r.gravel=true;r.lanes=!!plan.lanes;Object.defineProperty(r,'rough',{enumerable:true,get:()=>under??=r.track.map(([x,z])=>surface({x,z}).type===1)});return r;
 }
 export const routes=Object.fromEntries(plans.map(p=>[p.id,routeOf(p)]));
 /** The race on the ploughed ice. It is known in every season, but driven only in winter, see seasonal() in career.js. */
