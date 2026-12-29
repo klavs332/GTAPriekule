@@ -29,8 +29,8 @@ function browser(konti,name,start={}){
 const MAIL='Janis@Epasts.lv',PASS='parole123';
 
 test('What travels: the progress of all three games, not the settings or the ghosts',()=>{
- for(const k of ['karjera','s2.karjera','s3.ligo.main.auto','vieta','name','speletajs'])assert.ok(travels(k),k);
- for(const k of ['konts','viesis','mute','sture','spoks.arvids.t5','s2.spoks.a.b','spoks','versija','s4.karjera'])assert.ok(!travels(k),k);
+ for(const k of ['karjera','s2.karjera','limenis','s2.limenis','s3.ligo.main.auto','vieta','name','speletajs'])assert.ok(travels(k),k);
+ for(const k of ['konts','viesis','mute','sture','spoks.arvids.t5','s2.spoks.a.b','spoks','versija','grutiba','s4.karjera'])assert.ok(!travels(k),k);
 });
 test('A guest makes an account, goes on elsewhere, and both guests stay as they were',async()=>{
  const k=accounts(folder()),a=browser(k,'a',{'priekule.karjera':'A','priekule.mute':'yes','priekule.spoks.x.bmw':'ghost'});

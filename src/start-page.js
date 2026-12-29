@@ -4,12 +4,12 @@
 import {breath,sleep} from './breath.js';
 import {hiddenTime} from './load-time.js';
 import {askedLog,logs} from './perf-link.js';
-import {saves,SLOTS} from './saves.js';
+import {LEVEL,saves,SLOTS} from './saves.js';
 import {account} from './account.js';
 import {seasonOf,seasonLink,rememberRain} from './season-link.js';
 import {touch,graphicsChoice,phoneChoice,lastGraphics,graphicsKinds,graphicsNames,graphicsSays,cardHelp} from './graphics-choice.js';
 import {graphicsParts,partSteps,partChoice,setPart} from './graphics-parts.js';
-import {levels,NORMAL} from './difficulty.js';
+import {levels} from './difficulty.js';
 import {handOf,handChoice,ways} from './touch-steer.js';
 import {xbox,guestName} from './xbox.js';
 import {gamepad,labels} from './gamepad.js';
@@ -153,7 +153,7 @@ export function startPage(facts){
  }
  const sections={
   play:['Sākums',home],
-  saves:['Saglabātās spēles',()=>`<p>Katrā ir sava karjera, auto un rekordi. Iestatījumi ir kopīgi.</p>${Array.from({length:SLOTS},(_,n)=>{
+  saves:['Saglabātās spēles',()=>`<p>Katrā ir sava karjera, auto, rekordi un pretinieku grūtība. Pārējie iestatījumi ir kopīgi.</p>${Array.from({length:SLOTS},(_,n)=>{
    const i=n+1,empty=store.career(i)===null,mine=i===store.active,s=slot(i);
    return `<div class="box${mine?' mine':''}">${row(i+'. spēle'+(mine?' · šī':''),empty?'Tukša':esc(s.title+' · '+s.text),`<span class="two">${mine||empty?'':button('Izvēlēties',`data-slot="${i}"`,'gold')}${mine&&!s.begun?'':button(empty?'Jauna spēle':armed===i?'Tiešām dzēst progresu?':'Sākt no jauna',`data-fresh="${i}"`,armed===i?'edge sure':'edge')}</span>`)}</div>`}).join('')}`],
   kopa:['Istabas',()=>`<div id="startRooms">${roomsHTML()}</div>${online?`<form id="startJoin"><label>Istabas kods<input id="startCode" maxlength="8" autocomplete="off" autocapitalize="characters"></label><button class="edge">Pievienoties ar kodu</button></form><div>${button('Izveidot savu istabu','data-do="room"')}<p>Istabas nosaukumu izvēlēsies, kad pilsēta būs gatava.</p></div>`:''}`],
@@ -164,7 +164,7 @@ export function startPage(facts){
   vad:['Vadība',()=>`${touch?steering():xbox?'':pcGear}${block('Pārnesumkārba',pick('karba',[['automats','Automātiskā'],['manuala','Manuālā']],read('karba')||'automats')+'<p>Manuālajā pārnesumus slēdz pats.</p>')}
    ${xbox?`<div><b>Xbox pults</b><div class="keys">${xboxKeys()}</div><p>Pogas maina spēlē. Nospied Menu, tad izvēlies “Iestatījumi” un “Vadība”.</p></div>`:touch?'':`<div><b>Taustiņi</b><div class="keys">${keyList()}</div><p>Taustiņus un pults pogas vari mainīt tajā pašā vadības izvēlnē.</p></div>`}`],
   skana:['Skaņa',()=>slider('skalums','Skaņas skaļums',read('mute')==='yes'?0:number('skalums',100)||100)+slider('muzika','Mūzikas skaļums',number('muzika',60))+'<p>Motoru, riepu un balsu skaļumu atsevišķi maina spēlē, iestatījumos pie “Skaņa”.</p>'],
-  spele:['Spēle',()=>{const now=Object.hasOwn(levels,read('grutiba'))?read('grutiba'):NORMAL;return `${block('Pretinieku grūtība',pick('grutiba',Object.entries(levels).map(([id,l])=>[id,l.name]),now)+`<p>${esc(levels[now].say)}.</p>`)}
+  spele:['Spēle',()=>{const now=store.level;return `${block('Pretinieku grūtība',pick(LEVEL,Object.entries(levels).map(([id,l])=>[id,l.name]),now)+`<p>${esc(levels[now].say)}.</p>`)}
    ${block('Subtitri ainās',pick('subtitri',[['ja','Rāda'],['ne','Nerāda']],read('subtitri')==='ne'?'ne':'ja'))}${online?block('Citi spēlētāji pilsētā',pick('viens',[['ne','Redzami'],['ja','Braukt vienam']],read('viens')==='ja'?'ja':'ne')):''}`}],
   konts:['Konts',()=>accountHTML()+`<p id="startAccountSay" role="status">${esc(note)}</p>`],
   jaun:['Kas jauns',()=>`<div class="news">${facts.news.map(u=>`<div><h3>${esc(u.title)}</h3><small>Versija ${esc(u.version)} · ${esc(u.date)}</small>${u.changes.map(([group,...lines])=>`<h4>${esc(group)}</h4><ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`).join('')}</div>`).join('')}</div><p>Vecākas versijas ir spēlē, pauzes izvēlnē pie “Kas jauns”.</p>`],

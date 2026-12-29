@@ -5,6 +5,19 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.585',date:'30.12.2026.',title:'Pretinieki ir sīvi konkurenti ļoti labam spēlētājam',changes:[
+  ['Pretinieki cīnās līdz finišam',
+   'Pretinieki brauc daudz labāk, īpaši ziemā, un turas tev blakus arī šaurās ielās',
+   'Ja atraujies, viņi spiež vairāk, un arī bosi vairs neatpaliek uz visiem laikiem',
+   'Vecpils autokrosā un uz Gramzdas ledus pretinieki tagad cīnās par vietu līdz finišam',
+   'E.Z uz māla, grants un ledus brauc kā rallijkrosā: līkumos iet slīpi un ir daudz ātrāks',
+   'Normāli ir domāts ļoti labam braucējam. Ja ir par grūtu, iestatījumos izvēlies Viegli']
+ ],numbers:[['Cik laika ziemā pretinieks ir līdz 15 m no tevis','15 %','87 %']],
+ tip:'ziemā uzliec radzes, citādi netiksi līdzi.'},
+ {version:'0.584',date:'30.12.2026.',title:'Izplūdums sākas no 70 km/h',changes:[
+  ['Izplūdums sākas no 70 km/h',
+   'Līdz 70 km/h viss ir ass, pēc tam apkārtne pamazām izplūst arvien stiprāk']
+ ]},
  {version:'0.583',date:'30.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']

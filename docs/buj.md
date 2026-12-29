@@ -95,7 +95,7 @@ Pašam bosam ir divas gonkas pēc kārtas. Ja pa vidu aizbrauc, atver melno sara
 
 1. Uzlabo auto: riepas servisā “Ašās riepas”, motoru pie Svilpes darbnīcā “H.G.”, čipu pie Gata.
 2. Salabo to. Bojāts motors velk vājāk.
-3. Izvēlies vieglākus pretiniekus: **Esc → Opcijas → Spēle → Pretinieku grūtība → Viegli**. Progress no tā nepazūd.
+3. Izvēlies vieglākus pretiniekus: **Esc → Opcijas → Spēle → Pretinieku grūtība → Viegli**. Progress no tā nepazūd. Jauna spēle jau sākas ar Viegli.
 
 ![Pretinieku grūtība iestatījumos](../bildes/buj/grutiba.webp)
 

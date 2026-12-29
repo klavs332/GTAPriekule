@@ -15,7 +15,7 @@ test('What a player already has is the first saved game, under the same keys',()
  s.save('drift',5);assert.equal(m['priekule.drift'],'5');
 });
 test('Progress is kept apart, settings are shared',()=>{
- for(const k of ['karjera','car','drift','drift.vasara','best','best.ziema','ligo.main','ligo.joker.ziema','ligo.gonka','ligo.gonka.ziema.auto','misija.0','misija.abas.ziema','spoks.arvids.t5'])assert.ok(progress(k),k);
+ for(const k of ['karjera','limenis','car','drift','drift.vasara','best','best.ziema','ligo.main','ligo.joker.ziema','ligo.gonka','ligo.gonka.ziema.auto','misija.0','misija.abas.ziema','spoks.arvids.t5'])assert.ok(progress(k),k);
  for(const k of ['spoki','mute','sture','name','versija','resume','spoks','vieta','testi','motionBlur'])assert.ok(!progress(k),k);
  const m=memory(),one=saves(m);one.save('car','bmw');one.save('mute','yes');assert.ok(one.open(2));
  one.save('karjera','late');assert.equal(m['priekule.karjera'],'late','the page that closes still writes to its own game');
@@ -31,6 +31,19 @@ test('A restart clears one game only, and the old one cannot come back',()=>{
   const now=saves(m);assert.equal(now.active,slot);assert.equal(now.read('karjera'),'new');for(const k of ['car','best','misija.0','spoks.arvids.t5'])assert.equal(now.read(k),null);
   assert.ok(now.read('mute')==='yes'&&now.read('spoks')==='no'&&now.read('name')==='A');
   for(let i=1;i<=SLOTS;i++)if(i!==slot){assert.equal(now.career(i),'karjera'+i);assert.equal(now.car(i),'car'+i)}
+ }
+});
+test('A new game begins with easy opponents, a career from before keeps its difficulty',()=>{
+ const m=memory(),s=saves(m);assert.equal(s.level,'viegli');assert.deepEqual(Object.keys(m),[],'looking stores nothing');
+ s.save('karjera','{}');assert.equal(saves(m).level,'viegli');s.save('limenis','gruti');s.save('karjera','{"money":1}');assert.equal(saves(m).level,'gruti');
+ const early=memory();saves(early).save('limenis','normali');saves(early).save('karjera','{}');assert.equal(saves(early).level,'normali','chosen before the first drive');
+ // Who has played before: what he had chosen, or the normal one he never touched.
+ for(const [old,now] of [[undefined,'normali'],['viegli','viegli'],['gruti','gruti'],['toString','normali']]){
+  const m=memory({'priekule.karjera':'A','priekule.s2.karjera':'B',...(old?{'priekule.grutiba':old}:{})}),one=saves(m);
+  assert.equal(one.level,now);one.save('karjera','A2');assert.equal(saves(m).level,now);
+  // Another game has its own: a new one is easy, and neither that nor a restart touches the rest.
+  one.open(3);assert.equal(saves(m).level,'viegli');saves(m).restart(3,'{}');assert.equal(saves(m).level,'viegli');
+  saves(m).restart(1,'{}');assert.equal(saves(m).level,'viegli');saves(m).save('limenis','gruti');saves(m).open(2);assert.equal(saves(m).level,now);
  }
 });
 test('Without storage, or with rubbish in it, the game goes on',()=>{
