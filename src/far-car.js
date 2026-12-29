@@ -39,13 +39,15 @@ const count=g=>(g.index||g.attributes.position).count/3;
 /** Its plain colour. The spokes of a wheel leave gaps and shade each other, which a colour alone does not know. */
 const colourOf=({material,geometry:g},wheel,m=known(material))=>m.map?wheel?RUBBER:m.userData.plate?NUMBER:EMBLEM:wheel?m.color.clone().multiplyScalar(.6):m.color;
 const PANES=/^(glass|windscreen|tinted)$/;
+/** The windows of three cars are known only by the name of the mesh, 'cabin glass'. */
+const isPane=(o,m)=>PANES.test(m.name||o.name.split(' ').pop());
 /** What becomes of a mesh in the far car: it stays 'own', becomes part of the 'one' mesh or is left 'out'. */
 function fate(o,wheel){
  const m=known(o.material),tri=count(o.geometry);
  if(Array.isArray(m)||o.userData.contactShadow||o.userData.underglow)return 'own';
  if(wheel)return m.transparent||/hardware|rotor|caliper/.test(o.name+m.name)?'out':'one';
  if(m.userData.plate)return 'one';
- if(m.transparent)return PANES.test(m.name)||m.map&&!m.isMeshBasicMaterial?'own':'out'; // clear lenses and badges
+ if(m.transparent)return isPane(o,m)||m.map&&!m.isMeshBasicMaterial?'own':'out'; // clear lenses and badges
  if(o.castShadow||/^(paint|tail|lamp|blinker)$/.test(m.name)||m.map&&!m.isMeshBasicMaterial&&tri>300)return 'own';
  // The glass of the lamps is white, its colour comes from the shader.
  return m.name==='badge'?'out':!m.map&&m.color?.getHex()===0xffffff&&m.customProgramCacheKey()!==PLAIN?'own':'one';
@@ -148,7 +150,7 @@ export function farCar(auto,round=false){
    const at=what==='out'?null:back.clone().multiply(o.matrixWorld),m=known(o.material);
    if(what==='one')parts.push([o.geometry,at,colourOf(o,wheel),m.vertexColors]);
    if(!round&&what==='one')rough.push(parts.at(-1));
-   else if(!round&&what==='own'&&!stays(o)){alone.push(o);const pane=PANES.test(m.name)||m.transparent;rough.push([o.geometry,at,pane?PANE:m.color.clone().lerp(SKY,.07),!pane&&m.vertexColors,pane?.03:0])}
+   else if(!round&&what==='own'&&!stays(o)){alone.push(o);const pane=isPane(o,m)||m.transparent;rough.push([o.geometry,at,pane?PANE:m.color.clone().lerp(SKY,.07),!pane&&m.vertexColors,pane?.03:0])}
   }
   for(const c of o.children)walk(c,wheel,inside);
  };
