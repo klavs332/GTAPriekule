@@ -93,6 +93,7 @@ export function gamepad(list=pads,keys=id=>usual.get(id),surface=null){
   /** Where the right stick points while driving, {x,y,far} with `far` up to 1, or null when it is let go. */
   get look(){const x=pad?.axes[2]||0,y=pad?.axes[3]||0,far=Math.min(1,Math.hypot(x,y));return far>.3?{x,y,far}:null},
   get lookX(){return steering(pad?.axes[2]||0,.2)},
+  get lookY(){return steering(pad?.axes[3]||0,.2)},
   get scroll(){const y=pad?.axes[3]||0;return steering(y,.2)},
   /** The pedals and the wheel, on top of the keys. Any key that drives has the last word. */
   drive(typed,speed=0,manual=false){

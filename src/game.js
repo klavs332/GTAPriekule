@@ -597,7 +597,7 @@ async function run(){
  const pad=gamepad(undefined,id=>padBinds.keys(id),touchPanel);let away=false,onPad=false;
  const padBinds=keyBinds({saved:read('pultspogas'),save:text=>save('pultspogas',text),list:padActions,ok:padFree,share:padShare,name:n=>labels(pad.id)[n]||''}),keyList=keySetup(binds,padBinds);
  const pressFor=id=>(onPad?padBinds:binds).label(id);
- const menus=padMenu({close:()=>panel(''),back:()=>paused==='menu'?closePauseDetails():paused==='career'?mode.stepBack():paused==='map'&&map.back(),open:name=>name==='career'?mode.toggle():name==='howto'?mode.guide():panel(name),aimMap:map.aimPad,zoom:closer=>$(closer?'plus':'minus').click(),tab:turnTab});
+ const menus=padMenu({close:()=>panel(''),back:()=>paused==='menu'?closePauseDetails():paused==='career'?mode.stepBack():paused==='map'&&map.back(),open:name=>name==='career'?mode.toggle():name==='howto'?mode.guide():panel(name),aimMap:map.aimPad,turned:turnCar,zoom:closer=>$(closer?'plus':'minus').click(),tab:turnTab});
  // A steering wheel, pedals and a shifter: wheel.js. The gear lever of the player: gearbox.js.
  const rig=wheel({saved:read('sture'),save:text=>save('sture',text)}),box=gearbox({manual:read('karba')==='manuala',save:on=>save('karba',on?'manuala':'automats')});
  const force=ffb({turned:()=>rig.value('steer'),saved:read('speks'),save:text=>save('speks',text),facing:()=>rig.facing,
@@ -757,6 +757,12 @@ async function run(){
    $('overlay').classList.toggle('stage',staged);
    if(!staged)return world.stage(null);
    world.stage(freeSpace(name),name==='shop');if(!was){shot=0;slow=0}resized=true;
+ }
+ /** In the paint shop the right stick moves the camera, on every tab. The list follows the mark by itself. */
+ function turnCar(pad,dt){
+   if(!staged||paused!=='shop'||mode.shop!=='krasotava')return false;
+   const x=pad.lookX,y=pad.lookY;if(x||y){world.orbitBy(x*dt*2.4,y*dt*1.1);resized=true}
+   return true;
  }
  // In a workshop the car can be turned by hand, also where the picture otherwise stands still.
  $('scene').addEventListener('pointermove',e=>{if(staged&&e.buttons)resized=true});$('scene').addEventListener('wheel',()=>{if(staged)resized=true},{passive:true});
@@ -1062,6 +1068,7 @@ async function run(){
    // What he only looks at, on top of what the car has. Nobody else in the room sees it.
    tryOn(change){world.tryOn({...looks(car.kind),...change});resized=true},
    turn(way){world.turnTo(way);resized=true},
+   wheels(on){world.wheels(on);resized=true},axle(rear){world.toAxle(rear);resized=true},
    framed(){if(staged){world.stage(freeSpace(paused));resized=true}},
    raised(){world.raise(looks(car.kind).height,true);net.car(car.kind,shownLook(car.kind));still()},
    quietGoal(){if(errand.i>=0)stopErrand()},

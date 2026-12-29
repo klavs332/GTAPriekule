@@ -9,6 +9,7 @@ import {styleOf} from './rim-styles.js';
 import {paintOf,neonOf} from './paints.js';
 import {kitOf} from './kits.js';
 import {seat,YARD} from './garages.js';
+import {rollOut,CRANK} from './roll-out.js';
 // The player's garages on the screen: looking round from one car to the next, selling one to make room,
 // driving in, and watching the chosen car roll out. Whose garage is whose is in career.js, the doors and
 // the cars behind them in garages.js. The twenty inside spaces are fixed. top is only for the four street entrances.
@@ -261,7 +262,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
   const quick=!!near||from<0;
   if(!quick){doors.now(from);for(let i=0;i<count;i++)doors.snap(i,i===from?1:0)}
   world.visit(true);film={from,to,nose,t:quick?SHUT:0,start,first:near||(from<0?doors.near(middle(to),start,kind):doors.frame(middle(from),seat(old,boxes[was].nose))),quick};
-  film.begin=quick?SHUT+.74:SHUT-.25;frame(0);
+  film.begin=quick?SHUT+.74:SHUT-.25;film.motor=rollOut(car.spec||specs[kind]);car.engine=film.motor.engine;frame(0);
   if(kind!==old)notify((was<0?'':nameOf(old)+' paliek '+(was+1)+'. vietā. ')+'Tālāk brauc '+nameOf(kind),4200);
  }
  /** Sets the doors, the car and the camera for this moment of the film. */
@@ -304,8 +305,11 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
   const {start,nose}=film,length=SHUT+LIFT+ROLL,way=t=>ease((t-SHUT-LIFT)/ROLL)*(start-OUT),before=way(film.t);
   // The next door stays shut until the car behind it can be drawn.
   if(!world.changing)film.t+=dt;else if(film.t<SHUT)film.t=Math.min(film.t+dt,SHUT);
+  // The old car is shut in and the new one can be drawn: he turns the key.
+  if(film.t>SHUT&&!film.key){film.key=true;sound.starter(CRANK)}
   if(film.t>=length){film.t=length;frame(0);cancel();return true}
-  frame((way(film.t)-before)/dt*(nose?-1:1));return true;
+  const speed=(way(film.t)-before)/dt*(nose?-1:1);
+  film.motor.step(dt,speed,film.t>=SHUT+CRANK);frame(speed);return true;
  }
  function skip(){
   if(!film)return;

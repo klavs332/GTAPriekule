@@ -346,9 +346,11 @@ export class Sound {
     }
     // During the tumble the driving model stops at its last rpm. Cut the
     // motor under the slide, and bring it back when the next car takes over.
-    if (rolling !== !!this.rolling) {
-      this.rolling = rolling;
-      smooth(this.diesel.gain, rolling ? 0 : .8, rolling ? .32 : .05);
+    // An engine that is `off` has not been started yet, see roll-out.js.
+    const still = rolling || !!e.off;
+    if (still !== !!this.still) {
+      this.still = still;
+      smooth(this.diesel.gain, still ? 0 : .8, rolling ? .32 : .05);
     }
     if (rolling) slip = 1;
     else this.diesels(dt, e, edges, t);
@@ -741,6 +743,21 @@ export class Sound {
     tone(this.ctx, this.tools, t, 1.1, .035, opening ? [86, 104, 108] : [108, 96, 84]);
     for (let i = 0; i < 5; i++) this.rush(this.tools, t + .12 + i * .19, 'bandpass', 1500, 2.5, [[.004, .12], [.05, 0]]);
     this.rush(this.tools, t + 1.08, 'lowpass', 210, .9, [[.006, opening ? .16 : .4], [.17, 0]]);
+  }
+
+  /** The starter turns the engine over for `seconds`: the whine of its gear, slower at every compression. */
+  starter(seconds) {
+    const t = this.ready();
+    if (!t) return;
+    const out = this.preview, beats = Math.max(2, Math.round(seconds * 9)), beat = seconds / beats, chug = [[.01, .16]];
+    for (let i = 0; i < beats; i++) {
+      chug.push([(i + .35) * beat, .3], [(i + .95) * beat, .1]);
+      tone(this.ctx, out, t + i * beat, beat * 1.6, .1, [212, 168, 190]);
+    }
+    chug.push([seconds + .05, 0]);
+    this.rush(out, t, 'bandpass', 520, 1.4, chug);
+    this.rush(out, t, 'bandpass', 2100, 3, chug.map(([at, level]) => [at, level * .4]));
+    this.rush(out, t, 'bandpass', 1700, 2, [[.003, .3], [.03, 0]]); // the pinion snaps in
   }
 
   /** The pump runs longer for more litres, 2.5 s at most, and clicks off. */

@@ -5,6 +5,36 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.562',date:'29.12.2026.',title:'Zviedru vārtu arka platāka: blakus izbrauc divi auto',changes:[
+  ['Platāka Zviedru vārtu arka',
+   'Zviedru vārtu arkā tagad blakus izbrauc divi auto']
+ ],numbers:[['arkas platums','3,9 m','6,0 m']],
+ tip:'izbrauc cauri Zviedru vārtiem kopā ar draugu.'},
+ {version:'0.561',date:'29.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.560',date:'29.12.2026.',title:'Krāsotavā diski tuvplānā un kamera ar pults labo sviru',changes:[
+  ['Krāsotavā diskus redzi tuvplānā',
+   'Cilnē “Diski” kamera nostājas tieši pret priekšējo disku un apstājas',
+   'Ar peli vai pirkstu disku vari apskatīt no abām pusēm. Velc tālāk, un redzēsi aizmugurējo riteni',
+   'Mainot iznesumu, kamera pati rāda to asi, kuru regulē',
+   'Ar pults labo sviru kameru vari kustināt visās krāsotavas cilnēs, un tā paliek tur, kur to noliec']
+ ],tip:'krāsotavā atver “Diski” un pielaiko jaunu dizainu.'},
+ {version:'0.559',date:'29.12.2026.',title:'Priekules aplī var notriekt sniegavīrus un gaismas egles',changes:[
+  ['Sniegavīri Priekules aplī',
+   'Decembra rītā un ziemā apļa vidū stāv divi sniegavīri cilindros un divas gaismas egles ar sarkanām un zeltainām bumbām',
+   'Ar auto vari notriekt katru atsevišķi. Spied B, lai visus nogāztos priekšmetus atkal uzceltu']
+ ]},
+ {version:'0.558',date:'29.12.2026.',title:'Izbraucot no garāžas dzird starteri un motoru',changes:[
+  ['Garāžā dzird motoru',
+   'Izvēlies auto, un pirms izbraukšanas dzirdi starteri un motoru',
+   'Katrs auto izripo ar savu skaņu, arī ar taisno izpūtēju']
+ ]},
+ {version:'0.557',date:'29.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.556',date:'29.12.2026.',title:'Vieglāki koki: zīmē pēc mājām, un telefonā lapas lasa vienreiz',changes:[
   ['Vieglāki koki',
    'Kokus, kurus aizsedz māja, spēle vairs nezīmē lieki, tāpēc ielās ar daudz kokiem un mājām iet gludāk telefonā un datorā',

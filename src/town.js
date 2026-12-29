@@ -61,6 +61,7 @@ import {schoolTrack,trackWidth,stadiumPads} from './stadium.js';
 import {soilAt,overAt,lay,strip,kindOf,LAND,SQUARE,LOT,PATH,OVER} from './soil.js';
 import {asphaltLots,turningYard} from './forecourts.js';
 import {slabWall,toStreet} from './aizputes-7.js';
+import {gateHouse,opening,along,widenGate} from './zviedru-varti.js';
 import {joinDambja,barriers as damWalls,onDam} from './dambja-dam.js';
 export {town,H};export {specs} from './specs.js';
 export const streetLengths=streets.metres;
@@ -170,6 +171,7 @@ town.buildings.push(...annexes.filter(b=>!lots.some(s=>s.instead===b.i)),medical
 for(const [i,dx,dz] of [[655484212,-.15,1.31],[655484213,.29,1.62],[655484193,.01,-.98]]){
  const b=town.buildings.find(b=>b.i===i);b.p=b.p.map(([x,z])=>[x+dx,z+dz]);b.x+=dx;b.z+=dz;
 }
+widenGate(town);
 { // Keep the north end of the shed clear for the paint shop and the drive opposite the garage doors.
  const b=town.buildings.find(b=>b.i===653823009),cut=34.9,c=Math.cos(b.a),s=Math.sin(b.a);
  b.p=b.p.map(([x,z],i)=>i===0||i===3?[x+c*cut,z+s*cut]:[x,z]);
@@ -529,11 +531,8 @@ export function closest(x,z,all=false,filter=null){
  return {s:best,x:best.a[0]+best.dx*t,z:best.a[1]+best.dz*t,d:dist};
 }
 // The driveway through Zviedru vārti, in the building's own axes.
-const ARCHWAY={i:627762242,x:-320.17,z:81.97,c:Math.cos(Math.PI/2-.2),s:Math.sin(Math.PI/2-.2)};
 function archway(b,x,z,r){
- if(b.i!==ARCHWAY.i)return false;
- const u=x-ARCHWAY.x,v=z-ARCHWAY.z;
- return Math.abs(u*ARCHWAY.c-v*ARCHWAY.s)<1.97-r;
+ return b.i===gateHouse.i&&Math.abs(along(x,z)-opening.mid)<opening.half-r;
 }
 const TOWER=627762239; // Pils tornītis falls when the player rams it
 // Props suppress rails where an OSM driveway crosses the fence.

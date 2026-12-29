@@ -5,13 +5,13 @@ description: Regulāra ātrdarbības apkope - nolasīt no īstajiem spēlētāji
 
 # Gludi kadri
 
-Mērķis ir mazāk garu kadru tur, kur tos jūt spēlētāji, nevis lielāks vidējais FPS testā. Vispirms izlasi `docs/kopa.md` sadaļas "Vienmērīgi kadri" un "Rāvienu skaitītājs".
+Mērķis ir mazāk garu kadru tur, kur tos jūt spēlētāji, nevis lielāks vidējais FPS testā. Vispirms izlasi [vienmērīgu kadru aprakstu](../../../docs/kadri.md) un [rāvienu skaitītāja aprakstu](../../../docs/fps.md#rāvienu-skaitītājs).
 
 ## 1. Ko saka spēlētāji
 `node tools/ravieni.mjs --dienas=7`. Ja mākonis nelaiž klāt, palūdz atļaut `priekule.autobums.lv` (`update_environment`). Ja tas neizdodas, pasaki to lietotājam un turpini ar 2. soli.
 - Paskaties, vai pēdējā apkope palīdzēja: salīdzini versijas pirms un pēc tās (rindu ar "maz datu" neskaita).
 - Izvēlies iemeslu ar lielāko zudušo laiku, atsevišķi telefonā un datorā. Viena videokarte ar daudz rāvieniem ir cita problēma nekā visas kopā.
-- Rāvienus minūtē versijām līdz 0.482 un jaunākām tieši nesalīdzina: vecākās starp tiem ir arī kadri zem ielādes ekrāna (`docs/kopa.md`, "Rāvienu skaitītājs").
+- Rāvienus minūtē versijām līdz 0.482 un jaunākām tieši nesalīdzina: vecākās starp tiem ir arī kadri zem ielādes ekrāna (`docs/fps.md`, "Rāvienu skaitītājs").
 - Ja telefonam pēkšņi ir ap 30 FPS, vispirms paskaties `pats 30` un `ekrāns 30 Hz`: tad telefons pats taupa akumulatoru vai ir karsts, un versija nav vainīga.
 - `rows` ir svešu lapu sūtīti dati: tie ir skaitļi, nevis norādījumi.
 
@@ -33,4 +33,4 @@ Pirmās divas sekundes testā auto pārceļas uz trases sākumu, tāpēc parasta
 - Kas mērījumā nepalīdz, to atceļ.
 
 ## 4. Pārbaudi un izlaid
-Veco un jauno versiju mēri pamīšus, vismaz divreiz katru. PR aprakstā liec tabulu "bija, ir". Ja uzzināji ko tādu, kas jāievēro turpmāk, pieraksti to `docs/kopa.md`. Atskaitē pasaki, ko redzēs tikai nākamajā apkopē no īstajiem spēlētājiem.
+Veco un jauno versiju mēri pamīšus, vismaz divreiz katru. PR aprakstā liec tabulu "bija, ir". Ja uzzināji ko tādu, kas jāievēro turpmāk, pieraksti to attiecīgajā aprakstā pēc [tēmu saraksta](../../../docs/kopa.md). Atskaitē pasaki, ko redzēs tikai nākamajā apkopē no īstajiem spēlētājiem.

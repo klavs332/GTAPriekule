@@ -41,7 +41,7 @@ Saglabājam esošos moduļus. Kad kārtējais uzlabojums skar lielu failu, atdal
 
 ## 3. Kā audzēt karti un saglabāt ātru sākumu
 
-1. **Būvējot karti**, sadalīt ēkas un dekorācijas apmēram 150 m gabalos, kā jau paredz [apkaimju ielāde](kopa.md#apkaimes-pa-daļām). Katram gabalam norādīt robežas, koplietotos resursus un aptuveno baitu skaitu. Pārbaudīt, ka modulis piedalās `paging.js` atlasē. Lieliem objektiem robežās ietvert visu formu.
+1. **Būvējot karti**, sadalīt ēkas un dekorācijas apmēram 150 m gabalos, kā jau paredz [apkaimju ielāde](ielade.md#apkaimes-pa-daļām). Katram gabalam norādīt robežas, koplietotos resursus un aptuveno baitu skaitu. Pārbaudīt, ka modulis piedalās `paging.js` atlasē. Lieliem objektiem robežās ietvert visu formu.
 2. **Atverot spēli**, ielādēt braukšanai nepieciešamos datus, sākuma vietu, izvēlēto auto un tūlīt vajadzīgos efektus. Nākamajā posmā izmēģināt atsevišķi ielādējamu attālā kvartāla vizuālo datu pakotni ar esošajām `/d/` satura atslēgām. Bezsaistes HTML tos pašus baitus glabāt iekšā. Izmērīt arī pašu pirmo apmeklējumu bez kešatmiņas.
 3. **Braucot**, vispirms sagatavot tūlīt redzamo un ceļu uz priekšu. Pašreizējie 360 m ielādes un 560 m atbrīvošanas attālumi aiz miglas robežas ir sākuma vērtības. Saglabāt rezervi arī skatam atpakaļ. Pēc pārcelšanās vispirms pabeigt redzamo apkārtni un atjaunot ēnas.
 4. **Kad auto aizbrauc**, atcelt nevajadzīgos darbus un atmest novēlotas atbildes no iepriekšējās vietas. Atbrīvot ģeometriju, tekstūras un pagaidu buferus. Kopīgu materiālu atbrīvot, kad pazūd pēdējais lietotājs. Apgāzta zīme vai bojāts auto pēc atgriešanās saglabā savu stāvokli.
@@ -79,4 +79,4 @@ Rust/WASM izvērtēt tikai tad, ja atkārtotos mērījumos izceļas viens skait�
 
 PR aprakstā pietiek ar īsu tabulu “bija / ir” par skartajiem rādītājiem. Norādīt testa vietu, ierīci, grafiku, ko redzēs spēlētājs un kas nav pārbaudīts. Jaunam auto pārbaudīt arī citu spēlētāju skatu. Jaunai vietai salīdzināt tuvo un tālo skatu, piebraukšanu un braucienu citā pilsētā. Efektam pārbaudīt pirmo ieslēgšanu, izslēgšanu un atkārtotu ieslēgšanu.
 
-Mērīšanai izmantot [projekta veiktspējas rīkus](kopa.md#veiktspējas-žurnāls), `tools/fps.mjs`, `tools/telefona_budzets.mjs` un `tools/ravieni.mjs`. Mākoņa Linux testā bez videokartes vērtēt darba apjomu un procesora profilu. FPS ieguvumu apstiprināt ar fizisku videokarti. Satura izveides norādes ir [auto](auto.md), [pilsētas](pilseta.md) un [kartes datu](dati.md) aprakstos.
+Mērīšanai izmantot [projekta veiktspējas rīkus](fps.md#veiktspējas-žurnāls), `tools/fps.mjs`, `tools/telefona_budzets.mjs` un `tools/ravieni.mjs`. Mākoņa Linux testā bez videokartes vērtēt darba apjomu un procesora profilu. FPS ieguvumu apstiprināt ar fizisku videokarti. Satura izveides norādes ir [auto](auto.md), [pilsētas](pilseta.md) un [kartes datu](dati.md) aprakstos.
