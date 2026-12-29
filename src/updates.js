@@ -5,6 +5,21 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.568',date:'29.12.2026.',title:'Cauri vārtiem: pretinieki līdz arkai brauc taisni',changes:[
+  ['Cauri vārtiem',
+   'Pretinieki līdz Zviedru vārtu arkai brauc gandrīz taisni un vairs nelīkumo, tāpēc tur ir daudz ātrāki',
+   'Arī bultas uz ceļa rāda taisnāko ceļu',
+   'Gata sacīkste “Gata duelis” tagad saucas “Līdera duelis 3”']
+ ],numbers:[['Pretinieks no 1. kontrolpunkta līdz aplim','6,8 s','4,2 s']]},
+ {version:'0.567',date:'29.12.2026.',title:'Draga startā apgriezienus rāda loks ap spidometru un vēl 1 jaunums',changes:[
+  ['Draga starts ar gaismas loku ap spidometru',
+   'Arī startā apgriezienus rāda gaismas loks ap spidometru, tāpat kā pārslēdzot pārnesumus',
+   'Uzgāzē, līdz baltā bultiņa ir zaļajā zonā, un turi to tur līdz zaļajai gaismai',
+   'Telefonā stāvus draga teksts vairs neaizsedz pogas'],
+  ['Pēc R sacīkstēs 3 sekundes bez sadursmēm',
+   'Kad ar R atgriezies trasē, 3 sekundes citi brauc tev cauri',
+   'Ja tad vēl esi kādā auto iekšā, sadursmes ieslēdzas, kad esat atdalījušies']
+ ]},
  {version:'0.566',date:'29.12.2026.',title:'Gludāk iPhone: Safari retāk tīra atmiņu',changes:[
   ['Gludāk iPhone telefonā',
    'Safari braucot daudz retāk apstājas, lai iztīrītu atmiņu, tāpēc bilde mazāk raustās',
