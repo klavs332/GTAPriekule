@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.575',date:'29.12.2026.',title:'Gaisa plūsma ir taisna, tikko redzama un tikai no jumta',changes:[
+  ['Smalkāks vējš aiz auto',
+   'Gaisa plūsma nāk tikai no jumta, līnijas ir taisnas un daudz caurspīdīgākas',
+   'Spiežot gāzi, skats paplašinās mazliet vairāk']
+ ]},
  {version:'0.574',date:'29.12.2026.',title:'Peļķu šļāciena skaņa noņemta',changes:[
   ['Peļķes vairs neskan',
    'Izbraucot cauri peļķei, šļāciens vairs nav dzirdams',
