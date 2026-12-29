@@ -2,7 +2,7 @@
 // an engine voice of their own (engine-sound.js) that comes from where the car is, dull from afar and clear up close.
 // One that closes in from behind is heard before it can be seen, louder and louder.
 import {roadSpecs as specs} from './specs.js';
-import {EngineVoice,SimClock,voiced,piped} from './engine-sound.js';
+import {EngineVoice,SimClock,voiced,piped,blower} from './engine-sound.js';
 import {pick} from './device.js';
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 
@@ -80,7 +80,7 @@ const TRAFFIC=['golf','getz','passat','bora'];
 export function voiceOf(o){
  const kind=o.kind||TRAFFIC[(o.look||0)%TRAFFIC.length],spec=specs[kind]||o.spec;
  if(!spec?.sound)return null;
- const parts=[piped(o.tune)&&'straight',o.tune?.kompresors&&'kompresors',o.tune?.konuss&&'konuss'].filter(p=>p&&spec.sound[p]);
+ const parts=[piped(o.tune)&&'straight',o.tune?.kompresors&&'kompresors',blower(o.tune)&&'turbina',o.tune?.konuss&&'konuss'].filter(p=>p&&spec.sound[p]);
  return {key:[kind,...parts].join('+'),spec:parts.length?voiced(spec,...parts):spec};
 }
 

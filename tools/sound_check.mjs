@@ -274,7 +274,7 @@ if(process.argv[1].endsWith('sound_check.mjs')){
  }
  { // A tuned engine asks for up to 1.42 times full load (Sound.tune). One number that is not finite silences the whole game.
   const wrong=[];
-  for(const kind of Object.keys(cars))for(const parts of [[],['straight'],['konuss']]){
+  for(const kind of Object.keys(cars))for(const parts of [[],['straight'],['konuss'],['turbina'],['straight','turbina','konuss']]){
    const spec=voiced(cars[kind],...parts);if(!spec)continue;const {idle,limiter}=spec.engine,full=spec.sound.turbo.full;
    const d=run(spec,.6,t=>({rpm:idle+(limiter.cut-idle)*t/.6,load:1.42,boost:full*1.5}));
    let peak=0;for(const v of d)peak=Number.isFinite(v)?Math.max(peak,Math.abs(v)):NaN;if(!(peak>.01&&peak<.999))wrong.push(kind+' '+parts+' '+peak);
