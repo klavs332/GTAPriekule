@@ -20,3 +20,7 @@ export function widenGate(town){
   if([1308149089,1308149105,1308149113].includes(r.i))r.p=r.p.map((p,i)=>i===0||r.i===1308149089?south(p,WIDER/2):p);
  }
 }
+// A race may go under the arch: off Zviedru vārtu iela between the two strips of footway, straight through and out onto the
+// roundabout. The first and the last point are junctions of the streets, `under` is the middle of the arch.
+export const under=[gateHouse.x+opening.mid*c,gateHouse.z-opening.mid*s];
+export const gateWay=[{w:3.7,dirt:false,p:[[-348.87,72.92],[-346.2,73.1],[-343.9,74.6],[-342.4,76.5],[-340.4,78.2],[-337.2,79.5],[-332,80.6]]},{w:5.4,dirt:false,p:[[-332,80.6],under,[-312.5,84.6]]},{w:6,dirt:false,p:[[-312.5,84.6],[-306,84.9],[-299.24,84.02]]}];

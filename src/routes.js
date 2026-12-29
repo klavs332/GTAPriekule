@@ -2,6 +2,7 @@
 // way between them is searched on the road map. The last leg runs past the finish,
 // so that everyone has room to brake.
 import {yardLanes,yardGate} from './station-yard.js';
+import {gateWay} from './zviedru-varti.js';
 import {town,blocked,closest,surface} from './town.js';
 import {route as oval,trials,tracks,gonka} from './ligo.js';
 import {circuit,launch,firstLap,CLAY} from './vecpils.js';
@@ -287,7 +288,7 @@ const vecpilsOf=(laps,id)=>{
 export const vecpilsRoute=vecpilsOf(3,'vecpils');
 let rough=null,narrow=null;
 /** The lanes of Priekule that a race may take when its points ask for it: {p,w,dirt}, where a car gets through, the yard of
- * the old station among them. `on` are the bits of street that join the yard to Raiņa iela. The planner has them too. */
+ * the old station and the way under the arch of Zviedru vārti among them. `on` are the bits of street that join the yard to Raiņa iela. The planner has them too. */
 export function raceLanes(){
  const clear=({p})=>p.every(([x,z],i)=>{
   if(!i)return true;const [a,b]=p[i-1],n=Math.ceil(Math.hypot(x-a,z-b));
@@ -298,7 +299,7 @@ export function raceLanes(){
   const q=closest(...p[1],true,r=>r.name==='Raiņa iela'),out=[q.x,q.z];
   list.push({p:[p[1],out],w,dirt:false},...[q.s.a,q.s.b].map(e=>({p:[out,e],w:q.s.r.w,dirt:false,on:true})));
  }
- return list.concat({p:[yardGate,yardLanes[0].p[0]],w:yardLanes[0].w,dirt:false});
+ return list.concat(gateWay,{p:[yardGate,yardLanes[0].p[0]],w:yardLanes[0].w,dirt:false});
 }
 /** The route of a plan. On one with `gravel`, `rough` tells for every point of the track whether gravel lies there, see limits() in rivals.js. */
 export function routeOf(plan){
