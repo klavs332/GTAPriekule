@@ -14,7 +14,9 @@
 - Sadursmes `src/contact.js`, `src/impacts.js`, ar citiem spēlētājiem `src/group-contact.js`. Bojājumi `src/dents.js`, `src/scuffs.js`, `src/car-damage.js`, rūsa `src/rust.js`
 - Pēdas `src/marks.js` un `src/snow.js`, segums zem riteņa `src/soil.js`, dūmi `src/smoke.js` un `src/tyre-smoke.js`
 
-Gāze kopā ar rokasbremzi (`poised` failā `src/dynamics.js`): automātiskajā kārbā sajūgs ir nospiests un dzinējs tur apgriezienus, arī stāvot uz vietas. Atlaižot rokasbremzi, auto uzreiz velk.
+Gāze kopā ar rokasbremzi (`poised` failā `src/dynamics.js`): automātiskajā kārbā sajūgs ir nospiests un dzinējs tur apgriezienus, aizmugures piedziņai arī stāvot uz vietas. Atlaižot rokasbremzi, auto uzreiz velk.
+
+**Burnout** (`BURN` failā `src/dynamics.js`): stāvot vai lēnāk par 9 km/h priekšpiedziņai tur rokasbremzi un gāzi, aizmugures piedziņai bremzi un gāzi. Pilnpiedziņai der rokasbremze: tā atlaiž aizmugures asi, un griežas priekšējie riteņi. Braucējs uzgriež apgriezienus un strauji atlaiž sajūgu. Uz sausa asfalta gumija izkūst un tur vājāk, tāpēc otra ass auto notur. Ar pagrieztu stūri priekšpiedziņa griežas ap aizmuguri, bet aizmugures piedziņai braucējs pielaiž bremzi un aizmugure iet apkārt priekšai. Sacīkstes startā (`input.grid`) gāze joprojām tikai griež motoru. Pretinieki un policija burnout netaisa. Citi spēlētāji to redz pēc karoga `BURNS` failā `src/engine-word.js`. Pārbaude: `node tools/testi.mjs burnout`.
 
 Automātiskā kārba bremzējot (`DOWN` failā `src/dynamics.js`): kamēr spēlētājs spiež bremzi, kārba slēdz uz zemāko pārnesumu līdz 2., ko apgriezieni atļauj (starpā esošos izlaiž), un pēc bremzes 2,5 s neslēdz agri augšup. Pavisam lēnā gaitā un stāvot tā no jebkura pārnesuma uzreiz ieliek 1. Tas ir uz visiem segumiem, bet ne sānslīdē un ne ar rokasbremzi. Pretinieki un policija brauc ar vienkāršo kārbu, jo viņu braukšana ir noregulēta uz to.
 

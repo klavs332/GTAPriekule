@@ -123,6 +123,13 @@ Spied **R**. Telefonā: **Pauze → Vēl → Uz ceļa**. Tas neko nemaksā. Sac�
 
 Ja vasarā iebrauc dīķī, auto nogrimst un pats atgriežas uz ceļa, bet izvilkšana maksā 100 €.
 
+### Kā uztaisīt burnout?
+
+1. Apstājies uz asfalta.
+2. Priekšpiedziņai un pilnpiedziņai turi rokasbremzi (**Atstarpe**) un gāzi (**W**).
+3. Aizmugures piedziņai turi bremzi (**S**) un gāzi (**W**).
+4. Pagriez stūri, un auto griezīsies pa apli. Atlaid bremzi, lai aizbrauktu.
+
 ### Kā ātri tikt uz citu vietu?
 
 Atver karti ar **M**, uzklikšķini uz vietas un izvēlies **Teleportēties**. Dubultklikšķis aizved uzreiz. Ja gribi braukt pats, spied **Atzīmēt kā mērķi**, un kartē būs oranža līnija.

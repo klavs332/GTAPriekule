@@ -357,7 +357,8 @@ export class Sound {
     else this.diesels(dt, e, edges, t);
     const v = Math.abs(car.speed);
     const roll = clamp(v / 29);
-    const drift = clamp(slip) * clamp(v / 6);
+    // In a burnout the tyres rub although the car stands.
+    const drift = clamp(slip) * (car.burns ? .8 : clamp(v / 6));
     // A lawn swishes and rumbles dully, and more so under tyres that slide. Gravel makes no sound at all.
     const grass = dirt === 2, gravel = dirt === 1, plough = grass ? clamp(slip) * clamp(v / 4) : 0;
     if (!gravel) smooth(this.road.hz, (grass ? 210 : dirt ? 670 : 230) + roll * (grass ? 190 : 320) + 130 * plough);

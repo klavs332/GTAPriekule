@@ -39,9 +39,9 @@ Taustiņus var mainīt: **Opcijas** → **Vadība** → **Tastatūra un pele**, 
 | Taustiņš | Darbība |
 | --- | --- |
 | W vai ↑ | Gāze |
-| S vai ↓ | Bremzes, pēc apstāšanās atpakaļgaita |
+| S vai ↓ | Bremzes, pēc apstāšanās atpakaļgaita. Kopā ar gāzi stāvot aizmugures piedziņai ir burnout |
 | A un D vai ← un → | Stūrēšana |
-| Atstarpe | Rokasbremze |
+| Atstarpe | Rokasbremze. Kopā ar gāzi stāvot priekšpiedziņai un pilnpiedziņai ir burnout |
 | E | Apstājies pie Brāļu kapiem, lai uzpīpētu, vai sacīkšu aplī, pie darbnīcas, angāra, auto plača vai degvielas uzpildes stacijas. Telefonā pieskaries sacīkstes vai vietas nosaukumam. Ar otru pirkstu vari turēt rokasbremzi. |
 | C | Skats aiz auto, salonā vai no augšas |
 | G | Ieslēgt vai izslēgt ABS |

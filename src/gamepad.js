@@ -20,10 +20,11 @@ export function trigger(b){
 /**
  * Two pedals as the car understands them. With the automatic gearbox the brake turns into
  * reverse once the car stands; with a gear lever each pedal only does its own work.
+ * `burns`: a car with driven rear wheels, there both pedals pressed at a stand are a burnout.
  */
-export function pedals(gas,brake,speed,manual){
+export function pedals(gas,brake,speed,manual,burns=false){
  const pedal=v=>v?BITE+(1-BITE)*v:0;
- return manual?{forward:pedal(gas),back:brake}
+ return manual||burns&&gas>.4&&brake>.3&&Math.abs(speed)<7?{forward:pedal(gas),back:brake}
   :{forward:brake?0:speed<-.4?gas:pedal(gas),back:speed>.4?brake:pedal(brake)};
 }
 /** Such a pedal back as the share it is pressed, for an engine that turns without a load. */
@@ -96,11 +97,11 @@ export function gamepad(list=pads,keys=id=>usual.get(id),surface=null){
   get lookY(){return steering(pad?.axes[3]||0,.2)},
   get scroll(){const y=pad?.axes[3]||0;return steering(y,.2)},
   /** The pedals and the wheel, on top of the keys. Any key that drives has the last word. */
-  drive(typed,speed=0,manual=false){
+  drive(typed,speed=0,manual=false,burns=false){
    if(!pad||typed.forward||typed.back||typed.left||typed.right||typed.hand)return typed;
    const gas=press('gas'),brake=press('brake'),gears=manual?[...keys('up'),...keys('down')]:[],turn=steering(pad.axes[0]||0);
    return {
-    ...pedals(gas,brake,speed,manual),
+    ...pedals(gas,brake,speed,manual,burns),
     left:turn<0?-turn:0,right:turn>0?turn:0,hand:keys('hand').some(n=>down.has(n)&&!muted.has(n)&&!gears.includes(n))
    };
   },
