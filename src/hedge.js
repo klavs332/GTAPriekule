@@ -152,21 +152,20 @@ export function hedges(scene){
   const shape=s=>[height*(1+wild*(.13*wave(s*.42,seed+3)+.07*wave(s*1.3,seed+5)))+(.030+.02*wild)*wave(s*.9,seed)+.016*wave(s*2.7,seed+1)-(last&&Math.abs(s-to)<.01||first&&Math.abs(s-from)<.01?.05:0),
    width*(1+wild*.16*wave(s*.7,seed+7)+.06*wave(s*1.6,seed+9))-(last&&Math.abs(s-to)<.01||first&&Math.abs(s-from)<.01?width*.10:0)];
   function point(s,y,v){const [x,z]=pt(s,v);return [x,ground(s)+y,z]}
-  const red=tint.r,green=tint.g,blue=tint.b,{xyz:places,normal:ways,rgb:tones,leaf:leaves}=b;
-  function push(p,n,light,u,v,layer){
-   places.push(p[0],p[1],p[2]);ways.push(n[0],n[1],n[2]);tones.push(red*light,green*light,blue*light);leaves.push(u,v,layer);
+  function push([x,y,z],[a,b_,c],light,u,v,layer){
+   b.xyz.push(x,y,z);b.normal.push(a,b_,c);b.rgb.push(tint.r*light,tint.g*light,tint.b*light);b.leaf.push(u,v,layer);
   }
   const quad=()=>{const i=b.xyz.length/3-4;b.index.push(i,i+1,i+2,i,i+2,i+3)};
   /** The points of the outline at one place, with the way out of the hedge. */
   function section(s){
-   const [h,w]=shape(s),floor=ground(s),d=shoulder(h,foot),[a,c]=pt(s),[e,f]=pt(s,1),P=[],tone=.91+.16*wave(s*1.13,seed+21);let v=0;
+   const [h,w]=shape(s),d=shoulder(h,foot),[a,c]=pt(s),[e,f]=pt(s,1),P=[],tone=.91+.16*wave(s*1.13,seed+21);let v=0;
    outline.forEach(([y,k,side,light],i)=>{
-    const q=foot+gap+y*(h-foot-gap)-k*d,[x,z]=pt(s,side*w*(1+wild*(.10-.34*y*y))),p=[x,floor+q,z],[up,out]=across[i];
+    const q=foot+gap+y*(h-foot-gap)-k*d,p=point(s,q,side*w*(1+wild*(.10-.34*y*y))),[up,out]=across[i];
     if(i){const l=P[i-1].p;v+=Math.hypot(p[0]-l[0],p[1]-l[1],p[2]-l[2])}
     const shade=tone+.12*wave(s*.76,seed+i);
     P.push({p,n:[(e-a)*out,up+wild*.27*y,(f-c)*out],v:v/WALL,light:light*shade});
    });
-   return {s,h,w,P,floor:[a,floor,c]};
+   return {s,h,w,P,floor:point(s,0,0)};
   }
   const cuts=Array.from({length:n+1},(_,i)=>section(from+(to-from)*i/n));
   const u=s=>(s+seed%29)/WALL;
@@ -197,9 +196,8 @@ export function hedges(scene){
    mine.push(piece([e+out[0]*-.1,c.floor[1],f+out[2]*-.1],[a-e,0,d-f],out.map((v,i)=>i===1?0:v),[c.h-.06,c.h-.06,.13,.13],foot+gap*.6,kind,wild,.95,hash(seed+7+way)));
   }
   function piece(origin,axis,side,[hA,hB,wA,wB],low,kind,wild,dark,own){
-   // A plain list: thousands of small typed ones cost far more to make. The numbers are rounded as the graphics card gets them.
-   const f=Math.fround,data=[f(origin[0]),f(origin[1]),f(origin[2]),f(hA),f(axis[0]),f(axis[1]),f(axis[2]),f(hB),0,1,0,f(wA),f(side[0]),f(side[1]),f(side[2]),f(wB),
-    f(red*dark),f(green*dark),f(blue*dark),f(low),f(kind+Math.min(.98,wild)),f(own)];
+   const data=new Float32Array(STRIDE);
+   data.set([...origin,hA,...axis,hB,0,1,0,wA,...side,wB,tint.r*dark,tint.g*dark,tint.b*dark,low,kind+Math.min(.98,wild),own]);
    const o={x:origin[0]+axis[0]/2,z:origin[2]+axis[2]/2,data,rest:data};pieces.push(o);return o;
   }
   const end=b.xyz.length,[ax,az]=pt(from),[bx,bz]=pt(to),pivot=new T.Vector3((ax+bx)/2,H((ax+bx)/2,(az+bz)/2),(az+bz)/2);
