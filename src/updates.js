@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.546',date:'29.12.2026.',title:'Dragā pārslēgšanas gaismas ap spidometru',changes:[
+  ['Pārslēgšana dragā',
+   'Pēc starta skaties uz gaismas loku ap spidometru. Kad baltā bultiņa ir zaļajā zonā, pārslēdz pārnesumu',
+   'Ceļa vidu vairs neaizsedz pārslēgšanas josla']
+ ]},
  {version:'0.545',date:'29.12.2026.',title:'Policijas ugunis un Ultra+ ātruma svītras vairs neaptur attēlu',changes:[
   ['Attēls vairs neapstājas, kad parādās policija',
    'Kad pilsētā pirmo reizi ieslēdzas policijas ugunis, spēle turpina iet gludi',
