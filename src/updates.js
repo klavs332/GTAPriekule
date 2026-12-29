@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.558',date:'29.12.2026.',title:'Izbraucot no garāžas dzird starteri un motoru',changes:[
+  ['Garāžā dzird motoru',
+   'Izvēlies auto, un pirms izbraukšanas dzirdi starteri un motoru',
+   'Katrs auto izripo ar savu skaņu, arī ar taisno izpūtēju']
+ ]},
  {version:'0.557',date:'29.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
