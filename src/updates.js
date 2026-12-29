@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.554',date:'29.12.2026.',title:'Bosa auto pēc uzvaras uzbūvē pa daļām, spēle vairs nesastingst',changes:[
+  ['Bosa auto bez sastinguma',
+   'Kad uzvari bosu un dabū viņa auto, spēle vairs nesastingst']
+ ],numbers:[['garākā apstāja, saņemot Volvo XC60 datorā','0,61 s','0,06 s']]},
  {version:'0.553',date:'29.12.2026.',title:'Gludāk pie auto plačiem: stāvošos auto no tālienes zīmē vienkāršāk',changes:[
   ['Gludāk pie auto plačiem',
    'Telefonā un datorā spēle mazāk raustās pie auto plačiem, “Svilpes” un Gata darbnīcas',
