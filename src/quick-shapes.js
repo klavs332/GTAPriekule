@@ -88,7 +88,7 @@ list.applyNormalMatrix=function(matrix){
 };
 
 const model=new T.BoxGeometry(2,2,2).toNonIndexed().attributes,signs=model.position.array,ways=model.normal.array,pictures=model.uv.array;
-/** The same as new T.BoxGeometry(w,h,d).toNonIndexed(), without making a box with shared corners first. */
+/** The same as new T.BoxGeometry(w,h,d).toNonIndexed(), without making a box with shared corners first. It has no groups: one material for all sides. */
 export function plainBox(w,h,d){
  if(!(w>0&&h>0&&d>0))return new T.BoxGeometry(w,h,d).toNonIndexed();
  const n=signs.length,p=new Float32Array(n),x=w/2,y=h/2,z=d/2,g=new T.BufferGeometry();
