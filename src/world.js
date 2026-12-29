@@ -812,7 +812,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     const angle=yaw+orbit+(behind?Math.PI:0),dx=Math.sin(angle),dz=-Math.cos(angle),slope=behind?-hill:hill;
     const high=mode===2&&!behind;
     const extra=Math.max(0,(size?.height??0)-1.6);
-    const goal=((high?12.4:8.8)+extra)*Math.cos(lift);
+    const goal=((high?12.4:8.8)+extra)*Math.cos(lift)*(reducedMotion||behind||inspecting?1:1+envelope.trail);
     let r=goal;
     // Keep the chase camera out of houses when reversing into a courtyard.
     for(let d=2.4;d<=goal;d+=.6)if(blocked(x-dx*d,z-dz*d,.25,true)){r=Math.max(2.4,d-.46);break}

@@ -8,15 +8,20 @@ const {clamp,smoothstep,smootherstep}=T.MathUtils;
 
 // Use the same speed as the dial, independent of wheelspin. The short gate on
 // actual speed lets the smoothed response fade all the way out under braking.
-// `push` is how hard the car really pulls forward with the throttle down, 0 to 1: it widens the view a little more and
+// `push` is how hard the car really pulls forward with the throttle down, 0 to 1: it widens the view a little and
 // strengthens the air behind the car. A weak car gets less of it, and so does any car close to its top speed.
-const PUSH={field:5,cabin:2.5}; // degrees from behind and from the driver's seat
+const PUSH={field:1.5,cabin:2.5}; // degrees from behind and from the driver's seat
+// The car runs away from the camera when it pulls, and the camera catches up once it no longer does. `far` is how much further
+// behind it falls at most, `soft` the acceleration in m/s² that gives two thirds of that, `rate` how fast it follows. Measured
+// from the drag launches in Need for Speed: Most Wanted: 0.8 s after the start the car looks a sixth smaller, after 2 s a fifth.
+const TRAIL={far:.2,soft:3,rate:3.5};
 const WIND={from:80,full:170,calm:.6}; // km/h where the air behind the car starts to show and is all there, and the part of it without throttle
 export function speedEnvelope(){
- let filtered=0;
+ let filtered=0,drift=0;
  return {
-  blur:0,fov:0,push:0,lines:0,flow:0,
-  reset(speed){filtered=Math.abs(speed)*3.6;this.push=this.lines=0},
+  /** `trail` is how much further behind the car the camera is, as a share of its usual distance. */
+  blur:0,fov:0,push:0,trail:0,lines:0,flow:0,
+  reset(speed){filtered=Math.abs(speed)*3.6;this.push=this.trail=this.lines=drift=0},
   /** `pull` is the acceleration in m/s², `gas` the throttle from 0 to 1. */
   update(dt,speed,cockpit,pull=0,gas=0){
    const kmh=Math.abs(speed)*3.6;
@@ -24,7 +29,11 @@ export function speedEnvelope(){
    this.blur=smoothstep(kmh,70,110)*smootherstep(filtered,70,220);
    const goal=speed>0?clamp(gas,0,1)*(.3+.7*smoothstep(pull,.5,5.5))*smoothstep(kmh,3,30):0;
    this.push+=(goal-this.push)*(1-Math.exp(-(goal>this.push?4:2.5)*dt));
-   this.fov=(cockpit?4.5*smoothstep(filtered,70,220):9*smoothstep(filtered,0,220))+(cockpit?PUSH.cabin:PUSH.field)*this.push*smoothstep(kmh,0,20);
+   this.fov=(cockpit?4.5*smoothstep(filtered,70,220):7*smoothstep(filtered,0,220))+(cockpit?PUSH.cabin:PUSH.field)*this.push*smoothstep(kmh,0,20);
+   // A critically damped spring, solved exactly, so it is the same at any frame rate. It starts softly and never swings past.
+   const behind=speed>0?TRAIL.far*clamp(gas,0,1)*(1-Math.exp(-Math.max(0,pull)/TRAIL.soft))*smoothstep(kmh,0,12):0;
+   const off=this.trail-behind,run=drift+TRAIL.rate*off,fade=Math.exp(-TRAIL.rate*dt);
+   this.trail=behind+(off+run*dt)*fade;drift=(drift-TRAIL.rate*run*dt)*fade;
    this.lines=smoothstep(filtered,WIND.from,WIND.full)*smoothstep(kmh,WIND.from-10,WIND.from+20)*(WIND.calm+(1-WIND.calm)*this.push);
    this.flow=(this.flow+dt*(.7+filtered*.008))%512;
   }
