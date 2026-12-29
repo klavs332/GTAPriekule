@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.547',date:'29.12.2026.',title:'Angārs datorā atveras bez šeideru gaidīšanas',changes:[
+  ['Angārs atveras gludāk',
+   'Datorā angāra gaismas auto sagatavo jau sākuma lapā, tāpēc, atverot angāru uzreiz pēc starta, attēlam mazāk jāstāv']
+ ]},
  {version:'0.546',date:'29.12.2026.',title:'Dragā pārslēgšanas gaismas ap spidometru',changes:[
   ['Pārslēgšana dragā',
    'Pēc starta skaties uz gaismas loku ap spidometru. Kad baltā bultiņa ir zaļajā zonā, pārslēdz pārnesumu',
