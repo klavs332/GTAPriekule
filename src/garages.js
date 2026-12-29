@@ -1,3 +1,4 @@
+import {perf} from './perf-log.js';
 import {preload} from './hangar-small.js';
 import {hangar,bay} from './hangar.js';
 import {available} from './car-assets.js';
@@ -272,6 +273,9 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
   /** Sets a door without moving it. */
   snap(i,value){amount[i]=wanted[i]=value;pose(i)},
   update(dt,x,z){
+   // The counter of long frames tells the waiting for shaders apart from the building, see hitch-count.js.
+   const tell=name=>{if(index>=0)perf.to(name)};
+   tell('angārs, šeideri');
    const near=Math.hypot(shop.x-x,shop.z-z);if(opening?.())opening=null;
    const seen=index<0&&near<SHOWN&&local(shop,x,z)[1]<back;
    settle(seen);
@@ -281,7 +285,7 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
    // One at a time, and the next one only when the last has all its shaders.
    // An idle build outside this list can resume in ahead() without blocking the cars needed here.
    const wantedCars=index<0?street:queue,current=making&&wantedCars.find(o=>keyOf(o)===making.key);
-   if(current)build(current,slice());
+   if(current){tell('angārs, būve');build(current,slice())}
    else if((wait-=dt)<=0){
     let busy=false;
     for(const o of wantedCars){
@@ -289,7 +293,7 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
      const m=fresh(o);if(m&&(seen?m.town!==true:!there(m))){busy=true;break}
     }
     const o=!busy&&wantedCars.find(o=>!fresh(o));
-    if(o&&available(o.kind,true))build(o,slice());
+    if(o&&available(o.kind,true)){tell('angārs, būve');build(o,slice())}
     else if(index<0&&!busy)wait=.25;
     // Then for the street as well: he may drive out and see them through the doors.
     if(index>=0&&!busy&&!o)for(const o of queue){const m=fresh(o);if(m&&!there(m,'town'))break}}
