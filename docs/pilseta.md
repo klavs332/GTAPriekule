@@ -110,6 +110,8 @@ Karte turpinās uz ziemeļiem un rietumiem. Pa P114 vai Ķieģeļu ielu var aizb
 
 No **11. Judu kapi** turpini pa grants ceļu gar kapiem. Pēc 1,54 km pie V1210 nogriezies pa kreisi uz Priekuli vai pa labi Paplakas virzienā līdz kartes malai. Pa kreisi pēc 167 m ir otrs krustojums, kur var nogriezties atpakaļ uz Durbes ceļu. Līdz pašai Paplakai karte nesniedzas.
 
+Ceļa loks gar Brāļu kapiem uz dienvidiem no pilsētas un piebraucamais no tā uz mājām arī ir grants (`src/town.js`). Loka abos galos pirmie 13 m pie krustojuma paliek asfalts, lai grants neieietu sacīkšu līnijā.
+
 ## Dambja iela pāri slūžām
 
 Īstenībā pāri dambim ved tikai šaurs celiņš. Spēlē tā ir 5 m plata iela, kas savieno abus Dambja ielas galus: pelēks bruģis ar šauru sarkanu joslu mūra pusē līdz slūžām, betona klājs un tālāk asfalts. Trīs kartes posmus vienā ielā apvieno `joinDambja()` failā `src/dambja-dam.js`. Tur ir arī mūra, margu un slūžu vietas, ko lieto gan zīmējums (`src/dambja-dam-draw.js`), gan sadursmes. Klāja augstumu pie slūžām nosaka `src/local-height.js`, ūdeni zem tām `src/water-bed.js`. Mūra un slūžu izmēri ir novērtēti pēc 2024. gada maija Street View.
