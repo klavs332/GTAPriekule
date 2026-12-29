@@ -91,7 +91,7 @@ const calendar=[
  {id:'vainode',by:'gatis',type:'sprints',name:'Vaiņodes skrējiens',level:'Dienā un naktī',talk:'diena',after:0,prize:800,again:420,lost:65},
  {id:'serviss',by:'gatis',type:'sprints',name:'Servisa ceļš',level:'Dienā un naktī',talk:'diena',after:0,prize:700,again:380,lost:65},
  {id:'varti',by:'gatis',type:'sprints',name:'Cauri vārtiem',level:'Dienā un naktī',talk:'diena',after:0,prize:750,again:400,lost:65},
- {id:'lideris3',by:'gatis',type:'lideris',name:'Gata duelis',level:'Divi auto, trases nav · dienā un naktī',talk:'lideris',after:0,prize:700,again:380,lost:65},
+ {id:'lideris3',by:'gatis',type:'lideris',name:'Līdera duelis 3',level:'Divi auto, trases nav · dienā un naktī',talk:'lideris',after:0,prize:700,again:380,lost:65},
  {id:'gramzda',type:'aplis',winter:true,name:'Gramzdas ledus aplis',level:'3 apļi pa ledu · ziemā',talk:'diena',after:0,prize:450,again:300,lost:50},
  {id:'vecpils',type:'aplis',name:'Vecpils autokross',level:'3 apļi pa mālu',away:true,talk:'diena',after:0,prize:450,again:300,lost:50},
  {id:'diena2',name:'Dienvidu izrāviens',level:'Dienā un naktī',talk:'diena',after:2,prize:450,again:300,lost:50},
