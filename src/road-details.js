@@ -23,7 +23,9 @@ function sewered(road){
 // Illustrative ironwork only on built-up streets, drains only along kerbs. Keep the
 // centre line clear and stop before crossings, bridge decks and side streets.
 export function drainSites(town){
-  const sites=[];
+  const sites=[],lived=[];
+  for(const h of town.buildings)if(h.address||h.name||h.shop)lived.push(h.x,h.z);
+  const inhabited=(x,z)=>{for(let i=0;i<lived.length;i+=2)if((x-lived[i])**2+(z-lived[i+1])**2<53**2)return true;return false};
   for(const road of town.roads){
     if(road.dirt||road.bridge||road.one||road.circle||!road.name.endsWith(' iela'))continue;
     const drained=road.real>=6||road.name==='Galvenā iela';
@@ -46,7 +48,7 @@ export function drainSites(town){
         if(crossings.some(([u,v])=>(x-u)**2+(z-v)**2<6**2))continue;
         const q=closest(X,Z,false,r=>r!==road);
         if(q.s&&q.d<q.s.r.w/2+4||cornerAt(x,z,.5))continue;
-        if(!town.buildings.some(h=>(h.address||h.name||h.shop)&&(x-h.x)**2+(z-h.z)**2<53**2))continue;
+        if(!inhabited(x,z))continue;
         sites.push({x,z,dx,dz,road,grate});
         // The shut-off valve of the water main sits a few steps from the sewer.
         if(!grate&&rand()<.7){

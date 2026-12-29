@@ -242,16 +242,19 @@ function building({maps,art,rng},origin,angle,ground){
     put(g,x,0,z,0xd7d5d3,4);
   }
   function finish(){
-    const g=new T.BufferGeometry(),indices=[];
-    let base=0;
+    const g=new T.BufferGeometry(),indices=new Array(batches.reduce((n,b)=>n+b.idx.length,0));
+    let base=0,k=0;
     batches.forEach(({p,idx},i)=>{
       if(!p.length)return;
-      g.addGroup(indices.length,idx.length,i);
-      for(const j of idx)indices.push(j+base);
+      g.addGroup(k,idx.length,i);
+      for(const j of idx)indices[k++]=j+base;
       base+=p.length/3;
     });
-    for(const [key,name,n] of [['p','position',3],['uv','uv',2],['rgb','color',3]])
-      g.setAttribute(name,new T.Float32BufferAttribute(batches.flatMap(b=>b[key]),n));
+    for(const [key,name,n] of [['p','position',3],['uv','uv',2],['rgb','color',3]]){
+      const all=new Float32Array(batches.reduce((n,b)=>n+b[key].length,0));let at=0;
+      for(const b of batches){all.set(b[key],at);at+=b[key].length}
+      g.setAttribute(name,new T.BufferAttribute(all,n));
+    }
     g.setIndex(indices);if(indices.length){g.computeVertexNormals();g.computeBoundingSphere()}
     let mesh=new T.Mesh(g,maps);
     if(K.rich){const print=mesh;mesh=new T.Mesh(mergeGeometries(rich),K.surfaces());for(const r of rich)r.dispose();if(indices.length){print.receiveShadow=true;mesh.add(print)}}

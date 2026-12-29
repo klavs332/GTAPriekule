@@ -40,9 +40,8 @@ function clearance(town,excluded){
     const dx=u-x,dz=v-z,s={x,z,dx,dz,inv:1/Math.max(.0001,dx*dx+dz*dz),r2:r*r,gate2:opening*opening};
     for(let i=cell(Math.min(x,u)-opening);i<=cell(Math.max(x,u)+opening);i++){
       for(let j=cell(Math.min(z,v)-opening);j<=cell(Math.max(z,v)+opening);j++){
-        const k=i*512+j;
-        if(!cells.has(k))cells.set(k,[]);
-        cells.get(k).push(s);
+        const k=i*512+j,list=cells.get(k);
+        if(list)list.push(s);else cells.set(k,[s]);
       }
     }
   }
@@ -339,13 +338,14 @@ function build(list,material,green){
     const height=bush||finish.height||(fence===2?1.05+rand()*.43:.91+rand()*.31);
     const post=finish.pier?hex(finish.pier):hedge||rand()<.32?0x9b9686:tint;
     const mailbox=!corner&&rand()<(parcel?.42:.74)?pick([0x47585d,0x773f32,0x38594b,0x53504c]):0;
-    function point(s,h,v){
+    const floor=s=>{const [x,z]=pt(s);return H(x,z)};
+    function point(s,h,v,low=floor(s)){
       const [x,z]=pt(s,v);
-      return [x,H(...pt(s))+h,z];
+      return [x,low+h,z];
     }
     function quad(a,b,c,d,hex,tile=3,lo=.78,hi=1){
       const i=xyz.length/3;
-      xyz.push(...a,...b,...c,...d);
+      xyz.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2],d[0],d[1],d[2]);
       indices.push(i,i+1,i+2,i,i+2,i+3);
       color.setHex(hex);
       for(const m of [lo,lo,hi,hi])rgb.push(color.r*m,color.g*m,color.b*m);
@@ -360,8 +360,9 @@ function build(list,material,green){
     }
     function box(s,v,y,w,h,d,hex){
       const a=s-w*.5,b=s+w*.5,n=v-d*.5,f=v+d*.5;
-      const A=point(a,y,n),B=point(b,y,n),C=point(b,y,f),D=point(a,y,f);
-      const E=point(a,y+h,n),F=point(b,y+h,n),G=point(b,y+h,f),J=point(a,y+h,f);
+      const g=floor(a),k=floor(b);
+      const A=point(a,y,n,g),B=point(b,y,n,k),C=point(b,y,f,k),D=point(a,y,f,g);
+      const E=point(a,y+h,n,g),F=point(b,y+h,n,k),G=point(b,y+h,f,k),J=point(a,y+h,f,g);
       const lo=y<0?.42:.82;
       quad(A,B,F,E,hex,3,lo);quad(B,C,G,F,hex,3,lo);
       quad(C,D,J,G,hex,3,lo);quad(D,A,E,J,hex,3,lo);
@@ -490,8 +491,15 @@ function build(list,material,green){
 // On the gravel approach from the south the shoulder runs into long grass
 // without a kerb. Keep the scattered stone and dry tufts outside the lane.
 function shoulders(scene,town,material){
-  const cells=new Map(),rand=random(17933),color=new T.Color(),meshes=[];
+  const cells=new Map(),rand=random(17933),meshes=[],shades=new Map();
   const ground=roadHeight();
+  const shade=hex=>{let c=shades.get(hex);if(!c)shades.set(hex,c=new T.Color(hex));return c};
+  // Each stop at the side of the road has 48 corners of stones and 42 of grass. Their lists double when they are full.
+  const EACH=90;
+  function longer(cell){
+    const n=cell.xyz.length*2;
+    for(const [key,size] of [['xyz',n],['rgb',n],['uv',n/3*2]]){const old=cell[key];(cell[key]=new Float32Array(size)).set(old)}
+  }
   for(const r of town.roads){
     const baznicas=r.name==='Baznīcas iela';
     if(!baznicas&&(!r.dirt||r.bridge||r.name!=='Priekule — Purmsāti — Kalēti'))continue;
@@ -505,16 +513,20 @@ function shoulders(scene,town,material){
         if(baznicas&&(inside(X,Z,loadingYard)||inside(X,Z,turningYard)))continue;
         if(!baznicas&&Z<255||closest(X,Z).s?.r!==r||cornerAt(X,Z,.6))continue;
         const key=Math.floor(X/150)*512+Math.floor(Z/150);
-        if(!cells.has(key))cells.set(key,{xyz:[],rgb:[],uv:[]});
-        const {xyz,rgb,uv}=cells.get(key);
+        if(!cells.has(key))cells.set(key,{xyz:new Float32Array(EACH*96),rgb:new Float32Array(EACH*96),uv:new Float32Array(EACH*64),n:0});
+        const cell=cells.get(key);
+        if((cell.n+EACH)*3>cell.xyz.length)longer(cell);
+        const {xyz,rgb,uv}=cell;
+        let color;
         function vertex(a,h,b,light,tip=0){
           const U=X+a*dx+side*b*dz,V=Z+a*dz-side*b*dx;
-          xyz.push(U,ground(U,V)+h,V);
-          rgb.push(color.r*light,color.g*light,color.b*light);
-          uv.push(.75,tip?.285:.25); // white both, but wind.js moves the tips
+          const n=cell.n++,k=n*3;
+          xyz[k]=U;xyz[k+1]=ground(U,V)+h;xyz[k+2]=V;
+          rgb[k]=color.r*light;rgb[k+1]=color.g*light;rgb[k+2]=color.b*light;
+          uv[n*2]=.75;uv[n*2+1]=tip?.285:.25; // white both, but wind.js moves the tips
         }
         for(let j=0;j<4;j++){
-          color.setHex(rand()<.45?0xa99883:0xbdb6a4);
+          color=shade(rand()<.45?0xa99883:0xbdb6a4);
           const a=rand()*.84,b=.15+rand()*.5,w=.025+rand()*.052;
           for(let k=0;k<4;k++){
             const f=k*Math.PI/2;
@@ -526,18 +538,18 @@ function shoulders(scene,town,material){
         const offset=.68+rand()*.84;
         for(let j=0;j<14;j++){
           const a=rand()*.42,b=offset+rand()*.18;
-          color.setHex(rand()<.45?festive?0xb3a88a:0xb7af65:festive?0x9d937b:0x899846);
+          color=shade(rand()<.45?festive?0xb3a88a:0xb7af65:festive?0x9d937b:0x899846);
           vertex(a,-.08,b,.34);vertex(a+.05,-.08,b+.02,.34);
           vertex(a+rand()*.27-.13,.09+rand()*.19,b+rand()*.18-.09,1,1);
         }
       }
     }
   }
-  for(const {xyz,rgb,uv} of cells.values()){
+  for(const {xyz,rgb,uv,n} of cells.values()){
     const geo=new T.BufferGeometry();
-    geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
-    geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
-    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    geo.setAttribute('position',new T.BufferAttribute(xyz.slice(0,n*3),3));
+    geo.setAttribute('color',new T.BufferAttribute(rgb.slice(0,n*3),3));
+    geo.setAttribute('uv',new T.BufferAttribute(uv.slice(0,n*2),2));
     geo.computeVertexNormals();geo.computeBoundingSphere();
     const mesh=new T.Mesh(geo,material);
     mesh.name='Priekule · grants nomale';mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;

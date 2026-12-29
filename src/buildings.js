@@ -280,9 +280,9 @@ function layer(used=true){
     X=Math.round(X*long);Y=Math.round(Y*long);Z=Math.round(Z*long);
     const {xyz,tex,rgb,tile,about,normal,index}=out,base=n;
     for(let i=0;i<k;i++,n++){
-      const q=p[i],shade=(q[5]??1)*255*tint;
+      const q=p[i],given=q.length,shade=(given>5?q[5]??1:1)*255*tint;
       xyz[n*3]=q[0];xyz[n*3+1]=q[1];xyz[n*3+2]=q[2];
-      tex[n*2]=q[3]??.5;tex[n*2+1]=q[4]??.5;tile[n]=id;
+      tex[n*2]=given>3?q[3]??.5:.5;tex[n*2+1]=given>4?q[4]??.5:.5;tile[n]=id;
       normal[n*3]=X;normal[n*3+1]=Y;normal[n*3+2]=Z;
       rgb[n*3]=Math.round(c.r*shade);rgb[n*3+1]=Math.round(c.g*shade);rgb[n*3+2]=Math.round(c.b*shade);
       if(rich){
@@ -295,7 +295,9 @@ function layer(used=true){
   }
   /** The used part of one of the arrays. */
   const part=(key,size)=>out[key].subarray(0,size*n);
-  return {part,face,site,get count(){return n},get indices(){return out.index.subarray(0,m)}};
+  /** Starts anew in the same room: every number of a corner is written, so nothing old shows through. */
+  const empty=()=>{n=m=0};
+  return {part,face,site,empty,get count(){return n},get indices(){return out.index.subarray(0,m)}};
 }
 
 const white=0xffffff,cream=0xfff6df,metal=0x5d6060;
@@ -329,7 +331,9 @@ export function wallMatch(b,entry,p,edges,minLength=1.6){
 function frame(a,b){
   const length=Math.hypot(b[0]-a[0],b[1]-a[1])||.001;
   const tx=(b[0]-a[0])/length,tz=(b[1]-a[1])/length;
-  const pt=(s,y,d=0,u,v,k)=>[a[0]+s*tx-d*tz,y,a[1]+s*tz+d*tx,u,v,k];
+  const ax=a[0],az=a[1];
+  // As short as possible: a list of numbers alone is several times faster than one with gaps.
+  const pt=(s,y,d=0,u,v,k)=>u===undefined?[ax+s*tx-d*tz,y,az+s*tz+d*tx]:k===undefined?[ax+s*tx-d*tz,y,az+s*tz+d*tx,u,v]:[ax+s*tx-d*tz,y,az+s*tz+d*tx,u,v,k];
   function panel(batch,x,y,d,w,h,id,col=doorPaint[id-7]??white){
     batch.face([pt(x-w/2,y,d,.004,.996),pt(x+w/2,y,d,.996,.996),
       pt(x+w/2,y+h,d,.996,.004),pt(x-w/2,y+h,d,.004,.004)],id,col);
@@ -371,7 +375,8 @@ function overhang(poly,edges,d){
 }
 function streetSide(b,roads){
   let dx=0,dz=0,d2=150**2;
-  for(const [x,z,u,v,f] of roads){
+  for(let i=0;i<roads.length;i++){
+    const r=roads[i],x=r[0],z=r[1],u=r[2],v=r[3],f=r[4];
     const t=Math.max(0,Math.min(1,((b.x-x)*u+(b.z-z)*v)*f));
     const X=x+u*t-b.x,Z=z+v*t-b.z,q=X*X+Z*Z;
     if(q<d2){dx=X;dz=Z;d2=q}
@@ -840,7 +845,8 @@ function house(b,roads,[shell,facade,near,tiny]){
   const mono=fit?.shape==='shed';
   const axis=fit?.angle??ref.gableAxis??b.a;
   const ca=Math.cos(axis),sa=Math.sin(axis);
-  const X=([x,z])=>(x-b.x)*ca+(z-b.z)*sa,Z=([x,z])=>(z-b.z)*ca-(x-b.x)*sa;
+  const bx=b.x,bz=b.z;
+  const X=q=>(q[0]-bx)*ca+(q[1]-bz)*sa,Z=q=>(q[1]-bz)*ca-(q[0]-bx)*sa;
   const lx=Math.min(...p.map(X)),hx=Math.max(...p.map(X)),lz=Math.min(...p.map(Z)),hz=Math.max(...p.map(Z));
   const mx=(lx+hx)*.5,mz=(lz+hz)*.5;
   const point=(x,z)=>[b.x+ca*x-sa*z,b.z+sa*x+ca*z];
@@ -854,7 +860,11 @@ function house(b,roads,[shell,facade,near,tiny]){
       planes.push(q=>shoulder+(X(q)-center)*ratio,q=>shoulder-(X(q)-center)*ratio);
     }else planes.push(q=>(X(q)-lx)*ratio,q=>(hx-X(q))*ratio);
   }
-  const height=q=>top+slope*Math.max(fixed?0:-Infinity,Math.min(...planes.map(f=>f(q))));
+  const height=q=>{
+    let least=Infinity;
+    for(let i=0;i<planes.length;i++)least=Math.min(least,planes[i](q));
+    return top+slope*Math.max(fixed?0:-Infinity,least);
+  };
   const outline=simple?overhang(p,edges,flat?.1:.29):p;
   // Earcut's positive winding points downward when its second coordinate
   // is world Z. Flip it so the shadow bias lifts away from the roof.
@@ -1286,11 +1296,12 @@ function house(b,roads,[shell,facade,near,tiny]){
   }
 }
 
+// The smallest things are only made for strong computers.
+const layers=compact=>[layer(),layer(),layer(!compact),layer(ultra&&!compact)];
 // One opaque draw per cell. Order the indices by detail so a smaller
 // draw range drops close-up trim first, then the windows in heavy fog.
-export function meshCell(list,roads,material,compact=false){
-  // The smallest things are only made for strong computers.
-  const parts=[layer(),layer(),layer(!compact),layer(ultra&&!compact)];
+export function meshCell(list,roads,material,compact=false,parts=layers(compact)){
+  for(const p of parts)p.empty();
   for(const b of list)house(b,roads,parts);
   const geo=new T.BufferGeometry();
   const nv=parts.reduce((s,p)=>s+p.count,0);
@@ -1321,7 +1332,8 @@ export function meshCell(list,roads,material,compact=false){
   const counts=[];
   let base=0,k=0;
   for(const p of parts){
-    for(const i of p.indices)indices[k++]=i+base;
+    const from=p.indices;
+    for(let i=0;i<from.length;i++)indices[k++]=from[i]+base;
     base+=p.count;
     counts.push(k);
   }
@@ -1366,7 +1378,10 @@ function roadsNear(list,roads){
   for(const {x,z} of list){a=Math.min(a,x);b=Math.min(b,z);c=Math.max(c,x);d=Math.max(d,z)}
   // Parts of a building have a middle of their own, so there is some room to spare.
   const R=margin;
-  return roads.filter(([x,z,u,v])=>Math.min(x,x+u)<c+R&&Math.max(x,x+u)>a-R&&Math.min(z,z+v)<d+R&&Math.max(z,z+v)>b-R);
+  return roads.filter(r=>{
+    const x=r[0],z=r[1],u=r[2],v=r[3];
+    return Math.min(x,x+u)<c+R&&Math.max(x,x+u)>a-R&&Math.min(z,z+v)<d+R&&Math.max(z,z+v)>b-R;
+  });
 }
 // The fallback sees 135 m. Build small groups before they enter view and keep a margin
 // when turning back. Collision footprints in town.js stay in place across the whole map.
@@ -1415,9 +1430,10 @@ export function architecture(scene,town,excluded=new Set(),nearby=null){
     });
     return nearby.update;
   }
-  const material=surfaces();
+  // All cells are put together in the same room, instead of a new one that grows for each.
+  const material=surfaces(),parts=layers(false);
   for(const list of groups.values()){
-    const cell=meshCell(list,near(list),material);
+    const cell=meshCell(list,near(list),material,false,parts);
     scene.add(cell.mesh);cells.push(cell);
   }
   return seldom((x,z)=>{
