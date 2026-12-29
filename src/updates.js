@@ -5,6 +5,18 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.580',date:'29.12.2026.',title:'Auto paliek ass, izplūst tikai apkārtne',changes:[
+  ['Izplūst apkārtne, nevis mašīna',
+   'Mašīna vienmēr paliek asa',
+   'Mājas, koki un ceļš ātrumā izplūst stiprāk un jau no 40 km/h, arī ar Ultra grafiku']
+ ]},
+ {version:'0.579',date:'29.12.2026.',title:'Klāvs ar jaunām trasēm: pieci izaicinājumi, drifts un divi sprinti cīņā',changes:[
+  ['Klāvs ar jaunām trasēm',
+   'Klāvs Melnajā sarakstā ir 2. un mīl sprintus un apļus. Lai viņu izaicinātu, uzvari 4 no 5 viņa sacīkstēm',
+   'Jaunas sacīkstes: Judu drifts, Baznīcas-Vaiņodes aplis, Vaļņu-Dobeļa sprints, Paplakas grants un Ap kingu apļi',
+   'Cīņa ar Klāvu ir trīs posmi pēc kārtas: Brāļu kapu drifts, No Smilšu līdz Kalēju ielai un Judu sprints, lielākoties pa granti',
+   'Klāva BMW E46 tagad ir ar visām darbnīcas detaļām']
+ ],tip:'uz grants palīdz pilnpiedziņa, bet driftā vajag auto, kas labi slīd.'},
  {version:'0.578',date:'29.12.2026.',title:'Vējš skrien no auto apakšas, izplūdums ir stiprāks',changes:[
   ['Lielā ātrumā viss skrien garām',
    'Ceļmalas izplūst stiprāk un agrāk, jau no 50 km/h',
