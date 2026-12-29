@@ -276,7 +276,7 @@ export function*audi80Trim({lights,parts,mats,body,decal,plate,roofEdge,over,sid
  yield;audi80Lamps(parts,mats,body,lights);yield;
  for(const sign of [-1,1]){
   // Mirrors, handles and window seals are plain black plastic.
-  mirror(mats,black,[.940,.945,-.560],[.098,.064],sign);
+  mirror(mats,black,[.940,.945,-.560],[.098,.064],sign);yield;
   if(!low)for(const pane of glass.panes)frame(black,rounded(pane),.009,.0025,sign);
   yield;frame(black,rounded(glass.frame),.012,.0045,sign);yield;
   for(const c of [.075,.945])grip(black,S(c),.826+.010*(c>.5),sign);

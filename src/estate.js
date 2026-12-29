@@ -36,7 +36,7 @@ function*trim(g,keep){
  const read=i=>at.map(a=>Array.from({length:a.itemSize},(_,k)=>a.getComponent(i,k))),pz=names.indexOf('position');
  const put=v=>v.forEach((q,k)=>out[k].push(...q));
  for(let i=0;i<ix.count;i+=3){
-  if(i%4500===4497)yield;
+  if(i%1500===1497)yield;
   const t=[0,1,2].map(k=>read(ix.getX(i+k))),k=keep(t.map(v=>v[pz]));
   if(k===true)t.forEach(put);
   if(k!=='cut')continue;
@@ -50,7 +50,7 @@ function*trim(g,keep){
  }
  yield;
  const r=new T.BufferGeometry();
- names.forEach((n,k)=>r.setAttribute(n,new T.Float32BufferAttribute(out[k],at[k].itemSize)));
+ for(const [k,n] of names.entries()){r.setAttribute(n,new T.Float32BufferAttribute(out[k],at[k].itemSize));yield}
  // The lamps are fitted into this geometry later and expect an index.
  r.setIndex(Array.from({length:r.attributes.position.count},(_,i)=>i));
  return r;
@@ -67,7 +67,7 @@ function*reshaped(part,g){
  if(part.group==='body'){
   // The boot lid's top goes; its rear face stays as the lower half of the tailgate.
   const r=yield*trim(g,t=>!t.every(([x,y,z])=>y>.955&&z>1.36&&z<2.262&&Math.abs(x)<.60));
-  reshape(r.attributes.position,part.role==='paint');g.dispose();return r;
+  yield;reshape(r.attributes.position,part.role==='paint');g.dispose();return r;
  }
  const r=yield*trim(g,t=>t.every(p=>p[2]<=CUT)||(t.every(p=>p[2]>=CUT)?false:'cut'));g.dispose();return r;
 }
