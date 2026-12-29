@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.586',date:'30.12.2026.',title:'Jauna spēle sākas ar grūtību Viegli',changes:[
+  ['Jauna spēle sākas ar Viegli',
+   'Jauniem spēlētājiem un no jauna sāktām spēlēm pretinieki sākumā ir vieglāki',
+   'Katrai saglabātajai spēlei tagad ir sava grūtība, un tā ceļo līdzi kontam',
+   'Tava iesāktā spēle paliek ar to pašu grūtību']
+ ]},
  {version:'0.585',date:'30.12.2026.',title:'Pretinieki ir sīvi konkurenti ļoti labam spēlētājam',changes:[
   ['Pretinieki cīnās līdz finišam',
    'Pretinieki brauc daudz labāk, īpaši ziemā, un turas tev blakus arī šaurās ielās',
