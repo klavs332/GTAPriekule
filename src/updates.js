@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.589',date:'30.12.2026.',title:'Pēc auto maiņas pirmais skats no salona vairs neapstādina attēlu',changes:[
+  ['Skats no salona',
+   'Pēc auto maiņas, krāsošanas vai jaunas detaļas pirmais skats no salona vairs neapstādina attēlu']
+ ],numbers:[['attēls stāv, pirmoreiz ieskatoties salonā (Ultra)','vidēji 0,5 s, līdz 2,1 s','siluets vairs nav jāgaida']]},
  {version:'0.588',date:'30.12.2026.',title:'Burnout katrai piedziņai',changes:[
   ['Burnout',
    'Priekšpiedziņai un pilnpiedziņai: stāvot turi rokasbremzi un gāzi',
