@@ -169,20 +169,25 @@ const grass={water:'#5a969e',forest:'#69853d',wood:'#77924a',park:'#96b958',gras
 export const groundMaps={};
 const uniforms=winter?ultra?{grit:{value:chippings()},clumps:{value:clumps()}}:{}:{grit:{value:ultra?chippings():aggregate()},clumps:{value:clumps()},stones:{value:gravelStones()}};
 const load=async url=>new T.TextureLoader().loadAsync(await asset(url));
+/** A picture whose pixels are unpacked on another thread. An <img> unpacks them on this one, when it is first drawn. */
+async function unpacked(url){
+ const {image}=await load(url);
+ try{const pixels=await createImageBitmap(image);image.removeAttribute('src');return pixels}catch{return image} // Safari before 15
+}
 async function aerial(){
  const parts=Object.entries({west,north,town:photo,east,south,bunka,purmsati});
  if(!touch||fine.own){
-  const pictures=await Promise.all(parts.map(([,url])=>load(url)));
+  const pictures=await Promise.all(parts.map(([,url])=>unpacked(url)));
   const sheet=photoSheet(fine.ultra?1:fine.pick(fine.poor?.3:.42,.6,.66));
-  parts.forEach(([name],i)=>sheet[name](pictures[i].image));
+  parts.forEach(([name],i)=>{sheet[name](pictures[i]);pictures[i].close?.()});
   const tex=new T.Texture(sheet.canvas);tex.needsUpdate=true;return tex;
  }
  // Only the broad colour of the land comes from the survey. Avoid keeping seven decoded photos at once.
  const sheet=photoSheet(fine.poor?.2:fine.hd?.32:.24);
  for(const [name,url] of parts){
-  const {image}=await load(url);
+  const image=await unpacked(url);
   sheet[name](image);
-  image.removeAttribute('src');
+  if(image.close)image.close();else image.removeAttribute('src');
  }
  return new T.CanvasTexture(sheet.canvas);
 }

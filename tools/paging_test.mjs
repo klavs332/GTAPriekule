@@ -38,6 +38,13 @@ test('A lost file is asked for again',async()=>{
  let bad=true;const pages=paging(town(),{haze:()=>300,load:b=>bad?Promise.reject(Error('no')):b.arrayBuffer()});
  pages.begin(0,0);pages.update(3000,0);await settle();assert(!pages.ready);bad=false;pages.update(3020,0);await settle();assert(pages.ready);
 });
+test('A shape that is drawn before its turn to be saved is saved first',async()=>{
+ const m=house(3000),g=m.geometry;slimShape(g);const scene=new T.Scene();scene.add(m);
+ const was=Array.from(g.attributes.color.data.array),pages=paging(scene,{haze:()=>300,spare:true});
+ g.attributes.color.data.onUploadCallback();assert.equal(g.attributes.color.data.array.length,0);
+ assert.equal(pages.spare(),false);pages.begin(0,0);pages.update(3000,0);await settle();
+ assert.deepEqual(Array.from(g.attributes.color.data.array),was);
+});
 test('On a phone corners take steps the chip can read, colours half the room, and are forgotten once drawn',async()=>{
  const m=house(3000),g=m.geometry,colour=Array.from(g.attributes.color.array,v=>v/255),tint=Float32Array.from({length:g.attributes.position.count*3},(_,i)=>i%13/9);
  const other=house(3000);other.geometry.setAttribute('color',new T.BufferAttribute(tint.slice(),3));
@@ -46,7 +53,7 @@ test('On a phone corners take steps the chip can read, colours half the room, an
  assert.equal(g.attributes.color.itemSize,3);read(g.attributes.color).forEach((v,i)=>assert.equal(v/255,colour[i]));
  assert(other.geometry.attributes.color.data.isFloat16BufferAttribute);read(other.geometry.attributes.color).forEach((v,i)=>assert(Math.abs(T.DataUtils.fromHalfFloat(v)-tint[i])<.001));
  // Saved first, then drawn, then far away and back.
- const scene=new T.Scene();scene.add(m);const was=read(g.attributes.color),pages=paging(scene,{haze:()=>300,spare:true});await pages.save();
+ const scene=new T.Scene();scene.add(m);const was=read(g.attributes.color),pages=paging(scene,{haze:()=>300,spare:true});pages.spare();
  g.attributes.color.data.onUploadCallback();assert.equal(g.attributes.color.data.array.length,0);
  pages.begin(0,0);assert.equal(pages.state.away,1);pages.update(3000,0);await settle();assert.deepEqual(read(g.attributes.color),was);
 });

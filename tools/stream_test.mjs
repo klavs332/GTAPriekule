@@ -6,6 +6,8 @@ import {deflateSync} from 'three/examples/jsm/libs/fflate.module.js';
 import {library,asset,guess} from '../src/stream.js';
 import {packGrid,unpackGrid,unpackSky} from '../src/map-data.js';
 import {packSky} from './sky-pack.mjs';
+import {DataTexture,HalfFloatType,RGBAFormat} from 'three';
+import {packSky as shared,skyFrom} from '../src/memory.js';
 
 const part=(id,files,textContent='')=>({dataset:{id,files},textContent});
 const reply=(...bytes)=>new Response(Uint8Array.from(bytes));
@@ -145,6 +147,9 @@ test('The city height grid and every channel of the sky survive packing',()=>{
  assert.equal(after.width,before.width);
  assert.equal(after.height,before.height);
  assert.ok(Buffer.from(before.data.buffer).equals(Buffer.from(after.data.buffer)));
+ // The shortcut of the game gives the very pixels that the way over half floats gives.
+ const {data,width,height}=before,long=shared(new DataTexture(data,width,height,RGBAFormat,HalfFloatType)).image.data,short=skyFrom(unpackSky(packSky(hdr)));
+ assert.ok(Buffer.from(long.buffer).equals(Buffer.from(short.data.buffer)));assert.equal(skyFrom(hdr),null);
  // The page gets it without the half below the horizon, everything above is the same.
  const rows=536,part=parse(unpackSky(packSky(hdr,rows))).data,n=rows*before.width*4;
  assert.deepEqual(part.subarray(0,n),before.data.subarray(0,n));assert.deepEqual(part.subarray(-4*before.width),part.subarray(n-4*before.width,n));

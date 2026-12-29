@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
 import {asset} from './stream.js';
+import {packSky,sharedExponent,skyFrom} from './memory.js';
 import hdr from '../data/materials/kloofendal_38d_partly_cloudy_puresky.hdr';
 import {H} from './height.js';
 import {sight} from './haze.js';
@@ -255,8 +256,10 @@ export const skyReady=async()=>{panorama??=await asset(hdr)};
 // Water and paint share the texture object. Decode its HDR pixels only for the full renderer.
 export function skyTexture(){
  if(!radiance.image.data){
-  const {data,width,height}=new HDRLoader().parse(panorama.buffer);panorama=null;
-  radiance.image={data,width,height};radiance.needsUpdate=true;
+  const plain=skyFrom(panorama);
+  if(plain)sharedExponent(radiance,plain);
+  else{const {data,width,height}=new HDRLoader().parse(panorama.buffer);radiance.image={data,width,height};packSky(radiance)}
+  panorama=null;
  }
  return radiance;
 }
