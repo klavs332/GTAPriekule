@@ -1543,7 +1543,7 @@ async function run(){
    world.services.can.visible=!mode.life.canTaken;
    if(world.caps.near(car.x,car.z)||others.length||passing.driving(car)||mood||errand.hold||puffing>=0||mode.parked||mode.scene||story.held||film.active||sinking(car)||falling())idleSince=0;
    if(film.active)film.step(dt);else{filmed.end();film.tidy(car.x,car.z)}
-   music.setActed(film.active);if(!paused&&!film.active){showers(dt,mode.life.state.hour);sound.falling=falling();sound.wet=sky.wet;const pool=sinking(car)||story.rolling?null:puddle(dt,sky.wet,car);if(pool)plash(sound,Math.abs(car.speed),pool,world.seated&&car.kind!=='vespa')}setHour(film.hour??mode.life.state.hour);errandPaint(dt);puffPaint(dt);mode.paint(dt);if(!film.active)story.step(dt);story.paint(calm?0:dt);
+   music.setActed(film.active);if(!paused&&!film.active){showers(dt,mode.life.state.hour);sound.falling=falling();sound.wet=sky.wet;const pool=sinking(car)||story.rolling?null:puddle(dt,sky.wet,car);if(pool)plash(sound,Math.abs(car.speed),pool,world.seated&&car.kind!=='vespa')}setHour(film.hour??mode.life.state.hour);errandPaint(dt);puffPaint(dt);perf.to('karjeras ekrāns');mode.paint(dt);perf.to('stāsts');if(!film.active)story.step(dt);story.paint(calm?0:dt);perf.to('spēles gaita');
    if(tin>=0&&!paused&&roaming())capTaken(tin);
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
    // The full driving model knows how hard the tyres slide.
