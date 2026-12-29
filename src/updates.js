@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.551',date:'29.12.2026.',title:'Citu spēlētāju auto būvē sīkākos soļos',changes:[
+  ['Mazāk raustīšanās, kad tuvumā ir citi',
+   'Cita spēlētāja auto tagad parādās sīkākos soļos, tāpēc attēls mazāk apstājas',
+   'Auto izskats nav mainījies']
+ ],numbers:[['telefonā','25','13'],['datorā','25','17']]},
  {version:'0.550',date:'29.12.2026.',title:'Datorā ar vieglo grafiku attēls retāk apstājas pie sētas ar trim E46',changes:[
   ['Datorā gludāk Baznīcas ielā',
    'Datorā ar grafiku “Ātra” un “Viegla” attēls retāk apstājas, kad pirmoreiz brauc garām trim BMW E46 Baznīcas ielas sētā']
