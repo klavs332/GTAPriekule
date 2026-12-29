@@ -1,7 +1,6 @@
 // Many small things of one kind with one draw call per material and distance. The list is filled
 // once; while driving only what is within reach is copied into the instance buffers.
 import * as T from 'three';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {H} from './height.js';
 import {addObstacle} from './impacts.js';
 import {fit} from './in-view.js';
@@ -12,20 +11,28 @@ let made=0;
 /** Collects boxes, rods and other shapes with a colour each and joins them into one geometry. */
 export function kit(){
  let stuff=null;
- const parts=[],tint=new T.Color(),m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),one=new T.Vector3(1,1,1);
+ const parts=[],tint=new T.Color(),m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),one=new T.Vector3(1,1,1),place=new T.Vector3(),bend=new T.Matrix3();
  const k={
   /** What the next parts are made of, see street-surface.js. Without it the colour decides. */
   as(kind=null){stuff=kind;return k},
   /** `shade` darkens the foot of the part, 1 is none. */
   add(geometry,color,[x,y,z]=[0,0,0],[a,b,c]=[0,0,0],shade=1){
    if(grained&&!geometry.attributes.grain)geometry.setAttribute('grain',new T.BufferAttribute(grainOf(geometry,stuff??surfaceOf(color)),3));
-   const g=geometry.index?geometry.toNonIndexed():geometry.clone();geometry.dispose();
-   g.applyMatrix4(m.compose(new T.Vector3(x,y,z),q.setFromEuler(e.set(a,b,c)),one));
-   for(const n of Object.keys(g.attributes))if(n!=='position'&&n!=='normal'&&n!=='grain')g.deleteAttribute(n);
-   const p=g.attributes.position,rgb=new Float32Array(p.count*3);tint.set(color);g.computeBoundingBox();
-   const {min,max}=g.boundingBox;
-   for(let i=0;i<p.count;i++){const s=shade+(1-shade)*(p.getY(i)-min.y)/Math.max(.001,max.y-min.y);rgb.set([tint.r*s,tint.g*s,tint.b*s],i*3)}
-   g.setAttribute('color',new T.BufferAttribute(rgb,3));parts.push(g);return k;
+   // Corner by corner straight into the lists of the part: a few thousand small geometries on the way took most of the time.
+   const {position,normal,grain}=geometry.attributes,index=geometry.index?.array,P=position.array,N=normal.array,G=grain?.array,count=index?index.length:position.count;
+   const p=new Float32Array(count*3),n=new Float32Array(count*3),w=G&&new Float32Array(count*3),rgb=new Float32Array(count*3);
+   const M=m.compose(place.set(x,y,z),q.setFromEuler(e.set(a,b,c)),one).elements,B=bend.getNormalMatrix(m).elements;let low=Infinity,high=-Infinity;
+   for(let i=0,o=0;i<count;i++,o+=3){
+    const f=(index?index[i]:i)*3,u=P[f],v=P[f+1],t=P[f+2],K=N[f],L=N[f+1],J=N[f+2];
+    p[o]=M[0]*u+M[4]*v+M[8]*t+M[12];p[o+1]=M[1]*u+M[5]*v+M[9]*t+M[13];p[o+2]=M[2]*u+M[6]*v+M[10]*t+M[14];
+    if(p[o+1]<low)low=p[o+1];if(p[o+1]>high)high=p[o+1];
+    const X=B[0]*K+B[3]*L+B[6]*J,Y=B[1]*K+B[4]*L+B[7]*J,Z=B[2]*K+B[5]*L+B[8]*J,l=1/(Math.sqrt(X*X+Y*Y+Z*Z)||1);
+    n[o]=X*l;n[o+1]=Y*l;n[o+2]=Z*l;
+    if(w){w[o]=G[f];w[o+1]=G[f+1];w[o+2]=G[f+2]}
+   }
+   tint.set(color);
+   for(let o=0;o<rgb.length;o+=3){const s=shade+(1-shade)*(p[o+1]-low)/Math.max(.001,high-low);rgb[o]=tint.r*s;rgb[o+1]=tint.g*s;rgb[o+2]=tint.b*s}
+   geometry.dispose();parts.push({position:p,normal:n,...w&&{grain:w},color:rgb});return k;
   },
   box:(w,h,d,color,at,turn,shade)=>k.add(new T.BoxGeometry(w,h,d),color,at,turn,shade),
   rod(r,[a,b,c],[d,f,g],color,sides=6){
@@ -35,7 +42,15 @@ export function kit(){
    shape.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize()));
    return k.add(shape,color,from.add(to).multiplyScalar(.5).toArray());
   },
-  done(){const g=mergeGeometries(parts);for(const p of parts)p.dispose();return g}
+  done(){
+   const g=new T.BufferGeometry();
+   for(const name of Object.keys(parts[0])){
+    const all=new Float32Array(parts.reduce((n,p)=>n+p[name].length,0));let at=0;
+    for(const p of parts){all.set(p[name],at);at+=p[name].length}
+    g.setAttribute(name,new T.BufferAttribute(all,3));
+   }
+   return g;
+  }
  };
  return k;
 }

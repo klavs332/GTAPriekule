@@ -16,7 +16,7 @@ import { cutWire, hangWire, wireList, wireMesh } from './wires.js';
 import { netMaterial, standing } from './fence-parts.js';
 import { addLamp, lampHeads, reflective } from './night.js';
 import { lotAt } from './places.js';
-import { cornerAt } from './corners.js';
+import { cornerAt, near as grid } from './corners.js';
 import { pavedAt } from './paving.js';
 import { inside } from './town.js';
 import { aizputes } from './aizputes.js';
@@ -216,7 +216,9 @@ export function props(scene,town,compact=false) {
     if(!cells.has(idx))cells.set(idx,{x:(i+.5)*cellsz,z:(j+.5)*cellsz,p:[],c:[],n:[],s:[],q:[],qn:[],u:[],g:[],gn:[],w:[],wn:[],wu:[],objects:[]});
     return cells.get(idx);
   }
-  const indoors=(x,z)=>town.buildings.some(b=>dist2(b.x,b.z,x,z)<b.l*b.l&&inside(x,z,b.p));
+  // Asked for every post, so the houses lie in a grid by the circle that is tried first.
+  const houses=grid(64);for(const b of town.buildings)houses.add([b.x-b.l,b.z-b.l],[b.x+b.l,b.z+b.l],1,b);
+  const indoors=(x,z)=>houses.at(x,z).some(b=>dist2(b.x,b.z,x,z)<b.l*b.l&&inside(x,z,b.p));
   let across=null;
   function obstacle(spec,pivot,draw,ax,az,lean=0){
     // Nothing is left standing on the owner's paving.
@@ -727,7 +729,7 @@ export function props(scene,town,compact=false) {
     walk(road.p,11,39,(x,z,dx,dz)=>{
       if(road.name==='Baznīcas iela'&&x>-117)return;
       const X=x+dz*side*(road.w*.5+1.55),Z=z-dx*side*(road.w*.5+1.55);
-      if(!free(X,Z,.9)||!reserve(X,Z,9)||town.buildings.some(b=>dist2(b.x,b.z,X,Z)<(b.l*.5+1)**2)){return}
+      if(!free(X,Z,.9)||!reserve(X,Z,9)||houses.at(X,Z).some(b=>dist2(b.x,b.z,X,Z)<(b.l*.5+1)**2)){return}
       const y=H(X,Z),h=8.7,yaw=Math.atan2(dx,dz),node={x:X,z:Z,y:y+h-.09,dx,dz,down:false,spans:[]};
       const endX=X-dz*side*1.25,endZ=Z+dx*side*1.25;
       obstacle({kind:'lamp',x:X,z:Z,radius:.13,height:h,node,head:[endX,y+6.6,endZ]},vec(X,y,Z),()=>oldPole(X,y,Z,h,dx,dz,side,yaw),endX-X,endZ-Z);
