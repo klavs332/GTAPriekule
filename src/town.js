@@ -272,9 +272,9 @@ if(survey.tiles.length){
  town.trees=survey.trees.concat(remaining,north.trees,paplaka.trees);
 }
 // Two trees of the scan stand where the north building of Aizputes iela 7 is now.
-town.trees=town.trees.filter(([x,z])=>!(x===-210.5&&z===-392.5||x===-208.5&&z===-395.5));
+town.trees=town.trees.filter(({0:x,1:z})=>!(x===-210.5&&z===-392.5||x===-208.5&&z===-395.5));
 // The open terrain data predates the new fire station.
-town.trees=town.trees.filter(([x,z])=>{
+town.trees=town.trees.filter(({0:x,1:z})=>{
  if(lotAt(x,z,2))return false;
  const u=(x-15.25)*.9803+(z+805.21)*.1974,v=(z+805.21)*.9803-(x-15.25)*.1974;
  // Retain the surveyed roadside tree line outside the narrow driveway.
@@ -326,7 +326,7 @@ export function inside(x,z,p){
 }
 export function aabb(p){
  let x=1e7,z=1e7,X=-1e7,Z=-1e7;
- for(const [u,v] of p){x=Math.min(x,u);z=Math.min(z,v);X=Math.max(X,u);Z=Math.max(Z,v)}
+ for(let i=0;i<p.length;i++){const u=p[i][0],v=p[i][1];if(u<x)x=u;if(u>X)X=u;if(v<z)z=v;if(v>Z)Z=v}
  return [x,z,X,Z];
 }
 export function overlaps(rect,x,z,X,Z){
@@ -337,9 +337,8 @@ class Grid{
  add(p,item,r){
   const [x,z,X,Z]=aabb(p);
   for(let i=Math.floor((x-r)/40);i<=Math.floor((X+r)/40);i++)for(let j=Math.floor((z-r)/40);j<=Math.floor((Z+r)/40);j++){
-   const id=i*1000+j;
-   if(!this.cells.has(id))this.cells.set(id,[]);
-   this.cells.get(id).push(item);
+   const id=i*1000+j,list=this.cells.get(id);
+   if(list)list.push(item);else this.cells.set(id,[item]);
   }
  }
  remove(item){for(const cell of this.cells.values()){const i=cell.indexOf(item);if(i>=0)cell.splice(i,1)}}
@@ -373,17 +372,22 @@ for(const b of buildings){
 }
 // Re-filter canopy points against the newly confirmed courtyard buildings
 // before sharing them with the renderer and the collision grid.
-town.trees=trees.filter(([x,z])=>!solid.at(x,z).some(b=>(b.i<0||b.survey.outline)&&(
-  inside(x,z,b.p)||b.edges.some(s=>dist2(x,z,s)<1.3**2))));
+town.trees=trees.filter(tree=>{
+ const x=tree[0],z=tree[1];
+ // The box first: a house stands in several squares of the grid, and most trees in them are nowhere near it.
+ for(const b of solid.at(x,z)){const [a,c,u,v]=b.box;if(x>a-1.4&&x<u+1.4&&z>c-1.4&&z<v+1.4&&(b.i<0||b.survey.outline)&&(inside(x,z,b.p)||b.edges.some(s=>dist2(x,z,s)<1.3**2)))return false}
+ return true;
+});
 // Preserve the variation of the other trees when pruning unsupported returns.
+const crowned=aabb(Object.keys(crowns).map(k=>k.split(',').map(Number)));
 town.trees=town.trees.filter((tree,i)=>{
- const crown=crowns[tree[0]+','+tree[1]];
+ const x=tree[0],z=tree[1],crown=x>=crowned[0]&&x<=crowned[2]&&z>=crowned[1]&&z<=crowned[3]?crowns[x+','+z]:undefined;
  tree.order=i;
  if(crown)tree.crown=crown;
  return !crown||crown[0]>0;
 });
 // Keep the memorial pedestal and its approach clear of tree trunks.
-town.trees=town.trees.filter(([x,z])=>{
+town.trees=town.trees.filter(({0:x,1:z})=>{
  const dx=x-645.1,dz=z-914.7;
  if(Math.abs(dx)>40||Math.abs(dz)>40)return true;
  const u=Math.abs(dx*.9-dz*.435),v=dx*.435+dz*.9;
@@ -407,16 +411,16 @@ for(const [x,z,u,v] of [
  [-160.5,-414.5,-164.2,-410.9],[-153.5,-428.5,-153.1,-427.2],[-160.5,-425.5,-159.6,-423.7], // at the car park of Peldu iela 3 and behind the footway from it
  [-346.5,146.5,-349.4,147.2] // behind the hedge of Uzvaras iela 2, not among its parked cars
 ]){
- const tree=town.trees.find(([a,b])=>x===a&&z===b);
+ const tree=town.trees.find(t=>x===t[0]&&z===t[1]);
  if(tree)tree.splice(0,2,u,v);
 }
 // Echoes of the roof edge at Vaiņodes 5, not trees: the lawn there is open.
 // The last two stand on the open asphalt of the square on Tirgoņu iela, where the street view shows no trees.
 const echoes=[[-158.5,101.5],[-166.5,100.5],[-148.5,103.5],[-139.5,105.5],[-181.5,97.5],[-176.5,98.5],[340.5,-639.5],[344.5,-658.5]];
-town.trees=town.trees.filter(([x,z])=>!echoes.some(([u,v])=>u===x&&v===z));
+town.trees=town.trees.filter(t=>{for(let i=0;i<echoes.length;i++)if(echoes[i][0]===t[0]&&echoes[i][1]===t[1])return false;return true});
 // Replace only the old canopy returns at the shop front. Keep the order
 // keys so every other tree keeps its original species and orientation.
-town.trees=town.trees.filter(([x,z])=>!(x===31.5&&z===-641.5||x===64.5&&z===-635.5||x===90.5&&z===-624.5||
+town.trees=town.trees.filter(({0:x,1:z})=>!(x===31.5&&z===-641.5||x===64.5&&z===-635.5||x===90.5&&z===-624.5||
   x===83.5&&z===-620.5||x===113.5&&z===-614.5||x===118.5&&z===-619.5));
 for(const [x,z,height] of [[84.26,-623.78,6.6],[93.82,-621.27,6.1],[99.81,-619.78,6.5],
   [105.31,-618.43,6.2],[112.72,-616.58,6.3],[119.3,-614.94,5.9]]){
@@ -437,16 +441,17 @@ for(const t of town.trees)if(!t.pollard&&!t.spruce&&soilAt(t[0],t[1])===0){
 }
 // Nothing grows through the owner's paving.
 // Nor on the road over the dam and in its wall, see dambja-dam.js.
-town.trees=town.trees.filter(([x,z])=>!onDam(x,z,.7));
+town.trees=town.trees.filter(({0:x,1:z})=>!onDam(x,z,.7));
 town.streetYards.shrubs=town.streetYards.shrubs.filter(([x,z,,r])=>!onDam(x,z,r));
 town.lowPlants.rows=town.lowPlants.rows.filter(([x,z,u,v,,r])=>![0,.5,1].some(t=>onDam(x+(u-x)*t,z+(v-z)*t,r)));
-town.trees=town.trees.filter(([x,z])=>!pavedAt(x,z,.9)&&!yardFirm(x,z,.35)&&clearOfLigo(x,z)&&!poolsAtLigo(x,z));
+town.trees=town.trees.filter(({0:x,1:z})=>!pavedAt(x,z,.9)&&!yardFirm(x,z,.35)&&clearOfLigo(x,z)&&!poolsAtLigo(x,z));
 town.streetYards.shrubs=town.streetYards.shrubs.filter(([x,z,,r])=>!pavedAt(x,z,r));
 town.lowPlants.rows=town.lowPlants.rows.filter(([x,z,u,v])=>!pavedAt(x,z,.4)&&!pavedAt(u,v,.4)&&!pavedAt((x+u)/2,(z+v)/2,.4)
  &&!yardFirm((x+u)/2,(z+v)/2,.3));
 town.trees.push(...vecpilsTrees());
-export const trunks=town.trees.map(([x,z,height])=>addObstacle({
-  kind:'tree',x,z,height,radius:clamp(height*.0135,.069,.48)
+// With all that addObstacle() fills in, so that a hundred thousand of them get their final shape at once.
+export const trunks=town.trees.map(({0:x,1:z,2:height})=>addObstacle({
+  kind:'tree',x,z,height,radius:clamp(height*.0135,.069,.48),x2:x,z2:z,vx:0,vz:0,inv:0,down:false
 }));
 // The rear overhang reaches the gravel. A fence would be cut at the road edge.
 const hatch=[atGetz(-.81,-1.69),atGetz(.81,-1.69),atGetz(.81,1.9),atGetz(-.81,1.9)];
@@ -502,6 +507,10 @@ function nearestT(x,z,s){return clamp(((x-s.a[0])*s.dx+(z-s.a[1])*s.dz)*s.inv,0,
 function dist2(x,z,s){
  const t=nearestT(x,z,s);
  return (s.a[0]+s.dx*t-x)**2+(s.a[1]+s.dz*t-z)**2;
+}
+function touches(x,z,edges,r2){
+ for(let i=0;i<edges.length;i++)if(dist2(x,z,edges[i])<r2)return true;
+ return false;
 }
 let away=Infinity; // how far the last lane was that nearest() found
 function nearest(list,x,z,filter){
@@ -572,7 +581,7 @@ export function blocked(x,z,r=.88,camera=false,includeMoving=true,ice=false,soft
  if(includeMoving&&occupied(x,z,r,camera))return true;
  if(soft&&!camera&&cushioned(x,z,r))return true;
  if(!camera)for(const s of barriers.at(x,z))if(!s.open&&dist2(x,z,s)<(r+.055)**2&&stands(x,z,s))return true;
- for(const b of solid.at(x,z))if((!above||b.i!==SCHOOL)&&overlaps(b.box,x-r,z-r,x+r,z+r) && (inside(x,z,b.p)||b.edges.some(s=>dist2(x,z,s)<r*r))&&!archway(b,x,z,r))return true;
+ for(const b of solid.at(x,z))if((!above||b.i!==SCHOOL)&&overlaps(b.box,x-r,z-r,x+r,z+r) && (inside(x,z,b.p)||touches(x,z,b.edges,r*r))&&!archway(b,x,z,r))return true;
  if(!camera&&!(ice&&onPond(x,z)))for(const w of wet.at(x,z))if(w.p?inside(x,z,w.p):dist2(x,z,w)<(w.r*.45)**2){
    const q=closest(x,z);
    if(!q.s||q.d>q.s.r.w/2+1)return true;

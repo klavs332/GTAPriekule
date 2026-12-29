@@ -185,7 +185,10 @@ const spillsOver=([x,z])=>within(open,x,z)||pavedAt(x,z)||noVerge.some(p=>inside
 const cracksOpen=[2,5,0,4,7,3],cracksSealed=[1,6];
 
 const covered=pavedOver.map(({rings:[p],box})=>({p,box}));
-const within=(list,x,z)=>list.some(({p,box:[a,b,u,v]})=>x>a&&x<u&&z>b&&z<v&&inside(x,z,p));
+const within=(list,x,z)=>{
+  for(let i=0;i<list.length;i++){const {p,box}=list[i];if(x>box[0]&&x<box[2]&&z>box[1]&&z<box[3]&&inside(x,z,p))return true}
+  return false;
+};
 
 /** Tells how far a point of the street is from side streets, new paving and the roundabout, which have a surface of their own. */
 function ownSurface(r,pt,length){
@@ -362,9 +365,9 @@ function washedOut(roads,marks,seams){
   for(const r of roads){
     if(!r.dirt||r.w<2.4&&!r.track||r.k==='raceway')continue;
     for(const [p,q] of [[r.p[0],r.p[1]],[r.p.at(-1),r.p.at(-2)]]){
-      let best;
+      let best;const x=p[0],z=p[1];
       for(const o of hard){
-        if(p[0]<o.box?.[0]-1||p[0]>o.box?.[2]+1||p[1]<o.box?.[1]-1||p[1]>o.box?.[3]+1)continue;
+        const box=o.box;if(box&&(x<box[0]-1||x>box[2]+1||z<box[1]-1||z>box[3]+1))continue;
         for(let i=1;i<o.p.length;i++){
           const [a,b]=o.p[i-1],[u,v]=o.p[i],l2=(u-a)**2+(v-b)**2;
           if(!l2)continue;
@@ -399,18 +402,65 @@ function washedOut(roads,marks,seams){
  * the browser looks at every pair each time it cleans up its memory, and the picture waits for that. */
 class Mark{
   #at;#from;#to;
-  constructor({p,...rest},at,from){this.#at=at;this.#from=from;this.#to=from+2*p.length;Object.assign(this,rest)}
+  constructor({p,...rest},at,from,to=from+2*p.length){this.#at=at;this.#from=from;this.#to=to;Object.assign(this,rest)}
+  /** As aabb() of town.js gives it for `p`, without making the pairs. */
+  get box(){
+    const at=this.#at;let x=1e7,z=1e7,X=-1e7,Z=-1e7;
+    for(let i=this.#from;i<this.#to;i+=2){const u=at[i],v=at[i+1];if(u<x)x=u;if(u>X)X=u;if(v<z)z=v;if(v>Z)Z=v}
+    return [x,z,X,Z];
+  }
   get p(){const at=this.#at,p=[];for(let i=this.#from;i<this.#to;i+=2)p.push([at[i],at[i+1]]);return p}
 }
-export function slimMarks(list){
-  let n=0;for(const m of list)n+=2*m.p.length;
+export function slimMarks(list,first=0){
+  let n=0;for(let i=first;i<list.length;i++)if(!(list[i] instanceof Mark))n+=2*list[i].p.length;
   const at=new Float32Array(n);n=0;
-  for(let i=0;i<list.length;i++){const from=n;for(const [x,z] of list[i].p){at[n++]=x;at[n++]=z}list[i]=new Mark(list[i],at,from)}
+  for(let i=first;i<list.length;i++)if(!(list[i] instanceof Mark)){const from=n,p=list[i].p;for(let j=0;j<p.length;j++){at[n++]=p[j][0];at[n++]=p[j][1]}list[i]=new Mark(list[i],at,from)}
   return list;
 }
-export function roadWear(roads){
-  const marks=[],seams=[];
+/** The same for a line that comes as plain numbers x, z, x, z … already. Nine out of ten corners do. */
+let store=null,used=0;
+function slimMark(line,rest){
+  if(!store||used+line.length>store.length){store=new Float32Array(Math.max(65536,line.length));used=0}
+  const from=used;for(let i=0;i<line.length;i++)store[used++]=line[i];
+  return new Mark(rest,store,from,used);
+}
+const pairs=line=>{const p=[];for(let i=0;i<line.length;i+=2)p.push([line[i],line[i+1]]);return p};
+/** The outer rims of the worn strip beside a street without a kerb, as plain numbers: `p` of the bare earth, `thin` of the grass round it.
+ *  On its own, because the browser makes a short function fast much sooner than a long one. */
+function roadside(r,x,z,a,b,len,side,random,p,thin){
+  const edge=r.w/2,u=x+a*len,v=z+b*len;
+  // Only few streets come near a bus bay at all.
+  const reach=edge+.5,bay=bays.some(({box})=>Math.min(x,u)-reach<box[2]&&Math.max(x,u)+reach>box[0]&&Math.min(z,v)-reach<box[3]&&Math.max(z,v)+reach>box[1]);
+  for(let j=0,n=Math.ceil(len/.85);j<=n;j++){
+    const d=j*len/n,e=.14*Math.sin(d*.79)+.095*Math.cos(d*.37)+.19*random();
+    // Here cars pulled over and wore a strip, there the grass has closed in.
+    const worn=Math.max(0,Math.sin(d*.113+r.i%7+side)*.62+Math.sin(d*.291+side*2)*.38);
+    const width=r.edge==='grass'?.10+e*.4+worn*.34:r.edge==='sand'?.38+e+worn*.3:.18+e+worn*.45;
+    // A bus bay opens straight from the carriageway.
+    if(bay){
+      let s=side*(edge+.4);
+      if(within(bays,x+a*d-b*s,z+b*d+a*s)){s=side*(edge-.1);p.push(x+a*d-b*s,z+b*d+a*s);thin.push(x+a*d-b*s,z+b*d+a*s);continue}
+    }
+    let s=side*(edge+width);p.push(x+a*d-b*s,z+b*d+a*s);
+    s=side*(edge+width+.22+.3*random()+worn*.35);thin.push(x+a*d-b*s,z+b*d+a*s);
+  }
+}
+function wheelPath(x,z,a,b,len,lane,offset,random){
+  const p=[];
+  for(let j=0,n=Math.ceil(len/4);j<=n;j++){
+    const t=j/n,d=t*len;
+    const drift=Math.sin(Math.PI*t)*(.096*Math.sin(.28*d+lane)+.09*(random()-.5));
+    const s=lane+offset+drift;p.push(x+a*d-b*s,z+b*d+a*s);
+  }
+  return p;
+}
+/** With `slim` the marks go into plain numbers a thousand at a time: the pairs are gone again before a clean-up of the memory has to copy them. */
+export function roadWear(roads,slim=false){
+  const marks=[],seams=[],done=[0,0];
+  const pack=least=>[marks,seams].forEach((list,i)=>{if(list.length>=done[i]+least){slimMarks(list,done[i]);done[i]=list.length}});
+  const add=(line,rest)=>marks.push(slim?slimMark(line,rest):{p:pairs(line),...rest});
   for(const r of roads){
+    if(slim)pack(1000);
     if((r.w<3.4&&!r.track)||r.paving||r.circle||r.k==='raceway')continue;
     if(r.i===170649899)airfieldWear(marks,seams);
     if(r.i===683805937)stationWear(marks,seams);
@@ -457,39 +507,26 @@ export function roadWear(roads){
       // Raised strips of dust and exposed soil beside unkerbed streets.
       if(!kerbed(r)&&(local||r.dirt||r.edge==='sand'))for(const side of [-1,1]){
         const edge=r.w/2,p=[],thin=[];
-        for(let j=0,n=Math.ceil(len/.85);j<=n;j++){
-          const d=j*len/n,e=.14*Math.sin(d*.79)+.095*Math.cos(d*.37)+.19*random();
-          // Here cars pulled over and wore a strip, there the grass has closed in.
-          const worn=Math.max(0,Math.sin(d*.113+r.i%7+side)*.62+Math.sin(d*.291+side*2)*.38);
-          const width=r.edge==='grass'?.10+e*.4+worn*.34:r.edge==='sand'?.38+e+worn*.3:.18+e+worn*.45;
-          // A bus bay opens straight from the carriageway.
-          if(within(bays,...pt(d,side*(edge+.4)))){const q=pt(d,side*(edge-.1));p.push(q);thin.push(q);continue}
-          p.push(pt(d,side*(edge+width)));
-          thin.push(pt(d,side*(edge+width+.22+.3*random()+worn*.35)));
-        }
+        roadside(r,x,z,a,b,len,side,random,p,thin);
         // The inner edge is hidden under the road. Outside the bare strip the
         // colour lies between earth and lawn, and the shader breaks it into tufts.
-        const inner=[pt(len,side*(edge-.1)),pt(0,side*(edge-.1))];
+        for(const d of [len,0]){const q=pt(d,side*(edge-.1));p.push(...q);thin.push(...q)}
         // Beside gravel it stays gravel, beside asphalt it is trodden earth.
-        marks.push({p:thin.concat(inner),color:r.edge==='sand'?'#a58a6460':r.dirt?'#9c826290':'#8b7e6d70',edge:true},
-          {p:p.concat(inner),color:r.edge==='sand'?'#bc9a79':r.dirt?'#a88d6fe6':'#8b7e6dcc',edge:true});
+        add(thin,{color:r.edge==='sand'?'#a58a6460':r.dirt?'#9c826290':'#8b7e6d70',edge:true});
+        add(p,{color:r.edge==='sand'?'#bc9a79':r.dirt?'#a88d6fe6':'#8b7e6dcc',edge:true});
       }
       // A pair of wheel paths for each lane. Packed gravel is lighter,
       // whereas on asphalt the rubber leaves a darker band.
       if(traffic&&len>2)for(const lane of r.one||r.w<5?[0]:[-r.w/4,r.w/4]){
         for(const offset of [-.76,.76]){
-          const p=[];
-          for(let j=0,n=Math.ceil(len/4);j<=n;j++){
-            const t=j/n,d=t*len;
-            const drift=Math.sin(Math.PI*t)*(.096*Math.sin(.28*d+lane)+.09*(random()-.5));
-            p.push(pt(d,lane+offset+drift));
-          }
-          marks.push({p,tracks:true,dirt:r.dirt,width:.82+random()*.32});
+          const p=wheelPath(x,z,a,b,len,lane,offset,random);
+          add(p,{tracks:true,dirt:r.dirt,width:.82+random()*.32});
         }
         // Between them every engine has left its drop of oil. On gravel the grit is swept in here.
         const p=[],n=Math.ceil(len/4);
-        for(let j=0;j<=n;j++){const d=j*len/n;p.push(pt(d,lane+Math.sin(Math.PI*j/n)*.11*Math.sin(.19*d+lane)))}
-        if(!r.dirt)marks.push({p,oil:true});
+        if(r.dirt)continue;
+        for(let j=0;j<=n;j++){const d=j*len/n,s=lane+Math.sin(Math.PI*j/n)*.11*Math.sin(.19*d+lane);p.push(x+a*d-b*s,z+b*d+a*s)}
+        add(p,{oil:true});
       }
       if(oldSurface(r,pt,len,a,b,marks,seams,random)||!repair)continue;
       // Move larger inlays into the wheel path on marked roads, clear
@@ -508,6 +545,7 @@ export function roadWear(roads){
     }
   }
   washedOut(roads,marks,seams);
+  if(slim)pack(1);
   return {marks,seams};
 }
 
