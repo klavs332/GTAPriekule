@@ -1,23 +1,19 @@
-// The air that leaves the car at speed: thin, faint threads that come off the roof and the flanks and trail away behind it.
+// The air that leaves the car at speed: a few straight, hardly visible lines that come off the roof and trail away behind it.
 // They hang in the world, so the car and the houses cover them. All of them are one drawing.
 import * as T from 'three';
 import {pick} from './device.js';
 
-const THREADS=pick(20,28,36),STEPS=14;
+const THREADS=pick(8,10,12),STEPS=8;
 const vertex=`
- attribute vec4 thread; // where round the car from the left flank over the roof to the right one, two random numbers, side of the thread
+ attribute vec4 thread; // where across the roof from left to right, two random numbers, side of the thread
  attribute float along;
  uniform vec4 size;     // half the width, the height, the tail and how far the air bends aside in a slide
  uniform float flow;uniform vec2 screen;
  varying float seen,edge;
+ // Straight back from the roof, a little lower towards its edges. In a slide the whole line lies aslant.
  vec3 path(float z){
-  float a=thread.x*3.14159265,back=max(0.,z-size.z),over=sin(a);
-  // Along the body, then closing in behind it and sinking a little.
-  float wide=size.x*mix(1.,.72,smoothstep(0.,3.5,back)),high=mix(size.y,size.y*.66,smoothstep(size.z-1.7,size.z+1.6,z));
-  float x=-sign(cos(a))*pow(abs(cos(a)),.45)*wide,y=.34+(high-.34)*pow(over,.6);
-  float sway=back*.022*min(1.,back);
-  x+=sin(z*1.7-flow*5.+thread.y*40.)*sway-size.w*back;y+=cos(z*1.4-flow*4.+thread.z*40.)*sway*.7;
-  return vec3(x,y,z);
+  float side=thread.x*2.-1.;
+  return vec3(side*size.x*.66-size.w*(z-size.z+1.3),size.y-.10*side*side,z);
  }
  void main(){
   float run=fract(flow*(.75+.5*thread.z)+thread.y),length_=1.5+1.5*thread.z;
@@ -58,7 +54,7 @@ export function airflow(scene){
    const amount=(air?.lines||0)*share;
    if(!body||amount<.02)return;
    const {size={},slip=0,light=1}=air;
-   mesh.visible=true;uniforms.amount.value=.52*amount*light;uniforms.flow.value=air.flow;
+   mesh.visible=true;uniforms.amount.value=.20*amount*light;uniforms.flow.value=air.flow;
    uniforms.size.value.set((size?.half||.87)+.04,(size?.height||1.42)+.05,size?.rear||2.2,T.MathUtils.clamp(Math.tan(T.MathUtils.clamp(slip,-1,1)),-.8,.8));
    body.updateWorldMatrix(true,false);mesh.matrix.copy(body.matrixWorld);mesh.matrixWorldNeedsUpdate=true;
   },

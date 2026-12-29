@@ -10,7 +10,7 @@ const {clamp,smoothstep,smootherstep}=T.MathUtils;
 // actual speed lets the smoothed response fade all the way out under braking.
 // `push` is how hard the car really pulls forward with the throttle down, 0 to 1: it widens the view a little more and
 // strengthens the air behind the car. A weak car gets less of it, and so does any car close to its top speed.
-const PUSH={field:4,cabin:2}; // degrees from behind and from the driver's seat
+const PUSH={field:5,cabin:2.5}; // degrees from behind and from the driver's seat
 const WIND={from:80,full:170,calm:.6}; // km/h where the air behind the car starts to show and is all there, and the part of it without throttle
 export function speedEnvelope(){
  let filtered=0;
