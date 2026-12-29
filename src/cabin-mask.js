@@ -21,6 +21,9 @@ function material(side){
   m=new T.ShaderMaterial({side,blending:T.NoBlending,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:4,
    vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`void main(){gl_FragColor=${ultra?'vec4(2./255.,0.,2./255.,1.)':'vec4(0.)'};}`});
   m.name='salona siluets';shapes.set(side,m);
+  // All cabins share it for the whole game, and a car that is thrown away disposes of everything on it. three.js would then number the same
+  // shader anew and build it once more, and the first look from the seat of the next car waited for that: 0.5 s on average, up to 2.1.
+  m.dispose=()=>{};
  }
  return m;
 }
