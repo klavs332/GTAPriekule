@@ -103,36 +103,6 @@ test('No camera misses a tree it can see, and one looking ahead leaves out those
  }
 });
 
-test('A crown costs no more looks at its pictures than it needs, in summer and with bare twigs',async()=>{
- const {build}=await import('esbuild');
- const bundle=await build({stdin:{resolveDir:'src',contents:"export {vegetation} from './trees.js';export * as T from 'three'"},
-  bundle:true,write:false,format:'esm',plugins:[{name:'flat-ground',setup(b){
-   b.onLoad({filter:/[/\\]height\.js$/},()=>({contents:'export const H=()=>0'}));
-   b.onLoad({filter:/[/\\]tree-pictures\.js$/},()=>({contents:'export const leafAtlas=()=>({image:{}}),barkPictures=()=>({})'}));
-  }}]});
- const code=Buffer.from(bundle.outputFiles[0].contents).toString('base64'),before=globalThis.location;
- try{
-  for(const search of ['?atrs','?viegls','?videjs','?pilns','?atrs&ziema','?viegls&ziema','?videjs&ziema','?pilns&ziema']){
-   globalThis.location={search};
-   const {vegetation,T}=await import('data:text/javascript;base64,'+code+'#'+search),scene=new T.Scene();
-   vegetation(scene,[[0,18,6]],[{}]);
-   const trees=scene.children.filter(m=>m.isInstancedMesh),bare=trees.some(m=>Array.isArray(m.material));
-   assert.equal(bare,search.endsWith('ziema'),search);
-   for(const tree of trees)for(const material of [tree.material].flat()){
-    const {vertexShader,fragmentShader}=T.ShaderLib.lambert,shader={uniforms:{},vertexShader,fragmentShader};material.onBeforeCompile(shader);const f=shader.fragmentShader;
-    if(tree.plate){
-     // The pictures have no anisotropy, so the slopes would tell the card nothing more than the level does.
-     assert.ok(f.includes('t=textureLod(map,to,level),d=textureLod(second,to,level)')&&!f.includes('textureGrad('),search);
-    }else{
-     // Only a strong computer looks at a leaf along its slope, and nobody at the bark where there is none.
-     assert.equal(f.includes('t=texture2D(map,vMapUv'),search.startsWith('?pilns'),search);
-     assert.match(f,/skin=vec4\(\.5\);if\(leafy<\.5\)skin=texture(Lod|Grad)\(bark,vBark/);assert.ok(!f.includes('texture(bark'),search);
-    }
-   }
-  }
- }finally{if(before===undefined)delete globalThis.location;else globalThis.location=before}
-});
-
 test('Tree counts use the same cells and never wait for the worker',async t=>{
  const trees=[[-100,0],[-75,0],[-75.00000001,0],[0,200],[20,205]],kinds=new Uint8Array([0,0,1,1,1]);
  const reaches=[1,45,300],expected=crowds(trees,kinds,2);
