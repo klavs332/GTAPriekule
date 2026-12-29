@@ -55,6 +55,7 @@ import {firstDraws} from './first-draws.js';
 import {farCar} from './far-car.js';
 import {streetFigure} from './street-folk.js';
 import {workshops} from './workshops.js';
+import {blockId} from './pulvera-yard.js';
 import {kings} from './places.js';
 import {tracks,spray,snowfall} from './snow.js';
 import {drifts} from './drifts.js';
@@ -165,7 +166,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const {all:drawAll,parts:drawParts,meet}=firstDraws({renderer,scene,camera,samples:light||thrifty?0:4}),prepare=basicView?()=>()=>true:shaderWork({renderer,scene,camera,upload,meet,driving:easy});
  // Under the lamps of another scene the same car needs other shaders, and a picture of its own to draw first with them.
  if(!basicView)prepare.within=(scene,camera)=>shaderWork({renderer,scene,camera,upload,meet:firstDraws({renderer,scene,camera,samples:light||thrifty?0:4}).meet,driving:()=>gentle});
- const sites=[],excluded=new Set([kings.store,kings.canopy]);
+ const sites=[],excluded=new Set([kings.store,kings.canopy,blockId]);
  // Most of the town is merged into nameless meshes. Remember which module made each, for look().
  let tagged=0;const madeBy=new Map();
  const from=(file,made)=>{const first=tagged;for(;tagged<scene.children.length;tagged++)scene.children[tagged].userData.source='src/'+file+'.js';if(typeof made==='function')madeBy.set(made,file+'.js');early(scene.children.slice(first));return made};
