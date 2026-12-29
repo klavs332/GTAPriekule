@@ -92,6 +92,8 @@ Pēc pirmā kadra vai kad sākuma lapas soļi ir pabeigti, vienreiz palaiž `lib
 
 `tools/build.mjs` iepako reljefa režģus (`data/center.bin` un `data/*_land.bin`) kā starpības ar kaimiņu augstumiem un HDR debesis (`tools/sky-pack.mjs`). `src/map-data.js` atjauno sākotnējos augstumus un pikseļus. Debesīm zem apvāršņa rindas neglabā, jo tur šeideris rāda tikai miglu (`HORIZON`). Mērot sākuma apjomu, pieskaita lapu, vienu ielādes attēlu, kodu un saspiestās daļas līdz pirmajam kadram. Jauniem failiem serveris vispirms lieto Brotli 5, vēlāk 11. Aptuveno apjomu ar Golf 3 var izmērīt pēc `node tools/build.mjs` ar `node tools/ielade.mjs 5` un `node tools/ielade.mjs 11` (galā var pielikt `viegla`, `pilna` vai `ultra`).
 
+Pilsētu būvē no tūkstošiem mazu formu, tāpēc ielādē visdārgākie ir sīki darbi, ko atkārto miljoniem reižu. Karstajos ciklos raksti skaitļus tieši tipizētos sarakstos, attālumus vispirms salīdzini kvadrātā un kaimiņus meklē režģī, nevis visā sarakstā. `src/quick-shapes.js` tāpēc aizstāj piecas three.js funkcijas (normāles, robežsfēra, pagriešana, sadalīšana) ar tādiem pašiem aprēķiniem bez starpobjektiem. Rezultātam jāpaliek tādam pašam līdz pēdējam bitam.
+
 **Ielādes ekrāns spēles vidū** ir `src/cover.js`. Pēc teleportācijas vai starta, kas ir tālāk par 250 m, tas stāv 0,45 līdz 2,5 s, līdz trīs kadri pēc kārtas ir ātrāki par 70 ms. Tikmēr auto un sacīkstes laiks stāv. Kopīgajās sacīkstēs tā nav, jo tur visi startē pēc viena pulksteņa. Vājā telefonā (grafika “Ātra”, arī ja tas rāda ainas) un Xbox tas pats ekrāns “Sagatavo auto…” stāv arī tad, kad stāsts iedod citu auto (`veil()` failā `src/game.js`): līdz jaunā auto šeideri gatavi, ilgākais 8 s. Tikmēr tos taisa visus uzreiz (`world.hasten()`), nevis pa vienam kadrā. Tests: `node tools/testi.mjs cover`.
 
 ## Telefona atmiņa
@@ -99,7 +101,7 @@ Pēc pirmā kadra vai kad sākuma lapas soļi ir pabeigti, vienreiz palaiž `lib
 iOS 17 un iPadOS 17 spēle papildu auto un ainu failus lejupielādē tikai tad, kad tos vajag. Tā fonā nav jāatvēl atmiņa veseliem failiem. Ja pārlūks atsaka sākotnējos WebGL 2 iestatījumus, spēle mēģina vēlreiz bez jaudas pieprasījuma un tad ar pārlūka noklusētajiem iestatījumiem. Pārbaude `?ios17` imitē iPhone pārlūkā Chrome un pārbauda arī gāzes pogu.
 
 Safari aizver lapu, kas aizņem par daudz: skaita JS, audeklus (canvas), attēlus, skaņas un videokartes atmiņu kopā, arī īsus lēcienus. Tāpēc:
-- Telefonā `aerial()` failā `src/ground.js` saliek aerofoto no septiņiem attēliem, ko atkodē pa vienam. Grafikā “Viegla” aerofoto ir 0,24 pikseļi metrā un tuvākās zemes flīzes ir 576 × 576 pikseļi. Mazākas ir arī zīmju un veikalu tekstūras.
+- Telefonā `aerial()` failā `src/ground.js` saliek aerofoto no septiņiem attēliem, ko atkodē pa vienam. Atkodē cits pavediens (`unpacked()`, `createImageBitmap`), lai ielāde tikmēr neapstājas. Grafikā “Viegla” aerofoto ir 0,24 pikseļi metrā un tuvākās zemes flīzes ir 576 × 576 pikseļi. Mazākas ir arī zīmju un veikalu tekstūras.
 - Vienreiz uzzīmētu attēlu liek `handOver()` (`src/memory.js`): telefonā un vieglajā līmenī audekls pazūd, tiklīdz tas ir videokartē. Neliec to attēlam, ko vēlāk pārzīmē vai lasa (tablo, izkārtnes darbnīcām).
 - Ielādē telefonā būvē tikai pirmo ievada ainu. Otro (`getza-logs`) būvē aiz melna attēla, kad pirmā beigusies (`ONE_BY_ONE` failā `src/story-mode.js`).
 - `roadHeight()` augstumus glabā vienā kopīgā sarakstā.
@@ -111,6 +113,7 @@ Safari aizver lapu, kas aizņem par daudz: skaita JS, audeklus (canvas), attēlu
 Karte aug, bet atmiņā ir tikai tas, kas ap auto. To dara `paging()` (`src/paging.js`) visās ierīcēs. Māju, sētu, ceļmalu un pagalmu formas aiz miglas pārlūks glabā ārpus lapas (`Blob`). Datorā tās atlaiž 560 m aiz miglas (`LEAVE`) un paņem atpakaļ 360 m pirms tās var ieraudzīt (`FETCH`). Telefonā robežas ir 260 un 160 m, kas pie 200 km/h dod ap 3 s ielādei. Augstām ēkām ir lielāka rezerve. Skata tālums nemainās.
 - Jauna apkaime to dabū pati, ja tās fails ir sarakstā `SOURCES` un formas ir sadalītas gabalos ap 150 m. Viens gabals pa visu ciemu vienmēr paliek atmiņā.
 - Prom ir tikai forma. Pats priekšmets paliek ainā, bet nav nevienā slānī (`layers.mask`), tāpēc `visible` drīkst mainīt kā parasti. Kas braucot lasa vai maina tādas formas punktus, vispirms pārbauda, vai `attributes.position.array.length` nav 0. Apgāztu lietu formas prom neiet.
+- Telefons formu krāsas pēc nosūtīšanas videokartei aizmirst, tāpēc visas formas vispirms saglabā. To pa īsiem brīžiem dara `pages.spare()`, kamēr ielāde gaida šeiderus. Forma, ko uzzīmē agrāk, saglabājas pati tieši pirms tam.
 - Pēc lēciena uz tālu vietu ielādes ekrāns gaida `world.near`, un ēnas zīmē vēlreiz, kad formas ir klāt (`late`).
 - Tests: `node tools/testi.mjs paging`. Cik kadros braucot kaut kā trūka, pasaka `node tools/fps.mjs` (rinda "apkaimes").
 
