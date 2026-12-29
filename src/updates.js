@@ -5,6 +5,27 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.575',date:'29.12.2026.',title:'Gaisa plūsma ir taisna, tikko redzama un tikai no jumta',changes:[
+  ['Smalkāks vējš aiz auto',
+   'Gaisa plūsma nāk tikai no jumta, līnijas ir taisnas un daudz caurspīdīgākas',
+   'Spiežot gāzi, skats paplašinās mazliet vairāk']
+ ]},
+ {version:'0.574',date:'29.12.2026.',title:'Peļķu šļāciena skaņa noņemta',changes:[
+  ['Peļķes vairs neskan',
+   'Izbraucot cauri peļķei, šļāciens vairs nav dzirdams',
+   'Ūdens joprojām šļakstās un viļņojas kā līdz šim']
+ ]},
+ {version:'0.573',date:'29.12.2026.',title:'Ceļš gar Brāļu kapiem ir grants',changes:[
+  ['Grants ceļš gar Brāļu kapiem',
+   'Ceļš gar Brāļu kapiem uz dienvidiem no Priekules tagad ir grants, nevis asfalts',
+   'Arī piebraucamais no tā uz mājām ir grants']
+ ]},
+ {version:'0.572',date:'29.12.2026.',title:'Ātruma līniju vietā aiz auto redzama gaisa plūsma',changes:[
+  ['Gaisa plūsma aiz auto',
+   'No 80 km/h aiz auto redz caurspīdīgu vēju, kas noplūst no jumta un sāniem',
+   'Jo lielāks ātrums, jo labāk to redz, un slīdē tas noliecas līdzi',
+   'Ātruma līniju gar ekrāna malām vairs nav']
+ ]},
  {version:'0.571',date:'29.12.2026.',title:'Paātrinoties paplašinās skats un skrien ātruma līnijas',changes:[
   ['Ātruma sajūta',
    'Kad spied gāzi un auto paātrinās, skats nedaudz paplašinās',

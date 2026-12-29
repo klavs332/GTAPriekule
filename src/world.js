@@ -851,9 +851,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    perf.to('ūdens spogulis');water.reflect(renderer,scene,camera,dt);perf.to('zīmēšana');
    mask(inside&&post.masks);
    // From the driver's seat a phone goes without the blur: little of it is seen there, and the car can be drawn first.
-   const still=filmed||staged||inspecting||inside&&level!=='full';
+   const windless=filmed||staged||inspecting||inside||reel||fall||under||air?.roof;
    speedFx.render(renderer,camera,filmed||staged||inside&&level!=='full'?0:envelope.blur,dir+car.slip+(behind?Math.PI:0),behind?-pitch:pitch,body,auto.cabinGroup,
-    {lines:still||reel?0:envelope.lines,flow:envelope.flow,light:1-.6*sky.night});
+    windless?null:{lines:envelope.lines,flow:envelope.flow,light:1-.5*sky.night,slip:car.slip,size});
    mask(false);
    perf.to('slapja iela');if(mirrored)mirrored(body,dt,inside,budget?.reflectionDelay);else if(inspecting&&!staged&&!change)reflectStreet();
   }finally{if(measure)timer.end()}
