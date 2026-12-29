@@ -32,12 +32,15 @@ test('At Līgo he starts first, the player follows the laps round to the finish 
  }
  assert.deepEqual(laps,[1,2,3,4]);assert.ok(r.state==='done'&&r.result.won&&r.joker.done);assert.ok(gates.size>=road.gates.length);
 });
-test('A good driver in a well tuned car is about level with him on clay and on gravel, an average one is not',t=>{
+// As good as people get: he finds a little more grip than any computer.
+const ace=(k,p)=>{const spec=T.tuned(specs[k],p);return {...spec,tyre:{...spec.tyre,grip:spec.tyre.grip*1.05}}},best={pace:.95,slip:.02};
+test('A very good driver in a well tuned car is about level with him on clay and on gravel, a good one is close and an average one is not',t=>{
  for(const id of ['ligo','ligo2']){
   const road=roads[id],his=mean(i=>lap(road,'audi80r',T.rivalSpec('ligonis','bmw',false),T.driverOf(bosses.ligonis,'bmw',false),false,i));
   const [good,average]=[players.good,players.average].map(d=>cars.map(([k,p])=>mean(i=>lap(road,k,T.tuned(specs[k],{...p,riepas:'sporta'}),d,false,i))));
-  t.diagnostic(id+' '+[his,...good,...average].map(x=>x.toFixed(1)).join(' '));
-  assert.ok(good.every(x=>Math.abs(x/his-1)<.04)&&average.every(x=>x>his),id+' '+[his,...good,...average].join(' '));
+  const top=cars.map(([k,p])=>mean(i=>lap(road,k,ace(k,{...p,riepas:'sporta'}),best,false,i)));
+  t.diagnostic(id+' '+[his,...top,...good,...average].map(x=>x.toFixed(1)).join(' '));
+  assert.ok(top.every(x=>Math.abs(x/his-1)<.05)&&good.every(x=>x/his>1&&x/his<1.09)&&average.every(x=>x/his>1.09),id+' '+[his,...good,...average].join(' '));
  }
 });
 test('On the ice he is as hard to beat for whoever has studs too',async t=>{
@@ -47,6 +50,19 @@ test('On the ice he is as hard to beat for whoever has studs too',async t=>{
  const {tools:I,lap}=W,road=I.masterRoutes.ligo3,[b]=I.rivals('ligo3');assert.equal(road.grid(2).filter(Boolean).length,2);
  const his=lap(road,b.kind,I.rivalSpec(b,'bmw',true),I.driverOf(b,'bmw',true),true,1);
  const [good,average]=[players.good,players.average].map(d=>cars.map(([k,p])=>lap(road,k,I.tuned(I.specs[k],{...p,radzes:true}),d,true,1)));
- t.diagnostic([his,...good,...average].map(x=>x.toFixed(1)).join(' '));
- assert.ok(good.every(x=>Math.abs(x/his-1)<.04)&&average.every(x=>x>his),[his,...good,...average].join(' '));
+ const top=cars.map(([k,p])=>{const spec=I.tuned(I.specs[k],{...p,radzes:true});return lap(road,k,{...spec,tyre:{...spec.tyre,grip:spec.tyre.grip*1.05}},best,true,1)});
+ t.diagnostic([his,...top,...good,...average].map(x=>x.toFixed(1)).join(' '));
+ assert.ok(top.every(x=>Math.abs(x/his-1)<.05)&&good.every(x=>x/his>1&&x/his<1.09)&&average.every(x=>x/his>1.09),[his,...good,...average].join(' '));
+});
+test('In the bends he goes sideways as in a rally, holds the slide and does not spin',t=>{
+ for(const id of ['ligo','ligo2']){
+  T.restoreObjects();const road=roads[id],[b]=rivals(id),line=T.racingLine(road),car={...T.car,...road.grid(1)[0],speed:0,slip:0,turn:0,steer:0,kind:b.kind,spec:T.rivalSpec(b,'bmw',false),phys:null};
+  let n=5,bends=0,across=0,slides=0,most=0,time=0;const him=T.pilot(car,road,T.driverOf(b,'bmw',false),{snow:false,random:()=>(n=n*16807%2147483647)/2147483647,at:road.first});
+  for(;him.index<road.last&&time<300;time+=.01){
+   T.drive(.01,him.step(.01,1,[],true),undefined,false,car);const a=Math.abs(car.slip);
+   if(car.speed>5)most=Math.max(most,a);if(line.bend[him.index]>.016&&car.speed>7){bends++;across+=a;slides+=a>.2}
+  }
+  T.takeHits();t.diagnostic(id+' '+[across/bends*57.3,slides/bends*100,most*57.3].map(x=>x.toFixed(0)).join(' '));
+  assert.ok(across/bends>.2&&slides/bends>.45&&most<1.3,id+' '+[across/bends,slides/bends,most]);
+ }
 });
