@@ -1,3 +1,4 @@
+import {tyres} from './tuning.js';
 // The rallycross driver, E.Z: on clay, gravel and ice he takes a bend sideways, as a rally car with four driven wheels is driven. Before the bend he
 // turns in and throws the tail out, with a short pull at the handbrake when it does not come by itself. Then he stays on the throttle and turned into
 // the bend, and the car holds the slide like it does for a player who drives it so. From one bend to the next he swings it over to the other side.
@@ -7,10 +8,12 @@
 // turns in for the bend itself, `into`: the least of it in a slide. `part` and `least`: throttle for every m/s that is missing and at the speed he wants,
 // `pull`: more of it while the car stands less across than he wants, `foot`: the least in a slide. `far`: radians past the wanted angle over which the
 // foot comes off. `lever`: how much has to be missing for the handbrake, `held`: seconds at most. `sense`: seconds he looks ahead at how far the tail will be out.
-// `brave`: m/s he may be too fast before he brakes. The figures were found by driving whole races in a simulation: a time was given, and the most sideways won.
+// `brave`: m/s he may be too fast before he brakes. The figures were found by driving whole races in a simulation: as quick as he can, and of those the most sideways, never spinning.
+// `ice` is for the ploughed ice, where he has studs.
 export const RALLY={
- dry:{angle:.359,from:.139,full:1.835,early:.301,swing:2.728,feel:1.247,bite:.985,part:.391,least:2.937,pull:.535,far:.933,lever:.147,held:.201,sense:.387,brave:3.37,into:.148,foot:.44},
- snow:{angle:.632,from:.185,full:2.943,early:.436,swing:2.351,feel:1.457,bite:1.841,part:.65,least:.999,pull:1.276,far:1.199,lever:.088,held:.121,sense:.575,brave:4.814,into:.101,foot:.536}
+ dry:{angle:.399,from:.222,full:1.938,early:.301,swing:3.253,feel:1.247,bite:.857,part:.193,least:2.436,pull:.535,far:.912,lever:.289,held:.223,sense:.561,brave:3.693,into:.121,foot:.765},
+ snow:{angle:.582,from:.171,full:2.943,early:.5,swing:3.334,feel:1.457,bite:1.841,part:.713,least:1.139,pull:1.276,far:1.199,lever:.088,held:.119,sense:.575,brave:2.5,into:.101,foot:.659},
+ ice:{angle:.582,from:.171,full:2.943,early:.716,swing:3.334,feel:1.457,bite:1.841,part:.713,least:1.139,pull:1.276,far:1.199,lever:.088,held:.119,sense:.575,brave:4.814,into:.101,foot:.659}
 };
 const G=9.81,STEP=2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 /** Curves of the line with their direction, to the right above 0. */
@@ -19,9 +22,8 @@ export function curves({x,z}){
  for(let i=4;i<n-4;i++)out[i]=wrap(to(i,i+4)-to(i-4,i))/(4*STEP);
  return out;
 }
-/** `gas`: the most throttle he gives where the road is straight. The bends he always drives as well as he can, so this is what makes him beatable. */
-export function rally(car,line,snow,gas=1){
- const way=curves(line),K=RALLY[snow?'snow':'dry'];let pulled=0,rest=0,want=0;
+export function rally(car,line,snow){
+ const way=curves(line),K=RALLY[!snow?'dry':car.spec.tyre.on.snow===tyres.radzes.snow?'ice':'snow'];let pulled=0,rest=0,want=0;
  return {
   /** Radians he wants to be across, against the bend like `car.slip`. */
   get want(){return want},
@@ -47,7 +49,7 @@ export function rally(car,line,snow,gas=1){
    input.back=!input.hand&&over>(close?.6:K.brave)&&across<.6?clamp(.25+over*.3,0,1)*clamp(1-(side-wants-.05)/.25,.15,1):0;
    // On the way in he lifts, in the slide the throttle keeps it: more of it when the car is about to come straight, less when it goes too far or he is too fast.
    const speedy=clamp((goal-Math.abs(car.speed))*K.part+K.least,0,1),slide=clamp(speedy+K.pull*(wants-soon),over>K.brave?0:K.foot,1);
-   input.forward=input.hand||input.back?0:Math.max(.05,(keeps||across>.12?slide:Math.min(gas,speedy))*clamp(1-(Math.max(across,soon)-Math.max(wants,.12)-.1)/K.far,0,1));
+   input.forward=input.hand||input.back?0:Math.max(.05,(keeps||across>.12?slide:speedy)*clamp(1-(Math.max(across,soon)-Math.max(wants,.12)-.1)/K.far,0,1));
    return input;
   }
  };

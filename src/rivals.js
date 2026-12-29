@@ -70,10 +70,10 @@ export const bosses={
  // The race the game begins with, see story.js. It never reaches the finish.
  spainis:{name:'Gatis',car:'VW Golf 4',kind:'golf',color:'#8d9498',pace:.72,slip:.03,power:{getz:.68},snow:{getz:.80},plate:'GATIS',tune:{turbo:false,sprauslas:false,ecu:0}},
  leisis:{name:'Kaimiņš no Lietuvas',kind:'bmw',color:'#e0b21c',pace:.80,slip:.04,bold:.65,night:true,plate:'KAIMIŅŠ'},
- // The master of the Līgo track. His car is what it is, whoever comes. On loose ground he drives sideways, see rally.js. With 430 PS on gravel tyres he
- // would be out of reach for everyone, so `rally` is how much throttle he gives on a straight: a very good driver in a well tuned car is level with him.
- ligonis:{name:'E.Z',car:'Audi 80 quattro 2.2 turbo',kind:'audi80r',pace:.9,snow:{bmw:1},slip:.03,bold:1,rally:{dry:.4,snow:.34},plate:'LĪGO 21',fit:'pieci cilindri · grants riepas',tune:{izputejs:true},
-  ice:{studs:true,rally:{dry:.4,snow:.49}}}, // what he brings to the ploughed ice, and there he can give more throttle than in the snow
+ // The master of the Līgo track. His car is what it is, whoever comes. On loose ground he drives sideways, see rally.js. He holds nothing
+ // back: with 430 PS on gravel tyres only the best drivers in the best cars are level with him. Only on the easy level his tyres are worse, `rally` in difficulty.js.
+ ligonis:{name:'E.Z',car:'Audi 80 quattro 2.2 turbo',kind:'audi80r',pace:.9,snow:{bmw:1},slip:.03,bold:1,rally:true,plate:'LĪGO 21',fit:'pieci cilindri · grants riepas',tune:{izputejs:true},
+  ice:{studs:true}}, // what he brings to the ploughed ice
  // Strangers who only come for a drag.
  karlis:{name:'Kārlis no Bunkas',kind:'golf3t',color:'#3c5a8c',pace:.74,slip:.07,miss:.46,bold:.1,plate:'BUNKA'},
  inga:{name:'Inga no Tadaiķiem',kind:'b6',color:'#c9ccd1',pace:.75,slip:.07,miss:.43,bold:.15,night:true,plate:'INGA'},
@@ -247,7 +247,7 @@ function fitted(b,name,drag,grip=1,snow=winter,power=1){
 const lent=(b,name,grip,power)=>tune(fit(b.kind,b.tune),name,{torque:power,boost:Math.max(1,power),grip});
 /** `who` is an id or an entry of lineup(), `level` the difficulty, see difficulty.js. */
 export function rivalSpec(who,against='bmw',snow=winter,level){
- const b=known(who,against,snow,false),{id}=b,{power,grip}=levelOf(level);if(b.real)return fitted(b,'rival-'+id,false,grip,snow,power);if(b.equal)return lent(b,'rival-'+id,grip,power);
+ const b=known(who,against,snow,false),{id}=b,L=levelOf(level),{power}=L,grip=L.grip*(b.rally?L.rally[+snow]:1);if(b.real)return fitted(b,'rival-'+id,false,grip,snow,power);if(b.equal)return lent(b,'rival-'+id,grip,power);
  const k=share(id,'power',against)*power;
  const base=bases[b.kind],car=tune(base,'rival-'+id+(b.studs?'-radzes':''),{torque:k,boost:Math.max(1,k),grip});
  return b.studs?{...car,tyre:{...car.tyre,on:{snow:tyres.radzes.snow}}}:car;
@@ -521,7 +521,7 @@ function limits(route,line,spec,driver,snow,random){
 const BEST=.95,KEEN=.85;
 export const driverOf=(b,against,snow,level,again=false,keen=KEEN)=>{
  const L=levelOf(level),own=guest(bosses[b.id])?b.pace+Math.max(0,BEST-b.pace)*keen:b.pace*share(b.id,snow?'snow':'pace',against),best=again&&bosses[b.id]?.real;
- return {rally:b.rally&&b.rally[snow?'snow':'dry']*L.rally,bold:b.bold&&b.bold+(1-b.bold)*(L.fight||0),pace:(best?Math.max(BEST,own):own)*L.pace,slip:b.slip*L.slip*(best?.5:1)};
+ return {rally:b.rally,bold:b.bold&&b.bold+(1-b.bold)*(L.fight||0),pace:(best?Math.max(BEST,own):own)*L.pace,slip:b.slip*L.slip*(best?.5:1)};
 };
 export {FIGHT}; // how they fight for a place, see racecraft.js
 /** One driver. Reads the road, answers with the same pedals and wheel as a player. */
@@ -535,7 +535,7 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
  const input={forward:false,back:false,left:0,right:0,hand:false,racing:true,firm:!route.loose&&lane===null},bold=driver.bold||0,easy=!route.loose&&lane===null,track=route.loose&&lane===null,ROAD=easy?SKILL[snow?'snow':'dry'][driven(spec)]:track?TRACK[snow?'snow':'dry'][driven(spec)]:PLAIN[snow?'snow':'dry']; // `racing`: no doughnuts, `firm`: the ABS of the player, see dynamics.js
  let i=at,bias=null,fresh=true,stuck=0,reverse=0,tries=0,calm=0,phase=random()*9,gas=true,turn=0;
  // With a `style` he fights for his place.
- const sideways=driver.rally&&track&&spec.coupling?rally(car,line,snow,driver.rally):null;
+ const sideways=driver.rally&&track&&spec.coupling?rally(car,line,snow):null;
   const craft=style&&bold&&lane===null?racecraft({line,limit:pick,driver,style,snow,random,standing}):null;
  // Off his line he has to take the bends as the road goes, so he brakes for those.
  const held=craft&&limits(route,{x:line.x,bend:line.road,low:line.low,high:line.high},spec,driver,snow,()=>1/6);
