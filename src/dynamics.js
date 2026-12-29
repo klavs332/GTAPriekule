@@ -133,7 +133,7 @@ function punch(spec){
  return watts.get(spec);
 }
 const fresh=(id,spec)=>({id,v:0,wf:0,wr:0,af:0,ar:0,ax:0,ay:0,throttle:0,brake:0,demand:0,keep:0,close:1,next:0,ring:0,aft:false,
- ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,nmF:0,nmR:0,absF:1,absR:1,absOn:0,put:0,side:0,spun:false,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,drift:0,thrown:false,flung:false,push:0,flip:0,again:0,round:0,entry:0,long:0,short:0,kick:0,kicked:false,held:0,lever:0,far:0,alert:0,
+ ease:1,nose:0,noseRate:0,feed:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,nmF:0,nmR:0,absF:1,absR:1,absOn:0,put:0,side:0,spun:false,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,drift:0,thrown:false,flung:false,push:0,flip:0,again:0,round:0,entry:0,long:0,short:0,kick:0,kicked:false,held:0,lever:0,far:0,alert:0,
  engine:{rpm:spec.engine.idle,gear:0,shift:0,throttle:0,load:0,boost:0,cutting:false,limiting:false,time:0,events:[]},
  body:{roll:0,pitch:0,heave:0}});
 
@@ -176,6 +176,9 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  if(c.phys?.id!==spec.id||!c.speed&&Math.abs(c.phys.v)>.3){
   const time=c.phys?.engine.time||0;c.phys=fresh(spec.id,spec);c.phys.engine.time=time;
  }
+ // A scooter that can do it: with the throttle on, the handbrake is no brake but the pull at the bars.
+ const Z=spec.wheelie,lifts=!!Z&&!!input.hand&&!!input.forward&&!input.back;
+ if(lifts){input={...input,hand:false};c.locked=false}
  const p=c.phys,e=p.engine,{engine:E,gearbox:B,wheel:W,tyre:T,mass:M,brakes:K,suspension:S,aero:A}=spec;
  c.engine=e;c.body=p.body;
  let u=c.speed*Math.cos(c.slip),w=c.speed*Math.sin(c.slip),r=c.turn||0;
@@ -420,7 +423,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   const apart=revving||(manual&&p.free)?1:clutch;
   const launching=!wild&&!p.flung&&apart<1&&e.gear<1&&(line<E.launch[0]||start?.how==='green');
   const rise=e.rpm<E.idle+(E.limiter.cut+(soft?0:60)-E.idle)*p.throttle;
-  const pull=p.fuel&&!soft||e.shift?0:poised?p.throttle*clamp(((E.launch[1]+E.limiter.cut)/2-e.rpm)/400,0,1):revving?(rise?.25:.05)*Math.min(1,p.throttle*3):p.throttle*p.ease*(held?soft:1)*(launching?clamp((E.launch[1]+(start?.how==='green'?900:450)-e.rpm)/400,.3,1):1);
+  const pull=(Z&&p.nose>0?p.feed:1)*(p.fuel&&!soft||e.shift?0:poised?p.throttle*clamp(((E.launch[1]+E.limiter.cut)/2-e.rpm)/400,0,1):revving?(rise?.25:.05)*Math.min(1,p.throttle*3):p.throttle*p.ease*(held?soft:1)*(launching?clamp((E.launch[1]+(start?.how==='green'?900:450)-e.rpm)/400,.3,1):1));
   // --- turbo: exhaust flow spins it up, slowly at low engine speed
   let air=1;
   if(E.spool){
@@ -457,7 +460,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   let joint=p.lock?net:Math.sign(we-line/RPM)*cap;
 
   // --- loads: weight moves with the accelerations the body has felt
-  const shift=m*p.ax*h/L,Nf=Math.max(m*G*.08,m*G*b/L-shift+down*noseDown),Nr=Math.max(m*G*.08,m*G*a/L+shift+down*(1-noseDown));
+  const shift=m*p.ax*h/L,up=Z?p.nose:0,onFront=down*noseDown*(up?Math.max(0,1-up/Z.flat):1),Nf=up?m*G*.004:Math.max(m*G*(Z?.004:.08),m*G*b/L-shift+onFront),Nr=up?m*G+down-down*noseDown+onFront:Math.max(m*G*.08,m*G*a/L+shift+down*(1-noseDown));
   const side=Math.abs(m*p.ay*h/M.track),corner=(m*G+down)/4;
   // The laden outer tyre gains less grip than the unladen inner one loses.
   const dF=Math.min(Nf/2,side*S.frontRoll),dR=Math.min(Nr/2,side*(1-S.frontRoll));
@@ -589,6 +592,26 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   const bias=emergency?clamp((p.ar+.18*(p.ay*i-r))/peakR,-1,1)*p.brake:0;
   const steady=bias*Math.max(0,-f.fx)*M.track*.38;
   r+=s*(a*(f.fy*cs+f.fx*sn)-b*q.fy+drawn+steady)/M.yaw;
+  if(Z){
+   // The front wheel off the ground: the push of the rear tyre lifts the body about the rear axle, its weight and the air on the shield bring it
+   // down. The rider feeds the throttle, and past the angle he wants the rear brake, so that it stays there. Without his pull it hardly rises.
+   const tip=p.nose,cosT=Math.cos(tip),sinT=Math.sin(tip),lever=b*cosT-h*sinT,tall=h*cosT+b*sinT,turns=M.yaw*.8+m*(b*b+h*h);
+   const weight=m*G*lever+onFront*L,most=Math.atan2(b,h),want=lifts&&u>-.5?most*Z.hold:.02;
+   const tug=lifts&&p.throttle>.5?Z.pull*m*G*clamp((want-tip)/.2,0,1):0;
+   const asks=turns*(Z.firm*(want-tip)-Z.calm*p.noseRate),force=(weight-tug*tall+asks)/tall+resist*u;
+   const gives=Math.max(1,curve(E.torque,e.rpm)*Math.abs(ratio)*B.efficiency/W.radius);
+   p.feed+=(clamp(force/gives,0,1)-p.feed)*(1-Math.exp(-s/.02));
+   const stops=tip>want+.03?clamp(-asks/tall,0,m*G*.8):0;
+   const turning=(q.fx-stops)*tall+tug*tall-weight;
+   if(tip>0||turning>0&&e.gear>=0&&u>-.5){
+    p.noseRate+=s*turning/turns;p.nose=tip+s*p.noseRate;
+    if(stops&&u>1)u-=s*stops/m;
+    if(p.nose<=0){p.nose=p.noseRate=0;p.feed=1}
+   }else{p.noseRate=0;p.feed=1}
+   // On one wheel he steers by leaning.
+   if(p.nose>0){const lean=clamp(u*c.steer/L,-Z.turn*G/Math.max(u,3),Z.turn*G/Math.max(u,3));r+=s*((lean-r)*9*clamp(p.nose/.05,0,1)+b*q.fy/M.yaw)}
+   p.body.nose=p.nose;
+  }
   // Springs and dampers pass the weight on with a short delay.
   const settle=1-Math.exp(-s/S.delay);p.ax+=(ax-p.ax)*settle;p.ay+=(ay-p.ay)*settle;
   // At parking speed the tyres roll without sliding.

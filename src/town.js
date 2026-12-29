@@ -761,7 +761,7 @@ const wheels=[0,0,0,0];
  * there to the eye. The middle of the car is halfway between its axles. The list is filled anew at the next call.
  */
 export function wheelGround(c=car,seen=false,out=wheels){
- const mass=(c.spec||roadSpecs[c.kind])?.mass,l=(mass?.length||2.66)/2,w=c.kind==='vespa'?0:(mass?.track||1.56)/2,f=Math.sin(c.dir),g=Math.cos(c.dir);
+ const mass=(c.spec||roadSpecs[c.kind])?.mass,l=(mass?.length||2.66)/2,w=c.kind.startsWith('vespa')?0:(mass?.track||1.56)/2,f=Math.sin(c.dir),g=Math.cos(c.dir);
  for(let i=0;i<4;i++){
   const d=i<2?l:-l,s=i&1?w:-w,ground=groundCode(c.x+d*f+s*g,c.z-d*g+s*f);
   out[i]=seen?ground>>3:ground&7;

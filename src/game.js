@@ -1014,7 +1014,7 @@ async function run(){
   const back=car.kind===kind;
   const id=back?(mode.life.has(read('car'))?read('car'):mode.life.cars[0]):kind;
   try{await loadCar(id)}catch{return 'Neizdevās ielādēt modeli.'}
-  if(id==='vespa'&&!await konts.scooter())return 'Neizdevās apstiprināt piekļuvi.';
+  if(id.startsWith('vespa')&&await konts.scooter()!==id)return 'Neizdevās apstiprināt piekļuvi.';
   if(paused!==from||!roaming()||occupied())return;
   driveVehicle(id);panel('');notify(back?'Atkal savā auto':loanVehicles[id]+' · brīvā braukšana');
  }
@@ -1130,9 +1130,9 @@ async function run(){
   const why=await loan('fabia','menu');
   if(why)$('fabiaLabel').textContent=why;
  };
- accountPanel=accountMenu({konts,notify,scooter:()=>loan('vespa','account'),close:()=>panel(nameless?'named':'')});
+ accountPanel=accountMenu({konts,notify,scooter:async()=>loan(car.kind.startsWith('vespa')?car.kind:await konts.scooter()||'vespa','account'),close:()=>panel(nameless?'named':'')});
  $('goAccount').onclick=$('nameAccount').onclick=()=>{
-  $('scooterRide').textContent=car.kind==='vespa'?'Atgriezties savā auto':'Braukt ar Vespa';
+  $('scooterRide').textContent=car.kind.startsWith('vespa')?'Atgriezties savā auto':'Braukt ar Vespa';
   panel('account');accountPanel.open()
  };
  // Atverot saiti, lapa paslēpjas, un spēle pati apstājas pauzē (visibilitychange zemāk).
@@ -1142,7 +1142,7 @@ async function run(){
  // Playing together. The address of the page doubles as the invitation.
  let invited=roomCode(new URLSearchParams(location.search).get('istaba'));
  const net=network({badge:konts.badge,
-   state:()=>[car.x,car.z,wrap(car.dir),paused?0:car.speed,car.steer,car.slip,(car.braking?1:0)|(car.locked?2:0)|(mode.popping?4:0)|(car.spared?SPARED:0)|mode.engineWord(paused)],
+   state:()=>[car.x,car.z,wrap(car.dir),paused?0:car.speed,car.steer,car.slip,(car.braking?1:0)|(car.locked?2:0)|(mode.popping?4:0)|(car.spared?SPARED:0)|(car.kind==='vespa70'&&car.body?.nose>.1?64:0)|mode.engineWord(paused)],
    onNotice:s=>tell(s),
    onSeason:(snow,room)=>reload(snow,room),onAlone:()=>wander(),onRace:m=>meets.hear(m),onLost:own=>meets.lost(own),
    onErrand:(name,i,time)=>missions[i]&&tell(name+' '+missions[i].news+' · '+clock(time),4200),
@@ -1555,7 +1555,7 @@ async function run(){
    // The full driving model knows how hard the tyres slide.
    perf.to('skaņa');
    sound.update(dt,car,rub*(winter?.16:1),winter?s.look!==0&&s.look!==ICE:s.look,false,story.rolling||!!sinking(car),film.active||mode.parked||mode.testing?null:sky);
-   sound.others(dt,car,film.active?[]:calmTown()?others.concat(passing.cars):others,world.seated&&car.kind!=='vespa');
+   sound.others(dt,car,film.active?[]:calmTown()?others.concat(passing.cars):others,world.seated&&!car.kind.startsWith('vespa'));
    perf.to('spēles gaita');world.services.setGatis(errand.i!==1&&!mode.away);
    const target=mode.gate||(next&&trial.gates[next]),course=mode.course||(race?trialCourse(trial.path,trial.marks,next):null);
    bend.paint(film.active||mode.scene?null:course,car);

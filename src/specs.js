@@ -216,12 +216,13 @@ export const specs={gc8,gsx,c5,civic,golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4,au
 
 // Free-roam loans stay outside the car collection and race balance.
 import {vespa} from './spec-vespa.js';
+import {vespa70} from './spec-vespa70.js';
 import {fabia} from './spec-fabia.js';
-export const loanVehicles={vespa:'Vespa',fabia:'Škoda Fabia'};
-export const roadSpecs={...specs,vespa,fabia};
+export const loanVehicles={vespa:'Vespa',vespa70:'Vespa 70cc',fabia:'Škoda Fabia'};
+export const roadSpecs={...specs,vespa,vespa70,fabia};
 
 /** The rev counter's end and where its red begins, in the cabin and on the screen. */
 export function tachometer(kind){
  const {fuel,limiter}=roadSpecs[kind].engine;
- return {top:kind==='civic'?10000:fuel==='petrol'?8000:6000,red:limiter.cut};
+ return {top:kind==='vespa70'?16000:kind==='civic'?10000:fuel==='petrol'?8000:6000,red:limiter.cut};
 }
