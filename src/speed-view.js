@@ -26,7 +26,7 @@ export function speedEnvelope(){
   update(dt,speed,cockpit,pull=0,gas=0){
    const kmh=Math.abs(speed)*3.6;
    filtered+=(kmh-filtered)*(1-Math.exp(-7*dt));
-   this.blur=smoothstep(kmh,40,70)*smoothstep(filtered,40,150);
+   this.blur=smoothstep(kmh,100,120)*smoothstep(filtered,100,230);
    const goal=speed>0?clamp(gas,0,1)*(.3+.7*smoothstep(pull,.5,5.5))*smoothstep(kmh,3,30):0;
    this.push+=(goal-this.push)*(1-Math.exp(-(goal>this.push?4:2.5)*dt));
    this.fov=(cockpit?4.5*smoothstep(filtered,70,220):9*smoothstep(filtered,0,220))+(cockpit?PUSH.cabin:PUSH.field)*this.push*smoothstep(kmh,0,20);
@@ -182,7 +182,7 @@ export function speedView(scene,post){
   render(renderer,camera,amount,heading,pitch,body=null,cabin=null,air=null){
    stretch.value=.2*amount*intensity;
    pass.material=deep&&post.deep?deep:plain;
-   if(pass.material===deep){travel.value=4*amount*intensity;stretch.value=.23*Math.min(1,amount*2.2)*intensity}
+   if(pass.material===deep){travel.value=4*amount*intensity;stretch.value=.23*amount*intensity}
    // Skip the copy and the draw for subpixel streaks and leave the mesh
    // hidden for both the rear-view mirrors and the comparison camera.
    pass.visible=stretch.value*Math.max(renderer.domElement.width,renderer.domElement.height)>.25;
