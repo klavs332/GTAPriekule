@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.592',date:'30.12.2026.',title:'E.Z var uzvarēt',changes:[
+  ['E.Z tagad var uzvarēt',
+   'E.Z līkumos ir lēnāks visos grūtības līmeņos, bet joprojām brauc slīpi un ar pilnu gāzi',
+   'Normāli viņu var uzvarēt ļoti labs braucējs, Viegli arī tas, kurš brauc vidēji',
+   'Grūti viņš joprojām ir ļoti ātrs']
+ ],numbers:[['E.Z četri apļi Vecpils mālā, Normāli','160 s','184 s'],['E.Z četri apļi Vecpils mālā, Grūti','159 s','174 s']]},
  {version:'0.591',date:'30.12.2026.',title:'Šaurajās trasēs pretinieki ir ātrāki',changes:[
   ['Šaurajās trasēs pretinieki ir ātrāki',
    '“Cauri vārtiem”, “Grants sprints”, “Baznīcas-Vaiņodes aplis” un citās trasēs ar šaurām ejām pretinieki līkumus griež pāri ceļa malai',
