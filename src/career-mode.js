@@ -690,7 +690,7 @@ export function careerMode(host){
     label.className='height';slider.setAttribute('aria-label',title+' · iznesums');
     Object.assign(slider,{type:'range',min:-OFFSET,max:OFFSET,step:1,value:plan[key]});
     const tell=()=>{value.textContent=title+'  ·  '+offsetName(plan[key]);slider.setAttribute('aria-valuetext',offsetName(plan[key]))};
-    slider.oninput=()=>{plan[key]=Number(slider.value);tell();wear();say()};
+    slider.oninput=()=>{plan[key]=Number(slider.value);tell();wear();say();host.axle(key==='aizmugure')};
     label.append(value,slider);depth.append(label);tell();
    }
    const hint=note(depth),out=document.createElement('span');
@@ -806,7 +806,7 @@ export function careerMode(host){
  }
  /** Fills in the counter of the shop where the car stands. */
  function counter(say){
-  const k=type(shop),t=own(),box=$('offers'),cost=life.repairCost(car.kind);words=say;if(k!=='krasotava')untried();
+  const k=type(shop),t=own(),box=$('offers'),cost=life.repairCost(car.kind);words=say;if(k!=='krasotava')untried();host.wheels(k==='krasotava'&&tab==='diski');
   $('shopKind').textContent=k==='turbo'?'Dambja iela 4 · Mehāniķis Svilpe':jobs[k][0];
   $('shopName').textContent=k==='turbo'?shop.short:shop.name;$('shopSay').textContent=say;box.replaceChildren();tabs(k);$('shopBuy').hidden=true;
   const rows=[['Tavā makā',euro(s.money)]];
