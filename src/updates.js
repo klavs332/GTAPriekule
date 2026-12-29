@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.563',date:'29.12.2026.',title:'Gludāka ziema: kailos kokus zīmē ar mazāk attēlu lasījumiem',changes:[
+  ['Gludāka ziema telefonā',
+   'Ziemā kailos kokus un zarus telefons zīmē ar mazāk darba, lai spēle mazāk raustītos. Visvairāk ietaupa grafikā “Viegla” un “Vidēja”',
+   'Koki izskatās tāpat kā iepriekš']
+ ]},
  {version:'0.562',date:'29.12.2026.',title:'Zviedru vārtu arka platāka: blakus izbrauc divi auto',changes:[
   ['Platāka Zviedru vārtu arka',
    'Zviedru vārtu arkā tagad blakus izbrauc divi auto']
