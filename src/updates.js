@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.590',date:'30.12.2026.',title:'Pēc lielas zaudēšanas piedāvā samazināt grūtību',changes:[
+  ['Vieglāki pretinieki, ja neiet',
+   'Ja uz Normāli vai Grūti zaudē uzvarētājam par vairāk nekā 5 sekundēm, rezultātos vari uzreiz samazināt pretinieku grūtību',
+   'Jaunā grūtība ir spēkā jau nākamajā sacīkstē, un progress nepazūd']
+ ],tip:'grūtību jebkurā brīdī vari mainīt arī iestatījumos.'},
  {version:'0.589',date:'30.12.2026.',title:'Pēc auto maiņas pirmais skats no salona vairs neapstādina attēlu',changes:[
   ['Skats no salona',
    'Pēc auto maiņas, krāsošanas vai jaunas detaļas pirmais skats no salona vairs neapstādina attēlu']
