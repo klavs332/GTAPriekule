@@ -2,7 +2,7 @@
 
 Pirms plāno jaunu apkaimi, auto vai grafikas efektu, apskati [spēles arhitektūras un ātrdarbības plānu](arhitektura.md).
 
-Katrs strādā ar savu GitHub kontu un savu AI: Gatis ar ChatGPT (Codex), Eduards ar Claude. Tu pasaki, ko gribi, AI izdara un atver PR. Pārējais notiek pats:
+Katrs strādā ar savu GitHub kontu un savu AI: Gatis ar ChatGPT (Codex), Eduards ar Claude. Parastam uzdevumam AI izdara prasīto un atver PR. Pārējais notiek pats:
 
 **PR → testi, ap 2 minūtēm → savienojas ar `main` → pēc vēl pāris minūtēm ir dzīvajā spēlē.** Nekas nav jāapstiprina, un Klava dators vai konts nav vajadzīgs.
 
@@ -19,8 +19,8 @@ Strādā arī savā datorā: `git clone https://github.com/klavs332/GTAPriekule.
 
 ## Katru reizi
 1. Sāc jaunu sarunu un pasaki vienu lietu, piemēram: "Golfam 3 skaļāks izpūtējs". Nākamajai lietai jauna saruna.
-2. Codex mākonī beigās pats nospied **Create PR**. Claude PR parasti atver pats, ja ne, pasaki "atver PR".
-3. Gribi vispirms apskatīt? Pasaki "taisi melnrakstu". Tas nesavienosies, kamēr PR lapā nenospiedīsi **Ready for review**.
+2. Gribi vispirms noslīpēt rezultātu? Pievieno **melnraksts** vai **draft**, piemēram, “Draft — Golfam 3 skaļāks izpūtējs”. AI parādīs rezultātu un turpinās labot lokāli. Tikai tad, kad uz jautājumu “Vai sūtīt šo melnrakstu uz GitHub?” atbildēsi “jā”, sāksies parastā nosūtīšana un automātiskā izlaišana.
+3. Kad darbs gatavs sūtīšanai, Codex mākonī pats nospied **Create PR**. Claude PR parasti atver pats, ja ne, pasaki "atver PR".
 
 ## Uzzīmē savu trasi
 Lejupielādē [`tools/trases.html`](../tools/trases.html) (GitHub lapā poga "Download raw file") un atver pārlūkā. Izvēlies režīmu, uzzīmē trasi, nospied **Kopēt trasi** un ielīmē kodu sarunā ar savu AI: "ieliec šo trasi spēlē". Izvēlne **Boss** blakus režīmam parāda, kuras trases vajag katram bosam un kuras vēl jāzīmē.
