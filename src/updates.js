@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.566',date:'29.12.2026.',title:'Gludāk iPhone: Safari retāk tīra atmiņu',changes:[
+  ['Gludāk iPhone telefonā',
+   'Safari braucot daudz retāk apstājas, lai iztīrītu atmiņu, tāpēc bilde mazāk raustās',
+   'Izskats paliek tāds pats']
+ ]},
  {version:'0.565',date:'29.12.2026.',title:'Gatis ar jaunām trasēm: pieci izaicinājumi un trīs sprinti cīņā',changes:[
   ['Gatis ar jaunām trasēm',
    'Gatis Melnajā sarakstā ir 3. un mīl sprintus. Lai viņu izaicinātu, uzvari 4 no 5 viņa sacīkstēm',

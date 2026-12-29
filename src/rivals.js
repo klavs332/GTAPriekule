@@ -629,6 +629,7 @@ const free=(c,x,z)=>[-1.12,0,1.12].every(d=>!blocked(x+d*Math.sin(c.dir),z-d*Mat
 /** Two cars touching: they part and trade momentum and spin at the point of contact. */
 export function bump(a,b){
  const o=overlap(a,b);if(!o)return 0;
+ if(a.spared||b.spared){for(const c of [a,b])if(c.spared)c.spared.touch=true;return 0} // just put back on the course
  const {nx,nz}=o,over=Math.min(.12,o.over),ma=massOf(a),mb=massOf(b),share=mb/(ma+mb),turned=[a.dir,b.dir];
  // Nobody is pushed into a wall: what one cannot give, the other does.
  const ax=a.x-nx*over*share,az=a.z-nz*over*share,bx=b.x+nx*over*(1-share),bz=b.z+nz*over*(1-share);

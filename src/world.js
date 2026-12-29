@@ -40,7 +40,7 @@ import {winter} from './season.js';
 import {xbox} from './xbox.js';
 import {ios17} from './graphics-choice.js';
 import {basicRenderer,simpleTree} from './basic-renderer.js';
-import {gameContext} from './webgl.js';
+import {gameContext,ownDepth} from './webgl.js';
 import {basic,level,light,medium,pick,poor,thrifty,rememberSlow,slowWatch,unevenWatch,touch,ultra,plus,hd,apple,crisp,clear,climb,part} from './device.js';
 const sharp=part('asums'),effected=!thrifty&&!part('efekti').own; // how fine the picture is, and whether it has contact shadows and glow
 import {haunt,peers} from './peers.js';
@@ -109,9 +109,10 @@ import {caps} from './caps.js';
 // How far the springs tremble on asphalt, gravel, grass and ice, in metres.
 const SHAKE=[.003,.006,.015,.003];
 export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=false,look:dressed=()=>({}),onHeavy=()=>{},onGlass}={}){
- const context=xbox||ios17?gameContext(canvas,{antialias:!light&&!thrifty,xbox}):null;
+ const bare=apple&&light,context=xbox||ios17||bare?gameContext(canvas,{antialias:!light&&!thrifty,xbox,depth:!bare}):null,shownBy=bare?ownDepth(context):null; // see ownDepth()
  const basicView=xbox&&!context;
  const renderer=basicView?basicRenderer(canvas):new T.WebGLRenderer({canvas,context,antialias:!light&&!thrifty,powerPreference:'high-performance'});
+ if(shownBy){const draw=renderer.render;renderer.render=(scene,camera)=>{const last=!renderer.getRenderTarget();if(last)shownBy.fit();draw.call(renderer,scene,camera);if(last)shownBy.show()}}
  if(basicView)canvas=renderer.domElement;
  else{
   quietShaders(renderer.getContext());

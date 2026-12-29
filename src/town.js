@@ -606,7 +606,7 @@ export const places=[
  {name:'Gramzdas karjers',x:1380,z:4307,start:[1380,4336],dir:1.824},
  {name:'Trekņu dzirnavu dīķis',x:412,z:2360,start:[391,2388],dir:1.52}
 ];
-export const car={x:0,z:0,dir:0,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind:'bmw',engine:null,body:null,blows:[]};
+export const car={x:0,z:0,dir:0,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind:'bmw',engine:null,body:null,blows:[],spared:null};
 export const addresses=new Map();
 for(const b of buildings)if(b.address){
  const key=atGramzda(b.x,b.z)?'Gramzda, '+b.address:inBunka(b.x,b.z)?'Bunka, '+b.address:inPurmsati(b.x,b.z)?'Purmsāti, '+b.address:b.x>=3800?'Vaiņode, '+b.address:b.address;

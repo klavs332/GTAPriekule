@@ -63,11 +63,14 @@ export function contacts({now=()=>performance.now(),quiet=false}={}){
    if(!s||s.round!==round-1){const [vx,vz]=world(o);cars.set(o.id,s={x:o.x,z:o.z,dir:o.dir,speed:o.speed,slip:o.slip||0,vx,vz,at:seen,turn:0,rest:0,solid:false,blows:[],ox:0,oz:0})}
    else if(o.x!==s.x||o.z!==s.z||o.dir!==s.dir||o.speed!==s.speed)sample(s,o);
    s.round=round;s.rest=still(o)?s.rest+dt:0;
-   if(jumped||rest>STILL||s.rest>STILL)s.solid=false;
+   // Whoever has just been put back on the course is air on every page, and solid again only once he is clear.
+   const air=!!(player.spared||o.spared);
+   if(jumped||air||rest>STILL||s.rest>STILL)s.solid=false;
    if(Math.abs(o.x-player.x)>NEAR||Math.abs(o.z-player.z)>NEAR){s.blows.length=0;s.solid=!(rest>STILL||s.rest>STILL);continue}
    place(s,o.kind,dt);
    const c=overlap(player,box);
-   if(!c){if(rest<=STILL&&s.rest<=STILL)s.solid=true;continue}
+   if(!c){if(!air&&rest<=STILL&&s.rest<=STILL)s.solid=true;continue}
+   if(player.spared)player.spared.touch=true;
    if(!s.solid)continue;
    // Only my own part of the way out, and gently: he makes his on his page. Never into a wall.
    const ma=massOf(player),mb=massOf(box),far=Math.min(PART*dt,c.over*mb/(ma+mb)*.2),x=player.x-c.nx*far,z=player.z-c.nz*far;

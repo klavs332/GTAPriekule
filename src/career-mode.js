@@ -6,6 +6,7 @@ import {BAR,HEAT,health,lamps,remapRange,stage2Range,strength,systems} from './c
 import {warner} from './chime.js';
 import {backfire} from './backfire.js';
 import {engineWord} from './engine-word.js';
+import {spare,sparing,SPARE} from './contact.js';
 import {aloft} from './jump.js';
 import {dyno} from './dyno.js';
 import {bosses,gatis,shops as talk,police as radio,pick,suits} from './dialogue.js';
@@ -349,13 +350,10 @@ export function careerMode(host){
  // --- the lights and the gears of a drag
  let mark=null,how=null; // the last gear change, and the start
  const coarse=matchMedia('(pointer:coarse)').matches,onPad=()=>document.body.classList.contains('pad');
- /** The bar with the revs, all in hundredths of it: green from `low` to `high`, red above, the needle at `now`. The needle moves in every frame,
-  *  so it goes by a transform: with a new `left` the browser would lay out the page and paint the bar again each time. */
- let zoned='';
- function revBar(low,high,now){
-  const ends=low.toFixed(1)+' '+high.toFixed(1);
-  if(ends!==zoned){zoned=ends;$('shiftGreen').style.left=low.toFixed(1)+'%';$('shiftGreen').style.right=(100-high).toFixed(1)+'%';$('shiftRed').style.left=high.toFixed(1)+'%'}
-  $('shiftNow').style.transform='translateX('+now.toFixed(1)+'%)';
+ /** The pointer over the arc round the speedometer, at the lights and in every gear. Green always has the middle third of the arc, even when it is narrow. */
+ function pointer({idle:from=0,low,high,cut},rpm){
+  const angle=rpm<low?-30-60*(low-rpm)/(low-from):rpm<=high?-30+60*(rpm-low)/(high-low):30+60*(rpm-high)/(cut-high);
+  $('shiftPointer').style.transform='rotate('+Math.max(-90,Math.min(90,angle)).toFixed(1)+'deg)';
  }
  function paintDrag(dt){
   const l=race.lights,on=!!l&&race.state!=='done';
@@ -366,21 +364,16 @@ export function careerMode(host){
   const e=car.engine,z=e&&car.spec&&l.launched?zone(car.spec,e.gear):null;
   hide($('shifts'),!car.spec||!e);$('shifts').toggleAttribute('data-start',!l.launched);if($('shifts').hidden)return;
   if(!l.launched){
-   // Still at the lights: the same bar, from idle to the fuel cut, shows the revs for the start.
-   const q=startZone(car.spec),now=startGrade(car.spec,e.rpm),at=n=>Math.max(0,Math.min(1,(n-q.idle)/(q.cut-q.idle)))*100;
+   // Still at the lights: the same arc, from idle to the fuel cut, shows the revs for the start.
+   const now=startGrade(car.spec,e.rpm);
    $('shifts').dataset.zone=now;$('shifts').dataset.mark=now==='early'?'':now;
-   revBar(at(q.low),at(q.high),at(e.rpm));
+   pointer(startZone(car.spec),e.rpm);
    write('shiftText',{early:'Uzgāzē līdz zaļajam',green:'Labi, turi zaļajā!',red:'Par daudz apgriezienu'}[now]);return;
   }
   if(mark&&(mark.time-=dt)<=0)mark=null;
   const now=z?grade(car.spec,e.gear,e.rpm):'last';
   $('shifts').dataset.zone=now;$('shifts').dataset.mark=mark?.how||'';
-  if(z){
-   // Give the ideal window the middle third of the arc, even for a gear with a narrow window.
-   const {low,high,cut}=z,r=e.rpm;
-   const angle=r<low?-30-60*(low-r)/low:r<=high?-30+60*(r-low)/(high-low):30+60*(r-high)/(cut-high);
-   $('shiftPointer').style.transform='rotate('+Math.max(-90,Math.min(90,angle)).toFixed(1)+'deg)';
-  }
+  if(z)pointer(z,e.rpm);
   write('shiftText',mark?{green:'Precīzi!',red:'Par vēlu, lēna pārslēgšana',early:'Par agru, lēna pārslēgšana'}[mark.how]:now==='last'?'Pēdējais pārnesums':(e.gear+1)+'. pārnesums'+(now==='green'?' · slēdz!':''));
  }
  /** What the other one got wrong in a drag, in words. */
@@ -440,7 +433,7 @@ export function careerMode(host){
  function rescue(pulled=false){
   if(!race)return false;
   if(race.state==='run'&&!pulled&&Math.abs(car.speed)*3.6>=RESCUE)notify('Vispirms nobremzē! Atpakaļ trasē var zem '+RESCUE+' km/h');
-  else if(race.state==='run'){const [x,z,dir]=race.back(car);spawn({x,z,dir});car.x=x;car.z=z;car.dir=dir;world.reset(false);notify('Atpakaļ trasē')}
+  else if(race.state==='run'){const [x,z,dir]=race.back(car);spawn({x,z,dir});car.x=x;car.z=z;car.dir=dir;world.reset(false);spare(car);notify('Atpakaļ trasē · '+SPARE+' s bez sadursmēm')}
   return true;
  }
 
@@ -1233,6 +1226,7 @@ export function careerMode(host){
   cancel:endTest,
   /** One step of the simulation after the player's car has moved. Returns a bump, if any. */
   step(dt,struck,hand){
+   sparing(car,dt);
    if(scene)return 0;
    if(life.fight&&!race&&!host.paused())walkOff(); // on the road again without the next race
    if(boxes.step(dt))return 0;
