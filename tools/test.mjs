@@ -2561,7 +2561,8 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
   }
   assert.equal(wanted.size,0,'every service is connected to the start');
   let triangles=0;
-  for(const {group} of yard.sites)group.traverse(o=>{const g=o.geometry;if(g){assert.ok(g.attributes.position.array.every(Number.isFinite));triangles+=(g.index?.count??g.attributes.position.count)/3}});
+  // The wreck has two simpler shapes for a distance. Only one of the three is ever drawn, the others are on no layer.
+  for(const {group} of yard.sites)group.traverse(o=>{const g=o.geometry;if(g){assert.ok(g.attributes.position.array.every(Number.isFinite));if(o.layers.mask)triangles+=(g.index?.count??g.attributes.position.count)/3}});
   assert.ok(triangles<150000,'triangles '+triangles);
   // Parked cars appear one by one, inside the outlines that stop a car.
   for(const s of services.filter(s=>s.id.startsWith('placis')||s.id==='turbo')){

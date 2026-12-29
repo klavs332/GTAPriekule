@@ -4,7 +4,7 @@
 import {BufferGeometry,CanvasTexture,Float32BufferAttribute,Mesh} from 'three';
 import {handOver} from './memory.js';
 export {aggregate} from './road-relief.js';
-import {ultra,part} from './device.js';
+import {ultra,light,medium,part} from './device.js';
 const {pick}=part('teksturas');
 import {island} from './roundabout.js';
 import {roadHeight} from './height.js';
@@ -275,6 +275,7 @@ export function onJunction(x,z,width){
   return x<=cx+gap&&x+width>=cx-gap&&z<=cz+gap&&z+width>=cz-gap;
 }
 
+const lean=light||medium;
 // Keep the coarse paint texture for distant tiles and grass placement.
 // The fine layer is shared across both tiles on either side of the gate.
 export const asphaltDetail=`
@@ -285,9 +286,19 @@ export const asphaltDetail=`
   // The exposed slope below the tower dries out first: a paler, strawy green in patches.
   vec3 turf=mix(color,vec3(dot(color,vec3(.34,.5,.16)))*vec3(1.10,1.05,.76),.40*smoothstep(-.10,.16,patina+mottling));
   color=mix(color,turf,grass*close);
-  if(radius<30.){
-    vec4 surf=texture2DGradEXT(junction,coord,gx*vec2(1.,-1.)/float(${span}),gy*vec2(1.,-1.)/float(${span}));
-    float fines=texture2DGradEXT(dirt,world*1.08,gx*1.08,gy*1.08).g-.345;
+  // The finer outline replaces the old road edge for wear and sheen too. Most of what lies round the island is lawn or fades
+  // into the ordinary ground: there nothing of this layer shows, so none of its pictures is read. Below the ordinary
+  // graphics one look at the drawing is enough, as in onceOver() of ground.js, and the grain is the one already read.
+  float laid=(1.-smoothstep(20.,27.,radius))*smoothstep(${apron.toFixed(2)}-.1,${apron.toFixed(2)},radius);
+  vec4 surf=vec4(0.);
+  if(laid>0.){
+    surf=${lean?`textureLod(junction,coord,coarser+.5+log2(float(textureSize(junction,0).x)/float(${span})))`
+      :`texture2DGradEXT(junction,coord,gx*vec2(1.,-1.)/float(${span}),gy*vec2(1.,-1.)/float(${span}))`};
+    laid*=surf.a;
+  }
+  if(laid>0.){
+    ${lean?'float fines=granules;':`float fines=0.;
+    if(chipped>0.)fines=(texture2DGradEXT(dirt,world*1.08,gx*1.08,gy*1.08).g-.345)*chipped;`}
     float chalk=surf.b*smoothstep(-.11,.009,grain+fines*.32+granules*.42+chips*.18);
     float coat=surf.r+grain*.2+mottling*.2+patina*.14+granules*.43+fines*.18+chips*.135;
     vec3 pavement=vec3(coat)*vec3(${ultra?'.985,.98,.968':'.995,1.,1.003'});
@@ -302,12 +313,10 @@ export const asphaltDetail=`
       :`vec3 paving=pavingSample(world,gx,gy).rgb;
       pavement=mix(pavement,paving*vec3(1.38,1.49,1.61)+granules+mottling*.41,surf.g);`}
     }
-    // The finer outline replaces the old road edge for wear and sheen too.
-    float fade=surf.a*(1.-smoothstep(20.,27.,radius))*smoothstep(${apron.toFixed(2)}-.1,${apron.toFixed(2)},radius);
-    color=mix(color,pavement,fade);
-    road=mix(road,(1.-surf.g)*(1.-surf.b),fade);
-    stone=mix(stone,surf.g,fade);
-    paint=mix(paint,vec3(surf.r),fade);
-    trodden=mix(trodden,clamp((.5-surf.r)*7.,0.,1.),fade);
+    color=mix(color,pavement,laid);
+    road=mix(road,(1.-surf.g)*(1.-surf.b),laid);
+    stone=mix(stone,surf.g,laid);
+    paint=mix(paint,vec3(surf.r),laid);
+    trodden=mix(trodden,clamp((.5-surf.r)*7.,0.,1.),laid);
   }
 `;

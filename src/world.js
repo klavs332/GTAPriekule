@@ -249,7 +249,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const seat={field:1,up:0,back:0,curve:0},shown=onScreen(1,1),lens={uniforms:{lensBend:{value:shown.bend}},glsl:LENS},neck=headMovement();
  let shape=1,tall=0,page=1080; // page: the height in CSS pixels
  const airLife=outdoors(scene,town,trunks,reducedMotion);
- const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene,prepare),starts=raceRings(scene,land.glance,basicView?null:groundSheets(renderer,0)),waiting=streetFigure(scene,prepare),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post);
+ const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene,prepare,camera),starts=raceRings(scene,land.glance,basicView?null:groundSheets(renderer,0)),waiting=streetFigure(scene,prepare),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis,ultra?beamHaze(scene):null);
  const smoke=exhaust(scene),fire=flames(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),crowd=driftCrowd(scene),passers=passersBy(scene),tins=capField(scene,caps,surfaceAt);
  const stock=new Map();let colour,dress=null;
@@ -417,7 +417,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   let own=paces.get(key);
   if(!own){
    let known;try{known=Number(localStorage.getItem(key))||1}catch{}
-   paces.set(key,own={quality:pictureQuality(lowest,known,rate,plus,touch||poor),farther:viewShare(Math.min(rate,60))});
+   paces.set(key,own={quality:pictureQuality(lowest,known,rate,plus,touch||poor,apple),farther:viewShare(Math.min(rate,60))});
   }
   own.quality.ticks=spared?2:every;
   sizeKey=key;({quality,farther}=own);sight.goal=farther.value;half=touch?Math.min(1,rate/60):1;
@@ -639,11 +639,11 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[],course=null,drift=null,life=null){
   // The town is behind the garage menu. Only advance the selected models.
   if(services.boxes.indoors){
-   perf.to('angārs');changing();
+   perf.to('angārs, auto maiņa');changing();
    if(spare?.ready?.())spare.ready=null;
-   if(posing())return studio.draw(shape);
+   if(posing()){perf.to('angārs, studija');return studio.draw(shape)}
    services.boxes.update(dt,car.x,car.z);
-   services.boxes.interior(renderer,shape,dt);return;
+   perf.to('angārs, zīmēšana');services.boxes.interior(renderer,shape,dt);return;
   }
   perf.to('kamera un auto');
   const fall=accident.progress===null?null:accident.step(dt);
@@ -654,8 +654,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   camera.aspect=shape;
   if(Math.abs(speed)>1&&!spared){
-   if(poor)watch(real); // even 30 are as good as it gets there, only less than that is worth a word
-   else{watch(apple&&quality.capped?1/60:real*half,shows);trembles(real,shows)} // an iPhone that saves its battery shows 30, whatever is drawn
+   const own=apple&&quality.capped?1/60:0; // an iPhone that is hot or saves its battery shows 30 or less, whatever is drawn
+   if(poor)watch(own||real); // even 30 are as good as it gets there, only less than that is worth a word
+   else{watch(own||real*half,shows);trembles(real,shows)}
   }
   if(Math.abs(speed)>1)climb(real,half===1&&quality.value>.98&&farther.value===1);
   const driving=budget&&real>0&&real<.25&&Math.abs(speed)>1&&!reel&&!inspecting&&!staged;
@@ -668,8 +669,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
   if(dt>0&&Math.abs(speed)>1&&farther.frame(real,quality.spent))sight.goal=farther.value;
   if(dt>0&&Math.abs(speed)>1&&quality.frame(real)){
-   perf.event('izšķirtspēja',quality.value.toFixed(2));post.enable(effected&&effects(quality.value));resize();land.grass(quality.value);
+   perf.to('asuma maiņa');perf.event('izšķirtspēja',quality.value.toFixed(2));post.enable(effected&&effects(quality.value));resize();land.grass(quality.value);
    try{localStorage.setItem(sizeKey,quality.value.toFixed(2))}catch{}
+   perf.to('kamera un auto');
   }
   if(perf.parts)for(let i=0;i<updates.length;i++){perf.to(sources[i]??=madeBy.get(updates[i])||'world.js '+i);updates[i](x,z)}
   else for(const f of updates)f(x,z);
@@ -849,11 +851,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    land.gently(false);saloons.finish(x,z);for(const f of updates)f(x,z);land.gently(gentle);
    for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
    thin(x,z);
-   body.visible=false;if(change)change.old.group.visible=false;company.hide(true);if(life)passers.update(0,life,{x,z});else passers.hide();errand.hide();arrows.hide();barriers(null);crowd(null);services.update(0,x,z,0);services.hide();starts.hide();waiting.hide();checkpoint(0);
+   body.visible=false;if(change)change.old.group.visible=false;company.hide(true);if(life)passers.update(0,life,{x,z});else passers.hide();errand.hide();arrows.hide();barriers(null);crowd(null);starts.hide();waiting.hide();checkpoint(0);
    airLife(0,{x,z,dir,speed:0},[],life,h);
    camera.position.set(x,H(x,z)+lift,z);
    camera.rotation.set(pitch,-dir,0,'YXZ');
    camera.fov=clamp(2*Math.atan(.94/camera.aspect/zoom)*180/Math.PI,21,106);
+   services.update(0,x,z,0);services.hide(); // it asks how far the camera is from its cars
    shown.bend.fill(0);
    camera.updateProjectionMatrix();flakes(0,camera,h);
    dark(camera,renderer.domElement.height,life?.cars.length?camera.position:null,0,life?.cars,false);
@@ -960,6 +963,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   * makes them after the town while the start page is open, one car after the other. Whatever is left then comes in errands().
   */
  let meeting=null;
+ async function learn(group,fresh,enough,pause){
+  while(!enough()&&!fresh.every(p=>p.isReady()))await pause(true);
+  if(!enough()){for(const p of fresh)p.getUniforms();for(const _ of meet(group,false)){await pause();if(enough())break}}
+ }
  async function strangers(enough,step){
   const list=outfits.filter(({kind})=>!navigator.connection?.saveData||available(kind)),{programs}=renderer.info;
   for(const [i,outfit] of list.entries()){
@@ -972,9 +979,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    const work=gradual(stranger(outfit));while(!work.work(enough()?Infinity:8))await pause();
    const auto=work.made,old=new Set(programs);prepare.compile(auto.group);prepare.keep();known.add(outfit);
    const fresh=programs.filter(p=>!old.has(p));
-   while(!enough()&&!fresh.every(p=>p.isReady()))await pause(true);
-   if(!enough()){for(const p of fresh)p.getUniforms();for(const _ of meet(auto.group,false)){await pause();if(enough())break}}
-   auto.dispose();
+   await learn(auto.group,fresh,enough,pause);auto.dispose();
   }
  }
  /**
@@ -1007,7 +1012,16 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(enough())return;
   }
   // Nobody waits for these, and the page says that all is ready.
-  if(!blind&&!touch&&!xbox&&!enough())meeting=strangers(enough,(part,wait)=>step(1,wait)).catch(e=>console.warn(e));
+  if(!blind&&!touch&&!xbox&&!enough())meeting=(async()=>{
+   // The lamps of the hangar differ from those of the town, so his first look into it took over forty new shaders at once.
+   for(const _ of services.boxes.early([...new Set([car.kind,'golf','bmw'])].map(kind=>({kind})))){if(enough())return;await step(1)}
+   // With light graphics the cars of others have none of the shaders of the three in the yard of Baznīcas iela 16: sixteen at once for whoever drives past.
+   if(light){
+    const cars=saloons.early(),{programs}=renderer.info;let yard;while(!yard){if(enough())return;yard=cars.next().value;await step(1)}
+    const old=new Set(programs);prepare.compile(yard);prepare.keep();await learn(yard,programs.filter(p=>!old.has(p)),enough,wait=>step(1,wait));
+   }
+   await strangers(enough,(part,wait)=>step(1,wait));
+  })().catch(e=>console.warn(e));
  }
  function* townPictures(){
   const all=new Set();

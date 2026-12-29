@@ -58,6 +58,9 @@ test('No camera misses a tree it can see, and one looking ahead leaves out those
  const meshes=scene.children.filter(m=>m.isInstancedMesh),camera=new T.PerspectiveCamera(51,16/9,.05,705),mirror=new T.PerspectiveCamera(40,2,.1,700);
  // A list for every kind would be a draw of its own in every frame, for a few pictures of two triangles each.
  const pictured=new Set();assert.equal(meshes.filter(m=>m.plate).length,3);
+ // Leaves are dear: they come after the houses (0), so that none is worked out behind a wall, the near ones first, and before the ground (.5).
+ const order=[...new Set(meshes.map(m=>m.renderOrder))].sort();assert.equal(order.length,3);assert.ok(order[0]>0&&order[2]<.5);
+ assert.ok(meshes.every(m=>m.renderOrder===order[m.plate?2:m.castShadow?0:1]));
  const frustum=new T.Frustum(),matrix=new T.Matrix4(),at=new T.Vector3(),size=new T.Vector3(),turn=new T.Quaternion(),ball=new T.Sphere(),counts=new Map();
  /** Draws one view as three.js does and looks for trees it left out. */
  function look(camera,what){

@@ -30,6 +30,9 @@ export const oldCard=name=>/Intel.*\bHD Graphics|GeForce (?:GT |GTS |[2-8]\d\dM|
 /** What Intel builds into its processors. The game of all players has shown it even only with the cheapest graphics: 62 frames a second there, 38 with the light
  * ones and 22 with more. Firefox calls much faster ones by the same name, so there it is only an old one. */
 export const builtIn=name=>/Intel.*\bU?HD Graphics/i.test(name)&&!/or similar/i.test(name);
+/** Faster ones that share the memory with the processor as well: Iris, and the Radeon of a Ryzen that has no more of a name than that. On a screen of 60 players
+ * with full graphics had 16 and 33 ms by turns, 246 to 454 long frames a minute, with little more than half of the size. The 740M and 780M do well there. */
+export const modestCard=name=>/\bIris\b|Radeon(?:\(TM\))?(?: (?:RX )?Vega \d{1,2})? Graphics|Radeon(?:\(TM\))? 610M/i.test(name)&&!/or similar/i.test(name);
 /** The browser draws with the processor: there is no graphics card, or it was given up after its driver had failed. 14 frames a second with the light graphics,
  * 30 with the cheapest. Our tests draw with SwiftShader as well, in a browser that says so (`tested`), and there it counts as a card. */
 export const noCard=(name,tested=TESTED)=>/Basic Render|llvmpipe/i.test(name)||!tested&&/SwiftShader/i.test(name);
@@ -51,7 +54,7 @@ export function levelFor({query='',touch=false,agent='',consoleMode=isXbox(agent
  if(!touch){
   if(choice)return {vienkarsa:'light',atra:'light',viegla:'light',videja:'medium'}[choice]||'full';
   if(consoleMode||slower&&now-slower<WEEK||slowest(card()))return 'light';
-  return slow&&now-slow<WEEK||oldCard(card())?'medium':'full';
+  return slow&&now-slow<WEEK||oldCard(card())||modestCard(card())?'medium':'full';
  }
  if(choice)return choice==='videja'||choice==='hd'&&/Android/.test(agent)?'medium':'light';
  // Safari tells no memory and closes heavy pages, so only Android goes up. Firefox there tells none either.
@@ -69,7 +72,7 @@ export function poorFor({query='',level='light',touch=false,agent='',memory,core
 /** Whether a computer draws the middle level the cheap way: the houses and cars stay, but shadows, air and ground are worked out as in the cheapest one.
  * A card built into the processor managed 40 frames in the middle level at half the size, though the game's own code took no longer than in the cheapest.
  * `?iebuveta` asks for it on any card, to look at it. */
-export const thriftyFor=({query='',level='',touch=false,card=()=>''})=>!touch&&level==='medium'&&(/[?&]iebuveta\b/.test(query)||slowest(card()));
+export const thriftyFor=({query='',level='',touch=false,card=()=>''})=>!touch&&level==='medium'&&(/[?&]iebuveta\b/.test(query)||slowest(card())||modestCard(card()));
 function tooSlowAt(key=KEY){try{return Number(localStorage.getItem(key))||0}catch{return 0}}
 let asked;
 export function cardName(){
@@ -82,7 +85,7 @@ export function cardName(){
  return asked;
 }
 /** Graphics cards that draw a wide screen in full. Firefox names only the family: "GeForce GTX 980, or similar". */
-export const strongCard=name=>/RTX|GTX (?:9[78]0|10[678]0|16[56]0)|Radeon.*RX (?:Vega|5[67]\d\d|[679]\d{3})|Arc.*[AB][57]\d0|Apple M\d+ (?:Pro|Max|Ultra)|Radeon Pro/i.test(name)&&!/SwiftShader|llvmpipe|Basic Render/i.test(name);
+export const strongCard=name=>/RTX|GTX (?:9[78]0|10[678]0|16[56]0)|Radeon.*RX (?:Vega|5[67]\d\d|[679]\d{3})|Arc.*[AB][57]\d0|Apple M\d+ (?:Pro|Max|Ultra)|Radeon Pro/i.test(name)&&!/SwiftShader|llvmpipe|Basic Render/i.test(name)&&!modestCard(name);
 /** Whether a computer gets the ultra graphics. `card` is only asked for when nothing else has decided. */
 export function ultraFor({query='',level='full',choice='',slow=0,now=0,card=()=>''}){
  if(level!=='full')return false;

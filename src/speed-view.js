@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {pick,ultra} from './device.js';
 import {outlineShader} from './cabin-mask.js';
+import {sample} from './shader-work.js';
 
 const {clamp,smoothstep,smootherstep}=T.MathUtils;
 
@@ -113,7 +114,11 @@ export function speedView(scene,post){
  const plain=pass.material,distances={value:null},travel={value:0};
  const deep=ultra?new T.ShaderMaterial({depthTest:false,depthWrite:false,blending:T.NoBlending,defines:{TAPS:24},
   uniforms:{frame,focus,stretch,distances,travel},vertexShader:plain.vertexShader,fragmentShader:depthBlur}):null;
- if(deep)pass.material=deep;
+ if(deep){
+  pass.material=deep;
+  // The plain one is needed as soon as the picture gets less sharp for a slow card: just then nobody should wait for its shader too.
+  scene.add(sample(plain,'ātruma svītras'));
+ }
  // Opaque draw order: town (0), sky (1), this pass (2), player (3).
  // Keep the depth buffer and shadows intact. Glass and UI draw afterwards.
  pass.renderOrder=2;

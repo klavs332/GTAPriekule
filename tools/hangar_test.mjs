@@ -7,9 +7,9 @@ import {build} from 'esbuild';
 const paper=()=>new Proxy(function(){},{apply:()=>paper(),get:(t,k)=>k==='measureText'?()=>({width:10}):k==='getImageData'||k==='createImageData'?(a,b,w=a,h=b)=>({width:w|0,height:h|0,data:new Uint8ClampedArray((w|0)*(h|0)*4)}):k===Symbol.toPrimitive?()=>0:paper(),set:()=>true});
 globalThis.document={createElement:()=>({width:1,height:1,style:{},getContext:paper,toDataURL:()=>''})};
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
- export {workshops} from './workshops.js';export {shops} from './places.js';export {isRow} from './places.js';export {garageStudio} from './garage-studio.js';export {Scene} from 'three'`},
+ export {workshops} from './workshops.js';export {shops} from './places.js';export {isRow} from './places.js';export {garageStudio} from './garage-studio.js';export {perf} from './perf-log.js';export {Scene} from 'three'`},
  bundle:true,write:false,format:'esm',platform:'node',target:'es2022',loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary'}});
-const {workshops,shops,isRow,garageStudio,Scene}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {workshops,shops,isRow,garageStudio,perf,Scene}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 
 test('Passing the garages only prepares parked cars, one shader step per frame even before they are visible',()=>{
  const shop=shops.find(isRow),calls=[];
@@ -57,6 +57,21 @@ test('In the hangar a plain shape stands in for a car until its shaders for the 
  boxes.focus(0);frames(1);assert.ok(inside(first),'the second time at once');assert.equal(asked.hall.length,3);
 });
 
+test('The counter of long frames tells building a car in the hangar apart from waiting for its shaders, and passing by has neither name',()=>{
+ const said=[],shop=shops.find(isRow),prepare=Object.assign(()=>()=>true,{within:()=>()=>()=>true}),{boxes}=workshops(new Scene(),prepare);
+ const frames=n=>{said.length=0;for(let i=0;i<n;i++)boxes.update(1/60,shop.x,shop.z);return new Set(said)};
+ perf.count({to(name){said.push(name)},rest(){}});
+ try{
+  boxes.set([{kind:'golf'},null,null,null]);boxes.inventory([{kind:'golf',nose:false},{kind:'bmw',nose:false}]);
+  assert.equal(frames(60).size,0);
+  boxes.focus(0);assert.deepEqual([...frames(600)].sort(),['angārs, būve','angārs, šeideri']);
+  // With every car there nothing is built any more.
+  assert.deepEqual([...frames(60)],['angārs, šeideri']);
+  // The server takes no other names, see `stutters` in server/server.mjs.
+  for(const name of ['angārs, būve','angārs, šeideri','angārs, auto maiņa','angārs, studija','angārs, zīmēšana','asuma maiņa'])assert.match(name,/^[\p{Ll}\p{Lu}\d .,-]{1,60}$/u);
+ }finally{perf.count(null)}
+});
+
 test('Where every new shader stops the picture, two of his cars get those of the street and of the hall before the drive',()=>{
  const town=[],hall=[];let waits=3;
  const prepare=Object.assign(g=>{town.push(g);return ()=>true},{within:()=>g=>{hall.push(g);return ()=>g!==hall[0]||--waits<0}});
@@ -99,4 +114,20 @@ test('On a phone, finishing a car in the street before the first visit does not 
  draw();assert.equal(hall.length,2);assert.equal(hall[1],town[0]);
  const shown=()=>{for(let g=town[0];g;g=g.parent)if(g===hall[0])return true;return false};
  assert.ok(!shown());ready=true;draw();assert.ok(shown());
+});
+
+test('Cars for sale are whole only close by: from afar a full lot is a few draw calls',t=>{
+ const camera={position:{x:0,y:2,z:0},fov:51},scene=new Scene(),services=workshops(scene,undefined,camera);
+ const drawn=root=>{let n=0;root.updateWorldMatrix(true,true);const walk=o=>{if(!o.visible)return;if(o.isMesh&&o.layers.mask&1)n++;o.children.forEach(walk)};walk(root);return n};
+ for(const id of ['placis2','turbo']){
+  const site=services.sites.find(s=>s.shop.id===id),{shop,sale}=site,see=away=>{camera.position.x=shop.x+away;camera.position.z=shop.z;services.update(.1,shop.x+away,shop.z,0,'')};
+  for(let i=0;i<9999&&site.cars.length<sale.length;i++)see(100);
+  assert.equal(site.cars.length,sale.length);see(100);
+  const far=site.cars.map(drawn);see(4);const near=site.cars.map(drawn);t.diagnostic(id+' '+near.join(' ')+' -> '+far.join(' '));
+  far.forEach((n,i)=>assert.ok(n>0&&n<=8&&n<near[i]/3,`${id}: ${near[i]} -> ${n}`));
+  see(100);assert.deepEqual(site.cars.map(drawn),far);
+ }
+ // The wreck in the yard of Gatis is there from the start.
+ const site=services.sites.find(s=>s.shop.id==='gatis'),look=away=>{camera.position.x=site.shop.x+away;camera.position.z=site.shop.z;services.update(.1,camera.position.x,camera.position.z,0,'');return drawn(site.group)};
+ const near=look(5),far=look(150);t.diagnostic('gatis '+near+' -> '+far);assert.ok(far<near-25);
 });

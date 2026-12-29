@@ -27,6 +27,8 @@ export function policeLights(scene){
   }));
   scene.add(group);return {group,lamps};
  }
+ // The first one waits in the scene from the start: its shaders are then built behind the loading screen, not when the police turns up.
+ bars.push(make());bars[0].group.visible=false;
  /** `list` is what the world draws; only entries with police:true get a bar. */
  return (dt,list,night=1)=>{
   clock+=dt;lit.length=0;let n=0;

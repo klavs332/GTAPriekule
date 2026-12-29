@@ -579,6 +579,7 @@ export function*s4Trim({lights,parts,mats,body,band,decal,plate,roofEdge,sides,o
   mirror(mats,mats.rail,[.962,.990,-.590],[.104,.068],sign);
   yield;frame(mats.rail,rounded(s4Glass.frame),.014,.0045,sign);yield;
   if(!low)for(const pane of s4Glass.panes)frame(mats.black,rounded(pane),.011,.0025,sign);
+  yield;
   for(const c of [.110,.925])grip(paint,S(c),.880,sign);
   yield;
   // Body-coloured rubbing strips on both doors and a deeper sill.

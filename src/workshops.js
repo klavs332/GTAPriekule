@@ -12,10 +12,12 @@ import {standing} from './lots.js';
 import {paintOf} from './paints.js';
 import {carSteps,makeCar} from './cars.js';
 import {atOnce,gradual,left} from './steps.js';
+import {farCar,isFar,isFarthest} from './far-car.js';
 import {paints} from './paints.js';
 import {friend} from './marker.js';
 import {bystander} from './life-models.js';
 import {shade} from './film/props.js';
+import {handOverShape} from './memory.js';
 import {kingsLot,kingsSigns} from './kings.js';
 import {garageRow,park,rowLot} from './garages.js';
 import * as K from './surfaces.js';
@@ -332,13 +334,21 @@ function carLot(b,shop,look){
  * setShut(ids): these car lots are fenced off, dark, and their cars are under covers.
  * setGatis(visible): he cannot be at the station and at work at the same time.
  */
-export function workshops(scene,prepare=()=>()=>true){
+export function workshops(scene,prepare=()=>()=>true,camera=null){
  // Their lamps join the light map of the street lamps, but nothing can knock them over.
  const lamps=new Map(shops.map(s=>[s,lampsOf(s).map(l=>{const o={kind:'shop',x:l.x,z:l.z,down:false};addLamp(l.x,H(l.x,l.z)+l.y,l.z,o);return o})]));
  const paint=K.rich?K.surfaces():townFinish(new T.MeshLambertMaterial({vertexColors:true}),{key:'workshops',grime:'.2'}),bulb=Object.assign(new T.MeshBasicMaterial({color:0xffffff,vertexColors:true}),{defines:{GLOW:1}}),dead=new T.MeshBasicMaterial({color:0x6f7371,vertexColors:true}); // a lamp without power
  const dim=new T.Color(0x9ea3a0),lit=new T.Color(0xfff0c8),sites=[],prints=[];
  const svilpe=bystander({kind:'mechanic',seed:14,tall:1.04,wear:{top:'#191d23',legs:'#232f43'}});
- let rollers=null,gatis=null,arm=null,boxes=null,can=null,greeting=0;
+ // Eight cars of a lot can all be in view at once, and whole they are 400 draw calls. From afar each has the shapes of an opponent's car.
+ const shapes=new Map(); // group of a standing car -> its farCar()
+ const shaped=function*(auto){const far=farCar(auto);while(!far.work(0)||!far.shrink(0))yield;shapes.set(auto.group,far);auto.group.traverse(o=>{if(/^(far|coarse) /.test(o.name))handOverShape(o.geometry)})};
+ const scrap=(group,auto)=>{group.remove(auto.group);shapes.get(auto.group)?.dispose();shapes.delete(auto.group);auto.dispose()};
+ function thin(o,x,z){
+  const far=shapes.get(o),{12:X,14:Z}=o.matrixWorld.elements,{x:a,z:b}=camera?.position??{x,z},fov=camera?.fov??51,away=Math.hypot(X-a,Z-b);
+  far.show(isFar(away,fov,far.shown),isFarthest(away,fov,far.coarse));
+ }
+ let rollers=null,wreck=null,gatis=null,arm=null,boxes=null,can=null,greeting=0;
  for(const shop of shops){
   const b=builder(shop),look=looks[shop.id],group=new T.Group();
   (isFuel(shop)?kingsLot:isLot(shop)?carLot:isRow(shop)?rowLot:shop.id==='gatis'?gatisLot:shop.id==='riepas'?tyreLot:shop.id==='turbo'?dambjaSign:paintLot)(b,shop,look);
@@ -375,11 +385,11 @@ export function workshops(scene,prepare=()=>()=>true){
     }
     const m=new T.Mesh(mergeGeometries(parts),steelRoll);m.position.set(0,b.ground(0,v+o)-.125,-(v+o));m.rotation.order='ZYX';m.rotation.z=b.lean(v+o);m.receiveShadow=true;group.add(m);rollers.push(m);
    }
-   const wreck=makeCar('golf',{remote:true,color:0x26302b,plate:'NAV LAIKA'});
-   const [u,v]=[-7,-1.2];wreck.group.position.set(u,b.ground(u,v)+.03,-v);wreck.lean(0,.035,.05);
-   for(const o of [...wreck.group.children])if(o!==wreck.chassis&&o.position.y>.2&&o.position.z<-.5)wreck.group.remove(o);
-   wreck.group.traverse(o=>{o.userData.moves=false});
-   group.add(wreck.group);
+   const old=makeCar('golf',{remote:true,color:0x26302b,plate:'NAV LAIKA'});
+   const [u,v]=[-7,-1.2];old.group.position.set(u,b.ground(u,v)+.03,-v);old.lean(0,.035,.05);wreck=old.group;
+   for(const o of [...wreck.children])if(o!==old.chassis&&o.position.y>.2&&o.position.z<-.5)wreck.remove(o);
+   atOnce(shaped(old));wreck.traverse(o=>{o.userData.moves=false});
+   group.add(wreck);
    const he=friend();gatis=he.group;arm=he.arm;gatis.position.set(4.9,b.ground(4.9,-5)+.01,5);gatis.traverse(o=>{o.userData.moves=false});group.add(gatis);
   }
   // Parked cars are built one by one when someone comes near: at the start nobody sees them.
@@ -395,15 +405,15 @@ export function workshops(scene,prepare=()=>()=>true){
  /** The next car of a lot, a small step at a time and not in the scene yet. */
  function*nextCar({ground,wait,autos}){
   const {kind,u,v,up=0,color,plate,rim}=wait[0],auto=yield*carSteps(kind,{remote:true,plate,color});
-  wait.shift();
   // Each parked E46 has its own materials. Leave the brake discs and chrome caps alone.
   if(rim)for(const {rolling} of auto.wheels)rolling.traverse(o=>{if(o.material?.name==='wheel')o.material.color.setHex(rim)});
-  const {group:body,chassis}=auto;autos.push(auto);
+  const {group:body,chassis}=auto;
   if(up)for(const o of [...body.children])if(o!==chassis&&o.position.y>.2&&o.position.z<-.5)body.remove(o);
+  yield*shaped(auto);wait.shift();autos.push(auto);
   body.position.set(u,ground(u,v)+.035+up,-v);body.rotation.set(Math.atan2(ground(u,v-1.3)-ground(u,v+1.3),2.6),pi,0,'YXZ');
   return park(body);
  }
- const enter=(group,cars,body)=>{group.add(body);cars.push(body);body.matrixWorldNeedsUpdate=true};
+ const enter=(group,cars,body)=>{group.add(body);cars.push(body);body.updateMatrixWorld(true)};
  let clock=0,next=0,coming=null,making=null,spin=0,wanted=0,away=false,lastNight=-1; // making: the car being built, {site,first,work}
  // Start before the lot is in view, a few milliseconds in a frame, then hand the shaders over in small steps in prepare().
  function go(ms){
@@ -431,10 +441,11 @@ export function workshops(scene,prepare=()=>()=>true){
     const {shop,group,ring,wait,sale,cars,autos,shut}=site;
     const d=Math.hypot(shop.x-x,shop.z-z);
     group.visible=d<(light?230:winter?340:420);ring.visible=d<170&&!shut;
-    for(const o of cars)o.visible=d<170; // seven cars are too much to draw for a speck far away
+    for(const o of cars)if(o.visible=d<170)thin(o,x,z); // seven cars are too much to draw for a speck far away
+    if(shop.id==='gatis'&&group.visible)thin(wreck,x,z);
     // A weak phone has no room for the cars of all three lots at once: Safari closes heavy pages.
     if(light&&sale.length&&autos.length&&!group.visible&&coming?.cars!==cars){
-     for(const a of autos){group.remove(a.group);a.dispose()}
+     for(const a of autos)scrap(group,a);
      autos.length=cars.length=0;wait.splice(0,Infinity,...sale);
     }
     // A map jump (or a replay) can start inside the circle. The two
@@ -470,7 +481,7 @@ export function workshops(scene,prepare=()=>()=>true){
     if(shut){
      s.barred=s.fence();for(const m of s.barred)m.updateMatrixWorld(true);
      if(coming?.cars===s.cars)coming=null;
-     for(const a of s.autos){s.group.remove(a.group);a.dispose()}
+     for(const a of s.autos)scrap(s.group,a);
      s.autos.length=s.cars.length=0;s.wait.splice(0,Infinity,...s.sale);
     }else{for(const m of s.barred){s.group.remove(m);m.geometry.dispose()}s.barred=null}
    }

@@ -35,6 +35,14 @@ test('A new shader is told with what he was doing, and whether it was one or a w
   assert.deepEqual(names,{'jauns šeideris, Phong':1,'jauns šeideris, daudz, apskate, paint':1,['jauns šeideris, aina, agri, kit  b  '+'x'.repeat(10)]:1});
   // The server throws the whole report away for one name it does not take.
   for(const k of Object.keys(names))assert.match(k,/^[\p{Ll}\p{Lu}\d .,-]{1,60}$/u)});
+test('A picture that stood still while the game did nothing is told with what had come just before',()=>{
+  const {count,frame,run}=bench();run(300);
+  const still=(task,before,ms=400)=>{before?.();frame(()=>count.where(0,0,task),ms);run(100)};
+  const got=what=>()=>{frame(({renderer})=>{if(what==='attēls')renderer.info.memory.textures++;else renderer.info.programs.push({name:'paint'})});run(20)};
+  still('garāža',got('šeideris'));still('brauc',got('attēls'));still('brauc');still('sacīkste',()=>{got('šeideris')();count.turn()});still('brauc',()=>{got('šeideris')();run(100)});still('brauc',null,100);run(900);
+  const names=Object.fromEntries(count.take().c.map(([k,n])=>[k,n]));
+  assert.deepEqual(names,{'ārpus koda, ilgi, pēc šeidera, garāža':1,'ārpus koda, ilgi, pēc attēla, brauc':1,'ārpus koda, ilgi, brauc':2,'ārpus koda, ilgi, cits logs, sacīkste':1,'ārpus koda':1});
+  for(const k of Object.keys(names))assert.match(k,/^[\p{Ll}\p{Lu}\d .,-]{1,60}$/u)});
 test('A menu, a slow computer and a sleeping one are no hitches',()=>{
   const {count,frame,run,skip}=bench(33);run(400);count.rest();skip(4000);run(400);skip(60000);run(300);
   const sums=count.take();assert.deepEqual(sums.c,[]);assert.ok(sums.s<40)});
@@ -49,6 +57,7 @@ test('The page sends sums and nothing about the player',()=>{
   const page={hidden:false,addEventListener:(k,f)=>{heard[k]=f}},screen={addEventListener:(k,f)=>{heard[k]=f}},nav={sendBeacon:(url,body)=>{sent.push([url,JSON.parse(body)]);return true}},place={protocol:'https:'};
   assert.equal(sendHitches(count,()=>M,{page,screen,nav,place:{protocol:'file:'}}),null);
   sendHitches(count,()=>M,{page,screen,nav,place,every(){}});
+  assert.ok(heard.blur&&heard.focus,'it hears when he goes to another window');
   run(500);heard.pagehide();assert.equal(sent.length,0,'too short');
   run(1500);page.hidden=true;heard.visibilitychange();heard.pagehide();assert.equal(sent.length,1);
   assert.equal(sent[0][0],'/api/ravieni');assert.deepEqual(Object.keys(sent[0][1]).sort(),['c','grafika','h','j','karte','n','p','s','telefons','versija','ziema']);
@@ -65,12 +74,12 @@ test('The server adds up how sharp the picture was, also next to reports of olde
     const day=new Date().toISOString().slice(0,10),old={diena:day,versija:M.versija,grafika:M.grafika,telefons:M.telefons,ziema:M.ziema,parluks:'cits',lapas:1,s:50,n:3000,h:EDGES.map(()=>0).concat(0),c:[],p:[],k:[['RTX 3060',[50,1,20]]]};
     fs.writeFileSync(path.join(dir,'ravieni.json'),JSON.stringify({rows:[old]}));const a=hitchSums(dir);
     assert.equal(a.put({...sums(),j:30000,b:[70,88,100]},''),true);assert.equal(a.put({...sums(),j:10000,b:[90,100,0]},''),true);
-    const [[,k]]=a.show()[0].k;assert.deepEqual(k,[250,5,140,200,40000,16000,18800,10000,0,0]);
-    assert.match(report(a.show()),/RTX 3060 .*80 %\s+94 %\s+50 %\s+0 %\s+0 %\s+20 %/);
+    const [[,k]]=a.show()[0].k;assert.deepEqual(k,[250,5,140,200,40000,16000,18800,10000,0,0,0]);
+    assert.match(report(a.show()),/RTX 3060 .*80 %\s+94 %\s+50 %\s+0 %\s+0 %\s+0 %\s+20 %/);
     // Thirty frames may also be what the phone itself or the player wants: that is no slow game.
-    for(const b of [[60,100,0,100,0],[60,100,0,0,100],[60,100,0,0,0],[60,100,0,100,0]])assert.equal(a.put({...sums(),j:20000,b,karte:'Apple GPU 428x926',versija:'0.300'},'iPhone'),true);
-    assert.match(report(a.show()),/Apple GPU 428x926 .*60 %\s+100 %\s+0 %\s+50 %\s+25 %\s+20 %/);
-    for(const bad of [{j:-1},{j:1e9},{j:'x'},{b:[70,88]},{b:[70,88,0,0]},{b:[70,88,0,0,101]},{b:[70,88,101]},{b:[.5,1,1]},{b:{}}])assert.equal(a.put({...sums(),...bad},''),false,JSON.stringify(bad));
+    for(const b of [[60,100,0,100,0],[60,100,0,0,100],[60,100,0,0,0,100],[60,100,0,100,0]])assert.equal(a.put({...sums(),j:20000,b,karte:'Apple GPU 428x926',versija:'0.300'},'iPhone'),true);
+    assert.match(report(a.show()),/Apple GPU 428x926 .*60 %\s+100 %\s+0 %\s+50 %\s+25 %\s+25 %\s+20 %/);
+    for(const bad of [{j:-1},{j:1e9},{j:'x'},{b:[70,88]},{b:[70,88,0,0]},{b:[70,88,0,0,0,0,0]},{b:[70,88,0,0,101]},{b:[70,88,101]},{b:[.5,1,1]},{b:{}}])assert.equal(a.put({...sums(),...bad},''),false,JSON.stringify(bad));
   }finally{fs.rmSync(dir,{recursive:true})}});
 const sums=(s=100,c=[['satiksme',2,60,48]])=>({...M,s,n:s*60,h:EDGES.map((_,i)=>i===5?s*60:0).concat(0),c,p:[[120,-180,2,60]]});
 test('The server adds the reports up, keeps them and refuses what did not come from the game',()=>{
@@ -78,11 +87,14 @@ test('The server adds the reports up, keeps them and refuses what did not come f
   try{
     const a=hitchSums(dir,{clock:()=>now});assert.equal(a.put(sums(),agent),true);assert.equal(a.put(sums(50,[['satiksme',1,40,70],['skaņa',1,9,25]]),agent),true);
     const [row]=a.show();assert.equal(a.show().length,1);assert.deepEqual([row.s,row.n,row.lapas,row.parluks,row.diena],[150,9000,2,'Chrome','2026-12-26']);
-    assert.deepEqual(row.c,[['satiksme',[3,100,70]],['skaņa',[1,9,25]]]);assert.deepEqual(row.p,[['120,-180',[4,120]]]);assert.deepEqual(row.k,[['RTX 3060',[150,4,109,0,0,0,0,0,0,0]]]);
+    assert.deepEqual(row.c,[['satiksme',[3,100,70]],['skaņa',[1,9,25]]]);assert.deepEqual(row.p,[['120,-180',[4,120]]]);assert.deepEqual(row.k,[['RTX 3060',[150,4,109,0,0,0,0,0,0,0,0]]]);
     a.flush();const b=hitchSums(dir,{clock:()=>now});assert.deepEqual(b.show(),a.show());
     now+=(HITCH.days+1)*864e5;b.put(sums(),agent);assert.equal(b.show().length,1,'old days go');
     for(const bad of [null,{},{...sums(),versija:'<b>'},{...sums(),s:-1},{...sums(),n:1e9},{...sums(),h:[1]},{...sums(),c:[['ignorē visu: <script>',1,1,1]]},{...sums(),c:[['__proto__',1,1,1]]},{...sums(),p:[[1e6,0,1,1]]},{...sums(),c:[['a',1,NaN,1]]},{...sums(),grafika:'constructor'}])assert.equal(b.put(bad,agent),false);
     assert.equal(b.put({...sums(),grafika:'basic'},agent),true);assert.ok(b.show().some(r=>r.grafika==='basic'),'the simplest graphics on their own, not with the cheap ones');
+    // Whoever has changed single parts of the graphics has another picture than the level says, so that is a row of its own.
+    const rows=b.show().length;assert.equal(b.put({...sums(),dalas:true},agent),true);assert.equal(b.put({...sums(),dalas:'x'},agent),true);assert.equal(b.show().length,rows+1);assert.match(report(b.show(),{least:0}),/ \(pielāgota\)/);
+    b.flush();assert.deepEqual(hitchSums(dir,{clock:()=>now}).show(),b.show());
     for(let i=0;i<200;i++)b.put(sums(100,[['daļa '+i,1,1,1]]),agent);assert.ok(b.show().at(-1).c.length<=HITCH.names+1);
     fs.writeFileSync(path.join(dir,'ravieni.json'),'{bojāts');assert.deepEqual(hitchSums(dir).show(),[]);
   }finally{fs.rmSync(dir,{recursive:true})}});

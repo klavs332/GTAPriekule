@@ -1,4 +1,5 @@
 // Tests of the career: money, workshops, the remap, fuel, smoke and the dyno.
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {styles,rimIcon} from '../src/rim-styles.js';
@@ -1155,4 +1156,17 @@ test('A new player chooses his first car once, and nobody who had the Golf 3 los
  const c=make(null);assert.ok(c.begin('zigulis')&&c.begin('twingo'));assert.deepEqual(c.cars,['twingo']);assert.deepEqual(c.state.boxes.filter(Boolean).map(b=>b.kind),['twingo']);
  for(const old of ['{"version":10,"story":2,"money":77}','{"version":10,"story":2,"first":"m4"}','{"version":10,"story":2,"first":5}','{"version":2,"money":300}']){const o=make(old);assert.ok(o.owns('golf3')&&o.state.first==='golf3'&&!o.owns('zigulis')&&!o.owns('twingo'),old)}
  const lot=lots[0],o=make('{"version":10,"story":2,"beaten":1,"money":5000}');for(const kind of ['zigulis','twingo'])assert.equal(o.buyCar(lot,lot.cars.find(x=>x.kind===kind)),'ok',kind+' is for sale to the others');
+});
+
+test('The car he has won is built a little at a time, and he gets the keys only when it is finished',()=>{
+ const code=fs.readFileSync(new URL('../src/career-mode.js',import.meta.url),'utf8'),cut=(from,to)=>{const i=code.indexOf(from);assert.ok(i>0,from);return code.slice(i,code.indexOf(to,i)+to.length)};
+ const log=[],car={kind:'golf3'};let loaded=false,pieces=0,spare=null;
+ const world={ahead(kind){if(spare!==kind){spare=kind;pieces=0;log.push('begin '+kind)}return pieces>=5},finished(kind){assert.equal(spare??kind,kind);if(spare)pieces++;return !spare||pieces>=8}};
+ const unwrapped=new Function('car','available','world',cut('function unwrapped(kind){','\n }')+';return unwrapped')(car,(kind,request)=>{assert.equal(request,true);return loaded},world);
+ assert.equal(unwrapped('golf3'),true,'his own already');
+ for(let i=0;i<3;i++)assert.equal(unwrapped('xc60'),false);assert.deepEqual(log,[],'nothing is built before its file has come');
+ loaded=true;let calls=0;while(!unwrapped('xc60'))assert.ok(++calls<20);
+ assert.equal(calls,7,'a piece with every frame');assert.deepEqual(log,['begin xc60'],'and only once');
+ // The prize waits for it, and so does nothing else that takes the car at once.
+ const give=cut('function handOver(){','scene={e,');assert.ok(give.indexOf('unwrapped(e.wins)')>0&&give.indexOf('unwrapped(e.wins)')<give.indexOf('host.choose(e.wins)'));
 });

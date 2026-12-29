@@ -147,8 +147,8 @@ function lateFrames(aim){
  };
 }
 /** `lowest` is the smallest share of the full width and height, 0..1, `known` what suited this device last time,
- * `rate` the frames a second to aim at, `even`: single late frames count as well, as on a phone. */
-export function pictureQuality(lowest,known=1,rate=60,guarded=false,even=false){
+ * `rate` the frames a second to aim at, `even`: single late frames count as well, as on a phone, `saver`: an iPhone or iPad, that slows itself down, see `capped`. */
+export function pictureQuality(lowest,known=1,rate=60,guarded=false,even=false,saver=false){
  const aim=1/rate,slow=aim*1.068,smooth=aim*1.032;
  let value=known>=lowest&&known<1?known:1,times=[];
  let pause=20,rest=value<1?pause:0,raised=Infinity;  // seconds until a sharper picture may be tried, and since it was
@@ -164,8 +164,10 @@ export function pictureQuality(lowest,known=1,rate=60,guarded=false,even=false){
   set ticks(n){ticks=n},
   /** Fewer pixels cannot help any further: it is at the end of its way, or they do not matter. */
   get spent(){return !!useless||value<=lowest+.001},
-  /** The screen itself shows no more than 30: fewer pixels have changed nothing. */
-  get capped(){return !!useless&&Math.abs(useless.mean*30-1)<.06},
+  /** The screen itself shows no more than 30: fewer pixels have changed nothing. Safari calls 30 times a second at most when the phone is hot or saves its battery,
+   *  and then the processor is slower too, so some frames miss their turn: 24 on average. What tells it from a game that is too much is that hardly any frame is quicker:
+   *  1 to 2 in a hundred under 26 ms on those iPhones, 7 to 37 on the ones that could not keep up. */
+  get capped(){return !!useless&&(Math.abs(useless.mean*30-1)<.06||useless.held)},
   /** Call with the length of every frame while driving. True when the size has changed. */
   frame(dt){
    times.push(dt);if(times.length<WINDOW)return false;
@@ -179,6 +181,7 @@ export function pictureQuality(lowest,known=1,rate=60,guarded=false,even=false){
    const brief=settled&&times[WINDOW-16]<=slow&&mean>slow;
    const defer=brief&&!deferred,better=single&&mean<=slow?single.see(times,value,lowest,middle,ticks):value;
    deferred=brief;
+   const held=saver&&usual[2]>.028&&mean>.031&&mean<.046;
    times=[];rest-=total;raised+=total;
    if(useless&&((useless.left-=total)<0||mean>useless.mean*1.15))useless=null;
    const before=value;
@@ -188,7 +191,7 @@ export function pictureQuality(lowest,known=1,rate=60,guarded=false,even=false){
      start??={value,mean,middle};bottom=0;
      // Close to the goal two steps without any gain are enough to know that pixels are not the reason.
      const [from]=steps.slice(-2);
-     if(steps.length>1&&mean<aim*1.2&&mean>from[1]*.98){value=from[0];start=null;steps=[];useless={mean,left:120};return true}
+     if(steps.length>1&&mean<aim*1.2&&mean>from[1]*.98){value=from[0];start=null;steps=[];useless={mean,left:120,held};return true}
      steps.push([value,mean]);
      // Every change of size costs a long frame, so take few and large steps.
      value=Math.max(lowest,value-Math.min(.25,Math.max(.05,value*(1-Math.sqrt(aim/mean)))));
@@ -199,7 +202,7 @@ export function pictureQuality(lowest,known=1,rate=60,guarded=false,even=false){
      // Nothing gained at the bottom: the screen itself or the processor sets the pace, so give the sharp
      // picture back. An unclear result is checked again later, or the picture could stay coarse for good.
      const same=start&&(middle>.02?middle>start.middle*.94:mean>start.mean*.94);
-     if(same){value=start.value;start=null;steps=[];useless={mean,left:120}}
+     if(same){value=start.value;start=null;steps=[];useless={mean,left:120,held}}
      else if((bottom+=total)>120){value=1;start=null;steps=[]}
     }
    }else{

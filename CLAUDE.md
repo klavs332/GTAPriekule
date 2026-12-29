@@ -5,11 +5,18 @@ Braukšanas spēle pārlūkā (three.js), viens HTML fails un mazs Node serveris
 ## Ko lietotājs lūdz
 
 - “Izpēti”, “kāpēc”, “ko iesaki?” — atbildi bez izmaiņām, ja vien nav lūgts arī labot.
-- “Vispirms parādi” — sagatavo priekšskatījumu. Ja vajadzīgs PR, atver to kā draft. “Tikai lokāli” nozīmē arī bez push un PR.
+- Ja uzdevumam pievienots “melnraksts” vai “draft” (arī “taisi melnrakstu”, neatkarīgi no burtu lieluma), ievēro sadaļu “Lokāls melnraksts”. Pārējiem ieviešanas uzdevumiem papildu apstiprinājumu neprasi.
+- “Vispirms parādi” — sagatavo priekšskatījumu. Ja vajadzīgs PR un sūtīšana ir atļauta, atver to kā GitHub Draft PR. “Tikai lokāli” nozīmē arī bez push un PR.
 - “Salabo”, “ievies”, “uzlabo” — pabeidz darbu pēc zemāk aprakstītās kārtības. Saglabā lietotāja ierobežojumus arī pēc sesijas atsākšanas. Ja viņš precizē vienu detaļu, pārējais uzdevums paliek spēkā.
 - “Turpini” — pārbaudi esošo zaru, izmaiņas, PR un testu stāvokli. Turpini savu iesākto darbu tajā pašā PR. Ja ir vairāki ticami varianti un no sarunas nav skaidrs, kuru domā, pajautā.
 - Pirms rediģēšanas pārbaudi repozitoriju, zaru un lokālās izmaiņas. Jaunam darbam izmanto aktuālo `klavs332/GTAPriekule` GitHub `main`. Ja vietējā kopija ir veca, izlasi aktuālos noteikumus no GitHub. Ja pieejams tikai GitHub rīks, ar to vari lasīt failus, veidot zaru un PR.
 - Pirms nosūtīšanas salīdzini izmaiņas ar lietotāja prasībām. Iekļauj tikai sava uzdevuma izmaiņas. Neatcel svešus labojumus, arī ģenerētos failos.
+
+## Lokāls melnraksts
+
+1. Strādā atsevišķā lokālā zarā. Līdz apstiprinājumam neveido zaru GitHub, nesūti izmaiņas, neatver pat Draft PR un neko neizlaid. Ja pieejams tikai GitHub rīks, izmanto to tikai lasīšanai un parādi piedāvāto labojumu sarunā.
+2. Noslīpē darbu, veic uzdevumam paredzētās lokālās pārbaudes un parādi rezultātu. Pajautā “Vai sūtīt šo melnrakstu uz GitHub?” Turpini labot lokāli arī pēc “turpini”, precizējumiem vai sesijas atsākšanas. Atslēgvārds nav jāatkārto.
+3. Tikai pēc skaidra “jā” (arī “ja” vai “jaa”) tieši šī darba nosūtīšanai turpini parasto PR, testu un izlaišanas kārtību. “Jā” par kādu detaļu neder. Nepievieno melnraksta izmaiņas cita uzdevuma PR.
 
 ## Kur kas ir
 `src/` spēle, `server/` serveris, `tools/` pārbaudes un izlaišana, `data/` karte un materiāli, `bildes/` attēli README un galerijām, `docs/parskati/` rīku izveidotas tabulas, `draudziba/` Draudzības lapa. Bildes un tabulas galvenajā mapē neliek.
@@ -84,7 +91,7 @@ Kopīgais `main` ir GitHub (klavs332/GTAPriekule). Tur nonāk viss pārbaudītai
    Tabula un padoms nav obligāti. Ja spēlētājs neko nemanīs, raksti tikai `nav`.
 4. Mākonis palaiž visus testus, ap trīs minūtes. Ja tie ir zaļi, PR pats savienojas ar `main`. Ja sarkani, datorā palaid tikai kritušo (`node tools/testi.mjs <vārds>`), salabo tajā pašā zarā un sūti vēlreiz. Kad savienots, to izlaiž izlaidējs (skaties "Izlaišana").
 5. Ja PR ir konflikts, testi nesākas. Tad savā zarā ievieno jaunāko GitHub `main`, atrisini un sūti vēlreiz. To dara tā pati sesija, kas taisīja PR.
-6. Ja vēl nevajag savienot (nepabeigts vai lietotājs grib pats apskatīt), taisi melnrakstu (draft). To testē, bet nesavieno, kamēr neatzīmē "Ready for review".
+6. Ja sūtīšana uz GitHub ir atļauta, bet vēl nevajag savienot, atver GitHub Draft PR. To testē, bet nesavieno, kamēr neatzīmē "Ready for review". Lokālam melnrakstam līdz apstiprinājumam izlaid 3.–6. soli.
 
 - Savā zarā neaiztiec versijas numuru, `src/updates.js` un `Priekule.html` (atjauno tikai savas būves radītās izmaiņas). Tos maina tikai izlaidējs, citādi visi PR konfliktētu.
 - PR, kas maina `.github/workflows`, pats nesavienojas. To savieno Klavs ar roku.
