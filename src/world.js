@@ -538,7 +538,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // The first of the good angles with nothing in the way, or the one with the most room.
   const room=o=>{const a=car.dir+o;let i=2.7;while(i<8&&!blocked(car.x+Math.sin(a)*i,car.z-Math.cos(a)*i,.25,true))i+=.4;return i};
   const middle=[-.75,.75,-2.4,2.4].reduce((a,b)=>room(b)>room(a)+.2?b:a);
-  staged={back,to:at,at:{...at},middle,time:0,round,room,way:1,pace:0,wait:0,left:0,near:0,aim:null,wheel:null,side:1,rear:false,level:null,was:0};mode=0;inspecting=true;showing=false;drag=null;orbit=middle;lift=round?.1:.05;zoom=1;staged.was=lift;
+  staged={back,to:at,at:{...at},middle,time:0,round,room,way:1,pace:0,wait:0,left:0,near:0,aim:null,wheel:null,side:1,rear:false,held:false,push:0,level:null,was:0};mode=0;inspecting=true;showing=false;drag=null;orbit=middle;lift=round?.1:.05;zoom=1;staged.was=lift;
   if(round&&rims)faceWheel();
  }
  /** Shows the car on the stage from the front (0), the side (1) or the back (2), then it stands still for a while. */
@@ -573,6 +573,19 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(!rims||!staged||staged.rear===rear)return;
   staged.rear=rear;staged.wheel=wheelAt(staged.side,rear);staged.left=wrap(staged.side*Math.PI/2-orbit);drag=null;
  }
+ /**
+  * The right stick in the paint shop: `x` goes round the car, `y` up and down, in radians. From then on the camera stays where it is put.
+  * At a wheel it has the same ends as by hand, and pushed on against the end for half a second it goes to the other axle.
+  */
+ function orbitBy(x,y){
+  if(!staged?.round||drag||rims&&staged.left)return;
+  staged.held=true;staged.pace=0;staged.left=0;staged.level=null;
+  lift=clamp(lift+y,-.18,rims?.3:.62);
+  if(!rims)return void(orbit=wrap(orbit+x));
+  const middle=staged.side*Math.PI/2,to=orbit+x;orbit=clamp(to,middle-ASIDE,middle+ASIDE);
+  const past=(to-orbit)*staged.side*(staged.rear?-1:1);staged.push=past>0?staged.push+past:0;
+  if(staged.push>1.2){staged.push=0;toAxle(!staged.rear)}
+ }
  /** Seconds pass on that stage. Without any the car is at its place at once. */
  function turnStage(dt){
   if(!staged)return;
@@ -585,7 +598,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    // Whoever turns the car by hand gets a moment to look.
    if(drag&&!(rims&&staged.left)){staged.wait=2.5;staged.level=null;staged.pace=0;staged.left=0;return}
    if(staged.left){const go=dt?staged.left*(1-Math.exp(-dt*4)):staged.left;orbit=wrap(orbit+go);staged.left=Math.abs(staged.left-go)<.004?0:staged.left-go}
-   if(rims||(staged.wait-=dt)>0)return;
+   if(rims||staged.held||(staged.wait-=dt)>0)return;
    const {room,way}=staged,free=room(orbit+way*.45);
    if(free<7&&room(orbit-way*.45)>free)staged.way=-way;
    staged.pace+=(staged.way*.3-staged.pace)*(1-Math.exp(-dt*2.5));orbit=wrap(orbit+staged.pace*dt);return;
@@ -1118,5 +1131,5 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   },
   studioCar,get posed(){return posed},beginFrame:prepare.beginFrame,
   /** The cars of a race that may start soon, see peers.js. */
-  caps:tins,expect:company.expect,ahead,finished,get changing(){return !!change},/** While `covered()`, the car he is changing to gets all of its shaders at once and not one in a frame. */hasten(covered){hidden=covered},visit:land.visit,warm,shadersAhead,resize,reset,rest,straighten,cycle,lookBack(on){backward=on},inspect,show,stage,turnStage,turnTo,wheels,toAxle,setCar,neon,tryOn,screen(rate){shows=rate},pace,get spent(){return quality.spent},get sharp(){return quality.value},/** The screen shows 30 whatever is drawn, see quality.js. */get capped(){return quality.capped},get far(){return farther.value},raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting||wasBehind?Math.PI:0),debug:{renderer,scene,camera,post}};
+  caps:tins,expect:company.expect,ahead,finished,get changing(){return !!change},/** While `covered()`, the car he is changing to gets all of its shaders at once and not one in a frame. */hasten(covered){hidden=covered},visit:land.visit,warm,shadersAhead,resize,reset,rest,straighten,cycle,lookBack(on){backward=on},inspect,show,stage,turnStage,turnTo,wheels,toAxle,orbitBy,setCar,neon,tryOn,screen(rate){shows=rate},pace,get spent(){return quality.spent},get sharp(){return quality.value},/** The screen shows 30 whatever is drawn, see quality.js. */get capped(){return quality.capped},get far(){return farther.value},raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting||wasBehind?Math.PI:0),debug:{renderer,scene,camera,post}};
 }
