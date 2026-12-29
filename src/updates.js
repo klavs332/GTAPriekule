@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.570',date:'29.12.2026.',title:'Ultra+ optimizē koku atlasi, seguma aprēķinus un ēnu sadalījumu',changes:[
+  ['Ultra+ grafika',
+   'Braucot gar kokiem un mājām, spēle izlaiž liekus aprēķinus. Koku, ceļa seguma un ēnu detalizācija paliek tā pati']
+ ]},
  {version:'0.569',date:'29.12.2026.',title:'Pēc R sacīkstēs auto ir puscaurspīdīgs',changes:[
   ['Pēc R auto ir puscaurspīdīgs',
    'Kamēr pēc R sacīkstēs nav sadursmju, auto ir puscaurspīdīgs',
