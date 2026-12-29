@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.578',date:'29.12.2026.',title:'Vējš skrien no auto apakšas, izplūdums ir stiprāks',changes:[
+  ['Lielā ātrumā viss skrien garām',
+   'Ceļmalas izplūst stiprāk un agrāk, jau no 50 km/h',
+   'Vējš skrien no auto apakšas, un jo ātrāk brauc, jo ātrāks tas ir',
+   'Virs 150 km/h nedaudz izplūst arī pats auto']
+ ],tip:'stiprumu var mainīt sadaļā Opcijas → Grafika ar slīdni “Kustības izplūdums”.'},
  {version:'0.577',date:'29.12.2026.',title:'Paātrinoties auto aizskrien no kameras',changes:[
   ['Paātrinājumu var just',
    'Spiežot gāzi, auto aizskrien no kameras, un kamera to panāk, kad rāviens beidzas',
