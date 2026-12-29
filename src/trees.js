@@ -7,8 +7,8 @@ import {H} from './height.js';
 import {winter,festive} from './season.js';
 import {crowds,countAhead} from './crowds.js';
 import {part,light as coarse} from './device.js';
-const {basic,pick,light,poor,thrifty,plus}=part('koki'),view=part('talums'),real=part('kokutalums'),shady=!part('kokuenas').own;
-import {levelOf} from './picture-level.js';
+const {basic,pick,light,medium,poor,thrifty,plus}=part('koki'),full=!light&&!medium,view=part('talums'),real=part('kokutalums'),shady=!part('kokuenas').own;
+import {levelOf,lookAt} from './picture-level.js';
 import {RAIN} from './gloom.js';
 import {sight} from './haze.js';
 import {gusts,windTime,blow} from './wind.js';
@@ -180,6 +180,8 @@ function shadowOf(name,vertex,cut){
 /** The shapes near the car. */
 function shapeMaterial(leaves,bark,thin=false){
  const soft=!coarse&&!thin,m=material(leaves,soft),size=`vec2(${leaves.image.width||4096}.,${leaves.image.height||1024}.)`;
+ // Strong computers see a twig from its edge as fine as the picture is, the others with one look: in winter many bare crowns stand behind each other.
+ const finer=winter?'-.3':'-.5',leafLook=full?`texture2D(map,vMapUv,${finer})`:`textureLod(map,vMapUv,${levelOf('map','dFdx(vMapUv)','dFdy(vMapUv)',true)}${finer})`;
  m.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms,{bark:{value:bark}});
   shader.vertexShader=gusts+'uniform float time;uniform vec2 eye;attribute vec4 span,look,glow;varying vec4 vReach,vLook;varying vec3 vBark,vSpot;varying vec2 shown;\n'+shader.vertexShader
@@ -218,11 +220,9 @@ function shapeMaterial(leaves,bark,thin=false){
   shader.fragmentShader='varying vec4 vLook;varying vec3 vBark,vSpot;uniform mediump sampler2DArray bark;\n'+shader.fragmentShader
    .replace('#include <map_fragment>',`${grain}
     reach=vReach;leafy=step(vLook.x,1.5);
-    ${poor?`// One look at the leaves, and at the bark only where there is wood: most of a crown has none.
-    float leafLevel=${levelOf('map','dFdx(vMapUv)','dFdy(vMapUv)',true)}${winter?'-.3':'-.5'},barkLevel=${levelOf('bark','dFdx(vBark.xy)','dFdy(vBark.xy)')};
-    vec4 t=textureLod(map,vMapUv,leafLevel),skin=vec4(.5);if(leafy<.5)skin=textureLod(bark,vBark,barkLevel);`
-    :`vec4 t=texture2D(map,vMapUv${winter?',-.3':',-.5'}),skin=texture(bark,vBark);`}
-    ${light?'':'vec2 barkX=dFdx(vBark.xy),barkY=dFdy(vBark.xy);'}
+    vec2 barkX=dFdx(vBark.xy),barkY=dFdy(vBark.xy);
+    // The bark only where there is wood: most of a crown has none.
+    vec4 t=${leafLook},skin=vec4(.5);if(leafy<.5)skin=${lookAt('bark','vBark','barkX','barkY')};
     float a=t.a;vec2 at=vMapUv*${size};
     vec2 slope=vec2(0.);
     if(leafy>.5){
@@ -387,8 +387,9 @@ function plateMaterial(target){
    .replace('#include <map_fragment>',`${grain}
     float other=fract(grain*7.+.31);
     vec2 to=other<turn.z?sides.zw:sides.xy,gx=dFdx(sides.xy),gy=dFdy(sides.xy);
-    ${poor?`float level=${levelOf('map','gx*.8','gy*.8')};
-    vec4 t=textureLod(map,to,level),d=textureLod(second,to,level);`:'vec4 t=textureGrad(map,to,gx*.8,gy*.8),d=textureGrad(second,to,gx*.8,gy*.8);'}
+    // These pictures have no anisotropy, so this is the very same as textureGrad, only cheaper.
+    float level=${levelOf('map','gx*.8','gy*.8')};
+    vec4 t=textureLod(map,to,level),d=textureLod(second,to,level);
     // Samples beyond the edge would see the neighbouring picture as a thin line above the tree.
     float a=t.a*(1.-smoothstep(.945,.975,vMapUv.y))*step(abs(vMapUv.x-.5),.499);vec2 at=sides.xy*${TILE*GRID}.;
     t.rgb/=max(t.a,.02);d/=max(t.a,.02);
