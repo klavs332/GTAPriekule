@@ -13,6 +13,7 @@ import {rainaShop} from './raina-shop.js';
 import {winter,december,festive} from './season.js';
 import {townFinish} from './facade-light.js';
 import {light,medium,ultra} from './device.js';
+import {gateHouse,opening,WIDER} from './zviedru-varti.js';
 import {litWindow} from './night.js';
 import {flagMesh} from './karogi.js';
 import {plasterFinish,tileFinish,brickFinish,TILES,BRICKS} from './landmark-finish.js';
@@ -35,7 +36,7 @@ export const sites = {
   902131387: ['Gramzdas luterāņu baznīca',533.64,3868.91,-.28784,gramzdaChurch],
   663360213: ['Raiņa iela 3/5 · Kiwi Market',96.93,-633.32,-.28055,rainaShop],
   1557309772: ['Priekules depo',15.25,-805.21,-.19868,fireStation],
-  627762242: ['Zviedru vārti', -320.17, 81.97, pi / 2 - .20, gate],
+  [gateHouse.i]: ['Zviedru vārti', gateHouse.x, gateHouse.z, gateHouse.turn, gate],
   659613528: ['Priekules luterāņu baznīca', -188, -284.41, -.08, church],
   627762239: ['Pils tornītis', -322.28, 27.68, .025, watchtower],
   627441591: ['Priekules vidusskola', -416, 19, -.135, school],
@@ -650,34 +651,42 @@ function gate({local,put,limb,box,drum,ball,arch,shape,window,roof,block,wall:wa
   const ashlar=0xc6beb4,shadow=0x594e46,mortar=0x998e81,metal=0x454444;
   const wall=0xf1eee6, stud=0x9b9186;
   weathered(.30);
-  const jamb=1.97, spring=1.94;
-  block(-6.085,-5.05,8.23,10.5,8.34,wall);
+  // Two cars pass each other in the opening: a flattened arch, as high as the round one of the real gate.
+  // `beside` puts what stands on either side of the arch as far from it as there.
+  const jamb=opening.half, mid=opening.mid, spring=1.94, rise=1.97, more=WIDER/2, beside=(s,x)=>mid+s*(x+more);
+  // Equal steps along the arch from the north side: the point and the way out of it.
+  const bend=[[0,0]];
+  for(let i=1;i<=400;i++){const a=i*pi/400,b=a-pi/400;bend.push([a,bend[i-1][1]+Math.hypot(jamb*(Math.cos(a)-Math.cos(b)),rise*(Math.sin(a)-Math.sin(b)))])}
+  const curveAt=(t,out=0)=>{
+    const want=t*bend[400][1],i=Math.max(1,bend.findIndex(q=>q[1]>=want-1e-9)),[a,m]=bend[i-1],[b,n]=bend[i],w=a+(b-a)*(want-m)/(n-m);
+    const c=Math.cos(w),s=Math.sin(w),l=Math.hypot(rise*c,jamb*s),nx=rise*c/l,ny=jamb*s/l;
+    return {x:jamb*c+nx*out,y:rise*s+ny*out,turn:Math.atan2(ny,nx)};
+  };
+  block(-6.085-WIDER,-5.05,8.23,10.5,8.34,wall);
   block(4.835,-5.05,5.73,10.5,8.34,wall);
-  // Keep the 3.94 m driving corridor clear all the way to the courtyard.
+  // Keep the driving corridor clear all the way to the courtyard.
   const curve=[[-jamb,spring],[-jamb,4.2],[jamb,4.2],[jamb,spring]];
-  for(let i=1;i<32;i++)curve.push([jamb*Math.cos(i*pi/32),spring+jamb*Math.sin(i*pi/32)]);
-  shape(curve,wall,0,0,-10.3,10.5);
-  walling(0,-5.05,jamb*2,10.5,8.34-4.2,wall,4.2);
+  for(let i=1;i<40;i++){const q=curveAt(i/40);curve.push([q.x,spring+q.y])}
+  shape(curve,wall,mid,0,-10.3,10.5);
+  walling(mid,-5.05,jamb*2,10.5,8.34-4.2,wall,4.2);
   // A shaded vault with alternating courses and an open, folded gate.
-  for(let i=0;i<20;i++){
-    const p=t=>[jamb*Math.cos(t*pi/20),spring+jamb*Math.sin(t*pi/20)];
-    const [x,y]=p(i),[u,v]=p(i+1);
-    const ang=(i+.5)*pi/20;
-    box((x+u)/2,(y+v)/2,-5.08,.319,.028,10.47,i%3?0x8e8477:0x867c6e,ang-pi/2);
+  for(let i=0;i<26;i++){
+    const p=curveAt(i/26),q=curveAt((i+1)/26);
+    box(mid+(p.x+q.x)/2,spring+(p.y+q.y)/2,-5.08,Math.hypot(p.x-q.x,p.y-q.y)+.01,.028,10.47,i%3?0x8e8477:0x867c6e,Math.atan2(p.y-q.y,p.x-q.x));
   }
   for(const s of side){
-    box(s*1.976,.94,-5.04,.02,2,10.48,0x897d6d);
-    for(let j=0;j<10;j++)box(s*1.968,1.04,-.35-j*.191,.026,2.1,.187,boards[j%3]);
-    for(const y of [.35,1.77])box(s*1.946,y,-1.23,.044,.094,1.94,metal);
+    box(beside(s,1.976),.94,-5.04,.02,2,10.48,0x897d6d);
+    for(let j=0;j<15;j++)box(beside(s,1.968),1.04,-.35-j*.191,.026,2.1,.187,boards[j%3]);
+    for(const y of [.35,1.77])box(beside(s,1.946),y,-1.69,.044,.094,2.86,metal);
   }
-  roof(-1.25,8.41,-5.05,18.75,11.3,3.28,tiles,4.4);
+  roof(-1.25-more,8.41,-5.05,18.75+WIDER,11.3,3.28,tiles,4.4);
   function chimney(x,z,h){
     box(x,h-.63,z,.58,1.36,.71,brick);
     for(const [dy,w,c] of [[-.19,.64,0x71382e],[-.08,.725,0x8c4c42],[.02,.764,0x5b3931]])
       put(new T.BoxGeometry(w,.095,w+.11),c,x,h+dy,z,0,0,0,2);
     box(x,h+.056,z,.48,.074,.53,iron);
   }
-  for(const edge of [-2.46,2.46])chimney(edge,-4.73,12.58);
+  for(const edge of [-2.46,2.46])chimney(mid+edge,-4.73,12.58);
   // Swept string course and main cornice. The coves catch the light and shade the wall below them.
   const course=[[0,-.17],[.05,-.165],[.066,-.10],[.118,-.085],[.146,-.045],[.146,.058],[.168,.075],[.19,.10],[.19,.152],[0,.215]];
   const cornice=[[0,-.62],[.052,-.612],[.066,-.548],[.092,-.533],[.108,-.47],[.15,-.442],[.15,-.352],[.182,-.336],[.192,-.268],[.232,-.226],[.262,-.196],[.262,-.112],[.286,-.098],[.286,-.03],[0,-.02]];
@@ -685,7 +694,7 @@ function gate({local,put,limb,box,drum,ball,arch,shape,window,roof,block,wall:wa
     ring(x,mid,z,width,depth,course,ashlar);
     ring(x,h,z,width,depth,cornice,ashlar);
   }
-  moulding(-1.25,-5.05,17.92,10.5,4.18,8.34);
+  moulding(-1.25-more,-5.05,17.92+WIDER,10.5,4.18,8.34);
   function downpipe(x,y,z){
     drum(x,y/2,z,.06,y,0x54413b,.06,10);
     drum(x,y-.07,z,.079,.24,iron,.145,10);
@@ -693,7 +702,7 @@ function gate({local,put,limb,box,drum,ball,arch,shape,window,roof,block,wall:wa
     box(x,.204,z+.103,.132,.137,.26,iron,0,.49);
   }
   downpipe(7.59,8.29,.43);
-  downpipe(-6.24,8.29,.43);
+  downpipe(-6.24-WIDER,8.29,.43);
   function sash(x,y,z,w,h,panes){
     const seat=cut(x,y,z,w,h,{deep:.17}),mid=y+h*.5,face=seat?seat.face:z,back=seat?seat.back:z,paint=0xe6e2d4,f=.055;
     box(x,mid,back+.012,w,h,.02,glass);
@@ -718,9 +727,9 @@ function gate({local,put,limb,box,drum,ball,arch,shape,window,roof,block,wall:wa
       ball(u+.019,y+.05+.075*Math.cos(j*2.7),z+.183,.055,j%4?0xbb304c:0xed7893);
     }
   }
-  sash(0,5.53,.2,1.17,1.48,4);
+  sash(mid,5.53,.2,1.17,1.48,4);
   for(const s of side){
-    const x=s*2.96;
+    const x=beside(s,2.96);
     // The small lookouts sit on baluster-shaped supports. Each has two
     // slits, a white cornice and a low, seamed metal cap.
     for(const [y,r,h,top,c] of [
@@ -741,20 +750,20 @@ function gate({local,put,limb,box,drum,ball,arch,shape,window,roof,block,wall:wa
       arch(0,6.66,.998,.087,.138,0x4d4641,.035);
     });
     // The right recess is empty. Both grilles sit high inside the niches.
-    const u=s*4.28;
+    const u=beside(s,4.28);
     arch(u,.32,.196,1.147,2.659,0xb8afa3,.05);
     arch(u,.355,.243,1.022,2.54,0xd6cfc3,.044);
     arch(u,2.211,.29,.88,.665,0x342b28,.024);
     for(let j=-3;j<=3;j++)box(u+.12*j,2.476,.33,.024,.52-.014*j*j,.029,stud);
     for(const j of [0,1,2])box(u,2.284+j*.19,.34,.861-.03*j,.023,.024,stud);
     box(u,.29,.412,1.1,.28,.45,mortar);
-    sash(s*4.91,5.53,.2,1.12,1.5,4);
-    windowBox(s*4.91,5.38,.415);
+    sash(beside(s,4.91),5.53,.2,1.12,1.5,4);
+    windowBox(beside(s,4.91),5.38,.415);
   }
   shape([[-.115,.15],[.115,.15],[.115,-.057],[0,-.157],[-.115,-.057]],0x183354,6.821,3.319,.196,.03);
   for(const s of side)shape([[s*.106,.127],[0,.03],[s*.106,-.055]],0xe4e2d5,6.821,3.319,.225,.006);
   // Wooden guard on the left-hand side, with a raised sword.
-  local(-4.27,.684,0,()=>{
+  local(-4.27-WIDER,.684,0,()=>{
     // Carved from one trunk: soft rounded forms, the grain running up through them.
     const oak=0x5a4130,darker=0x46311f,c=(from,to,r,color,end)=>limb(from,to,r,color,end,fine?14:7,3),lump=(x,y,z,r,sx,sy,sz,color=oak)=>put(new T.IcosahedronGeometry(r,fine?3:+(r>.12)).scale(sx,sy,sz),color,x,y,z,0,0,0,3);
     drum(0,.39,0,.47,.16,0x3a322b,.45,18);drum(0,.475,0,.40,.03,0x51463b,.39,18);
@@ -784,21 +793,21 @@ function gate({local,put,limb,box,drum,ball,arch,shape,window,roof,block,wall:wa
   function portal(z,decorated){
     for(const s of side)for(let j=0;j<4;j++){
       const y=.228+j*.48;
-      ashlarBlock(s*2.276,y,z+.009,.619,.462,.17+.012*((j+(s>0))%2),white,0,.03);
-      box(s*2.286,y-.167,z+.203,.624,.091,.092,ashlar);
+      ashlarBlock(s*(2.276+more),y,z+.009,.619,.462,.17+.012*((j+(s>0))%2),white,0,.03);
+      box(s*(2.286+more),y-.167,z+.203,.624,.091,.092,ashlar);
     }
     // Continuous pale arch with raised radial ribs and a carved keystone.
-    const point=(a,r)=>[r*Math.cos(a),r*Math.sin(a)];
-    for(let i=0;i<11;i++){
-      // Eleven separate wedges, no two standing out quite alike, with an open joint between them.
-      const a=i*pi/11+.006,b=(i+1)*pi/11-.006,out=.139+.014*Math.sin(i*5.1),mid=(a+b)/2;
-      shape([point(a,jamb),point(a,2.607),point(mid,2.612),point(b,2.607),point(b,jamb),point(mid,jamb*.9995)],white,0,spring,z,out-.024);
-      shape([point(a+.011,jamb+.026),point(a+.011,2.583),point(mid,2.588),point(b-.011,2.583),point(b-.011,jamb+.026),point(mid,jamb+.026)],white,0,spring,z+out-.026,.026);
+    const stones=15,point=(t,out)=>{const q=curveAt(t,out);return [q.x,q.y]};
+    for(let i=0;i<stones;i++){
+      // Separate wedges, no two standing out quite alike, with an open joint between them.
+      const a=i/stones+.0015,b=(i+1)/stones-.0015,out=.139+.014*Math.sin(i*5.1),half=(a+b)/2;
+      shape([point(a,0),point(a,.637),point(half,.642),point(b,.637),point(b,0),point(half,-.001)],white,0,spring,z,out-.024);
+      shape([point(a+.003,.026),point(a+.003,.613),point(half,.618),point(b-.003,.613),point(b-.003,.026),point(half,.026)],white,0,spring,z+out-.026,.026);
     }
-    for(let i=0;i<=11;i++){
-      const a=i*pi/11,reach=(i===5||i===6)?2.54:2.73;
-      box(2.31*Math.cos(a),spring+2.31*Math.sin(a),z+.19,.146,reach-jamb,.138,ashlar,a-pi/2);
-      box(2.32*Math.cos(a),spring+2.32*Math.sin(a),z+.272,.057,reach-jamb,.04,mortar,a-pi/2);
+    for(let i=0;i<=stones;i++){
+      const t=i/stones,reach=(i===7||i===8)?.57:.76,p=curveAt(t,.34),q=curveAt(t,.35);
+      box(p.x,spring+p.y,z+.19,.146,reach,.138,ashlar,p.turn-pi/2);
+      box(q.x,spring+q.y,z+.272,.057,reach,.04,mortar,q.turn-pi/2);
     }
     if(!decorated)return;
     shape([[-.5,.36],[-.367,-.24],[.367,-.24],[.5,.36]],ashlar,0,4.098,z+.12,.23);
@@ -814,7 +823,7 @@ function gate({local,put,limb,box,drum,ball,arch,shape,window,roof,block,wall:wa
     // Moulded arc over the coat of arms. Draw as a single curved ribbon.
     for(const [y,w,d,c] of [[4.29,.165,.09,ashlar],[4.257,.047,.176,mortar],[4.366,.05,.156,sill]]){
       const edge=[];
-      for(let j=-20;j<=20;j++){const x=j*2.96/20;edge.push([x,.92*(1-(x/2.96)**2)])}
+      for(let j=-20;j<=20;j++){const x=j*(2.96+more)/20;edge.push([x,.92*(1-(j/20)**2)])}
       shape(edge.concat([...edge].reverse().map(([x,h])=>[x,h+w])),c,0,y,z+.092,d);
     }
     box(0,4.745,z+.263,1.182,.823,.21,ashlar);
@@ -825,9 +834,9 @@ function gate({local,put,limb,box,drum,ball,arch,shape,window,roof,block,wall:wa
     carve(0,5.245,.335,.135,1,1.05,.9,0x8d846f);box(0,5.232,z+.452,.15,.022,.02,0x40392f);
     for(let j=-2;j<=2;j++)carve(j*.052,5.395-Math.abs(j)*.03,.33,.055,.6,1.35,.7,0x9a907b);
   }
-  portal(.231,true);
-  local(0,-10.3,pi,()=>{portal(.05,false);for(const s of side)for(const y of [1.32,5.51])window(4.7*s,y,0,1.13,1.45)});
-  for(const s of side)local(s===1?7.7:-10.2,-5.05,s*pi/2,()=>{
+  local(mid,0,0,()=>portal(.231,true));
+  local(mid,-10.3,pi,()=>{portal(.05,false);for(const s of side)for(const y of [1.32,5.51])window((4.7+more)*s,y,0,1.13,1.45)});
+  for(const s of side)local(s===1?7.7:-10.2-WIDER,-5.05,s*pi/2,()=>{
     for(const x of [-2.4,2.4]){
       sash(x,5.53,0,1.049,1.48,4);
       windowBox(x,5.38,.212);
@@ -835,6 +844,7 @@ function gate({local,put,limb,box,drum,ball,arch,shape,window,roof,block,wall:wa
     sash(0,1.331,0,.95,1.34,4);
   });
   // South wing, its two street entrances, side door and basement stair.
+  local(-WIDER,0,0,()=>{
   block(-13.67,7.2,14.55,15.78,7.61,wall);
   roof(-13.67,7.68,7.2,15.3,16.54,3.26,tiles,5);
   moulding(-13.67,7.2,14.55,15.78,3.76,7.61);
@@ -888,6 +898,7 @@ function gate({local,put,limb,box,drum,ball,arch,shape,window,roof,block,wall:wa
     label('Zviedru vārtu iela   2',5.946,3.296,.102,2.126,.356,'#233c59','#f5f5ee');
   });
   local(-13.67,-.69,pi,()=>{for(const x of [-5,-2,2,5])for(const y of [1.23,4.89])window(x,y,0,1.09,1.26)});
+  });
 }
 
 function church({local,box,drum,ball,arch,window,roof,block,put,unlit,weathered,ring,surround,cut}) {

@@ -1846,7 +1846,9 @@ test('Zviedru vārti can be driven through but their piers are solid',()=>{
   const [,x,z,angle]=sites[627762242],c=Math.cos(angle),s=Math.sin(angle);
   const at=(u,v)=>[x+u*c+v*s,z-u*s+v*c];
   for(let v=1;v>=-11;v-=.25)assert.ok(!blocked(...at(0,v),.88,false,false),'driveway '+v);
-  for(const u of [-3,3])assert.ok(blocked(...at(u,-5),.88));
+  // Two cars side by side, with half a metre left over.
+  for(const u of [-2.75,.7])for(let v=1;v>=-11;v-=.25)assert.ok(!blocked(...at(u,v),.97,false,false),'side by side '+u+' '+v);
+  for(const u of [-5,3])assert.ok(blocked(...at(u,-5),.88));
   // Check the rendered geometry as well as the map collision cut-out.
   globalThis.document={createElement:()=>({getContext:()=>context})};
   try{
@@ -1854,7 +1856,7 @@ test('Zviedru vārti can be driven through but their piers are solid',()=>{
     const geo=gate.children[0].geometry,p=geo.attributes.position;
     for(const attr of Object.values(geo.attributes))assert.ok(attr.array.every(Number.isFinite));
     for(let i=0;i<p.count;i++){
-      if(Math.abs(p.getX(i))<1.6&&p.getZ(i)>-10.4&&p.getZ(i)<.6)assert.ok(p.getY(i)>2.35);
+      if(p.getX(i)>-3.66&&p.getX(i)<1.6&&p.getZ(i)>-10.4&&p.getZ(i)<.6)assert.ok(p.getY(i)>2.35);
     }
     geo.dispose();
   }finally{delete globalThis.document}
