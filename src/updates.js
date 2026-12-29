@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.556',date:'29.12.2026.',title:'Vieglāki koki: zīmē pēc mājām, un telefonā lapas lasa vienreiz',changes:[
+  ['Vieglāki koki',
+   'Kokus, kurus aizsedz māja, spēle vairs nezīmē lieki, tāpēc ielās ar daudz kokiem un mājām iet gludāk telefonā un datorā',
+   'Izskats ir tāds pats kā iepriekš']
+ ]},
  {version:'0.555',date:'29.12.2026.',title:'Gludāk pie Zviedru vārtiem: apļa zīmējumu lasa tikai tur, kur tas redzams',changes:[
   ['Gludāk pie Zviedru vārtiem',
    'Aplis pie Zviedru vārtiem telefonā un vājākā datorā zīmējas vieglāk, tāpēc tur mazāk raustās',
