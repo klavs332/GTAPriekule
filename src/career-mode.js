@@ -373,10 +373,14 @@ export function careerMode(host){
    write('shiftText',{early:'Uzgāzē līdz zaļajam',green:'Labi, turi zaļajā!',red:'Par daudz apgriezienu'}[now]);return;
   }
   if(mark&&(mark.time-=dt)<=0)mark=null;
-  // The bar starts at 40 per cent of the fuel cut.
-  const at=n=>Math.max(0,Math.min(1,(n/(z?.cut||1)-.4)/.6))*100,now=z?grade(car.spec,e.gear,e.rpm):'last';
+  const now=z?grade(car.spec,e.gear,e.rpm):'last';
   $('shifts').dataset.zone=now;$('shifts').dataset.mark=mark?.how||'';
-  if(z)revBar(at(z.low),at(z.high),at(e.rpm));
+  if(z){
+   // Give the ideal window the middle third of the arc, even for a gear with a narrow window.
+   const {low,high,cut}=z,r=e.rpm;
+   const angle=r<low?-30-60*(low-r)/low:r<=high?-30+60*(r-low)/(high-low):30+60*(r-high)/(cut-high);
+   $('shiftPointer').style.transform='rotate('+Math.max(-90,Math.min(90,angle)).toFixed(1)+'deg)';
+  }
   write('shiftText',mark?{green:'Precīzi!',red:'Par vēlu, lēna pārslēgšana',early:'Par agru, lēna pārslēgšana'}[mark.how]:now==='last'?'Pēdējais pārnesums':(e.gear+1)+'. pārnesums'+(now==='green'?' · slēdz!':''));
  }
  /** What the other one got wrong in a drag, in words. */
