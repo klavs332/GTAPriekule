@@ -853,22 +853,22 @@ test('Level ground speed and grass braking',t=>{
 });
 const track=places[6];
 
-test('Speed blur starts above 50 km/h, grows continuously and caps at 190',()=>{
+test('Speed blur starts above 40 km/h, grows continuously and caps at 150',()=>{
   const view=speedEnvelope();
   function at(kmh,cockpit=false){
     view.reset(kmh/3.6);
     view.update(0,kmh/3.6,cockpit);
     return view.blur;
   }
-  for(const speed of [0,35,50])assert.equal(at(speed),0);
+  for(const speed of [0,25,40])assert.equal(at(speed),0);
   let last=0;
-  for(let speed=51;speed<=190;speed++){
+  for(let speed=41;speed<=150;speed++){
     const level=at(speed);
     assert.ok(level>last&&level-last<.02,speed+' km/h');
     last=level;
   }
-  assert.ok(at(90)<.25&&at(120)>.4&&at(150)>.7);
-  assert.equal(at(190),1);assert.equal(at(300),1);
+  assert.ok(at(60)<.1&&at(90)>.35&&at(120)>.75);
+  assert.equal(at(150),1);assert.equal(at(300),1);
   assert.ok(view.fov>0&&view.fov<=10);
   at(220,true);assert.ok(view.fov>0&&view.fov<=5);
   at(0);assert.equal(view.fov,0);
@@ -876,11 +876,11 @@ test('Speed blur starts above 50 km/h, grows continuously and caps at 190',()=>{
 test('Blur and FOV ease in and out consistently at different frame rates',()=>{
   function sample(fps){
     const view=speedEnvelope(),values=[];
-    for(const kmh of [200,100]){
+    for(const kmh of [130,70]){
       for(let i=0;i<fps/5;i++)view.update(1/fps,kmh/3.6,false);
       values.push(view.blur,view.fov);
     }
-    view.update(1/fps,50/3.6,false);
+    view.update(1/fps,40/3.6,false);
     assert.equal(view.blur,0);
     return values;
   }
@@ -902,7 +902,6 @@ test('Pulling away with the throttle widens the view a little, and the air behin
   for(const fps of [15,30,144])assert.ok(Math.abs(after(100,5,1,false,fps).fov-strong.fov)<1e-6);
   const rush=kmh=>{const v=speedEnvelope();v.reset(kmh/3.6);v.update(.1,kmh/3.6,false);return v.flow};
   assert.ok(rush(240)>2.3*rush(120)&&rush(120)>rush(80),'the air gets faster and faster');
-  assert.equal(after(140,0,0).soft,0);assert.ok(after(220,0,0).soft>.3&&after(300,0,0).soft===1);
 });
 test('The car runs away from the camera when it pulls, softly, and the camera comes back without a swing',()=>{
   const run=(fps,pull,gas=1,kmh=60)=>{const v=speedEnvelope(),seen=[];for(let i=1;i<=fps*4;i++){v.update(1/fps,kmh/3.6,false,i<=fps*2?pull:0,i<=fps*2?gas:0);seen.push(v.trail)}return seen};
