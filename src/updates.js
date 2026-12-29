@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.550',date:'29.12.2026.',title:'Datorā ar vieglo grafiku attēls retāk apstājas pie sētas ar trim E46',changes:[
+  ['Datorā gludāk Baznīcas ielā',
+   'Datorā ar grafiku “Ātra” un “Viegla” attēls retāk apstājas, kad pirmoreiz brauc garām trim BMW E46 Baznīcas ielas sētā']
+ ]},
  {version:'0.549',date:'29.12.2026.',title:'Telefonā attēls vairs neapstājas pie sētas ar trim E46',changes:[
   ['Telefonā gludāk Baznīcas ielā',
    'Telefonā ar grafiku “Ātra” un “Vienkārša” attēls vairs neapstājas, kad brauc garām trim BMW E46 Baznīcas ielas sētā']
