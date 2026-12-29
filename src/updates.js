@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.560',date:'29.12.2026.',title:'Krāsotavā diski tuvplānā un kamera ar pults labo sviru',changes:[
+  ['Krāsotavā diskus redzi tuvplānā',
+   'Cilnē “Diski” kamera nostājas tieši pret priekšējo disku un apstājas',
+   'Ar peli vai pirkstu disku vari apskatīt no abām pusēm. Velc tālāk, un redzēsi aizmugurējo riteni',
+   'Mainot iznesumu, kamera pati rāda to asi, kuru regulē',
+   'Ar pults labo sviru kameru vari kustināt visās krāsotavas cilnēs, un tā paliek tur, kur to noliec']
+ ],tip:'krāsotavā atver “Diski” un pielaiko jaunu dizainu.'},
  {version:'0.559',date:'29.12.2026.',title:'Priekules aplī var notriekt sniegavīrus un gaismas egles',changes:[
   ['Sniegavīri Priekules aplī',
    'Decembra rītā un ziemā apļa vidū stāv divi sniegavīri cilindros un divas gaismas egles ar sarkanām un zeltainām bumbām',
