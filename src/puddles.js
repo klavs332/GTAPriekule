@@ -1,7 +1,6 @@
 // Where water stands on a wet road, for the game's own code, and what the wheels do to it: they push it aside, it
 // closes behind them, and waves run off to both sides. The water itself is drawn by rain.js.
 import {part} from './device.js';
-import {aloft} from './jump.js';
 import {showers} from './season.js';
 import {footing} from './tread.js';
 
@@ -29,7 +28,7 @@ export function puddleAt(x,z,wet){
 // ---- the wakes of the wheels ----
 
 const {light,medium,plus,ultra}=part('pelkes');
-/** Waves and thrown water are seen from "Parasta" upwards. The levels below neither draw nor work them out, they only hear the puddle. */
+/** Waves and thrown water are seen from "Parasta" upwards. The levels below neither draw nor work them out. */
 export const WADES=showers&&!light&&!medium;
 const LIMIT=plus?16:ultra?12:10,LIFE=plus?3.4:ultra?3:2.6,LONG=7; // straight pieces, seconds until the water is still, metres
 const line=new Float32Array(LIMIT*4),time=new Float32Array(LIMIT*4),count={value:0};
@@ -105,27 +104,5 @@ export function wading(splash,at=puddleAt,ground=footing){
   }
   count.value=wet>0?n:0;
   return n;
- };
-}
-
-// ---- what is heard, with every level of graphics ----
-
-/** Tells once of each puddle that the front wheels of the player's car run into: how deep it is and how many metres of it lie ahead. */
-export function entering(at=puddleAt,ground=footing){
- let inside=false,since=9;const told={deep:0,long:0};
- return (dt,wet,c)=>{
-  since+=dt;
-  const v=Math.abs(c.speed);
-  if(!(wet>.05)||v<1.5||aloft(c)?.flying){inside=false;return null}
-  const way=c.speed<0?-1:1,f=Math.sin(c.dir),g=-Math.cos(c.dir);
-  const deep=m=>{let most=0;for(const s of [-.72,.72]){const x=c.x+f*m*way-g*s,z=c.z+g*m*way+f*s,d=at(x,z,wet);if(d>most&&ground(x,z)<2)most=d}return most};
-  const now=deep(1.3);
-  if(inside){if(now<.12)inside=false;return null}
-  if(now<.45||since<1.2)return null;
-  inside=true;let m=1.8;told.deep=now;
-  for(;m<9.3;m+=.75){const d=deep(m);if(d<.12)break;told.deep=Math.max(told.deep,d)}
-  // One after the other they are less of a surprise.
-  told.deep*=.55+.45*Math.min(1,since/3);told.long=m-1.3;since=0;
-  return told;
  };
 }
