@@ -10,15 +10,18 @@ import {winter} from './season.js';
 import {localityAt} from './extent.js';
 import {iceLoop,iceWidth,PACKED_ICE} from './gramzda-ice.js';
 import {racers} from './street-racers.js';
+import {tyreWalls} from './drift-tracks.js';
 const BEND=1.25; // points for a km/h at a radar after a bend
 const STEP=2,OUT=80; // metres between points, and from the finish to the end of the road used
+/** Metres from the middle of the road to a car on the grid. In a narrow lane the outer wheels stand on the verge, or two would not fit beside each other. */
+export const besideOf=half=>Math.max(1.3,Math.min(half-1.05,1.75));
 const CLEAR=9; // points of straight road that flags want before and behind them
 /** via: points the race passes, in order. length ends a race
  * before the last point, skip starts it that many metres after the first. `radars` are
  * the speed traps of a race: [metres from the start, what a km/h is worth there]. With `laps` the `length` is that of
  * one lap: the road comes back to its start and is driven so many times. With `gravel` it may take the wide gravel roads,
  * with `lanes` the narrow lanes of Priekule as well, see raceLanes(). `gates`: the flags put by hand, metres from the start, on laps
- * from the line of every lap. The finish is not among them. Without it they stand every 180 m. */
+ * from the line of every lap. The finish is not among them. Without it they stand every 180 m. `tyres`: lines of tyre stacks beside the way, there only during the race. */
 export const plans=[
  {id:'arvids',name:'Dzirnavu līkumi (R)',about:'Vaiņodes, Dzirnavu, Dambja un Aizputes iela',via:[[664.64,187.55],[44.16,-152.61],[103.4,14.84],[-288.93,33.01],[-189.91,-606.6]],skip:82,length:2306},
  {id:'velta',name:'Piecas ielas (R)',about:'Skolas, Galvenā, Parka, Raiņa un Aizputes iela',via:[[-186,-900],[-184.7,-803],[-187,-714],[36,-626],[541,-442],[635,-606],[974,-479],[1111,-830],[782,-869]],skip:0,length:1830},
@@ -29,7 +32,7 @@ export const plans=[
   radars:[[584,1],[1004,BEND],[1350,1],[1828,BEND],[2364,1],[2990,BEND],[3962,1],[4672,1],[5464,BEND],[5904,1],[6320,BEND]]},
  {id:'eriks',name:'Melns un balts',about:'Vaiņodes, Aizputes un Dambja iela',via:[[-31.15,138.24],[-174.72,-229.51],[40.42,152.36],[-191.9,106.15]],skip:12,length:1550,gates:[172,344,516,688,870,1034,1134,1230,1260,1378],laps:4},
  {id:'klavs',name:'Austrumu cilpa',about:'Ķieģeļu, Ganību, Parka un Zāļu iela',via:[[36,-626],[257,-887],[402,-1169],[601,-1452],[979,-1160],[781,-879],[635,-606],[168,-779],[257,-887],[1022,-606]]},
- {id:'gatis',name:'No Vaiņodes šosejas līdz centram',about:'P135 taisne, aplis un cauri visam centram',via:[[1428,159],[508,195],[-288,74],[-257,-87],[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779]]},
+ {id:'gatis',name:'Pīppauze',about:'Skolas, Galvenā, Parka, Raiņa, Aizputes un Uzvaras iela, vidū Stacijas laukums',lanes:true,via:[[1167.39,-814.87],[1133.03,-761.6],[973.79,-479.12],[430.36,-454.88],[471.23,-474.04],[-238.5,-153.8],[-440.24,58.95],[-27.38,524.92],[453.61,751.52]],skip:12,length:4194,gates:[182,364,544,726,908,1068,1104,1140,1294,1432,1614,1796,1978,2158,2340,2522,2706,2776,2832,2894,2974,3032,3066,3172,3248,3430,3612,3792,3974,4102,4138],tyres:[[[451,-486.1],[460.2,-481.5],[465.4,-480],[467.8,-478.3],[466.1,-475.3],[464.4,-469.9]],[[450.8,-486],[449.6,-483.1],[446.6,-478.2]],[[436.7,-457.2],[440.9,-466.4]],[[436.6,-456.9],[453.9,-448.9]],[[454,-448.9],[455.6,-453.7],[457.4,-456.2],[459.3,-460.3]],[[425.3,-451.4],[423.8,-454.5],[423.7,-457.5],[424.1,-458.8]],[[457.5,-436],[459.4,-438.9],[464.6,-451],[471.6,-463],[475.7,-474.5]]]},
  {id:'barons',name:'Pilsētas caurbrauciens',about:'Visa Priekule, aplis un P135 taisne',via:[[979,-1160],[601,-1452],[402,-1169],[782,-869],[635,-606],[168,-779],[-184,-857],[-257,-87],[508,195],[1428,159]],length:4700},
  // The bosses of Vaiņode.
  {id:'ralfs',name:'Vaiņodes centra aplis',about:'Brīvības, Sporta un Raiņa iela',via:[[5502,663],[5925,420],[5723,239],[5495,576],[5502,663],[5925,420]],skip:0,length:1256,laps:3},
@@ -46,6 +49,10 @@ export const plans=[
  {id:'grants2',name:'Grants sprints 2',about:'Lauku ceļi uz rietumiem un ziemeļiem no pilsētas, viss pa granti',gravel:true,via:[[-2610.12,-354.33],[-1498.28,-2061.26],[-609.72,-3455.08],[-557.84,-3642.35]],skip:4,length:4618},
  {id:'dzirnavu',name:'Dzirnavu aplis',about:'Dambja, Dzirnavu un Vaiņodes iela',via:[[132.27,38.49],[118.59,-84.84],[237.67,159.79],[41.76,-51.64]],skip:22,length:926,gates:[92,186,278,370,490,620,658,700,844],laps:4},
  {id:'komandants',name:'Komandantstunda',about:'Liepājas, Kalēju, Ķieģeļu, Galvenā, Tirgoņu, Raiņa, Baznīcas, Pumpura un Vaiņodes iela',lanes:true,via:[[-903.47,-1634.13],[-273.08,-1161.89],[257.33,-887.4],[249.03,-747.12],[719.69,-160.23],[309.87,203.43],[78.53,612.44],[-27.38,524.92]],skip:136,length:4960,gates:[178,354,532,598,636,674,788,886,1062,1240,1426,1594,1772,1948,2126,2302,2358,2426,2468,2518,2576,2628,2706,2834,2880,3012,3116,3188,3366,3542,3720,3898,4074,4252,4410,4606,4782]},
+ // Gatis likes them long.
+ {id:'vainode',name:'Vaiņodes skrējiens',about:'No Priekules pa šoseju līdz Vaiņodes centram',via:[[-31.15,138.24],[508,195],[1428,159],[3876,316],[5232,824],[5502,663],[5723,239]],skip:0,length:6162},
+ {id:'serviss',name:'Servisa ceļš',about:'Baznīcas, Dambja, Vaiņodes, Aizputes un Liepājas iela',via:[[477.88,-229.73],[-174.72,-229.51],[40.42,152.36],[-191.9,106.15],[-190,-612],[-579.01,-1275.41]],skip:30,length:3474},
+ {id:'varti',name:'Cauri vārtiem',about:'Zem Zviedru vārtu arkas, tad Vaiņodes, Ozolu, Ceriņu, Uzvaras, Aizputes, Raiņa un Kalēju iela',lanes:true,via:[[-498.02,48.34],[-320.37,82.98],[187.35,421.59],[-162.86,294.95],[-221.63,-240.53],[-47.83,-710],[166.95,-1046.75],[-413.84,-1000.54],[-433.65,-1107.7]],skip:0,length:4454,gates:[94,164,218,344,522,700,774,878,1056,1144,1234,1334,1412,1526,1590,1678,1738,1860,1946,2124,2302,2480,2658,2724,2772,2836,3014,3052,3144,3192,3370,3548,3726,3806,3904,4042,4074,4260,4342,4418]},
  {id:'diena1',name:'Parka loks',about:'Parka un Brīvības iela',via:[[323,-527],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779]]},
  {id:'diena2',name:'Caur apli uz P135',about:'Aizputes iela, aplis un P135',via:[[-167,-1300],[-190,-612],[-257,-87],[508,195],[1022,180]]},
  {id:'nakts1',name:'Brīvības nakts sprints',about:'Brīvības iela no viena gala līdz otram',night:true,via:[[1549,-1099],[1111,-830],[782,-869],[402,-1169],[-167,-1681]]},
@@ -56,7 +63,8 @@ export const plans=[
  {id:'velta2',name:'Veltas loks',about:'Raiņa, Tirgoņu, Galvenā un Ķieģeļu iela',via:[[134.25,-601.75],[323,-527],[384,-698],[-57,-842],[-53.42,-741.29],[36.41,-626.16],[134.25,-601.75],[323,-527]],skip:0,length:1230,laps:3},
  {id:'dubults2',name:'Sprints līdz parkam',about:'Uzvaras, Liepu, Ozolu, Vaiņodes, Smilšu, Dārza, Raiņa, Rīta, Zāļu un Parka iela',gravel:true,via:[[127.64,654.45],[214.37,308.22],[1393.56,-151.94],[818.75,-679.88],[1198.82,-1604.29]],skip:8,length:4744},
  {id:'eriks2',name:'Plati un šauri',about:'Raiņa, Parka, Galvenā, Liepājas un Paplakas iela',gravel:true,via:[[-120.4,-700.46],[608.82,-563.66],[-275.51,-915.58],[-394.81,-674.69],[36.41,-626.16]],skip:64,length:2582,gates:[184,368,554,660,738,922,1106,1292,1476,1656,1770,1844,1926,2028,2102,2196,2230,2398,2468],laps:3},
- {id:'gatis2',name:'P135 taisne no apļa',about:'402 metri uz Vaiņodes pusi',via:[[508,195],[1349,156]],length:402},
+ {id:'gatis2',name:'Alus skrējiens',about:'Dzirnavu, Vaiņodes, Aizputes, Baznīcas, Raiņa, Galvenā un Liepājas iela',lanes:true,via:[[374.81,46.12],[29.49,131.66],[-212.36,-296.48],[417.53,-440.69],[136.86,-740.06],[-455.62,-898.75],[-475.62,-881.27]],skip:32,length:3358,gates:[176,354,438,508,574,706,884,1060,1234,1414,1590,1768,1952,2010,2120,2298,2384,2422,2474,2652,2828,3004,3182,3252,3316],tyres:[[[-19.2,144.4],[-14.6,139],[-13,137.8]],[[33.1,147.5],[36.5,155.5]]]},
+ {id:'gatis3',name:'No Vaiņodes šosejas līdz centram',about:'P135 taisne, aplis un cauri visam centram',via:[[1428,159],[508,195],[-288,74],[-257,-87],[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779]]},
  {id:'barons2',name:'Vaiņodes šoseja',about:'402 metri prom no pilsētas',via:[[1647,180],[2500,278]],length:402},
  {id:'ralfs2',name:'Lidlauka ceļš',about:'402 metri lidlauka virzienā',via:[[6098,1211],[7469,1053]],skip:40,length:402},
  {id:'skaidrite2',name:'Teātra ielas taisne',about:'402 metri uz ziemeļiem',via:[[5752,112],[5834,-848]],skip:40,length:402},
@@ -92,7 +100,7 @@ export const plans=[
 
 const key=p=>Math.round(p[0]*10)+','+Math.round(p[1]*10);
 const ROUGH=3; // how many times longer a gravel road counts, so that a race takes one only where its points ask for it
-const NARROW=4; // the same for a lane
+const NARROW=4; // the same for a lane, but not for the bits of street that join it (`on`): the way would run past them and turn back
 /** Junctions and bends of every paved street a race may use, with `gravel` the main gravel roads too, with 'all' every gravel road that is wide enough. */
 function graph(gravel,any,lanes=[]){
  const loose=r=>gravel==='all'?r.k!=='track':gravel&&r.k==='secondary';
@@ -108,8 +116,8 @@ function graph(gravel,any,lanes=[]){
    a.to.push([b,cost,w]);if(!r.one)b.to.push([a,cost,w]);
   }
  }
- for(const {p,w} of lanes)for(let i=1;i<p.length;i++){
-  const a=at(p[i-1]),b=at(p[i]),cost=NARROW*Math.hypot(a.p[0]-b.p[0],a.p[1]-b.p[1]);
+ for(const {p,w,on} of lanes)for(let i=1;i<p.length;i++){
+  const a=at(p[i-1]),b=at(p[i]),cost=(on?1:NARROW)*Math.hypot(a.p[0]-b.p[0],a.p[1]-b.p[1]);
   a.to.push([b,cost,w]);b.to.push([a,cost,w]);
  }
  return any?nodes:[...nodes.values()];
@@ -181,7 +189,7 @@ function lay(plan,list){
   });
  }
  const gates=at.map(i=>({...spot(i),radar:radars.some(r=>r.i===i)}));
- return {...(laps?{laps,lapAt:left=>Math.max(1,Math.min(laps,laps+1-Math.ceil(left/plan.length)))}:{}),id:plan.id,name:plan.name,about:plan.about,night:!!plan.night,p:track.slice(first,last+1).map(([x,z])=>[x,z]),length,gates,radars,start,track,first,last,heading,
+ return {...(plan.tyres?{walls:tyreWalls(plan.tyres)}:{}),...(laps?{laps,lapAt:left=>Math.max(1,Math.min(laps,laps+1-Math.ceil(left/plan.length)))}:{}),id:plan.id,name:plan.name,about:plan.about,night:!!plan.night,p:track.slice(first,last+1).map(([x,z])=>[x,z]),length,gates,radars,start,track,first,last,heading,
   /** `n` places in rows of two, the first on the right of the front row. */
   grid(n){
    const places=[];
@@ -189,7 +197,7 @@ function lay(plan,list){
     const i=first-row*4,[x,z,half]=track[i],dir=heading(i);
     for(const side of [1,-1]){
      if(places.length>=n)break;
-     const off=side*Math.min(half-1.05,1.75),X=x+Math.cos(dir)*off,Z=z+Math.sin(dir)*off;
+     const off=side*besideOf(half),X=x+Math.cos(dir)*off,Z=z+Math.sin(dir)*off;
      if([-1.12,0,1.12].some(d=>blocked(X+d*Math.sin(dir),Z-d*Math.cos(dir),.88,false,true,winter)))continue;
      places.push({x:X,z:Z,dir});
     }

@@ -49,7 +49,7 @@ test('What she says is so',()=>{
  assert.match(said('nauda'),/simt piecdesmit eiro/);assert.equal(T.REWARD,150);for(const e of T.events)assert.ok(e.prize>e.again&&(e.boss||e.lost>0),e.id);
  assert.match(said('uzlabot'),/četrsimt piecdesmit/);assert.equal(T.remap.price,450);assert.ok(Math.min(T.parts.turbo.price,T.parts.sprauslas.price)>450);
  assert.match(said('pirkt'),/trīs auto plači.*Pie Kvantas/);assert.equal(T.lots.length,3);assert.equal(shop(T.lots[0].id).short,'Pie Kvantas');assert.equal(T.lots[0].boss,'arvids');assert.ok(!career.lotOpen(T.lots[0]));
- for(const e of T.ladder)assert.equal(T.rounds(e).length,e.id==='ligo'?3:2); // twice, she says; E.Z has a third one since that was recorded
+ for(const e of T.ladder)assert.equal(T.rounds(e).length,['ligo','gatis'].includes(e.id)?3:2); // twice, she says; E.Z and Gatis have a third one since that was recorded
  assert.match(said('garazas'),/četriem auto.*tūkstoš/);assert.equal(career.state.boxes.length,4);assert.equal(T.ROOM.first,1000);
  assert.match(said('ziema'),/simt piecdesmit eiro dienā/);assert.equal(T.DRIFT.day,150);assert.ok(T.tyres.radzes.snow);
  const salt=T.career(),dry=T.career(),was=dry.car('golf3t').rusa;salt.corrode('golf3t',1000,true);dry.corrode('golf3t',1000,false);assert.ok(Math.abs((salt.car('golf3t').rusa-was)/(dry.car('golf3t').rusa-was)-3)<1e-6,'three times');

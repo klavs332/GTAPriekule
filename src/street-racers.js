@@ -21,7 +21,7 @@ const list=[
   road:'Brīvības iela',about:'402 metri uz Aizputes ielas pusi',via:[[402,-1169],[-158,-1680]],skip:144},
  {who:'edzus',name:'Edžus',whom:'Edžu',kind:'tt',color:'#d9a21b',tune:{ecu:12},miss:.21,bold:.5,plate:'EDŽUS',look:['jacket',22,0xc0ad40],
   road:'Galvenā iela',about:'402 metri uz Raiņa ielu',via:[[37,-824],[974,-479]],skip:84},
- {who:'haralds',name:'Haralds',whom:'Haraldu',kind:'s4',color:'#26477c',tune:{turbo:true,sprauslas:true,ecu:15},miss:.16,bold:.6,plate:'HARALDS',look:['jacket',27,0x27323a],
+ {who:'haralds',by:'gatis',track:'Drags 8',name:'Haralds',whom:'Haraldu',kind:'s4',color:'#26477c',tune:{turbo:true,sprauslas:true,ecu:15},miss:.16,bold:.6,plate:'HARALDS',look:['jacket',27,0x27323a],
   road:'Uzvaras iela',about:'402 metri uz Lietuvas pusi',via:[[-206,374],[403,886]],skip:134},
  {who:'niks',name:'Niks',whom:'Niku',kind:'m4',color:'#1d6a4a',tune:{},miss:.12,bold:.75,plate:'NIKS',look:['jacket',32,0x607590],
   road:'Aizputes iela',about:'402 metri uz pilsētu',via:[[-160,-2220],[-185,-803]],skip:294},

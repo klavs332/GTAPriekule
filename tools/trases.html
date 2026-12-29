@@ -96,7 +96,7 @@ function graph(){
   a.to.push([b,cost,...t]);if(!r.one)b.to.push([a,cost,...t])}
  // The lanes come last. As with a country gravel road nobody rolls on into one after the finish, and no duel goes there.
  for(const n of m.values())n.street=true;
- for(const r of GEO.lanes)for(let i=1;i<r.p.length;i++){const a=at(r.p[i-1]),b=at(r.p[i]),t=[NARROW*Math.hypot(a.p[0]-b.p[0],a.p[1]-b.p[1]),r.w,1,feel(r,i-1),1];a.to.push([b,...t]);b.to.push([a,...t])}
+ for(const r of GEO.lanes)for(let i=1;i<r.p.length;i++){const a=at(r.p[i-1]),b=at(r.p[i]),t=[(r.on?1:NARROW)*Math.hypot(a.p[0]-b.p[0],a.p[1]-b.p[1]),r.w,1,feel(r,i-1),1];a.to.push([b,...t]);b.to.push([a,...t])}
  return [...m.values()]}
 const nodes=graph();
 // Streets that lead somewhere: from the middle of the town there and back again.

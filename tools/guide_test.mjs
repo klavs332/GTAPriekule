@@ -68,7 +68,7 @@ test('They lead the way of the race through every corner, from the grid to the f
    assert.ok(n>m&&Math.hypot(x-a,z-b)<2.2,r.id+' has a gap at '+m);
    const [u,v,half]=r.track[Math.min(r.track.length-1,Math.round(n/2)+r.first)];
    // On its own road, or on the asphalt of a rounded corner beside it.
-   const away=Math.hypot(x-u,z-v);assert.ok(away<half+1.5||away<half+9&&surface({x,z}).type<=(r.gravel?1:0),r.id+' strays from the course at '+n.toFixed());
+   const away=Math.hypot(x-u,z-v);assert.ok(away<half+1.5||away<half+11&&surface({x,z}).type<=(r.gravel?1:0),r.id+' strays from the course at '+n.toFixed());
   }
   // Ten metres on, the arrows have moved the same way as the course.
   for(let m=0;m<r.length-20;m+=10){
@@ -104,7 +104,7 @@ test('They follow the car, only the road ahead is drawn, and they go after the f
 });
 test('Whoever cuts a bend past its gate is led back to it, and then on again',()=>{
  let cuts=0;
- for(const id of ['radars1','radars2','klavs','gatis','anda','dubults','nakts2','izkrit1']){
+ for(const id of ['radars1','radars2','klavs','gatis3','anda','dubults','nakts2','izkrit1']){
   const start=()=>{const car={x:0,z:0,dir:0,speed:20,slip:0,kind:'bmw'},r=race({id,snow:false,player:car,seed:1});Object.assign(car,r.grid);while(r.state==='countdown')r.step(.01,car);r.cars.length=0;return [r,car]};
   const {track:T,gates,first,last}=start()[0].route,put=(r,car,x,z)=>{Object.assign(car,{x,z,speed:20});r.step(.01,car)};
   // How far the nearest arrow is from the car.

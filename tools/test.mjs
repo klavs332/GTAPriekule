@@ -2691,7 +2691,7 @@ test('A race may go over gravel where its plan says so, and the opponents slow d
   assert.ok(r.length===1904&&share>.75&&share<.87,r.length+' '+share);
   assert.ok(Math.hypot(r.track[r.last][0]+1372,r.track[r.last][1]-1308)<3);
   r.track.forEach(([x,z],i)=>assert.ok(closest(x,z).d<1&&!blocked(x,z,1.2),'point '+i));
-  assert.equal(r.grid(3).length,3);assert.deepEqual(Object.values(routes).filter(q=>q.rough).map(q=>q.id).sort(),['dubults','dubults2','eriks2','garnizons','grants1','grants2','komandants','mineralu','radars4','zalu']);
+  assert.equal(r.grid(3).length,3);assert.deepEqual(Object.values(routes).filter(q=>q.rough).map(q=>q.id).sort(),['dubults','dubults2','eriks2','garnizons','gatis','gatis2','grants1','grants2','komandants','mineralu','radars4','varti','zalu']);
   const was=routes.dzirnavas,time=q=>{routes.dzirnavas=q;restoreObjects();const g=race({id:'dzirnavas',snow:false,seed:7,player:car}),p=far();let steps=0,grass=0;
     while(g.cars.some(c=>c.track.time===null)&&steps<20000){g.step(.01,p);if(++steps%20===0)grass+=g.cars.filter(c=>c.track.time===null&&surface(c.car).type===2).length}
     takeHits();assert.ok(!grass,'on the grass '+grass);return g.cars[0].track.time};
@@ -2724,7 +2724,7 @@ test('Opponents cut the rounded corners: their line stays on the asphalt, never 
     assert.ok(loose<3*(r.laps||1),id+' '+loose); // a gravel drive may touch the very edge at a point, once more in every lap
   }
   // The corner of Parka and Brīvības iela, once in each direction: metres from the junction to the line.
-  for(const id of ['diena1','gatis']){
+  for(const id of ['diena1','gatis3']){
     const l=racingLine(routes[id]);let d=Infinity;for(let i=0;i<l.x.length;i++)d=Math.min(d,Math.hypot(l.x[i]-401.8,l.z[i]+1168.9));
     assert.ok(d>8,id+' '+d);
   }
@@ -3016,7 +3016,7 @@ test('Turning tightly at walking pace is no drift, in any car',()=>{
 });
 test('Cutting in front of the other car loses a drag, a clean lane does not',()=>{
   for(const cut of [false,true]){
-    const r=race({id:'gatis2',snow:false,seed:3,player:far()}),p={...far(),...r.grid},{track,first,last,heading}=r.route;
+    const r=race({id:'barons2',snow:false,seed:3,player:far()}),p={...far(),...r.grid},{track,first,last,heading}=r.route;
     for(let i=0;i<300;i++)r.step(.01,p);
     for(let i=first;i<=last+4&&r.state!=='done';i++){const h=heading(i),side=cut&&i>first+8?-1.75:1.75;Object.assign(p,{x:track[i][0]+Math.cos(h)*side,z:track[i][1]+Math.sin(h)*side,dir:h,speed:28});for(let k=0;k<7;k++)r.step(.01,p)}
     assert.equal(r.state,'done');assert.equal(r.foul,cut?'lane':false);assert.equal(r.result.won,!cut);
@@ -3034,6 +3034,19 @@ test('A drag measures 0-100 km/h from the first movement, not from green, and on
   };
   const [t,top]=go(130);assert.ok(Math.abs(t-100/3.6/5)<.03&&top===130,t+' '+top);assert.deepEqual(go(95),[null,95]);
 });
+test('Lines of tyres stand beside the way of two sprints: no line runs into them, and whoever does is thrown back and slides on',()=>{
+  const gap=(w,x,z)=>Math.min(...w.map(s=>{const t=Math.max(0,Math.min(1,((x-s.x)*s.dx+(z-s.z)*s.dz)*s.inv));return Math.hypot(x-s.x-t*s.dx,z-s.z-t*s.dz)}));
+  assert.deepEqual(Object.values(routes).filter(r=>r.walls).map(r=>r.id),['gatis','gatis2']);
+  for(const id of ['gatis','gatis2']){
+    const r=routes[id],l=racingLine(r);assert.ok(r.walls.every(w=>w.tyres));
+    for(let i=r.first;i<=r.last;i++){assert.ok(gap(r.walls,r.track[i][0],r.track[i][1])>2.4,id+' '+i);assert.ok(gap(r.walls,l.x[i],l.z[i])>1.25,id+' line '+i)}
+    const g=race({id,snow:false,seed:3,player:far()}),w=r.walls[1],n=Math.hypot(w.dx,w.dz),u=w.dz/n,v=-w.dx/n;for(let i=0;i<310;i++)g.step(.01,far());
+    // Straight into the middle of the second piece, from one side and from the other.
+    for(const s of [1,-1]){const p={...far(),x:w.x+w.dx/2+u*s*2.6,z:w.z+w.dz/2+v*s*2.6,dir:Math.atan2(-u*s,v*s),speed:12,slip:0,turn:0};let hit=0;
+      for(let i=0;i<60;i++){p.x+=Math.sin(p.dir+p.slip)*p.speed*.01;p.z-=Math.cos(p.dir+p.slip)*p.speed*.01;hit=Math.max(hit,g.step(.01,p))}
+      assert.ok(hit>8&&gap(r.walls,p.x,p.z)>.9&&(p.x-w.x)*u*s+(p.z-w.z)*v*s>0,id+' '+s+' '+hit)}
+  }
+});
 test('Everyone leaves the grid straight ahead, nobody rolls back first',()=>{
   for(const {id} of races)for(const snow of [false,true]){
     const r=race({id,snow,seed:5,player:car,against:'t5'}),p=far();for(let i=0;i<305;i++)r.step(.01,p);
@@ -3046,7 +3059,7 @@ test('The lights of a drag: on the handbrake first, away after green, twice too 
   const t=tree(()=>.5);for(let i=0;i<500;i++)t.step(.01,false);assert.equal(t.light,'wait','nothing without the handbrake');
   let n=0;while(t.light!=='green'){t.step(.01,true);n++}assert.ok(Math.abs(n/100-LIGHTS.red-LIGHTS.luck/2-LIGHTS.amber)<.05);
   for(let i=0;i<25;i++)t.step(.01,true);assert.ok(!t.launched);t.step(.01,false);assert.ok(t.launched&&Math.abs(t.reaction-.26)<.02);
-  const r=race({id:'gatis2',snow:false,seed:3,player:far()}),p={...far(),...r.grid};
+  const r=race({id:'barons2',snow:false,seed:3,player:far()}),p={...far(),...r.grid};
   const early=()=>{for(let i=0;i<50;i++)r.step(.01,p,0,true);r.step(.01,p,0,false)};
   early();assert.ok(r.state==='countdown'&&r.lights.light==='wait'&&!r.foul&&r.armed);early();
   assert.deepEqual([r.state,r.foul,r.result.won,r.result.time],['done','start',false,null]);
@@ -3054,7 +3067,7 @@ test('The lights of a drag: on the handbrake first, away after green, twice too 
 });
 test('Changing up in the green is quickest, in the red or too soon it is slow',()=>{
   const run=(kind,at)=>{
-    const c={...far(),...routes.gatis2.grid(1)[0],kind,spec:specs[kind],steer:0,phys:null},R=routes.gatis2.length;let g=0,pace=1,t=0,gone=0;const {x,z,dir}=c;
+    const c={...far(),...routes.barons2.grid(1)[0],kind,spec:specs[kind],steer:0,phys:null},R=routes.barons2.length;let g=0,pace=1,t=0,gone=0;const {x,z,dir}=c;
     while(gone<R&&t<60){
       const e=c.engine,q=e&&e.gear===g&&!e.shift?zone(c.spec,g):null;
       if(q&&e.rpm>at(q)){pace=PACE[grade(c.spec,g,e.rpm)];g++}
@@ -3108,7 +3121,7 @@ test('In a drag the opponents miss the start and gears by chance, the better one
   assert.ok(mean(poor)>mean(clean)+.6,mean(clean).toFixed(2)+' '+mean(poor).toFixed(2));
   // Up the list everyone is surer of his hands and fights harder for a place.
   const list=ids=>ids.flatMap(id=>rivals(id));
-  for(const l of [list(['arvids2','velta2','gatis2','barons2']),list(['drags1','drags2','drags3','drags4','drags5'])])for(let i=1;i<l.length;i++)assert.ok(l[i].miss<l[i-1].miss&&l[i].bold>=l[i-1].bold,l[i].name);
+  for(const l of [list(['arvids2','velta2','barons2']),list(['drags1','drags2','drags3','drags4','drags5'])])for(let i=1;i<l.length;i++)assert.ok(l[i].miss<l[i-1].miss&&l[i].bold>=l[i-1].bold,l[i].name);
 });
 test('Nobody hides his engine: against a weak car the opponents keep most of what theirs really has',()=>{
   for(const {id} of races)for(const kind of ['golf3','bora']){

@@ -1218,6 +1218,8 @@ export function careerMode(host){
   get course(){return race?.drift?race.course:!race||race.drag||race.duel||!laid(race.route.leg?.(race.left).route||race.route,race.state==='countdown'?4:2)?null:raceCourse(race)}, // down the middle they would lead into the other lane of a drag
   /** The track of a contest with its walls. */
   get driftTrack(){return race?.drift?race.route:null},
+  /** The tyres beside the way of this race, or null. */
+  get walls(){return !race||race.drift?null:race.route.walls||null},
   others(){
    const list=(race?race.others():[]).concat(patrol.others()),own=race?.state==='run'?ghost.pose(race.time,car):null;
    return own?[...list,own]:list;

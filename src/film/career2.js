@@ -56,7 +56,7 @@ export const prieksnieks=staged({
 // The third place: the car under the cloth, before the second race with Gatis.
 let H10;const GO=[1.75,.6,Math.PI];
 export const parklajs=staged({
- id:'tresa-vieta',length:8.6,title:'Tagad ar Golfu',place:startOf('gatis'),clouds:3,lift:.08,star:['gatis'],
+ id:'tresa-vieta',length:8.6,title:'Tagad ar Golfu',place:startOf('gatis3'),clouds:3,lift:.08,star:['gatis'],
  veil:[[-1,0,0,.3],[8.2,8.56,99,100]],
  lines:[[.35,'puika','Getza Gatis!','s10e'],[4.05,'gatis','Nu, pasmejieties vēl. Tagad ar Golfu.','s10a']],where:{puika:-50},
  cues:[[0,'pulis1',.5],[1.5,'pulis2',.8],[3.05,'drebes',1],[3.3,'plauka',.5],[6.2,'starteris',.7]],

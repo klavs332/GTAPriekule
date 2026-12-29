@@ -87,7 +87,7 @@ test('The newcomers race in every mode, as well as those whose seats they take, 
   });
  }
  assert.equal(Object.keys(modes).length,10);for(const [who,l] of Object.entries(modes))assert.deepEqual([...l].sort(),['Apļi','Drags','Drifts','Duelis','Izkrišana','Radari','Sprints'],who);
- assert.ok(Math.max(...Object.values(seen))<=7,JSON.stringify(seen));
+ assert.ok(Math.max(...Object.values(seen))<=8,JSON.stringify(seen));
 });
 test('Whoever waits beside the road has his own car, whoever comes, and only the tyres follow the player',()=>{
  const list=events.filter(e=>e.type==='ielas');assert.ok(list.length>=6);
