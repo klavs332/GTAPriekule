@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.572',date:'29.12.2026.',title:'Ātruma līniju vietā aiz auto redzama gaisa plūsma',changes:[
+  ['Gaisa plūsma aiz auto',
+   'No 80 km/h aiz auto redz caurspīdīgu vēju, kas noplūst no jumta un sāniem',
+   'Jo lielāks ātrums, jo labāk to redz, un slīdē tas noliecas līdzi',
+   'Ātruma līniju gar ekrāna malām vairs nav']
+ ]},
  {version:'0.571',date:'29.12.2026.',title:'Paātrinoties paplašinās skats un skrien ātruma līnijas',changes:[
   ['Ātruma sajūta',
    'Kad spied gāzi un auto paātrinās, skats nedaudz paplašinās',
