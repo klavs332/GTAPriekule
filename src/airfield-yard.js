@@ -183,7 +183,7 @@ export function airfieldYard(scene){
  if(light||medium)return ()=>{};
  const y=roadHeight(),random=dice(1961),updates=[],half=runwayWidth/2;
  const many=(name,near,o)=>{const k=instances(scene,{name:'lidlauks '+name,near,...o});updates.push(k.update);return k};
- const tracks=['eduards2','klavs2'].map(trackOf);
+ const tracks=['eduards2','drifts5'].map(trackOf);
  const close=(a,b,d)=>a<d&&a>-d&&b<d&&b>-d&&Math.hypot(a,b)<d;
  /** Is this spot off the tarmac and well away from every drift track? */
  const free=(x,z,r)=>!onAirfield(x,z,r)&&!tracks.some(t=>t.track.some(([u,v])=>close(u-x,v-z,6.5+r)))&&!town.trees.some(([u,v])=>close(u-x,v-z,1.5+r));
