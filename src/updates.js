@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.571',date:'29.12.2026.',title:'Paātrinoties paplašinās skats un skrien ātruma līnijas',changes:[
+  ['Ātruma sajūta',
+   'Kad spied gāzi un auto paātrinās, skats nedaudz paplašinās',
+   'Gar ekrāna malām skrien plānas ātruma līnijas, jo spēcīgāks rāviens, jo vairāk',
+   'Ar slīdni “Kustības izplūdums” pie 0 % līnijas var izslēgt']
+ ]},
  {version:'0.570',date:'29.12.2026.',title:'Ultra+ optimizē koku atlasi, seguma aprēķinus un ēnu sadalījumu',changes:[
   ['Ultra+ grafika',
    'Braucot gar kokiem un mājām, spēle izlaiž liekus aprēķinus. Koku, ceļa seguma un ēnu detalizācija paliek tā pati']
