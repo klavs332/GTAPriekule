@@ -607,11 +607,11 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[],course=null,drift=null,life=null){
   // The town is behind the garage menu. Only advance the selected models.
   if(services.boxes.indoors){
-   perf.to('angārs');changing();
+   perf.to('angārs, auto maiņa');changing();
    if(spare?.ready?.())spare.ready=null;
-   if(posing())return studio.draw(shape);
+   if(posing()){perf.to('angārs, studija');return studio.draw(shape)}
    services.boxes.update(dt,car.x,car.z);
-   services.boxes.interior(renderer,shape,dt);return;
+   perf.to('angārs, zīmēšana');services.boxes.interior(renderer,shape,dt);return;
   }
   perf.to('kamera un auto');
   const fall=accident.progress===null?null:accident.step(dt);
@@ -637,8 +637,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
   if(dt>0&&Math.abs(speed)>1&&farther.frame(real,quality.spent))sight.goal=farther.value;
   if(dt>0&&Math.abs(speed)>1&&quality.frame(real)){
-   perf.event('izšķirtspēja',quality.value.toFixed(2));post.enable(effected&&effects(quality.value));resize();land.grass(quality.value);
+   perf.to('asuma maiņa');perf.event('izšķirtspēja',quality.value.toFixed(2));post.enable(effected&&effects(quality.value));resize();land.grass(quality.value);
    try{localStorage.setItem(sizeKey,quality.value.toFixed(2))}catch{}
+   perf.to('kamera un auto');
   }
   if(perf.parts)for(let i=0;i<updates.length;i++){perf.to(sources[i]??=madeBy.get(updates[i])||'world.js '+i);updates[i](x,z)}
   else for(const f of updates)f(x,z);
