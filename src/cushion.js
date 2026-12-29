@@ -6,7 +6,7 @@ import {edges} from './ligo.js';
 import {scrape} from './drift-tracks.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {H,clamp} from './height.js';
-const TYRES=.22,RUBBER=.8; // shares of the speed into the tyres: what comes back, and what the rubber takes along them
+export const TYRES=.22,RUBBER=.8; // shares of the speed into the tyres: what comes back, and what the rubber takes along them
 // Metres across a bank from its line, away from the track: where the bumper meets the slope, how far
 // up a car gets from the track and from behind, and where the slope behind begins.
 const FOOT=-1,UP=.45,CREST=.8,DOWN=1.15,BACK=3.6;

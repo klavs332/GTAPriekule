@@ -158,7 +158,7 @@ Baznīcas ielā var atsevišķi aplūkot [8. nama ieeju](https://www.google.com/
 
 [Salīdzinājumu pie Zviedru vārtiem](../Salidzini.html#vieta=7) vari atvērt pārlūkā. Kreisajā pusē ir iepriekš uzņemts spēles kadrs. Lai poga **Braukt no šejienes** atvērtu spēli, abiem HTML failiem jābūt vienā mapē.
 
-Zviedru vārtu arka spēlē ir 6 m plata un saplacināta (īstenībā pusapaļa, 3,9 m), lai tur blakus izbrauktu divi auto. Augstums ir tas pats. Ēkas ziemeļu stūris pie ceļa stāv savā vietā, viss uz dienvidiem no arkas kopā ar spārnu ir pabīdīts par 2,06 m. Platumu nosaka `WIDER` failā `src/zviedru-varti.js`: to lieto gan zīmējums (`src/landmarks.js`), gan sadursmes un kartes kontūra (`src/town.js`).
+Zviedru vārtu arka spēlē ir 6 m plata un saplacināta (īstenībā pusapaļa, 3,9 m), lai tur blakus izbrauktu divi auto. Augstums ir tas pats. Ēkas ziemeļu stūris pie ceļa stāv savā vietā, viss uz dienvidiem no arkas kopā ar spārnu ir pabīdīts par 2,06 m. Platumu nosaka `WIDER` failā `src/zviedru-varti.js`: to lieto gan zīmējums (`src/landmarks.js`), gan sadursmes un kartes kontūra (`src/town.js`). Sacīkste zem arkas var braukt, ja plānam `src/routes.js` ir `lanes:true` un punkts `under`: ceļš cauri ir `gateWay` tajā pašā failā.
 
 Google panorāmām vajag internetu. Atverot salīdzinājumu, pārlūks ielādē panorāmu no Google. Ja iegultais skats neielādējas, izmanto **Atvērt Google Maps**. Panorāmas uzņemšanas gads var atšķirties no spēles. [Google Maps saišu dokumentācija](https://developers.google.com/maps/documentation/urls/get-started) un [Street View izmantošanas vadlīnijas](https://about.google/brand-resource-center/products-and-services/geo-guidelines/#street-view).
 

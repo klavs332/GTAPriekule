@@ -649,7 +649,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const chassisOf=id=>id==='me'?auto.chassis:company.shape(id)?.chassis;
  const pipesOf=id=>(id==='me'?auto:company.shape(id))?.pipes;
  const sources=[];
- function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[],course=null,drift=null,life=null){
+ function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[],course=null,drift=null,life=null,walls=null){
   // The town is behind the garage menu. Only advance the selected models.
   if(services.boxes.indoors){
    perf.to('angārs, auto maiņa');changing();
@@ -691,7 +691,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   perf.to('kamera un auto');
   for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
   thin(x,z);pages?.update(x,z);
-  checkpoint(next);arrows.update(course,car);barriers(drift?.walls,car);crowd(drift,car);
+  checkpoint(next);arrows.update(course,car);barriers(drift?.walls||walls,car);crowd(drift,car);
   const f=Math.sin(dir),g=-Math.cos(dir),v=Math.abs(speed);
   const [frontAxle,rearAxle]=size?auto.axles:[-1.35,1.35];
   const air=fall?null:aloft(car),up=air?.y||0;

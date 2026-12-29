@@ -1,7 +1,7 @@
 import {race,drags,circuits} from './rivals.js';
 import {sharedTree} from './drag.js';
 import {signSVG} from './race-kinds.js';
-import {routes,gonkaRoute,iceRoute} from './routes.js';
+import {routes,gonkaRoute,iceRoute,besideOf} from './routes.js';
 import {contacts} from './group-contact.js';
 import {winter} from './season.js';
 import {blocked,car} from './town.js';
@@ -30,7 +30,7 @@ export const meetSpot={id:'kopa',kind:'kopa',event:{id:'kopa',type:'kopa',togeth
 export function gridOf(route){
  const out=[];
  for(let i=route.first;i>=2;i-=3)for(const side of [1,-1]){
-  const [x,z,half]=route.track[i],dir=route.heading(i),off=side*Math.min(half-1.05,1.75),X=x+Math.cos(dir)*off,Z=z+Math.sin(dir)*off;
+  const [x,z,half]=route.track[i],dir=route.heading(i),off=side*besideOf(half),X=x+Math.cos(dir)*off,Z=z+Math.sin(dir)*off;
   if([-1.12,0,1.12].some(d=>blocked(X+d*Math.sin(dir),Z-d*Math.cos(dir),.88,false,true,winter||route===iceRoute)))continue;
   out.push({x:X,z:Z,dir});
  }

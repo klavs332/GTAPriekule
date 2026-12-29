@@ -58,7 +58,7 @@ export const bosses={
   win:['Nu nē... Tu to auto pie Gata taisīji, ja? Man viņš noteikti ielika lēnāku programmu.','Labi, tu esi ātrs. Savu BMW neatdodu, bet Ziemeļu vārtos stāv tādi paši. Un uzmanies no Tomasa.'],
   lose:['Aizbrauc uztaisi auto un tad runāsim.','Es spogulī tevi redzēju. Vienu brīdi. Sākumā.']},
  gatis:{
-  intro:['Es tavu auto čipoju, es zinu visas tavas vājās vietas.','Tas alus bija labs. Ar tavām atslēgām garšos vēl labāk.',S4?'Drags ar S4 ir iesildīšanās. No Golfa gan jābaidās, to programmu es nevienam nerādu.':'1.9 TDI. Vairāk tev nekas nav jāzina.','Golfs beidzot ir salikts. Paliek pāri divas skrūves, bet iet zvērā.'],
+  intro:['Es tavu auto čipoju, es zinu visas tavas vājās vietas.','Tas alus bija labs. Ar tavām atslēgām garšos vēl labāk.','Trīs sprinti pēc kārtas, un visus braukšu ar Golfu. To programmu es nevienam nerādu.','Golfs beidzot ir salikts. Paliek pāri divas skrūves, bet iet zvērā.'],
   win:['Bļāviens! Mani apdzina ar manu pašu programmu!','Labi, ņem manu '+(S4?'S4':'Golfu')+'. '+(S4?'Turbīnu un sprauslas tikko ieliku, d':'D')+'ivas skrūves ir cimdu nodalījumā. Un uzmanies no Klāva.'],
   lose:['Nu līdz manam golfam vēl tālu.','Tu brauci? Es domāju, ka tu stāvi.','Atbrauc uz čipu, citādi šitas nav nopietni.']},
  dragi:{
