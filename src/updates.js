@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.574',date:'29.12.2026.',title:'Peļķu šļāciena skaņa noņemta',changes:[
+  ['Peļķes vairs neskan',
+   'Izbraucot cauri peļķei, šļāciens vairs nav dzirdams',
+   'Ūdens joprojām šļakstās un viļņojas kā līdz šim']
+ ]},
  {version:'0.573',date:'29.12.2026.',title:'Ceļš gar Brāļu kapiem ir grants',changes:[
   ['Grants ceļš gar Brāļu kapiem',
    'Ceļš gar Brāļu kapiem uz dienvidiem no Priekules tagad ir grants, nevis asfalts',
