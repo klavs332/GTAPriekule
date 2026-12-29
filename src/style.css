@@ -653,6 +653,10 @@ blockquote{margin:0 0 16px;padding:2px 0 2px 14px;border-left:3px solid var(--go
 #resultsOrder{margin:0;padding:0;list-style:none;font-size:17px;font-variant-numeric:tabular-nums}
 #resultsOrder li{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #ffffff14;color:#d0d0d2}
 #resultsOrder .me{color:#fff;font-weight:600}
+/* After a clear defeat: weaker opponents, see offerEasier() in career-mode.js. */
+#resultsEasier:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:14px 0;padding:12px 14px;border:1px solid #ffffff26;border-radius:4px;background:#ffffff0a}
+#easierSay{flex:1 1 200px;margin:0;font-size:15px;line-height:1.4;color:#dbdbdd}
+#easierGo{flex:1 0 auto;min-height:44px;padding:0 16px;justify-content:center;text-align:center;border:1px solid #ffffff40;font-weight:600}#easierGo[hidden]{display:none}
 .head{display:flex;justify-content:space-between;gap:12px;margin-bottom:16px}
 .head button:not(.gold){background:#ffffff0d;align-self:center}
 h1{font:italic 700 32px/1.05 Bahnschrift,"Segoe UI",sans-serif;text-transform:uppercase;margin:7px 0 0}
