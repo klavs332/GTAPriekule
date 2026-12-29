@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.583',date:'30.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.582',date:'29.12.2026.',title:'Turbo svilpe un blow-off visiem auto, kam uzliek turbīnu',changes:[
   ['Turbīnu tagad dzird',
    'BMW E36 328i, Audi 80, Žigulis, Twingo un Corvette C5 ar darbnīcas turbīnu svilpj, un, atlaižot gāzi vai pārslēdzot, nošņāc blow-off',
