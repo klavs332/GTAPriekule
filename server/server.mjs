@@ -17,7 +17,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 
 const KINDS=new Set(['zigulis','twingo','bmw','golf','bora','golf3','golf3t','gc8','gsx','c5','civic','xc60','e91','e46t','cls500','t5','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63']);
 // The Fabia is a public free-roam loan. KINDS also admits cars to races and leaderboards.
-const canDrive=(kind,c)=>KINDS.has(kind)||kind==='fabia'||kind==='vespa'&&c.scooter?.();
+const canDrive=(kind,c)=>KINDS.has(kind)||kind==='fabia'||kind==='vespa'&&c.scooter?.()||kind==='vespa70'&&c.racer?.();
 // The server ships without the game's car models or career saves. Validate
 // possible drivetrains here. The garage checks ownership and fitted 4Motion.
 const AWD=new Set(['gc8','gsx','s4','a4','audi80','tt','superb','g63']),RWD=new Set(['zigulis','c5','bmw','e91','e46t','cls500','e36','e39','e90','m4']);
@@ -229,14 +229,16 @@ const scooterRiders=new Set([
 ]);
 // Who may change the physics while he drives, see src/fizika.js. Only his own car in free driving, so nothing here depends on it.
 const tuners=new Set([developers[0]]);
-export function accounts(folder,badges=badged,riders=scooterRiders,physics=tuners){
+// The 70 cc Vespa is his alone. Whoever has the usual one keeps that.
+const racers=new Set([developers[0]]);
+export function accounts(folder,badges=badged,riders=scooterRiders,physics=tuners,fast=racers){
   const tickets=new Map();
   function takeRights(ticket){
     const t=tickets.get(ticket);if(!t)return {};
     tickets.delete(ticket);
     const valid=()=>{try{return !!load(t.key)?.tokens.includes(t.own)}catch{return false}};
     if(t.until<=Date.now()||!valid())return {};
-    return {badge:badges.get(t.key)||false,scooter:riders.has(t.key)?valid:null};
+    return {badge:badges.get(t.key)||false,scooter:riders.has(t.key)?valid:null,racer:fast.has(t.key)?valid:null};
   }
   const takeBadge=ticket=>takeRights(ticket).badge||false;
   const dir=folder&&path.join(folder,'konti');let count=0,line=Promise.resolve(),waiting=0;
@@ -291,9 +293,10 @@ export function accounts(folder,badges=badged,riders=scooterRiders,physics=tuner
       const a=key&&load(key),own=a&&digest(secret);
       if(!a||!a.tokens.some(t=>same(t,own)))return [401,{}];
       if(m.do==='vespa')return [200,{allowed:riders.has(key)}];
+      if(m.do==='vespa70')return [200,{allowed:fast.has(key)}];
       if(m.do==='fizika')return [200,{allowed:physics.has(key)}];
       if(m.do==='zime'){
-        if(!badges.has(key)&&!riders.has(key))return [200,{}];
+        if(!badges.has(key)&&!riders.has(key)&&!fast.has(key))return [200,{}];
         const ticket=randomBytes(24).toString('hex');
         tickets.set(ticket,{key,own,until:Date.now()+30000});
         return [200,{ticket}];
@@ -651,9 +654,9 @@ limit(still?2200:9000);
 if(!still)(${playPlates})(go,limit,'/${PLATES}');
 })()</script></html>`;
 
-export function createServer({game,data='',badges,riders=scooterRiders,physics,trustProxy=false,tick=66,meet=MEET,packedRadio=radio,move=null}){
+export function createServer({game,data='',badges,riders=scooterRiders,physics,fast,trustProxy=false,tick=66,meet=MEET,packedRadio=radio,move=null}){
   const page=load(game,data);tidy();
-  const leaders=leaderboards(data),live=presence(),konti=accounts(data,badges,riders,physics),posts=new Map(),felt=hitchSums(data),reports=new Map(),music=muzika(game,packedRadio);
+  const leaders=leaderboards(data),live=presence(),konti=accounts(data,badges,riders,physics,fast),posts=new Map(),felt=hitchSums(data),reports=new Map(),music=muzika(game,packedRadio);
   const rooms=new Map(),clients=new Set(),addresses=new Map(),started=performance.now();
   let nextId=1,said=[],spoken=new Map();
   // `races` there: gathering or on the way. A release waits for them, see quiet() in tools/serveris.mjs.
@@ -1038,7 +1041,7 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,t
       c.name=cleanName(m.name);c.look=cleanLook(m.look);
       if((m.snow===true)!==room.snow){send(c,{t:'hi',id:0,room:code,snow:room.snow,host:0,players:[]});return}
       const rights=konti.takeRights(m.ticket);
-      c.badge=rights.badge;c.scooter=rights.scooter;
+      c.badge=rights.badge;c.scooter=rights.scooter;c.racer=rights.racer;
       c.kind=canDrive(m.kind,c)?m.kind:'bmw';
       c.room=room;room.players.set(c.id,c);
       send(c,{t:'hi',id:c.id,room:code,title:room.title,open:room.open,...town&&{town:true},snow:room.snow,host:hostOf(room),players:[...room.players.values()].map(p=>[p.id,p.name,p.kind,p.look,...p.badge?[p.doing,p.badge]:p.doing?[p.doing]:[]])});
@@ -1169,7 +1172,7 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,t
     if(beat%5===0){spoken.clear();for(const c of clients)c.said=0}
     for(const c of clients){
       c.count=0;
-      if(now-c.heard>LIMIT.quiet||c.kind==='vespa'&&!c.scooter?.())c.socket.destroy();
+      if(now-c.heard>LIMIT.quiet||c.kind?.startsWith('vespa')&&!canDrive(c.kind,c))c.socket.destroy();
       else if(beat%5===0)write(c,frame(Buffer.alloc(0),9));
     }
     for(const [code,room] of rooms)if(!room.players.size&&now-room.empty>LIMIT.empty)rooms.delete(code);

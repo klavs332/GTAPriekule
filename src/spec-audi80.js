@@ -1,5 +1,6 @@
 import {golf} from './spec-golf.js';
 import {s4} from './spec-s4.js';
+import {kitBoost,kitSound} from './sound-turbina.js';
 
 // Audi 80 B4 saloon 2.3 E quattro: the five-cylinder petrol engine without a turbo, 133 PS, five-speed
 // manual and a Torsen centre differential. Read by src/dynamics.js and src/engine-sound.js like the
@@ -29,6 +30,7 @@ export const audi80={
  suspension:{roll:.0070,pitch:.0044,hz:1.65,damp:.40,delay:.080,frontRoll:.55},
  // Cd 0.30 on 1.99 square metres and the drag of the quattro underneath.
  aero:{area:.625,roll:.0120,soil:.053},
+ turbina:kitBoost(6500),
  // Fitted to recordings of Audi fives (Sport quattro, 80 Turbo), order by order. Two and a half firings a turn are the note.
  // What tells a five from anything else: its third overtone, order 7.5, stands only 5 to 10 dB under the note, and the uneven
  // cylinders limp below and above it, orders 2 and 3. A hoarse growl low down that opens into a hollow howl.
@@ -42,7 +44,8 @@ export const audi80={
   // Nothing to whistle and nothing to blow off.
   turbo:{...s4.sound.turbo,level:0,air:0},valve:{...s4.sound.valve,level:0},
   // Nothing between the filter and the valves: of all of them this one howls the most.
-  konuss:{cone:{level:.42,light:.07,top:6000,rise:1.05,gulp:[62,20],modes:[[185,1.7,1],[370,2.4,1.3],[750,2.8,.9],[1500,3,.35]],hiss:[2200,.5]}},
+  konuss:{cone:{level:.42,light:.07,top:6000,rise:1.05,gulp:[62,20],modes:[[185,1.7,1],[370,2.4,1.3],[750,2.8,.9],[1500,3,.35]],hiss:[2200,.5]},louder:{turbo:1.2,valve:1.25,release:1.5}},
+  turbina:kitSound({turbo:.28,valve:.48}),
   straight:{
    ...s4.sound.straight,
    level:.571,exhaust:1.06,even:.14,idleFuel:.15,dark:9000,body:1.1,drive:[1.64,2.39],rasp:.341,release:.45,

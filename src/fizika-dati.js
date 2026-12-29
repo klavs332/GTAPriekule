@@ -99,7 +99,7 @@ const label=(path,spec)=>{
  for(let n=k.length-1;n>1;n--){const area=words[k.slice(0,n).join('.')],word=helps[k.slice(n).join('.')]||helps[k[n]];if(area&&word)return area+': '+word.charAt(0).toLowerCase()+word.slice(1)+(/^\d$/.test(k.at(-1))&&!helps[k.slice(n).join('.')]?' '+(+k.at(-1)+1):'')}
  return path;
 };
-const covered=new Set(Object.values(params).map(p=>p.path)),skip=/^(id|drive|sound|haldex|kompresors)(\.|$)|^mass\.|^engine\.(cylinders|displacement|layout|fuel|torque\.\d+\.0|boost\.\d+\.0|spool\.\d+\.0)|^coupling\.(locked|kg|back|yaw|efficiency|torqueSteer)/;
+const covered=new Set(Object.values(params).map(p=>p.path)),skip=/^(id|drive|sound|haldex|kompresors|turbina)(\.|$)|^mass\.|^engine\.(cylinders|displacement|layout|fuel|torque\.\d+\.0|boost\.\d+\.0|spool\.\d+\.0)|^coupling\.(locked|kg|back|yaw|efficiency|torqueSteer)/;
 // Without these the car does not get going at all, so they stay nearer to what they are.
 const vital=/^engine\.(idle|limiter\.cut|launch|clutch|pullAway)|^gearbox\.(ratios|reverse|efficiency)|^wheel\.radius/;
 const scale=(name,path,v)=>{const near=vital.test(path),most=path==='gearbox.efficiency'?1:v*(near?1.6:3);const step=v?10**Math.floor(Math.log10(Math.abs(v))-1):.01;return {name,text:path,path,value:v,lo:v?+(v*(near?.6:.05)).toPrecision(2):0,hi:v?+most.toPrecision(3):1,step,digits:Math.max(0,-Math.floor(Math.log10(step)+1e-9))}};

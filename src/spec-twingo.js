@@ -1,5 +1,6 @@
 import {getz} from './spec-getz.js';
 import {audi80} from './spec-audi80.js';
+import {kitBoost,kitSound} from './sound-turbina.js';
 
 // Renault Twingo, first generation, 1.2 (C3G): 40 kW at 5300 and 90 Nm at 2800 rpm, five-speed manual, front drive.
 // Size, tracks and tyres are published. The ratios are a common set of the JB1 gearbox, not confirmed for this very car.
@@ -20,7 +21,9 @@ export const twingo={
  suspension:{roll:.0130,pitch:.0070,hz:1.5,damp:.30,delay:.105,frontRoll:.55},
  // Cd 0.35 on 1.95 square metres.
  aero:{area:.68,roll:.0130,soil:.055},
+ turbina:kitBoost(5900),
  // The same small four as in the Getz, a little lower and duller.
  sound:{...getz.sound,level:.53,dark:2350,formants:[[98,1.3,.95],[180,1.5,1.3],[360,1.8,1.15],[720,2.1,.75],[1380,2.6,.3]],
-  konuss:{cone:{...audi80.sound.konuss.cone,level:.24,modes:[[170,1.8,1],[340,2.4,1.2],[690,2.8,.9],[1400,3,.35]],hiss:[2100,.45]}}}
+  konuss:{cone:{...audi80.sound.konuss.cone,level:.24,modes:[[170,1.8,1],[340,2.4,1.2],[690,2.8,.9],[1400,3,.35]],hiss:[2100,.45]}},
+  turbina:kitSound({turbo:.20,valve:.36,hz:[1600,5800],vent:[2300,5300]})}
 };

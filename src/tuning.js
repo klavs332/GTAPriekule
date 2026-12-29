@@ -1,6 +1,6 @@
 import {clamp} from './height.js';
 import {curve} from './dynamics.js';
-import {piped} from './engine-sound.js';
+import {piped,blower} from './engine-sound.js';
 export {piped};
 // What the workshops do to a car. A tune is {turbo,sprauslas,ecu}: two parts that
 // are fitted or not, and the percentage of the last remap; the V8 takes {kompresors} instead of the
@@ -115,7 +115,7 @@ export function tuned(spec,t,empty=false){
 function make(spec,t,empty){
  const key=[spec.id,+!!t.sadale,t.diski||0,+!!t.turbo,+!!t.sprauslas,t.ecu||0,+empty,+!!t.pilnpiedzina,+!!t.blokets,+!!t.kompresors,+!!t.hibrids,+!!t.lielsprauslas,+!!t.konuss,+piped(t),t.stage2||0,t.riepas||'',+!!t.radzes,balance(t),characterOf(spec,t),...[...lighter,...rides,...brakeParts].map(p=>+!!t[p])].join();
  if(made.has(key))return made.get(key);
- const K=t.kompresors&&spec.kompresors,E=K?{...spec.engine,boost:K.boost,spool:K.spool,breathe:K.breathe,coast:K.coast}:spec.engine,all=gain(t,spec),turbo=turboGain(spec,t),kit=spec.id==='civic'&&turbo>0;
+ const K=t.kompresors&&spec.kompresors,E=K?{...spec.engine,boost:K.boost,spool:K.spool,breathe:K.breathe,coast:K.coast}:blower(t)&&spec.turbina&&!spec.engine.boost.some(p=>p[1])?{...spec.engine,boost:spec.turbina.boost.map(([n,v])=>[n,v*(t.hibrids?1.3:1)]),spool:spec.turbina.spool}:spec.engine,all=gain(t,spec),turbo=turboGain(spec,t),kit=spec.id==='civic'&&turbo>0;
  // A larger turbo has little to give before it is awake; the rest works everywhere.
  // The belt turns the supercharger from idle, but slowly at first.
  const wake=kit?[t.hibrids?2900:2100,2300]:t.hibrids?[1400,1000]:[1200,900];

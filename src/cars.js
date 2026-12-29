@@ -586,8 +586,8 @@ function*finishWhole(kind,remote,phone,color,number){
 export const makeCar=(kind,options)=>atOnce(carSteps(kind,options));
 /** The same car a small step at a time: a generator, see steps.js. */
 export function*carSteps(kind='bmw',options={}){
- if(kind==='vespa'){
-  const car=yield*buildVespa(!!options.remote||light);
+ if(kind==='vespa'||kind==='vespa70'){
+  const car=yield*buildVespa(!!options.remote||light,kind==='vespa70');
   return {...car,rust:{value:0},neon(){},dispose(){disposeCar(car.group)}};
  }
  const car=yield*assemble(kind,options),rust=car.rust={value:options.rust||0};
