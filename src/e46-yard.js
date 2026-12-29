@@ -178,5 +178,7 @@ export function yardE46(scene,prepare=()=>()=>true){
   if(there||Math.hypot(middle.x-x,middle.z-z)>=NEAR+AHEAD)return;
   built=work.work(Infinity);enter();
  };
+ /** Builds them before anybody is near, some milliseconds at each step. Returns the group, so that its shaders can be made as well. */
+ update.early=function*(){while(!built){built=work.work(8);yield}return yard};
  return update;
 }

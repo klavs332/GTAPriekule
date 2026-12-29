@@ -27,6 +27,13 @@ test('With the cheapest graphics of a phone the cars in the yard have only shade
  // The paint stays that of each car.
  assert.equal(new Set(list.filter(o=>o.material.name==='paint').map(o=>o.material.color.getHexString())).size,3);
 });
+test('A computer builds them on its start page, a part at a time and out of sight',async()=>{
+ const {Scene,yardE46}=await yard('viegls'),scene=new Scene(),update=yardE46(scene),steps=update.early();let step,count=0;
+ while(!(step=steps.next()).done)count++;
+ assert.ok(count>3,'steps '+count);assert.equal(step.value.children[0].children.length,3);assert.equal(step.value.parent,null);
+ update(0,9999);assert.equal(scene.getObjectByName('BMW E46 pagalmā'),undefined);
+ update(46,-367);assert.equal(scene.getObjectByName('BMW E46 pagalmā').visible,true);
+});
 test('One level up they keep the lamps of their model',async()=>{
  const {poor,light,list}=await yard('viegls');assert.ok(light&&!poor);
  assert.ok(list.some(o=>/e46-tail/.test(o.material.customProgramCacheKey())));

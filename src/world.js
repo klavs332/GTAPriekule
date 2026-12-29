@@ -928,6 +928,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   * makes them after the town while the start page is open, one car after the other. Whatever is left then comes in errands().
   */
  let meeting=null;
+ async function learn(group,fresh,enough,pause){
+  while(!enough()&&!fresh.every(p=>p.isReady()))await pause(true);
+  if(!enough()){for(const p of fresh)p.getUniforms();for(const _ of meet(group,false)){await pause();if(enough())break}}
+ }
  async function strangers(enough,step){
   const list=outfits.filter(({kind})=>!navigator.connection?.saveData||available(kind)),{programs}=renderer.info;
   for(const [i,outfit] of list.entries()){
@@ -940,9 +944,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    const work=gradual(stranger(outfit));while(!work.work(enough()?Infinity:8))await pause();
    const auto=work.made,old=new Set(programs);prepare.compile(auto.group);prepare.keep();known.add(outfit);
    const fresh=programs.filter(p=>!old.has(p));
-   while(!enough()&&!fresh.every(p=>p.isReady()))await pause(true);
-   if(!enough()){for(const p of fresh)p.getUniforms();for(const _ of meet(auto.group,false)){await pause();if(enough())break}}
-   auto.dispose();
+   await learn(auto.group,fresh,enough,pause);auto.dispose();
   }
  }
  /**
@@ -978,6 +980,11 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(!blind&&!touch&&!xbox&&!enough())meeting=(async()=>{
    // The lamps of the hangar differ from those of the town, so his first look into it took over forty new shaders at once.
    for(const _ of services.boxes.early([...new Set([car.kind,'golf','bmw'])].map(kind=>({kind})))){if(enough())return;await step(1)}
+   // With light graphics the cars of others have none of the shaders of the three in the yard of Baznīcas iela 16: sixteen at once for whoever drives past.
+   if(light){
+    const cars=saloons.early(),{programs}=renderer.info;let yard;while(!yard){if(enough())return;yard=cars.next().value;await step(1)}
+    const old=new Set(programs);prepare.compile(yard);prepare.keep();await learn(yard,programs.filter(p=>!old.has(p)),enough,wait=>step(1,wait));
+   }
    await strangers(enough,(part,wait)=>step(1,wait));
   })().catch(e=>console.warn(e));
  }
