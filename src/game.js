@@ -2,7 +2,7 @@ import './unpack.js';
 import {localityAt} from './extent.js';
 import {loadCar,available} from './car-assets.js';
 import {PACKED_ICE} from './gramzda-ice.js';
-import {SPARED} from './engine-word.js';
+import {SPARED,BURNS} from './engine-word.js';
 import {town,car,lineUp,places,drive,surface,wheelGround,ICE,onPond,blocked,carBlocked,spawn,closest,addresses,addressStart,wrap} from './town.js';
 import {plunge,sink,sinking,TOW} from './sink.js';
 import {atVecpils} from './vecpils.js';
@@ -639,7 +639,8 @@ async function run(){
    if(pad.active||keys.forward||keys.back||keys.left||keys.right)rig.rest();
    const spec=specs[car.kind]||null,drag=mode.drag&&!!spec;if(drag&&mode.held)shift=0; // first the lights
    const manual=(box.manual||drag)&&!!spec;
-   const input=rig.drive(car.speed,manual,rig.on?keys:pad.drive(keys,car.speed,manual));
+   const burns=(car.spec||spec)?.drive==='rear'; // both pedals at a stand spin the rear wheels, see BURN in dynamics.js
+   const input=rig.drive(car.speed,manual,rig.on?keys:pad.drive(keys,car.speed,manual,burns),burns);
    const {gear,refused}=(drag?dragBox:box).want(car,spec,shift,rig.lever);
    if(mode.rolling)box.follow(car.phys,(car.engine?.gear??0)+1);
    shift=0;if(refused&&!mode.rolling)notify('Šim ātrumam pārnesums neder',1200);
@@ -1142,7 +1143,7 @@ async function run(){
  // Playing together. The address of the page doubles as the invitation.
  let invited=roomCode(new URLSearchParams(location.search).get('istaba'));
  const net=network({badge:konts.badge,
-   state:()=>[car.x,car.z,wrap(car.dir),paused?0:car.speed,car.steer,car.slip,(car.braking?1:0)|(car.locked?2:0)|(mode.popping?4:0)|(car.spared?SPARED:0)|(car.kind==='vespa70'&&car.body?.nose>.1?64:0)|mode.engineWord(paused)],
+   state:()=>[car.x,car.z,wrap(car.dir),paused?0:car.speed,car.steer,car.slip,(car.braking?1:0)|(car.locked?2:0)|(mode.popping?4:0)|(car.spared?SPARED:0)|(car.burns&&!paused?BURNS:0)|(car.kind==='vespa70'&&car.body?.nose>.1?64:0)|mode.engineWord(paused)],
    onNotice:s=>tell(s),
    onSeason:(snow,room)=>reload(snow,room),onAlone:()=>wander(),onRace:m=>meets.hear(m),onLost:own=>meets.lost(own),
    onErrand:(name,i,time)=>missions[i]&&tell(name+' '+missions[i].news+' · '+clock(time),4200),
@@ -1498,7 +1499,7 @@ async function run(){
      let struck=0;
      if(mode.parked||story.rolling||gone);
      else if(sinking(car))gone=sink(car,t);
-     else struck=lab.drive(()=>drive(t,mode.rolling&&!story.held?mode.rolling:mode.held||story.held?mode.drag?{...braked,rev:travel(input.forward)}:mode.revs&&!story.held?{...braked,forward:input.forward}:braked:input));
+     else struck=lab.drive(()=>drive(t,mode.rolling&&!story.held?mode.rolling:mode.held||story.held?mode.drag?{...braked,rev:travel(input.forward)}:mode.revs&&!story.held?{...braked,grid:true,forward:input.forward}:braked:input));
      if(!mode.parked&&!story.rolling&&plunge(car)){
        const hard=Math.min(1,.35+car.sink.speed/22);
        towed=mode.life.tow(TOW);sound.splash(hard);if(!calm)pad.rumble(hard);endSlide(false);

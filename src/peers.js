@@ -245,7 +245,7 @@ export function peers(scene,prepare=()=>()=>true){
     p.roll+=(clamp(-side*.008,-.08,.08)-p.roll)*k;p.pitch+=(clamp(push*.0045,-.045,.03)-p.pitch)*k;
     p.v=o.speed;p.dir=dir;p.auto.lean(p.roll,p.pitch+(p.fly.air?.lean||0),p.fly.air?.sag||0,p.nose=(p.nose||0)+((o.kind==='vespa70'&&o.tune?.konuss?ON_ONE_WHEEL:0)-(p.nose||0))*k);
    }
-   p.auto.update(dt,o.speed,o.steer,o.braking,false,o.hand?-o.speed:0,lampGlass());
+   p.auto.update(dt,o.speed,o.steer,o.braking,false,o.burns?o.spin:o.hand?-o.speed:0,lampGlass());
    if(p.tag?.visible){
     const top=y+up+(dimensions[o.kind]?.height??1.7),depth=-((x-camera.position.x)*view[8]+(top-camera.position.y)*view[9]+(z-camera.position.z)*view[10]);
     const {size,seen}=plateAt(away),high=HIGH*PLATE.dot*size*dot*Math.max(depth,3);

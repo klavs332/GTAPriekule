@@ -504,8 +504,8 @@ function*finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,s
   for(const wheel of wheels){
    wheel.pivot.visible=!cockpitMode;
    if(wheel.front)wheel.pivot.rotation.y=-steering;
-   // Opposite signs mean the handbrake is holding the rear wheels.
-   const turned=wheelspin*speed<0?!wheel.front:wheel.front===(spec.drive==='front');
+   // Opposite signs mean the handbrake is holding the rear wheels, unless they turn faster than the car goes: a burnout that rolls back.
+   const turned=wheelspin*speed<0&&Math.abs(wheelspin)<=Math.abs(speed)+.01?!wheel.front:wheel.front===(spec.drive==='front');
    const v=speed+(turned?wheelspin:otherSpin);
    if(wheel.front)ahead=v;else behind=v;
    wheel.rolling.rotation.x=(wheel.rolling.rotation.x-v*dt/spec.radius)%(pi*2);
