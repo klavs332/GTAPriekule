@@ -232,6 +232,7 @@ function*carModel(id,lod=0){
     const dest=unit([sign(P[0]),-dy,0]);
     return unit(lerp(N,mul(dest,dot(dest,N)>0?1:-1),sm((a-.888)/.111)));
   });
+  yield;
   for(let s of signs){
    grid(T?b?'liner':'bumper':'paint',3,29,(u,t)=>{
     let y=mix(b?rb:fb,capH(b,1)-.002,t),p=end(b,s,y);
@@ -258,9 +259,9 @@ function*carModel(id,lod=0){
   if(T){
    const cutoff=Z.findIndex(z=>z>zf+.089);
    for(let [typ,base,len] of [['bumper',0,cutoff],['paint',cutoff,n-cutoff]]){
-    grid(typ,len,lite?25:38,(q,t)=>span((base+q*len)/n,t),(q,t,p,N)=>sideN((base+q*len)/n,t,p,N))
+    grid(typ,len,lite?25:38,(q,t)=>span((base+q*len)/n,t),(q,t,p,N)=>sideN((base+q*len)/n,t,p,N));yield
    }
-  }else grid('paint',n,lite?28:47,span,sideN);
+  }else{grid('paint',n,lite?28:47,span,sideN);yield}
   if(!T){
    // Folded lower sill with a shadow under the sill doors.
    grid('paint',34,4,(u,t)=>{
@@ -273,6 +274,7 @@ function*carModel(id,lod=0){
    line('seam',15,t=>side(s,limit,mix(sill(limit),belt(limit),t),.001),.0025)
   }
   grid('dark',n,1,(q,t)=>{let P=span(q,0);return lerp(P,[s*.62,P[1]-.015,P[2]],t)});
+  yield;
   for(let a of ax)if(a<zr){
    const f=(t,r,d)=>{
     let ang=t*PI,z=a-r*cos(ang),y=radi+r*sin(ang);
@@ -288,10 +290,12 @@ function*carModel(id,lod=0){
     let gap=radi-sill(z);
     box('black',[s*.748,radi-gap*.48,z],[.192,gap+.005,.011]);
    }
+   yield;
    grid('paint',40,4,(t,k)=>f(t,rch+(T?.021:.033)*k,.0008+.0026*sin(PI*k)));
    grid('paint',40,2,(t,k)=>f(t,rch-.004*k,.001-.008*k));
    grid('rubber',32,1,(t,k)=>{let p=f(t,rch-.012,0);return lerp(p,[s*.59,p[1],p[2]],k)});
    for(let p of signs)grid('black',2,1,(q,k)=>{let z=a+p*(rch+.004);return side(s,z,mix(sill(z),radi+.022,q),.003-k*.28)});
+   yield;
   }
   let a=ax[0]+rch+.018,b=T?zr-.022:ax[1]-rch-.018;
   line('black',26,t=>side(s,mix(a,b,t),sk+.037,.002),.006);
@@ -367,6 +371,7 @@ function*carModel(id,lod=0){
    const lead=creaseNormal(b,2*u-1);
    return unit(lerp(blended,mul(lead,dot(blended,lead)>0?1:-1),sm(1-v*12)*(1-sm((a-.88)/.12))))
   });
+  yield;
   for(let s of signs){
    let p=b?(.565/rw(.935)):V?.819/fw(.98):M?.798/fw(.817):.676;
    line('seam',32,t=>bonnet(t,s*(mix(p,b?.844:T?.896:.948,t)+(b?.013:T?.01:M?-.032:-.021)*sin(t*PI)),.0016,b),T?.0018:.0025);
@@ -414,9 +419,9 @@ function*carModel(id,lod=0){
    }
   }else for(let k=1;k<11;k++)line('defrost',16,t=>uv(k/12,(2*t-1)*.964,.002),.001,3)
  }
- glassPanel(A,wtop,T?.926:.944,T?.925:.914);
- topStrip(wtop,rTop,'paint',-1,1,34,32);
- if(M){glassPanel(rTop,rBase,.893,.874);topStrip(rBase,B,'paint',-1,1,26,6)}
+ yield;glassPanel(A,wtop,T?.926:.944,T?.925:.914);
+ yield;topStrip(wtop,rTop,'paint',-1,1,34,32);yield;
+ if(M){glassPanel(rTop,rBase,.893,.874);yield;topStrip(rBase,B,'paint',-1,1,26,6);yield}
  const profileP=(s,z,t,d=0)=>{
   let p=side(s,z,belt(z)),q=roof(z,s),k=M?0:sm((z-zr+.368)/.368);
   let h=mix(p[1],q[1],t), x=mix(abs(p[0]),abs(q[0]),t)+min((q[1]-p[1])*.13,T?.012:M?.026:.018)*sin(PI*t);
@@ -451,6 +456,7 @@ function*carModel(id,lod=0){
   for(let j=0;j<n;j++){
    let point=(u,v,d=0)=>glassAt(mix(paneZ(j,v),paneZ(j+1,v),u),v,d);
    grid(j===0?'wind':'tinted',19,14,point);
+   yield;
    for(let k of [0,1]){
     let margin=(u,t)=>{
      let z=mix(paneZ(j,k),paneZ(j+1,k),u);
@@ -836,7 +842,7 @@ function*volvoTrim({front,rear,rw,box,ball,tube,grid,poly,plate,write,beam}){
   for(const s of [-1,1]){
     const f=pair(s,F);
     band('black',f,grille,.004,false,.001,3,6);
-    strip('rubber',f,outline(grille),.022,.007,3);
+    yield;strip('rubber',f,outline(grille),.022,.007,3);yield;
     const bottom=grille.map(([x,y])=>[x,y]);
     strip('chrome',f,bottom,.016,.009,3);
     strip('reflector',f,bottom.slice(0,8).map(([x,y])=>[x,y-.003]),.005,.011,4);
@@ -845,12 +851,13 @@ function*volvoTrim({front,rear,rw,box,ball,tube,grid,poly,plate,write,beam}){
       span('#1d2329',f,[x,lo],[x,hi],.012,.006,5);
       span('#343a40',f,[x+.005,lo],[x+.005,hi],.003,.007,5);
     }
+    yield;
     for(const [y,end] of bars){
       const line=[[0,y],[end*.52,y-.001],[end,y-.0055]];
       strip('#191f26',f,line,.022,.008,5);
       strip('#05080b',f,line.map(([x,y])=>[x,y-.006]),.010,.01,5);
       grid('chrome',11,3,(u,v)=>f(u*end,y-.006*u*u+.011*(v-.5),.011+.003*Math.sin(PI*v)));
-      strip('reflector',f,line.map(([x,y])=>[x,y+.001]),.004,.0145,5);
+      strip('reflector',f,line.map(([x,y])=>[x,y+.001]),.004,.0145,5);yield;
     }
    yield;
   }
@@ -1278,6 +1285,7 @@ function*clsTrim({front,rear,box,ball,tube,grid,poly,plate,write,beam}){
     grid('rubber',2,14,(u,v)=>grille(s*(.971+.03*u),v,.008+sin(PI*u)*.007));
     grid('#334453',1,14,(u,v)=>grille(s*(.972+.005*u),v,.0165));
     grid('rubber',1,14,(u,v)=>grille(s,v,-.003+u*.013));
+    yield;
   }
   for(const t of [0,.954])grid('rubber',24,2,(u,v)=>grille(2*u-1,t+.046*v,.009+sin(v*PI)*.004));
   for(const t of [.142,.366,.59,.814]){
@@ -1288,7 +1296,7 @@ function*clsTrim({front,rear,box,ball,tube,grid,poly,plate,write,beam}){
     blade('#263441',[[-.044,.001],[-.029,.014],[-.022,.0185]]);
     blade('chrome',[[-.022,.0185],[-.015,.0215],[.003,.022]]);
     blade('reflector',[[.003,.022],[.024,.021]]);
-    blade('silver',[[.024,.021],[.05,.0185]]);
+    yield;blade('silver',[[.024,.021],[.05,.0185]]);
     blade('#8ca3b8',[[.05,.0185],[.077,.014]]);
     blade('#506175',[[.077,.014],[.098,.009],[.117,.001]]);
    yield;
@@ -2664,6 +2672,7 @@ function*group(id,lod){
    ptr[idx]=offset;return offset
   }
   for(let i=0;i<b.idx.length;i+=3){
+   if(i%2400===2397)yield;
    const ia=b.idx[i],ib=b.idx[i+1],ic=b.idx[i+2];
    const v=k=>src.slice(k*3,k*3+3),a=v(ia),ab=sub(v(ib),a),ac=sub(v(ic),a);
    if(hypot(...cross(ab,ac))<1e-10)continue;

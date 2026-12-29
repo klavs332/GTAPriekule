@@ -75,7 +75,7 @@ export function lampBorder(side,lod=0){
 
 // Loft the cover, its recessed tray and the separate turn signal reflector
 // into the existing material batches. The fog lamps and side repeaters stay.
-function fitLenses(chassis,lod){
+function*fitLenses(chassis,lod){
  const all={clear:[],black:[],blinker:[],alloy:[],lamp:[]};
  for(const s of [-1,1]){
   const {face,corner,v}=lampBorder(s,lod);
@@ -125,7 +125,8 @@ function fitLenses(chassis,lod){
     }
     all[role].push(g);
    };
-   build('clear',lod?[[1,-1],[.84,-2]]:[[1,-1],[.96,-2],[.84,-2],[.62,-2]],-2);
+   yield;build('clear',lod?[[1,-1],[.84,-2]]:[[1,-1],[.96,-2],[.84,-2],[.62,-2]],-2);
+   yield;
    if(tip)build('blinker',[[1,2],[.8,6],[.51,13]],10);
    else build('black',[[1.025,2],[.99,5],[.95,21],[.93,84]],89);
   }
@@ -211,10 +212,10 @@ function optics(m,role,lights,code){
  };
 }
 
-export function bmwLamps({chassis,cabin,lights,mats,lod,touring=false}){
+export function*bmwLamps({chassis,cabin,lights,mats,lod,touring=false}){
  const {lamp,tail,blinker,clear,glass}=mats;
  clear.opacity=.17;
- fitLenses(chassis,lod);
+ yield*fitLenses(chassis,lod);yield;
  chassis.add(new T.Mesh(inserts(lod),lamp));
  // The touring carries its third brake lamp above the tailgate glass.
  if(!touring){

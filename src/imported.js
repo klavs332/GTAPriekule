@@ -66,7 +66,7 @@ function*shape(d,p,lod){
    // The two LODs share packed normals in the source file. Do not write
    // through to the source buffer when fitting a new panel.
    yield;if(p.role==='paint')g.setAttribute('normal',g.attributes.normal.clone());
-   shapeFront(p.role,g);yield;
+   yield*shapeFront(p.role,g);yield;
    if(p.role==='paint'){shapeFender(g,lod);yield}
    g=fitGrille(g,p.role,lod);yield;
   }
@@ -201,7 +201,7 @@ export function*importedBody(kind,{spec,group,chassis,cabin,lights,lod,noSnow,tu
    p.receiveShadow=true;chassis.add(p);return p;
   });
   yield;bmwDetails({chassis,plates,lod,noSnow,finish,longer});yield;
-  bmwLamps({chassis,cabin,lights,mats,lod,touring:longer>0});
+  yield*bmwLamps({chassis,cabin,lights,mats,lod,touring:longer>0});
  }
  return {mats,wheels,model:d,street};
 }
