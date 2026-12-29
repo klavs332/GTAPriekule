@@ -119,7 +119,7 @@ const events=[
  {id:'anda',route:'anda',rivals:['anda']},
  {id:'dubults',route:'dubults',rivals:['tomass']},
  {id:'eriks',route:'eriks',rivals:['eriks']},
- {id:'klavs',route:'klavs',rivals:['klavs']},
+ {id:'klavs',rivals:['klavs'],drift:true},
  {id:'gatis',route:'gatis',rivals:['gatis']},
  {id:'barons',route:'barons',rivals:['barons']},
  ...['ralfs','skaidrite','komandieris'].map(id=>({id,route:id,rivals:[id]})),
@@ -142,7 +142,11 @@ const events=[
  {id:'nakts3',route:'nakts3',rivals:['leisis','liepajnieks','vainodnieks'],night:true},
  {id:'vainode',route:'vainode',rivals:['vilnis','rihards','darjus']},
  {id:'serviss',route:'serviss',rivals:['karlis','rolands','marks']},
- {id:'varti',route:'varti',rivals:['sintija','vilnis','rihards']}
+ {id:'varti',route:'varti',rivals:['sintija','vilnis','rihards']},
+ {id:'baznicas',route:'baznicas',rivals:['karlis','marks','rihards']},
+ {id:'valnu',route:'valnu',rivals:['rolands','vilnis','darjus']},
+ {id:'paplaka',route:'paplaka',rivals:['karlis','rolands','sintija']},
+ {id:'kingu',route:'kingu',rivals:['marks','sintija','darjus']}
 ];
 // The second race against a boss. `drag` is a sprint on a straight road, where each keeps to
 // his lane; its figures in balance.js are under the name with a 2. `drift` is in drift.js.
@@ -153,7 +157,8 @@ const seconds=[
  {id:'anda2',rivals:['anda'],duel:true},
  {id:'dubults2',route:'dubults2',rivals:['tomass']},
  {id:'eriks2',route:'eriks2',rivals:['eriks']},
- {id:'klavs2',rivals:['klavs'],drift:true},
+ {id:'klavs2',route:'klavs2',rivals:['klavs']},
+ {id:'klavs3',route:'klavs3',rivals:['klavs']},
  {id:'gatis2',route:'gatis2',rivals:['gatis']},
  {id:'gatis3',route:'gatis3',rivals:['gatis']},
  {id:'barons2',route:'barons2',rivals:['barons'],drag:true},
@@ -178,7 +183,8 @@ const sliders=[
  {id:'drifts2',rivals:['madara'],drift:true,night:true},
  {id:'drifts3',rivals:['rolands'],drift:true},
  {id:'drifts4',rivals:['justs'],drift:true,night:true},
- {id:'drifts5',rivals:['marks','sintija','donats'],drift:true}
+ {id:'drifts5',rivals:['marks','sintija','donats'],drift:true},
+ {id:'drifts6',rivals:['marks'],drift:true}
 ];
 /** And the radars, where the sum of the speeds counts. */
 const trapped=[{id:'radars1',route:'radars1',rivals:['ilze','ivo','zane']},{id:'radars2',route:'radars2',rivals:['ilze','ivo','zane']},{id:'radars3',route:'radars3',rivals:['ilze','ivo','zane']},{id:'radars4',route:'radars4',rivals:['ilze','ivo','zane']}];

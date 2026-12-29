@@ -44,7 +44,7 @@ export const nearness=gap=>1+3*Math.max(0,1-gap/5)**2;
 export const SHARE={eduards:[1.2,.8,250],klavs:[2,1,450],
  // The strangers of the ordinary contests, easy at first.
  janka:[.8,.6,250],madara:[1.1,.75,300],rolands:[1.3,.85,400],justs:[1.5,.9,250],marks:[1.4,.8,500],sintija:[1.6,.9,600],donats:[1.8,1,700]};
-const TRACK={eduards:'likloci',klavs:'abi',
+const TRACK={eduards:'likloci',klavs:'brali',
  janka:'cilpa',madara:'angars',rolands:'likloci',justs:'smilsu',marks:'otradi',sintija:'otradi',donats:'otradi'};
 /** `level` is the difficulty, see difficulty.js. A newcomer scores what the one whose `seat` he has would. */
 export const score=(id,against,snow=winter,track=TRACK[id],level)=>{

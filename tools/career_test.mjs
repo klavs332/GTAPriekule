@@ -55,7 +55,7 @@ test('Vaiņode opens after Barons, in the strongest cars there are, and an old c
  for(const e of own)for(const r of rounds(e))assert.ok(routes[r.id].p.every(([x])=>x>3900),r.id);
 });
 test('Mārtiņš wants any two different ones of his four races, and nothing else counts for him or theirs for the next one',()=>{
- const own=racesOf(ladder[0]).map(e=>e.id);assert.deepEqual(own,['arvids-drags1','arvids-drags3','dzirnavas','iela1']);assert.ok(ladder.slice(8).every(b=>!racesOf(b).length));
+ const own=racesOf(ladder[0]).map(e=>e.id);assert.deepEqual(own,['arvids-drags1','arvids-drags3','dzirnavas','iela1']);assert.ok(ladder.slice(9).every(b=>!racesOf(b).length));
  for(const a of own)for(const b of own)if(a!==b){
   const c=career();c.finish('diena1',true,99);c.finish('iela3',true,20);assert.deepEqual(c.asks(ladder[0]),{have:0,need:2,of:4,left:2});
   c.finish(a,true,99);c.finish(a,true,98);assert.ok(!c.ready&&c.asks(ladder[0]).left===1,'the same one twice is one');
@@ -141,6 +141,21 @@ test('E.Z wants any three of his four, mostly on gravel, and is beaten in three 
  assert.ok(old.ready&&old.open('ligo'));assert.deepEqual([old.state.best.ligo,old.state.best.ligo2,old.state.best.eriks,old.state.money],[undefined,undefined,95,900]);
  const done=career({saved:'{"version":11,"beaten":8,"races":1,"wins":{"ligo":2,"ligo2":1}}'});assert.deepEqual([done.state.beaten,done.next().id,done.state.wins.ligo,done.state.wins.ligo3],[8,'klavs',2,1]);
  assert.ok(!career({saved:'{"version":11,"beaten":6,"races":1}'}).ready&&!career({saved:'{"version":12,"beaten":6,"races":5}'}).ready);
+});
+test('Klāvs wants any four of his five and is beaten in a drift and two sprints in a row, and his BMW has every part there is',()=>{
+ const boss=ladder_('klavs'),own=racesOf(boss).map(e=>e.id),list=rounds(boss).map(e=>e.id);assert.deepEqual(own,['drifts6','baznicas','valnu','paplaka','kingu']);assert.deepEqual(racesOf(boss).map(typeName),['Drifts','Apļi','Sprints','Sprints','Apļi']);
+ assert.deepEqual(list,['klavs','klavs2','klavs3']);assert.deepEqual(rounds(boss).map(typeName),['Drifts','Sprints','Sprints']);assert.deepEqual(list.flatMap(id=>rivals(id)).map(r=>r.kind),['bmw','bmw','bmw']);
+ for(const out of own){
+  const c=career({saved:'{"version":14,"beaten":8}'});c.finish('diena1',true,99);assert.ok(!c.ready&&c.asks(boss).left===4,'others do not count');
+  for(const id of own)if(id!==out){assert.ok(!c.ready);c.finish(id,true,id==='drifts6'?3000:90)}
+  assert.ok(c.ready&&c.open('klavs'));const money=c.state.money;beat(c,'klavs');assert.ok(c.state.money-money===5500&&c.next().id==='barons');
+ }
+ // Whoever could race him before still can. What he drove on the old roads is gone, and whoever has beaten him has won all three.
+ const old=career({saved:'{"version":13,"beaten":8,"races":3,"money":900,"best":{"klavs":140,"klavs2":3100,"gatis":150}}'});
+ assert.ok(old.ready&&old.open('klavs'));assert.deepEqual([old.state.best.klavs,old.state.best.klavs2,old.state.best.gatis,old.state.money],[undefined,undefined,150,900]);
+ const done=career({saved:'{"version":13,"beaten":9,"races":1,"wins":{"klavs":2,"klavs2":1}}'});assert.deepEqual([done.state.beaten,done.next().id,done.state.wins.klavs,done.state.wins.klavs3],[9,'barons',2,1]);
+ assert.ok(!career({saved:'{"version":13,"beaten":8,"races":2}'}).ready&&!career({saved:'{"version":14,"beaten":8,"races":5}'}).ready);
+ const {tune}=rivals('klavs')[0];for(const p of ['hibrids','lielsprauslas','salons','karbons','amortizatori','bremzuDiski'])assert.ok(tune[p],p);assert.deepEqual([tune.stage2,tune.riepas],[stage2.high,'sporta']);
 });
 test('Ēriks and Tomass were one boss once: whoever had beaten them has beaten both, and one who could race them still can',()=>{
  const names=['arvids','velta','eduards','anda','dubults','ligo','gatis','klavs','barons','ralfs','skaidrite','komandieris',undefined];
@@ -233,9 +248,9 @@ test('Two closed prizes: one holds money, the other a part that fits, and only o
   }
  }
 });
-test('Every boss has two races, E.Z and Gatis three: Klāvs drifts in his BMW, Velta, Ēriks and E.Z drive laps, Anda is followed, Tomass and Gatis have sprints, the others run a drag, and they are won one after another without leaving',()=>{
+test('Every boss has two races, E.Z, Gatis and Klāvs three: Eduards drifts in his BMW, Velta, Ēriks and E.Z drive laps, Anda is followed, Tomass, Gatis and Klāvs have sprints, the others run a drag, and they are won one after another without leaving',()=>{
  for(const e of ladder){
-  const [a,b]=rounds(e);assert.equal(a,e);assert.equal(b.type,{velta:'aplis',anda:'lideris',dubults:'sprints',eriks:'aplis',ligo:'aplis',gatis:'sprints'}[e.id]||(rivals(e.id).every(r=>['e91','bmw'].includes(r.kind))?'drifts':'drags'),e.id);
+  const [a,b]=rounds(e);assert.equal(a,e);assert.equal(b.type,{velta:'aplis',anda:'lideris',dubults:'sprints',eriks:'aplis',ligo:'aplis',gatis:'sprints',klavs:'sprints'}[e.id]||(rivals(e.id).every(r=>['e91','bmw'].includes(r.kind))?'drifts':'drags'),e.id);
   assert.deepEqual(rivals(b.id).filter(r=>r.tune).map(r=>r.id),rivals(e.id).map(r=>r.id));
  }
  let text=null;const c=career({save:s=>text=s});prove(c);assert.ok(c.open('arvids2')&&!c.open('velta2'));assert.equal(c.round(ladder[0]).id,'arvids');
@@ -279,14 +294,14 @@ test('A boss with three races keeps the order, too',()=>{
   assert.match(nextStep(c,k=>k).text,/^Uzvari sprintā, dragā un driftā pēc kārtas/);assert.ok(beat(c,'arvids').beat&&c.next()===ladder[1]);
  }finally{delete boss.more}
 });
-test('The bosses have the parts of the workshops whatever the player drives, and only the Golf of Gatis is beyond them',()=>{
- const best=kind=>{const V8=eights.includes(kind);return peak(tuned(specs[kind],{...stock(),lielsprauslas:true,stage2:stage2.high,...(V8?{kompresors:true}:{hibrids:true})})).ps};
+test('The bosses have the parts of the workshops whatever the player drives, Klāvs has all of them and only the Golf of Gatis is beyond them',()=>{
+ const best=kind=>{const V8=eights.includes(kind);return peak(tuned(specs[kind],{...stock(),lielsprauslas:true,stage2:stage2.high,izputejs:true,konuss:true,...(V8?{kompresors:true}:{hibrids:true})})).ps};
  const ps=id=>brings(id).ps,who=ladder.filter(e=>e.id!=='ligo').flatMap(e=>rivals(e.id)).map(r=>r.id); // the rallycross car is in no workshop, see ligo_boss_test.mjs
  for(const id of who){
   const {kind,tune}=rivals(ladder.find(e=>rivals(e.id).some(r=>r.id===id)).id).find(r=>r.id===id);
   for(const p in tune)if(p in parts)assert.ok(fits(kind,p),id+' '+p);
   for(const against of ['golf3','s4','e39'])assert.equal(Math.round(peak(rivalSpec(id,against)).ps),ps(id),id+' is the same against '+against);
-  assert.ok(id==='gatis'?ps(id)>best(kind)*1.15:ps(id)<best(kind),id+' '+ps(id)+' of '+best(kind).toFixed(0));
+  assert.ok(id==='gatis'?ps(id)>best(kind)*1.1:id==='klavs'?ps(id)===Math.round(best(kind)):ps(id)<best(kind),id+' '+ps(id)+' of '+best(kind).toFixed(0));
  }
  assert.ok(ps('arvids')<ps('velta')&&ps('velta')<ps('eduards')&&ps('eduards')<ps('anda')&&ps('anda')<ps('eriks')&&ps('eriks')<ps('tomass')&&ps('tomass')<ps('gatis')&&ps('gatis')<ps('klavs')&&ps('klavs')<ps('barons')&&ps('barons')*1.4<ps('ralfs')&&ps('ralfs')<ps('skaidrite')&&ps('skaidrite')<ps('komandieris'),who.map(ps).join());
  assert.equal(brings('vilnis'),null);

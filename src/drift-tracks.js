@@ -5,7 +5,7 @@ import {runwayPoint} from './airfield.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {dent} from './contact.js';
 import {clamp} from './height.js';
-import {drawn,likloci,smilsu} from './drift-drawn.js';
+import {drawn,likloci,smilsu,brali,judu} from './drift-drawn.js';
 
 export const THICK=.3; // half the width of a barrier
 const PI=Math.PI,at=(d,t,r,a)=>[d+r*Math.cos(a),t+r*Math.sin(a)];
@@ -69,6 +69,8 @@ function smooth(list,closed=true){
 }
 /** On the streets, with or without walls, instead of on the airfield. */
 const street=()=>({id:'smilsu',name:'Drifts Vaiņode-Smilšu',time:90,...drawn(smilsu)});
+/** Klāvs: round Brāļu kapi and near Paplaka, on gravel. */
+const graves=()=>({id:'brali',name:'Brāļu kapu drifts',time:90,...drawn(brali)}),woods=()=>({id:'judu',name:'Judu drifts',time:90,...drawn(judu)});
 /** The walls cut into what a car can hit and what is drawn. `world` turns their points into those of the town map. */
 export function piecesOf(walls,world=p=>p){
  const pieces=[];
@@ -92,8 +94,8 @@ function build({id,name,time,walls,way,closed=true,town=false}){
   /** The arrows on the road need a little more than a lap, see guide.js. */
   path:Array.from({length:closed?n+Math.min(n,90):n},(_,i)=>[...p[i%n],marks[i%n]+(i>=n?marks[n]:0)])};
 }
-const made={},plans={eduards2:bends,klavs2:both,
- drifts1:loop,drifts2:hangar,drifts3:bends,drifts4:street,drifts5:reversed};
+const made={},plans={eduards2:bends,klavs:graves,
+ drifts1:loop,drifts2:hangar,drifts3:bends,drifts4:street,drifts5:reversed,drifts6:woods};
 /** The track of a contest. */
 export const trackOf=id=>made[id]??=build((plans[id]||bends)());
 

@@ -54,8 +54,8 @@ export const bosses={
   win:['Matemātika nesanāk. Pārrēķināšu mājās.','Labi, viens nulle. Tomasam nestāsti.'],
   lose:['Es taču teicu, ka esmu izrēķinājis.','Atbrauc vēlreiz. Es atstāšu kalkulatoru mājās.']},
  klavs:{
-  intro:['Aizmugures piedziņa, sešas pannas un nekādas žēlastības.','Es šitos līkumus zinu labāk nekā savu dzīvokli.'],
-  win:['Nu nē... Tu to auto pie Gata taisīji, ja? Man viņš noteikti ielika lēnāku programmu.','Labi, tu esi ātrs. Savu BMW neatdodu, bet Ziemeļu vārtos stāv tādi paši. Un uzmanies no Tomasa.'],
+  intro:['Aizmugures piedziņa, sešas pannas un nekādas žēlastības.','Es šitos līkumus zinu labāk nekā savu dzīvokli.','Vispirms drifts pie Brāļu kapiem, tad divi sprinti pa granti. Pēc kārtas un bez pīppauzes.'],
+  win:['Nu nē... Tu to auto pie Gata taisīji, ja? Man viņš noteikti ielika lēnāku programmu.','Labi, tu esi ātrs. Savu BMW neatdodu, bet Ziemeļu vārtos stāv tādi paši. Un uzmanies no Barona.'],
   lose:['Aizbrauc uztaisi auto un tad runāsim.','Es spogulī tevi redzēju. Vienu brīdi. Sākumā.']},
  gatis:{
   intro:['Es tavu auto čipoju, es zinu visas tavas vājās vietas.','Tas alus bija labs. Ar tavām atslēgām garšos vēl labāk.','Trīs sprinti pēc kārtas, un visus braukšu ar Golfu. To programmu es nevienam nerādu.','Golfs beidzot ir salikts. Paliek pāri divas skrūves, bet iet zvērā.'],
@@ -92,6 +92,10 @@ export const bosses={
   lose:['Tas nebija drifts, tu vienkārši netrāpīji līkumā.','Vairāk gāzes, mazāk domāšanas!','Redzēji, cik tuvu sienai es biju? Es ne, dūmi traucēja.']},
  driftiIela:{
   intro:['Te barjeru nav. Ir ceļš, grants un kaimiņu žogi.','Sāc pa asfaltu un met pa kreisi. Tālāk viss ir grants.','Punktus dod par leņķi un ātrumu. Par žogu punktus nedod.'],
+  win:['Labi, nauda tava. Putekļi vēl nav nosēdušies.','Tu pa granti brauc sāņus labāk nekā es taisni.'],
+  lose:['Tas nebija drifts, tu vienkārši netrāpīji līkumā.','Vairāk gāzes, mazāk domāšanas!','Garāku driftu vajag. Pa vienam metram nekrāj.']},
+ driftiJudi:{
+  intro:['Te ir tikai mežs, grants un daži līkumi, ko neviens nav taisnojis.','Asfalta nebūs. No starta līdz finišam viss ir grants.','Punktus dod par leņķi un ātrumu. Par kokiem punktus nedod.'],
   win:['Labi, nauda tava. Putekļi vēl nav nosēdušies.','Tu pa granti brauc sāņus labāk nekā es taisni.'],
   lose:['Tas nebija drifts, tu vienkārši netrāpīji līkumā.','Vairāk gāzes, mazāk domāšanas!','Garāku driftu vajag. Pa vienam metram nekrāj.']},
  ligo:{
