@@ -195,7 +195,7 @@ function test(){
       if(software)check(sample().some((v,i)=>v!==before[i]),'the picture moves when driving without WebGL');
       check(+el('speed').textContent>0,'RT drives from the Xbox start page');finish('PASSED');return;
      }
-     check(window.startPage&&localStorage.getItem('priekule.name')==='Lapa'&&localStorage.getItem('priekule.grutiba')==='gruti','what was set on the start page');
+     check(window.startPage&&localStorage.getItem('priekule.name')==='Lapa'&&localStorage.getItem('priekule.limenis')==='gruti','what was set on the start page');
      check(el('overlay').hidden,'nothing is asked twice');
      key('KeyW');for(let i=1;i<=21;i++)captured(i*48);release('KeyW');check(+el('speed').textContent>0,'drive from the start page');
      finish('PASSED');return;
@@ -821,7 +821,7 @@ function test(){
      const rap=()=>[...document.querySelectorAll('[data-style=vokals]')];rap()[0].click();check(rap().every(b=>b.getAttribute('aria-pressed')==='true')&&localStorage.getItem('priekule.stils')==='vokals','the style of the music');
    }
    const chosen=()=>[...el('levels').children].filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.textContent).join();
-   check(chosen()==='Normāli','the usual opponents');el('levels').children[2].click();check(chosen()==='Grūti'&&el('levelSay').textContent.includes('uz robežas')&&localStorage.getItem('priekule.grutiba')==='gruti','harder ones');el('levels').children[1].click();
+   check(chosen()==='Normāli','a career from before keeps the usual opponents');el('levels').children[2].click();check(chosen()==='Grūti'&&el('levelSay').textContent.includes('uz robežas')&&localStorage.getItem('priekule.limenis')==='gruti','harder ones');el('levels').children[1].click();
    el('settingsHowto').click();check(!el('howto').hidden&&el('howCars').children.length===27&&el('howTitle').textContent.length>9,'how to get every car');press('Escape');press('Escape');el('goSettings').click();
    el('keyHelp').querySelector('summary').click();check(el('keyHelp').open,'keyboard guide');
    const slot=(id,n=0)=>el('keyList').querySelector('[data-action='+id+']').querySelectorAll('button')[n],chip=()=>document.querySelector('#goMap kbd').textContent;

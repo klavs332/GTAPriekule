@@ -18,5 +18,7 @@ export const levels={
   chase:{power:.38,grip:.14,pace:.12,calm:1},full:{power:1.7,grip:.62},wait:0}
 };
 export const NORMAL='normali';
+/** What a new player and every newly begun game start with. */
+export const FIRST='viegli';
 /** The figures of a level by its id, those of the normal one for anything unknown. */
 export const levelOf=id=>Object.hasOwn(levels,id)?levels[id]:levels[NORMAL];
