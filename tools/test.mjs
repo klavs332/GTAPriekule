@@ -853,21 +853,21 @@ test('Level ground speed and grass braking',t=>{
 });
 const track=places[6];
 
-test('Speed blur starts above 100 km/h, grows continuously and caps at 230',()=>{
+test('Speed blur starts above 70 km/h, grows continuously and caps at 230',()=>{
   const view=speedEnvelope();
   function at(kmh,cockpit=false){
     view.reset(kmh/3.6);
     view.update(0,kmh/3.6,cockpit);
     return view.blur;
   }
-  for(const speed of [0,60,100])assert.equal(at(speed),0);
+  for(const speed of [0,45,70])assert.equal(at(speed),0);
   let last=0;
-  for(let speed=101;speed<=230;speed++){
+  for(let speed=71;speed<=230;speed++){
     const level=at(speed);
     assert.ok(level>last&&level-last<.02,speed+' km/h');
     last=level;
   }
-  assert.ok(at(120)<.1&&at(150)>.25&&at(150)<.45&&at(190)>.7);
+  assert.ok(at(90)<.06&&at(130)>.25&&at(130)<.4&&at(180)>.7);
   assert.equal(at(230),1);assert.equal(at(300),1);
   assert.ok(view.fov>0&&view.fov<=10);
   at(220,true);assert.ok(view.fov>0&&view.fov<=5);
@@ -880,7 +880,7 @@ test('Blur and FOV ease in and out consistently at different frame rates',()=>{
       for(let i=0;i<fps/5;i++)view.update(1/fps,kmh/3.6,false);
       values.push(view.blur,view.fov);
     }
-    view.update(1/fps,100/3.6,false);
+    view.update(1/fps,70/3.6,false);
     assert.equal(view.blur,0);
     return values;
   }
