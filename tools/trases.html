@@ -969,13 +969,13 @@ const BOSSES=[
   {id:'ez-2',m:'ligo',as:'Apļi',n:'Līgo ar Džokeru',track:'ligo',laps:4,joker:1,game:0},
   {id:'ez-3',m:'ligo',as:'Apļi, ziemā',n:'Gramzdas ledus aplis',track:'gramzda',laps:4,joker:0,game:0}]},
  {id:'gatis',name:'Gatis',likes:'Sprints',need:4,races:[
-  {id:'vainode',m:'sprints',as:'Sprints',n:'Vaiņodes skrējiens',say:'Garš un ātrs, pa Vaiņodes šoseju.'},
-  {id:'serviss',m:'sprints',as:'Sprints',n:'Servisa ceļš'},
-  {id:'aizpute',m:'sprints',as:'Sprints, naktī',n:'Aizputes šoseja',night:true},
-  {id:'drags2',m:'drags',as:'Drags',n:'Drags 2'},
+  {id:'vainode',m:'sprints',as:'Sprints',n:'Vaiņodes skrējiens',plan:{via:[[-31.15,138.24],[508,195],[1428,159],[3876,316],[5232,824],[5502,663],[5723,239]],skip:0,len:6162},say:'No Priekules pa Vaiņodes šoseju līdz Vaiņodes centram, viss asfalts. Garākais un ātrākais sprints.'},
+  {id:'serviss',m:'sprints',as:'Sprints',n:'Servisa ceļš',plan:{via:[[477.88,-229.73],[-174.72,-229.51],[40.42,152.36],[-191.9,106.15],[-190,-612],[-579.01,-1275.41]],skip:0,len:3504},say:'Baznīcas, Dambja, Vaiņodes, Aizputes un Liepājas iela: garām “Ašajām riepām” un H.G. līdz Gata servisam.'},
+  {id:'aizpute',m:'sprints',as:'Sprints, naktī',n:'Aizputes šoseja',night:true,plan:{via:[[-150,-4500],[-152,-2500],[-167,-1300],[-190,-612],[-257,-87],[-206,374],[79,612]],skip:0,len:4414},say:'No tumšās šosejas ziemeļos pa Aizputes ielu cauri pilsētai līdz Uzvaras ielai.'},
+  {id:'centrs',m:'izkrisana',as:'Izkrišana',n:'Centra kvartāls',laps:3,plan:{via:[[167.88,-778.53],[388.82,-704.35],[384.15,-698.24]],skip:80,len:692},say:'Galvenā, Tirgoņu, Zāļu un Ķieģeļu iela, trīs apļi. Tavs agrākais zīmējums bez bosa.'},
   {id:'haralds',m:'drags',as:'Drags',n:'Drags 8',game:{via:[[-206,374],[403,886]],skip:134,len:402},more:' Pretinieks: Haralds.'}],fight:[
   {id:'gatis-1',m:'sprints',as:'Sprints',n:'Vaiņodes skrējiens (R)',of:'vainode',rev:true},
-  {id:'gatis-2',m:'drags',as:'Drags',n:'Drags 2',of:'drags2'}]},
+  {id:'gatis-2',m:'drags',as:'Drags',n:'Drags 2',plan:{via:[[-151,-1677],[637,-967]],skip:60,len:402},say:'Brīvības iela, virzienā uz centru.'}]},
  {id:'klavs',name:'Klāvs',likes:'Sprints un Apļi, vismaz 65 % grants',need:4,races:[
   {id:'ganibu',m:'aplis',as:'Apļi',n:'Ganību aplis',laps:3,say:'Ganību, Tirgus, Brīvības un Ķieģeļu iela, viss grants.'},
   {id:'smilsu',m:'aplis',as:'Apļi',n:'Smilšu aplis',laps:3,say:'Smilšu, Bērzu un Dārza iela, viss grants.'},
@@ -991,7 +991,7 @@ const BOSSES=[
   {id:'drifts-b',m:'drifts',as:'Drifts',n:'Drifts 4'},
   {id:'priekule',m:'sprints',as:'Pret laiku',n:'Cauri visai Priekulei'}],fight:[
   {id:'barons-1',m:'radari',as:'1. posms: Radari',n:'Barona radari',say:'Paplakas un Aizputes iela.'},
-  {id:'barons-2',m:'drags',as:'2. posms: Drags',n:'Drags 2',of:'drags2'},
+  {id:'barons-2',m:'drags',as:'2. posms: Drags',n:'Drags 2',of:'gatis-2'},
   {id:'barons-3',m:'sprints',as:'3. posms: Sprints',n:'Cauri visai Priekulei (R)',of:'priekule',rev:true}]}];
 /** The number on the blacklist, see rank() in src/career.js. */
 const placed=b=>b.place||BOSSES.length-BOSSES.indexOf(b);
