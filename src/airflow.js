@@ -48,7 +48,7 @@ export function airflow(scene){
  g.setAttribute('thread',new T.Float32BufferAttribute(thread,4));g.setAttribute('along',new T.Float32BufferAttribute(along,1));g.setIndex(index);
  const uniforms={size:{value:new T.Vector4()},flow:{value:0},amount:{value:0},screen:{value:new T.Vector2(1,1)}};
  // Alpha has other meanings in the finished picture and stays as it is.
- const mesh=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms,vertexShader:vertex,fragmentShader:fragment,
+ const mesh=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,uniforms,vertexShader:vertex,fragmentShader:fragment,
   blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor}));
  mesh.name='Gaisa plūsma aiz auto';mesh.matrixAutoUpdate=false;mesh.frustumCulled=mesh.visible=false;mesh.renderOrder=4;scene.add(mesh);
  mesh.onBeforeRender=renderer=>{const target=renderer.getRenderTarget();if(target)uniforms.screen.value.set(target.width,target.height);else renderer.getDrawingBufferSize(uniforms.screen.value)};
