@@ -4,6 +4,8 @@
 import {roadSpecs as specs} from './specs.js';
 import {piped} from './engine-sound.js';
 const STEP=50,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+/** One more flag of a pose, above the word: he was just put back on the course and nobody hits him, see spare() in contact.js. */
+export const SPARED=1<<24;
 /** `spec` and `tune` are those of the own car, `shots` how many have gone off so far and `force` the strength of the last. */
 export function engineWord(e,spec,tune,{shots=0,force=0,paused=false}={}){
  const parts=(piped(tune)?16:0)|(tune?.kompresors?32:0)|(tune?.konuss?64:0)|(shots&3)<<7|Math.round(clamp(force,0,1)*7)<<9;
@@ -14,9 +16,9 @@ export function engineWord(e,spec,tune,{shots=0,force=0,paused=false}={}){
  // Without fuel the load is gone for a moment, but the foot is still down.
  return parts|(cut?8:0)|revs<<12|Math.round((calm?0:cut?1:clamp(e.load,0,1))*15)<<20;
 }
-/** The word read again: {popping,shots,force,tune,revs}. Without `revs` ({rpm,load,cutting}) the page of the other is an older one. */
+/** The word read again: {popping,spared,shots,force,tune,revs}. Without `revs` ({rpm,load,cutting}) the page of the other is an older one. */
 export function readWord(word,kind){
  const n=word>>>12&255,E=specs[kind]?.engine;
- return {popping:!!(word&4),...n&&E?{shots:word>>>7&3,force:(word>>>9&7)/7,tune:{izputejs:!!(word&16),kompresors:!!(word&32),konuss:!!(word&64)},
+ return {popping:!!(word&4),...word&SPARED&&{spared:true},...n&&E?{shots:word>>>7&3,force:(word>>>9&7)/7,tune:{izputejs:!!(word&16),kompresors:!!(word&32),konuss:!!(word&64)},
   revs:{rpm:clamp(n*STEP,E.idle*.6,(E.limiter?.cut||4750)+350),load:(word>>>20&15)/15,cutting:!!(word&8)}}:{}};
 }

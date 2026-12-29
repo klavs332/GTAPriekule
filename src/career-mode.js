@@ -6,6 +6,7 @@ import {BAR,HEAT,health,lamps,remapRange,stage2Range,strength,systems} from './c
 import {warner} from './chime.js';
 import {backfire} from './backfire.js';
 import {engineWord} from './engine-word.js';
+import {spare,sparing,SPARE} from './contact.js';
 import {aloft} from './jump.js';
 import {dyno} from './dyno.js';
 import {bosses,gatis,shops as talk,police as radio,pick,suits} from './dialogue.js';
@@ -432,7 +433,7 @@ export function careerMode(host){
  function rescue(pulled=false){
   if(!race)return false;
   if(race.state==='run'&&!pulled&&Math.abs(car.speed)*3.6>=RESCUE)notify('Vispirms nobremzē! Atpakaļ trasē var zem '+RESCUE+' km/h');
-  else if(race.state==='run'){const [x,z,dir]=race.back(car);spawn({x,z,dir});car.x=x;car.z=z;car.dir=dir;world.reset(false);notify('Atpakaļ trasē')}
+  else if(race.state==='run'){const [x,z,dir]=race.back(car);spawn({x,z,dir});car.x=x;car.z=z;car.dir=dir;world.reset(false);spare(car);notify('Atpakaļ trasē · '+SPARE+' s bez sadursmēm')}
   return true;
  }
 
@@ -1225,6 +1226,7 @@ export function careerMode(host){
   cancel:endTest,
   /** One step of the simulation after the player's car has moved. Returns a bump, if any. */
   step(dt,struck,hand){
+   sparing(car,dt);
    if(scene)return 0;
    if(life.fight&&!race&&!host.paused())walkOff(); // on the road again without the next race
    if(boxes.step(dt))return 0;

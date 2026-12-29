@@ -111,6 +111,17 @@ export function overlap(a,b){
  best.x=n?inside.reduce((s,p)=>s+p[0],0)/n:(A.x+B.x)/2;best.z=n?inside.reduce((s,p)=>s+p[1],0)/n:(A.z+B.z)/2;
  return best;
 }
+/** Seconds in which nobody hits a car that has just been put back on the course. */
+export const SPARE=3;
+/** From now on the others go through `c`: for SPARE seconds, and as long after them as it is still inside one of them. Whoever finds that two
+ * cars overlap says so with `touch` instead of parting them. */
+export function spare(c){c.spared={left:SPARE,touch:false}}
+/** Once before each step of all cars: is it over? */
+export function sparing(c,dt){
+ const s=c.spared;if(!s)return;
+ s.left-=dt;if(s.left<1e-9&&!s.touch)c.spared=null;
+ s.touch=false;
+}
 /** Two cars trade momentum where they touch. Returns how fast they met, 0 when parting. */
 export function trade(a,b,{nx,nz,x,z}){
  const ax=x-a.x,az=z-a.z,bx=x-b.x,bz=z-b.z,[ux,uz]=pointSpeed(a,ax,az),[wx,wz]=pointSpeed(b,bx,bz);
