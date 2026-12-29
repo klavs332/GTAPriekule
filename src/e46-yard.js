@@ -13,7 +13,8 @@ import {stance} from './cushion.js';
 import {registerFences} from './town.js';
 import {claim} from './clear.js';
 import {winter} from './season.js';
-import {pick,poor} from './device.js';
+import {pick,poor,touch} from './device.js';
+import {simplify} from './plain-car.js';
 
 const BLACK='#0b0c0e',BLUE='#1c4384',ZINC='#8b9296',HALF=.8665,FRONT=2.11;
 // Metres along the drive from the middle of Baznīcas iela and to the west of its axis. `turn` is how
@@ -33,6 +34,8 @@ function parked({x,z,dir,...c},front,rear){
  const f=Math.sin(dir),g=-Math.cos(dir),at=(s,a)=>[x-g*s+f*a,z+f*s+g*a];
  return {...c,x,z,dir,outline:[at(-HALF,front),at(HALF,front),at(HALF,-rear),at(-HALF,-rear)],front,rear};
 }
+// The card of a cheap phone stops for each of their sixteen shaders just as one drives past. So there they have those that all other cars share, see plain-car.js.
+const plain=poor&&touch;
 const middle=e46Cars[1],SEEN=pick(110,150,200),NEAR=poor?16:pick(26,45,60,80),FINE=pick(8,14,18,26),AHEAD=45; // metres; AHEAD of being seen they are built
 
 /** One geometry of many: [[geometry,matrix,colour]]. Missing attributes become zero, as cars.js expects of them. */
@@ -82,7 +85,7 @@ const SMALL=/hardware|rotor|badge|caliper/;
 
 /** A finished car taken apart, a piece at each step: [{geometry,material,...}] for the body and [{geometry,material,matrix,small}] for the wheels. */
 function*pieces(kind,color){
- const auto=yield*carSteps(kind,{remote:true,fine:true,color,plate:'BEMBIS'}),{group,wheels,chassis}=auto,back=new T.Matrix4();
+ const auto=yield*carSteps(kind,{remote:true,fine:!plain,color,plate:'BEMBIS'}),{group,wheels,chassis}=auto,back=new T.Matrix4();
  group.updateMatrixWorld(true);back.copy(group.matrixWorld).invert();
  const bins=new Map(),shapes=new Map(),rolling=[],own=new Map(wheels.map(w=>[w.pivot,w]));
  const walk=(o,wheel)=>{
@@ -120,8 +123,10 @@ function assemble(car,{body,rolling}){
  const put=(geometry,material,matrix,shadow,order=0)=>{
   const m=new T.Mesh(geometry,material);m.castShadow=shadow;m.receiveShadow=true;m.renderOrder=order;if(matrix)m.matrix.copy(matrix);m.matrixAutoUpdate=false;group.add(m);return m;
  };
- for(const {geometry,material:m,order,shadow} of body)
-  put(geometry,m==='plate'?bmwPlate(car.plate).material:m.name==='paint'&&'#'+m.color.getHexString()!==car.color?repaint(m,car.color):m,null,shadow,order);
+ for(const {geometry,material:m,order,shadow} of body){
+  const o=put(geometry,m==='plate'?bmwPlate(car.plate).material:m.name==='paint'&&'#'+m.color.getHexString()!==car.color?repaint(m,car.color):m,null,shadow,order);
+  if(plain&&(m==='plate'||m===cloth))simplify(o);
+ }
  for(const {geometry,material,matrix,shadow,small:tiny} of rolling){const m=put(geometry,material,matrix,shadow);if(tiny)small.push(m)}
  group.matrix.copy(stand(car));group.matrixAutoUpdate=false;
  return {group,small};
