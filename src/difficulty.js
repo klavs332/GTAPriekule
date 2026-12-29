@@ -16,7 +16,7 @@ export const levels={
  normali:{name:'Normāli',say:'Pretinieki brauc tā, kā karjera iecerēta. Ja aizbrauc tālu, viņi spiež stiprāk, ja atpaliec, mazliet pagaida',pace:1,slip:1,power:1,grip:1,miss:1,score:1,
   chase:{power:.3,grip:.11,pace:.04,calm:1,best:.8},full:{power:1.4,grip:.55},wait:.16,fight:.35,rally:[.8,.85]},
  gruti:{name:'Grūti',say:'Pretinieki brauc uz robežas un dragā gandrīz nekļūdās. Viņiem ir stiprāki motori un labākas riepas. Atpalikuši viņi spiež vēl stiprāk un tevi gandrīz negaida',pace:1.01,slip:.6,power:1.02,grip:1.02,miss:.4,score:1.15,
-  chase:{power:.38,grip:.14,pace:.05,calm:1,best:1},full:{power:1.7,grip:.62},wait:.1,fight:.6,rally:[.9,.95]}
+  chase:{power:.38,grip:.14,pace:.05,calm:1,best:1},full:{power:1.7,grip:.62},wait:.1,fight:.6,rally:[.85,.9]}
 };
 export const NORMAL='normali';
 /** What a new player and every newly begun game start with. */
