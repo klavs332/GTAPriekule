@@ -23,7 +23,7 @@ export function cloud(x,z,size){
  return (hash(i,j)*(1-a)+hash(i+1,j)*a)*(1-b)+(hash(i,j+1)*(1-a)+hash(i+1,j+1)*a)*b;
 }
 const ground=roadHeight(),cells=new Map();
-const cellOf=(i,j)=>{const k=key(i,j);if(!cells.has(k))cells.set(k,{pond:null,edges:null,within:false,segs:[],stops:null,deep:false,sluice:false});return cells.get(k)};
+const cellOf=(i,j)=>{const k=key(i,j);let c=cells.get(k);if(!c)cells.set(k,c={pond:null,edges:null,within:false,segs:[],stops:null,deep:false,sluice:false});return c};
 /** {p,box,level}: every pond with the height of its water. */
 export const ponds=[];
 /** {p,w,levels}: every stream with the height of the water at each point of it. */
@@ -56,8 +56,15 @@ function build(){
     const k=key(i,j),o=rim.get(k);if(o){o.list.push(e);o.d=Math.min(o.d,d)}else rim.set(k,{list:[e],d});
    }
   }
-  for(let i=Math.floor(x/CELL);i<=X/CELL;i++)for(let j=Math.floor(z/CELL);j<=Z/CELL;j++){
-   const near=rim.get(key(i,j)),within=inside((i+.5)*CELL,(j+.5)*CELL,p);
+  // Where each row of cells crosses the edge. It answers inside() for every cell of the row without going round the pond again.
+  const top=Math.floor(z/CELL),rows=[];
+  for(let j=top;j<=Z/CELL;j++){
+   const s=(j+.5)*CELL,row=[];rows.push(row);
+   for(let k=0,l=p.length-1;k<p.length;l=k++){const [u,v]=p[k],[a,b]=p[l];if((v>s)!=(b>s))row.push((a-u)*(s-v)/(b-v)+u)}
+  }
+  for(let i=Math.floor(x/CELL);i<=X/CELL;i++)for(let j=top;j<=Z/CELL;j++){
+   const near=rim.get(key(i,j)),row=rows[j-top],at=(i+.5)*CELL;
+   let within=false;for(let k=0;k<row.length;k++)if(at<row[k])within=!within;
    if(within||near?.d<3)Object.assign(cellOf(i,j),{pond,within,edges:near?.list||[],deep:!near});
   }
  }

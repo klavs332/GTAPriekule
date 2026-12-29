@@ -15,6 +15,7 @@ import {townFinish} from './facade-light.js';
 import {light,medium,ultra} from './device.js';
 import {litWindow} from './night.js';
 import {flagMesh} from './karogi.js';
+import {plainBox} from './quick-shapes.js';
 import {plasterFinish,tileFinish,brickFinish,TILES,BRICKS} from './landmark-finish.js';
 
 const pi = Math.PI, side = [-1, 1];
@@ -59,51 +60,73 @@ function materials() {
   const N=512;
   const buffers=Array.from({length:6},()=>new Uint8Array(N*N*4));
   let seed=1987;
-  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  const field=Float32Array.from({length:N*N},random);
+  const field=new Float32Array(N*N);
+  for(let i=0;i<field.length;i++){seed=Math.imul(seed,1664525)+1013904223|0;field[i]=(seed>>>0)/4294967296}
   const at=(x,y,n)=>field[(x&(n-1))+N*(y&(n-1))];
-  function noise(x,y,n) {
-    x*=n; y*=n;
-    const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;
-    return (at(i,j,n)*(1-u)+at(i+1,j,n)*u)*(1-v)
-      +(at(i,j+1,n)*(1-u)+at(i+1,j+1,n)*u)*v-.5;
+  /**
+   * Smooth noise of n cells, repeated `times` along the row: fills `out` with the one `y` cells down. Between
+   * two rows of cells only the share of each changes, so what lies along them is worked out once.
+   */
+  function noise(n,times=1) {
+    const out=new Float64Array(N),along=j=>{
+      const line=new Float64Array(N);
+      for(let x=0;x<N;x++){const q=x/N*times*n,i=Math.floor(q),u=q-i;line[x]=at(i,j,n)*(1-u)+at(i+1,j,n)*u}
+      return line;
+    };
+    let last=-1,above,below;
+    return {to(y){
+      const j=Math.floor(y),v=y-j;
+      if(j!==last){above=j===last+1&&below||along(j);below=along(j+1);last=j}
+      for(let x=0;x<N;x++)out[x]=above[x]*(1-v)+below[x]*v-.5;
+      return out;
+    }};
   }
   const fract=x=>x-Math.floor(x);
-  function paint(k,i,value,warmth=0) {
-    const p=buffers[k];
-    p[i]=T.MathUtils.clamp(value+warmth,0,255);
-    p[i+1]=T.MathUtils.clamp(value,0,255);
-    p[i+2]=T.MathUtils.clamp(value-warmth*1.35,0,255);
+  function paint(k,i,value,warmth) {
+    const p=buffers[k],r=value+warmth,b=value-warmth*1.35;
+    p[i]=r>0?r<255?r:255:0;
+    p[i+1]=value>0?value<255?value:255:0;
+    p[i+2]=b>0?b<255?b:255:0;
     p[i+3]=255;
   }
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-    const u=x/N,v=y/N,i=(x+N*y)*4;
-    const grain=(random()-.5)*36+noise(u,v,128)*31;
-    const mottling=43*noise(u,v,4)+31*noise(u,v,16)+26*noise(u,v,64);
-    const streak=noise(u*8,v,8);
+  const noise4=noise(4),noise8=noise(8),noise16=noise(16),noise32=noise(32),noise64=noise(64),noise128=noise(128),streaks=noise(8,8),veins=noise(16,16);
+  // What only depends on the column is worked out once.
+  const column=f=>Float64Array.from({length:N},(_,x)=>f(x/N));
+  const waveOf=column(u=>2*pi*fract(u*16)),bend=waveOf.map(w=>.046*Math.cos(w)),sine=waveOf.map(w=>Math.sin(w)*35),cosine=waveOf.map(w=>Math.cos(w)*20);
+  const line8=noise(8).to(0),glow=column(u=>Math.sin(u*6*pi)*17);
+  for(let y=0;y<N;y++){
+   const v=y/N;
+   const n4=noise4.to(v*4),n8=noise8.to(v*8),n16=noise16.to(v*16),n32=noise32.to(v*32),n64=noise64.to(v*64),n128=noise128.to(v*128),n8x8=streaks.to(v*8),n16x16=veins.to(v*16);
+   for(let x=0;x<N;x++){
+    const u=x/N,i=(x+N*y)*4;
+    seed=Math.imul(seed,1664525)+1013904223|0;
+    const grain=((seed>>>0)/4294967296-.5)*36+n128[x]*31;
+    const mottling=43*n4[x]+31*n16[x]+26*n64[x];
+    const streak=n8x8[x];
     paint(0,i,220+grain+mottling+20*streak,-mottling*.35);
     // Interlocking red clay pantiles, softly curved and shaded at each lap.
-    const tx=fract(u*16), wave=2*pi*tx, line=v*16+.046*Math.cos(wave);
+    const line=v*16+bend[x];
     const face=at(Math.floor(u*16),Math.floor(line),16)-.5;
     const lap=fract(line);
-    const red=180+face*64+grain*.53+mottling*.75+Math.sin(wave)*35+Math.cos(wave)*20;
+    const red=180+face*64+grain*.53+mottling*.75+sine[x]+cosine[x];
     paint(1,i,red*(lap<.05?1.19:lap>.93?.43:1-Math.pow(lap,5)*.24),face*26);
     // Half-brick bond on the observation tower and chimney stacks.
     const row=Math.floor(v*32), bx=u*8+(row%2)*.5;
     const fired=at(Math.floor(bx)%8,row,32)-.5;
     const mortar=fract(v*32)<.12||fract(bx)<.04;
     paint(2,i,mortar?248:190+grain+mottling+fired*60,mortar?-41:fired*32);
-    const rings=Math.sin(u*2*pi*43+noise(u*8,v,8)*8+noise(u*16,v,16)*2);
+    const rings=Math.sin(u*2*pi*43+streak*8+n16x16[x]*2);
     paint(3,i,197+grain*.6+streak*48+rings*23+mottling*.9,streak*24);
     // Reflected tree line, sky and shadow below the window head.
-    const canopy=.51+.23*noise(u,0,8)+.22*noise(u,v,32)+grain*.002;
-    const sky=173+mottling+Math.sin(u*6*pi)*17;
+    const canopy=.51+.23*line8[x]+.22*n32[x]+grain*.002;
+    const sky=173+mottling+glow[x];
     const value=(v>canopy?sky:76+mottling+grain)*Math.min(1,(1.02-v)*12);
     paint(4,i,value,v<canopy?14:0);
-    const wear=1.1*noise(u,v,8)+noise(u,v,16)*.54+mottling/84+grain/145+streak*.32;
+    const wear=1.1*n8[x]+n16[x]*.54+mottling/84+grain/145+streak*.32;
     const exposed=wear<-.54,edge=wear<-.45;
     paint(5,i,(exposed?138:edge?239:214)+grain*1.35+mottling+streak*36,
       exposed?-45:edge?-16:wear*9);
+   }
   }
   finishes=buffers.map((data,k)=>{
     const map=handOver(new T.DataTexture(data,N,N));
@@ -130,7 +153,7 @@ function materials() {
 // Bake tint and local transformations into one opaque mesh per landmark.
 function kit() {
   const parts = [[],[],[],[],[],[],[]];
-  const signs=[],walls=[];
+  const signs=[],walls=[],balls=new Map();
   let base = new T.Matrix4(),age=.14,asleep=false,serial=1;
   const random=()=>((serial=serial*16807%2147483647)/2147483647);
   /** How weathered the render is that follows, 0 fresh to 1 with the bricks showing. */
@@ -176,32 +199,31 @@ function kit() {
     if (g.index) g = g.toNonIndexed();
     // A prism has edges, only a round one is smooth.
     if(!g.attributes.normal||cylinder&&cylinder.radialSegments<=8&&cylinder.radiusBottom>1)g.computeVertexNormals();
-    const {position:p,normal:n}=g.attributes;
-    const colors = new Float32Array(p.count * 4);
-    const uv = new Float32Array(p.count * 2);
+    const p=g.attributes.position.array,n=g.attributes.normal.array,own=g.attributes.uv?.array,dark=shades?.array,count=p.length/3;
+    const colors = new Float32Array(count * 4);
+    const uv = new Float32Array(count * 2);
     const tint = new T.Color(color);
     const scale=METRES[finish];
     if(color===glass)g.computeBoundingBox();
-    const projection=new T.Vector3();
-    for (let i=0;i<p.count;i++) {
-      const px=p.getX(i), py=p.getY(i), pz=p.getZ(i);
-      projection.fromBufferAttribute(n,i);
-      let a=Math.abs(projection.x)>Math.abs(projection.z)?pz+z:px+x;
-      let b=Math.abs(projection.y)>.96?pz+z:py+y;
+    const board=finish===3&&boards.includes(color);
+    for (let i=0;i<count;i++) {
+      const px=p[i*3], py=p[i*3+1], pz=p[i*3+2];
+      let a=Math.abs(n[i*3])>Math.abs(n[i*3+2])?pz+z:px+x;
+      let b=Math.abs(n[i*3+1])>.96?pz+z:py+y;
       if(cylinder) {
-        a=g.attributes.uv.getX(i)*Math.ceil(cylinder.radiusBottom*2*pi/scale)*scale;
+        a=own[i*2]*Math.ceil(cylinder.radiusBottom*2*pi/scale)*scale;
         b=py+y;
       } else if (finish===1) {
         // Along the slope, whatever its pitch.
-        b=py/Math.max(.25,Math.sqrt(1-projection.y**2));
-      } else if(finish===3&&boards.includes(color)) {
+        b=py/Math.max(.25,Math.sqrt(1-n[i*3+1]**2));
+      } else if(board) {
         a=py-.8*Math.abs(px);
         b=px;
       }
-      if(picture){uv[i*2]=g.attributes.uv.getX(i);uv[i*2+1]=g.attributes.uv.getY(i)}
+      if(picture){uv[i*2]=own[i*2];uv[i*2+1]=own[i*2+1]}
       else{uv[i*2]=a/scale;uv[i*2+1]=b/scale}
       // Dirt at the base, cool sky reflections on the upper panes.
-      let shade=(finish===1?1.11:Math.min(1.04,.7+.19*Math.max(0,py+y)))*(shades?shades.getX(i):1),wear=wall?age:age*.6;
+      let shade=(finish===1?1.11:Math.min(1.04,.7+.19*Math.max(0,py+y)))*(dark?dark[i]:1),wear=wall?age:age*.6;
       if(wall) {
         const joined=wall.joined?.[(px>0)+2*(pz>0)];
         const corner=joined?9:Math.min(wall.w/2-Math.abs(px),wall.d/2-Math.abs(pz));
@@ -231,18 +253,24 @@ function kit() {
     g.setAttribute('uv',new T.BufferAttribute(uv,2));
     g.setAttribute('color', new T.BufferAttribute(colors, 4));
     g.deleteAttribute('shade');
+    g.boundingBox=null; // or it would be measured anew after each move
     g.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz)).setPosition(x, y, z));
     g.applyMatrix4(base);
     parts[finish].push(g);
   }
   function box(x, y, z, w, h, d, color, rz, rx) {
-    put(new T.BoxGeometry(w, h, d), color, x, y, z, rz, rx);
+    put(plainBox(w, h, d), color, x, y, z, rz, rx);
   }
   function drum(x, y, z, r, h, color, top = r, n = 16, ry = 0) {
     put(new T.CylinderGeometry(top, r, h, n), color, x, y, z, 0, 0, ry);
   }
   function ball(x, y, z, r, color) {
-    put(new T.IcosahedronGeometry(r, fine&&r>.14?3:1), color, x, y, z);
+    let g=balls.get(r);
+    if(!g)balls.set(r,g=new T.IcosahedronGeometry(r, fine&&r>.14?3:1));
+    // Many flowers and knobs have the same size. Each gets its own copy, because put() moves the corners.
+    const own=new T.BufferGeometry();
+    for(const [name,a] of Object.entries(g.attributes))own.setAttribute(name,new T.BufferAttribute(a.array.slice(),a.itemSize));
+    put(own, color, x, y, z);
   }
   /** Rounded limb or bar from one point to another, thicker or thinner towards the end. */
   function limb([a,b,c],[d,e,f],r,color,end=r,n=10,as=-1){
@@ -441,11 +469,11 @@ function kit() {
     for(const s of side){
       for(let i=-Math.floor((half-.05)/pitch);i<=(half-.05)/pitch;i++){
         const u=pitch*i,k=hip?Math.min(1,(half-Math.abs(u))/hip):1;
-        if(k>.05)put(new T.BoxGeometry(.026,.036,k*Math.hypot(rise,r)),color,x+u,y+rise*k/2+.016,z+s*r*(1-k/2),0,s*Math.atan2(rise,r),0,6);
+        if(k>.05)put(plainBox(.026,.036,k*Math.hypot(rise,r)),color,x+u,y+rise*k/2+.016,z+s*r*(1-k/2),0,s*Math.atan2(rise,r),0,6);
       }
       if(hip)for(let i=-Math.floor((r-.05)/pitch);i<=(r-.05)/pitch;i++){
         const v=i*pitch,k=1-Math.abs(v)/r;
-        if(k>.05)put(new T.BoxGeometry(k*Math.hypot(hip,rise),.036,.026),color,x+s*(half-hip*k/2),y+rise*k/2+.016,z+v,-s*Math.atan2(rise,hip),0,0,6);
+        if(k>.05)put(plainBox(k*Math.hypot(hip,rise),.036,.026),color,x+s*(half-hip*k/2),y+rise*k/2+.016,z+v,-s*Math.atan2(rise,hip),0,0,6);
       }
     }
   }
@@ -674,7 +702,7 @@ function gate({local,put,limb,box,drum,ball,arch,shape,window,roof,block,wall:wa
   function chimney(x,z,h){
     box(x,h-.63,z,.58,1.36,.71,brick);
     for(const [dy,w,c] of [[-.19,.64,0x71382e],[-.08,.725,0x8c4c42],[.02,.764,0x5b3931]])
-      put(new T.BoxGeometry(w,.095,w+.11),c,x,h+dy,z,0,0,0,2);
+      put(plainBox(w,.095,w+.11),c,x,h+dy,z,0,0,0,2);
     box(x,h+.056,z,.48,.074,.53,iron);
   }
   for(const edge of [-2.46,2.46])chimney(edge,-4.73,12.58);
@@ -905,7 +933,7 @@ function church({local,box,drum,ball,arch,window,roof,block,put,unlit,weathered,
       const edge=j%n===0,a=pi/8+(Math.floor(j/n)+(j%n)/n)*pi/4,near=Math.cos(pi/8)/Math.cos(((j%n)/n-.5)*pi/4);
       const k=edge?1:near*1.004,len=Math.hypot(y1-y0,(r0-r1)*k)*(edge?1:.80);
       const at=edge?.5:.40,r=(r0+(r1-r0)*at)*k,w=edge?.06:.028;
-      local(x,z,a,()=>put(new T.BoxGeometry(w,len,w),color,0,y0+(y1-y0)*at,r,0,-Math.atan2((r0-r1)*k,y1-y0),0,6));
+      local(x,z,a,()=>put(plainBox(w,len,w),color,0,y0+(y1-y0)*at,r,0,-Math.atan2((r0-r1)*k,y1-y0),0,6));
     }
   };
   if(fine)folds(7.36,.04,8.335,5.24,13.885,.06,4,0x2f3944);
