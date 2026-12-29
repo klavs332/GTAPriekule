@@ -1,23 +1,23 @@
-// The air that leaves the car at speed: a few straight, hardly visible lines that come off the roof and trail away behind it.
+// The air that leaves the car at speed: a few straight, hardly visible lines that rush out from under it and stay low over the road.
 // They hang in the world, so the car and the houses cover them. All of them are one drawing.
 import * as T from 'three';
 import {pick} from './device.js';
 
-const THREADS=pick(8,10,12),STEPS=8;
+const THREADS=pick(8,10,12),STEPS=8,LOW=.24; // LOW: metres over the road, about the height of the edge of the bumper
 const vertex=`
- attribute vec4 thread; // where across the roof from left to right, two random numbers, side of the thread
+ attribute vec4 thread; // where across the car from left to right, two random numbers, side of the thread
  attribute float along;
- uniform vec4 size;     // half the width, the height, the tail and how far the air bends aside in a slide
+ uniform vec4 size;     // half the width, how high over the road, the tail and how far the air bends aside in a slide
  uniform float flow;uniform vec2 screen;
  varying float seen,edge;
- // Straight back from the roof, a little lower towards its edges. In a slide the whole line lies aslant.
+ // Straight back from under the bumper, each at its own height, so they do not lie in one sheet. In a slide the whole line lies aslant.
  vec3 path(float z){
   float side=thread.x*2.-1.;
-  return vec3(side*size.x*.66-size.w*(z-size.z+1.3),size.y-.10*side*side,z);
+  return vec3(side*size.x*.86-size.w*(z-size.z+.5),size.y*(.6+.8*thread.y),z);
  }
  void main(){
   float run=fract(flow*(.75+.5*thread.z)+thread.y),length_=1.5+1.5*thread.z;
-  float from=size.z-1.3,to=size.z+5.2,z=from+run*(to-from+length_)-along*length_;
+  float from=size.z-.5,to=size.z+5.6,z=from+run*(to-from+length_)-along*length_;
   vec4 at=modelViewMatrix*vec4(path(z),1.),next=modelViewMatrix*vec4(path(z+.12),1.);
   vec4 here=projectionMatrix*at,there=projectionMatrix*next;
   vec2 way=(there.xy/there.w-here.xy/here.w)*screen;way=way/max(length(way),1e-4);
@@ -54,8 +54,8 @@ export function airflow(scene){
    const amount=(air?.lines||0)*share;
    if(!body||amount<.02)return;
    const {size={},slip=0,light=1}=air;
-   mesh.visible=true;uniforms.amount.value=.20*amount*light;uniforms.flow.value=air.flow;
-   uniforms.size.value.set((size?.half||.87)+.04,(size?.height||1.42)+.05,size?.rear||2.2,T.MathUtils.clamp(Math.tan(T.MathUtils.clamp(slip,-1,1)),-.8,.8));
+   mesh.visible=true;uniforms.amount.value=.12*amount*light;uniforms.flow.value=air.flow;
+   uniforms.size.value.set((size?.half||.87)+.04,LOW,size?.rear||2.2,T.MathUtils.clamp(Math.tan(T.MathUtils.clamp(slip,-1,1)),-.8,.8));
    body.updateWorldMatrix(true,false);mesh.matrix.copy(body.matrixWorld);mesh.matrixWorldNeedsUpdate=true;
   },
   hide(){mesh.visible=false}
