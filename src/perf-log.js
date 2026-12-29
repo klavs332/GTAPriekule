@@ -127,6 +127,8 @@ export function perfLog({clock=()=>performance.now(),heap=()=>globalThis.perform
    last=stamp;first=since=came;now=id('vadība');open=true;answers();ask();
   },
   where(x,z,speed,cars,players,task,early){if(!on)counter?.where(x,z,task,early);else if(open){row[base+X]=x;row[base+Z]=z;row[base+SPEED]=speed*3.6;row[base+CARS]=cars;row[base+PLAYERS]=players}},
+  /** How many ticks of the screen a frame takes from now on, see hitch-count.js. */
+  pace(ticks){counter?.pace(ticks)},
   /** The next frame does not follow on this one: a menu, or a car at rest. */
   rest(){if(on){end();last=null}else counter?.rest()},
   mark(){if(on){marks.push(Math.max(0,count-1));event('atzīme')}},
