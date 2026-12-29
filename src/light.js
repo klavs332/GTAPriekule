@@ -487,7 +487,7 @@ export function lights(scene,renderer){
   draw(lamps,world,camera,ultra&&needsUpdate);
   if(!job||needsUpdate&&!job.whole)return;
   const {shadow}=job.light,all=ultra||job===distant;
-  if(!job.part&&!job.whole){shadow.updateMatrices(job.light);shadow._frustum.divide(all?casters.concat(extra):casters,job.parts)}
+  if(!job.part&&!job.whole){shadow.updateMatrices(job.light);shadow._frustum.divide(casters,job.parts,all?extra:null)}
   shadow._frustum.parts=job.whole?1:job.parts;shadow._frustum.part=job.part;
   if(job.part>0)renderer.clear=()=>{};
   draw([job.light],world,camera,all);
