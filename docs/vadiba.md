@@ -6,7 +6,7 @@
 - USB stūre `src/wheel.js`, tās iestatīšana `src/wheel-setup.js`, spēks stūrē `src/ffb.js` un `src/feel.js`, pārnesumkārba `src/gearbox.js`
 - Kamera un ekrāns: `src/view-fit.js`, `src/speed-view.js`, `src/leap-view.js`
 - Izvēlnes: `src/index.html`, `src/style.css`, pauzes izskats `src/pause.css`, notikumi `src/game.js`
-- Sākuma lapa pirms braukšanas: `src/start-page.js`, `src/start.css`, sīkāk [kopa.md](kopa.md)
+- Sākuma lapa pirms braukšanas: `src/start-page.js`, `src/start.css`, sīkāk [ielade.md](ielade.md#sākuma-lapa)
 - BUJ sākuma lapā un pauzē: teksts [buj.md](buj.md), `src/buj.js`, `tools/buj.mjs`
 - Ziņot par vietu (F2): `src/place-panel.js`, `src/place-marks.js`, `src/place-report.js`, `src/look.js`
 
@@ -32,7 +32,7 @@ Melnajā sarakstā izvēlies bosu, un atveras viņa ekrāns: balva, izaicinājum
 
 Pils tornītis pie apļa sabrūk, ja tajā taisni iebrauc ar vismaz 30 km/h (`src/tower-fall.js`). Drupas paliek, un auto tās var izstumt. Ar **B** vai pauzē ar **Atjaunot ceļmalas objektus** tas atkal stāv.
 
-Virs 70 km/h ceļmalas pamazām izplūst, bet skata centrs, auto un rādītāji paliek asi. Palielinoties ātrumam, nedaudz paplašinās arī redzeslauks. Spied **Esc** vai **P** un sadaļā **Opcijas** → **Grafika** ar slīdni **Kustības izplūdums** izvēlies efekta stiprumu. Pie **0 %** izplūdums ir izslēgts. Pārlūks saglabā izvēli nākamajam braucienam. Ja ierīcē ir ieslēgta kustību samazināšana, sākotnēji izplūdums ir izslēgts un ātrums nemaina redzeslauku.
+Virs 40 km/h apkārtne pamazām izplūst, pilnā stiprumā no 150 km/h (Ultra arī tālās mājas un koki, vismaz uz pusi no tuvajiem), bet skata centrs, auto un rādītāji paliek asi. Pats auto nekad neizplūst. Palielinoties ātrumam, nedaudz paplašinās arī redzeslauks. Kad auto ar gāzi tiešām paātrinās, tas aizskrien no kameras: kamera mīksti atpaliek līdz 20 % tālāk un, kad rāviens beidzas, pati panāk (`TRAIL` failā `src/speed-view.js`, izmērīts no “Most Wanted” draga). Skats tad paplašinās vēl līdz 1,5° (salonā, kur kamera neatpaliek, 2,5°). Jo spēcīgāks rāviens, jo vairāk (`PUSH` turpat). No 80 km/h aiz auto redz gaisa plūsmu: dažas taisnas, tikko redzamas līnijas, kas izskrien no auto apakšas un paliek zemu virs ceļa (`src/airflow.js`). No jumta un sāniem to nav. Jo ātrāk brauc, jo ātrāk tās skrien. Pilnā stiprumā tie ir ap 170 km/h (`WIND` failā `src/speed-view.js`), salonā to nav. Spied **Esc** vai **P** un sadaļā **Opcijas** → **Grafika** ar slīdni **Kustības izplūdums** izvēlies efekta stiprumu. Pie **0 %** izplūdums un gaisa plūsma ir izslēgti. Pārlūks saglabā izvēli nākamajam braucienam. Ja ierīcē ir ieslēgta kustību samazināšana, sākotnēji izplūdums ir izslēgts un ātrums nemaina redzeslauku.
 
 Taustiņus var mainīt: **Opcijas** → **Vadība** → **Tastatūra un pele**, uzspied uz taustiņa un nospied jaunu. Katrai darbībai var būt divi. Ar **←** un **→** pārslēdzies starp abām vietām vienā rindā, ar **↑** un **↓** pārej uz citu darbību. Tas darbojas arī pults pogu sarakstā. Ja jaunais jau ir aizņemts, abas darbības samainās ar taustiņiem. Izvēle paliek pārlūkā un ir kopīga visām saglabātajām spēlēm. **Esc**, **Enter**, **Tab**, **Ctrl**, **Alt**, **F5**, **F11** un **F12** mainīt nevar, un izvēlnēs bultiņas un **W A S D** vienmēr pārvieto. Darbību sarakstu un parastos taustiņus nosaka `src/key-binds.js`, rāda `src/key-setup.js`. Tabulā ir parastie taustiņi.
 
@@ -110,7 +110,7 @@ Pievieno pulti un nospied jebkuru pogu. Der Xbox, PlayStation un citas pultis, k
 | View | Create vai Share | Karte | Aizvērt karti |
 | RS (piespiest labo sviru) | R3 | Skats atpakaļ, kamēr tur | |
 | Menu | Options | Pauze | Aizvērt izvēlni |
-| Labā svira | Labā svira | Kamera nostājas tur, kur rāda svira: ↑ auto priekšā un skatās atpakaļ, ← → no sāniem, ↓ parastais skats. Augstums nemainās, salonā tikai uz sāniem | Kartē pārvietot tēmekli, citur ritināt |
+| Labā svira | Labā svira | Kamera nostājas tur, kur rāda svira: ↑ auto priekšā un skatās atpakaļ, ← → no sāniem, ↓ parastais skats. Augstums nemainās, salonā tikai uz sāniem | Kartē pārvietot tēmekli, krāsotavā kustināt kameru, citur ritināt |
 
 Pogas var mainīt: **Opcijas** → **Vadība** → **Spēļu pults**, izvēlies pogu sarakstā un nospied jaunu uz pults. Tā pati poga to noņem, Menu atceļ. Arī te katrai darbībai var būt divas, un aizņemta poga samainās vietām. Brīvs ir arī kreisās sviras spiediens (LS) un trīs darbības bez parastās pogas: kārbas maiņa, stāvoša auto apskate un rādītāju paslēpšana. Stūre vienmēr ir kreisā svira, pauze ir Menu, un izvēlnēs pogas nemainās. Darbību sarakstu nosaka `src/pad-binds.js`.
 

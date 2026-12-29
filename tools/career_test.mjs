@@ -1,4 +1,5 @@
 // Tests of the career: money, workshops, the remap, fuel, smoke and the dyno.
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {styles,rimIcon} from '../src/rim-styles.js';
@@ -54,7 +55,7 @@ test('Vaiņode opens after Barons, in the strongest cars there are, and an old c
  for(const e of own)for(const r of rounds(e))assert.ok(routes[r.id].p.every(([x])=>x>3900),r.id);
 });
 test('Mārtiņš wants any two different ones of his four races, and nothing else counts for him or theirs for the next one',()=>{
- const own=racesOf(ladder[0]).map(e=>e.id);assert.deepEqual(own,['arvids-drags1','arvids-drags3','dzirnavas','iela1']);assert.ok(ladder.slice(7).every(b=>!racesOf(b).length));
+ const own=racesOf(ladder[0]).map(e=>e.id);assert.deepEqual(own,['arvids-drags1','arvids-drags3','dzirnavas','iela1']);assert.ok(ladder.slice(9).every(b=>!racesOf(b).length));
  for(const a of own)for(const b of own)if(a!==b){
   const c=career();c.finish('diena1',true,99);c.finish('iela3',true,20);assert.deepEqual(c.asks(ladder[0]),{have:0,need:2,of:4,left:2});
   c.finish(a,true,99);c.finish(a,true,98);assert.ok(!c.ready&&c.asks(ladder[0]).left===1,'the same one twice is one');
@@ -141,6 +142,21 @@ test('E.Z wants any three of his four, mostly on gravel, and is beaten in three 
  const done=career({saved:'{"version":11,"beaten":8,"races":1,"wins":{"ligo":2,"ligo2":1}}'});assert.deepEqual([done.state.beaten,done.next().id,done.state.wins.ligo,done.state.wins.ligo3],[8,'klavs',2,1]);
  assert.ok(!career({saved:'{"version":11,"beaten":6,"races":1}'}).ready&&!career({saved:'{"version":12,"beaten":6,"races":5}'}).ready);
 });
+test('Klāvs wants any four of his five and is beaten in a drift and two sprints in a row, and his BMW has every part there is',()=>{
+ const boss=ladder_('klavs'),own=racesOf(boss).map(e=>e.id),list=rounds(boss).map(e=>e.id);assert.deepEqual(own,['drifts6','baznicas','valnu','paplaka','kingu']);assert.deepEqual(racesOf(boss).map(typeName),['Drifts','Apļi','Sprints','Sprints','Apļi']);
+ assert.deepEqual(list,['klavs','klavs2','klavs3']);assert.deepEqual(rounds(boss).map(typeName),['Drifts','Sprints','Sprints']);assert.deepEqual(list.flatMap(id=>rivals(id)).map(r=>r.kind),['bmw','bmw','bmw']);
+ for(const out of own){
+  const c=career({saved:'{"version":14,"beaten":8}'});c.finish('diena1',true,99);assert.ok(!c.ready&&c.asks(boss).left===4,'others do not count');
+  for(const id of own)if(id!==out){assert.ok(!c.ready);c.finish(id,true,id==='drifts6'?3000:90)}
+  assert.ok(c.ready&&c.open('klavs'));const money=c.state.money;beat(c,'klavs');assert.ok(c.state.money-money===5500&&c.next().id==='barons');
+ }
+ // Whoever could race him before still can. What he drove on the old roads is gone, and whoever has beaten him has won all three.
+ const old=career({saved:'{"version":13,"beaten":8,"races":3,"money":900,"best":{"klavs":140,"klavs2":3100,"gatis":150}}'});
+ assert.ok(old.ready&&old.open('klavs'));assert.deepEqual([old.state.best.klavs,old.state.best.klavs2,old.state.best.gatis,old.state.money],[undefined,undefined,150,900]);
+ const done=career({saved:'{"version":13,"beaten":9,"races":1,"wins":{"klavs":2,"klavs2":1}}'});assert.deepEqual([done.state.beaten,done.next().id,done.state.wins.klavs,done.state.wins.klavs3],[9,'barons',2,1]);
+ assert.ok(!career({saved:'{"version":13,"beaten":8,"races":2}'}).ready&&!career({saved:'{"version":14,"beaten":8,"races":5}'}).ready);
+ const {tune}=rivals('klavs')[0];for(const p of ['hibrids','lielsprauslas','salons','karbons','amortizatori','bremzuDiski'])assert.ok(tune[p],p);assert.deepEqual([tune.stage2,tune.riepas],[stage2.high,'sporta']);
+});
 test('Ēriks and Tomass were one boss once: whoever had beaten them has beaten both, and one who could race them still can',()=>{
  const names=['arvids','velta','eduards','anda','dubults','ligo','gatis','klavs','barons','ralfs','skaidrite','komandieris',undefined];
  for(const version of [5,6,7,8,9])for(const [n,next] of names.entries()){
@@ -165,7 +181,7 @@ test('It starts with the Golf 3, and every boss but Ēriks, E.Z, Klāvs and thos
  for(const e of ladder){
   prove(c);
   if(e.wins){
-   const mine=rounds(e).flatMap(r=>rivals(r.id)).map(r=>r.kind);assert.ok(mine.includes(e.wins),e.id+' drives what he loses');assert.equal(keeper(e.wins),e);
+   const mine=rounds(e).flatMap(r=>rivals(r.id)).map(r=>r.kind);assert.ok(mine.includes(e.wins)||e.id==='gatis',e.id+' drives what he loses, only Gatis keeps his Golf and gives the Audi');assert.equal(keeper(e.wins),e);
    const lot=lotOf(e);assert.equal(!!lot,e.id==='gatis');assert.ok(!c.owns(e.wins)&&(!lot||!c.lotOpen(lot)));beat(c,e.id);assert.ok(c.owns(e.wins)&&(!lot||c.lotOpen(lot))&&!lotWith(e.wins),e.wins+' is not for sale');
   }else if(['eriks','ligo','klavs','ralfs','skaidrite','komandieris'].includes(e.id)){const n=c.cars.length+c.waiting.length;assert.equal(lotOf(e),undefined);assert.ok(beat(c,e.id).beat&&c.cars.length+c.waiting.length===n,e.id+' keeps his car')}
   else{const lot=lotOf(e),all=()=>c.cars.length+c.waiting.length,had=all();assert.ok(!c.lotOpen(lot));beat(c,e.id);assert.ok(c.lotOpen(lot)&&all()===had)}
@@ -232,9 +248,9 @@ test('Two closed prizes: one holds money, the other a part that fits, and only o
   }
  }
 });
-test('Every boss has two races and E.Z three: Klāvs drifts in his BMW, Velta, Ēriks and E.Z drive laps, Anda is followed, Tomass has a sprint, the others run a drag, and they are won one after another without leaving',()=>{
+test('Every boss has two races, E.Z, Gatis and Klāvs three: Eduards drifts in his BMW, Velta, Ēriks and E.Z drive laps, Anda is followed, Tomass, Gatis and Klāvs have sprints, the others run a drag, and they are won one after another without leaving',()=>{
  for(const e of ladder){
-  const [a,b]=e.id==='gatis'?rounds(e).reverse():rounds(e);assert.equal(a,e);assert.equal(b.type,{velta:'aplis',anda:'lideris',dubults:'sprints',eriks:'aplis',ligo:'aplis'}[e.id]||(rivals(e.id).every(r=>['e91','bmw'].includes(r.kind))?'drifts':'drags'),e.id);
+  const [a,b]=rounds(e);assert.equal(a,e);assert.equal(b.type,{velta:'aplis',anda:'lideris',dubults:'sprints',eriks:'aplis',ligo:'aplis',gatis:'sprints',klavs:'sprints'}[e.id]||(rivals(e.id).every(r=>['e91','bmw'].includes(r.kind))?'drifts':'drags'),e.id);
   assert.deepEqual(rivals(b.id).filter(r=>r.tune).map(r=>r.id),rivals(e.id).map(r=>r.id));
  }
  let text=null;const c=career({save:s=>text=s});prove(c);assert.ok(c.open('arvids2')&&!c.open('velta2'));assert.equal(c.round(ladder[0]).id,'arvids');
@@ -254,13 +270,20 @@ test('Every boss has two races and E.Z three: Klāvs drifts in his BMW, Velta, �
  // Someone who had beaten him before the second race existed keeps his place.
  const old=career({saved:'{"version":2,"beaten":3,"wins":{"arvids":1,"velta":1,"eduards":1}}'});assert.equal(old.state.beaten,3);assert.equal(old.finish('arvids2',true,20).car,null);assert.equal(old.state.beaten,3);
 });
-test('Gatis runs his drag first, and the course with the Golf waits for it',()=>{
- const c=career({saved:'{"version":5,"beaten":6,"races":3}'});assert.ok(c.ready&&c.open('gatis'));
- assert.equal(c.round(ladder_('gatis')).id,'gatis2');assert.equal(c.before('gatis').id,'gatis2');assert.equal(c.before('gatis2'),null);
- c.finish('gatis2',false,20);assert.ok(c.before('gatis'),'a lost one opens nothing');
- assert.equal(c.finish('gatis2',true,15).left.id,'gatis');assert.equal(c.before('gatis'),null);assert.equal(c.finish('gatis',true,140).car,'s4');
- // An old win of the course alone does not spare him the drag.
- assert.equal(career({saved:'{"version":5,"beaten":6,"races":3,"wins":{"gatis":1}}'}).before('gatis').id,'gatis2');
+test('Gatis wants any four of his five, likes sprints and is beaten in three of them in a row, always in the Golf',()=>{
+ const boss=ladder_('gatis'),own=racesOf(boss).map(e=>e.id),list=rounds(boss).map(e=>e.id);assert.deepEqual(own,['vainode','serviss','varti','lideris3','iela6']);assert.deepEqual(racesOf(boss).map(typeName),['Sprints','Sprints','Sprints','Duelis','Drags']);
+ assert.deepEqual(list,['gatis','gatis2','gatis3']);assert.deepEqual(rounds(boss).map(typeName),['Sprints','Sprints','Sprints']);assert.deepEqual(list.flatMap(id=>rivals(id)).map(r=>r.kind),['golf','golf','golf']);
+ for(const out of own){
+  const c=career({saved:'{"version":13,"beaten":7}'});c.finish('diena1',true,99);assert.ok(!c.ready&&c.asks(boss).left===4,'others do not count');
+  for(const id of own)if(id!==out){assert.ok(!c.ready);c.finish(id,true,90)}
+  assert.ok(c.ready&&c.open('gatis'));const money=c.state.money;beat(c,'gatis');assert.ok(c.state.money-money===2250&&c.owns('s4')&&c.next().id==='klavs');
+ }
+ // Whoever could race him before still can. The time of his old course goes along with it, and whoever has beaten him has won all three.
+ const old=career({saved:'{"version":12,"beaten":7,"races":3,"money":900,"best":{"gatis":140,"gatis2":16,"ligo":95}}'});
+ assert.ok(old.ready&&old.open('gatis'));assert.deepEqual([old.state.best.gatis,old.state.best.gatis2,old.state.best.gatis3,old.state.best.ligo,old.state.money],[undefined,undefined,140,95,900]);
+ const done=career({saved:'{"version":12,"beaten":9,"races":1,"wins":{"gatis":2,"gatis2":1}}'});assert.deepEqual([done.state.beaten,done.next().id,done.state.wins.gatis,done.state.wins.gatis3],[9,'barons',2,1]);
+ assert.ok(!career({saved:'{"version":12,"beaten":7,"races":2}'}).ready&&!career({saved:'{"version":13,"beaten":7,"races":5}'}).ready);
+ assert.equal(career({saved:'{"version":13,"beaten":7,"best":{"gatis":150}}'}).state.best.gatis,150);
 });
 test('A boss with three races keeps the order, too',()=>{
  const boss=ladder[0];boss.more=[{...boss.second,id:'arvids3',type:'drifts'}];
@@ -271,31 +294,30 @@ test('A boss with three races keeps the order, too',()=>{
   assert.match(nextStep(c,k=>k).text,/^Uzvari sprintā, dragā un driftā pēc kārtas/);assert.ok(beat(c,'arvids').beat&&c.next()===ladder[1]);
  }finally{delete boss.more}
 });
-test('The bosses have the parts of the workshops whatever the player drives, and only the Golf of Gatis is beyond them',()=>{
- const best=kind=>{const V8=eights.includes(kind);return peak(tuned(specs[kind],{...stock(),lielsprauslas:true,stage2:stage2.high,...(V8?{kompresors:true}:{hibrids:true})})).ps};
+test('The bosses have the parts of the workshops whatever the player drives, Klāvs has all of them and only the Golf of Gatis is beyond them',()=>{
+ const best=kind=>{const V8=eights.includes(kind);return peak(tuned(specs[kind],{...stock(),lielsprauslas:true,stage2:stage2.high,izputejs:true,konuss:true,...(V8?{kompresors:true}:{hibrids:true})})).ps};
  const ps=id=>brings(id).ps,who=ladder.filter(e=>e.id!=='ligo').flatMap(e=>rivals(e.id)).map(r=>r.id); // the rallycross car is in no workshop, see ligo_boss_test.mjs
  for(const id of who){
   const {kind,tune}=rivals(ladder.find(e=>rivals(e.id).some(r=>r.id===id)).id).find(r=>r.id===id);
   for(const p in tune)if(p in parts)assert.ok(fits(kind,p),id+' '+p);
   for(const against of ['golf3','s4','e39'])assert.equal(Math.round(peak(rivalSpec(id,against)).ps),ps(id),id+' is the same against '+against);
-  assert.ok(id==='gatis'?ps(id)>best(kind)*1.15:ps(id)<best(kind),id+' '+ps(id)+' of '+best(kind).toFixed(0));
+  assert.ok(id==='gatis'?ps(id)>best(kind)*1.1:id==='klavs'?ps(id)===Math.round(best(kind)):ps(id)<best(kind),id+' '+ps(id)+' of '+best(kind).toFixed(0));
  }
  assert.ok(ps('arvids')<ps('velta')&&ps('velta')<ps('eduards')&&ps('eduards')<ps('anda')&&ps('anda')<ps('eriks')&&ps('eriks')<ps('tomass')&&ps('tomass')<ps('gatis')&&ps('gatis')<ps('klavs')&&ps('klavs')<ps('barons')&&ps('barons')*1.4<ps('ralfs')&&ps('ralfs')<ps('skaidrite')&&ps('skaidrite')<ps('komandieris'),who.map(ps).join());
- assert.ok(brings('gatis',true).ps<ps('gatis'),'his Audi is the weaker one');assert.equal(brings('vilnis'),null);
+ assert.equal(brings('vilnis'),null);
 });
 test('Every boss has a livery of his own on the road, only E.Z comes in the colours his car has already',()=>{
  const who=ladder.flatMap(e=>rivals(e.id)),worn=who.filter(b=>b.livery).map(b=>b.livery);
  assert.deepEqual(who.filter(b=>!b.livery).map(b=>b.id),['ligonis']);
  assert.equal(new Set(worn).size,worn.length);assert.deepEqual([...worn].sort(),Object.keys(liveries).sort());
  assert.deepEqual(['dubults','eriks'].map(id=>race({id,seed:1}).others()[0].livery),['tomass','eriks']);
- assert.equal(rivals('gatis2')[0].livery,'gatis','also on the Audi he brings to a drag');
 });
 test('The bosses change their tyres: studs on snow, slicks for a drag, the factory ones for a course',()=>{
  for(const id of ladder.filter(e=>e.id!=='ligo').flatMap(e=>rivals(e.id)).map(r=>r.id)){
   const road=rivalSpec(id,'bmw',false).tyre.grip,drag=dragSpec(id,'bmw',false).tyre.grip,near=(a,b,what)=>assert.ok(Math.abs(a/b-1)<1e-9,id+' '+what+' '+a+' '+b);
   near(rivalSpec(id,'bmw',true).tyre.grip,road*tyres.radzes.snow[0],'on snow');
-  near(dragSpec(id,'bmw',true,[1,1,1]).tyre.grip,(id==='gatis'?specs.s4.tyre.grip:road)*tyres.radzes.snow[0],'a drag on snow');
-  near(drag,(id==='gatis'?specs.s4.tyre.grip:road)*tyres.trases.dry[0],'a drag');
+  near(dragSpec(id,'bmw',true,[1,1,1]).tyre.grip,road*tyres.radzes.snow[0],'a drag on snow');
+  near(drag,road*tyres.trases.dry[0],'a drag');
   if(id!=='arvids')near(road,specs[rivals(ladder.find(e=>rivals(e.id).some(r=>r.id===id)).id).find(r=>r.id===id).kind].tyre.grip,'a course');
   assert.deepEqual([brings(id).shod,brings(id,true).shod],[{},{riepas:'trases'}]);
  }
@@ -1080,7 +1102,7 @@ test('The guide knows the way to every car at every moment of the career',()=>{
  assert.deepEqual(waysTo(c).map(w=>w.kind),collection);assert.equal(at(c,'golf3').state,'own');
  assert.equal(nextStep(c,name).go,'race');assert.match(nextStep(c,name).title,/^Uzvari vēl 2 no 4 sacīkstēm$/);assert.match(nextStep(c,name).text,/izaicināt Mārtiņu.*Pie Kvantas/);
  assert.equal(at(c,'bora').state,'boss');assert.match(at(c,'bora').text,/^Uzvari Mārtiņu sprintā un dragā pēc kārtas, tad pērc placī “Pie Kvantas”$/);
- assert.equal(at(c,'xc60').state,'locked');assert.match(at(c,'xc60').text,/^Uzvari Veltu sprintā un apļos pēc kārtas, un auto ir tavs$/);assert.match(at(c,'s4').text,/^Uzvari Gati dragā un sprintā/);
+ assert.equal(at(c,'xc60').state,'locked');assert.match(at(c,'xc60').text,/^Uzvari Veltu sprintā un apļos pēc kārtas, un auto ir tavs$/);assert.match(at(c,'s4').text,/^Uzvari Gati /);
  prove(c);assert.equal(nextStep(c,name).go,'boss');assert.equal(nextStep(c,name).title,'Izaicini Mārtiņu');
  c.finish('arvids',true,100);assert.match(nextStep(c,name).text,/^Uzvari dragā, un atveras/,'only what is left');
  c.finish('arvids2',true,100);assert.equal(at(c,'bora').state,'buy');
@@ -1155,4 +1177,17 @@ test('A new player chooses his first car once, and nobody who had the Golf 3 los
  const c=make(null);assert.ok(c.begin('zigulis')&&c.begin('twingo'));assert.deepEqual(c.cars,['twingo']);assert.deepEqual(c.state.boxes.filter(Boolean).map(b=>b.kind),['twingo']);
  for(const old of ['{"version":10,"story":2,"money":77}','{"version":10,"story":2,"first":"m4"}','{"version":10,"story":2,"first":5}','{"version":2,"money":300}']){const o=make(old);assert.ok(o.owns('golf3')&&o.state.first==='golf3'&&!o.owns('zigulis')&&!o.owns('twingo'),old)}
  const lot=lots[0],o=make('{"version":10,"story":2,"beaten":1,"money":5000}');for(const kind of ['zigulis','twingo'])assert.equal(o.buyCar(lot,lot.cars.find(x=>x.kind===kind)),'ok',kind+' is for sale to the others');
+});
+
+test('The car he has won is built a little at a time, and he gets the keys only when it is finished',()=>{
+ const code=fs.readFileSync(new URL('../src/career-mode.js',import.meta.url),'utf8'),cut=(from,to)=>{const i=code.indexOf(from);assert.ok(i>0,from);return code.slice(i,code.indexOf(to,i)+to.length)};
+ const log=[],car={kind:'golf3'};let loaded=false,pieces=0,spare=null;
+ const world={ahead(kind){if(spare!==kind){spare=kind;pieces=0;log.push('begin '+kind)}return pieces>=5},finished(kind){assert.equal(spare??kind,kind);if(spare)pieces++;return !spare||pieces>=8}};
+ const unwrapped=new Function('car','available','world',cut('function unwrapped(kind){','\n }')+';return unwrapped')(car,(kind,request)=>{assert.equal(request,true);return loaded},world);
+ assert.equal(unwrapped('golf3'),true,'his own already');
+ for(let i=0;i<3;i++)assert.equal(unwrapped('xc60'),false);assert.deepEqual(log,[],'nothing is built before its file has come');
+ loaded=true;let calls=0;while(!unwrapped('xc60'))assert.ok(++calls<20);
+ assert.equal(calls,7,'a piece with every frame');assert.deepEqual(log,['begin xc60'],'and only once');
+ // The prize waits for it, and so does nothing else that takes the car at once.
+ const give=cut('function handOver(){','scene={e,');assert.ok(give.indexOf('unwrapped(e.wins)')>0&&give.indexOf('unwrapped(e.wins)')<give.indexOf('host.choose(e.wins)'));
 });

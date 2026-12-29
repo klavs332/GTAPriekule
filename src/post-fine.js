@@ -176,13 +176,15 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
   void main(){
    ivec2 p=ivec2(gl_FragCoord.xy),edge=textureSize(shade,0)-1,way=ivec2(direction);
    vec4 c=texelFetch(shade,p,0),f=texelFetch(shade,min(p+way,edge),0),b=texelFetch(shade,max(p-way,ivec2(0)),0);
-   float z=zAt(c,p),up=zAt(f,min(p+way,edge))-z,down=z-zAt(b,max(p-way,ivec2(0))),slope=down==0.||up!=0.&&abs(up)<abs(down)?up:down;
+   float z=zAt(c,p),front=zAt(f,min(p+way,edge)),back=zAt(b,max(p-way,ivec2(0)));
+   float up=front-z,down=z-back,slope=down==0.||up!=0.&&abs(up)<abs(down)?up:down;
    slope=clamp(slope,-.05*z,.05*z);
    vec4 sum=c;float weight=1.,room=.03+.012*z;
    for(int i=-4;i<=4;i++){
     if(i==0)continue;
     ivec2 tap=clamp(p+way*i,ivec2(0),edge);vec4 s=i==1?f:i==-1?b:texelFetch(shade,tap,0);
-    float k=float(i),w=(1.-abs(k)*.16)*max(0.,1.-abs(zAt(s,tap)-z-slope*k)/room);
+    float depthAt=${plus?'i==1?front:i==-1?back:':''}zAt(s,tap);
+    float k=float(i),w=(1.-abs(k)*.16)*max(0.,1.-abs(depthAt-z-slope*k)/room);
     sum+=s*w;weight+=w;
    }
    gl_FragColor=${plus?'sum/weight':'vec4(sum.r/weight,c.gb,1.)'};

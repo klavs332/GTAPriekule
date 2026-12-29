@@ -2,6 +2,7 @@ import './unpack.js';
 import {localityAt} from './extent.js';
 import {loadCar,available} from './car-assets.js';
 import {PACKED_ICE} from './gramzda-ice.js';
+import {SPARED} from './engine-word.js';
 import {town,car,lineUp,places,drive,surface,wheelGround,ICE,onPond,blocked,carBlocked,spawn,closest,addresses,addressStart,wrap} from './town.js';
 import {plunge,sink,sinking,TOW} from './sink.js';
 import {atVecpils} from './vecpils.js';
@@ -29,7 +30,7 @@ import {frameMeter,framePanel} from './fps.js';
 import {hiddenTime,loadSays} from './load-time.js';
 import {perf} from './perf-log.js';
 import {perfPanel} from './perf-panel.js';
-import {hitchCount,sendHitches} from './hitch-count.js';
+import {hitchCount,sendHitches,sweepWatch} from './hitch-count.js';
 import {pictureBack} from './webgl.js';
 import {missions,errands,from,baked,delivery,better,MISSIONS,BREAK,atBreak} from './missions.js';
 import {eggs,pick} from './dialogue.js';
@@ -89,8 +90,6 @@ import {pageId,watchPlayers} from './live.js';
 import {playerName,worldChat} from './world-chat.js';
 import {falling,setHour,sky} from './night.js';
 import {weather} from './weather.js';
-import {entering} from './puddles.js';
-import {plash} from './puddle-sound.js';
 import {life} from './life.js';
 import {viewpoint,views,sections,sectionStart} from './compare.js';
 import {discord} from './discord.js';
@@ -290,7 +289,7 @@ async function run(){
  // As many frames as a fast screen can show, up to 140, even if the picture gets less sharp. Or only 30, so that
  // a weak or hot computer has half the work. Only for computers.
  const screen=screenWatch(),rates=['parasti','140','30'];let rate=rates.includes(read('kadri'))?read('kadri'):rates[0],due=0;
- const steady=evenPace(poor,!touch,apple);let low=false,hertz=0,told=false,noted=0; // low: this computer now shows 30, told: the world knows how many the screen of this phone shows, noted: so does the counter of the long frames
+ const steady=evenPace(poor,!touch,apple);let low=0,hertz=0,told=false,noted=0; // low: how many even frames this computer now shows when 60 are too many, told: the world knows how many the screen of this phone shows, noted: so does the counter of the long frames
  /** The phone itself or its browser shows only 30, to spare the battery or because it is hot: fewer pixels change nothing, and the game would be ready in time for 60. */
  const spares=()=>world.capped&&perf.work<14;
  const measured=()=>screen.rate||Number(read('ekrans'))||0,screenNow=()=>apple?appleScreen(measured()):measured();
@@ -305,7 +304,7 @@ async function run(){
  }
  function frames(){
    hertz=screenNow();
-   if(touch)world.pace(steady.shows(hertz),steady.every);else world.aim(rate==='140'?screenNow():rate==='30'||low?CALM:0);
+   if(touch)world.pace(steady.shows(hertz),steady.every);else if(rate==='parasti'&&low)world.aim(low,steady.every);else world.aim(rate==='140'?screenNow():rate==='30'?CALM:0);
    $('fastState').textContent=rate==='parasti'?'Parasti':'Līdz '+rate;
  }
  frames();$('fastFrames').hidden=touch;
@@ -352,7 +351,7 @@ async function run(){
    if(adjusting)still();
  }
  /** One picture behind the open settings, where nothing moves. */
- function still(){asked||=requestAnimationFrame(()=>{asked=0;world.draw(0,surface().type,mode.gate||(next&&trial.gates[next]),0,0,company().concat(mode.others()),undefined,[],mode.course,mode.driftTrack)})}
+ function still(){asked||=requestAnimationFrame(()=>{asked=0;world.draw(0,surface().type,mode.gate||(next&&trial.gates[next]),0,0,company().concat(mode.others()),undefined,[],mode.course,mode.driftTrack,null,mode.walls)})}
  function adjust(on){
    if(on===adjusting)return;
    adjusting=on;world.peek(on);$('overlay').classList.toggle('peek',on);still();
@@ -392,14 +391,14 @@ async function run(){
  const recorder=perfPanel({find:$,read,save,address:location.href,say:notify,info:()=>({versija:updates[0].version,grafika:graphicsLevel,dalas:ownParts,ziema:winter,telefons:touch,ekranaHz:hertz,kadruIzvele:rate,videokarte:cardName(),
    parluks:navigator.userAgent,kodoli:navigator.hardwareConcurrency||0,atminaGB:navigator.deviceMemory||0,ekrans:[globalThis.screen.width,globalThis.screen.height,devicePixelRatio],attels:[$('scene').width,$('scene').height]})});
  // Why the frames of all players are uneven, in sums without a name. Always on, for everybody.
- {const counter=hitchCount();if(sendHitches(counter,()=>({versija:updates[0].version,grafika:graphicsLevel,telefons:touch,ziema:winter,karte:counter.card+(apple?` ${Math.min(globalThis.screen.width,globalThis.screen.height)}x${Math.max(globalThis.screen.width,globalThis.screen.height)}`:''),
-  b:[world.sharp,world.far,steady.every>1?1:0,spares()?1:0,rate==='30'?1:0].map(v=>Math.round(v*100))}))){perf.count(counter);if(diedWhere())counter.tell('nokrita, '+diedWhere());
+ {const counter=hitchCount({swept:apple?sweepWatch():null});if(sendHitches(counter,()=>({versija:updates[0].version,grafika:graphicsLevel,...Object.keys(ownParts).length&&{dalas:true},telefons:touch,ziema:winter,karte:counter.card+(apple?` ${Math.min(globalThis.screen.width,globalThis.screen.height)}x${Math.max(globalThis.screen.width,globalThis.screen.height)}`:''),
+  b:[world.sharp,world.far,steady.every>1?1:0,spares()?1:0,rate==='30'?1:0,rate==='140'?1:0].map(v=>Math.round(v*100))}))){perf.count(counter);if(diedWhere())counter.tell('nokrita, '+diedWhere());
   try{const lost=localStorage.getItem(LOST);if(lost){localStorage.removeItem(LOST);counter.tell('nokrita, '+lost)}}catch{}}}
  // An iPhone at 30 is not slow, it spares its battery or is hot. Only the player can change that.
  if(apple){let seen=0;const watch=setInterval(()=>{
   if(paused||mode.racing||film.active||story.active||Math.abs(car.speed)<1)return;
   seen=spares()?seen+1:0;if(seen<4)return;clearInterval(watch); // by then a shorter view has not helped either
-  if(onceADay('priekule-taupa-teikts'))notify('Telefons pats rāda tikai 30 kadrus sekundē. Izslēdz akumulatora taupīšanu (Low Power Mode) vai ļauj tam atdzist',9000);
+  if(onceADay('priekule-taupa-teikts'))notify('Telefons pats rāda ne vairāk kā 30 kadrus sekundē. Izslēdz akumulatora taupīšanu (Low Power Mode) vai ļauj tam atdzist',9000);
  },5000)}
  // How strong the opponents of the career are, see difficulty.js. A race that is on keeps what it began with.
  let difficulty=chosenLevel(read(CHOICE));
@@ -494,7 +493,7 @@ async function run(){
  $('leaderName').onclick=()=>askName(()=>showLeaders());
  function showLeaders(){panel('leaders');leaders.open(race?trial:null)}
  const driftKey=winter?'drift':'drift.vasara',slideRun={...chain(),best:Number(read(driftKey))||0}; // dry roads have a record of their own
- const showers=weather(),puddle=entering();let hints=true,idleSince=0,lastPaint=-1;
+ const showers=weather();let hints=true,idleSince=0,lastPaint=-1;
  // The passing cars and walkers of the town. Nothing of it while anything is raced, timed or played together,
  // or in the scripted tests, which must go the same way every time (tools/smoke.mjs).
  const passing=life(),empty=read('satiksme')==='ne',calmTown=()=>!empty&&!race&&errand.i<0&&!net.room&&!mode.racing&&!mode.testing&&!mode.scene&&!film.active&&!mode.chasing;
@@ -597,7 +596,7 @@ async function run(){
  const pad=gamepad(undefined,id=>padBinds.keys(id),touchPanel);let away=false,onPad=false;
  const padBinds=keyBinds({saved:read('pultspogas'),save:text=>save('pultspogas',text),list:padActions,ok:padFree,share:padShare,name:n=>labels(pad.id)[n]||''}),keyList=keySetup(binds,padBinds);
  const pressFor=id=>(onPad?padBinds:binds).label(id);
- const menus=padMenu({close:()=>panel(''),back:()=>paused==='menu'?closePauseDetails():paused==='career'?mode.stepBack():paused==='map'&&map.back(),open:name=>name==='career'?mode.toggle():name==='howto'?mode.guide():panel(name),aimMap:map.aimPad,zoom:closer=>$(closer?'plus':'minus').click(),tab:turnTab});
+ const menus=padMenu({close:()=>panel(''),back:()=>paused==='menu'?closePauseDetails():paused==='career'?mode.stepBack():paused==='map'&&map.back(),open:name=>name==='career'?mode.toggle():name==='howto'?mode.guide():panel(name),aimMap:map.aimPad,turned:turnCar,zoom:closer=>$(closer?'plus':'minus').click(),tab:turnTab});
  // A steering wheel, pedals and a shifter: wheel.js. The gear lever of the player: gearbox.js.
  const rig=wheel({saved:read('sture'),save:text=>save('sture',text)}),box=gearbox({manual:read('karba')==='manuala',save:on=>save('karba',on?'manuala':'automats')});
  const force=ffb({turned:()=>rig.value('steer'),saved:read('speks'),save:text=>save('speks',text),facing:()=>rig.facing,
@@ -758,6 +757,12 @@ async function run(){
    if(!staged)return world.stage(null);
    world.stage(freeSpace(name),name==='shop');if(!was){shot=0;slow=0}resized=true;
  }
+ /** In the paint shop the right stick moves the camera, on every tab. The list follows the mark by itself. */
+ function turnCar(pad,dt){
+   if(!staged||paused!=='shop'||mode.shop!=='krasotava')return false;
+   const x=pad.lookX,y=pad.lookY;if(x||y){world.orbitBy(x*dt*2.4,y*dt*1.1);resized=true}
+   return true;
+ }
  // In a workshop the car can be turned by hand, also where the picture otherwise stands still.
  $('scene').addEventListener('pointermove',e=>{if(staged&&e.buttons)resized=true});$('scene').addEventListener('wheel',()=>{if(staged)resized=true},{passive:true});
  /** One frame of that backdrop: 30 a second. A weak phone, a slow computer and whoever wants no motion get a single picture. */
@@ -770,7 +775,7 @@ async function run(){
    if(shot&&!resized)slow=now-shot>110?slow+1:0;
    world.turnStage(quiet||!shot?0:Math.min(.1,(now-shot)/1000));shot=now;resized=false;
    const others=company().concat(mode.others());
-   world.draw(0,surface().type,mode.gate||(next&&trial.gates[next]),0,0,others,{i:errand.goal??-1,act:'',cargo:errand.cargo,mood:0,shop:mode.shop,races:mode.races},[],mode.course,mode.driftTrack,calmTown()?passing:null);
+   world.draw(0,surface().type,mode.gate||(next&&trial.gates[next]),0,0,others,{i:errand.goal??-1,act:'',cargo:errand.cargo,mood:0,shop:mode.shop,races:mode.races},[],mode.course,mode.driftTrack,calmTown()?passing:null,mode.walls);
  }
  const DURING=new Set(['','menu','settings','wheel','updates','saves','story','team','account','spot','howto','buj','named','leaders','steerPick','steerHold']); // open while the story is told
  function stopRace(){
@@ -1062,6 +1067,7 @@ async function run(){
    // What he only looks at, on top of what the car has. Nobody else in the room sees it.
    tryOn(change){world.tryOn({...looks(car.kind),...change});resized=true},
    turn(way){world.turnTo(way);resized=true},
+   wheels(on){world.wheels(on);resized=true},axle(rear){world.toAxle(rear);resized=true},
    framed(){if(staged){world.stage(freeSpace(paused));resized=true}},
    raised(){world.raise(looks(car.kind).height,true);net.car(car.kind,shownLook(car.kind));still()},
    quietGoal(){if(errand.i>=0)stopErrand()},
@@ -1136,7 +1142,7 @@ async function run(){
  // Playing together. The address of the page doubles as the invitation.
  let invited=roomCode(new URLSearchParams(location.search).get('istaba'));
  const net=network({badge:konts.badge,
-   state:()=>[car.x,car.z,wrap(car.dir),paused?0:car.speed,car.steer,car.slip,(car.braking?1:0)|(car.locked?2:0)|(mode.popping?4:0)|mode.engineWord(paused)],
+   state:()=>[car.x,car.z,wrap(car.dir),paused?0:car.speed,car.steer,car.slip,(car.braking?1:0)|(car.locked?2:0)|(mode.popping?4:0)|(car.spared?SPARED:0)|mode.engineWord(paused)],
    onNotice:s=>tell(s),
    onSeason:(snow,room)=>reload(snow,room),onAlone:()=>wander(),onRace:m=>meets.hear(m),onLost:own=>meets.lost(own),
    onErrand:(name,i,time)=>missions[i]&&tell(name+' '+missions[i].news+' · '+clock(time),4200),
@@ -1474,7 +1480,7 @@ async function run(){
    else if(touch){if(!steady.due(now,hertz,world.spent)){requestAnimationFrame(frame);return}world.pace(steady.shows(hertz),steady.every);if(steady.quick&&!told){told=true;world.screen(Math.max(hertz,60))}}
    // 144 and 72 by turns tremble more than 72 all the time. Whoever has asked for every frame gets every one.
    else if(rate==='parasti'){if(!steady.due(now,hertz,world.spent)){requestAnimationFrame(frame);return}if(steady.low!==low){low=steady.low;frames()}}
-   lastPaint=now;perf.begin(now,came,cover.on);fps?.frame(now);net.picture(now);
+   lastPaint=now;perf.pace(rate==='30'?CALM:steady.every);perf.begin(now,came,cover.on);fps?.frame(now);net.picture(now);
    if(refit){refit=false;world.resize()}
    const turned=!touch||pad.active||rig.on?0:steer.turn(now);
    const input=controls({forward:down('gas'),back:down('brake'),left:down('left')||Math.max(0,-turned),right:down('right')||Math.max(0,turned),hand:down('hand')});input.abs=abs;
@@ -1543,7 +1549,7 @@ async function run(){
    world.services.can.visible=!mode.life.canTaken;
    if(world.caps.near(car.x,car.z)||others.length||passing.driving(car)||mood||errand.hold||puffing>=0||mode.parked||mode.scene||story.held||film.active||sinking(car)||falling())idleSince=0;
    if(film.active)film.step(dt);else{filmed.end();film.tidy(car.x,car.z)}
-   music.setActed(film.active);if(!paused&&!film.active){showers(dt,mode.life.state.hour);sound.falling=falling();sound.wet=sky.wet;const pool=sinking(car)||story.rolling?null:puddle(dt,sky.wet,car);if(pool)plash(sound,Math.abs(car.speed),pool,world.seated&&car.kind!=='vespa')}setHour(film.hour??mode.life.state.hour);errandPaint(dt);puffPaint(dt);mode.paint(dt);if(!film.active)story.step(dt);story.paint(calm?0:dt);
+   music.setActed(film.active);if(!paused&&!film.active){showers(dt,mode.life.state.hour);sound.falling=falling();sound.wet=sky.wet;}setHour(film.hour??mode.life.state.hour);errandPaint(dt);puffPaint(dt);perf.to('karjeras ekrāns');mode.paint(dt);perf.to('stāsts');if(!film.active)story.step(dt);story.paint(calm?0:dt);perf.to('spēles gaita');
    if(tin>=0&&!paused&&roaming())capTaken(tin);
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
    // The full driving model knows how hard the tyres slide.
@@ -1560,7 +1566,7 @@ async function run(){
   perf.where(car.x,car.z,car.speed,passing.cars.length,others.length,task,world.early);
    perf.to('mazā karte');map.radar(target,net.town?around().concat(rivals):others);
    if(!cover.first())world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
-     {look:pad.active&&!story.held&&!film.active?pad:null,i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:puffing>=0?BREAK.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,races:mode.races},mode.smoke(others,film.active),course,mode.driftTrack,calmTown()?passing:null);
+     {look:pad.active&&!story.held&&!film.active?pad:null,i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:puffing>=0?BREAK.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,races:mode.races},mode.smoke(others,film.active),course,mode.driftTrack,calmTown()?passing:null,mode.walls);
    }finally{putBack();car.thud=0}
    if(story.rolling)for(const blow of world.crashHits()){
      sound.rollover(blow);

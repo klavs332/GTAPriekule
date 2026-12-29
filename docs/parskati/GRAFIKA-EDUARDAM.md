@@ -44,7 +44,7 @@ Tad to pašu ar `ultra`, `pilns`, `videjs`, `viegls` un `atrs`, kā arī `node t
 2. Vienā reizē maini vienu lietu, veco un jauno mēri pamīšus vismaz divreiz. Kas nepalīdz, to atceļ.
 3. Bildes salīdzini ar `node tools/starpiba.mjs bija.png ir.png starpiba.png` un pats apskati. Vajag Python ar `pillow` un `numpy`.
 4. Pārbaudi arī to, ko nekustīga bilde nerāda: vai lapas un malas braucot neņirb, vai, strauji pagriežoties vai skatoties atpakaļ (arī garāžas skatā un salonā), nepazūd koki, zāle un ēnas.
-5. Vispirms izlasi `docs/kopa.md` sadaļu "Vienmērīgi kadri" un [FPS-0.390.md](FPS-0.390.md). Auto sapludināšana vienā formā jau ir mēģināta 0.400 un iPhone kļuva lēnāka.
+5. Vispirms izlasi [vienmērīgu kadru aprakstu](../kadri.md) un [FPS-0.390.md](FPS-0.390.md). Auto sapludināšana vienā formā jau ir mēģināta 0.400 un iPhone kļuva lēnāka.
 
 ## 4. Kas jāatdod
 PR ar labojumiem un aprakstā tabulu "bija, ir" pa līmeņiem (ms, zīmējumi, trijstūri), videokartes un procesora nosaukums. Failus no `.work` neliek repozitorijā. Ja labojumu nav, atsūti Klavam tikai `.work/izmaksas-*.txt`.

@@ -49,27 +49,57 @@ export function label(name,{doing=null,badge=null,player=false,form='name'}={}){
  sprite.center.set(.5,0); // it stands on the roof and grows upwards
  sprite.renderOrder=6;sprite.userData.aspect=w/HIGH;return sprite;
 }
+/** Plain see-through materials for others, one for each: veil(material). `share` of the opacity stays. */
+function veiler(share){
+ const veils=new Map();
+ return m=>{
+  if(veils.has(m))return veils.get(m);
+  const flat=m.isMeshBasicMaterial,ghost=new (flat?T.MeshBasicMaterial:T.MeshPhongMaterial)({name:m.name,map:m.map||null,side:m.side,opacity:m.opacity*share,transparent:true,forceSinglePass:true,blending:m.blending,depthWrite:m.depthWrite});
+  // The same objects, so that the brake lamps still light up.
+  ghost.color=m.color;if(!flat){ghost.defines={NO_SNOW:1};if(m.emissive)ghost.emissive=m.emissive}
+  veils.set(m,ghost);return ghost;
+ };
+}
+// Windows that work out their own opacity would stay dark.
+const pane=m=>m.transparent&&m.userData.finish;
 /**
  * Makes a finished car see-through: the player's own best run. Every part gets a plain material of its colour. Paint, tyres and lamps have shaders of their own,
  * and a see-through thing needs another one of each: up to 29 for this one car, just when the race begins. These few do for the ghost of any car.
  */
 export function haunt(group){
- const veils=new Map();
- function veil(m){
-  if(veils.has(m))return veils.get(m);
-  const flat=m.isMeshBasicMaterial,ghost=new (flat?T.MeshBasicMaterial:T.MeshPhongMaterial)({name:m.name,map:m.map||null,side:m.side,opacity:m.opacity*.35,transparent:true,forceSinglePass:true,blending:m.blending,depthWrite:m.depthWrite});
-  // The same objects, so that the brake lamps still light up.
-  ghost.color=m.color;if(!flat){ghost.defines={NO_SNOW:1};if(m.emissive)ghost.emissive=m.emissive}
-  veils.set(m,ghost);return ghost;
- }
+ const veil=veiler(.35);
  group.traverse(o=>{
   if(!o.isMesh)return;
   o.castShadow=o.receiveShadow=false;
   const list=[].concat(o.material);
-  // Windows that work out their own opacity would stay dark.
-  if(list.some(m=>m.transparent&&m.userData.finish))o.visible=false;
+  if(list.some(pane))o.visible=false;
   o.material=Array.isArray(o.material)?list.map(veil):veil(o.material);
  });
+}
+/**
+ * A car that has just been put back on the course is see-through for as long as nobody hits it, see spare() in contact.js. Call it in every frame:
+ * `on` is whether it should be now. The plain materials are those of the ghost, so their shaders are mostly there already; until they are the car
+ * stays as it was, and afterwards every part gets its own material back. Returns whether it is see-through.
+ */
+export function fade(auto,on,prepare){
+ let v=auto.faded;
+ if(!on){
+  if(v){auto.faded=null;if(v.on)for(const p of v.parts){p.o.material=p.own;p.o.castShadow=p.cast}}
+  return false;
+ }
+ if(!v){
+  const veil=veiler(.35),none=new T.MeshBasicMaterial({visible:false}),parts=[],shapes=[];
+  auto.group.traverse(o=>{
+   // The soft shadow and the light on the road below it stay, the one from the sun goes: behind him everything would be dark.
+   if(!o.isMesh||o.userData.contactShadow||o.userData.underglow)return;
+   const own=o.material,list=[].concat(own).map(m=>pane(m)?none:veil(m)),thin=Array.isArray(own)?list:list[0];
+   parts.push({o,own,thin});
+   if(list.some(m=>m!==none))shapes.push(Object.create(o,{material:{value:thin},children:{value:[]}}));
+  });
+  v=auto.faded={parts,on:false,ready:prepare({visible:true,children:[],traverse:f=>shapes.forEach(f),traverseVisible(){}},false)};
+ }
+ if(!v.on&&v.ready()){v.on=true;for(const p of v.parts){p.own=p.o.material;p.o.material=p.thin;p.cast=p.o.castShadow;p.o.castShadow=false}}
+ return v.on;
 }
 // The far shape knows only the rims it was made with: with others it is made again.
 const worn=p=>[p.rims,p.rimStyle,p.rimColor,p.offset,p.rearOffset].join('|');
@@ -136,7 +166,7 @@ export function peers(scene,prepare=()=>()=>true){
  }
  function untag(p){if(!p.tag)return;scene.remove(p.tag);p.tag.material.map.dispose();p.tag.material.dispose();p.tag=null}
  function drop(id){
-  const p=shown.get(id);shown.delete(id);
+  const p=shown.get(id);shown.delete(id);fade(p.auto,false);
   scene.remove(p.auto.group);untag(p);
   p.far?.show(false);put(p.key,{auto:p.auto,ready:p.ready,far:p.far,farReady:p.farReady});trim();
  }
@@ -196,8 +226,10 @@ export function peers(scene,prepare=()=>()=>true){
    if(p.ready?.())p.ready=null;
    body.visible=away<300&&!p.ready;if(p.tag)p.tag.visible=away<PLATE.end&&away>5;
    if(away>=300)continue;
+   const thin=!p.ready&&fade(p.auto,!!o.spared&&!o.ghost,prepare);
    // Its far shape is made when it is first needed, a millisecond in a frame. A ghost is see-through, there every part would show.
-   if(!o.ghost&&!p.ready){
+   if(thin)p.far?.show(false);
+   else if(!o.ghost&&!p.ready){
     const was=!!p.far?.shown,far=isFar(away,camera.fov,was)||whole.far(away,was);
     if(far&&!p.far?.mesh&&!built){built=true;p.far??=Object.assign(farCar(p.auto),{worn:worn(p)});if(p.far.work())p.farReady=prepare(p.far.mesh)}
     if(p.farReady?.())p.farReady=null;

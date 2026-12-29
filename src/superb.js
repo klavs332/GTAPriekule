@@ -251,6 +251,7 @@ export function*superbWheel(wheel,side,mats){
  }
  yield;
  const g=new T.ExtrudeGeometry(face,{depth:.016,bevelEnabled:true,bevelThickness:.005,bevelSize:.0035,bevelSegments:low?1:2,curveSegments:low?4:7}),p=g.getAttribute('position');
+ yield;
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),y=p.getY(i),out=p.getZ(i)-.016+.094-.010*(1-step(Math.hypot(x,y),.05,.20));
   p.setXYZ(i,side*out,y,side*-x);
@@ -258,8 +259,10 @@ export function*superbWheel(wheel,side,mats){
  yield;wheel.add(toCreasedNormals(g,.7),alloy);yield;
  const ring=(l,m)=>wheel.add(new T.LatheGeometry(l.map(([r,d])=>new T.Vector2(r,side*d)),n),m,null,[0,0,-pi/2]);
  ring([[R-.017,.094],[R-.022,.06],[R-.03,-.08]],mats.barrel);ring([[R-.004,.090],[R+.003,.104],[R-.003,.111],[R-.012,.106],[R-.018,.088]],alloy);
+ yield;
  wheel.add(new T.CylinderGeometry(.170,.170,.012,n),disc,[side*.03,0,0],[0,0,pi/2]);
  wheel.add(new T.CylinderGeometry(R-.018,R-.018,.004,n),dark,[side*.008,0,0],[0,0,pi/2]);
+ yield;
  for(let i=0;i<5;i++){
   const a=2*pi*i/5+.3,y=.056*Math.cos(a),z=.056*Math.sin(a);
   wheel.add(new T.CylinderGeometry(.0115,.0115,.004,low?7:12),dark,[side*.0885,y,z],[0,0,pi/2]);
@@ -295,6 +298,7 @@ export function*superbTrim({lights,parts,mats,body,decal,plate,roofEdge,sides,me
   mirror(mats,paint,[1.045,1.030,-.600],[.112,.072],sign);
   yield;frame(mats.chrome,rounded(glass.frame),.012,.0045,sign);yield;
   if(!low)for(const pane of glass.panes)frame(mats.black,rounded(pane),.011,.0025,sign);
+  yield;
   for(const c of [.055,1.035])grip(paint,S(c),.902+.016*(c>.5),sign);
   // It reads towards the nose on the right side and towards the tail on the left one.
   const flank=(z0,z1,y0,y1)=>(u,v)=>{const p=body.surf(S(sign>0?z1+(z0-z1)*u:z0+(z1-z0)*u),y0+(y1-y0)*v,.003);return [sign*p[0],p[1],p[2]]};

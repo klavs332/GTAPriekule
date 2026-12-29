@@ -40,10 +40,10 @@ import {winter} from './season.js';
 import {xbox} from './xbox.js';
 import {ios17} from './graphics-choice.js';
 import {basicRenderer,simpleTree} from './basic-renderer.js';
-import {gameContext} from './webgl.js';
+import {gameContext,ownDepth} from './webgl.js';
 import {basic,level,light,medium,pick,poor,thrifty,rememberSlow,slowWatch,unevenWatch,touch,ultra,plus,hd,apple,crisp,clear,climb,part} from './device.js';
 const sharp=part('asums'),effected=!thrifty&&!part('efekti').own; // how fine the picture is, and whether it has contact shadows and glow
-import {haunt,peers} from './peers.js';
+import {fade,haunt,peers} from './peers.js';
 import {everyOutfit} from './outfits.js';
 import {beamHaze} from './beam-haze.js';
 import {lampGlass,nightDrive,setHour,sky} from './night.js';
@@ -109,9 +109,10 @@ import {caps} from './caps.js';
 // How far the springs tremble on asphalt, gravel, grass and ice, in metres.
 const SHAKE=[.003,.006,.015,.003];
 export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=false,look:dressed=()=>({}),onHeavy=()=>{},onGlass}={}){
- const context=xbox||ios17?gameContext(canvas,{antialias:!light&&!thrifty,xbox}):null;
+ const bare=apple&&light,context=xbox||ios17||bare?gameContext(canvas,{antialias:!light&&!thrifty,xbox,depth:!bare}):null,shownBy=bare?ownDepth(context):null; // see ownDepth()
  const basicView=xbox&&!context;
  const renderer=basicView?basicRenderer(canvas):new T.WebGLRenderer({canvas,context,antialias:!light&&!thrifty,powerPreference:'high-performance'});
+ if(shownBy){const draw=renderer.render;renderer.render=(scene,camera)=>{const last=!renderer.getRenderTarget();if(last)shownBy.fit();draw.call(renderer,scene,camera);if(last)shownBy.show()}}
  if(basicView)canvas=renderer.domElement;
  else{
   quietShaders(renderer.getContext());
@@ -249,7 +250,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const seat={field:1,up:0,back:0,curve:0},shown=onScreen(1,1),lens={uniforms:{lensBend:{value:shown.bend}},glsl:LENS},neck=headMovement();
  let shape=1,tall=0,page=1080; // page: the height in CSS pixels
  const airLife=outdoors(scene,town,trunks,reducedMotion);
- const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene,prepare),starts=raceRings(scene,land.glance,basicView?null:groundSheets(renderer,0)),waiting=streetFigure(scene,prepare),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post);
+ const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene,prepare,camera),starts=raceRings(scene,land.glance,basicView?null:groundSheets(renderer,0)),waiting=streetFigure(scene,prepare),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis,ultra?beamHaze(scene):null);
  const smoke=exhaust(scene),fire=flames(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),crowd=driftCrowd(scene),passers=passersBy(scene),tins=capField(scene,caps,surfaceAt);
  const stock=new Map();let colour,dress=null;
@@ -304,7 +305,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   */
  let change=null;
  function setCar(kind){
-  accident.stop();tray.off();
+  accident.stop();tray.off();if(auto)fade(auto,false);
   let old=null;
   if(body){const from=auto,hurt=damage,plain=slim;old={group:body,drop(){scene.remove(from.group);plain?.far.dispose();hurt.dispose();from.dispose()}}}
   if(change){old.drop();old=change.old;change=null} // chosen again before the last one was ever seen
@@ -413,13 +414,14 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  function aim(screen=0,every=1){
   const known=pictureFor(hd?'hd':poor?'poor':level,screen,ultra,!touch,plus,every,thrifty),{rate}=known;roomy=clear||touch&&poor&&rate<=36;
   if(plus){budget=frameBudget(rate);timer?.rest()}
-  const key=known.key+(crisp||clear?'.asais':''),lowest=known.lowest*(crisp?1.5/CRISP:roomy?.75:1);spared=screen===CALM;
+  const key=known.key+(crisp||clear?'.asais':''),lowest=known.lowest*(crisp?1.5/CRISP:roomy?.75:1);spared=screen===CALM||!touch&&every>1;
   let own=paces.get(key);
   if(!own){
    let known;try{known=Number(localStorage.getItem(key))||1}catch{}
-   paces.set(key,own={quality:pictureQuality(lowest,known,rate,plus,touch||poor),farther:viewShare(Math.min(rate,60))});
+   // A computer below 60 has the mean alone decide: some frames there stay late whatever the size, and the picture went down to its coarsest for them.
+   paces.set(key,own={quality:pictureQuality(lowest,known,rate,plus,touch||poor&&every===1,apple),farther:viewShare(Math.min(rate,60))});
   }
-  own.quality.ticks=spared?2:every;
+  own.quality.ticks=spared?Math.max(2,every):every;
   sizeKey=key;({quality,farther}=own);sight.goal=farther.value;half=touch?Math.min(1,rate/60):1;
   if(!touch||!effects)effects=effectSwitch(ultra?.68:.9);
   post.enable(effected&&effects(quality.value));
@@ -487,9 +489,15 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  };
  canvas.onpointermove=e=>{
   if(drag?.id!==e.pointerId)return;
+  if(rims&&staged?.left)return void Object.assign(drag,{x:e.clientX,y:e.clientY,h:orbit,v:lift}); // still on its way to the wheel
   const spin=drag.h+(drag.x-e.clientX)*.0065;
-  orbit=inspecting?wrap(spin):clamp(spin,cockpit()?-1.35:-Math.PI,cockpit()?1.35:Math.PI);
-  lift=clamp(drag.v+(e.clientY-drag.y)*.004,-.18,cockpit()?.21:.62);
+  if(rims&&staged){
+   // Pulled well past the end on the side of the other axle, it goes on to the wheel there.
+   const past=spin*staged.side-Math.PI/2;
+   if((staged.rear?-past:past)>ASIDE+.35)return toAxle(!staged.rear);
+  }
+  orbit=rims&&staged?clamp(spin,staged.side*Math.PI/2-ASIDE,staged.side*Math.PI/2+ASIDE):inspecting?wrap(spin):clamp(spin,cockpit()?-1.35:-Math.PI,cockpit()?1.35:Math.PI);
+  lift=clamp(drag.v+(e.clientY-drag.y)*.004,-.18,cockpit()?.21:rims&&staged?.3:.62);
  };
  /** The direction of a place on the screen, 0..1 from the top left corner, as three.js wants it. */
  function aimed(u,v){const [x,y]=lensAt(shown.bend,u,1-v);return new T.Vector2(2*x-1,2*y-1)}
@@ -521,18 +529,19 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   * screen, {x,y} its middle from -1 to 1 and {w,h} its share of the picture; null gives the player his own view back.
   * With `round`, in a workshop, the camera goes all the way round, and turns back where a wall is in the way.
   */
- let staged=null;
+ let staged=null,rims=false; // rims: he is choosing wheels
  function stage(at,round=false){
   if(!at){
    if(!staged)return;
-   ({mode,inspecting,showing,orbit,lift,zoom}=staged.back);staged=null;drag=null;mirrorTime=Infinity;return;
+   ({mode,inspecting,showing,orbit,lift,zoom}=staged.back);staged=null;rims=false;drag=null;mirrorTime=Infinity;return;
   }
   if(staged&&inspecting){staged.to=at;return} // an acted scene that ends meanwhile gives the camera back to the driver
   const back={mode,inspecting,showing,orbit,lift,zoom};
   // The first of the good angles with nothing in the way, or the one with the most room.
   const room=o=>{const a=car.dir+o;let i=2.7;while(i<8&&!blocked(car.x+Math.sin(a)*i,car.z-Math.cos(a)*i,.25,true))i+=.4;return i};
   const middle=[-.75,.75,-2.4,2.4].reduce((a,b)=>room(b)>room(a)+.2?b:a);
-  staged={back,to:at,at:{...at},middle,time:0,round,room,way:1,pace:0,wait:0,left:0};mode=0;inspecting=true;showing=false;drag=null;orbit=middle;lift=round?.1:.05;zoom=1;
+  staged={back,to:at,at:{...at},middle,time:0,round,room,way:1,pace:0,wait:0,left:0,near:0,aim:null,wheel:null,side:1,rear:false,held:false,push:0,level:null,was:0};mode=0;inspecting=true;showing=false;drag=null;orbit=middle;lift=round?.1:.05;zoom=1;staged.was=lift;
+  if(round&&rims)faceWheel();
  }
  /** Shows the car on the stage from the front (0), the side (1) or the back (2), then it stands still for a while. */
  function turnTo(way){
@@ -541,19 +550,57 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // The first good angle with nothing in the way, on this side of the car if it can be, else the one with the most room.
   const angles=(way===1?[0,-.25,.25,-.5]:[.62,.78,.95,1.1]).flatMap(a=>[side,-side].map(k=>k*(middle+(way===2?-a:a))));
   const to=angles.find(a=>room(a)>6.5)??angles.reduce((a,b)=>room(b)>room(a)+.2?b:a);
-  // It goes round the way that does not lead through a wall.
-  const near=wrap(to-orbit),far=near-Math.sign(near||1)*Math.PI*2,least=turn=>Math.min(...Array.from({length:12},(_,i)=>room(orbit+turn*(i+1)/12)));
+  goRound(to);
+ }
+ /** On to that angle, round the way that does not lead through a wall. */
+ function goRound(to){
+  const {room}=staged,near=wrap(to-orbit),far=near-Math.sign(near||1)*Math.PI*2,least=turn=>Math.min(...Array.from({length:12},(_,i)=>room(orbit+turn*(i+1)/12)));
   staged.left=least(near)<5&&least(far)>least(near)+1?far:near;staged.pace=0;staged.wait=7;drag=null;
+ }
+ /** Whether the player chooses wheels: then the camera stands straight in front of a front wheel, near to it, see faceWheel(). */
+ function wheels(on){
+  if(on===rims)return;
+  rims=on;if(!staged)return;
+  if(on)faceWheel();else{staged.wait=2.5;staged.left=0;staged.level=staged.was}
+ }
+ /** The front wheel on the side where the camera is, or the other one if a wall is in the way there. By hand it goes no further than ASIDE from there. */
+ const ASIDE=Math.PI/4,wheelAt=(side,rear)=>({ahead:-auto.axles[rear?1:0],side:side*(auto.track??.75)});
+ function faceWheel(){
+  const free=side=>{const p=wheelAt(side),s=Math.sin(car.dir),c=Math.cos(car.dir),x=car.x+s*p.ahead+c*p.side,z=car.z-c*p.ahead+s*p.side;let i=2.7;while(i<7&&!blocked(x+c*side*i,z+s*side*i,.25,true))i+=.4;return i};
+  const here=orbit<0?-1:1,side=free(here)<6.5&&free(-here)>free(here)+.2?-here:here;
+  staged.side=side;staged.rear=false;staged.wheel=wheelAt(side);staged.was=staged.level??lift;staged.level=0;goRound(side*Math.PI/2);
+ }
+ /** Along the car to its other wheel on the same side, again straight in front of it. */
+ function toAxle(rear){
+  if(!rims||!staged||staged.rear===rear)return;
+  staged.rear=rear;staged.wheel=wheelAt(staged.side,rear);staged.left=wrap(staged.side*Math.PI/2-orbit);drag=null;
+ }
+ /**
+  * The right stick in the paint shop: `x` goes round the car, `y` up and down, in radians. From then on the camera stays where it is put.
+  * At a wheel it has the same ends as by hand, and pushed on against the end for half a second it goes to the other axle.
+  */
+ function orbitBy(x,y){
+  if(!staged?.round||drag||rims&&staged.left)return;
+  staged.held=true;staged.pace=0;staged.left=0;staged.level=null;
+  lift=clamp(lift+y,-.18,rims?.3:.62);
+  if(!rims)return void(orbit=wrap(orbit+x));
+  const middle=staged.side*Math.PI/2,to=orbit+x;orbit=clamp(to,middle-ASIDE,middle+ASIDE);
+  const past=(to-orbit)*staged.side*(staged.rear?-1:1);staged.push=past>0?staged.push+past:0;
+  if(staged.push>1.2){staged.push=0;toAxle(!staged.rear)}
  }
  /** Seconds pass on that stage. Without any the car is at its place at once. */
  function turnStage(dt){
   if(!staged)return;
   const {at,to}=staged,k=dt?1-Math.exp(-dt*6):1;for(const n in to)at[n]+=(to[n]-at[n])*k;
   if(staged.round){
+   const {wheel}=staged;
+   if(wheel){if(staged.near<.01)staged.aim={...wheel};for(const n in wheel)staged.aim[n]+=(wheel[n]-staged.aim[n])*k}
+   if(staged.level!==null)lift+=(staged.level-lift)*k;
+   staged.near+=((rims?1:0)-staged.near)*(dt?1-Math.exp(-dt*3.5):1);
    // Whoever turns the car by hand gets a moment to look.
-   if(drag){staged.wait=2.5;staged.pace=0;staged.left=0;return}
+   if(drag&&!(rims&&staged.left)){staged.wait=2.5;staged.level=null;staged.pace=0;staged.left=0;return}
    if(staged.left){const go=dt?staged.left*(1-Math.exp(-dt*4)):staged.left;orbit=wrap(orbit+go);staged.left=Math.abs(staged.left-go)<.004?0:staged.left-go}
-   if((staged.wait-=dt)>0)return;
+   if(rims||staged.held||(staged.wait-=dt)>0)return;
    const {room,way}=staged,free=room(orbit+way*.45);
    if(free<7&&room(orbit-way*.45)>free)staged.way=-way;
    staged.pace+=(staged.way*.3-staged.pace)*(1-Math.exp(-dt*2.5));orbit=wrap(orbit+staged.pace*dt);return;
@@ -604,14 +651,14 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const chassisOf=id=>id==='me'?auto.chassis:company.shape(id)?.chassis;
  const pipesOf=id=>(id==='me'?auto:company.shape(id))?.pipes;
  const sources=[];
- function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[],course=null,drift=null,life=null){
+ function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[],course=null,drift=null,life=null,walls=null){
   // The town is behind the garage menu. Only advance the selected models.
   if(services.boxes.indoors){
-   perf.to('angārs');changing();
+   perf.to('angārs, auto maiņa');changing();
    if(spare?.ready?.())spare.ready=null;
-   if(posing())return studio.draw(shape);
+   if(posing()){perf.to('angārs, studija');return studio.draw(shape)}
    services.boxes.update(dt,car.x,car.z);
-   services.boxes.interior(renderer,shape,dt);return;
+   perf.to('angārs, zīmēšana');services.boxes.interior(renderer,shape,dt);return;
   }
   perf.to('kamera un auto');
   const fall=accident.progress===null?null:accident.step(dt);
@@ -622,8 +669,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   camera.aspect=shape;
   if(Math.abs(speed)>1&&!spared){
-   if(poor)watch(real); // even 30 are as good as it gets there, only less than that is worth a word
-   else{watch(apple&&quality.capped?1/60:real*half,shows);trembles(real,shows)} // an iPhone that saves its battery shows 30, whatever is drawn
+   const own=apple&&quality.capped?1/60:0; // an iPhone that is hot or saves its battery shows 30 or less, whatever is drawn
+   if(poor)watch(own||real); // even 30 are as good as it gets there, only less than that is worth a word
+   else{watch(own||real*half,shows);trembles(real,shows)}
   }
   if(Math.abs(speed)>1)climb(real,half===1&&quality.value>.98&&farther.value===1);
   const driving=budget&&real>0&&real<.25&&Math.abs(speed)>1&&!reel&&!inspecting&&!staged;
@@ -636,15 +684,16 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
   if(dt>0&&Math.abs(speed)>1&&farther.frame(real,quality.spent))sight.goal=farther.value;
   if(dt>0&&Math.abs(speed)>1&&quality.frame(real)){
-   perf.event('izšķirtspēja',quality.value.toFixed(2));post.enable(effected&&effects(quality.value));resize();land.grass(quality.value);
+   perf.to('asuma maiņa');perf.event('izšķirtspēja',quality.value.toFixed(2));post.enable(effected&&effects(quality.value));resize();land.grass(quality.value);
    try{localStorage.setItem(sizeKey,quality.value.toFixed(2))}catch{}
+   perf.to('kamera un auto');
   }
   if(perf.parts)for(let i=0;i<updates.length;i++){perf.to(sources[i]??=madeBy.get(updates[i])||'world.js '+i);updates[i](x,z)}
   else for(const f of updates)f(x,z);
   perf.to('kamera un auto');
   for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
   thin(x,z);pages?.update(x,z);
-  checkpoint(next);arrows.update(course,car);barriers(drift?.walls,car);crowd(drift,car);
+  checkpoint(next);arrows.update(course,car);barriers(drift?.walls||walls,car);crowd(drift,car);
   const f=Math.sin(dir),g=-Math.cos(dir),v=Math.abs(speed);
   const [frontAxle,rearAxle]=size?auto.axles:[-1.35,1.35];
   const air=fall?null:aloft(car),up=air?.y||0;
@@ -677,7 +726,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // The wheels keep the same clock as the tumble. Once airborne the Getz
   // stops throwing snow and casting a pair of upright beams on the road.
   const rolling=fall&&!fall.upright;
-  auto.update(fall?.elapsed??dt,rolling?Math.abs(speed):speed,steer,braking&&!rolling,inside&&!reel?.outside,car.spin,rolling?0:lampGlass(),car.engine?.rpm,car.spinRear);slimmer(inside||inspecting||!!reel||!!fall||services.boxes.filming||!basic&&(behind||Math.abs(orbit)>.6));
+  auto.update(fall?.elapsed??dt,rolling?Math.abs(speed):speed,steer,braking&&!rolling,inside&&!reel?.outside,car.spin,rolling?0:lampGlass(),car.engine?.rpm,car.spinRear);
+  const misty=fade(auto,!!car.spared&&!change&&!fall&&!reel&&!inside,prepare); // from the driver's place he sees his own cabin as ever
+  slimmer(misty||inside||inspecting||!!reel||!!fall||services.boxes.filming||!basic&&(behind||Math.abs(orbit)>.6));
   if(air||under)marks.reset();
   else if(!fall)marks.add(car,auto,type,dt);
   else if(fall.upright)marks.add({...car,slip:fall.slide*.24,phys:null},auto,type,dt); // four furrows in the gravel
@@ -710,7 +761,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   powder(dt,rolling||under||air?.flying||air?.roof?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,soil.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460,heap,others,company.shape,camera);
   marks.others?.(dt,others,company.shape,camera,tall);
   burn(dt,car,auto,others,company.shape,camera,tall,sky.night);
-  tornitis.paint(dt,tall);splash(dt,car,tall);envelope.update(dt,speed,inside);
+  tornitis.paint(dt,tall);splash(dt,car,tall);envelope.update(dt,speed,inside,acc,car.engine?.throttle??(car.gas?1:0));
   perf.to('kamera un auto');
   let filmed=false,scenic=0;
   if(fall&&!inside){body.updateMatrixWorld(true);filmed=accident.film(dt,camera,renderer.domElement.height,body)}
@@ -721,14 +772,16 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     // Keep an orbit angle when the pointer is released. Use focal length for
     // zoom so close-ups never push the camera inside a fender.
     const angle=dir+orbit,dx=Math.sin(angle),dz=-Math.cos(angle);
-    const centre=size?size.height*.48:.65,scale=size?Math.max(1,size.rear/2.35):1;
+    // `k`: how far it has gone from the whole car to one wheel, which it then goes round and shows through a longer lens.
+    const k=staged?.near||0,{ahead,side}=staged?.aim||{ahead:0,side:0},s=Math.sin(dir),c=Math.cos(dir),px=x+(s*ahead+c*side)*k,pz=z+(s*side-c*ahead)*k;
+    const whole=size?size.height*.48:.65,centre=whole+(.32-whole)*k,scale=size?Math.max(1,size.rear/2.35):1;
     const elevation=.075+lift,goal=6.9*scale*Math.cos(elevation);
     let d=goal;
-    for(let i=2.7;i<=goal;i+=.4)if(blocked(x+dx*i,z+dz*i,.25,true)){d=Math.max(2.6,i-.36);break}
-    const cx=x+dx*d,cz=z+dz*d;
+    for(let i=2.7;i<=goal;i+=.4)if(blocked(px+dx*i,pz+dz*i,.25,true)){d=Math.max(2.6,i-.36);break}
+    const cx=px+dx*d,cz=pz+dz*d;
     camera.position.set(cx,Math.max(H(cx,cz)+.32,y+up+centre+Math.sin(elevation)*6.9*scale),cz);
-    camera.lookAt(x,y+up+centre,z);
-    const {x:aside,y:above,w,h}=staged?.at||{x:0,y:0,w:1,h:1},slope=scale*Math.max(1.59/h,2.95/camera.aspect/w)/(d*zoom);
+    camera.lookAt(px,y+up+centre,pz);
+    const {x:aside,y:above,w,h}=staged?.at||{x:0,y:0,w:1,h:1},far=scale*Math.max(1.59/h,2.95/camera.aspect/w),close=Math.max(.52/h,.62/camera.aspect/w),slope=far*(close/far)**k/(d*zoom);
     camera.fov=2*Math.atan(slope)*180/Math.PI;
     if(staged){camera.rotateY(Math.atan(aside*slope*camera.aspect));camera.rotateX(-Math.atan(above*slope))}
   }else if(inside){
@@ -759,7 +812,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     const angle=yaw+orbit+(behind?Math.PI:0),dx=Math.sin(angle),dz=-Math.cos(angle),slope=behind?-hill:hill;
     const high=mode===2&&!behind;
     const extra=Math.max(0,(size?.height??0)-1.6);
-    const goal=((high?12.4:8.8)+extra)*Math.cos(lift);
+    const goal=((high?12.4:8.8)+extra)*Math.cos(lift)*(reducedMotion||behind||inspecting?1:1+envelope.trail);
     let r=goal;
     // Keep the chase camera out of houses when reversing into a courtyard.
     for(let d=2.4;d<=goal;d+=.6)if(blocked(x-dx*d,z-dz*d,.25,true)){r=Math.max(2.4,d-.46);break}
@@ -799,7 +852,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    perf.to('ūdens spogulis');water.reflect(renderer,scene,camera,dt);perf.to('zīmēšana');
    mask(inside&&post.masks);
    // From the driver's seat a phone goes without the blur: little of it is seen there, and the car can be drawn first.
-   speedFx.render(renderer,camera,filmed||staged||inside&&level!=='full'?0:envelope.blur,dir+car.slip+(behind?Math.PI:0),behind?-pitch:pitch,body,auto.cabinGroup);
+   const windless=filmed||staged||inspecting||inside||reel||fall||under||air?.roof;
+   speedFx.render(renderer,camera,filmed||staged||inside&&level!=='full'?0:envelope.blur,dir+car.slip+(behind?Math.PI:0),behind?-pitch:pitch,body,auto.cabinGroup,
+    windless?null:{lines:envelope.lines,flow:envelope.flow,light:1-.5*sky.night,slip:car.slip,size});
    mask(false);
    perf.to('slapja iela');if(mirrored)mirrored(body,dt,inside,budget?.reflectionDelay);else if(inspecting&&!staged&&!change)reflectStreet();
   }finally{if(measure)timer.end()}
@@ -815,11 +870,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    land.gently(false);saloons.finish(x,z);for(const f of updates)f(x,z);land.gently(gentle);
    for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
    thin(x,z);
-   body.visible=false;if(change)change.old.group.visible=false;company.hide(true);if(life)passers.update(0,life,{x,z});else passers.hide();errand.hide();arrows.hide();barriers(null);crowd(null);services.update(0,x,z,0);services.hide();starts.hide();waiting.hide();checkpoint(0);
+   body.visible=false;if(change)change.old.group.visible=false;company.hide(true);if(life)passers.update(0,life,{x,z});else passers.hide();errand.hide();arrows.hide();barriers(null);crowd(null);starts.hide();waiting.hide();checkpoint(0);
    airLife(0,{x,z,dir,speed:0},[],life,h);
    camera.position.set(x,H(x,z)+lift,z);
    camera.rotation.set(pitch,-dir,0,'YXZ');
    camera.fov=clamp(2*Math.atan(.94/camera.aspect/zoom)*180/Math.PI,21,106);
+   services.update(0,x,z,0);services.hide(); // it asks how far the camera is from its cars
    shown.bend.fill(0);
    camera.updateProjectionMatrix();flakes(0,camera,h);
    dark(camera,renderer.domElement.height,life?.cars.length?camera.position:null,0,life?.cars,false);
@@ -926,6 +982,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   * makes them after the town while the start page is open, one car after the other. Whatever is left then comes in errands().
   */
  let meeting=null;
+ async function learn(group,fresh,enough,pause){
+  while(!enough()&&!fresh.every(p=>p.isReady()))await pause(true);
+  if(!enough()){for(const p of fresh)p.getUniforms();for(const _ of meet(group,false)){await pause();if(enough())break}}
+ }
  async function strangers(enough,step){
   const list=outfits.filter(({kind})=>!navigator.connection?.saveData||available(kind)),{programs}=renderer.info;
   for(const [i,outfit] of list.entries()){
@@ -938,9 +998,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    const work=gradual(stranger(outfit));while(!work.work(enough()?Infinity:8))await pause();
    const auto=work.made,old=new Set(programs);prepare.compile(auto.group);prepare.keep();known.add(outfit);
    const fresh=programs.filter(p=>!old.has(p));
-   while(!enough()&&!fresh.every(p=>p.isReady()))await pause(true);
-   if(!enough()){for(const p of fresh)p.getUniforms();for(const _ of meet(auto.group,false)){await pause();if(enough())break}}
-   auto.dispose();
+   await learn(auto.group,fresh,enough,pause);auto.dispose();
   }
  }
  /**
@@ -973,7 +1031,16 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(enough())return;
   }
   // Nobody waits for these, and the page says that all is ready.
-  if(!blind&&!touch&&!xbox&&!enough())meeting=strangers(enough,(part,wait)=>step(1,wait)).catch(e=>console.warn(e));
+  if(!blind&&!touch&&!xbox&&!enough())meeting=(async()=>{
+   // The lamps of the hangar differ from those of the town, so his first look into it took over forty new shaders at once.
+   for(const _ of services.boxes.early([...new Set([car.kind,'golf','bmw'])].map(kind=>({kind})))){if(enough())return;await step(1)}
+   // With light graphics the cars of others have none of the shaders of the three in the yard of Baznīcas iela 16: sixteen at once for whoever drives past.
+   if(light){
+    const cars=saloons.early(),{programs}=renderer.info;let yard;while(!yard){if(enough())return;yard=cars.next().value;await step(1)}
+    const old=new Set(programs);prepare.compile(yard);prepare.keep();await learn(yard,programs.filter(p=>!old.has(p)),enough,wait=>step(1,wait));
+   }
+   await strangers(enough,(part,wait)=>step(1,wait));
+  })().catch(e=>console.warn(e));
  }
  function* townPictures(){
   const all=new Set();
@@ -1070,5 +1137,5 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   },
   studioCar,get posed(){return posed},beginFrame:prepare.beginFrame,
   /** The cars of a race that may start soon, see peers.js. */
-  caps:tins,expect:company.expect,ahead,finished,get changing(){return !!change},/** While `covered()`, the car he is changing to gets all of its shaders at once and not one in a frame. */hasten(covered){hidden=covered},visit:land.visit,warm,shadersAhead,resize,reset,rest,straighten,cycle,lookBack(on){backward=on},inspect,show,stage,turnStage,turnTo,setCar,neon,tryOn,screen(rate){shows=rate},pace,get spent(){return quality.spent},get sharp(){return quality.value},/** The screen shows 30 whatever is drawn, see quality.js. */get capped(){return quality.capped},get far(){return farther.value},raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting||wasBehind?Math.PI:0),debug:{renderer,scene,camera,post}};
+  caps:tins,expect:company.expect,ahead,finished,get changing(){return !!change},/** While `covered()`, the car he is changing to gets all of its shaders at once and not one in a frame. */hasten(covered){hidden=covered},visit:land.visit,warm,shadersAhead,resize,reset,rest,straighten,cycle,lookBack(on){backward=on},inspect,show,stage,turnStage,turnTo,wheels,toAxle,orbitBy,setCar,neon,tryOn,screen(rate){shows=rate},pace,get spent(){return quality.spent},get sharp(){return quality.value},/** The screen shows 30 whatever is drawn, see quality.js. */get capped(){return quality.capped},get far(){return farther.value},raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen,every){aim(screen,every);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting||wasBehind?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

@@ -113,7 +113,7 @@ function surfaceNormal(side,x,y){
 
 /** Shape the shared LOD once, before cloning any instance. All lenses, seals
  * and adjoining body panels use the same coordinates on the outer corners. */
-export function shapeFront(role,g){
+export function*shapeFront(role,g){
  const {position:p}=g.attributes,step=T.MathUtils.smoothstep;
  for(let i=0;i<p.count;i++){
   const z=p.getZ(i),y=p.getY(i);
@@ -141,7 +141,7 @@ export function shapeFront(role,g){
   if(role!=='paint'&&x>.53&&x<.66&&y>.33&&y<.43&&z< -1.89)
    p.setXYZ(i,p.getX(i),y-.045,z+.012);
  }
- if(role==='paint'||role==='black')bumper(g,role==='paint');
+ if(role==='paint'||role==='black'){yield;yield*bumper(g,role==='paint')}
 }
 
 function intakes(chassis,parts,dark,lod){
@@ -181,7 +181,7 @@ function headlampSeals(parts,dark){
 
 // Replace just the original apron and the grille with its central bar. The
 // two new surfaces live in the existing paint and black geometry batches.
-function bumper(g,paint){
+function*bumper(g,paint){
  const {position:p}=g.attributes,keep=[],index=g.index.array;
  const remove=i=>{
   const y=p.getY(i),z=p.getZ(i);
@@ -202,8 +202,9 @@ function bumper(g,paint){
    if(side>0)faces.push(l,r,u,r,v,u);else faces.push(l,u,r,r,u,v);
   }
  }
- if(paint)for(const side of [-1,1])apron(side,vertex,join,faces);
- else screenMesh(vertex,join);
+ yield;
+ if(paint)for(const side of [-1,1]){apron(side,vertex,join,faces);yield}
+ else{screenMesh(vertex,join);yield}
  const panel=new T.BufferGeometry();
  panel.setAttribute('position',new T.Float32BufferAttribute(pos,3));
  panel.setIndex(faces);panel.computeVertexNormals();

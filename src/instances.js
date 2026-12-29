@@ -4,7 +4,8 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {H} from './height.js';
 import {addObstacle} from './impacts.js';
-import {fit} from './in-view.js';
+import {fit,tighten} from './in-view.js';
+import {plus} from './device.js';
 import {BOARD,LOG,grained,grainOf,surfaceOf,weathered} from './street-surface.js';
 
 const CELL=48,MOVED=8; // metres between two refills, at most
@@ -98,15 +99,30 @@ export function instances(scene,{name,near,far=null,material=null,depthMaterial,
   }
   return matrix.compose(at,turn,size.set(o.scale,o.sy,o.scale));
  }
+ let pending=0;
  function update(x,z){
   if(!built)build();
-  if(!layers.length||!dirty&&(X-x)**2+(Z-z)**2<again)return;
+  if(!layers.length)return;
+  if(!dirty&&(X-x)**2+(Z-z)**2<again){
+   // Refills already have the full cost of copying the instances. On the
+   // following frames tighten one distance band at a time, farthest first.
+   if(pending){
+    const {mesh,padding}=layers[--pending];
+    if(mesh.count>2)tighten(mesh,padding);
+   }
+   return;
+  }
   X=x;Z=z;dirty=false;
   for(const l of layers)l.n=0;
   const k=reach+MOVED;
   for(let i=Math.floor((x-k)/CELL);i<=Math.floor((x+k)/CELL);i++)for(let j=Math.floor((z-k)/CELL);j<=Math.floor((z+k)/CELL);j++)
    {
    const cell=cells.get(i*4096+j);if(!cell)continue;
+   // Corners of the search square can miss every distance band.
+   if(plus){
+    const dx=Math.max(0,i*CELL-x,x-(i+1)*CELL),dz=Math.max(0,j*CELL-z,z-(j+1)*CELL);
+    if(dx*dx+dz*dz>=reach*reach)continue;
+   }
    for(let c=0;c<cell.length;c++){
     const o=cell[c],dx=o.x-x,dz=o.z-z,d=dx*dx+dz*dz;let l=null;
     for(let q=0;q<layers.length;q++)if(d<layers[q].to*layers[q].to){l=layers[q];break}
@@ -119,9 +135,11 @@ export function instances(scene,{name,near,far=null,material=null,depthMaterial,
     l.n++;
    }
    }
-  for(const {mesh,n} of layers){
+  pending=plus?layers.length:0;
+  for(const layer of layers){
+   const {mesh,n}=layer;
    mesh.count=n;mesh.visible=n>0;if(!n)continue;
-   fit(mesh);
+   layer.padding=fit(mesh);
    for(const a of [mesh.instanceMatrix,mesh.instanceColor])if(a){a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true}
   }
  }

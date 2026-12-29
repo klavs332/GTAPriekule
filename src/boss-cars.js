@@ -12,8 +12,8 @@ export const built={
  eriks:{turbo:true,ecu:10},
  tomass:{turbo:true,sprauslas:true,ecu:10},
  gatis:{hibrids:true,lielsprauslas:true,stage2:45,pilnpiedzina:true,torque:1.2},
- gatisDrags:{}, // his S4 as it left the factory, slower than the Golf
- klavs:{hibrids:true,lielsprauslas:true,stage2:38},
+ // Everything there is for his BMW, but still only two driven wheels.
+ klavs:{hibrids:true,lielsprauslas:true,stage2:45,izputejs:true,konuss:true,riepas:'sporta',salons:true,kausi:true,stikli:true,karbons:true,amortizatori:true,stabilizatori:true,kluci:true,bremzuDiski:true},
  barons:{kompresors:true,ecu:15},
  // Vaiņode: the strongest cars of the last lot with nearly everything the workshops have.
  ralfs:{hibrids:true,lielsprauslas:true,stage2:35},

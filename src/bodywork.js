@@ -26,6 +26,12 @@ export function curve(points){
  };
 }
 
+/** Finds the first point after the start whose coordinate `k` is not below z, or else the last. A trim asks for it thousands of times. */
+function reached(points,k){
+ const last=points.length-1,far=new Float64Array(last+1).fill(-Infinity);for(let i=1;i<=last;i++)far[i]=Math.max(far[i-1],points[i][k]);
+ return z=>{let a=1,b=last;while(a<b){const m=a+b>>1;if(far[m]<z)a=m+1;else b=m}return a};
+}
+
 // Both the surface and its grid must start rounding at the same height.
 const filletAt=(spec,z)=>typeof spec.fillet==='function'?spec.fillet(z):spec.fillet??.035;
 
@@ -74,21 +80,23 @@ export function shell(spec){
  const sideS=[];
  for(let i=0;i<=N;i++)sideS.push([pts[i][1],at[i]]);
  /** Outline distance for a longitudinal position on the flank. */
+ const alongSide=reached(sideS,0);
  function sz(z){
-  let i=1;while(i<N&&sideS[i][0]<z)i++;
+  const i=alongSide(z);
   const [a,b]=[sideS[i-1],sideS[i]];
   return a[1]+(b[1]-a[1])*clamp((z-a[0])/Math.max(1e-6,b[0]-a[0]),0,1);
  }
  // Edge between flank and bonnet, boot or glasshouse.
  const rim=pts.map((p,i)=>{const y=shoulder(p[1]);return surf(at[i],y)});
+ const alongRim=reached(rim,2);
  function halfWidth(z){
-  let i=1;while(i<N&&rim[i][2]<z)i++;
+  const i=alongRim(z);
   const a=rim[i-1],b=rim[i],t=clamp((z-a[2])/Math.max(1e-6,b[2]-a[2]),0,1);
   return a[0]+(b[0]-a[0])*t;
  }
  // The rim lies inboard of the outline, so its height needs its own lookup.
  function edge(z){
-  let i=1;while(i<N&&rim[i][2]<z)i++;
+  const i=alongRim(z);
   const a=rim[i-1],b=rim[i],t=clamp((z-a[2])/Math.max(1e-6,b[2]-a[2]),0,1);
   return a[1]+(b[1]-a[1])*t;
  }

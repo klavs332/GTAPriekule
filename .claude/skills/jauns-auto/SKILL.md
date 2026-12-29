@@ -75,7 +75,7 @@ Taisnajam izpūtējam jābūt par 3,5 līdz 11 dB skaļākam, basam vairāk par 
 ## 8. Piereģistrē visur
 Pārbaude, vai nekas nav aizmirsts: `grep -rln "e90" src server tools` un `grep -rln "\b<id>\b" src server tools` jārāda tās pašas vietas (izņemot adreses, kur e90 ir mājas numurs vai krāsa).
 - `src/imported.js` (failu importi), `src/cars.js` (garāža, `whole`), `src/specs.js`
-  - Būvētājs ir `function*`: pēc katras daļas (panelis, ritenis, lukturi) liec `yield`, un citu būvētāju sauc ar `yield*`. Cita spēlētāja auto spēle taisa pa vienai daļai, tāpēc viena daļa nedrīkst būt ilgāka par dažām ms.
+  - Būvētājs ir `function*`: pēc katras daļas (panelis, ritenis, lukturi) liec `yield`, un citu būvētāju sauc ar `yield*`. Cita spēlētāja auto spēle taisa pa vienai daļai, tāpēc viena daļa nedrīkst būt ilgāka par 4 ms datorā.
 - `src/lots.js` (placis un cena), `src/tuning.js` (degvielas tvertne)
 - `src/beam-light.js`, `src/broken-glass.js`, `src/bumpers.js`, `src/smoke.js`, `src/police.js`; benzīnam arī `src/flames.js`
 - `src/kits.js` un `looks` failā `src/bodykits.js`: vismaz viens buferu komplekts krāsotavai, ja īstajam auto tāds bija

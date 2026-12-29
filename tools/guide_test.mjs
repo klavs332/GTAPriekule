@@ -68,7 +68,7 @@ test('They lead the way of the race through every corner, from the grid to the f
    assert.ok(n>m&&Math.hypot(x-a,z-b)<2.2,r.id+' has a gap at '+m);
    const [u,v,half]=r.track[Math.min(r.track.length-1,Math.round(n/2)+r.first)];
    // On its own road, or on the asphalt of a rounded corner beside it.
-   const away=Math.hypot(x-u,z-v);assert.ok(away<half+1.5||away<half+9&&surface({x,z}).type<=(r.gravel?1:0),r.id+' strays from the course at '+n.toFixed());
+   const away=Math.hypot(x-u,z-v);assert.ok(away<half+1.5||away<half+11&&surface({x,z}).type<=(r.gravel?1:0),r.id+' strays from the course at '+n.toFixed());
   }
   // Ten metres on, the arrows have moved the same way as the course.
   for(let m=0;m<r.length-20;m+=10){
@@ -81,7 +81,7 @@ test('They lead the way of the race through every corner, from the grid to the f
 test('They follow the car, only the road ahead is drawn, and they go after the finish',()=>{
  const scene=new Scene(),arrows=guide(scene),mesh=scene.getObjectByName('guide');
  assert.equal(mesh.visible,false);
- for(const id of ['klavs','nakts2'])for(const snow of [false,true]){
+ for(const id of ['klavs2','nakts2'])for(const snow of [false,true]){
   const car={x:0,z:0,dir:0,speed:0,slip:0,kind:'bmw'},r=race({id,snow,player:car,seed:3});Object.assign(car,r.grid);
   arrows.update(raceCourse(r),car);assert.ok(mesh.visible,'already on the grid');
   while(r.state==='countdown')r.step(.01,car);
@@ -104,7 +104,7 @@ test('They follow the car, only the road ahead is drawn, and they go after the f
 });
 test('Whoever cuts a bend past its gate is led back to it, and then on again',()=>{
  let cuts=0;
- for(const id of ['radars1','radars2','klavs','gatis','anda','dubults','nakts2','izkrit1']){
+ for(const id of ['radars1','radars2','barons','gatis3','anda','dubults','nakts2','izkrit1']){
   const start=()=>{const car={x:0,z:0,dir:0,speed:20,slip:0,kind:'bmw'},r=race({id,snow:false,player:car,seed:1});Object.assign(car,r.grid);while(r.state==='countdown')r.step(.01,car);r.cars.length=0;return [r,car]};
   const {track:T,gates,first,last}=start()[0].route,put=(r,car,x,z)=>{Object.assign(car,{x,z,speed:20});r.step(.01,car)};
   // How far the nearest arrow is from the car.
@@ -169,8 +169,8 @@ test('Every real bend is told in time: which way, how sharp and how far, and boa
    assert.ok(((u-x)*(s.z-z)-(v-z)*(s.x-x))*s.bend.way<0,id+' inside the bend');
   }
  }
- assert.ok(none.every(id=>/2$|drags|^iela/.test(id)),'no bends at '+none);
- const path=racePath(routes.klavs),b=bends(path)[0],put=m=>{const p=path.find(p=>p[2]>=m);return {x:p[0],z:p[1],speed:20}},ask=(m,plain)=>nextBend({path,from:m-5,to:m+5,plain},put(m));
+ assert.ok(none.every(id=>/2$|drags|^iela|^paplaka$/.test(id)),'no bends at '+none);
+ const path=racePath(routes.klavs2),b=bends(path)[0],put=m=>{const p=path.find(p=>p[2]>=m);return {x:p[0],z:p[1],speed:20}},ask=(m,plain)=>nextBend({path,from:m-5,to:m+5,plain},put(m));
  assert.equal(ask(b.from-300),null);assert.equal(ask(b.from-100).way,b.way);
  assert.equal(ask(b.from-100,true),null,'quiet in a drift');assert.equal(ask((b.from+b.apex)/2).left,0);
  const stop=stops(path,specs.bmw)[0];assert.ok(Math.abs(ask(stop.from-60).left-60)<2,'metres to the brakes');

@@ -6,6 +6,7 @@ import {BAR,HEAT,health,lamps,remapRange,stage2Range,strength,systems} from './c
 import {warner} from './chime.js';
 import {backfire} from './backfire.js';
 import {engineWord} from './engine-word.js';
+import {spare,sparing,SPARE} from './contact.js';
 import {aloft} from './jump.js';
 import {dyno} from './dyno.js';
 import {bosses,gatis,shops as talk,police as radio,pick,suits} from './dialogue.js';
@@ -349,13 +350,10 @@ export function careerMode(host){
  // --- the lights and the gears of a drag
  let mark=null,how=null; // the last gear change, and the start
  const coarse=matchMedia('(pointer:coarse)').matches,onPad=()=>document.body.classList.contains('pad');
- /** The bar with the revs, all in hundredths of it: green from `low` to `high`, red above, the needle at `now`. The needle moves in every frame,
-  *  so it goes by a transform: with a new `left` the browser would lay out the page and paint the bar again each time. */
- let zoned='';
- function revBar(low,high,now){
-  const ends=low.toFixed(1)+' '+high.toFixed(1);
-  if(ends!==zoned){zoned=ends;$('shiftGreen').style.left=low.toFixed(1)+'%';$('shiftGreen').style.right=(100-high).toFixed(1)+'%';$('shiftRed').style.left=high.toFixed(1)+'%'}
-  $('shiftNow').style.transform='translateX('+now.toFixed(1)+'%)';
+ /** The pointer over the arc round the speedometer, at the lights and in every gear. Green always has the middle third of the arc, even when it is narrow. */
+ function pointer({idle:from=0,low,high,cut},rpm){
+  const angle=rpm<low?-30-60*(low-rpm)/(low-from):rpm<=high?-30+60*(rpm-low)/(high-low):30+60*(rpm-high)/(cut-high);
+  $('shiftPointer').style.transform='rotate('+Math.max(-90,Math.min(90,angle)).toFixed(1)+'deg)';
  }
  function paintDrag(dt){
   const l=race.lights,on=!!l&&race.state!=='done';
@@ -366,17 +364,16 @@ export function careerMode(host){
   const e=car.engine,z=e&&car.spec&&l.launched?zone(car.spec,e.gear):null;
   hide($('shifts'),!car.spec||!e);$('shifts').toggleAttribute('data-start',!l.launched);if($('shifts').hidden)return;
   if(!l.launched){
-   // Still at the lights: the same bar, from idle to the fuel cut, shows the revs for the start.
-   const q=startZone(car.spec),now=startGrade(car.spec,e.rpm),at=n=>Math.max(0,Math.min(1,(n-q.idle)/(q.cut-q.idle)))*100;
+   // Still at the lights: the same arc, from idle to the fuel cut, shows the revs for the start.
+   const now=startGrade(car.spec,e.rpm);
    $('shifts').dataset.zone=now;$('shifts').dataset.mark=now==='early'?'':now;
-   revBar(at(q.low),at(q.high),at(e.rpm));
+   pointer(startZone(car.spec),e.rpm);
    write('shiftText',{early:'Uzgāzē līdz zaļajam',green:'Labi, turi zaļajā!',red:'Par daudz apgriezienu'}[now]);return;
   }
   if(mark&&(mark.time-=dt)<=0)mark=null;
-  // The bar starts at 40 per cent of the fuel cut.
-  const at=n=>Math.max(0,Math.min(1,(n/(z?.cut||1)-.4)/.6))*100,now=z?grade(car.spec,e.gear,e.rpm):'last';
+  const now=z?grade(car.spec,e.gear,e.rpm):'last';
   $('shifts').dataset.zone=now;$('shifts').dataset.mark=mark?.how||'';
-  if(z)revBar(at(z.low),at(z.high),at(e.rpm));
+  if(z)pointer(z,e.rpm);
   write('shiftText',mark?{green:'Precīzi!',red:'Par vēlu, lēna pārslēgšana',early:'Par agru, lēna pārslēgšana'}[mark.how]:now==='last'?'Pēdējais pārnesums':(e.gear+1)+'. pārnesums'+(now==='green'?' · slēdz!':''));
  }
  /** What the other one got wrong in a drag, in words. */
@@ -406,10 +403,19 @@ export function careerMode(host){
  let scene=null;
  const part={turbo:'uzlabota turbīna',sprauslas:'uzlabotas sprauslas'};
  const inside=c=>c.money?euro(c.money):c.part==='ecu'?'Gata čips +'+c.n+' % · '+nameOf(c.kind):part[c.part][0].toUpperCase()+part[c.part].slice(1)+' · '+nameOf(c.kind);
+ /**
+  * The car he has won is built a little at a time while he reads the results, and he gets the keys when it is finished: in one frame it held
+  * a computer up for half a second and a phone for more than one. True when it can be his at once.
+  */
+ function unwrapped(kind){
+  if(kind===car.kind)return true;
+  if(!available(kind,true))return false;
+  const built=world.ahead(kind);return world.finished(kind)&&built;
+ }
  function handOver(){
   const e=ladder.find(x=>x.id===s.prize),lot=lotOf(e),full=life.waiting.includes(e.wins);
   // A saved game may open directly on the prize presentation.
-  if(e.wins&&!full&&!available(e.wins,true))return;
+  if(e.wins&&!full&&!unwrapped(e.wins))return;
   if(e.wins&&!full)host.choose(e.wins);host.place({x:car.x,z:car.z,dir:car.dir});scene={e,open:null,lot,full};
   $('winRank').textContent=rank(e)===1?kingOf(e):(e.town||'Melnais saraksts')+' · '+rank(e)+'. vieta ir tava';
   $('winName').textContent=e.wins?nameOf(e.wins):lot?placeOf(lot).name:e.name+' ir pārspēts';$('winSay').textContent=(lot&&!e.wins?'Placis ir vaļā, tur var pirkt auto.':full?'Auto ir tavs, bet angārs pilns, pēc balvas nopērc vietu vai izvēlies, kuru auto pārdot.':e.wins?'Atslēgas tavas.':'Savu auto '+e.name+' neatdod, bet nauda jau ir tavā makā.')+(lot&&e.wins?' '+placeOf(lot).name+' arī ir vaļā.':'')+' Izvēlies vienu no divām balvām.';
@@ -427,7 +433,7 @@ export function careerMode(host){
  function rescue(pulled=false){
   if(!race)return false;
   if(race.state==='run'&&!pulled&&Math.abs(car.speed)*3.6>=RESCUE)notify('Vispirms nobremzē! Atpakaļ trasē var zem '+RESCUE+' km/h');
-  else if(race.state==='run'){const [x,z,dir]=race.back(car);spawn({x,z,dir});car.x=x;car.z=z;car.dir=dir;world.reset(false);notify('Atpakaļ trasē')}
+  else if(race.state==='run'){const [x,z,dir]=race.back(car);spawn({x,z,dir});car.x=x;car.z=z;car.dir=dir;world.reset(false);spare(car);notify('Atpakaļ trasē · '+SPARE+' s bez sadursmēm')}
   return true;
  }
 
@@ -512,7 +518,13 @@ export function careerMode(host){
  }
  /** Every frame, also behind an open panel. */
  function prepare(){
-  if(!order)return host.paused()?undefined:boxes.prepare();
+  if(!order){
+   if(!host.paused())return boxes.prepare();
+   const won=host.paused()==='results'&&s.prize&&ladder.find(e=>e.id===s.prize).wins;
+   // Nothing moves behind the results, so more than one piece fits into a frame.
+   if(won&&won!==car.kind&&!life.waiting.includes(won)&&available(won,true)){const end=performance.now()+10;do world.finished(won);while(!world.ahead(won)&&performance.now()<end)}
+   return;
+  }
   if(host.paused()!=='shop'){order=null;return world.ahead(null)}
   if(order.loading)return;
   if(!order.made){order.made=true;return world.ahead(order.kind)}
@@ -671,7 +683,7 @@ export function careerMode(host){
     label.className='height';slider.setAttribute('aria-label',title+' · iznesums');
     Object.assign(slider,{type:'range',min:-OFFSET,max:OFFSET,step:1,value:plan[key]});
     const tell=()=>{value.textContent=title+'  ·  '+offsetName(plan[key]);slider.setAttribute('aria-valuetext',offsetName(plan[key]))};
-    slider.oninput=()=>{plan[key]=Number(slider.value);tell();wear();say()};
+    slider.oninput=()=>{plan[key]=Number(slider.value);tell();wear();say();host.axle(key==='aizmugure')};
     label.append(value,slider);depth.append(label);tell();
    }
    const hint=note(depth),out=document.createElement('span');
@@ -787,7 +799,7 @@ export function careerMode(host){
  }
  /** Fills in the counter of the shop where the car stands. */
  function counter(say){
-  const k=type(shop),t=own(),box=$('offers'),cost=life.repairCost(car.kind);words=say;if(k!=='krasotava')untried();
+  const k=type(shop),t=own(),box=$('offers'),cost=life.repairCost(car.kind);words=say;if(k!=='krasotava')untried();host.wheels(k==='krasotava'&&tab==='diski');
   $('shopKind').textContent=k==='turbo'?'Dambja iela 4 · Mehāniķis Svilpe':jobs[k][0];
   $('shopName').textContent=k==='turbo'?shop.short:shop.name;$('shopSay').textContent=say;box.replaceChildren();tabs(k);$('shopBuy').hidden=true;
   const rows=[['Tavā makā',euro(s.money)]];
@@ -1199,6 +1211,8 @@ export function careerMode(host){
   get course(){return race?.drift?race.course:!race||race.drag||race.duel||!laid(race.route.leg?.(race.left).route||race.route,race.state==='countdown'?4:2)?null:raceCourse(race)}, // down the middle they would lead into the other lane of a drag
   /** The track of a contest with its walls. */
   get driftTrack(){return race?.drift?race.route:null},
+  /** The tyres beside the way of this race, or null. */
+  get walls(){return !race||race.drift?null:race.route.walls||null},
   others(){
    const list=(race?race.others():[]).concat(patrol.others()),own=race?.state==='run'?ghost.pose(race.time,car):null;
    return own?[...list,own]:list;
@@ -1212,6 +1226,7 @@ export function careerMode(host){
   cancel:endTest,
   /** One step of the simulation after the player's car has moved. Returns a bump, if any. */
   step(dt,struck,hand){
+   sparing(car,dt);
    if(scene)return 0;
    if(life.fight&&!race&&!host.paused())walkOff(); // on the road again without the next race
    if(boxes.step(dt))return 0;
@@ -1260,7 +1275,7 @@ export function careerMode(host){
    }
    if(test)paintTest();
    world.rust(life.look(car.kind).rust);
-   if(host.told()&&s.prize&&!scene&&!race&&!test&&!patrol.chasing&&!host.waiting()&&!host.act(AFTER[s.prize]||[]))handOver();
+   if(host.told()&&s.prize&&!scene&&!race&&!test&&!patrol.chasing&&!host.waiting()&&!boxes.choosing&&!host.act(AFTER[s.prize]||[]))handOver();
    const busy=!host.told()||lent||race||scene||patrol.chasing||boxes.moving,box=busy?null:boxes.prompt();
    if(rotted&&!busy&&!test){rotted=false;notify(pick(talk.krasotava.back),5200)}
    if(!s.remonts)firstFault(dt,!busy&&!test&&!host.paused()&&!host.errand());

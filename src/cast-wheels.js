@@ -13,15 +13,16 @@ function*measure(g){
  const {position:p,normal,cavity}=g.attributes,index=g.index,count=index?index.count:p.count,at=i=>index?index.getX(i):i;
  let radius=0;for(let i=0;i<p.count;i++)radius=Math.max(radius,Math.hypot(p.getY(i),p.getZ(i)));
  const high=new Float32Array(CELLS*CELLS).fill(-1),tone=new Float32Array(CELLS*CELLS),k=CELLS/2/radius;
+ let work=0;
  for(let i=0;i<count;i+=3){
-  if(i%3000===2997)yield;
+  if((work+=25)>9000){work=0;yield}
   const I=at(i),J=at(i+1),K=at(i+2);
   a.fromBufferAttribute(p,I);b.fromBufferAttribute(p,J);c.fromBufferAttribute(p,K);
   if(Math.max(a.x,b.x,c.x)<0)continue;
   const area=(b.y-a.y)*(c.z-a.z)-(c.y-a.y)*(b.z-a.z);if(Math.abs(area)<1e-10)continue;
   const cell=v=>Math.min(CELLS-1,Math.max(0,Math.floor((v+radius)*k))),face=n.fromBufferAttribute(normal,I).x,shade=cavity?cavity.getX(I):0;
-  const y1=cell(Math.max(a.y,b.y,c.y)),z1=cell(Math.max(a.z,b.z,c.z));
-  for(let y=cell(Math.min(a.y,b.y,c.y));y<=y1;y++)for(let z=cell(Math.min(a.z,b.z,c.z));z<=z1;z++){
+  const y0=cell(Math.min(a.y,b.y,c.y)),z0=cell(Math.min(a.z,b.z,c.z)),y1=cell(Math.max(a.y,b.y,c.y)),z1=cell(Math.max(a.z,b.z,c.z));work+=(y1-y0+1)*(z1-z0+1);
+  for(let y=y0;y<=y1;y++)for(let z=z0;z<=z1;z++){
    const Y=(y+.5)/k-radius,Z=(z+.5)/k-radius;
    const v=((Y-a.y)*(c.z-a.z)-(c.y-a.y)*(Z-a.z))/area,w=((b.y-a.y)*(Z-a.z)-(Y-a.y)*(b.z-a.z))/area;
    if(v<0||w<0||v+w>1)continue;
@@ -92,6 +93,7 @@ export function silver(like,extra,form,face,spun){
 export function*resurface(g){
  const p=g.attributes.position,nm=g.attributes.normal,faces=[],spots=new Map(),keys=[];
  for(let i=0;i<p.count;i+=3){
+  if(i%1200===1197)yield;
   a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1).sub(a);c.fromBufferAttribute(p,i+2).sub(a);
   const f=new T.Vector3().crossVectors(b,c),size=f.length()||1e-12;faces.push({f,u:f.clone().divideScalar(size)});
   for(let j=i;j<i+3;j++){
@@ -101,6 +103,7 @@ export function*resurface(g){
  }
  yield;
  for(let i=0;i<p.count;i++){
+  if(i%1500===1499)yield;
   const {u}=faces[Math.floor(i/3)];n.set(0,0,0);
   for(const k of spots.get(keys[i]))if(faces[k].u.dot(u)>.70)n.add(faces[k].f);
   // The outer face of a pressed shape is cut into long slivers. Only its general direction counts.

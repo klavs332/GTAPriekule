@@ -18,7 +18,7 @@ export function raceSpots(){
  return made??=events.filter(e=>!e.away&&(!e.boss||e.id==='ligo')).map(e=>{
   if(seasonal(e))return {id:e.id,kind:kindOf(e),event:e,night:false,...ashore()};
   const drift=e.type==='drifts',ligo=e.id==='ligo',course=ligo?masterRoutes.ligo2:arenas[e.id]||routes[e.route||e.id],track=drift&&trackOf(e.id),{x,z,dir}=drift?track.grid()[0]:course.start,loose=ligo||!drift&&!!course.rough?.[course.first];
-  return {id:e.id,kind:ligo?'ligo':kindOf(e),event:e,x,z,dir,night:!!e.night,loose,wide:drift&&!track.town||e.winter?9:Math.min(9,closest(x,z,true).s?.r.w||7)};
+  return {id:e.id,kind:ligo?'ligo':kindOf(e),event:e,x,z,dir,night:!!e.night,loose,wide:drift&&!track.town||e.winter?9:Math.max(4,Math.min(9,closest(x,z,true).s?.r.w||7))};
  }).concat(meetSpot,gonkaSpot);
 }
 /** The race whose ring the point is in, or undefined. */

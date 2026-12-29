@@ -486,11 +486,24 @@ body.filming #tour{display:none}
 #lights{position:absolute;left:50%;top:24%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:14px 20px;border-radius:4px;background:var(--glass);white-space:nowrap}
 #lights i{width:44px;height:44px;border-radius:50%;background:#ffffff1c}#lights b{font-size:18px;padding-left:6px}
 #lights[data-on=red] i:nth-child(1){background:#f2402f;box-shadow:0 0 22px #f2402f}#lights[data-on=amber] i:nth-child(2){background:#ffbf56;box-shadow:0 0 22px #ffbf56}#lights[data-on=green] i:nth-child(3){background:#2fdc6a;box-shadow:0 0 22px #2fdc6a}
-#shifts{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 14px;width:min(46vw,480px);padding:12px 16px;border-radius:4px;background:var(--glass)}
-#shifts b{grid-column:1;font-size:16px}#shifts .bar{grid-column:1;position:relative;height:18px;border-radius:9px;overflow:hidden;background:#ffffff1f}
-#shifts .bar i{position:absolute;top:0;bottom:0}#shiftGreen{background:#2fb45c}#shiftRed{right:0;background:#d23a2b}#shiftNow{position:absolute;inset:0;will-change:transform}#shiftNow::before{content:"";position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff}
-#shifts button{grid-area:1/2/3/3;min-width:92px;min-height:56px;justify-content:center}#shifts[data-zone=green] button{background:#2fb45c;color:#fff}#shifts[data-zone=last] .bar,#shifts[data-zone=last] button{visibility:hidden}
-#shifts[data-start] button{display:none}#shifts[data-start] b,#shifts[data-start] .bar{grid-column:1/3}
+#shifts{position:absolute;left:50%;bottom:var(--pad);transform:translateX(-50%);display:flex;align-items:center;gap:8px 14px;width:max-content;max-width:45vw;padding:6px 10px;border-radius:4px;background:var(--glass)}
+#shifts b{font-size:16px}#shifts button{min-width:92px;min-height:56px;justify-content:center}#shifts[data-zone=green] button{background:#2fb45c;color:#fff}
+#hud:has(#shifts:not([hidden])) #controls{display:none}
+#shifts[data-start]{min-height:68px;padding:6px 16px}
+#shifts[data-start] button,#shifts[data-zone=last] button,#shifts:not([data-start])[data-mark=""]:not([data-zone=last]) b{display:none}
+#shiftArc{display:none;position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#shiftArc g{stroke-linecap:butt;filter:drop-shadow(0 0 4px #000)}
+#shiftPointer{transform-origin:110px 110px;will-change:transform}
+#shifts:not([hidden],[data-zone=last]) ~ #meter{
+ & #shiftArc{display:block}
+ & #dial :is(text,path:not([stroke-width="4"])){clip-path:inset(54% 0 0 0) view-box}
+}
+#shifts[data-zone=green] ~ #meter #shiftArc g{filter:drop-shadow(0 0 5px #83ff26)}
+@media(pointer:coarse){
+ body:not(.pad) #shifts{max-width:40vw;min-height:0;text-align:center;pointer-events:none}
+ body:not(.pad) #shifts:not([data-start])[data-mark=""]{display:none}
+ body:not(.pad) #shifts b{font-size:14px}
+}
 #lights[data-start=green] b{color:#7ff0a4}#lights[data-start=red] b{color:#ff9a86}
 #shifts[data-mark=green] b{color:#7ff0a4}#shifts[data-mark=red] b,#shifts[data-mark=early] b{color:#ff9a86}
 #count{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font:600 clamp(80px,15vw,190px)/1 Bahnschrift,"Segoe UI",sans-serif;color:#fff;text-shadow:0 5px 40px #000a}
@@ -719,15 +732,14 @@ body{--rim:min(170px,44vw,46vh)}#rim svg{display:block;width:100%;height:100%;st
 @media(max-height:590px),(max-width:660px){#trap{gap:7px;padding:4px 9px 4px 5px;border-radius:4px}#bend{gap:7px;padding:4px 11px 4px 6px;border-radius:4px}#bend svg{width:34px;height:34px}#bend strong{font-size:20px}#bend span{font-size:12px}#trap>svg{width:38px}#trap strong{font-size:11px}#trap strong b{font-size:20px}#trap span{font-size:11px}#trapMore{display:none}}
 @media(max-height:590px){#trap,#bend{top:136px}}
 @media(max-width:660px){#dyno{left:12px;right:12px;width:auto}#trap,#bend{top:166px}#call{top:170px;max-width:70vw}}
-@media(pointer:coarse){#shifts{bottom:96px;width:min(44vw,420px)}#shifts kbd{display:none}}
+@media(pointer:coarse){#shifts kbd{display:none}}
 @media(max-height:590px){#lights{top:132px;padding:8px 14px}#lights i{width:30px;height:30px}#lights b{font-size:15px}}
-@media(max-width:660px){#shifts{width:calc(100vw - 24px)}#lights{padding:10px 14px}#lights i{width:30px;height:30px}#lights b{font-size:14px}}
-@media(pointer:coarse) and (max-width:660px){#shifts{bottom:calc(28vw + 110px)}}
+@media(max-width:660px){#lights{padding:10px 14px}#lights i{width:30px;height:30px}#lights b{font-size:14px}}
 /* A drag on a phone takes two thumbs. The right one stays on the throttle. The left one has one large button above the steering:
    the handbrake at the lights and the gear change after them. Nobody needs the small map there, so it makes room. */
 @media(pointer:coarse){
  body{--left:calc(2*clamp(58px,10vw,90px) + 8px)}body[data-steer=sture]{--left:var(--rim)}
- body:not(.pad) #shiftUp{display:none}body:not(.pad) #shifts :is(b,.bar){grid-column:1/3}
+ body:not(.pad) #shiftUp{display:none}
  body:not(.pad) #hud:has(#shifts:not([hidden])){
   & #radar{display:none}
   & #touch :is([data-key=hand],#shiftLeft){position:absolute;left:0;bottom:calc(100% + 8px);width:var(--left);height:76px;justify-content:center}
@@ -1404,7 +1416,9 @@ body{--beside:320px}
  body[data-steer=sture]:not(.pad) #radar{left:calc(var(--pad) + var(--rim) + 12px);bottom:20px}
  body[data-steer=sture]:not(.pad) #shifts{bottom:126px}
 }
+/* Upright the pedals leave no room between them, so the words of a drag stand above the dial. */
 @media(pointer:coarse) and (max-width:660px){
+ body:not(.pad) #shifts{bottom:calc(98px + min(37vw,38vh));max-width:90vw}
  body[data-steer=sture] #touch{gap:6px}body[data-steer=sture] #touch button{width:50px}
  body[data-steer=sture]:not(.pad) #radar{left:var(--pad);bottom:calc(var(--rim) + 32px)}
  body[data-steer=sture]:not(.pad) #shifts{bottom:calc(var(--rim) + 28vw + 48px)}

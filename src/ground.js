@@ -264,9 +264,10 @@ const ASPHALT=`
 `;
 const FINE_ROAD=`
     vec2 slope=vec2(0.);
-    ${WIDE}
+    ${plus?'':WIDE}
     float trodden=0.,damp=0.,coarse=0.;
 `,STONES=`
+      ${plus?WIDE:''}
       const mat2 spin=mat2(.336,.253,-.253,.336); // turned by 37 degrees and a quarter larger
       float swap=smoothstep(.42,.58,texture2D(clumps,world*.083).r),stony=seen?1.-smoothstep(.9,1.8,sqrt(longest)):0.;
       vec4 chip=textureLod(grit,vec2(.5),20.),chip2=chip; // the mean of all the stones, for the distance
@@ -346,8 +347,12 @@ const FINE_ROAD=`
  // Stones of the gravel, see gravelStones: slope, height and shade. A turned, larger copy hides the repeat.
  vec4 pebbles(vec2 p,vec2 gx,vec2 gy,out vec2 lean){
   const float K=.52;const mat2 spin=mat2(.305,.230,-.230,.305); // finer than on the track of Līgo
-  vec4 a=texture2DGradEXT(stones,p*K,gx*K,gy*K),b=texture2DGradEXT(stones,spin*p,spin*gx,spin*gy);
   float swap=smoothstep(.44,.56,texture2D(clumps,p*.057).g);
+  // Outside the blend only one layer contributes. Both use explicit gradients.
+  ${plus?`vec4 a=vec4(0.),b=vec4(0.);
+  if(swap<1.)a=texture2DGradEXT(stones,p*K,gx*K,gy*K);
+  if(swap>0.)b=texture2DGradEXT(stones,spin*p,spin*gx,spin*gy);`:
+  'vec4 a=texture2DGradEXT(stones,p*K,gx*K,gy*K),b=texture2DGradEXT(stones,spin*p,spin*gx,spin*gy);'}
   lean=mix(a.rg-.5,(b.rg-.5)*mat2(.8,.6,-.6,.8),swap);
   return mix(a,b,swap);
  }

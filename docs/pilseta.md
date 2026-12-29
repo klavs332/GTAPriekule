@@ -58,6 +58,8 @@ Vasaras naktīs `src/stars.js` rāda [XHIP kataloga zvaigznes](avoti.md#zvaigzne
 
 ## Decembra rīts Priekulē
 
+Priekules apļa vidū decembrī un ziemā ir divi sniegavīri un divas gaismas egles (`src/island-holiday.js`). Katra figūra ir atsevišķi notriecama. Ar **B** var atjaunot visus nogāztos priekšmetus. Figūru izmēri un novietojums aplēsti pēc foto no ceļa. Grafikā “Vienkārša” svētku rotājumus nerāda.
+
 Spied **K → Decembra rīts** vai atver [centru](../Priekule.html?decembris#adrese=Aizputes%20iela%2014A) un [Raiņa ielu 3/5](../Priekule.html?decembris#adrese=Rai%C5%86a%20iela%203%2F5). Šajā skatā ceļi izskatās mitri, koki ir bez lapām un darbojas svētku apgaismojums. Auto saķere, rekordi un spēļu istabas darbojas kā vasarā. Izvēloties **Ziema**, rotājumi paliek un ieslēdzas sniegs un sānslīde. Vasarā katrā spēles stundā ir 10 % iespēja, ka uznāks lietus. Tas līst vienu spēles stundu (braucot minūti), tad ceļš pamazām žūst (`src/weather.js`). **Vasaras lietus** (`?lietus`) nozīmē, ka līst visu laiku. Lietus maina tikai izskatu un skaņu, saķere paliek vasaras.
 
 Pirmajā 25. decembra video redzams Galvenās un Aizputes ielas krustojums. Pēc tā precizētas veikalu fasādes un zīmes pie abām gājēju pārejām, pievienots Adventes vainags un gaismas figūras. Otrais video rāda laukumu pie Ķieģeļu ielas un veikalu ar kolonnām. [Kiwi Market](https://kiwimarket.lv/lv) norāda Raiņa ielu 3. Spēles adresēs šī ēka ir Raiņa ielā 3/5, kadastra apzīmējums 64150030008001. Kāpnes, kolonnas un jumtu forma veidota pēc video, ēkas kontūras un lāzerskenējuma. Detaļu izmēri, izkārtņu grafika, skatam slēptās fasādes un rotājumu izvietojums ir aptuveni. Stāvošie transportlīdzekļi var atšķirties no filmētajiem.
@@ -108,6 +110,8 @@ Karte turpinās uz ziemeļiem un rietumiem. Pa P114 vai Ķieģeļu ielu var aizb
 
 No **11. Judu kapi** turpini pa grants ceļu gar kapiem. Pēc 1,54 km pie V1210 nogriezies pa kreisi uz Priekuli vai pa labi Paplakas virzienā līdz kartes malai. Pa kreisi pēc 167 m ir otrs krustojums, kur var nogriezties atpakaļ uz Durbes ceļu. Līdz pašai Paplakai karte nesniedzas.
 
+Ceļa loks gar Brāļu kapiem uz dienvidiem no pilsētas un piebraucamais no tā uz mājām arī ir grants (`src/town.js`). Loka abos galos pirmie 13 m pie krustojuma paliek asfalts, lai grants neieietu sacīkšu līnijā.
+
 ## Dambja iela pāri slūžām
 
 Īstenībā pāri dambim ved tikai šaurs celiņš. Spēlē tā ir 5 m plata iela, kas savieno abus Dambja ielas galus: pelēks bruģis ar šauru sarkanu joslu mūra pusē līdz slūžām, betona klājs un tālāk asfalts. Trīs kartes posmus vienā ielā apvieno `joinDambja()` failā `src/dambja-dam.js`. Tur ir arī mūra, margu un slūžu vietas, ko lieto gan zīmējums (`src/dambja-dam-draw.js`), gan sadursmes. Klāja augstumu pie slūžām nosaka `src/local-height.js`, ūdeni zem tām `src/water-bed.js`. Mūra un slūžu izmēri ir novērtēti pēc 2024. gada maija Street View.
@@ -155,6 +159,8 @@ Pie [Kings stacijas “Dižie”](https://kings.lv/uzpildes-stacijas/) salīdzin
 Baznīcas ielā var atsevišķi aplūkot [8. nama ieeju](https://www.google.com/maps/@56.4426042,21.5866857,0a,73.7y,173h,89t/data=!3m4!1e1!3m2!1s2Jw5ntc-eFpdYSfpvO0GKQ!2e0) un [vārtus](https://www.google.com/maps/@56.4425692,21.586369,0a,73.7y,134h,89t/data=!3m4!1e1!3m2!1srq5nZyb3v1YEdeB8YJy6kA!2e0). Piebrauktuvēs daļa vārtu ir atstāti vaļā. Māju krāsas, logu dalījums, žogi un apstādījumi ir modelēti pēc skata no ielas. Dažām no 46 reģistra ielām redzams tikai sākums no krustojuma. Aizsegtās pagalmu daļas, atsevišķu māju detaļas un vārtu izmēri ir aptuveni.
 
 [Salīdzinājumu pie Zviedru vārtiem](../Salidzini.html#vieta=7) vari atvērt pārlūkā. Kreisajā pusē ir iepriekš uzņemts spēles kadrs. Lai poga **Braukt no šejienes** atvērtu spēli, abiem HTML failiem jābūt vienā mapē.
+
+Zviedru vārtu arka spēlē ir 6 m plata un saplacināta (īstenībā pusapaļa, 3,9 m), lai tur blakus izbrauktu divi auto. Augstums ir tas pats. Ēkas ziemeļu stūris pie ceļa stāv savā vietā, viss uz dienvidiem no arkas kopā ar spārnu ir pabīdīts par 2,06 m. Platumu nosaka `WIDER` failā `src/zviedru-varti.js`: to lieto gan zīmējums (`src/landmarks.js`), gan sadursmes un kartes kontūra (`src/town.js`). Sacīkste zem arkas var braukt, ja plānam `src/routes.js` ir `lanes:true` un punkts `under`: ceļš cauri ir `gateWay` tajā pašā failā. No skolas puses tas iet taisni pāri krustojumam, nevis pa ielu vidiem: kreisā mala pie arkas ir šaurāka, lai pretinieks ziemā neaizķertu stabu.
 
 Google panorāmām vajag internetu. Atverot salīdzinājumu, pārlūks ielādē panorāmu no Google. Ja iegultais skats neielādējas, izmanto **Atvērt Google Maps**. Panorāmas uzņemšanas gads var atšķirties no spēles. [Google Maps saišu dokumentācija](https://developers.google.com/maps/documentation/urls/get-started) un [Street View izmantošanas vadlīnijas](https://about.google/brand-resource-center/products-and-services/geo-guidelines/#street-view).
 

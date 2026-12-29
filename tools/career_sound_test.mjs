@@ -31,7 +31,7 @@ for(const k of ['Gain','BiquadFilter','Oscillator','BufferSource','Convolver','W
 globalThis.AudioContext=Ctx;
 const fresh=()=>{const s=new Sound();s.unlock();assert.ok(!s.failed&&s.ctx);live=[];return s};
 const reaches=(node,goal)=>node===goal||node.to.some(n=>n instanceof Node&&reaches(n,goal));
-const shots={wrench:s=>s.wrench(),pump:s=>s.pump(40),laptop:s=>s.laptop(),refuse:s=>s.refuse(),cash:s=>s.cash(),win:s=>s.win()};
+const shots={wrench:s=>s.wrench(),pump:s=>s.pump(40),laptop:s=>s.laptop(),refuse:s=>s.refuse(),cash:s=>s.cash(),win:s=>s.win(),starter:s=>s.starter(.55)};
 const axle=s=>s.snap();
 
 test('outdoor sounds follow the hour, rain and road speed through the effects channel',()=>{

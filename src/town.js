@@ -61,6 +61,7 @@ import {schoolTrack,trackWidth,stadiumPads} from './stadium.js';
 import {soilAt,overAt,lay,strip,kindOf,LAND,SQUARE,LOT,PATH,OVER} from './soil.js';
 import {asphaltLots,turningYard} from './forecourts.js';
 import {slabWall,toStreet} from './aizputes-7.js';
+import {gateHouse,opening,along,widenGate} from './zviedru-varti.js';
 import {joinDambja,barriers as damWalls,onDam} from './dambja-dam.js';
 export {town,H};export {specs} from './specs.js';
 export const streetLengths=streets.metres;
@@ -152,6 +153,16 @@ town.bounds=extent;
 town.zones.splice(town.zones.findIndex(([k,p])=>k==='water'&&p.some(([x,z])=>x===896.64&&z===-2099.93)),1);
 for(const r of town.roads)if([251816351,256949615,1257222113].includes(r.i)||[251801677,683805938].includes(r.i)&&!r.name)r.dirt=true;
 for(const r of north.roads)if(r.i===251801677)r.name='';
+// The loop past Brāļu kapi, south of the town, and the lane from it to the farm are gravel. Its first metres at both
+// junctions stay asphalt: races pass there, and the gravel of a rounded corner would reach into their line.
+for(const [i,apron] of [[251816334,-8],[251816341,-9],[983132854,0]]){
+ const r=town.roads.find(r=>r.i===i);
+ if(apron){
+  const [[x,z],[u,v]]=r.p,k=13/Math.hypot(u-x,v-z),edge=[x+(u-x)*k,z+(v-z)*k];
+  town.roads.push({...r,i:apron,p:[r.p[0],edge]});r.p=[edge,...r.p.slice(1)];
+ }
+ r.dirt=true;
+}
 // The loop round a small island of grass at the end of this road. Traffic keeps right there, so nobody drives it the wrong way.
 town.roads.find(r=>r.i===251816374&&r.p[0].join()===r.p.at(-1).join()).one=true;
 for(const k of ['roads','buildings','streams'])town[k].push(...north[k]);
@@ -170,6 +181,7 @@ town.buildings.push(...annexes.filter(b=>!lots.some(s=>s.instead===b.i)),medical
 for(const [i,dx,dz] of [[655484212,-.15,1.31],[655484213,.29,1.62],[655484193,.01,-.98]]){
  const b=town.buildings.find(b=>b.i===i);b.p=b.p.map(([x,z])=>[x+dx,z+dz]);b.x+=dx;b.z+=dz;
 }
+widenGate(town);
 { // Keep the north end of the shed clear for the paint shop and the drive opposite the garage doors.
  const b=town.buildings.find(b=>b.i===653823009),cut=34.9,c=Math.cos(b.a),s=Math.sin(b.a);
  b.p=b.p.map(([x,z],i)=>i===0||i===3?[x+c*cut,z+s*cut]:[x,z]);
@@ -520,11 +532,8 @@ export function closest(x,z,all=false,filter=null){
  return {s:best,x:best.a[0]+best.dx*t,z:best.a[1]+best.dz*t,d:dist};
 }
 // The driveway through Zviedru vārti, in the building's own axes.
-const ARCHWAY={i:627762242,x:-320.17,z:81.97,c:Math.cos(Math.PI/2-.2),s:Math.sin(Math.PI/2-.2)};
 function archway(b,x,z,r){
- if(b.i!==ARCHWAY.i)return false;
- const u=x-ARCHWAY.x,v=z-ARCHWAY.z;
- return Math.abs(u*ARCHWAY.c-v*ARCHWAY.s)<1.97-r;
+ return b.i===gateHouse.i&&Math.abs(along(x,z)-opening.mid)<opening.half-r;
 }
 const TOWER=627762239; // Pils tornītis falls when the player rams it
 // Props suppress rails where an OSM driveway crosses the fence.
@@ -607,7 +616,7 @@ export const places=[
  {name:'Gramzdas karjers',x:1380,z:4307,start:[1380,4336],dir:1.824},
  {name:'Trekņu dzirnavu dīķis',x:412,z:2360,start:[391,2388],dir:1.52}
 ];
-export const car={x:0,z:0,dir:0,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind:'bmw',engine:null,body:null,blows:[]};
+export const car={x:0,z:0,dir:0,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind:'bmw',engine:null,body:null,blows:[],spared:null};
 export const addresses=new Map();
 for(const b of buildings)if(b.address){
  const key=atGramzda(b.x,b.z)?'Gramzda, '+b.address:inBunka(b.x,b.z)?'Bunka, '+b.address:inPurmsati(b.x,b.z)?'Purmsāti, '+b.address:b.x>=3800?'Vaiņode, '+b.address:b.address;

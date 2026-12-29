@@ -41,7 +41,7 @@ export function report(rows,{least=600}={}){
     return {map,show(sort){const list=[...map].map(([k,l])=>[k,total(l)]).sort(sort).slice(0,most);say('\n'+title+':');say(table(['',...HEAD,'braukts'],list.map(([k,t])=>[k+(t.s<least?' (maz datu)':''),...brief(t),long(t.s)])))}};
   };
   say(`${days[0]} līdz ${days.at(-1)}: braukts ${long(all.s)}, ziņojumi: ${all.lapas}. FPS ${brief(all)[0]}, rāvieni ${brief(all)[1]} minūtē, tajos zudis ${brief(all)[2]} laika.`);
-  group('Ierīce un grafika',r=>(r.telefons?'telefons, ':'dators, ')+(levelName[r.grafika]||r.grafika)).show((a,b)=>b[1].zuda-a[1].zuda);
+  group('Ierīce un grafika',r=>(r.telefons?'telefons, ':'dators, ')+(levelName[r.grafika]||r.grafika)+(r.dalas?' (pielāgota)':'')).show((a,b)=>b[1].zuda-a[1].zuda);
   group('Pārlūks',r=>r.parluks).show((a,b)=>b[1].zuda-a[1].zuda);
   group('Versija, jaunākā pirmā',r=>version(r.versija)).show((a,b)=>newer(b[0],a[0]));
   for(const phone of [false,true]){
@@ -58,8 +58,8 @@ export function report(rows,{least=600}={}){
   }
   say('\nVideokartes, kam rāvienos zūd visvairāk:');
   const share=(v,s)=>s?Math.round(v/s)+' %':'-';
-  say(table(['','zudis laiks','rāvieni/min','asums','tālums','katrs otrais','pats 30','izvēlēts 30','spēles kods','braukts'],[...all.k].filter(([,v])=>v[0]>=Math.min(least,all.s/20)).sort((a,b)=>b[1][2]/b[1][0]-a[1][2]/a[1][0]).slice(0,12)
-    .map(([k,[s,n,lost,told,own,sharp,far,half,spares=0,chosen=0]])=>[k,n1(lost/s/10)+' %',n1(n/s*60),share(sharp,told),share(far,told),share(half,told),share(spares,told),share(chosen,told),share(own/10,told),long(s)])));
+  say(table(['','zudis laiks','rāvieni/min','asums','tālums','katrs otrais','pats 30','izvēlēts 30','izvēlēts 140','spēles kods','braukts'],[...all.k].filter(([,v])=>v[0]>=Math.min(least,all.s/20)).sort((a,b)=>b[1][2]/b[1][0]-a[1][2]/a[1][0]).slice(0,12)
+    .map(([k,[s,n,lost,told,own,sharp,far,half,spares=0,chosen=0,fast=0]])=>[k,n1(lost/s/10)+' %',n1(n/s*60),share(sharp,told),share(far,told),share(half,told),share(spares,told),share(chosen,told),share(fast,told),share(own/10,told),long(s)])));
   return out.join('\n');
 }
 const GAME='https://priekule.autobums.lv';

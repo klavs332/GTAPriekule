@@ -352,7 +352,7 @@ function test(){
      key('KeyW');run(20);check(text('speed')==='0','held on the grid');run(120);release('KeyW');
      check(Number(text('speed'))>5&&text('raceTimer')!=='0:00,0','race runs');
      key('KeyW');for(let i=0;i<300&&Number(text('speed'))<20;i++)run(1);release('KeyW');press('KeyR');run(1);check(text('toast').includes('Vispirms nobremzē')&&Number(text('speed'))>12,'R is no brake '+text('toast')+text('speed'));
-     key('KeyS');for(let i=0;i<300&&Number(text('speed'))>7;i++)run(1);release('KeyS');press('KeyR');run(1);check(text('toast').includes('Atpakaļ trasē')&&!el('race').hidden,'R keeps the race '+text('toast'));
+     key('KeyS');for(let i=0;i<300&&Number(text('speed'))>7;i++)run(1);release('KeyS');press('KeyR');run(1);check(text('toast').includes('Atpakaļ trasē · 3 s bez sadursmēm')&&!el('race').hidden,'R keeps the race '+text('toast'));
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'quit the race');
      {const here=text('street');press('KeyO');el('blacklist').children[1].click();
       [...el('others').children].find(b=>b.textContent.includes('Vecpils autokross')).click();
@@ -859,7 +859,8 @@ function test(){
    {
      // A drift between the barriers of the second field, straight into the first wall.
      let t=1000;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},text=id=>el(id).textContent;
-     boss(8);el('introRounds').children[1].click();
+     boss(8);check(el('introCourse').textContent.includes('Brāļu kapu')&&el('introRounds').children.length===3&&el('introFacts').textContent.includes('par leņķi'),'the drift of Klāvs '+el('introCourse').textContent+el('introFacts').textContent);el('introBack').click();
+     el('blacklist').children[9].click();[...el('others').children].find(b=>b.textContent.includes('Lielais fināls')).click();
      check(el('introCourse').textContent.includes('Viss lidlauks')&&el('introFacts').textContent.includes('jo tuvāk sienai'),'what a drift is about');
      el('introGo').click();run(70);check(!el('race').hidden&&text('raceLapName')==='Vēl'&&text('raceMain').endsWith(' p.'),'the drift');
      key('KeyW');run(80);release('KeyW');const far=el('distance').textContent;check(!el('race').hidden&&el('street').textContent.includes('lidlauks'),'the walls hold him '+far);

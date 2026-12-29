@@ -4,9 +4,9 @@ import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
- export * from './ghost.js';export * from './overtakes.js';export {haunt} from './peers.js';export {everyOutfit} from './outfits.js';export * as T from 'three'`},
+ export * from './ghost.js';export * from './overtakes.js';export {fade,haunt} from './peers.js';export {everyOutfit} from './outfits.js';export * as T from 'three'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {ghosts,ghostKey,pack,unpack,gapText,STEP,LIMIT,overtakes,haunt,everyOutfit,T}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {ghosts,ghostKey,pack,unpack,gapText,STEP,LIMIT,overtakes,haunt,fade,everyOutfit,T}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const store=()=>{const m=new Map();return {m,read:k=>m.get(k)??null,save:(k,v)=>m.set(k,v)}};
 // A straight run south to north; dir passes through the seam at pi.
 function drive(g,{seconds=60,speed=20,length=2000,won=true,id='gatis',kind='bmw',snow=false}={}){
@@ -59,6 +59,14 @@ test('A ghost car is see-through, casts no shadow and has no shaders of its own'
  assert.ok(parts.every(o=>!o.castShadow)&&parts[0].visible&&!parts[2].visible);assert.ok(!paint.transparent,'the car of the others stays as it was');
  assert.equal(new Set([body,tail].map(m=>m.type+m.customProgramCacheKey())).size,1,'one shader for paint and lamps');
  lamp.emissive.setHex(0xff0000);assert.equal(tail.emissive.getHex(),0xff0000,'the brake lamps still light up')});
+test('A car put back on the course is see-through until it is solid again, and then exactly as before',()=>{
+ const paint=new T.MeshStandardMaterial({color:0x336699}),glass=new T.MeshStandardMaterial({transparent:true}),shade=new T.MeshBasicMaterial();glass.userData.finish={};
+ const group=new T.Group(),mats=[paint,[paint],glass,shade],parts=mats.map(m=>{const o=new T.Mesh(new T.BufferGeometry(),m);o.castShadow=true;group.add(o);return o});parts[3].userData.contactShadow=true;
+ let done=false,asked=0;const auto={group},prepare=g=>{g.traverse(()=>asked++);return ()=>done},now=()=>parts.map(o=>o.material);
+ assert.equal(fade(auto,false,prepare),false);assert.equal(fade(auto,true,prepare),false);assert.deepEqual(now(),mats,'not before the shaders are there');assert.equal(asked,2);
+ done=true;assert.equal(fade(auto,true,prepare),true);assert.ok(now()[0].transparent&&now()[0].opacity<.5&&now()[1][0]===now()[0]&&!now()[2].visible&&now()[3]===shade&&!parts[0].castShadow);
+ assert.equal(fade(auto,false,prepare),false);now().forEach((m,i)=>assert.equal(m,mats[i]));assert.ok(!paint.transparent&&parts.every(o=>o.visible&&o.castShadow));
+});
 test('A computer gets every look a car can have, a phone only the plain ones',()=>{
  const kinds=['bmw','golf3','golf3t'],few=everyOutfit(kinds,true),all=everyOutfit(kinds);
  assert.deepEqual(few,kinds.map(kind=>({kind})));assert.deepEqual(all.slice(0,3),few);

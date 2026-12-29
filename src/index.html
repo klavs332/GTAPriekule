@@ -138,7 +138,7 @@
   <div class="firstFoot"><div id="firstCars"></div><button id="firstCarGo" class="gold">Ņemu šo</button></div>
  </div>
  <div id="lights" hidden role="status"><i></i><i></i><i></i><b id="lightsText"></b></div>
- <div id="shifts" hidden><b id="shiftText"></b><div class="bar"><i id="shiftGreen"></i><i id="shiftRed"></i><u id="shiftNow"></u></div><button id="shiftUp">Pārslēdz<kbd class="onkey" data-bind="up">Q</kbd><kbd class="onpad" data-button="up">RB</kbd></button></div>
+ <div id="shifts" hidden><b id="shiftText"></b><button id="shiftUp">Pārslēdz<kbd class="onkey" data-bind="up">Q</kbd><kbd class="onpad" data-button="up">RB</kbd></button></div>
  <div id="police" hidden><svg><use id="policeIcon" href="#police-suspect"/></svg><div><div class="city">Policija<em id="policeLevel"></em></div><b><span id="policeText"></span><span id="policeMore"></span></b></div><i><u id="policeBar"></u></i><div id="dispatch" hidden><strong>Rācija</strong><span id="transmission"></span></div></div>
  <div id="win" hidden>
   <div class="winHead"><svg><use href="#key-icon"/></svg><div><div class="city" id="winRank"></div><h1 id="winName"></h1><p id="winSay"></p></div></div>
@@ -192,6 +192,15 @@
  <div id="controls"><div class="onkey"><kbd data-bind="gas">W</kbd><kbd data-bind="left">A</kbd><kbd data-bind="brake">S</kbd><kbd data-bind="right">D</kbd> Braukt</div><div class="onkey"><kbd data-bind="career">O</kbd> Melnais saraksts</div><div class="onkey"><kbd>Esc</kbd> Izvēlne</div><div class="onkey"><kbd data-bind="garage">K</kbd> Angārs</div><div class="onkey"><kbd data-bind="camera">C</kbd> Kamera</div><div class="onkey"><kbd data-bind="map">M</kbd> Karte</div><div class="onkey"><kbd>Tab</kbd> Kas spēlē</div><div class="onkey catsKey"><kbd>Enter</kbd> Čats</div><div class="onpad"><kbd data-button="gas">RT</kbd> Gāze</div><div class="onpad"><kbd data-button="brake">LT</kbd> Bremzes</div><div class="onpad"><kbd data-button="hand">A</kbd> Rokasbremze</div><div class="onpad"><kbd data-button="camera">Y</kbd> Kamera</div><div class="onpad"><kbd data-button="map">View</kbd> Karte</div><div class="onpad"><kbd data-pad="menu">Menu</kbd> Pauze</div></div>
  <div id="meter">
   <svg id="dial" viewBox="0 0 220 204"></svg><svg id="rev" viewBox="0 0 220 204"></svg>
+  <svg id="shiftArc" viewBox="0 0 220 204" aria-hidden="true">
+   <g fill="none" stroke-width="14" stroke-dasharray="8 2" stroke-dashoffset="-1">
+    <path stroke="#fff" pathLength="100" d="M14 110A96 96 0 0 1 62 26.862"/>
+    <path stroke="#91ff28" pathLength="100" d="M62 26.862A96 96 0 0 1 158 26.862"/>
+    <path stroke="#ff9d16" pathLength="40" d="M158 26.862A96 96 0 0 1 187.666 53.573"/>
+    <path stroke="#ff3821" pathLength="60" d="M187.666 53.573A96 96 0 0 1 206 110"/>
+   </g>
+   <path id="shiftPointer" fill="white" stroke="#181411" stroke-width="2" d="M101 -6H119L110 22Z"/>
+  </svg>
   <svg id="fuel" viewBox="0 0 220 204" aria-hidden="true"><path d="M58.900 181.600A88 88 0 0 0 161.100 181.600"/><path id="fuelBar" pathLength="100" d="M58.900 181.600A88 88 0 0 0 161.100 181.600"/></svg>
   <strong id="gear">N</strong>
   <div id="speed">0</div>

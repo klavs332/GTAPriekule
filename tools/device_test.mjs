@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {isXbox} from '../src/xbox.js';
 import {cardHelp,graphicsKinds,isIOS17} from '../src/graphics-choice.js';
 import {gameContext,drawsAgain,pictureBack} from '../src/webgl.js';
-import {basicFor,below,builtIn,hdFor,fallAt,newerPhone,onceADay,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,noCard,setAside,oldCard,poorFor,plusFor,slowWatch,unevenWatch,wellWatch,strongCard,thriftyFor,ultraFor,weakCard} from '../src/device.js';
+import {basicFor,below,builtIn,hdFor,fallAt,newerPhone,onceADay,phoneDied,sceneWatch,crashedFrom,levelFor,modestCard,nameOf,noCard,setAside,oldCard,poorFor,plusFor,slowWatch,unevenWatch,wellWatch,strongCard,thriftyFor,ultraFor,weakCard} from '../src/device.js';
 const android={touch:true,agent:'Mozilla/5.0 (Linux; Android 10; K) Chrome/140',memory:8,cores:8,now:1e12};
 test('an ordinary Android phone gets the middle level',()=>{
  assert.equal(levelFor(android),'medium');assert.equal(levelFor({...android,memory:4}),'medium');
@@ -84,6 +84,15 @@ test('what is built into an Intel processor begins with the cheapest graphics, a
  for(const name of ['ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11)','ANGLE (Intel, Intel(R) Arc(TM) A750 Graphics Direct3D11)','Intel(R) HD Graphics 400, or similar','ANGLE (AMD, AMD Radeon(TM) Vega 8 Graphics Direct3D11)','ANGLE (NVIDIA, NVIDIA GeForce GTX 1650 Direct3D11)','Apple M2',''])assert(!builtIn(name),name);
  assert.equal(start({slower:now-day}),'viegla');
  const last={now,slower:now-day},level=levelFor(last);assert(poorFor({now,level,slow:now-day}));assert(!poorFor({now,level,slow:now-8*day}));assert(!poorFor({now,level:'medium',slow:now-day}))});
+test('a faster card that is built in begins with the middle level drawn the cheap way, and is never taken for a strong one',()=>{
+ const now=1e12,day=864e5,start=o=>{const all={now,...o},level=levelFor(all);return nameOf({level,poor:poorFor({...all,level,slow:0}),ultra:ultraFor({...all,level,slow:0})})};
+ for(const name of ['ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)','ANGLE (Intel, Intel(R) Iris(R) Plus Graphics Direct3D11)','ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001638) Direct3D11 vs_5_0 ps_5_0, D3D11)',
+  'ANGLE (AMD, AMD Radeon(TM) RX Vega 10 Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)','ANGLE (AMD, AMD Radeon(TM) Vega 8 Graphics Direct3D11)','ANGLE (AMD, AMD Radeon(TM) 610M Direct3D11)','AMD Radeon Graphics (radeonsi, renoir, LLVM 17.0.6)']){
+  const card=()=>name;assert(modestCard(name),name);assert(!strongCard(name),name);assert.equal(start({card}),'videja',name);assert(thriftyFor({level:'medium',card}));
+  assert.equal(start({card,slower:now-day}),'viegla');for(const choice of ['viegla','pilna','ultra'])assert.equal(start({card,choice}),choice,'the player has the last word')}
+ for(const name of ['ANGLE (AMD, AMD Radeon RX Vega Direct3D11 vs_5_0 ps_5_0, D3D11)','ANGLE (AMD, Radeon RX Vega 64 Direct3D11)','ANGLE (AMD, AMD Radeon RX 6600 Direct3D11)','Radeon R9 200 Series, or similar'])assert(!modestCard(name),name);
+ for(const name of ['ANGLE (AMD, AMD Radeon 780M Graphics Direct3D11)','ANGLE (AMD, AMD Radeon(TM) 740M Graphics Direct3D11)','ANGLE (NVIDIA, NVIDIA GeForce GTX 750 Ti Direct3D11)','Apple M2','']){assert(!modestCard(name),name);assert.equal(start({card:()=>name}),'pilna',name)}
+ assert(strongCard('ANGLE (AMD, Radeon RX Vega 64 Direct3D11)'))});
 test('a browser without a graphics card begins with the cheapest graphics whatever was chosen for the card, and gives that back with the card',()=>{
  const now=1e12,none='ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)',real='ANGLE (NVIDIA, NVIDIA GeForce GT 1030 Direct3D11)';
  const start=(name,choice)=>{const o={now,choice,card:()=>name},level=levelFor(o);return nameOf({level,poor:poorFor({...o,level}),ultra:ultraFor({...o,level}),plus:plusFor(o)})};

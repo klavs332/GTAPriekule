@@ -210,8 +210,9 @@ function* bendBits(path){
  for(let i=0;i<n;i++){
   if(Math.abs(turn[i])<1/80)continue;
   const way=Math.sign(turn[i]);
-  // A short breath in the middle does not make two bends of one.
-  if(now&&now.way===way&&i-now.b<9)now.b=i;else found.push(now={way,a:i,b:i,top:i});
+  // A short breath in the middle does not make two bends of one, but whoever drives in a full circle hears of it twice.
+  if(now&&now.way===way&&i-now.b<9&&Math.abs(now.sum)<4.2)now.b=i;else found.push(now={way,a:i,b:i,top:i,sum:0});
+  now.sum+=turn[i]*(i?Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]):0);
   if(Math.abs(turn[i])>Math.abs(turn[now.top]))now.top=i;
  }
  const list=[];
