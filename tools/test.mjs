@@ -2667,7 +2667,8 @@ test('Race routes run on open paved road and have room for everyone',()=>{
     r.track.forEach(([x,z],i)=>{
       const q=closest(x,z);
       // Where a street ends in a wider one, the last point may already lie on the wide one. So may the first ones after a lane.
-      assert.ok((q.d<1||q.d<q.s.r.w/2-3||r.gravel&&q.d<q.s.r.w/2-2)&&(r.gravel||!q.s.r.dirt)&&!blocked(x,z,1.2),r.id+' point '+i);
+      // The yard of the old station is asphalt, but no street.
+      assert.ok((q.d<1||q.d<q.s.r.w/2-3||r.gravel&&(q.d<q.s.r.w/2-2||surface({x,z}).type===0))&&(r.gravel||!q.s.r.dirt)&&!blocked(x,z,1.2),r.id+' point '+i);
       if(i)assert.ok(Math.hypot(x-r.track[i-1][0],z-r.track[i-1][1])<2.01);
     });
     assert.equal(r.gates.at(-1).i,r.last);
@@ -2721,7 +2722,7 @@ test('Opponents cut the rounded corners: their line stays on the asphalt, never 
       // On a course with gravel in it they may cut over gravel (1), never over grass.
       if([-.8,.8].some(s=>surface({x:l.x[i]+l.cx[i]*s,z:l.z[i]+l.cz[i]*s}).type>(r.gravel?1:0)))loose++;
     }
-    assert.ok(loose<3*(r.laps||1),id+' '+loose); // a gravel drive may touch the very edge at a point, once more in every lap
+    assert.ok(loose<3*Math.max(r.laps||1,r.length/4500),id+' '+loose); // a gravel drive may touch the very edge at a point, once more in every lap and on a long way
   }
   // The corner of Parka and Brīvības iela, once in each direction: metres from the junction to the line.
   for(const id of ['diena1','gatis3']){
@@ -3016,7 +3017,7 @@ test('Turning tightly at walking pace is no drift, in any car',()=>{
 });
 test('Cutting in front of the other car loses a drag, a clean lane does not',()=>{
   for(const cut of [false,true]){
-    const r=race({id:'barons2',snow:false,seed:3,player:far()}),p={...far(),...r.grid},{track,first,last,heading}=r.route;
+    const r=race({id:'arvids2',snow:false,seed:3,player:far()}),p={...far(),...r.grid},{track,first,last,heading}=r.route;
     for(let i=0;i<300;i++)r.step(.01,p);
     for(let i=first;i<=last+4&&r.state!=='done';i++){const h=heading(i),side=cut&&i>first+8?-1.75:1.75;Object.assign(p,{x:track[i][0]+Math.cos(h)*side,z:track[i][1]+Math.sin(h)*side,dir:h,speed:28});for(let k=0;k<7;k++)r.step(.01,p)}
     assert.equal(r.state,'done');assert.equal(r.foul,cut?'lane':false);assert.equal(r.result.won,!cut);

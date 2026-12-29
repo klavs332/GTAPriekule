@@ -14,7 +14,7 @@ import {tyreWalls} from './drift-tracks.js';
 const BEND=1.25; // points for a km/h at a radar after a bend
 const STEP=2,OUT=80; // metres between points, and from the finish to the end of the road used
 /** Metres from the middle of the road to a car on the grid. In a narrow lane the outer wheels stand on the verge, or two would not fit beside each other. */
-export const besideOf=half=>Math.max(1.3,Math.min(half-1.05,1.75));
+export const besideOf=half=>Math.max(1.42,Math.min(half-1.05,1.75));
 const CLEAR=9; // points of straight road that flags want before and behind them
 /** via: points the race passes, in order. length ends a race
  * before the last point, skip starts it that many metres after the first. `radars` are
@@ -50,14 +50,14 @@ export const plans=[
  {id:'dzirnavu',name:'Dzirnavu aplis',about:'Dambja, Dzirnavu un Vaiņodes iela',via:[[132.27,38.49],[118.59,-84.84],[237.67,159.79],[41.76,-51.64]],skip:22,length:926,gates:[92,186,278,370,490,620,658,700,844],laps:4},
  {id:'komandants',name:'Komandantstunda',about:'Liepājas, Kalēju, Ķieģeļu, Galvenā, Tirgoņu, Raiņa, Baznīcas, Pumpura un Vaiņodes iela',lanes:true,via:[[-903.47,-1634.13],[-273.08,-1161.89],[257.33,-887.4],[249.03,-747.12],[719.69,-160.23],[309.87,203.43],[78.53,612.44],[-27.38,524.92]],skip:136,length:4960,gates:[178,354,532,598,636,674,788,886,1062,1240,1426,1594,1772,1948,2126,2302,2358,2426,2468,2518,2576,2628,2706,2834,2880,3012,3116,3188,3366,3542,3720,3898,4074,4252,4410,4606,4782]},
  // Gatis likes them long.
- {id:'vainode',name:'Vaiņodes skrējiens',about:'No Priekules pa šoseju līdz Vaiņodes centram',via:[[-31.15,138.24],[508,195],[1428,159],[3876,316],[5232,824],[5502,663],[5723,239]],skip:0,length:6162},
- {id:'serviss',name:'Servisa ceļš',about:'Baznīcas, Dambja, Vaiņodes, Aizputes un Liepājas iela',via:[[477.88,-229.73],[-174.72,-229.51],[40.42,152.36],[-191.9,106.15],[-190,-612],[-579.01,-1275.41]],skip:30,length:3474},
- {id:'varti',name:'Cauri vārtiem',about:'Zem Zviedru vārtu arkas, tad Vaiņodes, Ozolu, Ceriņu, Uzvaras, Aizputes, Raiņa un Kalēju iela',lanes:true,via:[[-498.02,48.34],[-320.37,82.98],[187.35,421.59],[-162.86,294.95],[-221.63,-240.53],[-47.83,-710],[166.95,-1046.75],[-413.84,-1000.54],[-433.65,-1107.7]],skip:0,length:4454,gates:[94,164,218,344,522,700,774,878,1056,1144,1234,1334,1412,1526,1590,1678,1738,1860,1946,2124,2302,2480,2658,2724,2772,2836,3014,3052,3144,3192,3370,3548,3726,3806,3904,4042,4074,4260,4342,4418]},
  {id:'diena1',name:'Parka loks',about:'Parka un Brīvības iela',via:[[323,-527],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779]]},
  {id:'diena2',name:'Caur apli uz P135',about:'Aizputes iela, aplis un P135',via:[[-167,-1300],[-190,-612],[-257,-87],[508,195],[1022,180]]},
  {id:'nakts1',name:'Brīvības nakts sprints',about:'Brīvības iela no viena gala līdz otram',night:true,via:[[1549,-1099],[1111,-830],[782,-869],[402,-1169],[-167,-1681]]},
  {id:'nakts2',name:'Kluso ielu cilpa',about:'Dārza, Raiņa, Galvenā un Parka iela',night:true,via:[[1080,-317],[863,-249],[-187,-714],[-184,-857],[168,-779],[635,-606],[323,-527]]},
  {id:'nakts3',name:'Lietuvas šoseja',about:'P114 no robežas puses līdz pilsētas ziemeļiem',night:true,skip:60,via:[[825,1350],[506,984],[79,612],[-206,374],[-257,-87],[-190,-612],[-167,-1681]]},
+ {id:'vainode',name:'Vaiņodes skrējiens',about:'No Priekules pa šoseju līdz Vaiņodes centram',via:[[-31.15,138.24],[508,195],[1428,159],[3876,316],[5232,824],[5502,663],[5723,239]],skip:0,length:6162},
+ {id:'serviss',name:'Servisa ceļš',about:'Baznīcas, Dambja, Vaiņodes, Aizputes un Liepājas iela',via:[[477.88,-229.73],[-174.72,-229.51],[40.42,152.36],[-191.9,106.15],[-190,-612],[-579.01,-1275.41]],skip:30,length:3474},
+ {id:'varti',name:'Cauri vārtiem',about:'Zem Zviedru vārtu arkas, tad Vaiņodes, Ozolu, Ceriņu, Uzvaras, Aizputes, Raiņa un Kalēju iela',lanes:true,via:[[-498.02,48.34],[-320.37,82.98],[187.35,421.59],[-162.86,294.95],[-221.63,-240.53],[-47.83,-710],[166.95,-1046.75],[-413.84,-1000.54],[-433.65,-1107.7]],skip:0,length:4454,gates:[94,164,218,344,522,700,774,878,1056,1144,1234,1334,1412,1526,1590,1678,1738,1860,1946,2124,2302,2480,2658,2724,2772,2836,3014,3052,3144,3192,3370,3548,3726,3806,3904,4042,4074,4260,4342,4418]},
  // The drags: a quarter of a mile, and as much again to slow down.
  {id:'arvids2',name:'Drags 1',about:'402 metri pa Liepājas ielu',via:[[-192.4,-857.56],[-579.01,-1275.41]],skip:46,length:402},
  {id:'velta2',name:'Veltas loks',about:'Raiņa, Tirgoņu, Galvenā un Ķieģeļu iela',via:[[134.25,-601.75],[323,-527],[384,-698],[-57,-842],[-53.42,-741.29],[36.41,-626.16],[134.25,-601.75],[323,-527]],skip:0,length:1230,laps:3},

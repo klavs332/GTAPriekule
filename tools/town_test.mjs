@@ -87,7 +87,8 @@ test('The yards on Liepājas iela: gravel, asphalt and grass where they are, and
  for(const [x,z,type,name] of [[-341.5,-940,0,'the drive of 7'],[-311.5,-930,0,'the drive of 1'],[-279,-880,0,'the drive of 3'],[-410,-945,0,'the garages'],[-530,-1090,1,'the lot of 11C'],[-378,-790,1,'in front of 7A'],[-301,-808,1,'the gable of 5B'],
   [-300,-880,2,'behind 1'],[-335,-842,2,'the lawn north of 5B'],[-365,-844,1,'the sand of the playground'],[-440,-890,1,'the potatoes'],[-380,-870,2,'round the store']])assert.equal(kind(x,z),type,name);
  // Every car traced from the air found its place.
- for(const [x,z] of G.yard.yardCars)assert.ok(G.blocked(x,z,1.1),'no car at '+x+', '+z);
+ // Only the one beside the finish of a race through the yard of 7 has made room for it.
+ const made=G.yard.yardCars.filter(([x,z])=>!G.blocked(x,z,1.1));assert.ok(made.length<=1&&made.every(([x,z])=>Object.values(G.routes).some(r=>r.track.some(([u,v,h])=>Math.hypot(u-x,v-z)<h+2.5))),'no car at '+made.join(' | '));
  // A door that cannot be reached is no door.
  const fresh=G.obstacles.slice(old),apart=(q,a,b,d)=>q<Math.min(a,b)-d||q>Math.max(a,b)+d; // far from the whole obstacle, no need to measure
  const own=o=>!fresh.some(p=>{if(apart(o[0],p.x,p.x2,p.radius+.31)||apart(o[1],p.z,p.z2,p.radius+.31))return false;const [u,v]=G.foot(...o,[p.x,p.z],[p.x2,p.z2+1e-6]);return Math.hypot(u-o[0],v-o[1])<p.radius+.3});

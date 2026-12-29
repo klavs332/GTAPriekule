@@ -580,7 +580,7 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
    bias+=clamp(wish-bias,-dt*rate,dt*rate);phase+=dt;
    // Whoever is carried wide aims further in. On snow that would only turn the car round.
    const beside=(car.x-line.x[i])*line.cx[i]+(car.z-line.z[i])*line.cz[i]-bias,wide=soft&&!snow?clamp(beside,-3,3):snow||calmly?0:clamp(beside*.3,-1,1)*(1-settles)-clamp(beside*.5,-2,2)*settles;
-   const shift=clamp(line.off[j]+bias-wide+Math.sin(phase*.7)*driver.slip*1.6*(1-Math.max(0,push)*(chase?.calm||0)),line.low[j],line.high[j])-line.off[j];
+   const shift=clamp(line.off[j]+bias-wide+Math.sin(phase*.7)*driver.slip*1.6*(1-Math.max(0,push)*(chase?.calm||0)),fresh?Math.min(line.low[j],line.off[j]+bias):line.low[j],fresh?Math.max(line.high[j],line.off[j]+bias):line.high[j])-line.off[j]; // in a lane the grid reaches onto the verge, and he comes off it slowly
    const tx=line.x[j]+line.cx[j]*shift,tz=line.z[j]+line.cz[j]*shift;
    const d=Math.max(2,Math.hypot(tx-car.x,tz-car.z)),angle=wrap(Math.atan2(tx-car.x,car.z-tz)-car.dir);
    if(reverse>0){
