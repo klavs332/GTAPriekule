@@ -1,4 +1,4 @@
-// December street decorations. Local metres, drawn from the two walks.
+// December street decorations. Local metres, drawn from the two walks and the roundabout photo.
 // Needles and cables share one mesh per installation. The bulbs form one
 // second batch so moving the decoration also moves its light points.
 import * as T from 'three';
@@ -7,6 +7,7 @@ import {festive} from './season.js';
 import {addObstacle} from './impacts.js';
 import {addLamp} from './night.js';
 import {ultra} from './device.js';
+import {islandDecorations} from './island-holiday.js';
 
 const tau=2*Math.PI,gold=0xffc246,red=0xff3514;
 const needles=[0x213f30,0x354b30,0x203729,0x335439,0x142f26];
@@ -39,7 +40,7 @@ function lights(){
   });
 }
 
-function installation(scene,bulbs,x,z,name,radius,height,draw){
+function installation(scene,bulbs,x,z,name,radius,height,draw,site){
   let seed=2178;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const positions=[],tints=[],bulbPoints=[],colours=[],sizes=[],color=new T.Color();
@@ -77,11 +78,24 @@ function installation(scene,bulbs,x,z,name,radius,height,draw){
       triangle(pt(t,0,.24),pt(t+.25,0,-.36),tip,needles[Math.floor(rand()*needles.length)]);
     }
   }
-  draw({rod,spray,light,rand});
+  // Keep the smooth normals of the snow and baubles in the same batch as the metalwork.
+  const smooth=[],spheres=new Map();
+  function ball([x,y,z],r,tint){
+    const n=r>.3?24:r>.1?12:8;
+    if(!spheres.has(n))spheres.set(n,new T.SphereGeometry(1,n,n/2).toNonIndexed().attributes.position.array);
+    const unit=spheres.get(n);
+    smooth.push([positions.length,unit]);color.setHex(tint);
+    for(let i=0;i<unit.length;i+=3){
+      positions.push(x+r*unit[i],y+r*unit[i+1],z+r*unit[i+2]);
+      tints.push(color.r,color.g,color.b);
+    }
+  }
+  draw({rod,spray,light,rand,ball});
   const group=new T.Group(),geo=new T.BufferGeometry(),dots=new T.BufferGeometry();
   const attr=(a,n=3)=>new T.Float32BufferAttribute(a,n);
   geo.setAttribute('position',attr(positions));geo.setAttribute('color',attr(tints));
   geo.computeVertexNormals();
+  for(const [offset,unit] of smooth)geo.attributes.normal.array.set(unit,offset);
   const body=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
   body.castShadow=body.receiveShadow=true;group.add(body);
   dots.setAttribute('position',attr(bulbPoints));dots.setAttribute('tint',attr(colours));
@@ -89,10 +103,13 @@ function installation(scene,bulbs,x,z,name,radius,height,draw){
   const points=new T.Points(dots,bulbs),vp=new T.Vector4();
   points.onBeforeRender=renderer=>{bulbs.uniforms.scale.value=renderer.getCurrentViewport(vp).w*.5};
   group.add(points);group.name=name;
-  const y=H(x,z);
+  if(site?.yaw){geo.rotateY(site.yaw);dots.rotateY(site.yaw)}
+  const y=site?site.ground(x,z):H(x,z);
   group.position.set(x,y,z);scene.add(group);
   const axis=new T.Vector3();
-  const stands=addObstacle({kind:'hedge',x,z,radius,height,pose(angle,dx,dz,shift,lift){
+  // A jumping car's height is measured from the road, including the mound.
+  const stands=addObstacle({kind:'hedge',x,z,radius,height:height+(y-H(x,z)),pose(angle,dx,dz,shift,lift){
+    if(site&&angle)return site.fall(group,x+dx*shift,z+dz*shift,angle,dx,dz,lift);
     group.quaternion.setFromAxisAngle(axis.set(dz,0,-dx),angle);
     group.position.set(x+dx*shift,y+lift,z+dz*shift);
   }});
@@ -197,7 +214,8 @@ export function decorations(scene){
     installation(scene,mat,64.9,-633.78,'Egle pie kāpnēm',.84,4.55,spruce),
     installation(scene,mat,-197.2,-874.5,'Briedis',.53,2.27,reindeer(1,false)),
     installation(scene,mat,-194.55,-876.7,'Briedis',.44,1.15,reindeer(.82,true)),
-    installation(scene,mat,-193.42,-877.7,'Briedēns',.33,1.45,reindeer(.62,false))
+    installation(scene,mat,-193.42,-877.7,'Briedēns',.33,1.45,reindeer(.62,false)),
+    ...islandDecorations(installation.bind(null,scene,mat))
   ];
   return (x,z)=>{
     for(const group of items)group.visible=(x-group.position.x)**2+(z-group.position.z)**2<135**2;

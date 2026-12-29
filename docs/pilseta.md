@@ -58,6 +58,8 @@ Vasaras naktīs `src/stars.js` rāda [XHIP kataloga zvaigznes](avoti.md#zvaigzne
 
 ## Decembra rīts Priekulē
 
+Priekules apļa vidū decembrī un ziemā ir divi sniegavīri un divas gaismas egles (`src/island-holiday.js`). Katra figūra ir atsevišķi notriecama. Ar **B** var atjaunot visus nogāztos priekšmetus. Figūru izmēri un novietojums aplēsti pēc foto no ceļa. Grafikā “Vienkārša” svētku rotājumus nerāda.
+
 Spied **K → Decembra rīts** vai atver [centru](../Priekule.html?decembris#adrese=Aizputes%20iela%2014A) un [Raiņa ielu 3/5](../Priekule.html?decembris#adrese=Rai%C5%86a%20iela%203%2F5). Šajā skatā ceļi izskatās mitri, koki ir bez lapām un darbojas svētku apgaismojums. Auto saķere, rekordi un spēļu istabas darbojas kā vasarā. Izvēloties **Ziema**, rotājumi paliek un ieslēdzas sniegs un sānslīde. Vasarā katrā spēles stundā ir 10 % iespēja, ka uznāks lietus. Tas līst vienu spēles stundu (braucot minūti), tad ceļš pamazām žūst (`src/weather.js`). **Vasaras lietus** (`?lietus`) nozīmē, ka līst visu laiku. Lietus maina tikai izskatu un skaņu, saķere paliek vasaras.
 
 Pirmajā 25. decembra video redzams Galvenās un Aizputes ielas krustojums. Pēc tā precizētas veikalu fasādes un zīmes pie abām gājēju pārejām, pievienots Adventes vainags un gaismas figūras. Otrais video rāda laukumu pie Ķieģeļu ielas un veikalu ar kolonnām. [Kiwi Market](https://kiwimarket.lv/lv) norāda Raiņa ielu 3. Spēles adresēs šī ēka ir Raiņa ielā 3/5, kadastra apzīmējums 64150030008001. Kāpnes, kolonnas un jumtu forma veidota pēc video, ēkas kontūras un lāzerskenējuma. Detaļu izmēri, izkārtņu grafika, skatam slēptās fasādes un rotājumu izvietojums ir aptuveni. Stāvošie transportlīdzekļi var atšķirties no filmētajiem.
