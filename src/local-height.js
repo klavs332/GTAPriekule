@@ -35,7 +35,9 @@ export function detailGrid(data,broad){
    const dx=(u-x)/length,dz=(v-z)/length;
    const a=raw(x-dx*7,z-dz*7),b=raw(u+dx*7,v+dz*7);
    if(a===null||b===null)continue;
-   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
+   // Only the points round the bridge, not the million of the whole map.
+   const round=reach+8,I=Math.min(nx-1,Math.ceil((Math.max(x,u)+round-x0)/step)),J=Math.min(nz-1,Math.ceil((Math.max(z,v)+round-z0)/step));
+   for(let j=Math.max(0,Math.floor((Math.min(z,v)-round-z0)/step));j<=J;j++)for(let i=Math.max(0,Math.floor((Math.min(x,u)-round-x0)/step));i<=I;i++){
      const px=x0+i*step-x,pz=z0+j*step-z;
      const s=px*dx+pz*dz,lateral=Math.abs(px*dz-pz*dx);
      if(s<-7||s>length+7||lateral>reach)continue;

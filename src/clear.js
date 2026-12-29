@@ -3,7 +3,7 @@ import {nearSchoolTrack} from './stadium.js';
 // and greenery.js put into the town asks `free` first and then books its room with `claim`, so
 // nothing reaches a road, a race, a yard entrance or another object. Deterministic: every player
 // in a room sees the same town.
-import {town,blocked,onAirfield,places,route} from './town.js';
+import {town,blocked,onAirfield,airfieldBox,overlaps,places,route} from './town.js';
 import {near,cornerAt} from './corners.js';
 import {pavedAt} from './paving.js';
 import {lotAt} from './places.js';
@@ -52,7 +52,9 @@ for(const [x,z,,w] of crossings)line([[x,z],[x+.01,z]],w/2+3,'road');
  const dam=town.roads.find(r=>r.i===170649656);if(dam)line((dam.whole||dam.p).slice(0,12),4.1,'path');
 }
 for(const p of damWalls)line(p,.4,'fence');
-const start=[...places.map(p=>p.start||[p.x,p.z]),...missions.map(m=>[m.x,m.z])];
+// x, z, x, z …: every free() asks about all of them.
+const start=Float64Array.from([...places.map(p=>p.start||[p.x,p.z]),...missions.map(m=>[m.x,m.z])].flat());
+const nearStart=(x,z,r)=>{for(let i=0;i<start.length;i+=2){const u=start[i]-x,v=start[i+1]-z;if(u*u+v*v<r*r)return true}return false};
 let gated=0;
 /** The gates and paths of the houses are found while the town is being built. */
 function houses(){
@@ -79,10 +81,11 @@ export function free(x,z,r=.3,allow=''){
  houses();
  if(Math.hypot(x-island.x,z-island.z)<34+r||Math.hypot(x-getz.x,z-getz.z)<14)return false;
  if(nearSchoolTrack(x,z,r+.6)||cornerAt(x,z,ROAD+r)||lotAt(x,z,1.5+r)||pavedAt(x,z,r+.2))return false;
- if(!allow.includes('start')&&start.some(([u,v])=>(u-x)**2+(v-z)**2<(11+r)**2))return false;
- for(const {a,b,half,kind} of lines.at(x,z)){
-  if(kind!=='road'&&allow.includes(kind))continue;
-  if(reaches(x,z,a,b,half+r))return false;
+ if(!allow.includes('start')&&nearStart(x,z,11+r))return false;
+ const near=lines.at(x,z);
+ for(let i=0;i<near.length;i++){
+  const {a,b,half,kind}=near[i];
+  if(reaches(x,z,a,b,half+r)&&(kind==='road'||!allow.includes(kind)))return false;
  }
  for(const {p,kind,pad,box:[a,b,c,d]} of areas.at(x,z)){
   const k=r+pad;
@@ -92,7 +95,7 @@ export function free(x,z,r=.3,allow=''){
  if(!allow.includes('claim'))for(const c of claimed.at(x,z)){if(reaches(x,z,c.a,c.b,c.r+r))return false}
  return !nearAirfield(x,z,r)&&!blocked(x,z,r);
 }
-const nearAirfield=(x,z,r)=>[[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([u,v])=>onAirfield(x+u*(4+r),z+v*(4+r)));
+const nearAirfield=(x,z,r)=>overlaps(airfieldBox,x-4-r,z-4-r,x+4+r,z+4+r)&&[[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([u,v])=>onAirfield(x+u*(4+r),z+v*(4+r)));
 /** The same for a long thing, `half` wide on both sides of the line from a to b. */
 export function freeLine([a,b],[c,d],half=.3,allow=''){
  const n=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/Math.max(.35,half)));

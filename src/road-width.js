@@ -16,6 +16,8 @@ const fixed=[[island.x,island.z,50],[getz.x,getz.z,16],[-174,-856.65,6],[403,849
 const posts=[[-216.93,-308.42],[-192.2,-395.15],[-194.61,-768.95],[-195.01,-770.56],[-133.24,-701.37],[-148.58,-716.62],
  [469.17,-442.38],[1272.95,-254.43],[1268.59,-274.82],[1273.1,-272.27],[-1086.55,1055.25],[-1059.22,1032.79]];
 
+/** Is [u,v] surely longer than `r`? */
+const far=(u,v,r)=>r<=0||u*u+v*v>r*r*1.000001;
 const wanted=r=>r.circle||r.bridge?r.w:Math.max(r.w,r.wide||target[r.k]||0);
 
 /** Sets the width of every road, in pieces where something stands close to it. */
@@ -30,13 +32,21 @@ export function widenRoads(town){
  for(const [k,p] of town.zones)if(k==='water')wall(p,0,true);
  // Roads that run onto a bridge narrow down to it.
  const ends=town.roads.filter(r=>r.bridge&&r.w>2).flatMap(r=>[r.p[0],r.p.at(-1)]);
+ // Nearly everything asked about stands further off than what was found so far: only what may be closer is measured exactly.
  function room(x,z,w){
-  let half=w/2;
-  for(const {a,b,own} of solid.at(x,z)){const [u,v]=foot(x,z,a,b);half=Math.min(half,Math.hypot(u-x,v-z)-own-WALL)}
-  for(const [u,v,r] of fixed)if(Math.hypot(u-x,v-z)<r)return 0;
-  for(const [u,v] of posts)half=Math.min(half,Math.hypot(u-x,v-z)-.75);
-  if(ends.some(([u,v])=>Math.hypot(u-x,v-z)<2))return 0;
-  return half*2;
+  for(let i=0;i<fixed.length;i++){const [u,v,r]=fixed[i];if(far(u-x,v-z,r))continue;if(Math.hypot(u-x,v-z)<r)return 0}
+  for(let i=0;i<ends.length;i++){const p=ends[i],u=p[0]-x,v=p[1]-z;if(!far(u,v,2)&&Math.hypot(u,v)<2)return 0}
+  return clearance(x,z,WALL,.75,w/2)*2;
+ }
+ /** Metres to the nearest wall less `wall`, or to the nearest post less `post`, at most `most`. */
+ function clearance(x,z,wall,post,most){
+  let d=most;const list=solid.at(x,z);
+  for(let i=0;i<list.length;i++){
+   const {a,b,own}=list[i],ax=a[0],az=a[1],dx=b[0]-ax,dz=b[1]-az,t=Math.min(1,Math.max(0,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1))),u=ax+dx*t-x,v=az+dz*t-z;
+   if(!far(u,v,d+own+wall))d=Math.min(d,Math.hypot(u,v)-own-wall);
+  }
+  for(let i=0;i<posts.length;i++){const u=posts[i][0]-x,v=posts[i][1]-z;if(!far(u,v,d+post))d=Math.min(d,Math.hypot(u,v)-post)}
+  return d;
  }
  town.roads=town.roads.flatMap(r=>{
   r.real=r.w;const wide=wanted(r);if(wide<=r.w)return [r];
@@ -60,12 +70,7 @@ export function widenRoads(town){
   return out.map(({l,p})=>({...r,p,whole:r.p,w:r.w+(wide-r.w)*l/steps}));
  });
  // Corners are rounded once the widths are known. They keep the same distance from walls and posts.
- roundCorners(town,(x,z)=>{
-  let d=Infinity;
-  for(const {a,b,own} of solid.at(x,z)){const [u,v]=foot(x,z,a,b);d=Math.min(d,Math.hypot(u-x,v-z)-own-.55)}
-  for(const [u,v] of posts)d=Math.min(d,Math.hypot(u-x,v-z)-.4);
-  return d;
- });
+ roundCorners(town,(x,z,most)=>clearance(x,z,.55,.4,most));
  const lanes=near(32);
  for(const r of town.roads)if(r.w>r.real)for(let i=1;i<r.p.length;i++)lanes.add(r.p[i-1],r.p[i],6,{r,a:r.p[i-1],b:r.p[i]});
  /** [x,z] moved straight away from the asphalt until `gap` metres from it, or null if already clear. */
@@ -73,9 +78,12 @@ export function widenRoads(town){
   let X=x,Z=z;
   for(let n=0;n<4;n++){
    let worst=.004,to=null;
-   for(const {r,a,b} of lanes.at(X,Z)){
-    const [u,v]=foot(X,Z,a,b),d=Math.hypot(X-u,Z-v),miss=r.w/2+gap-d;
-    if(d>=Math.max(.3,r.real/2+least)&&miss>worst){worst=miss;to=[(X-u)/d,(Z-v)/d]}
+   const list=lanes.at(X,Z);
+   for(let i=0;i<list.length;i++){
+    const {r,a,b}=list[i],ax=a[0],az=a[1],dx=b[0]-ax,dz=b[1]-az,t=Math.min(1,Math.max(0,((X-ax)*dx+(Z-az)*dz)/(dx*dx+dz*dz||1))),u=X-(ax+dx*t),v=Z-(az+dz*t);
+    if(far(u,v,r.w/2+gap-worst))continue;
+    const d=Math.hypot(u,v),miss=r.w/2+gap-d;
+    if(d>=Math.max(.3,r.real/2+least)&&miss>worst){worst=miss;to=[u/d,v/d]}
    }
    const c=cornerAt(X,Z,gap);
    if(c&&round){
@@ -97,7 +105,7 @@ let clear=()=>null;
 /** Trunks, shrubs, hedges and fences that the wider asphalt reaches stand a little further out. */
 export function clearRoads(town){
  const move=(x,z,r)=>clear(x,z,KERB+r,-1)||[x,z];
- for(const t of town.trees)[t[0],t[1]]=move(t[0],t[1],Math.min(.48,t[2]*.0135));
+ for(const t of town.trees){const q=clear(t[0],t[1],KERB+Math.min(.48,t[2]*.0135),-1);if(q){t[0]=q[0];t[1]=q[1]}}
  const {streetYards:y,lowPlants:low}=town,line=p=>p.map(([x,z])=>move(x,z,.4));
  town.streetYards={...y,shrubs:y.shrubs.map(([x,z,h,r,...rest])=>[...move(x,z,r*.6),h,r,...rest]),fences:y.fences.map(([id,p,...rest])=>[id,line(p),...rest])};
  town.lowPlants={...low,rows:low.rows.map(([x,z,u,v,h,r,...rest])=>[...move(x,z,r),...move(u,v,r),h,r,...rest])};

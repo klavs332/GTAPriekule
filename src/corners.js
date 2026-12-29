@@ -5,21 +5,22 @@ import {island} from './roundabout.js';
 import {getz} from './ditch.js';
 
 /** The point of the piece a-b that is nearest to [x,z]. */
-export function foot(x,z,[a,b],[u,v]){
- const dx=u-a,dz=v-b,t=Math.min(1,Math.max(0,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)));
+export function foot(x,z,p,q){
+ const a=p[0],b=p[1],dx=q[0]-a,dz=q[1]-b,t=Math.min(1,Math.max(0,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)));
  return [a+dx*t,b+dz*t];
 }
+const none=[];
 /** Line pieces in a grid, for "what is near this point". */
 export function near(size){
  const cells=new Map(),key=(i,j)=>i*4096+j;
  return {
   add(a,b,pad,item){
-   for(let i=Math.floor((Math.min(a[0],b[0])-pad)/size);i<=Math.floor((Math.max(a[0],b[0])+pad)/size);i++)
-    for(let j=Math.floor((Math.min(a[1],b[1])-pad)/size);j<=Math.floor((Math.max(a[1],b[1])+pad)/size);j++){
-     const k=key(i,j);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(item);
-    }
+   const x=a[0],z=a[1],u=b[0],v=b[1],I=Math.floor((Math.max(x,u)+pad)/size),from=Math.floor((Math.min(z,v)-pad)/size),J=Math.floor((Math.max(z,v)+pad)/size);
+   for(let i=Math.floor((Math.min(x,u)-pad)/size);i<=I;i++)for(let j=from;j<=J;j++){
+    const k=key(i,j),list=cells.get(k);if(list)list.push(item);else cells.set(k,[item]);
+   }
   },
-  at:(x,z)=>cells.get(key(Math.floor(x/size),Math.floor(z/size)))||[],
+  at:(x,z)=>cells.get(key(Math.floor(x/size),Math.floor(z/size)))||none,
   /** When all is in its place and nobody asks any more: what lies in memory for nothing makes every clean-up of it longer. */
   clear(){cells.clear()}
  };
@@ -31,7 +32,7 @@ const id=p=>p[0].toFixed(2)+','+p[1].toFixed(2);
 const radius=(a,b,bend)=>{const w=Math.min(a.real,b.real);return bend?14:w>=5.5?8:w>=4.5?6.5:4.5};
 
 let grid=near(24);
-/** `space(x,z)` is how far a point is from the nearest house, wall, water or post. */
+/** `space(x,z,most)` is how far a point is from the nearest house, wall, water or post, `most` if it is further than that. */
 export function roundCorners(town,space){
  const nodes=new Map(),lanes=near(24),corners=[];
  for(const r of town.roads){
@@ -59,7 +60,11 @@ export function roundCorners(town,space){
   }
  }
  // The line that stays R metres outside one edge of the road.
- const aside=(line,side,R)=>line.flatMap(({a,b,w,x,z})=>[a,b].map(([u,v])=>[u-z*side*(w/2+R),v+x*side*(w/2+R)]));
+ const aside=(line,side,R)=>{
+  const out=[];
+  for(const {a,b,w,x,z} of line){const o=w/2+R;out.push([a[0]-z*side*o,a[1]+x*side*o],[b[0]-z*side*o,b[1]+x*side*o])}
+  return out;
+ };
  function meet(A,B){
   for(let i=1;i<A.length;i++)for(let j=1;j<B.length;j++){
    const [a,b]=A[i-1],[c,d]=B[j-1],ux=A[i][0]-a,uz=A[i][1]-b,vx=B[j][0]-c,vz=B[j][1]-d,cross=ux*vz-uz*vx;
@@ -97,10 +102,10 @@ export function roundCorners(town,space){
     let turn=(Math.atan2(b.centre[1]-c[1],b.centre[0]-c[0])-start+TAU)%TAU;if(turn>Math.PI)turn-=TAU;
     if(Math.abs(turn)<.12)continue;
     const steps=Math.max(3,Math.ceil(Math.abs(turn)*R/.8));
-    const arc=r=>Array.from({length:steps+1},(_,i)=>[c[0]+Math.cos(start+turn*i/steps)*r,c[1]+Math.sin(start+turn*i/steps)*r]);
+    const arc=r=>{const out=[];for(let i=0;i<=steps;i++){const t=start+turn*i/steps;out.push([c[0]+Math.cos(t)*r,c[1]+Math.sin(t)*r])}return out};
     const inner=[b.centre,...b.line.reverse(),p,...a.line,a.centre];
     const edge=arc(R);
-    if(edge.some(q=>space(...q)<EDGE))continue;
+    if(edge.some(q=>space(q[0],q[1],EDGE)<EDGE))continue;
     // On a winding road the circle can end up behind the junction.
     const m=edge[steps>>1];if((m[0]-c[0])*(p[0]-c[0])+(m[1]-c[1])*(p[1]-c[1])<.4*R*Math.hypot(p[0]-c[0],p[1]-c[1]))continue;
     found={c,R,arc,edge,inner,bend,node:p,roads:[from.r,to.r],dirt:!!(from.r.dirt||to.r.dirt),fill:(r=R)=>[...arc(r),...inner]};
@@ -124,7 +129,7 @@ function inWedge({c,edge},x,z){
 function within(x,z,p){
  let yes=false;
  for(let i=0,j=p.length-1;i<p.length;j=i++){
-  const [a,b]=p[i],[u,v]=p[j];if((b>z)!==(v>z)&&x<(u-a)*(z-b)/(v-b)+a)yes=!yes;
+  const b=p[i][1],v=p[j][1];if((b>z)!==(v>z)){const a=p[i][0];if(x<(p[j][0]-a)*(z-b)/(v-b)+a)yes=!yes}
  }
  return yes;
 }

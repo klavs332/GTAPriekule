@@ -18,7 +18,9 @@ import {lay,strip,WALK} from './soil.js';
 import {upToWall} from './aizputes-7.js';
 
 const street=r=>!!r.name&&r.w>=4.5&&!r.circle&&!r.dirt;
-const distance=([x,z],[u,v])=>Math.hypot(u-x,v-z);
+const distance=(p,q)=>Math.hypot(q[0]-p[0],q[1]-p[1]);
+/** Is it less than `r`? Most are far apart, and that takes no root. */
+const nearer=(p,q,r)=>{const u=q[0]-p[0],v=q[1]-p[1];return u*u+v*v<r*r*1.000001&&Math.hypot(u,v)<r};
 
 // Visual corrections from the street views. The driving map stays intact.
 // Snap the outside edge to the observed width, preserving the original
@@ -93,10 +95,16 @@ function section([x,z],dx,dz,half){
 // its width are evened out over many metres, and both edges stay parallel.
 const NEAR=.08,HUG=.5;
 /** The middle value within `reach` metres of every row. */
-const middle=(at,v,reach)=>v.map((_,i)=>{
-  const list=[];for(let j=i;j>=0&&at[i]-at[j]<=reach;j--)list.push(v[j]);for(let j=i+1;j<v.length&&at[j]-at[i]<=reach;j++)list.push(v[j]);
-  return list.sort((a,b)=>a-b)[list.length>>1];
-});
+function middle(at,v,reach){
+  // The rows within reach stay in a sorted list. From row to row only the few that come and go change.
+  const list=[];let from=0,to=0;
+  const place=q=>{let a=0,b=list.length;while(a<b){const m=a+b>>1;if(list[m]<q)a=m+1;else b=m}return a};
+  return v.map((_,i)=>{
+    for(;to<v.length&&at[to]-at[i]<=reach;to++)list.splice(place(v[to]),0,v[to]);
+    for(;at[i]-at[from]>reach;from++)list.splice(place(v[from]),1);
+    return list[list.length>>1];
+  });
+}
 /** Soft average. Past an end the line goes on as it came, so that the end stays where it is. */
 const soften=(at,v,size)=>v.map((_,i)=>{
   let sum=v[i],all=1;const n=v.length-1,reach=Math.min(size*2.5,at[i]-at[0],at[n]-at[i]);
@@ -155,7 +163,7 @@ function outlines(){
       if(run[0].side<0)run.reverse();
       // Some footways are split into several ways at a bridge or crossing.
       // Weld their common endpoints to avoid overlapping ramps.
-      const meets=(a,b)=>distance(a.a,b.a)<.8&&distance(a.b,b.b)<.8;
+      const meets=(a,b)=>nearer(a.a,b.a,.8)&&nearer(a.b,b.b,.8);
       const prev=runs.findIndex(p=>meets(p.at(-1),run[0]));
       if(prev>=0)run=runs.splice(prev,1)[0].slice(0,-1).concat(run);
       const next=runs.findIndex(p=>meets(run.at(-1),p[0]));
@@ -195,7 +203,7 @@ function outlines(){
   // The end that meets the kerb of a corner, or passes just behind it, runs into that kerb.
   const meets=(rows,ends)=>{
     let best=LEAD,k=-1;
-    for(let j=0;j<Math.min(9,rows.length-6);j++)for(const p of ends){const d=distance(rows[j].a,p);if(d<best){best=d;k=j}}
+    for(let j=0;j<Math.min(9,rows.length-6);j++)for(const p of ends)if(nearer(rows[j].a,p,best)){best=distance(rows[j].a,p);k=j}
     return k;
   };
   const head=meets(run,bends.map(b=>b.last)),tail=meets([...run].reverse(),bends.map(b=>b.first));
@@ -207,7 +215,7 @@ function outlines(){
  for(let i=runs.length;i--;)if(runs[i].length<4)runs.splice(i,1);
  for(const run of runs)for(const q of run)moved.set(place(q.raw),q.mid);
  for(const {c,edge,first,last} of bends){
-  const before=runs.findIndex(r=>distance(r.at(-1).a,first)<LEAD),after=runs.findIndex(r=>distance(r[0].a,last)<LEAD);
+  const before=runs.findIndex(r=>nearer(r.at(-1).a,first,LEAD)),after=runs.findIndex(r=>nearer(r[0].a,last,LEAD));
   if(before<0&&after<0&&(c.bend||c.roads.some(r=>shouldered(r,...c.c,c.node))))continue;
   const wide=q=>Math.min(c.R-.4,distance(q.a,q.b)),w0=before<0?CURB:wide(runs[before].at(-1)),w1=after<0?CURB:wide(runs[after][0]);
   const name=runs[before]?.[0].street||runs[after]?.[0].street||(c.roads.find(street)||c.roads[0]).name,n=edge.length-1;
