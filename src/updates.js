@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.581',date:'29.12.2026.',title:'Izplūdums sākas no 100 km/h',changes:[
+  ['Izplūdums sākas no 100 km/h',
+   'Līdz 100 km/h viss ir ass, pēc tam apkārtne pamazām izplūst arvien stiprāk']
+ ]},
  {version:'0.580',date:'29.12.2026.',title:'Auto paliek ass, izplūst tikai apkārtne',changes:[
   ['Izplūst apkārtne, nevis mašīna',
    'Mašīna vienmēr paliek asa',
