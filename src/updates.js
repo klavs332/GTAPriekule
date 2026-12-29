@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.559',date:'29.12.2026.',title:'Priekules aplī var notriekt sniegavīrus un gaismas egles',changes:[
+  ['Sniegavīri Priekules aplī',
+   'Decembra rītā un ziemā apļa vidū stāv divi sniegavīri cilindros un divas gaismas egles ar sarkanām un zeltainām bumbām',
+   'Ar auto vari notriekt katru atsevišķi. Spied B, lai visus nogāztos priekšmetus atkal uzceltu']
+ ]},
  {version:'0.558',date:'29.12.2026.',title:'Izbraucot no garāžas dzird starteri un motoru',changes:[
   ['Garāžā dzird motoru',
    'Izvēlies auto, un pirms izbraukšanas dzirdi starteri un motoru',
