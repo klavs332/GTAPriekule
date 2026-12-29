@@ -115,3 +115,19 @@ test('On a phone, finishing a car in the street before the first visit does not 
  const shown=()=>{for(let g=town[0];g;g=g.parent)if(g===hall[0])return true;return false};
  assert.ok(!shown());ready=true;draw();assert.ok(shown());
 });
+
+test('Cars for sale are whole only close by: from afar a full lot is a few draw calls',t=>{
+ const camera={position:{x:0,y:2,z:0},fov:51},scene=new Scene(),services=workshops(scene,undefined,camera);
+ const drawn=root=>{let n=0;root.updateWorldMatrix(true,true);const walk=o=>{if(!o.visible)return;if(o.isMesh&&o.layers.mask&1)n++;o.children.forEach(walk)};walk(root);return n};
+ for(const id of ['placis2','turbo']){
+  const site=services.sites.find(s=>s.shop.id===id),{shop,sale}=site,see=away=>{camera.position.x=shop.x+away;camera.position.z=shop.z;services.update(.1,shop.x+away,shop.z,0,'')};
+  for(let i=0;i<9999&&site.cars.length<sale.length;i++)see(100);
+  assert.equal(site.cars.length,sale.length);see(100);
+  const far=site.cars.map(drawn);see(4);const near=site.cars.map(drawn);t.diagnostic(id+' '+near.join(' ')+' -> '+far.join(' '));
+  far.forEach((n,i)=>assert.ok(n>0&&n<=8&&n<near[i]/3,`${id}: ${near[i]} -> ${n}`));
+  see(100);assert.deepEqual(site.cars.map(drawn),far);
+ }
+ // The wreck in the yard of Gatis is there from the start.
+ const site=services.sites.find(s=>s.shop.id==='gatis'),look=away=>{camera.position.x=site.shop.x+away;camera.position.z=site.shop.z;services.update(.1,camera.position.x,camera.position.z,0,'');return drawn(site.group)};
+ const near=look(5),far=look(150);t.diagnostic('gatis '+near+' -> '+far);assert.ok(far<near-25);
+});

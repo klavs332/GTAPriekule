@@ -22,7 +22,7 @@ function seen({group},{Box3,Vector3}){
  const walk=o=>{
   if(!o.visible)return;
   if(o.isMesh&&o.layers.mask&1){
-   const {position:p}=o.geometry.attributes,id=[].concat(o.material).map(m=>m.uuid).join(),e=all.get(id)??{name:o.material.name,tri:0,box:new Box3()};
+   const {position:p}=o.geometry.attributes,id=[].concat(o.material).map(m=>m.uuid).join(),e=all.get(id)??{name:o.material.name,pane:/(^| )(glass|windscreen|tinted)$/.test(o.material.name||o.name),tri:0,box:new Box3()};
    draws++;e.tri+=(o.geometry.index||p).count/3;for(let i=0;i<p.count;i++)e.box.expandByPoint(at.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld));all.set(id,e);
   }
   o.children.forEach(walk);
@@ -44,6 +44,7 @@ test('From afar every car is a few draw calls, and its paint, windows and lamps 
    assert.equal(b.length,a.length,kind+' '+name);
    a.forEach((e,i)=>{assert.equal(b[i].tri,e.tri,kind+' '+name);for(const end of ['min','max'])assert.ok(e.box[end].distanceTo(b[i].box[end])<1e-3,kind+' '+name)});
   }
+  for(const [id,e] of near.all)if(e.pane)assert.equal(away.all.get(id)?.tri,e.tri,kind+': all of its windows');
   far.show(false);assert.equal(seen(auto,weak).draws,near.draws,kind+': close by it is whole again');
   far.dispose();auto.dispose();
  }

@@ -72,6 +72,10 @@ export function slimShape(g){
   source.onUpload(()=>{source.array=new source.array.constructor(0)});
  }
 }
+/** A shape that nobody bends after this: a phone keeps its colours and directions only on the graphics card. Look.js asks for the places of the corners. */
+export function handOverShape(g){
+ if(light||touch)for(const [name,a] of Object.entries(g.attributes))if(name!=='position')a.onUpload(()=>{a.array=new a.array.constructor(0)});
+}
 /** The town stands still, so a phone keeps its colours, directions and pictures' places only on the graphics card. Call it when all of it is built. */
 export function slimTown(scene){
  if(!light&&!touch)return;
