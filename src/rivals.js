@@ -72,8 +72,8 @@ export const bosses={
  leisis:{name:'Kaimiņš no Lietuvas',kind:'bmw',color:'#e0b21c',pace:.80,slip:.04,bold:.65,night:true,plate:'KAIMIŅŠ'},
  // The master of the Līgo track. His car is what it is, whoever comes. On loose ground he drives sideways, see rally.js. With 430 PS on gravel tyres he
  // would be out of reach for everyone, so `rally` is how much throttle he gives on a straight: a very good driver in a well tuned car is level with him.
- ligonis:{name:'E.Z',car:'Audi 80 quattro 2.2 turbo',kind:'audi80r',pace:.9,snow:{bmw:1},slip:.03,bold:1,rally:{dry:.4,snow:.49},plate:'LĪGO 21',fit:'pieci cilindri · grants riepas',tune:{izputejs:true},
-  ice:{studs:true}}, // what he brings to the ploughed ice
+ ligonis:{name:'E.Z',car:'Audi 80 quattro 2.2 turbo',kind:'audi80r',pace:.9,snow:{bmw:1},slip:.03,bold:1,rally:{dry:.4,snow:.34},plate:'LĪGO 21',fit:'pieci cilindri · grants riepas',tune:{izputejs:true},
+  ice:{studs:true,rally:{dry:.4,snow:.49}}}, // what he brings to the ploughed ice, and there he can give more throttle than in the snow
  // Strangers who only come for a drag.
  karlis:{name:'Kārlis no Bunkas',kind:'golf3t',color:'#3c5a8c',pace:.74,slip:.07,miss:.46,bold:.1,plate:'BUNKA'},
  inga:{name:'Inga no Tadaiķiem',kind:'b6',color:'#c9ccd1',pace:.75,slip:.07,miss:.43,bold:.15,night:true,plate:'INGA'},
@@ -545,7 +545,7 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
   const free=pick(i);if(!held)return free;const way=ways&&craft.way;
   if(way){const there=way==='tight'?1:clamp(Math.abs(bias)/Math.max(.4,Math.abs(line.ways[way].off[i]-line.off[i])),0,1);return free+(ways[way][i]*free/v[i]-free)*there}
   const own=held[i]*free/v[i];return own<free?free+(own-free)*craft.cost(bias):free};
- return {input,get index(){return i},get want(){return sideways?.want||0},get push(){return push},
+ return {input,get index(){return i},get push(){return push},
   /** What he is doing about the others: see racecraft(), or null. */
   get move(){return craft?.move||null},get craft(){return craft},
   /** Every step, with where he should be between -1 and 1. */
