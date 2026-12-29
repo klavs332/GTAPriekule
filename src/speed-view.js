@@ -26,7 +26,7 @@ export function speedEnvelope(){
   update(dt,speed,cockpit,pull=0,gas=0){
    const kmh=Math.abs(speed)*3.6;
    filtered+=(kmh-filtered)*(1-Math.exp(-7*dt));
-   this.blur=smoothstep(kmh,100,120)*smoothstep(filtered,100,230);
+   this.blur=smoothstep(kmh,70,90)*smoothstep(filtered,70,230);
    const goal=speed>0?clamp(gas,0,1)*(.3+.7*smoothstep(pull,.5,5.5))*smoothstep(kmh,3,30):0;
    this.push+=(goal-this.push)*(1-Math.exp(-(goal>this.push?4:2.5)*dt));
    this.fov=(cockpit?4.5*smoothstep(filtered,70,220):9*smoothstep(filtered,0,220))+(cockpit?PUSH.cabin:PUSH.field)*this.push*smoothstep(kmh,0,20);
