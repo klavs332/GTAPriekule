@@ -6,9 +6,9 @@ import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`export {carry,quickest,network,trail} from './net.js';export {contacts} from './group-contact.js';
- export {drive,blocked,carBlocked,specs,airfieldBox,onAirfield} from './town.js';export {overlap,massOf,world,setWorld} from './contact.js';export {bump} from './rivals.js'`},
+ export {drive,blocked,carBlocked,specs,airfieldBox,onAirfield} from './town.js';export {SPARED} from './engine-word.js';export {overlap,massOf,world,setWorld,spare,sparing} from './contact.js';export {bump} from './rivals.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {carry,quickest,network,trail,contacts,drive,blocked,carBlocked,specs,airfieldBox,onAirfield,overlap,massOf,world,setWorld,bump}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {carry,quickest,network,trail,contacts,drive,blocked,carBlocked,specs,airfieldBox,onAirfield,overlap,massOf,world,setWorld,bump,SPARED,spare,sparing}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const numbers=process.argv[2]==='numbers',idle={forward:false,back:false,left:0,right:0,hand:false};
 const make=(kind,x,z,dir,speed)=>({x,z,dir,speed,slip:0,steer:0,turn:0,spin:0,km:0,kind,spec:specs[kind],blows:[]});
 const random=seed=>()=>(seed=seed*16807%2147483647)/2147483647;
@@ -39,7 +39,7 @@ function meet(cars,{time=4,fps=60,way=[30,60],shake=8,move=coast,touch=true,ahea
    put('WebSocket',class{constructor(){socket=this;this.readyState=1;this.bufferedAmount=0}close(){}
     send(text){const m=JSON.parse(text);if(m.t!=='p')return;const t=clock-p.skew,at=p.up=Math.max(p.up,t+p.leg-Math.log(1-rnd()*.99)*shake);
      mail(at,()=>{p.when=m.at+p.quick(at-m.at,at);p.pose=m.p.map((v,k)=>Math.round(v*[100,100,1000,100,100,1000,1][k])/[100,100,1000,100,100,1000,1][k])})}});
-   p.net=network({state:()=>[p.car.x,p.car.z,p.car.dir,p.car.speed,0,p.car.slip,0],onPlayers(){},onSeason(){},onNotice(){},onErrand(){}});
+   p.net=network({state:()=>[p.car.x,p.car.z,p.car.dir,p.car.speed,0,p.car.slip,p.car.spared?SPARED:0],onPlayers(){},onSeason(){},onNotice(){},onErrand(){}});
    clock=p.skew;p.net.roam('A','golf',false,[]);p.socket=socket;
    p.say=m=>{clock=p.skew+p.now;p.socket.onmessage({data:JSON.stringify(m)})};p.now=0;
    p.say({t:'hi',town:true,snow:false,id:p.id,host:1,players:cars.map((o,k)=>[k+1,'A',o.kind||'golf',[],0])});
@@ -224,4 +224,19 @@ test('A heap of eight: finite, no faster than they came, and cheap',()=>{
  const pages=meet(cars.map(c=>({...c,dir:-(c.dir)})),{time:2.5});assert.ok(pages.filter(p=>p.hit>1).length>=6,'they missed each other');for(const p of pages)assert.ok(Math.abs(p.car.speed)<14,'thrown at '+p.car.speed);
  const me=make('golf',X,Z,0,10),c=contacts({now:()=>0}),list=Array.from({length:7},(_,i)=>({...other(i%2?1.8:-1.8,(i-3)*4,10),id:i+2})),from=performance.now();
  for(let i=0;i<20000;i++)c.step(.01,me,list);const us=(performance.now()-from)/20;assert.ok(us<200,us+' microseconds a step');
+});
+test('Put back on the course he is air for three seconds, and longer while he is still inside somebody',()=>{
+ // Against the cars of the computer.
+ const until=apart=>{const me=make('golf',X,Z,0,0),he=make('bmw',X+.5,Z-1,0,0);spare(me);let t=0;
+  for(;t<9;t+=.01){sparing(me,.01);if(t>=apart)he.x=X+9;if(!me.spared)break;assert.equal(bump(me,he),0);assert.ok(me.x===X&&me.z===Z&&!me.speed,'pushed at '+t)}
+  return t};
+ assert.ok(Math.abs(until(1)-3)<.02,'three seconds '+until(1));assert.ok(Math.abs(until(5)-5)<.03,'until they are apart '+until(5));
+ const me=make('golf',X,Z,0,10),he=make('golf',X,Z-3.5,0,0);assert.ok(bump(me,he)>5,'solid as ever');
+ // Against people: neither page feels a blow, and a second later, when both are clear, a real one counts on both.
+ const hit=spared=>meet([{z:0,speed:12},{z:-12,speed:0,move:(dt,c)=>{if(spared)c.spared??={left:9,touch:false};coast(dt,c)}}],{time:2.5}).map(p=>p.hit);
+ assert.deepEqual(hit(true),[0,0]);assert.ok(Math.min(...hit(false))>3,'without it '+hit(false));
+ // It runs out while they overlap: nobody is thrown out, on neither page.
+ let over=0;const move=(dt,c)=>{if(c.spared)sparing(c,dt);coast(dt,c)};
+ const r=scene([{z:0,speed:4,move},{z:-3,speed:1,move:(dt,c,t)=>{if(!t||t<.02)c.spared??={left:1,touch:false};move(dt,c);if(!c.spared&&!over)over=t}}],{time:4});
+ assert.ok(over>1.5,'solid again only when clear '+over);assert.ok(r.jerk<1e-6,'thrown '+r.jerk);assert.deepEqual(r.pages.map(p=>p.hit),[0,0]);
 });
