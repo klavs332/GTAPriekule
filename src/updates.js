@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.553',date:'29.12.2026.',title:'Gludāk pie auto plačiem: stāvošos auto no tālienes zīmē vienkāršāk',changes:[
+  ['Gludāk pie auto plačiem',
+   'Telefonā un datorā spēle mazāk raustās pie auto plačiem, “Svilpes” un Gata darbnīcas',
+   'Tāliem Mercedes CLS, BMW E91 un Audi A4 vairs nepazūd stikli']
+ ],numbers:[['zīmējumi kadrā telefonā, skatoties uz placi','577','167'],['zīmējumi kadrā datorā, skatoties uz placi','616','208']]},
  {version:'0.552',date:'29.12.2026.',title:'Datori ar iebūvētu Radeon vai Iris karti sāk ar vidējo grafiku',changes:[
   ['Gludāk portatīvajos ar iebūvētu videokarti',
    'Datori ar Intel Iris vai iebūvētu AMD Radeon karti tagad sāk ar grafiku “Vidēja”, lai attēls neraustītos',
