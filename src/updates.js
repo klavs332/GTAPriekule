@@ -5,6 +5,15 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.567',date:'29.12.2026.',title:'Draga startā apgriezienus rāda loks ap spidometru un vēl 1 jaunums',changes:[
+  ['Draga starts ar gaismas loku ap spidometru',
+   'Arī startā apgriezienus rāda gaismas loks ap spidometru, tāpat kā pārslēdzot pārnesumus',
+   'Uzgāzē, līdz baltā bultiņa ir zaļajā zonā, un turi to tur līdz zaļajai gaismai',
+   'Telefonā stāvus draga teksts vairs neaizsedz pogas'],
+  ['Pēc R sacīkstēs 3 sekundes bez sadursmēm',
+   'Kad ar R atgriezies trasē, 3 sekundes citi brauc tev cauri',
+   'Ja tad vēl esi kādā auto iekšā, sadursmes ieslēdzas, kad esat atdalījušies']
+ ]},
  {version:'0.566',date:'29.12.2026.',title:'Gludāk iPhone: Safari retāk tīra atmiņu',changes:[
   ['Gludāk iPhone telefonā',
    'Safari braucot daudz retāk apstājas, lai iztīrītu atmiņu, tāpēc bilde mazāk raustās',
