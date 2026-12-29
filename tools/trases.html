@@ -978,13 +978,13 @@ const BOSSES=[
   {id:'gatis-2',m:'sprints',as:'Sprints',n:'Alus skrējiens',game:{via:[[374.81,46.12],[29.49,131.66],[-212.36,-296.48],[417.53,-440.69],[136.86,-740.06],[-455.62,-898.75],[-475.62,-881.27]],skip:32,len:3358,gates:[176,354,438,508,574,706,884,1060,1234,1414,1590,1768,1952,2010,2120,2298,2384,2422,2474,2652,2828,3004,3182,3252,3316],tyres:[[[-19.2,144.4],[-14.6,139],[-13,137.8]],[[33.1,147.5],[36.5,155.5]]]},say:'Dzirnavu, Vaiņodes, Aizputes, Baznīcas, Raiņa, Galvenā un Liepājas iela.'},
   {id:'gatis-4',m:'sprints',as:'Sprints',n:'No Vaiņodes šosejas līdz centram',game:{via:[[1428,159],[508,195],[-288,74],[-257,-87],[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779]],skip:0,len:4684},say:'Šoseja, aplis un cauri visam centram.'}]},
  {id:'klavs',name:'Klāvs',likes:'Sprints un Apļi, vismaz 65 % grants',need:4,races:[
-  {id:'ganibu',m:'aplis',as:'Apļi',n:'Ganību aplis',laps:3,say:'Ganību, Tirgus, Brīvības un Ķieģeļu iela, viss grants.'},
-  {id:'smilsu',m:'aplis',as:'Apļi',n:'Smilšu aplis',laps:3,say:'Smilšu, Bērzu un Dārza iela, viss grants.'},
-  {id:'kaletu',m:'sprints',as:'Sprints',n:'Kalētu grants',say:'Vēl jāuzzīmē: Kalētu grants ceļš sākas aiz Aizputes ielas apļa.'},
-  {id:'paplaka',m:'sprints',as:'Sprints',n:'Paplakas grants',say:'Šie ceļi ir ārpus zīmētāja kartes, tāpēc te to vēl nevar uzzīmēt.'},
-  {id:'klava',m:'sprints',as:'Sprints, naktī',n:'Klāva ielas',night:true,say:'Dārza, Brīvības, Rīta un Raiņa iela.'}],fight:[
-  {id:'klavs-1',m:'aplis',as:'Apļi',n:'Ganību aplis (R)',of:'ganibu',rev:true},
-  {id:'klavs-2',m:'sprints',as:'Sprints',n:'Klāva ielas (R)',of:'klava',rev:true}]},
+  {id:'smilsu',m:'aplis',as:'Apļi',n:'Smilšu aplis',laps:3,plan:{via:[[1148.81,-377.32],[1474.56,-679.8],[1694.71,-436.99],[1393.56,-151.94],[1148.81,-377.32],[1474.56,-679.8]],skip:60,len:1522},say:'Dārza, Bērzu un Smilšu iela, viss grants.'},
+  {id:'kaleju',m:'aplis',as:'Apļi',n:'Kalēju aplis',laps:4,plan:{via:[[343.34,-996.21],[166.95,-1046.75],[277.04,-1276.69],[401.75,-1168.97],[529.48,-1053.81],[478.51,-953.2],[343.34,-996.21],[166.95,-1046.75]],skip:24,len:1030},say:'Kalēju, Bānīša, Brīvības un Tirgoņu iela, 66 % grants.'},
+  {id:'kaletu',m:'sprints',as:'Sprints',n:'Kalētu grants',plan:{via:[[-3537.08,3377.01],[-2791.26,2208.84],[-2325.64,1740.64],[-1442.68,1350],[-784.07,609.8],[-431.85,174.04]],skip:24,len:5032},say:'No Purmsātu puses pa Kalētu ceļu gandrīz līdz Zviedru vārtiem, 68 % grants.'},
+  {id:'paplaka',m:'sprints',as:'Sprints',n:'Paplakas grants',plan:{via:[[-3700,-1006.4],[-2377.9,-928.83],[-1741.94,-722.33],[-921.81,-662.22],[-395.46,-681.03]],skip:24,len:3000},say:'Caur Paplaku līdz Priekules malai, 67 % grants.'},
+  {id:'kiegelu',m:'sprints',as:'Sprints, naktī',n:'Ķieģeļu nakts',night:true,plan:{via:[[1150.45,-2500],[812.23,-2025.4],[601.49,-1452.48],[765.81,-1320.59],[722.31,-1140.12],[614.17,-984.99],[529.48,-1053.81],[478.51,-953.2],[166.95,-1046.75],[277.04,-1276.69],[340.07,-1398.05]],skip:24,len:2666},say:'Ķieģeļu, Ganību, Tirgus, Tirgoņu, Kalēju un Bānīša iela, 87 % grants.'}],fight:[
+  {id:'klavs-1',m:'aplis',as:'Apļi',n:'Smilšu aplis (R)',of:'smilsu',rev:true},
+  {id:'klavs-2',m:'sprints',as:'Sprints',n:'No Smilšu līdz Kalēju ielai',plan:{via:[[1428.2,158.94],[1393.56,-151.94],[1694.71,-436.99],[1474.56,-679.8],[2017.47,-1187.67],[1549.43,-1098.59],[978.64,-1160.41],[722.31,-1140.12],[614.17,-984.99],[478.51,-953.2],[166.95,-1046.75],[-179.44,-1140.99]],skip:24,len:4632},say:'Smilšu, Bērzu, Dārza, Brīvības, Ganību, Tirgus, Tirgoņu un Kalēju iela, 84 % grants.'}]},
  {id:'barons',name:'Barons',likes:'Viss kopā',need:5,races:[
   {id:'robeza',m:'sprints',as:'Sprints, naktī',n:'Lietuvas robeža',night:true,say:'Garš, no Lietuvas puses cauri pilsētai.'},
   {id:'barona-r',m:'radari',as:'Radari',n:'Barona radari (R)',of:'barons-1',rev:true},
