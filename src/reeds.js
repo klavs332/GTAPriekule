@@ -47,7 +47,7 @@ function fountain(scene,ground){
    }`});
  const spray=new T.Points(geo,material),viewport=new T.Vector4();
  spray.position.set(jet.x,base,jet.z);
- spray.name='Priekule · strūklaka pie Aizputes ielas';
+ spray.name='Priekule · strūklaka pie Aizputes ielas';spray.userData.later=true;
  spray.onBeforeRender=(renderer,scene)=>{
    uniforms.time.value=performance.now()*.001;
    uniforms.height.value=renderer.getCurrentViewport(viewport).w;
@@ -174,7 +174,7 @@ export function reeds(scene){
        mesh.setColorAt(i,shape===heads?tint.setHex(0x8f8f62):tint.setHex(0x66743f).lerp(straw,december?.72+.28*r:r*r*.42).multiplyScalar(.86+.28*(r*9.7%1)));
      });
      mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;
-     mesh.name='Priekule · dīķmalas zāle';scene.add(mesh);meshes.push(mesh);
+     mesh.name='Priekule · dīķmalas zāle';mesh.userData.later=true;scene.add(mesh);meshes.push(mesh);
    }
  }
  const spray=fountain(scene,ground),reach=pick(32,54,78);

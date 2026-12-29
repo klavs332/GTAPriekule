@@ -37,12 +37,15 @@ export function firstDraws({renderer,scene,camera,samples}){
    });
   }
  }
- /** One small thing with every shader there is in the scene and in `cars`, `most` in one picture. */
- function*parts(cars=[],most=Infinity){
+ /**
+  * One small thing with every shader there is in the scene and in `cars`, `most` in one picture. Those of `later`, see laterShaders(), come last,
+  * or not at all without `whole`.
+  */
+ function*parts(cars=[],most=Infinity,later=new Set(),whole=true){
   const best=new Map(),weight=o=>{const g=o.geometry;return (g.index||g.attributes.position)?.count??Infinity};
   const see=o=>{for(const p of fresh(o))if(!(weight(best.get(p)??o)<weight(o)))best.set(p,o)};
   scene.traverse(see);for(const auto of cars)auto.group.traverse(see);
-  const list=[...new Set(best.values())];
+  const late=p=>later.has(p),wanted=[...best.keys()].sort((a,b)=>late(a)-late(b)).filter(p=>whole||!late(p)),list=[...new Set(wanted.map(p=>best.get(p)))];
   // The player can leave the start page between batches. Leave the rest for warm().
   for(let i=0;i<list.length;i+=most){
    const batch=list.slice(i,i+most),programs=batch.flatMap(fresh);
@@ -50,7 +53,7 @@ export function firstDraws({renderer,scene,camera,samples}){
    yield (i+batch.length)/list.length;
   }
  }
- const all=cars=>{for(const _ of parts(cars));};
+ const all=(cars,later,whole)=>{for(const _ of parts(cars,Infinity,later,whole));};
  const carrier=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({visible:false}));carrier.geometry.boundingSphere=new T.Sphere();
  /**
   * For what comes into the picture in the middle of a drive, a little in each frame. A car is fifty meshes, two megabytes and a dozen shaders,

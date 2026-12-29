@@ -28,7 +28,7 @@ import {phoneFinish} from './car-finish.js';
 import {atOnce,gradual,left} from './steps.js';
 import {scuffPaint} from './scuffs.js';
 import {cabinWork,later} from './cabin-finish.js';
-import {quietShaders,shaderWork,compileParts} from './shader-work.js';
+import {quietShaders,shaderWork,compileParts,laterShaders} from './shader-work.js';
 import {samples} from './plain-car.js';
 import {carDamage} from './car-damage.js';
 import {breakableGlass} from './broken-glass.js';
@@ -169,6 +169,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  // Most of the town is merged into nameless meshes. Remember which module made each, for look().
  let tagged=0;const madeBy=new Map();
  const from=(file,made)=>{const first=tagged;for(;tagged<scene.children.length;tagged++)scene.children[tagged].userData.source='src/'+file+'.js';if(typeof made==='function')madeBy.set(made,file+'.js');early(scene.children.slice(first));return made};
+ /** What only another place or another way to play shows. Nobody waits for its shaders before the drive, see leftovers(). */
+ const later=make=>{const first=scene.children.length,made=make();for(const o of scene.children.slice(first))o.userData.later=true;return made};
  /** The browser builds the shaders of what already stands in the background, while the rest of the town is made. warm() only waits for what is left. */
  function early(things){
   if(basicView)return;
@@ -219,7 +221,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,canvas);
   };
  }
- const track=from('ligo-scene',ligoScene(scene));updates.push(land,track);
+ const track=from('ligo-scene',later(()=>ligoScene(scene)));updates.push(land,track);
  let bays,heaps,saloons;
  const extra=(name,make)=>basic?null:from(name,make()); // nobody needs it to drive
  // In parts, so that the loading bar moves and the page keeps answering.
@@ -231,8 +233,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const update=make();if(update)updates.push(update);await step(part);
  }
  packNormals(scene);standStill(scene);const thin=hazeEnd(scene),lawn=bladeView(scene);
- const checkpoint=gates(scene,car),debris=fragments(scene),accident=crashView(scene,{reducedMotion}),leap=leapView(),splash=splashes(scene);
- const tornitis=towerFall(scene,sites.find(m=>m.name==='Pils tornītis'));
+ const checkpoint=later(()=>gates(scene,car)),debris=fragments(scene),accident=crashView(scene,{reducedMotion}),leap=leapView(),splash=splashes(scene);
+ const tornitis=later(()=>towerFall(scene,sites.find(m=>m.name==='Pils tornītis')));
  slimTown(scene);
  const pages=basicView?null:paging(scene,{late:()=>updates[0].anew(),turn});await step(.67);
  const radar=document.getElementById('mini');
@@ -251,9 +253,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const seat={field:1,up:0,back:0,curve:0},shown=onScreen(1,1),lens={uniforms:{lensBend:{value:shown.bend}},glsl:LENS},neck=headMovement();
  let shape=1,tall=0,page=1080; // page: the height in CSS pixels
  const airLife=outdoors(scene,town,trunks,reducedMotion);
- const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene,prepare,camera),starts=raceRings(scene,land.glance,basicView?null:groundSheets(renderer,0)),waiting=streetFigure(scene,prepare),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post);
+ const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=later(()=>workshops(scene,prepare,camera)),starts=later(()=>raceRings(scene,land.glance,basicView?null:groundSheets(renderer,0))),waiting=streetFigure(scene,prepare),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=(sky.rain?make=>make():later)(()=>rainfall(scene,post));
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis,ultra?beamHaze(scene):null);
- const smoke=exhaust(scene),fire=flames(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),crowd=driftCrowd(scene),passers=passersBy(scene),tins=capField(scene,caps,surfaceAt);
+ const smoke=exhaust(scene),fire=flames(scene),burn=tyreSmoke(scene),patrol=later(()=>policeLights(scene)),arrows=later(()=>guide(scene)),barriers=later(()=>driftWalls(scene)),crowd=later(()=>driftCrowd(scene)),passers=passersBy(scene),tins=capField(scene,caps,surfaceAt);
  const stock=new Map();let colour,dress=null;
  function studioCar(kind){
   studio?.clear();studio=null;posed=false;
@@ -940,7 +942,22 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   * Call it in every frame: a car takes a part of a second to build, in small steps. `behind` a menu one follows the other,
   * while he only stands (`resting`) it is done seldom, and never while he looks round.
   */
+ /** The first drawing with the shaders that warm() has left out, a step for each. Every one may stop the picture for a moment, so never while he drives. */
+ let unseen=null,stepped=0;
+ function*leftovers(waiting){
+  const {programs}=renderer.info,there=()=>[...waiting].filter(p=>programs.includes(p));
+  while(there().some(p=>!p.isReady()))yield true; // the browser still builds them
+  for(const p of there()){p.getUniforms();yield}
+  for(const _ of drawParts([],1))yield;
+ }
+ /** Goes on with them, `most` steps at once. */
+ function settle(most){
+  for(let i=0;unseen&&i<most;i++){const {done,value}=unseen.next();if(done)unseen=null;if(value)break}
+  stepped=performance.now();
+ }
  function rest(resting,behind=false){
+  // He stands, or a panel is open (`behind`): one of them now and then, so that he can drive off at any time.
+  if(unseen&&(resting||behind)&&!drag&&performance.now()-stepped>60)settle(1);
   if(!chores||(touch||xbox)&&light&&!behind)return;
   const now=performance.now();
   if(!resting||drag){quiet=now+4000;return}
@@ -1018,7 +1035,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
   // Drivers finish a program on its first draw. Use the same small target and record of drawn programs as warm().
   if(enough())return;
-  for(const part of drawParts(cars,4)){
+  for(const part of drawParts(cars,4,laterShaders(renderer,scene))){
    await step(.8+.15*part);
    if(enough())return;
   }
@@ -1065,22 +1082,25 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const box=new T.Group(),far=farCar({group:box,chassis:box.add(new T.Mesh(new T.BoxGeometry(),new T.MeshPhongMaterial())),wheels:[]});
   far.work(Infinity);prepare.compile(far.mesh);cars.push({group:far.mesh,dispose:far.dispose});
   post.compile();updates[0].prime(scene);
+  // What he cannot see yet need not be ready yet. Firefox stops the picture for each of them, so there they all come now.
+  const {programs}=renderer.info,late=blind?new Set():laterShaders(renderer,scene),soon=()=>programs.filter(p=>!late.has(p));
   // The browser builds the shaders in the background. Where it cannot, all of them count as ready at once.
-  const from=performance.now(),{programs}=renderer.info;let most=-1,moved=from;
+  const from=performance.now();let most=-1,moved=from;
   for(;;){
    if((touch||xbox)&&renderer.getContext().isContextLost())throw Error('WebGL context lost');
-   const done=programs.filter(p=>p.isReady()).length;
-   pages?.spare(12);await step(.78+.2*done/programs.length,true); // meanwhile the shapes of the town are put aside
-   took.ready=done;took.all=programs.length;const now=performance.now();if(done>most){most=done;moved=now}
+   const all=soon(),done=all.filter(p=>p.isReady()).length;
+   pages?.spare(12);await step(.78+.2*done/all.length,true); // meanwhile the shapes of the town are put aside
+   took.ready=done;took.all=all.length;const now=performance.now();if(done>most){most=done;moved=now}
    // A phone that tells nothing new for long will not: the rest is built when it is drawn.
-   if(done===programs.length||now-from>60000||(touch||xbox)&&now-moved>20000)break;
+   if(done===all.length||now-from>60000||(touch||xbox)&&now-moved>20000)break;
   }
   while(pages?.spare(12))await step(.98);
   took.shaders=performance.now()-handing;const drawing=performance.now();
   // What three asks about each of them at first use, also for those that are not in sight yet.
-  for(const [i,p] of [...programs].entries()){if(p.isReady())p.getUniforms();if(i%20===19)await step(.98)}
+  for(const [i,p] of soon().entries()){if(p.isReady())p.getUniforms();if(i%20===19)await step(.98)}
   // A phone gets a few at a time: it must go on answering.
-  if(light)for(const _ of drawParts(cars,6))await step(.98);else drawAll(cars);
+  if(light)for(const _ of drawParts(cars,6,late,false))await step(.98);else drawAll(cars,late,false);
+  if(late.size)unseen=leftovers(late);
   // three.js measures a thing when it first looks for it, and the fences of the town alone have 120 000 corners.
   scene.traverse(o=>{const g=o.geometry;if(g&&!o.isInstancedMesh&&!g.boundingSphere&&g.attributes.position)g.computeBoundingSphere()});
   took.first=performance.now()-drawing;prepare.keep();for(const auto of cars)auto.dispose();cars.length=0;
@@ -1117,7 +1137,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   reel=next;orbit=lift=0;drag=null;inspecting=showing=false;mirrorTime=Infinity;post.lens=next?next.lens:seat.curve?lens:null;
  }
  let before=0;
- return {basicView,/** Whether the houses he may see from here are back in memory, see paging.js. */get near(){return !pages||pages.ready},pages,/** The player looks at his car from all sides. */get looking(){return inspecting},/** The last picture was from the driver's seat. */get seated(){return seated},/** On a computer: he drives before the shaders of all the other cars are there. */get early(){return !touch&&!xbox&&!light&&known.size<outfits.length},/** Below 1 a leap is shown in slow motion. */get rate(){return leap.rate},film,bend:shown.bend,seat:()=>auto,peer:id=>company.shape(id),
+ return {basicView,/** Whether the houses he may see from here are back in memory, see paging.js. */get near(){return !pages||pages.ready},/** The loading screen is over the game: a good moment for what the first one has left out. True when nothing is left. */covered(){settle(4);return !unseen},pages,/** The player looks at his car from all sides. */get looking(){return inspecting},/** The last picture was from the driver's seat. */get seated(){return seated},/** On a computer: he drives before the shaders of all the other cars are there. */get early(){return !touch&&!xbox&&!light&&known.size<outfits.length},/** Below 1 a leap is shown in slow motion. */get rate(){return leap.rate},film,bend:shown.bend,seat:()=>auto,peer:id=>company.shape(id),
   /** Into the driver's seat for the race after a scene, and out of it again to the view the player had. */
   sit(on){if(on)mode=1;else if(before!==null)mode=before;if(!on)before=null},
   rehearse,crash,overturn,crashHits:accident.hits,crashRunUp:accident.runUp,get crashing(){return accident.progress},wreck,

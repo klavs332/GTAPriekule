@@ -46,7 +46,7 @@ export function makeStars(scene,sky,sunlight){
     gl_FragColor=vec4(colour*profile*min(1.35,power)*light,1.);
    }`
  }));
- stars.frustumCulled=false;stars.renderOrder=1.1;stars.visible=false;
+ stars.frustumCulled=false;stars.renderOrder=1.1;stars.visible=false;stars.userData.later=true;
  scene.add(stars);
  // A late summer sky, sidereal time 20 h at midnight. Grid north points 2° west of true north.
  return (hour,visibility)=>{

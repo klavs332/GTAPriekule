@@ -131,6 +131,21 @@ export function shaderWork({renderer,scene,camera,upload,meet=()=>[],shadows=()=
  return prepare;
 }
 
+/**
+ * The shaders that only things of another place or another way to play have: the ring of a race, the walls of the drift, the counter of a workshop.
+ * They carry `userData.later` and are hidden when the drive begins. Whatever else has the same shader, or shows, needs it at once.
+ */
+export function laterShaders(renderer,scene){
+ const later=new Set(),soon=new Set();
+ const walk=(o,shown,late)=>{
+  shown&&=o.visible;late||=!!o.userData.later;
+  for(const m of [].concat(o.material||[],o.customDepthMaterial||[]))for(const p of renderer.properties.get(m).programs?.values()||[])(late&&!shown?later:soon).add(p);
+  for(const c of o.children)walk(c,shown,late);
+ };
+ for(const o of scene.children)walk(o,true,false);
+ for(const p of soon)later.delete(p);
+ return later;
+}
 /** Hands the shaders of the scene over in parts, with step(0..1) after each: a phone needs the time, and so does the start page. The real scene still supplies all lights and fog. */
 export async function compileParts(renderer,scene,camera,step,enough=()=>false){
  const objects=[];
