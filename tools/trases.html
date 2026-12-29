@@ -975,7 +975,8 @@ const BOSSES=[
   {id:'centrs',m:'izkrisana',as:'Izkrišana',n:'Centra kvartāls',laps:3,plan:{via:[[167.88,-778.53],[388.82,-704.35],[384.15,-698.24]],skip:80,len:692},say:'Galvenā, Tirgoņu, Zāļu un Ķieģeļu iela, trīs apļi. Tavs agrākais zīmējums bez bosa.'},
   {id:'haralds',m:'drags',as:'Drags',n:'Drags 8',game:{via:[[-206,374],[403,886]],skip:134,len:402},more:' Pretinieks: Haralds.'}],fight:[
   {id:'gatis-1',m:'sprints',as:'Sprints',n:'Vaiņodes skrējiens (R)',of:'vainode',rev:true},
-  {id:'gatis-2',m:'drags',as:'Drags',n:'Drags 2',plan:{via:[[-151,-1677],[637,-967]],skip:60,len:402},say:'Brīvības iela, virzienā uz centru.'}]},
+  {id:'gatis-2',m:'drags',as:'Drags',n:'Drags 2',plan:{via:[[-151,-1677],[637,-967]],skip:60,len:402},say:'Brīvības iela, virzienā uz centru.'},
+  {id:'gatis-4',m:'sprints',as:'Sprints',n:'No Vaiņodes šosejas līdz centram',late:true,game:{via:[[1428,159],[508,195],[-288,74],[-257,-87],[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779]],skip:0,len:4684},say:'Gata cīņas sprints, kāds tas spēlē ir tagad: šoseja, aplis un cauri visam centram.'}]},
  {id:'klavs',name:'Klāvs',likes:'Sprints un Apļi, vismaz 65 % grants',need:4,races:[
   {id:'ganibu',m:'aplis',as:'Apļi',n:'Ganību aplis',laps:3,say:'Ganību, Tirgus, Brīvības un Ķieģeļu iela, viss grants.'},
   {id:'smilsu',m:'aplis',as:'Apļi',n:'Smilšu aplis',laps:3,say:'Smilšu, Bērzu un Dārza iela, viss grants.'},
@@ -1005,7 +1006,7 @@ const title=r=>r.boss.name+' · '+(r.last?'cīņa ar bosu · ':'')+(r.extra?'':r
 /** The races of a boss with what was changed. */
 function relist(b){
  const l=listOf(b),p=plans.get(b);for(const {id,n,m,last} of l.extra)if(!raceOf(id))RACES.push({id,n,m,last,extra:true,boss:b,as:MODES[m].name,...m==='ligo'?{game:0,joker:0}:{},tell0:'Jauna trase. Izvēlies režīmu un zīmē.'});
- const of=last=>[...last?p.fight:p.races,...l.extra.filter(e=>e.last===last).map(e=>raceOf(e.id))].filter(r=>!l.off.includes(r.id));
+ const of=last=>[...last?p.fight:p.races,...l.extra.filter(e=>e.last===last).map(e=>raceOf(e.id))].filter(r=>!l.off.includes(r.id)).sort((x,y)=>!!x.late-!!y.late);
  b.races=of(false);b.fight=of(true);b.need=Math.min(l.need&&l.of===p.need?l.need:p.need,b.races.length)}
 const MOST=9,empty=r=>{const d=drawn[r.id];return !d||!d.S.via.length&&!d.S.way.length&&!d.S.items.length&&!d.S.duel};
 function addRace(b,last){
@@ -1157,7 +1158,7 @@ function start(d){
   // Until version 4 both kinds of race were one mode: what does not come back to its start is a sprint.
   const a=store.aplis,v=a?.S.via;if(!(o.v>=4)&&a&&!(v?.length>2&&hyp(v[0],v.at(-1))<3)){store.sprints=a;delete store.aplis;if(was==='aplis')was='sprints'}}
  else if(o){store.radari={S:o.S,name:o.name,view:o.view};if(o.v!==2&&o.S.via.length>1){S={...blank(),...o.S};ends();store.radari.S=S}}
- for(const b of BOSSES){const l=o?.lists?.[b.id];if(!l||(l.plan===undefined?b.id==='ligo':l.plan!==planOf(b)))continue; // before `plan` was kept: E.Z has got the races that were drawn for him
+ for(const b of BOSSES){const l=o?.lists?.[b.id];if(!l||(l.plan===undefined?b.id==='ligo':!l.plan.split(',').every(id=>planOf(b).split(',').includes(id))))continue; // before `plan` was kept: E.Z has got the races that were drawn for him
   lists[b.id]={plan:planOf(b),off:(l.off||[]).filter(x=>typeof x==='string'),extra:(l.extra||[]).filter(e=>MODES[e?.m]&&typeof e.id==='string'&&typeof e.n==='string').map(({id,n,m,last})=>({id,n,m,last:!!last})),...l.need>0?{need:l.need,of:l.of}:{}};relist(b);
   if(!b.races.length||!b.fight.length){lists[b.id].off=[];relist(b)}}
  for(const k in o?.older||{})if(raceOf(k)&&o.older[k]?.S)older[k]=o.older[k];

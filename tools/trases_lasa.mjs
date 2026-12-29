@@ -21,8 +21,8 @@ try{
  await p.addInitScript(s=>localStorage.setItem('trases',s),JSON.stringify(state));await p.goto('file://'+copy);await p.waitForTimeout(300);
  const out=await p.evaluate(()=>{
   const drawn=Object.keys(__.drawn),bosses=__.BOSSES.filter(b=>__.lists[b.id]&&(__.lists[b.id].off.length||__.lists[b.id].extra.length||__.lists[b.id].need)).map(b=>__.listText(b));
-  const races=drawn.map(id=>{__.enter(__.raceOf(id));return ['drawn:'+id,__.text()]});
-  const modes=Object.keys(__.store).filter(m=>m!=='starti').map(m=>{__.turnTo(m);return ['store:'+m,__.text()]});return {bosses,races,modes}});
+  const races=drawn.map(id=>{__.enter(__.raceOf(id));let t;try{t=__.text()}catch{t=__.raceOf(id).boss.name+' · '+(__.drawn[id].name||__.raceOf(id).n)+': iesākta, vēl nav pabeigta'}return ['drawn:'+id,t]});
+  const modes=Object.keys(__.store).filter(m=>m!=='starti').map(m=>{__.turnTo(m);let t;try{t=__.text()}catch{t=__.MODES[m].name+': iesākta, vēl nav pabeigta'}return ['store:'+m,t]});return {bosses,races,modes}});
  const say=([k,t])=>console.log('\n--- '+(when[k]||'')+'\n'+t);
  console.log('Pārlūki: '+Object.entries(last).map(([d,at])=>d+(d===device?' (šis)':'')+' '+at).join(', '));
  console.log('\n=== Mainītie bosu saraksti: '+out.bosses.length);for(const b of out.bosses)console.log('\n'+b);
