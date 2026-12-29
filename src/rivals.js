@@ -449,6 +449,8 @@ const holds=(spec,route,snow,rough=route.loose)=>rough?gripOn(spec.tyre,route.gr
  * from the physics. Side by side there is none: there he is as good as his driving. A boss and a stranger get the same.
  */
 export const COMEBACK={behind:[3,35],ahead:[8,45],rate:1,home:40}; // metres where it begins and where it is all there, below 0 on the other side of the player, change a second, metres to the finish in which it fades
+/** On the loose tracks nobody gets a tow and one mistake costs a lot, so there more of it is needed: `full`: the share of a duel's help he gets when he is behind, on clay, `wait`: times what he holds back when he is ahead, never more than `most`. */
+const LOOSE_HELP={full:.55,wait:2.4,most:.4};
 export function pushOf(lead,left){
  const {behind:[a,b],ahead:[c,d],home}=COMEBACK;
  return (lead<-a?clamp((-lead-a)/(b-a),0,1):-clamp((lead-c)/(d-c),0,1))*clamp(left/home,0,1);
@@ -529,7 +531,7 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
  const line=racingLine(route),spec=car.spec,pulls=spec.drive==='front',v=limits(route,line,spec,driver,snow,random),n=line.x.length;
  // With `level` he can come back: `best` is how he drives with all of it.
  // Two driven rear wheels on snow need more grip to come back than four.
- const chase=level&&(snow?{...level.chase,power:level.full.power*.6,grip:level.full.grip*(driven(spec)==='rear'?.7:.35)}:level.chase),best=chase&&limits(route,line,{...spec,tyre:{...spec.tyre,grip:spec.tyre.grip*(1+chase.grip)}},{...driver,pace:driver.pace*(1+chase.pace)+(chase.best||0)*Math.max(0,BEST-driver.pace),slip:driver.slip*(1-chase.calm)},snow,()=>.5),make=chase&&strengthen(spec);let push=0;
+ const chase=level&&(snow?{...level.chase,power:level.full.power*.6,grip:level.full.grip*(driven(spec)==='rear'?.7:.35)}:route.loose?{...level.chase,power:level.full.power*LOOSE_HELP.full,grip:level.full.grip*LOOSE_HELP.full}:level.chase),waits=level?route.loose?Math.min(LOOSE_HELP.most,level.wait*LOOSE_HELP.wait):level.wait:0,best=chase&&limits(route,line,{...spec,tyre:{...spec.tyre,grip:spec.tyre.grip*(1+chase.grip)}},{...driver,pace:driver.pace*(1+chase.pace)+(chase.best||0)*Math.max(0,BEST-driver.pace),slip:driver.slip*(1-chase.calm)},snow,()=>.5),make=chase&&strengthen(spec);let push=0;
  const pick=i=>push>0?v[i]+(best[i]-v[i])*push:v[i];
  const heavy=heavyOf(car.spec);
  const input={forward:false,back:false,left:0,right:0,hand:false,racing:true,firm:!route.loose&&lane===null},bold=driver.bold||0,easy=!route.loose&&lane===null,track=route.loose&&lane===null,ROAD=easy?SKILL[snow?'snow':'dry'][driven(spec)]:track?TRACK[snow?'snow':'dry'][driven(spec)]:PLAIN[snow?'snow':'dry']; // `racing`: no doughnuts, `firm`: the ABS of the player, see dynamics.js
@@ -552,7 +554,7 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
   help(dt,want){
    if(!chase)return;
    push+=clamp(want-push,-dt*COMEBACK.rate,dt*COMEBACK.rate);
-   const hold=level.wait*(1-.4*bold);
+   const hold=waits*(1-.4*bold);
    make(1+(push>0?chase.power*push:hold*push),1+chase.grip*Math.max(0,push));
   },
   /** `pace` multiplies his corner speed; `near` lists cars he must not drive into, the player first. */
@@ -619,7 +621,7 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
    // edge of the road is near: beside his line with metres of road to spare he loses nothing.
    const across=line.off[i]+beside+bias,room=bend>0?across-line.low[i]:line.high[i]-across,tight=route.loose||route.rough?.[i]||snow?1:clamp((1+2*heavy-room)/(1+heavy),0,1);
    const out=lane===null&&Math.abs(bend)>.01?clamp(-Math.sign(bend)*beside-(track?K.edge:route.loose?.3:.1),0,1)*tight:0;
-   const free=Math.min(reach(i,bias),reach(Math.min(n-1,i+1+Math.round(speed*K.early/STEP)),bias))*pace*yields*(push<0?1+level.wait*(1-.4*bold)*push:1)*(move==='dive'?1+.03*bold:1),less=free*(1-(track?K.lift:route.loose?.4:.5)*out);
+   const free=Math.min(reach(i,bias),reach(Math.min(n-1,i+1+Math.round(speed*K.early/STEP)),bias))*pace*yields*(push<0?1+waits*(1-.4*bold)*push:1)*(move==='dive'?1+.03*bold:1),less=free*(1-(track?K.lift:route.loose?.4:.5)*out);
    // Too far out he lifts. He only brakes when he is too fast for the bend itself.
    const goal=Math.min(route.loose||snow?less:Math.max(less,Math.min(free,speed)),follow,Math.abs(angle)>1?5:99);
    // Lifting calms a rear-driven car. A front-driven one is pulled straight by the throttle. With the power of the comeback he lifts sooner, or the tail swings from side to side.
@@ -633,7 +635,7 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
    gas=car.speed<goal-(gas?0:K.hang)&&!wild||pulls&&loose&&!skids&&car.speed<goal+5;input.forward=gas&&!input.back;
    // The foot is no switch: near the speed he wants, with the wheel far round or the tail stepping out he gives only a part of the throttle.
    // Only when he has come to a stand after the start, on a hill perhaps, he needs all of it.
-   if((easy||track)&&gas&&!input.back)input.forward=Math.max(car.speed<3&&i>at+15?1:.05,(push<0?1+1.5*level.wait*push:1)*clamp((easy?goal-car.speed:Math.max(0,goal-car.speed))*K.part+K.least,0,1)*(1-K.turned[1]*Math.max(0,Math.abs(s)-K.turned[0]))*clamp(1-(Math.abs(easy?swing:car.slip)-K.slid[0])/K.slid[1],0,1));
+   if((easy||track)&&gas&&!input.back)input.forward=Math.max(car.speed<3&&i>at+15?1:.05,(push<0?1+1.5*waits*push:1)*clamp((easy?goal-car.speed:Math.max(0,goal-car.speed))*K.part+K.least,0,1)*(1-K.turned[1]*Math.max(0,Math.abs(s)-K.turned[0]))*clamp(1-(Math.abs(easy?swing:car.slip)-K.slid[0])/K.slid[1],0,1));
    // On loose ground E.Z drives as in a rally, see rally.js. From the grid and at a crawl like everybody.
    if(sideways&&speed>6&&car.speed>0)sideways.step(dt,input,{i,bend,goal,mu,close:follow<99});
    if(speed<.8&&(goal>2||parked)){
@@ -747,7 +749,7 @@ const dice=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|se
  * finishes or runs out of time, whatever the others do. Only with radars it is 'home' first, until the others are there too. `again`: the player has won it before, see driverOf(). `level` is the difficulty, `entries` who starts, from lineup(), `signal` other lights for a drag, see sharedTree() in drag.js, `crowd` cars that are not of this race's making, [{x,z}]. `sprint` is his 0-100 km/h, null until he has done it, `top` his highest speed in m/s.
  */
 export function race({id,route=events.find(e=>e.id===id)?.track||id,again=false,snow=winter,player=null,against=player?.kind||'bmw',seed=Math.random()*1e9|0,level,signal=null,crowd=()=>[],entries=lineup(id,player?.spec||specs[against],{snow})}){
- let road=typeof route==='string'?routes[route]:route;const random=dice(seed),names=entries,{story,drag:pair,lead=0,out:last}=events.find(e=>e.id===id)||{},drag=!!pair,plain=drag||!!story||!!road.loose,fights=!plain,places=road.grid(names.length+1).map((p,k)=>k?{...p,x:p.x+lead*Math.sin(p.dir),z:p.z-lead*Math.cos(p.dir)}:p);
+ let road=typeof route==='string'?routes[route]:route;const random=dice(seed),names=entries,{story,drag:pair,lead=0,out:last}=events.find(e=>e.id===id)||{},drag=!!pair,plain=drag||!!story||names.some(b=>b.rally),fights=!plain,places=road.grid(names.length+1).map((p,k)=>k?{...p,x:p.x+lead*Math.sin(p.dir),z:p.z-lead*Math.cos(p.dir)}:p);
  // On his own track E.Z starts first, and the player has to find a way past him.
  if(road===masterRoutes.ligo2)places.unshift(road.grid(3)[2]);
  const cars=names.map((b,k)=>{

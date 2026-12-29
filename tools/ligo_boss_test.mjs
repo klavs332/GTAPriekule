@@ -71,3 +71,9 @@ test('On the easy level a good driver in a well tuned car is about level with hi
  const his=mean(i=>lap(roads.ligo,'audi80r',T.rivalSpec('ligonis','bmw',false,'viegli'),T.driverOf(bosses.ligonis,'bmw',false,'viegli'),false,i)),good=cars.map(([k,p])=>mean(i=>lap(roads.ligo,k,T.tuned(specs[k],{...p,riepas:'sporta'}),players.good,false,i)));
  t.diagnostic([his,...good].map(x=>x.toFixed(1)).join(' '));assert.ok(good.every(x=>Math.abs(x/his-1)<.07),[his,...good].join(' '));
 });
+test('On clay the strangers fight and help is there for whoever is behind, against E.Z there is neither',()=>{
+ const of=id=>{const r=race({id,snow:false,seed:3,player:me()}),p={...me(),...r.grid};for(let i=0;i<900;i++)r.step(.01,p);return r.cars};
+ // The player stands on the grid: they drive away and wait for him.
+ const strangers=of('vecpils');assert.ok(strangers.length>1&&strangers.every(c=>c.pilot.craft)&&strangers.some(c=>c.pilot.push<0),strangers.map(c=>c.pilot.push).join(' '));
+ assert.ok(of('ligo').every(c=>!c.pilot.craft&&c.pilot.push===0));
+});
