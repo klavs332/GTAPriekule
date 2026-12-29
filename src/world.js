@@ -717,7 +717,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }else if(car.body){
     // The springs move only the body. The wheels stay on the road.
     body.rotation.set(pitch,-dir,bank,'YXZ');
-    auto.lean(car.body.roll,car.body.pitch+(air?.lean||0),bump*.5+(air?.sag??sag));
+    auto.lean(car.body.roll,car.body.pitch+(air?.lean||0),bump*.5+(air?.sag??sag),car.body.nose);
   }else body.rotation.set(pitch+acc*.0019,-dir,bank+clamp(steer*v*v*.00072,-.043,.043),'YXZ');
   if(under){body.position.y-=under.depth;body.rotation.x+=under.pitch;body.rotation.z+=under.roll}
   perf.to('auto un pēdas');damage.hit(dt,car.blows);
@@ -795,7 +795,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     camera.position.x+=head.x;camera.position.y+=seat.up;camera.position.z+=seat.back+head.z;
     camera.position.applyMatrix4(auto.chassis.matrixWorld);
     camera.quaternion.setFromRotationMatrix(auto.chassis.matrixWorld);
-    camera.rotateY(-orbit-head.turn);camera.rotateX(-down-lift);
+    camera.rotateY(-orbit-head.turn);camera.rotateX(-down-lift-(car.body?.nose||0)*.7); // on one wheel he keeps his eyes on the road
     if(reel){
       const usual=Math.tan(camera.fov*Math.PI/360)*share(CABIN)*seat.field;orbit=lift=0;
       scenic=reel.paint(camera,{shape,slope:usual,seat:{group:body,home:auto.cockpit,move:{x:head.x,y:seat.up,z:seat.back+head.z},down,matrix:auto.chassis.matrixWorld}});

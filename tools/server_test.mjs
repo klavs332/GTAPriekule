@@ -671,7 +671,7 @@ test('Private Vespa follows the authenticated account on join and vehicle change
  const email='ride@example.org',second='also@example.org',third='other@example.org';
  const key=mail=>createHash('sha256').update(mail).digest('hex');
  const riders=new Set([key(email),key(second)]),badges=new Map([[key(second),true],[key(third),true]]);
- const instance=createServer({game,data:path.join(dir,'scooter'),riders,badges});
+ const instance=createServer({game,data:path.join(dir,'scooter'),riders,badges,fast:new Set([key(third)])});
  await new Promise(ok=>instance.listen(0,'127.0.0.1',ok));
  t.after(()=>instance.stop());
  const at='127.0.0.1:'+instance.address().port,origin='http://'+at;
@@ -683,6 +683,7 @@ test('Private Vespa follows the authenticated account on join and vehicle change
  const {token}=await sign(email.toUpperCase()),extra=await sign(second),other=await sign(third);
  for(const a of [token,extra.token])assert.equal((await ask({do:'vespa',token:a})).allowed,true);
  assert.equal((await ask({do:'vespa',token:other.token})).allowed,false);
+ for(const [a,may] of [[token,false],[extra.token,false],[other.token,true]])assert.equal((await ask({do:'vespa70',token:a})).allowed,may);
  const {ticket}=await ask({do:'zime',token});
  const join=async (ticket,badge=false)=>{
   const p=player({name:'Tests',room:'RIDE',kind:'vespa',ticket},origin,at);
@@ -695,6 +696,9 @@ test('Private Vespa follows the authenticated account on join and vehicle change
  assert.equal(also.kind,'vespa');
  const otherPlayer=await join((await ask({do:'zime',token:other.token})).ticket,true);
  assert.equal(otherPlayer.kind,'bmw');
+ // The 70 cc one is only for its own account, also against those who may ride the usual one.
+ rider.p.send({t:'car',kind:'vespa70'});otherPlayer.p.send({t:'car',kind:'vespa70'});
+ for(const p of [guest,rider]){const k=await p.p.get(m=>m.t==='k');assert.deepEqual([k.id,k.kind],[otherPlayer.id,'vespa70'])}
  guest.p.send({t:'car',kind:'vespa'});guest.p.send({t:'car',kind:'golf'});
  assert.equal((await rider.p.get(is('k'))).kind,'golf');
  for(const kind of ['bmw','vespa']){

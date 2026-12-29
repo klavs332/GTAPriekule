@@ -48,7 +48,7 @@ export const files={vespa:{raw:vespa,visibility:vespaAO},gc8:{raw:gc8,visibility
 // The two variants share the body of the original model. Other cars
 // (including the Getz) are built entirely from code.
 function model(kind){
- return files[kind==='golf3t'?'golf3':kind==='e46t'?'bmw':kind];
+ return files[kind==='golf3t'?'golf3':kind==='e46t'?'bmw':kind==='vespa70'?'vespa':kind];
 }
 export function loadCar(kind){
  const file=model(kind);

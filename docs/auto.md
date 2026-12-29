@@ -154,6 +154,12 @@ Abām virsbūvēm izmanto lietotāja GLB no Sketchfab ar [CC BY 4.0](https://cre
 
 Gaiši zils motorolleris ar braucēju ķiverē. [Moto Vespa](https://sketchfab.com/3d-models/moto-vespa-f1c7cacdbc954b48a4062a4734617afb) © mohamed ouartassi, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Pārveidošana ar `tools/vespa.mjs`, atsevišķi riteņi, dakša, stūre, lukturi un spēlei veidots braucējs failā `src/vespa.js`. Izmērītā garenbāze ir 1,229 m. Viencilindra 150 cm³ motora, četru pārnesumu un masas parametri ir aplēses. Modeļa pagriešanos un sasvēršanos aprēķina no stūres leņķa un ātruma. Fizika izmanto spēles asu modeli. Brīvajā braukšanā izmanto `roadSpecs`, sacīkšu un darbnīcu auto saraksts paliek `specs`.
 
+### Vespa 70cc
+
+Tā pati Vespa ar savu fiziku, skaņu un sacīkšu izpūtēju (`src/spec-vespa70.js`, `expansion()` failā `src/vespa.js`). Divtaktu motors ir izdomāts: ap 48 ZS, īstiem 70 cm³ sacīkšu motoriem ir 20 līdz 30. Seši pārnesumi, piespiedējspēks 4 reizes svars pie 200 km/h (lielākais, ko pazīst fizikas panelis). Maksimālais ātrums ap 204 km/h izriet no jaudas, pārnesumiem un pretestības. Divtaktu motors dod dzirksteli katrā apgriezienā, tāpēc skaņai tam ir `cylinders:2`.
+
+Gāze kopā ar rokasbremzi paceļ priekšējo riteni. Leņķi `phys.nose` rēķina `dynamics.js` no riepas grūdiena, svara un gaisa spiediena (`wheelie` auto failā): braucējs to tur ar gāzi, stūrē sasveroties, un, rokasbremzi atlaižot, ritenis nolaižas. Virs aptuveni 120 km/h gaiss priekšu vairs neļauj pacelt.
+
 ## Škoda Fabia I
 
 Sarkans piecdurvju hečbeks 6Y2. Virsbūves kontūras, logi, reste, lukturi un apdare spēlei zīmēti failā `src/fabia.js`. Izmēri 3,96 × 1,646 × 1,451 m, garenbāze 2,462 m. Salons izmanto spēles kopīgo paneli ar Škoda stūri, zaļu skalu apgaismojumu un Fabia logu izmēriem. 1,4 MPI benzīna motoram ir 50 kW pie 5000 apgr./min un 120 Nm pie 2500 apgr./min, piecas pārnesumu pakāpes un priekšpiedziņa. Masa ar vadītāju, pārnesumu attiecības, pretestība, saķere, balstiekārta un griezes momenta līkne starp zināmajiem punktiem ir aplēses. Skaņu spēle sintezē pēc `src/spec-fabia.js`.

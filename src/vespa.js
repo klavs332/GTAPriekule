@@ -95,7 +95,19 @@ function* rider(chassis,bars,low){
  }};
 }
 
-export function* buildVespa(low){
+// Expansion chamber of the 70 cc: thin at the cylinder, fat in the middle, a thin silencer that points up.
+function expansion(parent,low){
+ const steel=enamel(0x8d8a86,70),path=new T.CatmullRomCurve3([v(.07,.17,.42),v(.15,.14,.36),v(.19,.17,.5),v(.19,.225,.68),v(.19,.27,.82),v(.19,.3,.93)]);
+ const n=low?12:36,m=low?8:16,g=new T.TubeGeometry(path,n,1,m,false),p=g.attributes.position,c=v();
+ const wide=t=>t<.3?.014+.02*t:t<.55?.02+.034*(t-.3)/.25:t<.68?.054:t<.86?.054-.036*(t-.68)/.18:.018;
+ for(let i=0;i<=n;i++){
+  path.getPointAt(i/n,c);
+  for(let j=0;j<=m;j++){const k=i*(m+1)+j,r=wide(i/n);p.setXYZ(k,c.x+(p.getX(k)-c.x)*r,c.y+(p.getY(k)-c.y)*r,c.z+(p.getZ(k)-c.z)*r)}
+ }
+ g.computeVertexNormals();const o=mesh(parent,g,steel);o.castShadow=o.userData.moves=true;
+}
+
+export function* buildVespa(low,fast=false){
  const group=new T.Group(),chassis=child(group),bars=child(chassis,0,.86,-.307),fork=child(chassis,0,0,-.6145);
  const mats={paint:enamel(0x6abce3,85),grip:enamel(0x15181c),chrome:enamel(0xb7bdc1,86),
   rubber:enamel(0x16181a,5,0x080808),steel:enamel(0x77777b),leather:enamel(0x242126,9),
@@ -120,10 +132,15 @@ export function* buildVespa(low){
   wheels.push({pivot,rolling,front:z<0});
  }
  chassis.traverse(o=>{if(o.userData.hull)o.castShadow=o.userData.moves=true});
+ if(fast){expansion(chassis,low);yield}
  const {move,person}=yield*rider(chassis,bars,low);
  yield*contactShadow(group,[-.83,.995],.28,{track,axles});
  let tilt=0;
- function lean(_,pitch,heave){chassis.rotation.x=pitch;chassis.position.y=heave}
+ // `nose`: how far the front wheel is up, in radians. The body then turns about the rear axle, whose wheel stays on the road.
+ function lean(_,pitch,heave,nose=0){
+  const a=nose,z=axles[1];chassis.rotation.x=pitch+a;
+  chassis.position.set(0,heave+radius*(1-Math.cos(a))+z*Math.sin(a),z-radius*Math.sin(a)-z*Math.cos(a));
+ }
  bars.userData.turns=fork.userData.turns=true; // see farCar()
  function update(dt,speed,steer,braking,inside=false,spin=0,light=.1){
   person.visible=!inside;
@@ -133,7 +150,7 @@ export function* buildVespa(low){
    if(front)pivot.rotation.y=-steer;
    rolling.rotation.x=(rolling.rotation.x-(speed+(front?0:spin))*dt/radius)%(2*Math.PI);
   }
-  const bank=T.MathUtils.clamp(Math.atan(Math.tan(steer)*speed*speed/(9.81*1.229)),-.5,.5);
+  const bank=T.MathUtils.clamp(Math.atan(Math.tan(steer)*speed*speed/(9.81*1.229)),fast?-.85:-.5,fast?.85:.5);
   tilt+=(bank-tilt)*(1-Math.exp(-7*dt));
   chassis.rotation.z=-tilt;
   mats.tail.emissive.setHex(braking?0xff1906:0x460400);

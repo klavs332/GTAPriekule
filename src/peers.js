@@ -23,6 +23,7 @@ const HIGH=25,BOX=18,FINE=3; // the plate and the arrow under it, drawn with thr
 export const plateAt=away=>({size:1-(1-PLATE.least)*clamp((away-30)/80,0,1),seen:clamp((PLATE.end-away)/(PLATE.end-PLATE.fade),0,1)});
 /** Opponents of the career come from somewhere, "Ilze no Pāvilostas". The first name is enough over the car. */
 const shortName=o=>/^rival-/.test(o.id)?o.name.replace(/ no .*/,''):o.name;
+const ON_ONE_WHEEL=.46; // radians: the others only learn that his front wheel is up
 /**
  * The name over a car: a dark plate like the panels of the HUD with an arrow under it. The arrow of another player is blue as on the map
  * or in the colour of what he is busy with, `doing` ({text,color}), all others have a white one. `form`: 'words' writes that down as well, 'arrow' is the arrow alone.
@@ -242,7 +243,7 @@ export function peers(scene,prepare=()=>()=>true){
     // Only poses come over the network, so the lean follows from how they change.
     const k=1-Math.exp(-dt*6),side=o.speed*wrap(dir-p.dir)/dt,push=(o.speed-p.v)/dt;
     p.roll+=(clamp(-side*.008,-.08,.08)-p.roll)*k;p.pitch+=(clamp(push*.0045,-.045,.03)-p.pitch)*k;
-    p.v=o.speed;p.dir=dir;p.auto.lean(p.roll,p.pitch+(p.fly.air?.lean||0),p.fly.air?.sag||0);
+    p.v=o.speed;p.dir=dir;p.auto.lean(p.roll,p.pitch+(p.fly.air?.lean||0),p.fly.air?.sag||0,p.nose=(p.nose||0)+((o.kind==='vespa70'&&o.tune?.konuss?ON_ONE_WHEEL:0)-(p.nose||0))*k);
    }
    p.auto.update(dt,o.speed,o.steer,o.braking,false,o.hand?-o.speed:0,lampGlass());
    if(p.tag?.visible){
