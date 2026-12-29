@@ -41,3 +41,13 @@ test('The shader of the water is there from the start, wherever he begins: the f
  g.jump(-150,-500);g.stand([-150,-500]);
  const ponds=g.water.filter(o=>o!==first);assert.ok(ponds.length);assert.ok(ponds.every(o=>o.material===first.material&&o.receiveShadow===first.receiveShadow));
 });
+test('The drawing at Zviedru vārti is read only where it shows, and with one look below the ordinary graphics',async()=>{
+ const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:"export {asphaltDetail} from './circle-surface.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.jpg':'dataurl','.hdr':'binary'}});
+ const code=Buffer.from(out.outputFiles[0].contents).toString('base64');
+ for(const level of ['atrs','viegls','videjs','pilns','ultra']){
+  globalThis.location.search='?'+level;
+  const {asphaltDetail:shader}=await import(`data:text/javascript;base64,${code}#${level}`),[before,inside]=shader.split('if(laid>0.){');
+  assert.ok(inside,level);assert.doesNotMatch(before,/texture/,level+': something is read where nothing shows');
+  assert.equal(/texture2DGradEXT/.test(shader),level==='pilns'||level==='ultra',level);
+ }
+});
