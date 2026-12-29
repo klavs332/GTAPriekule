@@ -894,12 +894,21 @@ test('Pulling away with the throttle widens the view a little, and the air behin
   const calm=after(100,0,0),weak=after(100,1.5,1),strong=after(100,5,1);
   assert.equal(calm.push,0);
   assert.ok(weak.push>.25&&strong.push>weak.push+.3&&strong.push<=1);
-  assert.ok(strong.fov-calm.fov>2.5&&strong.fov-calm.fov<=5);
+  assert.ok(strong.fov-calm.fov>.8&&strong.fov-calm.fov<=1.5);
   const seat=after(100,5,1,true).fov-after(100,0,0,true).fov;assert.ok(seat>1&&seat<=2.5);
   assert.equal(after(0,0,1).push,0,'burning rubber on the spot');assert.equal(after(-30,5,1).push,0,'backwards');
   assert.equal(after(75,5,1).lines,0);assert.ok(after(110,3,1).lines>0&&after(170,3,1).lines>after(110,3,1).lines);
   assert.ok(after(170,0,0).lines>.4&&after(170,5,1).lines>after(170,0,0).lines&&after(170,5,1).lines<=1);
   for(const fps of [15,30,144])assert.ok(Math.abs(after(100,5,1,false,fps).fov-strong.fov)<1e-6);
+});
+test('The car runs away from the camera when it pulls, softly, and the camera comes back without a swing',()=>{
+  const run=(fps,pull,gas=1,kmh=60)=>{const v=speedEnvelope(),seen=[];for(let i=1;i<=fps*4;i++){v.update(1/fps,kmh/3.6,false,i<=fps*2?pull:0,i<=fps*2?gas:0);seen.push(v.trail)}return seen};
+  const strong=run(60,8),weak=run(60,2);
+  assert.ok(strong[5]<.02,'a soft start');assert.ok(strong[47]>.1&&strong[119]>.17&&strong[119]<=.2);
+  assert.ok(weak[119]>.07&&weak[119]<strong[119]);
+  assert.ok(Math.min(...strong)>=0&&strong.at(-1)<.01);
+  assert.ok(run(60,8,0).every(v=>v===0),'rolling downhill');assert.ok(run(60,8,1,-20).every(v=>v===0),'backwards');
+  for(const fps of [15,30,144])assert.ok(Math.abs(run(fps,8)[fps*2-1]-strong[119])<1e-9);
 });
 test('The streak origin follows the projected road direction, independent of camera position',()=>{
   const camera=new PerspectiveCamera(60,16/9,.05,705);
