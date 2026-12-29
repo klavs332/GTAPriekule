@@ -1,4 +1,4 @@
-// The three races against E.Z: the clay of Vecpils, his own track with the Joker and the ploughed ice. He is number 4 on the blacklist, so he has to be hard and still beatable.
+// The three races against E.Z: the clay of Vecpils, his own track with the Joker and the ploughed ice. He is number 4 on the blacklist, so he has to be hard. He holds nothing back: no simulated driver is as quick over the laps.
 //   node tools/ligo_boss_test.mjs
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
@@ -32,21 +32,48 @@ test('At Līgo he starts first, the player follows the laps round to the finish 
  }
  assert.deepEqual(laps,[1,2,3,4]);assert.ok(r.state==='done'&&r.result.won&&r.joker.done);assert.ok(gates.size>=road.gates.length);
 });
-test('A good driver in a well tuned car is about level with him on clay and on gravel, an average one is not',t=>{
+// As good as people get: he finds a little more grip than any computer.
+const ace=(k,p)=>{const spec=T.tuned(specs[k],p);return {...spec,tyre:{...spec.tyre,grip:spec.tyre.grip*1.05}}},best={pace:.95,slip:.02};
+test('On clay and on gravel he is quicker than a very good driver in a well tuned car, but not out of sight',t=>{
  for(const id of ['ligo','ligo2']){
   const road=roads[id],his=mean(i=>lap(road,'audi80r',T.rivalSpec('ligonis','bmw',false),T.driverOf(bosses.ligonis,'bmw',false),false,i));
   const [good,average]=[players.good,players.average].map(d=>cars.map(([k,p])=>mean(i=>lap(road,k,T.tuned(specs[k],{...p,riepas:'sporta'}),d,false,i))));
-  t.diagnostic(id+' '+[his,...good,...average].map(x=>x.toFixed(1)).join(' '));
-  assert.ok(good.every(x=>Math.abs(x/his-1)<.04)&&average.every(x=>x>his),id+' '+[his,...good,...average].join(' '));
+  const top=cars.map(([k,p])=>mean(i=>lap(road,k,ace(k,{...p,riepas:'sporta'}),best,false,i)));
+  t.diagnostic(id+' '+[his,...top,...good,...average].map(x=>x.toFixed(1)).join(' '));
+  assert.ok(top.every(x=>x/his>1&&x/his<1.2)&&good.every((x,i)=>x>top[i])&&average.every((x,i)=>x>good[i]),id+' '+[his,...good,...average].join(' '));
  }
 });
-test('On the ice he is as hard to beat for whoever has studs too',async t=>{
+test('On the ice he is as hard to beat for whoever has studs too, and there the order is the same',async t=>{
  // The quarry is frozen only on a page that has loaded in winter.
  globalThis.location={search:'?ziema',pathname:'/'};let W;
  try{W=await import('./race_check.mjs?ziema')}finally{delete globalThis.location}
  const {tools:I,lap}=W,road=I.masterRoutes.ligo3,[b]=I.rivals('ligo3');assert.equal(road.grid(2).filter(Boolean).length,2);
  const his=lap(road,b.kind,I.rivalSpec(b,'bmw',true),I.driverOf(b,'bmw',true),true,1);
  const [good,average]=[players.good,players.average].map(d=>cars.map(([k,p])=>lap(road,k,I.tuned(I.specs[k],{...p,radzes:true}),d,true,1)));
- t.diagnostic([his,...good,...average].map(x=>x.toFixed(1)).join(' '));
- assert.ok(good.every(x=>Math.abs(x/his-1)<.04)&&average.every(x=>x>his),[his,...good,...average].join(' '));
+ const top=cars.map(([k,p])=>{const spec=I.tuned(I.specs[k],{...p,radzes:true});return lap(road,k,{...spec,tyre:{...spec.tyre,grip:spec.tyre.grip*1.05}},best,true,1)});
+ t.diagnostic([his,...top,...good,...average].map(x=>x.toFixed(1)).join(' '));
+ assert.ok(top.every(x=>x/his>1&&x/his<1.2)&&good.every((x,i)=>x>top[i])&&average.every((x,i)=>x>good[i]),[his,...good,...average].join(' '));
+});
+test('In the bends he goes sideways as in a rally, holds the slide and does not spin',t=>{
+ for(const id of ['ligo','ligo2']){
+  T.restoreObjects();const road=roads[id],[b]=rivals(id),line=T.racingLine(road),car={...T.car,...road.grid(1)[0],speed:0,slip:0,turn:0,steer:0,kind:b.kind,spec:T.rivalSpec(b,'bmw',false),phys:null};
+  let gas=0,start=0,n=5,bends=0,across=0,slides=0,most=0,time=0;const him=T.pilot(car,road,T.driverOf(b,'bmw',false),{snow:false,random:()=>(n=n*16807%2147483647)/2147483647,at:road.first});
+  for(;him.index<road.last&&time<300;time+=.01){
+   const input=him.step(.01,1,[],true);if(time<3){gas+=+input.forward;start++}T.drive(.01,input,undefined,false,car);const a=Math.abs(car.slip);
+   if(car.speed>5)most=Math.max(most,a);if(line.bend[him.index]>.016&&car.speed>7){bends++;across+=a;slides+=a>.2}
+  }
+  T.takeHits();t.diagnostic(id+' '+[across/bends*57.3,slides/bends*100,most*57.3].map(x=>x.toFixed(0)).join(' '));
+  assert.ok(gas/start>.9,id+': off the line he holds back, throttle '+gas/start);
+  assert.ok(across/bends>.2&&slides/bends>.45&&most<1.3,id+' '+[across/bends,slides/bends,most]);
+ }
+});
+test('On the easy level a good driver in a well tuned car is about level with him',t=>{
+ const his=mean(i=>lap(roads.ligo,'audi80r',T.rivalSpec('ligonis','bmw',false,'viegli'),T.driverOf(bosses.ligonis,'bmw',false,'viegli'),false,i)),good=cars.map(([k,p])=>mean(i=>lap(roads.ligo,k,T.tuned(specs[k],{...p,riepas:'sporta'}),players.good,false,i)));
+ t.diagnostic([his,...good].map(x=>x.toFixed(1)).join(' '));assert.ok(good.every(x=>Math.abs(x/his-1)<.07),[his,...good].join(' '));
+});
+test('On clay the strangers fight and help is there for whoever is behind, against E.Z there is neither',()=>{
+ const of=id=>{const r=race({id,snow:false,seed:3,player:me()}),p={...me(),...r.grid};for(let i=0;i<900;i++)r.step(.01,p);return r.cars};
+ // The player stands on the grid: they drive away and wait for him.
+ const strangers=of('vecpils');assert.ok(strangers.length>1&&strangers.every(c=>c.pilot.craft)&&strangers.some(c=>c.pilot.push<0),strangers.map(c=>c.pilot.push).join(' '));
+ assert.ok(of('ligo').every(c=>!c.pilot.craft&&c.pilot.push===0));
 });

@@ -2753,8 +2753,8 @@ test('Opponents cut the rounded corners: their line stays on the asphalt, never 
     assert.ok(d>8,id+' '+d);
   }
 });
-test('A rival drives by how the player does: far behind he gets engine, grip and calm, far ahead he waits, and beside him he keeps a little of it',()=>{
-  assert.deepEqual([0,-60,-400,20,35,50,120].map(m=>Math.abs(pushOf(m,1000))),[.25,1,1,0,.5,1,1]);assert.ok(pushOf(-400,1000)>0&&pushOf(400,1000)<0);
+test('A rival drives by how the player does: far behind he gets engine, grip and calm, far ahead he waits, and beside him he has none of it',()=>{
+  assert.deepEqual([0,-5,-60,-400,8,26.5,45,120].map(m=>Math.abs(pushOf(m,1000))),[0,.0625,1,1,0,.5,1,1]);assert.ok(pushOf(-400,1000)>0&&pushOf(400,1000)<0);
   assert.equal(pushOf(-400,0),0,'the finish is decided without help');assert.ok(pushOf(400,0)>-1e-9);
   const power=c=>Math.max(...c.spec.engine.torque.map(q=>q[1]));
   // The player is carried along the road at a steady distance from the opponent.
@@ -2765,7 +2765,7 @@ test('A rival drives by how the player does: far behind he gets engine, grip and
   };
   const near=(a,b)=>a.forEach((v,i)=>assert.ok(Math.abs(v-b[i])<.01,a+' / '+b));
   for(const level of ['viegli','normali','gruti']){const {chase}=levels[level];for(const id of ['barons','diena1'])near(at(id,100,level),[1+chase.power,1+chase.grip,1])}
-  assert.ok(at('barons',-200,'normali')[0]<1);near(at('barons',-200,'gruti').slice(0,2),[1,1]);
+  assert.ok(at('barons',-200,'normali')[0]<1);assert.ok(at('barons',-200,'gruti')[0]>at('barons',-200,'normali')[0],'the hardest level waits least');
   near(at('ligo',100,'normali'),[1,1,0]);restoreObjects();
 });
 test('A rival fights for his place: he closes the inside of a bend, dives into it himself, and alone he keeps to his line',()=>{

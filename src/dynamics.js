@@ -268,7 +268,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  p.demand+=(pedal-p.demand)*(1-Math.exp(-dt/(pedal>p.demand?hard?.1:.45:1.3)));
 
  // Slowing down with the brake pedal he already wants the gear for the way out, see DOWN.
- const calm=!manual&&!clutch&&!revving&&!hand&&!input.racing&&!input.patrol,slows=calm&&c.braking&&!!input.back&&p.brake>.15&&u>1;
+ const calm=!manual&&!clutch&&!revving&&!hand&&(!input.racing||input.firm)&&!input.patrol,slows=calm&&c.braking&&!!input.back&&p.brake>.15&&u>1;
  p.keep=slows?DOWN.keep:Math.max(0,p.keep-dt);
 
  // Steering. Lock is limited to a little past the grip peak, so it narrows with
