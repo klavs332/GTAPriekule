@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.577',date:'29.12.2026.',title:'Paātrinoties auto aizskrien no kameras',changes:[
+  ['Paātrinājumu var just',
+   'Spiežot gāzi, auto aizskrien no kameras, un kamera to panāk, kad rāviens beidzas',
+   'Jo spēcīgāks auto, jo lielāks rāviens']
+ ]},
  {version:'0.576',date:'29.12.2026.',title:'Vājš dators ar ātru ekrānu rāda vienmērīgus 40 vai 30 kadrus',changes:[
   ['Vājš dators ar ātru ekrānu',
    'Ja portatīvais ar 120 vai 144 Hz ekrānu netiek līdzi, attēls vairs nelēkā starp 60, 40 un 30 kadriem, bet turas vienmērīgs',
