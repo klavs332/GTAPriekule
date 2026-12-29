@@ -2742,8 +2742,9 @@ test('Opponents cut the rounded corners: their line stays on the asphalt, never 
     const r=routes[id],l=racingLine(r);let loose=0;
     for(let i=r.first;i<=r.last;i++){
       assert.ok(l.bend[i]<.2,id+' '+i+' bends '+l.bend[i]);
-      // On a course with gravel in it they may cut over gravel (1), never over grass.
-      if([-.8,.8].some(s=>surface({x:l.x[i]+l.cx[i]*s,z:l.z[i]+l.cz[i]*s}).type>(r.gravel?1:0)))loose++;
+      // On a course with gravel in it they may cut over gravel (1), never over grass. Through the narrow lanes the inner wheels
+      // may be .4 m over the edge, see CUT in rivals.js, and no further.
+      const side=r.lanes?.4:.8;if([-side,side].some(s=>surface({x:l.x[i]+l.cx[i]*s,z:l.z[i]+l.cz[i]*s}).type>(r.gravel?1:0)))loose++;
     }
     assert.ok(loose<3*Math.max(r.laps||1,r.length/4500),id+' '+loose); // a gravel drive may touch the very edge at a point, once more in every lap and on a long way
   }
