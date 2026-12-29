@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.552',date:'29.12.2026.',title:'Datori ar iebūvētu Radeon vai Iris karti sāk ar vidējo grafiku',changes:[
+  ['Gludāk portatīvajos ar iebūvētu videokarti',
+   'Datori ar Intel Iris vai iebūvētu AMD Radeon karti tagad sāk ar grafiku “Vidēja”, lai attēls neraustītos',
+   'Ja pats esi izvēlējies citu grafiku, tā paliek']
+ ],numbers:[['pilsētas ielā','100 %','39 %']],
+ tip:'grafiku var mainīt pauzē pie Iestatījumi.'},
  {version:'0.551',date:'29.12.2026.',title:'Citu spēlētāju auto būvē sīkākos soļos',changes:[
   ['Mazāk raustīšanās, kad tuvumā ir citi',
    'Cita spēlētāja auto tagad parādās sīkākos soļos, tāpēc attēls mazāk apstājas',
