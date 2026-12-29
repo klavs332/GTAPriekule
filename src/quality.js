@@ -19,7 +19,8 @@ export const FINE=.75;
 export const CALM=30;
 /** A screen of about 90 frames, as many phones of Samsung have. */
 export const brisk=screen=>screen>75&&screen<=100;
-/** `every`: a phone with such a screen shows every frame, coarser if it must, or every second one, see evenPace(). Each pace has its own size. */
+/** `every`: a phone with such a screen shows every frame, coarser if it must, or every second one, see evenPace(). Each pace has its own size.
+ * For a computer it is only told when it has gone below 60, and then `screen` is how many frames it shows. */
 export function pictureFor(level,screen=0,ultra=false,computer=level==='full',plus=false,every=1,thrifty=false){
  const known=pictureSettings[level==='full'&&ultra?'ultra':level];
  // Even fewer, down to 30, are the last resort of the cheapest graphics, see evenPace(). Then there is time for a sharp picture.
@@ -27,7 +28,7 @@ export function pictureFor(level,screen=0,ultra=false,computer=level==='full',pl
  if(!computer&&brisk(screen))return every>1?{...known,key:known.key+'.45',rate:screen/2}:{...known,key:known.key+'.90',lowest:.7,rate:screen};
  // A computer may go coarser than a phone: its picture is larger.
  const own=plus?{...known,key:known.key+'.plus'}:computer&&level!=='full'?{key:known.key+(thrifty?'.iebuveta':'.dators'),lowest:.55,rate:60}:known;
- if(computer&&screen===CALM)return {...own,key:own.key+'.30',rate:CALM};
+ if(computer&&(screen===CALM||every>1))return {...own,key:own.key+'.'+Math.round(screen/5)*5,rate:screen};
  return computer&&screen>66?{...own,key:own.key+'.140',rate:Math.min(FAST,screen),...ultra&&{lowest:FINE}}:own;
 }
 /** What the screen of an iPhone or iPad really shows, from what was measured. There are only those of 60 and of 120, but Safari tells when it got round to a frame,
@@ -57,8 +58,9 @@ export function screenWatch(){
  * `last`: the cheapest graphics have nothing lighter below them, so they may go down to 30, also on a screen of 60. For any other level
  * settle() says the same: it was too slow for half a minute, and the lighter one only comes with the next start.
  * `loose`: the calls of Safari come some milliseconds late now and then. The beat goes on from where the last frame was due, or every late one would shift those after it.
- * `desk`: a computer. A short burst or one late frame in eight is hardly seen there, so it takes more to slow it down, and never below 60.
- * Only with `last` and a screen of 60 it may show 30 as a phone does, and from the same fifth of late frames: a cheap laptop else shows 60, 30 and 20 by turns. With finer graphics that is after settle().
+ * `desk`: a computer. A short burst or one late frame in eight is hardly seen there, so it takes more to slow it down, and below 60 only with `last`:
+ * a cheap laptop else shows 60, 30 and 20 by turns. On a screen of 60 it shows 30 as a phone does, and from the same fifth of late frames. One of 120 or 144 may stop at 40 or 48
+ * on the way there. With finer graphics that is after settle().
  */
 export function evenPace(last=false,desk=false,loose=false){
  let every=1,drawn=null,times=0,late=0,beat=0; // beat: when the last frame was due
@@ -68,16 +70,19 @@ export function evenPace(last=false,desk=false,loose=false){
  const shows=screen=>screen>100?screen:is90(screen)?90:60;
  let seen=[],found=0; // a computer: the short times between two calls, and how many frames a second they tell of
  let held=0,wait=10; // seconds since the last change, and how long to stay with fewer
+ let rose=false; // the last change was to more frames
  let trying=false; // more frames than before are being tried: whether it works is seen soon
  let swift=false; // a computer with a fast screen
- const turn=n=>{trying=n<every;every=n;held=times=late=0};
+ let tempo=60; // how many frames a second the screen shows
+ let slowed=0; // how many frames a second a computer shows when that is less than 60
+ const turn=n=>{rose=trying=n<every;every=n;held=times=late=0;const shown=tempo/n;slowed=desk&&n>1&&shown<59?shown:0};
  return {
   get every(){return every},
   /** How many frames a second the screen of `screen` shows just now. */
   shows,
   settle(){last=true},
-  /** A computer that shows every second frame of a screen of 60. */
-  get low(){return desk&&!swift&&every>1},
+  /** How many even frames a second a computer shows that cannot keep up with 60, otherwise 0. */
+  get low(){return slowed},
   /** Frames of a sixtieth or less have come while driving, so the screen shows at least 60, also when no menu has measured it. */
   get quick(){return quick},
   /** The next frame does not follow on the last one: there was a menu, or the car stood still. */
@@ -97,6 +102,7 @@ export function evenPace(last=false,desk=false,loose=false){
     if(full+longer>=90){const was=is90(screen);ninety=full>longer;if(ninety!==was)turn(1);full=longer=0;quick=true}
    }
    const rate=shows(screen);if(rate===60&&!last)return true;
+   tempo=rate;
    const tick=1000/rate,gone=drawn===null?Infinity:now-drawn;
    // A screen measured at 60 in a menu may already be back at 120 or 144. Only skip ticks on purpose.
    if(every>1&&(loose?now-beat:gone)<(every-.5)*tick)return false;
@@ -104,12 +110,12 @@ export function evenPace(last=false,desk=false,loose=false){
    if(loose){const over=now-beat-every*tick;beat=every>1&&over<tick?now-over*.9:now}
    drawn=now;if(gone>100)return true;
    held+=gone/1000;times++;if(gone>(every+.5)*tick)late++;
-   if(every>1&&held>wait&&times>=90&&late<times*(rate/every<=36?.08:.03)){turn(every-1);return true}
+   if(every>1&&held>wait&&times>=90&&late<times*(slowed||rate/every<=36?.08:.03)){turn(every-1);return true}
    if(held>10)trying=false;
    if(times<(desk&&!trying?240:90))return true;
-   const share=late/times,more=every<(swift?Math.max(2,Math.floor(rate/60)):last?Math.round(rate/30):2);
+   const share=late/times,more=every<(last?Math.round(rate/30):swift?Math.max(2,Math.floor(rate/60)):2),under=rate/(every+1)<59,down=swift&&under&&!rose; // under: one step more is less than 60, down: still on the way there, so nothing has been tried in vain
    // Every try that does not last puts the next one off for longer: with `last` two minutes, as an easy street or two is no reason to leave the even 30 again and again. A screen that itself shows 30 is late all the time, and even.
-   if(more&&(swift?share>.25:every===1&&fast?share>.12:spent&&share>(every===1?.2:.3)&&(rate>60||share<.9))){wait=held<(last&&!swift?120:10)?Math.min(320,wait*2):20;turn(every+1)}
+   if(more&&(swift?share>.25&&(spent||!under):every===1&&fast?share>.12:spent&&share>(every===1?.2:.3)&&(rate>60||share<.9))){wait=held<(last&&(!swift||under)?120:10)?down?wait:Math.min(320,wait*2):20;turn(every+1)}
    else if(more||held>wait){times=late=0;if(every>1&&held>wait)held=0}
    return true;
   }
