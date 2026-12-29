@@ -548,7 +548,7 @@ test('Bad input is dropped and never reaches others',async()=>{
   for(const [x,z] of [[-4810,-7501],[0,-6001],[-6001,-6400]])assert.equal(cleanPose([x,z,0,0,0,0,0]),null);
   assert.deepEqual(cleanPose([1380,4336,1.824,22,0,0,0]),[1380,4336,1.824,22,0,0,0]);
   assert.equal(cleanPose([1380,6001,1.824,22,0,0,0]),null);
-  assert.equal(cleanRoom('ab'),null);assert.equal(cleanPose([0,0,0,0,0,0,NaN]),null);assert.equal(cleanPose([0,0,0,0,0,0,2**25+15])?.[6],15,'25 bits: brakes, handbrake, flames, the engine and whether he is air');assert.equal(cleanPose([0,0,0,0,0,0,2**24+15])?.[6],2**24+15);
+  assert.equal(cleanRoom('ab'),null);assert.equal(cleanPose([0,0,0,0,0,0,NaN]),null);assert.equal(cleanPose([0,0,0,0,0,0,2**26+15])?.[6],15,'26 bits: brakes, handbrake, flames, the engine, whether he is air and whether he burns rubber');assert.equal(cleanPose([0,0,0,0,0,0,2**25+2**24+15])?.[6],2**25+2**24+15);
 });
 test('Mission results reach the others, bad ones nobody',async()=>{
   const alone=player();await new Promise(r=>alone.ws.addEventListener('open',r));alone.send({t:'m',i:0,s:50});
