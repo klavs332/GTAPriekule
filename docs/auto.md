@@ -158,7 +158,7 @@ Gaiši zils motorolleris ar braucēju ķiverē. [Moto Vespa](https://sketchfab.c
 
 Tā pati Vespa ar savu fiziku, skaņu un sacīkšu izpūtēju (`src/spec-vespa70.js`, `expansion()` failā `src/vespa.js`). Divtaktu motors ir izdomāts: ap 48 ZS, īstiem 70 cm³ sacīkšu motoriem ir 20 līdz 30. Seši pārnesumi, piespiedējspēks 4 reizes svars pie 200 km/h (lielākais, ko pazīst fizikas panelis). Maksimālais ātrums ap 204 km/h izriet no jaudas, pārnesumiem un pretestības. Divtaktu motors dod dzirksteli katrā apgriezienā, tāpēc skaņai tam ir `cylinders:2`.
 
-Gāze kopā ar rokasbremzi paceļ priekšējo riteni. Leņķi `phys.nose` rēķina `dynamics.js` no riepas grūdiena, svara un gaisa spiediena (`wheelie` auto failā): braucējs to tur ar gāzi, stūrē sasveroties, un, rokasbremzi atlaižot, ritenis nolaižas. Virs aptuveni 120 km/h gaiss priekšu vairs neļauj pacelt.
+Gāze kopā ar rokasbremzi paceļ priekšējo riteni. Leņķi `phys.nose` rēķina `dynamics.js` no riepas grūdiena, svara un gaisa spiediena (`wheelie` auto failā): braucējs to tur ar gāzi, stūrē sasveroties, un, rokasbremzi atlaižot, ritenis nolaižas. Virs aptuveni 120 km/h gaiss priekšu vairs neļauj pacelt. Pirmajos divos pārnesumos ar pilnu gāzi priekša ap 16° paceļas pati (`gears`, `alone`), ja stūre ir gandrīz taisna. Bremzējot aizmugurējais ritenis ir gandrīz bez svara, tāpēc braucējs motorolleru notur ar svaru (`steady`, `hands`).
 
 ## Škoda Fabia I
 

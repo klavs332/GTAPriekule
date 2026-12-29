@@ -595,9 +595,9 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   if(Z){
    // The front wheel off the ground: the push of the rear tyre lifts the body about the rear axle, its weight and the air on the shield bring it
    // down. The rider feeds the throttle, and past the angle he wants the rear brake, so that it stays there. Without his pull it hardly rises.
-   const tip=p.nose,cosT=Math.cos(tip),sinT=Math.sin(tip),lever=b*cosT-h*sinT,tall=h*cosT+b*sinT,turns=M.yaw*.8+m*(b*b+h*h);
-   const weight=m*G*lever+onFront*L,most=Math.atan2(b,h),want=lifts&&u>-.5?most*Z.hold:.02;
-   const tug=lifts&&p.throttle>.5?Z.pull*m*G*clamp((want-tip)/.2,0,1):0;
+   let hoist=false;const tip=p.nose,cosT=Math.cos(tip),sinT=Math.sin(tip),lever=b*cosT-h*sinT,tall=h*cosT+b*sinT,turns=M.yaw*.8+m*(b*b+h*h);
+   const weight=m*G*lever+onFront*L,most=Math.atan2(b,h),want=(lifts||(hoist=!hand&&!c.braking&&e.gear>=0&&e.gear<Z.gears&&p.throttle>.85&&input.forward>.85&&Math.abs(c.steer)<Z.straight))&&u>-.5?most*(lifts?Z.hold:Z.alone):.02;
+   const tug=(lifts||hoist)&&p.throttle>.5?Z.pull*m*G*clamp((want-tip)/.2,0,1):0;
    const asks=turns*(Z.firm*(want-tip)-Z.calm*p.noseRate),force=(weight-tug*tall+asks)/tall+resist*u;
    const gives=Math.max(1,curve(E.torque,e.rpm)*Math.abs(ratio)*B.efficiency/W.radius);
    p.feed+=(clamp(force/gives,0,1)-p.feed)*(1-Math.exp(-s/.02));
@@ -610,6 +610,12 @@ export function move(c,dt,input,type,slope,spec,snow=false){
    }else{p.noseRate=0;p.feed=1}
    // On one wheel he steers by leaning.
    if(p.nose>0){const lean=clamp(u*c.steer/L,-Z.turn*G/Math.max(u,3),Z.turn*G/Math.max(u,3));r+=s*((lean-r)*9*clamp(p.nose/.05,0,1)+b*q.fy/M.yaw)}
+   // On the brakes the light rear wheel would step out at the first touch of the bars. The rider holds the scooter in line with
+   // his weight and turns it no faster than the tyres can follow. The handbrake still throws the tail out.
+   else if(p.brake>.05&&!hand&&u>1){
+    const most=Z.steady*(muF+muR)/2*G*held/u,goal=clamp(u*c.steer/L,-most,most)+5*Math.atan2(w,u);
+    r+=(goal-r)*(1-Math.exp(-s*Z.hands*Math.min(1,p.brake*3)));
+   }
    p.body.nose=p.nose;
   }
   // Springs and dampers pass the weight on with a short delay.
