@@ -18,10 +18,5 @@ export const levels={
   chase:{power:.38,grip:.14,pace:.05,calm:1,best:1},full:{power:1.7,grip:.62},wait:.1,fight:.6,rally:[1,1]}
 };
 export const NORMAL='normali';
-/** What everybody begins with until he chooses, and where the choice is kept in the browser. It was 'grutiba' before the opponents learned to fight: with the new name nobody
- * is left on a level that has become much harder than the one he chose. */
-export const FIRST='viegli',CHOICE='grutiba2';
-/** The level a player has chosen, by what is kept under CHOICE. */
-export const chosenLevel=kept=>Object.hasOwn(levels,kept)?kept:FIRST;
 /** The figures of a level by its id, those of the normal one for anything unknown. */
 export const levelOf=id=>Object.hasOwn(levels,id)?levels[id]:levels[NORMAL];
