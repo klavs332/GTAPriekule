@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.591',date:'30.12.2026.',title:'Šaurajās trasēs pretinieki ir ātrāki',changes:[
+  ['Šaurajās trasēs pretinieki ir ātrāki',
+   '“Cauri vārtiem”, “Grants sprints”, “Baznīcas-Vaiņodes aplis” un citās trasēs ar šaurām ejām pretinieki līkumus griež pāri ceļa malai',
+   'Pa granti šajās trasēs viņi brauc drošāk']
+ ],numbers:[['“Grants sprints”, pretinieks ar VW Golf','218,4 s','209,2 s'],['“Baznīcas-Vaiņodes aplis”, pretinieks ar VW Golf','336,9 s','328,5 s'],['“Cauri vārtiem”, pretinieks ar VW Golf','200,9 s','197,8 s']]},
  {version:'0.590',date:'30.12.2026.',title:'Pēc lielas zaudēšanas piedāvā samazināt grūtību',changes:[
   ['Vieglāki pretinieki, ja neiet',
    'Ja uz Normāli vai Grūti zaudē uzvarētājam par vairāk nekā 5 sekundēm, rezultātos vari uzreiz samazināt pretinieku grūtību',
