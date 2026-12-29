@@ -218,7 +218,10 @@ function shapeMaterial(leaves,bark,thin=false){
   shader.fragmentShader='varying vec4 vLook;varying vec3 vBark,vSpot;uniform mediump sampler2DArray bark;\n'+shader.fragmentShader
    .replace('#include <map_fragment>',`${grain}
     reach=vReach;leafy=step(vLook.x,1.5);
-    vec4 t=texture2D(map,vMapUv${winter?',-.3':',-.5'}),skin=texture(bark,vBark);
+    ${poor?`// One look at the leaves, and at the bark only where there is wood: most of a crown has none.
+    float leafLevel=${levelOf('map','dFdx(vMapUv)','dFdy(vMapUv)',true)}${winter?'-.3':'-.5'},barkLevel=${levelOf('bark','dFdx(vBark.xy)','dFdy(vBark.xy)')};
+    vec4 t=textureLod(map,vMapUv,leafLevel),skin=vec4(.5);if(leafy<.5)skin=textureLod(bark,vBark,barkLevel);`
+    :`vec4 t=texture2D(map,vMapUv${winter?',-.3':',-.5'}),skin=texture(bark,vBark);`}
     ${light?'':'vec2 barkX=dFdx(vBark.xy),barkY=dFdy(vBark.xy);'}
     float a=t.a;vec2 at=vMapUv*${size};
     vec2 slope=vec2(0.);
@@ -580,7 +583,9 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null, pla
       const from=lod?limits[lod-1]:-2*BLEND,to=limits[lod];
       geometry.setAttribute('span',constant(from-BLEND/2,from,to,to+BLEND/2));
       const mesh=new THREE.InstancedMesh(geometry,material,types.reduce((sum,type)=>sum+room(type,to+BLEND/2+SPARE),0));
-      if(leafless(types[0]))mesh.renderOrder=1.62-lod*.01; // from far to near
+      // From far to near the bare ones. The others after the houses and cars, from near to far: a leaf costs the card more than a wall,
+      // so it is worked out only where nothing stands before it. Still before the ground (.5), which costs as much.
+      mesh.renderOrder=leafless(types[0])?1.62-lod*.01:.3+lod*.01;
       mesh.customDepthMaterial=lod<2?solidShadow:flatShadow;
       mesh.castShadow=shady&&lod!==1; // the middle ones stand beyond the town map, and the far map takes them anyway
       mesh.receiveShadow=lod===0||lod===1&&!light;
