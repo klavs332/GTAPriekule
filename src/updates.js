@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.580',date:'29.12.2026.',title:'Auto paliek ass, izplūst tikai apkārtne',changes:[
+  ['Izplūst apkārtne, nevis mašīna',
+   'Mašīna vienmēr paliek asa',
+   'Mājas, koki un ceļš ātrumā izplūst stiprāk un jau no 40 km/h, arī ar Ultra grafiku']
+ ]},
  {version:'0.579',date:'29.12.2026.',title:'Klāvs ar jaunām trasēm: pieci izaicinājumi, drifts un divi sprinti cīņā',changes:[
   ['Klāvs ar jaunām trasēm',
    'Klāvs Melnajā sarakstā ir 2. un mīl sprintus un apļus. Lai viņu izaicinātu, uzvari 4 no 5 viņa sacīkstēm',
