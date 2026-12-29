@@ -1,4 +1,4 @@
-// The three races against E.Z: the clay of Vecpils, his own track with the Joker and the ploughed ice. He is number 4 on the blacklist, so he has to be hard. He holds nothing back: no simulated driver is as quick over the laps.
+// The three races against E.Z: the clay of Vecpils, his own track with the Joker and the ploughed ice. He is number 4 on the blacklist, so he has to be hard: on the hardest level no simulated driver is as quick over the laps, on the normal one the very best are.
 //   node tools/ligo_boss_test.mjs
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
@@ -34,13 +34,13 @@ test('At Līgo he starts first, the player follows the laps round to the finish 
 });
 // As good as people get: he finds a little more grip than any computer.
 const ace=(k,p)=>{const spec=T.tuned(specs[k],p);return {...spec,tyre:{...spec.tyre,grip:spec.tyre.grip*1.05}}},best={pace:.95,slip:.02};
-test('On clay and on gravel he is quicker than a very good driver in a well tuned car, but not out of sight',t=>{
+test('On clay and on gravel the very best are about level with him, and on the hardest level he is quicker than they are, but not out of sight',t=>{
  for(const id of ['ligo','ligo2']){
-  const road=roads[id],his=mean(i=>lap(road,'audi80r',T.rivalSpec('ligonis','bmw',false),T.driverOf(bosses.ligonis,'bmw',false),false,i));
+  const road=roads[id],[his,hard]=['normali','gruti'].map(l=>mean(i=>lap(road,'audi80r',T.rivalSpec('ligonis','bmw',false,l),T.driverOf(bosses.ligonis,'bmw',false,l),false,i)));
   const [good,average]=[players.good,players.average].map(d=>cars.map(([k,p])=>mean(i=>lap(road,k,T.tuned(specs[k],{...p,riepas:'sporta'}),d,false,i))));
   const top=cars.map(([k,p])=>mean(i=>lap(road,k,ace(k,{...p,riepas:'sporta'}),best,false,i)));
-  t.diagnostic(id+' '+[his,...top,...good,...average].map(x=>x.toFixed(1)).join(' '));
-  assert.ok(top.every(x=>x/his>1&&x/his<1.2)&&good.every((x,i)=>x>top[i])&&average.every((x,i)=>x>good[i]),id+' '+[his,...good,...average].join(' '));
+  t.diagnostic(id+' '+[his,hard,...top,...good,...average].map(x=>x.toFixed(1)).join(' '));
+  assert.ok(top.every(x=>Math.abs(x/his-1)<.07&&x/hard>1&&x/hard<1.2)&&good.every((x,i)=>x>top[i])&&average.every((x,i)=>x>good[i]),id+' '+[his,hard,...top,...good,...average].join(' '));
  }
 });
 test('On the ice he is as hard to beat for whoever has studs too, and there the order is the same',async t=>{
