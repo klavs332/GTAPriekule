@@ -153,7 +153,7 @@ function materials() {
 // Bake tint and local transformations into one opaque mesh per landmark.
 function kit() {
   const parts = [[],[],[],[],[],[],[]];
-  const signs=[],walls=[];
+  const signs=[],walls=[],balls=new Map();
   let base = new T.Matrix4(),age=.14,asleep=false,serial=1;
   const random=()=>((serial=serial*16807%2147483647)/2147483647);
   /** How weathered the render is that follows, 0 fresh to 1 with the bricks showing. */
@@ -265,7 +265,12 @@ function kit() {
     put(new T.CylinderGeometry(top, r, h, n), color, x, y, z, 0, 0, ry);
   }
   function ball(x, y, z, r, color) {
-    put(new T.IcosahedronGeometry(r, fine&&r>.14?3:1), color, x, y, z);
+    let g=balls.get(r);
+    if(!g)balls.set(r,g=new T.IcosahedronGeometry(r, fine&&r>.14?3:1));
+    // Many flowers and knobs have the same size. Each gets its own copy, because put() moves the corners.
+    const own=new T.BufferGeometry();
+    for(const [name,a] of Object.entries(g.attributes))own.setAttribute(name,new T.BufferAttribute(a.array.slice(),a.itemSize));
+    put(own, color, x, y, z);
   }
   /** Rounded limb or bar from one point to another, thicker or thinner towards the end. */
   function limb([a,b,c],[d,e,f],r,color,end=r,n=10,as=-1){

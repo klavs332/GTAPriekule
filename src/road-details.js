@@ -284,8 +284,8 @@ export const detailsAtlas=once(()=>{
   });
 
   const image=g.getImageData(0,0,c.width,c.height),{data}=image;
-  for(let k=0;k<data.length;k+=4)if(data[k+3]<10){
-    const x=k/4%c.width/FINE,y=Math.floor(k/4/c.width)/FINE,tint=y>=768||x>=512&&y>=512?DUST:TAR;
+  for(let j=0,k=0;j<c.height;j++)for(let i=0;i<c.width;i++,k+=4)if(data[k+3]<10){
+    const tint=j>=768*FINE||i>=512*FINE&&j>=512*FINE?DUST:TAR;
     data[k]=tint[0];data[k+1]=tint[1];data[k+2]=tint[2];
   }
   const map=handOver(new T.Texture(image));

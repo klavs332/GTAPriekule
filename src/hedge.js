@@ -197,8 +197,9 @@ export function hedges(scene){
    mine.push(piece([e+out[0]*-.1,c.floor[1],f+out[2]*-.1],[a-e,0,d-f],out.map((v,i)=>i===1?0:v),[c.h-.06,c.h-.06,.13,.13],foot+gap*.6,kind,wild,.95,hash(seed+7+way)));
   }
   function piece(origin,axis,side,[hA,hB,wA,wB],low,kind,wild,dark,own){
-   const data=new Float32Array(STRIDE);
-   data.set([...origin,hA,...axis,hB,0,1,0,wA,...side,wB,tint.r*dark,tint.g*dark,tint.b*dark,low,kind+Math.min(.98,wild),own]);
+   // A plain list: thousands of small typed ones cost far more to make. The numbers are rounded as the graphics card gets them.
+   const f=Math.fround,data=[f(origin[0]),f(origin[1]),f(origin[2]),f(hA),f(axis[0]),f(axis[1]),f(axis[2]),f(hB),0,1,0,f(wA),f(side[0]),f(side[1]),f(side[2]),f(wB),
+    f(red*dark),f(green*dark),f(blue*dark),f(low),f(kind+Math.min(.98,wild)),f(own)];
    const o={x:origin[0]+axis[0]/2,z:origin[2]+axis[2]/2,data,rest:data};pieces.push(o);return o;
   }
   const end=b.xyz.length,[ax,az]=pt(from),[bx,bz]=pt(to),pivot=new T.Vector3((ax+bx)/2,H((ax+bx)/2,(az+bz)/2),(az+bz)/2);
