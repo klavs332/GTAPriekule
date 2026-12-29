@@ -889,6 +889,17 @@ test('Blur and FOV ease in and out consistently at different frame rates',()=>{
   assert.ok(wide>narrow&&narrow>0&&wide<9);
   for(const rate of [15,30,120])sample(rate).forEach((v,i)=>assert.ok(Math.abs(v-baseline[i])<1e-10));
 });
+test('Pulling away with the throttle widens the view a little and brings the lines, coasting does not',()=>{
+  const after=(kmh,pull,gas,cockpit=false,fps=60)=>{const v=speedEnvelope();for(let i=0;i<fps*2;i++)v.update(1/fps,kmh/3.6,cockpit,pull,gas);return v};
+  const calm=after(100,0,0),weak=after(100,1.5,1),strong=after(100,5,1);
+  assert.equal(calm.push,0);assert.equal(calm.lines,0);
+  assert.ok(weak.push>.25&&strong.push>weak.push+.3&&strong.push<=1);
+  assert.ok(strong.fov-calm.fov>2.5&&strong.fov-calm.fov<=4);
+  const seat=after(100,5,1,true).fov-after(100,0,0,true).fov;assert.ok(seat>1&&seat<=2);
+  assert.equal(after(0,0,1).push,0,'burning rubber on the spot');assert.equal(after(-30,5,1).push,0,'backwards');
+  assert.equal(after(40,5,1).lines,0);assert.ok(after(130,3,1).lines>after(80,3,1).lines);
+  for(const fps of [15,30,144])assert.ok(Math.abs(after(100,5,1,false,fps).fov-strong.fov)<1e-6);
+});
 test('The streak origin follows the projected road direction, independent of camera position',()=>{
   const camera=new PerspectiveCamera(60,16/9,.05,705);
   const focus=(x=0,z=-1)=>vanishingPoint(new Vector2(),new Vector4(x,0,z,0),camera);

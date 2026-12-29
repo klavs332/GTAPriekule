@@ -760,7 +760,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   powder(dt,rolling||under||air?.flying||air?.roof?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,soil.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460,heap,others,company.shape,camera);
   marks.others?.(dt,others,company.shape,camera,tall);
   burn(dt,car,auto,others,company.shape,camera,tall,sky.night);
-  tornitis.paint(dt,tall);splash(dt,car,tall);envelope.update(dt,speed,inside);
+  tornitis.paint(dt,tall);splash(dt,car,tall);envelope.update(dt,speed,inside,acc,car.engine?.throttle??(car.gas?1:0));
   perf.to('kamera un auto');
   let filmed=false,scenic=0;
   if(fall&&!inside){body.updateMatrixWorld(true);filmed=accident.film(dt,camera,renderer.domElement.height,body)}
@@ -851,7 +851,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    perf.to('ūdens spogulis');water.reflect(renderer,scene,camera,dt);perf.to('zīmēšana');
    mask(inside&&post.masks);
    // From the driver's seat a phone goes without the blur: little of it is seen there, and the car can be drawn first.
-   speedFx.render(renderer,camera,filmed||staged||inside&&level!=='full'?0:envelope.blur,dir+car.slip+(behind?Math.PI:0),behind?-pitch:pitch,body,auto.cabinGroup);
+   const still=filmed||staged||inspecting||inside&&level!=='full';
+   speedFx.render(renderer,camera,filmed||staged||inside&&level!=='full'?0:envelope.blur,dir+car.slip+(behind?Math.PI:0),behind?-pitch:pitch,body,auto.cabinGroup,
+    {lines:still||reel?0:envelope.lines,flow:envelope.flow,light:1-.6*sky.night});
    mask(false);
    perf.to('slapja iela');if(mirrored)mirrored(body,dt,inside,budget?.reflectionDelay);else if(inspecting&&!staged&&!change)reflectStreet();
   }finally{if(measure)timer.end()}
