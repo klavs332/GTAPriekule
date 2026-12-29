@@ -974,7 +974,11 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(enough())return;
   }
   // Nobody waits for these, and the page says that all is ready.
-  if(!blind&&!touch&&!xbox&&!enough())meeting=strangers(enough,(part,wait)=>step(1,wait)).catch(e=>console.warn(e));
+  if(!blind&&!touch&&!xbox&&!enough())meeting=(async()=>{
+   // The lamps of the hangar differ from those of the town, so his first look into it took over forty new shaders at once.
+   for(const _ of services.boxes.early([...new Set([car.kind,'golf','bmw'])].map(kind=>({kind})))){if(enough())return;await step(1)}
+   await strangers(enough,(part,wait)=>step(1,wait));
+  })().catch(e=>console.warn(e));
  }
  function* townPictures(){
   const all=new Set();
