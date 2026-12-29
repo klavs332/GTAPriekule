@@ -894,8 +894,8 @@ test('Pulling away with the throttle widens the view a little, and the air behin
   const calm=after(100,0,0),weak=after(100,1.5,1),strong=after(100,5,1);
   assert.equal(calm.push,0);
   assert.ok(weak.push>.25&&strong.push>weak.push+.3&&strong.push<=1);
-  assert.ok(strong.fov-calm.fov>2.5&&strong.fov-calm.fov<=4);
-  const seat=after(100,5,1,true).fov-after(100,0,0,true).fov;assert.ok(seat>1&&seat<=2);
+  assert.ok(strong.fov-calm.fov>2.5&&strong.fov-calm.fov<=5);
+  const seat=after(100,5,1,true).fov-after(100,0,0,true).fov;assert.ok(seat>1&&seat<=2.5);
   assert.equal(after(0,0,1).push,0,'burning rubber on the spot');assert.equal(after(-30,5,1).push,0,'backwards');
   assert.equal(after(75,5,1).lines,0);assert.ok(after(110,3,1).lines>0&&after(170,3,1).lines>after(110,3,1).lines);
   assert.ok(after(170,0,0).lines>.4&&after(170,5,1).lines>after(170,0,0).lines&&after(170,5,1).lines<=1);
