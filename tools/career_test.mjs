@@ -1059,6 +1059,19 @@ test('Bigger or smaller rims leave the wheel as tall as it was, and the factory 
  for(const list of ['bigger','smaller','usual'])assert.ok(shops.krasotava[list].every(l=>l.length<80));
 });
 
+test('Every car that takes a turbo is heard with it, and its power stays what the workshop says',()=>{
+ const most=(spec,t)=>Math.max(...tuned(spec,{...stock(),...t}).engine.boost.map(p=>p[1])),born=[];
+ for(const [id,spec] of Object.entries(specs)){
+  if(!fits(id,'turbo'))continue;
+  for(const t of [{turbo:true},{hibrids:true}]){
+   assert.ok(most(spec,t)>.3,id+': no boost');const S=spec.sound.turbina||spec.sound;assert.ok(S.turbo.level>0,id+': no whistle');
+   if(spec.engine.fuel==='petrol')assert.ok(S.valve?.level>0,id+': no blow-off valve');
+   if(spec.turbina)assert.deepEqual(tuned(spec,{...stock(),...t}).engine.torque,tuned({...spec,id:id+Object.keys(t),turbina:undefined},{...stock(),...t}).engine.torque);
+  }
+  if(spec.turbina){born.push(id);assert.equal(most(spec,{ecu:15}),0)}
+ }
+ assert.deepEqual(born.sort(),['audi80','c5','e36','twingo','zigulis']);
+});
 test('A body kit is bought once for a car, and only one that is made for it',()=>{
  let text='';const c=career({saved:'{"money":4000}',save:t=>text=t}),before=c.resale('bmw');
  assert.equal(c.look('bmw').kit,undefined);assert.equal(c.dress('bmw','gti'),'none');assert.equal(c.dress('bmw','constructor'),'none');assert.equal(c.dress('g63','m'),'none');assert.equal(c.dress('bmw',null),'have');

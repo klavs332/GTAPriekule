@@ -1,6 +1,7 @@
 import {bmw} from './spec-bmw.js';
 import {audi80} from './spec-audi80.js';
 import {s4} from './spec-s4.js';
+import {kitBoost,kitSound} from './sound-turbina.js';
 
 // BMW 328i E36 from the factory: the M52B28, a 2.8-litre straight six without a turbo, 193 PS at 5300 and 280 Nm at 3950 rpm,
 // five-speed manual, rear-wheel drive. Power, torque, ratios, weight and size follow the published data; grip, springs,
@@ -26,6 +27,7 @@ export const e36={
  suspension:{roll:.0060,pitch:.0040,hz:1.72,damp:.44,delay:.074,frontRoll:.57},
  // Cd 0.32 on 1.99 square metres: 0.30 from the factory, a little more with the wide tyres.
  aero:{area:.64,roll:.0118,soil:.054},
+ turbina:kitBoost(6500),
  // Fitted to recordings of BMW straight sixes, order by order, see docs/skana.md. Six even beats, two turns: the third order
  // is the note, the sixth sings along with it at half throttle and draws back above 4000. Without turbos in the pipe nothing
  // whistles and little limps, so it is smoother than the M4 and climbs to a bright metallic howl.
@@ -38,7 +40,8 @@ export const e36={
   formants:[[64.4,1.04,1.48],[97.4,1.08,.935],[264,.9,2.22],[646,.9,.672],[2680,1.06,.938],[4900,.9,1.23]],
   turbo:{...s4.sound.turbo,level:0,air:0},valve:{...s4.sound.valve,level:0},
   // Six throttled breaths over one long plenum: a deep roar that turns into a howl.
-  konuss:{cone:{...audi80.sound.konuss.cone,level:.42,modes:[[165,1.7,1],[335,2.4,1.3],[690,2.8,.9],[1400,3,.35]],hiss:[2100,.45]}},
+  konuss:{cone:{...audi80.sound.konuss.cone,level:.42,modes:[[165,1.7,1],[335,2.4,1.3],[690,2.8,.9],[1400,3,.35]],hiss:[2100,.45]},louder:{turbo:1.2,valve:1.25,release:1.5}},
+  turbina:kitSound({turbo:.25,valve:.60}),
   straight:{
    ...s4.sound.straight,
    level:.826,exhaust:1.07,even:.06,idleFuel:.3,dark:4280,body:.357,drive:[1.29,1.2],rasp:.272,release:.48,

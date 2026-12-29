@@ -12,9 +12,10 @@ export const civic={
  wheel:{radius:.289,inertia:.96},tyre:{...tt.tyre,grip:1.105,slide:.94},steering:{...tt.steering,torqueSteer:.016},
  driver:{ease:.78,spin:1.5,slide:3},brakes:{force:15100,front:.68,hand:3200},
  suspension:{...tt.suspension,hz:1.85},aero:{area:.724,roll:.012,soil:.053},
- sound:{...t18,vtec:5500,idleFuel:.33,level:.48,even:.045,rasp:.24,cone:inlet,konuss:{...t18.konuss,cone:{...inlet,level:.235}},
+ // Without a turbo from the factory, so these are heard only with the kit: loud enough for the thin exhaust of a small four.
+ sound:{...t18,turbo:{...t18.turbo,level:.36},vtec:5500,idleFuel:.33,level:.48,even:.045,rasp:.24,cone:inlet,konuss:{...t18.konuss,cone:{...inlet,level:.235}},
   uneven:{force:[1,.96,.985,.94],time:[0,.003,-.002,.004],cycle:.04},
   pipe:{...t18.pipe,length:2.45,turbo:3550,dull:5350},formants:[[93,1.5,.85],[246,1.5,.52],[523,2,.61],[812,2.3,.77],[1380,2,1.04]],
-  straight:{...t18.straight,level:.79,even:.06,rasp:.39,uneven:{force:[1,.72,.95,.79],time:[0,.006,-.003,.005],cycle:.045},
+  straight:{...t18.straight,turbo:{level:.55},level:.79,even:.06,rasp:.39,uneven:{force:[1,.72,.95,.79],time:[0,.006,-.003,.005],cycle:.045},
    pipe:{...t18.straight.pipe,length:3.26,turbo:3910,dull:5750},formants:[[123,2.4,1.55],[226,1.8,.57],[530,2,.74],[810,2.1,1],[1450,2,1.2]]}}
 };

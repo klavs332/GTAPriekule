@@ -5,7 +5,7 @@ import {idle} from './idle.js';
 import {festive,rainy,showers} from './season.js';
 import {breeze} from './wind.js';
 import {chiming} from './chime.js';
-import {EngineVoice,SimClock,voiced,piped} from './engine-sound.js';
+import {EngineVoice,SimClock,voiced,piped,blower} from './engine-sound.js';
 import {Nearby, glide, shotFrom} from './nearby.js';
 // All audio is synthesized locally. The long loops are made once, on a gesture.
 const rand = (low, high) => low + Math.random() * (high - low);
@@ -200,6 +200,7 @@ export class Sound {
     this.loud = 1;
     this.open = false;
     this.blown = false;
+    this.fan = false;
     this.cone = false;
     this.power = 1;
     this.voice = null;
@@ -335,8 +336,8 @@ export class Sound {
     const t = this.ctx.currentTime;
     const smooth = (param, value, tau = .055) => glide(param, value, t, tau);
     // The straight pipe, the supercharger and the open filter make voices of their own, when they are first heard.
-    const parts = [this.cam && 'sadale', this.open && 'straight', this.blown && 'kompresors', this.cone && 'konuss'].filter(p => p && specs[kind].sound[p]);
-    const voice = kind + parts.map(p => ({sadale: 'c', straight: '+', kompresors: 'k', konuss: 'i'})[p]).join('');
+    const parts = [this.cam && 'sadale', this.open && 'straight', this.blown && 'kompresors', this.fan && 'turbina', this.cone && 'konuss'].filter(p => p && specs[kind].sound[p]);
+    const voice = kind + parts.map(p => ({sadale: 'c', straight: '+', kompresors: 'k', turbina: 'b', konuss: 'i'})[p]).join('');
     if (voice !== this.voice || kind !== this.kind) {
       this.voices[voice] ||= new EngineVoice(this.ctx, this.diesel, parts.length ? voiced(specs[kind], ...parts) : specs[kind]);
       this.voices[voice].loud(this.loud);
@@ -688,11 +689,12 @@ export class Sound {
 
   /** The tune of the car in use: a bigger turbo and a keen remap whistle up to 4 dB louder,
    *  a hybrid turbo with Stage 2 up to 6 dB.
-   *  The straight pipe, the supercharger and the open air filter change the voice at the next update. `gain` is the
+   *  The straight pipe, the supercharger, a turbo on an engine born without one and the open air filter change the voice at the next update. `gain` is the
    *  added power as a share: remap, injectors and turbo make the engine pull louder. */
   tune(t, gain = 0) {
     this.open = piped(t);
     this.blown = !!t?.kompresors;
+    this.fan = blower(t);
     this.cone = !!t?.konuss;
     this.cam = !!t?.sadale;
     this.power = 1 + .6 * clamp(gain, .7);
