@@ -289,7 +289,7 @@ async function run(){
  // As many frames as a fast screen can show, up to 140, even if the picture gets less sharp. Or only 30, so that
  // a weak or hot computer has half the work. Only for computers.
  const screen=screenWatch(),rates=['parasti','140','30'];let rate=rates.includes(read('kadri'))?read('kadri'):rates[0],due=0;
- const steady=evenPace(poor,!touch,apple);let low=false,hertz=0,told=false,noted=0; // low: this computer now shows 30, told: the world knows how many the screen of this phone shows, noted: so does the counter of the long frames
+ const steady=evenPace(poor,!touch,apple);let low=0,hertz=0,told=false,noted=0; // low: how many even frames this computer now shows when 60 are too many, told: the world knows how many the screen of this phone shows, noted: so does the counter of the long frames
  /** The phone itself or its browser shows only 30, to spare the battery or because it is hot: fewer pixels change nothing, and the game would be ready in time for 60. */
  const spares=()=>world.capped&&perf.work<14;
  const measured=()=>screen.rate||Number(read('ekrans'))||0,screenNow=()=>apple?appleScreen(measured()):measured();
@@ -304,7 +304,7 @@ async function run(){
  }
  function frames(){
    hertz=screenNow();
-   if(touch)world.pace(steady.shows(hertz),steady.every);else world.aim(rate==='140'?screenNow():rate==='30'||low?CALM:0);
+   if(touch)world.pace(steady.shows(hertz),steady.every);else if(rate==='parasti'&&low)world.aim(low,steady.every);else world.aim(rate==='140'?screenNow():rate==='30'?CALM:0);
    $('fastState').textContent=rate==='parasti'?'Parasti':'Līdz '+rate;
  }
  frames();$('fastFrames').hidden=touch;
