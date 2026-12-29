@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.545',date:'29.12.2026.',title:'Policijas ugunis un Ultra+ ātruma svītras vairs neaptur attēlu',changes:[
+  ['Attēls vairs neapstājas, kad parādās policija',
+   'Kad pilsētā pirmo reizi ieslēdzas policijas ugunis, spēle turpina iet gludi',
+   'Ar Ultra+ attēls vairs nesastingst brīdī, kad spēle pati samazina asumu']
+ ]},
  {version:'0.544',date:'29.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
