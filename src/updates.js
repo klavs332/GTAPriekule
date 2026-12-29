@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.588',date:'30.12.2026.',title:'Burnout katrai piedziņai',changes:[
+  ['Burnout',
+   'Priekšpiedziņai un pilnpiedziņai: stāvot turi rokasbremzi un gāzi',
+   'Aizmugures piedziņai: stāvot turi bremzi un gāzi',
+   'Pagriez stūri, un auto griežas pa apli',
+   'Riepu dūmus redz arī citi spēlētāji']
+ ],tip:'atlaid bremzi, bet turi gāzi, un auto izšauj no dūmiem.'},
  {version:'0.587',date:'30.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
