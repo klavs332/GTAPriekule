@@ -19,9 +19,13 @@ export const gateAsphalt=[
 /** None of the dirt and grass at the edge of a street there. */
 export const noVerge=[betweenLanes,...gateAsphalt];
 
+// One box round all of it: most points anybody asks about are nowhere near.
+const all=paved.reduce((a,{box:b})=>[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])],[1e9,1e9,-1e9,-1e9]);
 /** Whether a point lies on the paving, or within `pad` metres of it. */
 export function pavedAt(x,z,pad=0){
- for(const {rings,box} of paved){
+ if(x<all[0]-pad||x>all[2]+pad||z<all[1]-pad||z>all[3]+pad)return false;
+ for(let n=0;n<paved.length;n++){
+  const {rings,box}=paved[n];
   if(x<box[0]-pad||x>box[2]+pad||z<box[1]-pad||z>box[3]+pad)continue;
   let inside=false;
   for(const ring of rings)for(let i=0,j=ring.length-1;i<ring.length;j=i++){

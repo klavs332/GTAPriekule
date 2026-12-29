@@ -28,9 +28,11 @@ function stoneField(S,span){
   const kind=random(),tone=(kind<.5?.44:kind<.72?.27:kind<.94?.66:.84)+(random()-.5)*.16;
   const flat=.62+random()*.38,tall=.42+.5*random(),tip=(random()-.5)*.34,R=Math.ceil(r);
   for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){
-   const u=(i*co+j*si)/r,v=(j*co-i*si)/(r*flat),d=Math.max(Math.hypot(u,v),(Math.abs(u)+Math.abs(v))*.79);
+   const u=(i*co+j*si)/r,v=(j*co-i*si)/(r*flat);if(u*u+v*v>1.000001)continue;
+   const q=((Math.floor(y)+j+S)%S)*S+(Math.floor(x)+i+S)%S;if(tall*(1+tip*u)<=height[q])continue; // even its flat top lies under another stone
+   const d=Math.max(Math.hypot(u,v),(Math.abs(u)+Math.abs(v))*.79);
    if(d>=1)continue;
-   const h=tall*Math.min(1,(1-d)*2.4)*(1+tip*u),q=((Math.floor(y)+j+S)%S)*S+(Math.floor(x)+i+S)%S;
+   const h=tall*Math.min(1,(1-d)*2.4)*(1+tip*u);
    if(h>height[q]){height[q]=h;shade[q]=tone*(.72+.28*Math.min(1,(1-d)*3))}
   }
  }
