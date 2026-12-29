@@ -81,15 +81,24 @@ export function parkedBody(type,far,part=''){
  /** Neighbouring soft patches meet with different points on a common edge. Average their normals there. */
  function soften(n){
   const at=(list,k)=>[list[3*k],list[3*k+1],list[3*k+2]],result=new Map();
+  // The room each edge takes and the room of all edges of a patch, a little wider than the reach below: most are nowhere near.
+  const AIR=.008,rooms=rims.map(edges=>{
+   const box=new Float64Array(edges.length*3),all=[1e9,1e9,1e9,-1e9,-1e9,-1e9];
+   for(let e=0;e<edges.length;e+=2)for(let c=0;c<3;c++){
+    const a=pos[3*edges[e]+c],b=pos[3*edges[e+1]+c],low=Math.min(a,b)-AIR,high=Math.max(a,b)+AIR;
+    box[e*3+c]=low;box[e*3+c+3]=high;all[c]=Math.min(all[c],low);all[c+3]=Math.max(all[c+3],high);
+   }
+   return {box,all};
+  });
   for(const mine of rims)for(const i of new Set(mine)){
    const [x,y,z]=at(pos,i),own=at(n,i),sum=[...own];
-   for(const other of rims){
-    if(other===mine)continue;
+   for(let r=0;r<rims.length;r++){
+    const other=rims[r],{box,all}=rooms[r];
+    if(other===mine||z<all[2]||z>all[5]||x<all[0]||x>all[3]||y<all[1]||y>all[4])continue;
     let best=5e-5,near=null;
-    for(let e=0;e<other.length;e+=2){
-     const a=other[e],b=other[e+1],az=pos[3*a+2],bz=pos[3*b+2];
-     if(Math.min(az,bz)>z+.008||Math.max(az,bz)<z-.008)continue;
-     const ax=pos[3*a],ay=pos[3*a+1],u=pos[3*b]-ax,v=pos[3*b+1]-ay,w=bz-az;
+    for(let e=0,o=0;e<other.length;e+=2,o+=6){
+     if(z<box[o+2]||z>box[o+5]||x<box[o]||x>box[o+3]||y<box[o+1]||y>box[o+4])continue;
+     const a=other[e],b=other[e+1],az=pos[3*a+2],bz=pos[3*b+2],ax=pos[3*a],ay=pos[3*a+1],u=pos[3*b]-ax,v=pos[3*b+1]-ay,w=bz-az;
      const t=T.MathUtils.clamp(((x-ax)*u+(y-ay)*v+(z-az)*w)/(u*u+v*v+w*w||1),0,1);
      const d=(ax+u*t-x)**2+(ay+v*t-y)**2+(az+w*t-z)**2;
      if(d<best){best=d;near=[a,b,t]}

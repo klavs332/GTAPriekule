@@ -185,7 +185,7 @@ test('Packed instrumentals work without a music folder and stream only the reque
   }finally{await s.stop()}
 });
 test('The loading screen covers are separate, cacheable images only on the split page',async()=>{
-  const picture='<picture><source srcset="data:image/webp;base64,QUJD"><img src="data:image/webp;base64,REU="></picture><img src="data:image/jpeg;base64,Rg==">';
+  const picture='<link rel="icon" href="data:image/png;base64,SUNP"><picture><source srcset="data:image/webp;base64,QUJD"><img src="data:image/webp;base64,REU="></picture><img src="data:image/jpeg;base64,Rg==">';
   const html=picture+'<script type="text/plain" class="dati" data-id="abcdefghij_-ABCDEF12" data-files="data/a.bin 1">YQ==</script><script>/*spele*/start()</script>';
   const file=path.join(dir,'covers.html');fs.writeFileSync(file,html);
   const s=createServer({game:file});await new Promise(r=>s.listen(0,'127.0.0.1',r));
@@ -201,6 +201,9 @@ test('The loading screen covers are separate, cacheable images only on the split
       assert.match(image.headers.get('cache-control'),/immutable/);
       assert.equal(await image.text(),['ABC','DE','F'][i]);
     }
+    const icon=/rel="icon" href="(\/icon\.png\?[\w-]{8})"/.exec(shell)[1],sent=await get(icon);
+    assert.equal(sent.headers.get('content-type'),'image/png');assert.equal(await sent.text(),'ICO');
+    assert.match(await (await get('/manifest.webmanifest')).text(),new RegExp(icon.replace('?','\\?')),'one address for both');
     assert.equal(await (await get('/','gzip')).text(),html);
   }finally{await s.stop()}
 });

@@ -29,8 +29,29 @@ export function packSky(texture){
   const r=from[k]>>15?0:from[k],g=from[k+1]>>15?0:from[k+1],b=from[k+2]>>15?0:from[k+2],e=Math.min(30,Math.max(r,g,b)>>10||1);
   data[i]=(e+1<<27|bits(b,e)<<18|bits(g,e)<<9|bits(r,e))>>>0;
  }
- texture.image={data,width,height};handOver(texture);texture.format=T.RGBFormat;texture.type=T.UnsignedInt5999Type;texture.needsUpdate=true;
+ return sharedExponent(texture,{data,width,height});
+}
+export function sharedExponent(texture,image){
+ texture.image=image;handOver(texture);texture.format=T.RGBFormat;texture.type=T.UnsignedInt5999Type;texture.needsUpdate=true;
  return texture;
+}
+/**
+ * The same from the bytes of the file, without the half floats in between: every pixel holds three bytes and one exponent for them.
+ * Null unless they lie there plainly, as unpackSky() leaves them. The file itself is run-length coded and needs HDRLoader.
+ */
+export function skyFrom(file){
+ const head=/^#\?RADIANCE\n[^]*?\n-Y (\d+) \+X (\d+)\n/.exec(String.fromCharCode(...file.subarray(0,512)));if(!head)return null;
+ const height=+head[1],width=+head[2],start=head[0].length;if(file.length!==start+4*width*height)return null;
+ const half=new Uint16Array(65536),known=new Uint8Array(256),data=new Uint32Array(width*height);
+ // As in HDRLoader and in packSky().
+ const learn=e=>{known[e]=1;const scale=2**(e-128)/255;for(let v=0;v<256;v++)half[e<<8|v]=T.DataUtils.toHalfFloat(Math.min(v*scale,65504))};
+ const bits=(h,e)=>{const p=h>>10,s=e+2-(p||1);return s>12?0:Math.min(511,(p?h&1023|1024:h)+(1<<s-1)>>s)};
+ for(let i=0,k=start;i<data.length;i++,k+=4){
+  const x=file[k+3];if(!known[x])learn(x);
+  const r=half[x<<8|file[k]],g=half[x<<8|file[k+1]],b=half[x<<8|file[k+2]],e=Math.min(30,Math.max(r,g,b)>>10||1);
+  data[i]=(e+1<<27|bits(b,e)<<18|bits(g,e)<<9|bits(r,e))>>>0;
+ }
+ return {data,width,height};
 }
 /** These never move as a whole: what falls over there bends its geometry. Spares hundreds of matrices in every frame. */
 export function standStill(scene){
@@ -52,8 +73,12 @@ export function packNormals(root){
 const STILL=/^src\/(?:buildings|landmarks|props|verges|flats|centre-blocks|shops|yards|liepajas-yards)\.js$/;
 /** Room for `count` corners in steps of four numbers. Apple's chips read nothing in between: there the browser makes a wider copy of its own and keeps both. */
 function wide(from,Type,write){
- const {itemSize,count,normalized}=from,array=new Type(count*4);
- for(let i=0;i<count;i++)for(let k=0;k<itemSize;k++)array[i*4+k]=write(from.array[i*itemSize+k]);
+ const {itemSize,count,normalized,array:own}=from,array=new Type(count*4);
+ // Neighbouring corners mostly have the same colour: millions of numbers, and only few of them differ from the last corner.
+ for(let k=0;k<itemSize;k++){
+  let last=NaN,is=0;
+  for(let i=k,to=k,end=count*itemSize;i<end;i+=itemSize,to+=4){const v=own[i];if(v!==last){last=v;is=write(v)}array[to]=is}
+ }
  const data=new T.InterleavedBuffer(array,4);
  return {data,attribute:new T.InterleavedBufferAttribute(data,itemSize,0,normalized)};
 }

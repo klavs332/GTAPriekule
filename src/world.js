@@ -16,8 +16,8 @@ import {airfieldYard} from './airfield-yard.js';
 import {ground,ready} from './ground.js';
 import {groundSheets} from './ground-painter.js';
 import {garageStudio} from './garage-studio.js';
-import {lights,skyTexture} from './light.js';
-import {packNormals,slimTown,packSky,standStill} from './memory.js';
+import {lights,skyReady,skyTexture} from './light.js';
+import {packNormals,slimTown,standStill} from './memory.js';
 import {hazeEnd,sight} from './haze.js';
 import {paging} from './paging.js';
 import {bladeView} from './in-view.js';
@@ -135,7 +135,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   let n=0;for(let i=0;i<awake.length;i++){const o=awake[i];if(o.visible){standing[n++]=o;o.updateMatrixWorld()}}
   standing.length=n;drawing=true;
  };
- if(!basicView){await ready();packSky(skyTexture())}
+ // The pictures of the ground and the sky may still be on their way. Nothing before the ground reads or draws them.
+ const pictures=basicView?null:Promise.all([ready(),skyReady()]);pictures?.catch(()=>{}); // a failure is reported where it is awaited
  const blind=basicView||!renderer.extensions.has('KHR_parallel_shader_compile'); // see fleet()
  // The hangar has lamps of its own, so a car needs its shaders twice. In Firefox errands() stopped the picture for each of them when he first stood still.
  const halls=blind&&!light&&!touch&&!xbox;
@@ -206,6 +207,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  await step(.51);
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
  if(light&&!basicView)scene.add(...samples());
+ if(pictures){await pictures;skyTexture()}
  const land=from('ground',ground(scene,basicView));
  if(!basicView){
   // One corner pixel of a canvas goes to the graphics card, so that what was drawn on it is carried out now, see step() in ground.js.
@@ -232,7 +234,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const checkpoint=gates(scene,car),debris=fragments(scene),accident=crashView(scene,{reducedMotion}),leap=leapView(),splash=splashes(scene);
  const tornitis=towerFall(scene,sites.find(m=>m.name==='Pils tornītis'));
  slimTown(scene);
- const pages=basicView?null:paging(scene,{late:()=>updates[0].anew(),turn});await pages?.save(()=>step(.67));
+ const pages=basicView?null:paging(scene,{late:()=>updates[0].anew(),turn});await step(.67);
  const radar=document.getElementById('mini');
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
  // On a strong computer the mirrors are as sharp as the screen shows them, and bright lamps and dark nights keep their shades.
@@ -1012,7 +1014,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const {programs}=renderer.info;
   while(!enough()){
    const done=programs.filter(p=>p.isReady()).length;if(done===programs.length)break;
-   await step(.35+.45*done/programs.length,true);
+   pages?.spare(8);await step(.35+.45*done/programs.length,true);
   }
   // Drivers finish a program on its first draw. Use the same small target and record of drawn programs as warm().
   if(enough())return;
@@ -1068,11 +1070,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   for(;;){
    if((touch||xbox)&&renderer.getContext().isContextLost())throw Error('WebGL context lost');
    const done=programs.filter(p=>p.isReady()).length;
-   await step(.78+.2*done/programs.length,true);
+   pages?.spare(12);await step(.78+.2*done/programs.length,true); // meanwhile the shapes of the town are put aside
    took.ready=done;took.all=programs.length;const now=performance.now();if(done>most){most=done;moved=now}
    // A phone that tells nothing new for long will not: the rest is built when it is drawn.
    if(done===programs.length||now-from>60000||(touch||xbox)&&now-moved>20000)break;
   }
+  while(pages?.spare(12))await step(.98);
   took.shaders=performance.now()-handing;const drawing=performance.now();
   // What three asks about each of them at first use, also for those that are not in sight yet.
   for(const [i,p] of [...programs].entries()){if(p.isReady())p.getUniforms();if(i%20===19)await step(.98)}

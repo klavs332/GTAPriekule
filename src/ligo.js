@@ -89,7 +89,7 @@ export function beside(p,i,side){
 }
 export function closeTo([x,z],path,r){
  for(let i=1;i<path.length;i++){
-  const [a,b]=path[i-1],[u,v]=path[i],dx=u-a,dz=v-b;
+  const p=path[i-1],q=path[i],a=p[0],b=p[1],dx=q[0]-a,dz=q[1]-b;
   const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)));
   if((x-a-dx*t)**2+(z-b-dz*t)**2<r*r)return true;
  }

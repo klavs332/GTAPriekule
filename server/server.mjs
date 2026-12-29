@@ -318,6 +318,7 @@ function frame(data,opcode=1){
   return Buffer.concat([head,body]);
 }
 
+const ICON=/rel="icon" href="data:image\/png;base64,([A-Za-z0-9+/=]+)"/;
 const assetId=bytes=>createHash('sha256').update(bytes).digest('base64url').slice(0,20);
 /** Takes the game page apart: a small page, the code and the data, see tools/build.mjs. Null when it is another kind of page.
  * A file is its bytes, or while the page is big, where they are in it: [from, to, 1 if as base64, 2 if also packed]. */
@@ -337,7 +338,9 @@ function pieces(page){
   const url='/d/'+assetId(page.subarray(game+8,to))+'.js';
   pieces.push(page.subarray(at,game),Buffer.from('<script>loadGame("'+url+'")'),page.subarray(to));
   // The offline page carries both covers. Online, <picture> fetches just the one that fits and keeps it across releases.
-  const shell=Buffer.concat(pieces).toString().replace(/data:image\/(webp|jpeg);base64,([A-Za-z0-9+/=]+)/g,(_,type,text)=>{
+  // The icon, too, would travel again with every new version. Its address follows the picture, as in the manifest.
+  const shell=Buffer.concat(pieces).toString().replace(ICON,(_,text)=>'rel="icon" href="/icon.png?'+assetId(Buffer.from(text,'base64')).slice(0,8)+'"')
+  .replace(/data:image\/(webp|jpeg);base64,([A-Za-z0-9+/=]+)/g,(_,type,text)=>{
     const image=Buffer.from(text,'base64'),path='/d/'+assetId(image)+'.'+type;
     files.set(path,image);
     return path;
@@ -457,7 +460,7 @@ function load(game,folder){
     if(file!==undefined)fs.closeSync(file);return null;
   };
   // The icon lives in the page, so there is no extra file to install.
-  const icon=page.toString('latin1',0,200000).match(/rel="icon" href="data:image\/png;base64,([A-Za-z0-9+/=]+)"/);
+  const icon=page.toString('latin1',0,200000).match(ICON);
   const br=apart?zlib.brotliCompressSync(apart.shell):packed('.br',zlib.brotliDecompressSync);
   let files=null;if(apart)files=shelf(apart.files,fd,folder);else fs.closeSync(fd);
   // Browsers that take Brotli get the small page and keep the rest. Others, and curl, get everything in one file.

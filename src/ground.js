@@ -17,7 +17,7 @@ import {parking} from './parking.js';
 import {island} from './roundabout.js';
 import {sample} from './shader-work.js';
 import {arms,asphaltDetail,junctionTexture,onJunction,aggregate,gateEdges,gateKerbs} from './circle-surface.js';
-import {kerbed,roadWear,paintWear,slimMarks} from './road-wear.js';
+import {kerbed,roadWear,paintWear} from './road-wear.js';
 import {streetStyle} from './neighbourhoods.js';
 import {paintBaznicas} from './baznicas.js';
 import {roadDetails} from './road-details.js';
@@ -69,12 +69,12 @@ const bucket=()=>({areas:[],streams:[],roads:[],buildings:[],trees:[],shrubs:[],
 const empty=bucket();
 function index(kind,items,bounds,padding){
  for(const item of items){
-   const [x,z,X,Z]=bounds(item);
-   for(let i=Math.floor((x-padding)/W);i<=Math.floor((X+padding)/W);i++)
-     for(let j=Math.floor((z-padding)/W);j<=Math.floor((Z+padding)/W);j++){
-       const id=key(i,j);
-       if(!paintCells.has(id))paintCells.set(id,bucket());
-       paintCells.get(id)[kind].push(item);
+   const [x,z,X,Z]=bounds(item),I=Math.floor((X+padding)/W),J=Math.floor((Z+padding)/W);
+   for(let i=Math.floor((x-padding)/W);i<=I;i++)
+     for(let j=Math.floor((z-padding)/W);j<=J;j++){
+       const id=key(i,j);let cell=paintCells.get(id);
+       if(!cell)paintCells.set(id,cell=bucket());
+       cell[kind].push(item);
      }
  }
 }
@@ -157,32 +157,36 @@ index('corners',corners,o=>o.box,1);
 index('roads',paintedRoads.filter(r=>winter||!r.track).sort((a,b)=>(a.top||0)-(b.top||0)||a.w-b.w),r=>r.box,12);
 index('roads',vecpils,r=>r.box,12);
 index('walks',walks,a=>a.box,1);
-const {marks,seams}=winter?{marks:[],seams:[]}:roadWear(paintedRoads);
-for(const list of [marks,seams])slimMarks(list);
-index('wear',marks,m=>aabb(m.p),1);
+const {marks,seams}=winter?{marks:[],seams:[]}:roadWear(paintedRoads,true);
+index('wear',marks,m=>m.box,1);
 index('fences',town.fences.map(standing).filter(p=>p.length).concat(town.streetYards.fences.map(([,p])=>p)),aabb,1);
 index('buildings',town.buildings,b=>b.box,5);
-index('trees',town.trees,([x,z])=>[x,z,x,z],18);
+index('trees',town.trees,({0:x,1:z})=>[x,z,x,z],18);
 index('shrubs',town.streetYards.shrubs,([x,z])=>[x,z,x,z],3);
 const grass={water:'#5a969e',forest:'#69853d',wood:'#77924a',park:'#96b958',grass:'#9abd59',residential:'#a4b86a',pitch:'#74a858',industrial:'#a2b266',parking:'#8c8a83',farmland:'#cdbc6a'};
 /** Ground materials by name, once `ready`. The earth walls of the Līgo track use them too. */
 export const groundMaps={};
 const uniforms=winter?ultra?{grit:{value:chippings()},clumps:{value:clumps()}}:{}:{grit:{value:ultra?chippings():aggregate()},clumps:{value:clumps()},stones:{value:gravelStones()}};
 const load=async url=>new T.TextureLoader().loadAsync(await asset(url));
+/** A picture whose pixels are unpacked on another thread. An <img> unpacks them on this one, when it is first drawn. */
+async function unpacked(url){
+ const {image}=await load(url);
+ try{const pixels=await createImageBitmap(image);image.removeAttribute('src');return pixels}catch{return image} // Safari before 15
+}
 async function aerial(){
  const parts=Object.entries({west,north,town:photo,east,south,bunka,purmsati});
  if(!touch||fine.own){
-  const pictures=await Promise.all(parts.map(([,url])=>load(url)));
+  const pictures=await Promise.all(parts.map(([,url])=>unpacked(url)));
   const sheet=photoSheet(fine.ultra?1:fine.pick(fine.poor?.3:.42,.6,.66));
-  parts.forEach(([name],i)=>sheet[name](pictures[i].image));
+  parts.forEach(([name],i)=>{sheet[name](pictures[i]);pictures[i].close?.()});
   const tex=new T.Texture(sheet.canvas);tex.needsUpdate=true;return tex;
  }
  // Only the broad colour of the land comes from the survey. Avoid keeping seven decoded photos at once.
  const sheet=photoSheet(fine.poor?.2:fine.hd?.32:.24);
  for(const [name,url] of parts){
-  const {image}=await load(url);
+  const image=await unpacked(url);
   sheet[name](image);
-  image.removeAttribute('src');
+  if(image.close)image.close();else image.removeAttribute('src');
  }
  return new T.CanvasTexture(sheet.canvas);
 }

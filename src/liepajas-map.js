@@ -101,6 +101,10 @@ const firm={asfalts:0,betons:0,grants:1,zeme:1,smiltis:2,zale:2};
 for(const a of list){a.box=boxOf(a.p);a.type=firm[a.kind]}
 export const yardAreas=list;
 const last=[...list].reverse(),reach=[-556,-1146,-250,-742];
+// Which of them come near each square of 8 metres, still from the top down.
+const CELL=8,wide=Math.floor((reach[2]-reach[0])/CELL)+1,squares=Array.from({length:wide*(Math.floor((reach[3]-reach[1])/CELL)+1)},()=>[]);
+{const cell=(v,k)=>Math.floor((Math.min(reach[k+2],Math.max(reach[k],v))-reach[k])/CELL);
+ for(const a of last)for(let j=cell(a.box[1],1);j<=cell(a.box[3],1);j++)for(let i=cell(a.box[0],0);i<=cell(a.box[2],0);i++)squares[j*wide+i].push(a)}
 function within(x,z,p){
  let yes=false;
  for(let i=0,j=p.length-1;i<p.length;j=i++){const b=p[i][1],v=p[j][1];if((b>z)!==(v>z)&&x<(p[j][0]-p[i][0])*(z-b)/(v-b)+p[i][0])yes=!yes}
@@ -109,7 +113,8 @@ function within(x,z,p){
 /** What lies here: an area of the list, or null on the lawn and outside these yards. */
 export function yardAt(x,z){
  if(x<reach[0]||x>reach[2]||z<reach[1]||z>reach[3])return null;
- for(const a of last){const [b,c,d,e]=a.box;if(x>=b&&x<=d&&z>=c&&z<=e&&within(x,z,a.p))return a}
+ const some=squares[Math.floor((z-reach[1])/CELL)*wide+Math.floor((x-reach[0])/CELL)];
+ for(let i=0;i<some.length;i++){const a=some[i],box=a.box;if(x>=box[0]&&x<=box[2]&&z>=box[1]&&z<=box[3]&&within(x,z,a.p))return a}
  return null;
 }
 /** Is anything but grass within `pad` metres? For trees and for what is put down later. */

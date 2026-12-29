@@ -38,7 +38,16 @@ export function yards(scene,town,excluded){
  };
  const cars=[0,1,2].map(t=>instances(scene,{name:'auto pagalmā '+t,near:homeCar(t,false),far:homeCar(t,true),least:homeCar(t,2),last:COARSE,material:homeFinish(),lod:pick(14,22,34,46),reach:pick(110,150,200),shadow:light?0:pick(14,22,34,46)}));
 
- const trees=near(64);for(const t of town.trees)trees.add(t,t,45,t);
+ // Each tree lies in one square only: there are more than a hundred thousand, and a few hundred houses ask.
+ const trees=new Map(),square=v=>Math.floor(v/64);
+ for(const t of town.trees){const k=square(t[0])*4096+square(t[1]),l=trees.get(k);if(l)l.push(t);else trees.set(k,[t])}
+ /** The trees up to 45 metres from the square of this place. */
+ function treesAt(x,z){
+  const found=[],i=square(x),j=square(z);
+  for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)for(const t of trees.get(a*4096+b)||[])
+   if(square(t[0]-45)<=i&&square(t[0]+45)>=i&&square(t[1]-45)<=j&&square(t[1]+45)>=j)found.push(t);
+  return found;
+ }
  const doors=near(16);for(const {doorPoint:p} of town.buildings)if(p)doors.add(p,p,12.1,p);
  // A thing `w` wide and `d` long, its front looking along (dx,dz).
  const corners=(x,z,dx,dz,w,d)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[x+dz*i*w/2+dx*j*d/2,z-dx*i*w/2+dz*j*d/2]);
@@ -124,12 +133,11 @@ export function yards(scene,town,excluded){
   if(wants>.8)continue;
   const first=rand()<.5?1:-1;let best=null;
   // Low boughs reach further than the trunk that `free` knows.
-  const trunks=trees.at(plan.b.x,plan.b.z).map(p=>[plan.U(p),(p[0]-plan.b.x)*dx+(p[1]-plan.b.z)*dz]);
+  const trunks=treesAt(plan.b.x,plan.b.z).map(p=>[plan.U(p),(p[0]-plan.b.x)*dx+(p[1]-plan.b.z)*dz]);
   const open=(u,from,to)=>!trunks.some(([a,b])=>Math.abs(a-u)<2.4&&b>from-1.5&&b<to+1);
-  const way=(u,from,to,half)=>{
-   for(let v=from;v<to;v+=1)if(blocked(...at(u,v),half))return false; // quicker than all of `free`
-   return freeLine(at(u,from),at(u,to),half,'walk path');
-  };
+  // Quicker than all of `free`, so it is asked before anything else.
+  const passable=(u,from,to,half)=>{for(let v=from;v<to;v+=1)if(blocked(...at(u,v),half))return false;return true};
+  const way=(u,from,to,half)=>freeLine(at(u,from),at(u,to),half,'walk path');
   const gate=plan.b.gate&&plan.U(plan.b.gate[1]),ways=[];
   // The gate in the fence decides, if it stands beside the house. Without a fence any side will do.
   if(gate!==undefined&&(gate>u1+1.6||gate<u0-1.6))ways.push(gate);
@@ -142,13 +150,13 @@ export function yards(scene,town,excluded){
    if(v<=-60||road.s?.r!==q.s.r&&road.s?.r.name!==q.s.r.name)continue;
    const start=v+HALF+.95,spot=Math.max(v0+2.4,start+2.4);
    if(spot-v>38||spot>v1+3)continue;
-   const clear=to=>open(u,start-1,to)&&room(...at(u,spot),dx,dz,...CAR,.2,.5)&&way(u,start,to-HALF,HALF);
+   const clear=to=>open(u,start-1,to)&&passable(u,start,to-HALF,HALF)&&room(...at(u,spot),dx,dz,...CAR,.2,.5)&&way(u,start,to-HALF,HALF);
    if(blocked(...at(u,v+.9),1.2)||!clear(spot+2.3))continue;
    best={u,edge:v,spot,to:spot+2.3,garage:null};
    if(wants<.42)for(const back of [v1-GARAGE[1]/2,v1+.6,v1+2.5,v1+4.5]){
     const g=Math.max(spot,back),face=g-GARAGE[1]/2;
     if(face-v>40||face-v<6.5)continue;
-    if(!room(...at(u,g),-dx,-dz,...GARAGE,.3,.4)||!way(u,start,face-HALF,HALF))continue;
+    if(!passable(u,start,face-HALF,HALF)||!room(...at(u,g),-dx,-dz,...GARAGE,.3,.4)||!way(u,start,face-HALF,HALF))continue;
     best={...best,garage:g,to:face};break;
    }
   }
@@ -164,9 +172,10 @@ export function yards(scene,town,excluded){
   }
   const [a,b]=[at(u,edge+.8),at(u,to-HALF)];claim(...a,HALF+.1,...b);
  }
+ const around=near(70);for(const b of homes)around.add([b.x,b.z],[b.x,b.z],70,b);
  for(const plan of plans){
   const {b,rand,dx,dz,at,box:[u0,u1,v0,v1]}=plan;
-  const others=homes.filter(o=>o!==b&&Math.abs(o.x-b.x)<70&&Math.abs(o.z-b.z)<70);
+  const others=around.at(b.x,b.z).filter(o=>o!==b&&Math.abs(o.x-b.x)<70&&Math.abs(o.z-b.z)<70);
   const mine=(x,z)=>{const d=Math.hypot(b.x-x,b.z-z)+1;return !others.some(o=>(o.x-x)**2+(o.z-z)**2<d*d)};
   /** Tries places behind the house and to its sides; `build` gets the first that is free. */
   function seek(w,d,build,{air=.35,drop=.35,tries=12,back=1.6,deep=13,aside=7}={}){
@@ -252,22 +261,29 @@ export function yards(scene,town,excluded){
  {const rand=dice(6071);for(const [x,z,dir] of yardCars){const dx=Math.sin(dir),dz=-Math.cos(dir);if(room(x,z,dx,dz,...CAR,-.05,.7,'hard path walk')){car(x,z,dx,dz,rand);counts.cars++}}}
  // Blocks of flats: cars beside the drive through the yard, and what stands on the lawn between them.
  const blocks=town.buildings.filter(b=>b.kind==='apartments'&&b.n!==1&&!designs.has(b.i)&&!isYardBlock(b.i));
+ // The straight pieces of all drives, measured once and not anew for every block.
+ const pieces=[];
+ for(const r of town.roads){
+  if(r.name||r.w<2.8||r.w>7||r.circle||r.k==='raceway'||r.k==='track')continue;
+  for(let i=1;i<r.p.length;i++){
+   const [a,c]=r.p[i-1],[u,v]=r.p[i],L=Math.hypot(u-a,v-c);
+   if(L>=7)pieces.push({r,a,c,L,dx:(u-a)/L,dz:(v-c)/L,x:(a+u)/2,z:(c+v)/2});
+  }
+ }
  for(const b of blocks){
   const rand=dice(b.i^90217);rand();
   let left=2+Math.floor(rand()*3);
-  for(const r of town.roads){
+  for(const {r,a,c,L,dx,dz,x:mx,z:mz} of pieces){
    if(!left)break;
-   if(r.name||r.w<2.8||r.w>7||r.circle||r.k==='raceway'||r.k==='track')continue;
-   for(let i=1;i<r.p.length&&left;i++){
-    const [a,c]=r.p[i-1],[u,v]=r.p[i],L=Math.hypot(u-a,v-c);if(L<7)continue;
-    const dx=(u-a)/L,dz=(v-c)/L;
-    for(let t=3+rand()*3;t<L-3&&left;t+=5.4+rand()*4){
-     const x=a+dx*t,z=c+dz*t;if(Math.hypot(x-b.x,z-b.z)>b.l/2+16)continue;
-     for(const s of [1,-1]){
-      const off=s*(r.w/2+1.95),X=x+dz*off,Z=z-dx*off;
-      if(rand()<.35||!room(X,Z,dx,dz,...CAR,.12,.45))continue;
-      patch(corners(X-dz*s*.35,Z+dx*s*.35,dx,dz,2.7,5.2),'#a39a8b','#8f8a63');car(X,Z,...rand()<.5?[dx,dz]:[-dx,-dz],rand);counts.cars++;left--;break;
-     }
+   // Far from the block nothing is placed, but the dice are thrown all the same.
+   const far=(mx-b.x)**2+(mz-b.z)**2>(L/2+b.l/2+16.01)**2;
+   for(let t=3+rand()*3;t<L-3&&left;t+=5.4+rand()*4){
+    if(far)continue;
+    const x=a+dx*t,z=c+dz*t;if(Math.hypot(x-b.x,z-b.z)>b.l/2+16)continue;
+    for(const s of [1,-1]){
+     const off=s*(r.w/2+1.95),X=x+dz*off,Z=z-dx*off;
+     if(rand()<.35||!room(X,Z,dx,dz,...CAR,.12,.45))continue;
+     patch(corners(X-dz*s*.35,Z+dx*s*.35,dx,dz,2.7,5.2),'#a39a8b','#8f8a63');car(X,Z,...rand()<.5?[dx,dz]:[-dx,-dz],rand);counts.cars++;left--;break;
     }
    }
   }

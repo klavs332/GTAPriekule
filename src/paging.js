@@ -43,6 +43,9 @@ export function paging(scene,{haze=()=>scene.fog.far,save=bytes=>new Blob(bytes)
  }
  for(const top of scene.children)add(top);
  for(let i=list.length;i--;)if(list[i].shared)list.splice(i,1);
+ // A phone forgets the colours of a shape once they are on the graphics card, see slimTown(): before the first of them goes all are saved.
+ if(spare)for(const p of list)for(const a of p.parts){const forget=a.onUploadCallback;a.onUploadCallback=function(){measure(p);keep(p);forget.call(this)}}
+ let saved=spare?0:list.length;
  // Every kind of number begins at a multiple of four.
  function keep(p){p.blob??=save(p.parts.flatMap(({array})=>{const odd=array.byteLength%4;return odd?[array,new Uint8Array(4-odd)]:[array]}))}
  function measure(p){p.lengths??=p.parts.map(a=>a.array.length);p.kinds??=p.parts.map(a=>a.array.constructor)}
@@ -85,9 +88,11 @@ export function paging(scene,{haze=()=>scene.fog.far,save=bytes=>new Blob(bytes)
   }
  }
  return {
-  /** A phone forgets the colours of a shape once they are drawn, see slimTown(): before that all of them are saved. `step` lets the page answer in between. */
-  async save(step=async()=>{}){
-   if(spare)for(const [i,p] of list.entries()){measure(p);keep(p);if(i%60===59)await step()}
+  /** On a phone all shapes are saved while the loading waits for the graphics card anyway. Goes on for about `ms` and tells whether some are left. */
+  spare(ms=Infinity){
+   const end=performance.now()+ms;
+   while(saved<list.length&&performance.now()<end){const p=list[saved++];measure(p);keep(p)}
+   return saved<list.length;
   },
   /** From now on what is far from here goes. */
   begin(x,z){on=true;X=x;Z=z;look(Infinity)},

@@ -140,24 +140,24 @@ export function streetLife(scene,town){
   return null;
  }
  const leafy=(x,z,r)=>tall.at(x,z).some(t=>span2(t[0],t[1],x,z)<r*r);
- const standing=[]; // no two lines side by side, where two roads run together
+ const standing=near(32); // no two lines side by side, where two roads run together
  const top=(n,style,o)=>{const [u,y]=model.lines[style][o];return [n.x+n.dz*u,H(n.x,n.z)+y,n.z-n.dx*u]};
  function line(p,half,side,style){
   const nodes=[],low=model.lines[style].length-1;let last=null,gaps=0;
   for(let d=12;;d+=38){
    if(!along(p,d-9))break;
    let best=null;
-   for(const shift of [0,-3,3,-6,6,-9,9,-13,13])for(const off of [1.6,2.3,3.1]){
+   for(const shift of [0,-3,3,-6,6,-9,9,-13,13]){let c;for(const off of [1.6,2.3,3.1]){
     const cost=Math.abs(shift)*.4+Math.abs(off-(last?.off??1.6))*2;
     if(best&&cost>=best.cost)continue;
-    const c=along(p,d+shift);if(!c)continue;
+    c??=along(p,d+shift);if(!c)break;
     const [x,z,dx,dz]=c,X=x+dz*side*(half+off),Z=z-dx*side*(half+off);
-    if(lamps.at(X,Z).some(o=>span2(o.x,o.z,X,Z)<49)||!free(X,Z,.3)||standing.some(n=>span2(n.x,n.z,X,Z)<24**2))continue;
+    if(lamps.at(X,Z).some(o=>span2(o.x,o.z,X,Z)<49)||standing.at(X,Z).some(n=>span2(n.x,n.z,X,Z)<24**2)||!free(X,Z,.3))continue; // `free` is the longest question
     const shy=leafy(X,Z,2.5),node={x:X,z:Z,dx,dz,off,shy,cost:shy?cost+4:cost,spans:[],down:false};
     node.linked=!!last&&span2(last.x,last.z,X,Z)<68**2&&hangs(top(last,style,low),top(node,style,low),.6);
     if(last&&!node.linked)node.cost+=30;
     if(!best||node.cost<best.cost)best=node;
-   }
+   }}
    if(best){if(last&&!best.linked)gaps++;nodes.push(best);last=best}else gaps++;
   }
   // A pole with no neighbour has nothing to carry.
@@ -182,7 +182,7 @@ export function streetLife(scene,town){
     claim(n.x,n.z,.35,...strut?[u,v]:[n.x,n.z]);
     const o=K[name]().put({x:n.x,z:n.z,yaw:strut&&s<0?yaw+Math.PI:yaw,solid:{kind:'lamp',radius:.15,height:8.3,...strut&&{x2:u,z2:v}}}).obstacle,pose=o.pose;
     o.pose=(...q)=>{pose(...q);cut(n,q[0]>0)};
-    n.style=style;standing.push(n);
+    n.style=style;standing.add([n.x,n.z],[n.x,n.z],24.1,n);
     if(before)for(const o of model.lines[style].keys()){
      const q=top(nodes[i-1],style,o),r=top(n,style,o);
      // Four bare wires of aluminium, or one thick black bundle.
@@ -366,7 +366,7 @@ export function streetLife(scene,town){
   if(board)wallSpot(b,'board',1.3,{long:.75,deep:.6,height:1.1,clear,within:9},spot);
  }
 
- for(const grid of [lamps,walls,tall,roads,homes])grid.clear();
+ for(const grid of [lamps,walls,tall,roads,homes,standing])grid.clear();
  const wired=seldom((x,z)=>{for(const area of cables)area.mesh.visible=span2(area.x,area.z,x,z)<(far+WIDE*.6)**2});
  return (x,z)=>{for(const k of kinds)k.update(x,z);wired(x,z)};
 }

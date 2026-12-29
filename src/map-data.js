@@ -1,16 +1,24 @@
-// Adjacent rows of the four-metre grid differ by very little. Store
-// the exact 16-bit difference so HTTP can compress the grid better.
-// Walk backwards while packing to keep the previous row intact.
-const row=1001*2;
-export function packGrid(bytes){
- const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
- for(let i=bytes.length-2;i>=row;i-=2)view.setUint16(i,view.getUint16(i,true)-view.getUint16(i-row,true),true);
- return bytes;
+// Neighbouring heights of a grid differ by very little. Store how far each 16-bit sample is from what its neighbours to
+// the west and to the north promise, small numbers of either sign first, and all low bytes before all high ones: that
+// compresses best. `width` is the number of samples in a row.
+export function packGrid(bytes,width){
+ const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),n=bytes.length>>1,out=new Uint8Array(2*n);
+ const at=i=>view.getUint16(2*i,true);
+ for(let i=0;i<n;i++){
+  const west=i%width>0,north=i>=width;
+  const d=(at(i)-(west?at(i-1):0)-(north?at(i-width):0)+(west&&north?at(i-width-1):0))<<16>>16,z=d<<1^d>>15;
+  out[i]=z;out[n+i]=z>>8;
+ }
+ return out;
 }
-export function unpackGrid(bytes){
- const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
- for(let i=row;i<bytes.length;i+=2)view.setUint16(i,view.getUint16(i,true)+view.getUint16(i-row,true),true);
- return bytes;
+export function unpackGrid(bytes,width){
+ const n=bytes.length>>1,out=new Uint8Array(2*n),grid=new Uint16Array(n),view=new DataView(out.buffer);
+ for(let i=0;i<n;i++){
+  const west=i%width>0,north=i>=width,z=bytes[i]|bytes[n+i]<<8;
+  grid[i]=(z>>>1^-(z&1))+(west?grid[i-1]:0)+(north?grid[i-width]:0)-(west&&north?grid[i-width-1]:0);
+  view.setUint16(2*i,grid[i],true);
+ }
+ return out;
 }
 
 // Reverse tools/sky-pack.mjs into the flat RGBE format read by HDRLoader.

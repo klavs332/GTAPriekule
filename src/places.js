@@ -92,8 +92,10 @@ export const inHall=(x,z)=>shops.some(s=>{if(sort(s)!=='garage'||Math.abs(x-s.x)
 /** World places of the lamps, for whoever lights the night: x, z and height above ground. */
 export const lampsOf=s=>lamps[sort(s)].map(([u,v,y])=>{const [x,z]=spot(s,u,v);return {x,z,y}});
 /** The lot that covers this point, widened by `pad` metres. */
-export const lotAt=(x,z,pad=0)=>shops.find(s=>{
- if((x-s.x)**2+(z-s.z)**2>(40+pad)**2)return false;
+export const lotAt=(x,z,pad=0)=>{
+ for(let i=0;i<shops.length;i++){const s=shops[i];if((x-s.x)**2+(z-s.z)**2<=(40+pad)**2&&onLot(s,x,z,pad))return s}
+};
+function onLot(s,x,z,pad){
  const [u,v]=local(s,x,z);
  if(s!==kings)return u> -lotLeft(s)-pad&&u<LOT+pad&&Math.abs(v)<LOT+pad;
  let inside=false;
@@ -106,6 +108,6 @@ export const lotAt=(x,z,pad=0)=>shops.find(s=>{
   }
  }
  return inside;
-});
+}
 /** The shop whose service zone contains the point, or undefined. */
 export const nearShop=(x,z)=>shops.find(s=>(x-s.x)**2+(z-s.z)**2<s.r*s.r);

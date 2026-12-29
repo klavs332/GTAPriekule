@@ -140,10 +140,12 @@ export function gravelStones(){
   const r=(.0055+.026*random()**5)*px,x=random()*S,y=random()*S,a=random()*Math.PI,co=Math.cos(a),si=Math.sin(a);
   const flat=.62+random()*.36,tall=(.35+.65*random())*Math.min(1,r/px/.02+.25),shade=40+random()*190,tip=(random()-.5)*.7,R=Math.ceil(r);
   for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){
-   const u=(i*co+j*si)/r,v=(j*co-i*si)/(r*flat),d=Math.max(Math.hypot(u,v),(Math.abs(u)+Math.abs(v))*.8);
+   const u=(i*co+j*si)/r,v=(j*co-i*si)/(r*flat);if(u*u+v*v>1.000001)continue;
+   const q=((y+j+S|0)%S)*S+(x+i+S|0)%S;if(tall*(1+tip*u)<=height[q])continue; // even its flat top lies under another stone
+   const d=Math.max(Math.hypot(u,v),(Math.abs(u)+Math.abs(v))*.8);
    if(d>=1)continue;
    // A broken stone: steep sides and a flat, tilted top.
-   const h=tall*Math.min(1,(1-d)*2.6)*(1+tip*u),q=((y+j+S|0)%S)*S+(x+i+S|0)%S;
+   const h=tall*Math.min(1,(1-d)*2.6)*(1+tip*u);
    if(h>height[q]){height[q]=h;data[q*4+3]=shade}
   }
  }
