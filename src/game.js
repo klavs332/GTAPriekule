@@ -58,7 +58,7 @@ import {meeting} from './together.js';
 import {RUST_STEPS} from './rust.js';
 import {chain,cruise} from './drift.js';
 import {careerMode} from './career-mode.js';
-import {levels,NORMAL} from './difficulty.js';
+import {levels,CHOICE,chosenLevel} from './difficulty.js';
 import {trialCourse} from './guide.js';
 import {bendNote} from './bend-note.js';
 import {placePanel,inbox} from './place-panel.js';
@@ -402,14 +402,14 @@ async function run(){
   if(onceADay('priekule-taupa-teikts'))notify('Telefons pats rāda tikai 30 kadrus sekundē. Izslēdz akumulatora taupīšanu (Low Power Mode) vai ļauj tam atdzist',9000);
  },5000)}
  // How strong the opponents of the career are, see difficulty.js. A race that is on keeps what it began with.
- let difficulty=Object.hasOwn(levels,read('grutiba'))?read('grutiba'):NORMAL;
+ let difficulty=chosenLevel(read(CHOICE));
  function showLevel(){
    for(const b of $('levels').children)b.setAttribute('aria-pressed',String(b.dataset.level===difficulty));
    $('levelSay').textContent=levels[difficulty].say;
  }
  for(const [id,{name}] of Object.entries(levels)){
    const b=document.createElement('button');b.dataset.level=id;b.textContent=name;$('levels').append(b);
-   b.onclick=()=>{difficulty=id;save('grutiba',id);showLevel();if(mode.racing)notify('Jaunā grūtība sāksies nākamajā sacīkstē',3600)};
+   b.onclick=()=>{difficulty=id;save(CHOICE,id);showLevel();if(mode.racing)notify('Jaunā grūtība sāksies nākamajā sacīkstē',3600)};
  }
  showLevel();
  const keys=new Set(),map=cartography(go,{drivers:()=>net.id?[{name:read('name'),x:car.x,z:car.z,me:true,badge:net.badge},...net.others()]:[],
