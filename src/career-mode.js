@@ -410,10 +410,19 @@ export function careerMode(host){
  let scene=null;
  const part={turbo:'uzlabota turbīna',sprauslas:'uzlabotas sprauslas'};
  const inside=c=>c.money?euro(c.money):c.part==='ecu'?'Gata čips +'+c.n+' % · '+nameOf(c.kind):part[c.part][0].toUpperCase()+part[c.part].slice(1)+' · '+nameOf(c.kind);
+ /**
+  * The car he has won is built a little at a time while he reads the results, and he gets the keys when it is finished: in one frame it held
+  * a computer up for half a second and a phone for more than one. True when it can be his at once.
+  */
+ function unwrapped(kind){
+  if(kind===car.kind)return true;
+  if(!available(kind,true))return false;
+  const built=world.ahead(kind);return world.finished(kind)&&built;
+ }
  function handOver(){
   const e=ladder.find(x=>x.id===s.prize),lot=lotOf(e),full=life.waiting.includes(e.wins);
   // A saved game may open directly on the prize presentation.
-  if(e.wins&&!full&&!available(e.wins,true))return;
+  if(e.wins&&!full&&!unwrapped(e.wins))return;
   if(e.wins&&!full)host.choose(e.wins);host.place({x:car.x,z:car.z,dir:car.dir});scene={e,open:null,lot,full};
   $('winRank').textContent=rank(e)===1?kingOf(e):(e.town||'Melnais saraksts')+' · '+rank(e)+'. vieta ir tava';
   $('winName').textContent=e.wins?nameOf(e.wins):lot?placeOf(lot).name:e.name+' ir pārspēts';$('winSay').textContent=(lot&&!e.wins?'Placis ir vaļā, tur var pirkt auto.':full?'Auto ir tavs, bet angārs pilns, pēc balvas nopērc vietu vai izvēlies, kuru auto pārdot.':e.wins?'Atslēgas tavas.':'Savu auto '+e.name+' neatdod, bet nauda jau ir tavā makā.')+(lot&&e.wins?' '+placeOf(lot).name+' arī ir vaļā.':'')+' Izvēlies vienu no divām balvām.';
@@ -516,7 +525,13 @@ export function careerMode(host){
  }
  /** Every frame, also behind an open panel. */
  function prepare(){
-  if(!order)return host.paused()?undefined:boxes.prepare();
+  if(!order){
+   if(!host.paused())return boxes.prepare();
+   const won=host.paused()==='results'&&s.prize&&ladder.find(e=>e.id===s.prize).wins;
+   // Nothing moves behind the results, so more than one piece fits into a frame.
+   if(won&&won!==car.kind&&!life.waiting.includes(won)&&available(won,true)){const end=performance.now()+10;do world.finished(won);while(!world.ahead(won)&&performance.now()<end)}
+   return;
+  }
   if(host.paused()!=='shop'){order=null;return world.ahead(null)}
   if(order.loading)return;
   if(!order.made){order.made=true;return world.ahead(order.kind)}
@@ -1264,7 +1279,7 @@ export function careerMode(host){
    }
    if(test)paintTest();
    world.rust(life.look(car.kind).rust);
-   if(host.told()&&s.prize&&!scene&&!race&&!test&&!patrol.chasing&&!host.waiting()&&!host.act(AFTER[s.prize]||[]))handOver();
+   if(host.told()&&s.prize&&!scene&&!race&&!test&&!patrol.chasing&&!host.waiting()&&!boxes.choosing&&!host.act(AFTER[s.prize]||[]))handOver();
    const busy=!host.told()||lent||race||scene||patrol.chasing||boxes.moving,box=busy?null:boxes.prompt();
    if(rotted&&!busy&&!test){rotted=false;notify(pick(talk.krasotava.back),5200)}
    if(!s.remonts)firstFault(dt,!busy&&!test&&!host.paused()&&!host.errand());
