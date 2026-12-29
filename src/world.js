@@ -43,7 +43,7 @@ import {basicRenderer,simpleTree} from './basic-renderer.js';
 import {gameContext,ownDepth} from './webgl.js';
 import {basic,level,light,medium,pick,poor,thrifty,rememberSlow,slowWatch,unevenWatch,touch,ultra,plus,hd,apple,crisp,clear,climb,part} from './device.js';
 const sharp=part('asums'),effected=!thrifty&&!part('efekti').own; // how fine the picture is, and whether it has contact shadows and glow
-import {haunt,peers} from './peers.js';
+import {fade,haunt,peers} from './peers.js';
 import {everyOutfit} from './outfits.js';
 import {beamHaze} from './beam-haze.js';
 import {lampGlass,nightDrive,setHour,sky} from './night.js';
@@ -305,7 +305,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   */
  let change=null;
  function setCar(kind){
-  accident.stop();tray.off();
+  accident.stop();tray.off();if(auto)fade(auto,false);
   let old=null;
   if(body){const from=auto,hurt=damage,plain=slim;old={group:body,drop(){scene.remove(from.group);plain?.far.dispose();hurt.dispose();from.dispose()}}}
   if(change){old.drop();old=change.old;change=null} // chosen again before the last one was ever seen
@@ -725,7 +725,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // The wheels keep the same clock as the tumble. Once airborne the Getz
   // stops throwing snow and casting a pair of upright beams on the road.
   const rolling=fall&&!fall.upright;
-  auto.update(fall?.elapsed??dt,rolling?Math.abs(speed):speed,steer,braking&&!rolling,inside&&!reel?.outside,car.spin,rolling?0:lampGlass(),car.engine?.rpm,car.spinRear);slimmer(inside||inspecting||!!reel||!!fall||services.boxes.filming||!basic&&(behind||Math.abs(orbit)>.6));
+  auto.update(fall?.elapsed??dt,rolling?Math.abs(speed):speed,steer,braking&&!rolling,inside&&!reel?.outside,car.spin,rolling?0:lampGlass(),car.engine?.rpm,car.spinRear);
+  const misty=fade(auto,!!car.spared&&!change&&!fall&&!reel&&!inside,prepare); // from the driver's place he sees his own cabin as ever
+  slimmer(misty||inside||inspecting||!!reel||!!fall||services.boxes.filming||!basic&&(behind||Math.abs(orbit)>.6));
   if(air||under)marks.reset();
   else if(!fall)marks.add(car,auto,type,dt);
   else if(fall.upright)marks.add({...car,slip:fall.slide*.24,phys:null},auto,type,dt); // four furrows in the gravel

@@ -106,9 +106,10 @@ export async function render(q){
   // ahead=12,3 puts an oncoming car there; behind the camera nothing changes. With police=1 it has its blue lights on.
   const others=(q.get('ahead')||'').split(';').filter(Boolean).map((a,i)=>{const [d,s,turn=0,braking=0]=a.split(',').map(Number),f=Math.sin(car.dir),g=-Math.cos(car.dir);return {id:i+1,name:'Viesis',kind:q.get('who')||(q.has('police')?'superb':i?'bmw':'golf'),x:car.x+f*d-g*s,z:car.z+g*d+f*s,dir:car.dir+turn*Math.PI/180,speed:0,steer:0,slip:0,neon:q.has('neon')?'#'+q.get('neon'):undefined,braking:!!braking,police:q.has('police')}});
   const task={i:q.has('errand')?stop:-1,cargo:q.has('cargo')?{left:n('cargo'),load:0,lean:0,push:0}:null,act:q.get('act')||'',mood:n('mood',0),shop:q.get('shop')||''};
+  if(q.has('spared')){car.spared={left:3,touch:false};for(const o of others)o.spared=true} // put back on the course: see-through
   const about=q.has('life')?passing(q,car.x,car.z,car.dir):null;
   for(let i=0;i<others.length;i++)world.draw(0,surface().type,0,0,0,others,task,[],course,field);
-  for(let i=0;i<40&&others.length;i++){await new Promise(ok=>setTimeout(ok,50));world.draw(0,surface().type,0,0,0,others,task,[],course,field)} // a car is shown once its shaders are there
+  for(let i=0;i<40&&(others.length||car.spared);i++){await new Promise(ok=>setTimeout(ok,50));world.draw(0,surface().type,0,0,0,others,task,[],course,field)} // a car is shown once its shaders are there
   world.draw(0,surface().type,0,0,0,others,task,[],course,field); // the lawns grow once the ground is painted
   if(q.has('act'))for(let i=0;i<60;i++)world.draw(.05,surface().type,0,0,0,others,task,[],course,field);
   // cap=9,0,40 puts the crown cap 9 m ahead, 0 m to the right, turned by 40 degrees. More after a semicolon.
