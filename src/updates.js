@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.561',date:'29.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.560',date:'29.12.2026.',title:'Krāsotavā diski tuvplānā un kamera ar pults labo sviru',changes:[
   ['Krāsotavā diskus redzi tuvplānā',
    'Cilnē “Diski” kamera nostājas tieši pret priekšējo disku un apstājas',
