@@ -265,6 +265,7 @@ function grow(kind,seed){
 // How dense the leaves are in each part of the crown, and how much light gets through them.
 const N=24,DIRS=[];
 for(const x of [-1,0,1])for(const y of [-1,0,1])for(const z of [-1,0,1])if([1,3].includes(x*x+y*y+z*z))DIRS.push(unit([x,y,z]));
+const SLOPES=[...new Set(DIRS.flat())],WAYS=DIRS.flat().map(v=>SLOPES.indexOf(v)); // -0 and 0 are one
 function light(cards,half,dense){
  const cells=new Float32Array(N*N*N),box=half*2.5,at=(x,y,z)=>{
   const i=Math.floor((x/box+.5)*N),j=Math.floor(y/1.08*N),k=Math.floor((z/box+.5)*N);
@@ -281,12 +282,19 @@ function light(cards,half,dense){
  const step=2/N,most=Math.ceil(1.3/step),solid=dense*step/((box/N)**2*1.08/N); // half of a card is sky, or most of it when the twigs are bare
  // Worked out where it is asked for, on the corners of the cells, and blended between them.
  const known=new Float32Array((N+1)**3*4).fill(-1),n=DIRS.length;
+ // Every ray from every corner goes through the same few rows of cells, so along each axis they are looked up once.
+ let strides=0;for(let s=.6;s<=most;s++)strides++;
+ const across=new Int8Array((N+1)*SLOPES.length*strides),upward=new Int8Array(across.length);
+ for(let i=0,o=0;i<=N;i++)for(const u of SLOPES)for(let s=.6;s<=most;s++,o++){
+  const a=Math.floor((((i/N-.5)*box+u*step*s)/box+.5)*N),b=Math.floor((i/N*1.08+u*step*s)/1.08*N);
+  across[o]=a<0||a>=N?-1:a;upward[o]=b<0||b>=N?-1:b;
+ }
  function node(i,j,k){
   const o=((k*(N+1)+j)*(N+1)+i)*4;if(known[o]>=0)return o;
-  const X=(i/N-.5)*box,Y=j/N*1.08,Z=(k/N-.5)*box;let mean=0,x=0,y=0,z=0;
-  for(const [u,v,w] of DIRS){
-   let sum=0;
-   for(let s=.6;s<=most;s++){const q=at(X+u*step*s,Y+v*step*s,Z+w*step*s);if(q<0||(sum+=soft[q])*solid>5)break}
+  const row=SLOPES.length*strides;let mean=0,x=0,y=0,z=0;
+  for(let d=0;d<n;d++){
+   const [u,v,w]=DIRS[d],a=i*row+WAYS[d*3]*strides,b=j*row+WAYS[d*3+1]*strides,c=k*row+WAYS[d*3+2]*strides;let sum=0;
+   for(let s=0;s<strides;s++){const e=across[a+s],f=upward[b+s],g=across[c+s];if(e<0||f<0||g<0||(sum+=soft[(g*N+f)*N+e])*solid>5)break}
    const through=Math.exp(-sum*solid);mean+=through;x+=through*u;y+=through*v;z+=through*w;
   }
   known[o]=mean/n;known[o+1]=3*x/n;known[o+2]=3*y/n;known[o+3]=3*z/n;return o;

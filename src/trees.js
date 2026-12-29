@@ -407,8 +407,10 @@ function plateMaterial(target){
 /** Woods are not mixed evenly: here stand spruces, there birches or pines, each some 100 metres wide. */
 function stand(x,z,height,sample){
  const wave=(size,shift)=>.5+.27*(Math.sin(x/size+shift)*Math.cos(z/size*1.13-shift*2)+Math.sin((x*.6-z*.8)/size*.71+shift*3)*.85);
- const wild=THREE.MathUtils.smoothstep(height,7,12),needles=.17+wild*.42*(wave(61,1.3)**2-.10),pines=THREE.MathUtils.smoothstep(wave(83,4.1),.45,.70)*wild,birches=.24+wild*.45*(wave(47,2.6)-.45);
- if(sample<needles)return sample/needles<pines*.85?7:6;
+ // Each wave only where it can decide anything: low trees stand mixed everywhere.
+ const wild=THREE.MathUtils.smoothstep(height,7,12),needles=wild?.17+wild*.42*(wave(61,1.3)**2-.10):.17;
+ if(sample<needles)return wild&&sample/needles<THREE.MathUtils.smoothstep(wave(83,4.1),.45,.70)*wild*.85?7:6;
+ const birches=wild?.24+wild*.45*(wave(47,2.6)-.45):.24;
  const rest=(sample-needles)/(1-needles);
  return rest<birches?4+Math.floor(rest/birches*1.999):Math.min(3,Math.floor((rest-birches)/(1-birches)*4));
 }
@@ -420,7 +422,7 @@ function grove(trees,trunks){
   const groupOf=type=>groups[type%groups.length];
   const kindOf=new Uint8Array(trees.length);
   const key = (i,j) => i * 1000 + j;
-  const matrix = new THREE.Matrix4(), scale = new THREE.Vector3();
+  const matrix = new THREE.Matrix4();
   // A tree only needs an editable matrix after an impact. Keep the original transforms and tints together instead of
   // a Matrix4 and Color per tree: the browser looks at every object each time it cleans up its memory, and there are 113 thousand trees.
   const packed=new Float32Array(trees.length*19),shade=new THREE.Color();
@@ -438,8 +440,8 @@ function grove(trees,trunks){
     dirty.add(tree);
   }
   let order=0;
-  for (const [index,treePoint] of trees.entries()) {
-    const [x,z,height]=treePoint, measured=treePoint.crown;
+  for (let index=0;index<trees.length;index++) {
+    const treePoint=trees[index],x=treePoint[0],z=treePoint[1],height=treePoint[2],measured=treePoint.crown;
     // Skip the eight random draws of each discarded LiDAR return.
     while(order<(treePoint.order??index)){for(let j=0;j<8;j++)random();order++}
     order++;
@@ -485,8 +487,10 @@ function grove(trees,trunks){
     kindOf[index]=type;
     const proportion=kinds[type].across;
     const width=diameter!=null?THREE.MathUtils.clamp(diameter/proportion,height*.44,height*1.6):fallback;
-    matrix.makeRotationY(random()*TAU).scale(scale.set(width,height,width*(.82+.31*random())));
-    matrix.setPosition(x,H(x,z)-.06,z);
+    const turn=random()*TAU,c=Math.cos(turn),s=Math.sin(turn),wide=width*(.82+.31*random()),at=index*19;
+    // Turned, scaled and put in its place. The other numbers of the matrix are zero.
+    packed[at]=c*width;packed[at+2]=-s*width;packed[at+5]=height;packed[at+8]=s*wide;packed[at+10]=c*wide;
+    packed[at+12]=x;packed[at+13]=H(x,z)-.06;packed[at+14]=z;packed[at+15]=1;
     const early=random()<.012&&type%8<6;
     const hue=random(),value=random(),silver=random(),tint=shade;
     // Every tree has a tone of its own: some are yellower, some deeper, some already turn in August.
@@ -494,12 +498,10 @@ function grove(trees,trunks){
     if(bare)tint.setRGB(red*deep*(1+.08*hue),green*deep,blue*deep*(1-.10*hue+.06*silver)); // always more red than green, by that the shaders know them
     else if(winter)tint.setRGB(red*.8,green*.8,blue*.9);
     else tint.setRGB(red*deep*(1+warm),green*deep*(1+warm*.10),blue*deep*(1+.35*silver-.55*warm));
-    const at=index*19;
     const tree={x,z,type,at,packed};
-    matrix.toArray(packed,at);tint.toArray(packed,at+16);
-    const {cells}=groupOf(type);
-    if(!cells.has(id))cells.set(id,[]);
-    cells.get(id).push(tree);
+    packed[at+16]=tint.r;packed[at+17]=tint.g;packed[at+18]=tint.b;
+    const {cells}=groupOf(type),cell=cells.get(id);
+    if(cell)cell.push(tree);else cells.set(id,[tree]);
     if(trunks){trunks[index].tree=tree;trunks[index].pose=pose}
   }
   return {groups,groupOf,cellSize,key,packed,dirty,matrix,kindOf};
