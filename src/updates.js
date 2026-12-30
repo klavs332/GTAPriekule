@@ -5,7 +5,7 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
- {version:'0.663',date:'31.12.2026.',title:'Sētas E46 šeiderus sākuma lapā gatavo arī tad',changes:[
+ {version:'0.663',date:'31.12.2026.',title:'Gludāk datorā ar vieglo grafiku',changes:[
   ['Gludāk datorā ar vieglo grafiku',
    'Braucot garām Baznīcas ielai 16, attēls vairs neapstājas, ja sākuma lapa ir paspējusi visu sagatavot']
  ]},
