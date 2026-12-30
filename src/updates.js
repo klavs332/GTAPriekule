@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.622',date:'30.12.2026.',title:'Eclipse GSX: riteņi arku vidū un loka spoileris',changes:[
+  ['Mitsubishi Eclipse GSX',
+   'Aizmugures riteņi tagad ir arku vidū, nevis pie pašas malas',
+   'Aizmugurē ir rūpnīcas loka spoileris virsbūves krāsā']
+ ],tip:'garāžā apskati Eclipse GSX no aizmugures.'},
  {version:'0.621',date:'30.12.2026.',title:'BMW E91 330d Touring, jauns salons E90 335d, Eduardam un Ērikam jauni auto',changes:[
   ['BMW E91 330d Touring',
    'Titāna sudraba universālis ar trīs litru sešcilindru dīzeli: 231 ZS, 500 Nm un 7,3 s līdz 100 km/h',
