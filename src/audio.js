@@ -451,7 +451,7 @@ export class Sound {
     for (const edge of edges) edge[0] = this.clock.at(edge[0]);
     // A tuned engine burns more than the factory's full load, and is heard to.
     const rpm=e.rpm;let charge=0;
-    if(this.cam&&this.kind==='c5'&&rpm<1500){
+    if(this.cam&&specs[this.kind]?.sound.sadale&&rpm<1500){
       const blend=Math.min(1,(1500-rpm)/480)*Math.max(0,1-this.held*2),phase=e.time*3.25+.035*Math.sin(e.time*7);
       const cycle=phase%1;
       charge=blend*Math.max(0,Math.cos((cycle-.12)*Math.PI*2))**3*.76;

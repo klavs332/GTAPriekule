@@ -70,7 +70,7 @@ Balva par uzvaru pār Veltu, rozā krāsā. Nopirkt to nevar. Volvo XC60, kas ag
 
 Civic pie Gata var nopirkt Stage 2 kopā ar trūkstošajām detaļām. Civic programma maksā 2150 €, hibrīdturbīna 1950 € un lielās sprauslas 1600 €. Jau uzliktās detaļas atkārtoti neapmaksā. Rūsu var salabot arī H.G. cilnē “Stāvoklis”. Ja rūsas ir mazāk par 1 %, minimālā maksa ir 6 €.
 
-Placī “Ziemeļu vārti” pēc uzvaras pār Gati var nopirkt Eclipse GSX (11 500 €), Impreza WRX STI GC8 (13 900 €) un Corvette Z06 C5 (25 900 €). C5 darbnīcā “H.G.” var uzlikt sporta sadaleni par 1800 €.
+Placī “Ziemeļu vārti” pēc uzvaras pār Gati var nopirkt Eclipse GSX (11 500 €), Impreza WRX STI GC8 (13 900 €) un Corvette Z06 C5 (25 900 €). C5 darbnīcā “H.G.” var uzlikt sporta sadaleni par 1800 €. BMW M5 E60 tur turbīnas vietā liek lielāku sadales vārpstu, arī par 1800 €.
 
 ## Privātais motorolleris
 

@@ -177,6 +177,8 @@ test('The straight pipe is a second voice of each car, heard only while it is fi
 test('The supercharger joins the V8 in both engine players and follows revs and throttle',()=>{
  const s=fresh(),car=kind=>({kind,speed:0,gas:0,engine:{events:[],time:1,rpm:900,gear:0,load:0,boost:0}}),on=()=>Object.keys(s.voices).filter(k=>s.voices[k].on),step=kind=>s.update(.016,car(kind),0,false,false),v8=specs.cls500;
  s.tune(null);step('cls500');assert.deepEqual(on(),['cls500']);
+ s.tune({sadale:true},.06);step('m5e60');assert.deepEqual(on(),['m5e60c']);assert.ok(s.voices.m5e60c.spec.sound.idleFuel<specs.m5e60.sound.idleFuel,'the bigger cam chops at idle');
+ s.tune({sadale:true,izputejs:true},.06);step('m5e60');assert.deepEqual(on(),['m5e60c+']);assert.equal(s.voices['m5e60c+'].spec.sound.idleFuel,specs.m5e60.sound.sadale.idleFuel,'through the open pipe as well');
  s.tune({kompresors:true},.38);step('cls500');assert.deepEqual(on(),['cls500k']);assert.ok(s.voices.cls500k.spec.sound.whine&&!v8.sound.whine);
  s.tune({kompresors:true,izputejs:true},.38);step('cls500');assert.deepEqual(on(),['cls500+k']);
  step('golf');assert.deepEqual(on(),['golf+'],'no compressor on a diesel');
