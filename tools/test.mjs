@@ -2720,8 +2720,8 @@ test('Race routes run on open paved road and have room for everyone',()=>{
     r.track.forEach(([x,z],i)=>{
       const q=closest(x,z);
       // Where a street ends in a wider one, the last point may already lie on the wide one. So may the first ones after a lane.
-      // The yard of the old station is asphalt, but no street.
-      assert.ok((q.d<1||q.d<q.s.r.w/2-3||r.gravel&&(q.d<q.s.r.w/2-2||surface({x,z}).type===0))&&(r.gravel||!q.s.r.dirt)&&!blocked(x,z,1.2),r.id+' point '+i);
+      // The yard of the old station is asphalt, but no street. The one of Alus skrējiens is crossed slantwise, for a few metres on its gravel.
+      assert.ok((q.d<1||q.d<q.s.r.w/2-3||r.gravel&&(q.d<q.s.r.w/2-2||surface({x,z}).type===0||r.id==='gatis2'&&surface({x,z}).type===1))&&(r.gravel||!q.s.r.dirt)&&!blocked(x,z,1.2),r.id+' point '+i);
       if(i)assert.ok(Math.hypot(x-r.track[i-1][0],z-r.track[i-1][1])<2.01);
     });
     assert.equal(r.gates.at(-1).i,r.last);

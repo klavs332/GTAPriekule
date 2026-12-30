@@ -39,10 +39,12 @@ function* pathBits(route){
  if(!paths.has(route)){
   const {x,z,cx,cz}=yield* lineBits(route),list=[],back=new Float64Array(route.last+1);
   // Where the opponents cut a corner with their inner wheels, see CUT in rivals.js, the arrows stay on the road: `back` metres off the line, coming and going gently.
+  // Between two tips of grass on either side, a few metres apart, the nearer one counts.
+  const near=new Float64Array(route.last+1).fill(99);
   if(route.lanes)for(let i=0;i<=route.last;i++){
    for(const s of [-1,1]){
     let d=0;while(d<.8&&[0,.33,.67].some(t=>surface({x:x[i]+(x[i+1]-x[i])*t+cx[i]*s*(HALF+.15-d),z:z[i]+(z[i+1]-z[i])*t+cz[i]*s*(HALF+.15-d)}).type===2))d+=.1;
-    if(d)for(let k=Math.max(0,i-8);k<=Math.min(route.last,i+8);k++){const by=-s*d*Math.min(1,(9-Math.abs(k-i))/7);if(Math.abs(by)>Math.abs(back[k]))back[k]=by}
+    if(d)for(let k=Math.max(0,i-8);k<=Math.min(route.last,i+8);k++){const far=Math.abs(k-i),by=-s*d*Math.min(1,(9-far)/7);if(by*back[k]<0?far<near[k]:Math.abs(by)>Math.abs(back[k]))back[k]=by;near[k]=Math.min(near[k],far)}
    }
    if(i%64===63)yield;
   }

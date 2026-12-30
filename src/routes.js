@@ -69,7 +69,7 @@ export const plans=[
  {id:'eriks2',name:'Plati un šauri',about:'Raiņa, Parka, Galvenā, Liepājas un Paplakas iela',gravel:true,via:[[-120.4,-700.46],[608.82,-563.66],[-275.51,-915.58],[-394.81,-674.69],[36.41,-626.16]],skip:64,length:2582,gates:[184,368,554,660,738,922,1106,1292,1476,1656,1770,1844,1926,2028,2102,2196,2230,2398,2468],laps:3},
  {id:'klavs2',name:'No Smilšu līdz Kalēju ielai',about:'Smilšu, Bērzu, Dārza, Brīvības, Ganību, Tirgus, Tirgoņu un Kalēju iela',gravel:true,via:[[1428.2,158.94],[2010.89,-1209.01],[722.31,-1140.12],[-179.59,-1173.07]],skip:24,length:4632,gates:[178,270,300,356,534,680,736,890,1010,1068,1248,1426,1604,1740,1806,1960,2064,2138,2316,2494,2672,2770,2850,3028,3206,3384,3564,3742,3920,4098,4276,4454]},
  {id:'klavs3',name:'Judu sprints',about:'Lauku ceļi uz ziemeļrietumiem no Paplakas, gandrīz viss pa granti',gravel:true,via:[[-2685.01,-1096.19],[-2748.8,-2152.18],[-1083.59,-1831.78],[-1249.37,-1770.62]],skip:8,length:4272,gates:[178,356,534,702,890,1068,1246,1424,1602,1780,1958,2136,2314,2492,2582,2670,2848,3026,3204,3382,3560,3738,3916,4022,4094,4152,4220]},
- {id:'gatis2',name:'Alus skrējiens',about:'Dzirnavu, Vaiņodes, Aizputes, Baznīcas, Raiņa, Galvenā un Liepājas iela',lanes:true,via:[[374.81,46.12],[29.49,131.66],[-212.36,-296.48],[417.53,-440.69],[136.86,-740.06],[-455.62,-898.75],[-475.62,-881.27]],skip:32,length:3358,gates:[176,354,438,508,574,706,884,1060,1234,1414,1590,1768,1952,2010,2120,2298,2384,2422,2474,2652,2828,3004,3182,3252,3316],tyres:[[[-19.2,144.4],[-14.6,139],[-13,137.8]],[[33.1,147.5],[36.5,155.5]]]},
+ {id:'gatis2',name:'Alus skrējiens',about:'Dzirnavu, Vaiņodes, Aizputes, Baznīcas, Raiņa, Galvenā un Liepājas iela',lanes:true,via:[[374.81,46.12],[9.3,126],[-212.36,-296.48],[417.53,-440.69],[136.86,-740.06],[-455.62,-898.75],[-475.62,-881.27]],skip:32,length:3344,gates:[176,354,438,504,560,692,870,1046,1220,1400,1576,1754,1938,1996,2106,2284,2370,2408,2460,2638,2814,2990,3168,3238,3302],tyres:[[[-19.2,144.4],[-14.6,139],[-13,137.8]],[[33.1,147.5],[36.5,155.5]]]},
  {id:'gatis3',name:'No Vaiņodes šosejas līdz centram',about:'P135 taisne, aplis un cauri visam centram',via:[[1428,159],[508,195],[-288,74],[-257,-87],[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779]]},
  {id:'barons2',name:'Vaiņodes šoseja',about:'402 metri prom no pilsētas',via:[[1647,180],[2500,278]],length:402},
  {id:'ralfs2',name:'Lidlauka ceļš',about:'402 metri lidlauka virzienā',via:[[6098,1211],[7469,1053]],skip:40,length:402},
@@ -310,6 +310,9 @@ const vecpilsOf=(laps,id)=>{
 };
 export const vecpilsRoute=vecpilsOf(3,'vecpils');
 let rough=null,narrow=null;
+/** Slantwise over the yard south of Vaiņodes iela [x,z,width]: from the street and back onto it past the tips of the grass,
+ * where the lane on the map turns at right angles. Its ends lie on the street. */
+const yardWay=[[70,158.14,9.4],[63.5,156.6,7.6],[60,155.9,7.6],[56.5,155,7.6],[52.7,154,7.6],[49,152.6,7.1],[45.5,150.6,4.3],[42.8,148,4],[41.3,144.5,5.5],[40.4,140.7,4],[38.3,137.2,4],[35.3,134.2,6.6],[32.1,132.2,7.6],[28.4,130.6,7.6],[24.7,129.5,7.1],[20.8,128.6,6.6],[17,127.7,7.1],[13.1,126.9,7.6],[9.3,126,7.6],[5.5,125.3,7.6],[1.7,124.6,7.6],[-2.5,124,7.6],[-6.7,123.4,7.1],[-10.8,123.5,5.6],[-14.3,124.3,4],[-17.9,126.8,4],[-19.6,130.4,4],[-22.9,131.1,4],[-27.1,130.5,4],[-31.1,132.2,6.7],[-35.1,133.7,4],[-46.84,135.13,9.4]];
 /** The lanes of Priekule that a race may take when its points ask for it: {p,w,dirt}, where a car gets through, the yard of
  * the old station and the way under the arch of Zviedru vārti among them. `on` are the bits of street that join the yard to Raiņa iela. The planner has them too. */
 export function raceLanes(){
@@ -322,6 +325,8 @@ export function raceLanes(){
   const q=closest(...p[1],true,r=>r.name==='Raiņa iela'),out=[q.x,q.z];
   list.push({p:[p[1],out],w,dirt:false},...[q.s.a,q.s.b].map(e=>({p:[out,e],w:q.s.r.w,dirt:false,on:true})));
  }
+ for(let i=1;i<yardWay.length;i++){const [a,b]=[yardWay[i-1],yardWay[i]];list.push({p:[a.slice(0,2),b.slice(0,2)],w:Math.min(a[2],b[2]),dirt:false})}
+ for(const e of [yardWay[0],yardWay.at(-1)]){const p=e.slice(0,2),q=closest(...p,true,r=>r.name==='Vaiņodes iela');for(const n of [q.s.a,q.s.b])if(n[0]!==p[0]||n[1]!==p[1])list.push({p:[p,n],w:q.s.r.w,dirt:false,on:true})}
  return list.concat(gateWay,{p:[yardGate,yardLanes[0].p[0]],w:yardLanes[0].w,dirt:false});
 }
 /** The route of a plan. On one with `gravel`, `rough` tells for every point of the track whether gravel lies there, see limits() in rivals.js.
