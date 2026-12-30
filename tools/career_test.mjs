@@ -7,9 +7,9 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
  export * from './career.js';export * from './tuning.js';export * from './dyno.js';export {move,aids} from './dynamics.js';
- export {specs} from './specs.js';export {standing} from './lots.js';export {rivals,brings,rivalSpec,dragSpec,driverOf} from './rivals.js';export {levels,levelOf,NORMAL} from './difficulty.js';export {score} from './drift.js';export {nextStep,waysTo} from './car-guide.js';export {balance} from './balance.js';export {liveries} from './livery.js';export {race} from './rivals.js';export {routes} from './routes.js';export {bays} from './places.js';export {paintOf} from './paints.js';export {gatis,bosses,shops,suits} from './dialogue.js'`},
+ export {specs} from './specs.js';export {standing} from './lots.js';export {bosses as drivers,rivals,brings,rivalSpec,dragSpec,driverOf} from './rivals.js';export {levels,levelOf,NORMAL} from './difficulty.js';export {score} from './drift.js';export {nextStep,waysTo} from './car-guide.js';export {balance} from './balance.js';export {liveries} from './livery.js';export {race} from './rivals.js';export {routes} from './routes.js';export {bays} from './places.js';export {paintOf} from './paints.js';export {gatis,bosses,shops,suits} from './dialogue.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {STARTERS,TOLD,TRIAL,racesOf,standing,typeName,byPoints,rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,aids,specs,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,kingOf,shownTo,routes,keeper,carsIn,stage2,missing,covered,program,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance,liveries,race,ROOM,bays,paintOf}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {STARTERS,TOLD,TRIAL,racesOf,standing,typeName,byPoints,rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,aids,specs,drivers,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,kingOf,shownTo,routes,keeper,carsIn,stage2,missing,covered,program,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance,liveries,race,ROOM,bays,paintOf}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const eights=['cls500','e39'];
 const {bmw,golf}=specs,keys={forward:true,back:false,left:false,right:false,hand:false};
 const sprint=(spec,to=100,dt=.01)=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let t=0;while(c.speed*3.6<to&&t<60){move(c,dt,keys,0,0,spec);t+=dt}return t};
@@ -649,6 +649,12 @@ test('Rear-wheel drive off the asphalt gets away sooner, and with the key held i
   if(name==='asphalt'||name==='ice')assert.deepEqual(is,was,id+' '+name);
   else assert.ok(is.time<was.time-.3&&Math.abs(is.wide-was.wide)<5&&is.fast>was.fast-1,id+' '+name);
  }
+});
+test('The bosses with driven rear wheels, and no other opponent, have the tyres of the player off the asphalt',()=>{
+ const same=Object.keys(drivers).filter(id=>rivalSpec(id,'bmw',false).digs);
+ assert.deepEqual(same.sort(),['barons','eduards','eriks','klavs','ralfs','skaidrite','tomass']);
+ const time=(id,type,snow,digs)=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0},spec={...rivalSpec(id,'bmw',!!snow),digs};let t=0;while(c.speed*3.6<60&&t<30){move(c,.01,{...keys,racing:true},type,0,spec,snow);t+=.01}return t};
+ for(const id of same){assert.ok(time(id,1,false,true)<time(id,1,false,false)-.3,id);assert.ok(time(id,0,true,true)<time(id,0,true,false)-.2,id+' in snow');assert.equal(time(id,0,false,true),time(id,0,false,false),id+' on asphalt')}
 });
 test('With all four wheels sliding on clay and gravel the car runs less wide with every drive, no slower and with the tail as far out; asphalt, grass and ice are left alone',t=>{
  const {PLOUGH}=aids,own={...PLOUGH};

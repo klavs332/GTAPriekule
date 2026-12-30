@@ -252,7 +252,7 @@ for(const id in bosses)bosses[id].id=id;
 /** The car of a boss with his own parts in it, on the tyres for this race. */
 function fitted(b,name,drag,grip=1,snow=winter,power=1){
  const {torque:own=1,load=0,...parts}=b.tune,{riepas,radzes}=shod(drag,snow),rubber=radzes?tyres.radzes.snow:tyres[riepas]?.dry,torque=own*power,car=tuned(bases[b.kind],parts),kg=car.mass.kg+load;
- return tune(car,name,{mass:{...car.mass,kg,yaw:car.mass.yaw*kg/car.mass.kg},torque,boost:Math.max(1,torque),grip:grip*(rubber?.[0]??1)});
+ return tune(car,name,{mass:{...car.mass,kg,yaw:car.mass.yaw*kg/car.mass.kg},torque,boost:Math.max(1,torque),grip:grip*(rubber?.[0]??1),digs:driven(car)==='rear'});
 }
 /** The same for a stranger from lineup(): all of it is in his `tune`. */
 const lent=(b,name,grip,power)=>tune(fit(b.kind,b.tune),name,{torque:power,boost:Math.max(1,power),grip});
