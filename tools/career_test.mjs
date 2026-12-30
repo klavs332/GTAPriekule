@@ -636,7 +636,7 @@ test('Four-wheel drive sideways on clay and gravel on full throttle is drawn to 
    return {inside,most,kmh:c.speed*3.6}};
   const is=go();let was;try{Object.assign(DIG,{front:0,rear:0,push:0});was=go()}finally{Object.assign(DIG,own)}
   t.diagnostic(id+' ground '+type+': '+[was,is].map(x=>x.inside.toFixed(1)+' m, '+x.most.toFixed(0)+' degrees, '+x.kmh.toFixed(0)+' km/h').join(' -> '));
-  assert.ok(is.inside>was.inside+.8&&is.kmh>was.kmh+4&&is.most<was.most-4&&is.most>20,id+' ground '+type);
+  assert.ok(is.inside>was.inside+2&&is.kmh>was.kmh+2&&is.most<was.most-2&&is.most>25,id+' ground '+type);
  }
 });
 for(const own of ['s4','tt'])test('Quattro on the '+own+': steering in on the throttle throws the tail out soon and far, a tap does not, and it straightens again',t=>{

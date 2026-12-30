@@ -122,9 +122,10 @@ const HOLD={angle:.6,from:.25,rise:.25,stay:.8,away:1,turn:1.6,feel:.6,sings:.9,
 const CATCH={feel:.3,from:[.8,.2],ring:7,steer:.8,most:.3,over:.3,least:.25,runs:[.2,.8]};
 // Four-wheel drive sideways on gravel or packed clay with the foot down: the spinning tyres dig in and the car goes more where its nose points
 // instead of running wide. From `from` radians of slide, fully `over` later, the front and the rear tyres hold `front` and `rear` more and
-// push `push` more along the car. The rear more than the front, so the tail comes out less far. Only for the player: his opponents and E.Z are
-// tuned without it. Not on the grass, where it would pay to leave the track.
-const DIG={from:.25,over:.15,front:.14,rear:.22,push:.35};
+// push `push` more along the car. The front more than the rear, or with the
+// key held the tail would not come out and the revs would drop. Only for the player: his opponents and E.Z are tuned without it.
+// Not on the grass, where it would pay to leave the track.
+const DIG={from:.3,over:.15,front:.46,rear:.305,push:.29};
 /** What the driver does for the player in every car, for fizika.js like `grounds`. */
 export const aids={SLIDE,PART,FEATHER,FLIP,RING,HOLD,CATCH,VERGE,DIG};
 // Four-wheel drive on keys or a gamepad, hard round with the key held and the foot down. From `means[0]` seconds, fully `means[1]` later and once
