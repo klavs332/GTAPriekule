@@ -190,7 +190,14 @@ export function yardE46(scene,prepare=()=>()=>true){
   if(there||Math.hypot(middle.x-x,middle.z-z)>=NEAR+AHEAD)return;
   advance(Infinity);if(built)enter();
  };
- /** Builds them before anybody is near, some milliseconds at each step. Returns the group, so that its shaders can be made as well. */
- update.early=function*(){while(!built){if(!advance(8))return new T.Group();yield}return yard};
+ /**
+  * Builds them before anybody is near, some milliseconds at each step, `true` while the server still sends their models: on the start page
+  * nobody else has asked for these yet. Returns the group, so that its shaders can be made as well, or nothing if they do not come.
+  */
+ update.early=function*(){
+  const from=performance.now();
+  while(!built)if(advance(8))yield;else if(failed||performance.now()-from>10000)return null;else yield true;
+  return yard;
+ };
  return update;
 }
