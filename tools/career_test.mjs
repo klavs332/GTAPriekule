@@ -650,6 +650,18 @@ test('Rear-wheel drive off the asphalt gets away sooner, and with the key held i
   else assert.ok(is.time<was.time-.3&&Math.abs(is.wide-was.wide)<5&&is.fast>was.fast-1,id+' '+name);
  }
 });
+test('With all four wheels sliding on clay and gravel the car runs less wide with every drive, no slower and with the tail as far out; asphalt, grass and ice are left alone',t=>{
+ const {PLOUGH}=aids,own={...PLOUGH};
+ for(const [name,type,snow] of [['clay',4],['gravel',1],['asphalt',0],['grass',2],['ice',3,true]])for(const id of ['golf','civic','bmw','e90','s4','gc8']){
+  // Too fast into the bend with the key held: with driven front wheels he lifts, else the foot stays down. `bent`: how far the way of the car has turned, in degrees.
+  const go=()=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};while(c.speed*3.6<70)move(c,.01,keys,type===2?0:type,0,specs[id],snow);
+   const from=c.dir+c.slip;let wide=0;for(let i=0;i<150;i++){c.dir+=move(c,.01,{...keys,right:true,forward:specs[id].drive!=='front'||!!specs[id].coupling},type,0,specs[id],snow);wide=Math.max(wide,Math.abs(c.slip)*57.3)}
+   return {bent:(c.dir+c.slip-from)*57.3,wide,kmh:c.speed*3.6}};
+  const is=go();let was;try{Object.assign(PLOUGH,{front:0,rear:0,awd:0});was=go()}finally{Object.assign(PLOUGH,own)}
+  const what=id+' '+name+': '+[was,is].map(x=>x.bent.toFixed(0)+' degrees round, '+x.wide.toFixed(0)+' sideways, '+x.kmh.toFixed(0)+' km/h').join(' -> ');t.diagnostic(what);
+  if(name==='clay'||name==='gravel')assert.ok(is.bent>was.bent*1.05&&is.kmh>was.kmh-1&&Math.abs(is.wide-was.wide)<6,what);else assert.deepEqual(is,was,what);
+ }
+});
 test('Sideways with the wheel hard over and the foot down the revs climb to the top on every ground, with keys and a real wheel, and the slide stays as it was',t=>{
  for(const [type,snow] of [[0,false],[1,false],[0,true]])for(const id of ['bmw','e36','m4','c5','zigulis','s4','tt'])for(const own of [false,true]){
   const go=()=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0},cut=specs[id].engine.limiter.cut;while(c.speed*3.6<25)move(c,.01,keys,type,0,specs[id],snow);
