@@ -16,7 +16,7 @@ import {winter} from './season.js';
 import {tree,gears,LIGHTS} from './drag.js';
 import {gapAt,scrape} from './drift-tracks.js';
 import {TYRES,RUBBER} from './cushion.js';
-import {world,setWorld,massOf,overlap,trade} from './contact.js';
+import {world,setWorld,massOf,overlap,trade,spare,sparing} from './contact.js';
 import {report} from './impacts.js';
 import {levelOf} from './difficulty.js';
 import {field,fit,raised,rubber,twins} from './field.js';
@@ -24,6 +24,7 @@ import {racers} from './street-racers.js';
 import {SKILL} from './rival-skill.js';
 import {rally} from './rally.js';
 import {racecraft,styleOf,tow,FIGHT} from './racecraft.js';
+import {watcher,spotFor} from './rescue.js';
 const G=9.81,STEP=2,TICK=.01;
 const APRON=5,SHARP=90,SIDE=1,ROUNDS=200,SPARE=.4,LOOSE=.35,SLIDES=1.5; // SIDE: metres from the middle of a car to the edge of the asphalt he leaves himself, SPARE that much more on the way in and out of a bend, LOOSE the same on gravel, SLIDES at most on gravel in the middle of a road race, where he also leaves it beside another car: a quarter of the free width, or a narrow lane would leave him nothing
 /** On a course through the narrow lanes, metres that he puts his inner wheels over the edge of the road in a bend, as a person does. With .7 the cars with four driven wheels end on the grass after a tight one. */
@@ -558,7 +559,8 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
  const pick=i=>push>0?v[i]+(best[i]-v[i])*push:v[i];
  const heavy=heavyOf(car.spec);
  const input={forward:false,back:false,left:0,right:0,hand:false,racing:true,firm:!route.loose&&lane===null},bold=driver.bold||0,easy=!route.loose&&lane===null,track=route.loose&&lane===null,ROAD=easy?SKILL[snow?'snow':'dry'][driven(spec)]:track?TRACK[snow?'snow':'dry'][driven(spec)]:PLAIN[snow?'snow':'dry']; // `racing`: no doughnuts, `firm`: the ABS of the player, see dynamics.js
- let i=at,bias=null,fresh=true,stuck=0,reverse=0,tries=0,calm=0,phase=random()*9,gas=true,turn=0;
+ let i=at,bias=null,fresh=true,stuck=0,reverse=0,phase=random()*9,gas=true,turn=0;
+ const trouble=watcher(route,line,at);
  // With a `style` he fights for his place.
  const sideways=driver.rally&&track&&spec.coupling?rally(car,line,snow):null;
   const craft=style&&bold&&lane===null?racecraft({line,limit:pick,driver,style,snow,random,standing}):null;
@@ -583,6 +585,16 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
   /** `pace` multiplies his corner speed; `near` lists cars he must not drive into, the player first. */
   step(dt,pace,near,go){
    const K=easy&&!snow&&route.rough?.[i]&&driven(spec)==='front'?TRACK.dry.front:ROAD; // on a stretch of gravel as on a clay track: four driven wheels gained nothing by it
+   sparing(car,dt);
+   if(go&&trouble.step(dt,car,i,snow)){
+    // What the player does with R: he stands on the course again, and for a while nobody hits him.
+    const spot=spotFor(route,line,i,near,{again:trouble.again,lane,snow});
+    if(spot){
+     const {x,z,dir}=spot;Object.assign(car,{x,z,dir,speed:0,slip:0,turn:0,spin:0,steer:0,phys:null});spare(car);
+     i=spot.i;bias=null;fresh=true;gas=true;stuck=reverse=turn=0;trouble.placed(i);
+    }
+   }
+   if(go&&trouble.brakes){Object.assign(input,{forward:car.speed<0,back:car.speed>0,left:0,right:0,hand:false});return input}
    const f=Math.sin(car.dir),g=-Math.cos(car.dir),speed=Math.abs(car.speed);
    let best=Infinity;
    for(let k=Math.max(0,i-3),end=Math.min(n-1,i+8);k<=end;k++){const d=(line.x[k]-car.x)**2+(line.z[k]-car.z)**2;if(d<best){best=d;i=k}}
@@ -662,14 +674,8 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
    // On loose ground E.Z drives as in a rally, see rally.js. From the grid and at a crawl like everybody.
    if(sideways&&speed>6&&car.speed>0)sideways.step(dt,input,{i,bend,goal,mu,close:follow<99});
    if(speed<.8&&(goal>2||parked)){
-    if((stuck+=dt)>1.6){
-     stuck=0;calm=0;tries++;
-     // Backing up did not help: marshals put him back on the road.
-     if(tries>1&&!near.some(o=>Math.hypot(o.x-route.track[i][0],o.z-route.track[i][1])<5)){
-      const [x,z]=route.track[i];tries=0;Object.assign(car,{x,z,dir:route.heading(i),speed:0,slip:0,turn:0,steer:0,phys:null});
-     }else reverse=1.3;
-    }
-   }else{stuck=0;if((calm+=dt)>6)tries=0}
+    if((stuck+=dt)>1.6){stuck=0;reverse=1.3} // when that does not help either, see rescue.js
+   }else stuck=0;
    return input;
   }};
 }
@@ -958,7 +964,7 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,again=false,
    return hit;
   },
   /** Opponents in the shape of net.others(), and what their exhaust needs. */
-  others:()=>cars.filter(c=>!c.gone).map(({id,name,kind,color,plate,livery,kit,tune,car:c})=>({id:'rival-'+id,name,kind,color,plate,livery,kit,x:c.x,z:c.z,dir:c.dir,speed:c.speed,steer:c.steer,slip:c.slip,braking:c.braking,hand:c.locked,spin:c.spin,gas:c.gas,
+  others:()=>cars.filter(c=>!c.gone).map(({id,name,kind,color,plate,livery,kit,tune,car:c})=>({id:'rival-'+id,name,kind,color,plate,livery,kit,x:c.x,z:c.z,dir:c.dir,speed:c.speed,steer:c.steer,slip:c.slip,braking:c.braking,hand:c.locked,spin:c.spin,gas:c.gas,spared:!!c.spared,
    engine:c.engine,spec:c.spec,tune,real:c}))
  };
  /** Seconds for the Joker: left out, or taken once too often. It is only left out once he has driven past it. */
