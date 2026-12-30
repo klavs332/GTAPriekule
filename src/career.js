@@ -30,7 +30,7 @@ export const CHEAT=15000; // euros for the word in cheat.js
 export const DAY=1440; // seconds of driving in one day of the game
 // Per cent of rust for a kilometre, and what each car already has when the player gets it. The ones in `back` cannot be
 // saved: however well they are repaired, after this many seconds of the game they are rotten again, driven or not.
-const RUST={dry:.4,salt:1.2,back:{b6:DAY},first:{zigulis:35,twingo:15,b6:100,t5:30,golf:45,golf3t:25,e91:20,e46t:15,e36:10,bora:10,xc60:5,bmw:5,audi80:20,passat:5,e39:15}};
+const RUST={dry:.4,salt:1.2,back:{b6:DAY},first:{zigulis:35,twingo:15,b6:100,t5:30,golf:45,golf3t:25,e91:20,e91d:10,e46t:15,e36:10,bora:10,xc60:5,bmw:5,audi80:20,passat:5,e39:15}};
 /** While the career is being rebuilt every ordinary race is open from the first day. False: `after` counts again. */
 export const ALL_OPEN=true;
 /** Until then a race that used to open later pays no more than this, so that nobody starts with the money of the end. */

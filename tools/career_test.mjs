@@ -508,7 +508,7 @@ test('Each car is offered only what goes on it',()=>{
  const every=['balanss','kluci','bremzuDiski','amortizatori','atsperes','karbons','kausi','salons','stabilizatori','stikli'];for(const id of Object.keys(tanks))assert.ok(every.every(p=>fits(id,p)),id);
  const offers=kind=>Object.keys(parts).filter(p=>fits(kind,p)&&!every.includes(p)).sort().join();
  for(const id of eights)assert.equal(offers(id),'izputejs,kompresors,konuss,lielsprauslas');for(const id of ['golf','bora'])assert.equal(offers(id),'blokets,hibrids,izputejs,konuss,lielsprauslas,pilnpiedzina,sprauslas,turbo');
- for(const id of ['bmw','t5','xc60','e91','e46t','s4','audi80','passat','b6','a4','tt','superb','e36','e90','m4','g63','civic'])assert.equal(offers(id),'hibrids,izputejs,konuss,lielsprauslas,sprauslas,turbo');
+ for(const id of ['bmw','t5','xc60','e91','e91d','e46t','s4','audi80','passat','b6','a4','tt','superb','e36','e90','m4','g63','civic'])assert.equal(offers(id),'hibrids,izputejs,konuss,lielsprauslas,sprauslas,turbo');
  assert.equal(offers('nav'),'');
 });
 test('The open air filter gives every car five horsepower and is kept',()=>{

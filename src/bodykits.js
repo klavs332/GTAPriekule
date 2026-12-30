@@ -423,12 +423,12 @@ const looks={
  cls500:{amg:{front:{gain:.012,drop:-.012,holes:[{one:true,shape:middle(.40,-.1,1),fill:'comb',deep:.034},{shape:corner(.485,.81,-.1,1.7),round:.034,fill:'comb',deep:.034,slats:1,slat:'satin',slatWide:.008}],lip:{out:.022,high:.012,mat:'paint'}},
   rear:{gain:.012,holes:[diffuser(.70,.13)],pipes:[{at:[.50,.062],r:.040,ry:.034},{at:[.595,.062],r:.040,ry:.034}],marks:reflex(.215)},sills:{},boot:{high:.022},badge:['text','AMG']}}
 };
-looks.golf3t=looks.golf3;
+looks.golf3t=looks.golf3;looks.e91d=looks.e91;
 export const drawnKits=looks;
 /** Where the badges go: beside the grille and on the boot lid, [x,y] each. */
 const badges={zigulis:[[.25,.68],[-.34,.57]],twingo:[[.20,.64],[-.42,.80]],golf3:[[.245,.645],[-.47,.83]],golf:[[.235,.672],[-.42,.79]],bora:[[.23,.66],[-.45,.80]],passat:[[.27,.70],[-.44,.87]],b6:[[.30,.70],[-.33,.86]],bmw:[[.0,0],[-.42,.90]],e46t:[[0,0],[-.42,.90]],e36:[[0,0],[-.44,.89]],e91:[[0,0],[-.44,.95]],e90:[[0,0],[-.44,.93]],e39:[[0,0],[-.44,.92]],m4:[[0,0],[-.44,.93]],
  audi80:[[.185,.640],[-.24,.90]],a4:[[.222,.684],[-.42,.703]],s4:[[.232,.652],[-.452,.690]],tt:[[-.19,.63],[-.28,.80]],superb:[[-.17,.67],[-.33,.93]],xc60:[[-.25,.85],[-.45,.98]],cls500:[[0,0],[-.46,.86]]};
-badges.golf3t=badges.golf3;
+badges.golf3t=badges.golf3;badges.e91d=badges.e91;
 
 /**
  * Dresses a finished car from cars.js in a kit by its id. Does nothing for a kit the car does not have. The parts hang on the

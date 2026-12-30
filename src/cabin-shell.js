@@ -39,7 +39,7 @@ const bodies={
  twingo:{screen:[.948,-1.154,1.338,-.333],belt:[.893,.742],rail:[1.302,.576],roof:1.405,at:[.020,-.235]},
  getz:{screen:[.950,-1.040,1.420,-.385],belt:[.860,.760],rail:[1.405,.625],roof:1.488,at:[.055,-.265]}
 };
-bodies.e46t=bodies.bmw;bodies.golf3t=bodies.golf3;
+bodies.e46t=bodies.bmw;bodies.e91d=bodies.e91;bodies.golf3t=bodies.golf3;
 /** The header sits this much higher than in the body, so that more of the road is seen. */
 const HEADER=.034;
 

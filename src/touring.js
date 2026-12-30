@@ -1,4 +1,4 @@
-// BMW 320d Touring LCI. Body and cabin adapted from Nieve5677 (CC BY 4.0).
+// BMW 320d Touring LCI, and the 330d with two tailpipes in the same body. Body and cabin adapted from Nieve5677 (CC BY 4.0).
 // The source and conversion to the two detail levels are in tools/e91.mjs.
 import * as T from 'three';
 import {assembly,contactShadow,enamel,plain,plate} from './car.js';
@@ -70,13 +70,13 @@ function kidneys(parts,m){
  }
 }
 
-// One opening on the 320d. The lower insert sits just inside the painted
+// One opening on the 320d, wider on the 330d for its two pipes. The lower insert sits just inside the painted
 // bumper crease, with a returned lip around the pipe.
-function valance(parts,m,low){
+function valance(parts,m,low,twin){
  const n=low?40:76,profile=[];
  for(let i=0;i<=n;i++){
-  const x=1.30*(i/n-.5),u=Math.abs(x),q=(x+.474)/.077;
-  const slot=Math.sqrt(Math.max(0,1-q*q)),corner=.145*u*u+.20*u**4+1.9*Math.max(0,u-.49)**2;
+  const x=1.30*(i/n-.5),u=Math.abs(x),q=(x+.474)/(twin?.121:.077);
+  const slot=(twin?Math.max(0,1-q**4)**.5:Math.sqrt(Math.max(0,1-q*q))),corner=.145*u*u+.20*u**4+1.9*Math.max(0,u-.49)**2;
   const top=.402-.06*(u/.65)**8,base=.278+.103*slot+.036*(u/.65)**6;
   const p=(v,z)=>[x,base+(top-base)*v,z-corner];
   profile.push([p(1,2.369),p(.948,2.389),p(.84,2.387),p(.43,2.383),p(.26,2.389),p(.22,2.388),p(.08,2.36),p(0,2.31),p(0,2.24)]);
@@ -84,9 +84,9 @@ function valance(parts,m,low){
  parts.add(loft(profile),m.black);
 }
 
-function*details(chassis,cabin,m,number,medal,low){
+function*details(chassis,cabin,m,number,medal,low,twin){
  const parts=assembly(chassis),plates=plate(number);
- kidneys(parts,m);valance(parts,m,low);
+ kidneys(parts,m);valance(parts,m,low,twin);
  for(const [y,z,turn,tilt] of [[.453,-2.14,pi,0],[.789,2.265,0,-.176]]){
   parts.box(m.black,[0,y,z],[.535,.125,.014],.004,[tilt,turn,0,'YXZ']);
   parts.add(new T.PlaneGeometry(.52,.112),plates,[0,y,z+Math.sign(z)*.008],[tilt,turn,0,'YXZ']);
@@ -96,13 +96,15 @@ function*details(chassis,cabin,m,number,medal,low){
  const label=new T.PlaneGeometry(.144,.044),uv=label.attributes.uv;
  for(let i=0;i<uv.count;i++)uv.setXY(i,.52+.46*uv.getX(i),.52+.46*uv.getY(i));
  parts.add(label,m.emblem,[.477,.933,2.251],[-.095,.152,0,'YXZ']);
- // The 320d has one oval tailpipe on the left, with a rolled metal edge.
- const n=low?16:36,ring=(r,z)=>Array.from({length:n},(_,i)=>{
-  const t=2*pi*i/n;
-  return [-.474+.05*r*Math.cos(t),.309+.036*r*Math.sin(t),z];
- });
- parts.add(loft([ring(.93,2.06),ring(1,2.354),ring(.975,2.359),ring(.88,2.359),ring(.84,2.352),ring(.84,2.15)]),m.chrome);
- parts.add(loft([ring(.845,2.352),ring(.81,2.314),ring(0,2.311)]),m.floor);
+ // The 320d has one oval tailpipe on the left, the 330d two round ones, with a rolled metal edge.
+ for(const [at,wide] of twin?[[-.520,.037],[-.428,.037]]:[[-.474,.05]]){
+  const n=low?16:36,ring=(r,z)=>Array.from({length:n},(_,i)=>{
+   const t=2*pi*i/n;
+   return [at+wide*r*Math.cos(t),.309+.036*r*Math.sin(t),z];
+  });
+  parts.add(loft([ring(.93,2.06),ring(1,2.354),ring(.975,2.359),ring(.88,2.359),ring(.84,2.352),ring(.84,2.15)]),m.chrome);
+  parts.add(loft([ring(.845,2.352),ring(.81,2.314),ring(0,2.311)]),m.floor);
+ }
  parts.box(m.floor,[0,.254,.05],[1.44,.05,3.54]);
  // The right rear quarter carries the fuel door. The rim crosses
  // the shoulder crease, so each corner sits at a different depth.
@@ -129,7 +131,7 @@ function*details(chassis,cabin,m,number,medal,low){
  yield*inside.steps();
 }
 
-export function*buildE91({remote,phone,low,color,number,tucked,emblem,medal,wheelAt}){
+export function*buildE91({remote,phone,low,color,number,tucked,emblem,medal,wheelAt,twin}){
  const group=new T.Group(),chassis=new T.Group(),cabin=new T.Group();
  group.name='BMW E91';group.add(chassis);chassis.add(cabin);
  const lights={value:new T.Vector3(.25,0,0)},street=remote||phone?null:{townView:{value:null},useTownView:{value:false}};
@@ -143,7 +145,7 @@ export function*buildE91({remote,phone,low,color,number,tucked,emblem,medal,whee
  }
  yield;
  const wheels=[];for(const side of [-1,1])for(const z of spec.axles)wheels.push(yield*wheelAt(group,side,z,spec,mats));
- yield*details(chassis,cabin,mats,number,medal,low);
+ yield*details(chassis,cabin,mats,number,medal,low,twin);
  const dash=remote?null:yield*e91Dash(chassis,spec,{paint:mats.paint});
  yield;
  yield*contactShadow(group,[-2.137,2.39],.87,model);
