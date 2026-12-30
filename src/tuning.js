@@ -29,10 +29,11 @@ export const parts={turbo:{gain:.07,price:900,diesel:true},sprauslas:{gain:.05,p
  // Suspension: how many times the factory's `roll`, `pitch` and `delay` of the weight are left, how many metres the
  // centre of mass comes down (`low`), and what the tyres gain on asphalt as they stand upright in a bend (`grip`)
  // and on gravel and clay as they stay pressed to the bumps (`loose`). Grass and winter are left alone.
- atsperes:{gain:0,price:450,ride:{roll:.8,pitch:.85,delay:.9,low:.02,grip:1.01,loose:1.015}},
- amortizatori:{gain:0,price:1600,instead:'atsperes',ride:{roll:.62,pitch:.7,delay:.75,low:.035,grip:1.03,loose:1.04}},
+ // `boss` is all that a boss of the career gets of it, on asphalt alone: balance.js was made with that.
+ atsperes:{gain:0,price:450,ride:{roll:.8,pitch:.85,delay:.9,low:.02,grip:1.02,loose:1.015,boss:1.01}},
+ amortizatori:{gain:0,price:1600,instead:'atsperes',ride:{roll:.62,pitch:.7,delay:.75,low:.035,grip:1.05,loose:1.04,boss:1.03}},
  // The anti-roll bars are adjustable as well: `sanslide` is which end slides first, plus the front, minus the rear, see bars().
- stabilizatori:{gain:0,price:700,ride:{roll:.75,pitch:1,delay:.95,low:0,grip:1.01,loose:1.01}}};
+ stabilizatori:{gain:0,price:700,ride:{roll:.75,pitch:1,delay:.95,low:0,grip:1.02,loose:1.01,boss:1.01}}};
 /** How many percentage points the brake balance can be moved either way. */
 export const BALANCE=10;
 /** The balance of this car as it is set, 0 as from the factory or without the part. */
@@ -49,8 +50,8 @@ export const lighter=Object.keys(parts).filter(p=>parts[p].kg),rides=Object.keys
 export const shed=t=>lighter.reduce((sum,p)=>sum+(t?.[p]?parts[p].kg:0),0);
 /** What the suspension fitted does in all, 1 and 0 for the factory one. A bigger part counts alone. */
 export function ride(t){
- const r={roll:1,pitch:1,delay:1,low:0,grip:1,loose:1};
- for(const p of rides)if(t?.[p]&&!rides.some(q=>parts[q].instead===p&&t[q])){const n=parts[p].ride;r.low+=n.low;for(const k of ['roll','pitch','delay','grip','loose'])r[k]*=n[k]}
+ const r={roll:1,pitch:1,delay:1,low:0,grip:1,loose:1,boss:1};
+ for(const p of rides)if(t?.[p]&&!rides.some(q=>parts[q].instead===p&&t[q])){const n=parts[p].ride;r.low+=n.low;for(const k of ['roll','pitch','delay','grip','loose','boss'])r[k]*=n[k]}
  return r;
 }
 /**
