@@ -24,7 +24,7 @@ export function sweepWatch(){
 export function hitchCount({clock=()=>performance.now(),swept=null}={}){
  const names=[''],ids=new Map([['',0]]),spent=new Float64Array(SECTIONS),usual=new Float64Array(SECTIONS),near=new Float32Array(NEAR),sorted=new Float32Array(NEAR);
  const columns=new Uint32Array(EDGES.length+1),causes=new Map(),spots=new Map();
- let info=null,card='',open=false,last=null,since=0,now=0,cpu=0,own=0,seen=0,middle=0,late=0,mine=0,frames=0,time=0,x=0,z=0,asked=0,busy=0; // asked, busy: how many frames the card was timed in, and its milliseconds there
+ let info=null,card='',open=false,last=null,since=0,now=0,cpu=0,own=0,seen=0,middle=0,late=0,mine=0,frames=0,time=0,x=0,z=0,asked=0,busy=0,full=0; // asked, busy, full: how many frames the card was timed in, its milliseconds there, and in how many it needed nearly the whole frame or more
  let programs=0,textures=0,shader=0,picture=false,fresh=0,which='',doing='',soon=false; // what the card has got; `shader` is 2 in the frame of a new one and 1 in the next, `fresh` how many came, `which` the last of them
  let built=-Infinity,sent=-Infinity,turned=-Infinity; // when the card last got a shader and a picture, and when he last went to another window or came back
  let step=0,sweep=false; // how many ticks of the screen a frame takes now, and whether the memory was swept during the last one
@@ -86,7 +86,7 @@ export function hitchCount({clock=()=>performance.now(),swept=null}={}){
   },
   to,end,tell,
   /** A frame of the graphics card took so long. Told by computers, now and then. A clock that has gone wrong says nothing. */
-  gpu(ms){if(ms>0&&ms<1000){asked++;busy+=ms}},
+  gpu(ms){if(ms>0&&ms<1000){asked++;busy+=ms;if(middle&&ms>middle*.9)full++}},
   /** He has gone to another window or come back from it. */
   turn(){turned=clock()},
   /** As in perf-log.js: `stamp` is what requestAnimationFrame told, `came` when its work began, `cover` whether the loading screen lies over this frame. */
@@ -109,8 +109,8 @@ export function hitchCount({clock=()=>performance.now(),swept=null}={}){
    const whole=Math.floor(time/100)*100; // no single number is larger than all the driving, the server would refuse the report
   const list=(map,most,row)=>[...map].sort((a,b)=>(b[1].first||0)-(a[1].first||0)||b[1].lost-a[1].lost).slice(0,most).map(row),r=Math.round;
    const sums={s:r(time/100)/10,n:frames,j:r(own),h:[...columns],c:list(causes,24,([k,c])=>[k,c.n,...[c.lost,c.worst].map(v=>r(Math.min(v,whole)))]),p:list(spots,12,([k,c])=>[...k.split(',').map(Number),c.n,r(c.lost)])};
-   if(asked)sums.g=[asked,r(busy)];
-   columns.fill(0);causes.clear();spots.clear();frames=time=own=asked=busy=0;return sums;
+   if(asked)sums.g=[asked,r(busy),full];
+   columns.fill(0);causes.clear();spots.clear();frames=time=own=asked=busy=full=0;return sums;
   }
  };
 }

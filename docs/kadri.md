@@ -11,6 +11,10 @@ Raustīšanos rada nevis vidējais kadrs, bet atsevišķi gari. Tāpēc darbu, k
 
 **iPhone atmiņas tīrīšana.** Safari 3D laukumu katrā parādītajā kadrā pieskaita kā no jauna paņemtu atmiņu (`updateMemoryCost()` failā `WebGLRenderingContextBase.cpp`): 8 baiti uz punktu ar dziļuma buferi, 4 bez tā, ar malu gludināšanu četrreiz vairāk. No tā taimeris rēķina, cik bieži tīrīt atmiņu, un katru reizi spēle apstājas. Pašas spēles atkritumi gandrīz neko nemaina: ja laukums ir niecīgs, tīra 2 reizes minūtē, nevis 95. Tāpēc iPhone no “Vieglās” uz leju laukumam dziļuma nav: spēle zīmē savā buferī, un `ownDepth()` (`src/webgl.js`) to pēc kadra pārkopē. Tīrīšanas 111 → 60 minūtē, ar 70 % asumu 86 → 40. Mērīts WebKitGTK 2.52 ar `JSC_logGC=1`, jo Chrome šādas skaitīšanas nav. Spēlētāju datos tas ir iemesls `atmiņas tīrīšana`.
 
+Pašas pauzes garums atkarīgs no sakompilētā koda daudzuma, nevis no spēles objektiem: ap 40 % ir koda kešu pārbaude (`CodeBlock::finalizeUnconditionally`), objektu pārstaigāšana ir zem 10 %. Izmēģināts un nav ielikts: neaizskarta `WebAssembly.Memory` rezerve, lai Safari domātu, ka kaudze ir lielāka. Mākonī ar brīvu atmiņu tīrīšanas bija 94 → 44 minūtē, bet, ja atmiņas trūkst, nekas nemainās, un ielādes laikā atmiņas virsotne aug no 1,7 uz 2,5 GB, tāpēc iPhone lapu varētu aizvērt.
+
+Vienam iPhone (402 × 874, “Vieglā”) garā sesijā bija 95 rāvieni minūtē (0.594, 5 minūtes datu), bet pēc lapas pārlādes 25 (0.595, 25 minūtes), ar gandrīz to pašu spēles darbu kadrā (4,4 un 4,1 ms). Mākonī to atkārtot neizdevās: WebKitGTK 10 minūtēs braukšanas pauzes turas 7-10 ms, un 15 sacīkšu starti, 27 km brauciens un 32 auto maiņas neko nesakrāj.
+
 ## Zeme un koki
 
 - Kamēr ielādējas ēkas, atsevišķs pavediens aprēķina vietu katra koku veida trīs attālumu sarakstiem (`treesAhead()` un `countAhead()` failos `src/trees.js` un `src/crowds.js`). Katram kokam nosūta tikai rūtiņas numuru un veidu. Pēc atbildes pavediens beidz darbu. Ja līdz koku zīmēšanai atbildes nav, spēle aprēķina ietilpību pati, negaidot pavedienu.
