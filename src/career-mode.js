@@ -29,6 +29,7 @@ import {leader,arenas,DUEL} from './leader.js';
 import {onStreet} from './roam.js';
 import {fansOf} from './drift-fans.js';
 import {roadSpecs as specs,loanVehicles} from './specs.js';
+import {resultsOrder} from './results-order.js';
 import {styles,styleOf,rimIcon,finishes,finishOf,OFFSET} from './rim-styles.js';
 import {paints,paintOf,mixedId,neons,neonOf} from './paints.js';
 import {colourWheel} from './colour-wheel.js';
@@ -405,10 +406,7 @@ export function careerMode(host){
   asked=left||e;between(!!foe);$('resultsAgain').textContent=left?'Tagad '+typeName(left).toLowerCase():'Vēlreiz';$('resultsEvent').textContent=e.name+(bossOf(e)||e.type&&!e.name.startsWith(typeName(e))?' · '+typeName(e):'');$('resultsAgain').hidden=pay.beat;$('resultsGo').textContent=pay.car?'Saņemt atslēgas':pay.beat?'Saņemt balvu':foe?'Pārtraukt cīņu':e.winter&&host.homeward()||'Braukt tālāk';
   $('resultsTitle').textContent=pay.champion?kingOf(e)+'!':result.won?'Uzvara!':run.foul?'Diskvalificēts':result.out?'Izkriti '+result.out+'. aplī':result.time||drift?result.place+'. vieta':'Neizdevās finišēt';
   $('resultsSay').textContent=left?'Lai uzvarētu bosu, viņš jāpārspēj visās viņa trasēs.':run.foul==='start'?'Divreiz aizbrauci pirms zaļās gaismas.':run.foul?'Tu iebrauci pretinieka joslā. Dragā jāpaliek savā.':result.why==='far'&&!result.won?'Līderis atrāvās par '+DUEL.far+' m.':result.why==='passed'&&!result.won?'Tevi apdzina, un '+DUEL.hold+' sekundēs netiki atpakaļ priekšā.':result.why==='left'?'Laiks beidzās, un '+points(result.points)+' no '+result.most.toLocaleString('lv')+(result.won?' tev palika.':' palika nesadedzināti.'):pick(result.won?lines.win:lines.lose);
-  $('resultsOrder').replaceChildren(...result.order.map((o,i)=>{
-   const li=document.createElement('li'),name=document.createElement('span'),time=document.createElement('span');
-   if(o.me)li.className='me';name.textContent=(i+1)+'. '+(o.me?'Tu':o.name);time.textContent=run.duel?!!o.me!==result.mine?'':result.why==='burnt'?'viss sadedzināts':result.why==='left'?'palika '+points(result.points):points(result.points):run.knock?o.out?'izkrita '+o.out+'. aplī':o.time?clock(o.time):'vēl trasē':traps&&o.time!==null?points(o.points)+(o.late?' (sods −'+o.late+')':''):drift?points(o.points):o.time?clock(o.time):'nefinišēja';li.append(name,time);return li;
-  }));
+  resultsOrder($('resultsOrder'),result.order.map(o=>({me:o.me,name:o.me?'Tu':o.name,lap:o.lap,time:run.duel?!!o.me!==result.mine?'':result.why==='burnt'?'viss sadedzināts':result.why==='left'?'palika '+points(result.points):points(result.points):run.knock?o.out?'izkrita '+o.out+'. aplī':o.time?clock(o.time):'vēl trasē':traps&&o.time!==null?points(o.points)+(o.late?' (sods −'+o.late+')':''):drift?points(o.points):o.time?clock(o.time):'nefinišēja'})),clock);
   facts('resultsFacts',[...(run.drag&&run.foul!=='start'?[['Tavs 0–100 km/h',run.sprint===null?'netika, lielākais '+Math.floor(run.top*3.6)+' km/h':run.sprint.toFixed(2).replace('.',',')+' s'],...run.cars.map(c=>['Pretinieka kļūdas',slips(c.gears.log)])]:[]),...(traps?[['Tavi radari, km/h',result.hits.map(v=>v??'–').join(' · ')],...(result.time?[['Tavs laiks',clock(result.time)]]:[])]:[]),...(result.penalty?[['Sods par Džokeru','+'+result.penalty+' s']]:[]),...(pay.car?[['Tavs jaunais auto',nameOf(pay.car)]]:[]),...(pay.lot?[['Atvērts',placeOf(pay.lot).name]]:[]),[foe?'Ieskaitīs, kad boss pārspēts':'Nopelnīts',euro(foe?life.purse:pay.money)],['Tavā makā',euro(s.money)],
    ...(pay.record?[[byPoints(e)?'Jauns rekords':'Jauns labākais laiks',traps?points(result.points):drift?points(result.time):clock(result.time)]]:[]),...pay.unlocked.map(u=>['Atvērts',u.name]),...(foe?[['Ja tagad aizbrauksi','naudu nedabūsi un sāksi no pirmās']]:[]),...(patrol.chasing?[['Policija','vēl dzenas pakaļ']]:[])]);
   offerEasier(run,e);

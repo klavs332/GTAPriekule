@@ -398,8 +398,9 @@ test('The computer takes the empty places, one page drives them, and another one
     a.send(poses(1));const p=await b.get(m=>m.t==='rb'&&m.p);assert.deepEqual(p.p[0],[x,5,6,1,10,0,0,1,40,0]);assert.equal(a.log.some(m=>m.p&&m.t==='rb'),false);
     // Silent for a while: the next one, and the first is no longer heard.
     const next=await b.get(m=>m.t==='rb'&&m.wheel);assert.equal(next.wheel,b.id);
-    a.send({t:'rb',no,f:[x,1.1]});await sleep(600);b.send(poses(1));await c.get(m=>m.p?.[0][0]===x);
-    b.send({t:'rb',no,f:[x,1.2]});const r=await c.get(is('rr'));assert.equal(r.end,false);assert.equal(typeof r.in.find(o=>o[0]===x)[2],'number');assert.equal(r.in.find(o=>o[0]===x)[1],'Ilze');
+    a.send({t:'rb',no,l:[x,1]});a.send({t:'rb',no,f:[x,1.1]});await sleep(600);b.send(poses(1));await c.get(m=>m.p?.[0][0]===x);
+    b.send({t:'rb',no,l:[x,1.31]});b.send({t:'rb',no,l:[x,1.52]});b.send({t:'rb',no,l:[x,999]});b.send({t:'rm',no,m:900,l:1.41});b.send({t:'rb',no,f:[x,1.2]});const r=await c.get(is('rr'));assert.equal(r.end,false);assert.equal(typeof r.in.find(o=>o[0]===x)[2],'number');assert.equal(r.in.find(o=>o[0]===x)[1],'Ilze');
+    assert.deepEqual([x,b.id,c.id].map(id=>r.in.find(o=>o[0]===id)[3]),[1.31,1.41,undefined],'the best laps');
     // The one who drives them closes his page.
     b.ws.close();const w=await c.get(m=>m.t==='rb'&&m.wheel&&m.wheel!==b.id);assert.ok([a.id,c.id].includes(w.wheel));
     // Nobody is left on the road, so they do not drive on either.

@@ -7,6 +7,7 @@ import {winter} from './season.js';
 import {blocked,car} from './town.js';
 import {prepare} from './guide.js';
 import {peak} from './tuning.js';
+import {resultsOrder} from './results-order.js';
 import {FILLS,crew,pickBots} from './group-bots.js';
 // Races against real people: one invites, whoever wants to joins, and the server starts them all at the same moment.
 // Everybody drives on his own computer. The others are the cars that come over the network. On the streets they drive through each other,
@@ -39,7 +40,7 @@ export function gridOf(route){
 /**
  * The race of one of them, in the shape of race() in rivals.js. `drivers` are the others, [{id,name,metres,time}], and change while it goes on:
  * `time` is undefined on the way, null for whoever has given up. The clock is the real one from `startAt` (milliseconds of `now()`),
- * so a pause does not stop it. `crowd` gives the cars of the network, as they are at the moment `picture()`. `tell` hears {metres}, at Līgo with `joker` once he has been round it, now and then and {time,penalty} once at the end, null without a finish: the time without the seconds of the `penalty` for the Joker.
+ * so a pause does not stop it. `crowd` gives the cars of the network, as they are at the moment `picture()`. `tell` hears {metres}, at Līgo with `joker` once he has been round it, now and then and {time,penalty} once at the end, null without a finish: `lap` is his best one so far. The time is without the seconds of the `penalty` for the Joker.
  * `bots()`: the crew of group-bots.js while this page drives it, else null.
  */
 export function groupRace({route,slot,drivers,startAt,tell,crowd=()=>[],bots=()=>null,now=()=>performance.now(),picture=now}){
@@ -47,7 +48,7 @@ export function groupRace({route,slot,drivers,startAt,tell,crowd=()=>[],bots=()=
  const near=()=>{const on=new Set(drivers.filter(d=>d.time===undefined).map(d=>d.id));return crowd().filter(o=>on.has(o.id))},touch=route.solid?contacts({now:picture}):null;
  const s=race({id:straights.includes(route)?route.id:'kopa',route,entries:[],crowd:route.solid?near:undefined,signal:straights.includes(route)?sharedTree(()=>(startAt-now())/1000):null}),step=s.step,places=gridOf(route);let told=0,over=false;
  s.group=new Set(drivers.map(d=>d.id));s.grid=places[slot%places.length];s.count=Math.max(0,(startAt-now())/1000);
- const mine=()=>route.length-s.left,first=()=>[{me:true,name:'Tu',time:s.result?s.result.time:undefined,metres:mine()},...drivers]
+ const lap=()=>s.bestLap===null?null:{lap:Math.round(s.bestLap*100)/100},mine=()=>route.length-s.left,first=()=>[{me:true,name:'Tu',time:s.result?s.result.time:undefined,metres:mine(),lap:s.bestLap},...drivers]
   // Home first, by the clock, then those on the way, and at the end who has given up.
   .sort((a,b)=>(a.time===null)-(b.time===null)||(a.time??Infinity)-(b.time??Infinity)||b.metres-a.metres);
  Object.defineProperty(s,'field',{get:first});s.others=()=>bots()?.others()||[];
@@ -64,8 +65,8 @@ export function groupRace({route,slot,drivers,startAt,tell,crowd=()=>[],bots=()=
    for(const d of drivers)if(d.bot&&d.time===undefined)Object.assign(d,team.metres(d.id));
   }
   const list=first();s.place=1+list.findIndex(d=>d.me);
-  if(s.state==='done'&&!over){over=true;tell({time:s.result.time===null?null:s.result.time-(s.result.penalty||0),penalty:s.result.penalty||0})}
-  else if(s.state==='run'&&now()-told>400){told=now();tell({metres:Math.max(0,Math.round(mine())),...s.joker?.done&&{joker:true}})}
+  if(s.state==='done'&&!over){over=true;tell({time:s.result.time===null?null:s.result.time-(s.result.penalty||0),penalty:s.result.penalty||0,...lap()})}
+  else if(s.state==='run'&&now()-told>400){told=now();tell({metres:Math.max(0,Math.round(mine())),...s.joker?.done&&{joker:true},...lap()})}
   return hit;
  };
  return s;
@@ -392,10 +393,7 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
   $('resultsEasier').hidden=true;$('resultsEvent').textContent=headline();$('resultsAgain').hidden=false;$('resultsAgain').textContent='Jaunas sacīkstes';$('resultsGo').textContent=homeward()||'Braukt tālāk';
   $('resultsTitle').textContent=me.time==null?'Neizdevās finišēt':place===1?'Uzvara!':place+'. vieta';
   $('resultsSay').textContent=on?'Vēl trasē: '+on+'. Tabula mainās pati.':'Visi ir galā.';
-  $('resultsOrder').replaceChildren(...list.map((d,i)=>{
-   const li=document.createElement('li'),name=document.createElement('span'),time=document.createElement('span');if(d.me)li.className='me';
-   name.textContent=(i+1)+'. '+d.name+(d.bot?' · dators':'');time.textContent=d.time===undefined?'vēl trasē':d.time===null?'nefinišēja':clock(d.time);li.append(name,time);return li;
-  }));
+  resultsOrder($('resultsOrder'),list.map(d=>({me:d.me,name:d.name+(d.bot?' · dators':''),lap:d.lap,time:d.time===undefined?'vēl trasē':d.time===null?'nefinišēja':clock(d.time)})),clock);
   const fine=run.race.result?.penalty;
   $('resultsFacts').replaceChildren(...fine?[['dt','Sods par Džokeru'],['dd','+'+fine+' s']].map(([tag,text])=>{const el=document.createElement(tag);el.textContent=text;return el}):[]);
  }
@@ -477,7 +475,7 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
     // The drivers of the computer stand behind the players. Their names follow at once from the page that drives them.
     const drivers=[...m.in.filter(p=>p[0]!==net.id).map(([id,name])=>({id,name,metres:0,time:undefined})),...(m.bots||[]).map((id,i)=>({id,name:'Dators',bot:true,slot:m.in.length+i,metres:0,time:undefined}))],no=m.no,startAt=net.when(m.n)??now()+m.left,mine=run={no,route,drivers,over:false,who,startAt,euro:0,drive:m.drive};
     if(who){mine.euro=-bet(-m.e)||0;held.set(no,{euro:mine.euro,startAt})}
-    mine.race=groupRace({route,slot,drivers,startAt,bots:()=>team?.no===no?team.crew:null,crowd:()=>net.others(),picture:()=>net.pictured??performance.now(),tell:o=>net.race('time' in o?o.time===null?{t:'rq',no}:{t:'rf',no,s:o.time,...o.penalty&&{e:o.penalty}}:{t:'rm',no,m:o.metres,...o.joker&&{j:1}})});
+    mine.race=groupRace({route,slot,drivers,startAt,bots:()=>team?.no===no?team.crew:null,crowd:()=>net.others(),picture:()=>net.pictured??performance.now(),tell:o=>net.race('time' in o?o.time===null?{t:'rq',no}:{t:'rf',no,s:o.time,...o.penalty&&{e:o.penalty},...o.lap&&{l:o.lap}}:{t:'rm',no,m:o.metres,...o.joker&&{j:1},...o.lap&&{l:o.lap}})});
     // `stop`: takes him out of the race on the screen. `left`: he has given up himself.
     mine.stop=start({race:mine.race,route,quiet:!!who,stake:mine.euro,left(){if(!mine.over){mine.over=true;dismiss();net.bots?.([]);net.race({t:'rq',no});if(run===mine)run=null}},
      over(){mine.over=true;if(mine.race.result?.time)finished(route,mine.race.result.time);results();panel('results');paint()}});
@@ -494,7 +492,7 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
     }
     else if(m.t==='rm'){const d=run.drivers.find(d=>d.id===m.id);if(d){d.metres=m.m;if(m.j)d.joker=true}}
     else if(m.t==='rr'){
-     for(const [id,,time] of m.in){const d=run.drivers.find(d=>d.id===id);if(d)d.time=time==='on'?undefined:time}
+     for(const [id,,time,lap] of m.in){const d=run.drivers.find(d=>d.id===id);if(d){d.time=time==='on'?undefined:time;d.lap=lap}}
      if(m.end&&run.who&&!run.end){run.end=m.w===net.id?'won':m.w?'lost':'even';settle(m.no,m.w);if(run.end==='won')sound.win();if(run.over&&paused()!=='results')notify(run.end==='won'?'Uzvara pret '+run.who.name+'!':run.end==='lost'?'Zaudēji pret '+run.who.name:'Neizšķirts',4200)}
      // The minute after the first one is up, or the other one of a drag is home, and he is still on the way.
      if(m.end&&!run.over&&run.race.state!=='done'){run.over=true;run.race.result={time:null};run.stop();results();panel('results')}
