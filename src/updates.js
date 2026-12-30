@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.609',date:'30.12.2026.',title:'Uz māla un grants auto mazāk nes uz āru, kad slīd visi četri riteņi',changes:[
+  ['Mazāk slīd uz āru uz māla un grants',
+   'Ja līkumā slīd visi četri riteņi, auto vairs tik ļoti nenes uz āru',
+   'Der priekšpiedziņai, aizmugures piedziņai un 4x4',
+   'Drifts paliek gandrīz tāds pats, asfalts un ledus nemainās']
+ ],numbers:[['Golf (priekšpiedziņa)','31°','37°'],['BMW E90 (aizmugures)','24°','28°'],['Audi S4 (4x4)','30°','33°']]},
  {version:'0.608',date:'30.12.2026.',title:'Turbo svilpe vairs nenomāc motoru',changes:[
   ['Turbo svilpe',
    'Tūnētiem auto turbo svilpe vairs nenomāc motora skaņu',
