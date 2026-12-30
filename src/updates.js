@@ -5,6 +5,32 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.645',date:'30.12.2026.',title:'Audi 80 un E.Z pārzīmēti pēc īsta B4',changes:[
+  ['Audi 80 izskatās kā īstais B4',
+   'Motora pārsegam ir divas asas šķautnes no restes līdz stiklam, un deguns ir stūraināks',
+   'Miglas lukturi buferī, jauni piecu spieķu diski, lielāki spoguļi un citi aizmugures lukturi',
+   'E.Z Audi ir tā pati jaunā forma ar savām platajām arkām, spārnu un krāsojumu']
+ ]},
+ {version:'0.644',date:'30.12.2026.',title:'Telefoni ar Adreno 710 sāk ar vieglo grafiku',changes:[
+  ['Telefoni ar Adreno 710',
+   'Spēle tagad pati sāk ar “Vieglo” grafiku, lai brauktu gludāk',
+   'Citu grafiku var izvēlēties iestatījumos']
+ ]},
+ {version:'0.643',date:'30.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.642',date:'30.12.2026.',title:'Velta brauc ar rozā Honda Civic un vēl 1 jaunums',changes:[
+  ['Veltas rozā Civic',
+   'Velta tagad brauc ar rozā Honda Civic EG6 ar rozēm uz sāniem',
+   'Pārspēj Veltu, un rozā Civic ir tavs',
+   'Volvo XC60 tagad var nopirkt placī “Starp servisiem” par 3400 €',
+   'Ja Veltu jau esi pārspējis, Volvo paliek tev un rozā Civic nāk klāt'],
+  ['Rozā Civic ir balva',
+   'Pārspēj Veltu, un rozā Civic ir tavs',
+   'Volvo XC60 tagad var nopirkt placī “Starp servisiem” par 3400 €',
+   'Ja Veltu jau esi pārspējis, Volvo paliek tev un rozā Civic nāk klāt']
+ ],tip:'izaicini Veltu melnajā sarakstā. izaicini Veltu melnajā sarakstā.'},
  {version:'0.641',date:'30.12.2026.',title:'Mārtiņš brauc ar Renault Twingo',changes:[
   ['Mārtiņš brauc ar Renault Twingo',
    '10. boss Mārtiņš Golfa vietā tagad brauc ar tirkīzzaļu Renault Twingo ar retro svītrām',

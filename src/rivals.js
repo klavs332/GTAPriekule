@@ -60,7 +60,7 @@ export const bosses={
  skaidrite:{name:'Skaidrīte',car:'Chevrolet Corvette C5 Z06',kind:'c5',color:'#6d1420',pace:.84,slip:.02,miss:.06,bold:.6,plate:'SKAIDRA',livery:'skaidrite',real:true,tune:built.skaidrite},
  komandieris:{name:'Komandieris',car:'Mercedes-Benz G63 Brabus',kind:'g63',color:'#3a4030',pace:.84,slip:.02,miss:.06,bold:.8,plate:'VAIŅODE 1',livery:'komandieris',real:true,tune:built.komandieris},
  maiznieks:{name:'Maizes Aldis',kind:'t5',pace:.75,slip:.09,bold:.2,plate:'MAIZE'},
- lauksaimnieks:{name:'Uldis no Kalētiem',kind:'xc60',pace:.77,slip:.07,bold:.35,plate:'KALĒTI'},
+ lauksaimnieks:{name:'Uldis no Kalētiem',kind:'passat',pace:.77,slip:.07,bold:.35,plate:'KALĒTI'},
  eduards:{name:'Eduards',car:'BMW E91 330d',kind:'e91d',kit:'m',color:'#dfe2e1',pace:.62,slip:.10,bold:.3,plate:'EDUARDS',real:true,tune:built.eduards},
  anda:{name:'Anda',car:'Audi 80 quattro',kind:'audi80',pace:.74,slip:.08,miss:.3,bold:.4,plate:'ANDA',livery:'anda',real:true,tune:built.anda},
  eriks:{name:'Ēriks',car:'BMW E91 330d',kind:'e91d',kit:'m',color:'#858b97',pace:.76,slip:.07,bold:.45,plate:'ĒRIKS',real:true,tune:built.eriks},
@@ -550,6 +550,9 @@ export const driverOf=(b,against,snow,level,again=false,keen=KEEN)=>{
  return {rally:b.rally,bold:b.bold&&b.bold+(1-b.bold)*(L.fight||0),pace:(best?Math.max(BEST,own):own)*L.pace,slip:b.slip*L.slip*(best?.5:1)};
 };
 export {FIGHT}; // how they fight for a place, see racecraft.js
+/** What an opponent sees of the car in front of him. `brake`: the share of his grip he counts on, `ahead`: seconds before the braking point of the other one he reckons with it,
+ * `guess`: how hard he then expects him to brake (share of the grip), `least`: m/s2 he trusts himself to brake harder than him. */
+const EYES={brake:.9,ahead:.45,guess:.85,least:.5};
 /** One driver. Reads the road, answers with the same pedals and wheel as a player. */
 function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,standing}){
  const line=racingLine(route),spec=car.spec,pulls=spec.drive==='front',v=limits(route,line,spec,driver,snow,random),n=line.x.length;
@@ -611,6 +614,12 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
     // Somebody brakes hard in front of him: he sees how fast he is coming, not only how near he is.
     const left=along-5+.3*bold,closing=speed-o.speed;
     if(along>3.5&&(along<7+speed*.35||closing>4&&closing*closing/12>left)&&Math.abs(side)<1.75)parked||=Math.abs(o.speed)<1,follow=Math.min(follow,Math.max(0,o.speed)+Math.min(left*(.8+.2*bold),Math.sqrt(12*Math.max(0,left))));
+    // He sees the other one braking, and knows the bend before which he is about to. Harder than him he can hardly brake, so he takes the speed off in time. Not when he will be past his bumper by then.
+    if(craft&&along>3.5&&closing>.5&&Math.abs(side)<2.2){
+     const grip=holds(spec,route,snow,route.rough?.[i]||route.loose)*G,soon=pick(Math.min(n-1,j+Math.round(o.speed*EYES.ahead/STEP)))<o.speed-1.5,brakes=Math.max(-Math.min(0,o.phys?.ax||0),soon?grip*EYES.guess:0);
+     const more=2*clamp(grip*EYES.brake-brakes,EYES.least,6),aside=o.speed*Math.sin(o.dir+(o.slip||0)-car.dir)-car.speed*Math.sin(car.slip||0),then=side+aside*clamp(left/closing,0,.8);
+     if(Math.abs(then)<1.9)follow=Math.min(follow,Math.max(0,o.speed)+Math.sqrt(more*Math.max(0,left-.5)));
+    }
    }
    // Somebody is coming up behind: a bold one covers that side. Not once the other is beside him, that would be a shove.
    if(!craft&&!wish&&bold&&near.length&&speed>8){

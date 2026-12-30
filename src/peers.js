@@ -123,7 +123,7 @@ export function peers(scene,prepare=()=>()=>true){
   const auto=yield*carSteps(o.kind,{remote:true,color:o.color,plate:o.plate,rust:o.rust,neon:o.neon,kit:o.kit,livery:o.livery,patrol:!!o.police&&!o.unmarked,height:o.height,rims:o.rims,rimStyle:o.rimStyle,rimColor:o.rimColor,offset:o.offset,rearOffset:o.rearOffset});
   if(o.ghost)haunt(auto.group);
   auto.group.rotation.order='YXZ';
-  return {auto,ready:prepare(auto.group)};
+  auto.group.userData.whose='citi';return {auto,ready:prepare(auto.group)};
  }
  /** Goes on for `ms` with the car at hand, or else starts on `o`. A finished one waits among the spare ones. Tells whether it is done. */
  function build(o,ms){

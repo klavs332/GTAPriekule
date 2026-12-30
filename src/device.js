@@ -25,9 +25,9 @@ export const fallAt=(last,now)=>now-last<3*WEEK?now:now-WEEK+DAY;
 /** Graphics chips of cheap and old phones. Eight cores and four gigabytes say nothing about them. Players with a Mali-G57 had 8 frames a second
  * in the middle level and with an Adreno 619 15, and all of them ended in the cheapest one after half a minute of that. The others here are no faster. */
 export const weakCard=name=>/PowerVR.*(?:SGX|G[E6])|Mali-(?:[34]\d\d|T\d|G(?:31|5[127]|68)\b)|Adreno.*?\b(?:[2-4]\d\d|50\d|61\d)\b/i.test(name);
-/** Chips of the middle phones of Samsung, as in the Galaxy A55 and A56. Eight cores and plenty of memory, but the middle level had 37 frames a second there
- * on average, the light one 59. The Xclipse 9 of the Galaxy S keeps 60 in the middle one. */
-export const middlingCard=name=>/Xclipse 5\d\d\b/i.test(name);
+/** Chips of the middle phones, as in the Galaxy A55 and A56. Eight cores and plenty of memory, but the middle level had 37 frames a second there
+ * on average, the light one 59. The Xclipse 9 of the Galaxy S keeps 60 in the middle one. An Adreno 710 had 23 in it, with 108 ms of the card for each. */
+export const middlingCard=name=>/Xclipse 5\d\d\b|Adreno.*?\b71\d\b/i.test(name);
 /** Old graphics chips in computers. Firefox names only the family, see `strongCard`. */
 export const oldCard=name=>/Intel.*\bHD Graphics|GeForce (?:GT |GTS |[2-8]\d\dM|9[1-4]0M|MX1[1-3]0)|Radeon.*(?:\bHD \d{4}|R[2-7] M?\d{3}|R[2-7] Graphics)/i.test(name)&&!strongCard(name);
 /** What Intel builds into its processors. The game of all players has shown it even only with the cheapest graphics: 62 frames a second there, 38 with the light

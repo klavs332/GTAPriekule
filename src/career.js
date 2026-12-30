@@ -5,8 +5,8 @@ import {specs} from './specs.js';
 import {costOf,land,live,mend,remapRange,restored,stage2Range,strike,systems,worn} from './condition.js';
 import {characters,characterOf,parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program,lighter,rides,brakeParts,INCHES,BALANCE,BARS,coilovers,dearness,priceOf} from './tuning.js';
 import {gatis,pick} from './dialogue.js';
-import {paintOf,neonOf,harlequins} from './paints.js';
 import {plateOf,newPlate,firstPlate} from './number-plate.js';
+import {paintOf,mixedId,neonOf,harlequins} from './paints.js';
 import {kitOf} from './kits.js';
 import {plans,worth} from './lots.js';
 import {given} from './boss-cars.js';
@@ -49,9 +49,10 @@ const S4='s4' in specs; // until the Audi is in the game Gatis gives his Golf
  * in the dark, and `type` 'drags' is a drag and 'drifts' a drift contest against strangers, and 'radars' a race where the speeds at the radars count, 'izkrisana' a knock-out: the last one of every lap is out, 'lideris' a duel without a course, see leader.js, 'ielas' a drag against somebody who waits beside the road, see street-racers.js: that is for the money alone and counts for no boss. Every boss has a second race too, see `seconds`, and may have `more`: all have to be won in
  * one go, in the order of `rounds`, and whoever leaves in between begins with the first again. All their money comes with the last win. `prize` is paid once, `again` for every later win, `lost` for turning up, which a boss does not pay.
  */
+const PINK=mixedId('#ee6fa8'); // her colour in rivals.js, the car keeps it when it changes hands
 const calendar=[
  {id:'arvids',boss:true,place:10,name:'Mārtiņš',whom:'Mārtiņu',car:'Renault Twingo',likes:'Drags',need:{races:2},type:'sprints',level:'Iesācējam',talk:'arvids',prize:400,again:160},
- {id:'velta',boss:true,place:9,name:'Velta',whom:'Veltu',car:'Honda Civic EG6',wins:'xc60',likes:'Apļi',need:{races:3},type:'sprints',level:'Viegls',talk:'velta',prize:500,again:180},
+ {id:'velta',boss:true,place:9,name:'Velta',whom:'Veltu',car:'Honda Civic EG6',wins:'civic',paint:PINK,likes:'Apļi',need:{races:3},type:'sprints',level:'Viegls',talk:'velta',prize:500,again:180},
  {id:'eduards',boss:true,place:8,name:'Eduards',whom:'Eduardu',car:'BMW E91 330d',likes:'Radari',need:{races:3},type:'radars',level:'Vidējs',talk:'eduards',prize:600,again:220},
  {id:'anda',boss:true,name:'Anda',whom:'Andu',place:7,wins:'audi80',tuned:given('anda'),likes:'Duelis',need:{races:3},type:'sprints',car:'Audi 80 quattro',level:'Vidējs',talk:'anda',prize:800,again:280},
  {id:'dubults',boss:true,place:6,name:'Tomass',whom:'Tomasu',wins:'e46t',tuned:given('tomass'),likes:'Radari',need:{races:3},type:'radars',car:'BMW E46 Touring',level:'Vidējs',talk:'dubults',prize:1000,again:350},
@@ -198,7 +199,8 @@ const RED='classic',REFUND=700;
 // Before version 13 Gatis took any three and began with a drag in his Audi: whoever had won them may still race him.
 // Before version 11 Ēriks took any two ordinary races, on other roads and on the airfield: whoever had won them may still race him, and only what he drove and scored there is gone.
 // Before version 14 Klāvs took any three and drove on other roads and on the airfield: whoever had won them may still race him, and what he drove there is gone.
-const VERSION=14,EIGHT=8,SEVEN=7,ANDA=3,EZ=5,PAIR=4,BEFORE=[RED,'xc60','e91','e46t','bmw','golf','cls500'];
+// Before version 15 Velta gave her Volvo, which is on a lot now, and the Civic was on that lot: whoever had beaten her keeps the Volvo and has the Civic as well, as nobody sells it any more.
+const VERSION=15,EIGHT=8,SEVEN=7,ANDA=3,EZ=5,PAIR=4,BEFORE=[RED,'xc60','e91','e46t','bmw','golf','cls500'];
 /** {beaten,owned,red,anda,ez,klavs,golf,pair} of a stored career; `pair`: Ēriks and Tomass were beaten as one; `red`: had the red coupe; `klavs`: beaten, but Gatis comes first now; `golf`: Gatis' own, to be fitted. */
 function reached(old){
  const fresh=old.version>=10||!Object.keys(old).length,was=listed(old,fresh),pair=!fresh&&was.beaten>PAIR;
@@ -253,6 +255,8 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
  // No two cars of his have the same number plate. Those that are stored come first.
  const taken=new Set([old.fabia,...Object.values(old.cars||{}).map(o=>o?.numurs)].filter(plateOf));
  const plateFor=(kind,stored)=>{const plate=plateOf(stored)||firstPlate(kind,taken);taken.add(plate);return plate};
+ const volvo=beaten>1&&!(old.version>=15),had=kind=>[old.owned,old.sold].flat().includes(kind);
+ if(volvo&&!had('xc60'))owned.push('xc60');
  const s={version:VERSION,story:storyIn(saved),first:STARTERS.includes(old.first)?old.first:FIRST, // the car the story paid with
   money:Math.round(number(old.money,0,1e7,START))+(red?REFUND+(old.classic?.izputejs===true?parts.izputejs.price:0)+(old.classic?.neons===true?NEON:0):0),beaten,owned,
   sold:Array.isArray(old.sold)?collection.filter(k=>old.sold.includes(k)&&!owned.includes(k)):[],
@@ -319,14 +323,15 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
  /** A car without a garage takes the first free one. */
  const house=()=>{for(const kind of c.waiting){const i=s.boxes.indexOf(null);if(i<0)return;s.boxes[i]={kind,nose:false}}};
  /** A new car comes with everything that was put into it. */
- const deliver=(kind,parts)=>{
-  const t=s.cars[kind];
+ const deliver=(kind,parts,paint)=>{
+  const t=s.cars[kind];if(t&&paint)t.krasa=paint;
   if(t&&parts)for(const k in parts)if(k==='ecu')t.ecu=t.stage2?0:Math.max(t.ecu,parts.ecu);else if(k==='stage2'||fits(kind,k))t[k]=parts[k];
  };
  const own=kind=>{if(!s.owned.includes(kind))s.owned.push(kind);s.sold=s.sold.filter(k=>k!==kind)};
  if(golf)deliver('golf',ladder.find(e=>e.id==='gatis').tuned);
  // Also when his car came into the game only after he was beaten.
- for(const e of ladder.slice(0,s.beaten))if(e.wins&&!old.cars?.[e.wins])deliver(e.wins,e.tuned);
+ for(const e of ladder.slice(0,s.beaten))if(e.wins&&!old.cars?.[e.wins])deliver(e.wins,e.tuned,e.paint);
+ if(volvo&&!had('civic'))s.cars.civic.krasa=PINK;
  // The races won in a row against the next boss. Not stored: closing the game is leaving, too.
  // `money` is what they bring, paid out only when he is beaten: until then a win is not counted in `wins` either.
  const NONE={boss:null,won:0,money:0};let bout=NONE;const fought=boss=>bout.boss===boss?bout.won:0;
@@ -607,7 +612,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
       // The next one may have been beaten already, when the order was another.
       do s.beaten++;while(ladder[s.beaten]&&rounds(ladder[s.beaten]).every(r=>s.wins[r.id]));
       beat=true;s.races=0;s.prize=boss.id;lot=lotOf(boss)||null;
-      if(boss.wins){car=boss.wins;own(car);deliver(car,boss.tuned)}
+      if(boss.wins){car=boss.wins;own(car);deliver(car,boss.tuned,boss.paint)}
      }
     }
     unlocked=events.filter(x=>c.open(x.id)&&!before.includes(x));
