@@ -4,6 +4,7 @@
 // Farther away the shapes of the other cars in the yards stand in for them. The stripped saloon
 // behind the house uses their panels but has its own visibility range, even on a phone.
 import * as T from 'three';
+import {available} from './car-assets.js';
 import {carSteps} from './cars.js';
 import {gradual,left} from './steps.js';
 import {strippedE46} from './e46-shell.js';
@@ -163,9 +164,18 @@ export function yardE46(scene,prepare=()=>()=>true){
   shell.matrix.copy(stand(donor));shell.matrixAutoUpdate=false;yard.add(shell);
   yard.updateMatrixWorld(true);made.bmw=made.e46t=null;
  }());
+ // The Touring may still be downloading. Keep the distant cars until both models are usable.
+ // A generator that threw also reports done on its next call. Never publish that partial yard.
+ let failed=false;
+ function advance(ms){
+  if(built||failed||!available('bmw',true)||!available('e46t',true))return false;
+  try{built=work.work(ms)&&!!shell}
+  catch(error){failed=true;console.error('Baznīcas 16',error);return false}
+  return true;
+ }
  const enter=()=>{scene.add(yard);there=true};
  function build(d){
-  if(!built){built=work.work(d<NEAR+AHEAD?left():Math.min(1,left()));return}
+  if(!built){advance(d<NEAR+AHEAD?left():Math.min(1,left()));return}
   ready??=prepare(yard);if(ready())enter();
  }
  function update(x,z){
@@ -178,9 +188,9 @@ export function yardE46(scene,prepare=()=>()=>true){
  }
  update.finish=(x,z)=>{
   if(there||Math.hypot(middle.x-x,middle.z-z)>=NEAR+AHEAD)return;
-  built=work.work(Infinity);enter();
+  advance(Infinity);if(built)enter();
  };
  /** Builds them before anybody is near, some milliseconds at each step. Returns the group, so that its shaders can be made as well. */
- update.early=function*(){while(!built){built=work.work(8);yield}return yard};
+ update.early=function*(){while(!built){if(!advance(8))return new T.Group();yield}return yard};
  return update;
 }
