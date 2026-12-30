@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {roadHeight} from './height.js';
-import {atVecpils,circuit,walls,lanes,local,fork as leaves,back as returns} from './vecpils.js';
+import {atVecpils,circuit,walls,tips,lanes,local,fork as leaves,back as returns} from './vecpils.js';
 import {edges as ligoEdges,grid,route as oval,ligoStart,beside,tracks as ligoTracks,closeTo} from './ligo.js';
 import {basic,light,medium,pick} from './device.js';
 import {festive} from './season.js';
@@ -55,8 +55,8 @@ function build(group,cross=false){
    last=cross;
   }
  }
- for(const {line,bank,tops,side} of edges){
-  if(bank){if(banks)banks.add(line,side,tops);else earth(line,side,tops);continue}
+ for(const {line,bank,tops,side,give} of edges){
+  if(bank){if(banks)banks.add(line,side,tops,!!give);else earth(line,side,tops);continue}
   let along=.39;
   for(let i=1;i<line.length;i++){
    const [a,b]=line[i-1],[u,v]=line[i],dx=u-a,dz=v-b,len=Math.hypot(dx,dz);
@@ -166,14 +166,15 @@ function build(group,cross=false){
  }
  // As in the onboard video: blue barrels along the inside of the straight before the line, and here a board where the Joker leaves to the right.
  else{
+  const BOARD=9; // metres behind the tip of the island, where its bank is firm
   const p=circuit.p,from=p.indexOf(returns);let along=0;
   for(let i=from;i<p.length+26;i++){
    const k=i%(p.length-1),[x,z]=beside(p,k,circuit.w/2+2.3),[u,v]=p[(k+1)%(p.length-1)];along+=Math.hypot(u-p[k][0],v-p[k][1]);
    if(along<5.4)continue;
    along=0;const F=frame(x,z,0);F.box(0,1.12,0,.6,.9,.6,0x2447a8,round);for(const h of [.82,1.42])F.box(0,h,0,.63,.05,.63,0x18317a,round);
   }
-  const [a,b]=walls.find(w=>!w.bank).line,at=[(a[0]+b[0])/2,(a[1]+b[1])/2],dx=at[0]-leaves[0],dz=at[1]-leaves[1],far=Math.hypot(dx,dz);
-  const F=frame(at[0]+dx/far*2.6,at[1]+dz/far*2.6,Math.atan2(dx,-dz));
+  const at=tips[0],dx=at[0]-leaves[0],dz=at[1]-leaves[1],far=Math.hypot(dx,dz);
+  const F=frame(at[0]+dx/far*BOARD,at[1]+dz/far*BOARD,Math.atan2(dx,-dz));
   for(const side of [-1,1])F.box(side*2,1.6,0,.12,4,.12,steel);
   F.box(0,3.2,0,6.4,2.5,.14,dark);
   F.sign(0,3.8,-.08,6.2,1.18,'←   APLIS','#764213');

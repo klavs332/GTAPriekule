@@ -15,9 +15,12 @@ const HILL=3.5,SOIL=2.6; // m/s2 against the car on the slope, and speed lost fo
 // Along the bank the wheels plough through the same soil: share of the speed lost each second by a car as far up as it
 // gets, less lower down. Without it a car could lean on the bank flat out and take a bend quicker than on the track.
 const PLOUGH=.5,GRIND=1; // GRIND: share of the speed into the crest that is lost along it
+// The island at the Vecpils Joker: at its tips the crest takes the speed into it by so much a second instead of at once, and
+// whoever got onto it is shoved back out, never held inside. Metres a second at the most.
+const YIELD=4,SHOVE=12;
 const CLEAR=1.2,FUNNEL=6; // at both ends of a bank its side runs back to the line of the tyres
 const wall=([x,z],[u,v])=>({x,z,dx:u-x,dz:v-z,inv:1/Math.max(1e-6,(u-x)**2+(v-z)**2)});
-const strips=edges.concat(walls).map(({line,bank,side,tops})=>{
+const strips=edges.concat(walls).map(({line,bank,side,tops,give})=>{
  const segs=line.slice(1).map((b,i)=>wall(line[i],b));let total=0;
  for(const s of segs){s.at=total;s.len=Math.hypot(s.dx,s.dz);total+=s.len}
  // A closed bank has no end stops or narrowing at the seam.
@@ -30,7 +33,7 @@ const strips=edges.concat(walls).map(({line,bank,side,tops})=>{
  // nearby segments, without introducing false ends along the slope.
  const cells=bank&&segs.length>48?grid(12):null;
  if(cells)segs.forEach((s,i)=>cells.add(line[i],line[i+1],BACK,i));
- return {bank,side,tops,segs,cells,caps,closed,total,box:[Math.min(...xs)-6,Math.min(...zs)-6,Math.max(...xs)+6,Math.max(...zs)+6]};
+ return {bank,side,tops,give,segs,cells,caps,closed,total,box:[Math.min(...xs)-6,Math.min(...zs)-6,Math.max(...xs)+6,Math.max(...zs)+6]};
 });
 // Every set of strips a place can be near has one object, found from the one without its last strip: so `next` leads from set to set.
 const set=strips=>({strips,solid:strips.flatMap(s=>s.bank?s.caps:s.segs),next:new Map()}),none=set([]);
@@ -45,7 +48,7 @@ function around(x,z){
  return at;
 }
 
-const place=()=>({u:0,nx:0,nz:0,end:0,top:0}),here=place(),there=place();
+const place=()=>({u:0,nx:0,nz:0,end:0,top:0,give:0}),here=place(),there=place();
 /** Place on a bank: metres across it, the direction away from the track, metres to its nearer end, height of its crest. It fills `out`. */
 function across(strip,x,z,out){
  const {segs,side,cells}=strip,ids=cells?.at(x,z);let near=-1,least=BACK*BACK,share=0;
@@ -61,7 +64,8 @@ function across(strip,x,z,out){
  let nx=-s.dz/s.len*side,nz=s.dx/s.len*side;
  const u=Math.sign(a*nx+b*nz)*Math.sqrt(least);
  if(Math.abs(u)>.05){nx=a/u;nz=b/u}
- out.u=u;out.nx=nx;out.nz=nz;out.end=strip.closed?Infinity:Math.min(at,strip.total-at);out.top=strip.tops[near]+(strip.tops[near+1]-strip.tops[near])*share;return out;
+ out.u=u;out.nx=nx;out.nz=nz;out.end=strip.closed?Infinity:Math.min(at,strip.total-at);out.top=strip.tops[near]+(strip.tops[near+1]-strip.tops[near])*share;
+ out.give=strip.give?strip.give[near]+(strip.give[near+1]-strip.give[near])*share:0;return out;
 }
 /** Height of the earth banks above the ground, the shape drawn in ligo-scene.js. */
 export function berm(x,z){
@@ -103,7 +107,7 @@ export function cushion(c,dt,px,pz){
  for(const s of near)if(s.bank)for(const off of offsets){
   const p=across(s,c.x+f*off,c.z+g*off,here);if(!p)continue;
   // The side it came from tells, so that a fast car cannot step over the crest.
-  const was=across(s,px+f*off,pz+g*off,there)||p,behind=was.u>CREST,k=clamp(p.end/FUNNEL,0,1);
+  const was=across(s,px+f*off,pz+g*off,there)||p,behind=!s.give&&was.u>CREST,k=clamp(p.end/FUNNEL,0,1);
   const limit=behind?DOWN+(1-k)*(1.3+CLEAR-DOWN):UP-(1-k)*(UP+CLEAR);
   const way=behind?-1:1,nx=p.nx*way,nz=p.nz*way; // up the slope
   const depth=behind?BACK-p.u:p.u-FOOT,over=(p.u-limit)*way;
@@ -111,8 +115,10 @@ export function cushion(c,dt,px,pz){
   deep=Math.max(deep,Math.min(1,depth/(UP-FOOT))*(behind?.4:1));
   const a=c.dir+c.slip;let vx=Math.sin(a)*c.speed,vz=-Math.cos(a)*c.speed,into=vx*nx+vz*nz,push=0;
   if(over>0){
-   c.x-=nx*over;c.z-=nz*over;
-   if(into>0){push=into*1.12;hit=Math.max(hit,into);const rub=GRIND*into*Math.sign(vx*-nz+vz*nx);vx+=nz*rub;vz-=nx*rub}
+   // Most of the island holds like any bank, its tips only little by little.
+   const hold=p.give?1-Math.exp(-YIELD*dt/p.give**2):1,move=s.give?Math.min(over*hold,SHOVE*dt):over;
+   c.x-=nx*move;c.z-=nz*move;
+   if(into>0){push=into*1.12*hold;hit=Math.max(hit,into*hold);const rub=GRIND*into*hold*(1-p.give)*Math.sign(vx*-nz+vz*nx);vx+=nz*rub;vz-=nx*rub}
   }else if(!climb){
    // The end that is highest up feels the slope, once a step.
    climb=1;push=dt*(HILL*Math.min(1,depth*2)*(behind?.5:1)+(into>0?SOIL*into*(behind?.4:1):0));
@@ -121,7 +127,7 @@ export function cushion(c,dt,px,pz){
   vx-=nx*push;vz-=nz*push;
   const u=vx*f+vz*g,w=-vx*g+vz*f,total=Math.hypot(u,w),sign=u<0?-1:1;
   c.speed=sign*total;c.slip=total>.04?Math.atan(w/(Math.abs(u)<1e-4?sign*1e-4:u)):0;
-  c.turn=clamp((c.turn||0)-off*(f*nz-g*nx)*push*.22,-1.8,1.8);
+  c.turn=clamp((c.turn||0)-off*(f*nz-g*nx)*push*.22*(1-.6*p.give),-1.8,1.8);
  }
  if(deep)c.speed*=Math.exp(-PLOUGH*deep*dt);
  return hit>1.2?hit:0;

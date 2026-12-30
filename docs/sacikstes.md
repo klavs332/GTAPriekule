@@ -93,7 +93,7 @@ Visām sacīkstēm ir viens tablo augšā pa labi (`#race`): vieta un laiks, cik
 
 Abi braucieni sākas kartē (**M**) sadaļā **Vairāk**: pamataplis vai ar Džokera loku. Taustiņa tiem nav, lai nejauši neaizmestu uz trasi. Tieši tos atver saites [#ligo](../Priekule.html#ligo) un [#dzokers](../Priekule.html#dzokers). Laiks sākas līdz ar auto kustību. Izbrauc 12 kontrolpunktus secīgi. Seko bultām un dzeltenajiem karogiem. Pie sadalījuma pamataplis ved pa kreisi, Džokers turpinās pa ārējo loku. Spied **R**, lai atsāktu izvēlēto braucienu. Katram maršrutam, gadalaikam un saglabātajai spēlei ir savs rekords.
 
-Zemes vaļņi un riepu sienas (`src/cushion.js`, kopīgi ar Vecpili) auto bremzē arī gareniski: jo augstāk valnī, jo vairāk (`PLOUGH`), un stipri iespiežoties vēl klāt (`GRIND`, `RUBBER`). Bez tā ar pilnu gāzi gar valni aplis bija ātrāks nekā tīri braucot.
+Zemes vaļņi un riepu sienas (`src/cushion.js`, kopīgi ar Vecpili) auto bremzē arī gareniski: jo augstāk valnī, jo vairāk (`PLOUGH`), un stipri iespiežoties vēl klāt (`GRIND`, `RUBBER`). Bez tā ar pilnu gāzi gar valni aplis bija ātrāks nekā tīri braucot. Sala starp Vecpils apli un Džokeru ir viens valnis visapkārt. Tās abi gali ir zemi un irdeni (`give` failā `src/vecpils.js`, `YIELD` failā `src/cushion.js`): auto tajos zaudē ātrumu un noslīd uz vienu pusi, nevis atlec atpakaļ.
 
 Dārza ielā 24 starta taisne pievienojas trasei aiz finiša. Slēgtā apļa ass spēlē ir 871 m, no starta vietas līdz rūtotajai līnijai ir 930 m. Ar ārējo loku kopējā distance pieaug par 90 m. Iepriekš spēlē atzīmētais grants aplis tālāk uz ziemeļiem paliek brīvi izbraucams.
 

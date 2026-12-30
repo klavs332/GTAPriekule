@@ -35,6 +35,7 @@ const bundle=await build({
     export {roadHeight} from './height.js';
     export {edges as ligoEdges} from './ligo.js';
     export {stance} from './cushion.js';
+    export {tips,fork as jokerFork,back as jokerBack} from './vecpils.js';
     export {dimensions} from './vehicle-dimensions.js';export {lampPlaces,placed} from './lamp-places.js';
     export * as nightSky from './night.js';
     export {vegetation} from './trees.js';
@@ -73,7 +74,7 @@ const source=Buffer.from(bundle.outputFiles[0].contents).toString('base64');
 const {
   surveys,houseStyle,streetStyle,corridorFit,
   paved, pavedAt, town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell, architecture, nearbyBuildings,
-  baysOf,lotFences,ligoEdges,stance,dimensions,lampPlaces,placed,registerFences,frontages,sites,shops,blocks,designs,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
+  baysOf,lotFences,ligoEdges,stance,tips,jokerFork,jokerBack,dimensions,lampPlaces,placed,registerFences,frontages,sites,shops,blocks,designs,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
   island,islandGarden,roadHeight,gateKerbs,arms,onJunction,aggregate,chippings,slopes,terrainShadow,
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,slimMarks,
   streetLengths,props,stopNames,verges,vegetation,raceRings,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,showImpacts,
@@ -2214,6 +2215,18 @@ test('Leaning on an earth bank flat out costs speed, so it is no way round a ben
       sum+=Math.abs(c.speed);
     }
     assert.ok(n>3&&sum/n<18&&sum/n>9,kind+' keeps '+(sum/n*3.6).toFixed(0)+' of 72 km/h');
+  }
+});
+
+test('Where the Vecpils Joker leaves and comes back, the point of the island gives way instead of throwing the car back',()=>{
+  for(const [tip,from] of [[tips[0],jokerFork],[tips[1],jokerBack]])for(const kmh of [50,80,110])for(const off of [-2,-1,0,1,2]){
+    const l=Math.hypot(tip[0]-from[0],tip[1]-from[1]),dx=(tip[0]-from[0])/l,dz=(tip[1]-from[1])/l,what=[kmh+' km/h',off+' m beside the point'].join(', ');
+    const c={...car,kind:'gc8',phys:null,spec:null,x:tip[0]-dx*15-dz*off,z:tip[1]-dz*15+dx*off,dir:Math.atan2(dx,-dz),speed:kmh/3.6,steer:0,turn:0,slip:0};
+    for(let n=0;n<250;n++){
+      const px=c.x,pz=c.z,hit=drive(.01,idle,undefined,false,c);
+      assert.ok(hit<kmh/3.6*.4,what+' hits at '+(hit*3.6).toFixed(0)+' km/h');assert.ok(Math.hypot(c.x-px,c.z-pz)<.55,what+' jumps');
+      assert.ok(c.speed>1.5,what+' is stopped or thrown back');
+    }
   }
 });
 
