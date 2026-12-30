@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.605',date:'30.12.2026.',title:'Baznīcas ielas 16 sētas auto būvē laikus un pa mazam solim',changes:[
+  ['Gludāk Baznīcas ielā',
+   'Braucot garām Baznīcas ielas 16. namam, spēle mazāk raustās, īpaši telefonā',
+   'Auto sētā izskatās tāpat kā līdz šim']
+ ]},
  {version:'0.604',date:'30.12.2026.',title:'Driftā ar pilnu stūri un gāzi apgriezieni kāpj līdz galam',changes:[
   ['Driftā apgriezieni kāpj līdz galam',
    'Ar pilnu stūri un pilnu gāzi slīdē motors vairs netiek pieturēts',
