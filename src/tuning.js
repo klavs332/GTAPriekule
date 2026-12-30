@@ -27,14 +27,21 @@ export const parts={turbo:{gain:.07,price:900,diesel:true},sprauslas:{gain:.05,p
  // The adjustable brake balance: the driver sets `balansa`, percentage points of the brakes moved to the front, minus to the rear.
  balanss:{gain:0,price:350},
  // Suspension: how many times the factory's `roll`, `pitch` and `delay` of the weight are left, how many metres the
- // centre of mass comes down (`low`), and what the tyres gain on asphalt as they stand upright in a bend (`grip`).
- atsperes:{gain:0,price:450,ride:{roll:.8,pitch:.85,delay:.9,low:.02,grip:1.01}},
- amortizatori:{gain:0,price:1600,instead:'atsperes',ride:{roll:.62,pitch:.7,delay:.75,low:.035,grip:1.03}},
- stabilizatori:{gain:0,price:700,ride:{roll:.75,pitch:1,delay:.95,low:0,grip:1.01}}};
+ // centre of mass comes down (`low`), and what the tyres gain on asphalt as they stand upright in a bend (`grip`)
+ // and on gravel and clay as they stay pressed to the bumps (`loose`). Grass and winter are left alone.
+ // `boss` is all that a boss of the career gets of it, on asphalt alone: balance.js was made with that.
+ atsperes:{gain:0,price:450,ride:{roll:.8,pitch:.85,delay:.9,low:.02,grip:1.02,loose:1.015,boss:1.01}},
+ amortizatori:{gain:0,price:1600,instead:'atsperes',ride:{roll:.62,pitch:.7,delay:.75,low:.035,grip:1.05,loose:1.04,boss:1.03}},
+ // The anti-roll bars are adjustable as well: `sanslide` is which end slides first, plus the front, minus the rear, see bars().
+ stabilizatori:{gain:0,price:700,ride:{roll:.75,pitch:1,delay:.95,low:0,grip:1.02,loose:1.01,boss:1.01}}};
 /** How many percentage points the brake balance can be moved either way. */
 export const BALANCE=10;
 /** The balance of this car as it is set, 0 as from the factory or without the part. */
 export const balance=t=>t?.balanss?clamp(Math.round(t.balansa||0),-BALANCE,BALANCE):0;
+/** How far the anti-roll bars can be set either way, and the share of its grip across the road that one step takes from one axle and gives to the other. An estimate, set by measuring. */
+export const BARS=10,BAR=.003;
+/** The anti-roll bars of this car as they are set, 0 even or without the part. */
+export const bars=t=>t?.stabilizatori?clamp(Math.round(t.sanslide||0),-BARS,BARS):0;
 /** The parts of the categories of the turbo workshop beside its motors, in the order of the counter. */
 export const brakeParts=Object.keys(parts).filter(p=>parts[p].braking);
 export const braking=t=>brakeParts.reduce((sum,p)=>sum+(t?.[p]?parts[p].braking:0),0);
@@ -43,8 +50,8 @@ export const lighter=Object.keys(parts).filter(p=>parts[p].kg),rides=Object.keys
 export const shed=t=>lighter.reduce((sum,p)=>sum+(t?.[p]?parts[p].kg:0),0);
 /** What the suspension fitted does in all, 1 and 0 for the factory one. A bigger part counts alone. */
 export function ride(t){
- const r={roll:1,pitch:1,delay:1,low:0,grip:1};
- for(const p of rides)if(t?.[p]&&!rides.some(q=>parts[q].instead===p&&t[q])){const n=parts[p].ride;r.low+=n.low;for(const k of ['roll','pitch','delay','grip'])r[k]*=n[k]}
+ const r={roll:1,pitch:1,delay:1,low:0,grip:1,loose:1,boss:1};
+ for(const p of rides)if(t?.[p]&&!rides.some(q=>parts[q].instead===p&&t[q])){const n=parts[p].ride;r.low+=n.low;for(const k of ['roll','pitch','delay','grip','loose','boss'])r[k]*=n[k]}
  return r;
 }
 /**
@@ -86,7 +93,7 @@ export const characterOf=(spec,t)=>!spec||!t||!program(t)?null:characters(spec).
 const limiter=(spec,t)=>(spec.id==='civic'&&program(t)||characterOf(spec,t)==='hardcut')?{...spec.engine.limiter,hold:Math.max(.15,spec.engine.limiter.hold)}:{...spec.engine.limiter,soft:true};
 export const stock=()=>({turbo:false,sprauslas:false,ecu:0,sadale:false,izputejs:false,klusais:false,konuss:false,pilnpiedzina:false,blokets:false,kompresors:false,hibrids:false,lielsprauslas:false,stage2:0,raksturs:null,
  ...Object.fromEntries([...lighter,...rides,...brakeParts].map(p=>[p,false])),
- balanss:false,balansa:0,sporta:false,trases:false,radzes:false,riepas:null}); // the sets he owns, and the summer one that is on
+ balanss:false,balansa:0,sanslide:0,sporta:false,trases:false,radzes:false,riepas:null}); // the sets he owns, and the summer one that is on
 const factory=new WeakMap(),stockPs=spec=>{if(!factory.has(spec))factory.set(spec,peak(spec).ps);return factory.get(spec)};
 /** Added power as a share: .07 + .05 + a Stage 1 remap, .27 at the very most.
  *  The open filter and the straight pipe add horsepower, so their share depends on the car: leave out `spec` and they are not counted.
@@ -105,7 +112,7 @@ function fourWheels(spec,locked){
 export const INCHES=2;
 const made=new Map();
 // Asked for in every step of the drive, so the last answer for a tune waits with all it was made of.
-const ASKED=['sadale','diski','turbo','sprauslas','ecu','pilnpiedzina','blokets','kompresors','hibrids','lielsprauslas','konuss','izputejs','klusais','stage2','riepas','radzes','raksturs','balanss','balansa',...lighter,...rides,...brakeParts],answers=new WeakMap();
+const ASKED=['sadale','diski','turbo','sprauslas','ecu','pilnpiedzina','blokets','kompresors','hibrids','lielsprauslas','konuss','izputejs','klusais','stage2','riepas','radzes','raksturs','balanss','balansa','sanslide',...lighter,...rides,...brakeParts],answers=new WeakMap();
 /** The spec of this very car. The same tune gives the same object, so it can be compared. */
 export function tuned(spec,t,empty=false){
  const last=answers.get(t);
@@ -113,7 +120,7 @@ export function tuned(spec,t,empty=false){
  const result=make(spec,t,empty);answers.set(t,{spec,empty,had:ASKED.map(p=>t[p]),result});return result;
 }
 function make(spec,t,empty){
- const key=[spec.id,+!!t.sadale,t.diski||0,+!!t.turbo,+!!t.sprauslas,t.ecu||0,+empty,+!!t.pilnpiedzina,+!!t.blokets,+!!t.kompresors,+!!t.hibrids,+!!t.lielsprauslas,+!!t.konuss,+piped(t),t.stage2||0,t.riepas||'',+!!t.radzes,balance(t),characterOf(spec,t),...[...lighter,...rides,...brakeParts].map(p=>+!!t[p])].join();
+ const key=[spec.id,+!!t.sadale,t.diski||0,+!!t.turbo,+!!t.sprauslas,t.ecu||0,+empty,+!!t.pilnpiedzina,+!!t.blokets,+!!t.kompresors,+!!t.hibrids,+!!t.lielsprauslas,+!!t.konuss,+piped(t),t.stage2||0,t.riepas||'',+!!t.radzes,balance(t),bars(t),characterOf(spec,t),...[...lighter,...rides,...brakeParts].map(p=>+!!t[p])].join();
  if(made.has(key))return made.get(key);
  const K=t.kompresors&&spec.kompresors,E=K?{...spec.engine,boost:K.boost,spool:K.spool,breathe:K.breathe,coast:K.coast}:blower(t)&&spec.turbina&&!spec.engine.boost.some(p=>p[1])?{...spec.engine,boost:spec.turbina.boost.map(([n,v])=>[n,v*(t.hibrids?1.3:1)]),spool:spec.turbina.spool}:spec.engine,all=gain(t,spec),turbo=turboGain(spec,t),kit=spec.id==='civic'&&turbo>0;
  // A larger turbo has little to give before it is awake; the rest works everywhere.
@@ -134,7 +141,7 @@ function make(spec,t,empty){
   Object.assign(result.engine,{boost:[[900,0],[wake[0],.08],[wake[0]+wake[1],bar],[8200,bar*.92]],breathe:1/(1+turbo),spool:[[1500,.75],[3500,t.hibrids?.33:.24],[5200,.135],[8000,.084]]});
   result.driver={...spec.driver,ease:.74,spin:t.hibrids?6:3};
  }
- if(t.riepas||t.radzes)result.tyre={...spec.tyre,on:{dry:tyres[t.riepas]?.dry,snow:t.radzes?tyres.radzes.snow:undefined}};
+ if(t.riepas||t.radzes)result.tyre={...spec.tyre,on:{set:t.riepas||null,dry:tyres[t.riepas]?.dry,snow:t.radzes?tyres.radzes.snow:undefined}};
  if(t.pilnpiedzina&&spec.haldex)Object.assign(result,fourWheels(spec,t.blokets));
  if(K)result.mass={...spec.mass,kg:spec.mass.kg+K.kg,a:spec.mass.a-K.front,b:spec.mass.b+K.front,yaw:spec.mass.yaw+K.yaw};
  if(t.diski){
@@ -153,7 +160,8 @@ function make(spec,t,empty){
   const S=spec.suspension,on=result.tyre.on;
   result.mass={...result.mass,height:M.height-R.low};
   result.suspension={...S,roll:S.roll*R.roll,pitch:S.pitch*R.pitch,delay:S.delay*R.delay};
-  result.tyre={...result.tyre,on:{...on,dry:(on?.dry||[1,1,1]).map((v,i)=>i?v:v*R.grip)}};
+  result.tyre={...result.tyre,on:{...on,dry:(on?.dry||[1,1,1]).map((v,i)=>v*[R.grip,R.loose,1][i])}};
+  const n=bars(t)*BAR;if(n){const [front,rear]=result.tyre.balance;result.tyre.balance=[front*(1-n),rear*(1+n)]}
  }
  made.set(key,result);return result;
 }

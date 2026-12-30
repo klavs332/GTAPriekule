@@ -3,7 +3,7 @@ import {clamp} from './height.js';
 import {fuelPrice,petrolPrice,row,paintCan} from './places.js';
 import {specs} from './specs.js';
 import {costOf,land,live,mend,remapRange,restored,stage2Range,strike,systems,worn} from './condition.js';
-import {characters,characterOf,parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program,lighter,rides,brakeParts,INCHES,BALANCE} from './tuning.js';
+import {characters,characterOf,parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program,lighter,rides,brakeParts,INCHES,BALANCE,BARS} from './tuning.js';
 import {gatis,pick} from './dialogue.js';
 import {paintOf,neonOf,harlequins} from './paints.js';
 import {kitOf} from './kits.js';
@@ -294,6 +294,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
    raksturs:characters(specs[id]).includes(o.raksturs)?o.raksturs:null};
   for(const p of [...lighter,...rides,...brakeParts])t[p]=fits(id,p)&&o[p]===true;
   t.balanss=o.balanss===true;t.balansa=t.balanss&&Number.isInteger(o.balansa)&&Math.abs(o.balansa)<=BALANCE?o.balansa:0;
+  t.sanslide=t.stabilizatori&&Number.isInteger(o.sanslide)&&Math.abs(o.sanslide)<=BARS?o.sanslide:0;
   // Only a summer set that is his can be on the car.
   for(const set in tyres)t[set]=o[set]===true;
   t.riepas=tyres[o.riepas]?.dry&&t[o.riepas]?o.riepas:null;
@@ -393,6 +394,13 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
    const t=c.car(kind);if(!t?.balanss||!Number.isFinite(points))return null;
    points=Math.max(-BALANCE,Math.min(BALANCE,Math.round(points)))||0;
    if(points!==t.balansa){t.balansa=points;c.store()}
+   return points;
+  },
+  /** Which end the anti-roll bars let slide first, plus the front: what it is now, or null without the part. */
+  bars(kind,points){
+   const t=c.car(kind);if(!t?.stabilizatori||!Number.isFinite(points))return null;
+   points=Math.max(-BARS,Math.min(BARS,Math.round(points)))||0;
+   if(points!==t.sanslide){t.sanslide=points;c.store()}
    return points;
   },
   /** Wheels of another size, in inches over the factory ones. The factory set waits at the shop and goes back on for nothing. */

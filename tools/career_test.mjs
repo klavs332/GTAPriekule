@@ -862,6 +862,22 @@ test('Weight and suspension: lighter is quicker, stiffer corners harder, and bot
   assert.ok(tuned(specs[id],{...set(stiff),trases:true,riepas:'trases'}).tyre.on.dry[0]>1.16,'on top of the tyres');
  }
 });
+test('Suspension on loose ground and the anti-roll bars: set for nothing, kept with the car, felt in every car',()=>{
+ let text=null;const c=rich({save:s=>text=s});
+ assert.equal(c.bars('golf',5),null,'not without the part');assert.equal(c.buy('golf','stabilizatori'),'ok');const {money}=c.state;
+ assert.deepEqual(c.spec('golf').tyre.balance,specs.golf.tyre.balance,'as from the factory until they are set');
+ assert.equal(c.bars('golf',-99),-10);assert.equal(c.bars('golf',-6),-6);assert.equal(c.state.money,money);
+ const back=career({saved:text});assert.equal(back.car('golf').sanslide,-6);assert.deepEqual(Object.keys(tanks).filter(k=>back.car(k).sanslide),['golf']);
+ const [front,rear]=back.spec('golf').tyre.balance;assert.ok(front>specs.golf.tyre.balance[0]&&rear<specs.golf.tyre.balance[1]);
+ for(const [stabilizatori,sanslide] of [[false,5],[true,11],[true,'5'],[true,1.5]])assert.equal(career({saved:JSON.stringify({cars:{golf:{stabilizatori,sanslide}}})}).car('golf').sanslide,0);
+ const bend=(spec,type)=>{const c={speed:18,slip:0,steer:0,turn:0,dir:0};let pull=0,slip=0;for(let i=0;i<200;i++){const was=c.slip,turned=move(c,.01,{...keys,forward:.3,right:true},type,0,spec);pull+=(turned+c.slip-was)*c.speed;slip=Math.max(slip,Math.abs(c.slip))}return {pull:Math.abs(pull),slip}};
+ for(const id in tanks){
+  const with_=t=>tuned(specs[id],{...stock(),...t}),low={amortizatori:true,stabilizatori:true};
+  for(const type of [1,4])assert.ok(bend(with_(low),type).pull>bend(with_({}),type).pull*1.03,id+' holds better on '+type);
+  for(const type of [0,1,4]){const [tail,even,nose]=[-10,0,10].map(sanslide=>bend(with_({...low,sanslide}),type).slip);assert.ok(tail>even&&even>nose,id+' on '+type+' slides '+[tail,even,nose])}
+  assert.deepEqual(with_({sanslide:8}).tyre.balance,specs[id].tyre.balance,'nothing without the bars');
+ }
+});
 test('Stage 2 needs both big parts, gives a whole engine 38 to 44 per cent by luck alone and never stacks',()=>{
  // The luck is given here, so each run is the same: the worst Stage 2 first, then the best in its place.
  let text=null,luck=0;

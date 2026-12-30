@@ -5,6 +5,24 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.629',date:'30.12.2026.',title:'Piekare dod vairāk arī uz asfalta',changes:[
+  ['Piekare dod vairāk arī uz asfalta',
+   'Sporta atsperes, sporta piekare un stabilizatori līkumos uz asfalta tur stiprāk',
+   'Auto bez šīm detaļām brauc kā līdz šim']
+ ],numbers:[['Saķere ar sporta piekari un stabilizatoriem','+4 %','+7 %'],['3,7 km trase, Golfs ar abām detaļām','1,9 s ātrāk par rūpnīcas auto','2,8 s ātrāk']]},
+ {version:'0.628',date:'30.12.2026.',title:'Piekare palīdz arī uz māla un grants, stabilizatorus var regulēt',changes:[
+  ['Piekare palīdz arī uz māla un grants',
+   'Sporta atsperes, sporta piekare un stabilizatori tagad dod saķeri arī uz māla un grants, ne tikai uz asfalta',
+   'Stabilizatoriem ir slīdnis: pats izvēlies, vai līkumā vairāk slīd aizmugure vai priekša. Mainīt var bez maksas',
+   'Auto bez šīm detaļām brauc kā līdz šim']
+ ],numbers:[['Vecpils 3 apļi, Golfs ar piekari un stabilizatoriem','0,2 s ātrāk par rūpnīcas auto','3,6 s ātrāk'],['Tas pats ar BMW E46','0 s','2,7 s ātrāk']],
+ tip:'slīdnis ir darbnīcā “H.G.”, cilnē Piekare.'},
+ {version:'0.627',date:'30.12.2026.',title:'Bosi pieliek detaļas, lai būtu līdzvērtīgi spēlētāja auto',changes:[
+  ['Bosi gatavojas cīņai',
+   'Ja tavs auto ir ātrāks, boss savam auto pieliek turbīnu, čipu un citas detaļas, lai cīņa būtu līdzvērtīga',
+   'Katrs boss joprojām brauc ar savu auto, un cik tam ir ZS, redzi pirms sacīkstes',
+   'E.Z auto paliek tāds, kāds ir']
+ ],numbers:[['Mārtiņa jauda','85 ZS','109 ZS']]},
  {version:'0.626',date:'30.12.2026.',title:'Sacīkste sākas tikai tad, kad pretinieku auto ir gatavi',changes:[
   ['Gludāks sacīkstes starts',
    'Ja “Sākt” nospied ātri, spēle vispirms pabeidz pretinieku auto un tikai tad sāk sacīksti',
