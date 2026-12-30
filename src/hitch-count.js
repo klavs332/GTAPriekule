@@ -50,7 +50,7 @@ export function hitchCount({clock=()=>performance.now(),swept=null}={}){
   let extra=cpu,most=0,part=0;
   for(let i=1;i<names.length;i++){const more=spent[i]-usual[i];extra-=usual[i];if(more>most){most=more;part=i}}
   // The driver finishes a shader at the first drawing with it, see first-draws.js. That is another pause than the one for handing it over.
-  if(drew&&over>30)return 'pirmais zīmējums'+(doing&&', '+doing)+(soon?', agri':'')+', '+short(firsts.last());
+  if(drew&&over>30)return 'pirmais zīmējums'+(doing&&', '+doing)+(soon?', agri':'')+(firsts.whose?.()?', '+firsts.whose():'')+', '+short(firsts.last());
   // The browser may stop for a new shader in the frame it came in or in the next one, wherever something waits for the card.
   if(shader&&over>30)return 'jauns šeideris'+(fresh<MANY?'':', daudz')+(doing&&', '+doing)+(soon?', agri':'')+(which&&', '+which);
   if(sweep&&over<SWEPT)return 'atmiņas tīrīšana';
@@ -86,7 +86,7 @@ export function hitchCount({clock=()=>performance.now(),swept=null}={}){
   get card(){return card},
   /** The milliseconds of the game's own work in a usual frame. */
   get work(){let ms=0;for(let i=1;i<names.length;i++)ms+=usual[i];return ms},
-  /** The name of the card is asked here, while loading: later the question itself could hold a frame up. `first`: how many first drawings there were and the shader of the last. */
+  /** The name of the card is asked here, while loading: later the question itself could hold a frame up. `first`: how many first drawings there were, the shader of the last and whose car it was for. */
   attach(renderer,first=null){
    firsts=first;drawn=first?.count()||0;drew=0;info=renderer?.info||null;programs=info?.programs?.length||0;textures=info?.memory.textures||0;
    try{const gl=renderer.getContext(),names=gl.getExtension('WEBGL_debug_renderer_info');card=String(gl.getParameter(names?names.UNMASKED_RENDERER_WEBGL:gl.RENDERER))}catch{}

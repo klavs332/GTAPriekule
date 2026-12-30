@@ -51,7 +51,7 @@ import {markers} from './marker.js';
 import {seatTray} from './egg-tray.js';
 import {raceRings} from './race-rings.js';
 import {PART,picturesIn} from './strips.js';
-import {firstCount,firstDraws,firstLast,firstWatch} from './first-draws.js';
+import {firstCount,firstDraws,firstLast,firstWatch,firstWhose} from './first-draws.js';
 import {farCar} from './far-car.js';
 import {streetFigure} from './street-folk.js';
 import {workshops} from './workshops.js';
@@ -117,7 +117,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  if(basicView)canvas=renderer.domElement;
  else{
   quietShaders(renderer.getContext());
-  perf.attach(renderer,{count:firstCount,last:firstLast});
+  perf.attach(renderer,{count:firstCount,last:firstLast,whose:firstWhose});
   renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error('WebGLShader: '+gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
  }
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1,.05,705);
@@ -275,7 +275,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  /** A car whose shaders are begun in the next frame and not all at once: ready() works on them until it says true. */
  function built(kind,made=build(kind)){
-  speedFx.protect(made.auto.group);made.auto.connectMirrors(reflected.texture);
+  speedFx.protect(made.auto.group);made.auto.connectMirrors(reflected.texture);made.auto.group.userData.whose='savs';
   made.ready=()=>{made.ready=prepare(made.auto.group)};return made;
  }
  /**
@@ -913,7 +913,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(!next){yield;continue}
    waiting.delete(next);
    const work=gradual(stranger(next));while(!work.work(left()))yield true;
-   const auto=work.made,ready=prepare(auto.group,false);
+   const auto=work.made;auto.group.userData.whose='fonā';const ready=prepare(auto.group,false);
    yield;while(!ready())yield true;
    known.add(next);auto.dispose();yield;
   }
