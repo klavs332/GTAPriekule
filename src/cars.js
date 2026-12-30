@@ -79,7 +79,7 @@ export const garage=[
  {id:'g63',name:'Mercedes-Benz G63 Brabus',detail:'Apvidus auto · 4,0 l V8 ar divām turbīnām · 800 ZS · pilnpiedziņa',color:g63Color,plate:'BRABUS'},
  {id:'xc60',name:'Volvo XC60 D4',detail:'2,0 l dīzelis · priekšpiedziņa'},
  {id:'e91',name:'BMW E91',detail:'Universālis · aizmugures piedziņa',color:'#5d6a72',plate:'E91 320D'},
- {id:'e91d',name:'BMW E91 330d',detail:'Universālis · 3,0 l rindas sešnieks, dīzelis · 231 ZS · aizmugures piedziņa',color:'#1d3352',plate:'E91 330D'},
+ {id:'e91d',name:'BMW E91 330d',detail:'Universālis · 3,0 l rindas sešnieks, dīzelis · 231 ZS · aizmugures piedziņa',color:'#858b97',plate:'E91 330D'},
  {id:'e46t',name:'BMW E46 Touring',detail:'Melns universālis · aizmugures piedziņa',color:'#0b0c0e',plate:'TOURING'},
  {id:'cls500',name:'Mercedes-Benz CLS 500',detail:'C219 · 5,0 l V8 · benzīns'},
  {id:'gc8',name:'Subaru Impreza WRX STI GC8',detail:'2,0 Turbo H4 · 280 ZS · pilnpiedziņa',color:sports.gc8.color,plate:sports.gc8.plate},
