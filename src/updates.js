@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.617',date:'30.12.2026.',title:'Efektu šeideri top ielādē, nevis braucot',changes:[
+  ['Mazāk paužu pēc ielādes',
+   'Datorā ar “Parasto” un “Ultra” grafiku spēle vairs neapstājas brīdī, kad braucot ieslēdzas ēnojums un gaismu spīdums']
+ ]},
  {version:'0.616',date:'30.12.2026.',title:'Vecpils Džokeram ir mīkstas apmales',changes:[
   ['Vecpils Džokeram ir mīkstas apmales',
    'Vecpils Džokeram ir mīkstas apmales',
