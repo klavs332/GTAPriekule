@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.650',date:'30.12.2026.',title:'Samsung telefonos vienmērīgi kadri, ja ekrāns braucot pāriet uz 120 Hz',changes:[
+  ['Gludāka bilde Samsung telefonos',
+   'Ja telefona ekrāns braucot pārslēdzas uz 120 Hz un telefons netiek līdzi, spēle tagad rāda vienmērīgus 60 kadrus, nevis 60 un 120 pamīšus']
+ ]},
  {version:'0.649',date:'30.12.2026.',title:'“Spēlēt kopā” redzams sākuma lapā un pauzē',changes:[
   ['Spēlēt kopā ir redzams uzreiz',
    'Sākuma lapā un pauzē redzi, kas tagad brauc un ar kādu auto',
