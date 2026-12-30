@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.639',date:'30.12.2026.',title:'BMW E46 Touring ir jauns modelis',changes:[
+  ['BMW E46 Touring',
+   'Pilnīgi jauns universāļa modelis: virsbūve, priekšējie un aizmugurējie lukturi, diski un jumta reliņi',
+   'Pa logiem redzams īstais universāļa salons un bagāžnieks']
+ ]},
  {version:'0.638',date:'30.12.2026.',title:'Pretinieku auto ir līdz 5 % lēnāki par spēlētāja auto',changes:[
   ['Pretinieku auto vairs nav ātrāki par tavējo',
    'Parastajās sacīkstēs un duelī pretinieki atbrauc ar auto, kas ir līdz 5 % lēnāks par tavējo',
