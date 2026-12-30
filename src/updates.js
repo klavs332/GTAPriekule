@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.649',date:'30.12.2026.',title:'“Spēlēt kopā” redzams sākuma lapā un pauzē',changes:[
+  ['Spēlēt kopā ir redzams uzreiz',
+   'Sākuma lapā un pauzē redzi, kas tagad brauc un ar kādu auto',
+   'Poga “Spēlēt kopā” ir turpat zem vārdiem, vairs nav jāmeklē']
+ ],tip:'ja neviena cita nav, izveido istabu un nosūti draugiem saiti.'},
  {version:'0.648',date:'30.12.2026.',title:'Katram spēlētāja auto sava numurzīme',changes:[
   ['Katram auto sava numurzīme',
    'Katrs tavs auto dabū nejaušu numuru, piemēram, PD-7403',
