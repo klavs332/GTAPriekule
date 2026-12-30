@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.627',date:'30.12.2026.',title:'Bosi pieliek detaļas, lai būtu līdzvērtīgi spēlētāja auto',changes:[
+  ['Bosi gatavojas cīņai',
+   'Ja tavs auto ir ātrāks, boss savam auto pieliek turbīnu, čipu un citas detaļas, lai cīņa būtu līdzvērtīga',
+   'Katrs boss joprojām brauc ar savu auto, un cik tam ir ZS, redzi pirms sacīkstes',
+   'E.Z auto paliek tāds, kāds ir']
+ ],numbers:[['Mārtiņa jauda','85 ZS','109 ZS']]},
  {version:'0.626',date:'30.12.2026.',title:'Sacīkste sākas tikai tad, kad pretinieku auto ir gatavi',changes:[
   ['Gludāks sacīkstes starts',
    'Ja “Sākt” nospied ātri, spēle vispirms pabeidz pretinieku auto un tikai tad sāk sacīksti',
