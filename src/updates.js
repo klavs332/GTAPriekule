@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.658',date:'31.12.2026.',title:'Spidometrā tikai auto nobraukums, bez vārda “Kopā”',changes:[
+  ['Vienkāršāks nobraukums spidometrā',
+   'Spidometrā ir viens skaitlis: cik ar šo auto nobraukts pavisam',
+   'Brauciena skaitītāju redz salona ekrānos, un ar J no nulles sākas tikai tas']
+ ]},
  {version:'0.657',date:'31.12.2026.',title:'M5 E60: lielāka sadales vārpsta turbīnas vietā',changes:[
   ['BMW M5 E60 sadales vārpsta',
    'Turbīnas vietā darbnīcā “H.G.” M5 var uzlikt lielāku sadales vārpstu: +6 % jaudas un ierobežotājs 8750 apgr./min',
