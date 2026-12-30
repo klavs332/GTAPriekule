@@ -61,7 +61,7 @@ const pi=Math.PI,clamp=T.MathUtils.clamp;
 const sides=n=>detail.grid<1?Math.max(6,Math.round(n*.3)):n;
 export const garage=[
  {id:'bmw',name:'BMW E46',detail:'Aizmugures piedziņa'},
- {id:'golf',name:'VW Golf 4 R32',detail:'Hečbeks · 3,2 VR6 benzīns · 241 ZS · priekšpiedziņa'},
+ {id:'golf',name:'VW Golf 4 R32',detail:'Hečbeks · 3,2 VR6 benzīns · 241 ZS · 4Motion'},
  {id:'zigulis',name:'VAZ-21011 Žigulis',detail:'Dzeltens sedans · 1,3 l benzīns · 75 ZS · aizmugures piedziņa',color:zigulisColor,plate:'VAZ 2101'},
  {id:'twingo',name:'Renault Twingo',detail:'Zils hečbeks · 1,2 l benzīns · 54 ZS',color:twingoColor,plate:'TWINGO'},
  {id:'golf3',name:'VW Golf 3',detail:'Tirkīzzaļš hečbeks · 1.9 TDI · 90 ZS',color:'#009478',plate:'GOLF 3'},

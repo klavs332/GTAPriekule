@@ -3,10 +3,12 @@ import {e36} from './spec-e36.js';
 import {kitBoost,kitSound} from './sound-turbina.js';
 
 // The Golf 4 with the engine of the R32: the 3.2-litre VR6, petrol and without a turbo, 241 PS at 6250 and 320 Nm from 2800 to
-// 3200 rpm, with its six-speed box. Power, torque and weight follow the published data of the R32 (1477 kg with the 4Motion,
-// which is still bought in the workshop), the gears those of its 02M box in the workshop manual. The rest of the curve and
+// 3200 rpm, with its six-speed box. Power, torque and weight follow the published data of the R32 (1477 kg), the gears those of its 02M box in the workshop manual. The rest of the curve and
 // friction are estimates. SI units.
-// The body, the steering and the 4Motion are those of the diesel in spec-golf.js, which the other Volkswagens still have.
+// It has the 4Motion from the factory, as the real one: `coupling` is the Haldex a Bora gets in the workshop, and the weight, the
+// gearbox losses and the calmer steering have the second axle in them, see fourWheels() in tuning.js. The body and the steering are
+// those of the diesel in spec-golf.js, which the other Volkswagens still have.
+const H=golf.haldex;
 export const r32={
  ...golf,id:'golf',
  engine:{
@@ -17,9 +19,13 @@ export const r32={
   friction:[23,13],inertia:.18,governor:105,clutch:470,pullAway:300,launch:[2000,3200]
  },
  // Two final drives in the real box, 4.235 and 3.273: the fifth, the sixth and reverse are recalculated for the first one.
- gearbox:{ratios:[3.357,2.087,1.469,1.098,.856,.716],reverse:3.01,final:4.235,efficiency:.93,
+ gearbox:{ratios:[3.357,2.087,1.469,1.098,.856,.716],reverse:3.01,final:4.235,efficiency:H.efficiency,
   time:.20,bite:.07,early:2400,lug:1250,kick:4600,open:.40},
- mass:{...golf.mass,kg:1370,a:1.0,b:1.511,yaw:1980},
+ coupling:H,
+ mass:{...golf.mass,kg:1370+H.kg,a:1.0+H.back,b:1.511-H.back,yaw:1980+H.yaw},
+ // The 334 mm discs of the R32 for its weight, estimated.
+ brakes:{...golf.brakes,force:17500},
+ steering:{...golf.steering,torqueSteer:golf.steering.torqueSteer*H.torqueSteer},
  turbina:kitBoost(6700),
  // Fitted order by order to a recording of a real R32 at full throttle, 2800 to 6400 rpm. One head over two rows of cylinders:
  // the runners are long and short by turns, so every other beat is weaker and the engine growls half a turn below its note

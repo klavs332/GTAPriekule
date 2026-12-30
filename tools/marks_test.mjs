@@ -42,7 +42,7 @@ test('Each axle rubs by itself: spinning, locked and sliding wheels',()=>{
  const axles=[-1.36,1.36],still={speed:10,slip:0,turn:0,steer:0,gas:1,spin:0};
  assert.deepEqual(rubbing(still,axles,specs.bmw).map(v=>Math.abs(v)<.01),[true,true,true,true]);
  assert.deepEqual(rubbing({...still,spin:5},axles,specs.bmw).map(Math.round),[0,0,5,0]);
- assert.deepEqual(rubbing({...still,spin:5},axles,specs.golf).map(Math.round),[5,0,0,0]);
+ assert.deepEqual(rubbing({...still,spin:5},axles,specs.golf3).map(Math.round),[5,0,0,0]);
  assert.equal(rubbing({...still,hand:true},axles,specs.bmw)[2],-10,'the handbrake holds the rear wheels');
  const drift=rubbing({...still,slip:-.5},axles,specs.bmw);assert.ok(Math.abs(drift[3])>4.5);
 });

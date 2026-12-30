@@ -20,10 +20,10 @@ const KINDS=new Set(['zigulis','twingo','bmw','golf','bora','golf3','golf3t','gc
 const canDrive=(kind,c)=>KINDS.has(kind)||kind==='fabia'||kind==='vespa'&&c.scooter?.()||kind==='vespa70'&&c.racer?.();
 // The server ships without the game's car models or career saves. Validate
 // possible drivetrains here. The garage checks ownership and fitted 4Motion.
-const AWD=new Set(['gc8','gsx','s4','a4','audi80','tt','superb','g63']),RWD=new Set(['zigulis','c5','bmw','e91','e91d','e46t','cls500','e36','e39','e90','m4','m5e60']);
+const AWD=new Set(['golf','gc8','gsx','s4','a4','audi80','tt','superb','g63']),RWD=new Set(['zigulis','c5','bmw','e91','e91d','e46t','cls500','e36','e39','e90','m4','m5e60']);
 export function raceCar(kind,drive){
  if(!KINDS.has(kind)||kind==='t5')return false;
- if(drive==='AWD'&&(kind==='golf'||kind==='bora'))return true;
+ if(drive==='AWD'&&kind==='bora')return true;
  return drive===(AWD.has(kind)?'AWD':RWD.has(kind)?'RWD':'FWD');
 }
 const LIMIT={room:16,rooms:200,listed:50,grid:8,sockets:800,address:48,message:1024,late:4096,rate:40,flood:1000,quiet:30000,empty:600000,mission:3000};

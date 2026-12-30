@@ -495,10 +495,10 @@ test('The van was only borrowed: it is gone from every save, and what was put in
 test('There are four garages, every car that can be driven stands in one, and it keeps everything about itself',()=>{
  let text=null;const c=career({saved:'{"version":3,"owned":["bmw","golf","bora"],"cars":{"golf":{"krasa":"laims","turbo":true,"fuel":12}}}',save:t=>text=t});
  const where=x=>x.state.boxes.map(b=>b&&b.kind);
- assert.deepEqual(where(c),['golf3','bora','golf','bmw']);assert.ok(c.full&&!c.waiting.length&&c.cars.length===4);
+ assert.deepEqual(where(c),['golf3','bora','bmw','golf']);assert.ok(c.full&&!c.waiting.length&&c.cars.length===4);
  assert.ok(c.sell('bora')>0&&c.state.boxes[1]===null&&!c.full&&!c.has('bora')&&!c.has(undefined),'an empty garage is no car');
  assert.ok(c.park('golf',1,true)&&!c.park('bmw',1)&&!c.park('cls500',2)&&!c.park('bmw',4));
- assert.deepEqual(where(c),['golf3','golf',null,'bmw'],'one car, one garage');assert.equal(c.state.boxes[1].nose,true);
+ assert.deepEqual(where(c),['golf3','golf','bmw',null],'one car, one garage');assert.equal(c.state.boxes[1].nose,true);
  const again=career({saved:text});assert.deepEqual(again.state.boxes,c.state.boxes);assert.ok(!again.owns('bora'),'sold is sold');
  assert.ok(again.car('golf').turbo&&again.car('golf').krasa==='laims'&&again.car('golf').fuel===12);
  // Six garages before: the car he sits in stays, then those that had a garage, then the best. The others wait and lose nothing.
@@ -612,7 +612,7 @@ test('The straight pipe goes on every car, costs once, adds eight horsepower whi
 test('Each car is offered only what goes on it',()=>{
  const every=['balanss','kluci','bremzuDiski','amortizatori','atsperes','karbons','kausi','salons','stabilizatori','stikli'];for(const id of Object.keys(tanks))assert.ok(every.every(p=>fits(id,p)),id);
  const offers=kind=>Object.keys(parts).filter(p=>fits(kind,p)&&!every.includes(p)).sort().join();
- for(const id of eights)assert.equal(offers(id),'izputejs,kompresors,konuss,lielsprauslas');for(const id of ['golf','bora'])assert.equal(offers(id),'blokets,hibrids,izputejs,konuss,lielsprauslas,pilnpiedzina,sprauslas,turbo');
+ for(const id of eights)assert.equal(offers(id),'izputejs,kompresors,konuss,lielsprauslas');assert.equal(offers('golf'),'blokets,hibrids,izputejs,konuss,lielsprauslas,sprauslas,turbo');assert.equal(offers('bora'),'blokets,hibrids,izputejs,konuss,lielsprauslas,pilnpiedzina,sprauslas,turbo');
  for(const id of ['bmw','t5','xc60','e91','e91d','e46t','s4','audi80','passat','b6','a4','tt','superb','e36','e90','m4','g63','civic'])assert.equal(offers(id),'hibrids,izputejs,konuss,lielsprauslas,sprauslas,turbo');
  assert.equal(offers('nav'),'');
 });
@@ -825,11 +825,15 @@ test('A quattro caught by steering against the slide does not swing far over to 
 });
 test('Quattro always drives both axles, 40 to 60; the Haldex only when needed, until it is locked at 50 to 50',t=>{
  let text=null;const c=rich({save:s=>text=s}),{price}=parts.blokets;
- assert.equal(c.buy('golf','blokets'),'none','nothing to lock yet');assert.equal(c.buy('s4','blokets'),'none');
- assert.equal(c.buy('golf','pilnpiedzina'),'ok');const on=c.spec('golf'),money=c.state.money;
+ assert.equal(c.buy('bora','blokets'),'none','nothing to lock yet');assert.equal(c.buy('s4','blokets'),'none');
+ assert.equal(c.buy('golf','pilnpiedzina'),'none','the R32 has it from the factory');const on=c.spec('golf'),money=c.state.money;
  assert.equal(c.buy('golf','blokets'),'ok');assert.equal(c.buy('golf','blokets'),'have');assert.equal(c.state.money,money-price);
  const locked=c.spec('golf');assert.ok(locked!==on&&peak(locked).ps===peak(on).ps&&career({saved:text}).car('golf').blokets);
- assert.ok(!career({saved:'{"cars":{"golf":{"blokets":true}}}'}).car('golf').blokets,'not without the four-wheel drive');
+ assert.ok(!career({saved:'{"cars":{"bora":{"blokets":true}}}'}).car('bora').blokets,'not without the four-wheel drive');
+ // Who had bought the 4Motion for the diesel gets his money back, once, and keeps the lock.
+ {let kept='';const was=career({saved:'{"version":16,"money":100,"cars":{"golf":{"pilnpiedzina":true,"blokets":true}}}',save:s=>kept=s});was.store();
+  assert.ok(was.state.money===100+parts.pilnpiedzina.price&&was.car('golf').blokets&&!was.car('golf').pilnpiedzina&&was.spec('golf').mass.kg===specs.golf.mass.kg);
+  const again=career({saved:kept});assert.ok(again.state.money===was.state.money&&again.car('golf').blokets)}
  for(const [name,spec,low,high] of [['s4',specs.s4,.37,.43],['tt',specs.tt,.37,.43],['locked',locked,.47,.53],['Haldex',on,.6,1]]){
   const car={speed:0,slip:0,steer:0,turn:0,dir:0};while(car.speed*3.6<60)move(car,.01,keys,0,0,spec);
   for(let i=0;i<150;i++)move(car,.01,{...keys,forward:.4},0,0,spec);const {nmF,nmR}=car.phys,share=nmF/(nmF+nmR);
@@ -842,18 +846,18 @@ test('Quattro always drives both axles, 40 to 60; the Haldex only when needed, u
   t.diagnostic(id+' '+kmh+' km/h: front after '+front/100+' s, rear after '+rear/100+' s');assert.ok(front&&rear>front+10,id+' '+kmh);
  }
 });
-for(const own of ['golf','bora'])test('4Motion on the '+own+' costs once, adds grip but no power, and survives a restart',t=>{
+for(const own of ['golf','bora'])test('4Motion on the '+own+': grip but no power, and what is bought costs once and survives a restart',t=>{
  const factory=specs[own];
- let text=null;const c=career({save:s=>text=s}),{price}=parts.pilnpiedzina;c.state.money=price-1;
+ if(own==='bora'){let text=null;const c=career({save:s=>text=s}),{price}=parts.pilnpiedzina;c.state.money=price-1;
  assert.equal(c.buy(own,'pilnpiedzina'),'money');c.state.money=price;
  for(const id of ['bmw','t5','xc60','cls500'])assert.equal(c.buy(id,'pilnpiedzina'),'none');
  assert.equal(c.buy(own,'pilnpiedzina'),'ok');assert.equal(c.buy(own,'pilnpiedzina'),'have');assert.equal(c.state.money,0);
  const four=c.spec(own);assert.ok(four.coupling&&four.mass.kg===factory.mass.kg+110&&Math.abs(peak(four).ps-peak(factory).ps)<1e-9);
  assert.ok(career({saved:text}).car(own).pilnpiedzina&&!career({saved:'{"cars":{"'+own+'":{"turbo":true},"bmw":{"pilnpiedzina":true}}}'}).car(own).pilnpiedzina);
- assert.ok(!career({saved:'{"cars":{"bmw":{"pilnpiedzina":true}}}'}).car('bmw').pilnpiedzina&&!tuned(factory,stock()).coupling);
+ assert.ok(!career({saved:'{"cars":{"bmw":{"pilnpiedzina":true}}}'}).car('bmw').pilnpiedzina&&!tuned(factory,stock()).coupling)}else assert.ok(factory.coupling&&factory.drive==='front');
  // Seconds from standstill to this speed, and how much the front wheels spin on the way.
  const go=(spec,kmh,type,snow)=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let n=0,spin=0;while(c.speed*3.6<kmh&&n<6000){move(c,.01,keys,type,0,spec,snow);spin=Math.max(spin,c.spin);n++}return [n/100,spin,c]};
- const all={turbo:true,sprauslas:true,ecu:15},front=tuned(factory,all),both=tuned(factory,{...all,pilnpiedzina:true});
+ const all={turbo:true,sprauslas:true,ecu:15},front={...tuned(factory,all),coupling:undefined},both=tuned(factory,{...all,pilnpiedzina:true});
  for(const [name,type,snow,share] of [['dry',0,false,.97],['gravel',1,false,.9],['snow',0,true,.8]]){
   const [a,sa]=go(front,50,type,snow),[b,sb]=go(both,50,type,snow);t.diagnostic(name+' 0-50: '+a+' s, 4Motion '+b+' s, spin '+sa.toFixed(1)+' and '+sb.toFixed(1)+' m/s');
   assert.ok(b<a*share,name+' '+a+' '+b);

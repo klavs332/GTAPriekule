@@ -452,7 +452,7 @@ test('A race in the winter: everyone in the game is asked, whoever comes along m
 });
 test('Track races lock the class and give everyone the same garage deadline before the countdown',async()=>{
   assert.equal(MEET.pick,15000);
-  assert.ok(raceCar('golf','AWD')&&raceCar('golf','FWD')&&raceCar('bmw','RWD')&&!raceCar('m4','AWD'));
+  assert.ok(raceCar('golf','AWD')&&!raceCar('golf','FWD')&&raceCar('bora','AWD')&&raceCar('bora','FWD')&&raceCar('bmw','RWD')&&!raceCar('m4','AWD'));
   const s=createServer({game,meet:{...MEET,gather:60000,pick:650}});await new Promise(r=>s.listen(0,'127.0.0.1',r));
   const come=async name=>{const at='127.0.0.1:'+s.address().port,p=player({town:true,name,kind:'bmw',snow:false},'http://'+at,at);p.id=(await p.get(is('hi'))).id;return p};
   try{

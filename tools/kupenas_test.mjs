@@ -52,7 +52,7 @@ test('Gramzda: powered rear wheels kick the tail back onto the ice on either ban
     assert.deepEqual(strike(kind,change),strike(kind,change,plain));
    }
   }
-  assert.ok(strike('golf').speed<15);
+  assert.ok(strike('bora').speed<15);
  }
 });
 test('A bank slows a car down, the same with coarse and fine snow',t=>{

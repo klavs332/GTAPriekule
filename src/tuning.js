@@ -23,9 +23,9 @@ export const parts={turbo:{gain:.07,price:600,diesel:true},sprauslas:{gain:.05,p
  // The supercharger of the V8s: the factory's on the Mercedes, a tuner's kit on the 540i. Boost, lag and weight are in specs.js.
  kompresors:{gain:.38,price:4500,only:['cls500','e39']},
  // Four-wheel drive adds grip when pulling away, not power. The figures are in spec-golf.js.
- pilnpiedzina:{gain:0,price:2500,only:['golf','bora']},
- // Keeps the Haldex of that four-wheel drive closed all the time, half of the torque to each axle.
- blokets:{gain:0,price:600,only:['golf','bora'],needs:'pilnpiedzina'},
+ pilnpiedzina:{gain:0,price:2500,only:['bora']},
+ // The Golf R32 has it from the factory. This keeps the Haldex closed all the time, half of the torque to each axle.
+ blokets:{gain:0,price:600,only:['golf','bora']},
  // Off with the weight: `kg` each, they add up. Only the turbo workshop does it, and the suspension below.
  salons:{gain:0,price:400,kg:45},kausi:{gain:0,price:350,kg:30},stikli:{gain:0,price:250,kg:20},karbons:{gain:0,price:350,kg:25},
  kluci:{gain:0,price:180,braking:6},bremzuDiski:{gain:0,price:300,braking:10},
@@ -80,6 +80,8 @@ export const tyres={
 /** Does this part go on this car? The workshops show nothing else. */
 // `diesel` parts go on every turbo engine, the petrol S4, TT and Passat as well: only the V8s and the V10 have no turbo to change.
 export const fits=(kind,part)=>kind in tanks&&(!parts[part].only||parts[part].only.includes(kind))&&!(parts[part].diesel&&['cls500','e39','m5e60'].includes(kind));
+/** A part that has to be there first: the lock of a Haldex wants the 4Motion, which the Golf R32 has from the factory. */
+export const wants=(id,item)=>item==='blokets'&&fits(id,'pilnpiedzina')?'pilnpiedzina':undefined;
 // `high` is the most there is, in the cars of the bosses. Gatis himself gives a `whole` engine a sure and good figure; the
 // sicker it is, the lower and wider the range, down to `worst`. See remapRange() in condition.js.
 export const remap={price:450,low:1,high:15,whole:[8,14],worst:[1,10]};
@@ -167,7 +169,8 @@ function make(spec,t,empty){
   result.driver={...spec.driver,ease:.74,spin:t.hibrids?6:3};
  }
  if(t.riepas||t.radzes)result.tyre={...spec.tyre,on:{set:t.riepas||null,dry:tyres[t.riepas]?.dry,snow:t.radzes?tyres.radzes.snow:undefined}};
- if(t.pilnpiedzina&&spec.haldex)Object.assign(result,fourWheels(spec,t.blokets));
+ if(spec.haldex&&spec.coupling){if(t.blokets)result.coupling={...spec.haldex,...spec.haldex.locked}}
+ else if(t.pilnpiedzina&&spec.haldex)Object.assign(result,fourWheels(spec,t.blokets));
  if(K)result.mass={...spec.mass,kg:spec.mass.kg+K.kg,a:spec.mass.a-K.front,b:spec.mass.b+K.front,yaw:spec.mass.yaw+K.yaw};
  if(t.diski){
   // The wheel stays as tall, so gearing and brakes do not change. More metal far from the axle is heavier to turn, and a

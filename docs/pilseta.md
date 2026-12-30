@@ -76,7 +76,7 @@ Spied **M** un kartē izvēlies **Baznīcas iela vai centrs → aplis**. Pieejam
 
 - [Baznīcas ielas sākums](../Priekule.html#posms=0) pie baznīcas. Ielas ass spēlē ir 1008,3 m, VZD datos 1006 m. Iekļauts arī šaurākais austrumu posms.
 - [No centra uz apli](../Priekule.html#posms=7) pa Aizputes ielu. No Galvenās ielas krustojuma centra līdz apļa pieslēgumam ir 934,1 m pa spēles ceļa asi. Auto sāk nedaudz aiz krustojuma un līdz aplim nobrauc ap 921 m.
-- Uz līdzenas zāles Golfs 4 R32 piecās sekundēs sasniedz aptuveni 31 km/h un 40 sekundēs 137 km/h. Uz asfalta 40 sekundēs tas sasniedz 236 km/h, uz grants 224 km/h.
+- Uz līdzenas zāles Golfs 4 R32 piecās sekundēs sasniedz aptuveni 62 km/h un 40 sekundēs 142 km/h. Uz asfalta 40 sekundēs tas sasniedz 234 km/h, uz grants 226 km/h.
 
 [Māju galerijā](../Majas.html) ir 25 Baznīcas ielas un 28 Aizputes ielas adreses. Attēls atver spēli tuvumā. Lai galerija darbotos, atstāj tai blakus mapi `bildes`. [Pārskatā](parskati/Maju_parbaude.csv) norādītas arī neskaidrās vietas. [Četras fasādes tuvplānā](../bildes/Priekule-majas.png) ir kadri no spēles.
 

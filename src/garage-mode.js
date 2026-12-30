@@ -75,7 +75,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
  /** Power, parts, colour, rust and fuel of a car, all of it as the player left it. */
  function about(kind){
   const t=life.car(kind),list=[];
-  if(t)list.push(Math.round(peak(specs[kind]).ps*(1+gain(t,specs[kind])))+' ZS',fitted(t),t.kompresors&&'kompresors',t.konuss&&'konusa filtrs',t.pilnpiedzina&&(t.blokets?'4Motion 50/50':'4Motion'));
+  if(t)list.push(Math.round(peak(specs[kind]).ps*(1+gain(t,specs[kind])))+' ZS',fitted(t),t.kompresors&&'kompresors',t.konuss&&'konusa filtrs',(t.pilnpiedzina||t.blokets)&&(t.blokets?'4Motion 50/50':'4Motion'));
   list.push(piped(t)&&'taisnais izpūtējs',paintOf(t.krasa)?.name||'rūpnīcas krāsa',t.buferi&&kitOf(kind,t.buferi).name+' buferi',t.neonkrasa&&'neons: '+neonOf(t.neonkrasa).name,t.gaiss&&'koilas',styleOf(t.dizains)?.name,t.diski&&'diski '+(t.diski>0?'+':'−')+Math.abs(t.diski)+'″',t.rusa>=1&&'rūsa '+Math.round(t.rusa)+' %','bākā '+Math.round(t.fuel)+' l','nobraukti '+Math.floor(life.mileage(kind).total)+' km');
   return list.filter(Boolean).join(' · ');
  }
