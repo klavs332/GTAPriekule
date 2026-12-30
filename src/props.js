@@ -344,7 +344,7 @@ export function props(scene,town,compact=false) {
       print(x,y,z,w,h,yaw,name,side,flat?.052:.0532,outline);
     }
   }
-  /** A flat box of aluminium on top of its post, with the name of the street on both sides. */
+  /** A flat box of aluminium on top of its post, with the name of a place on both sides. */
   function nameplate(x,y,z,w,h,yaw,name){
     if(!atlas.street(name))return;
     box(x,y,z,w+.014,h+.014,.052,0xa3a9ab,yaw,ZINC);
@@ -699,25 +699,6 @@ export function props(scene,town,compact=false) {
   // Keep the new braced support and the spans clear of generated lamps.
   const poles=[[36.55,-637.64,-1.34,.4],[59.35,-670.51,0,0]];
   for(const [x,z] of poles)reserve(x,z);
-  const posted=new Map();
-  for (const road of town.roads) {
-    if(!road.name.endsWith(' iela')||road.bridge||road.circle||road.w<3.8)continue;
-    let list=posted.get(road.name);
-    if (!list) posted.set(road.name,list=[]);
-    walk(road.p,9,154,(x,z,dx,dz)=>{
-      if(Math.hypot(x-island.x,z-island.z)<38)return;
-      if(list.some(([a,b])=>dist2(a,b,x,z)<215*215))return;
-      for(const side of [1,-1]){
-        const spot=behindPaving(x,z,dx,dz,side,road.w*.5+1.57);
-        if(!spot)return;
-        const {X,Z}=spot;
-        if(!free(X,Z,1.16)||!reserve(X,Z,4))continue;
-        if(!atlas.street(road.name))return;
-        signpost(X,Z,phone?2.43:2.16,2.54,y=>nameplate(X,y+2.32,Z,1.62,.39,Math.atan2(dx,dz),road.name));
-        list.push([X,Z]);break;
-      }
-    });
-  }
   // Older streets carry their lamps and overhead wires on tall weathered poles.
   const wired=/^(Baznīcas|Liepājas|Smilšu|Brīvības) iela$/,wires={cut(){}},wire=wireList();
   for (const road of town.roads) {
