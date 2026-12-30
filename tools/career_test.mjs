@@ -6,10 +6,10 @@ import {styles,rimIcon} from '../src/rim-styles.js';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
- export * from './career.js';export * from './tuning.js';export * from './dyno.js';export {move} from './dynamics.js';
+ export * from './career.js';export * from './tuning.js';export * from './dyno.js';export {move,aids} from './dynamics.js';
  export {specs} from './specs.js';export {standing} from './lots.js';export {rivals,brings,rivalSpec,dragSpec,driverOf} from './rivals.js';export {levels,levelOf,NORMAL} from './difficulty.js';export {score} from './drift.js';export {nextStep,waysTo} from './car-guide.js';export {balance} from './balance.js';export {liveries} from './livery.js';export {race} from './rivals.js';export {routes} from './routes.js';export {bays} from './places.js';export {paintOf} from './paints.js';export {gatis,bosses,shops,suits} from './dialogue.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {STARTERS,TOLD,TRIAL,racesOf,standing,typeName,byPoints,rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,kingOf,shownTo,routes,keeper,carsIn,stage2,missing,covered,program,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance,liveries,race,ROOM,bays,paintOf}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {STARTERS,TOLD,TRIAL,racesOf,standing,typeName,byPoints,rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,aids,specs,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,kingOf,shownTo,routes,keeper,carsIn,stage2,missing,covered,program,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance,liveries,race,ROOM,bays,paintOf}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const eights=['cls500','e39'];
 const {bmw,golf}=specs,keys={forward:true,back:false,left:false,right:false,hand:false};
 const sprint=(spec,to=100,dt=.01)=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let t=0;while(c.speed*3.6<to&&t<60){move(c,dt,keys,0,0,spec);t+=dt}return t};
@@ -626,6 +626,29 @@ test('Superb: 400 PS of petrol on four wheels',t=>{
  assert.equal(c.price('superb'),c.price('cls500'),'petrol');assert.equal(c.buy('superb','pilnpiedzina'),'none');
  for(const id in specs)if(!['superb','m4','g63','c5','gc8'].includes(id))assert.ok(sprint(specs[id])>dry+.8,id);
  assert.ok(dry>4.3&&dry<4.9&&dry<sprint({...plain,coupling:undefined})-.5);
+});
+test('Four-wheel drive sideways on clay and gravel on full throttle is drawn to where its nose points, also under snow, but not on ice',t=>{
+ const {DIG}=aids,own={...DIG};
+ for(const [type,snow] of [[1,false],[4,false],[4,true],[5,true],[0,false],[0,true]])for(const id of ['s4','gc8','tt','gsx']){
+  // The key is held until the tail is 25 degrees out, then only the throttle. `inside`: metres off the straight, into the bend.
+  const go=()=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};while(c.speed*3.6<(snow?60:70))move(c,.01,keys,type,0,specs[id],snow);
+   const from=c.dir;let out=false,most=0,inside=0;for(let i=0;i<250;i++){out||=c.slip*57.3<-25;c.dir+=move(c,.01,{...keys,right:!out},type,0,specs[id],snow);most=Math.max(most,-c.slip*57.3);inside+=Math.sin(c.dir+c.slip-from)*c.speed*.01}
+   return {inside,most,kmh:c.speed*3.6}};
+  const is=go();let was;try{Object.assign(DIG,{front:0,rear:0,push:0});was=go()}finally{Object.assign(DIG,own)}
+  const what=id+' ground '+type+(snow?' in snow':'')+': '+[was,is].map(x=>x.inside.toFixed(1)+' m, '+x.most.toFixed(0)+' degrees, '+x.kmh.toFixed(0)+' km/h').join(' -> ');t.diagnostic(what);
+  if(type===1||type===4)assert.ok(is.inside>was.inside*1.1&&is.kmh>was.kmh+2&&is.most<was.most-2&&is.most>25,what);else assert.deepEqual(is,was,what);
+ }
+});
+test('Rear-wheel drive on clay and gravel gets away sooner, and with the key held the tail still comes out',t=>{
+ const {PULL}=aids,own={...PULL};
+ for(const type of [1,4])for(const id of ['bmw','e36','e90','cls500','m4']){
+  const go=()=>{let c={speed:0,slip:0,steer:0,turn:0,dir:0},time=0,most=0;while(c.speed*3.6<80&&time<20){move(c,.01,keys,type,0,specs[id]);time+=.01}
+   c={speed:0,slip:0,steer:0,turn:0,dir:0};while(c.speed*3.6<60)move(c,.01,keys,type,0,specs[id]);
+   for(let i=0;i<250;i++){move(c,.01,{...keys,right:true},type,0,specs[id]);most=Math.max(most,Math.abs(c.slip)*57.3)}return {time,most}};
+  const is=go();let was;try{PULL.push=0;was=go()}finally{Object.assign(PULL,own)}
+  t.diagnostic(id+' ground '+type+': '+[was,is].map(x=>x.time.toFixed(1)+' s, '+x.most.toFixed(0)+' degrees').join(' -> '));
+  assert.ok(is.time<was.time-.3&&is.most>was.most*.7,id+' ground '+type);
+ }
 });
 for(const own of ['s4','tt'])test('Quattro on the '+own+': steering in on the throttle throws the tail out soon and far, a tap does not, and it straightens again',t=>{
  const plain=specs[own];

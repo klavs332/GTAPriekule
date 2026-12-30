@@ -5,6 +5,24 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.603',date:'30.12.2026.',title:'Aizmugures piedziņa uz māla un grants stiprāk velk',changes:[
+  ['Aizmugures piedziņa uz māla un grants',
+   'Auto ar aizmugures piedziņu stiprāk izrauj no vietas un ārā no līkuma',
+   'Aizmugure joprojām iznāk, kad stūri tur līkumā',
+   'Uz asfalta, sniega un ledus viss ir kā agrāk']
+ ],numbers:[['0-50 km/h uz māla','3,4 s','2,5 s'],['0-50 km/h uz grants','4,2 s','3,1 s'],['0-80 km/h uz māla','5,0 s','3,9 s']],
+ tip:'izaicini E.Z ar aizmugures piedziņu.'},
+ {version:'0.602',date:'30.12.2026.',title:'Pilnpiedziņa mazāk slīd uz āru arī uz apsniguša māla un grants',changes:[
+  ['Pilnpiedziņa ziemas autokrosā',
+   'Arī uz apsniguša māla un grants, metot auto slīpi ar pilnu gāzi, tas vairāk brauc uz turieni, kur tēmē',
+   'Gramzdas ledus trase paliek, kā bija']
+ ],numbers:[['laiks','271,6 s','251,9 s']]},
+ {version:'0.601',date:'30.12.2026.',title:'Pilnpiedziņa uz māla un grants mazāk slīd uz āru',changes:[
+  ['Pilnpiedziņa autokrosā',
+   'Uz māla un grants, metot auto slīpi ar pilnu gāzi, tas vairāk brauc uz turieni, kur tēmē, un mazāk slīd uz āru',
+   'Slīdēt joprojām var, bet auto slīdē zaudē mazāk ātruma']
+ ],numbers:[['cik tālu iekšā līkumā pēc 2,5 s','16,8 m','20,0 m'],['lielākais slīdes leņķis','46°','40°'],['ātrums pēc 2,5 s','62 km/h','70 km/h']],
+ tip:'Vecpils autokrosā iemet auto slīpi un turi gāzi grīdā.'},
  {version:'0.600',date:'30.12.2026.',title:'Ultra 165 un 180 Hz ekrānā: vienmērīgāki kadri',changes:[
   ['Gludāka Ultra ātros ekrānos',
    'Ja tev ir 165 vai 180 Hz ekrāns, grafika “Ultra” vai “Ultra+” un kadru izvēle “Līdz 140”, spēle rāda vairāk kadru un raustās mazāk',
