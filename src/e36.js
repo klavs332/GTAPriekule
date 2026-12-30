@@ -16,7 +16,7 @@ const noSnow=m=>{m.defines={...m.defines,NO_SNOW:1};return m};
 const lit=(m,name,lights,code)=>glow(m,name,lights,code,'e36');
 
 /** GLSL: `q`, the point `far` metres behind the glass that the eye looks at through it. The triangle tells how the car stands to the eye. */
-const deep=far=>`
+export const deep=far=>`
   vec3 A=dFdx(vViewPosition),B=dFdy(vViewPosition),N=cross(A,B),P=dFdx(carPoint),Q=dFdy(carPoint),M=cross(P,Q),V=normalize(vViewPosition);
   float AA=dot(A,A),BB=dot(B,B),AB=dot(A,B),NN=max(dot(N,N),1e-24),VA=dot(V,A),VB=dot(V,B);
   vec3 way=(P*(VA*BB-VB*AB)+Q*(VB*AA-VA*AB)-M*dot(V,N))/NN;

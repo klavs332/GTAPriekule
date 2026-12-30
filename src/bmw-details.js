@@ -63,7 +63,7 @@ export function bmwPlate(text){
 
 // The boot swoops forward at the edges. Give the small raised letters a
 // common tangent to the lid and a fine bevel to catch light at chase distance.
-function bootBadge(parts,metal,longer){
+function bootBadge(parts,metal){
  const three=new T.Shape();
  three.moveTo(0,26).lineTo(23,26).quadraticCurveTo(32,26,32,19)
   .quadraticCurveTo(32,15,28,13.4).quadraticCurveTo(32,12,32,7)
@@ -87,7 +87,7 @@ function bootBadge(parts,metal,longer){
   const g=new T.ExtrudeGeometry(s,{depth:4,curveSegments:3,bevelSegments:1,bevelSize:.65,bevelThickness:.85});
   g.applyMatrix4(new T.Matrix4().makeShear(0,0,.115,0,0,0));
   g.translate(x-73,-13,0).scale(.001,.001,.001);
-  parts.add(g,metal,[.412,.912,2.2372+longer],[.21,.13,0]);
+  parts.add(g,metal,[.412,.912,2.2372],[.21,.13,0]);
  }
 }
 
@@ -334,7 +334,7 @@ function washerCaps(parts,paint,dark){
 }
 
 /** The two trim materials are shared by all details on the sprung body. */
-export function bmwDetails({chassis,plates,lod,noSnow,finish,longer=0}){
+export function bmwDetails({chassis,plates,lod,noSnow,finish}){
  const parts=assembly(chassis),dark=noSnow(enamel(0x16181b,19,0x181a1d));
  const metal=finish(noSnow(enamel(0x93979d,112,0xaab0b5)),'chrome');
  if(!lod){
@@ -349,14 +349,14 @@ export function bmwDetails({chassis,plates,lod,noSnow,finish,longer=0}){
  }
  // Fit rolled stainless sleeves over the original outlets. The two inner
  // walls sit in shadow and end just ahead of the original bright interior.
- if(!lod)parts.box(dark,[-.49,.275,1.96+longer],[.265,.122,.41],.052,[-.058,0,0]);
+ if(!lod)parts.box(dark,[-.49,.275,1.96],[.265,.122,.41],.052,[-.058,0,0]);
  for(const [x,z] of [[-.54505,2.280],[-.4819,2.286]]){
-  if(!lod)parts.rod(dark,[x,.279,2.134+longer],[x,.32,2.225+longer],.028,12);
-  const lathe=(mat,profile)=>parts.add(new T.LatheGeometry(profile.map(([r,d])=>new T.Vector2(r,d)),lod?12:28),mat,[x,.32065,z+longer],[Math.PI/2,0,0]);
+  if(!lod)parts.rod(dark,[x,.279,2.134],[x,.32,2.225],.028,12);
+  const lathe=(mat,profile)=>parts.add(new T.LatheGeometry(profile.map(([r,d])=>new T.Vector2(r,d)),lod?12:28),mat,[x,.32065,z],[Math.PI/2,0,0]);
   lathe(metal,[[.0306,-.06],[.0306,-.002],[.0295,-.0004],[.0274,0],[.026,-.0017]]);
   lathe(dark,[[.026,-.0017],[.024,2.263-z],[0,2.263-z]]);
  }
  intakes(chassis,parts,dark,lod);
- if(!lod)bootBadge(parts,metal,longer);
+ if(!lod)bootBadge(parts,metal);
  parts.finish();
 }

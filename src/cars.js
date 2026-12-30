@@ -32,10 +32,10 @@ import {buildE39} from './bmw-e39.js';
 import {buildZigulis,zigulisColor} from './zigulis.js';
 import {buildTwingo,twingoColor} from './twingo.js';
 import {buildE36,e36Color} from './e36.js';
+import {buildE46t} from './e46t.js';
 import {buildE90} from './e90.js';
 import {buildM4,m4Color} from './m4.js';
 import {buildG63,g63Color} from './g63.js';
-import {estateBody,estatePart} from './estate.js';
 import {buildE91} from './touring.js';
 import {avus,s4Body,s4Deck,s4Emblem,s4Roof,s4Side,s4Trim,s4Wall} from './audi-s4.js';
 import {a4Body,buildAvant} from './audi-a4.js';
@@ -262,9 +262,8 @@ function*hullOf(kind,spec){
  return made;
 }
 // `touring` is a car from `drawn`: BMW fittings on a body of its own, unless it brings them along.
-// `estate` is the E46 touring: the saloon model with another rear, from estate.js.
 function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
- const touring=drawn[kind],own=kind,estate=kind==='e46t';if(estate)kind='bmw';
+ const touring=drawn[kind],own=kind;
  const e46=kind==='bmw';
  const model=!touring;if(touring)kind='bmw';
  const spec={...touring?touring.spec:kind==='bmw'?bmw:golf,drive:kind==='golf'||touring?.cabin?'front':'rear',revs:touring?.cabin&&own!=='a4'?8000:6000,patrol}; // `patrol`: the Superb with its livery and blue lights
@@ -279,7 +278,7 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
  const sport=sports[own],eg=own==='civic',avant=own==='a4'||eg||sport;
  if(eg)spec.revs=10000;
  const hull=model||avant?null:yield*hullOf(own,spec),body=hull?{...hull.body,spec}:kind==='golf'||avant?null:shell(spec);
- const group=new T.Group();group.name=touring?touring.name:estate?'BMW E46 Touring':kind==='bmw'?'BMW E46':'VW Golf 4';
+ const group=new T.Group();group.name=touring?touring.name:kind==='bmw'?'BMW E46':'VW Golf 4';
  const lights={value:new T.Vector3(.25,0,0)};
  const street=kind==='golf'&&detail.grid===1?{townView:{value:null},useTownView:{value:false}}:null;
  const opaque=(tex,arches)=>coachwork(tex,{shine:spec.shine,arches,lights});
@@ -314,7 +313,7 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
   seat:noSnow(enamel(touring?touring.seat:e46?0x28272a:0x2d3034,10,0x1a1a1a)),trim:noSnow(enamel(0x1a1c1f,10,0x151515)),
   barrel:noSnow(enamel(kind==='bmw'?0x25282a:0x4b4e50,14,0x222222)),disc:noSnow(enamel(kind==='bmw'?0x1d1f21:0x2c2f31,16,0x1c1c1c)),
   bolster:noSnow(enamel(touring?touring.bolster:e46?0x212123:0x232629,10,0x151515)),frame:noSnow(lacquer(0x9da5aa)),gloss:noSnow(lacquer(0x070a14)),mirror:noSnow(enamel(0x46525a,70,0x808080)),
-  floor:plain(0x070809),orange:plain(0xe08a20),...(touring||estate)&&{rail:noSnow(enamel(0x8d959a,60,0x9a9a9a)),tailstrip:noSnow(enamel(0x8a0d14,40,0x552222))}
+  floor:plain(0x070809),orange:plain(0xe08a20),...touring&&{rail:noSnow(enamel(0x8d959a,60,0x9a9a9a)),tailstrip:noSnow(enamel(0x8a0d14,40,0x552222))}
  };
  yield;
  if(kind==='golf'){golfFinish(mats,street,lights);yield;golfWheelFinish(mats);yield}
@@ -431,8 +430,7 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
  function*complete(dash){
  const lod=detail.grid<1?1:0;
  const finished=kind==='golf'?{model:yield*golfPanels({chassis,cabin,lod,mats}),mats,street}:
-  model&&(yield*importedBody(kind,{spec,group,chassis,cabin,lights,lod,noSnow,tucked:m=>tucked(m,spec,chassis),change:estate?estatePart:null,longer:estate?.058:0}));
- if(estate)yield*estateBody({outside,cabin,mats:finished.mats,extra:mats,lights,fine:detail.grid===1});
+  model&&(yield*importedBody(kind,{spec,group,chassis,cabin,lights,lod,noSnow,tucked:m=>tucked(m,spec,chassis)}));
  const wheels=finished?.wheels??[];
  yield;
  if(!finished?.wheels)for(const s of [-1,1])for(const z of spec.axles)wheels.push(yield*wheelAt(group,kind,s,z,spec,mats,touring?.wheel));
@@ -446,7 +444,7 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
   return best?[best]:[];
  }));
  group.traverse(o=>{if(o.isMesh)o.castShadow=o.userData.moves=!!o.userData.hull||tyres.has(o)});yield;
- return yield*finishCar({kind:own,low:lod,group,chassis,cabin,dash,wheels,lights,spec,rearView:eg?2.07:touring||estate?2.45:kind==='bmw'?2.42:2.09,illuminate,paint:avant?paint.color:finished?.mats?.paint.color,street:finished?.street??street});
+ return yield*finishCar({kind:own,low:lod,group,chassis,cabin,dash,wheels,lights,spec,rearView:eg?2.07:touring?2.45:kind==='bmw'?2.42:2.09,illuminate,paint:avant?paint.color:finished?.mats?.paint.color,street:finished?.street??street});
  }
 }
 
@@ -565,6 +563,7 @@ const whole={bora:buildBora,tt:buildTT,zigulis:buildZigulis,twingo:buildTwingo,
  e90:options=>buildE90({...options,emblem:roundel('335d'),medal}),
  m4:options=>buildM4({...options,emblem:roundel('M4'),medal}),
  g63:buildG63,
+ e46t:options=>buildE46t({...options,emblem:roundel('330d'),medal}),
  e36:options=>buildE36({...options,emblem:roundel('328i'),medal}),
  e39:options=>buildE39({...options,emblem:roundel('540i'),medal})};
 function*finishWhole(kind,remote,phone,color,number,kit){
@@ -613,7 +612,7 @@ export function*carSteps(kind='bmw',options={}){
 function*assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate,kit,patrol}={}){
  if(models[kind])return yield*finishCar({...yield*fitVehicle(kind,remote,phone,color,plate),kind,low:remote||phone});
  if(kind==='getz')return yield*finishCar({...yield*buildGetz(remote,phone,color),kind}); // only in the story, never in the garage
- const level=remote&&(color!=null&&!whole[kind]||drawn[kind]||kind==='e46t')&&!phone?{grid:.6,art:.5}:remote?{grid:.4,art:.25}:phone?{grid:.5,art:.5}:{grid:1,art:1};
+ const level=remote&&(color!=null&&!whole[kind]||drawn[kind])&&!phone?{grid:.6,art:.5}:remote?{grid:.4,art:.25}:phone?{grid:.5,art:.5}:{grid:1,art:1};
  const steps=whole[kind]?finishWhole(kind,remote,phone,color,plate,kit):build(kind,remote,{color,plate,kit,patrol});
  // Between two steps something else may be built, in full detail.
  for(;;){
