@@ -6,7 +6,6 @@ export function pick(list,random=Math.random){
  if(list.length>1&&list[i]===pick.last)i=(i+1)%list.length;
  return pick.last=list[i];
 }
-const S4='s4' in specs; // see career.js
 export const bosses={
  arvids:{
   intro:['Šis auto ir vecāks par tavu apliecību. Un ātrāks par tavējo.','Mums abiem ir vecs auto. Vienīgā starpība ir šoferī. Un manējais ir skaistākā krāsā.'],
@@ -14,7 +13,7 @@ export const bosses={
   lose:['Vecais Twingo vēl var! Brauc vien savus ķieģeļus tālāk.','Es pa ceļam vēl avīzi izlasīju.']},
  velta:{
   intro:['Man pēc desmit minūtēm frizieris, tāpēc ātri.','Rozā ir ātrākā krāsa. Drošības jostu tev vajadzēs.'],
-  win:['Ņem Civic. Tikai nepārkrāso, tas ir mans tonis.','Frizieri nokavēju un auto pazaudēju. Laba diena.'],
+  win:['Velc kārti. Ja trāpīsi atslēgas, Civic nepārkrāso, tas ir mans tonis.','Frizieri nokavēju un sacīksti zaudēju. Laba diena.'],
   lose:['Čau, es uz frizieri! Vēl pat paspēju pēc piparkūkām.','Tu brauc kā mans vīrs. Viņš iet kājām.']},
  barons:{
   intro:['Tomass: Pieci litri, astoņi cilindri. Tavs dīzelis man ir kabatas lampiņa.','Tomass: Visi pārējie sarakstā strādā pie manis. Viņi tikai to nezināja.'],
@@ -43,11 +42,11 @@ export const bosses={
   lose:['Redzi? Universālis! Un vēl vieta skapim paliek.','Es pat radio nepagriezu klusāk.']},
  anda:{
   intro:['Smuks ķirsis, ja? Tikai neaiztiec, tikko nopucēts.','Tev ir viss tas jaunais. Man ir pieci cilindri un četri riteņi, kas velk.'],
-  win:['Labi, ņem manu ķirsi. Bet pucē viņu katru svētdienu!','Quattro man pietika, laimes gan ne. Atslēgas tavas.'],
+  win:['Labi, velc kārti. Izvilksi manu ķirsi, pucē viņu katru svētdienu!','Quattro man pietika, laimes gan ne. Tagad tava kārta vilkt.'],
   lose:['Ķirši nogatavojas ātrāk, nekā tu brauc.','Paklausies, kā skan pieci cilindri. No aizmugures tev labi dzirdams.']},
  dubults:{
   intro:['Man uz šo uzvalku nedrīkst uzkrist ne piliens. Tāpēc tu paliksi aizmugurē.','Radari mani pazīst. Es viņiem katru reizi pamāju, viņi man uztaisa bildi.'],
-  win:['Labi, ņem to universāli. Man ir cits.','Tas neskaitās, es bildēs vienmēr aizveru acis.'],
+  win:['Labi, velc. Varbūt tiksi pie mana universāļa. Man ir cits.','Tas neskaitās, es bildēs vienmēr aizveru acis.'],
   lose:['Es jau alu atvēru, kamēr tevi gaidīju.','Tavā bildē redzams tikai ceļš. Tu vēl nebiji atbraucis.']},
  eriks:{
   intro:['Tomass tevi palaida garām. Es rēķināju, ka tā būs.','Viens pret vienu. Rēķināt proti?'],
@@ -55,11 +54,11 @@ export const bosses={
   lose:['Es taču teicu, ka esmu izrēķinājis.','Atbrauc vēlreiz. Es atstāšu kalkulatoru mājās.']},
  klavs:{
   intro:['Aizmugures piedziņa, sešas pannas un nekādas žēlastības.','Es šitos līkumus zinu labāk nekā savu dzīvokli.','Vispirms drifts pie Brāļu kapiem, tad divi sprinti pa granti. Pēc kārtas un bez pīppauzes.'],
-  win:['Nu nē... Tu to auto pie Gata taisīji, ja? Man viņš noteikti ielika lēnāku programmu.','Labi, tu esi ātrs. Savu BMW neatdodu, bet Ziemeļu vārtos stāv tādi paši. Un uzmanies no Barona.'],
+  win:['Nu nē... Tu to auto pie Gata taisīji, ja? Man viņš noteikti ielika lēnāku programmu.','Labi, tu esi ātrs. Savu BMW atdošu tikai tad, ja izvilksi atslēgas, bet Ziemeļu vārtos stāv tādi paši. Un uzmanies no Barona.'],
   lose:['Aizbrauc uztaisi auto un tad runāsim.','Es spogulī tevi redzēju. Vienu brīdi. Sākumā.']},
  gatis:{
   intro:['Es tavu auto čipoju, es zinu visas tavas vājās vietas.','Tas alus bija labs. Ar tavām atslēgām garšos vēl labāk.','Trīs sprinti pēc kārtas, un visus braukšu ar Golfu. To programmu es nevienam nerādu.','Golfs beidzot ir salikts. Paliek pāri divas skrūves, bet iet zvērā.'],
-  win:['Bļāviens! Mani apdzina ar manu pašu programmu!','Labi, ņem manu '+(S4?'S4':'Golfu')+'. '+(S4?'Turbīnu un sprauslas tikko ieliku, d':'D')+'ivas skrūves ir cimdu nodalījumā. Un uzmanies no Klāva.'],
+  win:['Bļāviens! Mani apdzina ar manu pašu programmu!','Labi, velc kārti. Ja trāpīsi S4 atslēgas, divas skrūves ir cimdu nodalījumā. Un uzmanies no Klāva.'],
   lose:['Nu līdz manam golfam vēl tālu.','Tu brauci? Es domāju, ka tu stāvi.','Atbrauc uz čipu, citādi šitas nav nopietni.']},
  dragi:{
   intro:['Četrsimt metri, divas joslas, viena balva. Tiekam galā ātri.','Es te esmu tikai caurbraucot. Ar tavu naudu.','Dzirdēju, ka Priekulē kāds brauc. Tu esi tas kāds?'],

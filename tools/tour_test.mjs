@@ -124,7 +124,7 @@ test('What she promises is so',()=>{
  const bread=T.events.find(e=>!e.boss);assert.match(said('races'),/divsimt piecdesmit/);assert.equal(bread.by,'arvids');assert.equal(bread.after,0);assert.equal(bread.prize,250);
  const c=T.career(),had=c.state.money;c.finish(bread.id,true,99);assert.equal(c.state.money,had+250);
  assert.match(said('bosses'),/Desmit bosi.*divreiz.*nauda/);const ten=T.ladder.filter(e=>!e.town);assert.equal(ten.length,10);
- for(const e of ten){assert.equal(T.rounds(e).length,['ligo','gatis','klavs'].includes(e.id)?3:2);assert.deepEqual([!!e.wins,T.lots.some(l=>l.boss===e.id)],{gatis:[true,true],eriks:[false,false],ligo:[false,false],klavs:[false,false],arvids:[false,true],eduards:[false,true]}[e.id]||[true,false],e.id)}
+ for(const e of ten){assert.equal(T.rounds(e).length,['ligo','gatis','klavs'].includes(e.id)?3:2);assert.deepEqual([!!e.wins,T.lots.some(l=>l.boss===e.id)],[e.id==='barons',['arvids','eduards','gatis'].includes(e.id)],e.id)}
  assert.match(said('lots'),/trīs/);assert.equal(T.lots.length,3);assert.deepEqual(steps[index('lots')].pins.map(p=>p.id),T.lots.map(l=>l.id));
  assert.ok(T.missions.some(m=>m.name==='Piegāde Veltai')&&T.FAVOUR.first[1]>0);
  // North is up on the map, where z is smaller. The middle of the town is around the house of culture.
