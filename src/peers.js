@@ -157,13 +157,23 @@ export function peers(scene,prepare=()=>()=>true){
     for(const models of spare.values())for(const m of models)if(m.ready){if(m.ready())m.ready=null;else waiting=true}
     if(!waiting)return;
    }
-   timer=setTimeout(next,making||missing.length?12:40);
+   timer=setTimeout(next,12);
   };
   // Prepare one at a time after the bytes arrive. A different card
   // cancels the work, and the Start button can retry a broken request.
   Promise.all(missing.map(o=>loadCar(o.kind))).then(()=>{
    if(expected===list)timer=setTimeout(next,60);
   }).catch(()=>{});
+ }
+ /** Is one of the expected cars still being built, or would the card stop the picture for it when it comes into sight? */
+ function awaits(){
+  const count=new Map();
+  for(const o of expected){
+   const key=looks(o),n=(count.get(key)||0)+1;count.set(key,n);
+   let done=0;for(const m of spare.get(key)||[])if(!m.ready)done++;for(const p of shown.values())if(p.key===key&&!p.ready)done++;
+   if(done<n)return true;
+  }
+  return false;
  }
  function untag(p){if(!p.tag)return;scene.remove(p.tag);p.tag.material.map.dispose();p.tag.material.dispose();p.tag=null}
  function drop(id){
@@ -257,7 +267,7 @@ export function peers(scene,prepare=()=>()=>true){
   // The coarse shapes come last: until then a car far away is seen in its second level.
   else if(rough&&!built)rough.far.shrink(still?4:1);
  }
- return {update,expect,/** The model of a car, once it is built. */shape:id=>shown.get(id)?.auto,/** A film camera beside the road: no names, and nobody drives through the lens. */
+ return {update,expect,awaits,/** The model of a car, once it is built. */shape:id=>shown.get(id)?.auto,/** A film camera beside the road: no names, and nobody drives through the lens. */
   film(eye){for(const p of shown.values()){if(p.tag)p.tag.visible=false;const at=p.auto.group.position;if(Math.hypot(at.x-eye.x,at.z-eye.z)<8)p.auto.group.visible=false}},
   hide(value){for(const p of shown.values()){p.auto.group.visible=!value;if(p.tag)p.tag.visible=!value}}};
 }
