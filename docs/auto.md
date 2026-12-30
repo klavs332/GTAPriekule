@@ -26,6 +26,8 @@ Taustiņi un pults, visi auto: kamēr stūres taustiņš ir nospiests, priekšē
 
 Pilnpiedziņa slīdē uz māla un grants (`DIG` failā `src/dynamics.js`): ar gāzi grīdā riepas ierokas, tāpēc auto vairāk brauc uz turieni, kur skatās priekša, un mazāk slīd uz āru. Sākas ap 17° slīdes un pilnā spēkā ir no 26°. Priekša dabū vairāk nekā aizmugure (`front`, `rear`), citādi ar turētu taustiņu aizmugure vairs neiznāktu. Tikai spēlētājam, ar taustiņiem, pulti un USB stūri. Pretiniekiem un E.Z tā nav, uz asfalta, zāles, sniega un ar rokasbremzi arī nav. Pārbaude: `node tools/testi.mjs career`.
 
+Aizmugures piedziņa uz māla un grants (`PULL` failā `src/dynamics.js`): ar gāzi aizmugurējās riepas ierokas un stiprāk velk uz priekšu, no vietas un ārā no līkuma. Kamēr stūre turēta līkumā vai slīdes virzienā, paliek maza daļa (`held`), citādi aizmugure vairs neiznāktu. Sānu saķere ir tāda pati kā agrāk. Tikai spēlētājam, ar visām vadībām. Pretiniekiem un E.Z tā nav, uz asfalta, zāles, sniega un ledus arī nav. Pārbaude: `node tools/testi.mjs career`.
+
 Ātrumus un laikus neieraksta tieši, tie izriet no fizikas. Skaņa ir [skana.md](skana.md).
 
 **Pārbaude:** fizikai `node tools/drive_check.mjs` un `node tools/drive_check.mjs handling`, pilnpiedziņai arī `node tools/awd_check.mjs`. Izskatam `node tools/shot.mjs tools/showroom.js .work/auto "car=golf&angle=37&name=prieksa"`, komplektam klāt `&kit=gti`.

@@ -639,6 +639,17 @@ test('Four-wheel drive sideways on clay and gravel on full throttle is drawn to 
   assert.ok(is.inside>was.inside+2&&is.kmh>was.kmh+2&&is.most<was.most-2&&is.most>25,id+' ground '+type);
  }
 });
+test('Rear-wheel drive on clay and gravel gets away sooner, and with the key held the tail still comes out',t=>{
+ const {PULL}=aids,own={...PULL};
+ for(const type of [1,4])for(const id of ['bmw','e36','e90','cls500','m4']){
+  const go=()=>{let c={speed:0,slip:0,steer:0,turn:0,dir:0},time=0,most=0;while(c.speed*3.6<80&&time<20){move(c,.01,keys,type,0,specs[id]);time+=.01}
+   c={speed:0,slip:0,steer:0,turn:0,dir:0};while(c.speed*3.6<60)move(c,.01,keys,type,0,specs[id]);
+   for(let i=0;i<250;i++){move(c,.01,{...keys,right:true},type,0,specs[id]);most=Math.max(most,Math.abs(c.slip)*57.3)}return {time,most}};
+  const is=go();let was;try{PULL.push=0;was=go()}finally{Object.assign(PULL,own)}
+  t.diagnostic(id+' ground '+type+': '+[was,is].map(x=>x.time.toFixed(1)+' s, '+x.most.toFixed(0)+' degrees').join(' -> '));
+  assert.ok(is.time<was.time-.3&&is.most>was.most*.7,id+' ground '+type);
+ }
+});
 for(const own of ['s4','tt'])test('Quattro on the '+own+': steering in on the throttle throws the tail out soon and far, a tap does not, and it straightens again',t=>{
  const plain=specs[own];
  // The key is held for five seconds: the wheels stay where the player put them, so on loose ground the car comes right round, as with a real wheel.
