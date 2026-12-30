@@ -25,22 +25,25 @@ export const m5e60={
  suspension:{roll:.0052,pitch:.0035,hz:1.9,damp:.46,delay:.066,frontRoll:.57},
  // Cd 0.31 on 2.26 square metres.
  aero:{area:.70,roll:.0118,soil:.056},
- // Provisional until there is a recording to compare with. The V10 shares crank pins between banks 90 degrees apart, so
- // the cylinders fire 90 and 54 degrees of the crank by turns instead of every 72: every other beat comes late,
- // by a quarter of a step at the valve and less by the time the two banks have mixed in the pipe. That puts half the firing rate (order 2.5) under the note (order 5).
+ // Fitted to a recording from behind the exhaust of a real M5, order by order from 1200 to 7500 rpm. The V10 shares crank
+ // pins between banks 90 degrees apart, so the cylinders fire 90 and 54 degrees of the crank by turns instead of every
+ // 72. Every other beat is late and weaker: up to 4000 rpm half the firing rate (order 2.5) is as loud as the note itself
+ // (order 5), a hoarse two-part growl. Above that the note takes over, 10 dB clear at 6500, and the engine sings.
+ // The exhaust rings round 650 Hz: the note runs into it near the limiter.
  sound:{
   ...m4.sound,
-  level:.50,exhaust:.72,even:.05,idleFuel:.17,dark:9400,body:.21,drive:[1.3,1.35],rasp:.46,air:300,intake:.24,release:.24,wind:.5,
-  pulse:{fall:[34,17],rise:[5,4],pump:.2},
-  uneven:{force:[1,.94,.98,.92,.97,.95,1,.93,.98,.94],time:[0,.17,0,.17,0,.17,0,.17,0,.17],cycle:.04},
-  pipe:{length:3.2,speed:575,closed:.22,open:.42,dull:3900,turbo:3900,lowcut:150,steepen:.9},
-  formants:[[82,1.8,1.1],[165,1.4,1.05],[330,1.4,1.9],[680,1.5,1.05],[1500,1.3,.8],[3300,1.1,.9]],
-  turbo:{...s4.sound.turbo,level:0,air:0,tone:0,rush:0},valve:undefined,
+  level:1.9,exhaust:.72,even:.05,idleFuel:.17,dark:8950,body:.05,drive:[1.23,1.35],rasp:.6,air:300,intake:.24,release:.24,wind:.5,
+  pulse:{fall:[16,8],rise:[5,4],pump:.2},
+  uneven:{force:[1,.6,.934,.468,.974,.56,1,.494,.921,.6],time:[0,.15,0,.15,0,.15,0,.15,0,.15],cycle:.04},
+  pipe:{length:3.78,speed:575,closed:.389,open:.451,dull:5220,turbo:5220,lowcut:200,steepen:.754},
+  formants:[[157,2.22,2.13],[247,3.53,.228],[656,3.88,1.31],[1530,1.25,.918],[3830,1.88,.325]],
+  // No turbo and no blow-off valve.
+  turbo:{...m4.sound.turbo,level:0,air:0,tone:0,rush:0},valve:undefined,
   straight:{
-   level:.51,exhaust:1.16,even:.03,idleFuel:.24,dark:10000,body:.25,drive:[1.6,1.5],rasp:.44,release:.45,
-   formants:[[78,2.2,1.6],[160,1.4,1.4],[330,1.4,2],[680,1.5,1.05],[1500,1.3,.85],[3300,1.1,1]],
-   pulse:{fall:[28,17],rise:[5,4.4],pump:.23},
-   pipe:{length:3.2,speed:575,closed:.14,open:.40,dull:3300,turbo:3300,lowcut:140,steepen:1}
+   level:1.62,exhaust:1.16,even:.03,idleFuel:.24,dark:10000,body:.08,drive:[1.5,1.5],rasp:.6,release:.45,
+   pulse:{fall:[16,8],rise:[5,4.4],pump:.23},
+   pipe:{length:3.78,speed:575,closed:.33,open:.48,dull:6000,turbo:6000,lowcut:170,steepen:.9},
+   formants:[[150,2,3.1],[247,3,.5],[656,3.4,1.5],[1530,1.25,1.05],[3830,1.6,.5]]
   }
  }
 };
