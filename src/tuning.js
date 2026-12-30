@@ -17,7 +17,8 @@ export const parts={turbo:{gain:.07,price:600,diesel:true},sprauslas:{gain:.05,p
  // The straight pipe: louder, and `ps` horsepower more while it is on. With the quiet one back they are gone.
  izputejs:{gain:0,ps:8,price:500},
  // The open air filter: `ps` horsepower more, whatever the car. A petrol engine is heard breathing through it (`konuss` in its sound).
- sadale:{gain:0,price:1800,only:['c5']},
+ // The camshaft: idle, limiter and on the M5 the torque as well are `sadale` in the car's spec.
+ sadale:{gain:0,price:1800,only:['c5','m5e60']},
  konuss:{gain:0,ps:5,price:250},
  // The supercharger of the V8s: the factory's on the Mercedes, a tuner's kit on the 540i. Boost, lag and weight are in specs.js.
  kompresors:{gain:.38,price:4500,only:['cls500','e39']},
@@ -77,15 +78,15 @@ export const tyres={
  radzes:{price:900,snow:[1.2,1.2,1.2,1.4,1.2,1.8]}
 };
 /** Does this part go on this car? The workshops show nothing else. */
-// `diesel` parts go on every turbo engine, the petrol S4, TT and Passat as well: only the V8s have no turbo to change.
-export const fits=(kind,part)=>kind in tanks&&(!parts[part].only||parts[part].only.includes(kind))&&!(parts[part].diesel&&['cls500','e39'].includes(kind));
+// `diesel` parts go on every turbo engine, the petrol S4, TT and Passat as well: only the V8s and the V10 have no turbo to change.
+export const fits=(kind,part)=>kind in tanks&&(!parts[part].only||parts[part].only.includes(kind))&&!(parts[part].diesel&&['cls500','e39','m5e60'].includes(kind));
 // `high` is the most there is, in the cars of the bosses. Gatis himself gives a `whole` engine a sure and good figure; the
 // sicker it is, the lower and wider the range, down to `worst`. See remapRange() in condition.js.
 export const remap={price:450,low:1,high:15,whole:[8,14],worst:[1,10]};
 /** Stage 2 at Gatis': the figure within the range is pure luck, and it takes the place of the Stage 1 remap. */
 export const stage2={price:1200,low:30,high:45,whole:[38,44],worst:[30,40]};
 /** What this car still needs before Gatis writes a Stage 2; an empty list means it is ready. */
-export const missing=(kind,t)=>[fits(kind,'kompresors')?'kompresors':'hibrids','lielsprauslas'].filter(p=>!t?.[p]);
+export const missing=(kind,t)=>[fits(kind,'kompresors')?'kompresors':fits(kind,'hibrids')?'hibrids':'sadale','lielsprauslas'].filter(p=>!t?.[p]);
 /** Is there no point in this part, as it or a bigger one in its place is fitted? */
 export const covered=(t,part)=>!!t[part]||Object.keys(parts).some(p=>parts[p].instead===part&&t[p]);
 /** The program in the engine computer in per cent, whichever stage it is. */
@@ -121,7 +122,8 @@ export const priceOf=(spec,item)=>{
  *  The open filter and the straight pipe add horsepower, so their share depends on the car: leave out `spec` and they are not counted.
  *  With the bigger parts .12 + .09 + Stage 2, up to .66; the V8 .38 + .09 + Stage 2, up to .92. */
 export const turboGain=(spec,t)=>spec?.id==='civic'?(t.hibrids?2.14:t.turbo?.85:0):(t.hibrids?parts.hibrids.gain:t.turbo?parts.turbo.gain:0);
-export const gain=(t,spec)=>(spec?((t.konuss?parts.konuss.ps:0)+(piped(t)?parts.izputejs.ps:0))/stockPs(spec):0)+turboGain(spec,t)+(t.lielsprauslas?parts.lielsprauslas.gain:t.sprauslas?parts.sprauslas.gain:0)+(t.kompresors?parts.kompresors.gain:0)
+const camGain=(t,spec)=>t.sadale&&spec?.sadale?.gain||0;
+export const gain=(t,spec)=>camGain(t,spec)+(spec?((t.konuss?parts.konuss.ps:0)+(piped(t)?parts.izputejs.ps:0))/stockPs(spec):0)+turboGain(spec,t)+(t.lielsprauslas?parts.lielsprauslas.gain:t.sprauslas?parts.sprauslas.gain:0)+(t.kompresors?parts.kompresors.gain:0)
  +(t.stage2?clamp(t.stage2,0,stage2.high):clamp(t.ecu||0,0,remap.high))/100;
 
 /** What changes in a spec with the 4Motion fitted, `locked` or not: `coupling` is what dynamics.js looks for. */
@@ -144,11 +146,12 @@ export function tuned(spec,t,empty=false){
 function make(spec,t,empty){
  const key=[spec.id,+!!t.sadale,t.diski||0,+!!t.turbo,+!!t.sprauslas,t.ecu||0,+empty,+!!t.pilnpiedzina,+!!t.blokets,+!!t.kompresors,+!!t.hibrids,+!!t.lielsprauslas,+!!t.konuss,+piped(t),t.stage2||0,t.riepas||'',+!!t.radzes,balance(t),bars(t),+!!t.rival,characterOf(spec,t),...[...lighter,...rides,...brakeParts].map(p=>+!!t[p])].join();
  if(made.has(key))return made.get(key);
- const K=t.kompresors&&spec.kompresors,E=K?{...spec.engine,boost:K.boost,spool:K.spool,breathe:K.breathe,coast:K.coast}:blower(t)&&spec.turbina&&!spec.engine.boost.some(p=>p[1])?{...spec.engine,boost:spec.turbina.boost.map(([n,v])=>[n,v*(t.hibrids?1.3:1)]),spool:spec.turbina.spool}:spec.engine,all=gain(t,spec),turbo=turboGain(spec,t),kit=spec.id==='civic'&&turbo>0;
+ const C=t.sadale&&spec.sadale,K=t.kompresors&&spec.kompresors,E=K?{...spec.engine,boost:K.boost,spool:K.spool,breathe:K.breathe,coast:K.coast}:blower(t)&&spec.turbina&&!spec.engine.boost.some(p=>p[1])?{...spec.engine,boost:spec.turbina.boost.map(([n,v])=>[n,v*(t.hibrids?1.3:1)]),spool:spec.turbina.spool}:C?.torque?{...spec.engine,torque:C.torque}:spec.engine,all=gain(t,spec),turbo=turboGain(spec,t),kit=spec.id==='civic'&&turbo>0;
  // A larger turbo has little to give before it is awake; the rest works everywhere.
  // The belt turns the supercharger from idle, but slowly at first.
  const wake=kit?[t.hibrids?2900:2100,2300]:t.hibrids?[1400,1000]:[1200,900];
- const at=rpm=>1+all-turbo*(1-clamp((rpm-wake[0])/wake[1],t.hibrids?0:kit?.04:.35,1))-(K?parts.kompresors.gain*(1-clamp((rpm-300)/1700,.2,1)):0);
+ // The torque of the bigger camshafts has their own share in it already; the other parts add to the factory's figure, not to theirs.
+ const cam=camGain(t,spec),at=rpm=>1+(all-cam)/(1+cam)-turbo*(1-clamp((rpm-wake[0])/wake[1],t.hibrids?0:kit?.04:.35,1))-(K?parts.kompresors.gain*(1-clamp((rpm-300)/1700,.2,1)):0);
  const weak=empty?.26:1; // an empty tank: the last drops, enough to crawl to a pump
  const result={...spec,engine:{...E,limiter:limiter(spec,t),
   torque:E.torque.map(([n,v])=>[n,v*at(n)*weak]),
@@ -157,7 +160,7 @@ function make(spec,t,empty){
   ...(t.hibrids?{spool:E.spool.map(([n,v])=>[n,v*1.25])}:{}),
   // Stronger plates, or the clutch would swallow the gain.
   clutch:E.clutch*(1+all),pullAway:E.pullAway*(1+all*.5)}};
- if(spec.id==='c5'&&t.sadale){result.engine.limiter.cut=8000;result.engine.idle=905;result.engine.cam=true}
+ if(C)Object.assign(result.engine,{idle:C.idle,cam:true,limiter:{...result.engine.limiter,cut:C.cut}});
  if(kit){
   const bar=t.hibrids?2.1:.84;
   Object.assign(result.engine,{boost:[[900,0],[wake[0],.08],[wake[0]+wake[1],bar],[8200,bar*.92]],breathe:1/(1+turbo),spool:[[1500,.75],[3500,t.hibrids?.33:.24],[5200,.135],[8000,.084]]});

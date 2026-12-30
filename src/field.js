@@ -19,6 +19,10 @@ const steps=[{},{ecu:5},{ecu:10},{turbo:true,ecu:7},{turbo:true,sprauslas:true,e
 /** The same for the V8s, which have no turbo to change. */
 const blowers=[{},{ecu:5},{ecu:10},{lielsprauslas:true,ecu:10},{lielsprauslas:true,ecu:15,atsperes:true,salons:true},{kompresors:true,ecu:5,atsperes:true},
  {kompresors:true,ecu:12,amortizatori:true,salons:true},{...blown,stage2:33,amortizatori:true},{...blown,stage2:39,amortizatori:true,...light},{...blown,stage2:45,...rest}];
+/** The M5 has neither turbo nor supercharger: bigger camshafts take their place. */
+const cam={sadale:true,lielsprauslas:true},cams=[{},{ecu:5},{ecu:10},{lielsprauslas:true,ecu:10},{sadale:true,ecu:5,atsperes:true},{sadale:true,ecu:12,atsperes:true,salons:true},{...cam,ecu:15,amortizatori:true},
+ {...cam,stage2:33,amortizatori:true},{...cam,stage2:39,amortizatori:true,...light},{...cam,stage2:45,...rest},{...cam,stage2:45,...rest,torque:1.15},{...cam,stage2:45,...rest,torque:1.3}];
+const stepsOf=kind=>fits(kind,'kompresors')?blowers:fits(kind,'hibrids')?steps:cams;
 // The computer cannot hold any amount of torque on two rear wheels: past this many times what they grip in second gear he ends up
 // beside the road. Such a car stays the player's alone. [the V8s, which pull from the lowest revs; the turbos], in a drag and on a course.
 const TAME={drags:[1.05,1.6],aplis:[1.35,1.6]};
@@ -29,7 +33,7 @@ const strain=spec=>{
 /** What can be done to this kind of car, on these tyres, for this race. */
 const stages=(kind,tyres,drag)=>{
  const big=fits(kind,'kompresors'),most=TAME[drag?'drags':'aplis'][big?0:1];
- return (big?blowers:steps).filter(t=>strain(fit(kind,{...t,...tyres}))<=most);
+ return stepsOf(kind).filter(t=>strain(fit(kind,{...t,...tyres}))<=most);
 };
 // The two Golf 3 are one car, the Superb belongs to the police and the van to the baker. The Volvo is for the player alone.
 const pool=Object.keys(specs).filter(k=>!['golf3','superb','t5','getz','xc60'].includes(k));
@@ -99,7 +103,7 @@ export function raised(kind,own,spec,stock,make,{drag=false,snow=false}={}){
  const done=(c,even)=>({tune:c.tune,even,left:Math.max(1,was/mine*rating(c.car,how)/his)});
  if(!weaker(base))return done(base,even);
  let best=null;
- for(const t of [{},...(big?blowers:steps),rest]){ // `rest`: a car that cannot put more power down can still get lighter
+ for(const t of [{},...stepsOf(kind),rest]){ // `rest`: a car that cannot put more power down can still get lighter
   const c=at(joined(own,{...t,...grip}));if(strain(c.car)>most)continue;
   if(!weaker(c))return done(c,1);
   if(!best||miss(c)<miss(best))best=c;

@@ -20,7 +20,7 @@ test('The rating follows what is done to a car: power, tyres and less weight mak
 });
 test('In every ordinary race every stranger comes in a car at most 5 % slower than the player\'s and never quicker, with parts that fit it',()=>{
  for(const {id,type} of ordinary)for(const kind of cars)for(const t of [{},mild,wild])for(const snow of [false,true]){
-  const tune=Object.fromEntries(Object.entries(t).filter(([p])=>!(p in parts)||fits(kind,p)));if(tune.stage2&&fits(kind,'kompresors'))tune.kompresors=true;
+  const tune=Object.fromEntries(Object.entries(t).filter(([p])=>!(p in parts)||fits(kind,p)));for(const p of ['kompresors','sadale'])if(tune.stage2&&!tune.hibrids&&fits(kind,p))tune[p]=true;
   const drag=type==='drags',spec=tuned(specs[kind],tune),mine=rating(spec,{drag,snow}),list=lineup(id,spec,{snow});
   assert.deepEqual(list.map(b=>b.name),drawn(id).map(b=>b.name));
   // A drift needs rear-wheel drive, whatever the player comes in, and there the points decide, see drift.js.
@@ -31,14 +31,14 @@ test('In every ordinary race every stranger comes in a car at most 5 % slower th
    const spare=full(tune)?.01:1e-9;assert.ok(off<=FAIR.behind+spare&&off>=-spare,what);assert.ok(!['superb','golf3','getz','xc60'].includes(b.kind),what);
    assert.ok(!(b.tune.torque<1),'nobody has a worn engine: '+what);
    for(const p in b.tune)if(p in parts)assert.ok(fits(b.kind,p),what);
-   if(b.tune.stage2)assert.ok(b.tune.lielsprauslas&&(b.tune.hibrids||b.tune.kompresors),what);
+   if(b.tune.stage2)assert.ok(b.tune.lielsprauslas&&(b.tune.hibrids||b.tune.kompresors||b.kind==='m5e60'&&b.tune.sadale),what);
   }
  }
 });
 // Only the Žigulis is alone among the rear-wheel drives: nothing else is as weak, so there it meets others of its kind.
 test('On the ice everyone has the driven wheels of the player and his horsepower, and not all the same car',()=>{
  for(const kind of cars)for(const t of [{},mild,wild,{pilnpiedzina:true}])for(const radzes of [false,true])for(const turn of [0,1,2]){
-  const tune=Object.fromEntries(Object.entries({...t,radzes}).filter(([p])=>!(p in parts)||fits(kind,p)));if(tune.stage2&&fits(kind,'kompresors'))tune.kompresors=true;
+  const tune=Object.fromEntries(Object.entries({...t,radzes}).filter(([p])=>!(p in parts)||fits(kind,p)));for(const p of ['kompresors','sadale'])if(tune.stage2&&!tune.hibrids&&fits(kind,p))tune[p]=true;
   const spec=tuned(specs[kind],tune),mine=rating(spec,{snow:true}),list=lineup('gramzda',spec,{snow:true,turn}),what=[kind,JSON.stringify(tune),turn,list.map(b=>b.kind+' '+powerOf(b))].join(' ');
   assert.equal(list.length,3);assert.ok(!list.some(b=>b.kind==='xc60'),what);assert.ok(kind==='zigulis'||new Set(list.map(b=>b.kind)).size>1,'all the same: '+what);
   for(const b of list){
