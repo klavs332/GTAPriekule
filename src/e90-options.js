@@ -119,13 +119,13 @@ function wheelKeys(turn,m,look){
  const keys=assembly(turn),sheet=printSheet(look,512,256);
  for(const [s,rows] of [[-1,[['up','radio'],['down','phone']]],[1,[['plus','voice'],['minus','star']]]]){
   // The spoke falls away towards the hub and the upper edge.
-  const rot=[-.125,s*-.075,0,'YXZ'],p=onFace([s*.1235,.0265,.0893],rot);
-  keys.add(shaped(outline(T.Shape,0,0,.0465,.0335,.0045),.004,.0008),m.black,p(0,0,.0009),rot);
+  const rot=[-.125,s*-.075,0,'YXZ'],p=onFace([s*.1130,.0265,.0893],rot);
+  keys.add(shaped(outline(T.Shape,0,0,.0370,.0274,.0038),.004,.0008),m.black,p(0,0,.0009),rot);
   rows.forEach((row,j)=>row.forEach((name,i)=>{
-   const x=(i-.5)*.0222,y=(.5-j)*.0158;
-   keys.add(shaped(outline(T.Shape,0,0,.0210,.0146,.0030),.0040,.0011),m.trim,p(x,y,.0030),rot);
+   const x=(i-.5)*.0177,y=(.5-j)*.0129;
+   keys.add(shaped(outline(T.Shape,0,0,.0167,.0119,.0026),.0040,.0009),m.trim,p(x,y,.0030),rot);
    const cell=sheet.cell(16,10,22,c=>{c.translate(8,5);c.strokeStyle=c.fillStyle='#d5d3cd';c.lineWidth=.8;c.lineCap=c.lineJoin='round';signs[name](c)});
-   keys.add(sheet.plane(.0148,.00925,cell,look.glow),sheet.clear,p(x,y,.00315),rot);
+   keys.add(sheet.plane(.0125,.0078,cell,look.glow),sheet.clear,p(x,y,.00315),rot);
   }));
  }
  keys.finish();
