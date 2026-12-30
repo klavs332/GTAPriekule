@@ -10,6 +10,7 @@ import {s4} from './spec-s4.js';
 import {tt} from './spec-tt.js';
 import {a4} from './spec-a4.js';
 import {m4} from './spec-m4.js';
+import {m5e60} from './spec-m5e60.js';
 import {e36} from './spec-e36.js';
 import {g63} from './spec-g63.js';
 import {superb} from './spec-superb.js';
@@ -217,7 +218,7 @@ import {civic} from './spec-civic.js';
 import {gc8,gsx,c5} from './spec-sports.js';
 import {zigulis} from './spec-zigulis.js';
 import {twingo} from './spec-twingo.js';
-export const specs={gc8,gsx,c5,civic,golf,bmw,xc60,cls500,t5,e91,e91d,e46t,bora,s4,audi80,passat,b6,a4,tt,superb,e36,e39,e90,m4,g63,golf3,golf3t,zigulis,twingo,getz};
+export const specs={gc8,gsx,c5,civic,golf,bmw,xc60,cls500,t5,e91,e91d,e46t,bora,s4,audi80,passat,b6,a4,tt,superb,e36,e39,e90,m4,m5e60,g63,golf3,golf3t,zigulis,twingo,getz};
 
 // Free-roam loans stay outside the car collection and race balance.
 import {vespa} from './spec-vespa.js';
@@ -229,5 +230,5 @@ export const roadSpecs={...specs,vespa,vespa70,fabia};
 /** The rev counter's end and where its red begins, in the cabin and on the screen. */
 export function tachometer(kind){
  const {fuel,limiter}=roadSpecs[kind].engine;
- return {top:kind==='vespa70'?16000:kind==='civic'?10000:fuel==='petrol'?8000:6000,red:limiter.cut};
+ return {top:kind==='vespa70'?16000:kind==='civic'?10000:kind==='m5e60'?9000:fuel==='petrol'?8000:6000,red:limiter.cut};
 }

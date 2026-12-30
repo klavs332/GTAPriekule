@@ -37,6 +37,8 @@ import e36 from '../data/cars/e36.bin';
 import e36Visibility from '../data/cars/e36.ao.bin';
 import m4 from '../data/cars/m4.bin';
 import m4Visibility from '../data/cars/m4.ao.bin';
+import m5e60 from '../data/cars/m5e60.bin';
+import m5e60Visibility from '../data/cars/m5e60.ao.bin';
 import g63 from '../data/cars/g63.bin';
 import g63Visibility from '../data/cars/g63.ao.bin';
 import bmw from '../data/cars/bmw.bin';
@@ -47,7 +49,7 @@ import twingo from '../data/cars/twingo.bin';
 import twingoAO from '../data/cars/twingo.ao.bin';
 import vespa from '../data/cars/vespa.bin';
 import vespaAO from '../data/cars/vespa.ao.bin';
-export const files={vespa:{raw:vespa,visibility:vespaAO},gc8:{raw:gc8,visibility:gc8AO},gsx:{raw:gsx,visibility:gsxAO},c5:{raw:c5,visibility:c5AO},cls500:{raw:cls500,visibility:cls500Visibility},civic:{raw:civic,visibility:civicVisibility},a4:{raw:a4,visibility:a4Visibility},e91:{raw:e91,visibility:e91Visibility},e91d:{raw:e91pfl,visibility:e91pflVisibility},bmw:{raw:bmw,visibility},golf:{raw:golf,visibility:golfVisibility},bora:{raw:bora,visibility:boraVisibility},tt:{raw:tt,visibility:ttVisibility},e39:{raw:e39,visibility:e39Visibility},b6:{raw:b6,visibility:b6Visibility},passat:{raw:passat,visibility:passatVisibility},e90:{raw:e90,visibility:e90Visibility},golf3:{raw:golf3,visibility:golf3Visibility},e46t:{raw:e46t,visibility:e46tVisibility},e36:{raw:e36,visibility:e36Visibility},m4:{raw:m4,visibility:m4Visibility},g63:{raw:g63,visibility:g63Visibility},zigulis:{raw:zigulis,visibility:zigulisAO},twingo:{raw:twingo,visibility:twingoAO}};
+export const files={vespa:{raw:vespa,visibility:vespaAO},gc8:{raw:gc8,visibility:gc8AO},gsx:{raw:gsx,visibility:gsxAO},c5:{raw:c5,visibility:c5AO},cls500:{raw:cls500,visibility:cls500Visibility},civic:{raw:civic,visibility:civicVisibility},a4:{raw:a4,visibility:a4Visibility},e91:{raw:e91,visibility:e91Visibility},e91d:{raw:e91pfl,visibility:e91pflVisibility},bmw:{raw:bmw,visibility},golf:{raw:golf,visibility:golfVisibility},bora:{raw:bora,visibility:boraVisibility},tt:{raw:tt,visibility:ttVisibility},e39:{raw:e39,visibility:e39Visibility},b6:{raw:b6,visibility:b6Visibility},passat:{raw:passat,visibility:passatVisibility},e90:{raw:e90,visibility:e90Visibility},golf3:{raw:golf3,visibility:golf3Visibility},e46t:{raw:e46t,visibility:e46tVisibility},e36:{raw:e36,visibility:e36Visibility},m4:{raw:m4,visibility:m4Visibility},m5e60:{raw:m5e60,visibility:m5e60Visibility},g63:{raw:g63,visibility:g63Visibility},zigulis:{raw:zigulis,visibility:zigulisAO},twingo:{raw:twingo,visibility:twingoAO}};
 
 // The two variants share the body of the original model. Other cars
 // (including the Getz) are built entirely from code.

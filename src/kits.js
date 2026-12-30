@@ -17,6 +17,7 @@ export const kits={
  e90:[{id:'m',name:'M3',price:1900,text:'M buferi, četri izpūtēji un bagāžnieka lūpa'}],
  e39:[{id:'m',name:'M5',price:1900,text:'M5 buferi, četri izpūtēji un bagāžnieka lūpa'}],
  m4:[{id:'mperf',name:'M Performance',price:3200,text:'Karbona lūpa, sliekšņu naži un karbona spoileris'}],
+ m5e60:[{id:'karbons',name:'Karbons',price:2900,text:'Karbona lūpa, sliekšņu naži un karbona spoileris'}],
  audi80:[{id:'rs',name:'RS2',price:1300,text:'Viena plata ieplūde, šūnu reste un ovāli izpūtēji'}],
  s4:[{id:'rs',name:'RS4',price:2200,text:'Lielas šūnu ieplūdes un ovāli izpūtēji abās pusēs'}],
  a4:[{id:'sline',name:'S line',price:1100,text:'Krāsota lūpa, miglas lukturi un sliekšņi'},

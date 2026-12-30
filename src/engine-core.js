@@ -49,17 +49,19 @@ export function engineCore(rate,spec){
  for(let i=0;i<N;i++)late[i]=(S.uneven.time[i%S.uneven.time.length]||0);
 
  /** Where the crank is, 0..1 over two turns. The loop renderer starts at 0. */
- core.reset=()=>{keep.fill(0,0,5);keep[37]=0;rpm=want.rpm;load=want.load;boost=lastBoost=want.boost;gate=want.fuel};
+ // S.higher: the note of an engine turning that much faster. It fades in above idle, and nothing but the sound knows of it.
+ const heard=()=>want.rpm+(S.higher||0)*Math.min(1,Math.max(0,(want.rpm-E.idle)/(2500-E.idle)));
+ core.reset=()=>{keep.fill(0,0,5);keep[37]=0;rpm=heard();load=want.load;boost=lastBoost=want.boost;gate=want.fuel};
  /** Starts afresh from silence, if a number has run away in spite of all. */
  function restart(){
   heat=spool=tailGain=tailPhase=tailLow=tailBand=0;
   for(const list of [keep,pipe,back,tone.y,tone.z,block.y,block.z,horn.y,horn.z,blades,fuelIn])list.fill(0);
   for(const [k,v] of [['rpm',E.idle],['load',0],['boost',0],['fuel',1]])if(!Number.isFinite(want[k]))want[k]=v;
-  rpm=want.rpm;load=want.load;boost=lastBoost=want.boost;gate=1;high=false;cam=0;shaft=.1;flow=air=whistle=sigh=wander=drift=gain=gust=jitter=vent=puffed=armed=draw=roar=screw=scream=0;
+  rpm=heard();load=want.load;boost=lastBoost=want.boost;gate=1;high=false;cam=0;shaft=.1;flow=air=whistle=sigh=wander=drift=gain=gust=jitter=vent=puffed=armed=draw=roar=screw=scream=0;
  }
  // What changes slowly is worked out once per block.
  function plan(){
-  const rs=slow(9);rpm+=(want.rpm-rpm)*rs;load+=(want.load-load)*slow(18);boost+=(want.boost-boost)*slow(25);
+  const rs=slow(9);rpm+=(heard()-rpm)*rs;load+=(want.load-load)*slow(18);boost+=(want.boost-boost)*slow(25);
   gate+=((want.fuel?1:0)-gate)*slow(2.5);
   const r=rpm/1000,idling=Math.min(1,Math.max(0,(E.idle*2-rpm)/(E.idle*.8)));
   // Close to idle the governor injects a little even with the pedal up.

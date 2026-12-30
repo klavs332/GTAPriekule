@@ -613,7 +613,7 @@ test('Each car is offered only what goes on it',()=>{
  const every=['balanss','kluci','bremzuDiski','amortizatori','atsperes','karbons','kausi','salons','stabilizatori','stikli'];for(const id of Object.keys(tanks))assert.ok(every.every(p=>fits(id,p)),id);
  const offers=kind=>Object.keys(parts).filter(p=>fits(kind,p)&&!every.includes(p)).sort().join();
  for(const id of eights)assert.equal(offers(id),'izputejs,kompresors,konuss,lielsprauslas');for(const id of ['golf','bora'])assert.equal(offers(id),'blokets,hibrids,izputejs,konuss,lielsprauslas,pilnpiedzina,sprauslas,turbo');
- for(const id of ['bmw','t5','xc60','e91','e91d','e46t','s4','audi80','passat','b6','a4','tt','superb','e36','e90','m4','g63','civic'])assert.equal(offers(id),'hibrids,izputejs,konuss,lielsprauslas,sprauslas,turbo');
+ for(const id of ['bmw','t5','xc60','e91','e91d','e46t','s4','audi80','passat','b6','a4','tt','superb','e36','e90','m4','m5e60','g63','civic'])assert.equal(offers(id),'hibrids,izputejs,konuss,lielsprauslas,sprauslas,turbo');
  assert.equal(offers('nav'),'');
 });
 test('The open air filter gives every car five horsepower and is kept',()=>{
@@ -733,7 +733,7 @@ test('Superb: 400 PS of petrol on four wheels',t=>{
  const plain=specs.superb,p=peak(plain),c=rich(),dry=sprint(plain);t.diagnostic('0-100 '+dry.toFixed(2)+' s');
  assert.ok(Math.abs(p.ps-400)<2&&p.nm===540&&lotWith('superb').boss==='gatis');
  assert.equal(c.price('superb'),c.price('cls500'),'petrol');assert.equal(c.buy('superb','pilnpiedzina'),'none');
- for(const id in specs)if(!['superb','m4','g63','c5','gc8'].includes(id))assert.ok(sprint(specs[id])>dry+.8,id);
+ for(const id in specs)if(!['superb','m4','m5e60','g63','c5','gc8'].includes(id))assert.ok(sprint(specs[id])>dry+.8,id);
  assert.ok(dry>4.3&&dry<4.9&&dry<sprint({...plain,coupling:undefined})-.5);
 });
 test('Four-wheel drive sideways on clay and gravel on full throttle is drawn to where its nose points, also under snow, but not on ice',t=>{
@@ -889,7 +889,7 @@ for(const own of ['golf','bora'])test('4Motion on the '+own+' costs once, adds g
 test('Every upgrade is felt in power, torque and acceleration',()=>{
  for(const id in specs){
   // Up to 100 km/h the tyres of the 335d, the M4 and the G63 are the limit, not their engines, so they are timed further.
-  const to=id==='e90'||id==='m4'||id==='g63'||id==='c5'||id==='gc8'?160:100,spec=specs[id],base=peak(spec),slow=sprint(spec,to);
+  const to=id==='e90'||id==='m4'||id==='m5e60'||id==='g63'||id==='c5'||id==='gc8'?160:100,spec=specs[id],base=peak(spec),slow=sprint(spec,to);
   for(const [t,want] of [[{...stock(),turbo:true},.07],[{...stock(),sprauslas:true},.05],[{...stock(),ecu:8},.08],[{turbo:true,sprauslas:true,ecu:15},.27]]){
    const p=peak(tuned(spec,t)),expected=id==='civic'&&t.turbo?want+.78:want;
    assert.ok(Math.abs(gain(t,spec)-expected)<1e-9&&Math.abs(p.kw/base.kw-1-expected)<.001&&Math.abs(p.nm/base.nm-1-expected)<.002,id+JSON.stringify(t));
@@ -1053,10 +1053,10 @@ test('Fuel is burnt by driving, faster with a keen remap, and can always be had'
   const minute=t=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0},spec=tuned(specs[id],t);let l=0;for(let i=0;i<6000;i++){move(c,.01,keys,0,0,spec);l+=burn(.01,c.engine,spec,t)}return l};
   const plain=minute(stock()),keen=minute({turbo:true,sprauslas:true,ecu:15});
   // The petrol S4 and the 540i with their factory tanks are the thirstiest: about twelve minutes with the throttle wide open.
-  // The police Superb pays for its 400 PS: about eight. The 335d gets 377 PS out of 61 litres: about ten. The M4 has 431 PS and 60 litres: about seven.
+  // The police Superb pays for its 400 PS: about eight. The 335d gets 377 PS out of 61 litres: about ten. The M4 has 431 PS and 60 litres: about seven. So does the V10 of the M5 on its 70.
   // The Civic's turbo kit almost doubles output on a 45 litre tank, enough for nine minutes.
   // The G63 empties its 100 litres with 800 PS in six.
-  assert.ok(keen>plain*(id==='gc8'?1.14:1.2)&&tanks[id]/plain>(id==='gc8'?7.8:id==='c5'?6:id==='superb'?6.4:id==='m4'?5.3:id==='g63'?5:id==='e90'?7.7:id==='s4'||id==='e39'?9.6:10.2)&&tanks[id]/keen>(id==='gc8'?6.1:id==='c5'?4.7:id==='civic'?7:id==='superb'?5.1:id==='m4'?4.2:id==='g63'?4:id==='e90'?5.6:7.7),id+' '+plain.toFixed(1)+' '+keen.toFixed(1)+' l/min flat out');
+  assert.ok(keen>plain*(id==='gc8'?1.14:1.2)&&tanks[id]/plain>(id==='gc8'?7.8:id==='c5'?6:id==='superb'?6.4:id==='m4'?5.3:id==='m5e60'?6.8:id==='g63'?5:id==='e90'?7.7:id==='s4'||id==='e39'?9.6:10.2)&&tanks[id]/keen>(id==='gc8'?6.1:id==='c5'?4.7:id==='civic'?7:id==='superb'?5.1:id==='m4'?4.2:id==='m5e60'?5.3:id==='g63'?4:id==='e90'?5.6:7.7),id+' '+plain.toFixed(1)+' '+keen.toFixed(1)+' l/min flat out');
  }
  const c=career(),t=c.car('golf');t.fuel=0;c.state.money=0;
  const weak={speed:0,slip:0,steer:0,turn:0,dir:0};for(let i=0;i<3000;i++)move(weak,.01,keys,0,0,c.spec('golf'));
@@ -1256,7 +1256,7 @@ test('Every car that takes a turbo is heard with it, and its power stays what th
   }
   if(spec.turbina){born.push(id);assert.equal(most(spec,{ecu:15}),0)}
  }
- assert.deepEqual(born.sort(),['audi80','c5','e36','twingo','zigulis']);
+ assert.deepEqual(born.sort(),['audi80','c5','e36','m5e60','twingo','zigulis']);
 });
 test('A body kit is bought once for a car, and only one that is made for it',()=>{
  let text='';const c=career({saved:'{"money":4000}',save:t=>text=t}),before=c.resale('bmw');

@@ -43,6 +43,7 @@ export const plans=[
   {kind:'gc8',price:13900},
   {kind:'e90',price:14900},
   {kind:'superb',price:16900},
+  {kind:'m5e60',price:19900},
   {kind:'m4',price:21900},
   {kind:'c5',price:25900},
   {kind:'g63',price:34900}]}
