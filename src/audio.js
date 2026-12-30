@@ -373,7 +373,7 @@ export class Sound {
     const gust = outside ? breeze(car.x, car.z) : 0;
     if (outside) smooth(this.rustle.hz, (festive ? 370 : 780) + 850 * gust, .34);
     // A storm is heard in a moving car, too.
-    smooth(this.rustle.gain, outside * (.006 + .021 * gust) + (sky && !rolling ? .05 * sky.wind ** 2 * (.6 + .4 * gust) : 0), .28);
+    smooth(this.rustle.gain, outside * (.006 + .021 * gust) + (sky?.wind && !rolling ? .05 * sky.wind ** 2 * (.6 + .4 * gust) : 0), .28);
     if (outside && !this.muted && sky.rain < .48 && (this.birds -= dt * outside) <= 0) {
       this.gardenSounds(t, sky, outside * (1 - 2 * sky.rain));
     }
