@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.624',date:'30.12.2026.',title:'Aizmugures piedziņa uz ledus paātrinās mazliet stiprāk',changes:[
+  ['Aizmugures piedziņa uz ledus paātrinās mazliet stiprāk',
+   'Auto ar aizmugures piedziņu uz ledus paātrinās mazliet labāk, no vietas un ārā no līkuma. Slīde paliek tikpat plata']
+ ]},
  {version:'0.623',date:'30.12.2026.',title:'Krāsotavā RGB krāsu aplis',changes:[
   ['Krāsotavā vari sajaukt savu krāsu',
    'Krāsotavas “Pulveris” cilnē “Krāsa” ir krāsu aplis, un auto krāsojas uzreiz, kamēr velc',
