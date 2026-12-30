@@ -1,6 +1,7 @@
+import {bossShot} from './boss-shots.js';
 import {available,loadCar} from './car-assets.js';
 import {car,surface,spawn,lotFences} from './town.js';
-import {career,PLATE,TRIP,TRIAL,DAY,RESPRAY,NEON,WHEELS,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,townOf,shownTo,kingOf,keeper,rounds,bossOf,CARDS,DRAWN,DOUBLE,typeName,byPoints,isDrag,racesOf,common,seasonal} from './career.js';
+import {career,PLATE,TRIP,TRIAL,DAY,RESPRAY,NEON,WHEELS,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,townOf,shownTo,kingOf,keeper,rounds,bossOf,CARDS,DOUBLE,typeName,byPoints,isDrag,racesOf,common,seasonal} from './career.js';
 import {parts,tyres,remap,stage2,tanks,gain,turboGain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,nimble,ride,braking,balance,BALANCE,BARS,bars,tuned,stock,INCHES,coilovers,dearness} from './tuning.js';
 import {carBars} from './car-bars.js';
 import {BAR,HEAT,health,lamps,remapRange,stage2Range,strength,systems} from './condition.js';
@@ -327,6 +328,7 @@ export function careerMode(host){
  function launch(e){
   const worn=shoeing();boxes.cancel();starting=true;host.leave();starting=false;stop();if(worn)shoe(worn);lend(!!e.winter&&!!masterRoutes[e.id]);
   event=e;finished=0;dropped=null;
+  if(bossOf(e))bossShot(bossOf(e).id).catch(()=>{}); // it is there when he wins
   const r=route(e),snow=winter,level=e.story?undefined:host.level(); // the story goes its own way
   against=level;
   race=e.type==='drifts'?contest({id:e.id,snow,player:car,level,turn:s.wins[e.id]||0}):r.free?leader({id:e.id,snow,player:car,level,entries:starters(e)}):newRace({id:e.id,again:s.wins[e.id]>0,route:r,snow,player:car,level,entries:starters(e)});
@@ -437,7 +439,7 @@ export function careerMode(host){
   if(c.part){const icon=partIcon(tyres[c.part]?'riepas':c.part);return c.coupon?{kind:'Detaļas kupons',icon,title:FITTED[c.part],text:'Tev jau ir. Citam auto uzliks par velti'}:{kind,icon,title:FITTED[c.part],text:'Jau ielikts: '+nameOf(c.kind)}}
   if(c.coupon)return {kind,icon,title:'Čips par velti',text:'Un Gatis noteikti neatsaka'};
   if(c.double)return {kind,icon,title:'×2',text:c.double+' nākamās uzvaras ārpus bosiem'};
-  if(c.money)return {kind:c.id==='auto'?'Lielā nauda':kind,icon,title:euro(c.money),text:'Jau tavā makā'};
+  if(c.money)return {kind:c.id==='auto'?'Lielā nauda':kind,icon:KINDS.nauda[1],title:euro(c.money),text:'Jau tavā makā'};
   return {kind:c.id==='auto'&&!e.keys?'Lielā nauda':kind,icon,title:'Izvilkta',text:'Balvu jau saņēmi'};
  };
  /**
@@ -456,9 +458,9 @@ export function careerMode(host){
   if(e.wins&&!full)host.choose(e.wins);host.place({x:car.x,z:car.z,dir:car.dir});
   // A part goes on the car he came in, also when the keys were drawn first. `won`: the car that still has to be built.
   scene={e,lot,mine:car.kind,car:e.wins||null,won:null};
-  $('winRank').textContent=rank(e)===1?kingOf(e):(e.town||'Melnais saraksts')+' · '+rank(e)+'. vieta ir tava';
-  $('winName').textContent=e.wins?nameOf(e.wins):'Pārspēji '+e.whom;
-  $('winSay').textContent=e.wins?full?'Auto ir tavs, bet angārs pilns. Nopērc vietu vai izvēlies, kuru auto pārdot.':'Atslēgas tavas.':'Izvelc '+DRAWN+' kārtis no '+CARDS.length+'.'+(lot?' '+placeOf(lot).name+' ir vaļā, tur var pirkt auto.':'');
+  $('winRank').textContent=rank(e)===1?kingOf(e):(e.town?e.town+' · ':'')+rank(e)+'. vieta ir tava';
+  $('winName').textContent=e.wins?nameOf(e.wins):e.car;
+  $('winSay').textContent=e.wins?full?'Auto ir tavs, bet angārs pilns. Nopērc vietu vai izvēlies, kuru auto pārdot.':'Atslēgas tavas.':'Izvēlies divas kārtis.'+(lot?' '+placeOf(lot).name+' ir vaļā, tur var pirkt auto.':'');
   $('winCards').hidden=!!e.wins;$('winGo').hidden=!e.wins;
   $('winCards').replaceChildren(...(e.wins?[]:CARDS.map((_,i)=>{
    const b=document.createElement('button');b.style.setProperty('--k',i-(CARDS.length-1)/2);b.setAttribute('aria-label',(i+1)+'. aizklātā kārts');
@@ -466,6 +468,9 @@ export function careerMode(host){
   })));
   if(!e.wins)for(const c of life.hand)turnUp(c.i,c,'mine');
   $('hud').classList.add('scene');$('win').hidden=false;world.show(true);
+  // His car on a neutral ground comes over the city, and goes away again as slowly when the player drives on.
+  const pic=$('winCar'),now=scene;pic.classList.remove('on');$('winShot').classList.add('on');
+  bossShot(e.id).then(async url=>{if(!url||scene!==now)return;pic.src=url;await pic.decode();if(scene===now)pic.classList.add('on')}).catch(()=>{}); // without it the ground is dark
  }
  /** Shows the face of a card. */
  function turnUp(i,c,how){
@@ -488,7 +493,7 @@ export function careerMode(host){
   const now=scene;setTimeout(()=>{if(scene===now)r.rest.forEach((c,k)=>c&&turnUp(k,c,'lost'))},900);
  }
  $('winGo').onclick=()=>{
-  const {lot,e,car:kind,won}=scene||{},full=kind&&life.waiting.includes(kind);life.accept();scene=null;if(lot)lead(placeOf(lot));$('win').hidden=true;$('hud').classList.remove('scene');world.show(false);
+  const {lot,e,car:kind,won}=scene||{},full=kind&&life.waiting.includes(kind);life.accept();scene=null;if(lot)lead(placeOf(lot));$('win').hidden=true;$('winShot').classList.remove('on');$('hud').classList.remove('scene');world.show(false);
   if(won)notify(nameOf(won)+' stāv tavā garāžā',4200);
   const rest=()=>{if(full)boxes.open({swap:kind})};if(!(e?.id==='gatis'&&host.act(['par-gati'],rest)))rest();
  };

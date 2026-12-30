@@ -1223,7 +1223,7 @@ body[data-tour=career] #nextBoss{background:#0c0d12d9}
 #cars .locked{background:#0c0b0bb0;border-color:#ffffff12;cursor:default}
 #cars .locked b,#cars .locked svg{color:#a1a1a4}#cars .locked span{color:#c3c3c6}
 #police em{margin-left:8px;font-style:normal;letter-spacing:2px;color:#ffd27d}
-#hud.scene>:not(#win,#stalls,#toast){display:none}
+#hud.scene>:not(#win,#winShot,#stalls,#toast){display:none}
 #win{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:var(--pad);pointer-events:none}
 .winHead{display:flex;align-items:center;gap:18px;padding:16px 24px;border-radius:4px;background:var(--glass);max-width:min(92vw,620px)}
 .winHead svg{flex:none;width:52px;height:52px;color:var(--gold)}
