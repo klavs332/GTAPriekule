@@ -212,13 +212,11 @@ function optics(m,role,lights,code){
  };
 }
 
-export function*bmwLamps({chassis,cabin,lights,mats,lod,touring=false}){
+export function*bmwLamps({chassis,cabin,lights,mats,lod}){
  const {lamp,tail,blinker,clear,glass}=mats;
  clear.opacity=.17;
  yield*fitLenses(chassis,lod);yield;
  chassis.add(new T.Mesh(inserts(lod),lamp));
- // The touring carries its third brake lamp above the tailgate glass.
- if(!touring){
  // Recessed strip behind the sloping rear screen on the parcel shelf.
  const housing=new T.BoxGeometry(.278,.09,.18).translate(0,1.007,1.69);
  cabin.add(new T.Mesh(housing,mats.black));
@@ -233,7 +231,6 @@ export function*bmwLamps({chassis,cabin,lights,mats,lod,touring=false}){
    outgoingLight+=brake*vec3(.17,.001,.0)*exp(-dot(p,p)*.33);
   }
  `);
- }
  // The dark moulding below the lens rises into a saddle between the bowls.
  optics(mats.black,'shroud',lights,`
   float x=abs(optic.x-.00097);
