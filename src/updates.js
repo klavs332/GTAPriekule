@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.656',date:'31.12.2026.',title:'Noņemtas ielu nosaukumu zīmes',changes:[
+  ['Ielas bez nosaukumu zīmēm',
+   'Zilās zīmes ar ielu nosaukumiem ceļmalās un pie mājām ir noņemtas',
+   'Ielas nosaukumu joprojām vari redzēt kartē']
+ ]},
  {version:'0.655',date:'31.12.2026.',title:'BMW M5 E60 ar V10 placī “Ziemeļu vārti”',changes:[
   ['BMW M5 E60',
    'Jauns auto ar 5,0 l V10 un 507 ZS placī “Ziemeļu vārti” par 19 900 €',
