@@ -53,7 +53,7 @@ const bases={...specs,audi80r}; // the rallycross Audi belongs to one man alone
 // `livery` is the drawing on his car, see livery.js, `kit` the body kit, see kits.js. `kind` is only the one he likes best. What he comes in, and with which parts, is chosen before every race in
 // field.js, so that it is as quick as the car the player brings. See lineup() below.
 export const bosses={
- arvids:{name:'Mārtiņš',car:'VW Golf 3',kind:'golf3t',pace:.66,slip:.10,miss:.42,bold:.1,plate:'MĀRTIŅŠ',livery:'arvids',real:true,tune:built.arvids},
+ arvids:{name:'Mārtiņš',car:'Renault Twingo',kind:'twingo',color:'#009478',pace:.66,slip:.10,miss:.42,bold:.1,plate:'MĀRTIŅŠ',livery:'arvids',real:true,tune:built.arvids},
  velta:{name:'Velta',car:'Volvo XC60 D4',kind:'xc60',pace:.68,slip:.09,miss:.36,bold:.15,plate:'VELTA',livery:'velta',real:true,tune:built.velta},
  barons:{name:'Barons',car:'Mercedes-Benz CLS 500',kind:'cls500',pace:.84,slip:.02,miss:.06,bold:.75,plate:'BARONS',livery:'barons',real:true,tune:built.barons},
  ralfs:{name:'Ralfs',car:'BMW M4',kind:'m4',color:'#1c2b3a',pace:.84,slip:.02,miss:.06,bold:.75,plate:'RALFS',livery:'ralfs',real:true,tune:built.ralfs},

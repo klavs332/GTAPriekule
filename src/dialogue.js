@@ -10,8 +10,8 @@ const S4='s4' in specs; // see career.js
 export const bosses={
  arvids:{
   intro:['Šis auto ir vecāks par tavu apliecību. Un ātrāks par tavējo.','Mums abiem ir vecs auto. Vienīgā starpība ir šoferī. Un manējais ir skaistākā krāsā.'],
-  win:['Nu bļāviens, mani apdzina iesācējs. Labi, plača vārti pie Kvantas ir vaļā.','Pie Kvantas stāv vēl viens tāds pats, tirkīzzaļš. Trešais pārnesums jālūdz, nevis jāliek.'],
-  lose:['Vecais Golfs vēl var! Brauc vien savus ķieģeļus tālāk.','Es pa ceļam vēl avīzi izlasīju.']},
+  win:['Nu bļāviens, mani apdzina iesācējs. Labi, plača vārti pie Kvantas ir vaļā.','Pie Kvantas atradīsi auto ar vairāk zirgiem. Šim trešais pārnesums jālūdz, nevis jāliek.'],
+  lose:['Vecais Twingo vēl var! Brauc vien savus ķieģeļus tālāk.','Es pa ceļam vēl avīzi izlasīju.']},
  velta:{
   intro:['Man pēc desmit minūtēm frizieris, tāpēc ātri.','Volvo ir drošākais auto pasaulē. Drošības jostu tev vajadzēs.'],
   win:['Ņem Volvo. Sēdekļu sildītājs tikai neizslēdzas, tā arī brauc.','Frizieri nokavēju un auto pazaudēju. Laba diena.'],
