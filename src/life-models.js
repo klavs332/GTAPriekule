@@ -4,6 +4,7 @@ import {atOnce} from './steps.js';
 import * as T from 'three';
 import {clamp,roadHeight} from './height.js';
 import {COARSE,homeCar,parkedCar,trafficFinish} from './parked.js';
+import {tanker} from './tanker.js';
 import {contactShadow} from './car.js';
 import {CAR_SEEN,WALK_SEEN,WALKERS,footing,prepare,drain} from './life.js';
 import {wrap} from './town.js';
@@ -399,7 +400,7 @@ export function passersBy(scene){
   for(const [id,c] of cars)if(!list.some(o=>o.id===id)){scene.remove(c.group);c.shade.geometry.dispose();c.shade.material.dispose();c.release();cars.delete(id)}
   for(const o of list){
    const away=Math.hypot(o.x-eye.x,o.z-eye.z);let c=cars.get(o.id);
-   if(!c){c=makeCar(o.look,ground);c.shade=c.group.children.find(m=>m.userData.contactShadow);scene.add(c.group);cars.set(o.id,c)}
+   if(!c){c=o.kind==='scania'?tanker(ground,sky):makeCar(o.look,ground);c.shade=c.group.children.find(m=>m.userData.contactShadow);scene.add(c.group);cars.set(o.id,c)}
    if(c.group.visible=away<CAR_SEEN+12)c.update(dt,o,away);
   }
   const folk=life?.people||[];let walked=null,sewn=false;

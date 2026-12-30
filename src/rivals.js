@@ -29,6 +29,7 @@ const G=9.81,STEP=2,TICK=.01;
 const APRON=5,SHARP=90,SIDE=1,ROUNDS=200,SPARE=.4,LOOSE=.35,SLIDES=1.5; // SIDE: metres from the middle of a car to the edge of the asphalt he leaves himself, SPARE that much more on the way in and out of a bend, LOOSE the same on gravel, SLIDES at most on gravel in the middle of a road race, where he also leaves it beside another car: a quarter of the free width, or a narrow lane would leave him nothing
 /** On a course through the narrow lanes, metres that he puts his inner wheels over the edge of the road in a bend, as a person does. With .7 the cars with four driven wheels end on the grass after a tight one. */
 const CUT=.4;
+const TYRES_OFF=2.2,TYRES_NEAR=.2; // metres from the middle of a car to a row of tyres: half a car, and in a tight bend he turns in up to .6 inside his line; and metres his room narrows per point on the way to them
 const slides=room=>Math.max(.2,Math.min(SLIDES,room*.25));
 // How much of the brakes he plans with on gravel, by the driven wheels. They give more than he takes: all four pull the car straight again, while driven rear wheels let the tail come round.
 const GRAVEL={all:1.3,front:1.1,rear:1},driven=spec=>spec.coupling?'all':spec.drive;
@@ -305,7 +306,7 @@ function* plot(route){
  const T=route.track,n=T.length,[cx,cz,low,high,off,x,z,bend]=Array.from({length:8},()=>new Float64Array(n));
  // Where the middle of his car may be: anywhere on his own road, and on the asphalt of the rounded corner on the inside of a bend.
  const {rough}=route,dirt=i=>rough&&(rough[i]||rough[Math.max(0,i-6)]||rough[Math.min(n-1,i+6)])?1:0;
- const walls=route.walls||[],shut=(u,v)=>blocked(u,v,1.3,false,true,winter)||!!walls.length&&gapAt(walls,u,v)<1.3; // the tyres of this race stand only while it is on
+ const walls=route.walls||[],shut=(u,v)=>blocked(u,v,1.3,false,true,winter)||!!walls.length&&gapAt(walls,u,v)<TYRES_OFF; // the tyres of this race stand only while it is on
  const own=(u,v,i,more=-SIDE)=>{for(let d=0;d<=12;d++)for(const k of d?[i-d,i+d]:[i])if(k>=0&&k<n&&(T[k][0]-u)**2+(T[k][1]-v)**2<=(T[k][2]+more)**2+1)return true;return false};
  const cut=i=>route.lanes&&T[i][2]>=2?CUT:0; // in a lane itself the fences are too near
  const paved=(u,v,i)=>Math.hypot(T[i][0]-u,T[i][1]-v)<T[i][2]+8&&cornerAt(u,v,.24)&&surface({x:u,z:v}).type<=dirt(i);
@@ -395,6 +396,10 @@ function* plot(route){
  for(let i=1;i<n-1;i++)if(bend[i]>.016){
   const from=i;let apex=i;while(i<n-1&&bend[i]>.016){if(bend[i]>bend[apex])apex=i;i++}
   const p=apex-3,q=apex+3;if(p>=0&&q<n)corners.push({from,apex,to:i,side:Math.sign((x[apex]-x[p])*(z[q]-z[apex])-(z[apex]-z[p])*(x[q]-x[apex]))||1});
+ }
+ // Whoever fights off this line must see the end of a row of tyres coming: before and after it his room narrows bit by bit.
+ if(walls.length)for(const [from,to,by] of [[1,n,-1],[n-2,-1,1]])for(let i=from;i!==to;i-=by){
+  low[i]=Math.max(low[i],off[i]+Math.min(0,low[i+by]-off[i+by]-TYRES_NEAR));high[i]=Math.min(high[i],off[i]+Math.max(0,high[i+by]-off[i+by]+TYRES_NEAR));
  }
  // Two more ways through every bend, for a fight. `tight` closes the inside from the way in to the apex, for defending and for an attack there:
  // slower, but nobody gets past on that side. `wide` stays outside, turns in late and is early on the throttle: to go round somebody or to cut back behind him.

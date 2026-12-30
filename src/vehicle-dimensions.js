@@ -8,6 +8,7 @@ function shape(front,rear,half,height){
  return {front,rear,half,height,offsets};
 }
 export const dimensions={
+ scania:shape(4.62,4.62,1.3,3.52),
  fabia:shape(2.025,1.935,.823,1.451),
  vespa:shape(.835,.995,.38,1.66),
  vespa70:shape(.835,.995,.38,1.66),

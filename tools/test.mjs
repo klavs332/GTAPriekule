@@ -3099,12 +3099,24 @@ test('Lines of tyres stand beside the way of two sprints: no line runs into them
   assert.deepEqual(Object.values(routes).filter(r=>r.walls).map(r=>r.id),['gatis','gatis2']);
   for(const id of ['gatis','gatis2']){
     const r=routes[id],l=racingLine(r);assert.ok(r.walls.every(w=>w.tyres));
-    for(let i=r.first;i<=r.last;i++){assert.ok(gap(r.walls,r.track[i][0],r.track[i][1])>2.4,id+' '+i);assert.ok(gap(r.walls,l.x[i],l.z[i])>1.25,id+' line '+i)}
+    for(let i=r.first;i<=r.last;i++){assert.ok(gap(r.walls,r.track[i][0],r.track[i][1])>2.4,id+' '+i);assert.ok(gap(r.walls,l.x[i],l.z[i])>2.1,id+' line '+i)}
     const g=race({id,snow:false,seed:3,player:far()}),w=r.walls[1],n=Math.hypot(w.dx,w.dz),u=w.dz/n,v=-w.dx/n;for(let i=0;i<310;i++)g.step(.01,far());
     // Straight into the middle of the second piece, from one side and from the other.
     for(const s of [1,-1]){const p={...far(),x:w.x+w.dx/2+u*s*2.6,z:w.z+w.dz/2+v*s*2.6,dir:Math.atan2(-u*s,v*s),speed:12,slip:0,turn:0};let hit=0;
       for(let i=0;i<60;i++){p.x+=Math.sin(p.dir+p.slip)*p.speed*.01;p.z-=Math.cos(p.dir+p.slip)*p.speed*.01;hit=Math.max(hit,g.step(.01,p))}
       assert.ok(hit>8&&gap(r.walls,p.x,p.z)>.9&&(p.x-w.x)*u*s+(p.z-w.z)*v*s>0,id+' '+s+' '+hit)}
+  }
+});
+test('Gatis gets round the yard between the tyres, alone and with the player at his bumper',()=>{
+  const r=routes.gatis,l=racingLine(r);
+  for(const behind of [0,5,8]){
+    restoreObjects();const p=far(),g=race({id:'gatis',snow:false,seed:3,player:p}),c=g.cars[0].car;let i=r.first,steps=0;
+    while((i-r.first)*2<1240&&steps++<12000){
+      const was=c.speed;g.step(.01,p);assert.ok(was-c.speed<.33,'into the tyres at '+(i-r.first)*2+' m, '+behind);
+      for(let k=i,best=Infinity;k<i+8;k++){const d=Math.hypot(l.x[k]-c.x,l.z[k]-c.z);if(d<best){best=d;i=k}}
+      const j=i-behind;if(behind&&j>r.first+100)Object.assign(p,{x:l.x[j],z:l.z[j],dir:Math.atan2(l.x[j+1]-l.x[j],l.z[j]-l.z[j+1]),speed:c.speed+1});
+    }
+    assert.ok((i-r.first)*2>=1240&&steps<8000,behind+' '+steps);
   }
 });
 test('Everyone leaves the grid straight ahead, nobody rolls back first',()=>{
