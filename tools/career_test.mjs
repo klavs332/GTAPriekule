@@ -646,14 +646,14 @@ test('Four-wheel drive sideways on clay and gravel on full throttle is drawn to 
   if(type===1||type===4)assert.ok(is.inside>was.inside*1.1&&is.kmh>was.kmh+2&&is.most<was.most-2&&is.most>25,what);else assert.deepEqual(is,was,what);
  }
 });
-test('Rear-wheel drive off the asphalt gets away sooner, and with the key held it slides as wide as before and no slower; asphalt and ice are left alone',t=>{
+test('Rear-wheel drive off the asphalt gets away sooner, and with the key held it slides as wide as before and no slower; asphalt is left alone',t=>{
  const {PULL}=aids,own={...PULL};
- for(const [name,type,snow] of [['asphalt',0],['gravel',1],['grass',2],['clay',4],['snow',0,true],['ice',3,true]])for(const id of ['bmw','e90','cls500','m4']){
+ for(const [name,type,snow] of [['asphalt',0],['gravel',1],['grass',2],['clay',4],['snow',0,true],['ice',3,true],['packed ice',5,true]])for(const id of ['bmw','e90','cls500','m4']){
   const go=()=>{let c={speed:0,slip:0,steer:0,turn:0,dir:0},time=0,wide=0,fast=0;while(c.speed*3.6<60&&time<30){move(c,.01,keys,type,0,specs[id],snow);time+=.01}
    for(let i=0;i<250;i++){move(c,.01,{...keys,right:true},type,0,specs[id],snow);wide+=Math.abs(c.slip)*57.3/250;fast+=c.speed*3.6/250}return {time,wide,fast}};
-  const is=go();let was;try{Object.assign(PULL,{push:0,grass:0,snow:0});was=go()}finally{Object.assign(PULL,own)}
+  const is=go();let was;try{Object.assign(PULL,{push:0,grass:0,snow:0,ice:0});was=go()}finally{Object.assign(PULL,own)}
   t.diagnostic(id+' '+name+': '+[was,is].map(x=>x.time.toFixed(1)+' s, '+x.wide.toFixed(0)+' degrees at '+x.fast.toFixed(0)+' km/h').join(' -> '));
-  if(name==='asphalt'||name==='ice')assert.deepEqual(is,was,id+' '+name);
+  if(name==='asphalt')assert.deepEqual(is,was,id+' '+name);
   else assert.ok(is.time<was.time-.3&&Math.abs(is.wide-was.wide)<5&&is.fast>was.fast-1,id+' '+name);
  }
 });

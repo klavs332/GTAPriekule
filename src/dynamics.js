@@ -131,9 +131,9 @@ const CATCH={feel:.3,from:[.8,.2],ring:7,steer:.8,most:.3,over:.3,least:.25,runs
 // Also under snow, but not on ice, on snowy streets or on the grass, where it would pay to leave the track. Each wheel off the track takes a quarter of it away.
 const DIG={from:.3,over:.15,front:.46,rear:.305,push:.29};
 // Rear-wheel drive off the asphalt with the foot down: the spinning rear tyres dig in and push that much more along the car, `push` on gravel and
-// packed clay, `grass` and `snow` there. With the key held into the bend or a slide only `held` of that is left, and the rear tyres hold
-// `slack` of it less sideways: the slide stays as wide as without it and is only faster. `ease` seconds from one to the other. Only for the player and the bosses with driven rear wheels. Asphalt and ice are left alone.
-const PULL={push:.35,grass:.2,snow:.15,held:.4,slack:.28,ease:.2};
+// packed clay, `grass`, `snow` and `ice` there. With the key held into the bend or a slide only `held` of that is left, and the rear tyres hold
+// `slack` of it less sideways: the slide stays as wide as without it and is only faster. `ease` seconds from one to the other. Only for the player and the bosses with driven rear wheels. Asphalt is left alone.
+const PULL={push:.35,grass:.2,snow:.15,ice:.12,held:.4,slack:.28,ease:.2};
 // The player sideways with the wheel turned from `turn[0]`, fully from `turn[1]`, and the pedal down from `gas[0]`, fully from `gas[1]`, wants all the
 // revs there are: nobody eases off the throttle for him. It comes and goes within `rise` seconds. Every way of steering and every ground.
 // Wheels that spin that fast would no longer hold the tail and turn the car round. So above the wheelspin that his foot would have allowed,
@@ -293,8 +293,8 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const lets=p.drift>.4&&!input.racing&&!input.patrol&&!c.braking&&!hand&&!input.back&&!revving&&!p.free;
  p.throttle+=clamp(pedal-p.throttle,-dt/(lets?FEATHER.off:.10),dt/.10);
  const icing=snow&&(typeof type==='number'?onIce(type):onIce(type[2])||onIce(type[3]));
- const biting=spec.drive==='rear'&&!spec.coupling&&!icing&&(snow||loose)&&equal&&!input.patrol&&!c.braking&&!hand&&u>-1;
- const into=turn*c.slip<=.02?Math.min(1,Math.abs(own?turn*.61/lock:turn)):0,most=dt*.35/PULL.ease,digsIn=biting?snow?PULL.snow:PULL.push+(PULL.grass-PULL.push)*soil:0;
+ const biting=spec.drive==='rear'&&!spec.coupling&&(snow||loose)&&equal&&!input.patrol&&!c.braking&&!hand&&u>-1;
+ const into=turn*c.slip<=.02?Math.min(1,Math.abs(own?turn*.61/lock:turn)):0,most=dt*.35/PULL.ease,digsIn=biting?icing?PULL.ice:snow?PULL.snow:PULL.push+(PULL.grass-PULL.push)*soil:0;
  p.pull+=clamp(digsIn*(1-(1-PULL.held)*into)-p.pull,-most,most);p.slack+=clamp(digsIn*PULL.slack*into-p.slack,-most,most);
  const pulled=biting?p.pull*p.throttle:0,slack=biting?p.slack*p.throttle:0;
  const felt=lets?Math.max(pedal,p.throttle):pedal; // what the car still gets of it
