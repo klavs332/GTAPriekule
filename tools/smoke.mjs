@@ -736,7 +736,7 @@ function test(){
    check(Number(el('speed').textContent)>0,'drive after sign impact');
    press('KeyB');check(el('toast').textContent.startsWith('Atjaunoti ceļmalas objekti'),'real collision and reset');
    press('KeyB');check(el('toast').textContent.startsWith('Visi ceļmalas objekti'),'no ghost collision');
-   press('KeyJ');check(el('distance').textContent==='0,0 km','trip reset after collision');
+   press('KeyJ');check(el('toast').textContent==='Brauciena skaitītājs atiestatīts','trip reset after collision');
    const ids=['golf3','zigulis','twingo','golf3t','bora','b6','civic','passat','golf','xc60','e91','e36','a4','bmw','tt','e91d','audi80','e46t','s4','e39','gsx','gc8','e90','superb','m5e60','m4','c5','g63','cls500'];
    garages();check(!el('garage').hidden&&el('cars').children.length===ids.length,'garage');
    check(el('cars').children[ids.indexOf('golf3t')].getAttribute('aria-pressed')==='true','saved car is used');
@@ -839,7 +839,7 @@ function test(){
    press('Escape');el('goSettings').click();el('keyReset').click();check(chip()==='M'&&slot('gas',1).textContent==='↑'&&el('keyReset').hidden,'the usual keys again');
    el('backToMenu').click();check(!el('menu').hidden,'back from settings');
    el('goSettings').click();el('rebuild').click();check(el('overlay').hidden,'resume');
-   press('KeyJ');check(el('distance').textContent==='0,0 km','zero trip');
+   press('KeyJ');check(el('toast').textContent==='Brauciena skaitītājs atiestatīts','zero trip');
    press('KeyR');captured(700);check(Number(el('speed').textContent)===0,'reset');
    press('KeyC');el('start').click();captured(800);check(!el('race').hidden&&el('street').textContent.includes('Līgo'),'race');
    check(el('raceTimer').textContent==='0:00,0'&&el('raceLap').textContent==='1/12'&&el('toast').textContent.includes('Pamataplis'),'stationary grid');
