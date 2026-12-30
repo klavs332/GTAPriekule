@@ -10,39 +10,56 @@ const shade=kind=>{const b=fs.readFileSync('data/cars/'+kind+'.ao.bin');let at=0
 // Everything ahead of the front axle, the bonnet, the front wings and the small repeaters in them. The floor stays.
 const nose=o=>o.lo[2]<-1.45&&o.hi[2]<0||o.hi[2]<-.78&&o.lo[1]>.5&&o.hi[1]<.7&&Math.abs(o.lo[0]+o.hi[0])/2>.8;
 const mirror=o=>Math.min(Math.abs(o.lo[0]),Math.abs(o.hi[0]))>.72&&o.lo[1]>.9&&o.hi[1]<1.1&&o.lo[2]>-.6&&o.hi[2]<-.3;
-// The corner between the bonnet, the wing and the windscreen pillar.
-const corner=o=>o.lo[2]>-.8&&o.hi[2]<-.6&&o.lo[1]>.85&&o.hi[1]<.96&&Math.max(Math.abs(o.lo[0]),Math.abs(o.hi[0]))<.8;
+// The two bonnets end along different lines. The corner behind that of the saloon, in front of the windscreen pillar,
+// is cut from the bonnet of the Touring, so it meets its own pillar, and reaches a little under the other bonnet. Planes are [a,b,c,d]: inside where a|x|+by+cz+d>0.
+const bonnet=o=>o.lo[0]<-.7&&o.hi[0]>.7&&o.lo[2]<-1.9&&o.hi[2]>-1,CORNER=[[.582,0,1,.3060],[1,0,0,-.70]];
+// The panel under the wipers. The bonnet of the saloon is a little lower here, so it goes down too, and it is black like the real one.
+const scuttle=(p,o)=>p.group==='cabin'&&p.role==='paint'&&o.lo[0]<-.7&&o.hi[0]>.7&&o.lo[2]<-.95&&o.hi[2]<-.6&&o.hi[1]<1;
+// The recess for the screen in the dashboard, see fullScreen in src/e90-options.js.
+const RECESS=[[-1,0,0,.165],[0,1,0,-.887],[0,0,1,.60],[0,0,-1,-.43]];
 // The lower dashboard and the gear lever are cut from the same material as the seats, but are never coloured with them.
 const panel=o=>o.hi[2]<-.3||o.lo[2]<-.1&&o.hi[2]<.1&&o.hi[0]-o.lo[0]<.3;
-const cowl=o=>o.lo[0]<-.7&&o.hi[0]>.7&&o.lo[2]<-.95&&o.hi[2]<-.65&&o.lo[1]>.8;
 const out=[];
-function take(car,ao,keep,rename=p=>p.role,widen=()=>1){
+/** `inside` keeps only what lies within all planes, `outside` everything else. */
+function take(car,ao,keep,{rename=p=>p.role,widen=()=>1,lower=()=>0,inside=()=>null,outside=()=>null}={}){
  for(const p of car.parts){
   const cavity=ao(p.count),n=p.lods[0].length,all=[...p.lods[0],...p.lods[1]],of=new Map(),made=new Map();
   // Both levels share their corners, so a panel is found once for both.
   for(const o of panels(p,all))for(const v of o.index)of.set(v,o);
+  const corner=v=>({v,at:[...p.pos.slice(v*3,v*3+3),...p.nor.slice(v*3,v*3+3),cavity[v]]});
+  const side=(q,[a,b,c,d])=>a*Math.abs(q.at[0])+b*q.at[1]+c*q.at[2]+d;
+  const halves=(poly,plane)=>{
+   const yes=[],no=[];
+   poly.forEach((q,i)=>{const r=poly[(i+1)%poly.length],d=side(q,plane),e=side(r,plane);(d>0?yes:no).push(q);if(d>0!==e>0){const f=d/(d-e),x={at:q.at.map((v,k)=>v+(r.at[k]-v)*f)};yes.push(x);no.push(x)}});
+   return [yes,no];
+  };
   for(let i=0;i<all.length;i+=3){
    const o=of.get(all[i]);if(!keep(p,o))continue;
-   const role=rename(p,o),wide=widen(p,o);
+   const role=rename(p,o),wide=widen(p,o),down=lower(p,o),within=inside(p,o),cut=outside(p,o);
+   let polys=[[0,1,2].map(k=>corner(all[i+k]))];
+   if(within)for(const plane of within)polys=polys.map(q=>halves(q,plane)[0]);
+   if(cut&&polys[0].some(q=>q.at[1]>.8)){let rest=polys[0];polys=[];for(const plane of cut){const [yes,no]=halves(rest,plane);polys.push(no);rest=yes}if(rest.length<3)polys=[[0,1,2].map(k=>corner(all[i+k]))]}
+   polys=polys.filter(q=>q.length>2);if(!polys.length)continue;
    let q=out.find(x=>x.group===p.group&&x.role===role);
    if(!q)out.push(q={group:p.group,role,polished:p.polished,pos:[],nor:[],cavity:[],lods:[[],[]]});
    q.polished||=p.polished;if(!made.has(role))made.set(role,new Map());
-   const slot=made.get(role);
-   for(let k=0;k<3;k++){
-    const v=all[i+k];
-    if(!slot.has(v)){
-     slot.set(v,q.pos.length/3);q.cavity.push(cavity[v]);
-     for(let j=0;j<3;j++){q.pos.push(p.pos[v*3+j]*(j?1:wide));q.nor.push(p.nor[v*3+j])}
-    }
-    q.lods[i<n?0:1].push(slot.get(v));
-   }
+   const slot=made.get(role),index=({v,at})=>{
+    if(v!=null&&slot.has(v))return slot.get(v);
+    const n=q.pos.length/3;if(v!=null)slot.set(v,n);
+    const l=Math.hypot(at[3],at[4],at[5])||1;
+    q.pos.push(at[0]*wide,at[1]-down,at[2]);q.nor.push(at[3]/l,at[4]/l,at[5]/l);q.cavity.push(Math.round(at[6]));return n;
+   };
+   for(const poly of polys){const k=poly.map(index);for(let j=2;j<k.length;j++)q.lods[i<n?0:1].push(k[0],k[j-1],k[j])}
   }
  }
 }
-take(touring,shade('e91'),(p,o)=>!(p.group==='body'&&nose(o))&&!(p.group==='cabin'&&(p.role==='fittings'||p.role==='mirror'||p.role==='black'&&mirror(o))));
+const front=(p,o)=>p.group==='body'&&nose(o),lid=(p,o)=>p.group==='body'&&p.role==='paint'&&bonnet(o);
+take(touring,shade('e91'),(p,o)=>lid(p,o)||!front(p,o)&&!(p.group==='cabin'&&(p.role==='fittings'||p.role==='mirror'||p.role==='black'&&mirror(o))),{rename:(p,o)=>scuttle(p,o)?'black':p.role,lower:(p,o)=>scuttle(p,o)?.015:0,inside:(p,o)=>lid(p,o)?CORNER:scuttle(p,o)?[[-1,0,0,.69]]:null});
+// Its ends belong to the pillars and stay as they were.
+take(touring,shade('e91'),scuttle,{inside:()=>[[1,0,0,-.69]]});
 // The lamps of the saloon have materials of their own in src/e90.js, here called by other names than those of the Touring.
-take(saloon,shade('e90'),(p,o)=>p.group==='dash'||p.group==='body'&&(nose(o)||p.role==='black'&&cowl(o)||p.role==='paint'&&corner(o))||p.group==='cabin'&&['paint','mirror'].includes(p.role)&&mirror(o),
- (p,o)=>p.group==='cabin'&&p.role==='paint'?'fittings':p.group==='body'&&p.role==='reflector'?'bowl':p.group==='dash'&&p.role==='leather'&&panel(o)?'dash':p.role,(p,o)=>p.group==='body'?WIDER:1);
+take(saloon,shade('e90'),(p,o)=>p.group==='dash'||p.group==='body'&&nose(o)||p.group==='cabin'&&['paint','mirror'].includes(p.role)&&mirror(o),
+ {rename:(p,o)=>p.group==='cabin'&&p.role==='paint'?'fittings':p.group==='body'&&p.role==='reflector'?'bowl':p.group==='dash'&&p.role==='leather'&&panel(o)?'dash':p.role,widen:p=>p.group==='body'?WIDER:1,outside:p=>p.group==='dash'&&p.role==='dash'?RECESS:null});
 const chunks=[],parts=[],lo=[9,9,9],hi=[-9,-9,-9];let size=0;
 const push=a=>{const u=Buffer.from(a.buffer,a.byteOffset,a.byteLength),at=size,pad=(4-u.length%4)%4;chunks.push(u,Buffer.alloc(pad));size+=u.length+pad;return at};
 for(const q of out){

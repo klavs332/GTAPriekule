@@ -69,23 +69,45 @@ const tail=`
  outgoingLight=rollOff(c+scene*(.058+.31*skim));
 `;
 
-// Before the facelift: a plain red cover, and across the top of it a clear band. On the wing it is the indicator,
-// on the tailgate the reversing lamp. No light guides: a bulb glows behind each field.
-const older=tail.slice(0,tail.indexOf(' float ends='))+`
- float inner=smoothstep(.470,.476,x);
- float band=smoothstep(.818,.821+aa,y)*(1.-smoothstep(.853,.856+aa,y))*mix(inner,1.,wing);
+// The 330d wears the lamps of the facelift as well, drawn after photographs with the light on. The guides follow the ones
+// that lie under the lens in the model: two straight ones on the tailgate, on the wing a short one and a long one that
+// turns up at its end. Above them are three rows of diodes, beside them a plain red cover.
+const guides=tail.slice(0,tail.indexOf(' float ends='))+`
+ vec2 g=mix(p,deep,.22);
+ float soft=max(.0011,length(fwidth(g))*.7),lid=1.-wing;
+ // The long guide bends upwards, its end is cut upright.
+ float bend=max(0.,g.x-.704),long_=abs(g.y-.784-6.2*bend*bend)/sqrt(1.+153.*bend*bend);
+ float left=smoothstep(.614,.614+soft,g.x-.16*(g.y-.78));
+ float low=(1.-smoothstep(.0074,.0074+soft,long_))*left*(1.-smoothstep(.820,.820+soft,g.y))*(1.-smoothstep(.783,.785,g.x));
+ float high=(1.-smoothstep(.0072,.0072+soft,abs(g.y-.8115)))*left*(1.-smoothstep(0.,soft,g.x-.712-1.6*(g.y-.804)));
+ float inner=smoothstep(0.,soft,g.x-.452-.3*(.80-g.y))*(1.-smoothstep(.594,.594+soft,g.x));
+ float flat_=(1.-smoothstep(.0068,.0068+soft,abs(g.y-.8085)))+(1.-smoothstep(.0072,.0072+soft,abs(g.y-.7815)));
+ float bars=mix(flat_*inner,max(low,high),wing);
+ float seat=wing*(1.-smoothstep(.772,.786,g.x)); // the part of the wing lamp that holds the lights
+ float under=1.-smoothstep(.766,.774,g.y),grid=seat*smoothstep(.829,.832,g.y);
+ // Rows of small square cups, a diode in each.
+ vec2 cup=vec2((g.x-.612)*66.,(g.y-.832)*31.),q=abs(fract(cup)-.5);
+ float fade=1.-smoothstep(.10,.45,max(fwidth(cup.x),fwidth(cup.y)));
+ float rim=mix(.35,smoothstep(.36,.45,max(q.x,q.y)),fade),bulb=mix(.05,exp(-26.*dot(q,q)),fade);
+ float strip=lid*smoothstep(.470,.470+soft,x)*(1.-smoothstep(.557,.557+soft,x))*(1.-smoothstep(.0078,.0078+soft,abs(y-.850)));
+ float frame=lid*smoothstep(.466,.468,x)*(1.-smoothstep(.559,.562,x))*(1.-smoothstep(.0105,.0125,abs(y-.850)));
  vec3 ray=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);
  vec3 scene=incident(ray,1.56);
- float sky=smoothstep(-.19,.25,ray.y),ribs=.5+.5*cos(deep.x*420.)*(1.-smoothstep(.001,.006,fwidth(deep.x)));
- vec2 a=(deep-vec2(.70,.775))*vec2(12.,20.),b=(deep-vec2(.545,.775))*vec2(11.,22.);
- float outer=exp(-dot(a,a)),near=exp(-dot(b,b));
- vec3 ruby=vec3(.66,.006,.010)*day*(.17+.10*sky+.10*ribs+.13*outer+.07*near);
- ruby*=1.+.10*fine.x+.12*fine.y;
- ruby+=vec3(1.,.020,.008)*beam*(.10+.62*outer*wing+.50*near*(1.-wing));
- ruby+=vec3(1.,.016,.005)*brake*(.10+2.4*outer*wing);
- vec3 pale=mix(vec3(.80,.85,.90),vec3(.86,.70,.66),wing)*day*(.20+.17*ribs+.13*sky)*mix(1.,.72,wing);
- pale+=vec3(2.4,2.3,1.98)*touringLights.z*(1.-wing);
- vec3 c=mix(ruby,pale,band);
+ float sky=smoothstep(-.19,.25,ray.y);
+ vec3 ruby=vec3(.62,.006,.011)*day*(.17+.09*sky);
+ ruby*=1.+.07*fine.x+.08*fine.y;
+ ruby=mix(ruby,vec3(.60,.010,.014)*day*(.055+.20*rim+.16*bulb),grid);
+ ruby*=1.-.45*frame-.30*seat*(1.-grid)*(1.-bars)*(1.-under);
+ ruby=mix(ruby,vec3(.86,.075,.055)*day*(.30+.12*sky),bars);
+ // Lit guides are nearly amber in the middle and spill over the red around them.
+ float near=smoothstep(.425,.50,g.x)*(1.-smoothstep(.016,.045,abs(g.y-.795)));
+ float spill=mix(.10+.30*near,seat*(1.-grid)*mix(.42,.62,under*(.75+.25*cos(g.x*330.)*fade)),wing);
+ ruby+=vec3(1.,.030,.008)*beam*(.05+.62*spill*(1.-frame));
+ ruby+=vec3(1.9,.66+.5*wing,.16+.3*wing)*beam*bars*mix(.80,1.3,wing);
+ ruby+=vec3(1.,.016,.005)*brake*(.05+wing*seat*(1.-grid)*(.9+1.3*under)+.5*lid*under);
+ vec3 mirror=vec3(.74,.72,.74)*day*(.10+.10*sky+.06*fine.x+.20*smoothstep(.851,.857,y));
+ mirror+=vec3(2.4,2.3,1.98)*touringLights.z;
+ vec3 c=mix(ruby,mirror,strip);
  c*=.14+.86*smoothstep(.0012,.003+aa,abs(seam));
  if(y>1.2)c=vec3(.15*day+1.89*brake,.003,.004);
  float skim=pow(1.-clamp(dot(geometryViewDir,normal),0.,1.),4.);
@@ -118,7 +140,7 @@ const bowls=`
 `;
 
 export function touringLamps(mats,lights,pfl){
- for(const [role,code] of [['tail',pfl?older:tail],['reflector',bowls]]){
+ for(const [role,code] of [['tail',pfl?guides:tail],['reflector',bowls]]){
   const m=finish(mats[role],'alloy'),before=m.onBeforeCompile;
   m.name=role==='tail'?'E91 optics':'E91 projectors';
   m.customProgramCacheKey=()=>'e91-'+role+(pfl?'-pfl':'');

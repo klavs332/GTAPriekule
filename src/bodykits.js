@@ -122,6 +122,7 @@ function*bumperOf(out,mat,end,look,plateAt,fine){
  /** Radius of the new skin. It meets the body at the seam above and at the edge of the arch. */
  function radius(s,y,f){
   if(look.keep)return end.at(end.foot,f);
+  if(look.hug)return hugged(s,y,f);
   const up=highest(s),u=Math.abs(s)/L;
   let r=end.at(end.face,f)+(look.gain??.012);
   const foot=clamp((under+.10-y)/.10,0,1.3);r-=.034*foot*foot;
@@ -134,6 +135,15 @@ function*bumperOf(out,mat,end,look,plateAt,fine){
   r=mix(r,shoulder+.001,smooth(y,up-mix(.055,.10,smooth(u,.8,1)),up-.004));
   // A bumper that reaches above the arch ends on the open wing, level with it.
   return look.flush?mix(r,end.body(f,y)+.003,smooth(u,.80,.97)*smooth(y,look.flush-.08,look.flush)):r;
+ }
+ /** On the measured skin down to the height `hug`, from there drawn in towards the lower edge. */
+ function hugged(s,y,f){
+  const u=Math.abs(s)/L,level=v=>end.body(f,Math.min(highest(s)-.004,Math.max(v,look.hug))),low=clamp((look.hug-y)/(look.hug-under),0,1);
+  // Small dents of the old bumper are averaged out.
+  let skin=0;for(let i=-3;i<=3;i++)skin+=level(y+i*.016)/7;
+  let r=skin>.4?skin:end.at(end.face,f);r+=.002-.045*low*low;
+  r=mix(r,Math.max(end.flank(clamp(y,.24,highest(s))),.7)+.003-.012*low*low,smooth(u,.80,.97));
+  return mix(r,end.at(end.edge,f)+.001,smooth(u,.72,.88)*smooth(y,highest(s)-.10,highest(s)-.004)); // level with the wing at the seam
  }
  function at(s,y,off=0){
   const [f,q]=turnTo(s,y),r=radius(s,y,f)+off,m=s<0?-1:1;return [m*r*Math.sin(q),y,sign*(centre+r*Math.cos(q))];
@@ -428,9 +438,10 @@ looks.golf3t=looks.golf3;
 // The sills of the model already have the right shape. The black trim and the dark windows are in touring.js.
 looks.e91d={m:{front:{gain:.013,drop:-.010,holes:[
   {one:true,shape:[[-.235,-.02],[.235,-.02],[.318,.98],[-.318,.98]],fill:'comb',deep:.034,round:.024},
-  {shape:[[.335,-.10],[.775,-.02],[.765,1.14],[.425,1.02]],fill:'dark',deep:.050,round:.020}],
+  {shape:[[.335,-.10],[.775,-.02],[.765,1.14],[.425,1.02]],fill:'comb',deep:.034,round:.020}],
   lamps:[{at:[.690,.62],r:.040,deep:.030}],lip:{out:.032,high:.012,mat:'gloss',split:[.33,.40],reach:.93}},
- rear:{gain:.012,holes:[diffuser(.735,.150,{posts:null,lean:.045})],pipes:[{one:true,at:[-.540,.052],r:.037},{one:true,at:[-.452,.052],r:.037}]},badge:['m']}};
+ // The rear follows the skin of the old bumper and ends as high as that one.
+ rear:{hug:.50,drop:.058,holes:[{...diffuser(.655,.150,{posts:null,lean:.055}),round:.042}],pipes:[{one:true,at:[-.505,.044],r:.037},{one:true,at:[-.418,.044],r:.037}]}}};
 export const drawnKits=looks;
 /** Where the badges go: beside the grille and on the boot lid, [x,y] each. */
 const badges={zigulis:[[.25,.68],[-.34,.57]],twingo:[[.20,.64],[-.42,.80]],golf3:[[.245,.645],[-.47,.83]],golf:[[.235,.672],[-.42,.79]],bora:[[.23,.66],[-.45,.80]],passat:[[.27,.70],[-.44,.87]],b6:[[.30,.70],[-.33,.86]],bmw:[[.0,0],[-.42,.90]],e46t:[[0,0],[-.42,.90]],e36:[[0,0],[-.44,.89]],e91:[[0,0],[-.44,.95]],e90:[[0,0],[-.44,.93]],e39:[[0,0],[-.44,.92]],m4:[[0,0],[-.44,.93]],

@@ -19,20 +19,35 @@ function key(c,x,y,w,h,t='',size=5,r=1.4){
  c.fillStyle=g;c.beginPath();c.roundRect(x+.5,y+.4,w-1,h-1,r);c.fill();if(t)text(c,t,x+w/2,y+h/2+.2,size,'#efeae0',w-2);
 }
 
-/** The screen lies deep under a second arch of the dashboard, beside the one of the dials. */
+/** The screen stands in a recess right above the silver trim, under a low arch that flows into the dashboard on both sides.
+ * The opening in the dashboard itself is cut in tools/e91pfl.mjs. */
 export function fullScreen({add,box},m,display){
- const half=.212,n=28,base=.950,arch=(high,wide)=>Array.from({length:n+1},(_,i)=>{const u=2*i/n-1;return [u*wide,base+high*(1-Math.abs(u)**3.4)]});
- const inner=[.113,.186];
- const rows=[[...inner,-.594],[.116,.190,-.528],[.122,.199,-.518],[.127,.206,-.523],[.127,half,-.56],[.102,half+.012,-.66],[.030,half+.022,-.80]].map(([h,w,z])=>arch(h,w).map(([x,y])=>[x,y,z]));
- const g=new T.BufferGeometry(),index=[];
- for(let j=1;j<rows.length;j++)for(let i=1;i<=n;i++){const a=(j-1)*(n+1)+i,b=a+n+1;index.push(a-1,a,b,a-1,b,b-1)}
- g.setAttribute('position',new T.Float32BufferAttribute(rows.flat(2),3));g.setIndex(index);g.computeVertexNormals();
- add(g,m.charcoal);
- // The wall at the back closes the arch to its very edge.
- const wall=new T.Shape(arch(...inner).map(p=>new T.Vector2(...p)));
- add(new T.ShapeGeometry(wall),m.black,[0,0,-.594]);
- box(m.trim,[0,1.013,-.587],[.226,.094,.004],.002,[-.10,0,0]);
- add(new T.PlaneGeometry(.214,.084),display,[0,1.013,-.5842],[-.10,0,0]);
+ const LOW=.887,HALF=.165,WIDE=.275,LEFT=-.208,HIGH=.060; // on the left the rev counter is close
+ const rise=x=>Math.max(0,1-Math.abs(x/(x<0?LEFT:WIDE))**2.4)**1.6;
+ const line=(points,v)=>{let i=1;while(i<points.length-1&&points[i][0]<v)i++;const [a,b]=points[i-1],[c,d]=points[i];return b+(d-b)*T.MathUtils.clamp((v-a)/(c-a),0,1)};
+ const slope=y=>line([[.887,-.4545],[.905,-.474],[.92,-.4895],[.95,-.4985],[1.02,-.508]],y); // the face of the dashboard, a little in front
+ const top=x=>.957+HIGH*rise(x),roof=x=>{
+  const u=Math.abs(x),e=T.MathUtils.clamp((u-.130)/(HALF-.130),0,1);return u>=HALF?LOW:LOW+(top(x)-.011-LOW)*Math.sqrt(1-e*e);
+ };
+ const right=[0,.03,.06,.09,.115,.130,.140,.148,.154,.159,.1625,.1643,HALF,.18,.20,.22,.24,.26,WIDE],xs=[LEFT,-.196,-.18,...right.slice(1,13).reverse().map(x=>-x),...right];
+ const sheet=(rows,mat)=>{
+  const n=rows[0].length,g=new T.BufferGeometry(),index=[];
+  for(let j=1;j<rows.length;j++)for(let i=1;i<n;i++){const a=(j-1)*n+i,b=a+n;index.push(a-1,a,b,a-1,b,b-1)}
+  g.setAttribute('position',new T.Float32BufferAttribute(rows.flat(2),3));g.setIndex(index);g.computeVertexNormals();add(g,mat);
+ };
+ // The face around the opening rolls over into the arch, and that runs out towards the windscreen.
+ const face=[0,.2,.4,.6,.8,1].map(t=>xs.map(x=>{const y=T.MathUtils.lerp(roof(x),top(x)-.004,t);return [x,y,slope(y)]}));
+ const back=[[-.512,1],[-.522,1.01],[-.56,.98],[-.60,.86],[-.65,.60],[-.70,.30],[-.74,.08],[-.77,0]].map(([z,k])=>xs.map(x=>{
+  const base=line([[-.77,.975],[-.68,.974],[-.64,.972],[-.60,.968],[-.56,.963],[-.512,.957]],z);return [x,base+HIGH*k*rise(x)-(x===LEFT||x===WIDE?.004:0),z];
+ }));
+ sheet([...face,...back],m.charcoal);
+ // The dark box behind it.
+ const inner=xs.filter(x=>Math.abs(x)<=HALF),deep=-.552,ring=[...inner.map(x=>[x,roof(x)]),[HALF*.5,LOW],[0,LOW],[-HALF*.5,LOW],[-HALF,LOW]];
+ sheet([ring.map(([x,y])=>[x,y,deep]),ring.map(([x,y])=>[x,y,slope(y)-.0005])],m.black);
+ add(new T.ShapeGeometry(new T.Shape(ring.map(p=>new T.Vector2(...p)))),m.black,[0,0,deep]);
+ const lean=[-.12,0,0];
+ box(m.trim,[0,.935,-.5405],[.226,.092,.006],.002,lean);
+ add(new T.PlaneGeometry(.214,.082),display,[0,.935,-.5369],lean);
 }
 
 /** Climate control, the two disc drives and the heated seats, millimetres from the upper left corner. */
