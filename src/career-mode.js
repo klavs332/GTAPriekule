@@ -508,7 +508,7 @@ export function careerMode(host){
   tabs('placis');$('shopBuy').hidden=true;
   // His own car as it is with its parts, but sound and with fuel, like those that stand here.
   const mine=specs[car.kind]&&(own()?tuned(specs[car.kind],life.fitted(car.kind)):specs[car.kind]),beside=$('shopMine');beside.hidden=!mine;
-  if(mine){const name=bit('b','Tavs auto: '+nameOf(car.kind));beside.replaceChildren(name,carBars(mine),bit('span','Baltā svītra pie citiem auto rāda tavējo. Skaitļi ir uz sausa asfalta'))}
+  if(mine)beside.replaceChildren(bit('b','Tavs auto: '+nameOf(car.kind)),carBars(mine));
   const box=$('offers');$('shopKind').textContent=jobs.placis[0];$('shopName').textContent=placeOf(lot).short;$('shopSay').textContent=say;box.replaceChildren();
   const trial=tab==='izmeginat';
   for(const c of lot.cars){
