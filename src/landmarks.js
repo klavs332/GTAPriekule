@@ -895,7 +895,6 @@ function gate({local,put,limb,box,drum,ball,arch,shape,window,roof,block,wall:wa
     for(const x of [-4.62,-.08,4.48])sash(x,4.89,0,1.156,1.536,2);
     for(const x of [-4.62,4.48])stairs(x,0,false);
     sash(-.08,1.46,0,1.123,1.334,2);
-    label('Zviedru vārtu iela   2',5.946,3.296,.102,2.126,.356,'#233c59','#f5f5ee');
   });
   local(-13.67,-.69,pi,()=>{for(const x of [-5,-2,2,5])for(const y of [1.23,4.89])window(x,y,0,1.09,1.26)});
   });
