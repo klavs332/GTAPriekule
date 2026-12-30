@@ -6,10 +6,12 @@ export {piped};
 // are fitted or not, and the percentage of the last remap; the V8 takes {kompresors} instead of the
 // diesel parts. Every percentage is added to the engine torque itself,
 // so power, acceleration and the dyno all follow from it.
+// Every `price` here is what it costs on a weak car. A stronger one pays more, see priceOf(): only the parts
+// that go on a few cars alone (`only`) cost the same always.
 export const parts={turbo:{gain:.07,price:900,diesel:true},sprauslas:{gain:.05,price:650,diesel:true},
  // The bigger parts take the place of the ones above, their gains do not add up. A hybrid turbo
  // wakes later and gives more. The V8 has no turbo: its supercharger counts as the big blower.
- hibrids:{gain:.12,price:2200,diesel:true,instead:'turbo'},lielsprauslas:{gain:.09,price:1600,instead:'sprauslas'},
+ hibrids:{gain:.12,price:1100,diesel:true,instead:'turbo'},lielsprauslas:{gain:.09,price:900,instead:'sprauslas'},
  // The straight pipe: louder, and `ps` horsepower more while it is on. With the quiet one back they are gone.
  izputejs:{gain:0,ps:8,price:500},
  // The open air filter: `ps` horsepower more, whatever the car. A petrol engine is heard breathing through it (`konuss` in its sound).
@@ -30,10 +32,10 @@ export const parts={turbo:{gain:.07,price:900,diesel:true},sprauslas:{gain:.05,p
  // centre of mass comes down (`low`), and what the tyres gain on asphalt as they stand upright in a bend (`grip`)
  // and on gravel and clay as they stay pressed to the bumps (`loose`). Grass and winter are left alone.
  // `boss` is all that a boss of the career gets of it, on asphalt alone: balance.js was made with that.
- atsperes:{gain:0,price:450,ride:{roll:.8,pitch:.85,delay:.9,low:.02,grip:1.02,loose:1.015,boss:1.01}},
- amortizatori:{gain:0,price:1600,instead:'atsperes',ride:{roll:.62,pitch:.7,delay:.75,low:.035,grip:1.05,loose:1.04,boss:1.03}},
+ atsperes:{gain:0,price:200,ride:{roll:.8,pitch:.85,delay:.9,low:.02,grip:1.02,loose:1.015,boss:1.01}},
+ amortizatori:{gain:0,price:600,instead:'atsperes',ride:{roll:.62,pitch:.7,delay:.75,low:.035,grip:1.05,loose:1.04,boss:1.03}},
  // The anti-roll bars are adjustable as well: `sanslide` is which end slides first, plus the front, minus the rear, see bars().
- stabilizatori:{gain:0,price:700,ride:{roll:.75,pitch:1,delay:.95,low:0,grip:1.02,loose:1.01,boss:1.01}}};
+ stabilizatori:{gain:0,price:400,ride:{roll:.75,pitch:1,delay:.95,low:0,grip:1.02,loose:1.01,boss:1.01}}};
 /** How many percentage points the brake balance can be moved either way. */
 export const BALANCE=10;
 /** The balance of this car as it is set, 0 as from the factory or without the part. */
@@ -95,6 +97,17 @@ export const stock=()=>({turbo:false,sprauslas:false,ecu:0,sadale:false,izputejs
  ...Object.fromEntries([...lighter,...rides,...brakeParts].map(p=>[p,false])),
  balanss:false,balansa:0,sanslide:0,sporta:false,trases:false,radzes:false,riepas:null}); // the sets he owns, and the summer one that is on
 const factory=new WeakMap(),stockPs=spec=>{if(!factory.has(spec))factory.set(spec,peak(spec).ps);return factory.get(spec)};
+/** The coilovers: only the height of the car, see career.js. */
+export const coilovers={price:200};
+/** Up to this much horsepower from the factory a car pays the plain prices: all three first cars do. */
+export const PLAIN=90;
+/** How many times dearer the parts of this car are, in proportion to its power from the factory. Never less than once. */
+export const dearness=spec=>Math.max(1,stockPs(spec)/PLAIN);
+/** Euros for `item`, one of parts, tyres, remap, stage2 or coilovers, on this car: round figures, whatever is fitted already. */
+export const priceOf=(spec,item)=>{
+ if(item.only)return item.price;
+ const euro=item.price*dearness(spec),step=euro<1000?10:50;return Math.round(euro/step)*step;
+};
 /** Added power as a share: .07 + .05 + a Stage 1 remap, .27 at the very most.
  *  The open filter and the straight pipe add horsepower, so their share depends on the car: leave out `spec` and they are not counted.
  *  With the bigger parts .12 + .09 + Stage 2, up to .66; the V8 .38 + .09 + Stage 2, up to .92. */

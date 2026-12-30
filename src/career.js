@@ -3,7 +3,7 @@ import {clamp} from './height.js';
 import {fuelPrice,petrolPrice,row,paintCan} from './places.js';
 import {specs} from './specs.js';
 import {costOf,land,live,mend,remapRange,restored,stage2Range,strike,systems,worn} from './condition.js';
-import {characters,characterOf,parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program,lighter,rides,brakeParts,INCHES,BALANCE,BARS} from './tuning.js';
+import {characters,characterOf,parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program,lighter,rides,brakeParts,INCHES,BALANCE,BARS,coilovers,dearness,priceOf} from './tuning.js';
 import {gatis,pick} from './dialogue.js';
 import {paintOf,neonOf,harlequins} from './paints.js';
 import {kitOf} from './kits.js';
@@ -20,8 +20,8 @@ export const STARTERS=['zigulis','twingo','golf3'],FIRST='golf3';
 export const BUS='t5'; // the van of that errand is only borrowed: it never stands in his garage
 export const TOLD=2; // `story`: 0 the race in the Getz, 1 the load in the van, 2 all told
 export const START=250,DIESEL=fuelPrice,PETROL=petrolPrice,CREDIT=10,REPAIR=3; // euros; per litre; litres; per lost per cent
-export const RESALE={car:.5,part:.4,least:100}; // of what the car and its parts cost new; euros
-export const RESPRAY=300,DERUST=6,NEON=400,AIR=800,WHEELS=350; // euros for a new colour; for each per cent of rust; for the tubes under the car; for the coilovers; for a set of wheels of another size
+export const RESALE={car:.5,part:.4,least:100,dear:2}; // of what the car and its parts cost new; euros; the parts of a strong car count at most this many times their plain price, so what was bought before they got dearer cannot be sold at a profit
+export const RESPRAY=300,DERUST=6,NEON=400,WHEELS=350; // euros for a new colour; for each per cent of rust; for the tubes under the car; for a set of wheels of another size
 // Room for more cars than the garages by the paint shop have doors: a lift brings them up from below, see
 // garage-mode.js. Euros for the first such place, how much more each further one costs, and how many garages there can be.
 export const ROOM={first:1000,step:250,most:20};
@@ -242,8 +242,8 @@ export function fresh(from=0){
   wins:Object.fromEntries([...won.flatMap(rounds),...ladder.slice(0,beaten+1).flatMap(racesOf)].map(e=>[e.id,1]))})}).state);
 }
 
-/** Euros that everything put into a car costs new. */
-const workIn=(t,kind)=>Object.entries({...parts,...tyres}).reduce((sum,[id,{price}])=>sum+(t[id]===true?price:0),0)+(t.stage2?stage2.price:t.ecu?remap.price:0)+(t.neons?NEON:0)+(t.gaiss?AIR:0)+(t.diski||t.dizains?WHEELS:0)+t.buferiir.reduce((sum,id)=>sum+kitOf(kind,id).price,0);
+/** Euros that everything put into a car costs new, its parts `times` their plain price. */
+const workIn=(t,kind,times=1)=>Object.entries({...parts,...tyres}).reduce((sum,[id,{price,only}])=>sum+(t[id]===true?price*(only?1:times):0),0)+((t.stage2?stage2.price:t.ecu?remap.price:0)+(t.gaiss?coilovers.price:0))*times+(t.neons?NEON:0)+(t.diski||t.dizains?WHEELS:0)+t.buferiir.reduce((sum,id)=>sum+kitOf(kind,id).price,0);
 
 /** `saved` is the text from storage, `save` stores a new one, `driving` is the car he sits in, `random` is for the tests.
  *  `later` puts off what is stored now and then while he drives, so that no frame waits for it. The first of a new game is stored at once. */
@@ -377,10 +377,12 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
    if(t.krasa===id)return 'have';if(s.money<RESPRAY)return 'money';
    s.money-=RESPRAY;t.krasa=id;c.store();return 'ok';
   },
+  /** Euros for `item`, one of parts, tyres, remap, stage2 or coilovers, on this car. */
+  cost:(kind,item)=>priceOf(specs[kind],item),
   /** Fits the coilovers. From then on the height is changed in the turbo workshop, free of charge. */
   fitAir(kind){
-   const t=c.car(kind);if(!t)return 'none';if(t.gaiss)return 'have';if(s.money<AIR)return 'money';
-   s.money-=AIR;t.gaiss=true;c.store();return 'ok';
+   const t=c.car(kind);if(!t)return 'none';if(t.gaiss)return 'have';const price=c.cost(kind,coilovers);if(s.money<price)return 'money';
+   s.money-=price;t.gaiss=true;c.store();return 'ok';
   },
   /** Sets its level, kept within what it can do. Null for a car without it. */
   raise(kind,level){
@@ -455,7 +457,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   /** Euros for this car as it is now: half of its price, some of what the parts cost, less the work it needs. */
   resale(kind){
    const t=c.car(kind);if(!t)return 0;
-   return Math.max(RESALE.least,Math.round((valueOf(kind)*RESALE.car+workIn(t,kind)*RESALE.part-c.rustCost(kind)-c.repairCost(kind)-c.mendCost(kind))/10)*10);
+   return Math.max(RESALE.least,Math.round((valueOf(kind)*RESALE.car+workIn(t,kind,Math.min(RESALE.dear,dearness(specs[kind])))*RESALE.part-c.rustCost(kind)-c.repairCost(kind)-c.mendCost(kind))/10)*10);
   },
   /** The last car stays. */
   get sellable(){return every().length>1},
@@ -625,8 +627,8 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   },
   /** 'ok', 'have', 'money', or 'none' for a part that does not go on this car. */
   buy(kind,part){
-   const t=c.car(kind),{price,needs}=parts[part];
-   if(!fits(kind,part)||needs&&!t?.[needs])return 'none';if(!t||covered(t,part))return 'have';if(s.money<price)return 'money';
+   const t=c.car(kind),{needs}=parts[part];
+   if(!fits(kind,part)||needs&&!t?.[needs])return 'none';if(!t||covered(t,part))return 'have';const price=c.cost(kind,parts[part]);if(s.money<price)return 'money';
    s.money-=price;t[part]=true;c.store();return 'ok';
   },
   /** Swaps the straight pipe and the quiet one, free of charge. Whether the loud one is on. */
@@ -636,7 +638,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   },
   /** A set of tyres for this car, fitted at once: 'ok', 'have', 'money', or 'none' for a car without a tune. */
   buyTyres(kind,set){
-   const t=s.cars[kind],{price,dry}=tyres[set];if(!t)return 'none';if(t[set])return 'have';if(s.money<price)return 'money';
+   const t=s.cars[kind],{dry}=tyres[set];if(!t)return 'none';if(t[set])return 'have';const price=c.cost(kind,tyres[set]);if(s.money<price)return 'money';
    s.money-=price;t[set]=true;if(dry)t.riepas=set;c.store();return 'ok';
   },
   /** Fits a summer set from the shelf, null for the factory one, free of charge. Has anything changed? */
@@ -654,7 +656,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
    if(!t)return {result:'none'};
    if(!remapRange(t.stavoklis))return {result:'sick',say:pick(gatis.sick,random)};
    if(s.busy>0)return {result:'busy',say:pick(gatis.still,random)};
-   if(s.money<remap.price)return {result:'money'};
+   const price=c.cost(kind,remap);if(s.money<price)return {result:'money'};
    if(!s.refused&&random()<.25){
     s.refused=true;s.busy=45+random()*45;s.mood=random();c.store();
     return {result:'busy',say:pick(gatis.busy,random)};
@@ -662,14 +664,14 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
    const range=remapRange(t.stavoklis);
    const luck=clamp(random()*.7+s.mood*.36+t.shape/100*.1-.1,0,1);
    const n=range.low+Math.min(range.high-range.low,Math.floor(luck*(range.high-range.low+1))),before=program(t);
-   s.money-=remap.price;t.ecu=n;t.stage2=0;s.refused=false;s.mood=random();c.store();
+   s.money-=price;t.ecu=n;t.stage2=0;s.refused=false;s.mood=random();c.store();
    return {result:'ok',n,before,say:gatis.remap(n)};
   },
   /**
    * Stage 2, for a car with both big parts. Every figure from 30 to 45 per cent is as likely as
    * any other, whatever the mood or the last result. It replaces the program that was there.
    */
-  stage2Price(kind){return stage2.price+missing(kind,s.cars[kind]).reduce((sum,id)=>sum+parts[id].price,0)},
+  stage2Price(kind){return c.cost(kind,stage2)+missing(kind,s.cars[kind]).reduce((sum,id)=>sum+c.cost(kind,parts[id]),0)},
   stage2(kind,withParts=false){
    const t=s.cars[kind],need=missing(kind,t);
    if(!t||need.length&&!(kind==='civic'&&withParts))return {result:'none'};
