@@ -1326,7 +1326,17 @@ export function meshCell(list,roads,material,compact=false){
     counts.push(k);
   }
   geo.setIndex(new T.BufferAttribute(indices,1));
-  geo.computeBoundingSphere();
+  // hazeEnd also needs the box. Keep it and use its centre for the same sphere
+  // as Three.js, without scanning these packed positions for a second box.
+  geo.computeBoundingBox();
+  const sphere=geo.boundingSphere=new T.Sphere(),xyz=geo.attributes.position.array;
+  const {x,y,z}=geo.boundingBox.getCenter(sphere.center);
+  let far=0;
+  for(let i=0;i<xyz.length;i+=3){
+    const dx=xyz[i]-x,dy=xyz[i+1]-y,dz=xyz[i+2]-z;
+    far=Math.max(far,dx*dx+dy*dy+dz*dz);
+  }
+  sphere.radius=Math.sqrt(far);
   const mesh=new T.Mesh(geo,material);
   mesh.name='Priekule · ēkas';
   for(const b of list)if(b.screen?.length)mesh.add(safetyScreen(b.screen));
