@@ -1070,6 +1070,7 @@ async function run(){
    lit(){world.neon(looks(car.kind).neon);net.car(car.kind,shownLook(car.kind))},
    // What he only looks at, on top of what the car has. Nobody else in the room sees it.
    tryOn(change){world.tryOn({...looks(car.kind),...change});resized=true},
+   get sprays(){return world.sprays},
    turn(way){world.turnTo(way);resized=true},
    wheels(on){world.wheels(on);resized=true},axle(rear){world.toAxle(rear);resized=true},
    framed(){if(staged){world.stage(freeSpace(paused));resized=true}},
