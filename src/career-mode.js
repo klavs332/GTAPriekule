@@ -246,8 +246,8 @@ export function careerMode(host){
    b.innerHTML=signSVG(signOf(x),{shut:!!wait&&!won,won,chosen:x===e});b.append(name);b.setAttribute('aria-label',name+(won?', uzvarēta':wait?past(rounds(boss)[i-1]):''));b.setAttribute('aria-pressed',String(x===e));b.disabled=!!wait;b.onclick=()=>show(x);return b;
   }));
   $('introSay').hidden=!!boss;$('introSay').textContent=boss?'':pick(suits(lines.intro,specs[car.kind]?.engine));
-  const most=drift?Math.max(...drawn(e.id,again||0).map(x=>score(x.seat||x.id,car.kind,undefined,undefined,host.level()))):0;
-  versus(foes,mine,drift&&foes.length>1?x=>score(x.seat||x.id,car.kind,undefined,undefined,host.level()):null);
+  const most=drift?Math.max(...drawn(e.id,again||0).map(x=>score(x.seat||x.id,car.kind,undefined,r.id,host.level()))):0;
+  versus(foes,mine,drift&&foes.length>1?x=>score(x.seat||x.id,car.kind,undefined,r.id,host.level()):null);
   $('introCourse').textContent=r.name.replace(' (R)','');$('introLength').textContent=r.free?'starts ar '+Math.round(DUEL.roll*3.6)+' km/h':drift||isDrag(e)?Math.round(r.length)+' m':(r.length/1000).toFixed(1).replace('.',',')+' km';
   // All the money of a boss comes at once, when he is beaten in every race of his.
   const all=boss?rounds(boss):[],lot=live&&lotOf(boss);
@@ -1295,6 +1295,8 @@ export function careerMode(host){
   get gate(){return race?.gate||null},
   /** The arrows on the road, until the finish. */
   get course(){return race?.drift?race.course:!race||race.drag||race.duel||!laid(race.route.leg?.(race.left).route||race.route,race.state==='countdown'?4:2)?null:raceCourse(race)}, // down the middle they would lead into the other lane of a drag
+  /** The drift going on in a contest, not banked yet: {points,factor}, or null outside of one. */
+  get contest(){return race?.drift?{points:race.pending,factor:race.run.factor}:null},
   /** The track of a contest with its walls. */
   get driftTrack(){return race?.drift?race.route:null},
   /** The tyres beside the way of this race, or null. */

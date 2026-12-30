@@ -38,7 +38,7 @@ const KNOCK=3; // m/s into a wall: gentler ones only stop the points, a harder o
 export const nearness=gap=>1+3*Math.max(0,1-gap/5)**2;
 
 // What each of them scores: [times what a good driver gets out of the player's own car, but never more than
-// this share of what one in a hundred gets]. The figures are in drift-par.js, made by tools/drift_par.mjs.
+// this share of what one in a hundred gets], and all of it times `score` of the difficulty. The figures are in drift-par.js, made by tools/drift_par.mjs.
 // The last figure is the least: the computer hardly slides the front-driven cars on dry
 // asphalt, while short pulls on the handbrake alone give more than this. The street of Justs is short and has no walls, so his is low.
 export const SHARE={eduards:[1.2,.8,250],klavs:[2,1,450],
