@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.599',date:'30.12.2026.',title:'Zāle vairs neaptur attēlu, braucot ātri',changes:[
+  ['Gludāka ātra braukšana datorā',
+   'Braucot ātri, zāle gar ceļu vairs neaptur attēlu (“Parastā”, “Ultra” un “Ultra+” grafika)']
+ ]},
  {version:'0.598',date:'30.12.2026.',title:'Zemei aiz dūmakas rupjāks režģis',changes:[
   ['Vieglāks darbs telefona videokartei',
    'Zeme tālu aiz dūmakas tagad prasa mazāk darba, bilde ir tāda pati']
