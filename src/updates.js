@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.602',date:'30.12.2026.',title:'Pilnpiedziņa mazāk slīd uz āru arī uz apsniguša māla un grants',changes:[
+  ['Pilnpiedziņa ziemas autokrosā',
+   'Arī uz apsniguša māla un grants, metot auto slīpi ar pilnu gāzi, tas vairāk brauc uz turieni, kur tēmē',
+   'Gramzdas ledus trase paliek, kā bija']
+ ],numbers:[['laiks','271,6 s','251,9 s']]},
  {version:'0.601',date:'30.12.2026.',title:'Pilnpiedziņa uz māla un grants mazāk slīd uz āru',changes:[
   ['Pilnpiedziņa autokrosā',
    'Uz māla un grants, metot auto slīpi ar pilnu gāzi, tas vairāk brauc uz turieni, kur tēmē, un mazāk slīd uz āru',
