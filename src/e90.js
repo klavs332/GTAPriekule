@@ -13,9 +13,10 @@ import {e90Cabin} from './e90-cabin.js';
 const RADIUS=.318,TRACK=.745,AXLES=[-1.38,1.38],pi=Math.PI;
 const noSnow=m=>{m.defines={...m.defines,NO_SNOW:1};return m};
 // Round lamps of one side: across, up, radius of the ring, its place.
-const RINGS=[[.625,.645,.051,-1.873],[.497,.635,.045,-1.944]];
+export const RINGS=[[.625,.645,.051,-1.873],[.497,.635,.045,-1.944]];
 
-function materials(color,street,lights){
+/** Also for the nose of the older Touring, see touring.js. */
+export function materials(color,street,lights){
  const std=(c,shine,spec)=>noSnow(enamel(c,shine,spec));
  const m={
   paint:std(color,460,0x303030),black:std(0x0d0e10,24,0x242424),chrome:std(0xbfc4c8,190,0x838383),mirror:std(0x46525a,70,0x808080),

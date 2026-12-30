@@ -36,7 +36,7 @@ const places={
  t5:place([.771,.956,2.377],[.675,.519,2.981]),
  t5vp:place([.771,.956,2.377],[.848,.925,2.542])
 };
-places.golf3t=places.golf3;places.e91d=places.e91;places.audi80r=places.audi80; // the rally car carries covers where the lamps of the 80 are
+places.golf3t=places.golf3;places.e91d=place([.613,.641,1.926],[.597,.78,2.234],[.69,.781,2.184]);places.audi80r=places.audi80; // the rally car carries covers where the lamps of the 80 are
 const PLAIN=place([.6,.66,2.15],[.62,.80,2.2]);
 export const lampPlaces=kind=>places[kind]??PLAIN;
 /** Every car with places of its own. */

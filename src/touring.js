@@ -1,21 +1,25 @@
-// BMW 320d Touring LCI, and the 330d with two tailpipes in the same body. Body and cabin adapted from Nieve5677 (CC BY 4.0).
+// BMW 320d Touring LCI, and with `pfl` the 330d from before the facelift: the nose, the mirrors and the driver's place are
+// those of the E90, joined in tools/e91pfl.mjs, and it has two tailpipes. Body and cabin adapted from Nieve5677 (CC BY 4.0).
 // The source and conversion to the two detail levels are in tools/e91.mjs.
 import * as T from 'three';
 import {assembly,contactShadow,enamel,plain,plate} from './car.js';
 import {finish} from './car-finish.js';
 import {ultra} from './device.js';
 import {finishRubber} from './bmw-tyres.js';
-import {e91Panels} from './imported.js';
+import {carPanels} from './imported.js';
+import {specs} from './specs.js';
+import {RINGS,materials as saloonMaterials} from './e90.js';
+import {e90Cabin} from './e90-cabin.js';
 import {e91Dash} from './dash-more.js';
 import {loft,touringLamps} from './touring-lamps.js';
 
 const pi=Math.PI;
-function materials(color,street,lights,emblem){
+function materials(color,street,lights,emblem,pfl){
  const std=(color,shine,spec)=>{const m=enamel(color,shine,spec);m.defines={NO_SNOW:1};return m};
  const m={
   paint:std(color,460,0x303030),black:std(0x111315,32,0x252525),chrome:std(0xbcc3ca,170,0x898989),
   rail:std(0x90949a,92,0x828282),mirror:std(0x46525a,70,0x808080),
-  trim:std(0x1d1e20,12,0x171717),seat:std(0x655247,9,0x141210),
+  trim:std(0x1d1e20,12,0x171717),seat:std(pfl?0x43271d:0x655247,9,0x141210),
   reflector:std(0xbac0c8,180,0x777777),tail:std(0x8c0103,165,0x652020),
   alloy:std(0x969da4,74,0x888888),disc:std(0x222528,28,0x383838),barrel:std(0x25282a,14,0x222222),
   dark:std(0x0b0c0d,6,0x080808),floor:plain(0x070809),emblem
@@ -51,7 +55,8 @@ function materials(color,street,lights,emblem){
    }
    #include <opaque_fragment>`);
  };
- touringLamps(m,lights);
+ touringLamps(m,lights,pfl);
+ if(pfl){const s=saloonMaterials(color,street,lights);Object.assign(m,{headlight:s.headlight,corner:s.corner,bowl:s.reflector,clear:s.clear,ring:s.ring})}
  return m;
 }
 
@@ -84,20 +89,25 @@ function valance(parts,m,low,twin){
  parts.add(loft(profile),m.black);
 }
 
-function*details(chassis,cabin,m,number,medal,low,twin){
+function*details(chassis,cabin,m,number,medal,low,pfl){
  const parts=assembly(chassis),plates=plate(number);
- kidneys(parts,m);valance(parts,m,low,twin);
- for(const [y,z,turn,tilt] of [[.453,-2.14,pi,0],[.789,2.265,0,-.176]]){
+ if(!pfl)kidneys(parts,m);valance(parts,m,low,pfl);
+ for(const [y,z,turn,tilt] of [[pfl?.462:.453,-2.14,pi,0],[.789,2.265,0,-.176]]){
   parts.box(m.black,[0,y,z],[.535,.125,.014],.004,[tilt,turn,0,'YXZ']);
   parts.add(new T.PlaneGeometry(.52,.112),plates,[0,y,z+Math.sign(z)*.008],[tilt,turn,0,'YXZ']);
  }
- parts.add(medal(.041,low?20:40),m.emblem,[0,.733,-2.025],[-1.135,pi,0,'YXZ']);
+ parts.add(medal(.041,low?20:40),m.emblem,...(pfl?[[0,.7575,-1.992],[-.56,pi,0,'YXZ']]:[[0,.733,-2.025],[-1.135,pi,0,'YXZ']]));
+ if(pfl){
+  for(const s of [-1,1])for(const [x,y,r,z] of RINGS)parts.add(new T.TorusGeometry(r,.0042,low?5:8,low?18:40),m.ring,[s*x*1.025,y,z],[0,s*-.10,0]);
+  // The intakes have a wall behind them that follows the bumper.
+  parts.box(m.floor,[0,.32,-1.90],[.60,.16,.03]);for(const s of [-1,1])parts.box(m.floor,[s*.48,.325,-1.945],[.43,.13,.012],0,[0,s*-.27,0]);
+ }
  parts.add(medal(.041,low?20:40),m.emblem,[0,.924,2.3035],[-.12,0,0]);
  const label=new T.PlaneGeometry(.144,.044),uv=label.attributes.uv;
  for(let i=0;i<uv.count;i++)uv.setXY(i,.52+.46*uv.getX(i),.52+.46*uv.getY(i));
  parts.add(label,m.emblem,[.477,.933,2.251],[-.095,.152,0,'YXZ']);
  // The 320d has one oval tailpipe on the left, the 330d two round ones, with a rolled metal edge.
- for(const [at,wide] of twin?[[-.520,.037],[-.428,.037]]:[[-.474,.05]]){
+ for(const [at,wide] of pfl?[[-.520,.037],[-.428,.037]]:[[-.474,.05]]){
   const n=low?16:36,ring=(r,z)=>Array.from({length:n},(_,i)=>{
    const t=2*pi*i/n;
    return [at+wide*r*Math.cos(t),.309+.036*r*Math.sin(t),z];
@@ -113,7 +123,7 @@ function*details(chassis,cabin,m,number,medal,low,twin){
   [.836,.843,1.51],[.845,.843,1.429],[.849,.834,1.412],[.849,.808,1.412]];
  const seam=new T.CatmullRomCurve3(flap.map(p=>new T.Vector3(...p)),true);
  parts.add(new T.TubeGeometry(seam,low?20:52,.0019,low?4:6,true),m.dark);
- if(!low)for(const side of [-1,1])for(const [x,z,turn] of [[.21,2.377,.075],[.66,2.302,.44]]){
+ if(!low&&!pfl)for(const side of [-1,1])for(const [x,z,turn] of [[.21,2.377,.075],[.66,2.302,.44]]){
   parts.add(new T.TorusGeometry(.0105,.0014,5,16),m.dark,[side*x,.51,z],[0,side*turn,0]);
  }
  yield*parts.steps();
@@ -131,13 +141,13 @@ function*details(chassis,cabin,m,number,medal,low,twin){
  yield*inside.steps();
 }
 
-export function*buildE91({remote,phone,low,color,number,tucked,emblem,medal,wheelAt,twin}){
+export function*buildE91({remote,phone,low,color,number,tucked,emblem,medal,wheelAt,pfl}){
  const group=new T.Group(),chassis=new T.Group(),cabin=new T.Group();
  group.name='BMW E91';group.add(chassis);chassis.add(cabin);
  const lights={value:new T.Vector3(.25,0,0)},street=remote||phone?null:{townView:{value:null},useTownView:{value:false}};
- const mats=materials(color,street,lights,emblem);
+ const mats=materials(color,street,lights,emblem,pfl);
  yield;
- const model=yield*e91Panels({chassis,cabin,lod:low?1:0,mats});
+ const {model,part}=yield*carPanels(pfl?'e91d':'e91',{chassis,cabin,lod:low?1:0,mats});
  const spec={axles:model.axles,track:model.track,radius:model.radius,arch:.357,drive:'rear',revs:6000,dial:260};
  for(const [name,role] of [['rubber','tyre'],['tread','tread']]){
   const m=mats[name]=tucked(enamel(0x484b4e,12,0x171717),spec,chassis);
@@ -145,8 +155,8 @@ export function*buildE91({remote,phone,low,color,number,tucked,emblem,medal,whee
  }
  yield;
  const wheels=[];for(const side of [-1,1])for(const z of spec.axles)wheels.push(yield*wheelAt(group,side,z,spec,mats));
- yield*details(chassis,cabin,mats,number,medal,low,twin);
- const dash=remote?null:yield*e91Dash(chassis,spec,{paint:mats.paint});
+ yield*details(chassis,cabin,mats,number,medal,low,pfl);
+ const dash=remote?null:pfl?e90Cabin(chassis,{inside:role=>part('dash',role),paint:mats.paint,spec,emblem,medal,full:{torque:specs.e91d.engine.torque}}):yield*e91Dash(chassis,spec,{paint:mats.paint});
  yield;
  yield*contactShadow(group,[-2.137,2.39],.87,model);
  yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.45,paint:mats.paint.color,street};

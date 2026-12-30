@@ -69,6 +69,29 @@ const tail=`
  outgoingLight=rollOff(c+scene*(.058+.31*skim));
 `;
 
+// Before the facelift: a plain red cover, and across the top of it a clear band. On the wing it is the indicator,
+// on the tailgate the reversing lamp. No light guides: a bulb glows behind each field.
+const older=tail.slice(0,tail.indexOf(' float ends='))+`
+ float inner=smoothstep(.470,.476,x);
+ float band=smoothstep(.818,.821+aa,y)*(1.-smoothstep(.853,.856+aa,y))*mix(inner,1.,wing);
+ vec3 ray=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);
+ vec3 scene=incident(ray,1.56);
+ float sky=smoothstep(-.19,.25,ray.y),ribs=.5+.5*cos(deep.x*420.)*(1.-smoothstep(.001,.006,fwidth(deep.x)));
+ vec2 a=(deep-vec2(.70,.775))*vec2(12.,20.),b=(deep-vec2(.545,.775))*vec2(11.,22.);
+ float outer=exp(-dot(a,a)),near=exp(-dot(b,b));
+ vec3 ruby=vec3(.66,.006,.010)*day*(.17+.10*sky+.10*ribs+.13*outer+.07*near);
+ ruby*=1.+.10*fine.x+.12*fine.y;
+ ruby+=vec3(1.,.020,.008)*beam*(.10+.62*outer*wing+.50*near*(1.-wing));
+ ruby+=vec3(1.,.016,.005)*brake*(.10+2.4*outer*wing);
+ vec3 pale=mix(vec3(.80,.85,.90),vec3(.86,.70,.66),wing)*day*(.20+.17*ribs+.13*sky)*mix(1.,.72,wing);
+ pale+=vec3(2.4,2.3,1.98)*touringLights.z*(1.-wing);
+ vec3 c=mix(ruby,pale,band);
+ c*=.14+.86*smoothstep(.0012,.003+aa,abs(seam));
+ if(y>1.2)c=vec3(.15*day+1.89*brake,.003,.004);
+ float skim=pow(1.-clamp(dot(geometryViewDir,normal),0.,1.),4.);
+ outgoingLight=rollOff(c+scene*(.058+.31*skim));
+`;
+
 // Both projector bowls and the round fog light use their own local axes.
 const bowls=`
  float x=abs(carPoint.x),y=carPoint.y;
@@ -94,11 +117,11 @@ const bowls=`
  outgoingLight=surface;
 `;
 
-export function touringLamps(mats,lights){
- for(const [role,code] of [['tail',tail],['reflector',bowls]]){
+export function touringLamps(mats,lights,pfl){
+ for(const [role,code] of [['tail',pfl?older:tail],['reflector',bowls]]){
   const m=finish(mats[role],'alloy'),before=m.onBeforeCompile;
   m.name=role==='tail'?'E91 optics':'E91 projectors';
-  m.customProgramCacheKey=()=>'e91-'+role;
+  m.customProgramCacheKey=()=>'e91-'+role+(pfl?'-pfl':'');
   m.onBeforeCompile=(sh,r)=>{
    before.call(m,sh,r);
    sh.uniforms.touringLights=lights;

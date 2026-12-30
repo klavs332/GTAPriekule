@@ -1374,7 +1374,7 @@ test('The E46 Touring shares the shaders of the saloon, only its rear window has
 test('E46 saloon and Touring have a working M wheel, gauges and 16:9 monitor only for the driver',()=>{
   for(const [id,model] of fleet){
     const e46=id==='bmw'||id==='e46t'||id==='e39';
-    assert.equal(!!model.monitor,e46||id==='e90'||id==='m4'||id==='g63'||id==='s4'||id==='audi80'||id==='passat'||id==='a4'||id==='tt'||id==='superb',id);
+    assert.equal(!!model.monitor,e46||id==='e90'||id==='e91d'||id==='m4'||id==='g63'||id==='s4'||id==='audi80'||id==='passat'||id==='a4'||id==='tt'||id==='superb',id);
     if(!e46)continue;
     const dash=model.group.getObjectByName('E46'),part=name=>dash.getObjectByName('E46 '+name);
     const {screen,toggle}=model.monitor,texture=screen.material.map;
