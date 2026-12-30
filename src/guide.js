@@ -321,7 +321,8 @@ function work(s,ms){
  return s.spec===s.want;
 }
 function* readyBits(route,spec){
- if(route.legs){for(const leg of route.legs)yield* readyBits(leg,spec);return}
+ // The opponents take the Joker in different laps, each on a line of his own.
+ if(route.legs){for(const leg of route.legs)yield* readyBits(leg,spec);for(const r of route.joker?.penalty?route.joker.routes:[])yield* lineBits(r);return}
  const s=shapeOf(yield* pathBits(route));s.want=spec;while(!work(s,0))yield;
 }
 /** The same at once, for pictures. */

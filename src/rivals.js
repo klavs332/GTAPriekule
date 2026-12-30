@@ -464,6 +464,8 @@ const holds=(spec,route,snow,rough=route.loose)=>rough?gripOn(spec.tyre,route.gr
  * from the physics. Side by side there is none: there he is as good as his driving. A boss and a stranger get the same.
  */
 export const COMEBACK={behind:[3,35],ahead:[8,45],rate:1,home:40}; // metres where it begins and where it is all there, below 0 on the other side of the player, change a second, metres to the finish in which it fades
+/** With the Joker in different laps the cars drive apart, and nobody holds up anybody: without this many metres the strangers would win far more often. */
+const APART=18;
 /** On the loose tracks nobody gets a tow and one mistake costs a lot, so there more of it is needed: `full`: the share of a duel's help he gets when he is behind, on clay, `wait`: times what he holds back when he is ahead, never more than `most`. */
 const LOOSE_HELP={full:.55,wait:2.4,most:.4};
 export function pushOf(lead,left){
@@ -769,15 +771,17 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,again=false,
  let road=typeof route==='string'?routes[route]:route;const random=dice(seed),names=entries,{story,drag:pair,lead=0,out:last}=events.find(e=>e.id===id)||{},drag=!!pair,plain=drag||!!story||names.some(b=>b.rally),fights=!plain,places=road.grid(names.length+1).map((p,k)=>k?{...p,x:p.x+lead*Math.sin(p.dir),z:p.z-lead*Math.cos(p.dir)}:p);
  // On his own track E.Z starts first, and the player has to find a way past him.
  if(road===masterRoutes.ligo2)places.unshift(road.grid(3)[2]);
+ // Where the Joker may be left out for a penalty, each takes it in a lap of his own.
+ const ways=names.map(()=>road.joker?.penalty?road.joker.routes[Math.floor(random()*road.laps)]:road);
  const cars=names.map((b,k)=>{
-  const car=body(b.kind,drag?dragSpec(b,against,snow,undefined,level):rivalSpec(b,against,snow,level),places[k+1]);
-  return {id:b.id,name:b.name,real:b.real,kind:b.kind,color:b.color,plate:b.plate,livery:b.livery,tune:b.tune,car,...follow(car,road,drag?SPRINT:driverOf(b,against,snow,level,again&&!road.loose),{snow,random,at:road.first-Math.floor((k+1)/2)*4,lane:drag?LANE:null,level:plain?null:levelOf(level),style:fights?styleOf(b.id):null,standing:()=>standing(k)}),react:.04+random()*.16,bold:b.bold||0,
+  const car=body(b.kind,drag?dragSpec(b,against,snow,undefined,level):rivalSpec(b,against,snow,level),places[k+1]),road=ways[k];
+  return {id:b.id,name:b.name,real:b.real,kind:b.kind,color:b.color,plate:b.plate,livery:b.livery,tune:b.tune,car,road,...follow(car,road,drag?SPRINT:driverOf(b,against,snow,level,again&&!road.loose),{snow,random,at:road.first-Math.floor((k+1)/2)*4,lane:drag?LANE:null,level:plain?null:levelOf(level),style:fights?styleOf(b.id):null,standing:()=>standing(k)}),react:.04+random()*.16,bold:b.bold||0,
    gears:drag?gears(car,Math.min(.8,b.miss*levelOf(level).miss),random):null};
  });
  // With radars the sum of the speeds wins, and the race goes on until everybody is home.
  const traps=road.radars?.length?new Map([[null,catcher(road,places[0])],...cars.map(c=>[c,catcher(road,c.car)])]):null;
- const me=tracker(road),knock=last?knockout():null,lights=drag?signal||tree(random):null;let wrongFor=0,after=0,rest=0,jokers=0;
- const ranks=()=>[{me:true,name:'Tu',at:me.time??Infinity,far:me.metres},...cars.map(c=>({name:c.name,at:c.track.time??Infinity,far:c.track.metres}))]
+ const me=tracker(road),knock=last?knockout():null,lights=drag?signal||tree(random):null;let wrongFor=0,after=0,rest=0,jokers=0,extra=0;
+ const ranks=()=>[{me:true,name:'Tu',at:me.time??Infinity,far:me.metres},...cars.map(c=>({name:c.name,at:c.track.time??Infinity,far:c.track.metres,joker:!!road.joker?.penalty&&c.pilot.index>=c.road.gates.find((g,i)=>road.joker.lapOf(i)===c.road.joker.lap).i}))]
   .sort((a,b)=>a.at===b.at?b.far-a.far:a.at-b.at);
  /** With radars the points count: how far ahead he is on those both have passed, and what the clock would take, as if in metres. */
  const ahead=(c,lead)=>{
@@ -826,8 +830,8 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,again=false,
   get left(){return road.length-me.metres},
   /** The gate he has driven past beside its flags and has to go back to: {gate,at}, points of the route, or null. */
   get missed(){return s.state==='run'&&me.over!==null?{gate:road.gates[me.gate].i,at:me.over}:null},
-  /** At Līgo against the players: {done,now}, whether he has been round the Joker and whether this lap is his last chance for it, else null. */
-  get joker(){return road.joker?{done:jokers>0,now:!jokers&&road.lapAt(s.left)===road.laps}:null},
+  /** On a track with a Joker: {done,now,penalty}, whether he has been round it, whether this lap is his last chance for it, and the seconds that will be added to his time. Else null. */
+  get joker(){return road.joker?{done:jokers>0,now:!jokers&&road.joker.lap>0&&road.lapAt(s.left)===road.laps,penalty:penalty()}:null},
   /** Everyone, the leader first. */
   get field(){return knock?ranks().filter(o=>knock.all.find(q=>q.name===o.name).out===null):ranks()},
   /** In a knock-out: {last,grace,just,left,list}, or null. `last`: the player is the last one still in and half of the lap is behind him, `just` who
@@ -896,10 +900,12 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,again=false,
    if(Math.abs(player.speed)<.05)rest=s.time;
    else if(s.sprint===null&&player.speed*3.6>=100)s.sprint=s.time-rest;
    // Whoever turns off to the Joker sooner than the route says goes over to the one that has it in this lap. A second time it is only the longer way.
-   const loop=road.joker?.on(player.x,player.z)&&road.joker.lapOf(me.gate);
-   if(loop&&loop!==road.joker.lap){if(jokers)me.wave();else{road=road.joker.routes[loop-1];me.turn(road)}}
+   // Where it is the shorter one it costs a penalty then, and whoever drives past it in the last lap goes on without.
+   const loop=road.joker?.lapOf(me.gate);
+   if(loop&&loop!==road.joker.lap){if(road.joker.on(player.x,player.z)){if(jokers){me.wave();if(road.joker.penalty)extra++}else{road=road.joker.routes[loop-1];me.turn(road)}}}
+   else if(loop&&road.joker.none&&road.joker.off(player.x,player.z)){road=road.joker.none;me.turn(road)}
    const passed=me.update(player.x,player.z);s.gateIndex=me.gate;
-   if(passed&&road.joker?.lapOf(me.gate-1)===road.joker?.lap)jokers++;
+   if(passed&&road.joker?.lap&&road.joker.lapOf(me.gate-1)===road.joker.lap)jokers++;
    if(traps){
     const mine=traps.get(null),k=mine.update(player,me.i);
     // What the others had here, as far as they have been past.
@@ -915,7 +921,7 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,again=false,
     s.place=1+knock.alive.findIndex(o=>o.me);if(s.time>Math.max(240,road.length/8))finish();
     return hit;
    }
-   if(passed==='finish'){me.time=s.time;if(traps&&cars.some(c=>c.track.time===null)){s.state='home';s.wrong=false}else finish();return hit}
+   if(passed==='finish'){me.time=s.time+penalty();if(traps&&cars.some(c=>c.track.time===null)){s.state='home';s.wrong=false}else finish();return hit}
    s.place=traps?1+s.table.findIndex(o=>o.me):1+cars.filter(c=>c.track.time!==null||c.track.metres>me.metres).length;
    // Everybody else is home: the player gets another while.
    if(cars.length&&cars.every(c=>c.track.time!==null))after+=dt;
@@ -926,6 +932,8 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,again=false,
   others:()=>cars.filter(c=>!c.gone).map(({id,name,kind,color,plate,livery,tune,car:c})=>({id:'rival-'+id,name,kind,color,plate,livery,x:c.x,z:c.z,dir:c.dir,speed:c.speed,steer:c.steer,slip:c.slip,braking:c.braking,hand:c.locked,spin:c.spin,gas:c.gas,
    engine:c.engine,spec:c.spec,tune,real:c}))
  };
+ /** Seconds for the Joker: left out, or taken once too often. It is only left out once he has driven past it. */
+ function penalty(){return (road.joker?.penalty||0)*(extra+(road.joker?.lap===0?1:0))}
  /** What is at stake for an opponent, see racecraft(). With radars a place on the road is worth only half. */
  function standing(k){
   const c=cars[k],far=c.track.metres,others=cars.filter(o=>o!==c&&!o.gone&&!(knock&&knock.all.find(q=>q.c===o).out!==null)),of=others.length+2;
@@ -950,7 +958,7 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,again=false,
    }
    // In a drag, in the story and at Līgo there is no comeback, only a little sympathy: up to 4 % slower when well ahead and 2 % quicker when behind, the bold ones 4 %.
    const lead=track.metres-me.metres;
-   if(!plain)c.pilot.help(dt,home||me.time!==null?0:pushOf(traps?ahead(c,lead)+45:lead,road.length-Math.max(me.metres,track.metres)));
+   if(!plain)c.pilot.help(dt,home||me.time!==null?0:pushOf(traps?ahead(c,lead)+45:road.joker?.penalty?lead+APART:lead,road.length-Math.max(me.metres,track.metres)));
    const pace=home?.6:!plain?1:lead>40?1-Math.min(.04,(lead-40)/3000)*(1-.8*c.bold):1+Math.min(.02,Math.max(0,-lead-60)/6000)*(1+c.bold);
    const near=[player];for(const o of cars)if(o!==c&&!o.gone)near.push(o.car);
    const off=s.time>=c.react;let input=c.pilot.step(dt,pace,near,off&&!(home&&c.pilot.index>=road.last+20));
@@ -984,7 +992,7 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,again=false,
   const order=[{me:true,name:'Tu',time:me.time},...cars.map(c=>({me:false,name:c.name,time:c.track.time??(me.time===null?null:Math.max(s.time+.1,s.time*road.length/Math.max(50,c.track.metres)))}))]
    .sort((a,b)=>(a.time??Infinity)-(b.time??Infinity)||a.me-b.me);
   s.place=1+order.findIndex(o=>o.me);
-  s.result={won:me.time!==null&&s.place===1,place:s.place,time:me.time,order};
+  s.result={won:me.time!==null&&s.place===1,place:s.place,time:me.time,order,penalty:penalty()};
  }
  return s;
 }

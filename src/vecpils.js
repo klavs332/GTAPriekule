@@ -1,7 +1,7 @@
 import {spline,beside,closeTo,bankTops} from './ligo.js';
 import heights from '../data/vecpils.bin';
 
-// Vītiņi, Vecpils. Clockwise from the finish. Traced on © LĢIA Orto_8cikls,
+// Vītiņi, Vecpils. Clockwise, first the straight along the north. Traced on © LĢIA Orto_8cikls,
 // east and south in metres from (349260,275450), EPSG:3059. The centre line
 // measures 889.8 m on the photo. Keep its proportions at the LAF length of 980 m.
 // The game site stays beyond the free-drive boundary, off the town road graph.
@@ -21,9 +21,15 @@ const knots=[
 ].map(([x,z])=>local(x,z));
 export const CLAY=4;
 const road={dirt:true,name:'Vecpils autokross',k:'track',clay:true};
-export const circuit={...road,p:spline(knots,true),w:13};
+// The line is where the lap of a real final ends, after the short loop has come back (onboard video with GPS).
+const LINE=4,FORK=39,BACK=3;
+export const circuit={...road,p:spline([...knots.slice(LINE,-1),...knots.slice(0,LINE+1)],true),w:13};
 export const launch={...road,p:spline([local(45,-195),local(55,-168),local(65,-140),local(76,-110),local(83,-90),knots[8]]),w:15};
-export const lanes=[circuit,launch];
+// The Joker: the short loop inside the western one, from the map in the same video. It leaves the lap at `fork` and is back at `back`.
+export const fork=knots[FORK],back=knots[BACK];
+const short=spline([knots[FORK-1],fork,...[[-3.5,-43.8],[-20,-51],[-35.6,-62],[-44.7,-76.4],[-44,-93.5],[-35.6,-107.7],[-21.6,-117.6],[-1,-125]].map(([x,z])=>local(x,z)),back,knots[LINE]]);
+export const joker={...road,p:short.slice(short.indexOf(fork),short.indexOf(back)+1),w:13};
+export const lanes=[circuit,launch,joker];
 export const firstLap=[...launch.p.slice(0,-1),...circuit.p.slice(circuit.p.indexOf(knots[8]))];
 
 // The start joins at a shallow angle. Follow the outside of the combined
@@ -40,6 +46,15 @@ for(let i=0;i<inside.length;i++){
  }
 }
 inside[inside.length-1]=inside[0];
+// The field in the middle ends at the Joker. Between it and the western loop lies an island: a bank along
+// either side, as far as there is room for one, and a wall of tyres across both of its tips.
+const leaves=circuit.p.indexOf(fork),returns=circuit.p.indexOf(back);
+const field=[...inside.slice(0,leaves),...edge(joker,1),...inside.slice(returns+1)];
+const between=(line,other)=>{
+ const free=line.map(p=>!closeTo(p,other.p,other.w/2+3.45));
+ return line.slice(free.indexOf(true),free.lastIndexOf(true)+1);
+};
+const west=between(inside.slice(leaves,returns+1),joker),east=between(edge(joker,-1),circuit);
 // Only the two banks facing each other stop at the fork. Allow room for
 // the grassy back of the bank clear of the other lane.
 function approach(line,other){
@@ -52,7 +67,8 @@ function bank(line,side){
  if(line[0]===line.at(-1))tops[tops.length-1]=tops[0];
  return {line,side,bank:true,tops};
 }
-export const walls=[bank(outside,-1),bank(inside,1),bank(approach(edge(launch,1),circuit),1)];
+export const walls=[bank(outside,-1),bank(field,1),bank(west,1),bank(east,-1),bank(approach(edge(launch,1),circuit),1),
+ {line:[west[0],east[0]],side:1,bank:false},{line:[west.at(-1),east.at(-1)],side:-1,bank:false}];
 
 // Clusters of the same trees as in town, beyond the spectators and the
 // marshals. Keep the infield at the jump clear for the view down the hill.
