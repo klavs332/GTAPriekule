@@ -28,7 +28,7 @@ test('In every ordinary race every stranger comes in a car at most 5 % slower th
   for(const b of list){
    const off=rating(fit(b.kind,b.tune),{drag,snow})/mine-1,what=[id,kind,JSON.stringify(tune),snow,b.name,b.kind,JSON.stringify(b.tune),(off*100).toFixed(1)+'%'].join(' ');
    // Only at the two ends, the strongest and the weakest car with all there is, may nothing fit quite.
-   const spare=full(tune)?.012:1e-9;assert.ok(off<=FAIR.behind+spare&&off>=-spare,what);assert.ok(!['superb','golf3','getz'].includes(b.kind),what);
+   const spare=full(tune)?.01:1e-9;assert.ok(off<=FAIR.behind+spare&&off>=-spare,what);assert.ok(!['superb','golf3','getz'].includes(b.kind),what);
    assert.ok(!(b.tune.torque<1),'nobody has a worn engine: '+what);
    for(const p in b.tune)if(p in parts)assert.ok(fits(b.kind,p),what);
    if(b.tune.stage2)assert.ok(b.tune.lielsprauslas&&(b.tune.hibrids||b.tune.kompresors),what);

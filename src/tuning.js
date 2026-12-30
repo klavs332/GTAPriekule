@@ -55,7 +55,7 @@ export const shed=t=>lighter.reduce((sum,p)=>sum+(t?.[p]?parts[p].kg:0),0);
 /**
  * A tyre that is pressed down less holds more for each kilo it carries. So with the weight parts a car of `kg` grips this many
  * times better on asphalt, gravel and clay, the more the lighter it was. Without it a lighter car only pulls and stops the same
- * or, with front drive on clay, even loses time. The power is an estimate, set by lap times. Bosses do not get it, see fitted() in rivals.js.
+ * or, with front drive on clay, even loses time. The power is an estimate, set by lap times. Opponents, `rival` in their tune, do not get it: they are matched to the player's car and balance.js was made without it.
  */
 export const LIGHT=.25;
 export const nimble=(kg,t)=>(kg/(kg-shed(t)))**LIGHT;
@@ -134,7 +134,7 @@ function fourWheels(spec,locked){
 export const INCHES=2;
 const made=new Map();
 // Asked for in every step of the drive, so the last answer for a tune waits with all it was made of.
-const ASKED=['sadale','diski','turbo','sprauslas','ecu','pilnpiedzina','blokets','kompresors','hibrids','lielsprauslas','konuss','izputejs','klusais','stage2','riepas','radzes','raksturs','balanss','balansa','sanslide',...lighter,...rides,...brakeParts],answers=new WeakMap();
+const ASKED=['sadale','diski','turbo','sprauslas','ecu','pilnpiedzina','blokets','kompresors','hibrids','lielsprauslas','konuss','izputejs','klusais','stage2','riepas','radzes','raksturs','balanss','balansa','sanslide','rival',...lighter,...rides,...brakeParts],answers=new WeakMap();
 /** The spec of this very car. The same tune gives the same object, so it can be compared. */
 export function tuned(spec,t,empty=false){
  const last=answers.get(t);
@@ -142,7 +142,7 @@ export function tuned(spec,t,empty=false){
  const result=make(spec,t,empty);answers.set(t,{spec,empty,had:ASKED.map(p=>t[p]),result});return result;
 }
 function make(spec,t,empty){
- const key=[spec.id,+!!t.sadale,t.diski||0,+!!t.turbo,+!!t.sprauslas,t.ecu||0,+empty,+!!t.pilnpiedzina,+!!t.blokets,+!!t.kompresors,+!!t.hibrids,+!!t.lielsprauslas,+!!t.konuss,+piped(t),t.stage2||0,t.riepas||'',+!!t.radzes,balance(t),bars(t),characterOf(spec,t),...[...lighter,...rides,...brakeParts].map(p=>+!!t[p])].join();
+ const key=[spec.id,+!!t.sadale,t.diski||0,+!!t.turbo,+!!t.sprauslas,t.ecu||0,+empty,+!!t.pilnpiedzina,+!!t.blokets,+!!t.kompresors,+!!t.hibrids,+!!t.lielsprauslas,+!!t.konuss,+piped(t),t.stage2||0,t.riepas||'',+!!t.radzes,balance(t),bars(t),+!!t.rival,characterOf(spec,t),...[...lighter,...rides,...brakeParts].map(p=>+!!t[p])].join();
  if(made.has(key))return made.get(key);
  const K=t.kompresors&&spec.kompresors,E=K?{...spec.engine,boost:K.boost,spool:K.spool,breathe:K.breathe,coast:K.coast}:blower(t)&&spec.turbina&&!spec.engine.boost.some(p=>p[1])?{...spec.engine,boost:spec.turbina.boost.map(([n,v])=>[n,v*(t.hibrids?1.3:1)]),spool:spec.turbina.spool}:spec.engine,all=gain(t,spec),turbo=turboGain(spec,t),kit=spec.id==='civic'&&turbo>0;
  // A larger turbo has little to give before it is awake; the rest works everywhere.
@@ -178,9 +178,8 @@ function make(spec,t,empty){
  const shift=balance(t)/100;
  if(shift)result.brakes={...result.brakes,front:spec.brakes.front+shift,shift};
  if(less){
-  const on=result.tyre.on,n=result.nimble=nimble(M.kg,t);
   result.mass={...M,kg:M.kg-less,yaw:M.yaw*(1-less/M.kg)};
-  result.tyre={...result.tyre,on:{...on,dry:(on?.dry||[1,1,1]).map((v,i)=>i>1?v:v*n)}};
+  if(!t.rival){const on=result.tyre.on,n=nimble(M.kg,t);result.tyre={...result.tyre,on:{...on,dry:(on?.dry||[1,1,1]).map((v,i)=>i>1?v:v*n)}}}
  }
  if(rides.some(p=>t[p])){
   const S=spec.suspension,on=result.tyre.on;
