@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {PART,picturesIn} from '../src/strips.js';
-import {firstDraws} from '../src/first-draws.js';
+import {firstDraws,firstWatch} from '../src/first-draws.js';
 import {sample,shaderWork} from '../src/shader-work.js';
 
 /** A graphics card that remembers the rows it got, for pictures whose rows are numbered from the top. */
@@ -101,3 +101,11 @@ test('A phone gets the first drawings a few in a picture, and the hidden sample 
  assert.ok(steps>1);assert.equal(s.frames.length,steps);assert.ok(s.frames.every(f=>f.things.length<=4));
  assert.ok(s.used.has(s.program(late.material)));assert.equal(late.visible,false);
 });
+test('Two long pictures soon after a first drawing tell of a slow driver, other long ones do not',()=>{
+ let n=5,now=0;const w=firstWatch(()=>n),frames=(k,ms=16)=>{for(let i=0;i<k;i++)w.frame(now+=ms)};
+ frames(3);frames(4,900);assert.equal(w.slow,false,'nothing was drawn for the first time');
+ for(let i=0;i<20;i++){n++;frames(1,120)}frames(20);assert.equal(w.slow,false,'a quick driver, seldom drawn while he stands');
+ n++;frames(1);frames(9);frames(1,900);assert.equal(w.slow,false,'long after it');
+ n++;frames(1);frames(1,60000);assert.equal(w.slow,false,'he was in another window');
+ n++;frames(2);frames(1,900);frames(1,900);assert.equal(w.slow,false,'one pause counts once');
+ n++;frames(1,900);assert.equal(w.slow,true);frames(500);assert.equal(w.slow,true)});

@@ -51,7 +51,7 @@ import {markers} from './marker.js';
 import {seatTray} from './egg-tray.js';
 import {raceRings} from './race-rings.js';
 import {PART,picturesIn} from './strips.js';
-import {firstDraws} from './first-draws.js';
+import {firstCount,firstDraws,firstWatch} from './first-draws.js';
 import {farCar} from './far-car.js';
 import {streetFigure} from './street-folk.js';
 import {workshops} from './workshops.js';
@@ -923,7 +923,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   * What would only make him wait before the first drive, a car at each step. `true` after a small step, the next may follow in the next frame.
   * A weak phone has no memory for cars nobody sees, except for those whose model it has already.
   */
- let chores=null,quiet=0,last=0;
+ let chores=null,quiet=0,last=0;const firsts=firstWatch();
  function*errands(){
   if(poor)return;
   // His own, so that the garages open at once.
@@ -942,15 +942,17 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  /**
   * Call it in every frame: a car takes a part of a second to build, in small steps. `behind` a menu one follows the other,
-  * while he only stands (`resting`) it is done seldom, and never while he looks round.
+  * while he only stands (`resting`) it is done seldom, and never while he looks round. Where each new shader stops the picture
+  * for long, he would see it stand still ten times in a row: there it waits for a menu, and then for a while after each.
   */
  function rest(resting,behind=false){
+  const now=performance.now();firsts.frame(now);
   if(!chores||(touch||xbox)&&light&&!behind)return;
-  const now=performance.now();
-  if(!resting||drag){quiet=now+4000;return}
-  if(behind)quiet=Math.min(quiet,last+400);
+  if(!resting||drag||firsts.slow&&!behind){quiet=now+4000;return}
+  if(behind)quiet=Math.min(quiet,last+(firsts.slow?3000:400));
   if(now<quiet)return;
-  const {done,value}=chores.next();if(done)chores=null;else if(!value){last=performance.now();quiet=last+4000}
+  const before=firstCount(),{done,value}=chores.next();
+  if(done)chores=null;else if(!value||firsts.slow&&firstCount()>before){last=performance.now();quiet=last+4000}
  }
  /** Prepares the streets around the car and every shader, so that the first frame does not freeze the page. */
  /**
