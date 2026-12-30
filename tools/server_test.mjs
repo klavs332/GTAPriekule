@@ -346,7 +346,9 @@ test('Everyone without a room meets in the common town',async()=>{
   assert.equal(more[13].hi.players.length,16);
   const next=await come('Septiņpadsmitais');assert.equal(next.hi.players.length,1,'a full town is followed by another');assert.notEqual(next.hi.room,a.hi.room);
   assert.equal(b.log.filter(is('season')).length,0);
-  assert.ok(!(await (await fetch('http://'+host+'/api/istabas')).text()).includes('pilseta'));
+  // The start page learns what they drive, but neither who they are nor where.
+  const told=await (await fetch('http://'+host+'/api/istabas')).text();
+  assert.ok(!told.includes('pilseta')&&!told.includes('Anna'));assert.deepEqual(JSON.parse(told).cars,[['bmw',[null,0],0],['bmw',[null,0],1]]);
   const typed=player({room:a.hi.room,name:'X',kind:'bmw',snow:false});assert.ok((await typed.get(is('no'))).why);
   for(const p of [a,b,w,next,...more])p.ws.close();await Promise.all(more.map(p=>p.closed));
 });

@@ -139,6 +139,13 @@ export function seen(look){
  const p=paintOf(look?.[0]);
  return {color:p?.color,...(p?.livery?{livery:p.livery}:{}),neon:neonOf(look?.[2])?.color,height:Number.isInteger(look?.[3])?Math.max(-10,Math.min(10,look[3])):0,rims:Number.isInteger(look?.[4])?Math.max(-2,Math.min(2,look[4])):0,rimStyle:styleOf(look?.[6])?.id,rimColor:finishOf(look?.[7])?.id,offset:validOffset(look?.[8])?look[8]:0,...(validOffset(look?.[9])?{rearOffset:look[9]}:{}),kit:typeof look?.[5]==='string'?look[5]:undefined,rust:Math.min(1,Math.max(0,(look?.[1]||0)/RUST_STEPS))};
 }
+/** What the others drive in the common town at this moment, as {kind, and the options of makeCar}: as many as fit into one town. None when the server does not tell. */
+export async function driven(snow){
+ try{
+  const r=await fetch('/api/istabas',{cache:'no-store',signal:globalThis.AbortSignal?.timeout?.(3000)}),{cars}=await r.json();
+  return cars.filter(c=>!!c[2]===!!snow&&typeof c[0]==='string').slice(0,16).map(([kind,look])=>({kind,...seen(look)}));
+ }catch{return []}
+}
 /** The quickest delivery of the last five to ten seconds marks the clock of the other side. A phone that slept has another one. */
 export function quickest(){
  let from=-Infinity,now=Infinity,before=Infinity;
