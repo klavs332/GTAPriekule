@@ -28,8 +28,8 @@ test('A wheel sees the ground that surface() tells, on every road and on both ra
  for(const type of [0,1,1.5,2])assert.ok(seen.has(type),'saw '+type);
 });
 test('Every tyre wall and bank of both tracks stands where it is drawn',()=>{
- for(const {line,bank} of [...G.edges,...G.walls])for(let i=1;i<line.length;i++){
-  const [x,z]=line[i-1].map((v,k)=>(v+line[i][k])/2);assert.ok(G.cushioned(x,z,.3),[x,z]);if(bank)assert.ok(G.berm(x,z)>.4,[x,z]);
+ for(const {line,bank,give} of [...G.edges,...G.walls])for(let i=1;i<line.length;i++){
+  const [x,z]=line[i-1].map((v,k)=>(v+line[i][k])/2);assert.ok(G.cushioned(x,z,.3),[x,z]);if(bank)assert.ok(G.berm(x,z)>(give?.2:.4),[x,z]);
  }
 });
 test('Mud from the lawn wears off the tyres within some tens of metres of asphalt',()=>{

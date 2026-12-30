@@ -235,13 +235,19 @@ export function earthBanks(group,y,random){
    if(dir>0)wall.index.push(centre,a,b);else wall.index.push(centre,b,a);
   }
  }
- function add(line,side,tops){
+ /** `narrow`: a bank round a strip of land. Its back ends halfway to the other side. */
+ function add(line,side,tops,narrow=false){
+   const room=line.map((_,i)=>{let r=3.3;if(narrow)for(r=.2;r<3.3&&!closeTo(beside(line,i,side*r),line,r*.93);)r+=.1;return r});
    const first=wall.p.length/3;
    const parts=pick(1,2,2,3),density=pick(.82,.55,.3,.62),PROFILE=[[-.74,-.14,0],[-.42,.24,0],[-.08,.66,0],[.26,1,0],[.72,.99,.45],[1.3,.88,.85],[2.2,.42,1],[3.3,-.20,1]];let last=null;
    for(let i=0;i<line.length;i++)for(let q=0;q<(i<line.length-1?parts:1);q++){
     const t=q/parts,row=wall.p.length/3,top=tops[i]+((tops[i+1]??tops[i])-tops[i])*t;
-    PROFILE.forEach(([u,h,sod],k)=>{
-     const A=beside(line,i,side*u),B=i<line.length-1?beside(line,i+1,side*u):A,j=k&&k<7?.09:0,x=A[0]+(B[0]-A[0])*t+(random()-.5)*j*2,z=A[1]+(B[1]-A[1])*t+(random()-.5)*j*2;
+    PROFILE.forEach(([u,full,sod],k)=>{
+     let h=full;const wide=room[i]+((room[i+1]??room[i])-room[i])*t;
+     if(u>wide){ // the two backs meet here: the height that the profile has at that place
+      const n=PROFILE.findIndex(q=>q[0]>=wide),[a,b]=PROFILE[n-1],[c,d]=PROFILE[n];h=b+(d-b)*(wide-a)/(c-a);
+     }
+     const A=beside(line,i,side*Math.min(u,room[i])),B=i<line.length-1?beside(line,i+1,side*Math.min(u,room[i+1])):A,j=k&&k<7?.09:0,x=A[0]+(B[0]-A[0])*t+(random()-.5)*j*2,z=A[1]+(B[1]-A[1])*t+(random()-.5)*j*2;
      const height=h<0?h:h*top+(random()-.5)*j*1.1;
      const ground=y(x,z)+height;wall.p.push(x,ground,z);wall.uv.push(x+ground*.62,z+ground*.48);
      const s=.86+random()*.2-(k<2?.14:0);wall.c.push(s,s,s);wall.sod.push(Math.min(1,sod*.9+(cloud(x,z,2.3)-.5)*.7));

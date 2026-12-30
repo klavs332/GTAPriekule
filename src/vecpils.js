@@ -46,15 +46,27 @@ for(let i=0;i<inside.length;i++){
  }
 }
 inside[inside.length-1]=inside[0];
-// The field in the middle ends at the Joker. Between it and the western loop lies an island: a bank along
-// either side, as far as there is room for one, and a wall of tyres across both of its tips.
+// The field in the middle ends at the Joker. Between it and the western loop lies an island with one bank all
+// round it. Where the lanes part and meet it runs out into a low point of loose earth that gives way (`give`).
 const leaves=circuit.p.indexOf(fork),returns=circuit.p.indexOf(back);
 const field=[...inside.slice(0,leaves),...edge(joker,1),...inside.slice(returns+1)];
-const between=(line,other)=>{
- const free=line.map(p=>!closeTo(p,other.p,other.w/2+3.45));
- return line.slice(free.indexOf(true),free.lastIndexOf(true)+1);
+const crossing=([a,b],[c,d],[e,f],[g,h])=>{
+ const n=(c-a)*(h-f)-(d-b)*(g-e),t=((e-a)*(h-f)-(f-b)*(g-e))/n,u=((e-a)*(d-b)-(f-b)*(c-a))/n;
+ return t>=0&&t<=1&&u>=0&&u<=1?[a+(c-a)*t,b+(d-b)*t]:null;
 };
-const west=between(inside.slice(leaves,returns+1),joker),east=between(edge(joker,-1),circuit);
+/** Where the edges of the two lanes cross, one tip of the island: the point, and the first sample of each edge past it. */
+const tipOf=(a,b)=>{
+ for(let i=1;i<a.length;i++)for(let j=1;j<b.length;j++){const at=crossing(a[i-1],a[i],b[j-1],b[j]);if(at)return {at,i,j}}
+};
+const west=inside.slice(leaves+1,returns),east=edge(joker,-1).slice(1,-1);
+const first=tipOf(west,east),last=tipOf([...west].reverse(),[...east].reverse());
+export const tips=[first.at,last.at];
+const shores=[west.slice(first.i,west.length-last.i),east.slice(first.j,east.length-last.j).reverse()];
+// Each tip is cut off a hand's breadth wide: at a corner sharper than a right angle cushion.js could not tell which side a car is on.
+const cut=([x,z],[u,v])=>{const k=Math.min(.5,.35/Math.hypot(u-x,v-z));return [x+(u-x)*k,z+(v-z)*k]};
+const start=cut(first.at,shores[0][0]);
+const shore=[start,...shores[0],cut(last.at,shores[0].at(-1)),cut(last.at,shores[1][0]),...shores[1],cut(first.at,shores[1].at(-1)),start];
+const LOW=.5,POINT=14; // height of the bank at a tip against the rest, and metres from there to its full height and hold
 // Only the two banks facing each other stop at the fork. Allow room for
 // the grassy back of the bank clear of the other lane.
 function approach(line,other){
@@ -67,8 +79,10 @@ function bank(line,side){
  if(line[0]===line.at(-1))tops[tops.length-1]=tops[0];
  return {line,side,bank:true,tops};
 }
-export const walls=[bank(outside,-1),bank(field,1),bank(west,1),bank(east,-1),bank(approach(edge(launch,1),circuit),1),
- {line:[west[0],east[0]],side:1,bank:false},{line:[west.at(-1),east.at(-1)],side:-1,bank:false}];
+const island=bank(shore,1);
+island.give=shore.map(([x,z])=>Math.max(0,1-Math.min(...tips.map(([u,v])=>Math.hypot(u-x,v-z)))/POINT));
+island.tops=island.tops.map((h,i)=>h*(1-(1-LOW)*island.give[i]));
+export const walls=[bank(outside,-1),bank(field,1),island,bank(approach(edge(launch,1),circuit),1)];
 
 // Clusters of the same trees as in town, beyond the spectators and the
 // marshals. Keep the infield at the jump clear for the view down the hill.
