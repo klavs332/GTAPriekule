@@ -22,6 +22,8 @@ Kas tagad spēlē, arī citās istabās vai vienatnē, redz ar **Tab**. Telefon�
 
 Lielajā kartē spēlētāju vārdus un vietas zīmē atsevišķā slānī ik pēc 100 ms (`live` failā `src/map.js`). Tur rāda visus, no kuriem pienāk pozīcijas, arī ārpus 3D skata. Ielas pārzīmē tikai tad, kad mainās kartes skats.
 
+Citu auto numurzīmi sūta kā izskata pēdējo vērtību (`shownLook` failā `src/game.js`, `cleanLook` failā `server/server.mjs`, `seen()` failā `src/net.js`). Serveris laiž cauri tikai formu `AA-0000`. Sākuma lapas sarakstā `/api/istabas` numuru nav.
+
 ## Čats un lomas
 
 Discord ikona ir sākuma lapā un pauzē blakus “Saglabātās spēles”, čatā un braucot blakus čata pogai (sacīkstēs tur paslēpta). Atverot saiti, spēle apstājas pauzē. Uzaicinājuma saite ir `INVITE` failā `src/discord.js`. Kamēr tā ir tukša, neviena no tām nerādās.

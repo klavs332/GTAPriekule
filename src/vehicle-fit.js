@@ -28,7 +28,7 @@ function reversingLamps(material){
 }
 
 // Where the painted plates of a model are covered by the name of its owner: height, z, turn, tilt.
-const NAMED={t5vp:[[.444,-2.642,Math.PI,0],[.876,2.592,0,0]],cls500:[[.393,-2.406,Math.PI,-.03],[.798,2.412,0,-.10]]};
+const NAMED={xc60:[[.523,-2.344,Math.PI,0],[.852,2.2385,0,0]],t5vp:[[.444,-2.642,Math.PI,0],[.876,2.592,0,0]],cls500:[[.393,-2.406,Math.PI,-.03],[.798,2.412,0,-.10]]};
 export function*fitVehicle(kind,remote,phone,color,number){
  const {index,eye,dial,base=kind}=models[kind],{engine,drive}=specs[base],{front,rear,half}=dimensions[kind];
  const {root:group,nodes,materials,wheels,info,lights}=yield*threeVehicle(T,index,remote?2:phone?1:0);

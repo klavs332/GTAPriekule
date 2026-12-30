@@ -195,9 +195,9 @@ export function peers(scene,prepare=()=>()=>true){
   }
   for(const o of list){
    let p=shown.get(o.id);
-   if(!p||p.kind!==o.kind||p.name!==o.name||p.color!==o.color||p.rust!==o.rust||p.neon!==o.neon||p.kit!==o.kit){
+   if(!p||p.kind!==o.kind||p.name!==o.name||p.color!==o.color||p.plate!==o.plate||p.rust!==o.rust||p.neon!==o.neon||p.kit!==o.kit){
     const key=looks(o);
-    if(p?.key===key){Object.assign(p,{name:o.name,color:o.color,rust:o.rust,neon:o.neon,kit:o.kit});untag(p)} // only the name is new
+    if(p?.key===key){Object.assign(p,{name:o.name,color:o.color,plate:o.plate,rust:o.rust,neon:o.neon,kit:o.kit});untag(p)} // only the name is new
     else{
      let model=take(key);
      if(!model&&available(o.kind,true)){
@@ -210,7 +210,7 @@ export function peers(scene,prepare=()=>()=>true){
      if(p&&model?.ready){if(model.ready())model.ready=null;else{put(fresh=key,model);model=null}}
      if(model){
       if(p)drop(o.id);
-      p={key,kind:o.kind,name:o.name,color:o.color,rust:o.rust,neon:o.neon,kit:o.kit,v:o.speed,dir:o.dir,fly:{},roll:0,pitch:0,...model,doing:0,tag:null};
+      p={key,kind:o.kind,name:o.name,color:o.color,plate:o.plate,rust:o.rust,neon:o.neon,kit:o.kit,v:o.speed,dir:o.dir,fly:{},roll:0,pitch:0,...model,doing:0,tag:null};
       p.height=o.height||0;p.auto.raise(p.height,true);p.auto.rims(p.rims=o.rims||0,p.rimStyle=o.rimStyle,p.rimColor=o.rimColor,p.offset=o.offset||0,p.rearOffset=o.rearOffset);refit(p);
       scene.add(p.auto.group);shown.set(o.id,p);
      }
