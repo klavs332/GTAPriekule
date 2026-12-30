@@ -368,7 +368,7 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
   },
   /** Whether the light is ahead, so that the distances of the finished picture are needed. */
   aim(camera){
-   const s=nightUniforms.nightState.value,up=T.MathUtils.clamp((1.12-sky.sunset)/.2,0,1)*(december?0:winter?.84:1-sky.rain);
+   const s=nightUniforms.nightState.value,up=T.MathUtils.clamp((1.12-sky.sunset)/.2,0,1)*(december?0:winter?.84:(1-sky.rain)*(1-.8*sky.mist));
    away.fromArray(s,SUN*4);camera.getWorldDirection(ahead);
    const facing=away.dot(ahead);
    away.transformDirection(camera.matrixWorldInverse);

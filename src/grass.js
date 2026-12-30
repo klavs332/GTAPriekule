@@ -7,7 +7,7 @@ import {part} from './device.js';
 const {light,medium,ultra,plus}=part('zale');
 import {obstacles} from './impacts.js';
 import {onPhoto} from './extent.js';
-import {gusts,windTime,blow} from './wind.js';
+import {gusts,windTime,windUniforms,blow} from './wind.js';
 
 // Taller clumps rooted along the wet bottom of the roadside ditch. Keep
 // the wheel tracks clear and use the same positions in both seasons.
@@ -218,7 +218,7 @@ export function grass(scene,lawn,uniforms,tile){
   const material=new T.MeshLambertMaterial({side:T.DoubleSide});material.defines={NO_SNOW:1};
   material.customProgramCacheKey=()=>body+HALF+near;
   material.onBeforeCompile=shader=>{
-   Object.assign(shader.uniforms,{photo:uniforms.photo,clumps:uniforms.clumps,middle,time,carAt:auto});
+   Object.assign(shader.uniforms,{photo:uniforms.photo,clumps:uniforms.clumps,middle,...windUniforms,time,carAt:auto});
    shader.vertexShader=`attribute vec4 spot;${head?'attribute vec3 head;':''}uniform sampler2D photo;uniform vec2 middle;uniform float time;uniform vec4 carAt;varying vec3 blade;\n${gusts}${lawnColour}${lawnBare}`+shader.vertexShader.replace('#include <begin_vertex>',`
     float far=distance(spot.xz,middle);
     float reach=(1.-smoothstep(${(HALF*.7).toFixed(1)},${(HALF*.96-STEP*BLOCK).toFixed(1)},far))${near?`*smoothstep(${(near*.6).toFixed(1)},${(near*.85).toFixed(1)},far)`:''}*step(0.,spot.w);
