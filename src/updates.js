@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.616',date:'30.12.2026.',title:'Vecpils Džokeram ir mīkstas apmales',changes:[
+  ['Vecpils Džokeram ir mīkstas apmales',
+   'Vecpils Džokeram ir mīkstas apmales',
+   'Vietā, kur Džokers atdalās no apļa un atgriežas tajā, riepu siena ir nomainīta pret zemu, irdenu zemes valni',
+   'Ja tajā iebrauc, auto zaudē ātrumu un noslīd uz vienu pusi, nevis atlec atpakaļ']
+ ]},
  {version:'0.615',date:'30.12.2026.',title:'Mazāk CPU darba auto un ūdens atspulgiem un Three.js materiāliem',changes:[
   ['Auto un ūdens atspulgi',
    'Ultra un Ultra+ režīmā spēle ātrāk atlasa objektus atspulgiem. Attēla asums un redzamības tālums paliek tādi paši']
