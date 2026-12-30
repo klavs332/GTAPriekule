@@ -98,6 +98,8 @@ export function*buildM5e60({remote,phone,low,color,number,tucked,emblem,medal}){
   parts.add(new T.PlaneGeometry(.52,.112),plates,[0,y,z+Math.sign(z)*.008],[tilt,turn,0,'YXZ']);
  }
  for(const [at,turn] of BADGES)parts.add(medal(.041,low?16:26),emblem,at,turn);
+ // A plain, rounded pull over each door handle: thinned out, the model's own were ragged.
+ if(!low)for(const s of [-1,1])for(const [x,y,z,turn] of HANDLES)parts.box(mats.paint,[s*x,y,z],[.026,.040,.196],.0125,[0,s*turn,0]);
  const name=letters('M5',150);parts.add(new T.PlaneGeometry(.125,.047),name,...BOOT);
  // The gill behind each front wheel: a dark mouth, a chrome bar with the name and two blades.
  for(const s of [-1,1]){
@@ -133,4 +135,5 @@ export function*buildM5e60({remote,phone,low,color,number,tucked,emblem,medal}){
  yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.63,paint:mats.paint.color,street};
 }
 const PLATES=[[.455,-2.300,pi,0],[.735,2.520,0,-.08]],BADGES=[[[0,.790,-2.150],[-.80,pi,0,'YXZ']],[[0,.930,2.500],[-.12,0,0]]],BOOT=[[.44,.930,2.470],[-.12,.12,0,'YXZ']];
+const HANDLES=[[.893,.810,.136,-.02],[.879,.830,1.062,-.05]];
 const GILL=[.905,.735,-.90],GILL_TURN=0,PIPES=[[-.56,.291],[-.45,.285],[.45,.285],[.56,.291]];
