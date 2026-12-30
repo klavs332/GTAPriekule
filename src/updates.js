@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.615',date:'30.12.2026.',title:'Mazāk CPU darba auto un ūdens atspulgiem un Three.js materiāliem',changes:[
+  ['Auto un ūdens atspulgi',
+   'Ultra un Ultra+ režīmā spēle ātrāk atlasa objektus atspulgiem. Attēla asums un redzamības tālums paliek tādi paši']
+ ]},
  {version:'0.614',date:'30.12.2026.',title:'Bosiem ar aizmugures piedziņu ārpus asfalta tāda pati vilkme kā spēlētājam',changes:[
   ['Bosi ar aizmugures piedziņu velk stiprāk',
    'Eduards, Ēriks, Tomass, Klāvs, Barons, Ralfs un Skaidrīte uz grants un sniegā izrauj tikpat labi kā tavs auto',
