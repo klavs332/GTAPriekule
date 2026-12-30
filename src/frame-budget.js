@@ -46,7 +46,8 @@ export function frameBudget(rate){
 
 // At most one asynchronous timer query. Never wait for the GPU or open a
 // second timer while the performance journal is recording the whole frame.
-export function gpuSample(gl){
+// `rest` is how many frames go without one after each.
+export function gpuSample(gl,rest=4){
  const ext=gl.getExtension('EXT_disjoint_timer_query_webgl2');
  if(!ext)return null;
  const query=gl.createQuery();
@@ -69,7 +70,7 @@ export function gpuSample(gl){
   end(){
    if(!active)return;
    gl.endQuery(ext.TIME_ELAPSED_EXT);
-   active=false;pending=true;discard=false;age=0;skip=4;
+   active=false;pending=true;discard=false;age=0;skip=rest;
   }
  };
 }

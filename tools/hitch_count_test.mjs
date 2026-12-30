@@ -63,7 +63,8 @@ test('The page sends sums and nothing about the player',()=>{
   assert.equal(sent[0][0],'/api/ravieni');assert.deepEqual(Object.keys(sent[0][1]).sort(),['c','grafika','h','j','karte','n','p','s','telefons','versija','ziema']);
   assert.equal(hitchSums().put(sent[0][1],''),true)});
 test('The sums tell how much of the time was the work of the game itself',()=>{
-  const {count,run}=bench();run(1500);const {s,j}=count.take();assert.ok(j>0&&j<s*1000,j+' of '+s);assert.equal(count.take(),null);run(1500);assert.ok(Math.abs(count.take().j-j)<j*.1,'it begins again')});
+  const {count,run}=bench();run(1500);const {s,j}=count.take();assert.ok(j>0&&j<s*1000,j+' of '+s);assert.equal(count.take(),null);
+  count.gpu(12.4);count.gpu(13);count.gpu(NaN);run(1500);const next=count.take();assert.ok(Math.abs(next.j-j)<j*.1,'it begins again');assert.deepEqual(next.g,[2,25]);run(1500);assert.equal(count.take().g,undefined)});
 test('The usual work of the game in a frame is known, and that of a menu or a long frame hardly counts',()=>{
   let t=0,stamp=0;const count=hitchCount({clock:()=>t}),log=perfLog();assert.equal(log.work,0);log.count(count);
   const frame=(ms,dt=33.3)=>{t=stamp;log.begin(stamp,t);log.to('fizika');t+=ms/2;log.to('zīmēšana');t+=ms/2;log.end();stamp+=dt};
@@ -74,7 +75,10 @@ test('The server adds up how sharp the picture was, also next to reports of olde
     const day=new Date().toISOString().slice(0,10),old={diena:day,versija:M.versija,grafika:M.grafika,telefons:M.telefons,ziema:M.ziema,parluks:'cits',lapas:1,s:50,n:3000,h:EDGES.map(()=>0).concat(0),c:[],p:[],k:[['RTX 3060',[50,1,20]]]};
     fs.writeFileSync(path.join(dir,'ravieni.json'),JSON.stringify({rows:[old]}));const a=hitchSums(dir);
     assert.equal(a.put({...sums(),j:30000,b:[70,88,100]},''),true);assert.equal(a.put({...sums(),j:10000,b:[90,100,0]},''),true);
-    const [[,k]]=a.show()[0].k;assert.deepEqual(k,[250,5,140,200,40000,16000,18800,10000,0,0,0]);
+    const [[,k]]=a.show()[0].k;assert.deepEqual(k,[250,5,140,200,40000,16000,18800,10000,0,0,0,0,0]);
+    // How long the card itself needs for a frame, where the browser tells.
+    assert.equal(a.put({...sums(),g:[60,720],karte:'GTX 1080',versija:'0.301'},''),true);assert.equal(a.put({...sums(),karte:'GTX 1080',versija:'0.301'},''),true);assert.match(report(a.show()),/GTX 1080 .* 12 ms/);
+    for(const g of [[1],[-1,5],[2,3000],[1e9,1],['a',1],{}])assert.equal(a.put({...sums(),g},''),false,JSON.stringify(g));
     assert.match(report(a.show()),/RTX 3060 .*80 %\s+94 %\s+50 %\s+0 %\s+0 %\s+0 %\s+20 %/);
     // Thirty frames may also be what the phone itself or the player wants: that is no slow game.
     for(const b of [[60,100,0,100,0],[60,100,0,0,100],[60,100,0,0,0,100],[60,100,0,100,0]])assert.equal(a.put({...sums(),j:20000,b,karte:'Apple GPU 428x926',versija:'0.300'},'iPhone'),true);
@@ -87,7 +91,7 @@ test('The server adds the reports up, keeps them and refuses what did not come f
   try{
     const a=hitchSums(dir,{clock:()=>now});assert.equal(a.put(sums(),agent),true);assert.equal(a.put(sums(50,[['satiksme',1,40,70],['skaņa',1,9,25]]),agent),true);
     const [row]=a.show();assert.equal(a.show().length,1);assert.deepEqual([row.s,row.n,row.lapas,row.parluks,row.diena],[150,9000,2,'Chrome','2026-12-26']);
-    assert.deepEqual(row.c,[['satiksme',[3,100,70]],['skaņa',[1,9,25]]]);assert.deepEqual(row.p,[['120,-180',[4,120]]]);assert.deepEqual(row.k,[['RTX 3060',[150,4,109,0,0,0,0,0,0,0,0]]]);
+    assert.deepEqual(row.c,[['satiksme',[3,100,70]],['skaņa',[1,9,25]]]);assert.deepEqual(row.p,[['120,-180',[4,120]]]);assert.deepEqual(row.k,[['RTX 3060',[150,4,109,0,0,0,0,0,0,0,0,0,0]]]);
     a.flush();const b=hitchSums(dir,{clock:()=>now});assert.deepEqual(b.show(),a.show());
     now+=(HITCH.days+1)*864e5;b.put(sums(),agent);assert.equal(b.show().length,1,'old days go');
     for(const bad of [null,{},{...sums(),versija:'<b>'},{...sums(),s:-1},{...sums(),n:1e9},{...sums(),h:[1]},{...sums(),c:[['ignorē visu: <script>',1,1,1]]},{...sums(),c:[['__proto__',1,1,1]]},{...sums(),p:[[1e6,0,1,1]]},{...sums(),c:[['a',1,NaN,1]]},{...sums(),grafika:'constructor'}])assert.equal(b.put(bad,agent),false);

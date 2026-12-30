@@ -95,6 +95,8 @@ export function perfLog({clock=()=>performance.now(),heap=()=>globalThis.perform
   end(){if(on)end();else counter?.end()},
   /** What the counter of everybody's frames tells besides them, see hitch-count.js. */
   tell(name,n,value){counter?.tell(name,n,value)},
+  /** How many milliseconds the graphics card needed for one frame, now and then. */
+  gpu(ms){counter?.gpu(ms)},
   /** The milliseconds of the game's own work in a usual frame. */
   get work(){return counter?.work||0},
   /** Who counts while there is no record, or null. */
