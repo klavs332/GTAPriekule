@@ -60,6 +60,10 @@ function stand(tyre,type,snow){
  g.loose=(fl>0)+(fr>0)+(rl>0)+(rr>0)>1;return g;
 }
 
+const isDirt=n=>n===1||n===CLAY;
+/** The share of the wheels on gravel or packed clay, also under snow. `type` as in stand(). */
+const dirtUnder=type=>typeof type==='number'?+isDirt(type):(isDirt(type[0])+isDirt(type[1])+isDirt(type[2])+isDirt(type[3]))/4;
+
 /** Linear interpolation in a table of [x,y] rows. */
 export function curve(table,x){
  if(x<=table[0][0])return table[0][1];
@@ -124,7 +128,7 @@ const CATCH={feel:.3,from:[.8,.2],ring:7,steer:.8,most:.3,over:.3,least:.25,runs
 // instead of running wide. From `from` radians of slide, fully `over` later, the front and the rear tyres hold `front` and `rear` more and
 // push `push` more along the car. The front more than the rear, or with the
 // key held the tail would not come out and the revs would drop. Only for the player: his opponents and E.Z are tuned without it.
-// Not on the grass, where it would pay to leave the track.
+// Also under snow, but not on ice, on snowy streets or on the grass, where it would pay to leave the track. Each wheel off the track takes a quarter of it away.
 const DIG={from:.3,over:.15,front:.46,rear:.305,push:.29};
 /** What the driver does for the player in every car, for fizika.js like `grounds`. */
 export const aids={SLIDE,PART,FEATHER,FLIP,RING,HOLD,CATCH,VERGE,DIG};
@@ -211,7 +215,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  // Under power on packed clay, the rear tyres of a four-wheel drive
  // have a little less grip across the road. Count each rear wheel separately.
  const clayRear=spec.coupling&&!snow?(typeof type==='number'?+(type===CLAY):((type[2]===CLAY)+(type[3]===CLAY))/2):0;
- const digging=spec.coupling&&!snow&&loose&&!soil&&!input.racing&&!input.patrol&&!c.braking&&!hand&&u>4?p.throttle*clamp((Math.abs(c.slip)-DIG.from)/DIG.over,0,1):0;
+ const digging=spec.coupling&&loose&&!input.racing&&!input.patrol&&!c.braking&&!hand&&u>4?dirtUnder(type)*p.throttle*clamp((Math.abs(c.slip)-DIG.from)/DIG.over,0,1):0;
  // On gravel and grass it does so only once the handbrake has thrown the tail out, until the car is straight again.
  p.thrown=!!spec.coupling&&!snow&&loose&&(p.thrown?Math.abs(c.slip)>.05&&u>2:!!hand&&Math.abs(c.slip)>.12&&u>4);
  // Front-wheel drive thrown round by the handbrake: until it is straight again he wants the front wheels to spin
