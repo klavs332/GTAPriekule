@@ -5,7 +5,7 @@ import {yardLanes,yardGate} from './station-yard.js';
 import {gateWay} from './zviedru-varti.js';
 import {town,blocked,closest,surface} from './town.js';
 import {route as oval,trials,tracks,gonka} from './ligo.js';
-import {circuit,launch,firstLap,CLAY} from './vecpils.js';
+import {circuit,launch,joker,fork,back,CLAY} from './vecpils.js';
 import {winter} from './season.js';
 import {localityAt} from './extent.js';
 import {iceLoop,iceWidth,PACKED_ICE} from './gramzda-ice.js';
@@ -241,25 +241,23 @@ export function wayTo(from,to){
  try{return a.s===b.s?[a.p,b.p]:lost?.a===a.s&&lost.b===b.s?null:[a.p,...way(a,b).map(([n])=>n.p)]}catch{lost={a:a.s,b:b.s};return null}finally{for(const e of b.ends)e.to.pop()}
 }
 const nodes=streets,lapLength=oval.slice(1).reduce((s,q,i)=>s+Math.hypot(q[0]-oval[i][0],q[1]-oval[i][1]),0);
+/** The same points every time a piece of a track is driven, so that every lap and every route fits the others. Without the last one, which the next piece begins with. `half` the width of the road. */
+function even(list,half){
+ const far=[0];for(let i=1;i<list.length;i++)far.push(far[i-1]+Math.hypot(list[i][0]-list[i-1][0],list[i][1]-list[i-1][1]));
+ const n=Math.round(far.at(-1)/STEP);let k=1;
+ return Array.from({length:n},(_,i)=>{const m=far.at(-1)*i/n;while(far[k]<m)k++;const f=(m-far[k-1])/(far[k]-far[k-1]);return [...list[k-1].map((v,j)=>v+(list[k][j]-v)*f),half]});
+}
 /**
- * The races with the Joker at Līgo, of the players and against E.Z: `laps` rounds, one of them by the outer loop, the Joker. In which one everybody decides for himself, so there
- * is a route for every choice, all of the same length and with the same number of gates, alike up to the fork. This one, where the Joker is
+ * The races with a Joker, a loop that everybody has to take in one of the `laps` rounds. The pieces of the track from even(): the `grid` and the `line` up to where they
+ * meet, the way `out` to the fork, from there on the `inner` one of every lap or the `loop` of the Joker, and `home` to the line. `flags(points,joker)`: where the gates
+ * of a lap stand, the last one on the line, `GATE`: which of them is the one between the forks. In which lap one takes it everybody decides for himself, so there
+ * is a route for every choice, all of the same length and with the same number of gates, alike up to the fork. The one that comes back, where the Joker is
  * left for the last lap, is where all begin; race() goes over to `joker.routes[lap-1]` as soon as somebody turns off sooner. `solid`: the cars hit each other.
+ * With a `penalty`, seconds, one also gets home without it: then race() goes over to `joker.none`.
  */
-const gonkaOf=(laps,id,name)=>{
- const w=tracks[0].w/2,same=(a,b)=>a[0]===b[0]&&a[1]===b[1],find=q=>oval.findIndex(p=>same(p,q)),outer=tracks[2].p,GATE=4,FIRST=12,PAST=110; // GATE: which of the gates of a lap stands on the piece between the forks, PAST: points of the arrows beyond the line
- const start=trials[0].path,join=find(tracks[1].p.at(-1)),fork=find(outer[0]),back=find(outer.at(-1));
- /** The same points every time a piece is driven, so that every lap and every route fits the others. Without the last one, which the next piece begins with. */
- const even=list=>{
-  const far=[0];for(let i=1;i<list.length;i++)far.push(far[i-1]+Math.hypot(list[i][0]-list[i-1][0],list[i][1]-list[i-1][1]));
-  const n=Math.round(far.at(-1)/STEP);let k=1;
-  return Array.from({length:n},(_,i)=>{const m=far.at(-1)*i/n;while(far[k]<m)k++;const f=(m-far[k-1])/(far[k]-far[k-1]);return [...list[k-1].map((v,j)=>v+(list[k][j]-v)*f),w]});
- };
- const grid=even(start.slice(0,start.findIndex(p=>same(p,oval[join]))+1)),line=even(oval.slice(0,join+1)),out=even(oval.slice(join,fork+1)),home=even(oval.slice(back)),inner=even(oval.slice(fork,back+1)),loop=even(outer);
- const lap=(first,joker)=>[...first?grid:line,...out,...joker?loop:inner,...home];
- /** Where the gates of a lap stand, the last one on the line. */
- const flags=(points,joker)=>trials[joker?1:0].marks.slice(1,-1).map(([x,z])=>points.reduce((b,p,i)=>Math.hypot(p[0]-x,p[1]-z)<Math.hypot(points[b][0]-x,points[b][1]-z)?i:b,0)).concat(points.length);
- const about=laps+' apļi, vienā no tiem Džokers · auto saduras',common={name,about,loose:true};
+function jokerRoutes(laps,id,common,{grid,line,out,inner,loop,home},{flags,GATE,penalty=0}){
+ const FIRST=12,PAST=110,CLEAR_OF=16; // PAST: points of the arrows beyond the line, CLEAR_OF: metres from the one loop to where nobody is who drives on the other
+ const lap=(first,joker)=>[...first?grid:line,...out,...joker?loop:inner,...home],per=flags(lap(false,false),false).length;
  // The arrows belong to one lap, so the choice of the Joker only changes the piece ahead.
  const leg=(first,joker)=>{
   const points=lap(first,joker),lead=first?[]:home.slice(-FIRST),on=[...line,...out,...inner,...home];
@@ -274,30 +272,41 @@ const gonkaOf=(laps,id,name)=>{
    /** The arrows with `left` metres to go: {route,at}, `at` the metres there. */
    leg(left){const k=lapAt(left);return {route:legs[+(k===1)][+(k===turn)],at:length-left-(k>1?ends[k-2]:0)}},legs:legs.flat(),joker:{lap:turn}};
  };
- const every=Array.from({length:laps},(_,k)=>one(k+1));
- // The part of the loop that nobody touches from the main track.
- const deep=loop.filter(([x,z])=>inner.concat(out,home).every(p=>Math.hypot(p[0]-x,p[1]-z)>16)),per=trials[0].marks.length-1;
- const on=(x,z)=>x>2170&&x<2250&&z<-1160&&z>-1260&&deep.some(p=>(p[0]-x)**2+(p[1]-z)**2<49);
- for(const r of every)Object.assign(r.joker,{routes:every,on,/** The gate on the piece between the forks: the lap it belongs to, or 0. */lapOf:gate=>gate%per===GATE-1?(gate-GATE+1)/per+1:0});
+ const every=Array.from({length:laps},(_,k)=>one(k+1)),none=penalty?one(0):null;
+ // The part of either loop that nobody touches from the other one.
+ const alone=(piece,others)=>{
+  const deep=piece.filter(([x,z])=>others.every(p=>Math.hypot(p[0]-x,p[1]-z)>CLEAR_OF)),xs=deep.map(p=>p[0]),zs=deep.map(p=>p[1]),[a,b,c,d]=[Math.min(...xs)-7,Math.max(...xs)+7,Math.min(...zs)-7,Math.max(...zs)+7];
+  return (x,z)=>x>a&&x<b&&z>c&&z<d&&deep.some(p=>(p[0]-x)**2+(p[1]-z)**2<49);
+ };
+ const rest=[...out,...home],on=alone(loop,inner.concat(rest)),off=alone(inner,loop.concat(rest));
+ for(const r of [...every,...none?[none]:[]])Object.assign(r.joker,{routes:every,none,penalty,on,off,/** The gate on the piece between the forks: the lap it belongs to, or 0. */lapOf:gate=>gate%per===GATE-1?(gate-GATE+1)/per+1:0});
  return every.at(-1);
+}
+/** At Līgo, the races of the players and against E.Z: the Joker is the outer loop. */
+const gonkaOf=(laps,id,name)=>{
+ const w=tracks[0].w/2,same=(a,b)=>a[0]===b[0]&&a[1]===b[1],find=q=>oval.findIndex(p=>same(p,q)),outer=tracks[2].p;
+ const start=trials[0].path,join=find(tracks[1].p.at(-1)),fork=find(outer[0]),back=find(outer.at(-1));
+ return jokerRoutes(laps,id,{name,about:laps+' apļi, vienā no tiem Džokers · auto saduras',loose:true},{
+  grid:even(start.slice(0,start.findIndex(p=>same(p,oval[join]))+1),w),line:even(oval.slice(0,join+1),w),out:even(oval.slice(join,fork+1),w),home:even(oval.slice(back),w),inner:even(oval.slice(fork,back+1),w),loop:even(outer,w)
+ },{GATE:4,flags:(points,joker)=>trials[joker?1:0].marks.slice(1,-1).map(([x,z])=>points.reduce((b,p,i)=>Math.hypot(p[0]-x,p[1]-z)<Math.hypot(points[b][0]-x,points[b][1]-z)?i:b,0)).concat(points.length)});
 };
 export const gonkaRoute=gonkaOf(gonka.laps,'ligo5','Līgo gonka');
-// The first lap starts on a separate chute. Subsequent laps pass the same
+// The first lap starts on a separate chute. Subsequent laps pass the
 // finish and go round the north bend instead. Keep Vecpils off the town map.
+// Here the Joker is the shorter way, so a second one costs as much as none at all.
 const vecpilsOf=(laps,id)=>{
- const {p,w,name}=circuit,loop=dense(p.map(p=>({p,w})));
- const grid=dense(firstLap.map((p,i)=>({p,w:i<launch.p.length?launch.w:w})));
- // End each leg just before the finish. The next one starts on the line.
- for(const leg of [grid,loop])if(Math.hypot(leg.at(-1)[0]-p[0][0],leg.at(-1)[1]-p[0][1])<STEP/2)leg.pop();
- const first=24/STEP,all=[...grid],at=[];
- for(let lap=0;lap<laps;lap++){
-  const n=lap?loop.length:grid.length-first;
-  for(let k=1;k<=12;k++)at.push(all.length-n+Math.round(n*k/12));
-  all.push(...loop);
- }
- const length=(at.at(-1)-first)*STEP,about=laps+' apļi pa mālu · auto saduras';
- const lapAt=left=>Math.max(1,Math.min(laps,laps+1-Math.ceil(left/(loop.length*STEP))));
- return {...lay({id,name,about,length,at,dense:all}),laps,lapAt,loose:true,ground:CLAY,solid:true,away:true};
+ const {p,w,name}=circuit,half=w/2,merge=p.indexOf(launch.p.at(-1)),leaves=p.indexOf(fork),returns=p.indexOf(back);
+ const pieces={grid:even(launch.p,launch.w/2),line:even(p.slice(0,merge+1),half),out:even(p.slice(merge,leaves+1),half),
+  inner:even(p.slice(leaves,returns+1),half),loop:even(joker.p,joker.w/2),home:even(p.slice(returns),half)};
+ const common={name,about:laps+' apļi pa mālu, vienā no tiem Džokers · auto saduras',loose:true};
+ /** Eight up to the fork, one between the forks and the line. In the first lap they begin at the start, 12 points on. */
+ const flags=(points,short)=>{
+  const loop=(short?pieces.loop:pieces.inner).length,ahead=points.length-pieces.home.length-loop,from=points[0]===pieces.grid[0]?12:0;
+  return [...Array.from({length:8},(_,k)=>from+Math.round((ahead-from)*(k+1)/8)),ahead+(loop>>1),points.length];
+ };
+ const route=jokerRoutes(laps,id,common,pieces,{GATE:9,penalty:10,flags});
+ for(const r of [...route.joker.routes,route.joker.none])Object.assign(r,{ground:CLAY,away:true});
+ return route;
 };
 export const vecpilsRoute=vecpilsOf(3,'vecpils');
 let rough=null,narrow=null;

@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {roadHeight} from './height.js';
-import {atVecpils,circuit,walls,lanes,local} from './vecpils.js';
+import {atVecpils,circuit,walls,lanes,local,fork as leaves,back as returns} from './vecpils.js';
 import {edges as ligoEdges,grid,route as oval,ligoStart,beside,tracks as ligoTracks,closeTo} from './ligo.js';
 import {basic,light,medium,pick} from './device.js';
 import {festive} from './season.js';
@@ -65,7 +65,7 @@ function build(group,cross=false){
    for(;along<len;along+=.86){
     const x=a+dx*along/len,z=b+dz*along/len,h=y(x,z),scale=.93+rand()*.1;
     for(let k=0;k<high;k++){
-     const tint=[0x332d28,0x494138,0x423930,0x52473a,0x635444][Math.floor(rand()*5)];
+     const tint=cross?(Math.floor((along+i)/1.7)+k)%2?0xc23a30:0xf0ebdf:[0x332d28,0x494138,0x423930,0x52473a,0x635444][Math.floor(rand()*5)];
      place(rubber,x+rand()*.045,h+.087+k*.228,z+rand()*.045,scale,1,scale,rand()*3,tint,rand()*.09-.045,rand()*.08-.04);
     }
    }
@@ -164,6 +164,21 @@ function build(group,cross=false){
   fork.sign(0,2.32,-.07,3.72,.72,'←   APLIS','#764213');
   fork.sign(0,1.58,-.07,3.72,.72,'DŽOKERS  ↑','#105a71');
  }
+ // As in the onboard video: blue barrels along the inside of the straight before the line, and here a board where the Joker leaves to the right.
+ else{
+  const p=circuit.p,from=p.indexOf(returns);let along=0;
+  for(let i=from;i<p.length+26;i++){
+   const k=i%(p.length-1),[x,z]=beside(p,k,circuit.w/2+2.3),[u,v]=p[(k+1)%(p.length-1)];along+=Math.hypot(u-p[k][0],v-p[k][1]);
+   if(along<5.4)continue;
+   along=0;const F=frame(x,z,0);F.box(0,1.12,0,.6,.9,.6,0x2447a8,round);for(const h of [.82,1.42])F.box(0,h,0,.63,.05,.63,0x18317a,round);
+  }
+  const [a,b]=walls.find(w=>!w.bank).line,at=[(a[0]+b[0])/2,(a[1]+b[1])/2],dx=at[0]-leaves[0],dz=at[1]-leaves[1],far=Math.hypot(dx,dz);
+  const F=frame(at[0]+dx/far*2.6,at[1]+dz/far*2.6,Math.atan2(dx,-dz));
+  for(const side of [-1,1])F.box(side*2,1.6,0,.12,4,.12,steel);
+  F.box(0,3.2,0,6.4,2.5,.14,dark);
+  F.sign(0,3.8,-.08,6.2,1.18,'←   APLIS','#764213');
+  F.sign(0,2.6,-.08,6.2,1.18,'DŽOKERS   →','#105a71');
+ }
  // Elevated marshal platforms and the white timing hut seen on the first bend.
  const posts=cross?[local(99,-78,1.5),local(58,-5,-1.5),local(97,31,1.3),local(22,99,-1.5),
   local(43,182,3),local(-12,77,-1.5),local(31,-54,0),local(-98,-43,-1.5)]:[
@@ -190,7 +205,7 @@ function build(group,cross=false){
 
  // Spectators behind taped boundaries, the pink parasol at the S and two pit tents.
  const shirts=[0xd5d1ba,0x27323a,0x475782,0x638445,0xb93321,0xc0ad40,0x607590];
- for(const [x,z,dir,count] of cross?[local(78,-160,-.36,38),local(-48,-142,heading+Math.PI,41),local(92,-23,-.09,36),local(-103,-82,Math.PI,24)]:[[2037,-1301,ligoStart.dir,23],[2128,-1399,1.52,18],[1981,-1450,1.01,12],[2141,-1320,2.1,14],[2070,-1330,1.63,10]]){
+ for(const [x,z,dir,count] of cross?[local(78,-160,-.36,38),local(-48,-142,1.34+Math.PI,41),local(92,-23,-.09,36),local(-103,-82,Math.PI,24)]:[[2037,-1301,ligoStart.dir,23],[2128,-1399,1.52,18],[1981,-1450,1.01,12],[2141,-1320,2.1,14],[2070,-1330,1.63,10]]){
   const F=frame(x,z,dir);
   for(let i=0;i<count;i++){
    const u=rand()*2.75,v=(i-count/2)*1.13+(rand()-.5)*.49;

@@ -373,7 +373,7 @@ test('A race with each other: one calls, others join, all start at once and the 
     await new Promise(r=>setTimeout(r,1250));
     a.send({t:'rf',no:call.no,s:1.1});let r=await c.get(is('rr'));
     assert.equal(r.end,false);const time=(r,p)=>r.in.find(q=>q[0]===p.id)[2];assert.equal(time(r,a),1.1);assert.equal(time(r,b),'on');
-    b.send({t:'rf',no:call.no,s:9999});r=await c.get(is('rr'));assert.ok(time(r,b)<2,'no time that has not passed yet');
+    b.send({t:'rf',no:call.no,s:9999,e:10});r=await c.get(is('rr'));assert.ok(time(r,b)>11&&time(r,b)<12,'no time that has not passed yet, and the seconds for the Joker on top');
     r=await c.get(is('rr'));assert.equal(r.end,true,'the last one is not waited for for ever');assert.equal(await going(),0);assert.equal(time(r,c),null);
     assert.equal(late.log.filter(m=>m.t==='rm'||m.t==='rr').length,0);
     // Alone there is no race, and a call goes on without the one who made it.

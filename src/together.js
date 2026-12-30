@@ -39,7 +39,7 @@ export function gridOf(route){
 /**
  * The race of one of them, in the shape of race() in rivals.js. `drivers` are the others, [{id,name,metres,time}], and change while it goes on:
  * `time` is undefined on the way, null for whoever has given up. The clock is the real one from `startAt` (milliseconds of `now()`),
- * so a pause does not stop it. `crowd` gives the cars of the network, as they are at the moment `picture()`. `tell` hears {metres}, at Līgo with `joker` once he has been round it, now and then and {time} once at the end, null without a finish.
+ * so a pause does not stop it. `crowd` gives the cars of the network, as they are at the moment `picture()`. `tell` hears {metres}, at Līgo with `joker` once he has been round it, now and then and {time,penalty} once at the end, null without a finish: the time without the seconds of the `penalty` for the Joker.
  * `bots()`: the crew of group-bots.js while this page drives it, else null.
  */
 export function groupRace({route,slot,drivers,startAt,tell,crowd=()=>[],bots=()=>null,now=()=>performance.now(),picture=now}){
@@ -64,7 +64,7 @@ export function groupRace({route,slot,drivers,startAt,tell,crowd=()=>[],bots=()=
    for(const d of drivers)if(d.bot&&d.time===undefined)Object.assign(d,team.metres(d.id));
   }
   const list=first();s.place=1+list.findIndex(d=>d.me);
-  if(s.state==='done'&&!over){over=true;tell({time:s.result.time})}
+  if(s.state==='done'&&!over){over=true;tell({time:s.result.time===null?null:s.result.time-(s.result.penalty||0),penalty:s.result.penalty||0})}
   else if(s.state==='run'&&now()-told>400){told=now();tell({metres:Math.max(0,Math.round(mine())),...s.joker?.done&&{joker:true}})}
   return hit;
  };
@@ -349,7 +349,7 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
   if(chosen.solid||id===iceRoute.id)$('meetClass').scrollIntoView?.({block:'center'});
   else if(id)buttons.get(chosen).scrollIntoView?.({block:'center'});
  }
- const say=()=>abroad(chosen)?'Šī trase ir ziemā. Aicinājumu redz visi, kas tagad brauc, un viņiem ir 30 sekundes, lai pieteiktos. Spēle pati pārslēgsies uz ziemu un pēc tam atpakaļ.':'Izvēlies trasi un aicini. Citiem ir 20 sekundes, lai pieteiktos. '+(chosen.joker?'Šeit auto saduras, un vienā no '+chosen.laps+' apļiem katram jāizbrauc Džokers.':chosen.solid?'Šeit auto saduras. Pēc finiša atgriezīsies Priekulē.':'Auto brauc cits citam cauri.');
+ const say=()=>abroad(chosen)?'Šī trase ir ziemā. Aicinājumu redz visi, kas tagad brauc, un viņiem ir 30 sekundes, lai pieteiktos. Spēle pati pārslēgsies uz ziemu un pēc tam atpakaļ.':'Izvēlies trasi un aicini. Citiem ir 20 sekundes, lai pieteiktos. '+(chosen.joker?'Šeit auto saduras, un vienā no '+chosen.laps+' apļiem katram jāizbrauc Džokers'+(chosen.joker.penalty?', citādi laikam pieskaita '+chosen.joker.penalty+' s.':'.'):chosen.solid?'Šeit auto saduras. Pēc finiša atgriezīsies Priekulē.':'Auto brauc cits citam cauri.');
  $('meetInvite').onclick=()=>{
   if(abroad(chosen))return callAll(iceClass);
   const m={t:'rn',r:chosen.id,...seats&&{fill:seats}};
@@ -396,7 +396,8 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
    const li=document.createElement('li'),name=document.createElement('span'),time=document.createElement('span');if(d.me)li.className='me';
    name.textContent=(i+1)+'. '+d.name+(d.bot?' · dators':'');time.textContent=d.time===undefined?'vēl trasē':d.time===null?'nefinišēja':clock(d.time);li.append(name,time);return li;
   }));
-  $('resultsFacts').replaceChildren();
+  const fine=run.race.result?.penalty;
+  $('resultsFacts').replaceChildren(...fine?[['dt','Sods par Džokeru'],['dd','+'+fine+' s']].map(([tag,text])=>{const el=document.createElement(tag);el.textContent=text;return el}):[]);
  }
  /** The players of this race who are still on the road, for the drivers of the computer: the own car has no `id`. */
  function onRoad(mine){
@@ -476,7 +477,7 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
     // The drivers of the computer stand behind the players. Their names follow at once from the page that drives them.
     const drivers=[...m.in.filter(p=>p[0]!==net.id).map(([id,name])=>({id,name,metres:0,time:undefined})),...(m.bots||[]).map((id,i)=>({id,name:'Dators',bot:true,slot:m.in.length+i,metres:0,time:undefined}))],no=m.no,startAt=net.when(m.n)??now()+m.left,mine=run={no,route,drivers,over:false,who,startAt,euro:0,drive:m.drive};
     if(who){mine.euro=-bet(-m.e)||0;held.set(no,{euro:mine.euro,startAt})}
-    mine.race=groupRace({route,slot,drivers,startAt,bots:()=>team?.no===no?team.crew:null,crowd:()=>net.others(),picture:()=>net.pictured??performance.now(),tell:o=>net.race('time' in o?o.time===null?{t:'rq',no}:{t:'rf',no,s:o.time}:{t:'rm',no,m:o.metres,...o.joker&&{j:1}})});
+    mine.race=groupRace({route,slot,drivers,startAt,bots:()=>team?.no===no?team.crew:null,crowd:()=>net.others(),picture:()=>net.pictured??performance.now(),tell:o=>net.race('time' in o?o.time===null?{t:'rq',no}:{t:'rf',no,s:o.time,...o.penalty&&{e:o.penalty}}:{t:'rm',no,m:o.metres,...o.joker&&{j:1}})});
     // `stop`: takes him out of the race on the screen. `left`: he has given up himself.
     mine.stop=start({race:mine.race,route,quiet:!!who,stake:mine.euro,left(){if(!mine.over){mine.over=true;dismiss();net.bots?.([]);net.race({t:'rq',no});if(run===mine)run=null}},
      over(){mine.over=true;if(mine.race.result?.time)finished(route,mine.race.result.time);results();panel('results');paint()}});
