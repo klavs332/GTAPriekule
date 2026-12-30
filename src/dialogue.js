@@ -13,8 +13,8 @@ export const bosses={
   win:['Nu bļāviens, mani apdzina iesācējs. Labi, plača vārti pie Kvantas ir vaļā.','Pie Kvantas atradīsi auto ar vairāk zirgiem. Šim trešais pārnesums jālūdz, nevis jāliek.'],
   lose:['Vecais Twingo vēl var! Brauc vien savus ķieģeļus tālāk.','Es pa ceļam vēl avīzi izlasīju.']},
  velta:{
-  intro:['Man pēc desmit minūtēm frizieris, tāpēc ātri.','Volvo ir drošākais auto pasaulē. Drošības jostu tev vajadzēs.'],
-  win:['Ņem Volvo. Sēdekļu sildītājs tikai neizslēdzas, tā arī brauc.','Frizieri nokavēju un auto pazaudēju. Laba diena.'],
+  intro:['Man pēc desmit minūtēm frizieris, tāpēc ātri.','Rozā ir ātrākā krāsa. Drošības jostu tev vajadzēs.'],
+  win:['Ņem manu Volvo, Civic paliek man. Sēdekļu sildītājs tikai neizslēdzas, tā arī brauc.','Frizieri nokavēju un Volvo pazaudēju. Laba diena.'],
   lose:['Čau, es uz frizieri! Vēl pat paspēju pēc piparkūkām.','Tu brauc kā mans vīrs. Viņš iet kājām.']},
  barons:{
   intro:['Tomass: Pieci litri, astoņi cilindri. Tavs dīzelis man ir kabatas lampiņa.','Tomass: Visi pārējie sarakstā strādā pie manis. Viņi tikai to nezināja.'],

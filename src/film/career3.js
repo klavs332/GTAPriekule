@@ -44,7 +44,7 @@ export const skatas=staged({
  async props(stage){
   const S=await screen(960,480,(g,W,H,frame,mode,n,k)=>{
    if(mode==='window'){frame(n);return}
-   // The yard as the camera of the Volvo saw it, and the ring.
+   // The yard as the camera of the Civic saw it, and the ring.
    g.fillStyle='#69777d';g.fillRect(0,0,W,H);
    if(S.yard)g.drawImage(S.yard,0,0,W,H);
    g.fillStyle='#fff';g.font='bold 24px "Courier New",monospace';g.fillText('02.06.2026  18:43:5'+Math.min(9,Math.floor(k*3)+3)+'  KAMERA 1',30,44)});
