@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.646',date:'30.12.2026.',title:'Pretinieki paredz bremzēšanu un nemetas katrā līkumā un vēl 1 jaunums',changes:[
+  ['Pretinieki paredz bremzēšanu un nemetas katrā līkumā',
+   'Pretinieki redz, ka priekšējais bremzē, zina, pirms kura līkuma tas bremzēs, un noņem ātrumu laikus',
+   'Pretinieki vairs nemetas iekšpusē gandrīz katrā līkumā. Ja uzbrukums beigtos ar triecienu, viņi paliek aizmugurē un uzbrūk izejā'],
+  ['Pretinieki bez Volvo',
+   'Datora pretinieki sacīkstēs vairs nebrauc ar Volvo XC60',
+   'Ar savu Volvo joprojām vari startēt']
+ ]},
  {version:'0.645',date:'30.12.2026.',title:'Audi 80 un E.Z pārzīmēti pēc īsta B4',changes:[
   ['Audi 80 izskatās kā īstais B4',
    'Motora pārsegam ir divas asas šķautnes no restes līdz stiklam, un deguns ir stūraināks',
