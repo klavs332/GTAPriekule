@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.625',date:'30.12.2026.',title:'Krāsotavā pie diskiem redzams viss auto',changes:[
+  ['Krāsotavā pie diskiem redzi visu auto',
+   'Cilnē “Diski” kamera vairs nepietuvojas ritenim, bet rāda visu auto no sāniem',
+   'Ar peli, pirkstu vai pults labo sviru auto vari apskatīt no visām pusēm']
+ ]},
  {version:'0.624',date:'30.12.2026.',title:'Aizmugures piedziņa uz ledus paātrinās mazliet stiprāk',changes:[
   ['Aizmugures piedziņa uz ledus paātrinās mazliet stiprāk',
    'Auto ar aizmugures piedziņu uz ledus paātrinās mazliet labāk, no vietas un ārā no līkuma. Slīde paliek tikpat plata']
