@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.620',date:'30.12.2026.',title:'Mazāk CPU darba koku un pilsētas objektu atlasē un Three.js buferu pārbaudē',changes:[
+  ['Braukšana pilsētā',
+   'Spēle ātrāk atlasa kokus un ielu objektus un mazāk laika tērē to sagatavošanai zīmēšanai. Redzamības attālums un detaļas paliek tādas pašas']
+ ]},
  {version:'0.619',date:'30.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
