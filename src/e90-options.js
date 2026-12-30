@@ -19,7 +19,7 @@ function key(c,x,y,w,h,t='',size=5,r=1.4){
 }
 
 /** The screen stands in a recess right above the silver trim, under a low arch that flows into the dashboard on both sides.
- * The opening in the dashboard itself is cut in tools/e91pfl.mjs. */
+ * The opening in the dashboard itself is cut in tools/e90_cabin.mjs. */
 export function fullScreen({add,box},m,display){
  const LOW=.887,HALF=.165,WIDE=.275,LEFT=-.208,HIGH=.060; // on the left the rev counter is close
  const rise=x=>Math.max(0,1-Math.abs(x/(x<0?LEFT:WIDE))**2.4)**1.6;
@@ -131,8 +131,8 @@ function wheelKeys(turn,m,look){
  keys.finish();
 }
 
-/** The six-speed lever: a leather gaiter in its own opening and a slim silver knob with the gates on top. */
-function lever({add,box},m,open){
+/** The lever: a leather gaiter in its own opening and a slim silver knob with the six gates on top, or the leather grip of the automatic gearbox. */
+function lever({add,box},m,open,automatic){
  // The gaiter rises from the edge of the opening and gathers in folds under the knob.
  const n=72,rows=[],edge=open.getSpacedPoints(n).slice(0,n),neck=[.001,.592,-.176];
  const steps=[[0,.5342],[.05,.5330],[.16,.5345],[.32,.5385],[.48,.5450],[.62,.5540],[.75,.5655],[.87,.5790],[.96,.5890],[1,.5935]];
@@ -151,6 +151,18 @@ function lever({add,box},m,open){
   const g=new T.BufferGeometry(),ix=[];for(let j=1;j<list.length;j++)for(let i=0;i<k;i++){const a=(j-1)*k+i,b=(j-1)*k+(i+1)%k;ix.push(a,b+k,b,a,a+k,b+k)}
   g.setAttribute('position',new T.Float32BufferAttribute(list.flat(2),3));g.setIndex(ix);g.computeVertexNormals();add(g,mat,p(0,0),rot);
  };
+ if(automatic){
+  // The grip leans towards the driver at its head, has a silver front with the button in it and stands in a silver collar.
+  skin([oval(-.0540,.0150,.0150),oval(-.0480,.0176,.0176),oval(-.0400,.0172,.0174),oval(-.0385,.0140,.0142)],m.satin);
+  skin([[-.0530,.0125,.0128],[-.0440,.0135,.0140],[-.0250,.0142,.0158],[-.0050,.0156,.0186],[.0130,.0178,.0220],[.0290,.0196,.0248],[.0410,.0200,.0255],[.0490,.0188,.0240],[.0545,.0156,.0202],[.0575,.0104,.0138],[.0586,.0010,.0012]].map(([y,a,b])=>oval(y,a,b,.0010+.05*Math.max(0,y))),m.leather);
+  box(m.satin,p(0,.0565,.0035),[.0150,.0050,.0290],.0022,[rot[0]+.06,0,0]);box(m.black,p(-.0185,.0330,.0010),[.0040,.0120,.0150],.0016,rot);
+  // The positions are printed beside it, on the side of the driver.
+  const places=glowing(paintedLabel(96,480,c=>{
+   c.fillStyle='#0b0c0e';c.fillRect(0,0,96,480);['P','R','N','D'].forEach((t,i)=>text(c,t,48,56+i*92,62,white,90,''));text(c,'M/S',48,430,40,white,90,'');
+  }));
+  add(new T.PlaneGeometry(.0130,.0650).rotateX(-pi/2),places,[-.0755,.5357,-.176]);box(m.black,[-.0755,.5345,-.176],[.0150,.0020,.0670],.0006);
+  return;
+ }
  const profile=[[-.0530,.0128,.0128],[-.0520,.0140,.0140],[-.0440,.0138,.0140],[-.0300,.0131,.0136],[-.0140,.0132,.0138],[.0020,.0146,.0152],[.0160,.0172,.0176],[.0290,.0204,.0204],[.0400,.0230,.0228],[.0480,.0241,.0238],[.0540,.0240,.0237],[.0580,.0228,.0225],[.0598,.0208,.0206],[.0596,.0196,.0194]];
  skin(profile.map(q=>oval(...q)),m.knob);
  skin([oval(-.0600,.0165,.0165),oval(-.0550,.0174,.0174),oval(-.0480,.0168,.0168),oval(-.0465,.0140,.0142)],m.black);
@@ -163,13 +175,14 @@ function lever({add,box},m,open){
 }
 
 /** Everything that stands on the silver trim, the console and the wheel. */
-export function fullOptions(dash,turn,m,look){
+/** `saloon`: with a shelf behind the rear seats in place of a load bay. `automatic`: the lever of that gearbox. */
+export function fullOptions(dash,turn,m,look,{saloon,automatic}={}){
  const {add,rod,box}=dash;m={...m,throat:look.material(0x050506,{rough:.9}),
   // Matt, so it does not mirror the dark footwell.
   knob:look.material(0xa4a8ab,{rough:.52,metal:.22})};
  // A dark joint between the trim and the upper half.
  tube(dash,m.black,[[-.700,.4470],[-.610,.4430],[-.506,.4400],[-.326,.4350],[-.177,.4335],[0,.4330],[.181,.4345],[.331,.4370],[.510,.4420],[.610,.4460],[.704,.4505]].map(([x,z])=>[x,.8640,-z]),.0042,6,44);
- // The openings and their lean are those of the trim itself, see the holes in its panel in data/cars/e91pfl.bin.
+ // The openings and their lean are those of the trim itself, see the holes in its panel in data/cars/e90.bin.
  const {p,rot}=insert(dash,m,[0,.8355,-.4090],0,.330,[[-.080,.103],[.080,.103]],[-.1455,.1455],[[0,.046]]);
  insert(dash,m,[-.6255,.8355,-.4207],-.045,.1335,[[.0085,.098]],[-.0525]);insert(dash,m,[.6310,.8355,-.4227],.045,.1335,[[-.0085,.098]],[.0525]);
  const middle=glowing(paintedLabel(176,186,c=>{
@@ -202,7 +215,7 @@ export function fullOptions(dash,turn,m,look){
  box(m.black,[0,.5350,-.298],[.128,.002,.066],.0008);
  const lid=new T.Shape([[-.0605,.2685],[.0605,.2685],[.0605,.3275],[-.0605,.3275]].map(p=>new T.Vector2(...p)));
  add(new T.ExtrudeGeometry(lid,{depth:.002,bevelEnabled:false}).rotateX(-pi/2),m.edge,[0,.5345,0]);
- lever(dash,m,gate(T.Shape));
+ lever(dash,m,gate(T.Shape),automatic);
 
  // iDrive controller behind the lever.
  const c0=[.042,.5345,.055];
@@ -224,6 +237,11 @@ export function fullOptions(dash,turn,m,look){
  const bay=[[.19,.745],[.64,.752],[.72,.750],[.76,.741],[.80,.7235],[.84,.7210],[.88,.7225],[.92,.729],[.945,.735],[.965,.741],[.978,.750],[.982,.763],[.975,.800]];
  // The daylight of cabin-finish.js is worked out up to z 1.18. Behind that everything counts as lit, so it is darker by itself.
  const far=look.material(0x0f1011,{rough:.8}),wall=(s,list)=>bay.map(([y,x])=>list.map(([z,narrow])=>[s*(x-narrow),y,z]));
+ if(saloon){
+  for(const s of [-1,1])skirt(wall(s,[[.985,0],[1.175,.001]]),m.leather);
+  for(const s of [-1,1])skirt(wall(s,[[1.175,.001],[1.45,.05],[1.80,.12]]),far);
+  box(m.black,[0,.52,-.985],[1.62,.68,.01]);box(far,[0,.925,1.535],[1.44,.012,.53],.004);box(far,[0,.56,1.80],[1.42,.75,.01]);return;
+ }
  for(const s of [-1,1])for(const [list,mat] of [[[[.985,0],[1.165,.001]],m.leather],[[[1.165,.001],[1.45,.004],[1.80,.020],[2.13,.050]],far]])skirt(wall(s,list),mat);
  box(m.black,[0,.52,-.985],[1.62,.68,.01]);box(far,[0,.575,2.12],[1.42,.77,.01]);box(far,[0,.60,1.68],[1.44,.01,.90]);
 }
@@ -250,8 +268,8 @@ function face({top,step,small,unit,red},foot){
   if(foot.pump){c.fillStyle=white;c.fillRect(-11,44,15,23);c.fillStyle='#1f2227';c.fillRect(-8,48,9,7);c.strokeStyle=white;c.lineWidth=2.5;c.beginPath();c.moveTo(4,56);c.lineTo(9,56);c.lineTo(9,65);c.lineTo(13,65);c.lineTo(13,51);c.lineTo(8,45);c.stroke()}
  }));
 }
-/** Same shape as cluster() in e90-cabin.js. `torque` of the engine gives the consumption. */
-export function fullDials(parent,m,spec,{at,lean,torque}){
+/** Same shape as cluster() in e90-cabin.js. `torque` of the engine gives the consumption, `model` stands under the clock. */
+export function fullDials(parent,m,spec,{at,lean,torque,model='330d',automatic}){
  const base=assembly(parent),{group,add}=base,needle=glowing(plain(0xf4f1ea)),faces=[],R=.0655,X=.0905;
  group.position.set(...at);group.rotation.x=-lean;group.name='E90 dials';
  const hand=(x,y,long,wide,hub)=>{
@@ -275,11 +293,11 @@ export function fullDials(parent,m,spec,{at,lean,torque}){
   fuel.rotation.z=low(T.MathUtils.clamp(car.fuelFraction??1,0,1));
   const e=car.engine,v=Math.abs(car.speed)*3.6,litres=e?.7+Math.max(0,e.load||0)*curve(torque,e.rpm)*e.rpm/9549.3*LITRES:0;
   thirst+=(T.MathUtils.clamp(v<4?0:litres/v*100,0,20)-thirst)*.12;drinks.rotation.z=low(thirst/20);
-  const n=currentGear(car),gear=n===0?'N':n<0?'R':String(n),trip=car.km.toFixed(1).replace('.',','),time=String(Math.floor(hour)%24).padStart(2,'0')+':'+String(Math.floor(hour%1*60)).padStart(2,'0');
+  const n=currentGear(car),gear=n<0?'R':automatic?n?'D'+n:'P':n?String(n):'N',trip=car.km.toFixed(1).replace('.',','),time=String(Math.floor(hour)%24).padStart(2,'0')+':'+String(Math.floor(hour%1*60)).padStart(2,'0');
   const now=[trip,gear,car.abs,Math.round(v),time].join();if(!lcd.map||now===last)return;last=now;
   const c=lcd.map.image.getContext('2d'),glow='#ffd9c4';c.fillStyle='#0b0c0e';c.fillRect(0,0,160,336);
   for(const [y,h] of [[8,104],[124,204]]){const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#a81a12');g.addColorStop(1,'#7c0f0b');c.fillStyle=g;c.beginPath();c.roundRect(4,y,152,h,7);c.fill()}
-  text(c,time,80,40,42,glow,140,'');text(c,car.abs?'ABS':'330d',80,84,30,glow,140,'');
+  text(c,time,80,40,42,glow,140,'');text(c,car.abs?'ABS':model,80,84,30,glow,140,'');
   text(c,gear,80,166,62,glow);text(c,Math.round(v)+' km/h',80,232,38,glow,144,'');c.fillStyle=glow;c.fillRect(16,262,128,2);text(c,trip+' km',80,294,34,glow,144,'');
   lcd.map.needsUpdate=true;
  }};

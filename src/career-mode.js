@@ -205,7 +205,7 @@ export function careerMode(host){
  /** Everything slow about a start is done while its card is being read, so that the lights do not stutter. */
  let gridCars=[],entering=null;
  function getReady(e){
-  const drift=e.type==='drifts',list=drift?[]:starters(e).map(({kind,color,plate,livery})=>({kind,color,plate,livery}));
+  const drift=e.type==='drifts',list=drift?[]:starters(e).map(({kind,color,plate,livery,kit})=>({kind,color,plate,livery,kit}));
   if(e.night&&!(drift&&!route(e).town))list.push(units[0],units[1]);
   if(!drift&&!route(e).free&&ghost.on&&own()&&ghost.has(trace(e),car.kind,winter,route(e).length))list.push({kind:car.kind,ghost:true});
   gridCars=list;

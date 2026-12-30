@@ -250,7 +250,7 @@ test('Two closed prizes: one holds money, the other a part that fits, and only o
 });
 test('Every boss has two races, E.Z, Gatis and Klāvs three: Eduards drifts in his BMW, Velta, Ēriks and E.Z drive laps, Anda is followed, Tomass, Gatis and Klāvs have sprints, the others run a drag, and they are won one after another without leaving',()=>{
  for(const e of ladder){
-  const [a,b]=rounds(e);assert.equal(a,e);assert.equal(b.type,{velta:'aplis',anda:'lideris',dubults:'sprints',eriks:'aplis',ligo:'aplis',gatis:'sprints',klavs:'sprints'}[e.id]||(rivals(e.id).every(r=>['e91','bmw'].includes(r.kind))?'drifts':'drags'),e.id);
+  const [a,b]=rounds(e);assert.equal(a,e);assert.equal(b.type,{velta:'aplis',anda:'lideris',dubults:'sprints',eriks:'aplis',ligo:'aplis',gatis:'sprints',klavs:'sprints'}[e.id]||(rivals(e.id).every(r=>['e91d','bmw'].includes(r.kind))?'drifts':'drags'),e.id);
   assert.deepEqual(rivals(b.id).filter(r=>r.tune).map(r=>r.id),rivals(e.id).map(r=>r.id));
  }
  let text=null;const c=career({save:s=>text=s});prove(c);assert.ok(c.open('arvids2')&&!c.open('velta2'));assert.equal(c.round(ladder[0]).id,'arvids');
@@ -303,7 +303,9 @@ test('The bosses have the parts of the workshops whatever the player drives, Kl�
   for(const against of ['golf3','s4','e39'])assert.equal(Math.round(peak(rivalSpec(id,against)).ps),ps(id),id+' is the same against '+against);
   assert.ok(id==='gatis'?ps(id)>best(kind)*1.1:id==='klavs'?ps(id)===Math.round(best(kind)):ps(id)<best(kind),id+' '+ps(id)+' of '+best(kind).toFixed(0));
  }
- assert.ok(ps('arvids')<ps('velta')&&ps('velta')<ps('eduards')&&ps('eduards')<ps('anda')&&ps('anda')<ps('eriks')&&ps('eriks')<ps('tomass')&&ps('tomass')<ps('gatis')&&ps('gatis')<ps('klavs')&&ps('klavs')<ps('barons')&&ps('barons')*1.4<ps('ralfs')&&ps('ralfs')<ps('skaidrite')&&ps('skaidrite')<ps('komandieris'),who.map(ps).join());
+ assert.ok(ps('arvids')<ps('velta')&&ps('velta')<ps('eduards')&&ps('eduards')<ps('tomass')&&ps('anda')<ps('tomass')&&ps('tomass')<ps('eriks')&&ps('eriks')<ps('gatis')&&ps('gatis')<ps('klavs')&&ps('klavs')<ps('barons')&&ps('barons')*1.4<ps('ralfs')&&ps('ralfs')<ps('skaidrite')&&ps('skaidrite')<ps('komandieris'),who.map(ps).join());
+ // Eduards has more horsepower than Anda, but his estate is full of potatoes: she has more of them for every tonne.
+ const lively=id=>ps(id)/rivalSpec(id).mass.kg;assert.ok(lively('velta')<lively('eduards')&&lively('eduards')<lively('anda')&&lively('eriks')>lively('anda'),['velta','eduards','anda','eriks'].map(lively).join());
  assert.equal(brings('vilnis'),null);
 });
 test('Every boss has a livery of his own on the road, only E.Z comes in the colours his car has already',()=>{

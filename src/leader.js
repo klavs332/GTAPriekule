@@ -113,7 +113,7 @@ export function foresee(c){
  * has won, or null. `first` says who leads first, without it the lot does. `entries`: the opponent, from lineup() in rivals.js. */
 export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',seed=Math.random()*1e9|0,level,first,entries=lineup(id,player?.spec||specs[against],{snow})}){
  const place=arenas[id],[b]=entries,random=dice(seed),starts=first?first==='me':random()<.5,[mine,his]=starts?place.grid().reverse():place.grid(),him=driverOf(b,against,snow,level,false,0),car=body(b.kind,rivalSpec(b,against,snow,level),his);
- const c={id:b.id,name:b.name,kind:b.kind,color:b.color,plate:b.plate,livery:b.livery,tune:b.tune,car},{full:chase,wait}=levelOf(level),ease=Math.min(1,wait/levelOf('normali').wait),make=strengthen(car.spec),share=snow?HELP.snow:HELP.share;let push=0,move=null,turn=null,aside=0,was=0,slows=0,had=0,eases=0,pressed=false,line=null,lane=0,dodge=0,look=0,shy=0,calm=0,lostFor=0,past=null,itch=0,owns=null,offs=0,idle=0,stay=0,jam=0;
+ const c={id:b.id,name:b.name,kind:b.kind,color:b.color,plate:b.plate,livery:b.livery,kit:b.kit,tune:b.tune,car},{full:chase,wait}=levelOf(level),ease=Math.min(1,wait/levelOf('normali').wait),make=strengthen(car.spec),share=snow?HELP.snow:HELP.share;let push=0,move=null,turn=null,aside=0,was=0,slows=0,had=0,eases=0,pressed=false,line=null,lane=0,dodge=0,look=0,shy=0,calm=0,lostFor=0,past=null,itch=0,owns=null,offs=0,idle=0,stay=0,jam=0;
  // `front` leads.
  const me={me:true,name:'Tu'},he={me:false,name:b.name},owner=starts?me:he,other=starts?he:me;let run=1,points=0,most=0,total=0,pause=0,held=0;
  let front=owner,way=trail(starts?mine:his),plan=null,pilot=null,ahead=0,passing=0,rest=starts?4:2,gap=HEADSTART,moved=false,from=mine;
@@ -165,7 +165,7 @@ export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',s
    else if(s.time>=DUEL.time){if(run===2)finish(owner,'left');else if(points<=0)finish(other,'burnt');else{s.state='break';pause=DUEL.rest;most=points}}
    return hit;
   },
-  others:()=>[{id:'rival-'+c.id,name:c.name,kind:c.kind,color:c.color,plate:c.plate,livery:c.livery,x:car.x,z:car.z,dir:car.dir,speed:car.speed,steer:car.steer,slip:car.slip,braking:car.braking,hand:car.locked,spin:car.spin,gas:car.gas,engine:car.engine,spec:car.spec,tune:c.tune,real:car}]
+  others:()=>[{id:'rival-'+c.id,name:c.name,kind:c.kind,color:c.color,plate:c.plate,livery:c.livery,kit:c.kit,x:car.x,z:car.z,dir:car.dir,speed:car.speed,steer:car.steer,slip:car.slip,braking:car.braking,hand:car.locked,spin:car.spin,gas:car.gas,engine:car.engine,spec:car.spec,tune:c.tune,real:car}]
  };
  /** The countdown: along the middle of the street, HEADSTART apart, however the road or the ground is. */
  function roll(dt,player){

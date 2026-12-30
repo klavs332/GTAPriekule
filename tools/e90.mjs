@@ -1,6 +1,6 @@
 // DEMON_SCARY1235 (szymonpasterczyk), BMW 3 Series (E90) 2004-2012 (CC BY 4.0).
 // https://sketchfab.com/3d-models/bmw-3-series-e90-2004-2012-e14e0b434bfc4fa5ae28c10fe9379fb4
-//   node tools/car_model.mjs .work/e90/e90.glb e90 && node tools/car_ao.mjs e90
+//   node tools/car_model.mjs .work/e90/e90.glb e90 && node tools/car_ao.mjs e90 && node tools/e90_cabin.mjs && node tools/e91pfl.mjs
 // The file has one mesh per colour. Here every loose piece gets its place and its material in the
 // game. The nose points to -X, the wheel is on the right: the cabin and the wipers are mirrored.
 import * as T from 'three';

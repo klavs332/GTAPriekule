@@ -189,7 +189,7 @@ export function*buildE91({remote,phone,low,color,number,tucked,emblem,medal,whee
  const wheels=[];for(const side of [-1,1])for(const z of spec.axles)wheels.push(yield*wheelAt(group,side,z,spec,mats));
  hangCalipers(chassis,mats,wheels,spec);yield;
  yield*details(chassis,cabin,mats,number,medal,low,pfl);
- const dash=remote?null:pfl?e90Cabin(chassis,{inside:role=>part('dash',role),paint:mats.paint,spec,emblem,medal,full:{torque:specs.e91d.engine.torque}}):yield*e91Dash(chassis,spec,{paint:mats.paint});
+ const dash=remote?null:pfl?e90Cabin(chassis,{inside:role=>part('dash',role),paint:mats.paint,spec,emblem,medal,full:{torque:specs.e91d.engine.torque,model:'330d'}}):yield*e91Dash(chassis,spec,{paint:mats.paint});
  yield;
  yield*contactShadow(group,[-2.137,2.39],.87,model);
  yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.45,paint:mats.paint.color,street};

@@ -51,10 +51,10 @@ const S4='s4' in specs; // until the Audi is in the game Gatis gives his Golf
 const calendar=[
  {id:'arvids',boss:true,place:10,name:'Mārtiņš',whom:'Mārtiņu',car:'VW Golf 3',likes:'Drags',need:{races:2},type:'sprints',level:'Iesācējam',talk:'arvids',prize:400,again:160},
  {id:'velta',boss:true,place:9,name:'Velta',whom:'Veltu',car:'Volvo XC60 D4',wins:'xc60',likes:'Apļi',need:{races:3},type:'sprints',level:'Viegls',talk:'velta',prize:500,again:180},
- {id:'eduards',boss:true,place:8,name:'Eduards',whom:'Eduardu',car:'BMW E91',likes:'Radari',need:{races:3},type:'radars',level:'Vidējs',talk:'eduards',prize:600,again:220},
+ {id:'eduards',boss:true,place:8,name:'Eduards',whom:'Eduardu',car:'BMW E91 330d',likes:'Radari',need:{races:3},type:'radars',level:'Vidējs',talk:'eduards',prize:600,again:220},
  {id:'anda',boss:true,name:'Anda',whom:'Andu',place:7,wins:'audi80',tuned:given('anda'),likes:'Duelis',need:{races:3},type:'sprints',car:'Audi 80 quattro',level:'Vidējs',talk:'anda',prize:800,again:280},
  {id:'dubults',boss:true,place:6,name:'Tomass',whom:'Tomasu',wins:'e46t',tuned:given('tomass'),likes:'Radari',need:{races:3},type:'radars',car:'BMW E46 Touring',level:'Vidējs',talk:'dubults',prize:1000,again:350},
- {id:'eriks',boss:true,place:5,name:'Ēriks',whom:'Ēriku',likes:'Apļi',need:{races:3},type:'aplis',car:'BMW E91',level:'Vidējs',talk:'eriks',prize:1200,again:400},
+ {id:'eriks',boss:true,place:5,name:'Ēriks',whom:'Ēriku',likes:'Apļi',need:{races:3},type:'aplis',car:'BMW E91 330d',level:'Vidējs',talk:'eriks',prize:1200,again:400},
  {id:'ligo',boss:true,place:4,name:'E.Z',whom:'E.Z',likes:'Grants',need:{races:3},type:'aplis',car:'Audi 80 quattro 2.2 turbo',level:'Grūts',talk:'ligo',prize:2400,again:500},
  {id:'gatis',boss:true,place:3,name:'Gatis',whom:'Gati',wins:S4?'s4':'golf',tuned:{turbo:true,sprauslas:true,ecu:15},likes:'Sprints',need:{races:4},type:'sprints',car:'Golf 4 1.9 TDI',level:'Ļoti grūts',talk:'gatis',prize:1500,again:500},
  {id:'klavs',boss:true,place:2,name:'Klāvs',whom:'Klāvu',likes:'Sprints un Apļi',need:{races:4},type:'drifts',car:'BMW E46',level:'Ļoti grūts',talk:'klavs',prize:4000,again:900},
