@@ -53,7 +53,7 @@ import {actions,keyBinds} from './key-binds.js';
 import {typed} from './cheat.js';
 import {keySetup} from './key-setup.js';
 import {inMenus,padActions,padFree,padShare} from './pad-binds.js';
-import {DOING,nearby,network,newRoom,roomCode} from './net.js';
+import {DOING,driven,nearby,network,newRoom,roomCode} from './net.js';
 import {roomList} from './room-list.js';
 import {meeting} from './together.js';
 import {RUST_STEPS} from './rust.js';
@@ -256,6 +256,8 @@ async function run(){
  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
  // How the player's car is painted and how rusty it is, first from the save.
  let looks=kind=>lookIn(read('karjera'),kind),sound=null;
+ /** What he will see on the road at once, unless he drives alone or goes to a room. */
+ const others=async()=>read('viens')==='ja'||roomCode(new URLSearchParams(location.search).get('istaba'))?[]:driven(winter);
  /** The town, and with the start page still open its shaders too. */
  async function build(){
   // On the start page one part of the work waits until the player rests, behind the loading screen it only lets that be drawn.
@@ -267,7 +269,7 @@ async function run(){
   if(!front?.open)return;
   let at=null;try{at=JSON.parse(read('resume'))}catch{}
   at=Array.isArray(at)&&at.every(Number.isFinite)&&at.length===3?{x:at[0],z:at[1]}:places[0];
-  await world.shadersAhead(at,(part,wait)=>front.open?front.pace(.3+.7*part,wait):progress(.68,wait),()=>!front.open);
+  await world.shadersAhead(at,(part,wait)=>front.open?front.pace(.3+.7*part,wait):progress(.68,wait),()=>!front.open,others);
  }
  // While the start page is open the light work is done, see ahead.js. A computer then goes on with the town and its shaders:
  // those take the graphics card half a minute. A phone would stop answering, so there the town waits for the click.
@@ -1623,7 +1625,7 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
    // Without its scene the story is told in words, so the town does not wait long for one.
    for(const name of reels)await within(film.prepare(name),30000);
  }
- const took=await world.warm();
+ const took=await world.warm(act<TOLD||reel?undefined:others);
  const home=()=>{straight();location.hash='';location.reload()};
  // The click on the start page counts as the tap that lets a page play sounds.
  if(front)wakeSound();

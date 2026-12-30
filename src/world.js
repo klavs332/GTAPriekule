@@ -958,10 +958,32 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   * Any other browser builds them beside the game, but the card still stops for each, and the first car of another kind has a dozen. So a computer
   * makes them after the town while the start page is open, one car after the other. Whatever is left then comes in errands().
   */
- let meeting=null;
+ let meeting=null,greeted=false; // greeted: the cars of the others are done
+ const AROUND=10000,CLICKED=6000; // ms for them on the start page and on the loading screen
  async function learn(group,fresh,enough,pause){
   while(!enough()&&!fresh.every(p=>p.isReady()))await pause(true);
   if(!enough()){for(const p of fresh)p.getUniforms();for(const _ of meet(group,false)){await pause();if(enough())break}}
+ }
+ /**
+  * The very cars that drive in the town now. All of them are built in his first seconds, wherever they are, so without this the card stopped for
+  * each of their shaders right after the start. All are handed over first, as it makes several beside each other. `most` ms, the rest comes while he drives.
+  */
+ async function around(others,most,enough,step){
+  const until=performance.now()+most,over=()=>enough()||performance.now()>until,{programs}=renderer.info,made=[];
+  let list=null; // he who has clicked waits neither for the answer of the server nor for the models
+  (async()=>{const all=await others();await Promise.allSettled(all.map(o=>loadCar(o.kind)));list=all})().catch(()=>{list=[]});
+  while(!list&&!over())await step(true);
+  if(!list)return;
+  try{
+   for(const o of list){
+    if(over())break;if(!available(o.kind))continue;
+    const work=gradual(stranger(o));while(!work.work(over()?Infinity:8))await step();
+    const auto=work.made,old=new Set(programs);prepare.compile(auto.group);prepare.keep();made.push({auto,fresh:programs.filter(p=>!old.has(p))});await step();
+   }
+   for(const {auto,fresh} of made)await learn(auto.group,fresh,over,step);
+   greeted=!over();
+  }catch(e){console.warn(e)} // nobody's car may keep him from the start
+  finally{for(const {auto} of made)auto.dispose()}
  }
  async function strangers(enough,step){
   const list=outfits.filter(({kind})=>!navigator.connection?.saveData||available(kind)),{programs}=renderer.info;
@@ -982,7 +1004,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   * While the start page is open: hands the shaders of the town to the graphics card, a part at a time, and waits for them. On a
   * computer that is most of the whole loading, and the card does it by itself. `at` is where he will begin. `step` as for makeWorld, 0..1; true from `enough()` ends it.
   */
- async function shadersAhead(at,step,enough){
+ async function shadersAhead(at,step,enough,others=()=>[]){
   land.grass(quality.value);
   // What warm() makes for the place where he will stand has shaders of its own.
   track.build();track(2100,-1300);await step(.02);
@@ -1007,6 +1029,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(bytes)await step(.95);
    if(enough())return;
   }
+  if(!blind)await around(others,AROUND,enough,wait=>step(.96,wait));
+  if(enough())return;
   // Nobody waits for these, and the page says that all is ready.
   if(!blind&&!touch&&!xbox&&!enough())meeting=(async()=>{
    // The lamps of the hangar differ from those of the town, so his first look into it took over forty new shaders at once.
@@ -1025,9 +1049,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   yield* upload([...all]);
  }
  /** Gets everything ready for the first drive. Tells how long its parts took, in milliseconds: the wait for the shaders and the first drawing with each. */
- async function warm(){
+ async function warm(others){
   const took={began:performance.now(),shaders:0,first:0,ready:0,all:0};
-  await meeting;
+  await meeting;const asked=!greeted&&!blind&&!touch&&!xbox&&!basicView&&others?.();
   land.grass(quality.value);
   scene.updateMatrixWorld(true);
   // The things beside the Līgo track, whole and near enough to make all their lists: otherwise the first visit freezes the picture.
@@ -1066,6 +1090,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   took.first=performance.now()-drawing;prepare.keep();for(const auto of cars)auto.dispose();cars.length=0;
   // The first look at a wood or a workshop would otherwise wait for its pictures.
   if(!light)for(const bytes of townPictures())if(bytes)await step(.98);
+  if(asked)await around(()=>asked,CLICKED,()=>false,wait=>step(.98,wait));
   await sitInside();unveiled=true;pages?.begin(car.x,car.z);
   // From here on somebody is driving: a jump to the start of a race must not stop the picture.
   land.gently(gentle=true);return took;

@@ -748,7 +748,9 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,f
       if(req.method!=='GET'){res.writeHead(405).end();return}
       const open=[...rooms.values()].filter(r=>r.open&&r.players.size).sort((a,b)=>b.players.size-a.players.size).slice(0,LIMIT.listed);
       res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');
-      res.end(JSON.stringify({rooms:open.map(r=>({code:r.code,title:r.title,snow:r.snow,players:r.players.size,most:LIMIT.room,host:r.players.get(hostOf(r)).name}))}));return;
+      // What drives in the town now, [car, its look, 1 in winter] and nobody's name: the start page gets these cars ready, see around() in src/world.js.
+      const cars=new Map();for(const r of rooms.values())if(r.town)for(const p of r.players.values()){const row=[p.kind,p.look,+r.snow];cars.set(JSON.stringify(row),row)}
+      res.end(JSON.stringify({cars:[...cars.values()].slice(0,LIMIT.listed),rooms:open.map(r=>({code:r.code,title:r.title,snow:r.snow,players:r.players.size,most:LIMIT.room,host:r.players.get(hostOf(r)).name}))}));return;
     }
     if(url==='/api/muzika'){
       res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-cache');
