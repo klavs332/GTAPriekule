@@ -24,6 +24,8 @@ Nulles un pārmešanās (aizmugures piedziņa, taustiņi un pults): nullē ar no
 
 Taustiņi un pults, visi auto: kamēr stūres taustiņš ir nospiests, priekšējie riteņi paliek tur, kur spēlētājs tos pagriezis (`p.put` failā `src/dynamics.js`). Slīdē spēle tos ne atgriež, ne stūrē pretī, to dara tikai atlaists vai pretējs taustiņš. Bez slīdiena leņķis ar ātrumu mazliet sašaurinās. Ja pults svira izgriezta mazāk par pusi, spēle piepalīdz kā agrāk. Izņēmums ir nulle uz asfalta, kas sākta lēnāk par 9 m/s. Turot taustiņu ilgi, auto uz māla un sniega apgriežas, tāpat kā ar USB stūri. Aizmugures piedziņai palīgs tad tikai pielaiž gāzi (`CATCH`), bet pilnpiedziņai pēc 0,25 s uzreiz ieslēdz zemāku pārnesumu un zemos apgriezienos reizi slīdē īsi atlaiž sajūgu (`KEYS`). Pretiniekiem un policijai tā nav. USB stūrei tikai Subaru (`player` failā `src/spec-sports.js`) ātrāk pārslēdz pārnesumu.
 
+Pilnpiedziņa slīdē uz māla un grants (`DIG` failā `src/dynamics.js`): ar gāzi grīdā riepas ierokas, tāpēc auto vairāk brauc uz turieni, kur skatās priekša, un mazāk slīd uz āru. Sākas ap 17° slīdes un pilnā spēkā ir no 26°. Priekša dabū vairāk nekā aizmugure (`front`, `rear`), citādi ar turētu taustiņu aizmugure vairs neiznāktu. Tikai spēlētājam, ar taustiņiem, pulti un USB stūri. Pretiniekiem un E.Z tā nav, uz asfalta, zāles, sniega un ar rokasbremzi arī nav. Pārbaude: `node tools/testi.mjs career`.
+
 Ātrumus un laikus neieraksta tieši, tie izriet no fizikas. Skaņa ir [skana.md](skana.md).
 
 **Pārbaude:** fizikai `node tools/drive_check.mjs` un `node tools/drive_check.mjs handling`, pilnpiedziņai arī `node tools/awd_check.mjs`. Izskatam `node tools/shot.mjs tools/showroom.js .work/auto "car=golf&angle=37&name=prieksa"`, komplektam klāt `&kit=gti`.

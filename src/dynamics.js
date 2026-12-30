@@ -120,8 +120,14 @@ const HOLD={angle:.6,from:.25,rise:.25,stay:.8,away:1,turn:1.6,feel:.6,sings:.9,
 // themselves, `most` radians at the utmost. Only while the tail still runs away, faster than `runs[0]` rad/s and fully at `runs[1]`, he also
 // eases off the throttle: over `over` radians more the wheelspin falls to `least` of it. In a slide that is held the engine sings on.
 const CATCH={feel:.3,from:[.8,.2],ring:7,steer:.8,most:.3,over:.3,least:.25,runs:[.2,.8]};
+// Four-wheel drive sideways on gravel or packed clay with the foot down: the spinning tyres dig in and the car goes more where its nose points
+// instead of running wide. From `from` radians of slide, fully `over` later, the front and the rear tyres hold `front` and `rear` more and
+// push `push` more along the car. The front more than the rear, or with the
+// key held the tail would not come out and the revs would drop. Only for the player: his opponents and E.Z are tuned without it.
+// Not on the grass, where it would pay to leave the track.
+const DIG={from:.3,over:.15,front:.46,rear:.305,push:.29};
 /** What the driver does for the player in every car, for fizika.js like `grounds`. */
-export const aids={SLIDE,PART,FEATHER,FLIP,RING,HOLD,CATCH,VERGE};
+export const aids={SLIDE,PART,FEATHER,FLIP,RING,HOLD,CATCH,VERGE,DIG};
 // Four-wheel drive on keys or a gamepad, hard round with the key held and the foot down. From `means[0]` seconds, fully `means[1]` later and once
 // the tail is out, he keeps all of the throttle up to `foot[0]` radians of slide and `foot[2]` of it `foot[1]` later. `kick`: after `held` seconds
 // he changes down without waiting, and if the revs are still low he kicks the clutch, see there. In every car the front wheels stay where he puts them, see `put`.
@@ -205,6 +211,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  // Under power on packed clay, the rear tyres of a four-wheel drive
  // have a little less grip across the road. Count each rear wheel separately.
  const clayRear=spec.coupling&&!snow?(typeof type==='number'?+(type===CLAY):((type[2]===CLAY)+(type[3]===CLAY))/2):0;
+ const digging=spec.coupling&&!snow&&loose&&!soil&&!input.racing&&!input.patrol&&!c.braking&&!hand&&u>4?p.throttle*clamp((Math.abs(c.slip)-DIG.from)/DIG.over,0,1):0;
  // On gravel and grass it does so only once the handbrake has thrown the tail out, until the car is straight again.
  p.thrown=!!spec.coupling&&!snow&&loose&&(p.thrown?Math.abs(c.slip)>.05&&u>2:!!hand&&Math.abs(c.slip)>.12&&u>4);
  // Front-wheel drive thrown round by the handbrake: until it is straight again he wants the front wheels to spin
@@ -494,11 +501,11 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   for(let i=0;i<2;i++){
    const rear=i===1,omega=rear?p.wr:p.wf,peak=rear?peakR:peakF,below=rear?groundR:groundF,N=rear?Nr:Nf,power=spec.drive===(rear?'rear':'front')||rear&&!!spec.coupling;
    const kx=(omega*W.radius-u)/fast/(T.along*below.soft),ky=Math.tan(clamp(rear?p.ar:p.af,-1.3,1.3))/peak;
-   const q=length(kx,ky),k=(rear?gripR:gripF)*N*(q>1e-6?hold(q,T.slide*Math.min(1.12,below.slide))/q:1.5);
+   const q=length(kx,ky),k=(rear?gripR*(1+DIG.rear*digging):gripF*(1+DIG.front*digging))*N*(q>1e-6?hold(q,T.slide*Math.min(1.12,below.slide))/q:1.5);
    // An open differential passes on only what the unladen inner wheel can hold.
    const open=power&&kx*u>0?1-B.open*(rear?dR:dF)/(N/2):1;
    // ABS already limits wheel torque. Apply the extra longitudinal force only under pedal braking.
-   const longitudinal=K.boost&&p.brake&&kx*u<0&&!hand?open*(1+K.boost*p.brake):open,out=TYRES[i];
+   const longitudinal=K.boost&&p.brake&&kx*u<0&&!hand?open*(1+K.boost*p.brake):digging&&kx*u>0?open*(1+DIG.push*digging):open,out=TYRES[i];
    out.fx=k*kx*longitudinal;out.fy=-k*ky;out.stiff=k*longitudinal/(fast*T.along*below.soft)*W.radius;
   }
   const f=TYRES[0],q=TYRES[1];
