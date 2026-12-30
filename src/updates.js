@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.608',date:'30.12.2026.',title:'Turbo svilpe vairs nenomāc motoru',changes:[
+  ['Turbo svilpe',
+   'Tūnētiem auto turbo svilpe vairs nenomāc motora skaņu',
+   'Visvairāk to dzird Civic, GSX un Superb',
+   'Trakāks tūnings joprojām svilpj skaļāk']
+ ]},
  {version:'0.607',date:'30.12.2026.',title:'Vasarā datorā mainās laikapstākļi',changes:[
   ['Vasarā datorā mainās laikapstākļi',
    'Laiks pamazām pāriet no skaidra uz mākoņainu, smidzināšanu, lietu vai negaisu',
