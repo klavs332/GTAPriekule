@@ -1,6 +1,6 @@
 // Who drives what in an ordinary race. The strangers of rivals.js keep their names, colours and manners, but before every
 // race each of them picks a car that is not quicker than the player's as it left the factory, and then parts from the same workshops
-// until it is at least as quick. Nobody is ever made weaker, only stronger. How quick is quick: rating.js says. The bosses never come here, their cars are what they are.
+// until it is at least as quick. Nobody is ever made weaker, only stronger. How quick is quick: rating.js says. A boss keeps his own car and only gets more parts, see raised().
 // No drawing here, and nothing of the rating is ever shown.
 import {specs} from './specs.js';
 import {tuned,fits,peak} from './tuning.js';
@@ -81,6 +81,29 @@ export function field(id,home,spec,{drag=false,snow=false,turn=0,only=null}={}){
   for(const c of list){got=c;if((left-=weight(c))<0)break}
   taken.add(got.kind);return got;
  });
+}
+
+// Two lists of parts on one car: of each the bigger one.
+const joined=(own,more)=>{const all={...own};for(const k in more)all[k]=typeof more[k]==='number'?Math.max(own[k]||0,more[k]):own[k]||more[k];return all};
+/**
+ * What a boss puts into his own car against the player's `spec`: {tune,even,left}. The car stays the one he is known for, and its parts, `own`, are the least he comes with.
+ * He adds the steps of the strangers until he is as quick, or as near as this car can come. `make(tune,snow)` is his spec with these parts on the tyres of this race.
+ * `stock` is the player's car from the factory. `even` says how far the player has come from there to the boss: 0 with nothing done to it, 1 when the cars are equal. `left` is how many times quicker the parts have made the player than the boss, at least 1.
+ */
+export function raised(kind,own,spec,stock,make,{drag=false,snow=false}={}){
+ const how={drag,snow},grip=drag||snow?{}:rubber(spec,false),big=fits(kind,'kompresors');
+ const at=tune=>{const car=make(tune,snow),off=rating(car,how)/rating(spec,how)-1;return {tune,car,off,dry:snow?rating(make(tune,false),{drag})/rating(spec,{drag})-1:off}};
+ const base=at(own),most=Math.max(strain(base.car),TAME[drag?'drags':'aplis'][big?0:1]),mine=rating(spec,how),was=rating(stock,how),his=rating(base.car,how);
+ const even=mine<=his?1:was>mine?(was-mine)/(was-his):0;
+ const done=(c,even)=>({tune:c.tune,even,left:Math.max(1,was/mine*rating(c.car,how)/his)});
+ if(!weaker(base))return done(base,even);
+ let best=null;
+ for(const t of [{},...(big?blowers:steps),rest]){ // `rest`: a car that cannot put more power down can still get lighter
+  const c=at(joined(own,{...t,...grip}));if(strain(c.car)>most)continue;
+  if(!weaker(c))return done(c,1);
+  if(!best||miss(c)<miss(best))best=c;
+ }
+ return done(best&&miss(best)<miss(base)?best:base,1);
 }
 
 /** How a car is driven, with any all-wheel drive as one kind. */

@@ -1,6 +1,6 @@
 // What the bosses of the career have done to their cars, plain data. These are the very parts and
-// programs of the workshops, see tuning.js, and every figure of theirs follows from them. The player's
-// car changes nothing here. Their tyres change with the race and the season, see `shod` below.
+// programs of the workshops, see tuning.js, and every figure of theirs follows from them. These are the
+// least they come with: against a quicker car of the player's raised() in field.js adds more for the race. E.Z is not here, his car never changes. Their tyres change with the race and the season, see `shod` below.
 // `load` is what lies in the boot, in kg: potatoes, as Eduards says himself.
 // `torque` is what no workshop sells: Mārtiņš's engine is worn, and in his own Golf Gatis has a program he
 // keeps to himself. It is the only car stronger than a player can build it.
