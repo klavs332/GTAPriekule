@@ -345,7 +345,7 @@ function test(){
      run(130);const ps=Number(/(\\d+) ZS/.exec(text('dynoPower'))[1]);check(Math.abs(ps-90*(1+tune/100))<3&&text('dynoSay').startsWith('Gatis'),'dyno result '+ps);
      el('dynoClose').click();run(1);check(el('dyno').hidden,'dyno closes');
      garages();const cars=[...el('cars').children];check(cars.length===28&&cars[0].dataset.car==='golf3'&&!cars[0].disabled&&cars[0].getAttribute('aria-pressed')==='true'&&cars.slice(1).every(b=>b.disabled&&b.classList.contains('locked')),'an old game has the Golf 3 and no T5');
-     const row=kind=>cars.find(b=>b.dataset.car===kind).textContent;check(row('golf3t').includes('Kvantas')&&row('golf3t').includes('Mārtiņu')&&row('b6').includes('Mārtiņu')&&row('civic').includes('Uzvari: Velta'),'who has the key');press('KeyK');
+     const row=kind=>cars.find(b=>b.dataset.car===kind).textContent;check(row('golf3t').includes('Kvantas')&&row('golf3t').includes('Mārtiņu')&&row('b6').includes('Mārtiņu')&&row('civic').includes('Uzvari Veltu, tad kārtīs vai placī'),'who has the key');press('KeyK');
      {const seen=id=>el(id).getClientRects().length>0;press('KeyO');el('blacklist').children[0].click();check(seen('events')&&seen('nextBoss')&&!seen('blacklist'),'the boss and his races');press('Escape');el('goRaces').click();check(seen('others')&&!seen('blacklist')&&!seen('nextBoss')&&el('others').firstChild.textContent.includes('Pirmais izaicinājums')&&!el('others').firstChild.disabled,'the other races are one step away');press('Escape');check(seen('blacklist'),'back to the ten')}
      check(!el('career').hidden&&el('blacklist').children.length===10&&[...el('blacklist').children].every(b=>{b.click();return el('bossGo').disabled})&&(el('blacklist').children[0].click(),el('events').children.length===4)&&[...el('events').children].every(b=>!b.disabled),'no boss before he is impressed');
      check(text('nextRaces')==='0 no 4 uzvarētas','what he wants');
@@ -389,15 +389,16 @@ function test(){
    if(mode==='boss'){
      // Everything the first boss asks for is done. The race itself is cut short below.
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},text=id=>el(id).textContent,saved=()=>JSON.parse(localStorage.getItem('priekule.karjera'));
-     run(2);check(!el('win').hidden&&text('winRank').includes('10. vieta')&&text('winName').includes('Pie Kvantas')&&text('winSay').includes('pirkt'),'the car lot is open');
+     run(2);check(!el('win').hidden&&text('winRank').includes('10. vieta')&&text('winName').includes('Mārtiņu')&&text('winSay').includes('2 kārtis no 5')&&text('winSay').includes('Pie Kvantas'),'the car lot is open');
      press('KeyK');key('KeyW');run(60);release('KeyW');check(el('garage').hidden&&el('stalls').hidden&&text('speed')==='0','nothing else goes on');
-     check(el('winGo').hidden&&text('winCards').includes('Slēgta'),'two closed prizes');
+     check(el('winGo').hidden&&el('winCards').children.length===5&&!document.querySelector('#winCards .open'),'five closed cards');
      // The prize can also be taken with a gamepad.
      const pad={id:'Xbox (STANDARD GAMEPAD)',index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};navigator.getGamepads=()=>[pad];
      const hit=n=>{for(const v of [1,0]){pad.buttons[n]={pressed:!!v,value:v};run(1)}};
      hit(9);check(el('menu').hidden||el('overlay').hidden,'no pause menu over the prize');hit(15);check(document.querySelector('.aim')===el('winCards').children[1],'the mark is on the second prize');hit(0);
-     check(!el('winGo').hidden&&saved().prize===null&&text('winCards').includes('€')&&el('winCards').children[1].className==='mine','a prize');
-     hit(0);run(2);check(el('win').hidden,'back to driving');let top=0;key('KeyW');for(let i=0;i<60;i++){run(1);top=Math.max(top,Number(text('speed')))}release('KeyW');check(top>5,'the car drives on '+top+' '+text('distance')); // a wall stands ahead
+     const second=el('winCards').children[1],{kartis}=saved();check(el('winGo').hidden&&saved().prize==='arvids'&&kartis.got.join()==='1'&&second.matches('.open.mine')&&second.querySelector('b').textContent,'the first card, and it is stored');
+     run(2);hit(0);check(!el('winGo').hidden&&saved().prize===null&&saved().kartis===null&&document.querySelectorAll('#winCards .mine').length===2,'the second card');
+     hit(0);run(2);check(el('win').hidden&&!el('hud').classList.contains('scene'),'back to driving');let top=0;key('KeyW');for(let i=0;i<60;i++){run(1);top=Math.max(top,Number(text('speed')))}release('KeyW');check(top>5,'the car drives on '+top+' '+text('distance')); // a wall stands ahead
      garages();const open=[...el('cars').children].filter(b=>!b.disabled).map(b=>b.dataset.car).join();check(open==='golf3'&&[...el('cars').children][1].textContent.includes('Pērc: Pie Kvantas'),'for sale now '+open);press('KeyK');
      press('KeyO');check(text('nextTitle').includes('Velta')&&!el('bossGo').disabled&&el('blacklist').children[0].classList.contains('won'),'the next boss waits');
      press('KeyO');boss(1);check(text('introName')==='Velta'&&text('introSpec')==='Specialitāte: Apļi'&&text('introVersus').includes('Honda Civic')&&text('introGet').includes('Honda Civic')&&/^[1-9][0-9]+/.test(text('introPay')),'her car, what can be won and all the money');el('introGo').click();run(90);check(!el('race').hidden,'the race against her');
@@ -960,7 +961,7 @@ const career=page.replace("localStorage.setItem('priekule.car',location.hash==='
 if(!place)throw Error('Workshop data changed: update tools/smoke.mjs');
 fs.writeFileSync('.work/smoke-karjera.html',career);
 // The first boss has just been beaten and the second one is ready to race.
-fs.writeFileSync('.work/smoke-boss.html',career.replace('{"version":3,"money":5000}','{"version":3,"money":900,"beaten":1,"prize":"arvids","races":1,"wins":{"arvids":1}}'));
+fs.writeFileSync('.work/smoke-boss.html',career.replace('{"version":3,"money":5000}','{"version":3,"money":900,"beaten":1,"prize":"arvids","kartis":{"order":["detala","nauda","gatis","auto","dubulta"],"got":[]},"races":1,"wins":{"arvids":1}}'));
 fs.writeFileSync('.work/smoke-stage2.html',career.replace('{"version":3,"money":5000}','{"version":2,"money":5000,"cars":{"golf3":{"ecu":7,"hibrids":true,"lielsprauslas":true}}}'));
 const lot=/id:"placis1"[^}]*?x:(-?[\d.]+),z:(-?[\d.]+)[^}]*?dir:(-?[\d.]+)/.exec(html);
 if(!lot)throw Error('Car lot data changed: update tools/smoke.mjs');

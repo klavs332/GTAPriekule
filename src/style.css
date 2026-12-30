@@ -1223,15 +1223,6 @@ body[data-tour=career] #nextBoss{background:#0c0d12d9}
 .winHead{display:flex;align-items:center;gap:18px;padding:16px 24px;border-radius:4px;background:var(--glass);max-width:min(92vw,620px)}
 .winHead svg{flex:none;width:52px;height:52px;color:var(--gold)}
 .winHead p{margin:6px 0 0;font-size:16px;line-height:1.4;color:#dbdbdd}
-#winCards{display:flex;gap:14px;margin-top:auto;justify-content:center}
-#winCards button{width:min(43vw,230px);min-height:112px;padding:12px;gap:4px;align-content:center;background:#24211ff2;box-shadow:inset 0 0 0 1px #ff5f1f88;text-align:center}
-#winCards button:hover:enabled{background:#36312f}
-#winCards b{font:600 34px/1 Bahnschrift,"Segoe UI",sans-serif;color:var(--gold)}
-#winCards span{font-size:15px;line-height:1.35}
-#winCards .mine{background:var(--red);color:#fff}#winCards .mine b{color:#fff}
-#winCards .other{opacity:.72;box-shadow:inset 0 0 0 1px #ffffff30}#winCards .other b{color:#d0d0d2}
-#winGo{min-height:50px;width:min(88vw,474px);margin-top:14px;font-weight:600;font-size:17px}
-@media(max-height:480px){.winHead{padding:8px 16px}.winHead h1{font-size:23px}.winHead svg{width:34px;height:34px}#winCards button{min-height:76px;padding:8px}#winCards b{font-size:23px}#winGo{min-height:44px;margin-top:8px}}
 /* The player's garages: the car in the middle of the picture, words and buttons round it. */
 #stalls{position:absolute;inset:0;pointer-events:none}
 #stalls::before{content:"";position:absolute;inset:0;background:#05080b;opacity:0;animation:arrive .55s ease-out}

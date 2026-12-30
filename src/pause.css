@@ -230,3 +230,41 @@
  #menuMore #volumeBox{grid-template-columns:auto minmax(50px,1fr) 36px;gap:5px;padding:5px}
  #volumeBox .songs{grid-template-columns:repeat(2,1fr)}
 }
+
+/* Piecas melnās kārtis pēc uzvarēta bosa: aizklātas, spēlētājs atver divas. */
+#win{--w:min(16.5vw,(100dvh - 292px)/1.48,210px)}
+#win .winHead{align-self:flex-start;background:#0b0a09e0}
+#win #winRank{font:400 19px/1.2 Marker,Barlow,sans-serif;color:#ff8a4f;letter-spacing:0;text-transform:none}
+#win h1{font:400 clamp(26px,3vw,46px)/1.12 Anton,sans-serif}
+#winSay{min-height:1.4em;text-wrap:balance}
+#winCards{display:flex;gap:calc(var(--w)*.07);margin:auto 0 22px;justify-content:center}
+#winCards[hidden]{display:none}
+#winCards>button{display:block;width:var(--w);height:calc(var(--w)*1.48);background:none;border-radius:9px;perspective:900px;color:#131111;transform:translateY(calc(var(--k)*var(--k)*5px)) rotate(calc(var(--k)*2.6deg));transition:transform .25s,filter .3s}
+#winCards>button:is(:hover:enabled,.aim,:focus-visible){transform:translateY(-10px)}
+#winCards>button>span{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;transition:transform .55s}
+#winCards>.open>span{transform:rotateY(180deg)}
+#winCards :is(.back,.front){position:absolute;inset:0;border-radius:9px;-webkit-backface-visibility:hidden;backface-visibility:hidden;overflow:hidden;box-shadow:0 10px 24px #000a}
+#winCards .back{display:grid;place-items:end center;padding-bottom:10%;border:3px solid #f6f1ec;color:#f6f1ec;background:url(../data/pause/crown.webp) 50% 40%/62% auto no-repeat,url(../data/pause/kartis.webp) center/cover #131111}
+#winCards .back i{font:400 calc(var(--w)*.125)/1.2 Marker,Barlow,sans-serif}
+#winCards .front{transform:rotateY(180deg);display:flex;flex-direction:column;gap:calc(var(--w)*.035);padding:calc(var(--w)*.075);text-align:left;background:#f6f1ec}
+#winCards em{font:400 calc(var(--w)*.1)/1.1 Marker,Barlow,sans-serif}
+#winCards svg{width:46%;height:auto;aspect-ratio:1;margin:auto;color:inherit}
+#winCards b{font:700 calc(var(--w)*.145)/1.05 Barlow,sans-serif;overflow-wrap:anywhere}
+#winCards small{font-size:clamp(12px,calc(var(--w)*.088),18px);line-height:1.22}
+#winCards .good .front{background:#ff7a45}
+#winCards .boss .front{background:#131111;color:#ffcf5c;box-shadow:inset 0 0 0 4px #ffcf5c,0 0 34px #ffcf5c77}
+#winCards .lost{filter:brightness(.55)}
+.winFoot{min-height:64px;padding-top:14px}
+#winGo{min-height:50px;min-width:min(70vw,260px);font-weight:600;font-size:17px}
+@media(max-height:480px){
+ #win{--w:min(17vw,(100dvh - 176px)/1.4,190px)}
+ #win .winHead{padding:7px 14px;gap:12px}#win .winHead svg{width:28px;height:28px}#win #winRank{font-size:14px}#win h1{font-size:22px}#winSay{margin:2px 0 0;font-size:14px}
+ #winCards>button{height:calc(var(--w)*1.4)}#winCards{gap:calc(var(--w)*.1)}#winCards svg{width:32%;margin:0}#winCards b{margin-top:auto}.winFoot{position:absolute;right:var(--pad);top:var(--pad);min-height:0;padding:0}#winGo{min-height:46px;min-width:130px}
+}
+@media(max-width:700px) and (orientation:portrait){
+ #win{--w:min(29vw,(100dvh - 330px)/3.4,190px)}
+ #winCards{display:grid;margin-bottom:0;grid-template-columns:repeat(6,calc(var(--w)*.535));gap:12px 0;justify-items:center}
+ #winCards>button{grid-column:span 2;height:calc(var(--w)*1.62);transform:none}#winCards>:nth-child(4){grid-column:2/span 2}
+ #winCards svg{width:32%;margin:0}#winCards b{margin-top:auto;font-size:calc(var(--w)*.15)}#winCards em{font-size:calc(var(--w)*.115)}
+}
+@media(prefers-reduced-motion:reduce){#winCards>button,#winCards>button>span{transition:none}}
