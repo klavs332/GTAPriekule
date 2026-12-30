@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.662',date:'31.12.2026.',title:'Gatis Pīppauzē vairs neietriecas riepu rindās',changes:[
+  ['Gatis Pīppauzē vairs neķer riepas',
+   'Stacijas laukumā Gatis izbrauc visus stūrus starp riepu rindām, arī tad, ja esi viņam cieši aiz muguras']
+ ]},
  {version:'0.661',date:'31.12.2026.',title:'Straujupītes Scania starp DUS “Kings” un Baznīcas ielu 18',changes:[
   ['Straujupītes Scania',
    'Brīvajā braucienā pie DUS “Kings” un Baznīcas ielas 18 tagad bieži var sastapt baltu trīsasu degvielas cisternu. Tā brauc abos virzienos caur Priekules apli']
