@@ -136,7 +136,7 @@ function fourWheels(spec,locked){
 export const INCHES=2;
 const made=new Map();
 // Asked for in every step of the drive, so the last answer for a tune waits with all it was made of.
-const ASKED=['sadale','diski','turbo','sprauslas','ecu','pilnpiedzina','blokets','kompresors','hibrids','lielsprauslas','konuss','izputejs','klusais','stage2','riepas','radzes','raksturs','balanss','balansa','sanslide','rival',...lighter,...rides,...brakeParts],answers=new WeakMap();
+const ASKED=['straujupite','sadale','diski','turbo','sprauslas','ecu','pilnpiedzina','blokets','kompresors','hibrids','lielsprauslas','konuss','izputejs','klusais','stage2','riepas','radzes','raksturs','balanss','balansa','sanslide','rival',...lighter,...rides,...brakeParts],answers=new WeakMap();
 /** The spec of this very car. The same tune gives the same object, so it can be compared. */
 export function tuned(spec,t,empty=false){
  const last=answers.get(t);
@@ -144,7 +144,7 @@ export function tuned(spec,t,empty=false){
  const result=make(spec,t,empty);answers.set(t,{spec,empty,had:ASKED.map(p=>t[p]),result});return result;
 }
 function make(spec,t,empty){
- const key=[spec.id,+!!t.sadale,t.diski||0,+!!t.turbo,+!!t.sprauslas,t.ecu||0,+empty,+!!t.pilnpiedzina,+!!t.blokets,+!!t.kompresors,+!!t.hibrids,+!!t.lielsprauslas,+!!t.konuss,+piped(t),t.stage2||0,t.riepas||'',+!!t.radzes,balance(t),bars(t),+!!t.rival,characterOf(spec,t),...[...lighter,...rides,...brakeParts].map(p=>+!!t[p])].join();
+ const key=[spec.id,+!!t.straujupite,+!!t.sadale,t.diski||0,+!!t.turbo,+!!t.sprauslas,t.ecu||0,+empty,+!!t.pilnpiedzina,+!!t.blokets,+!!t.kompresors,+!!t.hibrids,+!!t.lielsprauslas,+!!t.konuss,+piped(t),t.stage2||0,t.riepas||'',+!!t.radzes,balance(t),bars(t),+!!t.rival,characterOf(spec,t),...[...lighter,...rides,...brakeParts].map(p=>+!!t[p])].join();
  if(made.has(key))return made.get(key);
  const C=t.sadale&&spec.sadale,K=t.kompresors&&spec.kompresors,E=K?{...spec.engine,boost:K.boost,spool:K.spool,breathe:K.breathe,coast:K.coast}:blower(t)&&spec.turbina&&!spec.engine.boost.some(p=>p[1])?{...spec.engine,boost:spec.turbina.boost.map(([n,v])=>[n,v*(t.hibrids?1.3:1)]),spool:spec.turbina.spool}:C?.torque?{...spec.engine,torque:C.torque}:spec.engine,all=gain(t,spec),turbo=turboGain(spec,t),kit=spec.id==='civic'&&turbo>0;
  // A larger turbo has little to give before it is awake; the rest works everywhere.
@@ -154,7 +154,7 @@ function make(spec,t,empty){
  const cam=camGain(t,spec),at=rpm=>1+(all-cam)/(1+cam)-turbo*(1-clamp((rpm-wake[0])/wake[1],t.hibrids?0:kit?.04:.35,1))-(K?parts.kompresors.gain*(1-clamp((rpm-300)/1700,.2,1)):0);
  const weak=empty?.26:1; // an empty tank: the last drops, enough to crawl to a pump
  const result={...spec,engine:{...E,limiter:limiter(spec,t),
-  torque:E.torque.map(([n,v])=>[n,v*at(n)*weak]),
+  torque:E.torque.map(([n,v])=>[n,v*at(n)*weak*(t.straujupite&&!empty?1.05:1)]),
   boost:E.boost.map(([n,v])=>[n,v*(1+turbo+.6*program(t)/100)*(empty?.5:1)]),
   // The bigger wheel takes longer to spin up.
   ...(t.hibrids?{spool:E.spool.map(([n,v])=>[n,v*1.25])}:{}),

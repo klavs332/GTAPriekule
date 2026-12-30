@@ -1040,8 +1040,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    for(const _ of services.boxes.early([...new Set([car.kind,'golf','bmw'])].map(kind=>({kind})))){if(enough())return;await step(1)}
    // With light graphics the cars of others have none of the shaders of the three in the yard of Baznīcas iela 16: sixteen at once for whoever drives past.
    if(light){
-    const cars=saloons.early(),{programs}=renderer.info;let yard;while(!yard){if(enough())return;yard=cars.next().value;await step(1)}
-    const old=new Set(programs);prepare.compile(yard);prepare.keep();await learn(yard,programs.filter(p=>!old.has(p)),enough,wait=>step(1,wait));
+    const cars=saloons.early(),{programs}=renderer.info;let next;while(!(next=cars.next()).done){if(enough())return;await step(1,next.value)}
+    const yard=next.value,old=new Set(programs);
+    if(yard){prepare.compile(yard);prepare.keep();await learn(yard,programs.filter(p=>!old.has(p)),enough,wait=>step(1,wait))}
    }
    await strangers(enough,(part,wait)=>step(1,wait));
   })().catch(e=>console.warn(e));

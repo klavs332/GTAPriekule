@@ -5,6 +5,19 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.664',date:'31.12.2026.',title:'Uzpilde pie Straujupītes cisternas un +5% jaudas',changes:[
+  ['Noķer Straujupītes cisternu',
+   'Piebrauc no aizmugures un spied E vai pieskaries piedāvājumam. Cisterna apstāsies uz 35 sekundēm',
+   'Apstājies blakus un apstiprini pilnu bāku ar 20% atlaidi. Auto iegūs 5% vairāk jaudas, līdz bāka būs tukša vai uzpildīsies citur']
+ ]},
+ {version:'0.663',date:'31.12.2026.',title:'Sētas E46 šeiderus sākuma lapā gatavo arī tad',changes:[
+  ['Gludāk datorā ar vieglo grafiku',
+   'Braucot garām Baznīcas ielai 16, attēls vairs neapstājas, ja sākuma lapa ir paspējusi visu sagatavot']
+ ]},
+ {version:'0.662',date:'31.12.2026.',title:'Gatis Pīppauzē vairs neietriecas riepu rindās',changes:[
+  ['Gatis Pīppauzē vairs neķer riepas',
+   'Stacijas laukumā Gatis izbrauc visus stūrus starp riepu rindām, arī tad, ja esi viņam cieši aiz muguras']
+ ]},
  {version:'0.661',date:'31.12.2026.',title:'Straujupītes Scania starp DUS “Kings” un Baznīcas ielu 18',changes:[
   ['Straujupītes Scania',
    'Brīvajā braucienā pie DUS “Kings” un Baznīcas ielas 18 tagad bieži var sastapt baltu trīsasu degvielas cisternu. Tā brauc abos virzienos caur Priekules apli']

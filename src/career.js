@@ -320,7 +320,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   const air=o.gaiss===true,body={numurs:id===BUS?null:plateFor(id,o.numurs),buferi:buferiir.includes(o.buferi)?o.buferi:null,buferiir,dizains:styleOf(o.dizains)?.id||null,diskukrasa:finishOf(o.diskukrasa)?.id||null,iznesums:validOffset(o.iznesums)?o.iznesums:0,aizmugure:validOffset(o.aizmugure)?o.aizmugure:validOffset(o.iznesums)?o.iznesums:0,diski:Number.isInteger(o.diski)&&Math.abs(o.diski)<=INCHES?o.diski:0,gaiss:air,augstums:air&&Number.isInteger(o.augstums)&&Math.abs(o.augstums)<=LEVELS?o.augstums:0,krasa:paintOf(o.krasa)?o.krasa:null,rusa:bezrusas?0:rusa,bezrusas,neons:o.neons===true,neonkrasa:o.neons===true&&neonOf(o.neonkrasa)?o.neonkrasa:null};
   const t={turbo:fits(id,'turbo')&&o.turbo===true,sprauslas:fits(id,'sprauslas')&&o.sprauslas===true,ecu:Math.round(number(o.ecu,0,remap.high,0)),
    sadale:fits(id,'sadale')&&o.sadale===true,izputejs:o.izputejs===true,konuss:o.konuss===true,kompresors:fits(id,'kompresors')&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:fits(id,'pilnpiedzina')&&o.pilnpiedzina===true,blokets:fits(id,'blokets')&&o.pilnpiedzina===true&&o.blokets===true,
-   fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),stavoklis:restored(o.stavoklis),run:sheet(o.run),hibrids:fits(id,'hibrids')&&o.hibrids===true,lielsprauslas:o.lielsprauslas===true,stage2:0,
+   straujupite:o.straujupite===true&&o.fuel>0,fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),stavoklis:restored(o.stavoklis),run:sheet(o.run),hibrids:fits(id,'hibrids')&&o.hibrids===true,lielsprauslas:o.lielsprauslas===true,stage2:0,
    raksturs:characters(specs[id]).includes(o.raksturs)?o.raksturs:null};
   for(const p of [...lighter,...rides,...brakeParts])t[p]=fits(id,p)&&o[p]===true;
   t.balanss=o.balanss===true;t.balansa=t.balanss&&Number.isInteger(o.balansa)&&Math.abs(o.balansa)<=BALANCE?o.balansa:0;
@@ -603,7 +603,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
    s.hour+=dt*24/DAY;if(s.hour>=24){s.hour%=24;s.drift=0}
    s.busy=Math.max(0,s.busy-dt);changed=true;
    const t=at(kind);
-   if(t&&engine){const now=c.spec(kind);t.fuel=Math.max(0,t.fuel-burn(dt,engine,now,t));live(t.stavoklis,dt,engine,specs[kind],now,speed)}
+   if(t&&engine){const now=c.spec(kind);t.fuel=Math.max(0,t.fuel-burn(dt,engine,now,t));if(!t.fuel)t.straujupite=false;live(t.stavoklis,dt,engine,specs[kind],now,speed)}
    knock.left-=dt;
    const through=age(dt);if(through.length||!kept&&since+dt>8)c.store();else if((since+=dt)>8){since=0;later(()=>{if(changed)c.store()})}
    return through;
@@ -769,6 +769,23 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   },
   /** Euros for a litre of what this car drinks. */
   price:kind=>specs[kind]?.engine.fuel==='petrol'?PETROL:DIESEL,
+  /** Full tank only. The driver accepts neither credit nor a partial payment. */
+  tankerOffer(kind){
+   const t=s.cars[kind];
+   if(!t||loan||!c.has(kind))return {result:'none'};
+   const litres=tanks[kind]-t.fuel;
+   if(litres<.05)return {result:'have'};
+   const cost=Math.max(1,Math.round(litres*c.price(kind)*.8));
+   return {result:s.money>=cost?'ok':'money',litres,cost};
+  },
+  fillFromTanker(kind){
+   const offer=c.tankerOffer(kind);
+   if(offer.result==='ok'){
+    const t=s.cars[kind];
+    s.money-=offer.cost;t.fuel=tanks[kind];t.straujupite=true;c.store();
+   }
+   return offer;
+  },
   /** Fills up, or as far as the money goes. An empty purse and tank get a little on tick. */
   fuelOffer(kind,litres=Infinity){
    const t=s.cars[kind];if(!t)return {result:'none'};
@@ -782,7 +799,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   },
   refuel(kind,litres){
    const offer=c.fuelOffer(kind,litres);
-   if(offer.litres){s.cars[kind].fuel+=offer.litres;s.money-=offer.cost;c.store()}
+   if(offer.litres){s.cars[kind].straujupite=false;s.cars[kind].fuel+=offer.litres;s.money-=offer.cost;c.store()}
    return offer;
   },
   /** Keeps a completed dyno run of this car for the next comparison. */
