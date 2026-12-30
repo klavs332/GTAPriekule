@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.613',date:'30.12.2026.',title:'Aina vairs neapstājas, kad parādās pretinieka kvīts',changes:[
+  ['Ainas vairs neapstājas',
+   'Datorā stāsta aina vairs neiestrēgst brīdī, kad parādās pretinieka kvīts. Agrāk tur bilde apstājās uz pussekundi, dažiem uz vairākām sekundēm']
+ ]},
  {version:'0.612',date:'30.12.2026.',title:'Audi A4 B6 aizmugure lēnos līkumos neiznāk tālāk nekā citiem quattro',changes:[
   ['Audi A4 B6 mierīgāka aizmugure',
    'Lēnos līkumos aizmugure vairs neiznāk tālāk nekā citiem Audi quattro']
