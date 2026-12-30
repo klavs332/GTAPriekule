@@ -20,7 +20,7 @@ export async function render(q){
  }
  setHour(n('hour',13));tick(0,0);
  const id=q.get('car')||'golf',from=performance.now(),auto=cars[id]??=makeCar(id),ms=performance.now()-from;
- await texturesReady(id==='e46t'?'bmw':id);
+ await texturesReady(id);
  for(const c of Object.values(cars))scene.remove(c.group);
  scene.add(auto.group);auto.group.rotation.y=-n('head',30)*Math.PI/180;
  const speed=n('kmh',52)/3.6,steer=n('steer',0);

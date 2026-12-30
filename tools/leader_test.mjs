@@ -59,7 +59,7 @@ test('Whoever overtakes the leader and stays in front for ten seconds has won, i
  {const [r,me,his]=begin();for(let i=0;i<300;i++){put(me,his,20);on(r,me)}assert.equal(r.duel.hold,null);
   pass(r,me,his,6);assert.ok(r.state==='run'&&r.duel.hold>3&&r.duel.hold<6,'still time: '+r.duel.hold);
   // He gets back in front: the seconds begin anew.
-  for(let i=0;i<300&&r.duel.hold!==null;i++){put(me,his,12,-1);on(r,me)}assert.equal(r.duel.hold,null);
+  for(let i=0;i<400&&r.duel.hold!==null;i++){put(me,his,12,-1);on(r,me)}assert.equal(r.duel.hold,null);
   pass(r,me,his,8);assert.equal(r.state,'run');pass(r,me,his,12);assert.ok(r.result.won&&r.result.why==='passed'&&r.duel.run===1)}
  {const [r,me,his]=mine(60);for(let i=0;i<300;i++){put(me,his,20);on(r,me)}const n=r.duel.points;pass(r,me,his,12);assert.ok(n-r.result.points<=3,'his points stand still');assert.ok(r.result.won&&r.result.why==='passed'&&r.duel.run===2,'the leader of the first run in the second')}
  {const [r,me,his]=begin(5,false,'me');while(r.duel.hold===null&&r.state==='run'&&r.time<60)on(r,me); // he drives past, and the player follows too late

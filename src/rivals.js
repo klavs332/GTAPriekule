@@ -16,7 +16,7 @@ import {winter} from './season.js';
 import {tree,gears,LIGHTS} from './drag.js';
 import {gapAt,scrape} from './drift-tracks.js';
 import {TYRES,RUBBER} from './cushion.js';
-import {world,massOf,overlap,trade,spare,sparing} from './contact.js';
+import {world,setWorld,massOf,overlap,trade,spare,sparing} from './contact.js';
 import {report} from './impacts.js';
 import {levelOf} from './difficulty.js';
 import {field,fit,raised,rubber,twins} from './field.js';
@@ -683,6 +683,18 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
 /** Where the arch of the start stands: a few metres before the front row, so that everybody on the grid sees it. */
 export const lineOf=road=>{const i=road.first+3,[x,z,half]=road.track[i];return {at:[x,z],dir:road.heading(i),half}};
 const free=(c,x,z)=>[-1.12,0,1.12].every(d=>!blocked(x+d*Math.sin(c.dir),z-d*Math.cos(c.dir),.88,false,true,winter));
+/** How much of a blow is left between the player and an opponent of the computer. Between players it stays whole (group-contact.js). */
+const SOFT=.5;
+/** Like bump(), for the player and an opponent, whoever runs into the other: the one that is hit takes SOFT of the shove, and both take SOFT of the spin. */
+export function nudge(a,b){
+ const o=overlap(a,b);if(!o)return 0;
+ const was=[a,b].map(c=>[...world(c),c.turn]),toward=([x,z])=>x*o.nx+z*o.nz,struck=toward(was[0])>-toward(was[1])?b:a,hit=bump(a,b);
+ if(hit)[a,b].forEach((c,i)=>{
+  const [x,z,turn]=was[i];c.turn=turn+(c.turn-turn)*SOFT;
+  if(c===struck){const [u,v]=world(c);setWorld(c,x+(u-x)*SOFT,z+(v-z)*SOFT)}
+ });
+ return hit;
+}
 /** Two cars touching: they part and trade momentum and spin at the point of contact. */
 export function bump(a,b){
  const o=overlap(a,b);if(!o)return 0;
@@ -996,7 +1008,7 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,again=false,
   }
   for(let i=0;i<cars.length;i++){
    if(cars[i].gone)continue;
-   hit=Math.max(hit,bump(player,cars[i].car));
+   hit=Math.max(hit,nudge(player,cars[i].car));
    for(let j=0;j<i;j++)if(!cars[j].gone)bump(cars[j].car,cars[i].car);
   }
   return hit;

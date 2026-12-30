@@ -166,7 +166,7 @@ test('Three BMW E46 stand in the drive of Baznīcas iela 16, clear of everything
  show(cars[1].x-10,cars[1].z);
  const shown=near();assert.ok(shown.visible&&far().every(m=>!m.visible));
  assert.deepEqual(shown.children.map(g=>[g.name,g.userData.color]),cars.map(c=>[c.kind==='bmw'?'BMW E46':'BMW E46 Touring',c.color]));
- const weigh=()=>{let calls=0,triangles=0;shown.traverseVisible(o=>{if(o.isMesh){calls++;triangles+=o.geometry.index.count/3}});return {calls,triangles}},close=weigh();
+ const weigh=()=>{let calls=0,triangles=0;shown.traverseVisible(o=>{if(o.isMesh){calls++;triangles+=(o.geometry.index||o.geometry.attributes.position).count/3}});return {calls,triangles}},close=weigh();
  for(const g of shown.children){
   const paint=[];g.traverse(o=>{if(o.isMesh&&o.material.name==='paint')paint.push('#'+o.material.color.getHexString())});assert.deepEqual([...new Set(paint)],[g.userData.color]);
   const {x,z}=cars[shown.children.indexOf(g)],y=g.matrixWorld.elements;assert.ok(Math.abs(y[12]-x)+Math.abs(y[14]-z)<.01&&Math.abs(y[13]-G.H(x,z))<.12,'height');

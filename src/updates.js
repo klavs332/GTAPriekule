@@ -5,6 +5,20 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.639',date:'30.12.2026.',title:'BMW E46 Touring ir jauns modelis',changes:[
+  ['BMW E46 Touring',
+   'Pilnīgi jauns universāļa modelis: virsbūve, priekšējie un aizmugurējie lukturi, diski un jumta reliņi',
+   'Pa logiem redzams īstais universāļa salons un bagāžnieks']
+ ]},
+ {version:'0.638',date:'30.12.2026.',title:'Pretinieku auto ir līdz 5 % lēnāki par spēlētāja auto',changes:[
+  ['Pretinieku auto vairs nav ātrāki par tavējo',
+   'Parastajās sacīkstēs un duelī pretinieki atbrauc ar auto, kas ir līdz 5 % lēnāks par tavējo',
+   'Bosi paliek tādi paši kā līdz šim']
+ ],numbers:[['Pretinieka auto pret tavējo','līdz 2 % ātrāks','līdz 5 % lēnāks']]},
+ {version:'0.637',date:'30.12.2026.',title:'Uz pusi mīkstāks trieciens starp spēlētāju un datora pretinieku',changes:[
+  ['Uz pusi mīkstāks trieciens starp spēlētāju un datora pretinieku',
+   'Trieciens starp tevi un datora pretinieku ir uz pusi mīkstāks, lai kurš kurā ietriecas. Triecieni starp spēlētājiem nemainās']
+ ]},
  {version:'0.636',date:'30.12.2026.',title:'Iesprūdis pretinieks atgriežas trasē kā spēlētājs ar R',changes:[
   ['Pretinieki vairs neiesprūst',
    'Ja pretinieks iesprūst un pats ātri netiek ārā, viņš atgriežas trasē, tāpat kā tu ar R',

@@ -2,7 +2,7 @@ import {drive,blocked,closest,wrap} from './town.js';
 import {winter} from './season.js';
 import {specs} from './specs.js';
 import {clamp} from './height.js';
-import {lineup,rivalSpec,driverOf,body,bump,strengthen,FIGHT} from './rivals.js';
+import {lineup,rivalSpec,driverOf,body,nudge,strengthen,FIGHT} from './rivals.js';
 import {tow} from './racecraft.js';
 import {levelOf} from './difficulty.js';
 import {follower} from './police.js';
@@ -143,7 +143,7 @@ export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',s
    s.time+=dt;s.top=Math.max(s.top,player.speed);
    player.tow=tow(player,[car]);car.tow=tow(car,[player]);
    ride(dt,player);
-   const hit=bump(player,car);
+   const hit=nudge(player,car);
    if(s.state==='done')return hit;
    if(s.state==='break'){if((pause-=dt)<=0)second();return hit}
    total+=dt;

@@ -29,6 +29,7 @@ const bodies={
  e39:{screen:[.945,-.925,1.335,-.245],belt:[.935,.782],rail:[1.295,.612],roof:1.408,at:[.015,-.135],pod:[1.0,.967,-.430]},
  e36:{screen:[.944,-.791,1.303,-.149],belt:[.880,.735],rail:[1.290,.570],roof:1.374,at:[-.005,-.045]},
  bmw:{screen:[.900,-.815,1.268,-.125],belt:[.935,.725],rail:[1.265,.565],roof:1.352,at:[0,0]},
+ e46t:{screen:[.938,-.955,1.300,-.215],belt:[.925,.768],rail:[1.310,.590],roof:1.390,at:[.030,-.190]},
  e91:{screen:[1.005,-.965,1.335,-.325],belt:[.935,.845],rail:[1.335,.645],roof:1.410,at:[.045,-.215],pod:[.939,1.002,-.427]},
  xc60:{screen:[1.180,-1.085,1.590,-.275],belt:[1.095,.892],rail:[1.515,.755],roof:1.655,at:[.225,-.235]},
  cls500:{screen:[.985,-1.150,1.360,-.170],belt:[1.020,.858],rail:[1.285,.735],roof:1.430,at:[.010,-.110]},
@@ -39,7 +40,7 @@ const bodies={
  twingo:{screen:[.948,-1.154,1.338,-.333],belt:[.893,.742],rail:[1.302,.576],roof:1.405,at:[.020,-.235]},
  getz:{screen:[.950,-1.040,1.420,-.385],belt:[.860,.760],rail:[1.405,.625],roof:1.488,at:[.055,-.265]}
 };
-bodies.e46t=bodies.bmw;bodies.e91d=bodies.e91;bodies.golf3t=bodies.golf3;
+bodies.e91d=bodies.e91;bodies.golf3t=bodies.golf3;
 /** The header sits this much higher than in the body, so that more of the road is seen. */
 const HEADER=.034;
 
