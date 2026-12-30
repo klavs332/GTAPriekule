@@ -1072,7 +1072,7 @@ async function run(){
    tryOn(change){world.tryOn({...looks(car.kind),...change});resized=true},
    get sprays(){return world.sprays},
    turn(way){world.turnTo(way);resized=true},
-   wheels(on){world.wheels(on);resized=true},axle(rear){world.toAxle(rear);resized=true},
+   wheels(on){world.wheels(on);resized=true},
    framed(){if(staged){world.stage(freeSpace(paused));resized=true}},
    raised(){world.raise(looks(car.kind).height,true);net.car(car.kind,shownLook(car.kind));still()},
    quietGoal(){if(errand.i>=0)stopErrand()},
