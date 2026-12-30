@@ -6,7 +6,7 @@ import {H} from './height.js';
 import {townFinish} from './facade-light.js';
 import {winter} from './season.js';
 import {light,calm} from './device.js';
-import {shops,isFuel,isLot,isRow,bays,baysOf,dambjaCars,spot,lampsOf,paintCan} from './places.js';
+import {shops,desk,isFuel,isLot,isRow,bays,baysOf,dambjaCars,spot,lampsOf,paintCan} from './places.js';
 import {lots,ladder,ROOM} from './career.js';
 import {standing} from './lots.js';
 import {paintOf} from './paints.js';
@@ -349,6 +349,16 @@ export function workshops(scene,prepare=()=>()=>true,camera=null){
   far.show(isFar(away,fov,far.shown),isFarthest(away,fov,far.coarse));
  }
  let rollers=null,wreck=null,gatis=null,arm=null,boxes=null,can=null,greeting=0;
+ /** Ring on the ground around a zone, in the map's own axes. */
+ function ringOf(shop,r,color){
+  const n=64,pos=[],index=[];
+  for(let i=0;i<=n;i++)for(const q of [r-.28,r]){const a=i/n*pi*2,x=shop.x+Math.sin(a)*q,z=shop.z-Math.cos(a)*q;pos.push(x,H(x,z)+.06,z)}
+  for(let i=0;i<n;i++)index.push(i*2,i*2+1,i*2+2,i*2+2,i*2+1,i*2+3);
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(index);geo.computeBoundingSphere();
+  const ring=new T.Mesh(geo,new T.MeshBasicMaterial({color,transparent:true,opacity:.6,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,fog:false}));
+  ring.renderOrder=2;scene.add(ring);return ring;
+ }
+ const GOLD=0xffbf56,office=ringOf(desk,desk.r,GOLD);let officeOpen=true;
  for(const shop of shops){
   const b=builder(shop),look=looks[shop.id],group=new T.Group();
   (isFuel(shop)?kingsLot:isLot(shop)?carLot:isRow(shop)?rowLot:shop.id==='gatis'?gatisLot:shop.id==='riepas'?tyreLot:shop.id==='turbo'?dambjaSign:paintLot)(b,shop,look);
@@ -360,13 +370,7 @@ export function workshops(scene,prepare=()=>()=>true,camera=null){
   }
   const board=Object.assign(new T.MeshBasicMaterial({map:picture(shop)}),{defines:{GLOW:1}});board.userData.night=look?.night??1;prints.push(board);join(b.print,board,false);
   if(K.rich&&shop.id!=='turbo')parts.stains(group,shop,b.base,isFuel(shop)?parts.fuelStains:isLot(shop)?parts.lotStains:isRow(shop)?parts.rowStains:shop.id==='gatis'?parts.gatisStains:shop.id==='riepas'?parts.tyreStains:parts.garageStains);
-  // Ring on the ground around the zone, in the map's own axes.
-  const n=64,pos=[],index=[],r=shop.id==='gatis'?3.25:isRow(shop)?3.8:shop.r;
-  for(let i=0;i<=n;i++)for(const q of [r-.28,r]){const a=i/n*pi*2,x=shop.x+Math.sin(a)*q,z=shop.z-Math.cos(a)*q;pos.push(x,H(x,z)+.06,z)}
-  for(let i=0;i<n;i++)index.push(i*2,i*2+1,i*2+2,i*2+2,i*2+1,i*2+3);
-  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(index);geo.computeBoundingSphere();
-  const ring=new T.Mesh(geo,new T.MeshBasicMaterial({color:isFuel(shop)?0x57c7ff:isLot(shop)?0xc79bff:isRow(shop)?0x5fe0b0:0xffbf56,transparent:true,opacity:.6,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,fog:false}));
-  ring.renderOrder=2;scene.add(ring);
+  const ring=ringOf(shop,shop.id==='gatis'?3.25:isRow(shop)?3.8:shop.r,isFuel(shop)?0x57c7ff:isLot(shop)?0xc79bff:isRow(shop)?0x5fe0b0:0xffbf56);
   if(isRow(shop))boxes=garageRow(group,b,shop,prepare);
   if(shop.id==='turbo'){
    const u=dambjaCars[0].u+1.34,v=dambjaCars[0].v-1.6;
@@ -437,6 +441,8 @@ export function workshops(scene,prepare=()=>()=>true,camera=null){
    // Drawn before its shaders are finished, a car would stop the whole picture until they are.
    if(coming?.ready()){enter(coming.group,coming.cars,coming.body);coming=null}
    if(making)go(left());
+   office.visible=Math.hypot(desk.x-x,desk.z-z)<170;
+   if(office.visible)office.material.opacity=!officeOpen?.3:active===desk.id?.28:.55+.2*Math.sin(clock*3);
    for(const site of sites){
     const {shop,group,ring,wait,sale,cars,autos,shut}=site;
     const d=Math.hypot(shop.x-x,shop.z-z);
@@ -472,6 +478,8 @@ export function workshops(scene,prepare=()=>()=>true,camera=null){
    }
   },
   setDyno(on,speed=0){wanted=on?speed:0},
+  /** Outside its hours the ring of the council is grey. */
+  setOffice(open){if(open!==officeOpen){officeOpen=open;office.material.color.setHex(open?GOLD:0x9a9a9e)}},
   setShut(ids){
    for(const s of sites){
     const shut=isLot(s.shop)&&ids.includes(s.shop.id);if(shut===s.shut)continue;
@@ -488,7 +496,7 @@ export function workshops(scene,prepare=()=>()=>true,camera=null){
   },
   setGatis(visible){gatis.visible=visible},
   hide(shop){
-   for(const s of sites)s.ring.visible=false;
+   for(const s of sites)s.ring.visible=false;office.visible=false;
    if(shop?.id==='turbo')svilpe.mesh.visible=false;
   }
  };

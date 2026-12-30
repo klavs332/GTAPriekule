@@ -28,6 +28,8 @@ export const shops=[
  {id:'riepas',name:'Riepu serviss “Ašās riepas”',short:'Ašās riepas',x:89.7,z:-345.25,r:6.5,dir:3.04603,icon:'riepas',
   instead:-64150060006002,drives:[1424860139,1424860148]}
 ];
+// Where the council registers number plates: a circle on its car park beside Saules iela. Nothing is built there, so it is not one of the lots above.
+export const desk={id:'dome',name:'Numurzīmes · Priekules dome',short:'Numurzīmes',x:91,z:-918.5,r:4.7,dir:.464,icon:'dome'};
 export const isFuel=s=>s.id.startsWith('degviela'),isLot=s=>s.id.startsWith('placis'),isRow=s=>s.id==='garazas';
 const sort=s=>isFuel(s)?'fuel':isLot(s)?'placis':isRow(s)?'row':['turbo','gatis','riepas'].includes(s.id)?s.id:'garage';
 // Where the cars for sale stand on a lot, nose to the road: right, ahead. Six in a row and three at the side.
@@ -108,4 +110,4 @@ export const lotAt=(x,z,pad=0)=>shops.find(s=>{
  return inside;
 });
 /** The shop whose service zone contains the point, or undefined. */
-export const nearShop=(x,z)=>shops.find(s=>(x-s.x)**2+(z-s.z)**2<s.r*s.r);
+export const nearShop=(x,z)=>[...shops,desk].find(s=>(x-s.x)**2+(z-s.z)**2<s.r*s.r);

@@ -24,7 +24,7 @@ Sākuma lapā un pauzē ir logs ar trim vārdiem un pogu **Spēlēt kopā** (`sr
 
 Lielajā kartē spēlētāju vārdus un vietas zīmē atsevišķā slānī ik pēc 100 ms (`live` failā `src/map.js`). Tur rāda visus, no kuriem pienāk pozīcijas, arī ārpus 3D skata. Ielas pārzīmē tikai tad, kad mainās kartes skats.
 
-Citu auto numurzīmi sūta kā izskata pēdējo vērtību (`shownLook` failā `src/game.js`, `cleanLook` failā `server/server.mjs`, `seen()` failā `src/net.js`). Serveris laiž cauri tikai formu `AA-0000`. Sākuma lapas sarakstā `/api/istabas` numuru nav.
+Citu auto numurzīmi sūta kā izskata pēdējo vērtību (`shownLook` failā `src/game.js`, `cleanLook` failā `server/server.mjs`, `seen()` failā `src/net.js`). Serveris laiž cauri tikai to, ko atļauj arī `src/number-plate.js`: 2 līdz 8 burtus un ciparus ar domuzīmi vai atstarpi starp tiem. Sākuma lapas sarakstā `/api/istabas` numuru nav.
 
 ## Čats un lomas
 
