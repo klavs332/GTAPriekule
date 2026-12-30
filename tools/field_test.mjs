@@ -18,7 +18,7 @@ test('The rating follows what is done to a car: power, tyres and less weight mak
  assert.ok(rating(specs.s4,{snow:true})<rating(specs.bmw,{snow:true})*.95,'four driven wheels on snow');
  assert.equal(rating(tuned(specs.golf3,{})),rating(tuned(specs.golf3t,{})),'the same car');
 });
-test('In every ordinary race every stranger comes in a car as quick as the player\'s, with parts that fit it',()=>{
+test('In every ordinary race every stranger comes in a car at most 5 % slower than the player\'s and never quicker, with parts that fit it',()=>{
  for(const {id,type} of ordinary)for(const kind of cars)for(const t of [{},mild,wild])for(const snow of [false,true]){
   const tune=Object.fromEntries(Object.entries(t).filter(([p])=>!(p in parts)||fits(kind,p)));if(tune.stage2&&fits(kind,'kompresors'))tune.kompresors=true;
   const drag=type==='drags',spec=tuned(specs[kind],tune),mine=rating(spec,{drag,snow}),list=lineup(id,spec,{snow});
@@ -27,9 +27,8 @@ test('In every ordinary race every stranger comes in a car as quick as the playe
   if(type==='drifts'){for(const b of list)assert.equal(specs[b.kind].drive,'rear',id+' '+b.kind);continue}
   for(const b of list){
    const off=rating(fit(b.kind,b.tune),{drag,snow})/mine-1,what=[id,kind,JSON.stringify(tune),snow,b.name,b.kind,JSON.stringify(b.tune),(off*100).toFixed(1)+'%'].join(' ');
-   assert.ok(Math.abs(off)<.035,what);assert.ok(!['superb','golf3','getz'].includes(b.kind),what);
-   // Never weaker, unless he has already done to his car all that can be done.
-   if(!full(tune))assert.ok(off<=FAIR.short+1e-9,'weaker: '+what);
+   // Only at the two ends, the strongest and the weakest car with all there is, may nothing fit quite.
+   const spare=full(tune)?.01:1e-9;assert.ok(off<=FAIR.behind+spare&&off>=-spare,what);assert.ok(!['superb','golf3','getz'].includes(b.kind),what);
    assert.ok(!(b.tune.torque<1),'nobody has a worn engine: '+what);
    for(const p in b.tune)if(p in parts)assert.ok(fits(b.kind,p),what);
    if(b.tune.stage2)assert.ok(b.tune.lielsprauslas&&(b.tune.hibrids||b.tune.kompresors),what);
