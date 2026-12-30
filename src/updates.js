@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.629',date:'30.12.2026.',title:'Piekare dod vairāk arī uz asfalta',changes:[
+  ['Piekare dod vairāk arī uz asfalta',
+   'Sporta atsperes, sporta piekare un stabilizatori līkumos uz asfalta tur stiprāk',
+   'Auto bez šīm detaļām brauc kā līdz šim']
+ ],numbers:[['Saķere ar sporta piekari un stabilizatoriem','+4 %','+7 %'],['3,7 km trase, Golfs ar abām detaļām','1,9 s ātrāk par rūpnīcas auto','2,8 s ātrāk']]},
  {version:'0.628',date:'30.12.2026.',title:'Piekare palīdz arī uz māla un grants, stabilizatorus var regulēt',changes:[
   ['Piekare palīdz arī uz māla un grants',
    'Sporta atsperes, sporta piekare un stabilizatori tagad dod saķeri arī uz māla un grants, ne tikai uz asfalta',
