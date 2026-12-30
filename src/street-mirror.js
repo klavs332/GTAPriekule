@@ -70,7 +70,8 @@ export function streetMirror(renderer,scene){
  function weigh(o){
   if(!o.visible)return;
   if(o.isLight){o.layers.enable(LAYER);o.layers.enable(FLOOR)}
-  else if(o.isMesh){
+  // paging.js clears every layer until the shape is back. Even after a jump, never upload its empty buffers.
+  else if(o.isMesh&&o.layers.mask!==0){
    const m=o.material,g=o.geometry;
    if(m.isShaderMaterial){if(m.side===T.BackSide)o.layers.enable(LAYER)}
    else if(m.isMeshLambertMaterial&&!m.transparent&&!g.isInstancedBufferGeometry&&!o.userData.moves){
