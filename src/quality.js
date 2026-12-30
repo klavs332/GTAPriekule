@@ -70,8 +70,8 @@ export function evenPace(last=false,desk=false,loose=false){
  // Many phones change between 90 and 60 by themselves, to save power or for a menu, so the frames tell: null until they have.
  let called=null,full=0,longer=0,ninety=null,quick=false;
  const is90=screen=>ninety??brisk(screen);
- const shows=screen=>screen>100?screen:is90(screen)?90:60;
- let seen=[],found=0; // a computer: the short times between two calls, and how many frames a second they tell of
+ let seen=[],found=0,calls=0; // the short times between two calls, how many frames a second they tell of, and on a phone among how many calls
+ const shows=screen=>(screen=Math.max(screen,found))>100?screen:is90(screen)?90:60;
  let held=0,wait=10; // seconds since the last change, and how long to stay with fewer
  let rose=false; // the last change was to more frames
  let trying=false; // more frames than before are being tried: whether it works is seen soon
@@ -97,6 +97,14 @@ export function evenPace(last=false,desk=false,loose=false){
     // A busy menu may have measured half of the screen or less. The quickest quarter of the frames that no slower screen could show is one tick each.
     if(gap>2&&gap<9.2&&seen.push(gap)===60){found=Math.round(1000/seen.sort((a,b)=>a-b)[15]);seen=[]}
     if((screen=Math.max(screen,found))<=100&&!(last&&screen>50&&screen<=66))return true;
+   }else if(!loose){
+    // A Samsung shows its menus at 60 and goes up to 120 while the fingers are on the glass. One quick call in ten or more is such a screen, fewer are calls that came close together.
+    if(!found){
+     if(gap>2&&gap<9.2)seen.push(gap);
+     if(seen.length===60)found=Math.round(1000/seen.sort((a,b)=>a-b)[15]);
+     else if(++calls===600){calls=0;seen=[]}
+    }
+    screen=Math.max(screen,found);
    }
    const fast=screen>100;swift=desk&&fast;
    if(!fast){
