@@ -5,6 +5,21 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.625',date:'30.12.2026.',title:'Krāsotavā pie diskiem redzams viss auto',changes:[
+  ['Krāsotavā pie diskiem redzi visu auto',
+   'Cilnē “Diski” kamera vairs nepietuvojas ritenim, bet rāda visu auto no sāniem',
+   'Ar peli, pirkstu vai pults labo sviru auto vari apskatīt no visām pusēm']
+ ]},
+ {version:'0.624',date:'30.12.2026.',title:'Aizmugures piedziņa uz ledus paātrinās mazliet stiprāk',changes:[
+  ['Aizmugures piedziņa uz ledus paātrinās mazliet stiprāk',
+   'Auto ar aizmugures piedziņu uz ledus paātrinās mazliet labāk, no vietas un ārā no līkuma. Slīde paliek tikpat plata']
+ ]},
+ {version:'0.623',date:'30.12.2026.',title:'Krāsotavā RGB krāsu aplis',changes:[
+  ['Krāsotavā vari sajaukt savu krāsu',
+   'Krāsotavas “Pulveris” cilnē “Krāsa” ir krāsu aplis, un auto krāsojas uzreiz, kamēr velc',
+   'Gaišumu un sarkano, zaļo un zilo toni precīzi noregulē ar slīdņiem',
+   'Savs tonis maksā tikpat, cik gatavā krāsa, 300 €, un to redz arī citi spēlētāji']
+ ],tip:'aizbrauc uz krāsotavu “Pulveris” un sajauc krāsu, kādas nav nevienam citam.'},
  {version:'0.622',date:'30.12.2026.',title:'Eclipse GSX: riteņi arku vidū un loka spoileris',changes:[
   ['Mitsubishi Eclipse GSX',
    'Aizmugures riteņi tagad ir arku vidū, nevis pie pašas malas',

@@ -613,7 +613,7 @@ blockquote{margin:0 0 16px;padding:2px 0 2px 14px;border-left:3px solid var(--go
 #offers .rimColors{grid-template-columns:repeat(6,1fr)}
 #offers .rimColors button{font-size:21px;min-height:43px;background:var(--tone,#383636);border-radius:8px}
 #offers .rimColors [aria-pressed=true]{box-shadow:inset 0 0 0 2px #191919,inset 0 0 0 4px white,0 0 0 1px var(--gold)}
-#shop:has(.rimTabs) blockquote{display:none}
+#shop:has(.rimTabs,.mixer) blockquote{display:none}
 #offers .rimStyles{max-height:min(32vh,285px);overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:4px 0 10px}
 #offers .rimStyles button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:5px 1px;min-height:60px;font-size:12px;font-weight:600}
 #offers .rimStyles svg{width:39px;height:39px;stroke:none}
@@ -627,6 +627,13 @@ blockquote{margin:0 0 16px;padding:2px 0 2px 14px;border-left:3px solid var(--go
 /* The tabs stay where they are, however long the list under them is. */
 @media(min-aspect-ratio:1/1){#overlay.stage>#shop:has(#shopTabs svg){align-self:start;margin-top:max(calc(env(safe-area-inset-top,0px) + 10px),min(9vh,70px));max-height:calc(100dvh - max(20px,min(9vh,70px)) - 10px)}}
 #offers .big{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))}#offers .big button{min-height:52px}
+/* The colour wheel of the paint shop, see colour-wheel.js. */
+#offers .mixer{display:grid;grid-template-columns:148px minmax(0,1fr);align-items:center;gap:16px;margin:4px 0 12px}
+.mixer .wheel{position:relative;width:148px;aspect-ratio:1;border-radius:50%;cursor:crosshair;touch-action:none;box-shadow:0 0 0 2px #ffffff30;background:linear-gradient(rgb(0 0 0/var(--shade)),rgb(0 0 0/var(--shade))),radial-gradient(closest-side,#fff,#fff0),conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red)}
+.mixer .wheel i{position:absolute;width:22px;height:22px;margin:-11px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px #000a,inset 0 0 0 1px #0006;pointer-events:none}
+.mixer label{display:grid;grid-template-columns:18px minmax(0,1fr) 32px;align-items:center;gap:8px;font:600 14px "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.mixer label svg{width:18px;height:18px}.mixer output{text-align:right}
+.mixer input{width:100%;height:36px;margin:0;accent-color:var(--tone);cursor:pointer;touch-action:pan-y}
 #offers .note{margin:2px 0 0;font-size:14px;line-height:1.45;color:#d0d0d2}
 .ways{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#offers .ways button{display:block;min-height:38px;padding:4px;text-align:center;font:600 14px Bahnschrift,"Segoe UI",sans-serif}
 .kits{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px}
