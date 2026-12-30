@@ -1441,3 +1441,27 @@ test('The counter follows the car he sits in',()=>{
  car.km=0;count();go(1);assert.deepEqual(life.mileage('bmw'),{total:6,trip:1},'J');assert.equal(life.mileage('golf').total,1);
  go(999.5);assert.ok(Math.abs(car.km-.5)<1e-9);assert.ok(Math.abs(life.mileage('bmw').total-1005.5)<1e-9,'the trip begins again after 1000 km');
 });
+
+test('Straujupīte: one full tank, exact price and one saved power bonus',()=>{
+ let saved;
+ const c=career({save:s=>saved=s}),id=c.cars[0],t=c.car(id);
+ assert.equal(c.fillFromTanker(id).result,'have');
+ t.fuel=tanks[id]-20;
+ const before=c.spec(id).engine.torque,price=Math.round(20*c.price(id)*.8);
+ c.state.money=price-1;
+ assert.equal(c.fillFromTanker(id).result,'money');
+ assert.equal(t.fuel,tanks[id]-20);assert.equal(c.state.money,price-1);
+ c.state.money=price;
+ assert.deepEqual(c.fillFromTanker(id),{result:'ok',litres:20,cost:price});
+ assert.equal(c.state.money,0);assert.equal(t.fuel,tanks[id]);
+ const bonus=before.map(([rpm,nm])=>[rpm,nm*1.05]);
+ assert.deepEqual(c.spec(id).engine.torque,bonus);
+ const back=career({saved});
+ assert.deepEqual(back.spec(id).engine.torque,bonus);
+ back.state.money=200;back.car(id).fuel-=10;
+ back.fillFromTanker(id);assert.deepEqual(back.spec(id).engine.torque,bonus);
+ back.car(id).fuel-=5;back.refuel(id,1);
+ assert.deepEqual(back.spec(id).engine.torque,before);
+ t.fuel=.00001;c.step(1,id,{rpm:900,load:0});
+ assert.equal(t.fuel,0);assert.equal(t.straujupite,false);
+});
