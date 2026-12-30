@@ -2,10 +2,10 @@
 // programs of the workshops, see tuning.js, and every figure of theirs follows from them. These are the
 // least they come with: against a quicker car of the player's raised() in field.js adds more for the race. E.Z is not here, his car never changes. Their tyres change with the race and the season, see `shod` below.
 // `load` is what lies in the boot, in kg: potatoes, as Eduards says himself.
-// `torque` is what no workshop sells: Mārtiņš's engine is worn, and in his own Golf Gatis has a program he
+// `torque` is what no workshop sells: in his own Golf Gatis has a program he
 // keeps to himself. It is the only car stronger than a player can build it.
 export const built={
- arvids:{torque:.95},
+ arvids:{},
  velta:{},
  eduards:{ecu:5,load:400},
  anda:{hibrids:true,lielsprauslas:true,stage2:35},
