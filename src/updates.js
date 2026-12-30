@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.638',date:'30.12.2026.',title:'Pretinieku auto ir līdz 5 % lēnāki par spēlētāja auto',changes:[
+  ['Pretinieku auto vairs nav ātrāki par tavējo',
+   'Parastajās sacīkstēs un duelī pretinieki atbrauc ar auto, kas ir līdz 5 % lēnāks par tavējo',
+   'Bosi paliek tādi paši kā līdz šim']
+ ],numbers:[['Pretinieka auto pret tavējo','līdz 2 % ātrāks','līdz 5 % lēnāks']]},
  {version:'0.637',date:'30.12.2026.',title:'Uz pusi mīkstāks trieciens starp spēlētāju un datora pretinieku',changes:[
   ['Uz pusi mīkstāks trieciens starp spēlētāju un datora pretinieku',
    'Trieciens starp tevi un datora pretinieku ir uz pusi mīkstāks, lai kurš kurā ietriecas. Triecieni starp spēlētājiem nemainās']
