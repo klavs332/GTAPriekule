@@ -81,6 +81,18 @@ test('Fast graphics draw every tick when the screen speeds up after the menu',()
   for(let i=0;i<hz*60;i++)assert.ok(p.due(i*1000/hz,told,false));
  }
 });
+test('a phone whose menu was shown at 60 is even as well when its screen goes up to 120 in the drive',()=>{
+ // Seven frames in ten need two ticks, as on the Xclipse 940.
+ const busy=()=>{let seed=7;return ()=>(seed=seed*16807%2147483647)/2147483647<.7?.012:.007};
+ for(const told of [0,60,72]){
+  const raw=phoneScreen({due:()=>true},120,busy(),120),p=evenPace(),shown=phoneScreen({due:now=>p.due(now,told)},120,busy(),120).slice(600);
+  assert.ok(uneven(raw)>.3,'without it '+uneven(raw));assert.ok(uneven(shown)<.05,'uneven '+uneven(shown));assert.equal(p.every,2);assert.equal(p.shows(told),120);
+  // It goes back to 60 by itself: every frame of those is drawn.
+  let now=2e5,drawn=0;for(let i=0;i<600;i++)drawn+=p.due(now+=1000/60,told);assert.equal(drawn,600);
+ }
+ // A screen of 60 whose calls come close together now and then stays one of 60, and so does an iPhone.
+ const odd=evenPace(true);let now=0;for(let i=0;i<6000;i++)odd.due(now+=i%20===0?25.4:i%20===1?8:1000/60,60);assert.equal(odd.shows(60),60);assert.equal(odd.every,1);
+ const apple=evenPace(false,false,true);for(let i=0;i<600;i++)apple.due(now+=i%2?8:25,60);assert.equal(apple.shows(60),60)});
 test('a phone with a fast screen that keeps up shows every frame',()=>{const p=evenPace();phoneScreen(p,120,()=>.006,30);assert.equal(p.every,1)});
 /** Safari: some calls come late and tell so, in whole milliseconds. Of the time with every second frame: frames a second and the share that stayed much too long. */
 function safari(pace,hz,told,seconds=300){
@@ -180,7 +192,7 @@ test('one that keeps up stays as it is, and one that shows 60 to save power is n
  const saving=phone90(()=>9,{real:60});assert.equal(saving.rate,60);assert.ok(saving.late<.05,'late '+saving.late);assert.ok(saving.fps>57,'fps '+saving.fps);assert.equal(saving.size,1);
  const pace=evenPace(),plans=new Map();phone90(()=>9,{real:60,pace,plans});assert.equal(phone90(()=>6,{pace,plans}).rate,90,'the screen is back at 90');
  for(const told of [0,60]){const r=phone90(v=>4+6.6*v*v,{told});assert.equal(r.rate,90,'the menu was shown at 60');assert.ok(r.late<.13,'late '+r.late);
-  assert.equal(phone90(()=>9,{told,real:60}).rate,60);assert.equal(phone90(()=>5,{told,real:120}).rate,60,'not a screen of 90')}});
+  assert.equal(phone90(()=>9,{told,real:60}).rate,60);assert.equal(phone90(()=>5,{told,real:120}).rate,120,'not a screen of 90')}});
 test('the cheapest graphics show 30 even frames where even the least picture comes unevenly, and 60 or 90 again when they can',()=>{
  for(const [real,need] of [[60,()=>17],[90,()=>25]]){
   const raw=phone90(need,{real,told:real,pace:evenPace()}),r=phone90(need,{real,told:real,pace:evenPace(true),before:100,seconds:300});

@@ -5,6 +5,31 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.651',date:'31.12.2026.',title:'Pēc bosa piecas kārtis, un izvelc divas',changes:[
+  ['Bosu kārtis',
+   'Pēc uzvaras pār bosu izvelc 2 kārtis no 5',
+   'Kārtīs ir bosa auto atslēgas, nauda, detaļa tavam auto, čips par velti pie Gata un dubultā nauda trim uzvarām',
+   'Ja izvilktā detaļa tev jau ir, saņem kuponu, ar ko to par velti ieliek citam auto',
+   'Neizvilktu bosa auto vari nopirkt placī',
+   'Barons savu Mercedes atdod uzreiz, bez kārtīm',
+   'Agrāk iegūtie auto paliek tavi']
+ ],numbers:[['Kārtis pēc bosa','1 no 2','2 no 5'],['Bosa auto','garantēts, ar detaļām','uz laimi, bez uzlabojumiem']],
+ tip:'pārspēj nākamo bosu un izvelc divas kārtis.'},
+ {version:'0.650',date:'30.12.2026.',title:'Samsung telefonos vienmērīgi kadri, ja ekrāns braucot pāriet uz 120 Hz',changes:[
+  ['Gludāka bilde Samsung telefonos',
+   'Ja telefona ekrāns braucot pārslēdzas uz 120 Hz un telefons netiek līdzi, spēle tagad rāda vienmērīgus 60 kadrus, nevis 60 un 120 pamīšus']
+ ]},
+ {version:'0.649',date:'30.12.2026.',title:'“Spēlēt kopā” redzams sākuma lapā un pauzē',changes:[
+  ['Spēlēt kopā ir redzams uzreiz',
+   'Sākuma lapā un pauzē redzi, kas tagad brauc un ar kādu auto',
+   'Poga “Spēlēt kopā” ir turpat zem vārdiem, vairs nav jāmeklē']
+ ],tip:'ja neviena cita nav, izveido istabu un nosūti draugiem saiti.'},
+ {version:'0.648',date:'30.12.2026.',title:'Katram spēlētāja auto sava numurzīme',changes:[
+  ['Katram auto sava numurzīme',
+   'Katrs tavs auto dabū nejaušu numuru, piemēram, PD-7403',
+   'Numurs paliek šim auto, un to redz arī citi spēlētāji',
+   'Ja auto pārdod un nopērk atpakaļ, tam būs cits numurs']
+ ]},
  {version:'0.647',date:'30.12.2026.',title:'Detaļu cenas atbilst ieguvumam, un mazāks svars palīdz visiem auto',changes:[
   ['Detaļu cenas atbilst ieguvumam, un mazāks svars palīdz visiem auto',
    'Detaļu cenas tagad atbilst tam, cik daudz detaļa dod trasē. Svara detaļas, bremzes, turbīna un sprauslas ir lētākas, bet sporta riepas, sporta atsperes un sporta piekare dārgākas',
