@@ -6,6 +6,7 @@ import {festive,rainy,showers} from './season.js';
 import {breeze} from './wind.js';
 import {chiming} from './chime.js';
 import {EngineVoice,SimClock,voiced,piped,blower} from './engine-sound.js';
+import {calm} from './turbo-balance.js';
 import {Nearby, glide, shotFrom} from './nearby.js';
 // All audio is synthesized locally. The long loops are made once, on a gesture.
 const rand = (low, high) => low + Math.random() * (high - low);
@@ -340,11 +341,11 @@ export class Sound {
     const voice = kind + parts.map(p => ({sadale: 'c', straight: '+', kompresors: 'k', turbina: 'b', konuss: 'i'})[p]).join('');
     if (voice !== this.voice || kind !== this.kind) {
       this.voices[voice] ||= new EngineVoice(this.ctx, this.diesel, parts.length ? voiced(specs[kind], ...parts) : specs[kind]);
-      this.voices[voice].loud(this.loud);
       for (const k in this.voices) this.voices[k].toggle(k === voice);
       this.voice = voice;
       this.kind = kind;
     }
+    this.voices[voice].loud(this.loud, calm(kind, this, car.spec));
     // During the tumble the driving model stops at its last rpm. Cut the
     // motor under the slide, and bring it back when the next car takes over.
     // An engine that is `off` has not been started yet, see roll-out.js.

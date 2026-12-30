@@ -67,6 +67,7 @@ Skaņu sintezē spēle, ierakstus neņem. Sāc no radniecīga motora un maini to
 - `formants` un `pipe`: izpūtēja balss. `rasp`, `pulse.fall`: cik sauss un metālisks. `turbo`, `valve`: svilpe un vārsts.
 - `even` benzīnam turi zemu (M4 0,06), citādi augstos apgriezienos motors apklust.
 - `straight` ir taisnais izpūtējs.
+- Auto ar turbīnu (arī darbnīcas) ieraksti `LEAD` failā `src/turbo-balance.js` un palaid `node tools/turbo_balance.mjs raksti`, citādi svilpe nav pieskaņota motoram.
 ```bash
 node tools/sound_check.mjs quick
 ```
