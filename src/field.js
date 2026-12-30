@@ -1,15 +1,15 @@
 // Who drives what in an ordinary race. The strangers of rivals.js keep their names, colours and manners, but before every
-// race each of them picks a car that is not quicker than the player's as it left the factory, and then parts from the same workshops
-// until it is at least as quick. Nobody is ever made weaker, only stronger. How quick is quick: rating.js says. A boss keeps his own car and only gets more parts, see raised().
+// race each of them picks a car that is slower than the player's as it left the factory, and then parts from the same workshops
+// until it is at most a twentieth slower, and never quicker than his. Nobody is ever made weaker, only stronger. How quick is quick: rating.js says. A boss keeps his own car and only gets more parts, see raised().
 // No drawing here, and nothing of the rating is ever shown.
 import {specs} from './specs.js';
 import {tuned,fits,peak} from './tuning.js';
 import {rating} from './rating.js';
 import {gripOn} from './dynamics.js';
-/** `near`: how much quicker than the player's a car may be and still count as equal, `short` how much slower, which nobody can feel. On snow the engine hardly tells, so there
- *  he must be as quick on a dry road too, and there not more than `dry` quicker. `most`: with nothing equal, how much quicker he may be at most. `home`: how many times likelier he comes in his own
+/** `behind`: how much slower than the player's a stranger's car may be, and what it is aimed at, as a share of the time. It is never quicker, and rather
+ *  at least `clear` slower. On snow the engine hardly tells, so there he must not be slower than that on a dry road either, and there at most `dry` quicker. `short`: how much slower a boss may be and still count as equal, which nobody can feel. `home`: how many times likelier he comes in his own
  *  kind of car than in any other that fits. `spare`: with nothing equal, how much worse than the best he takes to be in a car of his own. */
-export const FAIR={near:.02,short:.003,dry:.03,most:.034,home:3,spare:.02};
+export const FAIR={behind:.05,clear:.025,dry:.03,short:.003,home:3,spare:.02};
 // What a car can have had done to it, from the factory to everything there is, each step quicker than the last.
 // The last one is a program like the one Gatis keeps for himself: only somebody with the quickest car of all meets it.
 const big={hibrids:true,lielsprauslas:true},blown={kompresors:true,lielsprauslas:true},light={salons:true,kausi:true},rest={amortizatori:true,stabilizatori:true,...light,stikli:true,karbons:true};
@@ -51,13 +51,14 @@ function scaled(spec,k){
 function compare(kind,tune,spec,how){
  const mine=fit(kind,tune),off=h=>rating(mine,h)/rating(spec,h)-1,o=off(how);return {kind,tune,off:o,dry:how.snow?off({...how,snow:false}):o};
 }
-// Being slower counts three times as much as being quicker.
-const far=v=>v>0?3*v:-v,miss=c=>far(c.off)+far(c.dry)*.5,weaker=c=>Math.max(c.off,c.dry)>FAIR.short,equal=c=>!weaker(c)&&c.off>=-FAIR.near&&c.dry>=-FAIR.dry;
-/** This kind of car at the first stage at which it is at least as quick as the player's, or with everything there is. */
+// Being slower than what is aimed at, `aim`, counts three times as much as being quicker: a boss aims at the player's own time, a stranger at a little more.
+const far=v=>v>0?3*v:-v,miss=(c,aim=0)=>far(c.off-aim)+far(c.dry-aim)*.5,weaker=(c,by=FAIR.short)=>Math.max(c.off,c.dry)>by;
+const EVEN=1e-9,lost=c=>miss(c,FAIR.behind),slow=c=>weaker(c,FAIR.behind),ahead=c=>c.off<-EVEN||c.dry<-FAIR.dry,fair=c=>!slow(c)&&!ahead(c);
+/** This kind of car at the first stage at which it is near enough to the player's, or with everything there is. */
 function nearest(kind,spec,tyres,how){
- // From the factory upwards. On snow more power can make a car slower again, so without such a stage it is the best one that counts.
+ // From the factory upwards. On snow more power can make a car slower again, so there a stage that is too quick is no reason to stop, and without one that fits it is the best one that counts.
  let best=null;
- for(const t of stages(kind,tyres,how.drag)){const c=compare(kind,{...t,...tyres},spec,how);if(!weaker(c))return c;if(!best||miss(c)<miss(best))best=c}
+ for(const t of stages(kind,tyres,how.drag)){const c=compare(kind,{...t,...tyres},spec,how);if(fair(c))return c;if(!best||lost(c)<lost(best))best=c;if(!how.snow&&ahead(c))break}
  return best;
 }
 // The same race with the same car gives the same answer, so the card before the race and the race itself agree.
@@ -72,11 +73,11 @@ function dice(text){
 export function field(id,home,spec,{drag=false,snow=false,turn=0,only=null}={}){
  const how={drag,snow},tyres=rubber(spec,snow),random=dice([id,turn,rating(spec,how).toFixed(2)].join()),taken=new Set();
  return home.map(own=>{
-  const kinds=[...new Set([own,...pool])].filter(k=>k===own||!only||only(specs[k])),every=kinds.map(k=>nearest(k,spec,tyres,how)).sort((a,b)=>miss(a)-miss(b)),sane=every.filter(c=>c.off>=-FAIR.most),all=sane.length?sane:every;
-  const free=all.filter(c=>!taken.has(c.kind)),good=free.filter(equal),any=all.filter(equal);
-  // With nothing as quick as he is it is the nearest there is, in a car nobody else has if that costs little, and rather a quicker one than a weaker one.
-  const spare=free.filter(c=>miss(c)<miss(all[0])+FAIR.spare);
-  const list=good.length?good:any.length?any:[spare.find(c=>!weaker(c))||spare[0]||all[0]],weight=c=>c.kind===own?FAIR.home:1;
+  const kinds=[...new Set([own,...pool])].filter(k=>k===own||!only||only(specs[k])),every=kinds.map(k=>nearest(k,spec,tyres,how)).sort((a,b)=>lost(a)-lost(b)),behind=every.filter(c=>!ahead(c)),all=behind.length?behind:every;
+  const free=all.filter(c=>!taken.has(c.kind)),good=free.filter(fair),best=good.filter(c=>c.off>=FAIR.clear),any=all.filter(fair);
+  // With nothing near enough it is the nearest there is, in a car nobody else has if that costs little, and rather one that is not too slow.
+  const spare=free.filter(c=>lost(c)<lost(all[0])+FAIR.spare);
+  const list=best.length?best:good.length?good:any.length?any:[spare.find(c=>!slow(c))||spare[0]||all[0]],weight=c=>c.kind===own?FAIR.home:1;
   let left=random()*list.reduce((sum,c)=>sum+weight(c),0),got=list[0];
   for(const c of list){got=c;if((left-=weight(c))<0)break}
   taken.add(got.kind);return got;
