@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.598',date:'30.12.2026.',title:'Zemei aiz dūmakas rupjāks režģis',changes:[
+  ['Vieglāks darbs telefona videokartei',
+   'Zeme tālu aiz dūmakas tagad prasa mazāk darba, bilde ir tāda pati']
+ ],numbers:[['Trijstūri kadrā laukos, “Vienkāršā”','101 000','56 000']]},
  {version:'0.597',date:'30.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
