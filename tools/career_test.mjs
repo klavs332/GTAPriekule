@@ -4,12 +4,13 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {styles,rimIcon} from '../src/rim-styles.js';
 import {fileURLToPath} from 'node:url';
+import {cleanLook} from '../server/server.mjs';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
  export * from './career.js';export * from './tuning.js';export * from './dyno.js';export {move,aids} from './dynamics.js';
- export {specs} from './specs.js';export {standing} from './lots.js';export {bosses as drivers,rivals,brings,rivalSpec,dragSpec,driverOf} from './rivals.js';export {levels,levelOf,NORMAL} from './difficulty.js';export {score} from './drift.js';export {nextStep,waysTo} from './car-guide.js';export {balance} from './balance.js';export {liveries} from './livery.js';export {race} from './rivals.js';export {routes} from './routes.js';export {bays} from './places.js';export {paintOf} from './paints.js';export {gatis,bosses,shops,suits} from './dialogue.js'`},
+ export {specs} from './specs.js';export {standing} from './lots.js';export {bosses as drivers,rivals,brings,rivalSpec,dragSpec,driverOf} from './rivals.js';export {levels,levelOf,NORMAL} from './difficulty.js';export {score} from './drift.js';export {nextStep,waysTo} from './car-guide.js';export {balance} from './balance.js';export {liveries} from './livery.js';export {race} from './rivals.js';export {routes} from './routes.js';export {bays} from './places.js';export {paintOf,mixedId} from './paints.js';export {gatis,bosses,shops,suits} from './dialogue.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {STARTERS,TOLD,TRIAL,racesOf,standing,typeName,byPoints,rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,aids,specs,drivers,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,kingOf,shownTo,routes,keeper,carsIn,stage2,missing,covered,program,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance,liveries,race,ROOM,bays,paintOf}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {STARTERS,TOLD,TRIAL,racesOf,standing,typeName,byPoints,rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,aids,specs,drivers,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,kingOf,shownTo,routes,keeper,carsIn,stage2,missing,covered,program,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance,liveries,race,ROOM,bays,paintOf,mixedId}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const eights=['cls500','e39'];
 const {bmw,golf}=specs,keys={forward:true,back:false,left:false,right:false,hand:false};
 const sprint=(spec,to=100,dt=.01)=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let t=0;while(c.speed*3.6<to&&t<60){move(c,dt,keys,0,0,spec);t+=dt}return t};
@@ -1039,6 +1040,9 @@ test('The paint shop: rust grows with the road, is cut out for money, and a colo
  c.corrode('golf3t',10000,false);const dry=t.rusa-25;c.corrode('golf3t',10000,true);assert.ok(Math.abs(dry-4)<1e-9&&Math.abs(t.rusa-41)<1e-9);
  assert.equal(c.rustCost('golf3t'),41*6);assert.equal(c.derust('golf3t'),'ok');assert.equal(c.state.money,2000-246);assert.equal(c.derust('golf3t'),'have');assert.equal(c.look('golf3t').rust,0);
  assert.equal(c.respray('golf3t','roza'),'ok');assert.equal(c.respray('golf3t','roza'),'have');assert.equal(c.respray('golf3t','nav'),'none');assert.equal(c.state.money,2000-546);
+ // A mixed colour is an id like the others: it is saved, and the server lets it through to the other players.
+ const own=mixedId('#1fA0c9');assert.equal(paintOf(own).color,'#1fa0c9');assert.equal(cleanLook([own,0])[0],own);assert.equal(paintOf('rgbabcdeq'),undefined);
+ {const m=career({saved:'{"money":300}',save:t=>text=t});assert.equal(m.respray('golf3t',own),'ok');assert.equal(career({saved:text}).look('golf3t').color,'#1fa0c9')}
  assert.match(c.look('golf3t').color,/^#/);assert.equal(c.look('golf').color,undefined);assert.equal(c.respray('bmw','zelts'),'ok');
  assert.deepEqual(career({saved:text}).state,c.state);assert.equal(c.respray('golf3t',null),'ok');assert.equal(c.look('golf3t').color,undefined);
  // Once repaired it stays so, also after loading and in winter. Another car goes on rusting.
