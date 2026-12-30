@@ -134,8 +134,14 @@ const DIG={from:.3,over:.15,front:.46,rear:.305,push:.29};
 // into the bend or a slide only `held` of that, or the tail would no longer come out. `ease` seconds from one to the other. Sideways the tyres
 // hold no more than before. Only for the player, and not on grass or in winter.
 const PULL={push:.35,held:.15,ease:.2};
+// The player sideways with the wheel turned from `turn[0]`, fully from `turn[1]`, and the pedal down from `gas[0]`, fully from `gas[1]`, wants all the
+// revs there are: nobody eases off the throttle for him. It comes and goes within `rise` seconds. Every way of steering and every ground.
+// Wheels that spin that fast would no longer hold the tail and turn the car round. So above the wheelspin that his foot would have allowed,
+// `like` of the way to where it lets go altogether, the tyres push and hold as they do at that wheelspin: the slide stays as it was, only the revs climb.
+// That lasts `stay` seconds after he lets go, until the wheels have slowed down again.
+const SING={turn:[.6,.85],gas:[.85,.95],rise:.1,like:.5,stay:.5};
 /** What the driver does for the player in every car, for fizika.js like `grounds`. */
-export const aids={SLIDE,PART,FEATHER,FLIP,RING,HOLD,CATCH,VERGE,DIG,PULL};
+export const aids={SLIDE,PART,FEATHER,FLIP,RING,HOLD,CATCH,VERGE,DIG,PULL,SING};
 // Four-wheel drive on keys or a gamepad, hard round with the key held and the foot down. From `means[0]` seconds, fully `means[1]` later and once
 // the tail is out, he keeps all of the throttle up to `foot[0]` radians of slide and `foot[2]` of it `foot[1]` later. `kick`: after `held` seconds
 // he changes down without waiting, and if the revs are still low he kicks the clutch, see there. In every car the front wheels stay where he puts them, see `put`.
@@ -154,7 +160,7 @@ function punch(spec){
  return watts.get(spec);
 }
 const fresh=(id,spec)=>({id,v:0,wf:0,wr:0,af:0,ar:0,ax:0,ay:0,throttle:0,brake:0,demand:0,keep:0,close:1,next:0,ring:0,aft:false,
- ease:1,nose:0,noseRate:0,feed:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,nmF:0,nmR:0,absF:1,absR:1,absOn:0,put:0,side:0,spun:false,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,drift:0,thrown:false,flung:false,push:0,pull:0,flip:0,again:0,round:0,entry:0,long:0,short:0,kick:0,kicked:false,burns:false,heat:0,dump:false,held:0,lever:0,far:0,alert:0,
+ ease:1,nose:0,noseRate:0,sing:0,even:0,feed:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,nmF:0,nmR:0,absF:1,absR:1,absOn:0,put:0,side:0,spun:false,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,drift:0,thrown:false,flung:false,push:0,pull:0,flip:0,again:0,round:0,entry:0,long:0,short:0,kick:0,kicked:false,burns:false,heat:0,dump:false,held:0,lever:0,far:0,alert:0,
  engine:{rpm:spec.engine.idle,gear:0,shift:0,throttle:0,load:0,boost:0,cutting:false,limiting:false,time:0,events:[]},
  body:{roll:0,pitch:0,heave:0}});
 
@@ -342,6 +348,9 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const grassGas=grass&&input.forward&&!c.braking&&!revving&&!input.racing&&!input.patrol&&u>=0
   ?clamp((pressed-.65)/.35,0,1)*clamp((.55-out)/.35,0,1):0;
  p.drift=slides||drifter&&hand?1:Math.max(0,p.drift-dt/.9);
+ const sung=!input.racing&&!input.patrol&&!c.braking&&!hand&&!revving&&!poised&&!input.back&&e.gear>=0;
+ const allOut=sung&&(p.drift||p.flung||(spec.drive==='rear'||spec.coupling)&&Math.abs(slipping)>.1)?clamp((Math.abs(turn)-SING.turn[0])/(SING.turn[1]-SING.turn[0]),0,1)*clamp((pressed-SING.gas[0])/(SING.gas[1]-SING.gas[0]),0,1):0;
+ p.sing+=clamp(allOut-p.sing,-dt/SING.rise,dt/SING.rise);p.even=hand?0:Math.max(p.sing,p.even-dt/SING.stay);
  const digs=p.drift&&Math.max(asked,pedal)>.5&&!!input.forward&&!input.back;
  // Four-wheel drive on snow: `hold` tells that the player wants the slide. It builds up while he steers into it
  // on the throttle and fades in `keep` seconds after he lets go, so a tap on a straight does not start one.
@@ -423,7 +432,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
      &&curve(E.torque,e.rpm*taller/B.ratios[e.gear])*taller*B.final/W.radius>HOLD.pull*G*spec.mass.kg;
     p.short=tight?p.short+s:glides?Math.max(0,p.short-s):0;
     const keen=full&&(p.hold>.5||hard&&Math.abs(slipping)>.06||p.flung||sings>.5&&(sideways||rings>.3)||grassGas>.8),low=E.limiter.cut*(settles?HOLD.gear:.82);
-    const up=p.short>HOLD.cut||(full||p.drift?faded&&!keen&&!p.drift||p.cuts>1&&p.limit>(settles&&road*B.ratios[e.gear]>low?HOLD.cut:(keen||digs&&slides)&&road*B.ratios[e.gear]<low?rings>.5?Infinity:4:sideways||c.locked||road*B.ratios[e.gear]<E.limiter.cut*.75?1.6:E.limiter.hold)
+    const up=p.short>HOLD.cut||(full||p.drift?faded&&!keen&&!p.drift||p.cuts>1&&p.limit>(settles&&road*B.ratios[e.gear]>low?HOLD.cut:(keen||digs&&slides)&&road*B.ratios[e.gear]<low?rings>.5||p.sing>.5?Infinity:4:sideways||c.locked||road*B.ratios[e.gear]<E.limiter.cut*.75?1.6:E.limiter.hold)
      :e.rpm>(p.keep&&e.gear?E.limiter.cut*DOWN.most:B.early+(E.limiter.cut-600-B.early)*p.demand**2)&&(!c.braking)&&road*B.ratios[e.gear+1]>E.idle*1.45);
     const lower=e.gear>0?road*B.ratios[e.gear-1]:Infinity;
     const down=lower<(full?B.kick:B.lug*B.ratios[Math.max(0,e.gear-1)]/B.ratios[e.gear])&&!sideways||slows&&!sideways&&e.gear>1&&lower<B.kick||keen&&lower<low||digs&&slides&&(poised||road*B.ratios[e.gear]<E.limiter.cut*SLIDE.lugs)&&lower<E.limiter.cut*(settles?HOLD.gear*.9:SLIDE.tops);
@@ -450,7 +459,8 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   const start=p.start,wild=start?.how==='red';
   const ease=wild||burns?1:1-D.ease*(1-grassGas)*clamp((Math.abs(spinning)-free)/(free*.5+.9),0,1);
   const least=deep&&!own&&!wild&&turn*slipping<0?deep*clamp((Math.abs(slipping)-.15)/.15,0,1)*(1-(1-KEYS.foot[2])*clamp((Math.abs(slipping)-KEYS.foot[0])/KEYS.foot[1],0,1)):0;
-  p.ease+=(Math.max(ease,least)-p.ease)*(1-Math.exp(-s/.03));
+  p.ease+=(Math.max(ease,least,p.sing)-p.ease)*(1-Math.exp(-s/.03));
+  const like=(free+SING.like*(free*.5+.9))/T.along,even=p.even*(1-least);
   // Pulling away he holds the revs and lets the clutch in, he does not let it scream.
   const apart=revving||(manual&&p.free)?1:clutch;
   const launching=!wild&&!burns&&!p.flung&&apart<1&&e.gear<1&&(line<E.launch[0]||start?.how==='green');
@@ -511,13 +521,13 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   p.ar+=(Math.atan2(w-b*r,fast)-p.ar)*relax;
   for(let i=0;i<2;i++){
    const rear=i===1,omega=rear?p.wr:p.wf,peak=rear?peakR:peakF,below=rear?groundR:groundF,N=rear?Nr:Nf,power=spec.drive===(rear?'rear':'front')||rear&&!!spec.coupling;
-   const kx=(omega*W.radius-u)/fast/(T.along*below.soft),ky=Math.tan(clamp(rear?p.ar:p.af,-1.3,1.3))/peak;
+   const slid=(omega*W.radius-u)/fast/(T.along*below.soft),kx=even&&power&&slid>0?slid-even*Math.max(0,slid-like/fast/below.soft):slid,ky=Math.tan(clamp(rear?p.ar:p.af,-1.3,1.3))/peak;
    const q=length(kx,ky),k=(rear?gripR*(1+DIG.rear*digging):gripF*(1+DIG.front*digging))*N*(q>1e-6?hold(q,T.slide*Math.min(1.12,below.slide))/q:1.5);
    // An open differential passes on only what the unladen inner wheel can hold.
    const open=power&&kx*u>0?1-B.open*(rear?dR:dF)/(N/2):1;
    // ABS already limits wheel torque. Apply the extra longitudinal force only under pedal braking.
    const longitudinal=K.boost&&p.brake&&kx*u<0&&!hand?open*(1+K.boost*p.brake):digging&&kx*u>0?open*(1+DIG.push*digging):rear&&pulled&&kx>0?open*(1+PULL.push*pulled):open,out=TYRES[i];
-   out.fx=k*kx*longitudinal;out.fy=-k*ky;out.stiff=k*longitudinal/(fast*T.along*below.soft)*W.radius;
+   out.fx=k*kx*longitudinal;out.fy=-k*ky;out.stiff=k*longitudinal/(fast*T.along*below.soft)*W.radius*(kx<slid?kx/slid:1);
   }
   const f=TYRES[0],q=TYRES[1];
   if(clayRear&&u>0&&joint>0)q.fy*=1-.035*clayRear*p.throttle;

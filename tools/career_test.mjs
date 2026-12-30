@@ -650,6 +650,16 @@ test('Rear-wheel drive on clay and gravel gets away sooner, and with the key hel
   assert.ok(is.time<was.time-.3&&is.most>was.most*.7,id+' ground '+type);
  }
 });
+test('Sideways with the wheel hard over and the foot down the revs climb to the top on every ground, with keys and a real wheel, and the slide stays as it was',t=>{
+ for(const [type,snow] of [[0,false],[1,false],[0,true]])for(const id of ['bmw','e36','m4','c5','zigulis','s4','tt'])for(const own of [false,true]){
+  const go=()=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0},cut=specs[id].engine.limiter.cut;while(c.speed*3.6<25)move(c,.01,keys,type,0,specs[id],snow);
+   let revs=0,ease=0,n=0,round=0;for(let i=0;i<400;i++){const d=move(c,.01,{...keys,...own?{wheel:1}:{right:true}},type,0,specs[id],snow);round+=d;if(i>60&&c.slip<-.25&&c.slip>-1.4){n++;revs+=c.engine.rpm/cut;ease+=c.phys.ease}}
+   return {revs:revs/n,ease:ease/n,round:round*57.3}};
+  const {SING}=aids,kept={...SING},is=go();let was;try{SING.turn=[2,3];was=go()}finally{Object.assign(SING,kept)}
+  const what=id+' ground '+type+(snow?' in snow':'')+(own?', wheel':', keys')+': '+[was,is].map(x=>(x.revs*100).toFixed(0)+' %, '+x.round.toFixed(0)+' degrees round').join(' -> ');t.diagnostic(what);
+  assert.ok(is.revs>was.revs-.02&&is.ease>.93&&(specs[id].drive!=='rear'||is.revs>.8),what);assert.ok(Math.abs(is.round-was.round)<Math.max(45,Math.abs(was.round)*.2),what);
+ }
+});
 for(const own of ['s4','tt'])test('Quattro on the '+own+': steering in on the throttle throws the tail out soon and far, a tap does not, and it straightens again',t=>{
  const plain=specs[own];
  // The key is held for five seconds: the wheels stay where the player put them, so on loose ground the car comes right round, as with a real wheel.
