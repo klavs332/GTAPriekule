@@ -698,7 +698,7 @@ export function careerMode(host){
     label.className='height';slider.setAttribute('aria-label',title+' · iznesums');
     Object.assign(slider,{type:'range',min:-OFFSET,max:OFFSET,step:1,value:plan[key]});
     const tell=()=>{value.textContent=title+'  ·  '+offsetName(plan[key]);slider.setAttribute('aria-valuetext',offsetName(plan[key]))};
-    slider.oninput=()=>{plan[key]=Number(slider.value);tell();wear();say();host.axle(key==='aizmugure')};
+    slider.oninput=()=>{plan[key]=Number(slider.value);tell();wear();say()};
     label.append(value,slider);depth.append(label);tell();
    }
    const hint=note(depth),out=document.createElement('span');
