@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.643',date:'30.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.642',date:'30.12.2026.',title:'Velta brauc ar rozā Honda Civic un vēl 1 jaunums',changes:[
   ['Veltas rozā Civic',
    'Velta tagad brauc ar rozā Honda Civic EG6 ar rozēm uz sāniem',
