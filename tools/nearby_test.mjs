@@ -109,7 +109,8 @@ test('The guessed revs of a friend stay within the engine and change gear withou
  }
 });
 test('A race: the opponents rev behind the player, and the guess is near their real engines',()=>{
- const car={x:0,z:0,dir:0,speed:0,steer:0,slip:0,gas:0,km:0,turn:0,spin:0,kind:'golf',spec:specs.golf,phys:null,engine:null};
+ // The guess knows a car as it left the factory. Against a Golf 3 the first boss comes in one, against a quicker car he would have a tuned engine.
+ const car={x:0,z:0,dir:0,speed:0,steer:0,slip:0,gas:0,km:0,turn:0,spin:0,kind:'golf3',spec:specs.golf3,phys:null,engine:null};
  const r=race({id:races[0].id,snow:false,seed:7,player:car}),s=set(2);Object.assign(car,r.grid);
  let heardOf=0,off=[],gs=new Map();
  for(let i=0;i<60*25;i++){

@@ -4,7 +4,7 @@
 //   node tools/balance.mjs t5       only this car, printed
 //   node tools/balance.mjs arvids2  the drag against him. Its row is [power, grip, grip on snow]
 // A row is [power, pace, snow]: engine torque, always 1, and how well he drives in summer and in winter.
-// Only the bosses are here. Their engines are what boss-cars.js says, whatever the player drives, and only how well they
+// Only the bosses are here. Their engines are what boss-cars.js says, as against the player's car from the factory, and only how well they
 // drive is searched. The goal is the time of a good player in the car AIM names, the one he
 // can have by then, and only the share OWN of it comes from the car he really brings. On snow it is WHITE, as
 // grip decides there and not the engine. A drag against them is not balanced at all on dry asphalt, on snow
