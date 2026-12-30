@@ -389,7 +389,7 @@ function test(){
    if(mode==='boss'){
      // Everything the first boss asks for is done. The race itself is cut short below.
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},text=id=>el(id).textContent,saved=()=>JSON.parse(localStorage.getItem('priekule.karjera'));
-     run(2);check(!el('win').hidden&&text('winRank').includes('10. vieta')&&text('winName').includes('Mārtiņu')&&text('winSay').includes('2 kārtis no 5')&&text('winSay').includes('Pie Kvantas'),'the car lot is open');
+     run(2);check(!el('win').hidden&&text('winRank').includes('10. vieta')&&text('winName')==='Renault Twingo'&&text('winSay').includes('divas kārtis')&&el('winShot').classList.contains('on')&&text('winSay').includes('Pie Kvantas'),'the car lot is open');
      press('KeyK');key('KeyW');run(60);release('KeyW');check(el('garage').hidden&&el('stalls').hidden&&text('speed')==='0','nothing else goes on');
      check(el('winGo').hidden&&el('winCards').children.length===5&&!document.querySelector('#winCards .open'),'five closed cards');
      // The prize can also be taken with a gamepad.
