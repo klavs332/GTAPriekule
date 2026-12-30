@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {assembly,glowing,paintedLabel,plain} from './car.js';
+import {idrive} from './e90-screen.js';
 import {currentGear,navigation,amberAtNight,bmwSpill} from './bmw-instruments.js';
 import {cabinFinish,cabinMaterials} from './cabin-finish.js';
 import {followWheel} from './cabin-parts.js';
@@ -152,7 +153,7 @@ export function e90Cabin(parent,{inside,paint,spec,emblem,medal,full=null}){
  put('steer',m.leather,turn).geometry.translate(...AXIS.map(v=>-v)).rotateX(TILT);
  // In the round recess of the airbag.
  const badge=new T.Mesh(medal(.0245,40),emblem);badge.position.set(0,.0245,.106);turn.add(badge);
- const {box,add,rod}=dash,nav=navigation(!!full);
+ const {box,add,rod}=dash,nav=full?idrive():navigation();
  if(full)fullScreen(dash,m,nav.display);else{
   // Screen in its own hood on top of the dashboard, as in cars with navigation.
   const at=[0,1.008,-.545];

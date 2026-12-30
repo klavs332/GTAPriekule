@@ -24,9 +24,8 @@ function text(c,s,x,y,size,color=white,width=1000){
 }
 // Reuse the game's rotating radar with its live route, destination and cars.
 // Only this small LCD and the trip counter need new pixels while driving.
-/** `wide`: the 8.8 inch screen, with the board computer in a window of its own beside the map. */
-export function navigation(wide=false){
- const full=wide?540:384,display=glowing(paintedLabel(full,216,()=>{}));
+export function navigation(){
+ const display=glowing(paintedLabel(384,216,()=>{}));
  let elapsed=Infinity,computer=false;
  function toggle(){computer=!computer;elapsed=Infinity}
  function update(dt,car,sky,radar){
@@ -72,13 +71,7 @@ export function navigation(wide=false){
    text(c,time,47,202,23);text(c,'GPS',186,202,23,'#8ee28a');
    text(c,speed+' km/h',317,202,23);
   }
-  if(wide){
-   c.fillStyle='#0f1c31';c.fillRect(384,0,156,216);c.fillStyle='#9daec0';c.fillRect(384,0,2,216);
-   const e=car.engine,lines=computer?[['Laiks',time],['Pārnesums',e?.gear>=0&&!e.free?String(e.gear+1):'–'],['Turbīna',Math.max(0,e?.boost??0).toFixed(1).replace('.',',')+' bar']]
-    :[['Brauciens',car.km.toFixed(1).replace('.',',')+' km'],['Bākā',Math.round((car.fuelFraction??1)*100)+' %'],['Apgriezieni',String(Math.round((e?.rpm??0)/50)*50)]];
-   for(const [i,[title,value]] of lines.entries()){if(i%2===0)rect(c,386,i*72,154,72,0,'#1c3050');text(c,title,463,20+i*72,19,'#b9c8d8',146);text(c,value,463,48+i*72,29,'#ffc075',146)}
-  }
-  c.fillStyle=gradient(c,0,90,'#0a1116a0','#93e7fb17','#95d2c400');c.fillRect(0,0,full,90);
+  c.fillStyle=gradient(c,0,90,'#0a1116a0','#93e7fb17','#95d2c400');c.fillRect(0,0,384,90);
   display.color.setScalar(1-.48*sky.night);
   display.map.needsUpdate=true;
  }

@@ -241,6 +241,8 @@ export function cartography(go,host){
    c.save();c.translate(212,212);c.rotate(-dir);
    c.drawImage(base,(mx-x)*scale-416,(mz-z)*scale-416);
    if(!next)lead();
+   // For the navigation screen in a car, see e90-screen.js.
+   mini.way=next?{gate:next.at||points[next]}:goal&&trace?.length>1?{route:trace,name:goal.address||''}:null;
    if(trace?.length>1&&!next){
     // Only the part of the way that the small map can show.
     c.lineJoin=c.lineCap='round';c.beginPath();

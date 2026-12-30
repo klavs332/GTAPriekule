@@ -46,7 +46,7 @@ export function fullScreen({add,box},m,display){
  sheet([ring.map(([x,y])=>[x,y,deep]),ring.map(([x,y])=>[x,y,slope(y)-.0005])],m.black);
  add(new T.ShapeGeometry(new T.Shape(ring.map(p=>new T.Vector2(...p)))),m.black,[0,0,deep]);
  const lean=[-.12,0,0];
- box(m.trim,[0,.935,-.5405],[.226,.092,.006],.002,lean);
+ box(m.black,[0,.935,-.5405],[.226,.092,.006],.002,lean);
  add(new T.PlaneGeometry(.214,.082),display,[0,.935,-.5369],lean);
 }
 
