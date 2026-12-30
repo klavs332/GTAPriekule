@@ -792,7 +792,7 @@ async function run(){
  const FAR=250,GRID=12000; // ms: he who starts a race before the others are ready waits so long for them at most
  function jumped(from,title,where){
    const others=unmet();
-   if(!loading&&!story.active&&!film.active&&(others||Math.hypot(car.x-from.x,car.z-from.z)>FAR)){idleSince=0;cover.jump(title,where,others?GRID:undefined)}
+   if(!loading&&!story.active&&!film.active&&(others||Math.hypot(car.x-from.x,car.z-from.z)>FAR)){idleSince=0;cover.jump(title,where,others?GRID:undefined,mode.racing?'starts':undefined)}
  }
  function go(place,head,keep=false){
    const from={x:car.x,z:car.z};
@@ -1090,7 +1090,7 @@ async function run(){
    place(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});world.reset(false)},
    spawn(){spawn(places[0]);world.reset(true)},
    // A weak phone needs seconds for the shaders of another car, and the picture is black for less than half a one.
-   veil(){if(!poor||!touch&&!xbox||world.basicView||loading||film.active||!world.changing)return;world.hasten(()=>cover.still);cover.jump('Sagatavo auto…','',8000)},
+   veil(){if(!poor||!touch&&!xbox||world.basicView||loading||film.active||!world.changing)return;world.hasten(()=>cover.still);cover.jump('Sagatavo auto…','',8000,'auto maiņa')},
    chosen(id){save('car',id);net.car(id);showGarage()},
    describe(id){const {name,detail}=garage.find(g=>g.id===id);return {name,facts:detail}},tip:id=>guide.tip(id),ended:()=>guide.first()});
  const occupied=()=>loading||story.active||film.active||race||mode.racing||mode.trying||mode.testing||mode.scene||mode.chasing||mode.choosing||mode.parked;
@@ -1489,7 +1489,7 @@ async function run(){
    else if(touch){if(!steady.due(now,hertz,world.spent)){requestAnimationFrame(frame);return}world.pace(steady.shows(hertz),steady.every);if(steady.quick&&!told){told=true;world.screen(Math.max(hertz,60))}}
    // 144 and 72 by turns tremble more than 72 all the time. Whoever has asked for every frame gets every one.
    else if(rate==='parasti'){if(!steady.due(now,hertz,world.spent)){requestAnimationFrame(frame);return}if(steady.low!==low){low=steady.low;frames()}}
-   lastPaint=now;perf.pace(rate==='30'?CALM:steady.every);perf.begin(now,came,cover.on);fps?.frame(now);net.picture(now);
+   lastPaint=now;perf.pace(rate==='30'?CALM:steady.every);perf.begin(now,came,cover.what);fps?.frame(now);net.picture(now);
    if(refit){refit=false;world.resize()}
    const turned=!touch||pad.active||rig.on?0:steer.turn(now);
    const input=controls({forward:down('gas'),back:down('brake'),left:down('left')||Math.max(0,-turned),right:down('right')||Math.max(0,turned),hand:down('hand')});input.abs=abs;
