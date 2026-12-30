@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.614',date:'30.12.2026.',title:'Bosiem ar aizmugures piedziņu ārpus asfalta tāda pati vilkme kā spēlētājam',changes:[
+  ['Bosi ar aizmugures piedziņu velk stiprāk',
+   'Eduards, Ēriks, Tomass, Klāvs, Barons, Ralfs un Skaidrīte uz grants un sniegā izrauj tikpat labi kā tavs auto',
+   'Uz sausa asfalta viņi brauc kā agrāk',
+   'E.Z un pārējie pretinieki nemainās']
+ ],numbers:[['Klāvs, No Smilšu līdz Kalēju ielai','180,9 s','173,4 s'],['Tomass, Sprints līdz parkam','202,0 s','199,5 s']]},
  {version:'0.613',date:'30.12.2026.',title:'Aina vairs neapstājas, kad parādās pretinieka kvīts',changes:[
   ['Ainas vairs neapstājas',
    'Datorā stāsta aina vairs neiestrēgst brīdī, kad parādās pretinieka kvīts. Agrāk tur bilde apstājās uz pussekundi, dažiem uz vairākām sekundēm']
