@@ -286,8 +286,8 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  p.throttle+=clamp(pedal-p.throttle,-dt/(lets?FEATHER.off:.10),dt/.10);
  const icing=snow&&(typeof type==='number'?onIce(type):onIce(type[2])||onIce(type[3]));
  const biting=spec.drive==='rear'&&!spec.coupling&&!icing&&(snow||loose)&&!input.racing&&!input.patrol&&!c.braking&&!hand&&u>-1;
- const into=turn*c.slip<=.02?Math.min(1,Math.abs(own?turn*.61/lock:turn)):0,step=dt*.35/PULL.ease,digsIn=biting?snow?PULL.snow:PULL.push+(PULL.grass-PULL.push)*soil:0;
- p.pull+=clamp(digsIn*(1-(1-PULL.held)*into)-p.pull,-step,step);p.slack+=clamp(digsIn*PULL.slack*into-p.slack,-step,step);
+ const into=turn*c.slip<=.02?Math.min(1,Math.abs(own?turn*.61/lock:turn)):0,most=dt*.35/PULL.ease,digsIn=biting?snow?PULL.snow:PULL.push+(PULL.grass-PULL.push)*soil:0;
+ p.pull+=clamp(digsIn*(1-(1-PULL.held)*into)-p.pull,-most,most);p.slack+=clamp(digsIn*PULL.slack*into-p.slack,-most,most);
  const pulled=biting?p.pull*p.throttle:0,slack=biting?p.slack*p.throttle:0;
  const felt=lets?Math.max(pedal,p.throttle):pedal; // what the car still gets of it
  const foot=burns?rearOnly?input.back*(1-BURN.turn*Math.min(1,Math.abs(turn))):0:c.braking&&asked&&!poised?asked:!wants&&!hand&&speed<.6?.35:0;
