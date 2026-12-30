@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.640',date:'30.12.2026.',title:'Ainas starp sacīkstēm un darbnīcās sagatavojas ātrāk',changes:[
+  ['Ainas sākas ātrāk',
+   'Ekrāns “Sagatavo ainu…” starp sacīkstēm un darbnīcās stāv īsāku laiku']
+ ],numbers:[['ainas sagatavošana testā, telefona režīmā','5,0 s','3,6 s']]},
  {version:'0.639',date:'30.12.2026.',title:'BMW E46 Touring ir jauns modelis',changes:[
   ['BMW E46 Touring',
    'Pilnīgi jauns universāļa modelis: virsbūve, priekšējie un aizmugurējie lukturi, diski un jumta reliņi',
