@@ -23,6 +23,20 @@ const ladder_=id=>ladder.find(e=>e.id===id);
 /** Wins all races against him in their order; what the last one brought. */
 const beat=(c,id)=>rounds(ladder_(id)).map(e=>c.finish(e.id,true,100)).at(-1);
 
+test('Every car of the player has a number plate drawn at random, and it stays with the car',()=>{
+ const form=/^[A-Z]{2}-\d{4}$/;let text=null;
+ // A save from before the plates is read several times before it is stored: always the same number.
+ const old='{"version":14,"money":50000,"beaten":3,"cars":{"golf3":{"numurs":"ĀB-12"}}}',c=career({saved:old,save:t=>text=t}),plate=k=>c.look(k).plate;
+ for(const k of [...collection,'fabia']){assert.match(plate(k),form,k);assert.equal(career({saved:old}).look(k).plate,plate(k),k)}
+ assert.ok(new Set(collection.map(plate)).size>collection.length-3);assert.equal(plate('t5'),undefined);
+ c.flush();assert.ok(text,'stored without driving');
+ const again=career({saved:text});for(const k of [...collection,'fabia'])assert.equal(again.look(k).plate,plate(k),k);
+ const kind=c.cars[0],was=plate(kind);assert.ok(c.sell(kind)>0);assert.match(plate(kind),form);assert.notEqual(plate(kind),was);
+ // The others in the town see it, whatever else is on the car, and nothing but a plate gets through.
+ const look=['roza',4,null,0,0,null,null,null,0,null,'KV-4078'];
+ assert.equal(cleanLook(look)[10],'KV-4078');assert.deepEqual(cleanLook(cleanLook(look)),cleanLook(look));
+ for(const bad of ['kv-4078','KV4078','KV-407','ĀB-1234','<b>',7,null])assert.deepEqual(cleanLook(['roza',4,null,0,0,null,null,null,0,null,bad]),['roza',4]);
+});
 test('Bosses open one after another, each wants only ordinary races won first, and only a win counts',()=>{
  const c=career(),ladder=events.filter(e=>e.boss).map(e=>e.id);
  assert.deepEqual(ladder,['arvids','velta','eduards','anda','dubults','eriks','ligo','gatis','klavs','barons','ralfs','skaidrite','komandieris']);

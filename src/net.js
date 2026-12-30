@@ -4,6 +4,7 @@ import {styleOf,finishOf,validOffset} from './rim-styles.js';
 import {badgeLook} from './name-badge.js';
 import {wrap} from './town.js';
 import {paintOf,neonOf} from './paints.js';
+import {plateOf} from './number-plate.js';
 import {RUST_STEPS} from './rust.js';
 import {readWord} from './engine-word.js';
 const LOST=4000,EVERY=58; // ms without a word until a car is gone, and the shortest time between two poses sent: every fourth frame of 60
@@ -134,10 +135,11 @@ export function trail({least=100,most=450}={}){
  };
 }
 
-/** The look another player sent, [colour id, tenths of rust, neon id, height, inches of the wheels, body kit, rim style, rim colour, front offset, optional rear offset], as makeCar takes it. How strong the car is nobody is told. */
+/** The look another player sent, [colour id, tenths of rust, neon id, height, inches of the wheels, body kit, rim style, rim colour, front offset, optional rear offset, number plate], as makeCar takes it. How strong the car is nobody is told. */
 export function seen(look){
  const p=paintOf(look?.[0]);
- return {color:p?.color,...(p?.livery?{livery:p.livery}:{}),neon:neonOf(look?.[2])?.color,height:Number.isInteger(look?.[3])?Math.max(-10,Math.min(10,look[3])):0,rims:Number.isInteger(look?.[4])?Math.max(-2,Math.min(2,look[4])):0,rimStyle:styleOf(look?.[6])?.id,rimColor:finishOf(look?.[7])?.id,offset:validOffset(look?.[8])?look[8]:0,...(validOffset(look?.[9])?{rearOffset:look[9]}:{}),kit:typeof look?.[5]==='string'?look[5]:undefined,rust:Math.min(1,Math.max(0,(look?.[1]||0)/RUST_STEPS))};
+ const plate=plateOf(look?.[10]);
+ return {...(plate?{plate}:{}),color:p?.color,...(p?.livery?{livery:p.livery}:{}),neon:neonOf(look?.[2])?.color,height:Number.isInteger(look?.[3])?Math.max(-10,Math.min(10,look[3])):0,rims:Number.isInteger(look?.[4])?Math.max(-2,Math.min(2,look[4])):0,rimStyle:styleOf(look?.[6])?.id,rimColor:finishOf(look?.[7])?.id,offset:validOffset(look?.[8])?look[8]:0,...(validOffset(look?.[9])?{rearOffset:look[9]}:{}),kit:typeof look?.[5]==='string'?look[5]:undefined,rust:Math.min(1,Math.max(0,(look?.[1]||0)/RUST_STEPS))};
 }
 /** What the others drive in the common town at this moment, as {kind, and the options of makeCar}: as many as fit into one town. None when the server does not tell. */
 export async function driven(snow){
@@ -188,7 +190,7 @@ export function network({badge,state,onPlayers,onSeason,onNotice,onErrand,onAlon
    m.players.forEach(add);players.get(me).doing=doing;if(doing)send({t:'d',d:doing});changed();if(!town)onNotice((title||'Istaba '+room)+' · spēlētāji: '+players.size);
   }else if(m.t==='+'){add(m.p);changed();if(!town)onNotice(m.p[1]+' pievienojās')}
   else if(m.t==='-'){const p=players.get(m.id);players.delete(m.id);host=m.host;changed();if(p&&!town)onNotice(p.name+' aizbrauca')}
-  else if(m.t==='k'){const p=players.get(m.id);if(p){Object.assign(p,{kind:m.kind,rearOffset:undefined,livery:undefined},seen(m.look));changed()}}
+  else if(m.t==='k'){const p=players.get(m.id);if(p){Object.assign(p,{kind:m.kind,rearOffset:undefined,livery:undefined,plate:undefined},seen(m.look));changed()}}
   else if(m.t==='d'){const p=players.get(m.id);if(p){p.doing=DOING[m.d]?m.d:0;changed()}}
   else if(m.t==='m'){const p=players.get(m.id);if(p){p.done|=1<<m.i;changed();if(!town)onErrand(p.name,m.i,m.s)}}
   else if(/^r[a-z]$/.test(m.t)){
@@ -273,7 +275,7 @@ export function network({badge,state,onPlayers,onSeason,onNotice,onErrand,onAlon
    list=[];listAt=now;
    for(const p of bots.size?[...players.values(),...bots.values()]:players.values())if(p.id!==me&&offset!==null&&real-p.seen<LOST){
     const pose=p.trail.at(now-offset,ahead?.has(p.id)?trip||0:null);
-    if(pose)list.push({id:p.id,name:p.name,...p.badge&&{badge:p.badge},kind:p.kind,color:p.color,livery:p.livery,rust:p.rust,neon:p.neon,height:p.height,rims:p.rims,rimStyle:p.rimStyle,rimColor:p.rimColor,offset:p.offset,rearOffset:p.rearOffset,kit:p.kit,doing:p.doing,x:pose[1],z:pose[2],dir:pose[3],speed:pose[4],steer:pose[5],slip:pose[6],braking:!!(pose[7]&1),hand:!!(pose[7]&2),...readWord(pose[7],p.kind)});
+    if(pose)list.push({id:p.id,name:p.name,...p.badge&&{badge:p.badge},kind:p.kind,plate:p.plate,color:p.color,livery:p.livery,rust:p.rust,neon:p.neon,height:p.height,rims:p.rims,rimStyle:p.rimStyle,rimColor:p.rimColor,offset:p.offset,rearOffset:p.rearOffset,kit:p.kit,doing:p.doing,x:pose[1],z:pose[2],dir:pose[3],speed:pose[4],steer:pose[5],slip:pose[6],braking:!!(pose[7]&1),hand:!!(pose[7]&2),...readWord(pose[7],p.kind)});
    }
    return list.slice();
   }
