@@ -97,7 +97,21 @@ test('Whoever waits beside the road has his own car, whoever comes, and only the
   assert.equal(seen.size,1,e.id);assert.equal(lineup(e.id,tuned(specs.bmw,{radzes:true}),{snow:true})[0].tune.radzes,true);
  }
 });
-test('The bosses, the Līgo track and the story do not care what the player drives',()=>{
- for(const id of [...events.filter(e=>e.boss).flatMap(e=>[e.id,e.second.id]),'ligo3','sakums'])assert.deepEqual(lineup(id,tuned(specs.bmw,wild),{snow:false}).filter(b=>!b.equal),rivals(id).filter(b=>b.tune||id==='sakums'),id);
- for(const id of ['arvids','barons','gatis'])assert.deepEqual(rivalSpec(id,'golf3',false),rivalSpec(id,'cls500',false));
+test('A boss keeps his car and gets parts until it is as quick as the player\'s, E.Z and the story do not care',()=>{
+ for(const id of ['ligo','ligo2','ligo3','sakums'])for(const snow of [false,true])assert.deepEqual(lineup(id,tuned(specs.m4,wild),{snow}),rivals(id),id);
+ const all=events.filter(e=>e.boss).flatMap(e=>[e,...[e.second].filter(Boolean)]).filter(e=>rivals(e.id)[0].real);assert.ok(all.length>=15);
+ for(const e of all)for(const snow of [false,true]){
+  const [own]=rivals(e.id),at=spec=>lineup(e.id,spec,{snow})[0];
+  // Against somebody slower he comes as he always does.
+  assert.deepEqual(at(specs.twingo).tune,own.tune,e.id);
+  for(const spec of [tuned(specs.golf3,wild),tuned(specs.bmw,wild),specs.m4]){
+   const b=at(spec);assert.equal(b.kind,own.kind);assert.equal(b.id,own.id);
+   if(!b.even&&b.even!==0){assert.deepEqual(b,own);continue}
+   for(const k in own.tune)assert.ok(typeof own.tune[k]==='number'?b.tune[k]>=own.tune[k]:b.tune[k],e.id+' keeps '+k);
+   assert.ok(powerOf(b)>=powerOf(own)&&b.even>=0&&b.even<=1,e.id);
+  }
+ }
+ // The case it was made for: the first boss against a car with everything in it, on a course.
+ const mine=tuned(specs.golf3,wild),off=b=>rating(rivalSpec(b,'golf3',false))/rating(mine)-1,[was]=rivals('arvids'),[is]=lineup('arvids',mine,{snow:false});
+ assert.ok(off(was)>.05&&Math.abs(off(is))<.03,off(was)+' '+off(is));assert.ok(!was.tune.turbo,'his own list of parts is not touched');
 });

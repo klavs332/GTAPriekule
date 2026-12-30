@@ -19,7 +19,7 @@ import {TYRES,RUBBER} from './cushion.js';
 import {world,massOf,overlap,trade} from './contact.js';
 import {report} from './impacts.js';
 import {levelOf} from './difficulty.js';
-import {field,fit,rubber,twins} from './field.js';
+import {field,fit,raised,rubber,twins} from './field.js';
 import {racers} from './street-racers.js';
 import {SKILL} from './rival-skill.js';
 import {rally} from './rally.js';
@@ -224,15 +224,17 @@ export function drawn(id,turn=0){
 /** The strangers: whoever is neither a boss with his own car nor part of the story. */
 const guest=b=>!b.tune;
 /**
- * Everyone who starts in this race against the player's car as it is now, `spec`: the bosses as they are, the strangers in
+ * Everyone who starts in this race against the player's car as it is now, `spec`: a boss in his own car with as many parts as he needs, see risen(), the strangers in
  * cars that are about as quick, each with `kind`, `tune` and the tyres in `tune`. `turn` is how often the race has been won: after
  * every win they choose again, and some of them are others, see drawn(). With `alike` they have his driven wheels and his horsepower, too. The same figures always give the same list. In a drift contest nobody comes without rear-wheel drive. To the radars nobody brings the Civic: Gatis wanted it out.
  */
 export function lineup(id,spec=specs.bmw,{snow=winter,turn=0}={}){
  const e=events.find(e=>e.id===id),all=drawn(id,turn),guests=all.filter(guest);
  const cars=e.alike?twins(id,guests.length,spec,{snow,turn}):field(id,guests.map(b=>b.kind),spec,{drag:!!e.drag,snow,turn,only:e.drift?s=>s.drive==='rear'&&!s.coupling:trapped.includes(e)?s=>s!==specs.civic:null});
- return all.map(b=>{const i=guests.indexOf(b);return b.street?owner(b,spec,snow):i<0?b:{...b,kind:cars[i].kind,tune:cars[i].tune,equal:true}});
+ return all.map(b=>{const i=guests.indexOf(b);return b.street?owner(b,spec,snow):i<0?b.real&&!e.drift?risen(b,spec,snow,!!e.drag):b:{...b,kind:cars[i].kind,tune:cars[i].tune,equal:true}});
 }
+/** A boss against this very car of the player's: `tune` is never less than his own, `even` see raised() in field.js. */
+const risen=(b,spec,snow,drag)=>({...b,...raised(b.kind,b.tune,spec,specs[spec.id]||spec,(tune,white)=>fitted({...b,tune},'raised',drag,1,white),{drag,snow})});
 /** Somebody from beside the road in his own car, on the same kind of tyres as the player. */
 const owner=(b,spec,snow)=>({...b,tune:{...b.tune,...rubber(spec,snow)},equal:true});
 /** Horsepower of a stranger from lineup(), for the player to read. */
@@ -263,13 +265,13 @@ export function rivalSpec(who,against='bmw',snow=winter,level){
  const base=bases[b.kind],car=tune(base,'rival-'+id+(b.studs?'-radzes':''),{torque:k,boost:Math.max(1,k),grip});
  return b.studs?{...car,tyre:{...car.tyre,on:{snow:tyres.radzes.snow}}}:car;
 }
-/** The same for a drag: his own engine and tyres, other tyres on snow. */
+/** The same for a drag: his own engine and tyres, other tyres on snow. What the player's parts gave him there and the boss's did not, `left`, comes back in the grip, up to all that studs give. */
 export function dragSpec(who,against='bmw',snow=winter,row,level){
  const b=known(who,against,snow,true),{id}=b,L=levelOf(level);if(b.equal)return lent(b,'drag-'+id,L.grip,L.power);
- const [,dry,white]=row||balance[id+'2']?.[against]||[1,1,1];return fitted(b,'drag-'+id,true,(snow?white:dry)*L.grip,snow,L.power);
+ const [,dry,cold]=row||balance[id+'2']?.[against]||[1,1,1],white=Math.max(cold,Math.min(1,cold*(b.left||1)**2));return fitted(b,'drag-'+id,true,(snow?white:dry)*L.grip,snow,L.power);
 }
-/** What a boss brings to this race, for the player to read: {ps,tune,shod}, his tyres in `shod`. Null for a stranger, whose car depends on the player's. `fit` says it in words for a car that is in no workshop. */
-export const brings=(id,drag=false,level)=>{const b=bosses[id];return b.real||b.fit?{ps:Math.round(peak(drag?dragSpec(id,undefined,undefined,undefined,level):rivalSpec(id,undefined,undefined,level)).ps),tune:b.tune,shod:shod(drag,winter)}:null};
+/** What a boss brings to this race, for the player to read: {ps,tune,shod}, his tyres in `shod`. `who` is an id, for his car as it always is, or an entry of lineup(). Null for a stranger, whose car depends on the player's. `fit` says it in words for a car that is in no workshop. */
+export const brings=(who,drag=false,level)=>{const b=typeof who==='string'?bosses[who]:who;return b.real||b.fit?{ps:Math.round(peak(drag?dragSpec(b,undefined,undefined,undefined,level):rivalSpec(b,undefined,undefined,level)).ps),tune:b.tune,shod:shod(drag,winter)}:null};
 /** Nobody misjudges a straight. */
 export const SPRINT={pace:1,slip:0},LANE=-1.75; // metres from the middle, as on the grid
 const body=(kind,spec,place)=>({x:place.x,z:place.z,dir:place.dir,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind,spec,phys:null,engine:null,body:null});
@@ -536,11 +538,14 @@ function limits(route,line,spec,driver,snow,random){
  * How bold he is today, against this car of the player's. A stranger's car is as good as his, so in summer he goes KEEN of the way
  * from his own `pace` to BEST, what the tyres give to the best of drivers: with equal cars a slower driver is no opponent.
  * In a duel that is 0: the one in front has to keep the inside shut, and faster than now he comes there too late.
- * A boss holds back as balance.js says while he is still to be beaten. Once he has been (`again`), he drives as well as he can.
+ * A boss holds back as balance.js says while he is still to be beaten. That table knows the player's car only as it left the factory, so with the parts
+ * the player adds (`even`) he drives more like a stranger, whose car is as good as the player's: EVEN is the share of the way at which that begins, so that nobody far stronger gets
+ * any harder, and `keen` the same as KEEN, a little less, as he is met once and not every day. In a duel he never gets bolder by it.
+ * On snow the grip decides and that would be far too much: there he only makes up for the time his parts did not give him (`left`), and never more than an equal would dare. Once he has been (`again`), he drives as well as he can.
  */
-const BEST=.95,KEEN=.85;
+const BEST=.95,KEEN=.85,EVEN={from:.3,keen:.7};
 export const driverOf=(b,against,snow,level,again=false,keen=KEEN)=>{
- const L=levelOf(level),own=guest(bosses[b.id])?b.pace+Math.max(0,BEST-b.pace)*keen:b.pace*share(b.id,snow?'snow':'pace',against),best=again&&bosses[b.id]?.real;
+ const L=levelOf(level),better=k=>b.pace+Math.max(0,BEST-b.pace)*k,equal=better(EVEN.keen),table=b.pace*share(b.id,snow?'snow':'pace',against),own=guest(bosses[b.id])?better(keen):snow?keen?Math.max(table,Math.min(equal,table*(b.left||1))):table:table+((keen?equal:Math.min(table,equal))-table)*clamp(((b.even||0)-EVEN.from)/(1-EVEN.from),0,1),best=again&&bosses[b.id]?.real;
  return {rally:b.rally,bold:b.bold&&b.bold+(1-b.bold)*(L.fight||0),pace:(best?Math.max(BEST,own):own)*L.pace,slip:b.slip*L.slip*(best?.5:1)};
 };
 export {FIGHT}; // how they fight for a place, see racecraft.js

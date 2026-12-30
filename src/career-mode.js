@@ -235,7 +235,7 @@ export function careerMode(host){
   const lines=bosses[e.talk],dark=!e.night||sky.night>=DARK,r=route(e),again=s.wins[e.id],boss=bossOf(e),drift=e.type==='drifts',first=life.before(e.id);
   if(first)return show(first);
   const live=!!boss&&boss===life.next(),mine=specs[car.kind]?Math.round(peak(own()?life.spec(car.kind):specs[car.kind]).ps):null;
-  const foes=boss?rivals(e.id).map(x=>({...brings(x.id,isDrag(e),host.level()),id:x.id,name:x.name,car:x.car,fit:x.fit})):starters(e).map(x=>({id:x.id,seat:x.seat,name:x.name,car:x.equal?nameOf(x.kind):x.car,ps:powerOf(x)}));
+  const foes=boss?(loanVehicles[car.kind]?rivals(e.id):starters(e)).map(x=>({...brings(x,isDrag(e),host.level()),id:x.id,name:x.name,car:x.car,fit:x.fit})):starters(e).map(x=>({id:x.id,seat:x.seat,name:x.name,car:x.equal?nameOf(x.kind):x.car,ps:powerOf(x)}));
   asked=e;$('introName').textContent=e.name;$('introName').classList.toggle('long',e.name.length>11);
   // A boss has his place on the list there, any other race its sign.
   if(boss)$('introRank').textContent=rank(boss);else $('introRank').innerHTML=signSVG(signOf(e),{night:!!e.night,won:!!again});
