@@ -14,8 +14,8 @@ test('weak phones, iPhones and phones that were too slow stay light',()=>{
 test('the chip tells a cheap phone from an ordinary one',()=>{
  for(const name of ['PowerVR Rogue GE8320','ANGLE (Imagination Technologies, PowerVR Rogue GE8300, OpenGL ES 3.2)','Mali-G31','Mali-T830','Mali-400 MP','ANGLE (ARM, Mali-T720, OpenGL ES 3.1)','Adreno (TM) 306','Adreno (TM) 505','ANGLE (Qualcomm, Adreno (TM) 506, OpenGL ES 3.2)','Mali-G52 MC2','Mali-G57','ANGLE (ARM, Mali-G57 MC2, OpenGL ES 3.2)','Mali-G68','Adreno (TM) 610','ANGLE (Qualcomm, Adreno (TM) 619, OpenGL ES 3.2)'])assert(weakCard(name),name);
  for(const name of ['Mali-G310','Mali-G510','Mali-G610','Mali-G76','Mali-G715','ANGLE (ARM, Mali-G78, OpenGL ES 3.2)','Adreno (TM) 620','Adreno (TM) 650','Adreno (TM) 740','Adreno (TM) 830','PowerVR Rogue GM9446','Apple GPU','Xclipse 920',''])assert(!weakCard(name),name);
- // The middle phones of Samsung begin with the light level, but not with the cheapest.
- for(const name of ['Samsung Xclipse 530','ANGLE (Samsung Electronics Co., Ltd., Samsung Xclipse 540, OpenGL ES 3.2)']){
+ // The middle phones begin with the light level, but not with the cheapest.
+ for(const name of ['Samsung Xclipse 530','ANGLE (Samsung Electronics Co., Ltd., Samsung Xclipse 540, OpenGL ES 3.2)','Adreno (TM) 710','ANGLE (Qualcomm, Adreno (TM) 710, OpenGL ES 3.2)']){
   const phone={...android,card:()=>name};assert(middlingCard(name));assert.equal(levelFor(phone),'light');assert(!poorFor({...phone,level:'light'}));
   assert.equal(levelFor({...phone,choice:'videja'}),'medium')}
  for(const name of ['Xclipse 920','Samsung Xclipse 940','Mali-G78','Adreno (TM) 740'])assert.equal(levelFor({...android,card:()=>name}),'medium',name);
