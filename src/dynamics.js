@@ -143,8 +143,8 @@ const SING={turn:[.6,.85],gas:[.85,.95],rise:.1,like:.5,stay:.5};
 // All four wheels sliding sideways at once on gravel or packed clay: the tyres plough up a ridge of dirt along their side and lean on it, so
 // the whole car runs less wide. Once the axle that slides less is `from` times past the angle of its best grip, fully `over` more, both axles hold
 // that much more, by which wheels are driven (`awd` less, for it has DIG as well). That pushes across the way the car goes, so it takes no speed, and the rear axle
-// turns the car back by only `tail` of it, so the tail stays as far out as without it. With driven front wheels the front axle alone tells, there the nose runs wide. Only for the player and not with the handbrake. Asphalt, grass, ice and snowy streets are left alone.
-const PLOUGH={from:1,over:.6,front:.2,rear:.3,awd:.2,tail:.6};
+// turns the car back by only `tail` of it, `tails` with four driven wheels, so the tail stays as far out as without it. With driven front wheels the front axle alone tells, there the nose runs wide. Only for the player and not with the handbrake. Asphalt, grass, ice and snowy streets are left alone.
+const PLOUGH={from:1,over:.6,front:.2,rear:.3,awd:.2,tail:.6,tails:.4};
 /** What the driver does for the player in every car, for fizika.js like `grounds`. */
 export const aids={SLIDE,PART,FEATHER,FLIP,RING,HOLD,CATCH,VERGE,DIG,PULL,PLOUGH,SING};
 // Four-wheel drive on keys or a gamepad, hard round with the key held and the foot down. From `means[0]` seconds, fully `means[1]` later and once
@@ -537,7 +537,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
    const longitudinal=K.boost&&p.brake&&kx*u<0&&!hand?open*(1+K.boost*p.brake):digging&&kx*u>0?open*(1+DIG.push*digging):rear&&pulled&&kx>0?open*(1+pulled):open,out=TYRES[i];
    out.fx=k*kx*longitudinal;out.fy=-k*ky;out.stiff=k*longitudinal/(fast*T.along*below.soft)*W.radius*(kx<slid?kx/slid:1);
   }
-  const f=TYRES[0],q=TYRES[1];let ridge=0;const tail=spec.drive==='front'&&!spec.coupling?1:PLOUGH.tail;
+  const f=TYRES[0],q=TYRES[1];let ridge=0;const tail=spec.coupling?PLOUGH.tails:spec.drive==='front'?1:PLOUGH.tail;
   if(clayRear&&u>0&&joint>0)q.fy*=1-.035*clayRear*p.throttle;
   if(slack&&u>0)q.fy*=1-slack;
   if(icePower)q.fy*=1-.32*icePower*clamp(((p.wr*W.radius-u)/fast-.16)/.35,0,1);
