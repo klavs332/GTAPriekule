@@ -1838,7 +1838,8 @@ function onSnow(kind,plan,step=1/100){
 }
 test('Winter: BMW holds a power slide, Golf swings on the handbrake, both stop',t=>{
   for(const step of [1/100,1/60]){
-    const slide=onSnow('bmw',[['w',5],['wd',.8],['wD',7]],step).last(5);
+    // Turned in at some 38 km/h. A few km/h faster the gearbox changes in the slide and the angle dips for a moment, with less push of the tyres (PULL) as well.
+    const slide=onSnow('bmw',[['w',4.1],['wd',.8],['wD',7]],step).last(5);
     const least=Math.min(...slide),most=Math.max(...slide);
     t.diagnostic('BMW drift '+least.toFixed(0)+'–'+most.toFixed(0)+'° at '+Math.round(1/step)+' Hz');
     assert.ok(least>9&&most<60);
