@@ -92,21 +92,40 @@ export function films(host){
  }
  const heard=()=>stop&&sound.ctx.state==='running'&&!sound.muted?sound.ctx.currentTime-began:null;
 
+ // Black for the car around the player, white for the figure. The town's own shaders bring thirty thousand letters of night and haze along, these a few lines.
+ const ink=(level,side)=>new T.ShaderMaterial({uniforms:{level:{value:level}},side,fragmentShader:'uniform float level;void main(){gl_FragColor=vec4(vec3(level),1.);}',vertexShader:`
+  #include <common>
+  #include <morphtarget_pars_vertex>
+  #include <skinning_pars_vertex>
+  void main(){
+   #include <begin_vertex>
+   #include <morphinstance_vertex>
+   #include <morphtarget_vertex>
+   #include <skinbase_vertex>
+   #include <skinning_vertex>
+   #include <project_vertex>
+  }`}),black=ink(0,T.FrontSide),white=ink(1,T.DoubleSide);
+ /** Hands their shaders over while the scene is being built. In the middle of it the picture stood still for them, for seconds with some drivers. */
+ function inks(star){
+  const twins=[],add=(root,material)=>root.traverse(o=>{if(o.isMesh)twins.push(Object.create(o,{material:{value:material}}))}),target=renderer.getRenderTarget();
+  add(world.seat().group,black);for(const o of star)add(o,white);
+  cutout??=new T.WebGLRenderTarget(1,1,{samples:4});
+  try{renderer.setRenderTarget(cutout);renderer.compile({traverse:f=>twins.forEach(f),traverseVisible(){}},camera,scene)}finally{renderer.setRenderTarget(target)}
+ }
  /** Only what is of him and what stands before him, white on black, once for the frozen picture. */
  function cut(){
-  const w=Math.round(renderer.domElement.width/2),h=Math.round(renderer.domElement.height/2);
-  cutout?.dispose();cutout=new T.WebGLRenderTarget(w,h,{samples:4});
-  const layers=camera.layers.mask,back=scene.background,over=scene.overrideMaterial,{autoClear}=renderer,shadows=renderer.shadowMap.autoUpdate,color=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha();
-  const black=new T.MeshBasicMaterial({color:0,fog:false}),white=new T.MeshBasicMaterial({color:0xffffff,fog:false,side:T.DoubleSide}),marked=[];
+  cutout??=new T.WebGLRenderTarget(1,1,{samples:4});cutout.setSize(Math.round(renderer.domElement.width/2),Math.round(renderer.domElement.height/2));
+  const layers=camera.layers.mask,back=scene.background,over=scene.overrideMaterial,{autoClear}=renderer,shadows=renderer.shadowMap.autoUpdate,color=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha(),marked=[];
   const mark=(root,n)=>root.traverseVisible(o=>{if(o.isMesh&&![].concat(o.material).some(m=>m.transparent&&!m.userData.cut||m.visible===false)){marked.push([o,o.layers.mask]);o.layers.set(n)}});
   try{
+   // three.js draws the next shadows under as many lamps as the last picture had. Without any it would build all their shaders once more.
+   scene.traverseVisible(o=>{if(o.isLight){marked.push([o,o.layers.mask]);o.layers.enable(29);o.layers.enable(30)}});
    mark(world.seat().group,29);for(const o of stage.star)mark(o,30);
    scene.background=null;renderer.shadowMap.autoUpdate=false;renderer.setClearColor(0,1);renderer.setRenderTarget(cutout);renderer.autoClear=true;
    camera.layers.set(29);scene.overrideMaterial=black;renderer.render(scene,camera);
    renderer.autoClear=false;camera.layers.set(30);scene.overrideMaterial=white;renderer.render(scene,camera);
   }finally{
    renderer.setRenderTarget(null);renderer.setClearColor(color,alpha);renderer.autoClear=autoClear;renderer.shadowMap.autoUpdate=shadows;scene.background=back;scene.overrideMaterial=over;camera.layers.mask=layers;for(const [o,m] of marked)o.layers.mask=m;
-   black.dispose();white.dispose();
   }
   uniforms.lensCut.value=cutout.texture;
  }
@@ -169,6 +188,7 @@ export function films(host){
     // Everything is in its place once, so that its shaders and shadows are ready with the rest of the town.
     // The flight looks down onto the other sets. Show each only on its own turn.
     made.fix(world.seat().group.matrixWorld);made.set.visible=false;
+    if(s.stamp&&post.bends)inks(made.star);
     // A workshop runs after the town has warmed up. Its actor is ready before the sound clock starts.
     if(s.shop)await world.rehearse?.(made.set);
     stages.set(name,made);return true;
