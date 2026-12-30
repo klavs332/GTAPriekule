@@ -62,7 +62,7 @@ const bundle=await build({
     export {updates} from './updates.js';
     export {platform} from './install.js';
     export {routes,routeOf} from './routes.js';
-    export {race,races,rivals,bump,warning,racingLine,pushOf,pilot as rivalPilot} from './rivals.js';export {tow,TOW,styles,styleOf} from './racecraft.js';
+    export {race,races,rivals,bump,nudge,warning,racingLine,pushOf,pilot as rivalPilot} from './rivals.js';export {tow,TOW,styles,styleOf} from './racecraft.js';
     export {levels} from './difficulty.js';
     export {contest,score,nearness,cruise,chain} from './drift.js';
     export {fansOf} from './drift-fans.js';
@@ -79,7 +79,7 @@ const {
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,slimMarks,
   streetLengths,props,stopNames,verges,vegetation,raceRings,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,showImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  nightSky,kits,kitsOf,kitOf,specs,move,routes,routeOf,race,races,rivals,bump,warning,racingLine,pushOf,rivalPilot,tow,TOW,styles,styleOf,levels,contest,score,nearness,cruise,chain,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,nearby,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,roadRows,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth,gps
+  nightSky,kits,kitsOf,kitOf,specs,move,routes,routeOf,race,races,rivals,bump,nudge,warning,racingLine,pushOf,rivalPilot,tow,TOW,styles,styleOf,levels,contest,score,nearness,cruise,chain,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,nearby,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,roadRows,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth,gps
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys(),...designs.keys(),kings.canopy,kings.store]);
@@ -3183,6 +3183,12 @@ test('Cars in a race push each other apart, share momentum and stay out of house
   assert.ok(Math.hypot(front.x-back.x,front.z-back.z)>4.2);
   assert.equal(bump(at(x,z,dir,20),at(x+f*30,z+g*30,dir,0)),0);
   const same=at(x,z,dir,3);bump(same,at(x,z,dir,3));assert.ok(Number.isFinite(same.x+same.speed+same.slip));
+});
+test('A blow between the player and an opponent is half as hard, whoever runs into the other',()=>{
+  const {x,z,dir}=routes.eduards.start,f=Math.sin(dir),g=-Math.cos(dir),at=(a,s,speed)=>({...far(),x:x+f*a-g*s,z:z+g*a+f*s,dir,speed,slip:0,turn:0});
+  const go=(hit,swap)=>{const back=at(0,.8,20),front=at(4,0,14);swap?hit(front,back):hit(back,front);return [front.speed-14,front.turn]};
+  const [shove,spin]=go(bump);assert.ok(shove>1&&Math.abs(spin)>.01);
+  for(const swap of [false,true]){const [v,w]=go(nudge,swap);assert.ok(Math.abs(v/shove-.5)<.05&&Math.abs(w/spin-.5)<.05,v/shove+' '+w/spin)}
 });
 test('Opponents can have their own paint',()=>{for(const other of dressed)other.dispose()});
 
