@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.644',date:'30.12.2026.',title:'Telefoni ar Adreno 710 sāk ar vieglo grafiku',changes:[
+  ['Telefoni ar Adreno 710',
+   'Spēle tagad pati sāk ar “Vieglo” grafiku, lai brauktu gludāk',
+   'Citu grafiku var izvēlēties iestatījumos']
+ ]},
  {version:'0.643',date:'30.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
