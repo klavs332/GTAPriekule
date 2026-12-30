@@ -104,9 +104,11 @@ function*details(chassis,cabin,m,number,medal,low,pfl){
   parts.box(m.floor,[0,.32,-1.90],[.60,.16,.03]);for(const s of [-1,1])parts.box(m.floor,[s*.48,.325,-1.945],[.43,.13,.012],0,[0,s*-.27,0]);
  }
  parts.add(medal(.041,low?20:40),m.emblem,[0,.924,2.3035],[-.12,0,0]);
- const label=new T.PlaneGeometry(.144,.044),uv=label.attributes.uv;
- for(let i=0;i<uv.count;i++)uv.setXY(i,.52+.46*uv.getX(i),.52+.46*uv.getY(i));
- parts.add(label,m.emblem,[.477,.933,2.251],[-.095,.152,0,'YXZ']);
+ if(!pfl){ // the 330d goes without its lettering
+  const label=new T.PlaneGeometry(.144,.044),uv=label.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setXY(i,.52+.46*uv.getX(i),.52+.46*uv.getY(i));
+  parts.add(label,m.emblem,[.477,.933,2.251],[-.095,.152,0,'YXZ']);
+ }
  // The 320d has one oval tailpipe on the left, the 330d two round ones, with a rolled metal edge.
  for(const [at,wide] of pfl?[[-.520,.037],[-.428,.037]]:[[-.474,.05]]){
   const n=low?16:36,ring=(r,z)=>Array.from({length:n},(_,i)=>{
