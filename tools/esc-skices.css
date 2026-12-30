@@ -1,0 +1,182 @@
+/* Tikai skiču rīkam. Izmēri proporcionāli spēles loga augstumam. */
+body:has(#menu[data-skice]:not([hidden])) #scene{filter:sepia(.46) saturate(.78) contrast(1.13)}
+#overlay.stage:has(#menu[data-skice]){
+  --fire:#ff6824;
+  --paper:#f0ebdd;
+  --black:#161511;
+  --fade:linear-gradient(90deg,#090909f5 1%,#0d0d0bdd 21%,#15131040 46%,transparent 68%);
+  background:var(--fade),radial-gradient(ellipse at 63% 45%,transparent 36%,#140d04a6 105%)!important;
+  padding:0;
+}
+#overlay #menu[data-skice]{
+  color:var(--paper);margin:0;padding:0;max-height:none;overflow:visible;
+  font:700 2.6vh/1 barlow-condensed,sans-serif;
+  --dots:radial-gradient(circle,#080707 1.3px,transparent 1.6px) 0 0/5px 5px;
+  --flag:repeating-conic-gradient(currentColor 0 25%,transparent 0 50%) 0 0/2.5vh 2.5vh;
+  .head,.menuBig,.menuGrid{display:contents}
+  .logo{display:none}
+  .city{display:flex;align-items:center;font:700 1.8vh/1 barlow-condensed;letter-spacing:.28em;color:inherit}
+  .city::before{content:"";width:4.9vh;height:2.5vh;background:var(--flag);transform:skew(-14deg);margin-right:1.1vh}
+  #menuTitle{margin:0;color:inherit;line-height:1}
+  button,#menuMore summary{
+    display:flex;align-items:center;justify-content:start;position:relative;
+    border:0;border-radius:0;color:inherit;background:none;padding:0;min-height:0;
+    margin:0;width:100%;height:auto;gap:1.5vh;outline:none;
+    font:inherit;text-transform:uppercase;text-align:left;
+  }
+  button svg{flex:none;color:inherit;width:2.8vh;height:2.8vh;stroke-width:2}
+  button kbd{
+    position:static;color:inherit;min-width:2.6vh;margin:0 0 0 auto;
+    border:1px solid currentColor;box-shadow:none;background:none;opacity:.8;
+    font:700 1.65vh/1.26 barlow-condensed;border-radius:.28vh;padding:.05vh .54vh
+  }
+  button b{font:inherit}
+  button small{color:inherit;font:700 1.85vh/1.1 barlow-condensed;text-transform:none;letter-spacing:.02em;opacity:.79}
+  #menuMore summary{list-style:none}
+  summary::before{content:"•••";width:2.8vh;font:900 1.9vh/1 sans-serif;letter-spacing:.05em}
+  #carStats{
+    position:fixed;inset:auto 4vw 6vh auto;margin:0;width:auto;padding:0;
+    border:0;border-radius:0;background:none;color:var(--paper);line-height:1;box-shadow:none;
+    overflow:visible;filter:drop-shadow(0 2px 6px #000b)
+  }
+  #carStats b{font:400 4.5vh/1 anton;transform:skew(-10deg);text-transform:uppercase}
+  #carStats small{margin:1vh 0}
+  #statsEngine{font:700 2vh/1 barlow-condensed;color:inherit;text-transform:uppercase;letter-spacing:.08em}
+  #carStats svg{height:2.4vh;width:2.4vh}
+  #carStats div{color:var(--fire);font:700 2.4vh/1 barlow-condensed;margin:0}
+  #carStats strong{font:400 3.2vh/1 anton;color:var(--paper)}
+  #statsTorque{margin-left:1.3vh;padding-left:1.3vh}
+  #statsParts:not(:has([data-group])){display:none}
+  .print,.finder{pointer-events:none;position:fixed;inset:0}
+  .print{background:var(--grain);opacity:.11;mix-blend-mode:overlay;z-index:3}
+  .gold{isolation:isolate}
+  .gold::before{content:"";position:absolute;inset:-1.6vh -2vh;z-index:-1;background:var(--fire);mask:var(--brush) center/100% 100%}
+}
+@media (max-height:510px){
+ #overlay #menu[data-skice] button kbd{display:none}
+ #overlay #menu[data-skice] button small{font-size:2.45vh}
+ #overlay #menu[data-skice] .city{font-size:2.6vh}
+ #overlay #menu[data-skice] #statsEngine{font-size:2.5vh}
+}
+
+/* 1. Grafiti. Krāsas triepiens pāri sarakstam. */
+#overlay.stage:has(#menu[data-skice=iela])::before{
+ content:"";position:absolute;inset:0 52% 0 0;opacity:.65;
+ background:radial-gradient(#000 1.4px,transparent 1.6px) 0 0/5px 5px;
+ mask:linear-gradient(115deg,#000 5%,transparent 48%,#000 84%,transparent 94%),linear-gradient(90deg,black 30%,transparent 82%);mask-composite:intersect
+}
+#overlay #menu[data-skice=iela]{
+  width:49vh;margin-left:6vw;display:flex;flex-direction:column;
+  .head>div{transform:rotate(-5deg);margin:0 0 4.2vh 1vh}
+  .city{margin-left:2.5vh;color:var(--fire)}
+  #menuTitle{font:400 12.3vh/.98 permanent-marker;letter-spacing:-.08em;
+    text-shadow:-.4vh .5vh #100f0d,-.65vh .72vh var(--fire);position:relative}
+  #menuTitle::after{content:"";position:absolute;left:-4vh;bottom:-2.9vh;width:49vh;height:2.4vh;background:var(--paper);mask:var(--brush) center/100% 100%;transform:rotate(-3deg)}
+  button,#menuMore summary{height:5.25vh;gap:2.1vh;padding:0 3vh 0 1.5vh;font-size:3.1vh;transform:skew(-9deg)}
+  button svg,summary::before{color:var(--fire)}
+  .head .gold{
+    margin:0 0 1.4vh -1.6vh;padding-left:3.1vh;height:7.8vh;
+    font:400 4.5vh/1 anton;color:#151410;transform:rotate(-2deg) skew(-9deg);
+  }
+  .gold svg{color:inherit}
+  .gold::before{inset:-1.4vh -5.7vh -1.4vh -4vh}
+  .gold kbd{font-size:2.1vh}
+  .menuBig button{height:7.7vh;display:grid;grid-template-columns:2.8vh 1fr auto;grid-template-rows:auto auto;
+    align-content:center;row-gap:.3vh;border-bottom:1px solid #fff3}
+  .menuBig b{font:400 3vh/1.15 anton}
+  .menuBig small{grid-area:2/2;white-space:nowrap}
+  #goGarage{margin-bottom:1vh}
+  #goSettings{border-top:1px solid #fff3;margin-top:1vh;height:6.1vh}
+  #menuMore summary{height:4vh}
+  #carStats{transform:rotate(-3deg);padding:1.8vh 4vh 1.8vh 3vh}
+  #carStats::before{content:"";position:absolute;inset:-3vh -6vh;z-index:-1;background:#0b0b09e8;mask:var(--brush) center/100% 100%}
+  #carStats b{padding-bottom:.8vh;border-bottom:.4vh solid var(--fire)}
+}
+
+/* 2. Sacīkšu josla. Brīva vieta virs pogām visā platumā. */
+#overlay.stage:has(#menu[data-skice=trase]){
+  place-content:end center;
+  --fade:linear-gradient(#0b0b0aa6,transparent 26%,transparent 48%,#0a0a0bd9 76%,#090908 95%);
+}
+#overlay #menu[data-skice=trase]{
+  width:92vw;height:30vh;display:grid;align-content:center;
+  grid-template-columns:1.3fr 1.65fr 1.36fr .85fr .85fr 1.1fr;
+  grid-template-rows:16vh 7.6vh;gap:1.25vh .8vh;
+  .head>div{position:fixed;left:5vw;top:6vh;filter:drop-shadow(0 .3vh 1.2vh #0009);transform:skew(-11deg)}
+  .city{background:var(--fire);color:var(--black);width:max-content;padding:.6vh 1vh;letter-spacing:.17em}
+  .city::before{transform:none}
+  #menuTitle{font:400 9vh/1.18 anton;letter-spacing:-.02em}
+  #menuTitle::after{content:"";position:absolute;left:103%;bottom:1.4vh;height:7.4vh;width:5.2vh;background:repeating-linear-gradient(90deg,var(--fire) 0 1.25vh,transparent 1.25vh 2vh)}
+  button,#menuMore summary{justify-content:center;transform:skew(-10deg);font-size:2.55vh}
+  .gold,.menuBig button,.menuGrid button:nth-child(-n+3){
+    height:100%;flex-direction:column;gap:1.25vh;text-align:center;
+    border-top:.35vh solid #ebe4d0;background:linear-gradient(160deg,#2c2a27fa,#181716eb),var(--dots);
+    font:400 2.8vh/1.1 anton
+  }
+  .gold svg,.menuBig svg,.menuGrid button:nth-child(-n+3) svg{width:5.2vh;height:5.2vh;stroke-width:1.65}
+  .gold{background:var(--fire);color:var(--black);border-color:#ffb37b}
+  .gold::before{inset:0;background:var(--dots);opacity:.24;mask:linear-gradient(125deg,#000,transparent 49%)}
+  .gold::after{content:"";position:absolute;bottom:104%;border:1.2vh solid transparent;border-top:1.2vh solid var(--fire)}
+  button small{margin-top:-.6vh}
+  button kbd{position:absolute;top:.9vh;right:1vh;opacity:.66}
+  .menuGrid button:nth-child(n+4),#goSettings,#menuMore summary{border-left:1px solid #ffffff3d;height:100%}
+  .menuGrid button:nth-child(n+4) kbd{position:static;margin:0}
+  .menuGrid button:nth-child(n+4) svg,#goSettings svg,summary::before{color:var(--fire)}
+  #goSettings{grid-column:span 2}
+  #carStats{top:5.8vh;bottom:auto;text-align:right;border-right:.6vh solid var(--fire);padding:1.6vh 2.2vh 1.5vh 7vh;background:linear-gradient(100deg,transparent,#100f0dac 30%,#100f0dec)}
+  #carStats small{justify-content:end}
+  .finder{top:auto;height:.85vh;background:repeating-linear-gradient(117deg,var(--fire) 0 2vh,#181714 2vh 3vh)}
+}
+@media(max-height:510px){
+  #overlay #menu[data-skice=trase] :is(button,#menuMore summary){font-size:3.15vh}
+}
+
+/* 3. Policijas lieta. Papīrs, zīmogs, uzskaites foto. */
+body:has(#menu[data-skice=lieta]:not([hidden])) #scene{filter:grayscale(.95) sepia(.24) contrast(1.16)}
+#overlay.stage:has(#menu[data-skice=lieta]){
+  --fade:linear-gradient(90deg,#090806d9,transparent 60%),linear-gradient(transparent 62%,#11100be6);
+}
+#overlay #menu[data-skice=lieta]{
+  margin-left:5vw;width:53vh;padding:3.8vh 4vh 3vh;
+  position:relative;color:var(--black);display:grid;grid-template-columns:1fr 1fr;gap:0 1.6vh;
+  isolation:isolate;--fire:#f35e20;
+  &::before{content:"";position:absolute;inset:0;z-index:-1;background:
+    linear-gradient(#ede6d3e6,#dad1b9ed),var(--grain);transform:rotate(-1.6deg);
+    clip-path:polygon(0 0,99% 0,100% 20%,99% 21%,100% 22%,100% 93%,94% 97%,88% 100%,56% 99.5%,55% 100%,0 100%,.4% 72%,0 71%)}
+  &::after{content:"";position:absolute;top:-1.8vh;left:14vh;width:21vh;height:4.6vh;transform:rotate(-7deg);background:linear-gradient(#ac916992,#ecd6aaac),var(--grain);opacity:.94}
+  .head>div,.gold,.menuBig button{grid-column:1/-1}
+  .head>div{position:relative;padding:1vh 0 1.1vh;border-top:.65vh solid;border-bottom:.24vh solid}
+  .city{font:700 1.9vh/1 monospace;letter-spacing:.1em}
+  .city::before{display:none}
+  .city::after{content:"";position:absolute;right:0;width:13vh;height:2.1vh;background:repeating-linear-gradient(90deg,#141311 0 2px,transparent 2px 3px,#141311 3px 4px,transparent 4px 7px,#141311 7px 12px,transparent 12px 14px)}
+  #menuTitle{font:400 8vh/1.18 anton;letter-spacing:-.03em}
+  #menuTitle::after{content:"PIERĀDĪJUMS";font:700 2.55vh/1 barlow-condensed;letter-spacing:.04em;
+    color:#bc4418;position:absolute;right:.7vh;bottom:3.5vh;transform:rotate(-10deg);
+    padding:.6vh 1vh;border:.32vh solid;outline:1px solid;outline-offset:.25vh}
+  button,#menuMore summary{height:6.3vh;border-bottom:1px dashed #14110f88;font-size:2.55vh;gap:1vh}
+  button kbd{border-radius:0}
+  .head .gold{height:7.4vh;padding:0 1.4vh;margin:1.5vh 0 .4vh;border:0;background:var(--black);color:var(--paper);font:400 3.7vh/1 anton}
+  .gold::before{background:var(--fire);inset:0 auto 0 0;width:6vh;mask:none;transform:skew(-12deg)}
+  .gold svg{color:var(--black);margin-right:1.8vh}
+  .menuBig button{height:8.8vh;display:grid;grid-template-columns:4vh 1fr auto;grid-template-rows:auto auto;align-content:center;row-gap:.45vh;border-bottom:2px solid}
+  .menuBig svg{width:3.6vh;height:3.6vh}
+  .menuBig b{font:400 3vh/1.1 anton}
+  .menuBig small{grid-area:2/2}
+  #goSettings,#menuMore summary{border:0}
+  #carStats{inset:auto auto 8vh calc(10vw + 57vh);border-left:.65vh solid var(--fire);padding-left:1.9vh}
+  #carStats b{transform:none}
+  #carStats small{font-family:monospace}
+  .finder{inset:7vh 4vw 6vh calc(10vw + 53vh);
+    --line:linear-gradient(var(--paper),var(--paper)) no-repeat;
+    background:var(--line) top left/5vh .3vh,var(--line) top left/.3vh 5vh,
+      var(--line) bottom left/5vh .3vh,var(--line) bottom left/.3vh 5vh,
+      var(--line) top right/5vh .3vh,var(--line) top right/.3vh 5vh,
+      var(--line) bottom right/5vh .3vh,var(--line) bottom right/.3vh 5vh}
+  .finder::after{content:"PRIEKULE  /  01";position:absolute;right:2vh;bottom:2vh;color:var(--paper);font:700 1.9vh monospace;letter-spacing:.11em}
+  .finder::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 3px,#08060017 3px 4px)}
+}
+@media(max-height:510px){
+ #overlay #menu[data-skice=lieta] #carStats{bottom:7vh}
+ #overlay #menu[data-skice=lieta] #carStats b{font-size:3.9vh}
+ #overlay #menu[data-skice=lieta] button,#overlay #menu[data-skice=lieta] #menuMore summary{font-size:2.95vh}
+}
