@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.634',date:'30.12.2026.',title:'Auto joslās vienkārši punkti precīzo skaitļu vietā',changes:[
+  ['Auto placī vienkārši punkti',
+   'Jauda, saķere un uzrāviens katram auto tagad ir punktos līdz 100',
+   'Zaļš ir labāk un sarkans sliktāk nekā auto, ar kuru atbrauci']
+ ]},
  {version:'0.633',date:'30.12.2026.',title:'Beigu tabulā katra braucēja labākais aplis un auto plačos joslas',changes:[
   ['Labākais aplis beigu tabulā',
    'Apļos, izkrišanā, autokrosā un Līgo gonkā beigās redzams katra braucēja labākais apļa laiks',
