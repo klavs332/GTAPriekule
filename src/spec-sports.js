@@ -28,6 +28,6 @@ function sports(id,torque,ratios,final,kg,length,track,radius){
   sound:{...sound,level:sound.level*(boxer?.365:.45),valve:sound.valve??undefined,straight,konuss:{...tt.sound.konuss,cone:{...tt.sound.konuss.cone,level:boxer?.465:v8?.49:.34}},...(v8?{sadale:{pulse:cammed.sound.pulse,idleFuel:cammed.sound.idleFuel,rasp:.4,uneven:cammed.sound.uneven,dark:4200},turbina:kitSound({turbo:.20,valve:.38,hz:[900,4200],vent:[1700,4300]})}:{})},
   ...(v8?{turbina:kitBoost(top)}:{coupling:{...tt.coupling,split:.5,...(boxer?{player:rally(tt.coupling)}:{})}})};
 }
-export const gsx=sports('gsx',[[600,76],[1300,129],[1600,152],[2500,222],[3000,290],[3650,290],[4000,285],[5000,274],[6000,249],[6500,221],[7100,180]], [3.083,1.684,1.115,.833,.666],4.929,1460,2.56,1.51,.313);
+export const gsx=sports('gsx',[[600,76],[1300,129],[1600,152],[2500,222],[3000,290],[3650,290],[4000,285],[5000,274],[6000,249],[6500,221],[7100,180]], [3.083,1.684,1.115,.833,.666],4.929,1460,2.51,1.51,.313);
 export const gc8=sports('gc8',[[600,88],[1300,145],[1500,161],[2400,231],[3200,321],[4000,353],[5100,338],[6000,320],[6500,302.5],[7000,275],[7600,197]], [3.166,1.882,1.296,.972,.738],4.444,1290,2.52,1.472,.307);
 export const c5=sports('c5',[[600,205],[1300,348],[1400,370],[2400,446],[3600,515],[4800,542],[5500,506],[6000,481],[6500,438],[7100,357],[8000,292]], [2.62,1.88,1.43,1,.84,.56],3.42,1490,2.66,1.58,.334);

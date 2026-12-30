@@ -2,11 +2,12 @@ import {fitter,sportsMaterials} from './sport-lenses.js';
 import * as T from 'three';
 import {plate,assembly,paintedLabel} from './car.js';
 import {carPanels} from './imported.js';
+import {eclipseWing} from './eclipse-wing.js';
 import {sportsWheel as makeWheel,wheelMaterials} from './sport-wheels.js';
 
 export const sports={
  gc8:{color:'#0b3590',plate:'GC-828',dial:280,axles:[-1.26,1.26],track:.736,radius:.307,arch:.348,extent:[-2.11,2.23],plates:[[-2.116,.38],[2.21,.447]]},
- gsx:{color:'#8c0c14',plate:'GS-420',dial:260,axles:[-1.28,1.28],track:.728,rearTrack:.704,radius:.313,arch:.353,extent:[-2.21,2.06],plates:[[-2.208,.356],[2.055,.54]]},
+ gsx:{color:'#8c0c14',plate:'GS-420',dial:260,axles:[-1.30,1.21],track:.728,rearTrack:.704,radius:.313,arch:.353,extent:[-2.21,2.06],plates:[[-2.208,.356],[2.055,.54]]},
  c5:{color:'#e0b002',plate:'LS-605',dial:320,axles:[-1.33,1.33],track:.79,radius:.334,arch:.38,extent:[-2.39,2.32],plates:[[-2.338,.415,.10],[2.243,.600]]}
 };
 export const sportsWheel=id=>makeWheel(id,sports[id].radius);
@@ -21,7 +22,7 @@ export function* buildSports(id,{outside,cabin,spec,lod,mats,lights,tucked}){
  // Seats, dash and pillars seen through the windows do not shine.
  for(const o of cabin.children)if(o.name==='cabin black')o.material=own.trim;
  const a=assembly(outside),n=lod?12:36;
- a.box(mats.floor,[0,.29,0],[1.36,.05,2*spec.axles[1]-.72]);a.box(mats.floor,[0,.34,spec.axles[0]-.08],[.84,.16,.9]);a.box(mats.floor,[0,.36,spec.axles[1]+.08],[.84,.16,.9]);
+ a.box(mats.floor,[0,.29,(spec.axles[0]+spec.axles[1])/2],[1.36,.05,spec.axles[1]-spec.axles[0]-.72]);a.box(mats.floor,[0,.34,spec.axles[0]-.08],[.84,.16,.9]);a.box(mats.floor,[0,.36,spec.axles[1]+.08],[.84,.16,.9]);
  for(const x of [-spec.track,spec.track])for(const z of spec.axles)a.add(new T.CylinderGeometry(spec.arch,spec.arch,.26,24,1,true,0,Math.PI),mats.floor,[x*.93,spec.radius,z],[0,0,Math.PI/2]);
  // Tailpipes with a rolled lip, dark inside.
  for(const x of pipes.tips){
@@ -32,6 +33,7 @@ export function* buildSports(id,{outside,cabin,spec,lod,mats,lights,tucked}){
   a.add(new T.TorusGeometry(r-.002,.0035,lod?4:8,n),own.pipe,[x,y,z]);
  }
  if(id==='gsx'){
+  a.add(eclipseWing(lod),mats.paint);
   const badge=paintedLabel(512,80,c=>{
    c.fillStyle='#32080d';c.fillRect(0,0,512,80);
    c.fillStyle='#dad7c7';c.font='bold 31px Arial';c.textAlign='center';
