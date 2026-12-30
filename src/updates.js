@@ -5,6 +5,18 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.621',date:'30.12.2026.',title:'BMW E91 330d Touring, jauns salons E90 335d, Eduardam un Ērikam jauni auto',changes:[
+  ['BMW E91 330d Touring',
+   'Titāna sudraba universālis ar trīs litru sešcilindru dīzeli: 231 ZS, 500 Nm un 7,3 s līdz 100 km/h',
+   'Pēc uzvaras pār Eduardu to var nopirkt placī “Starp servisiem” par 7900 €',
+   'M pakete krāsotavā maksā 1600 €',
+   'Salonā ir platais ekrāns ar strādājošu navigāciju, starta poga un ādas sēdekļi'],
+  ['BMW E90 335d',
+   'Tāds pats jaunais salons, tikai ar automātiskās kārbas sviru'],
+  ['Bosi',
+   'Eduards tagad brauc ar baltu BMW E91 330d, Ēriks ar sudraba. Abiem auto ir M pakete un vairāk jaudas']
+ ],numbers:[['Eduarda auto','193 ZS','243 ZS'],['Ērika auto','215 ZS','270 ZS']],
+ tip:'salona skatā uzspied uz ekrāna, lai pārslēgtu lapas.'},
  {version:'0.620',date:'30.12.2026.',title:'Mazāk CPU darba koku un pilsētas objektu atlasē un Three.js buferu pārbaudē',changes:[
   ['Braukšana pilsētā',
    'Spēle ātrāk atlasa kokus un ielu objektus un mazāk laika tērē to sagatavošanai zīmēšanai. Redzamības attālums un detaļas paliek tādas pašas']
