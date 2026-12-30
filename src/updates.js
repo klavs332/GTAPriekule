@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.631',date:'30.12.2026.',title:'Detaļu cenas aug līdzi auto jaudai',changes:[
+  ['Detaļu cenas pēc auto jaudas',
+   'Jo jaudīgāks auto no rūpnīcas, jo dārgākas tam detaļas, riepas un čips',
+   'Vecajiem un vājajiem auto uzlabojumi ir lētāki, tāpēc tos ir vērts paturēt',
+   'Žigulim, Twingo un Golf 3 lētāka ir hibrīdturbīna, High-Flow sprauslas, piekare un koilas',
+   'Darbnīcā redzi, cik reižu dārgākas detaļas ir tieši tavam auto']
+ ],tip:'pirms pērc detaļas ātram auto, paskaties, cik tās pašas maksā tavam vecajam.'},
  {version:'0.630',date:'30.12.2026.',title:'Citu spēlētāju auto ir gatavi jau pirms braukšanas',changes:[
   ['Gludāks sākums, kad pilsētā ir citi',
    'Citu spēlētāju auto datorā sagatavo jau pirms braukšanas, tāpēc attēls pēc starta vairs neraustās pie katra no tiem',
