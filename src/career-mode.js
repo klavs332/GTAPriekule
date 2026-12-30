@@ -852,7 +852,7 @@ export function careerMode(host){
   const why={have:'Šāds numurs šim auto jau ir.',taken:'Šāds numurs jau ir citam tavam auto.',shut:'Dome šodien jau slēgta.',money:'Trūkst '+euro(PLATE.price-s.money)+'.'};
   const say=()=>{
    const bar=life.plateBar(kind,input.value),typed=written(input.value);
-   text.textContent=typed.length>1&&!plateOf(typed)?'Der tikai burti, cipari un pa vienai domuzīmei vai atstarpei starp tiem.':why[bar]||'2 līdz '+LONGEST+' burti vai cipari. Numuru redzēs visi. Pārdodot auto, tas pazūd.';
+   text.textContent=typed.length>1&&!plateOf(typed)?(/[ĀČĒĢĪĶĻŅŠŪŽ]/.test(typed)?'Burtus ar garumzīmēm un mīkstinājumiem nevar izmantot.':'Der tikai burti no A līdz Z, cipari un pa vienai domuzīmei vai atstarpei starp tiem.'):why[bar]||'2 līdz '+LONGEST+' burti bez garumzīmēm vai cipari. Numuru redzēs visi. Pārdodot auto, tas pazūd.';
    buy.textContent=bar==='money'?'Trūkst '+euro(PLATE.price-s.money):'Reģistrēt · '+euro(PLATE.price);buy.disabled=!!bar;
   };
   input.oninput=say;form.onsubmit=e=>{e.preventDefault();if(buy.disabled)input.blur();else buy.focus()}; // Enter alone does not spend so much
