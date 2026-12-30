@@ -1,6 +1,6 @@
 import {available,loadCar} from './car-assets.js';
 import {car,surface,spawn,lotFences} from './town.js';
-import {career,TRIP,TRIAL,DAY,RESPRAY,NEON,WHEELS,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,townOf,shownTo,kingOf,keeper,rounds,bossOf,CARDS,DRAWN,DOUBLE,typeName,byPoints,isDrag,racesOf,common,seasonal} from './career.js';
+import {career,PLATE,TRIP,TRIAL,DAY,RESPRAY,NEON,WHEELS,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,townOf,shownTo,kingOf,keeper,rounds,bossOf,CARDS,DRAWN,DOUBLE,typeName,byPoints,isDrag,racesOf,common,seasonal} from './career.js';
 import {parts,tyres,remap,stage2,tanks,gain,turboGain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,nimble,ride,braking,balance,BALANCE,BARS,bars,tuned,stock,INCHES,coilovers,dearness} from './tuning.js';
 import {carBars} from './car-bars.js';
 import {BAR,HEAT,health,lamps,remapRange,stage2Range,strength,systems} from './condition.js';
@@ -15,7 +15,8 @@ import {receiver} from './police-radio.js';
 import {police,units,LEVELS} from './police.js';
 import {badge} from './police-badge.js';
 import {damageCount,treesDown} from './impacts.js';
-import {HG,shops,nearShop,lotAt as placeAt} from './places.js';
+import {plateOf,written,LONGEST} from './number-plate.js';
+import {HG,shops,desk,nearShop,lotAt as placeAt} from './places.js';
 import {PACKED_ICE,iceWidth} from './gramzda-ice.js';
 import {CLAY} from './vecpils.js';
 import {routes,storyRoute,masterRoutes,vecpilsRoute,iceRoute} from './routes.js';
@@ -58,7 +59,7 @@ const euro=n=>Math.round(n).toLocaleString('lv')+' €',litres=n=>n.toFixed(n<10
 const percent=n=>'+'+Math.round(n*100)+' %';
 const DYNO=30;
 export const DARK=.5;
-const jobs={turbo:['Dambja iela 4 · Turbīnas un sprauslas',''],gatis:['Čipošana un jaudas stends',''],degviela:['Degvielas uzpilde',''],placis:['Auto placis',''],krasotava:['Krāsa, buferi, diski, neons un rūsa',''],garazas:['Angārs taviem auto',''],riepas:['Riepu montāža','']};
+const jobs={turbo:['Dambja iela 4 · Turbīnas un sprauslas',''],gatis:['Čipošana un jaudas stends',''],degviela:['Degvielas uzpilde',''],placis:['Auto placis',''],krasotava:['Krāsa, buferi, diski, neons un rūsa',''],garazas:['Angārs taviem auto',''],riepas:['Riepu montāža',''],dome:['Personalizētas numurzīmes','']};
 const type=shop=>shop.id.replace(/\d+$/,''),lotAt=shop=>lots.find(l=>l.id===shop.id),placeOf=lot=>shops.find(p=>p.id===lot.id),whoOpens=shop=>ladder.find(e=>e.id===lotAt(shop).boss).whom;
 
 /** `host`: {panel,paused,notify,clock,sound,map,world,read,save,leave,place,choose,busy,level}. */
@@ -102,7 +103,7 @@ export function careerMode(host){
   if(shutAt!==s.beaten){
    shutAt=s.beaten;const shut=lots.filter(l=>!life.lotOpen(l)).map(l=>l.id);
    for(const f of lotFences)f.shut=shut.includes(f.shop.id);
-   world.services.setShut(shut);map.pins(shops.map(p=>({...p,type:type(p),shut:shut.includes(p.id)})));
+   world.services.setShut(shut);map.pins([...shops,desk].map(p=>({...p,type:type(p),shut:shut.includes(p.id)})));
   }
   for(const f of lotFences)f.step(car.x,car.z);
  }
@@ -545,6 +546,11 @@ export function careerMode(host){
    if(!life.lotOpen(lot))return notify(pick(talk.placis.closed)+' Vispirms uzvari '+whoOpens(shop)+'.',3600);
    tab='pirkt';sale(lot,pick(talk.placis.hello));return panel('shop');
   }
+  if(k==='dome'){
+   if(!life.owns(kind))return notify('Numurus maina tikai tavam auto. Atbrauc ar savējo',3600);
+   if(!life.registry)return notify('Dome strādā '+HOURS+'. Tagad ir '+clockText(),4200);
+   counter(pick(talk.dome.hello));return panel('shop');
+  }
   if(!own())return notify(player()+' iztiek bez darbnīcas un bez uzpildes. Atbrauc ar citu auto',3600);
   // He looks over his shoulder the first time, as long as they still have a race to drive.
   if(k==='gatis'&&!s.wins.gatis&&s.beaten<ladder.findIndex(x=>x.id==='gatis')&&host.act(['pirma-vizite'],enter))return;
@@ -888,11 +894,35 @@ export function careerMode(host){
   seen=0;
   if(free&&!shows&&again<=0&&own()&&lamps(own().stavoklis).length){again=10;notify(LESSON,9000)}
  }
+ const HOURS='no '+PLATE.open+'.00 līdz '+PLATE.close+'.00',clockText=()=>String(Math.floor(s.hour)).padStart(2,'0')+':'+String(Math.floor(s.hour%1*6)*10).padStart(2,'0');
+ /** At the council he writes on the plate itself what he wants on it. */
+ function plateShop(box,rows){
+  const kind=car.kind,now=life.look(kind).plate;
+  rows.push(['Tagadējais numurs',now],['Darba laiks',HOURS]);
+  const form=document.createElement('form');form.className='plateForm';
+  form.innerHTML='<label><i>LV</i><input maxlength="'+LONGEST+'" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" aria-label="Tava numurzīme"></label><p class="note" aria-live="polite"></p><button type="button" class="gold"></button>';
+  const input=form.querySelector('input'),text=form.querySelector('p'),buy=form.querySelector('button');input.placeholder=now;
+  const why={have:'Šāds numurs šim auto jau ir.',taken:'Šāds numurs jau ir citam tavam auto.',shut:'Dome šodien jau slēgta.',money:'Trūkst '+euro(PLATE.price-s.money)+'.'};
+  const say=()=>{
+   // Wide letters get smaller, so that the whole plate is seen while he writes.
+   input.style.fontSize='';const room=input.clientWidth-16,wide=input.scrollWidth-16;
+   if(room>0&&wide>room)input.style.fontSize=Math.floor(parseFloat(getComputedStyle(input).fontSize)*room/wide)+'px';
+   const bar=life.plateBar(kind,input.value),typed=written(input.value);
+   text.textContent=typed.length>1&&!plateOf(typed)?(/[ĀČĒĢĪĶĻŅŠŪŽ]/.test(typed)?'Burtus ar garumzīmēm un mīkstinājumiem nevar izmantot.':'Der tikai burti no A līdz Z, cipari un pa vienai domuzīmei vai atstarpei starp tiem.'):why[bar]||'2 līdz '+LONGEST+' burti bez garumzīmēm vai cipari. Numuru redzēs visi. Pārdodot auto, tas pazūd.';
+   buy.textContent=bar==='money'?'Trūkst '+euro(PLATE.price-s.money):'Reģistrēt · '+euro(PLATE.price);buy.disabled=!!bar;
+  };
+  input.oninput=say;form.onsubmit=e=>{e.preventDefault();if(buy.disabled)input.blur();else buy.focus()}; // Enter alone does not spend so much
+  buy.onclick=()=>{
+   if(life.register(kind,input.value)!=='ok'){sound.refuse();return say()}
+   sound.cash();host.repainted();notify('Jaunais numurs: '+life.look(kind).plate,4200);counter(pick(talk.dome.sold));
+  };
+  box.append(form);say();
+ }
  /** Fills in the counter of the shop where the car stands. */
  function counter(say){
   const k=type(shop),t=own(),box=$('offers'),cost=life.repairCost(car.kind);words=say;if(k!=='krasotava')untried();host.wheels(k==='krasotava'&&tab==='diski');
   $('shopKind').textContent=k==='turbo'?'Dambja iela 4 · Mehāniķis Svilpe':jobs[k][0];
-  $('shopName').textContent=k==='turbo'?shop.short:shop.name;$('shopSay').textContent=say;box.replaceChildren();tabs(k);$('shopBuy').hidden=true;
+  $('shopName').textContent=k==='turbo'?shop.short:k==='dome'?'Priekules dome':shop.name;$('shopSay').textContent=say;box.replaceChildren();tabs(k);$('shopBuy').hidden=true;
   const rows=[['Tavā makā',euro(s.money)]];
   const repair=()=>choice(box,{icon:partIcon('remonts'),title:'Apkope un sadauzītā labošana',text:cost?'Virsbūve '+Math.round(t.shape)+' %. Jauda no tā nemainās, bet Gatim patīk vesels auto':'Virsbūve ir kārtībā',side:cost?euro(cost):'✓',disabled:!cost||s.money<cost,
    act:()=>{if(life.repair(car.kind)==='ok'){world.straighten();serviced('Gatavs. Nākamreiz skaties, kur brauc.')}}});
@@ -945,7 +975,8 @@ export function careerMode(host){
      if(!t.izputejs){if(life.buy(car.kind,'izputejs')!=='ok')return}else life.swapPipe(car.kind);
      fit();serviced(pick(talk.izputejs[piped(t)?'sold':'off']));
     }});
-  }else if(k==='krasotava'){
+  }else if(k==='dome')plateShop(box,rows);
+  else if(k==='krasotava'){
    bodyShop(box,rows,repair);wear();
   }else if(k==='riepas'){
    tyreShop(box,rows);
@@ -1080,7 +1111,7 @@ export function careerMode(host){
    b.classList.toggle('won',beaten);b.classList.toggle('next',next);b.classList.toggle('later',!beaten&&!next);
    b.onclick=()=>{chosen=e;paintBoss();leaf('boss')};$('blacklist').append(b);rows.set(e,b);
   }
-  for(const p of shops){
+  for(const p of [...shops,desk]){
    const k=type(p),lot=lotAt(p),shut=lot&&!life.lotOpen(lot);
    choice($('shopList'),{icon:shut?'lock-icon':k+'-icon',title:p.name,text:shut?'Atver: uzvari '+whoOpens(p):lot?[...new Set(lot.cars.filter(life.sells).map(c=>nameOf(c.kind)))].join(', ')+' · rādīt kartē':jobs[k][0]+' · rādīt kartē',
     side:host.metres(Math.hypot(p.x-car.x,p.z-car.z)),disabled:shut,act(){panel('');if(!race)lead(p)}});
@@ -1249,7 +1280,7 @@ export function careerMode(host){
   /** The way to the shop with this id, for the guide of tour-mode.js. */
   /** A goal he has chosen on the map himself: it goes away when he gets there. */
   aim(p){panel('');lead(p,true);map.goal.mine=true;notify('Mērķis: '+p.name+'. Seko oranžajai līnijai',3600,p.short||p.name)},
-  lead(id){lead(shops.find(p=>p.id===id),true)},
+  lead(id){lead([...shops,desk].find(p=>p.id===id),true)},
   /** The word has been typed, see cheat.js. An open counter shows at once what he can pay for now. */
   cheat(){
    const got=life.cheat();sound.cash();notify('HESOYAM! +'+euro(got),3600);
@@ -1386,10 +1417,10 @@ export function careerMode(host){
    const home=race?.state==='home',rest=!busy&&!test&&!shop&&!ring&&host.rest.near();hide($('prompt'),!home&&!ring&&!rest&&(!shop||test));
    if(rest){const still=Math.abs(car.speed)<.6;$('prompt').classList.toggle('far',!still);write('promptText',(still?'':'Apstājies · ')+host.rest.offer)}
    if(home){$('prompt').classList.remove('far');write('promptText','Negaidīt pārējos')}
-   if(shop&&!test){$('prompt').classList.toggle('far',!ok);write('promptText',(ok?'':'Apstājies · ')+(box?.text||shop.name+(barred()?' · slēgts: uzvari '+whoOpens(shop):'')))}
+   if(shop&&!test){$('prompt').classList.toggle('far',!ok);write('promptText',(ok?'':'Apstājies · ')+(box?.text||shop.name+(shop===desk&&!life.registry?' · atvērta '+HOURS:barred()?' · slēgts: uzvari '+whoOpens(shop):'')))}
    if(ring){const still=Math.abs(car.speed)<.6,{shut,event:e}=ring;$('prompt').classList.toggle('far',!still||shut);write('promptText',shut?e.name+' · atvērsies '+waits(e):(still?'':'Apstājies · ')+(e.ps?'Izaicināt '+e.whom+' · '+e.ps+' ZS · '+euro(s.wins[e.id]?e.again:e.prize):e.name))}
    if(cash!==s.money)write('money',euro(cash=s.money));
-   write('time',String(Math.floor(s.hour)).padStart(2,'0')+':'+String(Math.floor(s.hour%1*6)*10).padStart(2,'0'));
+   write('time',clockText());world.services.setOffice(life.registry);
    paintLamps();const t=own();$('fuel').toggleAttribute('hidden',!t);
    const share=car.fuelFraction=t?t.fuel/tanks[car.kind]:1;write('fuelText',t?litres(t.fuel):'');
    if(t){const low=isLow(),dash=(Math.round(share*500)/5).toFixed(1)+' 100';if(dash+low!==poured){poured=dash+low;$('fuelBar').setAttribute('stroke-dasharray',dash);$('fuel').setAttribute('class',t.fuel<=0?'empty':low?'low':'')}}

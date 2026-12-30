@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.652',date:'31.12.2026.',title:'Domē var reģistrēt personalizētu numurzīmi',changes:[
+  ['Personalizētas numurzīmes',
+   'Priekules domes stāvlaukumā vari reģistrēt numurzīmi ar savu tekstu par 5000 €',
+   'Numurā var būt 2 līdz 10 burti bez garumzīmēm vai cipari, un to redz arī citi spēlētāji',
+   'Dome strādā no 9.00 līdz 17.00 pēc spēles pulksteņa']
+ ],tip:'kartē atrodi “Numurzīmes · Priekules dome”.'},
  {version:'0.651',date:'31.12.2026.',title:'Pēc bosa piecas kārtis, un izvelc divas',changes:[
   ['Bosu kārtis',
    'Pēc uzvaras pār bosu izvelc 2 kārtis no 5',
