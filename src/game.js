@@ -892,7 +892,7 @@ async function run(){
    const pay=mode.life.favour(m.key,g);
    sound.win();net.errand(i,time);errand.stop();showErrand();
    notify(eggs.name[g]+'! '+eggCount(n)+' · '+clock(time)+(late?' · par vēlu':fresh?' · rekords':'')+' · +'+pay+' €',5200);
-   tell(pick(late&&eggs.late[g]||(g===3&&car.kind==='xc60'?eggs.volvo:eggs[g])),6500);
+   tell(pick(late&&eggs.late[g]||(g===3&&car.kind==='civic'?eggs.civic:eggs[g])),6500);
  }
  const eggCount=n=>n+(n%10===1&&n%100!==11?' ola':' olas');
  /** The cracks since the last frame are heard and felt. */
