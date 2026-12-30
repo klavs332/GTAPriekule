@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.663',date:'31.12.2026.',title:'Sētas E46 šeiderus sākuma lapā gatavo arī tad',changes:[
+  ['Gludāk datorā ar vieglo grafiku',
+   'Braucot garām Baznīcas ielai 16, attēls vairs neapstājas, ja sākuma lapa ir paspējusi visu sagatavot']
+ ]},
  {version:'0.662',date:'31.12.2026.',title:'Gatis Pīppauzē vairs neietriecas riepu rindās',changes:[
   ['Gatis Pīppauzē vairs neķer riepas',
    'Stacijas laukumā Gatis izbrauc visus stūrus starp riepu rindām, arī tad, ja esi viņam cieši aiz muguras']
