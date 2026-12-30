@@ -594,6 +594,7 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
      i=spot.i;bias=null;fresh=true;gas=true;stuck=reverse=turn=0;trouble.placed(i);
     }
    }
+   if(go&&trouble.brakes){Object.assign(input,{forward:car.speed<0,back:car.speed>0,left:0,right:0,hand:false});return input}
    const f=Math.sin(car.dir),g=-Math.cos(car.dir),speed=Math.abs(car.speed);
    let best=Infinity;
    for(let k=Math.max(0,i-3),end=Math.min(n-1,i+8);k<=end;k++){const d=(line.x[k]-car.x)**2+(line.z[k]-car.z)**2;if(d<best){best=d;i=k}}

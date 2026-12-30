@@ -7,7 +7,7 @@ import {BAR,HEAT,health,lamps,remapRange,stage2Range,strength,systems} from './c
 import {warner} from './chime.js';
 import {backfire} from './backfire.js';
 import {engineWord} from './engine-word.js';
-import {spare,sparing,SPARE} from './contact.js';
+import {spare,sparing,SPARE,RESCUE} from './contact.js';
 import {aloft} from './jump.js';
 import {dyno} from './dyno.js';
 import {bosses,gatis,shops as talk,police as radio,pick,suits} from './dialogue.js';
@@ -57,7 +57,6 @@ const $=id=>document.getElementById(id),write=(id,text)=>words($(id),text),
 const euro=n=>Math.round(n).toLocaleString('lv')+' €',litres=n=>n.toFixed(n<10?1:0).replace('.',',')+' l';
 const percent=n=>'+'+Math.round(n*100)+' %';
 const DYNO=30;
-const RESCUE=10; // km/h: from this speed on R does nothing in a race
 export const DARK=.5;
 const jobs={turbo:['Dambja iela 4 · Turbīnas un sprauslas',''],gatis:['Čipošana un jaudas stends',''],degviela:['Degvielas uzpilde',''],placis:['Auto placis',''],krasotava:['Krāsa, buferi, diski, neons un rūsa',''],garazas:['Angārs taviem auto',''],riepas:['Riepu montāža','']};
 const type=shop=>shop.id.replace(/\d+$/,''),lotAt=shop=>lots.find(l=>l.id===shop.id),placeOf=lot=>shops.find(p=>p.id===lot.id),whoOpens=shop=>ladder.find(e=>e.id===lotAt(shop).boss).whom;

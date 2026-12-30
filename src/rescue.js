@@ -1,7 +1,9 @@
 // What the key R is for the player: an opponent who is stuck stands on the course again. He does not wait until all is lost, he
-// reckons how long it would take him to drive out by himself. When that is more than WAIT seconds in all, he is put back.
+// reckons how long it would take him to drive out by himself. When that is more than WAIT seconds in all, he is put back,
+// and as with the player only below RESCUE km/h: before that he brakes.
 // pilot() in rivals.js asks in every step, so it is the same in the career and in the races of the players.
 import {blocked,wrap} from './town.js';
+import {RESCUE} from './contact.js';
 const STEP=2; // metres between two points of a route
 /** Seconds that getting out may take, those he has lost already and those still to come. */
 export const WAIT=5;
@@ -37,19 +39,23 @@ export function spotFor(route,line,i,near,{again=0,lane=null,snow}){
 }
 /** Watches over one driver who begins at point `at`. */
 export function watcher(route,line,at){
- let mark=at,lost=-START,since=0,sure=0,again=0,free=0; // `free`: past this point the last rescue has helped
+ let mark=at,lost=-START,since=0,sure=0,again=0,free=0,brakes=false; // `free`: past this point the last rescue has helped
  return {
   /** How often he has been put back without getting away from there. */
   get again(){return again},
+  /** He has given up but is still too fast to be put back. */
+  get brakes(){return brakes},
   /** Every step he drives: is it time to put him back? */
   step(dt,car,i,snow){
-   if(i>=mark+PROGRESS){mark=i;lost=0;sure=0;if(i>=free)again=0;return false}
-   if((lost+=dt)<SURE||(since+=dt)<LOOK)return false;
+   const fast=Math.abs(car.speed)*3.6>=RESCUE;
+   if(i>=mark+PROGRESS){mark=i;lost=0;sure=0;brakes=false;if(i>=free)again=0;return false}
+   lost+=dt;if(brakes&&!fast){brakes=false;return true}
+   if(lost<SURE||(since+=dt)<LOOK)return false;
    since=0;
    const need=needs(car,route,line,i,snow);
    sure=lost+need>WAIT&&(need>WORTH||lost>WAIT)?sure+1:0;
-   return sure>1;
+   brakes=sure>1&&fast;return sure>1&&!fast;
   },
-  placed(i){if(!again)free=i+AWAY;mark=i;lost=-START;sure=0;again++}
+  placed(i){if(!again)free=i+AWAY;mark=i;lost=-START;sure=0;brakes=false;again++}
  };
 }
