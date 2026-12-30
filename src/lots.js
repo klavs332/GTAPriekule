@@ -1,5 +1,5 @@
 // What the cars that are only won, or come with the story, would cost.
-export const worth={audi80:3000,xc60:3400,e46t:3800,s4:7000,cls500:9500};
+export const worth={audi80:3000,civic:4900,e46t:3800,s4:7000,cls500:9500};
 // The three car lots, plain data. Beating `boss` opens a lot, and each one sells better cars than
 // the one before. `tuned` is what is already fitted to a car, `paint` its colour from paints.js. They
 // stand on the lot, one in each of the `bays` of places.js, see `standing`. The last lot still has room for more. A car that a boss gives away is
@@ -19,11 +19,11 @@ export const plans=[
  {id:'placis2',boss:'eduards',cars:[
   {kind:'passat',price:2200},
   {kind:'golf',price:2900},
+  {kind:'xc60',price:3400},
   {kind:'e91',price:3600},
   {kind:'passat',price:3900,name:'sataisīts',paint:'zals',tuned:{turbo:true,sprauslas:true,ecu:10}},
   {kind:'golf',price:4500,name:'sataisīts',paint:'zils',tuned:{turbo:true,sprauslas:true,ecu:10}},
   {kind:'golf',price:4700,name:'4Motion',paint:'oranzs',tuned:{pilnpiedzina:true}},
-  {kind:'civic',price:4900},
   {kind:'e36',price:5200},
   {kind:'e91',price:5400,name:'sataisīts',paint:'balts',tuned:{turbo:true,sprauslas:true,ecu:10}},
   {kind:'a4',price:5900},

@@ -14,7 +14,7 @@ export const bosses={
   lose:['Vecais Twingo vēl var! Brauc vien savus ķieģeļus tālāk.','Es pa ceļam vēl avīzi izlasīju.']},
  velta:{
   intro:['Man pēc desmit minūtēm frizieris, tāpēc ātri.','Rozā ir ātrākā krāsa. Drošības jostu tev vajadzēs.'],
-  win:['Ņem manu Volvo, Civic paliek man. Sēdekļu sildītājs tikai neizslēdzas, tā arī brauc.','Frizieri nokavēju un Volvo pazaudēju. Laba diena.'],
+  win:['Ņem Civic. Tikai nepārkrāso, tas ir mans tonis.','Frizieri nokavēju un auto pazaudēju. Laba diena.'],
   lose:['Čau, es uz frizieri! Vēl pat paspēju pēc piparkūkām.','Tu brauc kā mans vīrs. Viņš iet kājām.']},
  barons:{
   intro:['Tomass: Pieci litri, astoņi cilindri. Tavs dīzelis man ir kabatas lampiņa.','Tomass: Visi pārējie sarakstā strādā pie manis. Viņi tikai to nezināja.'],
@@ -117,7 +117,7 @@ export const eggs={
  2:['Velta: Tortei par maz, bet pankūkām gana. Ievārījumu ņemsim zemeņu.','Velta: Puse ir, puse bija. Nekas, cepšu pankūkas.'],
  1:['Velta: Tu man atvedi omleti. Paldies, vismaz jau sakulta.','Velta: Omlete ar čaumalām. Vīrs apēdīs, viņš neko nejautā.'],
  late:{2:['Velta: Olas skaistas, bet viesi jau sēž pie galda. Tortes vietā būs pankūkas.'],1:['Velta: Viesi jau aizgāja. Nāc iekšā, uztaisīšu tev omleti.']},
- volvo:['Velta: Ar manu Volvo? Nu tad skaidrs, kāpēc veselas. Drošākais auto pasaulē!']
+ civic:['Velta: Ar manu Civic? Nu tad skaidrs, kāpēc veselas. Rozā auto visi laiž pa priekšu!']
 };
 export const police={
  call:['Kāds kaimiņš piezvanījis. Policija brauc!','Vecmāmiņa Brīvības ielā nevar gulēt. Policija ir ceļā!'],
