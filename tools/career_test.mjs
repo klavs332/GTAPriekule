@@ -1162,7 +1162,7 @@ test('A body kit is bought once for a car, and only one that is made for it',()=
 
 test('Parts cost in proportion to the power from the factory, and the plain price on the weak cars',()=>{
  const c=rich(),of=kind=>[parts.hibrids,parts.lielsprauslas,parts.atsperes,parts.amortizatori,parts.stabilizatori,coilovers,remap,stage2,...Object.values(tyres)].map(i=>c.cost(kind,i));
- for(const kind of STARTERS)assert.deepEqual(of(kind),[1100,900,200,600,400,200,450,1200,600,1800,900],kind);
+ for(const kind of STARTERS)assert.deepEqual(of(kind),[1100,900,400,1000,400,200,450,1200,1200,1500,900],kind);
  const kinds=[...collection].sort((a,b)=>peak(specs[a]).ps-peak(specs[b]).ps);
  kinds.slice(1).forEach((k,i)=>of(k).forEach((p,n)=>assert.ok(p>=of(kinds[i])[n],k+' is no cheaper than '+kinds[i])));
  assert.ok(Math.abs(c.cost('m4',parts.turbo)/c.cost('bmw',parts.turbo)-peak(specs.m4).ps/peak(bmw).ps)<.05,'in proportion');

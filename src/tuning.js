@@ -8,7 +8,9 @@ export {piped};
 // so power, acceleration and the dyno all follow from it.
 // Every `price` here is what it costs on a weak car. A stronger one pays more, see priceOf(): only the parts
 // that go on a few cars alone (`only`) cost the same always.
-export const parts={turbo:{gain:.07,price:900,diesel:true},sprauslas:{gain:.05,price:650,diesel:true},
+// The prices follow what a part saves on 3.7 km of asphalt and three laps of clay together: some 2.5 to 4.5 s for every
+// 1000 euros, measured with simulated drivers. The chip gives more, its price is spoken in Marta's recorded line.
+export const parts={turbo:{gain:.07,price:600,diesel:true},sprauslas:{gain:.05,price:480,diesel:true},
  // The bigger parts take the place of the ones above, their gains do not add up. A hybrid turbo
  // wakes later and gives more. The V8 has no turbo: its supercharger counts as the big blower.
  hibrids:{gain:.12,price:1100,diesel:true,instead:'turbo'},lielsprauslas:{gain:.09,price:900,instead:'sprauslas'},
@@ -24,16 +26,16 @@ export const parts={turbo:{gain:.07,price:900,diesel:true},sprauslas:{gain:.05,p
  // Keeps the Haldex of that four-wheel drive closed all the time, half of the torque to each axle.
  blokets:{gain:0,price:600,only:['golf','bora'],needs:'pilnpiedzina'},
  // Off with the weight: `kg` each, they add up. Only the turbo workshop does it, and the suspension below.
- salons:{gain:0,price:400,kg:45},kausi:{gain:0,price:900,kg:30},stikli:{gain:0,price:1100,kg:20},karbons:{gain:0,price:1800,kg:25},
- kluci:{gain:0,price:500,braking:6},bremzuDiski:{gain:0,price:1200,braking:10},
+ salons:{gain:0,price:300,kg:45},kausi:{gain:0,price:200,kg:30},stikli:{gain:0,price:130,kg:20},karbons:{gain:0,price:180,kg:25},
+ kluci:{gain:0,price:180,braking:6},bremzuDiski:{gain:0,price:300,braking:10},
  // The adjustable brake balance: the driver sets `balansa`, percentage points of the brakes moved to the front, minus to the rear.
  balanss:{gain:0,price:350},
  // Suspension: how many times the factory's `roll`, `pitch` and `delay` of the weight are left, how many metres the
  // centre of mass comes down (`low`), and what the tyres gain on asphalt as they stand upright in a bend (`grip`)
  // and on gravel and clay as they stay pressed to the bumps (`loose`). Grass and winter are left alone.
  // `boss` is all that a boss of the career gets of it, on asphalt alone: balance.js was made with that.
- atsperes:{gain:0,price:200,ride:{roll:.8,pitch:.85,delay:.9,low:.02,grip:1.02,loose:1.015,boss:1.01}},
- amortizatori:{gain:0,price:600,instead:'atsperes',ride:{roll:.62,pitch:.7,delay:.75,low:.035,grip:1.05,loose:1.04,boss:1.03}},
+ atsperes:{gain:0,price:400,ride:{roll:.8,pitch:.85,delay:.9,low:.02,grip:1.02,loose:1.015,boss:1.01}},
+ amortizatori:{gain:0,price:1000,instead:'atsperes',ride:{roll:.62,pitch:.7,delay:.75,low:.035,grip:1.05,loose:1.04,boss:1.03}},
  // The anti-roll bars are adjustable as well: `sanslide` is which end slides first, plus the front, minus the rear, see bars().
  stabilizatori:{gain:0,price:400,ride:{roll:.75,pitch:1,delay:.95,low:0,grip:1.02,loose:1.01,boss:1.01}}};
 /** How many percentage points the brake balance can be moved either way. */
@@ -63,8 +65,8 @@ export function ride(t){
  * studded one goes on by itself in winter, when no summer set does anything.
  */
 export const tyres={
- sporta:{price:600,dry:[1.08,1.04,1]},
- trases:{price:1800,dry:[1.16,1,1]}, // semi-slicks: hardly any tread for loose ground
+ sporta:{price:1200,dry:[1.08,1.04,1]},
+ trases:{price:1500,dry:[1.16,1,1]}, // semi-slicks: hardly any tread for loose ground
  radzes:{price:900,snow:[1.2,1.2,1.2,1.4,1.2,1.8]}
 };
 /** Does this part go on this car? The workshops show nothing else. */
