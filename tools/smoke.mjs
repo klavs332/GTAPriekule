@@ -86,6 +86,8 @@ const el=id=>document.getElementById(id);
 const boss=i=>{press('KeyO');el('blacklist').children[i].click();el('bossGo').click()};
 // After a far jump the game stands still behind the loading screen, see src/cover.js: frames until it is gone. Tells the time then.
 const landed=t=>{for(let i=0;i<20&&!el('load').hidden;i++)captured(t+=50);check(el('load').hidden,'the loading screen goes away');return t};
+// Before a race it also waits for the cars of the others. They are built between the frames, so real time has to pass, and 12 s are the most.
+const met=async t=>{for(let i=0;i<250&&!el('load').hidden;i++){captured(t+=50);await new Promise(done=>setTimeout(done,20))}check(el('load').hidden,'the race begins');return t};
 function check(ok,id){if(!ok)throw new Error('test failed: '+id)}
 // One change per actual poll, including when a busy browser takes longer than usual.
 async function xboxStart(){
@@ -400,8 +402,9 @@ function test(){
      press('KeyO');check(text('nextTitle').includes('Velta')&&!el('bossGo').disabled&&el('blacklist').children[0].classList.contains('won'),'the next boss waits');
      press('KeyO');boss(1);check(text('introName')==='Velta'&&text('introSpec')==='Specialitāte: Apļi'&&text('introVersus').includes('Volvo XC60')&&text('introGet').includes('Volvo XC60')&&/^[1-9][0-9]+/.test(text('introPay')),'her car, what can be won and all the money');el('introGo').click();run(90);check(!el('race').hidden,'the race against her');
      press('KeyO');el('quitRace').click();run(1);
+     (async()=>{
      // The drag against Mārtiņš: the handbrake, the lights, and the gears by hand.
-     boss(0);el('introRounds').children[1].click();check(text('introFacts').includes('zaļajā zonā')&&text('introFacts').includes('sliki'),'the rules of a drag, and slicks');el('introGo').click();t=landed(t);run(5);
+     boss(0);el('introRounds').children[1].click();check(text('introFacts').includes('zaļajā zonā')&&text('introFacts').includes('sliki'),'the rules of a drag, and slicks');el('introGo').click();t=await met(t);run(5);
      const lamp=()=>el('lights').dataset.on;check(!el('lights').hidden&&lamp()==='wait'&&el('count').hidden,'the lights wait for the handbrake');
      key('Space');run(5);check(lamp()==='red','red');release('Space');run(2);check(lamp()==='wait'&&text('lightsText').includes('Par agru'),'too early');
      key('Space');key('KeyW');for(let i=0;i<100&&lamp()!=='green';i++)run(1);check(lamp()==='green'&&text('speed')==='0'&&!el('shifts').hidden&&el('shifts').dataset.zone==='red','green, still on the handbrake, revs too high');
@@ -413,7 +416,9 @@ function test(){
      press('KeyO');el('quitRace').click();run(1);check(el('lights').hidden&&el('shifts').hidden,'the lights are gone');
      press('KeyO');[...el('others').children].find(b=>b.textContent.includes('Pusnakts sprints')).click();check(el('introGo').hidden&&!el('introWait').hidden,'night race by day');
      el('introWait').click();check(!el('introGo').hidden,'after dark');el('introGo').click();run(90);check(!el('race').hidden,'night race');
-     finish('PASSED');return;
+     finish('PASSED');
+     })().catch(err=>finish(err.stack));
+     return;
    }
    if(mode==='placis'){
      // On the first car lot, open and with some money.
