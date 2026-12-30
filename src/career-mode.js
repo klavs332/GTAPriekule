@@ -1,7 +1,7 @@
 import {available,loadCar} from './car-assets.js';
 import {car,surface,spawn,lotFences} from './town.js';
-import {career,TRIAL,DAY,RESPRAY,NEON,AIR,WHEELS,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,townOf,shownTo,kingOf,keeper,rounds,bossOf,typeName,byPoints,isDrag,racesOf,common,seasonal} from './career.js';
-import {parts,tyres,remap,stage2,tanks,gain,turboGain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,ride,braking,balance,BALANCE,BARS,bars,tuned,stock,INCHES} from './tuning.js';
+import {career,TRIAL,DAY,RESPRAY,NEON,WHEELS,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,townOf,shownTo,kingOf,keeper,rounds,bossOf,typeName,byPoints,isDrag,racesOf,common,seasonal} from './career.js';
+import {parts,tyres,remap,stage2,tanks,gain,turboGain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,ride,braking,balance,BALANCE,BARS,bars,tuned,stock,INCHES,coilovers,dearness} from './tuning.js';
 import {carBars} from './car-bars.js';
 import {BAR,HEAT,health,lamps,remapRange,stage2Range,strength,systems} from './condition.js';
 import {warner} from './chime.js';
@@ -284,7 +284,7 @@ export function careerMode(host){
  function lend(on){if(on===lending)return;lending=on;life.lendStuds(on?car.kind:null);if(own())car.spec=life.spec(car.kind)}
  /** Asks, and `then` goes on once he has answered. */
  function studs(then){
-  const {price,snow}=tyres.radzes,has=own().radzes,poor=!has&&s.money<price,better=percent(snow[PACKED_ICE]-1);
+  const {snow}=tyres.radzes,price=life.cost(car.kind,tyres.radzes),has=own().radzes,poor=!has&&s.money<price,better=percent(snow[PACKED_ICE]-1);
   answered=then;
   $('studsSay').textContent='Radžotās ziemas riepas uz Gramzdas ledus tur par '+better.replace('+','')+' labāk. '+(winter&&!host.homeward()?'':'Kad atgriezīsies vasarā, tās noņemsies pašas.');
   $('studsMoney').textContent=has?'Tev tās jau ir.':'Tev to vēl nav. Tās maksā '+euro(price)+' un paliek tavas. Makā ir '+euro(s.money)+'.';
@@ -744,13 +744,13 @@ export function careerMode(host){
    counter(pick(lines));host.shopFilm('asas-riepas');
   };
   const summer=(set,title,text)=>{
-   const has=!set||t[set],worn=t.riepas===set,price=set?tyres[set].price:0;
+   const has=!set||t[set],worn=t.riepas===set,price=set?life.cost(kind,tyres[set]):0;
    choice(box,{icon:partIcon('riepas'),title,text:worn?'Uzliktas. '+text:has?'Stāv plauktā, uzlikt neko nemaksā. '+text:text,side:worn?'✓':euro(has?0:price),disabled:worn||!has&&s.money<price,act(){
     if(has?life.wearTyres(kind,set):life.buyTyres(kind,set)==='ok')done(has?talk.riepas.off:talk.riepas.sold)}});
   };
   summer('sporta',rubber.sporta,on('sporta')+'. Bremzē īsāk, līkumos turas labāk');
   summer('trases',rubber.trases+' (semi-slick)',on('trases')+'. Gandrīz bez protektora');
-  const {price,snow}=tyres.radzes;
+  const {snow}=tyres.radzes,price=life.cost(kind,tyres.radzes);
   choice(box,{icon:partIcon('riepas'),title:'Radžotās ziemas riepas',text:(t.radzes?'Ir. Ziemā uzliekas pašas':'Ziemai, tad uzliekas pašas')+'. Saķere sniegā '+percent(snow[0]-1)+', uz ledus '+percent(snow[3]-1)+', Gramzdas trasē '+percent(snow[PACKED_ICE]-1),side:t.radzes?'✓':euro(price),disabled:t.radzes||s.money<price,
    act(){if(life.buyTyres(kind,'radzes')==='ok')done(talk.riepas.snow,true)}});
   if(t.sporta||t.trases)summer(null,'Rūpnīcas riepas','Tās, ar kurām auto atnāca. Vieglāk slīd driftā');
@@ -767,7 +767,8 @@ export function careerMode(host){
  /** Coilovers, in the turbo workshop: bought once for a car, then set with a slider there and nowhere else. */
  function coilShop(box,rows){
   const t=own();
-  if(!t.gaiss)return choice(box,{icon:partIcon('amortizatori'),title:'Regulējamās koilas',text:'Auto augstumu pēc tam maini šeit, no pašas zemes līdz bezceļam. Braukšana nemainās',side:euro(AIR),disabled:s.money<AIR,act(){if(life.fitAir(car.kind)==='ok'){serviced(pick(talk.koilas.sold))}}});
+  const price=life.cost(car.kind,coilovers);
+  if(!t.gaiss)return choice(box,{icon:partIcon('amortizatori'),title:'Regulējamās koilas',text:'Auto augstumu pēc tam maini šeit, no pašas zemes līdz bezceļam. Braukšana nemainās',side:euro(price),disabled:s.money<price,act(){if(life.fitAir(car.kind)==='ok'){serviced(pick(talk.koilas.sold))}}});
   const row=document.createElement('label'),name=document.createElement('b'),slider=document.createElement('input');row.className='height';
   Object.assign(slider,{type:'range',min:-HEIGHTS,max:HEIGHTS,step:1,value:t.augstums});slider.setAttribute('aria-label','Auto augstums');
   const tell=()=>{name.textContent='Auto augstums: '+height(t.augstums)};
@@ -846,7 +847,7 @@ export function careerMode(host){
   const repair=()=>choice(box,{icon:partIcon('remonts'),title:'Apkope un sadauzītā labošana',text:cost?'Virsbūve '+Math.round(t.shape)+' %. Jauda no tā nemainās, bet Gatim patīk vesels auto':'Virsbūve ir kārtībā',side:cost?euro(cost):'✓',disabled:!cost||s.money<cost,
    act:()=>{if(life.repair(car.kind)==='ok'){world.straighten();serviced('Gatavs. Nākamreiz skaties, kur brauc.')}}});
   // Only what goes on the car that stands here. Bought parts stay on the list with a tick.
-  const offer=(id,{title,text,have})=>fits(car.kind,id)&&choice(box,{icon:partIcon(id),title,text:t[id]?have:covered(t,id)?'Nevajag, lielākā detaļa jau ir vietā':text,side:t[id]?'✓':covered(t,id)?'':euro(parts[id].price),disabled:covered(t,id)||parts[id].needs&&!t[parts[id].needs]||s.money<parts[id].price,
+  const offer=(id,{title,text,have})=>fits(car.kind,id)&&choice(box,{icon:partIcon(id),title,text:t[id]?have:covered(t,id)?'Nevajag, lielākā detaļa jau ir vietā':text,side:t[id]?'✓':covered(t,id)?'':euro(life.cost(car.kind,parts[id])),disabled:covered(t,id)||parts[id].needs&&!t[parts[id].needs]||s.money<life.cost(car.kind,parts[id]),
    act(){if(life.buy(car.kind,id)==='ok'){fit();serviced(pick(suits(talk[id].sold,specs[car.kind]?.engine)))}}});
   if(k==='turbo'&&tab==='svars'){
    const less=shed(t),now=life.spec(car.kind),kg=now.mass.kg;
@@ -888,7 +889,7 @@ export function careerMode(host){
    offer('sadale',{title:'Sporta sadalene',text:'Nevienmērīga V8 tukšgaita un 8000 apgr./min ierobežotājs',have:'Uzlikta · 8000 apgr./min'});
    offer('konuss',{title:'Konusa gaisa filtrs',text:'+'+parts.konuss.ps+' ZS. '+(specs[car.kind].sound.konuss?'Kastes vairs nav: gāzē dzirdi, kā motors rauj gaisu':'Dīzelim skaņa nemainās'),have:'Uzlikts, +'+parts.konuss.ps+' ZS'});
    if(own())repair();
-   const {price,ps}=parts.izputejs;
+   const {ps}=parts.izputejs,price=life.cost(car.kind,parts.izputejs);
    if(fits(car.kind,'izputejs'))choice(box,{icon:partIcon('izputejs'),title:'Taisnais izpūtējs',text:!t.izputejs?'+'+ps+' ZS. Bez klusinātāja: skaļāks, zemāks un niknāks':piped(t)?'Uzlikts, +'+ps+' ZS. Var atlikt kluso, tas neko nemaksā':'Noņemts, stāv plauktā. Uzlikt neko nemaksā, +'+ps+' ZS',
     side:!t.izputejs?euro(price):piped(t)?'✓':'0 €',disabled:!t.izputejs&&s.money<price,act(){
      if(!t.izputejs){if(life.buy(car.kind,'izputejs')!=='ok')return}else life.swapPipe(car.kind);
@@ -907,12 +908,13 @@ export function careerMode(host){
    const decide=what=>{if(life.decide(car.kind,what)){fit();sound.laptop();counter(pick(gatis.decided[what]))}};
    if(now)rows.push(['Pie sarkanās zonas',open?'vēl jāizvēlas':does[now][0].toLowerCase()]);
    if(open){$('shopSay').textContent=say+' '+gatis.asks[petrol?'petrol':'diesel'];for(const what of characters(specs[car.kind]))choice(box,{icon:partIcon('ecu'),title:does[what][0],text:does[what][1],side:'0 €',act:()=>decide(what)})}
-   choice(box,{icon:partIcon('ecu'),title:'Čipot',text:(can?'Gatis pats izlemj, cik: '+span(can)+(can.low<remap.whole[0]?' (veselam motoram +'+remap.whole.join(' līdz +')+' %)':'')+'. ':'Motors par slimu. Vispirms salabo pie Svilpes. ')+(program(t)?'':petrol?'Klāt hardcut vai liesmas, izvēlies pats. ':'Klāt hardcut, ja gribi. ')+(t.stage2?'Stage 2 pazūd':t.ecu?'Vecā programma pazūd':'Tikai šim auto'),side:euro(remap.price),disabled:!can||s.money<remap.price,act(){
+   const chip=life.cost(car.kind,remap);
+   choice(box,{icon:partIcon('ecu'),title:'Čipot',text:(can?'Gatis pats izlemj, cik: '+span(can)+(can.low<remap.whole[0]?' (veselam motoram +'+remap.whole.join(' līdz +')+' %)':'')+'. ':'Motors par slimu. Vispirms salabo pie Svilpes. ')+(program(t)?'':petrol?'Klāt hardcut vai liesmas, izvēlies pats. ':'Klāt hardcut, ja gribi. ')+(t.stage2?'Stage 2 pazūd':t.ecu?'Vecā programma pazūd':'Tikai šim auto'),side:euro(chip),disabled:!can||s.money<chip,act(){
     const r=life.remap(car.kind);if(r.result!=='ok'){sound.refuse();return counter(r.say||'Bez naudas nečipoju.')}
     fit();sound.laptop();counter(r.say+(r.before>r.n?' '+gatis.worse:''));notify('Programma: +'+r.n+' %'+(r.before?' (bija +'+r.before+' %)':''),4200);
    }});
    const big=stage2Range(t.stavoklis),need=missing(car.kind,t),names={hibrids:'lielā hibrīdturbīna',kompresors:'kompresors',lielsprauslas:'lielās High-Flow sprauslas'};
-   const kit=car.kind==='civic'&&need.length>0,price=kit?life.stage2Price(car.kind):stage2.price;
+   const kit=car.kind==='civic'&&need.length>0,price=kit?life.stage2Price(car.kind):life.cost(car.kind,stage2);
    const packageText='Cenā iekļauta programma un '+need.map(p=>names[p]).join(' un ')+'.'+(s.money<price?' Pietrūkst '+euro(price-s.money)+'.':'');
    choice(box,{icon:partIcon('ecu'),title:kit?'Stage 2 ar detaļām':'Stage 2',text:kit&&big?packageText:need.length&&!kit?'Vispirms vajag: '+need.map(p=>names[p]).join(' un '):!big?'Motors par slimu Stage 2. Vispirms salabo pie Svilpes. ':'Cik sanāks, tik sanāks: '+span(big)+(big.low<stage2.whole[0]?' (veselam motoram +'+stage2.whole.join(' līdz +')+' %)':'')+' no rūpnīcas jaudas. '+(program(t)?'Vecā programma pazūd':'Tikai šim auto'),side:euro(price),disabled:(!kit&&!!need.length)||!big||s.money<price,act(){
     const r=life.stage2(car.kind,kit);if(r.result!=='ok'){sound.refuse();return counter(r.say||'Bez naudas nečipoju.')}
@@ -932,6 +934,8 @@ export function careerMode(host){
     if(room>10&&s.money>=10*DIESEL)choice(box,{title:'10 litri',text:'Līdz nākamajai reizei',side:euro(10*DIESEL),act:()=>fill(10)});
    }
   }
+  // Why the same part costs more here than on the last car.
+  const dear=dearness(specs[car.kind]);if(own()&&dear>=1.05&&(k==='turbo'&&tab!=='stavoklis'||k==='riepas'||k==='gatis'))rows.push(['Detaļu cenas šim auto','× '+dear.toFixed(1).replace('.',',')+' pēc jaudas']);
   facts('shopFacts',rows);if(host.paused()==='shop')host.framed();
  }
 

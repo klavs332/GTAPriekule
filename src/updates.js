@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.630',date:'30.12.2026.',title:'Citu spēlētāju auto ir gatavi jau pirms braukšanas',changes:[
+  ['Gludāks sākums, kad pilsētā ir citi',
+   'Citu spēlētāju auto datorā sagatavo jau pirms braukšanas, tāpēc attēls pēc starta vairs neraustās pie katra no tiem',
+   'Ielāde var būt dažas sekundes ilgāka, ja pilsētā ir daudz spēlētāju']
+ ]},
  {version:'0.629',date:'30.12.2026.',title:'Piekare dod vairāk arī uz asfalta',changes:[
   ['Piekare dod vairāk arī uz asfalta',
    'Sporta atsperes, sporta piekare un stabilizatori līkumos uz asfalta tur stiprāk',
