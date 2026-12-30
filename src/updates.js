@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.593',date:'30.12.2026.',title:'Vidējās klases Samsung telefoni uzreiz sāk ar vieglo grafiku',changes:[
+  ['Gludāk vidējos Samsung telefonos',
+   'Galaxy A55, A56 un līdzīgi telefoni uzreiz sāk ar grafiku “Viegla”, tāpēc spēle iet gludi jau no pirmās minūtes',
+   'Kas grib smukāku bildi, iestatījumos pie “Grafika” var izvēlēties “Vidēja”']
+ ],numbers:[['kadri sekundē, vidēji','37','59'],['rāvieni minūtē','77','27']]},
  {version:'0.592',date:'30.12.2026.',title:'E.Z var uzvarēt',changes:[
   ['E.Z tagad var uzvarēt',
    'E.Z līkumos ir lēnāks visos grūtības līmeņos, bet joprojām brauc slīpi un ar pilnu gāzi',
