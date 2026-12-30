@@ -18,7 +18,7 @@ Telefonā HD ieslēdz tikai pats spēlētājs. Procesora slodzi var salīdzināt
 
 ## Ultra un Ultra+
 
-Ultra un Ultra+ ar kadru izvēli “Līdz 140” nenokrīt zem 75 % izšķirtspējas (`FINE` failā `src/quality.js`), un ēnu un gaismas apstrāde paliek ieslēgta. Agrāk RTX 5060 rādīja 138 kadrus ar 62 % asumu, un bilde bija graudaina.
+Ultra un Ultra+ ar kadru izvēli “Līdz 140” nenokrīt zem 75 % izšķirtspējas (`FINE` failā `src/quality.js`), un ēnu un gaismas apstrāde paliek ieslēgta. Agrāk RTX 5060 rādīja 138 kadrus ar 62 % asumu, un bilde bija graudaina. Ekrānā ar 150 līdz 200 Hz asums te tēmē uz īsto ekrānu (`swift()`), nevis uz 140: citādi RTX 5060 ar 180 Hz rādīja 147 kadrus, katrs piektais stāvēja divreiz ilgāk, un ar 85 % asumu bija 109 raustījumi minūtē, ar 75 % ap 56. “Parastā” paliek pie 140, jo tā drīkst kļūt miglaināka.
 
 Datorā Ultra+ ieslēdz ar “Grafika” → “Ultra+” vai `?ultraplus`. Automātiskā izvēle paliek līdz Ultra. Ja spēle nokrīt, nākamais līmenis ir Ultra. Abi izmanto tos pašus pilsētas datus, bet katram sava saglabātā izšķirtspēja. Uz telefona Ultra+ izvēles nav.
 

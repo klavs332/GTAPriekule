@@ -477,4 +477,6 @@ test('Ultra on a fast screen stays sharp and keeps its shadows, the levels below
   for(let i=0;i<9000;i++){q.frame(pixels(.012)(q.value));effects&&=on(q.value);assert.ok(q.value>=.75)}
   assert.ok(effects);
  }
+ // With 140 on a screen of 180 the picture got sharper until every fifth frame stayed twice as long.
+ for(const [ultra,hz,rate] of [[true,165,160],[true,180,175],[true,240,140],[false,180,140]])assert.equal(pictureFor('full',hz,ultra,true).rate,rate);
  assert.equal(pictureFor('full',144).lowest,.55)});
