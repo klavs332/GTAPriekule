@@ -453,7 +453,7 @@ function test(){
      const tab=id=>el('shopTabs').querySelector('[data-tab='+id+']').click(),four=()=>[...el('offers').children].find(b=>b.textContent.startsWith('4Motion'));const names=()=>[...el('offers').children].map(b=>b.querySelector('b').textContent).join('|');check(names()==='Uzlabota turbīna|Lielā hibrīdturbīna|Uzlabotas sprauslas|Lielās High-Flow sprauslas|Konusa gaisa filtrs|Apkope un sadauzītā labošana|Taisnais izpūtējs','only what fits the Golf: '+names());tab('piedzina');check(names()==='4Motion pilnpiedziņa|Haldex vienmēr ieslēgts','the drive has its own category: '+names());check(!four().disabled,'4Motion on offer');four().click();check(saved().money===1060&&saved().cars.golf.pilnpiedzina===true&&four().disabled&&four().textContent.includes('Uzlikta'),'4Motion bought');
      // Weight and suspension, only here.
      tab('bremzes');check(names()==='Sporta bremžu kluči|Lielie bremžu diski|Regulējams bremžu balanss','brakes: '+names());
-     tab('piekare');check(names()==='Sporta atsperes|Sporta piekare|Resnāki stabilizatori|Regulējamās koilas'&&el('offers').children[1].textContent.includes('1000 €'),'suspension: '+names());
+     tab('piekare');check(names()==='Sporta atsperes|Sporta piekare|Resnāki stabilizatori|Regulējamās koilas'&&el('offers').children[1].textContent.includes('1650 €'),'suspension: '+names());
      // The coilovers: bought here, and the slider here is the only way to change the height.
      el('offers').children[3].click();const height=el('offers').querySelector('.height input');check(saved().money===730&&saved().cars.golf.gaiss&&!!height,'coilovers '+saved().money);
      // The slider asks for one picture of its own beside the loop of the game. Here only the last request is kept.
@@ -517,10 +517,10 @@ function test(){
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},saved=()=>JSON.parse(localStorage.getItem('priekule.karjera')),offer=name=>[...el('offers').children].find(b=>b.textContent.startsWith(name));
      run(2);press('KeyE');check(!el('shop').hidden&&el('shopName').textContent.includes('Ašās riepas')&&el('shopFacts').textContent.includes('rūpnīcas riepas'),'the tyre workshop opens');
      check(!offer('Rūpnīcas riepas')&&!offer('Sporta riepas').disabled,'nothing to swap yet');
-     offer('Sporta riepas').click();check(saved().money===4400&&saved().cars.golf3.riepas==='sporta'&&offer('Sporta riepas').disabled&&el('shopFacts').textContent.includes('+8 %'),'sports tyres '+saved().money);
-     offer('Trases riepas').click();check(saved().money===2600&&saved().cars.golf3.riepas==='trases'&&el('shopFacts').textContent.includes('+16 %'),'semi-slicks '+saved().money);
-     offer('Rūpnīcas riepas').click();check(saved().money===2600&&saved().cars.golf3.riepas===null&&saved().cars.golf3.trases,'the factory set again');
-     offer('Sporta riepas').click();offer('Radžotās ziemas riepas').click();check(saved().money===1700&&saved().cars.golf3.riepas==='sporta'&&saved().cars.golf3.radzes,'swapped for free, studs bought '+saved().money);
+     offer('Sporta riepas').click();check(saved().money===3800&&saved().cars.golf3.riepas==='sporta'&&offer('Sporta riepas').disabled&&el('shopFacts').textContent.includes('+8 %'),'sports tyres '+saved().money);
+     offer('Trases riepas').click();check(saved().money===2300&&saved().cars.golf3.riepas==='trases'&&el('shopFacts').textContent.includes('+16 %'),'semi-slicks '+saved().money);
+     offer('Rūpnīcas riepas').click();check(saved().money===2300&&saved().cars.golf3.riepas===null&&saved().cars.golf3.trases,'the factory set again');
+     offer('Sporta riepas').click();offer('Radžotās ziemas riepas').click();check(saved().money===1400&&saved().cars.golf3.riepas==='sporta'&&saved().cars.golf3.radzes,'swapped for free, studs bought '+saved().money);
      check(!el('offers').querySelector('.height')&&![...el('offers').children].some(b=>/koilas|piekare/i.test(b.textContent)),'no coilovers here');press('KeyE');run(1);
      press('KeyO');check(el('careerParts').textContent.includes('sporta riepas · radžotās ziemas riepas'),'in the career menu');press('KeyO');
      let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'drives on '+top);

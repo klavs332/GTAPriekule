@@ -863,6 +863,13 @@ test('Weight and suspension: lighter is quicker, stiffer corners harder, and bot
   assert.ok(tuned(specs[id],{...set(stiff),trases:true,riepas:'trases'}).tyre.on.dry[0]>1.16,'on top of the tyres');
  }
 });
+test('Less weight grips better on asphalt, gravel and clay in every car, the lighter the more, and bosses do not get it',()=>{
+ const off={salons:true,kausi:true,stikli:true,karbons:true},more=k=>tuned(specs[k],{...stock(),...off}).tyre.on.dry;
+ for(const k of Object.keys(tanks)){const d=more(k);assert.ok(d[0]>1.005&&d[0]<1.06&&d[1]===d[0]&&d[2]===1,k+' '+d)}
+ assert.ok(more('twingo')[0]>more('golf')[0]&&more('golf')[0]>more('m4')[0]);
+ const both=tuned(specs.golf,{...stock(),...off,sporta:true,riepas:'sporta'}).tyre.on.dry;assert.ok(Math.abs(both[0]-tyres.sporta.dry[0]*more('golf')[0])<1e-9,'with the tyres');
+ assert.equal(tuned(specs.golf,stock()).tyre.on,undefined);
+});
 test('Suspension on loose ground and the anti-roll bars: set for nothing, kept with the car, felt in every car',()=>{
  let text=null;const c=rich({save:s=>text=s});
  assert.equal(c.bars('golf',5),null,'not without the part');assert.equal(c.buy('golf','stabilizatori'),'ok');const {money}=c.state;
@@ -1162,7 +1169,7 @@ test('A body kit is bought once for a car, and only one that is made for it',()=
 
 test('Parts cost in proportion to the power from the factory, and the plain price on the weak cars',()=>{
  const c=rich(),of=kind=>[parts.hibrids,parts.lielsprauslas,parts.atsperes,parts.amortizatori,parts.stabilizatori,coilovers,remap,stage2,...Object.values(tyres)].map(i=>c.cost(kind,i));
- for(const kind of STARTERS)assert.deepEqual(of(kind),[1100,900,200,600,400,200,450,1200,600,1800,900],kind);
+ for(const kind of STARTERS)assert.deepEqual(of(kind),[1100,900,400,1000,400,200,450,1200,1200,1500,900],kind);
  const kinds=[...collection].sort((a,b)=>peak(specs[a]).ps-peak(specs[b]).ps);
  kinds.slice(1).forEach((k,i)=>of(k).forEach((p,n)=>assert.ok(p>=of(kinds[i])[n],k+' is no cheaper than '+kinds[i])));
  assert.ok(Math.abs(c.cost('m4',parts.turbo)/c.cost('bmw',parts.turbo)-peak(specs.m4).ps/peak(bmw).ps)<.05,'in proportion');

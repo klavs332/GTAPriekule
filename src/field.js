@@ -39,7 +39,7 @@ export const rubber=(spec,snow)=>{const on=spec.tyre.on;return snow?on?.snow?{ra
 const made=new WeakMap();
 /** A spec with these parts. The secret program, `torque`, is no part of a workshop, so it is not in tuning.js. */
 export function fit(kind,{torque=1,...parts}){
- const spec=tuned(specs[kind],parts);if(torque===1)return spec;
+ const spec=tuned(specs[kind],{...parts,rival:true});if(torque===1)return spec;
  if(!made.has(spec))made.set(spec,{});
  return made.get(spec)[torque]??=scaled(spec,torque);
 }
