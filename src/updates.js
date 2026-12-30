@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.595',date:'30.12.2026.',title:'Stāvot attēls vairs nesastingst, ja draiveris šeiderus gatavo ilgi',changes:[
+  ['Stāvot attēls vairs nesastingst',
+   'Dažos datoros, kad auto stāvēja, attēls sastinga pa sekundei daudzas reizes pēc kārtas',
+   'Tagad spēle to pamana un pārējo sagatavo tikai tad, kad ir atvērta izvēlne']
+ ],numbers:[['Pauzes minūtē, stāvot lēnā datorā','63','4']]},
  {version:'0.594',date:'30.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
