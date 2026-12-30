@@ -78,12 +78,16 @@ export function films(host){
  const stages=new Map(),gone=[];
  let now=null,stage=null,t=0,done=null,running=false,held=false,cutout=null,stampFor=null,shown='',seen=0,at0=null,cover='',away=false;
  let words=host.read('subtitri')!=='ne';
- let pending=false,waited=0,late=0;const PATIENCE=6,LATE=8; // seconds: for the sound to begin, and for its recordings to come
+ let pending=false,waited=0,late=0,settled=0,last=0;const PATIENCE=6,LATE=8; // seconds: for the sound to begin, and for its recordings to come
+ const SMOOTH=100,TRIES=8; // the first pictures of a scene are slow: the clock starts after one that took fewer milliseconds, or after so many
  // --- the sound
  let buffers=null,wanted=null,stop=null,began=0;
+ // The recordings come while the scene is being built. Asked for only when it begins, they kept the loading screen up for as long again.
+ const early=new Map();
+ function listen(name){if(sound?.ctx&&!early.has(name))early.set(name,decode(sound.ctx,scenes[name].clips))}
  function load(){
   if(!sound?.ctx||!now||wanted===now)return;
-  wanted=now;buffers=null;const mine=now;decode(sound.ctx,now.clips).then(b=>{if(wanted===mine)buffers=b},()=>{if(wanted===mine)buffers={}});
+  wanted=now;buffers=null;const mine=now;listen(now.id);early.get(now.id).then(b=>{if(wanted===mine)buffers=b},()=>{if(wanted===mine)buffers={}});
  }
  function silence(){stop?.();stop=null}
  function hear(){ // from the present second
@@ -158,7 +162,7 @@ export function films(host){
   if(!now)return;
   if(pending)$('curtain').style.opacity=1; // black until the next one, or until everything is back
   if(kept){host.put(kept);kept=null}
-  const tell=done,was=now;silence();done=null;running=false;now=null;wanted=null;buffers=null;
+  const tell=done,was=now;silence();early.delete(was.id);done=null;running=false;now=null;wanted=null;buffers=null;
   skyTime.free();world.film(null);uniforms.lensGrade.value=uniforms.lensLift.value=uniforms.lensStop.value=uniforms.lensFocus.value.y=0;cutout?.dispose();cutout=null;uniforms.lensCut.value=uniforms.lensDepth.value=null;
   $('film').hidden=true;$('filmText').textContent='';$('filmStamp').hidden=$('filmRec').hidden=$('filmTitle').hidden=true;$('filmVeil').style.opacity=0;cover='';$('scene').style.filter='';document.body.classList.remove('filming');shown='';
   stage.leave();stages.delete(was.id);if(stage.set.parent)gone.push({stage,at:at0});stage=null;
@@ -180,7 +184,7 @@ export function films(host){
   /** Builds it. The caller adds nothing: the figures hang in the world from now on. */
   async prepare(name){
    const s=scenes[name];if(!s||!host.fits)return false;
-   let made;
+   let made;listen(name);
    try{
     stages.get(name)?.dispose();stages.delete(name);
     made=await s.build({golf:host.golf,floor:host.floor,seat:()=>world.seat(),vehicle:host.vehicle,services:world.services,renderer,scene});
@@ -192,7 +196,7 @@ export function films(host){
     // A workshop runs after the town has warmed up. Its actor is ready before the sound clock starts.
     if(s.shop)await world.rehearse?.(made.set);
     stages.set(name,made);return true;
-   }catch(e){made?.dispose();console.warn('Aina '+name+' nav pieejama: '+e.message);return false}
+   }catch(e){made?.dispose();early.delete(name);console.warn('Aina '+name+' nav pieejama: '+e.message);return false}
   },
   /**
    * Builds the scenes one after the other behind a black picture and plays them, in the middle of the game. `then(skipped,shown)` comes
@@ -212,10 +216,10 @@ export function films(host){
    }finally{pending=false;veil.opacity=0;cover?.hide();then?.(skipped,shown)}
   },
   /** Those that will not be shown any more. */
-  drop(which){for(const [name,s] of stages)if(s!==stage&&(!which||which===name)){s.dispose();stages.delete(name)}},
+  drop(which){for(const [name,s] of stages)if(s!==stage&&(!which||which===name)){s.dispose();stages.delete(name);early.delete(name)}},
   play(name,{done:tell}={}){
    if(!film.ready(name))return false;
-   now=scenes[name];stage=stages.get(name);stage.set.visible=true;away=false;t=0;waited=late=0;done=tell;running=false;seen=performance.now();at0=null;stampFor=null;
+   now=scenes[name];stage=stages.get(name);stage.set.visible=true;away=false;t=0;waited=late=settled=0;done=tell;running=false;seen=performance.now();at0=null;stampFor=null;
    world.film(film);$('film').hidden=false;document.body.classList.add('filming');load();carry();return true;
   },
   skip(){if(now)end(true)},
@@ -233,7 +237,10 @@ export function films(host){
   step(dt){
    if(!now||held)return;
    load();
-   if(!running){if(sound?.ctx)waited+=dt;if(locked())return;if(sound?.ctx&&!sound.muted&&sound.ctx.state==='running'&&!buffers&&(late+=dt)<LATE)return;running=true;seen=performance.now()}
+   if(!running){if(sound?.ctx)waited+=dt;if(locked())return;if(sound?.ctx&&!sound.muted&&sound.ctx.state==='running'&&!buffers&&(late+=dt)<LATE)return;
+    // They stay behind the loading screen, or the sound would run away from them.
+    if(host.cover?.on){const now=performance.now(),quick=now-last<SMOOTH;last=now;if(++settled<3||!quick&&settled<TRIES)return}
+    running=true;seen=performance.now()}
    t+=dt;
    if(buffers&&sound.ctx.state==='running'){
     if(!stop)hear();
