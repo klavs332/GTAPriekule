@@ -113,6 +113,8 @@ export function overlap(a,b){
 }
 /** Seconds in which nobody hits a car that has just been put back on the course. */
 export const SPARE=3;
+/** km/h: only below this speed is a car put back on the course, the player's as well as an opponent's. */
+export const RESCUE=10;
 /** From now on the others go through `c`: for SPARE seconds, and as long after them as it is still inside one of them. Whoever finds that two
  * cars overlap says so with `touch` instead of parting them. */
 export function spare(c){c.spared={left:SPARE,touch:false}}

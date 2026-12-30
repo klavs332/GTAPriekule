@@ -8,7 +8,7 @@ import {field,twins} from './field.js';
 import {drive} from './town.js';
 import {contacts} from './group-contact.js';
 import {winter} from './season.js';
-import {engineWord} from './engine-word.js';
+import {engineWord,SPARED} from './engine-word.js';
 const STEP=2,TICK=.01; // metres between two points of a route, seconds of one step
 const SEND=95,AHEAD=.03,LATE=.1,ASLEEP=150; // ms between two messages, s that they may be before the clock or behind it, ms without a picture until they drive on by themselves
 /** How many cars there are to be, for the choice before the invitation. 0: only the players. */
@@ -72,7 +72,7 @@ export function crew({route,list,spec,startAt,send,people=()=>[],level,snow=wint
  function tell(){
   const t=now();if(t-sent<SEND)return;sent=t;
   send({at:Math.round(Math.min(t,startAt+T*1000)),p:cars.map(({id,car:c,track,joker,tune})=>[id,...[[c.x,100],[c.z,100],[Math.atan2(Math.sin(c.dir),Math.cos(c.dir)),1000],[c.speed,100],[c.steer,100],[c.slip,1000]].map(([v,n])=>Math.round(v*n)/n),
-   (c.braking?1:0)|(c.locked?2:0)|engineWord(c.engine,c.spec,tune),Math.round(track.metres),+joker])});
+   (c.braking?1:0)|(c.locked?2:0)|(c.spared?SPARED:0)|engineWord(c.engine,c.spec,tune),Math.round(track.metres),+joker])});
  }
  const clock=()=>(now()-startAt)/1000;
  // In a menu, in the background and once the player is home nobody calls step().
@@ -91,6 +91,6 @@ export function crew({route,list,spec,startAt,send,people=()=>[],level,snow=wint
   stop(){clearInterval(alone)},
   metres:id=>{const c=cars.find(c=>c.id===id);return c&&{metres:c.track.metres,joker:c.joker}},
   /** In the shape of others() in rivals.js. */
-  others:()=>cars.map(({id,name,kind,color,plate,tune,car:c})=>({id,name,kind,color,plate,x:c.x,z:c.z,dir:c.dir,speed:c.speed,steer:c.steer,slip:c.slip,braking:c.braking,hand:c.locked,spin:c.spin,gas:c.gas,engine:c.engine,spec:c.spec,tune,real:c}))
+  others:()=>cars.map(({id,name,kind,color,plate,tune,car:c})=>({id,name,kind,color,plate,x:c.x,z:c.z,dir:c.dir,speed:c.speed,steer:c.steer,slip:c.slip,braking:c.braking,hand:c.locked,spin:c.spin,gas:c.gas,spared:!!c.spared,engine:c.engine,spec:c.spec,tune,real:c}))
  };
 }
