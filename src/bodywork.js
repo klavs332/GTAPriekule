@@ -150,12 +150,18 @@ export function wallGeometry(body){
 }
 
 export const deckZ=[-2.3,2.5];
+/** Distance of a bonnet ridge from the middle of the car. */
+const ridge=(spec,z)=>spec.fold[0]+(z+2.02)*spec.fold[1];
 /** Height of the bonnet or boot lid at x, z. `dome` raises the bonnet between the two creases placed by `fold`. */
 export function deckHeight({halfWidth,edge,deck,rim,spec},x,z){
  const h=edge(z),u=Math.min(1,Math.abs(x)/halfWidth(z)),smooth=T.MathUtils.smoothstep;
  const rise=smooth(z-rim[0][2],0,spec.nose??.2)*smooth(rim.at(-1)[2]-z,0,spec.lip??.2);
  let y=h+Math.max(0,deck(z)-h)*(1-u**(z>0?spec.crown??2.5:2.5))*rise;
- if(spec.dome&&z<0){const v=spec.fold[0]+(z+2.02)*spec.fold[1];y+=spec.dome*smooth(z-rim[0][2],0,.16)*smooth(rim.at(-1)[2]-z,0,.2)*(1-smooth(Math.abs(x),v-.02,v+.06))}
+ if(spec.dome&&spec.pressed&&z<0){
+  // Two pressed ridges: a tight fall on the outside, a slow one towards the middle.
+  const v=ridge(spec,z),a=Math.abs(x),on=smooth(z-rim[0][2],-.02,.10)*smooth(-z,-spec.cowl-.10,-spec.cowl+.45);
+  y+=spec.dome*on*(a>v?1-smooth(a,v,v+.055):1-.45*smooth(v-a,0,.16));
+ }else if(spec.dome&&z<0){const v=spec.fold[0]+(z+2.02)*spec.fold[1];y+=spec.dome*smooth(z-rim[0][2],0,.16)*smooth(rim.at(-1)[2]-z,0,.2)*(1-smooth(Math.abs(x),v-.02,v+.06))}
  return y;
 }
 /** Bonnet and boot lid. The cabin floor between them stays open. */
@@ -165,7 +171,9 @@ export function deckGeometry(body,from,to){
  return grid(rows,cols,(i,j)=>{
   const f=i/rows,ease=from<-2?f*f*.45+f*.55:to>2?1-((1-f)**2*.45+(1-f)*.55):f;
   const z=first+(last-first)*ease,w=halfWidth(z),t=j/cols*2-1;
-  const u=Math.sign(t)*(1-(1-Math.abs(t))**1.25);
+  let u=Math.sign(t)*(1-(1-Math.abs(t))**1.25);
+  // `pressed`: one column of the grid runs along each ridge, so the edge stays straight and crisp.
+  if(body.spec.pressed&&from<0){const a=Math.abs(t),k=.6,v=Math.min(.86,ridge(body.spec,z)/w);u=Math.sign(t)*(a<k?v*(1-(1-a/k)**1.5):v+(1-v)*((a-k)/(1-k))**1.4)}
   // The outer edge tucks under the wing, so that no daylight shows through the seam.
   const rim=Math.abs(t)===1?.006:0,x=w*u+rim*Math.sign(t),y=deckHeight(body,x,z)-rim;
   return [x,y,z,(x+1)/2,(z-deckZ[0])/(deckZ[1]-deckZ[0])];
