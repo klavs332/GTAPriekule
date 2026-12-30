@@ -5,6 +5,16 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.651',date:'31.12.2026.',title:'Pēc bosa piecas kārtis, un izvelc divas',changes:[
+  ['Bosu kārtis',
+   'Pēc uzvaras pār bosu izvelc 2 kārtis no 5',
+   'Kārtīs ir bosa auto atslēgas, nauda, detaļa tavam auto, čips par velti pie Gata un dubultā nauda trim uzvarām',
+   'Ja izvilktā detaļa tev jau ir, saņem kuponu, ar ko to par velti ieliek citam auto',
+   'Neizvilktu bosa auto vari nopirkt placī',
+   'Barons savu Mercedes atdod uzreiz, bez kārtīm',
+   'Agrāk iegūtie auto paliek tavi']
+ ],numbers:[['Kārtis pēc bosa','1 no 2','2 no 5'],['Bosa auto','garantēts, ar detaļām','uz laimi, bez uzlabojumiem']],
+ tip:'pārspēj nākamo bosu un izvelc divas kārtis.'},
  {version:'0.650',date:'30.12.2026.',title:'Samsung telefonos vienmērīgi kadri, ja ekrāns braucot pāriet uz 120 Hz',changes:[
   ['Gludāka bilde Samsung telefonos',
    'Ja telefona ekrāns braucot pārslēdzas uz 120 Hz un telefons netiek līdzi, spēle tagad rāda vienmērīgus 60 kadrus, nevis 60 un 120 pamīšus']
