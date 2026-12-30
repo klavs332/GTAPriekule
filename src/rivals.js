@@ -474,8 +474,6 @@ export function pushOf(lead,left){
  const {behind:[a,b],ahead:[c,d],home}=COMEBACK;
  return (lead<-a?clamp((-lead-a)/(b-a),0,1):-clamp((lead-c)/(d-c),0,1))*clamp(left/home,0,1);
 }
-/** So much more grip an opponent has at most while he is about to run into the car ahead (m/s2 he would need: from 5, all of it at 9). */
-const BRACE=.35;
 /** His own spec with the engine and the tyres of that moment. Every opponent has his own copy, see tune(). */
 export function strengthen(spec){
  const E=spec.engine,T=spec.tyre,torque=E.torque.map(q=>q[1]),{clutch}=E,{grip}=T;let was=[1,1];
@@ -556,7 +554,7 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
  const line=racingLine(route),spec=car.spec,pulls=spec.drive==='front',v=limits(route,line,spec,driver,snow,random),n=line.x.length;
  // With `level` he can come back: `best` is how he drives with all of it.
  // Two driven rear wheels on snow need more grip to come back than four.
- const chase=level&&(snow?{...level.chase,power:level.full.power*.6,grip:level.full.grip*(driven(spec)==='rear'?.7:.35)}:route.loose?{...level.chase,power:level.full.power*LOOSE_HELP.full,grip:level.full.grip*LOOSE_HELP.full}:level.chase),waits=level?route.loose?Math.min(LOOSE_HELP.most,level.wait*LOOSE_HELP.wait):level.wait:0,best=chase&&limits(route,line,{...spec,tyre:{...spec.tyre,grip:spec.tyre.grip*(1+chase.grip)}},{...driver,pace:driver.pace*(1+chase.pace)+(chase.best||0)*Math.max(0,BEST-driver.pace),slip:driver.slip*(1-chase.calm)},snow,()=>.5),make=chase&&strengthen(spec);let push=0,danger=0;
+ const chase=level&&(snow?{...level.chase,power:level.full.power*.6,grip:level.full.grip*(driven(spec)==='rear'?.7:.35)}:route.loose?{...level.chase,power:level.full.power*LOOSE_HELP.full,grip:level.full.grip*LOOSE_HELP.full}:level.chase),waits=level?route.loose?Math.min(LOOSE_HELP.most,level.wait*LOOSE_HELP.wait):level.wait:0,best=chase&&limits(route,line,{...spec,tyre:{...spec.tyre,grip:spec.tyre.grip*(1+chase.grip)}},{...driver,pace:driver.pace*(1+chase.pace)+(chase.best||0)*Math.max(0,BEST-driver.pace),slip:driver.slip*(1-chase.calm)},snow,()=>.5),make=chase&&strengthen(spec);let push=0;
  const pick=i=>push>0?v[i]+(best[i]-v[i])*push:v[i];
  const heavy=heavyOf(car.spec);
  const input={forward:false,back:false,left:0,right:0,hand:false,racing:true,firm:!route.loose&&lane===null},bold=driver.bold||0,easy=!route.loose&&lane===null,track=route.loose&&lane===null,ROAD=easy?SKILL[snow?'snow':'dry'][driven(spec)]:track?TRACK[snow?'snow':'dry'][driven(spec)]:PLAIN[snow?'snow':'dry']; // `racing`: no doughnuts, `firm`: the ABS of the player, see dynamics.js
@@ -580,7 +578,7 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
    if(!chase)return;
    push+=clamp(want-push,-dt*COMEBACK.rate,dt*COMEBACK.rate);
    const hold=waits*(1-.4*bold);
-   make(1+(push>0?chase.power*push:hold*push),(1+chase.grip*Math.max(0,push))*(1+BRACE*danger));
+   make(1+(push>0?chase.power*push:hold*push),1+chase.grip*Math.max(0,push));
   },
   /** `pace` multiplies his corner speed; `near` lists cars he must not drive into, the player first. */
   step(dt,pace,near,go){
@@ -592,7 +590,7 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
    if(!go){Object.assign(input,{forward:false,back:car.speed>1.5,left:0,right:0,hand:speed<=1.5});return input}
    input.hand=false;
    // Pull out to pass a slower car, on the side with more room.
-   let wish=0,follow=Infinity,parked=false,risk=0; // `parked`: the one in front of him does not drive at all
+   let wish=0,follow=Infinity,parked=false; // `parked`: the one in front of him does not drive at all
    for(const o of near){
     const dx=o.x-car.x,dz=o.z-car.z,along=dx*f+dz*g,side=dx*-g+dz*f;
     if(along<-2||along>9+speed*.8||Math.abs(side)>2.6)continue;
@@ -600,10 +598,8 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
     wish=(side>0?-1:1)*(room>.8?1:-1)*(2.3-.25*bold-Math.min(2,Math.abs(side)));
     // Somebody brakes hard in front of him: he sees how fast he is coming, not only how near he is.
     const left=along-5+.3*bold,closing=speed-o.speed;
-    if(along>3.5&&closing>1.5&&Math.abs(side)<2)risk=Math.max(risk,clamp((closing*closing/(2*Math.max(.4,left))-5)/4,0,1));
     if(along>3.5&&(along<7+speed*.35||closing>4&&closing*closing/12>left)&&Math.abs(side)<1.75)parked||=Math.abs(o.speed)<1,follow=Math.min(follow,Math.max(0,o.speed)+Math.min(left*(.8+.2*bold),Math.sqrt(12*Math.max(0,left))));
    }
-   danger=risk;
    // Somebody is coming up behind: a bold one covers that side. Not once the other is beside him, that would be a shove.
    if(!craft&&!wish&&bold&&near.length&&speed>8){
     const o=near[0],dx=o.x-car.x,dz=o.z-car.z,along=dx*f+dz*g,side=dx*-g+dz*f;
