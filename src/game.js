@@ -513,7 +513,8 @@ async function run(){
  window.addEventListener('click',wakeSound,{capture:true});
  // The acted scenes, see film/player.js. Keep the dialogue if a scene cannot load.
  const filmed=sceneWatch(storage,document);
- const cover=loadingAgain($,()=>world.near&&!world.changing);
+ const unmet=()=>mode.racing&&!mode.group&&world.awaits; // a race with other players has one clock for all and waits for nobody
+ const cover=loadingAgain($,()=>world.near&&!world.changing&&!unmet());
  const noFilms=poor&&xbox||world.basicView;
  const film=films({cover,world,sound,$,read,save,fits:!noFilms,floor:groundHeight,golf:()=>world.peer('rival-spainis'),vehicle:()=>({kind:car.kind,look:looks(car.kind)}),
   at:()=>({x:car.x,z:car.z,dir:car.dir,speed:0}),
@@ -786,9 +787,10 @@ async function run(){
    race=running=false;next=0;$('race').hidden=true;
  }
  /** After the car has been moved from `from`: a place that is far away takes a moment to draw, and nobody should look at a frozen street. */
- const FAR=250;
+ const FAR=250,GRID=12000; // ms: he who starts a race before the others are ready waits so long for them at most
  function jumped(from,title,where){
-   if(!loading&&!story.active&&!film.active&&Math.hypot(car.x-from.x,car.z-from.z)>FAR){idleSince=0;cover.jump(title,where)}
+   const others=unmet();
+   if(!loading&&!story.active&&!film.active&&(others||Math.hypot(car.x-from.x,car.z-from.z)>FAR)){idleSince=0;cover.jump(title,where,others?GRID:undefined)}
  }
  function go(place,head,keep=false){
    const from={x:car.x,z:car.z};
