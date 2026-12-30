@@ -4,7 +4,7 @@ import {roadHeight,clamp} from './height.js';
 import {winter,december} from './season.js';
 import {pick} from './device.js';
 import {hollow,waterAt} from './water-bed.js';
-import {gusts,windTime,blow} from './wind.js';
+import {gusts,windUniforms,blow} from './wind.js';
 import {seldom} from './seldom.js';
 
 // Low, fan-shaped fountain seen across the pond from Aizputes iela 12.
@@ -149,7 +149,7 @@ export function reeds(scene){
  const geo=tuft(),heads=tuft(true),mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
  // They bend to the same gusts as the trees and the grass.
  mat.onBeforeCompile=shader=>{
-   shader.uniforms.time=windTime;
+   Object.assign(shader.uniforms,windUniforms);
    shader.vertexShader='uniform float time;\n'+gusts+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
      #ifdef USE_INSTANCING
      vec2 from=instanceMatrix[3].xz;

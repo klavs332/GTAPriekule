@@ -3,7 +3,7 @@
 // Phones use it only in HD. Other phone levels keep the panorama in light.js.
 import * as T from 'three';
 import picture from '../data/materials/makoni.jpg';
-import {winter,december,showers} from './season.js';
+import {winter,december,showers,changeable} from './season.js';
 import {calm,light,medium,ultra,plus,hd} from './device.js';
 import {handOver} from './memory.js';
 import {fine} from './fine.js';
@@ -43,10 +43,10 @@ const rainDark=look([.0085,.0095,.0145],[.0120,.0135,.0190],[.019,.021,.028],[.0
 const dark=december?look([.0065,.0085,.0165],[.0095,.0125,.024],[.015,.021,.040],[.015,.021,.040],[.0125,.016,.028],[.0075,.0098,.0185],[0,0,0]):
  winter?look([.021,.032,.062],[.031,.045,.080],[.044,.060,.096],[.044,.060,.096],[.052,.066,.104],[.030,.041,.070],[0,0,0])
                  :look([.0040,.0064,.0165],[.0075,.0115,.0255],[.014,.021,.042],[.014,.021,.042],[.018,.023,.036],[.0075,.0100,.0185],[0,0,0]);
-/** One block for every material: colours above, and the drift of the clouds as the last number of the first. */
+/** One block for every material: colours above. The last number of the first is the drift of the clouds, that of the third the fog. */
 const air=new Float32Array(names.length*4);
 export const airUniforms={skyAir:{value:air}};
-const mix=(a,b,t)=>a+(b-a)*t;
+const mix=(a,b,t)=>a+(b-a)*t,BLUISH=[.86,.92,1.15];
 /** Follows the clock. Writes the haze colour that the rest of the game reads as "how bright is the sky". */
 export function tintAir(haze,elevation){
  const h=(winter?elevation:NOON)*(1-sky.sunset);
@@ -56,6 +56,12 @@ export function tintAir(haze,elevation){
   names.forEach((n,k)=>{for(let c=0;c<3;c++)air[k*4+c]=mix(air[k*4+c],mix(mix(from[n][c],to[n][c],t),dark[n][c],sky.moonrise),share)});
  };
  paint(hours,dark,1);if(sky.rain)paint(rainHours,rainDark,sky.rain);
+ if(changeable){
+  air[11]=sky.mist;
+  // A storm is darker than other rain. Lightning fills the whole sky at once.
+  const {storm,flash}=sky,dim=1-.5*storm,lit=flash*mix(.34,.20,sky.night);
+  if(storm||flash)for(let k=0;k<6;k++)for(let c=0;c<3;c++)air[k*4+c]=air[k*4+c]*dim+lit*BLUISH[c];
+ }
  const at=c=>mix(air[8+c],air[12+c],.38);
  return haze.setRGB(at(0),at(1),at(2));
 }
@@ -79,7 +85,7 @@ vec3 clearSky(vec3 v){
  return skyAir[0].rgb+(skyAir[1].rgb-skyAir[0].rgb)*exp(-up*2.3)+(low-skyAir[1].rgb)*exp(-up*11.);
 }
 /** The woods on the horizon in front of the colour back. They hide where the town ends. */
-vec3 woods(vec3 back,vec3 v){
+vec3 farWoods(vec3 back,vec3 v){
  if(v.y>.045)return back;
  float turn=atan(v.z,v.x)*.15915494+.5;
  float tops=.0016*skyline(turn,1531.)+.0011*skyline(turn,3797.);
@@ -90,12 +96,20 @@ vec3 woods(vec3 back,vec3 v){
  vec3 land=low*mix(${december?'vec3(.80,.82,.83),vec3(.70,.725,.74)':winter?'vec3(.80,.86,.91),vec3(.50,.56,.62)':veer('vec3(.55,.65,.68)','vec3(.62,.70,.71)')+','+veer('vec3(.355,.405,.385)','vec3(.44,.49,.47)')},smoothstep(-.003,.0015,v.y));
  return mix(back,land,1.-smoothstep(max(near,0.)-.0008,max(near,0.)+.0008,v.y));
 }
+vec3 woods(vec3 back,vec3 v){
+ ${changeable?`// Morning fog lies before all of it and thins out overhead.
+ if(skyAir[2].w>0.){
+  float lost=min(1.,skyAir[2].w*1.6)*exp(-max(v.y-.05,0.)*mix(9.,1.7,skyAir[2].w));
+  return mix(farWoods(back,v),clearSky(vec3(v.x,.02,v.z)),lost);
+ }`:''}
+ return farWoods(back,v);
+}
 /** Light scattered towards the eye. Use the same colour space as the surface, including in mirrors. */
 vec3 airColour(vec3 v,float shut){
  vec3 low=clearSky(vec3(v.x,.02,v.z));
  // Cool skylight across the street, warm forward scattering towards the setting sun.
  float sun=max(0.,dot(v,nightState[${SUN}].xyz));
- vec3 haze=low*${december?'vec3(.91,.95,.99)':winter?'vec3(.80,.88,.97)':veer('vec3(.59,.72,.90)','vec3(.85,.91,.98)')};
+ vec3 haze=low*${december?'vec3(.91,.95,.99)':winter?'vec3(.80,.88,.97)':changeable?`mix(${veer('vec3(.59,.72,.90)','vec3(.85,.91,.98)')},vec3(1.),skyAir[2].w)`:veer('vec3(.59,.72,.90)','vec3(.85,.91,.98)')};
  haze+=skyAir[6].rgb*(sun*sun*sun*sun*${winter?'(.36+.48*pow(sun,18.))':'.28'});
  // The farthest silhouettes must disappear into the same woods as the sky.
  if(shut>.75)haze=mix(haze,woods(mix(clearSky(v),skyAir[4].rgb,.45),v),smoothstep(.75,.995,shut));

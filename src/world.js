@@ -59,6 +59,7 @@ import {kings} from './places.js';
 import {tracks,spray,snowfall} from './snow.js';
 import {drifts} from './drifts.js';
 import {rainfall} from './rain.js';
+import {storm} from './storm.js';
 import {schoolyard} from './schoolyard.js';
 import {decorations} from './holiday.js';
 import {vegetation,treesAhead} from './trees.js';
@@ -250,7 +251,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const seat={field:1,up:0,back:0,curve:0},shown=onScreen(1,1),lens={uniforms:{lensBend:{value:shown.bend}},glsl:LENS},neck=headMovement();
  let shape=1,tall=0,page=1080; // page: the height in CSS pixels
  const airLife=outdoors(scene,town,trunks,reducedMotion);
- const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene,prepare,camera),starts=raceRings(scene,land.glance,basicView?null:groundSheets(renderer,0)),waiting=streetFigure(scene,prepare),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post);
+ const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene,prepare,camera),starts=raceRings(scene,land.glance,basicView?null:groundSheets(renderer,0)),waiting=streetFigure(scene,prepare),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post),lightning=storm(scene);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis,ultra?beamHaze(scene):null);
  const smoke=exhaust(scene),fire=flames(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),crowd=driftCrowd(scene),passers=passersBy(scene),tins=capField(scene,caps,surfaceAt);
  const stock=new Map();let colour,dress=null;
@@ -845,7 +846,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(scenic){fit(scenic,scenic);reel.frozen()}
   else fit(usual*(inside?share(CABIN)*seat.field:filmed||inspecting?1:share(ROAD)),usual);
   perf.to('satiksmes auto un laiks');flakes(dt,camera,tall);tins.update(dt,x,z);passers.update(dt,life,camera.position);dark(camera,tall,car,pitch,life?.cars.length?others.concat(life.cars):others,!rolling);
-  rain(dt,camera,tall,car,others);lawn(camera,x,z);
+  lightning(dt,camera);rain(dt,camera,tall,car,others);lawn(camera,x,z);
   if(posing())return studio.draw(shape);
   if(basicView){renderer.render(scene,camera);if(driving)fence?.();return}
   if(measure)timer.begin();
