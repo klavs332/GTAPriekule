@@ -8,7 +8,7 @@ import {makeCar} from '../src/cars.js';
 import {texturesReady} from '../src/imported.js';
 import {lampPlaces} from '../src/lamp-places.js';
 // Fog lamps and reflectors lie below `low`. Of twin headlamps the outer one is the dipped beam, it begins at `outer`.
-const low={t5:.4},outer={e36:.5,e39:.52,cls500:.62};
+const low={t5:.4},outer={e36:.5,e46t:.51,e39:.52,cls500:.62};
 const S=700,SPAN=1.1;
 let renderer,scene;
 const where=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:'varying vec3 p;void main(){vec4 q=modelMatrix*vec4(position,1.);p=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',fragmentShader:'varying vec3 p;void main(){gl_FragColor=vec4(p,1.);}'});
@@ -19,7 +19,7 @@ export async function render(q){
   scene=new T.Scene();lights(scene,renderer)(0,0);
   scene.traverse(o=>{if(o.isDirectionalLight){o.position.set(71,86,-90);o.target.position.set(0,0,0)}if(o.isLight)o.intensity*=.12});
  }
- const car=makeCar(id,{});await texturesReady(id==='e46t'?'bmw':id);scene.add(car.group);
+ const car=makeCar(id,{});await texturesReady(id);scene.add(car.group);
  const sheet=Object.assign(document.createElement('canvas'),{width:S*3,height:S*2}),g=sheet.getContext('2d',{willReadFrequently:true});
  const eye=(x,y,z)=>{const c=new T.OrthographicCamera(-SPAN,SPAN,SPAN,-SPAN,.05,40);c.position.set(x*9,.85+y*9,z*9);c.lookAt(0,.85,0);c.updateMatrixWorld();return c};
  const shot=(camera,braking,lamps)=>{car.update(0,0,0,braking,false,0,lamps);renderer.render(scene,camera);const c=Object.assign(document.createElement('canvas'),{width:S,height:S}),d=c.getContext('2d',{willReadFrequently:true});d.drawImage(renderer.domElement,0,0);return {c,data:d.getImageData(0,0,S,S).data}};
