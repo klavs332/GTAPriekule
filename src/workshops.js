@@ -420,7 +420,7 @@ export function workshops(scene,prepare=()=>()=>true,camera=null){
   const {site,first,work}=making,{group,cars,wait}=site;
   if(site.shut||!group.visible||boxes.hold||wait[0]!==first){making=null;return}
   if(!work.work(ms))return;
-  making=null;next=.4;coming={body:work.made,group,cars,ready:prepare(work.made)};
+  making=null;next=.4;work.made.userData.whose='placis';coming={body:work.made,group,cars,ready:prepare(work.made)};
  }
  return {
   sites,can,
