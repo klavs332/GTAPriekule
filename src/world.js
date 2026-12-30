@@ -97,7 +97,7 @@ import {driftWalls} from './drift-walls.js';
 import {driftCrowd} from './drift-crowd.js';
 import {speedEnvelope,speedView} from './speed-view.js';
 import {looker} from './look.js';
-import {frameBudget,gpuSample} from './frame-budget.js';
+import {frameBudget,gpuFence,gpuSample} from './frame-budget.js';
 import {streetMirror} from './street-mirror.js';
 import {cabinMask} from './cabin-mask.js';
 import {CABIN,LENS,ROAD,headMovement,lensAt,lookDown,onScreen,sharper,wideShare} from './view-fit.js';
@@ -406,6 +406,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const trembles=touch||poor||light&&xbox?()=>{}:unevenWatch(()=>{rememberSlow();onHeavy(true)});
  let spared=false; // the player has asked for fewer pictures, so they do not mean a slow computer
  const timer=!touch&&!basicView?gpuSample(renderer.getContext(),plus?4:90):null; // Ultra+ goes by it, the counter of long frames is told by all
+ const fence=touch&&!apple?gpuFence(renderer.getContext(),ms=>perf.gpu(ms)):null; // Safari might have to wait for the answer
  let budget;
  let sizeKey,quality,effects,farther,shows=0; // shows: how many frames a second the screen is known to show
  let roomy=clear; // the cheapest graphics with time for a clear picture: a good chip, or only 30 frames to show
@@ -846,7 +847,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   perf.to('satiksmes auto un laiks');flakes(dt,camera,tall);tins.update(dt,x,z);passers.update(dt,life,camera.position);dark(camera,tall,car,pitch,life?.cars.length?others.concat(life.cars):others,!rolling);
   rain(dt,camera,tall,car,others);lawn(camera,x,z);
   if(posing())return studio.draw(shape);
-  if(basicView)return renderer.render(scene,camera);
+  if(basicView){renderer.render(scene,camera);if(driving)fence?.();return}
   if(measure)timer.begin();
   try{
    perf.to('ūdens spogulis');water.reflect(renderer,scene,camera,dt);perf.to('zīmēšana');
@@ -857,7 +858,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     windless?null:{lines:envelope.lines,flow:envelope.flow,light:1-.5*sky.night,slip:car.slip,size});
    mask(false);
    perf.to('slapja iela');if(mirrored)mirrored(body,dt,inside,budget?.reflectionDelay);else if(inspecting&&!staged&&!change)reflectStreet();
-  }finally{if(measure)timer.end()}
+  }finally{if(measure)timer.end();else if(driving)fence?.()}
   // A shader built on the way stays too: thrown away with a piece of the ground, it would stop him again at the next visit.
   const {length}=renderer.info.programs;if(length!==held){prepare.keep();held=length}
  }
