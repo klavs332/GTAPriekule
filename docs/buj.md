@@ -156,7 +156,7 @@ Lai aizmuktu, pazūdi no redzesloka uz dažām sekundēm. Ja noķer, jāmaksā s
 
 ### Kā ieslēgt ziemu, lietu vai vasaru?
 
-Sākuma lapā izvēlies laiku virs apakšējās joslas. Spēlē spied **K** un tad **G**. Ziemā ceļš ir slidens, tāpēc noder radžotās riepas no servisa “Ašās riepas” (900 €).
+Sākuma lapā izvēlies laiku virs apakšējās joslas. Spēlē spied **K** un tad **G**. Ziemā ceļš ir slidens, tāpēc noder radžotās riepas no servisa “Ašās riepas” (no 900 €, stiprākam auto dārgāk).
 
 ## Spēlēt kopā
 
