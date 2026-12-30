@@ -1,7 +1,8 @@
 import {available,loadCar} from './car-assets.js';
 import {car,surface,spawn,lotFences} from './town.js';
 import {career,TRIAL,DAY,RESPRAY,NEON,AIR,WHEELS,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,townOf,shownTo,kingOf,keeper,rounds,bossOf,typeName,byPoints,isDrag,racesOf,common,seasonal} from './career.js';
-import {parts,tyres,remap,stage2,tanks,gain,turboGain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,ride,braking,balance,BALANCE,BARS,bars,tuned,INCHES} from './tuning.js';
+import {parts,tyres,remap,stage2,tanks,gain,turboGain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,ride,braking,balance,BALANCE,BARS,bars,tuned,stock,INCHES} from './tuning.js';
+import {carBars} from './car-bars.js';
 import {BAR,HEAT,health,lamps,remapRange,stage2Range,strength,systems} from './condition.js';
 import {warner} from './chime.js';
 import {backfire} from './backfire.js';
@@ -468,6 +469,7 @@ export function careerMode(host){
  // The categories of the turbo workshop and of the paint shop. The others have a single list.
  const kilos=n=>Math.round(n).toLocaleString('lv')+' kg';let tab='motors',words='';
  function tabs(k){
+  $('shopMine').hidden=true;
   const row=$('shopTabs'),list=k==='turbo'?[['motors','Motors'],...(fits(car.kind,'pilnpiedzina')?[['piedzina','Piedziņa']]:[]),['svars','Svars'],['piekare','Piekare'],['bremzes','Bremzes'],['stavoklis','Stāvoklis',null,life.mendCost(car.kind)]]:k==='krasotava'?[['krasa','Krāsa','paint-icon'],['buferi','Buferi','bumper-icon'],['diski','Diski','riepas-icon'],['neons','Neons','neon-icon'],['remonts','Remonts','wrench-icon',life.rustCost(car.kind)||life.repairCost(car.kind)]]:k==='placis'?[['pirkt','Pirkt','car-icon'],['izmeginat','Izmēģināt','key-icon']]:[];
   if(!list.some(([id])=>id===tab))tab=list[0]?.[0]||'motors';
   row.hidden=!list.length;row.replaceChildren(...list.map(([id,name,icon,due])=>{
@@ -506,11 +508,15 @@ export function careerMode(host){
  /** The cars for sale. Whoever buys one drives off in it. */
  function sale(lot,say){
   tabs('placis');$('shopBuy').hidden=true;
+  // His own car as it is with its parts, but sound and with fuel, like those that stand here.
+  const mine=specs[car.kind]&&(own()?tuned(specs[car.kind],life.fitted(car.kind)):specs[car.kind]),beside=$('shopMine');beside.hidden=!mine;
+  if(mine){const name=bit('b','Tavs auto: '+nameOf(car.kind));beside.replaceChildren(name,carBars(mine),bit('span','Baltā svītra pie citiem auto rāda tavējo. Skaitļi ir uz sausa asfalta'))}
   const box=$('offers');$('shopKind').textContent=jobs.placis[0];$('shopName').textContent=placeOf(lot).short;$('shopSay').textContent=say;box.replaceChildren();
   const trial=tab==='izmeginat';
   for(const c of lot.cars){
-   const have=life.owns(c.kind),room=life.full?Math.max(...life.cars.map(life.resale)):0,power=specs[c.kind]?Math.round(peak(specs[c.kind]).ps*(1+gain({...c.tuned},specs[c.kind])))+' ZS · ':'';
-   choice(box,{title:nameOf(c.kind)+(c.name?' · '+c.name:''),text:power+(have?'Tev tāds jau ir':c.tuned?fitted(c.tuned):garage.find(g=>g.id===c.kind).detail),side:have?'✓':euro(trial?TRIAL.price:c.price),disabled:have||(trial?s.money<TRIAL.price:s.money+room<c.price),act:()=>trial?bought(lot,c,null,null,borrow):life.full?trade(lot,c):bought(lot,c)});
+   const have=life.owns(c.kind),room=life.full?Math.max(...life.cars.map(life.resale)):0;
+   choice(box,{title:nameOf(c.kind)+(c.name?' · '+c.name:''),text:(have?'Tev tāds jau ir':c.tuned?fitted(c.tuned):garage.find(g=>g.id===c.kind).detail),side:have?'✓':euro(trial?TRIAL.price:c.price),disabled:have||(trial?s.money<TRIAL.price:s.money+room<c.price),act:()=>trial?bought(lot,c,null,null,borrow):life.full?trade(lot,c):bought(lot,c)});
+   if(specs[c.kind])box.lastChild.append(carBars(tuned(specs[c.kind],{...stock(),...c.tuned}),mine));
   }
   facts('shopFacts',[['Tavā makā',euro(s.money)],trial?['Izmēģinājums','1 minūte · '+euro(TRIAL.price)]:['Garāžās',life.cars.length+' no '+s.boxes.length]]);
  }
