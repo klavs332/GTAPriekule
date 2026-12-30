@@ -5,6 +5,18 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.655',date:'31.12.2026.',title:'BMW M5 E60 ar V10 placī “Ziemeļu vārti”',changes:[
+  ['BMW M5 E60',
+   'Jauns auto ar 5,0 l V10 un 507 ZS placī “Ziemeļu vārti” par 19 900 €',
+   'Sava V10 skaņa, salons ar iDrive ekrānu un karbona komplekts krāsotavā']
+ ]},
+ {version:'0.654',date:'31.12.2026.',title:'Katram auto savs nobraukums, kas vienmēr saglabājas',changes:[
+  ['Katram auto savs nobraukums',
+   'Katra tava mašīna atceras savus kilometrus arī pēc spēles aizvēršanas un auto maiņas',
+   'Spidometrā “Kopā” ir visi auto nobrauktie kilometri, zem tā brauciena skaitītājs',
+   'Ar J no nulles sākas tikai brauciena skaitītājs',
+   'Garāžā pie katra auto redzams, cik ar to nobraukts']
+ ]},
  {version:'0.653',date:'31.12.2026.',title:'Drifta sacensībās punkti ekrāna vidū, un uzvarai vajag vairāk punktu',changes:[
   ['Drifta sacensības',
    'Drifta sacensībās krājamie punkti redzami arī ekrāna vidū, kā brīvajā braukšanā',
