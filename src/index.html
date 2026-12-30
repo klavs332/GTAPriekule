@@ -178,10 +178,11 @@
   <div class="whoTop"><b id="whoHead"></b><kbd class="onkey">Tab</kbd><button id="whoClose" aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
   <ol id="whoRows"></ol><p id="whoSay" hidden></p>
  </div>
- <div id="cats" hidden role="region" aria-label="Čats ar visiem">
-  <div class="catsTop"><b>Čats ar visiem</b><button id="catsQuiet"></button><button id="catsClose" aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+ <div id="cats" hidden role="region" aria-label="Čats">
+  <div class="catsTop"><b>Čats</b><button id="catsQuiet"></button><button id="catsClose" aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
   <div class="catsTop voiceBar"><span id="voiceState">Balss čats visam serverim</span><button id="voiceListen">Klausīties</button><button id="voiceTalk">Runāt</button></div>
   <ol id="catsRows" aria-live="polite"></ol>
+  <div id="catsTo" role="group" aria-label="Kam rakstīt"><button id="catsAll" type="button" aria-pressed="true">Visiem</button><button id="catsNear" type="button" aria-pressed="false">Tuvumā · 50 m</button><button id="catsStaff" type="button" aria-pressed="false" hidden>STAFF</button></div>
   <form id="catsForm"><input id="catsInput" maxlength="160" autocomplete="off" enterkeyhint="send" placeholder="Raksti visiem" aria-label="Ziņa visiem"><button class="gold">Sūtīt</button></form>
  </div>
  <div id="outdated" hidden role="status">

@@ -31,8 +31,9 @@ const LIMIT={room:16,rooms:200,listed:50,grid:8,sockets:800,address:48,message:1
  * did not come from the game. `more`: the bigger result is the better one, otherwise it is a time and the smaller one is. */
 export const BOARDS=Object.fromEntries(Object.entries({'ligo.main':{from:25,to:3600},'ligo.joker':{from:25,to:3600},'ligo.gonka':{from:120,to:900}}).flatMap(([k,limits])=>[[k,limits],[k+'.ziema',limits]]));
 /** The chat everyone hears, whatever room they are in (src/world-chat.js). The last messages wait in memory for those who come later.
- * `each` and `address`: how many messages one page and one address may send in ten seconds. */
-export const CHAT={length:160,keep:40,age:3600000,each:5,address:20};
+ * `each` and `address`: how many messages one page and one address may send in ten seconds.
+ * `near`: metres within which a message to those nearby is heard. */
+export const CHAT={length:160,near:50,keep:40,age:3600000,each:5,address:20};
 /** Races of the players (src/together.js), in milliseconds: how long others may join, from the start signal to green, for those behind the first one home, and at most.
  * `ask`: how long somebody may think about a stake in a drag, `again`: how long he has peace from the same player after a no,
  * `close`: how long after the first finish of a drag the other one's time may still be on its way here.
@@ -1035,6 +1036,12 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,f
     all(room,{t:'-',id:c.id,host:hostOf(room)});if(room.tour?.until&&room.players.size)gather(room);
   }
   function refuse(c,why){send(c,{t:'no',why});c.socket.end(frame(Buffer.alloc(0),8))}
+  /** The cleaned text of a message of any chat, or '' if there is nothing to say or he has said too much. */
+  function spoke(c,s){
+    const text=cleanText(s),used=spoken.get(c.address)||0;if(!text)return '';
+    if(c.said>=CHAT.each||used>=CHAT.address){send(c,{t:'lenak'});return ''}
+    c.said++;spoken.set(c.address,used+1);return text;
+  }
   function handle(c,m){
     if(!m||typeof m!=='object')return;
     if(m.t==='p'){
@@ -1085,20 +1092,31 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,f
     else if(m.t==='cats'&&!c.chat){
       c.chatBadge=konti.takeBadge(m.ticket);c.chat=true;const since=Date.now()-CHAT.age;said=said.filter(s=>s[0]>since);
       if(c.chatBadge)live.badge(c.page=m.page,c.id,c.chatBadge);
-      send(c,{t:'cats',s:said});
+      send(c,{t:'cats',s:said,...c.chatBadge&&{staff:1}});
     }
     else if(m.t==='voice'&&c.chat)c.voice=m.on===true;
     else if(m.t==='c'&&c.chat){
-      const text=cleanText(m.s);if(!text)return;
-      const used=spoken.get(c.address)||0;
-      if(c.said>=CHAT.each||used>=CHAT.address)return send(c,{t:'lenak'});
-      c.said++;spoken.set(c.address,used+1);
+      const text=spoke(c,m.s);if(!text)return;
       // The time is also the message's own number, so no two are the same.
       const line=[Math.max(Date.now(),(said.at(-1)?.[0]||0)+1),cleanName(m.name),text,...c.chatBadge?[c.chatBadge]:[]];
       said.push(line);if(said.length>CHAT.keep)said.shift();
       const data=frame(JSON.stringify({t:'c',s:line}));
       for(const o of clients)if(o.chat&&o!==c)write(o,data);
       send(c,{t:'c',s:line,me:1});
+    }
+    // Among those with a mark. The mark is the one the server gave to this connection, so nobody else can write here or get any of it. Nothing is kept.
+    else if(m.t==='cs'&&c.chat&&c.chatBadge){
+      const text=spoke(c,m.s);if(!text)return;
+      const line=[Date.now(),cleanName(m.name),text,c.chatBadge],data=frame(JSON.stringify({t:'cs',s:line}));
+      for(const o of clients)if(o.chat&&o.chatBadge&&o!==c)write(o,data);
+      send(c,{t:'cs',s:line,me:1});
+    }
+    // To those nearby: over the connection of the car, because only that one has a room and a place. Nobody further away gets it and nothing is kept.
+    else if(m.t==='l'&&c.room&&c.pose){
+      const text=spoke(c,m.s);if(!text)return;
+      const line=[Date.now(),c.name,text,...c.badge?[c.badge]:[]],data=frame(JSON.stringify({t:'l',s:line}));let heard=0;
+      for(const o of c.room.players.values())if(o!==c&&o.pose&&Math.hypot(o.pose[0]-c.pose[0],o.pose[1]-c.pose[1])<=CHAT.near){write(o,data);heard++}
+      send(c,{t:'l',s:line,me:1,heard});
     }
     else if(m.t==='season'&&c.room&&!c.room.town&&!c.room.tour&&hostOf(c.room)===c.id&&(m.snow===true)!==c.room.snow){c.room.snow=m.snow===true;all(c.room,{t:'season',snow:c.room.snow})}
   }
