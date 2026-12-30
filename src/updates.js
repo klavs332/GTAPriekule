@@ -16,7 +16,7 @@ export const updates=[
    'Piebrauc no aizmugures un spied E vai pieskaries piedāvājumam. Cisterna apstāsies uz 35 sekundēm',
    'Apstājies blakus un apstiprini pilnu bāku ar 20% atlaidi. Auto iegūs 5% vairāk jaudas, līdz bāka būs tukša vai uzpildīsies citur']
  ]},
- {version:'0.663',date:'31.12.2026.',title:'Sētas E46 šeiderus sākuma lapā gatavo arī tad',changes:[
+ {version:'0.663',date:'31.12.2026.',title:'Gludāk datorā ar vieglo grafiku',changes:[
   ['Gludāk datorā ar vieglo grafiku',
    'Braucot garām Baznīcas ielai 16, attēls vairs neapstājas, ja sākuma lapa ir paspējusi visu sagatavot']
  ]},
