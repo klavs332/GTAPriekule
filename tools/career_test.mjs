@@ -26,15 +26,15 @@ const beat=(c,id)=>rounds(ladder_(id)).map(e=>c.finish(e.id,true,100)).at(-1);
 test('The council registers a plate of his own for 5000 euros, from nine to five',()=>{
  let text=null;const c=career({saved:'{"version":15,"story":2,"money":12000,"beaten":3,"hour":8.99}',save:t=>text=t}),[kind,second]=c.cars,plate=k=>c.look(k).plate,was=plate(kind);
  assert.equal(c.register(kind,'bembis'),'shut');c.state.hour=17;assert.equal(c.register(kind,'bembis'),'shut');assert.equal(plate(kind),was);assert.equal(c.state.money,12000);
- c.state.hour=9;for(const bad of ['','A','DEVINASZI','ĒRIKS','šis','A--1','-A1','A_1','<b>','Я1','😀😀'])assert.equal(c.register(kind,bad),'none',bad);
- assert.equal(c.register(kind,' eriks  7 '),'ok');assert.equal(plate(kind),'ERIKS 7');assert.equal(c.state.money,7000);
+ c.state.hour=9;for(const bad of ['','A','VIENPADSMIT','ĒRIKS','šis','A--1','-A1','A_1','<b>','Я1','😀😀'])assert.equal(c.register(kind,bad),'none',bad);
+ assert.equal(c.plateBar(kind,'PRIEKULE 1'),null);assert.equal(c.register(kind,' eriks  7 '),'ok');assert.equal(plate(kind),'ERIKS 7');assert.equal(c.state.money,7000);
  assert.equal(career({saved:text}).look(kind).plate,'ERIKS 7','stored');assert.deepEqual(career({saved:text}).state,c.state);
  assert.equal(c.register(kind,'ERIKS 7'),'have');assert.equal(c.register(second,'eriks 7'),'taken');assert.equal(c.register(second,c.look('fabia').plate),'taken');
  assert.equal(c.register('t5','ABC'),'none');assert.equal(c.register('m4','ABC'),'none','not his');
  // One that only a car he does not own has drawn is free, and that car gets another.
  const free=plate('m4');c.state.hour=16.99;assert.equal(c.register(second,free),'ok');assert.equal(plate(second),free);assert.notEqual(plate('m4'),free);
  assert.equal(c.state.money,2000);assert.equal(c.register(kind,'DARGI'),'money');assert.equal(plate(kind),'ERIKS 7');
- const look=['roza',4,null,0,0,null,null,null,0,null];assert.equal(cleanLook([...look,'ERIKS 7'])[10],'ERIKS 7');for(const bad of ['ERIKS  7','eriks','ĒRIKS','DEVINASZI','A|B',' A1'])assert.equal(cleanLook([...look,bad])[10],undefined,bad);
+ const look=['roza',4,null,0,0,null,null,null,0,null];assert.equal(cleanLook([...look,'ERIKS 7'])[10],'ERIKS 7');assert.equal(cleanLook([...look,'PRIEKULE 1'])[10],'PRIEKULE 1');for(const bad of ['ERIKS  7','eriks','ĒRIKS','VIENPADSMIT','A|B',' A1'])assert.equal(cleanLook([...look,bad])[10],undefined,bad);
  // It goes with the car.
  assert.ok(c.sell(kind)>0);assert.match(plate(kind),/^[A-Z]{2}-\d{4}$/);
 });
@@ -57,7 +57,7 @@ test('Every car of the player has a number plate drawn at random, and it stays w
  // The others in the town see it, whatever else is on the car, and nothing but a plate gets through.
  const look=['roza',4,null,0,0,null,null,null,0,null,'KV-4078'];
  assert.equal(cleanLook(look)[10],'KV-4078');assert.deepEqual(cleanLook(cleanLook(look)),cleanLook(look));
- for(const bad of ['kv-4078','KV--4078','KV-407890','<b>',7,null])assert.deepEqual(cleanLook(['roza',4,null,0,0,null,null,null,0,null,bad]),['roza',4]);
+ for(const bad of ['kv-4078','KV--4078','KV-40789012','<b>',7,null])assert.deepEqual(cleanLook(['roza',4,null,0,0,null,null,null,0,null,bad]),['roza',4]);
 });
 test('Bosses open one after another, each wants only ordinary races won first, and only a win counts',()=>{
  const c=career(),ladder=events.filter(e=>e.boss).map(e=>e.id);

@@ -851,6 +851,9 @@ export function careerMode(host){
   const input=form.querySelector('input'),text=form.querySelector('p'),buy=form.querySelector('button');input.placeholder=now;
   const why={have:'Šāds numurs šim auto jau ir.',taken:'Šāds numurs jau ir citam tavam auto.',shut:'Dome šodien jau slēgta.',money:'Trūkst '+euro(PLATE.price-s.money)+'.'};
   const say=()=>{
+   // Wide letters get smaller, so that the whole plate is seen while he writes.
+   input.style.fontSize='';const room=input.clientWidth-16,wide=input.scrollWidth-16;
+   if(room>0&&wide>room)input.style.fontSize=Math.floor(parseFloat(getComputedStyle(input).fontSize)*room/wide)+'px';
    const bar=life.plateBar(kind,input.value),typed=written(input.value);
    text.textContent=typed.length>1&&!plateOf(typed)?(/[ĀČĒĢĪĶĻŅŠŪŽ]/.test(typed)?'Burtus ar garumzīmēm un mīkstinājumiem nevar izmantot.':'Der tikai burti no A līdz Z, cipari un pa vienai domuzīmei vai atstarpei starp tiem.'):why[bar]||'2 līdz '+LONGEST+' burti bez garumzīmēm vai cipari. Numuru redzēs visi. Pārdodot auto, tas pazūd.';
    buy.textContent=bar==='money'?'Trūkst '+euro(PLATE.price-s.money):'Reģistrēt · '+euro(PLATE.price);buy.disabled=!!bar;
