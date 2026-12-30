@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.611',date:'30.12.2026.',title:'Novērš spēles apstāšanos, ja auto atspulgā nonāk vēl neielādēti objekti',changes:[
+  ['Stabilāki braucieni ar Ultra un Ultra+',
+   'Izlabota kļūda, kuras dēļ pēc pārcelšanās uz sacīkšu startu spēle varēja apstāties, aizskarot dzīvžogu vai citu ielas objektu']
+ ]},
  {version:'0.610',date:'30.12.2026.',title:'Vecpils autokrosā ir Džokers, bez tā finišā +10 s',changes:[
   ['Džokers Vecpils autokrosā',
    'Trasei ir īsāks iekšējais loks. Tas jābrauc vienu reizi, aplī pēc tavas izvēles',
