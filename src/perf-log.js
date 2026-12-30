@@ -119,8 +119,8 @@ export function perfLog({clock=()=>performance.now(),heap=()=>globalThis.perform
    end();on=false;for(const f of undo.reverse())f();undo=[];watcher?.disconnect();watcher=null;
    for(const [q] of queries)gl.deleteQuery(q);for(const q of spare)gl.deleteQuery(q);queries=[];spare=[];
   },
-  /** A new frame. `stamp` is what requestAnimationFrame told, `came` when its work began, `cover` whether the loading screen lies over it. */
-  begin(stamp,came=clock(),cover=false){
+  /** A new frame. `stamp` is what requestAnimationFrame told, `came` when its work began, `cover` what the loading screen over it hides. */
+  begin(stamp,came=clock(),cover=''){
    if(!on)return counter?.begin(stamp,came,cover);
    end();
    if(last!==null&&row){row[base+DT]=stamp-last;row[base+GAP]=came-ended}

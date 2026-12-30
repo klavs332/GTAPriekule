@@ -8,7 +8,7 @@ function page(){
 }
 test('A jump: the first frame is not drawn, and it ends once the frames come quickly',()=>{
  const {$,c}=page();c.jump('Pārceļamies…','Aizputes 14A');
- assert(!$('load').hidden&&c.still);assert.equal($('loadWhere').textContent,'Aizputes 14A');
+ assert(!$('load').hidden&&c.still);assert.equal(c.what,'pārcelšanās');assert.equal($('loadWhere').textContent,'Aizputes 14A');
  assert(c.first());assert(!c.first());
  let t=1000;c.step(t);c.step(t+=900);assert(c.on,'the slow frame is not the end');
  c.step(t+=16);c.step(t+=16);assert(c.on);c.step(t+=16);assert(!c.on&&$('load').hidden);

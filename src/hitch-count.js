@@ -8,6 +8,8 @@ const SECTIONS=96,NEAR=120,FIRST=20,SPOT=60,ASLEEP=10000,STILL=120,SWEPT=50; // 
 export const EDGES=[6,8,10,13,15,18,21,26,35,50,75,120,250];
 /** The loading screen in the middle of the game (cover.js): how often, how long together and the longest. Nobody sees the frames under it, so they are no long ones. */
 export const COVER='ielādes ekrāns';
+/** After it comes what it hid, `what` in cover.js: a start, a scene, another car. Up to 0.634 there was only the word itself. */
+export const isCover=name=>name===COVER||name.startsWith(COVER+', ');
 /** What to call a shader: the name of its material, or else the end of its key (`customProgramCacheKey`), as "Lambert" alone may be any wall, tree or road. */
 export const shaderName=({name,type,cacheKey})=>String(name||/[\p{L}][\p{L}\d .-]*$/u.exec(String(cacheKey||'').slice(-40))?.[0]||type||'');
 const short=program=>shaderName(program).replace(/^Mesh|Material$/g,'').replace(/[^\p{L}\d .-]/gu,' ').slice(0,18); // the server takes 60 letters in all
@@ -30,7 +32,7 @@ export function hitchCount({clock=()=>performance.now(),swept=null}={}){
  let firsts=null,drawn=0,drew=0; // see attach(); `drew` is 3 in the frame of a first drawing and 1 in the second one after it, as the card is a little behind the game
  let built=-Infinity,sent=-Infinity,turned=-Infinity; // when the card last got a shader and a picture, and when he last went to another window or came back
  let step=0,sweep=false; // how many ticks of the screen a frame takes now, and whether the memory was swept during the last one
- let covered=false,hidden=0; // is the loading screen over this frame, and for how long already
+ let covered='',hidden=0; // what the loading screen over this frame hides, '' without one, and for how long already
  const MANY=10; // so many at once are not one new thing but the town or a car made anew for another light or picture
  const id=name=>{let i=ids.get(name);if(i===undefined){i=Math.min(names.length,SECTIONS-1);if(i===names.length)names.push(i===SECTIONS-1?'pārējais':name);ids.set(name,i)}return i};
  function to(name){
@@ -63,7 +65,7 @@ export function hitchCount({clock=()=>performance.now(),swept=null}={}){
  const tell=(name,n=1,value=0)=>{causes.set(name,{n,lost:0,worst:value,first:1})};
  function add(map,key,over,dt){const c=map.get(key);if(c){c.n++;c.lost+=over;c.worst=Math.max(c.worst,dt)}else map.set(key,{n:1,lost:over,worst:dt})}
  /** The loading screen has gone. The server takes no more milliseconds than there were of driving. */
- function uncover(){const c=causes.get(COVER)||{n:0,lost:0,worst:0,first:1};c.n++;c.lost+=hidden;c.worst=Math.max(c.worst,hidden);causes.set(COVER,c);hidden=0}
+ function uncover(){const name=COVER+', '+covered,c=causes.get(name)||{n:0,lost:0,worst:0,first:1};c.n++;c.lost+=hidden;c.worst=Math.max(c.worst,hidden);causes.set(name,c);hidden=0}
  /** The frame that is over took `dt`. The browser let it wait `mine` milliseconds before its work began, and the next one `next`. */
  function judge(dt,next){
   const waited=Math.max(mine,next);
@@ -94,10 +96,10 @@ export function hitchCount({clock=()=>performance.now(),swept=null}={}){
   gpu(ms){if(ms>0&&ms<1000){asked++;busy+=ms;if(middle&&ms>middle*.9)full++}},
   /** He has gone to another window or come back from it. */
   turn(){turned=clock()},
-  /** As in perf-log.js: `stamp` is what requestAnimationFrame told, `came` when its work began, `cover` whether the loading screen lies over this frame. */
-  begin(stamp,came=clock(),cover=false){
+  /** As in perf-log.js: `stamp` is what requestAnimationFrame told, `came` when its work began, `cover` what the loading screen over this frame hides. */
+  begin(stamp,came=clock(),cover=''){
    end();if(swept)sweep=swept();
-   if(covered){if(last!==null&&stamp-last<=ASLEEP)hidden+=stamp-last;if(!cover)uncover()}
+   if(covered){if(last!==null&&stamp-last<=ASLEEP)hidden+=stamp-last;if(cover!==covered)uncover()}
    else if(last!==null)judge(stamp-last,came-stamp);
    covered=cover;
    mine=came-stamp;spent.fill(0);last=stamp;since=came;now=id('vadība');open=true;
@@ -107,7 +109,7 @@ export function hitchCount({clock=()=>performance.now(),swept=null}={}){
   /** `task`: a word for what he does, `early`: not everything is ready for the drive yet. A new shader is told together with both. */
   where(atX,atZ,task='',early=false){x=atX;z=atZ;doing=task;soon=early},
   /** A menu over the loading screen takes that away at once: then its time says nothing. */
-  rest(){end();last=null;covered=false;hidden=0},
+  rest(){end();last=null;covered='';hidden=0},
   /** The sums since the last time, or null when there was hardly any driving. They begin again from nothing. */
   take(least=20){
    if(time<least*1000)return null;
