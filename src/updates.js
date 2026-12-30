@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.635',date:'30.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.634',date:'30.12.2026.',title:'Auto joslās vienkārši punkti precīzo skaitļu vietā',changes:[
   ['Auto placī vienkārši punkti',
    'Jauda, saķere un uzrāviens katram auto tagad ir punktos līdz 100',
