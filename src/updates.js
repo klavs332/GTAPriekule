@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.636',date:'30.12.2026.',title:'Iesprūdis pretinieks atgriežas trasē kā spēlētājs ar R',changes:[
+  ['Pretinieki vairs neiesprūst',
+   'Ja pretinieks iesprūst un pats ātri netiek ārā, viņš atgriežas trasē, tāpat kā tu ar R',
+   'Arī viņam vispirms jānobremzē zem 10 km/h, un pēc tam 3 sekundes viņam var braukt cauri',
+   'Tāpat dara datora braucēji kopīgajās sacīkstēs']
+ ]},
  {version:'0.635',date:'30.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
