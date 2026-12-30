@@ -143,7 +143,7 @@ export function connectMirrors(glasses,texture){
 /** `full`: every option there was before the facelift, see e90-options.js. Its value is {torque}, for the gauge of the consumption. */
 export function e90Cabin(parent,{inside,paint,spec,emblem,medal,full=null}){
  const lens=wholePicture(inside('lens').toNonIndexed());
- const look=cabinFinish(shell),m=cabinMaterials(look,{charcoal:0x2b2c2e,leather:0x252527,black:0x1c1d1f,trim:0x242527,pillar:full?0x3a3a3c:0x98989a,satin:full?0xb4b8bc:0x94989c,...(full&&{cloth:0x1f1f21})}),dash=assembly(parent),{group}=dash;
+ const room=full?{...shell,rear:2.1}:shell,look=cabinFinish(room),m=cabinMaterials(look,{charcoal:0x2b2c2e,leather:0x252527,black:0x1c1d1f,trim:0x242527,pillar:full?0x3a3a3c:0x98989a,satin:full?0xb4b8bc:0x94989c,...(full&&{cloth:0x1f1f21})}),dash=assembly(parent),{group}=dash;
  const mirror=mirrorGlass();
  dash.add(lens,mirror);
  const put=(role,mat,to=group)=>{const o=new T.Mesh(inside(role),mat);o.name='E90 '+role;to.add(o);return o};
@@ -168,7 +168,7 @@ export function e90Cabin(parent,{inside,paint,spec,emblem,medal,full=null}){
  panel.moveTo(-.112,-.105);panel.lineTo(.112,-.105);panel.lineTo(.13,.105);panel.lineTo(-.13,.105);panel.closePath();
  const sheet=new T.ShapeGeometry(panel),q=sheet.attributes;for(let i=0;i<q.position.count;i++)q.uv.setXY(i,q.position.getX(i)/.26+.5,q.position.getY(i)/.21+.5);
  add(sheet,front,[0,.677,-.3885],[-.062,0,0]);
- if(full)fullOptions(dash,turn,m);else for(const x of [-.078,.078])rod(m.trim,[x,.681,-.39],[x,.682,-.374],.0165,28);
+ if(full)fullOptions(dash,turn,m,look);else for(const x of [-.078,.078])rod(m.trim,[x,.681,-.39],[x,.682,-.374],.0165,28);
  const dials=full?fullDials(group,m,spec,{at:DIAL,lean:LEAN,torque:full.torque}):cluster(group,m,spec);
  dash.finish();group.name='E90';group.userData.cabin=true;
  const glasses=group.children.find(o=>o.material===mirror),screen=group.children.find(o=>o.material===nav.display);

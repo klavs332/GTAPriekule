@@ -4,12 +4,11 @@
 import * as T from 'three';
 import {assembly,glowing,paintedLabel,plain} from './car.js';
 import {amberAtNight,currentGear} from './bmw-instruments.js';
-import {knob} from './cabin-parts.js';
+import {knob,onFace,printSheet,shaped,tube} from './cabin-parts.js';
 import {curve} from './dynamics.js';
 import {LITRES} from './tuning.js';
 
 const pi=Math.PI,white='#f6f3ec';
-const FACE=-.735; // lean of the silver trim
 function text(c,s,x,y,size,color=white,width=1000,style='bold'){
  c.textAlign='center';c.textBaseline='middle';c.fillStyle=color;c.font=style+' '+size+'px Arial, sans-serif';c.fillText(s,x,y,width);
 }
@@ -75,52 +74,135 @@ export function fullPanel(c){
  key(c,72,175,116,14);
 }
 
-const vent=()=>paintedLabel(384,256,c=>{
- c.fillStyle='#060607';c.fillRect(0,0,384,256);
- for(let i=0;i<6;i++){const y=14+i*39,g=c.createLinearGradient(0,y,0,y+27);g.addColorStop(0,'#66686c');g.addColorStop(.22,'#2e2f32');g.addColorStop(1,'#0a0a0b');c.fillStyle=g;c.fillRect(14,y,356,27)}
- c.fillStyle='#141517';for(let i=1;i<5;i++)c.fillRect(14+i*71,10,4,236);
- c.fillStyle='#c3c7ca';c.beginPath();c.roundRect(140,138,104,12,5);c.fill();
-});
+const LEAN=-.706; // of the openings for the vents in the silver trim
+/** Rounded outline around (x,y), as a shape or as a hole. */
+function outline(Kind,x,y,w,h,r){
+ const o=new Kind(),a=w/2,b=h/2;
+ o.moveTo(x-a+r,y-b);o.lineTo(x+a-r,y-b);o.absarc(x+a-r,y-b+r,r,-pi/2,0);o.lineTo(x+a,y+b-r);o.absarc(x+a-r,y+b-r,r,0,pi/2);
+ o.lineTo(x-a+r,y+b);o.absarc(x-a+r,y+b-r,r,pi/2,pi);o.lineTo(x-a,y-b+r);o.absarc(x-a+r,y-b+r,r,pi,pi*1.5);return o;
+}
+/** A black insert that fills one opening of the trim: `vents` [middle,width] with real slats, thumb wheels at `wheels`. */
+function insert({add,box},m,at,turn,w,vents,wheels,holes=[]){
+ const rot=[LEAN,turn,0,'YXZ'],p=onFace(at,rot),H=.0600,h=.0475,face=outline(T.Shape,0,0,w,H,.0045);
+ for(const [x,wide] of [...vents,...holes])face.holes.push(outline(T.Path,x,0,wide,h,.002));
+ for(const x of wheels)face.holes.push(outline(T.Path,x,0,.0085,.030,.001));
+ add(shaped(face,.012,.0009),m.black,p(0,0,.0022),rot);
+ add(new T.PlaneGeometry(w-.002,H-.002),m.throat,p(0,0,-.030),rot);
+ for(const y of [-1,1])box(m.throat,p(0,y*(h/2+.0015),-.018),[w-.003,.001,.026],0,rot);
+ for(const [x,wide] of vents){
+  for(const s of [-1,1])box(m.throat,p(x+s*(wide/2+.0006),0,-.018),[.001,h,.026],0,rot);
+  // Upright vanes stand deeper than the slats.
+  for(let i=0;i<4;i++)box(m.throat,p(x+(i-1.5)*wide/4,0,-.020),[.0012,h,.008],0,rot);
+  for(let i=0;i<5;i++)box(m.trim,p(x,(i-2)*h/5.05,-.0055),[wide-.0006,.0022,.0125],0,[LEAN+.16,turn,0,'YXZ']);
+  box(m.satin,p(x,0,.0014),[.026,.0036,.0030],.0009,rot);
+ }
+ for(const x of wheels){
+  add(new T.CylinderGeometry(.0150,.0150,.0070,26).rotateZ(pi/2),m.trim,p(x,0,-.0112),rot);
+  for(let i=-3;i<=3;i++){const a=i*.21;box(m.black,p(x,Math.sin(a)*.0150,-.0112+Math.cos(a)*.0150),[.0070,.0010,.0010],0,rot)}
+  for(const y of [-1,1])box(m.satin,p(x,y*.0192,.0024),[y>0?.0040:.0016,.0009,.0004],0,rot);
+ }
+ return {p,rot};
+}
+
+/** The four small keys on either side of the wheel, [picture, column, row]. Drawn in millimetres around the middle of a key. */
+const signs={
+ up:c=>{c.beginPath();c.moveTo(-2.6,1.5);c.lineTo(0,-1.7);c.lineTo(2.6,1.5);c.stroke()},
+ down:c=>{c.beginPath();c.moveTo(-2.6,-1.5);c.lineTo(0,1.7);c.lineTo(2.6,-1.5);c.stroke()},
+ plus:c=>{c.beginPath();c.moveTo(-2.3,0);c.lineTo(2.3,0);c.moveTo(0,-2.3);c.lineTo(0,2.3);c.stroke()},
+ minus:c=>{c.beginPath();c.moveTo(-2.3,0);c.lineTo(2.3,0);c.stroke()},
+ radio:c=>text(c,'R/T',0,.2,4.6,'#d5d3cd',14,''),
+ phone:c=>{c.lineWidth=1.5;c.beginPath();c.arc(0,3.1,4.2,pi*1.22,pi*1.78);c.stroke();c.lineWidth=2.3;c.beginPath();c.moveTo(-3.3,.4);c.lineTo(-2.7,1.5);c.moveTo(3.3,.4);c.lineTo(2.7,1.5);c.stroke()},
+ voice:c=>{c.beginPath();c.arc(-2.4,0,1.5,0,2*pi);c.stroke();for(const r of [2.6,4.6]){c.beginPath();c.arc(-1.4,0,r,-.62,.62);c.stroke()}},
+ star:c=>{c.beginPath();for(const a of [0,1,2]){const x=2.4*Math.cos(a*pi/3+pi/2),y=2.4*Math.sin(a*pi/3+pi/2);c.moveTo(-x,-y);c.lineTo(x,y)}c.stroke()}
+};
+function wheelKeys(turn,m,look){
+ const keys=assembly(turn),sheet=printSheet(look,512,256);
+ for(const [s,rows] of [[-1,[['up','radio'],['down','phone']]],[1,[['plus','voice'],['minus','star']]]]){
+  // The spoke falls away towards the hub and the upper edge.
+  const rot=[-.125,s*-.075,0,'YXZ'],p=onFace([s*.1235,.0265,.0893],rot);
+  keys.add(shaped(outline(T.Shape,0,0,.0465,.0335,.0045),.004,.0008),m.black,p(0,0,.0009),rot);
+  rows.forEach((row,j)=>row.forEach((name,i)=>{
+   const x=(i-.5)*.0222,y=(.5-j)*.0158;
+   keys.add(shaped(outline(T.Shape,0,0,.0210,.0146,.0030),.0040,.0011),m.trim,p(x,y,.0030),rot);
+   const cell=sheet.cell(16,10,22,c=>{c.translate(8,5);c.strokeStyle=c.fillStyle='#d5d3cd';c.lineWidth=.8;c.lineCap=c.lineJoin='round';signs[name](c)});
+   keys.add(sheet.plane(.0148,.00925,cell,look.glow),sheet.clear,p(x,y,.00315),rot);
+  }));
+ }
+ keys.finish();
+}
+
+/** The six-speed lever: a leather gaiter in its own opening and a slim silver knob with the gates on top. */
+function lever({add,box},m,open){
+ // The gaiter rises from the edge of the opening and gathers in folds under the knob.
+ const n=72,rows=[],edge=open.getSpacedPoints(n).slice(0,n),neck=[.001,.592,-.176];
+ const steps=[[0,.5342],[.05,.5330],[.16,.5345],[.32,.5385],[.48,.5450],[.62,.5540],[.75,.5655],[.87,.5790],[.96,.5890],[1,.5935]];
+ for(const [k,y] of steps)rows.push(edge.map((q,i)=>{
+  const a=Math.atan2(-q.y-neck[2],q.x),fold=Math.sin(pi*k)**1.2,r=.0135+.0016*Math.cos(a*7);
+  const tx=neck[0]+r*Math.cos(a),tz=neck[2]+r*Math.sin(a),e=T.MathUtils.lerp(k,k**.62,.75),wave=fold*(.0042*Math.cos(a*4+k*1.6)+.0022*Math.cos(a*9-k*3));
+  return [T.MathUtils.lerp(q.x,tx,e)+wave*Math.cos(a)*.7,y+wave,T.MathUtils.lerp(-q.y,tz,e)+wave*Math.sin(a)*.7];
+ }));
+ const g=new T.BufferGeometry(),index=[];
+ for(let j=1;j<rows.length;j++)for(let i=0;i<n;i++){const a=(j-1)*n+i,b=(j-1)*n+(i+1)%n;index.push(a,b,b+n,a,b+n,a+n)}
+ g.setAttribute('position',new T.Float32BufferAttribute(rows.flat(2),3));g.setIndex(index);g.computeVertexNormals();
+ add(g,m.leather);
+ // The knob, from the ring over the gaiter up to the rim around the gates. Sections are ovals, flat towards the driver.
+ const rot=[.20,0,0],p=onFace([.001,.640,-.1665],rot),k=40,oval=(y,a,b,back=0)=>Array.from({length:k},(_,i)=>{const t=2*pi*i/k;return [a*Math.cos(t),y,b*Math.sin(t)+back]});
+ const skin=(list,mat)=>{
+  const g=new T.BufferGeometry(),ix=[];for(let j=1;j<list.length;j++)for(let i=0;i<k;i++){const a=(j-1)*k+i,b=(j-1)*k+(i+1)%k;ix.push(a,b+k,b,a,a+k,b+k)}
+  g.setAttribute('position',new T.Float32BufferAttribute(list.flat(2),3));g.setIndex(ix);g.computeVertexNormals();add(g,mat,p(0,0),rot);
+ };
+ const profile=[[-.0530,.0128,.0128],[-.0520,.0140,.0140],[-.0440,.0138,.0140],[-.0300,.0131,.0136],[-.0140,.0132,.0138],[.0020,.0146,.0152],[.0160,.0172,.0176],[.0290,.0204,.0204],[.0400,.0230,.0228],[.0480,.0241,.0238],[.0540,.0240,.0237],[.0580,.0228,.0225],[.0598,.0208,.0206],[.0596,.0196,.0194]];
+ skin(profile.map(q=>oval(...q)),m.knob);
+ skin([oval(-.0600,.0165,.0165),oval(-.0550,.0174,.0174),oval(-.0480,.0168,.0168),oval(-.0465,.0140,.0142)],m.black);
+ const gates=glowing(paintedLabel(256,256,c=>{
+  c.scale(2,2);c.fillStyle='#08090a';c.fillRect(0,0,128,128);c.strokeStyle='#e6e4de';c.lineWidth=3;c.lineCap=c.lineJoin='round';c.beginPath();
+  for(const x of [28,52,76,100]){c.moveTo(x,46);c.lineTo(x,x<40?64:82)}c.moveTo(28,64);c.lineTo(100,64);c.stroke();
+  ['R','1','3','5'].forEach((t,i)=>text(c,t,28+i*24,33,17,white,30,''));['2','4','6'].forEach((t,i)=>text(c,t,52+i*24,97,17,white,30,''));
+ }));
+ add(new T.CircleGeometry(.0198,40).rotateX(-pi/2),gates,p(0,.0592),rot);
+}
 
 /** Everything that stands on the silver trim, the console and the wheel. */
-export function fullOptions(dash,turn,m){
- const {add,rod,box}=dash,up=[Math.cos(FACE),Math.sin(FACE)];
- // A place on the trim: `x`, metres above its middle line and in front of it.
- const at=(x,v,off)=>[x,.842+v*up[0]-off*up[1],-.4145+v*up[1]+off*up[0]],rot=[FACE,0,0],slats=vent();
- for(const [x,w,back] of [[-.056,.100,0],[.092,.100,0],[-.63,.096,.006],[.63,.096,.010]]){
-  const p=(v,off)=>{const q=at(x,v,off);q[2]-=back;return q};
-  box(m.black,p(0,.002),[w,.062,.012],.004,rot);add(new T.PlaneGeometry(w-.007,.054),slats,p(0,.0085),rot);
- }
- const middle=glowing(paintedLabel(176,248,c=>{
-  c.scale(4,4);c.fillStyle='#101113';c.fillRect(0,0,44,62);
-  key(c,3,4,38,17);c.strokeStyle='#e2331f';c.lineWidth=1.6;c.beginPath();c.moveTo(22,7.5);c.lineTo(28,17);c.lineTo(16,17);c.closePath();c.stroke();
-  key(c,3,24,18,13,'🔒',7);key(c,23,24,18,13,'DTC',6);
-  c.fillStyle='#050506';c.fillRect(10,43,24,10);for(let i=0;i<8;i++){c.fillStyle='#55575b';c.fillRect(11+i*2.9,44,1.6,8)}
-  c.fillStyle='#2f6fd0';c.fillRect(4,45,4,6);c.fillStyle='#d23a24';c.fillRect(36,45,4,6);
+export function fullOptions(dash,turn,m,look){
+ const {add,rod,box}=dash;m={...m,throat:look.material(0x050506,{rough:.9}),
+  // Matt, so it does not mirror the dark footwell.
+  knob:look.material(0xa4a8ab,{rough:.52,metal:.22})};
+ // A dark joint between the trim and the upper half.
+ tube(dash,m.black,[[-.700,.4470],[-.610,.4430],[-.506,.4400],[-.326,.4350],[-.177,.4335],[0,.4330],[.181,.4345],[.331,.4370],[.510,.4420],[.610,.4460],[.704,.4505]].map(([x,z])=>[x,.8640,-z]),.0042,6,44);
+ // The openings and their lean are those of the trim itself, see the holes in its panel in data/cars/e91pfl.bin.
+ const {p,rot}=insert(dash,m,[0,.8355,-.4090],0,.330,[[-.080,.103],[.080,.103]],[-.1455,.1455],[[0,.046]]);
+ insert(dash,m,[-.6255,.8355,-.4207],-.045,.1335,[[.0085,.098]],[-.0525]);insert(dash,m,[.6310,.8355,-.4227],.045,.1335,[[-.0085,.098]],[.0525]);
+ const middle=glowing(paintedLabel(176,186,c=>{
+  c.scale(4,4);c.fillStyle='#0c0d0f';c.fillRect(0,0,44,46.5);
+  key(c,3,2.5,38,14);c.strokeStyle='#e2331f';c.lineWidth=1.4;c.beginPath();c.moveTo(22,5);c.lineTo(27,13.4);c.lineTo(17,13.4);c.closePath();c.stroke();
+  key(c,3,18.5,18,11);key(c,23,18.5,18,11,'DTC',5);
+  // The lock of the doors.
+  c.strokeStyle=c.fillStyle='#efeae0';c.lineWidth=1;c.fillRect(9.4,23.6,5.2,3.8);c.beginPath();c.arc(12,23.4,1.7,pi,0);c.stroke();
+  key(c,11,33.5,22,9);for(let i=0;i<7;i++){c.fillStyle='#55575b';c.fillRect(13.2+i*2.7,35,1.2,6)}
+  c.fillStyle='#2f6fd0';c.fillRect(4.5,36,3.6,4);c.fillStyle='#d23a24';c.fillRect(35.9,36,3.6,4);
  }));
- box(m.black,at(.018,0,.001),[.048,.062,.012],.002,rot);add(new T.PlaneGeometry(.044,.060),middle,at(.018,0,.0076),rot);
+ add(new T.PlaneGeometry(.0470,.0480),middle,p(0,0,.0004),rot);
  const start=glowing(paintedLabel(192,192,c=>{
-  c.fillStyle='#0d0e10';c.fillRect(0,0,192,192);text(c,'START',96,62,36);text(c,'STOP',96,102,36);text(c,'ENGINE',96,138,25);
+  c.fillStyle='#0d0e10';c.fillRect(0,0,192,192);text(c,'START',96,62,33,white,150,'');text(c,'STOP',96,100,33,white,150,'');text(c,'ENGINE',96,134,23,white,150,'');
  }));
- rod(m.chrome,at(-.133,0,-.004),at(-.133,0,.006),.0195,34);add(new T.CircleGeometry(.0165,34),start,at(-.133,0,.0064),rot);
+ const button=onFace([-.187,.8355,-.4075],rot);
+ rod(m.chrome,button(0,0,-.004),button(0,0,.0035),.0195,40);rod(m.black,button(0,0,.0030),button(0,0,.0040),.0175,40);
+ rod(m.black,button(0,0,.0030),button(0,0,.0052),.0160,40);add(new T.CircleGeometry(.0156,40),start,button(0,0,.0055),rot);
  for(const x of [-.060,.060])knob(dash,m,(a,b,c)=>[x+a,.677+.063+b,-.3885-.0039+c],[-.062,0,0],.0175,.017,{ribs:26});
 
- // Silver around the lever, open for the boot and cut away for the handbrake.
- const top=new T.Shape([[-.086,.345],[.086,.345],[.086,-.125],[-.036,-.125],[-.036,.075],[-.086,.095]].map(p=>new T.Vector2(...p))),hole=new T.Path();
- hole.absellipse(0,.165,.052,.074,0,2*pi,true);top.holes.push(hole);
+ // Silver around the lever, open for the gaiter and cut away for the handbrake.
+ const top=new T.Shape([[-.086,.345],[.086,.345],[.086,-.125],[-.036,-.125],[-.036,.075],[-.086,.095]].map(p=>new T.Vector2(...p)));
+ const gate=Kind=>{ // wide in front, narrow behind, with round corners
+  const o=new Kind(),q=[[-.066,.250],[.066,.250],[.045,.098],[-.045,.098]],r=.013;
+  const near=(a,b,d)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]);return [a[0]+(b[0]-a[0])*d/l,a[1]+(b[1]-a[1])*d/l]};
+  q.forEach((c,i)=>{const from=near(c,q[(i+3)%4],r),to=near(c,q[(i+1)%4],r);o[i?'lineTo':'moveTo'](...from);o.quadraticCurveTo(...c,...to)});o.closePath();return o;
+ };
+ top.holes.push(gate(T.Path));
  add(new T.ExtrudeGeometry(top,{depth:.003,bevelEnabled:true,bevelSize:.0015,bevelThickness:.001,bevelSegments:1,curveSegments:20}).rotateX(-pi/2),m.edge,[0,.5305,0]);
  box(m.black,[0,.5350,-.298],[.128,.002,.066],.0008);
  const lid=new T.Shape([[-.0605,.2685],[.0605,.2685],[.0605,.3275],[-.0605,.3275]].map(p=>new T.Vector2(...p)));
  add(new T.ExtrudeGeometry(lid,{depth:.002,bevelEnabled:false}).rotateX(-pi/2),m.edge,[0,.5345,0]);
- // The knob of the lever, silver with the gates on top.
- const gates=glowing(paintedLabel(128,128,c=>{
-  c.fillStyle='#0a0b0c';c.fillRect(0,0,128,128);c.strokeStyle='#eceae4';c.lineWidth=4;c.beginPath();
-  for(const x of [28,52,76,100]){c.moveTo(x,46);c.lineTo(x,x<40?64:82)}c.moveTo(28,64);c.lineTo(100,64);c.stroke();
-  ['R','1','3','5'].forEach((t,i)=>text(c,t,28+i*24,31,20));['2','4','6'].forEach((t,i)=>text(c,t,52+i*24,97,20));
- }));
- const stick=(points,mat)=>add(new T.LatheGeometry(points.map(p=>new T.Vector2(...p)),28),mat,[.001,.640,-.180],[.12,0,0]);
- stick([[.017,-.055],[.0175,-.01],[.021,.03],[.0265,.050],[.028,.060],[.0255,.067],[.0215,.0685]],m.satin);
- add(new T.CircleGeometry(.0220,30).rotateX(-pi/2),gates,[.001,.7086,-.1717],[.12,0,0]);
+ lever(dash,m,gate(T.Shape));
 
  // iDrive controller behind the lever.
  const c0=[.042,.5345,.055];
@@ -129,16 +211,21 @@ export function fullOptions(dash,turn,m){
  const menu=glowing(paintedLabel(160,64,c=>{c.fillStyle='#111214';c.fillRect(0,0,160,64);text(c,'MENU',80,34,34)}));
  box(m.black,[c0[0],c0[1]+.002,c0[2]+.045],[.034,.006,.013],.002);add(new T.PlaneGeometry(.030,.010).rotateX(-pi/2),menu,[c0[0],c0[1]+.0056,c0[2]+.045]);
 
- const keys=assembly(turn),panel=rows=>glowing(paintedLabel(240,150,c=>{
-  c.scale(4,4);c.fillStyle='#060607';c.fillRect(0,0,60,37.5);rows.forEach((row,j)=>row.forEach((t,i)=>key(c,i*30+1,j*18.7+1,28,17,t,9,3)));
- }));
- for(const [s,rows] of [[-1,[['▲','R/T'],['▼','☎']]],[1,[['+','◇'],['−','✱']]]]){
-  keys.box(m.black,[s*.111,.026,.0925],[.054,.036,.010],.004,[0,s*-.06,0]);
-  keys.add(new T.PlaneGeometry(.048,.030),panel(rows),[s*.111,.026,.0980],[0,s*-.06,0]);
- }
- keys.finish();
- // Behind the edges of the doors, so the paint of the outside does not show.
- for(const s of [-1,1])box(m.black,[s*.795,.50,.12],[.006,.44,1.7]);
+ wheelKeys(turn,m,look);
+ // The body has no inside of its own. Dark panels stand behind the linings, so neither paint nor lamps show through their gaps:
+ // both flanks, the end of the footwells and the load bay behind the rear seat.
+ const skirt=(rows,mat)=>{
+  const n=rows[0].length,g=new T.BufferGeometry(),ix=[];for(let j=1;j<rows.length;j++)for(let i=1;i<n;i++){const a=(j-1)*n+i,b=a+n;ix.push(a-1,a,b,a-1,b,b-1)}
+  g.setAttribute('position',new T.Float32BufferAttribute(rows.flat(2),3));g.setIndex(ix);g.computeVertexNormals();add(g,mat);
+ };
+ const along=[[-.98,.80],[1.16,.80]];
+ for(const s of [-1,1])skirt([.19,.60,.930].map(y=>along.map(([z,x])=>[s*x,y,z])),m.black);
+ // The lining of the load bay goes on where that of the rear doors ends.
+ const bay=[[.19,.745],[.64,.752],[.72,.750],[.76,.741],[.80,.7235],[.84,.7210],[.88,.7225],[.92,.729],[.945,.735],[.965,.741],[.978,.750],[.982,.763],[.975,.800]];
+ // The daylight of cabin-finish.js is worked out up to z 1.18. Behind that everything counts as lit, so it is darker by itself.
+ const far=look.material(0x0f1011,{rough:.8}),wall=(s,list)=>bay.map(([y,x])=>list.map(([z,narrow])=>[s*(x-narrow),y,z]));
+ for(const s of [-1,1])for(const [list,mat] of [[[[.985,0],[1.165,.001]],m.leather],[[[1.165,.001],[1.45,.004],[1.80,.020],[2.13,.050]],far]])skirt(wall(s,list),mat);
+ box(m.black,[0,.52,-.985],[1.62,.68,.01]);box(far,[0,.575,2.12],[1.42,.77,.01]);box(far,[0,.60,1.68],[1.44,.01,.90]);
 }
 
 /** One large dial with a small one at its foot. The big needles of the game sweep 2.34 rad to either side. */

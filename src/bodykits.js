@@ -436,7 +436,7 @@ const looks={
 looks.golf3t=looks.golf3;
 // The M package from before the facelift: wide openings that run down towards the middle, fog lamps in their outer corners.
 // The sills of the model already have the right shape. The black trim and the dark windows are in touring.js.
-looks.e91d={m:{front:{gain:.013,drop:-.010,holes:[
+looks.e91d={m:{front:{bentPlate:true,gain:.013,drop:-.010,holes:[
   {one:true,shape:[[-.235,-.02],[.235,-.02],[.318,.98],[-.318,.98]],fill:'comb',deep:.034,round:.024},
   {shape:[[.335,-.10],[.775,-.02],[.765,1.14],[.425,1.02]],fill:'comb',deep:.034,round:.020}],
   lamps:[{at:[.690,.62],r:.040,deep:.030}],lip:{out:.032,high:.012,mat:'gloss',split:[.33,.40],reach:.93}},
@@ -471,7 +471,7 @@ export function*fitKit(car,kind,id,{low=false,number=painted[kind]}={}){
   yield;
   if(!part.keep){
    yield*strip(list,end,(f,y)=>end.at(end.face,f)-(y<.34?.34:.10));yield;
-   carry(list,end,numbers,made,out,mat,number);
+   carry(list,end,numbers,made,out,mat,number,part.bentPlate);
   }
   if(end.sign>0&&made.pipes.length)pipes=made.pipes;
  }
@@ -500,7 +500,7 @@ function platesAt(list,end){
  return hi>0&&(lo+hi)/2<end.top(0)+.02?[lo,hi]:null;
 }
 /** Brings the number plate forward onto the new bumper, on a holder. A model with its number painted on gets a new plate. */
-function carry(list,end,numbers,made,out,mat,number){
+function carry(list,end,numbers,made,out,mat,number,bent){
  const {sign}=end;
  if(!numbers){
   if(sign>0||list.some(plated))return;
@@ -508,7 +508,14 @@ function carry(list,end,numbers,made,out,mat,number){
  }
  const p=new T.Vector3(),back=new T.Matrix4();
  const each=call=>{for(const skin of list)if(plated(skin)){const at=skin.mesh.geometry.attributes.position;back.copy(skin.into).invert();for(let i=0;i<at.count;i++){p.fromBufferAttribute(at,i).applyMatrix4(skin.into);if(p.z*sign>0)call(at,i)}at.needsUpdate=true;skin.mesh.geometry.computeBoundingSphere();skin.mesh.geometry.boundingBox=null}};
- const want=sign*(made.shelf(...numbers)+.012);
+ const middle=(numbers[0]+numbers[1])/2,want=sign*(made.shelf(...numbers)+(bent?.008:.012));
+ if(bent){
+  // A thin holder that follows the curve of the bumper, with the plate on it.
+  const reach=s=>made.at(s,middle)[2]*sign,fall=.85*(reach(0)-(reach(.26)+reach(-.26))/2)/.26**2,on=x=>want-sign*fall*x*x;
+  each((at,i)=>{p.z=on(p.x);p.applyMatrix4(back);at.setXYZ(i,p.x,p.y,p.z)});
+  const g=new T.BoxGeometry(.532,.122,.006,12),q=g.attributes.position;for(let i=0;i<q.count;i++)q.setXYZ(i,q.getX(i),q.getY(i)+middle,q.getZ(i)+on(q.getX(i))-sign*.0042);
+  g.computeVertexNormals();out.solid(mat('black'),g);return;
+ }
  each((at,i)=>{p.z=want;p.applyMatrix4(back);at.setXYZ(i,p.x,p.y,p.z)});holder((numbers[0]+numbers[1])/2,want);
  function holder(y,z){out.solid(mat('black'),new T.BoxGeometry(.536,.124,.05),new T.Matrix4().makeTranslation(0,y,z-sign*.029))}
 }

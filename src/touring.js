@@ -90,10 +90,39 @@ function valance(parts,m,low,twin){
  parts.add(loft(profile),m.black);
 }
 
+/** The model has its brake calipers in the body. They go to the hubs, so they steer with the wheels. */
+function hangCalipers(chassis,m,wheels,spec){
+ const body=chassis.children.find(o=>o.material===m.black&&o.name==='body black');if(!body)return;
+ const g=body.geometry,p=g.attributes.position,ix=g.index.array,stay=[],go=wheels.map(()=>[]);
+ const hubs=wheels.map(({pivot})=>pivot.position);
+ for(let i=0;i<ix.length;i+=3){
+  const k=hubs.findIndex(h=>[0,1,2].every(j=>{const v=ix[i+j],x=p.getX(v);return x*h.x>0&&Math.abs(x)>.74&&Math.abs(x)<.84&&Math.hypot(p.getY(v)-spec.radius,p.getZ(v)-h.z)<.215}));
+  (k<0?stay:go[k]).push(ix[i],ix[i+1],ix[i+2]);
+ }
+ g.setIndex(stay);
+ for(const [k,list] of go.entries()){
+  if(!list.length)continue;
+  const from=[...new Set(list)],to=new Map(from.map((v,i)=>[v,i])),part=new T.BufferGeometry(),h=hubs[k];
+  for(const [name,a] of Object.entries(g.attributes)){
+   const n=a.itemSize,array=new a.array.constructor(from.length*n);
+   from.forEach((v,i)=>{for(let j=0;j<n;j++)array[i*n+j]=a.array[v*n+j]});
+   part.setAttribute(name,new T.BufferAttribute(array,n,a.normalized));
+  }
+  part.setIndex(list.map(v=>to.get(v)));part.translate(-h.x,-h.y,-h.z);
+  const mesh=new T.Mesh(part,m.black);mesh.name='E91 caliper';mesh.receiveShadow=true;wheels[k].pivot.add(mesh);
+ }
+}
+
 function*details(chassis,cabin,m,number,medal,low,pfl){
  const parts=assembly(chassis),plates=plate(number);
  if(!pfl)kidneys(parts,m);valance(parts,m,low,pfl);
  for(const [y,z,turn,tilt] of [[pfl?.462:.453,-2.14,pi,0],[.789,2.265,0,-.176]]){
+  if(pfl&&z<0){
+   // Bent along the bumper on a thin holder.
+   const bent=g=>{const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,p.getZ(i)-.32*p.getX(i)**2);g.computeVertexNormals();return g};
+   parts.add(bent(new T.BoxGeometry(.532,.122,.006,12)),m.black,[0,y,z],[0,pi,0]);parts.add(bent(new T.PlaneGeometry(.52,.112,12)),plates,[0,y,z-.0042],[0,pi,0]);
+   continue;
+  }
   parts.box(m.black,[0,y,z],[.535,.125,.014],.004,[tilt,turn,0,'YXZ']);
   parts.add(new T.PlaneGeometry(.52,.112),plates,[0,y,z+Math.sign(z)*.008],[tilt,turn,0,'YXZ']);
  }
@@ -158,6 +187,7 @@ export function*buildE91({remote,phone,low,color,number,tucked,emblem,medal,whee
  }
  yield;
  const wheels=[];for(const side of [-1,1])for(const z of spec.axles)wheels.push(yield*wheelAt(group,side,z,spec,mats));
+ hangCalipers(chassis,mats,wheels,spec);yield;
  yield*details(chassis,cabin,mats,number,medal,low,pfl);
  const dash=remote?null:pfl?e90Cabin(chassis,{inside:role=>part('dash',role),paint:mats.paint,spec,emblem,medal,full:{torque:specs.e91d.engine.torque}}):yield*e91Dash(chassis,spec,{paint:mats.paint});
  yield;
