@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.660',date:'31.12.2026.',title:'Novērsta spēles apstāšanās pie Baznīcas ielas 16',changes:[
+  ['Baznīcas iela',
+   'Braucot garām 16. namam, spēle vairs neapstājas, ja pagalma BMW vēl nav ielādēts']
+ ]},
  {version:'0.659',date:'31.12.2026.',title:'Aiz bosa kārtīm ir uzvarētā bosa auto',changes:[
   ['Bosa kārtis ar viņa auto fonā',
    'Aiz kārtīm redzams tieši tā bosa auto, kuru tikko pārspēji',
