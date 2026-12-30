@@ -182,7 +182,7 @@ test('It starts with the Golf 3, and every boss but Ēriks, E.Z, Klāvs and thos
  for(const e of ladder){
   prove(c);
   if(e.wins){
-   const mine=rounds(e).flatMap(r=>rivals(r.id)).map(r=>r.kind);assert.ok(mine.includes(e.wins)||['velta','gatis'].includes(e.id),e.id+' drives what he loses, only Velta keeps her Civic and gives the Volvo, and Gatis his Golf and gives the Audi');assert.equal(keeper(e.wins),e);
+   const mine=rounds(e).flatMap(r=>rivals(r.id)).map(r=>r.kind);assert.ok(mine.includes(e.wins)||e.id==='gatis',e.id+' drives what he loses, only Gatis keeps his Golf and gives the Audi');assert.equal(keeper(e.wins),e);
    const lot=lotOf(e);assert.equal(!!lot,e.id==='gatis');assert.ok(!c.owns(e.wins)&&(!lot||!c.lotOpen(lot)));beat(c,e.id);assert.ok(c.owns(e.wins)&&(!lot||c.lotOpen(lot))&&!lotWith(e.wins),e.wins+' is not for sale');
   }else if(['eriks','ligo','klavs','ralfs','skaidrite','komandieris'].includes(e.id)){const n=c.cars.length+c.waiting.length;assert.equal(lotOf(e),undefined);assert.ok(beat(c,e.id).beat&&c.cars.length+c.waiting.length===n,e.id+' keeps his car')}
   else{const lot=lotOf(e),all=()=>c.cars.length+c.waiting.length,had=all();assert.ok(!c.lotOpen(lot));beat(c,e.id);assert.ok(c.lotOpen(lot)&&all()===had)}
@@ -368,7 +368,8 @@ test('A save from before keeps every boss, car, part and euro',()=>{
  for(const [beaten,cars] of [[0,[]],[1,['xc60','e91']],[3,['xc60','e91','e46t','bmw']],[4,['xc60','e91','e46t','bmw','golf']]]){
   const saved=JSON.stringify({money:777,beaten,cars:{bmw:{turbo:true,ecu:9},golf:{ecu:4}}});let text=null;const c=career({saved,save:s=>text=s});
   // The Bora was free then, and what Gatis gives now comes on top. The order is the one of today.
-  cars.push('bora','golf3');if(beaten>2)cars.push('audi80'); // Anda came later: who had got past her place has won hers too
+  cars.push('bora','golf3');if(beaten)cars.push('civic'); // Velta gives it now, and her Volvo stays
+  if(beaten>2)cars.push('audi80'); // Anda came later: who had got past her place has won hers too
   if(beaten===4)cars.push(ladder_('gatis').wins);cars.sort((a,b)=>collection.indexOf(a)-collection.indexOf(b));
   const every=x=>collection.filter(x.owns);assert.deepEqual(every(c),cars);assert.deepEqual(carsIn(saved),c.cars);assert.equal(c.cars.length,Math.min(4,cars.length));assert.ok(c.state.money===777+(beaten?700:0)&&c.car('bmw').turbo&&c.car('bmw').ecu===9);
   assert.equal(c.car('golf').ecu,beaten===4?15:4);c.store();assert.deepEqual(every(career({saved:text})),cars,'only moved once');assert.equal(career({saved:text}).state.money,c.state.money,'paid back only once');assert.deepEqual(carsIn(text),c.cars);
@@ -423,9 +424,9 @@ test('The hangar grows from four to twenty spaces and keeps overflow cars',()=>{
 });
 test('A fifth car has to wait or to be paid for with another one, and the last car stays',()=>{
  let text=null;const c=career({saved:'{"version":3,"story":2,"beaten":1,"owned":["bora","golf3t","golf"]}',save:t=>text=t});
- assert.ok(c.full);prove(c);assert.equal(beat(c,'velta').car,'xc60');assert.ok(c.owns('xc60')&&!c.has('xc60')&&c.waiting.join()==='xc60'&&c.state.cars.xc60);
+ assert.ok(c.full);prove(c);assert.equal(beat(c,'velta').car,'civic');assert.ok(c.owns('civic')&&!c.has('civic')&&c.waiting.join()==='civic'&&c.state.cars.civic);
  // It goes into the very garage of the one that is sold.
- const i=c.boxOf('golf3t'),money=c.state.money,worth=c.resale('golf3t');assert.equal(c.sell('golf3t','xc60'),worth);assert.ok(c.state.money===money+worth&&c.boxOf('xc60')===i&&!c.owns('golf3t'));
+ const i=c.boxOf('golf3t'),money=c.state.money,worth=c.resale('golf3t');assert.equal(c.sell('golf3t','civic'),worth);assert.ok(c.state.money===money+worth&&c.boxOf('civic')===i&&!c.owns('golf3t'));
  assert.deepEqual(career({saved:text}).cars,c.cars);
  // On a lot one of his cars is taken in part payment. What it brings counts.
  const [lot]=lots,other=lot.cars.find(x=>x.kind==='golf3t'),paid=c.resale('golf3');c.state.money=other.price-paid-1;assert.equal(c.buyCar(lot,other),'money');assert.equal(c.buyCar(lot,other,'golf3'),'money');
@@ -1205,7 +1206,7 @@ test('The guide knows the way to every car at every moment of the career',()=>{
  assert.deepEqual(waysTo(c).map(w=>w.kind),collection);assert.equal(at(c,'golf3').state,'own');
  assert.equal(nextStep(c,name).go,'race');assert.match(nextStep(c,name).title,/^Uzvari vēl 2 no 4 sacīkstēm$/);assert.match(nextStep(c,name).text,/izaicināt Mārtiņu.*Pie Kvantas/);
  assert.equal(at(c,'bora').state,'boss');assert.match(at(c,'bora').text,/^Uzvari Mārtiņu sprintā un dragā pēc kārtas, tad pērc placī “Pie Kvantas”$/);
- assert.equal(at(c,'xc60').state,'locked');assert.match(at(c,'xc60').text,/^Uzvari Veltu sprintā un apļos pēc kārtas, un auto ir tavs$/);assert.match(at(c,'s4').text,/^Uzvari Gati /);
+ assert.equal(at(c,'civic').state,'locked');assert.match(at(c,'civic').text,/^Uzvari Veltu sprintā un apļos pēc kārtas, un auto ir tavs$/);assert.match(at(c,'s4').text,/^Uzvari Gati /);
  prove(c);assert.equal(nextStep(c,name).go,'boss');assert.equal(nextStep(c,name).title,'Izaicini Mārtiņu');
  c.finish('arvids',true,100);assert.match(nextStep(c,name).text,/^Uzvari dragā, un atveras/,'only what is left');
  c.finish('arvids2',true,100);assert.equal(at(c,'bora').state,'buy');
@@ -1293,4 +1294,14 @@ test('The car he has won is built a little at a time, and he gets the keys only 
  assert.equal(calls,7,'a piece with every frame');assert.deepEqual(log,['begin xc60'],'and only once');
  // The prize waits for it, and so does nothing else that takes the car at once.
  const give=cut('function handOver(){','scene={e,');assert.ok(give.indexOf('unwrapped(e.wins)')>0&&give.indexOf('unwrapped(e.wins)')<give.indexOf('host.choose(e.wins)'));
+});
+test('Velta gives her pink Civic, and whoever won her Volvo before keeps it and has the Civic as well',()=>{
+ const pink='#ee6fa8',c=career();prove(c);beat(c,'arvids');prove(c);assert.equal(beat(c,'velta').car,'civic');
+ assert.equal(drivers.velta.color,pink);assert.equal(c.look('civic').color,pink);assert.ok(!c.owns('xc60')&&!lotWith('civic')&&lotWith('xc60').boss==='eduards');
+ let text=null;const open=o=>career({saved:JSON.stringify({version:14,beaten:3,...o}),save:t=>text=t});
+ const old=open({cars:{xc60:{ecu:5},civic:{}}});assert.ok(old.owns('xc60')&&old.owns('civic')&&old.car('xc60').ecu===5);assert.equal(old.look('civic').color,pink);
+ old.store();const again=career({saved:text});assert.ok(again.owns('xc60')&&again.owns('civic'));
+ const bought=open({owned:['civic'],cars:{civic:{krasa:'zils',turbo:true}}});assert.ok(bought.owns('xc60')&&bought.car('civic').turbo&&bought.car('civic').krasa==='zils','his own stays as it is');
+ assert.ok(!open({sold:['xc60']}).owns('xc60'),'what is sold stays sold');
+ const before=open({beaten:1});assert.ok(!before.owns('xc60')&&!before.owns('civic'));
 });
