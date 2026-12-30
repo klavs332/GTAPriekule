@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.665',date:'31.12.2026.',title:'Driftā siena atņem pusi no aktīvajiem punktiem',changes:[
+  ['Siena driftā maksā punktus',
+   'Ja drifta sacensībās ietriecies sienā, zaudē pusi no punktiem, kas tobrīd krājas',
+   'Jau ieskaitītie punkti paliek, un drifts turpinās',
+   'Tablo sarkanā parāda, cik punktu zaudēts']
+ ]},
  {version:'0.664',date:'31.12.2026.',title:'Uzpilde pie Straujupītes cisternas un +5% jaudas',changes:[
   ['Noķer Straujupītes cisternu',
    'Piebrauc no aizmugures un spied E vai pieskaries piedāvājumam. Cisterna apstāsies uz 35 sekundēm',
