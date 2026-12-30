@@ -42,10 +42,10 @@ test('the address can hold one weather',()=>{
  assert.equal(pc.heldBy('?laiks=negaiss'),'negaiss');assert.equal(pc.heldBy('?laiks=toString'),'');
  const s=pc.climate({held:'negaiss',set(){}});for(let i=0;i<5;i++)s(.1,12);assert.equal(s.now.storm,1);for(let i=0;i<9999;i++)s(1,12);assert.equal(s.kind,'negaiss')});
 test('thunder follows the lightning, which never flickers fast and goes out',()=>{
- pc.setWeather({clouds:1,fall:1.5,wet:1,mist:0,wind:1,storm:1,bow:0});
+ pc.setWeather({clouds:1,fall:1.5,wet:1,mist:0,wind:1,storm:1});
  const scene=new pc.Scene(),camera=new pc.PerspectiveCamera(),heard=[],starts=[],step=pc.storm(scene,{random:dice(3)});pc.thunder.heard=(m,s)=>heard.push([m,s]);
  let last=0;for(let t=0;t<600;t+=1/60){step(1/60,camera);const f=pc.sky.flash;assert.ok(f>=0&&f<=1.2);if(f>last+.05&&!last)starts.push(t);last=f}
  assert.ok(heard.length>25&&heard.length<90,heard.length);for(const [m,s] of heard)assert.ok(Math.abs(m/343-s)<1e-9);
  for(let i=1;i<starts.length;i++)assert.ok(starts[i]-starts[i-1]>.5);
- pc.setWeather({clouds:1,fall:1,wet:1,mist:0,wind:0,storm:0,bow:0});for(let i=0;i<300;i++)step(1/60,camera);
+ pc.setWeather({clouds:1,fall:1,wet:1,mist:0,wind:0,storm:0});for(let i=0;i<300;i++)step(1/60,camera);
  assert.equal(pc.sky.flash,0);assert.equal(scene.children[0].visible,false)});

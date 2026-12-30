@@ -21,8 +21,8 @@ export const sky={hour:13,night:0,warm:0,ambient:1,sunset:0,moonrise:0,version:0
  rain:rainy?1:0,wet:rainy?1:0,
  /** What falls (1 is a shower, a storm brings up to 1.5) and how much it hides far away. */
  fall:rainy?1:0,veil:rainy?1:0,
- /** 0..1, on computers only, see climate.js: morning fog, wind beyond the usual breeze, a thunderstorm, the rainbow, and the lightning of this moment (storm.js). */
- mist:0,wind:0,storm:0,bow:0,flash:0};
+ /** 0..1, on computers only, see climate.js: morning fog, wind beyond the usual breeze, a thunderstorm, and the lightning of this moment (storm.js). */
+ mist:0,wind:0,storm:0,flash:0};
 // [0] night, headlights in use, street lamps on, ambient   [1] lamp map origin and 1/size
 // [2] warm, share of lit windows, stars, drift of the clouds in metres (light.js)    then for each beam: x,y,z,level and dx,dy,dz,half the track
 // [SUN] direction of the sun and how low it is, written by light.js
@@ -65,8 +65,8 @@ export function setHour(h){
 /** The weather of this moment where there are only showers, see weather.js. */
 export function setRain(rain,wet){sky.rain=sky.veil=rain;sky.fall=smooth(.45,1,rain);sky.wet=wet;setHour(sky.hour)}
 /** The same with all that climate.js knows. Clouds alone take little of the view, water in the air does. */
-export function setWeather({clouds,fall,wet,mist,wind,storm,bow}){
- Object.assign(sky,{rain:clouds,fall,wet,mist,wind,storm,bow,veil:Math.min(1,Math.max(.35*clouds,fall))});setHour(sky.hour);
+export function setWeather({clouds,fall,wet,mist,wind,storm}){
+ Object.assign(sky,{rain:clouds,fall,wet,mist,wind,storm,veil:Math.min(1,Math.max(.35*clouds,fall))});setHour(sky.hour);
 }
 /** How wet the streets are, and how much of the rain is falling. */
 export const wetness=()=>state[RAIN*4+1],falling=()=>state[RAIN*4+2];

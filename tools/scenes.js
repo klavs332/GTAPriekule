@@ -51,8 +51,8 @@ export async function render(q){
   }
   setHour(n('hour',13)); // hour=22 is a dark evening, hour=20 sunset
   setRain(n('rain',/lietus/.test(location.search)?1:0),n('wet',n('rain',/lietus/.test(location.search)?1:0))); // rain=1 is a shower, rain=0&wet=.6 the street after it
-  // laiks=negaiss is one of the kinds of climate.js, laiks=migla the morning fog; mist=, bow= and flash= set those alone (0..1).
-  if(q.has('laiks')){const k=KINDS[q.get('laiks')]??KINDS.skaidrs;show({...k,wet:n('wet',q.get('laiks')==='pec'?.75:k.wet),mist:n('mist',q.get('laiks')==='migla'?1:0),bow:n('bow',q.get('laiks')==='pec'?1:0)});sky.flash=n('flash',0)}
+  // laiks=negaiss is one of the kinds of climate.js, laiks=migla the morning fog; mist= and flash= set those alone (0..1).
+  if(q.has('laiks')){const k=KINDS[q.get('laiks')]??KINDS.skaidrs;show({...k,wet:n('wet',q.get('laiks')==='pec'?.75:k.wet),mist:n('mist',q.get('laiks')==='migla'?1:0)});sky.flash=n('flash',0)}
   if(q.has('x')){
     const x=n('x'),z=n('z'),shot=document.createElement('canvas');
     shot.width=n('w',1200);shot.height=n('h',750);

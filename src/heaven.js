@@ -43,7 +43,7 @@ const rainDark=look([.0085,.0095,.0145],[.0120,.0135,.0190],[.019,.021,.028],[.0
 const dark=december?look([.0065,.0085,.0165],[.0095,.0125,.024],[.015,.021,.040],[.015,.021,.040],[.0125,.016,.028],[.0075,.0098,.0185],[0,0,0]):
  winter?look([.021,.032,.062],[.031,.045,.080],[.044,.060,.096],[.044,.060,.096],[.052,.066,.104],[.030,.041,.070],[0,0,0])
                  :look([.0040,.0064,.0165],[.0075,.0115,.0255],[.014,.021,.042],[.014,.021,.042],[.018,.023,.036],[.0075,.0100,.0185],[0,0,0]);
-/** One block for every material: colours above. The last numbers of the first three are the drift of the clouds, the rainbow and the fog. */
+/** One block for every material: colours above. The last number of the first is the drift of the clouds, that of the third the fog. */
 const air=new Float32Array(names.length*4);
 export const airUniforms={skyAir:{value:air}};
 const mix=(a,b,t)=>a+(b-a)*t,BLUISH=[.86,.92,1.15];
@@ -57,7 +57,7 @@ export function tintAir(haze,elevation){
  };
  paint(hours,dark,1);if(sky.rain)paint(rainHours,rainDark,sky.rain);
  if(changeable){
-  air[7]=sky.bow;air[11]=sky.mist;
+  air[11]=sky.mist;
   // A storm is darker than other rain. Lightning fills the whole sky at once.
   const {storm,flash}=sky,dim=1-.5*storm,lit=flash*mix(.34,.20,sky.night);
   if(storm||flash)for(let k=0;k<6;k++)for(let c=0;c<3;c++)air[k*4+c]=air[k*4+c]*dim+lit*BLUISH[c];
@@ -195,13 +195,6 @@ ${december?'':`vec4 open(vec3 v){
  // Its glare lies over the clouds as well.
  col+=skyAir[6].rgb*(.42*pow(cosine,70.)+.9*pow(cosine,900.))*(1.-min(col,1.)*.75)*(1.-.45*hidden);
  col=mix(col,vec3(1.,mix(.72,.97,smoothstep(.0,.35,sun.y)),mix(.36,.88,smoothstep(.0,.35,sun.y))),clamp(disc,0.,1.));
- ${changeable?`// The rainbow: 42 degrees from the point opposite the sun, red outside, and a paler, turned one at 51.
- if(skyAir[1].w>0.&&v.y>0.){
-  float turn=degrees(acos(clamp(-dot(v,sun),-1.,1.))),in_=(turn-40.4)/2.1,out_=(53.2-turn)/3.2;
-  #define BOW(t) (smoothstep(vec3(.42,.16,-.12),vec3(.78,.50,.20),vec3(t))*(1.-smoothstep(vec3(.88,.60,.28),vec3(1.10,.88,.60),vec3(t))))
-  col+=skyAir[1].w*smoothstep(-.06,.10,sun.y)*(1.-nightState[0].x)*smoothstep(0.,.05,v.y)*(BOW(in_)*vec3(.30,.20,.27)+BOW(out_)*vec3(.09,.06,.08)
-   +.035*(1.-smoothstep(39.5,41.,turn))); // the sky is brighter inside
- }`:''}
  return vec4(woods(col,v),hidden);
 }`}
 /** rgb and how much of the stars is hidden. */

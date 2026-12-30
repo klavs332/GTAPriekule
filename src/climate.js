@@ -11,15 +11,15 @@ export const show=w=>{setWeather(w);windForce.value=.75*w.wind};
 
 /** `lasts`: seconds, `next`: what may follow and how likely. The rest are the goals, 0..1. Rain of 1 is a shower, a storm brings more. */
 export const KINDS={
- skaidrs:{clouds:0,fall:0,wet:0,wind:0,storm:0,lasts:[240,360],next:{makonains:1}},
- makonains:{clouds:.8,fall:0,wet:0,wind:.25,storm:0,lasts:[120,200],next:{skaidrs:.5,smidzina:.25,lietus:.25}},
+ skaidrs:{clouds:0,fall:0,wet:0,wind:0,storm:0,lasts:[290,390],next:{makonains:1}},
+ makonains:{clouds:.8,fall:0,wet:0,wind:.25,storm:0,lasts:[95,167],next:{skaidrs:.5,smidzina:.25,lietus:.25}},
  smidzina:{clouds:.93,fall:.22,wet:.42,wind:.1,storm:0,lasts:[120,180],next:{makonains:.45,lietus:.3,pec:.25}},
  lietus:{clouds:1,fall:1,wet:1,wind:.3,storm:0,lasts:[120,200],next:{pec:.5,negaiss:.3,smidzina:.2}},
  negaiss:{clouds:1,fall:1.5,wet:1,wind:1,storm:1,lasts:[120,170],next:{pec:.6,lietus:.4}},
  pec:{clouds:.12,fall:0,wet:0,wind:.1,storm:0,lasts:[150,220],next:{skaidrs:.75,makonains:.25}}
 };
 // Seconds of driving in which a value gets from 0 to 1.
-const PACE={clouds:28,fall:14,wind:20,storm:14,mist:40,bow:20},SOAKS=9,DRIES=150;
+const PACE={clouds:28,fall:14,wind:20,storm:14,mist:40},SOAKS=9,DRIES=150;
 /** Fog lies from four to about eight in the morning, on one dry morning in three and on most of those after rain. */
 export const FOGGY=.35,DAMP=.8;
 /** How much fog there may be while somebody races: the next bend has to be seen in time. */
@@ -32,7 +32,7 @@ export const heldBy=search=>{const k=new URLSearchParams(search).get('laiks');re
 
 /** Call the result once a frame with the hour of the game. Whoever starts to play has a clear sky for the first minutes. */
 export function climate({random=Math.random,set=show,changes=changeable,held=typeof location==='undefined'?'':heldBy(location.search)}={}){
- const now={clouds:0,fall:0,wet:0,mist:0,wind:0,storm:0,bow:0};
+ const now={clouds:0,fall:0,wet:0,mist:0,wind:0,storm:0};
  let kind='skaidrs',left=0,foggy=false,last=null,started=false;
  const begin=k=>{kind=k;const [a,b]=KINDS[k].lasts;left=a+(b-a)*random()};
  const follow=()=>{let r=random();const list=Object.entries(KINDS[kind].next);for(const [k,share] of list)if((r-=share)<0)return k;return list.at(-1)[0]};
@@ -51,8 +51,6 @@ export function climate({random=Math.random,set=show,changes=changeable,held=typ
   go('mist',Math.min(racing?RACING:1,fog*(1-Math.min(1,now.fall))));
   if(held)now.wet=kind==='pec'?.75:goal.wet;
   else now.wet=now.fall>.1&&now.wet<goal.wet?near(now.wet,goal.wet,dt*now.fall/SOAKS):near(now.wet,now.fall>.1?goal.wet:0,dt/DRIES);
-  // The rainbow stands in the last drops before the sun, see heaven.js. Only a low sun lifts it above the houses.
-  go('bow',kind==='pec'&&now.wet>.35?1:0);
   set(now);
  }
  step.now=now;Object.defineProperty(step,'kind',{get:()=>kind});
