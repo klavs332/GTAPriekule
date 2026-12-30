@@ -26,7 +26,7 @@ export const parts={turbo:{gain:.07,price:600,diesel:true},sprauslas:{gain:.05,p
  // Keeps the Haldex of that four-wheel drive closed all the time, half of the torque to each axle.
  blokets:{gain:0,price:600,only:['golf','bora'],needs:'pilnpiedzina'},
  // Off with the weight: `kg` each, they add up. Only the turbo workshop does it, and the suspension below.
- salons:{gain:0,price:300,kg:45},kausi:{gain:0,price:200,kg:30},stikli:{gain:0,price:130,kg:20},karbons:{gain:0,price:180,kg:25},
+ salons:{gain:0,price:400,kg:45},kausi:{gain:0,price:350,kg:30},stikli:{gain:0,price:250,kg:20},karbons:{gain:0,price:350,kg:25},
  kluci:{gain:0,price:180,braking:6},bremzuDiski:{gain:0,price:300,braking:10},
  // The adjustable brake balance: the driver sets `balansa`, percentage points of the brakes moved to the front, minus to the rear.
  balanss:{gain:0,price:350},
@@ -52,6 +52,13 @@ export const braking=t=>brakeParts.reduce((sum,p)=>sum+(t?.[p]?parts[p].braking:
 export const lighter=Object.keys(parts).filter(p=>parts[p].kg),rides=Object.keys(parts).filter(p=>parts[p].ride);
 /** Kilos taken out of this car. */
 export const shed=t=>lighter.reduce((sum,p)=>sum+(t?.[p]?parts[p].kg:0),0);
+/**
+ * A tyre that is pressed down less holds more for each kilo it carries. So with the weight parts a car of `kg` grips this many
+ * times better on asphalt, gravel and clay, the more the lighter it was. Without it a lighter car only pulls and stops the same
+ * or, with front drive on clay, even loses time. The power is an estimate, set by lap times. Bosses do not get it, see fitted() in rivals.js.
+ */
+export const LIGHT=.25;
+export const nimble=(kg,t)=>(kg/(kg-shed(t)))**LIGHT;
 /** What the suspension fitted does in all, 1 and 0 for the factory one. A bigger part counts alone. */
 export function ride(t){
  const r={roll:1,pitch:1,delay:1,low:0,grip:1,loose:1,boss:1};
@@ -170,7 +177,11 @@ function make(spec,t,empty){
  if(boost)result.brakes={...spec.brakes,force:spec.brakes.force*(1+boost),boost};
  const shift=balance(t)/100;
  if(shift)result.brakes={...result.brakes,front:spec.brakes.front+shift,shift};
- if(less)result.mass={...M,kg:M.kg-less,yaw:M.yaw*(1-less/M.kg)};
+ if(less){
+  const on=result.tyre.on,n=result.nimble=nimble(M.kg,t);
+  result.mass={...M,kg:M.kg-less,yaw:M.yaw*(1-less/M.kg)};
+  result.tyre={...result.tyre,on:{...on,dry:(on?.dry||[1,1,1]).map((v,i)=>i>1?v:v*n)}};
+ }
  if(rides.some(p=>t[p])){
   const S=spec.suspension,on=result.tyre.on;
   result.mass={...result.mass,height:M.height-R.low};

@@ -863,6 +863,13 @@ test('Weight and suspension: lighter is quicker, stiffer corners harder, and bot
   assert.ok(tuned(specs[id],{...set(stiff),trases:true,riepas:'trases'}).tyre.on.dry[0]>1.16,'on top of the tyres');
  }
 });
+test('Less weight grips better on asphalt, gravel and clay in every car, the lighter the more, and bosses do not get it',()=>{
+ const off={salons:true,kausi:true,stikli:true,karbons:true},more=k=>tuned(specs[k],{...stock(),...off}).tyre.on.dry;
+ for(const k of Object.keys(tanks)){const d=more(k);assert.ok(d[0]>1.005&&d[0]<1.06&&d[1]===d[0]&&d[2]===1,k+' '+d)}
+ assert.ok(more('twingo')[0]>more('golf')[0]&&more('golf')[0]>more('m4')[0]);
+ const both=tuned(specs.golf,{...stock(),...off,sporta:true,riepas:'sporta'}).tyre.on.dry;assert.ok(Math.abs(both[0]-tyres.sporta.dry[0]*more('golf')[0])<1e-9,'with the tyres');
+ assert.equal(tuned(specs.golf,stock()).tyre.on,undefined);
+});
 test('Suspension on loose ground and the anti-roll bars: set for nothing, kept with the car, felt in every car',()=>{
  let text=null;const c=rich({save:s=>text=s});
  assert.equal(c.bars('golf',5),null,'not without the part');assert.equal(c.buy('golf','stabilizatori'),'ok');const {money}=c.state;

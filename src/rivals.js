@@ -254,7 +254,7 @@ const share=(id,what,against)=>{
 for(const id in bosses)bosses[id].id=id;
 /** The car of a boss with his own parts in it, on the tyres for this race. */
 function fitted(b,name,drag,grip=1,snow=winter,power=1){
- const {torque:own=1,load=0,...parts}=b.tune,{riepas,radzes}=shod(drag,snow),rubber=radzes?tyres.radzes.snow:tyres[riepas]?.dry,torque=own*power,made=tuned(bases[b.kind],parts),on=made.tyre.on,R=ride(parts),car=on?.dry?{...made,tyre:{...made.tyre,on:{...on,dry:on.dry.map((v,i)=>i>1?v:i?v/R.loose:v/R.grip*R.boss)}}}:made,kg=car.mass.kg+load; // what the suspension gives a boss, see `boss` in tuning.js
+ const {torque:own=1,load=0,...parts}=b.tune,{riepas,radzes}=shod(drag,snow),rubber=radzes?tyres.radzes.snow:tyres[riepas]?.dry,torque=own*power,made=tuned(bases[b.kind],parts),on=made.tyre.on,R=ride(parts),N=made.nimble||1,car=on?.dry?{...made,tyre:{...made.tyre,on:{...on,dry:on.dry.map((v,i)=>i>1?v:i?v/R.loose/N:v/R.grip*R.boss/N)}}}:made,kg=car.mass.kg+load; // what the suspension gives a boss, and nothing for less weight, see `boss` and `nimble` in tuning.js
  return tune(car,name,{mass:{...car.mass,kg,yaw:car.mass.yaw*kg/car.mass.kg},torque,boost:Math.max(1,torque),grip:grip*(rubber?.[0]??1),digs:driven(car)==='rear'});
 }
 /** The same for a stranger from lineup(): all of it is in his `tune`. */
