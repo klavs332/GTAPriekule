@@ -106,7 +106,9 @@ BMW E91 320d Touring virsbūve un aiz logiem redzamais salons ir pielāgoti no N
 
 BMW E91 330d (231 ZS) par 7900 € pērk placī "Starp servisiem". Tā ir versija pirms 2008. gada pārveidojuma, tumši zila, ar 330d uzrakstu un diviem izpūtēja galiem kreisajā pusē (`pfl` failā `src/touring.js`). Modeli `data/cars/e91pfl.bin` saliek `node tools/e91pfl.mjs`: virsbūve un sēdekļi ir no E91 (Nieve5677), bet motora pārsegs, priekšējie spārni, buferis, lukturi, spoguļi un vadītāja vieta no E90 (DEMON_SCARY1235). Pēc `e91.bin` vai `e90.bin` maiņas to palaiž vēlreiz; `car_ao.mjs` tam nevajag. Aizmugures lukturiem ir gaiša josla bez diožu svītrām (`older` failā `src/touring-lamps.js`).
 
-Salons ir pilnajā komplektācijā (`full` failā `src/e90-cabin.js`): platais 8,8 collu ekrāns ar borta datoru blakus kartei, iDrive ripa, starta poga, stūre ar pogām, hromēti mērinstrumentu gredzeni, patēriņa rādītājs apgriezienu skalā, brūna āda un tumši griesti. Kādas tieši opcijas bija kādā gadā, nav pārbaudīts pēc BMW kataloga.
+Salons ir pilnajā komplektācijā pēc īstu auto bildēm (`src/e90-options.js`, ieslēdz `full` failā `src/e90-cabin.js`): platais ekrāns zem sava izliekuma ar borta datoru blakus kartei, ventilācija un starta poga sudraba apdarē, klimats virs disku lasītāja, iDrive ripa, stūre ar pogām un melna āda. Mērinstrumentiem ir hromēti gredzeni, mazie degvielas un patēriņa rādītāji ciparnīcu apakšā un divi sarkani displeji. Viss rāda km/h.
+
+M pakai (1600 €) ir savs izskats: `looks.e91d` failā `src/bodykits.js` ir buferi ar miglas lukturiem un diviem galiem kreisajā pusē, bet `sport` failā `src/touring.js` nokrāso melnas nieres, jumta sliedes un logu līstes un satumšina aizmugures logus. Diski paliek parastie, un sliekšņi ir paša modeļa.
 
 Dzinējs ir `src/spec-e91d.js`: M57 TU2, 2993 cm³ rindas sešinieks, 170 kW, 500 Nm, seši pārnesumi, aizmugures piedziņa. Pārnesumi, saķere un bremzes ir aplēses.
 

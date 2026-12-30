@@ -4,8 +4,7 @@ import {currentGear,navigation,amberAtNight,bmwSpill} from './bmw-instruments.js
 import {cabinFinish,cabinMaterials} from './cabin-finish.js';
 import {followWheel} from './cabin-parts.js';
 import {light} from './device.js';
-import {curve} from './dynamics.js';
-import {LITRES} from './tuning.js';
+import {fullDials,fullOptions,fullPanel,fullScreen} from './e90-options.js';
 
 // The driver's place of the E90. Dashboard, wheel, seats and doors are the ones of the converted
 // model; the dials, the screen, the vents and the front of the radio are drawn here.
@@ -37,12 +36,12 @@ function face(top,step,small,unit,red){
 }
 
 /** Two dials with the display between them. `glow` the colour of the display. */
-export function cluster(parent,m,spec,{at=DIAL,lean=LEAN,scale=1,red=4.9,step=20,small=10,glow=amber,whiteLCD=false,letter='D',back='#140b06',name='E90 dials',economy=null}={}){
+export function cluster(parent,m,spec,{at=DIAL,lean=LEAN,scale=1,red=4.9,step=20,small=10,glow=amber,whiteLCD=false,letter='D',back='#140b06',name='E90 dials'}={}){
  const base=assembly(parent),{group,add,rod}=base,needle=glowing(plain(0xff5a22)),faces=[];
  group.position.set(...at);group.rotation.x=-lean;group.scale.setScalar(scale);group.name=name;
  const gauge=(x,label)=>{
   faces.push(label);
-  add(new T.CircleGeometry(.0615,56),label,[x,0,.0035]);add(new T.TorusGeometry(.0625,economy?.0022:.0016,7,56),economy?m.chrome:m.satin,[x,0,.004]);
+  add(new T.CircleGeometry(.0615,56),label,[x,0,.0035]);add(new T.TorusGeometry(.0625,.0016,7,56),m.satin,[x,0,.004]);
   const p=assembly(group);p.group.position.set(x,0,.0035);
   p.strip(needle,[[-.0017,-.012,.005],[-.0006,.055,.005]],[[.0017,-.012,.005],[.0006,.055,.005]]);
   p.rod(m.black,[0,0,.002],[0,0,.009],.0095,22);return p.finish();
@@ -55,16 +54,6 @@ export function cluster(parent,m,spec,{at=DIAL,lean=LEAN,scale=1,red=4.9,step=20
  }));
  faces.push(tank);add(new T.PlaneGeometry(.040,.016),tank,[-.088,-.040,.0042]);
  const hand=assembly(group);hand.group.position.set(-.088,-.040,.005);hand.box(needle,[0,0,0],[.0012,.014,.0006]);const fuel=hand.finish();
- // The better instruments also show what the engine drinks, litres for 100 km, at the foot of the rev counter.
- let drinks=null,thirst=0;
- if(economy){
-  const label=glowing(paintedLabel(160,64,c=>{
-   c.fillStyle='#0b0c0e';c.fillRect(0,0,160,64);['0','10','20'].forEach((t,i)=>text(c,t,16+i*64,34,22));text(c,'l/100km',80,55,15);
-   for(let i=0;i<=4;i++){c.fillStyle=white;c.fillRect(12+i*33,4,5,i%2?10:16)}
-  }));
-  faces.push(label);add(new T.PlaneGeometry(.044,.0176),label,[.088,-.040,.0042]);
-  const h=assembly(group);h.group.position.set(.088,-.040,.005);h.box(needle,[0,0,0],[.0012,.014,.0006]);drinks=h.finish();
- }
  const lcd=glowing(paintedLabel(160,256,()=>{}));add(new T.PlaneGeometry(.040,.064),lcd,[0,-.018,.0035]);
  rod(m.black,[0,-.018,.0015],[0,-.018,.003],.001,6);
  base.finish();let last='';
@@ -73,10 +62,6 @@ export function cluster(parent,m,spec,{at=DIAL,lean=LEAN,scale=1,red=4.9,step=20
   if(whiteLCD)amberAtNight(lcd,night);
   needle.color.setRGB(1,.35-.12*night,.13-.08*night);
   fuel.position.x=-.088-.0165+.033*T.MathUtils.clamp(car.fuelFraction??1,0,1);
-  if(drinks){
-   const e=car.engine,v=Math.abs(car.speed)*3.6,litres=e?.7+Math.max(0,e.load||0)*curve(economy,e.rpm)*e.rpm/9549.3*LITRES:0;
-   thirst+=(T.MathUtils.clamp(v<4?0:litres/v*100,0,20)-thirst)*.12;drinks.position.x=.088-.0182+.0363*thirst/20;
-  }
   const n=currentGear(car),gear=n===0?'P':n<0?'R':letter+n,trip=car.km.toFixed(1).replace('.',','),key=trip+gear+car.abs;
   if(!lcd.map||key===last)return;last=key;
   const c=lcd.map.image.getContext('2d');c.fillStyle=back;c.fillRect(0,0,160,256);
@@ -153,42 +138,11 @@ export function connectMirrors(glasses,texture){
  mirror.needsUpdate=true;
 }
 
-// iDrive controller behind the lever, the start button and the keys on the wheel.
-function options(dash,turn,m){
- const {add,rod,box}=dash,at=[.045,.528,.055];
- box(m.satin,[at[0],at[1]+.001,at[2]],[.086,.004,.104],.002);
- rod(m.black,[at[0],at[1],at[2]],[at[0],at[1]+.006,at[2]],.030,30);rod(m.satin,[at[0],at[1]+.006,at[2]],[at[0],at[1]+.019,at[2]],.0245,34);rod(m.trim,[at[0],at[1]+.019,at[2]],[at[0],at[1]+.0205,at[2]],.0205,34);
- const menu=glowing(paintedLabel(160,64,c=>{c.fillStyle='#111214';c.fillRect(0,0,160,64);text(c,'MENU',80,34,34)}));
- box(m.black,[at[0],at[1]+.005,at[2]+.042],[.034,.006,.013],.002);add(new T.PlaneGeometry(.030,.010).rotateX(-pi/2),menu,[at[0],at[1]+.0086,at[2]+.042]);
- // The start button sits in the trim to the right of the wheel.
- const start=glowing(paintedLabel(192,192,c=>{
-  c.fillStyle='#0d0e10';c.fillRect(0,0,192,192);c.strokeStyle='#7d8186';c.lineWidth=5;c.beginPath();c.arc(96,96,88,0,2*pi);c.stroke();
-  text(c,'START',96,64,34);text(c,'STOP',96,102,34);text(c,'ENGINE',96,138,24);
- }));
- rod(m.chrome,[-.098,.838,-.413],[-.098,.843,-.400],.0185,34);add(new T.CircleGeometry(.0165,34),start,[-.098,.8432,-.3995],[-.37,0,0]);
- const keys=assembly(turn),panel=(rows)=>glowing(paintedLabel(240,150,c=>{
-  c.fillStyle='#060607';c.fillRect(0,0,240,150);
-  rows.forEach((row,j)=>row.forEach((t,i)=>{
-   const g=c.createLinearGradient(0,j*75,0,j*75+75);g.addColorStop(0,'#404145');g.addColorStop(1,'#17181a');c.fillStyle=g;
-   c.beginPath();c.roundRect(i*120+4,j*75+4,112,67,14);c.fill();text(c,t,i*120+60,j*75+39,36,'#efeae0',104);
-  }));
- }));
- for(const [s,rows] of [[-1,[['▲','R/T'],['▼','☎']]],[1,[['+','◇'],['−','✱']]]]){
-  keys.box(m.black,[s*.111,.026,.0925],[.054,.036,.010],.004,[0,s*-.06,0]);
-  keys.add(new T.PlaneGeometry(.048,.030),panel(rows),[s*.111,.026,.0980],[0,s*-.06,0]);
-  // Silver spokes, as on the sports wheel.
-  keys.box(m.satin,[s*.112,.0005,.0945],[.058,.006,.007],.002,[0,s*-.04,0]);
- }
- keys.finish();
- // Behind the edges of the doors, so the paint of the outside does not show.
- for(const s of [-1,1])box(m.black,[s*.795,.50,.12],[.006,.44,1.7]);
-}
-
 /** Takes the panels of the model by role from `inside`. */
-/** `full`: every option there was before the facelift. Its value is {torque}, for the gauge that shows the consumption. */
+/** `full`: every option there was before the facelift, see e90-options.js. Its value is {torque}, for the gauge of the consumption. */
 export function e90Cabin(parent,{inside,paint,spec,emblem,medal,full=null}){
  const lens=wholePicture(inside('lens').toNonIndexed());
- const look=cabinFinish(shell),m=cabinMaterials(look,{charcoal:0x2b2c2e,leather:0x252527,black:0x1c1d1f,trim:0x242527,pillar:full?0x3a3a3c:0x98989a,satin:0x94989c,...(full&&{cloth:0x47291f})}),dash=assembly(parent),{group}=dash;
+ const look=cabinFinish(shell),m=cabinMaterials(look,{charcoal:0x2b2c2e,leather:0x252527,black:0x1c1d1f,trim:0x242527,pillar:full?0x3a3a3c:0x98989a,satin:full?0xb4b8bc:0x94989c,...(full&&{cloth:0x1f1f21})}),dash=assembly(parent),{group}=dash;
  const mirror=mirrorGlass();
  dash.add(lens,mirror);
  const put=(role,mat,to=group)=>{const o=new T.Mesh(inside(role),mat);o.name='E90 '+role;to.add(o);return o};
@@ -198,26 +152,27 @@ export function e90Cabin(parent,{inside,paint,spec,emblem,medal,full=null}){
  put('steer',m.leather,turn).geometry.translate(...AXIS.map(v=>-v)).rotateX(TILT);
  // In the round recess of the airbag.
  const badge=new T.Mesh(medal(.0245,40),emblem);badge.position.set(0,.0245,.106);turn.add(badge);
- const {box,add,rod}=dash;
- // Screen in its own hood on top of the dashboard, as in cars with navigation.
- const nav=navigation(!!full),at=[0,1.008,-.545],[wide,high]=full?[.209,.084]:[.178,.082];
- box(m.charcoal,[at[0],at[1]-.002,at[2]-.05],[wide+.048,high+.022,.10],.022,[-.10,0,0]);
- box(m.black,at,[wide+.018,high+.014,.008],.004,[-.10,0,0]);
- add(new T.PlaneGeometry(wide,high),nav.display,[at[0],at[1]+.0005,at[2]+.0048],[-.10,0,0]);
- const slats=vent();
- add(new T.PlaneGeometry(.25,.036),slats,[0,.9335,-.4925],[-.218,0,0]);
- for(const s of [-1,1])add(new T.PlaneGeometry(.12,.036),slats,[s*.655,.9335,-.4985],[-.218,s*-.05,0]);
- const front=glowing(paintedLabel(1040,880,radio)),panel=new T.Shape();
+ const {box,add,rod}=dash,nav=navigation(!!full);
+ if(full)fullScreen(dash,m,nav.display);else{
+  // Screen in its own hood on top of the dashboard, as in cars with navigation.
+  const at=[0,1.008,-.545];
+  box(m.charcoal,[at[0],at[1]-.002,at[2]-.05],[.226,.104,.10],.022,[-.10,0,0]);
+  box(m.black,at,[.196,.096,.008],.004,[-.10,0,0]);
+  add(new T.PlaneGeometry(.178,.082),nav.display,[at[0],at[1]+.0005,at[2]+.0048],[-.10,0,0]);
+  const slats=vent();
+  add(new T.PlaneGeometry(.25,.036),slats,[0,.9335,-.4925],[-.218,0,0]);
+  for(const s of [-1,1])add(new T.PlaneGeometry(.12,.036),slats,[s*.655,.9335,-.4985],[-.218,s*-.05,0]);
+ }
+ const front=glowing(paintedLabel(1040,880,full?fullPanel:radio)),panel=new T.Shape();
  panel.moveTo(-.112,-.105);panel.lineTo(.112,-.105);panel.lineTo(.13,.105);panel.lineTo(-.13,.105);panel.closePath();
  const sheet=new T.ShapeGeometry(panel),q=sheet.attributes;for(let i=0;i<q.position.count;i++)q.uv.setXY(i,q.position.getX(i)/.26+.5,q.position.getY(i)/.21+.5);
  add(sheet,front,[0,.677,-.3885],[-.062,0,0]);
- for(const x of [-.078,.078])rod(m.trim,[x,.681,-.39],[x,.682,-.374],.0165,28);
- if(full)options(dash,turn,m);
- const dials=cluster(group,m,spec,full?{economy:full.torque,letter:'',scale:1.03}:{});
+ if(full)fullOptions(dash,turn,m);else for(const x of [-.078,.078])rod(m.trim,[x,.681,-.39],[x,.682,-.374],.0165,28);
+ const dials=full?fullDials(group,m,spec,{at:DIAL,lean:LEAN,torque:full.torque}):cluster(group,m,spec);
  dash.finish();group.name='E90';group.userData.cabin=true;
  const glasses=group.children.find(o=>o.material===mirror),screen=group.children.find(o=>o.material===nav.display);
  if(!light)group.add(windscreen(look,shell,m.charcoal.color));
  look.settle(group,o=>o===glasses);
  return {group,wheel:turn,needles:dials.needles,connectMirrors:texture=>connectMirrors(glasses,texture),monitor:{screen,toggle:nav.toggle},eye:new T.Vector3(-.371,1.165,.33),tilt:.13,
-  instruments(dt,car,sky,radar){dials.update(car,sky.night);followWheel(turn,car);amberAtNight(front,sky.night);nav.update(dt,car,sky,radar)}};
+  instruments(dt,car,sky,radar){dials.update(car,sky.night,sky.hour);followWheel(turn,car);amberAtNight(front,sky.night);nav.update(dt,car,sky,radar)}};
 }

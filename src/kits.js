@@ -27,7 +27,7 @@ export const kits={
  xc60:[{id:'rdesign',name:'R-Design',price:1500,text:'Zemāks buferis, sudraba lūpa un divi izpūtēji'}],
  cls500:[{id:'amg',name:'AMG',price:2800,text:'AMG buferi, sliekšņi, četri izpūtēji un bagāžnieka lūpa'}]
 };
-kits.golf3t=kits.golf3;kits.e91d=kits.e91;
+kits.golf3t=kits.golf3;kits.e91d=[{id:'m',name:'M pakete',price:1600,text:'M buferi, melnas nieres, jumta sliedes un logu līstes'}];
 export const kitsOf=kind=>kits[kind]||[];
 /** The kit of this car by its id, undefined for the factory bumpers and for one of another car. */
 export const kitOf=(kind,id)=>kitsOf(kind).find(k=>k.id===id);

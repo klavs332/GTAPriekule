@@ -567,8 +567,8 @@ const whole={bora:buildBora,tt:buildTT,zigulis:buildZigulis,twingo:buildTwingo,
  g63:buildG63,
  e36:options=>buildE36({...options,emblem:roundel('328i'),medal}),
  e39:options=>buildE39({...options,emblem:roundel('540i'),medal})};
-function*finishWhole(kind,remote,phone,color,number){
- const car=yield*whole[kind]({remote,phone,low:detail.grid<1,color:new T.Color(color).getHex(),number,tucked});
+function*finishWhole(kind,remote,phone,color,number,kit){
+ const car=yield*whole[kind]({kit,remote,phone,low:detail.grid<1,color:new T.Color(color).getHex(),number,tucked});
  const tyres=new Set(kind==='e39'?car.wheels.flatMap(w=>w.rolling.children[0].children.filter(o=>o.name==='E39 tyre')):car.wheels.map(w=>w.rolling.children[0]));
  car.group.traverse(o=>{if(o.isMesh)o.castShadow=o.userData.moves=!!o.userData.hull||tyres.has(o)});
  yield;return yield*finishCar({...car,kind,low:detail.grid<1});
@@ -614,7 +614,7 @@ function*assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id
  if(models[kind])return yield*finishCar({...yield*fitVehicle(kind,remote,phone,color,plate),kind,low:remote||phone});
  if(kind==='getz')return yield*finishCar({...yield*buildGetz(remote,phone,color),kind}); // only in the story, never in the garage
  const level=remote&&(color!=null&&!whole[kind]||drawn[kind]||kind==='e46t')&&!phone?{grid:.6,art:.5}:remote?{grid:.4,art:.25}:phone?{grid:.5,art:.5}:{grid:1,art:1};
- const steps=whole[kind]?finishWhole(kind,remote,phone,color,plate):build(kind,remote,{color,plate,kit,patrol});
+ const steps=whole[kind]?finishWhole(kind,remote,phone,color,plate,kit):build(kind,remote,{color,plate,kit,patrol});
  // Between two steps something else may be built, in full detail.
  for(;;){
   let step;Object.assign(detail,level);

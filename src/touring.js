@@ -1,6 +1,7 @@
 // BMW 320d Touring LCI, and with `pfl` the 330d from before the facelift: the nose, the mirrors and the driver's place are
 // those of the E90, joined in tools/e91pfl.mjs, and it has two tailpipes. Body and cabin adapted from Nieve5677 (CC BY 4.0).
-// The source and conversion to the two detail levels are in tools/e91.mjs.
+// The source and conversion to the two detail levels are in tools/e91.mjs. `sport`: the 330d with the M package of kits.js,
+// it also has black kidneys, rails and window trim and dark rear windows.
 import * as T from 'three';
 import {assembly,contactShadow,enamel,plain,plate} from './car.js';
 import {finish} from './car-finish.js';
@@ -14,18 +15,18 @@ import {e91Dash} from './dash-more.js';
 import {loft,touringLamps} from './touring-lamps.js';
 
 const pi=Math.PI;
-function materials(color,street,lights,emblem,pfl){
+function materials(color,street,lights,emblem,pfl,sport){
  const std=(color,shine,spec)=>{const m=enamel(color,shine,spec);m.defines={NO_SNOW:1};return m};
  const m={
-  paint:std(color,460,0x303030),black:std(0x111315,32,0x252525),chrome:std(0xbcc3ca,170,0x898989),
-  rail:std(0x90949a,92,0x828282),mirror:std(0x46525a,70,0x808080),
-  trim:std(0x1d1e20,12,0x171717),seat:std(pfl?0x43271d:0x655247,9,0x141210),
+  paint:std(color,460,0x303030),black:std(0x111315,32,0x252525),chrome:sport?std(0x0b0c0e,240,0x4a4a4a):std(0xbcc3ca,170,0x898989),
+  rail:sport?std(0x0d0e10,120,0x333333):std(0x90949a,92,0x828282),mirror:std(0x46525a,70,0x808080),
+  trim:std(0x1d1e20,12,0x171717),seat:std(pfl?0x1b1b1d:0x655247,9,0x141210),
   reflector:std(0xbac0c8,180,0x777777),tail:std(0x8c0103,165,0x652020),
   alloy:std(0x969da4,74,0x888888),disc:std(0x222528,28,0x383838),barrel:std(0x25282a,14,0x222222),
   dark:std(0x0b0c0d,6,0x080808),floor:plain(0x070809),emblem
  };
  m.paint.userData.body='paint';m.fittings=m.handle=m.paint;
- for(const [role,as,local] of [['paint','paint',1],['black','plastic'],['chrome',ultra?'bright':'alloy',1],['rail','alloy'],['mirror','mirror',1],
+ for(const [role,as,local] of [['paint','paint',1],['black','plastic'],['chrome',sport?'hardware':ultra?'bright':'alloy',1],['rail',sport?'hardware':'alloy'],['mirror','mirror',1],
   ['seat','matte'],['trim','matte'],['alloy','alloy'],['disc','rotor']])finish(m[role],as,local?street:null);
  for(const [role,color,opacity] of [['glass',0x0a0f14,.78],['clear',0x9ca5b0,.174]]){
   const p=std(color,300,0x353535);
@@ -35,7 +36,7 @@ function materials(color,street,lights,emblem,pfl){
  // Black frit at the edge of both screens. Keep the heater traces
  // on the tailgate only, out of the side windows above the rear wheels.
  const before=m.glass.onBeforeCompile;
- m.glass.customProgramCacheKey=()=>'e91-glass';
+ m.glass.customProgramCacheKey=()=>'e91-glass'+(sport?'-m':'');
  m.glass.onBeforeCompile=(sh,r)=>{
   before.call(m.glass,sh,r);
   sh.fragmentShader=sh.fragmentShader.replace('if(carPoint.z>1.31)','if(carPoint.z>1.86)')
@@ -51,7 +52,7 @@ function materials(color,street,lights,emblem,pfl){
      edge=1.-rear*smoothstep(1.024,1.029,y-.027*x*x)*(1.-smoothstep(1.265,1.269,y+.082*x*x));
     }
     outgoingLight*=mix(.78,.32,edge);
-    diffuseColor.a=mix(min(.98,diffuseColor.a+.075),1.,edge);
+    diffuseColor.a=mix(min(.98,diffuseColor.a+.075${sport?'+.15*smoothstep(.10,.16,z)':''}),1.,edge);
    }
    #include <opaque_fragment>`);
  };
@@ -141,11 +142,11 @@ function*details(chassis,cabin,m,number,medal,low,pfl){
  yield*inside.steps();
 }
 
-export function*buildE91({remote,phone,low,color,number,tucked,emblem,medal,wheelAt,pfl}){
- const group=new T.Group(),chassis=new T.Group(),cabin=new T.Group();
+export function*buildE91({remote,phone,low,color,number,tucked,emblem,medal,wheelAt,pfl,kit}){
+ const sport=pfl&&kit==='m',group=new T.Group(),chassis=new T.Group(),cabin=new T.Group();
  group.name='BMW E91';group.add(chassis);chassis.add(cabin);
  const lights={value:new T.Vector3(.25,0,0)},street=remote||phone?null:{townView:{value:null},useTownView:{value:false}};
- const mats=materials(color,street,lights,emblem,pfl);
+ const mats=materials(color,street,lights,emblem,pfl,sport);
  yield;
  const {model,part}=yield*carPanels(pfl?'e91d':'e91',{chassis,cabin,lod:low?1:0,mats});
  const spec={axles:model.axles,track:model.track,radius:model.radius,arch:.357,drive:'rear',revs:6000,dial:260};
