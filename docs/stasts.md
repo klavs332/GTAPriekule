@@ -13,7 +13,7 @@
 
 Tēlus, portretus, ainu attēlus un balsis spēlē no servera ielādē pa daļām. Importēta faila saturu iegūst ar `await asset(fails)` no `src/stream.js`. Tas darbojas arī bezsaistes lapā un ainu veidošanas rīkos. Ainas atskaņotājs sagaida skaņas atkodēšanu. Videozvanam attēlu un balsi sagatavo kopā.
 
-Kamēr ainu spēles vidū gatavo (starp sacīkstēm un darbnīcās), redzams ielādes ekrāns “Sagatavo ainu…” (`src/cover.js`). Tas pazūd, kad aina sākas vai gaida pirmo pieskārienu. Līdz tam aina ir neredzama: `rehearse()` failā `src/world.js` fonā sagatavo tās šeiderus, arī ēnu (`shades()` failā `src/light.js`), attēlus un formas. Ja ainu parāda agrāk, nākamais kadrs gaida tos visus un ekrāns sastingst uz sekundēm.
+Kamēr ainu spēles vidū gatavo (starp sacīkstēm un darbnīcās), redzams ielādes ekrāns “Sagatavo ainu…” (`src/cover.js`). Tas pazūd, kad aina sākas vai gaida pirmo pieskārienu. Līdz tam aina ir neredzama: `rehearse()` failā `src/world.js` fonā sagatavo tās šeiderus, arī ēnu (`shades()` failā `src/light.js`), attēlus un formas. Ja ainu parāda agrāk, nākamais kadrs gaida tos visus un ekrāns sastingst uz sekundēm. Kamēr šis ekrāns aizsedz pilsētu, to nezīmē (`world.behind()`, `cover.blind`), un šeideriem ir 30 ms kadrā, nevis 8. Pirms ainas sākuma pilsētu atkal zīmē. Balsis sāk lādēt reizē ar ainas būvi (`listen()` failā `src/film/player.js`). Ainas pulkstenis sākas pēc pirmā kadra, kas ātrāks par 100 ms, vai vēlākais pēc astoņiem, citādi skaņa aizskrietu attēlam priekšā.
 
 ## Karjeras stāsts
 
