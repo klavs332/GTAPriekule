@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.645',date:'30.12.2026.',title:'Audi 80 un E.Z pārzīmēti pēc īsta B4',changes:[
+  ['Audi 80 izskatās kā īstais B4',
+   'Motora pārsegam ir divas asas šķautnes no restes līdz stiklam, un deguns ir stūraināks',
+   'Miglas lukturi buferī, jauni piecu spieķu diski, lielāki spoguļi un citi aizmugures lukturi',
+   'E.Z Audi ir tā pati jaunā forma ar savām platajām arkām, spārnu un krāsojumu']
+ ]},
  {version:'0.644',date:'30.12.2026.',title:'Telefoni ar Adreno 710 sāk ar vieglo grafiku',changes:[
   ['Telefoni ar Adreno 710',
    'Spēle tagad pati sāk ar “Vieglo” grafiku, lai brauktu gludāk',
