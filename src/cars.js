@@ -35,6 +35,7 @@ import {buildE36,e36Color} from './e36.js';
 import {buildE46t} from './e46t.js';
 import {buildE90} from './e90.js';
 import {buildM4,m4Color} from './m4.js';
+import {buildM5e60,m5e60Color} from './m5e60.js';
 import {buildG63,g63Color} from './g63.js';
 import {buildE91} from './touring.js';
 import {avus,s4Body,s4Deck,s4Emblem,s4Roof,s4Side,s4Trim,s4Wall} from './audi-s4.js';
@@ -76,6 +77,7 @@ export const garage=[
  {id:'e39',name:'BMW 540i E39',detail:'Sedans · 4,4 l V8 · aizmugures piedziņa',color:'#12382d',plate:'BMW 540'},
  {id:'e90',name:'BMW E90 335d',detail:'Sedans · 3,0 dīzelis ar divām turbīnām · 377 ZS · aizmugures piedziņa',color:'#3a4047',plate:'E90 335D'},
  {id:'m4',name:'BMW M4 F82',detail:'Kupeja · 3,0 l rindas sešnieks ar divām turbīnām · 431 ZS · aizmugures piedziņa',color:m4Color,plate:'BMW M4'},
+ {id:'m5e60',name:'BMW M5 E60',detail:'Sedans · 5,0 l V10 · 507 ZS · aizmugures piedziņa',color:m5e60Color,plate:'BMW M5'},
  {id:'g63',name:'Mercedes-Benz G63 Brabus',detail:'Apvidus auto · 4,0 l V8 ar divām turbīnām · 800 ZS · pilnpiedziņa',color:g63Color,plate:'BRABUS'},
  {id:'xc60',name:'Volvo XC60 D4',detail:'2,0 l dīzelis · priekšpiedziņa'},
  {id:'e91',name:'BMW E91',detail:'Universālis · aizmugures piedziņa',color:'#5d6a72',plate:'E91 320D'},
@@ -562,6 +564,7 @@ const whole={bora:buildBora,tt:buildTT,zigulis:buildZigulis,twingo:buildTwingo,
  b6:options=>buildB6({...options,emblem:vw('TDI'),medal}),
  e90:options=>buildE90({...options,emblem:roundel('335d'),medal}),
  m4:options=>buildM4({...options,emblem:roundel('M4'),medal}),
+ m5e60:options=>buildM5e60({...options,emblem:roundel('M5'),medal}),
  g63:buildG63,
  e46t:options=>buildE46t({...options,emblem:roundel('330d'),medal}),
  e36:options=>buildE36({...options,emblem:roundel('328i'),medal}),

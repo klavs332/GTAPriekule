@@ -230,5 +230,5 @@ export const roadSpecs={...specs,vespa,vespa70,fabia};
 /** The rev counter's end and where its red begins, in the cabin and on the screen. */
 export function tachometer(kind){
  const {fuel,limiter}=roadSpecs[kind].engine;
- return {top:kind==='vespa70'?16000:kind==='civic'?10000:fuel==='petrol'?8000:6000,red:limiter.cut};
+ return {top:kind==='vespa70'?16000:kind==='civic'?10000:kind==='m5e60'?9000:fuel==='petrol'?8000:6000,red:limiter.cut};
 }

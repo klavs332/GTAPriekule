@@ -400,6 +400,7 @@ const looks={
  e90:{m:{...m3,boot:{high:.024}}},
  e39:{m:{...m3,front:{...m3.front,holes:comb3(.42,{shape:corner(.495,.80,.0,1.2)}),lamps:[{at:[.66,.62],r:.036}]},boot:{high:.024}}},
  m4:{mperf:{front:{keep:true,lip:{out:.050,high:.016,mat:'carbon',up:.0}},sills:{blade:true,out:.040,mat:'carbon'},boot:{high:.052,mat:'carbon',wide:.64},badge:['m']}},
+ m5e60:{karbons:{front:{keep:true,lip:{out:.045,high:.016,mat:'carbon',up:.0}},sills:{blade:true,out:.036,mat:'carbon'},boot:{high:.040,mat:'carbon',wide:.60}}},
  golf:{gti:{...gti,roof:{long:.10},badge:['red','GTI']},r:{...big3,roof:{long:.12},badge:['text','R32']}},
  golf3:{gti:{...gti,front:{...gti.front,lines:[{mat:'black',wide:.046,out:.008,below:.036},{...red,below:.036,out:.0115}]},rear:{...gti.rear,lines:[{mat:'black',wide:.050,out:.008,below:.040},{...red,below:.040,out:.0115}]},roof:{long:.09,mat:'black'},badge:['red','GTI']},
   r:{...big3,roof:{long:.11},badge:['text','R']}},
@@ -444,7 +445,7 @@ looks.e91d={m:{front:{bentPlate:true,gain:.013,drop:-.010,holes:[
  rear:{hug:.50,drop:.058,holes:[{...diffuser(.655,.150,{posts:null,lean:.055}),round:.042}],pipes:[{one:true,at:[-.505,.044],r:.037},{one:true,at:[-.418,.044],r:.037}]}}};
 export const drawnKits=looks;
 /** Where the badges go: beside the grille and on the boot lid, [x,y] each. */
-const badges={zigulis:[[.25,.68],[-.34,.57]],twingo:[[.20,.64],[-.42,.80]],golf3:[[.245,.645],[-.47,.83]],golf:[[.235,.672],[-.42,.79]],bora:[[.23,.66],[-.45,.80]],passat:[[.27,.70],[-.44,.87]],b6:[[.30,.70],[-.33,.86]],bmw:[[.0,0],[-.42,.90]],e46t:[[0,0],[-.42,.90]],e36:[[0,0],[-.44,.89]],e91:[[0,0],[-.44,.95]],e90:[[0,0],[-.44,.93]],e39:[[0,0],[-.44,.92]],m4:[[0,0],[-.44,.93]],
+const badges={zigulis:[[.25,.68],[-.34,.57]],twingo:[[.20,.64],[-.42,.80]],golf3:[[.245,.645],[-.47,.83]],golf:[[.235,.672],[-.42,.79]],bora:[[.23,.66],[-.45,.80]],passat:[[.27,.70],[-.44,.87]],b6:[[.30,.70],[-.33,.86]],bmw:[[.0,0],[-.42,.90]],e46t:[[0,0],[-.42,.90]],e36:[[0,0],[-.44,.89]],e91:[[0,0],[-.44,.95]],e90:[[0,0],[-.44,.93]],e39:[[0,0],[-.44,.92]],m4:[[0,0],[-.44,.93]],m5e60:[[0,0],[-.44,.93]],
  audi80:[[.185,.640],[-.24,.90]],a4:[[.222,.684],[-.42,.703]],s4:[[.232,.652],[-.452,.690]],tt:[[-.19,.63],[-.28,.80]],superb:[[-.17,.67],[-.33,.93]],xc60:[[-.25,.85],[-.45,.98]],cls500:[[0,0],[-.46,.86]]};
 badges.golf3t=badges.golf3;badges.e91d=badges.e91;
 

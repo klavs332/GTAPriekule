@@ -1,5 +1,5 @@
 import {m4} from './spec-m4.js';
-import {s4} from './spec-s4.js';
+import {kitBoost,kitSound} from './sound-turbina.js';
 
 // BMW M5 E60 from the factory: the S85, a five-litre V10 without a turbo that sings up to 8250 rpm, 507 PS and
 // 520 Nm, the seven-speed SMG III and rear-wheel drive. Weight, size, ratios and drag follow BMW's data sheet;
@@ -10,7 +10,7 @@ export const m5e60={
   cylinders:10,layout:'V10',fuel:'petrol',displacement:4.999,idle:750,
   limiter:{cut:8250,off:.030,on:.026,hold:.06},
   // 520 Nm at 6100, 507 PS (373 kW) at 7750 rpm.
-  torque:[[600,230],[1000,310],[1500,365],[2000,395],[2500,415],[3000,435],[3500,452],[4000,470],[5000,497],[6100,520],[7000,491],[7750,460],[8250,425],[8500,250],[8700,100]],
+  torque:[[600,230],[1000,310],[1300,343],[1500,365],[2000,395],[2500,415],[3000,435],[3500,452],[4000,470],[5000,497],[6100,520],[7000,491],[7750,460],[8250,425],[8500,250],[8700,100]],
   boost:[[800,0],[8250,0]],spool:m4.engine.spool,breathe:1,coast:1.6,
   friction:[30,17],inertia:.17,governor:100,clutch:720,pullAway:420,launch:[2200,3800]
  },
@@ -25,6 +25,8 @@ export const m5e60={
  suspension:{roll:.0052,pitch:.0035,hz:1.9,damp:.46,delay:.066,frontRoll:.57},
  // Cd 0.31 on 2.26 square metres.
  aero:{area:.70,roll:.0118,soil:.056},
+ // The turbo of the workshop, for an engine that never had one.
+ turbina:kitBoost(8250),
  // Fitted to a recording from behind the exhaust of a real M5, order by order from 1200 to 7500 rpm. The V10 shares crank
  // pins between banks 90 degrees apart, so the cylinders fire 90 and 54 degrees of the crank by turns instead of every
  // 72. Every other beat is late and weaker: up to 4000 rpm half the firing rate (order 2.5) is as loud as the note itself
@@ -39,6 +41,7 @@ export const m5e60={
   formants:[[157,2.22,2.13],[247,3.53,.228],[656,3.88,1.31],[1530,1.25,.918],[3830,1.88,.325]],
   // No turbo and no blow-off valve.
   turbo:{...m4.sound.turbo,level:0,air:0,tone:0,rush:0},valve:undefined,
+  turbina:kitSound({turbo:.25,valve:.55,hz:[900,4200],vent:[1700,4300]}),
   straight:{
    level:1.62,exhaust:1.16,even:.03,idleFuel:.24,dark:10000,body:.08,drive:[1.5,1.5],rasp:.6,release:.45,
    pulse:{fall:[16,8],rise:[5,4.4],pump:.23},
