@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.647',date:'30.12.2026.',title:'Detaļu cenas atbilst ieguvumam, un mazāks svars palīdz visiem auto',changes:[
+  ['Detaļu cenas atbilst ieguvumam, un mazāks svars palīdz visiem auto',
+   'Detaļu cenas tagad atbilst tam, cik daudz detaļa dod trasē. Svara detaļas, bremzes, turbīna un sprauslas ir lētākas, bet sporta riepas, sporta atsperes un sporta piekare dārgākas',
+   'Svara samazināšana tagad palīdz katram auto: vieglāks auto labāk turas uz asfalta, māla un grants']
+ ]},
  {version:'0.646',date:'30.12.2026.',title:'Pretinieki paredz bremzēšanu un nemetas katrā līkumā un vēl 1 jaunums',changes:[
   ['Pretinieki paredz bremzēšanu un nemetas katrā līkumā',
    'Pretinieki redz, ka priekšējais bremzē, zina, pirms kura līkuma tas bremzēs, un noņem ātrumu laikus',
