@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.607',date:'30.12.2026.',title:'Vasarā datorā mainās laikapstākļi',changes:[
+  ['Vasarā datorā mainās laikapstākļi',
+   'Laiks pamazām pāriet no skaidra uz mākoņainu, smidzināšanu, lietu vai negaisu',
+   'Negaisā satumst, stiprāk pūš vējš, zibeņo, un pērkons atskan pēc brīža, atkarībā no attāluma',
+   'Dažos rītos ap plkst. 4–8 ir migla, visbiezākā pie dīķiem un pļavās',
+   'Pēc lietus saule spīd uz slapja ceļa, un tas pamazām žūst',
+   'Auto saķere no laikapstākļiem nemainās']
+ ],tip:'agri no rīta aizbrauc gar dīķi un paskaties, vai nav migla.'},
  {version:'0.606',date:'30.12.2026.',title:'Aizmugures piedziņa stiprāk velk arī zālē un sniegā, drifts paliek kā bijis',changes:[
   ['Aizmugures piedziņa velk stiprāk ārpus asfalta',
    'Auto ar aizmugures piedziņu stiprāk izrauj arī zālē un sniegā',
