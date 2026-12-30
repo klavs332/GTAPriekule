@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.637',date:'30.12.2026.',title:'Uz pusi mīkstāks trieciens starp spēlētāju un datora pretinieku',changes:[
+  ['Uz pusi mīkstāks trieciens starp spēlētāju un datora pretinieku',
+   'Trieciens starp tevi un datora pretinieku ir uz pusi mīkstāks, lai kurš kurā ietriecas. Triecieni starp spēlētājiem nemainās']
+ ]},
  {version:'0.636',date:'30.12.2026.',title:'Iesprūdis pretinieks atgriežas trasē kā spēlētājs ar R',changes:[
   ['Pretinieki vairs neiesprūst',
    'Ja pretinieks iesprūst un pats ātri netiek ārā, viņš atgriežas trasē, tāpat kā tu ar R',
