@@ -606,6 +606,22 @@ blockquote{margin:0 0 16px;padding:2px 0 2px 14px;border-left:3px solid var(--go
 #offers button>svg~em{grid-column:3}
 @media(max-width:620px){#shopTabs:has([data-tab=motors]){grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}#offers button:has(>svg){padding:9px;column-gap:7px;grid-template-columns:28px minmax(0,1fr) auto}#offers button>svg{width:28px;height:28px;padding:3px}}
 #offers button:disabled{opacity:.5;cursor:default}
+/* Power, grip and 0 to 100 km/h of the cars on a lot: src/car-bars.js. The white line is the player's own car, green what the other has more, red what it lacks. */
+.carBars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 14px;width:100%;margin-top:7px;font-variant-numeric:tabular-nums}
+#offers .carBars{grid-column:1/-1}
+.carBars>div{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:6px}
+.carBars u{grid-column:1/-1;text-decoration:none;font-size:12px;line-height:1.3;color:#c4c4c8;white-space:nowrap}
+.carBars strong{font:600 15px Bahnschrift,"Segoe UI",sans-serif;white-space:nowrap}
+.carBars small{font-size:12px;font-weight:600;text-align:right;white-space:nowrap}
+.carBars small.better{color:#7fdc8a}.carBars small.worse{color:#ff8d80}
+.carBars i{--n:0;--m:0;grid-column:1/-1;position:relative;height:7px;margin-top:3px;border-radius:2px;background:linear-gradient(var(--gold) 0 0) 0/calc(var(--n)*100%) 100% no-repeat #ffffff1f}
+.carBars .better{background:linear-gradient(var(--gold) 0 0) 0/calc(var(--m)*100%) 100% no-repeat,linear-gradient(#5fcf6d 0 0) 0/calc(var(--n)*100%) 100% no-repeat #ffffff1f}
+.carBars .worse{background:linear-gradient(var(--gold) 0 0) 0/calc(var(--n)*100%) 100% no-repeat,linear-gradient(#d9473a 0 0) 0/calc(var(--m)*100%) 100% no-repeat #ffffff1f}
+.carBars small:is(.better,.worse){background:none}
+.carBars .beside::after{content:"";position:absolute;left:calc(var(--m)*100% - 1px);top:-3px;bottom:-3px;width:2px;background:#fff}
+#shopMine:not([hidden]){margin:0 0 12px;padding:9px 16px 10px;border-left:2px solid #fff;background:#ffffff0d}
+#shopMine b{font:600 15px Bahnschrift,"Segoe UI",sans-serif}#shopMine>span{display:block;margin-top:7px;font-size:12px;color:#c4c4c8}
+@media(max-width:620px){#shopMine:not([hidden]){padding:7px 12px 8px}.carBars{column-gap:10px}}
 #offers .height{display:block;margin:10px 0}#offers .height input{display:block;width:100%;height:38px;margin:4px 0 0;accent-color:var(--gold);cursor:pointer;touch-action:pan-y}
 #offers .rimTabs,#offers .rimColors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:8px}
 #offers .rimTabs button,#offers .rimColors button{display:grid;grid-template-columns:1fr;justify-items:center;min-height:38px;font:600 13px "Segoe UI",sans-serif;padding:2px;border:1px solid #ffffff24}
