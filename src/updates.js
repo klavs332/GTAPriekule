@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.610',date:'30.12.2026.',title:'Vecpils autokrosā ir Džokers, bez tā finišā +10 s',changes:[
+  ['Džokers Vecpils autokrosā',
+   'Trasei ir īsāks iekšējais loks. Tas jābrauc vienu reizi, aplī pēc tavas izvēles',
+   'Ja Džokeru izlaid vai brauc vēlreiz, finišā pie laika pieskaita 10 sekundes',
+   'Tāpat brauc arī pretinieki, E.Z un spēlētāji kopīgajās sacīkstēs',
+   'Pie loka ir zīme un barjera, pie finiša zilas mucas']
+ ],tip:'brauc Džokeru tad, kad priekšā ir sastrēgums.'},
  {version:'0.609',date:'30.12.2026.',title:'Uz māla un grants auto mazāk nes uz āru, kad slīd visi četri riteņi',changes:[
   ['Mazāk slīd uz āru uz māla un grants',
    'Ja līkumā slīd visi četri riteņi, auto vairs tik ļoti nenes uz āru',
