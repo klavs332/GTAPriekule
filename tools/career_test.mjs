@@ -308,11 +308,11 @@ test('The bosses have the parts of the workshops whatever the player drives, KlÄ
  const lively=id=>ps(id)/rivalSpec(id).mass.kg;assert.ok(lively('velta')<lively('eduards')&&lively('eduards')<lively('anda')&&lively('eriks')>lively('anda'),['velta','eduards','anda','eriks'].map(lively).join());
  assert.equal(brings('vilnis'),null);
 });
-test('Every boss has a livery of his own on the road, only E.Z comes in the colours his car has already',()=>{
+test('Every boss has a livery of his own on the road, only Eduards and Ä’riks come in plain paint and E.Z in the colours his car has already',()=>{
  const who=ladder.flatMap(e=>rivals(e.id)),worn=who.filter(b=>b.livery).map(b=>b.livery);
- assert.deepEqual(who.filter(b=>!b.livery).map(b=>b.id),['ligonis']);
+ assert.deepEqual(who.filter(b=>!b.livery).map(b=>b.id),['eduards','eriks','ligonis']);
  assert.equal(new Set(worn).size,worn.length);assert.deepEqual([...worn].sort(),Object.keys(liveries).sort());
- assert.deepEqual(['dubults','eriks'].map(id=>race({id,seed:1}).others()[0].livery),['tomass','eriks']);
+ assert.deepEqual(['dubults','eriks'].map(id=>race({id,seed:1}).others()[0].livery),['tomass',undefined]);
 });
 test('The bosses change their tyres: studs on snow, slicks for a drag, the factory ones for a course',()=>{
  for(const id of ladder.filter(e=>e.id!=='ligo').flatMap(e=>rivals(e.id)).map(r=>r.id)){
