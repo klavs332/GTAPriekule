@@ -33,7 +33,8 @@ const SLOW=5; // m/s, below this nothing counts in a contest
  * away from its way in every tight turn, so without snow only what the rear wheels really slide counts.
  */
 export const cruise=(s,dt,car,snow=winter)=>snow?slip(s,dt,car):slip(s,dt,car,rear(car),SLOW);
-const KNOCK=1.5; // m/s into a wall: gentler ones only stop the points, a harder one costs half of the drift
+const KNOCK=1.5; // m/s into a wall: gentler ones only stop the points, a harder one costs most of the drift
+const KEPT=.2; // of the points still going on that a crash leaves
 const AGAIN=1; // seconds after a crash in which the car bouncing along the wall is still the same crash
 /** What the points are worth this many metres from a wall: 1 from five metres on, 4 right beside it. */
 export const nearness=gap=>1+3*Math.max(0,1-gap/5)**2;
@@ -86,7 +87,7 @@ export function contest({id,snow=winter,player=null,against=player?.kind||'bmw',
    s.gap=clearance(beside(car),car);s.worth=nearness(s.gap);
    safe=Math.max(0,safe-dt);
    if(Math.max(hit,struck)>KNOCK&&!safe){
-    const was=s.pending;run.points/=2;safe=AGAIN;if(was>s.pending)s.crash={points:was-s.pending,time:s.time};
+    const was=s.pending;run.points*=KEPT;safe=AGAIN;if(was>s.pending)s.crash={points:was-s.pending,time:s.time};
    }
    // Along the wall and touching it the drift lives on, but earns nothing.
    else if(slip(run,dt,car,fresh<1.2&&surface(car).type<(track.town?2:1)?rear(car):0,SLOW,touch?0:s.worth))bank();
