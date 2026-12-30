@@ -5,7 +5,7 @@ import {specs} from './specs.js';
 import {costOf,land,live,mend,remapRange,restored,stage2Range,strike,systems,worn} from './condition.js';
 import {characters,characterOf,parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program,lighter,rides,brakeParts,INCHES,BALANCE,BARS,coilovers,dearness,priceOf} from './tuning.js';
 import {gatis,pick} from './dialogue.js';
-import {plateOf,newPlate,firstPlate} from './number-plate.js';
+import {plateOf,newPlate,firstPlate,written} from './number-plate.js';
 import {paintOf,mixedId,neonOf,harlequins} from './paints.js';
 import {kitOf} from './kits.js';
 import {plans,worth} from './lots.js';
@@ -23,6 +23,8 @@ export const TOLD=2; // `story`: 0 the race in the Getz, 1 the load in the van, 
 export const START=250,DIESEL=fuelPrice,PETROL=petrolPrice,CREDIT=10,REPAIR=3; // euros; per litre; litres; per lost per cent
 export const RESALE={car:.5,part:.4,least:100,dear:2}; // of what the car and its parts cost new; euros; the parts of a strong car count at most this many times their plain price, so what was bought before they got dearer cannot be sold at a profit
 export const RESPRAY=300,DERUST=6,NEON=400,WHEELS=350; // euros for a new colour; for each per cent of rust; for the tubes under the car; for a set of wheels of another size
+// A plate with words of his own, and the hours when the council registers them.
+export const PLATE={price:5000,open:9,close:17};
 // Room for more cars than the garages by the paint shop have doors: a lift brings them up from below, see
 // garage-mode.js. Euros for the first such place, how much more each further one costs, and how many garages there can be.
 export const ROOM={first:1000,step:250,most:20};
@@ -401,6 +403,24 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
    return paint;
   },
   /** A new colour by its id, or null for the factory one. */
+  /** Does the council work at this hour? */
+  get registry(){return s.hour>=PLATE.open&&s.hour<PLATE.close},
+  /** What stands in the way of this plate on this car: 'none', 'have', 'taken' by another car of his, 'shut', 'money' or null. */
+  plateBar(kind,text){
+   const plate=plateOf(written(text));
+   if(!plate||!c.owns(kind))return 'none';
+   if(c.look(kind).plate===plate)return 'have';
+   if(s.fabia===plate||c.cars.concat(c.waiting).some(k=>k!==kind&&s.cars[k].numurs===plate))return 'taken';
+   return !c.registry?'shut':s.money<PLATE.price?'money':null;
+  },
+  /** Registers it: 'ok' or what stands in the way. */
+  register(kind,text){
+   const bar=c.plateBar(kind,text);if(bar)return bar;
+   const plate=written(text);taken.add(plate);
+   // A car he does not own yet may have drawn the same one.
+   for(const k in s.cars)if(k!==kind&&s.cars[k].numurs===plate)s.cars[k].numurs=newPlate(taken);
+   s.money-=PLATE.price;s.cars[kind].numurs=plate;c.store();return 'ok';
+  },
   respray(kind,id){
    const t=c.car(kind);if(!t||id!==null&&!paintOf(id))return 'none';
    if(t.krasa===id)return 'have';if(s.money<RESPRAY)return 'money';

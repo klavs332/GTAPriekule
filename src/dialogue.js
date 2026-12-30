@@ -160,6 +160,8 @@ export function suits(list,{fuel,cylinders,displacement}={}){
  return good.length?good:list;
 }
 export const shops={
+ dome:{hello:['Kārtīgs numurs ir puse no auto. Ko rakstīsim?','Rakstiet lieliem burtiem, brilles atstāju mājās.','Vārdu, iesauku, sievas dzimšanas dienu? Rindas nav, domājiet mierīgi.'],
+  sold:['Reģistrēts! Zīmogs vēl slapjš, neaiztieciet.','Gatavs. Tagad jūs pazīs visa Saules iela.','Pieskrūvēts. Veco numuru nodevām muzejam.']},
  placis:{hello:['Viens īpašnieks, vecmāmiņa, brauca tikai uz baznīcu. Un uz dragu.','Skaties, bet ar pirkstu nebaksti. Lakojums vēl nav nožuvis.','Nobraukums īsts. Es pats to uzrakstīju.'],
   sold:['Ķīlas zīme jau bagāžniekā, atpakaļ neņemu!','Ja kaut kas grab, uzgriez radio skaļāk.','Labs auto. Man pat mazliet žēl.'],trial:['Viena minūte par 50 eiro. Gumijas nededzini!','Atslēgas iedošu, bet savējo atstāj man ķīlā.'],closed:['Vārti ciet.','Šeit tev vēl nepārdod.']},
  turbo:{hello:['Dzirdi, kā svilpj? Tas nav vējš, tas ir pieprasījums.','Vecā turbīna? Tā der par puķupodu.'],
