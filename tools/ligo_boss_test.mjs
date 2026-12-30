@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {players,lap,tools as T} from './race_check.mjs';
 const {masterRoutes:roads,specs,bosses,rivals,race,blocked}=T,me=()=>({...T.car,speed:0,slip:0,turn:0,steer:0,kind:'s4',spec:specs.s4,phys:null}),mean=f=>(f(1)+f(2))/2;
-// The Audi as Anda leaves it, and a Golf with 4Motion. His own car would be far quicker than both if he dared.
-const cars=[['audi80',{hibrids:true,lielsprauslas:true,stage2:35}],['golf',{hibrids:true,lielsprauslas:true,stage2:37,pilnpiedzina:true}]];
+// The Audi as Anda leaves it, and a Bora with 4Motion. His own car would be far quicker than both if he dared.
+const cars=[['audi80',{hibrids:true,lielsprauslas:true,stage2:35}],['bora',{hibrids:true,lielsprauslas:true,stage2:37,pilnpiedzina:true}]];
 test('Four laps of each of the three tracks',()=>{
  for(const [id,metres] of [['ligo',3871],['ligo2',3610],['ligo3',3739]]){const r=roads[id];assert.equal(r.laps,4,id);assert.ok(Math.abs(r.length-metres)<30,id+' '+r.length+' m')}
  for(const id of ['ligo','ligo2']){const r=roads[id];for(const [x,z] of r.track)assert.ok(!blocked(x,z,1.6),id+' '+x+' '+z);const [a,b]=r.grid(2);assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>3)}

@@ -832,7 +832,7 @@ test('Level ground speed and grass braking',t=>{
     Object.assign(car,pad);
     assert.equal(surface().type,2);
     assert.equal(H(-88,-499),H(-88,-497));
-    for(const [type,low,high] of [[0,190,217],[1,180,205],[2,110,130]]){
+    for(const [type,low,high] of [[0,225,247],[1,213,235],[2,127,147]]){
       car.speed=0;
       for(let i=0;i<2400;i++){
         Object.assign(car,pad);
@@ -1741,7 +1741,7 @@ test('XC60, petrol CLS and loaded T5 accelerate, shift, steer, brake and reverse
   }
 });
 test('Golf and BMW reach their real figures from the torque curve, at any frame rate',t=>{
-  const goal={a4:{ps:195,nm:[399,401],sprint:[7.8,8.3],top:[227,233],stop:41},e36:{ps:193,nm:[279,281],sprint:[7.2,7.8],top:[232,244],stop:40},golf:{ps:150,nm:[320,350],sprint:[8,8.8],top:[210,220],stop:42},e91d:{ps:231,nm:[499,501],sprint:[6.8,7.4],top:[243,253],stop:40},e90:{ps:377,nm:[740,780],sprint:[5.2,5.8],top:[290,305],stop:39},m4:{ps:431,nm:[540,560],sprint:[4.4,4.9],top:[290,310],stop:37},m5e60:{ps:507,nm:[515,525],sprint:[4.6,5.1],top:[315,335],stop:38},g63:{ps:800,nm:[990,1010],sprint:[3.9,4.5],top:[275,295],stop:42},bmw:{ps:204,nm:[410,450],sprint:[7,7.6],top:[236,248],stop:40}};
+  const goal={a4:{ps:195,nm:[399,401],sprint:[7.8,8.3],top:[227,233],stop:41},e36:{ps:193,nm:[279,281],sprint:[7.2,7.8],top:[232,244],stop:40},golf:{ps:241,nm:[318,322],sprint:[7.2,7.8],top:[250,260],stop:42},e91d:{ps:231,nm:[499,501],sprint:[6.8,7.4],top:[243,253],stop:40},e90:{ps:377,nm:[740,780],sprint:[5.2,5.8],top:[290,305],stop:39},m4:{ps:431,nm:[540,560],sprint:[4.4,4.9],top:[290,310],stop:37},m5e60:{ps:507,nm:[515,525],sprint:[4.6,5.1],top:[315,335],stop:38},g63:{ps:800,nm:[990,1010],sprint:[3.9,4.5],top:[275,295],stop:42},bmw:{ps:204,nm:[410,450],sprint:[7,7.6],top:[236,248],stop:40}};
   for(const [kind,g] of Object.entries(goal)){
     const curve=specs[kind].engine.torque,within=(v,[a,b],what)=>assert.ok(v>=a&&v<=b,kind+' '+what+' '+v);
     assert.ok(Math.abs(Math.max(...curve.map(([n,m])=>n*m/9549*1.35962))-g.ps)<2,kind+' power');

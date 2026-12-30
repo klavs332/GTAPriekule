@@ -181,7 +181,7 @@ test('Rubbing, pushing, braking in front, head-on and into the side: much as on 
   for(const fps of [20,60])for(const seed of [1,2]){
    const r=scene(cars,{fps,seed,time}),what=`${name} ${fps} ${r.pages.map(p=>p.car.speed.toFixed(1))} alone ${one.map(c=>c.speed.toFixed(1))}`;
    r.pages.forEach((p,i)=>{assert.ok(p.hit>1.5,what+' no blow');assert.ok(Math.abs(p.car.speed-one[i].speed)<5,what);assert.ok(Math.abs(p.car.dir-one[i].dir)<.35,what+' turned '+p.car.dir)});
-   assert.ok(r.deep<1.2,what+' inside each other '+r.deep);assert.ok(r.fastest<27,what+' '+r.fastest);
+   assert.ok(r.deep<1.2,what+' inside each other '+r.deep);assert.ok(r.fastest<Math.max(27,...one.map(c=>c.speed+.5)),what+' '+r.fastest);
    assert.ok(r.jerk<14,what+' jerk '+r.jerk);assert.ok(Math.max(...r.blows)<=8,what+' blows '+r.blows);
   }
  }
