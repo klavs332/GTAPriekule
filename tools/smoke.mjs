@@ -441,7 +441,7 @@ function test(){
      offers()[1].click();arrives('golf3t');check(saved().money>0&&saved().money<590&&saved().boxes.map(b=>b.kind).join()==='golf3t,xc60,e91,bora'&&saved().sold.join()==='golf3'&&localStorage.getItem('priekule.car')==='golf3t','the first Golf 3 for the one with grey arches '+saved().money);
      let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'and drives off '+top);
      garages();check([...el('cars').children].find(b=>b.dataset.car==='golf').textContent.match(/Uzvari|Placis/),'the way to the next car');press('KeyK');
-     press('KeyO');const list=[...el('shopList').children];check(list.length===9&&!list[8].disabled&&list[8].textContent.includes('Ašās riepas')&&!list[7].disabled&&list[7].textContent.includes('Angārs')&&!list[6].disabled&&list[6].textContent.includes('Pulveris')&&!list[3].disabled&&list[4].disabled&&list[4].textContent.includes('Eduardu'),'the other lots are shut');press('KeyO');
+     press('KeyO');const list=[...el('shopList').children];check(list.length===10&&!list[9].disabled&&list[9].textContent.includes('Priekules dome')&&!list[8].disabled&&list[8].textContent.includes('Ašās riepas')&&!list[7].disabled&&list[7].textContent.includes('Angārs')&&!list[6].disabled&&list[6].textContent.includes('Pulveris')&&!list[3].disabled&&list[4].disabled&&list[4].textContent.includes('Eduardu'),'the other lots are shut');press('KeyO');
      finish('PASSED');return;
    }
    if(mode==='izputejs'){

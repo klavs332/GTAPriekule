@@ -640,6 +640,11 @@ blockquote{margin:0 0 16px;padding:2px 0 2px 14px;border-left:3px solid var(--go
 #shopTabs :is(.due,.changed)::after{content:"";position:absolute;right:7px;top:7px;width:8px;height:8px;border-radius:50%;background:#c9c9cd}#shopTabs .changed::after{background:var(--gold)}
 /* The tabs stay where they are, however long the list under them is. */
 @media(min-aspect-ratio:1/1){#overlay.stage>#shop:has(#shopTabs svg){align-self:start;margin-top:max(calc(env(safe-area-inset-top,0px) + 10px),min(9vh,70px));max-height:calc(100dvh - max(20px,min(9vh,70px)) - 10px)}}
+#offers .plateForm{display:grid;gap:12px}#offers .plateForm label{display:flex;align-items:stretch;height:74px;overflow:hidden;background:#ebeee9;border:3px solid #15212d;border-radius:7px}
+#offers .plateForm i{flex:0 0 48px;display:grid;place-items:end center;padding-bottom:7px;background:#11398b;color:#fff;font:700 18px Arial,sans-serif}
+#offers .plateForm input{flex:1;min-width:0;padding:0 8px;border:0;background:none;color:#15212d;text-align:center;text-transform:uppercase;font:700 clamp(30px,9vw,46px) Arial,sans-serif;letter-spacing:.02em}
+#offers .plateForm input::placeholder{color:#15212d;opacity:.28}#offers .plateForm label:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+#offers .plateForm button{display:block;text-align:center;min-height:48px}
 #offers .big{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))}#offers .big button{min-height:52px}
 /* The colour wheel of the paint shop, see colour-wheel.js. */
 #offers .mixer{display:grid;grid-template-columns:148px minmax(0,1fr);align-items:center;gap:16px;margin:4px 0 12px}
