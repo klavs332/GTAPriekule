@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.648',date:'30.12.2026.',title:'Katram spēlētāja auto sava numurzīme',changes:[
+  ['Katram auto sava numurzīme',
+   'Katrs tavs auto dabū nejaušu numuru, piemēram, PD-7403',
+   'Numurs paliek šim auto, un to redz arī citi spēlētāji',
+   'Ja auto pārdod un nopērk atpakaļ, tam būs cits numurs']
+ ]},
  {version:'0.647',date:'30.12.2026.',title:'Detaļu cenas atbilst ieguvumam, un mazāks svars palīdz visiem auto',changes:[
   ['Detaļu cenas atbilst ieguvumam, un mazāks svars palīdz visiem auto',
    'Detaļu cenas tagad atbilst tam, cik daudz detaļa dod trasē. Svara detaļas, bremzes, turbīna un sprauslas ir lētākas, bet sporta riepas, sporta atsperes un sporta piekare dārgākas',
