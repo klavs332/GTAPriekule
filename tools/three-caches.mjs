@@ -47,6 +47,26 @@ function setValueV3f( gl, v ) {
 }
 
 $1`],
+ // A town block often repeats one material hundreds of times. In a single compile()
+ // the lights, fog and camera are fixed. Remember only consecutive uses of the same
+ // plain variant per material. A different shape may change its current program.
+ [/(\/\/ Only initialize materials in the new scene, not the targetScene\.\s*const materials = new Set\(\);)/,`$1
+   const plain = new Set();
+   function prepareOnce( material, object ) {
+    const { attributes, morphAttributes } = object.geometry;
+    if ( object.isMesh && ! object.isInstancedMesh && ! object.isBatchedMesh && ! object.isSkinnedMesh &&
+         ! attributes.tangent && attributes.color?.itemSize !== 4 &&
+         ! morphAttributes.position && ! morphAttributes.normal && ! morphAttributes.color &&
+         ! ( material.transparent && material.side === DoubleSide && ! material.forceSinglePass ) ) {
+     if ( plain.has( material ) ) return;
+     plain.add( material );
+    } else {
+     plain.delete( material );
+    }
+    prepareMaterial( material, targetScene, object );
+   }`],
+ [/prepareMaterial\( material2, targetScene, object \);/,'prepareOnce( material2, object );'],
+ [/prepareMaterial\( material, targetScene, object \);\s*materials.add\( material \);/,'prepareOnce( material, object );\n\t\t\t\t\t\tmaterials.add( material );'],
  // Built-in materials keep their uniform wrappers until the program changes. Pair them once
  // with the setters, still reading needsUpdate and value on every draw. ShaderMaterial can
  // replace a wrapper at any time and keeps the original lookup by name.
