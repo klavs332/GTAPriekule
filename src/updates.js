@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.632',date:'30.12.2026.',title:'Dambja ielas stāvvieta: brīvs stūris pie krustojuma',changes:[
+  ['Brīvāks stūris Dambja ielā',
+   'Stāvvietā pie Aizputes ielas krustojuma vairs nav baltā auto',
+   'Melnais auto stāv dziļāk stāvvietā, tālāk no krustojuma']
+ ]},
  {version:'0.631',date:'30.12.2026.',title:'Detaļu cenas aug līdzi auto jaudai',changes:[
   ['Detaļu cenas pēc auto jaudas',
    'Jo jaudīgāks auto no rūpnīcas, jo dārgākas tam detaļas, riepas un čips',
