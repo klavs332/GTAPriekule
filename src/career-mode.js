@@ -1,6 +1,7 @@
+import {bossShot} from './boss-shots.js';
 import {available,loadCar} from './car-assets.js';
 import {car,surface,spawn,lotFences} from './town.js';
-import {career,PLATE,TRIP,TRIAL,DAY,RESPRAY,NEON,WHEELS,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,townOf,shownTo,kingOf,keeper,rounds,bossOf,CARDS,DRAWN,DOUBLE,typeName,byPoints,isDrag,racesOf,common,seasonal} from './career.js';
+import {career,PLATE,TRIP,TRIAL,DAY,RESPRAY,NEON,WHEELS,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,townOf,shownTo,kingOf,keeper,rounds,bossOf,CARDS,DOUBLE,typeName,byPoints,isDrag,racesOf,common,seasonal} from './career.js';
 import {parts,tyres,remap,stage2,tanks,gain,turboGain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,nimble,ride,braking,balance,BALANCE,BARS,bars,tuned,stock,INCHES,coilovers,dearness} from './tuning.js';
 import {carBars} from './car-bars.js';
 import {BAR,HEAT,health,lamps,remapRange,stage2Range,strength,systems} from './condition.js';
@@ -327,6 +328,7 @@ export function careerMode(host){
  function launch(e){
   const worn=shoeing();boxes.cancel();starting=true;host.leave();starting=false;stop();if(worn)shoe(worn);lend(!!e.winter&&!!masterRoutes[e.id]);
   event=e;finished=0;dropped=null;
+  if(bossOf(e))bossShot(bossOf(e).id).catch(()=>{}); // it is there when he wins
   const r=route(e),snow=winter,level=e.story?undefined:host.level(); // the story goes its own way
   against=level;
   race=e.type==='drifts'?contest({id:e.id,snow,player:car,level,turn:s.wins[e.id]||0}):r.free?leader({id:e.id,snow,player:car,level,entries:starters(e)}):newRace({id:e.id,again:s.wins[e.id]>0,route:r,snow,player:car,level,entries:starters(e)});
@@ -437,7 +439,7 @@ export function careerMode(host){
   if(c.part){const icon=partIcon(tyres[c.part]?'riepas':c.part);return c.coupon?{kind:'Detaļas kupons',icon,title:FITTED[c.part],text:'Tev jau ir. Citam auto uzliks par velti'}:{kind,icon,title:FITTED[c.part],text:'Jau ielikts: '+nameOf(c.kind)}}
   if(c.coupon)return {kind,icon,title:'Čips par velti',text:'Un Gatis noteikti neatsaka'};
   if(c.double)return {kind,icon,title:'×2',text:c.double+' nākamās uzvaras ārpus bosiem'};
-  if(c.money)return {kind:c.id==='auto'?'Lielā nauda':kind,icon,title:euro(c.money),text:'Jau tavā makā'};
+  if(c.money)return {kind:c.id==='auto'?'Lielā nauda':kind,icon:KINDS.nauda[1],title:euro(c.money),text:'Jau tavā makā'};
   return {kind:c.id==='auto'&&!e.keys?'Lielā nauda':kind,icon,title:'Izvilkta',text:'Balvu jau saņēmi'};
  };
  /**
@@ -456,9 +458,9 @@ export function careerMode(host){
   if(e.wins&&!full)host.choose(e.wins);host.place({x:car.x,z:car.z,dir:car.dir});
   // A part goes on the car he came in, also when the keys were drawn first. `won`: the car that still has to be built.
   scene={e,lot,mine:car.kind,car:e.wins||null,won:null};
-  $('winRank').textContent=rank(e)===1?kingOf(e):(e.town||'Melnais saraksts')+' · '+rank(e)+'. vieta ir tava';
-  $('winName').textContent=e.wins?nameOf(e.wins):'Pārspēji '+e.whom;
-  $('winSay').textContent=e.wins?full?'Auto ir tavs, bet angārs pilns. Nopērc vietu vai izvēlies, kuru auto pārdot.':'Atslēgas tavas.':'Izvelc '+DRAWN+' kārtis no '+CARDS.length+'.'+(lot?' '+placeOf(lot).name+' ir vaļā, tur var pirkt auto.':'');
+  $('winRank').textContent=rank(e)===1?kingOf(e):(e.town?e.town+' · ':'')+rank(e)+'. vieta ir tava';
+  $('winName').textContent=e.wins?nameOf(e.wins):e.car;
+  $('winSay').textContent=e.wins?full?'Auto ir tavs, bet angārs pilns. Nopērc vietu vai izvēlies, kuru auto pārdot.':'Atslēgas tavas.':'Izvēlies divas kārtis.'+(lot?' '+placeOf(lot).name+' ir vaļā, tur var pirkt auto.':'');
   $('winCards').hidden=!!e.wins;$('winGo').hidden=!e.wins;
   $('winCards').replaceChildren(...(e.wins?[]:CARDS.map((_,i)=>{
    const b=document.createElement('button');b.style.setProperty('--k',i-(CARDS.length-1)/2);b.setAttribute('aria-label',(i+1)+'. aizklātā kārts');
@@ -466,6 +468,9 @@ export function careerMode(host){
   })));
   if(!e.wins)for(const c of life.hand)turnUp(c.i,c,'mine');
   $('hud').classList.add('scene');$('win').hidden=false;world.show(true);
+  // His car on a neutral ground comes over the city, and goes away again as slowly when the player drives on.
+  const pic=$('winCar'),now=scene;pic.classList.remove('on');$('winShot').classList.add('on');
+  bossShot(e.id).then(async url=>{if(!url||scene!==now)return;pic.src=url;await pic.decode();if(scene===now)pic.classList.add('on')}).catch(()=>{}); // without it the ground is dark
  }
  /** Shows the face of a card. */
  function turnUp(i,c,how){
@@ -488,7 +493,7 @@ export function careerMode(host){
   const now=scene;setTimeout(()=>{if(scene===now)r.rest.forEach((c,k)=>c&&turnUp(k,c,'lost'))},900);
  }
  $('winGo').onclick=()=>{
-  const {lot,e,car:kind,won}=scene||{},full=kind&&life.waiting.includes(kind);life.accept();scene=null;if(lot)lead(placeOf(lot));$('win').hidden=true;$('hud').classList.remove('scene');world.show(false);
+  const {lot,e,car:kind,won}=scene||{},full=kind&&life.waiting.includes(kind);life.accept();scene=null;if(lot)lead(placeOf(lot));$('win').hidden=true;$('winShot').classList.remove('on');$('hud').classList.remove('scene');world.show(false);
   if(won)notify(nameOf(won)+' stāv tavā garāžā',4200);
   const rest=()=>{if(full)boxes.open({swap:kind})};if(!(e?.id==='gatis'&&host.act(['par-gati'],rest)))rest();
  };
@@ -966,7 +971,7 @@ export function careerMode(host){
    offer('kompresors',{title:car.kind==='cls500'?'Rūpnīcas kompresors':'Kompresors',text:percent(parts.kompresors.gain)+' jaudas. Velk uzreiz un gaudo līdzi apgriezieniem un gāzei',have:'Uzlikts. Gaudo līdzi apgriezieniem un gāzei'});
    offer('sprauslas',{title:'Uzlabotas sprauslas',text:power('sprauslas'),have:t.lielsprauslas?'Noņemtas, vietā stāv lielās':'Jau uzstādītas šim auto'});
    offer('lielsprauslas',{title:'Lielās High-Flow sprauslas',text:big('lielsprauslas','sprauslas'),have:'Uzliktas. Lej vairāk, nekā prasīts'});
-   offer('sadale',{title:'Sporta sadalene',text:'Nevienmērīga V8 tukšgaita un 8000 apgr./min ierobežotājs',have:'Uzlikta · 8000 apgr./min'});
+   const C=specs[car.kind].sadale;if(C)offer('sadale',C.gain?{title:'Lielāka sadalene',text:percent(C.gain)+' jaudas un ierobežotājs '+C.cut+' apgr./min. Tukšgaitā motors “čopo”. Viena no divām detaļām Stage 2',have:'Uzlikta · '+C.cut+' apgr./min'}:{title:'Sporta sadalene',text:'Nevienmērīga V8 tukšgaita un '+C.cut+' apgr./min ierobežotājs',have:'Uzlikta · '+C.cut+' apgr./min'});
    offer('konuss',{title:'Konusa gaisa filtrs',text:'+'+parts.konuss.ps+' ZS. '+(specs[car.kind].sound.konuss?'Kastes vairs nav: gāzē dzirdi, kā motors rauj gaisu':'Dīzelim skaņa nemainās'),have:'Uzlikts, +'+parts.konuss.ps+' ZS'});
    if(own())repair();
    const {ps}=parts.izputejs,price=life.cost(car.kind,parts.izputejs);
@@ -994,7 +999,7 @@ export function careerMode(host){
     const r=life.remap(car.kind);if(r.result!=='ok'){sound.refuse();return counter(r.say||'Bez naudas nečipoju.')}
     fit();sound.laptop();counter(r.say+(r.before>r.n?' '+gatis.worse:''));notify('Programma: +'+r.n+' %'+(r.before?' (bija +'+r.before+' %)':''),4200);
    }});
-   const big=stage2Range(t.stavoklis),need=missing(car.kind,t),names={hibrids:'lielā hibrīdturbīna',kompresors:'kompresors',lielsprauslas:'lielās High-Flow sprauslas'};
+   const big=stage2Range(t.stavoklis),need=missing(car.kind,t),names={sadale:'lielākā sadalene',hibrids:'lielā hibrīdturbīna',kompresors:'kompresors',lielsprauslas:'lielās High-Flow sprauslas'};
    const kit=car.kind==='civic'&&need.length>0,price=kit?life.stage2Price(car.kind):life.cost(car.kind,stage2);
    const packageText='Cenā iekļauta programma un '+need.map(p=>names[p]).join(' un ')+'.'+(s.money<price?' Pietrūkst '+euro(price-s.money)+'.':'');
    choice(box,{icon:partIcon('ecu'),title:kit?'Stage 2 ar detaļām':'Stage 2',text:kit&&big?packageText:need.length&&!kit?'Vispirms vajag: '+need.map(p=>names[p]).join(' un '):!big?'Motors par slimu Stage 2. Vispirms salabo pie Svilpes. ':'Cik sanāks, tik sanāks: '+span(big)+(big.low<stage2.whole[0]?' (veselam motoram +'+stage2.whole.join(' līdz +')+' %)':'')+' no rūpnīcas jaudas. '+(program(t)?'Vecā programma pazūd':'Tikai šim auto'),side:euro(price),disabled:(!kit&&!!need.length)||!big||s.money<price,act(){
@@ -1098,7 +1103,7 @@ export function careerMode(host){
   if(back!==true&&host.paused()!=='intro'||!chosen){chosen=life.next()||ladder.at(-1);screen='list'}
   $('careerCar').textContent=[euro(s.money),player(),specs[car.kind]&&Math.round(peak(own()?life.spec(car.kind):specs[car.kind]).ps)+' ZS'].filter(Boolean).join(' · ');
   const t=own();
-  $('careerParts').textContent=player()+(t?': '+percent(gain(t,specs[car.kind]))+' jaudas ('+[['turbo','turbīna','hibrids','hibrīdturbīna'],['sprauslas','sprauslas','lielsprauslas','lielās sprauslas'],['kompresors','kompresors']].filter(([id,,big])=>fits(car.kind,id)||big&&fits(car.kind,big)).map(([id,name,big,more])=>(t[big]?more+' ✓':name+' '+(t[id]?'✓':'–'))+', ').join('')+(t.stage2?'Stage 2 +'+t.stage2+' %':'čips '+(t.ecu?'+'+t.ecu+' %':'–'))+')':'')+(piped(own())?' · taisnais izpūtējs':'')+(t?.konuss?' · konusa filtrs':'')+(t?.pilnpiedzina?' · 4Motion'+(t.blokets?' 50/50':''):'')+(shed(t)?' · −'+shed(t)+' kg':'')+(t?.amortizatori?' · sporta piekare':t?.atsperes?' · sporta atsperes':'')+(t?.stabilizatori?' · stabilizatori':'')+(t?.kluci?' · sporta bremžu kluči':'')+(t?.bremzuDiski?' · lielie bremžu diski':'')+(t?.riepas?' · '+rubber[t.riepas].toLowerCase():'')+(t?.radzes?' · radžotās ziemas riepas':'');
+  $('careerParts').textContent=player()+(t?': '+percent(gain(t,specs[car.kind]))+' jaudas ('+[['turbo','turbīna','hibrids','hibrīdturbīna'],['sprauslas','sprauslas','lielsprauslas','lielās sprauslas'],['kompresors','kompresors'],['sadale','sadalene']].filter(([id,,big])=>fits(car.kind,id)||big&&fits(car.kind,big)).map(([id,name,big,more])=>(t[big]?more+' ✓':name+' '+(t[id]?'✓':'–'))+', ').join('')+(t.stage2?'Stage 2 +'+t.stage2+' %':'čips '+(t.ecu?'+'+t.ecu+' %':'–'))+')':'')+(piped(own())?' · taisnais izpūtējs':'')+(t?.konuss?' · konusa filtrs':'')+(t?.pilnpiedzina?' · 4Motion'+(t.blokets?' 50/50':''):'')+(shed(t)?' · −'+shed(t)+' kg':'')+(t?.amortizatori?' · sporta piekare':t?.atsperes?' · sporta atsperes':'')+(t?.stabilizatori?' · stabilizatori':'')+(t?.kluci?' · sporta bremžu kluči':'')+(t?.bremzuDiski?' · lielie bremžu diski':'')+(t?.riepas?' · '+rubber[t.riepas].toLowerCase():'')+(t?.radzes?' · radžotās ziemas riepas':'');
   $('quitRace').hidden=!race;$('blacklist').replaceChildren();rows.clear();$('shopList').replaceChildren();
   let town='Priekule';
   for(const e of shownTo(s.beaten)){
@@ -1241,7 +1246,7 @@ export function careerMode(host){
     if(t.hibrids||t.turbo)add('turbo',t.hibrids?'Hibrīdturbīna':'Turbīna');
     if(t.kompresors)add('kompresors','Kompresors');
     if(t.lielsprauslas||t.sprauslas)add('sprauslas',t.lielsprauslas?'Lielās sprauslas':'Sprauslas');
-    if(t.sadale)add('sadale','Sporta sadalene · 8000 apgr./min');
+    if(t.sadale)add('sadale','Sporta sadalene · '+specs[car.kind].sadale.cut+' apgr./min');
     if(t.konuss)add('konuss','Konusa filtrs');
     if(piped(t))add('izputejs','Taisnais izpūtējs');
     group('drive','Piedziņa un piekare');

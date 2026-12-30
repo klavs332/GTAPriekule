@@ -141,8 +141,9 @@
  <div id="lights" hidden role="status"><i></i><i></i><i></i><b id="lightsText"></b></div>
  <div id="shifts" hidden><b id="shiftText"></b><button id="shiftUp">Pārslēdz<kbd class="onkey" data-bind="up">Q</kbd><kbd class="onpad" data-button="up">RB</kbd></button></div>
  <div id="police" hidden><svg><use id="policeIcon" href="#police-suspect"/></svg><div><div class="city">Policija<em id="policeLevel"></em></div><b><span id="policeText"></span><span id="policeMore"></span></b></div><i><u id="policeBar"></u></i><div id="dispatch" hidden><strong>Rācija</strong><span id="transmission"></span></div></div>
+ <div id="winShot"><img id="winCar" alt=""></div>
  <div id="win" hidden>
-  <div class="winHead"><svg><use href="#key-icon"/></svg><div><div class="city" id="winRank"></div><h1 id="winName"></h1><p id="winSay"></p></div></div>
+  <div class="winHead"><div><div class="city" id="winRank"></div><h1 id="winName"></h1><p id="winSay"></p></div></div>
   <div id="winCards"></div>
   <div class="winFoot"><button id="winGo" class="gold" hidden>Braukt</button></div>
  </div>
@@ -207,7 +208,7 @@
   <div id="speed">0</div>
   <div class="line">KM/H</div>
   <div id="lamps" role="status"><div><svg data-lamp="motors"><use href="#lamp-motors"/></svg><svg data-lamp="temp"><use href="#lamp-temp"/></svg><svg data-lamp="ella"><use href="#lamp-ella"/></svg><svg data-lamp="degviela"><use href="#degviela-icon"/></svg></div><div><svg data-lamp="riepas"><use href="#lamp-riepas"/></svg><svg data-lamp="bremzes"><use href="#lamp-bremzes"/></svg><svg data-lamp="piekare"><use href="#lamp-piekare"/></svg><svg id="abs"><use href="#lamp-abs"/></svg></div></div>
-  <div class="trip"><div title="Šī auto kopējais nobraukums">Kopā <span id="odometer">0,0 km</span></div><span id="distance" data-tip="trip" title="Atiestatīt skaitītāju (J)">0,0 km</span><span id="fuelText" title="Degviela"></span></div>
+  <div class="trip"><span id="distance" title="Šī auto nobraukums">0,0 km</span><span id="fuelText" title="Degviela"></span></div>
  </div>
  <div id="touch"><div id="rim"><svg viewBox="-100 -100 200 200" aria-hidden="true"><circle r="84" fill="none" stroke="#15161b" stroke-width="28"/><circle r="84" fill="none" stroke="#404145" stroke-width="20"/><path d="M-76-34A84 84 0 0 1-59-59M76-34A84 84 0 0 0 59-59" stroke="#5d5e62" stroke-width="20" fill="none"/><path d="M-74-7H-26V13H-73ZM74-7H26V13H73ZM-11 24H11V74H-11Z" fill="#404145"/><circle r="30" fill="#2e2f33" stroke="#5d5e62" stroke-width="2"/><path d="M-6-95H6V-73H-6Z" fill="#ff5f1f"/></svg></div><button id="steerLevel">Vidus</button><button data-key="left">‹</button><button data-key="right">›</button><span></span><button data-key="hand" class="hand" aria-label="Rokasbremze">P</button><button data-key="brake">↓</button><button data-key="gas">↑</button><button id="shiftLeft">Pārslēdz</button></div>
 </main>
@@ -345,7 +346,7 @@
       <button id="single" class="switch" aria-pressed="false"><span>Braukt vienam<small>Citus spēlētājus pilsētā neredz</small></span><b id="singleState"></b></button>
       <button id="subtitles" class="switch" aria-pressed="true"><span>Subtitri ainās<small>Teksts zem tā, ko runā</small></span><b id="subtitlesState"></b></button>
       <button id="rebuild"><span>Atjaunot ceļmalas objektus<small>Nogāztie koki un stabi atkal stāv</small></span><kbd data-bind="rebuild">B</kbd></button>
-      <button id="zeroTrip"><span>Atiestatīt brauciena skaitītāju<small>Metri zem spidometra sākas no nulles</small></span><kbd data-bind="trip">J</kbd></button>
+      <button id="zeroTrip"><span>Atiestatīt brauciena skaitītāju<small>Brauciens salona ekrānā sākas no nulles, auto nobraukums paliek</small></span><kbd data-bind="trip">J</kbd></button>
       <button id="settingsHowto"><span>Ceļvedis: kā dabūt auto<small>Kas jāizdara, lai atvērtos nākamais</small></span></button>
      </div>
      <details id="installHelp" hidden>

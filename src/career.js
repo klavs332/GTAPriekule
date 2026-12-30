@@ -318,8 +318,8 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   // `numurs`: the number plate. The borrowed van keeps that of its firm.
   const buferiir=Array.isArray(o.buferiir)?[...new Set(o.buferiir)].filter(k=>kitOf(id,k)):[];
   const air=o.gaiss===true,body={numurs:id===BUS?null:plateFor(id,o.numurs),buferi:buferiir.includes(o.buferi)?o.buferi:null,buferiir,dizains:styleOf(o.dizains)?.id||null,diskukrasa:finishOf(o.diskukrasa)?.id||null,iznesums:validOffset(o.iznesums)?o.iznesums:0,aizmugure:validOffset(o.aizmugure)?o.aizmugure:validOffset(o.iznesums)?o.iznesums:0,diski:Number.isInteger(o.diski)&&Math.abs(o.diski)<=INCHES?o.diski:0,gaiss:air,augstums:air&&Number.isInteger(o.augstums)&&Math.abs(o.augstums)<=LEVELS?o.augstums:0,krasa:paintOf(o.krasa)?o.krasa:null,rusa:bezrusas?0:rusa,bezrusas,neons:o.neons===true,neonkrasa:o.neons===true&&neonOf(o.neonkrasa)?o.neonkrasa:null};
-  const t={turbo:o.turbo===true,sprauslas:o.sprauslas===true,ecu:Math.round(number(o.ecu,0,remap.high,0)),
-   sadale:id==='c5'&&o.sadale===true,izputejs:o.izputejs===true,konuss:o.konuss===true,kompresors:fits(id,'kompresors')&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:fits(id,'pilnpiedzina')&&o.pilnpiedzina===true,blokets:fits(id,'blokets')&&o.pilnpiedzina===true&&o.blokets===true,
+  const t={turbo:fits(id,'turbo')&&o.turbo===true,sprauslas:fits(id,'sprauslas')&&o.sprauslas===true,ecu:Math.round(number(o.ecu,0,remap.high,0)),
+   sadale:fits(id,'sadale')&&o.sadale===true,izputejs:o.izputejs===true,konuss:o.konuss===true,kompresors:fits(id,'kompresors')&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:fits(id,'pilnpiedzina')&&o.pilnpiedzina===true,blokets:fits(id,'blokets')&&o.pilnpiedzina===true&&o.blokets===true,
    fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),stavoklis:restored(o.stavoklis),run:sheet(o.run),hibrids:fits(id,'hibrids')&&o.hibrids===true,lielsprauslas:o.lielsprauslas===true,stage2:0,
    raksturs:characters(specs[id]).includes(o.raksturs)?o.raksturs:null};
   for(const p of [...lighter,...rides,...brakeParts])t[p]=fits(id,p)&&o[p]===true;

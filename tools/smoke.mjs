@@ -389,7 +389,7 @@ function test(){
    if(mode==='boss'){
      // Everything the first boss asks for is done. The race itself is cut short below.
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},text=id=>el(id).textContent,saved=()=>JSON.parse(localStorage.getItem('priekule.karjera'));
-     run(2);check(!el('win').hidden&&text('winRank').includes('10. vieta')&&text('winName').includes('Mārtiņu')&&text('winSay').includes('2 kārtis no 5')&&text('winSay').includes('Pie Kvantas'),'the car lot is open');
+     run(2);check(!el('win').hidden&&text('winRank').includes('10. vieta')&&text('winName')==='Renault Twingo'&&text('winSay').includes('divas kārtis')&&el('winShot').classList.contains('on')&&text('winSay').includes('Pie Kvantas'),'the car lot is open');
      press('KeyK');key('KeyW');run(60);release('KeyW');check(el('garage').hidden&&el('stalls').hidden&&text('speed')==='0','nothing else goes on');
      check(el('winGo').hidden&&el('winCards').children.length===5&&!document.querySelector('#winCards .open'),'five closed cards');
      // The prize can also be taken with a gamepad.
@@ -736,7 +736,7 @@ function test(){
    check(Number(el('speed').textContent)>0,'drive after sign impact');
    press('KeyB');check(el('toast').textContent.startsWith('Atjaunoti ceļmalas objekti'),'real collision and reset');
    press('KeyB');check(el('toast').textContent.startsWith('Visi ceļmalas objekti'),'no ghost collision');
-   press('KeyJ');check(el('distance').textContent==='0,0 km','trip reset after collision');
+   press('KeyJ');check(el('toast').textContent==='Brauciena skaitītājs atiestatīts','trip reset after collision');
    const ids=['golf3','zigulis','twingo','golf3t','bora','b6','civic','passat','golf','xc60','e91','e36','a4','bmw','tt','e91d','audi80','e46t','s4','e39','gsx','gc8','e90','superb','m5e60','m4','c5','g63','cls500'];
    garages();check(!el('garage').hidden&&el('cars').children.length===ids.length,'garage');
    check(el('cars').children[ids.indexOf('golf3t')].getAttribute('aria-pressed')==='true','saved car is used');
@@ -839,7 +839,7 @@ function test(){
    press('Escape');el('goSettings').click();el('keyReset').click();check(chip()==='M'&&slot('gas',1).textContent==='↑'&&el('keyReset').hidden,'the usual keys again');
    el('backToMenu').click();check(!el('menu').hidden,'back from settings');
    el('goSettings').click();el('rebuild').click();check(el('overlay').hidden,'resume');
-   press('KeyJ');check(el('distance').textContent==='0,0 km','zero trip');
+   press('KeyJ');check(el('toast').textContent==='Brauciena skaitītājs atiestatīts','zero trip');
    press('KeyR');captured(700);check(Number(el('speed').textContent)===0,'reset');
    press('KeyC');el('start').click();captured(800);check(!el('race').hidden&&el('street').textContent.includes('Līgo'),'race');
    check(el('raceTimer').textContent==='0:00,0'&&el('raceLap').textContent==='1/12'&&el('toast').textContent.includes('Pamataplis'),'stationary grid');

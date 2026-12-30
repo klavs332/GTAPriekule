@@ -1,5 +1,4 @@
 import {m4} from './spec-m4.js';
-import {kitBoost,kitSound} from './sound-turbina.js';
 
 // BMW M5 E60 from the factory: the S85, a five-litre V10 without a turbo that sings up to 8250 rpm, 507 PS and
 // 520 Nm, the seven-speed SMG III and rear-wheel drive. Weight, size, ratios and drag follow BMW's data sheet;
@@ -25,8 +24,9 @@ export const m5e60={
  suspension:{roll:.0052,pitch:.0035,hz:1.9,damp:.46,delay:.066,frontRoll:.57},
  // Cd 0.31 on 2.26 square metres.
  aero:{area:.70,roll:.0118,soil:.056},
- // The turbo of the workshop, for an engine that never had one.
- turbina:kitBoost(8250),
+ // The bigger camshafts of the workshop, which this engine gets in place of a turbo: weaker below 4500 rpm, stronger above
+ // 5000, and the limiter goes up with them. `gain` is what the strongest point of `torque` adds over the factory's.
+ sadale:{cut:8750,idle:900,gain:.06,torque:[[600,205],[1000,282],[1300,316],[1500,340],[2000,374],[2500,398],[3000,421],[3500,442],[4000,464],[5000,502],[6100,530],[7000,512],[7750,484],[8250,458],[8750,425],[9000,240],[9200,100]]},
  // Fitted to a recording from behind the exhaust of a real M5, order by order from 1200 to 7500 rpm. The V10 shares crank
  // pins between banks 90 degrees apart, so the cylinders fire 90 and 54 degrees of the crank by turns instead of every
  // 72. Every other beat is late and weaker: up to 4000 rpm half the firing rate (order 2.5) is as loud as the note itself
@@ -43,7 +43,8 @@ export const m5e60={
   formants:[[157,2.22,2.13],[247,3.53,.228],[656,3.88,1.31],[1530,1.25,.918],[3830,1.88,.325]],
   // No turbo and no blow-off valve.
   turbo:{...m4.sound.turbo,level:0,air:0,tone:0,rush:0},valve:undefined,
-  turbina:kitSound({turbo:.25,valve:.55,hz:[900,4200],vent:[1700,4300]}),
+  // Bigger camshafts: at idle some cylinders burn well and others hardly at all. The chop itself comes from the revs, see dynamics.js.
+  sadale:{idleFuel:.05,rasp:.75,uneven:{force:[1.1,.38,.8,.3,1,.34,1.12,.3,.72,.42],cycle:.2}},
   straight:{
    level:1.62,exhaust:1.16,even:.03,idleFuel:.24,dark:10000,body:.08,drive:[1.5,1.5],rasp:.6,release:.45,
    pulse:{fall:[16,8],rise:[5,4.4],pump:.23},

@@ -574,7 +574,7 @@ test('E.Z came into the blacklist later: whoever was past his place keeps it, an
  const got=beat(c,'ligo');assert.ok(got.beat&&!got.car&&!got.lot&&c.next().id==='gatis'&&drawAll(c).length===2);
 });
 test('Parts go only where they fit, and petrol is not diesel',()=>{
- const c=rich();for(const id of Object.keys(tanks))for(const part of ['turbo','sprauslas'])assert.equal(c.buy(id,part),eights.includes(id)?'none':'ok',id+part);
+ const c=rich();for(const id of Object.keys(tanks))for(const part of ['turbo','sprauslas'])assert.equal(c.buy(id,part),eights.includes(id)||id==='m5e60'?'none':'ok',id+part);
  assert.ok(c.price('cls500')>c.price('golf3'));
  assert.equal(soot({rpm:3000,boost:0,load:1,throttle:1},specs.cls500,{ecu:15}),0);
 });
@@ -613,7 +613,7 @@ test('Each car is offered only what goes on it',()=>{
  const every=['balanss','kluci','bremzuDiski','amortizatori','atsperes','karbons','kausi','salons','stabilizatori','stikli'];for(const id of Object.keys(tanks))assert.ok(every.every(p=>fits(id,p)),id);
  const offers=kind=>Object.keys(parts).filter(p=>fits(kind,p)&&!every.includes(p)).sort().join();
  for(const id of eights)assert.equal(offers(id),'izputejs,kompresors,konuss,lielsprauslas');for(const id of ['golf','bora'])assert.equal(offers(id),'blokets,hibrids,izputejs,konuss,lielsprauslas,pilnpiedzina,sprauslas,turbo');
- for(const id of ['bmw','t5','xc60','e91','e91d','e46t','s4','audi80','passat','b6','a4','tt','superb','e36','e90','m4','m5e60','g63','civic'])assert.equal(offers(id),'hibrids,izputejs,konuss,lielsprauslas,sprauslas,turbo');
+ for(const id of ['bmw','t5','xc60','e91','e91d','e46t','s4','audi80','passat','b6','a4','tt','superb','e36','e90','m4','g63','civic'])assert.equal(offers(id),'hibrids,izputejs,konuss,lielsprauslas,sprauslas,turbo');
  assert.equal(offers('nav'),'');
 });
 test('The open air filter gives every car five horsepower and is kept',()=>{
@@ -728,6 +728,14 @@ test('Sports cars at the north lot and a cam for the Corvette alone',()=>{
   assert.equal(tuned(spec,{...stock(),sadale:true}).engine.limiter.cut,id==='c5'?8000:spec.engine.limiter.cut);
  }
  assert.equal(specs.c5.engine.limiter.cut,7100);
+});
+test('The M5 takes bigger camshafts and no turbo: less power than a turbo would give, and higher revs',()=>{
+ const spec=specs.m5e60,base=peak(spec),cam=tuned(spec,{...stock(),sadale:true}),up=peak(cam).ps/base.ps-1,c=rich();
+ for(const id of ['turbo','hibrids','sprauslas','kompresors'])assert.equal(c.buy('m5e60',id),'none',id);
+ assert.ok(up>.04&&up<parts.turbo.gain,'power '+up);assert.ok(Math.abs(up-spec.sadale.gain)<.005,'the shop says what the dyno shows');
+ assert.ok(cam.engine.limiter.cut===8750&&spec.engine.limiter.cut===8250&&cam.engine.cam&&!spec.engine.cam&&spec.engine.idle===750);
+ assert.deepEqual(missing('m5e60',stock()),['sadale','lielsprauslas']);assert.equal(c.buy('m5e60','sadale'),'ok');assert.equal(c.buy('m5e60','lielsprauslas'),'ok');assert.equal(c.stage2('m5e60').result,'ok');
+ const old=career({saved:'{"cars":{"m5e60":{"turbo":true,"hibrids":true,"sprauslas":true,"sadale":true}}}'}).car('m5e60');assert.ok(!old.turbo&&!old.hibrids&&!old.sprauslas&&old.sadale);
 });
 test('Superb: 400 PS of petrol on four wheels',t=>{
  const plain=specs.superb,p=peak(plain),c=rich(),dry=sprint(plain);t.diagnostic('0-100 '+dry.toFixed(2)+' s');
@@ -898,7 +906,7 @@ test('Every upgrade is felt in power, torque and acceleration',()=>{
  }
  assert.equal(tuned(bmw,stock()),tuned(bmw,stock()),'the same tune is one object');
 });
-const big=kind=>eights.includes(kind)?'kompresors':'hibrids';
+const big=kind=>eights.includes(kind)?'kompresors':kind==='m5e60'?'sadale':'hibrids';
 test('The bigger parts take the place of the smaller ones, wake later and stay with their car',t=>{
  let text=null;const c=rich({save:s=>text=s});
  assert.equal(c.buy('golf','turbo'),'ok');assert.equal(c.buy('golf','hibrids'),'ok');assert.equal(gain(c.car('golf')),parts.hibrids.gain,'they do not add up');
@@ -906,7 +914,7 @@ test('The bigger parts take the place of the smaller ones, wake later and stay w
  assert.equal(c.buy('cls500','hibrids'),'none');
  const back=career({saved:text});for(const id of Object.keys(tanks))assert.ok(back.car(id).hibrids===(id==='golf')&&back.car(id).lielsprauslas===(id==='golf'),id);
  assert.ok(!career({saved:'{"cars":{"cls500":{"hibrids":true},"bmw":{"hibrids":1,"lielsprauslas":"x"}}}'}).car('cls500').hibrids&&missing('bmw',career({saved:'{"cars":{"bmw":{"hibrids":1,"lielsprauslas":"x"}}}'}).car('bmw')).length===2);
- for(const id in specs)if(id in tanks&&!eights.includes(id)){
+ for(const id in specs)if(id in tanks&&!eights.includes(id)&&id!=='m5e60'){
   const small=tuned(specs[id],{...stock(),turbo:true}),large=tuned(specs[id],{...stock(),hibrids:true}),at=(s,n)=>s.engine.torque.find(q=>q[0]===n)[1];
   assert.ok(peak(large).ps>peak(small).ps&&at(large,1300)<at(small,1300)&&large.engine.spool[1][1]>small.engine.spool[1][1],id);
   assert.ok(sprint(tuned(specs[id],{...stock(),hibrids:true,lielsprauslas:true}))<sprint(specs[id])-.1,id+' is quicker');
@@ -995,7 +1003,7 @@ test('Stage 2 needs both big parts, gives a whole engine 38 to 44 per cent by lu
   assert.equal(c.stage2(id).result,'none');c.buy(id,big(id));assert.equal(c.stage2(id).result,'none');
   const other=rich();other.buy(id,'lielsprauslas');assert.equal(other.stage2(id).result,'none');
   c.buy(id,'lielsprauslas');assert.deepEqual(missing(id,t),[]);
-  t.ecu=12;const money=c.state.money,mood=c.state.mood,r=c.stage2(id),own=(id==='civic'?2.14:parts[big(id)].gain)+parts.lielsprauslas.gain;
+  t.ecu=12;const money=c.state.money,mood=c.state.mood,r=c.stage2(id),own=(id==='civic'?2.14:id==='m5e60'?specs.m5e60.sadale.gain:parts[big(id)].gain)+parts.lielsprauslas.gain;
   assert.ok(r.result==='ok'&&r.n===stage2.whole[0]&&r.before===12&&t.ecu===0&&t.stage2===r.n&&c.state.money===money-c.cost(id,stage2)&&c.state.mood===mood,id);
   assert.ok(Math.abs(gain(t,specs[id])-own-r.n/100)<1e-9,'the Stage 1 is gone');
   const back=career({saved:text});assert.equal(back.car(id).stage2,r.n);assert.ok(Object.keys(tanks).every(k=>k===id||!back.car(k).stage2),'only this car');
@@ -1256,7 +1264,7 @@ test('Every car that takes a turbo is heard with it, and its power stays what th
   }
   if(spec.turbina){born.push(id);assert.equal(most(spec,{ecu:15}),0)}
  }
- assert.deepEqual(born.sort(),['audi80','c5','e36','golf','m5e60','twingo','zigulis']);
+ assert.deepEqual(born.sort(),['audi80','c5','e36','golf','twingo','zigulis']);
 });
 test('A body kit is bought once for a car, and only one that is made for it',()=>{
  let text='';const c=career({saved:'{"money":4000}',save:t=>text=t}),before=c.resale('bmw');

@@ -95,7 +95,7 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #lamps :is(.warn,.bad,.on){color:#ffb020;opacity:1}#lamps .warn{filter:drop-shadow(0 0 3px #ffb020aa);animation:lampOn .35s 4}
 #lamps .bad{color:#ff4a36;filter:drop-shadow(0 0 4px #ff4a36);animation:lampOn 1s infinite}
 #gear{position:absolute;left:50%;top:calc(var(--u)*42);transform:translateX(-50%);min-width:calc(var(--u)*22);padding:0 calc(var(--u)*3);background:var(--red);color:#fff;border-radius:calc(var(--u)*4);font-size:calc(var(--u)*20);line-height:calc(var(--u)*24);font-weight:700;text-shadow:none}
-.trip{top:calc(var(--u)*169);font-size:calc(var(--u)*10);line-height:1.15;font-weight:600;color:#f6fafa;white-space:nowrap}#fuelText:not(:empty)::before{content:" · "}
+.trip{top:calc(var(--u)*175);font-size:calc(var(--u)*10);font-weight:600;color:#f6fafa;white-space:nowrap}#fuelText:not(:empty)::before{content:" · "}
 /* Keep the title in frame and the progress on the road, clear of the phone's home bar. */
 #load{
  --loadAccent:#ff7026;z-index:5;background:#090807;display:flex;align-items:flex-end;
@@ -1223,7 +1223,7 @@ body[data-tour=career] #nextBoss{background:#0c0d12d9}
 #cars .locked{background:#0c0b0bb0;border-color:#ffffff12;cursor:default}
 #cars .locked b,#cars .locked svg{color:#a1a1a4}#cars .locked span{color:#c3c3c6}
 #police em{margin-left:8px;font-style:normal;letter-spacing:2px;color:#ffd27d}
-#hud.scene>:not(#win,#stalls,#toast){display:none}
+#hud.scene>:not(#win,#winShot,#stalls,#toast){display:none}
 #win{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:var(--pad);pointer-events:none}
 .winHead{display:flex;align-items:center;gap:18px;padding:16px 24px;border-radius:4px;background:var(--glass);max-width:min(92vw,620px)}
 .winHead svg{flex:none;width:52px;height:52px;color:var(--gold)}

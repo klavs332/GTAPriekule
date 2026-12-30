@@ -29,7 +29,8 @@ export const guess=({grafika,teksturas='',cars=[]})=>{
 };
 const music=name=>name.startsWith('src/music/');
 // The pictures of the questions, see buj.js. Most players never open them, so they are not fetched ahead.
-const asked=name=>name.startsWith('bildes/buj/');
+// Neither are the cars of the bosses, see boss-shots.js: one is needed after each boss.
+const asked=name=>name.startsWith('bildes/buj/')||name.startsWith('data/bosi/');
 export const later=name=>levelled(name)||asked(name)||name.startsWith('src/film/')||name.startsWith('src/kino/')||name.endsWith('.mp3')||
  name.startsWith('data/cars/')&&name.endsWith('.bin');
 

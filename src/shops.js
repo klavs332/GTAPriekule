@@ -352,14 +352,12 @@ function florist(k,b){
       c.moveTo(311,115);c.lineTo(446,50);c.lineTo(396,27);
       c.moveTo(349,81);c.lineTo(464,107);c.moveTo(384,54);c.lineTo(402,108);c.stroke();
     });
-    label(-.49,h-.47,.045,.58,.164,'Galvenā iela');
     // Brick infill in the old arched opening.
     box(-10.22,1.71,.039,1.49,1.06,.08,0xb39076,1);
     for(const s of both)box(-10.22+s*.793,1.71,.084,.144,1.12,.098,0x995641,1);
     for(let i=-5;i<=5;i++)
       box(-10.22+i*.147,2.4-.006*i*i,.09,.144,.158,.092,0x9e5947,1,0,-.074*i);
   });
-  label(.81,h-.62,.033,.54,.127,'Aizputes iela');
   label(.81,h-.86,.031,.248,.16,'16','#fff','#272629',(c,text)=>{
     c.scale(2.6,1);text('16',98,72,93);
   });

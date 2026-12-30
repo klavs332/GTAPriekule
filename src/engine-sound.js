@@ -19,10 +19,12 @@ export function voiced(spec,...parts){
  if(!made.has(spec))made.set(spec,{});
  const own=made.get(spec),key=parts.join();
  if(!own[key]){
-  const {straight,kompresors,turbina,konuss,...sound}=spec.sound;
+  const {straight,kompresors,turbina,konuss,sadale,...sound}=spec.sound;
   for(const p of parts)for(const [k,v] of Object.entries(spec.sound[p]))sound[k]=v&&typeof v==='object'&&!Array.isArray(v)?{...sound[k],...v}:v;
   // Over an open exhaust a compressor or a turbo has to be louder to be heard as well as before.
   if(parts.includes('straight'))for(const k of ['whine','turbo','valve'])if(sound[k]?.open)sound[k]={...sound[k],level:sound[k].level*sound[k].open};
+  // The open pipe does not smooth out the idle of a bigger camshaft.
+  if(parts.includes('sadale'))for(const k of ['idleFuel','uneven'])if(sadale[k])sound[k]=typeof sadale[k]==='object'?{...sound[k],...sadale[k]}:sadale[k];
   // Without the filter box everything on the inlet side is louder too: `louder` says how many times.
   if(sound.louder){for(const [k,n] of Object.entries(sound.louder))if(sound[k]!==undefined)sound[k]=typeof sound[k]==='object'?{...sound[k],level:sound[k].level*n}:sound[k]*n;delete sound.louder}
   own[key]={...spec,sound};
