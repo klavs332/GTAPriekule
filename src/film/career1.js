@@ -218,7 +218,7 @@ const filmeja=staged({
   hands:{right:[[0,'phone'],[4.7,'show',[4.36,1.40,2.62]],[6.6,'phone'],[8.2,'show',[4.36,1.40,2.62]],[9.7,'phone'],[11.7,'give',[4.25,1.25,2.95],.4],[12.9,'hang']],left:[[0,'pocket'],[2.9,'talk'],[4.4,'pocket'],[8.0,'point',[4.36,1.40,2.6],.4],[9.6,'pocket']]},
   gaze:[[0,[4.36,1.40,2.6]],[1.6,'lens'],[4.6,[4.36,1.40,2.6]],[6.6,'lens'],[8.2,[4.36,1.40,2.6]],[9.8,'lens'],[11.5,[4.36,1.40,2.6]],[12.4,'lens']],lean:[[0,-.05,.05],[4.5,.05,.02],[9.6,.08,0],[20,.02,0]],
   face:[[0,{press:.2}],[1.7,{browInner:.5}],[4.3,{browInner:.6,press:.3}],[9.7,{browDown:.4,squint:.3}],[12.2,{browInner:.4,press:.4}]]}},
- cars:{e91:{kind:'e91',color:'#5d6a72',plate:'EDUARDS',path:[[0,4.5,-.55,0]]}},
+ cars:{e91:{kind:'e91d',kit:'m',color:'#dfe2e1',plate:'EDUARDS',path:[[0,4.5,-.55,0]]}},
  me:{show:[[13.75,99]],right:[[0,'phone']]},
  async props(stage){
   D8=await screen(640,320,(g,W,H,frame,n,note)=>{frame(n);g.fillStyle='#fff8';g.fillRect(20,H-16,W-40,4);g.fillStyle='#ff3b30';g.fillRect(20,H-16,(W-40)*(n%56)/56,4);g.fillStyle='#fff';g.font='bold 20px Arial';g.fillText('0:'+String(n%56).padStart(2,'0'),20,H-26);

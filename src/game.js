@@ -214,7 +214,7 @@ function meters(s,sound){
  setText('locality',locality);
  const label=s.r?.k==='raceway'?'Autotrase “Līgo”':sinking(car)?'Dīķis':s.type===PACKED_ICE?'Gramzdas ledus trase':s.type===ICE?'Dīķa ledus':s.type===2?'Ārpus ceļa':s.r?.name||((s.type===1)?'Grants ceļš':locality);
  const ref=s.type<2&&s.r?.ref;
- setText('street',label);hide($('road'),!ref);setText('road',ref||'');
+ setText('street',label);$('mini').street=label;hide($('road'),!ref);setText('road',ref||'');
  setText('speed',Math.round(speed));setText('gear',car.engine?.manual?car.engine.free?'N':car.engine.gear<0?'R':String(car.engine.gear+1):speed<.3?'N':car.speed<0?'R':String(sound.gear+1));
  $('abs').classList.toggle('on',!!car.abs||!!car.noAbs); // as in a real car the lamp stays on without ABS
  if(scaled!==car.kind)dial(car.kind);

@@ -33,7 +33,7 @@ function soon(){
  if(xbox)return name=>name==='data/cars/golf.bin'||name==='data/cars/bmw.bin';
  let car;try{car=saves(localStorage).read('car')}catch{}
  const grafika=(touch?phoneChoice:graphicsChoice).value||lastGraphics.value||(touch?'viegla':'pilna');
- return guess({grafika,teksturas:partChoice.value.teksturas,cars:['golf','bmw',{golf3t:'golf3',e46t:'bmw'}[car]||car||'golf3']});
+ return guess({grafika,teksturas:partChoice.value.teksturas,cars:['golf','bmw',{golf3t:'golf3',e46t:'bmw',e91d:'e91pfl'}[car]||car||'golf3']});
 }
 window.loadGame=async code=>{
  const early=document.createElement('link');early.rel='preload';early.as='script';early.href=code;document.head.append(early);

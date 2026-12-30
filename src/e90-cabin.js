@@ -1,9 +1,11 @@
 import * as T from 'three';
 import {assembly,glowing,paintedLabel,plain} from './car.js';
+import {idrive} from './e90-screen.js';
 import {currentGear,navigation,amberAtNight,bmwSpill} from './bmw-instruments.js';
 import {cabinFinish,cabinMaterials} from './cabin-finish.js';
 import {followWheel} from './cabin-parts.js';
 import {light} from './device.js';
+import {fullDials,fullOptions,fullPanel,fullScreen} from './e90-options.js';
 
 // The driver's place of the E90. Dashboard, wheel, seats and doors are the ones of the converted
 // model; the dials, the screen, the vents and the front of the radio are drawn here.
@@ -138,37 +140,40 @@ export function connectMirrors(glasses,texture){
 }
 
 /** Takes the panels of the model by role from `inside`. */
-export function e90Cabin(parent,{inside,paint,spec,emblem,medal}){
+/** `full`: every option there was before the facelift, see e90-options.js. Its value is {torque,model,saloon,automatic}: the torque is for the gauge of the consumption. */
+export function e90Cabin(parent,{inside,paint,spec,emblem,medal,full=null}){
  const lens=wholePicture(inside('lens').toNonIndexed());
- const look=cabinFinish(shell),m=cabinMaterials(look,{charcoal:0x2b2c2e,leather:0x252527,black:0x1c1d1f,trim:0x242527,pillar:0x98989a,satin:0x94989c}),dash=assembly(parent),{group}=dash;
+ const room=full&&!full.saloon?{...shell,rear:2.1}:shell,look=cabinFinish(room),m=cabinMaterials(look,{charcoal:0x2b2c2e,leather:0x252527,black:0x1c1d1f,trim:0x242527,pillar:full?0x3a3a3c:0x98989a,satin:full?0xb4b8bc:0x94989c,...(full&&{cloth:0x1f1f21})}),dash=assembly(parent),{group}=dash;
  const mirror=mirrorGlass();
  dash.add(lens,mirror);
  const put=(role,mat,to=group)=>{const o=new T.Mesh(inside(role),mat);o.name='E90 '+role;to.add(o);return o};
- put('dash',m.charcoal);put('inlay',m.satin);put('door',m.leather);put('leather',m.leather);put('carpet',m.black);put('lining',m.pillar);put('frame',m.black);put('housing',paint);
+ put('dash',m.charcoal);put('inlay',m.satin);put('door',m.leather);put('leather',full?m.hide:m.leather);put('carpet',m.black);put('lining',m.pillar);put('frame',m.black);put('housing',paint);
  const wheel=new T.Group();group.add(wheel);wheel.position.set(...AXIS);wheel.rotation.x=-TILT;wheel.name='E90 wheel';
  const turn=new T.Group();wheel.add(turn);
  put('steer',m.leather,turn).geometry.translate(...AXIS.map(v=>-v)).rotateX(TILT);
  // In the round recess of the airbag.
  const badge=new T.Mesh(medal(.0245,40),emblem);badge.position.set(0,.0245,.106);turn.add(badge);
- const {box,add,rod}=dash;
- // Screen in its own hood on top of the dashboard, as in cars with navigation.
- const nav=navigation(),at=[0,1.008,-.545];
- box(m.charcoal,[at[0],at[1]-.002,at[2]-.05],[.226,.104,.10],.022,[-.10,0,0]);
- box(m.black,at,[.196,.096,.008],.004,[-.10,0,0]);
- add(new T.PlaneGeometry(.178,.082),nav.display,[at[0],at[1]+.0005,at[2]+.0048],[-.10,0,0]);
- const slats=vent();
- add(new T.PlaneGeometry(.25,.036),slats,[0,.9335,-.4925],[-.218,0,0]);
- for(const s of [-1,1])add(new T.PlaneGeometry(.12,.036),slats,[s*.655,.9335,-.4985],[-.218,s*-.05,0]);
- const front=glowing(paintedLabel(1040,880,radio)),panel=new T.Shape();
+ const {box,add,rod}=dash,nav=full?idrive():navigation();
+ if(full)fullScreen(dash,m,nav.display);else{
+  // Screen in its own hood on top of the dashboard, as in cars with navigation.
+  const at=[0,1.008,-.545];
+  box(m.charcoal,[at[0],at[1]-.002,at[2]-.05],[.226,.104,.10],.022,[-.10,0,0]);
+  box(m.black,at,[.196,.096,.008],.004,[-.10,0,0]);
+  add(new T.PlaneGeometry(.178,.082),nav.display,[at[0],at[1]+.0005,at[2]+.0048],[-.10,0,0]);
+  const slats=vent();
+  add(new T.PlaneGeometry(.25,.036),slats,[0,.9335,-.4925],[-.218,0,0]);
+  for(const s of [-1,1])add(new T.PlaneGeometry(.12,.036),slats,[s*.655,.9335,-.4985],[-.218,s*-.05,0]);
+ }
+ const front=glowing(paintedLabel(1040,880,full?fullPanel:radio)),panel=new T.Shape();
  panel.moveTo(-.112,-.105);panel.lineTo(.112,-.105);panel.lineTo(.13,.105);panel.lineTo(-.13,.105);panel.closePath();
  const sheet=new T.ShapeGeometry(panel),q=sheet.attributes;for(let i=0;i<q.position.count;i++)q.uv.setXY(i,q.position.getX(i)/.26+.5,q.position.getY(i)/.21+.5);
  add(sheet,front,[0,.677,-.3885],[-.062,0,0]);
- for(const x of [-.078,.078])rod(m.trim,[x,.681,-.39],[x,.682,-.374],.0165,28);
- const dials=cluster(group,m,spec);
+ if(full)fullOptions(dash,turn,m,look,full);else for(const x of [-.078,.078])rod(m.trim,[x,.681,-.39],[x,.682,-.374],.0165,28);
+ const dials=full?fullDials(group,m,spec,{...full,at:DIAL,lean:LEAN}):cluster(group,m,spec);
  dash.finish();group.name='E90';group.userData.cabin=true;
  const glasses=group.children.find(o=>o.material===mirror),screen=group.children.find(o=>o.material===nav.display);
  if(!light)group.add(windscreen(look,shell,m.charcoal.color));
  look.settle(group,o=>o===glasses);
  return {group,wheel:turn,needles:dials.needles,connectMirrors:texture=>connectMirrors(glasses,texture),monitor:{screen,toggle:nav.toggle},eye:new T.Vector3(-.371,1.165,.33),tilt:.13,
-  instruments(dt,car,sky,radar){dials.update(car,sky.night);followWheel(turn,car);amberAtNight(front,sky.night);nav.update(dt,car,sky,radar)}};
+  instruments(dt,car,sky,radar){dials.update(car,sky.night,sky.hour);followWheel(turn,car);amberAtNight(front,sky.night);nav.update(dt,car,sky,radar)}};
 }

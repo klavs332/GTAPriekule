@@ -29,6 +29,7 @@ export const plans=[
   {kind:'a4',price:5900},
   {kind:'bmw',price:6500},
   {kind:'tt',price:7600},
+  {kind:'e91d',price:7900},
   {kind:'bmw',price:8200,name:'sataisīts',paint:'sarkans',tuned:{turbo:true,sprauslas:true,ecu:12}},
   {kind:'bmw',price:10900,name:'Stage 2',paint:'dzeltens',tuned:{hibrids:true,lielsprauslas:true,stage2:38}}]},
  {id:'placis3',boss:'gatis',cars:[

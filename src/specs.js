@@ -1,6 +1,7 @@
 import {bmw} from './spec-bmw.js';
 import {golf} from './spec-golf.js';
 import {e90 as saloon} from './spec-e90.js';
+import {e91d as estate} from './spec-e91d.js';
 import {getz} from './spec-getz.js';
 import {audi80} from './spec-audi80.js';
 import {passat} from './spec-passat.js';
@@ -162,6 +163,10 @@ const e91={
   {level:.36,dark:3600,rasp:.55,pulse:{fall:[50,78],rise:[11,6]},uneven:{force:[1,.92,.97,.89],cycle:.06},pipe:{length:4.7,dull:1400,turbo:2300,lowcut:55,steepen:.8},
   formants:[[72,1.3,1.4],[140,1.5,1.5],[270,1.6,1.6],[540,1.9,2],[980,2,1.1],[1800,2.4,.5]],clatter:{level:2.7},turbo:{level:.13}})
 };
+// The 330d of the same estate, see spec-e91d.js. It hums like the other sixes, darker than the E46 behind a longer
+// pipe with a particle filter, with finer injection and one big turbo that can be heard to wake.
+const e91d={...estate,sound:voice(bmw.sound,{level:.47,exhaust:.64,dark:2600,rasp:.55,pipe:{length:4.7,dull:620},clatter:{level:1.7,pilot:.75,edge:.13},turbo:{full:1.5,hz:[760,2900],level:.115,air:.42,tone:.2}},
+ {pipe:{length:4.7},clatter:{level:2.2},turbo:{full:1.5,hz:[760,2900],level:.16}})};
 // Tomass has the E46 as an estate: a heavier tail, the same engine.
 const e46t={...bmw,id:'e46t',mass:{...bmw.mass,kg:1600,a:1.40,b:1.325,yaw:2880}};
 
@@ -212,7 +217,7 @@ import {civic} from './spec-civic.js';
 import {gc8,gsx,c5} from './spec-sports.js';
 import {zigulis} from './spec-zigulis.js';
 import {twingo} from './spec-twingo.js';
-export const specs={gc8,gsx,c5,civic,golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4,audi80,passat,b6,a4,tt,superb,e36,e39,e90,m4,g63,golf3,golf3t,zigulis,twingo,getz};
+export const specs={gc8,gsx,c5,civic,golf,bmw,xc60,cls500,t5,e91,e91d,e46t,bora,s4,audi80,passat,b6,a4,tt,superb,e36,e39,e90,m4,g63,golf3,golf3t,zigulis,twingo,getz};
 
 // Free-roam loans stay outside the car collection and race balance.
 import {vespa} from './spec-vespa.js';

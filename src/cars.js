@@ -79,6 +79,7 @@ export const garage=[
  {id:'g63',name:'Mercedes-Benz G63 Brabus',detail:'Apvidus auto · 4,0 l V8 ar divām turbīnām · 800 ZS · pilnpiedziņa',color:g63Color,plate:'BRABUS'},
  {id:'xc60',name:'Volvo XC60 D4',detail:'2,0 l dīzelis · priekšpiedziņa'},
  {id:'e91',name:'BMW E91',detail:'Universālis · aizmugures piedziņa',color:'#5d6a72',plate:'E91 320D'},
+ {id:'e91d',name:'BMW E91 330d',detail:'Universālis · 3,0 l rindas sešnieks, dīzelis · 231 ZS · aizmugures piedziņa',color:'#858b97',plate:'E91 330D'},
  {id:'e46t',name:'BMW E46 Touring',detail:'Melns universālis · aizmugures piedziņa',color:'#0b0c0e',plate:'TOURING'},
  {id:'cls500',name:'Mercedes-Benz CLS 500',detail:'C219 · 5,0 l V8 · benzīns'},
  {id:'gc8',name:'Subaru Impreza WRX STI GC8',detail:'2,0 Turbo H4 · 280 ZS · pilnpiedziņa',color:sports.gc8.color,plate:sports.gc8.plate},
@@ -558,6 +559,7 @@ const whole={bora:buildBora,tt:buildTT,zigulis:buildZigulis,twingo:buildTwingo,
  golf3:options=>buildGolf3({...options,emblem:vw('GOLF','TDI'),medal}),
  golf3t:options=>buildTurquoise({...options,emblem:vw('Golf'),medal}),
  e91:options=>buildE91({...options,emblem:roundel('320d'),medal,wheelAt:(parent,side,z,spec,mats)=>wheelAt(parent,'e91',side,z,spec,mats,touringWheel)}),
+ e91d:options=>buildE91({...options,pfl:true,emblem:roundel('330d'),medal,wheelAt:(parent,side,z,spec,mats)=>wheelAt(parent,'e91',side,z,spec,mats,touringWheel)}),
  passat:options=>buildPassat({...options,emblem:vw('PASSAT','1.8T'),medal}),
  b6:options=>buildB6({...options,emblem:vw('TDI'),medal}),
  e90:options=>buildE90({...options,emblem:roundel('335d'),medal}),
@@ -565,8 +567,8 @@ const whole={bora:buildBora,tt:buildTT,zigulis:buildZigulis,twingo:buildTwingo,
  g63:buildG63,
  e36:options=>buildE36({...options,emblem:roundel('328i'),medal}),
  e39:options=>buildE39({...options,emblem:roundel('540i'),medal})};
-function*finishWhole(kind,remote,phone,color,number){
- const car=yield*whole[kind]({remote,phone,low:detail.grid<1,color:new T.Color(color).getHex(),number,tucked});
+function*finishWhole(kind,remote,phone,color,number,kit){
+ const car=yield*whole[kind]({kit,remote,phone,low:detail.grid<1,color:new T.Color(color).getHex(),number,tucked});
  const tyres=new Set(kind==='e39'?car.wheels.flatMap(w=>w.rolling.children[0].children.filter(o=>o.name==='E39 tyre')):car.wheels.map(w=>w.rolling.children[0]));
  car.group.traverse(o=>{if(o.isMesh)o.castShadow=o.userData.moves=!!o.userData.hull||tyres.has(o)});
  yield;return yield*finishCar({...car,kind,low:detail.grid<1});
@@ -612,7 +614,7 @@ function*assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id
  if(models[kind])return yield*finishCar({...yield*fitVehicle(kind,remote,phone,color,plate),kind,low:remote||phone});
  if(kind==='getz')return yield*finishCar({...yield*buildGetz(remote,phone,color),kind}); // only in the story, never in the garage
  const level=remote&&(color!=null&&!whole[kind]||drawn[kind]||kind==='e46t')&&!phone?{grid:.6,art:.5}:remote?{grid:.4,art:.25}:phone?{grid:.5,art:.5}:{grid:1,art:1};
- const steps=whole[kind]?finishWhole(kind,remote,phone,color,plate):build(kind,remote,{color,plate,kit,patrol});
+ const steps=whole[kind]?finishWhole(kind,remote,phone,color,plate,kit):build(kind,remote,{color,plate,kit,patrol});
  // Between two steps something else may be built, in full detail.
  for(;;){
   let step;Object.assign(detail,level);

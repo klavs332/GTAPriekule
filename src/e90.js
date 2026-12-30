@@ -9,13 +9,15 @@ import {finish} from './car-finish.js';
 import {lit,tyre} from './bora.js';
 import {e90Panels} from './imported.js';
 import {e90Cabin} from './e90-cabin.js';
+import {e90} from './spec-e90.js';
 
 const RADIUS=.318,TRACK=.745,AXLES=[-1.38,1.38],pi=Math.PI;
 const noSnow=m=>{m.defines={...m.defines,NO_SNOW:1};return m};
 // Round lamps of one side: across, up, radius of the ring, its place.
-const RINGS=[[.625,.645,.051,-1.873],[.497,.635,.045,-1.944]];
+export const RINGS=[[.625,.645,.051,-1.873],[.497,.635,.045,-1.944]];
 
-function materials(color,street,lights){
+/** Also for the nose of the older Touring, see touring.js. */
+export function materials(color,street,lights){
  const std=(c,shine,spec)=>noSnow(enamel(c,shine,spec));
  const m={
   paint:std(color,460,0x303030),black:std(0x0d0e10,24,0x242424),chrome:std(0xbfc4c8,190,0x838383),mirror:std(0x46525a,70,0x808080),
@@ -104,7 +106,7 @@ export function*buildE90({remote,phone,low,color,number,tucked,emblem,medal}){
  parts.box(mats.floor,[0,.32,-1.90],[.60,.16,.03]);for(const s of [-1,1])parts.box(mats.floor,[s*.47,.325,-1.945],[.42,.13,.012],0,[0,s*-.27,0]);
  yield*parts.steps();
  let dash=null;
- if(!remote)dash=e90Cabin(chassis,{inside,paint:mats.paint,spec,emblem,medal});
+ if(!remote)dash=e90Cabin(chassis,{inside,paint:mats.paint,spec,emblem,medal,full:{torque:e90.engine.torque,model:'335d',saloon:true,automatic:true}});
  yield;
  yield*contactShadow(group,[-2.13,2.38],.9,model);
  yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.42,paint:mats.paint.color,street};

@@ -140,7 +140,7 @@ export function peers(scene,prepare=()=>()=>true){
   const wanted=new Set(expected.map(looks)).add(fresh);let n=0;for(const list of spare.values())n+=list.length;
   for(const key of [...spare.keys()])while(n>KEEP&&spare.has(key)&&!wanted.has(key)){const old=take(key);old.far?.dispose();old.auto.dispose();n--}
  }
- /** Cars that will soon be on the road, {kind,color,plate,livery,rust,ghost}: built one after the other while a menu is open. */
+ /** Cars that will soon be on the road, {kind,color,plate,livery,kit,rust,ghost}: built one after the other while a menu is open. */
  function expect(list){
   expected=list;clearTimeout(timer);trim();
   const missing=[],count=new Map();
