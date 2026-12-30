@@ -28,7 +28,7 @@ test('In every ordinary race every stranger comes in a car at most 5 % slower th
   for(const b of list){
    const off=rating(fit(b.kind,b.tune),{drag,snow})/mine-1,what=[id,kind,JSON.stringify(tune),snow,b.name,b.kind,JSON.stringify(b.tune),(off*100).toFixed(1)+'%'].join(' ');
    // Only at the two ends, the strongest and the weakest car with all there is, may nothing fit quite.
-   const spare=full(tune)?.01:1e-9;assert.ok(off<=FAIR.behind+spare&&off>=-spare,what);assert.ok(!['superb','golf3','getz'].includes(b.kind),what);
+   const spare=full(tune)?.01:1e-9;assert.ok(off<=FAIR.behind+spare&&off>=-spare,what);assert.ok(!['superb','golf3','getz','xc60'].includes(b.kind),what);
    assert.ok(!(b.tune.torque<1),'nobody has a worn engine: '+what);
    for(const p in b.tune)if(p in parts)assert.ok(fits(b.kind,p),what);
    if(b.tune.stage2)assert.ok(b.tune.lielsprauslas&&(b.tune.hibrids||b.tune.kompresors),what);
@@ -40,7 +40,7 @@ test('On the ice everyone has the driven wheels of the player and his horsepower
  for(const kind of cars)for(const t of [{},mild,wild,{pilnpiedzina:true}])for(const radzes of [false,true])for(const turn of [0,1,2]){
   const tune=Object.fromEntries(Object.entries({...t,radzes}).filter(([p])=>!(p in parts)||fits(kind,p)));if(tune.stage2&&fits(kind,'kompresors'))tune.kompresors=true;
   const spec=tuned(specs[kind],tune),mine=rating(spec,{snow:true}),list=lineup('gramzda',spec,{snow:true,turn}),what=[kind,JSON.stringify(tune),turn,list.map(b=>b.kind+' '+powerOf(b))].join(' ');
-  assert.equal(list.length,3);assert.ok(kind==='zigulis'||new Set(list.map(b=>b.kind)).size>1,'all the same: '+what);
+  assert.equal(list.length,3);assert.ok(!list.some(b=>b.kind==='xc60'),what);assert.ok(kind==='zigulis'||new Set(list.map(b=>b.kind)).size>1,'all the same: '+what);
   for(const b of list){
    const car=fit(b.kind,b.tune);assert.equal(driveOf(car),driveOf(spec),what);assert.equal(!!b.tune.radzes,!!tune.radzes,what);assert.ok(!(b.tune.torque<1),what);
    assert.ok(Math.abs(peak(car).ps/peak(spec).ps-1)<=TWIN.ps||Math.abs(rating(car,{snow:true})/mine-1)<=TWIN.off,what);

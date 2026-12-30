@@ -31,8 +31,8 @@ const stages=(kind,tyres,drag)=>{
  const big=fits(kind,'kompresors'),most=TAME[drag?'drags':'aplis'][big?0:1];
  return (big?blowers:steps).filter(t=>strain(fit(kind,{...t,...tyres}))<=most);
 };
-// The two Golf 3 are one car, the Superb belongs to the police and the van to the baker.
-const pool=Object.keys(specs).filter(k=>!['golf3','superb','t5','getz'].includes(k));
+// The two Golf 3 are one car, the Superb belongs to the police and the van to the baker. The Volvo is for the player alone.
+const pool=Object.keys(specs).filter(k=>!['golf3','superb','t5','getz','xc60'].includes(k));
 
 /** The kind of tyres in a spec: the strangers come on the same as the player. */
 export const rubber=(spec,snow)=>{const on=spec.tyre.on;return snow?on?.snow?{radzes:true}:{}:on?.set?{riepas:on.set}:{}};
