@@ -74,11 +74,42 @@
  content:"";position:absolute;left:-.7em;right:-.45em;height:.15em;bottom:-.18em;
  mask:var(--brush);transform:rotate(-4deg);background:var(--fire)
 }
-#menu #menuLive{
- position:absolute;right:var(--edge);top:1.8dvh;z-index:1;
- padding:8px 14px;background:#100e0bea;border-radius:2px;font:700 15px/1.2 Barlow,sans-serif
+/* Kas vēl brauc un poga “Spēlēt kopā”: viens un tas pats sākumā un pauzē, src/who-drives.js. */
+.whoDrives{
+ box-sizing:border-box;width:min(400px,42vw);display:grid;gap:10px;padding:14px 16px;
+ color:var(--paper);background:#100e0af5;border-left:4px solid var(--fire);font:700 17px/1.25 Barlow,sans-serif
 }
-#menu #menuLive::after,#goLobby.live::after{display:none}
+.whoDrives[hidden],.whoDrives [hidden]{display:none!important}
+:is(#front,#menu) .whoDrives h2{
+ display:flex;align-items:center;justify-content:start;gap:.45em;margin:0;color:var(--paper);
+ font:400 24px/1.1 Anton,sans-serif;letter-spacing:0;text-transform:uppercase
+}
+.whoDrives.someone h2::before{content:"";width:.5em;height:.5em;border-radius:50%;background:#5fd38a}
+:is(#front,#menu) .whoDrives :is(ul,p){margin:0;padding:0;list-style:none;font:inherit;color:#d8cfc0}
+.whoDrives ul{display:grid;gap:5px}
+.whoDrives li{display:flex;justify-content:space-between;gap:12px}
+.whoDrives li>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.whoDrives li b{color:var(--paper)}
+:is(#front,#menu) .whoDrives button{
+ display:flex;align-items:center;justify-content:center;gap:.5em;min-height:46px;padding:0 14px;border-radius:0;
+ font:400 20px/1 Anton,sans-serif;text-transform:uppercase;color:#0b0a09;background:var(--fire)
+}
+:is(#front,#menu) .whoDrives button:is(:hover,:focus-visible,.aim){background:#ffb04a}
+.whoDrives button svg{width:1.1em;height:1.1em}
+#startWhoDrives{align-self:flex-end;margin-top:auto}
+#startPlay #startWhoDrives+.driveInfo{margin-top:0}
+#menuWho{position:absolute;right:var(--edge);bottom:0;z-index:1}
+@media(max-height:500px){
+ .whoDrives{width:min(300px,40vw);padding:8px 12px;gap:6px;font-size:15px}
+ :is(#front,#menu) .whoDrives h2{font-size:18px}
+ .whoDrives ul{display:flex;gap:2px 10px}.whoDrives li{min-width:0}.whoDrives li span{display:none}
+ :is(#front,#menu) .whoDrives button{min-height:44px;font-size:17px}
+}
+@media(max-aspect-ratio:1/1){
+ #startWhoDrives{width:100%}
+ #menuWho{width:auto;left:var(--edge);top:0;bottom:auto}
+}
+#goLobby.live::after{display:none}
 
 /* Auto un jauda vienmēr ir redzami. Dzinēju un uzlabojumus atver ar klikšķi uz auto nosaukuma. */
 #pauseSpace{position:relative;min-height:0;margin-block:1.4dvh 4.6dvh}
@@ -174,7 +205,6 @@
 }
 @media(max-height:500px){
  .pauseHeader{padding-top:1.3dvh}
- #menu #menuLive{top:2.5dvh}
  #pauseBar{padding-bottom:.1em}
  #carStats[open]{max-height:51dvh}
  #menu #menuMore>div{max-height:70dvh}

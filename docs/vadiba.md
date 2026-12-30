@@ -20,7 +20,7 @@
 
 Spēlē pārlūkā vai atver spēli no ikonas. Lai pievienotu ikonu, sākuma lapā izvēlies **Opcijas → Spēle** vai pauzē **Opcijas → Spēle → Instalēt spēli**. Ja pārlūks neatpazīst instalēto spēli, spied **Man jau ir ikona**.
 
-Sākuma lapā var ierakstīt vārdu, izvēlēties laiku, saglabāto spēli, istabu, grafiku, skaņu, grūtību un kontu. **Sākt spēli**, **Turpināt** vai **Enter** sāk braukt. **Konts** un **Saglabātās spēles** ir augšā pa labi, istabas ir zem **Opcijas → Istabas**. Taustiņus, pults pogas un USB stūri maina tikai spēlē.
+Sākuma lapā var ierakstīt vārdu, izvēlēties laiku, saglabāto spēli, istabu, grafiku, skaņu, grūtību un kontu. **Sākt spēli**, **Turpināt** vai **Enter** sāk braukt. **Konts** un **Saglabātās spēles** ir augšā pa labi, istabas ir aiz pogas **Spēlēt kopā**, arī zem **Opcijas**. Taustiņus, pults pogas un USB stūri maina tikai spēlē.
 
 Sāc Vaiņodes ielā pie Zviedru vārtiem. Pauzē (**Esc**, telefonā poga augšā pa labi) ir viss vienuviet: melnais saraksts, garāža, karte, stāsts, kopīga spēle, kamera un skaņa. Fonā redzams tavs auto.
 

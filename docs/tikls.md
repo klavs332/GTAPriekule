@@ -18,7 +18,9 @@ Bultiņas un kartes punkta krāsā, bet datorā tuvāk par 30 m arī vārdos red
 
 Savai kompānijai ir istabas. Spied **L** un ieraksti vārdu. Sarakstā “Atvērtās istabas” redz nosaukumu, spēlētāju skaitu, gadalaiku un saimnieku, un ar “Iebraukt” tajā tiek uzreiz. Savai istabai var dot nosaukumu (līdz 24 zīmēm) un izvēlēties, vai tā ir sarakstā. Istabā, kuras sarakstā nav, tiek tikai ar saiti vai kodu. Sarakstu dod `/api/istabas`, tukšas istabas tur nerāda. Vienā istabā ir līdz 16 spēlētājiem. Citu auto redzami ar vārdu virs jumta un zilu punktu mazajā kartē. Auto pagaidām brauc cits citam cauri. Gadalaiks istabā ir kopīgs, un to maina istabas saimnieks. No faila atvērta spēle strādā kā līdz šim, bez tīkla.
 
-Kas tagad spēlē, arī citās istabās vai vienatnē, redz ar **Tab**. Telefonā pieskaras skaitlim “3 spēlē” pie naudas vai pauzes izvēlnē. Sarakstā ir vārds un auto. Kas vārdu vēl raksta, sarakstā nav. Kods ir `src/live.js` un `presence` failā `server/server.mjs`.
+Kas tagad spēlē, arī citās istabās vai vienatnē, redz ar **Tab**. Telefonā pieskaras skaitlim “3 spēlē” pie naudas. Sarakstā ir vārds un auto. Kas vārdu vēl raksta, sarakstā nav. Kods ir `src/live.js` un `presence` failā `server/server.mjs`.
+
+Sākuma lapā un pauzē ir logs ar trim vārdiem un pogu **Spēlēt kopā** (`src/who-drives.js`). Sākuma lapa vārdus lasa no `/api/brauc` un pati netiek ieskaitīta. Pauzē sevi neskaita. Kad neviena cita nav vai serveris neatbild, logs aicina izveidot istabu. Telefonā, kur vēl nav izvēlēta stūrēšana, sākuma lapā loga nav, lai pietiek vietas.
 
 Lielajā kartē spēlētāju vārdus un vietas zīmē atsevišķā slānī ik pēc 100 ms (`live` failā `src/map.js`). Tur rāda visus, no kuriem pienāk pozīcijas, arī ārpus 3D skata. Ielas pārzīmē tikai tad, kad mainās kartes skats.
 

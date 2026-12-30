@@ -88,6 +88,7 @@ import {accountMenu} from './account-menu.js';
 import {leaderPanel} from './leaders.js';
 import {pageId,watchPlayers} from './live.js';
 import {playerName,worldChat} from './world-chat.js';
+import {fillWho,whoDrives} from './who-drives.js';
 import {falling,setHour,sky} from './night.js';
 import {weather} from './weather.js';
 import {climate} from './climate.js';
@@ -1230,14 +1231,16 @@ async function run(){
    $('who').hidden=!open;$('live').setAttribute('aria-expanded',String(open));if(open)drawWho();askOften?.(open);
  }
  $('live').onclick=()=>{$('live').blur();showWho($('who').hidden)};
- $('whoClose').onclick=()=>showWho(false);$('menuLive').onclick=()=>{panel('');if(!paused)showWho(true)};
+ $('whoClose').onclick=()=>showWho(false);
  // One chat for everyone who plays, in any room or alone. It does not stop the car either.
  const page=net.available?pageId():undefined,cats=worldChat({$,page,badge:konts.badge,available:net.available,name:()=>read('name')||'',read,save,notify,opened(){showWho(false);release()}});
  function toggleLobby(){panel(paused==='lobby'?'':'lobby')}
  $('playerName').value=read('name')||'';$('roomInput').value=invited;
  $('createRoom').classList.toggle('gold',!invited);$('joinForm').querySelector('button').classList.toggle('gold',!!invited);
  $('offline').hidden=net.available;$('online').hidden=!net.available;
- $('goLobby').onclick=toggleLobby;
+ $('goLobby').onclick=$('menuTogether').onclick=toggleLobby;
+ const drawOthers=()=>fillWho($('menuWho'),whoDrives(...playing,true),kind=>loanVehicles[kind]||garage.find(g=>g.id===kind)?.name);
+ $('menuWho').hidden=!net.available;drawOthers();
  $('makeForm').onsubmit=e=>{e.preventDefault();enter(newRoom(),{title:$('roomTitleInput').value,open:$('roomOpen').checked})};
  const lookForRooms=roomList({$,available:net.available,wanted:()=>paused==='lobby'&&!net.room,join:code=>enter(code)});
  $('joinForm').onsubmit=e=>{e.preventDefault();enter(roomCode($('roomInput').value))};
@@ -1658,7 +1661,7 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
  }
  function watchWho(){
    cats.start();
-   askOften=watchPlayers(()=>({name:read('name')||'',kind:car.kind}),(n,who)=>{playing=[n,who];for(const e of [$('live'),$('menuLive')]){e.hidden=!n;e.textContent=n+' spēlē'}if(!$('who').hidden)drawWho()},page);
+   askOften=watchPlayers(()=>({name:read('name')||'',kind:car.kind}),(n,who)=>{playing=[n,who];$('live').hidden=!n;$('live').textContent=n+' spēlē';drawOthers();if(!$('who').hidden)drawWho()},page);
    if(!$('who').hidden)askOften?.(true);
  }
  // Whoever is still at the question does not play yet, so the list of players waits as well.
