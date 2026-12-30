@@ -4,7 +4,9 @@ import {makeWorld} from '../src/world.js';
 import {H} from '../src/height.js';
 import {azimuth,comparisonCamera} from '../src/compare.js';
 import {missions} from '../src/missions.js';
-import {setHour,setRain} from '../src/night.js';
+import {setHour,setRain,sky} from '../src/night.js';
+import {thunder} from '../src/storm.js';
+import {KINDS,show} from '../src/climate.js';
 import {shops,spot} from '../src/places.js';
 import {routes} from '../src/routes.js';
 import {lineOf} from '../src/rivals.js';
@@ -49,6 +51,8 @@ export async function render(q){
   }
   setHour(n('hour',13)); // hour=22 is a dark evening, hour=20 sunset
   setRain(n('rain',/lietus/.test(location.search)?1:0),n('wet',n('rain',/lietus/.test(location.search)?1:0))); // rain=1 is a shower, rain=0&wet=.6 the street after it
+  // laiks=negaiss is one of the kinds of climate.js, laiks=migla the morning fog; mist=, bow= and flash= set those alone (0..1).
+  if(q.has('laiks')){const k=KINDS[q.get('laiks')]??KINDS.skaidrs;show({...k,wet:n('wet',q.get('laiks')==='pec'?.75:k.wet),mist:n('mist',q.get('laiks')==='migla'?1:0),bow:n('bow',q.get('laiks')==='pec'?1:0)});sky.flash=n('flash',0)}
   if(q.has('x')){
     const x=n('x'),z=n('z'),shot=document.createElement('canvas');
     shot.width=n('w',1200);shot.height=n('h',750);
@@ -122,7 +126,8 @@ export async function render(q){
     gate={at:g.at||[g.x,g.z],dir:g.dir,half:g.half,radar:g.radar,kind,open:g.open,start:k==='start'?lineOf(r):null};
   }
   whole();
-  world.draw(t?.001:0,surface().type,gate,0,0,others,task,[],course,field,about);
+  if(q.has('bolt')){thunder.soon=true;world.draw(.001,surface().type,gate,0,0,others,task,[],course,field,about)} // bolt=1 with laiks=negaiss
+  world.draw(q.has('bolt')?.03:t?.001:0,surface().type,gate,0,0,others,task,[],course,field,about);
   // eye=-3,-2,1.4&to=0,-5 looks from 3 m left, 2 m behind and 1.4 m up at a point 5 m behind the car.
   if(q.has('eye')){
     const {camera,post}=world.debug,f=Math.sin(car.dir),g=-Math.cos(car.dir),at=(s,d)=>[car.x-g*s+f*d,car.z+f*s+g*d];

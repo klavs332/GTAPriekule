@@ -136,7 +136,7 @@ Ziemā no spēlētāja un tuvāko braucēju riteņiem ceļas sniega putekļi un 
 
 Riepu saceltais sniegs pakāpeniski pielīp pie krāsotajām virsbūves detaļām (`src/car-snow.js`). Visvairāk to redz uz aizmugures bufera un ap riteņu arkām. Pielaikojot krāsu, auto atkal ir tīrs.
 
-Sniegs un riepu pēdas `src/snow.js`, gadalaiks `src/season.js`, vējš `src/wind.js`, lietus un slapjš asfalts `src/rain.js`, kad līst `src/weather.js`, rotājumi `src/holiday.js`, auto `src/cars.js` un `src/bodywork.js`. Pārlūka pārbaudi visos trīs skatos palaiž `node tools/smoke.mjs` un pēc tam `node tools/smoke_run.mjs`.
+Sniegs un riepu pēdas `src/snow.js`, gadalaiks `src/season.js`, vējš `src/wind.js`, lietus un slapjš asfalts `src/rain.js`, kad līst `src/weather.js` (datorā `src/climate.js`), rotājumi `src/holiday.js`, auto `src/cars.js` un `src/bodywork.js`. Pārlūka pārbaudi visos trīs skatos palaiž `node tools/smoke.mjs` un pēc tam `node tools/smoke_run.mjs`.
 
 Peļķes stāv vienmēr tajās pašās vietās. Tās izrēķina no kartes koordinātām `wetPool` failā `src/rain.js`, un `puddleAt` failā `src/puddles.js` riteņiem rēķina to pašu, tāpēc abas formulas maina kopā. Ritenis peļķē atstāj viļņus un uz brīdi izspiestu ūdeni (`wetWake`), un ūdens šļācas uz sāniem jo tālāk, jo lielāks ātrums (`splash` failā `src/rain.js`). To rāda tikai no Parastās grafikas uz augšu (`WADES`), zemākos līmeņos koda šeiderī nav. Parastā līdz 320 ūdens daļiņām un viļņi 2,6 s, Ultra 520, 3 s, smalkāki viļņi un nokritušo lāšu kroņi, Ultra+ 760 un 3,4 s. Saķeri tas nemaina. Šļāciena skaņas nav, tā noņemta pēc Gata lūguma.
 

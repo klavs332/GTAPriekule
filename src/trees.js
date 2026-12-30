@@ -11,7 +11,7 @@ const {basic,pick,light,medium,poor,thrifty,plus}=part('koki'),full=!light&&!med
 import {levelOf,lookAt} from './picture-level.js';
 import {RAIN} from './gloom.js';
 import {sight} from './haze.js';
-import {gusts,windTime,blow} from './wind.js';
+import {gusts,windUniforms,blow} from './wind.js';
 import {kinds,AIRY,LEANING,ROUND,POLLARD,seeded,treeShapes} from './tree-shapes.js';
 import {barkPictures,leafAtlas} from './tree-pictures.js';
 // Where the detailed tree, the simpler one and the picture of it end, in metres. The last lies
@@ -167,7 +167,7 @@ function material(map,soft,more){
  }
  return m;
 }
-const uniforms={time:windTime,eye:{value:new THREE.Vector2()}};
+const uniforms={...windUniforms,eye:{value:new THREE.Vector2()}};
 /** Shadows need the same outline. */
 function shadowOf(name,vertex,cut){
  const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});

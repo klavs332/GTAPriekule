@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {gusts,breeze,windTime,blow,swayingYards} from '../src/wind.js';
 // The shader text itself, read as JavaScript.
-const field=Function('p','time','const {sin}=Math,vec2=(x,y)=>[x,y],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],smoothstep=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};'
+const field=Function('p','time','const windForce=0,{sin}=Math,vec2=(x,y)=>[x,y],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],smoothstep=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};'
  +/\{([^]*)\}/.exec(gusts)[1].replaceAll('float ','let '));
 test('smoke, loose leaves and rustling follow the gust that bends the trees',()=>{
  for(let i=0;i<200;i++){
