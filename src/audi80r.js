@@ -2,43 +2,27 @@ import * as T from 'three';
 import {artwork,deckHeight,wallY,deckZ,sideY,sideZ} from './bodywork.js';
 import {finish} from './car-finish.js';
 import {enamel} from './car.js';
-import {lampKit,rounded,ruler,scoop,seams,shoulderLine,trimKit} from './audi-s4.js';
+import {lampKit,rounded,ruler,scoop,seams,trimKit} from './audi-s4.js';
 import {film} from './superb.js';
-import {brakeStrip,rings,spoked} from './audi80.js';
+import {audi80Body,brakeStrip,glass,openings as roadOpenings,rings,spoked} from './audi80.js';
 
 // The rallycross Audi 80 of the boss of the Līgo track: wide bolted arches, blanked lamps, a wing and its
-// own colours. It has a shell of its own, so that work on the road car in audi80.js leaves it alone.
+// own colours. The shell, the glass and the lamps' outlines are those of the road car in audi80.js.
 const pi=Math.PI,step=(v,a,b)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t)};
-const waist=shoulderLine([[-2.0,.700],[-1.2,.752],[-.4,.784],[.4,.800],[1.2,.818],[2.05,.842]],.012);
 const WHITE='#e9ebea',YELLOW='#f2a413',GREY='#8b9196',INK='#0d0e10';
-export const audi80rBody={
- race:true,color:WHITE,flake:.45,coat:.07,shine:300,dome:.010,fold:[.34,.20],lip:.05,crown:6,nose:.30,flare:.020,crease:0,plate:'LĪGO 21',dial:240,badge:'80',
- axles:[-1.2985,1.2985],radius:.322,arch:.372,track:.775,
- plan:[[0,-2.200],[.40,-2.182],[.62,-2.136],[.725,-2.065],[.780,-1.94],[.808,-1.66],[.828,-1.15],[.8475,-.2],[.8475,.6],[.842,1.3],[.828,1.80],[.806,2.06],[.762,2.185],[.66,2.240],[.45,2.266],[.25,2.278],[0,2.282]],
- front:[[.16,.085],[.21,.026],[.30,.008],[.40,0],[.50,.002],[.545,.020],[.60,.030],[.70,.056],[.76,.085]],
- side:[[.16,.050],[.235,.026],[.30,.010],[.45,.003],[.57,0],[.70,.002],[.80,.006],[.90,.014],[1.0,.030]],
- rear:[[.16,.085],[.25,.030],[.33,.008],[.45,0],[.555,.002],[.590,.022],[.80,.036],[.93,.050],[1.02,.075]],
- shoulder:[[-2.200,.712],[-2.05,.734],[-1.85,.778],[-1.5,.838],[-1,.892],[-.7,.908],[-.4,.914],[.3,.926],[1.1,.946],[1.5,.960],[1.9,.970],[2.15,.970],[2.24,.962],[2.282,.944]],
- deck:[[-2.200,.712],[-2.10,.750],[-1.85,.814],[-1.5,.870],[-1.2,.906],[-.9,.932],[-.5,.950],[1.5,.982],[1.9,.992],[2.15,.992],[2.24,.980],[2.282,.944]],
- sill:[[-2.1,.18],[-1.7,.19],[1.7,.19],[2.282,.25]],fillet:.024,lean:.41,cowl:-.62,boot:1.62,
- // Flat screens and a flat roof that meet in tight bends, and a short, high boot.
- silhouette:[[-1.03,.918,-.76,.880],[-.70,1.094,-.52,1.046],[-.345,1.283,-.215,1.250],[-.10,1.366,.01,1.336],[.34,1.404,.36,1.376],[.90,1.392,.90,1.360],[1.13,1.340,1.09,1.306],[1.40,1.202,1.32,1.180],[1.63,1.078,1.52,1.058],[1.79,.992,1.69,.976]],
- // The grille stands proud of the nose; the number plate at the back sits in a hollow of the boot lid.
- relief(x,z,y){
-  if(z<-1.95)return .012*(1-step(x,.31,.37))*step(y,.552,.575);
-  if(z>2.1)return -.013*(1-step(x,.29,.325))*step(y,.655,.680)*(1-step(y,.815,.840));
-  return waist(z,y);
- }
+export const audi80rBody={...audi80Body,
+ race:true,color:WHITE,flake:.45,dome:.016,plate:'LĪGO 21',radius:.322,arch:.372,track:.775,
+ sill:[[-2.1,.18],[-1.7,.19],[1.7,.19],[2.284,.25]],
+ // The number plate at the back sits in a hollow of the boot lid.
+ relief(x,z,y){return z>2.1?-.013*(1-step(x,.29,.325))*step(y,.655,.680)*(1-step(y,.815,.840)):audi80Body.relief(x,z,y)}
 };
 
-/** The openings, each a loop of [distance from the centre line of the nose or tail, height]. */
+/** The openings of the road car, but without glass the nose is one black band from side to side, over one wide mouth. */
 function openings(body){
- const {F,R,Z,B}=ruler(body),w=.028; // without glass the nose is one black band from side to side
- return {
-  head:[[F(.335),.568],[F(.345),.630],[F(.352),.694],[F(.364),.704],[F(.48),.707],[F(.62),.712],[Z(-2.03),.718],[Z(-1.935),.722],[Z(-1.912),.715],[Z(-1.912),.690],[Z(-1.935),.610],[Z(-1.965),.584],[F(.69),.573],[F(.58),.563],[F(.45),.559],[F(.345),.558]],
-  grille:[[-.268-w,.566],[0,.564],[.268+w,.566],[.284+w*1.8,.578],[.312+w,.694],[.302+w,.708],[0,.712],[-.302-w,.708],[-.312-w,.694],[-.284-w*1.8,.578]],
-  mouth:[[-.420,.232],[0,.229],[.420,.232],[.440,.246],[.440,.306],[.424,.318],[0,.321],[-.424,.318],[-.440,.306],[-.440,.246]],
-  tail:[[R(.352),.640],[R(.350),.70],[R(.356),.78],[R(.370),.842],[R(.392),.853],[R(.52),.857],[R(.64),.858],[R(.72),.857],[B(2.10),.853],[B(2.035),.850],[B(2.018),.838],[B(2.010),.74],[B(2.008),.650],[B(2.022),.636],[R(.72),.631],[R(.60),.629],[R(.45),.628],[R(.364),.628]]
+ const {F}=ruler(body),{head,tail}=roadOpenings(body);
+ return {head:head.map(([s,y])=>[s<F(.40)?s-(F(.374)-F(.340)):s,y]),tail,
+  grille:rounded([[-.340,.742,.020],[.340,.742,.020],[.332,.572,.026],[-.332,.572,.026]],.012),
+  mouth:[[-.420,.232],[0,.229],[.420,.232],[.440,.246],[.440,.306],[.424,.318],[0,.321],[-.424,.318],[-.440,.306],[-.440,.246]]
  };
 }
 
@@ -52,9 +36,9 @@ function livery(A,{f,r,z,Z}){
  line(z([[-1.92,.728],[-1.42,.728],[-.86,.693],[-.30,.618],[1.42,.568]]),INK,.012,.4);
  fill(z([[1.62,.96],[1.86,.96],[2.12,.30],[1.90,.30]]),GREY,.5);
  // The tail between the blanked lamps is black mesh, white below it.
- fill(r([[0,.628],[.36,.628],[.36,.858],[0,.858]]),INK,.2);
- for(let i=0;i<24;i++)line(r([[.352-i*.015,.632],[.352-i*.015,.854]]),'#3a3e42',.0022,.2);
- for(let i=0;i<15;i++)line(r([[0,.636+i*.0152],[.352,.636+i*.0152]]),'#3a3e42',.0022,.2);
+ fill(r([[0,.648],[.356,.648],[.356,.842],[0,.842]]),INK,.2);
+ for(let i=0;i<24;i++)line(r([[.350-i*.015,.652],[.350-i*.015,.838]]),'#3a3e42',.0022,.2);
+ for(let i=0;i<13;i++)line(r([[0,.654+i*.0152],[.352,.654+i*.0152]]),'#3a3e42',.0022,.2);
  // Air holes drilled in the corners of the rear bumper, bolts of the tow eye.
  for(const x of [.52,.60,.68])for(const y of [.32,.40,.48]){const [[a,b]]=r([[x,y]]);A.disc(a,b,.022,INK,.1)}
  // Gravel dust and stone chips low on the flanks: a car that has worked for its living.
@@ -110,21 +94,13 @@ export function audi80rDeck(body){
  return A.textures();
 }
 
-// The side glass: the frame as a whole and the panes in it, corners [z, y, radius]. The rear door
-// has a fixed quarter light behind a slim upright.
-const glass={
- frame:[[-.745,.888,.014],[-.185,1.222,.05],[.03,1.300,.07],[.38,1.334,.10],[.84,1.322,.10],[1.055,1.278,.06],[1.28,1.156,.04],[1.395,1.062,.03],[1.375,.976,.03],[1.0,.952,.2],[.4,.930,.2]],
- panes:[[[-.555,.924,.012],[-.46,1.020,.03],[-.165,1.192,.04],[.03,1.266,.05],[.150,1.284,.014],[.156,.942,.014]],
-  [[.262,.946,.014],[.256,1.297,.014],[.40,1.306,.05],[.78,1.297,.06],[.850,1.286,.014],[.858,.964,.014]],
-  [[.908,.967,.014],[.900,1.279,.014],[1.035,1.250,.04],[1.255,1.134,.03],[1.352,1.054,.03],[1.340,.994,.03]]]
-};
 export function audi80rSide(body){
  const A=artwork(2048,512,...sideZ,...sideY,GREY),{fill,line,gap}=A;
  fill(rounded(glass.frame),'#07090b',.34);
  for(const pane of glass.panes)fill(rounded(pane),'#0a0f12',1);
- fill([[-.70,.898],[-.49,1.014],[-.49,.917]],'#0b0d10',.2);
+ fill([[-.715,.898],[-.568,.982],[-.568,.914]],'#0b0d10',.2);
  // A plastic rear pane with a round air hole.
- A.disc(.56,1.075,.062,'#c9cdd0',.4);A.disc(.56,1.075,.052,'#050607',.1);
+ A.disc(.58,1.075,.062,'#c9cdd0',.4);A.disc(.58,1.075,.052,'#050607',.1);
  gap([[.205,.87],[.205,.925]],false);gap([[1.075,.90],[1.078,.950]],false);
  return A.textures();
 }
@@ -183,7 +159,7 @@ export function*audi80rTrim(tools){
  yield;blanked(parts,mats,body);yield;
  const {blank,white,yellow,black}=mats,print=letters(label);
  for(const sign of [-1,1]){
-  mirror(mats,blank,[.940,.945,-.560],[.098,.064],sign);
+  mirror(mats,blank,[.940,.945,-.560],[.108,.074],sign,.40);
   if(!low)for(const pane of glass.panes)frame(black,rounded(pane),.011,.0025,sign);
   for(const c of [.075,.945])grip(black,S(c),.826+.010*(c>.5),sign);
   yield;
