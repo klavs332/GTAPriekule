@@ -35,7 +35,23 @@ function tight([a,b],[c,d],r,len){
 }
 const strip=([a,b],[c,d],len)=>{const n=Math.ceil(len/6);for(let i=0;i<=n;i++){const x=a+(c-a)*i/n,z=b+(d-b)*i/n;if([0,1,2,3].some(k=>onAirfield(x+12*Math.sin(k*1.5708),z+12*Math.cos(k*1.5708))))return true}return false};
 const follows=(a,b)=>b.b!==a.a&&Math.abs(wrap(b.dir-a.dir))<1.8; // no turn tighter than this
-let nodes;
+let nodes,deliveries;
+// Baznīcas ends at gravel. Save both directions before pruning dead ends.
+function delivery(a,b){
+ if(!a||!b)return [];
+ const queue=[a],via=new Map([[a,null]]);
+ for(let i=0;i<queue.length&&!via.has(b);i++){
+  const n=queue[i],before=via.get(n);
+  for(const e of n.out){
+   if(via.has(e.b)||before&&!follows(before,e))continue;
+   if(e.r.k!=='primary'&&e.r.name!=='Baznīcas iela')continue;
+   via.set(e.b,e);queue.push(e.b);
+  }
+ }
+ const way=[];
+ for(let e=via.get(b);e;e=via.get(e.a))way.push(e);
+ return way.reverse();
+}
 function graph(){
  if(nodes)return nodes;
  const all=new Map(),at=p=>{const k=Math.round(p[0]*10)+','+Math.round(p[1]*10);if(!all.has(k))all.set(k,{p,out:[],in:[]});return all.get(k)};
@@ -50,6 +66,10 @@ function graph(){
  const leaves=n=>!onLand(...n.p,70);
  const around=n=>new Set([...n.out.map(e=>e.b),...n.in.map(e=>e.a)]);
  let list=[...all.values()];
+ const east=list.find(n=>n.p[0]===477.88&&n.p[1]===-229.73);
+ const south=list.find(n=>n.p[0]===506.01&&n.p[1]===984.02);
+ deliveries=[delivery(east,south),delivery(south,east)].filter(w=>w.length);
+ for(const n of list)n.arms=around(n).size;
  for(let cut=true;cut;){
   cut=false;
   for(const n of list)if(!n.gone&&around(n).size<2&&!leaves(n)){
@@ -210,6 +230,8 @@ export function life({random=Math.random,snow=winter,turns=random===Math.random?
  const next={car:between(GAPS.again),walk:between(GAPS.walk)};
  let clock=0,asleep=false,X=NaN,Z=NaN,ids=0,tries=0;
  const routes=new WeakMap(),jobs=[],busy={car:false,walk:false},point=[0,0];let since=-1e9,left=0;
+ const runs=new Map();
+ let reverse=0,due=0;
  const l={cars,people,
   /** Passing traffic still needs the full frame rate when the player parks. */
   driving(p){for(const c of cars)if(Math.abs(c.speed)>.05&&near(c,p,CAR_SEEN))return true;return false},
@@ -227,12 +249,12 @@ export function life({random=Math.random,snow=winter,turns=random===Math.random?
     sendWalker(p,night,true);
     if(WALKERS>2&&night<.35)sendWalker(p,night,true);
    }
-   X=p.x;Z=p.z;clock+=dt;
+   X=p.x;Z=p.z;clock+=dt;due-=dt;
    const think=clock>=LOOK;
    if(think){
     clock=0;
     if((next.car-=LOOK*(1-.6*night))<=0&&!busy.car){
-     const then=came=>{busy.car=false;if(came){next.car+=between(GAPS.car);tries=0}else next.car=Math.min(20,2+tries++)};
+     const then=came=>{busy.car=false;if(came){next.car+=came==='scania'?between([23,34]):between(GAPS.car);tries=0}else next.car=Math.min(20,2+tries++)};
      next.car=0;busy.car=true;if(cars.length<MOST)begin(seekCar(p),then);else then(false);
     }
     if((next.walk-=LOOK*(1-.8*night)*(snow?.8:1))<=0&&!busy.walk){
@@ -272,6 +294,24 @@ export function life({random=Math.random,snow=winter,turns=random===Math.random?
  // --- cars
  function*seekCar(p){
   graph();
+  if(due<=0&&!cars.some(c=>c.kind==='scania')&&
+     (near(p,{x:73,z:-390},215)||near(p,{x:110,z:621},215))){
+   for(let j=0;j<deliveries.length;j++){
+    const way=deliveries[(reverse+j)%deliveries.length],cruise=snow?8:9.6;
+    if(!runs.has(way))runs.set(way,yield*lining(way,cruise));
+    const path=runs.get(way),at=nearest(path,p.x,p.z);
+    for(let i=at-125;i>=8;i-=12){
+     const o=path[i];
+     if(!near(o,p,410))break;
+     if(near(o,p,110)||blocked(o.x,o.z,1.35)||cars.some(c=>near(c,o,65)))continue;
+     if(near(o,p,CAR_SEEN+10)&&(yield*seeing(p,o)))continue;
+     if(cars.length>=MOST||!near(o,p,420)||near(o,p,105))break;
+     put(way,path,i,cruise,true);
+     reverse=(reverse+j+1)%deliveries.length;due=60;
+     return 'scania';
+    }
+   }
+  }
   // The street the player is on, or the nearest one, in either direction.
   let edges=[],best=1e9,n=0;const {x:X,z:Z}=p;
   for(const node of nodes){
@@ -310,9 +350,10 @@ export function life({random=Math.random,snow=winter,turns=random===Math.random?
   let best=1e18,at=0;for(let i=0;i<path.length;i++){const u=path[i].x-x,v=path[i].z-z,d=u*u+v*v;if(d<best){best=d;at=i}}
   return at;
  }
- function put(way,path,i,cruise=11){
+ function put(way,path,i,cruise=11,tanker=false){
   const c={id:'garam-'+(++ids),kind:'',look:Math.floor(random()*1e4),way,path,s:i,v:path[i].limit,goal:path[i].limit,cruise,round:null,off:null,wait:0,
    x:0,z:0,dir:0,speed:0,slip:0,turn:0,steer:0,braking:false,spec:{mass:{kg:1250}},loose:false,rest:0};
+  if(tanker){c.kind='scania';c.spec={mass:{kg:14500,yaw:104000}}}
   pose(c);cars.push(c);return c;
  }
  /** Always the same array: take it apart at once. */
@@ -324,7 +365,7 @@ export function life({random=Math.random,snow=winter,turns=random===Math.random?
  }
  /** Both axles on the line: that is how a car goes round a corner. */
  function pose(c){
-  const [a,b]=spot(c,c.s+WHEELS),[u,v]=spot(c,c.s-WHEELS),dir=Math.atan2(a-u,v-b),turned=wrap(c.path[Math.min(c.path.length-1,Math.floor(c.s)+4)].dir-dir);
+  const axle=c.kind==='scania'?2.45:WHEELS,[a,b]=spot(c,c.s+axle),[u,v]=spot(c,c.s-axle),dir=Math.atan2(a-u,v-b),turned=wrap(c.path[Math.min(c.path.length-1,Math.floor(c.s)+4)].dir-dir);
   c.x=(a+u)/2+(c.off?.x||0);c.z=(b+v)/2+(c.off?.z||0);c.dir=wrap(dir+(c.off?.dir||0));c.steer=clamp(turned*.8,-.5,.5);
  }
  function follow(c,dt){
@@ -344,7 +385,7 @@ export function life({random=Math.random,snow=winter,turns=random===Math.random?
   for(let k=1;k<reach;k++){
    if(c.s+k>c.path.length-2)return Infinity;
    const [x,z]=spot(c,c.s+k),u=x-o.x,v=z-o.z,t=clamp(u*f+v*g,-b,a);
-   if((u-f*t)**2+(v-g*t)**2<1.95*1.95)return Math.max(0,k-FRONT);
+   if((u-f*t)**2+(v-g*t)**2<1.95*1.95)return Math.max(0,k-(dimensions[c.kind]?.front??FRONT));
   }
   return Infinity;
  }
@@ -359,7 +400,7 @@ export function life({random=Math.random,snow=winter,turns=random===Math.random?
  }
  function decide(c,p){
   // Think of where to go next, long before the end of the line.
-  if(!c.thinking&&!c.round&&c.path.length-Math.floor(c.s)<170){c.thinking=true;begin(further(c),()=>c.thinking=false)}
+  if(c.kind!=='scania'&&!c.thinking&&!c.round&&c.path.length-Math.floor(c.s)<170){c.thinking=true;begin(further(c),()=>c.thinking=false)}
   const i=Math.floor(c.s);
   // Indicate before a junction and hold it until the rear axle has cleared it.
   c.signal=0;
@@ -388,7 +429,7 @@ export function life({random=Math.random,snow=winter,turns=random===Math.random?
   }
   c.wait=blockedBy&&c.v<.3?c.wait+LOOK:0;
   // A parked car on a wide straight street: carefully round it, when nobody else is about.
-  if(c.wait>5&&!c.round&&cars.length===1&&Math.abs(Math.sin(blockedBy.dir-c.dir))<.3){
+  if(c.kind!=='scania'&&c.wait>5&&!c.round&&cars.length===1&&Math.abs(Math.sin(blockedBy.dir-c.dir))<.3){
    const o=blockedBy,f=Math.sin(here.dir),g=-Math.cos(here.dir),dx=o.x-c.x,dz=o.z-c.z,left=dx*g-dz*f+2.35,to=c.s+dx*f+dz*g+5.2;
    let room=left>.3;for(let k=i;room&&k<to+14;k++){const q=c.path[k];room=!!q&&!q.node&&q.bend<.02&&left<q.o+q.w/2-1.25&&!q.e.r.one}
    if(room)c.round={left,over:Math.min(7.5,c.gap+.8),from:c.s+WHEELS,to};
@@ -415,7 +456,9 @@ export function life({random=Math.random,snow=winter,turns=random===Math.random?
  /** Far away, or out of sight for a while. */
  function leave(c,p){
   const d=Math.hypot(c.x-p.x,c.z-p.z);
-  if(d>CAR_SEEN+40)return true;
+  if(d>CAR_SEEN+40||c.kind==='scania'&&d>CAR_SEEN+12&&c.path.length-c.s<=16)return true;
+  if(c.kind==='scania'&&!c.lost&&c.path.length-c.s>16)return false;
+  if(c.kind==='scania'&&d>180&&c.path.length-c.s<=16)return !seen(p,c);
   if(d<150&&!(c.lost&&d>60)){c.gone=0;return false}
   if((c.gone=(c.gone||0)+LOOK)<4)return false;
   c.gone=2;return !seen(p,c);
