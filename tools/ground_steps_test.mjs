@@ -59,9 +59,11 @@ test('The yards of Liepājas iela are the same drawn up beforehand and by the fi
  assert.ok(strokes>50000,strokes+' words');assert.equal(prepared.next().done,true);
  assert.equal(record(G,0,0).said.length,0);
 });
-test('Grass is the same whichever way he came, also over the zero lines of the map',()=>{
+test('Grass is the same whichever way he came, also over the zero lines of the map',t=>{
  const lawn=()=>.4,tufts=way=>{const scene=new G.Scene(),g=G.grass(scene,lawn,{});for(const [x,z] of way)g.update(x,z);
   return scene.children.filter(m=>m.geometry.attributes.spot).map(m=>({n:m.geometry.instanceCount,at:m.geometry.attributes.spot.array.slice(0,m.geometry.instanceCount*4)}))};
+ // The grass on the way grows for a millisecond or so a step and the rest waits for the next one. The clock stands still here, or a slow machine would compare a lawn that is not finished.
+ const clock=performance.now;performance.now=()=>0;t.after(()=>{performance.now=clock});
  const way=[];for(let i=0;i<=400;i++)way.push([-6.37+Math.sin(i/400*Math.PI*2)*19,4.1+(1-Math.cos(i/400*Math.PI*2))*-14]);
  const straight=tufts([way[0]]),round=tufts(way);assert.equal(straight.length,3);
  straight.forEach((a,i)=>{assert.ok(a.n>100);assert.equal(a.n,round[i].n);same(a.at,round[i].at,'layer '+i)});
