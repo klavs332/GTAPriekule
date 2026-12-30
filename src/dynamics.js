@@ -487,7 +487,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   const dumped=start&&start.how!=='early'&&p.throttle>.5&&!e.shift&&e.gear===0;let bite=0;
   if(dumped&&!wild){
    const share=spec.coupling?1:(spec.drive==='front'?b*G-p.ax*h:a*G+p.ax*h)/L/G,best=Math.max(V0,Math.abs(u))*T.along*ground.soft*LAUNCH.slip*(spec.coupling?2.5:1);
-   bite=(spec.coupling?mu0:spec.drive==='front'?muF:muR)*m*G*share*W.radius/(ratio*B.efficiency)*clamp(1+LAUNCH.touch*(1-spinning/best),.3,1.4);
+   bite=(spec.coupling?mu0:spec.drive==='front'?muF:muR*(1+pulled))*m*G*share*W.radius/(ratio*B.efficiency)*clamp(1+LAUNCH.touch*(1-spinning/best),.3,1.4);
   }
   // Thrown round he lets it bite only where the engine pulls, so it does not bog down.
   const bites=p.flung&&p.throttle>.5?E.launch[1]:E.launch[0];
