@@ -1560,5 +1560,9 @@ body{--beside:320px}
  }
 }
 @media(max-width:380px){#race{width:170px;& #raceGap{display:none}& li{gap:3px}& li em{font-size:11px}}#hud:has(#race:not([hidden])):has(:is(#fps,#voiceMute):not([hidden])) #bend{top:142px}#hud:has(#race:not([hidden])){& #time{display:none}& #bend{gap:5px;padding:4px 7px 4px 5px}& #bend svg{width:28px;height:28px}& #bend strong{font-size:18px}}}
+/* The points of a drift in a contest: on a computer the foot level with that of a board of two, below the board where there is no room beside it, and below the police. */
+@media(min-width:851px) and (min-height:591px){#hud:has(#race:not([hidden])) #drift{top:calc(var(--pad) + 62px)}}
+#hud:has(#race:not([hidden])) #police:not([hidden])~#drift{top:calc(var(--pad) + 150px)}
+@media(max-width:850px) and (min-height:591px){#hud:has(#race:not([hidden])) #drift{top:calc(var(--pad) + 205px)!important}}
 @media(max-height:590px) and (min-width:661px) and (max-width:760px){#hud:has(#race:not([hidden])) #police{top:120px}}
 @media(min-height:591px) and (min-width:661px){#hud:has(#race:not([hidden])) #lights{top:max(24%,calc(var(--pad) + 175px))}}

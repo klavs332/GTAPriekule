@@ -996,8 +996,9 @@ async function run(){
    s.points=s.time=s.rest=0;$('drift').hidden=true;
  }
  function driftMeter(){
-   const s=slideRun;if(s.points<25)return;
-   $('drift').hidden=false;setText('driftPoints',Math.round(s.points));
+   // In a contest the same panel shows what is not yet banked, the same figure as on the board. The record is of free driving only.
+   const s=mode.contest||slideRun,off=s.points<25;hide($('drift'),off);if(off)return;
+   setText('driftPoints',Math.round(s.points));
    setText('driftInfo',Math.round(Math.abs(car.slip)*180/Math.PI)+'° · ×'+s.factor+(s.best?' · rekords '+s.best:''));
  }
  function chooseCar(id,quiet=false){
