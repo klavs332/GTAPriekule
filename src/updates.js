@@ -5,6 +5,16 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.633',date:'30.12.2026.',title:'Beigu tabulā katra braucēja labākais aplis un auto plačos joslas',changes:[
+  ['Labākais aplis beigu tabulā',
+   'Apļos, izkrišanā, autokrosā un Līgo gonkā beigās redzams katra braucēja labākais apļa laiks',
+   'Ātrākais aplis no visiem ir oranžs',
+   'Tas pats ir kopīgajās sacīkstēs, arī datora braucējiem'],
+  ['Salīdzini auto pirms pirkšanas',
+   'Auto plačos zem katra auto ir joslas: jauda, saķere un 0–100 km/h',
+   'Baltā svītra rāda tavu auto ar visām tā detaļām',
+   'Zaļš ir tas, ko iegūsti, sarkans tas, ko zaudē']
+ ],tip:'aizbrauc uz auto placi un salīdzini savu auto ar nākamo.'},
  {version:'0.632',date:'30.12.2026.',title:'Dambja ielas stāvvieta: brīvs stūris pie krustojuma',changes:[
   ['Brīvāks stūris Dambja ielā',
    'Stāvvietā pie Aizputes ielas krustojuma vairs nav baltā auto',
