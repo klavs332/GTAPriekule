@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.604',date:'30.12.2026.',title:'Driftā ar pilnu stūri un gāzi apgriezieni kāpj līdz galam',changes:[
+  ['Driftā apgriezieni kāpj līdz galam',
+   'Ar pilnu stūri un pilnu gāzi slīdē motors vairs netiek pieturēts',
+   'Strādā ar taustiņiem, pulti un USB stūri, uz visiem segumiem',
+   'Pats drifts paliek gandrīz tāds pats kā agrāk']
+ ],numbers:[['Corvette C5, māls un grants','38 %','97 %'],['BMW M4, māls un grants','58 %','92 %'],['BMW E36, sniegs','44 %','97 %'],['Audi S4, asfalts','76 %','97 %']]},
  {version:'0.603',date:'30.12.2026.',title:'Aizmugures piedziņa uz māla un grants stiprāk velk',changes:[
   ['Aizmugures piedziņa uz māla un grants',
    'Auto ar aizmugures piedziņu stiprāk izrauj no vietas un ārā no līkuma',
