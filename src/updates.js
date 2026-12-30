@@ -5,6 +5,65 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.617',date:'30.12.2026.',title:'Efektu šeideri top ielādē, nevis braucot',changes:[
+  ['Mazāk paužu pēc ielādes',
+   'Datorā ar “Parasto” un “Ultra” grafiku spēle vairs neapstājas brīdī, kad braucot ieslēdzas ēnojums un gaismu spīdums']
+ ]},
+ {version:'0.616',date:'30.12.2026.',title:'Vecpils Džokeram ir mīkstas apmales',changes:[
+  ['Vecpils Džokeram ir mīkstas apmales',
+   'Vecpils Džokeram ir mīkstas apmales',
+   'Vietā, kur Džokers atdalās no apļa un atgriežas tajā, riepu siena ir nomainīta pret zemu, irdenu zemes valni',
+   'Ja tajā iebrauc, auto zaudē ātrumu un noslīd uz vienu pusi, nevis atlec atpakaļ']
+ ]},
+ {version:'0.615',date:'30.12.2026.',title:'Mazāk CPU darba auto un ūdens atspulgiem un Three.js materiāliem',changes:[
+  ['Auto un ūdens atspulgi',
+   'Ultra un Ultra+ režīmā spēle ātrāk atlasa objektus atspulgiem. Attēla asums un redzamības tālums paliek tādi paši']
+ ]},
+ {version:'0.614',date:'30.12.2026.',title:'Bosiem ar aizmugures piedziņu ārpus asfalta tāda pati vilkme kā spēlētājam',changes:[
+  ['Bosi ar aizmugures piedziņu velk stiprāk',
+   'Eduards, Ēriks, Tomass, Klāvs, Barons, Ralfs un Skaidrīte uz grants un sniegā izrauj tikpat labi kā tavs auto',
+   'Uz sausa asfalta viņi brauc kā agrāk',
+   'E.Z un pārējie pretinieki nemainās']
+ ],numbers:[['Klāvs, No Smilšu līdz Kalēju ielai','180,9 s','173,4 s'],['Tomass, Sprints līdz parkam','202,0 s','199,5 s']]},
+ {version:'0.613',date:'30.12.2026.',title:'Aina vairs neapstājas, kad parādās pretinieka kvīts',changes:[
+  ['Ainas vairs neapstājas',
+   'Datorā stāsta aina vairs neiestrēgst brīdī, kad parādās pretinieka kvīts. Agrāk tur bilde apstājās uz pussekundi, dažiem uz vairākām sekundēm']
+ ]},
+ {version:'0.612',date:'30.12.2026.',title:'Audi A4 B6 aizmugure lēnos līkumos neiznāk tālāk nekā citiem quattro',changes:[
+  ['Audi A4 B6 mierīgāka aizmugure',
+   'Lēnos līkumos aizmugure vairs neiznāk tālāk nekā citiem Audi quattro']
+ ],numbers:[['A4 rūpnīcas','50°','40°'],['A4 tūnēts','62°','50°']]},
+ {version:'0.611',date:'30.12.2026.',title:'Novērš spēles apstāšanos, ja auto atspulgā nonāk vēl neielādēti objekti',changes:[
+  ['Stabilāki braucieni ar Ultra un Ultra+',
+   'Izlabota kļūda, kuras dēļ pēc pārcelšanās uz sacīkšu startu spēle varēja apstāties, aizskarot dzīvžogu vai citu ielas objektu']
+ ]},
+ {version:'0.610',date:'30.12.2026.',title:'Vecpils autokrosā ir Džokers, bez tā finišā +10 s',changes:[
+  ['Džokers Vecpils autokrosā',
+   'Trasei ir īsāks iekšējais loks. Tas jābrauc vienu reizi, aplī pēc tavas izvēles',
+   'Ja Džokeru izlaid vai brauc vēlreiz, finišā pie laika pieskaita 10 sekundes',
+   'Tāpat brauc arī pretinieki, E.Z un spēlētāji kopīgajās sacīkstēs',
+   'Pie loka ir zīme un barjera, pie finiša zilas mucas']
+ ],tip:'brauc Džokeru tad, kad priekšā ir sastrēgums.'},
+ {version:'0.609',date:'30.12.2026.',title:'Uz māla un grants auto mazāk nes uz āru, kad slīd visi četri riteņi',changes:[
+  ['Mazāk slīd uz āru uz māla un grants',
+   'Ja līkumā slīd visi četri riteņi, auto vairs tik ļoti nenes uz āru',
+   'Der priekšpiedziņai, aizmugures piedziņai un 4x4',
+   'Drifts paliek gandrīz tāds pats, asfalts un ledus nemainās']
+ ],numbers:[['Golf (priekšpiedziņa)','31°','37°'],['BMW E90 (aizmugures)','24°','28°'],['Audi S4 (4x4)','30°','33°']]},
+ {version:'0.608',date:'30.12.2026.',title:'Turbo svilpe vairs nenomāc motoru',changes:[
+  ['Turbo svilpe',
+   'Tūnētiem auto turbo svilpe vairs nenomāc motora skaņu',
+   'Visvairāk to dzird Civic, GSX un Superb',
+   'Trakāks tūnings joprojām svilpj skaļāk']
+ ]},
+ {version:'0.607',date:'30.12.2026.',title:'Vasarā datorā mainās laikapstākļi',changes:[
+  ['Vasarā datorā mainās laikapstākļi',
+   'Laiks pamazām pāriet no skaidra uz mākoņainu, smidzināšanu, lietu vai negaisu',
+   'Negaisā satumst, stiprāk pūš vējš, zibeņo, un pērkons atskan pēc brīža, atkarībā no attāluma',
+   'Dažos rītos ap plkst. 4–8 ir migla, visbiezākā pie dīķiem un pļavās',
+   'Pēc lietus saule spīd uz slapja ceļa, un tas pamazām žūst',
+   'Auto saķere no laikapstākļiem nemainās']
+ ],tip:'agri no rīta aizbrauc gar dīķi un paskaties, vai nav migla.'},
  {version:'0.606',date:'30.12.2026.',title:'Aizmugures piedziņa stiprāk velk arī zālē un sniegā, drifts paliek kā bijis',changes:[
   ['Aizmugures piedziņa velk stiprāk ārpus asfalta',
    'Auto ar aizmugures piedziņu stiprāk izrauj arī zālē un sniegā',

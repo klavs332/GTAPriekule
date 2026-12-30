@@ -65,7 +65,8 @@ export function follow(race,{metres=n=>Math.round(n)+' m',stake=0}={}){
  function foot(time){
   const {table,knock,duel,joker,state}=race;
   if(race.wrong)return ['','Griezies apkārt!','bad'];
-  if(race.missed)return ['',joker?.now?'Atpakaļ uz Džokeru!':away,'bad'];
+  if(race.missed)return ['',joker?.now&&!race.route.joker.penalty?'Atpakaļ uz Džokeru!':away,'bad'];
+  if(joker?.penalty)return ['+'+joker.penalty+' s','Sods par Džokeru','bad'];
   if(race.drift)return [points(race.points),...race.pending>0?['+'+race.pending.toLocaleString('lv')+' ×'+comma(race.run.factor),'good']:['Sasper auto sānis!','']];
   if(table){
    const next=race.radar,of=race.route.radars.length,late=table.find(o=>o.me).late;

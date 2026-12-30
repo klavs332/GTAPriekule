@@ -17,7 +17,7 @@ import {festive} from './season.js';
 import {part} from './device.js';
 const bush=part('krumi'),wilds=part('nezales'),{pick}=bush;
 const light=bush.light&&wilds.light; // both share one material, so it is the simple one only when neither wants more
-import {gusts,windTime,blow} from './wind.js';
+import {gusts,windTime,windUniforms,blow} from './wind.js';
 
 const KEPT=['pitch','stadium','cemetery','park','grass'],CELL=24,REACH=wilds.pick(0,46,82,112),NEAR=wilds.pick(0,22,36,44),HOUSE=16,FLOWERS=wilds.pick(0,45,70,115);
 const hash=(i,j)=>{let r=Math.imul(i,374761393)+Math.imul(j,668265263);r=Math.imul(r^r>>>13,1274126177);return ((r^r>>>16)>>>0)/4294967296};
@@ -252,7 +252,7 @@ function plantMaterial(time){
  const material=new T.MeshLambertMaterial({map:plantAtlas(),vertexColors:true,side:T.DoubleSide,alphaTest:.40});
  material.defines={NO_SNOW:1};
  material.onBeforeCompile=shader=>{
-  shader.uniforms.time=time;
+  Object.assign(shader.uniforms,windUniforms,{time});
   const facing=light||festive?'':'varying float spray;\n';
   shader.vertexShader=facing+'uniform float time;\n'+gusts+plantVertex(shader.vertexShader)
    .replace('#include <color_vertex>',`#include <color_vertex>

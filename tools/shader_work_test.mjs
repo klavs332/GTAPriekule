@@ -58,6 +58,17 @@ test('Where the browser cannot tell, two cars at once do not wait for each other
  for(let i=0;!(A&&B);i++){assert.ok(i<300);A=r.frame(a);B=b()}assert.equal(r.early,0)});
 test('Uniforms: each value goes to the card once, and the lists of what it has hold numbers only',()=>{
  const text=plainCaches(fs.readFileSync(new URL('../node_modules/three/build/three.module.js',import.meta.url),'utf8')),cut=name=>text.slice(text.indexOf('function '+name+'('),text.indexOf('\n}',text.indexOf('function '+name+'('))+2);
+ // A built-in material keeps the wrapper, a ShaderMaterial may replace it between draws.
+ const Uniforms=new Function(text.slice(text.indexOf('class WebGLUniforms {'),text.indexOf('function WebGLShader('))+'return WebGLUniforms')();
+ for(const lookup of [false,true]){
+  const values={tint:{value:1},light:{value:2,needsUpdate:false}},got=[];
+  const seq=Uniforms.seqWithValue(['tint','missing','light'].map(id=>({id,setValue(_,v){got.push(v)}})),values,lookup);
+  Uniforms.upload(null,seq,values);
+  if(lookup)values.tint={value:3};else values.tint.value=3;
+  values.light.needsUpdate=true;
+  Uniforms.upload(null,seq,values);
+  assert.deepEqual(got,[1,3,2]);
+ }
  const sent=[],gl=new Proxy({},{get:(_,name)=>(at,...v)=>sent.push(name+' '+v.map(v=>ArrayBuffer.isView(v)?[...v]:v))});
  const make=name=>{const f=new Function('const vec3array=new Float32Array(3);'+cut('arraysEqual')+cut('copyArray')+cut(name)+'return '+name)(),u={cache:[]};return v=>{sent.length=0;f.call(u,gl,v);assert.ok(u.cache.every(n=>typeof n==='number'));return sent.join()}};
  const flag=make('setValueV1i');assert.equal(flag(true),'uniform1i 1');assert.equal(flag(true),'');assert.equal(flag(false),'uniform1i 0');assert.equal(make('setValueV1i')(false),'uniform1i 0','also when it is the first');

@@ -3,7 +3,7 @@
 // The streets of December are damp, so at night the lamps show in them, too.
 import * as T from 'three';
 import {H,roadHeight} from './height.js';
-import {december,showers} from './season.js';
+import {december,showers,changeable} from './season.js';
 import {calm,part} from './device.js';
 import {RAIN,falling,lampHeads,nightDeclare,nightUniforms,sky,wetness} from './night.js';
 import {lampPlaces} from './lamp-places.js';
@@ -216,7 +216,7 @@ function mirrorView(post){
 
 /** Streaks wrap around the camera on the graphics card. They lean by the wind and by the speed of the camera itself. */
 function streaks(scene){
- const count=drops.pick(800,1700,3600),seed=new Float32Array(count*3),box='vec3(30.,15.,30.)';
+ const shower=drops.pick(800,1700,3600),count=changeable?shower*1.5:shower,seed=new Float32Array(count*3),box='vec3(30.,15.,30.)';
  for(let i=0;i<seed.length;i++)seed[i]=Math.random();
  const geo=new T.InstancedBufferGeometry();
  geo.setAttribute('position',new T.Float32BufferAttribute([-1,0,0,1,0,0,1,1,0,-1,1,0],3));geo.setIndex([0,1,2,0,2,3]);
@@ -249,14 +249,16 @@ function streaks(scene){
    gl_FragColor=vec4(look.rgb,look.a*(1.-q.x*q.x)*smoothstep(0.,.25,q.y)*smoothstep(1.,.35,q.y));
    gl_FragColor=linearToOutputTexel(gl_FragColor);}`});
  const mesh=new T.Mesh(geo,material);mesh.frustumCulled=false;mesh.renderOrder=5;mesh.name='Priekule · lietus';scene.add(mesh);
- const wind=new T.Vector3(1.5,-8.6,1.1),last=new T.Vector3(1e9),move=new T.Vector3();
+ const breeze=[1.5,-8.6,1.1],wind=new T.Vector3(...breeze),last=new T.Vector3(1e9),move=new T.Vector3();
  return (dt,camera,height,car)=>{
   move.subVectors(camera.position,last);
+  // A storm drives the rain along, and the fine drops of a drizzle sink slowly.
+  if(changeable){const blown=1+2.4*sky.wind;wind.set(breeze[0]*blown,breeze[1]*(.5+.5*Math.min(1,falling()*1.6)),breeze[2]*blown)}
   // The streaks show the way against the camera; a jump of the camera is not a movement.
   if(dt>0&&move.lengthSq()<9){move.divideScalar(Math.max(dt,.004));speed.value.lerp(move.negate().add(wind),Math.min(1,dt*9))}
   else if(move.lengthSq()>=9)speed.value.copy(wind);
   last.copy(camera.position);
-  mesh.visible=falling()>0;geo.instanceCount=Math.ceil(count*falling());
+  mesh.visible=falling()>0;geo.instanceCount=Math.min(count,Math.ceil(shower*falling()));
   if(!calm)drift.value.addScaledVector(wind,Math.min(dt,.1));
   size.value=height*.5*camera.projectionMatrix.elements[5];
   if(car){

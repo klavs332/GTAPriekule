@@ -8,7 +8,7 @@ import {foliage,WALL,HORNBEAM,SPRUCE,LILAC,STEMS,TIPS} from './foliage.js';
 import {part,light as coarse} from './device.js';
 const {pick,light}=part('krumi');
 import {festive} from './season.js';
-import {gusts,windTime,blow} from './wind.js';
+import {gusts,windUniforms,blow} from './wind.js';
 export {HORNBEAM,SPRUCE,LILAC};
 
 const AREA=3.2,REACH=pick(24,34,52,86),NEAR=pick(0,14,20,30),CARDS=pick(14,30,84,150),SHARE=.36,MOVED=6,STRIDE=22;
@@ -61,13 +61,13 @@ const THROUGH=festive||light?'':`
   reflectedLight.directDiffuse+=reflectedLight.directDiffuse.g*vec3(.16,.18,.21)*shine;
  }
  #endif`;
-function material(picture,time,middle,tips){
+function material(picture,middle,tips){
  const m=new T.MeshLambertMaterial({vertexColors:!tips,side:T.DoubleSide,alphaTest:tips?.42:0});
  // The edges are soft where the picture has several samples. What is written there must not make the page show through.
  if(tips&&!coarse)Object.assign(m,{alphaToCoverage:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.ZeroFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor});
  m.customProgramCacheKey=()=>'hedge'+tips;
  m.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,{foliage:picture,time,middle});
+  Object.assign(shader.uniforms,{foliage:picture,...windUniforms,middle});
   shader.vertexShader=(tips?`
    attribute vec4 anchor,bit,m0,m1,m2,m3,tint;attribute vec3 face;attribute vec2 look;
    uniform float time;uniform vec2 middle;varying vec3 tone;varying float leafy;`+gusts:'attribute vec3 leaf;')+'varying vec3 leafUv;\n'+shader.vertexShader;
@@ -132,7 +132,7 @@ const atlases=new WeakMap();
  * moves it when a car runs into it; `finish` puts the meshes into the scene and returns their update(x,z).
  */
 export function hedges(scene){
- const picture={value:null},time=windTime,middle={value:new T.Vector2()},bodies=new Map(),pieces=[],tint=new T.Color();
+ const picture={value:null},middle={value:new T.Vector2()},bodies=new Map(),pieces=[],tint=new T.Color();
  let dirty=false;
  function body(X,Z){
   const key=Math.floor(X/240)*512+Math.floor(Z/240);
@@ -226,7 +226,7 @@ export function hedges(scene){
   if(!pieces.length)return {update(){},meshes:[]};
   if(!atlases.has(scene))atlases.set(scene,foliage());
   picture.value=atlases.get(scene);
-  const meshes=[],plain=material(picture,time,middle,false);
+  const meshes=[],plain=material(picture,middle,false);
   for(const b of bodies.values()){
    const geo=b.geo=new T.BufferGeometry();
    for(const [name,list] of [['position',b.xyz],['normal',b.normal],['color',b.rgb],['leaf',b.leaf]])geo.setAttribute(name,new T.Float32BufferAttribute(list,3));
@@ -236,7 +236,7 @@ export function hedges(scene){
    b.xyz={length:b.xyz.length};b.normal=b.rgb=b.leaf=b.index=null;
    const mesh=new T.Mesh(geo,plain);mesh.name='Priekule · dzīvžogi';mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;scene.add(mesh);meshes.push(mesh);
   }
-  const leafy=material(picture,time,middle,true),most=Math.min(pieces.length,pick(260,420,900,1800));
+  const leafy=material(picture,middle,true),most=Math.min(pieces.length,pick(260,420,900,1800));
   const layer=(cards,from,to)=>{
    const g=patch(cards),buffer=new T.InstancedInterleavedBuffer(new Float32Array(most*STRIDE),STRIDE).setUsage(T.DynamicDrawUsage);
    [['m0',4],['m1',4],['m2',4],['m3',4],['tint',4],['look',2]].reduce((at,[name,size])=>{g.setAttribute(name,new T.InterleavedBufferAttribute(buffer,size,at));return at+size},0);

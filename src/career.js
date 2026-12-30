@@ -98,7 +98,7 @@ const calendar=[
  {id:'paplaka',by:'klavs',type:'sprints',name:'Paplakas grants',level:'Dienā un naktī',talk:'diena',after:0,prize:800,again:420,lost:70},
  {id:'kingu',by:'klavs',type:'aplis',name:'Ap kingu apļi',level:'3 apļi · dienā un naktī',talk:'diena',after:0,prize:850,again:430,lost:70},
  {id:'gramzda',type:'aplis',winter:true,name:'Gramzdas ledus aplis',level:'3 apļi pa ledu · ziemā',talk:'diena',after:0,prize:450,again:300,lost:50},
- {id:'vecpils',type:'aplis',name:'Vecpils autokross',level:'3 apļi pa mālu',away:true,talk:'diena',after:0,prize:450,again:300,lost:50},
+ {id:'vecpils',type:'aplis',name:'Vecpils autokross',level:'3 apļi pa mālu, vienā Džokers',away:true,talk:'diena',after:0,prize:450,again:300,lost:50},
  {id:'diena2',name:'Dienvidu izrāviens',level:'Dienā un naktī',talk:'diena',after:2,prize:450,again:300,lost:50},
  {id:'nakts1',night:true,name:'Pusnakts sprints',level:'Nakts · nelegāli',talk:'nakts',after:1,prize:350,again:250,lost:40},
  {id:'nakts2',night:true,name:'Kluso ielu cilpa',level:'Nakts · nelegāli',talk:'nakts',after:3,prize:550,again:380,lost:60},

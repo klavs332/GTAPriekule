@@ -11,7 +11,7 @@ const {basic,pick,light,medium,poor,thrifty,plus}=part('koki'),full=!light&&!med
 import {levelOf,lookAt} from './picture-level.js';
 import {RAIN} from './gloom.js';
 import {sight} from './haze.js';
-import {gusts,windTime,blow} from './wind.js';
+import {gusts,windUniforms,blow} from './wind.js';
 import {kinds,AIRY,LEANING,ROUND,POLLARD,seeded,treeShapes} from './tree-shapes.js';
 import {barkPictures,leafAtlas} from './tree-pictures.js';
 // Where the detailed tree, the simpler one and the picture of it end, in metres. The last lies
@@ -25,7 +25,11 @@ const WEDGES=[16,24,32,40,48,56,64,72,80].map(a=>[Math.sin(a/360*TAU),Math.cos(a
 const ALL=WEDGES.length,RANKS=ALL+1,BACK=5,BANDS=4; // in a wedge the near ones come first, in so many steps: they hide what is behind
 /** The first wedge that something `aside` of its middle and `ahead` of its point touches, or lies in with a `size` of 0. */
 function wedge(ahead,aside,size){
- let k=0;while(k<ALL&&aside*COSINE[k]-ahead*SINE[k]>size)k++;
+ // Outside both edges means outside all the wedges in between. With aside >= 0
+ // the expression either decreases or has a single maximum in this quadrant.
+ if(aside*COSINE[0]-ahead*SINE[0]<=size)return 0;
+ if(aside*COSINE[ALL-1]-ahead*SINE[ALL-1]>size)return ALL;
+ let k=1;while(k<ALL-1&&aside*COSINE[k]-ahead*SINE[k]>size)k++;
  return k;
 }
 const VIEWS=4,TILE=pick(96,128,192,256),GRID=8; // pictures of each tree from so many sides
@@ -167,7 +171,7 @@ function material(map,soft,more){
  }
  return m;
 }
-const uniforms={time:windTime,eye:{value:new THREE.Vector2()}};
+const uniforms={...windUniforms,eye:{value:new THREE.Vector2()}};
 /** Shadows need the same outline. */
 function shadowOf(name,vertex,cut){
  const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});
@@ -645,6 +649,9 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null, pla
     const far=simple?limits[0]+BLEND/2+SPARE:REACH[2]*sight.share, around=Math.ceil(far/cellSize), i = Math.floor(x/cellSize), j = Math.floor(z/cellSize);
     let n=0;
     for (let a = i-around; a <= i+around; ++a) for (let b = j-around; b <= j+around; ++b) {
+      // Even at the nearest corner or edge, this cell cannot reach the view.
+      const gapX=Math.max(0,a*cellSize-x,x-(a+1)*cellSize),gapZ=Math.max(0,b*cellSize-z,z-(b+1)*cellSize);
+      if(gapX*gapX+gapZ*gapZ>far*far)continue;
       const cell = cells.get(key(a,b));
       if (!cell) continue;
       for (let c=0;c<cell.length;c++) {

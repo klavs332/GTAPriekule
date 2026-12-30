@@ -92,7 +92,7 @@ function noiseBuffer(ctx){
 
 export class LayerPlayer{
  constructor(ctx,out,spec,{layers,recorded},rpm=spec.engine.idle){
-  this.ctx=ctx;this.spec=spec;this.power=recorded?.5:.9;this.stamp=null;this.loud=1;
+  this.ctx=ctx;this.spec=spec;this.power=recorded?.5:.9;this.stamp=null;this.loud=1;this.calm=1;
   const node=(value,to)=>{const g=ctx.createGain();g.gain.value=value;g.connect(to);return g};
   this.out=node(0,out);this.gate=node(1,this.out);this.anti=node(0,this.out);
   // Pulling loops run through the fuel gate; while it is shut the coasting ones step in.
@@ -146,7 +146,7 @@ export class LayerPlayer{
   });
   const c=this.core,dt=this.stamp===null?.05:Math.min(.1,Math.max(0,at-this.stamp));this.stamp=at;
   c.want.rpm=rpm;c.want.load=load;c.want.boost=boost;
-  const s=c.peek(dt*RATE),T=this.spec.sound.turbo,hz=s.hz*(1+.006*(Math.random()-.5)),loud=T.jet?Math.min(this.loud,T.jet.most/T.level):this.loud;
+  const s=c.peek(dt*RATE),T=this.spec.sound.turbo,hz=s.hz*(1+.006*(Math.random()-.5)),loud=(T.jet?Math.min(this.loud,T.jet.most/T.level):this.loud)*this.calm;
   set(this.whistle.hz,s.hz);set(this.whistle.gain,s.whistle*T.air/T.width*loud);
   for(const o of this.tones){set(o.hz,hz*o.times,.05);set(o.gain,s.whistle*T.tone*o.level*loud)}
   if(this.roar){set(this.roar.hz,s.low);set(this.roar.gain,s.whistle*s.roar*loud)}

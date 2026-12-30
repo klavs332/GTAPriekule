@@ -3,6 +3,7 @@
 // One that closes in from behind is heard before it can be seen, louder and louder.
 import {roadSpecs as specs} from './specs.js';
 import {EngineVoice,SimClock,voiced,piped,blower} from './engine-sound.js';
+import {calm} from './turbo-balance.js';
 import {pick} from './device.js';
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 
@@ -81,7 +82,7 @@ export function voiceOf(o){
  const kind=o.kind||TRAFFIC[(o.look||0)%TRAFFIC.length],spec=specs[kind]||o.spec;
  if(!spec?.sound)return null;
  const parts=[piped(o.tune)&&'straight',o.tune?.kompresors&&'kompresors',blower(o.tune)&&'turbina',o.tune?.konuss&&'konuss'].filter(p=>p&&spec.sound[p]);
- return {key:[kind,...parts].join('+'),spec:parts.length?voiced(spec,...parts):spec};
+ return {key:[kind,...parts].join('+'),spec:parts.length?voiced(spec,...parts):spec,calm:calm(kind,{open:piped(o.tune),cone:!!o.tune?.konuss})};
 }
 
 export class Nearby{
@@ -92,13 +93,14 @@ export class Nearby{
   windows.connect(glass).connect(out);
   Object.assign(this,{ctx,out:windows,glass,most,own:null,on:new Map(),spare:[]});
  }
- make({key,spec}){
+ make({key,spec,calm}){
   const i=this.spare.findIndex(v=>v.key===key);if(i>=0)return this.spare.splice(i,1)[0];
   const ctx=this.ctx,air=ctx.createBiquadFilter(),gain=ctx.createGain(),pan=ctx.createStereoPanner?.();
   air.type='lowpass';air.Q.value=.5;gain.gain.value=0;
   if(pan)air.connect(pan).connect(gain);else air.connect(gain);
   gain.connect(this.out);
-  return {key,spec,air,pan,gain,voice:new EngineVoice(ctx,air,spec,true)};
+  const voice=new EngineVoice(ctx,air,spec,true);voice.loud(1,calm);
+  return {key,spec,air,pan,gain,voice};
  }
  drop(id){
   const v=this.on.get(id);this.on.delete(id);v.voice.toggle(false);glide(v.gain.gain,0,this.ctx.currentTime,.08);

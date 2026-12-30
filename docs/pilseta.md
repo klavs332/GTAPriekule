@@ -8,7 +8,7 @@
 - Koki un zāle: `src/trees.js`, `src/tree-*.js`, `src/grass.js`
 - Krūmu zarus veido `src/greenery.js`, lapas un ziedus zīmē `src/plant-atlas.js`. Dzīvžogus veido `src/hedge.js` un `src/foliage.js`.
 - Ūdens: `src/water.js`, `src/water-bed.js`, `src/shores.js`, grimšana `src/sink.js`
-- Gaisma un laiks: `src/light.js`, `src/night.js`, `src/heaven.js`, `src/weather.js`, `src/rain.js`, `src/season.js`, `src/holiday.js`
+- Gaisma un laiks: `src/light.js`, `src/night.js`, `src/heaven.js`, `src/weather.js`, `src/climate.js`, `src/storm.js`, `src/mist.js`, `src/rain.js`, `src/season.js`, `src/holiday.js`
 - Lidlauks `src/airfield*.js`, karte `src/map.js`, garāmbraucēji un cilvēki `src/life.js`
 
 Datu precizitāte un avoti ir [avoti.md](avoti.md), datu pārrēķins ir [dati.md](dati.md).
@@ -53,6 +53,8 @@ Brīvajā braucienā `src/life.js` izvēlas gājējiem brīvus ietvju posmus un 
 `src/birds.js` zīmē putnus virs jumtiem un ceļmalās. `src/outdoors.js` ziemā un decembrī ceļ dūmus no māju skursteņiem, vasarā pilnajā un ultra grafikā vējš no lapkokiem atraisa lapas. Putnus, krītošās lapas un skursteņu dūmus izlaiž ātrajā grafikā un ar sistēmā samazinātu kustību.
 
 ## Zvaigznes virs Priekules
+
+Datorā vasarā laikapstākļi mainās pakāpeniski (`src/climate.js`): mākoņi, nokrišņi, slapjums, migla un vējš katrs lēni tuvojas savam mērķim, un mērķus dod viens no stāvokļiem `KINDS` (skaidrs, mākoņains, smidzina, lietus, negaiss, pēc lietus). Turpat ir ilgums un tas, kas kam seko. Rīta migla nāk pāri ap plkst. 4–8, pie dīķiem un pļavās biezāka (`src/mist.js`), sacīkstēs ne vairāk par `RACING`. Zibens un pērkona aizkave ir `src/storm.js`. Saķeri laiks nemaina. Telefonos, Xbox un “Ātrajā” grafikā tā nav (`changeable` failā `src/season.js`), tur paliek `src/weather.js`. Vienu laiku apskatei notur adrese `?laiks=negaiss` (arī `makonains`, `smidzina`, `lietus`, `pec`, `migla`), bildēm `laiks=` ir arī `tools/scenes.js`. Pārbaude: `node --test tools/climate_test.mjs`.
 
 Vasaras naktīs `src/stars.js` rāda [XHIP kataloga zvaigznes](avoti.md#zvaigznes) Priekules platuma grādiem (56,44° Z). Zvaigžņotā debess griežas līdzi spēles pulkstenim. Par atskaiti izvēlēta vasaras nogale ar vietējo zvaigžņu laiku 20 h spēles pusnaktī. Pie apvāršņa un Mēness gaismā zvaigznes kļūst blāvākas. Pilnajā un Ultra grafikā tās aizsedz arī kustīgie mākoņi.
 

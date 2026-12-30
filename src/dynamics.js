@@ -132,7 +132,7 @@ const CATCH={feel:.3,from:[.8,.2],ring:7,steer:.8,most:.3,over:.3,least:.25,runs
 const DIG={from:.3,over:.15,front:.46,rear:.305,push:.29};
 // Rear-wheel drive off the asphalt with the foot down: the spinning rear tyres dig in and push that much more along the car, `push` on gravel and
 // packed clay, `grass` and `snow` there. With the key held into the bend or a slide only `held` of that is left, and the rear tyres hold
-// `slack` of it less sideways: the slide stays as wide as without it and is only faster. `ease` seconds from one to the other. Only for the player. Asphalt and ice are left alone.
+// `slack` of it less sideways: the slide stays as wide as without it and is only faster. `ease` seconds from one to the other. Only for the player and the bosses with driven rear wheels. Asphalt and ice are left alone.
 const PULL={push:.35,grass:.2,snow:.15,held:.4,slack:.28,ease:.2};
 // The player sideways with the wheel turned from `turn[0]`, fully from `turn[1]`, and the pedal down from `gas[0]`, fully from `gas[1]`, wants all the
 // revs there are: nobody eases off the throttle for him. It comes and goes within `rise` seconds. Every way of steering and every ground.
@@ -140,8 +140,13 @@ const PULL={push:.35,grass:.2,snow:.15,held:.4,slack:.28,ease:.2};
 // `like` of the way to where it lets go altogether, the tyres push and hold as they do at that wheelspin: the slide stays as it was, only the revs climb.
 // That lasts `stay` seconds after he lets go, until the wheels have slowed down again.
 const SING={turn:[.6,.85],gas:[.85,.95],rise:.1,like:.5,stay:.5};
+// All four wheels sliding sideways at once on gravel or packed clay: the tyres plough up a ridge of dirt along their side and lean on it, so
+// the whole car runs less wide. Once the axle that slides less is `from` times past the angle of its best grip, fully `over` more, both axles hold
+// that much more, by which wheels are driven (`awd` less, for it has DIG as well). That pushes across the way the car goes, so it takes no speed, and the rear axle
+// turns the car back by only `tail` of it, `tails` with four driven wheels, so the tail stays as far out as without it. With driven front wheels the front axle alone tells, there the nose runs wide. Only for the player and the bosses with driven rear wheels, and not with the handbrake. Asphalt, grass, ice and snowy streets are left alone.
+const PLOUGH={from:1,over:.6,front:.2,rear:.3,awd:.2,tail:.6,tails:.4};
 /** What the driver does for the player in every car, for fizika.js like `grounds`. */
-export const aids={SLIDE,PART,FEATHER,FLIP,RING,HOLD,CATCH,VERGE,DIG,PULL,SING};
+export const aids={SLIDE,PART,FEATHER,FLIP,RING,HOLD,CATCH,VERGE,DIG,PULL,PLOUGH,SING};
 // Four-wheel drive on keys or a gamepad, hard round with the key held and the foot down. From `means[0]` seconds, fully `means[1]` later and once
 // the tail is out, he keeps all of the throttle up to `foot[0]` radians of slide and `foot[2]` of it `foot[1]` later. `kick`: after `held` seconds
 // he changes down without waiting, and if the revs are still low he kicks the clutch, see there. In every car the front wheels stay where he puts them, see `put`.
@@ -226,6 +231,9 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  // have a little less grip across the road. Count each rear wheel separately.
  const clayRear=spec.coupling&&!snow?(typeof type==='number'?+(type===CLAY):((type[2]===CLAY)+(type[3]===CLAY))/2):0;
  const digging=spec.coupling&&loose&&!input.racing&&!input.patrol&&!c.braking&&!hand&&u>4?dirtUnder(type)*p.throttle*clamp((Math.abs(c.slip)-DIG.from)/DIG.over,0,1):0;
+ // A boss with driven rear wheels has the same tyres off the asphalt as the player, see fitted() in rivals.js: PULL and PLOUGH.
+ const equal=!input.racing||!!spec.digs;
+ const ploughs=loose&&equal&&!input.patrol&&!hand&&u>4?dirtUnder(type)*(spec.coupling?PLOUGH.awd:PLOUGH[spec.drive]):0;
  // On gravel and grass it does so only once the handbrake has thrown the tail out, until the car is straight again.
  p.thrown=!!spec.coupling&&!snow&&loose&&(p.thrown?Math.abs(c.slip)>.05&&u>2:!!hand&&Math.abs(c.slip)>.12&&u>4);
  // Front-wheel drive thrown round by the handbrake: until it is straight again he wants the front wheels to spin
@@ -285,7 +293,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const lets=p.drift>.4&&!input.racing&&!input.patrol&&!c.braking&&!hand&&!input.back&&!revving&&!p.free;
  p.throttle+=clamp(pedal-p.throttle,-dt/(lets?FEATHER.off:.10),dt/.10);
  const icing=snow&&(typeof type==='number'?onIce(type):onIce(type[2])||onIce(type[3]));
- const biting=spec.drive==='rear'&&!spec.coupling&&!icing&&(snow||loose)&&!input.racing&&!input.patrol&&!c.braking&&!hand&&u>-1;
+ const biting=spec.drive==='rear'&&!spec.coupling&&!icing&&(snow||loose)&&equal&&!input.patrol&&!c.braking&&!hand&&u>-1;
  const into=turn*c.slip<=.02?Math.min(1,Math.abs(own?turn*.61/lock:turn)):0,most=dt*.35/PULL.ease,digsIn=biting?snow?PULL.snow:PULL.push+(PULL.grass-PULL.push)*soil:0;
  p.pull+=clamp(digsIn*(1-(1-PULL.held)*into)-p.pull,-most,most);p.slack+=clamp(digsIn*PULL.slack*into-p.slack,-most,most);
  const pulled=biting?p.pull*p.throttle:0,slack=biting?p.slack*p.throttle:0;
@@ -531,10 +539,14 @@ export function move(c,dt,input,type,slope,spec,snow=false){
    const longitudinal=K.boost&&p.brake&&kx*u<0&&!hand?open*(1+K.boost*p.brake):digging&&kx*u>0?open*(1+DIG.push*digging):rear&&pulled&&kx>0?open*(1+pulled):open,out=TYRES[i];
    out.fx=k*kx*longitudinal;out.fy=-k*ky;out.stiff=k*longitudinal/(fast*T.along*below.soft)*W.radius*(kx<slid?kx/slid:1);
   }
-  const f=TYRES[0],q=TYRES[1];
+  const f=TYRES[0],q=TYRES[1];let ridge=0;const tail=spec.coupling?PLOUGH.tails:spec.drive==='front'?1:PLOUGH.tail;
   if(clayRear&&u>0&&joint>0)q.fy*=1-.035*clayRear*p.throttle;
   if(slack&&u>0)q.fy*=1-slack;
   if(icePower)q.fy*=1-.32*icePower*clamp(((p.wr*W.radius-u)/fast-.16)/.35,0,1);
+  if(ploughs){
+   const front=Math.abs(p.af)/peakF,rear=Math.abs(p.ar)/peakR;
+   ridge=ploughs*clamp(((spec.drive==='front'&&!spec.coupling?front:Math.min(front,rear))-PLOUGH.from)/PLOUGH.over,0,1);
+  }
   // --- wheels. Solved implicitly, the tyre is far stiffer than the time step.
   // A closed clutch ties the engine's inertia to both axles, to each by its share, so they are solved together.
   const mass=p.lock?E.inertia*ratio*ratio:0,both=mass*ahead*behind;
@@ -629,7 +641,8 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   // The side in the softer ground is held back and draws the car over to it, see VERGE. On the brakes the tyres of the
   // other side hold more and draw it the opposite way, so then only a little of it is left.
   const drawn=tugs||sink?VERGE.pull*mu0*(rolling*tugs/rolls+m*Math.min(v,VERGE.fast)*A.soil*sink)*u*i*M.track/2*(1-.95*p.brake):0;
-  const X=f.fx*cs-f.fy*sn+q.fx-resist*u,Y=f.fy*cs+f.fx*sn+q.fy-resist*w;
+  const lean=ridge*(f.fy*cs+q.fy); // across the way the car goes, so it bends the way and takes no speed
+  const X=f.fx*cs-f.fy*sn+q.fx-resist*u-lean*w*i,Y=f.fy*cs+f.fx*sn+q.fy-resist*w+lean*u*i;
   const ax=X/m,ay=Y/m;
   u+=s*(ax+w*r-G*slope/length(1,slope)*Math.min(1,v*2+(c.gas?1:0)));
   w+=s*(ay-u*r);
@@ -640,7 +653,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   // front braking from the inner to the outer wheel produces a restoring moment.
   const bias=emergency?clamp((p.ar+.18*(p.ay*i-r))/peakR,-1,1)*p.brake:0;
   const steady=bias*Math.max(0,-f.fx)*M.track*.38;
-  r+=s*(a*(f.fy*cs+f.fx*sn)-b*q.fy+drawn+steady)/M.yaw;
+  r+=s*(a*(f.fy*cs*(1+ridge)+f.fx*sn)-b*q.fy*(1+ridge*tail)+drawn+steady)/M.yaw;
   if(Z){
    // The front wheel off the ground: the push of the rear tyre lifts the body about the rear axle, its weight and the air on the shield bring it
    // down. The rider feeds the throttle, and past the angle he wants the rear brake, so that it stays there. Without his pull it hardly rises.

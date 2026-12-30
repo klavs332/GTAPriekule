@@ -18,7 +18,11 @@ const mix=(a,b,t)=>a+(b-a)*t;
  * sunset: 0 while the sun stands high, 1 on the horizon, up to 1.15 below it, moonrise 0..1 after that. */
 export const sky={hour:13,night:0,warm:0,ambient:1,sunset:0,moonrise:0,version:0,
  /** 0 dry .. 1: how far the rain clouds have closed the sky, and how wet the streets are. */
- rain:rainy?1:0,wet:rainy?1:0};
+ rain:rainy?1:0,wet:rainy?1:0,
+ /** What falls (1 is a shower, a storm brings up to 1.5) and how much it hides far away. */
+ fall:rainy?1:0,veil:rainy?1:0,
+ /** 0..1, on computers only, see climate.js: morning fog, wind beyond the usual breeze, a thunderstorm, and the lightning of this moment (storm.js). */
+ mist:0,wind:0,storm:0,flash:0};
 // [0] night, headlights in use, street lamps on, ambient   [1] lamp map origin and 1/size
 // [2] warm, share of lit windows, stars, drift of the clouds in metres (light.js)    then for each beam: x,y,z,level and dx,dy,dz,half the track
 // [SUN] direction of the sun and how low it is, written by light.js
@@ -51,15 +55,19 @@ export function setHour(h){
  const evening=h<12?26.5-h:h;
  sky.sunset=Math.min(1.15,Math.max(0,(evening-17.5)/3));sky.moonrise=smooth(20.95,21.4,h<12?h+24:h)*(h<12?1-smooth(4.8,5.3,h):1);
  state[0]=night;state[2]=smooth(.45,.7,night);state[3]=sky.ambient;
- state[8]=sky.warm;state[10]=winter?0:smooth(.6,1,night)*(1-sky.rain);
- state[RAIN*4]=sky.rain;state[RAIN*4+1]=december?.6*night:sky.wet;state[RAIN*4+2]=smooth(.45,1,sky.rain); // the December streets are damp, at night the lamps show in them
+ state[8]=sky.warm;state[10]=winter?0:smooth(.6,1,night)*(1-sky.rain)*(1-.85*sky.mist);
+ state[RAIN*4]=sky.rain;state[RAIN*4+1]=december?.6*night:sky.wet;state[RAIN*4+2]=sky.fall; // the December streets are damp, at night the lamps show in them
  // Most people are at home in the evening and asleep after midnight.
  const late=h<12?h+24:h;
  state[9]=state[2]*(late<22?.42:mix(.42,.10,smooth(22,25,late))+.12*smooth(29,30,late));
 }
 
-/** The weather of this moment, see weather.js. */
-export function setRain(rain,wet){sky.rain=rain;sky.wet=wet;setHour(sky.hour)}
+/** The weather of this moment where there are only showers, see weather.js. */
+export function setRain(rain,wet){sky.rain=sky.veil=rain;sky.fall=smooth(.45,1,rain);sky.wet=wet;setHour(sky.hour)}
+/** The same with all that climate.js knows. Clouds alone take little of the view, water in the air does. */
+export function setWeather({clouds,fall,wet,mist,wind,storm}){
+ Object.assign(sky,{rain:clouds,fall,wet,mist,wind,storm,veil:Math.min(1,Math.max(.35*clouds,fall))});setHour(sky.hour);
+}
 /** How wet the streets are, and how much of the rain is falling. */
 export const wetness=()=>state[RAIN*4+1],falling=()=>state[RAIN*4+2];
 

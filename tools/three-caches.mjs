@@ -47,6 +47,34 @@ function setValueV3f( gl, v ) {
 }
 
 $1`],
+ // A town block often repeats one material hundreds of times. In a single compile()
+ // the lights, fog and camera are fixed. Remember only consecutive uses of the same
+ // plain variant per material. A different shape may change its current program.
+ [/(\/\/ Only initialize materials in the new scene, not the targetScene\.\s*const materials = new Set\(\);)/,`$1
+   const plain = new Set();
+   function prepareOnce( material, object ) {
+    const { attributes, morphAttributes } = object.geometry;
+    if ( object.isMesh && ! object.isInstancedMesh && ! object.isBatchedMesh && ! object.isSkinnedMesh &&
+         ! attributes.tangent && attributes.color?.itemSize !== 4 &&
+         ! morphAttributes.position && ! morphAttributes.normal && ! morphAttributes.color &&
+         ! ( material.transparent && material.side === DoubleSide && ! material.forceSinglePass ) ) {
+     if ( plain.has( material ) ) return;
+     plain.add( material );
+    } else {
+     plain.delete( material );
+    }
+    prepareMaterial( material, targetScene, object );
+   }`],
+ [/prepareMaterial\( material2, targetScene, object \);/,'prepareOnce( material2, object );'],
+ [/prepareMaterial\( material, targetScene, object \);\s*materials.add\( material \);/,'prepareOnce( material, object );\n\t\t\t\t\t\tmaterials.add( material );'],
+ // Built-in materials keep their uniform wrappers until the program changes. Pair them once
+ // with the setters, still reading needsUpdate and value on every draw. ShaderMaterial can
+ // replace a wrapper at any time and keeps the original lookup by name.
+ [/(materialProperties\.uniforms = parameters\.uniforms;)/,'$1\n\t\t\t\tmaterialProperties.lookupUniforms = material.isShaderMaterial || material.isRawShaderMaterial;'],
+ [/WebGLUniforms\.seqWithValue\( progUniforms\.seq, materialProperties\.uniforms \)/,'WebGLUniforms.seqWithValue( progUniforms.seq, materialProperties.uniforms, materialProperties.lookupUniforms )'],
+ [/static seqWithValue\( seq, values \)/,'static seqWithValue( seq, values, lookup )'],
+ [/if \( u\.id in values \) r\.push\( u \);/,'if ( u.id in values ) r.push( u, lookup ? null : values[ u.id ] );'],
+ [/(static upload\( gl, seq, values, textures \) \{\s*for \( let i = 0, n = seq.length; i !== n; )\+\+ i( \) \{\s*const u = seq\[ i \],\s*v = )values\[ u\.id \];/,'$1i += 2$2seq[ i + 1 ] ?? values[ u.id ];'],
  // Whether a list of points has changed since it was sent was looked up in a WeakMap, for every list of every shape in every picture and again
  // for its shadow. Now the list itself knows its last version, and which card has it: after a lost context there is another one.
  [/(function update\( attribute, bufferType \) \{\s*if \( attribute\.isInterleavedBufferAttribute \) attribute = attribute\.data;)/,'$1\n\n\t\tif ( attribute.sentTo === buffers && attribute.sent === attribute.version ) return;'],

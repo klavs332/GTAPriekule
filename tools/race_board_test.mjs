@@ -40,7 +40,7 @@ for(const e of B.events.filter(e=>!e.winter))test('The board of '+e.id,()=>{
  else if(s.table){assert.match(v.main,/^Radars \d+\/\d+$/);assert.equal(v.head[0],'Nobraukts');assert.ok(v.rows.every(o=>/ p\.$/.test(o.value)))}
  else if(s.knock){assert.equal(v.rows.filter(o=>o.risk).length,1);assert.equal(v.head[0],'Aplis')}
  else if(s.drag){assert.equal(v.head[0],'Līdz finišam');assert.equal(v.main+v.note,'');assert.match(v.rows.find(o=>o.me).value,/^\+\d+ m$/)}
- else if(s.route.laps){assert.equal(v.head[0],'Aplis');assert.equal(v.note,'Šis aplis')}
+ else if(s.route.laps){assert.equal(v.head[0],'Aplis');assert.equal(v.note,s.joker?'Jābrauc Džokers':'Šis aplis')}
  else{assert.equal(v.head[0],'Nobraukts');assert.equal(v.main,'')}
 });
 test('Against players: the own name stays whole, the Joker shows, whoever gives up is out',()=>{

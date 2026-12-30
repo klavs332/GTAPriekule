@@ -7,9 +7,9 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
  export * from './career.js';export * from './tuning.js';export * from './dyno.js';export {move,aids} from './dynamics.js';
- export {specs} from './specs.js';export {standing} from './lots.js';export {rivals,brings,rivalSpec,dragSpec,driverOf} from './rivals.js';export {levels,levelOf,NORMAL} from './difficulty.js';export {score} from './drift.js';export {nextStep,waysTo} from './car-guide.js';export {balance} from './balance.js';export {liveries} from './livery.js';export {race} from './rivals.js';export {routes} from './routes.js';export {bays} from './places.js';export {paintOf} from './paints.js';export {gatis,bosses,shops,suits} from './dialogue.js'`},
+ export {specs} from './specs.js';export {standing} from './lots.js';export {bosses as drivers,rivals,brings,rivalSpec,dragSpec,driverOf} from './rivals.js';export {levels,levelOf,NORMAL} from './difficulty.js';export {score} from './drift.js';export {nextStep,waysTo} from './car-guide.js';export {balance} from './balance.js';export {liveries} from './livery.js';export {race} from './rivals.js';export {routes} from './routes.js';export {bays} from './places.js';export {paintOf} from './paints.js';export {gatis,bosses,shops,suits} from './dialogue.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {STARTERS,TOLD,TRIAL,racesOf,standing,typeName,byPoints,rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,aids,specs,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,kingOf,shownTo,routes,keeper,carsIn,stage2,missing,covered,program,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance,liveries,race,ROOM,bays,paintOf}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {STARTERS,TOLD,TRIAL,racesOf,standing,typeName,byPoints,rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,aids,specs,drivers,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,kingOf,shownTo,routes,keeper,carsIn,stage2,missing,covered,program,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance,liveries,race,ROOM,bays,paintOf}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const eights=['cls500','e39'];
 const {bmw,golf}=specs,keys={forward:true,back:false,left:false,right:false,hand:false};
 const sprint=(spec,to=100,dt=.01)=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let t=0;while(c.speed*3.6<to&&t<60){move(c,dt,keys,0,0,spec);t+=dt}return t};
@@ -596,7 +596,11 @@ test('A4 Avant comes with quattro on the second lot and keeps it through Stage 2
  const plain=c.spec('a4'),p=peak(plain);
  assert.ok(Math.abs(p.ps-195)<1&&p.nm===400);
  assert.equal(plain.coupling,specs.s4.coupling);assert.equal(plain.coupling.split,.4);
- for(const field of ['tyre','steering','suspension'])assert.deepEqual(plain[field],specs.s4[field]);
+ for(const field of ['steering','suspension'])assert.deepEqual(plain[field],specs.s4[field]);
+ // The same tyres, but the tail of the A4 holds better, so that with its diesel pull it does not come out farther than that of the S4.
+ assert.deepEqual({...plain.tyre,balance:0},{...specs.s4.tyre,balance:0});
+ const big={...stock(),hibrids:true,lielsprauslas:true,stage2:40},out=(spec,kmh)=>{const car={speed:0,slip:0,steer:0,turn:0,dir:0};let most=0;while(car.speed*3.6<kmh)move(car,.01,keys,4,0,spec);for(let i=0;i<300;i++){move(car,.01,{...keys,right:true},4,0,spec);most=Math.max(most,Math.abs(car.slip)*57.3)}return most};
+ for(const parts of [stock(),big])for(const kmh of [40,50,60,70,80]){const mine=out(tuned(specs.a4,parts),kmh),its=out(tuned(specs.s4,parts),kmh);assert.ok(mine<its+6,kmh+' km/h on clay: '+mine.toFixed(0)+' degrees out, the S4 '+its.toFixed(0))}
  assert.equal(plain.gearbox.ratios.length,6);assert.equal(tanks.a4,66);
  assert.deepEqual([plain.engine.layout,plain.engine.cylinders,plain.engine.displacement,plain.engine.fuel],['V6',6,2.496,'diesel']);
  assert.equal(c.price('a4'),c.price('golf'));assert.equal(c.buy('a4','pilnpiedzina'),'none');
@@ -648,6 +652,24 @@ test('Rear-wheel drive off the asphalt gets away sooner, and with the key held i
   t.diagnostic(id+' '+name+': '+[was,is].map(x=>x.time.toFixed(1)+' s, '+x.wide.toFixed(0)+' degrees at '+x.fast.toFixed(0)+' km/h').join(' -> '));
   if(name==='asphalt'||name==='ice')assert.deepEqual(is,was,id+' '+name);
   else assert.ok(is.time<was.time-.3&&Math.abs(is.wide-was.wide)<5&&is.fast>was.fast-1,id+' '+name);
+ }
+});
+test('The bosses with driven rear wheels, and no other opponent, have the tyres of the player off the asphalt',()=>{
+ const same=Object.keys(drivers).filter(id=>rivalSpec(id,'bmw',false).digs);
+ assert.deepEqual(same.sort(),['barons','eduards','eriks','klavs','ralfs','skaidrite','tomass']);
+ const time=(id,type,snow,digs)=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0},spec={...rivalSpec(id,'bmw',!!snow),digs};let t=0;while(c.speed*3.6<60&&t<30){move(c,.01,{...keys,racing:true},type,0,spec,snow);t+=.01}return t};
+ for(const id of same){assert.ok(time(id,1,false,true)<time(id,1,false,false)-.3,id);assert.ok(time(id,0,true,true)<time(id,0,true,false)-.2,id+' in snow');assert.equal(time(id,0,false,true),time(id,0,false,false),id+' on asphalt')}
+});
+test('With all four wheels sliding on clay and gravel the car runs less wide with every drive, no slower and with the tail as far out; asphalt, grass and ice are left alone',t=>{
+ const {PLOUGH}=aids,own={...PLOUGH};
+ for(const [name,type,snow] of [['clay',4],['gravel',1],['asphalt',0],['grass',2],['ice',3,true]])for(const id of ['golf','civic','bmw','e90','s4','gc8']){
+  // Too fast into the bend with the key held: with driven front wheels he lifts, else the foot stays down. `bent`: how far the way of the car has turned, in degrees.
+  const go=()=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};while(c.speed*3.6<70)move(c,.01,keys,type===2?0:type,0,specs[id],snow);
+   const from=c.dir+c.slip;let wide=0;for(let i=0;i<150;i++){c.dir+=move(c,.01,{...keys,right:true,forward:specs[id].drive!=='front'||!!specs[id].coupling},type,0,specs[id],snow);wide=Math.max(wide,Math.abs(c.slip)*57.3)}
+   return {bent:(c.dir+c.slip-from)*57.3,wide,kmh:c.speed*3.6}};
+  const is=go();let was;try{Object.assign(PLOUGH,{front:0,rear:0,awd:0});was=go()}finally{Object.assign(PLOUGH,own)}
+  const what=id+' '+name+': '+[was,is].map(x=>x.bent.toFixed(0)+' degrees round, '+x.wide.toFixed(0)+' sideways, '+x.kmh.toFixed(0)+' km/h').join(' -> ');t.diagnostic(what);
+  if(name==='clay'||name==='gravel')assert.ok(is.bent>was.bent*1.05&&is.kmh>was.kmh-1&&Math.abs(is.wide-was.wide)<6,what);else assert.deepEqual(is,was,what);
  }
 });
 test('Sideways with the wheel hard over and the foot down the revs climb to the top on every ground, with keys and a real wheel, and the slide stays as it was',t=>{

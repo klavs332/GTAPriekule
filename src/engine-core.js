@@ -96,7 +96,7 @@ export function engineCore(rate,spec){
   // `wake`: engine speeds between which a small turbo comes out of the engine's own noise.
   const awake=T.wake?.12+.88*Math.min(1,Math.max(0,(rpm-T.wake[0])/(T.wake[1]-T.wake[0]))):1;
   // The jet is heard for as long as it turns, so it howls down after the pedal is let go.
-  whistle+=((J?Math.min(J.most,T.level)*Math.pow(shaft,J.rise)*(J.light+(1-J.light)*Math.min(1,load*gate)):T.level*awake*Math.pow(b,1.5)*(.55+.45*load*gate))-whistle)*slow(J?90:45);
+  whistle+=((J?Math.min(J.most,T.level)*Math.pow(shaft,J.rise)*(J.light+(1-J.light)*Math.min(1,load*gate)):T.level*awake*Math.pow(b,1.5)*(.55+.45*load*gate))*(T.calm||1)-whistle)*slow(J?90:45);
   if(J)roar=J.roar*Math.min(1,shaft);
   // A belt-driven compressor turns with the crank at once, idle or not. The bypass keeps it
   // nearly silent until the throttle opens.

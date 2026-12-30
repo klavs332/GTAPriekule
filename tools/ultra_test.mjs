@@ -48,15 +48,22 @@ if(season){
  });
  if(G.plus){
   // At speed even one full round of the reflection may cover more than 25 metres.
-  let faces=0;
-  const mirror=G.streetMirror({coordinateSystem:G.T.WebGLCoordinateSystem,shadowMap:{},info:{},setRenderTarget(){},render(){faces++}},new G.T.Scene());
+  const street=new G.T.Scene(),house=new G.T.Mesh(new G.T.BoxGeometry(8,8,8),new G.T.MeshLambertMaterial());
+  street.add(house);
+  // At a race start the car is already there, but paging.js is still fetching the house.
+  house.layers.mask=0;
+  let faces=0,reflected=false;
+  const mirror=G.streetMirror({coordinateSystem:G.T.WebGLCoordinateSystem,shadowMap:{},info:{},setRenderTarget(){},render(scene,eye){faces++;reflected||=house.layers.test(eye.layers)}},street);
   const car=new G.T.Object3D();
   mirror(car);assert.equal(faces,6);
+  assert(!reflected&&house.layers.mask===0,'the reflection must leave unloaded geometry alone');
+  house.layers.enable(0);
   for(let i=0;i<60;i++){
    faces=0;car.position.x+=85/30;mirror(car,1/30,false,1/24);
    assert(faces<=1,'keep the six sides spread across frames while driving');
   }
   faces=0;car.position.x+=150;mirror(car,1/30,false,1/24);
+  assert(reflected,'the house returns to the reflection once loaded');
   assert.equal(faces,6,'a teleport still replaces all sides');
  }
  process.send({count,wrong:[...new Set(wrong)]});process.exit(0);

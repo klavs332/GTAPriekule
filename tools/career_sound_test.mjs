@@ -159,6 +159,7 @@ test('The whistle grows with the tune in both engine players and not for a stock
  const plain=render();assert.deepEqual(render(1),plain,'stock is untouched');assert.notDeepEqual(render(1.6),plain);assert.ok(render(1.6).every(Number.isFinite));
  // A voice made later still learns the level.
  const ctx=new Ctx(),v=new EngineVoice(ctx,new Node(ctx,'Gain'),bmw),sent=[];v.node={port:{postMessage:m=>sent.push(m)}};v.loud(1.3);v.loud(1.3);assert.deepEqual(sent,[{loud:1.3}]);
+ v.loud(1.3,.6);v.loud(1.3,.6);assert.deepEqual(sent[1],{loud:1.3,calm:.6});assert.equal(sent.length,2);
  v.node=null;v.mode='done';assert.equal(bmw.sound.turbo.level,.085,'the spec is not changed');
 });
 test('The straight pipe is a second voice of each car, heard only while it is fitted',()=>{

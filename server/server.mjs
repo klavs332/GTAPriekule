@@ -1008,7 +1008,8 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,f
     else if(m.t==='rf'&&g.start&&Number.isFinite(m.s)){
       // His own clock decides, as long as it agrees with the one here.
       const since=(now-g.start)/1000;if(since<1||m.s<=0)return;
-      g.end=Math.min(g.end,now+(g.to?meet.close:meet.late));drop(c,round(Math.min(since,Math.max(since-2,m.s)),100));
+      g.end=Math.min(g.end,now+(g.to?meet.close:meet.late));// The seconds for a Joker he has not taken come on top.
+      drop(c,round(Math.min(since,Math.max(since-2,m.s))+(Number.isInteger(m.e)&&m.e>0&&m.e<=100?m.e:0),100));
     }
   }
   function leave(c){

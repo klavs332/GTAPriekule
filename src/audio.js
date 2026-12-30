@@ -6,6 +6,7 @@ import {festive,rainy,showers} from './season.js';
 import {breeze} from './wind.js';
 import {chiming} from './chime.js';
 import {EngineVoice,SimClock,voiced,piped,blower} from './engine-sound.js';
+import {calm} from './turbo-balance.js';
 import {Nearby, glide, shotFrom} from './nearby.js';
 // All audio is synthesized locally. The long loops are made once, on a gesture.
 const rand = (low, high) => low + Math.random() * (high - low);
@@ -340,11 +341,11 @@ export class Sound {
     const voice = kind + parts.map(p => ({sadale: 'c', straight: '+', kompresors: 'k', turbina: 'b', konuss: 'i'})[p]).join('');
     if (voice !== this.voice || kind !== this.kind) {
       this.voices[voice] ||= new EngineVoice(this.ctx, this.diesel, parts.length ? voiced(specs[kind], ...parts) : specs[kind]);
-      this.voices[voice].loud(this.loud);
       for (const k in this.voices) this.voices[k].toggle(k === voice);
       this.voice = voice;
       this.kind = kind;
     }
+    this.voices[voice].loud(this.loud, calm(kind, this, car.spec));
     // During the tumble the driving model stops at its last rpm. Cut the
     // motor under the slide, and bring it back when the next car takes over.
     // An engine that is `off` has not been started yet, see roll-out.js.
@@ -372,10 +373,38 @@ export class Sound {
     const outside = sky && !rolling ? 1 - clamp(v / 13) : 0;
     const gust = outside ? breeze(car.x, car.z) : 0;
     if (outside) smooth(this.rustle.hz, (festive ? 370 : 780) + 850 * gust, .34);
-    smooth(this.rustle.gain, outside * (.006 + .021 * gust), .28);
+    // A storm is heard in a moving car, too.
+    smooth(this.rustle.gain, outside * (.006 + .021 * gust) + (sky?.wind && !rolling ? .05 * sky.wind ** 2 * (.6 + .4 * gust) : 0), .28);
     if (outside && !this.muted && sky.rain < .48 && (this.birds -= dt * outside) <= 0) {
       this.gardenSounds(t, sky, outside * (1 - 2 * sky.rain));
     }
+  }
+
+  /** Thunder from a stroke that many metres away, `late` seconds from now: close by it cracks first, from afar it only rolls. */
+  thunder(metres, late) {
+    const ctx = this.ctx;
+    if (!ctx || this.muted || this.paused || ctx.state !== 'running') return;
+    const t = ctx.currentTime + late, close = clamp(1 - metres / 1900), level = .30 + .55 * close, length = 3.2 + Math.min(3, metres / 900);
+    if (close > .25) burst(ctx, this.events, this.noise, t, .5, .5 * close, filter(ctx, 'bandpass', 1500, .4));
+    const src = ctx.createBufferSource(), low = filter(ctx, 'lowpass', 130 + 330 * close), gain = volume(ctx, this.events);
+    src.buffer = this.noise;
+    src.loop = true;
+    src.playbackRate.value = .55;
+    low.frequency.setValueAtTime(130 + 330 * close, t);
+    low.frequency.exponentialRampToValueAtTime(75, t + length);
+    gain.gain.setValueAtTime(0, t);
+    // It rolls: echoes from cloud to cloud, each a little weaker.
+    let at = t + .05 + .35 * (1 - close);
+    gain.gain.linearRampToValueAtTime(level, at);
+    for (let k = 0; k < 5; k++) {
+      const peak = level * .8 ** (k + 1) * rand(.6, 1);
+      gain.gain.linearRampToValueAtTime(peak * .4, at += length * .06);
+      gain.gain.linearRampToValueAtTime(peak, at += length * .1);
+    }
+    gain.gain.linearRampToValueAtTime(0, t + length + .8);
+    src.connect(low).connect(gain);
+    src.start(t, rand(0, 2));
+    src.stop(t + length + 1);
   }
 
   /** Different gardens answer one another. Only warm, dry evenings have crickets. */

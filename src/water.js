@@ -207,6 +207,21 @@ function iceAhead(camera){
  }
  return null;
 }
+// Include a margin around the camera so the whole map only has to be searched again
+// after travelling that far. Keep the original order for ponds at the same distance.
+const nearbyPonds=[],margin=64;
+let pondX=Infinity,pondZ=Infinity,pondCount=0;
+function nearWater(at){
+ if(pondCount!==ponds.length||Math.abs(at.x-pondX)>margin||Math.abs(at.z-pondZ)>margin){
+  pondX=at.x;pondZ=at.z;pondCount=ponds.length;nearbyPonds.length=0;
+  const r=REACH+margin;
+  for(const pond of ponds){
+   const [x,z,X,Z]=pond.box;
+   if(X>=at.x-r&&x<=at.x+r&&Z>=at.z-r&&z<=at.z+r&&(X-x)*(Z-z)>250)nearbyPonds.push(pond);
+  }
+ }
+ return nearbyPonds;
+}
 /**
  * Draws the town upside down for the pond before `camera`, if there is one and it was to be seen in the
  * frame before. Shadows are never drawn again for it. Call it just before the picture itself.
@@ -215,9 +230,9 @@ function reflect(renderer,scene,camera,dt){
  if(!ultra||!hollow&&!winter)return;
  const at=camera.position,still=!(dt>0);
  let pond=winter?iceAhead(camera):null,best=winter?0:REACH;
- if(!winter)for(const o of ponds){
+ if(!winter)for(const o of nearWater(at)){
   const [x,z,X,Z]=o.box,d=Math.hypot(Math.max(x-at.x,0,at.x-X),Math.max(z-at.z,0,at.z-Z));
-  if(d<best&&at.y>o.level+.2&&(X-x)*(Z-z)>250){best=d;pond=o}
+  if(d<best&&at.y>o.level+.2){best=d;pond=o}
  }
  // Another pond takes over when the mirror of the last one has faded out.
  if(!winter&&shown&&shown!==pond&&share>0&&!still)pond=shown;
