@@ -3024,8 +3024,10 @@ test('A drift contest pays for sliding along the track, more beside a wall, and 
   const stopped={...far(),...middle.grid,slip:0,speed:0,turn:0};
   middle.step(1.3,stopped);assert.equal(middle.pending,0);assert.equal(middle.points,banked+gain);
   middle.step(.1,stopped,5);assert.equal(middle.points,banked+gain);
-  // A knock costs the drift that is going on, and a light touch does not.
-  r=go('drifts5',{seconds:5,hit:t=>t>4.99?5:0});assert.ok(r.run.points<50);assert.equal(r.pending,0);r=go('drifts5',{seconds:5,hit:t=>t>4.9?1:0});assert.ok(r.run.points>300);
+  // A crash costs half of the drift that is going on, once however long the car bounces, and a light touch nothing.
+  const whole=go('drifts5',{seconds:5});r=go('drifts5',{seconds:5,hit:t=>t>4.9?5:0});
+  assert.ok(Math.abs(r.run.points/whole.run.points-.5)<.05,r.run.points+' of '+whole.run.points);assert.equal(r.points,whole.points);assert.ok(r.crash.points>0);
+  r=go('drifts5',{seconds:5,hit:t=>t>4.9?1:0});assert.ok(r.run.points>300);
   r=contest({id:'drifts5',snow:true,player:far()});assert.equal(r.field.length,4);assert.equal(r.place,4);
   const [x,z]=r.back();assert.ok(onAirfield(x,z)&&gapAt(r.route.walls,x,z)>3);
   for(const k of ['zigulis','twingo','gc8','gsx','c5','civic','t5','golf3','golf3t','bora','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','m5e60','g63','xc60','e91','e91d','e46t','bmw','golf','cls500'])for(const snow of [false,true])for(const id of ['eduards','klavs','janka','madara','rolands','justs','marks','sintija','donats'])assert.ok(score(id,k,snow)>=100,id+' '+k);

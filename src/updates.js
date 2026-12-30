@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.664',date:'31.12.2026.',title:'Uzpilde pie Straujupītes cisternas un +5% jaudas',changes:[
+  ['Noķer Straujupītes cisternu',
+   'Piebrauc no aizmugures un spied E vai pieskaries piedāvājumam. Cisterna apstāsies uz 35 sekundēm',
+   'Apstājies blakus un apstiprini pilnu bāku ar 20% atlaidi. Auto iegūs 5% vairāk jaudas, līdz bāka būs tukša vai uzpildīsies citur']
+ ]},
  {version:'0.663',date:'31.12.2026.',title:'Gludāk datorā ar vieglo grafiku',changes:[
   ['Gludāk datorā ar vieglo grafiku',
    'Braucot garām Baznīcas ielai 16, attēls vairs neapstājas, ja sākuma lapa ir paspējusi visu sagatavot']
