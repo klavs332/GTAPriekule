@@ -5,7 +5,7 @@ import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:'src',contents:`export * from './backfire.js';export * from './tuning.js';export * from './dyno.js';export {move} from './dynamics.js';export * from './bang.js';export {career} from './career.js';export {specs} from './specs.js';
  export {flames} from './flames.js';export {exhaust} from './smoke.js';export {Scene,PerspectiveCamera,Object3D} from 'three'`},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.jpg':'dataurl','.hdr':'binary'}});
 const {bang,career,characters,characterOf,backfire,spits,tuned,stock,soot,dyno,move,specs,flames,exhaust,Scene,PerspectiveCamera,Object3D}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
-const chip={...stock(),ecu:10},two={...stock(),stage2:40},petrol=['zigulis','twingo','s4','audi80','passat','tt','superb','e36','e39','cls500','m4','m5e60','g63'],diesel=['golf','bora','b6','a4','golf3','golf3t','bmw','e91','e91d','e46t','xc60','t5','e90'];
+const chip={...stock(),ecu:10},two={...stock(),stage2:40},petrol=['zigulis','twingo','s4','audi80','passat','tt','superb','e36','e39','cls500','m4','m5e60','g63','golf'],diesel=['bora','b6','a4','golf3','golf3t','bmw','e91','e91d','e46t','xc60','t5','e90'];
 const keys={forward:false,back:false,left:false,right:false,hand:false},fresh=()=>({speed:0,slip:0,steer:0,turn:0,dir:0});
 let seed=7;const random=()=>(seed=seed*16807%2147483647)/2147483647;
 /** Drives legs of [forward, seconds] and lists the pops as [seconds, strength]. */
@@ -82,7 +82,7 @@ test('A petrol car has either the flames or the hard cut, and is as quick with b
 });
 test('Gatis asks once for each car, and the answer outlives saving and every new program',()=>{
  let text=null;const load=()=>career({saved:text,save:s=>text=s,random:()=>.9});let c=load();
- for(const id of ['s4','golf']){
+ for(const id of ['s4','bora']){
   const [first,second]=characters(specs[id]);assert.ok(!c.undecided(id)&&!c.decide(id,second)&&characterOf(specs[id],c.car(id))===null,'nothing to ask without a program');
   c.state.money=1e5;c.state.busy=0;assert.equal(c.remap(id).result,'ok');assert.ok(c.undecided(id)&&characterOf(specs[id],c.car(id))===first);
   assert.ok(!c.decide(id,'cits')&&c.undecided(id));const money=c.state.money;assert.ok(c.decide(id,second)&&!c.undecided(id)&&c.state.money===money,'free of charge');
@@ -90,7 +90,7 @@ test('Gatis asks once for each car, and the answer outlives saving and every new
   c.state.busy=0;assert.equal(c.remap(id).result,'ok');assert.ok(!c.undecided(id)&&characterOf(specs[id],c.car(id))===second,'not asked again');
   assert.equal(!!c.spec(id).engine.limiter.soft,second!=='hardcut');assert.ok(c.decide(id,first)&&c.spec(id).engine.limiter.soft===(first==='hardcut'?undefined:true),'a change of mind');c.decide(id,second);
  }
- text=JSON.stringify({...JSON.parse(text),cars:{s4:{ecu:9,raksturs:'gluds'},golf:{ecu:9,raksturs:'liesmas'}}});c=load();assert.ok(c.undecided('s4')&&c.undecided('golf'),'only what suits the engine');
+ text=JSON.stringify({...JSON.parse(text),cars:{s4:{ecu:9,raksturs:'gluds'},bora:{ecu:9,raksturs:'liesmas'}}});c=load();assert.ok(c.undecided('s4')&&c.undecided('bora'),'only what suits the engine');
 });
 test('The shot is a crack with a body: no boom, no hum, and longer than a click of popcorn',t=>{
  const rate=24000,low=(d,hz)=>{let y=0;const k=1-Math.exp(-2*Math.PI*hz/rate);return d.map(x=>y+=(x-y)*k)},power=(d,a=0,b=d.length)=>{let s=0;for(let i=a;i<b;i++)s+=d[i]*d[i];return s};
@@ -101,12 +101,12 @@ test('The shot is a crack with a body: no boom, no hum, and longer than a click 
 });
 test('Held at the lights, the soft limiter keeps the revs still',()=>{
  const hold=spec=>{const c=fresh(),rpm=[];for(let n=0;n<400;n++){move(c,.01,{...keys,hand:true,rev:1},0,0,spec);if(n>250)rpm.push(c.engine.rpm)}return [Math.min(...rpm),Math.max(...rpm)]};
- const cut=specs.golf.engine.limiter.cut,[a,b]=hold(tuned(specs.golf,stock())),[x,y]=hold(tuned(specs.golf,chip));
+ const cut=specs.bora.engine.limiter.cut,[a,b]=hold(tuned(specs.bora,stock())),[x,y]=hold(tuned(specs.bora,chip));
  assert.ok(b-a<15&&Math.abs(b-cut)<15,a+' '+b);assert.ok(y-x>60,x+' '+y);
 });
 test('The rolling road: beats and flames only after the chip',()=>{
  const run=(id,t)=>{const spec=tuned(specs[id],t),r=dyno(spec),edges=[];let pops=0,black=0;while(r.step(.01)){edges.push(...r.engine.events.splice(0));if(backfire(r.engine,spec,t,random))pops++;if(r.phase==='cut')black=Math.max(black,soot(r.engine,spec,t))}return {edges:edges.length,pops,black}};
- assert.equal(run('golf',stock()).edges,0);const g=run('golf',chip);assert.ok(g.edges>8&&!g.pops&&g.black>.3);assert.ok(run('golf',stock()).black<.2);
+ assert.equal(run('bora',stock()).edges,0);const g=run('bora',chip);assert.ok(g.edges>8&&!g.pops&&g.black>.3);assert.ok(run('bora',stock()).black<.2);
  assert.equal(run('s4',stock()).pops,0);assert.ok(run('s4',chip).pops>=2);
 });
 test('The flame burns at the tailpipe itself, moves and leans with the car and goes out',()=>{
@@ -120,7 +120,7 @@ test('The flame burns at the tailpipe itself, moves and leans with the car and g
  draw(1/60,[{...c,bang:0}],camera,750,0,()=>chassis);const [u,v,w]=at(),local=chassis.worldToLocal(chassis.position.clone().set(u,v,w));
  assert.ok(Math.abs(local.y-.279)<.01&&Math.abs(local.z-2.212)<.01,'on the pipe of the model');
  for(let i=0;i<60;i++)draw(1/60,[{...c,bang:0}],camera,750);assert.equal(count(),0);assert.ok(!dots.visible,'sparks are gone, too');
- draw(1/60,[{...c,kind:'golf'}],camera,750);draw(1/60,[{...c,x:900}],camera,750);assert.equal(count(),0,'no diesels, nothing far away');
+ draw(1/60,[{...c,kind:'bora'}],camera,750);draw(1/60,[{...c,x:900}],camera,750);assert.equal(count(),0,'no diesels, nothing far away');
 });
 
 test('Each exhaust pulse starts at all fitted tips, even on a lowered car',()=>{

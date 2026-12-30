@@ -5,7 +5,7 @@ import {Sound,CHIRP} from '../src/audio.js';
 import {EngineVoice,workletSource,straight,voiced} from '../src/engine-sound.js';
 import {LayerPlayer} from '../src/engine-layers.js';
 import {bmw} from '../src/spec-bmw.js';
-import {golf} from '../src/spec-golf.js';
+import {r32 as golf} from '../src/spec-r32.js';
 import {specs} from '../src/specs.js';
 import {schedule} from '../src/film/mix.js';
 let live=[];
@@ -179,7 +179,7 @@ test('The supercharger joins the V8 in both engine players and follows revs and 
  s.tune(null);step('cls500');assert.deepEqual(on(),['cls500']);
  s.tune({kompresors:true},.38);step('cls500');assert.deepEqual(on(),['cls500k']);assert.ok(s.voices.cls500k.spec.sound.whine&&!v8.sound.whine);
  s.tune({kompresors:true,izputejs:true},.38);step('cls500');assert.deepEqual(on(),['cls500+k']);
- step('golf');assert.deepEqual(on(),['golf+'],'no compressor on a diesel');
+ step('golf');assert.deepEqual(on(),['golf+'],'no compressor on any other car');
  for(const v of Object.values(s.voices))clearTimeout(v.timer);
  // Loops: its tones geared to the crank.
  const ctx=new Ctx(),buffer=ctx.createBuffer(1,800,8000),layers=[0,1].flatMap(load=>[800,6000].map(rpm=>({buffer,rpm,load,gain:1,start:0,end:.1}))),spec=voiced(v8,'kompresors'),W=spec.sound.whine;
@@ -199,8 +199,8 @@ test('A turbo fitted to the E36, which has none from the factory, whistles and b
 });
 test('The open air filter is heard on petrol cars only, together with the other parts',()=>{
  const s=fresh(),on=()=>Object.keys(s.voices).filter(k=>s.voices[k].on),step=kind=>s.update(.016,{kind,speed:0,gas:0,engine:{events:[],time:1,rpm:900,gear:0,load:0,boost:0}},0,false,false);
- s.tune({konuss:true});for(const id of ['twingo','s4','audi80','passat','tt','superb','e36','e39','cls500','m4','m5e60','g63']){step(id);assert.deepEqual(on(),[id+'i']);assert.ok(s.voices[id+'i'].spec.sound.cone&&!specs[id].sound.cone,id)}
- for(const id of ['golf','bora','b6','a4','golf3','golf3t','bmw','e91','e91d','e46t','xc60','t5','e90']){step(id);assert.deepEqual(on(),[id])}
+ s.tune({konuss:true});for(const id of ['golf','twingo','s4','audi80','passat','tt','superb','e36','e39','cls500','m4','m5e60','g63']){step(id);assert.deepEqual(on(),[id+'i']);assert.ok(s.voices[id+'i'].spec.sound.cone&&!specs[id].sound.cone,id)}
+ for(const id of ['bora','b6','a4','golf3','golf3t','bmw','e91','e91d','e46t','xc60','t5','e90']){step(id);assert.deepEqual(on(),[id])}
  s.tune({konuss:true,kompresors:true,izputejs:true});step('cls500');assert.deepEqual(on(),['cls500+ki']);
  assert.ok(voiced(specs.tt,'konuss').sound.turbo.level>specs.tt.sound.turbo.level&&voiced(specs.tt,'straight','konuss').sound.turbo.level>straight(specs.tt).sound.turbo.level,'the turbo whistles louder');
  for(const v of Object.values(s.voices))clearTimeout(v.timer);

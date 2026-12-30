@@ -68,7 +68,7 @@ function steady(d,name){
  check(!bad&&peak<.99,`${name}: finite, peak ${dB(peak).toFixed(1)} dBFS, rms ${dB(rms(d)).toFixed(1)} dBFS, largest sample step ${jump.toFixed(3)}`);return jump;
 }
 const deeper={};
-if(process.argv[1].endsWith('sound_check.mjs'))for(const kind of ['golf','bmw']){
+if(process.argv[1].endsWith('sound_check.mjs'))for(const kind of ['bora','bmw']){
  const spec=cars[kind],{cylinders,idle,limiter}=spec.engine,full=spec.sound.turbo.full;console.log('\n'+kind.toUpperCase());
  // --- pitch: the firing frequency must follow the crankshaft
  const pitch=[];deeper[kind]={};
@@ -110,11 +110,11 @@ if(process.argv[1].endsWith('sound_check.mjs'))for(const kind of ['golf','bmw'])
  console.log(`  speed: ${(20000/(performance.now()-mark)).toFixed(0)} x real time`);
 }
 if(process.argv[1].endsWith('sound_check.mjs')){
- console.log('\nBMW against GOLF');
- for(const k of Object.keys(deeper.golf))if(k.endsWith('/1'))check(deeper.bmw[k]<deeper.golf[k]*.88,`centroid at ${k}: ${deeper.bmw[k].toFixed(0)} against ${deeper.golf[k].toFixed(0)} Hz`);
- // --- the straight pipe of the Golf against its quiet one
- console.log('\nGOLF with the straight pipe');
- const quiet=cars.golf,open=straight(quiet),cut=quiet.engine.limiter,full=quiet.sound.turbo.full;
+ console.log('\nBMW against the 1.9 TDI');
+ for(const k of Object.keys(deeper.bora))if(k.endsWith('/1'))check(deeper.bmw[k]<deeper.bora[k]*.88,`centroid at ${k}: ${deeper.bmw[k].toFixed(0)} against ${deeper.bora[k].toFixed(0)} Hz`);
+ // --- the straight pipe of the 1.9 TDI against its quiet one
+ console.log('\nThe 1.9 TDI with the straight pipe');
+ const quiet=cars.bora,open=straight(quiet),cut=quiet.engine.limiter,full=quiet.sound.turbo.full;
  // Free revs at a standstill: idle, a stab of the pedal, held, let go. Twice.
  const revs=t=>{t%=4;const rpm=t<.6?850:t<1.5?850+2900*((t-.6)/.9)**1.3:t<2.1?3750:850+2900*Math.exp(-(t-2.1)/.55);return {rpm,load:t>.6&&t<1.5?.45:t>=1.5&&t<2.1?.14:0,boost:t>.6&&t<2.1?.3*(t-.6)/1.5:.3*Math.exp(-Math.max(0,t-2.1)*4),fuel:t<2.1||rpm<1150?1:0}};
  const pull=t=>({rpm:1500+(cut.cut-1500)*t/5,load:1,boost:full*Math.min(1,.4+t*.5)}),coast=t=>({rpm:3600-1700*t/4,load:0,boost:.5*Math.exp(-t*3),fuel:0});
@@ -124,11 +124,11 @@ if(process.argv[1].endsWith('sound_check.mjs')){
   check(louder>low&&louder<high&&mid>middle,`${name}: ${louder.toFixed(1)} dB louder, ${mid.toFixed(1)} dB more at 250-3000 Hz`);
   // The soft ceiling bends what comes near full scale; next to nothing may.
   steady(b,name);const hot=b.reduce((n,v)=>n+(Math.abs(v)>.8),0)/b.length;check(hot<.002,`${name}: ${(hot*100).toFixed(2)} % of samples near the ceiling`);
-  if(!quick){wav(`${dir}/golf-${name}-bez.wav`,a);wav(`${dir}/golf-${name}-ar.wav`,b)}
+  if(!quick){wav(`${dir}/bora-${name}-bez.wav`,a);wav(`${dir}/bora-${name}-ar.wav`,b)}
  }
- const ride=drive('golf',['',2],['w',c=>c.engine.gear>=2&&c.engine.rpm>4300],['',4]),both=[quiet,open].map(s=>play(ride,60,s).out);
+ const ride=drive('bora',['',2],['w',c=>c.engine.gear>=2&&c.engine.rpm>4300],['',4]),both=[quiet,open].map(s=>play(ride,60,s).out);
  steady(both[1],'brauciens');check(dB(rms(both[1])/rms(both[0]))<8,`brauciens: ${dB(rms(both[1])/rms(both[0])).toFixed(1)} dB louder`);
- if(!quick){wav(dir+'/golf-brauciens-bez.wav',both[0]);wav(dir+'/golf-brauciens-ar.wav',both[1])}
+ if(!quick){wav(dir+'/bora-brauciens-bez.wav',both[0]);wav(dir+'/bora-brauciens-ar.wav',both[1])}
  // --- every car: the stock one is quiet, the pipe louder, deeper and still the same engine
  console.log('\nThe straight pipe on every car');
  const low=(s,a=40,b=200)=>10*Math.log10(band(s,a,b));
@@ -145,16 +145,16 @@ if(process.argv[1].endsWith('sound_check.mjs')){
   }
   check(!failed.some(t=>t.startsWith(kind+' ')),`${kind}, dB: ${row.join(' · ')}`);
  }
- // --- the E91 320d is a four: its beat lies where the Golf's does, not at the six's three firings a turn
+ // --- the E91 320d is a four: its beat lies where that of the 1.9 TDI does, not at the six's three firings a turn
  { const beat=(spec,rpm)=>{const s=spectrum(run(spec,3,{rpm,load:1,boost:spec.sound.turbo.full}),16);return 10*Math.log10(band(s,rpm/30-3,rpm/30+3)/band(s,rpm/20-3,rpm/20+3))};
   for(const rpm of [1500,2500,3500])for(const pipe of [false,true]){
    const [four,six]=[cars.e91,cars.bmw].map(x=>beat(pipe?straight(x):x,rpm));
    check(four>10&&six<-10,`BMW 320d at ${rpm}${pipe?', straight pipe':''}: two firings a turn over three ${four.toFixed(1)} dB, the 330d ${six.toFixed(1)} dB`);
   }
-  // And not the Golf's: a common-rail engine knocks far less over its exhaust than pump injectors do.
+  // And not the TDI's: a common-rail engine knocks far less over its exhaust than pump injectors do.
   const knock=(spec,at)=>{const [a,b]=[spec,{...spec,sound:{...spec.sound,clatter:{...spec.sound.clatter,level:0}}}].map(x=>rms(run(x,3,at)));return dB(Math.sqrt(Math.abs(a*a-b*b))/a)};
   for(const at of [{rpm:800,load:0},{rpm:1800,load:.4},{rpm:2500,load:1,boost:1.2}]){
-   const [bmw,vw]=[cars.e91,cars.golf].map(x=>knock(x,at));
+   const [bmw,vw]=[cars.e91,cars.bora].map(x=>knock(x,at));
    check(bmw<vw-5,`BMW 320d at ${at.rpm}: knock ${bmw.toFixed(1)} dB of the whole, the 1.9 TDI ${vw.toFixed(1)} dB`);
   }
  }
@@ -221,11 +221,13 @@ if(process.argv[1].endsWith('sound_check.mjs')){
   const beat=q=>{const s=spectrum(run(q,3,{rpm:4000,load:1}),16);return 10*Math.log10(band(s,98,102)/band(s,198,202))},v6=cars.s4,even={...v6,sound:{...v6.sound,uneven:{force:[1],time:[0],cycle:.06}}};
   check(beat(v6)>beat(even)+8,`the beat of the two banks: ${f1(beat(v6))} dB, ${f1(beat(even))} dB with even pulses`);
  }
- // --- against recordings: how loud each order is under the firing note, dB. The M4 and the E36 as BMW straight sixes, the E36 without the limp of two turbos, the Audi 80 as
+ // --- against recordings: how loud each order is under the firing note, dB. The M4 and the E36 as BMW straight sixes, the E36 without the limp of two turbos, the Golf as an R32, the Audi 80 as
  // the Audi fives (Sport quattro, 80 Turbo): there the third firing overtone, order 7.5, and the limp below the note tell a five.
  console.log('\nThe straight six and the five against recordings');
  for(const [kind,main,want] of [['m4',3,{2400:{1.5:-16,4.5:-21,6:-1,9:-12,12:-16},4200:{1.5:-17,4.5:-19,6:-12,9:-17,12:-21},6000:{1.5:-14,4.5:-15,6:-12,9:-16,12:-18}}],
   ['e36',3,{2400:{1.5:-21,4.5:-25,6:-1,9:-12,12:-16},4200:{1.5:-22,4.5:-23,6:-12,9:-17,12:-21},6000:{1.5:-19,4.5:-19,6:-12,9:-16,12:-18}}],
+  // The VR6 of the Golf: long and short runners by turns, so order 1.5 and its neighbours stand out, and the sixth is there only low down.
+  ['golf',3,{2800:{1.5:-24,4.5:-24,6:-2,9:-14,12:-23},4000:{1.5:-12,3.5:-12,4.5:-10,6:-5,9:-12,12:-16},5400:{1.5:-9,3.5:-11,4.5:-14,6:-18,9:-16,12:-15}}],
   ['audi80',2.5,{2400:{2:-18,3:-18,5:-2,7.5:-8,10:-14},4200:{2:-17,3:-17,5:-7,7.5:-6,10:-16},6000:{2:-16,3:-16,5:-6,7.5:-9,10:-14}}]])
   for(const [name,x] of [['stock',cars[kind]],['straight pipe',straight(cars[kind])]])for(const [rpm,orders] of Object.entries(want)){
    const s=spectrum(run(x,2,{rpm:+rpm,load:1,boost:x.sound.turbo.full}),15),f=rpm/60,at=k=>10*Math.log10(band(s,k*f-6,k*f+6)),own=at(main),row=Object.entries(orders).map(([k,v])=>[k,at(+k)-own,v]);

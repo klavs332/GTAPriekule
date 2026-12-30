@@ -8,6 +8,7 @@ import {assembly,contactShadow,enamel,lacquer,paintedLabel,plain,plate} from './
 import {detail,coachwork,deckGeometry,deckHeight,roofGrid,shell,wallGeometry} from './bodywork.js';
 
 import {light,ultra} from './device.js';
+import {tachometer} from './specs.js';
 import {golfWheel,golfWheelFinish} from './golf-wheels.js';
 import {castWheels,resurface} from './cast-wheels.js';
 import {simplify,tuckedIn} from './plain-car.js';
@@ -60,7 +61,7 @@ const pi=Math.PI,clamp=T.MathUtils.clamp;
 const sides=n=>detail.grid<1?Math.max(6,Math.round(n*.3)):n;
 export const garage=[
  {id:'bmw',name:'BMW E46',detail:'Aizmugures piedziņa'},
- {id:'golf',name:'VW Golf 4',detail:'Priekšas piedziņa'},
+ {id:'golf',name:'VW Golf 4 R32',detail:'Hečbeks · 3,2 VR6 benzīns · 241 ZS · priekšpiedziņa'},
  {id:'zigulis',name:'VAZ-21011 Žigulis',detail:'Dzeltens sedans · 1,3 l benzīns · 75 ZS · aizmugures piedziņa',color:zigulisColor,plate:'VAZ 2101'},
  {id:'twingo',name:'Renault Twingo',detail:'Zils hečbeks · 1,2 l benzīns · 54 ZS',color:twingoColor,plate:'TWINGO'},
  {id:'golf3',name:'VW Golf 3',detail:'Tirkīzzaļš hečbeks · 1.9 TDI · 90 ZS',color:'#009478',plate:'GOLF 3'},
@@ -116,7 +117,7 @@ const bmw={
  }
 };
 const golf={
- color:'#acb6c0',plate:'GOLFS',dial:240,axles:[-1.2555,1.2555],radius:.317,arch:.361,track:.75
+ color:'#acb6c0',plate:'GOLFS',dial:300,axles:[-1.2555,1.2555],radius:.317,arch:.361,track:.75
 };
 
 // The maker's badge fills the left half of one small picture, the chrome lettering the right half.
@@ -279,6 +280,7 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
  };
  const sport=sports[own],eg=own==='civic',avant=own==='a4'||eg||sport;
  if(eg)spec.revs=10000;
+ if(kind==='golf')spec.revs=tachometer('golf').top;
  const hull=model||avant?null:yield*hullOf(own,spec),body=hull?{...hull.body,spec}:kind==='golf'||avant?null:shell(spec);
  const group=new T.Group();group.name=touring?touring.name:kind==='bmw'?'BMW E46':'VW Golf 4';
  const lights={value:new T.Vector3(.25,0,0)};
@@ -311,7 +313,7 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
   rubber:tucked(noSnow(enamel(0x141516,8,0x111111)),spec,chassis),tread:tucked(noSnow(enamel(0x0b0c0d,6,0x080808)),spec,chassis),dark:noSnow(enamel(0x0b0c0d,6,0x080808)),
   black:noSnow(enamel(kind==='bmw'?0x0b0d13:0x1b1d1f,kind==='bmw'?12:22,kind==='bmw'?0x121212:0x303030)),
   alloy:noSnow(enamel(kind==='bmw'?0x8f9395:0x8b8f91,55,0x9a9a9a)),steel:noSnow(enamel(0x5c6063,30,0x555555)),
-  chrome:noSnow(lacquer(0xcfd5da)),emblem:touring?.emblem?touring.emblem():kind==='bmw'?roundel(spec.badge):vw('GOLF','TDI'),
+  chrome:noSnow(lacquer(0xcfd5da)),emblem:touring?.emblem?touring.emblem():kind==='bmw'?roundel(spec.badge):vw('GOLF','R32'),
   seat:noSnow(enamel(touring?touring.seat:e46?0x28272a:0x2d3034,10,0x1a1a1a)),trim:noSnow(enamel(0x1a1c1f,10,0x151515)),
   barrel:noSnow(enamel(kind==='bmw'?0x25282a:0x4b4e50,14,0x222222)),disc:noSnow(enamel(kind==='bmw'?0x1d1f21:0x2c2f31,16,0x1c1c1c)),
   bolster:noSnow(enamel(touring?touring.bolster:e46?0x212123:0x232629,10,0x151515)),frame:noSnow(lacquer(0x9da5aa)),gloss:noSnow(lacquer(0x070a14)),mirror:noSnow(enamel(0x46525a,70,0x808080)),
@@ -427,7 +429,7 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
  }
  if(remote)return yield*complete(null);
  const dash=touring?.cabin?yield*touring.cabin(chassis,spec,{paint}):e46?yield*e46Interior(chassis,spec,{kind,paint}):
-  yield*vwDash(chassis,spec,{paint});
+  yield*vwDash(chassis,spec,{paint,revs:spec.revs,redline:tachometer('golf').red});
  return yield*complete(dash);
  function*complete(dash){
  const lod=detail.grid<1?1:0;

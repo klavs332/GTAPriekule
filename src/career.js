@@ -61,7 +61,7 @@ const calendar=[
  {id:'dubults',boss:true,place:6,name:'Tomass',whom:'Tomasu',keys:'e46t',tuned:given('tomass'),likes:'Radari',need:{races:3},type:'radars',car:'BMW E46 Touring',level:'Vidējs',talk:'dubults',prize:1000,again:350},
  {id:'eriks',boss:true,place:5,name:'Ēriks',whom:'Ēriku',keys:'e91d',likes:'Apļi',need:{races:3},type:'aplis',car:'BMW E91 330d',level:'Vidējs',talk:'eriks',prize:1200,again:400},
  {id:'ligo',boss:true,place:4,name:'E.Z',whom:'E.Z',keys:'audi80',likes:'Grants',need:{races:3},type:'aplis',car:'Audi 80 quattro 2.2 turbo',level:'Grūts',talk:'ligo',prize:2400,again:500},
- {id:'gatis',boss:true,place:3,name:'Gatis',whom:'Gati',keys:'s4',tuned:{turbo:true,sprauslas:true,ecu:15},likes:'Sprints',need:{races:4},type:'sprints',car:'Golf 4 1.9 TDI',level:'Ļoti grūts',talk:'gatis',prize:1500,again:500},
+ {id:'gatis',boss:true,place:3,name:'Gatis',whom:'Gati',keys:'s4',tuned:{turbo:true,sprauslas:true,ecu:15},likes:'Sprints',need:{races:4},type:'sprints',car:'Golf 4 R32',level:'Ļoti grūts',talk:'gatis',prize:1500,again:500},
  {id:'klavs',boss:true,place:2,name:'Klāvs',whom:'Klāvu',keys:'bmw',likes:'Sprints un Apļi',need:{races:4},type:'drifts',car:'BMW E46',level:'Ļoti grūts',talk:'klavs',prize:4000,again:900},
  {id:'barons',boss:true,name:'Barons',whom:'Baronu',car:'Mercedes-Benz CLS 500',wins:'cls500',tuned:given('barons'),need:{races:3},level:'Pēdējais Priekulē',talk:'barons',prize:6000,again:1200},
  {id:'ralfs',boss:true,town:'Vaiņode',name:'Ralfs',whom:'Ralfu',car:'BMW M4',need:{races:3},type:'aplis',level:'Vaiņode · ļoti grūts',talk:'ralfs',prize:5000,again:1000},
