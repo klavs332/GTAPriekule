@@ -47,6 +47,14 @@ function setValueV3f( gl, v ) {
 }
 
 $1`],
+ // Built-in materials keep their uniform wrappers until the program changes. Pair them once
+ // with the setters, still reading needsUpdate and value on every draw. ShaderMaterial can
+ // replace a wrapper at any time and keeps the original lookup by name.
+ [/(materialProperties\.uniforms = parameters\.uniforms;)/,'$1\n\t\t\t\tmaterialProperties.lookupUniforms = material.isShaderMaterial || material.isRawShaderMaterial;'],
+ [/WebGLUniforms\.seqWithValue\( progUniforms\.seq, materialProperties\.uniforms \)/,'WebGLUniforms.seqWithValue( progUniforms.seq, materialProperties.uniforms, materialProperties.lookupUniforms )'],
+ [/static seqWithValue\( seq, values \)/,'static seqWithValue( seq, values, lookup )'],
+ [/if \( u\.id in values \) r\.push\( u \);/,'if ( u.id in values ) r.push( u, lookup ? null : values[ u.id ] );'],
+ [/(static upload\( gl, seq, values, textures \) \{\s*for \( let i = 0, n = seq.length; i !== n; )\+\+ i( \) \{\s*const u = seq\[ i \],\s*v = )values\[ u\.id \];/,'$1i += 2$2seq[ i + 1 ] ?? values[ u.id ];'],
  // Whether a list of points has changed since it was sent was looked up in a WeakMap, for every list of every shape in every picture and again
  // for its shadow. Now the list itself knows its last version, and which card has it: after a lost context there is another one.
  [/(function update\( attribute, bufferType \) \{\s*if \( attribute\.isInterleavedBufferAttribute \) attribute = attribute\.data;)/,'$1\n\n\t\tif ( attribute.sentTo === buffers && attribute.sent === attribute.version ) return;'],

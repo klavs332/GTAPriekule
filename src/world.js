@@ -128,7 +128,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  // put other things into the scene, those count.
  const awake=[],standing=[],whole=scene.children;let turned=true,drawing=false;
  const turn=()=>{turned=true};scene.addEventListener('childadded',turn);scene.addEventListener('childremoved',turn);
- scene.awake=()=>scene.children!==whole?scene.children:drawing?standing:whole;
+ // The car reflection follows the main picture without a matrix update. Visibility may have
+ // changed, but the list of loaded roots is valid until an object comes or goes.
+ scene.awake=()=>scene.children!==whole?scene.children:drawing?standing:turned?whole:awake;
  scene.onAfterRender=()=>{drawing=false};
  // What is hidden finds its place when it is shown again. Hundreds of parts wait like that: workshops, other cars, people.
  scene.updateMatrixWorld=force=>{
