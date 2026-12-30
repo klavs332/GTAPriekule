@@ -58,8 +58,8 @@ export function report(rows,{least=600}={}){
   }
   say('\nVideokartes, kam rāvienos zūd visvairāk:');
   const share=(v,s)=>s?Math.round(v/s)+' %':'-';
-  say(table(['','zudis laiks','rāvieni/min','asums','tālums','katrs otrais','pats 30','izvēlēts 30','izvēlēts 140','spēles kods','braukts'],[...all.k].filter(([,v])=>v[0]>=Math.min(least,all.s/20)).sort((a,b)=>b[1][2]/b[1][0]-a[1][2]/a[1][0]).slice(0,12)
-    .map(([k,[s,n,lost,told,own,sharp,far,half,spares=0,chosen=0,fast=0]])=>[k,n1(lost/s/10)+' %',n1(n/s*60),share(sharp,told),share(far,told),share(half,told),share(spares,told),share(chosen,told),share(fast,told),share(own/10,told),long(s)])));
+  say(table(['','zudis laiks','rāvieni/min','asums','tālums','katrs otrais','pats 30','izvēlēts 30','izvēlēts 140','spēles kods','karte kadrā','braukts'],[...all.k].filter(([,v])=>v[0]>=Math.min(least,all.s/20)).sort((a,b)=>b[1][2]/b[1][0]-a[1][2]/a[1][0]).slice(0,12)
+    .map(([k,[s,n,lost,told,own,sharp,far,half,spares=0,chosen=0,fast=0,asked=0,busy=0]])=>[k,n1(lost/s/10)+' %',n1(n/s*60),share(sharp,told),share(far,told),share(half,told),share(spares,told),share(chosen,told),share(fast,told),share(own/10,told),asked?n1(busy/asked)+' ms':'-',long(s)])));
   return out.join('\n');
 }
 const GAME='https://priekule.autobums.lv';

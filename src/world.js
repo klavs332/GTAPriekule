@@ -405,7 +405,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const heavy=()=>{if(!hd)rememberSlow();onHeavy()},watch=ultra?slowWatch(heavy,.024):poor&&touch&&!basic?slowWatch(onHeavy):poor||light&&xbox?()=>{}:slowWatch(heavy);
  const trembles=touch||poor||light&&xbox?()=>{}:unevenWatch(()=>{rememberSlow();onHeavy(true)});
  let spared=false; // the player has asked for fewer pictures, so they do not mean a slow computer
- const timer=plus&&!basicView?gpuSample(renderer.getContext()):null;
+ const timer=!touch&&!basicView?gpuSample(renderer.getContext(),plus?4:90):null; // Ultra+ goes by it, the counter of long frames is told by all
  let budget;
  let sizeKey,quality,effects,farther,shows=0; // shows: how many frames a second the screen is known to show
  let roomy=clear; // the cheapest graphics with time for a clear picture: a good chip, or only 30 frames to show
@@ -674,11 +674,11 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    else{watch(own||real*half,shows);trembles(real,shows)}
   }
   if(Math.abs(speed)>1)climb(real,half===1&&quality.value>.98&&farther.value===1);
-  const driving=budget&&real>0&&real<.25&&Math.abs(speed)>1&&!reel&&!inspecting&&!staged;
-  const measure=driving&&timer&&!perf.on;
+  const driving=real>0&&real<.25&&Math.abs(speed)>1&&!reel&&!inspecting&&!staged;
+  const measure=driving&&timer&&!perf.on,took=measure?timer.read():0;
+  if(!measure)timer?.rest();if(took)perf.gpu(took*1000);
   if(budget){
-   if(!measure)timer?.rest();
-   if(driving)budget.frame(real,measure?timer.read():0,quality.value===1);
+   if(driving)budget.frame(real,took,quality.value===1);
    else budget.rest();
    post.shadowSlices=budget.slices;
   }
