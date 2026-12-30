@@ -60,7 +60,7 @@ export const bosses={
  skaidrite:{name:'Skaidrīte',car:'Chevrolet Corvette C5 Z06',kind:'c5',color:'#6d1420',pace:.84,slip:.02,miss:.06,bold:.6,plate:'SKAIDRA',livery:'skaidrite',real:true,tune:built.skaidrite},
  komandieris:{name:'Komandieris',car:'Mercedes-Benz G63 Brabus',kind:'g63',color:'#3a4030',pace:.84,slip:.02,miss:.06,bold:.8,plate:'VAIŅODE 1',livery:'komandieris',real:true,tune:built.komandieris},
  maiznieks:{name:'Maizes Aldis',kind:'t5',pace:.75,slip:.09,bold:.2,plate:'MAIZE'},
- lauksaimnieks:{name:'Uldis no Kalētiem',kind:'xc60',pace:.77,slip:.07,bold:.35,plate:'KALĒTI'},
+ lauksaimnieks:{name:'Uldis no Kalētiem',kind:'passat',pace:.77,slip:.07,bold:.35,plate:'KALĒTI'},
  eduards:{name:'Eduards',car:'BMW E91 330d',kind:'e91d',kit:'m',color:'#dfe2e1',pace:.62,slip:.10,bold:.3,plate:'EDUARDS',real:true,tune:built.eduards},
  anda:{name:'Anda',car:'Audi 80 quattro',kind:'audi80',pace:.74,slip:.08,miss:.3,bold:.4,plate:'ANDA',livery:'anda',real:true,tune:built.anda},
  eriks:{name:'Ēriks',car:'BMW E91 330d',kind:'e91d',kit:'m',color:'#858b97',pace:.76,slip:.07,bold:.45,plate:'ĒRIKS',real:true,tune:built.eriks},
