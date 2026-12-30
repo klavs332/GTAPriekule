@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.600',date:'30.12.2026.',title:'Ultra 165 un 180 Hz ekrānā: vienmērīgāki kadri',changes:[
+  ['Gludāka Ultra ātros ekrānos',
+   'Ja tev ir 165 vai 180 Hz ekrāns, grafika “Ultra” vai “Ultra+” un kadru izvēle “Līdz 140”, spēle rāda vairāk kadru un raustās mazāk',
+   'Ja karte netiek līdzi, bilde var kļūt mazliet mīkstāka, bet ne zem 75 % izšķirtspējas']
+ ]},
  {version:'0.599',date:'30.12.2026.',title:'Zāle vairs neaptur attēlu, braucot ātri',changes:[
   ['Gludāka ātra braukšana datorā',
    'Braucot ātri, zāle gar ceļu vairs neaptur attēlu (“Parastā”, “Ultra” un “Ultra+” grafika)']
