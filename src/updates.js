@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.612',date:'30.12.2026.',title:'Audi A4 B6 aizmugure lēnos līkumos neiznāk tālāk nekā citiem quattro',changes:[
+  ['Audi A4 B6 mierīgāka aizmugure',
+   'Lēnos līkumos aizmugure vairs neiznāk tālāk nekā citiem Audi quattro']
+ ],numbers:[['A4 rūpnīcas','50°','40°'],['A4 tūnēts','62°','50°']]},
  {version:'0.611',date:'30.12.2026.',title:'Novērš spēles apstāšanos, ja auto atspulgā nonāk vēl neielādēti objekti',changes:[
   ['Stabilāki braucieni ar Ultra un Ultra+',
    'Izlabota kļūda, kuras dēļ pēc pārcelšanās uz sacīkšu startu spēle varēja apstāties, aizskarot dzīvžogu vai citu ielas objektu']

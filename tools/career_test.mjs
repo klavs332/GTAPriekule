@@ -596,7 +596,11 @@ test('A4 Avant comes with quattro on the second lot and keeps it through Stage 2
  const plain=c.spec('a4'),p=peak(plain);
  assert.ok(Math.abs(p.ps-195)<1&&p.nm===400);
  assert.equal(plain.coupling,specs.s4.coupling);assert.equal(plain.coupling.split,.4);
- for(const field of ['tyre','steering','suspension'])assert.deepEqual(plain[field],specs.s4[field]);
+ for(const field of ['steering','suspension'])assert.deepEqual(plain[field],specs.s4[field]);
+ // The same tyres, but the tail of the A4 holds better, so that with its diesel pull it does not come out farther than that of the S4.
+ assert.deepEqual({...plain.tyre,balance:0},{...specs.s4.tyre,balance:0});
+ const big={...stock(),hibrids:true,lielsprauslas:true,stage2:40},out=(spec,kmh)=>{const car={speed:0,slip:0,steer:0,turn:0,dir:0};let most=0;while(car.speed*3.6<kmh)move(car,.01,keys,4,0,spec);for(let i=0;i<300;i++){move(car,.01,{...keys,right:true},4,0,spec);most=Math.max(most,Math.abs(car.slip)*57.3)}return most};
+ for(const parts of [stock(),big])for(const kmh of [40,50,60,70,80]){const mine=out(tuned(specs.a4,parts),kmh),its=out(tuned(specs.s4,parts),kmh);assert.ok(mine<its+6,kmh+' km/h on clay: '+mine.toFixed(0)+' degrees out, the S4 '+its.toFixed(0))}
  assert.equal(plain.gearbox.ratios.length,6);assert.equal(tanks.a4,66);
  assert.deepEqual([plain.engine.layout,plain.engine.cylinders,plain.engine.displacement,plain.engine.fuel],['V6',6,2.496,'diesel']);
  assert.equal(c.price('a4'),c.price('golf'));assert.equal(c.buy('a4','pilnpiedzina'),'none');

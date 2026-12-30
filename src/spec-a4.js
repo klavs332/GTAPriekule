@@ -3,7 +3,7 @@ import {s4} from './spec-s4.js';
 // A4 Avant B6 2.5 TDI quattro, six-speed 01E. Audi technical sheet, March 2003.
 // Torque away from the rated points, boost, losses, mass distribution and chassis are estimates.
 export const a4={
- // Use the S4 Avant's 40/60 quattro, tyres, steering and suspension.
+ // Use the S4 Avant's 40/60 quattro, steering and suspension.
  ...s4,id:'a4',
  engine:{
   cylinders:6,layout:'V6',fuel:'diesel',displacement:2.496,idle:800,
@@ -16,7 +16,9 @@ export const a4={
  },
  gearbox:{ratios:[3.75,35/17,1.32,28/30,27/38,23/41],reverse:38/11,final:35/9,efficiency:.90,
   time:.20,bite:.075,early:1950,lug:1050,kick:3100,open:.25},
- mass:{kg:1645,length:2.65,a:1.07,b:1.58,height:.52,track:1.523,yaw:2760},
+ mass:{kg:1645,length:2.65,a:1.07,b:1.58,height:.52,track:1.523,yaw:2950},
+ // The rear holds a little more than in the S4. With the pull of the diesel at low revs the tail came out farther than in the other quattros, at 40 and 50 km/h above all.
+ tyre:{...s4.tyre,balance:[.97,1.06]},
  wheel:{radius:.317,inertia:1.17}, // 235/45 R17
  brakes:{force:23100,front:.72,hand:5800},
  aero:{area:.33*2.14,roll:.0118,soil:.055},
