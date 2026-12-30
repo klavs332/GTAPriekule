@@ -102,7 +102,7 @@ function packGroup(key,xyz,normals,list){
   parts.push(part);
   console.log(key,lo.map(x=>+x.toFixed(3)),hi.map(x=>+x.toFixed(3)));
 }
-const head=Buffer.from(JSON.stringify({credit:j.asset.extras,track:sub?.736:v8?.79:.755,radius:sub?.307:v8?.334:.313,axles:sub?[-1.26,1.26]:v8?[-1.33,1.33]:[-1.28,1.28],parts,pictures}));
+const head=Buffer.from(JSON.stringify({credit:j.asset.extras,track:sub?.736:v8?.79:.755,radius:sub?.307:v8?.334:.313,axles:sub?[-1.26,1.26]:v8?[-1.33,1.33]:[-1.30,1.21],parts,pictures}));
 const pad=Buffer.alloc((4-head.length%4)%4,32),len=Buffer.alloc(4);
 len.writeUInt32LE(head.length+pad.length);
 fs.writeFileSync('data/cars/'+kind+'.bin',Buffer.concat([len,head,pad,...chunks]));
