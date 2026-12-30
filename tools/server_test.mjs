@@ -79,6 +79,7 @@ test('Counts everyone who has the game open',async()=>{
   assert.deepEqual(await tell('aaaaaaaaaaaa',{name:' Jānis<b> ',kind:'golf',dev:true}),[['Jānisb','golf',1]]);
   assert.deepEqual(await tell('bbbbbbbbbbbb',{name:'',kind:'tanks'}),[['Viesis',null,1],['Jānisb','golf']],'whoever asks comes first, nobody sees an id');
   assert.deepEqual(await tell('bbbbbbbbbbbb','{'),[['Viesis',null,1],['Jānisb','golf']]);
+  for(let i=0;i<2;i++)assert.deepEqual(await (await fetch(at+'/api/brauc')).json(),{n:2,who:[['Jānisb','golf'],['Viesis',null]]},'the start page sees them and is not counted');
   assert.equal((await fetch(at+'/api/klat?id=cccccccccccc',{method:'POST',headers:{origin:at},body:'x'.repeat(5000)})).status,413);
   assert.equal(await n('id=aaaaaaaaaaaa&prom'),1);assert.equal(await n('id=bbbbbbbbbbbb&prom'),0);
   let now=0;const p=presence({clock:()=>now,perAddress:2});

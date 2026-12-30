@@ -20,6 +20,7 @@ import {gonka,trials} from './ligo.js';
 import {installed,pcGear} from './install.js';
 import {bujHTML,bujPictures} from './buj.js';
 import {discord} from './discord.js';
+import {fillWho,whoBox,whoDrives} from './who-drives.js';
 const SKIP='priekule.uzreiz',TAB='priekule.lapa',QUIET=700,EVERY=10000,LIGHT=.8; // LIGHT: of the bar, when the town begins
 const $=id=>document.getElementById(id),online=/^https?:$/.test(globalThis.location?.protocol);
 const esc=text=>String(text??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -72,7 +73,7 @@ export function startPage(facts){
  const season=()=>{const s=seasonOf(location.search);return s.winter?'ziema':s.december?'decembris':s.rainy?'lietus':'vasara'};
  const slot=(i=store.active)=>summary(store.career(i),store.car(i),facts.cars);
  const chosen=touch?phoneChoice:graphicsChoice;
- let rooms=null,table=null,track=trials[0].key,snow=season()==='ziema';
+ let drivers,rooms=null,table=null,track=trials[0].key,snow=season()==='ziema';
  const roomsHTML=()=>!online?'<p>Istabas ir, kad spēle atvērta no servera, nevis no faila datorā.</p>':!rooms?'<p>Meklē istabas…</p>':!rooms.length?'<p>Tagad neviena nav. Izveido savu, un citi to redzēs šeit.</p>'
   :rooms.map(r=>row(esc(r.title||'Istaba '+r.code),r.players+'/'+r.most+' · '+(r.snow?'ziema':'vasara')+' · saimnieks '+esc(r.host),button(r.players>=r.most?'Pilna':'Iebraukt',`data-room="${esc(r.code)}" ${r.players>=r.most?'disabled':''}`))).join('');
  function boardHTML(){
@@ -138,6 +139,7 @@ export function startPage(facts){
    ${bare?cardPanel():''}
    ${xbox?xboxPanel():''}
    ${newHands?`<div class="box steering">${steering()}</div>`:''}
+   ${online&&!newHands?whoBox('startWhoDrives',`<button type="button" data-tab="kopa">${icon('people')}Spēlēt kopā</button>`):''}
    <div class="driveInfo">
     <button id="startSlot" data-tab="${konts.conflict?'konts':'saves'}"><span><i>${store.active}. spēle</i>${esc(s.title)} <b>›</b></span><small>${konts.conflict?'Izvēlies progresu':esc(s.text)}</small></button>
     <div class="weather" role="group" aria-label="Laiks">${weather.map(([v,title])=>`<button data-set="laiks" data-value="${v}" aria-pressed="${v===now}">${icon(v)}${title}</button>`).join('')}</div>
@@ -156,7 +158,7 @@ export function startPage(facts){
   saves:['Saglabātās spēles',()=>`<p>Katrā ir sava karjera, auto, rekordi un pretinieku grūtība. Pārējie iestatījumi ir kopīgi.</p>${Array.from({length:SLOTS},(_,n)=>{
    const i=n+1,empty=store.career(i)===null,mine=i===store.active,s=slot(i);
    return `<div class="box${mine?' mine':''}">${row(i+'. spēle'+(mine?' · šī':''),empty?'Tukša':esc(s.title+' · '+s.text),`<span class="two">${mine||empty?'':button('Izvēlēties',`data-slot="${i}"`,'gold')}${mine&&!s.begun?'':button(empty?'Jauna spēle':armed===i?'Tiešām dzēst progresu?':'Sākt no jauna',`data-fresh="${i}"`,armed===i?'edge sure':'edge')}</span>`)}</div>`}).join('')}`],
-  kopa:['Istabas',()=>`<div id="startRooms">${roomsHTML()}</div>${online?`<form id="startJoin"><label>Istabas kods<input id="startCode" maxlength="8" autocomplete="off" autocapitalize="characters"></label><button class="edge">Pievienoties ar kodu</button></form><div>${button('Izveidot savu istabu','data-do="room"')}<p>Istabas nosaukumu izvēlēsies, kad pilsēta būs gatava.</p></div>`:''}`],
+  kopa:['Spēlēt kopā',()=>`<div id="startRooms">${roomsHTML()}</div>${online?`<form id="startJoin"><label>Istabas kods<input id="startCode" maxlength="8" autocomplete="off" autocapitalize="characters"></label><button class="edge">Pievienoties ar kodu</button></form><div>${button('Izveidot savu istabu','data-do="room"')}<p>Istabas nosaukumu izvēlēsies, kad pilsēta būs gatava.</p></div>`:''}`],
   lideri:['Līderi',()=>`${pick('trase',[...trials,gonka].map(t=>[t.key,t.name]),track)}${pick('sezona',[['vasara','Vasara'],['ziema','Ziema']],snow?'ziema':'vasara')}<div id="startBoard">${boardHTML()}</div>`],
   graf:['Grafika',()=>{const now=chosen.value,drawn=lastGraphics.value;return `${bare?cardPanel():''}${block('Līmenis',pick('grafika',graphicsKinds(drawn).map(k=>[k,graphicsNames[k]||'Auto']),now)+`<p>${esc(graphicsSays[now]||'')}${!now&&graphicsNames[drawn]?' Tagad: '+graphicsNames[drawn]+'.':''}</p>`)}
    ${partsHTML()}
@@ -204,11 +206,12 @@ export function startPage(facts){
   for(const b of root.querySelectorAll('[data-do]'))b.disabled=working;
   root.dataset.screen=tab;
   if(xbox){padStatus();appStatus()}
-  paint();
+  others();paint();
  }
+ const others=()=>fillWho($('startWhoDrives'),whoDrives(drivers?.n,drivers?.who),kind=>facts.cars[kind]);
  /** Whether the game behind this page was built with other single things than are set now. He sets several, so it loads anew only once: when he leaves the list. */
  const partsChanged=()=>running&&chosen.value!=='vienkarsa'&&JSON.stringify(partChoice.value)!==partsBuilt;
- function show(id){if(id!==tab&&partsChanged()){tab=id;return renew(ownGraphics())}tab=id;armed=0;sure=false;note='';draw();$('startScroll').scrollTop=0;if(id==='lideri')board();if(id==='kopa')look()}
+ function show(id){if(id!==tab&&partsChanged()){tab=id;return renew(ownGraphics())}tab=id;armed=0;sure=false;note='';draw();$('startScroll').scrollTop=0;if(id==='lideri')board();if(id==='kopa'||id==='play')look()}
 
  // --- What the buttons do ---
  /** This page without a level in its address, which would decide instead of the player. */
@@ -365,6 +368,7 @@ export function startPage(facts){
  async function ask(path){try{const r=await fetch(path,{cache:'no-store',signal:globalThis.AbortSignal?.timeout?.(5000)});return r.ok?await r.json():undefined}catch{}}
  async function look(){
   if(!online||gone||document.hidden)return;
+  if(tab==='play'&&$('startWhoDrives')){drivers=await ask('/api/brauc');if(!gone)others();return}
   if(tab!=='kopa')return;
   const list=await ask('/api/istabas');if(gone)return;
   const text=JSON.stringify(rooms);rooms=list?.rooms??null;

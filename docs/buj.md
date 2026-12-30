@@ -162,7 +162,7 @@ Sākuma lapā izvēlies laiku virs apakšējās joslas. Spēlē spied **K** un t
 
 ### Kā spēlēt ar draugiem?
 
-Spied **L** un izveido istabu. Tad spied **Uzaicināt draugus** un nosūti viņiem saiti vai kodu. Istabā ir vieta 16 spēlētājiem. Ja negribi svešus, noņem ķeksi pie “Redzama visiem sarakstā”.
+Sākuma lapā vai pauzē spied **Spēlēt kopā** (spēlē arī **L**) un izveido istabu. Tad spied **Uzaicināt draugus** un nosūti viņiem saiti vai kodu. Istabā ir vieta 16 spēlētājiem. Ja negribi svešus, noņem ķeksi pie “Redzama visiem sarakstā”.
 
 Kopīgās sacīkstes sāk turpat ar pogu **Kopīgās sacīkstes: aicini visus**. Tajās brauc līdz 8 auto, un tukšās vietas var aizpildīt dators.
 

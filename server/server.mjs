@@ -743,6 +743,11 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,f
       });
       return;
     }
+    // The same list for the start page, which is not playing yet and so does not count itself.
+    if(url==='/api/brauc'){
+      if(req.method!=='GET'){res.writeHead(405).end();return}
+      res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({n:live.count(),who:live.who('')}));return;
+    }
     // Only rooms whose maker opened them to everyone, and only while somebody is there. The code of any other room stays a secret.
     if(url==='/api/istabas'){
       if(req.method!=='GET'){res.writeHead(405).end();return}
