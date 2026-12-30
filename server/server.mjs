@@ -881,6 +881,10 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,f
     if(!g.in.has(g.wheel.id)||g.in.get(g.wheel.id).time===null||g.wheel.room!==g.room)retire(g);
   }
   function retire(g){for(const [id,time] of g.bots||[])if(time===undefined)g.bots.set(id,null)}
+  /** The best lap of one who is still driving, `p` a player or a car of the computer. He tells it himself, it only has to fit into the time that has passed. */
+  function lapped(g,p,s){
+    if(Number.isFinite(s)&&s>=1&&s<=(performance.now()-g.start)/1000+1)p.lap=Math.min(p.lap??Infinity,round(s,100));
+  }
   function steer(g,m){
     const {bots}=g,now=performance.now();g.fed=Math.max(g.fed,now);
     if(Array.isArray(m.cars)&&!g.cars&&m.cars.length===bots.size&&m.cars.every(o=>Array.isArray(o)&&KINDS.has(o[1])&&(!g.drive||raceCar(o[1],g.drive))&&/^#[0-9a-f]{6}$/.test(o[2]))){
@@ -896,6 +900,9 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,f
       const n=now-started,at=Number.isFinite(m.at)?m.at+(g.wheel.clock??=quickest())(n-m.at,n):n,data=frame(JSON.stringify({t:'rb',no:g.no,n:Math.round(at),p}));
       for(const q of g.in.values())if(q.c!==g.wheel&&q.c.room===g.room&&q.c.socket.writableLength<LIMIT.late)write(q.c,data);
     }
+    if(Array.isArray(m.l)&&bots.has(m.l[0])&&bots.get(m.l[0])===undefined){
+      const laps=g.laps??=new Map(),p=laps.get(m.l[0])||{};lapped(g,p,m.l[1]);laps.set(m.l[0],p);
+    }
     if(Array.isArray(m.f)&&bots.has(m.f[0])&&bots.get(m.f[0])===undefined&&Number.isFinite(m.f[1])){
       const since=(now-g.start)/1000;if(since<1||m.f[1]<=0)return;
       bots.set(m.f[0],round(Math.min(since,Math.max(since-2,m.f[1])),100));standings(g);
@@ -910,7 +917,7 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,f
     // They do not drive on for nobody.
     if(g.bots&&[...g.in.values()].every(p=>p.time===null))retire(g);
     const end=[...g.in.values()].every(p=>p.time!==undefined)&&[...g.bots?.values()||[]].every(t=>t!==undefined);
-    those(g,{t:'rr',no:g.no,end,...(g.to&&end?{w:winner(g)}:{}),in:[...[...g.in].map(([id,p])=>[id,p.name,p.time]),...[...g.bots||[]].map(([id,time],i)=>[id,g.cars?.[i][0]||'Dators',time])].map(([id,name,time])=>[id,name,time===undefined?'on':time])});
+    those(g,{t:'rr',no:g.no,end,...(g.to&&end?{w:winner(g)}:{}),in:[...[...g.in].map(([id,p])=>[id,p.name,p.time,p.lap]),...[...g.bots||[]].map(([id,time],i)=>[id,g.cars?.[i][0]||'Dators',time,g.laps?.get(id)?.lap])].map(([id,name,time,lap])=>[id,name,time===undefined?'on':time,...lap?[lap]:[]])});
     if(end)g.room.runs.delete(g);
   }
   // One player challenges another to a drag: such a race has `to`, waits in `room.asks` for an answer and concerns nobody else.
@@ -1006,11 +1013,11 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,f
       send(c,{t:'rv',no:g.no,kind:m.kind});
     }
     else if(m.t==='rq')drop(c);
-    else if(m.t==='rm'){if(g.start&&Number.isInteger(m.m)&&m.m>=0&&m.m<=20000)those(g,{t:'rm',no:g.no,id:c.id,m:m.m,...m.j===1&&{j:1}},c)}
+    else if(m.t==='rm'){if(g.start)lapped(g,g.in.get(c.id),m.l);if(g.start&&Number.isInteger(m.m)&&m.m>=0&&m.m<=20000)those(g,{t:'rm',no:g.no,id:c.id,m:m.m,...m.j===1&&{j:1}},c)}
     else if(m.t==='rf'&&g.start&&Number.isFinite(m.s)){
       // His own clock decides, as long as it agrees with the one here.
       const since=(now-g.start)/1000;if(since<1||m.s<=0)return;
-      g.end=Math.min(g.end,now+(g.to?meet.close:meet.late));// The seconds for a Joker he has not taken come on top.
+      lapped(g,g.in.get(c.id),m.l);g.end=Math.min(g.end,now+(g.to?meet.close:meet.late));// The seconds for a Joker he has not taken come on top.
       drop(c,round(Math.min(since,Math.max(since-2,m.s))+(Number.isInteger(m.e)&&m.e>0&&m.e<=100?m.e:0),100));
     }
   }

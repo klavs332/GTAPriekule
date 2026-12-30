@@ -23,6 +23,18 @@ test('The radars and the knock-out of the career do not end or decide a race of 
   assert.ok(!s.table&&!s.knock&&s.result.time>r.length/25-3&&s.result.time<r.length/25+3,id+' '+s.result.time);
  }
 });
+test('The laps add up to the time of the finish, and the best one goes to the others',()=>{
+ for(const r of G.courses.filter(r=>r.laps)){
+  const {s,told}=drive(r,20,[{id:2,name:'A',metres:0,time:undefined}]),{time,penalty}=s.result;
+  assert.equal(s.laps.length,r.laps,r.id);assert.ok(Math.abs(s.laps.reduce((a,b)=>a+b,0)+penalty-time)<.02,r.id);
+  assert.equal(told.at(-1).lap,Math.round(Math.min(...s.laps)*100)/100);assert.equal(told[0].lap,undefined);
+ }
+ const t=table([]),{m,$}=t,rr=(end,...list)=>m.hear({t:'rr',no:5,end,in:list});
+ m.hear({t:'rs',r:'ligo5',no:5,left:5000,n:performance.now()+5000,in:[[1,'Es','golf'],[2,'Jānis','golf'],[3,'Bo','golf']]});
+ t.race.race.state='done';t.race.race.result={time:300};rr(false,[1,'Es',300,58.2],[2,'Jānis','on',57.5],[3,'Bo',null]);t.race.over();
+ assert.match($('resultsOrder').all,/Labākais aplis Kopā.*Jānis 57.5 vēl trasē.*Bo – nefinišēja/);
+ m.lost();
+});
 test('An invitation to a course that this page does not have yet says so once',()=>{
  const t=table([]),m={t:'rn',r:'jauna9',no:4,by:2,name:'Anna',in:[2],left:20000};
  t.m.hear(m);t.m.hear(m);assert.equal(t.said.length,1);assert.match(t.said[0],/Pārlādē/);
@@ -216,11 +228,13 @@ test('Only track races use the garage, including the fitted 4Motion. The server 
 });
 test('Drivers of the computer all come home, also from the middle of the way, and at Līgo each takes the Joker',()=>{
  for(const [id,metres] of [['velta',0],['velta',900],['vecpils',1200],['ligo5',0]]){
-  const r=G.courses.find(r=>r.id===id),grid=G.gridOf(r),home=[];let t=0,poses=null;
+  const r=G.courses.find(r=>r.id===id),grid=G.gridOf(r),home=[],best=new Map();let t=0,poses=null;
   const list=G.pickBots(4,G.specs.golf,{alike:!!r.solid}).map(([name,kind,color],k)=>{const i=metres?r.first+(metres-k*12)/2:0,[x,z]=r.track[i];return {id:k+10,name,kind,color,metres:metres&&metres-k*12,speed:metres?8:0,place:metres?{x,z,dir:r.heading(i)}:grid[k+1]}});
-  const c=G.crew({route:r,list,spec:G.specs.golf,startAt:0,now:()=>t,send:o=>{if(o.f)home.push(o.f);else poses=o.p}});
+  const c=G.crew({route:r,list,spec:G.specs.golf,startAt:0,now:()=>t,send:o=>{if(o.f)home.push(o.f);else if(o.l)best.set(...o.l);else poses=o.p}});
   while(home.length<4&&t<6e5){t+=10;c.step(null)}
   c.stop();assert.equal(home.length,4,id);for(const [,s] of home)assert.ok((r.length-metres)/s<45&&(r.length-metres)/s>8,id+' '+s);
+  // The best lap is never slower than the average one. Of those taken over on the way only whole laps count.
+  for(const [n,s] of home){const lap=best.get(n);if(!r.laps)assert.equal(lap,undefined);else if(!metres)assert.ok(lap>5&&lap<=s/r.laps+.01,id+' '+lap+' of '+s);else assert.ok(lap>5&&lap<s,id+' '+lap)}
   assert.equal(poses.length,4);if(r.joker)assert.ok(poses.every(p=>p[9]===1));
  }
 });

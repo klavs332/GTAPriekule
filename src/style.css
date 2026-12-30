@@ -660,6 +660,9 @@ blockquote{margin:0 0 16px;padding:2px 0 2px 14px;border-left:3px solid var(--go
 #resultsOrder{margin:0;padding:0;list-style:none;font-size:17px;font-variant-numeric:tabular-nums}
 #resultsOrder li{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #ffffff14;color:#d0d0d2}
 #resultsOrder .me{color:#fff;font-weight:600}
+#resultsOrder .laps{display:grid;grid-template-columns:minmax(0,1fr) auto 106px;gap:0 12px}#resultsOrder .laps span+span{text-align:right}
+#resultsOrder .names{padding:0 0 4px;border:0;font-size:13px}
+#resultsOrder .quick span:nth-child(2){color:var(--gold)}
 /* After a clear defeat: weaker opponents, see offerEasier() in career-mode.js. */
 #resultsEasier:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:14px 0;padding:12px 14px;border:1px solid #ffffff26;border-radius:4px;background:#ffffff0a}
 #easierSay{flex:1 1 200px;margin:0;font-size:15px;line-height:1.4;color:#dbdbdd}

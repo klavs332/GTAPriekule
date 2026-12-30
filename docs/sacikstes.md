@@ -24,7 +24,9 @@ Jaunam sacīkšu veidam vajag arī vietu brīvajā braukšanā, skaties CLAUDE.m
 
 Visām sacīkstēm ir viens tablo augšā pa labi (`#race`): vieta un laiks, cik nobraukts, braucēji un apakšā tas, kas svarīgs tieši šim režīmam. Ko rāda, izdomā `follow()` (Līgo laika braucienam `soloView()`), zīmē `raceBoard()`. Jaunam režīmam pieliek rindu funkcijās `list()`, `foot()` un `head`.
 - Intervāls ir sekundes līdz braucējam priekšā: cik sen viņš bija tajā pašā vietā (`passages()`). Dragā un duelī tie ir metri, radaros un driftā punkti. Vārdus un skaitļus pārraksta 4 reizes sekundē, vietu uzreiz.
-- Sprintam apakšas nav, tā parādās tikai brīdinājumam ("Griezies apkārt!"). Labākais aplis ir šīs sacīkstes labākais, to nesaglabā. Blakus laikam ir starpība pret paša rekordu, ja ir ieslēgts spoks.
+- Sprintam apakšas nav, tā parādās tikai brīdinājumam ("Griezies apkārt!"). Labākais aplis ir šīs sacīkstes labākais, to nesaglabā.
+- Beigu tabulā (`src/results-order.js`) visām sacīkstēm ar apļiem ir katra braucēja labākais aplis, ātrākais no visiem ir oranžs. Skaita tikai īsti izbrauktus apļus, bez soda par Džokeru. Kas nav pabeidzis nevienu, tam ir svītra. Laikus mēra `stopwatch()` failā `src/rivals.js`, kopīgajās sacīkstēs tos sūta ziņās `rm`, `rf` un `rb` (`l`), un serveris tos pieliek ziņai `rr`.
+- Blakus laikam ir starpība pret paša rekordu, ja ir ieslēgts spoks.
 - Telefonā rāda trīs braucējus ap spēlētāju un nerāda virsrakstus. Stāvus tablo ir vienā augstumā ar naudu, tāpēc "spēlē" un čats sacīkstēs ir zem naudas, bet līkuma norāde zem tiem.
 - Līgo gonkā J pie vārda ir izbraukts Džokers. To sūta ziņā `rm` (`j:1`). Līgo laikā starpība ir pret rekorda laikiem kontrolpunktos (`ligo.….posmi`); vecam rekordam tos paņem no nākamā brauciena un pielāgo rekorda laikam.
 

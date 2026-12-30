@@ -2,7 +2,7 @@
 // the server names it (`wheel`), and the others see them come over the network like any other player. When that page is gone or
 // asleep the server names another one, which goes on from where they were last. The server's half is `drive` in server/server.mjs.
 // They are the strangers of rivals.js in cars about as quick as that of the player who drives them. Here is no comeback: with several people on the road there is nobody to wait for.
-import {bosses,body,follow,rivalSpec,driverOf,bump} from './rivals.js';
+import {bosses,body,follow,stopwatch,lapLines,rivalSpec,driverOf,bump} from './rivals.js';
 import {specs} from './specs.js';
 import {field,twins} from './field.js';
 import {drive} from './town.js';
@@ -28,7 +28,7 @@ const partsOf=(kind,spec,snow)=>field('kopa',[kind],spec,{snow,only:s=>s===specs
 
 /**
  * They at the wheel of this page. `list`: [{id,name,kind,color,place:{x,z,dir},metres,speed,joker,time}], `place` on the grid or where he was last seen.
- * `people()` are the cars of the players who are still on their way, {id,x,z,dir,speed}, the own one without `id`. `send` hears {p} with the poses and {f:[id,seconds]} when one is home.
+ * `people()` are the cars of the players who are still on their way, {id,x,z,dir,speed}, the own one without `id`. `send` hears {p} with the poses {l:[id,seconds]} when one has done a better lap, and {f:[id,seconds]} when one is home.
  * The clock is the real one from `startAt`, so they drive on while this page shows a menu.
  */
 export function crew({route,list,spec,startAt,send,people=()=>[],level,snow=winter,now=()=>performance.now(),picture=now,random=Math.random}){
@@ -43,7 +43,9 @@ export function crew({route,list,spec,startAt,send,people=()=>[],level,snow=wint
   if(!metres){let best=Infinity;for(let i=0;i<=road.first;i++){const [x,z]=road.track[i],d=(x-place.x)**2+(z-place.z)**2;if(d<best){best=d;at=i}}}
   const loop=road.joker?road.gates.find((g,i)=>road.joker.lapOf(i)===road.joker.lap)?.i:Infinity,made=follow(car,road,driverOf(b,undefined,snow,level),{snow,random,at,level:null});
   if(o.time!=null)made.track.time=o.time;
-  return {id,name,kind,color,plate:b.plate,tune:b.tune,car,road,loop,joker:!!o.joker,...made,react:T+.12+random()*.25,touch:route.solid?contacts({now:picture,quiet:true}):null};
+  // Taken over on the way: nobody here knows when the lap he is in began, so that one does not count.
+  const done=lapLines(road).filter(g=>g.i<=at).length;
+  return {id,name,kind,color,plate:b.plate,lap:done,watch:stopwatch(metres?NaN:0),best:Infinity,tune:b.tune,car,road,loop,joker:!!o.joker,...made,react:T+.12+random()*.25,touch:route.solid?contacts({now:picture,quiet:true}):null};
  });
  function tick(player){
   T+=TICK;let hit=0;const all=people(),far=all.filter(o=>o.id!==undefined);
@@ -52,6 +54,10 @@ export function crew({route,list,spec,startAt,send,people=()=>[],level,snow=wint
    const input=pilot.step(TICK,home?.6:1,near,T>=c.react&&!(home&&pilot.index>=c.road.last+20));
    if(Math.abs(car.speed)>=.01||!input.hand||input.forward){
     drive(TICK,input,undefined,snow,car);
+    if(!home&&c.lapped(c.lap)){
+     c.lap++;c.watch.over(T);const s=c.watch.laps.at(-1);
+     if(s<c.best){c.best=s;send({l:[c.id,Math.round(s*100)/100]})}
+    }
     if(!home&&track.over){track.time=T;send({f:[c.id,Math.round(T*100)/100]})}
     if(pilot.index>=c.loop)c.joker=true;
    }
