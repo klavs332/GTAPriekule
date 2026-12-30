@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.653',date:'31.12.2026.',title:'Drifta sacensībās punkti ekrāna vidū, un uzvarai vajag vairāk punktu',changes:[
+  ['Drifta sacensības',
+   'Drifta sacensībās krājamie punkti redzami arī ekrāna vidū, kā brīvajā braukšanā',
+   'Lai uzvarētu driftā, tagad vajag ap divreiz vai vairāk punktu nekā agrāk, atkarībā no grūtības',
+   'Logs pirms “Judu drifta” rāda pareizos punktus, kas jāpārspēj']
+ ],numbers:[['Viegli','ap 1310','2800'],['Normāli','ap 1870','3740'],['Grūti','ap 2150','5600']],
+ tip:'brauc tuvu sienai, tur punkti ir līdz četrām reizēm vairāk.'},
  {version:'0.652',date:'31.12.2026.',title:'Domē var reģistrēt personalizētu numurzīmi',changes:[
   ['Personalizētas numurzīmes',
    'Priekules domes stāvlaukumā vari reģistrēt numurzīmi ar savu tekstu par 5000 €',
