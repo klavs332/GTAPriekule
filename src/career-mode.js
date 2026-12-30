@@ -1,7 +1,7 @@
 import {available,loadCar} from './car-assets.js';
 import {car,surface,spawn,lotFences} from './town.js';
 import {career,TRIAL,DAY,RESPRAY,NEON,AIR,WHEELS,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,townOf,shownTo,kingOf,keeper,rounds,bossOf,typeName,byPoints,isDrag,racesOf,common,seasonal} from './career.js';
-import {parts,tyres,remap,stage2,tanks,gain,turboGain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,ride,braking,balance,BALANCE,tuned,INCHES} from './tuning.js';
+import {parts,tyres,remap,stage2,tanks,gain,turboGain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,ride,braking,balance,BALANCE,BARS,bars,tuned,INCHES} from './tuning.js';
 import {BAR,HEAT,health,lamps,remapRange,stage2Range,strength,systems} from './condition.js';
 import {warner} from './chime.js';
 import {backfire} from './backfire.js';
@@ -768,6 +768,18 @@ export function careerMode(host){
   slider.oninput=()=>{life.raise(car.kind,Number(slider.value));tell();host.raised()};
   row.append(name,slider);tell();box.append(row);
   }
+ /** The anti-roll bars, once they are fitted: which end slides first, set with a slider here for nothing. */
+ function barShop(box){
+  const t=own();if(!t?.stabilizatori)return;
+  const row=document.createElement('label'),name=document.createElement('b'),slider=document.createElement('input'),note=document.createElement('span');row.className='height';
+  Object.assign(slider,{type:'range',min:-BARS,max:BARS,step:1,value:t.sanslide});slider.setAttribute('aria-label','Stabilizatori, pa kreisi vairāk slīd aizmugure, pa labi priekša');
+  const tell=()=>{
+   const n=bars(t);name.textContent='Stabilizatori: '+(n?(n>0?'vairāk slīd priekša, ':'vairāk slīd aizmugure, ')+Math.abs(n)+' no '+BARS:'vidū');slider.setAttribute('aria-valuetext',name.textContent);
+   note.textContent=n?n>0?'Auto līkumā ir mierīgāks, bet griežas mazāk':'Auto labprātāk griežas līkumā, bet aizmugure izslīd vieglāk':'Priekša un aizmugure slīd kā no rūpnīcas';
+  };
+  slider.oninput=()=>{life.bars(car.kind,Number(slider.value));tell();fit()};
+  row.append(name,slider,note);tell();box.append(row);
+ }
  /** The brake balance: bought once for this car, then moved with a slider here for nothing. */
  function balanceShop(box,rows,offer){
   const t=own(),share=()=>Math.round(specs[car.kind].brakes.front*100)+balance(t);
@@ -845,11 +857,12 @@ export function careerMode(host){
    balanceShop(box,rows,offer);
   }else if(k==='turbo'&&tab==='piekare'){
    const now=ride(t),minus=n=>'−'+Math.round((1-n)*100)+' %';
-   rows.push(['Sasvere līkumā',now.roll<1?minus(now.roll):'kā no rūpnīcas'],['Saķere uz asfalta no piekares',now.grip>1?percent(now.grip-1):'kā no rūpnīcas']);
-   const does=id=>{const n=parts[id].ride;return 'Sasvere '+minus(n.roll)+', saķere uz asfalta '+percent(n.grip-1)};
+   rows.push(['Sasvere līkumā',now.roll<1?minus(now.roll):'kā no rūpnīcas'],['Saķere uz asfalta no piekares',now.grip>1?percent(now.grip-1):'kā no rūpnīcas'],['Uz māla un grants',now.loose>1?percent(now.loose-1):'kā no rūpnīcas']);
+   const does=id=>{const n=parts[id].ride;return 'Saķere uz asfalta '+percent(n.grip-1)+', uz māla un grants '+percent(n.loose-1)};
    offer('atsperes',{title:'Sporta atsperes',text:does('atsperes')+'. Zemāks smaguma centrs',have:t.amortizatori?'Noņemtas, vietā stāv sporta piekare':'Uzliktas'});
    offer('amortizatori',{title:'Sporta piekare',text:does('amortizatori')+'. Zemākais smaguma centrs, auto klausa ātrāk',have:'Uzlikta'});
-   offer('stabilizatori',{title:'Resnāki stabilizatori',text:does('stabilizatori')+'. Der kopā ar atsperēm vai piekari',have:'Uzlikti'});
+   offer('stabilizatori',{title:'Resnāki stabilizatori',text:does('stabilizatori')+'. Pats izvēlies, vai līkumā vairāk slīd priekša vai aizmugure',have:'Uzlikti'});
+   barShop(box);
    if(own())coilShop(box,rows);
   }else if(k==='turbo'&&tab==='piedzina'){
    offer('pilnpiedzina',{title:'4Motion pilnpiedziņa',text:'Velk visi četri riteņi, labāks starts sniegā un uz grants. Jauda nemainās, auto kļūst '+specs[car.kind]?.haldex?.kg+' kg smagāks',have:'Uzlikta. Aizmugure pieslēdzas pati, kad vajag'});
@@ -1143,7 +1156,7 @@ export function careerMode(host){
     if(t.pilnpiedzina)add('piedzina',t.blokets?'4Motion 50/50':'4Motion');
     if(t.amortizatori)add('amortizatori','Sporta piekare');
     else if(t.atsperes)add('atsperes','Sporta atsperes');
-    if(t.stabilizatori)add('stabilizatori','Stabilizatori');
+    if(t.stabilizatori)add('stabilizatori','Stabilizatori'+(bars(t)?bars(t)>0?', vairāk slīd priekša':', vairāk slīd aizmugure':''));
     if(t.gaiss)add('amortizatori','Koilas');
     group('brakes','Bremzes');
     if(t.kluci)add('kluci','Sporta kluči');

@@ -186,7 +186,7 @@ export const shops={
  kluci:{sold:['Sporta kluči vietā. Tagad pirms līkuma pietiks ar īsāku gabalu.']},
  balanss:{sold:['Balanss ielikts. Griez uz priekšu, ja pakaļa nemierīga, vai uz aizmuguri, ja auto negrib griezties.']},
  bremzuDiski:{sold:['Lielie diski uzlikti. Tikai paskaties spogulī, vai tas aiz tevis arī paspēs nobremzēt.']},
- stabilizatori:{sold:['Stabilizatori pievilkti. Tagad auto līkumā stāv taisni, šūpojies tikai tu.']},
+ stabilizatori:{sold:['Stabilizatori pievilkti. Griez uz priekšu, ja pakaļa nemierīga, vai uz aizmuguri, ja auto negrib griezties.']},
  sprauslas:{hello:['Sprauslas kā dušā: ja pil, tad slikti, ja smidzina, tad labi.','Lej, lej, dīzeļa nekad nav par daudz.'],
   sold:['Gatavs! Ja dūmo melns, tad strādā.','Gatavs! Tagad smidzina tik smalki, ka varētu puķes laistīt.'],have:['Sprauslas jau ir jaunas. Vairāk caurumu tur nav kur likt.']},
  krasotava:{hello:['Gatis: Nu, ko krāsosim? Riepas neskaitās.','Gatis: Trešdienās čipoju, pārējā laikā slēpju rūsu.','Gatis: Elpot vari, bet ne pārāk dziļi.'],

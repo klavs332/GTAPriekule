@@ -2,9 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:'src',contents:`export {rating} from './rating.js';export {field,fit,FAIR,TWIN,driveOf} from './field.js';export {specs} from './specs.js';export {tuned,fits,parts,peak} from './tuning.js';
+const out=await build({stdin:{resolveDir:'src',contents:`export {rating} from './rating.js';export {field,fit,rubber,FAIR,TWIN,driveOf} from './field.js';export {specs} from './specs.js';export {tuned,fits,parts,peak} from './tuning.js';
  export {lineup,drawn,rivals,race,rivalSpec,powerOf} from './rivals.js';export {events,typeName} from './career.js'`},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {rating,field,fit,FAIR,TWIN,driveOf,specs,tuned,fits,parts,peak,lineup,drawn,rivals,race,rivalSpec,powerOf,events,typeName}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {rating,field,fit,rubber,FAIR,TWIN,driveOf,specs,tuned,fits,parts,peak,lineup,drawn,rivals,race,rivalSpec,powerOf,events,typeName}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const mild={turbo:true,sprauslas:true,ecu:10},wild={hibrids:true,lielsprauslas:true,stage2:40,amortizatori:true};
 const full=t=>!!t.stage2;
 const ordinary=events.filter(e=>!e.boss&&e.id!=='ligo'&&e.type!=='ielas'&&e.id!=='gramzda'),cars=['zigulis','twingo','gc8','gsx','c5','civic','golf3','golf3t','bora','b6','xc60','audi80','passat','golf','e91','e91d','e46t','bmw','s4','a4','tt','cls500','e36','e39','e90','m4','g63'];
@@ -55,6 +55,10 @@ test('Better parts bring better opponents, and nobody is told apart by his tyres
  for(const b of lineup('radars1',tuned(specs.bmw,{riepas:'trases'}),{snow:false}))assert.equal(b.tune.riepas,'trases');
  for(const b of lineup('radars1',tuned(specs.bmw,{radzes:true}),{snow:true}))assert.equal(b.tune.radzes,true);
  for(const b of lineup('radars1',specs.bmw,{snow:true}))assert.ok(!b.tune.radzes);
+});
+test('Good suspension is not taken for better tyres',()=>{
+ const low={amortizatori:true,stabilizatori:true};
+ assert.deepEqual([{},{riepas:'sporta'},{riepas:'trases'}].map(t=>rubber(tuned(specs.golf,{...t,...low}),false)),[{},{riepas:'sporta'},{riepas:'trases'}]);
 });
 test('The card and the race agree, and every win brings other cars',()=>{
  const spec=tuned(specs.bmw,mild),say=turn=>lineup('radars1',spec,{snow:false,turn}).map(b=>b.kind+JSON.stringify(b.tune)).join();
