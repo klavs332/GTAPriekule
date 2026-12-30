@@ -516,7 +516,7 @@ async function run(){
  // The acted scenes, see film/player.js. Keep the dialogue if a scene cannot load.
  const filmed=sceneWatch(storage,document);
  const unmet=()=>mode.racing&&!mode.group&&world.awaits; // a race with other players has one clock for all and waits for nobody
- const cover=loadingAgain($,()=>world.near&&!world.changing&&!unmet());
+ const cover=loadingAgain($,()=>world.near&&!world.changing&&!unmet());world.behind(()=>cover.blind&&!film.scene);
  const noFilms=poor&&xbox||world.basicView;
  const film=films({cover,world,sound,$,read,save,fits:!noFilms,floor:groundHeight,golf:()=>world.peer('rival-spainis'),vehicle:()=>({kind:car.kind,look:looks(car.kind)}),
   at:()=>({x:car.x,z:car.z,dir:car.dir,speed:0}),

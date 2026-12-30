@@ -163,6 +163,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  // False behind the loading screen, true once somebody is driving.
  let gentle=false,hidden=null;
+ /** Behind the loading screen before a scene nobody sees the town, so it is not drawn and that time goes to the scene. `pictures`: the last ones before it begins are drawn again, see rehearse(). */
+ let veiled=()=>false,pictures=false;
  /** One piece of work in a frame, except while the loading screen covers the change of his car, see hasten(). */
  const easy=()=>gentle&&!(change&&hidden?.());
  const {all:drawAll,parts:drawParts,meet}=firstDraws({renderer,scene,camera,samples:light||thrifty?0:4}),prepare=basicView?()=>()=>true:shaderWork({renderer,scene,camera,upload,meet,driving:easy});
@@ -820,6 +822,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   else fit(usual*(inside?share(CABIN)*seat.field:filmed||inspecting?1:share(ROAD)),usual);
   perf.to('satiksmes auto un laiks');flakes(dt,camera,tall);tins.update(dt,x,z);passers.update(dt,life,camera.position);dark(camera,tall,car,pitch,life?.cars.length?others.concat(life.cars):others,!rolling);
   lightning(dt,camera);rain(dt,camera,tall,car,others);lawn(camera,x,z);
+  if(!veiled())pictures=false;else if(!pictures)return;
   if(posing())return studio.draw(shape);
   if(basicView){renderer.render(scene,camera);if(driving)fence?.();return}
   if(measure)timer.begin();
@@ -1105,15 +1108,17 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   * Gets the things of an acted scene ready behind its loading screen, while they are still hidden. Shown any earlier, the next frame would wait for
   * all their shaders at once, and that screen would stand still for seconds.
   */
- const curtain=basicView?null:shaderWork({renderer,scene,camera,upload,shadows:set=>updates[0].shades(set,camera),driving:()=>false});
+ /** Milliseconds of a frame for a scene, while nobody drives: more behind the loading screen than behind the menu of a workshop, which must go on answering. */
+ const sceneTime=()=>veiled()?30:8;
+ const curtain=basicView?null:shaderWork({renderer,scene,camera,upload,shadows:set=>updates[0].shades(set,camera),driving:()=>false,slice:sceneTime});
  async function rehearse(set){
   if(basicView)return;
   const frame=()=>new Promise(ok=>requestAnimationFrame(ok));
   try{
-   const ready=curtain(set);while(!ready()&&!ready()&&!ready())await frame(); // nobody drives, so three parts a frame
+   const ready=curtain(set);while(!ready())await frame();
    let since=performance.now();
-   for(const _ of meet(set))if(performance.now()-since>8){await frame();since=performance.now()}
-   updates[0].prime(set);await frame();await frame(); // the shadows are drawn with the next picture
+   for(const _ of meet(set))if(performance.now()-since>sceneTime()){await frame();since=performance.now()}
+   updates[0].prime(set);pictures=true;await frame();await frame(); // the shadows are drawn with the next picture
   }catch(e){console.warn('Ainas sagatavošana: '+e.message)}
  }
  /** An acted scene takes the camera and the colours. Afterwards the driver sits where the scene has left him, or `null` twice: as before. */
@@ -1139,5 +1144,5 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   },
   studioCar,get posed(){return posed},beginFrame:prepare.beginFrame,
   /** The cars of a race that may start soon, see peers.js. */
-  caps:tins,expect:company.expect,/** Whether the cars he will meet are not all ready yet. */get awaits(){return company.awaits()},ahead,finished,get changing(){return !!change},/** While `covered()`, the car he is changing to gets all of its shaders at once and not one in a frame. */hasten(covered){hidden=covered},visit:land.visit,warm,shadersAhead,resize,reset,rest,straighten,cycle,lookBack(on){backward=on},inspect,show,stage,turnStage,turnTo,/** Another colour is only another number, without building the car again. */get sprays(){return !!auto.paint},wheels,orbitBy,setCar,neon,tryOn,screen(rate){shows=rate},pace,get spent(){return quality.spent},get sharp(){return quality.value},/** The screen shows 30 whatever is drawn, see quality.js. */get capped(){return quality.capped},get far(){return farther.value},raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen,every){aim(screen,every);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting||wasBehind?Math.PI:0),debug:{renderer,scene,camera,post}};
+  caps:tins,expect:company.expect,/** Whether the cars he will meet are not all ready yet. */get awaits(){return company.awaits()},ahead,finished,get changing(){return !!change},/** While `covered()`, the car he is changing to gets all of its shaders at once and not one in a frame. */hasten(covered){hidden=covered},/** `covered()` tells whether the loading screen lies over the town while a scene is being built. */behind(covered){veiled=covered},visit:land.visit,warm,shadersAhead,resize,reset,rest,straighten,cycle,lookBack(on){backward=on},inspect,show,stage,turnStage,turnTo,/** Another colour is only another number, without building the car again. */get sprays(){return !!auto.paint},wheels,orbitBy,setCar,neon,tryOn,screen(rate){shows=rate},pace,get spent(){return quality.spent},get sharp(){return quality.value},/** The screen shows 30 whatever is drawn, see quality.js. */get capped(){return quality.capped},get far(){return farther.value},raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen,every){aim(screen,every);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting||wasBehind?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

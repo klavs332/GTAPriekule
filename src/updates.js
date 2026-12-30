@@ -5,6 +5,20 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.641',date:'30.12.2026.',title:'Mārtiņš brauc ar Renault Twingo',changes:[
+  ['Mārtiņš brauc ar Renault Twingo',
+   '10. boss Mārtiņš Golfa vietā tagad brauc ar tirkīzzaļu Renault Twingo ar retro svītrām',
+   'Ja tavs auto ir ātrāks, viņš savējo pirms sacīkstēm uzlabo']
+ ],numbers:[['Mārtiņa auto','VW Golf 3','Renault Twingo']]},
+ {version:'0.640',date:'30.12.2026.',title:'Ainas starp sacīkstēm un darbnīcās sagatavojas ātrāk',changes:[
+  ['Ainas sākas ātrāk',
+   'Ekrāns “Sagatavo ainu…” starp sacīkstēm un darbnīcās stāv īsāku laiku']
+ ],numbers:[['ainas sagatavošana testā, telefona režīmā','5,0 s','3,6 s']]},
+ {version:'0.639',date:'30.12.2026.',title:'BMW E46 Touring ir jauns modelis',changes:[
+  ['BMW E46 Touring',
+   'Pilnīgi jauns universāļa modelis: virsbūve, priekšējie un aizmugurējie lukturi, diski un jumta reliņi',
+   'Pa logiem redzams īstais universāļa salons un bagāžnieks']
+ ]},
  {version:'0.638',date:'30.12.2026.',title:'Pretinieku auto ir līdz 5 % lēnāki par spēlētāja auto',changes:[
   ['Pretinieku auto vairs nav ātrāki par tavējo',
    'Parastajās sacīkstēs un duelī pretinieki atbrauc ar auto, kas ir līdz 5 % lēnāks par tavējo',

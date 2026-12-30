@@ -134,7 +134,7 @@ export function staged(spec){
    a.group.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;o.userData.moves=true;if(/skin|hair|beard|brow|wig/.test(o.name))o.receiveShadow=false;if(n==='me'){o.castShadow=false;if(/hair|lash|mouth/.test(o.name))o.visible=false;if(/clothes/.test(o.name)){o.material=o.material.clone();o.material.color.setRGB(.42,.40,.46)}}});
    if(n==='me')for(const e of a.bones.Head.children)if(e.userData.turn)e.visible=false;
   }
-  for(const [n,c] of Object.entries(cars)){const a=autos[n]=makeCar(c.kind,{remote:true,...(c.color?{color:c.color}:{}),...(c.kit?{kit:c.kit}:{}),...(c.plate?{plate:c.plate}:{})});a.group.rotation.order='YXZ';set.add(a.group)}
+  for(const [n,c] of Object.entries(cars)){const a=autos[n]=makeCar(c.kind,{remote:true,...(c.color?{color:c.color}:{}),...(c.kit?{kit:c.kit}:{}),...(c.livery?{livery:c.livery}:{}),...(c.plate?{plate:c.plate}:{})});a.group.rotation.order='YXZ';set.add(a.group)}
   const crowd=[];if(spec.fans?.length){
    const kinds=onlookers(),stuff=plainMaterial();
    spec.fans.forEach(([x,z,yaw,kind],i)=>{const g=new T.Group(),m=new T.Mesh(kinds[kind%kinds.length].near,stuff);m.castShadow=m.receiveShadow=m.userData.moves=true;g.add(m);g.position.set(x,0,z);g.scale.setScalar(.95+.09*((i*.618)%1));g.rotation.y=yaw;if(kind===2||kind===6){const d=phone('',{lying:false});d.position.set(-.22,kind===2?1.54:1.50,kind===2?.394:.33);d.rotation.y=PI;g.add(d)}set.add(g);crowd.push({g,x,z,yaw,seed:i*1.7})});

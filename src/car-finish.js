@@ -160,13 +160,11 @@ const coating={
    float rim=smoothstep(1.21,1.37,carPoint.y);
    float back=step(1.32,carPoint.z);
    vec3 dye=vec3(.006,.014,.017)*(1.-.5*rim);
-   #ifndef TOURING
    if(carPoint.z>1.31){
     float row=carPoint.y*56.;
     float trace=1.-smoothstep(.018,.056,abs(fract(row)-.5));
     dye+=vec3(.046,.025,.014)*trace*(1.-smoothstep(.14,.41,fwidth(row)));
    }
-   #endif
    float windscreen=1.-smoothstep(-.55,-.19,carPoint.z);
    #ifdef PHONE_DRIVER
    // Use the existing sharp reflection, softened towards the top edge by the glass tint.
@@ -283,7 +281,7 @@ const coating={
 const dusty=(share='1.')=>`
    {float dust=roadDust(carPoint)*${share};outgoingLight=mix(outgoingLight,DUST*daylightHere(face),dust);}`;
 if(ultra){
- const heated=coating.glass.match(/#ifndef TOURING[^]*?#endif/)[0];
+ const heated=coating.glass.match(/if\(carPoint\.z>1\.31\)\{[^]*?\n   \}/)[0];
  Object.assign(coating,{
   paint:'outgoingLight=paintwork(diffuseColor.rgb,reflectedLight.directDiffuse+reflectedLight.indirectDiffuse,carPoint,face,eye,occluded);',
   glass:`

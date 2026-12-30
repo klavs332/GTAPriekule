@@ -40,7 +40,7 @@ export async function render(q){
  for(const [o,v] of shades)o.intensity=v*(q.has('dark')?.08:1);
  renderer.setSize(w,h);
  const id=q.get('car')||'bmw',car=model(id,q.get('kind')||'full',q.has('color')?parseInt(q.get('color'),16):undefined,q.get('plate')||undefined,Number(q.get('rust'))||0,q.has('neon')?'#'+q.get('neon'):undefined,q.has('patrol'),q.get('livery')||undefined);
- await texturesReady(id==='e46t'?'bmw':id);
+ await texturesReady(id);
  for(const c of Object.values(cars))scene.remove(c.group);
  scene.add(car.group);
  car.update(.01,q.has('reverse')?-1:n('speed',0),n('steer',0),q.has('brake'),q.has('cockpit'),n('spin',0),n('lamps',.1),q.has('rpm')?n('rpm'):undefined);

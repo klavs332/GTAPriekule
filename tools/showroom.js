@@ -76,7 +76,7 @@ export async function makeStage(id='bmw',kit,plate){
  const car=makeCar(id,{phone:light,...!kit&&opponents[id],kit,...plate&&{plate}});
  scene.add(car.group);
  const paint=car.paint;
- await Promise.all([surroundings(scene),texturesReady(id==='e46t'?'bmw':id),probeReady]);
+ await Promise.all([surroundings(scene),texturesReady(id),probeReady]);
  return {id,kit,plate,car,canvas:renderer.domElement,dispose(){
   car.dispose();renderer.dispose();renderer.forceContextLoss();
  },draw({w,h,angle,height,distance,ty=.65,fov=26,steer=0,brake,lamps=.1,color,offset,target}){

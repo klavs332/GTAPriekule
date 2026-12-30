@@ -203,7 +203,7 @@ test('It starts with the Golf 3, and every boss but Ēriks, E.Z, Klāvs and thos
  for(const e of ladder){
   prove(c);
   if(e.wins){
-   const mine=rounds(e).flatMap(r=>rivals(r.id)).map(r=>r.kind);assert.ok(mine.includes(e.wins)||e.id==='gatis',e.id+' drives what he loses, only Gatis keeps his Golf and gives the Audi');assert.equal(keeper(e.wins),e);
+   const mine=rounds(e).flatMap(r=>rivals(r.id)).map(r=>r.kind);assert.ok(mine.includes(e.wins)||['velta','gatis'].includes(e.id),e.id+' drives what he loses, only Velta keeps her Civic and gives the Volvo, and Gatis his Golf and gives the Audi');assert.equal(keeper(e.wins),e);
    const lot=lotOf(e);assert.equal(!!lot,e.id==='gatis');assert.ok(!c.owns(e.wins)&&(!lot||!c.lotOpen(lot)));beat(c,e.id);assert.ok(c.owns(e.wins)&&(!lot||c.lotOpen(lot))&&!lotWith(e.wins),e.wins+' is not for sale');
   }else if(['eriks','ligo','klavs','ralfs','skaidrite','komandieris'].includes(e.id)){const n=c.cars.length+c.waiting.length;assert.equal(lotOf(e),undefined);assert.ok(beat(c,e.id).beat&&c.cars.length+c.waiting.length===n,e.id+' keeps his car')}
   else{const lot=lotOf(e),all=()=>c.cars.length+c.waiting.length,had=all();assert.ok(!c.lotOpen(lot));beat(c,e.id);assert.ok(c.lotOpen(lot)&&all()===had)}
@@ -326,8 +326,8 @@ test('The bosses have the parts of the workshops whatever the player drives, Kl�
   assert.ok(id==='gatis'?ps(id)>best(kind)*1.1:id==='klavs'?ps(id)===Math.round(best(kind)):ps(id)<best(kind),id+' '+ps(id)+' of '+best(kind).toFixed(0));
  }
  assert.ok(ps('arvids')<ps('velta')&&ps('velta')<ps('eduards')&&ps('eduards')<ps('tomass')&&ps('anda')<ps('tomass')&&ps('tomass')<ps('eriks')&&ps('eriks')<ps('gatis')&&ps('gatis')<ps('klavs')&&ps('klavs')<ps('barons')&&ps('barons')*1.4<ps('ralfs')&&ps('ralfs')<ps('skaidrite')&&ps('skaidrite')<ps('komandieris'),who.map(ps).join());
- // Eduards has more horsepower than Anda, but his estate is full of potatoes: she has more of them for every tonne.
- const lively=id=>ps(id)/rivalSpec(id).mass.kg;assert.ok(lively('velta')<lively('eduards')&&lively('eduards')<lively('anda')&&lively('eriks')>lively('anda'),['velta','eduards','anda','eriks'].map(lively).join());
+ // Eduards has more horsepower than Anda, but his estate is full of potatoes: she has more of them for every tonne. Velta's Civic is light, so she is not in this row: how well she drives makes up for it, see balance.js.
+ const lively=id=>ps(id)/rivalSpec(id).mass.kg;assert.ok(lively('eduards')<lively('anda')&&lively('eriks')>lively('anda'),['eduards','anda','eriks'].map(lively).join());
  assert.equal(brings('vilnis'),null);
 });
 test('Every boss has a livery of his own on the road, only Eduards and Ēriks come in plain paint and E.Z in the colours his car has already',()=>{

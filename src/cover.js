@@ -16,6 +16,8 @@ export function cover($,near=()=>true){
   get on(){return !!now},
   /** What it hides, '' without one. */
   get what(){return now?.what||''},
+  /** Nothing of the town can be seen: a scene is being built, and no open panel has taken the place of this screen. */
+  get blind(){return !!now&&!now.jump&&!$('load').hidden},
   /** The car has been put somewhere far away: nothing moves until that place is in the picture. */
   get still(){return !!now?.jump},
   /** The first frame of a jump is not drawn, so that this screen is there before the slow one. True once. */
