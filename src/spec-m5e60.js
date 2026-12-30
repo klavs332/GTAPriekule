@@ -34,6 +34,8 @@ export const m5e60={
  // The exhaust rings round 650 Hz: the note runs into it near the limiter.
  sound:{
   ...m4.sound,
+  // Gatis asked for the note of 1000 rpm more. The engine itself and its rev counter stay as they are.
+  higher:1000,
   level:1.9,exhaust:.72,even:.05,idleFuel:.17,dark:8950,body:.05,drive:[1.23,1.35],rasp:.6,air:300,intake:.24,release:.24,wind:.5,
   pulse:{fall:[16,8],rise:[5,4],pump:.2},
   uneven:{force:[1,.6,.934,.468,.974,.56,1,.494,.921,.6],time:[0,.15,0,.15,0,.15,0,.15,0,.15],cycle:.04},

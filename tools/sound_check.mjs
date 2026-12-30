@@ -139,7 +139,8 @@ if(process.argv[1].endsWith('sound_check.mjs')){
    row.push(`${rpm}/${load}: +${up.toFixed(1)}, bass +${bass.toFixed(1)}`);
    if(!(up>3.5&&up<11&&bass>4))failed.push(kind+' '+row.at(-1));
    if(b.some(v=>!(Math.abs(v)<.97)))failed.push(kind+' pipe clips at '+rpm);
-   const f=rpm/120*cylinders,s=spectrum(b,16);let top=0,where=0;for(let i=Math.floor(f*.7/s.hz);i<f*1.4/s.hz;i++)if(s.p[i]>top){top=s.p[i];where=i*s.hz}
+   // The M5 is to sound 1000 rpm higher than it turns, all of it from 2500 rpm on.
+   const f=(rpm+(spec.sound.higher||0)*Math.min(1,Math.max(0,(rpm-idle)/(2500-idle))))/120*cylinders,s=spectrum(b,16);let top=0,where=0;for(let i=Math.floor(f*.7/s.hz);i<f*1.4/s.hz;i++)if(s.p[i]>top){top=s.p[i];where=i*s.hz}
    if(cylinders!==8&&Math.abs(where/f-1)>.02)failed.push(`${kind} pipe: ${where.toFixed(0)} Hz instead of ${f.toFixed(0)}`);
   }
   check(!failed.some(t=>t.startsWith(kind+' ')),`${kind}, dB: ${row.join(' · ')}`);
