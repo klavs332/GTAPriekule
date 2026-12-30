@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.626',date:'30.12.2026.',title:'Sacīkste sākas tikai tad, kad pretinieku auto ir gatavi',changes:[
+  ['Gludāks sacīkstes starts',
+   'Ja “Sākt” nospied ātri, spēle vispirms pabeidz pretinieku auto un tikai tad sāk sacīksti',
+   'Attēls vairs nesastingst pirmajos metros pēc starta']
+ ]},
  {version:'0.625',date:'30.12.2026.',title:'Krāsotavā pie diskiem redzams viss auto',changes:[
   ['Krāsotavā pie diskiem redzi visu auto',
    'Cilnē “Diski” kamera vairs nepietuvojas ritenim, bet rāda visu auto no sāniem',
