@@ -54,7 +54,7 @@ const bases={...specs,audi80r}; // the rallycross Audi belongs to one man alone
 // field.js, so that it is as quick as the car the player brings. See lineup() below.
 export const bosses={
  arvids:{name:'Mārtiņš',car:'VW Golf 3',kind:'golf3t',pace:.66,slip:.10,miss:.42,bold:.1,plate:'MĀRTIŅŠ',livery:'arvids',real:true,tune:built.arvids},
- velta:{name:'Velta',car:'Volvo XC60 D4',kind:'xc60',pace:.68,slip:.09,miss:.36,bold:.15,plate:'VELTA',livery:'velta',real:true,tune:built.velta},
+ velta:{name:'Velta',car:'Honda Civic EG6',kind:'civic',color:'#ee6fa8',pace:.68,slip:.09,miss:.36,bold:.15,plate:'VELTA',livery:'velta',real:true,tune:built.velta},
  barons:{name:'Barons',car:'Mercedes-Benz CLS 500',kind:'cls500',pace:.84,slip:.02,miss:.06,bold:.75,plate:'BARONS',livery:'barons',real:true,tune:built.barons},
  ralfs:{name:'Ralfs',car:'BMW M4',kind:'m4',color:'#1c2b3a',pace:.84,slip:.02,miss:.06,bold:.75,plate:'RALFS',livery:'ralfs',real:true,tune:built.ralfs},
  skaidrite:{name:'Skaidrīte',car:'Chevrolet Corvette C5 Z06',kind:'c5',color:'#6d1420',pace:.84,slip:.02,miss:.06,bold:.6,plate:'SKAIDRA',livery:'skaidrite',real:true,tune:built.skaidrite},

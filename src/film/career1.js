@@ -130,32 +130,32 @@ const samaksa=staged({
 });
 
 // ---------------------------------------------------------------------------------------------------------
-// What the camera of the Volvo saw in the yard of the workshop.
+// What the camera of the Civic saw in the yard of the workshop.
 let R6,part6,C6,cam6,bonnet6;const CAM=[-1.7,1.52,6.4],VO=[4.6,4.2,-.5],LOT=.56; // the lot rises here
-const volvo=(x,y,z)=>[VO[0]+Math.cos(VO[2])*x+Math.sin(VO[2])*z,y+LOT,VO[1]-Math.sin(VO[2])*x+Math.cos(VO[2])*z],SEAT=volvo(-.38,0,-.28);
+const civic=(x,y,z)=>[VO[0]+Math.cos(VO[2])*x+Math.sin(VO[2])*z,y+LOT,VO[1]-Math.sin(VO[2])*x+Math.cos(VO[2])*z],SEAT=civic(-.35,0,.14);
 const veltas=staged({
  id:'veltas-ieraksts',length:14.0,title:'Veltas ieraksts',place:LOTS.turbo,clouds:5,lift:.06,
  veil:[[-1,0,0,.35],[13.55,13.95,99,100]],still:[[9.05,11.15]],
  lines:[[3.0,'velta','Man tas puika teica, ka tev palīdzējis.','s06a'],[9.3,'velta','Tu parasti pēc remonta kaut ko atstāj viņam piemiņai?','s06b']],
  cues:[[.5,'klikskis',.7],[1.1,'klikskis',.7],[1.7,'klikskis',.7],[3.3,'durvis',1],[4.3,'drebes',.6],[4.9,'pudele',.5],[5.6,'pudele',.4],[9.05,'klikskis',.9],[12.9,'klikskis',.6]],
  shots:[
-  {t:0,eye:volvo(.46,1.36,-.30),at:volvo(-.10,1.40,-.62),fov:44,hand:1.1,to:{at:'velta',fov:46},ease:'in'},
+  {t:0,eye:civic(.46,1.12,-.06),at:civic(-.10,1.14,-.44),fov:44,hand:1.1,to:{at:'velta',fov:46},ease:'in'},
   {t:2.3,eye:CAM,at:[-1.0,.95,-1.6],fov:58,hand:.15,open:.1,focus:7,rec:'02.06.2026  18:41:07   KAMERA 1   REC'},
-  {t:5.9,eye:volvo(.50,1.34,-.62),at:'velta',fov:42,open:.7,hand:1.1},
+  {t:5.9,eye:civic(.44,1.08,-.33),at:'velta',fov:42,open:.7,hand:1.1},
   {t:7.2,eye:CAM,at:[-1.0,.95,-1.6],fov:46,hand:.1,open:.1,focus:7,rec:'02.06.2026  18:43:52   KAMERA 1   REC',to:{fov:34,at:[-2.1,1.05,-1.5]}},
   {t:9.05,eye:CAM,at:[-2.1,1.05,-1.5],fov:34,hand:0,open:.1,focus:7,rec:'02.06.2026  18:43:54   KAMERA 1   PAUZE',to:{fov:19,at:[-2.72,1.14,-1.3]}},
-  {t:11.15,eye:volvo(.50,1.34,-.62),at:'velta',fov:40,open:.8,hand:1.1,to:{fov:36}}],
- cast:{velta:{sit:{y:.74,out:.5,feet:.1,floor:.32},show:[[0,2.3],[5.9,7.2],[11.15,99]],walk:[[0,SEAT[0],SEAT[2],2.64]],
-   hands:{left:[[0,'reach',volvo(-.13,1.40,-.56)],[5.9,'wheel'],[12.7,'reach',volvo(-.13,1.40,-.56)]],right:[[0,'lap'],[5.9,'wheel']]},
-   gaze:[[0,volvo(-.10,1.41,-.62)],[1.9,'lens'],[5.9,volvo(-.10,1.41,-.62)],[6.4,'lens'],[11.15,'lens'],[12.7,volvo(-.10,1.41,-.62)]],face:[[0,{squint:.4}],[5.9,{browUp:.5,press:.3}],[11.15,{browUp:.55,squint:.3,smile:.2}]]},
+  {t:11.15,eye:civic(.44,1.08,-.33),at:'velta',fov:40,open:.8,hand:1.1,to:{fov:36}}],
+ cast:{velta:{sit:{y:.53,out:.62,feet:.05,floor:.16},show:[[0,2.3],[5.9,7.2],[11.15,99]],walk:[[0,SEAT[0],SEAT[2],2.64]],
+   hands:{left:[[0,'reach',civic(-.13,1.12,-.38)],[5.9,'wheel'],[12.7,'reach',civic(-.13,1.12,-.38)]],right:[[0,'lap'],[5.9,'wheel']]},
+   gaze:[[0,civic(-.10,1.13,-.44)],[1.9,'lens'],[5.9,civic(-.10,1.13,-.44)],[6.4,'lens'],[11.15,'lens'],[12.7,civic(-.10,1.13,-.44)]],face:[[0,{squint:.4}],[5.9,{browUp:.5,press:.3}],[11.15,{browUp:.55,squint:.3,smile:.2}]]},
   gatis:{show:[[2.3,5.9],[7.2,11.15]],walk:[[0,-1.0,-.35,3.0],[4.0,-1.0,-.35,3.0],[4.8,-1.0,-.25,2.2],[6.5,-1.0,-.25,2.2],[7.2,-1.45,-.55,-1.75,'cut'],[14,-1.5,-.55,-1.75]],
    hands:{right:[[0,'lean',()=>[-1.25,1.02+.32*(1-bonnet(2.5)),-1.25]],[2.4,'lean',t=>[-1.25,1.02+.45*(1-bonnet(t)),-1.15],.1],[3.7,'rag',null,.5],[7.2,'give',[-2.42,1.16,-.85]]],left:[[0,'lean',t=>[-.78,1.02+.45*(1-bonnet(t)),-1.15]],[3.7,'rag',null,.5],[7.2,'hips']]},
    gaze:[[0,[-1,.8,-1.4]],[4.2,[-3,1.4,2]],[7.2,[-2.6,1.4,-.9]]],lean:[[0,.30,0],[3.3,.42,0],[3.9,.06,0],[7.2,.05,0]],face:[[0,{browDown:.4}],[4.2,{smile:.4}],[7.2,{smile:.45,squint:.4}]]},
   tomass:{show:[[2.3,5.9],[7.2,11.15]],walk:[[0,3.4,-3.9,-1.57],[2.6,3.4,-3.9,-1.57],[5.9,-1.4,-3.9,-1.57],[7.2,-3.35,-1.05,1.35,'cut'],[14,-3.35,-1.05,1.35]],hands:{left:[[0,'crate'],[7.2,'give',[-2.55,1.13,-.95]]],right:[[0,'crate'],[7.2,'hang']]},gaze:[[0,[-3,1,-3.9]],[4.1,'gatis'],[7.2,'gatis']],face:[[0,{press:.3}]]}},
- cars:{volvo:{kind:'xc60',plate:'VELTA',path:[[0,...VO]],show:[[0,2.3],[5.9,7.2],[11.15,99]]},getz:{kind:'getz',path:[[0,-1.0,-2.75,Math.PI]],show:[[2.3,5.9],[7.2,11.15]]}},
+ cars:{civic:{kind:'civic',color:'#ee6fa8',livery:'velta',plate:'VELTA',path:[[0,...VO]],show:[[0,2.3],[5.9,7.2],[11.15,99]]},getz:{kind:'getz',path:[[0,-1.0,-2.75,Math.PI]],show:[[2.3,5.9],[7.2,11.15]]}},
  props(stage){
   C6=crate(20);part6=own(new T.Mesh(new T.CylinderGeometry(.035,.028,.09,14),enamel(0xb9bcc0,160,0xffffff)));cam6=new T.Group();cam6.add(new T.Mesh(new T.BoxGeometry(.10,.055,.035),enamel(0x111316,60,0x555555)),(()=>{const o=new T.Mesh(new T.CircleGeometry(.004,10),new T.MeshBasicMaterial({color:0xff2a1a}));o.position.set(.035,.015,.0185);return o})());own(cam6);
-  cam6.position.set(...volvo(-.10,1.42,-.62));cam6.rotation.y=VO[2]+.1;
+  cam6.position.set(...civic(-.10,1.14,-.44));cam6.rotation.y=VO[2]+.1;
   bonnet6=new T.Mesh(new T.BoxGeometry(1.34,.03,.82).translate(0,0,.41),enamel(0xaeb4b8,140,0x888888));bonnet6.position.set(-1.0,.985,-2.05);stage.set.add(C6,part6,cam6,own(bonnet6));
  },
  act(t,stage){
