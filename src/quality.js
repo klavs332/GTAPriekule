@@ -15,6 +15,9 @@ export const CLEAR=1.6;
 export const FAST=140;
 /** Ultra stays at least this sharp for a fast screen. At half the size with 138 frames a second the picture was grainy; who wants the frames more has the level below. */
 export const FINE=.75;
+/** And there it aims at what the screen shows, up to 200, a little less as 140 is for one of 144. With 140 on a screen of 180 every fifth frame stayed twice as long,
+ * and the picture was made sharper until it was so. A level that may go coarser than FINE keeps 140: it would only get blurred. */
+const swift=screen=>screen>150&&screen<=200?Math.round(screen*.97):Math.min(FAST,screen);
 /** The choice of a computer that should work less: every other picture of an ordinary screen. */
 export const CALM=30;
 /** A screen of about 90 frames, as many phones of Samsung have. */
@@ -29,7 +32,7 @@ export function pictureFor(level,screen=0,ultra=false,computer=level==='full',pl
  // A computer may go coarser than a phone: its picture is larger.
  const own=plus?{...known,key:known.key+'.plus'}:computer&&level!=='full'?{key:known.key+(thrifty?'.iebuveta':'.dators'),lowest:.55,rate:60}:known;
  if(computer&&(screen===CALM||every>1))return {...own,key:own.key+'.'+Math.round(screen/5)*5,rate:screen};
- return computer&&screen>66?{...own,key:own.key+'.140',rate:Math.min(FAST,screen),...ultra&&{lowest:FINE}}:own;
+ return computer&&screen>66?{...own,key:own.key+'.140',rate:Math.min(FAST,screen),...ultra&&{lowest:FINE,rate:swift(screen)}}:own;
 }
 /** What the screen of an iPhone or iPad really shows, from what was measured. There are only those of 60 and of 120, but Safari tells when it got round to a frame,
  * not when the screen changed, so players had 62 to 75 for a screen of 60 and 105 for one of 120. In a slow menu it may be far more than 120 as well. */
