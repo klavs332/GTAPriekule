@@ -33,7 +33,7 @@ export function windows(dt,marks,most){
 }
 
 export function perfLog({clock=()=>performance.now(),heap=()=>globalThis.performance?.memory?.usedJSHeapSize||0,Observer=globalThis.PerformanceObserver}={}){
- let on=false,counter=null,renderer=null,gl=null,undo=[],watcher=null,timer=null,queries=[],spare=[],query=null;
+ let on=false,counter=null,renderer=null,firsts=null,gl=null,undo=[],watcher=null,timer=null,queries=[],spare=[],query=null;
  let blocks=[],count=0,row=null,base=0,open=false,last=null,started=0,ended=0,first=0,shaders=0;
  let names=[],ids=new Map(),now=0,since=0,events=[],marks=[];
  const at=i=>[blocks[i>>11],(i&ROOM-1)*WIDE];
@@ -91,7 +91,7 @@ export function perfLog({clock=()=>performance.now(),heap=()=>globalThis.perform
   get seconds(){return on?(clock()-started)/1000:0},get full(){return on&&clock()-started>LONGEST},
   /** Whether anybody listens to to(). */
   get parts(){return on||!!counter},
-  attach(r){renderer=r;counter?.attach(r)},to,event,
+  attach(r,first){renderer=r;firsts=first;counter?.attach(r,first)},to,event,
   end(){if(on)end();else counter?.end()},
   /** What the counter of everybody's frames tells besides them, see hitch-count.js. */
   tell(name,n,value){counter?.tell(name,n,value)},
@@ -100,7 +100,7 @@ export function perfLog({clock=()=>performance.now(),heap=()=>globalThis.perform
   /** The milliseconds of the game's own work in a usual frame. */
   get work(){return counter?.work||0},
   /** Who counts while there is no record, or null. */
-  count(c){counter?.rest();counter=c;if(c&&renderer)c.attach(renderer)},
+  count(c){counter?.rest();counter=c;if(c&&renderer)c.attach(renderer,firsts)},
   start(){
    if(on)return;
    counter?.rest();blocks=[];count=0;names=[];ids=new Map();events=[];marks=[];queries=[];spare=[];query=null;open=false;last=null;row=null;
@@ -128,7 +128,7 @@ export function perfLog({clock=()=>performance.now(),heap=()=>globalThis.perform
    [row,base]=at(count++);row[base+T]=stamp-started;row[base+LATE]=came-stamp;row[base+GPU]=-1;row[base+HEAP]=heap()/1048576;
    last=stamp;first=since=came;now=id('vadība');open=true;answers();ask();
   },
-  where(x,z,speed,cars,players,task,early){if(!on)counter?.where(x,z,task,early);else if(open){row[base+X]=x;row[base+Z]=z;row[base+SPEED]=speed*3.6;row[base+CARS]=cars;row[base+PLAYERS]=players}},
+  where(x,z,speed,cars,players,task,early){if(!on)counter?.where(x,z,task==='brauc'&&Math.abs(speed)<1?'stāv':task,early);else if(open){row[base+X]=x;row[base+Z]=z;row[base+SPEED]=speed*3.6;row[base+CARS]=cars;row[base+PLAYERS]=players}},
   /** How many ticks of the screen a frame takes from now on, see hitch-count.js. */
   pace(ticks){counter?.pace(ticks)},
   /** The next frame does not follow on this one: a menu, or a car at rest. */

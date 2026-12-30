@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {H} from './height.js';
 import {winter,festive} from './season.js';
 import {crowds,countAhead} from './crowds.js';
-import {part,light as coarse} from './device.js';
+import {part,light as coarse,touch} from './device.js';
 const {basic,pick,light,medium,poor,thrifty,plus}=part('koki'),full=!light&&!medium,view=part('talums'),real=part('kokutalums'),shady=!part('kokuenas').own;
 import {levelOf,lookAt} from './picture-level.js';
 import {RAIN} from './gloom.js';
@@ -506,7 +506,8 @@ function grove(trees,trunks){
     else if(winter)tint.setRGB(red*.8,green*.8,blue*.9);
     else tint.setRGB(red*deep*(1+warm),green*deep*(1+warm*.10),blue*deep*(1+.35*silver-.55*warm));
     const at=index*19;
-    const tree={x,z,type,at,packed};
+    // Give the hot fields a fixed place. On phones keep the smaller records for trees never approached.
+    const tree=touch?{x,z,type,at,packed}:{x,z,type,at,packed,generation:0,count:0,drawn:undefined};
     matrix.toArray(packed,at);tint.toArray(packed,at+16);
     const {cells}=groupOf(type);
     if(!cells.has(id))cells.set(id,[]);
@@ -638,13 +639,16 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null, pla
     crown.applyMatrix4(matrix);
     mesh.boundingSphere.union(crown);
   }
-  // First how many go into each part of each list, then everyone to a place of their own. These lists stay.
-  const near=[];let ranks=new Uint8Array(1024),distances=plus?new Float64Array(ranks.length):null;
+  // Count each placement once, recording the tree and its bin for the second pass. In a blend
+  // a tree occurs more than once, in level order, so its falling trunk still moves all copies.
+  const near=[];let bins=new Uint16Array(1024);
   const tally=new Int32Array(variants*limits.length*RANKS*BANDS);
   const band=(away,lod)=>Math.min(BANDS-1,Math.floor(away/limits[lod]*BANDS));
   function refill(group,x,z){
     const {cells,meshes}=group,generation=++group.generation,room=BLEND/2+SPARE;
     aim(group);group.loose=false;
+    // Most trees need only the last level, well beyond both detailed shapes.
+    const last=limits.length-1,farOnly=last?limits[last-1]+room:0;
     for(const mesh of meshes)tally.fill(0,mesh.at*RANKS*BANDS,(mesh.at+1)*RANKS*BANDS);
     const far=simple?limits[0]+BLEND/2+SPARE:REACH[2]*sight.share, around=Math.ceil(far/cellSize), i = Math.floor(x/cellSize), j = Math.floor(z/cellSize);
     let n=0;
@@ -666,14 +670,14 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null, pla
           if(tree.home)size=2*(size+tree.home.elements[5]);
           rank=wedge(u*group.dx+v*group.dz,Math.abs(u*group.dz-v*group.dx),size);
         }
-        if(n===ranks.length){
-          const more=new Uint8Array(n*2);more.set(ranks);ranks=more;
-          if(plus){const longer=new Float64Array(n*2);longer.set(distances);distances=longer}
+        tree.generation=generation;tree.count=0;
+        for(let lod=away>farOnly?last:0;lod<limits.length;lod++){
+          if(lod&&away<limits[lod-1]-room||away>limits[lod]+room)continue;
+          if(n===bins.length){const more=new Uint16Array(n*2);more.set(bins);bins=more}
+          const bin=(slots[tree.type+variants*lod]*RANKS+rank)*BANDS+band(away,lod);
+          tally[bin]++;
+          bins[n]=bin;near[n++]=tree;
         }
-        if(plus)distances[n]=away;
-        ranks[n]=rank;near[n++]=tree;
-        for(let lod=0;lod<limits.length;lod++)
-          if(!(lod&&away<limits[lod-1]-room||away>limits[lod]+room))tally[(slots[tree.type+variants*lod]*RANKS+rank)*BANDS+band(away,lod)]++;
       }
     }
     for(const mesh of meshes){
@@ -685,20 +689,16 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null, pla
       mesh.count=mesh.upTo[ALL];
     }
     for(let i=0;i<n;i++){
-      const tree=near[i],away=plus?distances[i]:Math.sqrt((tree.x-x)**2+(tree.z-z)**2);
-      tree.generation=generation;tree.count=0;const drawn=tree.drawn??=[];
-      for(let lod=0;lod<limits.length;lod++) {
-        if(lod&&away<limits[lod-1]-room||away>limits[lod]+room)continue;
-        const mesh=batches[slots[tree.type+variants*lod]],index=tally[(mesh.at*RANKS+ranks[i])*BANDS+band(away,lod)]++;
-        if(index>=mesh.count)continue;
-        drawn[tree.count++]=mesh;drawn[tree.count++]=index; // in pairs
-        // Some thousand trees every three metres, so the numbers are copied right here.
-        const to=mesh.instanceMatrix.array,tint=mesh.instanceColor.array,at=index*16,rgb=index*3;
-        if(tree.matrix)tree.matrix.toArray(to,at);
-        else for(let k=0;k<16;k++)to[at+k]=packed[tree.at+k];
-        for(let k=0;k<3;k++)tint[rgb+k]=packed[tree.at+16+k];
-        if(mesh.plate){const show=mesh.plate.array;show[index*2]=tree.type;show[index*2+1]=sizes[tree.type]}
-      }
+      const tree=near[i],drawn=tree.drawn??=[];
+      const bin=bins[i],mesh=batches[Math.floor(bin/(RANKS*BANDS))],index=tally[bin]++;
+      if(index>=mesh.count)continue;
+      drawn[tree.count++]=mesh;drawn[tree.count++]=index; // in pairs
+      // Some thousand trees every three metres, so the numbers are copied right here.
+      const to=mesh.instanceMatrix.array,tint=mesh.instanceColor.array,at=index*16,rgb=index*3;
+      if(tree.matrix)tree.matrix.toArray(to,at);
+      else for(let k=0;k<16;k++)to[at+k]=packed[tree.at+k];
+      for(let k=0;k<3;k++)tint[rgb+k]=packed[tree.at+16+k];
+      if(mesh.plate){const show=mesh.plate.array;show[index*2]=tree.type;show[index*2+1]=sizes[tree.type]}
     }
     for (const mesh of meshes) {
       mesh.visible = mesh.count > 0;

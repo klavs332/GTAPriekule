@@ -21,7 +21,7 @@ Bez videokartes (mākonī) pirms komandām `export CHROME=/opt/pw-browsers/chrom
 |---|---|
 | faila vai daļas nosaukums | `NODRAW=1 PROFILE=1 SECONDS=20 LIMIT=560 SPEED=25 node tools/fps.mjs`, tad `telefons` |
 | `cits darbs pārlūkā`, atkritumi | tas pats ar `WHO=20`: kas katrā kadrā atstāj visvairāk kB |
-| `jauns šeideris`, `jauns attēls` | `GL=1 NODRAW=1 SECONDS=20 LIMIT=560 node tools/fps.mjs`, arī `ziema`, `ultra`, `STATE='{"hour":23}'` |
+| `jauns šeideris`, `pirmais zīmējums`, `jauns attēls` | `GL=1 NODRAW=1 SECONDS=20 LIMIT=560 node tools/fps.mjs`, arī `ziema`, `ultra`, `STATE='{"hour":23}'` |
 | citi spēlētāji | `PLAYERS=15` |
 | `ārpus koda` | vajag īstu videokarti: Klava datorā `node tools/fps.mjs` vai spēlētāja pilnais žurnāls (`?zurnals`, `tools/zurnals.mjs`) |
 

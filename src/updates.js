@@ -5,6 +5,15 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.619',date:'30.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'0.618',date:'30.12.2026.',title:'Mazāk atkārtota darba pilsētas ielādē un koku atlasē',changes:[
+  ['Pilsētas ielāde',
+   'Ielādējot pilsētu, spēle retāk atkārto darbu ar vienādiem materiāliem un ēku izmēriem',
+   'Braucot spēle ātrāk atlasa redzamos kokus. Redzamības attālums paliek tāds pats']
+ ]},
  {version:'0.617',date:'30.12.2026.',title:'Efektu šeideri top ielādē, nevis braucot',changes:[
   ['Mazāk paužu pēc ielādes',
    'Datorā ar “Parasto” un “Ultra” grafiku spēle vairs neapstājas brīdī, kad braucot ieslēdzas ēnojums un gaismu spīdums']
