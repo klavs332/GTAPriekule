@@ -51,7 +51,7 @@ import {markers} from './marker.js';
 import {seatTray} from './egg-tray.js';
 import {raceRings} from './race-rings.js';
 import {PART,picturesIn} from './strips.js';
-import {firstCount,firstDraws,firstWatch} from './first-draws.js';
+import {firstCount,firstDraws,firstLast,firstWatch} from './first-draws.js';
 import {farCar} from './far-car.js';
 import {streetFigure} from './street-folk.js';
 import {workshops} from './workshops.js';
@@ -117,7 +117,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  if(basicView)canvas=renderer.domElement;
  else{
   quietShaders(renderer.getContext());
-  perf.attach(renderer);
+  perf.attach(renderer,{count:firstCount,last:firstLast});
   renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error('WebGLShader: '+gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
  }
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1,.05,705);

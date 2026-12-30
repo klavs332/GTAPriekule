@@ -10,6 +10,7 @@ export const EDGES=[6,8,10,13,15,18,21,26,35,50,75,120,250];
 export const COVER='ielādes ekrāns';
 /** What to call a shader: the name of its material, or else the end of its key (`customProgramCacheKey`), as "Lambert" alone may be any wall, tree or road. */
 export const shaderName=({name,type,cacheKey})=>String(name||/[\p{L}][\p{L}\d .-]*$/u.exec(String(cacheKey||'').slice(-40))?.[0]||type||'');
+const short=program=>shaderName(program).replace(/^Mesh|Material$/g,'').replace(/[^\p{L}\d .-]/gu,' ').slice(0,18); // the server takes 60 letters in all
 /**
  * Tells once a frame whether the browser has swept its memory since the frame before. Safari does not tell: its code just stands still in the middle of anything.
  * Two things that nobody holds are looked at by turns, as looking keeps one alive until the frame is over. Once they are gone, the memory has been swept.
@@ -26,6 +27,7 @@ export function hitchCount({clock=()=>performance.now(),swept=null}={}){
  const columns=new Uint32Array(EDGES.length+1),causes=new Map(),spots=new Map();
  let info=null,card='',open=false,last=null,since=0,now=0,cpu=0,own=0,seen=0,middle=0,late=0,mine=0,frames=0,time=0,x=0,z=0,asked=0,busy=0,full=0; // asked, busy, full: how many frames the card was timed in, its milliseconds there, and in how many it needed nearly the whole frame or more
  let programs=0,textures=0,shader=0,picture=false,fresh=0,which='',doing='',soon=false; // what the card has got; `shader` is 2 in the frame of a new one and 1 in the next, `fresh` how many came, `which` the last of them
+ let firsts=null,drawn=0,drew=0; // see attach(); `drew` is 3 in the frame of a first drawing and 1 in the second one after it, as the card is a little behind the game
  let built=-Infinity,sent=-Infinity,turned=-Infinity; // when the card last got a shader and a picture, and when he last went to another window or came back
  let step=0,sweep=false; // how many ticks of the screen a frame takes now, and whether the memory was swept during the last one
  let covered=false,hidden=0; // is the loading screen over this frame, and for how long already
@@ -38,12 +40,15 @@ export function hitchCount({clock=()=>performance.now(),swept=null}={}){
  function end(){
   if(!open)return;
   to('');open=false;cpu=0;for(let i=1;i<names.length;i++)cpu+=spent[i];
-  if(!covered)own+=cpu;if(shader)shader--;picture=false;
-  if(info){const p=info.programs?.length||0,t=info.memory.textures;if(p>programs){fresh=(shader?fresh:0)+p-programs;shader=2;which=shaderName(info.programs[p-1]).replace(/^Mesh|Material$/g,'').replace(/[^\p{L}\d .-]/gu,' ').slice(0,18)}picture=t>textures;if(p>programs)built=clock();if(picture)sent=clock();programs=p;textures=t}
+  if(!covered)own+=cpu;if(shader)shader--;if(drew)drew--;picture=false;
+  if(firsts){const n=firsts.count();if(n>drawn){drawn=n;drew=3}}
+  if(info){const p=info.programs?.length||0,t=info.memory.textures;if(p>programs){fresh=(shader?fresh:0)+p-programs;shader=2;which=short(info.programs[p-1])}picture=t>textures;if(p>programs)built=clock();if(picture)sent=clock();programs=p;textures=t}
  }
  function cause(over,waited,dt){
   let extra=cpu,most=0,part=0;
   for(let i=1;i<names.length;i++){const more=spent[i]-usual[i];extra-=usual[i];if(more>most){most=more;part=i}}
+  // The driver finishes a shader at the first drawing with it, see first-draws.js. That is another pause than the one for handing it over.
+  if(drew&&over>30)return 'pirmais zīmējums'+(doing&&', '+doing)+(soon?', agri':'')+', '+short(firsts.last());
   // The browser may stop for a new shader in the frame it came in or in the next one, wherever something waits for the card.
   if(shader&&over>30)return 'jauns šeideris'+(fresh<MANY?'':', daudz')+(doing&&', '+doing)+(soon?', agri':'')+(which&&', '+which);
   if(sweep&&over<SWEPT)return 'atmiņas tīrīšana';
@@ -79,9 +84,9 @@ export function hitchCount({clock=()=>performance.now(),swept=null}={}){
   get card(){return card},
   /** The milliseconds of the game's own work in a usual frame. */
   get work(){let ms=0;for(let i=1;i<names.length;i++)ms+=usual[i];return ms},
-  /** The name of the card is asked here, while loading: later the question itself could hold a frame up. */
-  attach(renderer){
-   info=renderer?.info||null;programs=info?.programs?.length||0;textures=info?.memory.textures||0;
+  /** The name of the card is asked here, while loading: later the question itself could hold a frame up. `first`: how many first drawings there were and the shader of the last. */
+  attach(renderer,first=null){
+   firsts=first;drawn=first?.count()||0;drew=0;info=renderer?.info||null;programs=info?.programs?.length||0;textures=info?.memory.textures||0;
    try{const gl=renderer.getContext(),names=gl.getExtension('WEBGL_debug_renderer_info');card=String(gl.getParameter(names?names.UNMASKED_RENDERER_WEBGL:gl.RENDERER))}catch{}
   },
   to,end,tell,
