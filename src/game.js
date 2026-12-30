@@ -209,7 +209,7 @@ function dial(kind){
 }
 /** The trip as a real counter shows it: tenths of a kilometre, and only those that are full. */
 const trip=km=>(Math.floor(km*10+1e-6)/10).toFixed(1).replace('.',',')+' km';
-function meters(s,sound){
+function meters(s,sound,total){
  const speed=Math.abs(car.speed)*3.6;
  const locality=localityAt(car.x,car.z);
  setText('locality',locality);
@@ -221,7 +221,7 @@ function meters(s,sound){
  if(scaled!==car.kind)dial(car.kind);
  // A fifth of a hundredth is half a pixel to a pixel and a half of the arc.
  const part=(Math.round(Math.min(100,sound.rpm/scale.top*100)*5)/5).toFixed(1)+' 100';if(part!==turned)$('rev').setAttribute('stroke-dasharray',turned=part);
- setText('distance',trip(car.km));
+ setText('distance',trip(car.km));setText('odometer',trip(total));
 }
 async function run(){
  const params=new URLSearchParams(location.hash.slice(1));
@@ -499,7 +499,7 @@ async function run(){
  $('leaderName').onclick=()=>askName(()=>showLeaders());
  function showLeaders(){panel('leaders');leaders.open(race?trial:null)}
  const driftKey=winter?'drift':'drift.vasara',slideRun={...chain(),best:Number(read(driftKey))||0}; // dry roads have a record of their own
- const showers=changeable?climate():weather();thunder.heard=(metres,late)=>sound.thunder(metres,late);let hints=true,idleSince=0,lastPaint=-1;
+ const showers=changeable?climate():weather();thunder.heard=(metres,late)=>sound.thunder(metres,late);let hints=true,begun=null,idleSince=0,lastPaint=-1;
  // The passing cars and walkers of the town. Nothing of it while anything is raced, timed or played together,
  // or in the scripted tests, which must go the same way every time (tools/smoke.mjs).
  const passing=life(),empty=read('satiksme')==='ne',calmTown=()=>!empty&&!race&&errand.i<0&&!net.room&&!mode.racing&&!mode.testing&&!mode.scene&&!film.active&&!mode.chasing;
@@ -971,7 +971,7 @@ async function run(){
    notify(count?'Atjaunoti ceļmalas objekti · '+count:'Visi ceļmalas objekti jau ir vietā');
  }
  function zeroTrip(){
-   car.km=0;if(paused)panel('');
+   car.km=0;mode.count();if(paused)panel('');
    $('distance').textContent=trip(0);notify('Brauciena skaitītājs atiestatīts');
  }
  // Points grow with angle, speed and the length of an unbroken drift.
@@ -1555,7 +1555,7 @@ async function run(){
      }
    }
    if(!keys.size&&!pad.busy&&!input.forward&&Math.abs(car.speed)<.001&&!inMotion())idleSince ||= now;else idleSince=0;
-   if(hints&&car.km>.007){hints=false;$('controls').style.opacity=0}
+   begun??=car.km;if(hints&&Math.abs(car.km-begun)>.007){hints=false;$('controls').style.opacity=0}
    const rivals=mode.others(),others=company().concat(rivals);
    world.caps.show(roaming()?mode.life.state.korki:null);
    world.services.can.visible=!mode.life.canTaken;
@@ -1584,7 +1584,7 @@ async function run(){
      sound.rollover(blow);
      if(!calm)pad.rumble(blow.strength);
    }
-   perf.to('rādītāji');meters(s,sound);driftMeter();lab.paint(now);timed();recorder.tick();
+   perf.to('rādītāji');meters(s,sound,mode.mileage);driftMeter();lab.paint(now);timed();recorder.tick();
    if(cover.on)idleSince=0,cover.step(now,false);else hide($('load'),true);
    perf.to('darbi stāvot');world.rest(Math.abs(car.speed)<.2&&!car.gas&&!input.forward&&!occupied());perf.end();
    requestAnimationFrame(frame);

@@ -1398,3 +1398,23 @@ test('Velta gives her pink Civic, and whoever won her Volvo before keeps it and 
  assert.ok(!open({sold:['xc60']}).owns('xc60'),'what is sold stays sold');
  const before=open({beaten:1});assert.ok(!before.owns('xc60')&&!before.owns('civic'));
 });
+test('Every car keeps its own kilometres, whatever happens to it',()=>{
+ let text=null;const open=saved=>career({saved,save:t=>text=t,later:work=>work()}),none={total:0,trip:0};
+ const c=open('{"version":16,"story":2,"beaten":4,"money":90000,"owned":["bmw","golf"]}');assert.deepEqual(c.mileage('bmw'),none,'a save from before');
+ c.travel('bmw',12.5,12.5);c.travel('golf',3,3);c.travel('fabia',1,1);c.travel('vespa70',2,2);c.travel('bmw',.5,.5);
+ c.flush();const again=open(text);
+ assert.deepEqual(again.mileage('bmw'),{total:13,trip:.5},'the trip began anew, the whole did not');
+ for(const [k,n] of [['golf',3],['fabia',1],['vespa70',2]])assert.equal(again.mileage(k).total,n,k);
+ assert.ok(again.sell('bmw')>0);assert.equal(open(text).mileage('bmw').total,13,'sold');
+ // What a lot lends is not his, and neither are its kilometres.
+ const lot=lots[0],offer=lot.cars.find(x=>!again.owns(x.kind)),was=text;assert.equal(again.lend(lot,offer),'ok');
+ again.travel(offer.kind,5,5);assert.deepEqual(again.mileage(offer.kind),none);again.giveBack();assert.deepEqual(again.mileage(offer.kind),none);assert.ok(was);
+ for(const bad of ['5','[]','[null,"x"]','[-4,1e9]','{}']){const m=open('{"version":16,"nobraukums":{"bmw":'+bad+',"nav":[1,1]}}').mileage('bmw');assert.ok(m.total===0&&m.trip>=0&&m.trip<=1000,bad)};
+});
+test('The counter follows the car he sits in',()=>{
+ const code=fs.readFileSync(new URL('../src/career-mode.js',import.meta.url),'utf8'),i=code.indexOf('let counting=null'),part=code.slice(i,code.indexOf('\n }',i)+3);
+ const life=career(),car={kind:'bmw',km:0},count=new Function('car','life','TRIP',part+';return count')(car,life,1000),go=km=>{car.km+=km;count()};
+ count();go(2);go(3);car.kind='golf';count();assert.equal(car.km,0);go(1);car.kind='bmw';count();assert.equal(car.km,5);
+ car.km=0;count();go(1);assert.deepEqual(life.mileage('bmw'),{total:6,trip:1},'J');assert.equal(life.mileage('golf').total,1);
+ go(999.5);assert.ok(Math.abs(car.km-.5)<1e-9);assert.ok(Math.abs(life.mileage('bmw').total-1005.5)<1e-9,'the trip begins again after 1000 km');
+});

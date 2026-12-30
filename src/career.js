@@ -1,7 +1,7 @@
 import {styleOf,finishOf,validOffset} from './rim-styles.js';
 import {clamp} from './height.js';
 import {fuelPrice,petrolPrice,row,paintCan} from './places.js';
-import {specs} from './specs.js';
+import {specs,roadSpecs} from './specs.js';
 import {costOf,land,live,mend,remapRange,restored,stage2Range,strike,systems,worn} from './condition.js';
 import {characters,characterOf,parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program,lighter,rides,brakeParts,INCHES,BALANCE,BARS,coilovers,dearness,priceOf} from './tuning.js';
 import {gatis,pick} from './dialogue.js';
@@ -22,6 +22,7 @@ export const BUS='t5'; // the van of that errand is only borrowed: it never stan
 export const TOLD=2; // `story`: 0 the race in the Getz, 1 the load in the van, 2 all told
 export const START=250,DIESEL=fuelPrice,PETROL=petrolPrice,CREDIT=10,REPAIR=3; // euros; per litre; litres; per lost per cent
 export const RESALE={car:.5,part:.4,least:100,dear:2}; // of what the car and its parts cost new; euros; the parts of a strong car count at most this many times their plain price, so what was bought before they got dearer cannot be sold at a profit
+export const TRIP=1000; // kilometres after which the trip counter starts again
 export const RESPRAY=300,DERUST=6,NEON=400,WHEELS=350; // euros for a new colour; for each per cent of rust; for the tubes under the car; for a set of wheels of another size
 // Room for more cars than the garages by the paint shop have doors: a lift brings them up from below, see
 // garage-mode.js. Euros for the first such place, how much more each further one costs, and how many garages there can be.
@@ -289,6 +290,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   favours:{}, // the best grade of each errand that pays
   busy:number(old.busy,0,300,0),mood:number(old.mood,0,1,random()),refused:old.refused===true,
   fabia:plateFor('fabia',old.fabia), // the number plate of the Fabia everybody may drive
+  nobraukums:Object.fromEntries(Object.keys(roadSpecs).map(k=>[k,old.nobraukums?.[k]]).filter(([,o])=>Array.isArray(o)).map(([k,o])=>[k,[number(o[0],0,1e7,0),number(o[1],0,TRIP,0)]])), // of each car he has ever driven, sold and borrowed ones too: [all its kilometres, its trip counter]
   remonts:old.remonts===true // he has been told once where faults are repaired
  };
  for(const e of all()){
@@ -613,6 +615,10 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
    s.money-=paid;for(const x of id?[id]:Object.keys(systems))mend(s.cars[kind].stavoklis,x,paid/cost);
    c.store();return paid<cost?'part':'ok';
   },
+  /** The counters of this car: {total,trip} in kilometres. A car lent by a lot has only a trip, and it begins with nothing. */
+  mileage(kind){const [total,trip]=loan?.kind===kind?[0,0]:s.nobraukums[kind]||[0,0];return {total,trip}},
+  /** It has gone `km` further and its trip counter shows `trip`. */
+  travel(kind,km,trip){if(loan?.kind===kind||!Object.hasOwn(roadSpecs,kind))return;s.nobraukums[kind]=[c.mileage(kind).total+km,trip];changed=true},
   flush(){if(changed)c.store()},
   /** `time` is the seconds of a race, or the points of a drift contest or of the radars. */
   finish(id,won,time){

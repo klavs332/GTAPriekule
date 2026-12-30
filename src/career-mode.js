@@ -1,6 +1,6 @@
 import {available,loadCar} from './car-assets.js';
 import {car,surface,spawn,lotFences} from './town.js';
-import {career,TRIAL,DAY,RESPRAY,NEON,WHEELS,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,townOf,shownTo,kingOf,keeper,rounds,bossOf,CARDS,DRAWN,DOUBLE,typeName,byPoints,isDrag,racesOf,common,seasonal} from './career.js';
+import {career,TRIP,TRIAL,DAY,RESPRAY,NEON,WHEELS,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,townOf,shownTo,kingOf,keeper,rounds,bossOf,CARDS,DRAWN,DOUBLE,typeName,byPoints,isDrag,racesOf,common,seasonal} from './career.js';
 import {parts,tyres,remap,stage2,tanks,gain,turboGain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,nimble,ride,braking,balance,BALANCE,BARS,bars,tuned,stock,INCHES,coilovers,dearness} from './tuning.js';
 import {carBars} from './car-bars.js';
 import {BAR,HEAT,health,lamps,remapRange,stage2Range,strength,systems} from './condition.js';
@@ -78,7 +78,17 @@ export function careerMode(host){
  let boxes=null,race=null,event=null,group=null,test=null,shop=null,contact=0,empty=null,finished=0,asked=null,said=0,starting=false,rotted=false;
  const own=()=>life.has(car.kind)||life.lent===car.kind?life.car(car.kind):null,player=()=>nameOf(car.kind);
  const isLow=()=>own().fuel<tanks[car.kind]*.15;
+ // The kilometres of the car he sits in. `car.km` is its trip counter: drive() adds to it, and another car brings its own.
+ let counting=null,reading=0;
+ function count(){
+  const now=car.kind+(life.lent===car.kind?' aizdots':'');
+  if(now!==counting){counting=now;reading=car.km=life.mileage(car.kind).trip;return}
+  if(car.km===reading)return;
+  const far=Math.max(0,car.km-reading);if(car.km>=TRIP)car.km-=TRIP; // less than before: it has been set to zero
+  reading=car.km;life.travel(car.kind,far,car.km);
+ }
  function fit(){
+  count();
   sound.tune(own(),own()?gain(own(),specs[car.kind]):0);car.spec=life.spec(car.kind);empty=own()?own().fuel<=0:null;boxes?.sync();
  }
  fit();
@@ -1155,7 +1165,8 @@ export function careerMode(host){
  $('introWait').onclick=()=>{if(life.wait(22.5).length)rotted=true;host.hour(s.hour);show(asked)};
  $('resultsAgain').onclick=()=>show(asked);$('resultsCareer').onclick=()=>{panel('');toggle()};
  $('quitRace').onclick=()=>{stop();panel('');if(!goHome())notify('Sacīkste pārtraukta')};
- addEventListener('pagehide',()=>life.flush());
+ // A phone may end a page in the background without another word.
+ addEventListener('pagehide',()=>life.flush());document.addEventListener('visibilitychange',()=>{if(document.hidden)life.flush()});
 
  return {
   life,toggle,enter,guide,stepBack,
@@ -1310,9 +1321,13 @@ export function careerMode(host){
    // After the notice about the new place, which would cover this one.
    if(patrol.chasing)setTimeout(()=>caught(radio.map));return off},
   cancel:endTest,
+  /** Takes the trip counter over at once, see count(). */
+  count,
+  /** All the kilometres of the car he sits in. */
+  get mileage(){return life.mileage(car.kind).total},
   /** One step of the simulation after the player's car has moved. Returns a bump, if any. */
   step(dt,struck,hand){
-   sparing(car,dt);
+   count();sparing(car,dt);
    if(scene)return 0;
    if(life.fight&&!race&&!host.paused())walkOff(); // on the road again without the next race
    if(boxes.step(dt))return 0;
