@@ -250,6 +250,9 @@ const workIn=(t,kind,times=1)=>Object.entries({...parts,...tyres}).reduce((sum,[
  *  `later` puts off what is stored now and then while he drives, so that no frame waits for it. The first of a new game is stored at once. */
 export function career({saved=null,save=()=>{},driving=null,random=Math.random,later=globalThis.document?idle:work=>work()}={}){
  const old=parse(saved),{beaten,owned,red,anda,ez,klavs,golf,pair}=reached(old);
+ // No two cars of his have the same number plate. Those that are stored come first.
+ const taken=new Set([old.fabia,...Object.values(old.cars||{}).map(o=>o?.numurs)].filter(plateOf));
+ const plateFor=(kind,stored)=>{const plate=plateOf(stored)||firstPlate(kind,taken);taken.add(plate);return plate};
  const s={version:VERSION,story:storyIn(saved),first:STARTERS.includes(old.first)?old.first:FIRST, // the car the story paid with
   money:Math.round(number(old.money,0,1e7,START))+(red?REFUND+(old.classic?.izputejs===true?parts.izputejs.price:0)+(old.classic?.neons===true?NEON:0):0),beaten,owned,
   sold:Array.isArray(old.sold)?collection.filter(k=>old.sold.includes(k)&&!owned.includes(k)):[],
@@ -265,7 +268,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   korki:known(old.korki), // the caps he has collected, see caps.js
   favours:{}, // the best grade of each errand that pays
   busy:number(old.busy,0,300,0),mood:number(old.mood,0,1,random()),refused:old.refused===true,
-  fabia:plateOf(old.fabia)||firstPlate('fabia'), // the number plate of the Fabia everybody may drive
+  fabia:plateFor('fabia',old.fabia), // the number plate of the Fabia everybody may drive
   remonts:old.remonts===true // he has been told once where faults are repaired
  };
  for(const e of all()){
@@ -290,7 +293,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   // `diski`: inches the wheels are bigger or smaller than the factory ones.
   // `numurs`: the number plate. The borrowed van keeps that of its firm.
   const buferiir=Array.isArray(o.buferiir)?[...new Set(o.buferiir)].filter(k=>kitOf(id,k)):[];
-  const air=o.gaiss===true,body={numurs:id===BUS?null:plateOf(o.numurs)||firstPlate(id),buferi:buferiir.includes(o.buferi)?o.buferi:null,buferiir,dizains:styleOf(o.dizains)?.id||null,diskukrasa:finishOf(o.diskukrasa)?.id||null,iznesums:validOffset(o.iznesums)?o.iznesums:0,aizmugure:validOffset(o.aizmugure)?o.aizmugure:validOffset(o.iznesums)?o.iznesums:0,diski:Number.isInteger(o.diski)&&Math.abs(o.diski)<=INCHES?o.diski:0,gaiss:air,augstums:air&&Number.isInteger(o.augstums)&&Math.abs(o.augstums)<=LEVELS?o.augstums:0,krasa:paintOf(o.krasa)?o.krasa:null,rusa:bezrusas?0:rusa,bezrusas,neons:o.neons===true,neonkrasa:o.neons===true&&neonOf(o.neonkrasa)?o.neonkrasa:null};
+  const air=o.gaiss===true,body={numurs:id===BUS?null:plateFor(id,o.numurs),buferi:buferiir.includes(o.buferi)?o.buferi:null,buferiir,dizains:styleOf(o.dizains)?.id||null,diskukrasa:finishOf(o.diskukrasa)?.id||null,iznesums:validOffset(o.iznesums)?o.iznesums:0,aizmugure:validOffset(o.aizmugure)?o.aizmugure:validOffset(o.iznesums)?o.iznesums:0,diski:Number.isInteger(o.diski)&&Math.abs(o.diski)<=INCHES?o.diski:0,gaiss:air,augstums:air&&Number.isInteger(o.augstums)&&Math.abs(o.augstums)<=LEVELS?o.augstums:0,krasa:paintOf(o.krasa)?o.krasa:null,rusa:bezrusas?0:rusa,bezrusas,neons:o.neons===true,neonkrasa:o.neons===true&&neonOf(o.neonkrasa)?o.neonkrasa:null};
   const t={turbo:o.turbo===true,sprauslas:o.sprauslas===true,ecu:Math.round(number(o.ecu,0,remap.high,0)),
    sadale:id==='c5'&&o.sadale===true,izputejs:o.izputejs===true,konuss:o.konuss===true,kompresors:fits(id,'kompresors')&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:fits(id,'pilnpiedzina')&&o.pilnpiedzina===true,blokets:fits(id,'blokets')&&o.pilnpiedzina===true&&o.blokets===true,
    fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),stavoklis:restored(o.stavoklis),run:sheet(o.run),hibrids:fits(id,'hibrids')&&o.hibrids===true,lielsprauslas:o.lielsprauslas===true,stage2:0,
@@ -472,7 +475,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
    if(!c.sellable||!c.owns(kind))return 0;
    const paid=c.resale(kind),i=c.boxOf(kind);
    s.money+=paid;s.owned=s.owned.filter(k=>k!==kind);s.sold.push(kind);
-   s.cars[kind]=build(kind,{numurs:newPlate()}); // bought again it gets another number
+   s.cars[kind]=build(kind,{numurs:newPlate(taken)}); // bought again it gets another number
    if(i>=0)s.boxes[i]=c.waiting.includes(next)?{kind:next,nose:false}:null;
    house();c.store();return paid;
   },
