@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.669',date:'31.12.2026.',title:'Vespa 70cc visiem DEV kontiem',changes:[
+  ['Vespa 70cc',
+   'Brīvajā braukšanā ātrā Vespa tagad pieejama visiem DEV kontiem un tikai tiem']
+ ]},
  {version:'0.668',date:'31.12.2026.',title:'VW Golf 4 un Gata Golf tagad ir R32: VR6 benzīns un 4Motion',changes:[
   ['VW Golf 4 tagad ir R32',
    'Dīzeļa vietā ir 3,2 litru VR6 benzīna motors ar 241 ZS un 6 pārnesumiem, sarkanā zona no 6700 apgriezieniem',
