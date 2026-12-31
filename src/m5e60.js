@@ -134,6 +134,7 @@ export function*buildM5e60({remote,phone,low,color,number,tucked,emblem,medal}){
  yield*contactShadow(group,[-2.28,2.53],.93,model);
  yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.63,paint:mats.paint.color,street};
 }
-const PLATES=[[.455,-2.300,pi,0],[.735,2.520,0,-.08]],BADGES=[[[0,.790,-2.150],[-.80,pi,0,'YXZ']],[[0,.930,2.500],[-.12,0,0]]],BOOT=[[.44,.930,2.470],[-.12,.12,0,'YXZ']];
+// Measured on the panels: the rear plate lies in the recess of the boot lid, the badges and the name 2-3 mm off the paint.
+const PLATES=[[.455,-2.300,pi,0],[.782,2.422,0,-.09]],BADGES=[[[0,.793,-2.125],[-1.12,pi,0,'YXZ']],[[0,.930,2.451],[0,0,0]]],BOOT=[[.44,.930,2.4195],[-.05,.17,0,'YXZ']];
 const HANDLES=[[.893,.810,.136,-.02],[.879,.830,1.062,-.05]];
 const GILL=[.905,.735,-.90],GILL_TURN=0,PIPES=[[-.56,.291],[-.45,.285],[.45,.285],[.56,.291]];
