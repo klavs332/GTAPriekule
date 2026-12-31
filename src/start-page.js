@@ -21,7 +21,9 @@ import {installed,pcGear} from './install.js';
 import {bujHTML,bujPictures} from './buj.js';
 import {discord} from './discord.js';
 import {fillWho,whoBox,whoDrives} from './who-drives.js';
-const SKIP='priekule.uzreiz',TAB='priekule.lapa',QUIET=700,EVERY=10000,LIGHT=.8; // LIGHT: of the bar, when the town begins
+const SKIP='priekule.uzreiz',TAB='priekule.lapa',QUIET=300,EVERY=10000;
+// Match loader.js and world.js. Even a fully prepared town still needs the driver's first view.
+const DOWNLOAD=.35,TOWN=.40,BUILT=.68,PREPARED=.76;
 const $=id=>document.getElementById(id),online=/^https?:$/.test(globalThis.location?.protocol);
 const esc=text=>String(text??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const session={get(key){try{const v=sessionStorage.getItem(key);sessionStorage.removeItem(key);return v}catch{return null}},set(key,v){try{sessionStorage.setItem(key,v)}catch{}}};
@@ -45,7 +47,7 @@ export function startPage(facts){
  // Share one install offer between the two Spēle tabs.
  const help=$('installHelp'),settings=help.parentElement;
  let storage=null;try{storage=localStorage}catch{}
- let store=saves(storage),tab=session.get(TAB)||'play',draft=store.read('name')||(xbox?guestName():''),lobby=false,gone=false,running=false,built=false,part=0,armed=0;
+ let store=saves(storage),tab=session.get(TAB)||'play',draft=store.read('name')||(xbox?guestName():''),lobby=false,gone=false,running=false,built=false,part=.01,armed=0;
  const read=key=>store.read(key),save=(key,value)=>store.save(key,value);
  const log=askedLog(location.href);if(log&&!(log==='ja'&&logs(read('zurnals'))))save('zurnals',log);
  const newHands=touch&&!read('sturesana'); // he has not chosen how to steer, so it is asked on the first tab
@@ -193,8 +195,8 @@ export function startPage(facts){
   if(who)who.title=signed()?konts.email.split('@')[0].slice(0,18):konts.expired?'Jāieiet kontā':'Viesis';
  }
  function paint(){
-  const done=part>=1,n=Math.floor(part*100)+' %',what=done?'Gatavs braukšanai':part<.75?'Lejupielādē spēli':'Sagatavo spēli',how=$('startHow');
-  if(how){how.children[0].textContent=what;how.children[1].textContent=done?'':n;$('startBar').firstChild.style.transform='scaleX('+part.toFixed(3)+')'}
+  const done=!!readyAt,n=Math.round(part*100)+' %',what=done?'Gaida startu':part<DOWNLOAD?'Lejupielādē spēli':'Sagatavo spēli',how=$('startHow');
+  if(how){how.children[0].textContent=what;how.children[1].textContent=n;$('startBar').firstChild.style.transform='scaleX('+part.toFixed(3)+')'}
   if(how)how.parentElement.classList.toggle('ready',done);
  }
  function draw(){
@@ -294,9 +296,12 @@ export function startPage(facts){
   if(fullAtStart())document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
   document.removeEventListener('fullscreenchange',fullLabel);
   help.open=false;settings.append(help);
+  window.loadProgress(part);
   clearInterval(asks);clearInterval(pads);root.hidden=true;$('startFrame').replaceChildren();$('load').hidden=false;
   for(const i of root.querySelectorAll('img'))i.removeAttribute('src');
-  setTimeout(release,40); // the loading screen is drawn first
+  // Resume after the first paint. Keep a fallback if frames are suspended.
+  const fallback=setTimeout(release,40);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(fallback);release()}));
  }
  let last=0,pressed=false;const busy=()=>{last=performance.now()};
  for(const type of ['keydown','input','wheel'])root.addEventListener(type,busy,{passive:true});
@@ -312,7 +317,7 @@ export function startPage(facts){
    await Promise.race([sleep(left),clicked]);
   }
   if(document.hidden)return breath();
-  if(!gone)await Promise.race([clicked,new Promise(done=>window.requestIdleCallback?requestIdleCallback(done,{timeout:400}):setTimeout(done,17))]);
+  if(!gone)await Promise.race([clicked,new Promise(done=>window.requestIdleCallback?requestIdleCallback(done,{timeout:120}):setTimeout(done,17))]);
  }
  bujPictures(root,facts.buj);
  root.addEventListener('click',e=>{
@@ -386,7 +391,7 @@ export function startPage(facts){
   konts,quiet,
   get lobby(){return lobby},
   /** How much of the download is here, 0..1. */
-  progress(f){if(gone)return;part=Math.max(part,.75*Math.min(1,f));paint()},
+  progress(f){if(gone)return;part=Math.max(part,DOWNLOAD*Math.min(1,f));paint()},
   /** The game has found that the browser draws without the graphics card. */
   noCard(){if(gone||bare)return;bare=true;$('startPlay')?.querySelector('.startPrep').insertAdjacentHTML('afterend',cardPanel())},
   /** The code of the game is about to run: from now on a new season or other graphics need the page anew. */
@@ -401,11 +406,12 @@ export function startPage(facts){
   get unseen(){return unseen},
   /** Between two pieces of heavy work on this page: how far it is, 0..1, and time for the player. `wait`: only the graphics card is working. */
   async pace(f,wait=false){
-   part=Math.max(part,Math.min(.999,LIGHT+(1-LIGHT)*f));
+   // game.js sends town progress minus .40, then shaders from .30 to 1.
+   part=Math.max(part,f<.30?Math.min(BUILT,TOWN+f):BUILT+(PREPARED-BUILT)*(f-.30)/.70);
    // Several short batches fit into one idle turn. Do not spend a whole frame waiting after each.
    if(!wait&&performance.now()-since<8)return;
    if(!gone)paint();
-   await (wait?sleep(100):quiet());
+   await (wait?Promise.race([sleep(32),clicked]):quiet());
    since=performance.now();
   },
   /** `heavy`: the town and its shaders are made here as well, see run() in game.js. Then any other saved game needs the page anew. */
@@ -414,10 +420,10 @@ export function startPage(facts){
    for(let i=0;i<steps.length&&!gone;i++){
     if(!i||performance.now()-since>12){await quiet();since=performance.now();if(gone)break}
     try{await steps[i]()}catch(e){console.warn(e)} // the town tries again and tells what is wrong
-    part=Math.max(part,.75+((heavy?LIGHT:1)-.75)*(i+1)/steps.length);if(!gone)paint();
+    part=Math.max(part,DOWNLOAD+(TOWN-DOWNLOAD)*(i+1)/steps.length);if(!gone)paint();
    }
    if(heavy&&!gone){built=true;await heavy()}
-   if(!gone){part=1;readyAt=performance.now();unseen=away.time();paint();window.loadBackground?.()}
+   if(!gone){part=heavy?PREPARED:TOWN;readyAt=performance.now();unseen=away.time();paint();window.loadBackground?.()}
    await clicked;
   },
   handOver(hooks){on=hooks},
