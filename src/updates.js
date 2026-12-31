@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.693',date:'31.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.692',date:'31.12.2026.',title:'Angārs “Pie Pulvera” garāžu rindas galā un taisns laukums tās priekšā',changes:[
   ['Angārs garāžu rindā',
    'Angārs “Pie Pulvera” tagad ir garāžu rindas galā, vienā rindā ar krāsotavu',
