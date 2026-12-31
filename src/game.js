@@ -55,7 +55,7 @@ import {typed} from './cheat.js';
 import {keySetup} from './key-setup.js';
 import {inMenus,padActions,padFree,padShare} from './pad-binds.js';
 import {passengers} from './passenger.js';
-import {packBoard} from './ride-show.js';
+import {packBoard,wayOf} from './ride-show.js';
 import {DOING,driven,nearby,network,newRoom,roomCode} from './net.js';
 import {roomList} from './room-list.js';
 import {meeting} from './together.js';
@@ -364,7 +364,7 @@ async function run(){
    if(adjusting)still();
  }
  /** One picture behind the open settings, where nothing moves. */
- function still(){asked||=requestAnimationFrame(()=>{asked=0;world.draw(0,surface().type,mode.gate||(next&&trial.gates[next]),0,0,company().concat(mode.others()),undefined,[],mode.course,mode.driftTrack,null,mode.walls)})}
+ function still(){asked||=requestAnimationFrame(()=>{asked=0;const {sign,course,track,walls}=signposts();world.draw(0,surface().type,sign,0,0,company().concat(mode.others()),undefined,[],course,track,null,walls)})}
  function adjust(on){
    if(on===adjusting)return;
    adjusting=on;world.peek(on);$('overlay').classList.toggle('peek',on);still();
@@ -540,6 +540,12 @@ async function run(){
   release();panel('');film.act(list,(skipped,shown)=>{for(const n of list)mode.life.saw(n);release();then?.(skipped,shown)});return true;
  }
  const titles=()=>{$('subtitlesState').textContent=film.subtitles?'Rāda':'Nerāda';$('subtitles').setAttribute('aria-pressed',String(film.subtitles))};
+ // What of the way a passenger wants to see, all of it at first. Kept is what he does not.
+ const unshown=new Set((read('pasazieris')||'').split(',').filter(Boolean));
+ for(const id of ['rideWalls','rideArrows','rideGates']){
+  const b=$(id),paint=()=>{const on=!unshown.has(id);b.lastElementChild.textContent=on?'Rāda':'Nerāda';b.setAttribute('aria-pressed',String(on))};
+  paint();b.onclick=()=>{if(!unshown.delete(id))unshown.add(id);save('pasazieris',[...unshown].join());paint();still()};
+ }
  titles();$('subtitles').hidden=noFilms;$('subtitles').onclick=()=>{film.subtitles=!film.subtitles;titles()};
  $('filmSkip').onclick=()=>film.skip();
  // The order is already saved. Leaving the counter while the actor loads cancels only the picture.
@@ -803,7 +809,7 @@ async function run(){
    if(shot&&!resized)slow=now-shot>110?slow+1:0;
    world.turnStage(quiet||!shot?0:Math.min(.1,(now-shot)/1000));shot=now;resized=false;
    const others=company().concat(mode.others());
-   world.draw(0,surface().type,mode.gate||(next&&trial.gates[next]),0,0,others,{i:errand.goal??-1,act:'',cargo:errand.cargo,mood:0,shop:mode.shop,races:mode.races},[],mode.course,mode.driftTrack,calmTown()?passing:null,mode.walls);
+   const {sign,course,track,walls}=signposts();world.draw(0,surface().type,sign,0,0,others,{i:errand.goal??-1,act:'',cargo:errand.cargo,mood:0,shop:mode.shop,races:mode.races},[],course,track,calmTown()?passing:null,walls);
  }
  const DURING=new Set(['','menu','settings','wheel','updates','saves','story','team','account','spot','howto','buj','named','laiki','steerPick','steerHold']); // open while the story is told
  function stopRace(){
@@ -1233,14 +1239,23 @@ async function run(){
    finished:(route,time)=>{if(route.id==='ligo5'&&ligoRecord(gonka,time))notify('Jauns gonkas rekords! '+clock(time),6000)}});
  // In the car of another player: the page shows that car as if it were the own one, see passenger.js.
  /** The other car comes all at once, behind the loading screen: till then the picture would still show the last one. */
+ /** The next gate and the arrows on the road: of the own race, or of the one the passenger sits in. */
+ /** `sign`: what of the target stands on the road, the small map has all of it. */
+ const shownWay=(target,course)=>({target,track:stage.track||null,walls:stage.walls||null,sign:unshown.has('rideGates')?null:target,course:course&&{...course,bare:unshown.has('rideArrows'),open:unshown.has('rideWalls')}});
+ function signposts(){
+  if(!ride.on){const target=mode.gate||(next&&trial.gates[next]);return {target,sign:target,track:mode.driftTrack,walls:mode.walls,course:mode.course||(race?trialCourse(trial.path,trial.marks,next):null)}}
+  const w=ride.way;if(!w||!stage)return {target:null,course:null,track:stage?.track||null,walls:stage?.walls||null};
+  if(stage.timed){const t=trials[w[0]],n=w[1];return t?.gates[n]&&n>0?shownWay(t.gates[n],trialCourse(t.path,t.marks,n)):{target:null,course:null}}
+  const {gate,course}=wayOf(stage,w,car.speed);return shownWay(gate,course);
+ }
  let stage=null; // what stands beside the road in the race of the driver with whom he rides along
  const swapped=title=>{if(!world.changing)return;world.hasten(()=>cover.still);cover.jump(title,'',8000,'auto maiņa')};
  const ride=passengers({shared:()=>meets.beside,$,net,notify,car,carName:kind=>loanVehicles[kind]||garage.find(g=>g.id===kind)?.name||'',paused:()=>paused,
    free:()=>roaming()&&!occupied()&&!film.active&&!sinking(car)&&!falling()&&!mode.shop,
    // For whoever sits in this car: the cars that the others do not hear of, and what is on the screen.
    sound,racing:()=>!!race||mode.racing,cars:()=>mode.others().concat(mode.group?net.others().filter(o=>net.bot(o.id)):[]),
-   showing:()=>race?{b:packBoard(soloShown),r:'laiks'}:mode.showing(packBoard),
-   course(id){stage=id?mode.stage(id):null;map.course(stage?.p||null)},covered:()=>cover.on||world.changing,
+   showing:()=>race?{b:packBoard(soloShown),r:'laiks',w:[trials.indexOf(trial),next||0]}:mode.showing(packBoard),
+   course(id){stage=id==='laiks'?{timed:true}:id?mode.stage(id):null;map.course(stage?.p||null)},covered:()=>cover.on||world.changing,
    leapt(from,to){if(!loading&&Math.hypot(to.x-from.x,to.z-from.z)>FAR){idleSince=0;cover.jump('Dodamies uz startu…','',8000,'starts')}},
    async take(who){
      const {kind}=who;await loadCar(kind);if(!ride.busy)return false;
@@ -1649,16 +1664,16 @@ async function run(){
    sound.update(dt,car,rub*(winter?.16:1),winter?s.look!==0&&s.look!==ICE:s.look,false,story.rolling||!!sinking(car),film.active||mode.parked||mode.testing?null:sky);
    sound.others(dt,car,film.active?[]:calmTown()?others.concat(passing.cars):driver?others.concat(driver):others,world.seated&&!car.kind.startsWith('vespa'));
    perf.to('spēles gaita');world.services.setGatis(errand.i!==1&&!mode.away);
-   const target=mode.gate||(next&&trial.gates[next]),course=mode.course||(race?trialCourse(trial.path,trial.marks,next):null);
-   bend.paint(film.active||mode.scene?null:course,car);
+   const {target,sign,course,track,walls}=signposts();
+   bend.paint(film.active||mode.scene||ride.on?null:course,car); // a passenger does not brake
    // The accident moves the car while it is drawn, so there the car must not be put back.
    const putBack=smooth.show(simulation.share,story.rolling||ride.on?[]:[car],passing.cars,ride.on?[]:rivals);
    try{
   task=film.active?'aina':mode.choosing?'garāža':world.looking?'apskate':race||mode.racing?'sacīkste':'brauc';
   perf.where(car.x,car.z,car.speed,passing.cars.length,others.length,task,world.early);
    perf.to('mazā karte');map.radar(target,net.town?around().concat(rivals):others);
-   if(!cover.first())world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
-     {look:pad.active&&!story.held&&!film.active?pad:null,i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:puffing>=0?BREAK.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,alone:mode.testing,races:mode.races},mode.smoke(driver?others.concat({...driver,id:'me'}):others,film.active),course,ride.on?stage?.track||null:mode.driftTrack,calmTown()?passing:null,ride.on?stage?.walls||null:mode.walls);
+   if(!cover.first())world.draw(dt,s.type,sign,hit,(car.speed-v)/Math.max(.001,dt),others,
+     {look:pad.active&&!story.held&&!film.active?pad:null,i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:puffing>=0?BREAK.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,alone:mode.testing,races:mode.races},mode.smoke(driver?others.concat({...driver,id:'me'}):others,film.active),course,track,calmTown()?passing:null,walls);
    }finally{putBack();car.thud=0}
    if(story.rolling)for(const blow of world.crashHits()){
      sound.rollover(blow);

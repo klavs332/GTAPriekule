@@ -378,11 +378,11 @@ export function guide(scene){
  mesh.frustumCulled=false;mesh.renderOrder=1;mesh.visible=false;mesh.name='guide';scene.add(mesh);
  const signs=arrowWall(whole(boardShape([])),wallMaterial(view),'guide-boards');signs.frustumCulled=false;signs.visible=false;scene.add(signs);
  let drawn=false,busy=false;
- /** `course`: {path,from,to}, the car is somewhere between those metres. Null hides the arrows. */
+ /** `course`: {path,from,to}, the car is somewhere between those metres. Null hides the arrows. `bare`: no arrows, `open`: no walls at the bends. */
  return {update(course,car){
   // The very first frame, still behind the loading screen, draws an empty triangle: the
   // shader is then ready and the start of a race does not freeze.
-  mesh.visible=!!course||!drawn;signs.visible=course?!course.plain:!drawn;drawn=true;
+  mesh.visible=course?!course.bare:!drawn;signs.visible=course?!course.plain&&!course.open:!drawn;drawn=true;
   if(!course){
    // The race is over: the graphics card forgets it. Another go only sends it there again.
    if(busy){busy=false;for(const s of shapes.values()){s.geo?.dispose();s.signs?.dispose()}}

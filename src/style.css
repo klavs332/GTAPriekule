@@ -918,6 +918,7 @@ a{color:inherit}
 #settings :is(button,input,summary):is(.aim,:focus-visible){outline:2px solid var(--fire)!important;outline-offset:-2px;box-shadow:none}
 #settingsBody input[type=range].aim{outline-offset:-4px}
 #settingsBody>section{display:none}
+#settings .rows+.block{margin-top:20px}
 #settings[data-tab=spele] [data-on=spele],#settings[data-tab=vadiba] [data-on=vadiba],#settings[data-tab=grafika] [data-on=grafika],#settings[data-tab=skats] [data-on=skats],#settings[data-tab=skana] [data-on=skana]{display:block;animation:tabIn .18s ease-out}
 @keyframes tabIn{from{opacity:0;transform:translateX(10px)}}
 @media(prefers-reduced-motion:reduce){#settingsBody>section{animation:none!important}}
