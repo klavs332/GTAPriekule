@@ -516,7 +516,14 @@ function test(){
      const second=saved().cars.golf3t.uzlimes;check(saved().money===3000&&parseInt(second.slice(5,7),36)-parseInt(first.slice(5,7),36)===4&&second.slice(3,5)!==first.slice(3,5)&&second.slice(13,19)==='1f4bff','moved and painted for nothing '+second);
      card('1. uzlīme: Klasiskās liesmas').click();card('Noņemt uzlīmi').click();el('shopUndo').click();check(card('1. uzlīme: Klasiskās liesmas')&&el('shopBuy').hidden,'taken back');
      card('1. uzlīme: Klasiskās liesmas').click();card('Noņemt uzlīmi').click();pay();check(saved().cars.golf3t.uzlimes===''&&saved().money===3000,'taken off');
-     tab('Krāsa');card('Rūpnīcas krāsa').click();press('KeyE');run(2);check(el('shop').hidden&&saved().cars.golf3t.krasa==='laims'&&saved().money===3000,'leaves without paying for what he only tried');
+     // Two stickers: the order says which one lies on top, and changing it costs nothing.
+     card('Uzlīme: Klasiskās liesmas').click();card('Jauna uzlīme').click();card('Uzlīmes: Līnijas').click();card('Uzlīme: Līnija').click();run(2);check(card('Uzlīmi virs citas').disabled,'the new one is on top');
+     card('Uzlīmi zem citas').click();check(card('1. uzlīme: Līnija').getAttribute('aria-pressed')==='true'&&card('Uzlīmi zem citas').disabled&&!card('Uzlīmi virs citas').disabled,'now it is below');
+     // Leaving with something unpaid: back, then kept and paid, then dropped.
+     press('KeyE');run(1);check(!el('shop').hidden&&!el('shopAsk').hidden&&el('shopKeep').textContent.includes('200'),'asks before leaving '+el('shopKeep').textContent);
+     press('Escape');check(!el('shop').hidden&&el('shopAsk').hidden&&card('1. uzlīme: Līnija')&&!el('shopBuy').hidden,'back at the counter');
+     press('Escape');el('shopKeep').click();run(1);check(el('shop').hidden&&saved().money===2800&&saved().cars.golf3t.uzlimes.length===50&&saved().cars.golf3t.uzlimes.startsWith('sab'),'kept and paid '+saved().money);
+     press('KeyE');run(1);tab('Krāsa');card('Rūpnīcas krāsa').click();press('KeyE');check(!el('shopAsk').hidden,'asks again');el('shopDrop').click();run(2);check(el('shop').hidden&&saved().cars.golf3t.krasa==='laims'&&saved().money===2800,'leaves without paying for what he only tried');
      let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'drives on '+top);
      finish('PASSED');return;
    }

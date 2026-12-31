@@ -13,6 +13,8 @@ function thumb(s,w=116,h=68){
  const c=make('canvas'),g=c.getContext('2d'),d=designOf(s.id),tall=s.tall/100;c.width=w;c.height=h;c.setAttribute('aria-hidden','true');
  if(!g)return c;g.translate(w/2,h/2);if(s.flip)g.scale(-1,1);drawDesign(g,s,Math.min(w-10,(h-10)/tall*d.w/d.h));return c;
 }
+/** Whether two stickers can lie on each other: "both sides" shares them with the left and the right one. */
+const meet=(s,o)=>s.on===o.on||s.on==='b'&&'lr'.includes(o.on)||o.on==='b'&&'lr'.includes(s.on);
 const AXES={x:[1,0,0],y:[0,1,0],z:[0,0,1]};
 const shades=[{color:'#0b0b0d',name:'Melns'},{color:'#ffffff',name:'Balts'},{color:'#e01b1b',name:'Koši sarkans'},{color:'#ff6a00',name:'Koši oranžs'},{color:'#ffd21a',name:'Koši dzeltens'},{color:'#21c63a',name:'Koši zaļš'},{color:'#19b7ff',name:'Debeszils'},{color:'#1f4bff',name:'Koši zils'},...paints.filter(p=>['violets','roza','zelts','sudrabs'].includes(p.id))];
 
@@ -72,7 +74,13 @@ export function stickerShop(host){
   row.append(button('Apgriezt uzlīmi','Apgriezt',()=>{list[chosen].flip=!list[chosen].flip;put()}),
    button('Kopēt uzlīmi','Kopēt',()=>{const s=list[chosen],key=s.on==='t'?'b':'a';list.push(tidy({...s,[key]:s[key]+12}));put();pick(list.length-1)}),
    button('Noņemt uzlīmi','Dzēst',()=>{list.splice(chosen,1);chosen=-1;put();render()}));
-  row.children[1].disabled=list.length>=MOST;return row;
+  row.children[1].disabled=list.length>=MOST;if(list.length<2)return [row];
+  // The later one in the list is drawn over the earlier ones. A step goes past the next one on the same side of the car.
+  const order=make('div','ways order'),past=step=>{for(let i=chosen+step;list[i];i+=step)if(meet(list[i],list[chosen]))return i;return -1};
+  for(const [label,text,step] of [['Uzlīmi virs citas','Virs citas ↑',1],['Uzlīmi zem citas','Zem citas ↓',-1]]){
+   const to=past(step),b=button(label,text,()=>{list.splice(to,0,...list.splice(chosen,1));chosen=to;put();render()});b.disabled=to<0;order.append(b);
+  }
+  return [row,order];
  }
  function render(){
   release();const mine=make('div','mine');
@@ -80,7 +88,7 @@ export function stickerShop(host){
    mine.append(button('Jauna uzlīme','+',()=>pick(-1),chosen<0));
    list.forEach((s,i)=>{const b=button(`${i+1}. uzlīme: ${designOf(s.id).name}`,undefined,()=>pick(i),i===chosen);b.append(thumb(s,76,48));mine.append(b)});
   }
-  box.replaceChildren(...list.length?[mine]:[],...chosen<0?shelf():[rimTabs([['vieta','Vieta'],['krasa','Krāsa']],pane,id=>{pane=id;render()}),...pane==='krasa'?paintbox():where(),tools()]);
+  box.replaceChildren(...list.length?[mine]:[],...chosen<0?shelf():[rimTabs([['vieta','Vieta'],['krasa','Krāsa']],pane,id=>{pane=id;render()}),...pane==='krasa'?paintbox():where(),...tools()]);
  }
  return {
   /** Fills `into` with the desk for the stickers `word`. `changed(word, done)`: done is false while a slider or the wheel is still held. */

@@ -660,7 +660,8 @@ blockquote{margin:0 0 16px;padding:2px 0 2px 14px;border-left:3px solid var(--go
 .kits b{font-size:22px!important;font-style:italic!important}.kits span{flex:1;line-height:1.35}#offers .kits em{font-size:17px}
 #offers .kits [aria-pressed=true]{border-color:var(--gold);background:#ff5f1f20;box-shadow:inset 0 0 0 1px var(--gold)}
 #shopBuy:not([hidden]){position:sticky;bottom:-26px;margin:14px -26px -26px;padding:10px 26px 22px;background:#1f1b1a;border-top:1px solid #ffffff22}
-#shopBill{list-style:none;margin:0;padding:0;font-size:14px;font-variant-numeric:tabular-nums}#shopBill li{display:flex;justify-content:space-between;gap:12px;padding:2px 0;color:#dbdbdd}#shopBill b{color:#fff;white-space:nowrap}
+#shop[data-screen=ask]>:not(.head,#shopAsk){display:none!important}#shopAsk h2{margin:4px 0 6px;font-size:22px}#shopAsk p{margin:0 0 10px;color:#dbdbdd}#shopAsk ul{margin:0 0 14px}#shopKeep{width:100%;min-height:48px;font-weight:700}#shopKeep:disabled{opacity:.55;cursor:default}#shopAsk .actions{margin-top:8px}
+:is(#shopBill,#shopAskBill){list-style:none;margin:0;padding:0;font-size:14px;font-variant-numeric:tabular-nums}:is(#shopBill,#shopAskBill) li{display:flex;justify-content:space-between;gap:12px;padding:2px 0;color:#dbdbdd}:is(#shopBill,#shopAskBill) b{color:#fff;white-space:nowrap}
 #shopBuy .actions{margin-top:9px}#shopPay{flex:2!important}#shopPay:disabled{opacity:.55;cursor:default}
 @media(max-width:620px){#shopBuy:not([hidden]){bottom:-16px;margin:12px -16px -16px;padding:8px 16px 14px}#shopTabs button:has(svg){font-size:12.5px;letter-spacing:-.01em}}
 /* Five or six words do not fit across a phone. */
@@ -694,7 +695,7 @@ blockquote{margin:0 0 16px;padding:2px 0 2px 14px;border-left:3px solid var(--go
 .tones{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
 #offers .tones button{display:flex;justify-content:center;align-items:center;gap:8px;min-height:40px;padding:3px}
 .tones i{width:22px;height:22px;border-radius:50%;border:2px solid #ffffffa0}
-#offers .stickerShop .ways button{min-height:42px}
+#offers .stickerShop .ways button{min-height:42px}.stickerShop .order{grid-template-columns:1fr 1fr;margin-top:6px}
 .stickerShop .swatches{margin-bottom:10px}
 /* On a phone the arrows come first, or the bill would cover them. */
 @media(max-aspect-ratio:1/1),(max-height:560px){.stickerShop{display:flex;flex-direction:column}.stickerShop .spots{order:1;margin-bottom:8px}.stickerShop .ways{order:2}.decalDesk{margin-top:0}.arrowPad{grid-template-rows:42px 42px 42px}.decals{grid-template-columns:repeat(4,minmax(0,1fr))}#offers .decals button{min-height:62px;font-size:11.5px}}

@@ -509,6 +509,8 @@ export function workshops(scene,prepare=()=>()=>true,camera=null){
    }
   },
   setGatis(visible){gatis.visible=visible},
+  /** No parked cars while he is at the counter of a workshop. The next update() brings them back. */
+  clear(){for(const s of sites)for(const o of s.cars)o.visible=false;boxes.clear()},
   hide(shop){
    for(const s of sites)s.ring.visible=false;office.visible=false;
    if(shop?.id==='turbo')svilpe.mesh.visible=false;
