@@ -64,6 +64,8 @@ export function screenWatch(){
  * `desk`: a computer. A short burst or one late frame in eight is hardly seen there, so it takes more to slow it down, and below 60 only with `last`:
  * a cheap laptop else shows 60, 30 and 20 by turns. On a screen of 60 it shows 30 as a phone does, and from the same fifth of late frames. One of 120 or 144 may stop at 40 or 48
  * on the way there. With finer graphics that is after settle().
+ * Near its limit such a computer has no very bad moment, but one frame in six late all the time. So the late ones are also counted since the last change, and a try
+ * at every frame that trembled from beginning to end puts the next one off, however long it lasted.
  */
 export function evenPace(last=false,desk=false,loose=false){
  let every=1,drawn=null,times=0,late=0,beat=0; // beat: when the last frame was due
@@ -77,8 +79,9 @@ export function evenPace(last=false,desk=false,loose=false){
  let trying=false; // more frames than before are being tried: whether it works is seen soon
  let swift=false; // a computer with a fast screen
  let tempo=60; // how many frames a second the screen shows
+ let whole=0,missed=0; // all frames since the last change and how many of them were late
  let slowed=0; // how many frames a second a computer shows when that is less than 60
- const turn=n=>{rose=trying=n<every;every=n;held=times=late=0;const shown=tempo/n;slowed=desk&&n>1&&shown<59?shown:0};
+ const turn=n=>{rose=trying=n<every;every=n;held=times=late=whole=missed=0;const shown=tempo/n;slowed=desk&&n>1&&shown<59?shown:0};
  return {
   get every(){return every},
   /** How many frames a second the screen of `screen` shows just now. */
@@ -120,13 +123,13 @@ export function evenPace(last=false,desk=false,loose=false){
    // A little of the delay stays, so that the beat follows the screen.
    if(loose){const over=now-beat-every*tick;beat=every>1&&over<tick?now-over*.9:now}
    drawn=now;if(gone>100)return true;
-   held+=gone/1000;times++;if(gone>(every+.5)*tick)late++;
+   held+=gone/1000;times++;whole++;if(gone>(every+.5)*tick){late++;missed++}
    if(every>1&&held>wait&&times>=90&&late<times*(slowed||rate/every<=36?.08:.03)){turn(every-1);return true}
    if(held>10)trying=false;
    if(times<(desk&&!trying?240:90))return true;
-   const share=late/times,more=every<(last?Math.round(rate/30):swift?Math.max(2,Math.floor(rate/60)):2),under=rate/(every+1)<59,down=swift&&under&&!rose; // under: one step more is less than 60, down: still on the way there, so nothing has been tried in vain
+   const tremble=swift&&every===1&&whole>=1440?missed/whole:0,share=late/times,more=every<(last?Math.round(rate/30):swift?Math.max(2,Math.floor(rate/60)):2),under=rate/(every+1)<59,down=swift&&under&&!rose; // under: one step more is less than 60, down: still on the way there, so nothing has been tried in vain
    // Every try that does not last puts the next one off for longer: with `last` two minutes, as an easy street or two is no reason to leave the even 30 again and again. A screen that itself shows 30 is late all the time, and even.
-   if(more&&(swift?share>.25&&(spent||!under):every===1&&fast?share>.12:spent&&share>(every===1?.2:.3)&&(rate>60||share<.9))){wait=held<(last&&(!swift||under)?120:10)?down?wait:Math.min(320,wait*2):20;turn(every+1)}
+   if(more&&(swift?(share>.25||tremble>.15)&&(spent||!under):every===1&&fast?share>.12:spent&&share>(every===1?.2:.3)&&(rate>60||share<.9))){wait=held<(last&&(!swift||under)?120:10)||swift&&every===1&&missed>whole*.12?down?wait:Math.min(320,wait*2):20;turn(every+1)}
    else if(more||held>wait){times=late=0;if(every>1&&held>wait)held=0}
    return true;
   }
