@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.698',date:'31.12.2026.',title:'Lēnam telefonam gludāka grafika ar vienu pogu pauzē',changes:[
+  ['Lēnam telefonam gludāka grafika ar vienu pogu',
+   'Ja telefons netiek līdzi, nospied pauzi: tur uzreiz var ieslēgt grafiku “Vienkārša”',
+   'Ja tā nepatīk, turpat izvēlies “Palikt pie “Ātrās””']
+ ],tip:'grafiku jebkurā brīdī vari mainīt Opcijās.'},
  {version:'0.697',date:'31.12.2026.',title:'Trašu līderi: top 10 starp visiem spēlētājiem katrā trasē',changes:[
   ['Trašu līderi',
    'Pēc sacīkstēm cilnē “Top 10” redzi labākos spēlētājus šajā trasē: laiku, auto, jaudu un datumu',
