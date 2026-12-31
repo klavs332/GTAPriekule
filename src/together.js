@@ -242,11 +242,11 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
  function paintDare(){
   side=dare||paused()||aboard()||waiting||along()?null:beside();const both=!!side&&lift(side.id); // the same box also offers to ride along with him
   if(paused()||!side&&!dare||dare?.ask&&!free())return false;
-  const [title,text,no]=side?[side.name+(both?'':' · '+carName(side.kind)),'Izaicināt uz dragu','']
+  const [title,text,no]=side?[side.name+' · '+carName(side.kind),'Izaicināt uz dragu','']
    :!dare.ask?[dare.who.name+' · '+(dare.euro?'likme '+euro(dare.euro):'bez naudas'),'Gaidi atbildi · '+wait()+' s','Atsaukt']
    :[dare.who.name+(dare.first?' piedāvā ':' izaicina uz dragu ')+(dare.euro?(dare.first?'':'par ')+euro(dare.euro):'bez naudas')+' · '+carName(dare.who.kind),'Atbildēt · '+wait()+' s','Nē'],idle=!!dare&&!dare.ask,key=['d',title,text,busy(),both].join('|');
   if(key===shown)return true;shown=key;
-  $('meetCall').classList.toggle('invitation',false);
+  $('meetCall').classList.toggle('invitation',false);$('meetCall').classList.toggle('both',both);
   $('meetRide').hidden=!both;$('meetTitle').textContent=title;$('meetText').textContent=text;$('meetGo').disabled=idle;$('meetNo').hidden=!no;$('meetNo').textContent=no;
   $('meetGo').classList.toggle('keyless',idle||busy());$('meetCall').hidden=false;return true;
  }
@@ -296,7 +296,7 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
   if(run?.who&&run.over)again();
   if(paused()!=='bet')card=null;else if(card?.answer)paintCard();
   if(paintDare())return;
-  $('meetRide').hidden=true;if(paintTour())return;
+  $('meetRide').hidden=true;$('meetCall').classList.toggle('both',false);if(paintTour())return;
   if(call?.pick&&paused()==='racePick')$('pickClock').textContent=left()+' s';
   const on=!!call&&(inside()||!call.pick&&free())&&!paused();
   if(!on){if(shown){shown='';$('meetCall').hidden=true}return}
