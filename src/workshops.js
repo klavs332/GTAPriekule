@@ -160,16 +160,14 @@ function sprayCan(b,u,v){
 
 function paintLot(b,shop,look){
  paints.forEach((p,i)=>b.box(new T.Color(p.color).getHex(),3.55+(i%7)*.42,.55+Math.floor(i/7)*.52,5.22,.38,.46,.05));
- b.box(0x6b3a1e,7.2,.5,8.4,.06,.95,1.5,{rz:.3});b.box(0x3f2113,7.24,.3,8.0,.07,.4,.5,{rz:.3});
- if(K.rich){parts.paintShop(b,{...look,parts:{MAIN,STRIP,POSTER,SMALL}});totem(b);return}
- hall(b,-6.4,5.3,6.4,10.9,4.0,look.wall,look.trim);
- door(b,-3.1,5.3,3.4,2.9,0);door(b,1.0,5.3,3.4,2.9,.35);
- b.box(dark,-.2,4.62,5.12,7.9,1.98,.14);b.sign(MAIN,-.2,4.62,5.04,7.7,1.88);b.sign(STRIP,-1.05,3.3,5.2,7.2,.42);
- b.sign(POSTER,6.46,1.9,8,1.7,1.7,pi/2);
+ b.box(0x6b3a1e,-6.85,.5,9.7,.06,.95,1.5,{rz:-.3});b.box(0x3f2113,-6.89,.3,9.3,.07,.4,.5,{rz:-.3});
+ if(K.rich){parts.paintShop(b,{...look,parts:{MAIN,STRIP,POSTER,SMALL}});return}
+ door(b,-3.1,5.3,3.4,3.0,0);door(b,1.0,5.3,3.4,3.0,.35);
+ b.box(dark,-.2,4.62,4.85,7.9,1.98,.14);b.sign(MAIN,-.2,4.62,4.77,7.7,1.88);b.sign(STRIP,-1.05,3.3,5.2,7.2,.42);
+ b.sign(POSTER,4.85,2.45,5.2,1.7,1.7);
  for(const u of [-4,4]){b.box(dark,u,3.72,4.95,.36,.1,.5);b.glow(u,3.66,4.85,.3,.04,.3)}
- totem(b);
- tyres(b,-7.7,7.0,5);tyres(b,-8.35,7.1,3);tyres(b,-8.1,7.65,4);
- barrel(b,6.9,5.9,0x2f5f8c);barrel(b,7.5,6.2,0x9b3a2c);
+ tyres(b,-7,15.1,5);tyres(b,-7,15.75,3);tyres(b,-7.05,16.4,4);
+ barrel(b,-7,11.2,0x2f5f8c);barrel(b,-7.05,11.9,0x9b3a2c);
 }
 /** A wheel with its middle at `y`; upright it shows its face to the road, `flat` it lies down. */
 function wheel(b,u,y,v,{flat=false,ry=0,rim=0xb9bfc2,r=.23}={}){

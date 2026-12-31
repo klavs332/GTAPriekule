@@ -2599,7 +2599,7 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
     // Neighbours may stand close, but nothing reaches into the lot.
     for(const b of town.buildings){
       if(b.i===s.store||b.i===s.canopy||Math.hypot(b.x-s.x,b.z-s.z)>80)continue;
-      for(let u=-12;u<=12;u++)for(let v=-12;v<=12;v++)assert.ok(!inside(...spot(s,u,v),b.p),s.name+' building '+b.i);
+      for(let u=-12;u<=12;u++)for(let v=-12;v<=12;v++)if(lotAt(...spot(s,u,v))===s)assert.ok(!inside(...spot(s,u,v),b.p),s.name+' building '+b.i);
       for(const [x,z] of b.p)assert.ok(!lotAt(x,z),s.name+' corner of building '+b.i);
     }
     for(const m of missions)assert.ok(Math.hypot(m.x-s.x,m.z-s.z)>35);
