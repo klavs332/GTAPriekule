@@ -1208,7 +1208,7 @@ async function run(){
  singleState();$('single').hidden=!net.available;
  $('single').onclick=()=>{save('viens',single()?'ne':'ja');singleState();if(single()){if(!net.room){net.leave();$('townSay').hidden=true}}else wander()};
  // Races with the others: whoever drives about freely is asked.
- const meets=meeting({$,net,notify,panel,paused:()=>paused,map,metres,clock,sound,free:()=>roaming()&&!mode.chasing&&!film.active,busy:()=>!!mode.shop||!!mode.races?.active,start:o=>film.active||story.active?null:mode.together(o),
+ const meets=meeting({lift:id=>ride.offers(id),along:()=>ride.talking,$,net,notify,panel,paused:()=>paused,map,metres,clock,sound,free:()=>roaming()&&!mode.chasing&&!film.active,busy:()=>!!mode.shop||!!mode.races?.active,start:o=>film.active||story.active?null:mode.together(o),
    garage:()=>mode.life.cars.map(kind=>({kind,spec:mode.life.spec(kind)})),
    fuel:kind=>({level:mode.life.car(kind).fuel,capacity:tanks[kind],...mode.life.fuelOffer(kind)}),
    fill:kind=>{
@@ -1228,7 +1228,7 @@ async function run(){
  // In the car of another player: the page shows that car as if it were the own one, see passenger.js.
  /** The other car comes all at once, behind the loading screen: till then the picture would still show the last one. */
  const swapped=title=>{if(!world.changing)return;world.hasten(()=>cover.still);cover.jump(title,'',8000,'auto maiņa')};
- const ride=passengers({$,net,notify,car,carName:kind=>loanVehicles[kind]||garage.find(g=>g.id===kind)?.name||'',paused:()=>paused,
+ const ride=passengers({shared:()=>meets.beside,$,net,notify,car,carName:kind=>loanVehicles[kind]||garage.find(g=>g.id===kind)?.name||'',paused:()=>paused,
    free:()=>roaming()&&!occupied()&&!film.active&&!sinking(car)&&!falling()&&!mode.shop,
    async take(who){
      const {kind}=who;await loadCar(kind);if(!ride.busy)return false;

@@ -18,18 +18,19 @@ export function dummyEngine(kind){
 
 /**
  * `free()` may he get in now, `take(who)` into the car of {id,name,kind,...look}, may return a promise that is false when it did not work,
+ * `shared()` the number of the player whose drag is offered in the box at the top: the ride with him is offered there as well, and with nobody else.
  * `back(place)` into his own car again beside {x,z,dir}, or null where nobody knows.
  */
-export function passengers({$,net,notify,car,carName,free,paused,take,back}){
+export function passengers({$,net,notify,car,carName,free,paused,take,back,shared=()=>0}){
  let driver=null,asked=null,asks=[],ready=false,silent=0,last=null,motor=null,shown='',side=null;
  const now=()=>performance.now(),left=q=>Math.max(1,Math.ceil((q.until-now())/1000));
  const riders=()=>net.mates.filter(p=>p.ride===net.id&&net.id);
- function beside(){
+ function beside(only=shared()){
   if(!net.id||!free()||riders().length||Math.abs(car.speed)>SLOW)return null;
   let best=null,least=NEAR;
   for(const o of net.others()){
    const d=Math.hypot(o.x-car.x,o.z-car.z),p=net.player(o.id);
-   if(p&&d<least&&Math.abs(o.speed)<SLOW&&(o.doing||0)<2&&!o.kind.startsWith('vespa')&&specs[o.kind]&&net.mates.filter(m=>m.ride===o.id).length<SEATS){least=d;best=p}
+   if(p&&(!only||only===o.id)&&d<least&&Math.abs(o.speed)<SLOW&&(o.doing||0)<2&&!o.kind.startsWith('vespa')&&specs[o.kind]&&net.mates.filter(m=>m.ride===o.id).length<SEATS){least=d;best=p}
   }
   return best;
  }
@@ -67,7 +68,7 @@ export function passengers({$,net,notify,car,carName,free,paused,take,back}){
   side=beside();return side&&['side',side.name+' · '+carName(side.kind),'Braukt līdzi',true,''];
  }
  function paint(){
-  const s=paused()?null:says(),key=s?s.join('|'):'';if(key===shown)return;shown=key;
+  let s=paused()?null:says();if(s?.[0]==='side'&&shared())s=null;const key=s?s.join('|'):'';if(key===shown)return;shown=key;
   $('rideCall').hidden=!s;if(!s)return;
   const [,title,go,can,no]=s;$('rideTitle').textContent=title;$('rideGo').hidden=!go;$('rideText').textContent=go;$('rideGo').disabled=!can;$('rideGo').classList.toggle('keyless',!can);$('rideNo').hidden=!no;$('rideNo').textContent=no;
  }
@@ -86,8 +87,8 @@ export function passengers({$,net,notify,car,carName,free,paused,take,back}){
   else if(what==='host')for(const p of riders())net.race({t:'bx',id:p.id});
   paint();
  }
- $('rideGo').onclick=()=>{act();$('rideGo').blur()};$('rideNo').onclick=()=>{no();$('rideNo').blur()};
- return {hear,paint,act,end,
+ $('meetRide').onclick=()=>{act();$('meetRide').blur()};$('rideGo').onclick=()=>{act();$('rideGo').blur()};$('rideNo').onclick=()=>{no();$('rideNo').blur()};
+ return {hear,paint,act,end,/** Whether he could get in with this player now. */offers:id=>!!beside(id),/** Something about a ride is going on, so nothing else is offered. */get talking(){return !!(driver||asked||asks.length||riders().length)},
   /** He sits in another car: that one is drawn and followed, his own does not exist meanwhile. */
   get on(){return ready},/** Also while that car is still being loaded. */get busy(){return !!driver},get driver(){return ready?driver.id:0},
   /** Call once a frame before anything is worked out: puts the car where the driver has it. Returns the driver's car, or null while nothing is heard of him. */

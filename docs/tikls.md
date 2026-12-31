@@ -30,7 +30,7 @@ Citu auto numurzīmi un uzlīmes sūta kā izskata divas pēdējās vērtības (
 
 ## Braukt līdzi citam spēlētājam
 
-Stāvot līdz 9 m no cita stāvoša spēlētāja, virs ceļa parādās “Braukt līdzi” (taustiņš **2**, telefonā poga, pultī pogu var iedalīt iestatījumos). Šoferis 20 sekundēs atbild “Ielaist” vai “Nē”. Vienā auto ir līdz 3 pasažieriem, motorollerī neviena. Kods ir `src/passenger.js`, noteikumi `RIDE` un `boarding()` failā `server/server.mjs`.
+Stāvot līdz 9 m no cita stāvoša spēlētāja, draga kastē blakus “Izaicināt uz dragu” parādās “Braukt līdzi” (`#meetRide`, taustiņš **2**, telefonā poga, pultī pogu var iedalīt iestatījumos). Šoferis 20 sekundēs atbild “Ielaist” vai “Nē”. Vienā auto ir līdz 3 pasažieriem, motorollerī neviena. Kods ir `src/passenger.js`, noteikumi `RIDE` un `boarding()` failā `server/server.mjs`.
 
 Kurš pie kā sēž, zina tikai serveris (`c.ride`). Pasažieris savu vietu nesūta, viņa vieta ir šofera vieta, arī čatam “Tuvumā”. Pārējiem viņa auto nav redzams, un pie šofera vārda ir “+1”. Pasažiera lapa šofera auto rāda kā savējo (`borrowed` failā `src/game.js`), tāpēc der visas kameras, un salonā viņš sēž blakus šoferim. Fizika, karjera, degviela un nobraukums viņam tikmēr stāv, un karjeras izvēlnes ir slēgtas.
 

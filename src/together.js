@@ -85,7 +85,7 @@ export function nudge(n,way){
  * free() may he be asked now, start(o) into the race, finished(route,time) he has come home, busy() something at the car already wants the same key,
  * car, carName(kind), money() in his purse, bet(n) puts n euros into it or takes them out and returns the change}.
  */
-export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,start,busy,car,carName,garage,fuel,fill,preload,choose,money,bet,finished=()=>{},studs=()=>{},unasked=()=>{},depart=()=>{},homeward=()=>'',goHome=()=>{},alone=()=>{},level=()=>undefined}){
+export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,start,busy,car,carName,garage,fuel,fill,preload,choose,money,bet,finished=()=>{},studs=()=>{},unasked=()=>{},depart=()=>{},homeward=()=>'',goHome=()=>{},alone=()=>{},level=()=>undefined,lift=()=>false,along=()=>false}){
  let dare=null; // a drag of two that is being agreed on: {no,who:{id,name,kind},euro,ask: it is his turn to answer,first: he has asked for it,at}
  let card=null; // the open card of the stake: {who,answer: it is about `dare`}
  let last=STAKE; // euros he has offered before
@@ -240,14 +240,14 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
  let side=null; // who is offered at the moment
  /** The box at the top as it speaks of a drag, or false when it does not. */
  function paintDare(){
-  side=dare||paused()||aboard()||waiting?null:beside();
+  side=dare||paused()||aboard()||waiting||along()?null:beside();const both=!!side&&lift(side.id); // the same box also offers to ride along with him
   if(paused()||!side&&!dare||dare?.ask&&!free())return false;
-  const [title,text,no]=side?[side.name+' · '+carName(side.kind),'Izaicināt uz dragu','']
+  const [title,text,no]=side?[side.name+(both?'':' · '+carName(side.kind)),'Izaicināt uz dragu','']
    :!dare.ask?[dare.who.name+' · '+(dare.euro?'likme '+euro(dare.euro):'bez naudas'),'Gaidi atbildi · '+wait()+' s','Atsaukt']
-   :[dare.who.name+(dare.first?' piedāvā ':' izaicina uz dragu ')+(dare.euro?(dare.first?'':'par ')+euro(dare.euro):'bez naudas')+' · '+carName(dare.who.kind),'Atbildēt · '+wait()+' s','Nē'],idle=!!dare&&!dare.ask,key=['d',title,text,busy()].join('|');
+   :[dare.who.name+(dare.first?' piedāvā ':' izaicina uz dragu ')+(dare.euro?(dare.first?'':'par ')+euro(dare.euro):'bez naudas')+' · '+carName(dare.who.kind),'Atbildēt · '+wait()+' s','Nē'],idle=!!dare&&!dare.ask,key=['d',title,text,busy(),both].join('|');
   if(key===shown)return true;shown=key;
   $('meetCall').classList.toggle('invitation',false);
-  $('meetTitle').textContent=title;$('meetText').textContent=text;$('meetGo').disabled=idle;$('meetNo').hidden=!no;$('meetNo').textContent=no;
+  $('meetRide').hidden=!both;$('meetTitle').textContent=title;$('meetText').textContent=text;$('meetGo').disabled=idle;$('meetNo').hidden=!no;$('meetNo').textContent=no;
   $('meetGo').classList.toggle('keyless',idle||busy());$('meetCall').hidden=false;return true;
  }
  /** The same box for a race to which people come from any season, or false when there is none. */
@@ -295,7 +295,8 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
   net.predict?.(run&&!run.over&&run.route.solid?run.race.group:null);
   if(run?.who&&run.over)again();
   if(paused()!=='bet')card=null;else if(card?.answer)paintCard();
-  if(paintDare()||paintTour())return;
+  if(paintDare())return;
+  $('meetRide').hidden=true;if(paintTour())return;
   if(call?.pick&&paused()==='racePick')$('pickClock').textContent=left()+' s';
   const on=!!call&&(inside()||!call.pick&&free())&&!paused();
   if(!on){if(shown){shown='';$('meetCall').hidden=true}return}
@@ -421,6 +422,8 @@ export function meeting({$,net,notify,panel,paused,map,metres,clock,sound,free,s
  }
  return {
   open,paint,callAll,pickCar,
+  /** The number of the player who is offered a drag at the moment, or 0. */
+  get beside(){return side?.id||0},
   /** The key at the car. True when the invitation took it. */
   enter:()=>!!(call||dare||side||tour)&&!$('meetCall').hidden&&!busy()&&act(),
   /** The connection is gone: the numbers of the players mean nothing any more. A stake comes back, unless he has gone away himself (`own`) after the green light. */
