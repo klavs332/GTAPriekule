@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.704',date:'31.12.2026.',title:'Spēle neapstājas, kad ceļā parādās Straujupītes cisterna',changes:[
+  ['Straujupītes cisterna',
+   'Kad ceļā parādās Straujupītes cisterna, spēle vairs neapstājas']
+ ]},
  {version:'0.703',date:'31.12.2026.',title:'BMW M5 E60: numurs un emblēmas pieguļ virsbūvei',changes:[
   ['BMW M5 E60',
    'Aizmugures numurs, BMW emblēma un “M5” uzraksts vairs nekarājas gaisā, bet pieguļ bagāžniekam',
