@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.667',date:'31.12.2026.',title:'Driftā siena atņem 80% no aktīvajiem punktiem un vēl 1 jaunums',changes:[
+  ['Siena driftā maksā 80% punktu',
+   'Ja drifta sacensībās ietriecies sienā, no punktiem, kas tobrīd krājas, paliek tikai piektā daļa',
+   'Jau ieskaitītie punkti paliek, un drifts turpinās'],
+  ['Mazāk lieku lejupielāžu',
+   'Spēle fonā ielādē tikai daļu auto un ainu. Pārējos ielādē, kad tie vajadzīgi']
+ ]},
  {version:'0.666',date:'31.12.2026.',title:'Alus skrējiens: taisnāka un ātrāka līnija pāri laukumam',changes:[
   ['Alus skrējiens ir taisnāks un ātrāks',
    'Starp 3. un 5. kontrolpunktu trase laukumu šķērso slīpi, bez asiem stūriem',
