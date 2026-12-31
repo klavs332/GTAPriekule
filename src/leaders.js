@@ -1,7 +1,5 @@
-// The leaderboard shared by everyone who plays from the server. The server keeps the best result of every player,
-// see BOARDS in server/server.mjs. A new board needs a line there and one in `boards` here.
-const $=id=>document.getElementById(id);
-const put=(parent,tag,text='')=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e};
+// The player's own records at Līgo, as the saved game has always kept them. The server puts them on the boards of all courses
+// (track-leaders.js), where one without a power and a day gets a dash. The page of the start still shows them as they are, see BOARDS in server/server.mjs.
 const online=()=>/^https?:$/.test(location.protocol);
 
 /** Asks the server. Null without a connection, or when it knows nothing of leaderboards. */
@@ -19,46 +17,18 @@ const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),n=>'ABCDEF
 /** The player's own records, as the server takes them: {board: [result, car]}. The car of an old record is not known. */
 export const own=(keys,read)=>Object.fromEntries(keys.map(k=>[k,[Number(read(k)),read(k+'.auto')||null]]).filter(([,[v]])=>v>0));
 
-/** `host`: {read, save, trials, winter, clock(seconds), carName(id), start(trial)}. A trial with `laps` is the race with other players, for which `start` invites them. */
-export function leaderPanel({read,save,trials,winter,clock,carName,start}){
+/** `host`: {read, save, trials}. */
+export function ligoRecords({read,save,trials}){
  const keys=trials.flatMap(t=>['','.ziema'].map(s=>'ligo.'+t.key+s));
- let trial=trials[0],snow=winter,table=null,turn=0;
+ /** Sends the player's records and brings {boards, same}: his places, and whether somebody else has his name. `again` tries once more when there is no answer. */
  async function sync(again){
   const name=read('name');let id=read('speletajs');
   if(name&&online()&&!id)save('speletajs',id=newId());
-  const send=()=>ask(read('name')&&{id,name:read('name'),results:own(keys,read)});
-  const mine=++turn;let got=await send();
+  const send=()=>ask(read('name')&&{id,name:read('name'),results:own(keys,read)}),got=await send();
+  if(got||!again||!online())return got;
   // A new version may just be starting the server anew.
-  if(!got&&again&&online()){await new Promise(r=>setTimeout(r,6000));got=await send()}
-  if(mine===turn&&got)table=got;
-  return got;
+  await new Promise(r=>setTimeout(r,6000));return send();
  }
- function draw(state=''){
-  for(const b of $('leaderTracks').children)b.setAttribute('aria-pressed',String(b.dataset.key===trial.key));
-  for(const b of $('leaderSeasons').children)b.setAttribute('aria-pressed',String((b.dataset.key==='ziema')===snow));
-  const key='ligo.'+trial.key+(snow?'.ziema':''),board=table?.boards[key],rows=$('leaderRows'),best=Number(read(key))||0;
-  rows.replaceChildren();
-  const row=(place,name,time,car,me)=>{
-   const li=put(rows,'li');if(me)li.className='me';
-   put(li,'i',place+'.');put(li,'b',name+(me?' · tu':''));put(li,'em',clock(time));put(li,'small',car&&carName(car)||'');
-  };
-  board?.top.forEach(([name,time,car],i)=>row(i+1,name,time,car,i+1===board.place));
-  if(board&&board.place>board.top.length&&best)row(board.place,read('name'),best,read(key+'.auto'),true);
-  $('leaderSay').textContent=!online()?'Tabula ir redzama, kad spēle atvērta no servera, nevis no faila datorā.'
-   :!board?state||'Serveris neatbild. Tavs rekords ir saglabāts un tabulā nonāks vēlāk.'
-   :!board.count?'Te vēl neviena nav. Esi pirmais!'
-   :!board.place?trial.laps?'Tevis te vēl nav. Pabeidz gonku!':'Tevis te vēl nav. Izbrauc apli!':'';
-  $('leaderName').hidden=!online();$('leaderGo').textContent=trial.laps?'Aicināt uz gonku':'Braukt · '+trial.name;$('leaderGo').disabled=snow!==winter||!!trial.laps&&!online();
- }
- const pick=(box,key,text,go)=>{const b=put($(box),'button',text);b.dataset.key=key;b.onclick=()=>{go();draw()}};
- for(const t of trials)pick('leaderTracks',t.key,t.name,()=>{trial=t});
- pick('leaderSeasons','vasara','Vasara',()=>{snow=false});pick('leaderSeasons','ziema','Ziema',()=>{snow=true});
- $('leaderGo').onclick=()=>start(trial);
  sync();
- return {
-  /** Sends the player's records and brings the table. `again` tries once more when there is no answer. */
-  sync,
-  /** The panel has been opened, at `t` if it is being driven. */
-  async open(t){if(t)trial=t;snow=winter;draw('Ielādē…');await sync();draw()}
- };
+ return {sync};
 }

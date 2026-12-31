@@ -23,7 +23,8 @@ import {plateOf,written,LONGEST} from './number-plate.js';
 import {HG,shops,desk,nearShop,lotAt as placeAt} from './places.js';
 import {PACKED_ICE,iceWidth} from './gramzda-ice.js';
 import {CLAY} from './vecpils.js';
-import {routes,storyRoute,masterRoutes,vecpilsRoute,iceRoute} from './routes.js';
+import {routes,storyRoute,masterRoutes,vecpilsRoute,iceRoute,gonkaRoute} from './routes.js';
+import {gonka,trials} from './ligo.js';
 import {raceCourse,prepare as arrows,laid} from './guide.js';
 import {zone,grade,startZone,startGrade} from './drag.js';
 import {letGo} from './dynamics.js';
@@ -198,7 +199,7 @@ export function careerMode(host){
  /** Under which race the ghost of this course is kept: two races on the same road share it. */
  const trace=e=>e.trace||e.id,past=e=>' · pēc '+({Drags:'draga',Drifts:'drifta','Apļi':'apļiem',Radari:'radariem',Duelis:'dueļa'}[typeName(e)]||'sprinta');
  // --- the best of all players on every course, see track-leaders.js. A duel has no course, so it has none
- const leaders=trackLeaders({read:host.read,save:host.save}),scored=e=>!e.story&&e.type!=='lideris';let power=null,asking=0;
+ const leaders=trackLeaders({read:host.read,save:host.save,badge:host.badge}),scored=e=>!e.story&&e.type!=='lideris';let power=null,asking=0;
  const courseOf=e=>{const r=route(e);return {id:r.id,length:r.length,laps:byPoints(e)?0:r.laps||0,points:byPoints(e)}};
  const horses=()=>{const spec=own()?life.spec(car.kind):car.spec||specs[car.kind];return spec?peak(spec).ps:null};
  /** Every course once, those of the bosses he knows of last. Two races on the same one share its board. */
@@ -208,16 +209,19 @@ export function careerMode(host){
    const c=courseOf(e),boss=bossOf(e),r=route(e);
    if(!list.has(c.id))list.set(c.id,{...c,kind:isDrag(e)?'drags':kindOf(e),name:boss?boss.name+' · '+r.name:e.type==='ielas'&&!e.by?e.name+' · '+r.name:e.name,winter:!!e.winter});
   }
-  return [...list.values()];
+  return [...ligo,...list.values()];
  }
+ /** Līgo alone and the race of the players there. The other records of them are kept by game.js. */
+ const ligo=[...trials,gonka].map(t=>({id:'ligo.'+t.key,kind:'ligo',name:t.name,length:t.laps?gonkaRoute.length:t.length,laps:t.laps||0,total:true,old:snow=>host.ligo.best(t,snow),
+  go:{text:t.laps?'Aicināt uz gonku':'Braukt · '+t.name,act:()=>host.ligo.start(t),off:snow=>snow!==winter||!!t.laps&&!host.online}}));
  const inWords=(c,n)=>c.points?points(n):clock(n),boards=boardsPanel({$,leaders,courses,winter,carName:nameOf,write:inWords});
- $('goTimes').onclick=$('careerTimes').onclick=()=>{boards.open();panel('laiki')};$('timesLigo').onclick=()=>$('goLeaders').click();
+ $('goTimes').onclick=$('careerTimes').onclick=()=>{boards.open();panel('laiki')};
  if(leaders.waiting)setTimeout(()=>leaders.board(courses()[0],winter),20000); // driven without a connection the last time
  function resultsPage(board){$('resultsMain').hidden=board;$('resultsTimes').hidden=!board;$('resultsNow').setAttribute('aria-pressed',String(!board));$('resultsTop').setAttribute('aria-pressed',String(board));$('results').scrollTop=0}
  $('resultsNow').onclick=()=>resultsPage(false);$('resultsTop').onclick=()=>resultsPage(true);
  /** The second page of the results is the board of course `c`, null without one. `n`: the result he has just driven, 0 for one that does not count, `lap`: his best lap. A course of laps opens in the order of the laps. It is asked for when the race is over. */
  async function tellBoard(c,n,lap){
-  let byLap=true;const seen=()=>c.laps&&byLap?lapOf(c):c,show=(board,state)=>{$('resultsTop').textContent='Top '+SHOWN+(board?.place?' · tu '+board.place+'. vietā':'');drawBoard({head:$('resultsHead'),rows:$('resultsRows'),say:$('resultsPlace')},board,{course:seen(),sort(on){byLap=on;bring()},write:v=>inWords(c,v),carName:nameOf,own:leaders.own(seen(),winter),state})};
+  let byLap=!c?.total;const seen=()=>c.laps&&byLap?lapOf(c):c,show=(board,state)=>{$('resultsTop').textContent='Top '+SHOWN+(board?.place?' · tu '+board.place+'. vietā':'');drawBoard({head:$('resultsHead'),rows:$('resultsRows'),say:$('resultsPlace')},board,{course:seen(),sort(on){byLap=on;bring()},write:v=>inWords(c,v),carName:nameOf,own:leaders.own(seen(),winter),state})};
   const bring=async()=>{const mine=++asking;show(null,'Ielādē…');const board=await leaders.board(seen(),winter);if(mine===asking)show(board)};asking++;
   $('resultsTabs').hidden=!c;resultsPage(false);if(!c)return;
   show(null,'Ielādē…');if(n===undefined)return;
@@ -226,7 +230,7 @@ export function careerMode(host){
   await bring();
  }
  /** With the others it is always a time, so it has no place on a course where points count. */
- const groupCourse=r=>{const c=[...events,...ladder.flatMap(rounds)].filter(scored).map(courseOf).find(c=>c.id===r.id);return c&&!c.points?c:null};
+ const groupCourse=r=>{if(r.id===gonkaRoute.id)return ligo.at(-1);const c=[...events,...ladder.flatMap(rounds)].filter(scored).map(courseOf).find(c=>c.id===r.id);return c&&!c.points?c:null};
  /** In the middle of the races of a boss going on is the golden button, and leaving says what it is. */
  function between(on){$('resultsAgain').classList.toggle('gold',on);$('resultsGo').classList.toggle('gold',!on);$('resultsCareer').hidden=on}
  /** Between two races of a boss he has gone somewhere else. */
@@ -1268,6 +1272,10 @@ export function careerMode(host){
  addEventListener('pagehide',()=>life.flush());document.addEventListener('visibilitychange',()=>{if(document.hidden)life.flush()});
 
  return {
+  /** The panel with the best of all players, at Līgo and there at trial `t` if it is given. */
+  best(t){boards.open(t&&'ligo.'+t.key);panel('laiki')},
+  /** A record of the player alone at Līgo. */
+  ligo(t,time){const c=ligo.find(c=>c.id==='ligo.'+t.key);if(leaders.add(c,winter,time,car.kind,horses()))leaders.board(c,winter)},
   life,toggle,enter,guide,stepBack,
   /** A map jump arrives before the next frame updates the prompt. A blocked landing may have put us on a road instead. */
   visit(id){

@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
 import {build} from 'esbuild';
 import {COURSES,TRACKS,createServer} from '../server/server.mjs';
 import {trackLeaders,parse,dayOf,dayText,SEND,KEPT,lapOf} from '../src/track-leaders.js';
@@ -15,10 +16,57 @@ const kiwi={id:'kiwi',length:COURSES.kiwi.length},loop={id:'cilpa',length:COURSE
 test('The server knows every course of the game with its length',async()=>{
  const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
   import {events,rounds,ladder,byPoints} from './career.js';import {routes,masterRoutes,iceRoute,vecpilsRoute} from './routes.js';import {trackOf} from './drift-tracks.js';
-  export const list={};for(const e of [...events,...ladder.flatMap(rounds)])if(e.type!=='lideris'){const r=e.type==='drifts'?trackOf(e.id):masterRoutes[e.id]||(e.id===vecpilsRoute.id?vecpilsRoute:e.winter?iceRoute:routes[e.route||e.id]);list[r.id]={length:Math.round(r.length),laps:byPoints(e)?0:r.laps||0,more:byPoints(e)}}`},
+  import {gonka,trials} from './ligo.js';import {gonkaRoute} from './routes.js';
+  export const list={};for(const e of [...events,...ladder.flatMap(rounds)])if(e.type!=='lideris'){const r=e.type==='drifts'?trackOf(e.id):masterRoutes[e.id]||(e.id===vecpilsRoute.id?vecpilsRoute:e.winter?iceRoute:routes[e.route||e.id]);list[r.id]={length:Math.round(r.length),laps:byPoints(e)?0:r.laps||0,more:byPoints(e)}}
+  for(const t of trials)list['ligo.'+t.key]={length:Math.round(t.length),laps:0,more:false};list['ligo.gonka']={length:Math.round(gonkaRoute.length),laps:gonka.laps,more:false}`},
   bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
  const {list}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
  assert.deepEqual(COURSES,list,'write new and changed courses into COURSES in server/server.mjs');
+});
+test('The mark by a name comes only from the account',async()=>{
+ const data=fs.mkdtempSync(path.join(os.tmpdir(),'zimes-')),game=path.join(data,'spele.html');fs.writeFileSync(game,'<!doctype html><title>x</title>');
+ const key=createHash('sha256').update('dev@example.org').digest('hex'),open=async badges=>{const s=createServer({game,data,badges});await new Promise(r=>s.listen(0,'127.0.0.1',r));return s};
+ let s=await open(new Map([[key,true]]));const at=()=>'http://127.0.0.1:'+s.address().port,post=async(to,body)=>(await fetch(at()+to,{method:'POST',headers:{origin:at()},body:JSON.stringify(body)})).json();
+ const send=(id,more={},name='D')=>post('/api/trases',{id:id.repeat(20),name,course:'uguns',results:{uguns:[90+id.charCodeAt(0)/10,'bmw',231,today,COURSES.uguns.length]},...more}),marks=t=>t.top.map(r=>[r[0],r[6]]);
+ try{
+  const {token}=await post('/api/konts',{do:'jauns',email:'dev@example.org',password:'parole-123',mark:'abcdefgh1',data:{}}),{ticket}=await post('/api/konts',{do:'zime',token});
+  assert.deepEqual(marks(await send('a',{ticket})),[['D',true]]);
+  // The same name, a used ticket or a mark that the page itself claims give nothing. Nobody is told the key of the account.
+  const t=await send('b',{ticket,badge:true,account:key});assert.deepEqual(marks(t),[['D',true],['D',undefined]]);assert.ok(!JSON.stringify(t).includes(key));
+  assert.deepEqual(marks(await send('a',{},'Dace')),[['Dace',true],['D',undefined]],'it stays with a letter without a ticket');
+  await s.stop();s=await open(new Map([[key,'cm']]));assert.deepEqual(marks(await post('/api/trases',{course:'uguns'})),[['Dace','cm'],['D',undefined]],'after a restart, as the list says now');
+  await s.stop();s=await open(new Map());assert.deepEqual(marks(await post('/api/trases',{course:'uguns'})),[['Dace',undefined],['D',undefined]],'and gone with the list');
+ }finally{await s.stop();fs.rmSync(data,{recursive:true,force:true})}
+});
+test('What was driven at Līgo before is on the same boards, with nothing in place of what was not kept',async()=>{
+ const data=fs.mkdtempSync(path.join(os.tmpdir(),'ligo-')),game=path.join(data,'spele.html');fs.writeFileSync(game,'<!doctype html><title>x</title>');
+ const keyFor=c=>createHash('sha256').update(c.repeat(20)).digest('base64url').slice(0,22);
+ fs.writeFileSync(path.join(data,'tabula.json'),JSON.stringify({players:{[keyFor('a')]:{name:'Anna',results:{'ligo.main':[61.24,'golf3t'],'ligo.gonka.ziema':[330,null]}},[keyFor('b')]:{name:'Jānis',results:{'ligo.main':[58.5,'s4']}}}}));
+ const open=async()=>{const s=createServer({game,data});await new Promise(r=>s.listen(0,'127.0.0.1',r));return s};let s=await open();
+ const post=async(to,body)=>{const at='http://127.0.0.1:'+s.address().port;return (await fetch(at+to,{method:'POST',headers:{origin:at},body:JSON.stringify(body)})).json()},board=(course='ligo.main',more={})=>post('/api/trases',{course,...more});
+ const M=COURSES['ligo.main'].length;
+ try{
+  assert.deepEqual(await board(),{count:2,place:0,top:[['Jānis',58.5,'s4',null,null,null],['Anna',61.24,'golf3t',null,null,null]]});
+  assert.deepEqual((await board('ligo.gonka.ziema')).top,[['Anna',330,null,null,null,null]]);
+  // A page brings its record twice, with and without the details, in any order: they stay. A slower run leaves the old one.
+  const id='a'.repeat(20),mine={id,name:'Anna'};
+  await post('/api/tabula',{...mine,results:{'ligo.main':[57.1,'bmw']}});assert.deepEqual((await board()).top[0],['Anna',57.1,'bmw',null,null,null]);
+  assert.deepEqual((await board('ligo.main',{...mine,results:{'ligo.main':[57.1,'bmw',231,today,M,null]}})).top[0],['Anna',57.1,'bmw',231,today,null]);
+  await post('/api/tabula',{...mine,results:{'ligo.main':[57.1,'bmw']}});await board('ligo.main',{...mine,results:{'ligo.main':[60,'golf',150,today,M,null]}});
+  // Nobody can send one without a day, or a time that Līgo does not allow.
+  await board('ligo.main',{id:'c'.repeat(20),name:'C',results:{'ligo.main':[50,'bmw',null,null,M,null],'ligo.joker':[20,'bmw',231,today,COURSES['ligo.joker'].length,null]}});
+  await s.stop();s=await open();assert.deepEqual((await board()).top,[['Anna',57.1,'bmw',231,today,null],['Jānis',58.5,'s4',null,null,null]]);assert.equal((await board('ligo.joker')).count,0);
+ }finally{await s.stop();fs.rmSync(data,{recursive:true,force:true})}
+ // The page: his record of before counts, and only a better run is kept.
+ const m={},t=trackLeaders({read:k=>m[k]??null,save:(k,v)=>{m[k]=v},today:()=>20261231}),c={id:'ligo.main',length:M,old:()=>58.5},fresh={...c,old:()=>0};
+ assert.equal(t.own(c,false),58.5);assert.ok(!t.add(c,false,59,'bmw',231)&&t.add(c,false,58,'bmw',231));assert.equal(t.own(c,false),58);
+ delete m.laiki;assert.equal(t.own(fresh,false),0);assert.ok(t.add(fresh,false,70,'bmw',231));
+});
+test('The page proves its account once',async()=>{
+ const letters=[],m={'speletajs':'x'.repeat(20),name:'D'};let calls=0,answer=null,signed=false;
+ const t=trackLeaders({read:k=>m[k]??null,save(){},badge:()=>signed?(calls++,Promise.resolve('T'+calls)):undefined,ask:async b=>{letters.push(b.ticket);return answer}});
+ await t.board(kiwi,false);signed=true;await t.board(kiwi,false);answer={top:[]};await t.board(kiwi,false);await t.board(kiwi,false);
+ assert.deepEqual(letters,[undefined,'T1','T2',undefined]);
 });
 test('Everyone has one line, the best first, also after a restart',async()=>{
  const data=fs.mkdtempSync(path.join(os.tmpdir(),'trases-')),file=path.join(data,'trases.json'),game=path.join(data,'spele.html');fs.writeFileSync(game,'<!doctype html><title>x</title>');

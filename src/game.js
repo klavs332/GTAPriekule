@@ -86,7 +86,7 @@ import {savesMenu} from './saves-menu.js';
 import {account} from './account.js';
 import {physics} from './fizika.js';
 import {accountMenu} from './account-menu.js';
-import {leaderPanel} from './leaders.js';
+import {ligoRecords} from './leaders.js';
 import {pageId,watchPlayers} from './live.js';
 import {playerName,worldChat} from './world-chat.js';
 import {fillWho,whoDrives} from './who-drives.js';
@@ -432,15 +432,15 @@ async function run(){
  let paused='',race=false,next=0,lap=0,running=false;
  let trial=trials[0],passed=[];const solo=raceBoard($);
  const bestKey=t=>'ligo.'+t.key+(winter?'.ziema':'');
- const personal=t=>Number(read(bestKey(t)))||0;
+ const personal=(t,key=bestKey(t))=>Number(read(key))||0;
  // The shared leaderboard. Nobody plays from the server before he has said what he is called, also when the leaderboard does not answer.
  const isName=name=>/[\p{L}\p{N}]/u.test(name||'');
  let nameless=false,named=null;
- const leaders=leaderPanel({read,save,trials:[...trials,gonka],winter,clock,carName:id=>garage.find(g=>g.id===id)?.name||'',start:t=>t===gonka?mode.busy()||meets.open('ligo5'):start(t)});
+ const leaders=ligoRecords({read,save,trials:[...trials,gonka]});
  /** Keeps a time on Līgo if it is the player's best there, and says which place it gets among everyone's. True for a record. */
  function ligoRecord(t,time){
    const best=personal(t),board=bestKey(t);if(best&&time>=best)return false;
-   save(board,time);save(board+'.auto',car.kind);
+   save(board,time);save(board+'.auto',car.kind);if(t!==gonka)mode.ligo(t,time);
    leaders.sync(true).then(got=>{const b=got?.boards[board];if(b?.place)tell('Līderu tabulā tu esi '+b.place+'. vietā no '+b.count,5000)});
    return true;
  }
@@ -453,7 +453,7 @@ async function run(){
    e.preventDefault();const name=$('nameInput').value.trim();
    if(!isName(name)){$('nameSay').textContent='Ieraksti savu vārdu, ar burtiem vai cipariem.';return $('nameInput').focus()}
    const got=called(name);nameless=false;named?.();if(paused==='named')panel('');
-   if((await got)?.same)tell('Tabulā jau ir cits '+name+'. Ja tas neesi tu, pauzē pie “Līderi” nomaini vārdu',7000);
+   if((await got)?.same)tell('Tabulā jau ir cits '+name+'. Ja tas neesi tu, sākuma lapā nomaini vārdu',7000);
  };
  // How to steer on a phone: asked before anything else in the very first game. Who tilts it shows every time how he holds it. See touch-steer.js.
  const releaseButtons=touchButtons($('touch').querySelectorAll('[data-key]'),keys);
@@ -502,8 +502,6 @@ async function run(){
  $('holdBack').onclick=()=>askSteer(steered);
  $('steerLevel').onclick=()=>{steer.level();notify('Vidus nostādīts',1400)};
  $('steerSetting').hidden=!touch;showSteer();
- $('leaderName').onclick=()=>askName(()=>showLeaders());
- function showLeaders(){panel('leaders');leaders.open(race?trial:null)}
  const driftKey=winter?'drift':'drift.vasara',slideRun={...chain(),best:Number(read(driftKey))||0}; // dry roads have a record of their own
  const showers=changeable?climate():weather();thunder.heard=(metres,late)=>sound.thunder(metres,late);let hints=true,begun=null,idleSince=0,lastPaint=-1;
  // The passing cars and walkers of the town. Nothing of it while anything is raced, timed or played together,
@@ -800,7 +798,7 @@ async function run(){
    const others=company().concat(mode.others());
    world.draw(0,surface().type,mode.gate||(next&&trial.gates[next]),0,0,others,{i:errand.goal??-1,act:'',cargo:errand.cargo,mood:0,shop:mode.shop,races:mode.races},[],mode.course,mode.driftTrack,calmTown()?passing:null,mode.walls);
  }
- const DURING=new Set(['','menu','settings','wheel','updates','saves','story','team','account','spot','howto','buj','named','leaders','laiki','steerPick','steerHold']); // open while the story is told
+ const DURING=new Set(['','menu','settings','wheel','updates','saves','story','team','account','spot','howto','buj','named','laiki','steerPick','steerHold']); // open while the story is told
  function stopRace(){
    race=running=false;next=0;$('race').hidden=true;
  }
@@ -1085,7 +1083,7 @@ async function run(){
  }
  restart=()=>reload(winter,net.room?invited:'',december,rainy,true);
  // The career. Its rules are in career.js, races and workshops in career-mode.js.
- const mode=careerMode({traffic:()=>calmTown()?passing.cars:null,rest,online:/^https?:$/.test(location.protocol),meet:id=>meets.open(id),panel,shopFilm,shopFarewell,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
+ const mode=careerMode({ligo:{best:(t,snow)=>personal(t,'ligo.'+t.key+(snow?'.ziema':'')),start:t=>t===gonka?mode.busy()||meets.open('ligo5'):start(t)},badge:()=>konts.badge(),traffic:()=>calmTown()?passing.cars:null,rest,online:/^https?:$/.test(location.protocol),meet:id=>meets.open(id),panel,shopFilm,shopFarewell,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
    choose:id=>chooseCar(id,true),drive:id=>driveVehicle(id),padName:n=>labels(pad.id)[n],room:()=>!!net.room,garage:()=>toggleGarage(),season(){showGarage();panel('garage')},winterRace,homeward,goHome,away:()=>onTrip(),crowd:()=>!!net.id&&!(winter&&net.room),pickCar:then=>meets.pickCar('',then),key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,errand:()=>race||errand.i>=0,teleport:p=>go({x:p.x,z:p.z,dir:p.dir,name:p.event.name,exact:true}),told:()=>!story.active,act:acted,words:()=>film.subtitles,waiting:()=>story.waiting||film.active,setLevel,level:()=>difficulty,rolling:()=>story.rolling,
    repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind))},
    lit(){world.neon(looks(car.kind).neon);net.car(car.kind,shownLook(car.kind))},
@@ -1127,7 +1125,7 @@ async function run(){
  const showSaves=savesMenu({store,life:mode.life,testing:read('testi')==='ja',notify,
    reload(){straight();location.hash='';location.reload()}}); // a link to a car or a place is done with
  $('replayStory').onclick=()=>{location.hash='sakums';location.reload()};
- $('goLeaders').onclick=$('mapLeaders').onclick=showLeaders;
+ $('mapLeaders').onclick=()=>mode.best(race?trial:trials[0]);
  // From the spot where he is now into the scene and back again.
  const rerun=id=>BEGINNING.has(id)||scenes[id].shop?(savePosition(),location.hash='aina='+id,location.reload()):roaming()&&!mode.chasing?acted([id],null,true):notify('Vispirms pabeidz iesākto',3200);
  // The story: its acted scenes in their order, those he has seen can be watched again, the others say when they come.
