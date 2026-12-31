@@ -2720,8 +2720,8 @@ test('Race routes run on open paved road and have room for everyone',()=>{
     r.track.forEach(([x,z],i)=>{
       const q=closest(x,z);
       // Where a street ends in a wider one, the last point may already lie on the wide one. So may the first ones after a lane.
-      // The yard of the old station is asphalt, but no street.
-      assert.ok((q.d<1||q.d<q.s.r.w/2-3||r.gravel&&(q.d<q.s.r.w/2-2||surface({x,z}).type===0))&&(r.gravel||!q.s.r.dirt)&&!blocked(x,z,1.2),r.id+' point '+i);
+      // The yard of the old station is asphalt, but no street. The one of Alus skrējiens is crossed slantwise, for a few metres on its gravel.
+      assert.ok((q.d<1||q.d<q.s.r.w/2-3||r.gravel&&(q.d<q.s.r.w/2-2||surface({x,z}).type===0||r.id==='gatis2'&&surface({x,z}).type===1))&&(r.gravel||!q.s.r.dirt)&&!blocked(x,z,1.2),r.id+' point '+i);
       if(i)assert.ok(Math.hypot(x-r.track[i-1][0],z-r.track[i-1][1])<2.01);
     });
     assert.equal(r.gates.at(-1).i,r.last);
@@ -3024,8 +3024,10 @@ test('A drift contest pays for sliding along the track, more beside a wall, and 
   const stopped={...far(),...middle.grid,slip:0,speed:0,turn:0};
   middle.step(1.3,stopped);assert.equal(middle.pending,0);assert.equal(middle.points,banked+gain);
   middle.step(.1,stopped,5);assert.equal(middle.points,banked+gain);
-  // A knock costs the drift that is going on, and a light touch does not.
-  r=go('drifts5',{seconds:5,hit:t=>t>4.99?5:0});assert.ok(r.run.points<50);assert.equal(r.pending,0);r=go('drifts5',{seconds:5,hit:t=>t>4.9?1:0});assert.ok(r.run.points>300);
+  // A crash leaves a fifth of the drift that is going on, once however long the car bounces, and a light touch nothing.
+  const whole=go('drifts5',{seconds:5});r=go('drifts5',{seconds:5,hit:t=>t>4.9?5:0});
+  assert.ok(Math.abs(r.run.points/whole.run.points-.2)<.05,r.run.points+' of '+whole.run.points);assert.equal(r.points,whole.points);assert.ok(r.crash.points>0);
+  r=go('drifts5',{seconds:5,hit:t=>t>4.9?1:0});assert.ok(r.run.points>300);
   r=contest({id:'drifts5',snow:true,player:far()});assert.equal(r.field.length,4);assert.equal(r.place,4);
   const [x,z]=r.back();assert.ok(onAirfield(x,z)&&gapAt(r.route.walls,x,z)>3);
   for(const k of ['zigulis','twingo','gc8','gsx','c5','civic','t5','golf3','golf3t','bora','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','m5e60','g63','xc60','e91','e91d','e46t','bmw','golf','cls500'])for(const snow of [false,true])for(const id of ['eduards','klavs','janka','madara','rolands','justs','marks','sintija','donats'])assert.ok(score(id,k,snow)>=100,id+' '+k);

@@ -1,3 +1,4 @@
+import {tankerStop} from './tanker-stop.js';
 import {bossShot} from './boss-shots.js';
 import {available,loadCar} from './car-assets.js';
 import {car,surface,spawn,lotFences} from './town.js';
@@ -532,6 +533,7 @@ export function careerMode(host){
   }));
  }
  const ready=()=>shop&&Math.abs(car.speed)<.6&&!race&&!test&&!patrol.chasing;
+ const delivery=tankerStop({traffic:()=>host.traffic?.(),car,life,fit,sound,notify});
  function enter(){
   if(race?.state==='home')return race.skip();
   if(lent)return handBack();
@@ -541,6 +543,7 @@ export function careerMode(host){
    if(Math.abs(car.speed)>=.6)return notify('Vispirms apstājies');
    show(ring.event);street=true;return;
   }
+  if(!shop&&!ring&&free()&&delivery.enter())return;
   if(!shop&&!race&&!test&&host.rest.near())return host.rest.start();
   if(!shop||race||test)return;
   if(patrol.chasing)return notify('Ne tagad, policija pakaļ!');
@@ -1421,7 +1424,10 @@ export function careerMode(host){
    lock();shop=busy?null:box?.shop||nearShop(car.x,car.z)||!nearRace(car.x,car.z)&&barred()||null;
    const ok=ready();
    openRaces();{const near=known&&!shop?nearRace(car.x,car.z):null;ring=near&&spots.includes(near)?near:null}
-   const home=race?.state==='home',rest=!busy&&!test&&!shop&&!ring&&host.rest.near();hide($('prompt'),!home&&!ring&&!rest&&(!shop||test));
+   const home=race?.state==='home',rest=!busy&&!test&&!shop&&!ring&&host.rest.near();
+   const deliveryPrompt=delivery.prompt(!busy&&!test&&!shop&&!ring&&!rest&&!host.errand());
+   hide($('prompt'),!deliveryPrompt&&!home&&!ring&&!rest&&(!shop||test));
+   if(deliveryPrompt){$('prompt').classList.toggle('far',!deliveryPrompt.action);write('promptText',deliveryPrompt.text)}
    if(rest){const still=Math.abs(car.speed)<.6;$('prompt').classList.toggle('far',!still);write('promptText',(still?'':'Apstājies · ')+host.rest.offer)}
    if(home){$('prompt').classList.remove('far');write('promptText','Negaidīt pārējos')}
    if(shop&&!test){$('prompt').classList.toggle('far',!ok);write('promptText',(ok?'':'Apstājies · ')+(box?.text||shop.name+(shop===desk&&!life.registry?' · atvērta '+HOURS:barred()?' · slēgts: uzvari '+whoOpens(shop):'')))}
@@ -1429,7 +1435,7 @@ export function careerMode(host){
    if(cash!==s.money)write('money',euro(cash=s.money));
    write('time',clockText());world.services.setOffice(life.registry);
    paintLamps();const t=own();$('fuel').toggleAttribute('hidden',!t);
-   const share=car.fuelFraction=t?t.fuel/tanks[car.kind]:1;write('fuelText',t?litres(t.fuel):'');
+   const share=car.fuelFraction=t?t.fuel/tanks[car.kind]:1;write('fuelText',t?litres(t.fuel)+(t.straujupite?' · +5%':''):'');
    if(t){const low=isLow(),dash=(Math.round(share*500)/5).toFixed(1)+' 100';if(dash+low!==poured){poured=dash+low;$('fuelBar').setAttribute('stroke-dasharray',dash);$('fuel').setAttribute('class',t.fuel<=0?'empty':low?'low':'')}}
   },
   /** Whether the exhaust has just gone off, for the other players. */

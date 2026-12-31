@@ -435,6 +435,11 @@ export function life({random=Math.random,snow=winter,turns=random===Math.random?
    if(room)c.round={left,over:Math.min(7.5,c.gap+.8),from:c.s+WHEELS,to};
   }
   if(c.round){goal=Math.min(goal,3.4);if(c.s>c.round.to+9+WHEELS)c.round=null}
+  if(c.kind==='scania'&&c.fillWait>0){
+   c.fillWait=Math.max(0,c.fillWait-LOOK);
+   if(!near(c,p,55))c.fillWait=0;
+   if(c.fillWait>0){goal=0;c.signal=2}
+  }
   c.goal=goal;
  }
  /** Struck: it slides to a stop as the contact sends it, and the driver takes a moment. */
