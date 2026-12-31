@@ -45,7 +45,7 @@ export function passengers({$,net,notify,car,carName,free,paused,take,back,share
   const ok=await Promise.resolve(take({...p})).catch(()=>false);
   if(driver!==mine){return} // out again while the car was loading
   if(ok===false){driver=null;net.race({t:'bx'});return notify('Neizdevās ielādēt auto',3000)}
-  motor=dummyEngine(car.kind);ready=true;notify('Tu brauc līdzi · pie stūres '+p.name,3600);
+  motor=dummyEngine(car.kind);ready=true;notify('Tu esi pasažieris · pie stūres '+p.name,3600);
  }
  function hear(m){
   if(m.t==='b'){
@@ -62,10 +62,10 @@ export function passengers({$,net,notify,car,carName,free,paused,take,back,share
  function says(){
   side=null;asks=asks.filter(q=>q.until>now()&&net.player(q.id));if(asked&&(asked.until<now()||!net.player(asked.id)))asked=null;
   if(driver)return ['on','Pie stūres '+driver.name,'Izkāpt',true,''];
-  if(asks.length)return ['ask',asks[0].name+' grib braukt līdzi','Ielaist · '+left(asks[0])+' s',true,'Nē'];
+  if(asks.length)return ['ask',asks[0].name+' grib iekāpt pie tevis','Ielaist · '+left(asks[0])+' s',true,'Nē'];
   if(asked)return ['wait',asked.name,'Gaidi atbildi · '+left(asked)+' s',false,'Atsaukt'];
-  const with_=riders();if(with_.length)return ['host','Līdzi brauc: '+with_.map(p=>p.name).join(', '),'',false,'Izlaist'];
-  side=beside();return side&&['side',side.name+' · '+carName(side.kind),'Braukt līdzi',true,''];
+  const with_=riders();if(with_.length)return ['host',(with_.length>1?'Pasažieri: ':'Pasažieris: ')+with_.map(p=>p.name).join(', '),'',false,'Izlaist'];
+  side=beside();return side&&['side',side.name+' · '+carName(side.kind),'Iekāpt kā pasažierim',true,''];
  }
  function paint(){
   let s=paused()?null:says();if(s?.[0]==='side'&&shared())s=null;const key=s?s.join('|'):'';if(key===shown)return;shown=key;
