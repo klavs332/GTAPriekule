@@ -3,6 +3,7 @@
 import {H,clamp} from './height.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {against,massOf,pointSpeed,world} from './contact.js';
+import {put} from './cell-list.js';
 const cells=new Map(),moving=new Set(),stale=new Set(),damaged=new Set(),events=[];
 const cell=x=>Math.floor(x/14),key=(i,j)=>i*1000+j;
 const materials={
@@ -32,14 +33,32 @@ export function addObstacle(o){
  o.radius??=.08;o.height??=1;
  o.down=false;
  if(!Number.isFinite(o.x+o.z+o.x2+o.z2+o.height+o.radius))throw new Error('Invalid obstacle '+o.kind);
+ return enter(o);
+}
+function enter(o){
  const pad=o.radius+3.2;
  for(let i=cell(Math.min(o.x,o.x2)-pad);i<=cell(Math.max(o.x,o.x2)+pad);i++)
-  for(let j=cell(Math.min(o.z,o.z2)-pad);j<=cell(Math.max(o.z,o.z2)+pad);j++){
-   const k=key(i,j);
-   if(!cells.has(k))cells.set(k,[]);
-   cells.get(k).push(o);
-  }
+  for(let j=cell(Math.min(o.z,o.z2)-pad);j<=cell(Math.max(o.z,o.z2)+pad);j++)put(cells,key(i,j),o);
  obstacles.push(o);return o;
+}
+/** An obstacle for every [x,z,height]. There are 113 thousand trees and the browser looks at every number of every object each time
+ *  it cleans up its memory. So their places lie together in one array, and what follows from them is worked out when somebody asks. */
+export function plant(trees){
+ const at=new Float64Array(trees.length*3);
+ class Trunk{
+  constructor(n){this.n=n;this.down=false;this.tree=null;this.pose=null}
+  get x(){return at[this.n]}
+  get z(){return at[this.n+1]}
+  get height(){return at[this.n+2]}
+  get x2(){return at[this.n]}
+  get z2(){return at[this.n+1]}
+  get radius(){return clamp(at[this.n+2]*.0135,.069,.48)}
+ }
+ Object.assign(Trunk.prototype,{kind:'tree',vx:0,vz:0,inv:1e4});
+ return trees.map(([x,z,height],i)=>{
+  if(!Number.isFinite(x+z+height))throw new Error('Invalid obstacle tree');
+  at.set([x,z,height],i*3);return enter(new Trunk(i*3));
+ });
 }
 function foot(o,x,z){return clamp(((x-o.x)*o.vx+(z-o.z)*o.vz)*o.inv,0,1)}
 export function occupied(x,z,r,camera=false){
