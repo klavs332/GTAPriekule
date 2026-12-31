@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.672',date:'31.12.2026.',title:'Garāžu rinda un izbraucams pagalms pie “Pulvera”',changes:[
+  ['Garāžas pie “Pulvera”',
+   'Pie krāsotavas ir gara gaišu ķieģeļu garāžu rinda ar dažādu krāsu vārtiem',
+   'Pirmajā boksā vari iebraukt un novietot auto. Pa grants ceļu vari apbraukt visu garāžu rindu',
+   'Pagalmā pie dzeltenā konteinera stāv divi auto']
+ ]},
  {version:'0.671',date:'31.12.2026.',title:'Brīvajā braukšanā spēlētāji var sadurties bez bojājumiem',changes:[
   ['Draudzīgas sadursmes',
    'Brīvajā braukšanā pilsētā un istabās vari pagrūst citus spēlētājus. No savstarpējā trieciena nevienam auto nerodas bojājumi',
