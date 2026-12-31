@@ -117,7 +117,7 @@ export function*buildE46t({remote,phone,low,color,number,tucked,emblem,medal}){
   parts.add(new T.PlaneGeometry(.52,.112),plates,[0,y,z+Math.sign(z)*.008],[tilt,turn,0,'YXZ']);
  }
  for(const [at,turn] of BADGES)parts.add(medal(.041,low?16:36),emblem,at,turn);
- parts.add(new T.PlaneGeometry(.150,.047),lettering(),[.500,.888,2.236],[-.18,.10,0,'YXZ']);
+ parts.add(new T.PlaneGeometry(.150,.047),lettering(),[.500,.888,2.2325],[0,.145,0,'YXZ']);
  for(const s of [-1,1])for(const [x,z] of [[.593,-1.838],[.429,-1.885]])parts.add(new T.SphereGeometry(.011,low?6:12,low?4:8),mats.bulb,[s*x,.648,z]);
  // Nothing shines through the grille, the lower intake and the wheel houses.
  parts.box(mats.floor,[0,.62,-1.95],[.60,.17,.02]);parts.box(mats.floor,[0,.30,-1.93],[1.10,.16,.02]);
@@ -128,4 +128,4 @@ export function*buildE46t({remote,phone,low,color,number,tucked,emblem,medal}){
  yield*contactShadow(group,[-2.10,2.32],.87,model);
  yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.45,paint:mats.paint.color,street};
 }
-const CAP=.066,PLATES=[[.440,-2.137,pi,0],[.763,2.262,0,-.30]],BADGES=[[[0,.766,-1.985],[-1.13,pi,0,'YXZ']],[[0,.907,2.281],[-.18,0,0]]];
+const CAP=.066,PLATES=[[.440,-2.137,pi,0],[.763,2.262,0,-.30]],BADGES=[[[0,.766,-1.985],[-1.13,pi,0,'YXZ']],[[0,.909,2.274],[0,0,0]]];

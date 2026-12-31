@@ -24,7 +24,7 @@ export function*buildAvant({outside,cabin,spec,lod,mats,kit}){
  for(const m of Object.values(panels))m.defines={...m.defines,NO_SNOW:1};
  yield*a4Panels({chassis:outside,cabin,mats:panels,lod});
  const label=plate(spec.plate);
- for(const [z,y,turn] of [[-2.275,.46,Math.PI],[2.242,.801,0]]){
+ for(const [z,y,turn] of [[-2.257,.46,Math.PI],[2.234,.801,0]]){
   const o=new T.Mesh(new T.PlaneGeometry(.516,.111),label);
   o.name='numurs';o.position.set(0,y,z);o.rotation.y=turn;outside.add(o);
  }

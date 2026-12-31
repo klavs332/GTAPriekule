@@ -6,9 +6,9 @@ import {eclipseWing} from './eclipse-wing.js';
 import {sportsWheel as makeWheel,wheelMaterials} from './sport-wheels.js';
 
 export const sports={
- gc8:{color:'#0b3590',plate:'GC-828',dial:280,axles:[-1.26,1.26],track:.736,radius:.307,arch:.348,extent:[-2.11,2.23],plates:[[-2.116,.38],[2.21,.447]]},
- gsx:{color:'#8c0c14',plate:'GS-420',dial:260,axles:[-1.30,1.21],track:.728,rearTrack:.704,radius:.313,arch:.353,extent:[-2.21,2.06],plates:[[-2.208,.356],[2.055,.54]]},
- c5:{color:'#e0b002',plate:'LS-605',dial:320,axles:[-1.33,1.33],track:.79,radius:.334,arch:.38,extent:[-2.39,2.32],plates:[[-2.338,.415,.10],[2.243,.600]]}
+ gc8:{color:'#0b3590',plate:'GC-828',dial:280,axles:[-1.26,1.26],track:.736,radius:.307,arch:.348,extent:[-2.11,2.23],plates:[[-2.108,.50],[2.178,.435,.20]]},
+ gsx:{color:'#8c0c14',plate:'GS-420',dial:260,axles:[-1.30,1.21],track:.728,rearTrack:.704,radius:.313,arch:.353,extent:[-2.21,2.06],plates:[[-2.2045,.432],[1.9745,.565,-.165]]},
+ c5:{color:'#e0b002',plate:'LS-605',dial:320,axles:[-1.33,1.33],track:.79,radius:.334,arch:.38,extent:[-2.39,2.32],plates:[[-2.3135,.427,-.40],[2.1835,.580,-.19]]}
 };
 export const sportsWheel=id=>makeWheel(id,sports[id].radius);
 /** Triangles of the model the car goes without: its own tailpipes and the skirt of the floor under the bumpers. */
