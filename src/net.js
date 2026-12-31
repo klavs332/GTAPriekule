@@ -158,15 +158,16 @@ export function quickest(){
   return Math.min(now,before);
  };
 }
-export function network({badge,state,onNear=()=>{},onRide=()=>{},onPlayers,onSeason,onNotice,onErrand,onAlone=()=>{},onRace=()=>{},onLost=()=>{}}){
+export function network({badge,state,crew=()=>null,onNear=()=>{},onRide=()=>{},onPlayers,onSeason,onNotice,onErrand,onAlone=()=>{},onRace=()=>{},onLost=()=>{}}){
  const players=new Map(),bots=new Map(); // bots: the drivers of the computer in the race of this player that another page drives, see group-bots.js
+ const fellows=new Map(); // the cars round the driver with whom this player rides along, by number, see ride-show.js
  const sent=[]; // [when, x, z] of the last own poses: they come back with those of the others and tell how long the way is
  let ahead=null,trip=null,socket=null,me=0,host=0,room='',title='',town=false,doing=0,wanted=null,offset=null,clock=quickest(),retry=0,timer=0;
  const available=typeof location!=='undefined'&&/^https?:$/.test(location.protocol);
  const send=message=>{if(socket?.readyState===1&&socket.bufferedAmount<20000)socket.send(JSON.stringify(message))};
  const add=([id,name,kind,look,d,badge])=>players.set(id,{id,name,kind,...badgeLook(badge)&&{badge},doing:DOING[d]?d:0,...seen(look),trail:trail(),seen:performance.now()});
  function changed(){listAt=-Infinity;onPlayers([...players.values()],{me,host,room,title,town:!!me&&town,online:!!me&&!town})}
- function forget(){if(me)onLost(!wanted);players.clear();bots.clear();me=host=0;offset=trip=null;sent.length=0;clock=quickest();changed()}
+ function forget(){if(me)onLost(!wanted);players.clear();bots.clear();fellows.clear();me=host=0;offset=trip=null;sent.length=0;clock=quickest();changed()}
  /** The clocks hide the quickest way of the messages, there and back: the own pose is thought to be from `at`, but the page knows better.
   *  The way from another player over the server to here is taken to be as long. */
  function way(at,x,z){
@@ -198,6 +199,7 @@ export function network({badge,state,onNear=()=>{},onRide=()=>{},onPlayers,onSea
   else if(m.t==='m'){const p=players.get(m.id);if(p){p.done|=1<<m.i;changed();if(!town)onErrand(p.name,m.i,m.s)}}
   else if(m.t==='l'||m.t==='lenak')onNear(m);
   else if(m.t==='b')seat(m);
+  else if(m.t==='bp'){const now=performance.now();for(const [n,...p] of m.p){const f=fellows.get(n);if(f&&offset!==null){f.trail.add([m.n-m.a,...p],now-offset);f.seen=now}}}
   else if(/^b[a-z]$/.test(m.t))onRide(m);
   else if(/^r[a-z]$/.test(m.t)){
    if(m.t==='rb'&&m.p){const now=performance.now();for(const [id,...p] of m.p){const b=bots.get(id);if(b&&offset!==null){b.trail.add([m.n,...p.slice(0,7)],now-offset);b.seen=now}}}
@@ -237,9 +239,9 @@ export function network({badge,state,onNear=()=>{},onRide=()=>{},onPlayers,onSea
  /** Sends where the car is, or was at `at` in the time of performance.now(). On a jammed connection the next pose is worth more than this one. */
  function tell(at){
   if(!me||socket.bufferedAmount>600||players.get(me)?.ride)return; // a passenger is where his driver is, the server knows
-  const p=state().map(v=>Math.round(v*1000)/1000),text=p.join();
-  if(text===told&&at-toldAt<1000)return;
-  told=text;toldAt=at;sent.push([at,p[0],p[1]]);if(sent.length>30)sent.shift();send({t:'p',p,at:Math.round(at)});
+  const p=state().map(v=>Math.round(v*1000)/1000),text=p.join(),o=crew();
+  if(text===told&&!o&&at-toldAt<1000)return;
+  told=text;toldAt=at;sent.push([at,p[0],p[1]]);if(sent.length>30)sent.shift();send({t:'p',p,at:Math.round(at),...o&&{o}});
  }
  // While nothing is drawn, in a menu or at rest, nobody calls drawn().
  if(available)setInterval(()=>{const now=performance.now();if(now-marked>200)tell(now)},66);
@@ -262,6 +264,19 @@ export function network({badge,state,onNear=()=>{},onRide=()=>{},onPlayers,onSea
   player:id=>id===me?undefined:players.get(id),get mates(){return [...players.values()].filter(p=>p.id!==me)},
   /** The drivers of the computer that come over the network, [{id,name,kind,color}], and where they are from then on is in others(). */
   bots(list){bots.clear();listAt=-Infinity;for(const o of list)bots.set(o.id,{...seen(null),...o,doing:2,trail:trail(),seen:performance.now()})},
+  /** The cars that come from the page of his driver, [{id,no,name,kind,...look}]. A known one keeps its way. */
+  fellows(list){const old=new Map(fellows);fellows.clear();for(const o of list)fellows.set(o.no,{trail:trail(),seen:performance.now(),...old.get(o.no),...o})},
+  get round(){
+   const real=performance.now(),now=Math.abs(real-frame)<250?frame:real,out=[];if(offset===null)return out;
+   for(const f of fellows.values())if(real-f.seen<LOST){
+    const pose=now===f.at?f.pose:f.trail.at(now-offset);f.at=now;f.pose=pose;if(!pose)continue;
+    const {trail:_,seen:__,at:___,pose:____,...look}=f;
+    out.push({...look,x:pose[1],z:pose[2],dir:pose[3],speed:pose[4],steer:pose[5],slip:pose[6],braking:!!(pose[7]&1),hand:!!(pose[7]&2),...readWord(pose[7],f.kind)});
+   }
+   return out;
+  },
+  /** Whether this number is a driver of the computer. */
+  bot:id=>bots.has(id),
   /** A moment of the server's clock in that of this page, or null before the first word from there. */
   when:n=>offset===null?null:n+offset,get id(){return me},
   get badge(){return players.get(me)?.badge},

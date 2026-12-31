@@ -40,7 +40,16 @@ export const CHAT={length:160,near:50,keep:40,age:3600000,each:5,address:20};
  * `tour`: how long everybody in the game may come along to a race in another season, `travel`: how long those are waited for whose page is loading, `ready`: from the last one there to the start signal.
  * `silent`: how long nothing is heard of the drivers of the computer until another page drives them. */
 /** Riding along with another player, see src/passenger.js: metres and m/s at which somebody can get in, how many, and how long a question and a no last. */
-export const RIDE={near:14,slow:1.5,seats:3,ask:20000,again:15000};
+export const RIDE={near:14,slow:1.5,seats:3,ask:20000,again:15000,cars:12};
+/** What the page of a driver shows to his passengers, see src/ride-show.js: only short lines, numbers and lists of them, at most four deep. */
+const VIEW=new Set(['b','c','n','l','t','d','q','g','r','e']),short=(s,n)=>s.replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu,' ').slice(0,n);
+const shown=(v,deep=0)=>v===null||Number.isFinite(v)?v:typeof v==='string'?short(v,80):Array.isArray(v)&&v.length<=16&&deep<3?v.map(o=>shown(o,deep+1)??null):null;
+export const cleanView=v=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).filter(([k])=>VIEW.has(k)).map(([k,o])=>[k,shown(o)])):null;
+/** The cars that only the driver's page knows: [number, name, kind, colour, plate, drawing, kit, police]. */
+export const cleanCrew=list=>Array.isArray(list)&&list.length<=RIDE.cars&&list.every(o=>Array.isArray(o)&&Number.isInteger(o[0])&&o[0]>0&&o[0]<1000&&typeof o[2]==='string'&&/^[a-z0-9]{1,12}$/.test(o[2]))
+  ?list.map(([n,name,kind,color,plate,livery,kit,police])=>{const id=s=>typeof s==='string'&&/^[a-z0-9-]{1,20}$/i.test(s)?s:null;
+    return [n,cleanName(name),kind,typeof color==='string'&&/^#[0-9a-f]{6}$/i.test(color)?color:null,plain(plate,12)||null,id(livery),id(kit),police===1||police===2?police:0]}):null;
+const crewPoses=list=>{if(!Array.isArray(list)||list.length>RIDE.cars)return null;const out=[];for(const o of list){const pose=Array.isArray(o)&&Number.isInteger(o[0])&&o[0]>0&&o[0]<1000&&cleanPose(o.slice(1));if(!pose)return null;out.push([o[0],...pose])}return out.length?out:null};
 export const MEET={gather:20000,tour:30000,travel:90000,ready:4000,pick:15000,ask:30000,again:30000,close:600,count:5000,late:60000,most:900000,silent:3000};
 /** The races for which people come from another season, by the id of the course, and the name of their room. */
 const TOURS={gramzda:'Gramzdas ledus aplis'};
@@ -994,7 +1003,11 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,f
   function unhail(c){const to=c.hail?.to;c.hail=null;if(to?.room===c.room)send(to,{t:'bq',id:c.id})}
   function boarding(c,m){
     const room=c.room,now=performance.now(),other=room.players.get(m.id);
-    if(m.t==='br'){
+    if(m.t==='bk'||m.t==='bv'){
+      const to=c.ride?[]:aboard(c);if(!to.length)return;
+      const say=m.t==='bk'?{t:'bk',new:m.new===1?1:0,c:cleanCrew(m.c)}:{t:'bv',v:cleanView(m.v)};if(m.t==='bk'&&!say.c)return;
+      const data=frame(JSON.stringify(say));for(const p of to)if(p.socket.writableLength<LIMIT.late)write(p,data);
+    }else if(m.t==='br'){
       const to=room.players.get(m.to),why=c.hail?.at>now?'aiznemts':noSeat(c,to)||(c.unwanted?.get(to.id)>now?'velak':'');
       if(why)return send(c,{t:'bn',why});
       c.hail={to,at:now+RIDE.ask};send(to,{t:'br',id:c.id,left:RIDE.ask});
@@ -1082,7 +1095,7 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,f
       if(Number.isFinite(m.at)){
         c.when=m.at+(c.clock??=quickest())(now-m.at,now);
       }
-      c.pose=pose;c.fresh=true;
+      c.pose=pose;c.fresh=true;c.crew=m.o&&aboard(c).length?crewPoses(m.o):null;
     }
     else if(m.t==='join'&&!c.room){
       const town=m.town===true?townOf(m.snow===true):null,code=town?town.code:cleanRoom(m.room);
@@ -1118,8 +1131,8 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,f
     // What the player is busy with, a number from DOING in src/net.js. The others see it over the car.
     else if(m.t==='d'&&c.room&&Number.isInteger(m.d)&&m.d>=0&&m.d<=9&&m.d!==c.doing){
       c.doing=m.d;all(c.room,{t:'d',id:c.id,d:m.d},c);
-      // A race, a scene or the try-out of a car is for the driver alone. An errand and the police are more fun together.
-      if(m.d!==1&&m.d!==3&&m.d)for(const p of aboard(c))unseat(p);
+      // The try-out of a car is for the driver alone. Errands, races, scenes and the police they go through together.
+      if(m.d>4)for(const p of aboard(c))unseat(p);
     }
     else if(m.t==='m'&&c.room&&Number.isInteger(m.i)&&m.i>=0&&m.i<=2&&Number.isFinite(m.s)&&m.s>=1&&m.s<=36000){
       const now=performance.now();if(now-c.mission<LIMIT.mission)return;
@@ -1227,6 +1240,11 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,f
       for(const g of room.runs||[])if(performance.now()>=g.end){for(const p of g.in.values())if(p.time===undefined){p.time=null;if(p.c.meet===g)p.c.meet=null}retire(g);standings(g)}
       for(const g of room.runs||[])if(g.bots&&performance.now()-g.fed>(meet.silent??MEET.silent)){g.fed=performance.now();hand(g)}
       if(room.players.size<2)continue;
+      // The cars round a driver go to his passengers in the same beat as his own place, so that both are seen at the same moment.
+      for(const c of room.players.values())if(c.crew){
+        const data=frame(JSON.stringify({t:'bp',n,a:Math.max(0,Math.round(n-c.when)),p:c.crew}));c.crew=null;
+        for(const p of aboard(c))if(p.socket.writableLength<LIMIT.late)write(p,data);
+      }
       const p=[];
       for(const c of room.players.values())if(c.fresh&&c.pose){p.push([c.id,...c.pose,Math.max(0,Math.round(n-c.when))]);c.fresh=false}
       if(!p.length)continue;

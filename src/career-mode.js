@@ -180,7 +180,11 @@ export function careerMode(host){
   busted=true;
  }
  let busted=false;
+ /** The end of the last race in words, for a passenger: [number, text]. */
+ let ended=null,lately=null,flashes=0;
+ const ending=(place,won,time)=>{ended=[(ended?.[0]||0)+1,(won?'uzvara!':time===null?'nefinišēja':place+'. vieta')+(time?' · '+clock(time):'')]};
  function paintPolice(){
+  if(host.guest())return; // there it is the driver's, see ride-show.js
   const message=patrol.chasing?scanner.text:'';
   hide($('dispatch'),!message);
   if(message)write('transmission',message);
@@ -314,7 +318,7 @@ export function careerMode(host){
   if(!own().radzes){if(life.buyTyres(car.kind,'radzes')!=='ok')return;sound.cash();fit()}
   answer('on');
  };
- function showBoard(stake=0){views=follow(race,{metres:host.metres,stake});board.clear();board.draw(views.view());$('race').hidden=false}
+ function showBoard(stake=0){views=follow(race,{metres:host.metres,stake});board.clear();board.draw(lately=views.view());$('race').hidden=false}
  let against; // the difficulty the race that is on began with
  /** Clearly beaten in a race on time: weaker opponents from the next one on. Points, duels and knock-outs have no seconds to compare. */
  function offerEasier(run,e){
@@ -349,7 +353,7 @@ export function careerMode(host){
   event=o.route;race=o.race;group=o;asked=meetOf(o.route);finished=0;dropped=null;passes=null;phone.begin('');
   patrol.end();fallen=damageCount();grid(o.route);
   showBoard(o.stake);panel('');
-  return ()=>{if(group===o){group=null;stop()}};
+  return ()=>{if(group===o){if(race.state!=='done')ending(race.place,false,null);else ending(race.place,race.place===1&&race.result.time!==null,race.result.time);group=null;stop()}};
  }
  // --- the radars: nothing stands by the road, only the screen flashes and shows the speed for a while
  const TRAP=5;let caughtBy=null,shownFor=0,beepIn=0,heard=0; // seconds, and the radar the detector has begun for
@@ -357,7 +361,7 @@ export function careerMode(host){
  function paintTraps(dt){
   const f=race.flash,box=$('trap');
   if(f&&f!==caughtBy){
-   caughtBy=f;shownFor=TRAP;sound.shutter();$('trapSpeed').textContent=f.speed;$('trapPoints').textContent='+'+points(f.points);
+   caughtBy=f;flashes++;shownFor=TRAP;sound.shutter();$('trapSpeed').textContent=f.speed;$('trapPoints').textContent='+'+points(f.points);
    $('trapMore').textContent=(f.worth>1?' · pēc līkuma ×'+String(f.worth).replace('.',','):'')+f.others.map(o=>' · '+o.name.split(' ')[0]+' '+o.speed).join('');
    box.hidden=true;void box.offsetWidth; // starts the flash again
    box.hidden=false;
@@ -412,9 +416,9 @@ export function careerMode(host){
  /** What the other one got wrong in a drag, in words. */
  const slips=({start,late,soon})=>[{red:'sarkans starts',early:'vājš starts'}[start],late&&(late>1?late+' pārslēgšanas sarkanajā':'pārslēdza sarkanajā'),soon&&(soon>1?soon+' pārslēgšanas par agru':'pārslēdza par agru')].filter(Boolean).join(', ')||'nevienas';
  function over(){
-  if(group){const g=group,won=race.place===1&&race.result.time!==null;group=null;asked=meetOf(g.route);stop();if(won&&!g.quiet)sound.win();return g.over()}
+  if(group){const g=group,won=race.place===1&&race.result.time!==null;ending(race.place,won,race.result.time);group=null;asked=meetOf(g.route);stop();if(won&&!g.quiet)sound.win();return g.over()}
   if(event.story)return start(event); // the ditch was missed: once more
-  const e=event,run=race,drift=e.type==='drifts',traps=!!race.table,result=race.result,pay=life.finish(e.id,result.won,traps?result.points:result.time||(result.laps?run.time:0)),lines=bosses[e.talk],left=pay.left,foe=life.fight;
+  const e=event,run=race,drift=e.type==='drifts',traps=!!race.table,result=(ending(race.place,race.result.won,drift||traps||race.duel?undefined:race.result.time),race.result),pay=life.finish(e.id,result.won,traps?result.points:result.time||(result.laps?run.time:0)),lines=bosses[e.talk],left=pay.left,foe=life.fight;
   ghost.finish(result.won,result.time,traps?pay.record:null);
   stop();
   // The last one ends in a scene, and nothing comes between it and the finish.
@@ -1336,6 +1340,20 @@ export function careerMode(host){
   /** The race did not come about: whoever drives in the winter anyway has his studs back. */
   unasked(){if(!host.homeward())shoe(null)},
   restartRace(){if(race&&!group&&!event.story)launch(event)},
+  /** What a passenger sees of all this, see packBoard and guestShow in ride-show.js, or null when there is nothing. */
+  showing(pack){
+   const text=id=>$(id).textContent,on=id=>!$(id).hidden,q=on('police')?[$('police').dataset.state||'',text('policeLevel'),text('policeText'),text('policeMore'),Math.round(100*(Number(/[\d.]+/.exec($('policeBar').style.transform)?.[0])||0))/100,patrol.siren.on?Math.round(Math.min(9999,patrol.siren.distance)):-1]:null;
+   const e=ended&&{e:ended};if(!race)return q||ended?{...q&&{q},...e}:null;
+   return {b:pack(lately),r:event.id,...race.group&&{g:[...race.group]},...on('count')&&{c:text('count')},
+    n:race.lights&&race.state==='countdown'?{red:2,amber:1}[race.lights.light]??null:race.state==='countdown'?Math.ceil(race.count):race.state==='run'?0:null,
+    ...on('lights')&&{l:[$('lights').dataset.on||'',$('lights').dataset.start||'',race.lights?.launched?text('lightsText'):'']},...on('trap')&&{t:[text('trapSpeed'),text('trapPoints'),text('trapMore'),flashes]},
+    ...on('drift')&&{d:[text('driftPoints'),text('driftInfo')]},...q&&{q},...e};
+  },
+  /** What of a race stands beside the road, for whoever only rides along: {walls,track,p}, or null. */
+  stage(id){
+   const e=events.concat(ladder.flatMap(rounds)).find(e=>e.id===id),r=e?route(e):[vecpilsRoute,...Object.values(routes),...Object.values(masterRoutes),...Object.values(arenas)].find(r=>r.id===id);
+   return r?{walls:e?.type==='drifts'?null:r.walls||null,track:e?.type==='drifts'?r:null,p:r.free?null:r.p||null}:null;
+  },
   /** The numbers of those he races against together, or null. */
   get group(){return group?.race.group||null},quit:stop,garages:boxes.open,
   /** He looks round in his garages, see garage-mode.js: every key and button goes there. */
@@ -1428,8 +1446,8 @@ export function careerMode(host){
   },
   /** Everything on the screen that changes while driving. */
   paint(dt){
-   sound.countdown(race?.lights&&race.state==='countdown'?{wait:null,red:2,amber:1}[race.lights.light]:race?.state==='countdown'?Math.ceil(race.count):race?.state==='run'?0:null);if(test){sound.rollers(car.spin);world.services.setDyno(true,car.spin)}
-   sound.siren(patrol.siren);
+   if(!host.guest())sound.countdown(race?.lights&&race.state==='countdown'?{wait:null,red:2,amber:1}[race.lights.light]:race?.state==='countdown'?Math.ceil(race.count):race?.state==='run'?0:null);if(test){sound.rollers(car.spin);world.services.setDyno(true,car.spin)}
+   if(!host.guest())sound.siren(patrol.siren);
    paintPolice();
    if(busted){busted=false;stop();return panel('results')}
    if(race?.state==='done'&&finished>1.1)return over();
@@ -1438,7 +1456,7 @@ export function careerMode(host){
     const {state,time,count,table,knock,duel,field}=race,n=Math.ceil(count); // each of them is put together anew when it is asked for
     hide($('count'),race.lights||state!=='countdown'&&time>1);paintDrag(dt);write('count',state==='countdown'?String(n):'Aiziet!');$('count').classList.toggle('go',state!=='countdown');
     if(table)paintTraps(dt);else if(knock)paintKnock(knock);else if(duel)paintDuel(duel);
-    board.draw(views.view(dt,state==='run'&&!race.drift?ghost.gap(time,race.left):null));
+    board.draw(lately=views.view(dt,state==='run'&&!race.drift?ghost.gap(time,race.left):null));
     const pass=state==='run'&&passes?passes.step(dt,field):null;
     if(!host.paused())phone.step(dt);
     if(pass)phone.moment(pass.name,pass.moment);

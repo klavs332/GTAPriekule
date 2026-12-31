@@ -34,7 +34,11 @@ Stāvot līdz 9 m no cita stāvoša spēlētāja, draga kastē blakus “Izaicin
 
 Kurš pie kā sēž, zina tikai serveris (`c.ride`). Pasažieris savu vietu nesūta, viņa vieta ir šofera vieta, arī čatam “Tuvumā”. Pārējiem viņa auto nav redzams, un pie šofera vārda ir “+1”. Pasažiera lapa šofera auto rāda kā savējo (`borrowed` failā `src/game.js`), tāpēc der visas kameras, un salonā viņš sēž blakus šoferim. Fizika, karjera, degviela un nobraukums viņam tikmēr stāv, un karjeras izvēlnes ir slēgtas.
 
-Izkāpt var jebkurā brīdī: savs auto parādās uz tuvākā ceļa. Pasažieris izkāpj arī tad, ja šoferis viņu izlaiž, sāk sacīkstes, ainu vai izmēģina auto, pārsēžas motorollerī vai pazūd. Misijās un policijas pakaļdzīšanās laikā viņš paliek. Pārbaude: `node tools/server_test.mjs`.
+Izkāpt var jebkurā brīdī, arī sacīkstēs: savs auto parādās uz tuvākā ceļa, un šoferis brauc tālāk. Pasažieris izkāpj arī tad, ja šoferis viņu izlaiž, izmēģina auto, pārsēžas motorollerī, dodas uz citu istabu (Gramzdas ledus) vai pazūd. Iekāpt sacīkšu laikā nevar.
+
+Sacīkstēs, misijās, ainās un policijas pakaļdzīšanās laikā pasažieris paliek auto. Visiem sacīkšu veidiem ir viens ceļš, `src/ride-show.js`: šofera lapa pasažieriem sūta savu ekrānu (`bv`: tabula, atskaite, luksofors, radars, drifts, policija, rezultāts), to auto sarakstu, kurus zina tikai tā (`bk`: pretinieki, datora braucēji, patruļas), un to vietas kopā ar savējo (`o` ziņā `p`, pasažierim `bp`). Serveris to pārbauda un nodod tikai šī auto pasažieriem. Jaunam sacīkšu veidam nekas nav jāpieliek, ja tas lieto `mode.others()` un parasto tabulu. Viena ziņa nedrīkst pārsniegt 1024 baitus.
+
+Pasažieris neko nemaina: ne svaru, ne ātrumu, ne dalībnieku skaitu. Naudu, likmi un rekordus saņem tikai šoferis. Pārbaude: `node tools/server_test.mjs` un `node tools/testi.mjs ride_show_test`.
 
 ## Čats un lomas
 

@@ -55,6 +55,7 @@ import {typed} from './cheat.js';
 import {keySetup} from './key-setup.js';
 import {inMenus,padActions,padFree,padShare} from './pad-binds.js';
 import {passengers} from './passenger.js';
+import {packBoard} from './ride-show.js';
 import {DOING,driven,nearby,network,newRoom,roomCode} from './net.js';
 import {roomList} from './room-list.js';
 import {meeting} from './together.js';
@@ -427,7 +428,7 @@ async function run(){
  const simulation=simulationClock(),smooth=betweenSteps(),freshHits=onlyFresh();
  let newsPending=false;
  let paused='',race=false,next=0,lap=0,running=false;
- let trial=trials[0],passed=[];const solo=raceBoard($);
+ let trial=trials[0],passed=[];const solo=raceBoard($);let soloShown=null;
  const bestKey=t=>'ligo.'+t.key+(winter?'.ziema':'');
  const personal=t=>Number(read(bestKey(t)))||0;
  // The shared leaderboard. Nobody plays from the server before he has said what he is called, also when the leaderboard does not answer.
@@ -1013,6 +1014,7 @@ async function run(){
  }
  function driftMeter(){
    // In a contest the same panel shows what is not yet banked, the same figure as on the board. The record is of free driving only.
+   if(ride.on)return; // that of the driver, see ride-show.js
    const s=mode.contest||slideRun,off=s.points<25;hide($('drift'),off);if(off)return;
    setText('driftPoints',Math.round(s.points));
    setText('driftInfo',Math.round(Math.abs(car.slip)*180/Math.PI)+'° · ×'+s.factor+(s.best?' · rekords '+s.best:''));
@@ -1168,7 +1170,7 @@ async function run(){
  $('goSaves').onclick=()=>{showSaves();panel('saves')};
  // Playing together. The address of the page doubles as the invitation.
  let invited=roomCode(new URLSearchParams(location.search).get('istaba'));
- const net=network({badge:konts.badge,
+ const net=network({badge:konts.badge,crew:()=>ride.host.poses(),
    state:()=>[car.x,car.z,wrap(car.dir),paused?0:car.speed,car.steer,car.slip,(car.braking?1:0)|(car.locked?2:0)|(mode.popping?4:0)|(car.spared?SPARED:0)|(car.burns&&!paused?BURNS:0)|(car.kind==='vespa70'&&car.body?.nose>.1?64:0)|mode.engineWord(paused)],
    onNotice:s=>tell(s),
    onSeason:(snow,room)=>reload(snow,room),onAlone:()=>wander(),onNear:m=>cats.hear(m),onRace:m=>meets.hear(m),onRide:m=>ride.hear(m),onLost:own=>{ride.end();meets.lost(own)},
@@ -1200,10 +1202,10 @@ async function run(){
  // In the common town strangers are not in the way of a race, a scene or the garages. A weak phone draws only the nearest.
  const inSight=new Set(),MOST=poor?3:touch?6:15;
  function company(){
-   const all=ride.on?around().filter(o=>o.id!==ride.driver):around();if(mode.group)return all;return net.town?nearby(all,car.x,car.z,MOST,inSight):all;
+   const all=ride.on?around().filter(o=>o.id!==ride.driver):around();if(mode.group||ride.race)return all;return net.town?nearby(all,car.x,car.z,MOST,inSight):all;
  }
  /** All of them, for the small map. */
- const around=()=>mode.group?net.others().filter(o=>mode.group.has(o.id)):net.town&&(film.active||!roaming()&&errand.i<0&&!ride.on)?[]:net.others();
+ const around=()=>ride.race?net.others().filter(o=>o.id===ride.driver||(ride.race.ids?ride.race.ids.includes(o.id):!net.town)):mode.group?net.others().filter(o=>mode.group.has(o.id)):net.town&&(film.active||!roaming()&&errand.i<0&&!ride.on)?[]:net.others();
  const singleState=()=>{$('singleState').textContent=single()?'Ieslēgts':'Izslēgts';$('single').setAttribute('aria-pressed',String(single()))};
  singleState();$('single').hidden=!net.available;
  $('single').onclick=()=>{save('viens',single()?'ne':'ja');singleState();if(single()){if(!net.room){net.leave();$('townSay').hidden=true}}else wander()};
@@ -1227,13 +1229,18 @@ async function run(){
    finished:(route,time)=>{if(route.id==='ligo5'&&ligoRecord(gonka,time))notify('Jauns gonkas rekords! '+clock(time),6000)}});
  // In the car of another player: the page shows that car as if it were the own one, see passenger.js.
  /** The other car comes all at once, behind the loading screen: till then the picture would still show the last one. */
+ let stage=null; // what stands beside the road in the race of the driver with whom he rides along
  const swapped=title=>{if(!world.changing)return;world.hasten(()=>cover.still);cover.jump(title,'',8000,'auto maiņa')};
  const ride=passengers({shared:()=>meets.beside,$,net,notify,car,carName:kind=>loanVehicles[kind]||garage.find(g=>g.id===kind)?.name||'',paused:()=>paused,
    free:()=>roaming()&&!occupied()&&!film.active&&!sinking(car)&&!falling()&&!mode.shop,
+   // For whoever sits in this car: the cars that the others do not hear of, and what is on the screen.
+   sound,racing:()=>!!race||mode.racing,cars:()=>mode.others().concat(mode.group?net.others().filter(o=>net.bot(o.id)):[]),
+   showing:()=>race?{b:packBoard(soloShown),r:'laiks'}:mode.showing(packBoard),
+   course(id){stage=id?mode.stage(id):null;map.course(stage?.p||null)},leapt:from=>jumped(from,'Dodamies uz startu…'),
    async take(who){
      const {kind}=who;await loadCar(kind);if(!ride.busy)return false;
-     ownKind=car.kind;borrowed={kind,look:who};endSlide(false);tour(false);
-     world.setCar(kind);world.rust(who.rust||0);car.spec=specs[kind];world.passenger(true);world.reset(false);swapped('Kāp iekšā…');
+     const again=!!borrowed;if(!again)ownKind=car.kind;borrowed={kind,look:who};endSlide(false);tour(false);
+     world.setCar(kind);world.rust(who.rust||0);car.spec=specs[kind];world.passenger(true);world.reset(false);swapped(again?'Šoferis maina auto…':'Kāp iekšā…');
    },
    async back(at){
      const kind=ownKind;borrowed=null;world.passenger(false);await loadCar(kind);if(ride.busy)return;
@@ -1354,7 +1361,7 @@ async function run(){
      }else{next++;passed.push(lap)}
    }
  }
- function timed(){if(race){const best=personal(trial);solo.draw(soloView({time:lap,gates:passed,splits:best?splits()?.concat(best)??null:null,best,of:trial.gates.length-1}))}}
+ function timed(){if(race){const best=personal(trial);solo.draw(soloShown=soloView({time:lap,gates:passed,splits:best?splits()?.concat(best)??null:null,best,of:trial.gates.length-1}));}}
  // The times of the record at the checkpoints, for how far ahead of it he is. A record from before they were kept gets those of the next run, brought to its time.
  function splits(){try{const a=JSON.parse(read(bestKey(trial)+'.posmi'));return Array.isArray(a)&&a.length===trial.gates.length-2&&a.every(Number.isFinite)?a:null}catch{return null}}
  function keepSplits(old,record){if(record||!splits())save(bestKey(trial)+'.posmi',JSON.stringify(passed.map(t=>Math.round(t*(record?1:old/lap)*100)/100)))}
@@ -1624,12 +1631,12 @@ async function run(){
    if(!keys.size&&!pad.busy&&!input.forward&&Math.abs(car.speed)<.001&&!inMotion())idleSince ||= now;else idleSince=0;
    tourStep(now,input);
    begun??=car.km;if(hints&&Math.abs(car.km-begun)>.007){hints=false;$('controls').style.opacity=0}
-   const rivals=mode.others(),others=company().concat(rivals);
+   const rivals=ride.on?net.round:mode.others(),others=company().concat(rivals);
    world.caps.show(roaming()?mode.life.state.korki:null);
    world.services.can.visible=!mode.life.canTaken;
    if(world.caps.near(car.x,car.z)||others.length||ride.on||passing.driving(car)||mood||errand.hold||puffing>=0||mode.parked||mode.scene||story.held||film.active||sinking(car)||falling())idleSince=0;
    if(film.active)film.step(dt);else{filmed.end();film.tidy(car.x,car.z)}
-   music.setActed(film.active);if(!paused&&!film.active){showers(dt,mode.life.state.hour,{racing:!!(mode.course||race)});sound.falling=falling();sound.wet=sky.wet;}setHour(film.hour??mode.life.state.hour);errandPaint(dt);puffPaint(dt);perf.to('karjeras ekrāns');mode.paint(dt);perf.to('stāsts');if(!film.active)story.step(dt);story.paint(calm?0:dt);perf.to('spēles gaita');
+   music.setActed(film.active);if(!paused&&!film.active){showers(dt,mode.life.state.hour,{racing:!!(mode.course||race)});sound.falling=falling();sound.wet=sky.wet;}setHour(film.hour??mode.life.state.hour);errandPaint(dt);puffPaint(dt);perf.to('karjeras ekrāns');mode.paint(dt);ride.show(dt);ride.host.step(dt);perf.to('stāsts');if(!film.active)story.step(dt);story.paint(calm?0:dt);perf.to('spēles gaita');
    if(tin>=0&&!paused&&roaming())capTaken(tin);
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
    // The full driving model knows how hard the tyres slide.
@@ -1640,13 +1647,13 @@ async function run(){
    const target=mode.gate||(next&&trial.gates[next]),course=mode.course||(race?trialCourse(trial.path,trial.marks,next):null);
    bend.paint(film.active||mode.scene?null:course,car);
    // The accident moves the car while it is drawn, so there the car must not be put back.
-   const putBack=smooth.show(simulation.share,story.rolling||ride.on?[]:[car],passing.cars,rivals);
+   const putBack=smooth.show(simulation.share,story.rolling||ride.on?[]:[car],passing.cars,ride.on?[]:rivals);
    try{
   task=film.active?'aina':mode.choosing?'garāža':world.looking?'apskate':race||mode.racing?'sacīkste':'brauc';
   perf.where(car.x,car.z,car.speed,passing.cars.length,others.length,task,world.early);
    perf.to('mazā karte');map.radar(target,net.town?around().concat(rivals):others);
    if(!cover.first())world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
-     {look:pad.active&&!story.held&&!film.active?pad:null,i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:puffing>=0?BREAK.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,alone:mode.testing,races:mode.races},mode.smoke(driver?others.concat({...driver,id:'me'}):others,film.active),course,mode.driftTrack,calmTown()?passing:null,mode.walls);
+     {look:pad.active&&!story.held&&!film.active?pad:null,i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:puffing>=0?BREAK.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,alone:mode.testing,races:mode.races},mode.smoke(driver?others.concat({...driver,id:'me'}):others,film.active),course,ride.on?stage?.track||null:mode.driftTrack,calmTown()?passing:null,ride.on?stage?.walls||null:mode.walls);
    }finally{putBack();car.thud=0}
    if(story.rolling)for(const blow of world.crashHits()){
      sound.rollover(blow);
@@ -1733,7 +1740,7 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
    if(!$('who').hidden)askOften?.(true);
  }
  // Whoever is still at the question does not play yet, so the list of players waits as well.
- const begin=()=>{opening();if(!invited)wander();setInterval(()=>{net.doing(doing());meets.paint();ride.paint()},400);setInterval(tellLook,2000);watchWho()},meet=()=>{if(nameless)askName(begin);else begin()};
+ const begin=()=>{opening();if(!invited)wander();setInterval(()=>{net.doing(doing());meets.paint();ride.paint();if(paused)ride.host.step(.4)},400);setInterval(tellLook,2000);watchWho()},meet=()=>{if(nameless)askName(begin);else begin()};
  if(!unsteered)meet();else if(steer.way)holdSteer(meet);else askSteer(meet);
  watchRelease(()=>{
    $('pause').classList.add('news');
