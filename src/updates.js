@@ -5,6 +5,16 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.683',date:'31.12.2026.',title:'Krāsotavā var saglabāt savas krāsas auto un uzlīmēm un vēl 1 jaunums',changes:[
+  ['Darbnīcas un krāsotava',
+   'Kamēr esi darbnīcā, citas mašīnas pazūd, un redzi tikai savu auto. Izbraucot tās ir atpakaļ',
+   'Ja no krāsotavas ej prom ar nesamaksātu izvēli, tā pajautā, vai saglabāt izmaiņas',
+   'Uzlīmēm var mainīt secību: pogas “Virs citas” un “Zem citas”, bez maksas'],
+  ['Savas krāsas krāsotavā',
+   'Sajauktu krāsu var saglabāt ar vienu pogu, līdz 12 krāsām',
+   'Tavas krāsas stāv rindas sākumā gatavo krāsu vietā',
+   'Tās pašas krāsas der gan visiem taviem auto, gan uzlīmēm']
+ ]},
  {version:'0.682',date:'31.12.2026.',title:'Brīvajā braukšanā bez sadursmēm ar citiem spēlētājiem',changes:[
   ['Brīvajā braukšanā bez sadursmēm ar citiem spēlētājiem',
    'Brīvajā braukšanā pilsētā un istabās citu spēlētāju auto vairs nevar tevi pagrūst, un tu vari izbraukt tiem cauri',
