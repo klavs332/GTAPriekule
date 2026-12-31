@@ -135,7 +135,7 @@ const DIG={from:.3,over:.15,front:.46,rear:.305,push:.29};
 // `slack` of it less sideways: the slide stays as wide as without it and is only faster. `ease` seconds from one to the other. Only for the player and the bosses with driven rear wheels. Asphalt is left alone.
 // `nose`: how much more driven front tyres push on gravel and packed clay, for the player alone. More than `push`, because the weight leaves them as the car pulls away:
 // with it the same car is hardly slower with driven front wheels than with driven rear ones.
-const PULL={push:.35,grass:.2,snow:.15,ice:.12,held:.4,slack:.28,ease:.2,nose:.6};
+const PULL={push:.35,grass:.2,snow:.15,ice:.12,held:.4,slack:.28,ease:.2,nose:.55};
 // The player sideways with the wheel turned from `turn[0]`, fully from `turn[1]`, and the pedal down from `gas[0]`, fully from `gas[1]`, wants all the
 // revs there are: nobody eases off the throttle for him. It comes and goes within `rise` seconds. Every way of steering and every ground.
 // Wheels that spin that fast would no longer hold the tail and turn the car round. So above the wheelspin that his foot would have allowed,
