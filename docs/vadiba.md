@@ -47,7 +47,7 @@ Taustiņus var mainīt: **Opcijas** → **Vadība** → **Tastatūra un pele**, 
 | G | Ieslēgt vai izslēgt ABS |
 | V | Skats atpakaļ, kamēr tur: auto no priekšas un ceļš aiz tā. Strādā no jebkuras kameras, arī salona. Atlaižot uzreiz ir iepriekšējais skats (`behind` failā `src/world.js`). Telefonā tā nav |
 | X | Apskatīt stāvošu auto. Velc, lai pagrieztu kameru, un tuvini ar peles ritenīti. Sākot braukt, apskate aizveras |
-| T | Ainaviskā kamera stāvošam auto: ik pēc 9 s cits leņķis (no priekšas, zemu, no drona, tālumā…), rādītāji paslēpti. Pati ieslēdzas brīvajā braukšanā pēc 2 minūtēm bez neviena taustiņa. Jebkurš taustiņš, poga vai pieskāriens to izslēdz. Telefonā un ar pulti: pauze → **Vēl** → **Ainava**. Skatus nosaka `shots` failā `src/scenic.js` |
+| T | Ainaviskā kamera stāvošam auto: ik pēc 9 s cits leņķis (no priekšas, zemu, no drona sānis, tālumā…, taisni no augšas nav), rādītāji paslēpti. Pati ieslēdzas brīvajā braukšanā pēc 2 minūtēm bez neviena taustiņa. Jebkurš taustiņš, poga vai pieskāriens to izslēdz. Telefonā un ar pulti: pauze → **Vēl** → **Ainava**. Skatus nosaka `shots` failā `src/scenic.js` |
 | K | Auto (atslēgtie karjeras auto) un gadalaiks (vasara, ziema vai decembra rīts) |
 | O | Atvērt melno sarakstu |
 | U | Stāsts, redzēto ainu atkārtojumi un «Mūsu komanda». Tēlu pagriež velkot. Ar pogu «Tuvplāns» var apskatīt seju, ar + un − vai peles ritenīti maina attālumu. Dubultklikšķis atjauno sākuma skatu. Ar «Smaids» maina sejas izteiksmi. Tērpu un seju izmēģināšanai ir atsevišķa saite `#komanda&pielagot` |
