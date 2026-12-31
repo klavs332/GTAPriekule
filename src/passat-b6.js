@@ -126,7 +126,7 @@ export function*buildB6({remote,phone,low,color,number,tucked,emblem,medal}){
  for(const [r,at,tilt] of BADGES)parts.add(medal(r,low?16:36),emblem,at,at[2]<0?[tilt,pi,0,'YXZ']:[tilt,0,0]);
  // TDI on the right of the tailgate, from the right half of the emblem's picture.
  const label=new T.PlaneGeometry(.105,.040),uv=label.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,.52+.46*uv.getX(i),.52+.46*uv.getY(i));
- parts.add(label,emblem,[.47,.782,2.338],[-.13,.21,0,'YXZ']);
+ parts.add(label,emblem,[.47,.782,2.3215],[0,.17,0,'YXZ']);
  // Twin pipes turned down behind the bumper on the left.
  for(const x of [-.53,-.46]){
   parts.add(new T.CylinderGeometry(.026,.026,.20,low?10:22,1,true),mats.steel,[x,.232,2.26],[pi/2+.30,0,0]);
@@ -146,8 +146,8 @@ export function*buildB6({remote,phone,low,color,number,tucked,emblem,medal}){
  yield*contactShadow(group,[-2.25,2.41],.90,model);
  yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.55,paint:mats.paint.color,street};
 }
-const PLATES=[[.455,-2.33,pi,-.05],[.672,2.342,0,-.21]];
-const BADGES=[[.062,[0,.660,-2.283],-.35],[.052,[0,.897,2.366],-.20]];
+const PLATES=[[.455,-2.304,pi,-.11],[.672,2.342,0,-.21]];
+const BADGES=[[.062,[0,.656,-2.250],-.34],[.052,[0,.897,2.366],-.20]];
 /** The shared tyre is an 18 inch one: its bead moves in to the 16 inch rim, the tread comes down a little. */
 function smallTyre(lod){
  const {tyre,tread}=bmwTyres(false,lod),out={tyre:tyre.clone(),tread:tread.clone()};

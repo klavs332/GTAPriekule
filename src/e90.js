@@ -91,8 +91,8 @@ export function*buildE90({remote,phone,low,color,number,tucked,emblem,medal}){
   parts.box(mats.black,[0,y,z],[.536,.122,.014],.005,[tilt,turn,0,'YXZ']);
   parts.add(new T.PlaneGeometry(.52,.112),plates,[0,y,z+Math.sign(z)*.008],[tilt,turn,0,'YXZ']);
  }
- // The round badges and the lettering on the boot.
- parts.add(medal(.041,40),emblem,[0,.7575,-1.992],[-.56,pi,0,'YXZ']);parts.add(medal(.041,40),emblem,[0,.941,2.306],[-.18,0,0]);
+ // The round badges cover the wells of the model's own and lie along the panels. The lettering is on the boot.
+ parts.add(medal(.041,40),emblem,[0,.757,-1.991],[-1.10,pi,0,'YXZ']);parts.add(medal(.041,40),emblem,[0,.9385,2.302],[.04,0,0]);
  const word=new T.PlaneGeometry(.104,.04),uv=word.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,.52+.46*uv.getX(i),.52+.46*uv.getY(i));
  parts.add(word,emblem,[.31,.907,2.281],[-.06,.11,0]);
  for(const s of [-1,1])for(const [x,y,r,z] of RINGS)parts.add(new T.TorusGeometry(r,.0042,low?5:8,low?18:40),mats.ring,[s*x,y,z],[0,s*-.10,0]);

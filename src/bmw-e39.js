@@ -99,9 +99,9 @@ export function*buildE39({remote,phone,low,color,number,tucked,emblem,medal}){
   parts.add(new T.PlaneGeometry(.52,.112),plates,[0,y,z+Math.sign(z)*.008],[tilt,turn,0,'YXZ']);
  }
  // Badges on the bonnet and the boot lid, and the name of the model where the M5's was.
- parts.add(medal(.041,low?16:32),emblem,[0,.742,-2.178],[-.62,pi,0,'YXZ']);
- parts.add(medal(.041,low?16:32),emblem,[0,.899,2.436],[-.17,0,0]);
- parts.add(new T.PlaneGeometry(.145,.045),model(),[.385,.872,2.424],[-.17,.12,0,'YXZ']);
+ parts.add(medal(.041,low?16:32),emblem,[0,.729,-2.1405],[-1.06,pi,0,'YXZ']);
+ parts.add(medal(.041,low?16:32),emblem,[0,.9025,2.4285],[.12,0,0]);
+ parts.add(new T.PlaneGeometry(.145,.045),model(),[.385,.872,2.400],[.11,.113,0,'YXZ']);
  // Both tailpipes of the 540i come out on the left.
  for(const x of [-.505,-.425]){
   parts.add(new T.CylinderGeometry(.033,.033,.20,low?12:28,1,true),mats.chrome,[x,.262,2.315],[pi/2,0,0]);

@@ -126,7 +126,7 @@ function*details(chassis,cabin,m,number,medal,low,pfl){
   parts.box(m.black,[0,y,z],[.535,.125,.014],.004,[tilt,turn,0,'YXZ']);
   parts.add(new T.PlaneGeometry(.52,.112),plates,[0,y,z+Math.sign(z)*.008],[tilt,turn,0,'YXZ']);
  }
- parts.add(medal(.041,low?20:40),m.emblem,...(pfl?[[0,.7575,-1.992],[-.56,pi,0,'YXZ']]:[[0,.733,-2.025],[-1.135,pi,0,'YXZ']]));
+ parts.add(medal(.041,low?20:40),m.emblem,...(pfl?[[0,.757,-1.991],[-1.10,pi,0,'YXZ']]:[[0,.733,-2.025],[-1.135,pi,0,'YXZ']]));
  if(pfl){
   for(const s of [-1,1])for(const [x,y,r,z] of RINGS)parts.add(new T.TorusGeometry(r,.0042,low?5:8,low?18:40),m.ring,[s*x*1.025,y,z],[0,s*-.10,0]);
   // The intakes have a wall behind them that follows the bumper.

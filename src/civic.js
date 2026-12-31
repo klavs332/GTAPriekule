@@ -48,7 +48,7 @@ export function*buildCivic({kit,outside,cabin,spec,lod,mats}){
  }
  yield*a.steps();
  const label=plate(spec.plate);
- for(const [z,y,turn] of [[-2.084,.411,Math.PI],[1.902,.727,0]]){
+ for(const [z,y,turn] of [[-2.078,.463,Math.PI],[1.891,.735,0]]){
   const o=new T.Mesh(new T.PlaneGeometry(.48,.103),label);
   o.name='numurs';o.position.set(0,y,z);o.rotation.y=turn;outside.add(o);
  }

@@ -109,7 +109,7 @@ export function*buildM4({remote,phone,low,color,number,tucked,emblem,medal}){
   parts.add(new T.PlaneGeometry(.52,.112),plates,[0,y,z+Math.sign(z)*.008],[tilt,turn,0,'YXZ']);
  }
  // The round badges. The lettering on the boot belongs to the model.
- parts.add(medal(.041,40),emblem,[0,.728,-2.082],[-.62,pi,0,'YXZ']);parts.add(medal(.041,40),emblem,[0,.962,2.388],[-.10,0,0]);
+ parts.add(medal(.041,40),emblem,[0,.731,-2.0775],[-1.10,pi,0,'YXZ']);parts.add(medal(.041,40),emblem,[0,.957,2.378],[0,0,0]);
  // Dark liners over the wheels and a floor, so no daylight shows through the arches.
  for(const s of [-1,1])for(const z of AXLES){
   const arc=x=>Array.from({length:15},(_,i)=>{const a=-.15+(pi+.3)*i/14;return [s*x,RADIUS+.012+ARCH*Math.sin(a),z+ARCH*Math.cos(a)]});

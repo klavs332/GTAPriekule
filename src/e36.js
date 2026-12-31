@@ -128,7 +128,7 @@ export function*buildE36({remote,phone,low,color,number,tucked,emblem,medal}){
   parts.box(mats.black,[0,y,z],[.536,.122,.014],.005,[tilt,turn,0,'YXZ']);
   parts.add(new T.PlaneGeometry(.52,.112),plates,[0,y,z+Math.sign(z)*.008],[tilt,turn,0,'YXZ']);
  }
- parts.add(medal(.041,low?16:36),emblem,BADGES[0],[-.75,pi,0,'YXZ']);parts.add(medal(.041,low?16:36),emblem,BADGES[1],[.19,0,0]);
+ parts.add(medal(.041,low?16:36),emblem,BADGES[0],[-1.16,pi,0,'YXZ']);parts.add(medal(.041,low?16:36),emblem,BADGES[1],[.19,0,0]);
  parts.add(new T.PlaneGeometry(.145,.045),lettering(),BADGES[2],[.06,.07,0,'YXZ']);
  // Lenses of the four round lamps, each a shallow dome in its bowl, inside a dark housing.
  for(const s of [-1,1]){
@@ -160,4 +160,4 @@ export function*buildE36({remote,phone,low,color,number,tucked,emblem,medal}){
  yield*contactShadow(group,[-2.10,2.34],.85,model);
  yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.40,paint:mats.paint.color,street};
 }
-const PIPE=.288,CAP=.092,PLATES=[[.425,-2.105,pi,0],[.70,2.262,0,-.10]],BADGES=[[0,.735,-1.955],[0,.90,2.261],[.44,.892,2.241]];
+const PIPE=.288,CAP=.092,PLATES=[[.425,-2.105,pi,0],[.70,2.262,0,-.10]],BADGES=[[0,.738,-1.9235],[0,.90,2.261],[.44,.892,2.241]];

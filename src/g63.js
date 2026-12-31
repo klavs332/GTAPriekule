@@ -123,7 +123,7 @@ export function*buildG63({remote,phone,low,color,number,tucked}){
  yield;
  const parts=assembly(outside),over=assembly(cabin),plates=plate(number); // `over`: on the roof and in the cabin, away in the driver's view
  const slab=(a,mat,at,size,r,turn)=>a.add(low?new T.BoxGeometry(...size):new RoundedBoxGeometry(...size,1,r),mat,at,turn);
- for(const [y,z,turn] of [[.612,-2.338,pi],[.603,2.236,0]]){
+ for(const [y,z,turn] of [[.612,-2.328,pi],[.603,2.214,0]]){
   parts.box(mats.black,[0,y,z],[.536,.122,.014],.005,[0,turn,0]);parts.add(new T.PlaneGeometry(.52,.112),plates,[0,y,z+Math.sign(z)*.008],[0,turn,0]);
  }
  // The letter in the grille, the name on the cover of the spare wheel and on the tail.
