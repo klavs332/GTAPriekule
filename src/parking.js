@@ -4,6 +4,8 @@ import {cornerAt} from './corners.js';
 // The car park by the junction of Dambja and Aizputes iela: bay -> seed of the car in it. The bays nearest
 // the junction stay empty, because the racing line cuts that corner.
 const DAMBJA={9:18060,11:18445};
+// The car park below Brāļu kapi stays empty: Gatis asked for it.
+const EMPTY=[402.22,817.9];
 
 // A row is fitted to one marked parking polygon, on the side away from
 // the through lane. The occupancy, bay count and vehicle types are illustrative.
@@ -13,6 +15,7 @@ export function parkingPlan(){
    if(kind!=='parking')continue;
    const top=p.some(([x,z])=>Math.hypot(x+159.5,z+862.27)<1);
    const dambja=p.some(([x,z])=>Math.hypot(x+170.1,z+232.23)<1);
+   const empty=p.some(([x,z])=>Math.hypot(x-EMPTY[0],z-EMPTY[1])<1);
    const cx=p.reduce((s,[x])=>s+x,0)/p.length,cz=p.reduce((s,[,z])=>s+z,0)/p.length;
    let best=[],bestScore=-Infinity;
    for(let j=0;j<p.length;j++){
@@ -41,7 +44,7 @@ export function parkingPlan(){
    }
    for(const [i,bay] of best.entries()){
      const seed=dambja&&DAMBJA[bay.k]||Math.abs(Math.round(cx*57+cz*29))+77*i;
-     const used=dambja?bay.k in DAMBJA:top?[1,2,6,10].includes(bay.k):i%4===seed%3&&i<19;
+     const used=empty?false:dambja?bay.k in DAMBJA:top?[1,2,6,10].includes(bay.k):i%4===seed%3&&i<19;
      result.push({...bay,used,seed});
    }
  }
