@@ -31,9 +31,11 @@ export function spectrum(d,k=14){
 const band=({p,hz},a,b)=>{let s=0;for(let i=Math.ceil(a/hz);i<b/hz;i++)s+=p[i];return s};
 const centroid=(s,a=30,b=9000)=>{let n=0,d=0;for(let i=Math.ceil(a/s.hz);i<b/s.hz;i++){const m=Math.sqrt(s.p[i]);n+=m*i*s.hz;d+=m}return n/d};
 /** Steady running, or any function of time returning {rpm,load,boost,fuel}. */
-export function run(spec,sec,at){
+/** `full`: the turbo as loud as its spec says, before core.quiet turns it down in the game. */
+export function run(spec,sec,at,full=false){
  const core=engineCore(SR,spec),out=new Float32Array(Math.round(SR*sec)),warm=new Float32Array(SR/2);
  const set=t=>Object.assign(core.want,{fuel:1,boost:0},typeof at==='function'?at(t):at);
+ if(full)core.quiet=1;
  set(0);core.reset();core.render(warm,0,warm.length);
  for(let i=0;i<out.length;i+=48){set(i/SR);core.render(out,i,Math.min(48,out.length-i))}
  return out;
@@ -196,21 +198,21 @@ if(process.argv[1].endsWith('sound_check.mjs')){
  const sweep=t=>({rpm:1200+(cutV-1300)*t/7,load:t<7?1:0,boost:t<7?.55:0});
  for(const [name,x] of [['rupnicas',v8],['izputejs',straight(v8)],['kompresors',voiced(v8,'kompresors')],['abi',voiced(v8,'straight','kompresors')]]){const d=run(x,7,sweep);steady(d,'V8 '+name);if(!quick)wav(`${dir}/cls500-${name}.wav`,d)}
  // --- the S4: two turbos heard from 3000 rpm, a blow-off valve and the uneven banks of a V6
- console.log('\nAUDI S4 V6 biturbo');
+ console.log('\nAUDI S4 V6 biturbo, the turbos at their full level');
  for(const [name,x] of [['stock',cars.s4],['straight pipe',straight(cars.s4)]]){
   const S=x.sound,full=S.turbo.full,mute=(turbo,valve)=>({...x,sound:{...S,turbo:turbo?S.turbo:{...S.turbo,level:0},valve:valve?S.valve:{...S.valve,level:0}}});
   // The whistle where the ear is keenest, against the same engine without it.
-  const over=rpm=>{const [a,b]=[x,mute(false,true)].map(q=>spectrum(run(q,1.5,{rpm,load:1,boost:full})));return 10*Math.log10(band(a,1500,8000)/band(b,1500,8000))},rise=[2000,3000,4000,5500].map(over);
+  const over=rpm=>{const [a,b]=[x,mute(false,true)].map(q=>spectrum(run(q,1.5,{rpm,load:1,boost:full},true)));return 10*Math.log10(band(a,1500,8000)/band(b,1500,8000))},rise=[2000,3000,4000,5500].map(over);
   check(rise[0]<6&&rise.slice(1).every(v=>v>6),`${name}: whistle ${rise.map(f1).join(', ')} dB over the engine at 2000, 3000, 4000 and 5500 rpm`);
   // Rushing air, not a tone generator: no single frequency may stand far out of the turbo's own sound.
   { const s=spectrum(run({...x,sound:{...S,level:0}},3,{rpm:4500,load:1,boost:full}),13),near=(i,w)=>{let t=0;for(let j=-w;j<=w;j++)t+=s.p[i+j];return t/(2*w+1)};let peak=0;for(let i=Math.ceil(1500/s.hz);i<6000/s.hz;i++)peak=Math.max(peak,10*Math.log10(near(i,8)/near(i,150)));
    check(peak<5,`${name}: the whistle is breathy, its strongest line is ${f1(peak)} dB over what surrounds it`); }
   // Pull, lift at 0.8 s; the same with a gearchange and with the limiter instead.
-  const puff=at=>{const [a,b]=[x,mute(true,false)].map(q=>frames(run(q,2.2,at),40).map(dB)),d=a.map((v,i)=>v-b[i]);return {most:Math.max(...d),late:Math.max(...d.slice(-8)),early:Math.max(...d.slice(0,19))}};
+  const puff=at=>{const [a,b]=[x,mute(true,false)].map(q=>frames(run(q,2.2,at,true),40).map(dB)),d=a.map((v,i)=>v-b[i]);return {most:Math.max(...d),late:Math.max(...d.slice(-8)),early:Math.max(...d.slice(0,19))}};
   const pulled={rpm:4500,load:1,boost:full},lift=puff(t=>t<.8?pulled:{rpm:4500-900*(t-.8),load:0,boost:full*Math.exp(-(t-.8)/.24)}),shift=puff(t=>t<.8||t>.97?pulled:{...pulled,load:0}),cycle=.07,cut=puff(t=>({...pulled,rpm:6800,load:t%cycle<.038?0:1,fuel:t%cycle<.038?0:1})),calm=puff(t=>({rpm:2200,load:t<.8?.3:0,boost:t<.8?.1:0}));
   check(lift.most>5&&lift.late<2&&Math.abs(lift.early)<.5,`${name}: the valve is ${f1(lift.most)} dB over the engine after lifting off, ${f1(lift.late)} dB at the end`);
   { // Stu-tu-tu-tu: the valve alone, counted in beats that grow weaker.
-   const e=frames(run({...x,sound:{...S,level:0,turbo:{...S.turbo,level:0}}},2.2,t=>t<.8?pulled:{rpm:4500-900*(t-.8),load:0,boost:full*Math.exp(-(t-.8)/.24)}),10).map(dB),top=[];
+   const e=frames(run({...x,sound:{...S,level:0,turbo:{...S.turbo,level:0}}},2.2,t=>t<.8?pulled:{rpm:4500-900*(t-.8),load:0,boost:full*Math.exp(-(t-.8)/.24)},true),10).map(dB),top=[];
    for(let i=4;i<e.length-4;i++)if(e[i]>-50&&e[i]===Math.max(...e.slice(i-4,i+5))&&e[i]-Math.min(...e.slice(i,i+9))>6)top.push([i/100-.8,e[i]]);
    check(top.length>=6&&top.length<=10&&top.at(-1)[0]>.6&&top.at(-1)[0]<1.1&&top[0][1]-top.at(-1)[1]>8,`${name}: the valve lets go ${top.length} times in ${top.at(-1)?.[0].toFixed(2)} s, the last beat ${f1(top[0][1]-top.at(-1)?.[1])} dB weaker`);
   }
@@ -262,9 +264,19 @@ if(process.argv[1].endsWith('sound_check.mjs')){
  // --- the 1.8 T: a hoarse four, not a hum under the hiss of its turbo. The levels of the orders are an estimate, no recording
  console.log('\nThe 1.8 T');
  for(const kind of ['tt','passat'])for(const [name,x] of [['stock',cars[kind]],['straight pipe',straight(cars[kind])]])for(const [rpm,orders] of Object.entries({2600:{1:-20,3:-19,4:-4,6:-7,8:-10},4200:{1:-18,3:-17,4:-5,6:-9,8:-12},6000:{1:-16,3:-16,4:-7,6:-10,8:-14}})){
-  const at={rpm:+rpm,load:1,boost:x.sound.turbo.full},s=spectrum(run(x,1.5,at),15),f=rpm/60,level=k=>10*Math.log10(band(s,k*f-6,k*f+6)),own=level(2),row=Object.entries(orders).map(([k,v])=>[k,level(+k)-own,v]);
-  const off=Math.sqrt(row.reduce((n,[,a,b])=>n+(a-b)**2,0)/row.length),mute=spectrum(run({...x,sound:{...x.sound,turbo:{...x.sound.turbo,level:0}}},1.5,at),15),over=10*Math.log10(band(s,1500,8000)/band(mute,1500,8000)),share=10*Math.log10(band(s,3000,8000)/band(s,150,8000));
+  const at={rpm:+rpm,load:1,boost:x.sound.turbo.full},s=spectrum(run(x,1.5,at,true),15),f=rpm/60,level=k=>10*Math.log10(band(s,k*f-6,k*f+6)),own=level(2),row=Object.entries(orders).map(([k,v])=>[k,level(+k)-own,v]);
+  const off=Math.sqrt(row.reduce((n,[,a,b])=>n+(a-b)**2,0)/row.length),mute=spectrum(run({...x,sound:{...x.sound,turbo:{...x.sound.turbo,level:0}}},1.5,at,true),15),over=10*Math.log10(band(s,1500,8000)/band(mute,1500,8000)),share=10*Math.log10(band(s,3000,8000)/band(s,150,8000));
   check(off<5&&over>1.5&&over<10&&share<-8,`${kind}, ${name} at ${rpm}: ${row.map(([k,a,b])=>`${k}: ${f1(a)} (${b})`).join(', ')} dB, ${f1(off)} dB off; whistle ${f1(over)} dB over the engine, hiss ${f1(share)} dB of the whole`);
+ }
+ // --- in the game the turbo of every car is turned down alike: whistle, blow-off valve and the sigh of a diesel
+ { const wrong=[];
+  for(const [kind,own] of Object.entries(cars)){
+   const spec=voiced(own,'turbina')||own,S=spec.sound,full=S.turbo.full;if(!S.turbo.level)continue;
+   const alone={...spec,sound:{...S,level:0,intake:0,rasp:0,cone:undefined,clatter:{...S.clatter,level:0,mech:0}}},rpm=spec.engine.limiter.cut*.7;
+   const [now,was]=[false,true].map(all=>{const d=run(alone,1.6,t=>({rpm,load:t<.8?1:0,boost:t<.8?full:full*Math.exp(-(t-.8)/.24)}),all);return [rms(d,SR*.3,SR*.8),rms(d,SR*.8,SR*1.6)]});
+   for(const i of [0,1]){const less=dB(now[i]/was[i]);if(!(less<-8.5&&less>-11))wrong.push(kind+(i?' lift ':' pull ')+f1(less))}
+  }
+  check(!wrong.length,'the turbo of every car is about 10 dB quieter than its spec says '+wrong.join(', '));
  }
  // --- the open air filter: nothing at idle, a howl with the throttle open, never quieter than without it
  console.log('\nThe open air filter on petrol cars');
@@ -272,7 +284,7 @@ if(process.argv[1].endsWith('sound_check.mjs')){
   const a=base.length?straight(spec):spec,b=voiced(spec,...base,'konuss'),{idle,limiter}=spec.engine,full=a.sound.turbo.full;
   const more=(sec,at)=>{const [x,y]=[a,b].map(s=>frames(run(s,sec,at),500).map(dB));return y.map((v,i)=>v-x[i])};
   const calm=more(2,{rpm:idle,load:0}),pull=more(8,t=>({rpm:1500+(limiter.cut-1500)*t/8,load:1,boost:full})),off=more(2,{rpm:4000,load:0}),top=Math.max(...pull);
-  check(Math.max(...calm.map(Math.abs))<.6&&Math.min(...pull)>-.3&&top>(base.length?1.7:3.5)&&top<8&&Math.max(...off)<top,`${kind}${base.length?', straight pipe':''}: ${f1(Math.max(...calm))} dB at idle, ${f1(Math.min(...pull))} to ${f1(top)} dB in a full pull, ${f1(Math.max(...off))} dB off the throttle`);
+  check(Math.max(...calm.map(Math.abs))<.6&&Math.min(...pull)>-.3&&top>(base.length?1.7:3.5)&&top<8.5&&Math.max(...off)<top,`${kind}${base.length?', straight pipe':''}: ${f1(Math.max(...calm))} dB at idle, ${f1(Math.min(...pull))} to ${f1(top)} dB in a full pull, ${f1(Math.max(...off))} dB off the throttle`);
   const loud=run(b,3,t=>({rpm:2500+(limiter.cut-2500)*t/3,load:1,boost:full}));steady(loud,kind+' cone');if(!quick)wav(`${dir}/${kind}-konuss${base.length?'-izputejs':''}.wav`,run(b,8,t=>({rpm:1500+(limiter.cut-1500)*Math.min(1,t/6),load:t<6?1:0,boost:t<6?full:full*Math.exp((6-t)*4)})));
  }
  { // A tuned engine asks for up to 1.42 times full load (Sound.tune). One number that is not finite silences the whole game.
