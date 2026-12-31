@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.684',date:'31.12.2026.',title:'Čatā var rakstīt arī tikai tuvākajiem 50 m',changes:[
+  ['Čats ar tuvākajiem',
+   'Čatā izvēlies “Tuvumā”, un ziņu saņems tikai spēlētāji līdz 50 m no tevis',
+   'Tādām ziņām ir zila zīme “Tuvumā”',
+   'Ja tuvumā neviena nav, spēle to pasaka']
+ ],tip:'atver čatu ar Enter un izvēlies, kam rakstīt.'},
  {version:'0.683',date:'31.12.2026.',title:'Krāsotavā var saglabāt savas krāsas auto un uzlīmēm un vēl 1 jaunums',changes:[
   ['Darbnīcas un krāsotava',
    'Kamēr esi darbnīcā, citas mašīnas pazūd, un redzi tikai savu auto. Izbraucot tās ir atpakaļ',
