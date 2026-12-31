@@ -9,6 +9,8 @@ import {part,light as coarse} from './device.js';
 const {pick,light}=part('krumi');
 import {festive} from './season.js';
 import {gusts,windUniforms,blow} from './wind.js';
+import {numbers,quadIndex,release} from './number-list.js';
+import {roundSphere,unitNormals} from './quick-shapes.js';
 export {HORNBEAM,SPRUCE,LILAC};
 
 const AREA=3.2,REACH=pick(24,34,52,86),NEAR=pick(0,14,20,30),CARDS=pick(14,30,84,150),SHARE=.36,MOVED=6,STRIDE=22;
@@ -24,6 +26,10 @@ const across=outline.map((p,i)=>{ // the way out of the hedge at each point: up 
  return [u/l,-v/l];
 });
 const shoulder=(h,foot)=>Math.min(.23,(h-foot)*.28);
+// The cuts across the bay that is being made: where it is along the hedge, height, half width, ground, [x,z] of the middle
+// and a metre to its side, then for each point of the outline its place, the way out, how far round it lies, and its light.
+const HEAD=8,POINT=8,ROW=HEAD+outline.length*POINT;
+let cuts=new Float64Array(ROW*12);
 
 /** One patch of tips in the units of a piece: how far along, where on the outline, and each corner of the card. */
 function patch(cards){
@@ -136,7 +142,7 @@ export function hedges(scene){
  let dirty=false;
  function body(X,Z){
   const key=Math.floor(X/240)*512+Math.floor(Z/240);
-  if(!bodies.has(key))bodies.set(key,{xyz:[],normal:[],rgb:[],leaf:[],index:[],geo:null});
+  if(!bodies.has(key))bodies.set(key,{xyz:numbers(),normal:numbers(),rgb:numbers(),leaf:numbers(),geo:null});
   return bodies.get(key);
  }
  /**
@@ -144,63 +150,73 @@ export function hedges(scene){
   * `first` and `last` tell whether the hedge ends there. `wild` is 0 for a clipped one, up to 1 where nobody cuts it.
   */
  function bay({X,Z,pt,from,to,height,width,foot=0,kind=HORNBEAM,colour=0xffffff,wild=0,seed=0,first=false,last=false}){
-  const b=body(X,Z),start=b.xyz.length,mine=[],length=Math.abs(to-from),sign=Math.sign(to-from),gap=foot?0:Math.min(.13,height*.11);
+  const b=body(X,Z),{xyz,normal,rgb,leaf}=b,start=xyz.length,mine=[],length=Math.abs(to-from),sign=Math.sign(to-from),gap=foot?0:Math.min(.13,height*.11);
   const n=Math.max(1,Math.round(length*(2*(height-foot)+1.6*width)/AREA*pick(.45,.45,1,1)));
   tint.setHex(colour);
-  const ground=s=>H(...pt(s));
-  /** Height and half width of the hedge at a place along it. The same for both bays that meet there. */
-  const shape=s=>[height*(1+wild*(.13*wave(s*.42,seed+3)+.07*wave(s*1.3,seed+5)))+(.030+.02*wild)*wave(s*.9,seed)+.016*wave(s*2.7,seed+1)-(last&&Math.abs(s-to)<.01||first&&Math.abs(s-from)<.01?.05:0),
-   width*(1+wild*.16*wave(s*.7,seed+7)+.06*wave(s*1.6,seed+9))-(last&&Math.abs(s-to)<.01||first&&Math.abs(s-from)<.01?width*.10:0)];
-  function point(s,y,v){const [x,z]=pt(s,v);return [x,ground(s)+y,z]}
-  function push([x,y,z],[a,b_,c],light,u,v,layer){
-   b.xyz.push(x,y,z);b.normal.push(a,b_,c);b.rgb.push(tint.r*light,tint.g*light,tint.b*light);b.leaf.push(u,v,layer);
-  }
-  const quad=()=>{const i=b.xyz.length/3-4;b.index.push(i,i+1,i+2,i,i+2,i+3)};
+  const tail=outline.length-1,shift=seed%29,low=foot+gap*.6;
+  if(cuts.length<ROW*(n+1))cuts=new Float64Array(ROW*(n+1));
+  const C=cuts;
   /** The points of the outline at one place, with the way out of the hedge. */
-  function section(s){
-   const [h,w]=shape(s),d=shoulder(h,foot),[a,c]=pt(s),[e,f]=pt(s,1),P=[],tone=.91+.16*wave(s*1.13,seed+21);let v=0;
-   outline.forEach(([y,k,side,light],i)=>{
-    const q=foot+gap+y*(h-foot-gap)-k*d,p=point(s,q,side*w*(1+wild*(.10-.34*y*y))),[up,out]=across[i];
-    if(i){const l=P[i-1].p;v+=Math.hypot(p[0]-l[0],p[1]-l[1],p[2]-l[2])}
-    const shade=tone+.12*wave(s*.76,seed+i);
-    P.push({p,n:[(e-a)*out,up+wild*.27*y,(f-c)*out],v:v/WALL,light:light*shade});
-   });
-   return {s,h,w,P,floor:point(s,0,0)};
+  for(let i=0,at=0;i<=n;i++,at+=ROW){
+   const s=from+(to-from)*i/n,edge=last&&Math.abs(s-to)<.01||first&&Math.abs(s-from)<.01;
+   // Height and half width are the same for both bays that meet here.
+   const h=height*(1+wild*(.13*wave(s*.42,seed+3)+.07*wave(s*1.3,seed+5)))+(.030+.02*wild)*wave(s*.9,seed)+.016*wave(s*2.7,seed+1)-(edge?.05:0);
+   const w=width*(1+wild*.16*wave(s*.7,seed+7)+.06*wave(s*1.6,seed+9))-(edge?width*.10:0);
+   const middle=pt(s),beside=pt(s,1),a=middle[0],c=middle[1],e=beside[0],f=beside[1],floor=H(a,c),d=shoulder(h,foot),tone=.91+.16*wave(s*1.13,seed+21);
+   C[at]=s;C[at+1]=h;C[at+2]=w;C[at+3]=floor;C[at+4]=a;C[at+5]=c;C[at+6]=e;C[at+7]=f;
+   let v=0;
+   for(let j=0,g=at+HEAD;j<=tail;j++,g+=POINT){
+    const o=outline[j],y=o[0],p=pt(s,o[2]*w*(1+wild*(.10-.34*y*y))),out=across[j][1];
+    C[g]=p[0];C[g+1]=floor+(foot+gap+y*(h-foot-gap)-o[1]*d);C[g+2]=p[1];
+    if(j)v+=Math.hypot(C[g]-C[g-POINT],C[g+1]-C[g+1-POINT],C[g+2]-C[g+2-POINT]);
+    C[g+3]=(e-a)*out;C[g+4]=across[j][0]+wild*.27*y;C[g+5]=(f-c)*out;C[g+6]=v/WALL;C[g+7]=o[3]*(tone+.12*wave(s*.76,seed+j));
+   }
   }
-  const cuts=Array.from({length:n+1},(_,i)=>section(from+(to-from)*i/n));
-  const u=s=>(s+seed%29)/WALL;
+  const lit=light=>rgb.three(tint.r*light,tint.g*light,tint.b*light),u=s=>(s+shift)/WALL;
+  /** Point `j` of the cut at `at`. */
+  function corner(at,j){
+   const g=at+HEAD+j*POINT;
+   xyz.three(C[g],C[g+1],C[g+2]);normal.three(C[g+3],C[g+4],C[g+5]);lit(C[g+7]);leaf.three(u(C[at]),C[g+6],kind);
+  }
+  /** A corner of the bare stems, `w` of the half width from the middle; they look the same way as the point at `g`. */
+  function stem(at,g,side,y,w,light){
+   const p=pt(C[at],side*w*C[at+2]);
+   xyz.three(p[0],C[at+3]+y,p[1]);normal.three(C[g+3],C[g+4],C[g+5]);lit(light);leaf.three(side*u(C[at]),.99-.98*(y+.12)/(gap+.17),STEMS);
+  }
   for(let i=0;i<n;i++){
-   const A=cuts[i],B=cuts[i+1];
-   for(let k=0;k<outline.length-1;k++){
-    for(const [c,j] of [[A,k],[B,k],[B,k+1],[A,k+1]])push(c.P[j].p,c.P[j].n,c.P[j].light,u(c.s),c.P[j].v,kind);
-    quad();
-   }
+   const A=i*ROW,B=A+ROW;
+   for(let k=0;k<tail;k++){corner(A,k);corner(B,k);corner(B,k+1);corner(A,k+1)}
    // Under the leaves the bare stems stand in the shade.
-   if(!foot)for(const side of [-1,1]){
-    const j=side<0?0:outline.length-1,out=A.P[j].n;
-    for(const [c,y,w,light] of [[A,-.12,.50,.65],[B,-.12,.50,.65],[B,gap+.05,.62,.46],[A,gap+.05,.62,.46]])push(point(c.s,y,side*w*c.w),out,light,side*u(c.s),.99-.98*(y+.12)/(gap+.17),STEMS);
-    quad();
+   if(!foot)for(let side=-1;side<2;side+=2){
+    const g=A+HEAD+(side<0?0:tail)*POINT;
+    stem(A,g,side,-.12,.50,.65);stem(B,g,side,-.12,.50,.65);stem(B,g,side,gap+.05,.62,.46);stem(A,g,side,gap+.05,.62,.46);
    }
-   const [x,z]=pt(A.s),[p,q]=pt(B.s),[e,f]=pt(A.s,1),dark=.90+.2*hash(seed+Math.round(A.s*53));
-   mine.push(piece([x,A.floor[1],z],[p-x,B.floor[1]-A.floor[1],q-z],[e-x,0,f-z],[A.h,B.h,A.w,B.w],foot+gap*.6,kind,wild,dark,hash(seed+Math.round(A.s*91))));
+   const s=C[A],x=C[A+4],z=C[A+5];
+   piece(x,C[A+3],z,C[B+4]-x,C[B+3]-C[A+3],C[B+5]-z,C[A+6]-x,C[A+7]-z,C[A+1],C[B+1],C[A+2],C[B+2],.90+.2*hash(seed+Math.round(s*53)),hash(seed+Math.round(s*91)));
   }
   // The ends: closed like the sides, with a narrow piece of tips across them.
-  for(const [c,here,way] of [[cuts[0],first,-sign],[cuts[n],last,sign]]){
-   const half=outline.length/2,[x,z]=pt(c.s),[p,q]=pt(c.s+.1*way),out=[(p-x)*10,.1,(q-z)*10];
-   for(let k=0;k<half-1;k++){
-    for(const j of [k,outline.length-1-k,outline.length-2-k,k+1])push(c.P[j].p,out,c.P[j].light*.9,(c.P[j].p[0]+c.P[j].p[2])/WALL,c.P[j].p[1]/WALL,kind);
-    quad();
-   }
-   if(!here)continue;
-   const w=c.w*.86,[e,f]=pt(c.s,-w),[a,d]=pt(c.s,w);
-   mine.push(piece([e+out[0]*-.1,c.floor[1],f+out[2]*-.1],[a-e,0,d-f],out.map((v,i)=>i===1?0:v),[c.h-.06,c.h-.06,.13,.13],foot+gap*.6,kind,wild,.95,hash(seed+7+way)));
+  for(let k=0;k<2;k++){
+   const c=k?n*ROW:0,way=k?sign:-sign,s=C[c],p=pt(s+.1*way),X=(p[0]-C[c+4])*10,Z=(p[1]-C[c+5])*10;
+   const close=j=>{
+    const g=c+HEAD+j*POINT;
+    xyz.three(C[g],C[g+1],C[g+2]);normal.three(X,.1,Z);lit(C[g+7]*.9);leaf.three((C[g]+C[g+2])/WALL,C[g+1]/WALL,kind);
+   };
+   for(let j=0;j<outline.length/2-1;j++){close(j);close(tail-j);close(tail-1-j);close(j+1)}
+   if(k?!last:!first)continue;
+   const w=C[c+2]*.86,l=pt(s,-w),r=pt(s,w),h=C[c+1]-.06;
+   piece(l[0]+X*-.1,C[c+3],l[1]+Z*-.1,r[0]-l[0],0,r[1]-l[1],X,Z,h,h,.13,.13,.95,hash(seed+7+way));
   }
-  function piece(origin,axis,side,[hA,hB,wA,wB],low,kind,wild,dark,own){
-   const data=new Float32Array(STRIDE);
-   data.set([...origin,hA,...axis,hB,0,1,0,wA,...side,wB,tint.r*dark,tint.g*dark,tint.b*dark,low,kind+Math.min(.98,wild),own]);
-   const o={x:origin[0]+axis[0]/2,z:origin[2]+axis[2]/2,data,rest:data};pieces.push(o);return o;
+  function piece(x,y,z,dx,dy,dz,sx,sz,hA,hB,wA,wB,dark,own){
+   const d=new Float32Array(STRIDE);
+   d[0]=x;d[1]=y;d[2]=z;d[3]=hA;d[4]=dx;d[5]=dy;d[6]=dz;d[7]=hB;d[9]=1;d[11]=wA;d[12]=sx;d[14]=sz;d[15]=wB;
+   d[16]=tint.r*dark;d[17]=tint.g*dark;d[18]=tint.b*dark;d[19]=low;d[20]=kind+Math.min(.98,wild);d[21]=own;
+   const o={x:x+dx/2,z:z+dz/2,data:d,rest:d};pieces.push(o);mine.push(o);
   }
-  const end=b.xyz.length,[ax,az]=pt(from),[bx,bz]=pt(to),pivot=new T.Vector3((ax+bx)/2,H((ax+bx)/2,(az+bz)/2),(az+bz)/2);
+  const [ax,az]=pt(from),[bx,bz]=pt(to);
+  return falls(b,start,xyz.length,new T.Vector3((ax+bx)/2,H((ax+bx)/2,(az+bz)/2),(az+bz)/2),mine);
+ }
+ /** A function of its own, so that it keeps nothing alive but what it needs. */
+ function falls(b,start,end,pivot,mine){
   let rest;
   return (angle,dx,dz,shift,lift)=>{
    const {position,normal}=b.geo.attributes,still=!angle&&!shift&&!lift;
@@ -229,13 +245,14 @@ export function hedges(scene){
   const meshes=[],plain=material(picture,middle,false);
   for(const b of bodies.values()){
    const geo=b.geo=new T.BufferGeometry();
-   for(const [name,list] of [['position',b.xyz],['normal',b.normal],['color',b.rgb],['leaf',b.leaf]])geo.setAttribute(name,new T.Float32BufferAttribute(list,3));
+   for(const [name,list] of [['position',b.xyz],['normal',b.normal],['color',b.rgb],['leaf',b.leaf]])geo.setAttribute(name,list.attribute(3));
    // A bay that is run down bends both. Without this packNormals() and slimTown() would pack them, and on a phone the drive ended there.
    for(const name of ['position','normal'])geo.attributes[name].setUsage(T.DynamicDrawUsage);
-   geo.setIndex(b.index);geo.normalizeNormals();geo.computeBoundingSphere();geo.boundingSphere.radius+=3; // room to fall over
-   b.xyz={length:b.xyz.length};b.normal=b.rgb=b.leaf=b.index=null;
+   geo.setIndex(quadIndex(geo.attributes.position.count));unitNormals(geo);roundSphere(geo);geo.boundingSphere.radius+=3; // room to fall over
+   b.xyz=b.normal=b.rgb=b.leaf=null;
    const mesh=new T.Mesh(geo,plain);mesh.name='Priekule · dzīvžogi';mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;scene.add(mesh);meshes.push(mesh);
   }
+  release();
   const leafy=material(picture,middle,true),most=Math.min(pieces.length,pick(260,420,900,1800));
   const layer=(cards,from,to)=>{
    const g=patch(cards),buffer=new T.InstancedInterleavedBuffer(new Float32Array(most*STRIDE),STRIDE).setUsage(T.DynamicDrawUsage);

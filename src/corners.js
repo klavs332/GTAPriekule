@@ -6,21 +6,20 @@ import {getz} from './ditch.js';
 import {put} from './cell-list.js';
 
 /** The point of the piece a-b that is nearest to [x,z]. */
-export function foot(x,z,[a,b],[u,v]){
- const dx=u-a,dz=v-b,t=Math.min(1,Math.max(0,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)));
+export function foot(x,z,p,q){
+ const a=p[0],b=p[1],dx=q[0]-a,dz=q[1]-b,t=Math.min(1,Math.max(0,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)));
  return [a+dx*t,b+dz*t];
 }
+const none=[];
 /** Line pieces in a grid, for "what is near this point". */
 export function near(size){
  const cells=new Map(),key=(i,j)=>i*4096+j;
  return {
   add(a,b,pad,item){
-   for(let i=Math.floor((Math.min(a[0],b[0])-pad)/size);i<=Math.floor((Math.max(a[0],b[0])+pad)/size);i++)
-    for(let j=Math.floor((Math.min(a[1],b[1])-pad)/size);j<=Math.floor((Math.max(a[1],b[1])+pad)/size);j++){
-     put(cells,key(i,j),item);
-    }
+   const I=Math.floor((Math.max(a[0],b[0])+pad)/size),from=Math.floor((Math.min(a[1],b[1])-pad)/size),J=Math.floor((Math.max(a[1],b[1])+pad)/size);
+   for(let i=Math.floor((Math.min(a[0],b[0])-pad)/size);i<=I;i++)for(let j=from;j<=J;j++)put(cells,key(i,j),item);
   },
-  at:(x,z)=>cells.get(key(Math.floor(x/size),Math.floor(z/size)))||[],
+  at:(x,z)=>cells.get(key(Math.floor(x/size),Math.floor(z/size)))||none,
   /** When all is in its place and nobody asks any more: what lies in memory for nothing makes every clean-up of it longer. */
   clear(){cells.clear()}
  };
@@ -60,10 +59,14 @@ export function roundCorners(town,space){
   }
  }
  // The line that stays R metres outside one edge of the road.
- const aside=(line,side,R)=>line.flatMap(({a,b,w,x,z})=>[a,b].map(([u,v])=>[u-z*side*(w/2+R),v+x*side*(w/2+R)]));
+ function aside(line,side,R){
+  const out=[];
+  for(let i=0;i<line.length;i++){const {a,b,w,x,z}=line[i],o=w/2+R;out.push([a[0]-z*side*o,a[1]+x*side*o],[b[0]-z*side*o,b[1]+x*side*o])}
+  return out;
+ }
  function meet(A,B){
   for(let i=1;i<A.length;i++)for(let j=1;j<B.length;j++){
-   const [a,b]=A[i-1],[c,d]=B[j-1],ux=A[i][0]-a,uz=A[i][1]-b,vx=B[j][0]-c,vz=B[j][1]-d,cross=ux*vz-uz*vx;
+   const a=A[i-1][0],b=A[i-1][1],c=B[j-1][0],d=B[j-1][1],ux=A[i][0]-a,uz=A[i][1]-b,vx=B[j][0]-c,vz=B[j][1]-d,cross=ux*vz-uz*vx;
    if(Math.abs(cross)<1e-9)continue;
    const s=((c-a)*vz-(d-b)*vx)/cross,t=((c-a)*uz-(d-b)*ux)/cross;
    if(s>=0&&s<=1&&t>=0&&t<=1)return [a+ux*s,b+uz*s];
@@ -71,13 +74,14 @@ export function roundCorners(town,space){
   return null;
  }
  // Where the circle touches a road: its edge, the point on the centre line and the way there.
- function touch([x,z],line){
-  let best=null,passed=0;
-  for(const s of line){
-   const [u,v]=foot(x,z,s.a,s.b),d=Math.hypot(u-x,v-z)-s.w/2;
-   if(!best||d<best.d-1e-6)best={d,centre:[u,v],line:line.slice(0,line.indexOf(s)).map(q=>q.b),reach:passed+Math.hypot(u-s.a[0],v-s.a[1])};
+ function touch(c,line){
+  const x=c[0],z=c[1];let best=null,last=0,passed=0;
+  for(let i=0;i<line.length;i++){
+   const s=line[i],centre=foot(x,z,s.a,s.b),d=Math.hypot(centre[0]-x,centre[1]-z)-s.w/2;
+   if(!best||d<best.d-1e-6){last=i;best={d,centre,line:null,reach:passed+Math.hypot(centre[0]-s.a[0],centre[1]-s.a[1])}}
    passed+=Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1]);
   }
+  if(best)best.line=line.slice(0,line.indexOf(line[last])).map(q=>q.b);
   return best;
  }
  for(const {p,arms} of nodes.values()){
@@ -93,7 +97,7 @@ export function roundCorners(town,space){
     const a=touch(c,A),b=touch(c,B);
     if(Math.abs(a.d-R)>.06||Math.abs(b.d-R)>.06||a.reach>LONGEST+9||b.reach>LONGEST+9)continue;
     // Another road that comes closer than these two would be cut by the arc.
-    if(lanes.at(...c).some(s=>{const [u,v]=foot(...c,s.a,s.b);return Math.hypot(u-c[0],v-c[1])<s.r.w/2+R-.07}))continue;
+    if(lanes.at(c[0],c[1]).some(s=>{const p=foot(c[0],c[1],s.a,s.b);return Math.hypot(p[0]-c[0],p[1]-c[1])<s.r.w/2+R-.07}))continue;
     const start=Math.atan2(a.centre[1]-c[1],a.centre[0]-c[0]);
     let turn=(Math.atan2(b.centre[1]-c[1],b.centre[0]-c[0])-start+TAU)%TAU;if(turn>Math.PI)turn-=TAU;
     if(Math.abs(turn)<.12)continue;
@@ -101,7 +105,7 @@ export function roundCorners(town,space){
     const arc=r=>Array.from({length:steps+1},(_,i)=>[c[0]+Math.cos(start+turn*i/steps)*r,c[1]+Math.sin(start+turn*i/steps)*r]);
     const inner=[b.centre,...b.line.reverse(),p,...a.line,a.centre];
     const edge=arc(R);
-    if(edge.some(q=>space(...q)<EDGE))continue;
+    if(edge.some(q=>space(q[0],q[1])<EDGE))continue;
     // On a winding road the circle can end up behind the junction.
     const m=edge[steps>>1];if((m[0]-c[0])*(p[0]-c[0])+(m[1]-c[1])*(p[1]-c[1])<.4*R*Math.hypot(p[0]-c[0],p[1]-c[1]))continue;
     found={c,R,arc,edge,inner,bend,node:p,roads:[from.r,to.r],dirt:!!(from.r.dirt||to.r.dirt),fill:(r=R)=>[...arc(r),...inner]};
@@ -119,19 +123,21 @@ export function roundCorners(town,space){
 }
 // Between the two touching points as seen from the centre, and how far out.
 function inWedge({c,edge},x,z){
- const [a,b]=[edge[0],edge.at(-1)],turn=(u,v,s,t)=>u*t-v*s,ax=a[0]-c[0],az=a[1]-c[1],bx=b[0]-c[0],bz=b[1]-c[1],side=Math.sign(turn(ax,az,bx,bz));
- return turn(ax,az,x-c[0],z-c[1])*side>=0&&turn(x-c[0],z-c[1],bx,bz)*side>=0;
+ const a=edge[0],b=edge[edge.length-1],u=x-c[0],v=z-c[1],ax=a[0]-c[0],az=a[1]-c[1],bx=b[0]-c[0],bz=b[1]-c[1],side=Math.sign(ax*bz-az*bx);
+ return (ax*v-az*u)*side>=0&&(u*bz-v*bx)*side>=0;
 }
 function within(x,z,p){
  let yes=false;
  for(let i=0,j=p.length-1;i<p.length;j=i++){
-  const [a,b]=p[i],[u,v]=p[j];if((b>z)!==(v>z)&&x<(u-a)*(z-b)/(v-b)+a)yes=!yes;
+  const b=p[i][1],v=p[j][1];if((b>z)!==(v>z)){const a=p[i][0];if(x<(p[j][0]-a)*(z-b)/(v-b)+a)yes=!yes}
  }
  return yes;
 }
 /** The corner whose asphalt reaches [x,z], or comes within `gap` metres of it. */
 export function cornerAt(x,z,gap=0){
- for(const c of grid.at(x,z)){
+ const list=grid.at(x,z);
+ for(let i=0;i<list.length;i++){
+  const c=list[i];
   if(x<c.box[0]-gap||x>c.box[2]+gap||z<c.box[1]-gap||z>c.box[3]+gap)continue;
   const d=Math.hypot(x-c.c[0],z-c.c[1]);
   if(d>=c.R?within(x,z,c.shape):d>c.R-gap&&inWedge(c,x,z))return c;

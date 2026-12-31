@@ -5,6 +5,7 @@ import {H} from './height.js';
 import {closest,registerFences,blocked} from './town.js';
 import {free,freeLine,claim,patch,dice} from './clear.js';
 import {near} from './corners.js';
+import {treeSquares} from './tree-squares.js';
 import {instances} from './instances.js';
 import {COARSE,homeCar,homeFinish} from './parked.js';
 import {winter,festive} from './season.js';
@@ -38,17 +39,22 @@ export function yards(scene,town,excluded){
  };
  const cars=[0,1,2].map(t=>instances(scene,{name:'auto pagalmā '+t,near:homeCar(t,false),far:homeCar(t,true),least:homeCar(t,2),last:COARSE,material:homeFinish(),lod:pick(14,22,34,46),reach:pick(110,150,200),shadow:light?0:pick(14,22,34,46)}));
 
- const trees=near(64);for(const t of town.trees)trees.add(t,t,45,t);
+ const trees=treeSquares(town.trees),square=v=>Math.floor(v/64);
  const doors=near(16);for(const {doorPoint:p} of town.buildings)if(p)doors.add(p,p,12.1,p);
  // A thing `w` wide and `d` long, its front looking along (dx,dz).
- const corners=(x,z,dx,dz,w,d)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[x+dz*i*w/2+dx*j*d/2,z-dx*i*w/2+dz*j*d/2]);
+ const corners=(x,z,dx,dz,w,d)=>{const a=dz*w/2,b=dx*d/2,c=dx*w/2,e=dz*d/2;return [[x-a-b,z+c-e],[x+a-b,z-c-e],[x+a+b,z-c+e],[x-a+b,z+c+e]]};
  /** Is the whole footprint free, with `air` around it, and level within `drop` metres? Discs along it, then its two square ends. */
  function room(x,z,dx,dz,w,d,air=.25,drop=.4,allow=''){
   // The steps in front of a door are not solid for `free`.
-  for(const [a,b] of doors.at(x,z)){if(Math.abs(a-x)+Math.abs(b-z)>12)continue;const p=Math.abs((a-x)*dz-(b-z)*dx)-w/2,q=Math.abs((a-x)*dx+(b-z)*dz)-d/2;if(Math.max(p,q)<1.45)return false}
-  const levels=corners(x,z,dx,dz,w,d).map(q=>H(...q));
-  if(Math.max(...levels)-Math.min(...levels)>drop)return false;
-  const half=Math.min(w,d)/2+air,long=Math.max(w,d)/2+air,[u,v]=d>=w?[dx,dz]:[dz,-dx],end=long-half;
+  const steps=doors.at(x,z);
+  for(let i=0;i<steps.length;i++){
+   const g=steps[i][0]-x,h=steps[i][1]-z;if(Math.abs(g)+Math.abs(h)>12)continue;
+   if(Math.max(Math.abs(g*dz-h*dx)-w/2,Math.abs(g*dx+h*dz)-d/2)<1.45)return false;
+  }
+  // The heights of its four corners.
+  const a=dz*w/2,b=dx*d/2,c=dx*w/2,g=dz*d/2,h=H(x-a-b,z+c-g),j=H(x+a-b,z-c-g),k=H(x+a+b,z-c+g),l=H(x-a+b,z+c+g);
+  if(Math.max(h,j,k,l)-Math.min(h,j,k,l)>drop)return false;
+  const half=Math.min(w,d)/2+air,long=Math.max(w,d)/2+air,u=d>=w?dx:dz,v=d>=w?dz:-dx,end=long-half;
   const n=Math.ceil(end/half/1.2);
   for(let i=-n;i<=n;i++)if(blocked(x+u*end*(n?i/n:0),z+v*end*(n?i/n:0),half))return false; // most places fail here, and it is quick
   for(let i=-n;i<=n;i++)if(!free(x+u*end*(n?i/n:0),z+v*end*(n?i/n:0),half,allow))return false;
@@ -108,7 +114,7 @@ export function yards(scene,town,excluded){
  const plans=[];
  for(const b of homes){
   const rand=dice(b.i^51829);rand();
-  const q=closest(b.x,b.z,false,r=>r.w>=3&&r.name&&b.address.startsWith(r.name+' ')&&r.k!=='raceway');
+  const q=closest(b.x,b.z,false,r=>r.w>=3&&r.name&&b.address.startsWith(r.name)&&b.address[r.name.length]===' '&&r.k!=='raceway');
   if(!q.s||q.d<6||q.d>42)continue;
   // Straight in from the street, and along the house where it stands nearly square to it.
   let dx=(b.x-q.x)/q.d,dz=(b.z-q.z)/q.d;
@@ -118,37 +124,45 @@ export function yards(scene,town,excluded){
   const us=b.p.map(U),vs=b.p.map(V);
   plans.push({b,rand,q,dx,dz,at,U,box:[Math.min(...us),Math.max(...us),Math.min(...vs),Math.max(...vs)]});
  }
+ /** The edge of the road straight ahead of a drive `u` metres beside the middle of the house, or -60 and less. */
+ function kerb(at,u,v){
+  while(v>-60){const p=at(u,v),c=closest(p[0],p[1]);if(!c.s)break;const e=c.d-c.s.r.w/2;if(e<.08)return v-e;v-=Math.max(.05,e*.6)}
+  return v;
+ }
  // Cars first, everywhere, so that no neighbour's currants take the only way in.
  for(const plan of plans){
   const {rand,q,dx,dz,at,box:[u0,u1,v0,v1]}=plan,wants=rand();
   if(wants>.8)continue;
   const first=rand()<.5?1:-1;let best=null;
-  // Low boughs reach further than the trunk that `free` knows.
-  const trunks=trees.at(plan.b.x,plan.b.z).map(p=>[plan.U(p),(p[0]-plan.b.x)*dx+(p[1]-plan.b.z)*dz]);
-  const open=(u,from,to)=>!trunks.some(([a,b])=>Math.abs(a-u)<2.4&&b>from-1.5&&b<to+1);
-  const way=(u,from,to,half)=>{
-   for(let v=from;v<to;v+=1)if(blocked(...at(u,v),half))return false; // quicker than all of `free`
-   return freeLine(at(u,from),at(u,to),half,'walk path');
-  };
   const gate=plan.b.gate&&plan.U(plan.b.gate[1]),ways=[];
   // The gate in the fence decides, if it stands beside the house. Without a fence any side will do.
   if(gate!==undefined&&(gate>u1+1.6||gate<u0-1.6))ways.push(gate);
   else for(const side of [first,-first])for(const gap of [2,2.5,3.1,3.8,4.7])ways.push((side>0?u1:u0)+side*gap);
+  // Low boughs reach further than the trunk that `free` knows. Of the trees around, only those beside one of the ways: how far
+  // to the side and how far behind, one pair after another.
+  const trunks=[],{x:X,z:Z}=plan.b,i=square(X),j=square(Z),left=Math.min(...ways)-2.5,right=Math.max(...ways)+2.5;
+  trees(X,Z,109,t=>{
+   const x=t[0],z=t[1];if(square(x-45)>i||square(x+45)<i||square(z-45)>j||square(z+45)<j)return false;
+   const a=plan.U(t);if(a>left&&a<right)trunks.push(a,(x-X)*dx+(z-Z)*dz);
+   return false;
+  });
+  const open=(u,from,to)=>{for(let i=0;i<trunks.length;i+=2)if(Math.abs(trunks[i]-u)<2.4&&trunks[i+1]>from-1.5&&trunks[i+1]<to+1)return false;return true};
+  // Quicker than all of `free`, so it is asked before anything else.
+  const passable=(u,from,to,half)=>{for(let v=from;v<to;v+=1){const p=at(u,v);if(blocked(p[0],p[1],half))return false}return true};
+  const way=(u,from,to,half)=>freeLine(at(u,from),at(u,to),half,'walk path');
   for(const u of ways){
    if(best)break;
-   // The edge of the road straight ahead of this drive.
-   let v=v0;while(v>-60){const [x,z]=at(u,v),c=closest(x,z);if(!c.s)break;const e=c.d-c.s.r.w/2;if(e<.08){v-=e;break}v-=Math.max(.05,e*.6)}
-   const road=closest(...at(u,v));
+   const v=kerb(at,u,v0),road=closest(...at(u,v));
    if(v<=-60||road.s?.r!==q.s.r&&road.s?.r.name!==q.s.r.name)continue;
    const start=v+HALF+.95,spot=Math.max(v0+2.4,start+2.4);
    if(spot-v>38||spot>v1+3)continue;
-   const clear=to=>open(u,start-1,to)&&room(...at(u,spot),dx,dz,...CAR,.2,.5)&&way(u,start,to-HALF,HALF);
+   const clear=to=>open(u,start-1,to)&&passable(u,start,to-HALF,HALF)&&room(...at(u,spot),dx,dz,...CAR,.2,.5)&&way(u,start,to-HALF,HALF);
    if(blocked(...at(u,v+.9),1.2)||!clear(spot+2.3))continue;
    best={u,edge:v,spot,to:spot+2.3,garage:null};
    if(wants<.42)for(const back of [v1-GARAGE[1]/2,v1+.6,v1+2.5,v1+4.5]){
     const g=Math.max(spot,back),face=g-GARAGE[1]/2;
     if(face-v>40||face-v<6.5)continue;
-    if(!room(...at(u,g),-dx,-dz,...GARAGE,.3,.4)||!way(u,start,face-HALF,HALF))continue;
+    if(!passable(u,start,face-HALF,HALF)||!room(...at(u,g),-dx,-dz,...GARAGE,.3,.4)||!way(u,start,face-HALF,HALF))continue;
     best={...best,garage:g,to:face};break;
    }
   }
@@ -164,15 +178,21 @@ export function yards(scene,town,excluded){
   }
   const [a,b]=[at(u,edge+.8),at(u,to-HALF)];claim(...a,HALF+.1,...b);
  }
+ // x, z, x, z and so on: every house looks at all the others, and every try at those nearby.
+ const middles=new Float64Array(homes.length*2);homes.forEach((b,i)=>{middles[i*2]=b.x;middles[i*2+1]=b.z});
+ function around(b){
+  const X=b.x,Z=b.z,found=[];
+  for(let i=0;i<homes.length;i++){const x=middles[i*2],z=middles[i*2+1];if(Math.abs(x-X)<70&&Math.abs(z-Z)<70&&homes[i]!==b)found.push(x,z)}
+  return found;
+ }
  for(const plan of plans){
-  const {b,rand,dx,dz,at,box:[u0,u1,v0,v1]}=plan;
-  const others=homes.filter(o=>o!==b&&Math.abs(o.x-b.x)<70&&Math.abs(o.z-b.z)<70);
-  const mine=(x,z)=>{const d=Math.hypot(b.x-x,b.z-z)+1;return !others.some(o=>(o.x-x)**2+(o.z-z)**2<d*d)};
+  const {b,rand,dx,dz,at,box:[u0,u1,v0,v1]}=plan,X=b.x,Z=b.z,others=around(b);
+  const mine=(x,z)=>{const d=Math.hypot(X-x,Z-z)+1,k=d*d;for(let i=0;i<others.length;i+=2)if((others[i]-x)**2+(others[i+1]-z)**2<k)return false;return true};
   /** Tries places behind the house and to its sides; `build` gets the first that is free. */
   function seek(w,d,build,{air=.35,drop=.35,tries=12,back=1.6,deep=13,aside=7}={}){
    for(let i=0;i<tries;i++){
     const u=u0-aside+rand()*(u1-u0+2*aside),behind=u>u0-1&&u<u1+1,v=(behind?v1+back:v0+2.5)+d/2+rand()*(behind?deep:v1-v0+deep-3);
-    const flip=rand()<.5,[x,z]=at(u,v),[a,c]=flip?[dz,-dx]:[-dx,-dz];
+    const flip=rand()<.5,p=at(u,v),x=p[0],z=p[1],a=flip?dz:-dx,c=flip?-dx:-dz;
     if(mine(x,z)&&room(x,z,a,c,w,d,air,drop)){build(x,z,a,c);return true}
    }
    return false;
@@ -252,29 +272,40 @@ export function yards(scene,town,excluded){
  {const rand=dice(6071);for(const [x,z,dir] of yardCars){const dx=Math.sin(dir),dz=-Math.cos(dir);if(room(x,z,dx,dz,...CAR,-.05,.7,'hard path walk')){car(x,z,dx,dz,rand);counts.cars++}}}
  // Blocks of flats: cars beside the drive through the yard, and what stands on the lawn between them.
  const blocks=town.buildings.filter(b=>b.kind==='apartments'&&b.n!==1&&!designs.has(b.i)&&!isYardBlock(b.i));
- for(const b of blocks){
-  const rand=dice(b.i^90217);rand();
+ // The straight pieces of all drives without a name, measured once and not anew for every block.
+ const pieces=[];
+ for(const r of town.roads){
+  if(r.name||r.w<2.8||r.w>7||r.circle||r.k==='raceway'||r.k==='track')continue;
+  for(let i=1;i<r.p.length;i++){
+   const [a,c]=r.p[i-1],[u,v]=r.p[i],L=Math.hypot(u-a,v-c);
+   if(L>=7)pieces.push({a,c,L,dx:(u-a)/L,dz:(v-c)/L,beside:r.w/2+1.95});
+  }
+ }
+ // A function of its own: written into the loop below it would never be made fast, and leave garbage at each of its half a million throws.
+ function besideDrives(b,rand){
   let left=2+Math.floor(rand()*3);
-  for(const r of town.roads){
-   if(!left)break;
-   if(r.name||r.w<2.8||r.w>7||r.circle||r.k==='raceway'||r.k==='track')continue;
-   for(let i=1;i<r.p.length&&left;i++){
-    const [a,c]=r.p[i-1],[u,v]=r.p[i],L=Math.hypot(u-a,v-c);if(L<7)continue;
-    const dx=(u-a)/L,dz=(v-c)/L;
-    for(let t=3+rand()*3;t<L-3&&left;t+=5.4+rand()*4){
-     const x=a+dx*t,z=c+dz*t;if(Math.hypot(x-b.x,z-b.z)>b.l/2+16)continue;
-     for(const s of [1,-1]){
-      const off=s*(r.w/2+1.95),X=x+dz*off,Z=z-dx*off;
-      if(rand()<.35||!room(X,Z,dx,dz,...CAR,.12,.45))continue;
-      patch(corners(X-dz*s*.35,Z+dx*s*.35,dx,dz,2.7,5.2),'#a39a8b','#8f8a63');car(X,Z,...rand()<.5?[dx,dz]:[-dx,-dz],rand);counts.cars++;left--;break;
-     }
+  const reach=b.l/2+16;
+  for(let i=0;i<pieces.length&&left;i++){
+   const {a,c,L,dx,dz,beside}=pieces[i];
+   // Far from the block nothing is placed, but the dice are thrown all the same.
+   const far=(a+dx*L/2-b.x)**2+(c+dz*L/2-b.z)**2>(L/2+reach+.01)**2;
+   for(let t=3+rand()*3;t<L-3&&left;t+=5.4+rand()*4){
+    if(far)continue;
+    const x=a+dx*t,z=c+dz*t;if(Math.hypot(x-b.x,z-b.z)>reach)continue;
+    for(const s of [1,-1]){
+     const off=s*beside,X=x+dz*off,Z=z-dx*off;
+     if(rand()<.35||!room(X,Z,dx,dz,...CAR,.12,.45))continue;
+     patch(corners(X-dz*s*.35,Z+dx*s*.35,dx,dz,2.7,5.2),'#a39a8b','#8f8a63');car(X,Z,...rand()<.5?[dx,dz]:[-dx,-dz],rand);counts.cars++;left--;break;
     }
    }
   }
+ }
+ for(const b of blocks){
+  const rand=dice(b.i^90217);rand();besideDrives(b,rand);
   const c=Math.cos(b.a),s=Math.sin(b.a);
   function seek(w,d,build){
    for(let i=0;i<26;i++){
-    const u=(rand()-.5)*b.l,v=(rand()<.5?1:-1)*(b.w/2+4+rand()*13),x=b.x+c*u-s*v,z=b.z+s*u+c*v,[f,g]=rand()<.5?[-s,c]:[c,s];
+    const u=(rand()-.5)*b.l,v=(rand()<.5?1:-1)*(b.w/2+4+rand()*13),x=b.x+c*u-s*v,z=b.z+s*u+c*v,along=rand()<.5,f=along?-s:c,g=along?c:s;
     if(room(x,z,f,g,w,d,.6,.3)){build(x,z,f,g);book(x,z,f,g,w,d,.4);return}
    }
   }
@@ -282,6 +313,7 @@ export function yards(scene,town,excluded){
   if(rand()<.6)seek(1.9,1.9,(x,z,f,g)=>things.sandbox.put({...lay(x,z,f,g,1.8,1.8),solid:{kind:'fence',radius:.88,height:.3}}));
   for(let i=Math.floor(rand()*3);i>0;i--)seek(LINE+.2,1.3,(x,z,f,g)=>things.line.put({...lay(x,z,f,g,LINE,1.3),pitch:0,solid:bar(x,z,f,g,LINE/2,.06,1.9)}));
  }
+ doors.clear();
  const all=[...Object.values(things),...cars,...centre.all,centre];
  const update=(x,z)=>{for(const k of all)k.update(x,z)};
  update.counts=counts;update.plans=plans;

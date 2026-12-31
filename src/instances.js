@@ -7,6 +7,7 @@ import {addObstacle} from './impacts.js';
 import {fit,tighten} from './in-view.js';
 import {plus} from './device.js';
 import {BOARD,LOG,grained,grainOf,surfaceOf,weathered} from './street-surface.js';
+import {plainBox} from './quick-shapes.js';
 
 const CELL=48,MOVED=8; // metres between two refills, at most
 let made=0;
@@ -14,21 +15,27 @@ let made=0;
 export function kit(){
  let stuff=null;
  const parts=[],tint=new T.Color(),m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),one=new T.Vector3(1,1,1);
+ const place=new T.Vector3();
+ /** Takes over a shape without an index. */
+ function put(g,color,[x,y,z]=[0,0,0],[a,b,c]=[0,0,0],shade=1){
+  g.applyMatrix4(m.compose(place.set(x,y,z),q.setFromEuler(e.set(a,b,c)),one));
+  for(const n of Object.keys(g.attributes))if(n!=='position'&&n!=='normal'&&n!=='grain')g.deleteAttribute(n);
+  const p=g.attributes.position.array,rgb=new Float32Array(p.length);tint.set(color);
+  let low=Infinity,high=-Infinity;
+  for(let i=1;i<p.length;i+=3){low=Math.min(low,p[i]);high=Math.max(high,p[i])}
+  for(let i=0;i<p.length;i+=3){const s=shade+(1-shade)*(p[i+1]-low)/Math.max(.001,high-low);rgb[i]=tint.r*s;rgb[i+1]=tint.g*s;rgb[i+2]=tint.b*s}
+  g.setAttribute('color',new T.BufferAttribute(rgb,3));parts.push(g);return k;
+ }
  const k={
   /** What the next parts are made of, see street-surface.js. Without it the colour decides. */
   as(kind=null){stuff=kind;return k},
   /** `shade` darkens the foot of the part, 1 is none. */
-  add(geometry,color,[x,y,z]=[0,0,0],[a,b,c]=[0,0,0],shade=1){
+  add(geometry,color,at,turn,shade){
    if(grained&&!geometry.attributes.grain)geometry.setAttribute('grain',new T.BufferAttribute(grainOf(geometry,stuff??surfaceOf(color)),3));
    const g=geometry.index?geometry.toNonIndexed():geometry.clone();geometry.dispose();
-   g.applyMatrix4(m.compose(new T.Vector3(x,y,z),q.setFromEuler(e.set(a,b,c)),one));
-   for(const n of Object.keys(g.attributes))if(n!=='position'&&n!=='normal'&&n!=='grain')g.deleteAttribute(n);
-   const p=g.attributes.position,rgb=new Float32Array(p.count*3);tint.set(color);g.computeBoundingBox();
-   const {min,max}=g.boundingBox;
-   for(let i=0;i<p.count;i++){const s=shade+(1-shade)*(p.getY(i)-min.y)/Math.max(.001,max.y-min.y);rgb.set([tint.r*s,tint.g*s,tint.b*s],i*3)}
-   g.setAttribute('color',new T.BufferAttribute(rgb,3));parts.push(g);return k;
+   return put(g,color,at,turn,shade);
   },
-  box:(w,h,d,color,at,turn,shade)=>k.add(new T.BoxGeometry(w,h,d),color,at,turn,shade),
+  box:(w,h,d,color,at,turn,shade)=>grained?k.add(new T.BoxGeometry(w,h,d),color,at,turn,shade):put(plainBox(w,h,d),color,at,turn,shade),
   rod(r,[a,b,c],[d,f,g],color,sides=6){
    if(grained&&(sides>4||r>.03))sides=Math.min(16,Math.round(sides*1.8));
    const from=new T.Vector3(a,b,c),to=new T.Vector3(d,f,g),dir=to.clone().sub(from),shape=new T.CylinderGeometry(r,r,dir.length(),sides);

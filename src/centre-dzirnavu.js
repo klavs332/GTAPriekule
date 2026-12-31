@@ -266,13 +266,13 @@ function bush(y,x,z,r,h,colors,{evergreen=false,flat=false,stems=false}={}){
   const q=dice(Math.round(x*13-z*7)),bare=festive&&!evergreen,list=bare?[0x7b6d5d,0x6d6052,0x867666]:colors,n=Math.round((420+800*Math.min(2.6,r*h*.5))*pick(1,1,1.5,3)),fine=pick(1,1,.82,.56);
   const heart=new T.IcosahedronGeometry(1,2);heart.scale(r*.62,h*(stems?.2:.4),r*.62);k.add(heart,tone(list[0],.42),[0,h*(stems?.68:.4),0],[0,0,0],.5);
   if(stems)for(let i=0;i<7;i++){const a=i*.9;k.rod(.045,[Math.cos(a)*.15,-.1,Math.sin(a)*.15],[Math.cos(a)*r*.55,h*.66,Math.sin(a)*r*.55],0x6b5a49,5)}
-  const pos=[],nor=[],rgb=[],c=new T.Color(),done=k.done;
+  const pos=new Float32Array(n*9),nor=new Float32Array(n*9),rgb=new Float32Array(n*9),c=new T.Color(),done=k.done;let at=0;
   for(let i=0;i<n;i++){
    const a=q()*6.283,t=flat?q()*1.3:stems?q()*1.75-.3:q()*2.7-1.15,u=Math.cos(t),R=.62+.4*Math.sqrt(q())+.1*Math.sin(a*3+t*2),s=((bare?.05:.07+.018*r)+.07*q())*fine,x=Math.cos(a)*u,z=Math.sin(a)*u,w=Math.sin(t),X=x*r*R,Y=Math.max(.05,stems?h*.55+w*h*.42*R:h*.5+w*h*.5*R),Z=z*r*R;
-   for(let j=0;j<3;j++){pos.push(X+(q()-.5)*2*s,Y+(q()-.5)*(bare?5:2)*s,Z+(q()-.5)*2*s);nor.push(x,w*.8+.45,z)}
-   c.set(list[i%list.length]).multiplyScalar((.72+.36*q())*(.62+.19*(w+1)));for(let j=0;j<3;j++)rgb.push(c.r,c.g,c.b);
+   for(let j=0,o=at;j<3;j++,o+=3){pos[o]=X+(q()-.5)*2*s;pos[o+1]=Y+(q()-.5)*(bare?5:2)*s;pos[o+2]=Z+(q()-.5)*2*s;nor[o]=x;nor[o+1]=w*.8+.45;nor[o+2]=z}
+   c.set(list[i%list.length]).multiplyScalar((.72+.36*q())*(.62+.19*(w+1)));for(let j=0;j<3;j++,at+=3){rgb[at]=c.r;rgb[at+1]=c.g;rgb[at+2]=c.b}
   }
-  k.done=()=>{const g=new T.BufferGeometry();for(const [name,list] of [['position',pos],['normal',nor],['color',rgb]])g.setAttribute(name,new T.Float32BufferAttribute(list,3));
+  k.done=()=>{const g=new T.BufferGeometry();for(const [name,list] of [['position',pos],['normal',nor],['color',rgb]])g.setAttribute(name,new T.BufferAttribute(list,3));
    const body=done();if(body.attributes.grain)g.setAttribute('grain',new T.BufferAttribute(new Float32Array(pos.length),3)); // ultra, see street-surface.js
    return mergeGeometries([body,g])};
  },{solid:false});

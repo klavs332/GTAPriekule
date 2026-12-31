@@ -3,19 +3,19 @@
 // crumble into dots. Phones draw plain lines.
 import * as T from 'three';
 import {level} from './device.js';
+import {numbers} from './number-list.js';
 import {winter} from './season.js';
 
 const ribbon=level==='full',STEPS=ribbon?12:8,CORNERS=[[0,-1],[1,-1],[1,1],[0,-1],[1,1],[0,1]];
-export const wireList=()=>({p:[],way:[],shade:[]});
+export const wireList=()=>({p:numbers(),way:numbers(),shade:numbers()});
 /** Hangs a wire from a to b ([x,y,z]) with `sag` metres in the middle. Returns its place in the list, for `cutWire`. */
 export function hangWire(list,a,b,sag,{radius=.007,tone=1}={}){
- const start=list.p.length,at=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t-4*sag*t*(1-t),a[2]+(b[2]-a[2])*t];
+ const start=list.p.length,dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];
+ const point=t=>list.p.three(a[0]+dx*t,a[1]+dy*t-4*sag*t*(1-t),a[2]+dz*t);
  for(let k=0;k<STEPS;k++){
-  const p=at(k/STEPS),q=at((k+1)/STEPS);
-  if(!ribbon){list.p.push(...p,...q);continue}
+  if(!ribbon){point(k/STEPS);point((k+1)/STEPS);continue}
   // Neighbouring pieces share the direction of the curve at their joint.
-  const slope=t=>[b[0]-a[0],b[1]-a[1]-4*sag*(1-2*t),b[2]-a[2]],ends=[slope(k/STEPS),slope((k+1)/STEPS)];
-  for(const [e,s] of CORNERS){list.p.push(...e?q:p);list.way.push(...ends[e],s*radius);list.shade.push(tone)}
+  for(const [e,s] of CORNERS){const t=(k+e)/STEPS;point(t);list.way.push(dx,dy-4*sag*(1-2*t),dz,s*radius);list.shade.one(tone)}
  }
  return {start,count:list.p.length-start};
 }
@@ -42,9 +42,9 @@ function material(){
 }
 /** The mesh of a list. `rest` holds the wires as they were hung. */
 export function wireMesh(list,name='Priekule · vadi'){
- const g=new T.BufferGeometry(),rest=new Float32Array(list.p),attr=new T.BufferAttribute(rest.slice(),3);
+ const g=new T.BufferGeometry(),rest=list.p.take(),attr=new T.BufferAttribute(rest.slice(),3);
  g.setAttribute('position',attr);
- if(ribbon){g.setAttribute('way',new T.Float32BufferAttribute(list.way,4));g.setAttribute('shade',new T.Float32BufferAttribute(list.shade,1))}
+ if(ribbon){g.setAttribute('way',list.way.attribute(4));g.setAttribute('shade',list.shade.attribute(1))}
  g.computeBoundingSphere();
  const mesh=new (ribbon?T.Mesh:T.LineSegments)(g,material());mesh.name=name;mesh.matrixAutoUpdate=false;
  if(ribbon){mesh.renderOrder=2;mesh.onBeforeRender=(r)=>{const t=r.getRenderTarget();view.value=t?t.height:r.domElement.height}}

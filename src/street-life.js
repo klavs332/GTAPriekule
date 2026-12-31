@@ -10,6 +10,8 @@ const {pick}=part('sikumi');
 import {seldom} from './seldom.js';
 import {free,freeLine,claim,dice} from './clear.js';
 import {near,foot} from './corners.js';
+import {treeSquares} from './tree-squares.js';
+import {release} from './number-list.js';
 import {instances} from './instances.js';
 import {obstacles} from './impacts.js';
 import {closest,inside,registerFences} from './town.js';
@@ -56,12 +58,13 @@ export function streetLife(scene,town){
   board:kind('stendi pie veikaliem',{near:model.sandwichBoard(),reach:80}),
   tub:kind('puķu podi',{near:model.flowerTub(),reach:90})
  };
- const lamps=near(16),walls=near(32),tall=near(16),roads=near(32),homes=near(48);
+ const lamps=near(16),walls=near(32),roads=near(32),homes=near(48);
+ let trees=treeSquares(town.trees);
  const stops=obstacles.filter(o=>o.stopCode);
  for(const o of obstacles)if(o.kind==='lamp'||o.stopCode)lamps.add([o.x,o.z],[o.x,o.z],8,o); // a power pole keeps away from these
  for(const b of town.buildings)walls.add([b.box?.[0]??b.x-b.l/2,b.box?.[1]??b.z-b.l/2],[b.box?.[2]??b.x+b.l/2,b.box?.[3]??b.z+b.l/2],1,b);
  for(const b of town.buildings)if(!b.shed&&b.l*b.w>=45&&b.kind!=='roof'&&(b.measure?.eaves??3)>=2.3)homes.add([b.x,b.z],[b.x,b.z],34,b);
- for(const t of town.trees)if(t[2]>6.5)tall.add(t,t,2.5,t);
+
  for(const r of town.roads)if(r.w>=2)for(let i=1;i<r.p.length;i++)roads.add(r.p[i-1],r.p[i],40,{a:r.p[i-1],b:r.p[i],half:r.w/2+.5});
 
  /** Puts a thing `long` metres wide and `deep` metres deep, if its room is free. */
@@ -80,9 +83,9 @@ export function streetLife(scene,town){
  }
  /** The nearest point of a road within 40 m: [x,z,distance]. */
  function street(x,z){
-  let best=null;
-  for(const r of roads.at(x,z)){const [u,v]=foot(x,z,r.a,r.b),d=span2(u,v,x,z);if(!best||d<best[2])best=[u,v,d]}
-  return best?[best[0],best[1],Math.sqrt(best[2])]:[x,z+99,99];
+  const list=roads.at(x,z);let u=x,v=z+99,best=99**2;
+  for(let i=0;i<list.length;i++){const p=foot(x,z,list[i].a,list[i].b),d=span2(p[0],p[1],x,z);if(!i||d<best){u=p[0];v=p[1];best=d}}
+  return [u,v,Math.sqrt(best)];
  }
  const toRoad=(x,z)=>{const [u,v]=street(x,z);return facing(u-x,v-z)};
 
@@ -101,14 +104,24 @@ export function streetLife(scene,town){
 
  // ---- power lines ----
  const wire=new Map(),WIDE=480;
- function overWall(x,z,y){return walls.at(x,z).some(b=>inside(x,z,b.p)&&H(b.x,b.z)+(b.measure?.height??5)>y-.4)}
+ // A hundred thousand places are tried, so all this goes through its lists by number and without small arrays.
+ function overWall(x,z,y){
+  const list=walls.at(x,z);
+  for(let i=0;i<list.length;i++){const b=list[i];if(inside(x,z,b.p)&&H(b.x,b.z)+(b.measure?.height??5)>y-.4)return true}
+  return false;
+ }
+ function overRoad(x,z){
+  const list=roads.at(x,z);
+  for(let i=0;i<list.length;i++){const r=list[i],p=foot(x,z,r.a,r.b);if(span2(p[0],p[1],x,z)<r.half**2)return true}
+  return false;
+ }
  /** Can a cable hang from a to b ([x,y,z]) without touching a house, a trunk or a lorry? */
  function hangs(a,b,sag,last=1){
   const n=Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])/2.8);
   for(let i=1;i<n*last;i++){
    const t=i/n,x=a[0]+(b[0]-a[0])*t,z=a[2]+(b[2]-a[2])*t,y=a[1]+(b[1]-a[1])*t-4*sag*t*(1-t),h=H(x,z);
-   if(y-h<2.5||y-h<5.7&&roads.at(x,z).some(r=>{const [u,v]=foot(x,z,r.a,r.b);return span2(u,v,x,z)<r.half**2}))return false;
-   if(tall.at(x,z).some(([u,v,t])=>H(u,v)+t>y-.3&&span2(u,v,x,z)<Math.min(2.4,.7+.1*t)**2)||overWall(x,z,y))return false;
+   if(y-h<2.5||y-h<5.7&&overRoad(x,z))return false;
+   if(trees(x,z,2.5,t=>t[2]>6.5&&span2(t[0],t[1],x,z)<Math.min(2.4,.7+.1*t[2])**2&&H(t[0],t[1])+t[2]>y-.3)||overWall(x,z,y))return false;
   }
   return true;
  }
@@ -133,30 +146,35 @@ export function streetLife(scene,town){
  }
  function along(p,d){
   for(let i=1;i<p.length;i++){
-   const [a,b]=p[i-1],[u,v]=p[i],l=Math.hypot(u-a,v-b);
+   const a=p[i-1][0],b=p[i-1][1],u=p[i][0],v=p[i][1],l=Math.hypot(u-a,v-b);
    if(d<=l&&l>.01)return [a+(u-a)*d/l,b+(v-b)*d/l,(u-a)/l,(v-b)/l];
    d-=l;
   }
   return null;
  }
- const leafy=(x,z,r)=>tall.at(x,z).some(t=>span2(t[0],t[1],x,z)<r*r);
+ const leafy=(x,z,r)=>trees(x,z,r,t=>t[2]>6.5&&span2(t[0],t[1],x,z)<r*r);
+ const beside=(list,x,z,r)=>{for(let i=0;i<list.length;i++)if(span2(list[i].x,list[i].z,x,z)<r*r)return true;return false};
  const standing=[]; // no two lines side by side, where two roads run together
- const top=(n,style,o)=>{const [u,y]=model.lines[style][o];return [n.x+n.dz*u,H(n.x,n.z)+y,n.z-n.dx*u]};
+ const top=(n,style,o)=>{const p=model.lines[style][o],u=p[0];return [n.x+n.dz*u,H(n.x,n.z)+p[1],n.z-n.dx*u]};
  function line(p,half,side,style){
   const nodes=[],low=model.lines[style].length-1;let last=null,gaps=0;
   for(let d=12;;d+=38){
    if(!along(p,d-9))break;
    let best=null;
-   for(const shift of [0,-3,3,-6,6,-9,9,-13,13])for(const off of [1.6,2.3,3.1]){
-    const cost=Math.abs(shift)*.4+Math.abs(off-(last?.off??1.6))*2;
-    if(best&&cost>=best.cost)continue;
-    const c=along(p,d+shift);if(!c)continue;
-    const [x,z,dx,dz]=c,X=x+dz*side*(half+off),Z=z-dx*side*(half+off);
-    if(lamps.at(X,Z).some(o=>span2(o.x,o.z,X,Z)<49)||!free(X,Z,.3)||standing.some(n=>span2(n.x,n.z,X,Z)<24**2))continue;
-    const shy=leafy(X,Z,2.5),node={x:X,z:Z,dx,dz,off,shy,cost:shy?cost+4:cost,spans:[],down:false};
-    node.linked=!!last&&span2(last.x,last.z,X,Z)<68**2&&hangs(top(last,style,low),top(node,style,low),.6);
-    if(last&&!node.linked)node.cost+=30;
-    if(!best||node.cost<best.cost)best=node;
+   for(const shift of [0,-3,3,-6,6,-9,9,-13,13]){
+    let c;
+    for(const off of [1.6,2.3,3.1]){
+     const cost=Math.abs(shift)*.4+Math.abs(off-(last?.off??1.6))*2;
+     if(best&&cost>=best.cost)continue;
+     if(c===undefined)c=along(p,d+shift);
+     if(!c)break;
+     const dx=c[2],dz=c[3],X=c[0]+dz*side*(half+off),Z=c[1]-dx*side*(half+off);
+     if(beside(lamps.at(X,Z),X,Z,7)||!free(X,Z,.3)||beside(standing,X,Z,24))continue;
+     const shy=leafy(X,Z,2.5),node={x:X,z:Z,dx,dz,off,shy,cost:shy?cost+4:cost,spans:[],down:false};
+     node.linked=!!last&&span2(last.x,last.z,X,Z)<68**2&&hangs(top(last,style,low),top(node,style,low),.6);
+     if(last&&!node.linked)node.cost+=30;
+     if(!best||node.cost<best.cost)best=node;
+    }
    }
    if(best){if(last&&!best.linked)gaps++;nodes.push(best);last=best}else gaps++;
   }
@@ -195,7 +213,7 @@ export function streetLife(scene,town){
     for(const b of homes.at(n.x,n.z)){
      if(served.has(b)||span2(b.x,b.z,n.x,n.z)>34**2)continue;
      let best=null;
-     b.p.forEach((q,i)=>{const [x,z]=foot(n.x,n.z,b.p.at(i-1),q),d=Math.hypot(x-n.x,z-n.z);if(!best||d<best.d)best={b,x,z,d}});
+     for(let i=0,k=b.p.length-1;i<b.p.length;k=i++){const f=foot(n.x,n.z,b.p[k],b.p[i]),d=Math.hypot(f[0]-n.x,f[1]-n.z);if(!best||d<best.d)best={b,x:f[0],z:f[1],d}}
      if(best.d>4&&best.d<25)houses.push(best);
     }
     for(const {b,x,z,d} of houses.sort((a,b)=>a.d-b.d).slice(0,2)){
@@ -208,6 +226,7 @@ export function streetLife(scene,town){
  }
  const cables=[];
  for(const area of wire.values()){Object.assign(area,wireMesh(area.list));area.list=null;scene.add(area.mesh);cables.push(area)}
+ release();trees=null;
  // A felled pole takes its cables down until the street is restored.
  function cut(node,down){
   if(node.down===down)return;node.down=down;
@@ -366,7 +385,7 @@ export function streetLife(scene,town){
   if(board)wallSpot(b,'board',1.3,{long:.75,deep:.6,height:1.1,clear,within:9},spot);
  }
 
- for(const grid of [lamps,walls,tall,roads,homes])grid.clear();
+ for(const grid of [lamps,walls,roads,homes])grid.clear();
  const wired=seldom((x,z)=>{for(const area of cables)area.mesh.visible=span2(area.x,area.z,x,z)<(far+WIDE*.6)**2});
  return (x,z)=>{for(const k of kinds)k.update(x,z);wired(x,z)};
 }

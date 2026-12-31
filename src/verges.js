@@ -15,6 +15,10 @@ import {woodenBay} from './fence-parts.js';
 import {hedges,HORNBEAM,SPRUCE,LILAC} from './hedge.js';
 import {soilAt} from './soil.js';
 import {turningYard} from './forecourts.js';
+import {put} from './cell-list.js';
+import {treeSquares} from './tree-squares.js';
+import {numbers,quadIndex,release} from './number-list.js';
+import {roundSphere,vertexNormals} from './quick-shapes.js';
 
 // Inferred details only. OSM fence outlines remain in props.js. Work from
 // the address and the public frontage, without inferring entire parcels.
@@ -36,15 +40,10 @@ function fenceFinish(b,street){
 // sample spacing along a proposed fence is smaller than the safety margins.
 function clearance(town,excluded){
   const cells=new Map(),cell=x=>Math.floor(x/32);
-  function line([x,z],[u,v],r,opening=r){
-    const dx=u-x,dz=v-z,s={x,z,dx,dz,inv:1/Math.max(.0001,dx*dx+dz*dz),r2:r*r,gate2:opening*opening};
-    for(let i=cell(Math.min(x,u)-opening);i<=cell(Math.max(x,u)+opening);i++){
-      for(let j=cell(Math.min(z,v)-opening);j<=cell(Math.max(z,v)+opening);j++){
-        const k=i*512+j;
-        if(!cells.has(k))cells.set(k,[]);
-        cells.get(k).push(s);
-      }
-    }
+  function line(p,q,r,opening=r){
+    const x=p[0],z=p[1],u=q[0],v=q[1],dx=u-x,dz=v-z,s={x,z,dx,dz,inv:1/Math.max(.0001,dx*dx+dz*dz),r2:r*r,gate2:opening*opening};
+    const last=cell(Math.max(x,u)+opening),from=cell(Math.min(z,v)-opening),to=cell(Math.max(z,v)+opening);
+    for(let i=cell(Math.min(x,u)-opening);i<=last;i++)for(let j=from;j<=to;j++)put(cells,i*512+j,s);
   }
   function chain(p,r){
     for(let i=1;i<p.length;i++)line(p[i-1],p[i],r);
@@ -69,13 +68,17 @@ function clearance(town,excluded){
     chain(b.p,2.1);
     line(b.p[0],b.p.at(-1),2.1);
   }
-  for(const t of town.trees)line(t,t,.95,1.17+Math.min(.48,t[2]*.0135));
+  const trees=treeSquares(town.trees);
   function free(x,z,gate=false){
-    for(const s of cells.get(cell(x)*512+cell(z))||[]){
-      const u=x-s.x,v=z-s.z,t=Math.min(1,Math.max(0,(u*s.dx+v*s.dz)*s.inv));
+    const list=cells.get(cell(x)*512+cell(z));
+    if(list)for(let i=0;i<list.length;i++){
+      const s=list[i],u=x-s.x,v=z-s.z,t=Math.min(1,Math.max(0,(u*s.dx+v*s.dz)*s.inv));
       if((u-t*s.dx)**2+(v-t*s.dz)**2<(gate?s.gate2:s.r2))return false;
     }
-    return true;
+    return !trees(x,z,1.66,t=>{
+      const u=x-t[0],v=z-t[1],r=gate?1.17+Math.min(.48,t[2]*.0135):.95;
+      return u*u+v*v<r*r;
+    });
   }
   return {line,free};
 }
@@ -323,7 +326,8 @@ function plant(roll,bush,r,paint,like){
   return {kind,wild,colour:colour.getHex()};
 }
 function build(list,material,green){
-  const xyz=[],rgb=[],uv=[],indices=[],panels=[],color=new T.Color();
+  const xyz=numbers(),rgb=numbers(),uv=numbers(),panels=[],color=new T.Color();
+  const face=(u,v,U,V)=>{uv.two(u,v);uv.two(U,v);uv.two(U,V);uv.two(u,V)};
   const styles={pickets:0,boards:1,hedge:2,mesh:6};
   const hex=value=>Number.parseInt(value.slice(1),16);
   for(const yard of list){
@@ -340,23 +344,21 @@ function build(list,material,green){
     const post=finish.pier?hex(finish.pier):hedge||rand()<.32?0x9b9686:tint;
     const mailbox=!corner&&rand()<(parcel?.42:.74)?pick([0x47585d,0x773f32,0x38594b,0x53504c]):0;
     function point(s,h,v){
-      const [x,z]=pt(s,v);
-      return [x,H(...pt(s))+h,z];
+      const p=pt(s,v),q=pt(s);
+      return [p[0],H(q[0],q[1])+h,p[1]];
     }
     function quad(a,b,c,d,hex,tile=3,lo=.78,hi=1){
-      const i=xyz.length/3;
-      xyz.push(...a,...b,...c,...d);
-      indices.push(i,i+1,i+2,i,i+2,i+3);
+      xyz.three(a[0],a[1],a[2]);xyz.three(b[0],b[1],b[2]);xyz.three(c[0],c[1],c[2]);xyz.three(d[0],d[1],d[2]);
       color.setHex(hex);
-      for(const m of [lo,lo,hi,hi])rgb.push(color.r*m,color.g*m,color.b*m);
-      if(tile.length){const [u,x,U,X]=tile;uv.push(u,x,U,x,U,X,u,X);return}
+      for(let i=0;i<4;i++){const m=i<2?lo:hi;rgb.three(color.r*m,color.g*m,color.b*m)}
+      if(tile.length){face(...tile);return}
       if(tile===6||tile===7){
         const x=694/1024,u=838/1024,z=(tile===6?166:23)/512,v=z+72/512;
-        uv.push(x,z,u,z,u,v,x,v);return;
+        face(x,z,u,v);return;
       }
       const x=(tile%2)*.5,y=tile<2?.5:0;
       const pad=tile===3?.24:.005;
-      uv.push(x+pad,y+pad,x+.5-pad,y+pad,x+.5-pad,y+.5-pad,x+pad,y+.5-pad);
+      face(x+pad,y+pad,x+.5-pad,y+.5-pad);
     }
     function box(s,v,y,w,h,d,hex){
       const a=s-w*.5,b=s+w*.5,n=v-d*.5,f=v+d*.5;
@@ -474,13 +476,13 @@ function build(list,material,green){
       }
     }
   }
-  const geo=new T.BufferGeometry();
-  geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
-  geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
-  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-  geo.setIndex(indices);geo.computeVertexNormals();geo.computeBoundingSphere();
+  const geo=new T.BufferGeometry(),corners=xyz.length/3;
+  geo.setAttribute('position',xyz.attribute(3));
+  geo.setAttribute('color',rgb.attribute(3));
+  geo.setAttribute('uv',uv.attribute(2));
+  geo.setIndex(quadIndex(corners));vertexNormals(geo);roundSphere(geo);
   registerPanels(geo,panels);
-  if(!indices.length)return null; // nothing but hedges here
+  if(!corners)return null; // nothing but hedges here
   const mesh=new T.Mesh(geo,material);
   mesh.name='Priekule · privātmāju priekšdārzi';
   mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;
@@ -505,13 +507,13 @@ function shoulders(scene,town,material){
         if(baznicas&&(inside(X,Z,loadingYard)||inside(X,Z,turningYard)))continue;
         if(!baznicas&&Z<255||closest(X,Z).s?.r!==r||cornerAt(X,Z,.6))continue;
         const key=Math.floor(X/150)*512+Math.floor(Z/150);
-        if(!cells.has(key))cells.set(key,{xyz:[],rgb:[],uv:[]});
+        if(!cells.has(key))cells.set(key,{xyz:numbers(),rgb:numbers(),uv:numbers()});
         const {xyz,rgb,uv}=cells.get(key);
         function vertex(a,h,b,light,tip=0){
           const U=X+a*dx+side*b*dz,V=Z+a*dz-side*b*dx;
-          xyz.push(U,ground(U,V)+h,V);
-          rgb.push(color.r*light,color.g*light,color.b*light);
-          uv.push(.75,tip?.285:.25); // white both, but wind.js moves the tips
+          xyz.three(U,ground(U,V)+h,V);
+          rgb.three(color.r*light,color.g*light,color.b*light);
+          uv.two(.75,tip?.285:.25); // white both, but wind.js moves the tips
         }
         for(let j=0;j<4;j++){
           color.setHex(rand()<.45?0xa99883:0xbdb6a4);
@@ -535,10 +537,10 @@ function shoulders(scene,town,material){
   }
   for(const {xyz,rgb,uv} of cells.values()){
     const geo=new T.BufferGeometry();
-    geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
-    geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
-    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-    geo.computeVertexNormals();geo.computeBoundingSphere();
+    geo.setAttribute('position',xyz.attribute(3));
+    geo.setAttribute('color',rgb.attribute(3));
+    geo.setAttribute('uv',uv.attribute(2));
+    vertexNormals(geo);roundSphere(geo);
     const mesh=new T.Mesh(geo,material);
     mesh.name='Priekule · grants nomale';mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;
     scene.add(mesh);meshes.push(mesh);
@@ -572,6 +574,7 @@ export function verges(scene,town,excluded=new Set(),compact=false){
   }
   const gravel=compact?[]:shoulders(scene,town,material),foliage=green?.finish();
   if(foliage)meshes.push(...foliage.meshes);
+  release();
   const near=seldom((x,z)=>{
     for(const mesh of meshes){
       const {center,radius}=mesh.geometry.boundingSphere;

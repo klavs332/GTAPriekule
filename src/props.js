@@ -29,10 +29,14 @@ import { centreStops } from './stops-centre.js';
 import { gateStops } from './stops-gates.js';
 import { gravelStops } from './stops-gravel.js';
 import { airfieldProps } from './airfield-props.js';
+import {put} from './cell-list.js';
+import {numbers,release} from './number-list.js';
+import {roundSphere,vertexNormals} from './quick-shapes.js';
 
 const pi = Math.PI, phone = level!=='full';
 const gray = 0x879497, dark = 0x45535b, white = 0xeee9dd;
 const dist2=(x,z,a,b)=>(x-a)**2+(z-b)**2;
+const Fine=phone?Float32Array:Float64Array; // on computers the posts are tilted a little after they were put into the lists
 
 // Each object owns contiguous spans in the coloured and printed batches.
 // Snapshot only on first impact. Rebuild every frame from the rest pose so
@@ -99,11 +103,7 @@ function clearance(town) {
       const [x,z]=r.p[i-1],[u,v]=r.p[i],dx=u-x,dz=v-z;
       const record={x,z,dx,dz,rad:r.w/2,len:dx*dx+dz*dz||1,road:r};
       for(let j=cell(Math.min(x,u)-8);j<=cell(Math.max(x,u)+8);j++){
-        for(let l=cell(Math.min(z,v)-8);l<=cell(Math.max(z,v)+8);l++){
-          const k=key(j,l);
-          if(!cells.has(k))cells.set(k,[]);
-          cells.get(k).push(record);
-        }
+        for(let l=cell(Math.min(z,v)-8);l<=cell(Math.max(z,v)+8);l++)put(cells,key(j,l),record);
       }
     }
   }
@@ -213,10 +213,16 @@ export function props(scene,town,compact=false) {
   function batch(x,z){
     if(activeCell)return activeCell;
     const i=Math.floor(x/cellsz),j=Math.floor(z/cellsz),idx=i*512+j;
-    if(!cells.has(idx))cells.set(idx,{x:(i+.5)*cellsz,z:(j+.5)*cellsz,p:[],c:[],n:[],s:[],q:[],qn:[],u:[],g:[],gn:[],w:[],wn:[],wu:[],objects:[]});
+    if(!cells.has(idx))cells.set(idx,{x:(i+.5)*cellsz,z:(j+.5)*cellsz,p:numbers(Fine),c:numbers(),n:numbers(Fine),s:numbers(),q:numbers(Fine),qn:numbers(Fine),u:numbers(),
+      g:numbers(Fine),gn:numbers(Fine),w:numbers(),wn:numbers(),wu:numbers(),objects:[]});
     return cells.get(idx);
   }
-  const indoors=(x,z)=>town.buildings.some(b=>dist2(b.x,b.z,x,z)<b.l*b.l&&inside(x,z,b.p));
+  // Every post asks about every house. A plain loop leaves nothing to clear away.
+  // The houses are objects of many shapes, and every look at a number of theirs would leave a copy behind.
+  const homes=new Float64Array(town.buildings.length*3);
+  town.buildings.forEach((b,i)=>{homes[i*3]=b.x;homes[i*3+1]=b.z;homes[i*3+2]=b.l});
+  function indoors(x,z){for(let i=0;i<homes.length;i+=3){const u=homes[i]-x,v=homes[i+1]-z,l=homes[i+2];if(u*u+v*v<l*l&&inside(x,z,town.buildings[i/3].p))return true}return false}
+  function besideHouse(x,z){for(let i=0;i<homes.length;i+=3){const u=homes[i]-x,v=homes[i+1]-z,r=homes[i+2]*.5+1;if(u*u+v*v<r*r)return true}return false}
   let across=null;
   function obstacle(spec,pivot,draw,ax,az,lean=0){
     // Nothing is left standing on the owner's paving.
@@ -234,7 +240,8 @@ export function props(scene,town,compact=false) {
       // Hardly a post in a town still stands quite straight.
       settle.setFromEuler(slant.set(lean*Math.sin(pivot.x*7.3+pivot.z),0,lean*Math.cos(pivot.z*5.1-pivot.x)));
       for(const [list,from,normal] of [[cell.p,p],[cell.n,p,true],[cell.q,q],[cell.qn,q,true],[cell.g,g],[cell.gn,g,true]])for(let i=from;i<list.length;i+=3){
-        vertex.fromArray(list,i);if(!normal)vertex.sub(pivot);vertex.applyQuaternion(settle);if(!normal)vertex.add(pivot);vertex.toArray(list,i);
+        vertex.set(list.at(i),list.at(i+1),list.at(i+2));if(!normal)vertex.sub(pivot);vertex.applyQuaternion(settle);if(!normal)vertex.add(pivot);
+        list.set(i,vertex.x);list.set(i+1,vertex.y);list.set(i+2,vertex.z);
       }
     }
     // Find the natural long edge of a segment, signboard or light fitting.
@@ -245,19 +252,20 @@ export function props(scene,town,compact=false) {
     cell.objects.push({spec,pivot,ax,az,p,q,g,w,pCount:cell.p.length-p,qCount:cell.q.length-q,gCount:cell.g.length-g,wCount:cell.w.length-w});
   }
   /** What was put into the batch without its own normals and grain gets zeros there. */
-  function level0(cell){while(cell.n.length<cell.p.length)cell.n.push(0);if(grained)while(cell.s.length<cell.p.length)cell.s.push(0)}
+  function level0(cell){cell.n.fill(cell.p.length);if(grained)cell.s.fill(cell.p.length)}
   function add(shape,tint,round=false,kind=stuff){
     const cell=batch(pos.x,pos.z);level0(cell);
     matrix.compose(pos,rot,scale); color.setHex(tint);
     kind??=surfaceOf(tint);
     const vertices=shape.attributes.position,normals=shape.attributes.normal,grain=grained?grainOf(shape,round&&kind===BOARD?LOG:kind,scale.toArray()):null;
-    for(let i=0;i<(shape.index?.count??vertices.count);i++){
-      const k=shape.index?shape.index.getX(i):i;
+    const {p,c,n,s}=cell,index=shape.index?.array,count=index?index.length:vertices.count;
+    for(let i=0;i<count;i++){
+      const k=index?index[i]:i;
       point.fromBufferAttribute(vertices,k).applyMatrix4(matrix);
-      cell.p.push(point.x,point.y,point.z);
-      cell.c.push(color.r,color.g,color.b);
-      if(round){point.fromBufferAttribute(normals,k).divide(scale).normalize().applyQuaternion(rot);cell.n.push(point.x,point.y,point.z)}else cell.n.push(0,0,0);
-      if(grain)cell.s.push(grain[k*3],grain[k*3+1],grain[k*3+2]);
+      p.three(point.x,point.y,point.z);
+      c.three(color.r,color.g,color.b);
+      if(round){point.fromBufferAttribute(normals,k).divide(scale).normalize().applyQuaternion(rot);n.three(point.x,point.y,point.z)}else n.three(0,0,0);
+      if(grain)s.three(grain[k*3],grain[k*3+1],grain[k*3+2]);
     }
   }
   function box(x,y,z,w,h,d,tint,yaw=0,kind) {
@@ -278,14 +286,14 @@ export function props(scene,town,compact=false) {
     const n=rings[0].length,a=new THREE.Vector3(),b=new THREE.Vector3(),normal=[];
     const at=(j,i)=>rings[Math.min(rings.length-1,Math.max(0,j))][(i+n)%n];
     for(let j=0;j<rings.length;j++)for(let i=0;i<n;i++)normal.push(a.subVectors(at(j,i+1),at(j,i-1)).cross(b.subVectors(at(j+1,i),at(j-1,i))).normalize().clone());
-    const corner=(j,i,m)=>{i=(i+n)%n;const p=rings[j][i],q=m||normal[j*n+i];cell.p.push(p.x,p.y,p.z);cell.c.push(color.r,color.g,color.b);cell.n.push(q.x,q.y,q.z);if(grained)cell.s.push(i/n*.6,j*.3,kind)};
+    const corner=(j,i,m)=>{i=(i+n)%n;const p=rings[j][i],q=m||normal[j*n+i];cell.p.three(p.x,p.y,p.z);cell.c.three(color.r,color.g,color.b);cell.n.three(q.x,q.y,q.z);if(grained)cell.s.three(i/n*.6,j*.3,kind)};
     for(let j=1;j<rings.length;j++)for(let i=0;i<n;i++)for(const [v,u] of [[j-1,i],[j-1,i+1],[j,i+1],[j-1,i],[j,i+1],[j,i]])corner(v,u);
     if(close)for(const j of [0,rings.length-1]){a.subVectors(at(j,1),at(j,0)).cross(b.subVectors(at(j,2),at(j,0))).normalize();for(let i=2;i<n;i++)for(const u of [0,i-1,i])corner(j,u,a)}
   }
   function pane(x,y,z,w,h,yaw){
     const {g,gn}=batch(x,z),dx=Math.cos(yaw)*w/2,dz=-Math.sin(yaw)*w/2;
     for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[-1,1],[1,-1],[1,1]]){
-      g.push(x+a*dx,y+b*h/2,z+a*dz);if(shaded)gn.push(Math.sin(yaw),0,Math.cos(yaw));
+      g.three(x+a*dx,y+b*h/2,z+a*dz);if(shaded)gn.three(Math.sin(yaw),0,Math.cos(yaw));
     }
   }
   /** Prints an outline [[-1..1,-1..1],...] of a sign `off` metres in front of (1) or behind (-1) its middle. */
@@ -294,9 +302,9 @@ export function props(scene,town,compact=false) {
     const cell=batch(x,z),c=Math.cos(yaw),s=Math.sin(yaw),[u0,v0,u1,v1]=uv;
     across=[side*c*w,-side*s*w];
     for(let i=2;i<outline.length;i++)for(const [a,b] of [outline[0],outline[i-1],outline[i]]){
-      cell.q.push(x+side*(c*w*a/2+s*off),y+b*h/2,z+side*(-s*w*a/2+c*off));
-      cell.u.push(u0+(u1-u0)*(a+1)/2,v0+(v1-v0)*(b+1)/2);
-      if(shaded)cell.qn.push(side*s,0,side*c);
+      cell.q.three(x+side*(c*w*a/2+s*off),y+b*h/2,z+side*(-s*w*a/2+c*off));
+      cell.u.two(u0+(u1-u0)*(a+1)/2,v0+(v1-v0)*(b+1)/2);
+      if(shaded)cell.qn.three(side*s,0,side*c);
     }
   }
   /** Sheet metal with a folded edge, two rails and the clamps that hold it to the post. */
@@ -304,7 +312,7 @@ export function props(scene,town,compact=false) {
     const c=Math.cos(yaw),s=Math.sin(yaw),at=([a,b],off)=>vec(x+side*(c*w*a/2+s*off),y+b*h/2,z+side*(-s*w*a/2+c*off));
     const cell=batch(x,z),metal=0x969da0,back=outline.map(p=>at(p,.0465)),fold=outline.map(p=>at([p[0]*.985,p[1]*.985],.037)),rim=outline.map(p=>at(p,.0525));
     level0(cell);color.setHex(metal);
-    const put=(list,uvs)=>{for(const [i,p] of list.entries()){cell.p.push(p.x,p.y,p.z);cell.c.push(color.r,color.g,color.b);cell.n.push(0,0,0);if(grained)cell.s.push(uvs[i][0]*w*.9+x,uvs[i][1]*h*.9+z,ZINC)}};
+    const put=(list,uvs)=>{for(const [i,p] of list.entries()){cell.p.three(p.x,p.y,p.z);cell.c.three(color.r,color.g,color.b);cell.n.three(0,0,0);if(grained)cell.s.three(uvs[i][0]*w*.9+x,uvs[i][1]*h*.9+z,ZINC)}};
     const n=outline.length;
     for(let i=2;i<n;i++)put(side>0?[back[0],back[i],back[i-1]]:[back[0],back[i],back[i-1]],[outline[0],outline[i],outline[i-1]]);
     for(let i=0;i<n;i++){const j=(i+1)%n,u=[outline[i],outline[j],outline[j],outline[i],outline[j],outline[i]];put([rim[i],rim[j],fold[j],rim[i],fold[j],fold[i]],u)}
@@ -353,7 +361,7 @@ export function props(scene,town,compact=false) {
   }
   const occupied=[];
   function reserve(x,z,dist=2){
-    if (occupied.some(([a,b])=>dist2(x,z,a,b)<dist*dist))return false;
+    for(let i=0;i<occupied.length;i++){const u=x-occupied[i][0],v=z-occupied[i][1];if(u*u+v*v<dist*dist)return false}
     occupied.push([x,z]);return true;
   }
   /** A zinc tube with a plastic cap, set in a collar of concrete. */
@@ -384,7 +392,7 @@ export function props(scene,town,compact=false) {
   /** Diamond wire between two posts, with a taut wire above and below. */
   function netting(a,b,low,high){
     const {w,wn,wu}=batch(a.x,a.z),L=Math.hypot(b.x-a.x,b.z-a.z),nx=(b.z-a.z)/L,nz=-(b.x-a.x)/L,slip=(a.x*3.1+a.z)%1;
-    for(const [e,h] of [[0,low],[1,low],[1,high],[0,low],[1,high],[0,high]]){const p=e?b:a;w.push(p.x,p.y+h,p.z);wn.push(nx,0,nz);wu.push((e*L+slip)/.22,h/.22)}
+    for(const [e,h] of [[0,low],[1,low],[1,high],[0,low],[1,high],[0,high]]){const p=e?b:a;w.three(p.x,p.y+h,p.z);wn.three(nx,0,nz);wu.two((e*L+slip)/.22,h/.22)}
     for(const h of [low+.02,(low+high)/2,high])tube(vec(a.x,a.y+h,a.z),vec(b.x,b.y+h,b.z),.0032,0x7d8385,ZINC);
   }
   const railPosts=new Set(),sections=new Set();
@@ -679,21 +687,21 @@ export function props(scene,town,compact=false) {
       sign(-282.67,y+2.07,70.78,.74,.74,-2.14,'round');
     });
   }
-  const flat=(cell,yaw,n=6)=>{if(shaded)for(let i=0;i<n;i++)cell.qn.push(Math.sin(yaw),0,Math.cos(yaw))};
+  const flat=(cell,yaw,n=6)=>{if(shaded)for(let i=0;i<n;i++)cell.qn.three(Math.sin(yaw),0,Math.cos(yaw))};
   for(const b of town.buildings)if(b.plaque){
     const [x,y,z,yaw,text]=b.plaque;
     const [u0,v0,u1,v1]=atlas.number(text),cell=batch(x,z);flat(cell,yaw);
     for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[-1,1],[1,-1],[1,1]]){
-      cell.q.push(x+a*.216*Math.cos(yaw),y+b*.105,z-a*.216*Math.sin(yaw));
-      cell.u.push(a<0?u0:u1,b<0?v0:v1);
+      cell.q.three(x+a*.216*Math.cos(yaw),y+b*.105,z-a*.216*Math.sin(yaw));
+      cell.u.two(a<0?u0:u1,b<0?v0:v1);
     }
   }
   for(const b of town.buildings)if(b.shopPlate){
     const [x,y,z,yaw,text,w,h]=b.shopPlate;
     const [u0,v0,u1,v1]=atlas.shop(text),cell=batch(x,z);flat(cell,yaw);
     for(const [u,v] of [[-1,-1],[1,-1],[-1,1],[-1,1],[1,-1],[1,1]]){
-      cell.q.push(x+u*w*.5*Math.cos(yaw),y+v*h*.5,z-u*w*.5*Math.sin(yaw));
-      cell.u.push(u<0?u0:u1,v<0?v0:v1);
+      cell.q.three(x+u*w*.5*Math.cos(yaw),y+v*h*.5,z-u*w*.5*Math.sin(yaw));
+      cell.u.two(u<0?u0:u1,v<0?v0:v1);
     }
   }
   // Keep the new braced support and the spans clear of generated lamps.
@@ -708,7 +716,7 @@ export function props(scene,town,compact=false) {
     walk(road.p,11,39,(x,z,dx,dz)=>{
       if(road.name==='Baznīcas iela'&&x>-117)return;
       const X=x+dz*side*(road.w*.5+1.55),Z=z-dx*side*(road.w*.5+1.55);
-      if(!free(X,Z,.9)||!reserve(X,Z,9)||town.buildings.some(b=>dist2(b.x,b.z,X,Z)<(b.l*.5+1)**2)){return}
+      if(!free(X,Z,.9)||!reserve(X,Z,9)||besideHouse(X,Z)){return}
       const y=H(X,Z),h=8.7,yaw=Math.atan2(dx,dz),node={x:X,z:Z,y:y+h-.09,dx,dz,down:false,spans:[]};
       const endX=X-dz*side*1.25,endZ=Z+dx*side*1.25;
       obstacle({kind:'lamp',x:X,z:Z,radius:.13,height:h,node,head:[endX,y+6.6,endZ]},vec(X,y,Z),()=>oldPole(X,y,Z,h,dx,dz,side,yaw),endX-X,endZ-Z);
@@ -797,21 +805,20 @@ export function props(scene,town,compact=false) {
     const group=new THREE.Group();
     let solid,printed;
     for(const print of [false,true]){
-      const positions=print?cell.q:cell.p;
-      if(!positions.length)continue;
+      const positions=print?cell.q:cell.p,size=positions.length;
+      if(!size)continue;
       const geo=new THREE.BufferGeometry();
-      geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+      if(!print)level0(cell);
+      geo.setAttribute('position',positions.attribute(3));
       if(print){
-        geo.setAttribute('uv',new THREE.Float32BufferAttribute(cell.u,2));
-        if(shaded)geo.setAttribute('normal',new THREE.Float32BufferAttribute(cell.qn,3));
+        geo.setAttribute('uv',cell.u.attribute(2));
+        if(shaded)geo.setAttribute('normal',cell.qn.attribute(3));
         printed=geo.attributes;
       }else{
-        geo.setAttribute('color',new THREE.Float32BufferAttribute(cell.c,3));geo.computeVertexNormals();
+        geo.setAttribute('color',cell.c.attribute(3));vertexNormals(geo);
         // Round things bring their own normals.
-        level0(cell);
-        const {array}=geo.attributes.normal,own=cell.n;
-        for(let i=0;i<own.length;i+=3)if(own[i]||own[i+1]||own[i+2]){array[i]=own[i];array[i+1]=own[i+1];array[i+2]=own[i+2]}
-        if(grained)geo.setAttribute('grain',new THREE.Float32BufferAttribute(cell.s,3));
+        cell.n.over(geo.attributes.normal.array);
+        if(grained)geo.setAttribute('grain',cell.s.attribute(3));
         if(cell.foliage)geo.attributes.normal.array.set(cell.foliage.normals,cell.foliage.offset);
         solid=geo.attributes;
       }
@@ -820,18 +827,18 @@ export function props(scene,town,compact=false) {
         geo.attributes.normal?.setUsage(THREE.DynamicDrawUsage);
         // Keep the sphere conservative throughout the fall; never rescan a
         // whole town block just to update the bounds of one streetlight.
-        geo.computeBoundingSphere();
+        roundSphere(geo);
         geo.boundingSphere.radius+=15;
       }
       let finish=print?signs:material;
       if(!print&&cell.covering){
-        const uv=new Float32Array(positions.length/3*2);
+        const uv=new Float32Array(size/3*2);
         uv.set(cell.covering.uv);
         geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
         finish=weathered(material.clone(),'covered');finish.map=cell.covering.map;
       }
       if(!print&&cell.foliage){
-        const lift=new Float32Array(positions.length/3);lift.set(cell.foliage.lifts,cell.foliage.offset/3);
+        const lift=new Float32Array(size/3);lift.set(cell.foliage.lifts,cell.foliage.offset/3);
         geo.setAttribute('lift',new THREE.BufferAttribute(lift,1));finish=flatten(weathered(finish.clone()));
       }
       const mesh=new THREE.Mesh(geo,finish);
@@ -843,18 +850,18 @@ export function props(scene,town,compact=false) {
     let panes,mesh;
     if(cell.w.length){
       const geo=new THREE.BufferGeometry();
-      geo.setAttribute('position',new THREE.Float32BufferAttribute(cell.w,3).setUsage(THREE.DynamicDrawUsage));
-      geo.setAttribute('normal',new THREE.Float32BufferAttribute(cell.wn,3).setUsage(THREE.DynamicDrawUsage));
-      geo.setAttribute('uv',new THREE.Float32BufferAttribute(cell.wu,2));
-      geo.computeBoundingSphere();geo.boundingSphere.radius+=5;
+      geo.setAttribute('position',cell.w.attribute(3).setUsage(THREE.DynamicDrawUsage));
+      geo.setAttribute('normal',cell.wn.attribute(3).setUsage(THREE.DynamicDrawUsage));
+      geo.setAttribute('uv',cell.wu.attribute(2));
+      roundSphere(geo);geo.boundingSphere.radius+=5;
       const net=new THREE.Mesh(geo,netMaterial());net.receiveShadow=true;group.add(net);mesh=geo.attributes;
     }
     if(cell.g.length){
       const geo=new THREE.BufferGeometry();
-      panes=new THREE.Float32BufferAttribute(cell.g,3).setUsage(THREE.DynamicDrawUsage);
+      panes=cell.g.attribute(3).setUsage(THREE.DynamicDrawUsage);
       geo.setAttribute('position',panes);
-      if(shaded)geo.setAttribute('normal',new THREE.Float32BufferAttribute(cell.gn,3));
-      geo.computeBoundingSphere();geo.boundingSphere.radius+=5;
+      if(shaded)geo.setAttribute('normal',cell.gn.attribute(3));
+      roundSphere(geo);geo.boundingSphere.radius+=5;
       group.add(new THREE.Mesh(geo,glass));
     }
     for(const {spec,pivot,ax,az,p,q,g,w,pCount,qCount,gCount,wCount} of cell.objects){
@@ -874,7 +881,7 @@ export function props(scene,town,compact=false) {
     scene.add(group);
     visible.push([group,cell.x,cell.z]);
   }
-  cells.clear();
+  cells.clear();release();
   return (x,z)=>{
     flutter();
     for(let i=0;i<visible.length;i++){const v=visible[i];v[0].visible=dist2(x,z,v[1],v[2])<620**2}

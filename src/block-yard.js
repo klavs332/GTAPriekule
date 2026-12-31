@@ -59,10 +59,23 @@ export function blockYards(scene,yards,shared){
  // what would reach a road, a rounded corner or another thing moves to the nearest free place, or is left out.
  const lanes=grid(24),bars=[],parked=[];
  for(const r of town.roads)if(r.w>=2)for(let i=1;i<r.p.length;i++)lanes.add(r.p[i-1],r.p[i],r.w/2+4,[r.p[i-1],r.p[i],r.w/2]);
- const off=(x,z)=>{let d=9;for(const [a,b,half] of lanes.at(x,z)){const [u,v]=foot(x,z,a,b);d=Math.min(d,Math.hypot(u-x,v-z)-half)}return d};
- const between=(a,b)=>{let d=99;for(const [p,q] of [[a,b],[b,a]])for(const [x,z] of [[p.x,p.z],[p.x2??p.x,p.z2??p.z]]){const [u,v]=foot(x,z,[q.x,q.z],[q.x2??q.x,(q.z2??q.z)+1e-6]);d=Math.min(d,Math.hypot(u-x,v-z))}return d};
- const clear=(x,z,dx,dz,w,d,solid)=>[[x,z],...corners(x,z,dx,dz,w+.1,d+.1)].every(q=>off(...q)>.05&&!cornerAt(...q)&&!lotAt(...q,.5))&&
-  (!solid||[0,.5,1].every(k=>off(solid.x+((solid.x2??solid.x)-solid.x)*k,solid.z+((solid.z2??solid.z)-solid.z)*k)-solid.radius>.3)&&!bars.some(q=>q.kind!==solid.kind&&between(q,solid)<(q.radius+solid.radius)*.75));
+ // All of `clear` runs some ten thousand times, so it does without arrays.
+ const off=(x,z)=>{let d=9;const list=lanes.at(x,z);for(let i=0;i<list.length;i++){const l=list[i],p=foot(x,z,l[0],l[1]);d=Math.min(d,Math.hypot(p[0]-x,p[1]-z)-l[2])}return d};
+ const apart=(x,z,q)=>{
+  const a=q.x,b=q.z,dx=(q.x2??a)-a,dz=(q.z2??b)+1e-6-b,t=Math.min(1,Math.max(0,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)));
+  return Math.hypot(a+dx*t-x,b+dz*t-z);
+ };
+ const between=(a,b)=>Math.min(99,apart(a.x,a.z,b),apart(a.x2??a.x,a.z2??a.z,b),apart(b.x,b.z,a),apart(b.x2??b.x,b.z2??b.z,a));
+ const open=(x,z)=>off(x,z)>.05&&!cornerAt(x,z)&&!lotAt(x,z,.5);
+ function clear(x,z,dx,dz,w,d,solid){
+  const W=w+.1,D=d+.1,a=dz*W/2,b=dx*D/2,c=dx*W/2,e=dz*D/2;
+  if(!open(x,z)||!open(x-a-b,z+c-e)||!open(x+a-b,z-c-e)||!open(x+a+b,z-c+e)||!open(x-a+b,z+c+e))return false;
+  if(!solid)return true;
+  const u=(solid.x2??solid.x)-solid.x,v=(solid.z2??solid.z)-solid.z;
+  for(let k=0;k<=1;k+=.5)if(!(off(solid.x+u*k,solid.z+v*k)-solid.radius>.3))return false;
+  for(let i=0;i<bars.length;i++){const q=bars[i];if(q.kind!==solid.kind&&between(q,solid)<(q.radius+solid.radius)*.75)return false}
+  return true;
+ }
  function place(name,x,z,reach,fits){
   for(let r=0;r<=reach;r+=.3)for(let i=0;i<(r?16:1);i++){const u=x+Math.cos(i*Math.PI/8)*r,v=z+Math.sin(i*Math.PI/8)*r;if(fits(u,v,r))return [u,v]}
   refused.push([name,x,z]);return null;
