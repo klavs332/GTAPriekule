@@ -22,7 +22,7 @@ import {CALM,FAST,appleScreen,evenPace,screenWatch} from './quality.js';
 import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,rainy,changeable,rememberRain,seasonLink} from './season.js';
-import {ownParts,touch,apple,level,basic,poor,ultra,hd,drawn,graphicsChoice,phoneChoice,below,slept,stepDown,phoneFallback,takeFall,cardless,tellCardless,onceADay,underway,diedWhere,sceneWatch,cardName} from './device.js';
+import {ownParts,touch,apple,level,basic,poor,ultra,hd,drawn,graphicsChoice,phoneChoice,below,slept,stepDown,phoneFallback,takeFall,cardless,tellCardless,onceADay,loadingAt,underway,diedWhere,diedAt,sceneWatch,cardName} from './device.js';
 import {xbox,guestName} from './xbox.js';
 import {graphicsKinds,graphicsNames,graphicsSays,cardHelp} from './graphics-choice.js';
 import {graphicsParts,partSteps,partChoice,setPart} from './graphics-parts.js';
@@ -264,6 +264,7 @@ async function run(){
  async function build(){
   // On the start page one part of the work waits until the player rests, behind the loading screen it only lets that be drawn.
   const step=(part,wait)=>front?.open?front.pace(Math.max(0,part-.4),wait):progress(part,wait);
+  if(!front?.open)loadingAt('pilsēta');
   $('scene').addEventListener('webglcontextlost',e=>{if(e.target.isConnected)pictureLost()});
   world=await makeWorld($('scene'),preview?.color,step,{reducedMotion:calm,look:kind=>preview||model?{}:looks(kind),
    onHeavy(uneven){tooHeavy();if(uneven!==true)steady.settle()},onGlass:(speed,windscreen)=>sound?.glass(speed,windscreen)});
@@ -277,7 +278,7 @@ async function run(){
  // those take the graphics card half a minute. A phone would stop answering, so there the town waits for the click.
  let world=null,sits='';
  if(xbox)$('touch').hidden=true;
- if(front){await front.opened(xbox?[]:ahead([...new Set(['golf','bmw',read('car')||STARTERS[0]])]),touch||xbox?null:async()=>{await choose();await build()});front.handOver(ofAccount)}
+ if(front){loadingAt('sākuma lapa');await front.opened(xbox?[]:ahead([...new Set(['golf','bmw',read('car')||STARTERS[0]])]),touch||xbox?null:async()=>{await choose();await build()});front.handOver(ofAccount)}
  const began=front?.clicked??0,unseen=hiddenTime(); // the time on the loading screen, without the start page
  try{await choose()}
  catch(error){if(globalThis.loadFailure)return globalThis.loadFailure();throw error}
@@ -398,7 +399,7 @@ async function run(){
    parluks:navigator.userAgent,kodoli:navigator.hardwareConcurrency||0,atminaGB:navigator.deviceMemory||0,ekrans:[globalThis.screen.width,globalThis.screen.height,devicePixelRatio],attels:[$('scene').width,$('scene').height]})});
  // Why the frames of all players are uneven, in sums without a name. Always on, for everybody.
  {const counter=hitchCount({swept:apple?sweepWatch():null});if(sendHitches(counter,()=>({versija:updates[0].version,grafika:graphicsLevel,...Object.keys(ownParts).length&&{dalas:true},telefons:touch,ziema:winter,karte:counter.card+(apple?` ${Math.min(globalThis.screen.width,globalThis.screen.height)}x${Math.max(globalThis.screen.width,globalThis.screen.height)}`:''),
-  b:[world.sharp,world.far,steady.every>1?1:0,spares()?1:0,rate==='30'?1:0,rate==='140'?1:0].map(v=>Math.round(v*100))}))){perf.count(counter);if(diedWhere())counter.tell('nokrita, '+diedWhere());
+  b:[world.sharp,world.far,steady.every>1?1:0,spares()?1:0,rate==='30'?1:0,rate==='140'?1:0].map(v=>Math.round(v*100))}))){perf.count(counter);if(diedAt())counter.tell('nokrita, '+diedAt());
   try{const lost=localStorage.getItem(LOST);if(lost){localStorage.removeItem(LOST);counter.tell('nokrita, '+lost)}}catch{}}}
  // An iPhone at 30 is not slow, it spares its battery or is hot. Only the player can change that.
  if(apple){let seen=0;const watch=setInterval(()=>{
@@ -1639,7 +1640,7 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
    // Without its scene the story is told in words, so the town does not wait long for one.
    for(const name of reels)await within(film.prepare(name),30000);
  }
- const took=await world.warm(act<TOLD||reel?undefined:others);
+ loadingAt('šeideri');const took=await world.warm(act<TOLD||reel?undefined:others);
  const home=()=>{straight();location.hash='';location.reload()};
  // The click on the start page counts as the tap that lets a page play sounds.
  if(front)wakeSound();

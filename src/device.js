@@ -178,11 +178,15 @@ export function stepDown(){
 }
 /** The level a crash has led to, once, to tell the player. */
 export function takeFall(){try{const v=localStorage.getItem(FELL)||'';localStorage.removeItem(FELL);return v}catch{return ''}}
-let driving=false,diedIn='';
+let driving=false,diedIn='',diedThere='',stage='',note=()=>{};
+/** What the loading is busy with now. The next page tells it if this one dies there, see `diedAt`. */
+export const loadingAt=what=>{stage=what;note()};
 /** From now on a page that dies has not died while loading. */
-export const underway=()=>{driving=true};
+export const underway=()=>{driving=true;loadingAt('')};
 /** Where the last game on this phone has died: 'ielādējoties', 'braucot' or '' when it has not. */
 export const diedWhere=()=>diedIn;
+/** The same for the counter of long frames, with what was loading and the graphics it had: 'ielādējoties, pilsēta, atra'. */
+export const diedAt=()=>diedThere;
 /** Whether the computer has slept just now: that takes the picture away as well, but is not the fault of the graphics. */
 export const slept=()=>Date.now()-beat>GONE;
 function watchCrash(){
@@ -193,14 +197,14 @@ function watchCrash(){
  }catch{return}
  let autoFast=false;
  let left=false; // on its way out a page may still say that it is seen
- const live=()=>{beat=Date.now();if(!left)try{localStorage.setItem(MARK,JSON.stringify([me,beat,driving?1:0,autoFast]))}catch{}},rest=()=>{try{localStorage.removeItem(MARK)}catch{}};
+ const live=()=>{beat=Date.now();if(!left)try{localStorage.setItem(MARK,JSON.stringify([me,beat,driving?1:0,autoFast,stage,nameOf(decided)]))}catch{}},rest=()=>{try{localStorage.removeItem(MARK)}catch{}};
  if(!touch){if(!forced&&crashedFrom(mark,me,now)&&stepDown())decided=decide()}
  else{
   const what=phoneDied(mark,me,now,tooSlowAt(STRIKE));
   try{if(what==='strike')localStorage.setItem(STRIKE,now);else if(what)localStorage.removeItem(STRIKE)}catch{}
   if(what==='died'){
-   const [,,started,wasAutoFast]=JSON.parse(mark);
-   diedIn=started?'braucot':'ielādējoties';
+   const [,,started,wasAutoFast,...rest]=JSON.parse(mark);
+   diedIn=started?'braucot':'ielādējoties';diedThere=[diedIn,...rest].filter(Boolean).join(', ');
    // Only after Auto itself failed at the fast level. A manual selection or a link always wins.
    if(wasAutoFast&&apple&&!forced&&!phoneChoice.value){
     try{
@@ -213,7 +217,7 @@ function watchCrash(){
   autoFast=apple&&!forced&&!phoneChoice.value&&decided.poor&&!decided.basic;
  }
  const see=()=>document.hidden?rest():live();
- see();setInterval(()=>{if(document.hidden)beat=Date.now();else live()},BEAT);
+ see();note=see;setInterval(()=>{if(document.hidden)beat=Date.now();else live()},BEAT);
  addEventListener('pagehide',()=>{left=true;rest()});addEventListener('pageshow',()=>{left=false;see()});document.addEventListener('visibilitychange',see);
 }
 /**
