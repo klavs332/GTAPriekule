@@ -4,7 +4,7 @@
 - Taustiņi un pogas: `src/key-binds.js`, `src/pad-binds.js`, izvēle iestatījumos `src/key-setup.js`, pults izvēlnēs `src/pad-menu.js`
 - Pults `src/gamepad.js` (kamēr neviena nav pievienota, pārlūkam to prasa tikai katrā trešajā kadrā, `src/pads.js`), telefona stūrēšana `src/touch-steer.js`
 - USB stūre `src/wheel.js`, tās iestatīšana `src/wheel-setup.js`, spēks stūrē `src/ffb.js` un `src/feel.js`, pārnesumkārba `src/gearbox.js`
-- Kamera un ekrāns: `src/view-fit.js`, `src/speed-view.js`, `src/leap-view.js`
+- Kamera un ekrāns: `src/view-fit.js`, `src/speed-view.js`, `src/leap-view.js`, `src/scenic.js`
 - Izvēlnes: `src/index.html`, `src/style.css`, pauzes izskats `src/pause.css`, notikumi `src/game.js`
 - Sākuma lapa pirms braukšanas: `src/start-page.js`, `src/start.css`, sīkāk [ielade.md](ielade.md#sākuma-lapa)
 - BUJ sākuma lapā un pauzē: teksts [buj.md](buj.md), `src/buj.js`, `tools/buj.mjs`
@@ -47,6 +47,7 @@ Taustiņus var mainīt: **Opcijas** → **Vadība** → **Tastatūra un pele**, 
 | G | Ieslēgt vai izslēgt ABS |
 | V | Skats atpakaļ, kamēr tur: auto no priekšas un ceļš aiz tā. Strādā no jebkuras kameras, arī salona. Atlaižot uzreiz ir iepriekšējais skats (`behind` failā `src/world.js`). Telefonā tā nav |
 | X | Apskatīt stāvošu auto. Velc, lai pagrieztu kameru, un tuvini ar peles ritenīti. Sākot braukt, apskate aizveras |
+| T | Ainaviskā kamera stāvošam auto: ik pēc 9 s cits leņķis (no priekšas, zemu, no drona, tālumā…), rādītāji paslēpti. Pati ieslēdzas brīvajā braukšanā pēc 2 minūtēm bez neviena taustiņa. Jebkurš taustiņš, poga vai pieskāriens to izslēdz. Telefonā un ar pulti: pauze → **Vēl** → **Ainava**. Skatus nosaka `shots` failā `src/scenic.js` |
 | K | Auto (atslēgtie karjeras auto) un gadalaiks (vasara, ziema vai decembra rīts) |
 | O | Atvērt melno sarakstu |
 | U | Stāsts, redzēto ainu atkārtojumi un «Mūsu komanda». Tēlu pagriež velkot. Ar pogu «Tuvplāns» var apskatīt seju, ar + un − vai peles ritenīti maina attālumu. Dubultklikšķis atjauno sākuma skatu. Ar «Smaids» maina sejas izteiksmi. Tērpu un seju izmēģināšanai ir atsevišķa saite `#komanda&pielagot` |
@@ -112,7 +113,7 @@ Pievieno pulti un nospied jebkuru pogu. Der Xbox, PlayStation un citas pultis, k
 | Menu | Options | Pauze | Aizvērt izvēlni |
 | Labā svira | Labā svira | Kamera nostājas tur, kur rāda svira: ↑ auto priekšā un skatās atpakaļ, ← → no sāniem, ↓ parastais skats. Augstums nemainās, salonā tikai uz sāniem | Kartē pārvietot tēmekli, krāsotavā kustināt kameru, citur ritināt |
 
-Pogas var mainīt: **Opcijas** → **Vadība** → **Spēļu pults**, izvēlies pogu sarakstā un nospied jaunu uz pults. Tā pati poga to noņem, Menu atceļ. Arī te katrai darbībai var būt divas, un aizņemta poga samainās vietām. Brīvs ir arī kreisās sviras spiediens (LS) un trīs darbības bez parastās pogas: kārbas maiņa, stāvoša auto apskate un rādītāju paslēpšana. Stūre vienmēr ir kreisā svira, pauze ir Menu, un izvēlnēs pogas nemainās. Darbību sarakstu nosaka `src/pad-binds.js`.
+Pogas var mainīt: **Opcijas** → **Vadība** → **Spēļu pults**, izvēlies pogu sarakstā un nospied jaunu uz pults. Tā pati poga to noņem, Menu atceļ. Arī te katrai darbībai var būt divas, un aizņemta poga samainās vietām. Brīvs ir arī kreisās sviras spiediens (LS) un darbības bez parastās pogas: kārbas maiņa, stāvoša auto apskate, ainaviskā kamera un rādītāju paslēpšana. Stūre vienmēr ir kreisā svira, pauze ir Menu, un izvēlnēs pogas nemainās. Darbību sarakstu nosaka `src/pad-binds.js`.
 
 **DualSense skārienpanelis.** Datorā Chrome vai Edge atver **Iestatījumi → Vadība → Spēļu pults → Pieslēgt DualSense skārienpaneli** un pārlūkā izvēlies pulti. Piespied skārienpaneli, lai atvērtu vai aizvērtu karti. Velc ar pirkstu, lai virzītu tēmekli. Ar ✕ atver vietas kartīti. Ja Bluetooth savienojumā pirksta kustība nedarbojas, izmanto USB datu kabeli.
 

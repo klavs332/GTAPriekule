@@ -1,4 +1,5 @@
 import './unpack.js';
+import {REST} from './scenic.js';
 import {localityAt} from './extent.js';
 import {loadCar,available} from './car-assets.js';
 import {PACKED_ICE} from './gramzda-ice.js';
@@ -505,6 +506,7 @@ async function run(){
  // or in the scripted tests, which must go the same way every time (tools/smoke.mjs).
  const passing=life(),empty=read('satiksme')==='ne',calmTown=()=>!empty&&!race&&errand.i<0&&!net.room&&!mode.racing&&!mode.testing&&!mode.scene&&!film.active&&!mode.chasing;
  const errand=errands(winter),errandKey=key=>'misija.'+key+(winter?'.ziema':'');
+ let touring=false,restSince=0,rim=0,settled=true; // the scenic camera, see tour()
  let mood=0,sipAt=0,whole=0,puffing=-1; // seconds into a cigarette in free driving, or -1
  // The music in the background goes on through panels and races. It has a slider of its own, and the volume of the game turns it down too.
  const music=new Music();music.setActed(true); // even an early tap waits for the first frame
@@ -629,6 +631,7 @@ async function run(){
  function readRig(now){
    const {pressed,lost,took}=rig.poll(now),hit=n=>pressed.has(n);
    if(took)pad.rest();
+   if(pressed.size)stir();
    if(pressed.size||rig.on)wake();
    if(pressed.size)wakeSound();
    if(paused==='wheel')setup.paint();
@@ -676,6 +679,7 @@ async function run(){
    const {pressed,found,lost,strange}=pad.poll(),hit=n=>pressed.has(n),does=id=>padBinds.keys(id).some(hit);
    if(strange&&!rig.known)tell('Atrasta stūre vai cita vadība. Iestati to pauzes izvēlnē',4200);
    if(found)tell('Pults pievienota. Vadība: '+labels(pad.id).menu,3400);
+   const viewed=(pressed.size||pad.touch?.click)&&stir();
    if(pressed.size||pad.busy||pad.touch?.click){wake();wakeSound()}
    if(lost){showPad(false);if(!paused){panel('menu');$('padLost').hidden=false}}
    showPad(pad.active);
@@ -701,6 +705,7 @@ async function run(){
      else if(does('gears'))shifting();
      else if(does('abs'))switchAbs();
      else if(does('look'))notify(world.inspect());
+     else if(does('scenic')){if(!viewed)scenic()}
      else if(does('clean'))$('hud').classList.toggle('clean');
    }else return menus.step(now,paused,pad,pressed);
    menus.step(now,paused,pad,new Set());
@@ -723,6 +728,7 @@ async function run(){
    if(name){showWho(false);cats.close()}
    if(paused==='team'&&name!=='team'){closeTeam();closeTeam=null}
    keyList.stop();volumeBox(false);paused=name;film.hold(!!name);release();simulation.reset();smooth.clear();idleSince=0;
+   if(name)stir();
    if(!STAGE.has(name))world.stage(null);
    if(name==='settings')settingsTab($('settings').dataset.tab);else adjust(false);
    $('overlay').hidden=!name;
@@ -1331,6 +1337,25 @@ async function run(){
  function keepSplits(old,record){if(record||!splits())save(bestKey(trial)+'.posmi',JSON.stringify(passed.map(t=>Math.round(t*(record?1:old/lap)*100)/100)))}
  function toggleMap(){panel(paused==='map'?'':'map')}
  function camera(){if(!story.held&&!film.active){views++;notify(world.cycle())}}
+ // The scenic camera, see scenic.js: with its key or button, or by itself when nobody has touched anything for a while.
+ const canTour=()=>roaming()&&!occupied()&&!paused&&!story.held&&!errand.hold&&puffing<0&&!mood&&!mode.held&&!cover.on&&!sinking(car)&&!falling()&&Math.abs(car.speed)<.15;
+ function tour(on){
+   if(on===touring)return;
+   touring=on;restSince=0;settled=false;rim=rig.value('steer')||0;world.tour(on);$('hud').classList.toggle('scenic',on);
+   if(on)notify('Ainaviskā kamera · '+(touch?'pieskaries':'nospied jebko')+', lai atgrieztos',3200);
+ }
+ /** The player does something. Tells whether that has ended the scenic camera. */
+ function stir(){const was=touring;tour(false);restSince=0;return was}
+ function scenic(){if(canTour())tour(true);else notify(Math.abs(car.speed)<.15?'Vispirms pabeidz iesākto':'Vispirms apstājies')}
+ /** Once a frame, also with the pedals and the rim of a wheel, which press no button. */
+ function tourStep(now,input){
+   // The button that has started it may still be down: only what comes after that ends it.
+   const busy=keys.size||pad.busy||Math.abs((rig.value('steer')||0)-rim)>.05||input.forward>.05||input.back>.05||input.hand>.05||input.clutch>.05;
+   if(!busy)settled=true;
+   if(!canTour()||busy&&(settled||!touring)){rim=rig.value('steer')||0;stir();return}
+   if(touring){idleSince=0;return}
+   restSince||=now;if(now-restSince>REST*1000)tour(true);
+ }
  function fullscreen(){
    const action=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
    action?.catch(()=>notify(xbox?'Pilnekrānam nospied pogu ar Edge kursoru':'Pilnekrāna režīmam izmanto F11'));
@@ -1339,7 +1364,7 @@ async function run(){
  const spot=placePanel({world,car,to:inbox(location.hostname),facts:()=>({version:updates[0].version,hour:mode.life.state.hour,winter,level,origin:location.origin==='null'||location.protocol==='file:'?'':location.origin+location.pathname})});
  function reportPlace(){if(!paused&&!mode.scene){spot.take();panel('spot')}else if(paused==='spot')panel('')}
  $('spotButton').onclick=reportPlace;
- $('camera').onclick=()=>{panel('');camera()};$('speaker').onclick=()=>volumeBox($('volumeBox').hidden);$('radar').onclick=$('goMap').onclick=toggleMap;
+ $('camera').onclick=()=>{panel('');camera()};$('goScenic').onclick=()=>{panel('');scenic()};$('speaker').onclick=()=>volumeBox($('volumeBox').hidden);$('radar').onclick=$('goMap').onclick=toggleMap;
  $('menuVersion').textContent='v'+updates[0].version;
  $('goSettings').onclick=()=>panel('settings');
  function closePauseDetails(){
@@ -1378,14 +1403,16 @@ async function run(){
  $('overlay').onclick=e=>{if(e.target===$('overlay'))close()};
  function wake(){idleSince=0}
  const cheat=typed();let bare=false;
- window.addEventListener('pointerdown',e=>{wake();film.wake();pad.rest();menus.typed(false);wakeSound();keyList.stop()},{capture:true});
- window.addEventListener('pointermove',e=>{if(e.buttons)wake()});
+ window.addEventListener('pointerdown',e=>{stir();wake();film.wake();pad.rest();menus.typed(false);wakeSound();keyList.stop()},{capture:true});
+ window.addEventListener('pointermove',e=>{if(e.buttons){stir();wake()}});
+ window.addEventListener('wheel',stir,{passive:true});
  // In the pause menu the button under a moving mouse is the chosen one, not the one marked before with the keys.
  $('menu').addEventListener('pointermove',e=>{if(!pad.active&&(e.movementX||e.movementY))menus.hide()});
  window.addEventListener('click',wake,{capture:true});
  window.addEventListener('keydown',e=>{
    if(keyList.waits){e.preventDefault();return keyList.key(e)}
    if(e.altKey||e.ctrlKey||e.metaKey||loading)return;
+   const viewed=!e.repeat&&stir();
    // HESOYAM, see cheat.js. Its letters are also ordinary keys: H hides the display until the word is done, the rest do nothing.
    if(!e.repeat&&!(e.target instanceof Element&&e.target.closest('input:not([type=range]),select'))){
      const step=cheat.key(e.code,e.timeStamp);
@@ -1411,6 +1438,7 @@ async function run(){
    }
    if(e.repeat)return;
    wake();wakeSound();
+   if(viewed&&(act==='scenic'||k==='Escape'))return; // only out of the scenic camera
    if(mode.scene&&!paused&&act!=='mute'&&act!=='full')return; // first the prize
    if(film.active&&!paused&&act!=='mute'&&act!=='full'&&k!=='Escape'&&act!=='pause'){
      if(k==='Enter'||k==='NumpadEnter'||k==='Space'||act==='enter'){e.preventDefault();film.press()}else film.wake();
@@ -1458,6 +1486,7 @@ async function run(){
    if(act==='camera')return camera();
    if((box.manual||mode.drag)&&(act==='up'||act==='down'))return void(shift=act==='up'?1:-1);
    if(act==='look')return notify(world.inspect());
+   if(act==='scenic')return scenic();
    if(act==='clean')return $('hud').classList.toggle('clean');
    keys.add(k);
  });
@@ -1565,6 +1594,7 @@ async function run(){
      }
    }
    if(!keys.size&&!pad.busy&&!input.forward&&Math.abs(car.speed)<.001&&!inMotion())idleSince ||= now;else idleSince=0;
+   tourStep(now,input);
    begun??=car.km;if(hints&&Math.abs(car.km-begun)>.007){hints=false;$('controls').style.opacity=0}
    const rivals=mode.others(),others=company().concat(rivals);
    world.caps.show(roaming()?mode.life.state.korki:null);
