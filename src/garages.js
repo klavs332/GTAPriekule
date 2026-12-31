@@ -94,9 +94,6 @@ export function rowLot(b,shop,look){
  b.box(0x23282b,0,roof+.92,door-.1,6.5,1.7,.12,fixed);b.sign([0,0,1,.25],0,roof+.92-b.ground(0,door-.18),door-.18,6.3,1.55);
  for(const u of [-2.6,2.6])b.box(0x5f686c,u,roof+.4,door+.3,.1,.9,.1,fixed);
  for(const u of [-5.4,5.4]){b.box(0x23282b,u,roof-.02,door-.35,.36,.1,.5,fixed);b.glow(u,roof-.09-b.ground(u,door-.4),door-.4,.3,.04,.3)}
- // The sign stands at the side, clear of the last garage, and faces those who come along the drive.
- for(const v of [-10.9,-8.6])b.box(0x5f686c,11.6,1.65,v,.14,3.7,.14);
- b.box(0x23282b,11.6,3.35,-9.75,.16,2.56,2.56);for(const s of [-1,1])b.sign([0,.25,.5,.75],11.6+s*.09,3.35,-9.75,2.4,2.4,s*pi/2);b.glow(11.6,4.75,-9.75,.12,.07,1.7);
 }
 
 /** One picture with a name plate for every garage, drawn again when a car changes. */

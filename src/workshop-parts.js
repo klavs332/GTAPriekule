@@ -227,15 +227,15 @@ export function paintShop(b,look){
  neon(b,-.2,b.ground(-.2,5.12)+4.62,4.65,7.98,2.06,look.neon);
  for(const u of [-3.4,-1.2,1.0,3.1]){rod(b,steel,[u,top-.02,6.3],[u,top+1.4,5.0],.03);rod(b,steel,[u,top-.02,5.12],[u,top+1.5,5.02],.03)}
  b.box(dark,-1.05,b.ground(-1.05,5.2)+3.3,5.25,7.3,.5,.08,{fixed:true});b.sign(look.parts.STRIP,-1.05,3.3,5.2,7.2,.42);
- b.box(0xdfe1dd,-6.55,b.ground(-6.6,8)+2.1,8,.06,1.82,1.82,{fixed:true});b.sign(look.parts.POSTER,-6.595,2.1,8,1.7,1.7,-pi/2);
+ b.box(0xdfe1dd,4.85,b.ground(4.85,5.17)+2.45,5.21,1.82,1.82,.06,{fixed:true});b.sign(look.parts.POSTER,4.85,2.45,5.17,1.7,1.7);
  for(const u of [-5,-2.5])swan(b,u,top-.32,F-.02,.55);swan(b,2.0,top-.32,F-.02,.55);swan(b,5.6,top-.32,F-.02,.55);
  // On the roof and at the sides.
  flue(b,-4.6,top-.14,8.6,1.2);vent(b,-1,top-.14,8.4);vent(b,2.4,top-.14,8.4);for(const u of [3.8,4.6]){flue(b,u,top-.2,9.4,1.9);b.box(zinc,u,top+.2,8.9,.5,.6,.7,{fixed:true})}
  cooler(b,-6.52,b.ground(-6.9,10.4)+3.1,10.4,-pi/2);
- pile(b,-7.7,7.0,5);pile(b,-8.35,7.1,3);pile(b,-8.1,7.65,4);barrel(b,-7.0,11.4,0x2f5f8c);barrel(b,-7.65,11.6,0x9b3a2c);
- wheelie(b,-7.05,10.2,0x2f4d3a,-pi/2);if(ultra)bottles(b,-7.3,12.4,3);
+ pile(b,-7.0,15.1,5);pile(b,-7.0,15.75,3);pile(b,-7.05,16.4,4);barrel(b,-7.0,11.2,0x2f5f8c);barrel(b,-7.05,11.9,0x9b3a2c);
+ wheelie(b,-7.05,10.2,0x2f4d3a,-pi/2);if(ultra)bottles(b,-7.08,12.7,2);
  // Boxes and an old gearbox on a pallet.
- const p=pallet(b,-7.4,13.5,.2,2);p.box(0xb39468,-.25,.47,0,.5,.36,.5,{ry:.2});p.box(0x8b9092,.3,.44,.05,.4,.3,.5,{ry:.5});p.cyl(0x7b8082,.3,.44,-.3,.19,.22,{rx:pi/2});
+ const p=pallet(b,-7.12,13.9,.1,2);p.box(0xb39468,-.25,.47,0,.5,.36,.5,{ry:.2});p.box(0x8b9092,.3,.44,.05,.4,.3,.5,{ry:.5});p.cyl(0x7b8082,.3,.44,-.3,.19,.22,{rx:pi/2});
  extinguisher(b,-1.03,F-.14);
 }
 export const tyreStains=[[1,-5.3,3.8,2.2,2.6,.4],[0,-.8,3.4,2.4,2.4],[2,-3.4,-2.6,7,7,.3],[2,3.6,-4.8,7,7,2.2],[3,-4.5,.2,7,5,.2],[1,-.8,6.4,1.8,2]];
@@ -363,13 +363,11 @@ export function row(b,look,top,OPEN){
   else if(i%3===1)barrel(b,side,wall-.34,0x2f5f8c);
   else {b.box(0xa02c22,side,y+.5,wall-.25,.46,.98,.4,o);for(let k=0;k<5;k++)b.box(0xc3c7c6,side,y+.2+k*.17,wall-.46,.3,.014,.02,o)}
  }
- // The board with its lamps, and the sign at the side.
+ // The board with its lamps.
  b.box(dark,0,roof+.92,door-.02,6.5,1.7,.28,fixed);b.sign([0,0,1,.25],0,roof+.92-b.ground(0,door-.18),door-.18,6.3,1.55);neon(b,0,roof+.92,door-.2,6.52,1.74,look.neon);
  for(const u of [-2.6,0,2.6]){rod(b,steel,[u,roof+.07,door+1.3],[u,roof+1.4,door+.13],.03);rod(b,steel,[u,roof+.05,door+.13],[u,roof+1.5,door+.13],.03)}
  for(let i=0;i<count;i++)swan(b,middle(i),roof-.2,door-.08,.42);
  for(const v of [6,9.6])for(const s of [-1,1])vent(b,s*5.4,roof+.06,v);
- for(const v of [-10.9,-8.6])b.box(steel,11.6,1.65,v,.14,3.7,.14);
- b.box(dark,11.6,3.35,-9.75,.16,2.56,2.56);for(const s of [-1,1])b.sign([0,.25,.5,.75],11.6+s*.09,3.35,-9.75,2.4,2.4,s*pi/2);b.glow(11.6,4.75,-9.75,.12,.07,1.7);
  // By the end wall: bins, a pallet with a gearbox and a heap of tyres.
  wheelie(b,-long/2-.65,8.2,0x2f4d3a,pi/2);wheelie(b,-long/2-.65,9.1,0x7a5b2a,pi/2);pile(b,long/2+.6,6.6,4);const p=pallet(b,long/2+.75,8.4,0,1);p.box(0x8b9092,0,.36,.1,.42,.36,.5);p.cyl(0x7b8082,0,.36,-.32,.17,.3,{rx:pi/2,n:16});
  b.paper(K.CAMERA,long/2+.09,b.ground(long/2,door+1)+1.9,door+1,.36,.36,pi/2);

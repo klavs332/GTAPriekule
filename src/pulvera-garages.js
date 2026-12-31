@@ -60,7 +60,7 @@ export function pulveraGarages(group,lot){
  }
  // The wall between the open bay and the paint shop, and the gable towards the fields.
  const at=ground(first,front)+.42;
- gable(b,first,first+jamb,at+3.1,at-1.6,pier);
+ gable(b,first,first+jamb,at+3.1,at-1.6,pier,-.02);
  gable(b,last-.24,last+proud,ground(last,front)+3.1,ground(last,front)-1.6,pier);
  for(const v of [(front+bayEnd)/2,(rear+bayEnd)/2])meterBox(b,last,1,v,ground(last,front)+2.86);
  paintHall(b,face);
@@ -75,10 +75,10 @@ const rowAxes=b=>({
  add:(g,c,u,y,v,o)=>b.add(g,c,u-zone[0],y,v-zone[1],o),glow:(u,y,v,...o)=>b.glow(u-zone[0],y,v-zone[1],...o),
  ground:(u,v)=>b.ground(u-zone[0],v-zone[1])
 });
-/** A wall across the row from `u` to `U`, under both roofs. `out` is how far it reaches past the long walls. */
-function gable(b,u,U,top,low,out){
+/** A wall across the row from `u` to `U`, under both roofs. `out` is how far it reaches past the long walls, `back` the same behind. */
+function gable(b,u,U,top,low,out,back=out){
  for(const t of [-1,1]){
-  const edge=(t<0?front:rear)+t*out,run=Math.abs(bayEnd-edge),h=top-low;
+  const edge=(t<0?front-out:rear+back),run=Math.abs(bayEnd-edge),h=top-low;
   const wall=new T.BoxGeometry(U-u,h,run),p=wall.attributes.position;
   for(let i=0;i<p.count;i++)if(p.getY(i)>0)p.setY(i,h/2-.18-t*p.getZ(i)*.36/run);
   b.add(wall,t<0?0x94897b:0xd9d3c3,(u+U)/2,(top+low)/2,(bayEnd+edge)/2,{fixed:true,s:t<0?PLASTER:SILICATE});

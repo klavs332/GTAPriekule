@@ -44,13 +44,13 @@ export const FENCE={side:11.6,front:-11,back:11.75,gate:2.4};
 export const row={count:4,wide:3.6,door:2.5,back:11.6,middle:i=>(i-1.5)*3.6};
 export const petrolPrice=1.72,fuelPrice=1.65; // euros for a litre, painted on the boards
 // Lamps in lot axes: right, ahead, height above the ground.
-const lamps={turbo:[[-4,11.8,3.2]],garage:[[-4,4.6,3.9],[4,4.6,3.9],[-8,4.1,4.9]],gatis:[[0,1,3.1],[6.6,-3.6,3.0],[9,-9.6,4.9]],riepas:[[-5.3,4.4,3.3],[-.75,4.4,3.3],[4.9,4.4,3.3],[7.1,-9.6,4.9]],row:[[-5.4,1.7,3.2],[5.4,1.7,3.2],[11.2,-9.75,4.9]],placis:[[-6,5.2,4.9],[-1,5.2,4.9],[9,-9.6,4.9]],fuel:[[1,-2,5],[1,2,5],[7,-2,5],[7,2,5],[10,-21.35,7.55],[10,-18.65,7.55]]};
+const lamps={turbo:[[-4,11.8,3.2]],garage:[[-4,4.6,3.9],[4,4.6,3.9]],gatis:[[0,1,3.1],[6.6,-3.6,3.0],[9,-9.6,4.9]],riepas:[[-5.3,4.4,3.3],[-.75,4.4,3.3],[4.9,4.4,3.3],[7.1,-9.6,4.9]],row:[[-5.4,1.7,3.2],[5.4,1.7,3.2]],placis:[[-6,5.2,4.9],[-1,5.2,4.9],[9,-9.6,4.9]],fuel:[[1,-2,5],[1,2,5],[7,-2,5],[7,2,5],[10,-21.35,7.55],[10,-18.65,7.55]]};
 /** From a lot's own axes to the map. */
 export const spot=(s,u,v)=>{
  const f=Math.sin(s.dir),g=-Math.cos(s.dir);return [s.x-g*u+f*v,s.z+f*u+g*v];
 };
-// The drive-through can at Pulveris, in both lot and map coordinates.
-const canU=-9.4,canV=-8.6,[canX,canZ]=spot(shops.find(s=>s.id==='krasotava'),canU,canV);
+// The drive-through can beside the corner of Pulveris, with room for a car between it and the bins at the gable, in both lot and map coordinates.
+const canU=-9.2,canV=6.4,[canX,canZ]=spot(shops.find(s=>s.id==='krasotava'),canU,canV);
 export const paintCan={u:canU,v:canV,x:canX,z:canZ};
 /** From the map to the axes of the lot. */
 export const local=(s,x,z)=>{
@@ -62,12 +62,12 @@ export const dambjaCars=[{u:-4.15,v:8.5,color:'#090a0d',rim:0xe9ebee},{u:.15,v:8
 // What stops a car, in lot axes. workshops.js puts its walls and posts on the same lines.
 export const solids={
  turbo:dambjaCars.map(({u,v})=>box(u-.9,v-2.24,u+.9,v+2.24)),
- // The hall with the garages behind it, the board beside its corner, and what stands along the gable.
- garage:[box(-6.5,5.2,6.4,17.5),box(-9.3,4.4,-6.7,4.6),box(-8.8,6.6,-6.5,14.4)],
+ // The hall with the garages behind it, and what stands along the gable.
+ garage:[box(-6.5,5.2,6.4,17.5),box(-7.65,9,-6.5,16.9)],
  gatis:[[[-3.5,-3.2],[-3.5,5.6],[3.5,5.6],[3.5,-3.2]],box(3.7,-3,9.5,5.6),box(7.6,-9.3,10.2,-9.1),box(-7.9,-3.4,-6.1,1.0)],
  // The garage, the bed under its window, the board, the winged tyre and the old tyres.
  riepas:[box(-7.75,5.2,7.75,11.8),box(2.7,4.4,7.6,5.2),box(5.8,-9.3,8.4,-9.1),box(-10.3,-9.2,-8.5,-8),box(8.3,6.6,9.9,8.1)],
- row:[box(-7.2,11.6,7.2,11.7),box(11.5,-11,11.7,-8.5),...Array.from({length:row.count+1},(_,i)=>[[(i-row.count/2)*3.6,row.door],[(i-row.count/2)*3.6,11.6]])],
+ row:[box(-7.2,11.6,7.2,11.7),...Array.from({length:row.count+1},(_,i)=>[[(i-row.count/2)*3.6,row.door],[(i-row.count/2)*3.6,11.6]])],
  // The office and the board at the road. The cars are added below.
  placis:[box(5.6,5.6,10.6,10),box(7.6,-9.3,10.2,-9.1)],
  fuel:[box(2.04,-3.45,3.16,3.45),box(9.35,-3.16,9.77,-2.74),box(9.35,2.74,9.77,3.16),
