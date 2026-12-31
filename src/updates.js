@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.691',date:'31.12.2026.',title:'Lejas stāvvieta pie Brāļu kapiem ir tukša',changes:[
+  ['Tukša stāvvieta pie Brāļu kapiem',
+   'Lejas stāvvietā pie Brāļu kapiem vairs nestāv auto']
+ ]},
  {version:'0.690',date:'31.12.2026.',title:'Ainaviskā kamera: drons tikai no sāna, bez skata taisni no augšas',changes:[
   ['Ainaviskā kamera bez skata taisni no augšas',
    'Drons tagad rāda auto tikai no sāna',
