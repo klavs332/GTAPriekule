@@ -3,7 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {light} from './device.js';
 import {townFinish} from './facade-light.js';
 import {SILICATE,CONCRETE,WAVES,PLASTER} from './surfaces.js';
-import {first,last,pitch,count,front,rear,bayEnd,jamb,container} from './pulvera-yard.js';
+import {first,last,pitch,count,front,rear,bayEnd,jamb,container,zone,hall} from './pulvera-yard.js';
 import {gateCell,brickCell,cargoCell,yardTexture} from './pulvera-texture.js';
 
 const dark=0x282728,zinc=0x9ca5a5,rust=0x68351c,fixed={fixed:true};
@@ -13,19 +13,19 @@ const proud=.025,pier=.05,eave=.08;
 const doors=[null,0,1,2,3,4,0,5,3,6,7,0,6];
 
 // The wall at the left of the photo. Increasing u takes us out towards the fields.
-export function pulveraGarages(group,b){
- const panels=[];
+export function pulveraGarages(group,lot){
+ const panels=[],b=rowAxes(lot);
  function face([x,y,w,h],u,level,v,width,height,turn=0){
   const g=new T.PlaneGeometry(width,height),uv=g.attributes.uv;
   for(let i=0;i<4;i++)uv.setXY(i,(x+1+(w-2)*uv.getX(i))/1024,1-(y+h-1-(h-2)*uv.getY(i))/1024);
-  g.rotateY(turn);g.translate(u,level,-v);panels.push(g);
+  g.rotateY(turn);g.translate(u-zone[0],level,zone[1]-v);panels.push(g);
  }
  const ground=b.ground;
  for(let i=0;i<count;i++){
   const u=first+(i+.5)*pitch,y=ground(u,front),top=y+(i?3.12:3.52);
-  /** A strip along the roof, `gap` short of the next bay but out over the ends of the row and of the taller first bay. */
+  /** A strip along the roof, `gap` short of the next bay but out over the end of the row and the step of the taller first bay. */
   const along=(gap,color,level,v,h,d,o)=>{
-   const a=i?u-pitch/2+gap:first-eave+gap,c=!i||i===count-1?u+pitch/2+eave-gap:u+pitch/2-gap;
+   const a=u-pitch/2+gap,c=!i||i===count-1?u+pitch/2+eave-gap:u+pitch/2-gap;
    b.box(color,(a+c)/2,level,v,c-a,h,d,o);
   };
   // A pair of shallow roofs draining towards the middle, repaired a section at a time.
@@ -58,24 +58,98 @@ export function pulveraGarages(group,b){
    }
   }
  }
- for(const s of [-1,1]){
-  const u=s<0?first:last,y=b.ground(u,front)+(s<0?.42:0);
-  for(const t of [-1,1]){
-   const edge=(t<0?front:rear)+t*pier,v=(bayEnd+edge)/2,thick=(s<0?jamb:.24)+proud;
-   const wall=new T.BoxGeometry(thick,4.7,Math.abs(bayEnd-edge)),p=wall.attributes.position;
-   for(let i=0;i<p.count;i++)if(p.getY(i)>0)p.setY(i,2.35-.18-t*p.getZ(i)*.36/Math.abs(bayEnd-edge));
-   b.add(wall,t<0?0x94897b:0xd9d3c3,u+s*(proud-thick/2),y+.75,v,{fixed:true,s:t<0?PLASTER:SILICATE});
-   const h=ground(u,v)+1.4;
-   b.box(0xc1bfb5,u+s*.1,h,v,.2,.96,.46,fixed);
-   for(const dy of [.04,.27])b.box(0x555551,u+s*.207,h+dy,v,.018,.13,.23,fixed);
-   b.box(dark,u+s*.036,(h+y+2.86)/2,v,.04,y+2.86-h,.041,fixed);
-  }
- }
+ // The wall between the open bay and the paint shop, and the gable towards the fields.
+ const at=ground(first,front)+.42;
+ gable(b,first,first+jamb,at+3.1,at-1.6,pier);
+ gable(b,last-.24,last+proud,ground(last,front)+3.1,ground(last,front)-1.6,pier);
+ for(const v of [(front+bayEnd)/2,(rear+bayEnd)/2])meterBox(b,last,1,v,ground(last,front)+2.86);
+ paintHall(b,face);
  cargo(b,face);scrap(b);
  const mat=townFinish(new T.MeshLambertMaterial({map:yardTexture()}),{key:'pulvera-brick',depth:'.017',grime:'.4'});
  const m=new T.Mesh(mergeGeometries(panels),mat);m.receiveShadow=true;group.add(m);
 }
 
+/** The builder of the paint shop's lot, with everything put down in the axes of the row. */
+const rowAxes=b=>({
+ box:(c,u,y,v,...o)=>b.box(c,u-zone[0],y,v-zone[1],...o),cyl:(c,u,y,v,...o)=>b.cyl(c,u-zone[0],y,v-zone[1],...o),
+ add:(g,c,u,y,v,o)=>b.add(g,c,u-zone[0],y,v-zone[1],o),glow:(u,y,v,...o)=>b.glow(u-zone[0],y,v-zone[1],...o),
+ ground:(u,v)=>b.ground(u-zone[0],v-zone[1])
+});
+/** A wall across the row from `u` to `U`, under both roofs. `out` is how far it reaches past the long walls. */
+function gable(b,u,U,top,low,out){
+ for(const t of [-1,1]){
+  const edge=(t<0?front:rear)+t*out,run=Math.abs(bayEnd-edge),h=top-low;
+  const wall=new T.BoxGeometry(U-u,h,run),p=wall.attributes.position;
+  for(let i=0;i<p.count;i++)if(p.getY(i)>0)p.setY(i,h/2-.18-t*p.getZ(i)*.36/run);
+  b.add(wall,t<0?0x94897b:0xd9d3c3,(u+U)/2,(top+low)/2,(bayEnd+edge)/2,{fixed:true,s:t<0?PLASTER:SILICATE});
+ }
+}
+/** A meter box on a gable, `s` the side it looks to, with its cable up to `top`. */
+function meterBox(b,u,s,v,top){
+ const h=b.ground(u,v)+1.4;
+ b.box(0xc1bfb5,u+s*.1,h,v,.2,.96,.46,fixed);
+ for(const dy of [.04,.27])b.box(0x555551,u+s*.207,h+dy,v,.018,.13,.23,fixed);
+ b.box(dark,u+s*.036,(h+top)/2,v,.04,top-h,.041,fixed);
+}
+/** Levels of the paint shop above the lot: its floor, the edge of its roof and the ceiling inside. */
+export function hallLevels(b){
+ const g=(u,v)=>b.ground(u-zone[0],v-zone[1]),start=first-hall;
+ const floor=Math.max(g(start,front),g(first,front),g(first-hall/2,front))+.09,top=g(first+pitch/2,front)+3.92;
+ return {floor,top,ceiling:top-.45};
+}
+/** Its two doors in the axes of the lot. */
+export const hallDoors=[-3.1,1].map(u=>({u,w:3.4,h:2.86}));
+/** The paint shop: brick and roofs like the rest of the row, one step higher. What is on and in it comes from workshops.js. */
+function paintHall(b,face){
+ const start=first-hall,mid=first-hall/2,n=4,part=hall/n,wall=.24,low=Math.min(b.ground(start,rear),b.ground(first,rear))-.4;
+ const {floor,top,ceiling}=hallLevels({ground:(u,v)=>b.ground(u+zone[0],v+zone[1])});
+ for(let i=0;i<n;i++)for(const s of [-1,1]){
+  const edge=s<0?front:rear,end=edge+s*.24,run=Math.abs(end-bayEnd);
+  const along=(gap,color,level,v,h,d,o)=>{
+   const a=start+i*part+(i?gap:gap-eave),c=start+(i+1)*part+(i<n-1?-gap:eave-gap);
+   b.box(color,(a+c)/2,level,v,c-a,h,d,o);
+  };
+  along(.015,i%2?0x57595a:0x737576,top-.12,(end+bayEnd)/2,.14,Math.hypot(run,.36),{fixed:true,rx:s*Math.atan(.36/run),s:WAVES});
+  along(.03,zinc,top-.025,end,.17,.07,fixed);
+  along(.03,0x282728,top-.135,edge+s*.07,.085,.24,fixed);
+ }
+ // The front in pieces round the doors, bricks of one size across all of them.
+ const span=hall/3,base=floor-.03,tall=top-base;
+ const bricks=(u,U,y)=>{
+  b.box(0xb7afa4,(u+U)/2,(top+y)/2,front+.14,U-u,top-y,wall,fixed);
+  for(let i=0;i<3;i++){
+   const a=Math.max(u,start+i*span),c=Math.min(U,start+(i+1)*span);if(c-a<.01)continue;
+   const [x,Y,w,h]=brickCell(i),k=w/span;
+   face([x+(a-start-i*span)*k,Y,(c-a)*k,h*(top-y)/tall],(a+c)/2,(top+y)/2,front-.009,c-a,top-y);
+  }
+ };
+ let from=start;
+ for(const d of hallDoors){
+  const u=d.u+zone[0],a=u-d.w/2,c=u+d.w/2,head=floor+d.h;
+  bricks(from,a,base);bricks(a,c,head);from=c;
+  for(const s of [-1,1])b.box(dark,u+s*(d.w/2+.03),(floor+head)/2,front-.01,.1,d.h+.08,.11,fixed);
+  b.box(dark,u,head+.045,front-.02,d.w+.22,.09,.13,fixed);
+ }
+ bricks(from,first,base);
+ b.box(0x746e62,mid,(low+floor-.012)/2,front+.02,hall-.04,floor-.012-low,.16,{fixed:true,s:CONCRETE});
+ // The back has four more pairs of doors, down on the lane.
+ b.box(0xc0b8a5,mid,(top+low)/2,rear-.13,hall,top-low,.26,{fixed:true,s:SILICATE});
+ for(let i=0;i<n;i++){
+  const u=start+(i+.5)*part,y=b.ground(u,rear);
+  b.box(0x746e62,u,y-.12,rear,part-.04,.55,.07,fixed);
+  gate(b,face,u,y,rear,[5,1,3,7][i],1);
+ }
+ gable(b,start-proud,start+wall,top-.02,low,pier);
+ gable(b,first-wall,first+proud,top-.02,low,-.02);
+ meterBox(b,start-proud,-1,(rear+bayEnd)/2,top-.25);
+ // The room behind the doors, lit by its own tubes.
+ const near=front+.1,far=-7,deep=far-near,centre=(near+far)/2,room={fixed:true,inside:.34},y=(floor+ceiling)/2,h=ceiling-floor;
+ b.box(0x9a9790,mid,floor-.05,centre,hall-.4,.1,deep,{...room,s:CONCRETE,inside:.27});
+ b.box(0xd7d9d5,mid,ceiling+.03,centre+.1,hall-.44,.06,deep-.2,room);
+ b.box(0xbfc0b8,mid,y,far+.05,hall-.42,h,.1,{...room,s:SILICATE});
+ b.box(0x5c7a72,mid,floor+.55,far-.01,hall-.56,1.1,.04,room);
+ for(const u of [start+wall+.02,first-wall-.02])b.box(0xb6b8b1,u,y,centre+.1,.05,h,deep-.22,{...room,s:PLASTER});
+}
 function gate(b,face,u,y,v,i,s){
  const w=i===4?2.75:i===6?2.6:2.4,h=i===6?2.5:2.29;
  b.box(dark,u,y+h/2,v+s*.0375,w+.115,h+.12,.075,fixed);

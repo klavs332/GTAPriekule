@@ -19,9 +19,9 @@ Datu precizitāte un avoti ir [avoti.md](avoti.md), datu pārrēķins ir [dati.m
 
 ## Garāžas pie “Pulvera”
 
-Vaiņodes ielā 15A garāžu rindas un pagalma izmēri ir aplēsti pēc kartes, fotogrāfijām un diviem video. Pirmo boksu pie krāsotavas var izmantot brīvajā braukšanā. Tajā var iebraukt un novietot auto. Auto saglabāšanai joprojām izmanto angāru “Pie Pulvera”.
+Vaiņodes ielā 15A garāžu rindas un pagalma izmēri ir aplēsti pēc kartes, fotogrāfijām un diviem video. Rindas ziemeļu gals ir pati krāsotava “Pulveris”: 13 m plata, ar tādiem pašiem ķieģeļiem un jumtu kā garāžām, bet soli augstāka. Īstajā vietā tās nav. Pirmo boksu blakus krāsotavai var izmantot brīvajā braukšanā. Tajā var iebraukt un novietot auto. Auto saglabāšanai joprojām izmanto angāru “Pie Pulvera”.
 
-Ēkas kontūra, iebrauktuve, grants laukumi un šķēršļi ir `src/pulvera-yard.js`. Sienas, vārtus un konteineru veido `src/pulvera-garages.js` un `src/pulvera-texture.js`. Ēku zīmē kopā ar krāsotavu. [Sākt pie garāžām](../Priekule.html?decembris#skats=357.39,-6.90,2.818).
+Ēkas kontūra, iebrauktuve, grants laukumi un šķēršļi ir `src/pulvera-yard.js`. Uz aizmuguri brauc apkārt krāsotavas galam. Sienas, vārtus, krāsotavas ēku (`paintHall`) un konteineru veido `src/pulvera-garages.js` un `src/pulvera-texture.js`. Krāsotavas durvis, telpu un izkārtnes liek `paintShop` failā `src/workshop-parts.js`. Divas virsmas nedrīkst būt vienā plaknē, citādi tās ņirb. [Sākt pie garāžām](../Priekule.html?decembris#skats=344.7,-11.1,1.4).
 
 ## Ēku grupas
 

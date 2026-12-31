@@ -1,4 +1,4 @@
-import {blockId,fitGarages,yardWalls,atPulveris} from './pulvera-yard.js';
+import {blockId,fitGarages,yardWalls,atPulveris,alongRow} from './pulvera-yard.js';
 import {route,points,pools,addLigo,clearOfLigo} from './ligo.js';
 import {cushion,cushioned} from './cushion.js';
 import town from '../data/town.json';
@@ -292,7 +292,7 @@ town.trees=town.trees.filter(([x,z])=>{
 // The two measured crowns overhang the drive behind the garages. Keep the trunks on its verge.
 for(const tree of town.trees){
  if(Math.hypot(tree[0]-369,tree[1]+23)>42)continue;
- const [u,v]=local(lots.find(s=>s.id==='krasotava'),tree[0],tree[1]);
+ const [u,v]=alongRow(tree[0],tree[1]);
  if(u>18&&u<37&&v>0&&v<6.5)tree.splice(0,2,...atPulveris(u,8.2));
 }
 for(const [u,v,h] of [[49,-22.9,5.1],[37,10,9],[41,11,7.3],[46,12,10.6],[48,10,6.1],[58,12,8.2],[61,12,9.3]])

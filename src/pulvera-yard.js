@@ -1,9 +1,13 @@
-import {shops,spot} from './places.js';
+import {shops,spot,local} from './places.js';
 
-// Vaiņodes iela 15A. Metres along the row and across it, in the paint shop's axes.
+// Vaiņodes iela 15A. Metres along the row and across it, parallel to the paint shop's axes.
 // Keep the north approach to both workshops. The south end follows the mapped shed.
 const shop=shops.find(s=>s.id==='krasotava');
-export const atPulveris=(u,v)=>spot(shop,u,v);
+/** Where the zone of the paint shop is in these axes. The shop is the north end of the row, `hall` metres long. */
+export const zone=[9.3,-17.9],hall=13;
+export const atPulveris=(u,v)=>spot(shop,u-zone[0],v-zone[1]);
+/** From the map to these axes. */
+export const alongRow=(x,z)=>{const [u,v]=local(shop,x,z);return [u+zone[0],v+zone[1]]};
 const outline=p=>p.map(([u,v])=>atPulveris(u,v));
 export const blockId=653823009,first=15.8,pitch=3.8,count=13,last=first+pitch*count;
 export const front=-12.65,rear=-.45,bayEnd=-6.55,jamb=.24;
@@ -23,8 +27,9 @@ const footprint=(u,v,w,d)=>outline([[u-w/2,v-d/2],[u+w/2,v-d/2],[u+w/2,v+d/2],[u
 export const yardWalls=[footprint(container.u,container.v,container.w,container.d),
  ...parkedHere.map(({u,v})=>footprint(u,v,1.76,4.2)),footprint(54.6,7.8,2.4,1.5),footprint(60.2,7.9,1.8,.7)];
 export const drives=[
- outline([[-7,-11],[15.5,-11.8],[16,-12.9],[21,-13.6],[38,-13.2],[47,-13.6],[60,-13.15],[66,-13.6],[69,-11],[70,-16],[64,-19],[57,-19.7],[56.4,-23.55],[50,-23.6],[48,-20],[41,-19.6],[31,-19],[10,-19.4],[2,-17],[-7,-17.4]]),
- outline([[10,-4],[17,-4],[17,0],[24,.8],[32,1.1],[41,.5],[57,.35],[65,0],[68,-2],[67,-12],[70,-13],[76,-1],[72,4],[63,6.6],[56,5.1],[44,5.7],[31,6.3],[18,5.8],[11,4.5]]),
+ outline([[-4.7,-11],[15.5,-11.8],[16,-12.9],[21,-13.6],[38,-13.2],[47,-13.6],[60,-13.15],[66,-13.6],[69,-11],[70,-16],[64,-19],[57,-19.7],[56.4,-23.55],[50,-23.6],[48,-20],[41,-19.6],[31,-19],[10,-19.4],[2,-17],[-4.7,-17.4]]),
+ // Round the gable of the paint shop to the doors at the back.
+ outline([[-4.7,-4],[2.7,-4],[2.7,.1],[17,.1],[24,.8],[32,1.1],[41,.5],[57,.35],[65,0],[68,-2],[67,-12],[70,-13],[76,-1],[72,4],[63,6.6],[56,5.1],[44,5.7],[31,6.3],[18,5.8],[7,5.9],[0,4.8],[-3.6,2.2],[-4.7,-1]]),
 ];
 export const floor=outline([[first+jamb,front-1.6],[first+pitch-jamb,front-1.6],[first+pitch-jamb,bayEnd],[first+jamb,bayEnd]]);
 

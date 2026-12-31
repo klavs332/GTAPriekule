@@ -140,10 +140,10 @@ function door(b,u,v,w,h,open=0){
 function window_(b,u,y,v,w,h){if(K.rich){b.box(0xe2e5e2,u,y,v-.03,w+.14,h+.14,.05);b.pane(u,y+b.ground(u,v-.06),v-.062,w,h,0,0xe2e5e2,K.OFFICE,K.sashes(w>2?3:2,0));return}b.box(0xe2e5e2,u,y,v-.03,w+.14,h+.14,.05);b.box(0x1b2a33,u,y,v-.06,w,h,.03);b.box(0xe2e5e2,u,y,v-.075,.05,h,.02)}
 const tyres=(b,u,v,n)=>{for(let i=0;i<n;i++)b.add(new T.TorusGeometry(.23,.095,light?5:8,round(18)),rubber,u+(i%2)*.05,.1+i*.19,v,{rx:pi/2})};
 const barrel=(b,u,v,color)=>{b.cyl(color,u,.44,v,.29,.88);for(const y of [.28,.6])b.cyl(color,u,y,v,.305,.03)};
-function totem(b,mid=8.9,part=TOTEM,w=2.4,y=3.3){
- for(const s of [-1,1])b.box(steel,mid+s*1.15,y/2,-9.2,.14,y+.4,.14);
- b.box(dark,mid,y+.05,-9.2,w+.16,w+.16,.16);b.sign(part,mid,y+.05,-9.29,w,w);b.sign(part,mid,y+.05,-9.11,w,w,pi);
- b.glow(mid,y+w/2+.2,-9.35,1.7,.07,.12);
+function totem(b,mid=8.9,part=TOTEM,w=2.4,y=3.3,v=-9.2){
+ for(const s of [-1,1])b.box(steel,mid+s*1.15,y/2,v,.14,y+.4,.14);
+ b.box(dark,mid,y+.05,v,w+.16,w+.16,.16);b.sign(part,mid,y+.05,v-.09,w,w);b.sign(part,mid,y+.05,v+.09,w,w,pi);
+ b.glow(mid,y+w/2+.2,v-.15,1.7,.07,.12);
 }
 // Dambja iela 4: the original walls, lights, doors, equipment and concrete are in dambja-garage.js.
 function dambjaSign(b){
@@ -159,17 +159,18 @@ function sprayCan(b,u,v){
 }
 
 function paintLot(b,shop,look){
+ // The board stands beside the corner of the hall and its arrow points at the doors.
+ const board=()=>totem(b,-8,TOTEM,2.4,3.3,4.5);
  paints.forEach((p,i)=>b.box(new T.Color(p.color).getHex(),3.55+(i%7)*.42,.55+Math.floor(i/7)*.52,5.22,.38,.46,.05));
- b.box(0x6b3a1e,7.2,.5,8.4,.06,.95,1.5,{rz:.3});b.box(0x3f2113,7.24,.3,8.0,.07,.4,.5,{rz:.3});
- if(K.rich){parts.paintShop(b,{...look,parts:{MAIN,STRIP,POSTER,SMALL}});totem(b);return}
- hall(b,-6.4,5.3,6.4,10.9,4.0,look.wall,look.trim);
- door(b,-3.1,5.3,3.4,2.9,0);door(b,1.0,5.3,3.4,2.9,.35);
- b.box(dark,-.2,4.62,5.12,7.9,1.98,.14);b.sign(MAIN,-.2,4.62,5.04,7.7,1.88);b.sign(STRIP,-1.05,3.3,5.2,7.2,.42);
- b.sign(POSTER,6.46,1.9,8,1.7,1.7,pi/2);
+ b.box(0x6b3a1e,-6.85,.5,9.7,.06,.95,1.5,{rz:-.3});b.box(0x3f2113,-6.89,.3,9.3,.07,.4,.5,{rz:-.3});
+ if(K.rich){parts.paintShop(b,{...look,parts:{MAIN,STRIP,POSTER,SMALL}});board();return}
+ door(b,-3.1,5.3,3.4,3.0,0);door(b,1.0,5.3,3.4,3.0,.35);
+ b.box(dark,-.2,4.62,4.85,7.9,1.98,.14);b.sign(MAIN,-.2,4.62,4.77,7.7,1.88);b.sign(STRIP,-1.05,3.3,5.2,7.2,.42);
+ b.sign(POSTER,-6.56,2.1,8,1.7,1.7,-pi/2);
  for(const u of [-4,4]){b.box(dark,u,3.72,4.95,.36,.1,.5);b.glow(u,3.66,4.85,.3,.04,.3)}
- totem(b);
+ board();
  tyres(b,-7.7,7.0,5);tyres(b,-8.35,7.1,3);tyres(b,-8.1,7.65,4);
- barrel(b,6.9,5.9,0x2f5f8c);barrel(b,7.5,6.2,0x9b3a2c);
+ barrel(b,-7,11.4,0x2f5f8c);barrel(b,-7.65,11.6,0x9b3a2c);
 }
 /** A wheel with its middle at `y`; upright it shows its face to the road, `flat` it lies down. */
 function wheel(b,u,y,v,{flat=false,ry=0,rim=0xb9bfc2,r=.23}={}){
