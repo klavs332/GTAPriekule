@@ -14,7 +14,7 @@
 #front .gold{background:var(--gold);color:#241008;font-weight:700}
 #front .gold:hover{background:#ff8d5e}
 #front :is(input,button):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-#front .two{display:flex;flex-wrap:wrap;gap:8px}
+#front .two:not(.times){display:flex;flex-wrap:wrap;gap:8px}
 #startTabs{background:var(--panel);border-radius:8px;padding:8px;display:grid;gap:2px;align-content:start}
 #startTabs button{font:var(--slant);justify-items:start;background:none;color:var(--soft);min-height:42px}
 #startTabs button:hover{background:#ffffff12;color:#fff}
@@ -46,9 +46,6 @@
 #front .news{display:grid;gap:12px}
 #front .news h4{margin-top:8px;font-size:15px}
 #front .news ul{padding-left:18px;color:var(--soft);font-size:14px}
-#startBoard ol{list-style:none;padding:0}
-#startBoard li{display:grid;grid-template-columns:30px 1fr auto;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
-#startBoard :is(i,em){font-style:normal;font-variant-numeric:tabular-nums}
 #front .keys{display:grid;grid-template-columns:1fr auto;gap:6px 16px;margin:8px 0 12px}
 #front .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #front .tiles button{min-height:60px}

@@ -274,7 +274,6 @@
       <button id="reset"><svg><use href="#return-icon"/></svg>Uz ceļa<kbd data-bind="reset">R</kbd></button>
       <button id="goUpdates">Kas jauns<span id="menuVersion"></span></button>
       <button id="goTimes"><svg aria-hidden="true"><use href="#cup-icon"/></svg>Trašu līderi</button>
-      <button id="goLeaders">Līgo līderi</button>
       <button id="goHowto">Kā dabūt auto</button>
       <button id="goBuj"><svg aria-hidden="true"><use href="#help-icon"/></svg>BUJ</button>
      <button id="fabiaRide"><svg aria-hidden="true"><use href="#car-icon"/></svg><span id="fabiaLabel">Braukt ar Škoda Fabia</span></button>
@@ -310,15 +309,7 @@
    <div id="timesHead" class="timesHead" role="group" aria-label="Kārtot pēc" hidden></div>
    <ol id="timesRows" class="times"></ol>
    <p id="timesSay" role="status"></p>
-   <div class="actions"><button id="timesLigo">Autotrases “Līgo” līderi</button></div>
- </div>
- <div id="leaders" hidden class="card" role="dialog" aria-labelledby="leadersTitle">
-   <div class="head"><div><div class="city">Autotrase “Līgo”</div><h1 id="leadersTitle">Līderi</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
-   <div class="padRow"><kbd class="onpad" data-pad="lb">LB</kbd><div id="leaderTracks" class="pick" role="group" aria-label="Trase"></div><kbd class="onpad" data-pad="rb">RB</kbd></div>
-   <div id="leaderSeasons" class="pick" role="group" aria-label="Gadalaiks"></div>
-   <ol id="leaderRows"></ol>
-   <p id="leaderSay" role="status"></p>
-   <div class="actions"><button id="leaderName">Mainīt vārdu</button><button id="leaderGo" class="gold">Braukt</button></div>
+   <div id="timesActions" class="actions" hidden><button id="timesGo" class="gold"></button></div>
  </div>
  <div id="account" hidden class="card" role="dialog" aria-labelledby="accountTitle">
    <div class="head"><div><div class="city">NFS Priekule</div><h1 id="accountTitle">Konts</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
@@ -746,7 +737,7 @@
    <div class="trial"><b>Autotrase “Līgo”</b><small id="best"></small>
     <button id="start" class="gold">Pamataplis · 930 m</button>
     <button id="joker">Ar Džokeru · 1020 m</button><button id="exitRace" hidden>Beigt laika braucienu</button>
-    <button id="mapLeaders">Līderi</button></div></div></details>
+    <button id="mapLeaders">Trašu līderi</button></div></div></details>
    </div></div>
   </div>
   <footer><details><summary>Karte © OpenStreetMap contributors · LĢIA · VZD · visi autori un licences</summary>Karte © <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) · Pielāgoti reljefa, lāzerskenēšanas un ortofoto dati © <a href="https://www.lgia.gov.lv/lv/atvertie-dati" target="_blank" rel="noopener">LĢIA</a> · Pielāgoti kadastra dati © <a href="https://data.gov.lv/dati/dataset/kadastra-informacijas-sistemas-atvertie-dati" target="_blank" rel="noopener">Valsts zemes dienests</a> (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · Tekstūras <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a> · BMW modelis © <a href="https://sketchfab.com/3d-models/none-614c2f1660474178a1d4717b7492d1c7" target="_blank" rel="noopener">Ricy (ngon_3d)</a>, pielāgots (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)

@@ -27,7 +27,7 @@ export function raceCar(kind,drive){
  return drive===(AWD.has(kind)?'AWD':RWD.has(kind)?'RWD':'FWD');
 }
 const LIMIT={room:16,rooms:200,listed:50,grid:8,sockets:800,address:48,message:1024,late:4096,rate:40,flood:1000,quiet:30000,empty:600000,mission:3000};
-/** Every leaderboard, by the key under which the page keeps the player's own record (src/leaders.js). A result outside from..to
+/** Every leaderboard, by the key under which the page keeps the player's own record (src/leaders.js), as they were before the boards of all courses. What is in them also stands there: adopt() in courseBoards(). A result outside from..to
  * did not come from the game. `more`: the bigger result is the better one, otherwise it is a time and the smaller one is. */
 export const BOARDS=Object.fromEntries(Object.entries({'ligo.main':{from:25,to:3600},'ligo.joker':{from:25,to:3600},'ligo.gonka':{from:120,to:900}}).flatMap(([k,limits])=>[[k,limits],[k+'.ziema',limits]]));
 /** Every course of the career with its length in metres, /3 when that is three laps, * where points count and not time. The game keeps the same ones (src/track-leaders.js), and
@@ -39,7 +39,8 @@ export const COURSES=Object.fromEntries(`
   garnizons:7604/2 grants2:4618 mineralu:1908/3 vainode:6162 serviss:3474 varti:4448 judu:1203* baznicas:8676/3 valnu:4288 paplaka:3000 kingu:7398/3
   gramzda:2802/3 vecpils:2862/3 diena2:2656 nakts1:2028 nakts2:2830 nakts3:3356 drags1:402 drags2:402 drags3:402 drags4:402 drags5:402 radars2:5548*
   izkrit1:2856/3 likloci:648* otradi:1036* iela1:402 iela2:402 iela3:402 iela4:402 iela5:402 iela6:402 iela7:402 iela8:402 arvids2:402 velta2:3690/3
-  dubults2:4744 eriks2:7746/3 ligo2:3608/4 ligo3:3736/4 gatis2:3344 gatis3:4684 klavs2:4632 klavs3:4272 barons2:402 ralfs2:402 skaidrite2:402 komandieris2:402`.trim().split(/\s+/).map(s=>{const [,id,length,laps,more]=/^(.+):(\d+)(?:\/(\d+))?(\*?)$/.exec(s);return [id,{length:+length,laps:+laps||0,more:!!more}]}));
+  dubults2:4744 eriks2:7746/3 ligo2:3608/4 ligo3:3736/4 gatis2:3344 gatis3:4684 klavs2:4632 klavs3:4272 barons2:402 ralfs2:402 skaidrite2:402 komandieris2:402
+  ligo.main:930 ligo.joker:1020 ligo.gonka:4478/5`.trim().split(/\s+/).map(s=>{const [,id,length,laps,more]=/^(.+):(\d+)(?:\/(\d+))?(\*?)$/.exec(s);return [id,{length:+length,laps:+laps||0,more:!!more}]}));
 /** `kept`: results of one course in one season, `shown`: of them on the page, `posts`: letters a minute from one address, `body`: characters of a letter,
  * `fastest`: metres a second nobody keeps up from start to finish, `since`: the day before which there were no boards. */
 export const TRACKS={kept:100,shown:10,posts:90,body:6144,fastest:75,since:20261201};
@@ -121,39 +122,49 @@ export function presence({quiet=50000,most=5000,perAddress=24,clock=()=>performa
 }
 
 /** The results of all players. `folder` is where they are kept, nothing is written without it. */
-export function courseBoards(folder,now=()=>Date.now()){
+export function courseBoards(folder,now=()=>Date.now(),badgeOf=()=>false){
+  // Whose account has a mark by the name (DEV, CM): {key of the player: key of the account}. What it is now is looked up each time, so whoever loses it has none here either.
+  const marked=new Map();
   const file=folder&&path.join(folder,'trases.json'),boards=new Map();let timer=null; // key: [{key,name,r:[result,car,power,day,length,other]}], the best first
   // A course of laps has two boards: `kiwi` by the time of all laps and `kiwi.aplis` by the best one. `other` is the other time of the same run, null for whoever was knocked out before the end.
   const lapped=key=>/\.aplis(\.ziema)?$/.test(key);
   const courseOf=key=>{const id=key.replace(/(\.aplis)?(\.ziema)?$/,''),c=Object.hasOwn(COURSES,id)?COURSES[id]:null;return c&&(c.laps||!lapped(key))?c:null};
   const day=t=>+new Date(t).toISOString().slice(0,10).replaceAll('-','');
-  function fits(key,r){
+  // `old`: from the time when only Līgo had a board. Then neither the power nor the day was kept, nor the best lap, and not always the car.
+  function fits(key,r,old=false){
     const c=courseOf(key);if(!c||!Array.isArray(r))return false;
-    const [value,car,power,at,length,other=null]=r,lap=lapped(key),within=(t,metres)=>Number.isFinite(t)&&t>=metres/TRACKS.fastest&&t<=3600,round1=c.length/(c.laps||1);
+    const [value,car,power,at,length,other=null]=r,lap=lapped(key),within=(t,metres)=>Number.isFinite(t)&&t>=metres/TRACKS.fastest&&t<=3600,round1=c.length/(c.laps||1),limits=BOARDS[key];
+    if(limits&&!(value>=limits.from&&value<=limits.to))return false;
+    if(old&&limits&&at===null)return length===c.length&&power===null&&other===null&&(car===null||KINDS.has(car));
     if(c.laps?lap?other!==null&&!(within(other,c.length)&&other>=value):!(within(other,round1/2)&&other<=value):other!==null)return false;
     return Number.isFinite(value)&&(c.more?value>=1&&value<=1e6:within(value,lap?round1/2:c.length))&&KINDS.has(car)
       &&(power===null||Number.isInteger(power)&&power>=20&&power<=2000)&&Number.isInteger(at)&&at>=TRACKS.since&&at<=day(now()+86400000)&&length===c.length;
   }
   function add(board,key,name,r){
     const more=courseOf(board).more,list=boards.get(board)||[],better=(a,b)=>more?a>b:a<b,mine=[round(r[0],100),...r.slice(1,5),r[5]?round(r[5],100):null],old=list.findIndex(o=>o.key===key);
-    if(old>=0){if(!better(mine[0],list[old].r[0]))return false;list.splice(old,1)}
+    // The same run may first have come without its power and day.
+    if(old>=0){const was=list[old].r;if(!better(mine[0],was[0])&&!(mine[0]===was[0]&&was[3]===null&&mine[3]!==null))return false;list.splice(old,1)}
     const after=list.findIndex(o=>better(mine[0],o.r[0]));list.splice(after<0?list.length:after,0,{key,name,r:mine});
     list.length=Math.min(list.length,TRACKS.kept);boards.set(board,list);return list.some(o=>o.key===key);
   }
   if(file)try{
-    for(const [board,list] of Object.entries(JSON.parse(fs.readFileSync(file,'utf8')).trases))for(const [key,name,...r] of list)if(fits(board,r))add(board,key,cleanName(name),r);
+    const {trases,zimes}=JSON.parse(fs.readFileSync(file,'utf8'));
+    for(const [own,account] of Object.entries(zimes||{}))if(/^[0-9a-f]{64}$/.test(account))marked.set(own,account); // the accounts are not open yet: the list is asked later
+    for(const [board,list] of Object.entries(trases))for(const [key,name,...r] of list)if(fits(board,r,true))add(board,key,cleanName(name),r);
   }catch(e){
     if(e.code!=='ENOENT'){console.error('Trašu tabulas nevar nolasīt: '+e.message);try{fs.renameSync(file,file+'.bojats')}catch{}boards.clear()}
   }
   function flush(){
     if(!timer)return;clearTimeout(timer);timer=null;
-    try{fs.writeFileSync(file+'.jauns',JSON.stringify({trases:Object.fromEntries([...boards].map(([k,list])=>[k,list.map(o=>[o.key,o.name,...o.r])]))}));fs.renameSync(file+'.jauns',file)}
+    try{fs.writeFileSync(file+'.jauns',JSON.stringify({trases:Object.fromEntries([...boards].map(([k,list])=>[k,list.map(o=>[o.key,o.name,...o.r])])),...marked.size&&{zimes:Object.fromEntries(marked)}}));fs.renameSync(file+'.jauns',file)}
     catch(e){console.error('Trašu tabulas nevar saglabāt: '+e.message)}
   }
   return {
     flush,
-    /** Takes the results of a page, if it brings any, and answers with one board, or null when the letter makes no sense. */
-    ask({id,name,course,results}={}){
+    /** Results of the old Līgo leaderboard, as [key, name, board, [seconds, car]]. */
+    adopt(all){for(const [key,name,board,[value,car]] of all){const r=[value,car,null,null,courseOf(board)?.length,null];if(fits(board,r,true))add(board,key,name,r)}},
+    /** Takes the results of a page, if it brings any, and answers with one board, or null when the letter makes no sense. `account`: the key of the account that the page has proved to be its own. */
+    ask({id,name,course,results}={},account=''){
       if(typeof course!=='string'||!courseOf(course))return null;
       let own='';
       if(id!==undefined){
@@ -161,10 +172,11 @@ export function courseBoards(folder,now=()=>Date.now()){
         own=createHash('sha256').update(id).digest('base64url').slice(0,22);const called=cleanName(name);let changed=false;
         for(const [board,r] of Object.entries(results&&typeof results==='object'?results:{}).slice(0,60))if(fits(board,r)&&add(board,own,called,r))changed=true;
         for(const list of boards.values())for(const o of list)if(o.key===own&&o.name!==called){o.name=called;changed=true}
+        if(account&&badgeOf(account)&&marked.get(own)!==account){marked.set(own,account);changed=true}
         if(changed&&file)timer??=setTimeout(flush,3000);
       }
       const list=boards.get(course)||[];
-      const place=list.findIndex(o=>o.key===own)+1,line=o=>[o.name,...o.r.slice(0,4),o.r[5]];
+      const place=list.findIndex(o=>o.key===own)+1,badge=o=>badgeOf(marked.get(o.key))||false,line=o=>[o.name,...o.r.slice(0,4),o.r[5],...badge(o)?[badge(o)]:[]];
       // Whoever is further down gets his own line as well.
       return {count:list.length,place,top:list.slice(0,TRACKS.shown).map(line),...place>TRACKS.shown&&{mine:line(list[place-1])}};
     }
@@ -190,6 +202,8 @@ export function leaderboards(folder){
   const keyOf=id=>createHash('sha256').update(id).digest('base64url').slice(0,22);
   return {
     flush,
+    /** Everything in it, or only what belongs to the player with this id, for adopt(). */
+    results(id){const own=id&&keyOf(id);return [...players].filter(([key])=>!own||key===own).flatMap(([key,p])=>Object.entries(p.results).map(([board,r])=>[key,p.name,board,r]))},
     /** What a page sent. False if there is nothing in it to go by. */
     put({id,name,results}={}){
       if(typeof id!=='string'||!/^[A-Za-z0-9_-]{16,40}$/.test(id)||typeof name!=='string'||!/[\p{L}\p{N}]/u.test(name))return false;
@@ -306,7 +320,7 @@ export function accounts(folder,badges=badged,riders=scooterRiders,physics=tuner
     tickets.delete(ticket);
     const valid=()=>{try{return !!load(t.key)?.tokens.includes(t.own)}catch{return false}};
     if(t.until<=Date.now()||!valid())return {};
-    return {badge:badges.get(t.key)||false,scooter:riders.has(t.key)?valid:null,racer:fast.has(t.key)?valid:null};
+    return {key:t.key,badge:badges.get(t.key)||false,scooter:riders.has(t.key)?valid:null,racer:fast.has(t.key)?valid:null};
   }
   const takeBadge=ticket=>takeRights(ticket).badge||false;
   const dir=folder&&path.join(folder,'konti');let count=0,line=Promise.resolve(),waiting=0;
@@ -330,7 +344,7 @@ export function accounts(folder,badges=badged,riders=scooterRiders,physics=tuner
   function device(key,a){const secret=randomBytes(32).toString('hex');a.tokens=[...a.tokens,digest(secret)].slice(-ACCOUNT.devices);return key+'.'+secret}
   function mark(a,m){a.mark=m.mark;a.history=[...a.history,m.mark].slice(-ACCOUNT.history);a.data=m.data;a.at=Date.now()}
   return {
-    takeRights,takeBadge,minute(){tries.clear();calls.clear();for(const [id,t] of tickets)if(t.until<=Date.now())tickets.delete(id)},tenMinutes(){wrong.clear()},hour(){fresh.clear()},
+    takeRights,takeBadge,badgeOf:key=>badges.get(key)||false,minute(){tries.clear();calls.clear();for(const [id,t] of tickets)if(t.until<=Date.now())tickets.delete(id)},tenMinutes(){wrong.clear()},hour(){fresh.clear()},
     /** Answers [status, body]. */
     async ask(m,address){
       if(!dir)return [503,{}];
@@ -724,7 +738,8 @@ if(!still)(${playPlates})(go,limit,'/${PLATES}');
 
 export function createServer({game,data='',badges,riders=scooterRiders,physics,fast,trustProxy=false,tick=66,meet=MEET,packedRadio=radio,move=null}){
   const page=load(game,data);tidy();
-  const leaders=leaderboards(data),tracks=courseBoards(data),trackPosts=new Map(),live=presence(),konti=accounts(data,badges,riders,physics,fast),posts=new Map(),felt=hitchSums(data),reports=new Map(),music=muzika(game,packedRadio);
+  const leaders=leaderboards(data),tracks=courseBoards(data,undefined,key=>konti.badgeOf(key)),trackPosts=new Map(),live=presence(),konti=accounts(data,badges,riders,physics,fast),posts=new Map(),felt=hitchSums(data),reports=new Map(),music=muzika(game,packedRadio);
+  tracks.adopt(leaders.results());
   const rooms=new Map(),clients=new Set(),addresses=new Map(),started=performance.now();
   let nextId=1,said=[],spoken=new Map();
   // `races` there: gathering or on the way. A release waits for them, see quiet() in tools/serveris.mjs.
@@ -749,7 +764,7 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,f
       if(text.length>BODY)return;
       let m;try{m=JSON.parse(text)}catch{}
       if(!m||typeof m!=='object'||!leaders.put(m))return answer(400,{});
-      answer(200,leaders.show(m.id,m.name));
+      tracks.adopt(leaders.results(m.id));answer(200,leaders.show(m.id,m.name));
     });
   }
 
@@ -765,7 +780,7 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,f
     req.on('end',()=>{
       if(text.length>TRACKS.body)return;
       let m;try{m=JSON.parse(text)}catch{}
-      const got=m&&typeof m==='object'?tracks.ask(m):null;answer(got?200:400,got||{});
+      const got=m&&typeof m==='object'?tracks.ask(m,konti.takeRights(m.ticket).key):null;answer(got?200:400,got||{});
     });
   }
 

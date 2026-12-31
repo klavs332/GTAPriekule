@@ -245,8 +245,8 @@ body.pad :is(#menu button:not(.gold),.rows) kbd{display:none}
 @keyframes tap{0%{fill:#d9460a}50%,100%{fill:#211e1c}}
 @media(prefers-reduced-motion:reduce){.tap rect,.sway{animation:none}.sway{transform:rotate(var(--by))}.other rect{fill:#d9460a}}
 #steerHold h1{font-size:24px}#steerHold svg{width:min(240px,56vw,36vh);height:auto;overflow:visible;margin:12px auto;display:block}#holdPhone{transform-box:view-box;transform-origin:80px 46px}#steerHold .actions{justify-content:center}
-#named,#leaders,#saves{width:min(92vw,460px)}
-:is(#named,#leaders) p{margin:0 0 12px;line-height:1.5;color:#dbdbdd}
+#named,#saves{width:min(92vw,460px)}
+#named p{margin:0 0 12px;line-height:1.5;color:#dbdbdd}
 #nameForm{display:flex;gap:8px;margin:0}
 #nameForm button{height:46px;padding:0 20px;font-weight:600}
 #nameInput{flex:1;font:600 17px "Segoe UI",sans-serif;min-width:0;height:46px;padding:0 12px;color:#fff;background:#36312f;border:1px solid #ffffff36;border-radius:4px;user-select:text}
@@ -254,15 +254,6 @@ body.pad :is(#menu button:not(.gold),.rows) kbd{display:none}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:7px}
 .pick button{min-height:44px;justify-content:center;border:1px solid #ffffff26;font-weight:600}
 .pick [aria-pressed=true]{border-color:var(--gold);background:#ff5f1f20}
-#leaderTracks :last-child:nth-child(odd){grid-column:1/-1}
-#leaderRows{list-style:none;margin:12px 0;padding:0;max-height:44vh;overflow:auto;font-size:16px}
-#leaderRows li{display:grid;grid-template-columns:30px 1fr auto;gap:0 8px;align-items:center;padding:8px 10px;border-top:1px solid #ffffff19}
-#leaderRows i{font-style:normal;color:#d0d0d2;grid-row:span 2}
-#leaderRows li:nth-child(-n+3) i{color:var(--gold);font-weight:700}
-#leaderRows b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#leaderRows em{font:600 17px Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;grid-row:span 2}
-#leaderRows small{grid-column:2;color:#d0d0d2}
-#leaderRows .me{background:#ff5f1f20;border-radius:4px}
 /* The ten best of all players on a course: the second page of the results and a panel of its own, see track-leaders.js. */
 #laiki{width:min(92vw,560px)}
 .times{list-style:none;margin:0;padding:0;font-size:16px;font-variant-numeric:tabular-nums}
@@ -277,13 +268,13 @@ body.pad :is(#menu button:not(.gold),.rows) kbd{display:none}
 .timesHead button::after{content:"▼";margin-left:5px;font-size:11px;opacity:.4}.timesHead [aria-pressed=true]{color:var(--gold)}.timesHead [aria-pressed=true]::after{opacity:1}
 .times.two li{grid-template-columns:28px minmax(0,1fr) 76px 76px}.times.two em{text-align:right;font-weight:500;color:#d0d0d2}.times.two .by{font-weight:600;color:#fff}.times.two .all{grid-column:4}
 #resultsTabs[hidden],.padRow:has(>#resultsTabs[hidden]){display:none}#resultsPlace{margin:6px 0 14px;font-size:15px;line-height:1.45;color:#dbdbdd}
-#timesKinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(66px,1fr));gap:6px;margin-bottom:8px}
-#timesKinds button{display:grid;justify-items:center;gap:2px;min-height:58px;padding:5px 2px;border:1px solid #ffffff22;font-size:13px;font-weight:600}
-#timesKinds .sign{width:28px;height:28px;stroke:none}#timesKinds [aria-pressed=true]{border-color:var(--gold);background:#ff5f1f20}
-#timesCourse{width:100%;min-height:46px;margin-bottom:8px;padding:0 12px;font:600 16px "Segoe UI",sans-serif;color:#fff;background:#36312f;border:1px solid #ffffff36;border-radius:4px}
-#timesSeasons{margin-bottom:12px}#timesSeasons button:disabled{opacity:.45;cursor:default}
-#timesSay{margin:12px 0 0;font-size:15px;line-height:1.45;color:#dbdbdd}:is(#timesSay,#resultsPlace):empty{display:none}
-@media(max-width:520px){.times em{grid-area:1/3}.times small{grid-area:2/2/3/-1}.times.two li{grid-template-columns:28px minmax(0,1fr) 68px 68px}.times.two .all{grid-area:1/4}#timesKinds{grid-template-columns:repeat(4,1fr)}}
+:is(#timesKinds,#start-timesKinds){display:grid;grid-template-columns:repeat(auto-fit,minmax(66px,1fr));gap:6px;margin-bottom:8px}
+:is(#timesKinds,#start-timesKinds) button{display:grid;justify-items:center;gap:2px;min-height:58px;padding:5px 2px;border:1px solid #ffffff22;font-size:13px;font-weight:600}
+:is(#timesKinds,#start-timesKinds) .sign{width:28px;height:28px;stroke:none}:is(#timesKinds,#start-timesKinds) [aria-pressed=true]{border-color:var(--gold);background:#ff5f1f20}
+:is(#timesCourse,#start-timesCourse){width:100%;min-height:46px;margin-bottom:8px;padding:0 12px;font:600 16px "Segoe UI",sans-serif;color:#fff;background:#36312f;border:1px solid #ffffff36;border-radius:4px}
+:is(#timesSeasons,#start-timesSeasons){margin-bottom:12px}:is(#timesSeasons,#start-timesSeasons) button:disabled{opacity:.45;cursor:default}
+:is(#timesSay,#start-timesSay){margin:12px 0 0;font-size:15px;line-height:1.45;color:#dbdbdd}:is(#timesSay,#start-timesSay,#resultsPlace):empty{display:none}
+@media(max-width:520px){:is(#laiki,#results,#front) .times b :is(.devBadge,.cmBadge){margin-right:0;padding:0 4px;font-size:10px;line-height:15px;letter-spacing:.5px;vertical-align:1px}.times em{grid-area:1/3}.times small{grid-area:2/2/3/-1}.times.two li{grid-template-columns:28px minmax(0,1fr) 68px 68px}.times.two .all{grid-area:1/4}:is(#timesKinds,#start-timesKinds){grid-template-columns:repeat(4,1fr)}}
 #lobby{width:min(92vw,440px)}
 #lobby p{margin:0 0 12px;line-height:1.5;color:#dbdbdd}
 #lobby label{display:grid;gap:6px;font-size:13px;color:#d0d0d2;flex:1;min-width:0}
@@ -433,8 +424,8 @@ button.live::after{content:"";position:absolute;inset:-12px -8px}
 #catsButton:not([hidden])::before{display:none}#catsButton svg{width:16px;height:16px;vertical-align:-3px}#catsButton i{font-style:normal;margin-left:4px}#catsButton i:empty{display:none}#catsButton.news{color:var(--gold)}
 #cats{position:absolute;left:var(--pad);bottom:calc(var(--pad) + clamp(155px,15vw,260px) + 24px);width:min(32vw,340px);font-size:15px;line-height:1.35;pointer-events:none}
 #cats ol{list-style:none;margin:0;padding:0;display:grid;gap:4px;justify-items:start}
-:is(#cats,#players,#whoRows) li b:is(.developer,.manager){color:#ffdc68;text-shadow:0 1px 3px #000}:is(#cats,#players,#whoRows) li b.manager.manager{color:#8df0ad}
-:is(#cats,#players,#whoRows) :is(.devBadge,.cmBadge){display:inline-block;margin-right:2px;padding:1px 6px;border-radius:4px;background:linear-gradient(#ffeb93,#f6ae22);color:#241600;font:900 13px/18px "Segoe UI",sans-serif;letter-spacing:1px;text-shadow:none}:is(#cats,#players,#whoRows) .cmBadge{background:linear-gradient(#9bf5b7,#2fbd63);color:#04240f}
+:is(#cats,#players,#whoRows,.times) li b:is(.developer,.manager){color:#ffdc68;text-shadow:0 1px 3px #000}:is(#cats,#players,#whoRows,.times) li b.manager.manager{color:#8df0ad}
+:is(#cats,#players,#whoRows,.times) :is(.devBadge,.cmBadge){display:inline-block;margin-right:2px;padding:1px 6px;border-radius:4px;background:linear-gradient(#ffeb93,#f6ae22);color:#241600;font:900 13px/18px "Segoe UI",sans-serif;letter-spacing:1px;text-shadow:none}:is(#cats,#players,#whoRows,.times) .cmBadge{background:linear-gradient(#9bf5b7,#2fbd63);color:#04240f}
 #cats li{max-width:100%;padding:4px 10px;border-radius:4px;background:var(--glass);overflow-wrap:anywhere}#cats li b{color:#ffa47e;margin-right:6px}#cats li.me b{color:var(--gold)}#cats time{float:right;margin:2px 0 0 10px;font-size:12px;color:#bababd}
 #cats:not(.open) :is(.catsTop,#catsTo,form,time,li:not(.fresh)){display:none}
 #cats.open{z-index:3;pointer-events:auto;padding:10px 12px;border-radius:4px;background:#201d1bf2;box-shadow:0 8px 30px #0006,inset 0 0 0 1px #ffffff18}
